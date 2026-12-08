@@ -1,29 +1,29 @@
-# Panel 4: fondo vectorial (noviembre 2026) — EN CURSO
+# Panel 4: fondo vectorial (noviembre–diciembre 2026)
 
-Notas del paso 1.4 de la hoja de ruta, escritas mientras se hace. Mismo método
-que el 7 y el 2 (`module_research/panel7/fondo_vectorial.md`,
-`module_research/panel2/fondo_vectorial.md`). **Estado (26-nov, noche):
-medición a medias; el generador todavía no existe.** Nada tocado en la web.
+Notas del paso 1.4 de la hoja de ruta, escritas mientras se hacía. Mismo
+método que el 7 y el 2 (`module_research/panel7/fondo_vectorial.md`,
+`module_research/panel2/fondo_vectorial.md`). **Hecho el 8-dic**: el dibujo lo
+genera `design/panels/Panel4/generar_panel4.py` y la web lo usa en línea.
+Las medidas definitivas están en el generador; aquí, cómo se sacaron y lo que
+se corrigió por el camino (sección final).
 
 Todas las medidas, en px del panel (760 = ancho de
 `design/panels/Panel4/panel_4.jpg`, 2604 px: 3,43 px de foto por px).
 
-## Dónde se quedó
+## Cómo se hizo
 
-- Hecho: captura «antes» de la web a 2× con la foto, y captura de lo que
-  pinta la web **sin fondo** (ver abajo). Tipos de letra de la placa de
-  arriba y de los voltímetros. Marcos. Escala de los voltímetros. Geometría de
-  los adornos de cada tipo de mando (▼, flechas, −/+, 1mS/1S, tornillos de los
-  verniers). Barras negras de título. Comprobado que los mandos cuadran.
-- Falta: medir los rótulos sueltos de la mitad de abajo (se iba a hacer con un
-  medidor de cajas de tinta por palabra), escribir
-  `design/panels/Panel4/generar_panel4.py`, iterar con la mezcla foto/dibujo,
-  y lo de la web (app.js, sw.js, test, referencia visual, entregas).
-- Las herramientas de medida (rejilla, grupos de tinta, mezcla, render,
-  plantillas promediadas, perfil de líneas) están en
-  `casa:~/trabajo/SynthiGME-web/panel4/`, junto con las capturas «antes» y
-  «web sin fondo». Si se han borrado, son unas líneas cada una (las describe
-  el encargo y `panel2/fondo_vectorial.md`).
+- 26-nov: captura «antes» de la web a 2× con la foto y de lo que pinta la
+  web **sin fondo**; tipos de letra de la placa y de los voltímetros;
+  marcos; escala de los voltímetros; adornos de cada tipo de mando; barras
+  de título; comprobado que los mandos cuadran.
+- 8-dic: rótulos sueltos de la mitad de abajo, medidos palabra a palabra con
+  un medidor de cajas de tinta de **umbral relativo** (mediana de la ventana
+  − 55): con un umbral fijo las sombras de los mandos entraban en la caja.
+  Las barras, igual pero con la tinta clara (calada). Después, el generador
+  y la mezcla foto/dibujo zona a zona hasta cuadrar.
+- Las herramientas (rejilla, cajas de tinta, mezcla, render con las fuentes
+  de la web, plantillas, alineación por correlación) son unas líneas de
+  Python cada una; no se guardan.
 
 ## Qué pinta la web y qué no
 
@@ -44,16 +44,17 @@ vernier, y los ▲▽ huecos del selector On/Kbd.
 | Dónde | Letra |
 |---|---|
 | EMS (placa de arriba) | Eurostile **Demi** (entre la Demi y la Bold de grueso) → trazos |
-| ELECTRONIC MUSIC STUDIOS | Eurostile normal, algo engordada y espaciada → trazos |
-| MADE BY DATANOMICS LTD WAREHAM DORSET ENGLAND TEL (092-95) 6311 TELEX 418480 DISCUS G | Eurostile, entre normal y Demi → trazos |
+| ELECTRONIC MUSIC STUDIOS | Palo seco redonda tipo DIN → Univers 55 a trazos (ver al final) |
+| MADE BY DATANOMICS LTD WAREHAM DORSET ENGLAND TEL (092-95) 63II TELEX 4I8480 DISCUS G | La misma DIN → Univers 55 a trazos |
 | SYNTHI 100 (en recuadro) | Microgramma Bold, como en el 7 → `<text>` |
 | OUTPUT CH. n | Microgramma Bold calada en barra negra |
 | control voltages / signal levels | Microgramma **Medium**, minúsculas, espaciada |
 | Cifras de los voltímetros | Palo seco sencilla: Univers a trazos |
-| Resto (pendiente de comparar letra a letra) | En principio como el 2: barras en Bold, rótulos en Medium engordada |
+| Resto | Como el 2: barras en Bold calada, rótulos en Medium engordada 0,32; SLEW RATE y 1mS/1S, ver al final |
 
-INVERTOR/BUFFER, GAIN y OFFSET salen **grises** en la foto, más claros que el
-resto: comprobar si es otro color de tinta.
+INVERTOR/BUFFER sale **gris** en la foto: va en Medium sin engordar y en
+gris (#5c5753). GAIN y OFFSET, medidos, tienen la tinta tan oscura como el
+resto de rótulos finos: van como los demás.
 
 ## Medidas
 
@@ -168,3 +169,38 @@ que a veces pillan sombra de los mandos: afinarlas en la mezcla.
   como un dibujo y clones (`<use>`), ligados en el test al blueprint.
 - El borde de madera del mueble no se dibuja (como en el 2); la placa de
   arriba y el riel oscuro, sí.
+
+## Lo que se corrigió al dibujarlo (8-dic)
+
+- **ELECTRONIC MUSIC STUDIOS y MADE BY…** no son Eurostile: tienen las curvas
+  redondas de una DIN. No hay ninguna DIN libre a mano; la Univers 55 de
+  `design/fonts/` se parece mucho, a trazos y estirada a la tinta medida.
+  En el teléfono y el télex los unos están grabados como **I** (63II,
+  4I8480). EMS sí es Eurostile Demi, engordada 1,6 px. Las letras de la
+  placa son gris oscuro (#3b3735) con una sombra clara desplazada 0,9 px,
+  porque están detrás del metacrilato.
+- **Unipolar** (Voltage B/D/F): el ▼ va de −39,2 a −32,6 (no −41,5/−35).
+- **Bipolar**: el − está en (−22,45; 28,35) y el + en (19,95; 28,45), no
+  donde decía la plantilla promediada (que se corrió ~2 px); flechas de
+  (−35; 10,2) a (−26,4; 24,4).
+- **Slew**: «1mS» de −32,2 a −18,0 (no −34,3…−20,6), base 22,3; ▼ de −49,0
+  a −42,2. **Option 1**: ▼ de −48,1 a −40,9, 8,4 de ancho, en x −0,6.
+- **Cada mando tiene su serigrafía algo corrida**: medido por correlación
+  contra el mando de referencia de su tipo, por partes (▼, flecha
+  izquierda, flecha derecha), hasta 2,5 px. En Gain y Offset el − y el +
+  están 5–6 px más cerca del mando que en los demás, y en Key 4 el −, 1,7;
+  se midieron uno a uno. Todo en las tablas `AJUSTE_*` del generador.
+- Los agujeros del vernier son agujeros oscuros (r 3,8 en (−27; 25,4) y
+  (26,3; 25,4); el de arriba, r 3,9 en (−0,5; −36,6)), no tornillos.
+- **Chrome y las letras pequeñas**: con `text-rendering` por defecto, Chrome
+  separa las letras de la Microgramma a 5–6 px de cuerpo bastante más de lo
+  que dicen sus métricas («control» acababa 1,5 px más a la derecha). Con
+  `geometricPrecision` la tinta cae donde dice fontTools. El SVG del 4 lo
+  lleva en la raíz; **el 2 y el 7 no**, y puede que tengan el mismo desvío.
+- **El display del Event Time** medía 62 px de alto (`padding: 10px` +
+  dígitos de 38 + borde) y se salía de su caja de 54, tapando la pestaña
+  SEQUENCER EVENT TIME. Con `padding: 6px 16px` cabe y la pestaña se ve,
+  como en la foto.
+- SLEW RATE va en Microgramma Bold (en la foto es más gruesa que el resto
+  de rótulos); los demás, Medium engordada 0,32 px.
+

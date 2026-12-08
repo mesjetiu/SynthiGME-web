@@ -120,9 +120,12 @@ como los placeholders del panel 4. Sus posiciones están en el blueprint.
 - **Envíos y retornos:** cuatro mandos blancos por módulo, del mismo tamaño que
   los de las entradas, en sus columnas, con centro en y = 711,5.
 
-## El osciloscopio: propuesta para sus mandos (no hecha)
+## El osciloscopio: sus mandos (aprobado, pendiente de hacer)
 
-**Esto es una propuesta: no se ha cambiado nada.**
+**Aprobado por Carlos el 8-dic, aún sin hacer**: los mandos del Gould se
+respetan y los provisionales se cambian por ellos. Después irá un estudio de
+la circuitería y el funcionamiento del Gould OS300 para imitarlo (ver la hoja
+de ruta).
 
 Los mandos de la web TIME, AMP y LEVEL son provisionales. Están en columna
 sobre la chapa del Gould (x 383,5; y 72, 143 y 214), tapando sus rótulos. El

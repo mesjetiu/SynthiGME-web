@@ -83,11 +83,16 @@ pendientes de verse en un navegador.
   - Hecho: el **gate** de las envolventes (panel 1) es el pulsador negro de
     19 px de la foto, sin rótulo; el **Offset** del Invertor/Buffer (panel 4),
     azul.
-  - Pendiente, **esperando a Carlos**: los **mandos del osciloscopio**
-    (TIME, AMP, LEVEL y el conmutador X-Y) son provisionales y tapan la
-    chapa del Gould OS300. Propuesta, sin hacer, con los centros medidos:
-    que sean los del propio osciloscopio (TIME/CM, VOLTS/CM, Trig Level,
-    MODE) en su sitio (`module_research/panel2/fondo_vectorial.md`).
+  - **Pendiente, decidido por Carlos (8-dic)**: los **mandos del
+    osciloscopio** se cambian por los del Gould OS300, en su sitio y
+    respetándolos. Los provisionales (TIME, AMP, LEVEL y el conmutador X-Y)
+    no sirven. La propuesta con los centros medidos (TIME/CM, VOLTS/CM,
+    Trig Level, MODE) está en `module_research/panel2/fondo_vectorial.md`.
+    Y **después, un estudio de la circuitería y el funcionamiento del
+    Gould** (su manual y esquemas están en `SynthiGME-investigacion`) para
+    que el osciloscopio de la web se comporte como él. El Gould es el de la
+    versión de 1982 (la primera edición de su manual es de 1982); el de 1971
+    era un Telequipment D43R.
   - Mandos inertes (giran sin efecto, como los placeholders del panel 4),
     porque el módulo aún no existe: frecuencímetro (FUNCTION y RANGE,
     selectores verdes) y envíos/retornos externos (panel 2).

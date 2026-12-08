@@ -52,6 +52,17 @@ Pendiente de inventariar con lupa (no se ha mirado aún):
 - Los colores: todos usan el marrón casi negro del 3 (`#28170b`) para los
   rótulos y negro para marcos y barras; el 4 añade los grises de la placa.
 
+## Progreso
+
+- **Panel 7 (8-dic): medido, sin llevar aún al generador.** Plantillas,
+  ▼, flechas (sencillas y dobles), rótulos, gruesos y el desplazamiento de
+  cada parte de cada mando: `module_research/panel7/fondo_vectorial.md`,
+  sección «Repaso de diciembre». Lo que más pesa: la serigrafía de los
+  canales 5–8 va ~1,7 px a la izquierda del paso de 85,5 (los agujeros no);
+  las minúsculas no son más finas sino más pequeñas (x 2,6, no 3,1) y siguen
+  en Bold; las flechas son como las del 4. Siguiente: el generador, la
+  mezcla, el test y la referencia visual del 7.
+
 ## Orden propuesto
 
 1. **Panel 7**: `geometricPrecision`; flechas grabadas medidas (low/high y

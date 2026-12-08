@@ -322,6 +322,13 @@ pendientes de verse en un navegador.
     `module_research/repaso_paneles_2026-12.md`, con el orden propuesto
     (7, 2, 3, matrices, mandos). Las herramientas de medida, en
     `design/panels/medir/`.
+  - **Panel 7, medido** (8-dic): todo lo que hay que dibujar de nuevo
+    (▼, flechas grabadas y dobles, rótulos, gruesos, desplazamiento de cada
+    parte de cada mando), en `module_research/panel7/fondo_vectorial.md`,
+    «Repaso de diciembre». **Siguiente:** rehacer `generar_panel7.py` con
+    esas medidas (adornos con `<use>` en cada mando y tablas `AJUSTE_*`,
+    `geometricPrecision`), mezcla con la foto, test y referencia visual del
+    7; después, el 2.
 - **Plan de 1.3 (paneles 4 y 1):**
   1. **Panel 4, migración sin cambio visible.** Como en 2, 3 y 7: medir en
      `tests/visual/baseline/panel-4.geom.json` la caja efectiva de cada

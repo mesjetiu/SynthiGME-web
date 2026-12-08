@@ -113,3 +113,114 @@ más desapercibido):
 Y en los canales, el fader de la web (pista de y 579 a 704, carcasa de 574 a
 709) es más corto que la ranura real (585,9–722,5) y su carcasa tapa LEVEL y
 la raya del 10; por debajo asoma el final de la ranura.
+
+## Repaso de diciembre: el listón del 4 y el 1 (8-dic, a medias)
+
+Encargo: `module_research/repaso_paneles_2026-12.md`. **Medido todo; falta
+llevarlo al generador** (siguiente conversación). Las plantillas y ajustes
+se hicieron con `design/panels/medir/` (`PANEL=7`): `partes.py` con los
+grupos de abajo, `ajustar_tri.py`, `ajustar_flecha.py`, `ajustar_doble.py` y
+`cajas_plantilla.py`. Coordenadas **relativas al centro del mando del
+blueprint**: Filter (80,75 + 85,5·k; 386), Pan (80,75 + 85,5·k; 469), Range
+de los joysticks (89 y 671; 200,5 el vertical, 283,5 el horizontal).
+
+### Lo que se ha visto
+
+- **La serigrafía de los canales no va al paso de 85,5.** La ranura del
+  fader (los agujeros) sí, a ±0,5 px; la tinta de los canales 5–8 está
+  ~1,7 px a la izquierda y hasta 2 px más abajo. Por eso FILTER y PAN y su
+  ▼ «salían corridos»: el clon común al paso no puede cuadrar con todos.
+  Los separadores también se apartan del paso: medidos en
+  37,43 / 123,80 / 210,09 / 294,56 / 379,58 / 464,31 / 549,92 / 635,34 /
+  721,14 (y 500–560; grosor 1,8–2,1).
+- **FILTER y PAN no están a la misma distancia de su mando**: PAN, ~0,9 px
+  más arriba que FILTER; el ▼ de Pan, ~1 px más arriba que el de Filter.
+  (Los mandos están a 83 px; el dibujo ponía el grupo de PAN a +82.)
+- **Las flechas de low/high y left/right son como las del 4**: tallo curvo
+  y punta larga (~7,9 px) cóncava, no la punta corta que había.
+- **Las minúsculas no son más finas: son más pequeñas.** Altura de la x
+  2,6 (el dibujo tenía 3,1). Grueso del trazo (anchura a media altura en la
+  plantilla): l de low 1,0, h de high 1,1, l de left 0,9; Microgramma Bold a
+  2,6 de x da 0,97, la Medium engordada 0,32 da 0,73. **Siguen en Bold**, a
+  su tamaño. Las mayúsculas: I y F de FILTER 1,3–1,4, P de PAN 1,3, R de
+  RANGE 1,5; la Bold a 4,45 de mayúscula da 1,42: **Bold**, como estaban.
+  Comprobarlo en la mezcla con la foto.
+- low/high: base 1,3 px más arriba de lo dibujado (30,8 bajo el mando, no
+  32,1).
+- El joystick derecho está ~1,2 px más abajo que el izquierdo en la foto
+  (el clon a +582 lo ponía a la misma altura).
+
+### Piezas ajustadas (en el marco del canal 1 / del joystick izquierdo)
+
+- **▼ de Filter y Pan** (una plantilla de los 16): x +0,38, de −36,55 a
+  −30,7 (punta), 6,8 de ancho; desenfoque 0,25.
+- **▼ de Range** (los 4): x −0,82, de −37,18 a −30,75, 7,3 de ancho.
+- **Flecha izquierda** (`flecha_grabada`): cola (−34,97; 11,01), control
+  (−33,62; 16,92), vértice (−27,65; 24,96), eje 54,9°, largo 7,86, barbas
+  2,47 / 2,08, muesca 0,27, tallo 0,58.
+- **Flecha derecha**: cola (34,98; 11,5), control (33,66; 16,73), vértice
+  (28,09; 25,09), eje 123,0°, largo 7,98, barbas 2,37 / 2,31, muesca 0,30,
+  tallo 0,50.
+- **Doble vertical** (junto al Range de arriba): recta, puntas
+  (22,15; −52,7) y (22,06; −32,8); cabeza de arriba largo 8,42, semiancho
+  2,10, muesca 0,28; de abajo 7,43 / 2,31 / 0,25; tallo 0,86.
+- **Doble horizontal** (junto al de abajo): puntas (12,6; −41,6) y
+  (33,09; −41,82); izquierda 7,57 / 2,09 / 0,21; derecha 7,90 / 2,14 / 0,25;
+  tallo 0,76.
+- **Rótulos** (cajas de tinta, umbral mediana − 55): FILTER x −15,0…16,3,
+  y −43,35…−38,85; PAN −9,2…10,0, y −44,2…−39,6 (en el marco del Pan del
+  canal 1); RANGE −24,25…9,95, y −44,35…−39,6. low −28,0…−16,5 (ascendente
+  27,5, x 28,2, base 30,8); high 17,2…31,1 (27,8 – 32,2 con la g); left
+  −28,4…−16,4 (27,3 – 31,0); right 17,4…33,0 (27,4 – 31,8).
+
+### Desplazamiento de cada parte (dx; dy), por correlación
+
+▼ y flechas, contra la plantilla común de los 16 mandos; rótulos y
+minúsculas, contra la de su tipo (Filter o Pan), cuyo origen es el canal 1.
+
+| Mando | ▼ | flecha izq. | flecha der. | rótulo | minúscula izq. | minúscula der. |
+|---|---|---|---|---|---|---|
+| ch1.filter | 0; −0,05 | −0,05; −0,05 | 0; 0 | 0; 0 | 0; 0 | 0; 0 |
+| ch1.pan | −0,20; −0,85 | −0,30; −1,00 | +0,20; −1,00 | 0; 0 | 0; 0 | 0; 0 |
+| ch2.filter | +1,20; +0,45 | +0,85; +0,05 | +0,30; +0,65 | +1,20; +0,60 | +1,30; +0,30 | +1,10; +0,15 |
+| ch2.pan | +0,35; −0,65 | +0,55; −0,60 | +0,25; −0,35 | +0,70; +0,30 | +0,90; −0,15 | +1,15; +0,05 |
+| ch3.filter | +0,60; +0,85 | +1,60; +0,30 | +0,10; +0,80 | +0,55; +1,25 | +1,60; +0,95 | +0,80; +0,40 |
+| ch3.pan | +0,55; −0,60 | +1,60; −0,60 | +0,15; −0,45 | +1,30; +0,50 | +1,45; −0,30 | +0,60; −0,25 |
+| ch4.filter | −0,70; +1,10 | +0,25; +0,70 | −1,75; +1,10 | −0,40; +1,40 | −0,20; +1,10 | −0,20; +0,75 |
+| ch4.pan | −0,75; −0,35 | +0,70; −0,30 | −0,95; −0,35 | −0,25; +0,50 | +0,40; −0,35 | +0,10; −0,15 |
+| ch5.filter | −1,75; +1,40 | −1,00; +0,25 | −2,10; +0,60 | −1,80; +1,65 | −1,00; +1,35 | −1,40; +1,00 |
+| ch5.pan | −1,70; −0,15 | −0,35; −0,40 | −2,15; +0,30 | −1,10; +0,90 | −0,70; −0,30 | −0,90; +0,45 |
+| ch6.filter | −1,55; +1,50 | −1,70; +0,75 | −2,20; +0,45 | −1,65; +1,60 | −1,90; +1,80 | −1,75; +1,55 |
+| ch6.pan | −2,15; +0,25 | −1,35; +0,15 | −1,60; −0,20 | −1,70; +0,90 | −1,20; +0,40 | −0,65; +0,80 |
+| ch7.filter | −1,70; +1,30 | −1,50; +0,85 | −1,15; +0,75 | −1,30; +1,35 | −0,70; +2,20 | −1,90; +1,50 |
+| ch7.pan | −1,70; +0,35 | −1,10; −0,15 | −0,85; −0,25 | −1,15; +1,10 | −0,95; +0,70 | −1,00; +0,95 |
+| ch8.filter | −1,30; +1,00 | −1,25; +0,75 | −1,35; +0,85 | −1,50; +1,00 | −1,50; +2,20 | −1,70; +2,00 |
+| ch8.pan | −1,30; +0,40 | −1,00; 0 | −1,30; −0,10 | −0,95; +0,90 | −1,60; +0,50 | −1,00; +1,00 |
+
+Joystick derecho, respecto al izquierdo: vertical ▼ +0,20; +1,25, RANGE
+−0,40; +1,25, flecha −0,25; +1,95; horizontal ▼ +0,05; +1,15, RANGE
+−0,20; +1,35, flecha +0,55; +1,05.
+
+Parte baja de cada canal (centro en el eje del canal, y 640), contra el 1:
+OFF hasta +1,9 (canal 3), LEVEL hasta +1,35 en y (6–8), escala hasta
+±1,25; la del canal 1 correlaciona mal (0,37: el fader de la foto la tapa).
+Desplazamientos (OFF | LEVEL | escala izq. | escala der.): 2: +0,75;−0,10 |
++0,55;+0,20 | +0,50;−0,15 | +0,60;0 · 3: +1,90;−0,55 | +0,85;+0,25 |
++0,80;−0,35 | +0,60;−0,10 · 4: +0,10;−0,40 | +0,05;−0,10 | +0,95;−0,45 |
++0,30;−0,15 · 5: −0,40;+0,05 | −0,05;+0,85 | +0,05;−0,35 | 0;+0,05 ·
+6: −0,40;+0,45 | −0,40;+1,35 | −1,00;+0,25 | +1,25;+0,65 · 7: −0,50;+0,50 |
+−0,20;+1,35 | +0,50;+0,40 | +0,35;+0,75 · 8: +0,35;+0,35 | +0,10;+1,30 |
++0,25;+0,50 | +0,10;+0,85.
+
+### Lo que queda (siguiente conversación)
+
+1. Generador: `geometricPrecision`; FILTER/PAN, ▼, flechas y minúsculas
+   como piezas en `<defs>` puestas con `<use>` en el centro de cada mando
+   más su desplazamiento de la tabla (`AJUSTE_*`); RANGE, ▼ y flechas dobles
+   igual en los cuatro Range (fuera el clon del joystick a +582, o el clon
+   con su dy medido). La parte baja del canal (OFF, LEVEL, escala, ranura)
+   puede seguir siendo un clon por canal, con su desplazamiento medido.
+   Separadores, cada uno en su x medida.
+2. Mezcla con la foto a 5×–10× (las flechas a 10×) y retoques.
+3. Test en `tests/ui/panel7Background.test.js` (atado al blueprint, como el
+   del 1), `npm run visual:compare` y solo `panel-output.*` a `baseline/`.

@@ -318,7 +318,10 @@ pendientes de verse en un navegador.
     decisiones: `module_research/panel1/fondo_vectorial.md`.
   - **Siguiente: repaso de todos los paneles con el mismo listón** (letras,
     flechas, `geometricPrecision`, colores, triángulos…) y de los mandos de
-    `design/knobs/`.
+    `design/knobs/`. **Inventario hecho** (8-dic):
+    `module_research/repaso_paneles_2026-12.md`, con el orden propuesto
+    (7, 2, 3, matrices, mandos). Las herramientas de medida, en
+    `design/panels/medir/`.
 - **Plan de 1.3 (paneles 4 y 1):**
   1. **Panel 4, migración sin cambio visible.** Como en 2, 3 y 7: medir en
      `tests/visual/baseline/panel-4.geom.json` la caja efectiva de cada

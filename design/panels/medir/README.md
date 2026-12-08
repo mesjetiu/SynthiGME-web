@@ -1,0 +1,36 @@
+# Herramientas para calcar un panel de su foto
+
+Las que se usaron para el fondo vectorial del panel 1 (y, antes, sueltas, para
+el 4). Unas líneas de Python o de Node cada una; trabajan en px del panel
+(760×760). La foto se elige con `PANEL=1…7` (por defecto, el 1).
+
+Se ejecutan desde una carpeta de trabajo fuera del repo (dejan allí sus
+imágenes y `.npy`), con este directorio en el `PYTHONPATH`:
+
+    export M=<repo>/design/panels/medir
+    PANEL=1 PYTHONPATH=$M python3 $M/rejilla.py 4 46 104 200 z.png 6 5
+
+Necesitan Pillow y numpy (no scipy). `render.mjs` usa el Chromium de
+Playwright y las fuentes de la web.
+
+| Herramienta | Para qué |
+|---|---|
+| `rejilla.py x0 y0 x1 y1 salida escala paso` | recorte ampliado de la foto con rejilla en px del panel |
+| `render.mjs entrada.svg salida.png escala` | el SVG renderizado como en la web (Microgramma incluida) |
+| `mezcla.py render.png x0 y0 x1 y1 escala salida` | foto, render y mezcla de una zona, una encima de otra |
+| `mezclaP.py foto render.png x0 y0 x1 y1 escala salida` | lo mismo, en columnas y con la foto que se diga |
+| `palabras.py y0 y1 x0 x1 umbral hueco` | cajas de tinta (palabras) en una franja |
+| `medir2.py specs.txt [delta]` | cajas de tinta de rótulos (`clave\|texto\|y0\|y1\|x0\|x1`), umbral relativo: mediana − delta |
+| `linea.py v\|h aprox a0 a1` | centro y grosor de una línea oscura |
+| `perfil.py v\|h p0 p1 a0 a1` | perfil de gris a lo largo de una franja |
+| `centros.mjs` | centros de los mandos del blueprint del panel 1 → `centros.json` (adaptar para otro panel) |
+| `hoja.py salida x0 y0 x1 y1 esc claves` | recortes alrededor de varios mandos, en fila |
+| `pl_grupo.py salida x0 y0 x1 y1 claves` | plantilla (mediana) alrededor de varios mandos alineados |
+| `partes.py grupo` | desplazamiento de cada parte (▼, flechas…) de cada mando respecto a la plantilla del grupo (`grupos.json`); guarda las plantillas `.npy` |
+| `ajustar_tri.py a.npy x0 y0` | ajusta un ▼ desenfocado a su plantilla |
+| `fondo_fuera.py a.npy b.npy` | quita el fondo de una plantilla (cierre gris) antes de ajustar |
+| `ajustar.py` | modelo de flecha grabada (tallo Bézier cuadrático y punta cóncava) y su ajuste por Nelder-Mead; ver `ajustar(…)` e `informe(…)` |
+| `dibujar_ajuste.py`, `ver_pl.py`, `ver_npy.py` | el ajuste o la plantilla, ampliados y con rejilla |
+
+El método, paso a paso, en `module_research/panel1/fondo_vectorial.md` y
+`module_research/panel4/fondo_vectorial.md`.

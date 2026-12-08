@@ -1,0 +1,70 @@
+# Repaso de todos los paneles con el mismo listón (diciembre 2026)
+
+Encargo de Carlos (8-dic): aplicar a todos los fondos lo aprendido en los
+últimos (el 4 y el 1), y revisar los mandos de `design/knobs/` contra las
+fotos y su uso en la web. Primero el inventario (este documento); después,
+rehacer lo necesario, panel a panel. **Los mandos del osciloscopio del 2 no
+se tocan**: Carlos decidió que serán los del Gould OS300 y va aparte
+(`module_research/panel2/fondo_vectorial.md`).
+
+## El listón (lo que tienen el 4 y el 1)
+
+1. `text-rendering="geometricPrecision"` en la raíz del SVG: sin él Chrome
+   separa las letras pequeñas de la Microgramma más de lo que dicen sus
+   métricas (hasta 1,5 px en una palabra) y los rótulos se salen de la tinta
+   medida.
+2. **Flechas grabadas curvas** (`flecha_grabada()`): tallo Bézier cuadrático
+   y punta cóncava con las barbas separadas, **medidas** ajustando el modelo a
+   la plantilla promediada de todas las flechas de su tipo. Cada panel tiene
+   las suyas (las del 4 tienen la punta de ~8 px; las del 1, de ~3,7).
+3. **▼ medidos** con un modelo desenfocado sobre la plantilla, no a ojo.
+4. Adornos de cada mando como **`<use>` en el centro del mando del
+   blueprint**, más el desplazamiento de su serigrafía medido por
+   correlación (tablas `AJUSTE_*`), y un test que los ata al blueprint.
+5. **Grueso de letra decidido en la mezcla con la foto**: rótulos en Medium
+   engordada 0,32; Bold donde la foto es más gruesa; sin engordar donde es más
+   fina (INVERTOR/BUFFER en el 4; ENVELOPE LEVEL y el DELAY/FEEDBACK del eco
+   en el 1).
+6. Rótulos que no son Microgramma, **a trazos y estirados a la tinta medida**.
+7. Líneas de los marcos por su recta medida (el 1) o por la media (el 4),
+   con el grosor medido (2 px en el 4, 1 px en el 1).
+
+Las herramientas para medir todo esto están en `design/panels/medir/`.
+
+## Inventario, panel a panel
+
+| | geometricPrecision | Flechas | ▼ | Adornos atados al blueprint | Letras | Otros |
+|---|---|---|---|---|---|---|
+| **1** | sí | grabadas, medidas | medidos | sí, con test | medidas en la mezcla | — |
+| **4** | sí | grabadas, medidas | medidos | sí, con test | medidas en la mezcla | — |
+| **7** | **no** | **viejas** (`flecha_curva`: tallo fino curvado hacia fuera y punta pequeña; en la foto la punta es larga y cóncava, como en el 4) y `flecha_recta` dobles en los joysticks | a ojo (6,0 de ancho) | no: un canal y siete clones a 85,5 px | low/high/left/right/OFF en **Bold**; en la foto parecen más finas | mezclado con la foto, FILTER y su ▼ salen ~1 px corridos |
+| **2** | **no** | puntas sueltas (`punta()`) en el frecuencímetro | a ojo | parcial (`<use>` por columna) | Medium engordada | osciloscopio: no tocar |
+| **3** | **no** | no dibuja ninguna (hay que mirar la foto) | dibujados a mano | no (SVG hecho a mano en Inkscape, sin generador) | Microgramma en `<text>` | dibuja los «quesitos» (el segmento negro de la escala) en el fondo; los demás paneles no |
+| **5** (matriz de audio) | **no** | — | — | — | 434 `<text>` en **Nubolts Rounded Free**, que la web **no carga**: se ven en la sans-serif del sistema | pines: no se mueven (decisión del 26-nov) |
+| **6** (matriz de control) | **no** | — | — | — | rótulos a trazos | pines: no se mueven |
+| Teclados | — | — | — | — | sin texto | — |
+
+Pendiente de inventariar con lupa (no se ha mirado aún):
+- Los mandos de `design/knobs/` (`toggle-switch.svg`, `rotary-switch.svg`,
+  `knob*.svg`, `toggle-preview.html`) contra las fotos y contra lo que pinta
+  la web.
+- El panel 3 contra su foto, zona a zona (flechas, ▼, signos, colores).
+- Los colores: todos usan el marrón casi negro del 3 (`#28170b`) para los
+  rótulos y negro para marcos y barras; el 4 añade los grises de la placa.
+
+## Orden propuesto
+
+1. **Panel 7**: `geometricPrecision`; flechas grabadas medidas (low/high y
+   left/right, y las dobles de los joysticks); ▼ medidos; adornos con `<use>`
+   en cada mando y su `AJUSTE`; grueso de las minúsculas. Es lo que más se
+   nota.
+2. **Panel 2**: `geometricPrecision`; ▼ y puntas medidos; repaso de gruesos.
+   Sin tocar el osciloscopio.
+3. **Panel 3**: comparar con la foto; decidir con Carlos si se pasa a
+   generador (como los demás) o se retoca el SVG a mano.
+4. **Matrices**: la fuente de los números (Nubolts no se carga): o se pasa a
+   trazos, o se carga la fuente, o se cambia a la de la foto. Preguntar.
+5. **Mandos de `design/knobs/`**.
+
+Cada paso, con su referencia visual regenerada solo para el panel que
+cambia y un test que lo fije.

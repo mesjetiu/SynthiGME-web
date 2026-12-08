@@ -277,18 +277,28 @@ pendientes de verse en un navegador.
   ids de los SVG en línea (imagen idéntica). Investigación, tipos de letra,
   medidas y la propuesta para el osciloscopio:
   `module_research/panel2/fondo_vectorial.md`.
-- **1.4, panel 4 vectorial: empezado y parado** (26-nov, noche, a petición
-  de Carlos). Hecha la medición de la placa de arriba, los voltímetros, los
-  marcos, las barras de título y los adornos de cada tipo de mando; falta
-  medir los rótulos sueltos de abajo, escribir `generar_panel4.py` y todo lo
-  de la web. Comprobado: los mandos cuadran y **todo tiene widget** (no hacen
-  falta mandos inertes). Dónde se quedó, medidas y decisiones:
-  `module_research/panel4/fondo_vectorial.md`. Después del 4 va el 1
-  (la conversación del 4 abre la del 1 al terminar).
-- **Plan del panel 4 (siguiente vectorial):** el mismo método que el 2:
-  medir primero los tipos de letra y si los mandos cuadran, plantilla
-  promediada en lo repetido, piezas de `design/panels/piezas_svg.py`, medir
-  siempre con rejilla o por la tinta (a ojo salen errores de 9 px).
+- **1.4, panel 4 vectorial hecho** (8-dic), en `main`: la web inyecta
+  `panel4_bg.svg` y la foto ya no se sirve (queda en `design/panels/Panel4/`).
+  Lo genera `design/panels/Panel4/generar_panel4.py` con las piezas de
+  `piezas_svg.py`. Todos los mandos tienen widget: no hay mandos inertes.
+  - La placa EMS va entera (letras grises con su sombra, por el
+    metacrilato). ELECTRONIC MUSIC STUDIOS y MADE BY… no son Eurostile, como
+    se creía, sino una palo seco redonda (tipo DIN): van en Univers a
+    trazos, estirada a la tinta medida.
+  - La escala del voltímetro es una y siete clones en las cajas del
+    blueprint (donde gira cada aguja); los adornos de los mandos van con
+    `<use>` en cada mando, más el desplazamiento de la serigrafía medido en
+    la foto (hasta 2,5 px; en Gain y Offset el − y el + están 5–6 px más
+    cerca del mando).
+  - El SVG lleva `text-rendering="geometricPrecision"`: sin él Chrome
+    separa las letras pequeñas hasta 1,5 px más de lo que dice la fuente.
+    **Puede que el 2 y el 7 tengan el mismo desvío**: comprobarlo.
+  - Cambio fuera del dibujo: el display del Event Time medía 62 px y se
+    salía de su caja (54), tapando la pestaña SEQUENCER EVENT TIME; ahora
+    `padding: 6px 16px` y cabe.
+  - Referencia visual del 4, regenerada (los demás, idénticos). Medidas y
+    decisiones: `module_research/panel4/fondo_vectorial.md`.
+  - **Siguiente: el panel 1**, por el mismo método.
 - **Plan de 1.3 (paneles 4 y 1):**
   1. **Panel 4, migración sin cambio visible.** Como en 2, 3 y 7: medir en
      `tests/visual/baseline/panel-4.geom.json` la caja efectiva de cada

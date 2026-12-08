@@ -15,7 +15,7 @@
 #      píxeles oscuros de al menos RACHA_MIN px del panel.
 #
 # Ejemplo (marcos verticales de la mitad inferior del panel 4):
-#   python3 tests/visual/lineas.py src/assets/panels/panel_4.jpg v 0 760 370 745 60
+#   python3 tests/visual/lineas.py design/panels/Panel4/panel_4.jpg v 0 760 370 745 60
 #
 # Ojo: las etiquetas en negativo (texto blanco sobre negro) también salen
 # como «líneas»; acotar la franja a donde solo haya marcos. Necesita Pillow

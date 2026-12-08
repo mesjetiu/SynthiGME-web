@@ -1,4 +1,6 @@
-[{"k":"panel-1>span.panel-build-version[1]","r":[756,758,0,0],"v":0},
+[{"k":"panel-1>div.panel-inline-bg[1]","r":[0,0,760,760],"v":1},
+{"k":"panel-1>div.panel-inline-bg[1]>svg[1]","r":[0,0,760,760],"v":1},
+{"k":"panel-1>span.panel-build-version[1]","r":[756,758,0,0],"v":0},
 {"k":"panel-1>#panel1Layout[1]","r":[0,0,760,760],"v":1},
 {"k":"panel-1>#panel1Layout[1]>#flp1-module[1]","r":[6.25,50,93,287.25],"v":1},
 {"k":"panel-1>#panel1Layout[1]>#flp1-module[1]>div.synth-module__content[1]","r":[7.25,51,91,271.25],"v":1},

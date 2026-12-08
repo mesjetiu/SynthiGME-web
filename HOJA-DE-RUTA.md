@@ -23,17 +23,17 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
 
 | Panel | Fondo | Mandos sobre el fondo | Falta |
 |---|---|---|---|
-| 1 Filtros, envolventes, ring mod, reverb, eco | foto | cuadrados (26-nov); gate, pulsador negro como el real | vectorial |
+| 1 Filtros, envolventes, ring mod, reverb, eco | **vectorial** (8-dic) | cuadrados (26-nov); gate, pulsador negro como el real | nada |
 | 2 Osciloscopio, frecuencímetro, octavas, entradas | **vectorial** (26-nov) | cuadrados; frecuencímetro y envíos/retornos con mandos inertes | mandos del osciloscopio provisionales (propuesta en `module_research/panel2/fondo_vectorial.md`) |
 | 3 Osciladores, ruido, aleatorio | **vectorial** | cuadrados | nada |
-| 4 Voltímetros, teclado, secuenciador, slew… | foto | cuadrados (26-nov); Offset azul | **vectorial (siguiente)** |
+| 4 Voltímetros, teclado, secuenciador, slew… | **vectorial** (8-dic) | cuadrados (26-nov); Offset azul | nada |
 | 5 Matriz de audio | **vectorial** | pines a <1 px | nada |
 | 6 Matriz de control | **vectorial** | pines a <1 px | nada |
 | 7 Joysticks, secuenciador, salidas | **vectorial** | cuadrados; faders, teclas y Clock Rate como los reales (26-nov) | nada |
 | Teclados | **vectorial** | — | nada |
 
-No falta ninguna fotografía. Faltan dos vectoriales (4 y 1, en ese orden);
-todos los paneles están cuadrados. El porqué de que cuadrar costase tanto (cinco modelos de
+Todos los fondos son ya vectoriales (el último, el 1, el 8-dic) y todos los
+paneles están cuadrados. El porqué de que cuadrar costase tanto (cinco modelos de
 layout distintos) y la solución están en `REVISION-VISUAL-2026-09.md`.
 
 ## Lo que nadie ha tocado con las manos
@@ -304,6 +304,21 @@ pendientes de verse en un navegador.
   - Referencia visual del 4, regenerada (los demás, idénticos). Medidas y
     decisiones: `module_research/panel4/fondo_vectorial.md`.
   - **Siguiente: el panel 1**, por el mismo método.
+- **1.4, panel 1 vectorial hecho** (8-dic), en `main`: la web inyecta
+  `panel1_bg.svg` y la foto ya no se sirve (queda en `design/panels/Panel1/`).
+  Lo genera `design/panels/Panel1/generar_panel1.py`. Todos los mandos tienen
+  widget.
+  - La foto está girada ~0,4° y algo deformada: cada línea del marco va por
+    su recta medida y las esquinas en sus cruces, porque los mandos del
+    blueprint también siguen la foto.
+  - Las flechas de este panel no son las del 4: casi rectas (pero curvas) y
+    con la punta corta (~3,7 px). Mismo modelo, `flecha_grabada()`, ajustado
+    a la plantilla promediada de los 36 mandos que las llevan.
+  - Referencia visual del 1, regenerada (los demás, idénticos). Medidas y
+    decisiones: `module_research/panel1/fondo_vectorial.md`.
+  - **Siguiente: repaso de todos los paneles con el mismo listón** (letras,
+    flechas, `geometricPrecision`, colores, triángulos…) y de los mandos de
+    `design/knobs/`.
 - **Plan de 1.3 (paneles 4 y 1):**
   1. **Panel 4, migración sin cambio visible.** Como en 2, 3 y 7: medir en
      `tests/visual/baseline/panel-4.geom.json` la caja efectiva de cada

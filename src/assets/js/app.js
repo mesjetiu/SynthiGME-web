@@ -128,8 +128,7 @@ import { deepMerge } from './utils/objects.js';
 import { 
   preloadCanvasBgImages, 
   renderCanvasBgPanels, 
-  injectInlinePanelSvgBackground,
-  setPanelImageBackground
+  injectInlinePanelSvgBackground
 } from './utils/canvasBackground.js';
 import { 
   initViewportNavigation, 
@@ -249,8 +248,8 @@ class App {
     labelPanelSlot(this.panel6, null, { row: 2, col: 3 });
 
     // Fondo SVG inline (runtime) para mejorar nitidez bajo zoom.
-    // Panel con fondo inline desactivado: el 1.
-    // injectInlinePanelSvgBackground('panel-1', './assets/panels/panel1_bg.svg');
+    // Panel 1: fondo vectorial (design/panels/Panel1/panel1_source.svg).
+    injectInlinePanelSvgBackground('panel-1', './assets/panels/panel1_bg.svg');
     // Panel 2: fondo vectorial (design/panels/Panel2/panel2_source.svg).
     injectInlinePanelSvgBackground('panel-2', './assets/panels/panel2_bg.svg');
     injectInlinePanelSvgBackground('panel-3', './assets/panels/panel_3.svg');
@@ -269,8 +268,6 @@ class App {
     // Panel 7: fondo vectorial (design/panels/Panel7/panel7_source.svg).
     injectInlinePanelSvgBackground('panel-output', './assets/panels/panel7_bg.svg');
 
-    // Fondos JPG temporales (eliminar línea correspondiente al migrar a SVG).
-    setPanelImageBackground('panel-1', './assets/panels/panel_1.jpg');
     labelPanelSlot(this.outputPanel, null, { row: 2, col: 4 });
 
     this._heightSyncScheduled = false;

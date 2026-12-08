@@ -204,3 +204,14 @@ que a veces pillan sombra de los mandos: afinarlas en la mezcla.
 - SLEW RATE va en Microgramma Bold (en la foto es más gruesa que el resto
   de rótulos); los demás, Medium engordada 0,32 px.
 
+- **Las flechas son curvas** (revisadas con lupa, 8-dic): las de los
+  bipolares y los slews se arquean alrededor del mando (más empinadas en la
+  cola que en la punta: pendiente dx/dy de 0,32 a 0,88), y las de Pitch ↗ y
+  la ← del PVC también. La punta no es un triangulito: mide ~8 px, con
+  ~2,5 px de semiancho y una muesca honda (las barbas se separan del tallo).
+  La de la derecha no es la simétrica exacta de la izquierda. Medidas así:
+  plantilla promediada de cada flecha (los 12 bipolares, los 3 slews, los 2
+  Pitch), alineada con sus `AJUSTE_*`, y ajuste por mínimos cuadrados de un
+  modelo —tallo Bézier cuadrático + punta cóncava (vértice, eje, largo,
+  semiancho de cada barba, muesca)— rasterizado y desenfocado como la foto.
+  Es `flecha_grabada()` en el generador, con esos mismos parámetros.

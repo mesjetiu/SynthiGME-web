@@ -40,7 +40,7 @@ import sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
 from piezas_svg import (TINTA, TEXTO, f, escape, texto, trazos, rect, linea,  # noqa: E402
-                        arco, triangulo, punta, capa, documento, barra_titulo,
+                        arco, triangulo, capa, documento, barra_titulo,
                         degradado_tornillo, fuente, UNIVERS)
 from piezas_svg import tornillo as _tornillo  # noqa: E402
 from fontTools.pens.boundsPen import BoundsPen  # noqa: E402
@@ -380,18 +380,30 @@ def rotulos():
 
 # ─── Adornos de los mandos ────────────────────────────────────────────────
 
-def _flechas(cola, punta_, ancho=2.6, largo=3.4):
-    """Las dos flechas de un mando (la izquierda y su simétrica), relativas al
-    centro: cola → punta, la de la izquierda (con x negativas)."""
-    s = []
-    for lado in (1, -1):
-        x0, y0 = cola[0] * lado, cola[1]
-        x1, y1 = punta_[0] * lado, punta_[1]
-        ang = math.atan2(y1 - y0, x1 - x0)
-        ux, uy = math.cos(ang), math.sin(ang)
-        s.append(linea(x0, y0, x1 - ux * largo * 0.7, y1 - uy * largo * 0.7, 0.6)
-                 + punta(x1, y1, ang, largo=largo, ancho=ancho))
-    return s
+def flecha_grabada(cola, control, vertice, ang, largo, ancho, muesca, grosor=0.6):
+    """Flecha como las grabadas en la placa: tallo curvo y punta larga y
+    cóncava, con las barbas separadas del tallo.
+
+    El tallo es una Bézier cuadrática cola → control → Q, donde Q es el fondo
+    de la muesca, a largo·(1 − muesca) del vértice; la punta va de vértice a
+    las dos barbas (ancho = sus distancias al eje, que en la foto no siempre
+    son iguales) y a Q. ang, en grados, es el eje de la punta (hacia donde
+    apunta). Medidas ajustando este mismo modelo, rasterizado y desenfocado
+    como la foto, a la plantilla promediada de cada flecha."""
+    a = math.radians(ang)
+    ux, uy = math.cos(a), math.sin(a)
+    nx, ny = -uy, ux
+    vx, vy = vertice
+    bx, by = vx - ux * largo, vy - uy * largo
+    b1 = (bx + nx * ancho[0], by + ny * ancho[0])
+    b2 = (bx - nx * ancho[1], by - ny * ancho[1])
+    q = (vx - ux * largo * (1 - muesca), vy - uy * largo * (1 - muesca))
+    # el tallo entra un poco en la punta para que no quede rendija
+    fin = (q[0] + (vx - q[0]) * 0.3, q[1] + (vy - q[1]) * 0.3)
+    return (f'<path d="M {f(cola[0])},{f(cola[1])} Q {f(control[0])},{f(control[1])} '
+            f'{f(fin[0])},{f(fin[1])}" style="fill:none;stroke:{TINTA};stroke-width:{f(grosor)}"/>'
+            f'<path d="M {f(vx)},{f(vy)} L {f(b1[0])},{f(b1[1])} L {f(q[0])},{f(q[1])} '
+            f'L {f(b2[0])},{f(b2[1])} Z" style="fill:{TINTA}"/>')
 
 
 def adornos_defs():
@@ -403,7 +415,10 @@ def adornos_defs():
     # flechas, el − y el + van aparte, porque cada uno se desplaza por su
     # cuenta de un mando a otro.
     d.append(f'<g id="p4-bipolar-tri">{triangulo(0, -40.8, -34.8, 7.6)}</g>')
-    izq, der = _flechas((-35.0, 10.2), (-26.4, 24.4))
+    # Las flechas son curvas (arcos alrededor del mando) y la de la derecha
+    # no es la simétrica exacta de la izquierda: cada una, medida aparte.
+    izq = flecha_grabada((-35.15, 10.3), (-32.3, 17.6), (-26.05, 24.5), 50.2, 8.25, (2.5, 2.45), 0.31)
+    der = flecha_grabada((34.1, 10.65), (31.6, 17.6), (24.4, 25.8), 130.7, 8.35, (2.6, 2.35), 0.25)
     d.append(f'<g id="p4-bipolar-izq">{izq}</g>')
     d.append(f'<g id="p4-bipolar-der">{der}</g>')
     d.append(f'<g id="p4-bipolar-menos">{rect(-24.9, 28.0, -20.0, 28.7)}</g>')
@@ -412,7 +427,8 @@ def adornos_defs():
     d.append(f'<g id="p4-unipolar-tri">{triangulo(-0.25, -39.2, -32.6, 8.0)}</g>')
     # Slew limiter (referencia: el 1)
     sl = [triangulo(-0.3, -49.0, -42.2, 7.4)]
-    sl += _flechas((-35.0, 1.1), (-26.0, 15.1))  # izquierda y derecha
+    sl.append(flecha_grabada((-35.05, 0.95), (-32.25, 7.95), (-26.3, 15.0), 51.5, 8.4, (2.5, 2.5), 0.30))
+    sl.append(flecha_grabada((34.0, 1.1), (31.55, 7.85), (25.25, 15.35), 128.5, 7.8, (2.55, 2.45), 0.26))
     sl.append(texto('1mS', 22.3, 3.9, 'medium', x0=-32.2, x1=-18.0, grueso=0.4))
     sl.append(texto('1S', 22.3, 3.9, 'medium', x0=22.3, x1=30.2, grueso=0.4))
     d.append(f'<g id="p4-slew">{"".join(sl)}</g>')
@@ -491,11 +507,10 @@ def adornos():
     a.append(triangulo(OPTION1[0] - 0.6, OPTION1[1] - 48.1, OPTION1[1] - 40.9, 8.4))
     # Pitch: ↗ junto a V/oct.
     for dx in (0.0, 94.0):
-        a.append(linea(154.6 + dx, 423.4, 159.8 + dx, 413.2, 0.6))
-        a.append(punta(162.0 + dx, 409.6, math.atan2(-10.2, 5.2), largo=4.0, ancho=3.0))
+        a.append(flecha_grabada((153.55 + dx, 424.1), (155.7 + dx, 416.85), (162.4 + dx, 409.15),
+                                -51.7, 7.9, (2.2, 2.35), 0.33))
     # PVC: ← sobre 1V/oct
-    a.append(linea(104.0, 469.0, 90.5, 471.0, 0.6))
-    a.append(punta(87.5, 471.4, math.atan2(0.4, -3.0), largo=3.2, ancho=2.4))
+    a.append(flecha_grabada((103.5, 471.55), (93.35, 473.05), (86.0, 471.35), 187.8, 6.85, (1.6, 2.1), 0.19))
     # Selector On/Kbd: ▲ y ▽ huecos, y la raya bajo Env. Control
     for cx, cy in SELECTORES:
         a.append(f'<path d="M {f(cx - 2.4)},{f(cy - 12.2)} L {f(cx)},{f(cy - 17.6)} '

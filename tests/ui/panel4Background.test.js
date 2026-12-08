@@ -136,6 +136,32 @@ describe('Panel 4 - fondo vectorial', () => {
     emparejar('p4-vernier-abajo', VERNIERS, 1.5);
   });
 
+  it('las flechas grabadas son curvas, con la punta larga y cóncava', () => {
+    // Tallos: "M x0 y0 Q cx cy x1 y1". En la foto se arquean alrededor del
+    // mando: el control queda lejos de la cuerda, no en ella (recta).
+    const num = '(-?[\\d.]+)';
+    const tallo = new RegExp(`<path d="M${num}[ ,]${num} ?Q${num}[ ,]${num} ?${num}[ ,]${num}"`, 'g');
+    const tallos = [...svg.matchAll(tallo)].map(m => m.slice(1, 7).map(Number));
+    // 2 bipolares + 2 del slew (en <defs>), 2 de Pitch y la del PVC
+    assert.equal(tallos.length, 7, `${tallos.length} tallos curvos`);
+    for (const [x0, y0, cx, cy, x1, y1] of tallos) {
+      const cuerda = Math.hypot(x1 - x0, y1 - y0);
+      const sep = Math.abs((x1 - x0) * (y0 - cy) - (x0 - cx) * (y1 - y0)) / cuerda;
+      assert.ok(sep > 0.8, `tallo de (${x0}, ${y0}): el control a ${sep.toFixed(2)} px de la cuerda; es casi recto`);
+    }
+    // Puntas: vértice, barba, muesca, barba; la muesca bien metida (cóncava)
+    for (const id of ['p4-bipolar-izq', 'p4-bipolar-der']) {
+      const g = svg.match(new RegExp(`<g id="${id}">(.*?)</g>`))[1];
+      const p = g.match(/<path d="M(-?[\d.]+) (-?[\d.]+) L(-?[\d.]+) (-?[\d.]+) L(-?[\d.]+) (-?[\d.]+) L(-?[\d.]+) (-?[\d.]+) Z"/);
+      assert.ok(p, `${id}: sin punta`);
+      const [vx, vy, b1x, b1y, qx, qy, b2x, b2y] = p.slice(1).map(Number);
+      const largo = Math.hypot((b1x + b2x) / 2 - vx, (b1y + b2y) / 2 - vy);
+      const hondo = largo - Math.hypot(qx - vx, qy - vy);
+      assert.ok(largo > 7 && largo < 9.5, `${id}: punta de ${largo.toFixed(2)} px`);
+      assert.ok(hondo > 1.5, `${id}: muesca de ${hondo.toFixed(2)} px`);
+    }
+  });
+
   it('todos los mandos tienen widget visible: el dibujo no pinta ninguno', () => {
     for (const [k, m] of Object.entries(modules)) {
       assert.equal(m.visible, true, `${k} tiene que verse: el fondo no lo dibuja`);

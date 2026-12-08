@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Panel 1 del Synthi 100 de Cuenca: filtros, envolventes, moduladores de anillo,
+     reverberación y eco.
+     Calcado de design/panels/Panel1/panel_1.jpg; generado por generar_panel1.py. -->
+<svg width="760" height="760" viewBox="0 0 760 760" text-rendering="geometricPrecision" version="1.1" id="p1-svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd">
+<sodipodi:namedview id="namedview1" pagecolor="#e8e4e0" bordercolor="#666666" inkscape:document-units="px"/>
+<defs id="p1-defs">
+<g id="p1-tri"><path d="M -3.49,-38.83 L 3.61,-38.83 L 0.06,-32.58 Z" style="fill:#000000"/></g>
+<g id="p1-flecha-izq"><path d="M -35.77,11.97 Q -33.68,18.64 -28.795,24.421" style="fill:none;stroke:#000000;stroke-width:0.55"/><path d="M -28.06,25.4 L -31.021,22.972 L -29.11,24.002 L -29.686,21.969 Z" style="fill:#000000"/></g>
+<g id="p1-flecha-der"><path d="M 35.62,11.86 Q 33.48,18.43 28.723,23.968" style="fill:none;stroke:#000000;stroke-width:0.55"/><path d="M 27.58,25.41 L 29.134,22.048 L 29.212,23.35 L 30.796,23.365 Z" style="fill:#000000"/></g>
+<g id="p1-modo"><text x="-8.378" y="-36" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:0.612px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.3;stroke-linejoin:round">GATED</text><text x="-31.422" y="-31.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:0.837px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.3;stroke-linejoin:round">FREE</text><text x="-31.422" y="-28" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:-0.172px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.3;stroke-linejoin:round">RUN</text><text x="20.65" y="-28" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:0.825px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.3;stroke-linejoin:round">TRIGGERED</text><text x="-41.978" y="-19.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:0.662px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.3;stroke-linejoin:round">GATED</text><text x="-42.022" y="-16.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:1.433px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.3;stroke-linejoin:round">F/R</text><text x="31.978" y="-16.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:0.852px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.3;stroke-linejoin:round">HOLD</text><rect x="-0.7" y="-34.1" width="1.5" height="1.5" style="fill:#28170b"/><rect x="-16.7" y="-29.85" width="1.5" height="1.5" style="fill:#28170b"/><rect x="15.2" y="-29.85" width="1.5" height="1.5" style="fill:#28170b"/><rect x="-28.05" y="-18" width="1.5" height="1.5" style="fill:#28170b"/><rect x="27.2" y="-17.85" width="1.5" height="1.5" style="fill:#28170b"/><text x="21.117" y="37.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.598px;letter-spacing:-0.089px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.3;stroke-linejoin:round">GATE</text></g>
+<g id="p1-envolvente"><path d="M -8.1,-48.8 C -6.4,-51.6 -3.4,-55.4 -1.3,-55.95 L -0.55,-55.75 L 1.1,-52.8 C 2.3,-52.25 4,-52.4 5.1,-51.9 L 7.3,-48.7" style="fill:none;stroke:#000000;stroke-width:0.55;stroke-linejoin:round;stroke-linecap:round"/></g>
+<g id="p1-env-signos"><rect x="-24.4" y="29.85" width="6" height="0.7" style="fill:#000000"/><rect x="19.4" y="30.45" width="5.6" height="0.7" style="fill:#000000"/><rect x="21.85" y="28" width="0.7" height="5.6" style="fill:#000000"/></g>
+</defs>
+<g inkscape:groupmode="layer" id="p1-capa-placa" inkscape:label="Placa de arriba">
+<path d="M 25.75,10.162 L 396.4,12.479 L 396.4,40.629 L 25.75,38.312 Z" style="fill:none;stroke:#28170b;stroke-width:2" inkscape:label="Recuadro de la placa"/>
+<path d="M 24.75,9.156 L 33.45,9.21 L 33.45,39.36 L 24.75,39.306 Z" style="fill:#28170b"/>
+<path d="M 388.1,11.427 L 397.4,11.485 L 397.4,41.635 L 388.1,41.577 Z" style="fill:#28170b"/>
+<text x="43.61" y="29" style="font-family:'Microgramma D Extended';font-weight:500;font-size:11.394px;letter-spacing:2.836px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.5;stroke-linejoin:round">Electronic</text>
+<text x="139.78" y="29.2" style="font-family:'Microgramma D Extended';font-weight:500;font-size:11.394px;letter-spacing:2.512px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.5;stroke-linejoin:round">Music</text>
+<text x="196.778" y="29.45" style="font-family:'Microgramma D Extended';font-weight:500;font-size:11.394px;letter-spacing:2.5px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.5;stroke-linejoin:round">Studios</text>
+<text x="267.556" y="29.85" style="font-family:'Microgramma D Extended';font-weight:500;font-size:11.394px;letter-spacing:3.061px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.5;stroke-linejoin:round">(London)</text>
+<text x="348.9" y="30.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:11.394px;letter-spacing:2.33px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.5;stroke-linejoin:round">Ltd.</text>
+</g>
+<g inkscape:groupmode="layer" id="p1-capa-marcos" inkscape:label="Marcos y barras">
+<path d="M 7.142,49.33 L 3.768,747.749 M 753.906,54.603 L 755.004,749.635 M 100.201,49.987 L 98.707,338.403 M 193.678,50.647 L 192.301,338.775 M 287.198,51.308 L 286.404,339.15 M 380.827,51.969 L 379.59,339.521 M 474.317,52.629 L 472.393,339.89 M 567.118,53.284 L 566.027,340.263 M 660.538,53.943 L 659.733,340.636 M 112.252,648.168 L 111.757,748.021 M 219.712,647.918 L 219.327,748.291 M 327.451,647.667 L 327.694,748.563 M 473.949,647.326 L 473.745,748.929 M 7.142,49.33 L 753.906,54.603 M 5.747,338.033 L 754.359,341.012 M 5.254,440.269 L 754.52,442.966 M 4.756,543.185 L 754.682,545.472 M 4.248,648.42 L 754.842,646.671 M 3.768,747.749 L 755.004,749.635" style="fill:none;stroke:#000000;stroke-width:1;stroke-linecap:square" inkscape:label="Marcos"/>
+<mask id="p1-mask-filtro1" maskUnits="userSpaceOnUse"><rect x="25.66" y="53.8" width="54.4" height="6" style="fill:#ffffff"/><text x="31.35" y="59" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.883px;font-kerning:none;fill:#000000">FILTER</text><text x="68.274" y="59" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">1</text></mask><rect x="25.66" y="53.8" width="54.4" height="6" mask="url(#p1-mask-filtro1)" style="fill:#000000" inkscape:label="FILTER 1"/>
+<mask id="p1-mask-filtro2" maskUnits="userSpaceOnUse"><rect x="119.54" y="54.4" width="54.4" height="6" style="fill:#ffffff"/><text x="125.23" y="59.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.883px;font-kerning:none;fill:#000000">FILTER</text><text x="162.484" y="59.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">2</text></mask><rect x="119.54" y="54.4" width="54.4" height="6" mask="url(#p1-mask-filtro2)" style="fill:#000000" inkscape:label="FILTER 2"/>
+<mask id="p1-mask-filtro3" maskUnits="userSpaceOnUse"><rect x="213.38" y="54.8" width="54.4" height="6" style="fill:#ffffff"/><text x="219.07" y="60" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.883px;font-kerning:none;fill:#000000">FILTER</text><text x="256.37" y="60" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">3</text></mask><rect x="213.38" y="54.8" width="54.4" height="6" mask="url(#p1-mask-filtro3)" style="fill:#000000" inkscape:label="FILTER 3"/>
+<mask id="p1-mask-filtro4" maskUnits="userSpaceOnUse"><rect x="307.09" y="55.3" width="54.4" height="6" style="fill:#ffffff"/><text x="312.78" y="60.5" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.883px;font-kerning:none;fill:#000000">FILTER</text><text x="350.087" y="60.5" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">4</text></mask><rect x="307.09" y="55.3" width="54.4" height="6" mask="url(#p1-mask-filtro4)" style="fill:#000000" inkscape:label="FILTER 4"/>
+<mask id="p1-mask-filtro5" maskUnits="userSpaceOnUse"><rect x="400.6" y="56" width="54.4" height="6" style="fill:#ffffff"/><text x="406.29" y="61.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.883px;font-kerning:none;fill:#000000">FILTER</text><text x="443.59" y="61.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">5</text></mask><rect x="400.6" y="56" width="54.4" height="6" mask="url(#p1-mask-filtro5)" style="fill:#000000" inkscape:label="FILTER 5"/>
+<mask id="p1-mask-filtro6" maskUnits="userSpaceOnUse"><rect x="494.24" y="56.6" width="54.4" height="6" style="fill:#ffffff"/><text x="499.93" y="61.8" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.883px;font-kerning:none;fill:#000000">FILTER</text><text x="537.171" y="61.8" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">6</text></mask><rect x="494.24" y="56.6" width="54.4" height="6" mask="url(#p1-mask-filtro6)" style="fill:#000000" inkscape:label="FILTER 6"/>
+<mask id="p1-mask-filtro7" maskUnits="userSpaceOnUse"><rect x="586.79" y="57.1" width="54.4" height="6" style="fill:#ffffff"/><text x="592.48" y="62.3" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.883px;font-kerning:none;fill:#000000">FILTER</text><text x="629.589" y="62.3" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">7</text></mask><rect x="586.79" y="57.1" width="54.4" height="6" mask="url(#p1-mask-filtro7)" style="fill:#000000" inkscape:label="FILTER 7"/>
+<mask id="p1-mask-filtro8" maskUnits="userSpaceOnUse"><rect x="680" y="57.8" width="54.4" height="6" style="fill:#ffffff"/><text x="685.69" y="63" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.883px;font-kerning:none;fill:#000000">FILTER</text><text x="722.891" y="63" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">8</text></mask><rect x="680" y="57.8" width="54.4" height="6" mask="url(#p1-mask-filtro8)" style="fill:#000000" inkscape:label="FILTER 8"/>
+<mask id="p1-mask-env1" maskUnits="userSpaceOnUse"><rect x="9.47" y="341" width="115" height="5.9" style="fill:#ffffff"/><text x="15.84" y="346.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.558px;font-kerning:none;fill:#000000">ENVELOPE</text><text x="72.178" y="346.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.468px;font-kerning:none;fill:#000000">SHAPER</text><text x="114.584" y="346.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">1</text></mask><rect x="9.47" y="341" width="115" height="5.9" mask="url(#p1-mask-env1)" style="fill:#000000" inkscape:label="ENVELOPE SHAPER 1"/>
+<mask id="p1-mask-env2" maskUnits="userSpaceOnUse"><rect x="9.47" y="443.6" width="115.29" height="6" style="fill:#ffffff"/><text x="15.84" y="448.9" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.601px;font-kerning:none;fill:#000000">ENVELOPE</text><text x="72.468" y="448.9" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.468px;font-kerning:none;fill:#000000">SHAPER</text><text x="114.914" y="448.9" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">2</text></mask><rect x="9.47" y="443.6" width="115.29" height="6" mask="url(#p1-mask-env2)" style="fill:#000000" inkscape:label="ENVELOPE SHAPER 2"/>
+<mask id="p1-mask-env3" maskUnits="userSpaceOnUse"><rect x="8.29" y="546.4" width="115.3" height="5.9" style="fill:#ffffff"/><text x="14.67" y="551.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.642px;font-kerning:none;fill:#000000">ENVELOPE</text><text x="71.588" y="551.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.468px;font-kerning:none;fill:#000000">SHAPER</text><text x="114.37" y="551.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">3</text></mask><rect x="8.29" y="546.4" width="115.3" height="5.9" mask="url(#p1-mask-env3)" style="fill:#000000" inkscape:label="ENVELOPE SHAPER 3"/>
+<mask id="p1-mask-rm1" maskUnits="userSpaceOnUse"><rect x="8.24" y="647.9" width="100.29" height="6.4" style="fill:#ffffff"/><text x="11.946" y="653.5" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:0.43px;font-kerning:none;fill:#000000">RING</text><text x="39.296" y="653.5" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:-0.01px;font-kerning:none;fill:#000000">MODULATOR</text><text x="101.263" y="653.5" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:0px;font-kerning:none;fill:#000000">1</text></mask><rect x="8.24" y="647.9" width="100.29" height="6.4" mask="url(#p1-mask-rm1)" style="fill:#000000" inkscape:label="RING MODULATOR 1"/>
+<mask id="p1-mask-rm2" maskUnits="userSpaceOnUse"><rect x="115.65" y="648.4" width="100.29" height="6.4" style="fill:#ffffff"/><text x="119.066" y="654" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:0.234px;font-kerning:none;fill:#000000">RING</text><text x="146.126" y="654" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:-0.011px;font-kerning:none;fill:#000000">MODULATOR</text><text x="208.138" y="654" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:0px;font-kerning:none;fill:#000000">2</text></mask><rect x="115.65" y="648.4" width="100.29" height="6.4" mask="url(#p1-mask-rm2)" style="fill:#000000" inkscape:label="RING MODULATOR 2"/>
+<mask id="p1-mask-rm3" maskUnits="userSpaceOnUse"><rect x="223.06" y="649.2" width="100.88" height="6.4" style="fill:#ffffff"/><text x="225.976" y="654.8" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:0.247px;font-kerning:none;fill:#000000">RING</text><text x="252.676" y="654.8" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:0.06px;font-kerning:none;fill:#000000">MODULATOR</text><text x="315.006" y="654.8" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:0px;font-kerning:none;fill:#000000">3</text></mask><rect x="223.06" y="649.2" width="100.88" height="6.4" mask="url(#p1-mask-rm3)" style="fill:#000000" inkscape:label="RING MODULATOR 3"/>
+<mask id="p1-mask-reverb" maskUnits="userSpaceOnUse"><rect x="330.47" y="649.8" width="99.12" height="6.1" style="fill:#ffffff"/><text x="335.29" y="655.1" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0.317px;font-kerning:none;fill:#000000">REVERBERATION</text><text x="417.314" y="655.1" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.597px;letter-spacing:0px;font-kerning:none;fill:#000000">1</text></mask><rect x="330.47" y="649.8" width="99.12" height="6.1" mask="url(#p1-mask-reverb)" style="fill:#000000" inkscape:label="REVERBERATION 1"/>
+<mask id="p1-mask-eco" maskUnits="userSpaceOnUse"><rect x="482.12" y="650.9" width="94.7" height="5.9" style="fill:#ffffff"/><text x="494.066" y="656" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:2.32px;font-kerning:none;fill:#000000">ECHO</text><text x="536.267" y="656" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:2.244px;font-kerning:none;fill:#000000">A.D.L.</text></mask><rect x="482.12" y="650.9" width="94.7" height="5.9" mask="url(#p1-mask-eco)" style="fill:#000000" inkscape:label="ECHO A.D.L."/>
+</g>
+<g inkscape:groupmode="layer" id="p1-capa-rotulos" inkscape:label="Rótulos">
+<text x="26.058" y="81.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.396px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">FREQUENCY</text>
+<text x="29.968" y="167.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.19px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RESPONSE</text>
+<text x="38.838" y="252.85" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.548px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="119.648" y="82.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.396px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">FREQUENCY</text>
+<text x="123.518" y="167.55" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.147px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RESPONSE</text>
+<text x="132.638" y="253.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.62px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="213.448" y="81.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.395px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">FREQUENCY</text>
+<text x="217.018" y="167.55" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.19px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RESPONSE</text>
+<text x="226.138" y="253.85" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.62px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="306.558" y="81.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.432px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">FREQUENCY</text>
+<text x="310.428" y="168.05" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.147px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RESPONSE</text>
+<text x="319.838" y="254.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.548px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="400.058" y="82.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.432px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">FREQUENCY</text>
+<text x="403.928" y="168.75" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.147px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RESPONSE</text>
+<text x="413.088" y="255.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.475px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="493.768" y="82.85" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.432px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">FREQUENCY</text>
+<text x="497.388" y="168.75" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.189px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RESPONSE</text>
+<text x="506.548" y="255.05" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.548px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="585.968" y="83.9" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.433px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">FREQUENCY</text>
+<text x="590.138" y="169.5" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.189px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RESPONSE</text>
+<text x="599.498" y="255.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.548px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="679.718" y="84.9" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.433px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">FREQUENCY</text>
+<text x="683.888" y="170.55" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.189px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RESPONSE</text>
+<text x="693.548" y="256.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.473px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="130.668" y="355.55" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.307px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">DELAY</text>
+<text x="222.868" y="356" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:0.876px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">ATTACK</text>
+<text x="317.828" y="356.5" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.054px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">DECAY</text>
+<text x="405.395" y="355.9" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.74px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">SUSTAIN</text>
+<text x="497.308" y="357" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.866px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RELEASE</text>
+<text x="568.298" y="357.75" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:2.248px;font-kerning:none;fill:#28170b">ENVELOPE</text>
+<text x="627.708" y="357.75" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:2.063px;font-kerning:none;fill:#28170b">LEVEL</text>
+<text x="674.675" y="358.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.176px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">SIGNAL</text>
+<text x="710.148" y="358.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.328px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="130.208" y="458.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.307px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">DELAY</text>
+<text x="221.818" y="458.25" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:0.936px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">ATTACK</text>
+<text x="318.208" y="458.25" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.054px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">DECAY</text>
+<text x="405.145" y="458.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.79px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">SUSTAIN</text>
+<text x="497.698" y="459.5" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.864px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RELEASE</text>
+<text x="568.338" y="459.75" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:2.291px;font-kerning:none;fill:#28170b">ENVELOPE</text>
+<text x="627.748" y="459.75" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:2.063px;font-kerning:none;fill:#28170b">LEVEL</text>
+<text x="674.475" y="460.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.174px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">SIGNAL</text>
+<text x="709.948" y="460.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.325px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="129.958" y="561.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.235px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">DELAY</text>
+<text x="221.368" y="561.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:0.876px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">ATTACK</text>
+<text x="317.168" y="562.05" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.054px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">DECAY</text>
+<text x="405.145" y="562.25" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.839px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">SUSTAIN</text>
+<text x="497.648" y="563.25" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.866px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">RELEASE</text>
+<text x="568.928" y="563.75" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.912px;font-kerning:none;fill:#28170b">ENVELOPE</text>
+<text x="627.748" y="563.75" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:2.063px;font-kerning:none;fill:#28170b">LEVEL</text>
+<text x="674.225" y="564.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.174px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">SIGNAL</text>
+<text x="709.698" y="564.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.325px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="45.838" y="664.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.548px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="152.048" y="664.25" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.548px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="260.298" y="665.25" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.473px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="357.838" y="665.25" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.806px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">MIX</text>
+<text x="421.718" y="665.25" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.475px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="497.498" y="665" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.75px;font-kerning:none;fill:#28170b">DELAY</text>
+<text x="571.638" y="665.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.656px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">MIX</text>
+<text x="623.738" y="665.5" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.705px;font-kerning:none;fill:#28170b">FEEDBACK</text>
+<text x="702.968" y="665.5" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.847px;letter-spacing:1.403px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.32;stroke-linejoin:round">LEVEL</text>
+<text x="12.515" y="68.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:-0.122px;font-kerning:none;fill:#28170b">LOW</text>
+<text x="26.625" y="68.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.352px;font-kerning:none;fill:#28170b">PASS</text>
+<text x="42.249" y="68.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.217px;font-kerning:none;fill:#28170b">/RESONATOR/OSC.</text>
+<text x="12.513" y="238.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.481px;font-kerning:none;fill:#28170b">Low pass</text>
+<text x="70.061" y="238.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.468px;font-kerning:none;fill:#28170b">Osc.</text>
+<text x="105.515" y="68.95" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:-0.122px;font-kerning:none;fill:#28170b">LOW</text>
+<text x="119.625" y="68.95" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.352px;font-kerning:none;fill:#28170b">PASS</text>
+<text x="135.249" y="68.95" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.217px;font-kerning:none;fill:#28170b">/RESONATOR/OSC.</text>
+<text x="105.763" y="239.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.481px;font-kerning:none;fill:#28170b">Low pass</text>
+<text x="163.311" y="239.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.468px;font-kerning:none;fill:#28170b">Osc.</text>
+<text x="199.015" y="69.2" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:-0.122px;font-kerning:none;fill:#28170b">LOW</text>
+<text x="213.125" y="69.2" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.352px;font-kerning:none;fill:#28170b">PASS</text>
+<text x="228.749" y="69.2" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.217px;font-kerning:none;fill:#28170b">/RESONATOR/OSC.</text>
+<text x="199.263" y="239.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.481px;font-kerning:none;fill:#28170b">Low pass</text>
+<text x="256.811" y="239.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.468px;font-kerning:none;fill:#28170b">Osc.</text>
+<text x="293.015" y="69.2" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:-0.122px;font-kerning:none;fill:#28170b">LOW</text>
+<text x="307.125" y="69.2" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.352px;font-kerning:none;fill:#28170b">PASS</text>
+<text x="322.749" y="69.2" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.217px;font-kerning:none;fill:#28170b">/RESONATOR/OSC.</text>
+<text x="293.263" y="239.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.481px;font-kerning:none;fill:#28170b">Low pass</text>
+<text x="350.811" y="239.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.468px;font-kerning:none;fill:#28170b">Osc.</text>
+<text x="385.925" y="69.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.435px;font-kerning:none;fill:#28170b">HIGH</text>
+<text x="400.925" y="69.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.352px;font-kerning:none;fill:#28170b">PASS</text>
+<text x="416.539" y="69.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.28px;font-kerning:none;fill:#28170b">/RESONATOR/OSC.</text>
+<text x="386.063" y="240.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.358px;font-kerning:none;fill:#28170b">High pass</text>
+<text x="444.311" y="240.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.468px;font-kerning:none;fill:#28170b">Osc.</text>
+<text x="479.925" y="69.95" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.435px;font-kerning:none;fill:#28170b">HIGH</text>
+<text x="494.925" y="69.95" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.352px;font-kerning:none;fill:#28170b">PASS</text>
+<text x="510.539" y="69.95" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.28px;font-kerning:none;fill:#28170b">/RESONATOR/OSC.</text>
+<text x="479.813" y="240.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.358px;font-kerning:none;fill:#28170b">High pass</text>
+<text x="538.061" y="240.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.468px;font-kerning:none;fill:#28170b">Osc.</text>
+<text x="572.425" y="70.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.435px;font-kerning:none;fill:#28170b">HIGH</text>
+<text x="587.425" y="70.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.352px;font-kerning:none;fill:#28170b">PASS</text>
+<text x="603.039" y="70.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.28px;font-kerning:none;fill:#28170b">/RESONATOR/OSC.</text>
+<text x="572.563" y="241.55" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.358px;font-kerning:none;fill:#28170b">High pass</text>
+<text x="630.811" y="241.55" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.468px;font-kerning:none;fill:#28170b">Osc.</text>
+<text x="666.175" y="71.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.435px;font-kerning:none;fill:#28170b">HIGH</text>
+<text x="681.175" y="71.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.352px;font-kerning:none;fill:#28170b">PASS</text>
+<text x="696.789" y="71.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.898px;letter-spacing:0.28px;font-kerning:none;fill:#28170b">/RESONATOR/OSC.</text>
+<text x="666.313" y="242.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.358px;font-kerning:none;fill:#28170b">High pass</text>
+<text x="724.561" y="242.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.748px;letter-spacing:0.468px;font-kerning:none;fill:#28170b">Osc.</text>
+</g>
+<g inkscape:groupmode="layer" id="p1-capa-adornos" inkscape:label="Adornos de los mandos">
+<use href="#p1-tri" transform="translate(53,122.1)" inkscape:label="flp1.frequency ▼"/>
+<use href="#p1-flecha-izq" transform="translate(52.95,122.15)" inkscape:label="flp1.frequency ↘"/>
+<use href="#p1-flecha-der" transform="translate(53.05,122.25)" inkscape:label="flp1.frequency ↙"/>
+<use href="#p1-tri" transform="translate(146.35,122.75)" inkscape:label="flp2.frequency ▼"/>
+<use href="#p1-flecha-izq" transform="translate(146.4,122.95)" inkscape:label="flp2.frequency ↘"/>
+<use href="#p1-flecha-der" transform="translate(146.55,122.6)" inkscape:label="flp2.frequency ↙"/>
+<use href="#p1-tri" transform="translate(240.3,122.5)" inkscape:label="flp3.frequency ▼"/>
+<use href="#p1-flecha-izq" transform="translate(239.8,122.4)" inkscape:label="flp3.frequency ↘"/>
+<use href="#p1-flecha-der" transform="translate(240.3,122.6)" inkscape:label="flp3.frequency ↙"/>
+<use href="#p1-tri" transform="translate(333.55,122.55)" inkscape:label="flp4.frequency ▼"/>
+<use href="#p1-flecha-izq" transform="translate(333.3,122.6)" inkscape:label="flp4.frequency ↘"/>
+<use href="#p1-flecha-der" transform="translate(333.75,122.9)" inkscape:label="flp4.frequency ↙"/>
+<use href="#p1-tri" transform="translate(427,123.15)" inkscape:label="fhp1.frequency ▼"/>
+<use href="#p1-flecha-izq" transform="translate(427.35,123.6)" inkscape:label="fhp1.frequency ↘"/>
+<use href="#p1-flecha-der" transform="translate(426.8,123.95)" inkscape:label="fhp1.frequency ↙"/>
+<use href="#p1-tri" transform="translate(520.9,123.4)" inkscape:label="fhp2.frequency ▼"/>
+<use href="#p1-flecha-izq" transform="translate(520.85,123.85)" inkscape:label="fhp2.frequency ↘"/>
+<use href="#p1-flecha-der" transform="translate(520.45,124.2)" inkscape:label="fhp2.frequency ↙"/>
+<use href="#p1-tri" transform="translate(613.3,124.15)" inkscape:label="fhp3.frequency ▼"/>
+<use href="#p1-flecha-izq" transform="translate(613.55,124.4)" inkscape:label="fhp3.frequency ↘"/>
+<use href="#p1-flecha-der" transform="translate(612.85,125.15)" inkscape:label="fhp3.frequency ↙"/>
+<use href="#p1-tri" transform="translate(707.1,125.2)" inkscape:label="fhp4.frequency ▼"/>
+<use href="#p1-flecha-izq" transform="translate(707.45,125.35)" inkscape:label="fhp4.frequency ↘"/>
+<use href="#p1-flecha-der" transform="translate(706.6,125.95)" inkscape:label="fhp4.frequency ↙"/>
+<use href="#p1-tri" transform="translate(52.65,207.9)" inkscape:label="flp1.response ▼"/>
+<use href="#p1-flecha-izq" transform="translate(52.25,207.5)" inkscape:label="flp1.response ↘"/>
+<use href="#p1-flecha-der" transform="translate(52.75,207.8)" inkscape:label="flp1.response ↙"/>
+<use href="#p1-tri" transform="translate(146.1,208.4)" inkscape:label="flp2.response ▼"/>
+<use href="#p1-flecha-izq" transform="translate(145.75,208.1)" inkscape:label="flp2.response ↘"/>
+<use href="#p1-flecha-der" transform="translate(146.55,208.35)" inkscape:label="flp2.response ↙"/>
+<use href="#p1-tri" transform="translate(239.65,208.2)" inkscape:label="flp3.response ▼"/>
+<use href="#p1-flecha-izq" transform="translate(239.05,207.9)" inkscape:label="flp3.response ↘"/>
+<use href="#p1-flecha-der" transform="translate(240.15,208.7)" inkscape:label="flp3.response ↙"/>
+<use href="#p1-tri" transform="translate(333.3,208.65)" inkscape:label="flp4.response ▼"/>
+<use href="#p1-flecha-izq" transform="translate(332.85,208.45)" inkscape:label="flp4.response ↘"/>
+<use href="#p1-flecha-der" transform="translate(333.65,209.3)" inkscape:label="flp4.response ↙"/>
+<use href="#p1-tri" transform="translate(426.75,209.8)" inkscape:label="fhp1.response ▼"/>
+<use href="#p1-flecha-izq" transform="translate(426.55,209.5)" inkscape:label="fhp1.response ↘"/>
+<use href="#p1-flecha-der" transform="translate(426.35,210.35)" inkscape:label="fhp1.response ↙"/>
+<use href="#p1-tri" transform="translate(520.5,209.9)" inkscape:label="fhp2.response ▼"/>
+<use href="#p1-flecha-izq" transform="translate(520,209.6)" inkscape:label="fhp2.response ↘"/>
+<use href="#p1-flecha-der" transform="translate(520.25,210.1)" inkscape:label="fhp2.response ↙"/>
+<use href="#p1-tri" transform="translate(613.15,210.5)" inkscape:label="fhp3.response ▼"/>
+<use href="#p1-flecha-izq" transform="translate(612.95,209.8)" inkscape:label="fhp3.response ↘"/>
+<use href="#p1-flecha-der" transform="translate(613.05,210.6)" inkscape:label="fhp3.response ↙"/>
+<use href="#p1-tri" transform="translate(707,211.45)" inkscape:label="fhp4.response ▼"/>
+<use href="#p1-flecha-izq" transform="translate(706.95,210.5)" inkscape:label="fhp4.response ↘"/>
+<use href="#p1-flecha-der" transform="translate(706.65,211.65)" inkscape:label="fhp4.response ↙"/>
+<use href="#p1-tri" transform="translate(145.3,396.6)" inkscape:label="envelopeShaper1.delay ▼"/>
+<use href="#p1-flecha-izq" transform="translate(145.25,396.55)" inkscape:label="envelopeShaper1.delay ↘"/>
+<use href="#p1-flecha-der" transform="translate(145.8,397.5)" inkscape:label="envelopeShaper1.delay ↙"/>
+<use href="#p1-tri" transform="translate(239.6,397.2)" inkscape:label="envelopeShaper1.attack ▼"/>
+<use href="#p1-flecha-izq" transform="translate(239.45,396.7)" inkscape:label="envelopeShaper1.attack ↘"/>
+<use href="#p1-flecha-der" transform="translate(240.45,397.2)" inkscape:label="envelopeShaper1.attack ↙"/>
+<use href="#p1-tri" transform="translate(332.8,397.65)" inkscape:label="envelopeShaper1.decay ▼"/>
+<use href="#p1-flecha-izq" transform="translate(333.35,397.1)" inkscape:label="envelopeShaper1.decay ↘"/>
+<use href="#p1-flecha-der" transform="translate(332.7,397.7)" inkscape:label="envelopeShaper1.decay ↙"/>
+<use href="#p1-tri" transform="translate(425.85,398.05)" inkscape:label="envelopeShaper1.sustain ▼"/>
+<use href="#p1-flecha-izq" transform="translate(426.75,397.35)" inkscape:label="envelopeShaper1.sustain ↘"/>
+<use href="#p1-flecha-der" transform="translate(425.7,397.95)" inkscape:label="envelopeShaper1.sustain ↙"/>
+<use href="#p1-tri" transform="translate(519,398.4)" inkscape:label="envelopeShaper1.release ▼"/>
+<use href="#p1-flecha-izq" transform="translate(519.7,398.1)" inkscape:label="envelopeShaper1.release ↘"/>
+<use href="#p1-flecha-der" transform="translate(519.2,398.35)" inkscape:label="envelopeShaper1.release ↙"/>
+<use href="#p1-tri" transform="translate(613.1,398.9)" inkscape:label="envelopeShaper1.envelopeLevel ▼"/>
+<use href="#p1-flecha-izq" transform="translate(613.5,398.7)" inkscape:label="envelopeShaper1.envelopeLevel ↘"/>
+<use href="#p1-flecha-der" transform="translate(613.05,399.2)" inkscape:label="envelopeShaper1.envelopeLevel ↙"/>
+<use href="#p1-tri" transform="translate(144.6,499.15)" inkscape:label="envelopeShaper2.delay ▼"/>
+<use href="#p1-flecha-izq" transform="translate(144.45,498.8)" inkscape:label="envelopeShaper2.delay ↘"/>
+<use href="#p1-flecha-der" transform="translate(144.8,499.55)" inkscape:label="envelopeShaper2.delay ↙"/>
+<use href="#p1-tri" transform="translate(238.8,499.4)" inkscape:label="envelopeShaper2.attack ▼"/>
+<use href="#p1-flecha-izq" transform="translate(239.05,499.4)" inkscape:label="envelopeShaper2.attack ↘"/>
+<use href="#p1-flecha-der" transform="translate(239,499.75)" inkscape:label="envelopeShaper2.attack ↙"/>
+<use href="#p1-tri" transform="translate(332.4,499.5)" inkscape:label="envelopeShaper2.decay ▼"/>
+<use href="#p1-flecha-izq" transform="translate(332.1,499.4)" inkscape:label="envelopeShaper2.decay ↘"/>
+<use href="#p1-flecha-der" transform="translate(332.65,499.95)" inkscape:label="envelopeShaper2.decay ↙"/>
+<use href="#p1-tri" transform="translate(425.4,499.95)" inkscape:label="envelopeShaper2.sustain ▼"/>
+<use href="#p1-flecha-izq" transform="translate(425.75,500)" inkscape:label="envelopeShaper2.sustain ↘"/>
+<use href="#p1-flecha-der" transform="translate(424.95,500.15)" inkscape:label="envelopeShaper2.sustain ↙"/>
+<use href="#p1-tri" transform="translate(518.7,500.6)" inkscape:label="envelopeShaper2.release ▼"/>
+<use href="#p1-flecha-izq" transform="translate(519.6,500.55)" inkscape:label="envelopeShaper2.release ↘"/>
+<use href="#p1-flecha-der" transform="translate(519.15,500.95)" inkscape:label="envelopeShaper2.release ↙"/>
+<use href="#p1-tri" transform="translate(612.85,501.4)" inkscape:label="envelopeShaper2.envelopeLevel ▼"/>
+<use href="#p1-flecha-izq" transform="translate(613.4,501.35)" inkscape:label="envelopeShaper2.envelopeLevel ↘"/>
+<use href="#p1-flecha-der" transform="translate(612.65,501.7)" inkscape:label="envelopeShaper2.envelopeLevel ↙"/>
+<use href="#p1-tri" transform="translate(144.2,602.2)" inkscape:label="envelopeShaper3.delay ▼"/>
+<use href="#p1-flecha-izq" transform="translate(145.35,602.25)" inkscape:label="envelopeShaper3.delay ↘"/>
+<use href="#p1-flecha-der" transform="translate(144.45,602.6)" inkscape:label="envelopeShaper3.delay ↙"/>
+<use href="#p1-tri" transform="translate(238.05,602.9)" inkscape:label="envelopeShaper3.attack ▼"/>
+<use href="#p1-flecha-izq" transform="translate(237.85,602.55)" inkscape:label="envelopeShaper3.attack ↘"/>
+<use href="#p1-flecha-der" transform="translate(238.45,603.5)" inkscape:label="envelopeShaper3.attack ↙"/>
+<use href="#p1-tri" transform="translate(331.75,603.2)" inkscape:label="envelopeShaper3.decay ▼"/>
+<use href="#p1-flecha-izq" transform="translate(331.2,603.75)" inkscape:label="envelopeShaper3.decay ↘"/>
+<use href="#p1-flecha-der" transform="translate(331.95,604.1)" inkscape:label="envelopeShaper3.decay ↙"/>
+<use href="#p1-tri" transform="translate(425.3,603.7)" inkscape:label="envelopeShaper3.sustain ▼"/>
+<use href="#p1-flecha-izq" transform="translate(425.55,603.8)" inkscape:label="envelopeShaper3.sustain ↘"/>
+<use href="#p1-flecha-der" transform="translate(425.2,604.2)" inkscape:label="envelopeShaper3.sustain ↙"/>
+<use href="#p1-tri" transform="translate(518.9,604.4)" inkscape:label="envelopeShaper3.release ▼"/>
+<use href="#p1-flecha-izq" transform="translate(519.55,604.65)" inkscape:label="envelopeShaper3.release ↘"/>
+<use href="#p1-flecha-der" transform="translate(519.3,604.35)" inkscape:label="envelopeShaper3.release ↙"/>
+<use href="#p1-tri" transform="translate(612.65,605.2)" inkscape:label="envelopeShaper3.envelopeLevel ▼"/>
+<use href="#p1-flecha-izq" transform="translate(613.05,604.95)" inkscape:label="envelopeShaper3.envelopeLevel ↘"/>
+<use href="#p1-flecha-der" transform="translate(612.3,605.15)" inkscape:label="envelopeShaper3.envelopeLevel ↙"/>
+<use href="#p1-tri" transform="translate(367,706.75)" inkscape:label="reverb.mix ▼"/>
+<use href="#p1-flecha-izq" transform="translate(366.75,706.95)" inkscape:label="reverb.mix ↘"/>
+<use href="#p1-flecha-der" transform="translate(366.75,707.3)" inkscape:label="reverb.mix ↙"/>
+<use href="#p1-tri" transform="translate(580.6,707.1)" inkscape:label="echo.mix ▼"/>
+<use href="#p1-flecha-izq" transform="translate(580.4,707.35)" inkscape:label="echo.mix ↘"/>
+<use href="#p1-flecha-der" transform="translate(580,707.4)" inkscape:label="echo.mix ↙"/>
+<use href="#p1-tri" transform="translate(52.34,293.69)" inkscape:label="flp1.level ▼"/>
+<use href="#p1-tri" transform="translate(146.04,294.39)" inkscape:label="flp2.level ▼"/>
+<use href="#p1-tri" transform="translate(239.59,294.54)" inkscape:label="flp3.level ▼"/>
+<use href="#p1-tri" transform="translate(333.34,295.19)" inkscape:label="flp4.level ▼"/>
+<use href="#p1-tri" transform="translate(426.49,295.74)" inkscape:label="fhp1.level ▼"/>
+<use href="#p1-tri" transform="translate(520.19,295.94)" inkscape:label="fhp2.level ▼"/>
+<use href="#p1-tri" transform="translate(613.24,296.09)" inkscape:label="fhp3.level ▼"/>
+<use href="#p1-tri" transform="translate(707.14,296.89)" inkscape:label="fhp4.level ▼"/>
+<use href="#p1-tri" transform="translate(706.44,398.99)" inkscape:label="envelopeShaper1.signalLevel ▼"/>
+<use href="#p1-tri" transform="translate(706.04,501.49)" inkscape:label="envelopeShaper2.signalLevel ▼"/>
+<use href="#p1-tri" transform="translate(705.79,605.09)" inkscape:label="envelopeShaper3.signalLevel ▼"/>
+<use href="#p1-tri" transform="translate(59.24,705.24)" inkscape:label="ringModulator1.level ▼"/>
+<use href="#p1-tri" transform="translate(165.54,705.44)" inkscape:label="ringModulator2.level ▼"/>
+<use href="#p1-tri" transform="translate(273.89,706.54)" inkscape:label="ringModulator3.level ▼"/>
+<use href="#p1-tri" transform="translate(435.19,706.54)" inkscape:label="reverb.level ▼"/>
+<use href="#p1-tri" transform="translate(512.64,706.59)" inkscape:label="echo.delay ▼"/>
+<use href="#p1-tri" transform="translate(648.39,706.84)" inkscape:label="echo.feedback ▼"/>
+<use href="#p1-tri" transform="translate(716.39,706.79)" inkscape:label="echo.level ▼"/>
+<use href="#p1-modo" transform="translate(52.25,397.5)" inkscape:label="envelopeShaper1: modos y GATE"/>
+<use href="#p1-envolvente" transform="translate(613,399)" inkscape:label="envelopeShaper1: símbolo"/>
+<use href="#p1-env-signos" transform="translate(613,399)" inkscape:label="envelopeShaper1: − +"/>
+<use href="#p1-modo" transform="translate(51.75,500.25)" inkscape:label="envelopeShaper2: modos y GATE"/>
+<use href="#p1-envolvente" transform="translate(612.75,501.25)" inkscape:label="envelopeShaper2: símbolo"/>
+<use href="#p1-env-signos" transform="translate(612.75,501.25)" inkscape:label="envelopeShaper2: − +"/>
+<use href="#p1-modo" transform="translate(51.25,603.25)" inkscape:label="envelopeShaper3: modos y GATE"/>
+<use href="#p1-envolvente" transform="translate(612.75,605)" inkscape:label="envelopeShaper3: símbolo"/>
+<use href="#p1-env-signos" transform="translate(612.75,605)" inkscape:label="envelopeShaper3: − +"/>
+<text x="337.128" y="740.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:0.909px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.25;stroke-linejoin:round">DRY</text>
+<text x="382.828" y="740.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:1.139px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.25;stroke-linejoin:round">REVERB</text>
+<text x="551.428" y="740.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:0.909px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.25;stroke-linejoin:round">DRY</text>
+<text x="596.428" y="740.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.448px;letter-spacing:1.244px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.25;stroke-linejoin:round">ECHO</text>
+<rect x="491.2" y="673.1" width="4.4" height="0.7" style="fill:#000000"/>
+<rect x="529.4" y="673.9" width="4.4" height="0.7" style="fill:#000000"/><rect x="531.25" y="672.05" width="0.7" height="4.4" style="fill:#000000"/>
+</g>
+</svg>

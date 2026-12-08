@@ -38,6 +38,8 @@ Panel6/   → panel6_source.svg
   `module_research/panel2/fondo_vectorial.md`.
 - `Panel4/panel4_source.svg` lo genera `Panel4/generar_panel4.py`, igual:
   `module_research/panel4/fondo_vectorial.md`.
+- `Panel1/panel1_source.svg` lo genera `Panel1/generar_panel1.py`, igual:
+  `module_research/panel1/fondo_vectorial.md`.
 - Las piezas que comparten los generadores (fuentes con fontTools, rótulos en
   Microgramma como `<text>` y en otras fuentes a trazos, líneas, ▼, flechas,
   tornillos, barras con el título calado, capas) están en `piezas_svg.py`.

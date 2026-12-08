@@ -7998,7 +7998,9 @@ body.render-performance .panel-inline-bg {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 10px 16px;
+  /* 6 + 38 (dígito) + 6 + 2×2 (borde) = 54: cabe en la caja del blueprint,
+     como en la foto, y deja ver debajo la pestaña SEQUENCER EVENT TIME. */
+  padding: 6px 16px;
   background: #110505;
   border-radius: 5px;
   border: 2px solid #221010;

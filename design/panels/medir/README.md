@@ -27,8 +27,11 @@ Playwright y las fuentes de la web.
 | `hoja.py salida x0 y0 x1 y1 esc claves` | recortes alrededor de varios mandos, en fila |
 | `pl_grupo.py salida x0 y0 x1 y1 claves` | plantilla (mediana) alrededor de varios mandos alineados |
 | `partes.py grupo` | desplazamiento de cada parte (▼, flechas…) de cada mando respecto a la plantilla del grupo (`grupos.json`); guarda las plantillas `.npy` |
-| `ajustar_tri.py a.npy x0 y0` | ajusta un ▼ desenfocado a su plantilla |
+| `ajustar_tri.py a.npy x0 y0 [arriba punta ancho]` | ajusta un ▼ desenfocado a su plantilla (desde ese punto de partida) |
 | `fondo_fuera.py a.npy b.npy` | quita el fondo de una plantilla (cierre gris) antes de ajustar |
+| `ajustar_flecha.py npy x0 y0 región p0` | ajusta `flecha_grabada` (el modelo de `ajustar.py`) a una plantilla y dibuja el ajuste |
+| `ajustar_doble.py npy x0 y0 región p0` | flecha doble recta (joysticks del 7): puntas, dos cabezas cóncavas y tallo |
+| `cajas_plantilla.py npy x0 y0 sx0 sy0 sx1 sy1` | cajas de tinta de las palabras de una plantilla `.npy` |
 | `ajustar.py` | modelo de flecha grabada (tallo Bézier cuadrático y punta cóncava) y su ajuste por Nelder-Mead; ver `ajustar(…)` e `informe(…)` |
 | `dibujar_ajuste.py`, `ver_pl.py`, `ver_npy.py` | el ajuste o la plantilla, ampliados y con rejilla |
 

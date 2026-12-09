@@ -39,7 +39,7 @@ Las herramientas para medir todo esto están en `design/panels/medir/`.
 | **4** | sí | grabadas, medidas | medidos | sí, con test | medidas en la mezcla | — |
 | **7** (hecho el 9-dic; antes:) | **no** | **viejas** (`flecha_curva`: tallo fino curvado hacia fuera y punta pequeña; en la foto la punta es larga y cóncava, como en el 4) y `flecha_recta` dobles en los joysticks | a ojo (6,0 de ancho) | no: un canal y siete clones a 85,5 px | low/high/left/right/OFF en **Bold**; en la foto parecen más finas | mezclado con la foto, FILTER y su ▼ salen ~1 px corridos |
 | **2** (hecho el 9-dic; antes:) | **no** | puntas sueltas (`punta()`): resultaron ser del Gould; el frecuencímetro no tiene flechas | a ojo | parcial (`<use>` por columna) | Medium engordada | osciloscopio: no tocar |
-| **3** | **no** | no dibuja ninguna (hay que mirar la foto) | dibujados a mano | no (SVG hecho a mano en Inkscape, sin generador) | Microgramma en `<text>` | dibuja los «quesitos» (el segmento negro de la escala) en el fondo; los demás paneles no |
+| **3** (hecho el 9-dic; antes:) | **no** | no dibujaba ninguna; faltaban las de la fila de abajo | dibujados a mano | no (SVG hecho a mano en Inkscape, sin generador) | Microgramma Bold en `<text>` | dibuja los «quesitos» (el segmento negro de la escala) en el fondo; los demás paneles no (se quedan: son de la chapa) |
 | **5** (matriz de audio) | **no** | — | — | — | 434 `<text>` en **Nubolts Rounded Free**, que la web **no carga**: se ven en la sans-serif del sistema | pines: no se mueven (decisión del 26-nov) |
 | **6** (matriz de control) | **no** | — | — | — | rótulos a trazos | pines: no se mueven |
 | Teclados | — | — | — | — | sin texto | — |
@@ -48,12 +48,22 @@ Pendiente de inventariar con lupa (no se ha mirado aún):
 - Los mandos de `design/knobs/` (`toggle-switch.svg`, `rotary-switch.svg`,
   `knob*.svg`, `toggle-preview.html`) contra las fotos y contra lo que pinta
   la web.
-- El panel 3 contra su foto, zona a zona (flechas, ▼, signos, colores).
 - Los colores: todos usan el marrón casi negro del 3 (`#28170b`) para los
   rótulos y negro para marcos y barras; el 4 añade los grises de la placa.
 
 ## Progreso
 
+- **Panel 3: hecho** (9-dic): pasa a generador (`generar_panel3.py`,
+  `panel3_bg.svg`), normalizado como los planos: los 12 osciladores son el
+  mismo dibujo con `<use>` en su mando 1 y un desplazamiento común; la fila
+  de abajo, a una sola altura. ▼, quesitos, flechas (las que faltaban) y
+  gruesos medidos; comprobado por correlación (≤ 0,25 px de media) y
+  mezcla; test y referencia visual. Quedan tres preguntas para Carlos
+  (paso y altura de los mandos de la web, fotos sueltas): detalle en
+  `module_research/panel3/fondo_vectorial.md`. Siguiente: **las
+  matrices**, con una pregunta antes para Carlos: los números van en
+  Nubolts Rounded Free, que la web no carga (se ven en la sans-serif del
+  sistema): ¿a trazos, cargar la fuente o la de la foto?
 - **Panel 2: hecho** (9-dic): ▼ medidos, ▼ y cifras con `<use>` en cada
   mando y su `AJUSTE`, gruesos comprobados (se quedan) y tres rótulos del
   frecuencímetro corregidos. Detalle en `module_research/panel2/fondo_vectorial.md`,

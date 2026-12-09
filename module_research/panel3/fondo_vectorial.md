@@ -127,5 +127,115 @@ queda como documentación de la foto.
 
 Plantillas (media alineada de los 12, `osc_<parte>.npy`, 10 muestras por
 px, ventana relativa al mando 1; ventanas en `grupos.json`) y resultados
-por oscilador (`osc.json`): en la carpeta de trabajo
-`~/trabajo/SynthiGME-web/panel3/` (fuera del repo, se borra al terminar).
+por oscilador (`osc.json`): en una carpeta de trabajo fuera del repo, que
+se borra al terminar; se rehacen con `partes.py`.
+
+### El dibujo de un oscilador (px del panel, relativos al mando 1 de la web)
+
+Todo medido sobre las plantillas de los 12 (los ▼ con `ajustar_tri.py`,
+las flechas con `ajustar_flecha.py`, los rótulos por sus cajas de tinta con
+`cajas_plantilla.py`, los palos y arcos con perfiles desenfocados como la
+foto). Las cifras, en `generar_panel3.py`.
+
+- **▼**: 5,83 de ancho, de y −26,84 a la punta en −21,83. **Su paso es
+  54,117**, no el de los mandos de la web (45 + 9,3 = 54,3; Chromium lo deja
+  en 54,296): medido en los seis ▼, en los seis LEVEL/SHAPE/SYMMETRY y en
+  los corchetes, todos al mismo paso. Con el desplazamiento común, el ▼ del
+  mando 1 queda 0,5 px a la izquierda de su mando y el del 6, 1,3 px.
+- **Quesitos**: sector de radio 22,6 y semiángulo 36,2°, con el vértice
+  1,94 px **por debajo** del centro del mando de la web (el arco es el de
+  la escala del mando real: el centro del mando real está ahí).
+- **Rótulos**: LEVEL (29,0 de tinta), SHAPE, SYMMETRY, PULSE, SINE,
+  TRIANGLE, SAWTOOTH, RANGE, HI, LO y FREQUENCY, cada uno estirado a su
+  tinta medida; corchetes de PULSE y SINE (grosor 0,66) con sus patillas;
+  los símbolos de pulso (⎍) y de simetría (∪ ∩, arcos de 3,0 × 2,55, 0,68
+  de trazo).
+- **Barra OSCILLATOR n**: 151,35–236,76 × −66,07…−59,2, el rótulo calado
+  en Bold (cap 4,85); la cifra, en cada oscilador (las de dos cifras con
+  su anchura medida).
+- **FREQUENCY, − y +, y la doble flecha**: dos `flecha_grabada` desde lo
+  alto del arco (cola común, vértices a ±11,39), simétricas.
+
+### La fila de abajo
+
+Grupo `fila` (los nueve mandos de 65 px): ▼ de 7,21 de ancho (−40,16 a
+−33,70), quesito de radio 30,56 y semiángulo 38,4° con el vértice 1,33 px
+**por encima** del centro del mando de la web, y la serigrafía media
+−0,08 px en x. En la foto la fila sube ~1 px hacia la derecha (inclinación
+de la foto): se dibuja a una sola altura.
+
+- **Rótulos**: cada uno centrado en su ▼ más lo medido (COLOUR +0,55 en
+  los dos generadores de ruido, el mismo: es del diseño; VARIANCE +1,7;
+  KEY −0,5; el resto, < 0,3). Centrarlos todos a pelo dejaba VARIANCE y
+  VOLTAGE 1 con fantasma en la mezcla.
+- **Flechas curvas**: plantilla de las cinco de la izquierda y las cuatro
+  de la derecha; punta de 3,94 de largo, trazo 0,55. En los ruidos son
+  simétricas; en el Random, la derecha va más alta y más lejos (igual en
+  MEAN y en VARIANCE: es del diseño, se dibuja así).
+- **Low / High** (minúsculas Bold, x 1,6) y **− / +** a los lados.
+  En KEY, solo la flecha y el «−» de la izquierda dibujados como en MEAN;
+  el «+» de KEY **no se ve en la foto** y no se dibuja. El «Low» del
+  generador 1 lo tapa el mando en la foto, pero es el mismo módulo que el 2
+  y se dibuja.
+- **Barras**: NOISE GENERATOR 1 y 2 y RANDOM CONTROL VOLTAGE GENERATOR,
+  calados en Bold (cap 4,85); la regleta de abajo, TIME BETWEEN
+  **SELECTIONS** y OUTPUT RANGE, en Medium (cap 2,45).
+
+### Grueso de letra
+
+Anchura de los palos a media profundidad, en la foto y en el render
+desenfocado igual que la foto (σ medido con los ▼): la foto da 0,94 px en
+los verticales y 0,68–0,75 en los horizontales. Bold: 1,30 (demasiado).
+Medium a pelo: 0,64. **Medium engordada 0,34**, con la caja de tinta
+compensada para que el rótulo no crezca: verticales 0,82, horizontales
+0,75–0,79, el mejor equilibrio entre los dos. Las barras de título, Bold,
+como la foto.
+
+### Marcos
+
+Juntas de la foto de 1,1–1,5 px: se dibujan de 1,2. Horizontales cada
+103,3, a 0,85 bajo la caja de cada fila de osciladores; la vertical del
+centro en x 380,8 (en la foto se tuerce de 380,0 a 381,6: perspectiva).
+Fila de abajo: verticales en 178,19 y 344,19; la regleta del Random, en
+y 734,85 con su separación en x 510,6.
+
+## Hecho en el generador (9-dic)
+
+`design/panels/Panel3/generar_panel3.py` → `panel3_source.svg` →
+`npm run optimize:svg` → `src/assets/panels/panel3_bg.svg` (20,8 KB, frente
+a los 153 KB del de Inkscape). La web lo inyecta en línea y el service
+worker lo precachea; `src/assets/panels/panel_3.svg` se quita (el original
+de Inkscape se queda en `design/`).
+
+- **Comprobación por correlación** (render a 8× contra la foto, parte a
+  parte y oscilador a oscilador): la media de los 12 queda en ≤ 0,25 px en
+  casi todo (el LEVEL del mando 2, 0,37; SYMMETRY no se puede medir así:
+  correlación 0,42, lo tapan los mandos). Salieron corridos FREQUENCY
+  (−0,25; +0,25), los signos y la flecha (−0,45; +0,23) y la palabra
+  OSCILLATOR (+0,8): corregidos y vueltos a medir, ≤ 0,05. Lo que queda en cada oscilador es su deriva en la foto (hasta
+  ±2 px, que no se calca).
+- **Mezcla con la foto** a 2,5–5× (osciladores 1 y 12, ruidos, Random):
+  sin fantasmas.
+- **Test**: `tests/ui/panel3Background.test.js`: la inyección y el
+  precacheo, 760×760 y `geometricPrecision`, prefijos `p3c`/`p3-`, sin
+  imágenes, solo Microgramma; los doce `<use>` del oscilador en su mando 1
+  (caja del slot del blueprint + la posición del mando en la caja) con un
+  desplazamiento común; ▼, quesito, rótulo, flechas y signos de abajo en el
+  centro de cada mando calculado del blueprint (con la fórmula de la fila
+  centrada de la web; Chromium redondea a 1/64 px, así que el hueco de 12,9
+  del Random queda en 12,89: tolerancia de 0,05).
+- **Referencia visual** regenerada solo para el panel 3 (geometría de los
+  siete, idéntica).
+
+## Para Carlos (no se ha movido nada de la web)
+
+1. **Paso de los mandos de los osciladores**: la serigrafía va a 54,117 y
+   los mandos de la web a 54,296. El ▼ del 6.º mando queda 1,3 px a la
+   izquierda de su mando. Con `knobGap` 9,12 en vez de 9,3 cuadrarían.
+   ¿Se cambia?
+2. **Altura de los mandos**: por el arco de los quesitos, el centro de los
+   mandos reales está 1,94 px más abajo que en la web en los osciladores, y
+   1,33 px más arriba en la fila de abajo. ¿Se corrige la web?
+3. **Fotos sueltas**: `src/assets/panels/panel_3.jpg` (1,2 MB) y
+   `panel_3.webp` (250 KB) no las usa nada de la web. ¿Se borran? (La foto
+   de medir es la de `design/panels/Panel3/`.)

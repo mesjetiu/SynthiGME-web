@@ -1,8 +1,8 @@
 # Herramientas para calcar un panel de su foto
 
 Las que se usaron para el fondo vectorial del panel 1 (y, antes, sueltas, para
-el 4). Unas líneas de Python o de Node cada una; trabajan en px del panel
-(760×760). La foto se elige con `PANEL=1…7` (por defecto, el 1).
+el 4; después, para el 7, el 2 y el 3). Unas líneas de Python o de Node cada
+una; trabajan en px del panel (760×760). La foto se elige con `PANEL=1…7` (por defecto, el 1).
 
 Se ejecutan desde una carpeta de trabajo fuera del repo (dejan allí sus
 imágenes y `.npy`), con este directorio en el `PYTHONPATH`:
@@ -27,7 +27,7 @@ Playwright y las fuentes de la web.
 | `hoja.py salida x0 y0 x1 y1 esc claves` | recortes alrededor de varios mandos, en fila |
 | `pl_grupo.py salida x0 y0 x1 y1 claves` | plantilla (mediana) alrededor de varios mandos alineados |
 | `partes.py grupo` | desplazamiento de cada parte (▼, flechas…) de cada mando respecto a la plantilla del grupo (`grupos.json`); guarda las plantillas `.npy` |
-| `ajustar_tri.py a.npy x0 y0 [arriba punta ancho]` | ajusta un ▼ desenfocado a su plantilla (desde ese punto de partida) |
+| `ajustar_tri.py a.npy x0 y0 [arriba punta ancho]` | ajusta un ▼ desenfocado a su plantilla (desde ese punto de partida); prueba σ de 0,12 a 0,45 y se queda el mejor: si sale en un extremo, desconfiar |
 | `fondo_fuera.py a.npy b.npy` | quita el fondo de una plantilla (cierre gris) antes de ajustar |
 | `ajustar_flecha.py npy x0 y0 región p0` | ajusta `flecha_grabada` (el modelo de `ajustar.py`) a una plantilla y dibuja el ajuste |
 | `ajustar_doble.py npy x0 y0 región p0` | flecha doble recta (joysticks del 7): puntas, dos cabezas cóncavas y tallo |
@@ -36,4 +36,5 @@ Playwright y las fuentes de la web.
 | `dibujar_ajuste.py`, `ver_pl.py`, `ver_npy.py` | el ajuste o la plantilla, ampliados y con rejilla |
 
 El método, paso a paso, en `module_research/panel1/fondo_vectorial.md` y
-`module_research/panel4/fondo_vectorial.md`.
+`module_research/panel4/fondo_vectorial.md`; la comprobación por correlación
+render/foto, oscilador a oscilador, en `module_research/panel3/fondo_vectorial.md`.

@@ -262,6 +262,50 @@ def flecha_curva(x0, y0, x1, y1, comba, grosor=0.6):
     return s
 
 
+def flecha_grabada(cola, control, vertice, ang, largo, ancho, muesca, grosor=0.55):
+    """Flecha grabada: tallo curvo (Bézier cuadrática cola → control → fondo
+    de la muesca) y punta cóncava con las barbas separadas del tallo (la
+    misma pieza que en los paneles 4 y 1, que la llevan copiada). ang, en
+    grados, es el eje de la punta; ancho, la distancia de cada barba al eje;
+    muesca, lo que se mete el fondo de la punta, en fracción del largo. Es el
+    modelo de medir/ajustar.py, así que lo que da el ajuste va aquí tal cual."""
+    a = math.radians(ang)
+    ux, uy = math.cos(a), math.sin(a)
+    nx, ny = -uy, ux
+    vx, vy = vertice
+    bx, by = vx - ux * largo, vy - uy * largo
+    b1 = (bx + nx * ancho[0], by + ny * ancho[0])
+    b2 = (bx - nx * ancho[1], by - ny * ancho[1])
+    q = (vx - ux * largo * (1 - muesca), vy - uy * largo * (1 - muesca))
+    fin = (q[0] + (vx - q[0]) * 0.3, q[1] + (vy - q[1]) * 0.3)
+    return (f'<path d="M {f(cola[0])},{f(cola[1])} Q {f(control[0])},{f(control[1])} '
+            f'{f(fin[0])},{f(fin[1])}" style="fill:none;stroke:{TINTA};stroke-width:{f(grosor)}"/>'
+            f'<path d="M {f(vx)},{f(vy)} L {f(b1[0])},{f(b1[1])} L {f(q[0])},{f(q[1])} '
+            f'L {f(b2[0])},{f(b2[1])} Z" style="fill:{TINTA}"/>')
+
+
+def flecha_doble(p1, p2, cabeza1, cabeza2, grosor):
+    """Flecha doble recta (los RANGE de los joysticks del panel 7): puntas en
+    p1 y p2; cada cabeza, (largo, semiancho, muesca), cóncava como la de
+    flecha_grabada. Es el modelo de medir/ajustar_doble.py."""
+    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+    n = math.hypot(dx, dy)
+    ux, uy = dx / n, dy / n
+    nx, ny = -uy, ux
+    s = []
+    fondos = []
+    for (px, py), sg, (largo, semi, muesca) in ((p1, 1, cabeza1), (p2, -1, cabeza2)):
+        bx, by = px + sg * ux * largo, py + sg * uy * largo
+        qx, qy = px + sg * ux * largo * (1 - muesca), py + sg * uy * largo * (1 - muesca)
+        s.append(f'<path d="M {f(px)},{f(py)} L {f(bx + nx * semi)},{f(by + ny * semi)} '
+                 f'L {f(qx)},{f(qy)} L {f(bx - nx * semi)},{f(by - ny * semi)} Z" style="fill:{TINTA}"/>')
+        # el tallo entra un poco en la punta para que no quede rendija
+        fondos.append((qx - (qx - px) * 0.3, qy - (qy - py) * 0.3))
+    (ax, ay), (bx, by) = fondos
+    return (f'<path d="M {f(ax)},{f(ay)} L {f(bx)},{f(by)}" '
+            f'style="fill:none;stroke:{TINTA};stroke-width:{f(grosor)}"/>' + ''.join(s))
+
+
 def degradado_tornillo(ident):
     """Degradado de los tornillos y pilotos (va en <defs>)."""
     return (f'<radialGradient id="{ident}" cx="0.38" cy="0.35" r="0.75">'

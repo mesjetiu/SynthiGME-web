@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!-- Panel 7 del Synthi 100 de Cuenca: joysticks, secuenciador y 8 canales de salida.
      Calcado de design/panels/Panel7/panel_7.jpg; generado por generar_panel7.py. -->
-<svg width="760" height="760" viewBox="0 0 760 760" version="1.1" id="p7-svg"
+<svg width="760" height="760" viewBox="0 0 760 760" text-rendering="geometricPrecision" version="1.1" id="p7-svg"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd">
@@ -9,19 +9,37 @@
 <defs id="p7-defs">
 <radialGradient id="p7-tornillo" cx="0.38" cy="0.35" r="0.75"><stop offset="0" style="stop-color:#8d8884"/><stop offset="1" style="stop-color:#3b3633"/></radialGradient>
 <linearGradient id="p7-hueco-teclas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#1d1a1e;stop-opacity:0"/><stop offset="0.07" style="stop-color:#1d1a1e"/><stop offset="1" style="stop-color:#18151a"/></linearGradient>
+<g id="p7-tri"><path d="M -3.02,-36.55 L 3.78,-36.55 L 0.38,-30.7 Z" style="fill:#000000"/></g>
+<g id="p7-flecha-izq"><path d="M -34.97,11.01 Q -33.62,16.92 -29.959,21.674" style="fill:none;stroke:#000000;stroke-width:0.58"/><path d="M -27.65,24.96 L -34.19,19.95 L -30.949,20.266 L -30.468,17.333 Z" style="fill:#000000"/></g>
+<g id="p7-flecha-der"><path d="M 34.98,11.5 Q 33.66,16.73 30.22,21.811" style="fill:none;stroke:#000000;stroke-width:0.5"/><path d="M 28.09,25.09 L 30.449,17.107 L 31.132,20.405 L 34.374,19.656 Z" style="fill:#000000"/></g>
+<g id="p7-filter"><text x="-15.317" y="-38.85" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.747px;letter-spacing:0.546px;font-kerning:none;fill:#28170b">FILTER</text></g>
+<g id="p7-pan"><text x="-9.524" y="-39.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:0.017px;font-kerning:none;fill:#28170b">PAN</text></g>
+<g id="p7-low"><text x="-28.22" y="30.8" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.497px;letter-spacing:0.404px;font-kerning:none;fill:#28170b">low</text></g>
+<g id="p7-high"><text x="16.98" y="30.8" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.497px;letter-spacing:0.333px;font-kerning:none;fill:#28170b">high</text></g>
+<g id="p7-left"><text x="-28.62" y="31" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.497px;letter-spacing:0.486px;font-kerning:none;fill:#28170b">left</text></g>
+<g id="p7-right"><text x="17.18" y="31" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.497px;letter-spacing:0.004px;font-kerning:none;fill:#28170b">right</text></g>
+<g id="p7-off"><text x="-8.083" y="-91" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.547px;letter-spacing:0.449px;font-kerning:none;fill:#28170b">OFF</text></g>
+<g id="p7-level"><text x="-12.274" y="-61.45" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.472px;letter-spacing:1.067px;font-kerning:none;fill:#28170b">LEVEL</text></g>
+<g id="p7-escala-izq"><path d="M -14.3,57.2 L -5.65,57.2" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-20.572" y="58.7" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">0</text><path d="M -14.3,45.85 L -5.65,45.85" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-19.659" y="47.35" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">1</text><path d="M -14.3,34.5 L -5.65,34.5" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-20.514" y="36" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">2</text><path d="M -14.3,23.15 L -5.65,23.15" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-20.451" y="24.65" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">3</text><path d="M -14.3,11.8 L -5.65,11.8" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-20.702" y="13.3" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">4</text><path d="M -14.3,0.45 L -5.65,0.45" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-20.455" y="1.95" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">5</text><path d="M -14.3,-10.9 L -5.65,-10.9" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-20.442" y="-9.4" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">6</text><path d="M -14.3,-22.25 L -5.65,-22.25" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-20.419" y="-20.75" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">7</text><path d="M -14.3,-33.6 L -5.65,-33.6" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-20.451" y="-32.1" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">8</text><path d="M -14.3,-44.95 L -5.65,-44.95" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="-20.487" y="-43.45" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">9</text><path d="M -14.45,-56.3 L 0,-56.3" style="fill:none;stroke:#000000;stroke-width:0.75;stroke-linecap:butt"/><text x="-24.651" y="-54.8" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">10</text></g>
+<g id="p7-escala-der"><path d="M 14.3,57.2 L 5.65,57.2" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.493" y="58.7" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">0</text><path d="M 14.3,45.85 L 5.65,45.85" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.182" y="47.35" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">1</text><path d="M 14.3,34.5 L 5.65,34.5" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.407" y="36" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">2</text><path d="M 14.3,23.15 L 5.65,23.15" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.439" y="24.65" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">3</text><path d="M 14.3,11.8 L 5.65,11.8" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.443" y="13.3" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">4</text><path d="M 14.3,0.45 L 5.65,0.45" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.439" y="1.95" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">5</text><path d="M 14.3,-10.9 L 5.65,-10.9" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.398" y="-9.4" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">6</text><path d="M 14.3,-22.25 L 5.65,-22.25" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.308" y="-20.75" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">7</text><path d="M 14.3,-33.6 L 5.65,-33.6" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.371" y="-32.1" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">8</text><path d="M 14.3,-44.95 L 5.65,-44.95" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/><text x="16.376" y="-43.45" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">9</text><path d="M 14.45,-56.3 L 0,-56.3" style="fill:none;stroke:#000000;stroke-width:0.75;stroke-linecap:butt"/><text x="16.182" y="-54.8" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">10</text></g>
+<g id="p7-agujeros"><rect x="-2.25" y="-54.1" width="4.5" height="136.6" rx="2.25" style="fill:#000000"/><circle cx="0" cy="-73.3" r="4.2" style="fill:url(#p7-tornillo);stroke:#2b2724;stroke-width:0.5"/><circle cx="0" cy="100.6" r="3.9" style="fill:url(#p7-tornillo);stroke:#2b2724;stroke-width:0.5"/></g>
+<g id="p7-range-tri"><path d="M -4.47,-37.18 L 2.83,-37.18 L -0.82,-30.75 Z" style="fill:#000000"/></g>
+<g id="p7-range"><text x="-24.585" y="-39.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.121px;letter-spacing:0.366px;font-kerning:none;fill:#28170b">RANGE</text></g>
+<g id="p7-doble-v"><path d="M 22.131,-48.456 L 22.078,-36.701" style="fill:none;stroke:#000000;stroke-width:0.86"/><path d="M 22.15,-52.7 L 20.012,-44.29 L 22.123,-46.638 L 24.212,-44.271 Z" style="fill:#000000"/><path d="M 22.06,-32.8 L 19.784,-40.24 L 22.085,-38.372 L 24.404,-40.219 Z" style="fill:#000000"/></g>
+<g id="p7-doble-h"><path d="M 16.786,-41.645 L 28.943,-41.775" style="fill:none;stroke:#000000;stroke-width:0.76"/><path d="M 12.6,-41.6 L 20.192,-39.591 L 18.58,-41.664 L 20.147,-43.771 Z" style="fill:#000000"/><path d="M 33.09,-41.82 L 25.213,-39.595 L 27.165,-41.756 L 25.167,-43.875 Z" style="fill:#000000"/></g>
 </defs>
 <g inkscape:groupmode="layer" id="p7-capa-marcos" inkscape:label="Marcos">
 <rect x="37.45" y="88.9" width="683.45" height="663.9" style="fill:none;stroke:#000000;stroke-width:2.1"/>
 <path d="M 37.45,331 L 720.9,331" style="fill:none;stroke:#000000;stroke-width:3;stroke-linecap:butt"/>
 <path d="M 252.6,88.9 L 252.6,331" style="fill:none;stroke:#000000;stroke-width:2.1;stroke-linecap:butt"/>
 <path d="M 506.5,88.9 L 506.5,331" style="fill:none;stroke:#000000;stroke-width:2.1;stroke-linecap:butt"/>
-<path d="M 123.5,331 L 123.5,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
-<path d="M 209,331 L 209,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
-<path d="M 294.5,331 L 294.5,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
-<path d="M 380,331 L 380,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
-<path d="M 465.5,331 L 465.5,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
-<path d="M 551,331 L 551,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
-<path d="M 636.5,331 L 636.5,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
+<path d="M 123.8,331 L 123.8,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
+<path d="M 210.09,331 L 210.09,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
+<path d="M 294.56,331 L 294.56,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
+<path d="M 379.58,331 L 379.58,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
+<path d="M 464.31,331 L 464.31,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
+<path d="M 549.92,331 L 549.92,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
+<path d="M 635.34,331 L 635.34,752.8" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt"/>
 </g>
 <g inkscape:groupmode="layer" id="p7-capa-logo" inkscape:label="Logo">
 <rect x="349.1" y="6.6" width="6.2" height="60.2" style="fill:#000000"/>
@@ -38,15 +56,18 @@
 <text x="634.67" y="62.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:6.597px;letter-spacing:1.089px;font-kerning:none;fill:#000000">LTD</text>
 </g>
 <g inkscape:groupmode="layer" id="p7-capa-joysticks" inkscape:label="Joysticks">
-<g id="p7-joystick" inkscape:label="Joystick izquierdo">
-<text x="64.711" y="161.3" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.147px;letter-spacing:1.336px;font-kerning:none;fill:#28170b">RANGE</text>
-<path d="M 86,163.8 L 92,163.8 L 89,169.7 Z" style="fill:#000000"/>
-<text x="64.711" y="244.4" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.147px;letter-spacing:1.336px;font-kerning:none;fill:#28170b">RANGE</text>
-<path d="M 86,246.6 L 92,246.6 L 89,252.5 Z" style="fill:#000000"/>
-<path d="M 111.2,149.96 L 111.2,166.54" style="fill:none;stroke:#000000;stroke-width:0.75;stroke-linecap:butt"/><path d="M 111.2,168.7 L 109.7,165.1 L 111.2,166 L 112.7,165.1 Z" style="fill:#000000"/><path d="M 111.2,147.8 L 112.7,151.4 L 111.2,150.5 L 109.7,151.4 Z" style="fill:#000000"/>
-<path d="M 103.96,242.5 L 119.94,242.5" style="fill:none;stroke:#000000;stroke-width:0.75;stroke-linecap:butt"/><path d="M 122.1,242.5 L 118.5,244 L 119.4,242.5 L 118.5,241 Z" style="fill:#000000"/><path d="M 101.8,242.5 L 105.4,241 L 104.5,242.5 L 105.4,244 Z" style="fill:#000000"/>
-</g>
-<use href="#p7-joystick" transform="translate(582,0)" inkscape:label="Joystick derecho (clone)"/>
+<use href="#p7-range-tri" transform="translate(89,200.5)" inkscape:label="joyL.v ▼"/>
+<use href="#p7-range" transform="translate(89,200.5)" inkscape:label="joyL.v RANGE"/>
+<use href="#p7-doble-v" transform="translate(89,200.5)" inkscape:label="joyL.v flecha"/>
+<use href="#p7-range-tri" transform="translate(89,283.5)" inkscape:label="joyL.h ▼"/>
+<use href="#p7-range" transform="translate(89,283.5)" inkscape:label="joyL.h RANGE"/>
+<use href="#p7-doble-h" transform="translate(89,283.5)" inkscape:label="joyL.h flecha"/>
+<use href="#p7-range-tri" transform="translate(671.2,201.75)" inkscape:label="joyR.v ▼"/>
+<use href="#p7-range" transform="translate(670.6,201.75)" inkscape:label="joyR.v RANGE"/>
+<use href="#p7-doble-v" transform="translate(670.75,202.45)" inkscape:label="joyR.v flecha"/>
+<use href="#p7-range-tri" transform="translate(671.05,284.65)" inkscape:label="joyR.h ▼"/>
+<use href="#p7-range" transform="translate(670.8,284.85)" inkscape:label="joyR.h RANGE"/>
+<use href="#p7-doble-h" transform="translate(671.55,284.55)" inkscape:label="joyR.h flecha"/>
 </g>
 <g inkscape:groupmode="layer" id="p7-capa-secuenciador" inkscape:label="Secuenciador">
 <mask id="p7-mask-seq" maskUnits="userSpaceOnUse"><rect x="279.9" y="103.8" width="200.2" height="7.6" style="fill:#ffffff"/><text x="285.841" y="110.4" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.897px;letter-spacing:0.743px;font-kerning:none;fill:#000000">SEQUENCER OPERATIONAL CONTROL</text></mask><rect x="279.9" y="103.8" width="200.2" height="7.6" mask="url(#p7-mask-seq)" style="fill:#000000" inkscape:label="SEQUENCER OPERATIONAL CONTROL"/>
@@ -97,75 +118,6 @@
 <text x="310.068" y="297.9" style="font-family:'Microgramma D Extended';font-weight:500;font-size:4.648px;letter-spacing:1.405px;font-kerning:none;fill:#28170b">RATE</text>
 </g>
 <g inkscape:groupmode="layer" id="p7-capa-canales" inkscape:label="Canales de salida">
-<g id="p7-canal" inkscape:label="Canal 1 (los otros son clones)">
-<text x="64.893" y="348.3" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.522px;letter-spacing:0.696px;font-kerning:none;fill:#28170b">FILTER</text>
-<path d="M 77.75,350.4 L 83.75,350.4 L 80.75,356.2 Z" style="fill:#000000"/>
-<path d="M 46.35,397.9 Q 48.01,404.997 51.13,408.916" style="fill:none;stroke:#000000;stroke-width:0.6;stroke-linecap:round"/><path d="M 52.55,410.7 L 49.166,408.537 L 50.775,408.47 L 51.2,406.917 Z" style="fill:#000000"/>
-<path d="M 115.15,397.9 Q 113.49,404.997 110.37,408.916" style="fill:none;stroke:#000000;stroke-width:0.6;stroke-linecap:round"/><path d="M 108.95,410.7 L 110.3,406.917 L 110.725,408.47 L 112.334,408.537 Z" style="fill:#000000"/>
-<text x="51.888" y="418.1" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.554px;letter-spacing:-0.249px;font-kerning:none;fill:#28170b">low</text>
-<text x="96.888" y="418.1" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.554px;letter-spacing:-0.677px;font-kerning:none;fill:#28170b">high</text>
-<text x="71.143" y="429.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.522px;letter-spacing:0.238px;font-kerning:none;fill:#28170b">PAN</text>
-<path d="M 77.75,432.4 L 83.75,432.4 L 80.75,438.2 Z" style="fill:#000000"/>
-<path d="M 46.35,479.9 Q 48.01,486.997 51.13,490.916" style="fill:none;stroke:#000000;stroke-width:0.6;stroke-linecap:round"/><path d="M 52.55,492.7 L 49.166,490.537 L 50.775,490.47 L 51.2,488.917 Z" style="fill:#000000"/>
-<path d="M 115.15,479.9 Q 113.49,486.997 110.37,490.916" style="fill:none;stroke:#000000;stroke-width:0.6;stroke-linecap:round"/><path d="M 108.95,492.7 L 110.3,488.917 L 110.725,490.47 L 112.334,490.537 Z" style="fill:#000000"/>
-<text x="51.888" y="500.1" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.554px;letter-spacing:-0.14px;font-kerning:none;fill:#28170b">left</text>
-<text x="96.888" y="500.1" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:6.554px;letter-spacing:-0.27px;font-kerning:none;fill:#28170b">right</text>
-<text x="73.277" y="548.9" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.247px;letter-spacing:0.867px;font-kerning:none;fill:#28170b">OFF</text>
-<circle cx="80.75" cy="566.7" r="4.2" style="fill:url(#p7-tornillo);stroke:#2b2724;stroke-width:0.5"/>
-<text x="68.695" y="578.9" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.097px;letter-spacing:1.352px;font-kerning:none;fill:#28170b">LEVEL</text>
-<path d="M 66.45,697.2 L 75.1,697.2" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,697.2 L 95.05,697.2" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="60.178" y="698.7" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">0</text>
-<text x="97.243" y="698.7" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">0</text>
-<path d="M 66.45,685.85 L 75.1,685.85" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,685.85 L 95.05,685.85" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="61.091" y="687.35" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">1</text>
-<text x="96.932" y="687.35" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">1</text>
-<path d="M 66.45,674.5 L 75.1,674.5" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,674.5 L 95.05,674.5" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="60.236" y="676" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">2</text>
-<text x="97.157" y="676" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">2</text>
-<path d="M 66.45,663.15 L 75.1,663.15" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,663.15 L 95.05,663.15" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="60.299" y="664.65" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">3</text>
-<text x="97.189" y="664.65" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">3</text>
-<path d="M 66.45,651.8 L 75.1,651.8" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,651.8 L 95.05,651.8" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="60.048" y="653.3" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">4</text>
-<text x="97.193" y="653.3" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">4</text>
-<path d="M 66.45,640.45 L 75.1,640.45" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,640.45 L 95.05,640.45" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="60.295" y="641.95" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">5</text>
-<text x="97.189" y="641.95" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">5</text>
-<path d="M 66.45,629.1 L 75.1,629.1" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,629.1 L 95.05,629.1" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="60.308" y="630.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">6</text>
-<text x="97.148" y="630.6" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">6</text>
-<path d="M 66.45,617.75 L 75.1,617.75" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,617.75 L 95.05,617.75" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="60.331" y="619.25" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">7</text>
-<text x="97.058" y="619.25" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">7</text>
-<path d="M 66.45,606.4 L 75.1,606.4" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,606.4 L 95.05,606.4" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="60.299" y="607.9" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">8</text>
-<text x="97.121" y="607.9" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">8</text>
-<path d="M 66.45,595.05 L 75.1,595.05" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<path d="M 86.4,595.05 L 95.05,595.05" style="fill:none;stroke:#000000;stroke-width:0.7;stroke-linecap:butt"/>
-<text x="60.263" y="596.55" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">9</text>
-<text x="97.126" y="596.55" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">9</text>
-<path d="M 66.3,583.7 L 95.2,583.7" style="fill:none;stroke:#000000;stroke-width:0.75;stroke-linecap:butt"/>
-<text x="56.099" y="585.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">10</text>
-<text x="96.932" y="585.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:4.498px;letter-spacing:0px;font-kerning:none;fill:#28170b">10</text>
-<rect x="78.5" y="585.9" width="4.5" height="136.6" rx="2.25" style="fill:#000000"/>
-<circle cx="80.75" cy="740.6" r="3.9" style="fill:url(#p7-tornillo);stroke:#2b2724;stroke-width:0.5"/>
-</g>
-<use href="#p7-canal" transform="translate(85.5,0)" inkscape:label="Canal 2"/>
-<use href="#p7-canal" transform="translate(171,0)" inkscape:label="Canal 3"/>
-<use href="#p7-canal" transform="translate(256.5,0)" inkscape:label="Canal 4"/>
-<use href="#p7-canal" transform="translate(342,0)" inkscape:label="Canal 5"/>
-<use href="#p7-canal" transform="translate(427.5,0)" inkscape:label="Canal 6"/>
-<use href="#p7-canal" transform="translate(513,0)" inkscape:label="Canal 7"/>
-<use href="#p7-canal" transform="translate(598.5,0)" inkscape:label="Canal 8"/>
 <mask id="p7-mask-ch1" maskUnits="userSpaceOnUse"><rect x="39.45" y="334.3" width="82.6" height="7.2" style="fill:#ffffff"/><text x="44.757" y="340.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.847px;letter-spacing:2.208px;font-kerning:none;fill:#000000">OUTPUT CH.1</text></mask><rect x="39.45" y="334.3" width="82.6" height="7.2" mask="url(#p7-mask-ch1)" style="fill:#000000" inkscape:label="OUTPUT CH.1"/>
 <mask id="p7-mask-ch2" maskUnits="userSpaceOnUse"><rect x="124.95" y="334.3" width="82.6" height="7.2" style="fill:#ffffff"/><text x="130.257" y="340.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.847px;letter-spacing:2.096px;font-kerning:none;fill:#000000">OUTPUT CH.2</text></mask><rect x="124.95" y="334.3" width="82.6" height="7.2" mask="url(#p7-mask-ch2)" style="fill:#000000" inkscape:label="OUTPUT CH.2"/>
 <mask id="p7-mask-ch3" maskUnits="userSpaceOnUse"><rect x="210.45" y="334.3" width="82.6" height="7.2" style="fill:#ffffff"/><text x="215.757" y="340.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.847px;letter-spacing:2.105px;font-kerning:none;fill:#000000">OUTPUT CH.3</text></mask><rect x="210.45" y="334.3" width="82.6" height="7.2" mask="url(#p7-mask-ch3)" style="fill:#000000" inkscape:label="OUTPUT CH.3"/>
@@ -174,5 +126,141 @@
 <mask id="p7-mask-ch6" maskUnits="userSpaceOnUse"><rect x="466.95" y="334.3" width="82.6" height="7.2" style="fill:#ffffff"/><text x="472.257" y="340.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.847px;letter-spacing:2.106px;font-kerning:none;fill:#000000">OUTPUT CH.6</text></mask><rect x="466.95" y="334.3" width="82.6" height="7.2" mask="url(#p7-mask-ch6)" style="fill:#000000" inkscape:label="OUTPUT CH.6"/>
 <mask id="p7-mask-ch7" maskUnits="userSpaceOnUse"><rect x="552.45" y="334.3" width="82.6" height="7.2" style="fill:#ffffff"/><text x="557.757" y="340.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.847px;letter-spacing:2.109px;font-kerning:none;fill:#000000">OUTPUT CH.7</text></mask><rect x="552.45" y="334.3" width="82.6" height="7.2" mask="url(#p7-mask-ch7)" style="fill:#000000" inkscape:label="OUTPUT CH.7"/>
 <mask id="p7-mask-ch8" maskUnits="userSpaceOnUse"><rect x="637.95" y="334.3" width="82.6" height="7.2" style="fill:#ffffff"/><text x="643.257" y="340.2" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:5.847px;letter-spacing:2.105px;font-kerning:none;fill:#000000">OUTPUT CH.8</text></mask><rect x="637.95" y="334.3" width="82.6" height="7.2" mask="url(#p7-mask-ch8)" style="fill:#000000" inkscape:label="OUTPUT CH.8"/>
+<use href="#p7-tri" transform="translate(80.75,385.95)" inkscape:label="ch1.filter ▼"/>
+<use href="#p7-flecha-izq" transform="translate(80.7,385.95)" inkscape:label="ch1.filter ↘"/>
+<use href="#p7-flecha-der" transform="translate(80.75,386)" inkscape:label="ch1.filter ↙"/>
+<use href="#p7-filter" transform="translate(80.75,386)" inkscape:label="ch1.filter rótulo"/>
+<use href="#p7-low" transform="translate(80.75,386)" inkscape:label="ch1.filter low"/>
+<use href="#p7-high" transform="translate(80.75,386)" inkscape:label="ch1.filter high"/>
+<use href="#p7-tri" transform="translate(80.55,468.15)" inkscape:label="ch1.pan ▼"/>
+<use href="#p7-flecha-izq" transform="translate(80.45,468)" inkscape:label="ch1.pan ↘"/>
+<use href="#p7-flecha-der" transform="translate(80.95,468)" inkscape:label="ch1.pan ↙"/>
+<use href="#p7-pan" transform="translate(80.75,469)" inkscape:label="ch1.pan rótulo"/>
+<use href="#p7-left" transform="translate(80.75,469)" inkscape:label="ch1.pan left"/>
+<use href="#p7-right" transform="translate(80.75,469)" inkscape:label="ch1.pan right"/>
+<use href="#p7-tri" transform="translate(167.45,386.45)" inkscape:label="ch2.filter ▼"/>
+<use href="#p7-flecha-izq" transform="translate(167.1,386.05)" inkscape:label="ch2.filter ↘"/>
+<use href="#p7-flecha-der" transform="translate(166.55,386.65)" inkscape:label="ch2.filter ↙"/>
+<use href="#p7-filter" transform="translate(167.45,386.6)" inkscape:label="ch2.filter rótulo"/>
+<use href="#p7-low" transform="translate(167.55,386.3)" inkscape:label="ch2.filter low"/>
+<use href="#p7-high" transform="translate(167.35,386.15)" inkscape:label="ch2.filter high"/>
+<use href="#p7-tri" transform="translate(166.6,468.35)" inkscape:label="ch2.pan ▼"/>
+<use href="#p7-flecha-izq" transform="translate(166.8,468.4)" inkscape:label="ch2.pan ↘"/>
+<use href="#p7-flecha-der" transform="translate(166.5,468.65)" inkscape:label="ch2.pan ↙"/>
+<use href="#p7-pan" transform="translate(166.95,469.3)" inkscape:label="ch2.pan rótulo"/>
+<use href="#p7-left" transform="translate(167.15,468.85)" inkscape:label="ch2.pan left"/>
+<use href="#p7-right" transform="translate(167.4,469.05)" inkscape:label="ch2.pan right"/>
+<use href="#p7-tri" transform="translate(252.35,386.85)" inkscape:label="ch3.filter ▼"/>
+<use href="#p7-flecha-izq" transform="translate(253.35,386.3)" inkscape:label="ch3.filter ↘"/>
+<use href="#p7-flecha-der" transform="translate(251.85,386.8)" inkscape:label="ch3.filter ↙"/>
+<use href="#p7-filter" transform="translate(252.3,387.25)" inkscape:label="ch3.filter rótulo"/>
+<use href="#p7-low" transform="translate(253.35,386.95)" inkscape:label="ch3.filter low"/>
+<use href="#p7-high" transform="translate(252.55,386.4)" inkscape:label="ch3.filter high"/>
+<use href="#p7-tri" transform="translate(252.3,468.4)" inkscape:label="ch3.pan ▼"/>
+<use href="#p7-flecha-izq" transform="translate(253.35,468.4)" inkscape:label="ch3.pan ↘"/>
+<use href="#p7-flecha-der" transform="translate(251.9,468.55)" inkscape:label="ch3.pan ↙"/>
+<use href="#p7-pan" transform="translate(253.05,469.5)" inkscape:label="ch3.pan rótulo"/>
+<use href="#p7-left" transform="translate(253.2,468.7)" inkscape:label="ch3.pan left"/>
+<use href="#p7-right" transform="translate(252.35,468.75)" inkscape:label="ch3.pan right"/>
+<use href="#p7-tri" transform="translate(336.55,387.1)" inkscape:label="ch4.filter ▼"/>
+<use href="#p7-flecha-izq" transform="translate(337.5,386.7)" inkscape:label="ch4.filter ↘"/>
+<use href="#p7-flecha-der" transform="translate(335.5,387.1)" inkscape:label="ch4.filter ↙"/>
+<use href="#p7-filter" transform="translate(336.85,387.4)" inkscape:label="ch4.filter rótulo"/>
+<use href="#p7-low" transform="translate(337.05,387.1)" inkscape:label="ch4.filter low"/>
+<use href="#p7-high" transform="translate(337.05,386.75)" inkscape:label="ch4.filter high"/>
+<use href="#p7-tri" transform="translate(336.5,468.65)" inkscape:label="ch4.pan ▼"/>
+<use href="#p7-flecha-izq" transform="translate(337.95,468.7)" inkscape:label="ch4.pan ↘"/>
+<use href="#p7-flecha-der" transform="translate(336.3,468.65)" inkscape:label="ch4.pan ↙"/>
+<use href="#p7-pan" transform="translate(337,469.5)" inkscape:label="ch4.pan rótulo"/>
+<use href="#p7-left" transform="translate(337.65,468.65)" inkscape:label="ch4.pan left"/>
+<use href="#p7-right" transform="translate(337.35,468.85)" inkscape:label="ch4.pan right"/>
+<use href="#p7-tri" transform="translate(421,387.4)" inkscape:label="ch5.filter ▼"/>
+<use href="#p7-flecha-izq" transform="translate(421.75,386.25)" inkscape:label="ch5.filter ↘"/>
+<use href="#p7-flecha-der" transform="translate(420.65,386.6)" inkscape:label="ch5.filter ↙"/>
+<use href="#p7-filter" transform="translate(420.95,387.65)" inkscape:label="ch5.filter rótulo"/>
+<use href="#p7-low" transform="translate(421.75,387.35)" inkscape:label="ch5.filter low"/>
+<use href="#p7-high" transform="translate(421.35,387)" inkscape:label="ch5.filter high"/>
+<use href="#p7-tri" transform="translate(421.05,468.85)" inkscape:label="ch5.pan ▼"/>
+<use href="#p7-flecha-izq" transform="translate(422.4,468.6)" inkscape:label="ch5.pan ↘"/>
+<use href="#p7-flecha-der" transform="translate(420.6,469.3)" inkscape:label="ch5.pan ↙"/>
+<use href="#p7-pan" transform="translate(421.65,469.9)" inkscape:label="ch5.pan rótulo"/>
+<use href="#p7-left" transform="translate(422.05,468.7)" inkscape:label="ch5.pan left"/>
+<use href="#p7-right" transform="translate(421.85,469.45)" inkscape:label="ch5.pan right"/>
+<use href="#p7-tri" transform="translate(506.7,387.5)" inkscape:label="ch6.filter ▼"/>
+<use href="#p7-flecha-izq" transform="translate(506.55,386.75)" inkscape:label="ch6.filter ↘"/>
+<use href="#p7-flecha-der" transform="translate(506.05,386.45)" inkscape:label="ch6.filter ↙"/>
+<use href="#p7-filter" transform="translate(506.6,387.6)" inkscape:label="ch6.filter rótulo"/>
+<use href="#p7-low" transform="translate(506.35,387.8)" inkscape:label="ch6.filter low"/>
+<use href="#p7-high" transform="translate(506.5,387.55)" inkscape:label="ch6.filter high"/>
+<use href="#p7-tri" transform="translate(506.1,469.25)" inkscape:label="ch6.pan ▼"/>
+<use href="#p7-flecha-izq" transform="translate(506.9,469.15)" inkscape:label="ch6.pan ↘"/>
+<use href="#p7-flecha-der" transform="translate(506.65,468.8)" inkscape:label="ch6.pan ↙"/>
+<use href="#p7-pan" transform="translate(506.55,469.9)" inkscape:label="ch6.pan rótulo"/>
+<use href="#p7-left" transform="translate(507.05,469.4)" inkscape:label="ch6.pan left"/>
+<use href="#p7-right" transform="translate(507.6,469.8)" inkscape:label="ch6.pan right"/>
+<use href="#p7-tri" transform="translate(592.05,387.3)" inkscape:label="ch7.filter ▼"/>
+<use href="#p7-flecha-izq" transform="translate(592.25,386.85)" inkscape:label="ch7.filter ↘"/>
+<use href="#p7-flecha-der" transform="translate(592.6,386.75)" inkscape:label="ch7.filter ↙"/>
+<use href="#p7-filter" transform="translate(592.45,387.35)" inkscape:label="ch7.filter rótulo"/>
+<use href="#p7-low" transform="translate(593.05,388.2)" inkscape:label="ch7.filter low"/>
+<use href="#p7-high" transform="translate(591.85,387.5)" inkscape:label="ch7.filter high"/>
+<use href="#p7-tri" transform="translate(592.05,469.35)" inkscape:label="ch7.pan ▼"/>
+<use href="#p7-flecha-izq" transform="translate(592.65,468.85)" inkscape:label="ch7.pan ↘"/>
+<use href="#p7-flecha-der" transform="translate(592.9,468.75)" inkscape:label="ch7.pan ↙"/>
+<use href="#p7-pan" transform="translate(592.6,470.1)" inkscape:label="ch7.pan rótulo"/>
+<use href="#p7-left" transform="translate(592.8,469.7)" inkscape:label="ch7.pan left"/>
+<use href="#p7-right" transform="translate(592.75,469.95)" inkscape:label="ch7.pan right"/>
+<use href="#p7-tri" transform="translate(677.95,387)" inkscape:label="ch8.filter ▼"/>
+<use href="#p7-flecha-izq" transform="translate(678,386.75)" inkscape:label="ch8.filter ↘"/>
+<use href="#p7-flecha-der" transform="translate(677.9,386.85)" inkscape:label="ch8.filter ↙"/>
+<use href="#p7-filter" transform="translate(677.75,387)" inkscape:label="ch8.filter rótulo"/>
+<use href="#p7-low" transform="translate(677.75,388.2)" inkscape:label="ch8.filter low"/>
+<use href="#p7-high" transform="translate(677.55,388)" inkscape:label="ch8.filter high"/>
+<use href="#p7-tri" transform="translate(677.95,469.4)" inkscape:label="ch8.pan ▼"/>
+<use href="#p7-flecha-izq" transform="translate(678.25,469)" inkscape:label="ch8.pan ↘"/>
+<use href="#p7-flecha-der" transform="translate(677.95,468.9)" inkscape:label="ch8.pan ↙"/>
+<use href="#p7-pan" transform="translate(678.3,469.9)" inkscape:label="ch8.pan rótulo"/>
+<use href="#p7-left" transform="translate(677.65,469.5)" inkscape:label="ch8.pan left"/>
+<use href="#p7-right" transform="translate(678.25,470)" inkscape:label="ch8.pan right"/>
+<use href="#p7-agujeros" transform="translate(80.75,640)" inkscape:label="Canal 1: ranura, piloto y tornillo"/>
+<use href="#p7-off" transform="translate(80.75,640)" inkscape:label="Canal 1: OFF"/>
+<use href="#p7-level" transform="translate(80.75,640)" inkscape:label="Canal 1: LEVEL"/>
+<use href="#p7-escala-izq" transform="translate(80.75,640)" inkscape:label="Canal 1: escala izquierda"/>
+<use href="#p7-escala-der" transform="translate(80.75,640)" inkscape:label="Canal 1: escala derecha"/>
+<use href="#p7-agujeros" transform="translate(166.25,640)" inkscape:label="Canal 2: ranura, piloto y tornillo"/>
+<use href="#p7-off" transform="translate(167,639.9)" inkscape:label="Canal 2: OFF"/>
+<use href="#p7-level" transform="translate(166.8,640.2)" inkscape:label="Canal 2: LEVEL"/>
+<use href="#p7-escala-izq" transform="translate(166.75,639.85)" inkscape:label="Canal 2: escala izquierda"/>
+<use href="#p7-escala-der" transform="translate(166.85,640)" inkscape:label="Canal 2: escala derecha"/>
+<use href="#p7-agujeros" transform="translate(251.75,640)" inkscape:label="Canal 3: ranura, piloto y tornillo"/>
+<use href="#p7-off" transform="translate(253.65,639.45)" inkscape:label="Canal 3: OFF"/>
+<use href="#p7-level" transform="translate(252.6,640.25)" inkscape:label="Canal 3: LEVEL"/>
+<use href="#p7-escala-izq" transform="translate(252.55,639.65)" inkscape:label="Canal 3: escala izquierda"/>
+<use href="#p7-escala-der" transform="translate(252.35,639.9)" inkscape:label="Canal 3: escala derecha"/>
+<use href="#p7-agujeros" transform="translate(337.25,640)" inkscape:label="Canal 4: ranura, piloto y tornillo"/>
+<use href="#p7-off" transform="translate(337.35,639.6)" inkscape:label="Canal 4: OFF"/>
+<use href="#p7-level" transform="translate(337.3,639.9)" inkscape:label="Canal 4: LEVEL"/>
+<use href="#p7-escala-izq" transform="translate(338.2,639.55)" inkscape:label="Canal 4: escala izquierda"/>
+<use href="#p7-escala-der" transform="translate(337.55,639.85)" inkscape:label="Canal 4: escala derecha"/>
+<use href="#p7-agujeros" transform="translate(422.75,640)" inkscape:label="Canal 5: ranura, piloto y tornillo"/>
+<use href="#p7-off" transform="translate(422.35,640.05)" inkscape:label="Canal 5: OFF"/>
+<use href="#p7-level" transform="translate(422.7,640.85)" inkscape:label="Canal 5: LEVEL"/>
+<use href="#p7-escala-izq" transform="translate(422.8,639.65)" inkscape:label="Canal 5: escala izquierda"/>
+<use href="#p7-escala-der" transform="translate(422.75,640.05)" inkscape:label="Canal 5: escala derecha"/>
+<use href="#p7-agujeros" transform="translate(508.25,640)" inkscape:label="Canal 6: ranura, piloto y tornillo"/>
+<use href="#p7-off" transform="translate(507.85,640.45)" inkscape:label="Canal 6: OFF"/>
+<use href="#p7-level" transform="translate(507.85,641.35)" inkscape:label="Canal 6: LEVEL"/>
+<use href="#p7-escala-izq" transform="translate(507.25,640.25)" inkscape:label="Canal 6: escala izquierda"/>
+<use href="#p7-escala-der" transform="translate(509.5,640.65)" inkscape:label="Canal 6: escala derecha"/>
+<use href="#p7-agujeros" transform="translate(593.75,640)" inkscape:label="Canal 7: ranura, piloto y tornillo"/>
+<use href="#p7-off" transform="translate(593.25,640.5)" inkscape:label="Canal 7: OFF"/>
+<use href="#p7-level" transform="translate(593.55,641.35)" inkscape:label="Canal 7: LEVEL"/>
+<use href="#p7-escala-izq" transform="translate(594.25,640.4)" inkscape:label="Canal 7: escala izquierda"/>
+<use href="#p7-escala-der" transform="translate(594.1,640.75)" inkscape:label="Canal 7: escala derecha"/>
+<use href="#p7-agujeros" transform="translate(679.25,640)" inkscape:label="Canal 8: ranura, piloto y tornillo"/>
+<use href="#p7-off" transform="translate(679.6,640.35)" inkscape:label="Canal 8: OFF"/>
+<use href="#p7-level" transform="translate(679.35,641.3)" inkscape:label="Canal 8: LEVEL"/>
+<use href="#p7-escala-izq" transform="translate(679.5,640.5)" inkscape:label="Canal 8: escala izquierda"/>
+<use href="#p7-escala-der" transform="translate(679.35,640.85)" inkscape:label="Canal 8: escala derecha"/>
 </g>
 </svg>

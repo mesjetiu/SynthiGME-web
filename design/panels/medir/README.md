@@ -36,6 +36,7 @@ Playwright y las fuentes de la web.
 | `dibujar_ajuste.py`, `ver_pl.py`, `ver_npy.py` | el ajuste o la plantilla, ampliados y con rejilla |
 | `foto_matriz.py` | saca la foto de la matriz de audio incrustada en `Panel5/panel5_source.svg` y la deja en `Panel5/panel_5.jpg`, alineada como las demás (del 6 no hay foto) |
 | `cajas_texto.mjs entrada.svg salida.json` | caja, posición, giro y clase de cada `<text>` de un SVG (con la sans-serif de esta máquina) |
+| `ajustar_rotulos.py items.json fuente.ttf ALTOS ESPACIADOS [PASOS]` | ajusta una fuente a la tinta de la foto por correlación, rótulo a rótulo (horizontales o apilados): bueno para el sitio, sesgado para el alto (depende del desenfoque) |
 | `comparar_fuentes.py cajas.json PALABRAS fuentes…` | puntúa fuentes candidatas contra la tinta de la foto, palabra a palabra (`module_research/matrices/fuente.md`) |
 
 El método, paso a paso, en `module_research/panel1/fondo_vectorial.md` y

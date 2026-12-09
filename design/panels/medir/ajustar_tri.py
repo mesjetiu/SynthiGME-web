@@ -19,7 +19,7 @@ def err(p,sg):
     m=modelo(p,sg)[reg].ravel(); t=a[reg].ravel(); A=np.c_[np.ones_like(m),m]
     c,*_=np.linalg.lstsq(A,t,rcond=None); return float(((A@c-t)**2).mean())
 best=None
-for sg in (0.25,0.3,0.35,0.4,0.45):
+for sg in (0.12,0.16,0.2,0.25,0.3,0.35,0.4,0.45):
     p,e=nelder_mead(lambda q:err(q,sg),[0,AR,PU,AN],[0.3,0.3,0.3,0.4])
     if best is None or e<best[1]: best=(p,e,sg)
 p,e,sg=best

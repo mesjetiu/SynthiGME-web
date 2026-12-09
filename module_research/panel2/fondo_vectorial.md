@@ -5,7 +5,7 @@ panel que se pasa a vectorial, después del 7, y por el mismo método
 (`module_research/panel7/fondo_vectorial.md`). El dibujo está en
 `design/panels/Panel2/panel2_source.svg`. Lo genera
 `design/panels/Panel2/generar_panel2.py`, y la web usa la versión optimizada,
-`src/assets/panels/panel2_bg.svg` (131 KB; el fuente, 311 KB).
+`src/assets/panels/panel2_bg.svg` (134 KB; el fuente, 314 KB).
 
 ## Piezas comunes
 
@@ -76,8 +76,9 @@ Se comprobó antes de dibujar, porque en el 7 no cuadraban del todo.
 - Del vértice del ▼ al centro del mando hay 31,8 px en el banco de octavas
   (centro 525,5) y 34,3 px en las entradas (centro 618,5). En los envíos, el
   anillo de la foto está en 711,2–711,5.
-- El ▼ de cada fila es uno dibujado y siete clones al paso de 93,5 px, como los
-  canales del 7. El test lo ata al blueprint.
+- El ▼ de cada fila era uno dibujado y siete clones al paso de 93,5 px, como
+  los canales del 7. Desde el repaso de diciembre, cada ▼ va en el centro de
+  su mando más su desplazamiento medido (ver al final).
 
 ## Qué va en el fondo y qué no
 
@@ -152,3 +153,129 @@ Qué haría falta:
 
 - Los tres mandos provisionales del osciloscopio tapan parte de la chapa del
   Gould: es lo que resolvería la propuesta de arriba.
+
+## Repaso de diciembre: el listón del 4 y el 1 (9-dic)
+
+Encargo: `module_research/repaso_paneles_2026-12.md`. Mismo método que el
+del 7 (ver su «Repaso de diciembre»), con `design/panels/medir/` y `PANEL=2`.
+**El osciloscopio no se toca** (sus mandos serán los del Gould OS300, aparte).
+
+Centros de los mandos, los que pone la web (`tests/visual/baseline/panel-2.geom.json`):
+x = 52,75 + 93,5·k; y 525,5 (banco de octavas), 618,5 (entradas) y 711,5
+(envíos y retornos). Todo lo de abajo, **relativo al centro de su mando**.
+
+### Lo que se ha visto
+
+- **El frecuencímetro no tiene puntas de flecha.** Sus guías (FUNCTION y
+  RANGE) son líneas quebradas que acaban en la falda del selector, sin
+  punta (recortes a 10× y 12×). Las `punta()` del generador están en la
+  chapa del Gould (↕ de Trace Rotate y de las posiciones, la ▸ de Trig
+  Level): van con el osciloscopio, y no se tocan.
+- **Cada fila sube hacia la derecha**, hasta 1,65 px en la columna 8: es el
+  giro de ~0,13° de la foto. El dibujo ponía todos los ▼ y rótulos de una
+  fila a la misma altura, así que a la derecha quedaban hasta 1,5 px bajos.
+- En las columnas 3 y 4 la serigrafía va ~0,9 px a la izquierda del paso,
+  en las tres filas; en la 5 y la 6, ~0,25 a la derecha.
+- El ▼ de las entradas estaba 0,9 px más alto de lo que va.
+
+### ▼ medidos
+
+Plantilla de cada fila con `partes.py` (8 mandos, correlación 0,95–1,00) y
+`ajustar_tri.py` (modelo desenfocado). `ajustar_tri.py` prueba σ desde 0,25;
+con σ más pequeños el error baja: el mejor es **σ 0,16–0,2** en las tres
+filas. Con él solo cambia el ancho del de octavas (6,43 → 6,52):
+
+| Fila | cx | arriba | punta | ancho | (antes) |
+|---|---|---|---|---|---|
+| Banco de octavas | −0,30 | −37,75 | −32,11 | 6,52 | 0; −37,9; −31,8; 6,0 |
+| Entradas | −0,18 | −39,52 | −33,73 | 6,69 | 0; −40,4; −34,3; 6,0 |
+| Envíos y retornos | −0,59 | −37,95 | −32,40 | 6,54 | 0; −38,5; −32,4; 6,0 |
+
+Desplazamiento de cada ▼ respecto al de la columna 1 (dx; dy):
+
+| Columna | octavas | entradas | envíos/retornos |
+|---|---|---|---|
+| 1 | 0; 0 | 0; 0 | 0; +0,05 |
+| 2 | −0,05; −0,15 | −0,25; +0,15 | +0,05; +0,05 |
+| 3 | −0,35; −0,55 | −0,90; +0,20 | −0,75; +0,25 |
+| 4 | −0,40; −0,90 | −0,85; 0 | −0,45; +0,25 |
+| 5 | +0,20; −0,80 | +0,30; +0,05 | +0,25; −0,05 |
+| 6 | +0,15; −0,85 | +0,20; −0,25 | +0,20; −0,30 |
+| 7 | +0,45; −1,10 | +0,10; −0,85 | +0,20; −0,70 |
+| 8 | −0,20; −1,65 | −0,30; −1,25 | −0,05; −1,00 |
+
+### Rótulos
+
+- **CHANNEL**: plantilla de los 8 (`partes.py`, correlación 0,94–0,98):
+  tinta x −24,4…16,3, y −45,9…−42,3 (mayúscula 3,6, base −42,3).
+  Desplazamientos: 2 −0,35; +0,20 · 3 −1,05; +0,30 · 4 −1,00; +0,25 ·
+  5 +0,20; +0,15 · 6 +0,05; −0,15 · 7 −0,10; −0,90 · 8 −0,40; −1,35.
+- **Las cifras** (frecuencias, número de canal y de envío/retorno), cada una
+  por su caja de tinta (umbral mediana − 55; la caja en y se cuantiza a
+  0,29 px, así que se coloca por el centro de la caja y la altura de
+  mayúscula, no por el borde):
+
+  | | centro x − mando | centro y − mando | ancho |
+  |---|---|---|---|
+  | 63 | −0,18 | −42,27 | 9,90 |
+  | 125 | −1,49 | −42,56 | 14,27 |
+  | 250 | −0,47 | −42,96 | 16,31 |
+  | 500 | −0,47 | −43,17 | 16,31 |
+  | 1000 | −0,91 | −43,07 | 20,68 |
+  | 2000 | +0,25 | −42,97 | 22,43 |
+  | 4000 | +0,69 | −43,37 | 22,14 |
+  | 8000 | −0,18 | −43,92 | 22,14 |
+  | CHANNEL 1…8 (la cifra) | +21,71 / +21,56 / +21,27 / +21,71 / +23,16 / +23,02 / +22,58 / +23,02 | −44,12 / −43,54 / −43,54 / −43,83 / −43,83 / −44,12 / −44,85 / −45,58 | — |
+  | envíos 1–4 / retornos 1–4 | −0,76 / −0,32 / −1,48 / −1,05 · −0,32 / −0,32 / −0,47 / −0,61 | −42,62 ×4 · −42,77 / −42,77 / −43,06 / −43,50 | — |
+
+  Altura de mayúscula: 3,5–3,8 (la cuantización no da más); se queda la
+  que había, 3,7 en las frecuencias y 3,6 en el resto.
+
+### Gruesos de letra
+
+- Primero se probó a comparar el «área de tinta» (oscuridad integrada) de
+  cada rótulo en la foto y en el render: **no sirve**, el ruido y las sombras
+  de la foto suman 14–25 px² en zonas vacías, y los ▼ (de tamaño ya
+  ajustado) daban razones de 1,0 a 1,5.
+- Lo que sí: **la anchura de los palos a media profundidad**, con el render
+  desenfocado como la foto (σ 0,18). En la plantilla de CHANNEL: palos de la
+  H 0,86 / 0,90 en la foto y 0,88 / 0,87 en el render (σ 0,15) o
+  0,93 (σ 0,18); palos de la N 0,74–0,77 y 0,73–0,77; diagonales 1,11–1,16 y
+  1,14–1,19. Por rótulo suelto (sin plantilla), medianas: filas de mandos,
+  foto 0,71–0,85 y render 0,74–0,78; frecuencímetro (Medium sin engordar),
+  foto 0,62–0,69 y render 0,59–0,66.
+- La diferencia foto − render cae por debajo de 0,1 px en todos (lo que el
+  método no resuelve) y, sobre todo, es **la misma** en las filas y en el
+  frecuencímetro: la foto hace las filas 0,14 px más gruesas que el
+  frecuencímetro, y el render también. **Se quedan como estaban**: Medium
+  engordada 0,22 en las filas de mandos y sus rótulos (BAND PASS…, SEND /
+  RETURN LEVEL), Medium a secas en el frecuencímetro.
+- Mezcla a 12–14× (CHANNEL 5, 1000, el 4 de los retornos): sin contornos
+  dobles y con el mismo peso.
+
+### Frecuencímetro
+
+Desfase del dibujo contra la foto por correlación (render desenfocado,
+σ 0,18), rótulo a rótulo: casi todo a ≤ 0,4 px. Tres se corrigen, porque la
+caja de tinta dice lo mismo: FREQUENCY (la de abajo) base 428,3 → 427,6;
+PERIOD 414,4 → 414,7; OSC FREQUENCY 427,6 → 427,9. Los renglones pequeños
+del RANGE (IHZ ·OIS, IKHZ IOS) dan hasta 0,6, pero con correlación de 0,5:
+no se tocan.
+
+### Hecho en el generador (9-dic)
+
+- `geometricPrecision` en la raíz.
+- Ya no hay «un ▼ y siete clones al paso»: cada adorno es un dibujo en
+  `<defs>` relativo al centro del mando (`p2-tri-octavas/entradas/envios`,
+  `p2-channel`, `p2-frec-63` … `p2-frec-8000`, `p2-canal-1…8`,
+  `p2-envio-1…4`) puesto con `<use>` en el centro de su mando (`CENTROS`)
+  más su desplazamiento (`AJUSTE_OCTAVAS`, `AJUSTE_ENTRADAS`,
+  `AJUSTE_ENVIOS`, las tablas de arriba). Las cifras de los envíos y los
+  retornos comparten dibujo (1–4 dos veces).
+- Comprobación con el render nuevo: desfase de cada mando (▼ y rótulo
+  juntos) contra la foto, por correlación, **≤ 0,2 px** en los 24.
+- Test: `tests/ui/panel2Background.test.js` ata cada adorno a su mando del
+  blueprint (tolerancia 2 px: la serigrafía se aparta hasta 1,65) y fija la
+  forma de los ▼. Referencia visual: solo `panel-2.png` (la geometría no
+  cambia).
+- El osciloscopio, sin tocar.

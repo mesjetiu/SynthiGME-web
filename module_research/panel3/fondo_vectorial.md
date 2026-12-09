@@ -90,6 +90,42 @@ lo tiene.
 
 ## Medidas
 
-(En curso: plantilla de los 12 osciladores con `partes.py`, grupo `osc`,
-referencia el mando 1 de cada oscilador; ▼, rótulos, símbolos, título,
-RANGE / HI / LO, FREQUENCY / − / + y su flecha.)
+### Los 12 osciladores: la serigrafía se mueve en bloque
+
+`partes.py` (grupo `osc`, referencia el mando 1 de cada oscilador, 28
+partes: los seis ▼, los seis rótulos LEVEL/SHAPE/SYMMETRY, PULSE y SINE con
+sus corchetes, TRIANGLE, SAWTOOTH, los cuatro símbolos, RANGE, HI, LO, la
+barra OSCILLATOR n, FREQUENCY, −, + y su flecha). Correlación con la
+plantilla ≥ 0,95 en casi todo (la barra de título 0,86; el «+» 0,69, lo
+tapa a veces el vernier). Desplazamiento de cada oscilador respecto al 1,
+media de sus partes (dx; dy, px del panel):
+
+| Osc | dx; dy | | Osc | dx; dy |
+|---|---|---|---|---|
+| 1 | 0; 0 | | 7 | −0,67; +0,44 |
+| 2 | +0,28; −0,44 | | 8 | −0,41; +0,05 |
+| 3 | +0,79; −0,09 | | 9 | −0,17; +0,17 |
+| 4 | +1,13; −0,15 | | 10 | +0,18; −0,17 |
+| 5 | +1,43; −0,10 | | 11 | +0,63; −0,26 |
+| 6 | +1,94; +0,05 | | 12 | +0,97; +0,16 |
+
+- **Dentro de cada oscilador las partes van juntas** (desviación 0,1–0,6
+  px): no hay piezas sueltas corridas.
+- **La deriva crece columna abajo**, +0,3 px por oscilador en x en las dos
+  columnas (de 0 a +1,9 a la izquierda; de −0,7 a +1,0 a la derecha): es la
+  perspectiva de la foto y su rectificado, no el diseño.
+- Media de los 12 respecto a los mandos de la web: dx ≈ +0,55, dy ≈ −0,05
+  (todas las partes igual, ±0,3): **la serigrafía media cuadra con los
+  mandos de la web** a medio píxel. Ningún mando hay que moverlo.
+
+**Decisión** (Carlos, 9-dic: normalizar «como los planos del
+constructor», ver `module_research/repaso_paneles_2026-12.md`, paso 6): el
+generador del 3 no calca esta deriva. Cada oscilador lleva **el mismo
+dibujo** (la plantilla de los 12), puesto en su mando 1 más un
+desplazamiento **común** (la media, ≈ +0,55; −0,05). La tabla de arriba
+queda como documentación de la foto.
+
+Plantillas (media alineada de los 12, `osc_<parte>.npy`, 10 muestras por
+px, ventana relativa al mando 1; ventanas en `grupos.json`) y resultados
+por oscilador (`osc.json`): en la carpeta de trabajo
+`~/trabajo/SynthiGME-web/panel3/` (fuera del repo, se borra al terminar).

@@ -114,10 +114,10 @@ Y en los canales, el fader de la web (pista de y 579 a 704, carcasa de 574 a
 709) es más corto que la ranura real (585,9–722,5) y su carcasa tapa LEVEL y
 la raya del 10; por debajo asoma el final de la ranura.
 
-## Repaso de diciembre: el listón del 4 y el 1 (8-dic, a medias)
+## Repaso de diciembre: el listón del 4 y el 1 (8 y 9-dic)
 
-Encargo: `module_research/repaso_paneles_2026-12.md`. **Medido todo; falta
-llevarlo al generador** (siguiente conversación). Las plantillas y ajustes
+Encargo: `module_research/repaso_paneles_2026-12.md`. Medido el 8 y
+**llevado al generador el 9** (ver «Hecho en el generador», al final). Las plantillas y ajustes
 se hicieron con `design/panels/medir/` (`PANEL=7`): `partes.py` con los
 grupos de abajo, `ajustar_tri.py`, `ajustar_flecha.py`, `ajustar_doble.py` y
 `cajas_plantilla.py`. Coordenadas **relativas al centro del mando del
@@ -212,15 +212,32 @@ Desplazamientos (OFF | LEVEL | escala izq. | escala der.): 2: +0,75;−0,10 |
 −0,20;+1,35 | +0,50;+0,40 | +0,35;+0,75 · 8: +0,35;+0,35 | +0,10;+1,30 |
 +0,25;+0,50 | +0,10;+0,85.
 
-### Lo que queda (siguiente conversación)
+### Hecho en el generador (9-dic)
 
-1. Generador: `geometricPrecision`; FILTER/PAN, ▼, flechas y minúsculas
-   como piezas en `<defs>` puestas con `<use>` en el centro de cada mando
-   más su desplazamiento de la tabla (`AJUSTE_*`); RANGE, ▼ y flechas dobles
-   igual en los cuatro Range (fuera el clon del joystick a +582, o el clon
-   con su dy medido). La parte baja del canal (OFF, LEVEL, escala, ranura)
-   puede seguir siendo un clon por canal, con su desplazamiento medido.
-   Separadores, cada uno en su x medida.
-2. Mezcla con la foto a 5×–10× (las flechas a 10×) y retoques.
-3. Test en `tests/ui/panel7Background.test.js` (atado al blueprint, como el
-   del 1), `npm run visual:compare` y solo `panel-output.*` a `baseline/`.
+- `geometricPrecision` en la raíz.
+- Ya no hay «un canal y siete clones» ni «joystick derecho = izquierdo a
+  +582»: cada adorno es un dibujo en `<defs>` (`p7-tri`, `p7-flecha-izq/der`,
+  `p7-filter`, `p7-pan`, `p7-low/high/left/right`, `p7-off`, `p7-level`,
+  `p7-escala-izq/der`, `p7-range-tri`, `p7-range`, `p7-doble-v/h`) puesto con
+  `<use>` en el centro de su mando (`CENTROS`) más su desplazamiento
+  (`AJUSTE_CANALES`, `AJUSTE_FADER`, `AJUSTE_RANGE`, las tablas de arriba).
+- Ranura, piloto y tornillo de cada canal (`p7-agujeros`) van **justo al
+  paso**: son agujeros de la chapa, y la ranura sí va al paso.
+- Separadores de los canales, cada uno en su x medida.
+- `flecha_grabada` y la nueva `flecha_doble` pasan a `piezas_svg.py` (los
+  paneles 1 y 4 llevan aún su copia; no se han regenerado).
+- OFF y LEVEL, medidos de nuevo en su plantilla: OFF −7,9…6,6, base −91,0,
+  mayúscula 3,7 (Bold); LEVEL −12,0…11,8, base −61,45, mayúscula 3,65
+  (Medium). La escala del fader se queda como estaba, que es la que sigue el
+  fader de la web; la raya del 10 va partida en dos mitades, una con cada
+  escala.
+- Minúsculas en Bold de x 2,6, base 30,8 (low/high) y 31,0 (left/right).
+  Ojo: en low la ascendente mide 3,3 sobre la base y en la fuente, 3,67; se
+  ha colocado por la base y la anchura, no por la ascendente.
+- Mezcla con la foto (canales 1 y 6 a 6×; flechas y minúsculas de 1, 2, 7
+  y 8 a 10×; los cuatro RANGE a 7×; OFF/LEVEL/10 de 1, 3, 6 y 8 a 5×): sin
+  contornos dobles. FILTER y PAN ya no salen corridos.
+- Test: `tests/ui/panel7Background.test.js` ata cada adorno a su mando
+  (tolerancia 3 px: la serigrafía se aparta hasta 2,6), los agujeros al
+  paso exacto y comprueba la forma de las flechas. Referencia visual: solo
+  `panel-output.png`.

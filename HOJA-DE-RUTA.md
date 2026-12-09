@@ -325,10 +325,12 @@ pendientes de verse en un navegador.
   - **Panel 7, medido** (8-dic): todo lo que hay que dibujar de nuevo
     (▼, flechas grabadas y dobles, rótulos, gruesos, desplazamiento de cada
     parte de cada mando), en `module_research/panel7/fondo_vectorial.md`,
-    «Repaso de diciembre». **Siguiente:** rehacer `generar_panel7.py` con
-    esas medidas (adornos con `<use>` en cada mando y tablas `AJUSTE_*`,
-    `geometricPrecision`), mezcla con la foto, test y referencia visual del
-    7; después, el 2.
+    «Repaso de diciembre».
+  - **Panel 7, rehecho** (9-dic): `generar_panel7.py` con esas medidas
+    (adornos con `<use>` en cada mando y tablas `AJUSTE_*`,
+    `geometricPrecision`, flechas grabadas y dobles), mezclado con la foto,
+    test atado al blueprint y referencia visual del 7. **Siguiente: el 2**
+    (sin tocar el osciloscopio).
 - **Plan de 1.3 (paneles 4 y 1):**
   1. **Panel 4, migración sin cambio visible.** Como en 2, 3 y 7: medir en
      `tests/visual/baseline/panel-4.geom.json` la caja efectiva de cada

@@ -1,0 +1,287 @@
+# Estrategia de plataformas (9-dic-2026)
+
+> **Documento de estudio, no de decisiones tomadas.** Recoge un análisis hecho
+> a petición del autor: qué hacer con las tres líneas posibles del proyecto
+> (el quark de SuperCollider, esta versión web y una futura versión
+> «profesional» nativa o plugin), qué se reaprovecha de lo que ya existe y cómo
+> conectar varias tablets en red. **Nada de lo que aquí se propone está
+> aprobado ni empezado.** Se escribió para retomarlo en otra conversación.
+
+## La pregunta
+
+1. ¿Se abandona la versión de SuperCollider, o merece mantenerla e incluso
+   llevarle los criterios más elaborados de la web?
+2. ¿Qué haría una empresa de audio con este instrumento (plugin, aplicación
+   nativa en Mac, Windows y Linux), y qué de lo ya hecho se reaprovecha
+   —código, lógica, mecanismos— de modo que al cambiar una versión cambie la
+   otra en consonancia?
+3. ¿Cómo tener varias tablets, cada una con un panel, comunicadas en red,
+   centralizada o distribuidamente, como ya hacía en parte la versión de
+   SuperCollider? En la web no se había encontrado la manera.
+
+## Recomendación en una frase
+
+**No hacer un tercer sintetizador: un solo motor de sonido con varias
+carcasas**, y SuperCollider como *cliente* del instrumento, no como motor.
+
+## Lo que hay hoy (medido el 9-dic-2026)
+
+### Versión web (este repo)
+
+| Capa (`src/assets/js/`) | Líneas | Ficheros | Qué es |
+|---|---:|---:|---|
+| `ui/` | 29.353 | 46 | Interfaz: mandos, matrices, ventanas |
+| `worklets/` | 5.463 | 19 | DSP propio (AudioWorklet) |
+| `utils/` | 5.463 | 20 | |
+| `modules/` | 5.206 | 16 | Módulos: enganchan worklets y nodos |
+| `i18n/` | 4.536 | 9 | |
+| `core/` | 4.298 | 5 | Motor, matriz, grabación |
+| `osc/` | 4.259 | 16 | Mapa de direcciones y sincronización |
+| `configs/` | 3.672 | 19 | Calibraciones: voltajes, resistencias, curvas |
+| `panelBlueprints/` | 2.374 | 7 | Coordenadas de los paneles |
+| `navigation/` | 2.077 | 1 | |
+| `state/` | 2.018 | 7 | Patches y sesión |
+| `midi/` | 1.497 | 3 | |
+
+- En total, unas 66.000 líneas de JavaScript. Tests: 4.778 unitarios y 218 de
+  audio en navegador real (cifras de `AUDITORIA-2026-09.md`).
+- **El audio no es solo worklets.** Buena parte de la máquina está montada
+  con nodos nativos de Web Audio: 110 `createGain` (la matriz, las mezclas),
+  24 `createOscillator`, 9 `createBiquadFilter`, 6 + 6 de
+  `ChannelSplitter`/`ChannelMerger`, y uno o dos de `WaveShaper`, `Delay`,
+  `Convolver`, `StereoPanner`, `DynamicsCompressor`. **Esa parte no existe
+  fuera de un navegador**: es lo que no se puede llevar a un plugin tal cual.
+- OSC solo funciona en Electron (UDP multicast 224.0.1.1:57121). En el
+  navegador, `oscBridge.isAvailable()` devuelve `false`. La sincronización
+  inicial («Fase 2» de `OSC.md`: pedir el estado completo a otra instancia)
+  está planificada y sin hacer.
+- Electron ya tiene audio multicanal nativo (addon de PipeWire, `naudiodon`).
+
+### Versión de SuperCollider (repo `SynthiGME`, el quark original)
+
+- 11.500 líneas en 64 clases. Es el Trabajo de Fin de Máster de 2019/2020.
+- Último trabajo propio: diciembre de 2024. En enero de 2026, solo el cambio
+  de OSC (multicast y clave de grupo) para entenderse con la web, en la rama
+  `develop`.
+- Lo que tenía y la web no: **varias máquinas en red, lo que se hace en una
+  va a las demás**, todas suenan o solo una genera el sonido de la sala.
+
+## Qué haría una empresa de audio
+
+### 1. Un motor único, sin interfaz
+
+Un núcleo de DSP en **C++** (portable, sin dependencias de ventana ni de
+navegador), con una interfaz mínima: «procesa N muestras con este estado».
+
+- Se compila a **WebAssembly** y corre dentro de un único AudioWorklet: es la
+  web de siempre, servida desde GitHub Pages.
+- Se compila a **nativo** para el plugin y la aplicación.
+- Web y plugin suenan igual **por construcción**: lo que se cambia en uno
+  queda cambiado en el otro, sin «llevar a mano» nada.
+
+Lo que hay que reescribir es, sobre todo, la parte hecha con nodos del
+navegador (matriz, mezclas, buses). Los worklets se portan: el algoritmo ya
+está decidido y probado.
+
+**Ganancia de fidelidad.** En Web Audio, cualquier bucle de realimentación en
+el grafo lleva como mínimo un bloque de 128 muestras de retardo (unos 2,7 ms a
+48 kHz); es una limitación de la plataforma. Un motor propio que procese la
+matriz entera muestra a muestra lo baja a una muestra. *No se ha medido cómo
+afecta hoy esto a los patches con realimentación por la matriz; es lo primero
+que habría que comprobar.*
+
+**Rendimiento en móvil.** WebAssembly suele ir mejor que JavaScript en
+worklets, y el rendimiento en móvil es una preocupación documentada
+(`MOBILE-RESEARCH.md`). *Es una expectativa, no una medida.*
+
+**Alternativas al C++ que se consideraron**, por si se quiere reabrir:
+
+- **Faust**: genera C++, WebAssembly e incluso UGens de SuperCollider. Muy
+  bueno para módulos sueltos (oscilador, filtro, modulador de anillo); menos
+  cómodo para la máquina entera, con su matriz de 60×60 reconfigurable y la
+  suspensión de módulos inactivos.
+- **Cmajor**: lenguaje de DSP pensado justo para esto (interfaz web, salida a
+  plugin y a WebAssembly). Encaja, pero es un lenguaje minoritario: riesgo de
+  depender de él a largo plazo. *No se verificó su estado actual.*
+- **Rust**: tan válido como C++ para el núcleo; el ecosistema de plugins es
+  más joven.
+
+### 2. La interfaz actual, dentro del plugin
+
+No reescribir la interfaz con controles nativos. Es la parte más cara del
+proyecto (29.000 líneas y ocho fondos vectoriales recién terminados) y los
+marcos de plugins ya admiten interfaces web embebidas (WebView): **JUCE 8** lo
+soporta oficialmente e **iPlug2** también.
+
+- Punto a vigilar: el WebView en Linux (WebKitGTK) suele ser el eslabón
+  débil. *Conocimiento general, no verificado para este caso.*
+- El osciloscopio y los voltímetros necesitan un canal de datos del hilo de
+  audio a la interfaz; es un problema resuelto en esos marcos.
+
+### 3. Formatos y lo que gana el músico
+
+- **VST3, AU y CLAP**, más **aplicación propia** en Mac, Windows y Linux.
+  iPad (AUv3) después.
+- Lo que aporta frente a la web: el Synthi **guardado dentro del proyecto del
+  DAW** (recuperación total), automatización de mandos, las 8 salidas y las 8
+  entradas como buses del DAW, MIDI con precisión de muestra y render fuera
+  de tiempo real.
+- Detalle de diseño: las dos matrices suman 7.200 pines; no se exponen como
+  parámetros automatizables. Automatizables, los mandos (unos cientos); las
+  matrices van en el estado.
+
+### 4. Licencias
+
+- **JUCE**: doble licencia, AGPLv3 o comercial. Según su foro, el nivel
+  gratuito («Starter») llega hasta 20.000 $ de ingresos al año, y el
+  siguiente («Indie») hasta 300.000 $. *Son datos de hilos del foro, algunos
+  archivados: confirmar en el contrato de licencia vigente antes de decidir.*
+- **CLAP**: MIT, como este proyecto. Con `clap-wrapper` se obtienen VST3 y
+  otros formatos a partir del CLAP. Hay proyectos que compilan un mismo
+  plugin CLAP en C++ a nativo y a WebAssembly (WebCLAP).
+- **VST3**: una fuente indica que su SDK pasó a licencia MIT. *No verificado.*
+- **iPlug2**: licencia permisiva. *No confirmada en esta búsqueda.*
+
+## Qué se reaprovecha
+
+| Lo que ya existe | Destino |
+|---|---|
+| Calibraciones y decisiones (`configs/`, `module_research/`) | Datos neutrales (JSON) que leen todas las versiones |
+| Mapa de direcciones OSC (`osc/oscAddressMap.js`, `OSC.md`) | **Nombre único de cada parámetro**: OSC, automatización del DAW, red de tablets y patches |
+| Formato de patch v2 (`state/`) | El mismo fichero en todas las versiones: patches intercambiables |
+| Fondos vectoriales y `panelBlueprints/` | Tal cual |
+| Interfaz (`ui/`, `navigation/`, `i18n/`) | Tal cual, dentro de un WebView |
+| Worklets | Se portan a C++; el algoritmo ya está decidido |
+| 218 tests de audio | **El listón**: el motor nuevo debe dar la misma salida |
+| Electron (multicanal, OSC por UDP) | Lo va sustituyendo la aplicación nativa |
+
+El primer paso, sin proyecto nuevo, es **hacer explícito el contrato**: la
+descripción de la máquina como datos (lista de parámetros con identificador,
+rango, curva, valor por defecto y dirección OSC; fuentes y destinos de las
+matrices; formato de patch). Casi todo existe ya, repartido entre
+`oscAddressMap`, `configs/` y los blueprints.
+
+## Las tablets en red
+
+### El obstáculo
+
+Una página servida por `https` (GitHub Pages) no podía abrir una conexión
+`ws://` con otro equipo de la red local: el navegador lo bloquea como
+contenido mixto. Y un navegador no tiene sockets UDP, así que no habla OSC
+directamente. `OSC-BROWSER-RESEARCH.md` ya analizó el puente WebSocket↔UDP
+(opción A, sin implementar) y descartó WebRTC por no hablar con SuperCollider.
+
+### Tres salidas
+
+**A. WebRTC con Trystero** — la recomendada para empezar.
+
+- Sin servidor propio y **funciona desde la web publicada**. Cada tablet
+  entra en una «sala» por nombre; los datos viajan directos entre equipos.
+- Internet solo hace falta para encontrarse (la señalización usa redes
+  públicas: Nostr por defecto, o MQTT, BitTorrent…; también admite un relé
+  propio). Los datos de la aplicación no pasan por esas redes.
+- El descarte de WebRTC en `OSC-BROWSER-RESEARCH.md` era correcto *para
+  hablar con SuperCollider*; para tablets entre sí es lo adecuado, y la
+  versión de escritorio puede hacer de pasarela a OSC/UDP.
+
+**B. `ws://` local con permiso, en Chrome reciente.**
+
+- Chrome incorporó el permiso «Local Network Access» (aviso al usuario desde
+  Chrome 142). Con él, una conexión `ws://` desde `https` a una IP privada,
+  a `localhost` o a un nombre `.local` queda exenta del bloqueo de contenido
+  mixto. *La versión exacta en que llegó a WebSocket no quedó confirmada (una
+  fuente de terceros dice Chrome 147).*
+- Solo Chromium. **No vale en Safari de iPad.**
+
+**C. El equipo que suena sirve la interfaz.**
+
+- La aplicación (Electron hoy, nativa mañana) lleva un servidor http + ws
+  embebido; las tablets la abren por un QR. **Sin internet.**
+- Por `http` plano no hay contexto seguro, así que en la tablet no hay
+  AudioWorklet: las tablets serían **solo mandos**. Es justo el caso de
+  concierto (una máquina genera el sonido de la sala).
+
+### Diseño propuesto
+
+- Una **capa de sincronización independiente del transporte**, sobre el mapa
+  de direcciones que ya existe y con el mismo mecanismo anti-bucle
+  (`source === 'osc'` no se reenvía). Transportes enchufables: UDP (Electron,
+  ya hecho), WebRTC (A), WebSocket (B y C).
+- **Estado completo al entrar**: quien llega tarde recibe el patch entero de
+  quien ya está (la «Fase 2» pendiente), usando la serialización de patches
+  que ya existe.
+- Un modo **«esta tablet es el panel N»**, apoyado en la navegación por
+  paneles que la web ya tiene.
+- Con la versión nativa, el mismo protocolo: **el plugin o la aplicación es
+  el motor de sonido y las tablets con la web son sus paneles.**
+
+### Límite conocido
+
+Si todas las máquinas suenan a la vez, no sonarán idénticas: fases de los
+osciladores libres, ruido y voltaje aleatorio son propios de cada instancia.
+Pasaba igual en SuperCollider. Para concierto: un motor y los demás, mandos.
+
+## SuperCollider
+
+- **No mantenerlo como sintetizador.** Sería un tercer motor que igualar a
+  mano para siempre. Queda congelado como lo que es: el TFM y el origen del
+  proyecto, con valor histórico.
+- **Sí conservarlo como cliente.** Lo que SuperCollider hace mejor que nadie
+  es programar música: patrones, live coding, automatización. Una clase
+  pequeña que maneje el Synthi por OSC con el mismo mapa de direcciones. La
+  compatibilidad de red ya está hecha desde enero de 2026.
+- No llevar allí las mejoras de DSP.
+
+## Orden propuesto
+
+1. **Red de tablets en la web** (salida A). Pequeño, cumple el objetivo más
+   deseado y fija el protocolo que usará todo lo demás.
+2. **Prueba del motor**: un oscilador y la matriz en C++ → WebAssembly,
+   medidos contra lo actual (misma salida, consumo en móvil, realimentación).
+   Decide si el camino vale **antes** de comprometerse.
+3. Si sale bien, **migrar módulo a módulo** con los tests de audio como red;
+   la web sigue publicada todo el tiempo. Los módulos que faltan (eco, slew
+   limiters, envelope followers, segunda reverb; ver `QUE-FALTA.md`) se
+   escribirían ya en el motor nuevo, para no hacerlos dos veces.
+4. **Carcasa nativa**: aplicación y plugin con la misma interfaz.
+
+Relación con `HOJA-DE-RUTA.md`: esto no sustituye su orden (visual, prueba
+guiada, módulos, release 0.9). El punto 3 de arriba sí interfiere con
+«módulos que faltan»: si se va a hacer el motor nuevo, conviene decidirlo
+antes de escribir esos módulos en JavaScript.
+
+## Decisiones pendientes (del autor)
+
+- **Modelo de distribución de la versión nativa** (libre o comercial). No
+  bloquea los pasos 1 y 2; decide el marco y la licencia del paso 4.
+- **Si se hace la prueba del motor** (paso 2) y cuándo.
+- **Qué se hace con el quark**: congelarlo y escribir el cliente OSC, o
+  dejarlo como está.
+
+## Lo que no se verificó
+
+Para no dar por hecho lo que solo es probable:
+
+- Cómo resuelve hoy el motor web los bucles de realimentación por la matriz
+  y cuánto se oye el retardo de bloque.
+- Que WebAssembly rinda mejor que los worklets actuales en móvil.
+- El comportamiento del WebView en Linux con esta interfaz.
+- Las cifras de licencia de JUCE contra el contrato vigente.
+- La versión de Chrome con «Local Network Access» para WebSocket.
+- La licencia actual del SDK de VST3 y la de iPlug2.
+- El estado de Cmajor.
+
+## Fuentes
+
+- [Local Network Access (Chrome)](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access)
+- [Trystero](https://github.com/dmotz/trystero)
+- [Límites de ingresos de los niveles de JUCE (foro)](https://forum.juce.com/t/revenue-limits-for-juce-tiers/61058)
+- [JUCE 8 disponible (foro)](https://forum.juce.com/t/juce-8-is-available-now/61809)
+- [signalsmith-clap-cpp: CLAP en C++ a WebAssembly y a VST3](https://github.com/geraintluff/signalsmith-clap-cpp)
+- [WebCLAP](https://github.com/WebCLAP)
+- [iPlug2](https://iplug2.github.io)
+
+Documentos de este repo en los que se apoya: `OSC.md`,
+`OSC-BROWSER-RESEARCH.md`, `MOBILE-RESEARCH.md`, `ARCHITECTURE.md`
+(secciones 3.8, 4, 8 y 9), `AUDITORIA-2026-09.md`, `HOJA-DE-RUTA.md`,
+`QUE-FALTA.md`.

@@ -359,6 +359,7 @@ pendientes de verse en un navegador.
 | ¿Por dónde sigo? | este |
 | ¿Está sano el código? | `AUDITORIA-2026-09.md` |
 | ¿Qué le falta al instrumento? | `QUE-FALTA.md` |
+| ¿Plugin, app nativa, tablets en red, SuperCollider? (estudio, sin decidir) | `ESTRATEGIA-PLATAFORMAS.md` |
 | ¿Cómo se colocan los paneles? | `REVISION-VISUAL-2026-09.md` |
 | Tareas sueltas y bugs | `TODO.md` |
 | Cómo está hecho por dentro | `ARCHITECTURE.md` |

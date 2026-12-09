@@ -145,7 +145,7 @@ osciladores) sino un **dial de cámara lenta**: el manual de estudio lo llama
 «slow-motion potentiometer CLOCK RATE» (`ElectronicStudio-manual`, pág. 94).
 Carlos dio el visto bueno a cambiarlo.
 
-- **Qué se ve en la foto** (recorte a 15× en `~/trabajo`, no se guarda):
+- **Qué se ve en la foto** (recorte a 15× en una carpeta de trabajo, no se guarda):
   faldón cromado cónico hasta el borde (r 27,5); escala negra hasta r ≈ 20
   con cien rayitas (más largas en cada cifra) y las cifras 0–9; capuchón de
   aluminio cepillado de ~21 px; arriba, en el canto interior del faldón, un

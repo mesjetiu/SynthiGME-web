@@ -38,7 +38,7 @@ Las herramientas para medir todo esto están en `design/panels/medir/`.
 | **1** | sí | grabadas, medidas | medidos | sí, con test | medidas en la mezcla | — |
 | **4** | sí | grabadas, medidas | medidos | sí, con test | medidas en la mezcla | — |
 | **7** (hecho el 9-dic; antes:) | **no** | **viejas** (`flecha_curva`: tallo fino curvado hacia fuera y punta pequeña; en la foto la punta es larga y cóncava, como en el 4) y `flecha_recta` dobles en los joysticks | a ojo (6,0 de ancho) | no: un canal y siete clones a 85,5 px | low/high/left/right/OFF en **Bold**; en la foto parecen más finas | mezclado con la foto, FILTER y su ▼ salen ~1 px corridos |
-| **2** | **no** | puntas sueltas (`punta()`) en el frecuencímetro | a ojo | parcial (`<use>` por columna) | Medium engordada | osciloscopio: no tocar |
+| **2** (hecho el 9-dic; antes:) | **no** | puntas sueltas (`punta()`): resultaron ser del Gould; el frecuencímetro no tiene flechas | a ojo | parcial (`<use>` por columna) | Medium engordada | osciloscopio: no tocar |
 | **3** | **no** | no dibuja ninguna (hay que mirar la foto) | dibujados a mano | no (SVG hecho a mano en Inkscape, sin generador) | Microgramma en `<text>` | dibuja los «quesitos» (el segmento negro de la escala) en el fondo; los demás paneles no |
 | **5** (matriz de audio) | **no** | — | — | — | 434 `<text>` en **Nubolts Rounded Free**, que la web **no carga**: se ven en la sans-serif del sistema | pines: no se mueven (decisión del 26-nov) |
 | **6** (matriz de control) | **no** | — | — | — | rótulos a trazos | pines: no se mueven |
@@ -54,6 +54,10 @@ Pendiente de inventariar con lupa (no se ha mirado aún):
 
 ## Progreso
 
+- **Panel 2: hecho** (9-dic): ▼ medidos, ▼ y cifras con `<use>` en cada
+  mando y su `AJUSTE`, gruesos comprobados (se quedan) y tres rótulos del
+  frecuencímetro corregidos. Detalle en `module_research/panel2/fondo_vectorial.md`,
+  «Repaso de diciembre». Siguiente: el **panel 3**.
 - **Panel 7: hecho** (medido el 8-dic, generador, mezcla, test y
   referencia visual el 9). Detalle en `module_research/panel7/fondo_vectorial.md`,
   «Hecho en el generador». Siguiente: el **panel 2**.

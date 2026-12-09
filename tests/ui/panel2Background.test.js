@@ -7,8 +7,12 @@
  * - el service worker lo precachea y ya no precachea la foto;
  * - el SVG está en px del panel (760×760), con clases e ids propios (p2…),
  *   porque al ir en línea su <style> y sus ids son globales en la página;
- * - las tres filas de ▼ son una dibujada y siete clones al paso de los
- *   mandos del blueprint: si se mueven los mandos sin el dibujo, falla;
+ * - lleva text-rendering="geometricPrecision" (ver el panel 4);
+ * - los adornos de cada mando de las tres filas (▼, CHANNEL y las cifras)
+ *   van con <use> en el centro del mando del blueprint más el
+ *   desplazamiento de su serigrafía medido en la foto (la fila sube hacia
+ *   la derecha, la foto está girada): si se mueven los mandos sin el
+ *   dibujo, falla. Los ▼, con la forma medida en la foto;
  * - los mandos sin audio (FUNCTION, RANGE y los ocho de los envíos y
  *   retornos) existen en la web: el dibujo no los pinta y sin ellos
  *   desaparecerían con la foto.
@@ -27,6 +31,22 @@ const leer = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 
 const svg = leer('src/assets/panels/panel2_bg.svg');
 const { layout, modules } = panel2Blueprint;
+
+/** Posiciones de los <use> de un dibujo. */
+function usos(id) {
+  return [...svg.matchAll(new RegExp(`<use href="#${id}" transform="translate\\(([-\\d.]+),([-\\d.]+)\\)"`, 'g'))]
+    .map(m => [Number(m[1]), Number(m[2])]);
+}
+
+/** Cada mando tiene su adorno a menos de tol px, y no sobra ninguno. */
+function emparejar(id, centros, tol) {
+  const u = usos(id);
+  assert.equal(u.length, centros.length, `${id}: ${u.length} usos para ${centros.length} mandos`);
+  for (const [cx, cy] of centros) {
+    const d = Math.min(...u.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+    assert.ok(d <= tol, `${id}: el mando de (${cx}, ${cy}) tiene su adorno a ${d.toFixed(2)} px`);
+  }
+}
 
 /** Centro x (px del panel) del mando i de una fila de 8 del blueprint. */
 function centroFila(fila, i) {
@@ -75,18 +95,51 @@ describe('Panel 2 - fondo vectorial', () => {
     assert.deepEqual([...familias], ["'Microgramma Extended'"]);
   });
 
-  for (const [fila, clave] of [['octavas', 'octaveFilterBank'], ['entradas', 'inputAmplifierLevel'], ['envios', 'inputAmplifierLevel']]) {
-    it(`▼ de ${fila}: uno dibujado y siete clones al paso de los mandos`, () => {
-      const f = layout[clave];
-      const clones = [...svg.matchAll(new RegExp(`<use href="#p2-tri-${fila}" transform="translate\\(([\\d.]+),0\\)"`, 'g'))]
-        .map(m => Number(m[1]));
-      assert.equal(clones.length, 7);
-      clones.sort((a, b) => a - b).forEach((dx, i) => {
-        const paso = centroFila(f, i + 1) - centroFila(f, 0);
-        assert.ok(Math.abs(dx - paso) < 1e-9, `clon ${i + 2}: ${dx} px; el mando está a ${paso}`);
-      });
-    });
-  }
+  it('está en px del panel y con las letras donde dicen sus métricas', () => {
+    assert.match(svg, /^<svg width="760" height="760" viewBox="0 0 760 760" text-rendering="geometricPrecision"/);
+  });
+
+  // Centros de los mandos. En x, las columnas del blueprint; en y, donde los
+  // pone la web (tests/visual/baseline/panel-2.geom.json) en las dos filas
+  // de Input Amplifier y, en los envíos y retornos, los del blueprint.
+  const fila = (clave, y) => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [centroFila(layout[clave], i), y]);
+  const OCTAVAS = fila('octaveFilterBank', 525.5);
+  const ENTRADAS = fila('inputAmplifierLevel', 618.5);
+  const ENVIOS = ['extTreatmentSend', 'extTreatmentReturn']
+    .flatMap(k => layout[k].knobs.map(c => [layout[k].box.x + c.x, layout[k].box.y + c.y]));
+  // La serigrafía se aparta de su mando hasta 1,65 px (el ▼ de 8000)
+  const TOL = 2;
+
+  it('▼ en cada mando de las tres filas', () => {
+    emparejar('p2-tri-octavas', OCTAVAS, TOL);
+    emparejar('p2-tri-entradas', ENTRADAS, TOL);
+    emparejar('p2-tri-envios', ENVIOS, TOL);
+  });
+
+  it('los ▼ tienen la forma medida en la foto (más anchos que antes, de 6,4 a 6,7)', () => {
+    for (const f of ['octavas', 'entradas', 'envios']) {
+      const m = svg.match(new RegExp(`<g id="p2-tri-${f}"><path d="M(-?[\\d.]+) ?(-?[\\d.]+) L(-?[\\d.]+) ?(-?[\\d.]+) L(-?[\\d.]+) ?(-?[\\d.]+) Z"`));
+      assert.ok(m, `p2-tri-${f}: no es un triángulo`);
+      const [x0, y0, x1, y1, , y2] = m.slice(1).map(Number);
+      const ancho = x1 - x0, alto = y2 - y0;
+      assert.ok(y0 === y1 && ancho > 6.3 && ancho < 6.8, `p2-tri-${f}: ancho ${ancho.toFixed(2)}`);
+      assert.ok(alto > 5.4 && alto < 5.9, `p2-tri-${f}: alto ${alto.toFixed(2)}`);
+    }
+  });
+
+  it('cada frecuencia sobre su mando del banco de octavas', () => {
+    ['63', '125', '250', '500', '1000', '2000', '4000', '8000']
+      .forEach((s, i) => emparejar(`p2-frec-${s}`, [OCTAVAS[i]], TOL));
+  });
+
+  it('CHANNEL y su número sobre cada mando de las entradas', () => {
+    emparejar('p2-channel', ENTRADAS, TOL);
+    for (let n = 1; n <= 8; n++) emparejar(`p2-canal-${n}`, [ENTRADAS[n - 1]], TOL);
+  });
+
+  it('el número de cada envío y cada retorno, sobre su mando', () => {
+    for (let n = 1; n <= 4; n++) emparejar(`p2-envio-${n}`, [ENVIOS[n - 1], ENVIOS[n + 3]], TOL);
+  });
 
   it('los mandos de envíos y retornos van en las columnas de Input Amplifier Level', () => {
     const ia = layout.inputAmplifierLevel;

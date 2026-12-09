@@ -2,7 +2,7 @@
 <!-- Panel 2 del Synthi 100 de Cuenca: osciloscopio, frecuencímetro, banco de octavas,
      entradas, envíos y retornos. Calcado de design/panels/Panel2/panel_2.jpg;
      generado por generar_panel2.py. -->
-<svg width="760" height="760" viewBox="0 0 760 760" version="1.1" id="p2-svg"
+<svg width="760" height="760" viewBox="0 0 760 760" text-rendering="geometricPrecision" version="1.1" id="p2-svg"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd">
@@ -15,6 +15,30 @@
 <linearGradient id="p2-caja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#4a3d31"/><stop offset="0.5" style="stop-color:#6a5948"/><stop offset="0.97" style="stop-color:#6a5948"/><stop offset="1" style="stop-color:#9c8a69"/></linearGradient>
 <linearGradient id="p2-pantalla" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:#5a8bad"/><stop offset="1" style="stop-color:#32668b"/></linearGradient>
 <linearGradient id="p2-ventana" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#5a0b17"/><stop offset="1" style="stop-color:#6d1220"/></linearGradient>
+<g id="p2-tri-octavas"><path d="M -3.56,-37.75 L 2.96,-37.75 L -0.3,-32.11 Z" style="fill:#000000"/></g>
+<g id="p2-tri-entradas"><path d="M -3.525,-39.52 L 3.165,-39.52 L -0.18,-33.73 Z" style="fill:#000000"/></g>
+<g id="p2-tri-envios"><path d="M -3.86,-37.95 L 2.68,-37.95 L -0.59,-32.4 Z" style="fill:#000000"/></g>
+<g id="p2-channel"><text x="-24.6" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.535px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text></g>
+<g id="p2-frec-63"><text x="-5.238" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.207px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">63</text></g>
+<g id="p2-frec-125"><text x="-8" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:0.742px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">125</text></g>
+<g id="p2-frec-250"><text x="-8.416" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.446px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">250</text></g>
+<g id="p2-frec-500"><text x="-8.427" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.451px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">500</text></g>
+<g id="p2-frec-1000"><text x="-11.205" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.084px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">1000</text></g>
+<g id="p2-frec-2000"><text x="-11.476" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.463px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">2000</text></g>
+<g id="p2-frec-4000"><text x="-11.242" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.337px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">4000</text></g>
+<g id="p2-frec-8000"><text x="-11.309" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.359px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">8000</text></g>
+<g id="p2-canal-1"><text x="20.116" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">1</text></g>
+<g id="p2-canal-2"><text x="19.752" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">2</text></g>
+<g id="p2-canal-3"><text x="19.771" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">3</text></g>
+<g id="p2-canal-4"><text x="19.749" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">4</text></g>
+<g id="p2-canal-5"><text x="19.72" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">5</text></g>
+<g id="p2-canal-6"><text x="19.744" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">6</text></g>
+<g id="p2-canal-7"><text x="19.787" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">7</text></g>
+<g id="p2-canal-8"><text x="19.749" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">8</text></g>
+<g id="p2-envio-1"><text x="-1.884" y="-41.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">1</text></g>
+<g id="p2-envio-2"><text x="-2.248" y="-41.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">2</text></g>
+<g id="p2-envio-3"><text x="-2.229" y="-41.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">3</text></g>
+<g id="p2-envio-4"><text x="-2.251" y="-41.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">4</text></g>
 </defs>
 <g inkscape:groupmode="layer" id="p2-capa-chapa" inkscape:label="Chapa de arriba y bordes">
 <rect x="0" y="295.6" width="760" height="11" style="fill:#2b292c"/>
@@ -245,9 +269,9 @@
 <text x="120.038" y="407.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.169px;font-kerning:none;fill:#28170b">FREQUENCY</text>
 <text x="162.038" y="407.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:-0.084px;font-kerning:none;fill:#28170b">RATIO</text>
 <path d="M 182.8,405.2 L 190.4,405.2 L 192.5,412" style="fill:none;stroke:#28170b;stroke-width:0.6;stroke-linecap:butt;stroke-linejoin:miter"/>
-<text x="143.838" y="414.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.154px;font-kerning:none;fill:#28170b">PERIOD</text>
+<text x="143.838" y="414.7" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.154px;font-kerning:none;fill:#28170b">PERIOD</text>
 <path d="M 169.7,412.8 L 177,412.8 L 182.6,417.6" style="fill:none;stroke:#28170b;stroke-width:0.6;stroke-linecap:butt;stroke-linejoin:miter"/>
-<text x="120.538" y="428.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.157px;font-kerning:none;fill:#28170b">FREQUENCY</text>
+<text x="120.538" y="427.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.157px;font-kerning:none;fill:#28170b">FREQUENCY</text>
 <path d="M 162,426.4 L 170,426.4 L 176,428.4" style="fill:none;stroke:#28170b;stroke-width:0.6;stroke-linecap:butt;stroke-linejoin:miter"/>
 <text x="214.6" y="407.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.127px;font-kerning:none;fill:#28170b">TIME</text>
 <text x="231.238" y="407.1" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.151px;font-kerning:none;fill:#28170b">INTERVAL</text>
@@ -255,8 +279,8 @@
 <text x="227.374" y="414.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.113px;font-kerning:none;fill:#28170b">UNIT</text>
 <text x="243.706" y="414.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.014px;font-kerning:none;fill:#28170b">COUNTER</text>
 <path d="M 225.4,412.8 L 218,412.8 L 213.6,418" style="fill:none;stroke:#28170b;stroke-width:0.6;stroke-linecap:butt;stroke-linejoin:miter"/>
-<text x="234.806" y="427.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.08px;font-kerning:none;fill:#28170b">OSC</text>
-<text x="250.238" y="427.6" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.094px;font-kerning:none;fill:#28170b">FREQUENCY</text>
+<text x="234.806" y="427.9" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.08px;font-kerning:none;fill:#28170b">OSC</text>
+<text x="250.238" y="427.9" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.247px;letter-spacing:0.094px;font-kerning:none;fill:#28170b">FREQUENCY</text>
 <path d="M 233,426 L 225,426 L 220,427.8" style="fill:none;stroke:#28170b;stroke-width:0.6;stroke-linecap:butt;stroke-linejoin:miter"/>
 <text x="362.523" y="398.8" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:0.864px;font-kerning:none;fill:#28170b">RANGE</text>
 <text x="343.945" y="404.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.097px;letter-spacing:0.383px;font-kerning:none;fill:#28170b">IOHZ</text>
@@ -278,69 +302,69 @@
 <text x="350.3" y="476.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.491px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CENTRE</text>
 <text x="388.43" y="476.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.406px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">FREQUENCY</text>
 <text x="446.99" y="476.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:2.18px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">(Hz)</text>
-<text x="47.162" y="484.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.207px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">63</text>
-<text x="136.935" y="484.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:0.607px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">125</text>
-<text x="231.039" y="484.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.291px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">250</text>
-<text x="324.278" y="484.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.446px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">500</text>
-<text x="414.485" y="484.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.09px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">1000</text>
-<text x="508.989" y="484.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.353px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">2000</text>
-<text x="603.178" y="484.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.324px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">4000</text>
-<text x="695.711" y="484.35" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.346px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">8000</text>
-<g id="p2-tri-octavas"><path d="M 49.75,487.6 L 55.75,487.6 L 52.75,493.7 Z" style="fill:#000000"/></g>
-<use href="#p2-tri-octavas" transform="translate(93.5,0)"/>
-<use href="#p2-tri-octavas" transform="translate(187,0)"/>
-<use href="#p2-tri-octavas" transform="translate(280.5,0)"/>
-<use href="#p2-tri-octavas" transform="translate(374,0)"/>
-<use href="#p2-tri-octavas" transform="translate(467.5,0)"/>
-<use href="#p2-tri-octavas" transform="translate(561,0)"/>
-<use href="#p2-tri-octavas" transform="translate(654.5,0)"/>
+<use href="#p2-tri-octavas" transform="translate(52.75,525.5)" inkscape:label="octavas 1 ▼"/>
+<use href="#p2-frec-63" transform="translate(52.57,526.23)" inkscape:label="octavas 1 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(146.2,525.35)" inkscape:label="octavas 2 ▼"/>
+<use href="#p2-frec-125" transform="translate(144.76,525.94)" inkscape:label="octavas 2 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(239.4,524.95)" inkscape:label="octavas 3 ▼"/>
+<use href="#p2-frec-250" transform="translate(239.28,525.54)" inkscape:label="octavas 3 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(332.85,524.6)" inkscape:label="octavas 4 ▼"/>
+<use href="#p2-frec-500" transform="translate(332.78,525.33)" inkscape:label="octavas 4 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(426.95,524.7)" inkscape:label="octavas 5 ▼"/>
+<use href="#p2-frec-1000" transform="translate(425.84,525.43)" inkscape:label="octavas 5 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(520.4,524.65)" inkscape:label="octavas 6 ▼"/>
+<use href="#p2-frec-2000" transform="translate(520.5,525.53)" inkscape:label="octavas 6 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(614.2,524.4)" inkscape:label="octavas 7 ▼"/>
+<use href="#p2-frec-4000" transform="translate(614.44,525.13)" inkscape:label="octavas 7 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(707.05,523.85)" inkscape:label="octavas 8 ▼"/>
+<use href="#p2-frec-8000" transform="translate(707.07,524.58)" inkscape:label="octavas 8 rótulo"/>
 </g>
 <g inkscape:groupmode="layer" id="p2-capa-entradas" inkscape:label="Entradas">
-<text x="29.034" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.502px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text>
-<text x="73.341" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">1</text>
-<text x="121.581" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.502px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text>
-<text x="166.477" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">2</text>
-<text x="215.062" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.502px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text>
-<text x="259.996" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">3</text>
-<text x="308.492" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.502px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text>
-<text x="353.474" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">4</text>
-<text x="402.059" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.502px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text>
-<text x="446.945" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">5</text>
-<text x="495.6" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.502px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text>
-<text x="540.469" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">6</text>
-<text x="589.089" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.502px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text>
-<text x="634.012" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">7</text>
-<text x="682.557" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.502px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text>
-<text x="727.474" y="576" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">8</text>
-<g id="p2-tri-entradas"><path d="M 49.75,578.1 L 55.75,578.1 L 52.75,584.2 Z" style="fill:#000000"/></g>
-<use href="#p2-tri-entradas" transform="translate(93.5,0)"/>
-<use href="#p2-tri-entradas" transform="translate(187,0)"/>
-<use href="#p2-tri-entradas" transform="translate(280.5,0)"/>
-<use href="#p2-tri-entradas" transform="translate(374,0)"/>
-<use href="#p2-tri-entradas" transform="translate(467.5,0)"/>
-<use href="#p2-tri-entradas" transform="translate(561,0)"/>
-<use href="#p2-tri-entradas" transform="translate(654.5,0)"/>
+<use href="#p2-tri-entradas" transform="translate(52.75,618.5)" inkscape:label="entrada 1 ▼"/>
+<use href="#p2-channel" transform="translate(52.75,618.5)" inkscape:label="entrada 1 CHANNEL"/>
+<use href="#p2-canal-1" transform="translate(52.46,618.48)" inkscape:label="entrada 1 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(146,618.65)" inkscape:label="entrada 2 ▼"/>
+<use href="#p2-channel" transform="translate(145.9,618.7)" inkscape:label="entrada 2 CHANNEL"/>
+<use href="#p2-canal-2" transform="translate(145.81,619.06)" inkscape:label="entrada 2 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(238.85,618.7)" inkscape:label="entrada 3 ▼"/>
+<use href="#p2-channel" transform="translate(238.7,618.8)" inkscape:label="entrada 3 CHANNEL"/>
+<use href="#p2-canal-3" transform="translate(239.02,619.06)" inkscape:label="entrada 3 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(332.4,618.5)" inkscape:label="entrada 4 ▼"/>
+<use href="#p2-channel" transform="translate(332.25,618.75)" inkscape:label="entrada 4 CHANNEL"/>
+<use href="#p2-canal-4" transform="translate(332.96,618.77)" inkscape:label="entrada 4 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(427.05,618.55)" inkscape:label="entrada 5 ▼"/>
+<use href="#p2-channel" transform="translate(426.95,618.65)" inkscape:label="entrada 5 CHANNEL"/>
+<use href="#p2-canal-5" transform="translate(427.91,618.77)" inkscape:label="entrada 5 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(520.45,618.25)" inkscape:label="entrada 6 ▼"/>
+<use href="#p2-channel" transform="translate(520.3,618.35)" inkscape:label="entrada 6 CHANNEL"/>
+<use href="#p2-canal-6" transform="translate(521.27,618.48)" inkscape:label="entrada 6 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(613.85,617.65)" inkscape:label="entrada 7 ▼"/>
+<use href="#p2-channel" transform="translate(613.65,617.6)" inkscape:label="entrada 7 CHANNEL"/>
+<use href="#p2-canal-7" transform="translate(614.33,617.75)" inkscape:label="entrada 7 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(706.95,617.25)" inkscape:label="entrada 8 ▼"/>
+<use href="#p2-channel" transform="translate(706.85,617.15)" inkscape:label="entrada 8 CHANNEL"/>
+<use href="#p2-canal-8" transform="translate(708.27,617.02)" inkscape:label="entrada 8 cifra"/>
 </g>
 <g inkscape:groupmode="layer" id="p2-capa-envios" inkscape:label="Envíos y retornos">
-<text x="50.866" y="670" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">1</text>
-<text x="144.002" y="670" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">2</text>
-<text x="237.521" y="670" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">3</text>
-<text x="330.999" y="670" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">4</text>
-<text x="424.866" y="670" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">1</text>
-<text x="518.002" y="670" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">2</text>
-<text x="611.521" y="670" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">3</text>
-<text x="704.999" y="670" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:0px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">4</text>
 <text x="166.438" y="670.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.626px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">SEND</text>
 <text x="195.73" y="670.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.384px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">LEVEL</text>
 <text x="532.83" y="670.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.483px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">RETURN</text>
 <text x="573.33" y="670.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.509px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">LEVEL</text>
-<g id="p2-tri-envios"><path d="M 49.75,673 L 55.75,673 L 52.75,679.1 Z" style="fill:#000000"/></g>
-<use href="#p2-tri-envios" transform="translate(93.5,0)"/>
-<use href="#p2-tri-envios" transform="translate(187,0)"/>
-<use href="#p2-tri-envios" transform="translate(280.5,0)"/>
-<use href="#p2-tri-envios" transform="translate(374,0)"/>
-<use href="#p2-tri-envios" transform="translate(467.5,0)"/>
-<use href="#p2-tri-envios" transform="translate(561,0)"/>
-<use href="#p2-tri-envios" transform="translate(654.5,0)"/>
+<use href="#p2-tri-envios" transform="translate(52.75,711.55)" inkscape:label="envío 1 ▼"/>
+<use href="#p2-envio-1" transform="translate(51.99,711.78)" inkscape:label="envío 1 cifra"/>
+<use href="#p2-tri-envios" transform="translate(146.3,711.55)" inkscape:label="envío 2 ▼"/>
+<use href="#p2-envio-2" transform="translate(145.93,711.78)" inkscape:label="envío 2 cifra"/>
+<use href="#p2-tri-envios" transform="translate(239,711.75)" inkscape:label="envío 3 ▼"/>
+<use href="#p2-envio-3" transform="translate(238.27,711.78)" inkscape:label="envío 3 cifra"/>
+<use href="#p2-tri-envios" transform="translate(332.8,711.75)" inkscape:label="envío 4 ▼"/>
+<use href="#p2-envio-4" transform="translate(332.2,711.78)" inkscape:label="envío 4 cifra"/>
+<use href="#p2-tri-envios" transform="translate(427,711.45)" inkscape:label="retorno 1 ▼"/>
+<use href="#p2-envio-1" transform="translate(426.43,711.63)" inkscape:label="retorno 1 cifra"/>
+<use href="#p2-tri-envios" transform="translate(520.45,711.2)" inkscape:label="retorno 2 ▼"/>
+<use href="#p2-envio-2" transform="translate(519.93,711.63)" inkscape:label="retorno 2 cifra"/>
+<use href="#p2-tri-envios" transform="translate(613.95,710.8)" inkscape:label="retorno 3 ▼"/>
+<use href="#p2-envio-3" transform="translate(613.28,711.34)" inkscape:label="retorno 3 cifra"/>
+<use href="#p2-tri-envios" transform="translate(707.2,710.5)" inkscape:label="retorno 4 ▼"/>
+<use href="#p2-envio-4" transform="translate(706.64,710.9)" inkscape:label="retorno 4 cifra"/>
 </g>
 </svg>

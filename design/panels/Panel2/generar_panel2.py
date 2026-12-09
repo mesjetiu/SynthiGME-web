@@ -12,8 +12,8 @@
 #   (las piezas comunes, en design/panels/piezas_svg.py)
 #
 # El SVG que sale es el fuente: se puede abrir y retocar en Inkscape (capas;
-# en cada fila de 8 mandos, un ▼ dibujado y siete clones al paso de los
-# mandos de la web). Si se retoca a mano, este script deja de ser la
+# los ▼ y las cifras de cada mando, un dibujo en <defs> puesto con <use> en
+# el centro de su mando de la web más su desplazamiento medido en la foto). Si se retoca a mano, este script deja de ser la
 # referencia y no hay que volver a ejecutarlo encima.
 #
 # Qué va en el fondo: lo serigrafiado y lo que no tiene mando en la web.
@@ -42,8 +42,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
 from piezas_svg import (TINTA, TEXTO, f, escape, texto, trazos, rect, linea,  # noqa: E402
                         polilinea, arco, triangulo, punta, flecha_recta, capa,
-                        documento, barra_titulo, degradado_tornillo, fuente, UNIVERS,
-                        MG_MEDIUM)
+                        documento, barra_titulo, degradado_tornillo, fuente, UNIVERS)
 from piezas_svg import tornillo as _tornillo  # noqa: E402
 
 SALIDA = os.path.join(AQUI, 'panel2_source.svg')
@@ -384,13 +383,6 @@ def marcos():
     return m
 
 
-def fila_triangulos(ident, arriba, punta_y, ancho=6.0):
-    """▼ de la columna 1 y siete clones al paso de los mandos."""
-    t = [f'<g id="{ident}">{triangulo(COLS[0], arriba, punta_y, ancho)}</g>']
-    t += [f'<use href="#{ident}" transform="translate({f(PASO * k)},0)"/>' for k in range(1, 8)]
-    return t
-
-
 # ─── Frecuencímetro ───────────────────────────────────────────────────────
 
 def frecuencimetro():
@@ -424,13 +416,13 @@ def frecuencimetro():
     for palabras, base, guia in (
             ([('FREQUENCY', 120.3, 160.2), ('RATIO', 162.3, 180.3)], 407.1,
              [(182.8, 405.2), (190.4, 405.2), (192.5, 412.0)]),
-            ([('PERIOD', 144.1, 167.4)], 414.4, [(169.7, 412.8), (177.0, 412.8), (182.6, 417.6)]),
-            ([('FREQUENCY', 120.8, 160.6)], 428.3, [(162.0, 426.4), (170.0, 426.4), (176.0, 428.4)]),
+            ([('PERIOD', 144.1, 167.4)], 414.7, [(169.7, 412.8), (177.0, 412.8), (182.6, 417.6)]),
+            ([('FREQUENCY', 120.8, 160.6)], 427.6, [(162.0, 426.4), (170.0, 426.4), (176.0, 428.4)]),
             ([('TIME', 214.6, 229.8), ('INTERVAL', 231.5, 263.0)], 407.1,
              [(213.0, 405.2), (206.0, 405.2), (203.2, 412.0)]),
             ([('UNIT', 227.6, 242.2), ('COUNTER', 243.9, 274.5)], 414.4,
              [(225.4, 412.8), (218.0, 412.8), (213.6, 418.0)]),
-            ([('OSC', 235.0, 248.2), ('FREQUENCY', 250.5, 289.8)], 427.6,
+            ([('OSC', 235.0, 248.2), ('FREQUENCY', 250.5, 289.8)], 427.9,
              [(233.0, 426.0), (225.0, 426.0), (220.0, 427.8)])):
         for s, x0, x1 in palabras:
             c.append(texto(s, base, 3.5, md, x0=x0, x1=x1))
@@ -453,6 +445,92 @@ def frecuencimetro():
 
 
 # ─── Banco de octavas, entradas, envíos y retornos ────────────────────────
+# Los adornos de cada mando (▼ y cifras) son un dibujo relativo al centro
+# del mando (en <defs>), puesto con <use> en el centro del mando de la web
+# (CENTROS) más el desplazamiento (dx, dy) de su serigrafía medido en la
+# foto: cada fila sube hasta 1,65 px hacia la derecha (la foto está girada)
+# y las columnas 3 y 4 van ~0,9 px a la izquierda del paso. Medidas y
+# método: module_research/panel2/fondo_vectorial.md, «Repaso de diciembre».
+
+Y_OCTAVAS, Y_ENTRADAS, Y_ENVIOS = 525.5, 618.5, 711.5
+CENTROS = {}
+for _k, _x in enumerate(COLS, start=1):
+    CENTROS[f'oct{_k}'] = (_x, Y_OCTAVAS)
+    CENTROS[f'ent{_k}'] = (_x, Y_ENTRADAS)
+    CENTROS[f'env{_k}'] = (_x, Y_ENVIOS)     # 1–4 envíos, 5–8 retornos
+
+FRECUENCIAS = ['63', '125', '250', '500', '1000', '2000', '4000', '8000']
+# Centro de la tinta de las cifras de cada fila, relativo al mando (y), y
+# altura de mayúscula. Cada cifra se aparta de ahí lo que diga su AJUSTE.
+Y_FREC, ALTO_FREC = -43.0, 3.7
+Y_CIFRA_ENT, X_CIFRA_ENT = -44.1, 22.0
+Y_CIFRA_ENV = -42.9
+ALTO = 3.6
+
+
+def adornos_defs():
+    """▼ de cada fila, CHANNEL y cada cifra, relativos al centro del mando."""
+    d = []
+    # ▼ ajustados a la plantilla de los 8 de su fila (origen, la columna 1)
+    for fila, (cx, arriba, punta_y, ancho) in (('octavas', (-0.30, -37.75, -32.11, 6.52)),
+                                               ('entradas', (-0.18, -39.52, -33.73, 6.69)),
+                                               ('envios', (-0.59, -37.95, -32.40, 6.54))):
+        d.append(f'<g id="p2-tri-{fila}">{triangulo(cx, arriba, punta_y, ancho)}</g>')
+    # CHANNEL: tinta de la plantilla de los 8 (origen, el canal 1)
+    d.append('<g id="p2-channel">' + texto('CHANNEL', -42.3, ALTO, 'medium', x0=-24.4, x1=16.3,
+                                           grueso=G_SYNTHI) + '</g>')
+    for s, ancho in zip(FRECUENCIAS, (9.90, 14.27, 16.31, 16.31, 20.68, 22.43, 22.14, 22.14)):
+        d.append(f'<g id="p2-frec-{s}">' + texto(s, Y_FREC + ALTO_FREC / 2, ALTO_FREC, 'medium', cx=0,
+                                                ancho=ancho, grueso=G_SYNTHI) + '</g>')
+    for n in range(1, 9):
+        d.append(f'<g id="p2-canal-{n}">' + texto(str(n), Y_CIFRA_ENT + ALTO / 2, ALTO, 'medium',
+                                                 cx=X_CIFRA_ENT, grueso=G_SYNTHI) + '</g>')
+    for n in range(1, 5):
+        d.append(f'<g id="p2-envio-{n}">' + texto(str(n), Y_CIFRA_ENV + ALTO / 2, ALTO, 'medium', cx=0,
+                                                 grueso=G_SYNTHI) + '</g>')
+    return d
+
+
+# Desplazamiento de cada adorno (dx, dy). ▼ y CHANNEL: por correlación con
+# la plantilla de su fila; las cifras: centro de su caja de tinta menos el
+# de su dibujo.
+AJUSTE_OCTAVAS = [   # (▼, frecuencia)
+    ((0, 0), (-0.18, 0.73)),
+    ((-0.05, -0.15), (-1.49, 0.44)),
+    ((-0.35, -0.55), (-0.47, 0.04)),
+    ((-0.4, -0.9), (-0.47, -0.17)),
+    ((0.2, -0.8), (-0.91, -0.07)),
+    ((0.15, -0.85), (0.25, 0.03)),
+    ((0.45, -1.1), (0.69, -0.37)),
+    ((-0.2, -1.65), (-0.18, -0.92)),
+]
+AJUSTE_ENTRADAS = [   # (▼, CHANNEL, cifra)
+    ((0, 0), (0, 0), (-0.29, -0.02)),
+    ((-0.25, 0.15), (-0.35, 0.2), (-0.44, 0.56)),
+    ((-0.9, 0.2), (-1.05, 0.3), (-0.73, 0.56)),
+    ((-0.85, 0), (-1.0, 0.25), (-0.29, 0.27)),
+    ((0.3, 0.05), (0.2, 0.15), (1.16, 0.27)),
+    ((0.2, -0.25), (0.05, -0.15), (1.02, -0.02)),
+    ((0.1, -0.85), (-0.1, -0.9), (0.58, -0.75)),
+    ((-0.3, -1.25), (-0.4, -1.35), (1.02, -1.48)),
+]
+AJUSTE_ENVIOS = [   # (▼, cifra); 1–4 envíos, 5–8 retornos
+    ((0, 0.05), (-0.76, 0.28)),
+    ((0.05, 0.05), (-0.32, 0.28)),
+    ((-0.75, 0.25), (-1.48, 0.28)),
+    ((-0.45, 0.25), (-1.05, 0.28)),
+    ((0.25, -0.05), (-0.32, 0.13)),
+    ((0.2, -0.3), (-0.32, 0.13)),
+    ((0.2, -0.7), (-0.47, -0.16)),
+    ((-0.05, -1.0), (-0.61, -0.6)),
+]
+
+
+def _usar(ident, centro, ajuste, etiqueta):
+    cx, cy = centro
+    return (f'<use href="#{ident}" transform="translate({f(cx + ajuste[0])},{f(cy + ajuste[1])})" '
+            f'inkscape:label="{escape(etiqueta)}"/>')
+
 
 def octavas():
     o = []
@@ -460,42 +538,34 @@ def octavas():
                       ('FREQUENCY', 388.7, 439.6)):
         o.append(texto(s, 476.4, 3.6, 'medium', x0=x0, x1=x1, grueso=G_SYNTHI))
     o.append(texto('(Hz)', 476.4, 3.6, 'medium', x0=447.2, x1=464.4, grueso=G_SYNTHI))
-    for s, cx, ancho in (('63', 52.4, 9.9), ('125', 144.8, 14.0), ('250', 239.3, 16.0),
-                         ('500', 332.7, 16.3), ('1000', 425.7, 20.7), ('2000', 520.3, 22.1),
-                         ('4000', 614.4, 22.1), ('8000', 707.0, 22.1)):
-        o.append(texto(s, 484.35, 3.7, 'medium', cx=cx, ancho=ancho, grueso=G_SYNTHI))
-    o += fila_triangulos('p2-tri-octavas', 487.6, 493.7)
+    for k, (tri, frec) in enumerate(AJUSTE_OCTAVAS, start=1):
+        c = CENTROS[f'oct{k}']
+        o.append(_usar('p2-tri-octavas', c, tri, f'octavas {k} ▼'))
+        o.append(_usar(f'p2-frec-{FRECUENCIAS[k - 1]}', c, frec, f'octavas {k} rótulo'))
     return o
 
 
 def entradas():
     e = []
-    for k, cx in enumerate(COLS):
-        n = str(k + 1)
-        wn = ancho_medium(n)
-        total = 40.5 + 4.45 + wn
-        x0 = cx - total / 2
-        e.append(texto('CHANNEL', 576.0, 3.6, 'medium', x0=x0, x1=x0 + 40.5, grueso=G_SYNTHI))
-        e.append(texto(n, 576.0, 3.6, 'medium', x0=x0 + 40.5 + 4.45, grueso=G_SYNTHI))
-    e += fila_triangulos('p2-tri-entradas', 578.1, 584.2)
+    for k, (tri, canal, cifra) in enumerate(AJUSTE_ENTRADAS, start=1):
+        c = CENTROS[f'ent{k}']
+        e.append(_usar('p2-tri-entradas', c, tri, f'entrada {k} ▼'))
+        e.append(_usar('p2-channel', c, canal, f'entrada {k} CHANNEL'))
+        e.append(_usar(f'p2-canal-{k}', c, cifra, f'entrada {k} cifra'))
     return e
-
-
-def ancho_medium(s, alto=3.6):
-    tam = alto / MG_MEDIUM.cap
-    a, b = MG_MEDIUM.tinta(s, tam)
-    return b - a
 
 
 def envios():
     e = []
-    for k, cx in enumerate(COLS):
-        e.append(texto(str(k % 4 + 1), 670.0, 3.6, 'medium', cx=cx, grueso=G_SYNTHI))
     e.append(texto('SEND', 670.3, 3.6, 'medium', x0=166.6, x1=189.3, grueso=G_SYNTHI))
     e.append(texto('LEVEL', 670.3, 3.6, 'medium', x0=196.0, x1=220.8, grueso=G_SYNTHI))
     e.append(texto('RETURN', 670.3, 3.6, 'medium', x0=533.1, x1=566.9, grueso=G_SYNTHI))
     e.append(texto('LEVEL', 670.3, 3.6, 'medium', x0=573.6, x1=598.9, grueso=G_SYNTHI))
-    e += fila_triangulos('p2-tri-envios', 673.0, 679.1)
+    for k, (tri, cifra) in enumerate(AJUSTE_ENVIOS, start=1):
+        c = CENTROS[f'env{k}']
+        nombre = f'envío {k}' if k <= 4 else f'retorno {k - 4}'
+        e.append(_usar('p2-tri-envios', c, tri, f'{nombre} ▼'))
+        e.append(_usar(f'p2-envio-{(k - 1) % 4 + 1}', c, cifra, f'{nombre} cifra'))
     return e
 
 
@@ -522,6 +592,7 @@ def main():
             '<linearGradient id="p2-ventana" x1="0" y1="0" x2="0" y2="1">'
             '<stop offset="0" style="stop-color:#5a0b17"/>'
             '<stop offset="1" style="stop-color:#6d1220"/></linearGradient>']
+    defs += adornos_defs()
 
     svg = documento(
         'p2', 'Panel 2 del Synthi 100 de Cuenca: osciloscopio, frecuencímetro, banco de octavas,\n'
@@ -534,6 +605,10 @@ def main():
          capa('p2-capa-octavas', 'Banco de octavas', octavas()),
          capa('p2-capa-entradas', 'Entradas', entradas()),
          capa('p2-capa-envios', 'Envíos y retornos', envios())])
+    # Sin esto Chrome separa las letras pequeñas algo más de lo que dicen las
+    # métricas de la fuente, y los rótulos, colocados por su tinta medida en
+    # la foto, se descuadran (ver el panel 4).
+    svg = svg.replace('viewBox="0 0 760 760"', 'viewBox="0 0 760 760" text-rendering="geometricPrecision"', 1)
     with open(SALIDA, 'w', encoding='utf-8') as fh:
         fh.write(svg)
     print('escrito', os.path.relpath(SALIDA), len(svg), 'bytes')

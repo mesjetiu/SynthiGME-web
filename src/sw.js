@@ -10,7 +10,7 @@ const CORE_ASSETS = [
   './assets/icons/ui-sprite.svg',
   './assets/panels/panel1_bg.svg',
   './assets/panels/panel2_bg.svg',
-  './assets/panels/panel_3.svg',
+  './assets/panels/panel3_bg.svg',
   './assets/panels/panel4_bg.svg',
   './assets/panels/panel5_bg.svg',
   './assets/panels/panel6_bg.svg',

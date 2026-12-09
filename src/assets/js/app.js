@@ -252,7 +252,7 @@ class App {
     injectInlinePanelSvgBackground('panel-1', './assets/panels/panel1_bg.svg');
     // Panel 2: fondo vectorial (design/panels/Panel2/panel2_source.svg).
     injectInlinePanelSvgBackground('panel-2', './assets/panels/panel2_bg.svg');
-    injectInlinePanelSvgBackground('panel-3', './assets/panels/panel_3.svg');
+    injectInlinePanelSvgBackground('panel-3', './assets/panels/panel3_bg.svg');
     // Panel 4: fondo vectorial (design/panels/Panel4/panel4_source.svg).
     injectInlinePanelSvgBackground('panel-4', './assets/panels/panel4_bg.svg');
     injectInlinePanelSvgBackground('panel-5', './assets/panels/panel5_bg.svg');

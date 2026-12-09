@@ -53,6 +53,13 @@ Pendiente de inventariar con lupa (no se ha mirado aún):
 
 ## Progreso
 
+- **Matrices (5 y 6): investigado y decidido** (9-dic), a medio hacer. Los
+  números y rótulos no iban en Nubolts sino en la `sans-serif` de cada
+  máquina (el 5) o convertidos a curvas desde DejaVu Sans Bold (el 6); la
+  chapa lleva una palo seco neogrotesca ligera y muy espaciada, con los
+  verticales en letras apiladas, y «AUDIO SIGNALS» en Microgramma. Se hará
+  con **Roboto (OFL) a trazos** desde un generador. Detalle, medidas y lo que
+  queda: `module_research/matrices/fuente.md`.
 - **Panel 3: hecho** (9-dic): pasa a generador (`generar_panel3.py`,
   `panel3_bg.svg`), normalizado como los planos: los 12 osciladores son el
   mismo dibujo con `<use>` en su mando 1 y un desplazamiento común; la fila

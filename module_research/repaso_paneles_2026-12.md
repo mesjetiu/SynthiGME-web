@@ -40,8 +40,8 @@ Las herramientas para medir todo esto están en `design/panels/medir/`.
 | **7** (hecho el 9-dic; antes:) | **no** | **viejas** (`flecha_curva`: tallo fino curvado hacia fuera y punta pequeña; en la foto la punta es larga y cóncava, como en el 4) y `flecha_recta` dobles en los joysticks | a ojo (6,0 de ancho) | no: un canal y siete clones a 85,5 px | low/high/left/right/OFF en **Bold**; en la foto parecen más finas | mezclado con la foto, FILTER y su ▼ salen ~1 px corridos |
 | **2** (hecho el 9-dic; antes:) | **no** | puntas sueltas (`punta()`): resultaron ser del Gould; el frecuencímetro no tiene flechas | a ojo | parcial (`<use>` por columna) | Medium engordada | osciloscopio: no tocar |
 | **3** (hecho el 9-dic; antes:) | **no** | no dibujaba ninguna; faltaban las de la fila de abajo | dibujados a mano | no (SVG hecho a mano en Inkscape, sin generador) | Microgramma Bold en `<text>` | dibuja los «quesitos» (el segmento negro de la escala) en el fondo; los demás paneles no (se quedan: son de la chapa) |
-| **5** (matriz de audio) | **no** | — | — | — | 434 `<text>` en **Nubolts Rounded Free**, que la web **no carga**: se ven en la sans-serif del sistema | pines: no se mueven (decisión del 26-nov) |
-| **6** (matriz de control) | **no** | — | — | — | rótulos a trazos | pines: no se mueven |
+| **5** (matriz de audio; hecho el 9-dic, antes:) | **no** | — | — | — | 434 `<text>` en **Nubolts Rounded Free**, que la web **no carga**: se ven en la sans-serif del sistema | pines: no se mueven (decisión del 26-nov) |
+| **6** (matriz de control; hecho el 9-dic, antes:) | **no** | — | — | — | rótulos a trazos | pines: no se mueven |
 | Teclados | — | — | — | — | sin texto | — |
 
 Pendiente de inventariar con lupa (no se ha mirado aún):
@@ -53,7 +53,16 @@ Pendiente de inventariar con lupa (no se ha mirado aún):
 
 ## Progreso
 
-- **Matrices (5 y 6): investigado y decidido** (9-dic), a medio hacer. Los
+- **Matrices (5 y 6): hechas** (9-dic). Generador
+  (`design/panels/Matrices/generar_matrices.py`) desde una tabla de rótulos:
+  Roboto Regular a trazos (`<defs>` + `<use>`), verticales apilados de pie,
+  título en Microgramma, `geometricPrecision`, numeración al centro de su
+  casilla; las líneas, exactamente las de antes (el lienzo del 6 estaba
+  desplazado y se corrigió). Mezcla, test (`matricesBackground.test.js`) y
+  referencia visual. Para Carlos: el 6 sin foto (apilados por analogía) y las
+  licencias de `design/fonts/`. Detalle en `module_research/matrices/fuente.md`.
+  Siguiente: el **5 del orden, todos los mandos**.
+- Matrices, antes: investigado y decidido (9-dic). Los
   números y rótulos no iban en Nubolts sino en la `sans-serif` de cada
   máquina (el 5) o convertidos a curvas desde DejaVu Sans Bold (el 6); la
   chapa lleva una palo seco neogrotesca ligera y muy espaciada, con los

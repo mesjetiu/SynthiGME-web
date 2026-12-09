@@ -1,0 +1,115 @@
+/**
+ * Fondos vectoriales de las matrices (paneles 5 y 6): la letra de los rótulos.
+ *
+ * Fija lo que se dio por bueno al pasar los números y rótulos de la sans-serif
+ * de cada máquina (y, en el 6, curvas sueltas de DejaVu) a la letra de la chapa
+ * (design/panels/Matrices/generar_matrices.py, module_research/matrices/fuente.md):
+ * - ninguna fuente que la web no cargue: los rótulos van a trazos (Roboto, con
+ *   cada glifo una vez en <defs> y un <use> por letra) y solo el título es
+ *   <text>, en Microgramma, que la web sí carga;
+ * - text-rendering="geometricPrecision" (ver el panel 4);
+ * - los verticales, en letras apiladas de pie: nada girado;
+ * - ids y clases con el prefijo del panel (el SVG va en línea en la página);
+ * - las líneas de la rejilla, exactamente las de antes (los pines y la
+ *   rejilla no se mueven: decisión del 26-nov).
+ */
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const leer = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
+
+/** Huella de las líneas de la rejilla (trazados sin relleno), ordenadas. */
+function huellaLineas(svg) {
+  const css = Object.fromEntries([...svg.matchAll(/\.(p\dc\d+)\{([^}]*)\}/g)].map(m => [m[1], m[2]]));
+  const ds = [...svg.matchAll(/<path ([^>]*)\/>/g)]
+    .map(m => m[1])
+    .filter(a => (a.match(/class="([^"]*)"/)?.[1] ?? '').split(' ').some(c => (css[c] ?? '').includes('fill:none')))
+    .map(a => a.match(/ d="([^"]*)"/)[1])
+    .sort();
+  return [ds.length, createHash('sha256').update(ds.join('\n')).digest('hex').slice(0, 16)];
+}
+
+const PANELES = [
+  // panel, título, rótulos de la tabla, líneas (número y huella de antes del cambio)
+  { n: 5, titulo: ['AUDIO', 'SIGNALS'], rotulos: 434, lineas: [219, 'db2743ba6e5240dc'] },
+  { n: 6, titulo: ['CONTROL', 'VOLTAGES'], rotulos: 437, lineas: [234, 'cdc29bb4ecc0649c'] },
+];
+
+for (const { n, titulo, rotulos, lineas } of PANELES) {
+  const svg = leer(`src/assets/panels/panel${n}_bg.svg`);
+  const tabla = JSON.parse(leer(`design/panels/Matrices/rotulos_panel${n}.json`));
+
+  describe(`Panel ${n} - letra de la matriz`, () => {
+
+    it('la web lo inyecta en línea y el service worker lo precachea', () => {
+      assert.match(leer('src/assets/js/app.js'),
+        new RegExp(`injectInlinePanelSvgBackground\\('panel-${n}', '\\./assets/panels/panel${n}_bg\\.svg'\\)`));
+      assert.match(leer('src/sw.js'), new RegExp(`'\\./assets/panels/panel${n}_bg\\.svg'`));
+    });
+
+    it('con las letras donde dicen sus métricas (geometricPrecision)', () => {
+      assert.match(svg, /^<svg text-rendering="geometricPrecision"[^>]* viewBox="0 0 210 210"/);
+    });
+
+    it('ninguna fuente que la web no cargue: solo Microgramma', () => {
+      const familias = [...svg.matchAll(/font-family:([^;}"]+)/g)].map(m => m[1].trim());
+      assert.ok(familias.length > 0);
+      for (const f of familias) assert.equal(f, "'Microgramma Extended'", `fuente no cargada: ${f}`);
+      assert.doesNotMatch(svg, /Nubolts|sans-serif|DejaVu|Roboto/);
+    });
+
+    it('el único texto es el título, en Microgramma', () => {
+      const textos = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
+      assert.deepEqual(textos, titulo);
+    });
+
+    it('los rótulos, a trazos: cada glifo una vez en <defs> y un <use> por letra', () => {
+      const glifos = [...svg.matchAll(/<path id="(p\d+g\d+)"/g)].map(m => m[1]);
+      assert.ok(glifos.length > 30, `pocos glifos: ${glifos.length}`);
+      assert.equal(new Set(glifos).size, glifos.length, 'glifos repetidos');
+      for (const g of glifos) assert.ok(g.startsWith(`p${n}g`), `id sin el prefijo del panel: ${g}`);
+      const usos = [...svg.matchAll(/<use href="#([^"]+)"/g)].map(m => m[1]);
+      for (const u of usos) assert.ok(glifos.includes(u), `<use> a un glifo que no está: ${u}`);
+      // una letra, un <use>
+      const letras = tabla.reduce((s, e) =>
+        s + (e.clase === 'apilado' ? e.lineas.map(l => l[0]).join('') : e.s).replace(/ /g, '').length, 0);
+      assert.equal(usos.length, letras);
+      assert.equal(tabla.length, rotulos);
+    });
+
+    it('los verticales, apilados de pie: nada girado', () => {
+      assert.doesNotMatch(svg, /rotate\(/);
+      assert.ok(tabla.some(e => e.clase === 'apilado'));
+      for (const e of tabla.filter(e => e.clase === 'apilado')) {
+        assert.ok(e.lineas.length > 1 && typeof e.y0 === 'number', `${e.s}: sin líneas o sin arranque`);
+      }
+    });
+
+    it('ids y clases con el prefijo del panel (va en línea en la página)', () => {
+      for (const m of svg.matchAll(/ id="([^"]+)"/g)) assert.ok(m[1].startsWith(`p${n}`), `id: ${m[1]}`);
+      for (const m of svg.matchAll(/class="([^"]+)"/g)) {
+        for (const c of m[1].split(/\s+/)) assert.ok(c.startsWith(`p${n}c`), `clase: ${c}`);
+      }
+    });
+
+    it('las líneas de la rejilla, exactamente las de antes', () => {
+      assert.deepEqual(huellaLineas(svg), lineas);
+    });
+
+    it('la numeración, al centro de su casilla y cada fila a la misma altura', () => {
+      const col = tabla.filter(e => e.clase === 'col');
+      assert.equal(col.length, 132);              // 66 arriba y 66 abajo
+      const alturas = new Set(col.map(e => e.cy));
+      assert.equal(alturas.size, 2, `numeración de columnas a ${alturas.size} alturas`);
+      const fila = tabla.filter(e => e.clase === 'fila');
+      assert.equal(fila.length, 120);             // 60 a cada lado
+      assert.equal(new Set(fila.map(e => e.cx)).size, 2);
+    });
+  });
+}

@@ -143,3 +143,100 @@ humanista (más estrecha y caligráfica), Univers e Inter, más estrechas.
 - **Nubolts Rounded Free**: descartada sin más: no es la letra de la chapa.
 - Las candidatas OFL (Roboto, Fira, Inter, IBM Plex, Hanken…) permiten
   incrustar, modificar y redistribuir, con su `OFL.txt` al lado del fichero.
+
+## Hecho: generador, medidas y comprobación (9-dic)
+
+`design/panels/Matrices/`:
+
+- `extraer_rotulos.py` sacó **una vez** la tabla de rótulos
+  (`rotulos_panel5.json`, `rotulos_panel6.json`: texto, clase, centro; en los
+  apilados, sus líneas y su arranque) de los fuentes de antes (commit
+  258cb76c), con los centros de tinta de DejaVu Sans Bold. Ya no se puede
+  volver a correr sobre los fuentes de ahora (no tienen `<text>`): la tabla es
+  el dato.
+- `generar_matrices.py` quita de los fuentes los `<text>`, el `flowRoot` vacío
+  del 6 y el título en Nubolts, y añade la capa «rótulos (generado)»: los
+  glifos de Roboto una vez en `<defs>` (`p5g…`/`p6g…`, con la mayúscula de 100
+  de alto), un `<g transform="translate(…) scale(…)">` por rótulo y un
+  `<use href>` por letra; el título, en Microgramma como `<text>`. Pone
+  `text-rendering="geometricPrecision"` en la raíz. La foto y las líneas no se
+  tocan. `optimize-svg` conserva `<defs>`, `<use>` e ids (los referenciados).
+  Pesan 104 KB (el 5; antes 64 KB, con la letra del sistema) y 109 KB (el 6;
+  antes 448 KB, con cada rótulo convertido a curvas).
+
+### Medidas (unidades del viewBox de 210)
+
+| Clase | Qué | Alto de mayúscula | Espaciado |
+|---|---|---|---|
+| `cab` | cabeceras y nombres de los módulos | 0,86 | 0,10 em |
+| `sub` | A, B, 1, 2, 3… de la cabecera | 0,80 | 0,17 em |
+| `col` | numeración de columnas | 0,64 | 0,25 em |
+| `fila` | numeración de filas | 0,62 | 0,25 em |
+| `subnum` | 1…8 de cada grupo de filas | 0,78 | — |
+| `peq` | Sine/Saw, Pulse/Triangle, Voltage A… | 0,66 | 0,15 em |
+| `med` | Key 4, Clock | 0,66 | 0,05 em |
+| `apilado` | letras apiladas | 0,80 | paso 1,06 u |
+
+- Altos, por la tinta (umbral a media altura entre fondo y tinta, mediana de
+  cada clase); espaciados, de los anchos medidos frente a Roboto a ese alto.
+  Lo comprobé en la mezcla a 14–30×: cabeceras, números y apilados casan en
+  sitio, alto y ancho. Los pequeños están muy desvaídos en la foto: medidos a
+  ojo en la mezcla (en la foto son más anchos que en el dibujo).
+- Se probó a ajustarlo todo por correlación (`medir/ajustar_rotulos.py`):
+  sirve para el sitio (desplazamientos de ±0,05 u), pero **el alto sale
+  sesgado** con el desenfoque supuesto (0,78 / 0,74 / 0,66 con σ 1 / 1,5 / 2
+  en los apilados) y con el espaciado (en los números de dos cifras, alto y
+  espaciado se compensan): para el tamaño manda la tinta.
+- **Peso: Regular (400).** En la mezcla a 30× el Medium es más grueso que la
+  chapa (y engordar no hace falta).
+- **Apilados**: alto 0,80 y paso 1,06 (medidos en OSCILLOSCOPE, FREQUENCY
+  METER, CLOCK…). Un espacio, una línea en blanco (FILTER · BANK, FREQUENCY ·
+  METER, como en la chapa). Dos a medida: ECHO A D L (E C H O, una en blanco y
+  A D L a 1,4 pasos) y PITCH TO VOLTAGE («TO» en horizontal a 5,5 pasos y
+  VOLTAGE desde el 7). Arranques del 5, medidos en la foto.
+- **Título**: Microgramma Medium, mayúscula 1,10, centrado en x = 12,75, bases
+  9,86 y 15,17; espaciado, el que deja AUDIO y SIGNALS de su ancho en la foto
+  (7,76 y 10,83 u), la media de los dos. CONTROL VOLTAGES, igual.
+- **Normalizado «como los planos»**: la numeración de filas y columnas, al
+  centro de su casilla entre sus líneas; los 1…8 de cada grupo, a la altura de
+  su fila; los subrótulos de una fila, a la misma altura; los nombres de la
+  columna izquierda, **alineados a la izquierda** (así van en la chapa y en el
+  dibujo; centrados con Roboto se corrían) en dos márgenes por panel (los
+  largos, OSCILLATOR…, más a la izquierda), cada uno a la mediana de los suyos.
+
+### El 6: lienzo corregido
+
+El fuente del 6 tenía el lienzo de 210,27 × 210,14 y las capas desplazadas
+(0,086; 0,094); el `panel6_bg.svg` que publicaba la web (convertido aparte en
+Inkscape) era de 210 × 210 sin desplazar. Regenerado tal cual, la rejilla se
+habría movido y encogido un 0,1 %. El generador deja el fuente como lo
+publicado (`normalizar_6`), y la tabla se sacó en esas coordenadas. Las líneas
+de los dos paneles son **exactamente** las de antes (el test lo fija con una
+huella de sus trazados) y `visual:compare` da la geometría idéntica: solo
+cambian los píxeles de las letras.
+
+### Comprobado
+
+- Test `tests/ui/matricesBackground.test.js`: ninguna `font-family` que no sea
+  Microgramma, `geometricPrecision`, un `<use>` por letra hacia glifos de
+  `<defs>` con el prefijo del panel, nada girado, numeración en su casilla y
+  las líneas de antes.
+- `npm test` entero en verde; referencia visual regenerada solo para
+  `panel-5.*` y `panel-6.*`.
+
+### Para Carlos
+
+- **El 6 no tiene foto**: los verticales van apilados por analogía con el 5.
+  Los de los envolventes (MIX, DELAY, KEY, ATTACK, DECAY, SUSTAIN, RELEASE),
+  con un mismo arranque (el que deja RELEASE/SUSTAIN encima de la fila de
+  casillas); KEY del secuenciador, arriba con las columnas A·C·E y B·D·F;
+  SEQUENCER, OSCILLOSCOPE y BUFFER / INVERTOR, a 1 u del marco (más arriba
+  tocan el marco; más abajo SEQUENCER pisa VOLTAGE INPUT). BUFFER / INVERTOR
+  lleva la barra en su línea. Si alguien tiene una foto de la matriz de
+  control, se mide y se corrige en la tabla.
+- **Erratas**: la foto no enseña ninguna clara. Una duda: «(LOW PASS)» y
+  «[X]» llevan en el dibujo paréntesis y corchetes, y en la foto parecen el
+  mismo signo (barras casi rectas); se dejan como estaban.
+- **Licencias, asunto aparte**: en `design/fonts/` de este repo público están
+  los ficheros comerciales de Univers 55, Microgramma y Eurostile, y la web
+  sirve la Microgramma en woff2. Es decisión suya; aquí no se ha tocado.

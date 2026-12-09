@@ -82,7 +82,23 @@ Pendiente de inventariar con lupa (no se ha mirado aún):
    generador (como los demás) o se retoca el SVG a mano.
 4. **Matrices**: la fuente de los números (Nubolts no se carga): o se pasa a
    trazos, o se carga la fuente, o se cambia a la de la foto. Preguntar.
-5. **Mandos de `design/knobs/`**.
+5. **Todos los mandos** (encargo de Carlos, 9-dic): knobs, verniers,
+   faders, conmutadores, botones… (`design/knobs/` y lo que pinte la web),
+   contra las fotos y su uso. Los hizo a mano, con ayuda de IA, y se pueden
+   mejorar: que toda la interfaz quede dibujada de la forma más correcta y
+   uniforme posible, ya como versión final.
+6. **Normalización de todo, «como los planos del constructor»** (Carlos,
+   9-dic). Las fotos están hechas con el móvil, de cerca: tienen
+   perspectiva y deformaciones, y Carlos las rectificó a mano para que los
+   bordes quedaran rectos. Las derivas de un píxel arriba o abajo, los
+   rótulos que «suben hacia la derecha», los canales corridos… son de la
+   foto (o, alguna, de fabricación), no del diseño. Al terminar el repaso:
+   cada panel en una rejilla regular (pasos, filas y columnas como los
+   dibujaría el constructor), con la misma apariencia pero sin calcar esas
+   derivas. Las tablas `AJUSTE_*` medidas quedan como documentación de la
+   foto, no como dibujo. Si para eso hay que mover algún mando de la web
+   (aunque sea poco), o los pines de las matrices (decisión del 26-nov: no
+   se mueven), preguntar antes.
 
 Cada paso, con su referencia visual regenerada solo para el panel que
 cambia y un test que lo fije.

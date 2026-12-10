@@ -32,7 +32,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
-from piezas_svg import (TINTA, TEXTO, f, escape, texto, grabado, rect, linea,  # noqa: E402
+from piezas_svg import (TINTA, TEXTO, f, escape, texto, texto_en_cajas, grabado, rect, linea,  # noqa: E402
                         triangulo, flecha_recta, flecha_grabada, flecha_doble, capa,
                         documento, barra_titulo, degradado_tornillo)
 from piezas_svg import tornillo as _tornillo  # noqa: E402
@@ -302,9 +302,14 @@ def logo():
     l.append(rect(355.3, 53.6, 714.8, 55.5))      # separador
     # Las palabras van sueltas: en la foto los espacios entre palabras no
     # guardan proporción con el espaciado entre letras.
-    for palabra, x0, x1 in (('SYNTHI', 375.0, 579.0), ('100', 603.0, 700.3)):
-        l.append(texto(palabra, 43.5 - 0.45, 26.0 - 0.9, 'bold', x0=x0 + 0.45, x1=x1 - 0.45,
-                       relleno=TINTA, grueso=0.9))
+    l.append(texto('SYNTHI', 43.5 - 0.45, 26.0 - 0.9, 'bold', x0=375.0 + 0.45, x1=579.0 - 0.45,
+                   relleno=TINTA, grueso=0.9))
+    # El 100, cifra a cifra en su caja de la foto: la Microgramma tiene el 0
+    # más ancho que la chapa, y encajada por letter-spacing juntaba los ceros
+    # (en la foto, huecos iguales de ~6 px).
+    l.extend(texto_en_cajas('100', 43.5 - 0.45, 26.0 - 0.9,
+                            ((603.1, 623.9), (630.0, 661.5), (668.1, 699.5)),
+                            relleno=TINTA, grueso=0.9))
     for palabra, x0, x1 in (('ELECTRONIC', 413.0, 472.0), ('MUSIC', 483.0, 513.0),
                             ('STUDIOS', 525.0, 566.0), ('(LONDON)', 576.0, 623.0),
                             ('LTD', 635.0, 652.0)):

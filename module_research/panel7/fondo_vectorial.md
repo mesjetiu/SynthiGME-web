@@ -93,7 +93,10 @@ elemento (mediana de los 8 canales): casi todo a menos de 1 px.
   sus mandos en la web, 89 → 671); en la foto los rótulos coinciden a
   ±1 px con ese desplazamiento.
 - **Logo:** marco con laterales de 6–7 px y horizontales de 2–2,6;
-  SYNTHI de x 375 a 579 y 100 de 603 a 700, altura de mayúscula 26.
+  SYNTHI de x 375 a 579 y 100 de 603 a 700, altura de mayúscula 26. El 100
+  va cifra a cifra en su caja de tinta (1 603,1–623,9; 0 630,0–661,5;
+  0 668,1–699,5; huecos iguales de ~6 px), estrechadas ×0,94–0,97: encajado
+  de una pieza con letter-spacing, los dos ceros se tocaban.
 - **Secuenciador:** columnas en x = 269,3 + 31,43·i; regletas y 118–137,5,
   176–196 y 241–261; la de abajo está torcida (1,5 px más alta a la derecha)
   y se ha calcado así.

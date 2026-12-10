@@ -102,13 +102,14 @@ def _colocar(fu, s, tam, ls, cx, x0, x1, escala=1.0):
 
 
 def texto(s, base, alto, peso='bold', cx=None, x0=None, x1=None, ancho=None,
-          relleno=TEXTO, minus=False, etiqueta=None, grueso=0.0):
+          relleno=TEXTO, minus=False, etiqueta=None, grueso=0.0, estrecho=1.0):
     """Rótulo en Microgramma como <text>.
 
     alto: altura de mayúscula (o de la x si minus=True) medida en la foto.
     Se coloca por la tinta: cx (centro), x0 (borde izquierdo) o x1
     (derecho); si se da ancho (o x0 y x1), el espaciado entre letras se
-    ajusta para que la tinta mida eso.
+    ajusta para que la tinta mida eso. estrecho: escala horizontal de las
+    letras (va como transform="scale(estrecho,1)").
     """
     fu = MG_BOLD if peso == 'bold' else MG_MEDIUM
     tam = alto / (fu.xalt if minus else fu.cap)
@@ -117,8 +118,8 @@ def texto(s, base, alto, peso='bold', cx=None, x0=None, x1=None, ancho=None,
     ls = 0.0
     if ancho is not None and len(s) > 1:
         a, b = fu.tinta(s, tam)
-        ls = (ancho - (b - a)) / (len(s) - 1)
-    x = _colocar(fu, s, tam, ls, cx, x0, x1)
+        ls = (ancho / estrecho - (b - a)) / (len(s) - 1)
+    x = _colocar(fu, s, tam, ls, cx, x0, x1, escala=estrecho)
     estilo = (f"font-family:'{FAMILIA}';font-weight:{'bold' if peso == 'bold' else 500};"
               f"font-size:{f(tam)}px;letter-spacing:{f(ls)}px;font-kerning:none;"
               f"fill:{relleno}")
@@ -127,7 +128,30 @@ def texto(s, base, alto, peso='bold', cx=None, x0=None, x1=None, ancho=None,
         # con un trazo del mismo color (la tinta crece grueso/2 por cada lado).
         estilo += f";stroke:{relleno};stroke-width:{f(grueso)};stroke-linejoin:round"
     lab = f' inkscape:label="{escape(etiqueta)}"' if etiqueta else ''
+    if estrecho != 1.0:
+        return (f'<text x="{f(x / estrecho)}" y="{f(base)}" transform="scale({f(estrecho)},1)" '
+                f'style="{estilo}"{lab}>{escape(s)}</text>')
     return f'<text x="{f(x)}" y="{f(base)}" style="{estilo}"{lab}>{escape(s)}</text>'
+
+
+def texto_en_cajas(s, base, alto, cajas, peso='bold', relleno=TEXTO, grueso=0.0, dx=0.0):
+    """Rótulo letra a letra, cada una en su caja de tinta (x0, x1) medida en
+    la foto y estrechada (o ensanchada) para llenarla.
+
+    Para cuando la chapa no guarda el espaciado de la Microgramma: en el
+    «100» de SYNTHI 100 los dos huecos son iguales y las cifras más estrechas,
+    y encajar la palabra entera con letter-spacing junta los dos ceros.
+    Las cajas incluyen el engorde (grueso). dx desplaza todo (sombras).
+    """
+    fu = MG_BOLD if peso == 'bold' else MG_MEDIUM
+    tam = alto / fu.cap
+    piezas = []
+    for c, (x0, x1) in zip(s, cajas, strict=True):
+        a, b = fu.tinta(c, tam)
+        e = (x1 - x0 - grueso) / (b - a)
+        piezas.append(texto(c, base, alto, peso, x0=x0 + dx + grueso / 2, relleno=relleno,
+                            grueso=grueso, estrecho=e))
+    return piezas
 
 
 def trazos(s, base, alto, fu, cx=None, x0=None, x1=None, ancho=None,

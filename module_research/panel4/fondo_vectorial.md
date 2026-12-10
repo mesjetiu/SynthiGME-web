@@ -71,7 +71,10 @@ resto de rótulos finos: van como los demás.
   294,7–327,3; 6311 330,8–344,3; TELEX 346,9–369,7; 418480 372,3–399,4;
   DISCUS 402,4–428,6; G 431,5–435,9.
 - SYNTHI 100: recuadro x 298,8–684,6, y 20,0–73,1; letras y 33,2–63,9
-  (S 317,9 … I 538,2; 1 563,0 … 0 665,5).
+  (S 317,9 … I 538,2; 1 563,0 … 0 665,5). El 100 va cifra a cifra en su
+  caja de tinta (1 563,3–586,9; 0 591,0–626,0; 0 630,4–665,7), estrechadas
+  ×0,90–0,92: la Microgramma tiene el 0 más ancho que la chapa (38,3 frente a
+  35 px) y, encajado de una pieza con letter-spacing, juntaba los dos ceros.
 - Tornillos, leídos en la rejilla y **sin afinar**: (37,5; 22,5), (37,5; 110),
   (716; 22), (716; 110) y (378; 119); y en la chapa, (211; 162), (542; 162),
   (273; 332) y (480; 332).

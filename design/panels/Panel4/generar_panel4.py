@@ -39,7 +39,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
-from piezas_svg import (TINTA, TEXTO, f, escape, texto, trazos, rect, linea,  # noqa: E402
+from piezas_svg import (TINTA, TEXTO, f, escape, texto, texto_en_cajas, trazos, rect, linea,  # noqa: E402
                         arco, triangulo, capa, documento, barra_titulo,
                         degradado_tornillo, fuente, UNIVERS)
 from piezas_svg import tornillo as _tornillo  # noqa: E402
@@ -130,9 +130,13 @@ def placa():
     for color, d in ((SOMBRA_PLACA, 0.9), (TINTA_PLACA, 0.0)):
         p.append(f'<rect x="{f(299.8 + d)}" y="{f(21.0 + d)}" width="383.8" height="51.1" '
                  f'style="fill:none;stroke:{color};stroke-width:2"/>')
-        for s, x0, x1 in (('SYNTHI', 317.9, 538.2), ('100', 563.0, 665.5)):
-            p.append(texto(s, 63.9 - 0.45 + d, 30.7 - 0.9, 'bold', x0=x0 + 0.45 + d, x1=x1 - 0.45 + d,
-                           relleno=color, grueso=0.9))
+        p.append(texto('SYNTHI', 63.9 - 0.45 + d, 30.7 - 0.9, 'bold', x0=317.9 + 0.45 + d,
+                       x1=538.2 - 0.45 + d, relleno=color, grueso=0.9))
+        # El 100, cifra a cifra en su caja de la foto (huecos iguales de ~4 px);
+        # encajado por letter-spacing, los dos ceros se tocaban.
+        p.extend(texto_en_cajas('100', 63.9 - 0.45 + d, 30.7 - 0.9,
+                                ((563.3, 586.9), (591.0, 626.0), (630.4, 665.7)),
+                                relleno=color, grueso=0.9, dx=d))
     for x, y in ((37.5, 22.5), (37.5, 110.0), (716.0, 22.0), (716.0, 110.0),
                  (377.5, 15.0), (377.5, 118.5)):
         p.append(tornillo(x, y, 4.6))

@@ -48,7 +48,9 @@
 <rect x="349.1" y="64.2" width="372.5" height="2.6" style="fill:#000000"/>
 <rect x="355.3" y="53.6" width="359.5" height="1.9" style="fill:#000000"/>
 <text x="374.584" y="43.05" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:37.631px;letter-spacing:4.313px;font-kerning:none;fill:#000000;stroke:#000000;stroke-width:0.9;stroke-linejoin:round">SYNTHI</text>
-<text x="599.536" y="43.05" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:37.631px;letter-spacing:-0.382px;font-kerning:none;fill:#000000;stroke:#000000;stroke-width:0.9;stroke-linejoin:round">100</text>
+<text x="640.933" y="43.05" transform="scale(0.936,1)" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:37.631px;letter-spacing:0px;font-kerning:none;fill:#000000;stroke:#000000;stroke-width:0.9;stroke-linejoin:round">1</text>
+<text x="647.62" y="43.05" transform="scale(0.972,1)" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:37.631px;letter-spacing:0px;font-kerning:none;fill:#000000;stroke:#000000;stroke-width:0.9;stroke-linejoin:round">0</text>
+<text x="689.093" y="43.05" transform="scale(0.968,1)" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:37.631px;letter-spacing:0px;font-kerning:none;fill:#000000;stroke:#000000;stroke-width:0.9;stroke-linejoin:round">0</text>
 <text x="412.67" y="62.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:6.597px;letter-spacing:1.17px;font-kerning:none;fill:#000000">ELECTRONIC</text>
 <text x="482.67" y="62.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:6.597px;letter-spacing:1.231px;font-kerning:none;fill:#000000">MUSIC</text>
 <text x="524.802" y="62.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:6.597px;letter-spacing:1.141px;font-kerning:none;fill:#000000">STUDIOS</text>

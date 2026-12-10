@@ -1,4 +1,4 @@
-const CACHE_VERSION = '0.8.0-20260319.141655';
+const CACHE_VERSION = '0.8.0-20261210.200857';
 const CACHE_NAME = `synthigme-cache-v${CACHE_VERSION}`;
 const CORE_ASSETS = [
   './',
@@ -10,14 +10,17 @@ const CORE_ASSETS = [
   './assets/icons/ui-sprite.svg',
   './assets/panels/panel1_bg.svg',
   './assets/panels/panel2_bg.svg',
-  './assets/panels/panel_3.svg',
+  './assets/panels/panel3_bg.svg',
   './assets/panels/panel4_bg.svg',
   './assets/panels/panel5_bg.svg',
   './assets/panels/panel6_bg.svg',
-  './assets/panels/panel_1.jpg',
-  './assets/panels/panel_2.jpg',
-  './assets/panels/panel_4.jpg',
-  './assets/panels/panel_7.jpg',
+  './assets/panels/panel7_bg.svg',
+  './assets/panels/panel7_asa.svg',
+  './assets/panels/panel7_tecla.svg',
+  './assets/panels/panel7_tecla_pulsada.svg',
+  './assets/panels/panel7_dial_faldon.svg',
+  './assets/panels/panel7_dial_escala.svg',
+  './assets/panels/panel7_dial_capuchon.svg',
   './manifest.webmanifest',
   './assets/pwa/icons/app-icon-192.png',
   './assets/pwa/icons/app-icon-512.png'

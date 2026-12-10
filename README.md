@@ -187,7 +187,14 @@ Este proyecto ha sido desarrollado con financiación pública. Subvencionado por
 
 ## Licencia y Créditos
 
-Este proyecto se distribuye bajo licencia **[MIT](LICENSE)**.
+Este proyecto es software libre: se distribuye bajo la **[GNU General Public
+License, versión 3 o posterior](LICENSE)** (GPL-3.0-or-later), la misma familia
+de licencia que el proyecto original en SuperCollider. Cualquier versión
+modificada que se distribuya debe seguir siendo libre y con su código
+disponible.
+
+Las versiones publicadas hasta la 0.8.0 y el código anterior al 10 de
+diciembre de 2026 se distribuyeron con licencia MIT.
 
 - **Autoría y Desarrollo**: Carlos Arturo Guerra Parra.
 - **Diseño de iconos**: Sylvia Molina Muro.

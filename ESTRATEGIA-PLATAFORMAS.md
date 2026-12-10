@@ -136,7 +136,7 @@ soporta oficialmente e **iPlug2** también.
   gratuito («Starter») llega hasta 20.000 $ de ingresos al año, y el
   siguiente («Indie») hasta 300.000 $. *Son datos de hilos del foro, algunos
   archivados: confirmar en el contrato de licencia vigente antes de decidir.*
-- **CLAP**: MIT, como este proyecto. Con `clap-wrapper` se obtienen VST3 y
+- **CLAP**: MIT, compatible con la GPL de este proyecto. Con `clap-wrapper` se obtienen VST3 y
   otros formatos a partir del CLAP. Hay proyectos que compilan un mismo
   plugin CLAP en C++ a nativo y a WebAssembly (WebCLAP).
 - **VST3**: una fuente indica que su SDK pasó a licencia MIT. *No verificado.*
@@ -255,14 +255,18 @@ antes de escribir esos módulos en JavaScript.
 - **Todo será siempre libre y abierto**, también la versión nativa y el
   plugin. El proyecto está financiado con fondos públicos a través de la
   universidad y su primera finalidad es que cualquiera pueda usarlo,
-  aprender con él y experimentar. La versión «profesional» no es una versión
-  de pago: es la misma herramienta para quien quiera ir más allá (integrarla
-  en su estudio, automatizarla, hacer música con ella en un DAW).
-- Consecuencia para el paso 4: el proyecto es MIT. Conviene un marco de
-  plugin que permita seguir en MIT (CLAP con `clap-wrapper`, o iPlug2). JUCE
-  solo sería posible con su licencia AGPLv3, que obligaría a publicar la
-  carcasa del plugin como AGPL; el motor podría seguir en MIT. Queda por
-  elegir el marco, no el modelo.
+  aprender con él y experimentar. La versión «profesional» es la misma
+  herramienta para quien quiera ir más allá (integrarla en su estudio,
+  automatizarla, hacer música con ella en un DAW).
+- **Licencia: GPL-3.0-or-later** desde el 10-dic-2026 (antes MIT), como el
+  quark original, que ya era GPLv3. Garantiza que ninguna versión
+  distribuida por terceros pueda cerrarse.
+- Consecuencia para el paso 4: cualquiera de los marcos sirve. CLAP
+  (MIT) e iPlug2 (permisiva) se pueden incluir en un proyecto GPL, y JUCE
+  en su modalidad AGPLv3 es compatible con GPLv3. Queda por elegir el marco,
+  no la licencia. Excepción a estudiar: la App Store de Apple choca con la
+  GPL (caso VLC); para un AUv3 de iPad, el autor podría añadir una excepción
+  expresa.
 
 ## Decisiones pendientes (del autor)
 

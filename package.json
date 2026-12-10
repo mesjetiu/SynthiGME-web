@@ -47,7 +47,7 @@
     "name": "Carlos Arturo Guerra Parra",
     "email": "carlosarturoguerra@gmail.com"
   },
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "bugs": {
     "url": "https://github.com/mesjetiu/SynthiGME-web/issues"
   },

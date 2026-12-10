@@ -1890,7 +1890,7 @@ export class SettingsModal {
     licenseDt.textContent = t('settings.about.license');
     this.aboutLicenseLabelElement = licenseDt;
     const licenseDd = document.createElement('dd');
-    licenseDd.textContent = 'MIT License';
+    licenseDd.textContent = 'GNU GPL v3';
     infoList.appendChild(licenseDt);
     infoList.appendChild(licenseDd);
     

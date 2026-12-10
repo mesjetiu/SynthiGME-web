@@ -83,7 +83,7 @@ src/
 | Recurso | Autor/Fuente | Licencia |
 |---------|--------------|----------|
 | Iconos de interfaz (Tabler) | [tabler/tabler-icons](https://github.com/tabler/tabler-icons) | MIT (ver `assets/icons/LICENSE.tabler-icons.txt`) |
-| Iconos de paneles del sintetizador | Sylvia Molina Muro | — |
+| Iconos de paneles del sintetizador | Sylvia Molina Muro | GPL-3.0-or-later, como el resto del proyecto |
 | SVGs de paneles | Basados en el Synthi 100 original de EMS | — |
 | SVGs fuente de knobs/switches | Diseño propio basado en hardware EMS Synthi 100 | — |
 

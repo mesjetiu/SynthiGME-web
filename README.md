@@ -197,6 +197,6 @@ Las versiones publicadas hasta la 0.8.0 y el código anterior al 10 de
 diciembre de 2026 se distribuyeron con licencia MIT.
 
 - **Autoría y Desarrollo**: Carlos Arturo Guerra Parra.
-- **Diseño de iconos**: Sylvia Molina Muro.
+- **Diseño de iconos**: Sylvia Molina Muro (con la misma licencia que el resto del proyecto).
 
 Basado en la investigación y el proyecto original en SuperCollider: [SynthiGME](https://github.com/mesjetiu/SynthiGME).

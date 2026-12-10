@@ -250,10 +250,22 @@ guiada, módulos, release 0.9). El punto 3 de arriba sí interfiere con
 «módulos que faltan»: si se va a hacer el motor nuevo, conviene decidirlo
 antes de escribir esos módulos en JavaScript.
 
+## Decidido (10-dic-2026)
+
+- **Todo será siempre libre y abierto**, también la versión nativa y el
+  plugin. El proyecto está financiado con fondos públicos a través de la
+  universidad y su primera finalidad es que cualquiera pueda usarlo,
+  aprender con él y experimentar. La versión «profesional» no es una versión
+  de pago: es la misma herramienta para quien quiera ir más allá (integrarla
+  en su estudio, automatizarla, hacer música con ella en un DAW).
+- Consecuencia para el paso 4: el proyecto es MIT. Conviene un marco de
+  plugin que permita seguir en MIT (CLAP con `clap-wrapper`, o iPlug2). JUCE
+  solo sería posible con su licencia AGPLv3, que obligaría a publicar la
+  carcasa del plugin como AGPL; el motor podría seguir en MIT. Queda por
+  elegir el marco, no el modelo.
+
 ## Decisiones pendientes (del autor)
 
-- **Modelo de distribución de la versión nativa** (libre o comercial). No
-  bloquea los pasos 1 y 2; decide el marco y la licencia del paso 4.
 - **Si se hace la prueba del motor** (paso 2) y cuándo.
 - **Qué se hace con el quark**: congelarlo y escribir el cliente OSC, o
   dejarlo como está.

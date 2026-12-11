@@ -297,6 +297,46 @@ una forma distinta:
   Hipótesis sin comprobar: una versión de Chromium más antigua o la
   rasterización por GPU desactivada. Hay que medirlo.
 
+### Medido en la tablet (11-dic-2026)
+
+Galaxy Tab S10 Ultra, Android 17, pantalla en modo «Estándar» (60 Hz). Las
+tres PWA instaladas y al día: Chrome 158, Samsung Internet 31 y Firefox 150.
+En la vista general el zoom y el desplazamiento están bloqueados por diseño
+(`viewportNavigation.js`), así que lo que se mueve de verdad son las ventanas
+PiP. Se midió el gesto de dos dedos (agrandar y encoger la PiP) y el de un
+dedo (moverla y traerla de vuelta), cada uno de 1,5 s con gestos táctiles
+reales, contando los fotogramas que llegan a la pantalla. Hay 8 a 12 medidas
+por casilla; el método y las herramientas están en `scripts/perf/android/`.
+
+| Navegador | PiP | Zoom (2 dedos) | Arrastre (1 dedo) |
+|---|---|---|---|
+| Chrome 158 | Panel 2 | 57–58 fps | 55–58 fps |
+| Chrome 158 | Panel 5 (matriz) | 57–58 fps | 56–58 fps |
+| Samsung Internet 31 | Panel 2 | 54–56 fps | 54–56 fps |
+| Samsung Internet 31 | Panel 5 (matriz) | 55–56 fps | 55–58 fps |
+| Firefox 150 | Panel 2 | 12–13 fps | 15 fps |
+| Firefox 150 | Panel 5 (matriz) | 13–15 fps | 12–15 fps |
+
+Lo que dice:
+
+- **Firefox va a una cuarta parte**: 12–15 fps frente a 55–58, con huecos de
+  hasta 150 ms entre fotogramas. Eso son los «saltitos».
+- **Le cuesta igual mover la ventana que hacer zoom, y le cuesta igual con
+  cualquier panel.** Los dos gestos solo cambian `transform` en la PiP. Chrome
+  lo resuelve en el compositor sin repintar; Firefox, por lo visto, rehace la
+  lista de dibujo de la página entera en cada fotograma. Si es así, el coste
+  depende del total de nodos y no del panel que se mueve, y por eso reducir
+  nodos es lo que le ayudaría. Hipótesis por confirmar con el perfilador de
+  Firefox (depuración remota por USB).
+- **Samsung Internet va fluido en esta prueba**, a 2–3 fps de Chrome. El salto
+  que observó el autor no se reproduce al pellizcar ni al arrastrar PiP. Queda
+  por saber qué gesto exacto fue y si era la PWA o una pestaña normal.
+- **El techo es la pantalla**: con «Fluidez de movimiento» en «Adaptable», la
+  tablet llega a 120 Hz y Chrome podría pasar de 60.
+- Detalle aparte: en reposo, Chrome presenta unos 11 fotogramas por segundo sin
+  que nada se mueva, y Firefox unos 3. Algo de la interfaz se repinta solo; es
+  gasto de batería que convendría localizar.
+
 ### Si se empaqueta, ¿se asegura el motor de Chrome?
 
 | Plataforma | Envoltorio | Motor | ¿Experiencia de Chrome? |
@@ -331,14 +371,20 @@ año y exige un Mac, y además choca con la GPL (ver «Decidido»).
      Chromium hace solo, en Firefox y en WebKit, sin perder el trabajo
      vectorial, que sigue siendo lo que se ve en reposo.
 
-### Primer paso al retomarlo
+### Siguientes pasos al retomarlo
 
-Medir antes de decidir: abrir la web con `?perf=1` (`perfMonitor.js`) en la
-misma tablet con Chrome, Samsung Internet y Firefox, y comparar los FPS del
-zoom y del arrastre. Eso dice si lo de Samsung es el motor, la versión o la
-GPU, y cuánto hay que ganar en Firefox. Enlaza con la tarea pendiente del
-`TODO.md`: «Añadir batería equivalente manual para Firefox/Linux y comparar
-contra Chromium».
+La medida ya está hecha (ver «Medido en la tablet»). Queda:
+
+1. **Samsung**: que el autor diga qué gesto exacto va a saltos, y medirlo con
+   `scripts/perf/android/`.
+2. **Firefox**: un perfil con su perfilador durante el arrastre de una PiP,
+   para confirmar que el coste es rehacer la página entera. Si se confirma, la
+   prueba barata es ocultar (`visibility: hidden`) los paneles que la PiP no
+   necesita mientras dura el gesto, y volver a medir.
+3. Repetir la misma batería después de cada medida del `TODO.md` (matrices
+   prerrasterizadas, descarte de paneles fuera de pantalla) para ver cuánto
+   gana Firefox. Enlaza con la tarea pendiente «Añadir batería equivalente
+   manual para Firefox/Linux y comparar contra Chromium».
 
 ## Decisiones pendientes (del autor)
 

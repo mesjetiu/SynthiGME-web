@@ -268,8 +268,83 @@ antes de escribir esos módulos en JavaScript.
   GPL (caso VLC); para un AUv3 de iPad, el autor podría añadir una excepción
   expresa.
 
+## La interfaz actual en navegadores distintos (11-dic-2026)
+
+> Estudio, sin decidir. Se retoma en otra conversación.
+
+### Lo observado
+
+En Chrome y Chromium, el zoom y el arrastre de paneles van muy fluidos. En
+Firefox, en el ordenador y en la tablet Android del autor, y también en
+Samsung Internet en esa misma tablet, van «a saltitos»: la animación avanza a
+la misma velocidad, pero con menos fotogramas.
+
+### Por qué (análisis del código, sin medir aún en la tablet)
+
+La escena tiene unos 45.000 nodos DOM, 26.000 de ellos SVG, y 8.442 pines de
+matriz (`TODO.md`, auditoría de julio de 2026). Cada motor resuelve el zoom de
+una forma distinta:
+
+- **Chromium** escala la textura ya rasterizada mientras dura el gesto: va
+  fluido pero se ve borroso. Por eso existe el «sharp mode», que vuelve a
+  rasterizar al soltar (`viewportNavigation.js`, comentario sobre
+  `transform:scale()`).
+- **Firefox** vuelve a rasterizar los vectores en cada fotograma: siempre se
+  ve nítido (el código ya lo detecta y no le aplica el sharp mode), pero con
+  26.000 nodos SVG no llega a 60 fotogramas por segundo. La animación va por
+  tiempo, no por fotogramas, y de ahí los «saltitos» a velocidad constante.
+- **Samsung Internet no encaja en esta explicación**: es Chromium por dentro.
+  Hipótesis sin comprobar: una versión de Chromium más antigua o la
+  rasterización por GPU desactivada. Hay que medirlo.
+
+### Si se empaqueta, ¿se asegura el motor de Chrome?
+
+| Plataforma | Envoltorio | Motor | ¿Experiencia de Chrome? |
+|---|---|---|---|
+| Escritorio | Electron (ya existe) | Chromium incluido | Sí, siempre |
+| Android | Capacitor (`MOBILE-RESEARCH.md`) | Android System WebView, Chromium actualizado por la Play Store | Prácticamente sí |
+| iPad / iPhone | Capacitor | WKWebView (WebKit) | **No**: iOS no permite otro motor, ni siquiera a Chrome |
+
+Distribución: el instalador de escritorio y el APK de Android pueden salir de
+las Releases de GitHub (el APK se instala con el aviso de «origen
+desconocido»). La Play Store cuesta 25 $ una sola vez; la App Store, 99 $ al
+año y exige un Mac, y además choca con la GPL (ver «Decidido»).
+
+### Propuesta
+
+1. **Empaquetar sin abandonar la web.** La web sigue siendo la puerta (probar
+   con un clic, enlazar en clase, la parte pedagógica). Electron y el APK de
+   Capacitor son la experiencia asegurada para quien toca en serio. El coste
+   es bajo porque el código es el mismo, y encaja con el motor nativo de este
+   documento, que iría dentro de los mismos envoltorios.
+2. **Sin coste, ya:** en Android, la PWA instalada desde Chrome ya corre en
+   Chromium. En la web se puede recomendar Chromium con un aviso discreto en
+   Firefox.
+3. **Bajar el techo de nodos**, que mejora todos los motores y es lo único que
+   abre el iPad (WebKit). Están en la auditoría de julio del `TODO.md`:
+   - descartar del pintado los paneles fuera de pantalla a zoom alto
+     (alrededor del 85 % de la escena con foco en un panel);
+   - matrices de pines prerrasterizadas, como se hizo con los mandos
+     (aquello quitó unos 17.000 nodos);
+   - **idea nueva:** durante el gesto, mostrar una imagen fija (bitmap) de los
+     paneles y volver a los vectores al soltar. Es hacer a mano lo que
+     Chromium hace solo, en Firefox y en WebKit, sin perder el trabajo
+     vectorial, que sigue siendo lo que se ve en reposo.
+
+### Primer paso al retomarlo
+
+Medir antes de decidir: abrir la web con `?perf=1` (`perfMonitor.js`) en la
+misma tablet con Chrome, Samsung Internet y Firefox, y comparar los FPS del
+zoom y del arrastre. Eso dice si lo de Samsung es el motor, la versión o la
+GPU, y cuánto hay que ganar en Firefox. Enlaza con la tarea pendiente del
+`TODO.md`: «Añadir batería equivalente manual para Firefox/Linux y comparar
+contra Chromium».
+
 ## Decisiones pendientes (del autor)
 
+- **Si se empaqueta para Android** (Capacitor, APK en GitHub) y si se
+  recomienda Chromium en la web. Ver «La interfaz actual en navegadores
+  distintos».
 - **Si se hace la prueba del motor** (paso 2) y cuándo.
 - **Qué se hace con el quark**: congelarlo y escribir el cliente OSC, o
   dejarlo como está.

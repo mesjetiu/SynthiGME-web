@@ -5852,12 +5852,29 @@ body.render-performance .panel-inline-bg {
   pointer-events: none;
   opacity: 0;
   transform: translateY(-8px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  /* Oculto del todo cuando no se graba: con solo opacity:0 el navegador lo sigue
+     pintando. La visibilidad cambia al final del fundido para no cortarlo. */
+  visibility: hidden;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
 }
 
 .recording-overlay--visible {
   opacity: 1;
   transform: translateY(0);
+  visibility: visible;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s;
+}
+
+/* Las animaciones, solo mientras se graba. Corriendo con el indicador oculto
+   obligaban a repintar la página sin parar: en Firefox, unos 5 pintados por
+   segundo de la escena entera, con la interfaz quieta (ESTRATEGIA-PLATAFORMAS.md,
+   «Medido en escritorio»). */
+.recording-overlay--visible .recording-overlay__indicator {
+  animation: recording-overlay-glow 2s ease-in-out infinite;
+}
+
+.recording-overlay--visible .recording-overlay__dot {
+  animation: recording-dot-pulse 1s ease-in-out infinite;
 }
 
 .recording-overlay__indicator {
@@ -5871,7 +5888,6 @@ body.render-performance .panel-inline-bg {
   border-radius: 20px;
   padding: 5px 12px 5px 8px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
-  animation: recording-overlay-glow 2s ease-in-out infinite;
 }
 
 .recording-overlay__dot {
@@ -5880,7 +5896,6 @@ body.render-performance .panel-inline-bg {
   border-radius: 50%;
   background: #ff3c3c;
   flex-shrink: 0;
-  animation: recording-dot-pulse 1s ease-in-out infinite;
 }
 
 .recording-overlay__label {

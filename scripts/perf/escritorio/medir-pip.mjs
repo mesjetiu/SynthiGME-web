@@ -1,0 +1,358 @@
+#!/usr/bin/env node
+// Fluidez de la PiP en escritorio, Firefox del sistema frente a Chromium.
+//
+// Repite en el ordenador la batería de la tablet (scripts/perf/android/): con una ventana PiP
+// abierta, mide los fotogramas por segundo mientras se arrastra la ventana y mientras se hace zoom
+// con Ctrl+rueda.
+//
+// - Firefox: el del sistema (`firefox`), con un perfil limpio y manejado por WebDriver BiDi, que trae
+//   de serie. No hace falta el Firefox de Playwright.
+// - Chromium: el del sistema (/usr/bin/chromium, o $CHROMIUM) por Playwright, en ventana; si no lo
+//   hay, el de Playwright.
+//
+// El gesto se genera dentro de la página, a 125 Hz y por reloj (la posición depende del tiempo
+// transcurrido), como los gestos táctiles de la tablet. La entrada por el driver no sirve para
+// esto: espera a que el navegador procese cada movimiento, así que el gesto se alarga justo en el
+// navegador que va peor y las cifras dejan de ser comparables.
+//
+// El experimento «aislado» (paso 1 de ESTRATEGIA-PLATAFORMAS.md) oculta con visibility:hidden toda
+// la vista principal, dejando visible solo la capa de las PiP. Si así sube mucho, el coste es la
+// página entera y no el panel que se mueve.
+//
+// Uso:  node scripts/perf/escritorio/medir-pip.mjs [firefox|chromium|ambos] [repeticiones]
+// Salida: tabla en consola y una fila por medida en resultados-AAAA-MM-DD.csv (junto a este fichero).
+
+import fs from 'fs/promises';
+import os from 'os';
+import path from 'path';
+import { spawn } from 'child_process';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '../../..');
+const PUERTO_WEB = 8768;
+const PUERTO_BIDI = 9333;
+const URL_WEB = `http://127.0.0.1:${PUERTO_WEB}/docs/index.html?perf=1`;
+const VENTANA = { width: 1600, height: 1000 };
+const PANELES = ['panel-2', 'panel-5'];
+const DURACION_GESTO_MS = 1500;
+
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------------------------------------------------------------------------------------------
+// Código que se evalúa dentro de la página (igual en los dos navegadores)
+
+// Cuenta fotogramas con requestAnimationFrame mientras dura `fn` y devuelve fps y huecos.
+const JS_MEDIR = `
+window.__medirFotogramas = async (fn) => {
+  const marcas = []; let activo = true;
+  const tic = (t) => { if (!activo) return; marcas.push(t); requestAnimationFrame(tic); };
+  requestAnimationFrame(tic);
+  await new Promise(r => setTimeout(r, 50));
+  const extra = await fn();
+  activo = false;
+  const huecos = []; let huecoMax = 0;
+  for (let i = 1; i < marcas.length; i++) { const h = marcas[i] - marcas[i-1]; huecos.push(h); if (h > huecoMax) huecoMax = h; }
+  huecos.sort((a, b) => a - b);
+  const dur = marcas[marcas.length-1] - marcas[0];
+  return { fps: +((marcas.length - 1) * 1000 / dur).toFixed(1), huecoMax: +huecoMax.toFixed(1),
+    p95: +(huecos[Math.floor(huecos.length * 0.95)] ?? 0).toFixed(1), fotogramas: marcas.length - 1, ms: Math.round(dur), ...extra };
+};
+
+// Repite paso(t) a 125 Hz durante ms milisegundos, con t de 0 a 1 según el reloj.
+window.__porReloj = (ms, paso) => new Promise((res) => {
+  const t0 = performance.now(); let n = 0;
+  const id = setInterval(() => {
+    const t = Math.min(1, (performance.now() - t0) / ms);
+    paso(t); n++;
+    if (t >= 1) { clearInterval(id); res(n); }
+  }, 8);
+});
+
+// Arrastre de la ventana PiP con el botón central sobre su contenido (en el modo sin marco no hay
+// cabecera visible; el botón central siempre mueve la ventana, esté sobre lo que esté).
+window.__arrastrarPip = async (panelId, dx, dy, ms) => {
+  const pip = document.querySelector('.pip-container[data-panel-id="' + panelId + '"]');
+  const c = pip.querySelector('.pip-content').getBoundingClientRect();
+  const x0 = c.left + c.width / 2, y0 = c.top + c.height / 2;
+  const blanco = document.elementFromPoint(x0, y0);
+  const ev = (tipo, x, y, buttons) => new PointerEvent(tipo, { bubbles: true, cancelable: true, composed: true,
+    pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 1, buttons, clientX: x, clientY: y });
+  const antes = pip.getBoundingClientRect();
+  blanco.dispatchEvent(ev('pointerdown', x0, y0, 4));
+  let aMitad = null;
+  const eventos = await window.__porReloj(ms, (t) => {
+    blanco.dispatchEvent(ev('pointermove', x0 + dx * t, y0 + dy * t, 4));
+    if (!aMitad && t >= 0.5) aMitad = pip.getBoundingClientRect();
+  });
+  blanco.dispatchEvent(ev('pointerup', x0 + dx, y0 + dy, 0));
+  await new Promise(r => setTimeout(r, 100));
+  const despues = pip.getBoundingClientRect();
+  return { eventos, movido: Math.round(Math.hypot(despues.left - antes.left, despues.top - antes.top)),
+    movidoMitad: Math.round(Math.hypot(aMitad.left - antes.left, aMitad.top - antes.top)) };
+};
+
+// Zoom de la PiP con Ctrl+rueda sobre su vista: deltaY cada 8 ms (negativo acerca). Si el
+// navegador se atrasa, cada evento lleva el giro acumulado, como la rueda de verdad, y el zoom
+// total es el mismo vaya como vaya.
+window.__zoomPip = async (panelId, deltaY, ms) => {
+  const pip = document.querySelector('.pip-container[data-panel-id="' + panelId + '"]');
+  const vp = pip.querySelector('.pip-viewport');
+  const r = vp.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const antes = pip.getBoundingClientRect().width;
+  let ultimo = performance.now();
+  const eventos = await window.__porReloj(ms, () => {
+    const ahora = performance.now();
+    const d = deltaY * (ahora - ultimo) / 8; ultimo = ahora;
+    vp.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: d, deltaMode: 0, ctrlKey: true, clientX: x, clientY: y }));
+  });
+  await new Promise(r => setTimeout(r, 400));
+  const despues = pip.getBoundingClientRect().width;
+  return { eventos, escala: +(despues / antes).toFixed(2) };
+};
+'ok';
+`;
+
+const jsPreparar = (panelId, aislado) => `(async () => {
+  window.__synthPipDebug.closeAll();
+  await new Promise(r => setTimeout(r, 400));
+  document.getElementById('__aislar')?.remove();
+  window.__synthPipDebug.open(${JSON.stringify(panelId)});
+  await new Promise(r => setTimeout(r, 1200));
+  const pip = document.querySelector('.pip-container[data-panel-id=${JSON.stringify(panelId)}]');
+  if (!pip) throw new Error('No se abrió la PiP de ${panelId}');
+  if (${aislado}) {
+    const s = document.createElement('style'); s.id = '__aislar';
+    s.textContent = '#viewportOuter{visibility:hidden!important} .pip-layer{visibility:visible}';
+    document.head.appendChild(s);
+    await new Promise(r => setTimeout(r, 500));
+  }
+  const r = pip.getBoundingClientRect();
+  return JSON.stringify({
+    pip: { x: r.left, y: r.top, w: r.width, h: r.height },
+    nodos: document.getElementsByTagName('*').length,
+    dpr: devicePixelRatio, ventana: [innerWidth, innerHeight]
+  });
+})()`;
+
+const jsGesto = (expr) => `window.__medirFotogramas(() => ${expr}).then(r => JSON.stringify(r))`;
+
+// ---------------------------------------------------------------------------------------------
+// Firefox por WebDriver BiDi
+
+class FirefoxBidi {
+  async abrir() {
+    this.perfil = path.join(os.homedir(), 'trabajo/SynthiGME-web/firefox-perfil');
+    await fs.rm(this.perfil, { recursive: true, force: true });
+    await fs.mkdir(this.perfil, { recursive: true });
+    await fs.writeFile(path.join(this.perfil, 'user.js'), [
+      'user_pref("browser.shell.checkDefaultBrowser", false);',
+      'user_pref("browser.aboutwelcome.enabled", false);',
+      'user_pref("datareporting.policy.dataSubmissionEnabled", false);',
+      'user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);',
+      'user_pref("browser.startup.homepage_override.mstone", "ignore");',
+      'user_pref("browser.tabs.warnOnClose", false);',
+      ''
+    ].join('\n'));
+    this.proc = spawn('firefox', ['--new-instance', '--profile', this.perfil,
+      `--remote-debugging-port=${PUERTO_BIDI}`, `--width=${VENTANA.width}`, `--height=${VENTANA.height + 90}`, 'about:blank'],
+    { stdio: ['ignore', 'ignore', 'pipe'] });
+    this.proc.stderr.on('data', () => {});
+    const inicio = Date.now();
+    while (true) {
+      try {
+        this.ws = await new Promise((res, rej) => {
+          const ws = new WebSocket(`ws://127.0.0.1:${PUERTO_BIDI}/session`);
+          ws.onopen = () => res(ws); ws.onerror = rej;
+        });
+        break;
+      } catch {
+        if (Date.now() - inicio > 30000) throw new Error('Firefox no abrió el puerto BiDi en 30 s');
+        await espera(300);
+      }
+    }
+    this.id = 0; this.pendientes = new Map();
+    this.ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.id && this.pendientes.has(m.id)) {
+        const { res, rej } = this.pendientes.get(m.id); this.pendientes.delete(m.id);
+        if (m.type === 'error') rej(new Error(`${m.error}: ${m.message}`)); else res(m.result);
+      }
+    };
+    const s = await this.enviar('session.new', { capabilities: {} });
+    this.version = `Firefox ${s.capabilities.browserVersion}`;
+    const arbol = await this.enviar('browsingContext.getTree', {});
+    this.ctx = arbol.contexts[0].context;
+  }
+  enviar(method, params) {
+    const id = ++this.id;
+    return new Promise((res, rej) => {
+      this.pendientes.set(id, { res, rej });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async ir(url) {
+    await this.enviar('browsingContext.navigate', { context: this.ctx, url, wait: 'complete' });
+    await this.enviar('browsingContext.setViewport', { context: this.ctx, viewport: VENTANA });
+  }
+  async evaluar(expr) {
+    const r = await this.enviar('script.evaluate', { expression: expr, target: { context: this.ctx }, awaitPromise: true, resultOwnership: 'none' });
+    if (r.type === 'exception') throw new Error(r.exceptionDetails.text);
+    return r.result.value;
+  }
+  async esperarA(expr, ms = 60000) {
+    const inicio = Date.now();
+    while (!(await this.evaluar(`!!(${expr})`))) {
+      if (Date.now() - inicio > ms) throw new Error(`Tiempo agotado esperando ${expr}`);
+      await espera(250);
+    }
+  }
+  async cerrar() {
+    try { await this.enviar('browser.close', {}); } catch { /* se cierra solo */ }
+    try { this.ws.close(); } catch { /* nada */ }
+    await espera(1000);
+    if (this.proc && this.proc.exitCode === null) this.proc.kill('SIGTERM');
+    await espera(500);
+    await fs.rm(this.perfil, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chromium por Playwright
+
+class ChromiumPw {
+  async abrir() {
+    const { chromium } = await import('playwright');
+    // El Chromium del sistema si lo hay (como con Firefox); si no, el de Playwright.
+    const sistema = process.env.CHROMIUM || '/usr/bin/chromium';
+    const executablePath = await fs.access(sistema).then(() => sistema, () => undefined);
+    this.browser = await chromium.launch({ headless: false, executablePath, args: ['--autoplay-policy=no-user-gesture-required'] });
+    this.version = `Chromium ${this.browser.version()}`;
+    // Sin service worker: al instalarse recarga la página a mitad de la preparación.
+    const ctx = await this.browser.newContext({ viewport: VENTANA, serviceWorkers: 'block' });
+    this.page = await ctx.newPage();
+  }
+  async ir(url) { await this.page.goto(url, { waitUntil: 'load' }); }
+  async evaluar(expr) { return this.page.evaluate(expr); }
+  async esperarA(expr, ms = 60000) {
+    try { await this.page.waitForFunction(expr, null, { timeout: ms }); } catch (e) {
+      if (!/context was destroyed/.test(e.message)) throw e;
+      await this.page.waitForLoadState('load');
+      await this.page.waitForFunction(expr, null, { timeout: ms });
+    }
+  }
+  async cerrar() { await this.browser.close(); }
+}
+
+// ---------------------------------------------------------------------------------------------
+
+async function ronda(nav, repeticiones, filas) {
+  // El perfil es nuevo cada vez: sin esto sale el diálogo de consentimiento de los informes, que
+  // queda encima de todo y falsea la medida. Se contesta que no y se recarga.
+  await nav.ir(URL_WEB);
+  await nav.evaluar(`(() => { localStorage.setItem('synthigme-telemetry-enabled', 'false'); return 'ok'; })()`);
+  await nav.ir(URL_WEB);
+  await nav.esperarA('window.__synthPerf && window.__synthPipDebug && !document.getElementById("splash")');
+  await nav.evaluar(JS_MEDIR);
+  await espera(2500);
+  const dialogo = await nav.evaluar(`document.querySelector('.confirm-dialog-overlay--visible')?.innerText?.slice(0, 120) ?? ''`);
+  if (dialogo) throw new Error(`Hay un diálogo abierto encima de la página: «${dialogo}»`);
+  const medir = async (expr) => JSON.parse(await nav.evaluar(jsGesto(expr)));
+
+  const reposo = await medir('new Promise(r => setTimeout(() => r({}), 2000))');
+  console.log(`${nav.version}  reposo sin PiP: ${reposo.fps} fps`);
+  filas.push({ navegador: nav.version, panel: '-', modo: 'normal', gesto: 'reposo', rep: 1, ...reposo });
+
+  const D = DURACION_GESTO_MS;
+  for (const aislado of [false, true]) {
+    for (const panel of PANELES) {
+      const info = JSON.parse(await nav.evaluar(jsPreparar(panel, aislado)));
+      const modo = aislado ? 'aislado' : 'normal';
+      console.log(`  ${panel} ${modo}: PiP ${Math.round(info.pip.w)}×${Math.round(info.pip.h)} en (${Math.round(info.pip.x)}, ${Math.round(info.pip.y)}), ${info.nodos} nodos, dpr ${info.dpr}, ventana ${info.ventana.join('×')}`);
+      const p = JSON.stringify(panel);
+      for (let rep = 1; rep <= repeticiones; rep++) {
+        // Arrastre: 1,5 s hacia abajo a la derecha y 1,5 s de vuelta, como en la tablet.
+        const a1 = await medir(`window.__arrastrarPip(${p}, 500, 250, ${D})`);
+        const a2 = await medir(`window.__arrastrarPip(${p}, -500, -250, ${D})`);
+        // Zoom: Ctrl+rueda sobre la vista de la PiP, acercar y alejar.
+        const z1 = await medir(`window.__zoomPip(${p}, -3, ${D})`);
+        await espera(600);
+        const z2 = await medir(`window.__zoomPip(${p}, 3, ${D})`);
+        await espera(600);
+        // Sin comprobar que la PiP se movió y cambió de tamaño, la medida no vale.
+        if (a1.movido < 400 || a1.movidoMitad < 150) throw new Error(`El arrastre no movió la PiP: ${JSON.stringify(a1)}`);
+        if (z1.escala < 1.1 || z2.escala > 0.95) throw new Error(`El zoom no cambió la PiP: ${z1.escala} / ${z2.escala}`);
+        for (const [gesto, r] of [['arrastre-ida', a1], ['arrastre-vuelta', a2], ['zoom-acercar', z1], ['zoom-alejar', z2]]) {
+          filas.push({ navegador: nav.version, panel, modo, gesto, rep, ...r });
+        }
+        console.log(`    rep ${rep}: arrastre ${a1.fps}/${a2.fps} fps (hueco máx ${Math.max(a1.huecoMax, a2.huecoMax)} ms, ${a1.eventos} eventos, movida ${a1.movido} px), `
+          + `zoom ${z1.fps}/${z2.fps} fps (hueco máx ${Math.max(z1.huecoMax, z2.huecoMax)} ms, ×${z1.escala}/×${z2.escala})`);
+      }
+    }
+  }
+  await nav.evaluar(`(() => { document.getElementById('__aislar')?.remove(); window.__synthPipDebug.closeAll(); return 'ok'; })()`);
+}
+
+function arrancarServidor() {
+  return spawn('npx', ['http-server', '-p', String(PUERTO_WEB), '-c-1', '-s'], { cwd: rootDir, stdio: 'ignore' });
+}
+
+async function main() {
+  const cual = process.argv[2] || 'ambos';
+  const repeticiones = Number(process.argv[3] || 3);
+  const navs = cual === 'ambos' ? ['firefox', 'chromium'] : [cual];
+  const servidor = arrancarServidor();
+  const filas = [];
+  try {
+    const inicio = Date.now();
+    while (true) {
+      try { if ((await fetch(URL_WEB)).ok) break; } catch { /* aún no */ }
+      if (Date.now() - inicio > 15000) throw new Error('El servidor web no arrancó');
+      await espera(250);
+    }
+    for (const nombre of navs) {
+      const nav = nombre === 'firefox' ? new FirefoxBidi() : new ChromiumPw();
+      await nav.abrir();
+      const filasNav = [];
+      try { await ronda(nav, repeticiones, filasNav); } finally {
+        await nav.cerrar();
+        filas.push(...filasNav);
+        await guardar(filasNav);
+      }
+    }
+  } finally {
+    servidor.kill('SIGTERM');
+  }
+  resumir(filas);
+}
+
+// Se guarda al acabar cada navegador, para no perder lo medido si el siguiente falla.
+async function guardar(filas) {
+  if (!filas.length) return;
+  const fecha = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+  const csv = path.join(__dirname, `resultados-${fecha}.csv`);
+  const cab = 'navegador,panel,modo,gesto,rep,fps,huecoMax,p95,fotogramas,ms,eventos';
+  let previo = '';
+  try { previo = await fs.readFile(csv, 'utf8'); } catch { /* nuevo */ }
+  const lineas = filas.map((f) => [f.navegador, f.panel, f.modo, f.gesto, f.rep, f.fps, f.huecoMax, f.p95, f.fotogramas, f.ms, f.eventos ?? ''].join(','));
+  await fs.writeFile(csv, (previo || `${cab}\n`) + lineas.join('\n') + '\n');
+  console.log(`Guardado en ${path.relative(rootDir, csv)}`);
+}
+
+// Resumen: mediana de fps por navegador, panel, modo y tipo de gesto.
+function resumir(filas) {
+  const grupos = new Map();
+  for (const f of filas) {
+    const k = `${f.navegador}|${f.panel}|${f.modo}|${f.gesto.split('-')[0]}`;
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(f);
+  }
+  const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  console.table([...grupos].map(([k, g]) => {
+    const [navegador, panel, modo, gesto] = k.split('|');
+    return { navegador, panel, modo, gesto, fps: med(g.map((f) => f.fps)), huecoMax: Math.max(...g.map((f) => f.huecoMax)), ms: med(g.map((f) => f.ms)), n: g.length };
+  }));
+}
+
+main().catch((e) => { console.error('[medir-pip] Error:', e); process.exitCode = 1; });

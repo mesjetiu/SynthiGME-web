@@ -326,8 +326,8 @@ Lo que dice:
   lo resuelve en el compositor sin repintar; Firefox, por lo visto, rehace la
   lista de dibujo de la página entera en cada fotograma. Si es así, el coste
   depende del total de nodos y no del panel que se mueve, y por eso reducir
-  nodos es lo que le ayudaría. Hipótesis por confirmar con el perfilador de
-  Firefox (depuración remota por USB).
+  nodos es lo que le ayudaría. Confirmado en escritorio: ver «Medido en
+  escritorio» más abajo.
 - **Samsung Internet va fluido**, a 2–3 fps de Chrome. El autor lo vio en
   directo mientras se medía y lo confirma: va igual que Chrome. El salto que
   recordaba queda descartado.
@@ -336,6 +336,55 @@ Lo que dice:
 - Detalle aparte: en reposo, Chrome presenta unos 11 fotogramas por segundo sin
   que nada se mueva, y Firefox unos 3. Algo de la interfaz se repinta solo; es
   gasto de batería que convendría localizar.
+
+### Medido en escritorio: el coste es sobre todo la página entera (11-dic-2026)
+
+Linux (GNOME en Wayland, gráfica integrada AMD Renoir, pantalla a 60 Hz),
+ventana de 1600×1000. Firefox 162 frente a Chromium 158, los dos del sistema.
+Con la PiP abierta, arrastre de la ventana (1,5 s de ida y 1,5 s de vuelta,
+559 px) y zoom con Ctrl+rueda (acercar a ×2,2 y volver, 1,5 s cada uno). El
+gesto se genera dentro de la página a 125 Hz y por reloj, como los gestos
+táctiles de la tablet, y se comprueba en cada medida que la PiP se ha movido y
+cambiado de tamaño. 6 medidas por casilla; se da la mediana. Herramienta y
+datos en `scripts/perf/escritorio/`.
+
+Es el experimento del paso 1 de la propuesta de abajo: medir con la página tal
+cual («normal») y con la vista principal oculta con `visibility: hidden`,
+dejando visible solo la capa de las PiP («aislado»).
+
+| Navegador | PiP | Arrastre normal | Arrastre aislado | Zoom normal | Zoom aislado |
+|---|---|---|---|---|---|
+| Firefox 162 | Panel 2 | 24 fps | **58 fps** | 24 fps | **48 fps** |
+| Firefox 162 | Panel 5 (matriz) | 25 fps | **40 fps** | 24 fps | **33 fps** |
+| Chromium 158 | Panel 2 | 60 fps | 60 fps | 60 fps | 60 fps |
+| Chromium 158 | Panel 5 (matriz) | 56 fps | 56 fps | 50 fps | 60 fps |
+
+Lo que dice:
+
+- **Se reproduce en escritorio**: Firefox va a 24–25 fps en los dos gestos y
+  con los dos paneles, frente a 50–60 de Chromium. Es el mismo dibujo que en la
+  tablet (allí 12–15 frente a 55–58), con más margen porque el ordenador es más
+  potente.
+- **Confirmado: la mayor parte del coste es la página entera.** Con solo
+  ocultar lo que hay detrás, el arrastre del panel 2 pasa de 24 a 58 fps y su
+  zoom de 24 a 48. La PiP se mueve con `transform`, pero Firefox repinta la
+  escena completa en cada fotograma. El paso 2 de la propuesta (aislar la PiP
+  durante el gesto) es el camino.
+- **Pero la matriz pesa por sí misma.** Aislada, la PiP del panel 5 se queda
+  en 40 fps al arrastrar y 33 al hacer zoom. Ese resto es el paso 3 (matrices
+  a bitmap), y en Firefox es necesario, no opcional.
+- **También en Chromium la matriz da tirones** al arrastrar: huecos de 80–100
+  ms (uno o dos por gesto, con la página aislada o no), que no salen con el
+  panel 2. Probablemente al empezar el arrastre (la capa de vista previa de la
+  PiP); está por localizar.
+- **Firefox no llega a 60 ni en reposo**: sin PiP y sin tocar nada,
+  `requestAnimationFrame` late a unos 50 por segundo (Chromium, 60). Cuadra con
+  los repintados en reposo vistos en la tablet: algo de la interfaz trabaja
+  sin parar.
+- Lección de método: la entrada por WebDriver no sirve para medir esto, porque
+  espera a que el navegador procese cada movimiento y el gesto se alarga justo
+  en el navegador lento. Y en el modo sin marco la cabecera de la PiP está
+  oculta: el arrastre se hace con el botón central sobre el contenido.
 
 ### Si se empaqueta, ¿se asegura el motor de Chrome?
 
@@ -384,6 +433,11 @@ hay que dárselo hecho. Plan por orden, cada paso medido con la batería de
    menos la PiP mientras dura el gesto. Si Firefox sube a 50–60 fps, el coste
    es la página entera y el camino está claro. Si no sube, el coste está en
    el propio panel (sus SVG) o en el JS del gesto, y el plan cambia.
+   **Hecho el experimento en escritorio (11-dic-2026): el arrastre sube de 24
+   a 58 fps con el panel 2 y de 25 a 40 con la matriz.** La mayor parte del
+   coste es la página entera, y la matriz pesa además por sí misma; ver
+   «Medido en escritorio».
+   Falta el perfil de Firefox, que ya no decide el camino.
 2. **Aislar la PiP (barato, si el paso 1 lo confirma).** Que la ventana
    flotante sea una capa independiente durante el gesto (`will-change:
    transform` y `contain` en la PiP, solo mientras se mueve) y que los paneles

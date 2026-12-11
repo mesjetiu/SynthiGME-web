@@ -328,9 +328,9 @@ Lo que dice:
   depende del total de nodos y no del panel que se mueve, y por eso reducir
   nodos es lo que le ayudaría. Hipótesis por confirmar con el perfilador de
   Firefox (depuración remota por USB).
-- **Samsung Internet va fluido en esta prueba**, a 2–3 fps de Chrome. El salto
-  que observó el autor no se reproduce al pellizcar ni al arrastrar PiP. Queda
-  por saber qué gesto exacto fue y si era la PWA o una pestaña normal.
+- **Samsung Internet va fluido**, a 2–3 fps de Chrome. El autor lo vio en
+  directo mientras se medía y lo confirma: va igual que Chrome. El salto que
+  recordaba queda descartado.
 - **El techo es la pantalla**: con «Fluidez de movimiento» en «Adaptable», la
   tablet llega a 120 Hz y Chrome podría pasar de 60.
 - Detalle aparte: en reposo, Chrome presenta unos 11 fotogramas por segundo sin
@@ -371,20 +371,44 @@ año y exige un Mac, y además choca con la GPL (ver «Decidido»).
      Chromium hace solo, en Firefox y en WebKit, sin perder el trabajo
      vectorial, que sigue siendo lo que se ve en reposo.
 
-### Siguientes pasos al retomarlo
+### Propuesta para que vaya bien en cualquier navegador (11-dic-2026)
 
-La medida ya está hecha (ver «Medido en la tablet»). Queda:
+Principio: **durante un gesto, el navegador solo debe mover píxeles, nunca
+rehacer la página**. Chromium lo consigue solo; en Firefox y en WebKit (iPad)
+hay que dárselo hecho. Plan por orden, cada paso medido con la batería de
+`scripts/perf/android/` en los tres motores:
 
-1. **Samsung**: que el autor diga qué gesto exacto va a saltos, y medirlo con
-   `scripts/perf/android/`.
-2. **Firefox**: un perfil con su perfilador durante el arrastre de una PiP,
-   para confirmar que el coste es rehacer la página entera. Si se confirma, la
-   prueba barata es ocultar (`visibility: hidden`) los paneles que la PiP no
-   necesita mientras dura el gesto, y volver a medir.
-3. Repetir la misma batería después de cada medida del `TODO.md` (matrices
-   prerrasterizadas, descarte de paneles fuera de pantalla) para ver cuánto
-   gana Firefox. Enlaza con la tarea pendiente «Añadir batería equivalente
-   manual para Firefox/Linux y comparar contra Chromium».
+1. **Diagnóstico (media jornada).** Perfil de Firefox mientras se arrastra una
+   PiP, que en escritorio Linux reproduce el problema. Y un experimento que lo
+   zanja sin perfilador: ocultar con `visibility: hidden` todos los paneles
+   menos la PiP mientras dura el gesto. Si Firefox sube a 50–60 fps, el coste
+   es la página entera y el camino está claro. Si no sube, el coste está en
+   el propio panel (sus SVG) o en el JS del gesto, y el plan cambia.
+2. **Aislar la PiP (barato, si el paso 1 lo confirma).** Que la ventana
+   flotante sea una capa independiente durante el gesto (`will-change:
+   transform` y `contain` en la PiP, solo mientras se mueve) y que los paneles
+   tapados o fuera de pantalla dejen de pintarse (`visibility: hidden` al
+   empezar el gesto, restaurados al soltar). No toca el aspecto en reposo. Se
+   puede aplicar a todos los motores o solo a los que lo necesiten.
+3. **Matrices a bitmap (lo estructural).** Los 8.442 pines son el bloque de
+   nodos más grande. Fondo prerrasterizado por matriz, DOM solo para los pines
+   puestos y detección del toque por coordenadas, como ya se hizo con los
+   mandos (aquello quitó unos 17.000 nodos). Ayuda a todos, también al iPad,
+   y es lo único que mueve el techo de 33 fps en reposo medido en escritorio.
+4. **Último recurso: un doble en bitmap durante el gesto.** Al empezar a
+   mover, sustituir el panel vivo por una imagen suya y volver al vector al
+   soltar. Solo si 2 y 3 no bastan, porque no hay forma nativa y barata de
+   fotografiar el DOM en el navegador.
+5. **Que no se vuelva a perder.** `npm run perf:ui` hoy solo usa Chromium:
+   añadir Firefox y WebKit (Playwright los trae) y fijar un mínimo por
+   motor, con un test que avise si un cambio lo baja. Enlaza con la tarea del
+   `TODO.md` «Añadir batería equivalente manual para Firefox/Linux y comparar
+   contra Chromium».
+
+Objetivo propuesto: **Firefox a 45 fps o más** en el zoom y el arrastre de
+PiP en la tablet, sin perder nitidez en reposo. Empaquetar (Electron,
+Capacitor) sigue siendo la forma de garantizar la experiencia; esto es para
+que la web no se quede atrás.
 
 ## Decisiones pendientes (del autor)
 

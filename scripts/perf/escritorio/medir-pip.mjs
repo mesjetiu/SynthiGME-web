@@ -32,7 +32,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../../..');
 const PUERTO_WEB = 8768;
 const PUERTO_BIDI = 9333;
-const URL_WEB = `http://127.0.0.1:${PUERTO_WEB}/docs/index.html?perf=1`;
+// Por defecto, lo publicado (docs/). Con WEB=src, el código sin compilar, para medir un cambio sin
+// regenerar docs/ (que es publicar).
+const URL_WEB = `http://127.0.0.1:${PUERTO_WEB}/${process.env.WEB === 'src' ? 'src' : 'docs'}/index.html?perf=1`;
 const VENTANA = { width: 1600, height: 1000 };
 const PANELES = ['panel-2', 'panel-5'];
 const DURACION_GESTO_MS = 1500;
@@ -114,20 +116,68 @@ window.__zoomPip = async (panelId, deltaY, ms) => {
 'ok';
 `;
 
-const jsPreparar = (panelId, aislado) => `(async () => {
+// Variantes: CSS que se inyecta antes de medir, para ver cuánto pesa cada parte de la página o
+// probar un arreglo sin tocar el código. Se eligen con MODOS=normal,aislado,… (por defecto, esos dos).
+const MODOS = {
+  normal: '',
+  // Paso 1 de ESTRATEGIA-PLATAFORMAS.md: solo la capa de las PiP.
+  aislado: '#viewportOuter{visibility:hidden!important} .pip-layer{visibility:visible}',
+  // El indicador de grabación, oculto con opacity:0, tiene dos animaciones infinitas.
+  'sin-grabacion': '.recording-overlay, .recording-overlay *{animation:none!important}',
+  // Lo que cambia la PiP al empezar a arrastrarla (sombra animada y opacidad).
+  'pip-sin-efectos': '.pip-container{transition:none!important; box-shadow:none!important; opacity:1!important}',
+  // Partes de la vista principal, ocultas una a una para ver cuánto pesan.
+  'sin-matrices-fondo': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix{visibility:hidden!important}',
+  'sin-fondos-svg': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .panel-inline-bg{visibility:hidden!important}',
+  'sin-modulos-fondo': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .synth-module{visibility:hidden!important}',
+  // Solo los pines puestos de las matrices de fondo: lo que daría un fondo de matriz pintado de una vez.
+  'pines-sueltos-ocultos': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix .pin-btn:not(.active){visibility:hidden!important}',
+  // Contención: que Firefox pueda tratar cada panel o cada matriz por separado.
+  'panel-contain': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > .panel{contain:layout paint style!important}',
+  'matriz-contain': '.recording-overlay, .recording-overlay *{animation:none!important} .matrix{contain:layout paint style!important}',
+  // Bloques grandes de la vista principal, uno a uno.
+  'sin-canvas-fondo': '.recording-overlay, .recording-overlay *{animation:none!important} #canvasBgLayer{visibility:hidden!important}',
+  'sin-panel-3': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > #panel-3{visibility:hidden!important}',
+  'sin-panel-salida': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > #panel-output{visibility:hidden!important}',
+  'sin-paneles-1-2-4': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > #panel-1, #viewportInner > #panel-2, #viewportInner > #panel-4{visibility:hidden!important}',
+  'solo-matrices': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > .panel:not(#panel-5):not(#panel-6), #canvasBgLayer{visibility:hidden!important}',
+  // Sin matrices y además otra parte: qué vendría después de arreglar las matrices.
+  'sin-matrices-ni-svg': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix{visibility:hidden!important} #viewportOuter .panel-inline-bg{visibility:hidden!important}',
+  'sin-matrices-ni-modulos': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix{visibility:hidden!important} #viewportOuter .synth-module{visibility:hidden!important}',
+  'sin-matrices-ni-svg-ni-modulos': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix{visibility:hidden!important} #viewportOuter .panel-inline-bg, #viewportOuter .synth-module{visibility:hidden!important}',
+  // Con display:none los nodos dejan de existir para el pintado (visibility:hidden los deja y
+  // Firefox los sigue recorriendo): estima lo que se ganaría quitándolos de verdad.
+  'matrices-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix{display:none!important}',
+  'pines-sueltos-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix .pin-btn:not(.active){display:none!important}',
+  'matrices-y-svg-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix, #viewportOuter .panel-inline-bg{display:none!important}',
+  // El modo de rendimiento que ya trae la app (body.render-performance).
+  rendimiento: '__clase:render-performance'
+};
+
+const jsPreparar = (panelId, modo) => `(async () => {
   window.__synthPipDebug.closeAll();
-  await new Promise(r => setTimeout(r, 400));
+  // Esperar a que acabe la animación de cierre: abrir encima de ella no abre nada.
+  for (let i = 0; i < 50 && document.querySelector('.pip-container'); i++) await new Promise(r => setTimeout(r, 100));
+  await new Promise(r => setTimeout(r, 300));
   document.getElementById('__aislar')?.remove();
+  document.body.classList.remove('render-performance');
   window.__synthPipDebug.open(${JSON.stringify(panelId)});
-  await new Promise(r => setTimeout(r, 1200));
-  const pip = document.querySelector('.pip-container[data-panel-id=${JSON.stringify(panelId)}]');
-  if (!pip) throw new Error('No se abrió la PiP de ${panelId}');
-  if (${aislado}) {
-    const s = document.createElement('style'); s.id = '__aislar';
-    s.textContent = '#viewportOuter{visibility:hidden!important} .pip-layer{visibility:visible}';
-    document.head.appendChild(s);
-    await new Promise(r => setTimeout(r, 500));
+  let pip = null;
+  for (let i = 0; i < 50 && !pip; i++) {
+    await new Promise(r => setTimeout(r, 100));
+    pip = document.querySelector('.pip-container[data-panel-id=${JSON.stringify(panelId)}]:not(.pip-container--animating)');
   }
+  if (!pip) throw new Error('No se abrió la PiP de ${panelId} en 5 s');
+  await new Promise(r => setTimeout(r, 700));
+  const css = ${JSON.stringify(MODOS[modo] ?? null)};
+  if (css === null) throw new Error('Modo desconocido: ${modo}');
+  if (css.startsWith('__clase:')) document.body.classList.add(css.slice(8));
+  else if (css) {
+    const s = document.createElement('style'); s.id = '__aislar';
+    s.textContent = css;
+    document.head.appendChild(s);
+  }
+  await new Promise(r => setTimeout(r, 500));
   const r = pip.getBoundingClientRect();
   return JSON.stringify({
     pip: { x: r.left, y: r.top, w: r.width, h: r.height },
@@ -141,6 +191,21 @@ const jsGesto = (expr) => `window.__medirFotogramas(() => ${expr}).then(r => JSO
 // ---------------------------------------------------------------------------------------------
 // Firefox por WebDriver BiDi
 
+// Con PERFIL_FIREFOX=<fichero.json>, Firefox arranca con su perfilador y lo vuelca al cerrarse. Se
+// abre en https://profiler.firefox.com («Load a profile from file»). Cada medida queda marcada con
+// performance.measure (pista «UserTiming») para encontrarla.
+function entornoPerfilador() {
+  if (!process.env.PERFIL_FIREFOX) return {};
+  return {
+    MOZ_PROFILER_STARTUP: '1',
+    MOZ_PROFILER_SHUTDOWN: path.resolve(process.env.PERFIL_FIREFOX),
+    MOZ_PROFILER_STARTUP_INTERVAL: '1',
+    MOZ_PROFILER_STARTUP_ENTRIES: '134217728',
+    MOZ_PROFILER_STARTUP_FILTERS: 'GeckoMain,Compositor,Renderer,RenderBackend,SceneBuilder,WRWorker,WRSceneBuilder,Paint',
+    MOZ_PROFILER_STARTUP_FEATURES: 'js,stackwalk,cpu,markers,screenshots'
+  };
+}
+
 class FirefoxBidi {
   async abrir() {
     this.perfil = path.join(os.homedir(), 'trabajo/SynthiGME-web/firefox-perfil');
@@ -153,11 +218,16 @@ class FirefoxBidi {
       'user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);',
       'user_pref("browser.startup.homepage_override.mstone", "ignore");',
       'user_pref("browser.tabs.warnOnClose", false);',
+      // Preferencias extra para experimentos: FIREFOX_PREFS='nombre=valor;nombre=valor'.
+      ...(process.env.FIREFOX_PREFS || '').split(';').filter(Boolean).map((par) => {
+        const [k, v] = par.split('=');
+        return `user_pref(${JSON.stringify(k.trim())}, ${/^(true|false|-?\d+)$/.test(v.trim()) ? v.trim() : JSON.stringify(v.trim())});`;
+      }),
       ''
     ].join('\n'));
     this.proc = spawn('firefox', ['--new-instance', '--profile', this.perfil,
       `--remote-debugging-port=${PUERTO_BIDI}`, `--width=${VENTANA.width}`, `--height=${VENTANA.height + 90}`, 'about:blank'],
-    { stdio: ['ignore', 'ignore', 'pipe'] });
+    { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, ...entornoPerfilador() } });
     this.proc.stderr.on('data', () => {});
     const inicio = Date.now();
     while (true) {
@@ -211,8 +281,13 @@ class FirefoxBidi {
   async cerrar() {
     try { await this.enviar('browser.close', {}); } catch { /* se cierra solo */ }
     try { this.ws.close(); } catch { /* nada */ }
-    await espera(1000);
-    if (this.proc && this.proc.exitCode === null) this.proc.kill('SIGTERM');
+    // Con el perfilador, Firefox tarda en salir porque vuelca el perfil: se le deja hasta 2 min.
+    const limite = Date.now() + (process.env.PERFIL_FIREFOX ? 120000 : 1000);
+    while (this.proc.exitCode === null && Date.now() < limite) await espera(250);
+    if (this.proc.exitCode === null) {
+      if (process.env.PERFIL_FIREFOX) console.error('Firefox no salió a tiempo: el perfil puede no estar completo');
+      this.proc.kill('SIGTERM');
+    }
     await espera(500);
     await fs.rm(this.perfil, { recursive: true, force: true });
   }
@@ -258,19 +333,30 @@ async function ronda(nav, repeticiones, filas) {
   await espera(2500);
   const dialogo = await nav.evaluar(`document.querySelector('.confirm-dialog-overlay--visible')?.innerText?.slice(0, 120) ?? ''`);
   if (dialogo) throw new Error(`Hay un diálogo abierto encima de la página: «${dialogo}»`);
-  const medir = async (expr) => JSON.parse(await nav.evaluar(jsGesto(expr)));
+  let n = 0;
+  const medir = async (expr) => {
+    const marca = `medida-${++n}`;
+    await nav.evaluar(`performance.mark('${marca}') && 'ok'`);
+    const r = JSON.parse(await nav.evaluar(jsGesto(expr)));
+    await nav.evaluar(`performance.measure('${marca}: ' + ${JSON.stringify(expr.slice(0, 60))}, '${marca}') && 'ok'`);
+    return r;
+  };
 
   const reposo = await medir('new Promise(r => setTimeout(() => r({}), 2000))');
   console.log(`${nav.version}  reposo sin PiP: ${reposo.fps} fps`);
   filas.push({ navegador: nav.version, panel: '-', modo: 'normal', gesto: 'reposo', rep: 1, ...reposo });
 
   const D = DURACION_GESTO_MS;
-  for (const aislado of [false, true]) {
-    for (const panel of PANELES) {
-      const info = JSON.parse(await nav.evaluar(jsPreparar(panel, aislado)));
-      const modo = aislado ? 'aislado' : 'normal';
+  const modos = (process.env.MODOS || 'normal,aislado').split(',');
+  const paneles = process.env.PANELES ? process.env.PANELES.split(',') : PANELES;
+  for (const modo of modos) {
+    for (const panel of paneles) {
+      const info = JSON.parse(await nav.evaluar(jsPreparar(panel, modo)));
       console.log(`  ${panel} ${modo}: PiP ${Math.round(info.pip.w)}×${Math.round(info.pip.h)} en (${Math.round(info.pip.x)}, ${Math.round(info.pip.y)}), ${info.nodos} nodos, dpr ${info.dpr}, ventana ${info.ventana.join('×')}`);
       const p = JSON.stringify(panel);
+      const quieto = await medir('new Promise(r => setTimeout(() => r({}), 2000))');
+      filas.push({ navegador: nav.version, panel, modo, gesto: 'reposo-pip', rep: 1, ...quieto });
+      console.log(`    reposo con la PiP: ${quieto.fps} fps`);
       for (let rep = 1; rep <= repeticiones; rep++) {
         // Arrastre: 1,5 s hacia abajo a la derecha y 1,5 s de vuelta, como en la tablet.
         const a1 = await medir(`window.__arrastrarPip(${p}, 500, 250, ${D})`);
@@ -291,7 +377,7 @@ async function ronda(nav, repeticiones, filas) {
       }
     }
   }
-  await nav.evaluar(`(() => { document.getElementById('__aislar')?.remove(); window.__synthPipDebug.closeAll(); return 'ok'; })()`);
+  await nav.evaluar(`(() => { document.getElementById('__aislar')?.remove(); document.body.classList.remove('render-performance'); window.__synthPipDebug.closeAll(); return 'ok'; })()`);
 }
 
 function arrancarServidor() {

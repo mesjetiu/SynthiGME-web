@@ -386,6 +386,63 @@ Lo que dice:
   en el navegador lento. Y en el modo sin marco la cabecera de la PiP está
   oculta: el arrastre se hace con el botón central sobre el contenido.
 
+### Dónde se va el tiempo en Firefox (11-dic-2026)
+
+Perfil de Firefox (su perfilador integrado, `PERFIL_FIREFOX=` en el medidor) y
+una tanda de variantes con CSS inyectado (`MODOS=` en el medidor), todo en el
+mismo equipo que «Medido en escritorio». Las cifras absolutas de esta tanda
+salen algo más bajas que las de arriba (el equipo estaba más cargado); lo que
+cuenta es la comparación entre variantes, medidas seguidas.
+
+**Lo que dice el perfil.** Al arrastrar la PiP, el 86 % del hilo de la página
+se va en pintar: unos 40 ms por fotograma, la mitad construyendo la lista de
+dibujo desde la raíz de la página y casi un tercio pasándola a WebRender. Es
+la página entera en cada fotograma. Con la lista de dibujo conservada
+desactivada (`layout.display-list.retain=false`) o con el límite de
+reconstrucción parcial subido, da lo mismo: en este caso Firefox no
+aprovecha el pintado parcial, y por ahí no hay atajo.
+
+**El repintado en reposo era el indicador de grabación.** Oculto con
+`opacity: 0`, tenía dos animaciones infinitas, una de ellas sobre un
+`box-shadow`, que obligaban a pintar la escena unas 5 veces por segundo sin
+tocar nada (los 11 fotogramas por segundo en reposo de Chrome en la tablet,
+los 45–50 de `requestAnimationFrame` de Firefox). **Arreglado**: las
+animaciones solo corren grabando y el indicador oculto queda fuera del pintado
+(test `tests/ui/recordingOverlayReposo.test.js`). Firefox en reposo pasa a 60.
+
+**Qué parte de la página pesa.** Arrastre y zoom de la PiP del panel 2,
+mediana de 4 medidas:
+
+| Qué se quita de la vista principal | Arrastre | Zoom |
+|---|---|---|
+| nada | 22 fps | 21 fps |
+| la sombra y la transición de la PiP al moverla | 21 | 20 |
+| el canvas de fondo, el panel 3, el de salida o los paneles 1, 2 y 4 (uno a uno) | 19–23 | 19–22 |
+| los fondos SVG, o los módulos (uno a uno) | 21–22 | 20 |
+| el modo de rendimiento de la app (`render-performance`) | 21 | 20 |
+| `contain` en cada panel o en cada matriz | 20–21 | 20 |
+| **todo menos las dos matrices** | 21 | 22 |
+| los pines sin puntear (`display: none`) | 30 | 32 |
+| las matrices enteras (`display: none`) | 37 | 37 |
+| **las matrices y los fondos SVG de los paneles** (`display: none`) | **50** | **46** |
+| todo (aislado) | 48 | 41 |
+
+Lo que dice:
+
+- **Las matrices son el grueso**: con solo ellas a la vista va tan lento como
+  con todo. Son el 58 % de los nodos de la página (17.264 de unos 30.000):
+  cada pin es un `<button>` nativo con borde redondo, más su celda.
+- **Matrices y fondos SVG juntos son todo el problema**: sin ellos se llega
+  al nivel de «sin nada detrás». Los fondos van como SVG dentro del HTML
+  (`injectInlinePanelSvgBackground`), unos 6.000 nodos; los de las matrices
+  (paneles 5 y 6) son unos 2.100 nodos cada uno y casi sin texto.
+- `visibility: hidden` engaña: los nodos ocultos así se siguen recorriendo, y
+  ocultar los fondos o los módulos no daba nada. Quitarlos (`display: none`)
+  es lo que estima lo que se ganaría de verdad.
+- Ocultar durante el gesto lo que está a la vista (el paso 2 de antes) no es
+  aceptable: se vería desaparecer la página. Lo que funciona es que la página
+  pese menos siempre.
+
 ### Si se empaqueta, ¿se asegura el motor de Chrome?
 
 | Plataforma | Envoltorio | Motor | ¿Experiencia de Chrome? |
@@ -437,22 +494,23 @@ hay que dárselo hecho. Plan por orden, cada paso medido con la batería de
    a 58 fps con el panel 2 y de 25 a 40 con la matriz.** La mayor parte del
    coste es la página entera, y la matriz pesa además por sí misma; ver
    «Medido en escritorio».
-   Falta el perfil de Firefox, que ya no decide el camino.
-2. **Aislar la PiP (barato, si el paso 1 lo confirma).** Que la ventana
-   flotante sea una capa independiente durante el gesto (`will-change:
-   transform` y `contain` en la PiP, solo mientras se mueve) y que los paneles
-   tapados o fuera de pantalla dejen de pintarse (`visibility: hidden` al
-   empezar el gesto, restaurados al soltar). No toca el aspecto en reposo. Se
-   puede aplicar a todos los motores o solo a los que lo necesiten.
-3. **Matrices a bitmap (lo estructural).** Los 8.442 pines son el bloque de
-   nodos más grande. Fondo prerrasterizado por matriz, DOM solo para los pines
-   puestos y detección del toque por coordenadas, como ya se hizo con los
-   mandos (aquello quitó unos 17.000 nodos). Ayuda a todos, también al iPad,
-   y es lo único que mueve el techo de 33 fps en reposo medido en escritorio.
-4. **Último recurso: un doble en bitmap durante el gesto.** Al empezar a
-   mover, sustituir el panel vivo por una imagen suya y volver al vector al
-   soltar. Solo si 2 y 3 no bastan, porque no hay forma nativa y barata de
-   fotografiar el DOM en el navegador.
+   Perfil y variantes hechos: ver «Dónde se va el tiempo en Firefox».
+2. **Quitar el repintado en reposo. Hecho (11-dic-2026):** era el indicador
+   de grabación; Firefox en reposo pasa a 60 fps.
+3. **Matrices ligeras (lo estructural, lo que más pesa).** La rejilla de pines
+   sin puntear, pintada de una vez (canvas o imagen); DOM solo para los pines
+   puestos, y la detección del toque, el tooltip y el teclado por
+   coordenadas, como ya se hizo con los mandos (aquello quitó unos 17.000
+   nodos). Estimado en escritorio: de 22 a 30–37 fps arrastrando una PiP, y
+   la PiP de la propia matriz deja de pesar. Ayuda a todos los motores,
+   también al iPad.
+4. **Fondos de panel como imagen, no como SVG dentro del HTML.** Un `<img>` (o
+   fondo CSS) con el SVG se rasteriza aparte y sigue siendo vectorial al hacer
+   zoom. El obstáculo son los rótulos: en una imagen no se pueden usar las
+   fuentes de la página, así que hay que pasar el texto a trazos o incrustar
+   la fuente. Por los fondos de las matrices (paneles 5 y 6, casi sin texto)
+   es por donde empezar. Con el paso 3: estimado 46–50 fps, el nivel de «sin
+   nada detrás».
 5. **Que no se vuelva a perder.** `npm run perf:ui` hoy solo usa Chromium:
    añadir Firefox y WebKit (Playwright los trae) y fijar un mínimo por
    motor, con un test que avise si un cambio lo baja. Enlaza con la tarea del

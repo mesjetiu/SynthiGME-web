@@ -14,9 +14,9 @@ mientras se mueve una ventana PiP, en Firefox y en Chromium.
 - Contesta que no al diálogo de los informes antes de medir (el perfil nuevo lo haría salir encima
   de todo) y se para si queda algún diálogo abierto.
 
-Por cada navegador: 2 s de reposo y, con la PiP de los paneles 2 y 5 (matriz), un arrastre de la
-ventana (1,5 s de ida y 1,5 s de vuelta) y un zoom con Ctrl+rueda (acercar a ×2,2 y volver, 1,5 s
-cada uno). Los fotogramas se cuentan con `requestAnimationFrame`.
+Por cada navegador: 2 s de reposo y, con la PiP de los paneles 2 y 5 (matriz), 2 s de reposo con la
+PiP, un arrastre de la ventana (1,5 s de ida y 1,5 s de vuelta) y un zoom con Ctrl+rueda (acercar a
+×2,2 y volver, 1,5 s cada uno). Los fotogramas se cuentan con `requestAnimationFrame`.
 
 **El gesto se genera dentro de la página**, a 125 Hz y por reloj, como los gestos táctiles de la
 tablet. La entrada por WebDriver no vale aquí: espera a que el navegador procese cada movimiento,
@@ -24,15 +24,25 @@ así que el gesto se alarga justo en el navegador que va peor. El arrastre va co
 sobre el contenido de la PiP, porque en el modo sin marco la cabecera está oculta. Cada medida
 comprueba que la PiP se ha movido y ha cambiado de tamaño; si no, el medidor falla.
 
-Cada caso se mide dos veces:
+## Opciones (variables de entorno)
 
-- **normal**: la página tal cual;
-- **aislado**: la vista principal (`#viewportOuter`) oculta con `visibility: hidden` y solo la capa
-  de las PiP visible. Es el experimento del paso 1 de `ESTRATEGIA-PLATAFORMAS.md`: si así sube
-  mucho, el coste está en la página entera y no en el panel que se mueve.
+- `MODOS=normal,aislado,…`: variantes de la página, cada una un CSS que se inyecta antes de medir
+  (la lista, en `MODOS` dentro del script). `normal` es la página tal cual; `aislado` oculta toda la
+  vista principal y deja solo la capa de las PiP; las demás quitan una parte (las matrices, los
+  fondos SVG…) para ver cuánto pesa. Para estimar lo que se ganaría quitando algo de verdad, usar
+  `display: none` (las variantes `…-fuera`): con `visibility: hidden` Firefox sigue recorriendo los
+  nodos y engaña.
+- `PANELES=panel-2,panel-5`: qué PiP se miden.
+- `WEB=src`: medir el código sin compilar en vez de `docs/`, para probar un cambio sin regenerar
+  `docs/` (que es publicar).
+- `PERFIL_FIREFOX=ruta.json`: Firefox arranca con su perfilador y lo vuelca al cerrarse (más de
+  100 MB). Cada medida queda marcada con `performance.measure`. Se abre en
+  <https://profiler.firefox.com> o se resume con `leer-perfil.py ruta.json [medida-N: …]`, que
+  reparte el tiempo de cada medida entre pintado, estilos, funciones y los hilos de WebRender.
+- `FIREFOX_PREFS='nombre=valor;…'`: preferencias de Firefox para experimentar.
 
 Resultados: una fila por medida en `resultados-AAAA-MM-DD.csv`; el análisis, en
-`ESTRATEGIA-PLATAFORMAS.md` («Medido en escritorio»).
+`ESTRATEGIA-PLATAFORMAS.md` («Medido en escritorio» y «Dónde se va el tiempo en Firefox»).
 
 Abre ventanas de verdad: no tocarlas mientras mide. El techo lo pone la pantalla (60 Hz en el equipo
 donde se midió).

@@ -1,7 +1,8 @@
 # El pupitre como imagen, con la textura de las fotos — cuaderno de trabajo
 
 > **Antes de seguir con el pupitre: las proporciones reales de cada panel**
-> (fase A hecha: ver «Fase A: resultado»; **fase B decidida, por hacer**: ver
+> (fase A hecha; fase B a medias, **parada por la revisión de Carlos**: ver
+> «Revisión: lo medido»; antes,
 > «Fase B: decidido y plan»).
 > (encargo de Carlos, 12-dic-2026). Ver «Encargo nuevo», más abajo.
 
@@ -497,6 +498,82 @@ las placas:
 Hecho hasta aquí (en código, con tests y referencias): alto por panel,
 matrices a 760 × 722 y panel 7 a 760 × 814 (arriba). Si la revisión cambia
 el margen de abajo del 7, se cambia `altos` y el alto de P7.
+
+#### Revisión: lo medido (12-dic-2026, conversación de relevo; a medias)
+
+Herramientas nuevas en `design/mueble/foto/`: `armario.py` (foto 00
+enderezada por las cuatro placas de arriba, con distorsión del objetivo k1 ≈
+0,04; rms 7 px: vale para ver, no para medir al px), `alrededor.py` (cada
+foto de cerca enderezada por su placa, 760 de ancho, y perfiles de color
+madera / negro / crema alrededor: medida local, ±3 px), `superponer_mueble.py`
++ `rasterizar_svg.mjs` (foto enderezada con la geometría de la web encima, y
+la web plana debajo). Entregado a Carlos en `synthi-proporciones/revision/`.
+`casar_todos.py` ya usa el alto propio de cada captura (722, 814).
+
+**Fase B comprobada** (`casar_todos.py` contra las capturas nuevas):
+matrices estira 0,999 / 1,003 y 7 0,995; recorta ≤ 0,005 en todos los lados.
+Márgenes real (web), fracción de 760: matriz 5 ab 0,010 (0,011); matriz 6 ab
+0,009 (0,009); 7 arr 0,086 (0,087), ab 0,049 (0,049), izq 0,051 (0,047), der
+0,052 (0,051). Paneles 1–4, como en la tabla de la fase A.
+
+**Margen de abajo del 7, otra medida** (foto 10, casi frontal): de la línea
+de abajo del recuadro al filo de la placa, 75 px de foto, lo mismo que el
+lateral izquierdo (76): **≈ 38–40 px de la web, igual que los laterales**. La
+web tiene 37,5. El margen está bien; lo que no está bien es cómo se coloca el
+7 en el pupitre (abajo).
+
+**Armario (paneles 1–4)**, local, px de la web:
+
+| Pieza | Real (foto) | Web | Origen en la web |
+|---|---|---|---|
+| Hueco entre placas | 78 (03), 79–86 (07) | 80 | estimado, bien |
+| …madera / canal / madera | 19–27 / 30–33 / 15–27, más una rendija oscura 4–8 junto a una placa | 22 / 36 / 22 | estimado; el canal real algo más estrecho |
+| Costado (cara de delante) | ≈ 31 a la altura de la placa 1 (03), se ensancha al bajar | 57 | estimado |
+| Entre costado y placa 1 | canal negro 32 + madera 18 + rendija 4 (03; la 12 lo confirma en la regleta) | nada | **falta** |
+| Tapa (cara de delante) | 32–34 (03, 04, 14) | 34 | estimado, bien |
+| Franja negra sobre las placas | 53–63 (04, 14, 03) | 46 | estimado, corto |
+| Riel bajo las placas | ≈ 55–60 (00 enderezada) | 44 | estimado, corto |
+
+**Regleta de jacks**: bajo cada panel, **una placa crema que llena el hueco
+de separador a separador**, sin marco oscuro alrededor; los separadores
+madera–canal–madera **bajan enteros** (00, 08, 12, 13). La web la dibuja
+como placa pequeña metida en una bahía oscura (26 px a los lados, 22 arriba,
+sombra): **inventado**. Está muy hundida: en la 00 sale encogida a 0,854
+respecto al plano de las placas (≈ 430 px de la web, ~25 cm), por eso en la
+foto sus juntas no caen bajo los separadores de arriba. Lo impreso (recuadros,
+XLR, rótulos) se dibujó a ojo: **no casa con las fotos** (Carlos lo ve igual);
+hay que medirlo en su plano (dividir por 0,854 en la 00 enderezada, o las
+fotos de cerca 05, 06, 08, 12, 13, 15, 17, 18). Si es una sola chapa detrás de
+los separadores, las fotos no lo dicen.
+
+**Pupitre** (00 enderezada por la matriz 6 a 760 × 722; 02, 10 y 11):
+
+- **Entre la matriz 6 y el 7 no hay listón**: solo una rendija oscura de 3–6
+  px (02, 10, 00). El separador de la web ahí es **inventado**.
+- **El 7 es más estrecho que la matriz**: el paso de los pines de la 6,
+  medido en la foto 11 enderezada por el 7 (760 de ancho), sale 9,84 en los
+  dos ejes, contra 9,10 en una matriz de 760: **ancho del 7 ≈ 0,925 × el de
+  la matriz** (≈ 703 px si la matriz mide 760). La 00 da lo mismo por otro
+  camino (694–705). Las proporciones de cada placa (fase A) no cambian; lo que
+  cambia es el tamaño relativo.
+- **El 7 está enrasado abajo con las matrices** (foto 10: filos a 2 px de
+  foto, tornillos a la misma altura) y **sobresale ≈ 15 px por arriba** (02 y
+  00). La web los alinea por arriba y el 7 cuelga 92 px por debajo.
+- **Cuero del centro ≈ 572 px** (de la matriz 5 a la 6, unidades de
+  matriz; 00), no 760 + dos juntas de 80 (920 en total). Las juntas grises a
+  los lados del cuero: **inventadas** (la 00 no las enseña).
+- **Matriz 5**: a su izquierda, un listón de madera de ≈ 26 y una rendija de
+  4 (16); arriba, la barra negra del fondo del pupitre (≈ 86).
+- **Lo que las fotos no dan**: el ancho de las placas del pupitre respecto
+  a las de arriba (planos distintos; los capuchones de los mandos dan ±5 %,
+  no sirven: azul 28,4 en el 1 y en el 7, amarillo 31,8 y 29,2). Hace falta
+  **una cinta métrica**: ancho de una placa de arriba, de una matriz y del 7, y
+  del cuero.
+
+Sin medir aún (siguiente conversación): paneles 3 y 4 línea a línea (estaba
+empezando `lineas.py`: y de cada línea impresa larga, foto contra web, y su
+recta y = a·y_web + b); lo impreso de la regleta en su plano; bandeja y
+reposabrazos.
 
 ## Siguiente (en orden, tras las fases A y B)
 

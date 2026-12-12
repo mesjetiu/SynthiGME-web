@@ -722,6 +722,65 @@ CSV de la investigación: `resultados-2026-12-12-mueble-variantes.csv`,
 `-mueble-variantes-2`, `-mueble-filtros`, `-mueble-filtros-2` y
 `-plana-filtros`.
 
+#### Arreglo 1 hecho: interruptores sin filtros vivos (12-dic-2026)
+
+Aprobado por Carlos y hecho en la rama `interruptores-sin-filtros`. Cada
+interruptor (canales de salida, rango de los osciladores, secuenciador) ya
+no inserta `toggle-switch.svg` en línea: son dos `<img>`, la tuerca
+(`toggle-switch-base.svg`) y la palanca (`toggle-switch-lever.svg`), cada
+una con su sombra dentro del SVG, que el navegador rasteriza una vez
+(`ui/toggleSwitchGraphic.js`). Las dos piezas salen de
+`design/knobs/toggle-switch.svg` con `scripts/tools/split-toggle-svg.mjs`, y
+un test comprueba que están al día. La palanca abajo se voltea en CSS
+alrededor del centro de la imagen (y = 100 del viewBox), que es lo mismo que
+el `translate(0,200) scale(1,-1)` de antes, sombra incluida. La API de los
+módulos no cambia. `visual:compare`: la imagen solo cambia en el suavizado
+de algunos bordes (0,5 % de píxeles en los paneles 3 y de salida); la
+geometría, porque el `<svg>` pasa a ser dos `<img>`. Referencia actualizada.
+
+Misma máquina y método (Xvfb, **sin GPU**: sirve para comparar antes y
+después, no con la tablet), `WEB=src`, `MODOS=normal`, mediana de 3 pasadas,
+fps arrastre / zoom de la página entera. CSV:
+`resultados-2026-12-12-interruptores-antes`, `-despues` y `-fuera`.
+
+| Navegador | Vista | PiP | Antes | Después |
+|---|---|---|---|---|
+| Firefox | mueble | panel 2 | 15,7 / 15,3 | **19,5 / 17,3** |
+| Firefox | mueble | panel 5 | 16,6 / 17,5 | **19,0 / 18,9** |
+| Firefox | plana | panel 2 | 37,6 / 31,9 | 35,1 / 30,8 |
+| Firefox | plana | panel 5 | 56,9 / 44,9 | 55,1 / 47,4 |
+| Chromium | mueble | panel 2 | 34,3 / 34,4 | 34,2 / 33,7 |
+| Chromium | mueble | panel 5 | 34,4 / 37,1 | 35,9 / 38,8 |
+| Chromium | plana | panel 2 | 59,4 / 58,2 | 59,7 / 53,1 |
+| Chromium | plana | panel 5 | 59,7 / 58,7 | 60,0 / 58,2 |
+
+- **Firefox en el mueble gana 2–4 fps** (de 16–17 a 19), algo menos que los
+  +5 que daba anular los filtros con CSS (`sin-filtros-svg`, de 17,4 a
+  21,8). En la vista plana y en Chromium, lo mismo que antes dentro del
+  ruido de esta máquina (±2–3; el zoom de Chromium plana, panel 2, sube y
+  baja de una pasada a otra).
+- **Los interruptores ya no pesan**: quitarlos del todo
+  (`MODOS=interruptores-fuera`, Firefox, mueble, panel 2) da 17,5 / 16,6,
+  frente a 18,4 / 17,6 con ellos en la misma tanda. Lo que queda hasta los
+  ~27 del pupitre plano es el raster del resto del pupitre bajo la
+  perspectiva (arreglo 3) y la sombra del marco de la PiP (arreglo 2).
+- Cada interruptor pasa de un SVG en línea de 106 elementos (con dos
+  `<filter>`) a dos `<img>`.
+
+`npm run perf:ui -- ambos --comprobar` sobre `docs/` compilado: todo por
+encima del mínimo. Firefox: arrastre / zoom de la PiP del panel 1, 53,8 /
+13,4; del panel 5, 54,4 / 14,7 (los anotados en `minimos.mjs` eran 52,5 /
+11–12,7 y 51–53 / 11,3–12,8). Chromium, tres pasadas: panel 1, 47,6–50,1 /
+14,1–19,5; panel 5, 56,7–59,1 / 39,6–42,2. El zoom del panel 5 queda por
+debajo de los 46–48 anotados, pero la web de antes, medida dos veces a
+continuación en la misma máquina, da lo mismo (57,7 / 39,6–42,2): es el
+ruido de hoy, no el cambio.
+
+**Qué probar en la tablet**: en Firefox, la vista de mueble, arrastrando y
+haciendo zoom en una PiP encima del pupitre; y que los interruptores (rango
+de los osciladores, power de los canales de salida, secuenciador) se vean
+igual, suban y bajen la palanca y tengan su sombra en las dos posiciones.
+
 ## Decisiones pendientes (del autor)
 
 - **Si se empaqueta para Android** (Capacitor, APK en GitHub) y si se

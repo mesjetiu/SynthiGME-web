@@ -168,9 +168,11 @@ def _normalizada(im):
     for j in range(0, w, b):
         for i in range(0, h, b):
             blanco[i:i + b, j:j + b] = np.percentile(g[max(0, i - b):i + 2 * b, max(0, j - b):j + 2 * b], 85)
-    k = np.ones(b) / b
-    blanco = np.apply_along_axis(lambda r: np.convolve(r, k, mode='same'), 1, blanco)
-    blanco = np.apply_along_axis(lambda r: np.convolve(r, k, mode='same'), 0, blanco)
+    # suavizado de caja; el núcleo, no más largo que la imagen (si no, 'same'
+    # devuelve el largo del núcleo y las tiras finas no casan)
+    kx, ky = np.ones(min(b, w)) / min(b, w), np.ones(min(b, h)) / min(b, h)
+    blanco = np.apply_along_axis(lambda r: np.convolve(r, kx, mode='same'), 1, blanco)
+    blanco = np.apply_along_axis(lambda r: np.convolve(r, ky, mode='same'), 0, blanco)
     return g / np.maximum(blanco, 1)
 
 
@@ -292,6 +294,42 @@ def _conectores(sub, r0, X, Y, x4, umbral=0.55):
             out.append((X(a - 0.5), Y(r0 + y0 - 0.5), X(b - 0.5), Y(r0 + y1 - 0.5)))
     return out
 
+def manchas(F, caja, umbral=0.45, minimo=4.0, x4=X4, claras=False):
+    """Manchas oscuras (o claras, con claras=True) dentro de una caja (x0, y0, x1,
+    y1) de px de la web: componentes conexas de la imagen normalizada, con su
+    rectángulo (x0, y0, x1, y1), su centro de masas y su área en px² de la web.
+    Las de menos de minimo px² se tiran."""
+    im = F.imagen(caja, x4)
+    n = _normalizada(im)
+    m = (n > umbral) if claras else (n < umbral)
+    h, w = m.shape
+    vista = np.zeros_like(m)
+    out = []
+    for i0 in range(h):
+        for j0 in np.flatnonzero(m[i0] & ~vista[i0]):
+            if vista[i0, j0]:
+                continue
+            pila, pix = [(i0, j0)], []
+            vista[i0, j0] = True
+            while pila:
+                i, j = pila.pop()
+                pix.append((i, j))
+                for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                    if 0 <= a < h and 0 <= b < w and m[a, b] and not vista[a, b]:
+                        vista[a, b] = True
+                        pila.append((a, b))
+            area = len(pix) / x4 ** 2
+            if area < minimo:
+                continue
+            P = np.array(pix, float)
+            X = lambda c: caja[0] + (c + 0.5) / x4  # noqa: E731
+            Y = lambda r: caja[1] + (r + 0.5) / x4  # noqa: E731
+            out.append(dict(x0=X(P[:, 1].min() - 0.5), x1=X(P[:, 1].max() + 0.5),
+                            y0=Y(P[:, 0].min() - 0.5), y1=Y(P[:, 0].max() + 0.5),
+                            cx=X(P[:, 1].mean()), cy=Y(P[:, 0].mean()), area=area))
+    return sorted(out, key=lambda d: (d['cx'], d['cy']))
+
+
 def analizar(F, xl, xr, alto, margen=14, x4=X4, arriba=0.0):
     """Lo impreso de un recuadro (x de su raya izquierda y derecha, alto
     aproximado) en la foto F: rayas horizontales (y, grueso), rayas verticales
@@ -341,6 +379,15 @@ if __name__ == '__main__':
         for ren in rotulos(F, [float(v) for v in sys.argv[3].split(',')]):
             print('  '.join('[%.1f–%.1f w%.1f, y %.2f–%.2f h%.2f]' % (
                 t['x0'], t['x1'], t['x1'] - t['x0'], t['y0'], t['y1'], t['y1'] - t['y0']) for t in ren))
+        sys.exit()
+    if len(sys.argv) > 1 and sys.argv[1] == '--manchas':
+        # --manchas id x0,y0,x1,y1 [umbral [minimo [claras]]]
+        F = Foto(sys.argv[2], medidas00())
+        u = float(sys.argv[4]) if len(sys.argv) > 4 else 0.45
+        mn = float(sys.argv[5]) if len(sys.argv) > 5 else 4.0
+        for d in manchas(F, [float(v) for v in sys.argv[3].split(',')], u, mn, claras=len(sys.argv) > 6):
+            print('[%.1f %.1f %.1f %.1f | %.1f×%.1f] centro %.1f, %.1f  área %.0f' % (
+                d['x0'], d['y0'], d['x1'], d['y1'], d['x1'] - d['x0'], d['y1'] - d['y0'], d['cx'], d['cy'], d['area']))
         sys.exit()
     if len(sys.argv) > 1 and sys.argv[1] == '--analizar':
         m00 = medidas00()

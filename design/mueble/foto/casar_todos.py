@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Fase A del cuaderno module_research/mueble/pupitre-foto.md: casa cada panel
-# de la web (tests/visual/baseline/panel-N.png, 760 × 760) con su placa real
+# de la web (tests/visual/baseline/panel-N.png, 760 de ancho y su alto) con su placa real
 # enderezada (proporciones.py) y saca, por panel, cuánto recorta o añade la web
 # en cada lado y cuánto estira el contenido en vertical.
 #
@@ -31,9 +31,9 @@ CASOS = [
     ('panel 2', 'p2-00', 0.996, 'panel-2', (1, 1, 40, 40)),
     ('panel 3', 'p3-14', 1.002, 'panel-3', (1, 1, 40, 40)),
     ('panel 4', 'p4-04', 0.993, 'panel-4', (1, 1, 40, 40)),
-    ('matriz 5', 'p5-16', 0.879, 'panel-5', (1, 0.94, 37, 42)),
-    ('matriz 6', 'p6-02', 0.950, 'panel-6', (1, 0.94, 37, 42)),
-    ('panel 7', 'p7-11', 1.021, 'panel-output', (1, 0.95, 40, 100)),
+    ('matriz 5', 'p5-16', 0.879, 'panel-5', (1, 1, 40, 40)),
+    ('matriz 6', 'p6-02', 0.950, 'panel-6', (1, 1, 40, 40)),
+    ('panel 7', 'p7-11', 1.021, 'panel-output', (1, 1, 40, 40)),
 ]
 # Rectángulos que no son la placa entera: la placa entera, en alto/ancho.
 #  - matriz 5 (foto 16): la foto no enseña el borde de abajo; se toma el de la
@@ -74,13 +74,14 @@ def main(salida=None):
     for nombre, r in res.items():
         sx, sy, tx, ty = r['p']
         a = r['a']
-        rec = [ty - M, (M + 760 * a) - (ty + 760 * sy), tx - M, (M + 760) - (tx + 760 * sx)]
+        alto_web = r['web'].height  # 760, o el alto propio del panel tras la fase B (722, 814)
+        rec = [ty - M, (M + 760 * a) - (ty + alto_web * sy), tx - M, (M + 760) - (tx + 760 * sx)]
         filas, cols = externos(r['web'])
         marg = ''
         if filas and nombre != 'panel 2':  # en el 2, el osciloscopio no da líneas
             marg += 'arr %.3f (%.3f) ab %.3f (%.3f) ' % (
                 (ty + sy * filas[0] - M) / 760, filas[0] / 760,
-                (M + 760 * a - ty - sy * filas[1]) / 760, (760 - filas[1]) / 760)
+                (M + 760 * a - ty - sy * filas[1]) / 760, (alto_web - filas[1]) / 760)
         if cols:
             marg += 'izq %.3f (%.3f) der %.3f (%.3f)' % (
                 (tx + sx * cols[0] - M) / 760, cols[0] / 760,

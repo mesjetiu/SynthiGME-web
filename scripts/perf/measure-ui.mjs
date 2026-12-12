@@ -2,6 +2,8 @@ import fs from 'fs/promises';
 import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
+import { existsSync, readdirSync } from 'fs';
+import os from 'os';
 import { chromium } from 'playwright';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -10,6 +12,22 @@ const outputDir = path.join(rootDir, 'test-results/perf');
 const serverPort = 8767;
 const baseUrl = `http://127.0.0.1:${serverPort}/docs/index.html?perf=1`;
 const headless = process.env.PW_HEADLESS !== '0';
+// VISTA=plana|mueble fuerza la vista general (sin ella, la de por defecto)
+const vista = process.env.VISTA || null;
+
+// Chromium de Playwright: si la versión instalada no casa con la de la librería, se busca el
+// headless shell que haya en la caché (como tests/visual/capture.mjs), o se fuerza con PW_EXE.
+function findChromium() {
+  if (process.env.PW_EXE) return process.env.PW_EXE;
+  const cache = path.join(os.homedir(), '.cache/ms-playwright');
+  if (!existsSync(cache)) return undefined;
+  const shells = readdirSync(cache).filter(d => d.startsWith('chromium_headless_shell-')).sort().reverse();
+  for (const d of shells) {
+    const exe = path.join(cache, d, 'chrome-headless-shell-linux64/chrome-headless-shell');
+    if (existsSync(exe)) return exe;
+  }
+  return undefined;
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -227,6 +245,7 @@ async function main() {
 
     browser = await chromium.launch({
       headless,
+      executablePath: headless ? findChromium() : undefined,
       args: [
         '--disable-features=AudioServiceOutOfProcess',
         '--autoplay-policy=no-user-gesture-required'
@@ -237,6 +256,11 @@ async function main() {
       viewport: { width: 1600, height: 1000 },
       deviceScaleFactor: 1
     });
+    if (vista) {
+      await context.addInitScript((v) => {
+        try { localStorage.setItem('synthigme-vista-general', v); } catch {}
+      }, vista);
+    }
     const page = await context.newPage();
     const client = await context.newCDPSession(page);
     await client.send('Performance.enable');
@@ -291,6 +315,7 @@ async function main() {
       platform: process.platform,
       browser: 'chromium',
       headless,
+      vista: vista || 'por defecto',
       url: baseUrl,
       baselineSnapshot,
       scenarios: scenarioResults,

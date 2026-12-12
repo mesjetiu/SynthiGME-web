@@ -686,6 +686,19 @@ placa (a sacar de las fotos ya enderezadas), el tamaño exacto de los rótulos
   recuadro por encima del recuadro; en la 15, 1,20; en la 00, 0,69). Propuesta:
   lo de la 00, que es la vista de conjunto.
 
+**Respuestas de Carlos (12-dic-2026)**:
+
+1. **Placas 3 y 4**: «quizás llevas razón tú». Hay separador entre ellas, como
+   en la foto 00, y se dibuja igual que los demás. Lo que no es así son los
+   recuadros que la web parte en dos (INPUT AMPLIFIERS + MIC AMP; SEND TO /
+   RETURN FROM DEVICE).
+2. **Etiquetas pegadas**: solo se dibuja la del **Gabinete de Música
+   Electroacústica (1983–2006)**. Ni la amarilla de Eastpoint, ni «KEYBOARD
+   B», ni la cinta escrita a mano del DOUBLE KEYBOARD.
+3. **Cuánta placa se ve por arriba**: «hazlo lo más realista que puedas,
+   dedúcelo tú». Lo decido yo y lo explico abajo («Regleta: lo que se ve por
+   arriba»).
+
 Siguiente, con lo ya hecho (`regleta.py`, `regleta00.py`; fotos enderezadas
 con `python3 regleta.py --enderezar <id> salida.png`, `K1=0` en las de cerca):
 

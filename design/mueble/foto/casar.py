@@ -38,13 +38,15 @@ def ncc(a, b):
     return float((a * b).sum() / np.sqrt((a * a).sum() * (b * b).sum() + 1e-12))
 
 
-def _nm(fun, x0, paso, it=400):
+def _nm(fun, x0, paso, it=400, tol=1e-6):
     n = len(x0); S = [np.array(x0, float)]
     for i in range(n):
         x = np.array(x0, float); x[i] += paso[i]; S.append(x)
     F = [fun(x) for x in S]
     for _ in range(it):
         o = np.argsort(F); S = [S[i] for i in o]; F = [F[i] for i in o]
+        if F[-1] - F[0] < tol:  # el símplex ya no mejora: parar
+            break
         c = np.mean(S[:-1], 0); xr = c + (c - S[-1]); fr = fun(xr)
         if fr < F[0]:
             xe = c + 2 * (c - S[-1]); fe = fun(xe)
@@ -69,10 +71,15 @@ def casar(web, foto, p0, region=None):
         m[y0:y1, x0:x1] = tf[y0:y1, x0:x1]; tf = m
     # primero, borroso (para que la búsqueda no se quede en un mínimo local)
     def borroso(t, r):
-        k = np.ones(2 * r + 1) / (2 * r + 1)
+        # caja de 2r+1 en cada eje con sumas acumuladas (igual que convolve
+        # 'same' con ceros fuera), mucho más rápido que apply_along_axis
         t = np.nan_to_num(t)
-        t = np.apply_along_axis(lambda v: np.convolve(v, k, 'same'), 0, t)
-        return np.apply_along_axis(lambda v: np.convolve(v, k, 'same'), 1, t)
+        for eje in (0, 1):
+            c = np.cumsum(np.pad(t, [(r + 1, r) if e == eje else (0, 0) for e in (0, 1)]), axis=eje)
+            n = t.shape[eje]
+            t = (np.take(c, range(2 * r + 1, 2 * r + 1 + n), axis=eje) -
+                 np.take(c, range(0, n), axis=eje)) / (2 * r + 1)
+        return t
     p = np.array(p0, float)
     for r, paso in ((4, (0.02, 0.02, 8, 8)), (1, (0.005, 0.005, 2, 2)), (0, (0.002, 0.002, 0.5, 0.5))):
         a = borroso(tw, r) if r else tw
@@ -81,3 +88,25 @@ def casar(web, foto, p0, region=None):
             b[np.isnan(tf)] = np.nan
         p, v = _nm(lambda q: -ncc(_muestrear(a, q, b.shape), b), p, paso)
     return p, -v
+
+
+def superponer(web, foto, p, placa=None, escala=1):
+    """Superposición para mirarla: la foto enderezada en gris, los trazos de la
+    web llevados encima con p en rojo, el marco de la web en cian y la placa
+    real (caja [x0, y0, x1, y1]) en amarillo."""
+    from PIL import ImageDraw
+    g = np.asarray(foto.convert('L')).astype(float)
+    t = _muestrear(trazos(web), p, g.shape)
+    t = np.clip(np.nan_to_num(t) / 4, 0, 1)
+    base = 0.75 * g
+    rgb = np.stack([base + (255 - base) * t, base * (1 - t), base * (1 - t)], -1)
+    im = Image.fromarray(rgb.clip(0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    sx, sy, tx, ty = p
+    w, h = web.size
+    d.rectangle([tx, ty, tx + sx * w, ty + sy * h], outline=(0, 255, 255), width=2)
+    if placa is not None:
+        d.rectangle(list(placa), outline=(255, 255, 0), width=2)
+    if escala != 1:
+        im = im.resize((int(im.width * escala), int(im.height * escala)), Image.LANCZOS)
+    return im

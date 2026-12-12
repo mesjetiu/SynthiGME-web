@@ -1,6 +1,7 @@
 # El pupitre como imagen, con la textura de las fotos — cuaderno de trabajo
 
 > **Antes de seguir con el pupitre: las proporciones reales de cada panel**
+> (fase A en marcha: ver «Fase A: cómo se mide» y «Lo que queda de la fase A»).
 > (encargo de Carlos, 12-dic-2026). Ver «Encargo nuevo», más abajo.
 
 Arreglo 3 del plan «Firefox fluido» (`ESTRATEGIA-PLATAFORMAS.md`, «Decidido:
@@ -185,6 +186,117 @@ razonable es buscar el valor «de plano» (medidas redondas en pulgadas o en
 fracciones sencillas del ancho del panel) que explique las fotos. Si un
 panel cambia de proporción, **sus elementos se recolocan donde están en el
 real**, no se estiran.
+
+### Fase A: cómo se mide (en marcha, 12-dic-2026, segunda conversación)
+
+Herramientas, en `design/mueble/foto/` (solo numpy y Pillow; trabajan sobre
+las fotos de 1600 px de `fotos/`, reproducibles):
+
+- `proporciones.json`: por foto, un rectángulo de la placa (lo visible de la
+  placa dentro del marco, o un recuadro impreso) con sus cuatro esquinas
+  leídas a ojo y qué parte de cada lado se ve.
+- `bordes.py`: afina cada lado con perfiles perpendiculares (el filo
+  claro/oscuro desde fuera, una línea impresa o la rendija entre dos placas)
+  y una recta robusta; da el rms de los puntos y la flecha (curvatura, que
+  delata la distorsión del objetivo). Homografías y enderezado.
+- `proporciones.py`: endereza cada rectángulo y mide su alto/ancho de dos
+  maneras independientes.
+- `capuchones.py`: los capuchones de color de los mandos.
+- `casar.py`: casa el panel de la web con la foto enderezada.
+
+**Dos medidas de la proporción, y cuál manda.**
+
+1. **Con la cámara**: un rectángulo plano fotografiado con una cámara de
+   focal *f* y el centro óptico en el centro de la foto tiene una sola
+   proporción compatible con sus cuatro esquinas (las dos columnas de
+   K⁻¹·H miden el ancho y el alto). En las fotos casi frontales no depende
+   de *f*; en las oblicuas sí, y *f* se saca de la propia foto (que los dos
+   lados salgan perpendiculares): el recuadro impreso del 7 en la foto 11 da
+   *f* ≈ 1167 px a 1600, lo normal en un móvil (26 mm equivalentes ≈
+   1156 px). Las fotos no traen EXIF.
+2. **Con los capuchones**: en la placa enderezada como un cuadrado, un
+   círculo sale con ancho/alto = alto/ancho real. El capuchón está unos
+   centímetros por encima de la placa, pero entre planos paralelos la
+   proyección es una homotecia y sigue saliendo redondo. **Pega**: el canto
+   de color del capuchón se ve de lado cuando la cámara no está enfrente, y
+   lo alarga hacia la cámara; si la cámara está lejos de la perpendicular,
+   ese alargamiento es casi igual en todos los mandos y **no se distingue de
+   un cambio de proporción** (ajustado el modelo «disco + canto», sale
+   degenerado). Por eso los capuchones solo sirven de comprobación en las
+   fotos frontales y con mandos grandes.
+
+Manda la cámara; los capuchones confirman donde pueden:
+
+| Rectángulo | Foto | Cámara | Capuchones |
+|---|---|---|---|
+| Panel 1, placa | 03 (frontal) | 0,998 | 1,000 ± 0,003 (38) |
+| Panel 2, placa | 00 | 0,996 | — (8, ruido) |
+| Panel 3, placa | 14 (frontal) | 1,002 | 1,035 ± 0,005 (48 mandos pequeños: no fiable) |
+| Panel 3, placa | 00 | 0,997 | — |
+| Panel 4, placa | 04 (frontal) | 0,993 | 0,991 ± 0,010 (8) |
+| Panel 7, recuadro impreso | 11 (oblicua) | 0,939 (0,928–0,953 con *f* de 1000 a 1350) | 0,942 ± 0,007 (12) |
+| Matriz 6, placa | 02 (casi frontal) | 0,950 | — |
+| Matriz 5, de la placa arriba a la línea impresa de abajo | 16 (casi frontal) | 0,879 | — |
+
+En la foto 00 los paneles 1 y 4 caen en los bordes de la foto y sus lados
+salen torcidos (rms 2–3 px): no se usan. La matriz 6 en la 00 está tan
+oblicua que su proporción va de 0,80 a 1,05 según *f*: tampoco.
+
+**Primeras conclusiones** (a falta de casar con la web):
+
+- **Los paneles 1 a 4 son cuadrados** (lo visible dentro del marco): 0,993
+  a 1,002, dentro del ruido. Se quedan en 760 × 760.
+- **El panel 7 no**: el recuadro impreso es más ancho que alto (0,94) y,
+  por encima, la placa lleva un margen grande con el rótulo SYNTHI 100. De
+  la placa arriba a la línea de abajo del recuadro, 1,02–1,03 (foto 11), y
+  por debajo de esa línea quedan 0,094 veces la altura de los canales
+  (foto 10, casi frontal): la placa entera mide **≈ 1,07 de alto por
+  ancho** (760 × ≈ 814), ±0,012.
+- **Las matrices tampoco parecen cuadradas, al revés**: la 6 mide 0,950 de
+  alto por ancho; la 5, hasta la línea impresa de abajo, 0,879, y le falta
+  el borde de abajo, que no sale en la foto.
+
+**Panel 7 casado con la web** (`casar.py`: la web llevada a la foto
+enderezada con x' = sx·x + tx, y' = sy·y + ty, comparando solo los trazos
+oscuros finos; NCC 0,78; foto 11 enderezada con `placa_enderezada('p7-11',
+1.021)`, la placa en x 40–800, y 40–853,7). Sale sx = 0,995, sy = 0,952,
+tx = 43,2, ty = 99,6:
+
+- **De ancho, la web es la placa entera** (escala 0,995; le faltan 3 px a
+  la izquierda y 1 a la derecha, ruido).
+- **Arriba recorta 60 px** del margen (7,8 % del ancho) y **abajo 31 px**
+  (4,0 %).
+- **En vertical está estirada un 5 %** (1/0,952): lo que le falta de
+  margen lo ganó estirando el contenido. Lo mismo que dicen los capuchones
+  en su foto de partida (`design/panels/Panel7/panel_7.jpg`, recortada
+  «cuadrado perfecto»): ancho/alto 0,965.
+- Con la placa real a 760 de ancho, el panel 7 mide **760 × 814**: el
+  contenido de la web, encogido en vertical a 0,952, bajado 60 px, y 31 px
+  de margen debajo.
+
+Superposición (trazos de la web en rojo, marco de la web en cian, placa real
+en amarillo): entregada a Carlos como `synthi-proporciones/panel7_superpuesto.png`.
+
+### Lo que queda de la fase A (para la conversación siguiente)
+
+1. **Casar los paneles 1 a 6** igual que el 7 (`placa_enderezada` con su
+   foto y su proporción de la tabla, `casar` con
+   `tests/visual/baseline/panel-N.png`) y sacar sx, sy, tx, ty: márgenes que
+   recorta la web y estiramiento. `casar` tarda ~2 min por panel (el
+   borroso con `apply_along_axis` es lo lento: pasarlo a sumas acumuladas),
+   en segundo plano.
+2. **Borde de abajo de las matrices**: la 5 (foto 16) no lo enseña. Sacarlo
+   de la 6 (foto 02, que sí) si las dos placas casan en todo lo demás, o
+   por razón doble (invariante proyectivo de cuatro puntos en línea) con
+   la foto 00, que enseña la 6 entera aunque muy oblicua.
+3. **Valores «de plano»**: con los paneles 1–4 cuadrados, la placa vale
+   760; el 7, ≈ 760 × 814 (×1,07: 18 × 19¼ in si el panel es de 18 in, por
+   ejemplo; buscar la fracción sencilla que caiga dentro del error ±0,012);
+   las matrices, ≈ 0,95.
+4. Tabla final por panel (alto/ancho, márgenes arriba/abajo/izquierda/derecha
+   en fracción del ancho, error, fotos), comparada con los blueprints y los
+   fondos, y las superposiciones de todos para Carlos. Después, **parar y
+   preguntarle** qué paneles cambian (fase B).
 
 Fase B (con su visto bueno): llevarlo a la web. Ojo, es un cambio grande: hoy
 todo da por hecho 760 × 760 (blueprints, matrices, PiP, mueble, tests,

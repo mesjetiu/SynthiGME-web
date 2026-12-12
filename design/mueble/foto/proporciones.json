@@ -1,0 +1,350 @@
+[
+ {
+  "id": "p1-03",
+  "foto": "03_panel1_y_costado.jpg",
+  "que": "placa",
+  "esquinas": [
+   [
+    284,
+    130
+   ],
+   [
+    1228,
+    137
+   ],
+   [
+    1220,
+    1080
+   ],
+   [
+    276,
+    1080
+   ]
+  ]
+ },
+ {
+  "id": "p2-07",
+  "foto": "07_panel2_hueco.jpg",
+  "que": "franja",
+  "esquinas": [
+   [
+    345,
+    755
+   ],
+   [
+    1428,
+    755
+   ],
+   [
+    1428,
+    1013
+   ],
+   [
+    345,
+    1013
+   ]
+  ],
+  "modos": [
+   "linea",
+   "exterior",
+   "linea",
+   "exterior"
+  ]
+ },
+ {
+  "id": "p3-14",
+  "foto": "14_panel3.jpg",
+  "que": "placa",
+  "esquinas": [
+   [
+    20,
+    322
+   ],
+   [
+    1170,
+    320
+   ],
+   [
+    1170,
+    1447
+   ],
+   [
+    50,
+    1450
+   ]
+  ]
+ },
+ {
+  "id": "p4-04",
+  "foto": "04_panel4_placa_ems.jpg",
+  "que": "placa",
+  "esquinas": [
+   [
+    80,
+    512
+   ],
+   [
+    1124,
+    512
+   ],
+   [
+    1116,
+    1517
+   ],
+   [
+    110,
+    1533
+   ]
+  ]
+ },
+ {
+  "id": "p7-11",
+  "foto": "11_panel7_entero.jpg",
+  "que": "placa arriba a recuadro abajo",
+  "esquinas": [
+   [
+    388,
+    118
+   ],
+   [
+    1310,
+    112
+   ],
+   [
+    1480,
+    1140
+   ],
+   [
+    299,
+    1156
+   ]
+  ],
+  "modos": [
+   "exterior",
+   "exterior",
+   "linea",
+   "exterior"
+  ]
+ },
+ {
+  "id": "p7-11r",
+  "foto": "11_panel7_entero.jpg",
+  "que": "recuadro",
+  "esquinas": [
+   [
+    424,
+    268
+   ],
+   [
+    1281,
+    264
+   ],
+   [
+    1426,
+    1142
+   ],
+   [
+    348,
+    1155
+   ]
+  ],
+  "modos": [
+   "linea",
+   "linea",
+   "linea",
+   "linea"
+  ],
+  "alcance": 6
+ },
+ {
+  "id": "p6-00",
+  "foto": "00_conjunto.jpg",
+  "que": "placa",
+  "esquinas": [
+   [
+    703,
+    794
+   ],
+   [
+    1085,
+    803
+   ],
+   [
+    1159,
+    1019
+   ],
+   [
+    624,
+    999
+   ]
+  ]
+ },
+ {
+  "id": "p6-02",
+  "foto": "02_matriz_pupitre.jpg",
+  "que": "placa (abajo, solo a la izquierda)",
+  "esquinas": [
+   [
+    249,
+    38
+   ],
+   [
+    1432,
+    62
+   ],
+   [
+    1438,
+    1213
+   ],
+   [
+    174,
+    1187
+   ]
+  ],
+  "modos": [
+   "exterior",
+   "hueco",
+   "exterior",
+   "exterior"
+  ],
+  "tramos": [
+   [
+    0.1,
+    0.9
+   ],
+   [
+    0.1,
+    0.9
+   ],
+   [
+    0.62,
+    0.95
+   ],
+   [
+    0.1,
+    0.9
+   ]
+  ]
+ },
+ {
+  "id": "p5-16",
+  "foto": "16_matriz_pupitre_2.jpg",
+  "que": "placa arriba a l\u00ednea impresa abajo",
+  "esquinas": [
+   [
+    403,
+    184
+   ],
+   [
+    1438,
+    190
+   ],
+   [
+    1455,
+    1131.6
+   ],
+   [
+    357,
+    1123.5
+   ]
+  ],
+  "modos": [
+   "exterior",
+   "exterior",
+   "linea",
+   "exterior"
+  ]
+ },
+ {
+  "id": "p1-00",
+  "foto": "00_conjunto.jpg",
+  "que": "placa",
+  "esquinas": [
+   [
+    5,
+    330
+   ],
+   [
+    345,
+    330
+   ],
+   [
+    345,
+    672
+   ],
+   [
+    5,
+    672
+   ]
+  ]
+ },
+ {
+  "id": "p2-00",
+  "foto": "00_conjunto.jpg",
+  "que": "placa",
+  "esquinas": [
+   [
+    367,
+    332
+   ],
+   [
+    707,
+    332
+   ],
+   [
+    707,
+    672
+   ],
+   [
+    367,
+    672
+   ]
+  ]
+ },
+ {
+  "id": "p3-00",
+  "foto": "00_conjunto.jpg",
+  "que": "placa",
+  "esquinas": [
+   [
+    741,
+    332
+   ],
+   [
+    1100,
+    332
+   ],
+   [
+    1100,
+    683
+   ],
+   [
+    741,
+    683
+   ]
+  ]
+ },
+ {
+  "id": "p4-00",
+  "foto": "00_conjunto.jpg",
+  "que": "placa",
+  "esquinas": [
+   [
+    1120,
+    328
+   ],
+   [
+    1515,
+    330
+   ],
+   [
+    1515,
+    690
+   ],
+   [
+    1120,
+    690
+   ]
+  ]
+ }
+]

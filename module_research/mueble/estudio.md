@@ -6,7 +6,9 @@ entero con su mueble**; los paneles de abajo, **en perspectiva**, como el
 pupitre que son, y **verticales al abrirse como PiP** para trabajar con ellos.
 Y que las propias PiP lleven marco. Lo deja como estudio.
 
-Estado: **estudio y maqueta**. La app no se ha tocado.
+Estado: **fase 1 hecha en la rama `mueble`** (12-dic-2026), pendiente de que
+Carlos la pruebe en la tablet antes de llevarla a `main`. Lo hecho, las
+decisiones y las medidas, en «Hecho» al final.
 
 - Maqueta: `design/mueble/maqueta/index.html` (servirla con cualquier servidor
   estático desde esa carpeta). Las capturas de los paneles las saca
@@ -244,3 +246,128 @@ En cm, con un decimal si se puede:
 Sigue pendiente: medir el mueble real (lista de arriba). Hasta entonces se
 dibuja con las proporciones estimadas, en un generador donde cambiarlas sea
 tocar una tabla.
+
+## Hecho (12-dic-2026, rama `mueble`)
+
+La fase 1 del plan, con lo decidido arriba: la vista general es el mueble
+entero, y la vista plana de antes queda en Ajustes.
+
+### Qué hay
+
+| Pieza | Dónde |
+|---|---|
+| Proporciones (la tabla que se cambia al medir) | `design/mueble/proporciones.json` |
+| Generador del mueble vectorial | `design/mueble/generar_mueble.py` → `src/assets/panels/mueble_{armario,pupitre,reposabrazos}.svg` y `utils/muebleProporciones.js` |
+| Geometría (pura): huecos, perspectiva de un solo plano, hoja de estilos, tamaño al desplegar | `src/assets/js/utils/muebleGeometry.js` |
+| Ajustes persistidos (vista e inclinación) y sus eventos | `src/assets/js/utils/muebleState.js` |
+| Regla del toque simple | `src/assets/js/utils/toqueSimple.js` |
+| La vista: piezas, colocación, tocar para desplegar | `src/assets/js/ui/muebleView.js` |
+| PiP desplegada: marco, título, levantarse, tocar para guardar | `src/assets/js/ui/pipManager.js` |
+| Ajustes → Interfaz → «Vista general» (mueble o plana, inclinación 0–70°) | `src/assets/js/ui/settingsModal.js` |
+| Capturas para juzgarlo | `design/mueble/capturar_vista.mjs` |
+| Medida plana frente a mueble | `scripts/perf/comparar-vistas.mjs` |
+
+Tests: `tests/utils/muebleGeometry.test.js` (proporciones, dónde va cada
+panel y que la perspectiva sea **la misma cuenta que hace el navegador** con
+la matriz CSS, a 20°, 40° y 65°), `toqueSimple.test.js`, `muebleState.test.js`
+y `tests/ui/pipToqueGuardar.test.js` (en JSDOM: el toque en el fondo guarda;
+un mando, un pin, un arrastre o dos dedos, no; en la vista plana, tampoco).
+`visual:compare` captura ahora los paneles en la vista plana (siguen idénticos
+a la referencia) y además `mueble.png` / `mueble.geom.json`, el mueble entero
+a 40°, cuya caja proyectada de cada panel coincide con la que calcula
+`muebleGeometry` al centésimo de px.
+
+### Cómo está hecho
+
+- **Una sola hoja de estilos generada** (`#muebleEstilo`) coloca los paneles
+  en posición absoluta sobre las tres imágenes del mueble. Las imágenes son
+  `<img>`: el mueble suma 4 nodos a la página.
+- **Un único plano**: cada pieza del pupitre (los tres paneles y la imagen del
+  pupitre) lleva `perspective(6000px) rotateX(α)` con el origen en el mismo
+  punto del mueble (el centro del borde de atrás del pupitre), expresado en
+  sus coordenadas. Por eso casan sin juntas y fugan al mismo punto. El
+  reposabrazos cuelga del borde de delante con un `translate3d`. Lo que se
+  ensancha el borde de delante se compensa con un margen a cada lado.
+- **No se maneja**: en la vista de mueble, todo lo de dentro de los paneles
+  tiene `pointer-events: none`. El panel recibe el toque entero. Clic derecho
+  y pulsación larga siguen abriendo el menú del panel. El doble clic de zoom
+  de la vista general no actúa en el mueble.
+- **Desplegar**: la PiP se abre centrada y a la mayor escala que cabe con su
+  marco (hasta ×1,4), sin recordar el tamaño de la vez anterior. Los paneles
+  del pupitre se levantan desde la inclinación (giro con perspectiva de 1,6×
+  su ancho) mientras crecen hacia delante.
+- **El marco** (costados de madera, canal negro y barra con el título y la ×)
+  se pinta fuera de la caja de la PiP, así que no cambia ninguna cuenta de
+  tamaño ni de zoom. Va en todas las PiP, también en la vista plana. La barra
+  sirve también para arrastrar la ventana.
+- **Tocar para guardar**: bajar y subir el dedo en menos de 450 ms, sin
+  moverse más de 8 px, con un solo dedo y el botón principal, y sin empezar
+  sobre un mando, un pin, la matriz, un tirador, el marco o un borde de
+  redimensionar. La rueda o un segundo dedo lo anulan. Solo en la vista de
+  mueble: en la plana sigue el doble toque de siempre.
+- **Varias a la vez**: se pueden desplegar varios paneles. No se oscurece el
+  fondo, porque eso impediría tocar otro panel del mueble con uno abierto.
+
+### Qué se ve en el hueco mientras el panel está fuera
+
+**El hueco oscuro del propio mueble, con el título del panel tenue.** No se
+pone una imagen del panel. El hueco ya está dibujado en el SVG del mueble (los
+paneles van encima), así que no cuesta nada: ni nodos ni una captura que
+hacer. Además deja claro a la vista que ese panel está fuera, y no puede
+quedarse desfasado respecto al panel vivo, cosa que sí pasaría con una
+instantánea. Tocar el hueco devuelve el panel, igual que tocar la PiP.
+
+### Rendimiento
+
+Antes (la web sin el mueble) y después, en la misma máquina (sin GPU, Chromium
+headless, `npm run perf:ui`, ventana de 1600×1000), en fps:
+
+| Escena | Antes | Plana | Mueble |
+|---|---|---|---|
+| Reposo 3 s | 59,9 | 59,9 | 60,3 |
+| Desplazar la vista general | 59,8 | 59,5 | 59,0 |
+| Zoom de la vista general | 60,4 | 60,7 | 60,3 |
+| Desplazar dentro de la PiP del panel 1 | 58,2 | 57,0 | 48,8 |
+| Zoom dentro de la PiP del panel 1 | 27,9 | 31,6 | 24,4 |
+
+Nodos: 29 453 antes, 29 457 ahora (las tres imágenes y la hoja de estilos).
+
+La bajada dentro de la PiP no la causa el mueble, sino el tamaño de la PiP.
+La del mueble se abre a 920 px y la de la plana a 373, que es seis veces menos
+superficie que pintar. `perf:ui` hace **una sola pasada**, y la primera pinta
+la PiP por primera vez. Con tres pasadas seguidas, la plana, la del mueble y
+la del mueble encogida a 373 px dan las tres 60 fps desde la segunda (1.ª:
+56 / 49 / 58). El zoom de la PiP varía mucho de una pasada a otra: entre
+«antes» y «plana» no cambia el código y sale 27,9 frente a 31,6.
+
+`scripts/perf/comparar-vistas.mjs`: misma batería en las dos vistas, con la
+mediana de tres pasadas en las PiP. Headless y sin GPU, los dos navegadores
+pintan por software: vale para comparar las dos vistas entre sí, no para
+comparar un navegador con otro.
+
+| Navegador | Vista | Reposo | Vista general: desplazar | Vista general: zoom | PiP panel 1 | PiP panel 5 (matriz) |
+|---|---|---|---|---|---|---|
+| Chromium | plana | 60,2 | 59,9 | 59,6 | 57,8 | 55,4 |
+| Chromium | mueble | 60,3 | 60,2 | 60,2 | 58,1 | 56,9 |
+| Firefox 144 | plana | 59,7 | 56,2 | 59,6 | 30,4 | 38,1 |
+| Firefox 144 | mueble | 60,1 | 56,0 | 59,8 | 32,3 | 47,5 |
+
+**Conclusión: la vista de mueble no va peor que la plana en nada medido, así
+que los paneles del pupitre se quedan vivos** (no hace falta pasarlos a imagen
+ni a canvas, la salida que se dejó prevista). En Firefox, la PiP de la matriz
+va incluso mejor desde el mueble. Lo que no se ha podido medir aquí es la
+tablet de verdad: las prueba Carlos.
+
+### Lo que queda
+
+- **Medir el mueble real** (lista de arriba) y pasar las medidas a
+  `proporciones.json`. Se regenera con el generador y los tests comprueban que
+  la web y los SVG casan.
+- **Probarlo en la tablet** y decidir si pasa a `main`.
+- En el móvil apaisado, los botones de la barra rápida tapan un poco la
+  esquina de arriba a la derecha de la tapa. Es cosmético.
+- Fase 2: las **matrices ligeras**. Si un día hacen falta, el pupitre como
+  imagen.
+- Fase 3: la **regleta funcional**, con el motor en C++ (JACK o PipeWire), y
+  el cajón del teclado.
+- En Electron, la vista general en el menú (ahora solo está en Ajustes).

@@ -158,6 +158,23 @@ const MODOS = {
   // Tras la matriz ligera y los fondos 5 y 6 como imagen: lo que queda en la vista principal.
   'svg-en-linea-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .panel-inline-bg svg{display:none!important}',
   'modulos-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .synth-module{display:none!important}',
+  // Vista de mueble (VISTA=mueble): qué pesa además de los paneles. Los paneles 5, 6 y de salida
+  // van en el pupitre, con perspectiva 3D; las tres piezas del mueble son <img> de SVG.
+  'mueble-sin-3d': 'body.vista-mueble #viewportInner > *{transform:none!important}',
+  // Arreglos posibles del 3D: capa activa con will-change, o contención del pintado.
+  'mueble-3d-will-change': 'body.vista-mueble #viewportInner > :is(#panel-5, #panel-6, #panel-output, .mueble-pupitre, .mueble-reposabrazos){will-change:transform}',
+  'mueble-3d-contain': 'body.vista-mueble #viewportInner > :is(#panel-5, #panel-6, #panel-output){contain:strict}',
+  // Sin 3D y sin módulos: cuánto queda.
+  'mueble-sin-3d-ni-modulos': 'body.vista-mueble #viewportInner > *{transform:none!important} #viewportOuter .synth-module{display:none!important}',
+  'mueble-sin-backface':'body.vista-mueble #viewportInner > *{backface-visibility:visible!important}',
+  'mueble-piezas-fuera': 'body.vista-mueble #viewportInner > .mueble-pieza{display:none!important}',
+  'mueble-pupitre-fuera': 'body.vista-mueble #viewportInner > :is(#panel-5, #panel-6, #panel-output){display:none!important}',
+  // La PiP desplegada desde el mueble mide 920 px; en la plana, unos 370. Esto la deja como en la
+  // plana (recorta el contenido, no lo escala) para separar el tamaño de la PiP del resto.
+  // La sombra grande del marco de la PiP y la opacidad 0,95 mientras se arrastra.
+  'pip-sin-sombras': '.pip-container, .pip-marco{box-shadow:none!important; opacity:1!important; transition:none!important}',
+  'pip-pequena':'.pip-container{width:373px!important;height:373px!important}',
+  'mueble-armario-fuera':'body.vista-mueble #viewportInner > :is(#panel-1, #panel-2, #panel-3, #panel-4){display:none!important}',
   // El modo de rendimiento que ya trae la app (body.render-performance).
   rendimiento: '__clase:render-performance'
 };

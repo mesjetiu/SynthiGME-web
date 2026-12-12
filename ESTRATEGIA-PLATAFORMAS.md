@@ -619,6 +619,38 @@ que estudiar, con el perfilador (`PERFIL_FIREFOX`), antes de tocar nada; sin
 GPU puede pesar más de lo que pesará en la tablet, que es donde hay que
 juzgarlo.
 
+#### La vista de mueble en Firefox (12-dic-2026, en curso)
+
+Misma máquina y método que el «Resultado» (Xvfb, sin GPU, Firefox 144 de
+Playwright), `VISTA=mueble WEB=src`, mediana de 2 pasadas (4 gestos), fps
+arrastre / zoom. CSV: `resultados-2026-12-12-mueble-variantes.csv`.
+
+Lo que pinta la vista de mueble además de los paneles: las tres piezas del
+mueble (`<img>` de SVG), y la perspectiva del pupitre: los paneles 5, 6 y de
+salida, la pieza del pupitre y el reposabrazos llevan cada uno
+`perspective() rotateX()` (o `translate3d`), con `backface-visibility: hidden`.
+La PiP desplegada desde el mueble mide 920 px (en la plana, unos 370), con
+el marco de madera y una sombra de 50 px de desenfoque.
+
+| Qué se quita de la vista de mueble | Panel 2 | Panel 5 |
+|---|---|---|
+| nada | 17,4 / 16,6 | 18,6 / 17,1 |
+| todo (`aislado`, solo la capa de las PiP) | 40,1 / 31,0 | 45,3 / 41,6 |
+| la perspectiva 3D (`mueble-sin-3d`: todo plano) | **26,2 / 24,7** | **27,2 / 28,6** |
+| los paneles del pupitre (5, 6 y salida) | 26,4 / 23,1 | 25,8 / 25,4 |
+| los paneles del armario (1 a 4) | 20,5 / 20,3 | 20,9 / 23,6 |
+| los módulos (`modulos-fuera`) | 24,7 / 22,3 | 25,2 / 26,4 |
+| las tres piezas del mueble | 17,8 / 17,6 | 18,2 / 20,2 |
+| `backface-visibility` | 17,4 / 16,6 | 17,6 / 19,1 |
+
+- **Lo que más pesa es la perspectiva del pupitre**: dejarla plana sube de
+  17 a 26–28 fps, lo mismo que quitar los tres paneles del pupitre. Los
+  paneles del armario, de frente, pesan mucho menos (+3).
+- Las piezas del mueble y `backface-visibility` no pesan nada.
+- Quitar los módulos da casi lo mismo que quitar el 3D, y la vista plana con
+  la página entera va a 38–54: lo que se repinta en el pupitre son sus
+  módulos y matrices en perspectiva.
+
 ## Decisiones pendientes (del autor)
 
 - **Si se empaqueta para Android** (Capacitor, APK en GitHub) y si se

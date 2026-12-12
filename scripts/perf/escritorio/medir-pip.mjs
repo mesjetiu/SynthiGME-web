@@ -166,15 +166,14 @@ const MODOS = {
   'mueble-3d-contain': 'body.vista-mueble #viewportInner > :is(#panel-5, #panel-6, #panel-output){contain:strict}',
   // Sin 3D y sin módulos: cuánto queda.
   'mueble-sin-3d-ni-modulos': 'body.vista-mueble #viewportInner > *{transform:none!important} #viewportOuter .synth-module{display:none!important}',
-  'mueble-sin-backface':'body.vista-mueble #viewportInner > *{backface-visibility:visible!important}',
+  'mueble-sin-backface': 'body.vista-mueble #viewportInner > *{backface-visibility:visible!important}',
   'mueble-piezas-fuera': 'body.vista-mueble #viewportInner > .mueble-pieza{display:none!important}',
   'mueble-pupitre-fuera': 'body.vista-mueble #viewportInner > :is(#panel-5, #panel-6, #panel-output){display:none!important}',
-  // La PiP desplegada desde el mueble mide 920 px; en la plana, unos 370. Esto la deja como en la
-  // plana (recorta el contenido, no lo escala) para separar el tamaño de la PiP del resto.
-  // La sombra grande del marco de la PiP y la opacidad 0,95 mientras se arrastra.
+  // Por separado: la opacidad 0,95 al arrastrar, y las sombras (de la PiP y de su marco).
+  'pip-sin-opacidad': '.pip-container{opacity:1!important}',
+  'pip-sin-sombra-marco': '.pip-container, .pip-marco{box-shadow:none!important; transition:none!important}',
   'pip-sin-sombras': '.pip-container, .pip-marco{box-shadow:none!important; opacity:1!important; transition:none!important}',
-  'pip-pequena':'.pip-container{width:373px!important;height:373px!important}',
-  'mueble-armario-fuera':'body.vista-mueble #viewportInner > :is(#panel-1, #panel-2, #panel-3, #panel-4){display:none!important}',
+  'mueble-armario-fuera': 'body.vista-mueble #viewportInner > :is(#panel-1, #panel-2, #panel-3, #panel-4){display:none!important}',
   // El modo de rendimiento que ya trae la app (body.render-performance).
   rendimiento: '__clase:render-performance'
 };

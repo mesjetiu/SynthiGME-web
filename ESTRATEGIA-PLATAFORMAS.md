@@ -642,6 +642,10 @@ el marco de madera y una sombra de 50 px de desenfoque.
 | los módulos (`modulos-fuera`) | 24,7 / 22,3 | 25,2 / 26,4 |
 | las tres piezas del mueble | 17,8 / 17,6 | 18,2 / 20,2 |
 | `backface-visibility` | 17,4 / 16,6 | 17,6 / 19,1 |
+| la perspectiva 3D y los módulos | 31,2 / 28,5 | — |
+| la sombra del marco y la opacidad 0,95 de la PiP al arrastrarla | 21,5 / 17,5 | — |
+| nada, pero el pupitre con `will-change: transform` | 17,4 / 15,6 | — |
+| nada, pero los paneles del pupitre con `contain: strict` | 17,5 / 16,8 | — |
 
 - **Lo que más pesa es la perspectiva del pupitre**: dejarla plana sube de
   17 a 26–28 fps, lo mismo que quitar los tres paneles del pupitre. Los
@@ -650,6 +654,11 @@ el marco de madera y una sombra de 50 px de desenfoque.
 - Quitar los módulos da casi lo mismo que quitar el 3D, y la vista plana con
   la página entera va a 38–54: lo que se repinta en el pupitre son sus
   módulos y matrices en perspectiva.
+- `will-change` y `contain` en el pupitre no cambian nada: no es que
+  Firefox no sepa aislarlo, es que lo vuelve a pintar igual.
+- La sombra grande del marco (50 px de desenfoque, sobre 976 px) y la
+  opacidad 0,95 mientras se arrastra cuestan ~4 fps al arrastrar.
+  (Segunda tanda: `resultados-2026-12-12-mueble-variantes-2.csv`.)
 
 ## Decisiones pendientes (del autor)
 

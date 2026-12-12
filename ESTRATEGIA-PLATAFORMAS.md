@@ -562,6 +562,63 @@ Xvfb), con `scripts/perf/comparar-vistas.mjs` y la batería de
 Objetivo: **Firefox a 45 fps o más** al arrastrar y hacer zoom en la PiP, sin
 perder nitidez en reposo ni nada de lo que hoy hace la matriz.
 
+#### Resultado (12-dic-2026)
+
+Hecho: pasos 0 a 4 (rama `firefox-fluido`). Medido en `casa`, sin pantalla
+(Xvfb) y **sin GPU**: los dos navegadores pintan por software, así que las
+cifras sirven para comparar entre sí, antes y después, no con la tablet.
+Firefox 144 y Chromium 156 de Playwright, ventana de 1600×1000.
+
+- **Matriz ligera** (paso 1): la rejilla de pines vacíos es una imagen SVG
+  (una para cerca y otra para lejos) y solo los pines en uso, o los que se
+  tocan, el foco, el tooltip o el resaltado, son botones. Todo lo demás, por
+  coordenadas. La página pasa de 29.457 a 12.199 nodos.
+- **Fondos de las matrices como imagen** (paso 3): `panel5_bg.svg` y
+  `panel6_bg.svg` van en una `<img>` (4.322 elementos menos), con el título
+  a trazos. La página queda en 7.879 nodos. Los demás fondos siguen en línea:
+  quitarlos del todo (`MODOS=svg-en-linea-fuera`) solo da 1–2 fps en el
+  mueble, y no compensa ahora.
+- **Medida automática** (paso 4): `npm run perf:ui -- ambos --comprobar`
+  mide Chromium y Firefox, con las PiP del panel 1 y de la matriz, y falla si
+  algún escenario baja del mínimo de su navegador (`scripts/perf/minimos.mjs`).
+
+PiP arrastrada y con zoom (`scripts/perf/escritorio/medir-pip.mjs`, mediana
+de 3 pasadas, fps arrastre / zoom, página entera). CSV: `resultados-2026-12-12-antes`,
+`-matriz` y `-fondos`.
+
+| Navegador | Vista | PiP | Antes | Matriz ligera | + fondos imagen |
+|---|---|---|---|---|---|
+| Firefox | plana | panel 2 | 14,8 / 13,1 | 38,8 / 31,3 | 38,1 / 33,0 |
+| Firefox | plana | panel 5 | 15,3 / 14,3 | 38,8 / 31,7 | **54,1 / 41,5** |
+| Firefox | mueble | panel 2 | 9,7 / 10,6 | 14,6 / 13,9 | 15,9 / 16,1 |
+| Firefox | mueble | panel 5 | 9,5 / 10,1 | 15,0 / 11,7 | 16,9 / 18,1 |
+| Chromium | plana | panel 2 | 58,8 / 46,5 | 59,7 / 54,6 | 57,9 / 55,4 |
+| Chromium | plana | panel 5 | 55,0 / 47,2 | 58,8 / 44,0 | 58,8 / 59,5 |
+| Chromium | mueble | panel 2 | 34,9 / 34,2 | 31,1 / 22,9 | 35,2 / 35,5 |
+| Chromium | mueble | panel 5 | 32,1 / 37,1 | 29,1 / 27,5 | 34,9 / 39,1 |
+
+La bajada de Chromium en mueble con la matriz ligera era ruido: repetido
+alternando el código de antes y el nuevo (dos veces cada uno), los dos dan
+~35 de arrastre y ~35–38 de zoom.
+
+Solo la capa de las PiP (`aislado`), panel 5, Firefox: plana de 26,1 / 19,9 a
+58,7 / 58,0; mueble de 18,5 / 19,1 a 45,7 / 45,9.
+
+Con los escenarios de `comparar-vistas.mjs` (rueda dentro de la PiP, sin
+pantalla), Firefox ya estaba a 60 en reposo y pasa en la PiP de la matriz de
+33,3 a 60,1 (plana) y de 38,7 a 59,8 (mueble); en la del panel 1, de 29,1 a
+59,2 y de 28,6 a 57,3. Chromium, a 59–60 antes y después.
+
+**Lo que queda.** En la vista plana, la PiP de la matriz llega al objetivo
+al arrastrar (54) y se acerca en el zoom (41,5); la del panel 2 se queda en
+38 / 33. En la de **mueble**, Firefox apenas se mueve con la página entera
+(16–18), aunque la capa de las PiP sola ya va a 46: el peso está en el resto
+de la vista. Quitando los módulos (`MODOS=modulos-fuera`) sube a ~24, y
+quitando también todo lo demás (`aislado`), a ~40. Es lo siguiente que hay
+que estudiar, con el perfilador (`PERFIL_FIREFOX`), antes de tocar nada; sin
+GPU puede pesar más de lo que pesará en la tablet, que es donde hay que
+juzgarlo.
+
 ## Decisiones pendientes (del autor)
 
 - **Si se empaqueta para Android** (Capacitor, APK en GitHub) y si se

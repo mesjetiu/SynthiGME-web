@@ -213,11 +213,34 @@ En cm, con un decimal si se puede:
 10. Una foto **de frente y desde lejos** (2–3 m, zoom del móvil al máximo),
     para que la perspectiva no deforme las proporciones.
 
-## Decisiones pendientes (de Carlos)
+## Decidido (Carlos, 12-dic-2026, tras ver la maqueta)
 
-1. ¿La vista de mueble pasa a ser la principal (con la plana como opción)?
-2. Inclinación del pupitre por defecto (probar con la maqueta).
-3. Panel 7: ¿manejable en perspectiva o a PiP como las matrices?
-4. ¿La regleta funcional y el cajón del teclado entran en el plan?
-5. ¿Ir a medir el mueble, o dibujar con las proporciones estimadas y afinar
-   después?
+«Me gusta mucho cómo queda… Adelante con esta transformación.»
+
+1. **La vista general es el mueble entero.** La vista plana de ahora queda
+   como opción en Ajustes, que no le estorba a nadie.
+2. **La inclinación del pupitre se cambia en Ajustes**, con un valor por
+   defecto (propuesta: 40°).
+3. **El mueble solo se mira; no se maneja.** Se ve todo demasiado pequeño para
+   tocar mandos, así que **ningún panel es manejable en la vista del mueble**,
+   tampoco los de arriba (1–4): los mandos y los pines se ven, con su estado
+   real, pero no responden.
+4. **Tocar o hacer clic en un panel lo despliega delante**, ya con un tamaño
+   cómodo, con la animación de la maqueta (los del pupitre se levantan desde
+   la inclinación) y con su **marco y su título**. Ahí se trabaja: mandos,
+   arrastrar la ventana, zoom… como las PiP de ahora.
+5. **Un toque simple sobre el panel desplegado lo vuelve a guardar** en el
+   mueble. Cuidado al implementarlo: tiene que ser un toque **fuera de los
+   mandos y los pines** y **sin arrastre**; tocar un mando, arrastrar la
+   ventana o hacer zoom nunca cierra. La × de la barra también cierra.
+6. **La regleta funcionará más adelante**, pensada sobre todo para el motor en
+   C++: traer y devolver sonido de otras partes del sistema y conectar y
+   desconectar ahí mismo, con **JACK o PipeWire en Linux**. De momento,
+   decorado.
+7. **La base sigue siendo la PWA**, la puerta didáctica que cualquiera puede
+   abrir; Capacitor y los empaquetados, después (ver
+   `ESTRATEGIA-PLATAFORMAS.md`).
+
+Sigue pendiente: medir el mueble real (lista de arriba). Hasta entonces se
+dibuja con las proporciones estimadas, en un generador donde cambiarlas sea
+tocar una tabla.

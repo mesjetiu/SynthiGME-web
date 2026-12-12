@@ -7,9 +7,16 @@ mientras se mueve una ventana PiP, en Firefox y en Chromium.
 
 - **Firefox**: el instalado en el sistema (`firefox` en el `PATH`), con un perfil limpio y temporal
   (no toca el del usuario, que puede seguir abierto) y manejado por **WebDriver BiDi**, que Firefox
-  trae de serie. No hace falta el Firefox de Playwright.
+  trae de serie. Si no hay `firefox` en el `PATH` (o con `FIREFOX=playwright`), usa el Firefox de
+  Playwright, también en ventana.
 - **Chromium**: el del sistema (`/usr/bin/chromium`, o el que diga `$CHROMIUM`) por Playwright, en
-  ventana; si no lo hay, el de Playwright. Sin service worker, que al instalarse recarga la página.
+  ventana; si no lo hay, el de Playwright, y si la versión que espera la librería no está
+  descargada, el `chromium-*` más nuevo de `~/.cache/ms-playwright`. Sin service worker, que al
+  instalarse recarga la página.
+- **Sin pantalla** (un servidor): en una pantalla virtual,
+  `xvfb-run -a -s "-screen 0 1700x1200x24" node scripts/perf/escritorio/medir-pip.mjs ambos 3`.
+  Sin GPU los dos navegadores pintan por software: las cifras sirven para comparar entre sí (antes
+  y después de un cambio), no con una tablet ni con otro equipo.
 - Sirve `docs/` (lo publicado) en el puerto 8768, con la ventana a 1600×1000.
 - Contesta que no al diálogo de los informes antes de medir (el perfil nuevo lo haría salir encima
   de todo) y se para si queda algún diálogo abierto.
@@ -33,6 +40,8 @@ comprueba que la PiP se ha movido y ha cambiado de tamaño; si no, el medidor fa
   `display: none` (las variantes `…-fuera`): con `visibility: hidden` Firefox sigue recorriendo los
   nodos y engaña.
 - `PANELES=panel-2,panel-5`: qué PiP se miden.
+- `VISTA=plana|mueble`: la vista general con la que arranca la página (sin ella, la de por defecto).
+  Va en la columna `vista` del CSV.
 - `WEB=src`: medir el código sin compilar en vez de `docs/`, para probar un cambio sin regenerar
   `docs/` (que es publicar).
 - `PERFIL_FIREFOX=ruta.json`: Firefox arranca con su perfilador y lo vuelca al cerrarse (más de
@@ -41,7 +50,8 @@ comprueba que la PiP se ha movido y ha cambiado de tamaño; si no, el medidor fa
   reparte el tiempo de cada medida entre pintado, estilos, funciones y los hilos de WebRender.
 - `FIREFOX_PREFS='nombre=valor;…'`: preferencias de Firefox para experimentar.
 
-Resultados: una fila por medida en `resultados-AAAA-MM-DD.csv`; el análisis, en
+Resultados: una fila por medida en `resultados-AAAA-MM-DD.csv` (los del plan «Firefox fluido», con
+sufijo: `-antes`, `-matriz`, `-fondos`); el análisis, en
 `ESTRATEGIA-PLATAFORMAS.md` («Medido en escritorio» y «Dónde se va el tiempo en Firefox»).
 
 Abre ventanas de verdad: no tocarlas mientras mide. El techo lo pone la pantalla (60 Hz en el equipo

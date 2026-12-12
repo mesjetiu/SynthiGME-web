@@ -155,6 +155,9 @@ const MODOS = {
   'matrices-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix{display:none!important}',
   'pines-sueltos-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix .pin-btn:not(.active){display:none!important}',
   'matrices-y-svg-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix, #viewportOuter .panel-inline-bg{display:none!important}',
+  // Tras la matriz ligera y los fondos 5 y 6 como imagen: lo que queda en la vista principal.
+  'svg-en-linea-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .panel-inline-bg svg{display:none!important}',
+  'modulos-fuera': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .synth-module{display:none!important}',
   // El modo de rendimiento que ya trae la app (body.render-performance).
   rendimiento: '__clase:render-performance'
 };

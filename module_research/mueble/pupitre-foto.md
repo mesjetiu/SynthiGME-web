@@ -570,6 +570,21 @@ los separadores, las fotos no lo dicen.
   **una cinta métrica**: ancho de una placa de arriba, de una matriz y del 7, y
   del cuero.
 
+**Corrección de Carlos (12-dic-2026, tras ver lo de arriba)**: la regleta
+está más adentro, pero **mide igual de izquierda a derecha** que el armario;
+lo que se ve distinto en la 00 es la perspectiva. Hay fotos de los jacks de
+cerca (05, 06, 08, 12, 13, 15, 17, 18): con ellas se ven las relaciones entre
+los tramos. **Unos tramos tienen marco y otros no**; la web ha puesto marcos
+donde no hay nada: por ejemplo, entre lo que cae sobre la 6 y sobre el 7
+(INPUT AMPLIFIERS / OPTION…, bajo los paneles 3 y 4) pinta una separación, y
+**es un único panel**. Criterio para la siguiente conversación: revisar la
+regleta tramo a tramo con las fotos de cerca, poner marco solo donde se vea
+uno, y medir lo impreso en el plano de la regleta (que tiene el mismo ancho
+que el armario: la escala 0,854 de la 00 es solo la profundidad). Ojo con la
+lectura de arriba («los separadores bajan enteros»): vale solo donde se vea en
+una foto de cerca; la foto 06, p. ej., enseña INPUT AMPLIFIERS pegado a la
+madera por la izquierda.
+
 Sin medir aún (siguiente conversación): paneles 3 y 4 línea a línea (estaba
 empezando `lineas.py`: y de cada línea impresa larga, foto contra web, y su
 recta y = a·y_web + b); lo impreso de la regleta en su plano; bandeja y

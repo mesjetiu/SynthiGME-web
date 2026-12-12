@@ -173,6 +173,19 @@ web):
 4. Tabla por panel con la cifra, el error estimado y las fotos usadas, más
    superposiciones (foto enderezada contra el panel de la web) para Carlos.
 
+**Criterio: diseño, no foto** (Carlos, 12-dic-2026). Se normaliza como ya se
+hizo con las filas y columnas de los mandos: las fotos están giradas, en
+perspectiva y quizá con algún defecto de fabricación, así que **las
+diferencias que estén dentro del ruido de la medida no se tienen en cuenta**.
+Solo se cambia lo que sea **claramente de diseño**: si un panel es de verdad
+más alto, o sus márgenes son otros, se hace igual. Para decidirlo, cada cifra
+lleva su error (dispersión entre fotos y entre mandos), y una diferencia
+cuenta solo si lo supera con holgura y se repite en más de una foto. Lo
+razonable es buscar el valor «de plano» (medidas redondas en pulgadas o en
+fracciones sencillas del ancho del panel) que explique las fotos. Si un
+panel cambia de proporción, **sus elementos se recolocan donde están en el
+real**, no se estiran.
+
 Fase B (con su visto bueno): llevarlo a la web. Ojo, es un cambio grande: hoy
 todo da por hecho 760 × 760 (blueprints, matrices, PiP, mueble, tests,
 `visual:compare`). Opción a estudiar: mantener 760 de ancho y que el alto

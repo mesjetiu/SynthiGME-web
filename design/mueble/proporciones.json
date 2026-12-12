@@ -1,0 +1,14 @@
+{
+  "_nota": "Proporciones del mueble del Synthi 100, en px de la web (un panel = 760). Estimadas sobre fotos/00_conjunto.jpg (module_research/mueble/estudio.md): cambiarlas cuando se mida el mueble real y volver a pasar design/mueble/generar_mueble.py, que regenera los SVG y src/assets/js/utils/muebleProporciones.js.",
+  "panel": 760,
+  "costado": 57,
+  "separador": { "madera": 22, "canal": 36 },
+  "tapa": 34,
+  "franja": 46,
+  "riel": 44,
+  "regleta": 176,
+  "pupitre": { "bordeFondo": 16, "bordeFrente": 24 },
+  "reposabrazos": 112,
+  "perspectiva": 6000,
+  "inclinacion": { "porDefecto": 40, "min": 0, "max": 70 }
+}

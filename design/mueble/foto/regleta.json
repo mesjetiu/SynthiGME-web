@@ -1,5 +1,5 @@
 {
- "_nota": "Líneas de la regleta en las fotos de cerca, leídas en miniaturas de 1400 px (las coordenadas se multiplican por 4000/1400); regleta.py las afina en los originales de 4000. tipo h/v: horizontal o vertical en la placa. modo: 'linea' (raya impresa), 'exterior' (filo de la placa contra algo más oscuro; 'dentro' es un punto de la placa). rect: [izquierda, derecha, arriba, abajo] del recuadro que endereza la foto; escala: su ancho en px de la web (provisional, hasta encadenar las fotos).",
+ "_nota": "Líneas de la regleta en las fotos de cerca, leídas en miniaturas de 1400 px (las coordenadas se multiplican por 4000/1400); regleta.py las afina en los originales de 4000. tipo h/v: horizontal o vertical en la placa. modo: 'linea' (raya impresa), 'exterior' (filo de la placa contra algo más oscuro; 'dentro' es un punto de la placa). rect: [izquierda, derecha, arriba, abajo] del recuadro que endereza la foto; escala: su ancho en px de la web (provisional, hasta encadenar las fotos). Las 05 y 06 se enderezan por rayitas de celda impresas (raya12, raya34, raya56, raya8m), no por los bordes de las bases de los XLR, que sobresalen de la placa y torcían la escala un 5 %.",
  "fotos": [
   {
    "id": "12",
@@ -423,7 +423,7 @@
    "foto": "06",
    "rect": [
     "ia_izq",
-    "xlr6_der",
+    "raya56",
     "ia_arriba",
     "ia_abajo"
    ],
@@ -488,6 +488,34 @@
       440
      ],
      "busqueda": 15
+    },
+    {
+     "nombre": "raya12",
+     "tipo": "v",
+     "p": [
+      392.2,
+      322.5
+     ],
+     "q": [
+      394.5,
+      347.0
+     ],
+     "busqueda": 6,
+     "giro": 3
+    },
+    {
+     "nombre": "raya56",
+     "tipo": "v",
+     "p": [
+      1082.7,
+      306.5
+     ],
+     "q": [
+      1083.4,
+      331.5
+     ],
+     "busqueda": 6,
+     "giro": 3
     }
    ]
   },
@@ -495,8 +523,8 @@
    "id": "05",
    "foto": "05",
    "rect": [
-    "xlr3_izq",
-    "mic2_der",
+    "raya34",
+    "ia_der",
     "ia_arriba",
     "ia_abajo"
    ],
@@ -598,6 +626,20 @@
      ],
      "busqueda": 10,
      "giro": 2
+    },
+    {
+     "nombre": "raya8m",
+     "tipo": "v",
+     "p": [
+      1051.9,
+      284.5
+     ],
+     "q": [
+      1052.2,
+      309.8
+     ],
+     "busqueda": 6,
+     "giro": 3
     }
    ]
   }

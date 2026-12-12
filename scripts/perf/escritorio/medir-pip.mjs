@@ -179,6 +179,9 @@ const MODOS = {
   'sin-filtros-svg': '#viewportOuter svg [filter]{filter:none!important}',
   'mueble-sin-3d-ni-filtros': 'body.vista-mueble #viewportInner > *{transform:none!important} #viewportOuter svg [filter], #viewportOuter .voltmeter__needle{filter:none!important}',
   'sin-filtros': '#viewportOuter svg [filter], #viewportOuter .voltmeter__needle{filter:none!important}',
+  // Desde el 12-dic-2026 los interruptores son dos <img> (tuerca y palanca) con la sombra dentro del
+  // SVG. Esta variante los quita del todo, para ver cuánto pesan aún como imagen.
+  'interruptores-fuera': '#viewportOuter .toggle-svg-container{display:none!important}',
   // El modo de rendimiento que ya trae la app (body.render-performance).
   rendimiento: '__clase:render-performance'
 };

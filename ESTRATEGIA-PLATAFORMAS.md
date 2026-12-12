@@ -522,6 +522,46 @@ PiP en la tablet, sin perder nitidez en reposo. Empaquetar (Electron,
 Capacitor) sigue siendo la forma de garantizar la experiencia; esto es para
 que la web no se quede atrás.
 
+### Plan de trabajo: Firefox fluido (12-dic-2026)
+
+Carlos, 12-dic-2026, tras probar el mueble en la tablet: en Chrome va muy bien,
+y en Firefox sigue yendo a saltos. Se pone en marcha la propuesta de arriba,
+pasos 3, 4 y 5. Lo hace una conversación aparte, en `casa`, sin tablet: se
+mide con Chromium y Firefox de Playwright (sin pantalla, o en ventana con
+Xvfb), con `scripts/perf/comparar-vistas.mjs` y la batería de
+`scripts/perf/escritorio/`.
+
+0. **Línea base.** Medir antes de tocar nada, en las dos vistas (mueble y
+   plana) y en los dos navegadores: arrastre y zoom de la PiP del panel 2 y de
+   la matriz (panel 5), y reposo. La medida de escritorio usa el Firefox del
+   sistema, que en `casa` no hay: adaptarla al de Playwright si hace falta.
+1. **Matrices ligeras** (`src/assets/js/ui/largeMatrix.js`). La rejilla de
+   pines vacíos se pinta una sola vez: mejor un SVG como imagen, que sigue
+   nítido al hacer zoom, que un canvas. Solo los pines puestos son elementos.
+   El toque, el arrastre, el tooltip (`matrixTooltip.js`), el menú de color
+   (`pinColorMenu.js`), el resaltado de flujo, el glow, los pines inactivos,
+   el teclado y la sincronización por OSC pasan a funcionar por coordenadas,
+   como se hizo con los mandos. La API pública no cambia. Criterio: todo lo
+   que hoy hace la matriz sigue funcionando, con tests que lo fijen, y la
+   imagen de `visual:compare` no cambia. La geometría sí cambiará, porque
+   desaparecen los nodos: actualizar esa referencia explicando por qué.
+2. **Medir.** Estimado en escritorio, arrastrando una PiP: de 22 a entre 30 y
+   37 fps en Firefox. Si no se llega, averiguar por qué antes de seguir.
+3. **Fondos de panel como imagen**, empezando por los de las matrices (5 y
+   6). Los rótulos van a trazos con `design/panels/piezas_svg.py`, como en el
+   mueble. Después, el resto de paneles si compensa. Estimado, con el paso 1:
+   entre 46 y 50 fps.
+4. **Que no se pierda.** Pasar Firefox a la medida automática y fijar un
+   mínimo por navegador con margen para el ruido; cubre la tarea de `TODO.md`
+   sobre Firefox/Linux.
+5. **Entrega.** Un commit por idea, en una rama. Con todo en verde y medido,
+   `main` en fast-forward y push, para que Carlos lo pruebe en la tablet desde
+   GitHub Pages: el proyecto no tiene usuarios a los que perjudicar (Carlos,
+   12-dic-2026). Medidas antes y después aquí, en esta sección.
+
+Objetivo: **Firefox a 45 fps o más** al arrastrar y hacer zoom en la PiP, sin
+perder nitidez en reposo ni nada de lo que hoy hace la matriz.
+
 ## Decisiones pendientes (del autor)
 
 - **Si se empaqueta para Android** (Capacitor, APK en GitHub) y si se

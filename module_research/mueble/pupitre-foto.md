@@ -1,8 +1,8 @@
 # El pupitre como imagen, con la textura de las fotos — cuaderno de trabajo
 
 > **Antes de seguir con el pupitre: las proporciones reales de cada panel**
-> (fase A hecha: ver «Fase A: resultado»; **la fase B espera a que Carlos
-> diga qué paneles cambian**).
+> (fase A hecha: ver «Fase A: resultado»; **fase B decidida, por hacer**: ver
+> «Fase B: decidido y plan»).
 > (encargo de Carlos, 12-dic-2026). Ver «Encargo nuevo», más abajo.
 
 Arreglo 3 del plan «Firefox fluido» (`ESTRATEGIA-PLATAFORMAS.md`, «Decidido:
@@ -360,7 +360,63 @@ holgura y sale en más de una foto):
   (45 cm); con 18 in, las matrices serían 17⅛ in y el 7, 19¼ in. No se
   puede fijar: los valores de plano se dan como fracción (19/20 y 15/14).
 
-Fase B: **parada, esperando a Carlos** (qué paneles cambian y cómo).
+### Fase B: decidido y plan (Carlos, 12-dic-2026: «hazlo de la mejor manera; no escatimamos en tiempo y trabajo; esto es profesional»)
+
+Lo deja a criterio de quien lo haga, con el criterio de siempre (diseño, no
+foto; solo lo que supera el error y se repite). Decidido:
+
+1. **Matrices 5 y 6: 760 × 722.** El contenido, sin estirar: todo lo
+   vertical × 0,94 (pines a 9,10 px en los dos ejes); los márgenes ya son
+   los reales. Fondo: la foto incrustada del fuente se desestira (estaba
+   llevada de 3936 × 3512 a casi cuadrado) y los rótulos de
+   `Matrices/rotulos_panelN.json` y `ui.box` del blueprint, con la y y el
+   alto × 0,94. Comprobar con `casar_todos.py` contra la captura nueva:
+   estira = 1,000 ± 0,005.
+2. **Panel 7: 760 × 814.** El contenido, encogido en vertical a 0,952 y
+   bajado 60 px (y' = 60 + 0,952·y en las posiciones del generador
+   `Panel7/generar_panel7.py` y del blueprint), con 31 px de margen debajo.
+   **Las piezas no se encogen**: mandos, interruptores, faders y joysticks
+   conservan su tamaño (son redondos en el real); solo se mueven sus
+   centros. Recuperar arriba el margen con la placa SYNTHI 100 entera (hoy
+   recortada). Comprobar con `casar_todos.py`: estira 1,000, recorta 0.
+3. **Panel 3 y panel 4: medir más fino antes de tocar.** El ajuste global
+   (sx, sy, tx, ty) mezcla todo; hacer un ajuste **por líneas**: la y de
+   cada línea horizontal impresa (recuadros de los osciladores en el 3,
+   cajas del 4) y la x de cada vertical, en la foto enderezada y en la web,
+   y una recta y_real = a·y_web + b con sus residuos. Decide así:
+   - el 3: si a = 0,983 con error ≤ 0,004 y residuos sin tendencia, se
+     baja el contenido a su margen real (0,048) y se reparte la
+     diferencia en las posiciones (las piezas, de su tamaño); si no, se
+     deja como está y se anota por qué;
+   - el 4: si la escala 0,97–0,98 se confirma en los dos ejes (ya sale en
+     dos fotos), se agranda el contenido entero alrededor del centro
+     (aquí sí piezas incluidas: el contenido real es más grande) hasta los
+     márgenes reales.
+4. **Paneles 1 y 2**: sin cambios.
+
+Plan técnico (todo da hoy por hecho 760 × 760; 17 ficheros de `src` con
+«760», `PANEL_SIZE` en `utils/panelBox.js`):
+
+- `panelBox.js`: de `PANEL_SIZE` a un tamaño por panel (`{ w: 760, h }`),
+  con el alto en un solo sitio (¿`proporciones.json` del mueble →
+  `muebleProporciones.js`, que ya genera `generar_mueble.py`?). Los
+  blueprints, en px del panel nuevo.
+- Contenedor del panel y fondo: alto propio por panel (CSS y
+  `background-size`).
+- Matrices (`ui/largeMatrix.js`, `resizeToFit`): que el paso salga igual en
+  los dos ejes.
+- PiP (`ui/pipManager.js`): la proporción de cada ventana según su panel.
+- Mueble (`utils/muebleGeometry.js`, `generar_mueble.py`): el pupitre más
+  alto (matrices 722, el 7 814: ¿alinear por arriba o por abajo? mirar la
+  foto 00 del pupitre), y los huecos de `estudio.md`.
+- Vista plana: la rejilla 4 × 2 con filas de alto distinto.
+- Tests: los `panelNBackground`, `panel7Mandos`, `pipRuntime`,
+  `muebleGeometry`, `panelBox`, más uno nuevo que fije las proporciones
+  (alto/ancho de cada panel, paso de pines igual en x e y, márgenes del 7).
+  `visual:compare`: referencias nuevas de 5, 6, 7 y mueble (y de 3 y 4 si
+  cambian); 1 y 2 no deben moverse ni un píxel.
+- Al final, `casar_todos.py` con las capturas nuevas: estira ≈ 1 y recorta
+  ≈ 0 en todos; superposiciones nuevas a Carlos.
 
 Fase B (con su visto bueno): llevarlo a la web. Ojo, es un cambio grande: hoy
 todo da por hecho 760 × 760 (blueprints, matrices, PiP, mueble, tests,

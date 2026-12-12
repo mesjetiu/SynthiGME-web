@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Generado por scripts/tools/split-toggle-svg.mjs desde design/knobs/toggle-switch.svg: la palanca, arriba. No editar a mano. -->
 <svg
    viewBox="48 7 104 186"
    width="104"
@@ -133,91 +134,7 @@
 
   </defs>
 
-  <!-- ============================================= -->
-  <!-- GRUPO FIJO: TUERCA HEXAGONAL (toggle-base)    -->
-  <!-- ============================================= -->
-  <g id="toggle-base">
-
-    <!-- Sombra exterior suave -->
-    <circle cx="100" cy="108" r="68" fill="url(#nutShadow)" opacity="0.5"/>
-
-    <!-- Cuerpo hexagonal principal -->
-    <!-- Radio del hexágono: 62px, centro en (100,100) -->
-    <!-- Vértices: 0°=arriba, luego cada 60° en sentido horario -->
-    <!-- flat-top hexagon: rotado 30° para que tenga cara plana arriba -->
-
-    <!-- Hexágono completo como base -->
-    <polygon
-       id="hexBody"
-       points="146.31,73.25 146.31,126.75 100,153.5 53.69,126.75 53.69,73.25 100,46.5"
-       fill="url(#nutRadialGradient)"
-       stroke="#777777"
-       stroke-width="0.5"
-       filter="url(#shadowFilter)"/>
-
-    <!-- Caras individuales del hexágono para efecto 3D -->
-    <!-- Cara superior (flat top) -->
-    <polygon points="53.69,73.25 100,46.5 146.31,73.25 100,100"
-             fill="url(#hexFaceTopLeft)" opacity="0.3"/>
-    <!-- Cara derecha superior -->
-    <polygon points="146.31,73.25 146.31,126.75 100,100"
-             fill="url(#hexFaceRight)" opacity="0.25"/>
-    <!-- Cara derecha inferior -->
-    <polygon points="146.31,126.75 100,153.5 100,100"
-             fill="url(#hexFaceBottomRight)" opacity="0.35"/>
-    <!-- Cara inferior -->
-    <polygon points="100,153.5 53.69,126.75 100,100"
-             fill="url(#hexFaceBottomLeft)" opacity="0.35"/>
-    <!-- Cara izquierda inferior -->
-    <polygon points="53.69,126.75 53.69,73.25 100,100"
-             fill="url(#hexFaceLeft)" opacity="0.25"/>
-    <!-- Cara izquierda superior -->
-    <polygon points="53.69,73.25 100,46.5 100,100"
-             fill="url(#hexFaceTopLeft)" opacity="0.15"/>
-
-    <!-- Bordes biselados superiores (brillo en aristas) -->
-    <line x1="53.69" y1="73.25" x2="100" y2="46.5"
-          stroke="#ffffff" stroke-width="1.2" opacity="0.4" stroke-linecap="round"/>
-    <line x1="100" y1="46.5" x2="146.31" y2="73.25"
-          stroke="#ffffff" stroke-width="1.0" opacity="0.35" stroke-linecap="round"/>
-    <line x1="53.69" y1="73.25" x2="53.69" y2="126.75"
-          stroke="#ffffff" stroke-width="0.6" opacity="0.2" stroke-linecap="round"/>
-
-    <!-- Bordes biselados inferiores (sombra en aristas) -->
-    <line x1="146.31" y1="73.25" x2="146.31" y2="126.75"
-          stroke="#444444" stroke-width="0.8" opacity="0.3" stroke-linecap="round"/>
-    <line x1="146.31" y1="126.75" x2="100" y2="153.5"
-          stroke="#333333" stroke-width="1.0" opacity="0.35" stroke-linecap="round"/>
-    <line x1="100" y1="153.5" x2="53.69" y2="126.75"
-          stroke="#444444" stroke-width="0.8" opacity="0.25" stroke-linecap="round"/>
-
-    <!-- Brillo especular diagonal en la tuerca -->
-    <ellipse cx="82" cy="78" rx="25" ry="12"
-             fill="#ffffff" opacity="0.15"
-             transform="rotate(-25 82 78)"/>
-
-    <!-- Anillo exterior del agujero central -->
-    <circle cx="100" cy="100" r="32"
-            fill="url(#centralRimGradient)"
-            stroke="#666666" stroke-width="0.8"/>
-
-    <!-- Reborde interior (bisel del agujero) -->
-    <circle cx="100" cy="100" r="29"
-            fill="none"
-            stroke="#aaaaaa" stroke-width="0.5" opacity="0.6"/>
-
-    <!-- Agujero central oscuro -->
-    <circle cx="100" cy="100" r="27"
-            fill="url(#centralHoleGradient)"
-            stroke="#333333" stroke-width="0.5"/>
-
-    <!-- Reflejo sutil en el borde del agujero -->
-    <path d="M 75,92 A 27,27 0 0,1 125,92"
-          fill="none" stroke="#bbbbbb" stroke-width="0.8" opacity="0.4"/>
-
-  </g>
-
-  <!-- ============================================= -->
+<!-- ============================================= -->
   <!-- GRUPO MÓVIL: PALANCA (toggle-lever)           -->
   <!-- Posición por defecto: hacia arriba (HI)       -->
   <!-- Para posición LO: transform="scale(1,-1)" con -->

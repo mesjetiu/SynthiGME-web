@@ -864,3 +864,14 @@ pegatinas) y `muebleGeometry.test.js` con el riel y la regleta medidos.
 **Pendiente de la regleta**: los lados (costado–placa 1 y placa 4–costado:
 canal + madera, con los dos tornillos plateados en la madera que enseña la 12)
 van con la revisión del armario.
+
+**Relevo (13-dic-2026, fin de la tercera conversación).** Enseñado a Carlos en
+`synthi-proporciones/regleta/` (`web_regleta_*.jpg`, `cerca_*.jpg`, `00_*.jpg`).
+Pendiente de su visto bueno: lo imaginado bajo las clavijas (OPTION 1, la base
+del DOUBLE KEYBOARD con cuatro tornillos y 2 × 8 contactos, la toma SUPPLY de
+tres contactos). Siguiente, lo pendiente del cuaderno: paneles 3 y 4 línea a
+línea; la revisión del pupitre y del armario (sin listón entre 6 y 7, el 7 más
+estrecho y enrasado abajo, cuero más estrecho; franja, riel, canal + madera
+junto a los costados, también en la regleta; la cinta métrica de Carlos para el
+ancho relativo de las placas del pupitre); la fase C. Intermedios de la
+regleta en `~/trabajo/SynthiGME-web/regleta/` (`sup/`, `web/`, `alto/`).

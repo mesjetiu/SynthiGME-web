@@ -193,6 +193,10 @@ Firefox.
 2. **Pupitre como imagen**, junto con las matrices ligeras: el pupitre deja de
    tener nodos de matriz. Cuando esté medido y vaya al menos como la vista
    plana, la vista de mueble pasa a ser la de por defecto.
+   Carlos, 12-dic-2026: se hace, y con la textura del pupitre real sacada de
+   las fotos (madera, cuero y marcos de cada panel), retocadas lo necesario.
+   Plan y condiciones en `ESTRATEGIA-PLATAFORMAS.md`, «Decidido: el pupitre
+   como imagen».
 3. **Regleta y cajón funcionales** (tabla del punto 5) y, si se quiere, el zoom
    que levanta los paneles.
 

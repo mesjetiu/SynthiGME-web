@@ -781,6 +781,37 @@ haciendo zoom en una PiP encima del pupitre; y que los interruptores (rango
 de los osciladores, power de los canales de salida, secuenciador) se vean
 igual, suban y bajen la palanca y tengan su sombra en las dos posiciones.
 
+#### Decidido: el pupitre como imagen, con la textura de las fotos (12-dic-2026)
+
+Carlos, 12-dic-2026, tras el arreglo 1: se hace el **arreglo 3, el pupitre
+como imagen**, cueste lo que cueste, y con una apuesta propia: **sacarlo de
+las fotos del pupitre real**. La resolución no tiene que ser grande; lo que
+importa es que la textura sea más realista. Se toma de una foto o de varias
+(`module_research/mueble/fotos/`, y las de los paneles aumentados, de donde
+pueden salir incluso los **marcos reales** de cada panel), con los retoques
+fotográficos que hagan falta, del conjunto y de cada marco. «Probablemente
+mejore todo»: se prueba y se mide. El arreglo 2 (sombra del marco de la PiP)
+también puede servir; lo decide quien lo haga, según lo que quede tras el 3.
+
+Lo que hay que respetar al hacerlo:
+
+- **El mueble se mira, no se maneja** (`module_research/mueble/estudio.md`,
+  «Decidido»): los paneles del pupitre (5, 6 y salida) muestran su **estado
+  real** (pines puestos, mandos, interruptores) aunque no respondan. La
+  imagen del pupitre tiene que seguir enseñándolo: o el estado se pinta
+  encima de la imagen, o la imagen entera se rehace cuando cambia (un solo
+  bitmap bajo la perspectiva, que Firefox rasteriza una vez, en vez de miles
+  de nodos).
+- Tocar un panel lo despliega delante, como ahora: la PiP sigue siendo el
+  panel vivo de siempre.
+- Las **placas de los paneles** se normalizaron «como los planos del
+  constructor», sin las derivas de las fotos; la textura fotográfica es para
+  la madera, el cuero y los marcos. Si también se quieren las placas de foto,
+  lo confirma Carlos.
+- Medir antes y después como en el arreglo 1 (`medir-pip.mjs`, las dos
+  vistas y los dos navegadores, y `perf:ui -- ambos --comprobar`); un cambio
+  que empeore Chrome no va a `main`.
+
 ## Decisiones pendientes (del autor)
 
 - **Si se empaqueta para Android** (Capacitor, APK en GitHub) y si se

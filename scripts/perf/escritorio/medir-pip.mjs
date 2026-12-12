@@ -8,7 +8,10 @@
 // - Firefox: el del sistema (`firefox`), con un perfil limpio y manejado por WebDriver BiDi, que trae
 //   de serie. No hace falta el Firefox de Playwright.
 // - Chromium: el del sistema (/usr/bin/chromium, o $CHROMIUM) por Playwright, en ventana; si no lo
-//   hay, el de Playwright.
+//   hay, el de Playwright (o el más nuevo de ~/.cache/ms-playwright si la versión no casa).
+// - Sin Firefox en el sistema (o con FIREFOX=playwright), el de Playwright, también en ventana. En
+//   una máquina sin pantalla, todo bajo xvfb-run.
+// - VISTA=plana|mueble fija la vista general (sin ella, la que tenga la app por defecto).
 //
 // El gesto se genera dentro de la página, a 125 Hz y por reloj (la posición depende del tiempo
 // transcurrido), como los gestos táctiles de la tablet. La entrada por el driver no sirve para
@@ -26,6 +29,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 import { spawn } from 'child_process';
+import { existsSync, readdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +42,7 @@ const URL_WEB = `http://127.0.0.1:${PUERTO_WEB}/${process.env.WEB === 'src' ? 's
 const VENTANA = { width: 1600, height: 1000 };
 const PANELES = ['panel-2', 'panel-5'];
 const DURACION_GESTO_MS = 1500;
+const VISTA = process.env.VISTA || null;
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -294,6 +299,49 @@ class FirefoxBidi {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Firefox por Playwright: cuando no hay Firefox en el sistema (o con FIREFOX=playwright).
+
+class FirefoxPw {
+  async abrir() {
+    const { firefox } = await import('playwright');
+    const prefs = {};
+    for (const par of (process.env.FIREFOX_PREFS || '').split(';').filter(Boolean)) {
+      const [k, v] = par.split('=').map((x) => x.trim());
+      prefs[k] = /^(true|false)$/.test(v) ? v === 'true' : /^-?\d+$/.test(v) ? Number(v) : v;
+    }
+    this.browser = await firefox.launch({ headless: false, firefoxUserPrefs: prefs, env: { ...process.env, ...entornoPerfilador() } });
+    this.version = `Firefox ${this.browser.version()} (Playwright)`;
+    const ctx = await this.browser.newContext({ viewport: VENTANA, serviceWorkers: 'block' });
+    this.page = await ctx.newPage();
+  }
+  async ir(url) { await this.page.goto(url, { waitUntil: 'load' }); }
+  async evaluar(expr) { return this.page.evaluate(expr); }
+  async esperarA(expr, ms = 60000) { await this.page.waitForFunction(expr, null, { timeout: ms }); }
+  async cerrar() { await this.browser.close(); }
+}
+
+async function hayFirefoxDelSistema() {
+  if (process.env.FIREFOX === 'playwright') return false;
+  for (const dir of (process.env.PATH || '').split(':')) {
+    if (await fs.access(path.join(dir, 'firefox')).then(() => true, () => false)) return true;
+  }
+  return false;
+}
+
+// El Chromium de Playwright; si la versión que espera la librería no está descargada, el más nuevo
+// que haya en ~/.cache/ms-playwright (en ventana hace falta el completo, no el headless shell).
+function chromiumDeCache(chromium) {
+  try { if (existsSync(chromium.executablePath())) return undefined; } catch { /* no está */ }
+  const cache = path.join(os.homedir(), '.cache/ms-playwright');
+  if (!existsSync(cache)) return undefined;
+  for (const d of readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()) {
+    const exe = path.join(cache, d, 'chrome-linux64/chrome');
+    if (existsSync(exe)) return exe;
+  }
+  return undefined;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Chromium por Playwright
 
 class ChromiumPw {
@@ -301,7 +349,7 @@ class ChromiumPw {
     const { chromium } = await import('playwright');
     // El Chromium del sistema si lo hay (como con Firefox); si no, el de Playwright.
     const sistema = process.env.CHROMIUM || '/usr/bin/chromium';
-    const executablePath = await fs.access(sistema).then(() => sistema, () => undefined);
+    const executablePath = await fs.access(sistema).then(() => sistema, () => chromiumDeCache(chromium));
     this.browser = await chromium.launch({ headless: false, executablePath, args: ['--autoplay-policy=no-user-gesture-required'] });
     this.version = `Chromium ${this.browser.version()}`;
     // Sin service worker: al instalarse recarga la página a mitad de la preparación.
@@ -326,7 +374,7 @@ async function ronda(nav, repeticiones, filas) {
   // El perfil es nuevo cada vez: sin esto sale el diálogo de consentimiento de los informes, que
   // queda encima de todo y falsea la medida. Se contesta que no y se recarga.
   await nav.ir(URL_WEB);
-  await nav.evaluar(`(() => { localStorage.setItem('synthigme-telemetry-enabled', 'false'); return 'ok'; })()`);
+  await nav.evaluar(`(() => { localStorage.setItem('synthigme-telemetry-enabled', 'false');${VISTA ? ` localStorage.setItem('synthigme-vista-general', ${JSON.stringify(VISTA)});` : ''} return 'ok'; })()`);
   await nav.ir(URL_WEB);
   await nav.esperarA('window.__synthPerf && window.__synthPipDebug && !document.getElementById("splash")');
   await nav.evaluar(JS_MEDIR);
@@ -398,7 +446,7 @@ async function main() {
       await espera(250);
     }
     for (const nombre of navs) {
-      const nav = nombre === 'firefox' ? new FirefoxBidi() : new ChromiumPw();
+      const nav = nombre === 'firefox' ? ((await hayFirefoxDelSistema()) ? new FirefoxBidi() : new FirefoxPw()) : new ChromiumPw();
       await nav.abrir();
       const filasNav = [];
       try { await ronda(nav, repeticiones, filasNav); } finally {
@@ -418,10 +466,10 @@ async function guardar(filas) {
   if (!filas.length) return;
   const fecha = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
   const csv = path.join(__dirname, `resultados-${fecha}.csv`);
-  const cab = 'navegador,panel,modo,gesto,rep,fps,huecoMax,p95,fotogramas,ms,eventos';
+  const cab = 'navegador,panel,modo,gesto,rep,fps,huecoMax,p95,fotogramas,ms,eventos,vista';
   let previo = '';
   try { previo = await fs.readFile(csv, 'utf8'); } catch { /* nuevo */ }
-  const lineas = filas.map((f) => [f.navegador, f.panel, f.modo, f.gesto, f.rep, f.fps, f.huecoMax, f.p95, f.fotogramas, f.ms, f.eventos ?? ''].join(','));
+  const lineas = filas.map((f) => [f.navegador, f.panel, f.modo, f.gesto, f.rep, f.fps, f.huecoMax, f.p95, f.fotogramas, f.ms, f.eventos ?? '', VISTA ?? ''].join(','));
   await fs.writeFile(csv, (previo || `${cab}\n`) + lineas.join('\n') + '\n');
   console.log(`Guardado en ${path.relative(rootDir, csv)}`);
 }

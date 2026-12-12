@@ -1,0 +1,213 @@
+navegador,panel,modo,gesto,rep,fps,huecoMax,p95,fotogramas,ms,eventos,vista
+Firefox 144.0.2 (Playwright),-,normal,reposo,1,59,17.9,17.2,131,2221,,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,reposo-pip,1,59,17.7,17.2,120,2034,,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-ida,1,12.9,136,118.7,22,1712,48,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-vuelta,1,13.4,101.9,101.8,23,1711,42,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-acercar,1,12.4,185.9,135.8,25,2016,51,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-alejar,1,13.2,153.2,152.5,26,1967,50,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-ida,2,15.2,118.2,85.4,25,1643,40,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-vuelta,2,14.5,101.8,84.9,25,1729,40,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-acercar,2,13.9,118.7,118.7,27,1949,40,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-alejar,2,15.2,152.9,135.5,31,2034,48,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-ida,3,15.6,101.9,101.6,24,1543,38,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-vuelta,3,15.8,101.5,85.5,27,1712,35,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-acercar,3,13.1,153,135.9,26,1983,43,plana
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-alejar,3,12.4,136,135.2,25,2017,49,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,reposo-pip,1,59,17.5,17.3,120,2034,,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-ida,1,15.4,168.7,101.5,28,1813,34,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-vuelta,1,14.5,135.4,118.4,26,1796,34,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-acercar,1,11.2,186.4,135.7,23,2051,38,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-alejar,1,15,135.5,118.4,31,2067,40,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-ida,2,15.2,135.2,118,27,1779,34,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-vuelta,2,15.5,152.6,101.8,25,1610,41,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-acercar,2,13.1,135,118.1,26,1984,34,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-alejar,2,16.9,102.2,101.8,33,1948,37,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-ida,3,15.2,101.8,101.7,26,1712,37,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-vuelta,3,15.8,118.5,101.2,26,1644,39,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-acercar,3,13.7,135.1,118.7,28,2051,34,plana
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-alejar,3,15.2,168.7,118.9,31,2034,48,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,reposo-pip,1,59,17.5,17.2,128,2169,,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-ida,1,40.1,34.6,34.3,66,1645,59,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-vuelta,1,39.5,51.3,34.3,65,1644,58,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-acercar,1,34.9,51.5,50.4,68,1949,47,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-alejar,1,35.6,51.4,50.6,70,1965,46,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-ida,2,39.1,51.7,51.3,65,1661,58,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-vuelta,2,40.9,34.8,34.2,68,1661,59,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-acercar,2,34.3,51.3,50.3,68,1983,47,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-alejar,2,36.8,51.6,50.3,71,1932,43,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-ida,3,40.9,51.2,34.3,68,1661,62,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-vuelta,3,41,51.4,34.2,66,1611,59,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-acercar,3,30.8,84.7,51.5,60,1949,45,plana
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-alejar,3,35.9,51.2,50.4,70,1950,45,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,reposo-pip,1,59,17.6,17.3,120,2034,,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-ida,1,25.8,84.8,68.3,42,1627,51,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-vuelta,1,26.1,118.5,68.3,46,1763,48,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-acercar,1,19.5,85.1,85,39,2000,45,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-alejar,1,21.7,84.6,68.1,42,1932,43,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-ida,2,27.7,85.2,67.4,45,1627,49,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-vuelta,2,26.1,118.6,67.4,46,1763,55,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-acercar,2,19,101.1,85.6,38,2000,52,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-alejar,2,22.4,84.6,68.4,44,1966,43,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-ida,3,27,68.4,68,44,1628,51,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-vuelta,3,25.9,68.5,67,43,1661,47,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-acercar,3,19.3,136.1,84.7,39,2017,48,plana
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-alejar,3,20.3,101.9,84.7,40,1966,46,plana
+Chromium 156.0.8078.4,-,normal,reposo,1,60,16.8,16.7,122,2033,,plana
+Chromium 156.0.8078.4,panel-2,normal,reposo-pip,1,60,16.8,16.7,122,2033,,plana
+Chromium 156.0.8078.4,panel-2,normal,arrastre-ida,1,58.8,33.4,16.8,97,1650,102,plana
+Chromium 156.0.8078.4,panel-2,normal,arrastre-vuelta,1,59.4,33.2,16.8,98,1650,109,plana
+Chromium 156.0.8078.4,panel-2,normal,zoom-acercar,1,45.1,50,33.4,88,1950,84,plana
+Chromium 156.0.8078.4,panel-2,normal,zoom-alejar,1,46.2,50.1,33.4,90,1950,78,plana
+Chromium 156.0.8078.4,panel-2,normal,arrastre-ida,2,58.8,33.3,16.8,97,1650,107,plana
+Chromium 156.0.8078.4,panel-2,normal,arrastre-vuelta,2,59.4,33.3,16.8,98,1650,109,plana
+Chromium 156.0.8078.4,panel-2,normal,zoom-acercar,2,47.6,33.4,33.4,92,1933,90,plana
+Chromium 156.0.8078.4,panel-2,normal,zoom-alejar,2,46.9,50,33.4,93,1983,82,plana
+Chromium 156.0.8078.4,panel-2,normal,arrastre-ida,3,58.8,33.4,16.8,97,1650,109,plana
+Chromium 156.0.8078.4,panel-2,normal,arrastre-vuelta,3,58.8,33.4,16.8,96,1633,100,plana
+Chromium 156.0.8078.4,panel-2,normal,zoom-acercar,3,41.9,50,33.4,81,1933,79,plana
+Chromium 156.0.8078.4,panel-2,normal,zoom-alejar,3,49.7,33.4,33.4,96,1933,85,plana
+Chromium 156.0.8078.4,panel-5,normal,reposo-pip,1,60,16.8,16.7,122,2033,,plana
+Chromium 156.0.8078.4,panel-5,normal,arrastre-ida,1,55.2,83.3,16.8,93,1683,104,plana
+Chromium 156.0.8078.4,panel-5,normal,arrastre-vuelta,1,55.8,83.3,16.8,93,1667,111,plana
+Chromium 156.0.8078.4,panel-5,normal,zoom-acercar,1,47.3,33.4,33.4,93,1967,73,plana
+Chromium 156.0.8078.4,panel-5,normal,zoom-alejar,1,45.3,50,33.4,89,1967,55,plana
+Chromium 156.0.8078.4,panel-5,normal,arrastre-ida,2,54,83.4,33.3,90,1667,100,plana
+Chromium 156.0.8078.4,panel-5,normal,arrastre-vuelta,2,55.8,83.4,16.8,93,1667,105,plana
+Chromium 156.0.8078.4,panel-5,normal,zoom-acercar,2,47.2,33.4,33.4,92,1950,70,plana
+Chromium 156.0.8078.4,panel-5,normal,zoom-alejar,2,47.1,33.4,33.4,91,1933,61,plana
+Chromium 156.0.8078.4,panel-5,normal,arrastre-ida,3,54.8,100.1,16.8,94,1717,110,plana
+Chromium 156.0.8078.4,panel-5,normal,arrastre-vuelta,3,53.5,83.3,33.3,90,1683,108,plana
+Chromium 156.0.8078.4,panel-5,normal,zoom-acercar,3,44.1,33.5,33.4,86,1950,67,plana
+Chromium 156.0.8078.4,panel-5,normal,zoom-alejar,3,48.1,33.4,33.4,93,1933,69,plana
+Chromium 156.0.8078.4,panel-2,aislado,reposo-pip,1,60,16.8,16.7,122,2033,,plana
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-ida,1,60,16.8,16.7,98,1633,188,plana
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-vuelta,1,60,16.8,16.8,98,1633,186,plana
+Chromium 156.0.8078.4,panel-2,aislado,zoom-acercar,1,56.4,33.3,33.3,109,1933,164,plana
+Chromium 156.0.8078.4,panel-2,aislado,zoom-alejar,1,59,33.4,16.7,114,1933,172,plana
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-ida,2,60,16.8,16.8,99,1650,188,plana
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-vuelta,2,60,16.8,16.7,98,1633,188,plana
+Chromium 156.0.8078.4,panel-2,aislado,zoom-acercar,2,56.9,33.4,33.3,110,1933,166,plana
+Chromium 156.0.8078.4,panel-2,aislado,zoom-alejar,2,57.9,49.9,16.8,112,1933,178,plana
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-ida,3,60,16.8,16.8,98,1633,188,plana
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-vuelta,3,60,16.8,16.8,99,1650,188,plana
+Chromium 156.0.8078.4,panel-2,aislado,zoom-acercar,3,59.5,33.3,16.8,115,1933,185,plana
+Chromium 156.0.8078.4,panel-2,aislado,zoom-alejar,3,59,33.3,16.8,114,1933,178,plana
+Chromium 156.0.8078.4,panel-5,aislado,reposo-pip,1,60,16.8,16.7,122,2033,,plana
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-ida,1,57.6,66.6,16.7,96,1667,184,plana
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-vuelta,1,57.6,66.6,16.8,96,1667,180,plana
+Chromium 156.0.8078.4,panel-5,aislado,zoom-acercar,1,60,16.8,16.8,117,1950,165,plana
+Chromium 156.0.8078.4,panel-5,aislado,zoom-alejar,1,60,16.8,16.8,117,1950,177,plana
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-ida,2,57,66.7,16.8,95,1667,184,plana
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-vuelta,2,55.8,83.3,16.8,94,1683,167,plana
+Chromium 156.0.8078.4,panel-5,aislado,zoom-acercar,2,59,33.4,16.8,115,1950,163,plana
+Chromium 156.0.8078.4,panel-5,aislado,zoom-alejar,2,60,16.8,16.8,117,1950,168,plana
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-ida,3,55.8,100,16.8,94,1683,178,plana
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-vuelta,3,54.9,150.1,16.8,96,1750,169,plana
+Chromium 156.0.8078.4,panel-5,aislado,zoom-acercar,3,58,33.4,16.8,113,1950,143,plana
+Chromium 156.0.8078.4,panel-5,aislado,zoom-alejar,3,60,16.8,16.8,116,1933,172,plana
+Firefox 144.0.2 (Playwright),-,normal,reposo,1,59,17.5,17.2,126,2135,,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,reposo-pip,1,58.5,34.4,17.2,119,2034,,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-ida,1,9.7,204.1,204.1,15,1542,99,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-vuelta,1,9.1,153,153,14,1542,89,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-acercar,1,9.9,153.1,153.1,20,2017,107,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-alejar,1,11.2,169.6,168.8,22,1966,99,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-ida,2,10.2,186.9,186.9,17,1661,92,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-vuelta,2,9.3,169.5,169.5,14,1508,92,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-acercar,2,10,152.7,152.7,20,2000,108,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-alejar,2,12.7,186,152.4,25,1966,103,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-ida,3,11.1,169.7,169.7,18,1627,98,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,arrastre-vuelta,3,9.7,135.5,135.5,16,1643,94,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-acercar,3,8.3,136,136,15,1797,103,mueble
+Firefox 144.0.2 (Playwright),panel-2,normal,zoom-alejar,3,12.6,202.9,135.8,25,1983,103,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,reposo-pip,1,59,17.8,17.2,120,2034,,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-ida,1,10,186.5,186.5,17,1695,93,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-vuelta,1,8.1,153.1,153.1,14,1730,86,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-acercar,1,8.4,169.8,169.8,16,1915,96,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-alejar,1,11.2,202.9,168.9,22,1966,93,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-ida,2,10.1,203.5,203.5,18,1780,96,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-vuelta,2,8.9,151.8,151.8,15,1679,94,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-acercar,2,9,152.9,152.9,17,1899,97,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-alejar,2,11.8,169.5,169.2,23,1949,91,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-ida,3,9.9,186.3,186.3,18,1814,92,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,arrastre-vuelta,3,9.1,152.9,152.9,15,1644,95,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-acercar,3,9.1,169,169,17,1864,97,mueble
+Firefox 144.0.2 (Playwright),panel-5,normal,zoom-alejar,3,11.3,186.6,186.1,22,1949,92,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,reposo-pip,1,59,17.5,17.2,120,2034,,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-ida,1,32.8,51.2,50.8,54,1644,64,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-vuelta,1,35,34.6,34.4,57,1627,67,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-acercar,1,25.1,67.9,67.3,49,1949,80,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-alejar,1,27.7,68.4,67.7,54,1949,79,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-ida,2,33.7,68,50.6,56,1661,69,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-vuelta,2,33.7,50.9,34.6,56,1661,70,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-acercar,2,27.2,68.6,67.3,53,1949,78,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-alejar,2,28,51.5,51.3,54,1932,75,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-ida,3,37.1,51.3,34.6,61,1644,68,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,arrastre-vuelta,3,30.7,51.3,34.8,52,1695,62,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-acercar,3,27.2,67.9,51.3,53,1949,76,mueble
+Firefox 144.0.2 (Playwright),panel-2,aislado,zoom-alejar,3,28.2,67.4,51.3,56,1983,78,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,reposo-pip,1,59,17.8,17.3,120,2034,,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-ida,1,19.5,101.6,68.4,33,1695,68,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-vuelta,1,18.3,117.8,68.4,32,1745,66,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-acercar,1,18.7,118.9,118.4,37,1983,76,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-alejar,1,19.5,118.9,118.3,39,1999,76,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-ida,2,17.8,118.4,101.7,31,1745,69,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-vuelta,2,18.7,101.3,84.2,31,1661,69,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-acercar,2,17.8,134.9,118.5,35,1966,74,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-alejar,2,20.2,119.2,118.8,40,1983,75,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-ida,3,19.1,101.8,85.2,33,1730,64,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,arrastre-vuelta,3,17.2,118.7,84.9,30,1746,64,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-acercar,3,19.3,85.5,84.8,38,1966,74,mueble
+Firefox 144.0.2 (Playwright),panel-5,aislado,zoom-alejar,3,19,136.3,118.5,37,1949,72,mueble
+Chromium 156.0.8078.4,-,normal,reposo,1,60,16.8,16.7,122,2033,,mueble
+Chromium 156.0.8078.4,panel-2,normal,reposo-pip,1,60,16.8,16.8,123,2050,,mueble
+Chromium 156.0.8078.4,panel-2,normal,arrastre-ida,1,34.9,50.1,50,57,1633,143,mueble
+Chromium 156.0.8078.4,panel-2,normal,arrastre-vuelta,1,35.5,66.7,33.4,58,1633,155,mueble
+Chromium 156.0.8078.4,panel-2,normal,zoom-acercar,1,32.5,83.3,50,64,1967,47,mueble
+Chromium 156.0.8078.4,panel-2,normal,zoom-alejar,1,34.6,100,50,68,1967,56,mueble
+Chromium 156.0.8078.4,panel-2,normal,arrastre-ida,2,33.9,83.3,33.4,56,1650,141,mueble
+Chromium 156.0.8078.4,panel-2,normal,arrastre-vuelta,2,34.5,50,49.9,57,1650,156,mueble
+Chromium 156.0.8078.4,panel-2,normal,zoom-acercar,2,30.8,83.3,50,61,1983,57,mueble
+Chromium 156.0.8078.4,panel-2,normal,zoom-alejar,2,33.8,83.3,50,67,1983,54,mueble
+Chromium 156.0.8078.4,panel-2,normal,arrastre-ida,3,34.9,83.4,50,57,1633,149,mueble
+Chromium 156.0.8078.4,panel-2,normal,arrastre-vuelta,3,35.5,50,33.4,58,1633,140,mueble
+Chromium 156.0.8078.4,panel-2,normal,zoom-acercar,3,36.4,49.9,33.4,71,1950,69,mueble
+Chromium 156.0.8078.4,panel-2,normal,zoom-alejar,3,36.9,83.4,50,72,1950,54,mueble
+Chromium 156.0.8078.4,panel-5,normal,reposo-pip,1,60,16.8,16.7,122,2033,,mueble
+Chromium 156.0.8078.4,panel-5,normal,arrastre-ida,1,31.2,66.7,50.1,52,1667,134,mueble
+Chromium 156.0.8078.4,panel-5,normal,arrastre-vuelta,1,32.7,66.7,50,54,1650,137,mueble
+Chromium 156.0.8078.4,panel-5,normal,zoom-acercar,1,37.4,49.9,33.5,73,1950,123,mueble
+Chromium 156.0.8078.4,panel-5,normal,zoom-alejar,1,39,83.3,33.4,76,1950,123,mueble
+Chromium 156.0.8078.4,panel-5,normal,arrastre-ida,2,33,83.3,50,55,1667,151,mueble
+Chromium 156.0.8078.4,panel-5,normal,arrastre-vuelta,2,33.3,83.2,50.1,55,1650,143,mueble
+Chromium 156.0.8078.4,panel-5,normal,zoom-acercar,2,36.4,66.7,49.9,71,1950,113,mueble
+Chromium 156.0.8078.4,panel-5,normal,zoom-alejar,2,34.1,66.7,50,66,1933,111,mueble
+Chromium 156.0.8078.4,panel-5,normal,arrastre-ida,3,31.2,83.3,66.7,51,1633,134,mueble
+Chromium 156.0.8078.4,panel-5,normal,arrastre-vuelta,3,31.5,66.7,50,52,1650,139,mueble
+Chromium 156.0.8078.4,panel-5,normal,zoom-acercar,3,37.9,50.1,33.4,74,1950,127,mueble
+Chromium 156.0.8078.4,panel-5,normal,zoom-alejar,3,36.9,50,49.9,72,1950,124,mueble
+Chromium 156.0.8078.4,panel-2,aislado,reposo-pip,1,60,16.8,16.8,122,2033,,mueble
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-ida,1,59.4,33.3,16.8,98,1650,188,mueble
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-vuelta,1,59.4,33.4,16.7,97,1633,188,mueble
+Chromium 156.0.8078.4,panel-2,aislado,zoom-acercar,1,37.4,66.7,50,73,1950,99,mueble
+Chromium 156.0.8078.4,panel-2,aislado,zoom-alejar,1,39,66.6,50.1,76,1950,107,mueble
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-ida,2,59.4,33.4,16.8,98,1650,187,mueble
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-vuelta,2,58.2,33.3,16.8,96,1650,179,mueble
+Chromium 156.0.8078.4,panel-2,aislado,zoom-acercar,2,31.3,66.7,50.1,61,1950,78,mueble
+Chromium 156.0.8078.4,panel-2,aislado,zoom-alejar,2,36.9,66.7,50,72,1950,103,mueble
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-ida,3,60,16.8,16.8,99,1650,188,mueble
+Chromium 156.0.8078.4,panel-2,aislado,arrastre-vuelta,3,60,16.8,16.8,98,1633,188,mueble
+Chromium 156.0.8078.4,panel-2,aislado,zoom-acercar,3,33.1,66.7,50.1,65,1967,87,mueble
+Chromium 156.0.8078.4,panel-2,aislado,zoom-alejar,3,35.4,100.1,50,69,1950,90,mueble
+Chromium 156.0.8078.4,panel-5,aislado,reposo-pip,1,60,16.8,16.8,122,2033,,mueble
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-ida,1,55.4,133.3,16.8,96,1733,181,mueble
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-vuelta,1,57.6,66.7,16.8,96,1667,183,mueble
+Chromium 156.0.8078.4,panel-5,aislado,zoom-acercar,1,54.4,33.4,33.3,106,1950,98,mueble
+Chromium 156.0.8078.4,panel-5,aislado,zoom-alejar,1,59,33.4,16.8,114,1933,136,mueble
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-ida,2,57.6,66.6,16.8,96,1667,183,mueble
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-vuelta,2,56.4,66.6,16.8,95,1683,182,mueble
+Chromium 156.0.8078.4,panel-5,aislado,zoom-acercar,2,56.9,33.4,33.3,110,1933,137,mueble
+Chromium 156.0.8078.4,panel-5,aislado,zoom-alejar,2,60,16.8,16.8,116,1933,161,mueble
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-ida,3,56.4,83.2,16.8,95,1683,178,mueble
+Chromium 156.0.8078.4,panel-5,aislado,arrastre-vuelta,3,57.6,66.6,16.8,96,1667,184,mueble
+Chromium 156.0.8078.4,panel-5,aislado,zoom-acercar,3,59.5,33.3,16.8,116,1950,162,mueble
+Chromium 156.0.8078.4,panel-5,aislado,zoom-alejar,3,58.5,50,16.8,114,1950,156,mueble

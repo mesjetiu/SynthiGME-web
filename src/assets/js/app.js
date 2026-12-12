@@ -145,6 +145,7 @@ import { ConfirmDialog } from './ui/confirmDialog.js';
 import { triggerEasterEgg, initEasterEggTrigger } from './ui/easterEgg.js';
 import { initPortraitBlocker } from './ui/portraitBlocker.js';
 import { initPipManager, restorePipState, clearRememberedPipConfigs } from './ui/pipManager.js';
+import { initMuebleView } from './ui/muebleView.js';
 import { initKeyboardWindow } from './ui/keyboardWindow.js';
 import { initPanelNotes } from './ui/panelNotes.js';
 import { initElectronMenuBridge } from './ui/electronMenuBridge.js';
@@ -1829,6 +1830,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     // Inicializar modo de renderizado (detección GPU + clase CSS)
     initRenderMode();
     
+    // Vista general del mueble (antes de la navegación, que encaja lo que mide)
+    initMuebleView();
+
     // Inicializar navegación del viewport
     initViewportNavigation();
     

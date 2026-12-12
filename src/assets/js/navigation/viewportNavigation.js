@@ -6,6 +6,8 @@ import { STORAGE_KEYS } from '../utils/constants.js';
 import { keyboardShortcuts } from '../ui/keyboardShortcuts.js';
 import { perfMonitor } from '../utils/perfMonitor.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
+import { isVistaMueble, getInclinacionPupitre } from '../utils/muebleState.js';
+import { calcularMueble } from '../utils/muebleGeometry.js';
 
 /**
  * Inicializa el sistema de navegación del viewport.
@@ -466,6 +468,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
   })();
 
   function computeContentSizeFromPanels() {
+    // Vista de mueble: lo que ocupa el mueble proyectado (con el pupitre inclinado)
+    if (isVistaMueble()) {
+      const mueble = calcularMueble({ inclinacion: getInclinacionPupitre() });
+      return { width: mueble.anchoTotal, height: mueble.altoTotal };
+    }
     const panels = inner.querySelectorAll('.panel');
     if (!panels || panels.length === 0) {
       return {
@@ -814,6 +821,19 @@ export function initViewportNavigation({ outer, inner } = {}) {
   requestAnimationFrame(() => {
     fitContentToViewport();
   });
+
+  // Cambiar de vista (mueble / plana) o la inclinación del pupitre cambia lo
+  // que hay que encajar: se vuelve a la vista general.
+  const reencajar = () => {
+    cancelRasterize();
+    metricsDirty = true;
+    userHasAdjustedView = false;
+    focusedPanelId = null;
+    fitContentToViewport();
+    render();
+  };
+  document.addEventListener('synth:vistaChange', reencajar);
+  document.addEventListener('synth:inclinacionChange', reencajar);
 
   /**
    * Pre-calcula y aplica las dimensiones de fullscreen ANTES de que el navegador
@@ -2033,6 +2053,8 @@ export function setupPanelDoubleTapZoom() {
     // Ratón: usar dblclick nativo en captura para que ningún hijo del panel
     // pueda romper la detección con stopPropagation() en clicks individuales.
     panel.addEventListener('dblclick', (ev) => {
+      // En la vista de mueble un toque simple ya despliega el panel (ui/muebleView.js)
+      if (isVistaMueble()) return;
       if (panel.classList.contains('panel--pipped')) return;
       if (isInteractiveElement(ev.target)) return;
       // Descartar dblclick sintético inmediatamente posterior a un gesto táctil.
@@ -2045,6 +2067,7 @@ export function setupPanelDoubleTapZoom() {
     panel.addEventListener('touchend', (ev) => {
       // Ignorar si el panel está en PiP (tiene sus propios handlers)
       if (panel.classList.contains('panel--pipped')) return;
+      if (isVistaMueble()) return;
       if (isInteractiveElement(ev.target)) return;
       lastTouchEndTime = Date.now();
       if (window.__synthNavGestureActive) {

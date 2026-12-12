@@ -2098,6 +2098,79 @@ small { color:#aaa; }
   z-index: 1;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   VISTA GENERAL «MUEBLE»: el Synthi 100 entero (ui/muebleView.js)
+   ═══════════════════════════════════════════════════════════════════════════
+   El sitio de cada panel y la perspectiva del pupitre los pone la hoja
+   #muebleEstilo, calculada en utils/muebleGeometry.js. Aquí, lo fijo.
+   En el mueble no se maneja nada: solo el panel entero recibe el toque, que
+   lo despliega delante (module_research/mueble/estudio.md, «Decidido»). */
+.mueble-pieza {
+  display: none;
+}
+
+body.vista-mueble #viewportInner {
+  display: block;
+  min-height: 0;
+  gap: 0;
+}
+
+body.vista-mueble #viewportInner > .mueble-pieza {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  backface-visibility: hidden;
+}
+
+body.vista-mueble #viewportInner > .panel,
+body.vista-mueble #viewportInner > .pip-placeholder {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backface-visibility: hidden;
+}
+
+body.vista-mueble #viewportInner > .panel {
+  cursor: pointer;
+  transition: none;
+}
+
+/* Los mandos y pines se ven con su estado, pero no responden */
+body.vista-mueble #viewportInner > .panel * {
+  pointer-events: none !important;
+}
+
+/* Hueco del panel desplegado: el armario se ve vacío por dentro (lo dibuja
+   el SVG del mueble), con el nombre del panel apenas marcado. Tocarlo lo
+   vuelve a guardar. */
+body.vista-mueble #viewportInner > .pip-placeholder {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+body.vista-mueble #viewportInner > .pip-placeholder:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+body.vista-mueble .pip-placeholder__hint {
+  display: none;
+}
+
+body.vista-mueble .pip-placeholder__title,
+body.vista-mueble .pip-placeholder:hover .pip-placeholder__title {
+  font-family: var(--font-synthi);
+  font-weight: bold;
+  font-size: 44px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.16);
+  margin: 0;
+}
+
 /* Ocultar el SVG inline solo cuando lo pidamos explícitamente */
 .panel-inline-bg.is-canvas-hidden {
   display: none;
@@ -2287,6 +2360,7 @@ body.render-performance .sgme-osc,
 body.render-performance .pip-container,
 body.render-performance .pip-container:hover,
 body.render-performance .pip-container--dragging,
+body.render-performance .pip-marco,
 body.render-performance .signal-flow-source,
 body.render-performance .signal-flow-dest,
 body.render-performance .signal-flow-pin-source,
@@ -4803,6 +4877,25 @@ body.render-performance .panel-inline-bg {
   max-width: 200px;
 }
 
+/* Fila con deslizador (inclinación del pupitre) */
+.settings-row[hidden] {
+  display: none;
+}
+
+
+.settings-row--rango input[type="range"] {
+  flex: 1;
+  max-width: 220px;
+  accent-color: #c9a46a;
+}
+
+.settings-row__valor {
+  min-width: 3ch;
+  text-align: right;
+  color: #ddd;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Fila con checkbox */
 .settings-row--checkbox {
   display: flex;
@@ -6582,7 +6675,106 @@ body.render-performance .panel-inline-bg {
 }
 
 .pip-container--frameless {
+  /* El marco va por fuera de la caja: no se recorta (el contenido ya lo hace .pip-content) */
+  overflow: visible;
+  box-shadow: none;
+}
+
+.pip-container--frameless:hover {
+  box-shadow: none;
+}
+
+/* ─── Marco de la PiP: el borde del armario del Synthi ──────────────────────
+   Costados de madera y canal negro a los lados, barra negra arriba con el
+   título en Microgramma y la ×. Va por fuera de la caja de la PiP (no cambia
+   las cuentas de tamaño y zoom) y es el asa para moverla.
+   Medidas: PIP_MARCO en ui/pipManager.js. */
+.pip-marco {
+  position: absolute;
+  left: -28px;
+  right: -28px;
+  top: -30px;
+  bottom: -18px;
+  z-index: -1;
+  display: grid;
+  grid-template-columns: 14px 14px 1fr 14px 14px;
+  grid-template-rows: 30px 1fr;
+  background: #161413;
+  border-radius: 6px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 3px 10px rgba(0, 0, 0, 0.45);
+  cursor: grab;
+  touch-action: none;
+}
+
+.pip-container--dragging .pip-marco {
+  cursor: grabbing;
+}
+
+.pip-marco__costado {
+  grid-row: 1 / 3;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 2px, transparent 2px 7px, rgba(255,255,255,.04) 7px 8px, transparent 8px 13px),
+    linear-gradient(90deg, #3b1d13, #7a4229 35%, #5b2f1e 65%, #3b1d13);
+}
+
+.pip-marco__costado--izq {
+  grid-column: 1;
+  border-radius: 6px 0 0 6px;
+}
+
+.pip-marco__costado--der {
+  grid-column: 5;
+  border-radius: 0 6px 6px 0;
+}
+
+.pip-marco__canal {
+  grid-row: 2;
+  background: linear-gradient(90deg, #0d0c0c, #262322 50%, #0d0c0c);
+}
+
+.pip-marco__canal--izq { grid-column: 2; }
+.pip-marco__canal--der { grid-column: 4; }
+
+.pip-marco__barra {
+  grid-column: 2 / 5;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0 4px 0 8px;
+  background: linear-gradient(#0c0b0b, #1d1a19);
+}
+
+.pip-marco__titulo {
+  font-family: var(--font-synthi);
+  font-weight: bold;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #bbb;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pip-marco__cerrar {
+  flex: none;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: #bbb;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pip-marco__cerrar:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
 .pip-container--dragging {

@@ -9,6 +9,9 @@ import { showContextMenu, hideContextMenu } from './contextMenuManager.js';
 import { uniquifySvgTree } from './svgInlineLoader.js';
 import { hideAllTooltips } from './tooltipManager.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
+import { isVistaMueble, inclinacionDePanel } from '../utils/muebleState.js';
+import { tamanoDesplegado } from '../utils/muebleGeometry.js';
+import { crearDetectorToque } from '../utils/toqueSimple.js';
 
 const log = createLogger('PipManager');
 
@@ -39,6 +42,19 @@ let _isRestoring = false;
 
 /** Z-index base para PiPs (por encima del viewport pero debajo de modales) */
 const PIP_Z_INDEX_BASE = 1200;
+
+/**
+ * Marco de las PiP (module_research/mueble/estudio.md, «Las PiP con marco»):
+ * costados de madera y canal negro, con el título arriba. Va por fuera de la
+ * caja de la PiP, así que no cambia ninguna de las cuentas de tamaño y zoom.
+ */
+const PIP_MARCO = Object.freeze({ izq: 28, der: 28, arriba: 30, abajo: 18 });
+
+/** Perspectiva con la que un panel del pupitre se levanta al desplegarse (× ancho de la PiP) */
+const PIP_PERSPECTIVA_LEVANTAR = 1.6;
+
+/** Zoom máximo con que se despliega un panel desde el mueble (en pantallas grandes) */
+const MAX_SCALE_DESPLEGADO = 1.4;
 
 /** Dimensiones mínimas del PiP */
 const MIN_PIP_SIZE = 150;
@@ -250,6 +266,7 @@ function runPipTransition(panelId, {
   fromRect,
   toRect,
   mode = 'enter',
+  tilt = 0,
   onFinish = null
 } = {}) {
   cancelPipTransition(panelId);
@@ -276,6 +293,55 @@ function runPipTransition(panelId, {
   }
 
   const baseRect = mode === 'exit' ? startRect : endRect;
+
+  // Panel del pupitre: sale tumbado desde su sitio y se levanta (o vuelve a
+  // tumbarse al guardarlo), como en la maqueta del mueble. Origen en el centro.
+  if (tilt) {
+    const slotRect = mode === 'exit' ? endRect : startRect;
+    const dx = (slotRect.left + slotRect.width / 2) - (baseRect.left + baseRect.width / 2);
+    const dy = (slotRect.top + slotRect.height / 2) - (baseRect.top + baseRect.height / 2);
+    const slotScale = slotRect.width / Math.max(1, baseRect.width);
+    const persp = Math.round(baseRect.width * PIP_PERSPECTIVA_LEVANTAR);
+    state.isTransitioning = true;
+    state.transitionPointerEvents = state.pipContainer.style.pointerEvents;
+    state.pipContainer.style.pointerEvents = 'none';
+    state.pipContainer.classList.add('pip-container--animating');
+    applyPipTransitionRect(state, baseRect);
+    state.pipContainer.style.transformOrigin = '50% 50%';
+    let rafIdTilt = 0;
+    let t0 = 0;
+    const jobTilt = {
+      cleanup: () => {
+        if (rafIdTilt) cancelAnimationFrame(rafIdTilt);
+        finish();
+      }
+    };
+    pipTransitionJobs.set(panelId, jobTilt);
+    const pintar = (w) => {
+      // w: cuánto está aún (o ya) en el sitio del mueble, de 0 a 1
+      const sc = 1 + (slotScale - 1) * w;
+      state.pipContainer.style.transform =
+        `translate3d(${dx * w}px, ${dy * w}px, 0) perspective(${persp}px) rotateX(${tilt * w}deg) scale(${sc})`;
+    };
+    pintar(mode === 'exit' ? 0 : 1);
+    const stepTilt = (now) => {
+      if (pipTransitionJobs.get(panelId) !== jobTilt) return;
+      if (!t0) t0 = now;
+      const raw = Math.min(1, (now - t0) / PIP_TRANSITION_DURATION_MS);
+      const eased = PIP_TRANSITION_EASING(raw);
+      pintar(mode === 'exit' ? eased : 1 - eased);
+      if (raw >= 1) {
+        state.pipContainer.style.transform = '';
+        pipTransitionJobs.delete(panelId);
+        finish();
+        return;
+      }
+      rafIdTilt = requestAnimationFrame(stepTilt);
+    };
+    rafIdTilt = requestAnimationFrame(stepTilt);
+    return;
+  }
+
   const startTranslateX = mode === 'exit' ? 0 : startRect.left - endRect.left;
   const startTranslateY = mode === 'exit' ? 0 : startRect.top - endRect.top;
   const endTranslateX = mode === 'exit' ? endRect.left - startRect.left : 0;
@@ -1964,6 +2030,9 @@ export function initPipManager() {
     }
   });
   
+  // Al cambiar de vista, cada panel se despliega con el tamaño de esa vista
+  document.addEventListener('synth:vistaChange', () => rememberedPipConfigs.clear());
+
   // Shortcut para cerrar todos los PiPs: Escape doble
   let lastEscapeTime = 0;
   // Click en el canvas principal → quitar foco del PiP
@@ -2279,6 +2348,7 @@ export function openPip(panelId, restoredConfig = null) {
   
   // ── Fase de escritura ──
   cancelPipTransition(panelId);
+  window.dispatchEvent(new CustomEvent('pip:opening', { detail: { panelId } }));
   
   const originalParent = panelEl.parentElement;
   const siblings = Array.from(originalParent.children);
@@ -2390,6 +2460,16 @@ export function openPip(panelId, restoredConfig = null) {
     initH = Math.max(MIN_PIP_SIZE, Math.min(maxH, pipConfig.height));
     initScale = pipConfig.scale; // Se clampeará después del reflow
     pipContainer.style.zIndex = pipConfig.zIndex || PIP_Z_INDEX_BASE + activePips.size;
+  } else if (isVistaMueble()) {
+    // Desde el mueble: delante, centrado y ya a buen tamaño, con su marco
+    const d = tamanoDesplegado({ ancho: window.innerWidth, alto: window.innerHeight }, PIP_MARCO,
+      { panel: naturalW, minimo: MIN_PIP_SIZE, escalaMax: MAX_SCALE_DESPLEGADO });
+    initX = d.x;
+    initY = d.y;
+    initW = d.width;
+    initH = d.height;
+    initScale = d.scale;
+    pipContainer.style.zIndex = PIP_Z_INDEX_BASE + activePips.size;
   } else {
     const pipDims = defaultPipDims;
     const initialPos = getInitialPipPosition(panelId, pipDims.width, pipDims.height);
@@ -2435,6 +2515,20 @@ export function openPip(panelId, restoredConfig = null) {
     </div>
   `;
   
+  // Marco: costados de madera, canal negro y barra con el título y la ×
+  const marco = document.createElement('div');
+  marco.className = 'pip-marco';
+  marco.innerHTML = `
+    <div class="pip-marco__costado pip-marco__costado--izq"></div>
+    <div class="pip-marco__canal pip-marco__canal--izq"></div>
+    <div class="pip-marco__barra">
+      <span class="pip-marco__titulo">${getPanelTitle(panelId)}</span>
+      <button type="button" class="pip-marco__cerrar" aria-label="${t('pip.close', 'Cerrar')}" data-tooltip="${t('pip.close', 'Cerrar')}">&times;</button>
+    </div>
+    <div class="pip-marco__canal pip-marco__canal--der"></div>
+    <div class="pip-marco__costado pip-marco__costado--der"></div>
+  `;
+
   // Contenedor del contenido con scroll/zoom
   const content = document.createElement('div');
   content.className = 'pip-content';
@@ -2457,6 +2551,7 @@ export function openPip(panelId, restoredConfig = null) {
   viewportInner.appendChild(panelEl);
   viewport.appendChild(viewportInner);
   content.appendChild(viewport);
+  pipContainer.appendChild(marco);
   pipContainer.appendChild(header);
   pipContainer.appendChild(content);
   
@@ -2595,6 +2690,7 @@ export function openPip(panelId, restoredConfig = null) {
     fromRect: sourceRect,
     toRect: targetRect,
     mode: 'enter',
+    tilt: inclinacionDePanel(panelId),
     onFinish: () => {
       schedulePipPreviewRefresh(panelId);
       schedulePipRasterize(panelId);
@@ -2632,7 +2728,9 @@ export function closePip(panelId) {
   const targetRect = getElementRect(placeholder) || getElementRect(panelEl);
 
   // ── Fase de escritura ──
+  if (state.isClosing) return;
   cancelPipTransition(panelId);
+  window.dispatchEvent(new CustomEvent('pip:closing', { detail: { panelId } }));
   rememberPipConfig(panelId, state);
   cancelPendingPipInteraction(state);
   cancelPipRasterize(state);
@@ -2655,6 +2753,7 @@ export function closePip(panelId) {
     fromRect: closeFromRect,
     toRect: targetRect,
     mode: 'exit',
+    tilt: inclinacionDePanel(panelId),
     onFinish: () => {
       panelEl.classList.remove('panel--pipped');
 
@@ -2750,6 +2849,16 @@ function setupPipEvents(pipContainer, panelId) {
   
   // Cerrar
   closeBtn.addEventListener('click', () => closePip(panelId));
+  const marcoCerrar = pipContainer.querySelector('.pip-marco__cerrar');
+  marcoCerrar?.addEventListener('click', () => closePip(panelId));
+
+  // El marco es el asa de la ventana (salvo la ×)
+  const marco = pipContainer.querySelector('.pip-marco');
+  marco?.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType !== 'touch') return;
+    startPipWindowDrag(panelId, e, marco);
+  });
   
   // Maximizar ventana (crece proporcionalmente hasta borde de pantalla)
   maximizeBtn.addEventListener('click', () => {
@@ -2925,6 +3034,26 @@ function setupPipEvents(pipContainer, panelId) {
   
   // wheel: bloquear propagación al viewport
   pipContainer.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+
+  // ── Toque simple para guardar el panel en el mueble ──
+  // Solo en la vista de mueble (estudio, «Decidido», punto 5): un toque sobre
+  // el panel, fuera de mandos y pines, sin arrastrar y sin zoom, lo guarda.
+  // Tocar un mando, arrastrar la ventana o pellizcar nunca lo cierra.
+  const toque = crearDetectorToque({ esControl: (el) => esControlQueNoGuarda(el) });
+  pipContainer.addEventListener('pointerdown', (e) => {
+    if (!isVistaMueble()) return;
+    toque.down(e);
+  }, { capture: true });
+  pipContainer.addEventListener('pointermove', (e) => toque.move(e), { capture: true });
+  pipContainer.addEventListener('pointercancel', (e) => toque.cancel(e), { capture: true });
+  pipContainer.addEventListener('wheel', () => toque.cancel(), { capture: true, passive: true });
+  pipContainer.addEventListener('pointerup', (e) => {
+    if (!toque.up(e) || !isVistaMueble()) return;
+    const state = activePips.get(panelId);
+    if (!state || state.isTransitioning || state.isClosing) return;
+    if (window.__synthPipGestureActive) return;
+    closePip(panelId);
+  }, { capture: true });
   
   // Wheel para pan/zoom en el PiP
   // Un solo handler: preventDefault solo en Ctrl+wheel (zoom), pan es pasivo de hecho
@@ -3176,6 +3305,29 @@ function setupPipEvents(pipContainer, panelId) {
       return;
     }
   });
+}
+
+/**
+ * Lo que no guarda el panel al tocarlo: los mandos, los pines (la matriz
+ * entera, para que un toque que roza un pin no la cierre), el marco, los
+ * tiradores de tamaño y cualquier control de formulario.
+ */
+const SELECTOR_NO_GUARDA = [
+  '.knob', '.knob-inner', '.knob-wrapper', '.knob-cap',
+  '.pin-btn', '.matrix-large', '.matrix-cell',
+  '.joystick-pad', '.panel7-joystick-pad', '.joystick-handle',
+  '.output-fader', '.output-channel__slider-wrap', '.output-channel__switch-wrap',
+  '.synth-toggle', '.rotary-switch', '.toggle-svg-container',
+  '.panel7-seq-switch', '.panel7-seq-button',
+  '.panel-note', '.note-editor-toolbar',
+  '.pip-marco', '.pip-header', '.pip-resize-edge', '.pip-resize-handle',
+  'button', 'input', 'select', 'textarea', 'a', '[contenteditable="true"]',
+  '[data-prevent-pan="true"]', '[role="slider"]', '[role="button"]'
+].join(', ');
+
+export function esControlQueNoGuarda(el) {
+  if (!el || typeof el.closest !== 'function') return false;
+  return Boolean(el.closest(SELECTOR_NO_GUARDA));
 }
 
 /**

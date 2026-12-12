@@ -60,7 +60,13 @@ REF = {
     # alto del recuadro (ALTO_RECUADRO) y la x, del lado que sí enseñan
     '06': (3, 'ia_izq', None),
     '05': (3, 'ia_der', None),
+    '18': (4, 'cp_izq', 'cp_der'),
+    '13': (4, 'ma_izq', 'ma_der'),
 }
+# La y de cada foto: desde la raya de arriba de su recuadro de referencia (en la
+# placa 4, los recuadros no miden lo mismo: se cuenta desde la de abajo, y
+# filo_abajo() lo casa con las demás placas)
+Y_REF = {'18': 'cp_abajo', '13': 'ma_abajo'}
 # Alto de los recuadros medido en las fotos con dos lados (12, 17, 15, 08): 97,4–98,6
 ALTO_RECUADRO = 98.0
 
@@ -82,7 +88,7 @@ class Foto:
         else:
             self.k = (m00[placa][de] - m00[placa][iz]) / (w[de] - w[iz])   # px de la web por unidad
         self.x0 = m00[placa][iz] - w[iz] * self.k     # x web de la u = 0
-        self.y0 = -arriba * self.k
+        self.y0 = -(w[Y_REF[fid]] if fid in Y_REF else arriba) * self.k
 
     def web(self, u, v):
         return self.x0 + u * self.k, self.y0 + v * self.k
@@ -92,6 +98,31 @@ class Foto:
         x0, y0, x1, y1 = caja
         cu = ((x0 - self.x0) / self.k, (y0 - self.y0) / self.k, (x1 - self.x0) / self.k, (y1 - self.y0) / self.k)
         return R.enderezar(self.m, cu, x4 * self.k)
+
+
+def rotulos(F, caja, x4=X4, umbral=0.6):
+    """Palabras dentro de una caja (x0, y0, x1, y1) de px de la web, sin rayas:
+    renglones y palabras con su tinta (x0, x1, y0, y1)."""
+    im = F.imagen(caja, x4)
+    n = _normalizada(im)
+    X = lambda c: caja[0] + (c + 0.5) / x4  # noqa: E731
+    Y = lambda r: caja[1] + (r + 0.5) / x4  # noqa: E731
+    b = _banda(n, 0, 0, n.shape[1], X, Y, x4, umbral)
+    return b['renglones']
+
+
+def filo_abajo(F, xl, xr, y_abajo, x4=X4):
+    """El filo de abajo de la placa (donde empieza el fieltro negro), bajo la raya
+    de abajo de un recuadro: la primera fila, mirando hacia abajo, en la que la
+    mediana a lo ancho cae por debajo de la mitad del crema. Devuelve la y (px de
+    la web) y su distancia a la raya."""
+    caja = (xl + 3, y_abajo + 2, xr - 3, y_abajo + 45)
+    g = np.asarray(F.imagen(caja, x4).convert('L')).astype(float)
+    p = np.median(g, axis=1)
+    crema = np.median(p[:int(4 * x4)])
+    i = int(np.argmax(p < crema / 2))
+    y = caja[1] + (i + 0.5) / x4
+    return y, y - y_abajo
 
 
 def _principal():
@@ -261,11 +292,11 @@ def _conectores(sub, r0, X, Y, x4, umbral=0.55):
             out.append((X(a - 0.5), Y(r0 + y0 - 0.5), X(b - 0.5), Y(r0 + y1 - 0.5)))
     return out
 
-def analizar(F, xl, xr, alto, margen=14, x4=X4):
+def analizar(F, xl, xr, alto, margen=14, x4=X4, arriba=0.0):
     """Lo impreso de un recuadro (x de su raya izquierda y derecha, alto
     aproximado) en la foto F: rayas horizontales (y, grueso), rayas verticales
     por bandas, manchas de texto por bandas y bases de conectores."""
-    caja = (xl - margen, -margen, xr + margen, alto + margen)
+    caja = (xl - margen, arriba - margen, xr + margen, arriba + alto + margen)
     im = F.imagen(caja, x4)
     n = _normalizada(im)
     X = lambda c: caja[0] + (c + 0.5) / x4  # noqa: E731
@@ -305,12 +336,18 @@ def informe(nombre, a):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == '--rotulos':
+        F = Foto(sys.argv[2], medidas00())
+        for ren in rotulos(F, [float(v) for v in sys.argv[3].split(',')]):
+            print('  '.join('[%.1f–%.1f w%.1f, y %.2f–%.2f h%.2f]' % (
+                t['x0'], t['x1'], t['x1'] - t['x0'], t['y0'], t['y1'], t['y1'] - t['y0']) for t in ren))
+        sys.exit()
     if len(sys.argv) > 1 and sys.argv[1] == '--analizar':
         m00 = medidas00()
         F = Foto(sys.argv[2], m00)
-        xl, xr, alto = (float(v) for v in sys.argv[3].split(','))
-        a = analizar(F, xl, xr, alto)
-        informe('foto %s, recuadro %g..%g' % (sys.argv[2], xl, xr), a)
+        v = [float(v) for v in sys.argv[3].split(',')]
+        a = analizar(F, v[0], v[1], v[2], arriba=v[3] if len(v) > 3 else 0.0)
+        informe('foto %s, recuadro %g..%g' % (sys.argv[2], v[0], v[1]), a)
         if len(sys.argv) > 4:
             a['imagen'].save(sys.argv[4])
     else:

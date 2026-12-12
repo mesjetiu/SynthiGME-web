@@ -717,3 +717,84 @@ con `python3 regleta.py --enderezar <id> salida.png`, `K1=0` en las de cerca):
    con tests y superposición foto contra web; después, lo pendiente del
    cuaderno (paneles 3 y 4 línea a línea, la revisión del pupitre y del
    armario, la fase C).
+
+#### Regleta: lo medido en px de la web (12–13 dic 2026, segunda conversación)
+
+Herramienta: `design/mueble/foto/regleta_web.py`. Lleva cada foto de cerca a las
+coordenadas del dibujo: **x desde el centro de su placa, y desde la raya de
+arriba de los recuadros** (en la placa 4, desde la de abajo: `Y_REF`). Escala de
+cada foto: el ancho de su recuadro de referencia en la 00 (`REF`). `--analizar
+id xl,xr,alto[,arriba] [img]` saca las rayas, las rayitas de celda, los rótulos
+(tinta de cada palabra) y las bases de conectores; `--rotulos id x0,y0,x1,y1`,
+solo palabras; `filo_abajo()`, el filo de abajo de la placa. Con
+`CACHE00=~/trabajo/SynthiGME-web/regleta/e00x3.png` no rehace la 00 (va rápido).
+Las fotos 18 y 13 (placa 4) ya están en `regleta.json`; las 05 y 06 se enderezan
+ahora por rayitas impresas (los bordes de los XLR sobresalen y torcían un 5 %).
+
+**Decisiones de Carlos (13-dic-2026)**: la etiqueta del Gabinete y la pegatina
+«KEYBOARD B» de OPTION 1 van **como imagen** (recorte de la foto enderezada, con
+la luz igualada), no calcadas ni inventadas; **sin clavijas enchufadas**
+(OPTION 1, SUPPLY, la caja del DOUBLE KEYBOARD si tapa algo): se dibujan los
+conectores, imaginándolos como los que sí se ven (OPTION 1 como OPTION 2). La
+cinta escrita del DOUBLE KEYBOARD y la pegatina de Eastpoint, no.
+
+**Placas y separadores** (00): placa 770, separador de la regleta **70 = madera
+19,5 + canal 31 + madera 19,5** (las tres juntas: 18/29/24, 17,5/29,5/21, 18/34/18),
+paso 840. No son los separadores del armario (80) bajando: en la 00 escalan con
+la profundidad de la regleta, no con la del armario. Lo impreso de cada placa
+sale **centrado en ella** (±2 px), así que se coloca desde el centro de la
+columna. Los filos laterales de cada placa los tapa la madera, que está delante:
+según la cámara se ve más o menos placa (12: −363; 00: −375); de frente, 770.
+A los lados (costado–placa 1, placa 4–costado) queda pendiente de la revisión
+del armario (canal + madera junto a los costados).
+
+**Lo que se ve por arriba** (decisión mía, como pidió Carlos): la placa sigue
+hasta ≈ 1,44 altos de recuadro sobre los recuadros (12 y 17: ese filo está casi
+en el plano de la placa, a 0,1 altos de profundidad); lo que la tapa en la 00
+(0,69) es el riel, que está delante. Con la cámara de la 00 (mira hacia abajo
+0,06; armario a 2527 px de la web; la regleta, ≈ 520 px más adentro: escala
+0,829), el filo del riel visto **de frente** cae a 0,69 + 0,06·5,3 ≈ **1,0 alto
+de recuadro: la placa se ve desde y = −98**. Por abajo, el filo de la placa
+(donde empieza el fieltro) queda **18 px bajo la raya de abajo** (12, 17: 18,9;
+06: 19,4; 15, 08: 15,6 y 13,9; la 00 y la placa 4 discrepan ±5). Tira visible ≈
+214 px (la web tiene `regleta` 176 y `riel` 44; el riel medido es 55–60): cambia
+`proporciones.json` y con él la geometría del mueble.
+
+**Recuadros de las placas 1–3**: alto **98** (97,4–98,7). Rayas: arriba 0,
+**título 11,0** (10,7–11,1), **celdas 25,2** (24,9–25,8), abajo 98; gruesos ≈ 1,1
+las de fuera y la del título, ≈ 0,6 la de celdas y las rayitas. Rótulos en
+Microgramma Bold con algo de espaciado (tracking ≈ 0,1–0,3 del alto; cada
+palabra se coloca con su x0–x1 medido); altos de tinta medidos (con ≈ 0,25 de
+borrón): títulos 5,5–5,75, subtítulos 4,0–4,25, números 3,75–4,0, LEFT/RIGHT 2,5.
+
+| Recuadro | x (desde el centro de la placa) | Lo de dentro |
+|---|---|---|
+| PAN OUTPUTS (P1) | −361,0 … −126,7 | 4 celdas de 58,6. «PAN» −288,0…−264,5, «OUTPUTS» −255,5…−198,5, base 8,5. «CHANNELS» −338,5…−290,8 y −221,8…−174,5, «1-4» −282,0…−267,0, «5-8» −165,5…−150,0, base 17,75. «LEFT» −338,0…−323,8 y −221,8…−207,8, «RIGHT» −281,8…−266,2 y −164,8…−149,5, base 23,0. Rayita entera −243,0; cortas (20,5→25) −301,2 y −184,8. XLR macho en −330,6, −272,0, −213,5, −154,9 |
+| INDIVIDUAL CHANNEL OUTPUTS (P1) | −104,0 … +364,9 | 8 celdas iguales de 58,6 (rayitas enteras −44,7, 13,9, 72,8, 131,6, 190,2, 249,2, 306,8). Título: 30,5…98,5 / 106,2…163,2 / 171,8…227,0, base 8,75. Números centrados en su celda, base ≈ 18,5. XLR macho en −75,8, −17,0, 42,5, 101,6, 160,4, 219,2, 278,0, 335,9 |
+| EXTERNAL TREATMENT DEVICES (P2) | −286,7 … +287,1, raya entera en −3,0 desde la del título | Título: «EXTERNAL» −103,2…−40,4, «TREATMENT» −30,9…44,0, «DEVICES» 52,5…104,5, base 8,5. Izq.: «SEND» −190,4…−164,9, «TO» −155,4…−143,7, «DEVICE» −132,9…−98,9, base 17,5; números 1–4 en −243,3, −177,0, −112,0, −47,3, base 23,5; rayitas cortas (20,75→25,7) −210,0, −145,2, −80,3; XLR macho en −241,6, −176,3, −111,3, −46,1. Der.: «RETURN» 87,2…123,5, «FROM» 131,8…157,5, «DEVICE» 165,2…199,0, base 18,0; números en 44,5, 110,4, 175,0, 240,4; rayitas 77,0, 142,5, 207,9; XLR hembra en 44,7, 109,9, 174,8, 240,2 |
+| INPUT AMPLIFIERS + MIC AMP (P3) | −337,4 … +335,2 (las 05 y 06, encadenadas y casadas con la 00: ×1,019) | Primera celda más ancha: rayitas enteras en −260,5 + 66,0·i (i = 0…7, hasta 201,5); la de MIC 1|2, corta (18,25→25), en 268,4. Título: «INPUT» −59,7…−23,3, «AMPLIFIERS» −14,5…64,4, base 8,1. Números 1–8 centrados (el 1 en −297,5), base 19,3. «MIC» 250,4…266,5, «AMP» 274,1…294,5, base 17,1; «1» 236,0…238,8 y «2» 306,7…311,7, base 21,75. XLR hembra en −293,5 + 65,95·i (i = 0…9), los dos de MIC de 5 patillas |
+
+Bases: XLR macho 37,7 × 62,5, hembra 46,7 × 62,5 (tornillos en diagonal,
+pestaña arriba); centro vertical 61,2 (PAN), 61,4 (IND), 62,0–62,4 (ETD, IA).
+
+**Placa 4** (fotos 18 y 13; y desde la raya de abajo, que es común: sumar 98).
+Los recuadros **no miden lo mismo**:
+
+| Recuadro | x | Rayas (y) | Dentro |
+|---|---|---|---|
+| OPTION | −355,2 … −204,0 (la 18: −353,8) | −100,7, −89,9, −76,3, 0 | Rayita entera en −279,2 en la banda de celdas. «OPTION» −301,9…−254,7, base −93,0. «2» −249,9…−245,4, base −81,25; la celda 1, bajo la pegatina «KEYBOARD B» (imagen). Dos tomas negras rectangulares de varias patillas con un tornillo a cada lado (la 1, imaginada como la 2) |
+| CONTROL PATCHBOARD | −188,7 … −28,2 | −169,8, −159,9, −149,5, 0 | INPUTS / OUTPUTS con raya en −108,5 (banda de −159,9 a −149,5). Dos peines ≈ 121 de alto (x −166,7…−122,4 y −90,9…−47,2; y −136…−13), con un tornillo encima y otro debajo de cada uno. Rótulos aún sin medir (`--rotulos 18 -186,-168.6,-31,-160.9` y `…,-158.9,…,-150.4`) |
+| DOUBLE KEYBOARD | −12,4 … +84,7 | −127,0, −107,5, 0 | «DOUBLE» 10,1…58,1, base −118,75; «KEYBOARD» 3,6…67,6, base −110,25. Caja metálica del conector (sin la cinta), con dos tornillos a la izquierda (≈ −78 y −25) |
+| PANEL LIGHTS + MAINS | 139,0 … 351,6, raya entera en 192,7 | −99,25, −87,15 (solo MAINS), −75,05, 0 | «PANEL» 152,0…182,0, base −88,5; «LIGHTS» 151,8…183,5, base −79,0. «MAINS» 250,0…294,0, base −90,75, muy espaciado. Rayitas 244,2 y 297,7. «POWER» 202,8…234,2, «FUSE» 252,0…274,0, «5A.» 279,5…293,0, «SUPPLY» 308,5…341,8, base −79,0. Piloto cromado (≈ 166, −40), llave de POWER (≈ 218, −38), portafusibles negro (≈ 272, −38), toma SUPPLY negra 36,5 × 62,2 (306,2…342,8; −69,2…−7,0), sin la clavija |
+
+La etiqueta del Gabinete (foto 13, arriba a la derecha de la placa 4) y la
+pegatina «KEYBOARD B», como imagen: medir su rectángulo con `regleta_web.py` y
+recortarlas de la foto enderezada.
+
+**Siguiente**: medir lo que falta de la placa 4 (rótulos de CONTROL
+PATCHBOARD, tamaños de la llave, del piloto y del portafusibles, las tomas de
+OPTION, el rectángulo de las dos imágenes); dibujarlo todo en un módulo
+`design/mueble/regleta_svg.py` (datos medidos + dibujo) que use
+`generar_mueble.py`; cambiar `riel` y `regleta` en `proporciones.json`; tests
+(SVG y geometría) y superposiciones foto contra web (00 y de cerca), entregadas
+a Carlos en `~/Entregas/synthi-proporciones/regleta/`.

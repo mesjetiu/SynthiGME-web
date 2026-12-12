@@ -194,11 +194,20 @@ npm run perf:ui
 
 El script:
 
-- levanta un servidor HTTP temporal sobre `docs/`
-- abre Chromium con Playwright
-- ejecuta escenarios de `idle`, `pan` y `zoom` en viewport principal y PiP
-- recoge métricas CDP (`TaskDuration`, `LayoutDuration`, `RecalcStyleDuration`, `Nodes`, `JSHeapUsedSize`, etc.)
-- guarda un informe JSON en `test-results/perf/`
+- levanta un servidor HTTP temporal sobre `docs/` (con `WEB=src`, sobre el código sin compilar)
+- abre Chromium con Playwright (`npm run perf:ui -- firefox` o `-- ambos` para Firefox)
+- ejecuta escenarios de `idle`, `pan` y `zoom` en viewport principal y en las PiP del panel 1 y de la matriz (panel 5)
+- en Chromium recoge métricas CDP (`TaskDuration`, `LayoutDuration`, `RecalcStyleDuration`, `Nodes`, `JSHeapUsedSize`, etc.); en Firefox, solo los fps
+- guarda un informe JSON por navegador en `test-results/perf/`
+
+Con `--comprobar` falla (código 1) si algún escenario queda por debajo del mínimo de su navegador
+(`scripts/perf/minimos.mjs`), para que una mejora de rendimiento no se pierda sin que nadie lo note:
+
+```bash
+npm run perf:ui -- ambos --comprobar
+```
+
+Los mínimos se fijaron sin pantalla en una máquina sin GPU; en otra puede hacer falta ajustarlos.
 
 Archivo principal: [scripts/perf/measure-ui.mjs](scripts/perf/measure-ui.mjs)
 

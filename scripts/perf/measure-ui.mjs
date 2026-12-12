@@ -4,16 +4,25 @@ import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { existsSync, readdirSync } from 'fs';
 import os from 'os';
-import { chromium } from 'playwright';
+import { chromium, firefox } from 'playwright';
+import { MINIMOS, comprobarMinimos } from './minimos.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
 const outputDir = path.join(rootDir, 'test-results/perf');
 const serverPort = 8767;
-const baseUrl = `http://127.0.0.1:${serverPort}/docs/index.html?perf=1`;
+// WEB=src mide el código sin compilar (por defecto, docs/, lo que se publica)
+const webDir = process.env.WEB === 'src' ? 'src' : 'docs';
+const baseUrl = `http://127.0.0.1:${serverPort}/${webDir}/index.html?perf=1`;
 const headless = process.env.PW_HEADLESS !== '0';
 // VISTA=plana|mueble fuerza la vista general (sin ella, la de por defecto)
 const vista = process.env.VISTA || null;
+// Navegadores: chromium (por defecto), firefox o ambos. --comprobar: falla (código 1) si algún
+// escenario queda por debajo del mínimo de ese navegador (scripts/perf/minimos.mjs).
+const args = process.argv.slice(2);
+const comprobar = args.includes('--comprobar');
+const QUE = args.find(a => !a.startsWith('--')) || process.env.NAVEGADOR || 'chromium';
+const NAVEGADORES = QUE === 'ambos' ? ['chromium', 'firefox'] : [QUE];
 
 // Chromium de Playwright: si la versión instalada no casa con la de la librería, se busca el
 // headless shell que haya en la caché (como tests/visual/capture.mjs), o se fuerza con PW_EXE.
@@ -50,7 +59,10 @@ async function waitForServer(url, timeoutMs = 15000) {
 function startServer() {
   const child = spawn('npx', ['http-server', '-p', String(serverPort), '--cors', '-c-1'], {
     cwd: rootDir,
-    stdio: ['ignore', 'pipe', 'pipe']
+    stdio: ['ignore', 'pipe', 'pipe'],
+    // Grupo de procesos propio: npx lanza http-server como hijo, y matar solo a npx lo dejaba
+    // vivo (y a este script esperándolo hasta el final de los tiempos).
+    detached: true
   });
 
   child.stdout.on('data', (chunk) => {
@@ -66,9 +78,9 @@ function startServer() {
 function killChild(child) {
   if (!child || child.killed) return;
   try {
-    child.kill('SIGTERM');
+    process.kill(-child.pid, 'SIGTERM');
   } catch {
-    // ignore
+    try { child.kill('SIGTERM'); } catch { /* ya no está */ }
   }
 }
 
@@ -232,26 +244,47 @@ const scenarios = [
       deltaY: -120,
       intervalMs: 10
     }))
-  }
+  },
+  // La matriz (panel 5): la PiP que más pesaba en Firefox antes de la matriz ligera
+  ...['pan', 'zoom'].map(mode => ({
+    name: `pip-${mode}-panel-5`,
+    prepare: async (page) => {
+      await closeAllPips(page);
+      await resetMainViewport(page);
+      await page.evaluate(async () => {
+        window.__synthPipDebug.open('panel-5');
+        await window.__synthPerf.wait(500);
+      });
+    },
+    run: async (page) => page.evaluate((m) => window.__synthPerf.runPipViewportWheelScenario({
+      panelId: 'panel-5',
+      name: `pip-${m}-panel-5`,
+      mode: m,
+      steps: m === 'pan' ? 120 : 80,
+      deltaX: 0,
+      deltaY: m === 'pan' ? 120 : -120,
+      intervalMs: m === 'pan' ? 8 : 10
+    }), mode)
+  }))
 ];
 
-async function main() {
-  await fs.mkdir(outputDir, { recursive: true });
-  const server = startServer();
+async function lanzar(nombre) {
+  if (nombre === 'firefox') return firefox.launch({ headless });
+  if (nombre !== 'chromium') throw new Error(`Navegador desconocido: ${nombre} (chromium, firefox o ambos)`);
+  return chromium.launch({
+    headless,
+    executablePath: headless ? findChromium() : undefined,
+    args: [
+      '--disable-features=AudioServiceOutOfProcess',
+      '--autoplay-policy=no-user-gesture-required'
+    ]
+  });
+}
+
+async function medir(nombre) {
   let browser;
-
   try {
-    await waitForServer(baseUrl);
-
-    browser = await chromium.launch({
-      headless,
-      executablePath: headless ? findChromium() : undefined,
-      args: [
-        '--disable-features=AudioServiceOutOfProcess',
-        '--autoplay-policy=no-user-gesture-required'
-      ]
-    });
-
+    browser = await lanzar(nombre);
     const context = await browser.newContext({
       viewport: { width: 1600, height: 1000 },
       deviceScaleFactor: 1
@@ -262,8 +295,10 @@ async function main() {
       }, vista);
     }
     const page = await context.newPage();
-    const client = await context.newCDPSession(page);
-    await client.send('Performance.enable');
+    // CDP solo existe en Chromium: en Firefox no hay tiempos de layout ni de estilo, solo fps
+    const client = nombre === 'chromium' ? await context.newCDPSession(page) : null;
+    if (client) await client.send('Performance.enable');
+    const cdp = async () => (client ? getCdpMetrics(client) : {});
 
     await page.goto(baseUrl, { waitUntil: 'load' });
     await page.waitForFunction(() => !!window.__synthPerf, null, { timeout: 30000 });
@@ -278,16 +313,16 @@ async function main() {
         await scenario.prepare(page);
       }
 
-      const cdpBefore = await getCdpMetrics(client);
+      const cdpBefore = await cdp();
       const result = await scenario.run(page);
-      const cdpAfter = await getCdpMetrics(client);
+      const cdpAfter = await cdp();
       const perfSummary = await page.evaluate(() => window.__synthPerf.exportSummary({ label: 'post-scenario-export' }));
 
       scenarioResults.push({
         name: scenario.name,
         app: result,
-        cdpDelta: diffMetricMaps(cdpBefore, cdpAfter, deltaMetricKeys),
-        cdpAfter: pickNumeric(cdpAfter, ['Nodes', 'JSEventListeners', 'JSHeapUsedSize', 'JSHeapTotalSize']),
+        cdpDelta: client ? diffMetricMaps(cdpBefore, cdpAfter, deltaMetricKeys) : null,
+        cdpAfter: client ? pickNumeric(cdpAfter, ['Nodes', 'JSEventListeners', 'JSHeapUsedSize', 'JSHeapTotalSize']) : null,
         perfTail: {
           counters: perfSummary.counters,
           durations: perfSummary.durations,
@@ -295,7 +330,7 @@ async function main() {
         }
       });
 
-      console.log(`\n[perf] ${scenario.name}`);
+      console.log(`\n[perf] ${nombre} · ${scenario.name}`);
       console.table([{
         scenario: scenario.name,
         fps: result?.fps ?? 0,
@@ -313,7 +348,8 @@ async function main() {
     const report = {
       generatedAt: new Date().toISOString(),
       platform: process.platform,
-      browser: 'chromium',
+      browser: nombre,
+      browserVersion: browser.version(),
       headless,
       vista: vista || 'por defecto',
       url: baseUrl,
@@ -322,14 +358,44 @@ async function main() {
       finalSummary
     };
 
-    const fileName = `ui-perf-report-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    const fileName = `ui-perf-report-${nombre}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
     const filePath = path.join(outputDir, fileName);
     await fs.writeFile(filePath, JSON.stringify(report, null, 2));
-
     console.log(`\n[perf] Report saved to ${filePath}`);
+
+    return Object.fromEntries(scenarioResults.map(r => [r.name, r.app?.fps ?? 0]));
   } finally {
     if (browser) await browser.close();
+  }
+}
+
+async function main() {
+  await fs.mkdir(outputDir, { recursive: true });
+  const server = startServer();
+  const faltas = [];
+
+  try {
+    await waitForServer(baseUrl);
+    for (const nombre of NAVEGADORES) {
+      const fps = await medir(nombre);
+      if (comprobar) {
+        const f = comprobarMinimos(nombre, fps, MINIMOS);
+        for (const x of f) {
+          console.error(`[perf] ${nombre} · ${x.escenario}: ${x.fps} fps, por debajo del mínimo de ${x.minimo}`);
+        }
+        faltas.push(...f);
+      }
+    }
+  } finally {
     killChild(server);
+  }
+
+  if (comprobar) {
+    if (faltas.length) {
+      process.exitCode = 1;
+    } else {
+      console.log(`[perf] Todo por encima del mínimo (${NAVEGADORES.join(', ')}).`);
+    }
   }
 }
 

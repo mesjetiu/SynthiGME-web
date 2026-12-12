@@ -97,7 +97,7 @@ debido a la saturación en los amplificadores de suma (I/C 6 e I/C 7).
 - [ ] Medir impacto real de sombras/glows y desactivación visual agresiva
 - [ ] Medir variante con fondos raster/canvas también en desktop
 - [ ] Valorar transición de zoom global continuo a navegación centrada en paneles/PiP
-- [ ] Añadir batería equivalente manual para Firefox/Linux y comparar contra Chromium
+- [x] Añadir batería equivalente para Firefox/Linux y comparar contra Chromium: `npm run perf:ui -- ambos --comprobar`, con un mínimo por navegador (`scripts/perf/minimos.mjs`; plan «Firefox fluido», 12-dic-2026)
 
 ### Auditoría de eficiencia zoom/pan/dibujado (julio 2026) — documentado, sin acción por ahora
 

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SynthiGME · maqueta del mueble</title>
+<!--
+  Maqueta de estudio, no es la app. Los paneles son capturas de la web
+  (design/mueble/capturar_paneles.js); el mueble está dibujado con CSS para
+  poder juzgar proporciones, colores y la perspectiva del pupitre.
+  Estudio: module_research/mueble/estudio.md
+-->
+<style>
+@font-face { font-family: Micro; src: url(MicrogrammaDBoldExtended.woff2) format('woff2'); }
+:root {
+  --panel: 760px;
+  --costado: 57px;
+  --sep: 80px;
+  --ancho: calc(var(--costado) * 2 + var(--panel) * 4 + var(--sep) * 3); /* 3394 */
+  --madera: #5b2f1e;
+  --madera-claro: #7a4229;
+  --madera-oscuro: #3b1d13;
+  --negro: #161413;
+  --crema: #e9e4d8;
+  --angulo: 58deg;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0b0b; color: #ddd; font: 14px system-ui, sans-serif; overflow: hidden; }
+
+#mandos { position: fixed; top: 8px; left: 8px; z-index: 50; display: flex; gap: 14px; align-items: center;
+  background: rgba(20,20,20,.85); padding: 6px 12px; border-radius: 8px; flex-wrap: wrap; }
+#mandos label { display: flex; gap: 6px; align-items: center; }
+#mandos button { background: #333; color: #eee; border: 1px solid #555; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+#mandos button[aria-pressed=true] { background: #7a5a1e; }
+
+#ventana { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+#escena { width: var(--ancho); transform-origin: 50% 50%; flex: none; }
+
+/* ---------- madera ---------- */
+.madera-v { background:
+  repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 2px, transparent 2px 7px, rgba(255,255,255,.04) 7px 8px, transparent 8px 13px),
+  linear-gradient(90deg, var(--madera-oscuro), var(--madera-claro) 35%, var(--madera) 65%, var(--madera-oscuro)); }
+.madera-h { background:
+  repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 2px, transparent 2px 6px, rgba(255,255,255,.05) 6px 7px, transparent 7px 11px),
+  linear-gradient(180deg, var(--madera-claro), var(--madera) 45%, var(--madera-oscuro)); }
+
+/* ---------- armario de arriba ---------- */
+.tapa { height: 34px; border-radius: 6px 6px 0 0; }
+.armario { display: grid;
+  grid-template-columns: var(--costado) var(--panel) var(--sep) var(--panel) var(--sep) var(--panel) var(--sep) var(--panel) var(--costado);
+  grid-template-rows: 46px var(--panel) 44px; background: var(--negro); }
+.armario > .costado { grid-row: 1 / 4; }
+.armario > .franja { grid-row: 1; grid-column: 2 / 9; background: linear-gradient(#0c0b0b, #1d1a19); }
+.armario > .riel { grid-row: 3; grid-column: 2 / 9; background: linear-gradient(#232020, #0d0c0c); border-top: 1px solid #000; }
+.separador { grid-row: 1 / 4; display: grid; grid-template-columns: 22px 1fr 22px; }
+.separador .canal { background: linear-gradient(90deg, #0d0c0c, #262322 50%, #0d0c0c); position: relative; }
+.tornillo { position: absolute; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #eee, #8a8a8a 60%, #444); box-shadow: 0 0 1px #000; }
+.panel { position: relative; cursor: zoom-in; box-shadow: inset 0 0 0 1px rgba(0,0,0,.5); }
+.panel img { display: block; width: 100%; height: 100%; }
+.armario .panel::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 14px 18px -10px rgba(0,0,0,.55), inset 0 -4px 6px -4px rgba(0,0,0,.4); }
+
+/* ---------- regleta de conectores ---------- */
+.regleta { display: grid; height: 176px;
+  grid-template-columns: var(--costado) var(--panel) var(--sep) var(--panel) var(--sep) var(--panel) var(--sep) var(--panel) var(--costado);
+  background: #120f0e; }
+.regleta > * { grid-row: 1; }
+.bahia { position: relative; background: linear-gradient(#0a0908, #1e1a18 30%, #1a1615); padding: 22px 26px 0; }
+.placa { background: var(--crema); height: 118px; border-radius: 2px; display: flex; gap: 18px; align-items: flex-end;
+  padding: 0 14px 14px; box-shadow: 0 2px 3px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.6); }
+.grupo { border: 1.5px solid #222; border-top-width: 0; padding: 0 8px 6px; position: relative; display: flex; flex-direction: column; align-items: center; }
+.grupo .rotulo { font: 9px Micro, sans-serif; letter-spacing: .12em; color: #222; white-space: nowrap; margin: 0 0 4px; border-top: 1.5px solid #222; width: 100%; text-align: center; padding-top: 3px; }
+.tomas { display: flex; gap: 9px; }
+.toma { width: 30px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 7px Micro, sans-serif; color: #333; }
+.xlr { width: 30px; height: 40px; border-radius: 4px; background: linear-gradient(#2b2b2b, #0d0d0d); position: relative; box-shadow: 0 1px 1px rgba(0,0,0,.5); }
+.xlr::before { content: ''; position: absolute; left: 4px; top: 9px; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #bbb 0 1.6px, transparent 2px), radial-gradient(circle at 30% 65%, #bbb 0 1.6px, transparent 2px),
+  radial-gradient(circle at 70% 65%, #bbb 0 1.6px, transparent 2px), radial-gradient(#050505 60%, #333); }
+.xlr::after { content: ''; position: absolute; left: 12px; top: 3px; width: 6px; height: 4px; background: #9c9c9c; border-radius: 1px; }
+.peine { width: 34px; height: 92px; background: #0e0e0e; border-radius: 2px;
+  background-image: radial-gradient(#666 1px, transparent 1.6px); background-size: 8px 8px; background-position: 3px 3px; }
+.caja { width: 54px; height: 76px; border-radius: 4px; background: linear-gradient(90deg, #8c8c8c, #d6d6d6 40%, #7c7c7c); }
+.redondo { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ddd, #777 55%, #222); }
+.redondo.negro { background: radial-gradient(circle at 40% 35%, #555, #111 60%); }
+
+/* ---------- pupitre ---------- */
+.pupitre-vista { position: relative; perspective: 6000px; perspective-origin: 50% 0; }
+.pupitre { position: absolute; left: 0; top: 0; width: var(--ancho); height: 800px; transform-origin: 50% 0;
+  transform: rotateX(var(--angulo)); transform-style: preserve-3d;
+  display: grid; grid-template-rows: 16px var(--panel) 24px;
+  grid-template-columns: var(--costado) var(--panel) var(--sep) var(--panel) var(--sep) var(--panel) var(--sep) var(--panel) var(--costado);
+  background: #181615; }
+.pupitre > .costado { grid-row: 1 / 4; }
+.pupitre > .panel { grid-row: 2; }
+.pupitre > .junta { grid-row: 2; background: #1f1c1b; }
+.cuero { grid-row: 2; position: relative; cursor: default;
+  background: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1.5px) 0 0 / 5px 5px,
+              radial-gradient(rgba(0,0,0,.25) 1px, transparent 1.5px) 2px 3px / 6px 6px, #272423; }
+.cuero .bandeja { position: absolute; left: 0; right: 0; top: 0; height: 84px; background: linear-gradient(#060505, #1a1716 70%, #2b2726);
+  box-shadow: inset 0 10px 16px rgba(0,0,0,.8); border-bottom: 2px solid #393433; }
+.frente { position: absolute; left: 0; top: 800px; width: var(--ancho); height: 112px; transform-origin: 50% 0;
+  transform: rotateX(calc(-1 * var(--angulo))); display: grid; grid-template-columns: var(--costado) 1fr var(--costado); }
+.frente .acolchado { border-radius: 0 0 46px 46px / 0 0 60px 60px;
+  background: linear-gradient(#3a3636, #1c1a1a 35%, #0b0a0a 90%); box-shadow: inset 0 3px 2px rgba(255,255,255,.08); }
+
+/* ---------- vista plana (la de ahora) ---------- */
+body.plana #escena { width: calc(var(--panel) * 4 + 20px * 3); }
+body.plana .mueble { display: none; }
+.plana-rejilla { display: none; grid-template-columns: repeat(4, var(--panel)); gap: 20px; }
+body.plana .plana-rejilla { display: grid; }
+.plana-rejilla .hueco { background: transparent; }
+
+/* ---------- PiP ---------- */
+#pip-fondo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; display: none; }
+#pip-fondo.abierto { display: block; }
+.pip { position: fixed; z-index: 41; display: grid; grid-template-columns: 14px 14px 1fr 14px 14px; grid-template-rows: 30px 1fr 18px;
+  background: var(--negro); border-radius: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.7); transform-origin: 50% 50%; }
+.pip .costado { grid-row: 1 / 4; border-radius: 6px 0 0 6px; }
+.pip .costado.der { grid-column: 5; border-radius: 0 6px 6px 0; }
+.pip .barra { grid-column: 2 / 5; grid-row: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 6px;
+  font: 11px Micro, sans-serif; letter-spacing: .12em; color: #bbb; position: relative; }
+.pip .barra button { background: none; border: none; color: #bbb; font-size: 18px; cursor: pointer; }
+.pip .canal { grid-row: 2 / 4; }
+.pip .canal.der { grid-column: 4; }
+.pip .contenido { grid-column: 3; grid-row: 2; box-shadow: inset 0 0 0 1px #000; }
+.pip .contenido img { display: block; width: 100%; height: 100%; }
+.pip .tornillo { top: auto; }
+
+.nota { position: fixed; bottom: 8px; left: 8px; right: 8px; text-align: center; color: #888; font-size: 12px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="mandos">
+  <strong>Maqueta del mueble</strong>
+  <label>Inclinación del pupitre <input id="angulo" type="range" min="0" max="75" value="58"> <span id="angulo-v">58°</span></label>
+  <button id="plana" aria-pressed="false">Ver la vista actual</button>
+</div>
+
+<div id="ventana"><div id="escena">
+  <div class="mueble">
+    <div class="tapa madera-h"></div>
+    <div class="armario" id="armario"></div>
+    <div class="regleta" id="regleta"></div>
+    <div class="pupitre-vista" id="pupitre-vista"><div class="pupitre" id="pupitre"></div></div>
+  </div>
+  <div class="plana-rejilla" id="plana-rejilla"></div>
+</div></div>
+
+<div id="pip-fondo"></div>
+<div class="nota">Pulsa un panel para abrirlo como PiP. Maqueta de estudio: los paneles son capturas, no se tocan.</div>
+
+<script>
+const P = { 1: 'panel-1', 2: 'panel-2', 3: 'panel-3', 4: 'panel-4', 5: 'panel-5', 6: 'panel-6', 7: 'panel-output' };
+const NOMBRE = { 1: 'PANEL 1', 2: 'PANEL 2', 3: 'PANEL 3', 4: 'PANEL 4', 5: 'PANEL 5 · AUDIO', 6: 'PANEL 6 · CONTROL', 7: 'PANEL 7' };
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+const col = n => 2 * n; // columna de rejilla del panel n (1..4)
+
+function separador(fila, tornillos) {
+  const s = el('div', 'separador');
+  s.append(el('div', 'madera-v'));
+  const c = el('div', 'canal');
+  for (const y of tornillos) { const t = el('div', 'tornillo'); t.style.top = y + 'px'; c.append(t); }
+  s.append(c, el('div', 'madera-v'));
+  return s;
+}
+function panel(n) {
+  const p = el('div', 'panel'); p.dataset.panel = n;
+  p.append(Object.assign(new Image(), { src: `img/${P[n]}.webp`, alt: NOMBRE[n], draggable: false }));
+  return p;
+}
+
+// Armario: costado | 1 | sep | 2 | sep | 3 | sep | 4 | costado
+const arm = document.getElementById('armario');
+arm.append(Object.assign(el('div', 'costado madera-v'), { style: 'grid-column:1' }));
+arm.append(el('div', 'franja'), el('div', 'riel'));
+for (let i = 1; i <= 4; i++) {
+  const p = panel(i); p.style.gridColumn = col(i); p.style.gridRow = 2; arm.append(p);
+  if (i < 4) { const s = separador(1, [90, 420, 750]); s.style.gridColumn = col(i) + 1; arm.append(s); }
+}
+arm.append(Object.assign(el('div', 'costado madera-v'), { style: 'grid-column:9' }));
+
+// Regleta de conectores, con lo que hay debajo de cada panel en el GME
+const tomas = (n, rot) => `<div class="tomas">${Array.from({ length: n }, (_, i) => `<div class="toma"><span>${rot ? rot[i] : i + 1}</span><div class="xlr"></div></div>`).join('')}</div>`;
+const grupo = (rotulo, cuerpo) => `<div class="grupo"><div class="rotulo">${rotulo}</div>${cuerpo}</div>`;
+const BAHIAS = [
+  grupo('PAN OUTPUTS', tomas(4, ['1-4 L', 'R', '5-8 L', 'R'])) + grupo('INDIVIDUAL CHANNEL OUTPUTS', tomas(8)),
+  grupo('EXTERNAL TREATMENT DEVICES · SEND TO DEVICE', tomas(4)) + grupo('RETURN FROM DEVICE', tomas(4)),
+  grupo('INPUT AMPLIFIERS', tomas(8)) + grupo('MIC AMP', tomas(2)),
+  grupo('OPTION', tomas(2)) + grupo('CONTROL PATCHBOARD', '<div class="tomas"><div class="peine"></div><div class="peine"></div></div>')
+    + grupo('DOUBLE KEYBOARD', '<div class="caja"></div>')
+    + grupo('MAINS', '<div class="tomas" style="align-items:center;gap:14px;height:44px"><div class="redondo"></div><div class="redondo negro"></div><div class="xlr"></div></div>')
+];
+const reg = document.getElementById('regleta');
+reg.append(Object.assign(el('div', 'costado madera-v'), { style: 'grid-column:1' }));
+BAHIAS.forEach((html, i) => {
+  const b = el('div', 'bahia'); b.style.gridColumn = col(i + 1); b.append(el('div', 'placa', html)); reg.append(b);
+  if (i < 3) { const s = separador(1, [88]); s.style.gridColumn = col(i + 1) + 1; reg.append(s); }
+});
+reg.append(Object.assign(el('div', 'costado madera-v'), { style: 'grid-column:9' }));
+
+// Pupitre: costado | 5 | junta | cuero | junta | 6 | sep | 7 | costado
+const pup = document.getElementById('pupitre');
+pup.append(Object.assign(el('div', 'costado madera-v'), { style: 'grid-column:1' }));
+const p5 = panel(5); p5.style.gridColumn = 2; pup.append(p5);
+pup.append(Object.assign(el('div', 'junta'), { style: 'grid-column:3' }));
+const cuero = el('div', 'cuero'); cuero.style.gridColumn = 4; cuero.append(el('div', 'bandeja')); pup.append(cuero);
+pup.append(Object.assign(el('div', 'junta'), { style: 'grid-column:5' }));
+const p6 = panel(6); p6.style.gridColumn = 6; pup.append(p6);
+const s67 = separador(1, []); s67.style.gridColumn = 7; s67.style.gridRow = '1 / 4'; pup.append(s67);
+const p7 = panel(7); p7.style.gridColumn = 8; pup.append(p7);
+pup.append(Object.assign(el('div', 'costado madera-v'), { style: 'grid-column:9' }));
+const frente = el('div', 'frente');
+frente.append(el('div', 'madera-v'), el('div', 'acolchado'), el('div', 'madera-v'));
+pup.append(frente);
+
+// Vista plana, como la de ahora (4 × 2 sobre negro)
+const plana = document.getElementById('plana-rejilla');
+[1, 2, 3, 4, 5, 0, 6, 7].forEach(n => plana.append(n ? panel(n) : el('div', 'hueco')));
+
+// Alto que ocupa el pupitre proyectado (tapa + frente), para que la escena encaje
+function altoPupitre() {
+  const a = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--angulo')) * Math.PI / 180;
+  const per = 6000, H = 800, F = 112;
+  const proy = (y, z) => y * per / (per - z);
+  const yFondo = proy(H * Math.cos(a), H * Math.sin(a));
+  const yFrente = proy(H * Math.cos(a) + F, H * Math.sin(a));
+  document.getElementById('pupitre-vista').style.height = Math.ceil(yFrente + 10) + 'px';
+  return per / (per - (H * Math.sin(a)));   // cuánto se ensancha el borde de delante
+}
+function encajar() {
+  const ensancha = document.body.classList.contains('plana') ? 1 : altoPupitre();
+  const e = document.getElementById('escena');
+  e.style.transform = 'none';
+  const r = e.getBoundingClientRect();
+  const s = Math.min((innerWidth - 24) / (r.width * ensancha), (innerHeight - 90) / r.height);
+  e.style.transform = `scale(${s})`;
+}
+const ang = document.getElementById('angulo');
+ang.addEventListener('input', () => {
+  document.documentElement.style.setProperty('--angulo', ang.value + 'deg');
+  document.getElementById('angulo-v').textContent = ang.value + '°';
+  encajar();
+});
+document.getElementById('plana').addEventListener('click', e => {
+  const on = document.body.classList.toggle('plana');
+  e.target.setAttribute('aria-pressed', on);
+  e.target.textContent = on ? 'Ver el mueble' : 'Ver la vista actual';
+  encajar();
+});
+addEventListener('resize', encajar);
+document.fonts.ready.then(encajar); encajar();
+
+// PiP con marco: se levanta desde donde está el panel
+const fondo = document.getElementById('pip-fondo');
+let abierto = null;
+function cerrar() {
+  if (!abierto) return;
+  const { pip, desde } = abierto; abierto = null;
+  pip.animate([{ transform: 'none', opacity: 1 }, { transform: desde, opacity: .2 }], { duration: 260, easing: 'ease-in' }).onfinish = () => pip.remove();
+  fondo.classList.remove('abierto');
+}
+fondo.addEventListener('click', cerrar);
+addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+document.addEventListener('click', e => {
+  const p = e.target.closest('.panel'); if (!p || abierto) return;
+  const n = +p.dataset.panel, enPupitre = !!p.closest('.pupitre') && !document.body.classList.contains('plana');
+  const lado = Math.min(innerWidth - 60, innerHeight - 110, 1100);
+  const pip = el('div', 'pip');
+  pip.style.width = lado + 56 + 'px'; pip.style.height = lado + 48 + 'px';
+  pip.style.left = (innerWidth - lado - 56) / 2 + 'px'; pip.style.top = (innerHeight - lado - 48) / 2 + 20 + 'px';
+  pip.append(el('div', 'costado madera-v'));
+  const barra = el('div', 'barra', `<span>${NOMBRE[n]}</span><button title="Cerrar">×</button>`);
+  barra.querySelector('button').onclick = cerrar;
+  const ci = el('div', 'canal'), cd = el('div', 'canal der');
+  ci.style.gridColumn = 2; ci.style.background = cd.style.background = 'linear-gradient(90deg,#0d0c0c,#262322 50%,#0d0c0c)';
+  const c = el('div', 'contenido'); c.append(Object.assign(new Image(), { src: `img/${P[n]}.webp` }));
+  pip.append(barra, ci, c, cd, Object.assign(el('div', 'costado madera-v der')));
+  document.body.append(pip);
+  // de dónde sale: el rectángulo del panel en la escena, y si está en el pupitre, tumbado
+  const r = p.getBoundingClientRect(), d = pip.getBoundingClientRect();
+  const sx = r.width / d.width, sy = r.height / d.height;
+  const dx = r.left + r.width / 2 - (d.left + d.width / 2), dy = r.top + r.height / 2 - (d.top + d.height / 2);
+  const desde = enPupitre
+    ? `translate(${dx}px, ${dy}px) perspective(1400px) rotateX(${ang.value}deg) scale(${sx}, ${sx})`
+    : `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+  pip.animate([{ transform: desde, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  fondo.classList.add('abierto');
+  abierto = { pip, desde };
+});
+</script>
+</body>
+</html>

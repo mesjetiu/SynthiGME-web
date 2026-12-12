@@ -361,5 +361,6 @@ pendientes de verse en un navegador.
 | ¿Qué le falta al instrumento? | `QUE-FALTA.md` |
 | ¿Plugin, app nativa, tablets en red, SuperCollider? (estudio, sin decidir) | `ESTRATEGIA-PLATAFORMAS.md` |
 | ¿Cómo se colocan los paneles? | `REVISION-VISUAL-2026-09.md` |
+| ¿El mueble entero en la vista general, el pupitre en perspectiva, PiP con marco? (estudio y maqueta, sin decidir) | `module_research/mueble/estudio.md` |
 | Tareas sueltas y bugs | `TODO.md` |
 | Cómo está hecho por dentro | `ARCHITECTURE.md` |

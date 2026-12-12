@@ -13,7 +13,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import panel4Blueprint from '../../src/assets/js/panelBlueprints/panel4.blueprint.js';
-import { isBox, PANEL_SIZE } from '../../src/assets/js/utils/panelBox.js';
+import { isBox, dentroDelPanel } from '../../src/assets/js/utils/panelBox.js';
 
 const layout = panel4Blueprint.layout;
 
@@ -74,7 +74,7 @@ describe('Panel 4 Blueprint - Layout en cajas absolutas', () => {
   const assertInsidePanel = (box, name) => {
     assert.ok(isBox(box), `${name} debe ser { x, y, w, h }`);
     assert.ok(box.x >= 0 && box.y >= 0, `${name} empieza dentro del panel`);
-    assert.ok(box.x + box.w <= PANEL_SIZE && box.y + box.h <= PANEL_SIZE, `${name} acaba dentro del panel`);
+    assert.ok(dentroDelPanel(box, 'panel-4'), `${name} acaba dentro del panel`);
   };
 
   for (const [name, expected] of Object.entries(EXPECTED_BOXES)) {

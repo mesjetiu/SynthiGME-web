@@ -36,6 +36,8 @@
   --font-synthi: 'Microgramma Extended', 'Microgramma', system-ui, sans-serif;
   --font-ui: system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'Source Code Pro', monospace;
+  /* Ancho de todos los paneles. El alto es el de cada placa: --panel-height,
+     que pone ui/panelManager.js desde utils/panelBox.js (altoPanel). */
   --panel-width: 760px;
   --panel-gap: 1.25rem;
   
@@ -653,7 +655,7 @@ html:-webkit-full-screen #viewportOuter {
   padding: 0.85rem;
   border-radius: 10px;
   box-shadow: 0 0 10px rgba(0,0,0,0.5);
-  height: var(--panel-width);
+  height: var(--panel-height, var(--panel-width));
   box-sizing: border-box;
   overflow: visible;
   position: relative;
@@ -7374,7 +7376,7 @@ body.render-performance .panel-inline-bg {
 /* Placeholder que ocupa el lugar del panel extraído */
 .pip-placeholder {
   width: var(--panel-width);
-  height: var(--panel-width);
+  height: var(--panel-height, var(--panel-width));
   border: 2px dashed rgba(255, 255, 255, 0.3);
   border-radius: 10px;
   background: rgba(0, 0, 0, 0.3);

@@ -219,7 +219,7 @@ describe('PipManager runtime funcional', () => {
     assert.ok(state.scale >= 0.4, `scale final ${state.scale} < 0.4`);
   });
 
-  it('el atajo 0 ajusta a cuadrado el PiP enfocado', async () => {
+  it('el atajo 0 ajusta el PiP enfocado a la proporción de su panel', async () => {
     const { grid } = resetDom();
     addPanel(grid, 'panel-1', { width: 760, height: 500 });
 
@@ -238,6 +238,20 @@ describe('PipManager runtime funcional', () => {
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: '0', bubbles: true }));
     await tick(5);
 
+    // Los paneles no son todos cuadrados (utils/panelBox.js): la ventana
+    // toma la proporción del panel (aquí 760 × 500), y el panel cabe entero.
+    const [state] = window.__synthPipDebug.list();
+    assert.ok(Math.abs(state.width / state.height - 760 / 500) < 0.01, `${state.width}x${state.height} no es 760:500`);
+    assert.ok(state.width <= 500 && state.height <= 330, `${state.width}x${state.height}: cabe en la ventana de antes`);
+  });
+
+  it('el atajo 0 deja cuadrado el PiP de un panel cuadrado', async () => {
+    const { grid } = resetDom();
+    addPanel(grid, 'panel-1', { width: 760, height: 760 });
+    pip.openPip('panel-1', { panelId: 'panel-1', x: 40, y: 40, width: 500, height: 330, scale: 0.65, defaultWidth: 304, defaultHeight: 200 });
+    await tick(5);
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: '0', bubbles: true }));
+    await tick(5);
     const [state] = window.__synthPipDebug.list();
     assert.ok(Math.abs(state.width - state.height) <= 1, `${state.width}x${state.height} no es cuadrado`);
   });

@@ -912,24 +912,27 @@ function dismissPipTransientUi() {
 
 /**
  * Calcula las dimensiones iniciales del PiP para que el panel se vea
- * como en el canvas principal a zoom mínimo.
+ * como en el canvas principal a zoom mínimo, con su proporción (no todos los
+ * paneles son cuadrados: utils/panelBox.js).
+ * @param {number} [panelWidth=760] ancho del panel a escala 1
+ * @param {number} [panelHeight=panelWidth] alto del panel a escala 1
  * @returns {{width: number, height: number, scale: number}}
  */
-function getInitialPipDimensions() {
+function getInitialPipDimensions(panelWidth = 760, panelHeight = panelWidth) {
   const mainMinScale = window.__synthNavState?.getMinScale?.() || 0.4;
-  const panelSize = 760; // Tamaño estándar de los paneles
   
-  // Tamaño del panel a zoom mínimo del canvas
-  let contentSize = Math.round(panelSize * mainMinScale);
-  
-  // Acotar: al menos MIN_PIP_SIZE, como máximo 50% de la pantalla
+  // Escala del panel a zoom mínimo del canvas, acotada: el lado mayor, como
+  // mucho el 50 % de la pantalla; el menor, al menos MIN_PIP_SIZE.
   const maxDim = Math.min(window.innerWidth * 0.5, (window.innerHeight - PIP_HEADER_HEIGHT) * 0.5);
-  contentSize = Math.max(MIN_PIP_SIZE, Math.min(maxDim, contentSize));
+  const scale = Math.max(MIN_PIP_SIZE / Math.min(panelWidth, panelHeight),
+    Math.min(maxDim / Math.max(panelWidth, panelHeight), mainMinScale));
+  const contentWidth = Math.round(panelWidth * scale);
+  const contentHeight = Math.round(panelHeight * scale);
   
   return {
-    width: contentSize + PIP_BORDER_SIZE,
-    height: contentSize + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE,
-    scale: contentSize / panelSize
+    width: contentWidth + PIP_BORDER_SIZE,
+    height: contentHeight + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE,
+    scale: contentWidth / panelWidth
   };
 }
 
@@ -1356,7 +1359,7 @@ function getDefaultPipScale(state) {
   // Calcular dimensiones por defecto ACTUALES (basadas en el tamaño de
   // ventana vigente), no las cacheadas en state.defaultWidth/defaultHeight.
   // Así, si el usuario reduce la pestaña, el mínimo de zoom se adapta.
-  const currentDefaults = getInitialPipDimensions();
+  const currentDefaults = getInitialPipDimensions(panelWidth, panelHeight);
   const defaultViewportWidth = Math.max(1, currentDefaults.width - PIP_BORDER_SIZE);
   const defaultViewportHeight = Math.max(1, currentDefaults.height - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE);
 
@@ -2364,6 +2367,9 @@ export function openPip(panelId, restoredConfig = null) {
   const panelRow = panelEl.style.getPropertyValue('--panel-row');
   if (panelCol) placeholder.style.setProperty('--panel-col', panelCol);
   if (panelRow) placeholder.style.setProperty('--panel-row', panelRow);
+  // y su alto: el hueco mide lo que el panel (utils/panelBox.js)
+  const panelHeight = panelEl.style.getPropertyValue('--panel-height');
+  if (panelHeight) placeholder.style.setProperty('--panel-height', panelHeight);
   
   placeholder.innerHTML = `
     <div class="pip-placeholder__content">
@@ -2443,7 +2449,7 @@ export function openPip(panelId, restoredConfig = null) {
   const pipContainer = document.createElement('div');
   pipContainer.className = 'pip-container pip-container--frameless';
   pipContainer.dataset.panelId = panelId;
-  const defaultPipDims = getInitialPipDimensions();
+  const defaultPipDims = getInitialPipDimensions(naturalW, naturalH);
   
   // ── Dimensiones y posición: usar config restaurada o calcular iniciales ──
   let initX, initY, initW, initH, initScale;
@@ -2463,7 +2469,7 @@ export function openPip(panelId, restoredConfig = null) {
   } else if (isVistaMueble()) {
     // Desde el mueble: delante, centrado y ya a buen tamaño, con su marco
     const d = tamanoDesplegado({ ancho: window.innerWidth, alto: window.innerHeight }, PIP_MARCO,
-      { panel: naturalW, minimo: MIN_PIP_SIZE, escalaMax: MAX_SCALE_DESPLEGADO });
+      { panel: naturalW, altoPanel: naturalH, minimo: MIN_PIP_SIZE, escalaMax: MAX_SCALE_DESPLEGADO });
     initX = d.x;
     initY = d.y;
     initW = d.width;
@@ -3580,7 +3586,8 @@ function restorePipSize(panelId) {
   const vpRatio = vpW / vpH; // 1.0 si es cuadrado
   
   // Dimensiones por defecto del viewport (basadas en el tamaño actual de ventana)
-  const currentDefaults = getInitialPipDimensions();
+  const restoreEl = document.getElementById(panelId);
+  const currentDefaults = getInitialPipDimensions(restoreEl?.offsetWidth || 760, restoreEl?.offsetHeight || restoreEl?.offsetWidth || 760);
   const defVpW = currentDefaults.width - PIP_BORDER_SIZE;
   const defVpH = currentDefaults.height - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE;
   const defVpRatio = defVpW / defVpH;
@@ -3652,8 +3659,9 @@ function restorePipSize(panelId) {
 }
 
 /**
- * Ajusta la ventana PiP a un cuadrado que muestre el panel completo,
- * usando el eje más pequeño actual como referencia para caber en pantalla.
+ * Ajusta la ventana PiP a la proporción del panel (cuadrada en los que son
+ * cuadrados) para que se vea entero: el panel, a la escala que lo hace caber
+ * en el viewport actual (en un panel cuadrado, la de su eje menor).
  * @param {string} panelId - ID del panel
  */
 function fitPanelToSquare(panelId) {
@@ -3664,18 +3672,14 @@ function fitPanelToSquare(panelId) {
   const panelWidth = panelEl?.offsetWidth || 760;
   const panelHeight = panelEl?.offsetHeight || 760;
   
-  // Usar el eje más pequeño actual como referencia
+  // La escala que hace caber el panel entero en el viewport de ahora
   const viewportW = state.width - PIP_BORDER_SIZE;
   const viewportH = state.height - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE;
-  const smallestAxis = Math.min(viewportW, viewportH);
+  const fit = Math.max(MIN_SCALE_ABSOLUTE, Math.min(viewportW / panelWidth, viewportH / panelHeight));
   
-  // El cuadrado usa el eje menor actual como referencia y el panel cubre completamente.
-  const coverScale = getPipCoverScale(smallestAxis, smallestAxis, panelWidth, panelHeight);
-  
-  // Tamaño de la ventana PiP: cuadrado basado en el panel escalado
-  const scaledSize = Math.max(panelWidth, panelHeight) * coverScale;
-  const newW = Math.max(MIN_PIP_SIZE, Math.round(scaledSize) + PIP_BORDER_SIZE);
-  const newH = Math.max(MIN_PIP_SIZE, Math.round(scaledSize) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
+  // Tamaño de la ventana PiP: el panel a esa escala, más el marco
+  const newW = Math.max(MIN_PIP_SIZE, Math.round(panelWidth * fit) + PIP_BORDER_SIZE);
+  const newH = Math.max(MIN_PIP_SIZE, Math.round(panelHeight * fit) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
   
   // Centrar en la posición actual
   let newX = state.x + (state.width - newW) / 2;
@@ -3711,7 +3715,7 @@ function fitPanelToSquare(panelId) {
   }
   
   savePipState();
-  log.debug(`PiP ${panelId} ajustado a cuadrado ${newW}x${newH} (escala ${oldScale.toFixed(2)} → ${fitScale.toFixed(2)})`);
+  log.debug(`PiP ${panelId} ajustado al panel ${newW}x${newH} (escala ${oldScale.toFixed(2)} → ${fitScale.toFixed(2)})`);
 }
 
 /**
@@ -3754,7 +3758,7 @@ function updatePipScale(panelId, newScale, persist = true) {
     panelEl.style.zoom = '';
   }
 
-  // Obtener tamaño real del panel (760x760 normalmente)
+  // Tamaño real del panel (760 de ancho; el alto, el de su placa)
   const { panelWidth, panelHeight } = ensurePanelMetrics(state);
 
   let effectiveZoom = 1;

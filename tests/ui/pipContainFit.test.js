@@ -59,7 +59,8 @@ describe('Lógica cover para escalar paneles', () => {
   it('aplica coverScale en maximizePip, restorePipSize y fitPanelToSquare', () => {
     assert.match(pipSource, /function maximizePip\([\s\S]*?const coverScale = getPipCoverScale\(/);
     assert.match(pipSource, /function restorePipSize\([\s\S]*?const coverScale = getPipCoverScale\(/);
-    assert.match(pipSource, /function fitPanelToSquare\([\s\S]*?const coverScale = getPipCoverScale\(/);
+    // fitPanelToSquare: la ventana, a la proporción del panel (cabe entero en el viewport de ahora)
+    assert.match(pipSource, /function fitPanelToSquare\([\s\S]*?const fit = Math\.max\(MIN_SCALE_ABSOLUTE, Math\.min\(viewportW \/ panelWidth, viewportH \/ panelHeight\)\);/);
     assert.match(pipSource, /function fitPanelToSquare\([\s\S]*?const fitScale = getPipCoverScale\(/);
   });
 });

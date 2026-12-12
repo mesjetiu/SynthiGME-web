@@ -5,11 +5,30 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PANEL_SIZE, isBox, requireBox, boxCss, boxPlacement, applyBox, placeAtCenter } from '../../src/assets/js/utils/panelBox.js';
+import { PANEL_ANCHO, ALTOS_PANEL, altoPanel, tamanoPanel, dentroDelPanel, isBox, requireBox, boxCss, boxPlacement, applyBox, placeAtCenter } from '../../src/assets/js/utils/panelBox.js';
 
 describe('panelBox', () => {
-  it('el panel mide 760 px', () => {
-    assert.equal(PANEL_SIZE, 760);
+  it('todos los paneles miden 760 px de ancho, y cada uno el alto de su placa', () => {
+    assert.equal(PANEL_ANCHO, 760);
+    const ids = ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'];
+    assert.deepEqual(Object.keys(ALTOS_PANEL).sort(), [...ids].sort());
+    for (const id of ids) {
+      assert.ok(altoPanel(id) > 0, id);
+      assert.deepEqual(tamanoPanel(id), { w: 760, h: ALTOS_PANEL[id] });
+    }
+  });
+
+  it('un id que no es de panel no tiene alto: falla en vez de suponer un cuadrado', () => {
+    assert.throws(() => altoPanel('panel-8'), /panel-8/);
+    assert.throws(() => tamanoPanel('pip-placeholder-panel-1'));
+  });
+
+  it('dentroDelPanel mira el alto de cada panel', () => {
+    const h = altoPanel('panel-output');
+    assert.ok(dentroDelPanel({ x: 0, y: 0, w: 760, h }, 'panel-output'));
+    assert.ok(!dentroDelPanel({ x: 0, y: 1, w: 760, h }, 'panel-output'));
+    assert.ok(!dentroDelPanel({ x: -1, y: 0, w: 10, h: 10 }, 'panel-output'));
+    assert.ok(!dentroDelPanel({ x: 751, y: 0, w: 10, h: 10 }, 'panel-1'));
   });
 
   it('isBox acepta cuatro números con ancho y alto positivos (x, y pueden ser negativos o decimales)', () => {

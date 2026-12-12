@@ -1,6 +1,7 @@
 {
-  "_nota": "Proporciones del mueble del Synthi 100, en px de la web (un panel = 760). Estimadas sobre fotos/00_conjunto.jpg (module_research/mueble/estudio.md): cambiarlas cuando se mida el mueble real y volver a pasar design/mueble/generar_mueble.py, que regenera los SVG y src/assets/js/utils/muebleProporciones.js.",
+  "_nota": "Proporciones del mueble y de los paneles del Synthi 100, en px de la web. Todos los paneles miden 'panel' de ancho (760: la escala de la web); el alto de cada uno va en 'altos' (la proporción real de su placa, medida sobre las fotos: module_research/mueble/pupitre-foto.md, «Fase A»). Lo demás está estimado sobre fotos/00_conjunto.jpg (module_research/mueble/estudio.md): cambiarlo cuando se mida el mueble real. Después, volver a pasar design/mueble/generar_mueble.py, que regenera los SVG del mueble y src/assets/js/utils/muebleProporciones.js (de donde lo leen utils/panelBox.js y utils/muebleGeometry.js).",
   "panel": 760,
+  "altos": { "panel-1": 760, "panel-2": 760, "panel-3": 760, "panel-4": 760, "panel-5": 760, "panel-6": 760, "panel-output": 760 },
   "costado": 57,
   "separador": { "madera": 22, "canal": 36 },
   "tapa": 34,

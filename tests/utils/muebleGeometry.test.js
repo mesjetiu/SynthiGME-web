@@ -182,4 +182,56 @@ describe('muebleGeometry — hoja de estilos, inclinación y despliegue', () => 
     assert.equal(grande.width, Math.floor(760 * 1.4));
     cerca(grande.scale, grande.width / 760);
   });
+
+  it('tamanoDesplegado: un panel que no es cuadrado se despliega con su proporción', () => {
+    const marco = { izq: 28, der: 28, arriba: 30, abajo: 18 };
+    // más alto que ancho (el 7): lo limita el alto de la ventana
+    const alto = tamanoDesplegado({ ancho: 915, alto: 412 }, marco, { altoPanel: 814 });
+    // (el ancho va a px enteros: el alto puede quedarse hasta 2 px corto)
+    assert.ok(alto.height <= 412 - 30 - 18 - 32 && alto.height >= 412 - 30 - 18 - 32 - 2, `alto ${alto.height}`);
+    cerca(alto.height / alto.width, 814 / 760, 0.005);
+    cerca(alto.scale, alto.width / 760);
+    // más ancho que alto (las matrices), en una ventana alta: lo limita el ancho
+    const ancho = tamanoDesplegado({ ancho: 500, alto: 1200 }, marco, { altoPanel: 722 });
+    assert.equal(ancho.width, 500 - 28 - 28 - 32);
+    cerca(ancho.height / ancho.width, 722 / 760, 0.005);
+    // el lado menor no baja del mínimo
+    const chico = tamanoDesplegado({ ancho: 100, alto: 100 }, marco, { altoPanel: 722, minimo: 150 });
+    assert.ok(chico.height >= 150 && chico.width > chico.height);
+  });
+});
+
+describe('muebleGeometry — paneles de alto distinto', () => {
+  // Proporciones de prueba: la tabla de verdad con altos que no son 760
+  const altos = { 'panel-1': 760, 'panel-2': 760, 'panel-3': 780, 'panel-4': 760, 'panel-5': 722, 'panel-6': 722, 'panel-output': 814 };
+  const prop = { ...PROPORCIONES_MUEBLE, altos };
+  const m = calcularMueble({ inclinacion: 40, proporciones: prop });
+  const pp = PROPORCIONES_MUEBLE;
+
+  it('cada hueco mide lo que su panel', () => {
+    for (const [id, h] of Object.entries(m.huecos)) {
+      assert.equal(h.alto, altos[id], id);
+      assert.equal(h.ancho, pp.panel, id);
+    }
+  });
+
+  it('cada fila mide lo que su panel más alto, y los paneles van arrimados arriba', () => {
+    const yPaneles = pp.tapa + pp.franja;
+    for (const id of PANELES_ARMARIO) assert.equal(m.huecos[id].y, yPaneles, id);
+    assert.equal(m.yPupitre, yPaneles + 780 + pp.riel + pp.regleta);
+    assert.equal(m.altoPupitre, pp.pupitre.bordeFondo + 814 + pp.pupitre.bordeFrente);
+    for (const id of Object.keys(PANELES_PUPITRE)) assert.equal(m.huecos[id].y, m.yPupitre + pp.pupitre.bordeFondo, id);
+  });
+
+  it('sin altos en la tabla, todos son cuadrados (compatibilidad)', () => {
+    const { altos: _, ...sinAltos } = PROPORCIONES_MUEBLE;
+    const c = calcularMueble({ inclinacion: 40, proporciones: sinAltos });
+    for (const h of Object.values(c.huecos)) assert.equal(h.alto, pp.panel);
+  });
+
+  it('la tabla generada trae el alto de los siete paneles, el mismo que usa panelBox', async () => {
+    const { ALTOS_PANEL } = await import('../../src/assets/js/utils/panelBox.js');
+    assert.deepEqual(Object.keys(PROPORCIONES_MUEBLE.altos).sort(), [...PANELES_ARMARIO, ...Object.keys(PANELES_PUPITRE)].sort());
+    assert.equal(ALTOS_PANEL, PROPORCIONES_MUEBLE.altos);
+  });
 });

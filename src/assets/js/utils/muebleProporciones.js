@@ -4,6 +4,15 @@
 
 export const PROPORCIONES_MUEBLE = Object.freeze({
   "panel": 760,
+  "altos": {
+    "panel-1": 760,
+    "panel-2": 760,
+    "panel-3": 760,
+    "panel-4": 760,
+    "panel-5": 760,
+    "panel-6": 760,
+    "panel-output": 760
+  },
   "costado": 57,
   "separador": {
     "madera": 22,

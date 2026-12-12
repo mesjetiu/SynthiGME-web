@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import panel1Blueprint from '../../src/assets/js/panelBlueprints/panel1.blueprint.js';
-import { isBox, PANEL_SIZE } from '../../src/assets/js/utils/panelBox.js';
+import { isBox, dentroDelPanel } from '../../src/assets/js/utils/panelBox.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TESTS DE ESTRUCTURA BÁSICA
@@ -119,7 +119,7 @@ describe('Panel 1 Blueprint - Layout en cajas absolutas', () => {
     it(`${id} tiene caja válida dentro del panel`, () => {
       const b = boxes[id];
       assert.ok(isBox(b), `${id}: caja inválida`);
-      assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= PANEL_SIZE && b.y + b.h <= PANEL_SIZE,
+      assert.ok(dentroDelPanel(b, 'panel-1'),
         `${id}: se sale del panel`);
     });
     it(`${id} conserva la caja medida`, () => {

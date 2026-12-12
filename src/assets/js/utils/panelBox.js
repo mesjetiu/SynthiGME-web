@@ -4,12 +4,18 @@
 //
 // Modelo único de coordenadas de los paneles (ver REVISION-VISUAL-2026-09.md):
 // cada módulo se coloca con una caja { x, y, w, h } en px del panel, que mide
-// 760×760 y lleva la imagen de fondo estirada al 100 %. Así 1 px de caja es
-// 1/760 de la imagen, y mover un módulo no mueve ningún otro: nada depende de
-// flujo, centrado, márgenes ni del alto de otro módulo.
+// PANEL_ANCHO (760) de ancho y el alto de su placa (altoPanel), y lleva la
+// imagen de fondo a ese tamaño. Así 1 px de caja es 1 px del fondo, y mover un
+// módulo no mueve ningún otro: nada depende de flujo, centrado, márgenes ni
+// del alto de otro módulo.
+//
+// El alto de cada panel es la proporción real de su placa, medida sobre las
+// fotos del Synthi 100 del GME (module_research/mueble/pupitre-foto.md,
+// «Fase A»): sale de design/mueble/proporciones.json, la única fuente, vía
+// muebleProporciones.js (lo genera design/mueble/generar_mueble.py).
 //
 // La caja se aplica con position:absolute respecto al contenedor de layout
-// del panel, que ocupa el panel entero (0, 0, 760, 760).
+// del panel, que ocupa el panel entero (0, 0, ancho, alto).
 //
 // Cada eje va en left/top o en translate según quepa o no en la rejilla del
 // navegador (medido en el panel 3, ver HOJA-DE-RUTA.md):
@@ -22,7 +28,45 @@
 //   pintado.
 // Por eso el elemento con caja no debe usar transform para otra cosa.
 
-export const PANEL_SIZE = 760;
+import { PROPORCIONES_MUEBLE } from './muebleProporciones.js';
+
+/** Ancho de todos los paneles, en px de la web (la escala: 1 px = 1/760 de la placa). */
+export const PANEL_ANCHO = PROPORCIONES_MUEBLE.panel;
+
+/** Alto de cada panel (id del DOM → px), la proporción real de su placa. */
+export const ALTOS_PANEL = PROPORCIONES_MUEBLE.altos;
+
+/**
+ * Alto de un panel en px de la web. Un id que no es de panel es un error:
+ * mejor romper que colocar a ciegas en un cuadrado que no es.
+ * @param {string} id  id del panel en el DOM ('panel-1' … 'panel-6', 'panel-output')
+ * @returns {number}
+ */
+export function altoPanel(id) {
+  const h = ALTOS_PANEL[id];
+  if (!Number.isFinite(h)) throw new Error(`[panelBox] ${id}: no es un panel con alto conocido`);
+  return h;
+}
+
+/**
+ * Tamaño de un panel en px de la web.
+ * @param {string} id
+ * @returns {{w:number, h:number}}
+ */
+export function tamanoPanel(id) {
+  return { w: PANEL_ANCHO, h: altoPanel(id) };
+}
+
+/**
+ * ¿Cae la caja dentro del panel? (para los tests de los blueprints)
+ * @param {{x:number,y:number,w:number,h:number}} box
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function dentroDelPanel(box, id) {
+  const { w, h } = tamanoPanel(id);
+  return box.x >= 0 && box.y >= 0 && box.x + box.w <= w && box.y + box.h <= h;
+}
 
 const KEYS = ['x', 'y', 'w', 'h'];
 

@@ -1,5 +1,7 @@
 // Gestor de paneles modulares que permiten construir varios marcos Synthi
 
+import { ALTOS_PANEL } from '../utils/panelBox.js';
+
 class Panel {
   constructor(options = {}) {
     const { id, title, subtitle } = options;
@@ -7,6 +9,9 @@ class Panel {
     this.element = document.createElement('div');
     this.element.className = 'panel';
     this.element.id = this.id;
+    // Alto de la placa (utils/panelBox.js); el ancho es el de todos (--panel-width)
+    const alto = ALTOS_PANEL[this.id];
+    if (Number.isFinite(alto)) this.element.style.setProperty('--panel-height', `${alto}px`);
     this.sections = new Map();
 
     const buildTag = document.createElement('span');

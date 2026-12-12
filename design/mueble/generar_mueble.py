@@ -4,7 +4,7 @@
 # ═══════════════════════════════════════════════════════════════════════════
 #
 # Dibuja «como los planos» (sin las derivas de las fotos) las tres piezas del
-# mueble, en px de la web (un panel = 760):
+# mueble, en px de la web (un panel = 760 de ancho; el alto, el de su placa):
 #
 #   src/assets/panels/mueble_armario.svg      tapa, costados, franja, huecos de
 #                                             los paneles 1–4, separadores, riel
@@ -45,7 +45,14 @@ from piezas_svg import MG_BOLD, f, trazos  # noqa: E402
 with open(os.path.join(AQUI, 'proporciones.json'), encoding='utf-8') as fh:
     PR = json.load(fh)
 
-PANEL = PR['panel']
+PANEL = PR['panel']             # ancho de todos los paneles (la escala de la web)
+ALTOS = PR['altos']             # alto de cada panel: la proporción real de su placa
+ARMARIO = ['panel-1', 'panel-2', 'panel-3', 'panel-4']
+PUPITRE = {'panel-5': 0, 'panel-6': 2, 'panel-output': 3}   # panel → columna
+# Cada fila mide lo que el panel más alto; los paneles van arrimados arriba
+# (al riel del armario y al fondo del pupitre, como en las fotos 00 y 16).
+FILA_ARMARIO = max(ALTOS[p] for p in ARMARIO)
+FILA_PUPITRE = max(ALTOS[p] for p in PUPITRE)
 COSTADO = PR['costado']
 SEP_MADERA = PR['separador']['madera']
 SEP_CANAL = PR['separador']['canal']
@@ -57,12 +64,12 @@ FRANJA = PR['franja']
 RIEL = PR['riel']
 REGLETA = PR['regleta']
 Y_PANELES = TAPA + FRANJA
-Y_RIEL = Y_PANELES + PANEL
+Y_RIEL = Y_PANELES + FILA_ARMARIO
 Y_REGLETA = Y_RIEL + RIEL
 ALTO_ARMARIO = Y_REGLETA + REGLETA
 BORDE_FONDO = PR['pupitre']['bordeFondo']
 BORDE_FRENTE = PR['pupitre']['bordeFrente']
-ALTO_PUPITRE = BORDE_FONDO + PANEL + BORDE_FRENTE
+ALTO_PUPITRE = BORDE_FONDO + FILA_PUPITRE + BORDE_FRENTE
 REPOSA = PR['reposabrazos']
 
 # Colores (los de la maqueta, que a Carlos le gustaron)
@@ -331,8 +338,8 @@ def armario():
     # Fondo negro del armario y huecos de los paneles
     c.append(f'<rect x="0" y="{TAPA}" width="{ANCHO}" height="{ALTO_ARMARIO - TAPA}" fill="{NEGRO}"/>')
     c.append(f'<rect x="{COSTADO}" y="{TAPA}" width="{ANCHO - 2 * COSTADO}" height="{FRANJA}" fill="url(#franja)"/>')
-    for col in range(4):
-        c.append(hueco(col_x(col), Y_PANELES, PANEL, PANEL))
+    for col, p in enumerate(ARMARIO):
+        c.append(hueco(col_x(col), Y_PANELES, PANEL, ALTOS[p]))
     c.append(f'<rect x="{COSTADO}" y="{Y_RIEL}" width="{ANCHO - 2 * COSTADO}" height="{RIEL}" fill="url(#riel)"/>')
     c.append(f'<line x1="{COSTADO}" y1="{Y_RIEL + 0.5}" x2="{ANCHO - COSTADO}" y2="{Y_RIEL + 0.5}" stroke="#000000"/>')
     c += regleta()
@@ -340,7 +347,7 @@ def armario():
     for i in range(1, 4):
         x = col_x(i) - SEP
         c += separador(x, TAPA, ALTO_ARMARIO - TAPA,
-                       [Y_PANELES + 44, Y_PANELES + PANEL / 2, Y_PANELES + PANEL - 44, Y_REGLETA + REGLETA / 2], 10 * i)
+                       [Y_PANELES + 44, Y_PANELES + FILA_ARMARIO / 2, Y_PANELES + FILA_ARMARIO - 44, Y_REGLETA + REGLETA / 2], 10 * i)
     c += tabla(0, TAPA, COSTADO, ALTO_ARMARIO - TAPA, True, 101)
     c += tabla(ANCHO - COSTADO, TAPA, COSTADO, ALTO_ARMARIO - TAPA, True, 202)
     # Tapa, con las esquinas de arriba redondeadas
@@ -356,15 +363,15 @@ def armario():
 def pupitre():
     c = [f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="#181615"/>']
     y = BORDE_FONDO
-    for col in (0, 2, 3):
-        c.append(hueco(col_x(col), y, PANEL, PANEL))
+    for p, col in PUPITRE.items():
+        c.append(hueco(col_x(col), y, PANEL, ALTOS[p]))
     # Juntas a los lados del cuero
-    c.append(f'<rect x="{f(col_x(0) + PANEL)}" y="{y}" width="{SEP}" height="{PANEL}" fill="#1f1c1b"/>')
-    c.append(f'<rect x="{f(col_x(1) + PANEL)}" y="{y}" width="{SEP}" height="{PANEL}" fill="#1f1c1b"/>')
+    c.append(f'<rect x="{f(col_x(0) + PANEL)}" y="{y}" width="{SEP}" height="{FILA_PUPITRE}" fill="#1f1c1b"/>')
+    c.append(f'<rect x="{f(col_x(1) + PANEL)}" y="{y}" width="{SEP}" height="{FILA_PUPITRE}" fill="#1f1c1b"/>')
     # Cuero (punteado de un patrón, sin filtros) y bandeja honda al fondo
     xc = col_x(1)
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{PANEL}" fill="#272423"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{PANEL}" fill="url(#cuero)"/>')
+    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{FILA_PUPITRE}" fill="#272423"/>')
+    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{FILA_PUPITRE}" fill="url(#cuero)"/>')
     c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="84" fill="url(#bandeja)"/>')
     c.append(f'<rect x="{f(xc)}" y="{y + 84}" width="{PANEL}" height="2" fill="#393433"/>')
     c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="12" fill="#000000" fill-opacity="0.45"/>')

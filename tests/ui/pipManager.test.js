@@ -65,7 +65,7 @@ describe('Toggle y memoria de geometría PiP', () => {
   });
 
   it('preserva un tamaño por defecto separado de la geometría restaurada', () => {
-    assert.match(pipSource, /const defaultPipDims = getInitialPipDimensions\(\);/);
+    assert.match(pipSource, /const defaultPipDims = getInitialPipDimensions\(naturalW, naturalH\);/);
     assert.match(pipSource, /defaultWidth: pipConfig\?\.defaultWidth \|\| defaultPipDims\.width,/);
     assert.match(pipSource, /defaultHeight: pipConfig\?\.defaultHeight \|\| defaultPipDims\.height,/);
   });

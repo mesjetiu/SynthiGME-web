@@ -6,8 +6,10 @@
  * y la inclinación del pupitre, calcula dónde va cada pieza y cada panel, y la
  * transformación CSS que pone el pupitre en perspectiva.
  *
- * Coordenadas: px de la web a escala 1 (un panel = 760), origen arriba a la
- * izquierda del mueble. El pupitre se da «desplegado» (como si estuviera
+ * Coordenadas: px de la web a escala 1 (un panel = 760 de ancho; su alto, el
+ * de su placa: `altos` de las proporciones), origen arriba a la izquierda del
+ * mueble. Cada fila (armario, pupitre) mide lo que su panel más alto, y los
+ * paneles van arrimados arriba: al riel del armario y al fondo del pupitre. El pupitre se da «desplegado» (como si estuviera
  * vertical, debajo de la regleta) y se inclina con una sola transformación,
  * la misma para todas sus piezas: perspective(P) rotateX(a) con el origen en
  * el centro de su borde de arriba. Así las matrices, el cuero y el panel 7
@@ -49,14 +51,17 @@ export function calcularMueble({ inclinacion, proporciones = PROPORCIONES_MUEBLE
   const sep = p.separador.madera * 2 + p.separador.canal;
   const paso = p.panel + sep;
   const ancho = p.costado * 2 + p.panel * 4 + sep * 3;
+  const alto = (id) => p.altos?.[id] ?? p.panel;
+  const filaArmario = Math.max(...PANELES_ARMARIO.map(alto));
+  const filaPupitre = Math.max(...Object.keys(PANELES_PUPITRE).map(alto));
 
   // Armario, de arriba abajo
   const yFranja = p.tapa;
   const yPaneles = yFranja + p.franja;
-  const yRiel = yPaneles + p.panel;
+  const yRiel = yPaneles + filaArmario;
   const yRegleta = yRiel + p.riel;
   const yPupitre = yRegleta + p.regleta;
-  const altoPupitre = p.pupitre.bordeFondo + p.panel + p.pupitre.bordeFrente;
+  const altoPupitre = p.pupitre.bordeFondo + filaPupitre + p.pupitre.bordeFrente;
 
   // Lo que se acerca el borde de delante y cuánto se agranda
   const zFrente = altoPupitre * Math.sin(a);
@@ -71,12 +76,12 @@ export function calcularMueble({ inclinacion, proporciones = PROPORCIONES_MUEBLE
 
   const huecos = {};
   PANELES_ARMARIO.forEach((id, col) => {
-    huecos[id] = { x: columnaX(col), y: yPaneles, ancho: p.panel, alto: p.panel, pupitre: false };
+    huecos[id] = { x: columnaX(col), y: yPaneles, ancho: p.panel, alto: alto(id), pupitre: false };
   });
   for (const [id, col] of Object.entries(PANELES_PUPITRE)) {
     huecos[id] = {
       x: columnaX(col), y: yPupitre + p.pupitre.bordeFondo,
-      ancho: p.panel, alto: p.panel, pupitre: true
+      ancho: p.panel, alto: alto(id), pupitre: true
     };
   }
 
@@ -169,18 +174,27 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
 
 /**
  * Tamaño y sitio de un panel desplegado desde el mueble: centrado, lo más
- * grande que quepa con su marco y un margen, sin pasar de `escalaMax`.
+ * grande que quepa con su marco y un margen, sin pasar de `escalaMax`, y con
+ * la proporción del panel (no todos son cuadrados: utils/panelBox.js).
  * @param {{ancho:number, alto:number}} ventana tamaño de la ventana (CSS px)
  * @param {{izq:number, der:number, arriba:number, abajo:number}} marco lo que ocupa el marco por fuera
+ * @param {Object} [opciones]
+ * @param {number} [opciones.panel] ancho del panel (px a escala 1)
+ * @param {number} [opciones.altoPanel] alto del panel; por defecto, el ancho
  * @returns {{x:number, y:number, width:number, height:number, scale:number}}
  */
-export function tamanoDesplegado(ventana, marco, { panel = 760, margen = 16, escalaMax = 1.4, minimo = 150 } = {}) {
+export function tamanoDesplegado(ventana, marco, { panel = 760, altoPanel = panel, margen = 16, escalaMax = 1.4, minimo = 150 } = {}) {
   const libreAncho = ventana.ancho - marco.izq - marco.der - margen * 2;
   const libreAlto = ventana.alto - marco.arriba - marco.abajo - margen * 2;
-  const lado = Math.max(minimo, Math.floor(Math.min(libreAncho, libreAlto, panel * escalaMax)));
-  const x = Math.round(marco.izq + (ventana.ancho - marco.izq - marco.der - lado) / 2);
-  const y = Math.round(marco.arriba + (ventana.alto - marco.arriba - marco.abajo - lado) / 2);
-  return { x, y, width: lado, height: lado, scale: lado / panel };
+  // El ancho lo pone el lado que antes se queda sin sitio (el alto, pasado a
+  // ancho con la proporción del panel); el lado menor no baja de `minimo`.
+  const proporcion = altoPanel / panel;
+  const anchoMinimo = Math.ceil(minimo / Math.min(1, proporcion));
+  const width = Math.max(anchoMinimo, Math.floor(Math.min(libreAncho, libreAlto / proporcion, panel * escalaMax)));
+  const height = Math.floor(width * proporcion + 1e-9);
+  const x = Math.round(marco.izq + (ventana.ancho - marco.izq - marco.der - width) / 2);
+  const y = Math.round(marco.arriba + (ventana.alto - marco.arriba - marco.abajo - height) / 2);
+  return { x, y, width, height, scale: width / panel };
 }
 
 function fmt(v) {

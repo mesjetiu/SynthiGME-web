@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import panel3Blueprint from '../../src/assets/js/panelBlueprints/panel3.blueprint.js';
-import { isBox, PANEL_SIZE } from '../../src/assets/js/utils/panelBox.js';
+import { isBox, dentroDelPanel } from '../../src/assets/js/utils/panelBox.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TESTS DE ESTRUCTURA BÁSICA
@@ -81,7 +81,7 @@ const EXPECTED_BOTTOM_BOXES = {
 };
 
 const insidePanel = box =>
-  box.x >= 0 && box.y >= 0 && box.x + box.w <= PANEL_SIZE && box.y + box.h <= PANEL_SIZE;
+  dentroDelPanel(box, 'panel-3');
 
 describe('Panel 3 Blueprint - Layout en cajas absolutas', () => {
   const layout = panel3Blueprint.layout;

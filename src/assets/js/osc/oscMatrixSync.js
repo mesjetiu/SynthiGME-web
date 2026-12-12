@@ -676,8 +676,8 @@ class MatrixOSCSync {
   /**
    * Aplica un cambio de pin recibido por OSC a la UI y al motor de audio.
    * 
-   * Usa la misma estrategia que LargeMatrix.deserialize(): busca el botón
-   * por data-row/data-col, actualiza su estado visual y llama a onToggle()
+   * Usa la misma estrategia que LargeMatrix.deserialize(): pide el botón
+   * por fila y columna, actualiza su estado visual y llama a onToggle()
    * para que app.js ejecute la conexión/desconexión de audio.
    * 
    * @param {'audio'|'cv'} matrixType - Tipo de matriz
@@ -707,10 +707,11 @@ class MatrixOSCSync {
       const isCurrentlyConnected = !!(routing?.connections?.[key]);
       const shouldConnect = pinInfo.action === 'connect';
 
-      // Buscar el botón en el DOM (misma estrategia que LargeMatrix.deserialize)
-      const btn = largeMatrix.table.querySelector(
-        `button.pin-btn[data-row="${rowIndex}"][data-col="${colIndex}"]`
-      );
+      // El botón del pin, por su sitio (misma estrategia que LargeMatrix.deserialize;
+      // en la matriz ligera se crea al vuelo si no está puesto).
+      const btn = typeof largeMatrix.getPinElement === 'function'
+        ? largeMatrix.getPinElement(rowIndex, colIndex)
+        : largeMatrix.table.querySelector(`button.pin-btn[data-row="${rowIndex}"][data-col="${colIndex}"]`);
       if (!btn || btn.disabled || btn.classList.contains('is-hidden-pin')) return;
 
       if (shouldConnect && !isCurrentlyConnected) {

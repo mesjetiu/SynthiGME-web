@@ -40,6 +40,7 @@
 import { t } from '../i18n/index.js';
 import { getPinSublabel } from './pinColorMenu.js';
 import { registerTooltipHideCallback, hideOtherTooltips } from './tooltipManager.js';
+import { pinFromEvent } from './largeMatrix.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // LABEL GENERATION
@@ -605,7 +606,7 @@ export class MatrixTooltip {
    * Desktop: mouseenter on pin - show tooltip
    */
   _handleMouseEnter(ev) {
-    const btn = ev.target?.closest?.('button.pin-btn');
+    const btn = pinFromEvent(ev);
     if (!btn || btn.classList.contains('is-hidden-pin')) return;
     
     const table = btn.closest('table');
@@ -644,7 +645,7 @@ export class MatrixTooltip {
       return;
     }
     
-    const btn = ev.target?.closest?.('button.pin-btn');
+    const btn = pinFromEvent(ev);
     if (!btn || btn.classList.contains('is-hidden-pin') || btn.disabled) {
       this._touchStartTarget = null;
       return;
@@ -770,7 +771,7 @@ export class MatrixTooltip {
     }
     
     // If tap is on a pin button, the pin's handler will manage visibility
-    const isOnPin = target?.closest?.('button.pin-btn');
+    const isOnPin = pinFromEvent(ev);
     if (!isOnPin) {
       this.hide();
     }
@@ -782,7 +783,8 @@ export class MatrixTooltip {
    */
   _handleMatrixClick(ev) {
     if (this._blockNextClick) {
-      const btn = ev.target?.closest?.('button.pin-btn');
+      // Solo se bloquea el clic que sigue a un toque: toda la celda cuenta.
+      const btn = pinFromEvent(ev, { tactil: true });
       if (btn) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -801,7 +803,7 @@ export class MatrixTooltip {
    * Prevents interference when user taps rapidly.
    */
   _handleMatrixDblClick(ev) {
-    const btn = ev.target?.closest?.('button.pin-btn');
+    const btn = pinFromEvent(ev);
     if (btn) {
       // Prevent default dblclick behavior
       ev.preventDefault();

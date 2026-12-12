@@ -25,6 +25,7 @@
 
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
+import { pinFromEvent } from './largeMatrix.js';
 
 const log = createLogger('SignalFlowHighlighter');
 
@@ -339,7 +340,7 @@ export class SignalFlowHighlighter {
     if (this._requireModifier && !this._modifierKeyPressed) return;
     
     // ¿Es un pin de matriz?
-    const pinBtn = e.target?.closest?.('button.pin-btn');
+    const pinBtn = pinFromEvent(e);
     if (pinBtn) {
       this._highlightPin(pinBtn);
       return;
@@ -383,7 +384,7 @@ export class SignalFlowHighlighter {
     if (this._requireModifier) return;
     
     // ¿Es un pin?
-    const pinBtn = e.target?.closest?.('button.pin-btn');
+    const pinBtn = pinFromEvent(e);
     if (pinBtn) {
       // Toggle: si ya está resaltado, limpiar
       if (pinBtn.classList.contains(CSS_CLASSES.SOURCE_PIN) || 
@@ -585,7 +586,10 @@ export class SignalFlowHighlighter {
    */
   _applyGlowToPin(matrix, row, col, cssClass) {
     if (!matrix?.table) return;
-    const pinBtn = matrix.table.querySelector(`button.pin-btn[data-row="${row}"][data-col="${col}"]`);
+    // Matriz ligera: el pin se busca (o se crea) por su sitio.
+    const pinBtn = typeof matrix.getPinElement === 'function'
+      ? matrix.getPinElement(row, col)
+      : matrix.table.querySelector(`button.pin-btn[data-row="${row}"][data-col="${col}"]`);
     if (!pinBtn) return;
     
     pinBtn.classList.add(cssClass);

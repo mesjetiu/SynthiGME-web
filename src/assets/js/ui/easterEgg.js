@@ -819,7 +819,10 @@ function gatherGhosts() {
     }
   }
 
-  // 5. Pines simbólicos (solo un muestreo, no todos)
+  // 5. Pines simbólicos (solo un muestreo, no todos). La matriz ligera solo
+  // tiene como elementos los pines puestos: se le piden unos cuantos al azar
+  // (ui/largeMatrix.js escucha este evento y los crea en el acto).
+  document.dispatchEvent(new CustomEvent('synth:muestraDePines', { detail: { n: MAX_PINS } }));
   const allPins = [...document.querySelectorAll('.pin-btn')].filter(el => {
     if (EXCLUDE_TAGS.has(tagNameOf(el))) return false;
     if (el.closest('.tooltip, [role="tooltip"]')) return false;

@@ -1,7 +1,8 @@
 # El pupitre como imagen, con la textura de las fotos — cuaderno de trabajo
 
 > **Antes de seguir con el pupitre: las proporciones reales de cada panel**
-> (fase A en marcha: ver «Fase A: cómo se mide» y «Lo que queda de la fase A»).
+> (fase A hecha: ver «Fase A: resultado»; **la fase B espera a que Carlos
+> diga qué paneles cambian**).
 > (encargo de Carlos, 12-dic-2026). Ver «Encargo nuevo», más abajo.
 
 Arreglo 3 del plan «Firefox fluido» (`ESTRATEGIA-PLATAFORMAS.md`, «Decidido:
@@ -275,28 +276,91 @@ tx = 43,2, ty = 99,6:
   de margen debajo.
 
 Superposición (trazos de la web en rojo, marco de la web en cian, placa real
-en amarillo): entregada a Carlos como `synthi-proporciones/panel7_superpuesto.png`.
+en amarillo): entregada a Carlos (ahora `synthi-proporciones/casado_panel7.png`).
 
-### Lo que queda de la fase A (para la conversación siguiente)
+### Fase A: resultado (12-dic-2026, tercera conversación)
 
-1. **Casar los paneles 1 a 6** igual que el 7 (`placa_enderezada` con su
-   foto y su proporción de la tabla, `casar` con
-   `tests/visual/baseline/panel-N.png`) y sacar sx, sy, tx, ty: márgenes que
-   recorta la web y estiramiento. `casar` tarda ~2 min por panel (el
-   borroso con `apply_along_axis` es lo lento: pasarlo a sumas acumuladas),
-   en segundo plano.
-2. **Borde de abajo de las matrices**: la 5 (foto 16) no lo enseña. Sacarlo
-   de la 6 (foto 02, que sí) si las dos placas casan en todo lo demás, o
-   por razón doble (invariante proyectivo de cuatro puntos en línea) con
-   la foto 00, que enseña la 6 entera aunque muy oblicua.
-3. **Valores «de plano»**: con los paneles 1–4 cuadrados, la placa vale
-   760; el 7, ≈ 760 × 814 (×1,07: 18 × 19¼ in si el panel es de 18 in, por
-   ejemplo; buscar la fracción sencilla que caiga dentro del error ±0,012);
-   las matrices, ≈ 0,95.
-4. Tabla final por panel (alto/ancho, márgenes arriba/abajo/izquierda/derecha
-   en fracción del ancho, error, fotos), comparada con los blueprints y los
-   fondos, y las superposiciones de todos para Carlos. Después, **parar y
-   preguntarle** qué paneles cambian (fase B).
+Los siete paneles casados con la web: `design/mueble/foto/casar_todos.py`
+(reproducible desde las fotos de 1600; ~1 min en total: el borroso de
+`casar.py` pasó a sumas acumuladas y Nelder-Mead para cuando el símplex ya
+no mejora, de ~2 min a ~7 s por panel con el mismo resultado). Con una
+carpeta de salida deja las superposiciones `casado_<panel>.png`: foto
+enderezada en gris, trazos de la web en rojo, marco de la web en cian,
+placa real en amarillo. Entregadas a Carlos en `synthi-proporciones/`.
+
+Fracciones del ancho de la placa (1 = 760 px). «Estira» = cuánto más alto
+dibuja la web el contenido que la foto, a igual ancho (sx/sy). «Recorta»:
+lo que la web deja fuera de la placa real en cada lado (negativo: la web
+enseña más que la placa). Márgenes: de la placa a lo impreso más de fuera
+(recuadros, rótulos), real y, entre paréntesis, en la web.
+
+| Panel | Foto (NCC) | Alto/ancho real | Estira | Recorta arr / ab / izq / der | Márgenes arr / ab / izq / der, real (web) |
+|---|---|---|---|---|---|
+| 1 | 03 (0,59) | 0,998 ± 0,005 | 1,008 | +0,005 / 0,000 / 0,000 / −0,001 | 0,018 (0,013) / 0,014 (0,014) / 0,005 (0,005) / 0,007 (0,008) |
+| 2 | 00 (0,62) | 0,996 ± 0,01 | 0,999 | −0,001 / −0,006 / +0,002 / −0,005 | — / — / 0,011 (0,009) / 0,006 (0,011) |
+| 3 | 14 (0,66) | 1,002 ± 0,005 | 1,012 | **+0,023** / −0,004 / −0,002 / +0,006 | **0,048 (0,025)** / 0,029 (0,034) / 0,005 (0,007) / 0,014 (0,008) |
+| 4 | 04 (0,78) | 0,993 ± 0,005 | 1,020 | −0,009 / −0,010 / −0,017 / −0,015 (escala 0,969) | 0,018 (0,026) / 0,007 (0,017) / 0,044 (0,059) / 0,056 (0,068) |
+| Matriz 5 | 16 (0,59) | **0,953 ± 0,01** | **1,062** | +0,005 / +0,007 / −0,004 / +0,005 | 0,111 (0,113) / 0,088 (0,086) / 0,116 (0,120) / 0,072 (0,067) |
+| Matriz 6 | 02 (0,51) | **0,950 ± 0,008** | **1,064** | +0,005 / +0,007 / −0,006 / +0,008 | 0,111 (0,113) / 0,088 (0,086) / 0,097 (0,103) / 0,075 (0,067) |
+| 7 | 11 (0,78) | **1,071 ± 0,012** | **1,045** | **+0,078 / +0,041** / +0,004 / +0,001 | 0,087 (0,009) / 0,049 (0,009) / 0,051 (0,047) / 0,052 (0,051) |
+
+Error de los recortes y márgenes: ±0,005 (≈ 4 px; ±0,01 en el 2, que solo
+sale en la foto 00, a ~350 px de ancho). En las matrices, el margen de
+arriba es hasta la línea de debajo de la cabecera (la cabecera va impresa
+hasta el borde); en el 7, hasta la placa SYNTHI 100.
+
+**Segunda foto.** La 00 (el conjunto) solo casa bien con el panel 2 (NCC
+0,62). Con el 1, el 3 y el 4 casa mal (NCC 0,22–0,27: caen en los bordes de
+la foto, lados torcidos, rms 2–3 px), pero sirve para el signo: el 3 recorta
+arriba también ahí (+0,030) y el 4 sale también más pequeño en la web
+(escala 0,982); los estiramientos de 1–2 % del 3 y el 4, en cambio, salen
+al revés en la 00 (0,988 y 0,991): son ruido.
+
+**Matriz 5, el borde de abajo** (que la foto 16 no enseña): las dos placas
+casan con la web igual en todo lo demás (sx 0,999 / 0,998, sy 0,941 /
+0,938, arriba y a los lados a 1–2 px), así que el borde de abajo de la 6,
+llevado a coordenadas de la web (y = 765,9), da el de la 5: alto/ancho
+0,953. No hizo falta la razón doble con la foto 00.
+
+**Comprobación independiente de las matrices**: el blueprint de la matriz 6
+(`panel6.control.blueprint.js`, `ui.box`) dice que en la web hay un pin
+cada 9,10 px en horizontal y cada 9,66 en vertical (1,062). Llevados a la
+foto enderezada con 0,95, salen 9,08 y 9,06: **la rejilla real tiene el
+mismo paso en los dos ejes**, y eso confirma la proporción de la cámara por
+otro camino. El estiramiento de la web viene del fondo: la foto de la
+matriz (3936 × 3512) se estiró a casi cuadrado al montar el fuente
+(`module_research/matrices/fuente.md`); el del 7, de su foto «recortada
+cuadrado perfecto» (`design/panels/Panel7/`).
+
+**Valores «de plano»** (criterio de Carlos: solo lo que supera el error con
+holgura y sale en más de una foto):
+
+- **Paneles 1 y 2**: iguales que la web. 760 × 760, sin cambios.
+- **Matrices 5 y 6**: 0,95 (19/20) → **760 × 722**. Dos placas, dos fotos,
+  y la rejilla de paso igual: es de diseño. La web estira el contenido un
+  6,3 % en vertical; los márgenes, en cambio, ya son los reales (≤ 0,008).
+  Basta con encoger en vertical a 0,94 (pines incluidos: un pin cada 9,10 px
+  en los dos ejes).
+- **Panel 7**: 1,071 ± 0,012; 15/14 = 1,0714 → **760 × 814**. La web le
+  recorta 60 px arriba (el margen del rótulo SYNTHI 100) y 31 abajo, y
+  estira el contenido un 4,5–5 % (los capuchones de su foto de partida dicen
+  lo mismo: 0,965). Una foto buena (11) más la 10 para el pie, y el pupitre
+  enderezado (foto 00) da también más alto que ancho (≈ 1,05): de diseño.
+- **Panel 3**: cuadrado, pero el margen de arriba real es casi el doble que
+  en la web (0,048 contra 0,025: 17 px), y sale en las dos fotos. Para
+  ponerlo sin cambiar el alto habría que bajar el contenido y encogerlo
+  ~1,7 % en vertical; ese encogimiento está en el límite del ruido (una
+  foto buena). **Dudoso**: a decidir por Carlos.
+- **Panel 4**: cuadrado; la web dibuja el contenido al 97–98 % (sus
+  márgenes son algo mayores en los cuatro lados: 12–14 px a los lados, 6–8
+  arriba y abajo). Sale en las dos fotos, pero es pequeño. **A decidir por
+  Carlos.**
+- **Pulgadas**: las fotos no dan una medida absoluta. Si el mueble mide sus
+  79 in en 3394 px (estimado, `estudio.md`), la placa mide ≈ 17,7 in
+  (45 cm); con 18 in, las matrices serían 17⅛ in y el 7, 19¼ in. No se
+  puede fijar: los valores de plano se dan como fracción (19/20 y 15/14).
+
+Fase B: **parada, esperando a Carlos** (qué paneles cambian y cómo).
 
 Fase B (con su visto bueno): llevarlo a la web. Ojo, es un cambio grande: hoy
 todo da por hecho 760 × 760 (blueprints, matrices, PiP, mueble, tests,

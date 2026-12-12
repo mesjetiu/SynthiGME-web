@@ -1,0 +1,605 @@
+{
+ "_nota": "Líneas de la regleta en las fotos de cerca, leídas en miniaturas de 1400 px (las coordenadas se multiplican por 4000/1400); regleta.py las afina en los originales de 4000. tipo h/v: horizontal o vertical en la placa. modo: 'linea' (raya impresa), 'exterior' (filo de la placa contra algo más oscuro; 'dentro' es un punto de la placa). rect: [izquierda, derecha, arriba, abajo] del recuadro que endereza la foto; escala: su ancho en px de la web (provisional, hasta encadenar las fotos).",
+ "fotos": [
+  {
+   "id": "12",
+   "foto": "12",
+   "escala": 400,
+   "caja": [
+    -120,
+    -230,
+    420,
+    140
+   ],
+   "lineas": [
+    {
+     "nombre": "pan_arriba",
+     "tipo": "h",
+     "p": [
+      495,
+      383
+     ],
+     "q": [
+      1058,
+      383
+     ]
+    },
+    {
+     "nombre": "pan_cab",
+     "tipo": "h",
+     "p": [
+      495,
+      409
+     ],
+     "q": [
+      1058,
+      409
+     ],
+     "alcance": 8
+    },
+    {
+     "nombre": "pan_sub",
+     "tipo": "h",
+     "p": [
+      495,
+      444
+     ],
+     "q": [
+      1058,
+      444
+     ],
+     "alcance": 8
+    },
+    {
+     "nombre": "pan_abajo",
+     "tipo": "h",
+     "p": [
+      495,
+      614
+     ],
+     "q": [
+      1058,
+      614
+     ]
+    },
+    {
+     "nombre": "pan_izq",
+     "tipo": "v",
+     "p": [
+      491,
+      388
+     ],
+     "q": [
+      491,
+      610
+     ]
+    },
+    {
+     "nombre": "pan_der",
+     "tipo": "v",
+     "p": [
+      1062,
+      388
+     ],
+     "q": [
+      1062,
+      610
+     ]
+    },
+    {
+     "nombre": "ind_izq",
+     "tipo": "v",
+     "p": [
+      1101,
+      415
+     ],
+     "q": [
+      1101,
+      608
+     ]
+    },
+    {
+     "nombre": "ind_arriba",
+     "tipo": "h",
+     "p": [
+      1110,
+      384
+     ],
+     "q": [
+      1395,
+      384
+     ]
+    },
+    {
+     "nombre": "ind_abajo",
+     "tipo": "h",
+     "p": [
+      1110,
+      611
+     ],
+     "q": [
+      1395,
+      611
+     ]
+    },
+    {
+     "nombre": "placa_izq",
+     "tipo": "v",
+     "p": [
+      478,
+      40
+     ],
+     "q": [
+      478,
+      640
+     ],
+     "modo": "exterior",
+     "dentro": [
+      700,
+      300
+     ],
+     "alcance": 15
+    }
+   ],
+   "rect": [
+    "pan_izq",
+    "pan_der",
+    "pan_arriba",
+    "pan_abajo"
+   ]
+  },
+  {
+   "id": "17",
+   "foto": "17",
+   "escala": 600,
+   "caja": [
+    -150,
+    -230,
+    750,
+    140
+   ],
+   "lineas": [
+    {
+     "nombre": "ind_arriba",
+     "tipo": "h",
+     "p": [
+      235,
+      367
+     ],
+     "q": [
+      1318,
+      366
+     ]
+    },
+    {
+     "nombre": "ind_cab",
+     "tipo": "h",
+     "p": [
+      235,
+      392
+     ],
+     "q": [
+      1318,
+      391
+     ],
+     "alcance": 8
+    },
+    {
+     "nombre": "ind_num",
+     "tipo": "h",
+     "p": [
+      245,
+      418
+     ],
+     "q": [
+      1318,
+      417
+     ],
+     "alcance": 8
+    },
+    {
+     "nombre": "ind_abajo",
+     "tipo": "h",
+     "p": [
+      245,
+      590
+     ],
+     "q": [
+      1318,
+      589
+     ]
+    },
+    {
+     "nombre": "ind_izq",
+     "tipo": "v",
+     "p": [
+      226,
+      370
+     ],
+     "q": [
+      242,
+      586
+     ]
+    },
+    {
+     "nombre": "ind_der",
+     "tipo": "v",
+     "p": [
+      1323,
+      370
+     ],
+     "q": [
+      1300,
+      584
+     ]
+    },
+    {
+     "nombre": "pan_der",
+     "tipo": "v",
+     "p": [
+      173,
+      370
+     ],
+     "q": [
+      190,
+      586
+     ]
+    },
+    {
+     "nombre": "placa_der",
+     "tipo": "v",
+     "p": [
+      1346,
+      40
+     ],
+     "q": [
+      1346,
+      620
+     ],
+     "modo": "exterior",
+     "dentro": [
+      1100,
+      300
+     ],
+     "alcance": 15
+    }
+   ],
+   "rect": [
+    "ind_izq",
+    "ind_der",
+    "ind_arriba",
+    "ind_abajo"
+   ]
+  },
+  {
+   "id": "15",
+   "foto": "15",
+   "rect": [
+    "etd_izq",
+    "etd_div",
+    "etd_arriba",
+    "etd_abajo"
+   ],
+   "escala": 400,
+   "caja": [
+    -150,
+    -200,
+    520,
+    140
+   ],
+   "lineas": [
+    {
+     "nombre": "etd_arriba",
+     "tipo": "h",
+     "p": [
+      318,
+      322
+     ],
+     "q": [
+      1400,
+      325
+     ]
+    },
+    {
+     "nombre": "etd_num",
+     "tipo": "h",
+     "p": [
+      330,
+      387
+     ],
+     "q": [
+      1400,
+      390
+     ],
+     "busqueda": 15
+    },
+    {
+     "nombre": "etd_abajo",
+     "tipo": "h",
+     "p": [
+      335,
+      564
+     ],
+     "q": [
+      1010,
+      565
+     ]
+    },
+    {
+     "nombre": "etd_izq",
+     "tipo": "v",
+     "p": [
+      316,
+      325
+     ],
+     "q": [
+      330,
+      561
+     ]
+    },
+    {
+     "nombre": "etd_div",
+     "tipo": "v",
+     "p": [
+      1025,
+      356
+     ],
+     "q": [
+      1013,
+      561
+     ]
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "foto": "08",
+   "rect": [
+    "etd_div",
+    "etd_der",
+    "etd_arriba",
+    "etd_abajo"
+   ],
+   "escala": 400,
+   "caja": [
+    -420,
+    -200,
+    520,
+    140
+   ],
+   "lineas": [
+    {
+     "nombre": "etd_arriba",
+     "tipo": "h",
+     "p": [
+      350,
+      319.6
+     ],
+     "q": [
+      1108,
+      349
+     ]
+    },
+    {
+     "nombre": "etd_abajo",
+     "tipo": "h",
+     "p": [
+      400,
+      549.5
+     ],
+     "q": [
+      1082,
+      584.5
+     ]
+    },
+    {
+     "nombre": "etd_div",
+     "tipo": "v",
+     "p": [
+      399.6,
+      352
+     ],
+     "q": [
+      399.6,
+      546
+     ]
+    },
+    {
+     "nombre": "etd_der",
+     "tipo": "v",
+     "p": [
+      1107,
+      352
+     ],
+     "q": [
+      1083,
+      582
+     ]
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "foto": "06",
+   "rect": [
+    "ia_izq",
+    "xlr6_der",
+    "ia_arriba",
+    "ia_abajo"
+   ],
+   "escala": 600,
+   "caja": [
+    -250,
+    -280,
+    800,
+    150
+   ],
+   "lineas": [
+    {
+     "nombre": "ia_arriba",
+     "tipo": "h",
+     "p": [
+      195,
+      292
+     ],
+     "q": [
+      1395,
+      270
+     ]
+    },
+    {
+     "nombre": "ia_abajo",
+     "tipo": "h",
+     "p": [
+      225,
+      545
+     ],
+     "q": [
+      1395,
+      517
+     ]
+    },
+    {
+     "nombre": "ia_izq",
+     "tipo": "v",
+     "p": [
+      191,
+      296
+     ],
+     "q": [
+      221,
+      541
+     ]
+    },
+    {
+     "nombre": "xlr6_der",
+     "tipo": "v",
+     "p": [
+      1224,
+      365
+     ],
+     "q": [
+      1224,
+      505
+     ],
+     "modo": "exterior",
+     "dentro": [
+      1240,
+      440
+     ],
+     "busqueda": 15
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "foto": "05",
+   "rect": [
+    "xlr3_izq",
+    "mic2_der",
+    "ia_arriba",
+    "ia_abajo"
+   ],
+   "escala": 800,
+   "caja": [
+    -150,
+    -280,
+    900,
+    150
+   ],
+   "lineas": [
+    {
+     "nombre": "ia_arriba",
+     "tipo": "h",
+     "p": [
+      5,
+      257
+     ],
+     "q": [
+      1385,
+      240
+     ]
+    },
+    {
+     "nombre": "ia_abajo",
+     "tipo": "h",
+     "p": [
+      5,
+      525
+     ],
+     "q": [
+      1385,
+      503
+     ]
+    },
+    {
+     "nombre": "ia_der",
+     "tipo": "v",
+     "p": [
+      1392,
+      250
+     ],
+     "q": [
+      1387,
+      498
+     ],
+     "busqueda": 12
+    },
+    {
+     "nombre": "raya34",
+     "tipo": "v",
+     "p": [
+      177.6,
+      293.3
+     ],
+     "q": [
+      180.3,
+      321.6
+     ],
+     "busqueda": 10,
+     "t0": 0.15,
+     "t1": 0.85,
+     "n": 40
+    },
+    {
+     "nombre": "xlr3_izq",
+     "tipo": "v",
+     "p": [
+      37,
+      360
+     ],
+     "q": [
+      40,
+      490
+     ],
+     "modo": "exterior",
+     "dentro": [
+      25,
+      420
+     ],
+     "busqueda": 10,
+     "giro": 2
+    },
+    {
+     "nombre": "mic2_der",
+     "tipo": "v",
+     "p": [
+      1365,
+      355
+     ],
+     "q": [
+      1365,
+      485
+     ],
+     "modo": "exterior",
+     "dentro": [
+      1380,
+      420
+     ],
+     "busqueda": 10,
+     "giro": 2
+    }
+   ]
+  }
+ ]
+}

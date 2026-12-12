@@ -607,3 +607,65 @@ reposabrazos.
 5. Si sale, armario y reposabrazos con la misma textura (para que el conjunto
    case), después el arreglo 2 (sombra del marco de la PiP), con capturas de
    antes y después para Carlos.
+
+#### Regleta: tramo a tramo con las fotos de cerca (12-dic-2026, conversación de relevo)
+
+Encargo de Carlos: dibujarla como los paneles, con cada recuadro, línea, rótulo
+y conector medido, marco solo donde se vea en una foto, y con el mismo ancho que
+el armario (lo que cambia en la 00 es la profundidad, no el ancho).
+
+Herramientas nuevas, en `design/mueble/foto/`:
+
+- `regleta.py` + `regleta.json`: cada foto de cerca enderezada **por un recuadro
+  impreso suyo** (cuatro líneas con nombre, afinadas con `buscar`, que barre
+  giros de ±8° y desplazamientos: las coordenadas se leen a ojo en miniaturas de
+  1400 px y se afinan en los originales de 4000). La proporción del recuadro la
+  da la cámara (`aspecto_camara`, como en la fase A), así que el enderezado es
+  métrico: ancho y alto quedan a escala. `conectores()` saca de la foto
+  enderezada las cajas negras de los XLR y peines (columnas y filas oscuras).
+- `regleta00.py`: el **reparto de las cuatro placas** en la foto 00 (la única que
+  las enseña enteras), sobre la regleta enderezada por el armario a escala 3.
+
+**Lo que dicen las fotos (y contradice a la web de hoy):**
+
+1. **Cuatro placas crema, una por panel**, cada una llenando su hueco de
+   separador a separador. Entre ellas, el separador madera–canal–madera del
+   armario, que **baja entero** y lleva su tornillo a media altura: se ve en la
+   00 entre la 1 y la 2, entre la 2 y la 3 y entre la 3 y la 4. No hay ningún
+   marco oscuro alrededor de cada placa: eso de la web es inventado.
+2. **El reparto dentro de cada placa** (fracción de su ancho, foto 00; ±0,004):
+
+   | Placa | Recuadros, de izquierda a derecha |
+   |---|---|
+   | 1 | PAN OUTPUTS 0,019–0,331; INDIVIDUAL CHANNEL OUTPUTS 0,361–0,987 |
+   | 2 | EXTERNAL TREATMENT DEVICES 0,132–0,869, partido por dentro en 0,496 (SEND TO DEVICE / RETURN FROM DEVICE) |
+   | 3 | INPUT AMPLIFIERS **0,063–0,934, un solo recuadro**: MIC AMP 1–2 va dentro, no aparte |
+   | 4 | OPTION 0,036–0,234; CONTROL PATCHBOARD 0,254–0,463; DOUBLE KEYBOARD 0,484–0,611; PANEL LIGHTS + MAINS 0,682–0,959, con la raya PANEL LIGHTS/MAINS en 0,751 |
+
+   Las placas salen de 1868, 1948, 1918 y 1879 px (escala 3 de la 00): iguales
+   dentro del 2 % una vez quitada la perspectiva, como dice Carlos.
+3. **EXTERNAL TREATMENT DEVICES es un solo recuadro** con el rótulo arriba y una
+   línea vertical por dentro (fotos 15 y 08), no dos recuadros sueltos.
+4. **INPUT AMPLIFIERS y MIC AMP, un solo recuadro** de diez celdas (fotos 05 y
+   06): «MIC AMP» va rotulado encima de las dos últimas, dentro del mismo marco.
+   La web los pinta como dos recuadros separados: **a corregir**.
+5. **Celdas numeradas, de paso igual**: en INDIVIDUAL CHANNEL OUTPUTS, 8 celdas
+   de 75 px de la web (foto 17); en INPUT AMPLIFIERS, 10 de ~50 (05 y 06); en
+   PAN OUTPUTS, 4 celdas con dos rótulos (CHANNELS 1-4 / 5-8) y LEFT/RIGHT
+   debajo (foto 12).
+6. **Conectores**: XLR **macho** (patillas) en PAN OUTPUTS, INDIVIDUAL CHANNEL
+   OUTPUTS y SEND TO DEVICE; **hembra** en RETURN FROM DEVICE, INPUT AMPLIFIERS
+   y MIC AMP (estos dos últimos, de 5 patillas en MIC AMP: foto 05). Todos con
+   la misma base rectangular con dos tornillos en diagonal y la pestaña
+   metálica arriba.
+7. **La placa 4** lleva, además de lo dibujado: la llave de MAINS POWER puesta
+   (con su cable), el portafusibles, la toma SUPPLY con el cable gris
+   enchufado, el piloto de PANEL LIGHTS, los dos peines del CONTROL PATCHBOARD
+   con sus tornillos arriba y abajo, la caja metálica del DOUBLE KEYBOARD con
+   su etiqueta escrita a mano, una etiqueta pegada «KEYBOARD B» en OPTION 1 y,
+   arriba de todo, **dos etiquetas del instrumento**: la del Gabinete de Música
+   Electroacústica (1983–2006) y la amarilla de Eastpoint Limited (foto 13).
+
+Sin medir todavía: el alto de cada recuadro y la posición vertical dentro de la
+placa (a sacar de las fotos ya enderezadas), el tamaño exacto de los rótulos
+(Microgramma) y el alto de la propia regleta.

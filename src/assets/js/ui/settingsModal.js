@@ -22,6 +22,8 @@ import { getGlowPreset, setGlowPreset, getGlowPresetIds } from './glowManager.js
 import { midiAccess } from '../midi/midiAccess.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { getSavedRenderMode, setRenderMode, getCachedGpuTier } from '../utils/gpuDetect.js';
+import { getVistaGeneral, setVistaGeneral, getInclinacionPupitre, setInclinacionPupitre } from '../utils/muebleState.js';
+import { PROPORCIONES_MUEBLE } from '../utils/muebleProporciones.js';
 
 /**
  * Modal de configuración general con pestañas
@@ -697,6 +699,9 @@ export class SettingsModal {
     //   container.appendChild(this._createResolutionSection());
     // }
     
+    // Vista general: el mueble entero o los paneles en plano, e inclinación del pupitre
+    container.appendChild(this._createVistaGeneralSection());
+
     // Pines inactivos de la matriz
     container.appendChild(this._createInactivePinsSection());
     
@@ -2962,6 +2967,84 @@ export class SettingsModal {
    * En modo auto, detecta la GPU y aplica optimizaciones automaticamente.
    * @returns {HTMLElement}
    */
+  /**
+   * Vista general: el Synthi entero con su mueble (por defecto) o los paneles
+   * en plano, como antes; y la inclinación del pupitre en la vista de mueble.
+   * @returns {HTMLElement}
+   */
+  _createVistaGeneralSection() {
+    const section = document.createElement('div');
+    section.className = 'settings-section';
+
+    this.vistaGeneralTitleElement = document.createElement('h3');
+    this.vistaGeneralTitleElement.className = 'settings-section__title';
+    this.vistaGeneralTitleElement.textContent = t('settings.display.vistaGeneral');
+    section.appendChild(this.vistaGeneralTitleElement);
+
+    this.vistaGeneralDescElement = document.createElement('p');
+    this.vistaGeneralDescElement.className = 'settings-section__description';
+    this.vistaGeneralDescElement.textContent = t('settings.display.vistaGeneral.description');
+    section.appendChild(this.vistaGeneralDescElement);
+
+    this.vistaGeneralLabels = {};
+    const vista = getVistaGeneral();
+    for (const valor of ['mueble', 'plana']) {
+      const row = document.createElement('div');
+      row.className = 'settings-row settings-row--checkbox';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'vistaGeneral';
+      radio.id = `vistaGeneral-${valor}`;
+      radio.value = valor;
+      radio.className = 'settings-checkbox';
+      radio.checked = vista === valor;
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        setVistaGeneral(valor);
+        inclinacionRow.hidden = valor !== 'mueble';
+      });
+      const label = document.createElement('label');
+      label.className = 'settings-checkbox-label';
+      label.htmlFor = radio.id;
+      label.textContent = t(`settings.display.vistaGeneral.${valor}`);
+      this.vistaGeneralLabels[valor] = label;
+      row.append(radio, label);
+      section.appendChild(row);
+    }
+
+    // Inclinación del pupitre: se aplica al soltar, para no recolocar el
+    // mueble en cada paso del deslizador.
+    const { min, max } = PROPORCIONES_MUEBLE.inclinacion;
+    const inclinacionRow = document.createElement('div');
+    inclinacionRow.className = 'settings-row settings-row--rango';
+    inclinacionRow.hidden = vista !== 'mueble';
+    this.inclinacionLabel = document.createElement('label');
+    this.inclinacionLabel.htmlFor = 'inclinacionPupitre';
+    this.inclinacionLabel.className = 'settings-row__label';
+    this.inclinacionLabel.textContent = t('settings.display.inclinacionPupitre');
+    const rango = document.createElement('input');
+    rango.type = 'range';
+    rango.id = 'inclinacionPupitre';
+    rango.min = String(min);
+    rango.max = String(max);
+    rango.step = '1';
+    rango.value = String(getInclinacionPupitre());
+    const valor = document.createElement('output');
+    valor.htmlFor = rango.id;
+    valor.className = 'settings-row__valor';
+    valor.textContent = `${rango.value}°`;
+    rango.addEventListener('input', () => { valor.textContent = `${rango.value}°`; });
+    rango.addEventListener('change', () => {
+      const g = setInclinacionPupitre(Number(rango.value));
+      rango.value = String(g);
+      valor.textContent = `${g}°`;
+    });
+    inclinacionRow.append(this.inclinacionLabel, rango, valor);
+    section.appendChild(inclinacionRow);
+
+    return section;
+  }
+
   _createRenderModeSection() {
     const section = document.createElement('div');
     section.className = 'settings-section';
@@ -4745,6 +4828,14 @@ export class SettingsModal {
     }
     
     // Actualizar sección de modo de renderizado
+    if (this.vistaGeneralTitleElement) {
+      this.vistaGeneralTitleElement.textContent = t('settings.display.vistaGeneral');
+      this.vistaGeneralDescElement.textContent = t('settings.display.vistaGeneral.description');
+      for (const [valor, label] of Object.entries(this.vistaGeneralLabels || {})) {
+        label.textContent = t(`settings.display.vistaGeneral.${valor}`);
+      }
+      this.inclinacionLabel.textContent = t('settings.display.inclinacionPupitre');
+    }
     if (this.renderModeTitleElement) {
       this.renderModeTitleElement.textContent = t('settings.display.renderMode');
     }

@@ -436,6 +436,51 @@ settings.display.glow.off:
   cs: "Vypnuto: žádný efekt záře"
 
 # Sección: Modo de renderizado (GPU/CPU)
+settings.display.vistaGeneral:
+  en: Overview
+  es: Vista general
+  fr: Vue d'ensemble
+  de: Gesamtansicht
+  it: Vista generale
+  pt: Vista geral
+  cs: Celkový pohled
+
+settings.display.vistaGeneral.description:
+  en: "The whole Synthi 100 in its cabinet, with the desk in perspective: tap a panel to bring it to the front and work on it, and tap it again to put it back. The flat view shows the panels side by side and can be operated directly."
+  es: "El Synthi 100 entero en su mueble, con el pupitre en perspectiva: toca un panel para traerlo al frente y trabajar en él, y vuelve a tocarlo para guardarlo. La vista plana muestra los paneles uno junto a otro y se puede manejar directamente."
+  fr: "Le Synthi 100 entier dans son meuble, avec le pupitre en perspective : touchez un panneau pour l'amener au premier plan et y travailler, et touchez-le à nouveau pour le ranger. La vue à plat montre les panneaux côte à côte et se manipule directement."
+  de: "Der ganze Synthi 100 in seinem Gehäuse, mit dem Pult in Perspektive: Tippen Sie auf ein Panel, um es nach vorne zu holen und daran zu arbeiten, und tippen Sie erneut, um es zurückzulegen. Die flache Ansicht zeigt die Panels nebeneinander und ist direkt bedienbar."
+  it: "L'intero Synthi 100 nel suo mobile, con il leggio in prospettiva: tocca un pannello per portarlo in primo piano e lavorarci, e toccalo di nuovo per riporlo. La vista piana mostra i pannelli affiancati e si usa direttamente."
+  pt: "O Synthi 100 inteiro no seu móvel, com a estante em perspetiva: toque num painel para o trazer para a frente e trabalhar nele, e toque de novo para o guardar. A vista plana mostra os painéis lado a lado e pode ser usada diretamente."
+  cs: "Celý Synthi 100 ve své skříni, s pultem v perspektivě: klepnutím na panel ho přenesete dopředu a můžete s ním pracovat, dalším klepnutím ho vrátíte zpět. Plochý pohled ukazuje panely vedle sebe a ovládá se přímo."
+
+settings.display.vistaGeneral.mueble:
+  en: "Cabinet (recommended)"
+  es: "Mueble (recomendado)"
+  fr: "Meuble (recommandé)"
+  de: "Gehäuse (empfohlen)"
+  it: "Mobile (consigliato)"
+  pt: "Móvel (recomendado)"
+  cs: "Skříň (doporučeno)"
+
+settings.display.vistaGeneral.plana:
+  en: Flat panels
+  es: Paneles en plano
+  fr: Panneaux à plat
+  de: Flache Panels
+  it: Pannelli in piano
+  pt: Painéis em plano
+  cs: Panely naplocho
+
+settings.display.inclinacionPupitre:
+  en: Desk tilt
+  es: Inclinación del pupitre
+  fr: Inclinaison du pupitre
+  de: Neigung des Pults
+  it: Inclinazione del leggio
+  pt: Inclinação da estante
+  cs: Sklon pultu
+
 settings.display.renderMode:
   en: Render Mode
   es: Modo de renderizado

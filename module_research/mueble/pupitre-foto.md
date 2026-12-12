@@ -1,5 +1,8 @@
 # El pupitre como imagen, con la textura de las fotos — cuaderno de trabajo
 
+> **Antes de seguir con el pupitre: las proporciones reales de cada panel**
+> (encargo de Carlos, 12-dic-2026). Ver «Encargo nuevo», más abajo.
+
 Arreglo 3 del plan «Firefox fluido» (`ESTRATEGIA-PLATAFORMAS.md`, «Decidido:
 el pupitre como imagen, con la textura de las fotos»). Rama `pupitre-imagen`.
 Este fichero es el cuaderno: lo que se va decidiendo y midiendo, mientras se
@@ -124,7 +127,62 @@ Fuentes para la textura, en `fotos/` (1600 px):
 | Bandeja | `08` (abajo, muy oblicua) y el conjunto enderezado |
 | Reposabrazos | el conjunto enderezado (y > 800) y `10` |
 
-## Siguiente (en orden)
+## Encargo nuevo: las proporciones reales de cada panel (Carlos, 12-dic-2026)
+
+Carlos, tras la primera conversación: dibujó todos los paneles **perfectamente
+cuadrados** y no está seguro de que lo sean, sobre todo el **7** (canales de
+salida y joysticks). Tampoco de los **márgenes** de dentro de cada panel (de
+los mandos al borde, donde empieza el marco): cree que los recortó para
+aprovechar la pantalla. Pide un **estudio sobre las fotos**, enderezándolas
+(los mandos son circunferencias, y eso fija la perspectiva), para saber la
+proporción real de cada panel y cuánto margen tiene arriba, abajo, a la
+izquierda y a la derecha, y **reproducirlo en los paneles de la web**: con los
+marcos reales, todo tiene que ir en las proporciones del diseño real. El
+orden lo deja a criterio de quien lo haga.
+
+**Orden decidido: primero las proporciones, después los marcos y el
+pupitre de foto.** Los huecos del mueble, los marcos que se recorten de las
+fotos y la colocación del pupitre dependen del tamaño real de cada placa;
+hacerlo al revés obligaría a rehacer los marcos.
+
+Indicios que ya hay:
+
+- Panel 7, en el pupitre enderezado: ≈ 700 × 775, **más alto que ancho**
+  (la matriz 6 se supuso cuadrada para enderezar: hay que comprobarlo también).
+- En `fotos/00_conjunto.jpg`, casi de frente, el panel 1 mide ≈ 340 × 342 px
+  y el 4, ≈ 395 × 360: o la perspectiva, o el 4 es más ancho. A comprobar.
+- En los manuales del repo hermano no hay medidas de las placas (buscado
+  «dimensions» e «inches»): solo las del mueble entero (79 × 37½ × 33 in).
+
+Método propuesto (fase A, solo estudio, a enseñar a Carlos antes de tocar la
+web):
+
+1. Por cada panel, la foto de cerca más frontal (`03`, `07`, `14`, `04` para
+   1–4; `02` y `16` para las matrices; `09`, `10`, `11` para el 7) y el
+   conjunto.
+2. Enderezar con una homografía: las cuatro esquinas de la placa dan la
+   perspectiva salvo la proporción; la proporción la fijan los mandos, que
+   tienen que salir **circulares** (ajustar elipses a los aros y buscar la
+   homografía que las vuelve círculos), y se comprueba con lo que se sabe
+   regular (mandos equiespaciados, rejilla de la matriz con paso igual en
+   los dos ejes).
+3. Medir en la placa enderezada: ancho / alto, y los márgenes de cada lado
+   hasta el primer elemento (recuadro de módulo, mando, rótulo), en fracción
+   del ancho. Comparar con los blueprints (`src/assets/js/panelBlueprints/`)
+   y los fondos vectoriales (`design/panels/`).
+4. Tabla por panel con la cifra, el error estimado y las fotos usadas, más
+   superposiciones (foto enderezada contra el panel de la web) para Carlos.
+
+Fase B (con su visto bueno): llevarlo a la web. Ojo, es un cambio grande: hoy
+todo da por hecho 760 × 760 (blueprints, matrices, PiP, mueble, tests,
+`visual:compare`). Opción a estudiar: mantener 760 de ancho y que el alto
+salga de la proporción real de cada panel, con los márgenes recuperados en
+los fondos y los blueprints.
+
+Fase C: lo de arriba (marcos de foto y pupitre como imagen), ya con las
+medidas buenas.
+
+## Siguiente (en orden, tras las fases A y B)
 
 1. Generador reproducible `design/mueble/foto/generar_pupitre_foto.py`:
    textura del pupitre desplegado (3394 × 800) a partir de las fotos: cuero

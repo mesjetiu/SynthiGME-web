@@ -741,12 +741,18 @@ html:-webkit-full-screen #viewportOuter {
   overflow: hidden;
 }
 
-#panel-5 > .panel-inline-bg svg,
-#panel-6 > .panel-inline-bg svg,
+#panel-5 > .panel-inline-bg img,
+#panel-6 > .panel-inline-bg img,
 #panel-output > .panel-inline-bg svg {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+#panel-5 > .panel-inline-bg img,
+#panel-6 > .panel-inline-bg img {
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 #panel-5 > :not(.panel-inline-bg):not(.panel-build-version):not(.panel-shortcut-badge):not(.panel-zoom-btn):not(.panel-note),

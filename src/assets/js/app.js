@@ -128,7 +128,8 @@ import { deepMerge } from './utils/objects.js';
 import { 
   preloadCanvasBgImages, 
   renderCanvasBgPanels, 
-  injectInlinePanelSvgBackground
+  injectInlinePanelSvgBackground,
+  injectPanelSvgImageBackground
 } from './utils/canvasBackground.js';
 import { 
   initViewportNavigation, 
@@ -256,8 +257,10 @@ class App {
     injectInlinePanelSvgBackground('panel-3', './assets/panels/panel3_bg.svg');
     // Panel 4: fondo vectorial (design/panels/Panel4/panel4_source.svg).
     injectInlinePanelSvgBackground('panel-4', './assets/panels/panel4_bg.svg');
-    injectInlinePanelSvgBackground('panel-5', './assets/panels/panel5_bg.svg');
-    injectInlinePanelSvgBackground('panel-6', './assets/panels/panel6_bg.svg');
+    // Paneles 5 y 6 (matrices): como imagen, no en línea (más de 2.000 elementos
+    // cada uno que Firefox recorrería en cada fotograma; ver canvasBackground.js).
+    injectPanelSvgImageBackground('panel-5', './assets/panels/panel5_bg.svg');
+    injectPanelSvgImageBackground('panel-6', './assets/panels/panel6_bg.svg');
 
     // Canvas: pinta fondos de panel-1/2/3/4 para evitar lagunas en móvil.
     preloadCanvasBgImages();

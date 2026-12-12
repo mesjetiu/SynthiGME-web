@@ -1,5 +1,5 @@
 [{"k":"panel-5>div.panel-inline-bg[1]","r":[0,0,760,760],"v":1},
-{"k":"panel-5>div.panel-inline-bg[1]>svg[1]","r":[0,0,760,760],"v":1},
+{"k":"panel-5>div.panel-inline-bg[1]>img[1]","r":[0,0,760,760],"v":1},
 {"k":"panel-5>span.panel-build-version[1]","r":[756,758,0,0],"v":0},
 {"k":"panel-5>div.matrix-container[1]","r":[12.72,85.58,779.66,609.64],"v":1},
 {"k":"panel-5>div.matrix-container[1]>#panel5Matrix[1]","r":[88.32,85.71,628.46,609.39],"v":1},

@@ -4,12 +4,15 @@
  * Fija lo que se dio por bueno al pasar los números y rótulos de la sans-serif
  * de cada máquina (y, en el 6, curvas sueltas de DejaVu) a la letra de la chapa
  * (design/panels/Matrices/generar_matrices.py, module_research/matrices/fuente.md):
- * - ninguna fuente que la web no cargue: los rótulos van a trazos (Roboto, con
- *   cada glifo una vez en <defs> y un <use> por letra) y solo el título es
- *   <text>, en Microgramma, que la web sí carga;
+ * - ninguna fuente: los rótulos van a trazos (Roboto, con cada glifo una vez
+ *   en <defs> y un <use> por letra) y el título también (Microgramma). El
+ *   título fue <text> hasta que el fondo pasó a cargarse como imagen (plan
+ *   «Firefox fluido», 12-dic-2026): una imagen no ve las fuentes de la
+ *   página, y el SVG tiene que bastarse solo;
  * - text-rendering="geometricPrecision" (ver el panel 4);
  * - los verticales, en letras apiladas de pie: nada girado;
- * - ids y clases con el prefijo del panel (el SVG va en línea en la página);
+ * - ids y clases con el prefijo del panel (el SVG fue en línea en la página, y
+ *   así puede volver a ir);
  * - las líneas de la rejilla, exactamente las de antes (los pines y la
  *   rejilla no se mueven: decisión del 26-nov).
  */
@@ -47,9 +50,11 @@ for (const { n, titulo, rotulos, lineas } of PANELES) {
 
   describe(`Panel ${n} - letra de la matriz`, () => {
 
-    it('la web lo inyecta en línea y el service worker lo precachea', () => {
-      assert.match(leer('src/assets/js/app.js'),
-        new RegExp(`injectInlinePanelSvgBackground\\('panel-${n}', '\\./assets/panels/panel${n}_bg\\.svg'\\)`));
+    it('la web lo pone como imagen y el service worker lo precachea', () => {
+      const app = leer('src/assets/js/app.js');
+      assert.match(app,
+        new RegExp(`^\\s*injectPanelSvgImageBackground\\('panel-${n}', '\\./assets/panels/panel${n}_bg\\.svg'\\)`, 'm'));
+      assert.doesNotMatch(app, new RegExp(`injectInlinePanelSvgBackground\\('panel-${n}'`));
       assert.match(leer('src/sw.js'), new RegExp(`'\\./assets/panels/panel${n}_bg\\.svg'`));
     });
 
@@ -57,16 +62,17 @@ for (const { n, titulo, rotulos, lineas } of PANELES) {
       assert.match(svg, /^<svg text-rendering="geometricPrecision"[^>]* viewBox="0 0 210 210"/);
     });
 
-    it('ninguna fuente que la web no cargue: solo Microgramma', () => {
-      const familias = [...svg.matchAll(/font-family:([^;}"]+)/g)].map(m => m[1].trim());
-      assert.ok(familias.length > 0);
-      for (const f of familias) assert.equal(f, "'Microgramma Extended'", `fuente no cargada: ${f}`);
+    it('ninguna fuente: como imagen no vería las de la página', () => {
+      assert.doesNotMatch(svg, /font-family|@font-face/);
       assert.doesNotMatch(svg, /Nubolts|sans-serif|DejaVu|Roboto/);
     });
 
-    it('el único texto es el título, en Microgramma', () => {
-      const textos = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
-      assert.deepEqual(textos, titulo);
+    it('ningún <text>: el título también va a trazos', () => {
+      assert.doesNotMatch(svg, /<text\b/);
+      // las dos palabras del título, un trazado cada una (su etiqueta la quita el optimizador)
+      const gen = leer('design/panels/Matrices/generar_matrices.py');
+      assert.match(gen, /out\.append\(trazos\(/);
+      assert.equal(titulo.length, 2);
     });
 
     it('los rótulos, a trazos: cada glifo una vez en <defs> y un <use> por letra', () => {

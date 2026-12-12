@@ -798,3 +798,69 @@ OPTION, el rectángulo de las dos imágenes); dibujarlo todo en un módulo
 `generar_mueble.py`; cambiar `riel` y `regleta` en `proporciones.json`; tests
 (SVG y geometría) y superposiciones foto contra web (00 y de cerca), entregadas
 a Carlos en `~/Entregas/synthi-proporciones/regleta/`.
+
+#### Regleta: dibujada (13-dic-2026, tercera conversación)
+
+**Lo que faltaba de la placa 4** (fotos 18 y 13, en y4; `regleta_web.py
+--rotulos` y la nueva `--manchas id x0,y0,x1,y1 [umbral [mínimo [claras]]]`,
+componentes oscuras o claras con su caja y centro; `_normalizada` ya admite
+tiras de menos de 40 px de alto, que antes reventaban):
+
+| Qué | Medido |
+|---|---|
+| Rótulos de CONTROL PATCHBOARD | «CONTROL» −183,0…−126,0, base −162,35, alto de tinta 5,25; «PATCHBOARD» −115,8…−35,5, base −161,85, 5,5 (se dibujan los dos en −162,1, mayúscula 5,1); «INPUTS» −164,0…−131,0 y «OUTPUTS» −90,0…−48,0, base −152,4, 4,0–4,25 |
+| Resto de alturas de tinta | OPTION 4,75–5,0 (base −93,2); «2» 3,75; DOUBLE / KEYBOARD 5,5; PANEL 4,5, LIGHTS y POWER 4,25; MAINS 5,0 (letra a letra 250,0…294,0, huecos parejos); FUSE, 5A., SUPPLY 3,75–4,0 (base −79,1 toda la fila) |
+| OPTION 2 | Inserto negro −263,2…−230,8 × −67,2…−13,2 (32,4 × 54), con 2 × 4 cavidades (dos filas rectangulares arriba, dos casi cuadradas abajo); tornillos negros de cruz (Ø 8) en (−269,7, −40,1) y (−224,3, −39,8) |
+| OPTION 1 | Bajo la clavija asoma el filo derecho de su inserto (−294,0, de −67,5 a −13,0) y su tornillo derecho (≈ −288): **el mismo inserto que la 2, simétrico respecto a la raya del medio** (las dos a 30,6 y 32,6 de ella: se dibujan a 31,6) |
+| Peines | INPUTS −166,5…−122,4, OUTPUTS −90,6…−47,1 (**no simétricos** en el recuadro: 22 y 18 de margen, por dos caminos), y −140…−13 con chapas de latón de 4 arriba y abajo (dos lengüetas cada una); 4 columnas a paso 10,7 × 18 filas a paso 6,37; INPUTS, agujeros cuadrados con puntitos entre columnas; OUTPUTS, patillas metálicas. Tornillos negros encima (−146,2) y debajo (−7,0) de cada uno, en su centro |
+| DOUBLE KEYBOARD | De la base solo asoman su filo derecho (x ≈ 63, desde −96) y dos tornillos negros redondos (Ø 8) en (70,0, −80,9) y (69,1, −28,3). Se imagina simétrica en el recuadro: base 55,5 × 83,2 en (36,15, −54,6), cuatro tornillos, inserto con 2 × 8 contactos |
+| PANEL LIGHTS | Interruptor de palanca: tuerca hexagonal 13,8 × 12 en (166,4, −37,9) |
+| POWER | Cerradura de llave, Ø 37 (201,2…238,2 × −56,5…−20,5) |
+| FUSE 5A. | Portafusibles negro, Ø 32,2, en (271,6, −38,1) |
+| SUPPLY | Base negra 37,2 × 62,2 (306,2…343,5 × −69,2…−7,0), tornillo de arriba en (325, −62,5); la toma, redonda bajo la clavija: se imagina de tres contactos, con otro tornillo abajo |
+| Etiqueta del Gabinete | Papel 130,75…303,0 × −200,5…−139,25 (en común, −102,5…−41,25: el riel le tapa 4,5 px de arriba) |
+| «KEYBOARD B» | −352,1…−283,0 × −90,2…−74,3 (tapa la raya de abajo de la celda 1) |
+| Tornillo de los separadores | En la 00, a y ≈ 40 (común), en el canal |
+
+**XLR, de cerca** (fotos 12, 08 y 05 a 8 px por px): el macho lleva los dos
+tornillos **arriba y abajo en el centro** (±23), no en diagonal; la toma, anillo
+oscuro de r 13,75 y cara de r 11,9, ranura metálica de 9,6 × 1,3 arriba y tres
+patillas (±6,5, 0) y (0, 6,1). La hembra, tornillos en diagonal (−15, −22,8) y
+(15, 22,8), marcas de la base en las otras dos esquinas, pestaña metálica de
+13 × 3,2 encima del anillo (r 16,9; cara r 13,1) y agujeros (±7,2, 1,95) y (0,
+9,1); la de 5 patillas, en arco.
+
+**Dibujo** (`design/mueble/regleta_svg.py`, que usa `generar_mueble.py`):
+las tablas de arriba sin retocar, salvo lo normalizado como los planos:
+conectores de una fila a paso fijo y rayitas de celda a mitad de camino (lo
+medido se desvía ≤ 1,5, siempre a la derecha: la sombra de las bases); las
+piezas de MAINS a la misma altura (−38,2) y en el centro de su celda; las tomas
+de OPTION, simétricas. Rótulos en Microgramma Bold a trazos, cada palabra
+estirada (espaciado) a su x0–x1 y sobre su base, con mayúscula = alto de tinta
+− 0,25. Cada placa es un `<g id="regleta-placa-N">` en coordenadas de placa;
+los conectores, símbolos en `<defs>` puestos con `<use>`. Las dos pegatinas, JPEG
+metidos en el SVG (`foto/regleta_etiquetas.py`: papel aplanado con un plano por
+canal y vuelto a iluminar con su tono relativo al crema de la placa en la misma
+foto). El separador de la regleta (19,5 + 31 + 19,5) baja del riel al fondo, en
+el sitio del del armario, que ahora para en el riel. `proporciones.json`: riel
+57, regleta 214 (el generador comprueba que es lo de `regleta_svg.ALTO`). El
+SVG del armario baja de 297 a 158 KB.
+
+**Superposiciones** (`foto/superponer_regleta.py`; `rasterizar_svg.mjs` admite
+ya una escala): las ocho fotos de cerca enderezadas con el contorno de la web en
+rojo casan raya a raya, rótulo a rótulo y conector a conector (en la 13, el
+recuadro DOUBLE KEYBOARD sale ~2,5 px a la izquierda: la 13 está enderezada por
+MAINS y en su borde izquierdo deriva; la 18 y la 00 lo dan donde está). La 00,
+casada placa a placa (escala de cada una y la raya de abajo, buscada 30–50 filas
+sobre el filo de la placa): casan las cuatro, salvo MAINS, que en la 00 queda
+unos px más alta: la 00 tuerce su borde derecho (el filo de la placa sube ~30
+filas bajo MAINS, y las fotos de cerca dan los cuatro recuadros sobre la misma
+raya). Entregadas en `synthi-proporciones/regleta/`.
+
+Tests: `tests/ui/muebleRegleta.test.js` (placas, separadores, cajas de los
+recuadros, tipo y sitio de cada conector, tinta de cada rótulo, las dos
+pegatinas) y `muebleGeometry.test.js` con el riel y la regleta medidos.
+
+**Pendiente de la regleta**: los lados (costado–placa 1 y placa 4–costado:
+canal + madera, con los dos tornillos plateados en la madera que enseña la 12)
+van con la revisión del armario.

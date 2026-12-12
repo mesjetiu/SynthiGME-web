@@ -100,6 +100,11 @@ export const STORAGE_KEYS = {
 
   // Rasterización adaptativa (nitidez de zoom)
   SHARP_RASTERIZE_ENABLED: `${STORAGE_PREFIX}sharp-rasterize-enabled`,
+
+  // Vista general: 'mueble' (el Synthi entero con su mueble, por defecto) o 'plana' (rejilla 4×2)
+  VISTA_GENERAL: `${STORAGE_PREFIX}vista-general`,
+  // Inclinación del pupitre en la vista de mueble, en grados
+  INCLINACION_PUPITRE: `${STORAGE_PREFIX}inclinacion-pupitre`,
   
   // Patches: incluir configuración visual (paneles flotantes + vista)
   PATCH_INCLUDE_VISUAL: `${STORAGE_PREFIX}patch-include-visual`,

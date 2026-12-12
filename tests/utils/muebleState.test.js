@@ -1,0 +1,72 @@
+/**
+ * Ajustes de la vista general (utils/muebleState.js): mueble o plana, y la
+ * inclinación del pupitre, guardados en localStorage y avisados con eventos.
+ */
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+const guardado = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (guardado.has(k) ? guardado.get(k) : null),
+  setItem: (k, v) => guardado.set(k, String(v)),
+  removeItem: (k) => guardado.delete(k),
+  clear: () => guardado.clear()
+};
+const avisos = [];
+globalThis.document = { dispatchEvent: (e) => avisos.push(e) };
+if (typeof globalThis.CustomEvent === 'undefined') {
+  globalThis.CustomEvent = class extends Event {
+    constructor(type, opts = {}) { super(type); this.detail = opts.detail; }
+  };
+}
+
+const estado = await import('../../src/assets/js/utils/muebleState.js');
+const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
+
+describe('muebleState', () => {
+  beforeEach(() => { guardado.clear(); avisos.length = 0; });
+
+  it('por defecto, la vista de mueble con el pupitre a 40°', () => {
+    assert.equal(estado.getVistaGeneral(), 'mueble');
+    assert.equal(estado.isVistaMueble(), true);
+    assert.equal(estado.getInclinacionPupitre(), 40);
+    assert.equal(estado.INCLINACION_POR_DEFECTO, 40);
+  });
+
+  it('la vista se guarda, se avisa y sobrevive a releerla', () => {
+    assert.equal(estado.setVistaGeneral('plana'), true);
+    assert.equal(guardado.get(STORAGE_KEYS.VISTA_GENERAL), 'plana');
+    assert.equal(estado.getVistaGeneral(), 'plana');
+    assert.equal(avisos.at(-1).type, 'synth:vistaChange');
+    assert.deepEqual(avisos.at(-1).detail, { vista: 'plana' });
+    // Repetir el mismo valor no vuelve a avisar
+    estado.setVistaGeneral('plana');
+    assert.equal(avisos.length, 1);
+  });
+
+  it('una vista desconocida no se guarda, y lo guardado roto cae en la de mueble', () => {
+    assert.equal(estado.setVistaGeneral('3d'), false);
+    assert.equal(guardado.has(STORAGE_KEYS.VISTA_GENERAL), false);
+    guardado.set(STORAGE_KEYS.VISTA_GENERAL, 'basura');
+    assert.equal(estado.getVistaGeneral(), 'mueble');
+  });
+
+  it('la inclinación se guarda recortada a sus límites y se avisa', () => {
+    assert.equal(estado.setInclinacionPupitre(55), 55);
+    assert.equal(guardado.get(STORAGE_KEYS.INCLINACION_PUPITRE), '55');
+    assert.equal(estado.getInclinacionPupitre(), 55);
+    assert.equal(avisos.at(-1).type, 'synth:inclinacionChange');
+    assert.equal(estado.setInclinacionPupitre(999), 70);
+    guardado.set(STORAGE_KEYS.INCLINACION_PUPITRE, 'nada');
+    assert.equal(estado.getInclinacionPupitre(), 40);
+  });
+
+  it('inclinacionDePanel: solo los del pupitre, y solo en la vista de mueble', () => {
+    estado.setInclinacionPupitre(30);
+    assert.equal(estado.inclinacionDePanel('panel-5'), 30);
+    assert.equal(estado.inclinacionDePanel('panel-output'), 30);
+    assert.equal(estado.inclinacionDePanel('panel-1'), 0);
+    estado.setVistaGeneral('plana');
+    assert.equal(estado.inclinacionDePanel('panel-5'), 0);
+  });
+});

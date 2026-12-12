@@ -92,18 +92,21 @@ export default {
   },
 
   ui: {
-    // Caja del marco de la matriz, en px del panel (760×760), como en el
+    // Caja del marco de la matriz, en px del panel (760 × 722), como en el
     // panel 5 (ver su blueprint y utils/panelBox.js). La tabla de pines se
     // encaja sola dentro (ui/largeMatrix.js, resizeToFit): llena el ancho
-    // (67 columnas de 11,3125 px) y se escala por el alto
-    // (0,999 × 609 / 756 = 0,805). Resultado, medido: un pin cada 9,10 px
-    // en horizontal y cada 9,66 px en vertical, a menos de 1 px del centro
-    // de su casilla del dibujo.
+    // (67 columnas de 11,3125 px), sus filas miden lo mismo que las columnas
+    // (rejilla cuadrada, como la chapa) y se escala por el alto
+    // (0,999 × 574,55 / 712,69 = 0,805). Resultado: un pin cada 9,10 px en
+    // los dos ejes.
     //
-    // Son los valores que daba el antiguo marco en «pasos», redondeados a
-    // 1/64 px como los dejaba el navegador. Cambiar la caja mueve todos
-    // los pines: no se toca (HOJA-DE-RUTA.md, «Matrices: como están»).
-    box: { x: 14.515625, y: 85.96875, w: 758.515625, h: 609.46875 },
+    // x y w son los que daba el antiguo marco en «pasos», redondeados a
+    // 1/64 px como los dejaba el navegador; y y h, los de entonces
+    // (85,96875 y 609,46875) por 724/768, lo que se encogió la fila de
+    // 12 px a la columna de 11,3125 (fase B de
+    // module_research/mueble/pupitre-foto.md): el fondo se encoge igual
+    // desde y = 0. Cambiar la caja mueve todos los pines.
+    box: { x: 14.515625, y: 81.046875, w: 758.515625, h: 574.546875 },
 
     // Pines que no existen / huecos del panel.
     // Índices físicos 0-based (columna 34 absoluta = índice 33).

@@ -60,8 +60,10 @@ describe('Panel 5 Blueprint - Estructura básica', () => {
   // coordenadas: con ella los pines quedan donde estaban.
   it('el marco de la matriz va en su caja, la medida', () => {
     assert.ok(isBox(blueprint.ui.box));
+    // la medida en el panel cuadrado, con y y h × 723/768 (rejilla cuadrada:
+    // tests/ui/matricesProporcion.test.js)
     assert.deepStrictEqual(blueprint.ui.box,
-      { x: 12.71875, y: 85.578125, w: 779.65625, h: 609.640625 });
+      { x: 12.71875, y: 80.5625, w: 779.65625, h: 573.921875 });
   });
 
   it('la caja cae en la rejilla de 1/64 px (left/top, sin translate)', () => {

@@ -68,20 +68,22 @@ export default {
   },
 
   ui: {
-    // Caja del marco de la matriz, en px del panel (760×760), como las de
-    // los módulos de los otros paneles (utils/panelBox.js). Dentro, la
-    // tabla de pines se encaja sola (ui/largeMatrix.js, resizeToFit): llena
-    // el ancho del marco (69 columnas de 11,296875 px) y se escala por el
-    // alto (0,999 × 610 / 756 = 0,806). Resultado, medido: un pin cada
-    // 9,11 px en horizontal y cada 9,67 px en vertical, a menos de 1 px del
-    // centro de su casilla del dibujo. Por eso el marco es más ancho que el
-    // panel (acaba en x 792): la rejilla visible, centrada, mide 628 px.
+    // Caja del marco de la matriz, en px del panel (760 × 722, utils/panelBox.js),
+    // como las de los módulos de los otros paneles. Dentro, la tabla de
+    // pines se encaja sola (ui/largeMatrix.js, resizeToFit): llena el ancho
+    // del marco (69 columnas de 11,296875 px), sus filas miden lo mismo que
+    // las columnas (rejilla cuadrada, como la chapa) y se escala por el alto
+    // (0,999 × 573,92 / 711,70 = 0,806). Resultado: un pin cada 9,10 px en
+    // los dos ejes. Por eso el marco es más ancho que el panel (acaba en
+    // x 792): la rejilla visible, centrada, mide 628 px.
     //
-    // Son los valores que daba el antiguo marco en «pasos» del cuadrado
-    // (squarePercent, translateSteps, marginsSteps…), ya redondeados a
-    // 1/64 px como los dejaba el navegador. Cambiar la caja mueve todos
-    // los pines: no se toca (HOJA-DE-RUTA.md, «Matrices: como están»).
-    box: { x: 12.71875, y: 85.578125, w: 779.65625, h: 609.640625 },
+    // x y w son los que daba el antiguo marco en «pasos» del cuadrado,
+    // redondeados a 1/64 px como los dejaba el navegador; y y h, los de
+    // entonces (85,578125 y 609,640625) por 723/768, lo que se encogió la
+    // fila de 12 px a la columna de 11,296875 (fase B de
+    // module_research/mueble/pupitre-foto.md): el fondo se encoge igual
+    // desde y = 0. Cambiar la caja mueve todos los pines.
+    box: { x: 12.71875, y: 80.5625, w: 779.65625, h: 573.921875 },
 
     // Pines que no existen / huecos del panel (NO cuentan en numeración Synth).
     // Para evitar ambigüedades, aquí se definen en índices físicos 0-based

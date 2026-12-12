@@ -124,11 +124,23 @@ describe('Matriz ligera: la rejilla', () => {
   it('con la tabla estrechada a su marco, el reparto de columnas de la tabla de antes', () => {
     // Medido en Chromium con la tabla de botones (panel 5: 779,656 px, 69 columnas):
     // columnas de 723/64 px, la última con el resto, y el botón redondeado a px.
-    const { xs, ys, pasoX } = posicionesPines(779.656, 69, 63);
+    const { xs, pasoX } = posicionesPines(779.656, 69, 63);
     assert.equal(pasoX, 723 / 64);
     assert.deepEqual(xs.slice(0, 4), [2, 13, 25, 36]);  // 137, 860, 1583, 2306 en 1/64 px
     assert.equal(xs[68], Math.floor((68 * 723 + 143 + 32) / 64));
-    assert.deepEqual(ys.slice(0, 3), [3, 15, 27]);
+  });
+
+  it('las filas, al mismo paso que las columnas: rejilla cuadrada, como en la chapa', () => {
+    // En la placa real los pines van al mismo paso en los dos ejes
+    // (module_research/mueble/pupitre-foto.md, «Fase B»).
+    const { xs, ys, pasoX, pasoY } = posicionesPines(779.656, 69, 63);
+    assert.equal(pasoY, pasoX);
+    assert.deepEqual(ys.slice(0, 4), xs.slice(0, 4));
+    assert.equal(ys.length, 63);
+    // sin estrechar (celda de 12), como siempre
+    const ancho = posicionesPines(12 * 4, 4, 3);
+    assert.equal(ancho.pasoY, 12);
+    assert.deepEqual(ancho.ys, [3, 15, 27]);
   });
 
   it('de lejos (is-low-zoom) los pines son #111, como .pin-btn entonces', () => {

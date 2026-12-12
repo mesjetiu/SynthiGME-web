@@ -59,7 +59,8 @@ for (const { n, titulo, rotulos, lineas } of PANELES) {
     });
 
     it('con las letras donde dicen sus métricas (geometricPrecision)', () => {
-      assert.match(svg, /^<svg text-rendering="geometricPrecision"[^>]* viewBox="0 0 210 210"/);
+      // (el viewBox, a la proporción del panel: matricesProporcion.test.js)
+      assert.match(svg, /^<svg text-rendering="geometricPrecision"[^>]* viewBox="0 0 210 199\.5"/);
     });
 
     it('ninguna fuente: como imagen no vería las de la página', () => {

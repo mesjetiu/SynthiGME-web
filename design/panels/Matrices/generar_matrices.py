@@ -18,7 +18,15 @@
 #   página: sin <text>, el SVG se basta solo.
 #
 # Las capas de la foto y de las líneas no se tocan: ni los pines ni la rejilla
-# se mueven. Unidades: las del viewBox (210 × 210). Después:
+# se mueven. Unidades: las del dibujo (210 × 210, como se midió).
+#
+# Y desestira el panel (fase B de module_research/mueble/pupitre-foto.md): el
+# dibujo se hizo sobre la foto llevada a un cuadrado, con lo vertical × 1/0,94.
+# El lienzo pasa a la proporción real (760 × 722, de design/mueble/
+# proporciones.json) y cada capa, la foto incluida, se encoge en vertical
+# desde y = 0 con ESTIRA[panel]: lo que pasan de la fila de 12 px a la
+# columna de la matriz (ui/largeMatrix.js), para que pines y casillas sigan
+# casando. Es idempotente: se puede volver a pasar. Después:
 #
 #   python design/panels/Matrices/generar_matrices.py        (un Python con fontTools)
 #   npm run optimize:svg -- design/panels/Panel5/panel5_source.svg src/assets/panels/panel5_bg.svg
@@ -66,6 +74,13 @@ TITULOS = {5: ('AUDIO', 'SIGNALS'), 6: ('CONTROL', 'VOLTAGES')}
 
 ESCALA_GLIFO = 100.0            # los glifos de <defs>, con la mayúscula de 100 de alto
 MARCA = 'rotulos-generados'
+
+# Encogido vertical de cada matriz: columna / fila de 12 px (723/64 y 724/64:
+# panel5/panel6 blueprints, ui.box) y alto real del panel.
+ESTIRA = {5: 723 / 768, 6: 724 / 768}
+LADO = 210.0
+ALTOS = json.load(open(os.path.join(AQUI, '..', '..', 'mueble', 'proporciones.json'),
+                       encoding='utf-8'))['altos']
 
 
 def id_glifo(panel, c):
@@ -167,6 +182,24 @@ def normalizar_6(s):
     return re.sub(r'\s*transform="translate\(0\.08562501,0\.09394503\)"', '', s)
 
 
+def desestirar(s, panel):
+    """Lienzo a la proporción del panel y cada capa × ESTIRA en vertical."""
+    alto = LADO * ALTOS[f'panel-{panel}'] / 760
+    s = re.sub(r'(<svg\b[^>]*?\sheight=")[0-9.]+mm"', rf'\g<1>{f(alto)}mm"', s, count=1)
+    s = re.sub(r'(<svg\b[^>]*?\sviewBox=")0 0 210 [0-9.]+"', rf'\g<1>0 0 210 {f(alto)}"', s, count=1)
+    escala = f'scale(1,{ESTIRA[panel]:.10g})'
+
+    def capa_(m):
+        t = m.group(0)
+        t = re.sub(r'(\stransform=")scale\(1,[0-9.]+\) ?', r'\1', t)   # la de una pasada anterior
+        t = re.sub(r'\stransform=""', '', t)
+        if re.search(r'\stransform="', t):
+            return re.sub(r'(\stransform=")', rf'\g<1>{escala} ', t, count=1)
+        return t[:-1] + f' transform="{escala}">'
+    # las capas: las de Inkscape (layerN; en el 6 sin groupmode) y la generada
+    return re.sub(rf'<g\b[^>]*\sid="(?:layer\d+|{MARCA})"[^>]*>', capa_, s)
+
+
 def generar(panel):
     ruta = os.path.join(AQUI, '..', f'Panel{panel}', f'panel{panel}_source.svg')
     s = open(ruta, encoding='utf-8').read()
@@ -183,6 +216,7 @@ def generar(panel):
     if 'text-rendering=' not in s[:s.index('>', s.index('<svg'))]:
         s = s.replace('<svg', '<svg\n   text-rendering="geometricPrecision"', 1)
     s = s.replace('</svg>', capa(panel, tabla) + '</svg>')
+    s = desestirar(s, panel)
     open(ruta, 'w', encoding='utf-8').write(s)
     print(ruta, len(tabla), 'rótulos')
 

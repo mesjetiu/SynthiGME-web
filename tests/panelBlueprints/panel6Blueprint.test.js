@@ -230,8 +230,10 @@ describe('Panel 6 Blueprint - Caja del marco de la matriz', () => {
   // quedan donde estaban.
   it('el marco de la matriz va en su caja, la medida', () => {
     assert.ok(isBox(panel6Blueprint.ui.box));
+    // la medida en el panel cuadrado, con y y h × 724/768 (rejilla cuadrada:
+    // tests/ui/matricesProporcion.test.js)
     assert.deepStrictEqual(panel6Blueprint.ui.box,
-      { x: 14.515625, y: 85.96875, w: 758.515625, h: 609.46875 });
+      { x: 14.515625, y: 81.046875, w: 758.515625, h: 574.546875 });
   });
 
   it('la caja cae en la rejilla de 1/64 px (left/top, sin translate)', () => {

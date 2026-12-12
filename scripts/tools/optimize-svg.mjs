@@ -279,7 +279,7 @@ async function main() {
     // Elimina version si es 1.1 (implícito)
     attrs = attrs.replace(/\sversion="1\.1"/g, "");
     // Elimina atributos width/height con unidades mm (se usa viewBox)
-    attrs = attrs.replace(/\s(?:width|height)="\d+mm"/g, "");
+    attrs = attrs.replace(/\s(?:width|height)="\d+(?:\.\d+)?mm"/g, "");
     return `<svg${attrs}>`;
   });
 

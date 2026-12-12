@@ -427,6 +427,29 @@ los fondos y los blueprints.
 Fase C: lo de arriba (marcos de foto y pupitre como imagen), ya con las
 medidas buenas.
 
+### Fase B: lo hecho (12-dic-2026)
+
+- **Alto por panel, de una sola fuente**: `altos` en
+  `design/mueble/proporciones.json` → `generar_mueble.py` →
+  `utils/muebleProporciones.js` → `utils/panelBox.js` (`altoPanel`,
+  `tamanoPanel`); el CSS lo toma de `--panel-height`, que pone
+  `panelManager`; la PiP y el despliegue del mueble, con la proporción del
+  panel. El pupitre alinea los paneles por arriba (contra el riel del
+  fondo, como en las fotos 00 y 16); los más bajos dejan ver el cuero
+  debajo.
+- **Matrices, 760 × 722.** Rejilla cuadrada en `ui/largeMatrix.js`: la
+  fila mide lo que la columna (11,296875 en el 5, 11,3125 en el 6, antes
+  12). Todo lo vertical, encogido lo mismo desde y = 0: `ui.box` (y y h
+  × 723/768 y × 724/768, a 1/64 px) y cada capa del fondo, la foto
+  incluida (`generar_matrices.py`, paso `desestirar`, idempotente; viewBox
+  210 × 199,5). Paso de pin: 9,10 × 9,10 (5) y 9,11 × 9,11 (6). Contra la
+  rejilla de antes encogida, los pines quedan a menos de 0,25 px (la
+  escala sale ahora de la caja exacta, no del alto redondeado a px). Los
+  rótulos se encogen con su capa: la letra recupera el alto medido sin el
+  estiramiento de la foto, y el ancho, que ya era el real, no cambia. El
+  dibujo acaba en y ≈ 715,5; abajo quedan 6,5 px más de chapa.
+  Test: `tests/ui/matricesProporcion.test.js`.
+
 ## Siguiente (en orden, tras las fases A y B)
 
 1. Generador reproducible `design/mueble/foto/generar_pupitre_foto.py`:

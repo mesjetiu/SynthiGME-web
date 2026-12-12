@@ -4,7 +4,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Arranca la web desde src/ en Chromium headless y, para cada panel, guarda:
-//   - <panel>.png        imagen del panel a escala 1 (760×760 CSS px)
+//   - <panel>.png        imagen del panel a escala 1 (760 × su alto, en CSS px)
 //   - <panel>.geom.json  caja de cada elemento del panel en coordenadas
 //                        locales del panel (px CSS, sin la escala del visor)
 // Los paneles se capturan en la vista plana. Después, en la vista de mueble
@@ -153,7 +153,12 @@ for (const id of panelIds) {
   for (const g of geom) g.r = g.r.map(v => Math.round(v * 100) / 100);
 
   await writeFile(path.join(OUT, `${id}.geom.json`), JSON.stringify(geom, null, 0).replace(/\},\{/g, '},\n{'));
-  await page.screenshot({ path: path.join(OUT, `${id}.png`), clip: { x: pos.x, y: pos.y, width: 760, height: 760 } });
+  // cada panel, a su tamaño (760 de ancho; el alto, el de su placa: utils/panelBox.js)
+  const tam = await page.evaluate((id) => {
+    const p = document.getElementById(id);
+    return { w: p.offsetWidth, h: p.offsetHeight };
+  }, id);
+  await page.screenshot({ path: path.join(OUT, `${id}.png`), clip: { x: pos.x, y: pos.y, width: tam.w, height: tam.h } });
   console.log(`${id}: ${geom.length} elementos`);
 }
 

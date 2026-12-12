@@ -4,8 +4,8 @@
 <svg
    text-rendering="geometricPrecision"
    width="210mm"
-   height="210mm"
-   viewBox="0 0 210 210"
+   height="199.5mm"
+   viewBox="0 0 210 199.5"
    version="1.1"
    id="svg8"
    sodipodi:docname="panel6_source.svg"
@@ -53,7 +53,7 @@
   </metadata>
   <g
      id="layer1"
-     transform="translate(0,-87)"
+     transform="scale(1,0.9427083333) translate(0,-87)"
      style="display:none">
     <image
        y="87.025146"
@@ -67,7 +67,7 @@
   </g>
   <g
      id="layer2"
-     style="display:inline">
+     style="display:inline" transform="scale(1,0.9427083333)">
     <path
        style="fill:none;stroke:#000000;stroke-width:0.265;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        d="M 24.440888,195.18333 V -0.07916185"
@@ -1011,7 +1011,7 @@
   </g>
   <g
      id="layer3"
-     style="display:inline">
+     style="display:inline" transform="scale(1,0.9427083333)">
     <path
        style="display:inline;fill:none;stroke:#000000;stroke-width:0.264583px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        d="m 17.206641,93.030892 h 7.186166"
@@ -1053,7 +1053,7 @@
        d="m 17.394195,165.73685 -0.637354,-0.006 -0.668553,-0.002 0.324099,-0.54884 0.33563,-0.5782 0.313254,0.5551 z"
        transform="matrix(0.00500072,0.39501711,-0.40837098,0.00516978,86.075455,161.72133)" />
   </g>
-<g inkscape:groupmode="layer" id="rotulos-generados" inkscape:label="rótulos (generado)">
+<g inkscape:groupmode="layer" id="rotulos-generados" inkscape:label="rótulos (generado)" transform="scale(1,0.9427083333)">
 <defs>
 <path id="p6g40" d="M9.203 -39.973V-40.659Q9.203 -55.632 12.569 -67.754Q15.934 -79.876 21.154 -89.011Q26.374 -98.146 32.143 -104.155Q37.912 -110.165 42.788 -112.843L45.467 -104.464Q41.415 -101.374 37.26 -95.948Q33.104 -90.522 29.636 -82.624Q26.168 -74.725 24.038 -64.286Q21.909 -53.846 21.909 -40.797V-39.835Q21.909 -26.786 24.038 -16.312Q26.168 -5.838 29.636 2.129Q33.104 10.096 37.26 15.694Q41.415 21.291 45.467 24.588L42.788 32.28Q37.912 29.602 32.143 23.592Q26.374 17.582 21.154 8.482Q15.934 -0.618 12.569 -12.775Q9.203 -24.931 9.203 -39.973Z"/>
 <path id="p6g41" d="M38.942 -40.659V-39.973Q38.942 -24.931 35.577 -12.775Q32.212 -0.618 26.992 8.482Q21.772 17.582 16.003 23.592Q10.234 29.602 5.357 32.28L2.679 24.588Q6.731 21.497 10.852 15.968Q14.973 10.44 18.475 2.37Q21.978 -5.701 24.107 -16.243Q26.236 -26.786 26.236 -39.835V-40.797Q26.236 -53.846 23.97 -64.389Q21.703 -74.931 18.098 -82.967Q14.492 -91.003 10.405 -96.532Q6.319 -102.06 2.679 -105.082L5.357 -112.843Q10.234 -110.165 16.003 -104.155Q21.772 -98.146 26.992 -89.011Q32.212 -79.876 35.577 -67.754Q38.942 -55.632 38.942 -40.659Z"/>

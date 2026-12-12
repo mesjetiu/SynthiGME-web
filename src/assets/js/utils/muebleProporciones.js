@@ -9,8 +9,8 @@ export const PROPORCIONES_MUEBLE = Object.freeze({
     "panel-2": 760,
     "panel-3": 760,
     "panel-4": 760,
-    "panel-5": 760,
-    "panel-6": 760,
+    "panel-5": 722,
+    "panel-6": 722,
     "panel-output": 760
   },
   "costado": 57,

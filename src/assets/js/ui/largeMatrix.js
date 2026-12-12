@@ -30,11 +30,14 @@ import { applyBox, requireBox } from '../utils/panelBox.js';
 const LONG_PRESS_DURATION = 500;
 
 /**
- * Geometría de la rejilla, en px de la matriz (antes del escalado). Las filas
- * miden CELL_PX. Las columnas, lo que dé el ancho real de la tabla: es un
- * elemento flexible que se estrecha a su marco (en el panel 5, 780 px para 69
- * columnas), como hacían las celdas de antes. Los pines se colocan donde los
- * pintaba Chrome dentro de su <td> (ver posicionesPines).
+ * Geometría de la rejilla, en px de la matriz (antes del escalado). Las
+ * columnas miden lo que dé el ancho real de la tabla: es un elemento flexible
+ * que se estrecha a su marco (en el panel 5, 780 px para 69 columnas), como
+ * hacían las celdas de antes. Las filas, lo mismo que las columnas: en la
+ * chapa los pines van al mismo paso en los dos ejes (9,1 px en la web; ver
+ * module_research/mueble/pupitre-foto.md, «Fase A»). Hasta saber el ancho,
+ * las celdas miden CELL_PX. Los pines se colocan donde los pintaba Chrome
+ * dentro de su <td> (ver posicionesPines).
  */
 const CELL_PX = 12;
 const PIN_PX = 7;
@@ -48,11 +51,12 @@ const LU = 64;
  * reparte su ancho en 1/64 px, floor(ancho/columnas) por columna y el resto a
  * la última; el botón se centra con floor((celda - pin) / 2), y su caja se
  * redondea a px enteros al pintarla. Así la rejilla cae píxel a píxel donde
- * estaban los botones (tests/visual/).
+ * estaban los botones (tests/visual/). Las filas, al mismo paso que las
+ * columnas (rejilla cuadrada, como en la chapa).
  * @param {number} ancho - ancho real de la tabla en px (getComputedStyle)
  * @param {number} cols
  * @param {number} rows
- * @returns {{ xs: number[], ys: number[], pasoX: number }}
+ * @returns {{ xs: number[], ys: number[], pasoX: number, pasoY: number }}
  */
 export function posicionesPines(ancho, cols, rows) {
   const total = Math.round(ancho * LU);
@@ -65,10 +69,10 @@ export function posicionesPines(ancho, cols, rows) {
     const w = c === cols - 1 ? ultima : celda;
     xs.push(redondear(c * celda + Math.floor((w - pin) / 2)));
   }
-  const fila = CELL_PX * LU;
+  const fila = celda;
   const ys = [];
   for (let r = 0; r < rows; r++) ys.push(redondear(r * fila + Math.floor((fila - pin) / 2)));
-  return { xs, ys, pasoX: celda / LU };
+  return { xs, ys, pasoX: celda / LU, pasoY: fila / LU };
 }
 
 /** Color de los pines vacíos: el de .pin-btn, y el de la vista lejana (is-low-zoom). */
@@ -276,6 +280,8 @@ export class LargeMatrix {
     table.innerHTML = '';
     table.classList.add('matrix-ligera');
     // La tabla mide lo que medían sus celdas: CELL_PX por fila y por columna.
+    // Al saber su ancho real (se estrecha al marco), las filas pasan a medir
+    // lo que las columnas (_alCambiarAncho).
     table.style.width = `${this.cols * CELL_PX}px`;
     table.style.height = `${this.rows * CELL_PX}px`;
 
@@ -441,13 +447,21 @@ export class LargeMatrix {
     return this._cachePos;
   }
 
-  /** El ancho real de la tabla cambió: rejilla y botones a su nuevo sitio. @private */
+  /**
+   * El ancho real de la tabla cambió: las filas, al paso nuevo de las
+   * columnas (la tabla, de su alto), y rejilla y botones a su nuevo sitio.
+   * @private
+   */
   _alCambiarAncho(ancho) {
     if (!(ancho > 0) || Math.abs(ancho - this._anchoTabla) < 1e-6) return;
     this._anchoTabla = ancho;
+    const { xs, ys, pasoY } = this._posiciones();
+    if (this.table) this.table.style.height = `${this.rows * pasoY}px`;
     this._pintarRejilla();
-    const { xs } = this._posiciones();
-    for (const btn of this._pins.values()) btn.style.left = `${xs[Number(btn.dataset.col)]}px`;
+    for (const btn of this._pins.values()) {
+      btn.style.left = `${xs[Number(btn.dataset.col)]}px`;
+      btn.style.top = `${ys[Number(btn.dataset.row)]}px`;
+    }
   }
 
   /** @private */
@@ -589,9 +603,9 @@ export class LargeMatrix {
    */
   _celdaEn(x, y, tactil = false) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-    const { xs, ys, pasoX } = this._posiciones();
+    const { xs, ys, pasoX, pasoY } = this._posiciones();
     const c = Math.min(this.cols - 1, Math.floor(x / pasoX));
-    const r = Math.floor(y / CELL_PX);
+    const r = Math.floor(y / pasoY);
     if (r < 0 || c < 0 || r >= this.rows || c >= this.cols || x < 0) return null;
     if (!tactil) {
       const dx = x - (xs[c] + PIN_RADIO);
@@ -883,29 +897,27 @@ export class LargeMatrix {
     this._layoutRaf = requestAnimationFrame(() => {
       this._layoutRaf = null;
 
-      // offsetWidth/Height son inmunes a CSS transforms (canvas zoom,
-      // PiP scale…). getBoundingClientRect() incluye los transforms de
-      // padres, lo que contamina _baseTableSize si el zoom del canvas
-      // cambia entre la primera medición y una posterior (fullscreen, PiP).
-      const availableWidth = container.offsetWidth;
-      const availableHeight = container.offsetHeight;
-      let baseWidth = this._baseTableSize?.width || 0;
-      let baseHeight = this._baseTableSize?.height || 0;
-
-      if (!baseWidth || !baseHeight) {
-        // offsetWidth no incluye el propio transform:scale() de la tabla,
-        // así que siempre refleja el tamaño natural del layout.
-        baseWidth = table.offsetWidth;
-        baseHeight = table.offsetHeight;
-        if (baseWidth && baseHeight) {
-          this._baseTableSize = { width: baseWidth, height: baseHeight };
-        }
-      }
-
-      // Ancho real de la tabla (sin redondear ni transformar), para pasar
-      // del punto del puntero a la columna.
+      // Ancho real de la tabla (sin redondear ni transformar): de él salen el
+      // paso de las columnas y, al mismo paso, el de las filas.
       if (this._capa && typeof getComputedStyle === 'function') {
         this._alCambiarAncho(parseFloat(getComputedStyle(table).width));
+      }
+
+      // Medidas de layout, nunca getBoundingClientRect(), que incluye los
+      // transforms de los padres (zoom del canvas, escala de la PiP). Lo
+      // exacto: la caja del marco (blueprint) y la tabla por su paso; si no
+      // se saben, offsetWidth/Height (redondeados a px, pero inmunes a los
+      // transforms: la tabla no cuenta su propio scale()).
+      const availableWidth = this.box?.w || container.offsetWidth;
+      const availableHeight = this.box?.h || container.offsetHeight;
+      let baseWidth, baseHeight;
+      if (this._anchoTabla) {
+        baseWidth = this._anchoTabla;
+        baseHeight = this.rows * this._posiciones().pasoY;
+      } else {
+        baseWidth = this._baseTableSize?.width || table.offsetWidth;
+        baseHeight = this._baseTableSize?.height || table.offsetHeight;
+        if (baseWidth && baseHeight) this._baseTableSize = { width: baseWidth, height: baseHeight };
       }
 
       if (!availableWidth || !availableHeight || !baseWidth || !baseHeight) return;

@@ -171,6 +171,14 @@ pendientes de verse en un navegador.
     la combinación ancho/alto del marco y de la celda de 12 px. Describir
     la rejilla por origen y paso (o casilla a casilla del SVG) movería los
     pines y la decisión es dejarlas como están.
+  - **Fase B del mueble (12-dic-2026): ya a su proporción real.** Los
+    paneles miden 760 × 722 y la rejilla es cuadrada: las filas, al paso de
+    las columnas (9,10 px en los dos ejes; antes 9,11 × 9,67, estiradas).
+    La caja y el fondo, encogidos en vertical desde y = 0 lo mismo que la
+    fila (× 723/768 y × 724/768): panel 5, y 80,5625 y h 573,921875; panel
+    6, y 81,046875 y h 574,546875. Pines y casillas casan como antes (a
+    menos de 0,25 px). Por qué y cómo:
+    `module_research/mueble/pupitre-foto.md`, «Fase B».
 - **1.3, panel 4, paso 1 hecho** (26-nov): los 23 módulos en cajas
   (`layout.<módulo>.box`, voltímetros en `layout.voltmeters.boxes`); fuera
   el árbol flex (padding, gap, fila de logo vacía, `voltmetersRow`,

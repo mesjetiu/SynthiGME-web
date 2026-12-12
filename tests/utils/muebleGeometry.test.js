@@ -60,10 +60,13 @@ describe('muebleGeometry — proporciones', () => {
     }
   });
 
-  it('cuatro paneles, tres separadores y dos costados: 3394 px con las medidas estimadas', () => {
+  it('cuatro paneles, tres separadores y dos costados: 3394 px; riel y regleta, medidos en las fotos', () => {
     const m = calcularMueble({ inclinacion: 0 });
     assert.equal(m.ancho, 3394);
-    assert.equal(m.yPupitre, 34 + 46 + 760 + 44 + 176);
+    // tapa 34 + franja 46 + panel 760 + riel 57 (55–60 en la 00) + regleta 214
+    // (lo que se ve de las placas: 98 por encima de los recuadros, 98 de
+    // recuadro y 18 por debajo; module_research/mueble/pupitre-foto.md)
+    assert.equal(m.yPupitre, 34 + 46 + 760 + 57 + 214);
   });
 });
 

@@ -20,8 +20,8 @@ export const PROPORCIONES_MUEBLE = Object.freeze({
   },
   "tapa": 34,
   "franja": 46,
-  "riel": 44,
-  "regleta": 176,
+  "riel": 57,
+  "regleta": 214,
   "pupitre": {
     "bordeFondo": 16,
     "bordeFrente": 24

@@ -619,7 +619,7 @@ que estudiar, con el perfilador (`PERFIL_FIREFOX`), antes de tocar nada; sin
 GPU puede pesar más de lo que pesará en la tablet, que es donde hay que
 juzgarlo.
 
-#### La vista de mueble en Firefox (12-dic-2026, en curso)
+#### La vista de mueble en Firefox (12-dic-2026)
 
 Misma máquina y método que el «Resultado» (Xvfb, sin GPU, Firefox 144 de
 Playwright), `VISTA=mueble WEB=src`, mediana de 2 pasadas (4 gestos), fps
@@ -646,6 +646,11 @@ el marco de madera y una sombra de 50 px de desenfoque.
 | la sombra del marco y la opacidad 0,95 de la PiP al arrastrarla | 21,5 / 17,5 | — |
 | nada, pero el pupitre con `will-change: transform` | 17,4 / 15,6 | — |
 | nada, pero los paneles del pupitre con `contain: strict` | 17,5 / 16,8 | — |
+| los filtros SVG (los interruptores) | 21,8 / 19,5 | — |
+| los filtros SVG y el `drop-shadow` de las agujas | 22,1 / 19,8 | — |
+| la perspectiva 3D y los filtros | 27,5 / 24,5 | — |
+| solo la opacidad 0,95 de la PiP al arrastrarla | 18,4 / 16,8 | — |
+| solo la sombra del marco de la PiP | 20,6 / 18,3 | — |
 
 - **Lo que más pesa es la perspectiva del pupitre**: dejarla plana sube de
   17 a 26–28 fps, lo mismo que quitar los tres paneles del pupitre. Los
@@ -659,6 +664,63 @@ el marco de madera y una sombra de 50 px de desenfoque.
 - La sombra grande del marco (50 px de desenfoque, sobre 976 px) y la
   opacidad 0,95 mientras se arrastra cuestan ~4 fps al arrastrar.
   (Segunda tanda: `resultados-2026-12-12-mueble-variantes-2.csv`.)
+
+**Lo que dice el perfil** (`PERFIL_FIREFOX`, arrastre de la PiP del panel 2,
+página tal cual frente a pupitre plano). Con el 3D, el hilo de la página solo
+trabaja un tercio del gesto (unos 18 ms por fotograma, la mitad construyendo
+la lista de dibujo) y el `Renderer` de WebRender otro tercio, pero solo llegan
+a pantalla 9 fotogramas en 1,7 s (`CONTENT_FRAME_TIME` ×9); sin el 3D, 42. Y
+en los dos casos WebRender procesa **unos 85 grafos de filtro SVG por
+fotograma** (`SVGFEGraph`): los evalúa de nuevo cada vez.
+
+De dónde salen: cada interruptor (`toggle-switch.svg`, insertado en línea por
+`loadSvgInline` en `panelAssembler.js`, `outputChannel.js` y
+`sgmeOscillator.js`) lleva dos filtros de sombra (`feGaussianBlur` +
+`feOffset` + `feMerge`, uno en el cuerpo hexagonal y otro en la palanca). Los
+ocho canales de salida, que van en el pupitre, tienen el suyo, y las agujas
+de sus voltímetros un `filter: drop-shadow`.
+
+**Conclusión.** En Firefox, lo que está bajo una transformación 3D
+(`perspective() rotateX()`) no se queda pintado: al mover o hacer zoom en una
+PiP que lo tapa (desde el mueble se abre a 920 px, centrada, encima del
+pupitre), se vuelve a rasterizar entero en cada fotograma, filtros incluidos.
+Por eso:
+
+- quitar el 3D da +10 fps, y quitar además los filtros ya no da nada (27,5
+  frente a 26–28): los filtros solo cuestan dentro del pupitre;
+- quitar los filtros con el 3D puesto da +5 (de 17 a 22): la mitad de lo que
+  cuesta el pupitre son las sombras de los interruptores de salida;
+- en la vista plana los filtros no pesan (42 frente a 39–42, ruido:
+  `resultados-2026-12-12-plana-filtros.csv`);
+- `will-change` y `contain` no lo evitan;
+- la sombra del marco de la PiP y su opacidad al arrastrar suman otros 3–4
+  fps, en las dos vistas.
+
+**Arreglos posibles, por orden** (ninguno hecho aún):
+
+1. **Interruptores sin filtros vivos**: el cuerpo hexagonal, que no se mueve,
+   como imagen (`<img>` del SVG con su sombra, que el navegador rasteriza una
+   vez, como ya se hace con los mandos en `rasterImageBySrc` de
+   `svgInlineLoader.js` y con los fondos de las matrices); la palanca, otra
+   imagen con su sombra, volteada con la misma transformación que hoy. La
+   API de los tres módulos que los usan (subir y bajar la palanca) no cambia.
+   Estimado en el mueble: de 17 a 22 fps al arrastrar. En la plana, nada; en
+   Chromium, a comprobar que no empeora. Quita además los nodos del SVG en línea de cada
+   interruptor.
+2. **Sombra del marco de la PiP más barata** (la de 50 px de desenfoque) o sin
+   opacidad al arrastrar: +3–4 fps en las dos vistas. Cambia algo lo que se
+   ve: lo decide Carlos.
+3. **El pupitre en sí**: con lo anterior, quedarían ~22 de los ~27 que da el
+   pupitre plano. Lo que falta es el raster del resto del pupitre (módulos y
+   matrices) bajo la perspectiva, y no hay propiedad CSS que lo evite. La
+   salida que se dejó prevista en `module_research/mueble/estudio.md`
+   («Pupitre como imagen») es la única que lo quitaría del todo, y es mucho
+   más trabajo. Antes, juzgarlo en la tablet: sin GPU, este raster por
+   software pesa más de lo que pesará allí.
+
+CSV de la investigación: `resultados-2026-12-12-mueble-variantes.csv`,
+`-mueble-variantes-2`, `-mueble-filtros`, `-mueble-filtros-2` y
+`-plana-filtros`.
 
 ## Decisiones pendientes (del autor)
 

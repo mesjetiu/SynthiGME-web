@@ -51,8 +51,8 @@ comprueba que la PiP se ha movido y ha cambiado de tamaño; si no, el medidor fa
 - `FIREFOX_PREFS='nombre=valor;…'`: preferencias de Firefox para experimentar.
 
 Resultados: una fila por medida en `resultados-AAAA-MM-DD.csv` (los del plan «Firefox fluido», con
-sufijo: `-antes`, `-matriz`, `-fondos`); el análisis, en
-`ESTRATEGIA-PLATAFORMAS.md` («Medido en escritorio» y «Dónde se va el tiempo en Firefox»).
+sufijo: `-antes`, `-matriz`, `-fondos`; los de la vista de mueble, `-mueble-…` y `-plana-filtros`); el análisis, en
+`ESTRATEGIA-PLATAFORMAS.md` («Medido en escritorio», «Dónde se va el tiempo en Firefox» y «La vista de mueble en Firefox»).
 
 Abre ventanas de verdad: no tocarlas mientras mide. El techo lo pone la pantalla (60 Hz en el equipo
 donde se midió).

@@ -174,6 +174,11 @@ const MODOS = {
   'pip-sin-sombra-marco': '.pip-container, .pip-marco{box-shadow:none!important; transition:none!important}',
   'pip-sin-sombras': '.pip-container, .pip-marco{box-shadow:none!important; opacity:1!important; transition:none!important}',
   'mueble-armario-fuera': 'body.vista-mueble #viewportInner > :is(#panel-1, #panel-2, #panel-3, #panel-4){display:none!important}',
+  // Filtros: los interruptores (toggle-switch.svg, en línea) llevan dos filtros SVG de sombra cada
+  // uno, y las agujas de los voltímetros un drop-shadow. La propiedad CSS anula el atributo.
+  'sin-filtros-svg': '#viewportOuter svg [filter]{filter:none!important}',
+  'mueble-sin-3d-ni-filtros': 'body.vista-mueble #viewportInner > *{transform:none!important} #viewportOuter svg [filter], #viewportOuter .voltmeter__needle{filter:none!important}',
+  'sin-filtros': '#viewportOuter svg [filter], #viewportOuter .voltmeter__needle{filter:none!important}',
   // El modo de rendimiento que ya trae la app (body.render-performance).
   rendimiento: '__clase:render-performance'
 };

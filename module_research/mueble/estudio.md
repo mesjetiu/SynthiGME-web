@@ -358,6 +358,14 @@ ni a canvas, la salida que se dejó prevista). En Firefox, la PiP de la matriz
 va incluso mejor desde el mueble. Lo que no se ha podido medir aquí es la
 tablet de verdad: las prueba Carlos.
 
+**Firefox con la página entera (12-dic-2026, tras las matrices ligeras).**
+En la vista de mueble, arrastrar o hacer zoom en una PiP va a 16–18 fps en
+Firefox sin GPU, frente a 38–54 en la plana. La causa es la perspectiva del
+pupitre: Firefox vuelve a rasterizar en cada fotograma todo lo que está bajo
+`perspective() rotateX()`, incluidos los filtros de sombra de los
+interruptores de los canales de salida. Medidas y arreglos posibles en
+`ESTRATEGIA-PLATAFORMAS.md`, «La vista de mueble en Firefox».
+
 ### Lo que queda
 
 - **Medir el mueble real** (lista de arriba) y pasar las medidas a

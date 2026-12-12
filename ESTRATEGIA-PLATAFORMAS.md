@@ -804,10 +804,15 @@ Lo que hay que respetar al hacerlo:
   de nodos).
 - Tocar un panel lo despliega delante, como ahora: la PiP sigue siendo el
   panel vivo de siempre.
-- Las **placas de los paneles** se normalizaron «como los planos del
-  constructor», sin las derivas de las fotos; la textura fotográfica es para
-  la madera, el cuero y los marcos. Si también se quieren las placas de foto,
-  lo confirma Carlos.
+- **Solo de foto los marcos y lo que rodea a los paneles** (madera, cuero,
+  separadores…). Las **placas** siguen siendo las vectoriales, normalizadas
+  «como los planos del constructor» (Carlos, 12-dic-2026: sacarlas de foto
+  no merece la pena, haría falta otra tanda de fotografías).
+- **Qué foto para qué**: las del conjunto (`00_conjunto.jpg` y demás), para
+  saber dónde va cada panel y las proporciones y distancias entre ellos; las
+  de cerca de cada panel, para sacar su marco. Con los retoques que hagan
+  falta (perspectiva, enderezado, luz) para que encajen en el mueble, y que
+  dé sensación de realismo tanto en el conjunto como panel a panel.
 - Medir antes y después como en el arreglo 1 (`medir-pip.mjs`, las dos
   vistas y los dos navegadores, y `perf:ui -- ambos --comprobar`); un cambio
   que empeore Chrome no va a `main`.

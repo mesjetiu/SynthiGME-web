@@ -11,8 +11,11 @@
 #   glifo una sola vez en <defs> (ids p5g…/p6g…, porque el SVG va en línea en
 #   la página) y un <use> por letra. La web no carga ninguna fuente nueva.
 # - Los verticales, en letras apiladas de pie, alineadas arriba, como en la chapa.
-# - «AUDIO SIGNALS» / «CONTROL VOLTAGES»: Microgramma como <text> (la web la
-#   carga), al alto y al ancho de la tinta de la foto.
+# - «AUDIO SIGNALS» / «CONTROL VOLTAGES»: Microgramma a trazos, al alto y al
+#   ancho de la tinta de la foto. Iban como <text> (la web carga la fuente),
+#   pero el fondo se pinta como imagen (<img>) para que el navegador no tenga
+#   2.000 nodos SVG más en la página, y una imagen no ve las fuentes de la
+#   página: sin <text>, el SVG se basta solo.
 #
 # Las capas de la foto y de las líneas no se tocan: ni los pines ni la rejilla
 # se mueven. Unidades: las del viewBox (210 × 210). Después:
@@ -30,7 +33,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
-from piezas_svg import MG_BOLD, MG_MEDIUM, TEXTO, f, fuente, texto  # noqa: E402
+from piezas_svg import MG_BOLD, MG_MEDIUM, TEXTO, f, fuente, trazos  # noqa: E402
 from fontTools.pens.svgPathPen import SVGPathPen  # noqa: E402
 from fontTools.pens.transformPen import TransformPen  # noqa: E402
 
@@ -132,7 +135,7 @@ def titulo(panel):
     out = []
     for p, base in zip(TITULOS[panel], TITULO_BASES):
         a, b = fu.tinta(p, tam, ls)
-        out.append(texto(p, base, TITULO_ALTO, TITULO_PESO, cx=TITULO_CX, ancho=b - a, etiqueta=p))
+        out.append(trazos(p, base, TITULO_ALTO, fu, cx=TITULO_CX, ancho=b - a))
     return out
 
 

@@ -669,3 +669,38 @@ Herramientas nuevas, en `design/mueble/foto/`:
 Sin medir todavía: el alto de cada recuadro y la posición vertical dentro de la
 placa (a sacar de las fotos ya enderezadas), el tamaño exacto de los rótulos
 (Microgramma) y el alto de la propia regleta.
+
+**Relevo (12-dic-2026, fin de la conversación).** Resumen enseñado a Carlos
+(`synthi-proporciones/regleta/lamina_regleta.jpg` y
+`separadores_2-3_y_3-4.jpg`). Pendiente de su respuesta:
+
+- **Contradicción con su corrección**: él dijo que bajo los paneles 3 y 4 es un
+  único panel; la foto 00 enseña el mismo separador (madera–canal–madera con
+  tornillo) entre INPUT AMPLIFIERS y OPTION que entre las demás placas. Quizá se
+  refería a que la web parte en dos recuadros lo que es uno (INPUT AMPLIFIERS +
+  MIC AMP; EXTERNAL TREATMENT DEVICES). Confirmarlo con él antes de dibujar.
+- **Etiquetas pegadas** (GME 1983–2006, Eastpoint, «KEYBOARD B», la cinta del
+  DOUBLE KEYBOARD): ¿se dibujan?
+- **Cuánta placa se ve por arriba**: el riel tapa la parte de arriba, y lo que
+  asoma depende de la altura de la cámara (en la 12 asoman 1,44 altos de
+  recuadro por encima del recuadro; en la 15, 1,20; en la 00, 0,69). Propuesta:
+  lo de la 00, que es la vista de conjunto.
+
+Siguiente, con lo ya hecho (`regleta.py`, `regleta00.py`; fotos enderezadas
+con `python3 regleta.py --enderezar <id> salida.png`, `K1=0` en las de cerca):
+
+1. Alto de cada recuadro y su sitio vertical dentro de la placa; líneas de
+   cabecera y de números; rayitas de las celdas; centros y tamaños de los
+   conectores (`conectores()`); alto de los rótulos. Fotos 18 y 13 (placa 4)
+   aún sin entrada en `regleta.json`. Las 05 y 06 tienen un error de
+   perspectiva del ~5 % en x (las bases de los XLR crecen hacia la derecha): no
+   usarlas para posiciones largas, solo para detalle local; el reparto, de la
+   00. Escala común entre fotos: el ancho de la base de un XLR macho (la de la
+   hembra es 1,216 veces más ancha); los recuadros miden todos 2,57–2,61 bases
+   de alto.
+2. Escala final: el paso placa + separador es el del armario (840); las placas
+   salen ≈ 0,916 del paso (≈ 770 px) y los separadores ≈ 70 (±2 %).
+3. Dibujarlo en `generar_mueble.py` (función `regleta`/`bahias`), vectorial,
+   con tests y superposición foto contra web; después, lo pendiente del
+   cuaderno (paneles 3 y 4 línea a línea, la revisión del pupitre y del
+   armario, la fase C).

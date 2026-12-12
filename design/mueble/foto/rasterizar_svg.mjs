@@ -3,7 +3,8 @@
 // piezas del mueble (src/assets/panels/mueble_*.svg) con las fotos
 // enderezadas (superponer_mueble.py). Python no tiene aquí con qué pintar SVG.
 //
-// Uso: node design/mueble/foto/rasterizar_svg.mjs entrada.svg salida.png
+// Uso: node design/mueble/foto/rasterizar_svg.mjs entrada.svg salida.png [escala]
+//      (escala: px de imagen por px del SVG; 1 si no se da)
 import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readdirSync } from 'node:fs';
@@ -21,7 +22,8 @@ function chromiumDeCache() {
   return undefined;
 }
 
-const [entrada, salida] = process.argv.slice(2);
+const [entrada, salida, escalaTxt] = process.argv.slice(2);
+const escala = Number(escalaTxt ?? 1) || 1;
 if (!entrada || !salida) {
   console.error('Uso: rasterizar_svg.mjs entrada.svg salida.png');
   process.exit(2);
@@ -31,8 +33,8 @@ const m = svg.match(/<svg[^>]*\swidth="([\d.]+)"[^>]*\sheight="([\d.]+)"/);
 if (!m) { console.error(`${entrada}: sin width/height en <svg>`); process.exit(1); }
 const [w, h] = [Math.ceil(Number(m[1])), Math.ceil(Number(m[2]))];
 const navegador = await chromium.launch({ executablePath: chromiumDeCache() });
-const page = await navegador.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+const page = await navegador.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: escala });
 await page.setContent(`<html><body style="margin:0;background:transparent">${svg}</body></html>`);
 await page.screenshot({ path: salida, omitBackground: true, clip: { x: 0, y: 0, width: w, height: h } });
 await navegador.close();
-console.log(`${salida}: ${w} × ${h}`);
+console.log(`${salida}: ${w * escala} × ${h * escala}`);

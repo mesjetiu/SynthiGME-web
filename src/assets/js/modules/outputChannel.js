@@ -40,7 +40,7 @@ import { registerTooltipHideCallback, hideOtherTooltips } from '../ui/tooltipMan
 import { getVCATooltipInfo } from '../utils/tooltipUtils.js';
 import { outputChannelOSCSync } from '../osc/oscOutputChannelSync.js';
 import { flashGlow } from '../ui/glowManager.js';
-import { loadSvgInline } from '../ui/svgInlineLoader.js';
+import { createToggleSwitchGraphic } from '../ui/toggleSwitchGraphic.js';
 import { attachControlTooltip } from '../ui/tooltipManager.js';
 import { applyBox } from '../utils/panelBox.js';
 import { faderThumbCenterY } from '../utils/panel7Geometry.js';
@@ -335,19 +335,11 @@ export class OutputChannel extends Module {
     switchEl.setAttribute('aria-label', `Channel ${this.channelIndex + 1} power`);
     this._powerTooltip = attachControlTooltip(switchEl, this.values.power ? 'Power: ON' : 'Power: OFF');
     
-    // Contenedor para SVG del toggle
+    // Dibujo del interruptor: tuerca y palanca como imágenes (sin filtros vivos)
     const svgContainer = document.createElement('div');
     svgContainer.className = 'toggle-svg-container';
     switchEl.appendChild(svgContainer);
-    
-    // Cargar SVG inline del toggle
-    loadSvgInline('assets/knobs/toggle-switch.svg', svgContainer).then(({ svg, prefix }) => {
-      if (svg) {
-        this._powerSvgPrefix = prefix;
-        this._powerLeverGroup = svg.getElementById(`${prefix}toggle-lever`);
-        this._updatePowerLever();
-      }
-    });
+    this._powerSwitchGraphic = createToggleSwitchGraphic(svgContainer, { up: this.values.power });
     
     // Toggle power/mute del canal
     switchEl.addEventListener('click', () => {
@@ -371,12 +363,10 @@ export class OutputChannel extends Module {
     return wrap;
   }
 
-  /** Actualiza la posición visual de la palanca SVG del toggle de power */
+  /** Actualiza la posición visual de la palanca del toggle de power */
   _updatePowerLever() {
-    if (!this._powerLeverGroup) return;
-    // power=true → palanca arriba (sin transform), power=false → palanca abajo (flip)
-    this._powerLeverGroup.setAttribute('transform',
-      this.values.power ? '' : 'translate(0,200) scale(1,-1)');
+    // power=true → palanca arriba, power=false → palanca abajo (volteada)
+    this._powerSwitchGraphic?.setLeverUp(this.values.power);
   }
   
   /**

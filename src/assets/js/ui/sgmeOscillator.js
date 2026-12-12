@@ -11,6 +11,7 @@ import { Knob } from './knob.js';
 import { VernierKnob } from './vernierKnob.js';
 import { flashGlow } from './glowManager.js';
 import { loadSvgInline } from './svgInlineLoader.js';
+import { createToggleSwitchGraphic } from './toggleSwitchGraphic.js';
 import { attachControlTooltip } from './tooltipManager.js';
 import { KNOB_BLUE, KNOB_GREEN, KNOB_WHITE, KNOB_BLACK, KNOB_RED, KNOB_YELLOW } from '../configs/knobColors.js';
 
@@ -129,19 +130,11 @@ export class SGME_Oscillator {
     range.className = 'output-channel__switch output-channel__switch--svg';
     range.setAttribute('aria-label', `${this.title} range`);
     
-    // Contenedor para SVG del toggle
+    // Dibujo del interruptor: tuerca y palanca como imágenes (sin filtros vivos)
     const svgContainer = document.createElement('div');
     svgContainer.className = 'toggle-svg-container';
     range.appendChild(svgContainer);
-    
-    // Cargar SVG inline del toggle
-    loadSvgInline('assets/knobs/toggle-switch.svg', svgContainer).then(({ svg, prefix }) => {
-      if (svg) {
-        this._rangeSvgPrefix = prefix;
-        this._rangeLeverGroup = svg.getElementById(`${prefix}toggle-lever`);
-        this._updateRangeLever();
-      }
-    });
+    this._rangeSwitchGraphic = createToggleSwitchGraphic(svgContainer, { up: this.rangeState === 'hi' });
     
     range.title = '';
     this._rangeTooltip = attachControlTooltip(range, 'Range: HI');
@@ -260,12 +253,10 @@ export class SGME_Oscillator {
     this._updateRangeLever();
   }
 
-  /** Actualiza la posición visual de la palanca SVG del toggle de rango */
+  /** Actualiza la posición visual de la palanca del toggle de rango */
   _updateRangeLever() {
-    if (!this._rangeLeverGroup) return;
-    const isHi = this.rangeState === 'hi';
-    // Estado 'hi' = palanca arriba (sin transform), 'lo' = palanca abajo (flip vertical)
-    this._rangeLeverGroup.setAttribute('transform', isHi ? '' : 'translate(0,200) scale(1,-1)');
+    // Estado 'hi' = palanca arriba, 'lo' = palanca abajo (volteada)
+    this._rangeSwitchGraphic?.setLeverUp(this.rangeState === 'hi');
   }
   
   /**

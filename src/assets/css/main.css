@@ -6266,6 +6266,32 @@ body.render-performance .panel-inline-bg {
   display: block;
 }
 
+/* Tuerca y palanca como dos imágenes apiladas (ui/toggleSwitchGraphic.js):
+   sin filtros SVG vivos en la página. object-fit: contain encaja el dibujo
+   como lo hacía el SVG en línea (preserveAspectRatio xMidYMid meet). */
+.toggle-svg-container {
+  position: relative;
+}
+
+.toggle-svg-container > .toggle-switch__base,
+.toggle-svg-container > .toggle-switch__lever {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Palanca abajo: volteada alrededor del centro (y = 100 del viewBox), como
+   el translate(0,200) scale(1,-1) del grupo en línea, sombra incluida. */
+.toggle-svg-container > .toggle-switch__lever.is-down {
+  transform: scaleY(-1);
+}
+
 .output-channel__switch-indicator {
   position: absolute;
   top: calc(100% - var(--oc-button-indicator-size, 8px) - 3px);
@@ -7316,6 +7342,7 @@ body.render-performance .panel-inline-bg {
 .panel--pipped.panel--pip-preview .panel7-seq-switch .output-channel__switch,
 .panel--pipped.panel--pip-preview .panel7-seq-switch .toggle-svg-container,
 .panel--pipped.panel--pip-preview .panel7-seq-switch .toggle-svg-container svg,
+.panel--pipped.panel--pip-preview .panel7-seq-switch .toggle-svg-container img,
 .panel--pipped.panel--pip-preview .panel7-sequencer-clock,
 .panel--pipped.panel--pip-preview .panel7-seq-clock-knob,
 .panel--pipped.panel--pip-preview .output-channel__content,
@@ -7323,6 +7350,7 @@ body.render-performance .panel-inline-bg {
 .panel--pipped.panel--pip-preview .output-channel__switch,
 .panel--pipped.panel--pip-preview .toggle-svg-container,
 .panel--pipped.panel--pip-preview .toggle-svg-container svg,
+.panel--pipped.panel--pip-preview .toggle-svg-container img,
 .panel--pipped.panel--pip-preview .output-channel__knob-wrap.knob-wrapper,
 .panel--pipped.panel--pip-preview .output-channel-module .synth-module__content {
   visibility: visible !important;

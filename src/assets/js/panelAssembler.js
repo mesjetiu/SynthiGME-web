@@ -121,7 +121,7 @@ import {
 
 import { updatePinFilter, PIN_CUTOFF_FREQUENCIES } from './utils/voltageConstants.js';
 import { STORAGE_KEYS } from './utils/constants.js';
-import { loadSvgInline } from './ui/svgInlineLoader.js';
+import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 
 // Mapa de color → valor hex (mismo que en app.js)
 const COLOR_MAP = {
@@ -1437,23 +1437,15 @@ export function setupOutputFaders(app) {
       // Wire toggle click → sequencer module
       const switchName = seqSwitchNames[idx];
       let switchState = switchName === 'runClock';  // runClock starts true
-      let leverGroup = null;
       const getSwitchTitle = () => {
         if (switchName === 'runClock') return switchState ? 'Run Clock' : 'Stop Clock';
         return switchState ? `${label}: Play` : `${label}: Record`;
       };
-      const updateLever = () => {
-        if (!leverGroup) return;
-        leverGroup.setAttribute('transform', switchState ? '' : 'translate(0,200) scale(1,-1)');
-      };
+      // Dibujo del interruptor: tuerca y palanca como imágenes (sin filtros vivos)
+      const switchGraphic = createToggleSwitchGraphic(svgContainer, { up: switchState });
+      const updateLever = () => switchGraphic.setLeverUp(switchState);
       btn.title = '';
       const switchTooltip = attachControlTooltip(btn, getSwitchTitle());
-      loadSvgInline('assets/knobs/toggle-switch.svg', svgContainer).then(({ svg, prefix }) => {
-        if (svg) {
-          leverGroup = svg.getElementById(`${prefix}toggle-lever`);
-          updateLever();
-        }
-      });
       if (switchState) btn.classList.add('is-on');
       btn.addEventListener('click', () => {
         switchState = !switchState;

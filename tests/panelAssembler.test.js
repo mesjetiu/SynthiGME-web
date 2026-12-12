@@ -718,7 +718,8 @@ describe('setupOutputFaders — módulos', () => {
     const joyL = byId('joystick-left');
     assert.ok(joyL, 'joystick izquierdo es hijo directo de #panel7Layout');
     assert.strictEqual(joyL.style.left, '37px');
-    assert.strictEqual(joyL.style.top, '89px');
+    // y 89 del panel cuadrado, en el real (760 × 814): 60 + 0,952·89 a 1/64 px
+    assert.strictEqual(joyL.style.top, '144.734375px');
     assert.strictEqual(joyL.style.width, '215px');
     assert.strictEqual(byId('sequencer-control').style.left, '254px');
     assert.strictEqual(byId('joystick-right').style.left, '508px');
@@ -726,8 +727,8 @@ describe('setupOutputFaders — módulos', () => {
     const oc1 = byId('output-channel-1');
     assert.ok(oc1, 'canal 1 es hijo directo de #panel7Layout');
     assert.strictEqual(oc1.style.left, '38.25px');
-    assert.strictEqual(oc1.style.top, '329px');
-    assert.strictEqual(oc1.style.height, '425px');
+    assert.strictEqual(oc1.style.top, '373.203125px');   // 329 en el panel cuadrado
+    assert.strictEqual(oc1.style.height, '404.59375px'); // 425 × 0,952
     assert.strictEqual(oc1.style.transform, '');
     assert.strictEqual(byId('output-channel-8').style.left, '636.75px');
     assert.strictEqual(layout.querySelector('.panel7-upper-row'), null);
@@ -747,25 +748,26 @@ describe('setupOutputFaders — módulos', () => {
     const seq = layout.querySelector('#sequencer-control');
     const sw = seq.querySelectorAll('.panel7-seq-switch');
     assert.strictEqual(sw.length, 8);
-    // tuerca del interruptor 1 en (269,3, 152,5): caja 13 × 23,25 desde (254, 89)
+    // tuerca del interruptor 1 en (269,3, 152,5 → 205,1875 en el panel
+    // real): caja 13 × 23,25 desde (254, 144,734375)
     assert.strictEqual(sw[0].style.getPropertyValue('--p7-x'), '8.8px');
-    assert.strictEqual(sw[0].style.getPropertyValue('--p7-y'), '51.875px');
+    assert.strictEqual(sw[0].style.getPropertyValue('--p7-y'), '48.828px');
     assert.strictEqual(sw[0].style.getPropertyValue('--p7-w'), '13px');
     assert.ok(sw[0].classList.contains('p7-placed'));
     assert.strictEqual(seq.querySelectorAll('.panel7-seq-button.p7-placed').length, 8);
     const clock = seq.querySelector('.panel7-seq-clock-knob');
     assert.strictEqual(clock.style.getPropertyValue('--p7-x'), '98.5px');
-    assert.strictEqual(clock.style.getPropertyValue('--p7-y'), '173px');
+    assert.strictEqual(clock.style.getPropertyValue('--p7-y'), '163.375px');
     assert.strictEqual(clock.style.getPropertyValue('--p7-w'), '55px');
   });
 
-  it('cada canal pone su fader en la escala del fondo (raya del 10 en y 583,7)', () => {
+  it('cada canal pone su fader en la escala del fondo (raya del 10 en y 583,7 → 615,6875)', () => {
     const layout = app.outputPanel.element.querySelector('#panel7Layout');
     for (const id of ['output-channel-1', 'output-channel-8']) {
       const st = layout.querySelector(`#${id}`).style;
       assert.strictEqual(st.getPropertyValue('--oc-fader-left'), '24.5px');
-      assert.strictEqual(st.getPropertyValue('--oc-fader-top'), '254.7px');
-      assert.strictEqual(st.getPropertyValue('--oc-fader-length'), '143.6px');
+      assert.strictEqual(st.getPropertyValue('--oc-fader-top'), '242.484px');
+      assert.strictEqual(st.getPropertyValue('--oc-fader-length'), '138.147px');
       assert.strictEqual(st.getPropertyValue('--oc-fader-cap-h'), '30.1px');
     }
   });

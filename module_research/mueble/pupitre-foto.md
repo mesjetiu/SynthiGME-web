@@ -449,6 +449,21 @@ medidas buenas.
   estiramiento de la foto, y el ancho, que ya era el real, no cambia. El
   dibujo acaba en y ≈ 715,5; abajo quedan 6,5 px más de chapa.
   Test: `tests/ui/matricesProporcion.test.js`.
+- **Panel 7, 760 × 814.** `P7 = { alto: 814, y0: 60, k: 0.952 }` en
+  `utils/panel7Geometry.js`, con `p7y` (posiciones), `p7h` (altos de caja)
+  y `p7hueco` (huecos entre piezas que no se encogen), a 1/64 px. El
+  blueprint conserva lo medido en el panel cuadrado, pasado por esas
+  funciones. El fondo (`generar_panel7.py`) se sigue dibujando en lo
+  medido, y cada capa lleva `matrix(1 0 0 0.952 0 60)`: lo impreso queda
+  como en la chapa y arriba aparece el margen entero sobre el rótulo
+  SYNTHI 100. Los tornillos se dibujan como elipses con ry = r/K, para que
+  salgan redondos. Comprobado en la captura: los 209 elementos que no
+  cambian de tamaño (mandos, interruptores, pads, dial, asas) tienen el
+  centro a menos de 0,03 px de p7y del de antes. Las teclas, a propósito,
+  quedan 0,66 px más arriba: se apoyan por el pie, que es lo que está en la
+  chapa (p7y(237,3) − 27,5), no por el centro. El recorrido del fader se
+  acorta con la escala impresa (113,5 → 108,05 px). Tests:
+  `panel7Background`, `panel7Mandos`, `panel7Blueprint`, `panelAssembler`.
 
 ## Siguiente (en orden, tras las fases A y B)
 

@@ -3,9 +3,18 @@
 # Panel 7 vectorial: genera panel7_source.svg calcando la foto (panel_7.jpg)
 # ═══════════════════════════════════════════════════════════════════════════
 #
-# Todas las medidas están en px del panel (760×760, el mismo encuadre que la
-# foto y que los mandos de la web) y salen de medir la foto; el cómo, en
+# Todas las medidas están en px del panel cuadrado (760×760, el encuadre de
+# la foto recortada) y salen de medir la foto; el cómo, en
 # module_research/panel7/fondo_vectorial.md.
+#
+# La placa real mide 760 × 814 (fase B de module_research/mueble/
+# pupitre-foto.md): la foto recortada quitaba 60 px de margen arriba y 31
+# abajo, y estiraba el contenido en vertical (1/0,952). Así que se sigue
+# dibujando en lo medido, y cada capa lleva la transformación al panel real,
+# y' = Y0 + K·y (la misma que utils/panel7Geometry.js, P7, para los
+# mandos de la web). Lo impreso, encogido así, queda como en la chapa; los
+# tornillos, que son redondos, se dibujan ya estirados (ry = r/K) para que
+# salgan redondos.
 #
 #   python3 design/panels/Panel7/generar_panel7.py     (necesita fontTools)
 #   (las piezas comunes, en design/panels/piezas_svg.py)
@@ -27,6 +36,7 @@
 #     La web no tiene esa fuente, así que van como trazos (<path>), con el
 #     texto en la etiqueta de Inkscape.
 
+import json
 import os
 import sys
 
@@ -39,9 +49,20 @@ from piezas_svg import tornillo as _tornillo  # noqa: E402
 
 SALIDA = os.path.join(AQUI, 'panel7_source.svg')
 
+# Del panel cuadrado (lo medido) al real: y' = Y0 + K·y; el alto, de
+# design/mueble/proporciones.json. Los mismos que P7 en utils/panel7Geometry.js
+# (lo comprueba tests/ui/panel7Background.test.js).
+K, Y0 = 0.952, 60.0
+ALTO = json.load(open(os.path.join(AQUI, '..', '..', 'mueble', 'proporciones.json'),
+                      encoding='utf-8'))['altos']['panel-output']
+AL_PANEL_REAL = f'matrix(1 0 0 {K} 0 {f(Y0)})'
+
 
 def tornillo(cx, cy, r):
-    return _tornillo(cx, cy, r, 'p7-tornillo')
+    # redondo una vez encogido con K: estirado antes en vertical
+    return _tornillo(cx, cy, r, 'p7-tornillo').replace(
+        f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}"',
+        f'<ellipse cx="{f(cx)}" cy="{f(cy)}" rx="{f(r)}" ry="{r / K:.4f}"', 1)
 
 
 # ─── Medidas (px del panel; ver module_research/panel7/) ──────────────────
@@ -351,11 +372,15 @@ def main():
          capa('p7-capa-logo', 'Logo', logo()),
          capa('p7-capa-joysticks', 'Joysticks', joysticks()),
          capa('p7-capa-secuenciador', 'Secuenciador', secuenciador()),
-         capa('p7-capa-canales', 'Canales de salida', titulos + adornos_canales() + faders())])
+         capa('p7-capa-canales', 'Canales de salida', titulos + adornos_canales() + faders())],
+        alto=ALTO)
+    # cada capa, del panel cuadrado (lo medido) al real
+    svg = svg.replace('inkscape:groupmode="layer" id="p7-capa-',
+                      f'inkscape:groupmode="layer" transform="{AL_PANEL_REAL}" id="p7-capa-')
     # Sin esto Chrome separa las letras pequeñas algo más de lo que dicen las
     # métricas de la fuente, y los rótulos, colocados por su tinta medida en
     # la foto, se descuadran (ver el panel 4).
-    svg = svg.replace('viewBox="0 0 760 760"', 'viewBox="0 0 760 760" text-rendering="geometricPrecision"', 1)
+    svg = svg.replace(f'viewBox="0 0 760 {ALTO}"', f'viewBox="0 0 760 {ALTO}" text-rendering="geometricPrecision"', 1)
     with open(SALIDA, 'w', encoding='utf-8') as fh:
         fh.write(svg)
     print('escrito', os.path.relpath(SALIDA), len(svg), 'bytes')

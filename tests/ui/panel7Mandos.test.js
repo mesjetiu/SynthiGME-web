@@ -8,6 +8,10 @@
  *   en los 8 canales, y su canto de arriba (el índice) recorre la escala del
  *   fondo de la raya del 10 (583,7) a la del 0 (697,2), centrada en el eje;
  * - la pista amarilla de antes ya no se pinta: la ranura es del fondo.
+ *
+ * Las medidas son del panel cuadrado (la foto recortada). En el panel real
+ * (760 × 814), lo que está en la chapa va a y' = 60 + 0,952·y (enREAL) y las
+ * piezas conservan su tamaño (fase B de module_research/mueble/pupitre-foto.md).
  */
 
 import { describe, it } from 'node:test';
@@ -24,20 +28,25 @@ const leer = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 const css = leer('src/assets/css/main.css');
 const cerca = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
 
+// Del panel cuadrado al real, sin redondear (lo que da el fondo, que lleva
+// esta transformación); el blueprint redondea a 1/64 px.
+const enREAL = (y) => 60 + 0.952 * y;
+const T64 = 1 / 128 + 1e-9;
+
 // Medidas de la foto (y del fondo, panel7_bg.svg)
-const RAYA_10 = 583.7;
-const RAYA_0 = 697.2;
+const RAYA_10 = enREAL(583.7);
+const RAYA_0 = enREAL(697.2);
 const EJE_CANAL_1 = 80.75;
 const PASO_CANAL = 85.5;
-const FINAL_RANURA = 722.5;
+const FINAL_RANURA = enREAL(722.5);
 
 describe('Panel 7 - fader de nivel', () => {
   const fader = panel7Blueprint.outputChannelUI.fader;
   const cajas = panel7Blueprint.layout.outputChannels.boxes;
 
   it('recorre la escala del fondo: de la raya del 10 a la del 0', () => {
-    assert.equal(fader.scaleTop, RAYA_10);
-    assert.equal(fader.scaleBottom, RAYA_0);
+    assert.ok(cerca(fader.scaleTop, RAYA_10, T64), `${fader.scaleTop}`);
+    assert.ok(cerca(fader.scaleBottom, RAYA_0, T64), `${fader.scaleBottom}`);
   });
 
   it('el tamaño del asa es el de su imagen (panel7_asa.svg)', () => {
@@ -65,10 +74,10 @@ describe('Panel 7 - fader de nivel', () => {
       const top = parseFloat(v['--oc-fader-top']);
       const largo = parseFloat(v['--oc-fader-length']);
       assert.ok(cerca(box.x + left + fader.capWidth / 2, EJE_CANAL_1 + PASO_CANAL * n), `eje del canal ${n + 1}`);
-      assert.ok(cerca(box.y + top, RAYA_10, 1e-3), `arriba del input, canal ${n + 1}`);
+      assert.ok(cerca(box.y + top, RAYA_10, T64 + 1e-3), `arriba del input, canal ${n + 1}`);
       // El input mide recorrido + asa: a 10 el canto del asa está en la raya
       // del 10 y a 0, en la del 0.
-      assert.ok(cerca(largo - fader.capHeight, RAYA_0 - RAYA_10, 1e-3), `recorrido, canal ${n + 1}`);
+      assert.ok(cerca(largo - fader.capHeight, RAYA_0 - RAYA_10, 2 * T64 + 1e-3), `recorrido, canal ${n + 1}`);
     });
   });
 
@@ -78,7 +87,7 @@ describe('Panel 7 - fader de nivel', () => {
     for (let valor = 0; valor <= 10; valor++) {
       const centro = faderThumbCenterY(rect, largo, fader.capHeight, valor / 10);
       const canto = centro - fader.capHeight / 2;
-      assert.ok(cerca(canto, RAYA_0 - valor * 11.35, 1e-6), `valor ${valor}: canto en ${canto}`);
+      assert.ok(cerca(canto, RAYA_0 - valor * 0.952 * 11.35, 1e-6), `valor ${valor}: canto en ${canto}`);
     }
   });
 
@@ -127,31 +136,31 @@ describe('Panel 7 - secuenciador cuadrado con la foto', () => {
     assert.equal(seq.columns.step, Number(paso));
   });
 
-  it('cada interruptor tiene la tuerca de la foto (13 px) centrada en (columna, 152,5)', () => {
+  it('cada interruptor tiene la tuerca de la foto (13 px) centrada en (columna, 152,5 → real)', () => {
     assert.equal(sitio.switches.length, 8);
     sitio.switches.forEach((r, i) => {
       const c = centro(r);
       assert.ok(cerca(c.x, 269.3 + 31.43 * i, 1e-9), `interruptor ${i + 1}: x ${c.x}`);
-      assert.ok(cerca(c.y, 152.5), `interruptor ${i + 1}: y ${c.y}`);
+      assert.ok(cerca(c.y, enREAL(152.5), T64), `interruptor ${i + 1}: y ${c.y}`);
       assert.equal(r.w, 13);
       // proporción del dibujo (toggle-switch.svg, viewBox 104 × 186)
       assert.ok(cerca(r.h / r.w, 186 / 104, 0.01));
     });
   });
 
-  it('el dial Clock Rate es el de la foto: 55 px centrado en (380, 289,5)', () => {
+  it('el dial Clock Rate es el de la foto: 55 px centrado en (380, 289,5 → real)', () => {
     const c = centro(sitio.clockRate);
-    assert.ok(cerca(c.x, 380) && cerca(c.y, 289.5), `centro ${c.x}, ${c.y}`);
+    assert.ok(cerca(c.x, 380) && cerca(c.y, enREAL(289.5), T64), `centro ${c.x}, ${c.y}`);
     assert.equal(sitio.clockRate.w, 55);
     assert.equal(sitio.clockRate.h, 55);
   });
 
-  it('las teclas van centradas en su columna y en el pie de las de la foto', () => {
+  it('las teclas van centradas en su columna y apoyadas en el pie de las de la foto', () => {
     assert.equal(sitio.keys.length, 8);
     sitio.keys.forEach((r, i) => {
       const c = centro(r);
       assert.ok(cerca(c.x, 269.3 + 31.43 * i, 1e-9), `tecla ${i + 1}: x ${c.x}`);
-      assert.ok(cerca(c.y, (209.8 + 237.3) / 2, 1e-9), `tecla ${i + 1}: y ${c.y}`);
+      assert.ok(cerca(r.y + r.h, enREAL(237.3), T64), `tecla ${i + 1}: pie en ${r.y + r.h}`);
     });
   });
 
@@ -173,11 +182,11 @@ describe('Panel 7 - teclas del secuenciador', () => {
   const seq = panel7Blueprint.layout.sequencer;
   const sitio = sequencerPlacement(seq);
 
-  it('son cuadradas, de frente: el pie de la foto, 27,5 px, abajo en y 237,3', () => {
+  it('son cuadradas, de frente: el pie de la foto, 27,5 px, abajo en y 237,3 (→ real)', () => {
     for (const r of sitio.keys) {
       assert.equal(r.w, 27.5);
       assert.equal(r.h, 27.5);
-      assert.ok(cerca(r.y + r.h, 237.3, 1e-9));
+      assert.ok(cerca(r.y + r.h, enREAL(237.3), T64));
     }
   });
 

@@ -5,8 +5,13 @@
  * - la web inyecta panel7_bg.svg en línea (como los paneles 3, 5 y 6) y ya
  *   no pinta la foto de fondo;
  * - el service worker lo precachea (si no, offline el panel sale vacío);
- * - el SVG está en px del panel (760×760), con clases e ids propios (p7…),
+ * - el SVG está en px del panel (760 × 814), con clases e ids propios (p7…),
  *   porque al ir en línea su <style> y sus ids son globales en la página;
+ * - se dibuja en lo medido (el panel cuadrado de la foto recortada) y cada
+ *   capa lleva la transformación al panel real, y' = 60 + 0,952·y, la misma
+ *   que P7 (utils/panel7Geometry.js) para los mandos; los tornillos, que son
+ *   redondos, van estirados antes para salir redondos (fase B de
+ *   module_research/mueble/pupitre-foto.md);
  * - lleva text-rendering="geometricPrecision" (ver el panel 4);
  * - los adornos de cada mando (▼, flechas, rótulos, minúsculas, OFF, LEVEL,
  *   escala) van con <use> en el centro del mando más el desplazamiento de su
@@ -24,6 +29,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import panel7Blueprint from '../../src/assets/js/panelBlueprints/panel7.blueprint.js';
+import { P7 } from '../../src/assets/js/utils/panel7Geometry.js';
+import { altoPanel } from '../../src/assets/js/utils/panelBox.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const leer = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -31,10 +38,13 @@ const leer = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 const svg = leer('src/assets/panels/panel7_bg.svg');
 const { layout } = panel7Blueprint;
 
-/** Posiciones de los <use> de un dibujo. */
+/** Del panel cuadrado (lo medido, en lo que se dibuja) al panel real. */
+const enREAL = (y) => P7.y0 + P7.k * y;
+
+/** Posiciones de los <use> de un dibujo, en el panel real (todos van en capas con la transformación). */
 function usos(id) {
   return [...svg.matchAll(new RegExp(`<use href="#${id}" transform="translate\\(([-\\d.]+),([-\\d.]+)\\)"`, 'g'))]
-    .map(m => [Number(m[1]), Number(m[2])]);
+    .map(m => [Number(m[1]), enREAL(Number(m[2]))]);
 }
 
 /** Cada mando tiene su adorno a menos de tol px, y no sobra ninguno. */
@@ -48,17 +58,18 @@ function emparejar(id, centros, tol) {
 }
 
 // Centros de los mandos (px del panel). En x, el eje de cada caja de canal;
-// en y, donde los pone la web (medido con design/panels/medir/centros.mjs).
+// en y, donde los ponía la web en el panel cuadrado (medido con
+// design/panels/medir/centros.mjs), llevado al real.
 const EJES = layout.outputChannels.boxes.map(b => b.x + b.w / 2);
-const FILTER = EJES.map(x => [x, 386]);
-const PAN = EJES.map(x => [x, 469]);
-const FADER = EJES.map(x => [x, 640]);
+const FILTER = EJES.map(x => [x, enREAL(386)]);
+const PAN = EJES.map(x => [x, enREAL(469)]);
+const FADER = EJES.map(x => [x, enREAL(640)]);
 // Range de los joysticks: a 52 px del borde exterior de su caja (los dos
 // joysticks son simétricos), el de arriba (↕) en y 200,5 y el de abajo (↔) en 283,5.
 const jl = layout.joystickLeft.box, jr = layout.joystickRight.box;
 const RANGE_X = [jl.x + 52, jr.x + jr.w - 52];
-const RANGE_V = RANGE_X.map(x => [x, 200.5]);
-const RANGE_H = RANGE_X.map(x => [x, 283.5]);
+const RANGE_V = RANGE_X.map(x => [x, enREAL(200.5)]);
+const RANGE_H = RANGE_X.map(x => [x, enREAL(283.5)]);
 // La serigrafía se aparta de su mando hasta 2,6 px (medido: el low del canal 6)
 const TOL = 3;
 
@@ -79,8 +90,28 @@ describe('Panel 7 - fondo vectorial', () => {
     assert.match(css, /#panel-output > \.panel-inline-bg \{[^}]*position: absolute;[^}]*inset: 0;[^}]*z-index: 0;/);
   });
 
-  it('está en px del panel (760×760) y con las letras donde dicen sus métricas', () => {
-    assert.match(svg, /^<svg width="760" height="760" viewBox="0 0 760 760" text-rendering="geometricPrecision"/);
+  it('está en px del panel (760 × 814) y con las letras donde dicen sus métricas', () => {
+    assert.equal(altoPanel('panel-output'), P7.alto);
+    assert.match(svg, /^<svg width="760" height="814" viewBox="0 0 760 814" text-rendering="geometricPrecision"/);
+  });
+
+  it('cada capa, del panel cuadrado al real con la transformación de P7', () => {
+    const fuente = leer('design/panels/Panel7/panel7_source.svg');
+    const capas = [...fuente.matchAll(/<g inkscape:groupmode="layer"[^>]*>/g)].map(m => m[0]);
+    assert.equal(capas.length, 5);
+    for (const c of capas) assert.match(c, new RegExp(`transform="matrix\\(1 0 0 ${P7.k} 0 ${P7.y0}\\)"`));
+    // en el publicado, las cinco capas siguen con su transformación
+    assert.equal(svg.split('<g transform="matrix(1 0 0 0.952 0 60)">').length - 1, 5);
+    // el generador usa los mismos K e Y0
+    const gen = leer('design/panels/Panel7/generar_panel7.py');
+    assert.match(gen, new RegExp(`^K, Y0 = ${P7.k}, ${P7.y0}\\.0$`, 'm'));
+  });
+
+  it('los tornillos salen redondos: elipses con ry = r / K, que la transformación deja en círculo', () => {
+    const elipses = [...svg.matchAll(/<ellipse [^>]*rx="([\d.]+)" ry="([\d.]+)"/g)];
+    assert.ok(elipses.length >= 8, `${elipses.length} tornillos`);
+    for (const [, rx, ry] of elipses) assert.ok(Math.abs(Number(ry) * P7.k - Number(rx)) < 0.01, `rx ${rx}, ry ${ry}`);
+    assert.doesNotMatch(svg, /<circle /, 'ningún círculo quedaría redondo');
   });
 
   it('clases e ids con prefijo propio (van en línea en la página)', () => {

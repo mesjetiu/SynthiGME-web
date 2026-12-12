@@ -60,15 +60,18 @@ describe('Panel 7 Blueprint - Layout en cajas absolutas', () => {
   const layout = panel7Blueprint.layout;
 
   // Cajas medidas en la web (tests/visual) al migrar al modelo único de
-  // coordenadas: con ellas el panel queda idéntico a como estaba.
+  // coordenadas, en el panel cuadrado (y 89 y 329, altos 240 y 425), y
+  // llevadas al panel real de 760 × 814: y' = 60 + 0,952·y, h' = 0,952·h, a
+  // 1/64 px (utils/panel7Geometry.js; fase B de
+  // module_research/mueble/pupitre-foto.md).
   const EXPECTED_BOXES = {
-    joystickLeft:  { x: 37,  y: 89, w: 215, h: 240 },
-    sequencer:     { x: 254, y: 89, w: 252, h: 240 },
-    joystickRight: { x: 508, y: 89, w: 215, h: 240 }
+    joystickLeft:  { x: 37,  y: 144.734375, w: 215, h: 228.484375 },
+    sequencer:     { x: 254, y: 144.734375, w: 252, h: 228.484375 },
+    joystickRight: { x: 508, y: 144.734375, w: 215, h: 228.484375 }
   };
   // Canales 1–8: 85 px de ancho, uno cada 85,5 px
   const EXPECTED_CHANNEL_BOXES = Array.from({ length: 8 }, (_, n) => (
-    { x: 38.25 + n * 85.5, y: 329, w: 85, h: 425 }
+    { x: 38.25 + n * 85.5, y: 373.203125, w: 85, h: 404.59375 }
   ));
 
   const assertInsidePanel = (box, name) => {

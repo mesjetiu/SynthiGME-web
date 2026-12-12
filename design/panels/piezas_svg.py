@@ -367,11 +367,11 @@ def barra_titulo(ident, x0, y0, x1, y1, rotulo, base, alto, ancho=None, cx=None,
             f'mask="url(#{ident})" style="fill:{TINTA}" inkscape:label="{escape(rotulo)}"/>')
 
 
-def documento(ident, comentario, defs, capas, fondo_inkscape='#e8e4e0'):
-    """El SVG entero: 760×760 en px del panel, con capas de Inkscape."""
+def documento(ident, comentario, defs, capas, fondo_inkscape='#e8e4e0', alto=760):
+    """El SVG entero: 760 × alto en px del panel, con capas de Inkscape."""
     return f'''<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!-- {comentario} -->
-<svg width="760" height="760" viewBox="0 0 760 760" version="1.1" id="{ident}-svg"
+<svg width="760" height="{alto}" viewBox="0 0 760 {alto}" version="1.1" id="{ident}-svg"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd">

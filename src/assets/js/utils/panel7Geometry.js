@@ -7,6 +7,36 @@
 // module_research/panel7/mandos.md.
 
 /**
+ * El panel 7 a su proporción real (fase B de
+ * module_research/mueble/pupitre-foto.md): la placa mide 760 × 814, con el
+ * margen de arriba entero (60 px sobre el rótulo SYNTHI 100) y 31 px debajo
+ * del recuadro. Todo se midió en la foto recortada a un cuadrado, que
+ * estiraba el contenido en vertical (1/0,952): lo impreso se encoge con K y
+ * baja Y0, y' = Y0 + K·y (el fondo entero lleva esa transformación,
+ * design/panels/Panel7/generar_panel7.py). Las piezas (mandos, faders,
+ * joysticks, interruptores, teclas) no se encogen, que son redondas en el
+ * real: solo se mueven sus centros, con p7y.
+ */
+export const P7 = Object.freeze({ alto: 814, y0: 60, k: 0.952 });
+
+// Redondeado a 1/64 px, la unidad de layout del navegador: las cajas van en
+// left/top sin remuestrear (utils/panelBox.js, boxPlacement).
+const a64 = (v) => Math.round(v * 64) / 64;
+
+/** Una y medida en el panel cuadrado, llevada al panel real (a 1/64 px). */
+export const p7y = (y) => a64(P7.y0 + P7.k * y);
+
+/** Una distancia vertical medida en el panel cuadrado, en el panel real (a 1/64 px). */
+export const p7h = (h) => a64(P7.k * h);
+
+/**
+ * Hueco entre dos piezas que no se encogen (de alto `alto` entre las dos
+ * mitades), para que sus centros se acerquen como todo lo vertical:
+ * K·(hueco + alto) − alto (a 1/64 px).
+ */
+export const p7hueco = (hueco, alto) => a64(P7.k * (hueco + alto) - alto);
+
+/**
  * Sitio del fader de nivel de un canal del panel 7, como custom properties
  * del canal (px relativos a su caja; el CSS descuenta el borde del marco).
  *

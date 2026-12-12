@@ -7,6 +7,11 @@
 //   - <panel>.png        imagen del panel a escala 1 (760×760 CSS px)
 //   - <panel>.geom.json  caja de cada elemento del panel en coordenadas
 //                        locales del panel (px CSS, sin la escala del visor)
+// Los paneles se capturan en la vista plana. Después, en la vista de mueble
+// (pupitre a 40°), el Synthi entero:
+//   - mueble.png         el mueble a 1600 px de ancho
+//   - mueble.geom.json   caja proyectada de cada pieza y cada panel, en px
+//                        del mueble (fija la perspectiva del pupitre)
 //
 // Uso:
 //   node tests/visual/capture.mjs [carpetaSalida]     (por defecto tests/visual/current)
@@ -80,6 +85,7 @@ await page.addInitScript(() => {
     localStorage.clear();
     localStorage.setItem('synthigme-telemetry-enabled', 'false');  // sin diálogo de consentimiento
     localStorage.setItem('synthigme-language', 'es');
+    localStorage.setItem('synthigme-vista-general', 'plana');   // los paneles, de frente
   } catch {}
 });
 
@@ -150,6 +156,41 @@ for (const id of panelIds) {
   await page.screenshot({ path: path.join(OUT, `${id}.png`), clip: { x: pos.x, y: pos.y, width: 760, height: 760 } });
   console.log(`${id}: ${geom.length} elementos`);
 }
+
+// ── El mueble entero ──
+await page.evaluate(() => {
+  localStorage.setItem('synthigme-inclinacion-pupitre', '40');
+  localStorage.setItem('synthigme-vista-general', 'mueble');
+  document.dispatchEvent(new CustomEvent('synth:vistaChange', { detail: { vista: 'mueble' } }));
+});
+await page.waitForTimeout(1500);
+const mueble = await page.evaluate(() => {
+  const inner = document.getElementById('viewportInner');
+  inner.style.transform = 'none';
+  const piezas = [...inner.querySelectorAll(':scope > .mueble-pieza')];
+  const caja = (el) => el.getBoundingClientRect();
+  const r0 = piezas.map(caja).reduce((a, r) => ({
+    left: Math.min(a.left, r.left), top: Math.min(a.top, r.top),
+    right: Math.max(a.right, r.right), bottom: Math.max(a.bottom, r.bottom)
+  }), { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
+  const ancho = r0.right - r0.left, alto = r0.bottom - r0.top;
+  const s = 1600 / ancho;
+  const geom = [...piezas, ...inner.querySelectorAll(':scope > .panel')].map(el => {
+    const r = caja(el);
+    const k = el.classList.contains('panel') ? `#${el.id}` : [...el.classList].sort().join('.');
+    return { k, r: [r.left - r0.left, r.top - r0.top, r.width, r.height], v: 1 };
+  });
+  inner.style.transformOrigin = '0 0';
+  inner.style.transform = `translate(${-r0.left * s}px, ${-r0.top * s}px) scale(${s})`;
+  return { geom, w: 1600, h: Math.round(alto * s), alto };
+});
+for (const g of mueble.geom) g.r = g.r.map(v => Math.round(v * 100) / 100);
+await page.waitForTimeout(800);
+await page.setViewportSize({ width: 1600, height: Math.max(1000, mueble.h) });
+await page.waitForTimeout(300);
+await writeFile(path.join(OUT, 'mueble.geom.json'), JSON.stringify(mueble.geom, null, 0).replace(/\},\{/g, '},\n{'));
+await page.screenshot({ path: path.join(OUT, 'mueble.png'), clip: { x: 0, y: 0, width: mueble.w, height: mueble.h } });
+console.log(`mueble: ${mueble.geom.length} piezas y paneles`);
 
 await browser.close();
 server.close();

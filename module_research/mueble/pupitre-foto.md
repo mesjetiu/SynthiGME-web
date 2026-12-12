@@ -465,6 +465,39 @@ medidas buenas.
   acorta con la escala impresa (113,5 → 108,05 px). Tests:
   `panel7Background`, `panel7Mandos`, `panel7Blueprint`, `panelAssembler`.
 
+### Revisión pedida por Carlos (12-dic-2026, a mitad de la fase B)
+
+Viendo las capturas del mueble (las de ahora, `tests/visual/baseline/
+mueble.png`, no intermedias), Carlos dice que **no son fieles al Synthi
+real** y que hay cosas inventadas:
+
+- **Entre la matriz 6 y el panel 7 se pinta un marco (listón de madera) que
+  en el real no existe.**
+- **La fila de los conectores (jacks), bajo los paneles de arriba, es en el
+  real un solo panel grande**; la web la parte en piezas con marcos.
+- **El panel 7, abajo, tiene más margen en el real** (la fase A dio 31 px,
+  sacado de la foto 10: hay que volver a medirlo).
+
+Lo que pide, antes de seguir: **revisarlo todo contra las fotos**, no solo
+las placas:
+
+1. Inventario de cada elemento del mueble que pinta la web (costados,
+   separadores, listones, tapa, tiras de jacks, pupitre, cuero, huecos),
+   cada uno con su origen: **medido** (en qué foto y con qué error),
+   **estimado** (de `estudio.md`, a ojo) o **inventado**. Lo inventado sale
+   o se mide.
+2. La relación entre paneles: qué hay entre cada uno y el siguiente (marco,
+   madera, nada) y a qué distancia, arriba (armario) y abajo (pupitre).
+3. Los márgenes de cada placa, de su borde al contenido impreso, en los
+   cuatro lados y en los siete paneles, real contra web (la tabla de la
+   fase A los da en parte: completarla y volver a medir el de abajo del 7).
+4. Lo de los paneles 3 y 4 (medida línea a línea) queda **parado** hasta
+   esta revisión, que lo incluye.
+
+Hecho hasta aquí (en código, con tests y referencias): alto por panel,
+matrices a 760 × 722 y panel 7 a 760 × 814 (arriba). Si la revisión cambia
+el margen de abajo del 7, se cambia `altos` y el alto de P7.
+
 ## Siguiente (en orden, tras las fases A y B)
 
 1. Generador reproducible `design/mueble/foto/generar_pupitre_foto.py`:

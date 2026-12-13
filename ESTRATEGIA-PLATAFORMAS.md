@@ -930,9 +930,27 @@ Un 50–70 % más, y en el techo que daba quitar todo lo de detrás
 Chromium, 60 en todo (no empeora). Lo que queda por encima es la PiP misma
 (sus sombras: arreglo 2) y los paneles del armario, de frente.
 
-Sigue: la textura de las fotos en el pupitre y los marcos (la segunda parte
-de lo decidido), y la regleta en perspectiva con el pupitre
-(`module_research/mueble/estudio.md`, «Lo que queda»).
+#### Arreglo 3, segunda parte: madera y cuero de foto (13-dic-2026)
+
+La madera (tapa, costados, separadores) y el cuero (pupitre y reposabrazos)
+son ya texturas sacadas de las fotos, dentro de los SVG del mueble como
+patrones con la imagen en `data:`; los paneles siguen vectoriales. Cómo se
+sacan, en `module_research/mueble/estudio.md`, «Texturas de foto». No cuesta
+nada al arrastrar ni al hacer zoom en una PiP: los SVG se pintan una vez y
+quedan como imagen (CSV `-pupitre-texturas-sw`, Firefox por software, y
+`-pupitre-texturas-chromium`):
+
+| Con las texturas | Firefox por software | Chromium |
+|---|---|---|
+| panel 2 | 31,1 / 25,8–30 | 60 / 52–60 |
+| panel 5 | 37–39 / 35–42 | 60 / 60 |
+
+Lo mismo que sin ellas (el zoom de Chromium sobre el panel 2 baja igual en la
+primera repetición, antes y ahora).
+
+Sigue: los marcos de cada panel desde las fotos de cerca, si hacen falta, y
+la regleta en perspectiva con el pupitre (`module_research/mueble/estudio.md`,
+«Lo que queda»).
 
 ## Decisiones pendientes (del autor)
 

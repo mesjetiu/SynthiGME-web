@@ -875,3 +875,37 @@ estrecho y enrasado abajo, cuero más estrecho; franja, riel, canal + madera
 junto a los costados, también en la regleta; la cinta métrica de Carlos para el
 ancho relativo de las placas del pupitre); la fase C. Intermedios de la
 regleta en `~/trabajo/SynthiGME-web/regleta/` (`sup/`, `web/`, `alto/`).
+
+#### Paneles 3 y 4, línea a línea (13-dic-2026, cuarta conversación)
+
+`design/mueble/foto/lineas.py` (el `lineas.py` de la conversación de relevo no
+se llegó a guardar; rehecho): cada segmento impreso largo de la web (≥ 90 px),
+llevado a la foto enderezada con la transformación de `casar`, se busca a ±8
+px; recta `foto = a·web + b` con todos y residuos. Columna «foto»: px desde el
+filo de la placa, a 760 de ancho.
+
+**Panel 3 (foto 14).** Las 8 horizontales y las 5 verticales caen a ±1 px de
+una recta: **dentro, el panel está bien** (filas de osciladores, ruidos y
+random, todo en su sitio relativo). Recta: y_foto = 0,9844·y_web + 17,2;
+x_foto = 0,9959·x_web − 1,7. Primera línea a 36,1 de la placa (web 19), última
+a 740,0 (21,5 del filo de abajo; web 26). La foto 00 da también la primera a
+**38** pero la última a 751 (9 del filo) y el estiramiento al revés: lo que
+repiten las dos es solo el **margen de arriba, 36–38 contra 19**; el de abajo
+queda entre 9 y 21 (web 26) y el estiramiento de 1,6 % es ruido (criterio
+«diseño, no foto»). Propuesta: placa cuadrada como está y **todo el contenido
+≈ 14 px más abajo** (arriba ≈ 33, abajo ≈ 12, ±5), sin estirar nada.
+
+**Panel 4 (foto 04).** Las 13 horizontales y las 17 verticales caen a ±0,6 px
+de una recta, salvo una: **la raya de arriba del recuadro SYNTHI 100 está 4,6 px
+más abajo en el real** (la de abajo casa: el recuadro es ≈ 5 px más bajo). Lo
+demás: x_foto = 1,0326·x_web − 13,4; y_foto = 1,0115·y_web − 6,5. Es decir,
+**el contenido del 4 está dibujado en la web un 3,3 % más estrecho y un 1,2 %
+más bajo** que en el real, todo de una pieza (ningún recuadro fuera de su
+sitio). Márgenes real (web), px: izq 33,5 (45,5), der 43 (52,5), arr 13,7
+(19,8), ab 5,3 (13). La 00 no sirve aquí: el 4 cae en su borde (distorsión del
+objetivo; residuos de ±5 a ±20 px, la mitad de las verticales sin pico).
+Propuesta: recolocar el contenido del 4 con esa recta (posiciones, no tamaño
+de los mandos), solo si Carlos lo da por bueno: es una sola foto.
+
+(Línea 379 del 4: falsa alarma con ±14; la cabecera tiene dos rayas a 12 px y
+se cogía la vecina. Con ±8, en su sitio.)

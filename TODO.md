@@ -64,6 +64,32 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
 
 ---
 
+## Matrices: cabeceras siempre visibles (idea de Carlos, 13-dic-2026, para otra conversación)
+
+- [ ] **Un modo «cabeceras fijas» para las matrices 5 y 6**, en el modo PiP y en
+  el de zoom. Con miles de pines cuesta seguir a qué fila y columna corresponde
+  cada uno. Al ampliar o desplazar, cuando la matriz se va de la pantalla por
+  arriba o por la izquierda, los rótulos de las columnas (arriba) y de las filas
+  (izquierda) se quedan pegados al borde visible, siempre dentro de la matriz,
+  como las cabeceras fijas de una hoja de cálculo. Activable aparte.
+  - **Viable y barato** (estimado: una sesión). Los rótulos van dibujados en el
+    fondo vectorial (`src/assets/panels/panel5_bg.svg` y `panel6_bg.svg`, a
+    trazos, sin `<text>`). Bastan dos o tres `<img>` más por matriz con ese
+    mismo SVG recortado: la franja de arriba, la de la izquierda y la esquina.
+    Se colocan solo con `transform` a
+    `max(su sitio, borde visible)`, que se recalcula al mover la vista. No hay
+    que tocar los pines. Al ser imágenes vectoriales, se ven nítidas a cualquier
+    escala.
+  - Dónde engancharlo: en el `render()` de `navigation/viewportNavigation.js`
+    (modo zoom) y en el pan/zoom de la PiP de `ui/pipManager.js`
+    (`updatePipScale` y el desplazamiento). Los límites de las franjas, medidos
+    sobre el SVG, desde el marco de la matriz (`ui.box` del blueprint).
+  - A decidir al hacerlo: las franjas tapan los pines que quedan debajo (con
+    fondo opaco) y no dejan tocarlos; y de regalo se puede iluminar en ellas la
+    fila y la columna del pin bajo el dedo o el puntero.
+
+---
+
 ## Octave Filter Bank (placa PC-22, D100-22C1)
 
 #### ✅ COMPLETADO

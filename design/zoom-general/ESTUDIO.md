@@ -289,3 +289,63 @@ Notas para hacerlo (sin comprobar):
 - En la vista general con perspectiva, ¿se manejan los mandos o un toque
   acerca el panel? Ver lo decidido el 12-dic en `module_research/mueble/estudio.md`
   (el mueble en perspectiva solo se mira) y proponerlo.
+
+## Hecho (13-dic-2026, noche): modo zoom por defecto y el aplanado
+
+Puntos 2 y 3 de lo decidido (commit `5786bdc0`):
+
+- **Por defecto, el modo zoom** (`MODO_TRABAJO_POR_DEFECTO = 'zoom'`): solo
+  cambia para quien no ha elegido nada; lo guardado se respeta.
+- **El aplanado** (`muebleState`: `getAplanado`, `setAplanado`,
+  `isMueblePlano`, evento `synth:aplanadoChange`, en memoria): 0 = la
+  perspectiva y la luz de Ajustes, 1 = plano (0°, regleta de frente, luz al
+  100 %). Lo pone la navegación según la escala, con
+  `aplanadoDeEscala(escala / escala de encaje)`: perspectiva hasta 1,04 veces
+  la escala de encaje (el encaje se redondea a una rejilla y queda hasta un 4 %
+  por encima), plano desde 1,6, con una curva suave (smoothstep) entre medias.
+  «Animado» = sigue al gesto: pellizco, rueda, teclado y las animaciones del
+  doble toque y de volver a la vista general. Lo elegido, y por qué: ligado a la
+  escala, el aplanado es reversible y el usuario lo controla con el dedo; con
+  una animación por tiempo al cruzar un umbral, el mueble se movería solo bajo
+  el dedo. Se puede afinar con los dos números de `aplanadoDeEscala`.
+- **El punto bajo el dedo no salta**: el armario no se mueve (el margen de los
+  lados queda fijo en el de la perspectiva) y, en el pupitre y el reposabrazos,
+  `trasladarPunto` lleva el punto de una inclinación a la otra; la navegación
+  corrige el desplazamiento en `adjustOffsetsForZoom`, por donde pasan todos los
+  zooms. Medido con `probar_aplanado.mjs` (una marca de 4 px en la matriz 5,
+  ampliando con Ctrl+rueda sobre ella): se separa del puntero menos de 3 px
+  (Chromium) y de 4,5 px (Firefox) a la escala de partida; en Firefox casi todo
+  viene de su zoom de rueda, porque sigue igual una vez plano.
+- **Encaje**: la escala mínima es la del mueble en perspectiva; la caja de la
+  vista, la del plano (más alto), para no cambiarla en cada fotograma.
+- **En perspectiva los paneles solo se miran** (clase `mueble-en-perspectiva`,
+  como en el mueble del modo PiP, decidido el 12-dic): un arrastre desplaza y
+  el doble toque acerca el panel, que llega ya plano (su destino se calcula con
+  el mueble plano). Planos, se manejan.
+- **Piezas**: el armario plano se funde con opacidad sobre el hundido (el que
+  no se ve, `visibility: hidden`); el fondo SVG del pupitre lleva la misma
+  perspectiva que sus paneles vivos; cada fotograma del aplanado solo rehace la
+  hoja `#muebleEstilo`, nada del lienzo de instantáneas.
+
+Capturas: `capturas/aplanado-*.jpg`.
+
+### Falta (para la siguiente conversación)
+
+1. **Botón en la barra rápida** (punto 1), en `.mobile-quickbar__fixed` junto
+   al del sonido, visible sin desplegar. Nombres propuestos: **«Zoom»** y
+   **«Ventanas»** (cortos, y cada uno dice lo que hace). El icono, el del modo
+   en que se está, como el del sonido: lupa (`ti-zoom-in`, hay que añadirlo a
+   `ui-sprite.svg`) y `ti-picture-in-picture`; el tooltip, la acción
+   («Pasar al modo Ventanas»). En Ajustes, las etiquetas a «Zoom» / «Ventanas»
+   (quitar el «recomendado» de Ventanas) y la descripción con el aplanado.
+   Claves nuevas en `translations.yaml` + `npm run build:i18n` (o lo que use el
+   repo para `locales/*.js`), en los 7 idiomas. Test del botón.
+2. **Medir** con `VISTAS=zoom WEB=src node scripts/perf/comparar-vistas.mjs`
+   y comparar con `perf/base-antes.txt` (Chromium 45,9 / Firefox 14,3 fps al
+   acercar; al alejar desde ×6, 8,8 / 27,7). Ojo con Firefox al cruzar el
+   aplanado (3D del pupitre mientras dura).
+3. `npm run build:web:test`, commit «docs: web compilada con…», push y
+   comprobar que GitHub Pages sirve la versión nueva.
+4. Coordinación: la conversación de las cabeceras de las matrices
+   (`cabecerasMatriz.js`) va a mover sus franjas en la vista general solo con
+   `isMueblePlano()` y a recolocarlas con `synth:aplanadoChange`.

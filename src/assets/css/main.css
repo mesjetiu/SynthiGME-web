@@ -2187,6 +2187,15 @@ body.vista-mueble #viewportInner > .panel {
   transition: none;
 }
 
+/* El pupitre pintado en su lienzo (ui/pupitreCanvas.js): los paneles vivos del
+   pupitre quedan en su sitio, con la perspectiva, solo para el toque. Ni se ven
+   ni se pinta o recorre su contenido. Sin la clase (navegador sin
+   content-visibility), se ven ellos, encima de la textura. */
+body.vista-mueble.pupitre-en-lienzo #viewportInner > :is(#panel-5, #panel-6, #panel-output) {
+  opacity: 0;
+  content-visibility: hidden;
+}
+
 /* Los mandos y pines se ven con su estado, pero no responden */
 body.vista-mueble #viewportInner > .panel * {
   pointer-events: none !important;

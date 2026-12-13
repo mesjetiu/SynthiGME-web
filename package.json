@@ -32,7 +32,8 @@
     "release:patch": "node scripts/run-tests.mjs --require-pass && node scripts/release/pre.mjs && npm version patch --message \"release: Synthi GME v%s\" && node scripts/release/post.mjs",
     "release:minor": "node scripts/run-tests.mjs --require-pass && node scripts/release/pre.mjs && npm version minor --message \"release: Synthi GME v%s\" && node scripts/release/post.mjs",
     "release:major": "node scripts/run-tests.mjs --require-pass && node scripts/release/pre.mjs && npm version major --message \"release: Synthi GME v%s\" && node scripts/release/post.mjs",
-    "postversion": "printf '\nRecuerda ejecutar git push origin main && git push origin --tags\n'"
+    "postversion": "printf '\nRecuerda ejecutar git push origin main && git push origin --tags\n'",
+    "visual:pupitre": "node tests/visual/pupitre-lienzo.mjs"
   },
   "repository": {
     "type": "git",

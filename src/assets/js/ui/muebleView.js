@@ -10,14 +10,16 @@
  * - Tocar el hueco de un panel desplegado lo vuelve a guardar.
  *
  * Los paneles son los mismos nodos de siempre: no se duplica nada. Aquí solo
- * se añaden las tres piezas del mueble como <img> de SVG (no suman nodos a la
- * página) y una hoja de estilos con el sitio y la perspectiva de cada panel,
- * calculada en utils/muebleGeometry.js.
+ * se añaden las piezas del mueble (el armario y el reposabrazos como <img> de
+ * SVG; el pupitre, un <canvas> con la textura de las fotos y los tres paneles
+ * pintados encima: ui/pupitreCanvas.js) y una hoja de estilos con el sitio y la
+ * perspectiva de cada panel, calculada en utils/muebleGeometry.js.
  */
 
 import { calcularMueble, cssDelMueble } from '../utils/muebleGeometry.js';
 import { getInclinacionPupitre, isVistaMueble } from '../utils/muebleState.js';
 import { crearDetectorToque } from '../utils/toqueSimple.js';
+import { crearLienzoPupitre, TEXTURA_PUPITRE } from './pupitreCanvas.js';
 import { openPip, closePip, isPipped } from './pipManager.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -25,7 +27,7 @@ const log = createLogger('MuebleView');
 
 const PIEZAS = [
   ['armario', './assets/panels/mueble_armario.svg'],
-  ['pupitre', './assets/panels/mueble_pupitre_foto.webp'],
+  ['pupitre', TEXTURA_PUPITRE],
   ['reposabrazos', './assets/panels/mueble_reposabrazos.svg']
 ];
 
@@ -36,6 +38,7 @@ let inner = null;
 let hojaEstilo = null;
 let geometria = null;
 let pausaHasta = 0;
+let lienzo = null;
 
 /** El panel al que corresponde un elemento del mueble (el panel o su hueco), o null. */
 export function panelDelMueble(el) {
@@ -54,11 +57,20 @@ function aplicar() {
   geometria = calcularMueble({ inclinacion: getInclinacionPupitre() });
   hojaEstilo.textContent = cssDelMueble(geometria);
   document.body.style.setProperty('--inclinacion-pupitre', `${geometria.inclinacion}deg`);
+  lienzo?.actualizar();
 }
 
 function crearPiezas() {
   const frag = document.createDocumentFragment();
   for (const [nombre, url] of PIEZAS) {
+    // El pupitre, en un lienzo con los paneles pintados (si se puede; si no, la textura sola)
+    if (nombre === 'pupitre') {
+      lienzo = crearLienzoPupitre({ inner, activo: isVistaMueble });
+      if (lienzo) {
+        frag.appendChild(lienzo.canvas);
+        continue;
+      }
+    }
     const img = document.createElement('img');
     img.className = `mueble-pieza mueble-${nombre}`;
     img.src = url;
@@ -126,4 +138,9 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
 
 export function getGeometriaMueble() {
   return geometria;
+}
+
+/** El lienzo del pupitre (para medir y para las pruebas), o null. */
+export function getLienzoPupitre() {
+  return lienzo;
 }

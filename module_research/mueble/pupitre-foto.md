@@ -1193,3 +1193,74 @@ para el paso 2 (`pupitreCanvas.js`), del inventario del DOM en Chromium
   textura, de fondo, y cada panel en `pupitreEnUnidades().huecos` (el 7, a su
   `escala` 0,925). Los paneles vivos, transparentes y con
   `content-visibility: hidden`, solo para el toque.
+
+#### Paso 2: el lienzo (13-dic-2026, octava conversación)
+
+No quedaba ninguna decisión de diseño abierta (lo de «Decidido: cómo se monta»
+y el relevo lo cerraban todo), así que no se le preguntó a Carlos antes.
+
+Hecho: `src/assets/js/ui/pupitreCanvas.js` y su enganche en `muebleView.js`
+(la pieza `pupitre` es ahora un `<canvas class="mueble-pieza mueble-pupitre">`
+de 3454 × 943 px, que `cssDelMueble` coloca e inclina como a la WebP; si el
+navegador no da un contexto 2D, vuelve la `<img>` de la textura). El lienzo:
+
+- **Fondo**: la textura de las fotos, ampliada × 1,2 (1 px = 1 unidad de
+  matriz en la WebP; el lienzo, 1,2 px por unidad, lo decidido).
+- **Cada panel**, en su hueco de `pupitreEnUnidades().huecos` (el 7 a 0,925),
+  por el **pintor genérico**: recorre el DOM vivo y pinta cajas (color,
+  `background-image` de url y de degradados lineales y radiales, borde,
+  radios, sombras de fuera y de dentro), `<img>`, `<canvas>`, texto,
+  `::before`/`::after` y el asa de los `<input type=range>` (por su valor;
+  la imagen y el tamaño del asa, en la tabla `ASAS_RANGO`, porque el
+  `::-webkit-slider-thumb` no se puede leer). Posiciones: `offsetLeft/Top` +
+  `clientLeft/Top` del `offsetParent`, compuestas con la transformación de
+  cada antepasado (`translate`/`rotate`/`scale` sueltos y `transform`, con su
+  `transform-origin`). Orden entre hermanos: z negativo, en flujo,
+  posicionados, z positivo.
+- **Comprobado en los dos navegadores**: un elemento transformado es
+  `offsetParent` de sus hijos (Chromium y Firefox), y dentro de un panel con
+  `content-visibility: hidden` `offsetLeft`/`getComputedStyle` dan cifras
+  buenas (fuerzan el layout del contenido saltado: la primera lectura de todo
+  el panel 7, 38 ms en Chromium; las siguientes, 3).
+- **SVG en línea** (el fondo del panel 7, 56 KB, 51 `<text>`): se pasa a
+  imagen una vez (y otra si el MutationObserver ve un cambio dentro), con las
+  `@font-face` de la página metidas dentro como `data:` (si no, salía con la
+  letra del sistema). **`<img>` de SVG sin tamaño propio** (la rejilla de las
+  matrices: `width="100%"`, sin `viewBox`): un canvas la toma de 300 × 150 y
+  salía cortada; se rehace con el tamaño de su caja (`svgSinTamano`).
+- **Repintado**: MutationObserver por panel (atributos, hijos, texto) y
+  `input`/`change`; agrupado en un `requestAnimationFrame`, como mucho cada
+  100 ms (`INTERVALO_MIN_MS`). Un panel que vuelve de la PiP se pinta en el
+  acto (en el propio callback del observador de `#viewportInner`, antes del
+  siguiente fotograma: no se ve el hueco ni uno). El cambio de `is-low-zoom`
+  repinta los tres (la rejilla de cerca o de lejos, como el DOM). Los faders
+  movidos por programa (`slider.value = …`: ni atributo ni evento) avisan
+  sombreando la propiedad `value` de esa instancia (`avisarValor`).
+  Transiciones y animaciones finitas en curso: un repintado al acabar.
+  En la vista plana, todo desconectado.
+- **CSS**: con `body.pupitre-en-lienzo`, los tres paneles del pupitre en el
+  mueble llevan `opacity: 0` y `content-visibility: hidden` (siguen
+  recibiendo el toque). Sin soporte de `content-visibility`, no se pone la
+  clase y se ven los vivos encima de la textura, como antes.
+
+Parecido con el panel vivo de frente (vista plana, 1 px CSS → 1,2 px), media de
+la diferencia por canal (0–255): **panel 5: 12,5; panel 6: 11,5; panel 7:
+7,2**. Lo que queda: en la plana el panel lleva borde y esquinas redondeadas
+(en el mueble no), y las matrices en el mueble usan la rejilla de lejos. Pintar
+los tres paneles y la textura entera: ~100 ms la primera vez, ~60–70 ms después
+(Chromium headless, casa); un panel suelto, bastante menos.
+
+Tests: `tests/ui/pupitreCanvas.test.js` (geometría, lectura de
+transformaciones, degradados, sombras y radios, SVG sin tamaño, faders por
+programa, enganche y CSS) y, en navegador, `npm run visual:pupitre`
+(`tests/visual/pupitre-lienzo.mjs`: el lienzo y los paneles ocultos, parecido
+≤ 20 con cada panel vivo, fader por programa → repinta, tocar el 5 → PiP con
+su hueco). `visual:compare`: los siete paneles, idénticos; referencia del
+mueble renovada (se ve igual; las matrices, algo más claras: la rejilla de
+lejos en el lienzo reducido). `npm test`: 5264, verde.
+
+Línea base de `perf:ui -- ambos --comprobar` con `WEB=src` antes del lienzo
+(rama en `1cf29df2`, la textura ya puesta; fps): Chromium idle 60,3, pan 58,0,
+zoom 60,1, zoom-idle 59,9, PiP 1 pan 52,3 / zoom 23,9, PiP 5 pan 59,8 / zoom
+49,6; Firefox idle 60,0, pan 59,4, zoom 59,5, zoom-idle 59,9, PiP 1 pan 53,1 /
+zoom 14,6, PiP 5 pan 55,5 / zoom 16,3. Todo por encima del mínimo.

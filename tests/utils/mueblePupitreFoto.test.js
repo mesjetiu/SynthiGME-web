@@ -46,8 +46,11 @@ describe('textura fotográfica del pupitre', () => {
   });
 
   it('es la pieza del pupitre en la vista de mueble', () => {
+    // El lienzo del pupitre (ui/pupitreCanvas.js) la pinta de fondo
+    const lienzo = readFileSync(path.join(RAIZ, 'src/assets/js/ui/pupitreCanvas.js'), 'utf8');
+    assert.match(lienzo, /TEXTURA_PUPITRE = '\.\/assets\/panels\/mueble_pupitre_foto\.webp'/);
     const vista = readFileSync(path.join(RAIZ, 'src/assets/js/ui/muebleView.js'), 'utf8');
-    assert.match(vista, /\['pupitre', '\.\/assets\/panels\/mueble_pupitre_foto\.webp'\]/);
+    assert.match(vista, /\['pupitre', TEXTURA_PUPITRE\]/);
   });
 
   it('el generador la escribe donde la busca la web', () => {

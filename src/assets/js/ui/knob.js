@@ -331,6 +331,13 @@ export class Knob {
   _setModifierVisual(state, factor = 1) {
     this._ensureModifierBadge();
     const prevState = this.modifierState;
+    // Una perilla que ya no está en la página (su PiP se cerró, se rehízo el
+    // panel) no enseña velocidad, ni el «1x» de salida: la etiqueta cuelga de
+    // body y se quedaría sola.
+    if (this.rootEl && !this.rootEl.isConnected) {
+      this._apagarIndicador();
+      return;
+    }
     
     // Para estado progresivo, verificar si el factor cambió significativamente
     if (state === 'progressive') {
@@ -410,6 +417,35 @@ export class Knob {
         this.modBadge.classList.remove('is-active');
       }
     }
+  }
+
+  /** Apaga la etiqueta de velocidad ya, sin el «1x» de salida. */
+  _apagarIndicador() {
+    this.modifierState = 'none';
+    this._pendingModState = undefined;
+    if (this._modBadgeHideTimer) {
+      clearTimeout(this._modBadgeHideTimer);
+      this._modBadgeHideTimer = null;
+    }
+    this.modBadge?.classList.remove('is-active', 'is-fast', 'is-slow');
+  }
+
+  /**
+   * La etiqueta que pidió un pointermove, en su fotograma. Solo mientras dura
+   * el arrastre: al tacto, el último pointermove y el pointerup llegan en el
+   * mismo fotograma, y la etiqueta que se pintaba después del fin del
+   * arrastre se quedaba en pantalla para siempre («1.1x» en la tablet).
+   */
+  _pintarIndicadorPendiente() {
+    if (this._pendingModState === undefined) return;
+    const estado = this._pendingModState;
+    this._pendingModState = undefined;
+    if (!this.dragging) return;
+    if (!this.rootEl.isConnected) {
+      this._apagarIndicador();
+      return;
+    }
+    this._setModifierVisual(estado, this._pendingModFactor);
   }
 
   _attach() {
@@ -493,6 +529,27 @@ export class Knob {
     // DRAG (común para ambos)
     // ─────────────────────────────────────────────────────────────────────
     let lastPointerType = 'mouse';
+
+    // El fin del arrastre, también si no llega a la perilla: si la perilla
+    // sale del documento a medio arrastre (se cierra o guarda su PiP, se
+    // rehace el panel), el navegador suelta la captura en el document y el
+    // pointerup va a otro elemento. Se escucha en el document, en captura
+    // (antes de que nadie lo pare), solo mientras dura el arrastre.
+    let dedoArrastre = null;
+    const alSoltarFuera = ev => {
+      if (ev.pointerId === dedoArrastre) end(ev);
+    };
+    const TIPOS_FIN = ['pointerup', 'pointercancel', 'lostpointercapture'];
+    const escucharFinFuera = (pointerId) => {
+      dejarDeEscucharFuera();
+      dedoArrastre = pointerId;
+      for (const t of TIPOS_FIN) document.addEventListener(t, alSoltarFuera, true);
+    };
+    const dejarDeEscucharFuera = () => {
+      if (dedoArrastre === null) return;
+      dedoArrastre = null;
+      for (const t of TIPOS_FIN) document.removeEventListener(t, alSoltarFuera, true);
+    };
     
     this.rootEl.addEventListener('pointerdown', ev => {
       if (shouldBlockInteraction(ev)) return;
@@ -557,6 +614,7 @@ export class Knob {
       // Cachear rect al inicio del drag para evitar forced layout en pointermove
       this._cachedRect = this.rootEl.getBoundingClientRect();
       this.rootEl.setPointerCapture(ev.pointerId);
+      escucharFinFuera(ev.pointerId);
       // Promover capa GPU solo durante drag (evita exceder presupuesto will-change en Firefox)
       const rotEl = this._getRotatingEl();
       if (rotEl) rotEl.style.willChange = 'transform';
@@ -591,6 +649,7 @@ export class Knob {
       if (shouldBlockInteraction(ev)) {
         // Gesto de navegación detectado durante drag táctil: cancelar drag
         this.dragging = false;
+        dejarDeEscucharFuera();
         this._setModifierVisual('none');
         this._hideTooltip();
         try { this.rootEl.releasePointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
@@ -659,10 +718,7 @@ export class Knob {
         if (this._pendingModState !== undefined && !this._rafId) {
           this._rafId = requestAnimationFrame(() => {
             this._rafId = null;
-            if (this._pendingModState !== undefined) {
-              this._setModifierVisual(this._pendingModState, this._pendingModFactor);
-              this._pendingModState = undefined;
-            }
+            this._pintarIndicadorPendiente();
           });
         }
         return;
@@ -674,10 +730,7 @@ export class Knob {
         this._rafId = requestAnimationFrame(() => {
           this._rafId = null;
           // Actualizar badge visual en el RAF (no en pointermove)
-          if (this._pendingModState !== undefined) {
-            this._setModifierVisual(this._pendingModState, this._pendingModFactor);
-            this._pendingModState = undefined;
-          }
+          this._pintarIndicadorPendiente();
           if (this._pendingValue !== null && this._pendingValue !== this.value) {
             this.value = this._pendingValue;
             this._pendingValue = null;
@@ -692,7 +745,9 @@ export class Knob {
     const end = ev => {
       if (!this.dragging) return;
       this.dragging = false;
+      dejarDeEscucharFuera();
       this._cachedRect = null;
+      this._pendingModState = undefined;
       this._setModifierVisual('none');
       // Liberar capa GPU al terminar drag
       const rotEl = this._getRotatingEl();
@@ -729,6 +784,9 @@ export class Knob {
 
     this.rootEl.addEventListener('pointerup', end);
     this.rootEl.addEventListener('pointercancel', end);
+    // Perder la captura también termina el arrastre (otro elemento la toma,
+    // el navegador se lleva el gesto).
+    this.rootEl.addEventListener('lostpointercapture', end);
   }
 
   /**

@@ -559,6 +559,106 @@ describe('Knob - Indicador de modificadores (badge)', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+// TESTS: la etiqueta de velocidad se apaga al terminar el arrastre, termine
+// como termine (tablet, 13-dic-2026: «1.1x» fija en pantalla para siempre)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe('Knob - La etiqueta de velocidad no se queda encendida', () => {
+  let container, knobEl;
+  const fotograma = () => new Promise((r) => setTimeout(r, 5));
+
+  /** Evento de puntero de un dedo (jsdom no trae PointerEvent). */
+  const puntero = (tipo, x, y, extra = {}) => {
+    const ev = new window.MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons: tipo === 'pointerup' ? 0 : 1 });
+    Object.defineProperty(ev, 'pointerId', { value: extra.pointerId ?? 7 });
+    Object.defineProperty(ev, 'pointerType', { value: 'touch' });
+    return ev;
+  };
+
+  /** Perilla con el dedo puesto y arrastrada un poco a la derecha (1.1x), ya pintada. */
+  async function arrastrada() {
+    const knob = new Knob(knobEl, { min: 0, max: 1, initial: 0.5 });
+    knobEl.setPointerCapture = () => {};
+    knobEl.releasePointerCapture = () => {};
+    knobEl.dispatchEvent(puntero('pointerdown', 100, 100));
+    knobEl.dispatchEvent(puntero('pointermove', 108, 80));
+    await fotograma();
+    assert.equal(knob.modBadge.textContent, '1.1x');
+    assert.ok(knob.modBadge.classList.contains('is-active'));
+    return knob;
+  }
+  const encendida = (knob) => knob.modBadge.classList.contains('is-active');
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    knobEl = document.createElement('div');
+    knobEl.className = 'knob';
+    knobEl.appendChild(document.createElement('div')).className = 'knob-inner';
+    container.appendChild(knobEl);
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    document.querySelectorAll('.knob-mod-badge').forEach(el => el.remove());
+    container.remove();
+  });
+
+  it('el último movimiento y el soltar en el mismo fotograma: se apaga', async () => {
+    const knob = await arrastrada();
+    knobEl.dispatchEvent(puntero('pointermove', 110, 70));
+    knobEl.dispatchEvent(puntero('pointerup', 110, 70));
+    await fotograma();
+    assert.equal(knob.modifierState, 'none');
+    assert.equal(knob.modBadge.textContent, '1x', 'el «1x» de salida, no la velocidad');
+    knob.modBadgeNeutralDuration = 0;
+    knob._setModifierVisual('progressive', 1.5);
+    knob._setModifierVisual('none');
+    await fotograma();
+    assert.equal(encendida(knob), false);
+  });
+
+  it('perder la captura del puntero termina el arrastre', async () => {
+    const knob = await arrastrada();
+    knobEl.dispatchEvent(puntero('lostpointercapture', 108, 80));
+    assert.equal(knob.dragging, false);
+    assert.equal(knob.modifierState, 'none');
+  });
+
+  it('el pointerup fuera de la perilla también la apaga', async () => {
+    const knob = await arrastrada();
+    document.body.dispatchEvent(puntero('pointerup', 300, 300));
+    assert.equal(knob.dragging, false);
+    assert.equal(knob.modifierState, 'none');
+  });
+
+  it('un pointerup de otro dedo no termina el arrastre', async () => {
+    const knob = await arrastrada();
+    document.body.dispatchEvent(puntero('pointerup', 300, 300, { pointerId: 99 }));
+    assert.equal(knob.dragging, true);
+  });
+
+  it('si la perilla sale del documento a medio arrastre, la etiqueta se apaga ya', async () => {
+    const knob = await arrastrada();
+    knobEl.dispatchEvent(puntero('pointermove', 112, 60));
+    container.remove();                 // se cierra su PiP
+    await fotograma();                  // el fotograma pendiente no la enciende
+    assert.equal(encendida(knob), false);
+    document.dispatchEvent(puntero('lostpointercapture', 0, 0));  // el navegador suelta la captura en document
+    assert.equal(knob.dragging, false);
+    assert.equal(encendida(knob), false, 'sin «1x» de salida suelto en la pantalla');
+    document.body.appendChild(container);  // para el afterEach
+  });
+
+  it('terminado el arrastre, deja de escuchar en el document', async () => {
+    const knob = await arrastrada();
+    knobEl.dispatchEvent(puntero('pointerup', 108, 80));
+    knob.dragging = true;               // si siguiera escuchando, este pointerup la terminaría
+    document.body.dispatchEvent(puntero('pointerup', 0, 0));
+    assert.equal(knob.dragging, true);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
 // TESTS: Auto-hide de tooltip táctil
 // ═══════════════════════════════════════════════════════════════════════════
 

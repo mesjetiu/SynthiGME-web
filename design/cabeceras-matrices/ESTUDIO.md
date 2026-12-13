@@ -27,9 +27,11 @@ siempre visibles». Hecho el mismo día. Código: `src/assets/js/ui/cabecerasMat
   último tocado con el dedo) se iluminan en ámbar sobre los rótulos. Va **con el
   modo puesto y sin él**: sin el modo se ve sobre los rótulos en su sitio, y
   ayuda igual al pasar por la matriz sin zoom. Se apaga al salir de la rejilla.
-  Y, más suave, **a lo largo de toda la rejilla** (Carlos, 13-dic-2026): la
-  columna y la fila enteras del pin, para ver la coordenada completa; con el
-  modo puesto, las franjas la tapan donde están.
+  Y, más suave, **por la rejilla, en ángulo** (Carlos, 13-dic-2026): la
+  columna del pin desde las cabeceras de arriba hasta él y su fila desde las de
+  la izquierda hasta él, para ver la coordenada completa. Primero se probó la
+  cruz entera, que cruzaba toda la matriz; Carlos la prefirió en ángulo, solo
+  hacia los rótulos. Con el modo puesto, las franjas la tapan donde están.
 
 ## Cómo está hecho
 

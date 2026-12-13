@@ -156,9 +156,12 @@ async function probarLuz(page, panelId, r, nombreCaptura) {
     pin.x > luz.columna.left && pin.x < luz.columna.right, { pinX: pin.x, columna: [luz.columna.left, luz.columna.right] });
   comprobar(r, 'la luz de la fila cae en la fila del pin',
     pin.y > luz.fila.top && pin.y < luz.fila.bottom, { pinY: pin.y, fila: [luz.fila.top, luz.fila.bottom] });
-  comprobar(r, 'la cruz cruza el pin: su columna y su fila enteras',
+  // En ángulo: la columna baja hasta el pin y la fila llega hasta él, sin pasarse
+  const paso = luz.columna.right - luz.columna.left;
+  comprobar(r, 'la luz llega en ángulo de las cabeceras al pin, sin pasar de él',
     pin.x > luz.cruzColumna.left && pin.x < luz.cruzColumna.right && pin.y > luz.cruzFila.top && pin.y < luz.cruzFila.bottom
-    && luz.cruzColumna.bottom > pin.y + 200 && luz.cruzFila.right > pin.x + 200,
+    && Math.abs(luz.cruzColumna.bottom - (pin.y + (luz.fila.bottom - luz.fila.top) / 2)) < 2
+    && Math.abs(luz.cruzFila.right - (pin.x - paso / 2)) < 2,
     { cruzColumna: luz.cruzColumna, cruzFila: luz.cruzFila });
   await page.screenshot({ path: path.join(SALIDA, `${nombreCaptura}.jpg`), type: 'jpeg', quality: 80 });
   // Fuera de la rejilla, la luz se apaga

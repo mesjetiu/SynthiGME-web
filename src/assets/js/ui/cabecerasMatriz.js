@@ -17,8 +17,8 @@
  * (decidido por Carlos, 13-dic-2026).
  *
  * Además, con el modo puesto o sin él, se iluminan la fila y la columna del
- * pin que está bajo el puntero o el dedo: en las franjas y a lo largo de
- * toda la rejilla, para ver la coordenada completa.
+ * pin que está bajo el puntero o el dedo: en las franjas y, por la rejilla,
+ * en ángulo desde las cabeceras hasta el pin.
  *
  * @module ui/cabecerasMatriz
  */
@@ -150,18 +150,14 @@ export class CabecerasMatriz {
     const host = document.createElement('div');
     host.className = 'matriz-cabeceras';
     host.setAttribute('aria-hidden', 'true');
-    // La luz a lo largo de la rejilla: la columna y la fila enteras del pin,
-    // para ver la coordenada completa. Van antes que las franjas: con el modo
-    // puesto, las franjas las tapan donde están.
-    const { arriba: fa, izquierda: fi } = this.geo;
+    // La luz por la rejilla, en ángulo: la columna del pin desde las
+    // cabeceras de arriba hasta él y su fila desde las de la izquierda hasta
+    // él (no la cruz entera: Carlos, 13-dic-2026). Van antes que las franjas:
+    // con el modo puesto, las franjas las tapan donde están.
     this.cruzColumna = document.createElement('div');
     this.cruzColumna.className = 'matriz-cabeceras__cruz matriz-cabeceras__cruz--columna';
-    this.cruzColumna.style.top = `${fi.y}px`;
-    this.cruzColumna.style.height = `${fi.h}px`;
     this.cruzFila = document.createElement('div');
     this.cruzFila.className = 'matriz-cabeceras__cruz matriz-cabeceras__cruz--fila';
-    this.cruzFila.style.left = `${fa.x}px`;
-    this.cruzFila.style.width = `${fa.w}px`;
     host.appendChild(this.cruzColumna);
     host.appendChild(this.cruzFila);
     this.franjas = {};
@@ -342,10 +338,16 @@ export class CabecerasMatriz {
     this.luzColumna.style.width = `${celda.w}px`;
     this.luzFila.style.top = `${celda.y - izquierda.y}px`;
     this.luzFila.style.height = `${celda.h}px`;
+    // El ángulo: la columna baja hasta la celda del pin (incluida) y la fila
+    // llega hasta ella (sin incluirla, para no iluminarla dos veces).
     this.cruzColumna.style.left = `${celda.x}px`;
     this.cruzColumna.style.width = `${celda.w}px`;
+    this.cruzColumna.style.top = `${izquierda.y}px`;
+    this.cruzColumna.style.height = `${Math.max(0, celda.y + celda.h - izquierda.y)}px`;
     this.cruzFila.style.top = `${celda.y}px`;
     this.cruzFila.style.height = `${celda.h}px`;
+    this.cruzFila.style.left = `${arriba.x}px`;
+    this.cruzFila.style.width = `${Math.max(0, celda.x - arriba.x)}px`;
     this.host.classList.add('is-iluminada');
   }
 }

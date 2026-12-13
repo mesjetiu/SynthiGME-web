@@ -332,10 +332,13 @@ describe('Matriz ligera: el puntero', () => {
 
   it('data-prevent-pan solo sobre un pin usable, como antes el botón', () => {
     const { capa } = montar();
-    capa.dispatchEvent(eventoEn('pointerdown', ...centro(0, 0), { pointerType: 'touch' }));
+    capa.dispatchEvent(eventoEn('pointerdown', ...centro(0, 0), { pointerType: 'mouse' }));
     assert.equal(capa.dataset.preventPan, 'true');
+    capa.dispatchEvent(eventoEn('pointerdown', 0.5, 0.5, { pointerType: 'mouse' }));
+    assert.equal(capa.dataset.preventPan, undefined, 'con ratón, el hueco entre pines no');
+    // Al tacto, toda la celda: el ajuste de toque llevaba el dedo al botón de su celda
     capa.dispatchEvent(eventoEn('pointerdown', 0.5, 0.5, { pointerType: 'touch' }));
-    assert.equal(capa.dataset.preventPan, undefined);
+    assert.equal(capa.dataset.preventPan, 'true');
     capa.dispatchEvent(eventoEn('pointerdown', ...centro(4, 0), { pointerType: 'touch' }));
     assert.equal(capa.dataset.preventPan, undefined, 'un inactivo no frena el gesto');
   });
@@ -350,6 +353,68 @@ describe('Matriz ligera: el puntero', () => {
     capa.dispatchEvent(new window.Event('touchend', { bubbles: true }));  // sin pulsación larga
     assert.ok(btn);
     assert.deepEqual([btn.dataset.row, btn.dataset.col], ['2', '1']);
+  });
+
+  // Tablet (13-dic-2026): Chrome lleva el toque al botón más cercano bajo el
+  // dedo (ajuste de toque), y en la matriz ligera los botones son los pines
+  // puestos. Tocar junto a uno conectado enseñaba su tooltip y el segundo
+  // toque lo desconectaba: el pin que se quería no se ponía casi nunca.
+  describe('un toque que Chrome lleva a un pin vecino ya puesto', () => {
+    /** La capa ocupa en pantalla su tamaño por `escala`, desde (dx, dy), como en una PiP. */
+    const enPantalla = (capa, escala, dx = 100, dy = 50) => {
+      Object.defineProperty(capa, 'offsetWidth', { configurable: true, value: 60 });
+      Object.defineProperty(capa, 'offsetHeight', { configurable: true, value: 72 });
+      capa.getBoundingClientRect = () => ({ left: dx, top: dy, width: 60 * escala, height: 72 * escala, x: dx, y: dy });
+      return (x, y) => [dx + x * escala, dy + y * escala];
+    };
+    /** Evento de toque sobre un elemento, con el punto del dedo en pantalla. */
+    const toqueSobre = (el, tipo, [clientX, clientY]) => {
+      const ev = new window.MouseEvent(tipo, { bubbles: true, cancelable: true, clientX, clientY });
+      Object.defineProperty(ev, 'pointerType', { value: 'touch' });
+      el.dispatchEvent(ev);
+      return ev;
+    };
+
+    it('el clic va al pin bajo el dedo, no al vecino (y no lo desconecta)', () => {
+      const { m, capa, toggles } = montar();
+      const pantalla = enPantalla(capa, 0.67);
+      capa.dispatchEvent(eventoEn('click', ...centro(1, 1)));
+      const vecino = m.getPinElement(1, 1);
+      assert.ok(vecino.classList.contains('active'));
+      toggles.length = 0;
+      // El dedo en la celda (2, 2), el evento en el botón de (1, 1)
+      toqueSobre(vecino, 'pointerdown', pantalla(2 * CELDA + 3, 2 * CELDA + 3));
+      toqueSobre(vecino, 'click', pantalla(2 * CELDA + 3, 2 * CELDA + 3));
+      assert.deepEqual(toggles.map((t) => [t.r, t.c, t.activo]), [[2, 2, true]]);
+      assert.ok(vecino.classList.contains('active'), 'el vecino sigue puesto');
+    });
+
+    it('pinFromEvent (tooltip, resaltado) da el pin del dedo, también en un TouchEvent', () => {
+      const { m, capa } = montar();
+      const pantalla = enPantalla(capa, 2);
+      capa.dispatchEvent(eventoEn('click', ...centro(0, 0)));
+      const vecino = m.getPinElement(0, 0);
+      const punto = pantalla(CELDA + 1, CELDA + 11);  // esquina de la celda (1, 1)
+      const abajo = toqueSobre(vecino, 'pointerdown', punto);
+      assert.deepEqual([pinFromEvent(abajo).dataset.row, pinFromEvent(abajo).dataset.col], ['1', '1']);
+      const toque = new window.Event('touchstart', { bubbles: true });
+      Object.defineProperty(toque, 'touches', { value: [{ clientX: punto[0], clientY: punto[1] }] });
+      vecino.dispatchEvent(toque);
+      const btn = pinFromEvent(toque);
+      vecino.dispatchEvent(new window.Event('touchend', { bubbles: true }));  // sin pulsación larga
+      assert.deepEqual([btn.dataset.row, btn.dataset.col], ['1', '1']);
+      assert.equal(capa.dataset.preventPan, 'true', 'y el gesto de la PiP no se lo lleva');
+    });
+
+    it('con ratón, el botón bajo el puntero sigue siendo el pin', () => {
+      const { m, capa } = montar();
+      enPantalla(capa, 1);
+      capa.dispatchEvent(eventoEn('click', ...centro(1, 1)));
+      const btn = m.getPinElement(1, 1);
+      const ev = new window.MouseEvent('click', { bubbles: true, clientX: 999, clientY: 999 });
+      btn.dispatchEvent(ev);
+      assert.equal(btn.classList.contains('active'), false, 'el clic en el botón lo quita');
+    });
   });
 
   it('pinFromEvent: el botón si el evento cae en uno; nada fuera de la matriz', () => {

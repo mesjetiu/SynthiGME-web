@@ -103,12 +103,22 @@ let escuchaGlobal = false;
 export function pinFromEvent(ev, opts) {
   const t = ev?.target;
   if (!t || typeof t.closest !== 'function') return null;
-  const btn = t.closest('button.pin-btn');
-  if (btn) return btn;
   const capa = t.closest('.matrix-pines');
   const m = capa ? REGISTRO.get(capa) : null;
-  return m ? m._pinFromEvent(ev, opts) : null;
+  if (m) return m._pinFromEvent(ev, opts);
+  return t.closest('button.pin-btn');
 }
+
+/**
+ * ¿Es un toque? Un PointerEvent de dedo o lápiz, o un TouchEvent.
+ *
+ * Al tacto, el elemento del evento no dice qué pin se ha tocado: Chrome lleva
+ * el toque al botón más cercano que quepa bajo el dedo (ajuste de toque, en el
+ * pointerdown, los touch* y el click), y en la matriz ligera los únicos
+ * botones son los pines puestos. Tocar al lado de un pin conectado daba en él.
+ * Las coordenadas, en cambio, son las del dedo.
+ */
+const esToque = (ev) => esTactil(ev) || (!!ev && 'touches' in ev);
 
 /**
  * Crea al vuelo pines al azar de todas las matrices montadas (para quien
@@ -135,7 +145,9 @@ function escucharPunteroGlobal() {
   escuchaGlobal = true;
   const alPuntero = (ev) => {
     const t = ev.target;
-    const capa = t?.classList?.contains('matrix-pines') ? t : null;
+    let capa = t?.classList?.contains('matrix-pines') ? t : null;
+    // Al tacto, también si Chrome ha llevado el toque a un botón de la capa (ver esToque).
+    if (!capa && esTactil(ev)) capa = t?.closest?.('.matrix-pines') ?? null;
     const m = capa ? REGISTRO.get(capa) : null;
     if (matrizConSonda && matrizConSonda !== m) {
       // Fuera de la rejilla. Si es sobre el propio pin, la sonda sigue.
@@ -609,21 +621,42 @@ export class LargeMatrix {
     const t = ev?.target;
     if (!t) return null;
     const btn = typeof t.closest === 'function' ? t.closest('button.pin-btn') : null;
-    if (btn) return this.table?.contains?.(btn) ? btn : null;
-    if (!this._capa || t !== this._capa) return null;
-    let x, y;
-    if (typeof ev.offsetX === 'number' && !('touches' in ev)) {
-      x = ev.offsetX;
-      y = ev.offsetY;
-    } else if (this._ultimoPuntero) {
+    if (btn && !this.table?.contains?.(btn)) return null;
+    const toque = esToque(ev);
+    // Con ratón, el botón es el pin. Al tacto, el botón puede ser un vecino
+    // (ver esToque): manda el punto del dedo, y toda la celda cuenta.
+    if (btn && !toque) return btn;
+    if (!this._capa || (t !== this._capa && !btn)) return null;
+    let punto;
+    if ('touches' in ev) {
       // Los TouchEvent no traen offsetX: el pointerdown que los precede, sí.
-      ({ x, y } = this._ultimoPuntero);
+      punto = this._ultimoPuntero;
     } else {
-      return null;
+      punto = this._puntoEnCapa(ev);
     }
-    const celda = this._celdaEn(x, y, tactil);
+    if (!punto) return btn;
+    const celda = this._celdaEn(punto.x, punto.y, tactil || toque);
     if (!celda || this._esOculto(celda.r, celda.c)) return null;
     return this.getPinElement(celda.r, celda.c);
+  }
+
+  /**
+   * El punto de un evento en px de la matriz, sin escalar. Sobre la capa, su
+   * offsetX; sobre un botón (un toque llevado a él), desde clientX con la
+   * caja de la capa, que las PiP y la vista escalan.
+   * @private
+   */
+  _puntoEnCapa(ev) {
+    if (ev.target === this._capa && typeof ev.offsetX === 'number') return { x: ev.offsetX, y: ev.offsetY };
+    if (!Number.isFinite(ev.clientX) || !Number.isFinite(ev.clientY)) return null;
+    const caja = this._capa.getBoundingClientRect();
+    const ancho = this._capa.offsetWidth;
+    const alto = this._capa.offsetHeight;
+    if (!(caja.width > 0) || !(caja.height > 0) || !(ancho > 0) || !(alto > 0)) return null;
+    return {
+      x: (ev.clientX - caja.left) * ancho / caja.width,
+      y: (ev.clientY - caja.top) * alto / caja.height
+    };
   }
 
   /**
@@ -634,11 +667,14 @@ export class LargeMatrix {
    * @private
    */
   _alPuntero(ev) {
-    const x = ev.offsetX;
-    const y = ev.offsetY;
     const tactil = esTactil(ev);
+    const punto = this._puntoEnCapa(ev);
+    const x = punto?.x;
+    const y = punto?.y;
     this._ultimoPuntero = { x, y, tactil };
-    const celda = this._celdaEn(x, y, false);
+    // Al tacto, toda la celda es el pin: el botón de antes lo era, porque el
+    // ajuste de toque de Chrome llevaba el dedo a él (ver esToque).
+    const celda = this._celdaEn(x, y, tactil);
     const usable = !!celda && this._esUsable(celda.r, celda.c);
     if (usable) this._capa.dataset.preventPan = 'true';
     else delete this._capa.dataset.preventPan;

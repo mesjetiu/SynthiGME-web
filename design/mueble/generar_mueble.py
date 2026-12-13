@@ -88,7 +88,7 @@ REPOSA = PR['reposabrazos']
 MADERA = '#5b2f1e'
 MADERA_CLARA = '#7a4229'
 MADERA_OSCURA = '#3b1d13'
-NEGRO = '#161413'
+NEGRO = '#1e1e20'  # neutro, como el de la foto (los negros de allí no tiran a marrón)
 HUECO = '#0b0a0a'
 CREMA = '#e9e4d8'
 PLACA = '#e8e4e0'  # la de los paneles (--synthi-bg-color)
@@ -141,8 +141,8 @@ def defs_madera():
         '<stop offset="1" stop-color="#000000" stop-opacity="0.5"/></linearGradient>',
         # Canal de aluminio negro
         '<linearGradient id="canal" x1="0" y1="0" x2="1" y2="0">'
-        '<stop offset="0" stop-color="#0d0c0c"/><stop offset="0.5" stop-color="#262322"/>'
-        '<stop offset="1" stop-color="#0d0c0c"/></linearGradient>',
+        '<stop offset="0" stop-color="#121213"/><stop offset="0.5" stop-color="#2c2c2e"/>'
+        '<stop offset="1" stop-color="#121213"/></linearGradient>',
         '<radialGradient id="tornillo" cx="0.35" cy="0.35" r="0.7">'
         '<stop offset="0" stop-color="#eeeeee"/><stop offset="0.6" stop-color="#8a8a8a"/>'
         '<stop offset="1" stop-color="#444444"/></radialGradient>',
@@ -374,6 +374,7 @@ def armario():
     c.append(f'<rect x="{COSTADO}" y="{Y_RIEL}" width="{ANCHO - 2 * COSTADO}" height="{RIEL}" fill="url(#riel)"/>')
     c.append(f'<line x1="{COSTADO}" y1="{Y_RIEL + 0.5}" x2="{ANCHO - COSTADO}" y2="{Y_RIEL + 0.5}" stroke="#000000"/>')
     c += regleta()
+    c.append(f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="url(#sombra-regleta)"/>')
     # Separadores (bajan del armario por la regleta) y costados
     for i in range(1, 4):
         x = col_x(i) - SEP
@@ -385,8 +386,13 @@ def armario():
     c += tabla(0, 0, ANCHO, TAPA, False, 303, redondeo=' rx="6"')
     c.append(f'<rect x="0" y="{TAPA - 1}" width="{ANCHO}" height="1.2" fill="#000000" fill-opacity="0.5"/>')
     defs = defs_madera() + [
-        '<linearGradient id="franja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0b0b"/><stop offset="1" stop-color="#1d1a19"/></linearGradient>',
-        '<linearGradient id="riel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232020"/><stop offset="1" stop-color="#0d0c0c"/></linearGradient>',
+        '<linearGradient id="franja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101011"/><stop offset="1" stop-color="#252527"/></linearGradient>',
+        '<linearGradient id="riel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38383a"/><stop offset="1" stop-color="#1a1a1b"/></linearGradient>',
+        # La regleta, hundida bajo el riel, en sombra (en la foto sus placas están
+        # a la mitad de brillo que los paneles); más oscura arriba, bajo el riel
+        '<linearGradient id="sombra-regleta" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#000000" stop-opacity="0.62"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.4"/></linearGradient>',
     ]
     return documento('armario y regleta', ANCHO, ALTO_ARMARIO, defs, c)
 
@@ -394,7 +400,7 @@ def armario():
 def pupitre():
     # Toda la superficie es cuero (de foto), algo más oscuro que la zona del medio
     c = [f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="url(#foto-cuero0)"/>',
-         f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="#000000" fill-opacity="0.5"/>']
+         f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="#000000" fill-opacity="0.15"/>']
     y = BORDE_FONDO
     c.append(hueco(X_P5, y, MATRIZ, MATRIZ))
     c.append(hueco(X_P6, y, MATRIZ, MATRIZ))
@@ -407,7 +413,6 @@ def pupitre():
     c.append(f'<rect x="{f(X_JUNTA)}" y="{y}" width="{JUNTA}" height="{MATRIZ}" fill="{HUECO}"/>')
     # Cuero entre las matrices, con la bandeja honda al fondo
     c.append(f'<rect x="{f(X_CUERO)}" y="{y}" width="{CUERO}" height="{MATRIZ}" fill="url(#foto-cuero1)"/>')
-    c.append(f'<rect x="{f(X_CUERO)}" y="{y}" width="{CUERO}" height="{MATRIZ}" fill="#000000" fill-opacity="0.3"/>')
     c.append(f'<rect x="{f(X_CUERO)}" y="{y}" width="{CUERO}" height="84" fill="url(#bandeja)"/>')
     c.append(f'<rect x="{f(X_CUERO)}" y="{y + 84}" width="{CUERO}" height="2" fill="#393433"/>')
     c.append(f'<rect x="{f(X_CUERO)}" y="{y}" width="{CUERO}" height="12" fill="#000000" fill-opacity="0.45"/>')
@@ -435,9 +440,10 @@ def reposabrazos():
     defs = defs_madera() + defs_patron('foto-cuero', 'cuero') + [
         # El acolchado: brillo arriba, el bulto que se oscurece hacia el canto
         '<linearGradient id="acolchado" x1="0" y1="0" x2="0" y2="1">'
-        '<stop offset="0" stop-color="#ffffff" stop-opacity="0.08"/>'
-        '<stop offset="0.35" stop-color="#000000" stop-opacity="0.35"/>'
-        '<stop offset="0.9" stop-color="#000000" stop-opacity="0.7"/></linearGradient>',
+        '<stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>'
+        '<stop offset="0.3" stop-color="#ffffff" stop-opacity="0.16"/>'
+        '<stop offset="0.55" stop-color="#ffffff" stop-opacity="0.04"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.5"/></linearGradient>',
     ]
     return documento('reposabrazos', ANCHO, REPOSA, defs, c)
 

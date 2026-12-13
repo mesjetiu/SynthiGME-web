@@ -443,6 +443,27 @@ dibujadas desaparecen. Cada SVG lleva sólo las definiciones que usa; los
 tres juntos pasan de 262 KB a 319 KB (el del armario ya pesaba por los
 rótulos a trazos de la regleta) y se pintan una vez.
 
+**Tonos: la placa como blanco (13-dic-2026).** Carlos: el color de la
+madera no estaba en proporción con lo demás. Medido en `fotos/00`, con la
+placa de los paneles como blanco: cada material, canal a canal y en luz
+lineal, pasado a la placa de la web (#e8e4e0). La luz de la foto viene del
+techo: el pupitre, que mira arriba, recibe 1,85 veces la de la cara del
+armario. Por eso lo vertical se mide contra un panel de arriba y lo del
+pupitre contra la placa de una matriz.
+
+| Material | Foto, en la escala de la web | La web antes | Ahora |
+|---|---|---|---|
+| Madera (separadores / tapa) | 98, 60, 48 / 112, 81, 75 | 126, 87, 73 | 99–102, 63–67, 52–57 |
+| Cuero del pupitre | 46, 47, 47 (neutro) | 43, 40, 38 | 46, 46, 46 |
+| Negros (riel, canal) | 42, 44, 47 | 24–32, tirando a marrón | 38–40, neutros |
+| Placas de la regleta | 106, 100, 98 (en sombra) | 233, 228, 216 | 97, 95, 90 |
+| Reposabrazos | ~ 90 (vinilo con brillo) | 38, 35, 33 | 67 |
+
+`texturas.py` lleva cada textura a su color medio (`MADERA`, `CUERO`) y el
+generador pone la sombra de la regleta y los negros neutros. Pendiente de
+Carlos: si la cara del armario (paneles incluidos) lleva menos luz que el
+pupitre, como en la foto (0,54 de la luz) o algo menos marcado.
+
 ### Lo que queda
 
 - **Medir el mueble real** (lista de arriba) y pasar las medidas a

@@ -42,6 +42,16 @@ SALIDA = os.path.join(AQUI, 'texturas')
 # Resolución de las texturas: px de la textura por px de la web
 RESOLUCION = 2
 
+# Color medio de cada textura, en la escala de color de la web. Cada foto
+# tiene su exposición; el color se toma de fotos/00_conjunto.jpg, con la
+# placa de los paneles como blanco: lo que mide cada material allí, pasado
+# canal a canal (en luz lineal) a la placa de la web, #e8e4e0 (estudio.md,
+# «Tonos: la placa como blanco»). Madera: la de los separadores, teca oscura
+# y rojiza (98, 60, 48), y la de la tapa (112, 81, 75). Cuero: el del pupitre
+# con la matriz como blanco (46, 47, 47), gris neutro.
+MADERA = (102, 66, 55)
+CUERO = (50, 50, 50)
+
 TEXTURAS = {
     'madera_h': {
         # La tapa, sobre el panel 1
@@ -50,6 +60,7 @@ TEXTURAS = {
         'escala': 10.0,                    # una columna de filtros = 910 px
         'costura': 'x',
         'aplanar': 14,                     # radio del desenfoque, en px de la textura
+        'media': MADERA,
     },
     'madera_v': {
         # La misma tapa, solo el centro: sus cantos (claro arriba, oscuro abajo),
@@ -59,6 +70,7 @@ TEXTURAS = {
         'escala': 10.0,
         'costura': 'xy',
         'aplanar': 14,
+        'media': MADERA,
     },
     'cuero': {
         # El cuero del pupitre, a la izquierda de la matriz de control
@@ -69,6 +81,7 @@ TEXTURAS = {
         'escala': 11.0,                    # paso de los pines (~9,2 px web) = 102 px
         'costura': 'xy',
         'aplanar': 18,
+        'media': CUERO,
     },
 }
 
@@ -135,6 +148,23 @@ def coser_segun(a, ejes):
     return a
 
 
+def lineal(c):
+    c = np.asarray(c, dtype=float) / 255.0
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def srgb(l):
+    l = np.clip(l, 0, 1)
+    return 255.0 * np.where(l <= 0.0031308, 12.92 * l, 1.055 * l ** (1 / 2.4) - 0.055)
+
+
+def a_media(a, media):
+    """Lleva el color medio de la textura a `media`, canal a canal y en luz
+    lineal (como cambiaría la exposición y el balance de blancos de la foto)."""
+    l = lineal(a)
+    return srgb(l * (lineal(media) / l.reshape(-1, 3).mean(axis=0)))
+
+
 def guardar(nombre, a):
     out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     ruta = os.path.join(SALIDA, f'{nombre}.jpg')
@@ -159,7 +189,7 @@ def main():
             trozos = [girada[i * largo:(i + 1) * largo] for i in range(n)]
             trozos = [t if i % 2 == 0 else t[::-1] for i, t in enumerate(trozos)]
             a = lado_a_lado(trozos, max(4, girada.shape[1] // 4))
-        guardar(nombre, coser_segun(a, d['costura']))
+        guardar(nombre, a_media(coser_segun(a, d['costura']), d['media']))
 
 
 if __name__ == '__main__':

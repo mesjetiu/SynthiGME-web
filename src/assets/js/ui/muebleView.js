@@ -25,7 +25,7 @@ const log = createLogger('MuebleView');
 
 const PIEZAS = [
   ['armario', './assets/panels/mueble_armario.svg'],
-  ['pupitre', './assets/panels/mueble_pupitre.svg'],
+  ['pupitre', './assets/panels/mueble_pupitre_foto.webp'],
   ['reposabrazos', './assets/panels/mueble_reposabrazos.svg']
 ];
 

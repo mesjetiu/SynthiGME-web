@@ -1092,3 +1092,104 @@ matriz (2878,5 × 785,95; la web la escala ×1,2), con los huecos de
 `pupitreEnUnidades` (`utils/muebleGeometry.js`) / `HUECOS_PUPITRE`
 (`generar_mueble.py`), sin listón entre la 6 y el 7. Los intermedios de esta
 fase, borrados (se rehacen con `foto/superponer_mueble.py`).
+
+### Fase C (13-dic-2026, séptima conversación)
+
+#### Paso 1: la textura del pupitre, de las fotos
+
+Decidido ya en `ESTRATEGIA-PLATAFORMAS.md` («el pupitre como imagen»): de foto
+solo lo que rodea a las placas, con los retoques que hagan falta (perspectiva,
+enderezado, luz); las placas, vectoriales. No quedaba ninguna decisión de diseño
+abierta que no se pudiera tomar con ese criterio, así que no se le preguntó a
+Carlos antes; se le enseña el resultado.
+
+Generador: `design/mueble/foto/generar_pupitre_foto.py` → `src/assets/panels/
+mueble_pupitre_foto.webp`, **2879 × 786** (una unidad de matriz, un píxel;
+la web lo escala × 1,2), ~32 KB. Tarda 6 s. Toma los originales de 4000 px
+(`ORIGINALES`, como `armario.py`), que dan ~1,3 px por unidad; sin ellos, las
+de 1600 de `fotos/` (la mitad: sale borrosa).
+
+De dónde sale cada cosa (las tres fotos enderezadas en el plano del pupitre,
+con las esquinas de placa de `proporciones.py`):
+
+| Zona | Foto | Notas |
+|---|---|---|
+| Carpeta de cuero del centro, bandeja (8 compartimentos), franjas, borde de delante | 00, por la matriz 6, k1 = 0 | la única que ve el pupitre entero con una sola luz |
+| Listón y rendija de la izquierda (y ≥ 44) | 16, por la matriz 5 | la 00 los tiene en el borde de la foto, doblados. Ojo: la esquina de abajo de la 16 en `proporciones.py` es la línea impresa bajo la rejilla, no el canto; puesta a 676,2 unidades del canto de arriba, el canto de abajo cae en 765,95 (medido en la enderezada) |
+| Listón y rendija de la derecha, de y ≈ 300 abajo | 11, por el 7 (recuadro de abajo a 1,025 anchos) | arriba, la 00, que lo ve bien hasta ahí; la 11 lo tiene en sombra |
+| Lo que no ve ninguna (borde de delante bajo la matriz 5, barra de arriba a la izquierda, pie del listón derecho) | — | copiado de la misma franja, reflejado desde el tramo bueno más cercano de la fila (los listones, de la columna) |
+
+Lo que se vio por el camino:
+
+- **La barra negra del fondo** (arriba, hasta el canto de las matrices): en la
+  16, de cerca y desde arriba, brilla y tapa el arranque del listón; en la
+  00, que mira de frente como la web, el listón sube hasta arriba. Se sigue a
+  la 00.
+- **El 7 en la 00 sale algo torcido** con la homografía de la matriz 6: su
+  canto de arriba sube de 13 a 3 hacia la derecha. Lo claro que asoma fuera
+  de un hueco a menos de 15 unidades se trata como «sin foto» y se rellena.
+- **Color**: la 16 y la 11 se llevan a la 00 con una ganancia por canal
+  (cociente de medias de la madera de los listones). Igualar media y
+  desviación por canal teñía de azul: en la 11 el azul de la madera es casi
+  plano y salía multiplicado. Lo que no es madera (las rendijas, cuero
+  negro), en gris: la luz de la 11 lo azulea.
+- **Luz**: en la 00 la carpeta tiene el doble de luz abajo que arriba (19 →
+  45: el techo reflejado en el cuero). Perfil por filas de la carpeta,
+  ajustado con una parábola y dividido con fuerza 0,7 (queda un degradado
+  suave, no plano).
+- **Retoques**: motas claras del cuero, a su media local; brillos de la
+  madera (uno blanco en el listón izquierdo de la 16), a la madera de
+  alrededor; un anillo de 5 unidades alrededor de cada placa, con lo de
+  fuera reflejado hacia dentro, para que el canto de la placa de la foto no
+  asome junto a la vectorial; la rendija de 5 entre la 6 y el 7, ranura
+  oscura; sombra de contacto que se apaga en ~7 unidades. Dentro de cada
+  placa, el hueco oscuro del SVG (lo que se ve con el panel en PiP).
+
+En la web: la pieza `pupitre` de `muebleView.js` pasa de `mueble_pupitre.svg`
+a la WebP (mismo sitio, misma transformación: el SVG sigue generándose como
+plano de referencia y para los tests de geometría). Test:
+`tests/utils/mueblePupitreFoto.test.js` (tamaño = `pupitreEnUnidades`
+redondeado, peso, que la vista la use).
+
+Mejorable, si Carlos lo pide: generarla a 1,2 px por unidad (la 00 da 1,3), que
+la web no tenga que ampliarla; el listón izquierdo tiene un tramo algo más
+oscuro donde se quitó el brillo.
+
+Enseñado a Carlos en `synthi-proporciones/pupitre-foto/`
+(`web_mueble_antes.png`, `web_mueble_con_textura.png`, `web_mueble_1600.png`,
+`textura_pupitre.png`). Referencia visual del mueble renovada; los siete
+paneles, idénticos. `npm test`: 5243, verde.
+
+#### Relevo: paso 2, el canvas (para la conversación siguiente)
+
+La séptima conversación acabó el paso 1 con 210 k de contexto. Lo que se sabe
+para el paso 2 (`pupitreCanvas.js`), del inventario del DOM en Chromium
+(vista de mueble, sin tocar nada):
+
+- **Matrices 5 y 6: 9 elementos cada una** (la matriz ligera del arreglo 1:
+  dos `<img>` de rejilla, de cerca y de lejos, que el CSS alterna con
+  `is-low-zoom`; el fondo, `<img>`; los pines puestos, `<button>` creados al
+  vuelo). Pintarlas es fácil: fondo + rejilla + un círculo por pin puesto
+  (su color: `PIN_CSS_COLORS`).
+- **Panel 7: 679 elementos**: un `<svg>` en línea (fondo, con 51 `<text>`,
+  148 `<use>`, 9 `<mask>`, una hoja `<style>`), 55 `<img>`, 24 `<button>`, 8
+  `<input>`, 231 con `transform`, 72 con `border-radius`, 12 con
+  `background-image` (dos `radial-gradient` y las teclas, `url(...svg)`), y
+  **40 pseudoelementos** (`.knob-inner::after`, la raya del mando, amarilla;
+  `.knob-center::after`) que no están en el DOM: hay que leerlos con
+  `getComputedStyle(el, '::after')`. Sombra interior en
+  `.panel7-joystick-pad`.
+- Ojo con el `<svg>` en línea como imagen: un SVG pasado a `<img>` no carga
+  fuentes de fuera; sus `<text>` saldrán con la del sistema si no se
+  incrusta la fuente (o se pintan aparte).
+- Propuesta para no atascarse: empezar por el pintor genérico solo con
+  `<img>`, SVG en línea, cajas con color/borde/radio y transformaciones
+  compuestas; medir cuánto se parece al panel vivo (captura contra canvas,
+  como dice «Tests que tienen que fijarlo» arriba) y añadir casos especiales
+  (pseudoelementos, faders, gradientes) por orden de lo que más se note.
+- La pieza: el `<canvas>` lleva la clase `mueble-pupitre` y ocupa el sitio de
+  la WebP (2878,5 × 785,95 unidades, `cssDelMueble` lo coloca y lo inclina);
+  resolución 1,2 px por unidad (= escala 1 de la web, lo decidido); la
+  textura, de fondo, y cada panel en `pupitreEnUnidades().huecos` (el 7, a su
+  `escala` 0,925). Los paneles vivos, transparentes y con
+  `content-visibility: hidden`, solo para el toque.

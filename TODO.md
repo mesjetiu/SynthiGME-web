@@ -84,9 +84,16 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
     (modo zoom) y en el pan/zoom de la PiP de `ui/pipManager.js`
     (`updatePipScale` y el desplazamiento). Los límites de las franjas, medidos
     sobre el SVG, desde el marco de la matriz (`ui.box` del blueprint).
-  - A decidir al hacerlo: las franjas tapan los pines que quedan debajo (con
-    fondo opaco) y no dejan tocarlos; y de regalo se puede iluminar en ellas la
-    fila y la columna del pin bajo el dedo o el puntero.
+  - **Decidido por Carlos (13-dic-2026), tras probar el modo zoom en la tablet
+    («va bastante bien»):**
+    - Las franjas **tapan los pines** que quedan debajo y no dejan tocarlos: es
+      el precio del modo.
+    - Se **activa y desactiva** desde el **menú contextual de las matrices** y,
+      si encaja, con un **botón visible**. Más adelante habrá que ordenar qué
+      controles se ven fuera y cuáles no.
+    - **Iluminar en las franjas la fila y la columna** del pin bajo el dedo o el
+      puntero. Es algo que Carlos quería hacer desde hace tiempo.
+    - Se hace en una conversación aparte, abierta el 13-dic-2026.
 
 ---
 

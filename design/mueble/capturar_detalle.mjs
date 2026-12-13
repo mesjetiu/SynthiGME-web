@@ -1,5 +1,6 @@
 // Recorte del pupitre a alta densidad (para ver el lienzo a su resolución completa).
 // Uso: node design/mueble/capturar_detalle.mjs salida.png [dpr] [chromium|firefox]
+//   CLIP=x,y,ancho,alto para otro recorte (px css de una ventana de 1600×1000)
 import { chromium, firefox } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -17,6 +18,6 @@ await p.goto(`http://127.0.0.1:${srv.address().port}/`);
 await p.waitForFunction(() => document.querySelectorAll('.panel').length >= 7, null, { timeout: 30000 });
 await p.waitForTimeout(5000);
 await p.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
-await p.screenshot({ path: salida, clip: { x: 60, y: 550, width: 420, height: 160 } });
+await p.screenshot({ path: salida, clip: (([x, y, width, height]) => ({ x, y, width, height }))((process.env.CLIP || '60,550,420,160').split(',').map(Number)) });
 console.log(await p.evaluate(() => { const c = document.querySelector('canvas.mueble-pupitre'); return `lienzo ${c.width}x${c.height}, en pantalla ${Math.round(c.getBoundingClientRect().width)} px css`; }));
 await b.close(); srv.close();

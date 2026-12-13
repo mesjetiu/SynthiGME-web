@@ -61,6 +61,22 @@ describe('muebleGeometry — proporciones', () => {
     }
   });
 
+  it('la madera y el cuero son de foto, dentro del SVG, y sólo van las definiciones que se usan', () => {
+    const usa = { armario: ['madera'], pupitre: ['madera', 'cuero'], reposabrazos: ['madera', 'cuero'] };
+    for (const [nombre, materiales] of Object.entries(usa)) {
+      const svg = readFileSync(path.join(RAIZ, `src/assets/panels/mueble_${nombre}.svg`), 'utf8');
+      // Un SVG cargado como <img> no puede pedir nada de fuera
+      assert.ok(!/href="(?!#|data:)/.test(svg), `${nombre}: sin referencias externas`);
+      for (const material of materiales) {
+        const patron = new RegExp(`<pattern id="foto-${material}[^"]*0"[^>]*><image href="data:image/jpeg;base64,`);
+        assert.ok(patron.test(svg), `${nombre}: ${material} de foto`);
+      }
+      for (const [, id] of svg.matchAll(/<(?:pattern|linearGradient|radialGradient)[^>]* id="([^"]+)"/g)) {
+        assert.ok(svg.includes(`#${id})`) || svg.includes(`"#${id}"`), `${nombre}: #${id} definido y sin usar`);
+      }
+    }
+  });
+
   it('cuatro paneles, tres separadores y dos costados: 3394 px con las medidas estimadas', () => {
     const m = calcularMueble({ inclinacion: 0 });
     assert.equal(m.ancho, 3394);

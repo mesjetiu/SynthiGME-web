@@ -159,6 +159,8 @@ lo dibujaría el constructor, sin las derivas de la foto):
   armario, la regleta, el pupitre y las piezas del marco de las PiP.
 - Madera **vectorial**: color plano con unas vetas en degradado, sin filtros
   (`feTurbulence` y compañía se re-rasterizan en cada zoom y cuestan).
+  *Cambiado el 13-dic-2026 (ver «Texturas de foto»): la madera y el cuero, de
+  foto; los paneles siguen vectoriales.*
 - Rótulos de la regleta en Microgramma **a trazos**, para que el SVG pueda ir
   como imagen y no dentro del HTML (ver rendimiento).
 - Medidas: las del mueble real, no las de la foto (ver abajo).
@@ -376,6 +378,32 @@ lienzo plano con la perspectiva ya pintada, fila a fila; en la vista de
 mueble no queda nada en 3D. Firefox por software pasa de 21–23 a 31–39 fps
 al arrastrar una PiP. Cómo y por qué, y las medidas, en
 `ESTRATEGIA-PLATAFORMAS.md`, «Arreglo 3, primera parte».
+
+**Texturas de foto (13-dic-2026).** Lo decidido el 12-dic: los paneles,
+vectoriales y normalizados; la madera, el cuero y el entorno, de las fotos.
+`design/mueble/texturas.py` las saca de las fotos del instrumento (la carpeta
+va en la variable `SYNTHI_FOTOS`; las fotos no están en el repo) y deja en
+`design/mueble/texturas/` tres JPEG pequeños que se repiten sin costura:
+
+- **Madera**: de la tapa (vista de frente, enfocada y con luz pareja), que es
+  la única tabla de la que sale una veta limpia. Los costados de la foto
+  tienen el canto redondeado y bandas de luz que, repetidas, se ven como
+  rayas. La vertical es la misma tapa girada, en tres trozos lado a lado
+  (uno sí y otro no, volteado) para que no se note la repetición.
+- **Cuero**: del pupitre, sólo la franja nítida (arriba brilla y abajo está
+  desenfocado; repetidos, salían bandas lisas).
+- En cada una: recorte, escala a 2 px de textura por px de la web, la luz
+  aplanada (dividida por su desenfoque grande) y los bordes fundidos con un
+  cruce que conserva la varianza, para que la costura no se vea más lisa.
+
+`generar_mueble.py` las mete en los SVG como `<pattern>` con la imagen en
+`data:` (un SVG cargado como `<img>` no puede pedir ficheros de fuera), con
+cinco variantes desplazadas para que dos tablas vecinas no repitan la misma
+veta, y encima el sombreado vectorial de siempre (canto oscuro y brillo del
+barniz en la madera, el bulto del acolchado en el reposabrazos). Las vetas
+dibujadas desaparecen. Cada SVG lleva sólo las definiciones que usa; los
+tres juntos pasan de 262 KB a 319 KB (el del armario ya pesaba por los
+rótulos a trazos de la regleta) y se pintan una vez.
 
 ### Lo que queda
 

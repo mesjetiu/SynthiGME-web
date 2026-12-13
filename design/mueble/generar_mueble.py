@@ -20,8 +20,10 @@
 # Las proporciones salen de design/mueble/proporciones.json: cuando se mida el
 # mueble real, se cambian allí y se vuelve a pasar este script.
 #
-# Madera vectorial sin filtros (degradados y vetas), rótulos de la regleta en
-# Microgramma a trazos: los SVG van como <img> y no suman nodos a la página.
+# Madera y cuero de foto (design/mueble/texturas/, que saca texturas.py de las
+# fotos del instrumento), como patrones dentro del SVG con un sombreado
+# vectorial encima; sin filtros. Rótulos de la regleta en Microgramma a
+# trazos: los SVG van como <img> y no suman nodos a la página.
 #
 # Uso (necesita fontTools, que no viene con el Python del sistema: un entorno
 # virtual con él, como para los generadores de design/panels/):
@@ -30,6 +32,7 @@
 #
 # Estudio: module_research/mueble/estudio.md
 
+import base64
 import json
 import math
 import os
@@ -41,6 +44,10 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..'))
 sys.path.insert(0, os.path.join(AQUI, '..', 'panels'))
 from piezas_svg import MG_BOLD, f, trazos  # noqa: E402
+from PIL import Image  # noqa: E402
+
+TEXTURAS = os.path.join(AQUI, 'texturas')
+RES_TEXTURAS = 2  # px de la textura por px de la web (texturas.py)
 
 with open(os.path.join(AQUI, 'proporciones.json'), encoding='utf-8') as fh:
     PR = json.load(fh)
@@ -82,16 +89,43 @@ def col_x(col):
 
 # ─── Madera ───────────────────────────────────────────────────────────────
 
+def textura(nombre):
+    """(data: URL, ancho, alto) de una textura, en px de la web."""
+    ruta = os.path.join(TEXTURAS, f'{nombre}.jpg')
+    with Image.open(ruta) as im:
+        w, h = im.size
+    with open(ruta, 'rb') as fh:
+        datos = base64.b64encode(fh.read()).decode('ascii')
+    return f'data:image/jpeg;base64,{datos}', w / RES_TEXTURAS, h / RES_TEXTURAS
+
+
+# Variantes de cada patrón de madera, desplazadas: dos tablas vecinas no se repiten
+VARIANTES = 5
+
+
+def defs_patron(id_, nombre):
+    url, w, h = textura(nombre)
+    defs = [f'<pattern id="{id_}0" patternUnits="userSpaceOnUse" width="{f(w)}" height="{f(h)}">'
+            f'<image href="{url}" width="{f(w)}" height="{f(h)}" preserveAspectRatio="none"/></pattern>']
+    for i in range(1, VARIANTES):
+        defs.append(f'<pattern id="{id_}{i}" href="#{id_}0" x="{f(w * i * 0.37)}" y="{f(h * i * 0.61)}"/>')
+    return defs
+
+
 def defs_madera():
-    return [
-        # Tabla vertical (costados, separadores): oscuro en los cantos, como un canto redondeado
-        f'<linearGradient id="madera-v" x1="0" y1="0" x2="1" y2="0">'
-        f'<stop offset="0" stop-color="{MADERA_OSCURA}"/><stop offset="0.35" stop-color="{MADERA_CLARA}"/>'
-        f'<stop offset="0.65" stop-color="{MADERA}"/><stop offset="1" stop-color="{MADERA_OSCURA}"/></linearGradient>',
-        # Tabla horizontal (tapa)
-        f'<linearGradient id="madera-h" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0" stop-color="{MADERA_CLARA}"/><stop offset="0.45" stop-color="{MADERA}"/>'
-        f'<stop offset="1" stop-color="{MADERA_OSCURA}"/></linearGradient>',
+    return defs_patron('foto-madera-v', 'madera_v') + defs_patron('foto-madera-h', 'madera_h') + [
+        # Sombreado de una tabla vertical (costados, separadores): cantos más
+        # oscuros y un brillo suave, como un canto redondeado barnizado
+        '<linearGradient id="madera-v" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0" stop-color="#000000" stop-opacity="0.55"/>'
+        '<stop offset="0.25" stop-color="#ffffff" stop-opacity="0.07"/>'
+        '<stop offset="0.6" stop-color="#000000" stop-opacity="0"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.5"/></linearGradient>',
+        # La tapa: luz arriba, sombra abajo
+        '<linearGradient id="madera-h" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#ffffff" stop-opacity="0.12"/>'
+        '<stop offset="0.45" stop-color="#000000" stop-opacity="0"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.5"/></linearGradient>',
         # Canal de aluminio negro
         '<linearGradient id="canal" x1="0" y1="0" x2="1" y2="0">'
         '<stop offset="0" stop-color="#0d0c0c"/><stop offset="0.5" stop-color="#262322"/>'
@@ -106,35 +140,12 @@ def defs_madera():
     ]
 
 
-def vetas(x0, y0, w, h, vertical=True, semilla=1, densidad=3.2):
-    """Vetas de la madera: trazos finos y algo ondulados, deterministas."""
-    rnd = random.Random(semilla)
-    largo, ancho = (h, w) if vertical else (w, h)
-    n = max(2, int(ancho / densidad))
-    trozos = []
-    for i in range(n):
-        p = (i + 0.5 + rnd.uniform(-0.35, 0.35)) * ancho / n
-        amp = rnd.uniform(0.3, 1.6)
-        ondas = rnd.randint(2, 5)
-        pasos = ondas * 2
-        pts = []
-        for j in range(pasos + 1):
-            t = j / pasos * largo
-            d = p + amp * math.sin(j * math.pi / 2 + rnd.uniform(0, 0.6))
-            d = min(ancho - 0.3, max(0.3, d))
-            pts.append((x0 + d, y0 + t) if vertical else (x0 + t, y0 + d))
-        cmd = 'M' + ' L'.join(f'{f(a)},{f(b)}' for a, b in pts)
-        oscura = rnd.random() < 0.75
-        color = '#000000' if oscura else '#ffffff'
-        op = rnd.uniform(0.08, 0.2) if oscura else rnd.uniform(0.03, 0.07)
-        trozos.append(f'<path d="{cmd}" fill="none" stroke="{color}" stroke-opacity="{f(op)}" '
-                      f'stroke-width="{f(rnd.uniform(0.5, 1.7))}"/>')
-    return trozos
-
-
 def tabla(x, y, w, h, vertical=True, semilla=1, redondeo=''):
-    fondo = f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" fill="url(#madera-{"v" if vertical else "h"})"{redondeo}/>'
-    return [fondo] + vetas(x, y, w, h, vertical, semilla)
+    """Una tabla de madera: la textura de foto y su sombreado encima."""
+    v = 'v' if vertical else 'h'
+    caja = f'x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}"'
+    return [f'<rect {caja} fill="url(#foto-madera-{v}{semilla % VARIANTES})"{redondeo}/>',
+            f'<rect {caja} fill="url(#madera-{v})"{redondeo}/>']
 
 
 def tornillo(cx, cy, r=4.5):
@@ -316,10 +327,24 @@ def regleta():
 
 # ─── Las tres piezas ──────────────────────────────────────────────────────
 
+def usadas(defs, cuerpo):
+    """Sólo las definiciones a las que se llega desde el cuerpo: las texturas
+    pesan, y cada pieza usa unas pocas."""
+    ids = {d: m.group(1) for d in defs if (m := re.search(r' id="([^"]+)"', d))}
+    vivas, texto = set(), cuerpo
+    while True:
+        nuevas = {d for d, i in ids.items() if d not in vivas and (f'#{i})' in texto or f'"#{i}"' in texto)}
+        if not nuevas:
+            return [d for d in defs if d in vivas or d not in ids]
+        vivas |= nuevas
+        texto += ''.join(nuevas)
+
+
 def documento(nombre, ancho, alto, defs, cuerpo):
     # Los rótulos de piezas_svg llevan inkscape:label, que aquí sobra (y sin
     # declarar el espacio de nombres el SVG no carga como <img>)
     cuerpo = [re.sub(r' inkscape:label="[^"]*"', '', c) for c in cuerpo]
+    defs = usadas(defs, '\n'.join(cuerpo))
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n'
             f'<!-- Mueble del Synthi 100 ({nombre}). Generado por design/mueble/generar_mueble.py: no editar a mano. -->\n'
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{f(ancho)}" height="{f(alto)}" viewBox="0 0 {f(ancho)} {f(alto)}">\n'
@@ -354,17 +379,19 @@ def armario():
 
 
 def pupitre():
-    c = [f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="#181615"/>']
+    # Toda la superficie es cuero (de foto), algo más oscuro que la zona del medio
+    c = [f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="url(#foto-cuero0)"/>',
+         f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="#000000" fill-opacity="0.5"/>']
     y = BORDE_FONDO
     for col in (0, 2, 3):
         c.append(hueco(col_x(col), y, PANEL, PANEL))
     # Juntas a los lados del cuero
-    c.append(f'<rect x="{f(col_x(0) + PANEL)}" y="{y}" width="{SEP}" height="{PANEL}" fill="#1f1c1b"/>')
-    c.append(f'<rect x="{f(col_x(1) + PANEL)}" y="{y}" width="{SEP}" height="{PANEL}" fill="#1f1c1b"/>')
+    c.append(f'<rect x="{f(col_x(0) + PANEL)}" y="{y}" width="{SEP}" height="{PANEL}" fill="#000000" fill-opacity="0.25"/>')
+    c.append(f'<rect x="{f(col_x(1) + PANEL)}" y="{y}" width="{SEP}" height="{PANEL}" fill="#000000" fill-opacity="0.25"/>')
     # Cuero (punteado de un patrón, sin filtros) y bandeja honda al fondo
     xc = col_x(1)
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{PANEL}" fill="#272423"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{PANEL}" fill="url(#cuero)"/>')
+    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{PANEL}" fill="url(#foto-cuero1)"/>')
+    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{PANEL}" fill="#000000" fill-opacity="0.3"/>')
     c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="84" fill="url(#bandeja)"/>')
     c.append(f'<rect x="{f(xc)}" y="{y + 84}" width="{PANEL}" height="2" fill="#393433"/>')
     c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="12" fill="#000000" fill-opacity="0.45"/>')
@@ -372,10 +399,7 @@ def pupitre():
     c += separador(col_x(3) - SEP, 0, ALTO_PUPITRE, [], 404)
     c += tabla(0, 0, COSTADO, ALTO_PUPITRE, True, 505)
     c += tabla(ANCHO - COSTADO, 0, COSTADO, ALTO_PUPITRE, True, 606)
-    defs = defs_madera() + [
-        '<pattern id="cuero" width="6" height="6" patternUnits="userSpaceOnUse">'
-        '<circle cx="1.5" cy="1.5" r="0.9" fill="#ffffff" fill-opacity="0.04"/>'
-        '<circle cx="4.5" cy="4" r="1" fill="#000000" fill-opacity="0.25"/></pattern>',
+    defs = defs_madera() + defs_patron('foto-cuero', 'cuero') + [
         '<linearGradient id="bandeja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060505"/>'
         '<stop offset="0.7" stop-color="#1a1716"/><stop offset="1" stop-color="#2b2726"/></linearGradient>',
     ]
@@ -386,14 +410,19 @@ def reposabrazos():
     c = []
     r = 46
     x0, x1 = COSTADO, ANCHO - COSTADO
-    c.append(f'<path d="M{x0},0 H{x1} V{f(REPOSA - r)} Q{x1},{REPOSA} {f(x1 - r * 1.3)},{REPOSA} '
-             f'H{f(x0 + r * 1.3)} Q{x0},{REPOSA} {x0},{f(REPOSA - r)} Z" fill="url(#acolchado)"/>')
+    contorno = (f'M{x0},0 H{x1} V{f(REPOSA - r)} Q{x1},{REPOSA} {f(x1 - r * 1.3)},{REPOSA} '
+                f'H{f(x0 + r * 1.3)} Q{x0},{REPOSA} {x0},{f(REPOSA - r)} Z')
+    c.append(f'<path d="{contorno}" fill="url(#foto-cuero0)"/>')
+    c.append(f'<path d="{contorno}" fill="url(#acolchado)"/>')
     c.append(f'<rect x="{x0}" y="0" width="{x1 - x0}" height="3" fill="#ffffff" fill-opacity="0.08"/>')
     c += tabla(0, 0, COSTADO, REPOSA, True, 707)
     c += tabla(ANCHO - COSTADO, 0, COSTADO, REPOSA, True, 808)
-    defs = defs_madera() + [
-        '<linearGradient id="acolchado" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3636"/>'
-        '<stop offset="0.35" stop-color="#1c1a1a"/><stop offset="0.9" stop-color="#0b0a0a"/></linearGradient>',
+    defs = defs_madera() + defs_patron('foto-cuero', 'cuero') + [
+        # El acolchado: brillo arriba, el bulto que se oscurece hacia el canto
+        '<linearGradient id="acolchado" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#ffffff" stop-opacity="0.08"/>'
+        '<stop offset="0.35" stop-color="#000000" stop-opacity="0.35"/>'
+        '<stop offset="0.9" stop-color="#000000" stop-opacity="0.7"/></linearGradient>',
     ]
     return documento('reposabrazos', ANCHO, REPOSA, defs, c)
 

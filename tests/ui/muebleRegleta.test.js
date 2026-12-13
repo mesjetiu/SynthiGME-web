@@ -37,6 +37,9 @@ const svg = readFileSync(path.join(ROOT, 'src/assets/panels/mueble_armario.svg')
 
 const SEP = P.separador.madera * 2 + P.separador.canal;     // separador del armario (80)
 const PASO = P.panel + SEP;
+const T = P.tramoLado;                                      // junto a cada costado: canal, madera, rendija
+const LADO = P.costado + T.canal + T.madera + T.rendija;     // 85
+const ANCHO = LADO * 2 + P.panel * 4 + SEP * 3;              // 3450
 const FILA = Math.max(...['panel-1', 'panel-2', 'panel-3', 'panel-4'].map(id => P.altos[id]));
 const Y_REGLETA = P.tapa + P.franja + FILA + P.riel;
 const y4 = (y) => y + 98;
@@ -110,7 +113,7 @@ describe('Regleta de jacks: proporciones y sitio en el armario', () => {
   it('cuatro placas, cada una centrada en su columna y con la raya de arriba de los recuadros a 98 del riel', () => {
     for (let n = 1; n <= 4; n++) {
       const m = placa(n).match(/transform="translate\(([-\d.]+),([-\d.]+)\)"/);
-      assert.equal(Number(m[1]), P.costado + (n - 1) * PASO + P.panel / 2, `x de la placa ${n}`);
+      assert.equal(Number(m[1]), LADO + (n - 1) * PASO + P.panel / 2, `x de la placa ${n}`);
       assert.equal(Number(m[2]), Y_REGLETA + 98, `y de la placa ${n}`);
     }
   });
@@ -127,11 +130,58 @@ describe('Regleta de jacks: proporciones y sitio en el armario', () => {
   it('separador de la regleta (canal de 31) entre todas las placas, también entre la 3 y la 4', () => {
     const canales = [...svg.matchAll(/<rect x="([-\d.]+)" y="([-\d.]+)" width="31" height="214" fill="url\(#canal\)"\/>/g)]
       .map(m => Number(m[1]));
-    assert.deepEqual(canales, [1, 2, 3].map(i => P.costado + i * PASO - SEP / 2 - 15.5));
+    assert.deepEqual(canales, [1, 2, 3].map(i => LADO + i * PASO - SEP / 2 - 15.5));
     // los del armario bajan solo hasta la regleta
     const delArmario = [...svg.matchAll(/<rect x="[-\d.]+" y="([-\d.]+)" width="36" height="([-\d.]+)" fill="url\(#canal\)"\/>/g)];
     assert.equal(delArmario.length, 3);
     for (const m of delArmario) assert.equal(Number(m[1]) + Number(m[2]), Y_REGLETA);
+  });
+});
+
+describe('Armario y regleta: junto a los costados (fotos 03 y 12)', () => {
+  const madera = (y, h) => [...svg.matchAll(new RegExp(`<rect x="([-\\d.]+)" y="${y}" width="${T.madera}" height="${h}" fill="url\\(#madera-v\\)"/>`, 'g'))]
+    .map(m => Number(m[1]));
+  const tornillos = [...svg.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="4.5" fill="url\(#tornillo\)"/g)]
+    .map(m => ({ x: Number(m[1]), y: Number(m[2]) }));
+  const yPaneles = P.tapa + P.franja;
+
+  it('costado de 31, y canal 32 + madera 18 + rendija 4 hasta la placa, a cada lado', () => {
+    assert.equal(P.costado, 31);
+    assert.deepEqual(T, { canal: 32, madera: 18, rendija: 4 });
+    assert.equal(Number(svg.match(/<svg [^>]*width="([\d.]+)"/)[1]), ANCHO);
+    const costados = [...svg.matchAll(/<rect x="([-\d.]+)" y="34" width="31" height="[\d.]+" fill="url\(#madera-v\)"\/>/g)].map(m => Number(m[1]));
+    assert.deepEqual(costados, [0, ANCHO - 31]);
+  });
+
+  it('en el armario, el canal baja de la tapa al riel y la madera va de las placas al riel', () => {
+    const canales = [...svg.matchAll(/<rect x="([-\d.]+)" y="34" width="32" height="([\d.]+)" fill="url\(#canal\)"\/>/g)];
+    assert.deepEqual(canales.map(m => Number(m[1])), [31, ANCHO - 63]);
+    for (const m of canales) assert.equal(34 + Number(m[2]), Y_REGLETA);
+    // madera: de 12 sobre el canto de arriba de las placas a 14 bajo el de abajo (foto 03)
+    assert.deepEqual(madera(yPaneles - 12, FILA + 26), [63, ANCHO - 81]);
+    // y la rendija de 4 hasta la placa
+    assert.equal(63 + T.madera + T.rendija, LADO);
+  });
+
+  it('dos tornillos plateados en cada madera del armario, a 86 y 661,5 del canto de arriba de las placas', () => {
+    for (const x of [63 + 5, ANCHO - 63 - 5]) {
+      const ys = tornillos.filter(t => t.x === x).map(t => t.y);
+      assert.deepEqual(ys, [yPaneles + 86, yPaneles + 661.5], `x ${x}`);
+    }
+  });
+
+  it('en la regleta, canal y madera de arriba abajo, con dos tornillos: el de arriba, medio tapado por el riel', () => {
+    const canales = [...svg.matchAll(new RegExp(`<rect x="([-\\d.]+)" y="${Y_REGLETA}" width="32" height="214" fill="url\\(#canal\\)"/>`, 'g'))];
+    assert.deepEqual(canales.map(m => Number(m[1])), [31, ANCHO - 63]);
+    assert.deepEqual(madera(Y_REGLETA, 214), [63, ANCHO - 81]);
+    for (const x of [63 + 9, ANCHO - 63 - 9]) {
+      const ys = tornillos.filter(t => t.x === x).map(t => t.y);
+      // foto 12: a −99 y 38,5 de la raya de arriba de los recuadros (y4 = 0)
+      assert.deepEqual(ys, [y4(Y_REGLETA - 99), y4(Y_REGLETA + 38.5)], `x ${x}`);
+    }
+    // recortados a la regleta: el de arriba no pinta sobre el riel
+    assert.match(svg, new RegExp(`<clipPath id="clip-regleta"><rect x="0" y="${Y_REGLETA}" width="${ANCHO}" height="214"/></clipPath>`));
+    assert.match(svg, /<g clip-path="url\(#clip-regleta\)">/);
   });
 });
 

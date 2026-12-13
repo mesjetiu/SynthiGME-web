@@ -6,12 +6,16 @@
 # Dibuja «como los planos» (sin las derivas de las fotos) las tres piezas del
 # mueble, en px de la web (un panel = 760 de ancho; el alto, el de su placa):
 #
-#   src/assets/panels/mueble_armario.svg      tapa, costados, franja, huecos de
+#   src/assets/panels/mueble_armario.svg      tapa, costados con su tramo (canal,
+#                                             madera, rendija), franja, huecos de
 #                                             los paneles 1–4, separadores, riel
 #                                             y regleta de conectores
-#   src/assets/panels/mueble_pupitre.svg      el pupitre desplegado: costados,
-#                                             huecos de 5, 6 y 7, cuero y bandeja
-#   src/assets/panels/mueble_reposabrazos.svg el reposabrazos acolchado
+#   src/assets/panels/mueble_pupitre.svg      el pupitre desplegado, EN UNIDADES
+#                                             DE MATRIZ (la web lo escala a
+#                                             pupitre.escala): listones, huecos
+#                                             de 5, 6 y 7, cuero y bandeja
+#   src/assets/panels/mueble_reposabrazos.svg el reposabrazos acolchado, en las
+#                                             mismas unidades que el pupitre
 #
 # y el módulo con las proporciones para la web:
 #
@@ -51,17 +55,20 @@ with open(os.path.join(AQUI, 'proporciones.json'), encoding='utf-8') as fh:
 PANEL = PR['panel']             # ancho de todos los paneles (la escala de la web)
 ALTOS = PR['altos']             # alto de cada panel: la proporción real de su placa
 ARMARIO = ['panel-1', 'panel-2', 'panel-3', 'panel-4']
-PUPITRE = {'panel-5': 0, 'panel-6': 2, 'panel-output': 3}   # panel → columna
-# Cada fila mide lo que el panel más alto; los paneles van arrimados arriba
-# (al riel del armario y al fondo del pupitre, como en las fotos 00 y 16).
+# Los paneles del armario van arrimados arriba (al riel, como en la 00)
 FILA_ARMARIO = max(ALTOS[p] for p in ARMARIO)
-FILA_PUPITRE = max(ALTOS[p] for p in PUPITRE)
 COSTADO = PR['costado']
+# Junto a cada costado, de fuera adentro: canal negro, madera (con dos
+# tornillos plateados) y una rendija hasta la placa (fotos 03 y 12)
+T_CANAL = PR['tramoLado']['canal']
+T_MADERA = PR['tramoLado']['madera']
+T_RENDIJA = PR['tramoLado']['rendija']
+LADO = COSTADO + T_CANAL + T_MADERA + T_RENDIJA
 SEP_MADERA = PR['separador']['madera']
 SEP_CANAL = PR['separador']['canal']
 SEP = SEP_MADERA * 2 + SEP_CANAL
 PASO = PANEL + SEP
-ANCHO = COSTADO * 2 + PANEL * 4 + SEP * 3
+ANCHO = LADO * 2 + PANEL * 4 + SEP * 3
 TAPA = PR['tapa']
 FRANJA = PR['franja']
 RIEL = PR['riel']
@@ -70,10 +77,50 @@ Y_PANELES = TAPA + FRANJA
 Y_RIEL = Y_PANELES + FILA_ARMARIO
 Y_REGLETA = Y_RIEL + RIEL
 ALTO_ARMARIO = Y_REGLETA + REGLETA
-BORDE_FONDO = PR['pupitre']['bordeFondo']
-BORDE_FRENTE = PR['pupitre']['bordeFrente']
-ALTO_PUPITRE = BORDE_FONDO + FILA_PUPITRE + BORDE_FRENTE
+# Tornillos de la madera junto a los costados (foto 03 enderezada por la placa
+# 1: a 5 de su canto de fuera, a 86 y 661,5 del canto de arriba de la placa;
+# foto 12 enderezada por PAN OUTPUTS: en el centro de la madera, a −99 y 38,5
+# de la raya de arriba de los recuadros: el de arriba, medio tapado por el riel)
+TORNILLOS_LADO = (86.0, 661.5)
+TORNILLOS_LADO_REGLETA = (-99.0, 38.5)
+
+# ─── Pupitre, en unidades de matriz (una matriz = 760, como en el DOM) ────
+#
+# Medido tramo a tramo (module_research/mueble/pupitre-foto.md, «Pupitre: el
+# ancho, sin cinta métrica»): listón, rendija, matriz 5, cuero, matriz 6,
+# rendija, panel 7 (a escala7 de la matriz) y rendija y listón. Las tres placas,
+# enrasadas abajo. La web lo pone a pupitre.escala placas de arriba
+# (utils/muebleGeometry.js, que hace la misma cuenta: pupitreEnUnidades).
+PU = PR['pupitre']
+ESCALA_PUPITRE = PU['escala']
+LISTON = PU['liston']
+CUERO = PU['cuero']
+PUPITRE = ['panel-5', 'panel-6', 'panel-output']
+ESCALA_EN_PUPITRE = {'panel-5': 1, 'panel-6': 1, 'panel-output': PU['escala7']}
+BORDE_FONDO = PU['bordeFondo']
+BORDE_FRENTE = PU['bordeFrente']
+FILA_PUPITRE = max(ALTOS[p] * ESCALA_EN_PUPITRE[p] for p in PUPITRE)
+Y_ABAJO_PUPITRE = BORDE_FONDO + FILA_PUPITRE
+
+
+def _huecos_pupitre():
+    antes = {'panel-5': LISTON + PU['rendijaIzq'], 'panel-6': CUERO, 'panel-output': PU['rendija67']}
+    huecos, x = {}, 0.0
+    for p in PUPITRE:
+        e = ESCALA_EN_PUPITRE[p]
+        x += antes[p]
+        huecos[p] = (x, Y_ABAJO_PUPITRE - ALTOS[p] * e, PANEL * e, ALTOS[p] * e)
+        x += PANEL * e
+    return huecos, x + PU['rendijaDer'] + LISTON
+
+
+HUECOS_PUPITRE, ANCHO_PUPITRE = _huecos_pupitre()   # (x, y, ancho, alto) de cada panel
+ALTO_PUPITRE = Y_ABAJO_PUPITRE + BORDE_FRENTE
+X_CUERO = HUECOS_PUPITRE['panel-5'][0] + PANEL
 REPOSA = PR['reposabrazos']
+
+# El ancho entero sale igual arriba y abajo (±5: lo que da la medida)
+assert abs(ANCHO_PUPITRE * ESCALA_PUPITRE - ANCHO) <= 5, (ANCHO_PUPITRE * ESCALA_PUPITRE, ANCHO)
 
 # Colores (los de la maqueta, que a Carlos le gustaron)
 MADERA = '#5b2f1e'
@@ -84,8 +131,8 @@ HUECO = '#0b0a0a'
 
 
 def col_x(col):
-    """x del borde izquierdo del panel de la columna col (0..3)."""
-    return COSTADO + col * PASO
+    """x del borde izquierdo del panel de la columna col (0..3) del armario."""
+    return LADO + col * PASO
 
 
 # ─── Madera ───────────────────────────────────────────────────────────────
@@ -172,6 +219,19 @@ def hueco(x, y, w, h):
 assert REGLETA == RS.ALTO, f'proporciones.json: regleta {REGLETA}, y lo medido es {RS.ALTO}'
 
 
+def tramo_lado(y, h, tornillos, semilla, derecha=False, dx_tornillo=None):
+    """Junto a un costado: canal negro y madera con sus tornillos plateados
+    (la rendija hasta la placa es el fondo negro). A la derecha, en espejo."""
+    xc = ANCHO - COSTADO - T_CANAL if derecha else COSTADO
+    xm = ANCHO - COSTADO - T_CANAL - T_MADERA if derecha else COSTADO + T_CANAL
+    dx = T_MADERA / 2 if dx_tornillo is None else dx_tornillo
+    xt = xm + T_MADERA - dx if derecha else xm + dx
+    s = [f'<rect x="{f(xc)}" y="{f(y)}" width="{f(T_CANAL)}" height="{f(h)}" fill="url(#canal)"/>']
+    s += tabla(xm, y, T_MADERA, h, True, semilla)
+    s += [tornillo(xt, ty) for ty in tornillos]
+    return s
+
+
 def regleta():
     centros = [col_x(c) + PANEL / 2 for c in range(4)]
     s = [f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="{NEGRO}"/>']
@@ -181,6 +241,13 @@ def regleta():
         x = col_x(i) - SEP / 2 - sep_r / 2
         s += separador(x, Y_REGLETA, REGLETA, [Y_REGLETA - RS.ARRIBA + RS.TORNILLO_SEP], 50 + 10 * i,
                        madera=RS.SEP['madera'], canal=RS.SEP['canal'])
+    # A los lados, canal y madera hasta la placa (foto 12), con sus dos
+    # tornillos; el de arriba asoma a medias bajo el riel (recortado)
+    ys = [Y_REGLETA - RS.ARRIBA + t for t in TORNILLOS_LADO_REGLETA]
+    s.append(f'<g clip-path="url(#clip-regleta)">')
+    s += tramo_lado(Y_REGLETA, REGLETA, ys, 61)
+    s += tramo_lado(Y_REGLETA, REGLETA, ys, 62, derecha=True)
+    s.append('</g>')
     return s
 
 
@@ -205,6 +272,13 @@ def armario():
         c.append(hueco(col_x(col), Y_PANELES, PANEL, ALTOS[p]))
     c.append(f'<rect x="{COSTADO}" y="{Y_RIEL}" width="{ANCHO - 2 * COSTADO}" height="{RIEL}" fill="url(#riel)"/>')
     c.append(f'<line x1="{COSTADO}" y1="{Y_RIEL + 0.5}" x2="{ANCHO - COSTADO}" y2="{Y_RIEL + 0.5}" stroke="#000000"/>')
+    # Junto a los costados (foto 03): el canal baja de la tapa al riel; la
+    # madera, del canto de arriba de las placas (−12) al riel (+14)
+    y0, y1 = Y_PANELES - 12, Y_RIEL + 14
+    tt = [Y_PANELES + t for t in TORNILLOS_LADO]
+    for derecha, sem in ((False, 71), (True, 72)):
+        c += tramo_lado(TAPA, Y_REGLETA - TAPA, [], sem, derecha)[:1]
+        c += tramo_lado(y0, y1 - y0, tt, sem, derecha, dx_tornillo=5)[1:]
     c += regleta()
     # Separadores del armario (bajan hasta la regleta, que lleva los suyos) y costados
     for i in range(1, 4):
@@ -219,53 +293,54 @@ def armario():
     defs = defs_madera() + RS.defs() + [
         '<linearGradient id="franja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0b0b"/><stop offset="1" stop-color="#1d1a19"/></linearGradient>',
         '<linearGradient id="riel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232020"/><stop offset="1" stop-color="#0d0c0c"/></linearGradient>',
+        f'<clipPath id="clip-regleta"><rect x="0" y="{Y_REGLETA}" width="{ANCHO}" height="{REGLETA}"/></clipPath>',
     ]
     return documento('armario y regleta', ANCHO, ALTO_ARMARIO, defs, c)
 
 
 def pupitre():
-    c = [f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="#181615"/>']
-    y = BORDE_FONDO
-    for p, col in PUPITRE.items():
-        c.append(hueco(col_x(col), y, PANEL, ALTOS[p]))
-    # Juntas a los lados del cuero
-    c.append(f'<rect x="{f(col_x(0) + PANEL)}" y="{y}" width="{SEP}" height="{FILA_PUPITRE}" fill="#1f1c1b"/>')
-    c.append(f'<rect x="{f(col_x(1) + PANEL)}" y="{y}" width="{SEP}" height="{FILA_PUPITRE}" fill="#1f1c1b"/>')
-    # Cuero (punteado de un patrón, sin filtros) y bandeja honda al fondo
-    xc = col_x(1)
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{FILA_PUPITRE}" fill="#272423"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{FILA_PUPITRE}" fill="url(#cuero)"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="84" fill="url(#bandeja)"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y + 84}" width="{PANEL}" height="2" fill="#393433"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="12" fill="#000000" fill-opacity="0.45"/>')
-    # Separador entre el 6 y el 7, y costados
-    c += separador(col_x(3) - SEP, 0, ALTO_PUPITRE, [], 404)
-    c += tabla(0, 0, COSTADO, ALTO_PUPITRE, True, 505)
-    c += tabla(ANCHO - COSTADO, 0, COSTADO, ALTO_PUPITRE, True, 606)
+    """En unidades de matriz: la web le pone la escala del pupitre."""
+    W, H = ANCHO_PUPITRE, ALTO_PUPITRE
+    c = [f'<rect x="0" y="0" width="{f(W)}" height="{f(H)}" fill="#181615"/>']
+    for p in PUPITRE:
+        c.append(hueco(*HUECOS_PUPITRE[p]))
+    # Cuero entre las dos matrices (punteado de un patrón, sin filtros), con la
+    # bandeja honda al fondo; a los lados, las matrices, sin juntas
+    y, h = BORDE_FONDO, FILA_PUPITRE
+    c.append(f'<rect x="{f(X_CUERO)}" y="{f(y)}" width="{f(CUERO)}" height="{f(h)}" fill="#272423"/>')
+    c.append(f'<rect x="{f(X_CUERO)}" y="{f(y)}" width="{f(CUERO)}" height="{f(h)}" fill="url(#cuero)"/>')
+    c.append(f'<rect x="{f(X_CUERO)}" y="{f(y)}" width="{f(CUERO)}" height="70" fill="url(#bandeja)"/>')
+    c.append(f'<rect x="{f(X_CUERO)}" y="{f(y + 70)}" width="{f(CUERO)}" height="1.7" fill="#393433"/>')
+    c.append(f'<rect x="{f(X_CUERO)}" y="{f(y)}" width="{f(CUERO)}" height="10" fill="#000000" fill-opacity="0.45"/>')
+    # Listones de los lados (entre la 6 y el 7 no hay: solo la rendija)
+    c += tabla(0, 0, LISTON, H, True, 505)
+    c += tabla(W - LISTON, 0, LISTON, H, True, 606)
     defs = defs_madera() + [
-        '<pattern id="cuero" width="6" height="6" patternUnits="userSpaceOnUse">'
-        '<circle cx="1.5" cy="1.5" r="0.9" fill="#ffffff" fill-opacity="0.04"/>'
-        '<circle cx="4.5" cy="4" r="1" fill="#000000" fill-opacity="0.25"/></pattern>',
+        '<pattern id="cuero" width="5" height="5" patternUnits="userSpaceOnUse">'
+        '<circle cx="1.25" cy="1.25" r="0.75" fill="#ffffff" fill-opacity="0.04"/>'
+        '<circle cx="3.75" cy="3.33" r="0.83" fill="#000000" fill-opacity="0.25"/></pattern>',
         '<linearGradient id="bandeja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060505"/>'
         '<stop offset="0.7" stop-color="#1a1716"/><stop offset="1" stop-color="#2b2726"/></linearGradient>',
     ]
-    return documento('pupitre desplegado', ANCHO, ALTO_PUPITRE, defs, c)
+    return documento('pupitre desplegado, en unidades de matriz', W, H, defs, c)
 
 
 def reposabrazos():
     c = []
-    r = 46
-    x0, x1 = COSTADO, ANCHO - COSTADO
-    c.append(f'<path d="M{x0},0 H{x1} V{f(REPOSA - r)} Q{x1},{REPOSA} {f(x1 - r * 1.3)},{REPOSA} '
-             f'H{f(x0 + r * 1.3)} Q{x0},{REPOSA} {x0},{f(REPOSA - r)} Z" fill="url(#acolchado)"/>')
-    c.append(f'<rect x="{x0}" y="0" width="{x1 - x0}" height="3" fill="#ffffff" fill-opacity="0.08"/>')
-    c += tabla(0, 0, COSTADO, REPOSA, True, 707)
-    c += tabla(ANCHO - COSTADO, 0, COSTADO, REPOSA, True, 808)
+    # En las unidades del pupitre (la web le pone su escala), entre sus listones
+    r = 38
+    W = ANCHO_PUPITRE
+    x0, x1 = LISTON, W - LISTON
+    c.append(f'<path d="M{f(x0)},0 H{f(x1)} V{f(REPOSA - r)} Q{f(x1)},{REPOSA} {f(x1 - r * 1.3)},{REPOSA} '
+             f'H{f(x0 + r * 1.3)} Q{f(x0)},{REPOSA} {f(x0)},{f(REPOSA - r)} Z" fill="url(#acolchado)"/>')
+    c.append(f'<rect x="{f(x0)}" y="0" width="{f(x1 - x0)}" height="2.5" fill="#ffffff" fill-opacity="0.08"/>')
+    c += tabla(0, 0, LISTON, REPOSA, True, 707)
+    c += tabla(W - LISTON, 0, LISTON, REPOSA, True, 808)
     defs = defs_madera() + [
         '<linearGradient id="acolchado" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3636"/>'
         '<stop offset="0.35" stop-color="#1c1a1a"/><stop offset="0.9" stop-color="#0b0a0a"/></linearGradient>',
     ]
-    return documento('reposabrazos', ANCHO, REPOSA, defs, c)
+    return documento('reposabrazos, en unidades de matriz', ANCHO_PUPITRE, REPOSA, defs, c)
 
 
 def modulo_js():

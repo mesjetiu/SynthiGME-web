@@ -1,15 +1,26 @@
 {
-  "_nota": "Proporciones del mueble y de los paneles del Synthi 100, en px de la web. Todos los paneles miden 'panel' de ancho (760: la escala de la web); el alto de cada uno va en 'altos' (la proporción real de su placa, medida sobre las fotos: module_research/mueble/pupitre-foto.md, «Fase A»). El riel (55–60 en la 00) y la regleta (lo que se ve de sus placas: 98 + 98 + 18, que tiene que ser regleta_svg.ALTO) están medidos («Regleta»). Lo demás está estimado sobre fotos/00_conjunto.jpg (module_research/mueble/estudio.md): cambiarlo cuando se mida el mueble real. Después, volver a pasar design/mueble/generar_mueble.py, que regenera los SVG del mueble y src/assets/js/utils/muebleProporciones.js (de donde lo leen utils/panelBox.js y utils/muebleGeometry.js).",
+  "_nota": "Proporciones del mueble y de los paneles del Synthi 100, en px de la web. Todos los paneles miden 'panel' de ancho (760: la escala de la web); el alto de cada uno va en 'altos' (la proporción real de su placa, medida sobre las fotos: module_research/mueble/pupitre-foto.md, «Fase A»). Armario, medido (en placas de arriba = 760): costado 31 y, junto a él, canal 32 + madera 18 + rendija 4 ('tramoLado', foto 03; la 12 lo da igual en la regleta); franja 59; riel y regleta («Regleta»). El pupitre se mide y se dibuja en UNIDADES DE MATRIZ (una matriz = 760, como en el DOM) y se pone a 'pupitre.escala' placas de arriba (1,20: «Pupitre: el ancho, sin cinta métrica»): listón 27, rendija 4, matriz 5, cuero 577,5, matriz 6, rendija 5, panel 7 a 'escala7' (0,925: 703 × 753, enrasado abajo con las matrices), rendija 15 y listón 27. Los bordes del pupitre y el reposabrazos, estimados (los de antes, pasados a unidades de matriz). El separador del armario y la tapa, estimados. Después, volver a pasar design/mueble/generar_mueble.py, que regenera los SVG del mueble y src/assets/js/utils/muebleProporciones.js (de donde lo leen utils/panelBox.js y utils/muebleGeometry.js).",
   "panel": 760,
   "altos": { "panel-1": 760, "panel-2": 760, "panel-3": 760, "panel-4": 760, "panel-5": 722, "panel-6": 722, "panel-output": 814 },
-  "costado": 57,
+  "costado": 31,
+  "tramoLado": { "canal": 32, "madera": 18, "rendija": 4 },
   "separador": { "madera": 22, "canal": 36 },
   "tapa": 34,
-  "franja": 46,
+  "franja": 59,
   "riel": 57,
   "regleta": 214,
-  "pupitre": { "bordeFondo": 16, "bordeFrente": 24 },
-  "reposabrazos": 112,
+  "pupitre": {
+    "escala": 1.2,
+    "liston": 27,
+    "rendijaIzq": 4,
+    "cuero": 577.5,
+    "rendija67": 5,
+    "rendijaDer": 15,
+    "escala7": 0.925,
+    "bordeFondo": 13,
+    "bordeFrente": 20
+  },
+  "reposabrazos": 93,
   "perspectiva": 6000,
   "inclinacion": { "porDefecto": 40, "min": 0, "max": 70 }
 }

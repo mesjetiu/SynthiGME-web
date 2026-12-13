@@ -66,6 +66,6 @@ export function setInclinacionPupitre(grados) {
 
 /** Con qué inclinación está un panel en la vista general (0 si va de frente o la vista es plana). */
 export function inclinacionDePanel(panelId) {
-  if (!isVistaMueble() || !(panelId in PANELES_PUPITRE)) return 0;
+  if (!isVistaMueble() || !PANELES_PUPITRE.includes(panelId)) return 0;
   return getInclinacionPupitre();
 }

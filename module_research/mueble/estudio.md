@@ -47,7 +47,8 @@ De arriba abajo:
    Los separadores de madera del armario siguen bajando por la regleta.
 4. **Pupitre**, inclinado hacia quien toca: **matriz de audio (5)**, una zona
    de **cuero negro** con una **bandeja** (canal hondo) al fondo, **matriz de
-   control (6)** y el **panel 7** a la derecha, separado por otro listón. Los
+   control (6)** y el **panel 7** a la derecha, pegado al 6 con una junta
+   fina (no lleva listón: ver «El pupitre no va en columnas»). Los
    costados de madera bajan por los lados.
 5. **Reposabrazos** negro acolchado de lado a lado, y debajo el **cajón del
    teclado doble** (se ven las teclas al pie de `fotos/00`).
@@ -71,6 +72,43 @@ la maqueta, **no para el dibujo definitivo**.
 | Franja negra sobre los paneles / riel bajo ellos | 46 / 44 | |
 | Regleta de conectores (alto visible) | 176 | |
 | Ancho total | 3394 | 4 × 760 + 3 × 80 + 2 × 57 |
+
+### El pupitre no va en columnas (13-dic-2026)
+
+Carlos, al ver el mueble: «los paneles 5, 6 y 7 no han de estar alineados
+con los superiores a modo de columnas; 5 y 6 son más grandes que los 1, 2…, y
+el espacio entre 5 y 6 es menor que un panel». Medido en `fotos/00` y en la
+frontal de 2019 (`IMG_20191218_191629`, tomada desde la izquierda), en el
+borde de atrás del pupitre, comparando con los paneles de arriba que caen
+encima:
+
+| En la foto | `fotos/00` | frontal de 2019 |
+|---|---|---|
+| matriz 6 / panel de arriba | 386 / 340 = 1,135 | 391 / 350 = 1,117 |
+| cuero entre 5 y 6 / panel | 285 / 331 = 0,86 | 304 / 355 = 0,86 |
+| panel 7 / panel de arriba | 362 / 374 = 0,97 | — |
+| entre el 6 y el 7 | 2–3 px: una junta, **sin madera** | |
+
+El borde de atrás del pupitre está más hondo que los paneles (bajo la
+regleta) y en la foto se ve algo más pequeño: el costado derecho del
+pupitre cae 38 px más adentro que el del armario. Corregido eso (un 6,5 %,
+con el punto de fuga de las verticales del pupitre, x ≈ 900), y ajustada la
+perspectiva de la foto con los bordes de los cuatro paneles de arriba, sale:
+matriz ≈ 900–910, cuero ≈ 695–700, panel 7 ≈ 805–815, junta ≈ 7. Con matrices
+iguales, eso llena el ancho de dentro del armario con un 1–2 % de sobra, que
+es el error de medir así. En `proporciones.json`: **matriz 890, cuero 692,
+junta 8, panel 7 800** (suman los 3280 de dentro).
+
+- Las matrices son casi cuadradas (`fotos/16`, desde encima: 1040 de ancho y
+  unos 1030 hasta los tornillos de abajo). Van cuadradas, de 890.
+- El panel 7 es tan alto como las matrices (sus bordes de arriba y de abajo
+  siguen la misma línea en `fotos/00`) y más estrecho: más alto que ancho. En
+  la web es cuadrado, así que va de 800 abajo, y arriba sigue su placa lisa
+  (90 px, color de los paneles), como el margen alto de la placa real
+  (`fotos/11`).
+- Los paneles de la página siguen siendo de 760: en el mueble se escalan a su
+  hueco (`transformPupitre(x, y, escala)` mientras están vivos; el lienzo pinta
+  la instantánea al tamaño del hueco).
 
 Si los 3394 px son las 79 in, un panel mediría unos 45 cm. **A confirmar
 midiendo el mueble** (ver «Lo que hay que medir»).

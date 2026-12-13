@@ -101,7 +101,8 @@ describe('pupitreLienzo', () => {
       assert.ok(d, `falta la instantánea de ${id}`);
       assert.equal(d.x, geometria.huecos[id].x - pz.x);
       assert.equal(d.y, geometria.huecos[id].y - pz.y);
-      assert.equal(d.w, 760);
+      assert.equal(d.w, geometria.huecos[id].ancho, 'a la medida de su hueco (las matrices, mayores que 760)');
+      assert.equal(d.h, geometria.huecos[id].alto);
     }
     // El visible: el mueble entero de ancho (proyectado), pintado fila a fila desde el plano
     assert.equal(lienzo.lienzo.width, Math.round(geometria.anchoTotal));

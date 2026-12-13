@@ -72,7 +72,7 @@ export function crearLienzoPupitre({
   fondo.addEventListener('load', () => { fondoListo = true; pintar(); });
 
   /** Por panel: su instantánea, si está sucia y cuándo se hizo la última. */
-  const estado = new Map(Object.keys(PANELES_PUPITRE).map(id => [id, { imagen: null, sucio: true, ultima: -Infinity }]));
+  const estado = new Map(PANELES_PUPITRE.map(id => [id, { imagen: null, sucio: true, ultima: -Infinity }]));
   let temporizador = null;
   let trabajando = false;
   /** Las reducciones del plano (se rehacen al repintarlo) y la resolución de la última proyección. */

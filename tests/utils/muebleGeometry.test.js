@@ -28,6 +28,7 @@ function mul(a, b) {
 }
 const T = (x, y, z = 0) => [[1, 0, 0, x], [0, 1, 0, y], [0, 0, 1, z], [0, 0, 0, 1]];
 const PERSP = (d) => [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, -1 / d, 1]];
+const S = (k) => [[k, 0, 0, 0], [0, k, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
 const RX = (g) => {
   const a = g * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
   return [[1, 0, 0, 0], [0, c, -s, 0], [0, s, c, 0], [0, 0, 0, 1]];
@@ -45,7 +46,7 @@ const origenLocal = (s) => s.split(' ').map(t => parseFloat(t));
 describe('muebleGeometry — proporciones', () => {
   it('la tabla de la web es la de design/mueble/proporciones.json', () => {
     const json = JSON.parse(readFileSync(path.join(RAIZ, 'design/mueble/proporciones.json'), 'utf8'));
-    delete json._nota;
+    for (const k of Object.keys(json)) if (k.startsWith('_')) delete json[k];
     assert.deepEqual(JSON.parse(JSON.stringify(PROPORCIONES_MUEBLE)), json);
   });
 
@@ -98,14 +99,29 @@ describe('muebleGeometry — dónde va cada panel', () => {
     });
   });
 
-  it('5, 6 y 7 van en el pupitre con el cuero en la segunda columna', () => {
-    assert.deepEqual(Object.values(PANELES_PUPITRE), [0, 2, 3]);
-    for (const [id, col] of Object.entries(PANELES_PUPITRE)) {
-      const h = m.huecos[id];
-      assert.equal(h.pupitre, true);
-      cerca(h.x, m.margenX + p.costado + col * paso);
-      assert.equal(h.y, m.yPupitre + p.pupitre.bordeFondo);
-    }
+  it('el pupitre no va en columnas: matrices mayores que un panel, cuero más estrecho, 7 junto al 6', () => {
+    // Medido en las fotos (estudio.md, «El pupitre no va en columnas»)
+    const { matriz, cuero, junta, panel7, bordeFondo } = p.pupitre;
+    const dentro = m.margenX + p.costado;
+    const [h5, h6, h7] = PANELES_PUPITRE.map(id => m.huecos[id]);
+    for (const h of [h5, h6, h7]) assert.equal(h.pupitre, true);
+    assert.ok(matriz > p.panel * 1.1, 'las matrices son más grandes que los paneles de arriba');
+    assert.ok(cuero < p.panel, 'el cuero entre el 5 y el 6 es más estrecho que un panel');
+    assert.ok(junta < 20, 'entre el 6 y el 7 no hay separador de madera');
+    cerca(h5.x, dentro);
+    assert.equal(h5.ancho, matriz);
+    assert.equal(h5.alto, matriz);
+    cerca(h6.x, h5.x + matriz + cuero);
+    assert.equal(h6.ancho, matriz);
+    cerca(h7.x, h6.x + matriz + junta);
+    assert.equal(h7.ancho, panel7);
+    // De costado a costado, como el armario
+    cerca(h7.x + h7.ancho, m.margenX + m.ancho - p.costado);
+    // Arriba, las matrices; el 7 es tan alto como ellas: su panel va abajo
+    assert.equal(h5.y, m.yPupitre + bordeFondo);
+    assert.equal(h6.y, h5.y);
+    cerca(h7.y + h7.alto, h5.y + h5.alto);
+    assert.equal(m.altoPupitre, bordeFondo + matriz + p.pupitre.bordeFrente);
   });
 
   it('el pupitre en perspectiva se ensancha por delante y nada queda fuera', () => {
@@ -130,19 +146,19 @@ describe('muebleGeometry — dónde va cada panel', () => {
 describe('muebleGeometry — el pupitre es un único plano (como lo pinta el navegador)', () => {
   for (const inclinacion of [20, 40, 65]) {
     const m = calcularMueble({ inclinacion });
-    const funciones = [PERSP(m.perspectiva), RX(m.inclinacion)];
-
-    it(`a ${inclinacion}°, cada panel del pupitre proyecta igual que proyectarPupitre`, () => {
-      for (const id of Object.keys(PANELES_PUPITRE)) {
+    it(`a ${inclinacion}°, cada panel del pupitre (de 760, escalado a su hueco) proyecta igual que proyectarPupitre`, () => {
+      for (const id of PANELES_PUPITRE) {
         const h = m.huecos[id];
-        const t = m.transformPupitre(h.x, h.y);
+        const e = h.ancho / m.panel;
+        const t = m.transformPupitre(h.x, h.y, e);
         assert.match(t.transform, new RegExp(`perspective\\(${m.perspectiva}px\\) rotateX\\(${inclinacion}deg\\)`));
         const o = origenLocal(t.origin);
         // El origen de todas las piezas es el mismo punto del mueble
         cerca(h.x + o[0], m.origen.x);
         cerca(h.y + o[1], m.origen.y);
+        const funciones = [PERSP(m.perspectiva), RX(m.inclinacion), T(-o[0], -o[1]), S(e), T(o[0], o[1])];
         const esq = esquinasProyectadas(m, h);
-        const local = [[0, 0], [h.ancho, 0], [h.ancho, h.alto], [0, h.alto]];
+        const local = [[0, 0], [m.panel, 0], [m.panel, m.panel], [0, m.panel]];
         local.forEach(([lx, ly], i) => {
           const css = aplicarCss(funciones, o, [lx, ly]);
           cerca(h.x + css.x, esq[i].x, 1e-6);
@@ -197,7 +213,7 @@ describe('muebleGeometry — el pupitre es un único plano (como lo pinta el nav
     });
 
     it(`a ${inclinacion}°, un panel ya en el lienzo ocupa la caja de su trapecio`, () => {
-      for (const id of Object.keys(PANELES_PUPITRE)) {
+      for (const id of PANELES_PUPITRE) {
         const h = m.huecos[id];
         const c = cajaProyectada(m, h);
         const esq = esquinasProyectadas(m, h);
@@ -216,7 +232,7 @@ describe('muebleGeometry — el pupitre es un único plano (como lo pinta el nav
 describe('muebleGeometry — hoja de estilos, inclinación y despliegue', () => {
   it('cssDelMueble coloca cada panel y su hueco de PiP', () => {
     const css = cssDelMueble(calcularMueble({ inclinacion: 40 }));
-    for (const id of [...PANELES_ARMARIO, ...Object.keys(PANELES_PUPITRE)]) {
+    for (const id of [...PANELES_ARMARIO, ...PANELES_PUPITRE]) {
       assert.match(css, new RegExp(`> #${id}[ ,]`), id);
       assert.ok(css.includes(`> #pip-placeholder-${id}`), `hueco de ${id}`);
     }

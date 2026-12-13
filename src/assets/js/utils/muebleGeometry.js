@@ -22,9 +22,25 @@
 
 import { PROPORCIONES_MUEBLE } from './muebleProporciones.js';
 
-/** Paneles del armario (de frente) y del pupitre (inclinados), por columna. */
+/** Paneles del armario (de frente, por columna) y del pupitre (inclinados). */
 export const PANELES_ARMARIO = ['panel-1', 'panel-2', 'panel-3', 'panel-4'];
-export const PANELES_PUPITRE = { 'panel-5': 0, 'panel-6': 2, 'panel-output': 3 };
+export const PANELES_PUPITRE = ['panel-5', 'panel-6', 'panel-output'];
+
+/**
+ * Dónde va cada panel del pupitre, desde el borde de dentro del costado
+ * izquierdo y desde el borde de atrás de los paneles. El pupitre no sigue las
+ * columnas del armario: matriz 5, cuero, matriz 6, junta y panel 7, que es
+ * tan alto como las matrices y más estrecho (cuadrado, abajo; arriba sigue
+ * su placa lisa, que dibuja el SVG del pupitre).
+ */
+export function distribucionPupitre(p = PROPORCIONES_MUEBLE) {
+  const { matriz, cuero, junta, panel7 } = p.pupitre;
+  return {
+    'panel-5': { x: 0, y: 0, lado: matriz },
+    'panel-6': { x: matriz + cuero, y: 0, lado: matriz },
+    'panel-output': { x: matriz * 2 + cuero + junta, y: matriz - panel7, lado: panel7 }
+  };
+}
 
 const RAD = Math.PI / 180;
 
@@ -56,7 +72,7 @@ export function calcularMueble({ inclinacion, proporciones = PROPORCIONES_MUEBLE
   const yRiel = yPaneles + p.panel;
   const yRegleta = yRiel + p.riel;
   const yPupitre = yRegleta + p.regleta;
-  const altoPupitre = p.pupitre.bordeFondo + p.panel + p.pupitre.bordeFrente;
+  const altoPupitre = p.pupitre.bordeFondo + p.pupitre.matriz + p.pupitre.bordeFrente;
 
   // Lo que se acerca el borde de delante y cuánto se agranda
   const zFrente = altoPupitre * Math.sin(a);
@@ -73,10 +89,10 @@ export function calcularMueble({ inclinacion, proporciones = PROPORCIONES_MUEBLE
   PANELES_ARMARIO.forEach((id, col) => {
     huecos[id] = { x: columnaX(col), y: yPaneles, ancho: p.panel, alto: p.panel, pupitre: false };
   });
-  for (const [id, col] of Object.entries(PANELES_PUPITRE)) {
+  for (const [id, d] of Object.entries(distribucionPupitre(p))) {
     huecos[id] = {
-      x: columnaX(col), y: yPupitre + p.pupitre.bordeFondo,
-      ancho: p.panel, alto: p.panel, pupitre: true
+      x: margenX + p.costado + d.x, y: yPupitre + p.pupitre.bordeFondo + d.y,
+      ancho: d.lado, alto: d.lado, pupitre: true
     };
   }
 
@@ -90,15 +106,26 @@ export function calcularMueble({ inclinacion, proporciones = PROPORCIONES_MUEBLE
   return {
     inclinacion: grados,
     perspectiva: P,
+    /** Lado de un panel en la página (todos son de 760 y se escalan a su hueco). */
+    panel: p.panel,
     ancho, anchoTotal, altoTotal, margenX,
     yPupitre, altoPupitre, ensanche: k,
     origen, huecos, piezas,
-    /** Transformación CSS de una pieza del plano del pupitre colocada en (x, y). */
-    transformPupitre(x, y) {
-      return {
-        origin: `${fmt(origen.x - x)}px ${fmt(origen.y - y)}px`,
-        transform: grados === 0 ? 'none' : `perspective(${fmt(P)}px) rotateX(${fmt(grados)}deg)`
-      };
+    /**
+     * Transformación CSS de una pieza del plano del pupitre colocada en (x, y).
+     * Con `escala`, la pieza se agranda antes desde su esquina de arriba a la
+     * izquierda (un panel de 760 en un hueco mayor): con el origen en el del
+     * pupitre, eso es trasladar a la esquina, escalar y volver.
+     */
+    transformPupitre(x, y, escala = 1) {
+      const ox = origen.x - x;
+      const oy = origen.y - y;
+      const partes = [];
+      if (grados !== 0) partes.push(`perspective(${fmt(P)}px) rotateX(${fmt(grados)}deg)`);
+      if (escala !== 1) {
+        partes.push(`translate(${fmt(-ox)}px, ${fmt(-oy)}px) scale(${fmt6(escala)}) translate(${fmt(ox)}px, ${fmt(oy)}px)`);
+      }
+      return { origin: `${fmt(ox)}px ${fmt(oy)}px`, transform: partes.join(' ') || 'none' };
     },
     /** El reposabrazos cuelga vertical del borde de delante del pupitre. */
     transformReposabrazos() {
@@ -195,7 +222,7 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
       continue;
     }
     // Vivo (mientras no tiene su instantánea en el lienzo): en perspectiva
-    const t = mueble.transformPupitre(h.x, h.y);
+    const t = mueble.transformPupitre(h.x, h.y, h.ancho / mueble.panel);
     reglas.push(
       `${ambito} > #${id} { left: ${fmt(h.x)}px; top: ${fmt(h.y)}px;`
       + ` transform-origin: ${t.origin}; transform: ${t.transform}; }`
@@ -204,7 +231,7 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
     // su trapecio. Recibe el toque y da el rectángulo de donde sale la PiP.
     const c = cajaProyectada(mueble, h);
     const plano = `left: ${fmt(c.x)}px; top: ${fmt(c.y)}px; transform-origin: 0 0;`
-      + ` transform: scale(${fmt6(c.ancho / h.ancho)}, ${fmt6(c.alto / h.alto)}); }`;
+      + ` transform: scale(${fmt6(c.ancho / mueble.panel)}, ${fmt6(c.alto / mueble.panel)}); }`;
     reglas.push(`${ambito} > #${id}.en-lienzo { ${plano}`);
     reglas.push(`${ambito} > #pip-placeholder-${id} { ${plano}`);
     // El nombre del panel en su hueco lo pinta el lienzo, en perspectiva

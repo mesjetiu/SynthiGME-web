@@ -69,7 +69,19 @@ Y_REGLETA = Y_RIEL + RIEL
 ALTO_ARMARIO = Y_REGLETA + REGLETA
 BORDE_FONDO = PR['pupitre']['bordeFondo']
 BORDE_FRENTE = PR['pupitre']['bordeFrente']
-ALTO_PUPITRE = BORDE_FONDO + PANEL + BORDE_FRENTE
+# El pupitre no va en columnas: matriz 5, cuero, matriz 6, junta y panel 7, de
+# costado a costado (proporciones.json, «_pupitre»)
+MATRIZ = PR['pupitre']['matriz']
+CUERO = PR['pupitre']['cuero']
+JUNTA = PR['pupitre']['junta']
+PANEL7 = PR['pupitre']['panel7']
+assert MATRIZ * 2 + CUERO + JUNTA + PANEL7 == ANCHO - 2 * COSTADO, 'el pupitre no llena el ancho del armario'
+X_P5 = COSTADO
+X_CUERO = X_P5 + MATRIZ
+X_P6 = X_CUERO + CUERO
+X_JUNTA = X_P6 + MATRIZ
+X_P7 = X_JUNTA + JUNTA
+ALTO_PUPITRE = BORDE_FONDO + MATRIZ + BORDE_FRENTE
 REPOSA = PR['reposabrazos']
 
 # Colores (los de la maqueta, que a Carlos le gustaron)
@@ -79,6 +91,7 @@ MADERA_OSCURA = '#3b1d13'
 NEGRO = '#161413'
 HUECO = '#0b0a0a'
 CREMA = '#e9e4d8'
+PLACA = '#e8e4e0'  # la de los paneles (--synthi-bg-color)
 TINTA = '#222222'
 
 
@@ -383,20 +396,22 @@ def pupitre():
     c = [f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="url(#foto-cuero0)"/>',
          f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="#000000" fill-opacity="0.5"/>']
     y = BORDE_FONDO
-    for col in (0, 2, 3):
-        c.append(hueco(col_x(col), y, PANEL, PANEL))
-    # Juntas a los lados del cuero
-    c.append(f'<rect x="{f(col_x(0) + PANEL)}" y="{y}" width="{SEP}" height="{PANEL}" fill="#000000" fill-opacity="0.25"/>')
-    c.append(f'<rect x="{f(col_x(1) + PANEL)}" y="{y}" width="{SEP}" height="{PANEL}" fill="#000000" fill-opacity="0.25"/>')
-    # Cuero (punteado de un patrón, sin filtros) y bandeja honda al fondo
-    xc = col_x(1)
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{PANEL}" fill="url(#foto-cuero1)"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="{PANEL}" fill="#000000" fill-opacity="0.3"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="84" fill="url(#bandeja)"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y + 84}" width="{PANEL}" height="2" fill="#393433"/>')
-    c.append(f'<rect x="{f(xc)}" y="{y}" width="{PANEL}" height="12" fill="#000000" fill-opacity="0.45"/>')
-    # Separador entre el 6 y el 7, y costados
-    c += separador(col_x(3) - SEP, 0, ALTO_PUPITRE, [], 404)
+    c.append(hueco(X_P5, y, MATRIZ, MATRIZ))
+    c.append(hueco(X_P6, y, MATRIZ, MATRIZ))
+    # El 7 es tan alto como las matrices y más estrecho: el panel (cuadrado) va
+    # abajo, y arriba sigue su placa lisa
+    c.append(hueco(X_P7, y + MATRIZ - PANEL7, PANEL7, PANEL7))
+    c.append(f'<rect x="{f(X_P7)}" y="{y}" width="{PANEL7}" height="{MATRIZ - PANEL7}" fill="{PLACA}"/>')
+    c.append(f'<rect x="{f(X_P7)}" y="{y}" width="{PANEL7}" height="1.5" fill="#ffffff" fill-opacity="0.5"/>')
+    # Junta entre el 6 y el 7: una ranura oscura, sin madera
+    c.append(f'<rect x="{f(X_JUNTA)}" y="{y}" width="{JUNTA}" height="{MATRIZ}" fill="{HUECO}"/>')
+    # Cuero entre las matrices, con la bandeja honda al fondo
+    c.append(f'<rect x="{f(X_CUERO)}" y="{y}" width="{CUERO}" height="{MATRIZ}" fill="url(#foto-cuero1)"/>')
+    c.append(f'<rect x="{f(X_CUERO)}" y="{y}" width="{CUERO}" height="{MATRIZ}" fill="#000000" fill-opacity="0.3"/>')
+    c.append(f'<rect x="{f(X_CUERO)}" y="{y}" width="{CUERO}" height="84" fill="url(#bandeja)"/>')
+    c.append(f'<rect x="{f(X_CUERO)}" y="{y + 84}" width="{CUERO}" height="2" fill="#393433"/>')
+    c.append(f'<rect x="{f(X_CUERO)}" y="{y}" width="{CUERO}" height="12" fill="#000000" fill-opacity="0.45"/>')
+    # Costados
     c += tabla(0, 0, COSTADO, ALTO_PUPITRE, True, 505)
     c += tabla(ANCHO - COSTADO, 0, COSTADO, ALTO_PUPITRE, True, 606)
     defs = defs_madera() + defs_patron('foto-cuero', 'cuero') + [

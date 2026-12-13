@@ -10,7 +10,9 @@
 //   temblor: px que se mueve el dedo mientras está puesto, y que se desvía el
 //   segundo toque del primero (un dedo de verdad nunca cae dos veces igual).
 //   Variables: RADIO (px del dedo, 10 por defecto) y PATCH (pines ya puestos al
-//   azar antes de empezar, como en un patch de verdad; 0 por defecto).
+//   azar antes de empezar, como en un patch de verdad; 0 por defecto) y ZOOM
+//   (escala de la PiP, que ocupa entonces toda la ventana; sin ella, la PiP
+//   se abre a su tamaño).
 import { chromium, devices } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -35,7 +37,11 @@ await p.goto(`http://127.0.0.1:${srv.address().port}/`);
 await p.waitForFunction(() => window._synthApp?.largeMatrixAudio && document.querySelectorAll('.panel').length >= 7, null, { timeout: 60000 });
 await p.waitForTimeout(4000);
 await p.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
-await p.evaluate(async (id) => { const m = await import('./assets/js/ui/pipManager.js'); m.openPip(id); }, panel);
+const ZOOM = process.env.ZOOM ? Number(process.env.ZOOM) : null;
+await p.evaluate(async ({ id, ZOOM }) => {
+  const m = await import('./assets/js/ui/pipManager.js');
+  m.openPip(id, ZOOM ? { x: 0, y: 0, width: innerWidth, height: innerHeight, scale: ZOOM } : null);
+}, { id: panel, ZOOM });
 await p.waitForTimeout(2000);
 const cdp = await ctx.newCDPSession(p);
 const toque = async ({ x, y }) => {
@@ -66,6 +72,10 @@ const pines = await p.evaluate(({ id, N, PATCH }) => {
     const fi = 1 + Math.floor(azar() * (m.rows - 2)), co = 1 + Math.floor(azar() * (m.cols - 2));
     if (!usable(fi, co) || m.getPinElement(fi, co).classList.contains('active')) continue;
     const c = centro(fi, co);
+    // Con zoom, solo los pines que se ven y no bajo la barra de la PiP
+    if (c.x < 40 || c.y < 60 || c.x > innerWidth - 40 || c.y > innerHeight - 40) continue;
+    const encima = document.elementFromPoint(c.x, c.y);
+    if (!encima?.closest?.('.matrix-pines')) continue;
     const pasoX = centro(fi, co + 1).x - c.x, pasoY = centro(fi + 1, co).y - c.y;
     lista.push({ fi, co, x: c.x + (azar() - 0.5) * 0.9 * pasoX, y: c.y + (azar() - 0.5) * 0.9 * pasoY, pasoX, pasoY });
   }

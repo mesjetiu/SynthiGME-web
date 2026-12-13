@@ -647,16 +647,23 @@ export class LargeMatrix {
    * @private
    */
   _puntoEnCapa(ev) {
+    // Siempre desde clientX y la caja de la capa: en la tablet (Chrome y
+    // Samsung Internet en Android, con la PiP ampliada) el offsetX de la capa
+    // salía unas tres veces mayor que el punto real, caía fuera de la matriz y
+    // el toque no hacía nada. offsetX solo queda para cuando no hay caja (jsdom).
+    if (Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY)) {
+      const caja = this._capa.getBoundingClientRect();
+      const ancho = this._capa.offsetWidth;
+      const alto = this._capa.offsetHeight;
+      if (caja.width > 0 && caja.height > 0 && ancho > 0 && alto > 0) {
+        return {
+          x: (ev.clientX - caja.left) * ancho / caja.width,
+          y: (ev.clientY - caja.top) * alto / caja.height
+        };
+      }
+    }
     if (ev.target === this._capa && typeof ev.offsetX === 'number') return { x: ev.offsetX, y: ev.offsetY };
-    if (!Number.isFinite(ev.clientX) || !Number.isFinite(ev.clientY)) return null;
-    const caja = this._capa.getBoundingClientRect();
-    const ancho = this._capa.offsetWidth;
-    const alto = this._capa.offsetHeight;
-    if (!(caja.width > 0) || !(caja.height > 0) || !(ancho > 0) || !(alto > 0)) return null;
-    return {
-      x: (ev.clientX - caja.left) * ancho / caja.width,
-      y: (ev.clientY - caja.top) * alto / caja.height
-    };
+    return null;
   }
 
   /**

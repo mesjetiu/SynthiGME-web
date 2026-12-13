@@ -377,8 +377,8 @@ describe('Matriz ligera: el puntero', () => {
 
     it('el clic va al pin bajo el dedo, no al vecino (y no lo desconecta)', () => {
       const { m, capa, toggles } = montar();
-      const pantalla = enPantalla(capa, 0.67);
       capa.dispatchEvent(eventoEn('click', ...centro(1, 1)));
+      const pantalla = enPantalla(capa, 0.67);
       const vecino = m.getPinElement(1, 1);
       assert.ok(vecino.classList.contains('active'));
       toggles.length = 0;
@@ -406,10 +406,25 @@ describe('Matriz ligera: el puntero', () => {
       assert.equal(capa.dataset.preventPan, 'true', 'y el gesto de la PiP no se lo lleva');
     });
 
+    // Tablet real (Samsung Internet y Chrome en Android, PiP ampliada): el
+    // offsetX de la capa salía unas tres veces mayor que el punto, fuera de la
+    // matriz, y ningún toque hacía nada, ni el tooltip.
+    it('con la caja de la capa, manda clientX aunque offsetX venga mal', () => {
+      const { capa, toggles } = montar();
+      const pantalla = enPantalla(capa, 2.4, -3, -209);
+      const [x, y] = pantalla(...centro(2, 1));
+      const ev = new window.MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y });
+      Object.defineProperty(ev, 'offsetX', { value: x * 1.24 });
+      Object.defineProperty(ev, 'offsetY', { value: y * 1.24 });
+      Object.defineProperty(ev, 'pointerType', { value: 'touch' });
+      capa.dispatchEvent(ev);
+      assert.deepEqual(toggles.map((t) => [t.r, t.c, t.activo]), [[2, 1, true]]);
+    });
+
     it('con ratón, el botón bajo el puntero sigue siendo el pin', () => {
       const { m, capa } = montar();
-      enPantalla(capa, 1);
       capa.dispatchEvent(eventoEn('click', ...centro(1, 1)));
+      enPantalla(capa, 1);
       const btn = m.getPinElement(1, 1);
       const ev = new window.MouseEvent('click', { bubbles: true, clientX: 999, clientY: 999 });
       btn.dispatchEvent(ev);

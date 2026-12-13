@@ -1322,7 +1322,16 @@ Lo comprobado antes de cortar:
    vivos como antes).
 
 Lo que sí funciona y vale: el pintor (parecido 7–12 con el vivo; tests
-verdes), el repintado y el toque. Scripts de prueba de esta conversación, fuera
-del repo, en `~/trabajo/SynthiGME-web/canvas/` (`abrir.mjs` abre la web desde
-`src/` en Chromium o, con `NAV=firefox`, en Firefox; `Q='?perf=1'` añade la
-consulta; `comparar.mjs`, `zoompip.mjs`, `bucle.mjs`).
+verdes), el repintado y el toque. Scripts de prueba de esta conversación, en
+el repo: `scripts/perf/pupitre-lienzo/` (`abrir.mjs` abre la web desde `src/`
+en Chromium headless o, con `NAV=firefox`, en Firefox; `Q='?perf=1'` añade la
+consulta; `comparar.mjs` deja el lienzo y el vivo de cada panel en
+`test-results/pupitre-lienzo/`; `zoompip.mjs`, la PiP del 5 abierta dos veces
+con zoom; `bucle.mjs`, pintadas y mutaciones en reposo; `sonda.mjs`,
+`offsetParent` y `content-visibility`). Se lanzan desde la raíz del repo:
+`node scripts/perf/pupitre-lienzo/bucle.mjs`.
+
+**Se sigue en el PC de Carlos** (13-dic-2026), con pantalla y GPU: allí las
+mediciones de `medir-pip.mjs` y `perf:ui` son de verdad, no por software en
+Xvfb como en `casa`. Primero, repetir allí la línea base (`git stash` o la rama
+en `1cf29df2`) y el lienzo, seguidos.

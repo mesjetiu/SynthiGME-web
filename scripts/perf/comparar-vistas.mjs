@@ -8,6 +8,7 @@
 //   reposo        3 s sin tocar nada
 //   general-pan   desplazar la vista general con la rueda
 //   general-zoom  acercar la vista general con Ctrl+rueda
+//   general-alejar  y volver a alejarla hasta el todo (en el modo zoom cruza el aplanado del mueble)
 //   pip-<panel>   desplazar con la rueda el contenido de una PiP abierta (tres pasadas: la
 //                 primera pinta la PiP por primera vez y sale más lenta; se da la mediana)
 //
@@ -17,6 +18,9 @@
 //
 // Uso:  node scripts/perf/comparar-vistas.mjs [chromium|firefox|ambos]
 //       WEB=src para medir el código sin compilar (por defecto, docs/).
+//       VISTAS=plana,mueble,zoom (por defecto, las tres): «plana» y «mueble» en el modo de
+//       trabajo de ventanas (PiP), como se medían antes; «zoom», el mueble en el modo zoom
+//       (design/zoom-general/ESTUDIO.md), donde la vista general sí se amplía.
 // Sirve los ficheros él mismo; ventana de 1600×1000, sin service worker. Headless: en una máquina
 // sin GPU los dos navegadores pintan por software, así que vale para comparar las dos vistas entre
 // sí, no un navegador con otro ni con una tablet.
@@ -63,14 +67,19 @@ const base = `http://127.0.0.1:${srv.address().port}/index.html?perf=1`;
 const mediana = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 const r1 = (x) => Math.round(x * 10) / 10;
 
-async function medirVista(navegador, vista) {
+const VISTAS = (process.env.VISTAS || 'plana,mueble,zoom').split(',').map(v => v.trim()).filter(Boolean);
+
+async function medirVista(navegador, nombreVista) {
+  const vista = nombreVista === 'zoom' ? 'mueble' : nombreVista;
+  const modo = nombreVista === 'zoom' ? 'zoom' : 'pip';
   const ctx = await navegador.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
-  await ctx.addInitScript((v) => {
+  await ctx.addInitScript(([v, m]) => {
     try {
       localStorage.setItem('synthigme-telemetry-enabled', 'false');
       localStorage.setItem('synthigme-vista-general', v);
+      localStorage.setItem('synthigme-modo-trabajo', m);
     } catch {}
-  }, vista);
+  }, [vista, modo]);
   const page = await ctx.newPage();
   page.on('pageerror', e => console.error(`  error en la página: ${e.message}`));
   await page.goto(base);
@@ -87,6 +96,8 @@ async function medirVista(navegador, vista) {
     document.dispatchEvent(new Event('synth:zoomReset'));
     await P.wait(500);
     out['general-zoom'] = fps(await P.runMainViewportWheelScenario({ mode: 'zoom', steps: 80, deltaX: 0, deltaY: -120, intervalMs: 10 }));
+    await P.wait(500);
+    out['general-alejar'] = fps(await P.runMainViewportWheelScenario({ mode: 'zoom', steps: 80, deltaX: 0, deltaY: 120, intervalMs: 10 }));
     document.dispatchEvent(new Event('synth:zoomReset'));
     await P.wait(500);
     for (const id of ['panel-1', 'panel-5']) {
@@ -114,11 +125,11 @@ const filas = [];
 for (const nombre of Object.keys(navegadores)) {
   if (QUE !== 'ambos' && QUE !== nombre) continue;
   const nav = await navegadores[nombre]();
-  for (const vista of ['plana', 'mueble']) {
+  for (const vista of VISTAS) {
     const f = await medirVista(nav, vista);
     const fila = {
       navegador: nombre, vista, nodos: f.nodos,
-      reposo: r1(f.reposo), 'general-pan': r1(f['general-pan']), 'general-zoom': r1(f['general-zoom']),
+      reposo: r1(f.reposo), 'general-pan': r1(f['general-pan']), 'general-zoom': r1(f['general-zoom']), 'general-alejar': r1(f['general-alejar']),
       'pip-panel-1': r1(mediana(f['pip-panel-1'])), 'pip-panel-1 1ª': r1(f['pip-panel-1'][0]), 'tam-panel-1': f['tam-panel-1'],
       'pip-panel-5': r1(mediana(f['pip-panel-5'])), 'pip-panel-5 1ª': r1(f['pip-panel-5'][0]), 'tam-panel-5': f['tam-panel-5']
     };

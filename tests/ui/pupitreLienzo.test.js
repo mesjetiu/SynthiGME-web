@@ -145,6 +145,28 @@ describe('pupitreLienzo', () => {
     assert.ok(fotos.every(id => id === 'panel-output'));
   });
 
+  it('mientras cambia a menudo no salta al panel vivo: sigue la instantánea anterior (el parpadeo)', async () => {
+    lienzo.activar();
+    await espera(30);
+    const p7 = document.getElementById('panel-output');
+    const mando = p7.querySelector('.mando');
+    let vivo = 0;
+    const vigia = new MutationObserver(() => { if (!p7.classList.contains('en-lienzo')) vivo++; });
+    vigia.observe(p7, { attributes: true, attributeFilter: ['class'] });
+    // Dos paneles cambiando a la vez: el que espera su intervalo no se queda vivo
+    // cuando se repinta el otro
+    for (let i = 0; i < 20; i++) {
+      mando.setAttribute('data-valor', String(i));
+      document.querySelector('#panel-5 .mando').setAttribute('data-valor', String(i));
+      await espera(30);
+    }
+    await espera(INTERVALO_MIN_MS + DEMORA_MS + 60);
+    vigia.disconnect();
+    assert.equal(vivo, 0, 'el panel de salida pasó a vivo mientras se rehacía');
+    assert.ok(fotos.filter(id => id === 'panel-output').length >= 2, 'y sí se rehízo');
+    assert.ok(dibujosDe().some(d => d.img?.foto === 'panel-output'));
+  });
+
   it('un panel desplegado no se pinta; al volver se ve vivo hasta tener la nueva', async () => {
     lienzo.activar();
     await espera(30);

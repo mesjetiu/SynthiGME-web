@@ -163,7 +163,11 @@ export function crearLienzoPupitre({
         const y = (hueco.y - pz.y) * escala;
         if (!enPupitre(id)) {
           nombreDelHueco(id, x, y, hueco.ancho * escala, hueco.alto * escala);
-        } else if (e.imagen && !e.sucio && activo()) {
+        } else if (e.imagen && activo()) {
+          // Sucio también: la instantánea anterior se queda hasta tener la nueva.
+          // Pasar al panel vivo mientras tanto lo hacía saltar entre los dos
+          // (otro dibujo, otra nitidez) a cada cambio: el parpadeo al girar una
+          // perilla con módulos conectados que destellan en el pupitre.
           ctxPlano.drawImage(e.imagen, x, y, hueco.ancho * escala, hueco.alto * escala);
           pintados.add(id);
         }
@@ -172,7 +176,7 @@ export function crearLienzoPupitre({
     reducciones = null;
     proyectar(g);
     for (const id of estado.keys()) {
-      // Sucio: se ve el panel vivo hasta tener la instantánea nueva
+      // Sin instantánea (al arrancar, al volver de la PiP), el panel vivo
       if (enPupitre(id)) panel(id)?.classList.toggle('en-lienzo', pintados.has(id));
     }
   }
@@ -296,6 +300,8 @@ export function crearLienzoPupitre({
     if (!e) return;
     e.sucio = true;
     e.ultima = -Infinity;
+    // La instantánea de antes de sacarlo ya no vale: vivo hasta rehacerla
+    e.imagen = null;
     panel(id)?.classList.remove('en-lienzo');
     pintar();
     programar(0);

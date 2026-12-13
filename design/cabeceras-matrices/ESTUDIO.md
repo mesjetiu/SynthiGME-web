@@ -71,6 +71,10 @@ siempre visibles». Hecho el mismo día. Código: `src/assets/js/ui/cabecerasMat
   mover la PiP con el teclado.
 - Sin errores en la página.
 
+## Probado por Carlos
+
+13-dic-2026, en su PC (Firefox), sobre 4cc1dab2: «Funciona perfectamente».
+
 ## Lo que queda
 
 - ✅ **Vista general en perspectiva** (el modo zoom, desde 5786bdc0, pone el

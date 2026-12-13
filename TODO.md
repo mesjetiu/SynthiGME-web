@@ -69,7 +69,8 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
 > ✅ **Hecho el 13-dic-2026** (`ui/cabecerasMatriz.js`): franjas fijas en los dos
 > modos, menú contextual y botón en la esquina, luz de fila y columna (también
 > sin el modo). Qué hace, cómo, lo medido y lo que queda (la vista general en
-> perspectiva, que Carlos lo pruebe en la tablet):
+> perspectiva, ya resuelta; probarlo en la tablet). Carlos lo probó en su PC
+> el mismo día: «funciona perfectamente»:
 > `design/cabeceras-matrices/ESTUDIO.md`.
 
 - [x] **Un modo «cabeceras fijas» para las matrices 5 y 6**, en el modo PiP y en

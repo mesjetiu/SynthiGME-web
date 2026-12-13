@@ -1042,3 +1042,44 @@ Relevo para la conversación siguiente (la quinta acabó en 214 k de contexto):
    mueble renovada. `npm test` verde; `superponer_mueble.py` con la 00 para
    enseñárselo a Carlos (`synthi-proporciones/pupitre/`).
 5. Después, la fase C.
+
+#### Pupitre y armario: metidos en la web (13-dic-2026, sexta conversación)
+
+Hechos los pasos 1–4 del relevo, como se dijeron:
+
+- `proporciones.json`: `costado` 31, `tramoLado` {canal 32, madera 18,
+  rendija 4}, `franja` 59; `pupitre` con `escala` 1,2, `liston` 27,
+  `rendijaIzq` 4, `cuero` 577,5, `rendija67` 5, `rendijaDer` 15, `escala7`
+  0,925. Los bordes del pupitre (16 y 24) y el reposabrazos (112), que eran
+  estimados, pasan a unidades de matriz sin cambiar lo que se ve: 13, 20 y 93.
+- `generar_mueble.py`: armario de 3450 (3388 por dentro de los costados). Junto
+  a cada costado, el canal baja de la tapa al riel y la madera va de 12 sobre
+  el canto de arriba de las placas a 14 bajo el de abajo (foto 03, por
+  perfiles en la placa 1 enderezada). **La madera del armario también lleva dos
+  tornillos plateados** (foto 03: a 86 y 661,5 del canto de arriba de la placa,
+  a 5 de su canto de fuera); el relevo solo los decía en la regleta, pero la 03
+  los enseña igual. En la regleta, canal y madera de arriba abajo con sus dos
+  tornillos (foto 12 enderezada por PAN OUTPUTS: en el centro de la madera, a
+  −99 y 38,5 de la raya de arriba de los recuadros; **el de arriba asoma a
+  medias bajo el riel**, recortado a la regleta). El pupitre, en unidades de
+  matriz: 2878,5 × 785,95; escalado, 3454 (el armario, 3450: dentro del ± 5).
+- `muebleGeometry.js`: `pupitreEnUnidades` (la misma cuenta que el
+  generador) y `anchoArmario`; el pupitre, centrado en el armario;
+  `transformPupitre(x, y, escala)` devuelve también `left` y `top`: el 7 mide
+  760 en el DOM y su escala propia (0,925) se hace desde el origen común, así
+  que su caja del DOM no cae en su hueco, pero la transformada sí. A 0° el
+  pupitre lleva `scale(1.2)` y nada más. `PANELES_PUPITRE` ya no son
+  columnas del armario: es el orden de izquierda a derecha.
+- Tests: `muebleGeometry.test.js` (escala, tramos, huecos donde se midieron, el
+  7 enrasado y asomando 31, ancho igual arriba y abajo, la cuenta del navegador
+  con la escala, también para el SVG del pupitre) y `muebleRegleta.test.js`
+  (tramo junto a los costados con sus tornillos). Referencia visual del mueble
+  renovada: los siete paneles salen idénticos. `npm test`: 5239, verde.
+- `foto/superponer_mueble.py`, al día con el pupitre en unidades de matriz
+  (k1 = 0 en el pupitre, como en `pupitre00.py`). **En la 00 enderezada por la
+  matriz 6, la 5 y el 7 caen en sus huecos**, también el canto de arriba del 7.
+
+Enseñado a Carlos en `synthi-proporciones/pupitre/` (`web_pupitre_contra_foto00.jpg`,
+`web_pupitre_lineas_sobre_foto00.jpg`, `web_armario_contra_foto00.jpg`,
+`web_mueble_40grados.png`). Pendiente de su visto bueno a cómo se ve; después,
+la fase C.

@@ -28,18 +28,26 @@
   document mientras dura), y se apaga si la perilla sale del documento. Tests
   en `tests/ui/knob.test.js`.
 
-#### ⏳ Sigue sin responder en el aparato de Carlos (13-dic-2026, tarde)
+#### ✅ Y el tercero: offsetX mal en Android con la PiP ampliada (13-dic-2026)
 
-Con la web publicada ya arreglada (versión 0.8.0-20261213.160253, confirmada
-por Carlos en la pantalla de arranque), Carlos dice que el panel 5 sigue sin
-reaccionar a sus toques o clics en su Chrome. En emulación, contra la misma web
-publicada (`https://mesjetiu.github.io/SynthiGME-web/`), funciona: panel 5
-desplegado tocándolo en el mueble, 6 de 6 pines con ratón (un clic) y con
-táctil (dos toques); vista plana, 6 de 6 también. Falta saber, antes de
-teorizar: en qué aparato (tablet o PC), si toca una o dos veces, y si al primer
-toque sale el letrero «Origen → Destino» (el tooltip). Si no sale nada ni con
-dos toques, mirar en el aparato real (Chrome remoto de Android,
-`chrome://inspect`) qué eventos llegan a `.matrix-pines`.
+En la tablet de Carlos (Samsung Internet como app y Chrome) ningún toque hacía
+nada, ni el tooltip. Visto en su Chrome por el depurador remoto (adb por
+Tailscale, `tablet forward tcp:9333 localabstract:chrome_devtools_remote` y
+`chromium.connectOverCDP`): los toques llegaban a `.matrix-pines`, pero su
+offsetX salía ~3 veces mayor que el punto real y caía fuera de la matriz.
+`_puntoEnCapa` usa ahora siempre clientX con la caja de la capa. Comprobado
+por Carlos: los pines responden.
+
+#### ⏳ Parpadeo del panel al primer toque de un pin (Chrome, tablet)
+
+Carlos, 13-dic-2026, con el arreglo anterior ya puesto: el primer toque a un
+pin (el que enseña el tooltip) hace parpadear el panel entero; el segundo (el
+que conecta) no. Sin investigar. Lo que distingue al primero: el
+`preventDefault` del touchend en `matrixTooltip._handleTouchEnd`, el tooltip
+que se crea y la animación infinita `pin-tooltip-pulse` del pin
+(`is-tooltip-target`, con `scale` y `box-shadow`) dentro de una PiP muy
+ampliada. Medir antes de teorizar: grabar la pantalla de la tablet
+(`screenrecord`) y, por el depurador remoto, quitar una a una esas tres cosas.
 
 #### Por decidir
 

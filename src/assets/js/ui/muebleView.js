@@ -9,6 +9,12 @@
  *   animación; los del pupitre se levantan desde su inclinación).
  * - Tocar el hueco de un panel desplegado lo vuelve a guardar.
  *
+ * Modo zoom (design/zoom-general/ESTUDIO.md): el mueble se ve plano (pupitre a
+ * 0°, la regleta de frente, el armario con toda la luz), los paneles se
+ * manejan en la propia vista general, que se amplía, y los toques no
+ * despliegan nada: las PiP se abren solo desde el menú del panel. El pupitre
+ * no se pinta en el lienzo: sus paneles van vivos sobre su fondo en SVG.
+ *
  * Los paneles son los mismos nodos de siempre: no se duplica nada. Aquí solo
  * se añaden las piezas del mueble (el armario y el reposabrazos como <img> de
  * SVG, que no suman nodos a la página, y el pupitre como un lienzo con las
@@ -18,7 +24,7 @@
  */
 
 import { calcularMueble, cssDelMueble, veloDeLuz } from '../utils/muebleGeometry.js';
-import { getInclinacionPupitre, getLuzArmario, isVistaMueble } from '../utils/muebleState.js';
+import { getInclinacionEfectiva, getLuzEfectiva, isModoZoom, isVistaMueble } from '../utils/muebleState.js';
 import { crearDetectorToque } from '../utils/toqueSimple.js';
 import { openPip, closePip, isPipped } from './pipManager.js';
 import { crearLienzoPupitre } from './pupitreLienzo.js';
@@ -26,11 +32,17 @@ import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('MuebleView');
 
+const ARMARIO = './assets/panels/mueble_armario.svg';
+/** El del modo zoom: la regleta de frente, sin hundir ni sombra. */
+const ARMARIO_PLANO = './assets/panels/mueble_armario_plano.svg';
 const PIEZAS = [
-  ['armario', './assets/panels/mueble_armario.svg'],
+  ['armario', ARMARIO],
   ['reposabrazos', './assets/panels/mueble_reposabrazos.svg']
 ];
 const FONDO_PUPITRE = './assets/panels/mueble_pupitre.svg';
+
+/** El lienzo del pupitre (instantáneas en perspectiva) solo en el mueble del modo PiP. */
+const lienzoActivo = () => isVistaMueble() && !isModoZoom();
 
 /** Tras abrir o cerrar, un momento sin aceptar toques en el mueble (el doble toque no reabre). */
 const PAUSA_TRAS_CAMBIO_MS = 450;
@@ -41,10 +53,11 @@ let geometria = null;
 let pausaHasta = 0;
 let pupitre = null;
 let velo = null;
+let armario = null;
 
 /** La cara del armario con menos luz que el pupitre (Ajustes → Interfaz). */
 function aplicarLuz() {
-  if (velo) velo.style.backgroundColor = `rgba(0, 0, 0, ${veloDeLuz(getLuzArmario()).toFixed(4)})`;
+  if (velo) velo.style.backgroundColor = `rgba(0, 0, 0, ${veloDeLuz(getLuzEfectiva()).toFixed(4)})`;
 }
 
 /** El panel al que corresponde un elemento del mueble (el panel o su hueco), o null. */
@@ -59,14 +72,20 @@ export function panelDelMueble(el) {
 function aplicar(cambioDeVista = true) {
   if (!inner) return;
   const mueble = isVistaMueble();
+  const zoom = isModoZoom();
   document.body.classList.toggle('vista-mueble', mueble);
   document.body.classList.toggle('vista-plana', !mueble);
-  geometria = calcularMueble({ inclinacion: getInclinacionPupitre() });
+  document.body.classList.toggle('modo-zoom', zoom);
+  geometria = calcularMueble({ inclinacion: getInclinacionEfectiva() });
   hojaEstilo.textContent = cssDelMueble(geometria);
   document.body.style.setProperty('--inclinacion-pupitre', `${geometria.inclinacion}deg`);
+  const urlArmario = zoom ? ARMARIO_PLANO : ARMARIO;
+  if (armario && !armario.src.endsWith(urlArmario.slice(1))) armario.src = urlArmario;
+  aplicarLuz();
   if (!mueble) return;
-  // Al pasar al mueble, instantáneas nuevas; si solo cambia la inclinación, basta proyectar otra vez
-  if (cambioDeVista) pupitre?.activar();
+  // Al pasar al mueble, instantáneas nuevas; si solo cambia la inclinación, basta proyectar otra vez.
+  // En el modo zoom el lienzo no está activo: pintar() le devuelve a cada panel su dibujo vivo.
+  if (cambioDeVista && lienzoActivo()) pupitre?.activar();
   else pupitre?.pintar();
 }
 
@@ -80,13 +99,27 @@ function crearPiezas() {
     img.setAttribute('aria-hidden', 'true');
     img.draggable = false;
     img.decoding = 'async';
+    if (nombre === 'armario') {
+      armario = img;
+      if (isModoZoom()) img.src = ARMARIO_PLANO;
+    }
     frag.appendChild(img);
   }
+  // El fondo del pupitre en SVG, para el modo zoom (nítido a cualquier escala;
+  // en el modo PiP lo lleva el lienzo, y esta imagen no se ve)
+  const fondoPupitre = document.createElement('img');
+  fondoPupitre.className = 'mueble-pieza mueble-pupitre mueble-pupitre-svg';
+  fondoPupitre.src = FONDO_PUPITRE;
+  fondoPupitre.alt = '';
+  fondoPupitre.setAttribute('aria-hidden', 'true');
+  fondoPupitre.draggable = false;
+  fondoPupitre.decoding = 'async';
+  frag.insertBefore(fondoPupitre, frag.lastChild);
   pupitre = crearLienzoPupitre({
     inner,
     fondoUrl: FONDO_PUPITRE,
     getGeometria: () => geometria,
-    activo: isVistaMueble
+    activo: lienzoActivo
   });
   frag.insertBefore(pupitre.lienzo, frag.lastChild);
   // El resaltado del flujo de señal, justo encima del pupitre (y debajo del reposabrazos)
@@ -105,7 +138,8 @@ function escucharToques() {
   let panelAbajo = null;
 
   inner.addEventListener('pointerdown', (e) => {
-    if (!isVistaMueble()) return;
+    // En el modo zoom los paneles se manejan aquí mismo: ningún toque despliega
+    if (!isVistaMueble() || isModoZoom()) return;
     panelAbajo = panelDelMueble(e.target);
     if (!panelAbajo) {
       detector.cancel(e);
@@ -118,7 +152,7 @@ function escucharToques() {
   inner.addEventListener('pointerup', (e) => {
     const toque = detector.up(e);
     const panelId = panelAbajo;
-    if (!toque || !isVistaMueble() || !panelId || panelDelMueble(e.target) !== panelId) return;
+    if (!toque || !isVistaMueble() || isModoZoom() || !panelId || panelDelMueble(e.target) !== panelId) return;
     const ahora = performance.now();
     if (ahora < pausaHasta) return;
     pausaHasta = ahora + PAUSA_TRAS_CAMBIO_MS;
@@ -149,9 +183,10 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
   aplicar();
   escucharToques();
   document.addEventListener('synth:vistaChange', aplicar);
+  document.addEventListener('synth:modoTrabajoChange', () => aplicar(true));
   document.addEventListener('synth:inclinacionChange', () => aplicar(false));
   document.addEventListener('synth:luzArmarioChange', aplicarLuz);
-  log.info(`Vista ${isVistaMueble() ? 'mueble' : 'plana'}, pupitre a ${geometria.inclinacion}°`);
+  log.info(`Vista ${isVistaMueble() ? 'mueble' : 'plana'}, modo ${isModoZoom() ? 'zoom' : 'PiP'}, pupitre a ${geometria.inclinacion}°`);
 }
 
 export function getGeometriaMueble() {

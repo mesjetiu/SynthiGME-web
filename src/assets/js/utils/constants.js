@@ -103,6 +103,7 @@ export const STORAGE_KEYS = {
 
   // Vista general: 'mueble' (el Synthi entero con su mueble, por defecto) o 'plana' (rejilla 4×2)
   VISTA_GENERAL: `${STORAGE_PREFIX}vista-general`,
+  MODO_TRABAJO: `${STORAGE_PREFIX}modo-trabajo`,
   // Inclinación del pupitre en la vista de mueble, en grados
   INCLINACION_PUPITRE: `${STORAGE_PREFIX}inclinacion-pupitre`,
   // Luz de la cara del armario frente a la del pupitre, en % (vista de mueble)

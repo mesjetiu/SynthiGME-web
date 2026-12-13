@@ -22,10 +22,11 @@ const navSource = readFileSync(resolve(ROOT, 'src/assets/js/navigation/viewportN
 const tooltipManagerSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/tooltipManager.js'), 'utf-8');
 
 describe('Canvas principal fijo', () => {
-  it('inicializa el viewport con paneo y zoom bloqueados', () => {
+  it('inicializa el viewport con paneo y zoom bloqueados en el modo PiP (en el modo zoom, sueltos)', () => {
     assert.match(navSource, /window\.__synthNavLocks = window\.__synthNavLocks \|\| \{ zoomLocked: true, panLocked: true \}/);
-    assert.match(navSource, /navLocks\.zoomLocked = true;/);
-    assert.match(navSource, /navLocks\.panLocked = true;/);
+    assert.match(navSource, /const bloqueadaPorModo = !isModoZoom\(\);/);
+    assert.match(navSource, /navLocks\.zoomLocked = bloqueadaPorModo;/);
+    assert.match(navSource, /navLocks\.panLocked = bloqueadaPorModo;/);
   });
 
   it('restaurar viewportState vuelve siempre a overview', () => {

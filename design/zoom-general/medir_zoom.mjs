@@ -11,7 +11,11 @@
 //   - apunta la escala, si el «sharp mode» (CSS zoom) llegó a aplicarse y la
 //     resolución real del lienzo del pupitre frente a lo que ocupa en pantalla.
 //
+// Con la vista «zoom» (el modo de trabajo nuevo, 13-dic-2026) no se quita
+// ningún bloqueo: tiene que llegar suelto.
+//
 // Uso:  node design/zoom-general/medir_zoom.mjs [carpetaSalida]
+//       VISTAS=zoom para medir solo alguna (mueble40, mueble0, plana, zoom).
 //       DPR=2 para medir como en una tablet o un móvil (no guarda capturas).
 
 import { chromium } from 'playwright';
@@ -49,8 +53,10 @@ function servir() {
 const VISTAS = [
   { nombre: 'mueble40', vista: 'mueble', inclinacion: 40 },
   { nombre: 'mueble0', vista: 'mueble', inclinacion: 0 },
-  { nombre: 'plana', vista: 'plana', inclinacion: 40 }
-];
+  { nombre: 'plana', vista: 'plana', inclinacion: 40 },
+  // El modo de trabajo nuevo: no se quitan los bloqueos a mano, los quita el modo
+  { nombre: 'zoom', vista: 'mueble', inclinacion: 40, modo: 'zoom' }
+].filter(v => !process.env.VISTAS || process.env.VISTAS.split(',').includes(v.nombre));
 
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}/index.html`;
@@ -61,7 +67,7 @@ const informe = { dpr: DPR, ventana: { width: 1600, height: 1000 }, vistas: {} }
 async function abrir(v) {
   const ctx = await navegador.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: DPR,
     serviceWorkers: 'block' });
-  await ctx.addInitScript(({ vista, inclinacion }) => {
+  await ctx.addInitScript(({ vista, inclinacion, modo }) => {
     try {
       localStorage.clear();
       localStorage.setItem('synthigme-telemetry-enabled', 'false');
@@ -71,8 +77,9 @@ async function abrir(v) {
       // Sin GPU la web se pone sola en modo rendimiento (sin sharp mode): forzar el normal
       localStorage.setItem('synthigme-render-mode', 'quality');
       localStorage.setItem('synthigme-sharp-rasterize-enabled', 'true');
+      if (modo) localStorage.setItem('synthigme-modo-trabajo', modo);
     } catch {}
-  }, { vista: v.vista, inclinacion: v.inclinacion });
+  }, { vista: v.vista, inclinacion: v.inclinacion, modo: v.modo || null });
   const page = await ctx.newPage();
   page.on('pageerror', e => console.error('  error en la página:', e.message));
   await page.goto(base);
@@ -91,6 +98,7 @@ function estado(page) {
       scale: Math.round((window.__synthNavState?.scale || 0) * 1000) / 1000,
       sharp: window.__synthSharpMode ? { activo: window.__synthSharpMode.active, zoom: window.__synthSharpMode.zoom } : null,
       cssZoom: inner.style.zoom || '',
+      bloqueos: { ...window.__synthNavLocks },
       lowZoom: inner.classList.contains('is-low-zoom'),
       modoRendimiento: document.documentElement.classList.contains('performance-mode') || document.body.classList.contains('performance-mode')
     };
@@ -142,7 +150,7 @@ for (const v of VISTAS) {
   r.general = await estado(page);
   await captura(page, `${v.nombre}-1-general`);
 
-  await page.evaluate(() => { window.__synthNavLocks.zoomLocked = false; window.__synthNavLocks.panLocked = false; });
+  if (!v.modo) await page.evaluate(() => { window.__synthNavLocks.zoomLocked = false; window.__synthNavLocks.panLocked = false; });
 
   // Un panel del armario a pantalla
   await page.evaluate(() => window.__synthAnimateToPanel('panel-1', 300));
@@ -178,6 +186,6 @@ for (const v of VISTAS) {
   await ctx.close();
 }
 
-await writeFile(path.join(AQUI, `medidas-dpr${DPR}.json`), JSON.stringify(informe, null, 2) + '\n');
+if (!process.env.VISTAS) await writeFile(path.join(AQUI, `medidas-dpr${DPR}.json`), JSON.stringify(informe, null, 2) + '\n');
 await navegador.close();
 srv.close();

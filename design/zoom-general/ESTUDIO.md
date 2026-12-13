@@ -221,3 +221,35 @@ Lo que queda por decidir de Carlos: si «jacks» es la regleta (lo supuesto
 aquí); si en el modo zoom la luz del armario va al 100 %; si en ese modo se
 pueden seguir abriendo PiP (propuesta: sí, desde el menú del panel); y la
 escala máxima (×3 nítido, o hasta ×6 algo blando).
+
+## Hecho (13-dic-2026, tarde): el modo «general con zoom», opción A
+
+Carlos, tras leer el estudio: los «jacks» son la regleta; en el modo zoom, luz
+al 100 % («ya no hay perspectivas»); las PiP se siguen abriendo, pero **solo
+desde el menú del panel**, nunca con gestos, «porque si no se puede confundir
+todo»; escala hasta ×3 nítida y hasta ×6 algo blanda, para probarlo.
+
+| Pieza | Dónde |
+|---|---|
+| Estado: `getModoTrabajo`/`setModoTrabajo` (`pip` por defecto, `zoom`), evento `synth:modoTrabajoChange`; inclinación efectiva 0° y luz efectiva 100 % en el modo zoom (lo de Ajustes se conserva para el modo PiP) | `src/assets/js/utils/muebleState.js` |
+| Ajustes → Interfaz → «Modo de trabajo» (Ventanas / General con zoom); en el modo zoom se esconden la inclinación y la luz | `ui/settingsModal.js`, `i18n/translations.yaml` |
+| Bloqueos de la vista general según el modo, al arrancar y al cambiar (y vuelta a la vista general) | `navigation/viewportNavigation.js` |
+| Doble toque o doble clic en el fondo de un panel: en el modo zoom acerca el panel o vuelve a la vista general; nunca abre PiP | `navigation/viewportNavigation.js` (`handleZoomToggle`) |
+| Mueble plano: armario con la regleta de frente, sin hundir ni sombra (`mueble_armario_plano.svg`, `armario(plano=True)` del generador) | `design/mueble/generar_mueble.py`, `ui/muebleView.js` |
+| Pupitre vivo sobre `mueble_pupitre.svg` (el lienzo de instantáneas, solo en el mueble del modo PiP); ningún toque despliega | `ui/muebleView.js`, `main.css` |
+| Paneles manejables en el mueble del modo zoom | `main.css` (`body.vista-mueble:not(.modo-zoom) … pointer-events: none`) |
+
+La escala máxima sigue en ×6 y el CSS `zoom` nítido en ×3, que es lo que ya
+tenía `viewportNavigation.js`.
+
+Comprobado en Chromium: `medir_zoom.mjs` con `VISTAS=zoom` (los bloqueos llegan
+sueltos sin tocarlos; la matriz del pupitre a ×4 y la regleta a ×3, nítidas:
+`capturas/zoom-*.jpg`) y `probar_manejo.mjs` (perillas del armario y del panel
+7 giran en la vista ampliada; un clic no despliega; el doble clic acerca y
+aleja sin abrir PiP; al volver al modo PiP todo queda bloqueado; sin errores).
+Tests: `tests/ui/modoZoom.test.js`, `tests/utils/muebleState.test.js` y el
+contrato de bloqueos de `tests/ui/pipAutoLock.test.js`, actualizado.
+
+Falta: que Carlos lo pruebe en la tablet (pellizco, nitidez al soltar, mandos
+y pines bajo zoom) y, según lo que vea, la escala máxima. Sin hacer: el menú de
+Electron no tiene aún el modo (solo Ajustes).

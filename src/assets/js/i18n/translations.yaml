@@ -436,6 +436,42 @@ settings.display.glow.off:
   cs: "Vypnuto: žádný efekt záře"
 
 # Sección: Modo de renderizado (GPU/CPU)
+settings.display.modoTrabajo:
+  en: Working mode
+  es: Modo de trabajo
+  fr: Mode de travail
+  de: Arbeitsmodus
+  it: Modalità di lavoro
+  pt: Modo de trabalho
+  cs: Režim práce
+
+settings.display.modoTrabajo.description:
+  en: "Windows: the overview stays still and each panel opens in its own window to work on it. Overview with zoom: the whole instrument, flat, is zoomed and moved like a large picture, and its panels are operated right there; windows open only from the panel menu."
+  es: "Ventanas: la vista general queda quieta y cada panel se abre en su ventana para trabajar en él. General con zoom: el instrumento entero, plano, se amplía y se desplaza como una imagen grande, y sus paneles se manejan ahí mismo; las ventanas se abren solo desde el menú del panel."
+  fr: "Fenêtres : la vue d'ensemble reste fixe et chaque panneau s'ouvre dans sa fenêtre pour y travailler. Vue d'ensemble avec zoom : l'instrument entier, à plat, s'agrandit et se déplace comme une grande image, et ses panneaux s'utilisent directement ; les fenêtres ne s'ouvrent que depuis le menu du panneau."
+  de: "Fenster: Die Gesamtansicht bleibt stehen und jedes Panel öffnet sich in seinem eigenen Fenster. Gesamtansicht mit Zoom: Das ganze Instrument, flach, wird wie ein großes Bild vergrößert und verschoben, und seine Panels werden direkt dort bedient; Fenster öffnen sich nur über das Panel-Menü."
+  it: "Finestre: la vista generale resta ferma e ogni pannello si apre nella sua finestra per lavorarci. Generale con zoom: lo strumento intero, in piano, si ingrandisce e si sposta come un'immagine grande, e i suoi pannelli si usano lì stesso; le finestre si aprono solo dal menu del pannello."
+  pt: "Janelas: a vista geral fica parada e cada painel abre-se na sua janela para trabalhar nele. Geral com zoom: o instrumento inteiro, plano, amplia-se e desloca-se como uma imagem grande, e os seus painéis usam-se ali mesmo; as janelas abrem-se só a partir do menu do painel."
+  cs: "Okna: celkový pohled zůstává v klidu a každý panel se otevře ve vlastním okně, kde se s ním pracuje. Celkový pohled se zoomem: celý nástroj, naplocho, se zvětšuje a posouvá jako velký obrázek a panely se ovládají přímo v něm; okna se otevírají jen z nabídky panelu."
+
+settings.display.modoTrabajo.pip:
+  en: Windows (recommended)
+  es: Ventanas (recomendado)
+  fr: Fenêtres (recommandé)
+  de: Fenster (empfohlen)
+  it: Finestre (consigliato)
+  pt: Janelas (recomendado)
+  cs: Okna (doporučeno)
+
+settings.display.modoTrabajo.zoom:
+  en: Overview with zoom
+  es: General con zoom
+  fr: Vue d'ensemble avec zoom
+  de: Gesamtansicht mit Zoom
+  it: Generale con zoom
+  pt: Geral com zoom
+  cs: Celkový pohled se zoomem
+
 settings.display.vistaGeneral:
   en: Overview
   es: Vista general

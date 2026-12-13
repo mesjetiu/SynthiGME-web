@@ -318,8 +318,9 @@ def bahias():
     ]
 
 
-def regleta():
-    """La regleta, en su plano (hundido): fondo, placas y sus separadores."""
+def regleta(sombra=True):
+    """La regleta, en su plano (hundido): fondo, placas y sus separadores.
+    Sin `sombra`, con la luz de los paneles (el armario plano del modo zoom)."""
     s = [f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="#120f0e"/>',
          '<linearGradient id="bahia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0908"/>'
          '<stop offset="0.3" stop-color="#1e1a18"/><stop offset="1" stop-color="#1a1615"/></linearGradient>']
@@ -345,7 +346,8 @@ def regleta():
     # Sus separadores, que se meten con ella
     for i in range(1, 4):
         s += separador(col_x(i) - SEP, Y_REGLETA, REGLETA, [Y_REGLETA + REGLETA / 2], 40 + i)
-    s.append(f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="url(#sombra-regleta)"/>')
+    if sombra:
+        s.append(f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="url(#sombra-regleta)"/>')
     return s
 
 
@@ -396,14 +398,16 @@ def documento(nombre, ancho, alto, defs, cuerpo):
             f'<defs>{"".join(defs)}</defs>\n' + '\n'.join(cuerpo) + '\n</svg>\n')
 
 
-def armario():
+def armario(plano=False):
+    """El armario con la regleta. Con `plano`, la del modo zoom (design/zoom-general/
+    ESTUDIO.md): la regleta de frente, sin hundir ni sombra, sin nada en fuga."""
     c = []
     # Fondo negro del armario y huecos de los paneles
     c.append(f'<rect x="0" y="{TAPA}" width="{ANCHO}" height="{ALTO_ARMARIO - TAPA}" fill="{NEGRO}"/>')
     c.append(f'<rect x="{COSTADO}" y="{TAPA}" width="{ANCHO - 2 * COSTADO}" height="{FRANJA}" fill="url(#franja)"/>')
     for col in range(4):
         c.append(hueco(col_x(col), Y_PANELES, PANEL, PANEL))
-    c += hueco_de_la_regleta()
+    c += regleta(sombra=False) if plano else hueco_de_la_regleta()
     # Separadores: acaban en el riel, que pasa por delante de costado a costado
     for i in range(1, 4):
         x = col_x(i) - SEP
@@ -432,7 +436,7 @@ def armario():
         '<stop offset="0" stop-color="#000000" stop-opacity="0.55"/>'
         '<stop offset="1" stop-color="#000000" stop-opacity="0.85"/></linearGradient>',
     ]
-    return documento('armario y regleta', ANCHO, ALTO_ARMARIO, defs, c)
+    return documento('armario y regleta' + (' (plano)' if plano else ''), ANCHO, ALTO_ARMARIO, defs, c)
 
 
 def pupitre():
@@ -496,7 +500,8 @@ def modulo_js():
 
 def main():
     salida = os.path.join(RAIZ, 'src', 'assets', 'panels')
-    for nombre, svg in (('mueble_armario.svg', armario()), ('mueble_pupitre.svg', pupitre()),
+    for nombre, svg in (('mueble_armario.svg', armario()), ('mueble_armario_plano.svg', armario(plano=True)),
+                        ('mueble_pupitre.svg', pupitre()),
                         ('mueble_reposabrazos.svg', reposabrazos())):
         ruta = os.path.join(salida, nombre)
         with open(ruta, 'w', encoding='utf-8') as fh:

@@ -362,6 +362,6 @@ pendientes de verse en un navegador.
 | ¿Plugin, app nativa, tablets en red, SuperCollider? (estudio, sin decidir) | `ESTRATEGIA-PLATAFORMAS.md` |
 | ¿Cómo se colocan los paneles? | `REVISION-VISUAL-2026-09.md` |
 | ¿El mueble entero en la vista general, el pupitre en perspectiva, PiP con marco? (fase 1 hecha en la rama `mueble`, 12-dic; falta probarla en la tablet y medir el mueble real) | `module_research/mueble/estudio.md` |
-| ¿Un segundo modo sin PiP, la vista general entera con zoom y el pupitre plano? (estudio, 13-dic, sin implementar) | `design/zoom-general/ESTUDIO.md` |
+| ¿Un segundo modo sin PiP, la vista general entera con zoom y el pupitre plano? (13-dic: hecho como opción en Ajustes → «Modo de trabajo»; falta probarlo en la tablet) | `design/zoom-general/ESTUDIO.md` |
 | Tareas sueltas y bugs | `TODO.md` |
 | Cómo está hecho por dentro | `ARCHITECTURE.md` |

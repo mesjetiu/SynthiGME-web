@@ -6,7 +6,7 @@ import { STORAGE_KEYS } from '../utils/constants.js';
 import { keyboardShortcuts } from '../ui/keyboardShortcuts.js';
 import { perfMonitor } from '../utils/perfMonitor.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
-import { isVistaMueble, getInclinacionPupitre } from '../utils/muebleState.js';
+import { isVistaMueble, isModoZoom, getInclinacionEfectiva } from '../utils/muebleState.js';
 import { calcularMueble } from '../utils/muebleGeometry.js';
 
 /**
@@ -24,10 +24,13 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   // Flags de sesión para bloquear gestos de navegación.
   // Aplica a todas las plataformas: táctil (pinch/pan) y desktop (wheel/ratón).
+  // Modo PiP: la vista general queda quieta (bloqueada). Modo zoom
+  // (design/zoom-general/ESTUDIO.md): se amplía y se desplaza entera.
   window.__synthNavLocks = window.__synthNavLocks || { zoomLocked: true, panLocked: true };
   const navLocks = window.__synthNavLocks;
-  navLocks.zoomLocked = true;
-  navLocks.panLocked = true;
+  const bloqueadaPorModo = !isModoZoom();
+  navLocks.zoomLocked = bloqueadaPorModo;
+  navLocks.panLocked = bloqueadaPorModo;
 
   // ─── Opciones de interacción táctil ────────────────────────────────────
   // Multitouch: permite mover varios knobs/faders simultáneamente (off por defecto)
@@ -470,7 +473,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   function computeContentSizeFromPanels() {
     // Vista de mueble: lo que ocupa el mueble proyectado (con el pupitre inclinado)
     if (isVistaMueble()) {
-      const mueble = calcularMueble({ inclinacion: getInclinacionPupitre() });
+      const mueble = calcularMueble({ inclinacion: getInclinacionEfectiva() });
       return { width: mueble.anchoTotal, height: mueble.altoTotal };
     }
     const panels = inner.querySelectorAll('.panel');
@@ -834,6 +837,13 @@ export function initViewportNavigation({ outer, inner } = {}) {
   };
   document.addEventListener('synth:vistaChange', reencajar);
   document.addEventListener('synth:inclinacionChange', reencajar);
+  // Cambiar de modo de trabajo: bloquear o soltar la vista general, y a la vista general
+  document.addEventListener('synth:modoTrabajoChange', () => {
+    const bloquear = !isModoZoom();
+    navLocks.zoomLocked = bloquear;
+    navLocks.panLocked = bloquear;
+    reencajar();
+  });
 
   /**
    * Pre-calcula y aplica las dimensiones de fullscreen ANTES de que el navegador
@@ -2047,14 +2057,21 @@ export function setupPanelDoubleTapZoom() {
     }
 
     function handleZoomToggle() {
+      // Modo zoom: el doble toque acerca el panel o vuelve a la vista general.
+      // Las PiP, en ese modo, solo se abren desde el menú del panel.
+      if (isModoZoom()) {
+        const enfocado = window.__synthGetFocusedPanel?.() === panelId;
+        window.__synthAnimateToPanel?.(enfocado ? null : panelId, 600);
+        return;
+      }
       window.__synthToggleRememberedPip?.(panelId);
     }
 
     // Ratón: usar dblclick nativo en captura para que ningún hijo del panel
     // pueda romper la detección con stopPropagation() en clicks individuales.
     panel.addEventListener('dblclick', (ev) => {
-      // En la vista de mueble un toque simple ya despliega el panel (ui/muebleView.js)
-      if (isVistaMueble()) return;
+      // En la vista de mueble del modo PiP un toque simple ya despliega el panel (ui/muebleView.js)
+      if (isVistaMueble() && !isModoZoom()) return;
       if (panel.classList.contains('panel--pipped')) return;
       if (isInteractiveElement(ev.target)) return;
       // Descartar dblclick sintético inmediatamente posterior a un gesto táctil.
@@ -2067,7 +2084,7 @@ export function setupPanelDoubleTapZoom() {
     panel.addEventListener('touchend', (ev) => {
       // Ignorar si el panel está en PiP (tiene sus propios handlers)
       if (panel.classList.contains('panel--pipped')) return;
-      if (isVistaMueble()) return;
+      if (isVistaMueble() && !isModoZoom()) return;
       if (isInteractiveElement(ev.target)) return;
       lastTouchEndTime = Date.now();
       if (window.__synthNavGestureActive) {

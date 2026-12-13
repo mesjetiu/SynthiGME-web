@@ -22,7 +22,7 @@ import { getGlowPreset, setGlowPreset, getGlowPresetIds } from './glowManager.js
 import { midiAccess } from '../midi/midiAccess.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { getSavedRenderMode, setRenderMode, getCachedGpuTier } from '../utils/gpuDetect.js';
-import { getVistaGeneral, setVistaGeneral, getInclinacionPupitre, setInclinacionPupitre, getLuzArmario, setLuzArmario } from '../utils/muebleState.js';
+import { getVistaGeneral, setVistaGeneral, getInclinacionPupitre, setInclinacionPupitre, getLuzArmario, setLuzArmario, getModoTrabajo, setModoTrabajo, MODOS_TRABAJO } from '../utils/muebleState.js';
 import { PROPORCIONES_MUEBLE } from '../utils/muebleProporciones.js';
 
 /**
@@ -2986,6 +2986,47 @@ export class SettingsModal {
     this.vistaGeneralDescElement.textContent = t('settings.display.vistaGeneral.description');
     section.appendChild(this.vistaGeneralDescElement);
 
+    // Modo de trabajo: ventanas (PiP) o la vista general con zoom
+    // (design/zoom-general/ESTUDIO.md). En el modo zoom el pupitre va plano y
+    // el armario con toda la luz: la inclinación y la luz no se aplican.
+    this.modoTrabajoTitleElement = document.createElement('h4');
+    this.modoTrabajoTitleElement.className = 'settings-row__label';
+    this.modoTrabajoTitleElement.textContent = t('settings.display.modoTrabajo');
+    section.appendChild(this.modoTrabajoTitleElement);
+    this.modoTrabajoDescElement = document.createElement('p');
+    this.modoTrabajoDescElement.className = 'settings-section__description';
+    this.modoTrabajoDescElement.textContent = t('settings.display.modoTrabajo.description');
+    section.appendChild(this.modoTrabajoDescElement);
+    this.modoTrabajoLabels = {};
+    const sinPerspectiva = () => getModoTrabajo() === 'zoom' || getVistaGeneral() !== 'mueble';
+    const actualizarFilas = () => {
+      inclinacionRow.hidden = sinPerspectiva();
+      luzRow.hidden = sinPerspectiva();
+    };
+    for (const valor of MODOS_TRABAJO) {
+      const row = document.createElement('div');
+      row.className = 'settings-row settings-row--checkbox';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'modoTrabajo';
+      radio.id = `modoTrabajo-${valor}`;
+      radio.value = valor;
+      radio.className = 'settings-checkbox';
+      radio.checked = getModoTrabajo() === valor;
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        setModoTrabajo(valor);
+        actualizarFilas();
+      });
+      const label = document.createElement('label');
+      label.className = 'settings-checkbox-label';
+      label.htmlFor = radio.id;
+      label.textContent = t(`settings.display.modoTrabajo.${valor}`);
+      this.modoTrabajoLabels[valor] = label;
+      row.append(radio, label);
+      section.appendChild(row);
+    }
+
     this.vistaGeneralLabels = {};
     const vista = getVistaGeneral();
     for (const valor of ['mueble', 'plana']) {
@@ -3001,8 +3042,7 @@ export class SettingsModal {
       radio.addEventListener('change', () => {
         if (!radio.checked) return;
         setVistaGeneral(valor);
-        inclinacionRow.hidden = valor !== 'mueble';
-        luzRow.hidden = valor !== 'mueble';
+        actualizarFilas();
       });
       const label = document.createElement('label');
       label.className = 'settings-checkbox-label';
@@ -3018,7 +3058,7 @@ export class SettingsModal {
     const { min, max } = PROPORCIONES_MUEBLE.inclinacion;
     const inclinacionRow = document.createElement('div');
     inclinacionRow.className = 'settings-row settings-row--rango';
-    inclinacionRow.hidden = vista !== 'mueble';
+    inclinacionRow.hidden = sinPerspectiva();
     this.inclinacionLabel = document.createElement('label');
     this.inclinacionLabel.htmlFor = 'inclinacionPupitre';
     this.inclinacionLabel.className = 'settings-row__label';
@@ -3047,7 +3087,7 @@ export class SettingsModal {
     const luz = PROPORCIONES_MUEBLE.luzArmario;
     const luzRow = document.createElement('div');
     luzRow.className = 'settings-row settings-row--rango';
-    luzRow.hidden = vista !== 'mueble';
+    luzRow.hidden = sinPerspectiva();
     this.luzArmarioLabel = document.createElement('label');
     this.luzArmarioLabel.htmlFor = 'luzArmario';
     this.luzArmarioLabel.className = 'settings-row__label';
@@ -4863,6 +4903,13 @@ export class SettingsModal {
         label.textContent = t(`settings.display.vistaGeneral.${valor}`);
       }
       this.inclinacionLabel.textContent = t('settings.display.inclinacionPupitre');
+      if (this.modoTrabajoTitleElement) {
+        this.modoTrabajoTitleElement.textContent = t('settings.display.modoTrabajo');
+        this.modoTrabajoDescElement.textContent = t('settings.display.modoTrabajo.description');
+        for (const [valor, label] of Object.entries(this.modoTrabajoLabels || {})) {
+          label.textContent = t(`settings.display.modoTrabajo.${valor}`);
+        }
+      }
       if (this.luzArmarioLabel) this.luzArmarioLabel.textContent = t('settings.display.luzArmario');
     }
     if (this.renderModeTitleElement) {

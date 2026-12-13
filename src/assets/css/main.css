@@ -2180,13 +2180,33 @@ body.vista-mueble #viewportInner > .pip-placeholder {
 }
 
 body.vista-mueble #viewportInner > .panel {
-  cursor: pointer;
   transition: none;
 }
 
-/* Los mandos y pines se ven con su estado, pero no responden */
-body.vista-mueble #viewportInner > .panel * {
+body.vista-mueble:not(.modo-zoom) #viewportInner > .panel {
+  cursor: pointer;
+}
+
+/* Los mandos y pines se ven con su estado, pero no responden (en el modo zoom
+   sí: los paneles se manejan en la propia vista general) */
+body.vista-mueble:not(.modo-zoom) #viewportInner > .panel * {
   pointer-events: none !important;
+}
+
+/* Modo zoom (design/zoom-general/ESTUDIO.md): el pupitre no se pinta en el
+   lienzo, sus paneles van vivos sobre su fondo en SVG; y el hueco de un panel
+   desplegado lleva su nombre (en el modo PiP lo pinta el lienzo) */
+body:not(.modo-zoom) #viewportInner > .mueble-pupitre-svg,
+body.modo-zoom #viewportInner > canvas.mueble-pupitre {
+  display: none !important;
+}
+
+body.vista-mueble.modo-zoom #viewportInner > .pip-placeholder {
+  cursor: default;
+}
+
+body.vista-mueble.modo-zoom #viewportInner > .pip-placeholder .pip-placeholder__title {
+  visibility: visible !important;
 }
 
 /* Panel del pupitre ya pintado en el lienzo del pupitre (ui/pupitreLienzo.js):

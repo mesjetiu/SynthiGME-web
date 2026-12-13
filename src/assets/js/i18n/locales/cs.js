@@ -59,6 +59,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Skříň (doporučeno)",
   "settings.display.vistaGeneral.plana": "Panely naplocho",
   "settings.display.inclinacionPupitre": "Sklon pultu",
+  "settings.display.luzArmario": "Světlo na skříni",
   "settings.display.renderMode": "Režim vykreslování",
   "settings.display.renderMode.description": "Přizpůsobí vizuální efekty podle schopností grafického hardwaru. V automatickém režimu se detekuje GPU a optimalizace se aplikují dle potřeby. Použijte „Kvalita\" pro vynucení všech efektů, nebo „Výkon\" pro vypnutí náročných efektů (stíny, rozmazání, přechody) pro plynulejší navigaci na systémech bez dedikované GPU.",
   "settings.display.renderMode.auto": "Automatický (doporučeno)",

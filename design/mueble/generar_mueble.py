@@ -83,6 +83,12 @@ X_JUNTA = X_P6 + MATRIZ
 X_P7 = X_JUNTA + JUNTA
 ALTO_PUPITRE = BORDE_FONDO + MATRIZ + BORDE_FRENTE
 REPOSA = PR['reposabrazos']
+# La regleta va hundida: un plano a FONDO por detrás de la cara de los paneles,
+# visto con la cámara de la web (perspectiva P, mirando al centro del borde de
+# atrás del pupitre, que es el punto de fuga) se encoge hacia ese punto
+P = PR['perspectiva']
+FONDO = PR['regletaFondo']
+S_FONDO = P / (P + FONDO)
 
 # Colores (los de la maqueta, que a Carlos le gustaron)
 MADERA = '#5b2f1e'
@@ -313,6 +319,7 @@ def bahias():
 
 
 def regleta():
+    """La regleta, en su plano (hundido): fondo, placas y sus separadores."""
     s = [f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="#120f0e"/>',
          '<linearGradient id="bahia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0908"/>'
          '<stop offset="0.3" stop-color="#1e1a18"/><stop offset="1" stop-color="#1a1615"/></linearGradient>']
@@ -335,6 +342,31 @@ def regleta():
         for g in grupos:
             s += dibujar_grupo(g, gx, y0, y1)
             gx += g.ancho + GRUPO_GAP
+    # Sus separadores, que se meten con ella
+    for i in range(1, 4):
+        s += separador(col_x(i) - SEP, Y_REGLETA, REGLETA, [Y_REGLETA + REGLETA / 2], 40 + i)
+    s.append(f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="url(#sombra-regleta)"/>')
+    return s
+
+
+def hueco_de_la_regleta():
+    """La regleta hundida y lo que se ve del hueco: su plano encogido hacia el
+    punto de fuga, el techo (la cara de abajo del riel) y los lados de dentro
+    de los costados, que fugan al mismo punto."""
+    ox, oy = ANCHO / 2, ALTO_ARMARIO
+    fondo = lambda x, y: (ox + (x - ox) * S_FONDO, oy + (y - oy) * S_FONDO)
+    x0, x1, y0 = COSTADO, ANCHO - COSTADO, Y_REGLETA
+    (bx0, by), (bx1, _) = fondo(x0, y0), fondo(x1, y0)
+    s = [f'<g transform="translate({f(ox)} {f(oy)}) scale({S_FONDO:.6f}) translate({f(-ox)} {f(-oy)})">']
+    s += regleta()
+    s.append('</g>')
+    # Techo del hueco, en sombra
+    s.append(f'<path d="M{f(x0)},{f(y0)} H{f(x1)} L{f(bx1)},{f(by)} H{f(bx0)} Z" fill="#0b0b0c"/>')
+    # Lados: la cara de dentro de cada costado, madera en sombra, más oscura al fondo
+    for xa, xb, semilla in ((x0, bx0, 707), (x1, bx1, 808)):
+        d = f'M{f(xa)},{f(y0)} L{f(xb)},{f(by)} V{f(oy)} H{f(xa)} Z'
+        s.append(f'<path d="{d}" fill="url(#foto-madera-v{semilla % VARIANTES})"/>')
+        s.append(f'<path d="{d}" fill="url(#{"lado-izq" if xa < ox else "lado-der"})"/>')
     return s
 
 
@@ -371,15 +403,14 @@ def armario():
     c.append(f'<rect x="{COSTADO}" y="{TAPA}" width="{ANCHO - 2 * COSTADO}" height="{FRANJA}" fill="url(#franja)"/>')
     for col in range(4):
         c.append(hueco(col_x(col), Y_PANELES, PANEL, PANEL))
-    c.append(f'<rect x="{COSTADO}" y="{Y_RIEL}" width="{ANCHO - 2 * COSTADO}" height="{RIEL}" fill="url(#riel)"/>')
-    c.append(f'<line x1="{COSTADO}" y1="{Y_RIEL + 0.5}" x2="{ANCHO - COSTADO}" y2="{Y_RIEL + 0.5}" stroke="#000000"/>')
-    c += regleta()
-    c.append(f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="url(#sombra-regleta)"/>')
-    # Separadores (bajan del armario por la regleta) y costados
+    c += hueco_de_la_regleta()
+    # Separadores: acaban en el riel, que pasa por delante de costado a costado
     for i in range(1, 4):
         x = col_x(i) - SEP
-        c += separador(x, TAPA, ALTO_ARMARIO - TAPA,
-                       [Y_PANELES + 44, Y_PANELES + PANEL / 2, Y_PANELES + PANEL - 44, Y_REGLETA + REGLETA / 2], 10 * i)
+        c += separador(x, TAPA, Y_REGLETA - TAPA,
+                       [Y_PANELES + 44, Y_PANELES + PANEL / 2, Y_PANELES + PANEL - 44], 10 * i)
+    c.append(f'<rect x="{COSTADO}" y="{Y_RIEL}" width="{ANCHO - 2 * COSTADO}" height="{RIEL}" fill="url(#riel)"/>')
+    c.append(f'<line x1="{COSTADO}" y1="{Y_RIEL + 0.5}" x2="{ANCHO - COSTADO}" y2="{Y_RIEL + 0.5}" stroke="#000000"/>')
     c += tabla(0, TAPA, COSTADO, ALTO_ARMARIO - TAPA, True, 101)
     c += tabla(ANCHO - COSTADO, TAPA, COSTADO, ALTO_ARMARIO - TAPA, True, 202)
     # Tapa, con las esquinas de arriba redondeadas
@@ -393,6 +424,13 @@ def armario():
         '<linearGradient id="sombra-regleta" x1="0" y1="0" x2="0" y2="1">'
         '<stop offset="0" stop-color="#000000" stop-opacity="0.62"/>'
         '<stop offset="1" stop-color="#000000" stop-opacity="0.4"/></linearGradient>',
+        # Los lados de dentro de los costados: oscuros, más hacia el fondo
+        '<linearGradient id="lado-izq" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0" stop-color="#000000" stop-opacity="0.55"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.85"/></linearGradient>',
+        '<linearGradient id="lado-der" x1="1" y1="0" x2="0" y2="0">'
+        '<stop offset="0" stop-color="#000000" stop-opacity="0.55"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.85"/></linearGradient>',
     ]
     return documento('armario y regleta', ANCHO, ALTO_ARMARIO, defs, c)
 

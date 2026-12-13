@@ -27,5 +27,11 @@ export const PROPORCIONES_MUEBLE = Object.freeze({
     "porDefecto": 40,
     "min": 0,
     "max": 70
-  }
+  },
+  "luzArmario": {
+    "porDefecto": 70,
+    "min": 40,
+    "max": 100
+  },
+  "regletaFondo": 195
 });

@@ -59,6 +59,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Cabinet (recommended)",
   "settings.display.vistaGeneral.plana": "Flat panels",
   "settings.display.inclinacionPupitre": "Desk tilt",
+  "settings.display.luzArmario": "Light on the upper cabinet",
   "settings.display.renderMode": "Render Mode",
   "settings.display.renderMode.description": "Adjusts visual effects based on graphics hardware capability. In auto mode, the GPU is detected and optimizations are applied if needed. Use 'Quality' to force full effects, or 'Performance' to disable expensive effects (shadows, blur, transitions) for smoother navigation on systems without a dedicated GPU.",
   "settings.display.renderMode.auto": "Auto (recommended)",

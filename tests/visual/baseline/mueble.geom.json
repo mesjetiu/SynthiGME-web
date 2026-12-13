@@ -1,6 +1,7 @@
 [{"k":"mueble-armario.mueble-pieza","r":[187.78,0,3394,1060],"v":1},
 {"k":"mueble-pieza.mueble-pupitre","r":[0,1060,3769.56,791.25],"v":1},
 {"k":"mueble-pieza.mueble-reposabrazos","r":[0,1851.26,3769.57,124.39],"v":1},
+{"k":"mueble-luz.mueble-pieza","r":[187.78,0,3394,1060],"v":1},
 {"k":"#panel-1","r":[244.78,80,760,760],"v":1},
 {"k":"#panel-2","r":[1084.78,80,760,760],"v":1},
 {"k":"#panel-3","r":[1924.78,80,760,760],"v":1},

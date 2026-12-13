@@ -61,6 +61,18 @@ describe('muebleState', () => {
     assert.equal(estado.getInclinacionPupitre(), 40);
   });
 
+  it('la luz del armario: un 70 % por defecto, recortada a sus límites, y se avisa', () => {
+    assert.equal(estado.getLuzArmario(), 70);
+    assert.equal(estado.setLuzArmario(55.4), 55);
+    assert.equal(guardado.get(STORAGE_KEYS.LUZ_ARMARIO), '55');
+    assert.equal(avisos.at(-1).type, 'synth:luzArmarioChange');
+    assert.deepEqual(avisos.at(-1).detail, { luz: 55 });
+    assert.equal(estado.setLuzArmario(500), 100);
+    assert.equal(estado.setLuzArmario(0), 40);
+    guardado.set(STORAGE_KEYS.LUZ_ARMARIO, 'nada');
+    assert.equal(estado.getLuzArmario(), 70);
+  });
+
   it('inclinacionDePanel: solo los del pupitre, y solo en la vista de mueble', () => {
     estado.setInclinacionPupitre(30);
     assert.equal(estado.inclinacionDePanel('panel-5'), 30);

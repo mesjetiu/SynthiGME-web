@@ -2170,6 +2170,11 @@ body.vista-mueble #viewportInner > .mueble-pieza {
   backface-visibility: hidden;
 }
 
+/* El velo de la luz del armario, sobre los paneles 1-4 (su opacidad la pone muebleView) */
+body.vista-mueble #viewportInner > .mueble-luz {
+  z-index: 2;
+}
+
 body.vista-mueble #viewportInner > .panel,
 body.vista-mueble #viewportInner > .pip-placeholder {
   position: absolute;

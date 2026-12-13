@@ -44,6 +44,24 @@ export function distribucionPupitre(p = PROPORCIONES_MUEBLE) {
 
 const RAD = Math.PI / 180;
 
+/** Recorta la luz del armario (en %) al intervalo permitido; si no es un número, la de por defecto. */
+export function normalizarLuzArmario(luz, prop = PROPORCIONES_MUEBLE) {
+  const { porDefecto, min, max } = prop.luzArmario;
+  const l = Number(luz);
+  if (!Number.isFinite(l)) return porDefecto;
+  return Math.min(max, Math.max(min, Math.round(l)));
+}
+
+/**
+ * Opacidad del velo negro que pone la cara del armario con esa luz (en %,
+ * frente a la del pupitre). La luz es lineal y el navegador mezcla en sRGB:
+ * un velo α deja (1 − α) del valor sRGB, que es luz^(1/2,2).
+ */
+export function veloDeLuz(luz) {
+  const l = Math.min(1, Math.max(0, luz / 100));
+  return 1 - Math.pow(l, 1 / 2.2);
+}
+
 /** Recorta la inclinación al intervalo permitido; si no es un número, la de por defecto. */
 export function normalizarInclinacion(grados, prop = PROPORCIONES_MUEBLE) {
   const { porDefecto, min, max } = prop.inclinacion;
@@ -237,6 +255,9 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
     // El nombre del panel en su hueco lo pinta el lienzo, en perspectiva
     reglas.push(`${ambito} > #pip-placeholder-${id} .pip-placeholder__title { visibility: hidden; }`);
   }
+  // El velo de la luz del armario: encima de su imagen y de los paneles 1-4
+  const ar = mueble.piezas.armario;
+  reglas.push(`${ambito} > .mueble-luz { left: ${fmt(ar.x)}px; top: ${fmt(ar.y)}px; width: ${fmt(ar.ancho)}px; height: ${fmt(ar.alto)}px; }`);
   for (const [nombre, pz] of Object.entries(mueble.piezas)) {
     let caja = pz;
     let t = null;

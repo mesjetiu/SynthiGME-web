@@ -59,6 +59,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Gehäuse (empfohlen)",
   "settings.display.vistaGeneral.plana": "Flache Panels",
   "settings.display.inclinacionPupitre": "Neigung des Pults",
+  "settings.display.luzArmario": "Licht auf dem Schrank",
   "settings.display.renderMode": "Render-Modus",
   "settings.display.renderMode.description": "Passt visuelle Effekte an die Leistungsfähigkeit der Grafikhardware an. Im Auto-Modus wird die GPU erkannt und Optimierungen werden bei Bedarf angewendet. Verwenden Sie „Qualität\", um alle Effekte zu erzwingen, oder „Leistung\", um aufwändige Effekte (Schatten, Unschärfe, Übergänge) für eine flüssigere Navigation auf Systemen ohne dedizierte GPU zu deaktivieren.",
   "settings.display.renderMode.auto": "Automatisch (empfohlen)",

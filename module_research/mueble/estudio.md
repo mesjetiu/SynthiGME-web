@@ -460,9 +460,30 @@ pupitre contra la placa de una matriz.
 | Reposabrazos | ~ 90 (vinilo con brillo) | 38, 35, 33 | 67 |
 
 `texturas.py` lleva cada textura a su color medio (`MADERA`, `CUERO`) y el
-generador pone la sombra de la regleta y los negros neutros. Pendiente de
-Carlos: si la cara del armario (paneles incluidos) lleva menos luz que el
-pupitre, como en la foto (0,54 de la luz) o algo menos marcado.
+generador pone la sombra de la regleta y los negros neutros.
+
+**La luz del armario (13-dic-2026).** En la foto, la luz del techo le da al
+pupitre 1,85 veces la que le da a la cara del armario (un 54 %). Carlos eligió
+un término medio, el 70 %, y que se pueda cambiar: Ajustes → Interfaz → «Luz
+del armario» (del 40 al 100 %). Es un velo negro sobre la caja del armario,
+encima de los paneles 1–4 (sin tocar sus dibujos; desplegados se ven igual):
+la luz es lineal y el navegador mezcla en sRGB, así que el velo es
+1 − luz^(1/2,2) (`veloDeLuz`). Con el 70 %, la placa de los paneles queda en
+~ 197 frente a los 232 del pupitre.
+
+**La regleta, hundida (13-dic-2026).** Carlos: los bordes de los paneles 1–4
+no bajan hasta el pupitre; acaban antes de los conectores, y la regleta va más
+adentro con sus propios bordes (`fotos/00`). Ahora los separadores de arriba
+acaban en el riel, que pasa por delante de costado a costado, y la regleta,
+con sus separadores, es un plano hundido `regletaFondo` = 195 px (~ 11,5 cm):
+en `fotos/00` el borde de atrás del pupitre, a esa altura, se ve un 6,5 % más
+pequeño que la cara de los paneles, y con la cámara a ~ 1,66 m (un panel de
+~ 45 cm ocupa 340 px de 1600 con un objetivo de ~ 65°) eso son 11–12 cm. Con
+la cámara de la web (perspectiva de 6000 px desde el centro del borde de
+atrás del pupitre) ese plano se encoge en P / (P + d) = 0,969 hacia ese punto:
+el generador lo dibuja así, con el techo del hueco (la cara de abajo del
+riel) y la cara de dentro de los costados fugando al mismo punto. Aproximado,
+como se pidió: el pupitre sigue empezando en la cara del armario.
 
 ### Lo que queda
 
@@ -470,16 +491,6 @@ pupitre, como en la foto (0,54 de la luz) o algo menos marcado.
   `proporciones.json`. Se regenera con el generador y los tests comprueban que
   la web y los SVG casan.
 - **Probarlo en la tablet** y decidir si pasa a `main`.
-- **La regleta, en perspectiva con el pupitre** (Carlos, 13-dic-2026; para el
-  final, aproximado vale). La regleta de conectores está hundida respecto a
-  la cara del armario (`fotos/00`, `05`, `08`, `12`, `13`): con la misma
-  cámara que inclina el pupitre (perspectiva de 6000 px desde el centro de su
-  borde de atrás), un plano a una profundidad *d* se ve encogido en
-  P / (P + d) hacia ese punto de fuga, y los laterales del hueco (los
-  separadores que bajan) dejan ver su fondo con líneas que fugan allí. Sacar
-  *d* de las fotos (tamaño aparente de la regleta frente al panel de encima y
-  dónde la tapa el borde del pupitre) y pasarlo a `proporciones.json`, para
-  que el generador y `muebleGeometry` lo dibujen y lo comprueben los tests.
 - En el móvil apaisado, los botones de la barra rápida tapan un poco la
   esquina de arriba a la derecha de la tapa. Es cosmético.
 - Fase 2: las **matrices ligeras**. Si un día hacen falta, el pupitre como

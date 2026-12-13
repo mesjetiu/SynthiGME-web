@@ -105,6 +105,8 @@ export const STORAGE_KEYS = {
   VISTA_GENERAL: `${STORAGE_PREFIX}vista-general`,
   // Inclinación del pupitre en la vista de mueble, en grados
   INCLINACION_PUPITRE: `${STORAGE_PREFIX}inclinacion-pupitre`,
+  // Luz de la cara del armario frente a la del pupitre, en % (vista de mueble)
+  LUZ_ARMARIO: `${STORAGE_PREFIX}luz-armario`,
   
   // Patches: incluir configuración visual (paneles flotantes + vista)
   PATCH_INCLUDE_VISUAL: `${STORAGE_PREFIX}patch-include-visual`,

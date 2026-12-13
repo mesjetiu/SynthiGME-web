@@ -22,7 +22,7 @@ import { getGlowPreset, setGlowPreset, getGlowPresetIds } from './glowManager.js
 import { midiAccess } from '../midi/midiAccess.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { getSavedRenderMode, setRenderMode, getCachedGpuTier } from '../utils/gpuDetect.js';
-import { getVistaGeneral, setVistaGeneral, getInclinacionPupitre, setInclinacionPupitre } from '../utils/muebleState.js';
+import { getVistaGeneral, setVistaGeneral, getInclinacionPupitre, setInclinacionPupitre, getLuzArmario, setLuzArmario } from '../utils/muebleState.js';
 import { PROPORCIONES_MUEBLE } from '../utils/muebleProporciones.js';
 
 /**
@@ -3002,6 +3002,7 @@ export class SettingsModal {
         if (!radio.checked) return;
         setVistaGeneral(valor);
         inclinacionRow.hidden = valor !== 'mueble';
+        luzRow.hidden = valor !== 'mueble';
       });
       const label = document.createElement('label');
       label.className = 'settings-checkbox-label';
@@ -3041,6 +3042,33 @@ export class SettingsModal {
     });
     inclinacionRow.append(this.inclinacionLabel, rango, valor);
     section.appendChild(inclinacionRow);
+
+    // Luz del armario frente al pupitre: se ve mientras se mueve (solo cambia un velo)
+    const luz = PROPORCIONES_MUEBLE.luzArmario;
+    const luzRow = document.createElement('div');
+    luzRow.className = 'settings-row settings-row--rango';
+    luzRow.hidden = vista !== 'mueble';
+    this.luzArmarioLabel = document.createElement('label');
+    this.luzArmarioLabel.htmlFor = 'luzArmario';
+    this.luzArmarioLabel.className = 'settings-row__label';
+    this.luzArmarioLabel.textContent = t('settings.display.luzArmario');
+    const rangoLuz = document.createElement('input');
+    rangoLuz.type = 'range';
+    rangoLuz.id = 'luzArmario';
+    rangoLuz.min = String(luz.min);
+    rangoLuz.max = String(luz.max);
+    rangoLuz.step = '1';
+    rangoLuz.value = String(getLuzArmario());
+    const valorLuz = document.createElement('output');
+    valorLuz.htmlFor = rangoLuz.id;
+    valorLuz.className = 'settings-row__valor';
+    valorLuz.textContent = `${rangoLuz.value} %`;
+    rangoLuz.addEventListener('input', () => {
+      const l = setLuzArmario(Number(rangoLuz.value));
+      valorLuz.textContent = `${l} %`;
+    });
+    luzRow.append(this.luzArmarioLabel, rangoLuz, valorLuz);
+    section.appendChild(luzRow);
 
     return section;
   }
@@ -4835,6 +4863,7 @@ export class SettingsModal {
         label.textContent = t(`settings.display.vistaGeneral.${valor}`);
       }
       this.inclinacionLabel.textContent = t('settings.display.inclinacionPupitre');
+      if (this.luzArmarioLabel) this.luzArmarioLabel.textContent = t('settings.display.luzArmario');
     }
     if (this.renderModeTitleElement) {
       this.renderModeTitleElement.textContent = t('settings.display.renderMode');

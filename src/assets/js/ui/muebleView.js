@@ -12,12 +12,13 @@
  * Los paneles son los mismos nodos de siempre: no se duplica nada. Aquí solo
  * se añaden las piezas del mueble (el armario y el reposabrazos como <img> de
  * SVG, que no suman nodos a la página, y el pupitre como un lienzo con las
- * instantáneas de sus paneles: ui/pupitreLienzo.js) y una hoja de estilos con
+ * instantáneas de sus paneles: ui/pupitreLienzo.js), un velo que da a la cara
+ * del armario menos luz que al pupitre, como en las fotos, y una hoja de estilos con
  * el sitio y la perspectiva de cada panel, calculada en utils/muebleGeometry.js.
  */
 
-import { calcularMueble, cssDelMueble } from '../utils/muebleGeometry.js';
-import { getInclinacionPupitre, isVistaMueble } from '../utils/muebleState.js';
+import { calcularMueble, cssDelMueble, veloDeLuz } from '../utils/muebleGeometry.js';
+import { getInclinacionPupitre, getLuzArmario, isVistaMueble } from '../utils/muebleState.js';
 import { crearDetectorToque } from '../utils/toqueSimple.js';
 import { openPip, closePip, isPipped } from './pipManager.js';
 import { crearLienzoPupitre } from './pupitreLienzo.js';
@@ -39,6 +40,12 @@ let hojaEstilo = null;
 let geometria = null;
 let pausaHasta = 0;
 let pupitre = null;
+let velo = null;
+
+/** La cara del armario con menos luz que el pupitre (Ajustes → Interfaz). */
+function aplicarLuz() {
+  if (velo) velo.style.backgroundColor = `rgba(0, 0, 0, ${veloDeLuz(getLuzArmario()).toFixed(4)})`;
+}
 
 /** El panel al que corresponde un elemento del mueble (el panel o su hueco), o null. */
 export function panelDelMueble(el) {
@@ -83,6 +90,12 @@ function crearPiezas() {
   });
   frag.insertBefore(pupitre.lienzo, frag.lastChild);
   inner.insertBefore(frag, inner.firstChild);
+  // El velo va después de los paneles: los oscurece sin tocar sus dibujos
+  velo = document.createElement('div');
+  velo.className = 'mueble-pieza mueble-luz';
+  velo.setAttribute('aria-hidden', 'true');
+  inner.appendChild(velo);
+  aplicarLuz();
 }
 
 function escucharToques() {
@@ -135,6 +148,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
   escucharToques();
   document.addEventListener('synth:vistaChange', aplicar);
   document.addEventListener('synth:inclinacionChange', () => aplicar(false));
+  document.addEventListener('synth:luzArmarioChange', aplicarLuz);
   log.info(`Vista ${isVistaMueble() ? 'mueble' : 'plana'}, pupitre a ${geometria.inclinacion}°`);
 }
 

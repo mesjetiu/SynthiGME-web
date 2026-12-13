@@ -59,6 +59,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Mueble (recomendado)",
   "settings.display.vistaGeneral.plana": "Paneles en plano",
   "settings.display.inclinacionPupitre": "Inclinación del pupitre",
+  "settings.display.luzArmario": "Luz del armario",
   "settings.display.renderMode": "Modo de renderizado",
   "settings.display.renderMode.description": "Ajusta los efectos visuales según la capacidad del hardware gráfico. En modo automático, se detecta la GPU y se aplican optimizaciones si es necesario. Usa 'Calidad' para forzar todos los efectos, o 'Rendimiento' para desactivar efectos costosos (sombras, desenfoque, transiciones) y lograr una navegación más fluida en equipos sin GPU dedicada.",
   "settings.display.renderMode.auto": "Automático (recomendado)",

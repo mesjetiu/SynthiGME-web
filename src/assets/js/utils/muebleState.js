@@ -5,6 +5,7 @@
  * Se guarda en localStorage y avisa de los cambios con eventos en document:
  *   synth:vistaChange        detail: { vista }
  *   synth:inclinacionChange  detail: { inclinacion }
+ *   synth:luzArmarioChange   detail: { luz }
  *
  * Sin dependencias de la interfaz: lo leen la vista del mueble, la navegación,
  * las PiP y los Ajustes.
@@ -12,11 +13,12 @@
 
 import { STORAGE_KEYS } from './constants.js';
 import { PROPORCIONES_MUEBLE } from './muebleProporciones.js';
-import { normalizarInclinacion, PANELES_PUPITRE } from './muebleGeometry.js';
+import { normalizarInclinacion, normalizarLuzArmario, PANELES_PUPITRE } from './muebleGeometry.js';
 
 export const VISTAS = Object.freeze(['mueble', 'plana']);
 export const VISTA_POR_DEFECTO = 'mueble';
 export const INCLINACION_POR_DEFECTO = PROPORCIONES_MUEBLE.inclinacion.porDefecto;
+export const LUZ_ARMARIO_POR_DEFECTO = PROPORCIONES_MUEBLE.luzArmario.porDefecto;
 
 function leer(clave) {
   try { return globalThis.localStorage?.getItem(clave) ?? null; } catch { return null; }
@@ -62,6 +64,20 @@ export function setInclinacionPupitre(grados) {
   escribir(STORAGE_KEYS.INCLINACION_PUPITRE, g);
   if (antes !== g) avisar('synth:inclinacionChange', { inclinacion: g });
   return g;
+}
+
+/** Luz de la cara del armario frente a la del pupitre, en %, dentro de los límites. */
+export function getLuzArmario() {
+  const v = leer(STORAGE_KEYS.LUZ_ARMARIO);
+  return v === null ? LUZ_ARMARIO_POR_DEFECTO : normalizarLuzArmario(v);
+}
+
+export function setLuzArmario(luz) {
+  const l = normalizarLuzArmario(luz);
+  const antes = getLuzArmario();
+  escribir(STORAGE_KEYS.LUZ_ARMARIO, l);
+  if (antes !== l) avisar('synth:luzArmarioChange', { luz: l });
+  return l;
 }
 
 /** Con qué inclinación está un panel en la vista general (0 si va de frente o la vista es plana). */

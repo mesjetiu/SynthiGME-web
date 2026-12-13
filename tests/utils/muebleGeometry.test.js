@@ -12,7 +12,8 @@ import path from 'node:path';
 import {
   calcularMueble, proyectarPupitre, esquinasProyectadas, cssDelMueble,
   filaDelPupitre, escalaDeFila, cajaProyectada,
-  normalizarInclinacion, tamanoDesplegado, PANELES_ARMARIO, PANELES_PUPITRE
+  normalizarInclinacion, tamanoDesplegado, PANELES_ARMARIO, PANELES_PUPITRE,
+  veloDeLuz, normalizarLuzArmario
 } from '../../src/assets/js/utils/muebleGeometry.js';
 import { PROPORCIONES_MUEBLE } from '../../src/assets/js/utils/muebleProporciones.js';
 
@@ -60,6 +61,19 @@ describe('muebleGeometry — proporciones', () => {
       assert.equal(alto, m.piezas[nombre].alto, `${nombre}: alto`);
       assert.ok(!/inkscape:/.test(svg), `${nombre}: sin atributos de Inkscape (no cargaría como <img>)`);
     }
+  });
+
+  it('la regleta va hundida: su plano se encoge hacia el punto de fuga del pupitre', () => {
+    const svg = readFileSync(path.join(RAIZ, 'src/assets/panels/mueble_armario.svg'), 'utf8');
+    const m = calcularMueble({ inclinacion: 0 });
+    const ar = m.piezas.armario;
+    const [tx, ty, e] = svg.match(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)/).slice(1).map(Number);
+    const p = PROPORCIONES_MUEBLE;
+    cerca(e, p.perspectiva / (p.perspectiva + p.regletaFondo), 1e-6);
+    // Hacia el centro del borde de atrás del pupitre, el mismo punto que su perspectiva
+    cerca(tx, ar.ancho / 2, 1e-3);
+    cerca(ty, m.yPupitre, 1e-3);
+    assert.ok(e < 1 && e > 0.9, 'un poco más pequeña, no otra cosa');
   });
 
   it('la madera y el cuero son de foto, dentro del SVG, y sólo van las definiciones que se usan', () => {
@@ -240,6 +254,23 @@ describe('muebleGeometry — hoja de estilos, inclinación y despliegue', () => 
     assert.equal((css.match(/rotateX\(40deg\)/g) || []).length, 3, 'solo los tres paneles del pupitre mientras están vivos');
     assert.doesNotMatch(css.split('\n').filter(l => /mueble-pupitre|mueble-reposabrazos|en-lienzo|pip-placeholder-panel-(5|6|output) \{/.test(l)).join('\n'),
       /perspective|3d|rotate/, 'el lienzo, el reposabrazos y los paneles ya pintados van sin 3D');
+  });
+
+  it('el velo de la luz del armario: nada con toda la luz, y lo que deja es luz^(1/2,2) en sRGB', () => {
+    assert.equal(veloDeLuz(100), 0);
+    assert.equal(veloDeLuz(0), 1);
+    // Con el 70 % (la B), la placa de los paneles, 232, se queda en unos 200
+    cerca(232 * (1 - veloDeLuz(70)), 197, 2);
+    // Con el 54 % de la foto, en unos 175-180
+    cerca(232 * (1 - veloDeLuz(54)), 176, 2);
+    assert.equal(normalizarLuzArmario('x'), PROPORCIONES_MUEBLE.luzArmario.porDefecto);
+    assert.equal(normalizarLuzArmario(5), PROPORCIONES_MUEBLE.luzArmario.min);
+    // El velo cubre justo la caja del armario
+    const m = calcularMueble({ inclinacion: 40 });
+    const a = m.piezas.armario;
+    const regla = cssDelMueble(m).split('\n').find(l => l.includes('> .mueble-luz'));
+    const [x, y, w, h] = regla.match(/left: ([\d.]+)px; top: ([\d.]+)px; width: ([\d.]+)px; height: ([\d.]+)px/).slice(1).map(Number);
+    cerca(x, a.x, 1e-3); cerca(y, a.y, 1e-3); cerca(w, a.ancho, 1e-3); cerca(h, a.alto, 1e-3);
   });
 
   it('normalizarInclinacion recorta a los límites y cae en la de por defecto', () => {

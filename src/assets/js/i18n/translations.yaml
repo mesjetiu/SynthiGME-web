@@ -481,6 +481,15 @@ settings.display.inclinacionPupitre:
   pt: Inclinação da estante
   cs: Sklon pultu
 
+settings.display.luzArmario:
+  en: Light on the upper cabinet
+  es: Luz del armario
+  fr: Lumière sur l'armoire
+  de: Licht auf dem Schrank
+  it: Luce sull'armadio
+  pt: Luz no armário
+  cs: Světlo na skříni
+
 settings.display.renderMode:
   en: Render Mode
   es: Modo de renderizado

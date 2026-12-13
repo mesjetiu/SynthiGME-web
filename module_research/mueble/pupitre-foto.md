@@ -942,5 +942,18 @@ redondos).
 
 Siguiente: la revisión del pupitre y del armario (sin listón entre 6 y 7, el
 7 más estrecho y enrasado abajo, cuero más estrecho; franja, riel, canal +
-madera junto a los costados, también en la regleta), con la cinta métrica de
-Carlos para el ancho relativo de las placas del pupitre; después, la fase C.
+madera junto a los costados, también en la regleta); después, la fase C.
+
+**Sin cinta métrica (Carlos, 13-dic-2026: «No voy a medir nada»).** Todo sale
+de las fotos. Para el ancho de las placas del pupitre respecto a las de
+arriba, el camino propuesto: **el mueble mide lo mismo de ancho arriba y
+abajo** (los costados bajan rectos). En la 00, medir el ancho entero entre
+costados en el plano del armario (en anchos de placa de arriba: 4 placas, 3
+separadores y los dos tramos costado–placa) y en el plano del pupitre (en
+anchos de matriz: listón, matriz 5, cuero, matriz 6, 7 y lo que quede hasta
+el costado; el 7 = 0,925 matrices y el cuero ≈ 572/760 ya están medidos). Al
+ser el mismo ancho, el cociente da matriz / placa de arriba sin regla. Ojo:
+los costados se ensanchan al bajar (03), así que hay que medir por dentro de
+los costados a la altura de cada plano, y comprobarlo con una segunda foto
+si alguna enseña los dos planos enteros. Error esperado: el de la 00
+enderezada (rms 7 px en el armario), ±1 %.

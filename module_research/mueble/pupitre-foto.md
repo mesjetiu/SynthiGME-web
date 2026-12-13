@@ -1,5 +1,7 @@
 # El pupitre como imagen, con la textura de las fotos — cuaderno de trabajo
 
+> **Fase C, paso 2 (el lienzo) hecho pero EMPEORA el rendimiento: ver «Medido con el lienzo» y su relevo, al final.**
+>
 > **Antes de seguir con el pupitre: las proporciones reales de cada panel**
 > (fase A hecha; fase B a medias, **parada por la revisión de Carlos**: ver
 > «Revisión: lo medido»; antes,
@@ -1264,3 +1266,63 @@ Línea base de `perf:ui -- ambos --comprobar` con `WEB=src` antes del lienzo
 zoom 60,1, zoom-idle 59,9, PiP 1 pan 52,3 / zoom 23,9, PiP 5 pan 59,8 / zoom
 49,6; Firefox idle 60,0, pan 59,4, zoom 59,5, zoom-idle 59,9, PiP 1 pan 53,1 /
 zoom 14,6, PiP 5 pan 55,5 / zoom 16,3. Todo por encima del mínimo.
+
+**Medido con el lienzo (13-dic-2026, misma conversación): EMPEORA. No está
+listo para main.**
+
+`perf:ui -- ambos --comprobar`, `WEB=src`, mismas condiciones que la línea base
+de arriba (fps, antes → con el lienzo):
+
+| Escenario | Chromium | Firefox |
+|---|---|---|
+| idle | 60,3 → 59,9 | 60,0 → **48,0** (bajo el mínimo de 50) |
+| pan / zoom de la vista | 58,0 / 60,1 → 58,2 / 60,0 | 59,4 / 59,5 → **46,2 / 47,3** |
+| zoom-idle-sharp | 59,9 → 59,9 | 59,9 → **46,6** |
+| PiP 1 pan / zoom | 52,3 / 23,9 → 47,7 / **14,2** | 53,1 / 14,6 → 43,1 / 16,2 |
+| PiP 5 pan / zoom | 59,8 / 49,6 → 50,0 / **21,8** (bajo el mínimo de 32) | 55,5 / 16,3 → 47,5 / 16,0 |
+
+`medir-pip.mjs` (Xvfb, `VISTA=mueble`, solo llegó a Firefox:
+`resultados-2026-12-13-lienzo-mueble.csv`): reposo sin PiP **46,7** (antes 59),
+reposo con la PiP del 2 **23,3** (antes ~59), y el arrastre falló («El arrastre
+no movió la PiP»: 10,8 fps). Chromium no se llegó a medir.
+
+Lo comprobado antes de cortar:
+
+- **No es un bucle de repintado**: en reposo, 0 pintadas del lienzo en 3 s y
+  ninguna mutación en los paneles; durante el zoom de la PiP del 5, 0 pintadas
+  y 5–6 mutaciones.
+- **Chromium, PiP del 5**: la primera vez que se despliega, 20,6 fps; la
+  segunda (ya desplegado), 60. Hipótesis: el contenido con
+  `content-visibility: hidden` nunca se ha pintado, y al salir a la PiP el
+  navegador lo hace todo de golpe (estilo, layout, pintado de la rejilla) en
+  mitad del gesto; `perf:ui` cierra y vuelve a abrir la PiP en cada escenario.
+- **Firefox pierde ~12 fps sin hacer nada**: coste por fotograma sin cambios.
+  Sospechosos, sin medir: el lienzo de 3454 × 943 bajo `perspective` (¿lo
+  vuelve a componer o a subir en cada fotograma, en software?), o los tres
+  paneles con `opacity: 0` y `content-visibility: hidden` bajo la perspectiva.
+
+#### Relevo: el lienzo empeora (para la conversación siguiente)
+
+1. Antes de nada, **medir otra vez la línea base y el lienzo seguidos** en
+   `casa`, sin nada más corriendo (el ruido entre pasadas puede ser grande);
+   para el A/B basta con `git stash` o con quitar la clase `pupitre-en-lienzo`.
+2. **Firefox en reposo**: perfil con `PERFIL_FIREFOX=…` de `medir-pip.mjs` y
+   `leer-perfil.py` (sección «Dónde se va el tiempo»). Variantes a medir con
+   `MODOS` (CSS inyectado): el lienzo con `display: none` (¿vuelve a 59?); los
+   paneles del pupitre con `display: none` en vez de `opacity: 0` +
+   `content-visibility`; el lienzo sin `perspective` (inclinación 0); un
+   lienzo más pequeño (escala 1 de la WebP, 2879 × 786, como la `<img>` de
+   antes, que no costaba esto).
+3. **Chromium, la primera PiP**: medir si es eso (abrir dos veces); si lo es,
+   probar a quitar `content-visibility` mientras el panel está desplegado y
+   ver si un `contain-intrinsic-size`/`content-visibility: auto`, o hacer que
+   el panel se pinte una vez al cargar, lo arregla.
+4. Si el lienzo no se puede hacer barato en Firefox, volver a pensar el plan
+   con Carlos (la textura como `<img>`, que ya estaba bien, y los paneles
+   vivos como antes).
+
+Lo que sí funciona y vale: el pintor (parecido 7–12 con el vivo; tests
+verdes), el repintado y el toque. Scripts de prueba de esta conversación, fuera
+del repo, en `~/trabajo/SynthiGME-web/canvas/` (`abrir.mjs` abre la web desde
+`src/` en Chromium o, con `NAV=firefox`, en Firefox; `Q='?perf=1'` añade la
+consulta; `comparar.mjs`, `zoompip.mjs`, `bucle.mjs`).

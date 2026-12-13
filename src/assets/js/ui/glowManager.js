@@ -181,7 +181,7 @@ export function flashGlow(element) {
 
 /**
  * Dispara un flash de glow en un pin de matriz.
- * Usa clase diferente porque los pines tienen scale() en su animación.
+ * Usa clase diferente porque los pines tienen su propia animación (solo sombra: ver main.css).
  * 
  * @param {HTMLElement} pinBtn - El botón del pin (.pin-btn)
  */

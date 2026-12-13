@@ -441,6 +441,40 @@ describe('Glow CSS — Reglas de animación en main.css', () => {
     });
   }
 
+  // ── Pines: la animación, solo con sombra; nunca con escala ─────────────
+  // Animar el scale de un pin hacía que Chrome en Android pintara un
+  // fotograma negro en todo el panel (PiP ampliada), al primer toque y en el
+  // destello. Ver design/tablet/medir_parpadeo.mjs.
+  const keyframesDe = (name) => {
+    const i = cssSource.indexOf(`@keyframes ${name} `);
+    if (i < 0) return null;
+    let nivel = 0;
+    for (let j = cssSource.indexOf('{', i); j < cssSource.length; j++) {
+      if (cssSource[j] === '{') nivel++;
+      else if (cssSource[j] === '}' && --nivel === 0) return cssSource.slice(i, j + 1);
+    }
+    return null;
+  };
+
+  for (const name of ['pin-tooltip-pulse', 'pin-glow-flash']) {
+    it(`@keyframes ${name} anima la sombra y no la escala`, () => {
+      const kf = keyframesDe(name);
+      assert.ok(kf, `Falta @keyframes ${name}`);
+      assert.match(kf, /box-shadow/);
+      assert.doesNotMatch(kf, /scale|transform|translate|rotate/);
+    });
+  }
+
+  for (const clase of ['is-tooltip-target', 'glow-flash-pin']) {
+    it(`.pin-btn.${clase} no anima nada más que su @keyframes de sombra`, () => {
+      const m = cssSource.match(new RegExp(`\\.matrix\\.matrix-large \\.pin-btn\\.${clase} \\{([^}]*)\\}`));
+      assert.ok(m, `Falta la regla de .pin-btn.${clase}`);
+      const nombres = m[1].match(/pin-[a-z-]+/g);
+      assert.equal(nombres.length, 1, `Una sola animación en .pin-btn.${clase}: ${nombres}`);
+      assert.doesNotMatch(m[1], /scale|transform|will-change/);
+    });
+  }
+
   // ── Selectores de activación glow-flash ────────────────────────────────
   const requiredSelectors = [
     '.knob.glow-flash',

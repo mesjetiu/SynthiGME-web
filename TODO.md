@@ -38,16 +38,20 @@ offsetX salía ~3 veces mayor que el punto real y caía fuera de la matriz.
 `_puntoEnCapa` usa ahora siempre clientX con la caja de la capa. Comprobado
 por Carlos: los pines responden.
 
-#### ⏳ Parpadeo del panel al primer toque de un pin (Chrome, tablet)
+#### ✅ Parpadeo del panel al primer toque de un pin (13-dic-2026)
 
-Carlos, 13-dic-2026, con el arreglo anterior ya puesto: el primer toque a un
-pin (el que enseña el tooltip) hace parpadear el panel entero; el segundo (el
-que conecta) no. Sin investigar. Lo que distingue al primero: el
-`preventDefault` del touchend en `matrixTooltip._handleTouchEnd`, el tooltip
-que se crea y la animación infinita `pin-tooltip-pulse` del pin
-(`is-tooltip-target`, con `scale` y `box-shadow`) dentro de una PiP muy
-ampliada. Medir antes de teorizar: grabar la pantalla de la tablet
-(`screenrecord`) y, por el depurador remoto, quitar una a una esas tres cosas.
+Carlos: el primer toque a un pin (el que enseña el tooltip) hacía parpadear el
+panel entero; el segundo, no. Medido en su tablet con
+`design/tablet/medir_parpadeo.mjs` (graba la pantalla por adb, toca un pin y
+cuenta los fotogramas que se oscurecen; las variantes se inyectan por el
+depurador remoto): un fotograma negro en toda la PiP, 4 de 4 toques. Quitando
+el tooltip, igual; quitando la animación `pin-tooltip-pulse`, 0 de 4. La causa
+es animar el `scale` del pin: el destello de conexión (`pin-glow-flash`), que
+también lo animaba, parpadeaba igual (4 de 4; solo con la escala, 3 de 4).
+Separar escala y sombra en dos animaciones arreglaba el toque pero no el
+destello (4 de 8). Ahora las dos animaciones del pin son solo de sombra: el pin
+ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
+0 de 8 toques y 0 de 8 destellos. Tests en `tests/ui/glowManager.test.js`.
 
 #### Por decidir
 

@@ -5,29 +5,37 @@
 
 ## Tablet (Chrome, web publicada): lo que vio Carlos el 13-dic-2026
 
-#### Por hacer, en este orden
+#### ✅ Arreglado (13-dic-2026)
 
-- [ ] **Las matrices casi no responden al toque.** Tocar un nodo a menudo no
-  hace nada; alguno se conecta, pero casi nunca. Sin investigar aún. Por dónde
-  empezar: `ui/largeMatrix.js` (matriz ligera: `escucharPunteroGlobal`, que
-  escucha `pointerdown` en captura de `window`, `_celdaEn(x, y, tactil)` con la
-  celda entera en táctil, la pulsación larga de 500 ms) y cómo compite con los
-  gestos de la PiP (arrastrar, zoom con dos dedos) y con el resaltado de flujo
-  (`ui/signalFlowHighlighter.js`, que escucha `click` en captura). Reproducir
-  con Playwright y un táctil emulado (`devices['Galaxy Tab S4 landscape']`,
-  como `design/mueble/probar_resaltado.mjs`), en una PiP del panel 5 y 6.
-- [ ] **Se queda fija en pantalla una etiqueta verde «1.1x».** Es el indicador
-  de velocidad progresiva de las perillas (`ui/knob.js`,
-  `_setModifierVisual('progressive')`, `.knob-mod-badge.is-fast`). Va colgado
-  de `document.body` en `position: fixed`, así que se queda aunque se cierre
-  la ventana. Solo se apaga en el `end` del arrastre (`pointerup` y
-  `pointercancel` sobre la perilla). Sospecha: en táctil el arrastre termina
-  sin que ese evento llegue a la perilla, por ejemplo con un segundo dedo, al
-  hacer zoom, al desplegar o guardar la PiP con el dedo aún puesto o al perder
-  la captura del puntero. Así el estado se queda en `progressive`. Le ha pasado
-  más de una vez, también en un ensayo. Arreglo probable: terminar también en
-  `lostpointercapture`, y apagar el indicador si la perilla sale del documento
-  o su PiP se cierra. Fijarlo con un test.
+- [x] **Las matrices casi no responden al toque.** Reproducido con
+  `design/tablet/probar_matriz_tactil.mjs` (Chromium con táctil emulado, dedo
+  de radio 25 px, patch de 60 pines, PiP del panel 5 y 6). Causa: el ajuste
+  de toque de Chrome lleva el dedo (pointerdown, touch*, click) al botón más
+  cercano bajo él, y desde la matriz ligera (d38c4c1b) los únicos botones son
+  los pines puestos: el toque daba en un vecino conectado, enseñaba su tooltip
+  y el segundo toque lo desconectaba. Las coordenadas sí son las del dedo:
+  ahora, al tacto, `largeMatrix.js` decide el pin por ellas, con la celda
+  entera (`esToque`, `_puntoEnCapa`). Medido: de 20 pines, 15 conectan al
+  segundo toque y ninguno equivocado (la matriz de antes de d38c4c1b, 13).
+  Tests en `tests/ui/largeMatrixLigera.test.js`.
+- [x] **Se queda fija en pantalla una etiqueta verde «1.1x».** Reproducido con
+  `design/tablet/probar_indicador_perilla.mjs` (6 de 6 arrastres). Causa,
+  otra que la sospechada: la etiqueta se pinta en el `requestAnimationFrame`
+  del pointermove; al tacto el último pointermove y el pointerup llegan en el
+  mismo fotograma, `end` la apagaba y el fotograma pendiente la volvía a
+  encender. Ahora solo se pinta durante el arrastre, que termina también con
+  `lostpointercapture` y con el pointerup fuera de la perilla (escucha en el
+  document mientras dura), y se apaga si la perilla sale del documento. Tests
+  en `tests/ui/knob.test.js`.
+
+#### Por decidir
+
+- [ ] **Dos toques por pin al tacto.** Es el diseño (7ae855fc): el primero
+  enseña el tooltip y el segundo, en la misma celda, conecta. Con la PiP del
+  panel 5 a su tamaño, la celda mide unos 8 px en pantalla y en la vista plana
+  3 px: un segundo toque que se desvía 2 px cae en la celda de al lado y
+  vuelve a enseñar un tooltip (5 de 20 en la medida). Ver también «Pines:
+  tooltip molesta» más abajo: un ajuste de un solo toque lo resolvería.
 
 ---
 

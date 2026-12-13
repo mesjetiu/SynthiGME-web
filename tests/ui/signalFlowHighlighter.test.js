@@ -1444,6 +1444,14 @@ describe('SignalFlowHighlighter — CSS estático (main.css)', () => {
     assert.ok(css.includes('.signal-flow-pin-source'), 'falta .signal-flow-pin-source');
   });
 
+  it('en modo rendimiento, sin halo, el módulo resaltado lleva un contorno grueso de color (si no, no se veía)', () => {
+    for (const clase of ['source', 'dest', 'both']) {
+      const m = css.match(new RegExp(`body\\.render-performance \\.signal-flow-${clase} \\{([^}]*)\\}`));
+      assert.ok(m, `falta la regla de .signal-flow-${clase} en modo rendimiento`);
+      assert.match(m[1], /outline:\s*3px/);
+    }
+  });
+
   it('tiene regla .signal-flow-pin-dest', () => {
     assert.ok(css.includes('.signal-flow-pin-dest'), 'falta .signal-flow-pin-dest');
   });
@@ -1508,4 +1516,71 @@ describe('findModuleElement — panel 4', () => {
       }
     });
   }
+});
+
+describe('SignalFlowHighlighter — en PiP y en táctil (vista de mueble)', () => {
+  let h, oscEl, knob;
+  beforeEach(() => {
+    localStorage.clear();
+    document.body.innerHTML = '';
+    // El oscilador dentro de una PiP, que corta la propagación del click
+    const pip = document.createElement('div');
+    pip.className = 'pip-container';
+    pip.addEventListener('click', (e) => e.stopPropagation());
+    pip.addEventListener('pointerdown', (e) => e.stopPropagation());
+    document.body.appendChild(pip);
+    oscEl = document.createElement('div');
+    oscEl.id = 'panel3-osc-1';
+    oscEl.className = 'sgme-osc';
+    oscEl.innerHTML = '<div class="knob"><div class="knob-inner"></div></div>';
+    pip.appendChild(oscEl);
+    knob = oscEl.querySelector('.knob-inner');
+    createModuleElement('output-channel-1', 'output-channel-module');
+    h = createHighlighter({
+      panel5Routing: createRouting([{
+        row: 0, col: 0,
+        source: { kind: 'panel3Osc', oscIndex: 0 },
+        dest: { kind: 'outputBus', bus: 1 }
+      }])
+    });
+    h.init();
+  });
+  afterEach(() => h.destroy());
+
+  const puntero = (target, tipo, pointerType) => {
+    const ev = new window.Event(tipo, { bubbles: true, cancelable: true });
+    ev.pointerType = pointerType;
+    target.dispatchEvent(ev);
+  };
+  const raton = (target, tipo) => target.dispatchEvent(new window.MouseEvent(tipo, { bubbles: true, cancelable: true }));
+
+  it('un click dentro de una PiP resalta aunque la PiP corte la propagación', () => {
+    raton(oscEl, 'click');
+    assert.ok(oscEl.classList.contains('signal-flow-source'));
+    assert.ok(document.getElementById('output-channel-1').classList.contains('signal-flow-dest'));
+    raton(oscEl, 'click');
+    assert.ok(!oscEl.classList.contains('signal-flow-source'), 'el segundo lo apaga');
+  });
+
+  it('tocar (o empezar a girar) una perilla con el dedo resalta su módulo, y no lo apaga', () => {
+    puntero(knob, 'pointerdown', 'touch');
+    assert.ok(oscEl.classList.contains('signal-flow-source'));
+    raton(knob, 'click');
+    puntero(knob, 'pointerdown', 'touch');
+    assert.ok(oscEl.classList.contains('signal-flow-source'));
+  });
+
+  it('con ratón, pulsar una perilla no resalta (para eso está el hover)', () => {
+    puntero(knob, 'pointerdown', 'mouse');
+    assert.ok(!oscEl.classList.contains('signal-flow-source'));
+  });
+
+  it('el ratón que simula el navegador tras un toque no cuenta como hover (si no, el toque se anulaba)', () => {
+    const fondo = oscEl;
+    puntero(fondo, 'pointerdown', 'touch');
+    raton(fondo, 'mouseover');
+    assert.ok(!oscEl.classList.contains('signal-flow-source'), 'el mouseover simulado no resalta');
+    raton(fondo, 'click');
+    assert.ok(oscEl.classList.contains('signal-flow-source'), 'el click del toque sí, y se queda');
+  });
 });

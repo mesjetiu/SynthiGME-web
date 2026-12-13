@@ -29,6 +29,12 @@ import { pinFromEvent } from './largeMatrix.js';
 
 const log = createLogger('SignalFlowHighlighter');
 
+/** Los controles de un módulo: su click no alterna el resaltado. */
+const SELECTOR_CONTROLES = '.knob, .output-channel__slider-wrap, .synth-toggle, button';
+
+/** Tras un toque, el navegador simula ratón (mouseover, mousedown, click) en este margen. */
+const TOQUE_SIMULA_RATON_MS = 800;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // CONSTANTES
 // ─────────────────────────────────────────────────────────────────────────────
@@ -189,6 +195,7 @@ export class SignalFlowHighlighter {
     this._highlightedElements = new Set();
     this._highlightedPins = new Set();
     this._hoveredElement = null; // Elemento actualmente bajo el cursor
+    this._ultimoToque = -Infinity; // performance.now() del último toque (dedo o lápiz)
     
     // Configuración
     this._enabled = true; // Activado por defecto
@@ -211,6 +218,7 @@ export class SignalFlowHighlighter {
     this._onMouseOver = this._handleMouseOver.bind(this);
     this._onMouseOut = this._handleMouseOut.bind(this);
     this._onClick = this._handleClick.bind(this);
+    this._onPointerDown = this._handlePointerDown.bind(this);
     this._onBlur = this._handleBlur.bind(this);
   }
   
@@ -227,8 +235,13 @@ export class SignalFlowHighlighter {
     document.addEventListener('mouseover', this._onMouseOver);
     document.addEventListener('mouseout', this._onMouseOut);
     
-    // Click para modo sin modificador (tablets) o modo toggle
-    document.addEventListener('click', this._onClick);
+    // Click para modo sin modificador (tablets) o modo toggle. En captura: las
+    // PiP cortan la propagación del click (para que no llegue a la vista de
+    // detrás), y en la vista de mueble todo se maneja en PiP; sin captura, el
+    // toque no resaltaba nada en ellas y con ratón solo quedaba el hover.
+    document.addEventListener('click', this._onClick, true);
+    // Toque en una perilla (o al empezar a girarla): resalta su módulo
+    document.addEventListener('pointerdown', this._onPointerDown, true);
     
     log.info('Signal flow highlighter inicializado');
   }
@@ -242,7 +255,8 @@ export class SignalFlowHighlighter {
     window.removeEventListener('blur', this._onBlur);
     document.removeEventListener('mouseover', this._onMouseOver);
     document.removeEventListener('mouseout', this._onMouseOut);
-    document.removeEventListener('click', this._onClick);
+    document.removeEventListener('click', this._onClick, true);
+    document.removeEventListener('pointerdown', this._onPointerDown, true);
     this._clearAllHighlights();
   }
   
@@ -329,9 +343,30 @@ export class SignalFlowHighlighter {
     this._clearAllHighlights();
   }
   
+  /**
+   * Los mouseover/mouseout que el navegador simula justo después de un toque
+   * no son hover: con ellos el primer toque resaltaba y su click lo apagaba.
+   */
+  _esRatonDeUnToque() {
+    return performance.now() - this._ultimoToque < TOQUE_SIMULA_RATON_MS;
+  }
+  
+  _handlePointerDown(e) {
+    if (e.pointerType === 'mouse') return;
+    this._ultimoToque = performance.now();
+    if (!this._enabled || this._requireModifier) return;
+    // Sin hover en táctil: tocar o girar un control resalta su módulo (sin
+    // alternar: girar una perilla no lo apaga). El fondo del módulo, en el click.
+    if (!e.target?.closest?.(SELECTOR_CONTROLES)) return;
+    const moduleEl = findModuleElement(e.target);
+    if (!moduleEl || moduleEl.classList.contains(CSS_CLASSES.ACTIVE)) return;
+    this._highlightModule(moduleEl);
+  }
+  
   _handleMouseOver(e) {
     // Siempre trackear el elemento bajo el cursor
     this._hoveredElement = e.target;
+    if (this._esRatonDeUnToque()) return;
     
     // Desactivado → solo trackear
     if (!this._enabled) return;
@@ -363,6 +398,7 @@ export class SignalFlowHighlighter {
       this._hoveredElement = relatedTarget || null;
     }
     
+    if (this._esRatonDeUnToque()) return;
     if (!this._enabled) return;
     if (this._requireModifier && !this._modifierKeyPressed) return;
     
@@ -401,7 +437,7 @@ export class SignalFlowHighlighter {
     const moduleEl = findModuleElement(e.target);
     if (moduleEl) {
       // No interferir con knobs, sliders, etc.
-      const isControl = e.target.closest('.knob, .output-channel__slider-wrap, .synth-toggle, button');
+      const isControl = e.target.closest(SELECTOR_CONTROLES);
       if (isControl && !pinBtn) return;
       
       if (moduleEl.classList.contains(CSS_CLASSES.SOURCE_GLOW) || 

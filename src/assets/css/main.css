@@ -2428,6 +2428,23 @@ body.render-performance .signal-flow-pin-dest {
   box-shadow: none !important;
 }
 
+/* Sin el halo, el resaltado de flujo se quedaba en un borde de 1 px que no se
+   veía (y menos en el mueble, en pequeño): un contorno grueso y opaco, que no
+   cuesta como una sombra difuminada. */
+body.render-performance .signal-flow-source {
+  outline: 3px solid rgb(var(--signal-flow-source-color)) !important;
+  outline-offset: -2px;
+}
+body.render-performance .signal-flow-dest {
+  outline: 3px solid rgb(var(--signal-flow-dest-color)) !important;
+  outline-offset: -2px;
+}
+body.render-performance .signal-flow-both {
+  outline: 3px dashed rgb(var(--signal-flow-dest-color)) !important;
+  outline-offset: -2px;
+  border-color: rgb(var(--signal-flow-source-color)) !important;
+}
+
 /* ── Transiciones costosas (box-shadow, filter) ─────────────────────── */
 body.render-performance .floating-mute-btn,
 body.render-performance .matrix-cell,

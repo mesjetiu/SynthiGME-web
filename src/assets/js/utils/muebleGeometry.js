@@ -109,8 +109,50 @@ export function calcularMueble({ inclinacion, proporciones = PROPORCIONES_MUEBLE
         transform: grados === 0 ? 'none'
           : `perspective(${fmt(P)}px) translate3d(0px, ${fmt(dy)}px, ${fmt(zFrente)}px)`
       };
+    },
+    /**
+     * Lo mismo sin 3D: un plano vertical llevado hacia delante solo se agranda
+     * (k) hacia el origen, así que es una transformación plana. Firefox vuelve
+     * a componer en cada fotograma lo que lleva perspectiva (ESTRATEGIA-
+     * PLATAFORMAS.md, «Arreglo 3»): en la vista de mueble no queda nada en 3D.
+     */
+    transformReposabrazosPlano() {
+      const { x, y } = piezas.reposabrazos;
+      const dy = altoPupitre * (Math.cos(a) - 1);
+      return {
+        origin: `${fmt(origen.x - x)}px ${fmt(origen.y - y)}px`,
+        transform: grados === 0 ? 'none' : `translate(0px, ${fmt(dy * k)}px) scale(${fmt6(k)})`
+      };
     }
   };
+}
+
+/**
+ * La fila del pupitre desplegado (v, desde su borde de atrás) que cae en la
+ * fila de pantalla yp (desde el borde de atrás, ya proyectada). Es la inversa
+ * en vertical de proyectarPupitre: con ella se pinta la perspectiva fila a
+ * fila en un lienzo plano (ui/pupitreLienzo.js).
+ */
+export function filaDelPupitre(mueble, yp) {
+  const a = mueble.inclinacion * RAD;
+  const P = mueble.perspectiva;
+  return (yp * P) / (P * Math.cos(a) + yp * Math.sin(a));
+}
+
+/** Cuánto se agranda en horizontal (hacia origen.x) la fila v del pupitre. */
+export function escalaDeFila(mueble, v) {
+  const a = mueble.inclinacion * RAD;
+  return mueble.perspectiva / (mueble.perspectiva - v * Math.sin(a));
+}
+
+/** La caja (alineada con los ejes) que ocupa en pantalla un hueco o una pieza, ya proyectados. */
+export function cajaProyectada(mueble, r) {
+  const esq = esquinasProyectadas(mueble, r);
+  const xs = esq.map(p => p.x);
+  const ys = esq.map(p => p.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, ancho: Math.max(...xs) - x, alto: Math.max(...ys) - y };
 }
 
 /**
@@ -148,18 +190,34 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
     `${ambito} { width: ${fmt(mueble.anchoTotal)}px; height: ${fmt(mueble.altoTotal)}px; }`
   ];
   for (const [id, h] of Object.entries(mueble.huecos)) {
-    const t = h.pupitre ? mueble.transformPupitre(h.x, h.y) : null;
+    if (!h.pupitre) {
+      reglas.push(`${ambito} > #${id}, ${ambito} > #pip-placeholder-${id} { left: ${fmt(h.x)}px; top: ${fmt(h.y)}px; }`);
+      continue;
+    }
+    // Vivo (mientras no tiene su instantánea en el lienzo): en perspectiva
+    const t = mueble.transformPupitre(h.x, h.y);
     reglas.push(
-      `${ambito} > #${id}, ${ambito} > #pip-placeholder-${id} { left: ${fmt(h.x)}px; top: ${fmt(h.y)}px;`
-      + (t ? ` transform-origin: ${t.origin}; transform: ${t.transform};` : '')
-      + ' }'
+      `${ambito} > #${id} { left: ${fmt(h.x)}px; top: ${fmt(h.y)}px;`
+      + ` transform-origin: ${t.origin}; transform: ${t.transform}; }`
     );
+    // Ya en el lienzo, o desplegado (su hueco): invisible, plano, en la caja de
+    // su trapecio. Recibe el toque y da el rectángulo de donde sale la PiP.
+    const c = cajaProyectada(mueble, h);
+    const plano = `left: ${fmt(c.x)}px; top: ${fmt(c.y)}px; transform-origin: 0 0;`
+      + ` transform: scale(${fmt6(c.ancho / h.ancho)}, ${fmt6(c.alto / h.alto)}); }`;
+    reglas.push(`${ambito} > #${id}.en-lienzo { ${plano}`);
+    reglas.push(`${ambito} > #pip-placeholder-${id} { ${plano}`);
+    // El nombre del panel en su hueco lo pinta el lienzo, en perspectiva
+    reglas.push(`${ambito} > #pip-placeholder-${id} .pip-placeholder__title { visibility: hidden; }`);
   }
   for (const [nombre, pz] of Object.entries(mueble.piezas)) {
-    const t = nombre === 'pupitre' ? mueble.transformPupitre(pz.x, pz.y)
-      : nombre === 'reposabrazos' ? mueble.transformReposabrazos() : null;
+    let caja = pz;
+    let t = null;
+    // El pupitre es un lienzo con la perspectiva ya pintada: ocupa su caja proyectada
+    if (nombre === 'pupitre') caja = cajaProyectada(mueble, pz);
+    if (nombre === 'reposabrazos') t = mueble.transformReposabrazosPlano();
     reglas.push(
-      `${ambito} > .mueble-${nombre} { left: ${fmt(pz.x)}px; top: ${fmt(pz.y)}px; width: ${fmt(pz.ancho)}px; height: ${fmt(pz.alto)}px;`
+      `${ambito} > .mueble-${nombre} { left: ${fmt(caja.x)}px; top: ${fmt(caja.y)}px; width: ${fmt(caja.ancho)}px; height: ${fmt(caja.alto)}px;`
       + (t ? ` transform-origin: ${t.origin}; transform: ${t.transform};` : '')
       + ' }'
     );
@@ -181,6 +239,10 @@ export function tamanoDesplegado(ventana, marco, { panel = 760, margen = 16, esc
   const x = Math.round(marco.izq + (ventana.ancho - marco.izq - marco.der - lado) / 2);
   const y = Math.round(marco.arriba + (ventana.alto - marco.arriba - marco.abajo - lado) / 2);
   return { x, y, width: lado, height: lado, scale: lado / panel };
+}
+
+function fmt6(v) {
+  return (Math.round(v * 1e6) / 1e6).toString();
 }
 
 function fmt(v) {

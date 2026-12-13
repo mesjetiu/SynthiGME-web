@@ -2190,6 +2190,15 @@ body.vista-mueble #viewportInner > .panel * {
   pointer-events: none !important;
 }
 
+/* Panel del pupitre ya pintado en el lienzo del pupitre (ui/pupitreLienzo.js):
+   el panel vivo sigue ahí para recibir el toque, pero no se pinta nada de él.
+   Firefox así no rasteriza sus nodos bajo la perspectiva en cada fotograma. */
+body.vista-mueble #viewportInner > .panel.en-lienzo {
+  content-visibility: hidden;
+  background: transparent !important;
+  border-color: transparent;
+}
+
 /* Hueco del panel desplegado: el armario se ve vacío por dentro (lo dibuja
    el SVG del mueble), con el nombre del panel apenas marcado. Tocarlo lo
    vuelve a guardar. */

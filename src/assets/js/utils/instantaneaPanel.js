@@ -1,0 +1,204 @@
+/**
+ * Instantánea de un panel vivo como imagen (para el pupitre de la vista de
+ * mueble: ui/pupitreLienzo.js).
+ *
+ * El navegador no tiene una API para «fotografiar» un trozo de la página, así
+ * que se hace a mano: se clona el panel, se le cambian las imágenes por
+ * data: URLs (una imagen SVG no puede cargar nada de fuera), se mete en un
+ * <foreignObject> con la hoja de estilos de la web (también con sus fuentes e
+ * imágenes en línea) y se carga como imagen SVG. El resultado es idéntico al
+ * panel vivo en Chromium y en Firefox (design/mueble/prueba_instantanea.mjs),
+ * y tarda unos 100–200 ms por panel.
+ *
+ * En Chromium la imagen «ensucia» el lienzo donde se pinta (no se puede leer
+ * con getImageData ni exportar); da igual, porque solo se enseña.
+ */
+
+const NS_XHTML = 'http://www.w3.org/1999/xhtml';
+const NS_SVG = 'http://www.w3.org/2000/svg';
+
+/** Las url(...) de una hoja de estilos que apuntan fuera (no data:), sin repetir. */
+export function urlsDeCss(css) {
+  const urls = new Set();
+  for (const m of css.matchAll(/url\(\s*(['"]?)(?!data:)([^'")]+)\1\s*\)/g)) urls.add(m[2]);
+  return [...urls];
+}
+
+/** Escapa un texto para meterlo dentro de un elemento XML (como el <style> del foreignObject). */
+export function escaparXml(texto) {
+  return texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * Documento SVG con el XHTML del panel dentro de un foreignObject.
+ * @param {string} xhtml el panel serializado (XMLSerializer)
+ * @param {string} css la hoja de estilos, con sus recursos ya en línea
+ */
+export function svgConPanel(xhtml, css, ancho, alto) {
+  return `<svg xmlns="${NS_SVG}" width="${ancho}" height="${alto}">`
+    + `<foreignObject x="0" y="0" width="${ancho}" height="${alto}">`
+    + `<div xmlns="${NS_XHTML}"><style>${escaparXml(css)}</style>${xhtml}</div>`
+    + '</foreignObject></svg>';
+}
+
+/**
+ * Crea un fotógrafo de paneles con su caché de recursos (cada imagen y la hoja
+ * de estilos se piden y se pasan a data: URL una sola vez).
+ * @param {Object} [opciones]
+ * @param {string} [opciones.hojaUrl] la hoja de estilos de la web
+ * @param {Document} [opciones.doc]
+ */
+export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = document } = {}) {
+  const dataUrls = new Map();
+  /** Las imágenes blob: de cada panel en su última instantánea, para olvidar las viejas. */
+  const blobsDe = new Map();
+  let cssListo = null;
+
+  const base = () => doc.baseURI || doc.location?.href;
+
+  function aDataUrl(url) {
+    const abs = new URL(url, base()).href;
+    if (!dataUrls.has(abs)) {
+      const promesa = fetch(abs)
+        .catch(err => { throw new Error(`No se pudo pedir ${abs}: ${err.message}`); })
+        .then(r => {
+          if (!r.ok) throw new Error(`${r.status} ${abs}`);
+          return r.blob();
+        })
+        .then(blobADataUrl);
+      // Un fallo no se queda en la caché: la próxima instantánea lo vuelve a intentar
+      promesa.catch(() => { if (dataUrls.get(abs) === promesa) dataUrls.delete(abs); });
+      dataUrls.set(abs, promesa);
+    }
+    return dataUrls.get(abs);
+  }
+
+  function css() {
+    if (!cssListo) {
+      const abs = new URL(hojaUrl, base()).href;
+      cssListo = fetch(abs).then(r => r.text()).then(async (texto) => {
+        for (const u of urlsDeCss(texto)) {
+          const data = await aDataUrl(new URL(u, abs).href);
+          texto = texto.split(u).join(data);
+        }
+        return texto;
+      });
+    }
+    return cssListo;
+  }
+
+  /**
+   * El panel tal como se ve ahora, como mapa de bits (un canvas), a su tamaño
+   * sin transformar por `escala`. Un mapa de bits y no la imagen SVG: así el
+   * navegador no vuelve a interpretar el foreignObject cada vez que lo pinta.
+   * @param {HTMLElement} panel
+   * @param {number} [escala]
+   * @returns {Promise<HTMLCanvasElement>}
+   */
+  async function fotografiar(panel, escala = 1) {
+    const ancho = panel.offsetWidth;
+    const alto = panel.offsetHeight;
+    const clon = panel.cloneNode(true);
+    const originales = [...panel.querySelectorAll('img')];
+    // Fuera del mueble: sin su sitio ni su perspectiva, y pintado
+    clon.removeAttribute('style');
+    clon.classList.remove('en-lienzo');
+    clon.style.position = 'relative';
+    clon.style.margin = '0';
+    const blobsVivos = new Set();
+    await Promise.all([...clon.querySelectorAll('img')].map(async (img, i) => {
+      const src = img.getAttribute('src');
+      if (!src || src.startsWith('data:')) return;
+      if (src.startsWith('blob:')) {
+        // Las genera la propia web (las rejillas de las matrices, SVG) y las revoca
+        // al regenerarlas: se piden tal cual y, si ya no están, se copia la
+        // imagen cargada al tamaño con que se ve
+        blobsVivos.add(src);
+        if (!dataUrls.has(src)) {
+          const promesa = fetch(src).then(r => r.blob()).then(blobADataUrl)
+            .catch(() => imagenADataUrl(originales[i], doc));
+          promesa.catch(() => { if (dataUrls.get(src) === promesa) dataUrls.delete(src); });
+          dataUrls.set(src, promesa);
+        }
+        img.setAttribute('src', await dataUrls.get(src));
+        return;
+      }
+      img.setAttribute('src', await aDataUrl(src));
+    }));
+    blobsDe.set(panel, blobsVivos);
+    olvidarBlobsViejos();
+    // Las reglas que dependen de la clase del <body> (tema, rendimiento…)
+    const cuerpo = doc.createElement('div');
+    cuerpo.className = doc.body.className;
+    cuerpo.appendChild(clon);
+    const xhtml = new XMLSerializer().serializeToString(cuerpo);
+    const svg = svgConPanel(xhtml, await css(), ancho, alto);
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    try {
+      let img;
+      try {
+        img = await cargarImagen(url);
+      } catch (err) {
+        throw new Error(`El navegador no pudo dibujar la instantánea de ${panel.id} (${err.message})`);
+      }
+      const lienzo = doc.createElement('canvas');
+      lienzo.width = Math.round(ancho * escala);
+      lienzo.height = Math.round(alto * escala);
+      lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      return lienzo;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  /** Las blob: que ya no usa ningún panel se han regenerado con otra URL: fuera de la caché. */
+  function olvidarBlobsViejos() {
+    const enUso = new Set([...blobsDe.values()].flatMap(s => [...s]));
+    for (const k of [...dataUrls.keys()]) {
+      if (k.startsWith('blob:') && !enUso.has(k)) dataUrls.delete(k);
+    }
+  }
+
+  return { fotografiar, css };
+}
+
+function blobADataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result);
+    fr.onerror = () => reject(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Carga una imagen con load/error y no con img.decode(), que Firefox aborta a
+ * veces con las SVG grandes («The operation was aborted»).
+ */
+function cargarImagen(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('no se pudo cargar la imagen SVG'));
+    img.src = url;
+  });
+}
+
+/** Una imagen de la página, como data: URL (PNG); si aún carga, se espera. */
+async function imagenADataUrl(img, doc) {
+  if (!img) throw new Error('Falta la imagen original');
+  if (!img.complete || !img.naturalWidth) {
+    await new Promise((resolve, reject) => {
+      img.addEventListener('load', resolve, { once: true });
+      img.addEventListener('error', () => reject(new Error(`Imagen sin cargar: ${img.src}`)), { once: true });
+    });
+  }
+  // Un SVG sin medidas tiene un tamaño natural que no es el suyo: el que ocupa, al doble
+  const ancho = Math.max(img.naturalWidth, (img.offsetWidth || 0) * 2);
+  const alto = Math.round(ancho * ((img.offsetHeight || img.naturalHeight) / (img.offsetWidth || img.naturalWidth)));
+  const c = doc.createElement('canvas');
+  c.width = ancho;
+  c.height = alto;
+  c.getContext('2d').drawImage(img, 0, 0, ancho, alto);
+  return c.toDataURL('image/png');
+}

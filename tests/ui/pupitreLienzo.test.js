@@ -1,0 +1,208 @@
+/**
+ * El pupitre como una sola imagen (ui/pupitreLienzo.js): el lienzo pinta la
+ * instantánea de cada panel del pupitre en su hueco y oculta el panel vivo
+ * (`en-lienzo`) solo mientras la instantánea está al día. Cualquier cambio
+ * dentro de un panel la rehace; un panel desplegado no se pinta; al volver se
+ * ve vivo hasta tener la nueva; si la instantánea falla, se queda vivo.
+ */
+
+import { describe, it, before, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/' });
+global.window = dom.window;
+global.document = dom.window.document;
+global.CustomEvent = dom.window.CustomEvent;
+global.MutationObserver = dom.window.MutationObserver;
+global.HTMLElement = dom.window.HTMLElement;
+
+// JSDOM no pinta: un contexto 2D por lienzo que apunta lo que se le pide
+const contextos = [];
+dom.window.HTMLCanvasElement.prototype.getContext = function () {
+  if (!this.__ctx) {
+    const ctx = {
+      lienzo: this, dibujos: [], textos: [],
+      clearRect() { this.dibujos = []; this.textos = []; },
+      drawImage(img, ...args) {
+        const [x, y, w, h] = args.length === 8 ? args.slice(4) : args;
+        this.dibujos.push({ img, x, y, w, h });
+      },
+      fillText(t, x, y) { this.textos.push({ t, x, y }); },
+      save() {}, restore() {}
+    };
+    contextos.push(ctx);
+    this.__ctx = ctx;
+  }
+  return this.__ctx;
+};
+// Lo que hay pintado ahora en todos los lienzos
+const dibujosDe = () => contextos.flatMap(c => c.dibujos);
+global.getComputedStyle = dom.window.getComputedStyle;
+
+const IDS = ['panel-5', 'panel-6', 'panel-output'];
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+
+let crearLienzoPupitre, DEMORA_MS, INTERVALO_MIN_MS, calcularMueble;
+before(async () => {
+  ({ crearLienzoPupitre, DEMORA_MS, INTERVALO_MIN_MS } = await import('../../src/assets/js/ui/pupitreLienzo.js'));
+  ({ calcularMueble } = await import('../../src/assets/js/utils/muebleGeometry.js'));
+});
+
+let inner, fuera, lienzo, fotos, activo, falla;
+
+function montar() {
+  contextos.length = 0;
+  document.body.innerHTML = '<div id="viewportInner"></div><div id="capaPip"></div>';
+  inner = document.getElementById('viewportInner');
+  fuera = document.getElementById('capaPip');
+  for (const id of IDS) {
+    const p = document.createElement('div');
+    p.className = 'panel';
+    p.id = id;
+    p.innerHTML = '<div class="mando" data-valor="0"></div>';
+    inner.appendChild(p);
+  }
+  fotos = [];
+  activo = true;
+  falla = new Set();
+  const geometria = calcularMueble({ inclinacion: 40 });
+  lienzo = crearLienzoPupitre({
+    inner,
+    fondoUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
+    getGeometria: () => geometria,
+    activo: () => activo,
+    fotografo: {
+      async fotografiar(panel) {
+        fotos.push(panel.id);
+        if (falla.has(panel.id)) throw new Error('no se pudo');
+        return { foto: panel.id, n: fotos.length };
+      }
+    }
+  });
+  return geometria;
+}
+
+const enLienzo = () => IDS.filter(id => document.getElementById(id).classList.contains('en-lienzo'));
+
+describe('pupitreLienzo', () => {
+  let geometria;
+  beforeEach(() => { geometria = montar(); });
+  afterEach(() => lienzo.destruir());
+
+  it('pinta la instantánea de cada panel en su hueco y oculta los paneles vivos', async () => {
+    lienzo.activar();
+    await espera(30);
+    assert.deepEqual(fotos.sort(), [...IDS].sort());
+    assert.deepEqual(enLienzo(), IDS);
+    const pz = geometria.piezas.pupitre;
+    for (const id of IDS) {
+      const d = dibujosDe().find(x => x.img?.foto === id);
+      assert.ok(d, `falta la instantánea de ${id}`);
+      assert.equal(d.x, geometria.huecos[id].x - pz.x);
+      assert.equal(d.y, geometria.huecos[id].y - pz.y);
+      assert.equal(d.w, 760);
+    }
+    // El visible: el mueble entero de ancho (proyectado), pintado fila a fila desde el plano
+    assert.equal(lienzo.lienzo.width, Math.round(geometria.anchoTotal));
+    const filas = contextos.find(c => c.lienzo === lienzo.lienzo).dibujos;
+    assert.equal(filas.length, lienzo.lienzo.height, 'una fila de pantalla, un dibujo');
+    assert.ok(filas.every(f => f.h === 1));
+    assert.ok(filas[filas.length - 1].w > filas[0].w, 'la fila de delante, más ancha');
+  });
+
+  it('un cambio dentro de un panel rehace su instantánea (y solo la suya)', async () => {
+    lienzo.activar();
+    await espera(INTERVALO_MIN_MS + 20);
+    fotos = [];
+    document.querySelector('#panel-6 .mando').setAttribute('data-valor', '7');
+    await espera(DEMORA_MS + 60);
+    assert.deepEqual(fotos, ['panel-6']);
+    assert.deepEqual(enLienzo(), IDS, 'mientras se rehace se sigue viendo la anterior');
+  });
+
+  it('lo que se le hace al propio panel (su clase) no la rehace', async () => {
+    lienzo.activar();
+    await espera(INTERVALO_MIN_MS + 20);
+    fotos = [];
+    document.getElementById('panel-5').classList.add('otra');
+    await espera(DEMORA_MS + 60);
+    assert.deepEqual(fotos, []);
+  });
+
+  it('muchos cambios seguidos no la rehacen más de una vez cada intervalo mínimo', async () => {
+    lienzo.activar();
+    await espera(30);
+    fotos = [];
+    const mando = document.querySelector('#panel-output .mando');
+    for (let i = 0; i < 12; i++) {
+      mando.setAttribute('data-valor', String(i));
+      await espera(40);
+    }
+    await espera(INTERVALO_MIN_MS + DEMORA_MS + 60);
+    assert.ok(fotos.length >= 1 && fotos.length <= 3, `${fotos.length} instantáneas`);
+    assert.ok(fotos.every(id => id === 'panel-output'));
+  });
+
+  it('un panel desplegado no se pinta; al volver se ve vivo hasta tener la nueva', async () => {
+    lienzo.activar();
+    await espera(30);
+    const p5 = document.getElementById('panel-5');
+    const hueco = document.createElement('div');
+    hueco.id = 'pip-placeholder-panel-5';
+    hueco.innerHTML = '<span class="pip-placeholder__title">Panel 5</span>';
+    inner.insertBefore(hueco, p5);
+    window.dispatchEvent(new CustomEvent('pip:opening', { detail: { panelId: 'panel-5' } }));
+    fuera.appendChild(p5);
+    await espera(10);
+    assert.ok(!dibujosDe().some(d => d.img?.foto === 'panel-5'), 'el hueco queda vacío');
+    assert.ok(contextos.some(c => c.textos.some(t => t.t === 'Panel 5')), 'con el nombre del panel tenue');
+    // Desplegado, se maneja: cambia, pero no se fotografía fuera del pupitre
+    fotos = [];
+    p5.querySelector('.mando').setAttribute('data-valor', '3');
+    await espera(DEMORA_MS + 60);
+    assert.deepEqual(fotos, []);
+    // Vuelve
+    hueco.remove();
+    inner.appendChild(p5);
+    window.dispatchEvent(new CustomEvent('pip:close', { detail: { panelId: 'panel-5' } }));
+    assert.ok(!p5.classList.contains('en-lienzo'), 'recién vuelto, vivo');
+    await espera(30);
+    assert.deepEqual(fotos, ['panel-5']);
+    assert.ok(p5.classList.contains('en-lienzo'));
+    assert.ok(dibujosDe().some(d => d.img?.foto === 'panel-5'));
+  });
+
+  it('si la instantánea falla, se reintenta y luego sí se pinta', async () => {
+    let veces = 0;
+    lienzo.destruir();
+    const geometria = calcularMueble({ inclinacion: 40 });
+    lienzo = crearLienzoPupitre({
+      inner, fondoUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', getGeometria: () => geometria,
+      activo: () => true,
+      fotografo: { async fotografiar(p) { if (p.id === 'panel-6' && veces++ === 0) throw new Error('abortada'); return { foto: p.id }; } }
+    });
+    lienzo.activar();
+    await espera(30);
+    assert.deepEqual(enLienzo(), ['panel-5', 'panel-output'], 'mientras, vivo');
+    await espera(1100);
+    assert.deepEqual(enLienzo(), IDS);
+  });
+
+  it('si la instantánea falla, el panel se queda vivo', async () => {
+    falla.add('panel-output');
+    lienzo.activar();
+    await espera(30);
+    assert.deepEqual(enLienzo(), ['panel-5', 'panel-6']);
+    assert.ok(!dibujosDe().some(d => d.img?.foto === 'panel-output'));
+  });
+
+  it('en la vista plana no hace nada', async () => {
+    activo = false;
+    lienzo.activar();
+    document.querySelector('#panel-6 .mando').setAttribute('data-valor', '1');
+    await espera(DEMORA_MS + 60);
+    assert.deepEqual(fotos, []);
+    assert.deepEqual(enLienzo(), []);
+  });
+});

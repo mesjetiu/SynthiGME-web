@@ -10,24 +10,26 @@
  * - Tocar el hueco de un panel desplegado lo vuelve a guardar.
  *
  * Los paneles son los mismos nodos de siempre: no se duplica nada. Aquí solo
- * se añaden las tres piezas del mueble como <img> de SVG (no suman nodos a la
- * página) y una hoja de estilos con el sitio y la perspectiva de cada panel,
- * calculada en utils/muebleGeometry.js.
+ * se añaden las piezas del mueble (el armario y el reposabrazos como <img> de
+ * SVG, que no suman nodos a la página, y el pupitre como un lienzo con las
+ * instantáneas de sus paneles: ui/pupitreLienzo.js) y una hoja de estilos con
+ * el sitio y la perspectiva de cada panel, calculada en utils/muebleGeometry.js.
  */
 
 import { calcularMueble, cssDelMueble } from '../utils/muebleGeometry.js';
 import { getInclinacionPupitre, isVistaMueble } from '../utils/muebleState.js';
 import { crearDetectorToque } from '../utils/toqueSimple.js';
 import { openPip, closePip, isPipped } from './pipManager.js';
+import { crearLienzoPupitre } from './pupitreLienzo.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('MuebleView');
 
 const PIEZAS = [
   ['armario', './assets/panels/mueble_armario.svg'],
-  ['pupitre', './assets/panels/mueble_pupitre.svg'],
   ['reposabrazos', './assets/panels/mueble_reposabrazos.svg']
 ];
+const FONDO_PUPITRE = './assets/panels/mueble_pupitre.svg';
 
 /** Tras abrir o cerrar, un momento sin aceptar toques en el mueble (el doble toque no reabre). */
 const PAUSA_TRAS_CAMBIO_MS = 450;
@@ -36,6 +38,7 @@ let inner = null;
 let hojaEstilo = null;
 let geometria = null;
 let pausaHasta = 0;
+let pupitre = null;
 
 /** El panel al que corresponde un elemento del mueble (el panel o su hueco), o null. */
 export function panelDelMueble(el) {
@@ -46,7 +49,7 @@ export function panelDelMueble(el) {
   return slot.id || null;
 }
 
-function aplicar() {
+function aplicar(cambioDeVista = true) {
   if (!inner) return;
   const mueble = isVistaMueble();
   document.body.classList.toggle('vista-mueble', mueble);
@@ -54,6 +57,10 @@ function aplicar() {
   geometria = calcularMueble({ inclinacion: getInclinacionPupitre() });
   hojaEstilo.textContent = cssDelMueble(geometria);
   document.body.style.setProperty('--inclinacion-pupitre', `${geometria.inclinacion}deg`);
+  if (!mueble) return;
+  // Al pasar al mueble, instantáneas nuevas; si solo cambia la inclinación, basta proyectar otra vez
+  if (cambioDeVista) pupitre?.activar();
+  else pupitre?.pintar();
 }
 
 function crearPiezas() {
@@ -68,6 +75,13 @@ function crearPiezas() {
     img.decoding = 'async';
     frag.appendChild(img);
   }
+  pupitre = crearLienzoPupitre({
+    inner,
+    fondoUrl: FONDO_PUPITRE,
+    getGeometria: () => geometria,
+    activo: isVistaMueble
+  });
+  frag.insertBefore(pupitre.lienzo, frag.lastChild);
   inner.insertBefore(frag, inner.firstChild);
 }
 
@@ -120,7 +134,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
   aplicar();
   escucharToques();
   document.addEventListener('synth:vistaChange', aplicar);
-  document.addEventListener('synth:inclinacionChange', aplicar);
+  document.addEventListener('synth:inclinacionChange', () => aplicar(false));
   log.info(`Vista ${isVistaMueble() ? 'mueble' : 'plana'}, pupitre a ${geometria.inclinacion}°`);
 }
 

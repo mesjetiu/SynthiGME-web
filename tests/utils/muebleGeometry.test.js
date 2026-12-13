@@ -11,6 +11,7 @@ import path from 'node:path';
 
 import {
   calcularMueble, proyectarPupitre, esquinasProyectadas, cssDelMueble,
+  filaDelPupitre, escalaDeFila, cajaProyectada,
   normalizarInclinacion, tamanoDesplegado, PANELES_ARMARIO, PANELES_PUPITRE
 } from '../../src/assets/js/utils/muebleGeometry.js';
 import { PROPORCIONES_MUEBLE } from '../../src/assets/js/utils/muebleProporciones.js';
@@ -149,6 +150,50 @@ describe('muebleGeometry — el pupitre es un único plano (como lo pinta el nav
       const abajo = aplicarCss(fn, o, [0, r.alto]);
       cerca(r.y + abajo.y, m.altoTotal, 1e-3);
     });
+
+    it(`a ${inclinacion}°, el reposabrazos plano (sin 3D) cae donde el de translate3d`, () => {
+      const r = m.piezas.reposabrazos;
+      const t3 = m.transformReposabrazos();
+      const t2 = m.transformReposabrazosPlano();
+      assert.equal(t2.origin, t3.origin);
+      assert.doesNotMatch(t2.transform, /3d|perspective/);
+      const [, ty, k] = t2.transform.match(/translate\(0px, ([-\d.]+)px\) scale\(([\d.]+)\)/).map(Number);
+      const tr = t3.transform.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px, ([-\d.]+)px\)/).slice(1).map(Number);
+      const o = origenLocal(t3.origin);
+      for (const [lx, ly] of [[0, 0], [r.ancho, 0], [r.ancho / 2, r.alto], [0, r.alto]]) {
+        const css3 = aplicarCss([PERSP(m.perspectiva), T(tr[0], tr[1], tr[2])], o, [lx, ly]);
+        const css2 = { x: o[0] + (lx - o[0]) * k, y: o[1] + ty + (ly - o[1]) * k };
+        cerca(css2.x, css3.x, 1e-2);
+        cerca(css2.y, css3.y, 1e-2);
+      }
+    });
+
+    it(`a ${inclinacion}°, la perspectiva pintada fila a fila es la del navegador`, () => {
+      // Cada fila del pupitre va a la fila de pantalla que dice proyectarPupitre,
+      // y se agranda en horizontal lo mismo
+      const pz = m.piezas.pupitre;
+      for (const v of [0, 1, 100, 400, 777, pz.alto]) {
+        const p = proyectarPupitre(m, pz.x, pz.y + v);
+        cerca(filaDelPupitre(m, p.y - m.origen.y), v, 1e-6);
+        const s = escalaDeFila(m, v);
+        cerca(p.x, m.origen.x + (pz.x - m.origen.x) * s, 1e-6);
+      }
+    });
+
+    it(`a ${inclinacion}°, un panel ya en el lienzo ocupa la caja de su trapecio`, () => {
+      for (const id of Object.keys(PANELES_PUPITRE)) {
+        const h = m.huecos[id];
+        const c = cajaProyectada(m, h);
+        const esq = esquinasProyectadas(m, h);
+        cerca(c.x, Math.min(...esq.map(e => e.x)));
+        cerca(c.y + c.alto, Math.max(...esq.map(e => e.y)));
+      }
+      // El lienzo del pupitre ocupa todo lo ancho del mueble proyectado
+      const c = cajaProyectada(m, m.piezas.pupitre);
+      cerca(c.x, 0, 1e-6);
+      cerca(c.ancho, m.anchoTotal, 1e-6);
+      cerca(c.y, m.yPupitre, 1e-6);
+    });
   }
 });
 
@@ -156,11 +201,13 @@ describe('muebleGeometry — hoja de estilos, inclinación y despliegue', () => 
   it('cssDelMueble coloca cada panel y su hueco de PiP', () => {
     const css = cssDelMueble(calcularMueble({ inclinacion: 40 }));
     for (const id of [...PANELES_ARMARIO, ...Object.keys(PANELES_PUPITRE)]) {
-      assert.ok(css.includes(`> #${id},`), id);
+      assert.match(css, new RegExp(`> #${id}[ ,]`), id);
       assert.ok(css.includes(`> #pip-placeholder-${id}`), `hueco de ${id}`);
     }
     for (const pz of ['armario', 'pupitre', 'reposabrazos']) assert.ok(css.includes(`.mueble-${pz}`));
-    assert.equal((css.match(/rotateX\(40deg\)/g) || []).length, 4, 'tres paneles y el pupitre, mismo plano');
+    assert.equal((css.match(/rotateX\(40deg\)/g) || []).length, 3, 'solo los tres paneles del pupitre mientras están vivos');
+    assert.doesNotMatch(css.split('\n').filter(l => /mueble-pupitre|mueble-reposabrazos|en-lienzo|pip-placeholder-panel-(5|6|output) \{/.test(l)).join('\n'),
+      /perspective|3d|rotate/, 'el lienzo, el reposabrazos y los paneles ya pintados van sin 3D');
   });
 
   it('normalizarInclinacion recorta a los límites y cae en la de por defecto', () => {

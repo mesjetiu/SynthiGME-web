@@ -310,6 +310,8 @@ entero, y la vista plana de antes queda en Ajustes.
 | Regla del toque simple | `src/assets/js/utils/toqueSimple.js` |
 | La vista: piezas, colocación, tocar para desplegar | `src/assets/js/ui/muebleView.js` |
 | PiP desplegada: marco, título, levantarse, doble toque para guardar | `src/assets/js/ui/pipManager.js` |
+| El pupitre como imagen (instantáneas en perspectiva) | `src/assets/js/ui/pupitreLienzo.js`, `src/assets/js/utils/instantaneaPanel.js` |
+| El resaltado del flujo de señal sobre el pupitre (capas que laten) | `src/assets/js/ui/pupitreHalo.js` |
 | Ajustes → Interfaz → «Vista general» (mueble o plana, inclinación 0–70°) | `src/assets/js/ui/settingsModal.js` |
 | Capturas para juzgarlo | `design/mueble/capturar_vista.mjs` |
 | Medida plana frente a mueble | `scripts/perf/comparar-vistas.mjs` |
@@ -319,6 +321,9 @@ panel y que la perspectiva sea **la misma cuenta que hace el navegador** con
 la matriz CSS, a 20°, 40° y 65°), `toqueSimple.test.js`, `muebleState.test.js`
 y `tests/ui/pipToqueGuardar.test.js` (en JSDOM: el toque simple no guarda,
 ni en el fondo ni en un mando; el doble clic en el fondo y la ×, sí).
+El pupitre: `tests/ui/pupitreLienzo.test.js` y `tests/ui/pupitreHalo.test.js`
+(el resaltado no rehace la instantánea, va en sus capas, en su sitio aunque el
+panel esté estirado, y en modo rendimiento con el contorno).
 `visual:compare` captura ahora los paneles en la vista plana (siguen idénticos
 a la referencia) y además `mueble.png` / `mueble.geom.json`, el mueble entero
 a 40°, cuya caja proyectada de cada panel coincide con la que calcula
@@ -519,6 +524,25 @@ vio usándolo en la tablet:
   pupitre (en la instantánea, sin la pulsación). Comprobado con
   `design/mueble/probar_resaltado.mjs`, con ratón y con un táctil emulado.
 
+**El halo late también en el pupitre (13-dic-2026).** Hasta ahora el
+resaltado entraba en la instantánea del panel: salía fijo, tarde (lo que tarda
+en rehacerse) y cada toque costaba una instantánea nueva. Ahora la instantánea
+se hace sin las clases `signal-flow-*` y un cambio que solo es de esas clases
+no la rehace. El halo va en tres lienzos finos encima del pupitre
+(`ui/pupitreHalo.js`), pintados con la misma perspectiva fila a fila y solo en
+las filas que ocupa. Cada uno late con una animación de opacidad en CSS, que
+no vuelve a pintar nada:
+- el fijo, con lo que envía o recibe y los pines, late como el módulo vivo;
+- los otros dos llevan lo que envía y recibe a la vez, en cian y en magenta,
+  y se alternan como `signal-flow-both`.
+
+En modo rendimiento no late y lleva el contorno grueso del panel vivo. Vacíos,
+no se componen ni ocupan memoria. La posición sale del panel vivo, que en el
+pupitre solo lleva una escala en 2D: exacta aunque esté estirado a su hueco. En
+Firefox y Chromium, 60 fps en reposo con el halo latiendo y sin él. Comprobado
+con `design/mueble/probar_halo.mjs`. Ojo: sin pantalla, la web detecta GPU por
+software y se pone sola en modo rendimiento; el script fuerza el normal.
+
 ### Lo que queda
 
 - **Medir el mueble real** (lista de arriba) y pasar las medidas a
@@ -527,8 +551,6 @@ vio usándolo en la tablet:
 - **Probarlo en la tablet** y decidir si pasa a `main`. Si en la tablet
   sigue parpadeando el armario (paneles vivos) al girar, mirar la memoria de
   la GPU: en escritorio no se reproduce.
-- El resaltado en el pupitre no late (es una instantánea); si hace falta,
-  pintar el halo sobre el lienzo.
 - En el móvil apaisado, los botones de la barra rápida tapan un poco la
   esquina de arriba a la derecha de la tapa. Es cosmético.
 - Fase 2: las **matrices ligeras**. Si un día hacen falta, el pupitre como

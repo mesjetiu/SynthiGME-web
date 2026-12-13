@@ -909,3 +909,38 @@ de los mandos), solo si Carlos lo da por bueno: es una sola foto.
 
 (Línea 379 del 4: falsa alarma con ±14; la cabecera tiene dos rayas a 12 px y
 se cogía la vecina. Con ±8, en su sitio.)
+
+**Hecho (13-dic-2026, Carlos: «¡Adelante!»).** La regleta, dada por buena tal
+como está (lo imaginado bajo las clavijas incluido). Los paneles 3 y 4, a la
+placa real, como el 7: `src/assets/js/utils/panelPlaca.js` (P3, P4 y
+`aPlaca`: cajas por sus dos cantos para que las vecinas no se solapen al
+redondear a 1/64; `dy` para los desplazamientos de las piezas). Los
+blueprints guardan lo medido y lo pasan por ahí; los generadores, la misma
+matriz en cada capa (tornillos del 4 deformados al revés para salir
+redondos).
+
+- **Panel 3**: y' = 17,24 + 0,982·y (en x, nada). **Corrección a lo propuesto**
+  («bajar 14 px sin estirar»): la última raya del 3 no es la de 734 sino la de
+  745,5, y en la foto 14 queda a 11 px del filo (web 14,5); bajar 14 la habría
+  dejado en el filo. Lo que dice la foto es lo mismo que en el 4: lo impreso,
+  un 1,8 % más apretado en vertical, con la primera raya a 36 y la última a
+  749,3.
+- **Panel 4**: x' = −13,4 + 1,0326·x, y' = −6,55 + 1,0186·y (la y, ya
+  normalizada a la placa de 760: la foto 04 da 0,993). Además, el canto
+  derecho de la placa EMS (en la foto, a 740,5; con la transformación salía a
+  752) y la raya de arriba del recuadro SYNTHI 100 (+4,5).
+- **Comprobado**: en la captura, los centros de todos los mandos de los dos
+  paneles caen a < 0,1 px de donde la transformación lleva los de antes (las
+  piezas no cambian de tamaño). `casar_todos.py` con las capturas nuevas:
+  recortes 0,000 y márgenes real (web) arr/ab 0,048 (0,047) / 0,015 (0,014)
+  en el 3 y 0,025 / 0,008 / 0,044 (0,043) / 0,055 en el 4; `lineas.py`, todas
+  las rayas en su sitio, sin ninguna marcada. Paneles 1, 2, 5, 6 y 7,
+  idénticos.
+- Referencia del mueble renovada: estaba atrasada desde el commit de la
+  regleta (f12df8ad: el armario mide 51 px más con el riel y la regleta
+  medidos), y ahora lleva además los paneles 3 y 4 nuevos.
+
+Siguiente: la revisión del pupitre y del armario (sin listón entre 6 y 7, el
+7 más estrecho y enrasado abajo, cuero más estrecho; franja, riel, canal +
+madera junto a los costados, también en la regleta), con la cinta métrica de
+Carlos para el ancho relativo de las placas del pupitre; después, la fase C.

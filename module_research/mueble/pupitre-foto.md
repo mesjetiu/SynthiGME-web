@@ -1083,3 +1083,12 @@ Enseñado a Carlos en `synthi-proporciones/pupitre/` (`web_pupitre_contra_foto00
 `web_pupitre_lineas_sobre_foto00.jpg`, `web_armario_contra_foto00.jpg`,
 `web_mueble_40grados.png`). Pendiente de su visto bueno a cómo se ve; después,
 la fase C.
+
+**Visto bueno de Carlos (13-dic-2026: «Adelante»)** a cómo se ve, también a los
+tornillos del armario y al de arriba de la regleta medio tapado. Sigue la
+fase C en una conversación nueva. Ojo con «Siguiente» (arriba): la textura del
+pupitre ya no mide 3394 × 800, sino lo de `mueble_pupitre.svg` en unidades de
+matriz (2878,5 × 785,95; la web la escala ×1,2), con los huecos de
+`pupitreEnUnidades` (`utils/muebleGeometry.js`) / `HUECOS_PUPITRE`
+(`generar_mueble.py`), sin listón entre la 6 y el 7. Los intermedios de esta
+fase, borrados (se rehacen con `foto/superponer_mueble.py`).

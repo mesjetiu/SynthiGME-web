@@ -957,3 +957,63 @@ los costados se ensanchan al bajar (03), así que hay que medir por dentro de
 los costados a la altura de cada plano, y comprobarlo con una segunda foto
 si alguna enseña los dos planos enteros. Error esperado: el de la 00
 enderezada (rms 7 px en el armario), ±1 %.
+
+#### Pupitre: el ancho, sin cinta métrica (13-dic-2026, quinta conversación)
+
+**El método del cuaderno, con un cambio.** La 00 no enseña los costados
+enteros (el izquierdo del armario sale cortado, y en el pupitre los dos caen
+en el borde, donde la distorsión del objetivo encoge 12–16 unidades). Lo que sí
+enseña es que **a la altura del pupitre los dos costados son un listón de
+madera recto, pegado a la matriz 5 y al 7** (en el pupitre enderezado salen
+verticales: están en su plano). Así que se suma tramo a tramo, cada uno de la
+foto que lo ve mejor: los del centro, de la 00 enderezada por sus placas; los de
+los lados, de las de cerca, que los ven de frente.
+
+Herramientas nuevas en `design/mueble/foto/`: `pupitre00.py` (la 00 enderezada
+por la matriz 6 y la 5, que se suponen iguales: la incógnita es el cuero; con
+k1 = 0 casa mejor que con la del armario, rms 1,3 contra 4,4) y
+`ancho_pupitre.py` (la tabla de tramos con su fuente, el cociente y las tres
+láminas).
+
+| Tramo | Armario (placas de arriba) | Pupitre (matrices) |
+|---|---|---|
+| Costado (madera de delante / listón) | 31 (03) | 27 (16: 26–28; 11: 30; 00: 23–24) |
+| Junto al costado | canal 32 + madera 18 + rendija 4 (03; a la derecha, igual: la 00 lo da parecido) | rendija 4 a la izq. (16: 3–4); 15 a la der. (11: 12; 00: 19) |
+| Placas | 4 × 760 | matriz 760 + cuero **577,5** (00: 576,6–578,4 con k1 de 0 a 0,05) + matriz 760 + rendija **5** (00: 4,5–5,6) + 7 de **703** (0,925) |
+| Entre placas | 3 separadores de 80 | — |
+| **Por dentro de los costados** | **3388** | **2824,5** |
+
+**Una matriz mide 3388 / 2824,5 = 1,20 placas de arriba** (912 px de la web si
+la de arriba mide 760). Error: ±3 en cada separador, ±3 en cada tramo de los
+lados, ±6 en el cuero, ±4 en la rendija de la derecha: ±1 %. **Comprobación
+independiente**: el costado del pupitre (27 matrices) pasado a placas de arriba
+da 32,4, y el del armario mide 31: es la misma tabla. (Los capuchones daban
+1,08 o 1,18 según el color: no servían.)
+
+Con eso, en px de la web (placa de arriba = 760): matriz **912 × 866**; cuero
+**693**; rendija 6–7; **panel 7, 843 × 903**; a los lados, rendija 5 a la
+izquierda y 18 a la derecha, y el costado, 32. El ancho entero sale igual arriba
+y abajo (3450–3453): lo que la web llama hoy «costado de 57» es, en el real,
+costado de 31 + canal + madera + rendija (54) arriba, y listón de 32 + rendija
+abajo.
+
+**El 7, por arriba**: en la 00 enderezada, su canto de arriba queda **28–31
+unidades de matriz** sobre el de las matrices (k1 de 0 a 0,05), y abajo
+enrasa con ellas (739–742 contra 738). Es lo que da su proporción de la fase A
+(760 × 814 a escala 0,925 = 703 × 753, contra 722: 31). Lo de «≈ 15» de la
+revisión venía de la 02, donde la barra negra del fondo tapa el canto de
+arriba del 7: el tornillo de su margen sale cortado por la mitad (lámina
+`02_panel7_arriba_tapado.jpg`). La 02 da solo un mínimo (17).
+
+**Franja negra sobre las placas**: 63 (03), 54 (04), 61 (14): **59** (web 46).
+Tapa, 32–34 (web 34, bien). Riel, ya en 57 (regleta).
+
+Enseñado a Carlos en `synthi-proporciones/pupitre/`
+(`anchos_arriba_y_abajo.png`, `pupitre_00_medido.jpg`,
+`costados_de_cerca.jpg`, `02_panel7_arriba_tapado.jpg`). **Pendiente de su
+visto bueno** antes de tocar la web. Propuesta de cómo meterlo: el pupitre se
+dibuja en unidades de matriz (los paneles 5, 6 y 7 siguen midiendo 760 en el
+DOM) y su plano lleva un `scale(1,20)` más en la transformación que ya tiene
+(perspectiva + giro); el armario no cambia de escala. `proporciones.json`
+gana `pupitre.escala` y los tramos medidos (cuero, rendijas, listón), y pierde
+las juntas y el separador inventados.

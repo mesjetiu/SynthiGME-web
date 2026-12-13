@@ -11,7 +11,6 @@ import { hideAllTooltips } from './tooltipManager.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
 import { isVistaMueble, inclinacionDePanel } from '../utils/muebleState.js';
 import { tamanoDesplegado } from '../utils/muebleGeometry.js';
-import { crearDetectorToque } from '../utils/toqueSimple.js';
 
 const log = createLogger('PipManager');
 
@@ -3035,26 +3034,6 @@ function setupPipEvents(pipContainer, panelId) {
   // wheel: bloquear propagación al viewport
   pipContainer.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
 
-  // ── Toque simple para guardar el panel en el mueble ──
-  // Solo en la vista de mueble (estudio, «Decidido», punto 5): un toque sobre
-  // el panel, fuera de mandos y pines, sin arrastrar y sin zoom, lo guarda.
-  // Tocar un mando, arrastrar la ventana o pellizcar nunca lo cierra.
-  const toque = crearDetectorToque({ esControl: (el) => esControlQueNoGuarda(el) });
-  pipContainer.addEventListener('pointerdown', (e) => {
-    if (!isVistaMueble()) return;
-    toque.down(e);
-  }, { capture: true });
-  pipContainer.addEventListener('pointermove', (e) => toque.move(e), { capture: true });
-  pipContainer.addEventListener('pointercancel', (e) => toque.cancel(e), { capture: true });
-  pipContainer.addEventListener('wheel', () => toque.cancel(), { capture: true, passive: true });
-  pipContainer.addEventListener('pointerup', (e) => {
-    if (!toque.up(e) || !isVistaMueble()) return;
-    const state = activePips.get(panelId);
-    if (!state || state.isTransitioning || state.isClosing) return;
-    if (window.__synthPipGestureActive) return;
-    closePip(panelId);
-  }, { capture: true });
-  
   // Wheel para pan/zoom en el PiP
   // Un solo handler: preventDefault solo en Ctrl+wheel (zoom), pan es pasivo de hecho
   // NOTA: passive:false es necesario porque Ctrl+wheel necesita preventDefault().
@@ -3305,29 +3284,6 @@ function setupPipEvents(pipContainer, panelId) {
       return;
     }
   });
-}
-
-/**
- * Lo que no guarda el panel al tocarlo: los mandos, los pines (la matriz
- * entera, para que un toque que roza un pin no la cierre), el marco, los
- * tiradores de tamaño y cualquier control de formulario.
- */
-const SELECTOR_NO_GUARDA = [
-  '.knob', '.knob-inner', '.knob-wrapper', '.knob-cap',
-  '.pin-btn', '.matrix-large', '.matrix-cell',
-  '.joystick-pad', '.panel7-joystick-pad', '.joystick-handle',
-  '.output-fader', '.output-channel__slider-wrap', '.output-channel__switch-wrap',
-  '.synth-toggle', '.rotary-switch', '.toggle-svg-container',
-  '.panel7-seq-switch', '.panel7-seq-button',
-  '.panel-note', '.note-editor-toolbar',
-  '.pip-marco', '.pip-header', '.pip-resize-edge', '.pip-resize-handle',
-  'button', 'input', 'select', 'textarea', 'a', '[contenteditable="true"]',
-  '[data-prevent-pan="true"]', '[role="slider"]', '[role="button"]'
-].join(', ');
-
-export function esControlQueNoGuarda(el) {
-  if (!el || typeof el.closest !== 'function') return false;
-  return Boolean(el.closest(SELECTOR_NO_GUARDA));
 }
 
 /**

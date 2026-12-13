@@ -1,8 +1,8 @@
 /**
- * Tocar para guardar (estudio del mueble, «Decidido», punto 5): en la vista
- * de mueble, un toque simple sobre el panel desplegado lo devuelve a su sitio;
- * tocar un mando o un pin, arrastrar o usar dos dedos no lo cierra nunca. En
- * la vista plana el toque no guarda nada (allí sigue el doble toque).
+ * Guardar un panel desplegado: con doble toque, doble clic o la × de su marco,
+ * nunca con un toque simple (Carlos, 13-dic-2026): el toque simple es para
+ * señalar un módulo o un mando, que se ilumina con lo que tiene conectado.
+ * Antes, en la vista de mueble, un toque simple lo guardaba.
  */
 
 import { describe, it, before, beforeEach, after } from 'node:test';
@@ -165,45 +165,32 @@ function toque(el, { mover = 0, id = 1 } = {}) {
   el.dispatchEvent(puntero('pointerup', { pointerId: id, clientX: 100 + mover }));
 }
 
-describe('PiP en la vista de mueble — tocar para guardar', () => {
-  it('un toque en el fondo del panel lo guarda en el mueble', async () => {
+describe('PiP en la vista de mueble — guardar el panel', () => {
+  it('un toque simple en el fondo del panel no lo guarda (es para señalar)', async () => {
     const { fondo } = await abrirDesplegado();
     toque(fondo);
     await tick(400);
-    assert.equal(pip.isPipped('panel-1'), false);
-    assert.ok(document.getElementById('panelGrid').contains(document.getElementById('panel-1')));
+    assert.equal(pip.isPipped('panel-1'), true);
   });
 
-  it('tocar un mando no lo guarda', async () => {
+  it('tocar un mando tampoco', async () => {
     const { knob } = await abrirDesplegado();
     toque(knob);
     await tick(400);
     assert.equal(pip.isPipped('panel-1'), true);
   });
 
-  it('tocar un pin o la matriz no lo guarda', async () => {
+  it('el doble clic en el fondo lo guarda en el mueble', async () => {
     const { fondo } = await abrirDesplegado();
-    const pin = document.createElement('button');
-    pin.className = 'pin-btn';
-    fondo.appendChild(pin);
-    toque(pin);
+    fondo.dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
     await tick(400);
-    assert.equal(pip.isPipped('panel-1'), true);
+    assert.equal(pip.isPipped('panel-1'), false);
+    assert.ok(document.getElementById('panelGrid').contains(document.getElementById('panel-1')));
   });
 
-  it('arrastrar no lo guarda', async () => {
-    const { fondo } = await abrirDesplegado();
-    toque(fondo, { mover: 40 });
-    await tick(400);
-    assert.equal(pip.isPipped('panel-1'), true);
-  });
-
-  it('dos dedos a la vez (zoom) no lo guardan', async () => {
-    const { fondo } = await abrirDesplegado();
-    fondo.dispatchEvent(puntero('pointerdown', { pointerId: 1 }));
-    fondo.dispatchEvent(puntero('pointerdown', { pointerId: 2, clientX: 300 }));
-    fondo.dispatchEvent(puntero('pointerup', { pointerId: 2, clientX: 300 }));
-    fondo.dispatchEvent(puntero('pointerup', { pointerId: 1 }));
+  it('el doble clic sobre un mando no lo guarda', async () => {
+    const { knob } = await abrirDesplegado();
+    knob.dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
     await tick(400);
     assert.equal(pip.isPipped('panel-1'), true);
   });
@@ -218,17 +205,10 @@ describe('PiP en la vista de mueble — tocar para guardar', () => {
     assert.equal(pip.isPipped('panel-1'), false);
   });
 
-  it('en la vista plana un toque simple no guarda el panel', async () => {
+  it('en la vista plana, igual: el toque simple no guarda', async () => {
     const { fondo } = await abrirDesplegado('plana');
     toque(fondo);
     await tick(400);
     assert.equal(pip.isPipped('panel-1'), true);
-  });
-
-  it('esControlQueNoGuarda reconoce mandos, pines y el marco, y no el fondo', async () => {
-    const { fondo, knob, cont } = await abrirDesplegado();
-    assert.equal(pip.esControlQueNoGuarda(knob), true);
-    assert.equal(pip.esControlQueNoGuarda(cont.querySelector('.pip-marco')), true);
-    assert.equal(pip.esControlQueNoGuarda(fondo), false);
   });
 });

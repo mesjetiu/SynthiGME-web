@@ -64,9 +64,15 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
 
 ---
 
-## Matrices: cabeceras siempre visibles (idea de Carlos, 13-dic-2026, para otra conversación)
+## Matrices: cabeceras siempre visibles (idea de Carlos, 13-dic-2026)
 
-- [ ] **Un modo «cabeceras fijas» para las matrices 5 y 6**, en el modo PiP y en
+> ✅ **Hecho el 13-dic-2026** (`ui/cabecerasMatriz.js`): franjas fijas en los dos
+> modos, menú contextual y botón en la esquina, luz de fila y columna (también
+> sin el modo). Qué hace, cómo, lo medido y lo que queda (la vista general en
+> perspectiva, que Carlos lo pruebe en la tablet):
+> `design/cabeceras-matrices/ESTUDIO.md`.
+
+- [x] **Un modo «cabeceras fijas» para las matrices 5 y 6**, en el modo PiP y en
   el de zoom. Con miles de pines cuesta seguir a qué fila y columna corresponde
   cada uno. Al ampliar o desplazar, cuando la matriz se va de la pantalla por
   arriba o por la izquierda, los rótulos de las columnas (arriba) y de las filas

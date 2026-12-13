@@ -1,0 +1,88 @@
+# Cabeceras fijas de las matrices 5 y 6 y luz de fila y columna
+
+Idea y decisiones de Carlos (13-dic-2026): TODO.md, «Matrices: cabeceras
+siempre visibles». Hecho el mismo día. Código: `src/assets/js/ui/cabecerasMatriz.js`.
+
+## Qué hace
+
+- **Modo «cabeceras fijas»** (apagado por defecto, se guarda en
+  `synthigme-cabeceras-fijas`). Al ampliar o desplazar una matriz, cuando se
+  sale de la pantalla por arriba o por la izquierda, los rótulos de las columnas
+  (arriba) y de las filas (izquierda) se quedan pegados al borde visible, siempre
+  dentro de la matriz, como las cabeceras fijas de una hoja de cálculo. Una
+  esquina con el título («AUDIO SIGNALS», «CONTROL VOLTAGES») tapa el cruce.
+  Despegadas de su sitio llevan una sombra que las separa de los pines.
+- Las franjas **tapan los pines** que quedan debajo y no dejan tocarlos (el
+  precio del modo, aceptado por Carlos). Un clic en ellas no pone nada.
+- Funciona en el **modo PiP** (la ventana ampliada y corrida fuera de la
+  pantalla, que es como se «desplaza» una PiP: no tiene paneo interno) y en el
+  **modo «general con zoom»**. En la vista general sin zoom las franjas no se
+  mueven.
+- **Se pone y se quita** desde el menú contextual de los paneles 5 y 6
+  («Fijar cabeceras de la matriz» / «Soltar…») y con un **botón** en la esquina
+  de arriba a la izquierda de cada matriz. Con el modo puesto, la esquina se
+  queda pegada y el botón siempre a mano; mide unos 28 px en pantalla a
+  cualquier zoom (entre 8 y 22 px del panel). Afecta a las dos matrices a la vez.
+- **Luz de fila y columna**: la fila y la columna del pin bajo el puntero (o el
+  último tocado con el dedo) se iluminan en ámbar sobre los rótulos. Va **con el
+  modo puesto y sin él**: sin el modo se ve sobre los rótulos en su sitio, y
+  ayuda igual al pasar por la matriz sin zoom. Se apaga al salir de la rejilla.
+
+## Cómo está hecho
+
+- Los rótulos van a trazos en el fondo vectorial (`panel5_bg.svg`,
+  `panel6_bg.svg`, viewBox 210×210 mm para un panel de 760 px). Cada franja es
+  un `<div>` con `overflow: hidden` y, dentro, una `<img>` del mismo SVG entero,
+  corrida a su trozo. Las imágenes se cargan al poner el modo la primera vez.
+  Nítidas a cualquier escala, como el fondo.
+- Bordes medidos sobre el SVG (iguales en los dos paneles), cada uno en el canto
+  exterior del trazo de su línea, para que la línea quede dentro de la franja:
+  arriba y 23,89 mm (+0,13), izquierda x 24,44 (+0,13), última fila y 192,24
+  (+0,185), fin de las filas x 196,06 (+0,13). En px del panel: franja de arriba
+  86,9 px de alto, franja izquierda 88,9 px de ancho. La rejilla de pines empieza
+  ahí, a menos de 1 px (el marco del blueprint centra la tabla escalada). Lo fija
+  `tests/ui/cabecerasMatriz.test.js`, leyendo las líneas del SVG.
+- Se mueven solo con `transform`: la de arriba en vertical, la izquierda en
+  horizontal, la esquina en las dos, a `max(0, lo salido)` y como mucho hasta el
+  final de la rejilla. Lo salido se mide con `getBoundingClientRect` del panel
+  frente al recorte visible: la `.pip-viewport` si está en una PiP, y
+  `#viewportOuter`, siempre cortados con la ventana. No se toca ningún pin.
+- Cuándo se recolocan: en el mismo fotograma en que se dibuja la vista general
+  (`render()` de `viewportNavigation.js`) y en que cambia la escala de la PiP
+  (`updatePipScale`) o se mueve con el teclado; además, en el siguiente
+  fotograma tras cualquier gesto (puntero arrastrando, toque, rueda, teclado,
+  fin de transición, apertura y cierre de PiP). Si algo se ha movido, se vuelve a
+  mirar en el siguiente fotograma hasta que la vista se queda quieta; así siguen
+  las animaciones.
+- La luz: `LargeMatrix` avisa del pin bajo el puntero (`alCambiarSonda`) y da la
+  caja de cada celda en px del panel (`celdaEnPanel`).
+
+## Medido
+
+`probar_cabeceras.mjs` (Chromium, 1600×1000, deviceScaleFactor 1), sobre un
+árbol con solo estos cambios: todo bien (`medidas.json`, `capturas/`).
+
+- Modo zoom, matriz 5 a ×4,2 en su parte de abajo a la derecha: las tres franjas
+  a menos de 0,01 px del borde visible, también tras arrastrar la vista; la luz
+  cae en la columna y la fila del pin; un clic en la franja no pone el pin de
+  debajo; el botón quita el modo y el menú contextual lo vuelve a poner; de
+  vuelta a la vista general, las franjas en su sitio.
+- Modo PiP, matriz 6 a ×3 corrida fuera de la pantalla: lo mismo, también tras
+  mover la PiP con el teclado.
+- Sin errores en la página.
+
+## Lo que queda
+
+- **Vista general en perspectiva** (trabajo paralelo del modo zoom, 13-dic):
+  con el mueble en perspectiva los paneles 5 y 6 llevan `rotateX` y la caja del
+  panel ya no sirve para medir. Cuando ese trabajo esté subido, mover las franjas
+  en la vista general solo con `isMueblePlano()` y recolocarlas con
+  `synth:aplanadoChange` (lo acordado con esa conversación).
+- Al quitar el modo con zoom, el botón vuelve a su sitio, que puede quedar fuera
+  de la vista: se vuelve a poner con el menú contextual.
+- Propuesta para Carlos, sin hacer: ordenar qué controles se ven fuera. El botón
+  de la esquina podría convivir con un interruptor en la barra rápida o en Ajustes,
+  y la luz podría tener su propio interruptor si a alguien le molesta.
+- Probarlo en la tablet (Chrome): el toque en la franja, la nitidez de las
+  franjas a ×6 y si la luz al tacto (se queda en el último pin tocado) ayuda o
+  estorba.

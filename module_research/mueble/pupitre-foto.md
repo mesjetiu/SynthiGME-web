@@ -1017,3 +1017,28 @@ DOM) y su plano lleva un `scale(1,20)` más en la transformación que ya tiene
 (perspectiva + giro); el armario no cambia de escala. `proporciones.json`
 gana `pupitre.escala` y los tramos medidos (cuero, rendijas, listón), y pierde
 las juntas y el separador inventados.
+
+**Visto bueno de Carlos (13-dic-2026: «¡Adelante!»)** al 1,20 y a meterlo así.
+Relevo para la conversación siguiente (la quinta acabó en 214 k de contexto):
+
+1. `proporciones.json`: `pupitre.escala` 1,20 (matrices en unidades de matriz:
+   760); `costado` 31 y un `tramoLado` {canal 32, madera 18, rendija 4} en el
+   armario; `franja` 59; en el pupitre, `cuero` 577,5, `rendija67` 5,
+   `rendijaIzq` 4, `rendijaDer` 15, `liston` 27 y el 7 a 0,925 (703 de ancho;
+   su alto, 814 × 0,925 = 753, **enrasado abajo** con las matrices: asoma 31
+   por arriba). Fuera: las juntas grises del cuero y el separador entre 6 y 7.
+2. `generar_mueble.py`: el armario con costado 31 + tramo 54 a cada lado,
+   también en la regleta (canal + madera, con los dos tornillos plateados de la
+   12); el pupitre dibujado en unidades de matriz (ancho por dentro 2824,5 +
+   dos listones) con los huecos en su sitio medido. Ojo: el ancho total debe
+   salir igual arriba y abajo una vez escalado (3450 ± 5).
+3. `muebleGeometry.js`: huecos del pupitre en su x medida (no por columnas del
+   armario) y su y (el 7, enrasado abajo); `transformPupitre` con
+   `scale(escala)` además de la perspectiva y el giro, con el origen en el
+   centro del borde de arriba; `proyectarPupitre` y el ensanche, con la escala.
+   El reposabrazos, igual. Los paneles 5, 6 y 7 siguen midiendo 760 en el DOM.
+4. Tests: `muebleGeometry.test.js` (escala, huecos, anchos iguales arriba y
+   abajo, el 7 enrasado), los del SVG del mueble, y la referencia visual del
+   mueble renovada. `npm test` verde; `superponer_mueble.py` con la 00 para
+   enseñárselo a Carlos (`synthi-proporciones/pupitre/`).
+5. Después, la fase C.

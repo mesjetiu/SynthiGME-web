@@ -817,6 +817,123 @@ Lo que hay que respetar al hacerlo:
   vistas y los dos navegadores, y `perf:ui -- ambos --comprobar`); un cambio
   que empeore Chrome no va a `main`.
 
+#### Arreglo 3, primera parte: los paneles del pupitre como imagen (13-dic-2026)
+
+Antes de la textura de las fotos, lo que quita el coste: el pupitre deja de
+tener paneles vivos pintándose bajo la perspectiva. La pieza del pupitre pasa
+de `<img>` a un `<canvas>` (`ui/pupitreLienzo.js`) con el fondo del pupitre y,
+en cada hueco, la **instantánea** del panel (5, 6 y salida) con su estado
+real. El panel vivo sigue en su sitio, porque es el que recibe el toque que lo
+despliega, pero con la clase `en-lienzo` no se pinta (`content-visibility:
+hidden` y fondo transparente).
+
+- **La instantánea** (`utils/instantaneaPanel.js`): el navegador no sabe
+  «fotografiar» un trozo de la página, así que se clona el panel, sus
+  imágenes pasan a `data:` URL y va dentro de un `<foreignObject>` con la
+  hoja de estilos de la web (fuentes e imágenes también en línea), que se
+  carga como imagen SVG y se pasa a mapa de bits. Sale **idéntica** al panel
+  vivo en Chromium y en Firefox (`design/mueble/prueba_instantanea.mjs`), en
+  unos 100–200 ms por panel la primera vez; los recursos quedan en caché.
+  Las rejillas de las matrices son imágenes `blob:` que la web regenera y
+  revoca: esas se copian de la imagen ya cargada, sin volver a pedirlas.
+  `img.decode()` no sirve: Firefox lo aborta con estas SVG grandes; se carga
+  con `load`/`error`. En Chromium el lienzo queda «sucio» (no se puede
+  exportar), lo que da igual porque solo se enseña.
+- **El estado, siempre el real**: un `MutationObserver` por panel marca la
+  instantánea como vieja ante cualquier cambio dentro (mandos, pines,
+  interruptores, un patch, MIDI, OSC) y se rehace a los 120 ms, como mucho
+  una vez cada 400 ms por panel, para que un LED que parpadea no la rehaga
+  sin parar. Mientras se rehace se ve la anterior.
+- **Desplegar y guardar**: un panel desplegado no se pinta en el lienzo (se
+  ve su hueco). Al volver se ve vivo hasta tener la instantánea nueva, que
+  se hace en el momento. Si la instantánea falla, el panel se queda vivo y
+  se dice en la consola: se ve como antes, no se rompe nada.
+- Comprobación en los dos navegadores: `design/mueble/comprobar_lienzo.mjs`
+  (los tres paneles en el lienzo al cargar; vivo recién guardado y en el
+  lienzo poco después; sin errores). Tests: `tests/ui/pupitreLienzo.test.js`
+  y `tests/utils/instantaneaPanel.test.js`.
+
+**Medido** (`medir-pip.mjs`, vista de mueble, `WEB=src`, `MODOS=normal`, 3
+pasadas, mediana; fps arrastre / zoom de la PiP). «Antes» es `main` sin el
+cambio, en una copia aparte, medido justo antes en la misma máquina.
+
+Con GPU (un portátil con Radeon Vega integrada, ventanas reales; CSV
+`resultados-2026-12-13-pupitre-antes-gpu` y `-despues-gpu`):
+
+| Navegador | PiP | Antes | Después |
+|---|---|---|---|
+| Firefox 162 | panel 2 | 59,9 / 48,1 | 60,3 / **55,9** |
+| Firefox 162 | panel 5 | 60,0 / 57,4 | 60,1 / 57,2 |
+| Chromium 158 | panel 2 | 60 / 57,9 | 60 / 59,5 |
+| Chromium 158 | panel 5 | 60 / 60 | 60 / 60 |
+
+Con GPU casi todo está ya en el techo de la pantalla (60 Hz); lo que se
+mueve es el zoom de Firefox sobre el panel 2, de 48 a 56. Chromium no
+empeora.
+
+Sin GPU (Firefox con `FIREFOX_PREFS='gfx.webrender.software=true'`, que pinta
+por software como en el servidor del 12-dic; CSV `-pupitre-antes-sw` y
+`-pupitre-lienzo3d-sw`) la mejora era pequeña: panel 2, de 20,8 / 22 a
+24 / 24,6; panel 5, de 22,9 / 27,4 a 25,9 / 30. Quitando cosas (panel 2):
+
+| Qué se quita (con el lienzo ya puesto) | fps |
+|---|---|
+| nada | 23,5 / 24,3 |
+| todo lo de detrás (`aislado`, el techo) | 33,8 / 30 |
+| la perspectiva 3D (`mueble-sin-3d`) | 32 / 30 |
+| el lienzo (`mueble-lienzo-fuera`) | 25,9 / 26,7 |
+| todo el 3D menos el lienzo (`mueble-solo-lienzo-3d`) | 24,1 / 23,8 |
+| el 3D de los paneles ocultos (`mueble-ocultos-planos`) | 24,1 / 24,3 |
+| los paneles del armario | 29,4 / 27,7 |
+| las sombras de la PiP | 37,3 / 25,8 |
+
+**El coste no era lo que se pinta bajo la perspectiva, sino la perspectiva
+misma**: con el lienzo como única pieza en 3D, Firefox va igual de lento,
+porque vuelve a componer en cada fotograma ese mapa de bits con su
+perspectiva. Plano, se queda pintado. Así que la perspectiva se pinta en el
+lienzo, una vez: el pupitre plano en un lienzo oculto y, en el visible, fila a
+fila de la pantalla, cada una agrandada en horizontal lo que le toca (girar
+sobre el eje horizontal lleva cada fila a una fila; `muebleGeometry`:
+`filaDelPupitre`, `escalaDeFila`, con tests de que es la misma cuenta que la
+del navegador). Lo demás tampoco lleva 3D: el reposabrazos, que es un plano
+vertical traído hacia delante, es una escala plana
+(`transformReposabrazosPlano`), y los paneles ya pintados en el lienzo (y los
+huecos de los desplegados) van invisibles y planos en la caja de su
+trapecio, que es la misma que daba el 3D, así que el toque y la animación de
+desplegar no cambian. Solo un panel vivo (recién guardado, o si falla su
+instantánea) lleva su perspectiva, el momento que tarda en tener la nueva.
+
+Dos detalles de la proyección:
+
+- **A la resolución de la pantalla**: el lienzo visible se pinta a los
+  píxeles con que se ve (zoom de la vista general por la densidad de la
+  pantalla, hasta la del plano), desde la reducción del plano a la mitad, a
+  la cuarta parte… que le corresponde. Encoger de una vez se salta filas y la
+  rejilla de pines hace muaré. La web no avisa del final de un zoom: el
+  lienzo mira su escala cuatro veces por segundo y vuelve a proyectar cuando
+  ha cambiado y está quieta.
+- Las rejillas de las matrices son SVG en `blob:`: se piden tal cual. Copiar
+  la imagen cargada sale a su «tamaño natural», que en un SVG sin medidas es
+  diminuto, y los pines se vuelven manchas. Solo si la `blob:` ya está
+  revocada se copia, al doble del tamaño con que se ve.
+
+**Resultado** (misma máquina y método; CSV `-pupitre-plano-sw` y
+`-pupitre-plano-gpu`):
+
+| Firefox 162 por software | Antes | Lienzo en 3D | Lienzo plano |
+|---|---|---|---|
+| panel 2 | 20,8 / 22 | 24 / 24,6 | **31,4 / 29,5** |
+| panel 5 | 22,9 / 27,4 | 25,9 / 30 | **38,9 / 41,4** |
+
+Un 50–70 % más, y en el techo que daba quitar todo lo de detrás
+(`aislado`, 33,8 / 30). Con GPU: Firefox 60,3 / 57,9 y 59,9 / 56,3;
+Chromium, 60 en todo (no empeora). Lo que queda por encima es la PiP misma
+(sus sombras: arreglo 2) y los paneles del armario, de frente.
+
+Sigue: la textura de las fotos en el pupitre y los marcos (la segunda parte
+de lo decidido), y la regleta en perspectiva con el pupitre
+(`module_research/mueble/estudio.md`, «Lo que queda»).
+
 ## Decisiones pendientes (del autor)
 
 - **Si se empaqueta para Android** (Capacitor, APK en GitHub) y si se

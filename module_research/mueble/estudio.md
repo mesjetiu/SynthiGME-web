@@ -370,12 +370,29 @@ pupitre: Firefox vuelve a rasterizar en cada fotograma todo lo que está bajo
 interruptores de los canales de salida. Medidas y arreglos posibles en
 `ESTRATEGIA-PLATAFORMAS.md`, «La vista de mueble en Firefox».
 
+**El pupitre como imagen (13-dic-2026).** Hecho: los paneles 5, 6 y 7 se ven
+como instantáneas (con su estado real, que se rehacen al cambiar) en un
+lienzo plano con la perspectiva ya pintada, fila a fila; en la vista de
+mueble no queda nada en 3D. Firefox por software pasa de 21–23 a 31–39 fps
+al arrastrar una PiP. Cómo y por qué, y las medidas, en
+`ESTRATEGIA-PLATAFORMAS.md`, «Arreglo 3, primera parte».
+
 ### Lo que queda
 
 - **Medir el mueble real** (lista de arriba) y pasar las medidas a
   `proporciones.json`. Se regenera con el generador y los tests comprueban que
   la web y los SVG casan.
 - **Probarlo en la tablet** y decidir si pasa a `main`.
+- **La regleta, en perspectiva con el pupitre** (Carlos, 13-dic-2026; para el
+  final, aproximado vale). La regleta de conectores está hundida respecto a
+  la cara del armario (`fotos/00`, `05`, `08`, `12`, `13`): con la misma
+  cámara que inclina el pupitre (perspectiva de 6000 px desde el centro de su
+  borde de atrás), un plano a una profundidad *d* se ve encogido en
+  P / (P + d) hacia ese punto de fuga, y los laterales del hueco (los
+  separadores que bajan) dejan ver su fondo con líneas que fugan allí. Sacar
+  *d* de las fotos (tamaño aparente de la regleta frente al panel de encima y
+  dónde la tapa el borde del pupitre) y pasarlo a `proporciones.json`, para
+  que el generador y `muebleGeometry` lo dibujen y lo comprueben los tests.
 - En el móvil apaisado, los botones de la barra rápida tapan un poco la
   esquina de arriba a la derecha de la tapa. Es cosmético.
 - Fase 2: las **matrices ligeras**. Si un día hacen falta, el pupitre como

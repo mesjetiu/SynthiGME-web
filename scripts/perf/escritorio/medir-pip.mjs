@@ -173,6 +173,10 @@ const MODOS = {
   'pip-sin-opacidad': '.pip-container{opacity:1!important}',
   'pip-sin-sombra-marco': '.pip-container, .pip-marco{box-shadow:none!important; transition:none!important}',
   'pip-sin-sombras': '.pip-container, .pip-marco{box-shadow:none!important; opacity:1!important; transition:none!important}',
+  'mueble-sin-3d': 'body.vista-mueble #viewportInner > *{transform:none!important}',
+  'mueble-lienzo-fuera': 'body.vista-mueble #viewportInner > canvas.mueble-pupitre{display:none!important}',
+  'mueble-solo-lienzo-3d': 'body.vista-mueble #viewportInner > :not(canvas.mueble-pupitre){transform:none!important}',
+  'mueble-ocultos-planos': 'body.vista-mueble #viewportInner > .panel.en-lienzo{transform:none!important}',
   'mueble-armario-fuera': 'body.vista-mueble #viewportInner > :is(#panel-1, #panel-2, #panel-3, #panel-4){display:none!important}',
   // Filtros: los interruptores (toggle-switch.svg, en línea) llevan dos filtros SVG de sombra cada
   // uno, y las agujas de los voltímetros un drop-shadow. La propiedad CSS anula el atributo.

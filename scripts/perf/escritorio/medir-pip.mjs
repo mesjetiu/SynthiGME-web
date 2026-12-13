@@ -177,6 +177,8 @@ const MODOS = {
   'mueble-lienzo-fuera': 'body.vista-mueble #viewportInner > canvas.mueble-pupitre{display:none!important}',
   'mueble-solo-lienzo-3d': 'body.vista-mueble #viewportInner > :not(canvas.mueble-pupitre){transform:none!important}',
   'mueble-ocultos-planos': 'body.vista-mueble #viewportInner > .panel.en-lienzo{transform:none!important}',
+  // El velo de la luz del armario fuera (ui/muebleView.js)
+  'mueble-sin-luz': 'body.vista-mueble #viewportInner > .mueble-luz{display:none!important}',
   'mueble-armario-fuera': 'body.vista-mueble #viewportInner > :is(#panel-1, #panel-2, #panel-3, #panel-4){display:none!important}',
   // Filtros: los interruptores (toggle-switch.svg, en línea) llevan dos filtros SVG de sombra cada
   // uno, y las agujas de los voltímetros un drop-shadow. La propiedad CSS anula el atributo.

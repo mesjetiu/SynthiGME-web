@@ -948,9 +948,17 @@ quedan como imagen (CSV `-pupitre-texturas-sw`, Firefox por software, y
 Lo mismo que sin ellas (el zoom de Chromium sobre el panel 2 baja igual en la
 primera repetición, antes y ahora).
 
-Sigue: los marcos de cada panel desde las fotos de cerca, si hacen falta, y
-la regleta en perspectiva con el pupitre (`module_research/mueble/estudio.md`,
-«Lo que queda»).
+El velo de la luz del armario (una capa translúcida sobre los paneles 1–4,
+`module_research/mueble/estudio.md`, «La luz del armario») tampoco cuesta: en
+la misma tanda, Firefox por software da lo mismo con él que sin él
+(`mueble-sin-luz`; CSV `-pupitre-luz-sw`): panel 2, 18–19,5 / 23,5–24,4 con
+velo y 18–19 / 22,6–23,3 sin él; panel 5, 22–23,5 / 28–28,7 y 21 / 25,5–26.
+Ojo al comparar con las tablas de arriba: esa tarde la máquina daba menos que
+por la mañana (la versión de las texturas, medida otra vez a la vez que esta,
+también bajó a 18–21 / 23–24 y 22–24 / 29), así que solo valen las
+comparaciones dentro de una misma tanda.
+
+Sigue: los marcos de cada panel desde las fotos de cerca, si hacen falta.
 
 ## Decisiones pendientes (del autor)
 

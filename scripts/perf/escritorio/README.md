@@ -51,7 +51,7 @@ comprueba que la PiP se ha movido y ha cambiado de tamaño; si no, el medidor fa
 - `FIREFOX_PREFS='nombre=valor;…'`: preferencias de Firefox para experimentar.
 
 Resultados: una fila por medida en `resultados-AAAA-MM-DD.csv` (los del plan «Firefox fluido», con
-sufijo: `-antes`, `-matriz`, `-fondos`; los de la vista de mueble, `-mueble-…` y `-plana-filtros`; los de los interruptores como imagen, `-interruptores-antes`, `-despues` y `-fuera`; los del pupitre como imagen, `-pupitre-…`: `antes`, `despues` (lienzo en 3D), `lienzo3d` (con las variantes), `plano` y `texturas` (madera y cuero de foto), cada uno `-gpu`, `-chromium` o `-sw`, que es Firefox pintando por software con `FIREFOX_PREFS='gfx.webrender.software=true'`); el análisis, en
+sufijo: `-antes`, `-matriz`, `-fondos`; los de la vista de mueble, `-mueble-…` y `-plana-filtros`; los de los interruptores como imagen, `-interruptores-antes`, `-despues` y `-fuera`; los del pupitre como imagen, `-pupitre-…`: `antes`, `despues` (lienzo en 3D), `lienzo3d` (con las variantes), `plano`, `texturas` (madera y cuero de foto) y `luz` (con y sin el velo de la luz del armario, `mueble-sin-luz`), cada uno `-gpu`, `-chromium` o `-sw`, que es Firefox pintando por software con `FIREFOX_PREFS='gfx.webrender.software=true'`); el análisis, en
 `ESTRATEGIA-PLATAFORMAS.md` («Medido en escritorio», «Dónde se va el tiempo en Firefox» y «La vista de mueble en Firefox»).
 
 Abre ventanas de verdad: no tocarlas mientras mide. El techo lo pone la pantalla (60 Hz en el equipo

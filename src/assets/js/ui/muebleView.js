@@ -9,11 +9,15 @@
  *   animación; los del pupitre se levantan desde su inclinación).
  * - Tocar el hueco de un panel desplegado lo vuelve a guardar.
  *
- * Modo zoom (design/zoom-general/ESTUDIO.md): el mueble se ve plano (pupitre a
- * 0°, la regleta de frente, el armario con toda la luz), los paneles se
- * manejan en la propia vista general, que se amplía, y los toques no
- * despliegan nada: las PiP se abren solo desde el menú del panel. El pupitre
- * no se pinta en el lienzo: sus paneles van vivos sobre su fondo en SVG.
+ * Modo zoom (design/zoom-general/ESTUDIO.md): con todo a la vista, el mueble
+ * con su perspectiva; según se amplía se va aplanando (el «aplanado» de
+ * muebleState, que pone la navegación según la escala) hasta quedar plano:
+ * pupitre a 0°, la regleta de frente (el armario plano se funde encima del
+ * hundido) y el armario con toda la luz. En perspectiva los paneles solo se
+ * miran; planos, se manejan en la propia vista general. Ningún toque
+ * despliega nada: las PiP se abren solo desde el menú del panel. El pupitre
+ * no se pinta en el lienzo: sus paneles van vivos sobre su fondo en SVG, con
+ * la inclinación del momento.
  *
  * Los paneles son los mismos nodos de siempre: no se duplica nada. Aquí solo
  * se añaden las piezas del mueble (el armario y el reposabrazos como <img> de
@@ -23,8 +27,10 @@
  * el sitio y la perspectiva de cada panel, calculada en utils/muebleGeometry.js.
  */
 
-import { calcularMueble, cssDelMueble, veloDeLuz } from '../utils/muebleGeometry.js';
-import { getInclinacionEfectiva, getLuzEfectiva, isModoZoom, isVistaMueble } from '../utils/muebleState.js';
+import { cssDelMueble, veloDeLuz } from '../utils/muebleGeometry.js';
+import {
+  geometriaVista, getAplanado, getLuzEfectiva, isModoZoom, isMueblePlano, isVistaMueble
+} from '../utils/muebleState.js';
 import { crearDetectorToque } from '../utils/toqueSimple.js';
 import { openPip, closePip, isPipped } from './pipManager.js';
 import { crearLienzoPupitre } from './pupitreLienzo.js';
@@ -54,10 +60,35 @@ let pausaHasta = 0;
 let pupitre = null;
 let velo = null;
 let armario = null;
+let armarioPlano = null;
 
 /** La cara del armario con menos luz que el pupitre (Ajustes → Interfaz). */
 function aplicarLuz() {
   if (velo) velo.style.backgroundColor = `rgba(0, 0, 0, ${veloDeLuz(getLuzEfectiva()).toFixed(4)})`;
+}
+
+/**
+ * Lo que cambia con el aplanado (y con el modo): la hoja de estilos, la luz, el
+ * armario plano fundido sobre el hundido y si los paneles se manejan. Cada
+ * fotograma del aplanado pasa por aquí: nada de instantáneas ni del lienzo.
+ */
+function aplicarAplanado() {
+  if (!inner) return;
+  const zoom = isModoZoom();
+  const { g, alto } = geometriaVista();
+  geometria = g;
+  hojaEstilo.textContent = cssDelMueble(geometria, undefined, { alto });
+  document.body.style.setProperty('--inclinacion-pupitre', `${geometria.inclinacion}deg`);
+  // El armario plano (regleta de frente) encima del hundido, con la opacidad del aplanado;
+  // el que no se ve, fuera del pintado
+  const t = zoom ? getAplanado() : 0;
+  if (armarioPlano) {
+    armarioPlano.style.opacity = String(t);
+    armarioPlano.style.visibility = t > 0 ? '' : 'hidden';
+  }
+  if (armario) armario.style.visibility = t >= 1 ? 'hidden' : '';
+  document.body.classList.toggle('mueble-en-perspectiva', zoom && isVistaMueble() && !isMueblePlano());
+  aplicarLuz();
 }
 
 /** El panel al que corresponde un elemento del mueble (el panel o su hueco), o null. */
@@ -76,12 +107,7 @@ function aplicar(cambioDeVista = true) {
   document.body.classList.toggle('vista-mueble', mueble);
   document.body.classList.toggle('vista-plana', !mueble);
   document.body.classList.toggle('modo-zoom', zoom);
-  geometria = calcularMueble({ inclinacion: getInclinacionEfectiva() });
-  hojaEstilo.textContent = cssDelMueble(geometria);
-  document.body.style.setProperty('--inclinacion-pupitre', `${geometria.inclinacion}deg`);
-  const urlArmario = zoom ? ARMARIO_PLANO : ARMARIO;
-  if (armario && !armario.src.endsWith(urlArmario.slice(1))) armario.src = urlArmario;
-  aplicarLuz();
+  aplicarAplanado();
   if (!mueble) return;
   // Al pasar al mueble, instantáneas nuevas; si solo cambia la inclinación, basta proyectar otra vez.
   // En el modo zoom el lienzo no está activo: pintar() le devuelve a cada panel su dibujo vivo.
@@ -99,11 +125,17 @@ function crearPiezas() {
     img.setAttribute('aria-hidden', 'true');
     img.draggable = false;
     img.decoding = 'async';
+    frag.appendChild(img);
     if (nombre === 'armario') {
       armario = img;
-      if (isModoZoom()) img.src = ARMARIO_PLANO;
+      // El armario plano, para el modo zoom: encima del hundido, se funde con el aplanado
+      armarioPlano = img.cloneNode();
+      armarioPlano.className = 'mueble-pieza mueble-armario mueble-armario-plano';
+      armarioPlano.src = ARMARIO_PLANO;
+      armarioPlano.style.opacity = '0';
+      armarioPlano.style.visibility = 'hidden';
+      frag.appendChild(armarioPlano);
     }
-    frag.appendChild(img);
   }
   // El fondo del pupitre en SVG, para el modo zoom (nítido a cualquier escala;
   // en el modo PiP lo lleva el lienzo, y esta imagen no se ve)
@@ -186,6 +218,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
   document.addEventListener('synth:modoTrabajoChange', () => aplicar(true));
   document.addEventListener('synth:inclinacionChange', () => aplicar(false));
   document.addEventListener('synth:luzArmarioChange', aplicarLuz);
+  document.addEventListener('synth:aplanadoChange', aplicarAplanado);
   log.info(`Vista ${isVistaMueble() ? 'mueble' : 'plana'}, modo ${isModoZoom() ? 'zoom' : 'PiP'}, pupitre a ${geometria.inclinacion}°`);
 }
 

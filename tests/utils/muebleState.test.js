@@ -82,33 +82,74 @@ describe('muebleState', () => {
     assert.equal(estado.inclinacionDePanel('panel-5'), 0);
   });
 
-  it('modo de trabajo: PiP por defecto; zoom se guarda y se avisa', () => {
-    assert.equal(estado.getModoTrabajo(), 'pip');
-    assert.equal(estado.isModoZoom(), false);
-    assert.equal(estado.setModoTrabajo('zoom'), true);
-    assert.equal(guardado.get(STORAGE_KEYS.MODO_TRABAJO), 'zoom');
+  it('modo de trabajo: zoom por defecto; lo elegido se guarda, se avisa y se respeta', () => {
+    assert.equal(estado.getModoTrabajo(), 'zoom');
     assert.equal(estado.isModoZoom(), true);
+    assert.equal(estado.setModoTrabajo('pip'), true);
+    assert.equal(guardado.get(STORAGE_KEYS.MODO_TRABAJO), 'pip');
+    assert.equal(estado.isModoZoom(), false);
     assert.equal(avisos.at(-1).type, 'synth:modoTrabajoChange');
-    assert.deepEqual(avisos.at(-1).detail, { modo: 'zoom' });
-    estado.setModoTrabajo('zoom');
+    assert.deepEqual(avisos.at(-1).detail, { modo: 'pip' });
+    estado.setModoTrabajo('pip');
     assert.equal(avisos.length, 1);
     assert.equal(estado.setModoTrabajo('lupa'), false);
     guardado.set(STORAGE_KEYS.MODO_TRABAJO, 'basura');
-    assert.equal(estado.getModoTrabajo(), 'pip');
+    assert.equal(estado.getModoTrabajo(), 'zoom');
   });
 
-  it('en el modo zoom no hay perspectiva: pupitre a 0° y armario con toda la luz', () => {
+  it('modo zoom: con todo a la vista, la perspectiva de Ajustes; aplanado, pupitre a 0° y toda la luz', () => {
     estado.setInclinacionPupitre(55);
     estado.setLuzArmario(60);
+    estado.setModoTrabajo('pip');
+    estado.setAplanado(1);
+    // En el modo PiP el aplanado no cuenta
+    assert.equal(estado.getInclinacionEfectiva(), 55);
+    assert.equal(estado.getLuzEfectiva(), 60);
+    assert.equal(estado.isMueblePlano(), false);
+    estado.setModoTrabajo('zoom');
+    estado.setAplanado(0);
     assert.equal(estado.getInclinacionEfectiva(), 55);
     assert.equal(estado.getLuzEfectiva(), 60);
     assert.equal(estado.inclinacionDePanel('panel-5'), 55);
-    estado.setModoTrabajo('zoom');
+    assert.equal(estado.isMueblePlano(), false);
+    estado.setAplanado(0.5);
+    assert.equal(estado.getInclinacionEfectiva(), 27.5);
+    assert.equal(estado.getLuzEfectiva(), 80);
+    estado.setAplanado(7);
+    assert.equal(estado.getAplanado(), 1, 'recortado');
     assert.equal(estado.getInclinacionEfectiva(), 0);
     assert.equal(estado.getLuzEfectiva(), 100);
-    assert.equal(estado.inclinacionDePanel('panel-5'), 0);
-    // Lo elegido en Ajustes se conserva para cuando se vuelva al modo PiP
+    assert.equal(estado.isMueblePlano(), true);
+    // Lo elegido en Ajustes se conserva
     assert.equal(estado.getInclinacionPupitre(), 55);
     assert.equal(estado.getLuzArmario(), 60);
+    estado.setAplanado(0);
+  });
+
+  it('el aplanado avisa solo cuando cambia y no se guarda', () => {
+    estado.setAplanado(0);
+    avisos.length = 0;
+    estado.setAplanado(0.25);
+    estado.setAplanado(0.25);
+    assert.equal(avisos.length, 1);
+    assert.equal(avisos[0].type, 'synth:aplanadoChange');
+    assert.deepEqual(avisos[0].detail, { aplanado: 0.25 });
+    assert.equal(guardado.size, 0);
+    estado.setAplanado(0);
+  });
+
+  it('geometriaVista: en el modo zoom el armario no se mueve al aplanar y la caja es la del plano', () => {
+    estado.setModoTrabajo('zoom');
+    estado.setInclinacionPupitre(40);
+    const p0 = estado.geometriaVista({ aplanado: 0 });
+    const p1 = estado.geometriaVista({ aplanado: 1 });
+    assert.equal(p0.g.inclinacion, 40);
+    assert.equal(p1.g.inclinacion, 0);
+    assert.equal(p1.g.margenX, p0.g.margenX);
+    assert.deepEqual(p1.g.huecos['panel-2'], p0.g.huecos['panel-2']);
+    assert.equal(p0.alto, p1.g.altoTotal);
+    assert.ok(p1.g.altoTotal > p0.g.altoTotal, 'plano, el pupitre es más alto');
+    estado.setModoTrabajo('pip');
+    assert.equal(estado.geometriaVista().alto, undefined);
   });
 });

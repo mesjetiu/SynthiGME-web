@@ -32,9 +32,24 @@ describe('Modo zoom: la navegación de la vista general', () => {
     assert.match(bloque, /reencajar\(\)/);
   });
 
-  it('el encaje del mueble usa la inclinación efectiva (0° en el modo zoom)', () => {
-    assert.match(nav, /calcularMueble\(\{ inclinacion: getInclinacionEfectiva\(\) \}\)/);
-    assert.doesNotMatch(nav, /getInclinacionPupitre/);
+  it('el encaje es el del mueble con su perspectiva; lo que ocupa, el del aplanado de ahora', () => {
+    assert.match(nav, /const mueble = geometriaVista\(\)\.g;/);
+    assert.match(nav, /const encaje = isModoZoom\(\) \? geometriaVista\(\{ aplanado: 0 \}\)\.g : mueble;/);
+    assert.match(nav, /const fw = metrics\.fitWidth \|\| metrics\.contentWidth;/);
+  });
+
+  it('el aplanado sigue a la escala y el punto bajo el dedo no salta', () => {
+    const i = nav.indexOf('function adjustOffsetsForZoom(');
+    assert.match(nav.slice(i, i + 600), /actualizarAplanado\(\{ x: cx, y: cy \}\)/);
+    const j = nav.indexOf('function actualizarAplanado(');
+    const bloque = nav.slice(j, j + 900);
+    assert.match(bloque, /aplanadoDeEscala\(scale \/ escalaDeEncaje\(\)\)/);
+    assert.match(bloque, /trasladarPunto\(previa, despues/);
+    assert.match(bloque, /setAplanado\(t\)/);
+    // Al encajarlo todo, la perspectiva; al animar hacia un panel, el aplanado sigue a la escala
+    assert.match(nav, /if \(isModoZoom\(\) && isVistaMueble\(\)\) setAplanado\(0\);/);
+    const k = nav.indexOf('function animateStep(');
+    assert.match(nav.slice(k, k + 600), /actualizarAplanado\(\);/);
   });
 
   it('el doble toque, en el modo zoom, acerca o aleja el panel y no abre PiP', () => {
@@ -59,9 +74,13 @@ describe('Modo zoom: el mueble', () => {
   });
 
   it('pupitre plano, armario plano, luz efectiva y lienzo solo en el modo PiP', () => {
-    assert.match(vista, /calcularMueble\(\{ inclinacion: getInclinacionEfectiva\(\) \}\)/);
+    assert.match(vista, /const \{ g, alto \} = geometriaVista\(\);/);
     assert.match(vista, /veloDeLuz\(getLuzEfectiva\(\)\)/);
     assert.match(vista, /mueble_armario_plano\.svg/);
+    // El armario plano se funde sobre el hundido con el aplanado, y en perspectiva solo se mira
+    assert.match(vista, /armarioPlano\.style\.opacity = String\(t\)/);
+    assert.match(vista, /addEventListener\('synth:aplanadoChange', aplicarAplanado\)/);
+    assert.match(vista, /classList\.toggle\('mueble-en-perspectiva', zoom && isVistaMueble\(\) && !isMueblePlano\(\)\)/);
     assert.match(vista, /const lienzoActivo = \(\) => isVistaMueble\(\) && !isModoZoom\(\);/);
     assert.match(vista, /activo: lienzoActivo/);
     assert.match(vista, /classList\.toggle\('modo-zoom', zoom\)/);
@@ -70,6 +89,7 @@ describe('Modo zoom: el mueble', () => {
   it('CSS: los paneles se manejan en el modo zoom; el pupitre va vivo sobre su SVG', () => {
     assert.match(css, /body\.vista-mueble:not\(\.modo-zoom\) #viewportInner > \.panel \* \{\s*pointer-events: none !important;/);
     assert.doesNotMatch(css, /body\.vista-mueble #viewportInner > \.panel \* \{/);
+    assert.match(css, /body\.mueble-en-perspectiva #viewportInner > \.panel \* \{\s*pointer-events: none !important;/);
     assert.match(css, /body:not\(\.modo-zoom\) #viewportInner > \.mueble-pupitre-svg,\s*body\.modo-zoom #viewportInner > canvas\.mueble-pupitre \{\s*display: none !important;/);
   });
 

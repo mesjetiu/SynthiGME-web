@@ -6,8 +6,8 @@ import { STORAGE_KEYS } from '../utils/constants.js';
 import { keyboardShortcuts } from '../ui/keyboardShortcuts.js';
 import { perfMonitor } from '../utils/perfMonitor.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
-import { isVistaMueble, isModoZoom, getInclinacionEfectiva } from '../utils/muebleState.js';
-import { calcularMueble } from '../utils/muebleGeometry.js';
+import { isVistaMueble, isModoZoom, geometriaVista, getAplanado, setAplanado } from '../utils/muebleState.js';
+import { aplanadoDeEscala, trasladarPunto } from '../utils/muebleGeometry.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 
 /**
@@ -282,11 +282,44 @@ export function initViewportNavigation({ outer, inner } = {}) {
   let maxScale = 6.0;
   const VIEWPORT_MARGIN = 0.95;
   
+  // Lo que se encaja es el mueble entero con su perspectiva (metrics.fit*): en el modo
+  // zoom, al alejarlo todo, el mueble vuelve a ella, aunque ampliado vaya plano y más alto.
   function getMinScale() {
-    if (!metrics.outerWidth || !metrics.outerHeight || !metrics.contentWidth || !metrics.contentHeight) return 0.1;
-    const scaleX = (metrics.outerWidth * VIEWPORT_MARGIN) / metrics.contentWidth;
-    const scaleY = (metrics.outerHeight * VIEWPORT_MARGIN) / metrics.contentHeight;
+    const fw = metrics.fitWidth || metrics.contentWidth;
+    const fh = metrics.fitHeight || metrics.contentHeight;
+    if (!metrics.outerWidth || !metrics.outerHeight || !fw || !fh) return 0.1;
+    const scaleX = (metrics.outerWidth * VIEWPORT_MARGIN) / fw;
+    const scaleY = (metrics.outerHeight * VIEWPORT_MARGIN) / fh;
     return Math.min(scaleX, scaleY);
+  }
+
+  /** La escala con la que queda el mueble entero a la vista (la del encaje, ya ajustada a la rejilla). */
+  function escalaDeEncaje() {
+    const minScale = getMinScale();
+    return Math.max(minScale, snapScale(minScale));
+  }
+
+  /**
+   * Modo zoom, vista de mueble: el aplanado sigue a la escala (perspectiva con todo a la
+   * vista, plano al ampliar). Como el pupitre cambia de sitio y de alto al aplanarse, con
+   * un ancla (el punto bajo el dedo o el puntero, en px de la vista) se corrige el
+   * desplazamiento para que lo que hay debajo no se mueva.
+   */
+  function actualizarAplanado(ancla = null) {
+    if (!isModoZoom() || !isVistaMueble()) return;
+    const antes = getAplanado();
+    const t = aplanadoDeEscala(scale / escalaDeEncaje());
+    if (t === antes) return;
+    const despues = geometriaVista({ aplanado: t }).g;
+    if (ancla) {
+      const previa = geometriaVista({ aplanado: antes }).g;
+      const p = trasladarPunto(previa, despues, (ancla.x - offsetX) / scale, (ancla.y - offsetY) / scale);
+      offsetX = ancla.x - p.x * scale;
+      offsetY = ancla.y - p.y * scale;
+    }
+    metrics.contentWidth = despues.anchoTotal;
+    metrics.contentHeight = despues.altoTotal;
+    setAplanado(t);
   }
 
   window.__synthNavState = {
@@ -322,10 +355,19 @@ export function initViewportNavigation({ outer, inner } = {}) {
       const panelRect = panelEl.getBoundingClientRect();
       const innerRect = inner.getBoundingClientRect();
       
-      const panelLeft = (panelRect.left - innerRect.left) / scale;
-      const panelTop = (panelRect.top - innerRect.top) / scale;
-      const panelWidth = panelRect.width / scale;
-      const panelHeight = panelRect.height / scale;
+      let panelLeft = (panelRect.left - innerRect.left) / scale;
+      let panelTop = (panelRect.top - innerRect.top) / scale;
+      let panelWidth = panelRect.width / scale;
+      let panelHeight = panelRect.height / scale;
+      // Modo zoom, mueble: al llegar al panel el mueble ya irá plano; su sitio, el del plano
+      // (el de ahora, en perspectiva, es otro para los del pupitre)
+      const hueco = isModoZoom() && isVistaMueble() ? geometriaVista({ aplanado: 1 }).g.huecos[panelId] : null;
+      if (hueco) {
+        panelLeft = hueco.x;
+        panelTop = hueco.y;
+        panelWidth = hueco.ancho;
+        panelHeight = hueco.alto;
+      }
       
       const MIN_PADDING = 8;
       const PADDING_RATIO = 0.01;
@@ -346,8 +388,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
       focusedPanelId = panelId;
     } else {
       targetScale = getMinScale();
-      const finalWidth = metrics.contentWidth * targetScale;
-      const finalHeight = metrics.contentHeight * targetScale;
+      const finalWidth = (metrics.fitWidth || metrics.contentWidth) * targetScale;
+      const finalHeight = (metrics.fitHeight || metrics.contentHeight) * targetScale;
       targetOffsetX = (metrics.outerWidth - finalWidth) / 2;
       targetOffsetY = (metrics.outerHeight - finalHeight) / 2;
       
@@ -368,6 +410,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       scale = startScale + (targetScale - startScale) * eased;
       offsetX = startOffsetX + (targetOffsetX - startOffsetX) * eased;
       offsetY = startOffsetY + (targetOffsetY - startOffsetY) * eased;
+      actualizarAplanado();
       
       render();
       
@@ -472,10 +515,15 @@ export function initViewportNavigation({ outer, inner } = {}) {
   })();
 
   function computeContentSizeFromPanels() {
-    // Vista de mueble: lo que ocupa el mueble proyectado (con el pupitre inclinado)
+    // Vista de mueble: lo que ocupa el mueble proyectado (con el pupitre inclinado); y lo
+    // que se encaja, el mueble con su perspectiva (en el modo zoom, sin aplanar)
     if (isVistaMueble()) {
-      const mueble = calcularMueble({ inclinacion: getInclinacionEfectiva() });
-      return { width: mueble.anchoTotal, height: mueble.altoTotal };
+      const mueble = geometriaVista().g;
+      const encaje = isModoZoom() ? geometriaVista({ aplanado: 0 }).g : mueble;
+      return {
+        width: mueble.anchoTotal, height: mueble.altoTotal,
+        fitWidth: encaje.anchoTotal, fitHeight: encaje.altoTotal
+      };
     }
     const panels = inner.querySelectorAll('.panel');
     if (!panels || panels.length === 0) {
@@ -506,6 +554,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
     const content = computeContentSizeFromPanels();
     metrics.contentWidth = content.width;
     metrics.contentHeight = content.height;
+    metrics.fitWidth = content.fitWidth || content.width;
+    metrics.fitHeight = content.fitHeight || content.height;
     metrics.outerWidth = outer.clientWidth;
     metrics.outerHeight = outer.clientHeight;
     metrics.outerLeft = rect.left;
@@ -780,8 +830,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
       // Recalcular vista general
       const minScale = getMinScale();
       scale = Math.min(maxScale, Math.max(minScale, snapScale(minScale)));
-      const finalWidth = metrics.contentWidth * scale;
-      const finalHeight = metrics.contentHeight * scale;
+      const finalWidth = (metrics.fitWidth || metrics.contentWidth) * scale;
+      const finalHeight = (metrics.fitHeight || metrics.contentHeight) * scale;
       offsetX = (metrics.outerWidth - finalWidth) / 2;
       offsetY = (metrics.outerHeight - finalHeight) / 2;
       requestRender();
@@ -802,9 +852,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   function fitContentToViewport() {
     if (!outer || !inner) return;
+    // Con todo a la vista, el mueble con su perspectiva
+    if (isModoZoom() && isVistaMueble()) setAplanado(0);
     refreshMetrics();
-    const contentWidth = metrics.contentWidth;
-    const contentHeight = metrics.contentHeight;
+    const contentWidth = metrics.fitWidth || metrics.contentWidth;
+    const contentHeight = metrics.fitHeight || metrics.contentHeight;
     if (!contentWidth || !contentHeight) return;
     const outerWidth = metrics.outerWidth;
     const outerHeight = metrics.outerHeight;
@@ -1377,6 +1429,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     scale = snap ? snapScale(clamped) : clamped;
     offsetX = cx - worldX * scale;
     offsetY = cy - worldY * scale;
+    actualizarAplanado({ x: cx, y: cy });
     dismissViewportTransientUi();
     requestRender();
   }
@@ -1745,6 +1798,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       
       offsetX = (newWidth / 2) - worldCenterX * scale;
       offsetY = (newHeight / 2) - worldCenterY * scale;
+      actualizarAplanado({ x: newWidth / 2, y: newHeight / 2 });
     }
 
     refreshMetrics();

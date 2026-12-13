@@ -71,14 +71,28 @@ export function normalizarInclinacion(grados, prop = PROPORCIONES_MUEBLE) {
 }
 
 /**
+ * Recorta la inclinación al intervalo permitido sin redondearla: la del
+ * aplanado del modo zoom pasa por todos los valores intermedios.
+ */
+function limitarInclinacion(grados, p) {
+  const { porDefecto, min, max } = p.inclinacion;
+  const g = Number(grados);
+  if (!Number.isFinite(g)) return porDefecto;
+  return Math.min(max, Math.max(min, g));
+}
+
+/**
  * Calcula el mueble entero para una inclinación.
  * @param {Object} [opciones]
- * @param {number} [opciones.inclinacion] grados (0 = pupitre vertical)
+ * @param {number} [opciones.inclinacion] grados (0 = pupitre vertical); admite fracciones
+ * @param {number} [opciones.margenMinimo] lo que sobresale como poco por cada lado: con el
+ *   margen de la inclinación más alta, el armario no se mueve al cambiar la inclinación
+ *   (el aplanado del modo zoom)
  * @param {Object} [opciones.proporciones] tabla de proporciones (por defecto, la generada)
  */
-export function calcularMueble({ inclinacion, proporciones = PROPORCIONES_MUEBLE } = {}) {
+export function calcularMueble({ inclinacion, margenMinimo = 0, proporciones = PROPORCIONES_MUEBLE } = {}) {
   const p = proporciones;
-  const a = normalizarInclinacion(inclinacion ?? p.inclinacion.porDefecto, p) * RAD;
+  const a = limitarInclinacion(inclinacion ?? p.inclinacion.porDefecto, p) * RAD;
   const P = p.perspectiva;
   const sep = p.separador.madera * 2 + p.separador.canal;
   const paso = p.panel + sep;
@@ -95,7 +109,7 @@ export function calcularMueble({ inclinacion, proporciones = PROPORCIONES_MUEBLE
   // Lo que se acerca el borde de delante y cuánto se agranda
   const zFrente = altoPupitre * Math.sin(a);
   const k = P / (P - zFrente);
-  const margenX = Math.max(0, (ancho / 2) * (k - 1));
+  const margenX = Math.max(0, margenMinimo, (ancho / 2) * (k - 1));
   const anchoTotal = ancho + margenX * 2;
   const yFrenteProyectado = yPupitre + altoPupitre * Math.cos(a) * k;
   const altoTotal = yFrenteProyectado + p.reposabrazos * k;
@@ -216,6 +230,47 @@ export function proyectarPupitre(mueble, x, y) {
   };
 }
 
+/**
+ * Lleva un punto de la vista general (en coordenadas del mueble, ya
+ * proyectado) del mueble `a` al mueble `b`, que solo difieren en la
+ * inclinación (y en el margen): el mismo sitio del instrumento —un mando del
+ * armario, un pin del pupitre, el cuero del reposabrazos— en las dos. Sirve
+ * para que, mientras el modo zoom aplana el pupitre, no se mueva lo que está
+ * bajo el dedo o el puntero.
+ */
+export function trasladarPunto(a, b, x, y) {
+  const dx = b.margenX - a.margenX;
+  // El armario no se inclina: solo el margen
+  if (y <= a.yPupitre) return { x: x + dx, y };
+  const yFrenteA = a.origen.y + a.altoPupitre * Math.cos(a.inclinacion * RAD) * a.ensanche;
+  if (y < yFrenteA) {
+    // En el pupitre: la fila desplegada y el punto sin el ensanche de su fila
+    const v = Math.min(a.altoPupitre, Math.max(0, filaDelPupitre(a, y - a.origen.y)));
+    const xDesplegado = a.origen.x + (x - a.origen.x) / escalaDeFila(a, v);
+    return proyectarPupitre(b, xDesplegado + dx, b.origen.y + v);
+  }
+  // Por debajo (el reposabrazos y lo que haya después): cuelga del borde de delante, agrandado k
+  const yFrenteB = b.origen.y + b.altoPupitre * Math.cos(b.inclinacion * RAD) * b.ensanche;
+  const xSin = (x - a.origen.x) / a.ensanche;
+  const ySin = (y - yFrenteA) / a.ensanche;
+  return { x: b.origen.x + xSin * b.ensanche, y: yFrenteB + ySin * b.ensanche };
+}
+
+/**
+ * Cuánto está aplanado el mueble en el modo zoom (0 = la perspectiva, 1 =
+ * plano) para una escala de la vista general, dada como veces la escala con
+ * la que el mueble entero cabe en pantalla (`relativa` = 1 con todo a la
+ * vista). Con todo alejado, la perspectiva; según se amplía, se aplana, con
+ * una curva suave en los dos extremos, y desde `hasta` va plano.
+ */
+export function aplanadoDeEscala(relativa, { desde = 1.04, hasta = 1.6 } = {}) {
+  const r = Number(relativa);
+  if (!Number.isFinite(r) || r <= desde) return 0;
+  if (r >= hasta) return 1;
+  const t = (r - desde) / (hasta - desde);
+  return t * t * (3 - 2 * t);
+}
+
 /** Las cuatro esquinas proyectadas de un hueco o pieza: [arriba-izq, arriba-der, abajo-der, abajo-izq]. */
 export function esquinasProyectadas(mueble, r) {
   const esq = [[r.x, r.y], [r.x + r.ancho, r.y], [r.x + r.ancho, r.y + r.alto], [r.x, r.y + r.alto]];
@@ -229,10 +284,13 @@ export function esquinasProyectadas(mueble, r) {
  * el pupitre. Se regenera al cambiar la inclinación.
  * @param {ReturnType<typeof calcularMueble>} mueble
  * @param {string} [ambito] selector que limita las reglas a la vista de mueble
+ * @param {Object} [opciones]
+ * @param {number} [opciones.alto] alto de la vista, si ha de caber más que este mueble (el
+ *   mueble plano, mientras el modo zoom lo aplana: la caja no cambia en cada fotograma)
  */
-export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner') {
+export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner', { alto } = {}) {
   const reglas = [
-    `${ambito} { width: ${fmt(mueble.anchoTotal)}px; height: ${fmt(mueble.altoTotal)}px; }`
+    `${ambito} { width: ${fmt(mueble.anchoTotal)}px; height: ${fmt(Math.max(mueble.altoTotal, alto || 0))}px; }`
   ];
   for (const [id, h] of Object.entries(mueble.huecos)) {
     if (!h.pupitre) {
@@ -270,6 +328,14 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
       + ' }'
     );
   }
+  // El fondo del pupitre en SVG (modo zoom; en el modo PiP no se ve): plano, desplegado, y con
+  // la misma perspectiva que sus paneles vivos, para que se incline y se aplane con ellos
+  const pu = mueble.piezas.pupitre;
+  const tp = mueble.transformPupitre(pu.x, pu.y);
+  reglas.push(
+    `${ambito} > .mueble-pupitre-svg { left: ${fmt(pu.x)}px; top: ${fmt(pu.y)}px; width: ${fmt(pu.ancho)}px; height: ${fmt(pu.alto)}px;`
+    + ` transform-origin: ${tp.origin}; transform: ${tp.transform}; }`
+  );
   return reglas.join('\n');
 }
 

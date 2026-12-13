@@ -2193,6 +2193,13 @@ body.vista-mueble:not(.modo-zoom) #viewportInner > .panel * {
   pointer-events: none !important;
 }
 
+/* Modo zoom con el mueble aún en perspectiva (alejado): como en el modo PiP,
+   los paneles solo se miran; el panel entero sí recibe el doble toque y el
+   menú. Al quedar plano, al ampliar, se manejan (ui/muebleView.js). */
+body.mueble-en-perspectiva #viewportInner > .panel * {
+  pointer-events: none !important;
+}
+
 /* Modo zoom (design/zoom-general/ESTUDIO.md): el pupitre no se pinta en el
    lienzo, sus paneles van vivos sobre su fondo en SVG; y el hueco de un panel
    desplegado lleva su nombre (en el modo PiP lo pinta el lienzo) */

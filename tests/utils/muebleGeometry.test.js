@@ -13,7 +13,7 @@ import {
   calcularMueble, proyectarPupitre, esquinasProyectadas, cssDelMueble,
   filaDelPupitre, escalaDeFila, cajaProyectada,
   normalizarInclinacion, tamanoDesplegado, PANELES_ARMARIO, PANELES_PUPITRE,
-  veloDeLuz, normalizarLuzArmario
+  veloDeLuz, normalizarLuzArmario, trasladarPunto, aplanadoDeEscala
 } from '../../src/assets/js/utils/muebleGeometry.js';
 import { PROPORCIONES_MUEBLE } from '../../src/assets/js/utils/muebleProporciones.js';
 
@@ -251,8 +251,10 @@ describe('muebleGeometry — hoja de estilos, inclinación y despliegue', () => 
       assert.ok(css.includes(`> #pip-placeholder-${id}`), `hueco de ${id}`);
     }
     for (const pz of ['armario', 'pupitre', 'reposabrazos']) assert.ok(css.includes(`.mueble-${pz}`));
-    assert.equal((css.match(/rotateX\(40deg\)/g) || []).length, 3, 'solo los tres paneles del pupitre mientras están vivos');
-    assert.doesNotMatch(css.split('\n').filter(l => /mueble-pupitre|mueble-reposabrazos|en-lienzo|pip-placeholder-panel-(5|6|output) \{/.test(l)).join('\n'),
+    assert.equal((css.match(/rotateX\(40deg\)/g) || []).length, 4,
+      'los tres paneles del pupitre mientras están vivos y su fondo en SVG (el del modo zoom)');
+    assert.match(css, /> \.mueble-pupitre-svg \{[^}]*rotateX\(40deg\)/);
+    assert.doesNotMatch(css.split('\n').filter(l => !l.includes('mueble-pupitre-svg') && /mueble-pupitre|mueble-reposabrazos|en-lienzo|pip-placeholder-panel-(5|6|output) \{/.test(l)).join('\n'),
       /perspective|3d|rotate/, 'el lienzo, el reposabrazos y los paneles ya pintados van sin 3D');
   });
 
@@ -291,5 +293,65 @@ describe('muebleGeometry — hoja de estilos, inclinación y despliegue', () => 
     const grande = tamanoDesplegado({ ancho: 3840, alto: 2160 }, marco);
     assert.equal(grande.width, Math.floor(760 * 1.4));
     cerca(grande.scale, grande.width / 760);
+  });
+});
+
+describe('muebleGeometry — el aplanado del modo zoom', () => {
+  const margen = calcularMueble({ inclinacion: 40 }).margenX;
+  const a40 = calcularMueble({ inclinacion: 40, margenMinimo: margen });
+  const a17 = calcularMueble({ inclinacion: 17.5, margenMinimo: margen });
+  const a0 = calcularMueble({ inclinacion: 0, margenMinimo: margen });
+
+  it('admite inclinaciones con decimales y un margen mínimo, que no mueve el armario', () => {
+    assert.equal(a17.inclinacion, 17.5);
+    assert.equal(a0.margenX, a40.margenX);
+    assert.deepEqual(a0.huecos['panel-1'], a40.huecos['panel-1']);
+    assert.equal(a0.anchoTotal, a40.anchoTotal);
+    assert.ok(a0.altoTotal > a40.altoTotal);
+  });
+
+  it('trasladarPunto: en el armario el punto no se mueve', () => {
+    assert.deepEqual(trasladarPunto(a40, a0, 1000, 500), { x: 1000, y: 500 });
+    const sinMargen = calcularMueble({ inclinacion: 0 });
+    const p = trasladarPunto(a40, sinMargen, 1000, 500);
+    cerca(p.x, 1000 - a40.margenX, 1e-9);
+  });
+
+  it('trasladarPunto: un sitio del pupitre cae donde lo pone el navegador con la otra inclinación', () => {
+    // Un pin de la matriz 5, en el pupitre desplegado
+    const h = a40.huecos['panel-5'];
+    const x = h.x + 300;
+    const y = h.y + 500;
+    for (const [a, b] of [[a40, a0], [a0, a40], [a40, a17], [a17, a0]]) {
+      const pa = proyectarPupitre(a, x, y);
+      const pb = trasladarPunto(a, b, pa.x, pa.y);
+      const esperado = proyectarPupitre(b, x, y);
+      cerca(pb.x, esperado.x, 1e-6);
+      cerca(pb.y, esperado.y, 1e-6);
+    }
+  });
+
+  it('trasladarPunto: el reposabrazos cuelga del borde de delante, ida y vuelta', () => {
+    const frente40 = proyectarPupitre(a40, 2000, a40.yPupitre + a40.altoPupitre);
+    const p = trasladarPunto(a40, a0, frente40.x + 30, frente40.y + 50);
+    cerca(p.y, a0.yPupitre + a0.altoPupitre + 50 / a40.ensanche, 1e-6);
+    const vuelta = trasladarPunto(a0, a40, p.x, p.y);
+    cerca(vuelta.x, frente40.x + 30, 1e-6);
+    cerca(vuelta.y, frente40.y + 50, 1e-6);
+  });
+
+  it('aplanadoDeEscala: perspectiva con todo a la vista, plano al ampliar, suave y sin retroceder', () => {
+    assert.equal(aplanadoDeEscala(0.8), 0);
+    assert.equal(aplanadoDeEscala(1), 0);
+    assert.equal(aplanadoDeEscala(1.6), 1);
+    assert.equal(aplanadoDeEscala(4), 1);
+    assert.equal(aplanadoDeEscala(NaN), 0);
+    let antes = 0;
+    for (let r = 1; r <= 1.7; r += 0.01) {
+      const t = aplanadoDeEscala(r);
+      assert.ok(t >= antes && t <= 1);
+      antes = t;
+    }
+    cerca(aplanadoDeEscala(1.32), 0.5, 1e-9);
   });
 });

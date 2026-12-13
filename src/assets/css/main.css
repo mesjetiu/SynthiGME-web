@@ -2795,8 +2795,10 @@ body.render-performance .panel-inline-bg {
   display: block;
 }
 
-/* El botón del modo, en la esquina de arriba a la izquierda */
+/* El botón del modo: siempre en la esquina visible de la matriz, sobre las
+   franjas (con el modo puesto o sin él; lo mueve ui/cabecerasMatriz.js) */
 .matriz-cabeceras__boton {
+  z-index: 2;
   /* El lado lo ajusta ui/cabecerasMatriz.js con el zoom (unos 28 px en pantalla) */
   --lado: var(--matriz-cabeceras-boton, 14px);
   position: absolute;

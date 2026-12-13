@@ -20,8 +20,8 @@ siempre visibles». Hecho el mismo día. Código: `src/assets/js/ui/cabecerasMat
   mueven.
 - **Se pone y se quita** desde el menú contextual de los paneles 5 y 6
   («Fijar cabeceras de la matriz» / «Soltar…») y con un **botón** en la esquina
-  de arriba a la izquierda de cada matriz. Con el modo puesto, la esquina se
-  queda pegada y el botón siempre a mano; mide unos 28 px en pantalla a
+  de arriba a la izquierda de cada matriz, siempre pegado a la esquina visible,
+  con el modo puesto o sin él; mide unos 28 px en pantalla a
   cualquier zoom (entre 8 y 22 px del panel). Afecta a las dos matrices a la vez.
 - **Luz de fila y columna**: la fila y la columna del pin bajo el puntero (o el
   último tocado con el dedo) se iluminan en ámbar sobre los rótulos. Va **con el
@@ -83,8 +83,10 @@ siempre visibles». Hecho el mismo día. Código: `src/assets/js/ui/cabecerasMat
   (con los paneles en `rotateX` su caja no sirve para medir, y se ven enteros) y
   se recolocan con `synth:aplanadoChange`. `probar_cabeceras.mjs` (MODOS=zoom)
   sigue dando todo bien: a ×4 el mueble ya está plano.
-- Al quitar el modo con zoom, el botón vuelve a su sitio, que puede quedar fuera
-  de la vista: se vuelve a poner con el menú contextual.
+- ✅ El botón, siempre a la vista (Carlos, 13-dic-2026, tras probarlo): va
+  pegado a la esquina visible de la matriz también con el modo quitado, para
+  poder poner las cabeceras con un clic con la matriz ya ampliada y desplazada.
+  Sin el modo tapa solo el pin que quede debajo de él.
 - Propuesta para Carlos, sin hacer: ordenar qué controles se ven fuera. El botón
   de la esquina podría convivir con un interruptor en la barra rápida o en Ajustes,
   y la luz podría tener su propio interruptor si a alguien le molesta.

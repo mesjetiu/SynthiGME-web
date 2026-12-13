@@ -206,9 +206,24 @@ async function probarBoton(page, panelId, r, nombreCaptura) {
   comprobar(r, 'el botón quita el modo (y se guarda)', !sin.fijas && guardado === 'false', { guardado });
   comprobar(r, 'sin el modo, las franjas vuelven a su sitio', !sin.transformArriba && !sin.transformIzquierda);
   await page.screenshot({ path: path.join(SALIDA, `${nombreCaptura}.jpg`), type: 'jpeg', quality: 80 });
-  // Sin el modo, el botón vuelve a su sitio (con zoom, fuera de la vista):
-  // se vuelve a poner desde el menú contextual, con el botón derecho en un
-  // hueco de la rejilla (en un pin saldría el menú de color).
+  // Sin el modo, el botón sigue en la esquina visible (Carlos, 13-dic-2026):
+  // con la matriz ampliada y desplazada se pone con un clic.
+  const caja2 = await page.evaluate((panelId) => {
+    const b = document.getElementById(panelId).querySelector('.matriz-cabeceras__boton').getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, left: b.left, top: b.top };
+  }, panelId);
+  comprobar(r, 'sin el modo, el botón sigue en la esquina visible',
+    Math.abs(caja2.left - caja.x + caja.w / 2) < 1.5 && caja2.left >= sin.recorte.left && caja2.top >= sin.recorte.top,
+    { antes: caja, ahora: caja2 });
+  await page.mouse.click(caja2.x, caja2.y);
+  await page.waitForTimeout(300);
+  const otraVez = await medirFranjas(page, panelId);
+  comprobar(r, 'el botón lo vuelve a poner, ya ampliada y desplazada', otraVez.fijas);
+  comprobarPegadas(r, otraVez, 'puesto con el botón');
+  await page.mouse.click(caja2.x, caja2.y);
+  await page.waitForTimeout(300);
+  // También desde el menú contextual, con el botón derecho en un hueco de la
+  // rejilla (en un pin saldría el menú de color).
   const hueco = await page.evaluate((panelId) => {
     const app = window._synthApp;
     const mat = panelId === 'panel-5' ? app.largeMatrixAudio : app.largeMatrixControl;

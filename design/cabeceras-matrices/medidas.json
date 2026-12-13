@@ -18,7 +18,7 @@
           "nombre": "×4: la franja de arriba, en el borde de arriba",
           "ok": true,
           "detalle": {
-            "franja": 0,
+            "franja": 0.015625,
             "borde": 0
           }
         },
@@ -26,7 +26,7 @@
           "nombre": "×4: la franja izquierda, en el borde izquierdo",
           "ok": true,
           "detalle": {
-            "franja": -0.0001220703125,
+            "franja": 0.023193359375,
             "borde": 0
           }
         },
@@ -38,7 +38,7 @@
           "nombre": "tras arrastrar: la franja de arriba, en el borde de arriba",
           "ok": true,
           "detalle": {
-            "franja": -0.00048828125,
+            "franja": 0,
             "borde": 0
           }
         },
@@ -46,7 +46,7 @@
           "nombre": "tras arrastrar: la franja izquierda, en el borde izquierdo",
           "ok": true,
           "detalle": {
-            "franja": -0.0001220703125,
+            "franja": 0,
             "borde": 0
           }
         },
@@ -62,10 +62,10 @@
           "nombre": "la luz de la columna cae en la columna del pin",
           "ok": true,
           "detalle": {
-            "pinX": 497.8285328346583,
+            "pinX": 478.2721797952777,
             "columna": [
-              475.519287109375,
-              520.057861328125
+              455.963134765625,
+              500.50146484375
             ]
           }
         },
@@ -73,10 +73,10 @@
           "nombre": "la luz de la fila cae en la fila del pin",
           "ok": true,
           "detalle": {
-            "pinY": 471.71759543519283,
+            "pinY": 483.674253827719,
             "fila": [
-              448.03857421875,
-              495.35400390625
+              459.9951171875,
+              507.310546875
             ]
           }
         },
@@ -105,6 +105,47 @@
           "ok": true
         },
         {
+          "nombre": "sin el modo, el botón sigue en la esquina visible",
+          "ok": true,
+          "detalle": {
+            "antes": {
+              "x": 31.2890625,
+              "y": 31.2890625,
+              "w": 39.13671875
+            },
+            "ahora": {
+              "x": 31.2890625,
+              "y": 31.2890625,
+              "left": 11.720703125,
+              "top": 11.720703125
+            }
+          }
+        },
+        {
+          "nombre": "el botón lo vuelve a poner, ya ampliada y desplazada",
+          "ok": true
+        },
+        {
+          "nombre": "puesto con el botón: la franja de arriba, en el borde de arriba",
+          "ok": true,
+          "detalle": {
+            "franja": 0,
+            "borde": 0
+          }
+        },
+        {
+          "nombre": "puesto con el botón: la franja izquierda, en el borde izquierdo",
+          "ok": true,
+          "detalle": {
+            "franja": 0,
+            "borde": 0
+          }
+        },
+        {
+          "nombre": "puesto con el botón: la esquina, en la esquina visible",
+          "ok": true
+        },
+        {
           "nombre": "el menú contextual ofrece fijar las cabeceras",
           "ok": true
         },
@@ -116,7 +157,7 @@
           "nombre": "otra vez con el modo: la franja de arriba, en el borde de arriba",
           "ok": true,
           "detalle": {
-            "franja": -0.00048828125,
+            "franja": 0,
             "borde": 0
           }
         },
@@ -124,7 +165,7 @@
           "nombre": "otra vez con el modo: la franja izquierda, en el borde izquierdo",
           "ok": true,
           "detalle": {
-            "franja": -0.0001220703125,
+            "franja": 0,
             "borde": 0
           }
         },
@@ -151,32 +192,32 @@
           "top": 0
         },
         "panel": {
-          "left": 317.72613525390625,
-          "top": 18.462890625,
-          "width": 963.9962768554688
+          "left": 318.12945556640625,
+          "top": 18.4632568359375,
+          "width": 963.9966430664062
         },
         "arriba": {
-          "left": 430.5113525390625,
-          "top": 18.462890625,
-          "right": 1218.3197021484375,
-          "bottom": 128.7156982421875
+          "left": 430.91473388671875,
+          "top": 18.4632568359375,
+          "right": 1218.7232666015625,
+          "bottom": 128.716064453125
         },
         "izquierda": {
-          "left": 317.72613525390625,
-          "top": 128.7156982421875,
-          "right": 430.5113525390625,
-          "bottom": 901.769775390625
+          "left": 318.12945556640625,
+          "top": 128.716064453125,
+          "right": 430.91473388671875,
+          "bottom": 901.7705078125
         },
         "esquina": {
-          "left": 317.72613525390625,
-          "top": 18.462890625,
-          "right": 430.5113525390625,
-          "bottom": 128.7156982421875
+          "left": 318.12945556640625,
+          "top": 18.4632568359375,
+          "right": 430.91473388671875,
+          "bottom": 128.716064453125
         },
         "transformArriba": "",
         "transformIzquierda": ""
       },
-      "escala": 4.177537649524819,
+      "escala": 4.177512286910673,
       "ampliado": {
         "fijas": true,
         "recorte": {
@@ -184,30 +225,30 @@
           "top": 0
         },
         "panel": {
-          "left": -1597.88037109375,
-          "top": -2051.96923828125,
-          "width": 3718.010009765625
+          "left": -1617.42333984375,
+          "top": -2039.99658203125,
+          "width": 3717.9873046875
         },
         "arriba": {
-          "left": -1162.8895263671875,
-          "top": 0,
-          "right": 1875.6002197265625,
-          "bottom": 425.25732421875
+          "left": -1182.43505859375,
+          "top": 0.015625,
+          "right": 1856.0361328125,
+          "bottom": 425.2705078125
         },
         "izquierda": {
-          "left": -0.0001220703125,
-          "top": -1626.7119140625,
-          "right": 434.99072265625,
-          "bottom": 1354.85595703125
+          "left": 0.023193359375,
+          "top": -1614.74169921875,
+          "right": 435.011474609375,
+          "bottom": 1366.80810546875
         },
         "esquina": {
-          "left": -0.0001220703125,
-          "top": 0,
-          "right": 434.99072265625,
-          "bottom": 425.25732421875
+          "left": 0.023193359375,
+          "top": 0.015625,
+          "right": 435.011474609375,
+          "bottom": 425.2705078125
         },
-        "transformArriba": "translate(0px, 419.444px)",
-        "transformIzquierda": "translate(326.623px, 0px)"
+        "transformArriba": "translate(0px, 417.002px)",
+        "transformIzquierda": "translate(330.625px, 0px)"
       },
       "trasArrastre": {
         "fijas": true,
@@ -216,56 +257,326 @@
           "top": 0
         },
         "panel": {
-          "left": -1693.88037109375,
-          "top": -2147.96923828125,
-          "width": 3718.010009765625
+          "left": -1713.42333984375,
+          "top": -2135.99658203125,
+          "width": 3717.9873046875
         },
         "arriba": {
-          "left": -1258.8895263671875,
-          "top": -0.00048828125,
-          "right": 1779.6002197265625,
-          "bottom": 425.25732421875
+          "left": -1278.43505859375,
+          "top": 0,
+          "right": 1760.0361328125,
+          "bottom": 425.2548828125
         },
         "izquierda": {
-          "left": -0.0001220703125,
-          "top": -1722.7119140625,
-          "right": 434.99072265625,
-          "bottom": 1258.85595703125
+          "left": 0,
+          "top": -1710.74169921875,
+          "right": 434.98828125,
+          "bottom": 1270.80810546875
         },
         "esquina": {
-          "left": -0.0001220703125,
-          "top": -0.00048828125,
-          "right": 434.99072265625,
-          "bottom": 425.25732421875
+          "left": 0,
+          "top": 0,
+          "right": 434.98828125,
+          "bottom": 425.2548828125
         },
-        "transformArriba": "translate(0px, 439.067px)",
-        "transformIzquierda": "translate(346.247px, 0px)"
+        "transformArriba": "translate(0px, 436.623px)",
+        "transformIzquierda": "translate(350.244px, 0px)"
       },
       "luz": {
         "pin": {
           "r": 46,
           "c": 39,
-          "x": 497.8285328346583,
-          "y": 471.71759543519283
+          "x": 478.2721797952777,
+          "y": 483.674253827719
         },
         "iluminada": true,
         "columna": {
-          "left": 475.519287109375,
-          "right": 520.057861328125,
-          "top": -0.00048828125,
-          "bottom": 425.25732421875
+          "left": 455.963134765625,
+          "right": 500.50146484375,
+          "top": 0,
+          "bottom": 425.2548828125
         },
         "fila": {
-          "left": -0.0001220703125,
-          "right": 434.99072265625,
-          "top": 448.03857421875,
-          "bottom": 495.35400390625
+          "left": 0,
+          "right": 434.98828125,
+          "top": 459.9951171875,
+          "bottom": 507.310546875
         }
       },
       "boton": {
-        "x": 31.28900146484375,
-        "y": 31.288818359375,
-        "w": 39.1368408203125
+        "x": 31.2890625,
+        "y": 31.2890625,
+        "w": 39.13671875
+      }
+    },
+    "pip": {
+      "comprobaciones": [
+        {
+          "nombre": "PiP ×3: la franja de arriba, en el borde de arriba",
+          "ok": true,
+          "detalle": {
+            "franja": 0,
+            "borde": 0
+          }
+        },
+        {
+          "nombre": "PiP ×3: la franja izquierda, en el borde izquierdo",
+          "ok": true,
+          "detalle": {
+            "franja": 0,
+            "borde": 0
+          }
+        },
+        {
+          "nombre": "PiP ×3: la esquina, en la esquina visible",
+          "ok": true
+        },
+        {
+          "nombre": "tras mover la PiP: la franja de arriba, en el borde de arriba",
+          "ok": true,
+          "detalle": {
+            "franja": 0,
+            "borde": 0
+          }
+        },
+        {
+          "nombre": "tras mover la PiP: la franja izquierda, en el borde izquierdo",
+          "ok": true,
+          "detalle": {
+            "franja": 2,
+            "borde": 2
+          }
+        },
+        {
+          "nombre": "tras mover la PiP: la esquina, en la esquina visible",
+          "ok": true
+        },
+        {
+          "nombre": "la luz se enciende sobre un pin",
+          "ok": true
+        },
+        {
+          "nombre": "la luz de la columna cae en la columna del pin",
+          "ok": true,
+          "detalle": {
+            "pinX": 363.2858969375,
+            "columna": [
+              349.609375,
+              376.90625
+            ]
+          }
+        },
+        {
+          "nombre": "la luz de la fila cae en la fila del pin",
+          "ok": true,
+          "detalle": {
+            "pinY": 323.66037499999993,
+            "fila": [
+              309.15625,
+              338.125
+            ]
+          }
+        },
+        {
+          "nombre": "la luz se apaga fuera de la rejilla",
+          "ok": true
+        },
+        {
+          "nombre": "un clic en la franja no pone el pin que tapa",
+          "ok": true,
+          "detalle": {
+            "antes": 0,
+            "despues": 0,
+            "debajo": "matriz-cabecera__fondo"
+          }
+        },
+        {
+          "nombre": "el botón quita el modo (y se guarda)",
+          "ok": true,
+          "detalle": {
+            "guardado": "false"
+          }
+        },
+        {
+          "nombre": "sin el modo, las franjas vuelven a su sitio",
+          "ok": true
+        },
+        {
+          "nombre": "sin el modo, el botón sigue en la esquina visible",
+          "ok": true,
+          "detalle": {
+            "antes": {
+              "x": 24.1875,
+              "y": 22.1875,
+              "w": 27.75
+            },
+            "ahora": {
+              "x": 24.1875,
+              "y": 22.1875,
+              "left": 10.3125,
+              "top": 8.3125
+            }
+          }
+        },
+        {
+          "nombre": "el botón lo vuelve a poner, ya ampliada y desplazada",
+          "ok": true
+        },
+        {
+          "nombre": "puesto con el botón: la franja de arriba, en el borde de arriba",
+          "ok": true,
+          "detalle": {
+            "franja": 0,
+            "borde": 0
+          }
+        },
+        {
+          "nombre": "puesto con el botón: la franja izquierda, en el borde izquierdo",
+          "ok": true,
+          "detalle": {
+            "franja": 2,
+            "borde": 2
+          }
+        },
+        {
+          "nombre": "puesto con el botón: la esquina, en la esquina visible",
+          "ok": true
+        },
+        {
+          "nombre": "el menú contextual ofrece fijar las cabeceras",
+          "ok": true
+        },
+        {
+          "nombre": "el menú contextual lo vuelve a poner",
+          "ok": true
+        },
+        {
+          "nombre": "otra vez con el modo: la franja de arriba, en el borde de arriba",
+          "ok": true,
+          "detalle": {
+            "franja": 0,
+            "borde": 0
+          }
+        },
+        {
+          "nombre": "otra vez con el modo: la franja izquierda, en el borde izquierdo",
+          "ok": true,
+          "detalle": {
+            "franja": 2,
+            "borde": 2
+          }
+        },
+        {
+          "nombre": "otra vez con el modo: la esquina, en la esquina visible",
+          "ok": true
+        },
+        {
+          "nombre": "sin errores en la página",
+          "ok": true
+        }
+      ],
+      "pip": [
+        {
+          "panelId": "panel-6",
+          "scale": 3,
+          "x": -340,
+          "y": -640,
+          "width": 2280,
+          "height": 2280,
+          "locked": false,
+          "panLocked": false,
+          "zoomLocked": false
+        }
+      ],
+      "ampliada": {
+        "fijas": true,
+        "recorte": {
+          "left": 0,
+          "top": 0
+        },
+        "panel": {
+          "left": -340,
+          "top": -640,
+          "width": 2280
+        },
+        "arriba": {
+          "left": -73.25,
+          "top": 0,
+          "right": 1790.046875,
+          "bottom": 260.78125
+        },
+        "izquierda": {
+          "left": 0,
+          "top": -379.21875,
+          "right": 266.75,
+          "bottom": 1449.171875
+        },
+        "esquina": {
+          "left": 0,
+          "top": 0,
+          "right": 266.75,
+          "bottom": 260.78125
+        },
+        "transformArriba": "translate(0px, 213.333px)",
+        "transformIzquierda": "translate(113.333px, 0px)"
+      },
+      "movida": {
+        "fijas": true,
+        "recorte": {
+          "left": 2,
+          "top": 0
+        },
+        "panel": {
+          "left": 2,
+          "top": -298,
+          "width": 2280
+        },
+        "arriba": {
+          "left": 268.75,
+          "top": 0,
+          "right": 2132.046875,
+          "bottom": 260.78125
+        },
+        "izquierda": {
+          "left": 2,
+          "top": -37.21875,
+          "right": 268.75,
+          "bottom": 1791.171875
+        },
+        "esquina": {
+          "left": 2,
+          "top": 0,
+          "right": 268.75,
+          "bottom": 260.78125
+        },
+        "transformArriba": "translate(0px, 99.3333px)",
+        "transformIzquierda": ""
+      },
+      "luz": {
+        "pin": {
+          "r": 12,
+          "c": 3,
+          "x": 363.2858969375,
+          "y": 323.66037499999993
+        },
+        "iluminada": true,
+        "columna": {
+          "left": 349.609375,
+          "right": 376.90625,
+          "top": 0,
+          "bottom": 260.78125
+        },
+        "fila": {
+          "left": 2,
+          "right": 268.75,
+          "top": 309.15625,
+          "bottom": 338.125
+        }
+      },
+      "boton": {
+        "x": 24.1875,
+        "y": 22.1875,
+        "w": 27.75
       }
     }
   },

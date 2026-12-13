@@ -179,7 +179,8 @@ export class CabecerasMatriz {
     this.luzFila.className = 'matriz-cabecera__luz matriz-cabecera__luz--fila';
     this.franjas.izquierda.franja.appendChild(this.luzFila);
 
-    // El botón del modo, en la esquina: con el modo puesto, siempre a mano.
+    // El botón del modo: siempre en la esquina visible de la matriz, con el
+    // modo puesto o sin él, para poder ponerlo ya ampliada y desplazada.
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.className = 'matriz-cabeceras__boton';
@@ -196,8 +197,10 @@ export class CabecerasMatriz {
     });
     // Que el doble clic o el doble toque en el botón no amplíen la vista.
     boton.addEventListener('dblclick', (ev) => ev.stopPropagation());
-    this.franjas.esquina.franja.appendChild(boton);
+    host.appendChild(boton);
     this.boton = boton;
+    this.bx = 0;
+    this.by = 0;
 
     this.host = host;
     this.panel.appendChild(host);
@@ -226,6 +229,19 @@ export class CabecerasMatriz {
     this.host.classList.toggle('is-fijas', this.fijas);
     this._ponerTextoBoton();
     if (!this.fijas) this.colocar(0, 0);
+  }
+
+  /**
+   * Mueve el botón (en px del panel), aparte de las franjas: va pegado a la
+   * esquina visible aunque el modo esté quitado.
+   * @returns {boolean} si se ha movido
+   */
+  colocarBoton(bx, by) {
+    if (Math.abs(bx - this.bx) < 0.01 && Math.abs(by - this.by) < 0.01) return false;
+    this.bx = bx;
+    this.by = by;
+    this.boton.style.transform = bx || by ? `translate(${bx}px, ${by}px)` : '';
+    return true;
   }
 
   /**
@@ -264,19 +280,23 @@ export class CabecerasMatriz {
   }
 
   /**
-   * Recoloca las franjas donde toca según lo que se ve ahora del panel.
-   * @returns {boolean} si se han movido
+   * Recoloca el botón y, con el modo puesto, las franjas, donde toca según lo
+   * que se ve ahora del panel.
+   * @returns {boolean} si se ha movido algo
    */
   actualizar() {
-    if (!this.fijas) return false;
     const recorte = this._recorte();
-    if (!recorte) return this.colocar(0, 0);
+    if (!recorte) {
+      const b = this.colocarBoton(0, 0);
+      return this.colocar(0, 0) || b;
+    }
     const caja = this.panel.getBoundingClientRect();
     if (!(caja.width > 0)) return false;
     const visible = visibleEnPanel(caja, recorte, this.panel.offsetWidth || PANEL_PX);
     this._ajustarBoton(visible.escala);
     const { tx, ty } = desplazamientoCabeceras(visible, this.geo);
-    return this.colocar(tx, ty);
+    const movido = this.colocarBoton(tx, ty);
+    return (this.fijas ? this.colocar(tx, ty) : false) || movido;
   }
 
   /**
@@ -354,7 +374,8 @@ export function toggleCabecerasFijas() {
  * panel) y lo que se mueve después del aviso.
  */
 export function actualizarCabeceras() {
-  if (!fijas || !instancias.length) return;
+  // También sin el modo: el botón sigue a la esquina visible.
+  if (!instancias.length) return;
   let movidas = false;
   for (const c of instancias) movidas = c.actualizar() || movidas;
   if (movidas) programarCabeceras();
@@ -362,7 +383,7 @@ export function actualizarCabeceras() {
 
 /** Recoloca las franjas en el próximo fotograma (una vez, aunque se pida muchas). */
 export function programarCabeceras() {
-  if (!fijas || rafPendiente !== null || !instancias.length) return;
+  if (rafPendiente !== null || !instancias.length) return;
   if (typeof requestAnimationFrame !== 'function') return;
   rafPendiente = requestAnimationFrame(() => {
     rafPendiente = null;

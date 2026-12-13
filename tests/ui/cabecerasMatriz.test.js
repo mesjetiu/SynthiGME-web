@@ -208,7 +208,7 @@ describe('Cabeceras: las franjas en el panel', () => {
     assert.equal(pulsado, 1);
   });
 
-  it('sin el modo, actualizar no mueve nada; en la vista general sin zoom ni PiP, tampoco', () => {
+  it('en la vista general sin zoom ni PiP, nada se mueve', () => {
     assert.equal(c.actualizar(), false);
     c.setFijas(true);
     c.colocar(10, 10);
@@ -236,6 +236,30 @@ describe('Cabeceras: la vista general en perspectiva', () => {
     c.actualizar();
     assert.deepEqual([c.tx, c.ty], [100, 200]);
     document.body.classList.remove('modo-zoom');
+  });
+
+  it('sin el modo, el botón sigue pegado a la esquina visible y las franjas se quedan', () => {
+    document.body.innerHTML = '<div id="viewportOuter"><div id="panel-5"></div></div>';
+    const panel = document.getElementById('panel-5');
+    Object.defineProperty(panel, 'offsetWidth', { value: 760, configurable: true });
+    panel.getBoundingClientRect = () => ({ left: -400, top: -800, width: 3040, height: 3040 });
+    document.getElementById('viewportOuter').getBoundingClientRect = () => ({ left: 0, top: 0, right: 1600, bottom: 1000 });
+    const c = new CabecerasMatriz({ panel, matriz: { celdaEnPanel: () => null }, urlFondo: 'x.svg' });
+    document.body.classList.add('modo-zoom');
+    assert.equal(c.fijas, false);
+    assert.equal(c.actualizar(), true);
+    assert.equal(c.boton.style.transform, 'translate(100px, 200px)');
+    assert.deepEqual([c.tx, c.ty], [0, 0]);
+    assert.ok(c.host.contains(c.boton) && !c.franjas.esquina.franja.contains(c.boton));
+    document.body.classList.remove('modo-zoom');
+    c.actualizar();
+    assert.equal(c.boton.style.transform, '');
+  });
+
+  it('la vista general las avisa también sin el modo (el botón la sigue)', () => {
+    const src = leer('src/assets/js/ui/cabecerasMatriz.js');
+    assert.match(src, /export function actualizarCabeceras\(\) \{\s*\/\/[^\n]*\n\s*if \(!instancias\.length\) return;/);
+    assert.match(src, /if \(rafPendiente !== null \|\| !instancias\.length\) return;/);
   });
 
   it('se recolocan cuando el mueble se aplana', () => {

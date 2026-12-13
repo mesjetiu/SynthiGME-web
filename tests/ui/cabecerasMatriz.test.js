@@ -1,0 +1,326 @@
+/**
+ * Cabeceras fijas de las matrices 5 y 6 y luz de fila y columna
+ * (ui/cabecerasMatriz.js; design/cabeceras-matrices/ESTUDIO.md).
+ *
+ * - los bordes de las franjas son los de las líneas del fondo (panel5_bg.svg y panel6_bg.svg)
+ * - las franjas se quedan en el borde visible, sin bajar de su sitio ni salirse de la matriz
+ * - el modo se guarda, avisa, carga el fondo solo al ponerse y se quita con el botón
+ * - la luz cae en la celda del pin (LargeMatrix.celdaEnPanel) y sigue a la sonda
+ * - los enganches: render de la vista general, escala de la PiP y menú contextual
+ * La prueba en el navegador de verdad está en design/cabeceras-matrices/probar_cabeceras.mjs.
+ */
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { pretendToBeVisual: true });
+global.window = dom.window;
+global.document = dom.window.document;
+global.CustomEvent = dom.window.CustomEvent;
+global.HTMLElement = dom.window.HTMLElement;
+global.MutationObserver = dom.window.MutationObserver;
+global.getComputedStyle = dom.window.getComputedStyle;
+global.requestAnimationFrame = (fn) => setTimeout(fn, 0);
+global.cancelAnimationFrame = (id) => clearTimeout(id);
+global.localStorage = {
+  _data: {},
+  getItem(key) { return this._data[key] ?? null; },
+  setItem(key, value) { this._data[key] = String(value); },
+  removeItem(key) { delete this._data[key]; },
+  clear() { this._data = {}; }
+};
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const leer = (r) => readFileSync(path.join(RAIZ, r), 'utf8');
+
+const {
+  BORDES_FONDO_MM, PANEL_PX, FONDO_MM, geometriaCabeceras, visibleEnPanel, desplazamientoCabeceras,
+  tamBoton, CabecerasMatriz, getCabecerasFijas, setCabecerasFijas, toggleCabecerasFijas,
+  iniciarCabecerasMatrices, _reiniciarCabecerasParaTests
+} = await import('../../src/assets/js/ui/cabecerasMatriz.js');
+const { LargeMatrix } = await import('../../src/assets/js/ui/largeMatrix.js');
+
+const CLAVE = 'synthigme-cabeceras-fijas';
+const tic = () => new Promise((r) => setTimeout(r, 5));
+
+/** Líneas horizontales (y, x0, x1, trazo) y verticales (x, trazo) del fondo. */
+function lineasDelFondo(n) {
+  const svg = leer(`src/assets/panels/panel${n}_bg.svg`);
+  const trazos = {};
+  for (const [, cls, cuerpo] of svg.matchAll(/\.(p\dc\d+)\{([^}]*)\}/g)) {
+    const m = cuerpo.match(/stroke-width:([\d.]+)/);
+    if (m) trazos[cls] = Number(m[1]);
+  }
+  const h = [...svg.matchAll(/class="(p\dc\d+)" d="M([\d.]+) ([\d.]+) H([\d.]+)"/g)]
+    // Hay líneas trazadas de derecha a izquierda: x0 es siempre el extremo izquierdo
+    .map(([, cls, a, y, b]) => ({ y: +y, x0: Math.min(+a, +b), x1: Math.max(+a, +b), trazo: trazos[cls] }));
+  const v = [...svg.matchAll(/class="(p\dc\d+)" d="M([\d.]+) ([\d.]+) V([\d.-]+)"/g)]
+    .map(([, cls, x]) => ({ x: +x, trazo: trazos[cls] }));
+  return { h, v };
+}
+
+describe('Cabeceras: los bordes de las franjas, sobre el fondo', () => {
+  for (const n of [5, 6]) {
+    it(`panel ${n}: cada borde es el canto exterior de su línea`, () => {
+      const { h, v } = lineasDelFondo(n);
+      const cerca = (a, b) => Math.abs(a - b) < 0.02;
+      // Bajo los números de columna: la horizontal que cruza todo el panel
+      const arriba = h.find((l) => cerca(l.y + l.trazo / 2, BORDES_FONDO_MM.arriba));
+      assert.ok(arriba && arriba.x0 < 1 && arriba.x1 > 195, 'línea bajo los números de columna');
+      const abajo = h.find((l) => cerca(l.y + l.trazo / 2, BORDES_FONDO_MM.abajo));
+      assert.ok(abajo, 'línea que cierra la última fila');
+      assert.ok(cerca(abajo.x1 + 0.13, BORDES_FONDO_MM.derecha), 'las filas acaban donde la franja de arriba');
+      // Tras los números de fila: la primera vertical de la rejilla
+      const izquierda = v.find((l) => cerca(l.x + l.trazo / 2, BORDES_FONDO_MM.izquierda));
+      assert.ok(izquierda, 'vertical tras los números de fila');
+    });
+  }
+
+  it('en px del panel: el panel mide 760 y el fondo 210 mm', () => {
+    assert.equal(PANEL_PX, 760);
+    assert.equal(FONDO_MM, 210);
+    const g = geometriaCabeceras();
+    assert.ok(Math.abs(g.arriba.h - 86.93) < 0.05, `alto de la franja de arriba: ${g.arriba.h}`);
+    assert.ok(Math.abs(g.izquierda.w - 88.93) < 0.05, `ancho de la franja izquierda: ${g.izquierda.w}`);
+    assert.deepEqual(g.esquina, { x: 0, y: 0, w: g.izquierda.w, h: g.arriba.h });
+    assert.equal(g.arriba.x, g.izquierda.w);
+    assert.equal(g.izquierda.y, g.arriba.h);
+  });
+
+  it('la rejilla de pines empieza donde acaban las franjas (marco del blueprint)', () => {
+    // Panel 5: marco 12,72 + (779,66 − 628,3)/2 ≈ 88,4 a la izquierda y 85,9 arriba
+    const g = geometriaCabeceras();
+    const m = new LargeMatrix(null, { rows: 63, cols: 69, box: { x: 12.71875, y: 85.578125, w: 779.65625, h: 609.640625 } });
+    m._anchoTabla = 69 * 11.296875;
+    m._escalaTabla = 0.999 * 609.640625 / 756;
+    const c = m.celdaEnPanel(0, 0);
+    assert.ok(Math.abs(c.x - g.izquierda.w) < 1, `primera columna en x ${c.x}`);
+    assert.ok(Math.abs(c.y - g.arriba.h) < 1.5, `primera fila en y ${c.y}`);
+    const u = m.celdaEnPanel(62, 68);
+    assert.ok(Math.abs(u.y + u.h - (g.izquierda.y + g.izquierda.h)) < 1.5, 'la última fila acaba con la franja izquierda');
+  });
+});
+
+describe('Cabeceras: dónde se quedan', () => {
+  const geo = geometriaCabeceras();
+
+  it('con el panel entero a la vista, en su sitio', () => {
+    assert.deepEqual(desplazamientoCabeceras({ left: -50, top: -20 }, geo), { tx: 0, ty: 0 });
+    assert.deepEqual(desplazamientoCabeceras(null, geo), { tx: 0, ty: 0 });
+  });
+
+  it('salido por arriba y por la izquierda, pegadas al borde visible', () => {
+    assert.deepEqual(desplazamientoCabeceras({ left: 120, top: 300 }, geo), { tx: 120, ty: 300 });
+  });
+
+  it('nunca fuera de la matriz', () => {
+    const { tx, ty } = desplazamientoCabeceras({ left: 5000, top: 5000 }, geo);
+    assert.equal(tx, geo.maxX);
+    assert.equal(ty, geo.maxY);
+    assert.ok(Math.abs(ty + geo.arriba.h - (geo.izquierda.y + geo.izquierda.h)) < 1e-9);
+  });
+
+  it('lo visible, en px del panel, con la escala de la pantalla', () => {
+    const v = visibleEnPanel({ left: -1520, top: -760, width: 3040 }, { left: 0, top: 40 });
+    assert.equal(v.escala, 4);
+    assert.equal(v.left, 380);
+    assert.equal(v.top, 200);
+    assert.equal(visibleEnPanel({ left: 0, top: 0, width: 0 }, { left: 0, top: 0 }), null);
+  });
+
+  it('el botón mide unos 28 px en pantalla, entre 8 y 22 px del panel', () => {
+    assert.equal(tamBoton(1), 22);
+    assert.equal(tamBoton(2), 14);
+    assert.equal(tamBoton(4), 8);
+    assert.equal(tamBoton(0.3), 22);
+    assert.equal(tamBoton(0), 14);
+  });
+});
+
+describe('Cabeceras: las franjas en el panel', () => {
+  let panel, matriz, c;
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="panel-5" class="panel"></div>';
+    panel = document.getElementById('panel-5');
+    matriz = { celdaEnPanel: (r, col) => ({ x: 100 + col * 9, y: 90 + r * 10, w: 9, h: 10 }) };
+    c = new CabecerasMatriz({ panel, matriz, urlFondo: './fondo.svg',
+      textos: () => ({ activar: 'Fijar', desactivar: 'Soltar' }) });
+  });
+
+  it('tres ventanas al fondo, cada una con su trozo, y sin cargarlo hasta poner el modo', () => {
+    const host = panel.querySelector(':scope > .matriz-cabeceras');
+    assert.ok(host);
+    const g = geometriaCabeceras();
+    for (const nombre of ['arriba', 'izquierda', 'esquina']) {
+      const f = host.querySelector(`.matriz-cabecera--${nombre}`);
+      assert.equal(f.style.left, `${g[nombre].x}px`);
+      assert.equal(f.style.height, `${g[nombre].h}px`);
+      const img = f.querySelector('img');
+      assert.equal(img.style.left, `${-g[nombre].x}px`);
+      assert.equal(img.getAttribute('src'), null);
+    }
+    c.setFijas(true);
+    for (const img of host.querySelectorAll('img')) assert.equal(img.getAttribute('src'), './fondo.svg');
+    assert.ok(host.classList.contains('is-fijas'));
+  });
+
+  it('se mueven solo con transform: la de arriba en vertical, la izquierda en horizontal, la esquina en las dos', () => {
+    c.setFijas(true);
+    assert.equal(c.colocar(30, 200), true);
+    assert.equal(c.franjas.arriba.franja.style.transform, 'translate(0, 200px)');
+    assert.equal(c.franjas.izquierda.franja.style.transform, 'translate(30px, 0)');
+    assert.equal(c.franjas.esquina.franja.style.transform, 'translate(30px, 200px)');
+    assert.ok(c.franjas.arriba.franja.classList.contains('is-despegada'));
+    assert.equal(c.colocar(30, 200), false, 'sin cambios, no se toca nada');
+    c.setFijas(false);
+    assert.equal(c.franjas.arriba.franja.style.transform, '');
+    assert.equal(c.franjas.esquina.franja.style.transform, '');
+  });
+
+  it('la luz cae en la columna y la fila del pin, dentro de cada franja', () => {
+    const g = geometriaCabeceras();
+    c.iluminar({ r: 3, c: 5 });
+    assert.ok(c.host.classList.contains('is-iluminada'));
+    assert.equal(c.luzColumna.style.left, `${145 - g.arriba.x}px`);
+    assert.equal(c.luzColumna.style.width, '9px');
+    assert.equal(c.luzFila.style.top, `${120 - g.izquierda.y}px`);
+    assert.equal(c.luzFila.style.height, '10px');
+    assert.ok(c.franjas.arriba.franja.contains(c.luzColumna));
+    assert.ok(c.franjas.izquierda.franja.contains(c.luzFila));
+    c.iluminar(null);
+    assert.ok(!c.host.classList.contains('is-iluminada'));
+  });
+
+  it('el botón dice lo que hará, no deja arrastrar la vista y avisa al pulsarlo', () => {
+    let pulsado = 0;
+    document.body.innerHTML = '<div id="panel-6"></div>';
+    const otra = new CabecerasMatriz({ panel: document.getElementById('panel-6'), matriz, urlFondo: 'x.svg',
+      alPulsarBoton: () => pulsado++, textos: () => ({ activar: 'Fijar', desactivar: 'Soltar' }) });
+    assert.equal(otra.boton.getAttribute('aria-label'), 'Fijar');
+    assert.equal(otra.boton.dataset.preventPan, 'true');
+    otra.setFijas(true);
+    assert.equal(otra.boton.getAttribute('aria-label'), 'Soltar');
+    assert.equal(otra.boton.getAttribute('aria-pressed'), 'true');
+    otra.boton.click();
+    assert.equal(pulsado, 1);
+  });
+
+  it('sin el modo, actualizar no mueve nada; en la vista general sin zoom ni PiP, tampoco', () => {
+    assert.equal(c.actualizar(), false);
+    c.setFijas(true);
+    c.colocar(10, 10);
+    document.body.classList.remove('modo-zoom');
+    assert.equal(c.actualizar(), true);
+    assert.equal(c.tx, 0);
+    assert.equal(c.ty, 0);
+  });
+});
+
+describe('Cabeceras: el modo, para todas las matrices', () => {
+  beforeEach(() => {
+    _reiniciarCabecerasParaTests();
+    localStorage.clear();
+    document.body.innerHTML = '<div id="panel-5"></div><div id="panel-6"></div>';
+  });
+
+  it('apagado por defecto; se guarda y avisa al cambiar', () => {
+    assert.equal(getCabecerasFijas(), false);
+    const avisos = [];
+    document.addEventListener('synth:cabecerasFijasChange', (e) => avisos.push(e.detail.fijas));
+    setCabecerasFijas(true);
+    assert.equal(localStorage.getItem(CLAVE), 'true');
+    toggleCabecerasFijas();
+    assert.equal(localStorage.getItem(CLAVE), 'false');
+    assert.deepEqual(avisos.slice(-2), [true, false]);
+  });
+
+  it('al montar, las dos matrices toman el modo guardado y la luz sigue a la sonda', async () => {
+    localStorage.setItem(CLAVE, 'true');
+    const m5 = { celdaEnPanel: () => ({ x: 100, y: 100, w: 9, h: 10 }) };
+    const m6 = { celdaEnPanel: () => ({ x: 100, y: 100, w: 9, h: 10 }) };
+    const [c5, c6] = iniciarCabecerasMatrices([
+      { panel: document.getElementById('panel-5'), matriz: m5, urlFondo: 'a.svg' },
+      { panel: document.getElementById('panel-6'), matriz: m6, urlFondo: 'b.svg' }
+    ]);
+    assert.ok(c5.fijas && c6.fijas);
+    m5.alCambiarSonda({ r: 1, c: 2 });
+    assert.ok(c5.host.classList.contains('is-iluminada'));
+    assert.ok(!c6.host.classList.contains('is-iluminada'));
+    m5.alCambiarSonda(null);
+    assert.ok(!c5.host.classList.contains('is-iluminada'));
+    // El botón de una matriz cambia el modo de las dos
+    c6.boton.click();
+    assert.ok(!c5.fijas && !c6.fijas);
+    await tic();
+  });
+});
+
+describe('Cabeceras: LargeMatrix avisa del pin bajo el puntero', () => {
+  it('alCambiarSonda recibe la fila y la columna, y null al salir', () => {
+    document.body.innerHTML = '';
+    const cont = document.createElement('div');
+    cont.className = 'matrix-container';
+    const table = document.createElement('table');
+    cont.appendChild(table);
+    document.body.appendChild(cont);
+    const m = new LargeMatrix(table, { rows: 4, cols: 4, box: { x: 0, y: 0, w: 48, h: 48 },
+      sourceMap: new Map([[0, {}], [1, {}], [2, {}], [3, {}]]), destMap: new Map([[0, {}], [1, {}], [2, {}], [3, {}]]) });
+    m.build();
+    const vistos = [];
+    m.alCambiarSonda = (pin) => vistos.push(pin);
+    m._ponerSonda(m.getPinElement(2, 3));
+    m._ponerSonda(null);
+    assert.deepEqual(vistos, [{ r: 2, c: 3 }, null]);
+  });
+
+  it('celdaEnPanel: null sin escala o fuera de la rejilla', () => {
+    const m = new LargeMatrix(null, { rows: 4, cols: 4, box: { x: 0, y: 0, w: 48, h: 48 } });
+    assert.equal(m.celdaEnPanel(0, 0), null);
+    m._escalaTabla = 1;
+    m._anchoTabla = 48;
+    assert.deepEqual(m.celdaEnPanel(1, 2), { x: 24, y: 12, w: 12, h: 12 });
+    assert.equal(m.celdaEnPanel(4, 0), null);
+  });
+});
+
+describe('Cabeceras: los enganches', () => {
+  it('la vista general las recoloca al dibujarse (modo zoom)', () => {
+    const nav = leer('src/assets/js/navigation/viewportNavigation.js');
+    assert.match(nav, /import \{ actualizarCabeceras \} from '\.\.\/ui\/cabecerasMatriz\.js';/);
+    const i = nav.indexOf('window.__synthViewTransform = { scale, offsetX, offsetY };');
+    assert.ok(i > 0);
+    assert.match(nav.slice(i, i + 200), /actualizarCabeceras\(\);/);
+  });
+
+  it('la PiP las recoloca al cambiar de escala y al moverse con el teclado', () => {
+    const pip = leer('src/assets/js/ui/pipManager.js');
+    const i = pip.indexOf('function updatePipScale(');
+    const cuerpo = pip.slice(i, pip.indexOf('\n}\n', i));
+    assert.match(cuerpo, /actualizarCabeceras\(\);/);
+    const j = pip.indexOf('window.__synthPanFocusedPip =');
+    assert.match(pip.slice(j, j + 1200), /actualizarCabeceras\(\);/);
+  });
+
+  it('el menú contextual de los paneles 5 y 6 pone y quita el modo', () => {
+    const menu = leer('src/assets/js/ui/contextMenuManager.js');
+    assert.match(menu, /PANELES_CON_CABECERAS = new Set\(\['panel-5', 'panel-6'\]\)/);
+    assert.match(menu, /getCabecerasFijas\(\) \? t\('matrix\.headers\.unfix'\) : t\('matrix\.headers\.fix'\)/);
+    assert.match(menu, /toggleCabecerasFijas\(\)/);
+  });
+
+  it('se montan en las dos matrices con el fondo de su panel', () => {
+    const asm = leer('src/assets/js/panelAssembler.js');
+    assert.match(asm, /panel: document\.getElementById\('panel-5'\), matriz: app\.largeMatrixAudio, urlFondo: '\.\/assets\/panels\/panel5_bg\.svg'/);
+    assert.match(asm, /panel: document\.getElementById\('panel-6'\), matriz: app\.largeMatrixControl, urlFondo: '\.\/assets\/panels\/panel6_bg\.svg'/);
+  });
+
+  it('CSS: fuera de la regla que hace relativos los hijos del panel; opacas y tocables solo con el modo', () => {
+    const css = leer('src/assets/css/main.css');
+    assert.match(css, /#panel-5 > :not\(\.panel-inline-bg\)[^{]*:not\(\.matriz-cabeceras\)/);
+    assert.match(css, /\.matriz-cabeceras \{[^}]*position: absolute;[^}]*pointer-events: none;/);
+    assert.match(css, /\.matriz-cabeceras\.is-fijas \.matriz-cabecera \{[^}]*background-color: var\(--synthi-bg-color\);[^}]*pointer-events: auto;/);
+  });
+});

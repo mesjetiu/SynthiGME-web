@@ -8,6 +8,7 @@ import { perfMonitor } from '../utils/perfMonitor.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
 import { isVistaMueble, isModoZoom, getInclinacionEfectiva } from '../utils/muebleState.js';
 import { calcularMueble } from '../utils/muebleGeometry.js';
+import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 
 /**
  * Inicializa el sistema de navegación del viewport.
@@ -689,6 +690,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
       }
       activeZoom = effectiveZoom;
       window.__synthViewTransform = { scale, offsetX, offsetY };
+      // Las cabeceras fijas de las matrices siguen a la vista (modo zoom)
+      actualizarCabeceras();
     }
 
     if (isCoarsePointer) {

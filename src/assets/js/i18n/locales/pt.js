@@ -445,6 +445,8 @@ export default {
   "panel.audioMatrix": "Matriz de áudio",
   "panel.controlMatrix": "Matriz de controle",
   "panel.output": "Saída",
+  "matrix.headers.fix": "Fixar cabeçalhos da matriz",
+  "matrix.headers.unfix": "Soltar cabeçalhos da matriz",
   "contextMenu.resetPanel": "Redefinir painel",
   "contextMenu.resetModule": "Redefinir {name}",
   "contextMenu.resetControl": "Redefinir {name}",

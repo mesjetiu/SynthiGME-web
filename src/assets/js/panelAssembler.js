@@ -37,6 +37,8 @@ import { OscilloscopeDisplay }          from './ui/oscilloscopeDisplay.js';
 import { ModuleFrame }                  from './ui/moduleFrame.js';
 import { Toggle }                       from './ui/toggle.js';
 import { Knob }                         from './ui/knob.js';
+import { iniciarCabecerasMatrices }     from './ui/cabecerasMatriz.js';
+import { t }                            from './i18n/index.js';
 import { createKnob }                   from './ui/knobFactory.js';
 import { applyBox, boxCss, requireBox, createControlsLayer, placeAtCenter } from './utils/panelBox.js';
 import { faderVars, sequencerPlacement, placeInModule } from './utils/panel7Geometry.js';
@@ -3221,6 +3223,15 @@ export function buildLargeMatrices(app) {
 
     app.largeMatrixAudio.build();
     app.largeMatrixControl.build();
+
+    // Cabeceras fijas y luz de fila y columna (ui/cabecerasMatriz.js): las
+    // franjas son ventanas al fondo de cada panel, el mismo que pone app.js.
+    iniciarCabecerasMatrices([
+      { panel: document.getElementById('panel-5'), matriz: app.largeMatrixAudio, urlFondo: './assets/panels/panel5_bg.svg' },
+      { panel: document.getElementById('panel-6'), matriz: app.largeMatrixControl, urlFondo: './assets/panels/panel6_bg.svg' }
+    ], {
+      textos: () => ({ activar: t('matrix.headers.fix'), desactivar: t('matrix.headers.unfix') })
+    });
     
     // ─────────────────────────────────────────────────────────────────────────
     // PIN CONTEXT DETECTION

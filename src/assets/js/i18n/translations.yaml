@@ -4047,6 +4047,24 @@ panel.output:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 # {name} se reemplaza dinámicamente por el nombre del panel/módulo/control
+matrix.headers.fix:
+  en: Pin matrix headers
+  es: Fijar cabeceras de la matriz
+  fr: Figer les en-têtes de la matrice
+  de: Matrix-Kopfzeilen fixieren
+  it: Blocca le intestazioni della matrice
+  pt: Fixar cabeçalhos da matriz
+  cs: Ukotvit záhlaví matice
+
+matrix.headers.unfix:
+  en: Unpin matrix headers
+  es: Soltar cabeceras de la matriz
+  fr: Libérer les en-têtes de la matrice
+  de: Matrix-Kopfzeilen lösen
+  it: Sblocca le intestazioni della matrice
+  pt: Soltar cabeçalhos da matriz
+  cs: Uvolnit záhlaví matice
+
 contextMenu.resetPanel:
   en: "Reset panel"
   es: "Reiniciar panel"

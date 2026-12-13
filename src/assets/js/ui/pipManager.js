@@ -11,6 +11,7 @@ import { hideAllTooltips } from './tooltipManager.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
 import { isVistaMueble, inclinacionDePanel } from '../utils/muebleState.js';
 import { tamanoDesplegado } from '../utils/muebleGeometry.js';
+import { actualizarCabeceras } from './cabecerasMatriz.js';
 
 const log = createLogger('PipManager');
 
@@ -2091,6 +2092,7 @@ export function initPipManager() {
     state.y = clampedPosition.y;
     state.pipContainer.style.left = `${state.x}px`;
     state.pipContainer.style.top = `${state.y}px`;
+    actualizarCabeceras();
     schedulePipStateSave();
     return true;
   };
@@ -3727,6 +3729,8 @@ function updatePipScale(panelId, newScale, persist = true) {
   panelEl.style.zoom = effectiveZoom > 1 ? String(effectiveZoom) : '';
   panelEl.style.transform = `scale(${visualScale})`;
   panelEl.style.transformOrigin = '0 0';
+  // Las cabeceras fijas de las matrices siguen a la escala de la PiP
+  actualizarCabeceras();
   
   // Guardar estado después de cambiar zoom
   if (persist) {

@@ -94,6 +94,8 @@ export const STORAGE_KEYS = {
   
   // Visualización de matriz
   SHOW_INACTIVE_PINS: `${STORAGE_PREFIX}show-inactive-pins`,
+  // Cabeceras fijas de las matrices 5 y 6 (ui/cabecerasMatriz.js)
+  CABECERAS_FIJAS: `${STORAGE_PREFIX}cabeceras-fijas`,
   
   // Modo de renderizado: 'auto' (detectar GPU), 'quality' (máxima calidad), 'performance' (CPU-friendly)
   RENDER_MODE: `${STORAGE_PREFIX}render-mode`,

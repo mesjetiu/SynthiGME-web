@@ -755,8 +755,8 @@ html:-webkit-full-screen #viewportOuter {
   user-select: none;
 }
 
-#panel-5 > :not(.panel-inline-bg):not(.panel-build-version):not(.panel-shortcut-badge):not(.panel-zoom-btn):not(.panel-note),
-#panel-6 > :not(.panel-inline-bg):not(.panel-build-version):not(.panel-shortcut-badge):not(.panel-zoom-btn):not(.panel-note) {
+#panel-5 > :not(.panel-inline-bg):not(.panel-build-version):not(.panel-shortcut-badge):not(.panel-zoom-btn):not(.panel-note):not(.matriz-cabeceras),
+#panel-6 > :not(.panel-inline-bg):not(.panel-build-version):not(.panel-shortcut-badge):not(.panel-zoom-btn):not(.panel-note):not(.matriz-cabeceras) {
   position: relative;
   z-index: 1;
 }
@@ -2707,6 +2707,131 @@ body.render-performance .panel-inline-bg {
   touch-action: pan-x pan-y pinch-zoom;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* ─── Cabeceras fijas de las matrices y luz de fila y columna ───────────────
+   ui/cabecerasMatriz.js. Tres ventanas al fondo del panel (arriba, izquierda
+   y esquina), que se mueven solo con transform para quedarse en el borde
+   visible. Sin el modo son transparentes y no reciben el puntero: solo se ve
+   la luz sobre los rótulos del fondo. Con el modo, opacas, y tapan los pines
+   que quedan debajo (el precio del modo). */
+.matriz-cabeceras {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.matriz-cabecera {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.matriz-cabecera__fondo {
+  position: absolute;
+  width: var(--panel-width);
+  height: var(--panel-width);
+  max-width: none;
+  display: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.matriz-cabeceras.is-fijas .matriz-cabecera {
+  background-color: var(--synthi-bg-color);
+  pointer-events: auto;
+}
+
+.matriz-cabeceras.is-fijas .matriz-cabecera__fondo {
+  display: block;
+}
+
+/* La esquina, sobre las otras dos (tapa su cruce) */
+.matriz-cabecera--esquina {
+  z-index: 1;
+}
+
+/* Despegada del sitio: una sombra la separa de los pines */
+.matriz-cabeceras.is-fijas .matriz-cabecera--arriba.is-despegada {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.matriz-cabeceras.is-fijas .matriz-cabecera--izquierda.is-despegada {
+  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.35);
+}
+
+.matriz-cabeceras.is-fijas .matriz-cabecera--esquina {
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* La luz: la columna del pin en la franja de arriba, su fila en la izquierda */
+.matriz-cabecera__luz {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  background: rgba(255, 166, 0, 0.38);
+  mix-blend-mode: multiply;
+}
+
+.matriz-cabecera__luz--columna {
+  top: 0;
+  bottom: 0;
+}
+
+.matriz-cabecera__luz--fila {
+  left: 0;
+  right: 0;
+}
+
+.matriz-cabeceras.is-iluminada .matriz-cabecera__luz {
+  display: block;
+}
+
+/* El botón del modo, en la esquina de arriba a la izquierda */
+.matriz-cabeceras__boton {
+  /* El lado lo ajusta ui/cabecerasMatriz.js con el zoom (unos 28 px en pantalla) */
+  --lado: var(--matriz-cabeceras-boton, 14px);
+  position: absolute;
+  left: calc(var(--lado) * 0.3);
+  top: calc(var(--lado) * 0.3);
+  width: var(--lado);
+  height: var(--lado);
+  box-sizing: border-box;
+  padding: calc(var(--lado) * 0.08);
+  border: none;
+  line-height: 0;
+  border-radius: calc(var(--lado) * 0.2);
+  background: rgba(255, 255, 255, 0.55);
+  color: #555;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.6;
+  touch-action: manipulation;
+}
+
+.matriz-cabeceras__boton svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.matriz-cabeceras__boton:hover,
+.matriz-cabeceras__boton:focus-visible {
+  opacity: 1;
+}
+
+.matriz-cabeceras__boton-relleno {
+  opacity: 0;
+}
+
+.matriz-cabeceras.is-fijas .matriz-cabeceras__boton {
+  color: #b36b00;
+  opacity: 0.9;
+}
+
+.matriz-cabeceras.is-fijas .matriz-cabeceras__boton-relleno {
+  opacity: 0.6;
 }
 
 /* Panel 3: SGME Oscillators layout scaffold */

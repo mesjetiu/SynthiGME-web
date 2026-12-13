@@ -445,6 +445,8 @@ export default {
   "panel.audioMatrix": "Zvuková matice",
   "panel.controlMatrix": "Řídící matice",
   "panel.output": "Výstup",
+  "matrix.headers.fix": "Ukotvit záhlaví matice",
+  "matrix.headers.unfix": "Uvolnit záhlaví matice",
   "contextMenu.resetPanel": "Resetovat panel",
   "contextMenu.resetModule": "Resetovat {name}",
   "contextMenu.resetControl": "Resetovat {name}",

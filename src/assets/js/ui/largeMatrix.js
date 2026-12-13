@@ -227,6 +227,8 @@ export class LargeMatrix {
     this._barridoPendiente = false;
     this._showInactive = false;
     this._anchoTabla = 0;
+    // Escala de la tabla en su marco (resizeToFit), para celdaEnPanel.
+    this._escalaTabla = 0;
 
     // Configuración de colores de pines
     this.panelId = panelId;
@@ -592,6 +594,30 @@ export class LargeMatrix {
     if (this._sonda === btn) return;
     this._sonda = btn;
     this._programarBarrido();
+    // Quien siga el pin bajo el puntero (la luz de las cabeceras, ui/cabecerasMatriz.js).
+    if (typeof this.alCambiarSonda === 'function') {
+      this.alCambiarSonda(btn ? { r: Number(btn.dataset.row), c: Number(btn.dataset.col) } : null);
+    }
+  }
+
+  /**
+   * La caja de la celda (fila, columna) en px del panel: el marco (su caja),
+   * la tabla centrada en él y escalada (resizeToFit). Null si no se puede
+   * saber aún (sin caja o sin escala).
+   * @param {number} r
+   * @param {number} c
+   * @returns {{x:number, y:number, w:number, h:number}|null}
+   */
+  celdaEnPanel(r, c) {
+    if (!this.box || !(this._escalaTabla > 0)) return null;
+    if (!Number.isInteger(r) || !Number.isInteger(c)) return null;
+    if (r < 0 || c < 0 || r >= this.rows || c >= this.cols) return null;
+    const s = this._escalaTabla;
+    const { pasoX, ancho } = this._posiciones();
+    const alto = this.rows * CELL_PX;
+    const x0 = this.box.x + this.box.w / 2 - (ancho * s) / 2;
+    const y0 = this.box.y + this.box.h / 2 - (alto * s) / 2;
+    return { x: x0 + c * pasoX * s, y: y0 + r * CELL_PX * s, w: pasoX * s, h: CELL_PX * s };
   }
 
   /**
@@ -964,6 +990,7 @@ export class LargeMatrix {
       const fitScale = Math.min(widthScale, heightScale);
       const scale = fitScale < 1 ? fitScale * EPS_SCALE : 1;
 
+      this._escalaTabla = scale;
       table.style.transformOrigin = 'center center';
       table.style.transform = `scale(${scale})`;
     });

@@ -17,6 +17,7 @@ import { t } from '../i18n/index.js';
 import { createNote, pasteNoteFromClipboard, hasNoteInClipboard } from './panelNotes.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
+import { getCabecerasFijas, toggleCabecerasFijas } from './cabecerasMatriz.js';
 
 const log = createLogger('ContextMenu');
 
@@ -72,6 +73,14 @@ const ICON_FIT = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" st
   <path d="M10 4v16"/>
   <path d="M4 10h16"/>
 </svg>`;
+
+const ICON_CABECERAS = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+  <rect x="3" y="3" width="18" height="18" rx="2"/>
+  <path d="M3 9h18M9 3v18"/>
+</svg>`;
+
+/** Paneles con matriz grande: tienen el modo de cabeceras fijas (ui/cabecerasMatriz.js). */
+const PANELES_CON_CABECERAS = new Set(['panel-5', 'panel-6']);
 
 const ICON_RESET = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
   <path d="M3 12a9 9 0 1 1 3 6.74"/>
@@ -345,6 +354,16 @@ export function showContextMenu({ x, y, panelId, isPipped, target, onDetach, onA
     ));
   }
   
+  // ── Matrices: cabeceras fijas (activar / desactivar) ──
+  if (PANELES_CON_CABECERAS.has(panelId)) {
+    menu.appendChild(createSeparator());
+    menu.appendChild(createMenuItem(
+      ICON_CABECERAS,
+      getCabecerasFijas() ? t('matrix.headers.unfix') : t('matrix.headers.fix'),
+      () => { hideContextMenu(); toggleCabecerasFijas(); }
+    ));
+  }
+
   // ── Separador ──
   menu.appendChild(createSeparator());
   

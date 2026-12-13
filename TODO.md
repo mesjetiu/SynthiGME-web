@@ -3,6 +3,34 @@
 > Qué le falta al **instrumento** para estar completo (módulos ausentes, huecos
 > de las matrices, fidelidad contra los manuales): `QUE-FALTA.md`.
 
+## Tablet (Chrome, web publicada): lo que vio Carlos el 13-dic-2026
+
+#### Por hacer, en este orden
+
+- [ ] **Las matrices casi no responden al toque.** Tocar un nodo a menudo no
+  hace nada; alguno se conecta, pero casi nunca. Sin investigar aún. Por dónde
+  empezar: `ui/largeMatrix.js` (matriz ligera: `escucharPunteroGlobal`, que
+  escucha `pointerdown` en captura de `window`, `_celdaEn(x, y, tactil)` con la
+  celda entera en táctil, la pulsación larga de 500 ms) y cómo compite con los
+  gestos de la PiP (arrastrar, zoom con dos dedos) y con el resaltado de flujo
+  (`ui/signalFlowHighlighter.js`, que escucha `click` en captura). Reproducir
+  con Playwright y un táctil emulado (`devices['Galaxy Tab S4 landscape']`,
+  como `design/mueble/probar_resaltado.mjs`), en una PiP del panel 5 y 6.
+- [ ] **Se queda fija en pantalla una etiqueta verde «1.1x».** Es el indicador
+  de velocidad progresiva de las perillas (`ui/knob.js`,
+  `_setModifierVisual('progressive')`, `.knob-mod-badge.is-fast`). Va colgado
+  de `document.body` en `position: fixed`, así que se queda aunque se cierre
+  la ventana. Solo se apaga en el `end` del arrastre (`pointerup` y
+  `pointercancel` sobre la perilla). Sospecha: en táctil el arrastre termina
+  sin que ese evento llegue a la perilla, por ejemplo con un segundo dedo, al
+  hacer zoom, al desplegar o guardar la PiP con el dedo aún puesto o al perder
+  la captura del puntero. Así el estado se queda en `progressive`. Le ha pasado
+  más de una vez, también en un ensayo. Arreglo probable: terminar también en
+  `lostpointercapture`, y apagar el indicador si la perilla sale del documento
+  o su PiP se cierra. Fijarlo con un test.
+
+---
+
 ## Octave Filter Bank (placa PC-22, D100-22C1)
 
 #### ✅ COMPLETADO

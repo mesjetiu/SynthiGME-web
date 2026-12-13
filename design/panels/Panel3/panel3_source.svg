@@ -27,7 +27,7 @@
 <g id="p3-menos"><rect x="-23.765" y="30" width="5.85" height="1" style="fill:#28170b"/></g>
 <g id="p3-mas"><rect x="20" y="30" width="4.6" height="1" style="fill:#28170b"/><rect x="21.8" y="28.2" width="1" height="4.6" style="fill:#28170b"/></g>
 </defs>
-<g inkscape:groupmode="layer" id="p3-capa-marcos" inkscape:label="Marcos">
+<g inkscape:groupmode="layer" transform="matrix(1 0 0 0.982 0 17.24)" id="p3-capa-marcos" inkscape:label="Marcos">
 <path d="M 4.9,19.15 L 754.6,19.15" style="fill:none;stroke:#000000;stroke-width:1.2;stroke-linecap:butt"/>
 <path d="M 4.9,122.45 L 754.6,122.45" style="fill:none;stroke:#000000;stroke-width:1.2;stroke-linecap:butt"/>
 <path d="M 4.9,225.75 L 754.6,225.75" style="fill:none;stroke:#000000;stroke-width:1.2;stroke-linecap:butt"/>
@@ -44,7 +44,7 @@
 <path d="M 344.19,734.85 L 754,734.85" style="fill:none;stroke:#000000;stroke-width:1.2;stroke-linecap:butt"/>
 <path d="M 510.6,734.85 L 510.6,746" style="fill:none;stroke:#000000;stroke-width:1.2;stroke-linecap:butt"/>
 </g>
-<g inkscape:groupmode="layer" id="p3-capa-osciladores" inkscape:label="Osciladores">
+<g inkscape:groupmode="layer" transform="matrix(1 0 0 0.982 0 17.24)" id="p3-capa-osciladores" inkscape:label="Osciladores">
 <use href="#p3-oscilador" transform="translate(32.57,92.95)" inkscape:label="oscilador 1"/>
 <mask id="p3-mascara-osc1" maskUnits="userSpaceOnUse"><rect x="183.92" y="26.88" width="85.41" height="6.87" style="fill:#ffffff"/><text x="190.63" y="32.67" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:0.074px;font-kerning:none;fill:#000000">OSCILLATOR</text><text x="254.494" y="32.67" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:0px;font-kerning:none;fill:#000000">1</text></mask><rect x="183.92" y="26.88" width="85.41" height="6.87" mask="url(#p3-mascara-osc1)" style="fill:#000000" inkscape:label="OSCILLATOR 1"/>
 <use href="#p3-oscilador" transform="translate(32.57,196.25)" inkscape:label="oscilador 2"/>
@@ -70,7 +70,7 @@
 <use href="#p3-oscilador" transform="translate(407.57,609.45)" inkscape:label="oscilador 12"/>
 <mask id="p3-mascara-osc12" maskUnits="userSpaceOnUse"><rect x="558.92" y="543.38" width="85.41" height="6.87" style="fill:#ffffff"/><text x="565.63" y="549.17" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:0.074px;font-kerning:none;fill:#000000">OSCILLATOR</text><text x="628.584" y="549.17" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:-2.285px;font-kerning:none;fill:#000000">12</text></mask><rect x="558.92" y="543.38" width="85.41" height="6.87" mask="url(#p3-mascara-osc12)" style="fill:#000000" inkscape:label="OSCILLATOR 12"/>
 </g>
-<g inkscape:groupmode="layer" id="p3-capa-barras" inkscape:label="Barras de abajo">
+<g inkscape:groupmode="layer" transform="matrix(1 0 0 0.982 0 17.24)" id="p3-capa-barras" inkscape:label="Barras de abajo">
 <mask id="p3-mascara-ruido1" maskUnits="userSpaceOnUse"><rect x="13.6" y="642.14" width="112.2" height="6.92" style="fill:#ffffff"/><text x="19.108" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:0.146px;font-kerning:none;fill:#000000">NOISE</text><text x="53.36" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:-0.175px;font-kerning:none;fill:#000000">GENERATOR</text><text x="115.344" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:0px;font-kerning:none;fill:#000000">1</text></mask><rect x="13.6" y="642.14" width="112.2" height="6.92" mask="url(#p3-mascara-ruido1)" style="fill:#000000" inkscape:label="NOISE GENERATOR 1"/>
 <mask id="p3-mascara-ruido2" maskUnits="userSpaceOnUse"><rect x="183.1" y="642.14" width="112.2" height="6.92" style="fill:#ffffff"/><text x="188.608" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:0.146px;font-kerning:none;fill:#000000">NOISE</text><text x="222.86" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:-0.175px;font-kerning:none;fill:#000000">GENERATOR</text><text x="285.207" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:0px;font-kerning:none;fill:#000000">2</text></mask><rect x="183.1" y="642.14" width="112.2" height="6.92" mask="url(#p3-mascara-ruido2)" style="fill:#000000" inkscape:label="NOISE GENERATOR 2"/>
 <mask id="p3-mascara-random" maskUnits="userSpaceOnUse"><rect x="352.6" y="642.14" width="210.4" height="6.92" style="fill:#ffffff"/><text x="357.948" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:-0.234px;font-kerning:none;fill:#000000">RANDOM</text><text x="405.75" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:-0.237px;font-kerning:none;fill:#000000">CONTROL</text><text x="454.585" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:-0.546px;font-kerning:none;fill:#000000">VOLTAGE</text><text x="501.25" y="647.98" style="font-family:'Microgramma D Extended';font-weight:bold;font-size:7.271px;letter-spacing:-0.174px;font-kerning:none;fill:#000000">GENERATOR</text></mask><rect x="352.6" y="642.14" width="210.4" height="6.92" mask="url(#p3-mascara-random)" style="fill:#000000" inkscape:label="RANDOM CONTROL VOLTAGE GENERATOR"/>
@@ -80,7 +80,7 @@
 <text x="604.164" y="741.55" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.673px;letter-spacing:0.812px;font-kerning:none;fill:#28170b">OUTPUT</text>
 <text x="634.426" y="741.55" style="font-family:'Microgramma D Extended';font-weight:500;font-size:3.673px;letter-spacing:1.011px;font-kerning:none;fill:#28170b">RANGE</text>
 </g>
-<g inkscape:groupmode="layer" id="p3-capa-fila" inkscape:label="Ruido y Random CV">
+<g inkscape:groupmode="layer" transform="matrix(1 0 0 0.982 0 17.24)" id="p3-capa-fila" inkscape:label="Ruido y Random CV">
 <use href="#p3-quesito-fila" transform="translate(52.75,699.6)" inkscape:label="n1.colour quesito"/>
 <use href="#p3-tri-fila" transform="translate(52.75,699.6)" inkscape:label="n1.colour ▼"/>
 <use href="#p3-rotulo-colour" transform="translate(52.75,699.6)" inkscape:label="n1.colour rótulo"/>

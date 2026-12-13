@@ -12,7 +12,11 @@
  *   MISMO dibujo, puesto con <use> en el mando 1 de cada uno más un
  *   desplazamiento común; los adornos de los nueve mandos de abajo, con <use>
  *   en el centro de cada mando. Si se mueven los mandos sin el dibujo, falla;
- * - los ▼ y los quesitos, con la forma medida en la foto.
+ * - los ▼ y los quesitos, con la forma medida en la foto;
+ * - se dibuja en lo medido y cada capa lleva la transformación a la placa
+ *   real, y' = Y0 + KY·y, la misma que P3 (utils/panelPlaca.js) para los
+ *   mandos («Paneles 3 y 4, línea a línea» en
+ *   module_research/mueble/pupitre-foto.md).
  *
  * Los centros de los mandos salen del blueprint (caja del slot) más la
  * posición del mando dentro de la caja según la geometría de la web
@@ -26,6 +30,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import panel3Blueprint from '../../src/assets/js/panelBlueprints/panel3.blueprint.js';
+import { P3 } from '../../src/assets/js/utils/panelPlaca.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const leer = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -34,10 +39,13 @@ const svg = leer('src/assets/panels/panel3_bg.svg');
 const geom = JSON.parse(leer('tests/visual/baseline/panel-3.geom.json'));
 const { oscillatorSlots, layout, noiseUI, randomCVUI } = panel3Blueprint;
 
-/** Posiciones de los <use> de un dibujo. */
+/** Un punto del dibujo (lo medido), en la placa real: la transformación de las capas. */
+const enPlaca = ([x, y]) => [P3.x0 + P3.kx * x, P3.y0 + P3.ky * y];
+
+/** Posiciones de los <use> de un dibujo, en la placa real. */
 function usos(id) {
   return [...svg.matchAll(new RegExp(`<use href="#${id}" transform="translate\\(([-\\d.]+),([-\\d.]+)\\)"`, 'g'))]
-    .map(m => [Number(m[1]), Number(m[2])]);
+    .map(m => enPlaca([Number(m[1]), Number(m[2])]));
 }
 
 /** Centro de un elemento de la web capturado en geom.json. */
@@ -50,12 +58,10 @@ function centroWeb(clave) {
 
 // ─── Centros de los mandos ──────────────────────────────────────────────────
 
-// Mando 1 de cada oscilador: caja del slot + su posición dentro (la misma en
-// los doce; la del oscilador 1 en la web).
-const CAJA_OSC1 = oscillatorSlots[0].box;
-const [k1x, k1y] = centroWeb('#panel3-osc-1[1]>div.sgme-osc__bottom[1]>div.sgme-osc__knobs[1]>div.sgme-osc__knob-shell[1]');
-const EN_SLOT = [k1x - CAJA_OSC1.x, k1y - CAJA_OSC1.y];
-const MANDO1 = oscillatorSlots.map(s => [s.box.x + EN_SLOT[0], s.box.y + EN_SLOT[1]]);
+// Mando 1 de cada oscilador: donde se midió en el panel dibujado (el mismo
+// sitio de su caja en los doce: 32,02 de la columna, 93 + 103,3 por fila;
+// OSC_K1 en generar_panel3.py), llevado a la placa real.
+const MANDO1 = oscillatorSlots.map((s, i) => enPlaca([32.02 + (i >= 6 ? 375 : 0), 93 + 103.3 * (i % 6)]));
 
 /** Centros de los mandos de un módulo de abajo, con la geometría de la web:
  *  borde de 1 px, relleno, desplazamiento de la fila y la fila centrada. */
@@ -115,6 +121,28 @@ describe('Panel 3 - fondo vectorial', () => {
     assert.match(svg, /^<svg width="760" height="760" viewBox="0 0 760 760" text-rendering="geometricPrecision"/);
   });
 
+  it('cada capa, del panel dibujado a la placa real con la transformación de P3', () => {
+    const fuente = leer('design/panels/Panel3/panel3_source.svg');
+    const matriz = `matrix(${P3.kx} 0 0 ${P3.ky} ${P3.x0} ${P3.y0})`;
+    const capas = [...fuente.matchAll(/<g inkscape:groupmode="layer"[^>]*>/g)].map(m => m[0]);
+    assert.equal(capas.length, 4);
+    for (const c of capas) assert.ok(c.includes(`transform="${matriz}"`), c);
+    // en el publicado, las cuatro capas siguen con su transformación
+    assert.equal(svg.split(`<g transform="${matriz}">`).length - 1, 4);
+    // el generador usa los mismos KY e Y0
+    const gen = leer('design/panels/Panel3/generar_panel3.py');
+    assert.match(gen, new RegExp(`^KY, Y0 = ${P3.ky}, ${P3.y0}$`, 'm'));
+  });
+
+  it('lo impreso deja en la placa los márgenes medidos en la foto 14', () => {
+    // primera raya de arriba (y 19 en lo dibujado) y última de abajo (745,5):
+    // en la foto 14 enderezada, a 36 y 749,3 px de la placa de 760 (±1)
+    const [, arriba] = enPlaca([0, 19]);
+    const [, abajo] = enPlaca([0, 745.5]);
+    assert.ok(Math.abs(arriba - 36) < 1, `raya de arriba a ${arriba}`);
+    assert.ok(Math.abs(abajo - 749.3) < 1, `raya de abajo a ${abajo}`);
+  });
+
   it('clases e ids con prefijo propio (van en línea en la página)', () => {
     const clases = [...svg.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/));
     assert.ok(clases.length > 0);
@@ -133,7 +161,8 @@ describe('Panel 3 - fondo vectorial', () => {
   it('los mandos 1 de los doce osciladores están en el mismo sitio de su caja', () => {
     for (let n = 1; n <= 12; n++) {
       const web = centroWeb(`#panel3-osc-${n}[1]>div.sgme-osc__bottom[1]>div.sgme-osc__knobs[1]>div.sgme-osc__knob-shell[1]`);
-      assert.ok(cerca(web, MANDO1[n - 1], 0.01), `oscilador ${n}: la web lo pone en (${web})`);
+      // (0,03 px: las cajas van a 1/64 px y geom.json, a dos decimales)
+      assert.ok(cerca(web, MANDO1[n - 1], 0.03), `oscilador ${n}: la web lo pone en (${web})`);
     }
   });
 

@@ -54,6 +54,14 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { P4, aPlaca } from '../utils/panelPlaca.js';
+
+// Las cajas y los centros se midieron en el panel dibujado (760 × 760, el
+// encuadre de la foto recortada) y van a la placa real con
+// utils/panelPlaca.js (P4): lo impreso crece un 3,3 % en ancho y un 1,9 % en
+// alto; los mandos conservan su tamaño y solo mueven su centro.
+const p4 = aPlaca(P4);
+
 export default {
   schemaVersion: 2,
   panelId: 'panel-4',
@@ -81,14 +89,14 @@ export default {
     // ── Fila 1: 8 Voltímetros (uno por canal de salida) ────────────────
     voltmeters: {
       boxes: [
-        { x: 45.75, y: 179, w: 82.75, h: 120.25 },
-        { x: 128.5, y: 179, w: 82.75, h: 120.25 },
-        { x: 211.25, y: 179, w: 83, h: 120.25 },
-        { x: 294.25, y: 179, w: 82.75, h: 120.25 },
-        { x: 377, y: 179, w: 82, h: 120.25 },
-        { x: 459, y: 179, w: 83.25, h: 120.25 },
-        { x: 542.25, y: 179, w: 83.5, h: 120.25 },
-        { x: 625.75, y: 179, w: 82.25, h: 120.25 }
+        p4.caja({ x: 45.75, y: 179, w: 82.75, h: 120.25 }),
+        p4.caja({ x: 128.5, y: 179, w: 82.75, h: 120.25 }),
+        p4.caja({ x: 211.25, y: 179, w: 83, h: 120.25 }),
+        p4.caja({ x: 294.25, y: 179, w: 82.75, h: 120.25 }),
+        p4.caja({ x: 377, y: 179, w: 82, h: 120.25 }),
+        p4.caja({ x: 459, y: 179, w: 83.25, h: 120.25 }),
+        p4.caja({ x: 542.25, y: 179, w: 83.5, h: 120.25 }),
+        p4.caja({ x: 625.75, y: 179, w: 82.25, h: 120.25 })
       ]
     },
 
@@ -111,10 +119,10 @@ export default {
       // (51, 184) a (124, 214,5) en px del panel; la caja empieza en
       // (45,75, 179) y el contenido, 3 px dentro (borde + padding).
       window: {
-        left: 2,
-        top: 2,
-        width: 73,
-        height: 30.5,
+        left: p4.w(2),
+        top: p4.h(2),
+        width: p4.w(73),
+        height: p4.h(30.5),
         overflow: 'hidden',
         // Recuadro de depuración para ajustar la ventana contra la foto.
         // En la web publicada, siempre false.
@@ -200,33 +208,35 @@ export default {
       // Centrado horizontalmente automático. top en px. En la foto la
       // palanca está en y 276 (centro); mide 26 px de alto.
       toggle: {
-        top: 81.25,
+        // canto de arriba de la palanca (26 de alto), a 3 px del de la caja
+        // (borde y relleno): su centro va con lo impreso a la placa real
+        top: p4.dy(81.25, 16),
         scale: 1
       }
     },
 
     // ── Fila 2: Sequencer Event Time (display numérico centrado) ───────
     sequencerEventTime: {
-      box: { x: 293.25, y: 299.5, w: 166.75, h: 56 }
+      box: p4.caja({ x: 293.25, y: 299.5, w: 166.75, h: 56 })
     },
 
     // ── Fila 3, columna 1: PVC + Envelope Followers ────────────────────
     pitchVoltageConverter: {
-      box: { x: 48.5, y: 367, w: 94.25, h: 125.25 },
+      box: p4.caja({ x: 48.5, y: 367, w: 94.25, h: 125.25 }),
       knobs: [
-        { name: 'Range', type: 'vernier', x: 47, y: 70.5 }
+        p4.centro({ name: 'Range', type: 'vernier', x: 47, y: 70.5 })
       ]
     },
     envelopeFollower1: {
-      box: { x: 48.5, y: 492.25, w: 94.25, h: 125.5 },
+      box: p4.caja({ x: 48.5, y: 492.25, w: 94.25, h: 125.5 }),
       knobs: [
-        { name: 'Range', type: 'normal', color: 'white', x: 47, y: 71.75 }
+        p4.centro({ name: 'Range', type: 'normal', color: 'white', x: 47, y: 71.75 })
       ]
     },
     envelopeFollower2: {
-      box: { x: 48.5, y: 617.75, w: 94.25, h: 128.25 },
+      box: p4.caja({ x: 48.5, y: 617.75, w: 94.25, h: 128.25 }),
       knobs: [
-        { name: 'Range', type: 'normal', color: 'white', x: 47, y: 72.25 }
+        p4.centro({ name: 'Range', type: 'normal', color: 'white', x: 47, y: 72.25 })
       ]
     },
 
@@ -264,25 +274,25 @@ export default {
     // 2 Env. Control): no cambiar el orden.
     //
     upperKeyboard: {
-      box: { x: 142.75, y: 379.25, w: 94, h: 366.75 },
+      box: p4.caja({ x: 142.75, y: 379.25, w: 94, h: 366.75 }),
       knobs: [
-        { name: 'Pitch', type: 'vernier', x: 47, y: 58.5 },
-        { name: 'Key Velocity', type: 'bipolar', color: 'yellow', x: 47, y: 141.75 },
-        { name: 'Env. Control', type: 'bipolar', color: 'white', x: 47, y: 226.25 }
+        p4.centro({ name: 'Pitch', type: 'vernier', x: 47, y: 58.5 }),
+        p4.centro({ name: 'Key Velocity', type: 'bipolar', color: 'yellow', x: 47, y: 141.75 }),
+        p4.centro({ name: 'Env. Control', type: 'bipolar', color: 'white', x: 47, y: 226.25 })
       ],
       switches: [
-        { name: 'Retrigger Key Release', type: 'rotarySwitch', labelA: 'On', labelB: 'Kbd', x: 47, y: 307.25 }
+        p4.centro({ name: 'Retrigger Key Release', type: 'rotarySwitch', labelA: 'On', labelB: 'Kbd', x: 47, y: 307.25 })
       ]
     },
     lowerKeyboard: {
-      box: { x: 236.75, y: 379.25, w: 94, h: 366.75 },
+      box: p4.caja({ x: 236.75, y: 379.25, w: 94, h: 366.75 }),
       knobs: [
-        { name: 'Pitch', type: 'vernier', x: 47, y: 58.5 },
-        { name: 'Key Velocity', type: 'bipolar', color: 'yellow', x: 47, y: 141.75 },
-        { name: 'Env. Control', type: 'bipolar', color: 'white', x: 47, y: 226.25 }
+        p4.centro({ name: 'Pitch', type: 'vernier', x: 47, y: 58.5 }),
+        p4.centro({ name: 'Key Velocity', type: 'bipolar', color: 'yellow', x: 47, y: 141.75 }),
+        p4.centro({ name: 'Env. Control', type: 'bipolar', color: 'white', x: 47, y: 226.25 })
       ],
       switches: [
-        { name: 'Retrigger Key Release', type: 'rotarySwitch', labelA: 'On', labelB: 'Kbd', x: 47, y: 307.25 }
+        p4.centro({ name: 'Retrigger Key Release', type: 'rotarySwitch', labelA: 'On', labelB: 'Kbd', x: 47, y: 307.25 })
       ]
     },
 
@@ -296,65 +306,65 @@ export default {
     // 'Key 4'): no cambiarlo sin cambiar el montaje.
     //
     seqOutputRangeL1: {
-      box: { x: 330.75, y: 379.25, w: 95, h: 265.5 },
+      box: p4.caja({ x: 330.75, y: 379.25, w: 95, h: 265.5 }),
       knobs: [
-        { name: 'Voltage A', type: 'vernier', min: 0, max: 10, default: 0, x: 47.5, y: 58.5 },
-        { name: 'Voltage B', type: 'normal', color: 'white', min: 0, max: 10, default: 0, x: 47.5, y: 141.75 },
-        { name: 'Key 1', type: 'bipolar', color: 'white', min: -5, max: 5, default: 0, x: 47.5, y: 226.25 }
+        p4.centro({ name: 'Voltage A', type: 'vernier', min: 0, max: 10, default: 0, x: 47.5, y: 58.5 }),
+        p4.centro({ name: 'Voltage B', type: 'normal', color: 'white', min: 0, max: 10, default: 0, x: 47.5, y: 141.75 }),
+        p4.centro({ name: 'Key 1', type: 'bipolar', color: 'white', min: -5, max: 5, default: 0, x: 47.5, y: 226.25 })
       ]
     },
     seqOutputRangeL2: {
-      box: { x: 425.75, y: 379.25, w: 93.5, h: 265.5 },
+      box: p4.caja({ x: 425.75, y: 379.25, w: 93.5, h: 265.5 }),
       knobs: [
-        { name: 'Voltage C', type: 'vernier', min: 0, max: 10, default: 0, x: 46.75, y: 58.5 },
-        { name: 'Voltage D', type: 'normal', color: 'white', min: 0, max: 10, default: 0, x: 46.75, y: 141.75 },
-        { name: 'Key 2', type: 'bipolar', color: 'white', min: -5, max: 5, default: 0, x: 46.75, y: 226.25 }
+        p4.centro({ name: 'Voltage C', type: 'vernier', min: 0, max: 10, default: 0, x: 46.75, y: 58.5 }),
+        p4.centro({ name: 'Voltage D', type: 'normal', color: 'white', min: 0, max: 10, default: 0, x: 46.75, y: 141.75 }),
+        p4.centro({ name: 'Key 2', type: 'bipolar', color: 'white', min: -5, max: 5, default: 0, x: 46.75, y: 226.25 })
       ]
     },
     seqOutputRangeL3: {
-      box: { x: 519.25, y: 379.25, w: 93.75, h: 265.5 },
+      box: p4.caja({ x: 519.25, y: 379.25, w: 93.75, h: 265.5 }),
       knobs: [
-        { name: 'Voltage E', type: 'vernier', min: 0, max: 10, default: 0, x: 46.75, y: 58.5 },
-        { name: 'Voltage F', type: 'normal', color: 'white', min: 0, max: 10, default: 0, x: 46.75, y: 141.75 },
-        { name: 'Key 3', type: 'bipolar', color: 'white', min: -5, max: 5, default: 0, x: 46.75, y: 226.25 }
+        p4.centro({ name: 'Voltage E', type: 'vernier', min: 0, max: 10, default: 0, x: 46.75, y: 58.5 }),
+        p4.centro({ name: 'Voltage F', type: 'normal', color: 'white', min: 0, max: 10, default: 0, x: 46.75, y: 141.75 }),
+        p4.centro({ name: 'Key 3', type: 'bipolar', color: 'white', min: -5, max: 5, default: 0, x: 46.75, y: 226.25 })
       ]
     },
     invertorBuffer: {
-      box: { x: 613, y: 367, w: 94.5, h: 188.75 },
+      box: p4.caja({ x: 613, y: 367, w: 94.5, h: 188.75 }),
       knobs: [
-        { name: 'Gain', type: 'bipolar', color: 'blue', min: -5, max: 5, default: 0, x: 47.25, y: 67 },
-        { name: 'Offset', type: 'bipolar', color: 'blue', min: -5, max: 5, default: 0, x: 47.25, y: 154 }
+        p4.centro({ name: 'Gain', type: 'bipolar', color: 'blue', min: -5, max: 5, default: 0, x: 47.25, y: 67 }),
+        p4.centro({ name: 'Offset', type: 'bipolar', color: 'blue', min: -5, max: 5, default: 0, x: 47.25, y: 154 })
       ]
     },
     key4: {
-      box: { x: 613, y: 555.75, w: 94.5, h: 89 },
+      box: p4.caja({ x: 613, y: 555.75, w: 94.5, h: 89 }),
       knobs: [
-        { name: 'Key 4', type: 'bipolar', color: 'white', min: -5, max: 5, default: 0, x: 47.25, y: 49.75 }
+        p4.centro({ name: 'Key 4', type: 'bipolar', color: 'white', min: -5, max: 5, default: 0, x: 47.25, y: 49.75 })
       ]
     },
 
     slewLimiter1: {
-      box: { x: 330.75, y: 644.75, w: 95, h: 101.25 },
+      box: p4.caja({ x: 330.75, y: 644.75, w: 95, h: 101.25 }),
       knobs: [
-        { name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 47.5, y: 68.25 }
+        p4.centro({ name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 47.5, y: 68.25 })
       ]
     },
     slewLimiter2: {
-      box: { x: 425.75, y: 644.75, w: 93.5, h: 101.25 },
+      box: p4.caja({ x: 425.75, y: 644.75, w: 93.5, h: 101.25 }),
       knobs: [
-        { name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 46.75, y: 68.25 }
+        p4.centro({ name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 46.75, y: 68.25 })
       ]
     },
     slewLimiter3: {
-      box: { x: 519.25, y: 644.75, w: 93.75, h: 101.25 },
+      box: p4.caja({ x: 519.25, y: 644.75, w: 93.75, h: 101.25 }),
       knobs: [
-        { name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 46.75, y: 68.25 }
+        p4.centro({ name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 46.75, y: 68.25 })
       ]
     },
     option1: {
-      box: { x: 613, y: 644.75, w: 94.5, h: 101.25 },
+      box: p4.caja({ x: 613, y: 644.75, w: 94.5, h: 101.25 }),
       knobs: [
-        { type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 47.25, y: 68.25 }
+        p4.centro({ type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 47.25, y: 68.25 })
       ]
     }
   },

@@ -16,7 +16,11 @@
  *   van con <use> en el centro de cada mando del blueprint, más el pequeño
  *   desplazamiento de la serigrafía medido en la foto: si se mueve un mando
  *   sin el dibujo, falla;
- * - todos los mandos tienen widget en la web: el dibujo no pinta ninguno.
+ * - todos los mandos tienen widget en la web: el dibujo no pinta ninguno;
+ * - se dibuja en lo medido y cada capa lleva la transformación a la placa
+ *   real, x' = X0 + KX·x, y' = Y0 + KY·y, la misma que P4
+ *   (utils/panelPlaca.js) para los mandos («Paneles 3 y 4, línea a línea»
+ *   en module_research/mueble/pupitre-foto.md).
  */
 
 import { describe, it } from 'node:test';
@@ -26,6 +30,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import panel4Blueprint from '../../src/assets/js/panelBlueprints/panel4.blueprint.js';
+import { P4 } from '../../src/assets/js/utils/panelPlaca.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const leer = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -39,11 +44,14 @@ function centro(modulo, i = 0) {
   return [box.x + knobs[i].x, box.y + knobs[i].y];
 }
 
-/** Posiciones de los <use> de un dibujo. */
-function usos(id) {
+/** Los desplazamientos de los <use> de un dibujo, tal cual (en lo dibujado). */
+function traslados(id) {
   return [...svg.matchAll(new RegExp(`<use href="#${id}" transform="translate\\(([-\\d.]+),([-\\d.]+)\\)"`, 'g'))]
     .map(m => [Number(m[1]), Number(m[2])]);
 }
+
+/** Posiciones de los <use> de un dibujo, en la placa real (la transformación de las capas). */
+const usos = (id) => traslados(id).map(([x, y]) => [P4.x0 + P4.kx * x, P4.y0 + P4.ky * y]);
 
 /** Cada mando tiene su adorno a menos de tol px, y no sobra ninguno. */
 function emparejar(id, centros, tol) {
@@ -92,6 +100,37 @@ describe('Panel 4 - fondo vectorial', () => {
     assert.match(svg, /^<svg width="760" height="760" viewBox="0 0 760 760" text-rendering="geometricPrecision"/);
   });
 
+  it('cada capa, del panel dibujado a la placa real con la transformación de P4', () => {
+    const fuente = leer('design/panels/Panel4/panel4_source.svg');
+    const matriz = `matrix(${P4.kx} 0 0 ${P4.ky} ${P4.x0} ${P4.y0})`;
+    const capas = [...fuente.matchAll(/<g inkscape:groupmode="layer"[^>]*>/g)].map(m => m[0]);
+    assert.equal(capas.length, 5);
+    for (const c of capas) assert.ok(c.includes(`transform="${matriz}"`), c);
+    assert.equal(svg.split(`<g transform="${matriz}">`).length - 1, 5);
+    // el generador usa los mismos; los tornillos, redondos una vez transformados
+    const gen = leer('design/panels/Panel4/generar_panel4.py');
+    assert.match(gen, new RegExp(`^KX, X0, KY, Y0 = ${P4.kx}, ${P4.x0}, ${P4.ky}, ${P4.y0}$`, 'm'));
+    const tornillos = [...fuente.matchAll(/<ellipse [^>]*rx="([\d.]+)" ry="([\d.]+)"[^>]*p4-tornillo/g)];
+    assert.equal(tornillos.length, 10);
+    for (const [, rx, ry] of tornillos) assert.ok(Math.abs(P4.kx * rx - P4.ky * ry) < 1e-3, `tornillo ${rx} × ${ry}`);
+  });
+
+  it('la placa EMS y el recuadro SYNTHI 100, donde están en la foto 04', () => {
+    const fuente = leer('design/panels/Panel4/panel4_source.svg');
+    // canto derecho de la placa: a 740,5 de la placa real (14 px del centro de
+    // sus tornillos, como el izquierdo)
+    const placa = fuente.match(/<rect x="24" y="6.5" width="([\d.]+)"/);
+    assert.ok(placa, 'falta la placa EMS');
+    const derecho = P4.x0 + P4.kx * (24 + Number(placa[1]));
+    assert.ok(Math.abs(derecho - 740.5) < 0.5, `canto derecho a ${derecho}`);
+    // raya de arriba del recuadro SYNTHI 100: 4,5 px más abajo que en la
+    // foto recortada (21); la de abajo, donde estaba (72,1)
+    const rec = fuente.match(/<rect x="299.8" y="([\d.]+)" width="383.8" height="([\d.]+)"/);
+    assert.ok(rec, 'falta el recuadro SYNTHI 100');
+    assert.equal(Number(rec[1]), 25.5);
+    assert.ok(Math.abs(Number(rec[1]) + Number(rec[2]) - 72.1) < 1e-9);
+  });
+
   it('clases e ids con prefijo propio (van en línea en la página)', () => {
     const clases = [...svg.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/));
     assert.ok(clases.length > 0);
@@ -109,11 +148,13 @@ describe('Panel 4 - fondo vectorial', () => {
 
   it('la escala del voltímetro: una dibujada y siete clones en las cajas del blueprint', () => {
     const cajas = layout.voltmeters.boxes;
-    const clones = usos('p4-escala');
+    const clones = traslados('p4-escala');
     assert.equal(clones.length, 7);
     clones.sort((a, b) => a[0] - b[0]).forEach(([dx, dy], i) => {
+      // el clon se desplaza en lo dibujado; en la placa real, KX veces eso
+      // (las cajas, a 1/64 px)
       const paso = cajas[i + 1].x - cajas[0].x;
-      assert.ok(Math.abs(dx - paso) < 1e-9, `voltímetro ${i + 2}: clon a ${dx} px; la caja está a ${paso}`);
+      assert.ok(Math.abs(P4.kx * dx - paso) < 1 / 32, `voltímetro ${i + 2}: clon a ${P4.kx * dx} px; la caja está a ${paso}`);
       assert.equal(dy, 0);
       assert.equal(cajas[i + 1].y, cajas[0].y);
     });

@@ -19,6 +19,9 @@ import assert from 'node:assert/strict';
 
 import panel3Blueprint from '../../src/assets/js/panelBlueprints/panel3.blueprint.js';
 import { isBox, dentroDelPanel } from '../../src/assets/js/utils/panelBox.js';
+import { P3, aPlaca } from '../../src/assets/js/utils/panelPlaca.js';
+
+const p3 = aPlaca(P3);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TESTS DE ESTRUCTURA BÁSICA
@@ -68,8 +71,10 @@ describe('Panel 3 Blueprint - Estructura básica', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Cajas medidas en la web (tests/visual) al migrar al modelo único de
-// coordenadas: con ellas el panel queda donde estaba. Osciladores: dos
-// columnas (x 5 y 380) de 375×103, filas a 103,3 px de paso desde 18,3.
+// coordenadas, en el panel dibujado: osciladores en dos columnas (x 5 y 380)
+// de 375×103, filas a 103,3 px de paso desde 18,3. Van a la placa real con
+// utils/panelPlaca.js (P3): «Paneles 3 y 4, línea a línea» en
+// module_research/mueble/pupitre-foto.md.
 const OSC_Y = [18.3, 121.6, 224.9, 328.2, 431.5, 534.8];
 const EXPECTED_OSC_BOXES = Array.from({ length: 12 }, (_, i) => ({
   x: i < 6 ? 5 : 380, y: OSC_Y[i % 6], w: 375, h: 103
@@ -93,7 +98,7 @@ describe('Panel 3 Blueprint - Layout en cajas absolutas', () => {
       assert.ok(slot, `falta el slot de oscIndex ${i}`);
       assert.ok(isBox(slot.box), `oscillatorSlots[${i}].box debe ser { x, y, w, h }`);
       assert.ok(insidePanel(slot.box), 'la caja cabe en el panel');
-      assert.deepStrictEqual(slot.box, EXPECTED_OSC_BOXES[i]);
+      assert.deepStrictEqual(slot.box, p3.caja(EXPECTED_OSC_BOXES[i]));
     });
   }
 
@@ -102,7 +107,7 @@ describe('Panel 3 Blueprint - Layout en cajas absolutas', () => {
       const box = layout[name]?.box;
       assert.ok(isBox(box), `layout.${name}.box debe ser { x, y, w, h }`);
       assert.ok(insidePanel(box), 'la caja cabe en el panel');
-      assert.deepStrictEqual(box, expected);
+      assert.deepStrictEqual(box, p3.caja(expected));
     });
   }
 

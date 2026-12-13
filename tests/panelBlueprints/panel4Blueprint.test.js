@@ -14,6 +14,9 @@ import assert from 'node:assert/strict';
 
 import panel4Blueprint from '../../src/assets/js/panelBlueprints/panel4.blueprint.js';
 import { isBox, dentroDelPanel } from '../../src/assets/js/utils/panelBox.js';
+import { P4, aPlaca } from '../../src/assets/js/utils/panelPlaca.js';
+
+const p4 = aPlaca(P4);
 
 const layout = panel4Blueprint.layout;
 
@@ -41,7 +44,8 @@ describe('Panel 4 Blueprint - Estructura básica', () => {
 
 describe('Panel 4 Blueprint - Layout en cajas absolutas', () => {
   // Cajas medidas sobre la foto (panel_4.jpg): los marcos serigrafiados,
-  // por el centro de sus líneas, redondeados a 0,25 px (rejilla de 1/64).
+  // por el centro de sus líneas, redondeados a 0,25 px (rejilla de 1/64), en
+  // el panel dibujado. Van a la placa real con utils/panelPlaca.js (P4).
   const EXPECTED_BOXES = {
     sequencerEventTime:    { x: 293.25, y: 299.5, w: 166.75, h: 56 },
     pitchVoltageConverter: { x: 48.5, y: 367, w: 94.25, h: 125.25 },
@@ -83,7 +87,7 @@ describe('Panel 4 Blueprint - Layout en cajas absolutas', () => {
     });
 
     it(`${name} conserva la caja medida`, () => {
-      assert.deepStrictEqual(layout[name].box, expected);
+      assert.deepStrictEqual(layout[name].box, p4.caja(expected));
     });
   }
 
@@ -92,7 +96,7 @@ describe('Panel 4 Blueprint - Layout en cajas absolutas', () => {
     assert.ok(Array.isArray(boxes), 'layout.voltmeters.boxes debe ser array');
     assert.strictEqual(boxes.length, 8);
     boxes.forEach((box, i) => assertInsidePanel(box, `voltmeters.boxes[${i}]`));
-    assert.deepStrictEqual(boxes, EXPECTED_VOLTMETER_BOXES);
+    assert.deepStrictEqual(boxes, EXPECTED_VOLTMETER_BOXES.map(p4.caja));
   });
 
   it('las cajas caen en la rejilla de 1/64 px (van en left/top, sin remuestrear)', () => {

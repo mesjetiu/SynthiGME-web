@@ -14,6 +14,7 @@ import { JSDOM } from 'jsdom';
 
 // ─── Mocks de entorno ─────────────────────────────────────────────────────────
 import './mocks/localStorage.mock.js';
+import { P3, P4, aPlaca } from '../src/assets/js/utils/panelPlaca.js';
 import {
   createMockAudioContext,
   createMockAudioWorkletNode
@@ -525,27 +526,31 @@ describe('buildPanel4 — DOM', () => {
     const byId = id => [...layout.children].find(el => el.id === id);
     const vm1 = byId('voltmeter1-module');
     assert.ok(vm1, 'voltímetro 1 es hijo directo de #panel4Layout');
-    assert.strictEqual(vm1.style.left, '45.75px');
-    assert.strictEqual(vm1.style.top, '179px');
-    assert.strictEqual(vm1.style.width, '82.75px');
-    assert.strictEqual(byId('voltmeter8-module').style.left, '625.75px');
-    assert.strictEqual(byId('sequencerEventTime-module').style.top, '299.5px');
+    // Lo medido en el panel dibujado, llevado a la placa real (P4)
+    const p4 = aPlaca(P4);
+    const px = v => `${v}px`;
+    assert.strictEqual(vm1.style.left, px(p4.x(45.75)));
+    assert.strictEqual(vm1.style.top, px(p4.y(179)));
+    assert.strictEqual(vm1.style.width, px(p4.x(45.75 + 82.75) - p4.x(45.75)));
+    assert.strictEqual(byId('voltmeter8-module').style.left, px(p4.x(625.75)));
+    assert.strictEqual(byId('sequencerEventTime-module').style.top, px(p4.y(299.5)));
     const upper = byId('upperKeyboard-module');
     assert.ok(upper, 'teclado superior es hijo directo de #panel4Layout');
-    assert.strictEqual(upper.style.left, '142.75px');
-    assert.strictEqual(upper.style.height, '366.75px');
-    assert.strictEqual(byId('key4-module').style.top, '555.75px');
-    assert.strictEqual(byId('option1-module').style.top, '644.75px');
+    assert.strictEqual(upper.style.left, px(p4.x(142.75)));
+    assert.strictEqual(upper.style.height, px(p4.y(379.25 + 366.75) - p4.y(379.25)));
+    assert.strictEqual(byId('key4-module').style.top, px(p4.y(555.75)));
+    assert.strictEqual(byId('option1-module').style.top, px(p4.y(644.75)));
     // 23 módulos (8 voltímetros + 15), todos en left/top (sin translate)
     const modules = [...layout.children].filter(el => el.classList.contains('synth-module'));
     assert.strictEqual(modules.length, 23);
     for (const el of modules) assert.strictEqual(el.style.transform, '', el.id);
     // Cada mando, por su centro dentro de la caja: Key Velocity del teclado
-    // superior (knob de 45 px) en (47, 141,75) → esquina en (24,5, 119,25)
+    // superior (knob de 45 px) en (47, 141,75) del panel dibujado → su centro
+    // en la placa real (kx·47, ky·141,75) y la esquina 22,5 px antes
     const kv = upper.querySelector('[data-knob="velocityLevel"]');
     assert.strictEqual(kv.style.position, 'absolute');
-    assert.strictEqual(kv.style.left, '24.5px');
-    assert.strictEqual(kv.style.top, '119.25px');
+    assert.strictEqual(kv.style.left, px(p4.w(47) - 22.5));
+    assert.strictEqual(kv.style.top, px(p4.h(141.75) - 22.5));
     assert.strictEqual(upper.querySelector('.panel4-controls').style.inset, '-1px');
     for (const cls of ['panel4-logo-area', 'panel4-voltmeters-row', 'panel4-keyboard-output-range',
       'panel4-kor-column', 'panel4-sequencer-section', 'panel4-seq-row1', 'panel4-seq-row2']) {
@@ -660,21 +665,24 @@ describe('buildOscillatorPanel — osciladores', () => {
   it('cada módulo cuelga del panel en su caja, sin fila intermedia ni reflow', () => {
     const layout = app.panel3.element.querySelector('#panel3Layout');
     const byId = id => [...layout.children].find(el => el.id === id);
-    // Osc 5: y = 431,5 cabe en la rejilla de 1/64 px → top
+    // Lo medido en el panel dibujado, llevado a la placa real (P3): ya cae
+    // en la rejilla de 1/64 px, así que todo va en left/top, sin translate
+    const p3 = aPlaca(P3);
+    const px = v => `${v}px`;
     const osc5 = byId('panel3-osc-5');
     assert.ok(osc5, 'osc 5 es hijo directo de #panel3Layout');
     assert.strictEqual(osc5.style.left, '5px');
-    assert.strictEqual(osc5.style.top, '431.5px');
+    assert.strictEqual(osc5.style.top, px(p3.y(431.5)));
     assert.strictEqual(osc5.style.width, '375px');
-    // Osc 8: y = 121,6 no cabe → translate
     const osc8 = byId('panel3-osc-8');
     assert.strictEqual(osc8.style.left, '380px');
-    assert.strictEqual(osc8.style.transform, 'translate(0px, 121.6px)');
+    assert.strictEqual(osc8.style.top, px(p3.y(121.6)));
+    assert.strictEqual(osc8.style.transform, '');
     // Fila inferior, con su relleno interior
     const noise2 = byId('panel3-noise-2');
     assert.ok(noise2, 'noise 2 es hijo directo de #panel3Layout');
     assert.strictEqual(noise2.style.left, '174.5px');
-    assert.strictEqual(noise2.style.transform, 'translate(0px, 638.1px)');
+    assert.strictEqual(noise2.style.top, px(p3.y(638.1)));
     assert.strictEqual(noise2.style.padding, '0px 4px');
     assert.ok(byId('panel3-random-cv'), 'random CV es hijo directo de #panel3Layout');
     assert.strictEqual(layout.querySelector('.panel3-reserved-row'), null);

@@ -46,6 +46,13 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { P3, aPlaca } from '../utils/panelPlaca.js';
+
+// Las cajas se midieron en el panel dibujado (760 × 760, el encuadre de la
+// foto recortada) y van a la placa real con utils/panelPlaca.js (P3): lo
+// impreso baja y se aprieta en vertical; los mandos conservan su tamaño.
+const p3 = aPlaca(P3);
+
 export default {
   schemaVersion: 2,
   panelId: 'panel-3',
@@ -68,9 +75,9 @@ export default {
   // las de la fila inferior.
   //
   layout: {
-    noise1:   { box: { x: 5,     y: 638.1, w: 169.5, h: 110 } },
-    noise2:   { box: { x: 174.5, y: 638.1, w: 169.5, h: 110 } },
-    randomCV: { box: { x: 344,   y: 638.1, w: 411,   h: 110 } }
+    noise1:   { box: p3.caja({ x: 5,     y: 638.1, w: 169.5, h: 110 }) },
+    noise2:   { box: p3.caja({ x: 174.5, y: 638.1, w: 169.5, h: 110 }) },
+    randomCV: { box: p3.caja({ x: 344,   y: 638.1, w: 411,   h: 110 }) }
   },
   
   // ─────────────────────────────────────────────────────────────────────────
@@ -89,7 +96,9 @@ export default {
     knobGap: [9.3, 9.3, 9.3, 9.3, 9.3, 0.5],  // px — gap entre cada par de knobs (6 huecos para 7 knobs)
     knobRowOffsetX: -2,     // px — desplazamiento horizontal de toda la fila de knobs
     knobRowOffsetY: -17,   // px — desplazamiento vertical de toda la fila de knobs
-    knobOffsets: [6, 6, 6, 6, 6, 6, -18],  // px — offset Y individual por knob (7 knobs)
+    // px — offset Y individual por knob (7 knobs). El vernier, 24 px sobre los
+    // otros en el panel dibujado: en la placa real, ky·24 (utils/panelPlaca.js).
+    knobOffsets: [6, 6, 6, 6, 6, 6, 6 - p3.h(24)],
     
     // Colores del centro de cada knob (7 knobs, Synthi 100 original)
     // null = vernier (sin centro de color)
@@ -117,7 +126,9 @@ export default {
     // Switch HI/LO — toggle SVG metálico
     buttonSize: { width: 18, height: 30, indicator: 8 },
     buttonScale: 0.85,        // factor de escala uniforme del toggle (ej: 1.5 = 50% más grande)
-    switchOffset: { leftPercent: 26.5, topPx: -4 }
+    // (el centro de la palanca, a 20 + topPx del canto de la caja: dy lo deja
+    // donde lleva lo impreso a la placa real)
+    switchOffset: { leftPercent: 26.5, topPx: p3.dy(-4, 20) }
   },
   
   // ─────────────────────────────────────────────────────────────────────────
@@ -132,7 +143,9 @@ export default {
     knobInnerPct: 76,      // % — círculo interior respecto al exterior
     knobGap: [15],          // px — gap entre cada par de knobs (1 hueco para 2 knobs)
     knobRowOffsetX: 3,     // px — desplazamiento horizontal de toda la fila de knobs
-    knobRowOffsetY: 28,     // px — desplazamiento vertical de toda la fila de knobs
+    // px — desplazamiento vertical de toda la fila de knobs (sin él, sus centros
+    // quedan a 33,5 del canto de la caja: dy los lleva con lo impreso)
+    knobRowOffsetY: p3.dy(28, 33.5),
     knobOffsets: [0, 0],   // px — offset Y individual por knob (2 knobs)
     padding: { top: 0, right: 4, bottom: 0, left: 4 },  // px — relleno interior del marco
     
@@ -161,7 +174,9 @@ export default {
     knobInnerPct: 76,      // % — círculo interior respecto al exterior
     knobGap: [12.9, 12.9, 12.9, 12.9], // px — gap entre cada par de knobs (4 huecos para 5 knobs)
     knobRowOffsetX: 1,     // px — desplazamiento horizontal de toda la fila de knobs
-    knobRowOffsetY: 28,     // px — desplazamiento vertical de toda la fila de knobs
+    // px — desplazamiento vertical de toda la fila de knobs (sin él, sus centros
+    // quedan a 33,5 del canto de la caja: dy los lleva con lo impreso)
+    knobRowOffsetY: p3.dy(28, 33.5),
     knobOffsets: [0, 0, 0, 0, 0],  // px — offset Y individual por knob (5 knobs)
     padding: { top: 0, right: 4, bottom: 0, left: 4 },  // px — relleno interior del marco
     
@@ -198,20 +213,20 @@ export default {
   //
   oscillatorSlots: [
     // Columna izquierda (osciladores 1–6)
-    { oscIndex: 0,  box: { x: 5,   y: 18.3,  w: 375, h: 103 } },   // Osc 1
-    { oscIndex: 1,  box: { x: 5,   y: 121.6, w: 375, h: 103 } },   // Osc 2
-    { oscIndex: 2,  box: { x: 5,   y: 224.9, w: 375, h: 103 } },   // Osc 3
-    { oscIndex: 3,  box: { x: 5,   y: 328.2, w: 375, h: 103 } },   // Osc 4
-    { oscIndex: 4,  box: { x: 5,   y: 431.5, w: 375, h: 103 } },   // Osc 5
-    { oscIndex: 5,  box: { x: 5,   y: 534.8, w: 375, h: 103 } },   // Osc 6
+    { oscIndex: 0,  box: p3.caja({ x: 5,   y: 18.3,  w: 375, h: 103 }) },   // Osc 1
+    { oscIndex: 1,  box: p3.caja({ x: 5,   y: 121.6, w: 375, h: 103 }) },   // Osc 2
+    { oscIndex: 2,  box: p3.caja({ x: 5,   y: 224.9, w: 375, h: 103 }) },   // Osc 3
+    { oscIndex: 3,  box: p3.caja({ x: 5,   y: 328.2, w: 375, h: 103 }) },   // Osc 4
+    { oscIndex: 4,  box: p3.caja({ x: 5,   y: 431.5, w: 375, h: 103 }) },   // Osc 5
+    { oscIndex: 5,  box: p3.caja({ x: 5,   y: 534.8, w: 375, h: 103 }) },   // Osc 6
     
     // Columna derecha (osciladores 7–12)
-    { oscIndex: 6,  box: { x: 380, y: 18.3,  w: 375, h: 103 } },   // Osc 7
-    { oscIndex: 7,  box: { x: 380, y: 121.6, w: 375, h: 103 } },   // Osc 8
-    { oscIndex: 8,  box: { x: 380, y: 224.9, w: 375, h: 103 } },   // Osc 9
-    { oscIndex: 9,  box: { x: 380, y: 328.2, w: 375, h: 103 } },   // Osc 10
-    { oscIndex: 10, box: { x: 380, y: 431.5, w: 375, h: 103 } },   // Osc 11
-    { oscIndex: 11, box: { x: 380, y: 534.8, w: 375, h: 103 } }    // Osc 12
+    { oscIndex: 6,  box: p3.caja({ x: 380, y: 18.3,  w: 375, h: 103 }) },   // Osc 7
+    { oscIndex: 7,  box: p3.caja({ x: 380, y: 121.6, w: 375, h: 103 }) },   // Osc 8
+    { oscIndex: 8,  box: p3.caja({ x: 380, y: 224.9, w: 375, h: 103 }) },   // Osc 9
+    { oscIndex: 9,  box: p3.caja({ x: 380, y: 328.2, w: 375, h: 103 }) },   // Osc 10
+    { oscIndex: 10, box: p3.caja({ x: 380, y: 431.5, w: 375, h: 103 }) },   // Osc 11
+    { oscIndex: 11, box: p3.caja({ x: 380, y: 534.8, w: 375, h: 103 }) }    // Osc 12
   ],
   
   // ─────────────────────────────────────────────────────────────────────────

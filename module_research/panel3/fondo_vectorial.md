@@ -239,3 +239,13 @@ de Inkscape se queda en `design/`).
 3. **Fotos sueltas**: `src/assets/panels/panel_3.jpg` (1,2 MB) y
    `panel_3.webp` (250 KB) no las usa nada de la web. ¿Se borran? (La foto
    de medir es la de `design/panels/Panel3/`.)
+
+## A la placa real (13-dic-2026)
+
+Lo de arriba se midió en la foto recortada a 760 × 760, que no guardaba los
+márgenes ni el tamaño de lo impreso. Medido línea a línea contra la foto de
+cerca enderezada (14), todo casa con una sola transformación por eje, y así
+va ahora: el generador sigue dibujando en lo medido y cada capa lleva la
+transformación a la placa real; los mandos de la web, la misma
+(`src/assets/js/utils/panelPlaca.js`, P3). Detalle y cifras:
+`module_research/mueble/pupitre-foto.md`, «Paneles 3 y 4, línea a línea».

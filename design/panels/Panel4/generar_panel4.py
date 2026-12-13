@@ -32,6 +32,16 @@
 #     seco sencilla: Univers a trazos.
 #   - Mitad de abajo: barras en Microgramma Bold calada; rótulos en
 #     Microgramma Medium engordada (como el panel 2).
+#
+# A la placa real (module_research/mueble/pupitre-foto.md, «Paneles 3 y 4,
+# línea a línea»): en la foto 04 enderezada, todo lo impreso es un 3,3 % más
+# ancho y un 1,9 % más alto que en la foto recortada de la que se calcó, y
+# deja menos margen a los cuatro lados. Se sigue dibujando en lo medido y
+# cada capa lleva la transformación a la placa real, x' = X0 + KX·x,
+# y' = Y0 + KY·y (la misma que P4 en src/assets/js/utils/panelPlaca.js, para
+# los mandos de la web; lo comprueba tests/ui/panel4Background.test.js). Los
+# tornillos, que son redondos, se dibujan ya deformados al revés para que
+# salgan redondos y de su tamaño.
 
 import math
 import os
@@ -51,8 +61,16 @@ SALIDA = os.path.join(AQUI, 'panel4_source.svg')
 EUROSTILE_DEMI = fuente('eurostile/Eurostile-Demi.ttf')
 
 
+# Del panel dibujado (lo medido) a la placa real.
+KX, X0, KY, Y0 = 1.0326, -13.4, 1.0186, -6.55
+A_PLACA = f'matrix({KX} 0 0 {KY} {X0} {Y0})'
+
+
 def tornillo(cx, cy, r):
-    return _tornillo(cx, cy, r, 'p4-tornillo')
+    # redondo y de su tamaño una vez transformado: rx = r/KX, ry = r/KY
+    return _tornillo(cx, cy, r, 'p4-tornillo').replace(
+        f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}"',
+        f'<ellipse cx="{f(cx)}" cy="{f(cy)}" rx="{r / KX:.4f}" ry="{r / KY:.4f}"', 1)
 
 
 # ─── Blueprint (src/assets/js/panelBlueprints/panel4.blueprint.js) ────────
@@ -107,7 +125,9 @@ def placa():
     p = []
     # El hueco oscuro del mueble donde va la placa, y el riel de debajo
     p.append(rect(0, 0, 760, 147, relleno=MUEBLE))
-    p.append(rect(24, 6.5, 741, 126.5, relleno=PLACA))
+    # (el canto derecho, en la foto 04 a 740,5 de la placa real: 14 px del
+    # centro de los tornillos, como el izquierdo; la foto recortada daba 741)
+    p.append(rect(24, 6.5, 730.1, 126.5, relleno=PLACA))
     p.append(rect(0, 131.5, 760, 133, relleno='#2e2d2d'))
     # EMS, letra a letra (Eurostile Demi)
     # Las letras están detrás del metacrilato: gris oscuro, con su sombra
@@ -126,9 +146,10 @@ def placa():
                           ('DISCUS', 402.4, 428.6), ('G', 431.5, 435.9)):
             # (los unos del teléfono y del télex están grabados como I)
             p.append(ajustado(s, 112.2 + d * 0.6, 5.6, UNIVERS, x0 + d * 0.6, x1 + d * 0.6, color, 0.15))
-    # SYNTHI 100 en su recuadro
+    # SYNTHI 100 en su recuadro (la raya de arriba, en la foto 04, 4,5 px más
+    # abajo que en la recortada; la de abajo y el rótulo, donde estaban)
     for color, d in ((SOMBRA_PLACA, 0.9), (TINTA_PLACA, 0.0)):
-        p.append(f'<rect x="{f(299.8 + d)}" y="{f(21.0 + d)}" width="383.8" height="51.1" '
+        p.append(f'<rect x="{f(299.8 + d)}" y="{f(25.5 + d)}" width="383.8" height="46.6" '
                  f'style="fill:none;stroke:{color};stroke-width:2"/>')
         p.append(texto('SYNTHI', 63.9 - 0.45 + d, 30.7 - 0.9, 'bold', x0=317.9 + 0.45 + d,
                        x1=538.2 - 0.45 + d, relleno=color, grueso=0.9))
@@ -551,6 +572,9 @@ def main():
          capa('p4-capa-marcos', 'Marcos y barras', marcos()),
          capa('p4-capa-rotulos', 'Rótulos', rotulos()),
          capa('p4-capa-adornos', 'Adornos de los mandos', adornos())])
+    # cada capa, del panel dibujado (lo medido) a la placa real
+    svg = svg.replace('inkscape:groupmode="layer" id="p4-capa-',
+                      f'inkscape:groupmode="layer" transform="{A_PLACA}" id="p4-capa-')
     # Sin esto Chrome separa las letras pequeñas algo más de lo que dicen las
     # métricas de la fuente (hasta 1,5 px en una palabra de 7 letras), y los
     # rótulos, colocados por su tinta medida en la foto, se descuadran.

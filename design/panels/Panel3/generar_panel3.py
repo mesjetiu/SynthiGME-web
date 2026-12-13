@@ -34,6 +34,13 @@
 # conmutador HI/LO y el vernier los pinta la web.
 #
 # Tipos de letra: Microgramma D Extended (la web la carga, va como <text>).
+#
+# A la placa real (module_research/mueble/pupitre-foto.md, «Paneles 3 y 4,
+# línea a línea»): la foto recortada dejaba poco margen arriba (19 px, en el
+# real 36) y estiraba lo impreso un 1,8 % en vertical. Se sigue dibujando en
+# lo medido y cada capa lleva la transformación a la placa real,
+# y' = Y0 + KY·y (la misma que P3 en src/assets/js/utils/panelPlaca.js, para
+# los mandos de la web; lo comprueba tests/ui/panel3Background.test.js).
 
 import math
 import os
@@ -48,6 +55,10 @@ from piezas_svg import (TINTA, TEXTO, f, escape, texto, rect, linea,  # noqa: E4
 FUENTE = {'bold': MG_BOLD, 'medium': MG_MEDIUM}
 
 SALIDA = os.path.join(AQUI, 'panel3_source.svg')
+
+# Del panel dibujado (lo medido) a la placa real: y' = Y0 + KY·y.
+KY, Y0 = 0.982, 17.24
+A_PLACA = f'matrix(1 0 0 {KY} 0 {Y0})'
 
 # Grueso de los rótulos (ver «Gruesos de letra» en module_research/panel3/).
 PESO = 'medium'
@@ -380,6 +391,9 @@ def main():
          capa('p3-capa-osciladores', 'Osciladores', osciladores()),
          capa('p3-capa-barras', 'Barras de abajo', barras_fila()),
          capa('p3-capa-fila', 'Ruido y Random CV', fila())])
+    # cada capa, del panel dibujado (lo medido) a la placa real
+    svg = svg.replace('inkscape:groupmode="layer" id="p3-capa-',
+                      f'inkscape:groupmode="layer" transform="{A_PLACA}" id="p3-capa-')
     # Sin esto Chrome separa las letras pequeñas algo más de lo que dicen las
     # métricas de la fuente (ver el panel 4).
     svg = svg.replace('viewBox="0 0 760 760"', 'viewBox="0 0 760 760" text-rendering="geometricPrecision"', 1)

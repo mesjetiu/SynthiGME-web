@@ -218,3 +218,18 @@ que a veces pillan sombra de los mandos: afinarlas en la mezcla.
   modelo —tallo Bézier cuadrático + punta cóncava (vértice, eje, largo,
   semiancho de cada barba, muesca)— rasterizado y desenfocado como la foto.
   Es `flecha_grabada()` en el generador, con esos mismos parámetros.
+
+## A la placa real (13-dic-2026)
+
+Lo de arriba se midió en la foto recortada a 760 × 760, que no guardaba los
+márgenes ni el tamaño de lo impreso. Medido línea a línea contra la foto de
+cerca enderezada (04), todo casa con una sola transformación por eje, y así
+va ahora: el generador sigue dibujando en lo medido y cada capa lleva la
+transformación a la placa real; los mandos de la web, la misma
+(`src/assets/js/utils/panelPlaca.js`, P4). Detalle y cifras:
+`module_research/mueble/pupitre-foto.md`, «Paneles 3 y 4, línea a línea».
+
+Además, en el 4, dos cosas que la foto recortada daba mal: el canto derecho
+de la placa EMS (741 → 730,1 en lo dibujado: 14 px del centro de sus
+tornillos, como el izquierdo) y la raya de arriba del recuadro SYNTHI 100,
+4,5 px más abajo (y 25,5; la de abajo, donde estaba).

@@ -253,3 +253,39 @@ contrato de bloqueos de `tests/ui/pipAutoLock.test.js`, actualizado.
 Falta: que Carlos lo pruebe en la tablet (pellizco, nitidez al soltar, mandos
 y pines bajo zoom) y, según lo que vea, la escala máxima. Sin hacer: el menú de
 Electron no tiene aún el modo (solo Ajustes).
+
+## Siguiente: decidido por Carlos (13-dic-2026, tras probarlo en la tablet)
+
+«Probado y va bastante bien.» Y para el modo zoom:
+
+1. **Cambiar de modo sin entrar en Ajustes**: un botón siempre a la vista en
+   la barra rápida, **visible sin desplegarla**, como el del sonido, para
+   pasar del modo zoom al de ventanas (PiP) y al revés.
+2. **El modo zoom pasa a ser el de por defecto**: un usuario nuevo lo primero
+   que hace es ampliar. Las PiP quedan para quien ya sabe (van muy bien en
+   una actuación, pero son lo menos intuitivo). Lo que elija cada usuario se
+   respeta.
+3. **Perspectiva en la vista general y aplanado con el zoom**: con todo
+   alejado, el mueble se ve **con su perspectiva** (pupitre inclinado, regleta
+   hundida, la luz del armario de Ajustes), «porque eso es lo bonito». Según se
+   amplía, se va **aplanando de forma animada**, hasta quedar plano (0°, regleta
+   de frente, luz al 100 %). Al volver a alejar, vuelve la perspectiva, también
+   animada.
+
+Notas para hacerlo (sin comprobar):
+- La inclinación como función de la escala: la de Ajustes en la escala mínima
+  (todo a la vista) y 0° poco después. Por ejemplo, plano del todo al llegar a
+  ~1,5 veces la escala mínima, o en cuanto el usuario empieza a ampliar. Se
+  decide probando.
+- El alto del mueble cambia con la inclinación (`calcularMueble().altoTotal`),
+  y con él la escala mínima del encaje: que el punto bajo el dedo o el puntero
+  no salte mientras se aplana.
+- Durante el aplanado, los paneles del pupitre pueden ir vivos con el
+  `transformPupitre` 3D a ángulos intermedios (como en la fase 1 del mueble,
+  antes del lienzo), y la regleta, fundiendo `mueble_armario.svg` con
+  `mueble_armario_plano.svg` (opacidad). Firefox recompone lo que va en 3D en
+  cada fotograma (ESTRATEGIA-PLATAFORMAS.md, «La vista de mueble en Firefox»):
+  aceptable si solo dura la animación, pero hay que medirlo.
+- En la vista general con perspectiva, ¿se manejan los mandos o un toque
+  acerca el panel? Ver lo decidido el 12-dic en `module_research/mueble/estudio.md`
+  (el mueble en perspectiva solo se mira) y proponerlo.

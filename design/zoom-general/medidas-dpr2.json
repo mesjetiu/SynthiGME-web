@@ -1,0 +1,317 @@
+{
+  "dpr": 2,
+  "ventana": {
+    "width": 1600,
+    "height": 1000
+  },
+  "vistas": {
+    "mueble40": {
+      "general": {
+        "scale": 0.403,
+        "sharp": {
+          "activo": false,
+          "zoom": 1
+        },
+        "cssZoom": "",
+        "lowZoom": true,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3040,
+            638
+          ],
+          "enPantallaCss": [
+            1520,
+            319
+          ],
+          "pxDeLienzoPorPxFisico": 1
+        }
+      },
+      "panel1": {
+        "scale": 1.268,
+        "sharp": {
+          "activo": true,
+          "zoom": 1.27
+        },
+        "cssZoom": "1.27",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3770,
+            791
+          ],
+          "enPantallaCss": [
+            4781,
+            1004
+          ],
+          "pxDeLienzoPorPxFisico": 0.394
+        }
+      },
+      "panel1x4": {
+        "scale": 4.211,
+        "sharp": {
+          "activo": true,
+          "zoom": 3
+        },
+        "cssZoom": "3",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3770,
+            791
+          ],
+          "enPantallaCss": [
+            15872,
+            3332
+          ],
+          "pxDeLienzoPorPxFisico": 0.119
+        }
+      },
+      "panel5": {
+        "scale": 1.275,
+        "sharp": {
+          "activo": true,
+          "zoom": 1.27
+        },
+        "cssZoom": "1.27",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3770,
+            791
+          ],
+          "enPantallaCss": [
+            4804,
+            1008
+          ],
+          "pxDeLienzoPorPxFisico": 0.392
+        }
+      },
+      "panel5x4": {
+        "scale": 4.231,
+        "sharp": {
+          "activo": true,
+          "zoom": 3
+        },
+        "cssZoom": "3",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3770,
+            791
+          ],
+          "enPantallaCss": [
+            15949,
+            3348
+          ],
+          "pxDeLienzoPorPxFisico": 0.118
+        }
+      },
+      "regleta": {
+        "scale": 3.054,
+        "sharp": {
+          "activo": true,
+          "zoom": 3
+        },
+        "cssZoom": "3",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3770,
+            791
+          ],
+          "enPantallaCss": [
+            11513,
+            2417
+          ],
+          "pxDeLienzoPorPxFisico": 0.164
+        }
+      }
+    },
+    "mueble0": {
+      "general": {
+        "scale": 0.448,
+        "sharp": {
+          "activo": false,
+          "zoom": 1
+        },
+        "cssZoom": "",
+        "lowZoom": true,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3040,
+            833
+          ],
+          "enPantallaCss": [
+            1520,
+            416
+          ],
+          "pxDeLienzoPorPxFisico": 1
+        }
+      },
+      "panel1": {
+        "scale": 1.268,
+        "sharp": {
+          "activo": true,
+          "zoom": 1.27
+        },
+        "cssZoom": "1.27",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3394,
+            930
+          ],
+          "enPantallaCss": [
+            4305,
+            1180
+          ],
+          "pxDeLienzoPorPxFisico": 0.394
+        }
+      },
+      "panel1x4": {
+        "scale": 4.211,
+        "sharp": {
+          "activo": true,
+          "zoom": 3
+        },
+        "cssZoom": "3",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3394,
+            930
+          ],
+          "enPantallaCss": [
+            14291,
+            3916
+          ],
+          "pxDeLienzoPorPxFisico": 0.119
+        }
+      },
+      "panel5": {
+        "scale": 1.083,
+        "sharp": {
+          "activo": true,
+          "zoom": 1.08
+        },
+        "cssZoom": "1.08",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3394,
+            930
+          ],
+          "enPantallaCss": [
+            3676,
+            1007
+          ],
+          "pxDeLienzoPorPxFisico": 0.462
+        }
+      },
+      "panel5x4": {
+        "scale": 4.178,
+        "sharp": {
+          "activo": true,
+          "zoom": 3
+        },
+        "cssZoom": "3",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3394,
+            930
+          ],
+          "enPantallaCss": [
+            14179,
+            3885
+          ],
+          "pxDeLienzoPorPxFisico": 0.12
+        }
+      },
+      "regleta": {
+        "scale": 3.147,
+        "sharp": {
+          "activo": true,
+          "zoom": 3
+        },
+        "cssZoom": "3",
+        "lowZoom": false,
+        "modoRendimiento": false,
+        "pupitre": {
+          "lienzoPx": [
+            3394,
+            930
+          ],
+          "enPantallaCss": [
+            10681,
+            2927
+          ],
+          "pxDeLienzoPorPxFisico": 0.159
+        }
+      }
+    },
+    "plana": {
+      "general": {
+        "scale": 0.49,
+        "sharp": {
+          "activo": false,
+          "zoom": 1
+        },
+        "cssZoom": "",
+        "lowZoom": false,
+        "modoRendimiento": false
+      },
+      "panel1": {
+        "scale": 1.268,
+        "sharp": {
+          "activo": true,
+          "zoom": 1.27
+        },
+        "cssZoom": "1.27",
+        "lowZoom": false,
+        "modoRendimiento": false
+      },
+      "panel1x4": {
+        "scale": 4.211,
+        "sharp": {
+          "activo": true,
+          "zoom": 3
+        },
+        "cssZoom": "3",
+        "lowZoom": false,
+        "modoRendimiento": false
+      },
+      "panel5": {
+        "scale": 1.268,
+        "sharp": {
+          "activo": true,
+          "zoom": 1.27
+        },
+        "cssZoom": "1.27",
+        "lowZoom": false,
+        "modoRendimiento": false
+      },
+      "panel5x4": {
+        "scale": 4.211,
+        "sharp": {
+          "activo": true,
+          "zoom": 3
+        },
+        "cssZoom": "3",
+        "lowZoom": false,
+        "modoRendimiento": false
+      }
+    }
+  }
+}

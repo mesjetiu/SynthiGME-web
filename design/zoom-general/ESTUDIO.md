@@ -1,0 +1,223 @@
+# Un segundo modo: la vista general con zoom, sin PiP — estudio (13-dic-2026)
+
+Encargo de Carlos, 13-dic-2026, para estudiar y **no implementar todavía**. Al
+principio de SynthiGME-web todo el Synthi se ampliaba con zoom; se dejó porque
+no siempre salía con buena resolución, y nacieron las PiP: la vista general
+quieta y cada panel en su ventana. Lo que pide ahora es **un segundo modo**,
+«general con zoom», en el que se amplía la vista general entera como una gran
+imagen, con los **paneles de abajo y los jacks sin perspectiva**, planos. Los
+dos modos convivirían: «modo PiP» (el de hoy) y «modo general con zoom».
+
+Pregunta: ¿hay ya código suficiente? ¿Qué hay y qué es viable?
+
+**Respuesta corta: sí, casi todo está.** El motor de zoom de la vista general
+no se borró en marzo, solo se bloqueó; el mueble ya sabe ponerse a 0° (pupitre
+plano); y los fondos, que eran fotos cuando se dejó el zoom, son hoy
+vectoriales. Medido aquí: con el zoom desbloqueado, el armario y la regleta se
+ven nítidos a ×4. **Lo único que se pixela es el pupitre**, porque desde el
+13-dic se pinta como una imagen (un lienzo) a la resolución de la página, y en
+el modo plano esa imagen ya no hace falta.
+
+> Interpretación: «jacks» = la **regleta de conectores** (las XLR y los peines
+> bajo los paneles 1–4), que es lo que hoy lleva perspectiva propia (está
+> hundida y sus costados fugan). Si se refería a los pines de las matrices,
+> esos ya van planos en cuanto el pupitre está a 0°.
+
+## 1. Qué hay ya en el código
+
+### El zoom de la vista general: entero, bloqueado
+
+`src/assets/js/navigation/viewportNavigation.js` (2.100 líneas) conserva todo
+lo de antes de marzo:
+
+| Pieza | Dónde |
+|---|---|
+| Los bloqueos, puestos a la fuerza al arrancar | `viewportNavigation.js:27-30` (`navLocks.zoomLocked = navLocks.panLocked = true`) |
+| «Sharp mode»: al soltar el gesto, CSS `zoom` para que Chrome vuelva a rasterizar nítido (hasta ×3) | `viewportNavigation.js:86-97` (`MAX_SHARP_ZOOM = 3`, `MAX_RASTER_DIMENSION = 16384`), `:238-267`, `:655-686` |
+| Resolución manual 1×–3× (Ajustes) | `viewportNavigation.js:50-84` |
+| Escala máxima ×6, mínima = encajar todo | `viewportNavigation.js:278-290` |
+| Animar hacia un panel o volver a la vista general | `viewportNavigation.js:300` (`animateToPanel`, expuesto en `window.__synthAnimateToPanel`, `:390`) |
+| Histéresis de «lejos» (`is-low-zoom`: pines y rejillas simplificados) | `viewportNavigation.js:400-403`, `:596-633`; CSS en `main.css:1707-1710` y `:2262-2314` |
+| Rueda (Ctrl = zoom, sin Ctrl = desplazar), teclado, pellizco, arrastre con un dedo | `viewportNavigation.js:1060-1130`, `:1200`, `:1372`, `:1455-1620` |
+| Doble toque: antes acercaba al panel; desde marzo lo saca a PiP | `viewportNavigation.js:2009` (`setupPanelDoubleTapZoom`) |
+| Opciones táctiles (varios mandos a la vez, desplazar con un dedo) | `viewportNavigation.js:32-44` |
+
+Qué pasó (git): `ba4d21cf` (7-mar-2026, «doble clic canvas principal siempre
+detacha panel») cambió los bloqueos de `false` a `true` forzados, quitó la
+restauración del encuadre guardado y convirtió el doble toque en «sacar a PiP»;
+`b9b34f5f` documentó el modelo «PiP-first». Antes, `6cf0e0c0` (17-feb) ya
+bloqueaba el lienzo al abrir la primera PiP.
+
+Y por qué costaba la nitidez (historia de dic-2025): `550011b2` quitó
+`will-change`, `b3371ac1` y `639abf6c` (27-dic) introdujeron el CSS `zoom` al
+soltar, `ef8d05da` (30-dic) el selector 1×/2×/3×, y en `issue/SVG_resolution_1`
+quedaron los intentos de forzar el repintado en la tablet. Lo que no tenía
+arreglo entonces: **los fondos de los paneles 1, 2, 4 y 7 eran fotos JPG**, y
+una foto ampliada se pixela haga lo que haga el navegador. Hoy los siete fondos
+son SVG (el último, el panel 1, el 8-dic) y las matrices ligeras pintan su
+rejilla como SVG (`ui/largeMatrix.js:294-306`, imágenes «cerca» y «lejos»).
+
+### El mueble, que ya sabe ponerse plano
+
+| Pieza | Dónde |
+|---|---|
+| Geometría: huecos, perspectiva de un solo plano | `utils/muebleGeometry.js:79` (`calcularMueble`) |
+| A 0° el pupitre no lleva 3D: solo la escala de cada panel a su hueco | `utils/muebleGeometry.js` (`transformPupitre`: `if (grados !== 0)`), `transformReposabrazos` (`'none'` a 0°) |
+| La inclinación ya admite 0° en Ajustes | `design/mueble/proporciones.json` (`inclinacion.min: 0`) |
+| Vista mueble / plana, persistidas | `utils/muebleState.js:18-47` |
+| En el mueble nada se maneja (`pointer-events: none`) | `src/assets/css/main.css:2187-2190` |
+| Un toque simple en el mueble despliega en PiP | `ui/muebleView.js` (`escucharToques`) |
+| El pupitre pintado en un lienzo, a la resolución de la página como mucho | `ui/pupitreLienzo.js:65` (`escala = 1`), `:205-212` |
+| El panel vivo del pupitre, oculto mientras su instantánea está pintada | `main.css:2195-2200` (`.en-lienzo { content-visibility: hidden }`) |
+| La regleta hundida, con su techo y sus costados fugando | `design/mueble/generar_mueble.py:89-91` (`regletaFondo`), `:352` (`hueco_de_la_regleta`) |
+
+### Lo que aguanta cualquier escala
+
+- **Los pines**: el toque se resuelve con `clientX` y la caja de la capa
+  (`largeMatrix.js`, `_puntoEnCapa`, arreglado hoy para Android): vale bajo
+  cualquier transformación 2D, sea de la PiP o de la vista general.
+- **Los mandos**: aros en PNG de 512 px para un mando de ~60 px (unas 8,5
+  veces de margen).
+- **Los fondos y la regleta**: SVG; con el CSS `zoom` del sharp mode se
+  rasterizan a la escala real.
+
+## 2. Medido (13-dic-2026)
+
+`design/zoom-general/medir_zoom.mjs`: abre la web (desde `src/`) en Chromium a
+1600×1000, quita los bloqueos y, en tres vistas (mueble a 40°, mueble a 0° y
+plana), se acerca al panel 1 y a la matriz 5 con `animateToPanel`, y luego a
+×4 con Ctrl+rueda; también a la regleta a ×3. Apunta la escala, si el sharp
+mode llegó a aplicarse y cuántos píxeles del lienzo del pupitre caen en cada
+píxel físico de la pantalla (1 = nítido). Medidas en `medidas-dpr1.json` y
+`medidas-dpr2.json` (con `DPR=2`, como una tablet o un móvil); recortes en
+`capturas/` (el script saca también las vistas a pantalla completa; en el repo
+se dejan solo los recortes y una vista general).
+
+| Qué | Escala | Sharp (CSS zoom) | Se ve |
+|---|---|---|---|
+| Panel 1 a pantalla, cualquier vista | 1,27 | 1,27 | nítido |
+| Panel 1 a ×4, mueble o plana | 4,2 | 3 | nítido (`capturas/mueble40-3-panel1-x4.jpg`) |
+| Regleta a ×3, mueble | 3,1–3,3 | 3 | nítida (`capturas/mueble0-6-regleta-x3.jpg`) |
+| Matriz 5 a ×4, **plana** | 4,2 | 3 | nítida (`capturas/plana-5-panel5-x4.jpg`) |
+| Matriz 5 a ×4, **mueble** (40° o 0°) | 4,2 | 3 | **borrosa** (`capturas/mueble0-5-panel5-x4.jpg`) |
+
+El pupitre, en px de lienzo por px físico:
+
+| | Vista general | Matriz a pantalla | Matriz a ×4 |
+|---|---|---|---|
+| DPR 1 (escritorio) | 1,03 | 0,79–0,92 | 0,24 |
+| DPR 2 (tablet, móvil) | 1 | **0,39–0,46** | **0,12** |
+
+En una tablet la matriz ya sale borrosa **solo con ponerla a pantalla**: cada
+píxel del lienzo se estira a 2,5 × 2,5 físicos; a ×4, a 8 × 8. Subir la
+resolución del lienzo no sale a cuenta: el pupitre desplegado mide 3394 × 930
+px de la web, y a ×3 con DPR 2 serían ~57 megapíxeles (unos 230 MB de memoria)
+solo para el plano, más las instantáneas de los tres paneles.
+
+## 3. Qué falta y opciones
+
+### A. «Mueble plano con zoom» (recomendada)
+
+El modo nuevo = el mueble a 0°, con la regleta de frente, el zoom desbloqueado
+y los paneles manejables. Cada pieza sale de algo que ya existe:
+
+1. **Modo de trabajo en Ajustes** («PiP» / «General con zoom»), persistido
+   junto a la vista y la inclinación en `muebleState.js`, con su evento. El
+   modo zoom fuerza el mueble a 0° (la inclinación de Ajustes solo vale para
+   el modo PiP). *Pequeño.*
+2. **Desbloquear la navegación** solo en ese modo: los bloqueos de
+   `viewportNavigation.js:27-30` dejan de ser fijos y siguen al modo. La
+   quickbar y el menú de Electron vuelven a bloquear el lienzo, como antes de
+   `ba4d21cf` (y como en `db545234`), en vez de la PiP enfocada. *Pequeño.*
+3. **Paneles manejables**: en el modo zoom, fuera el `pointer-events: none` del
+   mueble; el toque simple ya no despliega (resalta el flujo, como en la PiP);
+   el **doble toque acerca o aleja el panel** (`animateToPanel`, lo de antes de
+   marzo). Abrir en PiP sigue a mano, desde el menú contextual del panel.
+   *Pequeño-medio.*
+4. **Pupitre vivo**: a 0° los paneles 5, 6 y 7 solo llevan una escala 2D, así
+   que no hace falta el lienzo (que existía por el 3D en Firefox): se ven los
+   paneles vivos, que el sharp mode rasteriza nítidos como en la vista plana, y
+   el fondo del pupitre vuelve a ser la imagen SVG `mueble_pupitre.svg`. En
+   `pupitreLienzo.js`, un «desactivar» que quite `en-lienzo` y deje de hacer
+   instantáneas; el halo vuelve a ser el de los paneles vivos. *Medio.*
+5. **La regleta de frente**: una variante del armario sin hundir, sacada del
+   mismo generador con `regletaFondo = 0` (sin techo ni costados en fuga), por
+   ejemplo `mueble_armario_plano.svg`. *Pequeño.* La luz del armario (el velo)
+   podría ir al 100 % en este modo: es luz de foto, no de plano. A decidir.
+6. **Tests**: el estado del modo; que en modo PiP todo siga como hoy (los
+   contratos de `pipAutoLock.test.js`, `pipManager.test.js`,
+   `pipRuntime.test.js` y `electronMenuContracts.test.js` lo fijan); que en modo
+   zoom se desbloquee y los paneles respondan; una referencia visual nueva del
+   mueble plano en `visual:compare`. *Medio.*
+7. **Probarlo en la tablet** con `design/tablet/` y el depurador remoto:
+   fluidez del pellizco, tiempo del sharp mode al soltar, y mandos y pines a
+   varias escalas.
+
+Coste orientativo: **dos o tres sesiones de trabajo** para 1–6, y una de
+prueba y ajuste en la tablet.
+
+### B. «Plana con zoom» (la de antes de marzo)
+
+Desbloquear el zoom en la vista plana (la rejilla 4 × 2) y que se manejen sus
+paneles. Es casi solo el paso 2 de A más el doble toque: **una tarde**. Sirve
+como prueba rápida en la tablet antes de montar A (cómo va el pellizco hoy,
+con fondos vectoriales y matrices ligeras), pero no es el instrumento entero.
+
+### C. El mueble en perspectiva con zoom (descartada)
+
+El pupitre en perspectiva es una imagen: se pixela (ver la tabla) y subirle la
+resolución cuesta cientos de MB. Y manejar pines y mandos en perspectiva, con
+el toque achatado, es justo lo que se decidió no hacer el 12-dic.
+
+## 4. Riesgos
+
+- **Resolución.** El armario, la regleta y (con A.4) el pupitre se ven nítidos
+  hasta ×3, donde el sharp mode se para (`MAX_SHARP_ZOOM`). Entre ×3 y ×6 el
+  navegador estira lo rasterizado a ×3: a ×6, cada píxel a 2 × 2. Se puede
+  bajar la escala máxima a ×3–×4 en este modo, o subir el tope con cuidado.
+  `MAX_RASTER_DIMENSION` se calcula en px CSS, no físicos: a DPR 2 la capa
+  puede pasar de 16.384 px físicos (Chrome trocea en teselas; medir en la
+  tablet si alguna se queda en blanco). Firefox no usa CSS `zoom` aquí
+  (`viewportNavigation.js:46-48`): rasteriza nítido por su cuenta, que era lo
+  que se medía en marzo.
+- **Rendimiento en tablet y móvil.** En el modo PiP la vista general está
+  quieta y casi no cuesta; en el modo zoom cada gesto mueve la página entera
+  (~30.000 nodos) y, al soltar, el sharp mode hace un CSS `zoom` que recalcula
+  el layout de todo (es lo caro). La línea base de marzo (con ~45.000 nodos y
+  fotos) daba ~35 fps al hacer zoom en escritorio; hoy hay un tercio menos de
+  nodos y la batería (`npm run perf:ui`, `scripts/perf/comparar-vistas.mjs`)
+  mide ya «zoom de la vista general». En la tablet no se ha medido. Lo que ya
+  está estudiado para mejorarlo: el TODO «Auditoría de eficiencia zoom/pan»
+  (julio 2026), sobre todo el punto 4 (¿hace falta el sharp mode si se quita el
+  `will-change` permanente de `#viewportInner`, `main.css:2111`?) y el 5 (no
+  pintar los paneles que quedan fuera de pantalla a zoom alto).
+- **Táctil bajo zoom.** El código del pellizco contra un mando (las opciones
+  de varios mandos a la vez y de desplazar con un dedo, `data-prevent-pan`)
+  existe pero **no se usa desde marzo**: hay que volver a probarlo. A favor: la
+  matriz mejora mucho; a pantalla en la tablet la celda mide lo que en la PiP
+  (~8 px) y a ×3, ~25 px, lo que alivia el problema de los dos toques por pin
+  (`TODO.md`, «Por decidir»).
+- **Convivencia de los dos modos.** El contrato PiP-first está repartido
+  (doble toque, quickbar, menú de Electron, atajos, bloqueos de la PiP
+  enfocada) y fijado por tests; el modo zoom tiene que ramificar en cada sitio
+  sin romper el PiP. Lo más limpio: un solo estado (`modoTrabajo`) que lean
+  todos, y los tests de hoy corriendo en modo PiP tal cual.
+- **El encuadre al cambiar de modo**: al pasar de zoom a PiP, volver a la
+  vista general (`animateToPanel(null)`) y cerrar lo que no toque.
+
+## 5. Recomendación
+
+**Opción A, por pasos, empezando por B como prueba en la tablet.**
+
+1. Primero, una tarde: desbloquear el zoom en la vista plana (B) y que Carlos
+   lo pruebe en la tablet. Dice en poco tiempo si hoy el pellizco y la nitidez
+   son aceptables, que es lo que hizo abandonar el zoom.
+2. Si lo son, A: mueble a 0°, regleta de frente, pupitre vivo y paneles
+   manejables, con su ajuste «modo de trabajo» y sus tests.
+3. Y medir en la tablet antes de decidir si el modo zoom puede ser el de por
+   defecto en algún dispositivo.
+
+Lo que queda por decidir de Carlos: si «jacks» es la regleta (lo supuesto
+aquí); si en el modo zoom la luz del armario va al 100 %; si en ese modo se
+pueden seguir abriendo PiP (propuesta: sí, desde el menú del panel); y la
+escala máxima (×3 nítido, o hasta ×6 algo blando).

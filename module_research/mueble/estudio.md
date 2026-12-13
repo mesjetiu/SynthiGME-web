@@ -279,6 +279,9 @@ En cm, con un decimal si se puede:
    mueble. Cuidado al implementarlo: tiene que ser un toque **fuera de los
    mandos y los pines** y **sin arrastre**; tocar un mando, arrastrar la
    ventana o hacer zoom nunca cierra. La × de la barra también cierra.
+   **Cambiado (Carlos, 13-dic-2026):** el toque simple no guarda; guardan el
+   doble toque (o doble clic) en el fondo y la ×. El toque simple es para
+   resaltar el flujo de señal del módulo o de la perilla que se toca.
 6. **La regleta funcionará más adelante**, pensada sobre todo para el motor en
    C++: traer y devolver sonido de otras partes del sistema y conectar y
    desconectar ahí mismo, con **JACK o PipeWire en Linux**. De momento,
@@ -306,7 +309,7 @@ entero, y la vista plana de antes queda en Ajustes.
 | Ajustes persistidos (vista e inclinación) y sus eventos | `src/assets/js/utils/muebleState.js` |
 | Regla del toque simple | `src/assets/js/utils/toqueSimple.js` |
 | La vista: piezas, colocación, tocar para desplegar | `src/assets/js/ui/muebleView.js` |
-| PiP desplegada: marco, título, levantarse, tocar para guardar | `src/assets/js/ui/pipManager.js` |
+| PiP desplegada: marco, título, levantarse, doble toque para guardar | `src/assets/js/ui/pipManager.js` |
 | Ajustes → Interfaz → «Vista general» (mueble o plana, inclinación 0–70°) | `src/assets/js/ui/settingsModal.js` |
 | Capturas para juzgarlo | `design/mueble/capturar_vista.mjs` |
 | Medida plana frente a mueble | `scripts/perf/comparar-vistas.mjs` |
@@ -314,8 +317,8 @@ entero, y la vista plana de antes queda en Ajustes.
 Tests: `tests/utils/muebleGeometry.test.js` (proporciones, dónde va cada
 panel y que la perspectiva sea **la misma cuenta que hace el navegador** con
 la matriz CSS, a 20°, 40° y 65°), `toqueSimple.test.js`, `muebleState.test.js`
-y `tests/ui/pipToqueGuardar.test.js` (en JSDOM: el toque en el fondo guarda;
-un mando, un pin, un arrastre o dos dedos, no; en la vista plana, tampoco).
+y `tests/ui/pipToqueGuardar.test.js` (en JSDOM: el toque simple no guarda,
+ni en el fondo ni en un mando; el doble clic en el fondo y la ×, sí).
 `visual:compare` captura ahora los paneles en la vista plana (siguen idénticos
 a la referencia) y además `mueble.png` / `mueble.geom.json`, el mueble entero
 a 40°, cuya caja proyectada de cada panel coincide con la que calcula
@@ -485,12 +488,47 @@ el generador lo dibuja así, con el techo del hueco (la cara de abajo del
 riel) y la cara de dentro de los costados fugando al mismo punto. Aproximado,
 como se pidió: el pupitre sigue empezando en la cara del armario.
 
+**Parpadeo, valores reales y resaltado (13-dic-2026).** Tres cosas que Carlos
+vio usándolo en la tablet:
+
+- *Al girar una perilla parpadeaba el pupitre.* El pupitre pinta una
+  instantánea de cada panel, y un panel con cambios pendientes se enseñaba
+  vivo hasta tener la nueva. Con módulos conectados que destellan en el
+  pupitre, o con un panel que cambia seguido, saltaba cada pocos cientos de ms
+  entre el panel vivo (con su transformación 3D, otra nitidez) y la imagen.
+  Ahora la instantánea anterior se queda hasta tener la nueva; solo se ve vivo
+  sin ninguna (al arrancar o al volver de la PiP). Reproducido con
+  `design/mueble/reproducir_parpadeo.mjs`, que guarda fotogramas mientras se
+  gira una perilla dentro de una PiP y apunta qué cambia en los paneles del
+  pupitre. Ojo al medir con Playwright: sus capturas ocultan el cursor de los
+  `<input>` metiéndoles un estilo, y eso es una mutación que rehace la
+  instantánea (`caret: 'initial'` lo evita).
+- *Los sliders del panel 7 salían a mitad de recorrido en el mueble.*
+  `cloneNode` copia los atributos, no el valor actual de un `<input>`: la
+  instantánea enseñaba el valor de partida. Ahora el estado de los controles
+  pasa al clon antes de serializarlo (`copiarEstadoDeControles`).
+- *El resaltado del flujo de señal no se veía al tocar.* Las PiP cortan la
+  propagación del `click` (desde febrero, para que no llegue a la vista de
+  detrás) y el resaltador lo escuchaba en `document`: dentro de una PiP solo
+  quedaba el hover, que en táctil no existe, y en el mueble todo se maneja en
+  PiP. Ahora escucha el `click` en captura; tocar o empezar a girar una
+  perilla resalta su módulo; y el ratón que simula el navegador tras un toque
+  no cuenta como hover (encendía y el click apagaba). Además, en modo
+  rendimiento el resaltado se quedaba en un borde de 1 px: lleva un contorno
+  de 3 px. En el mueble se ve en los paneles del armario (vivos) y en el
+  pupitre (en la instantánea, sin la pulsación). Comprobado con
+  `design/mueble/probar_resaltado.mjs`, con ratón y con un táctil emulado.
+
 ### Lo que queda
 
 - **Medir el mueble real** (lista de arriba) y pasar las medidas a
   `proporciones.json`. Se regenera con el generador y los tests comprueban que
   la web y los SVG casan.
-- **Probarlo en la tablet** y decidir si pasa a `main`.
+- **Probarlo en la tablet** y decidir si pasa a `main`. Si en la tablet
+  sigue parpadeando el armario (paneles vivos) al girar, mirar la memoria de
+  la GPU: en escritorio no se reproduce.
+- El resaltado en el pupitre no late (es una instantánea); si hace falta,
+  pintar el halo sobre el lienzo.
 - En el móvil apaisado, los botones de la barra rápida tapan un poco la
   esquina de arriba a la derecha de la tapa. Es cosmético.
 - Fase 2: las **matrices ligeras**. Si un día hacen falta, el pupitre como

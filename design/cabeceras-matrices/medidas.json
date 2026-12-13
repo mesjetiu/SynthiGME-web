@@ -18,7 +18,7 @@
           "nombre": "×4: la franja de arriba, en el borde de arriba",
           "ok": true,
           "detalle": {
-            "franja": 0.015625,
+            "franja": 0.01513671875,
             "borde": 0
           }
         },
@@ -38,7 +38,7 @@
           "nombre": "tras arrastrar: la franja de arriba, en el borde de arriba",
           "ok": true,
           "detalle": {
-            "franja": 0,
+            "franja": 0.00048828125,
             "borde": 0
           }
         },
@@ -46,7 +46,7 @@
           "nombre": "tras arrastrar: la franja izquierda, en el borde izquierdo",
           "ok": true,
           "detalle": {
-            "franja": 0,
+            "franja": -0.000244140625,
             "borde": 0
           }
         },
@@ -62,10 +62,10 @@
           "nombre": "la luz de la columna cae en la columna del pin",
           "ok": true,
           "detalle": {
-            "pinX": 478.2721797952777,
+            "pinX": 483.2920556579984,
             "columna": [
-              455.963134765625,
-              500.50146484375
+              460.982666015625,
+              505.521484375
             ]
           }
         },
@@ -73,11 +73,29 @@
           "nombre": "la luz de la fila cae en la fila del pin",
           "ok": true,
           "detalle": {
-            "pinY": 483.674253827719,
+            "pinY": 465.71776745516536,
             "fila": [
-              459.9951171875,
-              507.310546875
+              442.0390625,
+              489.3544921875
             ]
+          }
+        },
+        {
+          "nombre": "la cruz cruza el pin: su columna y su fila enteras",
+          "ok": true,
+          "detalle": {
+            "cruzColumna": {
+              "left": 461.00830078125,
+              "right": 505.546875,
+              "top": -1728.71142578125,
+              "bottom": 1252.85693359375
+            },
+            "cruzFila": {
+              "left": -1273.4261474609375,
+              "right": 1765.0640869140625,
+              "top": 442.0390625,
+              "bottom": 489.3544921875
+            }
           }
         },
         {
@@ -110,12 +128,12 @@
           "detalle": {
             "antes": {
               "x": 31.2890625,
-              "y": 31.2890625,
+              "y": 31.289306640625,
               "w": 39.13671875
             },
             "ahora": {
               "x": 31.2890625,
-              "y": 31.2890625,
+              "y": 31.289306640625,
               "left": 11.720703125,
               "top": 11.720703125
             }
@@ -129,7 +147,7 @@
           "nombre": "puesto con el botón: la franja de arriba, en el borde de arriba",
           "ok": true,
           "detalle": {
-            "franja": 0,
+            "franja": 0.00048828125,
             "borde": 0
           }
         },
@@ -137,7 +155,7 @@
           "nombre": "puesto con el botón: la franja izquierda, en el borde izquierdo",
           "ok": true,
           "detalle": {
-            "franja": 0,
+            "franja": -0.000244140625,
             "borde": 0
           }
         },
@@ -157,7 +175,7 @@
           "nombre": "otra vez con el modo: la franja de arriba, en el borde de arriba",
           "ok": true,
           "detalle": {
-            "franja": 0,
+            "franja": 0.00048828125,
             "borde": 0
           }
         },
@@ -165,7 +183,7 @@
           "nombre": "otra vez con el modo: la franja izquierda, en el borde izquierdo",
           "ok": true,
           "detalle": {
-            "franja": 0,
+            "franja": -0.000244140625,
             "borde": 0
           }
         },
@@ -217,7 +235,7 @@
         "transformArriba": "",
         "transformIzquierda": ""
       },
-      "escala": 4.177512286910673,
+      "escala": 4.177538212133001,
       "ampliado": {
         "fijas": true,
         "recorte": {
@@ -225,30 +243,30 @@
           "top": 0
         },
         "panel": {
-          "left": -1617.42333984375,
-          "top": -2039.99658203125,
-          "width": 3717.9873046875
+          "left": -1612.4169921875,
+          "top": -2057.96923828125,
+          "width": 3718.01025390625
         },
         "arriba": {
-          "left": -1182.43505859375,
-          "top": 0.015625,
-          "right": 1856.0361328125,
-          "bottom": 425.2705078125
+          "left": -1177.4261474609375,
+          "top": 0.01513671875,
+          "right": 1861.0640869140625,
+          "bottom": 425.2724609375
         },
         "izquierda": {
           "left": 0.023193359375,
-          "top": -1614.74169921875,
-          "right": 435.011474609375,
-          "bottom": 1366.80810546875
+          "top": -1632.71142578125,
+          "right": 435.013916015625,
+          "bottom": 1348.85693359375
         },
         "esquina": {
           "left": 0.023193359375,
-          "top": 0.015625,
-          "right": 435.011474609375,
-          "bottom": 425.2705078125
+          "top": 0.01513671875,
+          "right": 435.013916015625,
+          "bottom": 425.2724609375
         },
-        "transformArriba": "translate(0px, 417.002px)",
-        "transformIzquierda": "translate(330.625px, 0px)"
+        "transformArriba": "translate(0px, 420.673px)",
+        "transformIzquierda": "translate(329.6px, 0px)"
       },
       "trasArrastre": {
         "fijas": true,
@@ -257,55 +275,67 @@
           "top": 0
         },
         "panel": {
-          "left": -1713.42333984375,
-          "top": -2135.99658203125,
-          "width": 3717.9873046875
+          "left": -1708.4169921875,
+          "top": -2153.96923828125,
+          "width": 3718.01025390625
         },
         "arriba": {
-          "left": -1278.43505859375,
-          "top": 0,
-          "right": 1760.0361328125,
-          "bottom": 425.2548828125
+          "left": -1273.4261474609375,
+          "top": 0.00048828125,
+          "right": 1765.0640869140625,
+          "bottom": 425.25830078125
         },
         "izquierda": {
-          "left": 0,
-          "top": -1710.74169921875,
-          "right": 434.98828125,
-          "bottom": 1270.80810546875
+          "left": -0.000244140625,
+          "top": -1728.71142578125,
+          "right": 434.99072265625,
+          "bottom": 1252.85693359375
         },
         "esquina": {
-          "left": 0,
-          "top": 0,
-          "right": 434.98828125,
-          "bottom": 425.2548828125
+          "left": -0.000244140625,
+          "top": 0.00048828125,
+          "right": 434.99072265625,
+          "bottom": 425.25830078125
         },
-        "transformArriba": "translate(0px, 436.623px)",
-        "transformIzquierda": "translate(350.244px, 0px)"
+        "transformArriba": "translate(0px, 440.294px)",
+        "transformIzquierda": "translate(349.218px, 0px)"
       },
       "luz": {
         "pin": {
           "r": 46,
           "c": 39,
-          "x": 478.2721797952777,
-          "y": 483.674253827719
+          "x": 483.2920556579984,
+          "y": 465.71776745516536
         },
         "iluminada": true,
         "columna": {
-          "left": 455.963134765625,
-          "right": 500.50146484375,
-          "top": 0,
-          "bottom": 425.2548828125
+          "left": 460.982666015625,
+          "right": 505.521484375,
+          "top": 0.00048828125,
+          "bottom": 425.25830078125
         },
         "fila": {
-          "left": 0,
-          "right": 434.98828125,
-          "top": 459.9951171875,
-          "bottom": 507.310546875
+          "left": -0.000244140625,
+          "right": 434.99072265625,
+          "top": 442.0390625,
+          "bottom": 489.3544921875
+        },
+        "cruzColumna": {
+          "left": 461.00830078125,
+          "right": 505.546875,
+          "top": -1728.71142578125,
+          "bottom": 1252.85693359375
+        },
+        "cruzFila": {
+          "left": -1273.4261474609375,
+          "right": 1765.0640869140625,
+          "top": 442.0390625,
+          "bottom": 489.3544921875
         }
       },
       "boton": {
         "x": 31.2890625,
-        "y": 31.2890625,
+        "y": 31.289306640625,
         "w": 39.13671875
       }
     },
@@ -375,6 +405,24 @@
               309.15625,
               338.125
             ]
+          }
+        },
+        {
+          "nombre": "la cruz cruza el pin: su columna y su fila enteras",
+          "ok": true,
+          "detalle": {
+            "cruzColumna": {
+              "left": 349.625,
+              "right": 376.921875,
+              "top": -37.21875,
+              "bottom": 1791.171875
+            },
+            "cruzFila": {
+              "left": 268.75,
+              "right": 2132.046875,
+              "top": 309.171875,
+              "bottom": 338.140625
+            }
           }
         },
         {
@@ -571,6 +619,18 @@
           "right": 268.75,
           "top": 309.15625,
           "bottom": 338.125
+        },
+        "cruzColumna": {
+          "left": 349.625,
+          "right": 376.921875,
+          "top": -37.21875,
+          "bottom": 1791.171875
+        },
+        "cruzFila": {
+          "left": 268.75,
+          "right": 2132.046875,
+          "top": 309.171875,
+          "bottom": 338.140625
         }
       },
       "boton": {

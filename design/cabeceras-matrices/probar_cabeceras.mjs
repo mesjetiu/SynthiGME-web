@@ -147,7 +147,8 @@ async function probarLuz(page, panelId, r, nombreCaptura) {
   const luz = await page.evaluate((panelId) => {
     const host = document.getElementById(panelId).querySelector('.matriz-cabeceras');
     const caja = (sel) => { const b = host.querySelector(sel).getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
-    return { iluminada: host.classList.contains('is-iluminada'), columna: caja('.matriz-cabecera__luz--columna'), fila: caja('.matriz-cabecera__luz--fila') };
+    return { iluminada: host.classList.contains('is-iluminada'), columna: caja('.matriz-cabecera__luz--columna'), fila: caja('.matriz-cabecera__luz--fila'),
+      cruzColumna: caja('.matriz-cabeceras__cruz--columna'), cruzFila: caja('.matriz-cabeceras__cruz--fila') };
   }, panelId);
   r.luz = { pin, ...luz };
   comprobar(r, 'la luz se enciende sobre un pin', luz.iluminada);
@@ -155,6 +156,10 @@ async function probarLuz(page, panelId, r, nombreCaptura) {
     pin.x > luz.columna.left && pin.x < luz.columna.right, { pinX: pin.x, columna: [luz.columna.left, luz.columna.right] });
   comprobar(r, 'la luz de la fila cae en la fila del pin',
     pin.y > luz.fila.top && pin.y < luz.fila.bottom, { pinY: pin.y, fila: [luz.fila.top, luz.fila.bottom] });
+  comprobar(r, 'la cruz cruza el pin: su columna y su fila enteras',
+    pin.x > luz.cruzColumna.left && pin.x < luz.cruzColumna.right && pin.y > luz.cruzFila.top && pin.y < luz.cruzFila.bottom
+    && luz.cruzColumna.bottom > pin.y + 200 && luz.cruzFila.right > pin.x + 200,
+    { cruzColumna: luz.cruzColumna, cruzFila: luz.cruzFila });
   await page.screenshot({ path: path.join(SALIDA, `${nombreCaptura}.jpg`), type: 'jpeg', quality: 80 });
   // Fuera de la rejilla, la luz se apaga
   await page.mouse.move(m.izquierda.left + 5, m.arriba.bottom + 200);

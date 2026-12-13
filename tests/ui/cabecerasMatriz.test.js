@@ -190,6 +190,16 @@ describe('Cabeceras: las franjas en el panel', () => {
     assert.equal(c.luzFila.style.height, '10px');
     assert.ok(c.franjas.arriba.franja.contains(c.luzColumna));
     assert.ok(c.franjas.izquierda.franja.contains(c.luzFila));
+    // Y a lo largo de la rejilla, la columna y la fila enteras, bajo las franjas
+    assert.equal(c.cruzColumna.style.left, '145px');
+    assert.equal(c.cruzColumna.style.width, '9px');
+    assert.equal(c.cruzColumna.style.top, `${g.izquierda.y}px`);
+    assert.equal(c.cruzColumna.style.height, `${g.izquierda.h}px`);
+    assert.equal(c.cruzFila.style.top, '120px');
+    assert.equal(c.cruzFila.style.left, `${g.arriba.x}px`);
+    assert.equal(c.cruzFila.style.width, `${g.arriba.w}px`);
+    const hijos = [...c.host.children];
+    assert.ok(hijos.indexOf(c.cruzFila) < hijos.indexOf(c.franjas.izquierda.franja), 'las franjas tapan la cruz');
     c.iluminar(null);
     assert.ok(!c.host.classList.contains('is-iluminada'));
   });

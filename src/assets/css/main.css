@@ -2791,7 +2791,17 @@ body.render-performance .panel-inline-bg {
   right: 0;
 }
 
-.matriz-cabeceras.is-iluminada .matriz-cabecera__luz {
+/* La misma luz, más suave, a lo largo de la rejilla: la coordenada entera */
+.matriz-cabeceras__cruz {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  background: rgba(255, 166, 0, 0.22);
+  mix-blend-mode: multiply;
+}
+
+.matriz-cabeceras.is-iluminada .matriz-cabecera__luz,
+.matriz-cabeceras.is-iluminada .matriz-cabeceras__cruz {
   display: block;
 }
 

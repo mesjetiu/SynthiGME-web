@@ -28,6 +28,19 @@
   document mientras dura), y se apaga si la perilla sale del documento. Tests
   en `tests/ui/knob.test.js`.
 
+#### ⏳ Sigue sin responder en el aparato de Carlos (13-dic-2026, tarde)
+
+Con la web publicada ya arreglada (versión 0.8.0-20261213.160253, confirmada
+por Carlos en la pantalla de arranque), Carlos dice que el panel 5 sigue sin
+reaccionar a sus toques o clics en su Chrome. En emulación, contra la misma web
+publicada (`https://mesjetiu.github.io/SynthiGME-web/`), funciona: panel 5
+desplegado tocándolo en el mueble, 6 de 6 pines con ratón (un clic) y con
+táctil (dos toques); vista plana, 6 de 6 también. Falta saber, antes de
+teorizar: en qué aparato (tablet o PC), si toca una o dos veces, y si al primer
+toque sale el letrero «Origen → Destino» (el tooltip). Si no sale nada ni con
+dos toques, mirar en el aparato real (Chrome remoto de Android,
+`chrome://inspect`) qué eventos llegan a `.matrix-pines`.
+
 #### Por decidir
 
 - [ ] **Dos toques por pin al tacto.** Es el diseño (7ae855fc): el primero

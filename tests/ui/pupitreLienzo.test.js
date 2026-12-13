@@ -22,14 +22,17 @@ const contextos = [];
 dom.window.HTMLCanvasElement.prototype.getContext = function () {
   if (!this.__ctx) {
     const ctx = {
-      lienzo: this, dibujos: [], textos: [],
+      lienzo: this, canvas: this, dibujos: [], textos: [], figuras: 0,
       clearRect() { this.dibujos = []; this.textos = []; },
       drawImage(img, ...args) {
         const [x, y, w, h] = args.length === 8 ? args.slice(4) : args;
         this.dibujos.push({ img, x, y, w, h });
       },
       fillText(t, x, y) { this.textos.push({ t, x, y }); },
-      save() {}, restore() {}
+      save() {}, restore() {},
+      // Lo que usa el halo (ui/pupitreHalo.js): basta con contar lo que pinta
+      beginPath() {}, rect() {}, clip() {}, ellipse() {}, setLineDash() {},
+      fill() { this.figuras++; }, fillRect() { this.figuras++; }, strokeRect() { this.figuras++; }
     };
     contextos.push(ctx);
     this.__ctx = ctx;
@@ -49,7 +52,7 @@ before(async () => {
   ({ calcularMueble } = await import('../../src/assets/js/utils/muebleGeometry.js'));
 });
 
-let inner, fuera, lienzo, fotos, activo, falla;
+let inner, fuera, lienzo, fotos, activo, falla, limpiezas;
 
 function montar() {
   contextos.length = 0;
@@ -64,6 +67,7 @@ function montar() {
     inner.appendChild(p);
   }
   fotos = [];
+  limpiezas = [];
   activo = true;
   falla = new Set();
   const geometria = calcularMueble({ inclinacion: 40 });
@@ -73,8 +77,9 @@ function montar() {
     getGeometria: () => geometria,
     activo: () => activo,
     fotografo: {
-      async fotografiar(panel) {
+      async fotografiar(panel, escala, opciones) {
         fotos.push(panel.id);
+        limpiezas.push(opciones?.limpiar);
         if (falla.has(panel.id)) throw new Error('no se pudo');
         return { foto: panel.id, n: fotos.length };
       }
@@ -129,6 +134,70 @@ describe('pupitreLienzo', () => {
     document.getElementById('panel-5').classList.add('otra');
     await espera(DEMORA_MS + 60);
     assert.deepEqual(fotos, []);
+  });
+
+  it('el resaltado del flujo de señal no rehace la instantánea, y se hace sin él', async () => {
+    lienzo.activar();
+    await espera(INTERVALO_MIN_MS + 20);
+    fotos = [];
+    const mando = document.querySelector('#panel-output .mando');
+    mando.classList.add('signal-flow-dest', 'signal-flow-active');
+    await espera(DEMORA_MS + 60);
+    mando.classList.remove('signal-flow-dest', 'signal-flow-active');
+    await espera(DEMORA_MS + 60);
+    assert.deepEqual(fotos, [], 'encender y apagar el resaltado no la rehace');
+    // Un cambio de verdad junto con el resaltado, sí
+    mando.classList.add('signal-flow-source', 'activo');
+    await espera(DEMORA_MS + 60);
+    assert.deepEqual(fotos, ['panel-output']);
+    // Y la instantánea se hace sin el resaltado (va en las capas del halo)
+    const limpiar = limpiezas.at(-1);
+    assert.equal(typeof limpiar, 'function');
+    const clon = document.getElementById('panel-output').cloneNode(true);
+    limpiar(clon);
+    assert.equal(clon.querySelector('.mando').className, 'mando activo');
+  });
+
+  it('el halo: con algo resaltado en el pupitre se llena su capa; sin nada, se vacía', async () => {
+    const [fijo, ambosFuente, ambosDestino] = lienzo.halos;
+    assert.deepEqual(lienzo.halos.map(h => h.className.split(' ').at(-1)), ['vacio', 'vacio', 'vacio']);
+    lienzo.activar();
+    await espera(30);
+    // JSDOM no maqueta: el panel de salida, a escala 1 en (0, 0); el mando, dentro
+    const p7 = document.getElementById('panel-output');
+    const mando = p7.querySelector('.mando');
+    p7.getBoundingClientRect = () => ({ left: 0, top: 0, width: 760, height: 760 });
+    mando.getBoundingClientRect = () => ({ left: 100, top: 200, width: 80, height: 300 });
+    mando.classList.add('signal-flow-dest');
+    await espera(40);
+    assert.ok(!fijo.classList.contains('vacio'), 'la capa fija, con el canal');
+    assert.ok(ambosFuente.classList.contains('vacio') && ambosDestino.classList.contains('vacio'));
+    assert.equal(fijo.width, lienzo.lienzo.width, 'del tamaño del pupitre');
+    const ctx = contextos.find(c => c.lienzo === fijo);
+    assert.ok(ctx.dibujos.length > 0, 'proyectado fila a fila');
+    assert.ok(ctx.dibujos.length < fijo.height, 'solo las filas del halo');
+    // Fuente y destino a la vez: alterna en las otras dos capas
+    mando.classList.replace('signal-flow-dest', 'signal-flow-both');
+    await espera(40);
+    assert.ok(fijo.classList.contains('vacio'));
+    assert.ok(!ambosFuente.classList.contains('vacio') && !ambosDestino.classList.contains('vacio'));
+    mando.classList.remove('signal-flow-both');
+    await espera(40);
+    assert.ok(lienzo.halos.every(h => h.classList.contains('vacio')), 'apagado, vacías');
+    assert.equal(fijo.width, 1, 'y sin ocupar memoria');
+  });
+
+  it('el halo no se pinta sobre un panel vivo ni desplegado (el panel ya lleva el suyo)', async () => {
+    falla.add('panel-output');
+    lienzo.activar();
+    await espera(30);
+    const p7 = document.getElementById('panel-output');
+    p7.getBoundingClientRect = () => ({ left: 0, top: 0, width: 760, height: 760 });
+    const mando = p7.querySelector('.mando');
+    mando.getBoundingClientRect = () => ({ left: 100, top: 200, width: 80, height: 300 });
+    mando.classList.add('signal-flow-source');
+    await espera(40);
+    assert.ok(lienzo.halos.every(h => h.classList.contains('vacio')));
   });
 
   it('muchos cambios seguidos no la rehacen más de una vez cada intervalo mínimo', async () => {

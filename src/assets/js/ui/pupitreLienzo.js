@@ -27,10 +27,17 @@
  *   marca y su instantánea se rehace poco después.
  * - Un panel desplegado no está en el pupitre: se pinta su hueco (el del
  *   fondo) y, al volver, su instantánea se rehace antes de ocultarlo.
+ * - El resaltado del flujo de señal no entra en las instantáneas: va en unas
+ *   capas encima, que laten (ui/pupitreHalo.js). Encenderlo o apagarlo no
+ *   rehace ninguna.
  */
 
 import { PANELES_PUPITRE, cajaProyectada, filaDelPupitre, escalaDeFila } from '../utils/muebleGeometry.js';
 import { crearFotografo } from '../utils/instantaneaPanel.js';
+import {
+  CAPAS, esSoloResaltado, quitarResaltado, formasDelPanel, formasDeCapa,
+  filasDeFormas, pintarFormas, coloresDelResaltado
+} from './pupitreHalo.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('PupitreLienzo');
@@ -64,6 +71,17 @@ export function crearLienzoPupitre({
   const plano = doc.createElement('canvas');
   const ctxPlano = safeContext(plano);
   const foto = fotografo || crearFotografo({ doc });
+  // Las capas del resaltado, encima del lienzo (muebleView las pone detrás de él)
+  const halos = CAPAS.map(capa => {
+    const c = doc.createElement('canvas');
+    c.className = `mueble-pieza mueble-pupitre mueble-halo mueble-halo--${capa} vacio`;
+    c.setAttribute('aria-hidden', 'true');
+    c.width = 1;
+    c.height = 1;
+    return { capa, lienzo: c, ctx: safeContext(c) };
+  });
+  const halo = doc.createElement('canvas');
+  const ctxHalo = safeContext(halo);
 
   const fondo = doc.createElement('img');
   fondo.decoding = 'async';
@@ -115,7 +133,7 @@ export function crearLienzoPupitre({
         e.sucio = false;
         e.ultima = ahora;
         try {
-          e.imagen = await foto.fotografiar(panel(id), escala);
+          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: quitarResaltado });
           e.fallos = 0;
         } catch (err) {
           // Sin instantánea se ve el panel vivo: no se rompe nada, pero se dice.
@@ -179,6 +197,7 @@ export function crearLienzoPupitre({
       // Sin instantánea (al arrancar, al volver de la PiP), el panel vivo
       if (enPupitre(id)) panel(id)?.classList.toggle('en-lienzo', pintados.has(id));
     }
+    pintarHalo();
   }
 
   /**
@@ -229,17 +248,78 @@ export function crearLienzoPupitre({
     ctx.clearRect(0, 0, w, h);
     if (!ctxPlano) return;
     const fuente = reduccion(r);
-    const e = fuente.escala;
-    ctx.imageSmoothingQuality = 'high';
+    proyectarEn(ctx, fuente.lienzo, fuente.escala, g, caja, r);
+  }
+
+  /**
+   * Pasa un pupitre plano (`fuente`, a `e` px por px del pupitre) a perspectiva
+   * en `destino`, del tamaño de la caja proyectada a `r`. Solo las filas del
+   * plano entre `desde` y `hasta`, si se dan.
+   */
+  function proyectarEn(destino, fuente, e, g, caja, r, desde = -Infinity, hasta = Infinity) {
+    const pz = g.piezas.pupitre;
+    const h = destino.canvas?.height ?? Math.round(caja.alto * r);
+    destino.imageSmoothingQuality = 'high';
     // Del borde de atrás (y = yPupitre) hacia delante, en px de la pantalla
     const y0 = g.origen.y - caja.y;
     for (let j = 0; j < h; j++) {
       const v0 = filaDelPupitre(g, j / r - y0);
       const v1 = Math.min(pz.alto, filaDelPupitre(g, (j + 1) / r - y0));
-      if (v1 <= v0) continue;
+      if (v1 <= v0 || v1 < desde) continue;
+      if (v0 > hasta) break;
       const s = escalaDeFila(g, (v0 + v1) / 2);
       const x = (g.origen.x + (pz.x - g.origen.x) * s - caja.x) * r;
-      ctx.drawImage(fuente.lienzo, 0, v0 * e, fuente.lienzo.width, (v1 - v0) * e, x, j, pz.ancho * s * r, 1);
+      destino.drawImage(fuente, 0, v0 * e, fuente.width, (v1 - v0) * e, x, j, pz.ancho * s * r, 1);
+    }
+  }
+
+  /** Lo resaltado de los paneles que están en el lienzo, en px del pupitre plano. */
+  function formasResaltadas(g) {
+    const pz = g.piezas.pupitre;
+    const formas = [];
+    for (const [id, e] of estado) {
+      const p = panel(id);
+      if (!e.imagen || !enPupitre(id) || !p?.classList.contains('en-lienzo')) continue;
+      formas.push(...formasDelPanel(p, g.huecos[id], pz));
+    }
+    return formas;
+  }
+
+  let haloPendiente = false;
+  /** Rehace las capas del resaltado en el siguiente fotograma (los cambios de clase llegan en ráfaga). */
+  function programarHalo() {
+    if (haloPendiente) return;
+    haloPendiente = true;
+    const siguiente = doc.defaultView?.requestAnimationFrame?.bind(doc.defaultView) || ((f) => setTimeout(f, 16));
+    siguiente(() => { haloPendiente = false; pintarHalo(); });
+  }
+
+  /** Las capas del resaltado: cada una, sus formas en perspectiva; vacía, oculta. */
+  function pintarHalo() {
+    const g = getGeometria();
+    const formas = g && activo() ? formasResaltadas(g) : [];
+    const rendimiento = !!doc.body?.classList.contains('render-performance');
+    const colores = formas.length ? coloresDelResaltado(doc) : null;
+    const pz = g?.piezas.pupitre;
+    const caja = g ? cajaProyectada(g, pz) : null;
+    for (const { capa, lienzo: c, ctx: cx } of halos) {
+      const suyas = formasDeCapa(formas, capa, rendimiento);
+      c.classList.toggle('vacio', !suyas.length);
+      if (!suyas.length || !cx || !ctxHalo) {
+        // Vacía no ocupa memoria
+        if (c.width !== 1) { c.width = 1; c.height = 1; }
+        continue;
+      }
+      const r = resolucion;
+      if (c.width !== lienzo.width || c.height !== lienzo.height) { c.width = lienzo.width; c.height = lienzo.height; }
+      cx.clearRect(0, 0, c.width, c.height);
+      const w = Math.max(1, Math.round(pz.ancho * r));
+      const h = Math.max(1, Math.round(pz.alto * r));
+      if (halo.width !== w || halo.height !== h) { halo.width = w; halo.height = h; }
+      ctxHalo.clearRect(0, 0, w, h);
+      pintarFormas(ctxHalo, suyas, r, { rendimiento, colores });
+      const [desde, hasta] = filasDeFormas(suyas);
+      proyectarEn(cx, halo, r, g, caja, r, desde, hasta);
     }
   }
 
@@ -258,7 +338,7 @@ export function crearLienzoPupitre({
     const g = getGeometria();
     if (!g) return;
     const r = resolucionEnPantalla(cajaProyectada(g, g.piezas.pupitre));
-    if (Math.abs(r - resolucion) / resolucion > 0.1) proyectar(g);
+    if (Math.abs(r - resolucion) / resolucion > 0.1) { proyectar(g); pintarHalo(); }
   }
   const vigilante = setInterval(vigilarZoom, 250);
 
@@ -285,10 +365,13 @@ export function crearLienzoPupitre({
       const p = panel(id);
       if (!p) continue;
       const o = new MutationObserver((cambios) => {
-        // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro
-        if (cambios.some(c => c.target !== p)) marcar(id);
+        // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro.
+        // El resaltado no entra en la instantánea: solo se rehacen sus capas.
+        const dentro = cambios.filter(c => c.target !== p);
+        if (dentro.some(c => !esSoloResaltado(c))) marcar(id);
+        if (dentro.some(esSoloResaltado)) programarHalo();
       });
-      o.observe(p, { subtree: true, childList: true, attributes: true, characterData: true });
+      o.observe(p, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
       observadores.push(o);
     }
   }
@@ -325,6 +408,8 @@ export function crearLienzoPupitre({
 
   return {
     lienzo,
+    /** Las capas del resaltado, para ponerlas justo encima del lienzo. */
+    halos: halos.map(h => h.lienzo),
     /** Rehacer todo (al pasar a la vista de mueble). */
     activar,
     /** Volver a pintar con lo que hay (al cambiar la inclinación). */

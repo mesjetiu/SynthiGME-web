@@ -122,13 +122,17 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
    * navegador no vuelve a interpretar el foreignObject cada vez que lo pinta.
    * @param {HTMLElement} panel
    * @param {number} [escala]
+   * @param {Object} [opciones]
+   * @param {(clon: HTMLElement) => void} [opciones.limpiar] retoca el clon antes
+   *   de fotografiarlo (quitar lo que se pinta aparte, como el resaltado)
    * @returns {Promise<HTMLCanvasElement>}
    */
-  async function fotografiar(panel, escala = 1) {
+  async function fotografiar(panel, escala = 1, { limpiar } = {}) {
     const ancho = panel.offsetWidth;
     const alto = panel.offsetHeight;
     const clon = panel.cloneNode(true);
     copiarEstadoDeControles(panel, clon);
+    limpiar?.(clon);
     const originales = [...panel.querySelectorAll('img')];
     // Fuera del mueble: sin su sitio ni su perspectiva, y pintado
     clon.removeAttribute('style');

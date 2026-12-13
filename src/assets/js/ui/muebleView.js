@@ -89,6 +89,8 @@ function crearPiezas() {
     activo: isVistaMueble
   });
   frag.insertBefore(pupitre.lienzo, frag.lastChild);
+  // El resaltado del flujo de señal, justo encima del pupitre (y debajo del reposabrazos)
+  for (const h of pupitre.halos || []) frag.insertBefore(h, frag.lastChild);
   inner.insertBefore(frag, inner.firstChild);
   // El velo va después de los paneles: los oscurece sin tocar sus dibujos
   velo = document.createElement('div');

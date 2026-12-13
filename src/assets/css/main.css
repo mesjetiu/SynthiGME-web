@@ -2204,6 +2204,35 @@ body.vista-mueble #viewportInner > .panel.en-lienzo {
   border-color: transparent;
 }
 
+/* El resaltado del flujo de señal sobre el pupitre (ui/pupitreHalo.js): tres
+   capas encima del lienzo que laten con opacidad, como el panel vivo, sin
+   volver a pintar nada. Vacías, no se componen. */
+body.vista-mueble #viewportInner > .mueble-halo.vacio {
+  display: none;
+}
+
+.mueble-halo--fijo {
+  animation: signal-flow-pulse 2s ease-in-out infinite;
+}
+
+/* El módulo que envía y recibe: cian en una capa y magenta en la otra, alternando */
+.mueble-halo--ambos-fuente {
+  animation: mueble-halo-alterna 2s ease-in-out infinite;
+}
+
+.mueble-halo--ambos-destino {
+  animation: mueble-halo-alterna 2s ease-in-out -1s infinite;
+}
+
+@keyframes mueble-halo-alterna {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+body.render-performance .mueble-halo {
+  animation: none !important;
+}
+
 /* Hueco del panel desplegado: el armario se ve vacío por dentro (lo dibuja
    el SVG del mueble), con el nombre del panel apenas marcado. Tocarlo lo
    vuelve a guardar. */

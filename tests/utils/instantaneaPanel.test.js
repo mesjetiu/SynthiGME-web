@@ -43,3 +43,30 @@ describe('svgConPanel', () => {
     assert.equal(escaparXml('a < b && c > d'), 'a &lt; b &amp;&amp; c &gt; d');
   });
 });
+
+describe('copiarEstadoDeControles', () => {
+  it('la instantánea lleva el valor actual de los sliders, no el de partida (el mueble enseña los valores reales)', async () => {
+    const { copiarEstadoDeControles } = await import('../../src/assets/js/utils/instantaneaPanel.js');
+    const { document } = new JSDOM(`<div id="p">
+      <input type="range" min="0" max="10" value="5">
+      <input type="range" min="0" max="10" value="5">
+      <input type="checkbox">
+      <select><option>a</option><option>b</option></select>
+    </div>`).window;
+    const p = document.getElementById('p');
+    const [r1, r2, cb] = p.querySelectorAll('input');
+    r1.value = '0';
+    r2.value = '9.5';
+    cb.checked = true;
+    p.querySelector('select').selectedIndex = 1;
+    const clon = p.cloneNode(true);
+    copiarEstadoDeControles(p, clon);
+    const html = clon.outerHTML;
+    // Lo que se serializa es el atributo: es lo que verá la imagen SVG
+    assert.match(html, /value="0"/);
+    assert.match(html, /value="9.5"/);
+    assert.doesNotMatch(html, /value="5"/);
+    assert.match(html, /<input type="checkbox" checked="">/);
+    assert.match(html, /<option selected="">b<\/option>/);
+  });
+});

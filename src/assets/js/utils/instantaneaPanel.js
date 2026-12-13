@@ -42,6 +42,35 @@ export function svgConPanel(xhtml, css, ancho, alto) {
 }
 
 /**
+ * Pasa al clon el estado vivo de los controles de formulario. cloneNode copia
+ * los atributos, no el valor actual: sin esto, un slider que el usuario ha
+ * movido (los del panel de salida) sale en la instantánea en su valor de
+ * partida, a mitad de recorrido, y el mueble enseñaría valores falsos.
+ * @param {Element} original
+ * @param {Element} clon su cloneNode(true)
+ */
+export function copiarEstadoDeControles(original, clon) {
+  const sel = 'input, select, textarea';
+  const de = [...original.querySelectorAll(sel)];
+  const a = [...clon.querySelectorAll(sel)];
+  de.forEach((o, i) => {
+    const c = a[i];
+    if (!c || c.tagName !== o.tagName) return;
+    if (o.tagName === 'SELECT') {
+      [...o.options].forEach((op, j) => {
+        if (c.options[j]) c.options[j].toggleAttribute('selected', op.selected);
+      });
+    } else if (o.tagName === 'TEXTAREA') {
+      c.textContent = o.value;
+    } else if (o.type === 'checkbox' || o.type === 'radio') {
+      c.toggleAttribute('checked', o.checked);
+    } else {
+      c.setAttribute('value', o.value);
+    }
+  });
+}
+
+/**
  * Crea un fotógrafo de paneles con su caché de recursos (cada imagen y la hoja
  * de estilos se piden y se pasan a data: URL una sola vez).
  * @param {Object} [opciones]
@@ -99,6 +128,7 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     const ancho = panel.offsetWidth;
     const alto = panel.offsetHeight;
     const clon = panel.cloneNode(true);
+    copiarEstadoDeControles(panel, clon);
     const originales = [...panel.querySelectorAll('img')];
     // Fuera del mueble: sin su sitio ni su perspectiva, y pintado
     clon.removeAttribute('style');

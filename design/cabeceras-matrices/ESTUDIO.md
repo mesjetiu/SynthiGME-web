@@ -73,11 +73,12 @@ siempre visibles». Hecho el mismo día. Código: `src/assets/js/ui/cabecerasMat
 
 ## Lo que queda
 
-- **Vista general en perspectiva** (trabajo paralelo del modo zoom, 13-dic):
-  con el mueble en perspectiva los paneles 5 y 6 llevan `rotateX` y la caja del
-  panel ya no sirve para medir. Cuando ese trabajo esté subido, mover las franjas
-  en la vista general solo con `isMueblePlano()` y recolocarlas con
-  `synth:aplanadoChange` (lo acordado con esa conversación).
+- ✅ **Vista general en perspectiva** (el modo zoom, desde 5786bdc0, pone el
+  mueble en perspectiva con todo alejado y lo aplana al ampliar): en la vista
+  general las franjas solo se mueven sin `mueble-en-perspectiva` en el body
+  (con los paneles en `rotateX` su caja no sirve para medir, y se ven enteros) y
+  se recolocan con `synth:aplanadoChange`. `probar_cabeceras.mjs` (MODOS=zoom)
+  sigue dando todo bien: a ×4 el mueble ya está plano.
 - Al quitar el modo con zoom, el botón vuelve a su sitio, que puede quedar fuera
   de la vista: se vuelve a poner con el menú contextual.
 - Propuesta para Carlos, sin hacer: ordenar qué controles se ven fuera. El botón

@@ -219,6 +219,31 @@ describe('Cabeceras: las franjas en el panel', () => {
   });
 });
 
+describe('Cabeceras: la vista general en perspectiva', () => {
+  it('con el mueble en perspectiva no se mueven; plano y con zoom, sí', () => {
+    document.body.innerHTML = '<div id="viewportOuter"><div id="panel-5"></div></div>';
+    const panel = document.getElementById('panel-5');
+    Object.defineProperty(panel, 'offsetWidth', { value: 760, configurable: true });
+    // El panel a ×4, salido 400 px por la izquierda y 800 por arriba
+    panel.getBoundingClientRect = () => ({ left: -400, top: -800, width: 3040, height: 3040 });
+    document.getElementById('viewportOuter').getBoundingClientRect = () => ({ left: 0, top: 0, right: 1600, bottom: 1000 });
+    const c = new CabecerasMatriz({ panel, matriz: { celdaEnPanel: () => null }, urlFondo: 'x.svg' });
+    c.setFijas(true);
+    document.body.classList.add('modo-zoom', 'mueble-en-perspectiva');
+    c.actualizar();
+    assert.deepEqual([c.tx, c.ty], [0, 0]);
+    document.body.classList.remove('mueble-en-perspectiva');
+    c.actualizar();
+    assert.deepEqual([c.tx, c.ty], [100, 200]);
+    document.body.classList.remove('modo-zoom');
+  });
+
+  it('se recolocan cuando el mueble se aplana', () => {
+    const src = leer('src/assets/js/ui/cabecerasMatriz.js');
+    assert.match(src, /\['synth:modoTrabajoChange', 'synth:aplanadoChange'\]\) document\.addEventListener\(tipo, pedir\)/);
+  });
+});
+
 describe('Cabeceras: el modo, para todas las matrices', () => {
   beforeEach(() => {
     _reiniciarCabecerasParaTests();

@@ -247,14 +247,17 @@ export class CabecerasMatriz {
 
   /**
    * La parte del panel que se ve: la ventana y, si el panel está en una PiP,
-   * su ventana. En la vista general, solo cuando se maneja con zoom; si no,
-   * se ve entera y las franjas no se mueven.
+   * su ventana. En la vista general, solo cuando se maneja con zoom y el
+   * mueble ya está plano: en perspectiva (mueble-en-perspectiva, con todo
+   * alejado) los paneles llevan rotateX, su caja en pantalla no sirve para
+   * medir, y además se ven enteros. Si no, las franjas no se mueven.
    * @returns {{left:number, top:number, right:number, bottom:number}|null}
    */
   _recorte() {
     if (typeof window === 'undefined') return null;
     const pip = this.panel.closest?.('.pip-viewport');
-    if (!pip && !document.body?.classList?.contains('modo-zoom')) return null;
+    const cuerpo = document.body?.classList;
+    if (!pip && (!cuerpo?.contains('modo-zoom') || cuerpo.contains('mueble-en-perspectiva'))) return null;
     const ventana = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
     const marco = pip || document.getElementById('viewportOuter');
     return cortar(ventana, marco?.getBoundingClientRect?.());
@@ -382,7 +385,8 @@ function escucharMovimientos() {
     window.addEventListener(tipo, pedir, opciones);
   }
   for (const tipo of ['pip:open', 'pip:close', 'synth:modoTrabajoChange']) window.addEventListener(tipo, pedir);
-  document.addEventListener('synth:modoTrabajoChange', pedir);
+  // El mueble se aplana al ampliar (aviso en cada fotograma): una vez por fotograma.
+  for (const tipo of ['synth:modoTrabajoChange', 'synth:aplanadoChange']) document.addEventListener(tipo, pedir);
 }
 
 /**

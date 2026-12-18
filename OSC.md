@@ -388,15 +388,15 @@ Módulo único.
 
 **Ejemplo:** `/SynthiGME/reverb/mix 4.0`
 
-### 15. Echo/Delay (`/echo/...`)
+### 15. Echo A.D.L. (`/echo/...`)
 
-Módulo único.
+Módulo único (BBD de 4096 celdas, plano D100-09).
 
 ```
-/echo/delay             # 0 - 10
-/echo/mix               # 0 - 10
-/echo/feedback          # 0 - 10
-/echo/level             # 0 - 10
+/echo/delay             # 0 - 10  (10 = retardo máximo, ~571 ms; 0 = ~28 ms)
+/echo/mix               # 0 - 10  (0 = solo directa; 10 = directa + eco)
+/echo/feedback          # 0 - 10  (cerca del tope autooscila)
+/echo/level             # 0 - 10  (curva LOG)
 ```
 
 **Ejemplo:** `/SynthiGME/echo/feedback 3.5`

@@ -29,7 +29,7 @@ Conviene decirlo antes que nada, porque el resto del documento es una lista de
 ausencias y da una impresión injusta. Lo que hay hoy suena y se toca: doce
 osciladores con sus dos salidas, ocho filtros, tres moduladores de anillo, tres
 generadores de envolvente, dos generadores de ruido, reverberación de muelle,
-banco de filtros de octava, convertidor de altura a voltaje, voltaje aleatorio,
+eco A.D.L., banco de filtros de octava, convertidor de altura a voltaje, voltaje aleatorio,
 dos teclados, dos joysticks, el secuenciador digital 1000, ocho amplificadores
 de entrada, ocho canales de salida con sus voltímetros, osciloscopio, y las dos
 matrices de 60 × 60 que es lo que convierte todo eso en un Synthi y no en una
@@ -41,28 +41,20 @@ Se puede componer con esto. Lo que sigue es lo que aún no.
 
 ## 1. Módulos que faltan enteros
 
-### 1.1 El Echo A.D.L.
+### 1.1 El Echo A.D.L. — hecho (18-dic-2026)
 
-Es el agujero más visible y el único módulo grande del panel 1 que sigue siendo
-decorado. Tiene sus cuatro mandos dibujados —Delay, Mix, Feedback, Level—, la
-clase CSS `panel1-placeholder`, y **ni una sola fila o columna en ninguna de las
-dos matrices**: no hay manera de enchufarle nada aunque se quisiera.
+Era el agujero más visible: cuatro mandos dibujados y ni una fila ni una columna
+en las matrices. Ya suena, sacado del plano D100-09 componente a componente
+(`module_research/echo/NOTAS.md`): BBD de 4096 celdas con su reloj de 4046
+(~28 a ~571 ms), filtros de tres polos con su pico, realimentación que
+autooscila cerca del tope, Mix por OTA 3080 que solo dosifica el eco, y alias e
+imágenes del muestreo cuando el reloj baja. En las matrices, donde dice la
+serigrafía: entrada en la columna 2 y salida en la fila 125 del panel 5; CV de
+Mix y de Delay en las columnas 2 y 3 del panel 6.
 
-Un eco con realimentación, dentro de una matriz de pines, no es un efecto: es un
-generador. Realimentas la salida sobre la entrada, metes el oscilador más lento
-en el tiempo de retardo, y de ahí sale material que no sale de ningún otro sitio
-de la máquina. Es, con diferencia, lo que más cambiaría lo que se puede hacer
-con la emulación.
-
-**Ya no hay excusa de documentación**: el manual técnico lo especifica entero en
-su sección 14 (plano D100-09) y está transcrito y razonado en
-`module_research/echo/NOTAS.md`. En corto: es un **BBD de 4096 celdas** con reloj
-controlado por voltaje, medio segundo de retardo máximo, ancho de banda de 5 kHz,
-filtros de tres polos **con pico deliberado** a la entrada y a la salida, y
-realimentación. Lo importante de modelar: en un BBD el **ancho de banda depende
-del retardo** —cuanto más largo el eco, más oscuro y sucio—, y barrer el mando
-de Delay cambia el tono de las repeticiones, no hace crossfade. Los cuatro
-mandos del panel mapean uno a uno con el circuito.
+Queda por confirmar contra la máquina de Cuenca lo que el plano deja abierto:
+el nivel exacto al que recorta el BBD (estimado) y que un CV positivo en el
+nodo de Mix **reste** eco, que es lo que dice el plano.
 
 ### 1.2 La segunda unidad de reverberación
 
@@ -144,8 +136,14 @@ parece casual.
 
 | Matriz | Huecos |
 |---|---|
-| Audio (panel 5) | filas 83-86; columnas 2, 44-49, 56 |
-| Control (panel 6) | filas 92-96; columnas 2, 3, 54-59 |
+| Audio (panel 5) | filas 83-86; columnas ~~2~~, 44-49, 56 |
+| Control (panel 6) | filas 92-96; columnas ~~2, 3~~, 54-59 |
+
+**Cerrado contra la serigrafía (18-dic)**: la columna 2 de audio y las columnas
+2 y 3 de control son del **eco**, no de una segunda reverb. Lo dicen los rótulos
+de las matrices (ECHO A D L sobre esas columnas; MIX y DELAY en control) y la
+fila «ECHO / A. D. L.», que es la 125 de audio. La reverb 2 tendría que estar en
+otro sitio, si es que esta máquina la saca a las matrices.
 
 **Hipótesis** (razonadas, sin confirmar contra manual ni contra la máquina real):
 
@@ -156,10 +154,10 @@ parece casual.
 - **Filas 83-86 de audio = los cuatro retornos de tratamiento externo.** Cuatro
   filas seguidas, entre los buses de salida (79-82) y el secuenciador (87-88).
   Y el folleto dice cuatro.
-- **Columna 2 de audio = entrada de la reverb 2**, y **columna 2 de control =
-  su Mix CV**, porque la reverb 1 ocupa la columna 1 en las dos matrices.
-- **Columnas 44-49 de audio** (seis) podrían ser los cuatro envíos externos más
-  la entrada del eco y alguna más.
+- ~~Columna 2 de audio = entrada de la reverb 2~~: **desmentido**, es la del eco
+  (ver arriba).
+- **Columnas 44-49 de audio** (seis) podrían ser los cuatro envíos externos y
+  alguna más.
 
 Si estas hipótesis se confirman, el mapa de lo que falta deja de ser una lista
 de deseos y pasa a ser un plano con coordenadas. **Merece la pena dedicar una

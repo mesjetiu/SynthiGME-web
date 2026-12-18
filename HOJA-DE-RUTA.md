@@ -12,10 +12,10 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
 - **Código.** Sano: en septiembre pasaban 4.778 tests unitarios y 218 de
   audio en navegador real, sin tests «espejo». Ver `AUDITORIA-2026-09.md`.
 - **Sonido.** Funcionan: 12 osciladores, 8 filtros, 3 moduladores de anillo,
-  3 envolventes, 2 ruidos, voltaje aleatorio, reverb, banco de octavas,
+  3 envolventes, 2 ruidos, voltaje aleatorio, reverb, eco A.D.L., banco de octavas,
   convertidor de altura a voltaje, 2 teclados, 2 joysticks, secuenciador,
   8 entradas, 8 salidas con voltímetros, osciloscopio y las dos matrices.
-- **Sin sonido** (dibujados o ni eso): eco A.D.L., segunda reverb, 3 slew
+- **Sin sonido** (dibujados o ni eso): segunda reverb, 3 slew
   limiters, 2 envelope followers, inversor/buffer y «Option 1» del panel 4,
   envíos y retornos externos, frecuencímetro. Ver `QUE-FALTA.md`.
 
@@ -55,7 +55,7 @@ pendientes de verse en un navegador.
 2. **Prueba guiada.** Una hoja de comprobación por módulo, empezando por el
    secuenciador: qué pinchar, qué debe sonar. Lo que falle se arregla y queda
    fijado con un test.
-3. **Módulos que faltan.** Eco; slew limiters y envelope followers; segunda
+3. **Módulos que faltan.** ~~Eco~~ (hecho, 18-dic); slew limiters y envelope followers; segunda
    reverb; envíos externos; frecuencímetro.
 4. **Plataforma y release 0.9.** Micrófono e importar patches en Android,
    rendimiento, dependencias.

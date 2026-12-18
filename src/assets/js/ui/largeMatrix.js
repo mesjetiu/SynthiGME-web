@@ -25,6 +25,7 @@
 import { getPinColorMenu, PIN_CSS_COLORS } from './pinColorMenu.js';
 import { flashPinGlow } from './glowManager.js';
 import { applyBox, requireBox } from '../utils/panelBox.js';
+import { pulsacionLarga } from '../utils/pulsacionLarga.js';
 
 /** Tiempo en ms para detectar pulsación larga (touch) */
 const LONG_PRESS_DURATION = 500;
@@ -216,7 +217,7 @@ export class LargeMatrix {
     this._onTouchStart = null;
     this._onTouchEnd = null;
     this._onTouchStartSecondFinger = null;  // Para cancelar long press en pinch
-    this._longPressTimer = null;
+    this._anularPulsacionLarga = null;
     this._longPressTarget = null;
     // Caja del marco en px del panel (utils/panelBox.js): la tabla se
     // centra y se escala dentro sin deformar los pines (resizeToFit).
@@ -406,11 +407,11 @@ export class LargeMatrix {
       this._longPressStartPos = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
       this._longPressTriggered = false;
 
-      this._longPressTimer = setTimeout(() => {
+      this._anularPulsacionLarga = pulsacionLarga(LONG_PRESS_DURATION, () => {
         this._longPressTriggered = true;
         const touch = ev.touches[0] || this._longPressStartPos;
         this._showColorMenu(btn, touch.clientX || this._longPressStartPos.x, touch.clientY || this._longPressStartPos.y);
-      }, LONG_PRESS_DURATION);
+      });
     };
     table.addEventListener('touchstart', this._onTouchStart, { passive: true });
 
@@ -422,7 +423,7 @@ export class LargeMatrix {
 
     // Cancelar long press si se detecta un segundo dedo (pinch/zoom)
     this._onTouchStartSecondFinger = ev => {
-      if (ev.touches.length > 1 && this._longPressTimer) {
+      if (ev.touches.length > 1 && this._anularPulsacionLarga) {
         this._cancelLongPress();
       }
     };
@@ -790,10 +791,8 @@ export class LargeMatrix {
    * @private
    */
   _cancelLongPress() {
-    if (this._longPressTimer) {
-      clearTimeout(this._longPressTimer);
-      this._longPressTimer = null;
-    }
+    this._anularPulsacionLarga?.();
+    this._anularPulsacionLarga = null;
     this._longPressTarget = null;
     this._longPressStartPos = null;
   }

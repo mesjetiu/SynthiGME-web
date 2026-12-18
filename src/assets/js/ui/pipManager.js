@@ -9,6 +9,7 @@ import { showContextMenu, hideContextMenu } from './contextMenuManager.js';
 import { uniquifySvgTree } from './svgInlineLoader.js';
 import { hideAllTooltips } from './tooltipManager.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
+import { pulsacionLarga } from '../utils/pulsacionLarga.js';
 import { isVistaMueble, inclinacionDePanel } from '../utils/muebleState.js';
 import { tamanoDesplegado } from '../utils/muebleGeometry.js';
 import { actualizarCabeceras } from './cabecerasMatriz.js';
@@ -1948,7 +1949,7 @@ export const ALL_PANELS = [
 /** Duración del long press en ms para activar menú contextual (iOS Safari) */
 const LONG_PRESS_DURATION = 500;
 
-/** Estado del long press por panel */
+/** Cómo anular la pulsación larga en curso, por panel */
 const longPressTimers = new Map();
 
 /** Tracking de long-press disparados (para prevenir click sintético en touchend) */
@@ -2193,7 +2194,7 @@ function setupPanelContextMenus() {
       
       // Cancelar timer previo si existe
       if (longPressTimers.has(panelEl.id)) {
-        clearTimeout(longPressTimers.get(panelEl.id));
+        longPressTimers.get(panelEl.id)();
       }
       longPressFired.delete(panelEl.id);
       
@@ -2201,7 +2202,7 @@ function setupPanelContextMenus() {
       const startX = touch.clientX;
       const startY = touch.clientY;
       
-      const timer = setTimeout(() => {
+      const anular = pulsacionLarga(LONG_PRESS_DURATION, () => {
         longPressTimers.delete(panelEl.id);
         longPressFired.set(panelEl.id, true);
         // Suprimir el contextmenu nativo que el browser puede disparar tras el long-press
@@ -2218,15 +2219,15 @@ function setupPanelContextMenus() {
           target: e.target,
           onDetach: toggleRememberedPip
         });
-      }, LONG_PRESS_DURATION);
+      });
       
-      longPressTimers.set(panelEl.id, timer);
+      longPressTimers.set(panelEl.id, anular);
     }, { passive: true });
     
     // Cancelar long press si el dedo se mueve
     panelEl.addEventListener('touchmove', (e) => {
       if (longPressTimers.has(panelEl.id)) {
-        clearTimeout(longPressTimers.get(panelEl.id));
+        longPressTimers.get(panelEl.id)();
         longPressTimers.delete(panelEl.id);
       }
       longPressFired.delete(panelEl.id);
@@ -2235,7 +2236,7 @@ function setupPanelContextMenus() {
     // Cancelar long press si el dedo se levanta
     panelEl.addEventListener('touchend', (e) => {
       if (longPressTimers.has(panelEl.id)) {
-        clearTimeout(longPressTimers.get(panelEl.id));
+        longPressTimers.get(panelEl.id)();
         longPressTimers.delete(panelEl.id);
       }
       // Prevenir click sintético tras long-press (cerraría el menú contextual)
@@ -2247,7 +2248,7 @@ function setupPanelContextMenus() {
     
     panelEl.addEventListener('touchcancel', () => {
       if (longPressTimers.has(panelEl.id)) {
-        clearTimeout(longPressTimers.get(panelEl.id));
+        longPressTimers.get(panelEl.id)();
         longPressTimers.delete(panelEl.id);
       }
       longPressFired.delete(panelEl.id);

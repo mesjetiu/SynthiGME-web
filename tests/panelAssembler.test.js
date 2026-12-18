@@ -787,6 +787,25 @@ describe('setupOutputFaders — módulos', () => {
     assert.ok(app._outputChannelsPanel !== null, '_outputChannelsPanel debe estar asignado');
   });
 
+  it('cada interruptor del secuenciador cambia su estado en el módulo al pulsarlo', () => {
+    const pulsables = [...app.outputPanel.element.querySelectorAll('[data-switch-name]')];
+    assert.equal(pulsables.length, 8);
+    const errores = [];
+    const alFallar = (ev) => { errores.push(ev.message); ev.preventDefault(); };
+    dom.window.addEventListener('error', alFallar);
+    for (const btn of pulsables) {
+      const { switchName } = btn.dataset;
+      const antes = app._sequencerModule.switches[switchName];
+      btn.click();
+      assert.equal(app._sequencerModule.switches[switchName], !antes, switchName);
+      assert.equal(btn.classList.contains('is-on'), !antes, `${switchName}: la palanca, como el módulo`);
+      btn.click();
+      assert.equal(app._sequencerModule.switches[switchName], antes, switchName);
+    }
+    dom.window.removeEventListener('error', alFallar);
+    assert.deepEqual(errores, []);
+  });
+
   it('asigna _joystickModules con left y right', () => {
     assert.ok(app._joystickModules.left !== undefined, 'debe tener joystick izquierdo');
     assert.ok(app._joystickModules.right !== undefined, 'debe tener joystick derecho');

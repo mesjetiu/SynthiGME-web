@@ -142,6 +142,7 @@ import { updatePinFilter, PIN_CUTOFF_FREQUENCIES } from './utils/voltageConstant
 import { STORAGE_KEYS } from './utils/constants.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from './utils/mandosAlTacto.js';
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
+import { flashGlow } from './ui/glowManager.js';
 
 // Mapa de color → valor hex (mismo que en app.js)
 const COLOR_MAP = {

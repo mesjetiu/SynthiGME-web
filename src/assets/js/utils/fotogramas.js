@@ -93,6 +93,42 @@ export function lineaDeLargos({ cuales = [], n }) {
     c.reparto ? ` (${r(c.reparto.js)} JS, ${r(c.reparto.pagina)} estilos y pintado, ${r(c.reparto.fuera)} fuera)` : ''}`).join(' · ')}`;
 }
 
+/**
+ * Lo que tarda la vista en salir detrás de un dedo, que los fotogramas no dicen: un
+ * arrastre que empieza en un mando espera a saber que no es un toque. Con dos dedos no vale.
+ */
+export function crearSalida() {
+  let d = null;                        // { en, t, x, y, movido: cuándo se movió, px }
+  let salida = null;
+  return {
+    posar({ t, x, y, en, primero }) {
+      salida = null;
+      d = primero ? { en, t, x, y, movido: 0, px: 0 } : null;
+    },
+    mover({ t, x, y }) {
+      if (!d) return;
+      d.px = Math.hypot(x - d.x, y - d.y);
+      if (!d.movido && d.px > 0) d.movido = t;
+    },
+    levantar() { d = null; },
+    /** La vista ha cambiado en este fotograma: la primera vez con el dedo puesto, es la salida. */
+    vista(t) {
+      if (!d?.movido) return;
+      salida = { en: d.en, ms: Math.max(0, t - d.t), trasMoverse: Math.max(0, t - d.movido), px: d.px };
+      d = null;
+    },
+    /** La del gesto que acaba; una sola vez. */
+    recoger() { const s = salida; salida = null; return s; }
+  };
+}
+
+/** La salida de un gesto, para copiar. */
+export function lineaDeSalida({ salida }) {
+  if (!salida) return '';
+  const r = Math.round;
+  return `empieza en ${salida.en}: la vista sale a los ${r(salida.ms)} ms del toque, ${r(salida.trasMoverse)} ms tras moverse el dedo, que ya iba por ${r(salida.px)} px`;
+}
+
 /** Los tramos de la prueba automática, en una sola línea. */
 export function juntarTramos(tramos) {
   if (!tramos.length) return null;

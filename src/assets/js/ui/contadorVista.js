@@ -5,11 +5,14 @@
  *
  * Da los mismos números que las páginas de prueba de techo (pruebas/techo/):
  * una línea por gesto con los fotogramas por segundo, el peor (y cuál es, desde
- * el principio del gesto) y los largos. «Copiar» dice además en qué se fueron. Y cuánto tarda en aparecer lo vivo al parar. Es una herramienta de
- * desarrollo: solo en español, sin pasar por las traducciones.
+ * el principio del gesto) y los largos. «Copiar» dice además en qué se fueron y, si es un
+ * dedo, dónde empezó y cuánto tardó la vista en salir. Y cuánto tarda en aparecer lo vivo
+ * al parar. Es una herramienta de desarrollo: solo en español, sin pasar por las traducciones.
  */
 
-import { crearMedidor, juntarTramos, lineaDeLargos, lineaDeResumen, repartoDeLargo } from '../utils/fotogramas.js';
+import { crearMedidor, crearSalida, juntarTramos, lineaDeLargos, lineaDeResumen, lineaDeSalida, repartoDeLargo } from '../utils/fotogramas.js';
+import { isPerformanceMode } from '../utils/gpuDetect.js';
+import { mandoDe } from '../utils/mandosAlTacto.js';
 import { getVistaHibrida, hibridaActiva } from './vistaHibrida.js';
 
 const CLAVE = 'synthigme-contador';
@@ -62,6 +65,8 @@ export function iniciarContadorVista() {
 
   const medidor = crearMedidor();
   const dedos = new Set();
+  const salida = crearSalida();
+  let firmaAntes = '';
   let historia = [];
   try { historia = JSON.parse(leer(CLAVE_HISTORIA)) || []; } catch { /* lo guardado no vale: se empieza de cero */ }
   let plegado = leer(CLAVE_PLEGADO) === '1';
@@ -92,6 +97,7 @@ export function iniciarContadorVista() {
 
   function apuntar(r) {
     for (const c of r.cuales || []) c.reparto = repartoDeLargo(c, largosDelNavegador);
+    r.salida = salida.recoger();
     historia = [r, ...historia].slice(0, HISTORIA);
     guardar(CLAVE_HISTORIA, JSON.stringify(historia));
     escribir(true);
@@ -103,8 +109,11 @@ export function iniciarContadorVista() {
     raf = requestAnimationFrame(fotograma);
     if (antes) fps = 1000 / (t - antes);
     antes = t;
+    const f = firma();
+    if (f !== firmaAntes) salida.vista(t);
+    firmaAntes = f;
     const r = medidor.fotograma(t, {
-      firma: firma(), veces: veces(), dedos: dedos.size > 0,
+      firma: f, veces: veces(), dedos: dedos.size > 0,
       tipo: auto ? 'auto' : dedos.size ? 'dedos' : 'solo'
     });
     if (r && auto) auto.push(r);
@@ -115,7 +124,7 @@ export function iniciarContadorVista() {
   const cabecera = () => {
     const p = medidor.periodo();
     const dpr = Math.round((window.devicePixelRatio || 1) * 100) / 100;
-    return `Zoom ${hibridaActiva() ? 'WebGL' : 'sin WebGL'} · ${window.innerWidth}×${window.innerHeight} @${dpr} · ${p ? `${Math.round(1000 / p)} Hz` : '… Hz'}`;
+    return `Zoom ${hibridaActiva() ? 'WebGL' : 'sin WebGL'} · ${window.innerWidth}×${window.innerHeight} @${dpr} · ${p ? `${Math.round(1000 / p)} Hz` : '… Hz'} · ${isPerformanceMode() ? 'rendimiento' : 'calidad'}`;
   };
   const tarjeta = () => (hibridaActiva() ? getVistaHibrida().info() : 'lienzos 2D y paneles vivos (lo de antes)');
 
@@ -143,6 +152,8 @@ export function iniciarContadorVista() {
       lineas.push(lineaDeResumen(r));
       const largos = lineaDeLargos(r);
       if (largos) lineas.push(`   ${largos}`);
+      const deSalida = lineaDeSalida(r);
+      if (deSalida) lineas.push(`   ${deSalida}`);
       for (const t of r.tramos || []) lineas.push(`   ${t}`);
     }
     return lineas.join('\n');
@@ -217,9 +228,17 @@ export function iniciarContadorVista() {
     escribir(true);
   });
 
-  const abajo = (ev) => { if (!caja.contains(ev.target)) dedos.add(ev.pointerId); };
-  const arriba = (ev) => { dedos.delete(ev.pointerId); };
+  const sitio = (el) => (mandoDe(el) ? 'un mando' : el.closest?.('button, .pin-btn') ? 'un botón o un pin'
+    : el.closest?.('#panel-5, #panel-6') ? 'una matriz' : 'otro sitio');
+  const abajo = (ev) => {
+    if (caja.contains(ev.target)) return;
+    salida.posar({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY, en: sitio(ev.target), primero: dedos.size === 0 });
+    dedos.add(ev.pointerId);
+  };
+  const mueve = (ev) => { if (dedos.has(ev.pointerId)) salida.mover({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY }); };
+  const arriba = (ev) => { dedos.delete(ev.pointerId); salida.levantar(); };
   window.addEventListener('pointerdown', abajo, true);
+  window.addEventListener('pointermove', mueve, { capture: true, passive: true });
   window.addEventListener('pointerup', arriba, true);
   window.addEventListener('pointercancel', arriba, true);
   document.addEventListener('visibilitychange', () => { dedos.clear(); medidor.cortar(); antes = 0; });

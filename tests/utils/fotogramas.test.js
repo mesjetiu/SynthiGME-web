@@ -144,6 +144,38 @@ describe('Contador: parte los gestos', () => {
   });
 });
 
+describe('Contador: lo que tarda la vista en salir detrás del dedo', () => {
+  const posar = { t: 100, x: 50, y: 50, en: 'un mando', primero: true };
+
+  it('desde el toque y desde que el dedo se mueve, y por dónde iba; una vez por gesto', () => {
+    const s = app.crearSalida();
+    s.posar(posar);
+    s.mover({ t: 140, x: 53, y: 54 });
+    s.mover({ t: 170, x: 59, y: 62 });
+    s.vista(180);
+    s.mover({ t: 190, x: 90, y: 90 });
+    s.vista(200);
+    const salida = s.recoger();
+    assert.deepEqual(salida, { en: 'un mando', ms: 80, trasMoverse: 40, px: 15 });
+    assert.equal(s.recoger(), null);
+    assert.equal(app.lineaDeSalida({ salida }),
+      'empieza en un mando: la vista sale a los 80 ms del toque, 40 ms tras moverse el dedo, que ya iba por 15 px');
+    assert.equal(app.lineaDeSalida({}), '');
+  });
+
+  it('con dos dedos, o si la vista se mueve sola bajo un dedo quieto, nada', () => {
+    const s = app.crearSalida();
+    s.posar(posar);
+    s.vista(120);
+    assert.equal(s.recoger(), null, 'el dedo aún no se ha movido');
+    s.mover({ t: 130, x: 60, y: 50 });
+    s.posar({ ...posar, primero: false });
+    s.mover({ t: 150, x: 70, y: 50 });
+    s.vista(160);
+    assert.equal(s.recoger(), null);
+  });
+});
+
 describe('Contador: solo si se pide', () => {
   const almacen = () => {
     const m = new Map();

@@ -1310,3 +1310,56 @@ en el mismo, pone o quita; fuera o a los 5 s, se suelta).
 Cuidado al hacerlo: el toque y el arrastre se distinguen por distancia (los 10 px
 que ya usa `knob.js`), y el `pointerdown` del mando no puede capturar el dedo
 hasta saber cuál de los dos es.
+
+## Encender antes de mover y el candado (18-dic-2026): hecho, sin publicar
+
+Con el visto bueno de Carlos. `utils/mandosAlTacto.js` (de quién es cada dedo),
+`navigation/bloqueoVista.js` (el candado), `tests/ui/mandosAlTacto.test.js` y, con
+dedos en Chromium, `probar_mandos.mjs`: todo bien. Lo que se ha decidido por el camino:
+
+- **«Encendido» es tener el cartelito puesto**, no un estado aparte: todo lo que lo
+  quita lo apaga. No pueden desacordarse.
+- **Encendidos, el deslizador y el joystick se cogen desde cualquier punto suyo**, en
+  relativo. Si hubiera que acertar en el asa, arrastrar al lado no movería nada.
+- **Un selector de posiciones:** el primer toque lo enciende, el segundo elige.
+- **Solo con el desplazamiento bloqueado** los mandos van directos y dos dedos amplían;
+  solo con el zoom bloqueado, hay que encenderlos. Con los dos, la vista está quieta.
+- **El candado no se recuerda** entre sesiones, y lo respetan las flechas, el menú, el
+  teclado y el doble toque.
+- Con «un dedo desplaza» quitado en Ajustes, los mandos van directos.
+
+## El tirón del arranque (18-dic-2026): la causa, encontrada; el arreglo, a medias
+
+La sospecha (quitar los paneles vivos en el primer fotograma) **no se confirma**.
+`medir_arrastre.mjs` con `TARJETA=1` pinta el HTML y el WebGL en la misma cola, como un
+móvil (tarjeta por software: las cifras son exageradas; vale la comparación).
+
+- **Desde el reposo no hay tirón:** la vista sigue al dedo en 20-30 ms, sin ningún
+  fotograma largo, y esconder los 7 paneles no pasa de 8 ms del hilo principal (CPU ×4).
+- **Lo que tarda es empezar poco después de soltar:** de 0,4 a 1,3 s. Al parar, la
+  tarjeta vuelve a pintar todo lo vivo, y el dedo siguiente se lo encuentra en la cola.
+- **El contador también paraba la página:** preguntaba cada segundo a la tarjeta cómo se
+  llama, y esa respuesta espera a toda la cola (803 ms aquí). Parte de los números del
+  móvil eran suyos. Ya lo pregunta una sola vez.
+- El contador dice ahora en qué fotograma cae el peor y, en «Copiar», en qué se fueron
+  los largos (JavaScript, estilos y pintado, o fuera del hilo principal).
+
+### Queda (por aquí se sigue)
+
+Si solo se desplaza, la escala no cambia y lo ya pintado vale: habría que esconderlo sin
+tirarlo. Tres variantes a medio medir en `perf/arranque-variantes.txt`, con su código en
+`perf/arranque-variantes.patch` (`git apply`; se eligen con `?v=`):
+
+- `v=5`: las piezas del mueble, en su capa, se esconden con opacidad; los paneles, como ahora.
+- `v=6`: lo mismo, y los paneles vivos se quedan a la vista mientras se desplaza.
+- `v=7`: lo mismo, y los paneles se esconden con opacidad. Se cortó sin medir.
+
+Las medidas sueltas de antes de arreglar el guion (dejarlo todo vivo, 16-21 largos en
+mitad del gesto) no valen. Falta: medir bien las tres, quedarse con una, su test y mirar
+con `probar_hibrida.mjs` que no se ve nada viejo ni en blanco; un pellizco a mitad del
+arrastre cambia la escala y ahí sí hay que esconder como ahora. Y después: un test de que
+`info()` del pintor no vuelve a preguntar a la tarjeta, CHANGELOG, `build:web:test`,
+publicar y comprobar Pages.
+
+De paso, sin tocar: los interruptores del secuenciador (`panelAssembler.js`) llaman a
+`flashGlow` sin importarlo, y el error impide que cambien de estado. Hay que preguntar.

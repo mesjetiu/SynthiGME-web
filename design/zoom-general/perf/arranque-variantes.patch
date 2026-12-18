@@ -1,0 +1,43 @@
+diff --git a/src/assets/css/main.css b/src/assets/css/main.css
+index 0502ea9c..eef2e807 100644
+--- a/src/assets/css/main.css
++++ b/src/assets/css/main.css
+@@ -8746,3 +8746,8 @@ body.render-performance .panel-inline-bg {
+ .panel4-controls .rotary-switch__label {
+   display: none;
+ }
++
++body.vista-mueble #viewportInner.v5 > .mueble-pieza { will-change: opacity; }
++body.vista-mueble #viewportInner.v5.solo-lienzo > .mueble-pieza { visibility: visible !important; opacity: 0 !important; }
++body.vista-mueble #viewportInner.v5 > .panel { will-change: opacity; }
++body.vista-mueble #viewportInner.v7 > .panel { opacity: 0 !important; }
+diff --git a/src/assets/js/ui/vistaHibrida.js b/src/assets/js/ui/vistaHibrida.js
+index 38f73d1a..73104e11 100644
+--- a/src/assets/js/ui/vistaHibrida.js
++++ b/src/assets/js/ui/vistaHibrida.js
+@@ -245,6 +245,9 @@ export function iniciarVistaHibrida({
+   }
+ 
+   let enseñando = false;
++  const V = Number(new URLSearchParams(globalThis.location?.search).get('v') || 0);
++  if (V >= 5) inner.classList.add('v5');
++  let escalaDe = 0;
+   /**
+    * Coloca cada cosa en su sitio, en reposo: lo que sobra se esconde ya y lo que
+    * falta se enseña de uno en uno, cada panel en su fotograma. Otro gesto lo corta.
+@@ -286,6 +289,7 @@ export function iniciarVistaHibrida({
+     moviendo = true;
+     enseñando = false;
+     turno++;
++    if (V >= 6) { escalaDe = vista?.s; if (V === 7) inner.classList.add('v7'); ponerPiezas(false); avisar('empezar'); return; }
+     // Lo vivo, fuera: se queda solo lo que no tiene su textura al día
+     for (const id of PANELES) {
+       if (inst.enSitio(id)) poner(id, !pintor.tiene(id) || (vivos.has(id) && !alDia(id)));
+@@ -305,6 +309,7 @@ export function iniciarVistaHibrida({
+   function parar() {
+     if (!moviendo) return;
+     moviendo = false;
++    inner.classList.remove('v7');
+     avisar('parar');
+     reanudarLoParado();
+     if (!activa()) return;

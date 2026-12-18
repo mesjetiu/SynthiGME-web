@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+// El tirón al empezar a arrastrar la vista con un dedo (ESTUDIO.md, «El tirón del
+// arranque»): de cerca y parada, con sus paneles vivos, se arrastra; y se mira en qué
+// fotograma del gesto cae el peor (lo que dice el contador) y qué trabajo hay en él,
+// hilo por hilo: el principal, el que compone, los que pintan los trozos y la tarjeta.
+// Sin tarjeta gráfica aquí, el WebGL lo pinta la CPU, y leerlo de vuelta taparía lo
+// demás: a la página se le dice que la densidad es 0,5 para que su lienzo sea pequeño,
+// mientras el HTML se pinta a la de verdad. Los fotogramas por segundo no valen; sirve
+// para saber qué trabajo hay y comparar dos maneras de hacerlo en la misma máquina.
+// Uso:  node design/zoom-general/medir_arrastre.mjs [frenado=4] [vueltas=2]
+//       PAUSAS=300,450,700,1100,2500  …  lo que se espera tras soltar, gesto a gesto (ms)
+//       WEB=docs  …                 lo compilado
+//       DPR=3  VECES=2  …           densidad de la pantalla y cuánto se amplía
+//       DETALLE=1  …                tarea por tarea
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const WEB = path.join(RAIZ, process.env.WEB || 'src');
+const FRENO = Number(process.argv[2] || 4);
+const PAUSAS = (process.env.PAUSAS || '300,450,700,1100,2500').split(',').map(Number);
+const GESTOS = PAUSAS.length * Number(process.argv[3] || 2);
+const DPR = Number(process.env.DPR || 3);
+const VECES = Number(process.env.VECES || 2);
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf', '.otf': 'font/otf', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
+const srv = createServer(async (req, res) => {
+  const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const fich = path.join(WEB, url === '/' ? 'index.html' : url);
+  let cuerpo;
+  try { cuerpo = await readFile(fich); } catch { res.writeHead(404).end(); return; }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(fich)] || 'application/octet-stream' });
+  res.end(cuerpo);
+});
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+// TARJETA=1: todo por la tarjeta (de mentira, SwiftShader), como en un móvil: los trozos del
+// HTML y el WebGL hacen cola en el mismo hilo
+const TARJETA = process.env.TARJETA === '1';
+const navegador = await chromium.launch(TARJETA ? { args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization',
+  '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-software-compositing-fallback'] } : {});
+const ctx = await navegador.newContext({
+  viewport: { width: 764, height: 324 }, deviceScaleFactor: DPR, hasTouch: true, isMobile: true, serviceWorkers: 'block'
+});
+await ctx.addInitScript(() => {
+  localStorage.setItem('synthigme-telemetry-enabled', 'false');
+  localStorage.setItem('synthigme-language', 'es');
+  localStorage.setItem('synthigme-modo-trabajo', 'zoom');
+  // Cuándo toca el dedo, y en cada fotograma, dónde está la vista
+  const R = window.__reg = { toque: 0, primero: 0, fin: 0, t: [], antes: '' };
+  window.addEventListener('touchstart', e => { Object.assign(R, { toque: e.timeStamp, movido: 0, primero: 0, fin: 0, t: [], antes: window.__synthViewTransform?.offsetX }); }, true);
+  window.addEventListener('touchmove', e => { R.movido ||= e.timeStamp; }, true);
+  window.addEventListener('touchend', e => { R.fin = e.timeStamp; }, true);
+  requestAnimationFrame(function f(t) {
+    requestAnimationFrame(f);
+    R.t.push(t);
+    if (!R.primero && R.movido && window.__synthViewTransform?.offsetX !== R.antes) R.primero = t;
+  });
+  Object.defineProperty(window, 'devicePixelRatio', { get: () => 0.5, configurable: true });
+});
+const page = await ctx.newPage();
+await page.goto(`http://127.0.0.1:${srv.address().port}/index.html?contador=1${process.env.EXTRA || ''}`);
+const parada = () => page.waitForFunction(() => {
+  const e = window.__synthVistaHibrida?.estado();
+  return e?.fondosListos && e.alDia === 7 && !e.moviendo && !e.enseñando;
+}, null, { timeout: 60000 });
+await parada();
+await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
+const cdp = await ctx.newCDPSession(page);
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+const dedos = (tipo, pts) => cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: pts.map((p, id) => ({ ...p, id })) });
+async function mover(desde, hasta, ms) {
+  dedos('touchStart', desde);
+  const n = Math.round(ms / 16.7);
+  const t0 = Date.now();
+  for (let i = 1; i <= n; i++) {
+    // Sin esperar respuesta: un dedo de verdad no la espera
+    dedos('touchMove', desde.map((p, k) => ({ x: p.x + (hasta[k].x - p.x) * i / n, y: p.y + (hasta[k].y - p.y) * i / n })));
+    const falta = t0 + i * 16.7 - Date.now();
+    if (falta > 0) await espera(falta);
+  }
+  await dedos('touchEnd', []);
+}
+const Y = 190;
+for (let k = 0; k < 4; k++) {
+  const ya = await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.getMinScale());
+  const d = 90 * VECES / ya;
+  if (d < 99) break;
+  await mover([{ x: 355, y: Y }, { x: 445, y: Y }], [{ x: 400 - d / 2, y: Y }, { x: 400 + d / 2, y: Y }], 500);
+  await espera(600);
+  await parada();
+}
+await espera(2500);
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: FRENO });
+await espera(1500);
+
+const trozos = [];
+cdp.on('Tracing.dataCollected', ({ value }) => trozos.push(...value));
+await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: [
+  '__metadata', 'toplevel', 'devtools.timeline', 'blink.user_timing', 'cc', 'gpu', 'viz', 'disabled-by-default-devtools.timeline'] } });
+const vivos = [];
+const historia = [];
+let x = await page.evaluate(() => window.__synthViewTransform.offsetX);
+console.log(await page.evaluate(() => `×${(window.__synthNavState.scale / window.__synthNavState.getMinScale()).toFixed(2)}, vivos: ${window.__synthVistaHibrida.estado().vivos.join(' ')}`));
+for (let i = 0; i < GESTOS; i++) {
+  vivos.push(await page.evaluate((m) => {
+    performance.mark(`tramo:${m}`);
+    return window.__synthVistaHibrida.estado().vivos.length;
+  }, i));
+  const s = i % 2 ? 1 : -1;
+  await mover([{ x: 400 - s * 70, y: Y }], [{ x: 400 + s * 70, y: Y + s * 25 }], 700);
+  // El contador da el gesto por acabado a los 140 ms
+  await espera(PAUSAS[(i + 1) % PAUSAS.length]);
+  const visto = await page.evaluate(() => ({
+    h: window.__synthContador.historia, reg: window.__reg, x: window.__synthViewTransform.offsetX, menu: !!document.querySelector('.pip-context-menu')
+  }));
+  if (visto.menu || Math.abs(visto.x - x) < 80) throw new Error(`el arrastre ${i + 1} no ha movido la vista: ${JSON.stringify({ x, ...visto, h: 0, reg: 0 })}`);
+  x = visto.x;
+  const { toque, movido, primero, fin, t } = visto.reg;
+  const enMedio = t.filter(v => v >= toque - 20 && v <= fin + 20);
+  const huecos = enMedio.slice(1).map((v, k) => v - enMedio[k]);
+  historia.push({ reaccion: primero ? primero - movido : NaN, peor: Math.max(...huecos), largos: huecos.filter(v => v > 25).length, n: huecos.length });
+}
+const copia = await page.evaluate(() => window.__synthContador.texto());
+await cdp.send('Tracing.end');
+await new Promise(r => cdp.once('Tracing.tracingComplete', r));
+await navegador.close();
+srv.close();
+
+const marcas = trozos.filter(e => e.cat?.includes('blink.user_timing') && e.name?.startsWith('tramo:')).sort((a, b) => a.ts - b.ts);
+const { pid, tid } = marcas[0];
+const hilos = new Map(trozos.filter(e => e.name === 'thread_name').map(e => [`${e.pid} ${e.tid}`, e.args.name]));
+const deX = trozos.filter(e => e.ph === 'X' && e.dur).sort((a, b) => a.ts - b.ts);
+const principal = deX.filter(e => e.pid === pid && e.tid === tid);
+const suma = (l) => l.reduce((s, e) => s + e.dur, 0) / 1000;
+const ms = (v) => v.toFixed(0).padStart(4);
+const media = [];
+console.log('\nCada arrastre, en ms. Lo que había a medias al empezar, y el trabajo de los primeros 150 ms.');
+console.log('Reacción: del primer movimiento del dedo al primero de la vista.');
+console.log(' pausa vivos | reacción  peor  largos | antes: trozos tarjeta | 0-150: principal mayor-tarea trozos tarjeta | 150-650: principal trozos');
+for (let i = 0; i < GESTOS; i++) {
+  const ini = marcas[i].ts;
+  const g = historia[i];
+  const pausa = i ? PAUSAS[i % PAUSAS.length] : 0;
+  const cero = principal.find(e => e.ts > ini && e.name === 'EventDispatch' && e.args?.data?.type === 'touchmove')?.ts ?? ini;
+  const en = (a, b) => (e) => e.ts >= cero + a * 1000 && e.ts < cero + b * 1000;
+  const tareas = principal.filter(e => e.name === 'ThreadControllerImpl::RunTask');
+  // Leer el WebGL de vuelta no pasa con tarjeta gráfica: fuera de la cuenta
+  const lecturas = principal.filter(e => e.name === 'GLES2::ReadPixels');
+  const limpio = (t) => t.dur - lecturas.filter(e => e.ts >= t.ts && e.ts < t.ts + t.dur).reduce((s, e) => s + e.dur, 0);
+  const trabajo = (a, b) => {
+    const r = deX.filter(en(a, b));
+    const t = tareas.filter(en(a, b)).map(x => limpio(x) / 1000);
+    return {
+      principal: t.reduce((s, v) => s + v, 0), mayor: Math.max(0, ...t),
+      trozos: suma(r.filter(e => e.name === 'RasterTask')),
+      tarjeta: suma(r.filter(e => hilos.get(`${e.pid} ${e.tid}`) === 'CrGpuMain' && e.name === 'ThreadControllerImpl::RunTask'))
+    };
+  };
+  const [a, b, c] = [trabajo(-250, 0), trabajo(-5, 150), trabajo(150, 650)];
+  console.log(`${ms(pausa)}${ms(vivos[i])}   |     ${ms(g.reaccion)}  ${ms(g.peor)}  ${ms(g.largos)}/${g.n} | ${ms(a.trozos)}${ms(a.tarjeta)} | ${ms(b.principal)}${ms(b.mayor)}${ms(b.trozos)}${ms(b.tarjeta)} | ${ms(c.principal)}${ms(c.trozos)}`);
+  if (process.env.DETALLE) {
+    for (const t of tareas.filter(en(-150, 700)).filter(t => limpio(t) > 12000)) {
+      const por = {};
+      for (const e of principal) {
+        if (e === t || e.ts < t.ts || e.ts + e.dur > t.ts + t.dur || e.dur < 2000 || /RunTask|Thread|Sequence|SimpleWatcher|Command|WaitFor|GLES2/.test(e.name)) continue;
+        const n = e.args?.data?.type ? `${e.name}:${e.args.data.type}` : e.name;
+        por[n] = (por[n] || 0) + e.dur / 1000;
+      }
+      console.log(`        +${((t.ts - cero) / 1000).toFixed(0)}: ${(limpio(t) / 1000).toFixed(0)} · ${Object.entries(por).sort((x, y) => y[1] - x[1]).slice(0, 7).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(' · ')}`);
+    }
+  }
+  media.push({ pausa, ...g, antes: a.tarjeta + a.trozos });
+}
+const mediana = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
+console.log('\nMedianas y máximos, por pausa:');
+for (const p of [...new Set(media.map(g => g.pausa))]) {
+  const de = media.filter(g => g.pausa === p);
+  const dos = (k) => `${ms(mediana(de.map(g => g[k])))} /${ms(Math.max(...de.map(g => g[k])))}`;
+  console.log(`   ${String(p).padStart(5)} ms: reacción ${dos('reaccion')} · peor ${dos('peor')} · largos ${dos('largos')}`);
+}
+if (process.env.TRAZA) await (await import('node:fs/promises')).writeFile(process.env.TRAZA, JSON.stringify({ traceEvents: trozos }));
+if (process.env.COPIA) console.log(`\n${copia}`);

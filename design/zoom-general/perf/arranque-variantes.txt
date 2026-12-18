@@ -1,0 +1,32 @@
+PAUSAS=300,450,700,1200,3000 TARJETA=1 node design/zoom-general/medir_arrastre.mjs 1 (4 vueltas la base, 3 las demas)
+«-Infinity»: el gesto entero cayo en un paron, sin dos fotogramas que restar.
+
+LO DE AHORA
+Medianas y máximos, por pausa:
+       0 ms: reacción   21 /  21 · peor   17 /  17 · largos    0 /   0
+     450 ms: reacción  500 /1120 · peor -Infinity / 267 · largos    0 /   1
+     700 ms: reacción  660 /1288 · peor  367 / 383 · largos    1 /   1
+    1200 ms: reacción  928 / 984 · peor   17 / 200 · largos    0 /   1
+    3000 ms: reacción   32 /  32 · peor   17 /  17 · largos    0 /   0
+     300 ms: reacción 1064 /1202 · peor -Infinity /-Infinity · largos    0 /   0
+
+v=5
+Medianas y máximos, por pausa:
+       0 ms: reacción   24 /  24 · peor   17 /  17 · largos    0 /   0
+     450 ms: reacción  598 / 953 · peor -Infinity /-Infinity · largos    0 /   0
+     700 ms: reacción  543 / 695 · peor -Infinity /-Infinity · largos    0 /   0
+    1200 ms: reacción  191 / 244 · peor   17 /  67 · largos    0 /   2
+    3000 ms: reacción   25 /  32 · peor   17 /  17 · largos    0 /   0
+     300 ms: reacción 1181 /1181 · peor -Infinity /-Infinity · largos    0 /   0
+
+v=6
+Medianas y máximos, por pausa:
+       0 ms: reacción  217 / 217 · peor  217 / 217 · largos    1 /   1
+     450 ms: reacción  247 / 286 · peor  267 / 333 · largos    1 /   2
+     700 ms: reacción   39 /  39 · peor  150 / 267 · largos    3 /   4
+    1200 ms: reacción   27 / 353 · peor  333 / 333 · largos    1 /   2
+    3000 ms: reacción  270 / 355 · peor  250 / 333 · largos    3 /   3
+     300 ms: reacción  141 / 141 · peor  233 / 233 · largos    2 /   2
+
+v=7
+(cortada a medias)

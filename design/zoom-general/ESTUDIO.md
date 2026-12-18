@@ -1258,3 +1258,51 @@ Mover un mando de verdad y, pasados 1,2 s, pellizcar justo mientras se rehace su
 textura: ese choque sigue siendo posible. El remedio es abaratar la instantánea.
 El SVG del panel 3 pesa 11,8 MB y el del 1, 5,6 MB, con la hoja de estilos
 entera y las imágenes de los mandos repetidas en cada uno.
+
+## Segunda vuelta en el móvil (18-dic-2026): mejor, pero con un dedo tarda
+
+Cinco gestos a mano, todos a ×2,0 (arrastres): 46, 53, 52, 60 y 56 fps; el peor
+fotograma, 149, 83, 116, 17 y 83 ms; largos, 2, 3, 1, 0 y 1 de unos 45. Al
+parar, 4 paneles vivos en 112 ms. «Va mejor, pero noto que cuando hago un scroll
+con un dedo, entonces tarda mucho en reaccionar.»
+
+### Qué hace hoy un dedo (leído en el código)
+
+- **Si cae en un mando, un pin o un deslizador, no arrastra nunca la vista:**
+  gira el mando (`isInteractiveTarget` en `viewportNavigation.js`). De cerca casi
+  todo son mandos, así que la vista no se mueve y, además, se cambia un valor
+  sin querer, que ensucia la textura de ese panel.
+- **Si cae fuera, arrastra,** pero el contador enseña 1-3 fotogramas largos por
+  gesto. Casi seguro son los del principio, al quitar los paneles vivos; sin
+  medir: el contador no dice en qué momento cae el peor.
+- **Los bloqueos de desplazar y de ampliar** de la barra rápida solo valen para
+  la ventana flotante con el foco; sin ninguna, están apagados. La vista general
+  del modo zoom no tiene bloqueo propio (`navLocks` solo sigue al modo).
+
+### La idea de Carlos: primero la navegación; el mando, tras un toque
+
+En modo normal, arrastrar y ampliar tienen prioridad aunque el dedo caiga en un
+mando. Un toque enciende el mando y entonces obedece al dedo. Con la vista
+bloqueada, los toques van directos a los mandos.
+
+### Propuesta, a falta de su visto bueno
+
+- **Solo al tacto y solo en la vista general del modo zoom.** Ratón, lápiz y
+  ventanas flotantes, como hoy.
+- **Tocar un mando lo enciende** (el brillo y el cartelito que ya tiene) y se
+  queda encendido, sin caducar, hasta tocar otra cosa o mover la vista. Con él
+  encendido, arrastrar *desde ese mando* lo gira; desde cualquier otro sitio,
+  mueve la vista. Vale para perillas, deslizadores y joysticks.
+- **Pines, interruptores y botones:** un toque sigue haciendo lo de siempre, sin
+  encender antes nada; arrastrar desde ellos mueve la vista.
+- **Un candado de la vista general** en la barra rápida (los dos botones que ya
+  hay, cuando no hay ventana con foco): ni se desplaza ni se amplía, los mandos
+  obedecen al primer toque y se pueden mover varios a la vez.
+- De paso, **el arranque del arrastre**: que el contador diga en qué fotograma
+  cae el peor, confirmar que es al quitar lo vivo y abaratarlo. Una opción es
+  dejar vivo lo que ya se ve si solo se desplaza y no cambia la escala, que es
+  mover una capa; hay que medirla en el móvil.
+
+Cuidado al hacerlo: el toque y el arrastre se distinguen por distancia (los 10 px
+que ya usa `knob.js`), y el `pointerdown` del mando no puede capturar el dedo
+hasta saber cuál de los dos es.

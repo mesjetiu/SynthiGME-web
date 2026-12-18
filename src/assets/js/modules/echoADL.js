@@ -71,6 +71,11 @@ export class EchoADLModule extends Module {
         processorOptions[key] = value;
       }
     }
+    // Los mandos de partida, para que el worklet no arranque desde sus valores
+    // por defecto (los mensajes del puerto llegan con el audio ya en marcha)
+    processorOptions.initialDelay = this.values.delay;
+    processorOptions.initialMix = this.values.mix;
+    processorOptions.initialFeedback = this.values.feedback;
 
     this.workletNode = new AudioWorkletNode(ctx, 'echo-adl', {
       numberOfInputs: 1,

@@ -52,6 +52,17 @@ describe('EchoADLModule', () => {
     assert.equal(opts.levelLogBase, undefined, 'el Level va en el GainNode, no en el worklet');
   });
 
+  it('pasa los mandos de partida por processorOptions (sin esperar al puerto)', () => {
+    module.values.delay = 7;
+    module.values.mix = 2;
+    module.values.feedback = 4;
+    module.start();
+    const opts = module.workletNode._options.processorOptions;
+    assert.equal(opts.initialDelay, 7);
+    assert.equal(opts.initialMix, 2);
+    assert.equal(opts.initialFeedback, 4);
+  });
+
   it('al arrancar manda al worklet los tres mandos', () => {
     module.start();
     const types = module.workletNode.port._messages.map(m => m.type);

@@ -296,6 +296,17 @@ describe('Echo A.D.L. — ciclo de vida', () => {
     assert.equal(p.process([[new Float32Array(128)]], o, { delayCV: [0], mixCV: [0] }), false);
   });
 
+  it('processorOptions.initial*: arranca con los mandos en su sitio, sin rampa', () => {
+    const q = new EchoADLProcessor({
+      processorOptions: { initialDelay: 8, initialMix: 3, initialFeedback: 42 }
+    });
+    assert.deepEqual(q._target, { delay: 8, mix: 3, feedback: 10 });
+    assert.deepEqual(q._smooth, q._target);
+    assert.notStrictEqual(q._smooth, q._target);
+    const d = new EchoADLProcessor({ processorOptions: { initialMix: 'x' } });
+    assert.deepEqual(d._target, { delay: 5, mix: 0, feedback: 0 });
+  });
+
   it('ignora valores no numéricos y recorta los mandos a 0-10', () => {
     p.port.onmessage({ data: { type: 'setDelay', value: 'x' } });
     assert.equal(p._target.delay, 5);

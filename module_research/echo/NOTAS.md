@@ -158,6 +158,10 @@ de un segundo) y 27,8 ms con el máximo.
   salida retenida e integrada sobre cada muestra de audio.
 - **Barrer el Delay cambia la afinación** de lo que hay dentro de la línea,
   sin crossfade: sale solo de que la línea avance al ritmo del reloj.
+- **Los mandos se suavizan 25 ms** en el worklet; los valores de partida llegan
+  por `processorOptions` (`initialDelay`, `initialMix`, `initialFeedback`), para
+  que el eco no arranque desde los valores por defecto y resbale hasta los del
+  patch: los mensajes del puerto llegan con el audio ya en marcha.
 
 ### Lo que el plano no dice y se estimó
 

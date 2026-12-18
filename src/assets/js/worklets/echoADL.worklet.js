@@ -224,9 +224,17 @@ class EchoADLProcessor extends AudioWorkletProcessor {
     this._o = o;
     const fs = sampleRate;
 
-    // Mandos (dial 0-10) y su versión suavizada
+    // Mandos (dial 0-10) y su versión suavizada. El valor de partida llega por
+    // processorOptions (initialDelay, initialMix, initialFeedback): los mensajes
+    // del puerto llegan cuando el audio ya corre, y sin esto el eco arrancaría
+    // desde estos valores por defecto y resbalaría 25 ms hasta los del patch
+    // (en un render offline, ni siquiera llegarían).
     this._target = { delay: 5, mix: 0, feedback: 0 };
-    this._smooth = { delay: 5, mix: 0, feedback: 0 };
+    for (const key of Object.keys(this._target)) {
+      const v = Number(opts['initial' + key[0].toUpperCase() + key.slice(1)]);
+      if (Number.isFinite(v)) this._target[key] = Math.max(0, Math.min(10, v));
+    }
+    this._smooth = { ...this._target };
     this._smoothCoeff = 1 - Math.exp(-1 / (o.knobSmoothingMs / 1000 * fs));
 
     // Filtros

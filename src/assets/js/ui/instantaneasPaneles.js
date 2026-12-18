@@ -33,6 +33,30 @@ export const REINTENTOS = 2;
 const REINTENTO_MS = 1000;
 
 /**
+ * ¿Escribió lo que ya había? Las agujas de los voltímetros reescriben su
+ * transform 80 veces por segundo aunque no se muevan: sin esto, la instantánea
+ * del panel 4 se rehacía sin parar (medido, 18-dic-2026).
+ * @param {MutationRecord} m con attributeOldValue
+ */
+export function esSinCambio(m) {
+  return m.type === 'attributes' && m.oldValue !== null && m.oldValue !== undefined
+    && m.oldValue === m.target.getAttribute?.(m.attributeName);
+}
+
+/**
+ * ¿Es un cambio que solo sigue a la vista y no al estado del panel? Las
+ * cabeceras fijas de las matrices (ui/cabecerasMatriz.js) se mueven con cada
+ * paso del zoom; con todo a la vista vuelven a su sitio, que es el de la
+ * instantánea. Sin esto, cada ampliación rehacía las de las dos matrices. Y
+ * la tapa de mirar sin manejar, que lleva la luz del armario.
+ * @param {MutationRecord} m
+ */
+export function esDeLaVista(m) {
+  return m.type === 'attributes' && typeof m.target?.closest === 'function'
+    && !!m.target.closest('.matriz-cabeceras, .panel-solo-mirar');
+}
+
+/**
  * @param {Object} opciones
  * @param {string[]} opciones.ids los paneles
  * @param {HTMLElement} opciones.inner #viewportInner (un panel está en su sitio si es hijo suyo)
@@ -42,26 +66,23 @@ const REINTENTO_MS = 1000;
  * @param {number} [opciones.escala] resolución de las instantáneas respecto a los px de la web
  * @param {{fotografiar: Function}} [opciones.fotografo]
  * @param {Document} [opciones.doc]
+ * @param {boolean} [opciones.paraTextura] las instantáneas van a WebGL (utils/instantaneaPanel.js)
+ * @param {(m: MutationRecord) => boolean} [opciones.esLeve] cambios que se hacen solos (agujas,
+ *   displays): ensucian, pero el estado lleva `leve` mientras no haya otros
+ * @param {(id: string, e: Object) => number} [opciones.cuando] cuántos ms faltan para poder
+ *   rehacer esa (0, ya; Infinity, no hasta que se llame a continuar())
  */
-/**
- * ¿Es un cambio que solo sigue a la vista y no al estado del panel? Las
- * cabeceras fijas de las matrices (ui/cabecerasMatriz.js) se mueven con cada
- * paso del zoom; con todo a la vista vuelven a su sitio, que es el de la
- * instantánea. Sin esto, cada ampliación rehacía las de las dos matrices.
- * @param {MutationRecord} m
- */
-export function esDeLaVista(m) {
-  return m.type === 'attributes' && typeof m.target?.closest === 'function'
-    && !!m.target.closest('.matriz-cabeceras');
-}
-
 export function crearInstantaneas({
   ids, inner, activo, alPintar, alResaltado = () => {},
-  escala = 1, fotografo = null, doc = document
+  escala = 1, fotografo = null, doc = document,
+  paraTextura = false, esLeve = () => false, cuando = () => 0
 }) {
   const foto = fotografo || crearFotografo({ doc });
   /** Por panel: su instantánea, si está sucia y cuándo se hizo la última. */
-  const estado = new Map(ids.map(id => [id, { imagen: null, sucio: true, ultima: -Infinity, fallos: 0 }]));
+  const estado = new Map(ids.map(id => [id, {
+    imagen: null, sucio: true, leve: false, haciendose: false,
+    cambio: -Infinity, ultima: -Infinity, fallos: 0
+  }]));
   let temporizador = null;
   let vence = Infinity;
   let trabajando = false;
@@ -70,10 +91,13 @@ export function crearInstantaneas({
   const panel = (id) => doc.getElementById(id);
   const enSitio = (id) => panel(id)?.parentElement === inner;
 
-  function marcar(id) {
+  function marcar(id, leve = false) {
     const e = estado.get(id);
     if (!e) return;
+    // «Leve» mientras lo único que haya cambiado se mueva solo
+    e.leve = leve && (!e.sucio || e.leve);
     e.sucio = true;
+    if (!leve) e.cambio = performance.now();
     // Sin enseñarla, la vieja ya no vale: al volver, mejor vivo que con un estado falso
     if (!activo()) { e.imagen = null; return; }
     programar(DEMORA_MS);
@@ -82,10 +106,10 @@ export function crearInstantaneas({
   /** Procesa dentro de `ms`, o antes si ya había algo programado antes. */
   function programar(ms) {
     if (!activo()) return;
-    const cuando = performance.now() + ms;
-    if (temporizador && vence <= cuando) return;
+    const hora = performance.now() + ms;
+    if (temporizador && vence <= hora) return;
     clearTimeout(temporizador);
-    vence = cuando;
+    vence = hora;
     temporizador = setTimeout(() => { temporizador = null; vence = Infinity; procesar(); }, ms);
   }
 
@@ -100,12 +124,16 @@ export function crearInstantaneas({
         // Se pudo desactivar mientras se hacía la anterior: lo que queda, para luego
         if (!activo()) break;
         const ahora = performance.now();
-        const falta = e.ultima + INTERVALO_MIN_MS - ahora;
+        const falta = Math.max(e.ultima + INTERVALO_MIN_MS - ahora, cuando(id, e));
+        // Sin fecha: la pedirá continuar()
+        if (falta === Infinity) continue;
         if (falta > 0) { espera = Math.min(espera ?? falta, falta); continue; }
         e.sucio = false;
+        e.leve = false;
         e.ultima = ahora;
+        e.haciendose = true;
         try {
-          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: quitarResaltado });
+          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: quitarResaltado, ...(paraTextura ? { paraTextura } : {}) });
           e.fallos = 0;
         } catch (err) {
           // Sin instantánea se ve el panel vivo: no se rompe nada, pero se dice.
@@ -121,6 +149,7 @@ export function crearInstantaneas({
             log.error(msg);
           }
         }
+        e.haciendose = false;
       }
     } finally {
       trabajando = false;
@@ -128,7 +157,7 @@ export function crearInstantaneas({
     alPintar();
     if (espera !== null) programar(espera);
     // Lo que cambió mientras se procesaba (un panel fuera, en su PiP, espera a volver)
-    else if ([...estado].some(([id, e]) => e.sucio && enSitio(id))) programar(DEMORA_MS);
+    else if ([...estado].some(([id, e]) => e.sucio && enSitio(id) && cuando(id, e) < Infinity)) programar(DEMORA_MS);
   }
 
   function observar() {
@@ -139,8 +168,9 @@ export function crearInstantaneas({
       const o = new MutationObserver((cambios) => {
         // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro.
         // El resaltado no entra en la instantánea: solo se avisa.
-        const dentro = cambios.filter(c => c.target !== p && !esDeLaVista(c));
-        if (dentro.some(c => !esSoloResaltado(c))) marcar(id);
+        const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c));
+        const suyos = dentro.filter(c => !esSoloResaltado(c));
+        if (suyos.length) marcar(id, suyos.every(esLeve));
         if (dentro.some(esSoloResaltado)) alResaltado();
       });
       o.observe(p, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
@@ -154,6 +184,7 @@ export function crearInstantaneas({
     const e = estado.get(id);
     if (!e) return;
     e.sucio = true;
+    e.leve = false;
     e.ultima = -Infinity;
     // La instantánea de antes de sacarlo ya no vale: vivo hasta rehacerla
     e.imagen = null;
@@ -180,7 +211,7 @@ export function crearInstantaneas({
     pintable: (id) => !!estado.get(id)?.imagen && enSitio(id) && activo(),
     /** Rehacerlas todas (al pasar a la vista de mueble en el modo PiP). */
     rehacerTodas() {
-      for (const e of estado.values()) e.sucio = true;
+      for (const e of estado.values()) { e.sucio = true; e.leve = false; }
       alPintar();
       programar(0);
     },
@@ -189,6 +220,10 @@ export function crearInstantaneas({
       // Lo que quedó pendiente al dejar de enseñarlas ya no vale: vivo hasta rehacerlo
       for (const e of estado.values()) if (e.sucio) e.imagen = null;
       alPintar();
+      if ([...estado.values()].some(e => e.sucio)) programar(0);
+    },
+    /** Retomar lo que quedó sucio (lo que `cuando` dejó sin fecha). */
+    continuar() {
       if ([...estado.values()].some(e => e.sucio)) programar(0);
     },
     /** Cuántas hay al día. */

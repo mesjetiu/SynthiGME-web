@@ -1,0 +1,354 @@
+/**
+ * La vista general híbrida del modo zoom (ui/vistaHibrida.js; design/zoom-general/
+ * ESTUDIO.md, «Estudio de la híbrida»): un lienzo WebGL con el mueble como texturas
+ * mientras la vista se mueve, y lo vivo encima solo al parar, de cerca y lo que se ve.
+ *
+ * Aquí se fija la regla, con un pintor y un fotógrafo de mentira (JSDOM no tiene
+ * WebGL): durante el movimiento, ni instantáneas ni texturas ni pasar de imagen a
+ * vivo; y nunca un estado viejo. Con navegador, lo mismo en el móvil emulado:
+ * design/zoom-general/probar_hibrida.mjs.
+ */
+
+import { describe, it, before, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const leer = (r) => readFileSync(path.join(RAIZ, r), 'utf8');
+
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/' });
+global.window = dom.window;
+global.document = dom.window.document;
+global.localStorage = dom.window.localStorage;
+global.CustomEvent = dom.window.CustomEvent;
+global.MutationObserver = dom.window.MutationObserver;
+global.HTMLElement = dom.window.HTMLElement;
+global.getComputedStyle = dom.window.getComputedStyle;
+dom.window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
+
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+async function hasta(cond, que, ms = 3000) {
+  const fin = performance.now() + ms;
+  while (!cond()) {
+    if (performance.now() > fin) assert.fail(`no llegó: ${que}`);
+    await espera(10);
+  }
+}
+
+let mod, estadoMueble, panelesALaVista;
+before(async () => {
+  mod = await import('../../src/assets/js/ui/vistaHibrida.js');
+  estadoMueble = await import('../../src/assets/js/utils/muebleState.js');
+  ({ panelesALaVista } = await import('../../src/assets/js/utils/escenaMueble.js'));
+});
+
+const IDS = ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'];
+const W = 764;
+const H = 268;
+let outer, inner, gordo, pintados, pintor, avisos, hibrida;
+
+/** Un pintor que apunta lo que se le pide, y con el que se puede perder el contexto. */
+function pintorFalso(lienzo, { alPerder, alRecuperar }) {
+  const texturas = new Map();
+  pintor = {
+    perdido: false, maxTextura: 4096, info: () => 'falso', texturas,
+    tiene: (id) => texturas.has(id),
+    subir(id, fuente) { gordo.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); return true; },
+    borrar: (id) => texturas.delete(id),
+    pintar(escena, vista) { pintados.push({ ids: escena.piezas.map(p => p.id), vista }); },
+    destruir() {},
+    perder() { this.perdido = true; texturas.clear(); alPerder(); },
+    recuperar() { this.perdido = false; alRecuperar(); }
+  };
+  return pintor;
+}
+
+function montar({ lento = 0 } = {}) {
+  document.body.innerHTML = '<div id="viewportOuter"><div id="viewportInner"></div></div>';
+  outer = document.getElementById('viewportOuter');
+  inner = document.getElementById('viewportInner');
+  for (const id of IDS) {
+    const p = document.createElement('div');
+    p.className = 'panel';
+    p.id = id;
+    p.innerHTML = '<div class="mando" data-valor="0"></div><i class="voltmeter__needle"></i>';
+    inner.appendChild(p);
+  }
+  gordo = [];
+  pintados = [];
+  avisos = { parar: 0, cambiar: 0 };
+  let n = 0;
+  hibrida = mod.iniciarVistaHibrida({
+    outer, inner,
+    fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd' },
+    alParar: () => avisos.parar++,
+    alCambiar: () => { avisos.cambiar++; hibrida.actualizar(); },
+    crearPintor: pintorFalso,
+    cargarFondo: async () => ({}),
+    fotografo: {
+      async fotografiar(panel) {
+        gordo.push(`foto ${panel.id}`);
+        if (lento) await espera(lento);
+        return { n: ++n, width: 10, height: 10 };
+      }
+    }
+  });
+  hibrida.actualizar();
+}
+
+const vivos = () => IDS.filter(id => !document.getElementById(id).classList.contains('en-lienzo'));
+const piezasEnHtml = () => !inner.classList.contains('solo-lienzo');
+const quieta = () => hasta(() => {
+  const e = hibrida.estado();
+  return !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7;
+}, 'parada y con todo al día');
+
+const lejos = { s: 0.1, x: 0, y: 0, w: W, h: H };
+/** Encima de un panel, del ancho de la ventana. */
+function cercaDe(id, ancho = 700) {
+  const c = estadoMueble.geometriaVista({ aplanado: 1 }).g.huecos[id];
+  const s = ancho / c.ancho;
+  return { s, w: W, h: H, x: W / 2 - (c.x + c.ancho / 2) * s, y: H / 2 - (c.y + c.alto / 2) * s };
+}
+const puntero = (tipo, pointerId = 1) => {
+  const ev = new dom.window.Event(tipo, { bubbles: true });
+  ev.pointerId = pointerId;
+  outer.dispatchEvent(ev);
+};
+/** Un movimiento de `pasos` fotogramas hasta esa vista. */
+async function mover(hastaVista, pasos = 5) {
+  for (let i = pasos; i >= 0; i--) {
+    hibrida.pintada({ ...hastaVista, x: hastaVista.x + i });
+    await espera(5);
+  }
+}
+
+describe('Vista híbrida', () => {
+  beforeEach(async () => {
+    estadoMueble.setModoTrabajo('zoom');
+    estadoMueble.setVistaGeneral('mueble');
+    estadoMueble.setAplanado(0);
+    montar();
+    hibrida.pintada(lejos);
+    await quieta();
+  });
+  afterEach(() => hibrida?.destruir());
+
+  it('lejos: solo el lienzo, con las siete texturas y los fondos', () => {
+    assert.deepEqual(vivos(), []);
+    assert.equal(piezasEnHtml(), false);
+    assert.ok(outer.classList.contains('con-hibrida'));
+    assert.equal(outer.firstChild.id, 'vistaHibrida');
+    assert.equal(pintor.texturas.size, 11);
+    const ultima = pintados.at(-1).ids;
+    for (const id of IDS) assert.ok(ultima.includes(id), id);
+    assert.ok(mod.hibridaActiva());
+  });
+
+  it('moviéndose no se hace nada gordo, ni aunque cambie un panel; al parar, sí', async () => {
+    puntero('pointerdown');
+    const antes = gordo.length;
+    hibrida.pintada({ ...lejos, x: 1 });
+    document.querySelector('#panel-2 .mando').setAttribute('data-valor', '7');
+    for (let i = 2; i < 40; i++) { hibrida.pintada({ ...lejos, x: i }); await espera(10); }
+    assert.equal(gordo.length, antes, gordo.slice(antes).join());
+    assert.ok(hibrida.enMovimiento() && mod.hibridaEnMovimiento());
+    assert.ok(pintados.length >= 39, 'cada fotograma se pinta');
+    // Con el dedo puesto y quieto, tampoco
+    await espera(mod.REPOSO_MS * 2);
+    assert.equal(gordo.length, antes);
+    assert.ok(hibrida.enMovimiento(), 'con un dedo puesto no se da por parada');
+    puntero('pointerup');
+    await quieta();
+    assert.deepEqual(gordo.slice(antes), ['foto panel-2', 'textura panel-2']);
+  });
+
+  it('una instantánea que acaba en pleno gesto no se sube hasta parar', async () => {
+    hibrida.destruir();
+    montar({ lento: 60 });
+    hibrida.pintada(lejos);
+    await quieta();
+    document.querySelector('#panel-1 .mando').setAttribute('data-valor', '3');
+    await hasta(() => gordo.at(-1) === 'foto panel-1', 'la foto del panel 1');
+    puntero('pointerdown');
+    const antes = gordo.length;
+    for (let i = 1; i < 20; i++) { hibrida.pintada({ ...lejos, x: i }); await espera(10); }
+    assert.equal(gordo.length, antes);
+    puntero('pointerup');
+    await quieta();
+    assert.deepEqual(gordo.slice(antes), ['textura panel-1']);
+  });
+
+  it('parada de cerca: vivos solo los paneles que se ven, y entonces las piezas', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3');
+    let piezasAntesDeTiempo = false;
+    const mira = setInterval(() => {
+      if (piezasEnHtml() && vivos().length < panelesALaVista(estadoMueble.geometriaVista().g, v).length) piezasAntesDeTiempo = true;
+    }, 2);
+    await mover(v);
+    assert.deepEqual(vivos(), [], 'moviéndose, nada vivo');
+    await quieta();
+    clearInterval(mira);
+    const esperados = panelesALaVista(estadoMueble.geometriaVista().g, v);
+    assert.ok(esperados.length < 7);
+    assert.deepEqual(vivos(), [...esperados].sort());
+    assert.equal(piezasEnHtml(), true);
+    assert.equal(piezasAntesDeTiempo, false, 'las piezas en HTML taparían los paneles que siguen en el lienzo');
+    assert.ok(avisos.parar >= 1, 'lo aplazado, al parar');
+  });
+
+  it('de cerca pero pequeño (menos de VIVO_MIN_PX), sigue en el lienzo', async () => {
+    estadoMueble.setAplanado(1);
+    await mover(cercaDe('panel-3', mod.VIVO_MIN_PX - 10));
+    await quieta();
+    assert.deepEqual(vivos(), []);
+    assert.equal(piezasEnHtml(), false);
+  });
+
+  it('un mando movido y, en el acto, un gesto: su panel sigue vivo, no se ve el estado viejo', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3');
+    await mover(v);
+    await quieta();
+    const antes = gordo.length;
+    document.querySelector('#panel-3 .mando').setAttribute('data-valor', '9');
+    await espera(0);
+    puntero('pointerdown');
+    hibrida.pintada({ ...v, x: v.x + 30 });
+    assert.deepEqual(vivos(), ['panel-3']);
+    assert.equal(piezasEnHtml(), false);
+    puntero('pointerup');
+    await quieta();
+    assert.deepEqual(gordo.slice(antes), ['foto panel-3', 'textura panel-3']);
+    // Con su textura nueva, el siguiente gesto ya lo esconde
+    hibrida.pintada({ ...v, x: v.x + 60 });
+    assert.deepEqual(vivos(), []);
+  });
+
+  it('un gesto nada más parar corta lo que se estaba enseñando', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3', 300);
+    await mover(v);
+    await hasta(() => hibrida.estado().enseñando, 'enseñando');
+    hibrida.pintada({ ...v, x: v.x + 5 });
+    assert.deepEqual(vivos(), []);
+    await espera(60);
+    assert.deepEqual(vivos(), [], 'lo de la parada de antes no puede aparecer en pleno gesto');
+  });
+
+  it('las agujas que se mueven solas no rehacen su textura de cerca, ni dejan su panel vivo', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-4');
+    await mover(v);
+    await quieta();
+    const antes = gordo.length;
+    const aguja = document.querySelector('#panel-4 .voltmeter__needle');
+    for (let i = 0; i < 10; i++) { aguja.setAttribute('transform', `rotate(${i})`); await espera(20); }
+    await espera(300);
+    assert.equal(gordo.length, antes);
+    hibrida.pintada({ ...v, x: v.x + 30 });
+    assert.deepEqual(vivos(), []);
+  });
+
+  it('reescribir el mismo valor no cuenta como cambio', async () => {
+    const mando = document.querySelector('#panel-6 .mando');
+    const antes = gordo.length;
+    for (let i = 0; i < 5; i++) mando.setAttribute('data-valor', '0');
+    await espera(300);
+    assert.equal(gordo.length, antes);
+  });
+
+  it('sin el contexto WebGL, todo vivo como antes; al recuperarlo, texturas nuevas', async () => {
+    const antes = gordo.length;
+    pintor.perder();
+    assert.equal(mod.hibridaActiva(), false);
+    assert.deepEqual(vivos(), IDS);
+    assert.equal(piezasEnHtml(), true);
+    assert.equal(outer.classList.contains('con-hibrida'), false);
+    assert.equal(avisos.cambiar, 1);
+    assert.equal(hibrida.pintada({ ...lejos, x: 9 }), false);
+    pintor.recuperar();
+    assert.equal(mod.hibridaActiva(), true);
+    await quieta();
+    assert.deepEqual(vivos(), []);
+    assert.equal(gordo.slice(antes).filter(g => g.startsWith('foto')).length, 7);
+  });
+
+  it('en el modo Ventanas se quita y deja todo vivo', () => {
+    estadoMueble.setModoTrabajo('pip');
+    hibrida.actualizar();
+    assert.deepEqual(vivos(), IDS);
+    assert.equal(piezasEnHtml(), true);
+    assert.equal(outer.classList.contains('con-hibrida'), false);
+  });
+
+  it('avisa de cuánto tarda lo vivo al parar (para el contador)', async () => {
+    const dichos = [];
+    hibrida.escuchar('vivo', d => dichos.push(d));
+    estadoMueble.setAplanado(1);
+    await mover(cercaDe('panel-3'));
+    await quieta();
+    assert.equal(dichos.length, 1);
+    assert.ok(dichos[0].paneles >= 1 && dichos[0].ms >= 0);
+  });
+});
+
+describe('Vista híbrida: cuándo no la hay', () => {
+  it('sin WebGL, null: se sigue con lo de antes', () => {
+    document.body.innerHTML = '<div id="o"><div id="i"></div></div>';
+    const r = mod.iniciarVistaHibrida({
+      outer: document.getElementById('o'), inner: document.getElementById('i'), fondos: {}, crearPintor: () => null
+    });
+    assert.equal(r, null);
+    assert.equal(document.getElementById('vistaHibrida'), null);
+    assert.equal(mod.hibridaActiva(), false);
+    assert.equal(mod.vistaPintada({ s: 1, x: 0, y: 0, w: 1, h: 1 }), false);
+  });
+
+  it('?hibrida=0 la quita y se recuerda; ?hibrida=1 la devuelve', () => {
+    const almacen = dom.window.localStorage;
+    almacen.clear();
+    assert.equal(mod.hibridaPermitida({ busqueda: '', almacen }), true);
+    assert.equal(mod.hibridaPermitida({ busqueda: '?hibrida=0', almacen }), false);
+    assert.equal(mod.hibridaPermitida({ busqueda: '', almacen }), false);
+    assert.equal(mod.hibridaPermitida({ busqueda: '?hibrida=1', almacen }), true);
+    assert.equal(mod.hibridaPermitida({ busqueda: '', almacen }), true);
+    // Sin almacenamiento, puesta
+    assert.equal(mod.hibridaPermitida({ busqueda: '', almacen: null }), true);
+  });
+});
+
+describe('Vista híbrida: los enganches', () => {
+  const nav = leer('src/assets/js/navigation/viewportNavigation.js');
+  const vista = leer('src/assets/js/ui/muebleView.js');
+  const css = leer('src/assets/css/main.css');
+
+  it('la navegación la pinta en cada fotograma, sin el lienzo 2D de fondo ni la vista lejana', () => {
+    assert.match(nav, /const canvasOk = hibridaActiva\(\) \|\| renderCanvasBgViewport\(/);
+    assert.match(nav, /const nextLowZoom = pedido && !hibridaActiva\(\);/);
+    assert.match(nav, /vistaPintada\(\{\s*s: scale, x: offsetX, y: offsetY, w: metrics\.outerWidth, h: metrics\.outerHeight\s*\}\)/);
+  });
+
+  it('la hoja del mueble no se toca durante el gesto: se aplaza y se pone al parar', () => {
+    assert.match(vista, /if \(hibridaEnMovimiento\(\)\) \{ aplazado = true; return; \}/);
+    const j = vista.indexOf('function alParar()');
+    assert.match(vista.slice(j, vista.indexOf('\n}\n', j)), /if \(aplazado\) aplicarAplanado\(\);/);
+  });
+
+  it('las instantáneas van por data: (una blob: ensucia el lienzo y WebGL la rechaza) y sin esquinas redondas', () => {
+    const inst = leer('src/assets/js/utils/instantaneaPanel.js');
+    assert.match(inst, /const url = paraTextura \? await blobADataUrl\(blob\) : URL\.createObjectURL\(blob\);/);
+    assert.match(inst, /if \(paraTextura\) \{[\s\S]{0,260}borderRadius = '0';\s*clon\.style\.boxShadow = 'none';/);
+    assert.match(leer('src/assets/js/ui/vistaHibrida.js'), /paraTextura: true/);
+  });
+
+  it('el lienzo va debajo de lo vivo, sin recibir toques, y solo-lienzo esconde las piezas', () => {
+    assert.match(css, /#vistaHibrida \{[^}]*display: none;[^}]*z-index: 0;[^}]*pointer-events: none;/);
+    assert.match(css, /#viewportOuter\.con-hibrida > #vistaHibrida \{\s*display: block;/);
+    assert.match(css, /#viewportInner\.solo-lienzo > \.mueble-pieza \{\s*visibility: hidden !important;/);
+  });
+});

@@ -107,6 +107,8 @@ export function crearLienzoPupitre({
   });
   const { estado, panel } = inst;
   const enPupitre = inst.enSitio;
+  /** Los paneles que ha dejado sin pintar este lienzo (la vista híbrida, ui/vistaHibrida.js, lleva los suyos). */
+  const ocultados = new Set();
   /** Las reducciones del plano (se rehacen al repintarlo) y la resolución de la última proyección. */
   let reducciones = null;
   let resolucion = escala;
@@ -147,7 +149,9 @@ export function crearLienzoPupitre({
     proyectar(g);
     for (const id of estado.keys()) {
       // Sin instantánea (al arrancar, al volver de la PiP), el panel vivo
-      if (enPupitre(id)) panel(id)?.classList.toggle('en-lienzo', pintados.has(id));
+      if (!enPupitre(id)) continue;
+      if (pintados.has(id)) { ocultados.add(id); panel(id)?.classList.add('en-lienzo'); }
+      else if (ocultados.delete(id)) panel(id)?.classList.remove('en-lienzo');
     }
     pintarHalo();
   }

@@ -1,0 +1,214 @@
+/**
+ * El pintor WebGL de la vista general (vista híbrida, ui/vistaHibrida.js): cada
+ * pieza del mueble y cada panel es un rectángulo con su textura. Sale de la
+ * página de prueba que no perdió un fotograma en el móvil (src/pruebas/techo/
+ * webgl.js; design/zoom-general/ESTUDIO.md). A mano, sin librería: son una
+ * docena de rectángulos.
+ *
+ * - La perspectiva del pupitre (perspective(P) rotateX(a) con su origen) se hace
+ *   en el sombreador de vértices, y la tarjeta reparte la textura con ella.
+ *   Aplanar es cambiar dos números.
+ * - Cada textura lleva sus reducciones (mipmaps): alejada no baila.
+ * - Mover y ampliar no toca ninguna textura.
+ */
+
+const VERTICES = `
+attribute vec2 aEsquina;
+uniform vec4 uCaja;     // x, y, ancho y alto de la pieza (px del mueble)
+uniform vec2 uOrigen;   // el origen de la perspectiva (px del mueble)
+uniform float uCos;     // cos(a); 1 para lo que va de frente
+uniform float uSenP;    // sen(a) / P; 0 para lo que va de frente
+uniform vec3 uVista;    // x, y (px CSS) y escala
+uniform vec2 uTam;      // la ventana, en px CSS
+varying vec2 vUV;
+void main() {
+  vec2 r = uCaja.xy + aEsquina * uCaja.zw - uOrigen;
+  float w = 1.0 - r.y * uSenP;
+  vec2 m = vec2(r.x, r.y * uCos) + uOrigen * w;
+  vec2 p = (uVista.xy * w + uVista.z * m) * 2.0 / uTam - vec2(w);
+  gl_Position = vec4(p.x, -p.y, 0.0, w);
+  vUV = aEsquina;
+}`;
+
+const FRAGMENTOS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTex;
+uniform vec2 uLuzAlfa;  // la luz (un velo negro encima) y la opacidad
+varying vec2 vUV;
+void main() {
+  vec4 c = texture2D(uTex, vUV);
+  gl_FragColor = vec4(c.rgb * uLuzAlfa.x, c.a) * uLuzAlfa.y;
+}`;
+
+const UNIFORMES = ['uCaja', 'uOrigen', 'uCos', 'uSenP', 'uVista', 'uTam', 'uTex', 'uLuzAlfa'];
+const potenciaDeDos = (n) => (n & (n - 1)) === 0;
+
+function compilar(gl, tipo, fuente) {
+  const s = gl.createShader(tipo);
+  gl.shaderSource(s, fuente);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) {
+    throw new Error(gl.getShaderInfoLog(s) || 'el sombreador no compila');
+  }
+  return s;
+}
+
+/**
+ * @param {HTMLCanvasElement} lienzo
+ * @param {Object} [o]
+ * @param {() => void} [o.alPerder] se perdió el contexto (el navegador lo quitó)
+ * @param {() => void} [o.alRecuperar] ha vuelto, sin ninguna textura
+ * @returns {Object|null} null si este navegador no da WebGL
+ */
+export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = () => {} } = {}) {
+  const opciones = {
+    alpha: false, antialias: true, depth: false, stencil: false,
+    premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance'
+  };
+  const pedir = (que) => { try { return lienzo.getContext(que, opciones); } catch { return null; } };
+  let version = 2;
+  let gl = pedir('webgl2');
+  if (!gl) { version = 1; gl = pedir('webgl'); }
+  if (!gl) return null;
+
+  let u = {};
+  let extAniso = null;
+  let aniso = 0;
+  let maxTextura = 2048;
+  let perdido = false;
+  const texturas = new Map();
+
+  function preparar() {
+    const programa = gl.createProgram();
+    gl.attachShader(programa, compilar(gl, gl.VERTEX_SHADER, VERTICES));
+    gl.attachShader(programa, compilar(gl, gl.FRAGMENT_SHADER, FRAGMENTOS));
+    gl.bindAttribLocation(programa, 0, 'aEsquina');
+    gl.linkProgram(programa);
+    if (!gl.getProgramParameter(programa, gl.LINK_STATUS) && !gl.isContextLost()) {
+      throw new Error(gl.getProgramInfoLog(programa) || 'el programa no enlaza');
+    }
+    gl.useProgram(programa);
+    u = Object.fromEntries(UNIFORMES.map(n => [n, gl.getUniformLocation(programa, n)]));
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // color ya multiplicado por su alfa
+    gl.clearColor(0, 0, 0, 1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.uTex, 0);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    extAniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    aniso = extAniso ? Math.min(4, gl.getParameter(extAniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0;
+    maxTextura = gl.getParameter(gl.MAX_TEXTURE_SIZE) || maxTextura;
+  }
+  preparar();
+
+  const alPerderlo = (ev) => {
+    // Sin esto, el navegador no lo devuelve nunca
+    ev.preventDefault();
+    perdido = true;
+    texturas.clear();
+    alPerder();
+  };
+  const alVolver = () => {
+    perdido = false;
+    preparar();
+    alRecuperar();
+  };
+  lienzo.addEventListener('webglcontextlost', alPerderlo);
+  lienzo.addEventListener('webglcontextrestored', alVolver);
+
+  return {
+    get perdido() { return perdido; },
+    get maxTextura() { return maxTextura; },
+    /** Una línea para el contador: versión, suavizado y tarjeta. */
+    info() {
+      if (perdido) return 'WebGL perdido';
+      let tarjeta = '';
+      try {
+        const d = gl.getExtension('WEBGL_debug_renderer_info');
+        if (d) tarjeta = String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(([^)]*)\).*$/, '$1').slice(0, 48);
+      } catch { /* no lo dice */ }
+      return `WebGL${version} · MSAA ${gl.getParameter(gl.SAMPLES)} · aniso ${aniso} · ${lienzo.width}×${lienzo.height}${tarjeta ? ` · ${tarjeta}` : ''}`;
+    },
+    tiene: (id) => texturas.has(id),
+    /** Sube (o cambia) la textura de una pieza. Trabajo gordo: solo en reposo. */
+    subir(id, fuente) {
+      if (perdido) return false;
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente);
+      } catch (err) {
+        gl.deleteTexture(t);
+        throw err;
+      }
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      if (version === 2 || (potenciaDeDos(fuente.width) && potenciaDeDos(fuente.height))) {
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      } else {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      }
+      if (aniso) gl.texParameterf(gl.TEXTURE_2D, extAniso.TEXTURE_MAX_ANISOTROPY_EXT, aniso);
+      const vieja = texturas.get(id);
+      texturas.set(id, t);
+      if (vieja) gl.deleteTexture(vieja);
+      return true;
+    },
+    borrar(id) {
+      const t = texturas.get(id);
+      if (!t) return;
+      texturas.delete(id);
+      if (!perdido) gl.deleteTexture(t);
+    },
+    /**
+     * Un fotograma entero.
+     * @param {ReturnType<import('../utils/escenaMueble.js').escenaMueble>} escena
+     * @param {{s:number, x:number, y:number, w:number, h:number, dpr:number}} vista
+     */
+    pintar(escena, vista) {
+      if (perdido) return;
+      const w = Math.max(1, Math.round(vista.w * vista.dpr));
+      const h = Math.max(1, Math.round(vista.h * vista.dpr));
+      if (lienzo.width !== w || lienzo.height !== h) {
+        lienzo.width = w;
+        lienzo.height = h;
+        gl.viewport(0, 0, w, h);
+      }
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(u.uOrigen, escena.origen.x, escena.origen.y);
+      gl.uniform3f(u.uVista, vista.x, vista.y, vista.s);
+      gl.uniform2f(u.uTam, vista.w, vista.h);
+      let plano = null;
+      for (const p of escena.piezas) {
+        const t = texturas.get(p.id);
+        if (!t) continue;
+        if (p.pupitre !== plano) {
+          plano = p.pupitre;
+          gl.uniform1f(u.uCos, plano ? escena.cos : 1);
+          gl.uniform1f(u.uSenP, plano ? escena.senP : 0);
+        }
+        gl.uniform4f(u.uCaja, p.x, p.y, p.w, p.h);
+        gl.uniform2f(u.uLuzAlfa, p.luz, p.alfa);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    },
+    destruir() {
+      lienzo.removeEventListener('webglcontextlost', alPerderlo);
+      lienzo.removeEventListener('webglcontextrestored', alVolver);
+      for (const t of texturas.values()) gl.deleteTexture(t);
+      texturas.clear();
+    }
+  };
+}

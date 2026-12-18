@@ -353,7 +353,13 @@ describe('Cabeceras: los enganches', () => {
     assert.match(nav, /import \{ actualizarCabeceras \} from '\.\.\/ui\/cabecerasMatriz\.js';/);
     const i = nav.indexOf('window.__synthViewTransform = { scale, offsetX, offsetY };');
     assert.ok(i > 0);
-    assert.match(nav.slice(i, i + 200), /actualizarCabeceras\(\);/);
+    // Con la vista híbrida moviéndose y nada vivo a la vista, no hay cabeceras que mover…
+    assert.match(nav.slice(i, i + 600), /const todoEnElLienzo = vistaPintada\([\s\S]*if \(!todoEnElLienzo\) actualizarCabeceras\(\);/);
+    // …y se ponen en su sitio al parar, antes de enseñar lo vivo
+    const vista = leer('src/assets/js/ui/muebleView.js');
+    const j = vista.indexOf('function alParar()');
+    assert.ok(j > 0);
+    assert.match(vista.slice(j, vista.indexOf('\n}\n', j)), /actualizarCabeceras\(\);/);
   });
 
   it('la PiP las recoloca al cambiar de escala y al moverse con el teclado', () => {

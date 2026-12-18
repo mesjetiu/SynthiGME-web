@@ -2229,6 +2229,31 @@ body:not(.mueble-en-imagen) #viewportInner > .mueble-armario-lienzo {
   display: none !important;
 }
 
+/* Vista híbrida (ui/vistaHibrida.js): el lienzo WebGL con el mueble entero, debajo
+   de lo vivo. Con solo-lienzo no se pinta ninguna pieza en HTML. */
+#vistaHibrida {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+#viewportOuter.con-hibrida > #vistaHibrida {
+  display: block;
+}
+
+/* El lienzo 2D de fondo de las pantallas táctiles (utils/canvasBackground.js) no hace falta */
+#viewportOuter.con-hibrida > #canvasBgLayer {
+  display: none !important;
+}
+
+body.vista-mueble #viewportInner.solo-lienzo > .mueble-pieza {
+  visibility: hidden !important;
+}
+
 /* Lo que ya va pintado en un lienzo encima (el SVG del armario) */
 body.vista-mueble #viewportInner > .mueble-pieza.tapado {
   visibility: hidden;

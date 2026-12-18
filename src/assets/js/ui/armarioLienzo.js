@@ -90,6 +90,8 @@ export function crearLienzoArmario({
     alResaltado: () => programarHalo()
   });
   const { estado, panel } = inst;
+  /** Los paneles que ha dejado sin pintar este lienzo (la vista híbrida, ui/vistaHibrida.js, lleva los suyos). */
+  const ocultados = new Set();
   /** Píxeles del lienzo por px de la web en el último pintado. */
   let r = 1;
 
@@ -130,7 +132,9 @@ export function crearLienzoArmario({
       }
     }
     for (const id of estado.keys()) {
-      if (inst.enSitio(id)) panel(id)?.classList.toggle('en-lienzo', pintados.has(id));
+      if (!inst.enSitio(id)) continue;
+      if (pintados.has(id)) { ocultados.add(id); panel(id)?.classList.add('en-lienzo'); }
+      else if (ocultados.delete(id)) panel(id)?.classList.remove('en-lienzo');
     }
     pintarHalo();
   }

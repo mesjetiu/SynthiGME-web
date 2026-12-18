@@ -22,6 +22,12 @@
  * no se pinta en el lienzo: sus paneles van vivos sobre su fondo en SVG, con
  * la inclinación del momento.
  *
+ * Con WebGL, en el modo zoom lo que se ve de lejos y mientras se mueve es un
+ * lienzo con todo como texturas (ui/vistaHibrida.js), y lo de aquí (las piezas,
+ * los paneles vivos) solo se enseña al parar, de cerca. Entonces la hoja y las
+ * clases no se tocan durante el gesto: se ponen al parar. Sin WebGL, los
+ * lienzos 2D con todo a la vista, como antes.
+ *
  * Los paneles son los mismos nodos de siempre: no se duplica nada. Aquí solo
  * se añaden las piezas del mueble (el armario y el reposabrazos como <img> de
  * SVG, que no suman nodos a la página, y el pupitre como un lienzo con las
@@ -39,6 +45,8 @@ import { crearDetectorToque } from '../utils/toqueSimple.js';
 import { openPip, closePip, isPipped } from './pipManager.js';
 import { crearLienzoPupitre } from './pupitreLienzo.js';
 import { crearLienzoArmario } from './armarioLienzo.js';
+import { iniciarVistaHibrida, hibridaActiva, hibridaEnMovimiento, hibridaPermitida, getVistaHibrida } from './vistaHibrida.js';
+import { actualizarCabeceras } from './cabecerasMatriz.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('MuebleView');
@@ -53,14 +61,15 @@ const PIEZAS = [
 const FONDO_PUPITRE = './assets/panels/mueble_pupitre.svg';
 
 /**
- * Modo zoom con todo a la vista (en perspectiva y quieto): el mueble como
+ * Sin la vista híbrida (sin WebGL): modo zoom con todo a la vista (en perspectiva
+ * y quieto), el mueble como
  * imágenes ya pintadas (el armario y el pupitre con las instantáneas de sus
  * paneles) y lo vivo sin pintar. Ampliar o desplazar es entonces mover
  * texturas en el compositor, sin volver a pasar vectores a píxeles
  * (design/zoom-general/ESTUDIO.md, «el tirón del primer zoom»). Al empezar a
  * aplanarse, todo vivo.
  */
-const enImagen = () => isVistaMueble() && isModoZoom() && getAplanado() === 0 && !isAplanadoEnTransicion();
+const enImagen = () => !hibridaActiva() && isVistaMueble() && isModoZoom() && getAplanado() === 0 && !isAplanadoEnTransicion();
 /** El lienzo del pupitre (instantáneas en perspectiva): el mueble del modo PiP y el del zoom en imagen. */
 const lienzoActivo = () => isVistaMueble() && (!isModoZoom() || enImagen());
 
@@ -117,10 +126,13 @@ function animarAplanado(ev) {
   if (!inner || !isModoZoom() || !isVistaMueble()) return;
   const { desde, hasta, inicio, duracion } = ev.detail || {};
   cortarAnimaciones();
+  // La híbrida aplana en su lienzo; aquí solo se anima lo que siga vivo
+  getVistaHibrida()?.empezar();
+  const enElLienzo = !!inner.classList.contains('solo-lienzo');
   // Lo vivo, ya: las imágenes del mueble no se aplanan (el pupitre lleva la perspectiva pintada)
   aplicarImagen();
   // Mientras se anima no cuenta como plano: en perspectiva, los paneles solo se miran
-  document.body.classList.add('mueble-en-perspectiva');
+  if (!enElLienzo) document.body.classList.add('mueble-en-perspectiva');
   if (typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') return;
   const claves = clavesAplanado(desde, hasta);
   const luz = getLuzArmario();
@@ -136,6 +148,7 @@ function animarAplanado(ev) {
     const el = document.getElementById(id);
     if (el?.parentElement === inner && !el.classList.contains('en-lienzo')) animar(el, transformes(p => p.paneles[id]));
   }
+  if (enElLienzo) return;
   animar(fondoPupitre, transformes(p => p.fondoPupitre));
   animar(reposabrazos, transformes(p => p.reposabrazos));
   // Los dos armarios a la vista mientras dura; el plano se funde encima
@@ -150,8 +163,13 @@ function animarAplanado(ev) {
  * armario plano fundido sobre el hundido y si los paneles se manejan. Cada
  * fotograma del aplanado pasa por aquí: nada de instantáneas ni del lienzo.
  */
+let aplazado = false;
 function aplicarAplanado() {
   if (!inner) return;
+  // Con la híbrida moviéndose, la hoja y las clases esperan a que pare (las animaciones de lo
+  // que siga vivo se quedan en su último fotograma hasta entonces)
+  if (hibridaEnMovimiento()) { aplazado = true; return; }
+  aplazado = false;
   const zoom = isModoZoom();
   const { g, alto } = geometriaVista();
   geometria = g;
@@ -173,6 +191,12 @@ function aplicarAplanado() {
   // Ya con la hoja y los estilos del final: fuera las animaciones (si se cortan antes, un
   // fotograma saldría con la postura de la hoja vieja)
   if (!isAplanadoEnTransicion()) cortarAnimaciones();
+}
+
+/** La vista híbrida ha parado: lo que se aplazó, antes de enseñar nada vivo. */
+function alParar() {
+  if (aplazado) aplicarAplanado();
+  actualizarCabeceras();
 }
 
 /**
@@ -233,6 +257,7 @@ function aplicar(cambioDeVista = true) {
   document.body.classList.toggle('vista-plana', !mueble);
   document.body.classList.toggle('modo-zoom', zoom);
   aplicarAplanado();
+  getVistaHibrida()?.actualizar();
   if (!mueble) return;
   // Al pasar al mueble, instantáneas nuevas; si solo cambia la inclinación, basta proyectar otra vez.
   // En el modo zoom, las imágenes las lleva aplicarImagen (dentro de aplicarAplanado).
@@ -356,15 +381,26 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
   document.head.appendChild(hojaEstilo);
   crearPiezas();
   taparPaneles();
+  if (inner.parentElement && hibridaPermitida()) {
+    iniciarVistaHibrida({
+      outer: inner.parentElement,
+      inner,
+      fondos: {
+        armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, pupitre: FONDO_PUPITRE, reposabrazos: PIEZAS[1][1]
+      },
+      alParar,
+      alCambiar: () => aplicar()
+    });
+  }
   aplicar();
   escucharToques();
   document.addEventListener('synth:vistaChange', aplicar);
   document.addEventListener('synth:modoTrabajoChange', () => aplicar(true));
   document.addEventListener('synth:inclinacionChange', () => aplicar(false));
-  document.addEventListener('synth:luzArmarioChange', aplicarLuz);
+  document.addEventListener('synth:luzArmarioChange', () => { aplicarLuz(); getVistaHibrida()?.repintar(); });
   document.addEventListener('synth:aplanadoChange', aplicarAplanado);
   document.addEventListener('synth:aplanadoTransicion', animarAplanado);
-  log.info(`Vista ${isVistaMueble() ? 'mueble' : 'plana'}, modo ${isModoZoom() ? 'zoom' : 'PiP'}, pupitre a ${geometria.inclinacion}°`);
+  log.info(`Vista ${isVistaMueble() ? 'mueble' : 'plana'}, modo ${isModoZoom() ? 'zoom' : 'PiP'}${hibridaActiva() ? ' (WebGL)' : ''}, pupitre a ${geometria.inclinacion}°`);
 }
 
 export function getGeometriaMueble() {

@@ -12,6 +12,7 @@ import {
 } from '../utils/muebleState.js';
 import { APLANADO, aplanadoEnCurso, planoSegunEscala, trasladarPunto } from '../utils/muebleGeometry.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
+import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
 
 /**
  * Inicializa el sistema de navegación del viewport.
@@ -369,6 +370,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   window.__synthNavState = {
     get scale() { return scale; },
+    escalaDeEncaje,
     getMinScale
   };
 
@@ -698,7 +700,9 @@ export function initViewportNavigation({ outer, inner } = {}) {
       : scale < LOW_ZOOM_ENTER;
   }
 
-  function applyLowZoomMode(nextLowZoom) {
+  function applyLowZoomMode(pedido) {
+    // Con la vista híbrida, lo lejano lo pinta su lienzo: la vista lejana sobra
+    const nextLowZoom = pedido && !hibridaActiva();
     if (nextLowZoom === lowZoomActive) return;
     lowZoomActive = nextLowZoom;
     inner.classList.toggle(LOW_ZOOM_CLASS, lowZoomActive);
@@ -748,7 +752,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     // En modo performance, usar translate() en vez de translate3d()
     // para evitar forzar composición GPU (más rápido en software rendering)
     const perfMode = isPerformanceMode();
-    const canvasOk = renderCanvasBgViewport(scale, offsetX, offsetY);
+    const canvasOk = hibridaActiva() || renderCanvasBgViewport(scale, offsetX, offsetY);
     if (!shouldUseCanvasBg() || canvasOk) {
       // Determinar zoom efectivo:
       // 1. Sharp mode activo → zoom del sharp mode (re-rasterización nueva)
@@ -785,8 +789,12 @@ export function initViewportNavigation({ outer, inner } = {}) {
       }
       activeZoom = effectiveZoom;
       window.__synthViewTransform = { scale, offsetX, offsetY };
-      // Las cabeceras fijas de las matrices siguen a la vista (modo zoom)
-      actualizarCabeceras();
+      // El lienzo de la vista híbrida, en el mismo fotograma
+      const todoEnElLienzo = vistaPintada({
+        s: scale, x: offsetX, y: offsetY, w: metrics.outerWidth, h: metrics.outerHeight
+      });
+      // Las cabeceras fijas de las matrices siguen a la vista (modo zoom); sin nada vivo, al parar
+      if (!todoEnElLienzo) actualizarCabeceras();
     }
 
     if (isCoarsePointer) {

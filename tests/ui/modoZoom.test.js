@@ -143,9 +143,9 @@ describe('Modo zoom: el mueble', () => {
     assert.match(css, /body:not\(\.modo-zoom\) #viewportInner > \.mueble-pupitre-svg,\s*body\.modo-zoom\.mueble-en-imagen #viewportInner > \.mueble-pupitre-svg,\s*body\.modo-zoom:not\(\.mueble-en-imagen\) #viewportInner > canvas\.mueble-pupitre,\s*body:not\(\.mueble-en-imagen\) #viewportInner > \.mueble-armario-lienzo \{\s*display: none !important;/);
   });
 
-  it('con todo a la vista, el mueble como imágenes; al empezar a aplanarse, todo vivo', () => {
+  it('sin WebGL, con todo a la vista, el mueble como imágenes; al empezar a aplanarse, todo vivo', () => {
     // En imagen: modo zoom, en perspectiva y quieto (ESTUDIO.md, «el paso 1 de la opción A»)
-    assert.match(vista, /const enImagen = \(\) => isVistaMueble\(\) && isModoZoom\(\) && getAplanado\(\) === 0 && !isAplanadoEnTransicion\(\);/);
+    assert.match(vista, /const enImagen = \(\) => !hibridaActiva\(\) && isVistaMueble\(\) && isModoZoom\(\) && getAplanado\(\) === 0 && !isAplanadoEnTransicion\(\);/);
     assert.match(vista, /const lienzoActivo = \(\) => isVistaMueble\(\) && \(!isModoZoom\(\) \|\| enImagen\(\)\);/);
     assert.match(vista, /activo: enImagen,/);
     // Al empezar la animación, lo vivo antes de animar (los paneles en-lienzo no se animan)

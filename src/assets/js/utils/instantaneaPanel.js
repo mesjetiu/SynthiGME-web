@@ -11,7 +11,8 @@
  * y tarda unos 100–200 ms por panel.
  *
  * En Chromium la imagen «ensucia» el lienzo donde se pinta (no se puede leer
- * con getImageData ni exportar); da igual, porque solo se enseña.
+ * con getImageData, exportar ni subir a WebGL) si el SVG viene de una blob:.
+ * Para solo enseñarla da igual; para una textura, `paraTextura`.
  */
 
 const NS_XHTML = 'http://www.w3.org/1999/xhtml';
@@ -125,9 +126,12 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
    * @param {Object} [opciones]
    * @param {(clon: HTMLElement) => void} [opciones.limpiar] retoca el clon antes
    *   de fotografiarlo (quitar lo que se pinta aparte, como el resaltado)
+   * @param {boolean} [opciones.paraTextura] que el lienzo no quede «sucio» y valga
+   *   de textura de WebGL: el SVG se carga de una data: y no de una blob: (Chromium
+   *   ensucia el lienzo con un foreignObject de blob:). Algo más lento
    * @returns {Promise<HTMLCanvasElement>}
    */
-  async function fotografiar(panel, escala = 1, { limpiar } = {}) {
+  async function fotografiar(panel, escala = 1, { limpiar, paraTextura = false } = {}) {
     const ancho = panel.offsetWidth;
     const alto = panel.offsetHeight;
     const clon = panel.cloneNode(true);
@@ -139,6 +143,12 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     clon.classList.remove('en-lienzo');
     clon.style.position = 'relative';
     clon.style.margin = '0';
+    if (paraTextura) {
+      // Como el panel en el mueble (main.css): esquinas rectas y sin sombra. Si no, al pasar
+      // de la textura a lo vivo las esquinas saltan
+      clon.style.borderRadius = '0';
+      clon.style.boxShadow = 'none';
+    }
     const blobsVivos = new Set();
     await Promise.all([...clon.querySelectorAll('img')].map(async (img, i) => {
       const src = img.getAttribute('src');
@@ -167,7 +177,8 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     cuerpo.appendChild(clon);
     const xhtml = new XMLSerializer().serializeToString(cuerpo);
     const svg = svgConPanel(xhtml, await css(), ancho, alto);
-    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const url = paraTextura ? await blobADataUrl(blob) : URL.createObjectURL(blob);
     try {
       let img;
       try {
@@ -181,7 +192,7 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
       lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
       return lienzo;
     } finally {
-      URL.revokeObjectURL(url);
+      if (!paraTextura) URL.revokeObjectURL(url);
     }
   }
 

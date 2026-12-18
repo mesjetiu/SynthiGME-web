@@ -4147,6 +4147,17 @@ body.render-performance .panel-inline-bg {
   color: #ffd54f;
 }
 
+/* Con Ret1-4, las matrices de entrada tienen 12 columnas: más estrechas para
+   que quepan en el modal, y en pantallas menores se desplazan */
+.routing-matrix-container {
+  overflow-x: auto;
+}
+
+.routing-matrix__header-cell,
+.routing-matrix__toggle {
+  min-width: 20px;
+}
+
 /* Envíos y retornos para equipo externo (Send 1-4, Ret1-4) */
 .routing-matrix__row--treatment {
   background: rgba(129, 199, 132, 0.06);

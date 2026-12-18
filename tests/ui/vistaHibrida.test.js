@@ -66,7 +66,7 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
   return pintor;
 }
 
-function montar({ lento = 0 } = {}) {
+function montar({ lento = 0, porPasos = false } = {}) {
   document.body.innerHTML = '<div id="viewportOuter"><div id="viewportInner"></div></div>';
   outer = document.getElementById('viewportOuter');
   inner = document.getElementById('viewportInner');
@@ -89,9 +89,12 @@ function montar({ lento = 0 } = {}) {
     crearPintor: pintorFalso,
     cargarFondo: async () => ({}),
     fotografo: {
-      async fotografiar(panel) {
+      async fotografiar(panel, escala, { esperar }) {
         gordo.push(`foto ${panel.id}`);
-        if (lento) await espera(lento);
+        if (lento) {
+          await espera(lento);
+          if (porPasos) { await esperar(); gordo.push(`paso ${panel.id}`); await espera(lento); }
+        }
         return { n: ++n, width: 10, height: 10 };
       }
     }
@@ -182,6 +185,32 @@ describe('Vista híbrida', () => {
     assert.deepEqual(gordo.slice(antes), ['textura panel-1']);
   });
 
+  it('una instantánea a medias se para al apoyar un dedo y sigue al parar', async () => {
+    hibrida.destruir();
+    montar({ lento: 60, porPasos: true });
+    hibrida.pintada(lejos);
+    await quieta();
+    document.querySelector('#panel-1 .mando').setAttribute('data-valor', '3');
+    await hasta(() => gordo.at(-1) === 'foto panel-1', 'la foto del panel 1');
+    const antes = gordo.length;
+    puntero('pointerdown');
+    await espera(100);
+    assert.equal(gordo.length, antes, 'con el dedo apoyado, aunque aún no se mueva');
+    for (let i = 1; i < 20; i++) { hibrida.pintada({ ...lejos, x: i }); await espera(5); }
+    assert.equal(gordo.length, antes);
+    puntero('pointerup');
+    await quieta();
+    assert.deepEqual(gordo.slice(antes), ['paso panel-1', 'textura panel-1']);
+    // Un toque sin mover nada tampoco la deja colgada
+    document.querySelector('#panel-1 .mando').setAttribute('data-valor', '4');
+    await hasta(() => gordo.at(-1) === 'foto panel-1', 'otra foto');
+    puntero('pointerdown');
+    await espera(100);
+    puntero('pointerup');
+    await quieta();
+    assert.equal(gordo.at(-1), 'textura panel-1');
+  });
+
   it('parada de cerca: vivos solo los paneles que se ven, y entonces las piezas', async () => {
     estadoMueble.setAplanado(1);
     const v = cercaDe('panel-3');
@@ -252,6 +281,25 @@ describe('Vista híbrida', () => {
     assert.equal(gordo.length, antes);
     hibrida.pintada({ ...v, x: v.x + 30 });
     assert.deepEqual(vivos(), []);
+  });
+
+  it('con el repaso de las agujas a medio hacer, su panel no se queda vivo en el gesto', async () => {
+    hibrida.destruir();
+    montar({ lento: 60, porPasos: true });
+    hibrida.pintada(lejos);
+    await quieta();
+    const e = () => gordo.filter(g => g === 'foto panel-4').length;
+    document.querySelector('#panel-4 .voltmeter__needle').setAttribute('transform', 'rotate(9)');
+    await hasta(() => e() === 2, 'el repaso de las agujas', mod.LEVE_MS + 2000);
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-4');
+    puntero('pointerdown');
+    await mover(v);
+    puntero('pointerup');
+    await hasta(() => vivos().includes('panel-4'), 'vivo de cerca');
+    hibrida.pintada({ ...v, x: v.x + 30 });
+    assert.deepEqual(vivos(), []);
+    await quieta();
   });
 
   it('reescribir el mismo valor no cuenta como cambio', async () => {
@@ -341,6 +389,10 @@ describe('Vista híbrida: los enganches', () => {
 
   it('las instantáneas van por data: (una blob: ensucia el lienzo y WebGL la rechaza) y sin esquinas redondas', () => {
     const inst = leer('src/assets/js/utils/instantaneaPanel.js');
+    // Y antes de cada paso gordo (serializar, interpretar, pintar) se puede parar
+    for (const paso of ['const xhtml = new XMLSerializer()', 'try {\n        img = await cargarImagen(url)', "const lienzo = doc.createElement('canvas');"]) {
+      assert.ok(inst.includes(`await esperar();\n    ${paso}`) || inst.includes(`await esperar();\n      ${paso}`), paso);
+    }
     assert.match(inst, /const url = paraTextura \? await blobADataUrl\(blob\) : URL\.createObjectURL\(blob\);/);
     assert.match(inst, /if \(paraTextura\) \{[\s\S]{0,260}borderRadius = '0';\s*clon\.style\.boxShadow = 'none';/);
     assert.match(leer('src/assets/js/ui/vistaHibrida.js'), /paraTextura: true/);

@@ -129,9 +129,11 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
    * @param {boolean} [opciones.paraTextura] que el lienzo no quede «sucio» y valga
    *   de textura de WebGL: el SVG se carga de una data: y no de una blob: (Chromium
    *   ensucia el lienzo con un foreignObject de blob:). Algo más lento
+   * @param {() => (Promise<void>|void)} [opciones.esperar] se llama antes de cada paso gordo:
+   *   si devuelve una promesa, se sigue cuando se cumpla (la vista se está moviendo)
    * @returns {Promise<HTMLCanvasElement>}
    */
-  async function fotografiar(panel, escala = 1, { limpiar, paraTextura = false } = {}) {
+  async function fotografiar(panel, escala = 1, { limpiar, paraTextura = false, esperar = () => {} } = {}) {
     const ancho = panel.offsetWidth;
     const alto = panel.offsetHeight;
     const clon = panel.cloneNode(true);
@@ -175,17 +177,21 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     const cuerpo = doc.createElement('div');
     cuerpo.className = doc.body.className;
     cuerpo.appendChild(clon);
+    const hoja = await css();
+    await esperar();
     const xhtml = new XMLSerializer().serializeToString(cuerpo);
-    const svg = svgConPanel(xhtml, await css(), ancho, alto);
+    const svg = svgConPanel(xhtml, hoja, ancho, alto);
     const blob = new Blob([svg], { type: 'image/svg+xml' });
     const url = paraTextura ? await blobADataUrl(blob) : URL.createObjectURL(blob);
     try {
       let img;
+      await esperar();
       try {
         img = await cargarImagen(url);
       } catch (err) {
         throw new Error(`El navegador no pudo dibujar la instantánea de ${panel.id} (${err.message})`);
       }
+      await esperar();
       const lienzo = doc.createElement('canvas');
       lienzo.width = Math.round(ancho * escala);
       lienzo.height = Math.round(alto * escala);

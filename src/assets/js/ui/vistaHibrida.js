@@ -124,6 +124,8 @@ export function iniciarVistaHibrida({
   const vivos = new Set();             // paneles que se están pintando en HTML
   const porSubir = new Map();          // instantáneas hechas que esperan al reposo para ir a la tarjeta
   const punteros = new Set();
+  const enEspera = [];                 // instantáneas a medias, paradas hasta el reposo
+  const reanudarLoParado = () => { for (const seguir of enEspera.splice(0)) seguir(); };
   const oyentes = { empezar: new Set(), cambio: new Set(), parar: new Set(), vivo: new Set() };
   const avisar = (que, dato) => { for (const f of oyentes[que]) f(dato); };
 
@@ -134,6 +136,8 @@ export function iniciarVistaHibrida({
   const inst = crearInstantaneas({
     ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo, doc,
     paraTextura: true, esLeve: esCambioLeve,
+    // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
+    esperar: () => (moviendo || punteros.size ? new Promise(r => enEspera.push(r)) : undefined),
     cuando: (id, e) => {
       if (moviendo || punteros.size) return Infinity;
       const cerca = vivos.has(id) && pintor.tiene(id);
@@ -188,8 +192,9 @@ export function iniciarVistaHibrida({
   /** ¿La textura de este panel enseña su estado de ahora? (lo que se mueve solo no cuenta) */
   const alDia = (id) => {
     const e = inst.estado.get(id);
-    // Hecha pero sin recoger (e.imagen aún no está «enTarjeta») tampoco vale todavía
-    return pintor.tiene(id) && !e.haciendose && !!e.imagen?.enTarjeta && !porSubir.has(id) && !(e.sucio && !e.leve);
+    if (!pintor.tiene(id) || (e.sucio && !e.leve)) return false;
+    // La que se está haciendo o esperando a subir: si es solo por lo leve, la de la tarjeta vale
+    return e.ultimaLeve || (!e.haciendose && !!e.imagen?.enTarjeta && !porSubir.has(id));
   };
 
   function pintar() {
@@ -291,6 +296,7 @@ export function iniciarVistaHibrida({
     if (!moviendo) return;
     moviendo = false;
     avisar('parar');
+    reanudarLoParado();
     if (!activa()) return;
     alParar();
     subir();
@@ -304,6 +310,7 @@ export function iniciarVistaHibrida({
     moviendo = false;
     enseñando = false;
     turno++;
+    reanudarLoParado();
     porSubir.clear();
     for (const id of PANELES) if (inst.enSitio(id)) panel(id)?.classList.remove('en-lienzo');
     vivos.clear();
@@ -316,14 +323,14 @@ export function iniciarVistaHibrida({
   const arriba = (ev) => {
     ultimaInteraccion = ahora();
     if (!punteros.delete(ev.pointerId) || punteros.size) return;
-    if (moviendo) esperarReposo(); else inst.continuar();
+    if (moviendo) esperarReposo(); else { reanudarLoParado(); inst.continuar(); }
   };
   const ventana = doc.defaultView;
   ventana.addEventListener('pointerdown', abajo, true);
   ventana.addEventListener('pointerup', arriba, true);
   ventana.addEventListener('pointercancel', arriba, true);
   // Un dedo cuyo final se perdió (cambio de aplicación) no puede dejarla sin parar nunca
-  const alOcultar = () => { if (doc.hidden) punteros.clear(); };
+  const alOcultar = () => { if (doc.hidden) { punteros.clear(); if (moviendo) esperarReposo(); else reanudarLoParado(); } };
   doc.addEventListener('visibilitychange', alOcultar);
 
   /** Los SVG del mueble, a píxeles y a la tarjeta, una vez y de uno en uno. */
@@ -331,6 +338,7 @@ export function iniciarVistaHibrida({
     fondosListos = false;
     try {
       for (const id of FONDOS) {
+        while (moviendo) await new Promise(r => setTimeout(r, REPOSO_MS));
         const img = await cargarFondo(fondos[id]);
         const pieza = geometriaVista({ aplanado: 0 }).g.piezas[id === 'armario-plano' ? 'armario' : id];
         while (moviendo) await new Promise(r => setTimeout(r, REPOSO_MS));

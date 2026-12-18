@@ -67,6 +67,8 @@ export function esDeLaVista(m) {
  * @param {{fotografiar: Function}} [opciones.fotografo]
  * @param {Document} [opciones.doc]
  * @param {boolean} [opciones.paraTextura] las instantáneas van a WebGL (utils/instantaneaPanel.js)
+ * @param {() => (Promise<void>|void)} [opciones.esperar] entre paso y paso de una instantánea, si
+ *   hay que parar (una promesa) y seguir luego
  * @param {(m: MutationRecord) => boolean} [opciones.esLeve] cambios que se hacen solos (agujas,
  *   displays): ensucian, pero el estado lleva `leve` mientras no haya otros
  * @param {(id: string, e: Object) => number} [opciones.cuando] cuántos ms faltan para poder
@@ -75,12 +77,12 @@ export function esDeLaVista(m) {
 export function crearInstantaneas({
   ids, inner, activo, alPintar, alResaltado = () => {},
   escala = 1, fotografo = null, doc = document,
-  paraTextura = false, esLeve = () => false, cuando = () => 0
+  paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0
 }) {
   const foto = fotografo || crearFotografo({ doc });
   /** Por panel: su instantánea, si está sucia y cuándo se hizo la última. */
   const estado = new Map(ids.map(id => [id, {
-    imagen: null, sucio: true, leve: false, haciendose: false,
+    imagen: null, sucio: true, leve: false, haciendose: false, ultimaLeve: false,
     cambio: -Infinity, ultima: -Infinity, fallos: 0
   }]));
   let temporizador = null;
@@ -128,12 +130,14 @@ export function crearInstantaneas({
         // Sin fecha: la pedirá continuar()
         if (falta === Infinity) continue;
         if (falta > 0) { espera = Math.min(espera ?? falta, falta); continue; }
+        // De un cambio leve: mientras se hace, la de antes sigue valiendo
+        e.ultimaLeve = e.leve;
         e.sucio = false;
         e.leve = false;
         e.ultima = ahora;
         e.haciendose = true;
         try {
-          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: quitarResaltado, ...(paraTextura ? { paraTextura } : {}) });
+          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: quitarResaltado, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
           e.fallos = 0;
         } catch (err) {
           // Sin instantánea se ve el panel vivo: no se rompe nada, pero se dice.

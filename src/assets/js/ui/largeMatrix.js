@@ -26,6 +26,7 @@ import { getPinColorMenu, PIN_CSS_COLORS } from './pinColorMenu.js';
 import { flashPinGlow } from './glowManager.js';
 import { applyBox, requireBox } from '../utils/panelBox.js';
 import { pulsacionLarga } from '../utils/pulsacionLarga.js';
+import { mandaLaVista, TOQUE_PX } from '../utils/mandosAlTacto.js';
 
 /** Tiempo en ms para detectar pulsación larga (touch) */
 const LONG_PRESS_DURATION = 500;
@@ -99,6 +100,8 @@ const REGISTRO = new WeakMap();
 /** Matriz que tiene ahora un pin bajo el puntero. */
 let matrizConSonda = null;
 let escuchaGlobal = false;
+/** El dedo apoyado en un pin que aún puede ser un arrastre de la vista: {m, id, x, y}. */
+let dedoSinDecidir = null;
 
 /**
  * El pin de matriz de un evento: el botón si el evento cae en uno; si cae en
@@ -164,6 +167,7 @@ function escucharPunteroGlobal() {
         matrizConSonda = null;
       }
     }
+    if (ev.type === 'pointerdown') decidirDedo(false);
     if (!m) return;
     m._alPuntero(ev);
     matrizConSonda = m._sonda ? m : null;
@@ -173,6 +177,22 @@ function escucharPunteroGlobal() {
   document.addEventListener('synth:muestraDePines', (ev) => materializarMuestraDePines(ev.detail?.n ?? 50));
   window.addEventListener('pointerdown', alPuntero, { capture: true, passive: true });
   window.addEventListener('pointermove', alPuntero, { capture: true, passive: true });
+  window.addEventListener('pointerup', (ev) => {
+    const d = dedoSinDecidir;
+    if (d && ev.pointerId === d.id) decidirDedo(Math.hypot(ev.clientX - d.x, ev.clientY - d.y) <= TOQUE_PX);
+  }, { capture: true, passive: true });
+  window.addEventListener('pointercancel', () => decidirDedo(false), { capture: true, passive: true });
+}
+
+/**
+ * Ya se sabe qué era el dedo apoyado en un pin. Hasta ahora no se ha tocado la página: poner
+ * el pin como elemento e iluminar sus cabeceras repinta el panel, y la vista tardaría en
+ * seguir al dedo (design/zoom-general/ESTUDIO.md, «El tirón del arranque»).
+ */
+function decidirDedo(esUnToque) {
+  const m = dedoSinDecidir?.m;
+  dedoSinDecidir = null;
+  m?._soltarPin(esUnToque);
 }
 
 /**
@@ -231,6 +251,7 @@ export class LargeMatrix {
     this._rejillas = null;
     this._urlsRejilla = [];
     this._sonda = null;
+    this._pinEnEspera = null;
     this._ultimoPuntero = null;
     this._barridoPendiente = false;
     this._showInactive = false;
@@ -409,6 +430,7 @@ export class LargeMatrix {
 
       this._anularPulsacionLarga = pulsacionLarga(LONG_PRESS_DURATION, () => {
         this._longPressTriggered = true;
+        if (dedoSinDecidir?.m === this) decidirDedo(true);
         const touch = ev.touches[0] || this._longPressStartPos;
         this._showColorMenu(btn, touch.clientX || this._longPressStartPos.x, touch.clientY || this._longPressStartPos.y);
       });
@@ -559,7 +581,7 @@ export class LargeMatrix {
     btn.style.top = `${ys[row]}px`;
     btn.tabIndex = -1;
     this._aplicarEstadoPin(btn, row, col);
-    this._capa.appendChild(btn);
+    if (key !== this._pinEnEspera) this._capa.appendChild(btn);
     this._pins.set(key, btn);
     this._programarBarrido();
     return btn;
@@ -598,10 +620,27 @@ export class LargeMatrix {
   }
 
   /** El pin bajo el puntero (o ninguno). @private */
-  _ponerSonda(btn) {
+  _ponerSonda(btn, { avisar = true } = {}) {
     if (this._sonda === btn) return;
     this._sonda = btn;
     this._programarBarrido();
+    if (avisar) this._avisarSonda();
+  }
+
+  /** El dedo que esperaba era un toque (o una pulsación larga), o no lo era. @private */
+  _soltarPin(esUnToque) {
+    if (this._pinEnEspera === null) return;
+    const btn = this._pins.get(this._pinEnEspera);
+    this._pinEnEspera = null;
+    if (!btn) return;
+    if (!esUnToque && btn === this._sonda) this._ponerSonda(null);
+    if (!btn.isConnected && this._enUso(btn)) this._capa.appendChild(btn);
+    if (esUnToque) this._avisarSonda();
+  }
+
+  /** @private */
+  _avisarSonda() {
+    const btn = this._sonda;
     // Quien siga el pin bajo el puntero (la luz de las cabeceras, ui/cabecerasMatriz.js).
     if (typeof this.alCambiarSonda === 'function') {
       this.alCambiarSonda(btn ? { r: Number(btn.dataset.row), c: Number(btn.dataset.col) } : null);
@@ -722,7 +761,13 @@ export class LargeMatrix {
     // Al tacto, solo al apoyar el dedo; con ratón, al pasar sin botones
     // (no durante un arrastre, que no es pasar por encima).
     if (ev.type === 'pointerdown' || (!tactil && !ev.buttons)) {
-      this._ponerSonda(usable ? this.getPinElement(celda.r, celda.c) : null);
+      // Si el dedo puede ir a mover la vista, el pin espera fuera de la página (ver decidirDedo)
+      const espera = usable && tactil && mandaLaVista(ev.target);
+      if (espera) {
+        dedoSinDecidir = { m: this, id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+        this._pinEnEspera = `${celda.r}:${celda.c}`;
+      }
+      this._ponerSonda(usable ? this.getPinElement(celda.r, celda.c) : null, { avisar: !espera });
     }
   }
 

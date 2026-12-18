@@ -131,6 +131,11 @@ export function setupAudioSettingsModal(app) {
         app._applyInputRouting(systemInputIndex, channelGains);
       },
       
+      // Lo mismo para la entrada multicanal: puerto PipeWire → Input Amplifiers
+      onInputMultichannelRoutingChange: (pipeWirePort, channelGains) => {
+        app._applyInputMultichannelRouting(pipeWirePort, channelGains);
+      },
+      
       // ─────────────────────────────────────────────────────────────────────────
       // CALLBACK DE CAMBIO DE DISPOSITIVO DE SALIDA
       // ─────────────────────────────────────────────────────────────────────────

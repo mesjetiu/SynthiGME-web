@@ -37,6 +37,7 @@ export class AudioSettingsModal {
       inputChannelLabels = ['Mic/L', 'R'],
       onRoutingChange,
       onInputRoutingChange,
+      onInputMultichannelRoutingChange, // Puerto PipeWire → Input Amplifiers
       onOutputDeviceChange, 
       onInputDeviceChange,
       onStereoBusRoutingChange,  // Callback para cambios en routing de stereo buses
@@ -63,6 +64,7 @@ export class AudioSettingsModal {
     
     this.onRoutingChange = onRoutingChange;
     this.onInputRoutingChange = onInputRoutingChange;
+    this.onInputMultichannelRoutingChange = onInputMultichannelRoutingChange;
     this.onOutputDeviceChange = onOutputDeviceChange;
     this.onInputDeviceChange = onInputDeviceChange;
     this.onStereoBusRoutingChange = onStereoBusRoutingChange;

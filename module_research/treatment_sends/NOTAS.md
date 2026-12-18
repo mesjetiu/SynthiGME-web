@@ -159,13 +159,13 @@ de verdad (o a otro programa por PipeWire) y volverla a meter.
   enviado llega tal cual a la tarjeta (que, eso sí, la mayoría corta en
   alterna a la salida). Si molestara, se le pondría un filtro en el motor.
 
-### Un hueco previo que apareció de paso
+### De paso: la entrada multicanal hacia los Input Amplifiers
 
-La matriz de entrada multicanal (PipeWire → Input Amplifiers) **no se aplica
-al motor**: `activateMultichannelInput` conecta los ocho puertos a los ocho
-Input Amplifiers 1:1, y el callback `onInputMultichannelRoutingChange` no lo
-conecta nadie. La de los retornos sí se aplica. No se ha tocado; queda como
-pregunta.
+La matriz de Ajustes de Audio (PipeWire → Input Amplifiers) no llegaba al
+motor: los ocho puertos iban siempre 1:1. Y pinchar un Input Amplifier en
+multicanal le sumaba el micrófono del sistema. Arreglado el 18-dic-2026;
+comprobación en Chromium con el worklet de verdad:
+`scripts/tools/comprobar-entrada-multicanal.mjs`.
 
 ## Los Input Amplifiers: el mismo LEVEL
 

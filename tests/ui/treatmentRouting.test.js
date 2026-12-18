@@ -30,7 +30,7 @@ const { TreatmentSendModule, TreatmentReturnModule } = await import('../../src/a
 const { AudioSettingsModal } = await import('../../src/assets/js/ui/audioSettingsModal.js');
 const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
 const {
-  createTreatmentReturnGains, setTreatmentReturnGains, disconnectTreatmentReturnGains
+  createTreatmentReturnGains, setRoutingRowGains, disconnectRoutingGains
 } = await import('../../src/assets/js/audioSetup.js');
 
 /** Motor mínimo: los métodos reales del prototipo sobre un contexto falso. */
@@ -253,12 +253,12 @@ describe('audioSetup: entradas físicas → retornos', () => {
     const fromSplitter = splitter._connections.filter(c => c.destination === gains[1][2]);
     assert.equal(fromSplitter[0].outputIndex, 1);
 
-    setTreatmentReturnGains(ctx, gains[1], [0, 0, 1, 0]);
+    setRoutingRowGains(ctx, gains[1], [0, 0, 1, 0]);
     assert.equal(gains[1][2].gain.value, 1);
     assert.equal(gains[1][0].gain.value, 0);
 
     app._treatmentReturnRoutingGains = gains;
-    disconnectTreatmentReturnGains(app, '_treatmentReturnRoutingGains');
+    disconnectRoutingGains(app, '_treatmentReturnRoutingGains');
     assert.equal(app._treatmentReturnRoutingGains, null);
     assert.ok(gains[1][2]._calls.disconnect > 0);
   });

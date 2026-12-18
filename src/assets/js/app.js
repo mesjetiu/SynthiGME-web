@@ -12,7 +12,7 @@ import {
   deactivateMultichannelOutput,
   activateMultichannelInput, deactivateMultichannelInput,
   ensureSystemAudioInput, restoreMultichannelIfSaved,
-  setTreatmentReturnGains, disconnectTreatmentReturnGains
+  setRoutingRowGains, disconnectRoutingGains
 } from './audioSetup.js';
 import {
   buildPanel1, buildPanel2, buildPanel4,
@@ -1062,7 +1062,7 @@ class App {
    * @private
    */
   _disconnectSystemAudioInput() {
-    disconnectTreatmentReturnGains(this, '_treatmentReturnRoutingGains');
+    disconnectRoutingGains(this, '_treatmentReturnRoutingGains');
     if (this._systemAudioStream) {
       this._systemAudioStream.getTracks().forEach(t => t.stop());
       this._systemAudioStream = null;
@@ -1089,7 +1089,7 @@ class App {
    */
   async _reconnectSystemAudioInput(deviceId) {
     // Desconectar el audio actual si existe
-    disconnectTreatmentReturnGains(this, '_treatmentReturnRoutingGains');
+    disconnectRoutingGains(this, '_treatmentReturnRoutingGains');
     if (this._systemAudioStream) {
       this._systemAudioStream.getTracks().forEach(t => t.stop());
       this._systemAudioStream = null;
@@ -1135,6 +1135,18 @@ class App {
   }
 
   /**
+   * Aplica el ruteo de un puerto PipeWire hacia los Input Amplifiers.
+   * Llamado por el callback onInputMultichannelRoutingChange del modal. Con la
+   * entrada multicanal apagada no hace nada: al activarla se lee el guardado.
+   * @param {number} pipeWirePort - 0 a 7
+   * @param {number[]} channelGains - Ganancia hacia cada Input Amplifier (8)
+   */
+  _applyInputMultichannelRouting(pipeWirePort, channelGains) {
+    const row = this._inputMcRoutingGains?.[pipeWirePort];
+    if (row) setRoutingRowGains(this.engine.audioCtx, row, channelGains);
+  }
+
+  /**
    * Ruteo entrada del sistema → retornos externos (callback del modal).
    * Si se rutea algo y la entrada del sistema aún no está conectada, la
    * conecta (pide el micrófono): el ruteo guardado se aplica al conectar.
@@ -1144,7 +1156,7 @@ class App {
   _applyTreatmentReturnRouting(systemInputIndex, returnGains) {
     const row = this._treatmentReturnRoutingGains?.[systemInputIndex];
     if (row) {
-      setTreatmentReturnGains(this.engine.audioCtx, row, returnGains);
+      setRoutingRowGains(this.engine.audioCtx, row, returnGains);
       return;
     }
     if (returnGains.some(g => g > 0) && !this._multichannelInputActive && !this._systemAudioConnected) {
@@ -1159,7 +1171,7 @@ class App {
    */
   _applyTreatmentReturnMultichannelRouting(pipeWirePort, returnGains) {
     const row = this._treatmentReturnMcGains?.[pipeWirePort];
-    if (row) setTreatmentReturnGains(this.engine.audioCtx, row, returnGains);
+    if (row) setRoutingRowGains(this.engine.audioCtx, row, returnGains);
   }
 
   /**

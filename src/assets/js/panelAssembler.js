@@ -140,6 +140,7 @@ import {
 
 import { updatePinFilter, PIN_CUTOFF_FREQUENCIES } from './utils/voltageConstants.js';
 import { STORAGE_KEYS } from './utils/constants.js';
+import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from './utils/mandosAlTacto.js';
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 
 // Mapa de color → valor hex (mismo que en app.js)
@@ -1914,7 +1915,7 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
         hidePadTooltip();
         pointerActive = false;
         refreshPadGlow();
-      }, TOOLTIP_AUTO_HIDE_DELAY);
+      }, esperaDeApagado(padEl, TOOLTIP_AUTO_HIDE_DELAY));
     };
 
     const cancelTooltipAutoHide = () => {
@@ -1938,6 +1939,18 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
       refreshPadGlow();
     };
     registerTooltipHideCallback(padHideCallback);
+
+    // Al tacto, en la vista general del modo zoom, el primer toque solo lo
+    // enciende (utils/mandosAlTacto.js). El brillo dura lo que el cartelito.
+    registrarMando(padEl, {
+      encendido: () => !!tooltipEl,
+      encender: () => {
+        showPadTooltip();
+        scheduleTooltipAutoHide();
+        refreshPadGlow();
+      },
+      apagar: padHideCallback
+    });
 
     // Factor de escala visual: ~5/6 del recorrido total
     const handleScale = 0.83;
@@ -2006,6 +2019,8 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
 
     padEl.addEventListener('pointerdown', ev => {
       if (ev.button === 2) return; // Click derecho: no mover stick
+      // El dedo es de la vista: ni se para el evento ni se captura
+      if (ev.pointerType === 'touch' && esDedoDeLaVista(ev.pointerId)) return;
       activePointers.add(ev.pointerId);
       // Protección pinch: si hay más de un dedo en el pad, cancelar
       if (activePointers.size > 1) {
@@ -2044,7 +2059,8 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
       // Iniciar módulo de audio si no lo está
       if (!module.isStarted) module.start();
       // Comprobar si el pointer está sobre el handle
-      handleGrabbed = isPointerOnHandle(ev);
+      // (encendido en la vista general, se coge desde cualquier punto del joystick)
+      handleGrabbed = isPointerOnHandle(ev) || (ev.pointerType === 'touch' && mandaLaVista(padEl));
       if (handleGrabbed) {
         padEl.setPointerCapture(ev.pointerId);
         capturedPointerId = ev.pointerId;
@@ -2095,6 +2111,7 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
     });
 
     padEl.addEventListener('pointerup', ev => {
+      if (ev.pointerType === 'touch' && esDedoDeLaVista(ev.pointerId)) return;
       activePointers.delete(ev.pointerId);
       if (capturedPointerId === ev.pointerId) {
         try { padEl.releasePointerCapture(ev.pointerId); } catch { /* ya liberado */ }

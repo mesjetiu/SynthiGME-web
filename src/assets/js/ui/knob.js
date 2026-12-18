@@ -2,6 +2,7 @@
 import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
 import { registerTooltipHideCallback, hideOtherTooltips } from './tooltipManager.js';
 import { flashGlow } from './glowManager.js';
+import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
 
 // Detectar si el dispositivo tiene capacidad táctil (puede tener ambos: táctil y ratón)
 const hasTouchCapability = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -109,6 +110,13 @@ export class Knob {
       }
     };
     this._unregisterTooltipHide = registerTooltipHideCallback(this._tooltipHideCallback);
+    
+    // Al tacto, en la vista general del modo zoom, el primer toque solo la enciende
+    registrarMando(this.rootEl, {
+      encendido: () => !!this.tooltip,
+      encender: () => this._showTooltipWithAutoHide(),
+      apagar: () => this._tooltipHideCallback()
+    });
     
     this._attach();
     this._updateVisual();
@@ -306,7 +314,7 @@ export class Knob {
       if (!this.dragging) {
         this._hideTooltip();
       }
-    }, this.tooltipAutoHideDelay);
+    }, esperaDeApagado(this.rootEl, this.tooltipAutoHideDelay));
   }
 
   _ensureModifierBadge() {
@@ -488,6 +496,8 @@ export class Knob {
     // TÁCTIL: tap para mostrar tooltip con auto-hide
     // Solo se registra si el dispositivo tiene capacidad táctil
     // ─────────────────────────────────────────────────────────────────────
+    // El dedo no es de la perilla: es de la vista, o de un gesto
+    let dedoAjeno = false;
     if (hasTouch) {
       // Detectar tap simple (sin drag)
       let tapStartTime = 0;
@@ -517,7 +527,7 @@ export class Knob {
       this.rootEl.addEventListener('touchend', () => {
         const tapDuration = Date.now() - tapStartTime;
         // Si fue un tap corto (< 200ms), sin drag y sin gesto de navegación activo
-        if (wasTap && tapDuration < 200 && !this.dragging && !isNavGestureActive()) {
+        if (wasTap && tapDuration < 200 && !dedoAjeno && !this.dragging && !isNavGestureActive()) {
           // Mostrar tooltip con autoHide
           this._showTooltipWithAutoHide();
         }
@@ -552,7 +562,8 @@ export class Knob {
     };
     
     this.rootEl.addEventListener('pointerdown', ev => {
-      if (shouldBlockInteraction(ev)) return;
+      dedoAjeno = shouldBlockInteraction(ev);
+      if (dedoAjeno) return;
       if (window._synthApp && window._synthApp.ensureAudio) {
         window._synthApp.ensureAudio();
       }
@@ -776,7 +787,7 @@ export class Knob {
         }
         this._tooltipAutoHideTimer = setTimeout(() => {
           this._hideTooltip();
-        }, this.tooltipAutoHideDelay);
+        }, esperaDeApagado(this.rootEl, this.tooltipAutoHideDelay));
       } else {
         this._hideTooltip();
       }

@@ -14,6 +14,7 @@ import { APLANADO, aplanadoEnCurso, planoSegunEscala, trasladarPunto } from '../
 import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
+import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe } from '../utils/mandosAlTacto.js';
 import { bloquearVista, getBloqueoVista, vistaQuieta } from './bloqueoVista.js';
 
 /**
@@ -52,6 +53,10 @@ export function initViewportNavigation({ outer, inner } = {}) {
   document.addEventListener('synth:singleFingerPanChange', (e) => {
     singleFingerPanEnabled = e.detail?.enabled ?? true;
   });
+
+  // Al tacto, en el modo zoom, la vista manda sobre los mandos que no estén encendidos
+  // (utils/mandosAlTacto.js). Si un dedo no la mueve, o está bloqueada, no hay por qué.
+  ponerArbitro(() => isModoZoom() && singleFingerPanEnabled && !navLocks.panLocked);
 
   // Detectar Firefox (siempre renderiza nítido, no necesita rasterización)
   const isFirefox = /Firefox\/\d+/.test(navigator.userAgent);
@@ -517,12 +522,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
   }
 
   const activeTouchMap = new Map();
-
-  function isInteractiveTargetCapture(el) {
-    if (!el) return false;
-    const selector = '.knob, .knob-inner, .knob-cap, .pin-btn, .joystick-pad, .panel7-joystick-pad, .joystick-handle, .output-fader, .slider, .fader, .switch, .toggle, [data-prevent-pan="true"]';
-    return !!el.closest(selector);
-  }
 
   function updateNavGestureFlagFromCapture() {
     let totalTouches = 0;
@@ -1414,9 +1413,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
   // 2) pointers map tenga datos para zoom incluso cuando controles
   //    interactivos (ej. joystick pad) usan stopPropagation en burbujeo
   // ───────────────────────────────────────────────────────────────────
+  window.addEventListener('pointerdown', olvidarDedo, true);
   outer.addEventListener('pointerdown', ev => {
     if (ev.pointerType !== 'touch') return;
-    const isInteractive = isInteractiveTargetCapture(ev.target);
+    repartirDedo(ev);
+    const isInteractive = esInteractivo(ev);
     activeTouchMap.set(ev.pointerId, isInteractive);
     updateNavGestureFlagFromCapture();
     // Alimentar pointers map desde captura para que el zoom funcione
@@ -1449,6 +1450,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   const handleTouchEndCapture = ev => {
     if (ev.pointerType !== 'touch') return;
+    if (ev.type === 'pointerup') levantarDedo(ev);
+    if (panPointerId === ev.pointerId && panDesdeMando) finPanDesdeMando = ev.timeStamp;
     activeTouchMap.delete(ev.pointerId);
     updateNavGestureFlagFromCapture();
     // Limpiar pointers map para evitar pointers fantasma cuando
@@ -1475,6 +1478,12 @@ export function initViewportNavigation({ outer, inner } = {}) {
     if (!el) return false;
     const selector = '.knob, .knob-inner, .knob-cap, .pin-btn, .joystick-pad, .panel7-joystick-pad, .joystick-handle, .output-fader, .slider, .fader, .switch, .toggle, [data-prevent-pan="true"]';
     return !!el.closest(selector);
+  }
+
+  /** ¿Se queda el dedo (o el ratón) con lo que hay debajo? Un dedo de la vista, nunca. */
+  function esInteractivo(ev) {
+    if (ev.pointerType === 'touch' && esDedoDeLaVista(ev.pointerId)) return false;
+    return isInteractiveTarget(ev.target);
   }
 
   function adjustOffsetsForZoom(cx, cy, newScale, { snap = false } = {}) {
@@ -1534,6 +1543,9 @@ export function initViewportNavigation({ outer, inner } = {}) {
   // Estado para pan con un dedo
   let isPanning = false;
   let panPointerId = null;
+  let panEnEspera = false;             // empezó en un mando, un pin o un botón: aún puede ser un toque
+  let panDesdeMando = false;           // y ya no lo es
+  let finPanDesdeMando = -Infinity;
   let lastX = 0;
   let lastY = 0;
   let didMove = false;
@@ -1577,21 +1589,32 @@ export function initViewportNavigation({ outer, inner } = {}) {
   }
 
   outer.addEventListener('pointerdown', ev => {
-    const isInteractive = isInteractiveTarget(ev.target);
+    const isInteractive = esInteractivo(ev);
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, pointerType: ev.pointerType, isInteractive });
     recomputeNavGestureState();
     promoteWillChange();
     const isMouseLike = ev.pointerType === 'mouse' || ev.pointerType === 'pen';
     const isTouchPan = ev.pointerType === 'touch' && singleFingerPanEnabled && !navLocks.panLocked;
 
-    if ((isMouseLike || isTouchPan) && pointers.size === 1 && !isInteractiveTarget(ev.target)) {
+    if ((isMouseLike || isTouchPan) && pointers.size === 1 && !isInteractive) {
       cancelRasterize(); // Salir de sharp mode al iniciar pan
       isPanning = true;
       panPointerId = ev.pointerId;
       lastX = ev.clientX;
       lastY = ev.clientY;
+      // Desde un mando, un pin o un botón puede ser un toque: se espera a ver
+      panDesdeMando = false;
+      panEnEspera = esDedoDeLaVista(ev.pointerId) && !!(mandoDe(ev.target) || isInteractiveTarget(ev.target) || ev.target.closest('button'));
     }
   });
+
+  // El clic que el navegador aún pudiera dar al soltar un arrastre que empezó en un
+  // botón o en un pin
+  outer.addEventListener('click', ev => {
+    if (ev.timeStamp > finPanDesdeMando + 350 || ev.pointerType === 'mouse') return;
+    ev.preventDefault();
+    ev.stopPropagation();
+  }, true);
 
   outer.addEventListener('pointermove', ev => {
     if (!pointers.has(ev.pointerId)) return;
@@ -1668,6 +1691,16 @@ export function initViewportNavigation({ outer, inner } = {}) {
         isPanning = false;
         panPointerId = null;
         return;
+      }
+      if (panEnEspera) {
+        const desde = dejaDeSerToque(ev);
+        if (!desde) return;
+        panEnEspera = false;
+        panDesdeMando = true;
+        lastX = desde.x;
+        lastY = desde.y;
+        // El dedo, para la vista: el botón en el que cayó lo ve marcharse (y suelta)
+        try { outer.setPointerCapture(ev.pointerId); } catch { /* ya no está en la pantalla */ }
       }
       const dx = ev.clientX - lastX;
       const dy = ev.clientY - lastY;

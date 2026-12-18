@@ -28,6 +28,7 @@ const COLOR_MAP = {
   black: KNOB_BLACK
 };
 import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
+import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { outputChannelConfig } from '../configs/index.js';
 import { 
   vcaCalculateGain, 
@@ -442,6 +443,33 @@ export class OutputChannel extends Module {
     let thumbGrabbed = false;
     const THUMB_HIT_MARGIN = 4; // px del panel de holgura alrededor del asa
     
+    // ─────────────────────────────────────────────────────────────────────
+    // Al tacto, en la vista general del modo zoom (utils/mandosAlTacto.js): el
+    // primer toque solo enciende el deslizador. Encendido, el dedo lo mueve desde
+    // cualquier punto suyo, en relativo: si no, arrastrar fuera del asa no
+    // movería ni el deslizador ni la vista.
+    // ─────────────────────────────────────────────────────────────────────
+    registrarMando(slider, {
+      encendido: () => !!this._sliderTooltip,
+      encender: () => {
+        this._showSliderTooltip(wrap, getTooltipInfo);
+        this._scheduleTooltipAutoHide();
+      },
+      apagar: this._tooltipHideCallback
+    });
+    let arrastre = null;          // { id, y, valor, porPx }
+    let sinNativo = false;        // el input no debe mover el asa por su cuenta con este dedo
+    slider.addEventListener('touchstart', (ev) => {
+      if (sinNativo && ev.cancelable) ev.preventDefault();
+    }, { passive: false });
+    slider.addEventListener('pointermove', (ev) => {
+      if (arrastre?.id !== ev.pointerId) return;
+      // Ha llegado otro dedo: el gesto es de la vista
+      if (shouldBlockInteraction(ev)) { arrastre = null; thumbGrabbed = false; return; }
+      slider.value = String(arrastre.valor + (arrastre.y - ev.clientY) * arrastre.porPx);
+      alMoverlo();
+    });
+    
     const flushValue = () => {
       rafId = null;
       if (pendingValue == null) return;
@@ -476,7 +504,9 @@ export class OutputChannel extends Module {
     // Tooltip: mostrar al interactuar, ocultar al soltar
     // ─────────────────────────────────────────────────────────────────────
     slider.addEventListener('pointerdown', (ev) => {
-      if (shouldBlockInteraction(ev)) return;
+      arrastre = null;
+      sinNativo = ev.pointerType === 'touch' && mandaLaVista(slider);
+      if (shouldBlockInteraction(ev)) { thumbGrabbed = false; return; }
       // Thumb-only: comprobar si el pointer está sobre el thumb
       // El slider es vertical (writing-mode: vertical-lr, direction: rtl)
       // top = max value (10), bottom = min value (0)
@@ -493,6 +523,11 @@ export class OutputChannel extends Module {
       const pointerY = ev.clientY;
       thumbGrabbed = Math.abs(pointerY - thumbY) <=
         (faderCapHeight(slider) / 2 + THUMB_HIT_MARGIN) * scale;
+      if (sinNativo) {
+        const recorrido = sliderRect.height - faderCapHeight(slider) * scale;
+        arrastre = { id: ev.pointerId, y: pointerY, valor: currentVal, porPx: recorrido > 0 ? (maxVal - minVal) / recorrido : 0 };
+        thumbGrabbed = true;
+      }
       if (window._synthApp && window._synthApp.ensureAudio) {
         window._synthApp.ensureAudio();
       }
@@ -510,7 +545,10 @@ export class OutputChannel extends Module {
       }
     });
     
-    slider.addEventListener('pointerup', () => {
+    slider.addEventListener('pointerup', (ev) => {
+      arrastre = null;
+      // El dedo era de la vista: aquí no ha pasado nada
+      if (ev.pointerType === 'touch' && esDedoDeLaVista(ev.pointerId)) return;
       // Notificar interacción al soltar (una vez por gesto, no durante drag)
       document.dispatchEvent(new CustomEvent('synth:userInteraction'));
       // Si el timer de tooltip estaba pendiente (tap rápido), mostrar ahora
@@ -533,6 +571,7 @@ export class OutputChannel extends Module {
     });
     
     slider.addEventListener('pointercancel', () => {
+      arrastre = null;
       if (this._sliderTooltipDelayTimer) {
         clearTimeout(this._sliderTooltipDelayTimer);
         this._sliderTooltipDelayTimer = null;
@@ -558,7 +597,7 @@ export class OutputChannel extends Module {
       this._hideSliderTooltip();
     });
     
-    slider.addEventListener('input', () => {
+    const alMoverlo = () => {
       if (isNavGestureActive() || !thumbGrabbed) {
         // Bloquear: gesto de navegación activo o no se agarró el thumb
         slider.value = String(lastCommittedValue);
@@ -570,7 +609,8 @@ export class OutputChannel extends Module {
       }
       // Actualizar tooltip mientras se arrastra (usar valor actual del slider, no el diferido)
       this._updateSliderTooltip(getTooltipInfo, pendingValue);
-    });
+    };
+    slider.addEventListener('input', alMoverlo);
     
     shell.appendChild(slider);
     wrap.appendChild(shell);
@@ -717,7 +757,7 @@ export class OutputChannel extends Module {
     }
     this._sliderTooltipAutoHideTimer = setTimeout(() => {
       this._hideSliderTooltip();
-    }, this._sliderTooltipAutoHideDelay);
+    }, esperaDeApagado(this.slider, this._sliderTooltipAutoHideDelay));
   }
   
   /**

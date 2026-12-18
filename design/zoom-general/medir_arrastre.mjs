@@ -11,6 +11,8 @@
 //       PAUSAS=300,450,700,1100,2500  …  lo que se espera tras soltar, gesto a gesto (ms)
 //       WEB=docs  …                 lo compilado
 //       DPR=3  VECES=2  …           densidad de la pantalla y cuánto se amplía
+//       DESDE=.knob  …             empezar cada arrastre en uno de estos, si hay a la vista
+//       CALIDAD=1  …                en modo calidad, como un móvil con tarjeta
 //       DETALLE=1  …                tarea por tarea
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -45,6 +47,8 @@ const navegador = await chromium.launch(TARJETA ? { args: ['--ignore-gpu-blockli
 const ctx = await navegador.newContext({
   viewport: { width: 764, height: 324 }, deviceScaleFactor: DPR, hasTouch: true, isMobile: true, serviceWorkers: 'block'
 });
+// Sin tarjeta gráfica la aplicación se pone en modo rendimiento; un móvil va en calidad
+if (process.env.CALIDAD) await ctx.addInitScript(() => localStorage.setItem('synthigme-render-mode', 'quality'));
 await ctx.addInitScript(() => {
   localStorage.setItem('synthigme-telemetry-enabled', 'false');
   localStorage.setItem('synthigme-language', 'es');
@@ -122,7 +126,15 @@ for (let i = 0; i < GESTOS; i++) {
     return window.__synthVistaHibrida.estado().vivos.length;
   }, i));
   const s = i % 2 ? 1 : -1;
-  await mover([{ x: 400 - s * 70, y: Y }], [{ x: 400 + s * 70, y: Y + s * 25 }], 700);
+  const de = process.env.DESDE ? await page.evaluate(({ sel, s }) => {
+    const l = [...document.querySelectorAll(`#viewportInner ${sel}`)].map(e => [e, e.getBoundingClientRect()])
+      .map(([e, r]) => ({ e, x: r.left + r.width / 2, y: r.top + r.height / 2 }))
+      .filter(p => p.y > 60 && p.y < 270 && (s > 0 ? p.x > 60 && p.x < 560 : p.x > 200 && p.x < 700) && p.e.contains(document.elementFromPoint(p.x, p.y)));
+    const p = l[Math.floor(l.length / 2)];
+    return p && { x: p.x, y: p.y };
+  }, { sel: process.env.DESDE, s }) : { x: 400 - s * 70, y: Y };
+  if (!de) throw new Error(`no hay ningún ${process.env.DESDE} a la vista`);
+  await mover([de], [{ x: de.x + s * 140, y: de.y + s * 25 }], 700);
   // El contador da el gesto por acabado a los 140 ms
   await espera(PAUSAS[(i + 1) % PAUSAS.length]);
   // Si la página está parada, el final del gesto llega tarde

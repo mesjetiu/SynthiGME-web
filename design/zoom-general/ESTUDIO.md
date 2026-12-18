@@ -1390,3 +1390,50 @@ como antes.
   al mover la vista le pasa un mando por debajo, sale su cartelito y se repinta todo.
   Estropeaba la mitad de las medidas y una de cada cuatro pasadas de `probar_hibrida.mjs`
   (sin él, 14 de 14 bien). Los dos guiones lo quitan.
+
+## Tercera vuelta en el móvil (18-dic-2026): fluido, pero desde un mando a veces tarda
+
+Los números de Carlos (764×324 @3, 60 Hz, Mali-G57 MC2): todos los gestos a 60 fps con
+17 ms el peor, salvo uno de 33 ms, y los paneles vivos en 73 ms al parar. Su veredicto: al
+empezar un desplazamiento tocando un mando, a veces tarda. El contador no lo veía: cuenta
+desde que la vista se mueve, no desde que se mueve el dedo.
+
+### El arrastre que empieza en un mando
+
+Se ha encontrado un parón, pero **no es el del móvil**. `medir_arrastre.mjs` con
+`DESDE=.knob DPR=2 TARJETA=1`, arrastres de 8 con un parón de 170-280 ms:
+
+| | Modo rendimiento | Modo calidad (`CALIDAD=1`) |
+|---|---|---|
+| Desde una perilla, antes | 8 | 0 |
+| Desde una perilla, ahora | 0 | 0 |
+| Desde otro sitio | 0 | 0 |
+
+- **La causa:** en modo rendimiento, la navegación pone `will-change: transform` en
+  `#viewportInner` al posar el dedo, y eso vuelve a pintar la capa entera. Desde otro sitio no se
+  notaba, porque la vista entra en pausa enseguida; desde un mando hay 10 px de espera por medio
+  y la tarjeta ya estaba pintando. En la vista híbrida ya no se pone: lo que se mueve es el
+  lienzo. Los pellizcos no empeoran.
+- **A quién le toca:** a los equipos con una tarjeta de las flojas (`utils/gpuDetect.js`). Un
+  móvil con Mali va en calidad, donde esa capa es fija, salvo que se elija otra cosa en
+  Ajustes. Aquí todo se había medido en rendimiento, porque Chromium sin tarjeta cae ahí solo.
+- Descartado: aplazar el resaltado del flujo al levantar el dedo no cambia nada, ni en un
+  mando con conexiones.
+
+### Lo que se nota: los 10 px de espera
+
+Desde un mando, un pin o una matriz, la vista no sale hasta que el dedo ha andado 10 px, y esos
+10 px no los recupera. «Copiar» lo dice ahora por gesto: dónde empezó, cuánto tardó la vista y
+por dónde iba el dedo. Aquí, en calidad, con el mismo gesto en el mismo punto (140 px en 0,7 s):
+
+| Empieza en | La vista sale a los | El dedo iba por |
+|---|---|---|
+| un mando o una matriz | 85-98 ms | 14 px |
+| un sitio sin nada | 34-47 ms | 3-7 px |
+
+Con el dedo más lento, más tarda: por eso es «a veces». Falta que lo confirme el móvil (la
+cabecera dice además si va en calidad o en rendimiento).
+
+**Propuesta, a falta de su visto bueno:** que la vista siga al dedo desde el primer momento, y
+si se levanta sin pasar de los 10 px, sea un toque y la vista vuelva a donde estaba. La otra
+salida es bajar el umbral, con el riesgo de que un toque tembloroso no encienda el mando.

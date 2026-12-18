@@ -20,6 +20,7 @@ import { oscBridge } from '../osc/oscBridge.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { toggleKeyboard, isKeyboardOpen } from './keyboardWindow.js';
+import { getBloqueoVista, bloquearVista } from '../navigation/bloqueoVista.js';
 
 const log = createLogger('Quickbar');
 
@@ -421,25 +422,46 @@ export function setupMobileQuickActionsBar() {
   const canFullscreen = !!(document.documentElement && document.documentElement.requestFullscreen);
   const shouldHideFullscreen = () => !canFullscreen;
 
+  /**
+   * Sobre qué mandan los dos botones de bloquear: la ventana flotante con el
+   * foco y, si no la hay, la vista general del modo zoom. En el modo Ventanas,
+   * sin ventana con el foco, sobre nada.
+   */
+  const getLockTarget = () => {
+    const pip = getFocusedPipLockState();
+    if (pip.hasFocusedPip) {
+      return {
+        enabled: true, panLocked: Boolean(pip.panLocked), zoomLocked: Boolean(pip.zoomLocked), texts: 'quickbar',
+        setPan: setFocusedPipPanLocked, setZoom: setFocusedPipZoomLocked
+      };
+    }
+    const vista = getBloqueoVista();
+    return {
+      enabled: vista.sePuede, panLocked: vista.panLocked, zoomLocked: vista.zoomLocked,
+      texts: vista.sePuede ? 'quickbar.view' : 'quickbar',
+      setPan: panLocked => bloquearVista({ panLocked }), setZoom: zoomLocked => bloquearVista({ zoomLocked })
+    };
+  };
+
   const applyPressedState = () => {
-    const pipLockState = getFocusedPipLockState();
-    btnPan.setAttribute('aria-pressed', String(Boolean(pipLockState.panLocked)));
-    btnZoom.setAttribute('aria-pressed', String(Boolean(pipLockState.zoomLocked)));
+    const lock = getLockTarget();
+    btnPan.setAttribute('aria-pressed', String(lock.panLocked));
+    btnZoom.setAttribute('aria-pressed', String(lock.zoomLocked));
     btnFs.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement)));
 
     // Actualizar tooltips dinámicos
-    setButtonTooltip(btnPan, t(pipLockState.panLocked ? 'quickbar.pan.unlock' : 'quickbar.pan.lock'));
-    setButtonTooltip(btnZoom, t(pipLockState.zoomLocked ? 'quickbar.zoom.unlock' : 'quickbar.zoom.lock'));
+    setButtonTooltip(btnPan, t(`${lock.texts}.pan.${lock.panLocked ? 'unlock' : 'lock'}`));
+    setButtonTooltip(btnZoom, t(`${lock.texts}.zoom.${lock.zoomLocked ? 'unlock' : 'lock'}`));
     setButtonTooltip(btnFs, t(document.fullscreenElement ? 'quickbar.fullscreen.exit' : 'quickbar.fullscreen'));
 
-    btnPan.classList.toggle('is-active', Boolean(pipLockState.panLocked));
-    btnZoom.classList.toggle('is-active', Boolean(pipLockState.zoomLocked));
+    btnPan.classList.toggle('is-active', lock.panLocked);
+    btnZoom.classList.toggle('is-active', lock.zoomLocked);
     btnFs.classList.toggle('is-active', Boolean(document.fullscreenElement));
 
     btnPan.hidden = false;
-    btnPan.disabled = !pipLockState.hasFocusedPip;
+    btnPan.disabled = !lock.enabled;
     btnZoom.hidden = false;
-    btnZoom.disabled = !pipLockState.hasFocusedPip;
+    btnZoom.disabled = !lock.enabled;
 
     btnFs.hidden = shouldHideFullscreen();
     btnFs.disabled = btnFs.hidden;
@@ -459,16 +481,16 @@ export function setupMobileQuickActionsBar() {
   });
 
   btnPan.addEventListener('click', () => {
-    const pipLockState = getFocusedPipLockState();
-    if (!pipLockState.hasFocusedPip) return;
-    setFocusedPipPanLocked(!pipLockState.panLocked);
+    const lock = getLockTarget();
+    if (!lock.enabled) return;
+    lock.setPan(!lock.panLocked);
     applyPressedState();
   });
 
   btnZoom.addEventListener('click', () => {
-    const pipLockState = getFocusedPipLockState();
-    if (!pipLockState.hasFocusedPip) return;
-    setFocusedPipZoomLocked(!pipLockState.zoomLocked);
+    const lock = getLockTarget();
+    if (!lock.enabled) return;
+    lock.setZoom(!lock.zoomLocked);
     applyPressedState();
   });
 
@@ -498,6 +520,7 @@ export function setupMobileQuickActionsBar() {
   window.addEventListener('pip:focuschange', applyPressedState);
   window.addEventListener('pip:lockchange', applyPressedState);
   window.addEventListener('pip:open', applyPressedState);
+  document.addEventListener('synth:bloqueoVistaChange', applyPressedState);
   window.addEventListener('pip:close', applyPressedState);
 
   document.addEventListener('fullscreenchange', applyPressedState);

@@ -27,8 +27,7 @@ describe('Modo zoom: la navegación de la vista general', () => {
     const i = nav.indexOf("addEventListener('synth:modoTrabajoChange'");
     assert.ok(i > 0);
     const bloque = nav.slice(i, i + 300);
-    assert.match(bloque, /navLocks\.zoomLocked = bloquear/);
-    assert.match(bloque, /navLocks\.panLocked = bloquear/);
+    assert.match(bloque, /bloquearVista\(\{ zoomLocked: bloquear, panLocked: bloquear \}\)/);
     assert.match(bloque, /reencajar\(\)/);
   });
 
@@ -86,7 +85,7 @@ describe('Modo zoom: la navegación de la vista general', () => {
 
   it('el doble toque, en el modo zoom, acerca o aleja el panel y no abre PiP', () => {
     const i = nav.indexOf('function handleZoomToggle()');
-    const bloque = nav.slice(i, i + 500);
+    const bloque = nav.slice(i, i + 700);
     const zoom = bloque.indexOf('if (isModoZoom())');
     const pip = bloque.indexOf('__synthToggleRememberedPip');
     assert.ok(zoom > 0 && pip > zoom, 'el modo zoom se decide antes de tocar las PiP');

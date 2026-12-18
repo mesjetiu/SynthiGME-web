@@ -14,6 +14,7 @@ import { APLANADO, aplanadoEnCurso, planoSegunEscala, trasladarPunto } from '../
 import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
+import { bloquearVista, getBloqueoVista, vistaQuieta } from './bloqueoVista.js';
 
 /**
  * Inicializa el sistema de navegación del viewport.
@@ -532,9 +533,10 @@ export function initViewportNavigation({ outer, inner } = {}) {
     });
     // Sin multitouch: cualquier toque con 2+ dedos activa navegación (bloquea controles)
     // Con multitouch: solo si al menos un dedo está en zona no interactiva
-    const navActive = multitouchControlsEnabled
+    // Con la vista quieta (el candado), ningún gesto: cada dedo, a su mando
+    const navActive = !vistaQuieta() && (multitouchControlsEnabled
       ? (totalTouches >= 2 && nonInteractiveTouches >= 1)
-      : (totalTouches >= 2);
+      : (totalTouches >= 2));
     const wasActive = window.__synthNavGestureActive;
     window.__synthNavGestureActive = navActive;
     outer.classList.toggle('is-gesturing', navActive);
@@ -949,8 +951,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   // Cambiar de modo de trabajo: bloquear o soltar la vista general, y a la vista general
   document.addEventListener('synth:modoTrabajoChange', () => {
     const bloquear = !isModoZoom();
-    navLocks.zoomLocked = bloquear;
-    navLocks.panLocked = bloquear;
+    bloquearVista({ zoomLocked: bloquear, panLocked: bloquear });
     reencajar();
   });
 
@@ -1367,6 +1368,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
         syncFocusedPipKeyboardPan();
         return;
       }
+      if (isModoZoom() && navLocks.panLocked) return;
       cancelRasterize();
       const stepX = (metrics.outerWidth || outer.clientWidth) * ARROW_PAN_FACTOR;
       const stepY = (metrics.outerHeight || outer.clientHeight) * ARROW_PAN_FACTOR;
@@ -1560,9 +1562,9 @@ export function initViewportNavigation({ outer, inner } = {}) {
     activeTouchCount = touchCount;
     // Sin multitouch: cualquier toque con 2+ dedos activa navegación (bloquea controles)
     // Con multitouch: solo si al menos un dedo está en zona no interactiva
-    const next = multitouchControlsEnabled
+    const next = !vistaQuieta() && (multitouchControlsEnabled
       ? (touchCount >= 2 && nonInteractiveCount >= 1)
-      : (touchCount >= 2);
+      : (touchCount >= 2));
     if (next !== navGestureActive) {
       navGestureActive = next;
       window.__synthNavGestureActive = navGestureActive;
@@ -1890,7 +1892,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   // ─── Zoom programático (Ctrl+/Ctrl- desde menú Electron) ───
   // Permite hacer zoom centrado en el viewport desde eventos globales
+  // El candado también vale para el menú y para el teclado
+  const zoomEchado = () => getBloqueoVista().zoomLocked;
+
   document.addEventListener('synth:zoomIn', () => {
+    if (zoomEchado()) return;
     stopViewportWheelZoom();
     metricsDirty = true;
     refreshMetrics();
@@ -1905,6 +1911,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   });
 
   document.addEventListener('synth:zoomOut', () => {
+    if (zoomEchado()) return;
     stopViewportWheelZoom();
     metricsDirty = true;
     refreshMetrics();
@@ -1919,6 +1926,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   });
 
   document.addEventListener('synth:zoomReset', () => {
+    if (zoomEchado()) return;
     stopViewportWheelZoom();
     cancelRasterize();
     metricsDirty = true;
@@ -2168,6 +2176,8 @@ export function setupPanelDoubleTapZoom() {
       // Modo zoom: el doble toque acerca el panel o vuelve a la vista general.
       // Las PiP, en ese modo, solo se abren desde el menú del panel.
       if (isModoZoom()) {
+        const candado = getBloqueoVista();
+        if (candado.panLocked || candado.zoomLocked) return;
         const enfocado = window.__synthGetFocusedPanel?.() === panelId;
         window.__synthAnimateToPanel?.(enfocado ? null : panelId, 600);
         return;

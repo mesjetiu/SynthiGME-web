@@ -103,15 +103,17 @@ describe('Quickbar ligado al PiP enfocado', () => {
     assert.doesNotMatch(quickbarSource, /synth:zoomLockChange/);
   });
 
-  it('actualiza el estado visual con getFocusedPipLockState()', () => {
-    assert.match(quickbarSource, /const pipLockState = getFocusedPipLockState\(\);/);
-    assert.match(quickbarSource, /btnPan\.setAttribute\('aria-pressed', String\(Boolean\(pipLockState\.panLocked\)\)\)/);
-    assert.match(quickbarSource, /btnZoom\.setAttribute\('aria-pressed', String\(Boolean\(pipLockState\.zoomLocked\)\)\)/);
+  it('actualiza el estado visual con el del PiP enfocado o, sin él, el de la vista general', () => {
+    assert.match(quickbarSource, /const pip = getFocusedPipLockState\(\);\s*if \(pip\.hasFocusedPip\) \{/);
+    assert.match(quickbarSource, /const vista = getBloqueoVista\(\);/);
+    assert.match(quickbarSource, /btnPan\.setAttribute\('aria-pressed', String\(lock\.panLocked\)\)/);
+    assert.match(quickbarSource, /btnZoom\.setAttribute\('aria-pressed', String\(lock\.zoomLocked\)\)/);
   });
 
-  it('deshabilita los botones de lock si no hay PiP enfocado', () => {
-    assert.match(quickbarSource, /btnPan\.disabled = !pipLockState\.hasFocusedPip;/);
-    assert.match(quickbarSource, /btnZoom\.disabled = !pipLockState\.hasFocusedPip;/);
+  it('deshabilita los botones de lock si no hay ni PiP enfocado ni vista general que bloquear', () => {
+    assert.match(quickbarSource, /btnPan\.disabled = !lock\.enabled;/);
+    assert.match(quickbarSource, /btnZoom\.disabled = !lock\.enabled;/);
+    assert.match(quickbarSource, /enabled: vista\.sePuede/);
   });
 
   it('escucha eventos PiP para resincronizar el quickbar', () => {

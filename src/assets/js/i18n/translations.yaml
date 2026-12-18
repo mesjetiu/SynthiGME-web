@@ -2322,6 +2322,42 @@ quickbar.zoom.unlock:
   pt: Desbloquear zoom
   cs: Odemknout přiblížení
 
+quickbar.view.pan.lock:
+  en: Lock view panning
+  es: Bloquear el desplazamiento de la vista
+  fr: Verrouiller le déplacement de la vue
+  de: Verschieben der Ansicht sperren
+  it: Blocca lo spostamento della vista
+  pt: Bloquear o deslocamento da vista
+  cs: Uzamknout posun pohledu
+
+quickbar.view.pan.unlock:
+  en: Unlock view panning
+  es: Desbloquear el desplazamiento de la vista
+  fr: Déverrouiller le déplacement de la vue
+  de: Verschieben der Ansicht entsperren
+  it: Sblocca lo spostamento della vista
+  pt: Desbloquear o deslocamento da vista
+  cs: Odemknout posun pohledu
+
+quickbar.view.zoom.lock:
+  en: Lock view zoom
+  es: Bloquear el zoom de la vista
+  fr: Verrouiller le zoom de la vue
+  de: Zoom der Ansicht sperren
+  it: Blocca lo zoom della vista
+  pt: Bloquear o zoom da vista
+  cs: Uzamknout přiblížení pohledu
+
+quickbar.view.zoom.unlock:
+  en: Unlock view zoom
+  es: Desbloquear el zoom de la vista
+  fr: Déverrouiller le zoom de la vue
+  de: Zoom der Ansicht entsperren
+  it: Sblocca lo zoom della vista
+  pt: Desbloquear o zoom da vista
+  cs: Odemknout přiblížení pohledu
+
 quickbar.settings:
   en: Settings (S)
   es: Ajustes (S)

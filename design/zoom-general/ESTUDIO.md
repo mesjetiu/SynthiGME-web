@@ -584,3 +584,41 @@ general vuelve a la perspectiva (13-dic), las dos se aplican, y cada
 instalación se quedaba con lo que tuviera guardado, sin forma de cambiarlo.
 Ahora solo se esconden en la vista plana (`settingsModal.js`, test en
 `tests/ui/modoZoom.test.js`).
+
+## Siguiente: el paso 1 de la opción A (decidido por Carlos, 18-dic-2026)
+
+«Adelante» con el paso 1: con todo a la vista, el mueble como imágenes y lo
+vivo sin pintar. Plan para la conversación que lo haga (sin comprobar):
+
+1. **Medida de partida**: `node design/zoom-general/medir_pellizco.mjs`
+   (y `VISTA=plana`), guardada en `perf/`. La meta es acercarse a
+   `perf/pellizco-una-imagen.txt` en los tramos 1, 2 y 5.
+2. **Qué se fotografía**: los siete paneles con `crearFotografo`
+   (`utils/instantaneaPanel.js`, ~100–200 ms por panel, foreignObject con el
+   estado real de los mandos) y, para los del armario, a la resolución de la
+   pantalla en la vista general (encaje × dpr), no más: la escala de encaje es
+   ~0,32, así que cada panel son unos 500 × 500 px físicos.
+3. **Cómo se enseña**: en perspectiva (aplanado 0 y sin transición), cada
+   panel vivo con `content-visibility: hidden` (como `.en-lienzo` de
+   `pupitreLienzo.js`) y su instantánea como `<img>` o lienzo en su sitio. Los
+   del pupitre llevan su `transformPupitre` 3D, igual que el panel vivo, o se
+   pintan en perspectiva como hace `pupitreLienzo.js` en el modo Ventanas:
+   decidirlo midiendo (y mirar Firefox, que recompone el 3D).
+4. **Cuándo se cambia**: al empezar la animación del aplanado hacia plano
+   (`synth:aplanadoTransicion`), se quita `content-visibility` a lo vivo y,
+   al acabar, se esconden las instantáneas; al volver a perspectiva, al revés
+   (lo vivo se esconde cuando acaba). El umbral (×1,3) ya está en `APLANADO`.
+   Que no haya un fotograma en blanco ni con las dos cosas a la vez si se nota.
+5. **Estado al día**: reutilizar lo de `pupitreLienzo.js` que marca un panel
+   como sucio al cambiar algo dentro (MutationObserver, `DEMORA_MS`,
+   `INTERVALO_MIN_MS`) y rehace su instantánea; en perspectiva nada se maneja,
+   pero un patch, MIDI u OSC sí cambian mandos y pines. Mejor sacar esa parte a
+   un módulo común que copiarla.
+6. **El resaltado del flujo** (halo): en el modo Ventanas va en capas encima
+   (`pupitreHalo.js`); ver si en el modo zoom en perspectiva se enseña igual.
+7. **La vista lejana** (`is-low-zoom`): con lo vivo sin pintar en perspectiva,
+   probablemente sobra; si se quita, fuera el repintado de 265 ms al salir.
+8. **Tests**: estado de las instantáneas según el aplanado y que en el modo
+   Ventanas todo siga igual (`pupitreLienzo` y sus tests). Medir otra vez con
+   `medir_pellizco.mjs`, compilar (`npm run build:web:test`) y que Carlos lo
+   pruebe en la tablet.

@@ -49,7 +49,7 @@ export class InputAmplifierUI {
     this.channels = options.channels || 8;
     this.knobConfig = options.knobConfig || {
       min: 0,
-      max: 1,
+      max: 10,
       initial: 0,
       pixelsForFullRange: 150
     };
@@ -211,7 +211,7 @@ export class InputAmplifierUI {
   /**
    * Establece el valor de un knob programáticamente
    * @param {number} channel - Índice del canal (0-7)
-   * @param {number} value - Valor (0-1)
+   * @param {number} value - Posición del mando (0-10)
    */
   setLevel(channel, value) {
     const knob = this.knobs[channel];

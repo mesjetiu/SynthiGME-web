@@ -264,8 +264,8 @@ describe('getInputAmplifierParamConfig', () => {
   it('devuelve defaults para level', () => {
     const config = getInputAmplifierParamConfig('level');
     assert.equal(config.min, 0);
-    assert.equal(config.max, 1);
-    assert.equal(config.curve, 'linear');
+    assert.equal(config.max, 10);
+    assert.equal(config.curve, 'log');
   });
 
 });

@@ -17,6 +17,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { uiToOSCValue, oscToUIValue, MODULE_PARAMETERS } from '../../src/assets/js/osc/oscAddressMap.js';
+import { InputAmplifierOSCSync } from '../../src/assets/js/osc/oscInputAmplifierSync.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // InputAmplifierOSCSync — Direcciones y conversiones
@@ -38,37 +39,32 @@ describe('InputAmplifierOSCSync — Contratos', () => {
     });
   });
 
-  describe('Conversión de valores UI (0-1) ↔ OSC (0-10)', () => {
-    it('UI 0 → OSC 0', () => {
-      assert.strictEqual(uiToOSCValue(0, 'in', 'level'), 0);
+  describe('El mando y OSC van en la misma escala (0-10)', () => {
+    function syncWith(knob, amps) {
+      const sync = new InputAmplifierOSCSync();
+      sync._app = {
+        inputAmplifiers: amps,
+        _inputAmplifierUIs: { 'input-amplifiers': { knobs: [null, knob] } }
+      };
+      return sync;
+    }
+
+    it('lo que entra por in/2/level llega tal cual al mando y al módulo', () => {
+      const got = {};
+      const sync = syncWith(
+        { setValue: (v) => { got.knob = v; } },
+        { setLevel: (ch, v) => { got.module = [ch, v]; } }
+      );
+      sync._handleIncomingLevel(1, 6.5);
+      assert.deepEqual(got, { knob: 6.5, module: [1, 6.5] });
+      assert.equal(sync.shouldIgnoreOSC(), true);
     });
 
-    it('UI 0.5 → OSC 5', () => {
-      assert.strictEqual(uiToOSCValue(0.5, 'in', 'level'), 5);
-    });
-
-    it('UI 1 → OSC 10', () => {
-      assert.strictEqual(uiToOSCValue(1, 'in', 'level'), 10);
-    });
-
-    it('OSC 0 → UI 0', () => {
-      assert.strictEqual(oscToUIValue(0, 'in', 'level'), 0);
-    });
-
-    it('OSC 5 → UI 0.5', () => {
-      assert.strictEqual(oscToUIValue(5, 'in', 'level'), 0.5);
-    });
-
-    it('OSC 10 → UI 1', () => {
-      assert.strictEqual(oscToUIValue(10, 'in', 'level'), 1);
-    });
-
-    it('roundtrip: UI → OSC → UI preserva valor', () => {
-      for (const ui of [0, 0.25, 0.5, 0.75, 1]) {
-        const osc = uiToOSCValue(ui, 'in', 'level');
-        const back = oscToUIValue(osc, 'in', 'level');
-        assert.strictEqual(back, ui, `roundtrip para ${ui}`);
-      }
+    it('ignora lo que no es un número', () => {
+      let calls = 0;
+      const sync = syncWith({ setValue: () => calls++ }, { setLevel: () => calls++ });
+      sync._handleIncomingLevel(1, 'abc');
+      assert.equal(calls, 0);
     });
   });
 

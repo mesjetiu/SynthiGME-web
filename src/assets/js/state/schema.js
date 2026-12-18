@@ -214,9 +214,9 @@ export const PARAM_DESCRIPTORS = {
   // ─────────────────────────────────────────────────────────────────────────
   inputAmplifier: {
     level: {
-      unit: 'ratio',
-      range: [0, 1],
-      curve: 'linear',
+      unit: 'dial',
+      range: [0, 10],
+      curve: 'log',
       defaultValue: 0
     }
   },

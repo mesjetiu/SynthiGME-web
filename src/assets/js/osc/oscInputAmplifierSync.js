@@ -2,14 +2,13 @@
  * OSC Input Amplifier Sync - Sincronización de amplificadores de entrada via OSC
  * 
  * Gestiona el envío y recepción de mensajes OSC para los 8 canales
- * de entrada del Panel 2. Convierte entre valores UI (0-1) y valores OSC (0-10).
+ * de entrada del Panel 2. El mando y OSC usan la misma escala (0-10).
  * 
  * @module osc/oscInputAmplifierSync
  * @see /OSC.md - Documentación del protocolo
  */
 
 import { oscBridge } from './oscBridge.js';
-import { uiToOSCValue, oscToUIValue } from './oscAddressMap.js';
 
 /**
  * Clase que gestiona la sincronización OSC de amplificadores de entrada
@@ -44,22 +43,21 @@ class InputAmplifierOSCSync {
    * Envía un cambio de nivel via OSC
    * 
    * @param {number} channel - Canal (0-based)
-   * @param {number} uiValue - Valor del knob (0-1)
+   * @param {number} dialValue - Posición del mando (0-10)
    */
-  sendLevelChange(channel, uiValue) {
+  sendLevelChange(channel, dialValue) {
     if (!oscBridge.connected) return;
     
-    const oscValue = uiToOSCValue(uiValue, 'in', 'level');
     const address = `in/${channel + 1}/level`;
     
     // Deduplicación
     const lastValue = this._lastSentValues.get(address);
-    if (lastValue !== undefined && Math.abs(lastValue - oscValue) < 0.0001) {
+    if (lastValue !== undefined && Math.abs(lastValue - dialValue) < 0.0001) {
       return;
     }
-    this._lastSentValues.set(address, oscValue);
+    this._lastSentValues.set(address, dialValue);
     
-    oscBridge.send(address, oscValue);
+    oscBridge.send(address, dialValue);
   }
 
   /**
@@ -89,20 +87,21 @@ class InputAmplifierOSCSync {
   _handleIncomingLevel(channel, oscValue) {
     if (this._ignoreOSCUpdates || !this._app) return;
 
-    const uiValue = oscToUIValue(oscValue, 'in', 'level');
+    const value = Number(oscValue);
+    if (!Number.isFinite(value)) return;
 
     this._ignoreOSCUpdates = true;
 
     try {
       // Actualizar módulo de audio
       if (this._app.inputAmplifiers) {
-        this._app.inputAmplifiers.setLevel(channel, uiValue);
+        this._app.inputAmplifiers.setLevel(channel, value);
       }
       
       // Actualizar UI
       const inputAmpUI = this._app._inputAmplifierUIs?.['input-amplifiers'];
       if (inputAmpUI && inputAmpUI.knobs?.[channel]) {
-        inputAmpUI.knobs[channel].setValue(uiValue);
+        inputAmpUI.knobs[channel].setValue(value);
       }
     } finally {
       setTimeout(() => {

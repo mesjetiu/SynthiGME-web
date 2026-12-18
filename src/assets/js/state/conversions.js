@@ -168,7 +168,7 @@ export function getNoiseParamConfig(paramName, moduleConfig = {}) {
  */
 export function getInputAmplifierParamConfig(paramName, moduleConfig = {}) {
   const defaults = {
-    level: { min: 0, max: 1, curve: 'linear' }
+    level: { min: 0, max: 10, curve: 'log' }
   };
   
   return {

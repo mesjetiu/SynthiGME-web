@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Cambiado
+- **Input Amplifiers, Level logarítmico**: los ocho mandos llevan la curva del plano (D100-12 W1/1, potenciómetros 10K LOG), como los retornos externos, que usan la misma placa. Con el mando a 10 la señal pasa tal cual, como antes; a 5 son −21 dB, donde antes eran −6. El valor guardado en los patches es ahora la posición del mando, de 0 a 10: los patches anteriores abren con las entradas casi cerradas.
 - **Licencia**: el proyecto pasa de MIT a **GPL-3.0-or-later**, la misma familia que el quark original de SuperCollider (GPLv3). Garantiza que cualquier versión modificada que se distribuya siga siendo libre. Lo publicado hasta ahora conserva la licencia MIT con la que salió.
 
 ### Añadido

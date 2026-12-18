@@ -1086,17 +1086,21 @@ export function buildPanel2(app) {
     const inputAmpModule = new InputAmplifierModule(app.engine, 'input-amplifiers', {
       channels: inputAmplifierConfig.count,
       initialLevel: inputAmplifierConfig.knobs.level.initial,
+      levelLogBase: inputAmplifierConfig.audio.levelLogBase,
       levelSmoothingTime: inputAmplifierConfig.audio.levelSmoothingTime
     });
     app.engine.addModule(inputAmpModule);
     app.inputAmplifiers = inputAmpModule;
     
-    // Crear UI (título e id hardcoded, no del blueprint)
+    // Crear UI (título e id hardcoded, no del blueprint). El mismo LEVEL que el
+    // de los retornos externos: es la misma placa
+    const inputAmpTooltip = getTreatmentLevelTooltipInfo(inputAmplifierConfig.audio.levelLogBase);
     const inputAmpUI = new InputAmplifierUI({
       id: 'input-amplifiers',
       title: 'Input Amplifier Level',
       channels: inputAmplifierConfig.count,
       knobConfig: inputAmplifierConfig.knobs.level,
+      getTooltipInfo: (_channel, value) => inputAmpTooltip(value),
       layout: {
         knobGap: inputAmpUIConfig.knobGap,
         knobSize: inputAmpUIConfig.knobSize,

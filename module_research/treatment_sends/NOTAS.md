@@ -167,12 +167,13 @@ Input Amplifiers 1:1, y el callback `onInputMultichannelRoutingChange` no lo
 conecta nadie. La de los retornos sí se aplica. No se ha tocado; queda como
 pregunta.
 
-## Un hallazgo de paso: los Input Amplifiers
+## Los Input Amplifiers: el mismo LEVEL
 
 El cableado de las entradas (D100-12 W1/1) dice que los ocho LEVEL son
 también **10K LOG**, y la placa la misma: entrada diferencial ×1 y ×3,55
-detrás. En la web los Input Amplifiers tienen hoy un mando **lineal** de
-0 a 1. No se ha tocado; queda anotado como pregunta de fidelidad.
+detrás. En la web tenían un mando lineal de 0 a 1; desde el 18-dic-2026 es el
+mismo que el de los retornos: dial de 0 a 10, curva logarítmica y ganancia 1
+al tope (`modules/inputAmplifier.js`).
 
 ## Pendiente de confirmar en la máquina
 

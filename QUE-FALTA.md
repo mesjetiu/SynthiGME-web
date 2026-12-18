@@ -249,8 +249,7 @@ No es menos importante; es de otra naturaleza.
 
 Mi lectura, sabiendo que la decisión no es mía:
 
-1. **El eco.** Es el único módulo grande que falta de verdad y es el que más
-   cambia lo que la máquina puede hacer, no solo lo que enseña.
+1. ~~**El eco.**~~ Hecho (18-dic-2026).
 2. **El móvil.** Micrófono y patches en Android. Es donde más gente va a abrir
    esto y ahora mismo llegan a una pared.
 3. **Cerrar el inventario de las matrices** contra el manual de 1982. Es barato,

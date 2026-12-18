@@ -545,6 +545,45 @@ describe('buildPanel2 — envíos y retornos externos', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// buildPanel2 — frecuencímetro (manual 1982, sección 17)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('buildPanel2 — frecuencímetro', () => {
+  let app;
+  beforeEach(() => {
+    app = buildMockApp();
+    buildPanel2(app);
+  });
+  const frame = () => app.panel2.element.querySelector('#frequency-meter');
+
+  it('dos selectores y el display en la ventana del dibujo, a cero', () => {
+    assert.equal(frame().dataset.moduleName, 'Frequency Meter');
+    assert.ok(frame().querySelector('[data-knob="function"]') && frame().querySelector('[data-knob="range"]'));
+    const display = frame().querySelector('.freq-meter-display');
+    assert.equal(display.getAttribute('aria-label'), '0.00');
+    assert.equal(display.style.left, '77px');
+    assert.equal(display.style.width, '316.8px');
+  });
+
+  it('los mandos tienen las posiciones del módulo y lo mueven', () => {
+    const { knobs, module } = app._frequencyMeterUI;
+    assert.equal(knobs.function.steps, 6);
+    assert.equal(knobs.range.steps, 4);
+    knobs.function.setValue(1);
+    knobs.range.setValue(3);
+    assert.deepEqual(module.serialize(), { function: 1, range: 3 });
+    app._frequencyMeterUI.deserialize({ function: 0, range: 1 });
+    assert.deepEqual([knobs.function.getValue(), knobs.range.getValue()], [0, 1]);
+    assert.deepEqual(app._frequencyMeterUI.serialize(), { function: 0, range: 1 });
+  });
+
+  it('una lectura del módulo sale en el display', () => {
+    app._frequencyMeterModule._setReading(44, false);
+    assert.equal(app._frequencyMeterUI.display.text, '0.44');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // buildPanel4 — DOM
 // ═══════════════════════════════════════════════════════════════════════════════
 

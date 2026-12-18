@@ -429,6 +429,14 @@ export class DormancyManager {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // FREQUENCY METER
+    // ─────────────────────────────────────────────────────────────────────────
+    // Solo tiene entrada: mide si hay algún pin en su columna (56).
+    this._setModuleDormant('frequency-meter', !panel5Connections.some(c =>
+      c.dest?.kind === 'frequencyMeterInput'
+    ));
+
+    // ─────────────────────────────────────────────────────────────────────────
     // PANEL 4 SLEW LIMITERS (3) y ENVELOPE FOLLOWERS (2)
     // ─────────────────────────────────────────────────────────────────────────
     // Activos si tienen cualquier pin: entrada, control o salida.
@@ -658,6 +666,11 @@ export class DormancyManager {
     if (moduleId.startsWith('treatment-return-')) {
       const index = parseInt(moduleId.split('-').pop(), 10) - 1;
       return this.app._treatmentReturnModules?.[index] ?? null;
+    }
+
+    // Panel 2: frecuencímetro
+    if (moduleId === 'frequency-meter') {
+      return this.app._frequencyMeterModule ?? null;
     }
 
     // Panel 4: slew limiters y envelope followers

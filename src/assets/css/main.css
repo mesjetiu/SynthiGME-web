@@ -6839,7 +6839,21 @@ body.render-performance .panel-inline-bg {
   padding: 6px;
 }
 
-/* Placeholder de módulos no implementados en Panel 2 */
+/* Display del frecuencímetro (ui/frequencyMeterDisplay.js): las cifras, detrás
+   de la ventana roja del dibujo; apagado, un segmento no se ve */
+.freq-meter-display {
+  pointer-events: none;
+  overflow: hidden;
+}
+.freq-meter-display__seg {
+  fill: #ff5a3c;
+  visibility: hidden;
+}
+.freq-meter-display__seg.is-on {
+  visibility: visible;
+}
+
+/* Marcos del Panel 2 cuyo rótulo y chapa pone el fondo vectorial */
 .panel2-placeholder {
   flex-shrink: 0;
 }

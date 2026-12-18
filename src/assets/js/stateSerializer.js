@@ -127,6 +127,11 @@ export function serializeCurrentState(app) {
     }
   }
 
+  // Serializar el frecuencímetro (panel 2)
+  if (app._frequencyMeterUI) {
+    state.modules.frequencyMeter = app._frequencyMeterUI.serialize();
+  }
+
   // Serializar slew limiters y envelope followers (panel 4)
   if (app._slewLimiterUIs && Object.keys(app._slewLimiterUIs).length > 0) {
     state.modules.slewLimiters = {};
@@ -357,6 +362,11 @@ export async function applyPatch(patchData, app, deps = {}) {
     for (const [id, data] of Object.entries(modules.treatmentReturns)) {
       app._treatmentReturnUIs[id]?.deserialize(data);
     }
+  }
+
+  // Restaurar el frecuencímetro
+  if (modules.frequencyMeter && app._frequencyMeterUI) {
+    app._frequencyMeterUI.deserialize(modules.frequencyMeter);
   }
 
   // Restaurar slew limiters y envelope followers

@@ -268,6 +268,15 @@ export const MODULE_PARAMETERS = {
     }
   },
 
+  // Frecuencímetro (único): posiciones de los dos selectores
+  freqMeter: {
+    indexed: false,
+    parameters: {
+      function: { type: 'int', min: 0, max: 5 },
+      range: { type: 'int', min: 0, max: 3 }
+    }
+  },
+
   // Osciloscopio (único)
   oscilloscope: {
     indexed: false,

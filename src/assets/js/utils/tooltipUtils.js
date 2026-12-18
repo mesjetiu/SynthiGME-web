@@ -772,6 +772,48 @@ export function getTreatmentLevelTooltipInfo(logBase = 100) {
 }
 
 /**
+ * Tooltip de FUNCTION del frecuencímetro: la unidad en que se lee.
+ * @param {() => string} noInputB - aviso traducido para RATIO y TIME INTERVAL
+ * @returns {function(number): string|null}
+ */
+export function getFrequencyMeterFunctionTooltipInfo(noInputB) {
+  const info = ['kHz', 'µs', null, null, null, '10 MHz · kHz'];
+  return (value) => {
+    const fn = Math.round(value);
+    if (fn === 2) return `A/B · ${noInputB()}`;
+    if (fn === 3) return `A→B · µs · ${noInputB()}`;
+    return info[fn] ?? null;
+  };
+}
+
+/**
+ * Tooltip de RANGE del frecuencímetro: cuánto vale la última cifra (±1 cuenta)
+ * y, donde RANGE son ciclos, cuántos se miden.
+ * @param {() => number} getFunction - posición actual de FUNCTION
+ * @returns {function(number): string|null}
+ */
+export function getFrequencyMeterRangeTooltipInfo(getFunction) {
+  const hz = ['100 Hz', '10 Hz', '1 Hz', '0.1 Hz'];
+  const ns = ['100 ns', '10 ns', '1 ns', '0.1 ns'];
+  const cycles = [1, 10, 100, 1000];
+  return (value) => {
+    const range = Math.round(value);
+    switch (getFunction()) {
+      case 0:
+      case 5:
+        return `± ${hz[range]}`;
+      case 1:
+      case 3:
+        return `${cycles[range]} T · ± ${ns[range]}`;
+      case 2:
+        return `${cycles[range]} T`;
+      default:
+        return null; // UNIT COUNTER no usa RANGE
+    }
+  };
+}
+
+/**
  * Genera tooltip para el knob Level del Ring Modulator.
  * Muestra ganancia y dB (curva log base 100).
  * Misma curva logarítmica que el Level de la reverb (10K LOG pot).

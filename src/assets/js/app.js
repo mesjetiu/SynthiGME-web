@@ -107,7 +107,8 @@ import {
   pitchToVoltageConverterConfig,
   slewLimiterConfig,
   envelopeFollowerConfig,
-  treatmentConfig
+  treatmentConfig,
+  frequencyMeterConfig
 } from './configs/index.js';
 
 // Osciloscopio
@@ -181,6 +182,7 @@ import { echoOSCSync } from './osc/oscEchoSync.js';
 import { slewLimiterOSCSync } from './osc/oscSlewLimiterSync.js';
 import { envelopeFollowerOSCSync } from './osc/oscEnvelopeFollowerSync.js';
 import { treatmentOSCSync } from './osc/oscTreatmentSync.js';
+import { frequencyMeterOSCSync } from './osc/oscFrequencyMeterSync.js';
 import { ringModOSCSync } from './osc/oscRingModSync.js';
 import { envelopeShaperOSCSync } from './osc/oscEnvelopeShaperSync.js';
 import { sequencerOSCSync } from './osc/oscSequencerSync.js';
@@ -317,6 +319,8 @@ class App {
     this._treatmentReturnModules = [];   // TreatmentReturnModule × 4 (panel 2)
     this._treatmentSendUIs = {};         // 'extTreatmentSend1-module' → { knobs: { level }, … }
     this._treatmentReturnUIs = {};       // 'extTreatmentReturn1-module' → { knobs: { level }, … }
+    this._frequencyMeterModule = null;   // FrequencyMeterModule (panel 2)
+    this._frequencyMeterUI = null;       // { knobs: { function, range }, display, … }
     
     // Construir paneles
     this._buildPanel1();  // Filtros, Envelopes, RM, Reverb, Echo
@@ -346,6 +350,7 @@ class App {
     slewLimiterOSCSync.init(this);
     envelopeFollowerOSCSync.init(this);
     treatmentOSCSync.init(this);
+    frequencyMeterOSCSync.init(this);
     ringModOSCSync.init(this);
     envelopeShaperOSCSync.init(this);
     sequencerOSCSync.init(this);
@@ -652,6 +657,10 @@ class App {
       },
       treatmentReturn: {
         level: treatmentConfig.knobs.returnLevel.initial
+      },
+      frequencyMeter: {
+        function: frequencyMeterConfig.knobs.function.initial,
+        range: frequencyMeterConfig.knobs.range.initial
       },
       inputAmplifiers: {
         levels: Array(iaCount).fill(iaKnobs.level.initial)

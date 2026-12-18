@@ -112,6 +112,10 @@ export function findModuleById(moduleId, app) {
     if (moduleId === 'ext-treatment-return' && app._treatmentReturnUIs) {
       return { type: 'treatmentReturn', ui: treatmentGroupUI(app._treatmentReturnUIs) };
     }
+    // Panel 2: frecuencímetro
+    if (moduleId === 'frequency-meter' && app._frequencyMeterUI) {
+      return { type: 'frequencyMeter', ui: app._frequencyMeterUI };
+    }
     // Panel 4 PVC frame (DOM ID: pitchVoltageConverter-module)
     if (moduleId === 'pitchVoltageConverter-module' && app._pvcModule) {
       return { type: 'pitchToVoltageConverter', ui: app._pvcModule };
@@ -188,6 +192,10 @@ export function getModulesForPanel(panelId, app) {
         }
         for (const [id, ui] of Object.entries(app._treatmentReturnUIs || {})) {
           modules.push({ type: 'treatmentReturn', id, ui });
+        }
+        // Frecuencímetro
+        if (app._frequencyMeterUI) {
+          modules.push({ type: 'frequencyMeter', id: 'frequency-meter', ui: app._frequencyMeterUI });
         }
         break;
       }
@@ -372,6 +380,9 @@ export function resetModule(type, ui, app) {
       case 'treatmentReturn':
         ui.deserialize(defaults.treatmentReturn);
         break;
+      case 'frequencyMeter':
+        ui.deserialize(defaults.frequencyMeter);
+        break;
       case 'outputChannels':
         ui.deserialize(defaults.outputChannels);
         break;
@@ -493,6 +504,9 @@ export async function resetToDefaults(app) {
     for (const ui of Object.values(app._treatmentReturnUIs || {})) {
       ui.deserialize(defaults.treatmentReturn);
     }
+
+    // Resetear el frecuencímetro
+    app._frequencyMeterUI?.deserialize(defaults.frequencyMeter);
 
     // Resetear slew limiters y envelope followers
     for (const ui of Object.values(app._slewLimiterUIs || {})) {

@@ -596,6 +596,8 @@ export default {
   "matrix.dest.envelopeFollowerInput": "Env. Follower {index} In",
   "matrix.source.treatmentReturn": "Externí návrat {index}",
   "matrix.dest.treatmentSendInput": "Externí odeslání {index}",
+  "matrix.dest.frequencyMeterInput": "Měřič frekvence",
+  "frequencyMeter.tooltip.noInputB": "čeká na vstup B (RATIO INPUT, nepřipojen)",
   "matrix.source.octaveFilterBank": "Oct. Filter Bank",
   "matrix.dest.octaveFilterBankInput": "Oct. Filter Bank In",
   "matrix.tooltip.format": "{source} → {dest}",

@@ -164,8 +164,8 @@ describe('Panel 5 Blueprint - Sources', () => {
 
 describe('Panel 5 Blueprint - Destinations', () => {
 
-  it('tiene 63 destinos en total', () => {
-    assert.strictEqual(blueprint.destinations.length, 63);
+  it('tiene 64 destinos en total', () => {
+    assert.strictEqual(blueprint.destinations.length, 64);
   });
 
   it('tiene 12 oscSync', () => {
@@ -277,7 +277,7 @@ describe('Panel 5 Blueprint - Coherencia', () => {
       'oscFreqCV', 'outputLevelCV', 'filterLPInput', 'filterHPInput', 'reverbInput', 'echoInput',
       'ringModInputA', 'ringModInputB', 'envelopeShaperSignalInput', 'envelopeShaperTriggerInput',
       'sequencerControl', 'pitchToVoltageConverterInput', 'octaveFilterBankInput',
-      'envelopeFollowerInput', 'treatmentSendInput']);
+      'envelopeFollowerInput', 'treatmentSendInput', 'frequencyMeterInput']);
     for (const d of blueprint.destinations) {
       assert.ok(validKinds.has(d.dest.kind), `Kind inválido: ${d.dest.kind}`);
     }
@@ -344,12 +344,15 @@ describe('Panel 5 Blueprint - Envíos y retornos externos', () => {
     )));
   });
 
-  it('en la matriz de audio solo queda libre la columna 56 (el frecuencímetro)', () => {
+  it('la columna 56 es el frecuencímetro', () => {
+    assert.deepStrictEqual(blueprint.destinations.filter(d => d.colSynth === 56),
+      [{ colSynth: 56, dest: { kind: 'frequencyMeterInput' } }]);
+  });
+
+  it('todas las columnas con rótulo tienen dueño: solo quedan libres las 65-67', () => {
     const usedCols = new Set(blueprint.destinations.map(d => d.colSynth));
     const free = [];
     for (let c = 1; c <= 67; c++) if (!usedCols.has(c)) free.push(c);
-    // 65-67: sin rótulo en la serigrafía
-    assert.ok(free.includes(56), 'la 56 sigue libre: es FREQUENCY METER');
-    assert.ok(!free.some(c => c >= 44 && c <= 47), 'las 44-47 ya tienen dueño');
+    assert.deepStrictEqual(free, [65, 66, 67]);
   });
 });

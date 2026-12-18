@@ -5431,6 +5431,25 @@ matrix.dest.treatmentSendInput:
   pt: "Envio externo {index}"
   cs: "Externí odeslání {index}"
 
+# Frecuencímetro (panel 2)
+matrix.dest.frequencyMeterInput:
+  en: "Frequency Meter"
+  es: "Frecuencímetro"
+  fr: "Fréquencemètre"
+  de: "Frequenzmesser"
+  it: "Frequenzimetro"
+  pt: "Frequencímetro"
+  cs: "Měřič frekvence"
+
+frequencyMeter.tooltip.noInputB:
+  en: "waits for input B (RATIO INPUT, not connected)"
+  es: "espera a la entrada B (RATIO INPUT, sin conectar)"
+  fr: "attend l'entrée B (RATIO INPUT, non connectée)"
+  de: "wartet auf Eingang B (RATIO INPUT, nicht angeschlossen)"
+  it: "attende l'ingresso B (RATIO INPUT, non collegato)"
+  pt: "espera pela entrada B (RATIO INPUT, sem ligação)"
+  cs: "čeká na vstup B (RATIO INPUT, nepřipojen)"
+
 # Octave Filter Bank
 matrix.source.octaveFilterBank:
   en: "Oct. Filter Bank"

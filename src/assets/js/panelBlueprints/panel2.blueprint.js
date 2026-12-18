@@ -105,13 +105,15 @@ export default {
       // falda de la foto; el centro verde, 18 px, como su capuchón.
       knobSize: 36,
       knobColor: 'green',
+      // Ventana del display: la del dibujo del panel (x 85-401,8, y 338,8-387,4)
+      display: { x: 77, y: 16.8, w: 316.8, h: 48.6 },
       selectors: {
         function: {
-          x: 189.4, y: 112.5, minAngle: 286, maxAngle: 434, initial: 0,
+          x: 189.4, y: 112.5, minAngle: 286, maxAngle: 434,
           labels: ['Frequency', 'Period', 'Frequency ratio', 'Time interval', 'Unit counter', 'Osc frequency']
         },
         range: {
-          x: 368.3, y: 112.2, minAngle: 317, maxAngle: 403, initial: 1,
+          x: 368.3, y: 112.2, minAngle: 317, maxAngle: 403,
           labels: ['1 Hz · 0.01 s', '10 Hz · 0.1 s', '100 Hz · 1 s', '1 kHz · 10 s']
         }
       }
@@ -196,6 +198,7 @@ export default {
   // Los datos de identidad (id, title), parámetros de audio (knobs, rangos,
   // curvas) y ruteo están en los configs de cada módulo:
   //   - configs/modules/oscilloscope.config.js
+  //   - configs/modules/frequencyMeter.config.js — contador, umbrales, rangos
   //   - configs/modules/inputAmplifier.config.js
   //
   modules: {
@@ -205,7 +208,6 @@ export default {
       // ui: { }  — overrides visuales del osciloscopio
     },
 
-    // ── Placeholders (mandos sin funcionalidad aún) ─────────────────────
     // visible: false → módulo oculto (ocupa espacio pero invisible y no interactivo)
     frequencyMeter: {
       visible: true
@@ -240,7 +242,7 @@ export default {
   // control se declaran en los blueprints de cada matriz (fuente única de verdad):
   //
   //   - panel5.audio.blueprint.js
-  //     · destinations: oscilloscope inputY (col 57), inputX (col 58)
+  //     · destinations: frequencyMeterInput (col 56), oscilloscope inputY (col 57), inputX (col 58)
   //     · sources: input amplifiers 1-8 (filas 67-74)
   //
   //   - panel6.control.blueprint.js

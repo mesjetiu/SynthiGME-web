@@ -72,3 +72,6 @@ export { envelopeFollowerOSCSync } from './oscEnvelopeFollowerSync.js';
 
 // Sincronización de los envíos y retornos para equipo externo (panel 2)
 export { treatmentOSCSync } from './oscTreatmentSync.js';
+
+// Sincronización del frecuencímetro (panel 2)
+export { frequencyMeterOSCSync } from './oscFrequencyMeterSync.js';

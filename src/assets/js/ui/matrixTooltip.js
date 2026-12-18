@@ -275,6 +275,9 @@ export function getLabelForDest(dest) {
     case 'treatmentSendInput':
       return t('matrix.dest.treatmentSendInput', { index: (dest.index ?? 0) + 1 });
 
+    case 'frequencyMeterInput':
+      return t('matrix.dest.frequencyMeterInput');
+
     case 'octaveFilterBankInput':
       return t('matrix.dest.octaveFilterBankInput');
 

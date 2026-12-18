@@ -113,6 +113,7 @@ function createMockApp() {
   const panel5DestMap = new Map([
     [44, { kind: 'treatmentSendInput', index: 0 }],
     [47, { kind: 'treatmentSendInput', index: 3 }],
+    [54, { kind: 'frequencyMeterInput' }],
     [8, { kind: 'pitchToVoltageConverterInput' }],
     [9, { kind: 'echoInput', index: 0 }],
     [10, { kind: 'reverbInput', index: 0 }],
@@ -226,6 +227,7 @@ function createMockApp() {
     _envelopeFollowerModules: [createMockModule('envelope-follower-1'), createMockModule('envelope-follower-2')],
     _treatmentSendModules: [1, 2, 3, 4].map(n => createMockModule(`treatment-send-${n}`)),
     _treatmentReturnModules: [1, 2, 3, 4].map(n => createMockModule(`treatment-return-${n}`)),
+    _frequencyMeterModule: createMockModule('frequency-meter'),
     _panel1RingModModules: [createMockModule('ring-mod-1'), createMockModule('ring-mod-2'), createMockModule('ring-mod-3')],
     _joystickModules: { left: createMockModule('joystick-left'), right: createMockModule('joystick-right') },
     _sequencerModule: createMockModule('sequencer'),
@@ -252,7 +254,7 @@ function activeModules(manager) {
  *  + reverb + eco + OFB + 3 ring mod + input amps + scope + 8 salidas + 2 joysticks
  *  + sequencer + PVC + 3 slew limiters + 2 envelope followers
  *  + 4 envíos y 4 retornos externos. */
-const TOTAL_TRACKED = 49;
+const TOTAL_TRACKED = 50;
 
 function freshManager() {
   localStorage.clear();
@@ -389,6 +391,7 @@ describe('DormancyManager — qué conexión despierta a cada módulo', () => {
     ['treatment-send-4', 5, '24:47', 'columna 47: envío 4'],
     ['treatment-return-1', 5, '16:36', 'fila 83: retorno 1'],
     ['treatment-return-4', 5, '19:36', 'fila 86: retorno 4'],
+    ['frequency-meter', 5, '24:54', 'entrada del frecuencímetro'],
     ['panel2-octave-filter-bank', 5, '61:36', 'salida del OFB'],
     ['panel2-octave-filter-bank', 5, '24:11', 'entrada del OFB'],
     ['ring-mod-1', 5, '62:36', 'salida del ring mod 1'],
@@ -657,6 +660,7 @@ describe('DormancyManager — _findModule', () => {
       'envelope-follower-2': app._envelopeFollowerModules[1],
       'treatment-send-1': app._treatmentSendModules[0],
       'treatment-return-4': app._treatmentReturnModules[3],
+      'frequency-meter': app._frequencyMeterModule,
       'ring-mod-1': app._panel1RingModModules[0],
       'ring-mod-3': app._panel1RingModModules[2],
       'oscilloscope': app.oscilloscope,
@@ -695,6 +699,7 @@ describe('DormancyManager — _findModule', () => {
     assert.equal(manager._findModule('envelope-follower-1'), null);
     assert.equal(manager._findModule('treatment-send-1'), null);
     assert.equal(manager._findModule('treatment-return-1'), null);
+    assert.equal(manager._findModule('frequency-meter'), null);
     assert.equal(manager._findModule('panel2-octave-filter-bank'), null);
   });
 });

@@ -490,10 +490,18 @@ describe('Envíos y retornos externos en la matriz de audio', async () => {
       _getPanel5PinGain: () => 1,
       _treatmentSendModules: [fakeModule(), fakeModule(), fakeModule(), fakeModule()],
       _treatmentReturnModules: [fakeModule(), fakeModule(), fakeModule(), fakeModule()],
+      _frequencyMeterModule: fakeModule(),
       _panel3Routing: { connections: {}, sourceMap: new Map([[0, source]]), destMap: new Map([[0, dest]]) }
     });
     return { app, ctx };
   }
+
+  it('retorno 1 → frecuencímetro: lo arranca y el pin llega a su entrada', async () => {
+    const { app, ctx } = routedApp({ kind: 'treatmentReturn', index: 0 }, { kind: 'frequencyMeterInput' });
+    assert.equal(await handlePanel5AudioToggle(0, 0, true, 'WHITE', app), true);
+    assert.ok(app._frequencyMeterModule.isStarted);
+    assert.ok(reachedBy(ctx, app._frequencyMeterModule._in));
+  });
 
   it('retorno 2 → envío 4: arranca los dos y el pin llega al SEND NODE', async () => {
     const { app, ctx } = routedApp(

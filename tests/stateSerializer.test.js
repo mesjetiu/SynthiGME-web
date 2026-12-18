@@ -83,6 +83,7 @@ function buildMinimalApp() {
     _envelopeFollowerUIs: { 'envelopeFollower1-module': mockUI({ level: 8 }) },
     _treatmentSendUIs: { 'extTreatmentSend3-module': mockUI({ level: 7 }) },
     _treatmentReturnUIs: { 'extTreatmentReturn1-module': mockUI({ level: 4 }) },
+    _frequencyMeterUI: mockUI({ function: 1, range: 3 }),
     _outputFadersModule: mockUI({ faders: [0.8] }),
     _inputAmplifierUIs: { 'inp-1': mockUI({ gain: 1.0 }) },
     largeMatrixAudio:  mockUI({ pins: [] }),
@@ -548,5 +549,15 @@ describe('envíos y retornos externos', () => {
     const app = buildMinimalApp();
     await applyPatch({ modules: {} }, app, { sessionManager: mockSessionManager() });
     assert.equal(app._treatmentSendUIs['extTreatmentSend3-module']._deserialized, null);
+  });
+});
+
+describe('frecuencímetro (panel 2)', () => {
+  it('se guarda y se restaura la posición de sus dos mandos', async () => {
+    const app = buildMinimalApp();
+    assert.deepEqual(serializeCurrentState(app).modules.frequencyMeter, { function: 1, range: 3 });
+    await applyPatch({ modules: { frequencyMeter: { function: 4, range: 0 } } }, app,
+      { sessionManager: mockSessionManager() });
+    assert.deepEqual(app._frequencyMeterUI._deserialized, { function: 4, range: 0 });
   });
 });

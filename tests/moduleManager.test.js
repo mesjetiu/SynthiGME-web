@@ -354,3 +354,22 @@ describe('envíos y retornos externos del panel 2', () => {
     assert.equal(types.filter(t => t === 'treatmentReturn').length, 1);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Panel 2: frecuencímetro
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('frecuencímetro del panel 2', () => {
+  it('se reinicia solo y con el panel 2, a FREQUENCY y 10HZ ·1S', () => {
+    const got = [];
+    const app = buildMockApp({
+      _frequencyMeterUI: { deserialize: (v) => got.push(v) },
+      _defaultValues: { frequencyMeter: { function: 0, range: 1 } }
+    });
+    const found = findModuleById('frequency-meter', app);
+    assert.equal(found.type, 'frequencyMeter');
+    resetModule(found.type, found.ui, app);
+    assert.deepEqual(got, [{ function: 0, range: 1 }]);
+    assert.ok(getModulesForPanel('panel-2', app).some(m => m.type === 'frequencyMeter' && m.id === 'frequency-meter'));
+  });
+});

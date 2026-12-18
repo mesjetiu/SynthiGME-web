@@ -1011,6 +1011,13 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
         sendModule.start();
       }
       destNode = sendModule?.getInputNode?.() ?? null;
+    } else if (dest.kind === 'frequencyMeterInput') {
+      // Destino: frecuencímetro (columna 56)
+      const meter = app._frequencyMeterModule;
+      if (meter && !meter.isStarted) {
+        meter.start();
+      }
+      destNode = meter?.getInputNode?.() ?? null;
     } else if (dest.kind === 'ringModInputA' || dest.kind === 'ringModInputB') {
       const rmIndex = dest.index ?? 0;
       const rmModule = app._panel1RingModModules[rmIndex];

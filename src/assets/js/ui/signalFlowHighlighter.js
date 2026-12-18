@@ -167,6 +167,9 @@ function getModuleElementIds(descriptor) {
 
     case 'treatmentReturn':
       return ['ext-treatment-return'];
+
+    case 'frequencyMeterInput':
+      return ['frequency-meter'];
     
     default:
       return [];

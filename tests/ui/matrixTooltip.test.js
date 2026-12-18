@@ -68,6 +68,10 @@ describe('getLabelForSource', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('getLabelForDest', () => {
+  it('tiene rótulo para el frecuencímetro (columna 56)', () => {
+    assert.ok(getLabelForDest({ kind: 'frequencyMeterInput' }));
+  });
+
   it('devuelve null para dest inválido', () => {
     assert.equal(getLabelForDest(null), null);
     assert.equal(getLabelForDest(undefined), null);

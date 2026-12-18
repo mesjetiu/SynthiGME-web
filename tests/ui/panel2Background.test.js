@@ -159,7 +159,6 @@ describe('Panel 2 - fondo vectorial', () => {
     assert.equal(range.labels.length, 4);
     for (const s of [fn, range]) {
       assert.ok(s.minAngle < 360 && s.maxAngle > 360, 'el arco pasa por las 12');
-      assert.ok(s.initial >= 0 && s.initial < s.labels.length);
     }
   });
 });

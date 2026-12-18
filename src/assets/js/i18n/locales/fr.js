@@ -596,6 +596,8 @@ export default {
   "matrix.dest.envelopeFollowerInput": "Env. Follower {index} In",
   "matrix.source.treatmentReturn": "Retour externe {index}",
   "matrix.dest.treatmentSendInput": "Envoi externe {index}",
+  "matrix.dest.frequencyMeterInput": "Fréquencemètre",
+  "frequencyMeter.tooltip.noInputB": "attend l'entrée B (RATIO INPUT, non connectée)",
   "matrix.source.octaveFilterBank": "Oct. Filter Bank",
   "matrix.dest.octaveFilterBankInput": "Oct. Filter Bank In",
   "matrix.tooltip.format": "{source} → {dest}",

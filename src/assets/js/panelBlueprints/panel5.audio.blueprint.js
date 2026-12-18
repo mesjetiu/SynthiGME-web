@@ -336,6 +336,13 @@ export default {
     { colSynth: 47, dest: { kind: 'treatmentSendInput', index: 3 } },
 
     // ─────────────────────────────────────────────────────────────────────────
+    // FREQUENCY METER (columna 56)
+    // ─────────────────────────────────────────────────────────────────────────
+    // Serigrafía: «FREQUENCY METER». Un tercio de la placa PC-18 de
+    // convertidores lineal/TTL (D100-23 W1, «FRQ METER I/P (A)»).
+    { colSynth: 56, dest: { kind: 'frequencyMeterInput' } },
+
+    // ─────────────────────────────────────────────────────────────────────────
     // OSCILLOSCOPE (columnas 57-58)
     // ─────────────────────────────────────────────────────────────────────────
     // Y = vertical (forma de onda), X = horizontal (modo Lissajous)

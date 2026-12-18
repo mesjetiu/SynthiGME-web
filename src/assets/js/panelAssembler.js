@@ -31,6 +31,7 @@ import { InputAmplifierModule }         from './modules/inputAmplifier.js';
 import { OctaveFilterBankModule }      from './modules/octaveFilterBank.js';
 import { OscilloscopeModule }           from './modules/oscilloscope.js';
 import { TreatmentSendModule, TreatmentReturnModule } from './modules/treatment.js';
+import { FrequencyMeterModule }         from './modules/frequencyMeter.js';
 
 import { Panel1FilterUI }               from './ui/panel1Filter.js';
 import { Panel1ReverbUI }               from './ui/panel1Reverb.js';
@@ -38,6 +39,7 @@ import { Panel1EchoUI }                 from './ui/panel1Echo.js';
 import { Panel1RingModUI }              from './ui/panel1RingMod.js';
 import { InputAmplifierUI }             from './ui/inputAmplifierUI.js';
 import { OscilloscopeDisplay }          from './ui/oscilloscopeDisplay.js';
+import { FrequencyMeterDisplay }        from './ui/frequencyMeterDisplay.js';
 import { ModuleFrame }                  from './ui/moduleFrame.js';
 import { Toggle }                       from './ui/toggle.js';
 import { Knob }                         from './ui/knob.js';
@@ -58,9 +60,11 @@ import { reverbOSCSync }                from './osc/oscReverbSync.js';
 import { echoOSCSync }                  from './osc/oscEchoSync.js';
 import { ringModOSCSync }               from './osc/oscRingModSync.js';
 import { treatmentOSCSync }             from './osc/oscTreatmentSync.js';
-import { treatmentConfig }              from './configs/index.js';
+import { frequencyMeterOSCSync }        from './osc/oscFrequencyMeterSync.js';
+import { treatmentConfig, frequencyMeterConfig } from './configs/index.js';
 
 import {
+  getFrequencyMeterFunctionTooltipInfo, getFrequencyMeterRangeTooltipInfo,
   getFilterFrequencyTooltipInfo, getFilterResponseTooltipInfo, getFilterLevelTooltipInfo,
   getReverbMixTooltipInfo, getReverbLevelTooltipInfo, getRingModLevelTooltipInfo,
   getEchoDelayTooltipInfo, getEchoMixTooltipInfo, getEchoFeedbackTooltipInfo, getEchoLevelTooltipInfo,
@@ -917,14 +921,12 @@ export function buildPanel2(app) {
     scopeModule.onData(data => display.draw(data));
     
     // ─────────────────────────────────────────────────────────────────────────
-    // FREQUENCY METER (placeholder)
+    // FREQUENCY METER («FREQUENCY - COUNTER - TIMER»)
     // ─────────────────────────────────────────────────────────────────────────
-    
-    // Sin audio aún: sus mandos están para que el panel se vea completo (el
-    // fondo vectorial solo dibuja la chapa y lo serigrafiado) y giran sin
-    // efecto, como los placeholders del panel 4. El mismo helper coloca los
-    // mandos de los envíos y retornos externos, que sí llevan onChange.
-    const panel2InertKnob = (layout, opts, center, name) => {
+
+    // Los mandos con su centro en el blueprint: los dos selectores del
+    // frecuencímetro y los LEVEL de los envíos y retornos externos
+    const panel2Knob = (layout, opts, center, name) => {
       const size = toNum(layout.knobSize, 65);
       const knob = createKnob({
         showValue: false,
@@ -944,20 +946,67 @@ export function buildPanel2(app) {
       className: 'panel2-placeholder'
     });
     const freqMeterEl = freqMeterFrame.createElement();
+    freqMeterEl.dataset.moduleName = 'Frequency Meter';
     freqMeterEl.style.cssText = boxCss(requireBox(freqMeterLayout.box, 'panel 2 frequencyMeter'));
     const freqMeterControls = createControlsLayer('panel2-controls');
-    for (const [key, sel] of Object.entries(freqMeterLayout.selectors || {})) {
+
+    const freqMeterModule = new FrequencyMeterModule(app.engine, 'frequency-meter');
+    const freqMeterDisplay = new FrequencyMeterDisplay();
+    freqMeterDisplay.element.style.cssText = boxCss(requireBox(freqMeterLayout.display, 'panel 2 frequencyMeter display'));
+    freqMeterDisplay.show(freqMeterModule.reading, freqMeterModule.decimalPoint);
+    freqMeterModule.onReading = (reading, decimalPoint) => freqMeterDisplay.show(reading, decimalPoint);
+    freqMeterControls.appendChild(freqMeterDisplay.element);
+
+    // Como en el resto del panel, los mandos son la fuente de verdad: patch,
+    // OSC y reinicio les ponen la posición y su onChange mueve el módulo
+    const freqMeterKnobs = {};
+    const freqMeterActions = {
+      function: {
+        label: 'Function',
+        apply: (value) => freqMeterModule.setFunction(value),
+        getTooltipInfo: getFrequencyMeterFunctionTooltipInfo(() => t('frequencyMeter.tooltip.noInputB'))
+      },
+      range: {
+        label: 'Range',
+        apply: (value) => freqMeterModule.setRange(value),
+        getTooltipInfo: getFrequencyMeterRangeTooltipInfo(() => freqMeterModule.values.function)
+      }
+    };
+    for (const [key, sel] of Object.entries(freqMeterLayout.selectors)) {
       const steps = sel.labels.length;
-      const knob = panel2InertKnob(freqMeterLayout, {
+      const spec = frequencyMeterConfig.knobs[key];
+      const action = freqMeterActions[key];
+      const knob = panel2Knob(freqMeterLayout, {
         svgSrc: 'assets/knobs/knob-selector.svg',
-        min: 0, max: steps - 1, initial: sel.initial ?? 0,
-        scaleMin: 0, scaleMax: steps - 1, scaleDecimals: 0,
+        min: spec.min, max: spec.max, initial: spec.initial,
+        scaleMin: spec.min, scaleMax: spec.max, scaleDecimals: 0,
         minAngle: sel.minAngle, maxAngle: sel.maxAngle,
         steps, stepLabels: sel.labels,
-        tooltipLabel: key === 'function' ? 'Function' : 'Range'
+        tooltipLabel: action.label,
+        getTooltipInfo: action.getTooltipInfo,
+        onChange: (value) => {
+          action.apply(value);
+          if (!frequencyMeterOSCSync.shouldIgnoreOSC()) {
+            frequencyMeterOSCSync.sendChange(key, value);
+          }
+        }
       }, sel, `frequencyMeter ${key}`);
+      knob.wrapper.dataset.knob = key;
+      freqMeterKnobs[key] = knob.knobInstance;
       freqMeterControls.appendChild(knob.wrapper);
     }
+    app._frequencyMeterModule = freqMeterModule;
+    app._frequencyMeterUI = {
+      knobs: freqMeterKnobs,
+      display: freqMeterDisplay,
+      module: freqMeterModule,
+      serialize: () => freqMeterModule.serialize(),
+      deserialize: (data) => {
+        for (const [key, knob] of Object.entries(freqMeterKnobs)) {
+          if (data && typeof data[key] === 'number') knob.setValue(data[key]);
+        }
+      }
+    };
     freqMeterFrame.appendToContent(freqMeterControls);
     applyModuleVisibility(freqMeterEl, blueprint, 'frequencyMeter');
     host.appendChild(freqMeterEl);
@@ -1169,7 +1218,7 @@ export function buildPanel2(app) {
           initialLevel: def.cfg.initial
         });
         def.modules.push(module);
-        const knob = panel2InertKnob(layout, {
+        const knob = panel2Knob(layout, {
           min: def.cfg.min,
           max: def.cfg.max,
           initial: def.cfg.initial,

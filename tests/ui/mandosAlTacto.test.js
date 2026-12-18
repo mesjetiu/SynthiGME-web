@@ -266,6 +266,37 @@ describe('Al tacto manda la vista: el mando, encendido', () => {
   });
 });
 
+describe('Posar el dedo no repinta la vista', () => {
+  // Cambiar el will-change de la capa la vuelve a pintar entera, y el arrastre que empezaba
+  // en un mando salía tarde (ESTUDIO.md, «El arrastre que empieza en un mando»)
+  it('en la vista híbrida, la capa no cambia de estilo ni al posarlo ni al arrastrar; sin ella, como siempre', async () => {
+    const { setRenderMode } = await import('../../src/assets/js/utils/gpuDetect.js');
+    const outer = document.getElementById('viewportOuter');
+    inner.innerHTML = '';
+    const { el } = ponerPerilla();
+    setRenderMode('performance');
+    try {
+      const alArrastrar = async () => {
+        inner.style.willChange = '';
+        puntero('pointerdown', el, 300, 200);
+        const posado = inner.style.willChange;
+        puntero('pointermove', el, 340, 200);
+        const movido = inner.style.willChange;
+        puntero('pointerup', el, 340, 200);
+        await espera(340);
+        return [posado, movido, inner.style.willChange];
+      };
+      outer.classList.add('con-hibrida');
+      assert.deepEqual(await alArrastrar(), ['', '', '']);
+      outer.classList.remove('con-hibrida');
+      assert.deepEqual(await alArrastrar(), ['transform', 'transform', '']);
+    } finally {
+      outer.classList.remove('con-hibrida');
+      setRenderMode('quality');
+    }
+  });
+});
+
 describe('El candado de la vista general', () => {
   beforeEach(async () => {
     inner.innerHTML = '';

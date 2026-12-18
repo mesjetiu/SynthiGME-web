@@ -830,6 +830,9 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   function promoteWillChange() {
     if (!isPerformanceMode()) return;
+    // En la vista híbrida lo que se mueve es el lienzo, y cambiar esto vuelve a pintar la
+    // capa entera con el dedo ya puesto (ESTUDIO.md, «El arrastre que empieza en un mando»)
+    if (outer.classList.contains('con-hibrida')) return;
     if (willChangeTimer) {
       clearTimeout(willChangeTimer);
       willChangeTimer = null;

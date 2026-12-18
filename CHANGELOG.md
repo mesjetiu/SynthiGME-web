@@ -27,7 +27,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Octave Filter Bank (PC-22)**: Banco de 8 filtros paso-banda en paralelo (63, 125, 250, 500, 1k, 2k, 4k, 8k Hz), 12 dB/oct, Q=√2. Potenciómetros 10K logarítmicos por banda. Entrada audio Panel 5 col 23, salida fila 109. Sin CV (control manual exclusivo). Bypass automático por banda cuando el dial está al máximo (respuesta plana +10 dB, ahorro de CPU). Valor inicial 10 (bypass activo = señal plana). Tooltips con frecuencia central y nivel en dB. Dormancy automática. 58 tests.
 
 ### Corregido
-- **Modo zoom, arrastres seguidos**: al arrastrar la vista poco después de soltarla, el primer movimiento tardaba, porque la tarjeta gráfica aún estaba repintando los paneles. Al desplazar ya no se tira lo pintado, así que no hay nada que repintar. El contador (`?contador=1`) dice además en qué fotograma cae el peor, y ya no para la página él mismo.
+- **Modo zoom, arrastres seguidos**: al arrastrar la vista poco después de soltarla, el primer movimiento tardaba, porque la tarjeta gráfica aún estaba repintando los paneles. Al desplazar ya no se tira lo pintado, así que no hay nada que repintar. El contador (`?contador=1`) dice además en qué fotograma cae el peor y cuánto tarda la vista en salir detrás del dedo, y ya no para la página él mismo.
+- **Modo zoom en modo rendimiento**: arrastrar la vista desde un mando ya no da un tirón al empezar. Al posar el dedo se repintaba la vista entera.
 - **Arrastrar desde un pin ya no abre su menú de colores** si la página va a tirones: la pulsación larga espera a saber si el dedo se ha movido. Lo mismo con el menú del panel.
 - **Interruptores del secuenciador**: vuelven a cambiar de estado al tocarlos.
 - **Pellizco de la vista general**: ya amplía con los dedos juntos. Antes no hacía nada mientras estuvieran a menos de 180 px, y en un móvil apaisado eso era medio pellizco.

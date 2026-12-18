@@ -1,4 +1,4 @@
-const CACHE_VERSION = '0.8.0-20261218.123613';
+const CACHE_VERSION = '0.8.0-20261218.133240';
 const CACHE_NAME = `synthigme-cache-v${CACHE_VERSION}`;
 const CORE_ASSETS = [
   './',
@@ -62,6 +62,11 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET') {
+    return;
+  }
+  // Las páginas de prueba (pruebas/) no son de la aplicación: ni se guardan ni se sirven
+  // de la caché, para que lo publicado sea siempre lo que se prueba
+  if (new URL(request.url).pathname.includes('/pruebas/')) {
     return;
   }
 

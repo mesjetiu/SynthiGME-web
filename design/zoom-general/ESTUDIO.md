@@ -1283,18 +1283,22 @@ con un dedo, entonces tarda mucho en reaccionar.»
 
 En modo normal, arrastrar y ampliar tienen prioridad aunque el dedo caiga en un
 mando. Un toque enciende el mando y entonces obedece al dedo. Con la vista
-bloqueada, los toques van directos a los mandos.
+bloqueada, los toques van directos a los mandos. «Algo así como ya lo que hacen
+los pines de las matrices, que el primer toque solo lo selecciona, pero no hace
+nada»: es lo que hace `ui/matrixTooltip.js` (primer toque, selecciona; segundo
+en el mismo, pone o quita; fuera o a los 5 s, se suelta).
 
 ### Propuesta, a falta de su visto bueno
 
 - **Solo al tacto y solo en la vista general del modo zoom.** Ratón, lápiz y
   ventanas flotantes, como hoy.
-- **Tocar un mando lo enciende** (el brillo y el cartelito que ya tiene) y se
-  queda encendido, sin caducar, hasta tocar otra cosa o mover la vista. Con él
+- **Como los pines: el primer toque en un mando solo lo enciende** (el brillo y
+  el cartelito que ya tiene). Se suelta al tocar otra cosa, al mover la vista o a
+  los 5 s sin usarlo, los mismos que un pin (hoy su cartelito dura 3). Con él
   encendido, arrastrar *desde ese mando* lo gira; desde cualquier otro sitio,
   mueve la vista. Vale para perillas, deslizadores y joysticks.
-- **Pines, interruptores y botones:** un toque sigue haciendo lo de siempre, sin
-  encender antes nada; arrastrar desde ellos mueve la vista.
+- **Pines, interruptores y botones:** un toque hace lo mismo que ahora (en los
+  pines, seleccionar primero); arrastrar desde ellos mueve la vista.
 - **Un candado de la vista general** en la barra rápida (los dos botones que ya
   hay, cuando no hay ventana con foco): ni se desplaza ni se amplía, los mandos
   obedecen al primer toque y se pueden mover varios a la vez.

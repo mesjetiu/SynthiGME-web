@@ -1017,3 +1017,12 @@ se usa la aplicación:
 parar), pendiente del visto bueno de Carlos. Siguiente: el estudio de la
 híbrida y el primer paso, como está apuntado arriba (el punto 1, confirmar
 apaisado, ya está hecho).
+
+### Decidido por Carlos (18-dic-2026): adelante con la híbrida
+
+Con las dos pasadas a la vista (vertical y apaisado), «sí»: **la vista general
+se pasa a WebGL, en la forma híbrida** (el lienzo mientras se mueve o se
+amplía; lo vivo en HTML encima al parar). Se hace en una conversación nueva,
+por el orden apuntado: primero el estudio de la híbrida, después el primer
+paso pequeño y medible en el móvil. Las páginas de techo se quedan publicadas
+como referencia (y su `webgl.js` como punto de partida del pintor).

@@ -57,7 +57,8 @@ pendientes de verse en un navegador.
    secuenciador: qué pinchar, qué debe sonar. Lo que falle se arregla y queda
    fijado con un test.
 3. **Módulos que faltan.** ~~Eco~~ (hecho, 18-dic); ~~slew limiters y envelope
-   followers~~ (hechos, 18-dic); segunda reverb; envíos externos; frecuencímetro.
+   followers~~ (hechos, 18-dic); ~~segunda reverb~~ (descartada: la máquina de
+   Cuenca no la tiene); envíos externos; frecuencímetro.
 4. **Plataforma y release 0.9.** Micrófono e importar patches en Android,
    rendimiento, dependencias.
 

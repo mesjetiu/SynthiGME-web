@@ -103,7 +103,9 @@ import {
   ringModulatorConfig,
   envelopeShaperConfig,
   sequencerConfig as sequencerModuleConfig,
-  pitchToVoltageConverterConfig
+  pitchToVoltageConverterConfig,
+  slewLimiterConfig,
+  envelopeFollowerConfig
 } from './configs/index.js';
 
 // Osciloscopio
@@ -174,6 +176,8 @@ import { joystickOSCSync } from './osc/oscJoystickSync.js';
 import { matrixOSCSync } from './osc/oscMatrixSync.js';
 import { reverbOSCSync } from './osc/oscReverbSync.js';
 import { echoOSCSync } from './osc/oscEchoSync.js';
+import { slewLimiterOSCSync } from './osc/oscSlewLimiterSync.js';
+import { envelopeFollowerOSCSync } from './osc/oscEnvelopeFollowerSync.js';
 import { ringModOSCSync } from './osc/oscRingModSync.js';
 import { envelopeShaperOSCSync } from './osc/oscEnvelopeShaperSync.js';
 import { sequencerOSCSync } from './osc/oscSequencerSync.js';
@@ -302,6 +306,10 @@ class App {
     this._keyboardKnobs = {};      // { upper: { pitchSpread, velocityLevel, gateLevel }, lower: ... }
     this._pvcModule = null;        // PitchToVoltageConverterModule instance
     this._pvcKnobs = {};           // { range: knobInstance }
+    this._slewLimiterModules = [];   // SlewLimiterModule × 3 (panel 4)
+    this._slewLimiterUIs = {};       // 'slewLimiter1-module' → { knobs: { rate }, … }
+    this._envelopeFollowerModules = [];  // EnvelopeFollowerModule × 2 (panel 4)
+    this._envelopeFollowerUIs = {};      // 'envelopeFollower1-module' → { knobs: { level }, … }
     
     // Construir paneles
     this._buildPanel1();  // Filtros, Envelopes, RM, Reverb, Echo
@@ -328,6 +336,8 @@ class App {
     joystickOSCSync.init(this);
     reverbOSCSync.init(this);
     echoOSCSync.init(this);
+    slewLimiterOSCSync.init(this);
+    envelopeFollowerOSCSync.init(this);
     ringModOSCSync.init(this);
     envelopeShaperOSCSync.init(this);
     sequencerOSCSync.init(this);
@@ -622,6 +632,12 @@ class App {
       },
       pitchToVoltageConverter: {
         range: pitchToVoltageConverterConfig.knobs.range.initial
+      },
+      slewLimiter: {
+        rate: slewLimiterConfig.knobs.rate.initial
+      },
+      envelopeFollower: {
+        level: envelopeFollowerConfig.knobs.level.initial
       },
       inputAmplifiers: {
         levels: Array(iaCount).fill(iaKnobs.level.initial)

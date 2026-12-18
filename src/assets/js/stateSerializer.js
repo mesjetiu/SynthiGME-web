@@ -113,6 +113,20 @@ export function serializeCurrentState(app) {
     }
   }
 
+  // Serializar slew limiters y envelope followers (panel 4)
+  if (app._slewLimiterUIs && Object.keys(app._slewLimiterUIs).length > 0) {
+    state.modules.slewLimiters = {};
+    for (const [id, ui] of Object.entries(app._slewLimiterUIs)) {
+      state.modules.slewLimiters[id] = ui.serialize();
+    }
+  }
+  if (app._envelopeFollowerUIs && Object.keys(app._envelopeFollowerUIs).length > 0) {
+    state.modules.envelopeFollowers = {};
+    for (const [id, ui] of Object.entries(app._envelopeFollowerUIs)) {
+      state.modules.envelopeFollowers[id] = ui.serialize();
+    }
+  }
+
   // Serializar PVC
   if (app._pvcModule && typeof app._pvcModule.serialize === 'function') {
     state.modules.pitchToVoltageConverter = app._pvcModule.serialize();
@@ -316,6 +330,18 @@ export async function applyPatch(patchData, app, deps = {}) {
           knobRefs.retrigger.setState(data.retrigger === 1 ? 'a' : 'b');
         }
       }
+    }
+  }
+
+  // Restaurar slew limiters y envelope followers
+  if (modules.slewLimiters && app._slewLimiterUIs) {
+    for (const [id, data] of Object.entries(modules.slewLimiters)) {
+      app._slewLimiterUIs[id]?.deserialize(data);
+    }
+  }
+  if (modules.envelopeFollowers && app._envelopeFollowerUIs) {
+    for (const [id, data] of Object.entries(modules.envelopeFollowers)) {
+      app._envelopeFollowerUIs[id]?.deserialize(data);
     }
   }
 

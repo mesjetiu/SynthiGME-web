@@ -193,6 +193,18 @@ export default {
     { rowSynth: 91, source: { kind: 'randomCV', output: 'voltage2' } },
 
     // ─────────────────────────────────────────────────────────────────────────
+    // ENVELOPE FOLLOWERS (filas 92-93) y SLEW LIMITERS (filas 94-96)
+    // ─────────────────────────────────────────────────────────────────────────
+    // Serigrafía: «ENVELOPE FOLLOWERS» 1-2 y «SLEW LIMITERS» 1-3, entre el
+    // voltaje aleatorio y los envelope shapers. Placas PC-14 (D100-14 C1)
+    // y PC-06 (D100-06 C1).
+    { rowSynth: 92, source: { kind: 'envelopeFollower', index: 0 } },
+    { rowSynth: 93, source: { kind: 'envelopeFollower', index: 1 } },
+    { rowSynth: 94, source: { kind: 'slewLimiter', index: 0 } },
+    { rowSynth: 95, source: { kind: 'slewLimiter', index: 1 } },
+    { rowSynth: 96, source: { kind: 'slewLimiter', index: 2 } },
+
+    // ─────────────────────────────────────────────────────────────────────────
     // PANEL 1 ENVELOPE SHAPERS (filas 97-99)
     // ─────────────────────────────────────────────────────────────────────────
     // 3 Envelope Shapers (CEM 3310). Salida de voltaje de envolvente (CV).
@@ -415,6 +427,18 @@ export default {
     { colSynth: 51, dest: { kind: 'outputLevelCV', busIndex: 5 } }, // Out 6 Level
     { colSynth: 52, dest: { kind: 'outputLevelCV', busIndex: 6 } }, // Out 7 Level
     { colSynth: 53, dest: { kind: 'outputLevelCV', busIndex: 7 } }, // Out 8 Level
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // SLEW LIMITERS (columnas 54-59)
+    // ─────────────────────────────────────────────────────────────────────────
+    // Serigrafía: «SLEW LIMITERS», con «VOLTAGE INPUT» 1-3 (54-56) y «SLEW
+    // CONTROL» 1-3 (57-59). Nodos I/P y C/V de la placa PC-06 (D100-06 W).
+    { colSynth: 54, dest: { kind: 'slewLimiterInput', index: 0 } },
+    { colSynth: 55, dest: { kind: 'slewLimiterInput', index: 1 } },
+    { colSynth: 56, dest: { kind: 'slewLimiterInput', index: 2 } },
+    { colSynth: 57, dest: { kind: 'slewLimiterControl', index: 0 } },
+    { colSynth: 58, dest: { kind: 'slewLimiterControl', index: 1 } },
+    { colSynth: 59, dest: { kind: 'slewLimiterControl', index: 2 } },
 
     // ─────────────────────────────────────────────────────────────────────────
     // OSCILLOSCOPE (columnas 63-64) - Visualización de señales de control

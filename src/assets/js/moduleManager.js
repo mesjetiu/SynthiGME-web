@@ -98,6 +98,13 @@ export function findModuleById(moduleId, app) {
     if (moduleId === 'lowerKeyboard-module' && app._keyboardModules?.lower) {
       return { type: 'keyboard', ui: app._keyboardModules.lower };
     }
+    // Panel 4: slew limiters y envelope followers (DOM ID: slewLimiter1-module…)
+    if (app._slewLimiterUIs?.[moduleId]) {
+      return { type: 'slewLimiter', ui: app._slewLimiterUIs[moduleId] };
+    }
+    if (app._envelopeFollowerUIs?.[moduleId]) {
+      return { type: 'envelopeFollower', ui: app._envelopeFollowerUIs[moduleId] };
+    }
     // Panel 4 PVC frame (DOM ID: pitchVoltageConverter-module)
     if (moduleId === 'pitchVoltageConverter-module' && app._pvcModule) {
       return { type: 'pitchToVoltageConverter', ui: app._pvcModule };
@@ -201,6 +208,13 @@ export function getModulesForPanel(panelId, app) {
         // PVC (knob en Panel 4, columna 1)
         if (app._pvcModule) {
           modules.push({ type: 'pitchToVoltageConverter', id: 'pvc', ui: app._pvcModule });
+        }
+        // Envelope followers (columna 1) y slew limiters (fila de abajo)
+        for (const [id, ui] of Object.entries(app._envelopeFollowerUIs || {})) {
+          modules.push({ type: 'envelopeFollower', id, ui });
+        }
+        for (const [id, ui] of Object.entries(app._slewLimiterUIs || {})) {
+          modules.push({ type: 'slewLimiter', id, ui });
         }
         break;
       }
@@ -314,6 +328,12 @@ export function resetModule(type, ui, app) {
         break;
       case 'filter':
         ui.deserialize(defaults.filters);
+        break;
+      case 'slewLimiter':
+        ui.deserialize(defaults.slewLimiter);
+        break;
+      case 'envelopeFollower':
+        ui.deserialize(defaults.envelopeFollower);
         break;
       case 'inputAmplifiers':
         ui.deserialize(defaults.inputAmplifiers);
@@ -430,6 +450,14 @@ export async function resetToDefaults(app) {
         }
         app._resetKeyboardKnobs(side);
       }
+    }
+
+    // Resetear slew limiters y envelope followers
+    for (const ui of Object.values(app._slewLimiterUIs || {})) {
+      ui.deserialize(defaults.slewLimiter);
+    }
+    for (const ui of Object.values(app._envelopeFollowerUIs || {})) {
+      ui.deserialize(defaults.envelopeFollower);
     }
 
     // Resetear PVC

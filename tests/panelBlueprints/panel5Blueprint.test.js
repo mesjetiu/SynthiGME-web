@@ -164,8 +164,8 @@ describe('Panel 5 Blueprint - Sources', () => {
 
 describe('Panel 5 Blueprint - Destinations', () => {
 
-  it('tiene 57 destinos en total', () => {
-    assert.strictEqual(blueprint.destinations.length, 57);
+  it('tiene 59 destinos en total', () => {
+    assert.strictEqual(blueprint.destinations.length, 59);
   });
 
   it('tiene 12 oscSync', () => {
@@ -276,7 +276,8 @@ describe('Panel 5 Blueprint - Coherencia', () => {
     const validKinds = new Set(['oscSync', 'outputBus', 'oscilloscope', 'oscPWM',
       'oscFreqCV', 'outputLevelCV', 'filterLPInput', 'filterHPInput', 'reverbInput', 'echoInput',
       'ringModInputA', 'ringModInputB', 'envelopeShaperSignalInput', 'envelopeShaperTriggerInput',
-      'sequencerControl', 'pitchToVoltageConverterInput', 'octaveFilterBankInput']);
+      'sequencerControl', 'pitchToVoltageConverterInput', 'octaveFilterBankInput',
+      'envelopeFollowerInput']);
     for (const d of blueprint.destinations) {
       assert.ok(validKinds.has(d.dest.kind), `Kind inválido: ${d.dest.kind}`);
     }
@@ -305,5 +306,19 @@ describe('Panel 5 Blueprint - Echo A.D.L.', () => {
   it('la entrada del eco es la columna 2, junto a la de la reverb', () => {
     const echo = blueprint.destinations.filter(d => d.dest.kind === 'echoInput');
     assert.deepStrictEqual(echo, [{ colSynth: 2, dest: { kind: 'echoInput', index: 0 } }]);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ENVELOPE FOLLOWERS (serigrafía: «ENVELOPE FOLLOWER» 1 y 2, junto al PVC)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe('Panel 5 Blueprint - Envelope Followers', () => {
+  it('las entradas de los dos followers son las columnas 48 y 49', () => {
+    const ef = blueprint.destinations.filter(d => d.dest.kind === 'envelopeFollowerInput');
+    assert.deepStrictEqual(ef, [
+      { colSynth: 48, dest: { kind: 'envelopeFollowerInput', index: 0 } },
+      { colSynth: 49, dest: { kind: 'envelopeFollowerInput', index: 1 } }
+    ]);
   });
 });

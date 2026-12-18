@@ -411,6 +411,27 @@ export class DormancyManager {
       );
       this._setModuleDormant('pitch-to-voltage-converter', !hasPVCUsage);
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PANEL 4 SLEW LIMITERS (3) y ENVELOPE FOLLOWERS (2)
+    // ─────────────────────────────────────────────────────────────────────────
+    // Activos si tienen cualquier pin: entrada, control o salida.
+    for (let i = 0; i < 3; i++) {
+      const hasSlewUsage = panel6Connections.some(c =>
+        (c.source?.kind === 'slewLimiter' && (c.source?.index ?? 0) === i)
+        || ((c.dest?.kind === 'slewLimiterInput' || c.dest?.kind === 'slewLimiterControl')
+          && (c.dest?.index ?? 0) === i)
+      );
+      this._setModuleDormant(`slew-limiter-${i + 1}`, !hasSlewUsage);
+    }
+    for (let i = 0; i < 2; i++) {
+      const hasFollowerUsage = panel5Connections.some(c =>
+        c.dest?.kind === 'envelopeFollowerInput' && (c.dest?.index ?? 0) === i
+      ) || panel6Connections.some(c =>
+        c.source?.kind === 'envelopeFollower' && (c.source?.index ?? 0) === i
+      );
+      this._setModuleDormant(`envelope-follower-${i + 1}`, !hasFollowerUsage);
+    }
     
     // Mostrar toast consolidado si debug está activo
     this._showConsolidatedToast();
@@ -611,6 +632,16 @@ export class DormancyManager {
     // Pitch to Voltage Converter
     if (moduleId === 'pitch-to-voltage-converter') {
       return this.app._pvcModule ?? null;
+    }
+
+    // Panel 4: slew limiters y envelope followers
+    if (moduleId.startsWith('slew-limiter-')) {
+      const index = parseInt(moduleId.split('-').pop(), 10) - 1;
+      return this.app._slewLimiterModules?.[index] ?? null;
+    }
+    if (moduleId.startsWith('envelope-follower-')) {
+      const index = parseInt(moduleId.split('-').pop(), 10) - 1;
+      return this.app._envelopeFollowerModules?.[index] ?? null;
     }
     
     // Módulos registrados en engine

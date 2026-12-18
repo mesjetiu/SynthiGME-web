@@ -162,8 +162,11 @@ class SlewLimiterProcessor extends AudioWorkletProcessor {
     this._o = o;
     const fs = sampleRate;
 
-    this._target = 0;
-    this._smooth = 0;
+    // El mando arranca donde esté (processorOptions.initialRate), sin rampa:
+    // los mensajes del puerto llegan cuando el audio ya corre
+    const initialRate = Number(opts.initialRate);
+    this._target = Number.isFinite(initialRate) ? Math.max(0, Math.min(10, initialRate)) : 0;
+    this._smooth = this._target;
     this._smoothCoeff = 1 - Math.exp(-1 / (o.knobSmoothingMs / 1000 * fs));
 
     // Factores de la pendiente: dV por muestra = Iabc · k

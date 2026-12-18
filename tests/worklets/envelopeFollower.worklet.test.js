@@ -199,6 +199,13 @@ describe('Envelope Follower — ciclo de vida', () => {
     assert.equal(p.process([[new Float32Array(128)]], o, {}), false);
   });
 
+  it('processorOptions.initialLevel: arranca con el mando en su sitio, sin rampa', () => {
+    const q = new EnvelopeFollowerProcessor({ processorOptions: { initialLevel: 9 } });
+    assert.equal(q._target, 9);
+    assert.equal(q._smooth, 9);
+    assert.equal(new EnvelopeFollowerProcessor({ processorOptions: {} })._target, 5);
+  });
+
   it('ignora valores no numéricos y recorta el mando a 0-10', () => {
     p.port.onmessage({ data: { type: 'setLevel', value: 'x' } });
     assert.equal(p._target, 8);

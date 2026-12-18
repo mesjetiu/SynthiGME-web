@@ -5366,6 +5366,52 @@ matrix.dest.pitchToVoltageConverterInput:
   pt: "PVC Audio In"
   cs: "PVC Audio In"
 
+# Slew Limiters y Envelope Followers (panel 4)
+matrix.source.slewLimiter:
+  en: "Slew Limiter {index}"
+  es: "Slew Limiter {index}"
+  fr: "Slew Limiter {index}"
+  de: "Slew Limiter {index}"
+  it: "Slew Limiter {index}"
+  pt: "Slew Limiter {index}"
+  cs: "Slew Limiter {index}"
+
+matrix.dest.slewLimiterInput:
+  en: "Slew Limiter {index} In"
+  es: "Slew Limiter {index} In"
+  fr: "Slew Limiter {index} In"
+  de: "Slew Limiter {index} In"
+  it: "Slew Limiter {index} In"
+  pt: "Slew Limiter {index} In"
+  cs: "Slew Limiter {index} In"
+
+matrix.dest.slewLimiterControl:
+  en: "Slew Limiter {index} Control"
+  es: "Slew Limiter {index} Control"
+  fr: "Slew Limiter {index} Control"
+  de: "Slew Limiter {index} Control"
+  it: "Slew Limiter {index} Control"
+  pt: "Slew Limiter {index} Control"
+  cs: "Slew Limiter {index} Control"
+
+matrix.source.envelopeFollower:
+  en: "Env. Follower {index}"
+  es: "Env. Follower {index}"
+  fr: "Env. Follower {index}"
+  de: "Env. Follower {index}"
+  it: "Env. Follower {index}"
+  pt: "Env. Follower {index}"
+  cs: "Env. Follower {index}"
+
+matrix.dest.envelopeFollowerInput:
+  en: "Env. Follower {index} In"
+  es: "Env. Follower {index} In"
+  fr: "Env. Follower {index} In"
+  de: "Env. Follower {index} In"
+  it: "Env. Follower {index} In"
+  pt: "Env. Follower {index} In"
+  cs: "Env. Follower {index} In"
+
 # Octave Filter Bank
 matrix.source.octaveFilterBank:
   en: "Oct. Filter Bank"

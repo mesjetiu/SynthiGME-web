@@ -82,6 +82,8 @@ import { RandomCVModule }                from './modules/randomCV.js';
 import { OutputChannelsPanel }           from './modules/outputChannel.js';
 import { SequencerModule }               from './modules/sequencerModule.js';
 import { PitchToVoltageConverterModule } from './modules/pitchToVoltageConverter.js';
+import { SlewLimiterModule }             from './modules/slewLimiter.js';
+import { EnvelopeFollowerModule }        from './modules/envelopeFollower.js';
 
 import { SGME_Oscillator }               from './ui/sgmeOscillator.js';
 import { NoiseGenerator }                from './ui/noiseGenerator.js';
@@ -105,12 +107,14 @@ import { noiseGeneratorOSCSync }         from './osc/oscNoiseGeneratorSync.js';
 import { randomCVOSCSync }               from './osc/oscRandomCVSync.js';
 import { sequencerOSCSync }              from './osc/oscSequencerSync.js';
 import pvcOSCSync                        from './osc/oscPitchToVoltageConverterSync.js';
+import { slewLimiterOSCSync }            from './osc/oscSlewLimiterSync.js';
+import { envelopeFollowerOSCSync }       from './osc/oscEnvelopeFollowerSync.js';
 import { matrixOSCSync }                 from './osc/oscMatrixSync.js';
 
 import {
   joystickConfig, keyboardConfig, noiseConfig, randomVoltageConfig,
   sequencerConfig as sequencerModuleConfig, pitchToVoltageConverterConfig,
-  oscillatorConfig
+  oscillatorConfig, slewLimiterConfig, envelopeFollowerConfig
 } from './configs/index.js';
 
 import { getOscillatorUIDefaults, resolveOscillatorUI, getNoiseUIDefaults, getRandomCVUIDefaults, resolveModuleUI } from './ui/layoutHelpers.js';
@@ -123,6 +127,7 @@ import {
   getKeyboardGateTooltipInfo, getSequencerClockRateTooltipInfo,
   getSequencerVoltageLevelTooltipInfo, getSequencerKeyLevelTooltipInfo,
   getPVCRangeTooltipInfo, showVoltageTooltip, showAudioTooltip,
+  getSlewRateTooltipInfo, getEnvelopeFollowerRangeTooltipInfo,
   formatGain, formatVoltage
 } from './utils/tooltipUtils.js';
 
@@ -2346,6 +2351,75 @@ export function buildPanel4(app) {
     const vernierKnobSize = toNum(knobUI.vernierKnobSize, 55);
     const ROTARY_SWITCH_SIZE = 32;   // cuerpo del selector (.rotary-switch__svg-container)
 
+    // ── Módulos de audio de los envelope followers y los slew limiters ──
+    // Sus mandos (Range y Slew Rate) son la fuente de verdad: patch, OSC y
+    // reinicio les ponen el valor y su onChange mueve el módulo.
+    app._envelopeFollowerModules = [0, 1].map(i => new EnvelopeFollowerModule(
+      app.engine, `panel4-envelope-follower-${i + 1}`, i
+    ));
+    app._slewLimiterModules = [0, 1, 2].map(i => new SlewLimiterModule(
+      app.engine, `panel4-slew-${i + 1}`, i
+    ));
+    app._envelopeFollowerUIs = {};
+    app._slewLimiterUIs = {};
+
+    const wiredPanel4Knobs = {};
+    for (let i = 0; i < 2; i++) {
+      wiredPanel4Knobs[`envelopeFollower${i + 1}`] = {
+        index: i, key: 'level', setter: 'setLevel',
+        cfg: envelopeFollowerConfig.knobs.level,
+        module: app._envelopeFollowerModules[i],
+        osc: envelopeFollowerOSCSync,
+        uis: app._envelopeFollowerUIs,
+        tooltip: getEnvelopeFollowerRangeTooltipInfo()
+      };
+    }
+    for (let i = 0; i < 3; i++) {
+      wiredPanel4Knobs[`slewLimiter${i + 1}`] = {
+        index: i, key: 'rate', setter: 'setRate',
+        cfg: slewLimiterConfig.knobs.rate,
+        module: app._slewLimiterModules[i],
+        osc: slewLimiterOSCSync,
+        uis: app._slewLimiterUIs,
+        tooltip: getSlewRateTooltipInfo()
+      };
+    }
+
+    // ── Helper: mando de un módulo con audio (el resto sigue de adorno) ──
+    const createWiredPanel4Knob = (knobDef, moduleId, w) => {
+      const { cfg, module, osc, key, index } = w;
+      const knob = createKnob({
+        size: '',
+        showValue: false,
+        centerColor: COLOR_MAP[knobDef.color] || '',
+        min: cfg.min,
+        max: cfg.max,
+        initial: cfg.initial,
+        scaleMin: cfg.min,
+        scaleMax: cfg.max,
+        pixelsForFullRange: cfg.pixelsForFullRange,
+        getTooltipInfo: w.tooltip,
+        tooltipLabel: knobDef.name,
+        onChange: (value) => {
+          module[w.setter](value);
+          if (!osc.shouldIgnoreOSC()) {
+            osc.sendChange(index + 1, key, value);
+          }
+        }
+      });
+      knob.wrapper.dataset.knob = key;
+      const knobInstance = knob.knobInstance;
+      w.uis[`${moduleId}-module`] = {
+        knobs: { [key]: knobInstance },
+        module,
+        serialize: () => ({ [key]: knobInstance.getValue() }),
+        deserialize: (data) => {
+          if (data && typeof data[key] === 'number') knobInstance.setValue(data[key]);
+        }
+      };
+      return knob;
+    };
+
     // ── Columna 1: PVC + Envelope Followers (3 módulos apilados) ────────
     for (const subId of ['pitchVoltageConverter', 'envelopeFollower1', 'envelopeFollower2']) {
       const subDef = layout[subId];
@@ -2355,6 +2429,9 @@ export function buildPanel4(app) {
         className: `panel4-placeholder panel4-${subId}`
       });
       const el = frame.createElement();
+      if (subId.startsWith('envelopeFollower')) {
+        el.dataset.moduleName = `Envelope Follower ${subId.slice(-1)}`;
+      }
       applyBox(el, boxOf(subId));
 
       // Crear knobs del submódulo
@@ -2370,7 +2447,8 @@ export function buildPanel4(app) {
             app._pvcVernierInstance = knobInstance;
           }
         } else {
-          const knob = createPanel4Knob(knobDef);
+          const wired = wiredPanel4Knobs[subId];
+          const knob = wired ? createWiredPanel4Knob(knobDef, subId, wired) : createPanel4Knob(knobDef);
           const stdSize = toNum(knobUI.standardKnobSize, 45);
           knob.knobEl.style.width = `${stdSize}px`;
           knob.knobEl.style.height = `${stdSize}px`;
@@ -2763,12 +2841,16 @@ export function buildPanel4(app) {
         className: `panel4-placeholder panel4-${modId}`
       });
       const el = frame.createElement();
+      if (modId.startsWith('slewLimiter')) {
+        el.dataset.moduleName = `Slew Limiter ${modId.slice(-1)}`;
+      }
       applyBox(el, boxOf(modId));
 
       const knobsContainer = createControlsLayer('panel4-controls');
 
       for (const knobDef of modDef.knobs) {
-        const knob = createPanel4Knob(knobDef);
+        const wired = wiredPanel4Knobs[modId];
+        const knob = wired ? createWiredPanel4Knob(knobDef, modId, wired) : createPanel4Knob(knobDef);
         const stdSize = toNum(knobUI.standardKnobSize, 45);
         knob.knobEl.style.width = `${stdSize}px`;
         knob.knobEl.style.height = `${stdSize}px`;

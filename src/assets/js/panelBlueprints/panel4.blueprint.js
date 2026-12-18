@@ -3,7 +3,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Este archivo define la ESTRUCTURA VISUAL del Panel 4 del Synthi 100.
-// Todos los módulos son placeholders con knobs pero sin funcionalidad de audio.
+// Funcionan los voltímetros, el PVC, los dos teclados, el secuenciador, los
+// dos envelope followers y los tres slew limiters; el inversor y Option 1
+// son, por ahora, solo los mandos dibujados.
 //
 // ─────────────────────────────────────────────────────────────────────────────
 // SEPARACIÓN BLUEPRINT vs CONFIG
@@ -421,10 +423,12 @@ export default {
   // ─────────────────────────────────────────────────────────────────────────
   //
   // Las conexiones de los módulos del Panel 4 a las matrices de audio y
-  // control se declararán en los blueprints de cada matriz cuando se
-  // implementen los módulos funcionales:
+  // control se declaran en los blueprints de cada matriz:
   //
-  //   - panel5.audio.blueprint.js
-  //   - panel6.control.blueprint.js
+  //   - panel5.audio.blueprint.js: entradas de los envelope followers
+  //     (columnas 48-49) y del PVC (50)
+  //   - panel6.control.blueprint.js: salidas de los followers (filas 92-93)
+  //     y de los slews (94-96); VOLTAGE I/P de los slews (columnas 54-56) y
+  //     SLEW CONTROL (57-59)
   //
 };

@@ -258,3 +258,29 @@ describe('Panel 6 Blueprint - Echo A.D.L.', () => {
     assert.deepStrictEqual(echo, [[2, 'echoMixCV'], [3, 'echoDelayCV']]);
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SLEW LIMITERS Y ENVELOPE FOLLOWERS (serigrafía del panel 6)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe('Panel 6 Blueprint - Slew Limiters y Envelope Followers', () => {
+  it('salidas: followers en las filas 92-93 y slews en las 94-96', () => {
+    const rows = panel6Blueprint.sources
+      .filter(s => s.source.kind === 'envelopeFollower' || s.source.kind === 'slewLimiter')
+      .map(s => [s.rowSynth, s.source.kind, s.source.index]);
+    assert.deepStrictEqual(rows, [
+      [92, 'envelopeFollower', 0], [93, 'envelopeFollower', 1],
+      [94, 'slewLimiter', 0], [95, 'slewLimiter', 1], [96, 'slewLimiter', 2]
+    ]);
+  });
+
+  it('VOLTAGE I/P de los slews en las columnas 54-56 y SLEW CONTROL en las 57-59', () => {
+    const cols = panel6Blueprint.destinations
+      .filter(d => d.dest.kind === 'slewLimiterInput' || d.dest.kind === 'slewLimiterControl')
+      .map(d => [d.colSynth, d.dest.kind, d.dest.index]);
+    assert.deepStrictEqual(cols, [
+      [54, 'slewLimiterInput', 0], [55, 'slewLimiterInput', 1], [56, 'slewLimiterInput', 2],
+      [57, 'slewLimiterControl', 0], [58, 'slewLimiterControl', 1], [59, 'slewLimiterControl', 2]
+    ]);
+  });
+});

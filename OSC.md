@@ -345,8 +345,19 @@ Módulo único (sin índice).
 ### 11. Limitadores de Slew (`/slew/{1-3}/...`)
 
 ```
-/slew/{n}/rate          # 0 - 10
+/slew/{n}/rate          # 0 - 10 (0 = lo más rápido, ~92 V/s; pasado ~9,5 la salida se congela)
 ```
+
+Mando «Slew Rate» del panel 4 (plano D100-06). La pendiente baja lineal con el
+mando; el CV de la columna SLEW CONTROL suma: positivo frena, negativo acelera.
+
+**Routing en matrices:**
+
+| Matriz | Función | Fila/Columna |
+|--------|---------|--------------|
+| Panel 6 (Control) | VOLTAGE I/P (entrada) | Cols 54, 55, 56 |
+| Panel 6 (Control) | SLEW CONTROL (CV de la pendiente) | Cols 57, 58, 59 |
+| Panel 6 (Control) | VOLTAGE O/P (salida) | Filas 94, 95, 96 |
 
 **Ejemplo:** `/SynthiGME/slew/1/rate 4.5`
 
@@ -543,6 +554,27 @@ El dial Range usa una curva piecewise de 3 segmentos:
 | Panel 6 (Control) | Salida CV (1V/Oct) | Fila 121 |
 
 **Ejemplo OSC:** `/SynthiGME/pvc/range 5.0`
+
+---
+
+### 22. Envelope Followers (`/follower/{1-2}/...`)
+
+Seguidores de envolvente (plano D100-14): rectificador logarítmico de diodos
+seguido de un diferencial con dos polos (~33 y ~41 Hz). Salida en voltaje de
+control, ~0,9 V por cada 6 dB de la entrada.
+
+```
+/follower/{n}/range     # 0 - 10 (0 invierte, 5 anula la salida, 10 salida plena)
+```
+
+**Routing en matrices:**
+
+| Matriz | Función | Fila/Columna |
+|--------|---------|--------------|
+| Panel 5 (Audio) | Entrada | Cols 48, 49 |
+| Panel 6 (Control) | Salida CV | Filas 92, 93 |
+
+**Ejemplo OSC:** `/SynthiGME/follower/1/range 8.0`
 
 ---
 

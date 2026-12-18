@@ -194,6 +194,14 @@ describe('Slew Limiter — ciclo de vida', () => {
     assert.equal(p.process([[new Float32Array(128)]], o, { slewCV: [0] }), false);
   });
 
+  it('processorOptions.initialRate: arranca con el mando en su sitio, sin rampa', () => {
+    const q = new SlewLimiterProcessor({ processorOptions: { initialRate: 7 } });
+    assert.equal(q._target, 7);
+    assert.equal(q._smooth, 7);
+    assert.equal(new SlewLimiterProcessor({ processorOptions: {} })._target, 0);
+    assert.equal(new SlewLimiterProcessor({ processorOptions: { initialRate: 30 } })._target, 10);
+  });
+
   it('ignora valores no numéricos y recorta el mando a 0-10', () => {
     p.port.onmessage({ data: { type: 'setRate', value: 'x' } });
     assert.equal(p._target, 3);

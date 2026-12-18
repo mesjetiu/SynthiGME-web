@@ -79,6 +79,8 @@ function buildMinimalApp() {
     _panel1RingModUIs: { 'ring-1': mockUI({ level: 0.5 }) },
     _keyboardModules:  { left: mockUI({ pitchSpread: 5 }), right: mockUI({ pitchSpread: 3 }) },
     _pvcModule:        mockUI({ range: 2 }),
+    _slewLimiterUIs:   { 'slewLimiter2-module': mockUI({ rate: 3 }) },
+    _envelopeFollowerUIs: { 'envelopeFollower1-module': mockUI({ level: 8 }) },
     _outputFadersModule: mockUI({ faders: [0.8] }),
     _inputAmplifierUIs: { 'inp-1': mockUI({ gain: 1.0 }) },
     largeMatrixAudio:  mockUI({ pins: [] }),
@@ -484,5 +486,35 @@ describe('applyPatch — pvcModule y outputFaders', () => {
       { sessionManager: sm }
     );
     assert.deepEqual(app._outputFadersModule._deserialized, { faders: [0.5, 0.5] });
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Slew limiters y envelope followers (panel 4)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('slew limiters y envelope followers', () => {
+  it('se guardan por el id de su marco', () => {
+    const state = serializeCurrentState(buildMinimalApp());
+    assert.deepEqual(state.modules.slewLimiters, { 'slewLimiter2-module': { rate: 3 } });
+    assert.deepEqual(state.modules.envelopeFollowers, { 'envelopeFollower1-module': { level: 8 } });
+  });
+
+  it('se restauran en su marco; un id desconocido no rompe nada', async () => {
+    const app = buildMinimalApp();
+    await applyPatch({
+      modules: {
+        slewLimiters: { 'slewLimiter2-module': { rate: 9 }, 'slewLimiter7-module': { rate: 1 } },
+        envelopeFollowers: { 'envelopeFollower1-module': { level: 2 } }
+      }
+    }, app, { sessionManager: mockSessionManager() });
+    assert.deepEqual(app._slewLimiterUIs['slewLimiter2-module']._deserialized, { rate: 9 });
+    assert.deepEqual(app._envelopeFollowerUIs['envelopeFollower1-module']._deserialized, { level: 2 });
+  });
+
+  it('un patch antiguo, sin ellos, no los toca', async () => {
+    const app = buildMinimalApp();
+    await applyPatch({ modules: {} }, app, { sessionManager: mockSessionManager() });
+    assert.equal(app._slewLimiterUIs['slewLimiter2-module']._deserialized, null);
   });
 });

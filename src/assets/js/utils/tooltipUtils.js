@@ -1065,6 +1065,88 @@ export function getPVCRangeTooltipInfo() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// SLEW LIMITER (plano D100-06; cuentas de slewLimiter.worklet.js)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const SLEW_PLANO = {
+  potV: 12,               // mando entre 0 V y +12 V
+  abcOhm: 1.2e6,          // R7
+  abcOffsetV: 11.4,       // pata 5 del 3080 a un diodo sobre −12 V
+  integratorF: 1e-7,      // C2 0,1 µF
+  otaInputDivider: 1 / 101,
+  thermalV: 0.02585,
+  opampMinV: -11.9,
+  opampMaxV: 10.5
+};
+
+/**
+ * Pendiente de subida (V/s) del slew limiter para un dial, sin CV.
+ * @param {number} dial - 0 a 10
+ * @returns {number}
+ */
+export function slewRateForDial(dial) {
+  const p = SLEW_PLANO;
+  const wiper = p.potV * clamp(dial, 0, 10) / 10;
+  const ic5 = clamp(-wiper, p.opampMinV, p.opampMaxV);
+  const iabc = Math.max(0, ic5 + p.abcOffsetV) / p.abcOhm;
+  const k = Math.tanh(p.opampMaxV * p.otaInputDivider / (2 * p.thermalV));
+  return iabc * k / p.integratorF;
+}
+
+/**
+ * Tooltip del Slew Rate: pendiente máxima y lo que tarda en subir 1 V; pasado
+ * ~9,5 el OTA no da corriente y la salida se queda donde estaba.
+ * @returns {function(number, number): string|null}
+ */
+export function getSlewRateTooltipInfo() {
+  return (_value, scaleValue) => {
+    const parts = [];
+    const rate = slewRateForDial(scaleValue);
+    if (showAudioTooltip()) {
+      if (rate <= 0) {
+        parts.push('hold');
+      } else {
+        parts.push(`${rate >= 10 ? rate.toFixed(0) : rate.toFixed(1)} V/s`);
+        const ms = 1000 / rate;
+        parts.push(`1 V: ${ms >= 100 ? (ms / 1000).toFixed(2) + ' s' : ms.toFixed(0) + ' ms'}`);
+      }
+    }
+    if (showVoltageTooltip()) {
+      const wiper = SLEW_PLANO.potV * clamp(scaleValue, 0, 10) / 10;
+      parts.push(`+${wiper.toFixed(1)} V`);
+    }
+    return parts.length > 0 ? parts.join(' · ') : null;
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENVELOPE FOLLOWER (plano D100-14)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Factor del mando Range: el cursor reparte entre la salida de A2 y su
+ * inversa, así que va de −1 (a 0) a +1 (a 10) pasando por 0 en el centro.
+ * @param {number} dial - 0 a 10
+ * @returns {number}
+ */
+export function envelopeFollowerFactorForDial(dial) {
+  return 2 * clamp(dial, 0, 10) / 10 - 1;
+}
+
+/**
+ * Tooltip del Range del envelope follower: factor de la salida.
+ * @returns {function(number, number): string|null}
+ */
+export function getEnvelopeFollowerRangeTooltipInfo() {
+  return (_value, scaleValue) => {
+    if (!showVoltageTooltip() && !showAudioTooltip()) return null;
+    const f = envelopeFollowerFactorForDial(scaleValue);
+    if (Math.abs(f) < 0.005) return '×0';
+    return `×${f > 0 ? '+' : '−'}${Math.abs(f).toFixed(2)}`;
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // OCTAVE FILTER BANK
 // ─────────────────────────────────────────────────────────────────────────────
 

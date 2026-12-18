@@ -201,8 +201,11 @@ class EnvelopeFollowerProcessor extends AudioWorkletProcessor {
     this._invIs = 1 / o.diodeIs;
     this._gainIn = DIGITAL_TO_VOLTAGE / o.inputOhm;
 
-    this._target = 5;
-    this._smooth = 5;
+    // El mando arranca donde esté (processorOptions.initialLevel), sin rampa:
+    // los mensajes del puerto llegan cuando el audio ya corre
+    const initialLevel = Number(opts.initialLevel);
+    this._target = Number.isFinite(initialLevel) ? Math.max(0, Math.min(10, initialLevel)) : 5;
+    this._smooth = this._target;
     this._smoothCoeff = 1 - Math.exp(-1 / (o.knobSmoothingMs / 1000 * fs));
 
     this._resetState();

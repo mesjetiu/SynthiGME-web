@@ -282,3 +282,36 @@ describe('resetToDefaults', () => {
     assert.ok(deserialized.length >= 2, 'deserialize llamado para cada oscilador');
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Panel 4: slew limiters y envelope followers
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('slew limiters y envelope followers del panel 4', () => {
+  const slew2 = mockUI({ knobs: { rate: {} } });
+  const ef1 = mockUI({ knobs: { level: {} } });
+  const app = () => buildMockApp({
+    _slewLimiterUIs: { 'slewLimiter2-module': slew2 },
+    _envelopeFollowerUIs: { 'envelopeFollower1-module': ef1 }
+  });
+
+  it('findModuleById los encuentra por el id de su marco', () => {
+    assert.deepEqual(findModuleById('slewLimiter2-module', app()), { type: 'slewLimiter', ui: slew2 });
+    assert.deepEqual(findModuleById('envelopeFollower1-module', app()), { type: 'envelopeFollower', ui: ef1 });
+  });
+
+  it('entran en el reinicio del panel 4', () => {
+    const types = getModulesForPanel('panel-4', app()).map(m => m.type);
+    assert.ok(types.includes('slewLimiter'));
+    assert.ok(types.includes('envelopeFollower'));
+  });
+
+  it('resetModule les pone sus valores por defecto', () => {
+    const got = [];
+    const ui = { deserialize: (v) => got.push(v) };
+    const a = buildMockApp({ _defaultValues: { slewLimiter: { rate: 0 }, envelopeFollower: { level: 5 } } });
+    resetModule('slewLimiter', ui, a);
+    resetModule('envelopeFollower', ui, a);
+    assert.deepEqual(got, [{ rate: 0 }, { level: 5 }]);
+  });
+});

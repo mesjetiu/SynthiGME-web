@@ -303,6 +303,15 @@ export const MODULE_PARAMETERS = {
     }
   },
 
+  // Envelope followers (2 instancias; mando «Range» del panel 4)
+  follower: {
+    indexed: true,
+    count: 2,
+    parameters: {
+      range: { type: 'float', min: 0, max: 10 }
+    }
+  },
+
   // Pitch to Voltage Converter (único)
   pvc: {
     indexed: false,

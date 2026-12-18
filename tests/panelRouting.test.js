@@ -381,3 +381,81 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
     assert.equal(again._isDormant, true);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Slew limiters y envelope followers (panel 4) en las matrices
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Slew limiters y envelope followers en las matrices', async () => {
+  const { createMockAudioContext, createMockGainNode } = await import('./mocks/audioContext.mock.js');
+
+  function fakeModule() {
+    return {
+      isStarted: false,
+      start() { this.isStarted = true; },
+      _in: createMockGainNode(),
+      _out: createMockGainNode(),
+      _cv: { value: 0 },
+      getInputNode() { return this._in; },
+      getOutputNode() { return this._out; },
+      getSlewCVParam() { return this._cv; }
+    };
+  }
+
+  /** Lo que acaba conectado al destino: el gain del pin. */
+  function reachedBy(ctx, destination) {
+    return ctx._createdNodes.gain.some(g => g._connections.some(c => c.destination === destination));
+  }
+
+  function routedApp(panel6Source, panel6Dest, panel5Dest) {
+    const ctx = createMockAudioContext();
+    const app = buildMockApp({
+      engine: { dspEnabled: true, audioCtx: ctx, start: () => {}, ensureWorkletReady: async () => {} },
+      ensureAudio: () => {},
+      _getPanel6PinGain: () => 1,
+      _getPanel5PinGain: () => 1,
+      _slewLimiterModules: [fakeModule(), fakeModule(), fakeModule()],
+      _envelopeFollowerModules: [fakeModule(), fakeModule()],
+      _panel6Routing: { connections: {}, sourceMap: new Map([[0, panel6Source]]), destMap: new Map([[0, panel6Dest]]) }
+    });
+    if (panel5Dest) {
+      app._panel1EchoModule = fakeModule();
+      app._panel3Routing = { connections: {}, sourceMap: new Map([[0, { kind: 'echo', index: 0 }]]), destMap: new Map([[0, panel5Dest]]) };
+    }
+    return { app, ctx };
+  }
+
+  it('slew 2 → SLEW CONTROL del slew 3: arranca los dos y llega al AudioParam', async () => {
+    const { app, ctx } = routedApp(
+      { kind: 'slewLimiter', index: 1 },
+      { kind: 'slewLimiterControl', index: 2 }
+    );
+    assert.equal(await handlePanel6ControlToggle(0, 0, true, 'GREY', app), true);
+    const [, s2, s3] = app._slewLimiterModules;
+    assert.ok(s2.isStarted && s3.isStarted);
+    assert.ok(s2._out._connections.length > 0, 'sale de la salida del slew 2');
+    assert.ok(reachedBy(ctx, s3._cv), 'llega al slewCV del slew 3');
+    assert.ok(!reachedBy(ctx, s3._in));
+  });
+
+  it('follower 1 → VOLTAGE I/P del slew 1', async () => {
+    const { app, ctx } = routedApp(
+      { kind: 'envelopeFollower', index: 0 },
+      { kind: 'slewLimiterInput', index: 0 }
+    );
+    assert.equal(await handlePanel6ControlToggle(0, 0, true, 'GREY', app), true);
+    assert.ok(app._envelopeFollowerModules[0]._out._connections.length > 0);
+    assert.ok(reachedBy(ctx, app._slewLimiterModules[0]._in));
+  });
+
+  it('panel 5: audio → entrada del follower 2', async () => {
+    const { app, ctx } = routedApp(
+      { kind: 'slewLimiter', index: 0 }, { kind: 'slewLimiterInput', index: 0 },
+      { kind: 'envelopeFollowerInput', index: 1 }
+    );
+    assert.equal(await handlePanel5AudioToggle(0, 0, true, 'GREY', app), true);
+    const [f1, f2] = app._envelopeFollowerModules;
+    assert.ok(f2.isStarted && !f1.isStarted);
+    assert.ok(reachedBy(ctx, f2._in), 'llega a la entrada del follower 2');
+  });
+});

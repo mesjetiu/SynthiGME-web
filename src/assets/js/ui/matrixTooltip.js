@@ -139,6 +139,12 @@ export function getLabelForSource(source) {
 
     case 'pitchToVoltageConverter':
       return t('matrix.source.pitchToVoltageConverter');
+
+    case 'slewLimiter':
+      return t('matrix.source.slewLimiter', { index: (source.index ?? 0) + 1 });
+
+    case 'envelopeFollower':
+      return t('matrix.source.envelopeFollower', { index: (source.index ?? 0) + 1 });
     
     default:
       return null;
@@ -253,6 +259,15 @@ export function getLabelForDest(dest) {
 
     case 'pitchToVoltageConverterInput':
       return t('matrix.dest.pitchToVoltageConverterInput');
+
+    case 'slewLimiterInput':
+      return t('matrix.dest.slewLimiterInput', { index: (dest.index ?? 0) + 1 });
+
+    case 'slewLimiterControl':
+      return t('matrix.dest.slewLimiterControl', { index: (dest.index ?? 0) + 1 });
+
+    case 'envelopeFollowerInput':
+      return t('matrix.dest.envelopeFollowerInput', { index: (dest.index ?? 0) + 1 });
 
     case 'octaveFilterBankInput':
       return t('matrix.dest.octaveFilterBankInput');

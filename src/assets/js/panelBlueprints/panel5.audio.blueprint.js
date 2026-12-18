@@ -358,6 +358,13 @@ export default {
     { colSynth: 50, dest: { kind: 'pitchToVoltageConverterInput' } },
 
     // ─────────────────────────────────────────────────────────────────────────
+    // ENVELOPE FOLLOWER INPUTS (columnas 48-49, «ENVELOPE FOLLOWER» 1 y 2)
+    // ─────────────────────────────────────────────────────────────────────────
+    // Placa PC-14 (D100-14 C1): SIGNAL INPUT de cada seguidor de envolvente.
+    { colSynth: 48, dest: { kind: 'envelopeFollowerInput', index: 0 } },
+    { colSynth: 49, dest: { kind: 'envelopeFollowerInput', index: 1 } },
+
+    // ─────────────────────────────────────────────────────────────────────────
     // SEQUENCER CONTROL INPUTS (columnas 51-55)
     // ─────────────────────────────────────────────────────────────────────────
     // Entradas de control externo al secuenciador via señales de audio.

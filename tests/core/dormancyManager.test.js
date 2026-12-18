@@ -123,6 +123,8 @@ function createMockApp() {
     [19, { kind: 'filterHPInput', index: 1 }],
     [20, { kind: 'filterHPInput', index: 2 }],
     [21, { kind: 'filterHPInput', index: 3 }],
+    [48, { kind: 'envelopeFollowerInput', index: 0 }],
+    [49, { kind: 'envelopeFollowerInput', index: 1 }],
     [36, { kind: 'outputBus', bus: 1 }],
     [37, { kind: 'outputBus', bus: 2 }],
     [38, { kind: 'outputBus', bus: 3 }],
@@ -155,7 +157,12 @@ function createMockApp() {
     [112, { kind: 'joystick', side: 'left', axis: 'y' }],
     [113, { kind: 'joystick', side: 'right', axis: 'x' }],
     [114, { kind: 'joystick', side: 'right', axis: 'y' }],
-    [115, { kind: 'pitchToVoltageConverter', output: 'pitch' }]
+    [115, { kind: 'pitchToVoltageConverter', output: 'pitch' }],
+    [116, { kind: 'envelopeFollower', index: 0 }],
+    [117, { kind: 'envelopeFollower', index: 1 }],
+    [118, { kind: 'slewLimiter', index: 0 }],
+    [119, { kind: 'slewLimiter', index: 1 }],
+    [120, { kind: 'slewLimiter', index: 2 }]
   ]);
 
   const panel6DestMap = new Map([
@@ -180,7 +187,13 @@ function createMockApp() {
     [57, { kind: 'oscilloscope', channel: 'Y' }],
     [60, { kind: 'sequencerInput', inputType: 'voltageACE' }],
     [61, { kind: 'sequencerInput', inputType: 'voltageBDF' }],
-    [62, { kind: 'sequencerInput', inputType: 'key' }]
+    [62, { kind: 'sequencerInput', inputType: 'key' }],
+    [63, { kind: 'slewLimiterInput', index: 0 }],
+    [64, { kind: 'slewLimiterInput', index: 1 }],
+    [65, { kind: 'slewLimiterInput', index: 2 }],
+    [66, { kind: 'slewLimiterControl', index: 0 }],
+    [67, { kind: 'slewLimiterControl', index: 1 }],
+    [68, { kind: 'slewLimiterControl', index: 2 }]
   ]);
 
   const octaveFilterBank = createMockModule('panel2-octave-filter-bank');
@@ -205,6 +218,8 @@ function createMockApp() {
     },
     _panel1ReverbModule: createMockModule('spring-reverb'),
     _panel1EchoModule: createMockModule('echo-adl'),
+    _slewLimiterModules: [createMockModule('slew-limiter-1'), createMockModule('slew-limiter-2'), createMockModule('slew-limiter-3')],
+    _envelopeFollowerModules: [createMockModule('envelope-follower-1'), createMockModule('envelope-follower-2')],
     _panel1RingModModules: [createMockModule('ring-mod-1'), createMockModule('ring-mod-2'), createMockModule('ring-mod-3')],
     _joystickModules: { left: createMockModule('joystick-left'), right: createMockModule('joystick-right') },
     _sequencerModule: createMockModule('sequencer'),
@@ -229,8 +244,8 @@ function activeModules(manager) {
 
 /** Módulos con estado registrado: 3 osc + 2 noise + RCV + 2 teclados + 8 filtros
  *  + reverb + eco + OFB + 3 ring mod + input amps + scope + 8 salidas + 2 joysticks
- *  + sequencer + PVC. */
-const TOTAL_TRACKED = 36;
+ *  + sequencer + PVC + 3 slew limiters + 2 envelope followers. */
+const TOTAL_TRACKED = 41;
 
 function freshManager() {
   localStorage.clear();
@@ -357,6 +372,12 @@ describe('DormancyManager — qué conexión despierta a cada módulo', () => {
     ['echo-adl', 5, '24:9', 'entrada del eco'],
     ['echo-adl', 6, '89:32', 'CV de mix del eco'],
     ['echo-adl', 6, '90:33', 'CV de delay del eco'],
+    ['slew-limiter-1', 6, '118:30', 'salida del slew 1'],
+    ['slew-limiter-3', 6, '120:30', 'salida del slew 3'],
+    ['slew-limiter-2', 6, '89:64', 'entrada del slew 2'],
+    ['slew-limiter-3', 6, '90:68', 'SLEW CONTROL del slew 3'],
+    ['envelope-follower-1', 5, '24:48', 'entrada del follower 1'],
+    ['envelope-follower-2', 6, '117:30', 'salida del follower 2'],
     ['panel2-octave-filter-bank', 5, '61:36', 'salida del OFB'],
     ['panel2-octave-filter-bank', 5, '24:11', 'entrada del OFB'],
     ['ring-mod-1', 5, '62:36', 'salida del ring mod 1'],
@@ -620,6 +641,9 @@ describe('DormancyManager — _findModule', () => {
       'filter-hp-2': app._panel1FilterModules.fhp2,
       'spring-reverb': app._panel1ReverbModule,
       'echo-adl': app._panel1EchoModule,
+      'slew-limiter-1': app._slewLimiterModules[0],
+      'slew-limiter-3': app._slewLimiterModules[2],
+      'envelope-follower-2': app._envelopeFollowerModules[1],
       'ring-mod-1': app._panel1RingModModules[0],
       'ring-mod-3': app._panel1RingModModules[2],
       'oscilloscope': app.oscilloscope,
@@ -654,6 +678,8 @@ describe('DormancyManager — _findModule', () => {
     assert.equal(manager._findModule('output-channel-1'), undefined);
     assert.equal(manager._findModule('spring-reverb'), null);
     assert.equal(manager._findModule('echo-adl'), null);
+    assert.equal(manager._findModule('slew-limiter-1'), null);
+    assert.equal(manager._findModule('envelope-follower-1'), null);
     assert.equal(manager._findModule('panel2-octave-filter-bank'), null);
   });
 });

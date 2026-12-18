@@ -1017,6 +1017,12 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
         pvcModule.start();
       }
       destNode = pvcModule?.getInputNode?.('audio') ?? null;
+    } else if (dest.kind === 'envelopeFollowerInput') {
+      const efModule = app._envelopeFollowerModules?.[dest.index ?? 0];
+      if (efModule && !efModule.isStarted) {
+        efModule.start();
+      }
+      destNode = efModule?.getInputNode?.() ?? null;
     } else if (dest.kind === 'octaveFilterBankInput') {
       const ofbModule = app.octaveFilterBank;
       if (ofbModule && !ofbModule.isStarted) {
@@ -1288,6 +1294,24 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
         log.warn(` PVC output not available for: ${source.output}`);
         return false;
       }
+    } else if (source.kind === 'slewLimiter' || source.kind === 'envelopeFollower') {
+      // Fuente: Slew Limiter (PC-06) o Envelope Follower (PC-14) del panel 4
+      const modules = source.kind === 'slewLimiter'
+        ? app._slewLimiterModules
+        : app._envelopeFollowerModules;
+      const module = modules?.[source.index ?? 0];
+      if (!module) {
+        log.warn(` ${source.kind} module not initialized, index:`, source.index);
+        return false;
+      }
+      if (!module.isStarted) {
+        module.start();
+      }
+      outNode = module.getOutputNode();
+      if (!outNode) {
+        log.warn(` ${source.kind} ${source.index} output not available`);
+        return false;
+      }
     }
 
     if (!outNode) {
@@ -1405,6 +1429,15 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
       destNode = dest.kind === 'echoMixCV'
         ? echoModule?.getMixCVParam?.() ?? null
         : echoModule?.getDelayCVParam?.() ?? null;
+    } else if (dest.kind === 'slewLimiterInput' || dest.kind === 'slewLimiterControl') {
+      // Destino: VOLTAGE INPUT o SLEW CONTROL de un Slew Limiter (panel 4)
+      const slModule = app._slewLimiterModules?.[dest.index ?? 0];
+      if (slModule && !slModule.isStarted) {
+        slModule.start();
+      }
+      destNode = dest.kind === 'slewLimiterInput'
+        ? slModule?.getInputNode?.() ?? null
+        : slModule?.getSlewCVParam?.() ?? null;
     } else if (dest.kind === 'envelopeShaperKeyCV') {
       // Destino: KEY/Gate del Envelope Shaper (Panel 6)
       const esIndex = dest.index ?? 0;

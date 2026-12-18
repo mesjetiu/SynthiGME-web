@@ -152,6 +152,7 @@ import { triggerEasterEgg, initEasterEggTrigger } from './ui/easterEgg.js';
 import { initPortraitBlocker } from './ui/portraitBlocker.js';
 import { initPipManager, restorePipState, clearRememberedPipConfigs } from './ui/pipManager.js';
 import { initMuebleView } from './ui/muebleView.js';
+import { contadorPedido, iniciarContadorVista } from './ui/contadorVista.js';
 import { initKeyboardWindow } from './ui/keyboardWindow.js';
 import { initPanelNotes } from './ui/panelNotes.js';
 import { initElectronMenuBridge } from './ui/electronMenuBridge.js';
@@ -1936,6 +1937,8 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     // Inicializar navegación del viewport
     initViewportNavigation();
+    // Contador de fotogramas para medir en un móvil de verdad (?contador=1)
+    if (contadorPedido()) iniciarContadorVista();
     
     // Inicializar sistema PiP (paneles flotantes)
     initPipManager();

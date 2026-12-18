@@ -125,15 +125,16 @@ Queda abierto lo que se apuntaba aquí: que el «equipo externo» pueda ser
 también un `AudioWorklet` del usuario u otra pestaña. Es el punto por donde la
 máquina histórica se abre a lo que hoy se puede hacer.
 
-### 1.6 El frecuencímetro
+### 1.6 ~~El frecuencímetro~~ — hecho (18-dic-2026)
 
-Placeholder, y además oculto (`visible: false`). No es un módulo de EMS: el
-manual técnico (sección 17) dice «this meter uses a **commercial unit** with
-minor changes», y el folleto de 1971 lo identifica como un **Dawe 3000 AR/6**
-(reloj de cristal de 100 kHz ±0,002 %, 0–1 MHz, tiempo de puerta de 1 ms a 10 s).
-La entrada va por un convertidor lineal/TTL (planos D100-23W y D100-18C).
-
-De todos los que faltan, es el que menos se echa de menos tocando.
+Era el último módulo con nombre que no funcionaba. «FREQUENCY - COUNTER -
+TIMER» del panel 2: cuenta de verdad los pasos por el umbral de lo que llega a
+la columna 56 de audio, con el convertidor lineal/TTL del plano D100-18 C1. El
+aparato no es el Dawe del folleto de 1971, sino un contador con el integrado
+Intersil ICM7216, y de su hoja de datos sale lo que hace cada posición de
+FUNCTION y RANGE. FREQUENCY RATIO y TIME INTERVAL esperan a una entrada B (el
+BNC «RATIO INPUT») que la web no tiene, y se comportan como el aparato con ella
+al aire. Detalle en `module_research/frequency_meter/NOTAS.md`.
 
 ---
 
@@ -148,7 +149,7 @@ parece casual.
 
 | Matriz | Huecos |
 |---|---|
-| Audio (panel 5) | filas ~~83-86~~; columnas ~~2~~, ~~44-47~~, ~~48-49~~, 56 |
+| Audio (panel 5) | filas ~~83-86~~; columnas ~~2~~, ~~44-47~~, ~~48-49~~, ~~56~~ |
 | Control (panel 6) | filas ~~92-96~~; columnas ~~2, 3~~, ~~54-59~~ |
 
 **Cerrado contra la serigrafía (18-dic)**: la columna 2 de audio y las columnas
@@ -165,7 +166,8 @@ slews; y las columnas 48-49 de audio, las entradas de los followers.
 **Cerrado contra el D100 y la serigrafía (18-dic)**: las filas 83-86 de audio
 son los cuatro retornos externos y las columnas 44-47, los cuatro envíos (los
 dos ya implementados). Y la **columna 56 de audio**, el último hueco, es la
-entrada del **frecuencímetro** («FREQUENCY METER» en la serigrafía).
+entrada del **frecuencímetro** («FREQUENCY METER» en la serigrafía), también
+implementado: ya no queda ninguna fila ni columna rotulada sin módulo.
 
 **Hipótesis** (razonadas, sin confirmar contra manual ni contra la máquina real):
 
@@ -267,8 +269,8 @@ Mi lectura, sabiendo que la decisión no es mía:
    que decir que no tienen otros.
 
 ~~Los envíos externos~~ (hechos el 18-dic-2026; la segunda reverb queda
-descartada: esta máquina no la tiene). El frecuencímetro, el último: su
-entrada es la columna 56 de audio.
+descartada: esta máquina no la tiene). ~~El frecuencímetro~~, hecho también el
+18-dic-2026.
 
 ---
 

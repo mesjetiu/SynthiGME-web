@@ -582,6 +582,29 @@ control, ~0,9 V por cada 6 dB de la entrada.
 
 ---
 
+### 23. Frecuencímetro (`/freqMeter/...`)
+
+Módulo único. Los dos selectores del «FREQUENCY - COUNTER - TIMER» del panel 2,
+por su posición (enteros).
+
+```
+/freqMeter/function     # 0 Frequency, 1 Period, 2 Frequency ratio, 3 Time interval,
+                        # 4 Unit counter, 5 Osc frequency
+/freqMeter/range        # 0: 0,01 s / 1 ciclo, 1: 0,1 s / 10, 2: 1 s / 100, 3: 10 s / 1000
+```
+
+**Routing en matrices:**
+
+| Matriz | Función | Fila/Columna |
+|--------|---------|--------------|
+| Panel 5 (Audio) | Entrada | Col 56 |
+
+La lectura no se envía por OSC.
+
+**Ejemplo:** `/SynthiGME/freqMeter/range 2`
+
+---
+
 ## Mecanismo Anti-Loop
 
 Para evitar bucles infinitos cuando un mensaje OSC recibido dispara un nuevo envío:

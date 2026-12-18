@@ -16,9 +16,9 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
   convertidor de altura a voltaje, 2 envelope followers, 3 slew limiters,
   2 teclados, 2 joysticks, secuenciador, 8 entradas, 8 salidas con voltímetros,
   4 envíos y 4 retornos externos (por los canales físicos de Ajustes de Audio),
-  osciloscopio y las dos matrices.
-- **Sin sonido** (dibujados o ni eso): inversor/buffer y «Option 1» del panel 4,
-  frecuencímetro. Ver `QUE-FALTA.md`.
+  osciloscopio, frecuencímetro y las dos matrices.
+- **Sin sonido** (dibujados o ni eso): inversor/buffer y «Option 1» del panel 4.
+  Ver `QUE-FALTA.md`.
   (Segunda reverb, no: la máquina de Cuenca no la tiene.)
 
 ## Estado visual, panel a panel
@@ -26,7 +26,7 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
 | Panel | Fondo | Mandos sobre el fondo | Falta |
 |---|---|---|---|
 | 1 Filtros, envolventes, ring mod, reverb, eco | **vectorial** (8-dic) | cuadrados (26-nov); gate, pulsador negro como el real | nada |
-| 2 Osciloscopio, frecuencímetro, octavas, entradas | **vectorial** (26-nov) | cuadrados; frecuencímetro con mandos inertes (envíos/retornos vivos desde el 18-dic) | mandos del osciloscopio provisionales (propuesta en `module_research/panel2/fondo_vectorial.md`) |
+| 2 Osciloscopio, frecuencímetro, octavas, entradas | **vectorial** (26-nov) | cuadrados; envíos/retornos y frecuencímetro vivos desde el 18-dic | mandos del osciloscopio provisionales (propuesta en `module_research/panel2/fondo_vectorial.md`) |
 | 3 Osciladores, ruido, aleatorio | **vectorial** | cuadrados | nada |
 | 4 Voltímetros, teclado, secuenciador, slew… | **vectorial** (8-dic) | cuadrados (26-nov); Offset azul | nada |
 | 5 Matriz de audio | **vectorial** | pines a <1 px | nada |
@@ -59,8 +59,8 @@ pendientes de verse en un navegador.
    fijado con un test.
 3. **Módulos que faltan.** ~~Eco~~ (hecho, 18-dic); ~~slew limiters y envelope
    followers~~ (hechos, 18-dic); ~~segunda reverb~~ (descartada: la máquina de
-   Cuenca no la tiene); ~~envíos externos~~ (hechos, 18-dic); frecuencímetro
-   (su entrada es la columna 56 de audio).
+   Cuenca no la tiene); ~~envíos externos~~ (hechos, 18-dic); ~~frecuencímetro~~
+   (hecho, 18-dic). **No queda ninguno con nombre en las matrices.**
 4. **Plataforma y release 0.9.** Micrófono e importar patches en Android,
    rendimiento, dependencias.
 
@@ -97,9 +97,9 @@ pendientes de verse en un navegador.
     que el osciloscopio de la web se comporte como él. El Gould es el de la
     versión de 1982 (la primera edición de su manual es de 1982); el de 1971
     era un Telequipment D43R.
-  - Mandos inertes (giran sin efecto, como los placeholders del panel 4),
-    porque el módulo aún no existe: frecuencímetro (FUNCTION y RANGE,
-    selectores verdes) y envíos/retornos externos (panel 2).
+  - Los mandos del frecuencímetro (FUNCTION y RANGE, selectores verdes) y de
+    los envíos/retornos externos del panel 2, inertes entonces, funcionan
+    desde el 18-dic.
   - Sin cambios: los mandos de escala transparente (todos los paneles), los
     verniers Spectrol (paneles 3 y 4, que sí son así), interruptores de
     palanca, selectores de modo y LEDs.
@@ -281,7 +281,7 @@ pendientes de verse en un navegador.
   no se ha movido ninguno. El Gould OS300 va entero en el dibujo (chapa,
   serigrafía, retícula y los herrajes que no tienen mando en la web); la
   pegatina del GME, no. El frecuencímetro y los envíos/retornos tienen
-  mandos inertes, porque sin la foto desaparecían. La referencia visual del 2,
+  mandos desde entonces, porque sin la foto desaparecían (vivos desde el 18-dic). La referencia visual del 2,
   regenerada; la de los paneles 3 y 7 cambia solo en la numeración de los
   ids de los SVG en línea (imagen idéntica). Investigación, tipos de letra,
   medidas y la propuesta para el osciloscopio:

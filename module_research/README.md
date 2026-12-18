@@ -43,7 +43,7 @@ secciones:
 | 14 | **Echo Circuit** | D100-09 (esquema en pág. **38** del PDF) | 9 |
 | 15 | Meter Circuits | D100-13 | 10 |
 | 16 | **Slew-Limiters** | D100-06 (esquema en pág. **35** del PDF, cableado en la **86**) | 10 |
-| 17 | Frequency Meter | D100-23W, D100-18C | 10 |
+| 17 | Frequency Meter (`frequency_meter/`) | D100-23 W1, D100-18 C1 (esquema en pág. **48** del PDF, cableado en la **102**) | 10 |
 | 18 | G/P Operational Amplifiers | D100-15, D100-18, D100-19 | 11 |
 | 19 | Sequencer | D100-23, D121-10C1 | 11 |
 | 20 | **Envelope Followers** | D100-14 (esquema en pág. **43** del PDF, cableado en la **95**) | 12 |

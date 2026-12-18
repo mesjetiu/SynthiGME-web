@@ -156,7 +156,8 @@ el `Synthi 100 Technical Manual` y los extractos de 1982 que ya hay en
   un módulo EMS, es un instrumento de laboratorio de otra marca. Reloj de
   cristal de 100 kHz ±0,002 %, medida de frecuencia de 0 a 1 MHz con precisión de
   ±1 dígito, tiempo de puerta de 1 ms a 10 s, y además mide periodo (0–300 kHz) y
-  tiempo. Si algún día se implementa, esto es la especificación entera.
+  tiempo. **El de Cuenca es otro**, de ocho cifras y con seis funciones: ver
+  `module_research/frequency_meter/NOTAS.md`.
 - **Telequipment D43R**: el osciloscopio tampoco es de EMS. Doble haz, pantalla
   de 6 × 8 cm.
 

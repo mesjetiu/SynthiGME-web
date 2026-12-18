@@ -85,7 +85,7 @@ Se comprobó antes de dibujar, porque en el 7 no cuadraban del todo.
 | En el fondo | Lo pinta la web |
 |---|---|
 | Marco y separadores, barras de título, rótulos, ▼ | Los mandos del banco de octavas, las entradas y los envíos/retornos |
-| Frecuencímetro: ventana roja con sus 8 cifras apagadas, rótulos y guías de FUNCTION y RANGE, BNC de RATIO/INPUT, tornillos | Selectores FUNCTION y RANGE (inertes) |
+| Frecuencímetro: ventana roja con sus 8 cifras apagadas, rótulos y guías de FUNCTION y RANGE, BNC de RATIO/INPUT, tornillos | Selectores FUNCTION y RANGE, y las cifras encendidas del display |
 | Osciloscopio: caja, bisel, capucha, chapa con sus zonas de color, todo lo serigrafiado (escalas de VOLTS/CM y TIME/CM incluidas) | El haz, en el canvas transparente encima de la pantalla |
 | La retícula de la pantalla (10 × 8 divisiones de 17,1 px, subdivisiones y las líneas punteadas a ±2,5 div) | Los mandos provisionales TIME, AMP, LEVEL y el conmutador Y-T / X-Y |
 | Los herrajes del Gould sin mando en la web: mandos, botones TRIGGER, BNC, conmutadores deslizantes, borne Cal | |
@@ -104,6 +104,7 @@ Con la foto, los dos selectores del frecuencímetro y los ocho mandos de los
 envíos y retornos se veían aunque la web no los tuviera. Con el dibujo
 desaparecían, así que ahora son **mandos inertes**: giran, pero no hacen nada,
 como los placeholders del panel 4. Sus posiciones están en el blueprint.
+(Todos funcionan desde el 18-dic: `treatment_sends/` y `frequency_meter/`.)
 
 - **FUNCTION y RANGE:** `knob-selector.svg` con centro verde, de 36 px. Su halo
   (124 % del mando, 44,5 px) es la falda transparente de la foto, de 44 px, y

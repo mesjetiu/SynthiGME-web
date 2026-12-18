@@ -40,6 +40,7 @@
 {"k":"panel-2>#panel2Layout[1]>#frequency-meter[1]","r":[8,322,744,143],"v":1},
 {"k":"panel-2>#panel2Layout[1]>#frequency-meter[1]>div.synth-module__content[1]","r":[9,323,742,127],"v":1},
 {"k":"panel-2>#panel2Layout[1]>#frequency-meter[1]>div.synth-module__content[1]>div.panel2-controls[1]","r":[8,322,744,143],"v":1},
+{"k":"panel-2>#panel2Layout[1]>#frequency-meter[1]>div.synth-module__content[1]>div.panel2-controls[1]>svg.freq-meter-display[1]","r":[85,338.8,316.8,48.59],"v":1},
 {"k":"panel-2>#panel2Layout[1]>#frequency-meter[1]>div.synth-module__content[1]>div.panel2-controls[1]>div.knob-wrapper[1]","r":[179.39,416.5,36,36],"v":1},
 {"k":"panel-2>#panel2Layout[1]>#frequency-meter[1]>div.synth-module__content[1]>div.panel2-controls[1]>div.knob-wrapper[1]>div.knob.knob--svg[1]","r":[179.39,416.5,36,36],"v":1},
 {"k":"panel-2>#panel2Layout[1]>#frequency-meter[1]>div.synth-module__content[1]>div.panel2-controls[1]>div.knob-wrapper[1]>div.knob.knob--svg[1]>div.knob-inner[1]","r":[175.13,412.24,44.53,44.53],"v":1},
@@ -223,4 +224,5 @@
 {"k":"panel-2>#panel2Layout[1]>#ext-treatment-return[1]>div.synth-module__content[1]>div.panel2-controls[1]>div.knob-wrapper[4]>div.knob.knob--svg[1]>div.knob-inner[1]>img.knob-raster-graphic[1]","r":[662.85,667.1,88.79,88.79],"v":1},
 {"k":"panel-2>#panel2Layout[1]>#ext-treatment-return[1]>div.synth-module__content[1]>div.panel2-controls[1]>div.knob-wrapper[4]>div.knob.knob--svg[1]>div.knob-center[1]","r":[691,695.25,32.5,32.5],"v":1},
 {"k":"panel-2>#panel2Layout[1]>#ext-treatment-return[1]>div.synth-module__controls[1]","r":[381.5,732,369,14],"v":1},
+{"k":"panel-2>div.panel-solo-mirar[1]","r":[0,0,0,0],"v":0},
 {"k":"panel-2>span.panel-shortcut-badge[1]","r":[0,0,760,760],"v":0}]

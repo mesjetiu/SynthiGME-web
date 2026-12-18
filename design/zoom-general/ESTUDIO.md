@@ -745,3 +745,23 @@ Lo aprendido del paso 1, para no repetirlo:
 2. Ensayar 1a con `CSS_EXTRA` y, si promete, implementarla; es la más barata.
 3. Decidir qué se hace con el paso 1 publicado: desactivarlo (un interruptor)
    mientras tanto o convertirlo en 1b.
+
+### Añadido por Carlos (18-dic-2026): si hay que migrar a una librería, se migra
+
+«No tengo prisas.» La opción B (motor de lienzo: PixiJS, WebGL…) **deja de
+estar descartada**: se decide con medidas del móvil, no por lo que cueste.
+
+Para decidirlo sin migrar a ciegas, **dos páginas de prueba en el móvil de
+Carlos**, con el mueble de verdad y el mismo pellizco:
+
+- **El techo del HTML**: el mueble solo como mapas de bits (las instantáneas
+  de los siete paneles y las piezas), sin nada vivo, movido con `transform`.
+  Si esto no va fluido en su móvil, ninguna estrategia con HTML llegará.
+- **El techo de un motor**: lo mismo como texturas en un lienzo WebGL (PixiJS
+  o a mano), con dos o tres tamaños por panel.
+
+Si el primero va fluido, basta la arquitectura (estrategias 1–4) y no hace
+falta migrar. Si solo va el segundo, la migración está justificada, y se
+estudia entera o híbrida (la vista en WebGL y lo que se maneja, en HTML encima
+al parar). Las dos páginas son pequeñas y dicen más que cualquier medida de
+aquí.

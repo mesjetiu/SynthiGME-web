@@ -111,4 +111,4 @@ y pegándolas en rejilla.
 | `sequencer/` | Implementado |
 | `slew_limiters/` | Implementado (18-dic-2026). **Con el esquema D100-06 C1** |
 | `spring_reverb/` | Implementado (la máquina de Cuenca tiene una sola unidad). **Con el esquema D100-16 C1** |
-| `treatment_sends/` | Envíos y retornos externos: mandos y matriz implementados (18-dic-2026); la salida y la entrada externas, pendientes de decidir. **Con los esquemas D100-10 C1 y D100-12 C1** |
+| `treatment_sends/` | Envíos y retornos externos, implementados (18-dic-2026): mandos, matriz y el «equipo externo» como canales físicos de Ajustes de Audio. **Con los esquemas D100-10 C1 y D100-12 C1** |

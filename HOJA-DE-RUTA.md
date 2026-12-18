@@ -15,9 +15,10 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
   3 envolventes, 2 ruidos, voltaje aleatorio, reverb, eco A.D.L., banco de octavas,
   convertidor de altura a voltaje, 2 envelope followers, 3 slew limiters,
   2 teclados, 2 joysticks, secuenciador, 8 entradas, 8 salidas con voltímetros,
+  4 envíos y 4 retornos externos (por los canales físicos de Ajustes de Audio),
   osciloscopio y las dos matrices.
 - **Sin sonido** (dibujados o ni eso): inversor/buffer y «Option 1» del panel 4,
-  envíos y retornos externos, frecuencímetro. Ver `QUE-FALTA.md`.
+  frecuencímetro. Ver `QUE-FALTA.md`.
   (Segunda reverb, no: la máquina de Cuenca no la tiene.)
 
 ## Estado visual, panel a panel
@@ -25,7 +26,7 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
 | Panel | Fondo | Mandos sobre el fondo | Falta |
 |---|---|---|---|
 | 1 Filtros, envolventes, ring mod, reverb, eco | **vectorial** (8-dic) | cuadrados (26-nov); gate, pulsador negro como el real | nada |
-| 2 Osciloscopio, frecuencímetro, octavas, entradas | **vectorial** (26-nov) | cuadrados; frecuencímetro y envíos/retornos con mandos inertes | mandos del osciloscopio provisionales (propuesta en `module_research/panel2/fondo_vectorial.md`) |
+| 2 Osciloscopio, frecuencímetro, octavas, entradas | **vectorial** (26-nov) | cuadrados; frecuencímetro con mandos inertes (envíos/retornos vivos desde el 18-dic) | mandos del osciloscopio provisionales (propuesta en `module_research/panel2/fondo_vectorial.md`) |
 | 3 Osciladores, ruido, aleatorio | **vectorial** | cuadrados | nada |
 | 4 Voltímetros, teclado, secuenciador, slew… | **vectorial** (8-dic) | cuadrados (26-nov); Offset azul | nada |
 | 5 Matriz de audio | **vectorial** | pines a <1 px | nada |
@@ -58,7 +59,8 @@ pendientes de verse en un navegador.
    fijado con un test.
 3. **Módulos que faltan.** ~~Eco~~ (hecho, 18-dic); ~~slew limiters y envelope
    followers~~ (hechos, 18-dic); ~~segunda reverb~~ (descartada: la máquina de
-   Cuenca no la tiene); envíos externos; frecuencímetro.
+   Cuenca no la tiene); ~~envíos externos~~ (hechos, 18-dic); frecuencímetro
+   (su entrada es la columna 56 de audio).
 4. **Plataforma y release 0.9.** Micrófono e importar patches en Android,
    rendimiento, dependencias.
 

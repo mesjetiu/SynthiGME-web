@@ -287,13 +287,17 @@ por defecto (configurable para enviar coordenadas si se desea compatibilidad SC)
 
 **Ejemplo:** `/SynthiGME/in/1/level 5.0`
 
-### 6. Retornos de Tratamiento Externo (`/return/{1-2}/...`)
+### 6. Envíos y Retornos de Tratamiento Externo (`/send/{1-4}/...`, `/return/{1-4}/...`)
+
+Los mandos Send Level y Return Level del panel 2 (cuatro y cuatro, planos
+D100-10 y D100-12).
 
 ```
+/send/{n}/level         # 0 - 10
 /return/{n}/level       # 0 - 10
 ```
 
-**Ejemplo:** `/SynthiGME/return/1/level 6.0`
+**Ejemplo:** `/SynthiGME/send/2/level 7.5`, `/SynthiGME/return/1/level 6.0`
 
 ### 7. Generadores de Envolvente (`/env/{1-3}/...`)
 

@@ -8,10 +8,12 @@ los retornos, PDF 92)**, leídos a vista el 18-dic-2026; la transcripción
 afinada está en el repo privado (`transcripciones/manual_tecnico_1982.md`).
 Ver `../README.md` para dónde está el manual.
 
-**Parte del plano implementada el 18-dic-2026** (mandos, ganancias, matriz).
-Código: `modules/treatment.js`, `configs/modules/treatment.config.js`.
-Tests: `tests/modules/treatment.test.js` y los de blueprint, enrutado,
-dormancia, patches y OSC. Comprobación en Chromium:
+**Implementado el 18-dic-2026**: mandos, ganancias y matriz, y el «equipo
+externo» como canales físicos de Ajustes de Audio. Código:
+`modules/treatment.js`, `configs/modules/treatment.config.js`, el ruteo en
+`core/engine.js`, `audioSetup.js` y `ui/audioSettingsModal.js`. Tests:
+`tests/modules/treatment.test.js`, `tests/ui/treatmentRouting.test.js` y los
+de blueprint, enrutado, dormancia, patches y OSC. Comprobación en Chromium:
 `scripts/tools/comprobar-envios.mjs`.
 
 ## Cuántos son: cuatro y cuatro
@@ -133,10 +135,37 @@ matriz o la Cannon) a ganancia 1 y el LEVEL.
 
 ## Qué es el «equipo externo» en la web
 
-**Pendiente de decidir con Carlos.** Los módulos tienen ya su «Cannon»
-(`getOutputNode()` del envío, `getInputNode()` del retorno), sin conectar a
-nada: hoy un envío no sale de la máquina y un retorno no recibe nada (en
-silencio, como un retorno sin cable).
+**Decidido el 18-dic-2026: los canales físicos, elegidos en Ajustes de
+Audio**, con lo que ya había para el audio multicanal. Se descartaron, por
+ahora, un `AudioWorklet` del usuario, otra pestaña o un plugin: son más
+interesantes, pero los canales físicos ya permiten sacar la señal a un aparato
+de verdad (o a otro programa por PipeWire) y volverla a meter.
+
+- **Envíos**: cuatro filas más, **Send 1-4**, en la matriz de salida, hacia
+  cualquier canal físico (L/R en el navegador; los 12 puertos en Linux
+  multicanal). En el motor, cada envío tiene su nodo de salida y un
+  `channelGain` por canal hacia los `masterGains`
+  (`engine.getTreatmentSendOutputNode`, `setTreatmentSendRouting`). El ruteo se
+  guarda aparte en estéreo y en multicanal, como el de los stereo buses.
+- **Retornos**: cuatro columnas más, **Ret1-4**, en las dos matrices de
+  entrada (la del navegador y la de PipeWire). Cada entrada física llega a cada
+  retorno por su `GainNode` (`createTreatmentReturnGains` en `audioSetup.js`).
+- **Por defecto, nada ruteado.** Un envío no sale de la máquina y **un retorno
+  sin nada está en silencio**, como un retorno sin cable. Por lo mismo,
+  pinchar un retorno en la matriz no pide el micrófono salvo que tenga alguna
+  entrada ruteada; rutearle una en Ajustes conecta la entrada del sistema.
+- **El envío sale en continua**, como en el plano («control signals may also
+  be sent»): no pasa por el filtro de continua de los Output Channels. Un CV
+  enviado llega tal cual a la tarjeta (que, eso sí, la mayoría corta en
+  alterna a la salida). Si molestara, se le pondría un filtro en el motor.
+
+### Un hueco previo que apareció de paso
+
+La matriz de entrada multicanal (PipeWire → Input Amplifiers) **no se aplica
+al motor**: `activateMultichannelInput` conecta los ocho puertos a los ocho
+Input Amplifiers 1:1, y el callback `onInputMultichannelRoutingChange` no lo
+conecta nadie. La de los retornos sí se aplica. No se ha tocado; queda como
+pregunta.
 
 ## Un hallazgo de paso: los Input Amplifiers
 

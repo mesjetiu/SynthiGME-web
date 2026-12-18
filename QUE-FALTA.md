@@ -112,17 +112,18 @@ satura. Para seguir dinámicas fuertes, mejor un pin de más resistencia.
 Son la puerta de entrada del audio al dominio del control: una señal de audio
 ya puede modular algo en función de su propia amplitud.
 
-### 1.5 Los envíos y retornos externos
+### 1.5 ~~Los envíos y retornos externos~~ — hechos (18-dic-2026)
 
-El folleto habla de **cuatro** envíos y retornos («for sending out to external
-echo plates and other equipment»), y el manual técnico les dedica su sección 6
-(«Treatment Sends»). Nosotros tenemos un Send Level y un Return Level, y los dos
-son placeholders sin audio.
+Cuatro y cuatro, como decía el folleto y confirma el D100 (planos D100-10 y
+D100-12). Los ocho mandos del panel 2 ya suenan: envíos en las columnas 44-47
+de audio y retornos en las filas 83-86. El «equipo externo» son los canales
+físicos, elegidos en Ajustes de Audio (filas Send 1-4 en la salida, columnas
+Ret1-4 en las entradas); sin ruteo, el envío no sale y el retorno está en
+silencio. Detalle en `module_research/treatment_sends/NOTAS.md`.
 
-En una emulación web esto es más interesante de lo que parece, porque el «equipo
-externo» podría ser cualquier cosa: un `AudioWorklet` del usuario, una entrada
-de micrófono, otra pestaña. Es el punto por donde la máquina histórica se abre
-a lo que hoy se puede hacer.
+Queda abierto lo que se apuntaba aquí: que el «equipo externo» pueda ser
+también un `AudioWorklet` del usuario u otra pestaña. Es el punto por donde la
+máquina histórica se abre a lo que hoy se puede hacer.
 
 ### 1.6 El frecuencímetro
 
@@ -147,7 +148,7 @@ parece casual.
 
 | Matriz | Huecos |
 |---|---|
-| Audio (panel 5) | filas 83-86; columnas ~~2~~, 44-47, ~~48-49~~, 56 |
+| Audio (panel 5) | filas ~~83-86~~; columnas ~~2~~, ~~44-47~~, ~~48-49~~, 56 |
 | Control (panel 6) | filas ~~92-96~~; columnas ~~2, 3~~, ~~54-59~~ |
 
 **Cerrado contra la serigrafía (18-dic)**: la columna 2 de audio y las columnas
@@ -161,17 +162,20 @@ son los dos envelope followers (92-93) y los tres slew limiters (94-96); las
 columnas 54-59 de control, la entrada (54-56) y el SLEW CONTROL (57-59) de los
 slews; y las columnas 48-49 de audio, las entradas de los followers.
 
+**Cerrado contra el D100 y la serigrafía (18-dic)**: las filas 83-86 de audio
+son los cuatro retornos externos y las columnas 44-47, los cuatro envíos (los
+dos ya implementados). Y la **columna 56 de audio**, el último hueco, es la
+entrada del **frecuencímetro** («FREQUENCY METER» en la serigrafía).
+
 **Hipótesis** (razonadas, sin confirmar contra manual ni contra la máquina real):
 
 - ~~Filas 92-96 de control = los tres slew limiters y los dos envelope
   followers~~: **confirmado** (ver arriba).
-- **Filas 83-86 de audio = los cuatro retornos de tratamiento externo.** Cuatro
-  filas seguidas, entre los buses de salida (79-82) y el secuenciador (87-88).
-  Y el folleto dice cuatro.
+- ~~Filas 83-86 de audio = los cuatro retornos de tratamiento externo~~:
+  **confirmado** (ver arriba).
 - ~~Columna 2 de audio = entrada de la reverb 2~~: **desmentido**, es la del eco
   (ver arriba).
-- **Columnas 44-47 de audio**: con la 48 y la 49 de los followers, quedan
-  **cuatro**, que es justo lo que piden los cuatro envíos externos.
+- ~~Columnas 44-47 de audio = los cuatro envíos externos~~: **confirmado**.
 
 Si estas hipótesis se confirman, el mapa de lo que falta deja de ser una lista
 de deseos y pasa a ser un plano con coordenadas. **Merece la pena dedicar una
@@ -262,9 +266,9 @@ Mi lectura, sabiendo que la decisión no es mía:
    emulación correcta de una emulación viva, y es donde este proyecto tiene algo
    que decir que no tienen otros.
 
-Los envíos externos los pondría detrás de todo eso (la segunda reverb queda
-descartada: esta máquina no la tiene). El
-frecuencímetro, el último.
+~~Los envíos externos~~ (hechos el 18-dic-2026; la segunda reverb queda
+descartada: esta máquina no la tiene). El frecuencímetro, el último: su
+entrada es la columna 56 de audio.
 
 ---
 

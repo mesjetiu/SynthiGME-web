@@ -97,7 +97,16 @@ Al activar el modo multicanal, también se crean **8 puertos de entrada** en Pip
 
 En qpwgraph puedes conectar cualquier fuente de audio (micrófono, DAW, otro sintetizador) directamente a cada Input Amplifier sin pasar por el sistema de audio estéreo del navegador.
 
-**Matriz de ruteo de entrada**: En Ajustes de Audio, la sección de entrada muestra una matriz 8×8 que permite rutear cada puerto PipeWire (input_amp_1..8) a cualquier combinación de Input Amplifiers (Ch1..Ch8). Por defecto es diagonal 1:1.
+**Matriz de ruteo de entrada**: En Ajustes de Audio, la sección de entrada muestra una matriz 8×8 que permite rutear cada puerto PipeWire (input_amp_1..8) a cualquier combinación de Input Amplifiers (Ch1..Ch8). Por defecto es diagonal 1:1. (Aviso, diciembre de 2026: esa parte de la matriz aún no se aplica al motor; los ocho puertos llegan 1:1 a los Input Amplifiers sea cual sea el ruteo.)
+
+### Envíos y retornos externos
+
+Los cuatro envíos y los cuatro retornos para equipo externo del panel 2 usan los mismos puertos, sin crear otros:
+
+- **Envíos (Send 1-4)**: cuatro filas más en la matriz de salida de Ajustes de Audio, hacia cualquiera de los 12 puertos. El envío sale en continua, como el del Synthi real.
+- **Retornos (Ret1-4)**: cuatro columnas más en la matriz de entrada, desde cualquiera de los puertos `input_amp_1..8`. Esta sí se aplica.
+
+Por defecto no hay nada ruteado: un envío no sale y un retorno está en silencio. El ruteo de los envíos se guarda aparte para el modo estéreo y el multicanal.
 
 ## Arquitectura Técnica
 

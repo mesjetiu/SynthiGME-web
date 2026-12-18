@@ -1,0 +1,103 @@
+invalidaciones en 1-desde-el-encaje:
+       1  StyleRecalc · DIV id='viewportInner' class='is-low-zoom' · Inline CSS style declaration was mutated · promoteWillChange@viewportNavigation.js:827 < ?@viewportNavigation.js:1572
+
+invalidaciones en 1-desde-el-encaje:soltado:
+       1  StyleRecalc · DIV id='viewportInner' class='is-low-zoom' · Inline CSS style declaration was mutated · ?@viewportNavigation.js:835
+
+invalidaciones en 2-cruza-el-aplanado:
+      69  StyleRecalc · DIV id='viewportInner' class='is-low-zoom' · Inline CSS style declaration was mutated · render@viewportNavigation.js:781 < ?@viewportNavigation.js:631
+      23  StyleRecalc · BUTTON class='matriz-cabeceras__boton' · Inline CSS style declaration was mutated · colocarBoton@cabecerasMatriz.js:254 < actualizar@cabecerasMatriz.js:309
+       8  StyleRecalc · DIV id='panel-5' class='panel has-inline-bg' · Animation 
+       8  StyleRecalc · DIV id='panel-6' class='panel has-inline-bg' · Animation 
+       8  StyleRecalc · DIV id='panel-output' class='panel hide-frames has-inline-bg' · Animation 
+       8  StyleRecalc · IMG class='mueble-pieza mueble-pupitre mueble-pupitre-svg' · Animation 
+       7  StyleInvalidator · DIV class='panel-solo-mirar' · Invalidation set matched class 
+       1  StyleInvalidator · BODY class='render-performance vista-mueble modo-zoom' · Element has pending invalidation list 
+     198  Layout · text class='p7c18' · Style changed 
+      52  Layout · text class='p3c2' · Style changed 
+      28  Layout · text class='p2c26' · Style changed 
+      13  Layout · text class='p3c3' · Style changed 
+      13  Layout · text class='p3c4' · Style changed 
+      13  Layout · text class='p3c5' · Style changed 
+
+invalidaciones en 2-cruza-el-aplanado:soltado:
+       1  StyleRecalc · DIV id='viewportInner' class='is-low-zoom' · Inline CSS style declaration was mutated · ?@viewportNavigation.js:835
+
+invalidaciones en 3-ya-ampliado:
+      72  StyleRecalc · DIV id='viewportInner' class='is-low-zoom' · Inline CSS style declaration was mutated · render@viewportNavigation.js:781 < ?@viewportNavigation.js:631
+      39  StyleRecalc · BUTTON class='matriz-cabeceras__boton' · Inline CSS style declaration was mutated · colocarBoton@cabecerasMatriz.js:254 < actualizar@cabecerasMatriz.js:309
+       1  StyleRecalc · DIV id='viewportInner' class='is-low-zoom' · Inline CSS style declaration was mutated · promoteWillChange@viewportNavigation.js:827 < ?@viewportNavigation.js:1572
+     198  Layout · text class='p7c18' · Style changed 
+      52  Layout · text class='p3c2' · Style changed 
+      28  Layout · text class='p2c26' · Style changed 
+      13  Layout · text class='p3c3' · Style changed 
+      13  Layout · text class='p3c4' · Style changed 
+      13  Layout · text class='p3c5' · Style changed 
+
+invalidaciones en 3-ya-ampliado:soltado:
+       7  StyleRecalc · DIV class='panel-inline-bg' · Related style rule 
+       7  StyleRecalc · SPAN class='panel-build-version' · Related style rule 
+       2  StyleRecalc · IMG class='matrix-rejilla matrix-rejilla--cerca' · Related style rule 
+       2  StyleRecalc · IMG class='matrix-rejilla matrix-rejilla--lejos' · Related style rule 
+       1  StyleRecalc · DIV id='viewportInner' class='is-low-zoom' · Inline CSS style declaration was mutated · ?@viewportNavigation.js:835
+       1  StyleRecalc · DIV id='panel-1' class='panel hide-frames has-inline-bg' · Related style rule 
+       7  StyleInvalidator · DIV class='panel-inline-bg' · Invalidation set matched class 
+       7  StyleInvalidator · SPAN class='panel-build-version' · Invalidation set matched class 
+       2  StyleInvalidator · IMG class='matrix-rejilla matrix-rejilla--cerca' · Invalidation set matched class 
+       2  StyleInvalidator · IMG class='matrix-rejilla matrix-rejilla--lejos' · Invalidation set matched class 
+       1  StyleInvalidator · DIV id='viewportInner' · Element has pending invalidation list 
+       1  StyleInvalidator · DIV id='panel-1' class='panel hide-frames has-inline-bg' · Invalidation set matched class 
+    3347  Layout · use · SVG changed 
+     916  Layout · g · SVG changed 
+     198  Layout · text class='p7c18' · SVG changed 
+     180  Layout · path class='p7c17' · SVG changed 
+     176  Layout · path class='p3c1' · SVG changed 
+     176  Layout · path class='p4c36' · SVG changed 
+
+invalidaciones en 4-muy-cerca:
+      72  StyleRecalc · DIV id='viewportInner' · Inline CSS style declaration was mutated · render@viewportNavigation.js:781 < ?@viewportNavigation.js:631
+      20  StyleRecalc · DIV class='matriz-cabeceras' · Inline CSS style declaration was mutated · _ajustarBoton@cabecerasMatriz.js:322 < actualizar@cabecerasMatriz.js:307
+       3  StyleRecalc · DIV class='knob-tooltip' · Animation 
+       2  StyleRecalc · DIV class='knob-tooltip is-visible' · Animation 
+       1  StyleRecalc · DIV id='viewportInner' · Inline CSS style declaration was mutated · promoteWillChange@viewportNavigation.js:827 < ?@viewportNavigation.js:1572
+       1  StyleRecalc · DIV class='knob-tooltip' · Node was inserted into tree · _showTooltip@knob.js:186 < ?@knob.js:472
+       1  StyleInvalidator · DIV class='knob-tooltip is-visible' · Invalidation set invalidates self 
+       1  StyleInvalidator · DIV class='knob knob--svg knob--sm is-tooltip-active' · Invalidation set invalidates self 
+       1  StyleInvalidator · DIV class='knob knob--svg knob--sm is-tooltip-active' · Element has pending invalidation list 
+       1  StyleInvalidator · DIV class='knob-tooltip' · Invalidation set invalidates self 
+       1  StyleInvalidator · DIV class='knob knob--svg knob--sm' · Invalidation set invalidates self 
+       1  StyleInvalidator · DIV class='knob knob--svg knob--sm' · Element has pending invalidation list 
+    1980  Layout · text class='p7c18' · Style changed 
+     520  Layout · text class='p3c2' · Style changed 
+     280  Layout · text class='p2c26' · Style changed 
+     130  Layout · text class='p3c3' · Style changed 
+     130  Layout · text class='p3c4' · Style changed 
+     130  Layout · text class='p3c5' · Style changed 
+
+invalidaciones en 4-muy-cerca:soltado:
+       1  StyleRecalc · DIV id='viewportInner' · Inline CSS style declaration was mutated · ?@viewportNavigation.js:835
+
+invalidaciones en 5-alejar-al-encaje:
+      49  StyleRecalc · DIV id='viewportInner' · Inline CSS style declaration was mutated · render@viewportNavigation.js:781 < ?@viewportNavigation.js:631
+      25  StyleRecalc · BUTTON class='matriz-cabeceras__boton' · Inline CSS style declaration was mutated · colocarBoton@cabecerasMatriz.js:254 < actualizar@cabecerasMatriz.js:309
+      21  StyleRecalc · DIV class='panel-inline-bg' · Animation 
+      15  StyleRecalc · DIV id='viewportInner' class='is-low-zoom' · Inline CSS style declaration was mutated · render@viewportNavigation.js:781 < ?@viewportNavigation.js:631
+      14  StyleRecalc · DIV class='matriz-cabeceras' · Inline CSS style declaration was mutated · _ajustarBoton@cabecerasMatriz.js:322 < actualizar@cabecerasMatriz.js:307
+       7  StyleRecalc · DIV class='panel-inline-bg' · Related style rule 
+       7  StyleInvalidator · DIV class='panel-inline-bg' · Invalidation set matched class 
+       7  StyleInvalidator · SPAN class='panel-build-version' · Invalidation set matched class 
+       7  StyleInvalidator · DIV class='panel-solo-mirar' · Invalidation set matched class 
+       2  StyleInvalidator · IMG class='matrix-rejilla matrix-rejilla--cerca' · Invalidation set matched class 
+       2  StyleInvalidator · IMG class='matrix-rejilla matrix-rejilla--lejos' · Invalidation set matched class 
+       1  StyleInvalidator · DIV class='knob-tooltip is-visible' · Invalidation set invalidates self 
+    3347  Layout · use · SVG changed 
+    2574  Layout · text class='p7c18' · Style changed 
+     916  Layout · g · SVG changed 
+     520  Layout · text class='p3c2' · Style changed 
+     280  Layout · text class='p2c26' · Style changed 
+     198  Layout · text class='p7c18' · SVG changed 
+
+invalidaciones en 5-alejar-al-encaje:soltado:
+       1  StyleRecalc · DIV id='viewportInner' class='is-low-zoom' · Inline CSS style declaration was mutated · ?@viewportNavigation.js:835
+
+capas al acabar:

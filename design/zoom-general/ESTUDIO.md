@@ -438,3 +438,149 @@ Por qué (trazas de Chromium, sin frenar, por fotograma del aplanado):
   no solo el aplanado. Mirar quién lo pide.
 - Los umbrales (×1,3 y ×1,12) y la duración (360 ms) están en `APLANADO`;
   afinarlos cuando Carlos lo pruebe en la tablet.
+
+## Medido (18-dic-2026): el tirón del primer zoom, y si hace falta otra tecnología
+
+Carlos, en la tablet: sigue habiendo tirones al ampliar, sobre todo **al
+principio** (con todo el Synthi a la vista); cerca de un panel, ampliar más no
+cuesta. Pregunta si conviene migrar a una librería de las que usan los juegos
+en la web, que van de maravilla, y propone que con todo a la vista no se pueda
+manejar nada, por si eso lo abarata.
+
+### Cómo se ha medido
+
+`medir_pellizco.mjs` (nuevo): Chromium como una tablet (1280×800, dpr 2,
+táctil, puntero grueso), CPU frenada ×4, **pellizcos con dos dedos de verdad**
+(eventos táctiles a 60 por segundo, 1,2 s cada uno) y una traza de Chromium.
+Por tramo: fotogramas, lo que gasta el hilo principal en cada fase del
+navegador, las teselas que se rasterizan y de qué capa. Con `DETALLE=1` dice
+qué nodo invalida y por qué; con `CSS_EXTRA` y `EXPERIMENTO=imagen` se prueban
+hipótesis sin tocar el código. Salidas en `perf/pellizco-*.txt`.
+
+Límite: esta máquina no tiene tarjeta gráfica (Chromium pinta por software), así
+que el raster sale más caro que en una tablet y los números absolutos no son
+los de la tablet. Lo que hace el hilo principal y **cuántas** teselas se
+rehacen sí vale, y la comparación entre variantes también.
+
+### Lo medido
+
+| Tramo (escala sobre el encaje) | Hoy | La vista general como una sola imagen |
+|---|---|---|
+| Desde el encaje, cruza el aplanado (×1 → ×1,5) | 43 fps, peor 133 ms; **592 teselas, 1,5 s de raster**; 5 tareas largas | 57 fps, peor 33 ms; 23 ms de raster; ninguna |
+| Ya ampliado (×1,5 → ×2,4) | 50 fps, peor 150 ms; 206 teselas, 0,6 s | 59 fps; 21 ms |
+| Al soltar ese gesto (sale de la «vista lejana») | **una tarea de 265 ms** | — |
+| Muy cerca (×2,4 → ×3,8) | 42 fps, p95 100 ms; 1,3 s de raster; **11 tareas de ~95 ms** | 60 fps; 13 ms |
+| Alejar de un gesto (×3,8 → ×1) | **34 fps**, peor 200 ms; **1246 teselas, 3,9 s**; 23 tareas largas | 58 fps, peor 50 ms; 39 ms |
+
+(«Tarea larga»: más de 50 ms seguidos en el hilo principal, con la CPU ×4.)
+
+El experimento de la derecha no cambia ni una línea de la aplicación: los 5000
+nodos siguen ahí y el mismo código mueve la vista; solo se deja de **pintar**
+lo vivo (`content-visibility: hidden`) y se enseña una captura. Es el suelo: lo
+que costaría el zoom si la vista general fuera una textura.
+
+### Por qué cuesta (lo que se está haciendo mal)
+
+1. **La vista general es contenido vectorial vivo.** 16 capas del compositor
+   que suman 18,4 megapíxeles CSS (el armario, el pupitre y cada panel con su
+   fondo SVG) para llenar una pantalla de 1 megapíxel CSS. Cada vez que cambia
+   la escala o algo invalida, el navegador vuelve a pasar vectores a píxeles en
+   pleno gesto: 592 teselas en el primer pellizco, 1246 al alejar. Con todo a
+   la vista hay que rehacerlo **todo**; cerca de un panel, solo lo que se ve.
+   Por eso el tirón es del principio.
+2. **Los rótulos SVG se vuelven a maquetar con la escala.** Los fondos van
+   *inline* en la página, y Blink recoloca cada `<text>` cuando cambia la
+   escala de un antepasado (el panel 7 tiene 198, el 3 unos 50 por clase…):
+   layout (~30 ms), repintado del panel entero (~60 ms) y sus teselas, unas
+   diez veces por gesto. Son las tareas de ~95 ms del tramo «muy cerca».
+   `text-rendering: geometricPrecision` no lo evita (probado con `CSS_EXTRA`).
+   Es lo que quedó apuntado el 18-dic como «cada paso de zoom fuerza un
+   layout; mirar quién lo pide».
+3. **Salir de la «vista lejana»** (`is-low-zoom`, solo con puntero grueso:
+   tablets y móviles): medio segundo después de soltar, se quita la clase y se
+   recalculan y repintan los fondos enteros (3347 `<use>` y todos los trazos):
+   una tarea de 265 ms. En la tablet cae justo después del primer zoom.
+4. El `commit` de cada fotograma (4–5 ms con la CPU ×4) y lo demás que hace la
+   navegación por fotograma no pesan: con la imagen siguen ahí y va a 60.
+
+Lo que **no** es la causa:
+
+- **Que se puedan manejar los mandos.** Con todo a la vista ya no se manejan
+  (desde el 13-dic, `panel-solo-mirar`), y no lo abarata: lo caro es pintar, no
+  atender toques. Pero la idea lleva a la solución: si no se maneja, puede ser
+  una imagen.
+- **El número de nodos**, por sí solo: el experimento los deja todos.
+
+### Por qué un juego va fino, y qué sacar de ahí
+
+Un juego en la web dibuja en un lienzo con la tarjeta gráfica (WebGL o WebGPU,
+a mano o con PixiJS, Phaser, Three.js…). Todo lo que se ve son **texturas ya
+pintadas**, guardadas a varios tamaños; ampliar es cambiar una matriz y la
+tarjeta estira lo que ya tiene. Nadie vuelve a dibujar nada, y cada fotograma
+cuesta lo mismo esté el zoom donde esté. El precio: lo que se amplía mucho se
+ve blando, salvo que se cargue una textura mayor (lo que hacen los mapas).
+
+El navegador con HTML hace lo contrario: garantiza nitidez a cualquier escala
+rehaciendo los vectores, y eso es justo lo que cuesta. Pero su compositor **es**
+un motor de ese tipo: una capa ya rasterizada (una imagen, un lienzo) se mueve
+y se amplía gratis. El experimento lo demuestra con el código de hoy.
+
+Es decir: la fluidez no la da la librería, la da **la arquitectura** (texturas
+preparadas, niveles de detalle). Se puede tener sin salir del HTML.
+
+### Opciones
+
+**A. La vista general como textura, y lo vivo solo de cerca (recomendada).**
+
+1. Con todo a la vista (en perspectiva, donde ya no se maneja nada), el mueble
+   se enseña como imágenes y lo vivo no se pinta. Al cruzar el umbral del
+   aplanado (×1,3) se cambia a lo vivo, fundido con la animación que ya hay.
+   La maquinaria existe: `utils/instantaneaPanel.js` y `ui/pupitreLienzo.js`
+   ya pintan el pupitre desde instantáneas en el modo Ventanas, y saben
+   rehacerlas cuando cambia un mando.
+2. De cerca, no pintar los paneles que quedan fuera de pantalla (el punto 5
+   de la auditoría de julio).
+3. Los rótulos de los fondos, como trazos (en el generador) o los fondos como
+   imagen SVG en vez de *inline*: fuera el layout con la escala.
+4. La «vista lejana»: quitarla si ya no hace falta con 1, o que no repinte
+   los fondos enteros al salir.
+
+Cada paso, medido con `medir_pellizco.mjs` y probado en la tablet. Coste
+orientativo: tres o cuatro sesiones. No toca ni el audio ni el manejo.
+
+**B. Migrar la interfaz a un motor de lienzo (PixiJS o similar).** Se ganaría
+el control total del fotograma. Costaría rehacer todo lo que hoy da el HTML:
+los ~4000 elementos de los paneles (mandos, pines, conmutadores, medidores),
+los rótulos y sus siete idiomas, menús, ventanas, tooltips, accesibilidad,
+selección de texto, y los tests de interfaz (que fijan contratos sobre el DOM y
+el CSS). Y los fondos vectoriales habría que pasarlos igualmente a texturas a
+varios tamaños, que es el mismo trabajo de A hecho a mano, con el techo de
+memoria de textura de una tablet. Meses, con riesgo de regresiones, para
+llegar a donde A llega en días en lo que hoy duele (la vista general).
+
+**C. Híbrido, más adelante.** Si después de A el manejo de cerca sigue sin ir
+fino en alguna pieza concreta (las matrices son la candidata), esa pieza a
+lienzo, sola. Ya hay un precedente: la rejilla ligera de las matrices.
+
+### Recomendación
+
+**A, por pasos, empezando por el 1** (es el que quita el tirón del principio),
+y decidir sobre C con medidas de la tablet en la mano. B no: lo que frena no es
+el HTML sino pintar vectores vivos en la vista general, y eso se arregla sin
+cambiar de tecnología. Si algún día se va a un motor único o a nativo
+(`ESTRATEGIA-PLATAFORMAS.md`), las texturas y los niveles de detalle de A
+sirven igual.
+
+Sin comprobar todavía, para la tablet: a qué escala rasteriza Chrome las capas
+con todo a la vista (si es a la del dispositivo, son ~74 megapíxeles físicos,
+unos 295 MB de textura, y puede estar pasando el presupuesto de memoria de
+teselas, lo que explicaría tirones aun sin tocar nada).
+
+### De paso (18-dic): la inclinación y la luz, también en el modo zoom
+
+Ajustes escondía la inclinación del pupitre y la luz del armario en el modo
+zoom, de cuando en ese modo el mueble iba siempre plano. Desde que la vista
+general vuelve a la perspectiva (13-dic), las dos se aplican, y cada
+instalación se quedaba con lo que tuviera guardado, sin forma de cambiarlo.
+Ahora solo se esconden en la vista plana (`settingsModal.js`, test en
+`tests/ui/modoZoom.test.js`).

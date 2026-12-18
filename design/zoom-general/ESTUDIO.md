@@ -914,3 +914,74 @@ Mientras se hacía esto, otra conversación trabajaba (y hacía commits) en el
 mismo directorio del repo. Este trabajo se pasó a un worktree propio
 (`.claude/worktrees/`), y `docs/` se compiló allí, sobre `main` limpio, para no
 publicar cambios a medias de nadie.
+
+## Probado por Carlos en el móvil (18-dic-2026): WebGL va perfecto; el HTML, casi
+
+Oppo (Mali-G57 MC2, Chrome 159, pantalla a 60 Hz), **en vertical** (360×708,
+dpr 3). Los números del contador:
+
+| | Techo HTML (`capas=img`) | Techo WebGL (MSAA 4, aniso 4, 1080×2124) |
+|---|---|---|
+| **Auto** (10,8 s) | 59 fps · peor **67 ms** · largos **9/633** | 60 fps · peor 17 ms · largos **0/648** |
+| acercar al panel 3 (×1→×6) | 57 fps · peor 67 ms · 3/114 | 60 fps · 17 ms · 0/120 |
+| recorrer a ×6 | 59 fps · peor 33 ms · 2/118 | 60 fps · 17 ms · 0/120 |
+| alejar (×6→×1) | 60 fps · 17 ms · 0/120 | 60 fps · 17 ms · 0/120 |
+| acercar a la matriz 5 (×1→×4) | 56 fps · peor 66 ms · 4/89 | 60 fps · 17 ms · 0/96 |
+| recorrer a ×4 | 60 fps · 17 ms · 0/96 | 60 fps · 17 ms · 0/96 |
+| alejar (×4→×1) | 60 fps · 17 ms · 0/96 | 60 fps · 17 ms · 0/96 |
+| Con los dedos (5 gestos) | 59–60 fps · peor 33 ms · hasta 5/201 largos | 60 fps · peor 17 ms · **ningún largo** |
+
+Su apreciación: «el OpenGL es mejor».
+
+### Lo que dice
+
+- **WebGL: ni un fotograma largo** en 648 de la prueba automática ni en los
+  gestos con los dedos. Es el techo de la pantalla (60 Hz).
+- **El HTML se queda cerca pero tropieza justo al ampliar**: los dos tramos de
+  acercar tienen tirones de 66–67 ms (cuatro fotogramas perdidos seguidos), y
+  al recorrer de cerca, alguno de 33 ms. Alejar va limpio. Es lo que anunciaba
+  la traza de aquí: al ampliar, el navegador tiene que rasterizar teselas a la
+  escala nueva aunque todo sean imágenes; al alejar, ya las tiene.
+- Y esto es el **techo** del HTML: sin un solo nodo vivo, sin rótulos, sin
+  cambio de imagen a vivo. La aplicación en HTML solo puede ir igual o peor.
+  El gesto que tropieza (ampliar desde todo a la vista) es además el que dolía
+  desde el principio.
+- Dos reservas: la prueba fue **en vertical** y la aplicación solo se usa
+  apaisada (allí cada panel ocupa el doble y pide las imágenes de 2048; al
+  HTML le irá igual o peor, y a WebGL debería darle lo mismo, pero no está
+  visto); y el contador cuenta fotogramas de la página, no lo que el compositor
+  llega a enseñar, así que al HTML lo mide con benevolencia.
+
+### Decisión que sale (propuesta; la decide Carlos)
+
+Según la tabla: el HTML no llega limpio a la cota y WebGL sí → **la vista
+general, a WebGL**. Y de las dos formas, la **híbrida**:
+
+- El mueble y los paneles, como texturas en un lienzo WebGL (lo de la prueba:
+  niveles de detalle, la perspectiva y el aplanado en el sombreador, que ahí es
+  cambiar un ángulo). Mientras se mueve o se amplía, **solo** se ve el lienzo.
+- Lo vivo (los paneles en HTML, con sus mandos, sus rótulos en siete idiomas,
+  la accesibilidad y sus tests) sigue existiendo y se enseña encima **al
+  parar**, de cerca y solo para lo que se ve. No se reescribe ningún mando.
+- Las texturas de los paneles salen de las instantáneas que ya existen
+  (`ui/instantaneasPaneles.js`: saben cuándo un panel ha cambiado y rehacerla).
+
+Frente a migrarlo todo a un motor (meses, rehacer ~4000 elementos y los tests
+de interfaz), la híbrida se queda con lo que la prueba ha demostrado que hace
+falta —que durante el gesto pinte la tarjeta gráfica— y nada más.
+
+### Para la conversación que siga
+
+1. **Confirmar apaisado**: las dos páginas con el móvil apaisado y «Auto» (un
+   minuto). Si WebGL sigue en 0 largos, la decisión queda cerrada.
+2. **Estudio de la híbrida antes de programar**: qué pinta el lienzo y qué el
+   HTML en cada estado (lejos, moviéndose, parado de cerca); el paso de textura
+   a vivo al parar sin fotograma en blanco (era lo «terrible» del paso 1: aquí
+   cae en reposo y la textura sigue debajo hasta que lo vivo esté pintado);
+   cómo se mantienen al día las texturas (patch, MIDI, OSC); el halo del flujo
+   de señal; el modo Ventanas (PiP), que no se toca; Firefox; y qué pasa sin
+   WebGL o si se pierde el contexto (volver a lo de hoy).
+3. **Primer paso pequeño y medible**: sustituir los dos lienzos 2D del paso 1
+   (`armarioLienzo.js`, `pupitreLienzo.js` en el modo zoom) por un único lienzo
+   WebGL para toda la vista general, y medirlo en el móvil con el mismo
+   contador de las páginas de techo.

@@ -24,6 +24,7 @@ export { default as envelopeShaperConfig } from './modules/envelopeShaper.config
 export { default as octaveFilterBankConfig } from './modules/octaveFilterBank.config.js';
 export { default as slewLimiterConfig } from './modules/slewLimiter.config.js';
 export { default as envelopeFollowerConfig } from './modules/envelopeFollower.config.js';
+export { default as treatmentConfig } from './modules/treatment.config.js';
 
 // Secuenciador
 export { default as sequencerConfig } from './modules/sequencer.config.js';
@@ -71,6 +72,7 @@ import sequencerConfig from './modules/sequencer.config.js';
 import pitchToVoltageConverterConfig from './modules/pitchToVoltageConverter.config.js';
 import slewLimiterConfig from './modules/slewLimiter.config.js';
 import envelopeFollowerConfig from './modules/envelopeFollower.config.js';
+import treatmentConfig from './modules/treatment.config.js';
 
 export default {
   oscillator: oscillatorConfig,
@@ -91,5 +93,6 @@ export default {
   sequencer: sequencerConfig,
   pitchToVoltageConverter: pitchToVoltageConverterConfig,
   slewLimiter: slewLimiterConfig,
-  envelopeFollower: envelopeFollowerConfig
+  envelopeFollower: envelopeFollowerConfig,
+  treatment: treatmentConfig
 };

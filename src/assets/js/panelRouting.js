@@ -850,6 +850,13 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
         echoModule.start();
       }
       outNode = echoModule?.getOutputNode?.() ?? null;
+    } else if (source.kind === 'treatmentReturn') {
+      // Fuente: retorno de tratamiento externo (panel 2, filas 83-86)
+      const retModule = app._treatmentReturnModules?.[source.index ?? 0];
+      if (retModule && !retModule.isStarted) {
+        retModule.start();
+      }
+      outNode = retModule?.getOutputNode?.() ?? null;
     } else if (source.kind === 'ringModulator') {
       const rmIndex = source.index ?? 0;
       const rmModule = app._panel1RingModModules[rmIndex];
@@ -989,6 +996,13 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
         echoModule.start();
       }
       destNode = echoModule?.getInputNode?.() ?? null;
+    } else if (dest.kind === 'treatmentSendInput') {
+      // Destino: SEND NODE de un envío a equipo externo (columnas 44-47)
+      const sendModule = app._treatmentSendModules?.[dest.index ?? 0];
+      if (sendModule && !sendModule.isStarted) {
+        sendModule.start();
+      }
+      destNode = sendModule?.getInputNode?.() ?? null;
     } else if (dest.kind === 'ringModInputA' || dest.kind === 'ringModInputB') {
       const rmIndex = dest.index ?? 0;
       const rmModule = app._panel1RingModModules[rmIndex];

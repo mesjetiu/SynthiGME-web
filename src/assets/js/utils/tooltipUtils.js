@@ -760,6 +760,18 @@ export function getEchoLevelTooltipInfo(logBase = 100) {
 }
 
 /**
+ * Genera tooltip para el LEVEL de un envío o un retorno de tratamiento
+ * externo (panel 2): potenciómetro 10K LOG, ganancia y dB como el Level del
+ * eco. Con el mando al tope, ganancia 1 (en el plano, ×3,55).
+ *
+ * @param {number} [logBase=100] - Base logarítmica de la curva
+ * @returns {function(number): string|null}
+ */
+export function getTreatmentLevelTooltipInfo(logBase = 100) {
+  return getEchoLevelTooltipInfo(logBase);
+}
+
+/**
  * Genera tooltip para el knob Level del Ring Modulator.
  * Muestra ganancia y dB (curva log base 100).
  * Misma curva logarítmica que el Level de la reverb (10K LOG pot).

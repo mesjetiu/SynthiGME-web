@@ -315,3 +315,42 @@ describe('slew limiters y envelope followers del panel 4', () => {
     assert.deepEqual(got, [{ rate: 0 }, { level: 5 }]);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Panel 2: envíos y retornos externos
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('envíos y retornos externos del panel 2', () => {
+  const got = [];
+  const knobUI = (n) => ({ serialize: () => ({ level: n }), deserialize: (v) => got.push(v) });
+  const app = () => buildMockApp({
+    _treatmentSendUIs: { 'extTreatmentSend1-module': knobUI(1), 'extTreatmentSend2-module': knobUI(2) },
+    _treatmentReturnUIs: { 'extTreatmentReturn1-module': knobUI(3) },
+    _defaultValues: { treatmentSend: { level: 0 }, treatmentReturn: { level: 0 } }
+  });
+
+  it('el marco de los envíos los reinicia todos a la vez', () => {
+    got.length = 0;
+    const found = findModuleById('ext-treatment-send', app());
+    assert.equal(found.type, 'treatmentSend');
+    assert.deepEqual(found.ui.serialize(), {
+      'extTreatmentSend1-module': { level: 1 }, 'extTreatmentSend2-module': { level: 2 }
+    });
+    resetModule(found.type, found.ui, app());
+    assert.deepEqual(got, [{ level: 0 }, { level: 0 }]);
+  });
+
+  it('el de los retornos, los suyos', () => {
+    got.length = 0;
+    const found = findModuleById('ext-treatment-return', app());
+    assert.equal(found.type, 'treatmentReturn');
+    resetModule(found.type, found.ui, app());
+    assert.deepEqual(got, [{ level: 0 }]);
+  });
+
+  it('entran en el reinicio del panel 2', () => {
+    const types = getModulesForPanel('panel-2', app()).map(m => m.type);
+    assert.equal(types.filter(t => t === 'treatmentSend').length, 2);
+    assert.equal(types.filter(t => t === 'treatmentReturn').length, 1);
+  });
+});

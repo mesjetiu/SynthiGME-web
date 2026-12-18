@@ -92,8 +92,8 @@ describe('Panel 5 Blueprint - Estructura básica', () => {
 
 describe('Panel 5 Blueprint - Sources', () => {
 
-  it('tiene 55 fuentes en total (8 inputAmp + 8 outputBus + 2 noise + 18 osc + 1 OFB + 8 filtros + 3 envShaper + 3 ringMod + 1 reverb + 1 eco + 2 sequencer)', () => {
-    assert.strictEqual(blueprint.sources.length, 55);
+  it('tiene 59 fuentes en total (8 inputAmp + 8 outputBus + 4 retornos + 2 noise + 18 osc + 1 OFB + 8 filtros + 3 envShaper + 3 ringMod + 1 reverb + 1 eco + 2 sequencer)', () => {
+    assert.strictEqual(blueprint.sources.length, 59);
   });
 
   it('tiene 8 inputAmp', () => {
@@ -164,8 +164,8 @@ describe('Panel 5 Blueprint - Sources', () => {
 
 describe('Panel 5 Blueprint - Destinations', () => {
 
-  it('tiene 59 destinos en total', () => {
-    assert.strictEqual(blueprint.destinations.length, 59);
+  it('tiene 63 destinos en total', () => {
+    assert.strictEqual(blueprint.destinations.length, 63);
   });
 
   it('tiene 12 oscSync', () => {
@@ -277,7 +277,7 @@ describe('Panel 5 Blueprint - Coherencia', () => {
       'oscFreqCV', 'outputLevelCV', 'filterLPInput', 'filterHPInput', 'reverbInput', 'echoInput',
       'ringModInputA', 'ringModInputB', 'envelopeShaperSignalInput', 'envelopeShaperTriggerInput',
       'sequencerControl', 'pitchToVoltageConverterInput', 'octaveFilterBankInput',
-      'envelopeFollowerInput']);
+      'envelopeFollowerInput', 'treatmentSendInput']);
     for (const d of blueprint.destinations) {
       assert.ok(validKinds.has(d.dest.kind), `Kind inválido: ${d.dest.kind}`);
     }
@@ -286,7 +286,7 @@ describe('Panel 5 Blueprint - Coherencia', () => {
   it('todos los source kinds son válidos', () => {
     const validKinds = new Set(['inputAmp', 'outputBus', 'noiseGen', 'panel3Osc',
       'joystick', 'randomVoltage', 'envelope', 'filterLP', 'filterHP', 'reverberation', 'echo',
-      'ringModulator', 'envelopeShaper', 'sequencer', 'octaveFilterBank']);
+      'ringModulator', 'envelopeShaper', 'sequencer', 'octaveFilterBank', 'treatmentReturn']);
     for (const s of blueprint.sources) {
       assert.ok(validKinds.has(s.source.kind), `Kind inválido: ${s.source.kind}`);
     }
@@ -320,5 +320,36 @@ describe('Panel 5 Blueprint - Envelope Followers', () => {
       { colSynth: 48, dest: { kind: 'envelopeFollowerInput', index: 0 } },
       { colSynth: 49, dest: { kind: 'envelopeFollowerInput', index: 1 } }
     ]);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ENVÍOS Y RETORNOS EXTERNOS (serigrafía: «EXTERNAL TREATMENT SEND DEVICES»
+// 1-4 sobre las columnas 44-47; «EXTERNAL TREATMENT RETURNS» 1-4 en las
+// filas 83-86)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe('Panel 5 Blueprint - Envíos y retornos externos', () => {
+  it('los cuatro envíos son las columnas 44-47, tras los Output Channels', () => {
+    const sends = blueprint.destinations.filter(d => d.dest.kind === 'treatmentSendInput');
+    assert.deepStrictEqual(sends, [44, 45, 46, 47].map((col, i) => (
+      { colSynth: col, dest: { kind: 'treatmentSendInput', index: i } }
+    )));
+  });
+
+  it('los cuatro retornos son las filas 83-86, entre los buses y el secuenciador', () => {
+    const returns = blueprint.sources.filter(s => s.source.kind === 'treatmentReturn');
+    assert.deepStrictEqual(returns, [83, 84, 85, 86].map((row, i) => (
+      { rowSynth: row, source: { kind: 'treatmentReturn', index: i } }
+    )));
+  });
+
+  it('en la matriz de audio solo queda libre la columna 56 (el frecuencímetro)', () => {
+    const usedCols = new Set(blueprint.destinations.map(d => d.colSynth));
+    const free = [];
+    for (let c = 1; c <= 67; c++) if (!usedCols.has(c)) free.push(c);
+    // 65-67: sin rótulo en la serigrafía
+    assert.ok(free.includes(56), 'la 56 sigue libre: es FREQUENCY METER');
+    assert.ok(!free.some(c => c >= 44 && c <= 47), 'las 44-47 ya tienen dueño');
   });
 });

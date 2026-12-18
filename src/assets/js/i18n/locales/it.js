@@ -594,6 +594,8 @@ export default {
   "matrix.dest.slewLimiterControl": "Slew Limiter {index} Control",
   "matrix.source.envelopeFollower": "Env. Follower {index}",
   "matrix.dest.envelopeFollowerInput": "Env. Follower {index} In",
+  "matrix.source.treatmentReturn": "Ritorno esterno {index}",
+  "matrix.dest.treatmentSendInput": "Mandata esterna {index}",
   "matrix.source.octaveFilterBank": "Oct. Filter Bank",
   "matrix.dest.octaveFilterBankInput": "Oct. Filter Bank In",
   "matrix.tooltip.format": "{source} → {dest}",

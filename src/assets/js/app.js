@@ -105,7 +105,8 @@ import {
   sequencerConfig as sequencerModuleConfig,
   pitchToVoltageConverterConfig,
   slewLimiterConfig,
-  envelopeFollowerConfig
+  envelopeFollowerConfig,
+  treatmentConfig
 } from './configs/index.js';
 
 // Osciloscopio
@@ -178,6 +179,7 @@ import { reverbOSCSync } from './osc/oscReverbSync.js';
 import { echoOSCSync } from './osc/oscEchoSync.js';
 import { slewLimiterOSCSync } from './osc/oscSlewLimiterSync.js';
 import { envelopeFollowerOSCSync } from './osc/oscEnvelopeFollowerSync.js';
+import { treatmentOSCSync } from './osc/oscTreatmentSync.js';
 import { ringModOSCSync } from './osc/oscRingModSync.js';
 import { envelopeShaperOSCSync } from './osc/oscEnvelopeShaperSync.js';
 import { sequencerOSCSync } from './osc/oscSequencerSync.js';
@@ -310,6 +312,10 @@ class App {
     this._slewLimiterUIs = {};       // 'slewLimiter1-module' → { knobs: { rate }, … }
     this._envelopeFollowerModules = [];  // EnvelopeFollowerModule × 2 (panel 4)
     this._envelopeFollowerUIs = {};      // 'envelopeFollower1-module' → { knobs: { level }, … }
+    this._treatmentSendModules = [];     // TreatmentSendModule × 4 (panel 2)
+    this._treatmentReturnModules = [];   // TreatmentReturnModule × 4 (panel 2)
+    this._treatmentSendUIs = {};         // 'extTreatmentSend1-module' → { knobs: { level }, … }
+    this._treatmentReturnUIs = {};       // 'extTreatmentReturn1-module' → { knobs: { level }, … }
     
     // Construir paneles
     this._buildPanel1();  // Filtros, Envelopes, RM, Reverb, Echo
@@ -338,6 +344,7 @@ class App {
     echoOSCSync.init(this);
     slewLimiterOSCSync.init(this);
     envelopeFollowerOSCSync.init(this);
+    treatmentOSCSync.init(this);
     ringModOSCSync.init(this);
     envelopeShaperOSCSync.init(this);
     sequencerOSCSync.init(this);
@@ -638,6 +645,12 @@ class App {
       },
       envelopeFollower: {
         level: envelopeFollowerConfig.knobs.level.initial
+      },
+      treatmentSend: {
+        level: treatmentConfig.knobs.sendLevel.initial
+      },
+      treatmentReturn: {
+        level: treatmentConfig.knobs.returnLevel.initial
       },
       inputAmplifiers: {
         levels: Array(iaCount).fill(iaKnobs.level.initial)

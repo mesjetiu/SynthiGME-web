@@ -459,3 +459,53 @@ describe('Slew limiters y envelope followers en las matrices', async () => {
     assert.ok(reachedBy(ctx, f2._in), 'llega a la entrada del follower 2');
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Envíos y retornos externos (panel 2) en la matriz de audio
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Envíos y retornos externos en la matriz de audio', async () => {
+  const { createMockAudioContext, createMockGainNode } = await import('./mocks/audioContext.mock.js');
+
+  function fakeModule() {
+    return {
+      isStarted: false,
+      start() { this.isStarted = true; },
+      _in: createMockGainNode(),
+      _out: createMockGainNode(),
+      getInputNode() { return this._in; },
+      getOutputNode() { return this._out; }
+    };
+  }
+
+  function reachedBy(ctx, destination) {
+    return ctx._createdNodes.gain.some(g => g._connections.some(c => c.destination === destination));
+  }
+
+  function routedApp(source, dest) {
+    const ctx = createMockAudioContext();
+    const app = buildMockApp({
+      engine: { dspEnabled: true, audioCtx: ctx, start: () => {}, ensureWorkletReady: async () => {} },
+      ensureAudio: () => {},
+      _getPanel5PinGain: () => 1,
+      _treatmentSendModules: [fakeModule(), fakeModule(), fakeModule(), fakeModule()],
+      _treatmentReturnModules: [fakeModule(), fakeModule(), fakeModule(), fakeModule()],
+      _panel3Routing: { connections: {}, sourceMap: new Map([[0, source]]), destMap: new Map([[0, dest]]) }
+    });
+    return { app, ctx };
+  }
+
+  it('retorno 2 → envío 4: arranca los dos y el pin llega al SEND NODE', async () => {
+    const { app, ctx } = routedApp(
+      { kind: 'treatmentReturn', index: 1 },
+      { kind: 'treatmentSendInput', index: 3 }
+    );
+    assert.equal(await handlePanel5AudioToggle(0, 0, true, 'WHITE', app), true);
+    const ret = app._treatmentReturnModules[1];
+    const send = app._treatmentSendModules[3];
+    assert.ok(ret.isStarted && send.isStarted);
+    assert.ok(!app._treatmentReturnModules[0].isStarted && !app._treatmentSendModules[0].isStarted);
+    assert.ok(ret._out._connections.length > 0, 'sale de la salida del retorno 2');
+    assert.ok(reachedBy(ctx, send._in), 'llega a la entrada del envío 4');
+  });
+});

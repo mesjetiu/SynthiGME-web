@@ -30,6 +30,7 @@ import { EnvelopeShaperModule }         from './modules/envelopeShaper.js';
 import { InputAmplifierModule }         from './modules/inputAmplifier.js';
 import { OctaveFilterBankModule }      from './modules/octaveFilterBank.js';
 import { OscilloscopeModule }           from './modules/oscilloscope.js';
+import { TreatmentSendModule, TreatmentReturnModule } from './modules/treatment.js';
 
 import { Panel1FilterUI }               from './ui/panel1Filter.js';
 import { Panel1ReverbUI }               from './ui/panel1Reverb.js';
@@ -56,6 +57,8 @@ import { inputAmplifierOSCSync }        from './osc/oscInputAmplifierSync.js';
 import { reverbOSCSync }                from './osc/oscReverbSync.js';
 import { echoOSCSync }                  from './osc/oscEchoSync.js';
 import { ringModOSCSync }               from './osc/oscRingModSync.js';
+import { treatmentOSCSync }             from './osc/oscTreatmentSync.js';
+import { treatmentConfig }              from './configs/index.js';
 
 import {
   getFilterFrequencyTooltipInfo, getFilterResponseTooltipInfo, getFilterLevelTooltipInfo,
@@ -64,7 +67,7 @@ import {
   getEnvelopeShaperTimeTooltipInfo, getEnvelopeShaperSustainTooltipInfo,
   getEnvelopeShaperEnvLevelTooltipInfo, getEnvelopeShaperSignalLevelTooltipInfo,
   getEnvelopeShaperModeTooltipInfo,
-  getOFBBandTooltipInfo
+  getOFBBandTooltipInfo, getTreatmentLevelTooltipInfo
 } from './utils/tooltipUtils.js';
 
 import panel3Blueprint from './panelBlueprints/panel3.blueprint.js';
@@ -919,7 +922,8 @@ export function buildPanel2(app) {
     
     // Sin audio aún: sus mandos están para que el panel se vea completo (el
     // fondo vectorial solo dibuja la chapa y lo serigrafiado) y giran sin
-    // efecto, como los placeholders del panel 4.
+    // efecto, como los placeholders del panel 4. El mismo helper coloca los
+    // mandos de los envíos y retornos externos, que sí llevan onChange.
     const panel2InertKnob = (layout, opts, center, name) => {
       const size = toNum(layout.knobSize, 65);
       const knob = createKnob({
@@ -1118,44 +1122,84 @@ export function buildPanel2(app) {
     // ─────────────────────────────────────────────────────────────────────────
     // EXTERNAL TREATMENT DEVICES (última fila, dos módulos lado a lado)
     // ─────────────────────────────────────────────────────────────────────────
-    
-    // ── Send Level ──
-    const extSendFrame = new ModuleFrame({
-      id: 'ext-treatment-send',
-      title: null,
-      className: 'panel2-placeholder'
-    });
-    const extSendEl = extSendFrame.createElement();
-    extSendEl.style.cssText = boxCss(requireBox(blueprint.layout.extTreatmentSend?.box, 'panel 2 extTreatmentSend'));
-    const extSendControls = createControlsLayer('panel2-controls');
-    (blueprint.layout.extTreatmentSend.knobs || []).forEach((center, i) => {
-      const knob = panel2InertKnob(blueprint.layout.extTreatmentSend, {
-        tooltipLabel: `Send Level ${i + 1}`
-      }, center, `extTreatmentSend ${i + 1}`);
-      extSendControls.appendChild(knob.wrapper);
-    });
-    extSendFrame.appendToContent(extSendControls);
-    applyModuleVisibility(extSendEl, blueprint, 'extTreatmentSend');
-    host.appendChild(extSendEl);
-    
-    // ── Return Level ──
-    const extReturnFrame = new ModuleFrame({
-      id: 'ext-treatment-return',
-      title: null,
-      className: 'panel2-placeholder'
-    });
-    const extReturnEl = extReturnFrame.createElement();
-    extReturnEl.style.cssText = boxCss(requireBox(blueprint.layout.extTreatmentReturn?.box, 'panel 2 extTreatmentReturn'));
-    const extReturnControls = createControlsLayer('panel2-controls');
-    (blueprint.layout.extTreatmentReturn.knobs || []).forEach((center, i) => {
-      const knob = panel2InertKnob(blueprint.layout.extTreatmentReturn, {
-        tooltipLabel: `Return Level ${i + 1}`
-      }, center, `extTreatmentReturn ${i + 1}`);
-      extReturnControls.appendChild(knob.wrapper);
-    });
-    extReturnFrame.appendToContent(extReturnControls);
-    applyModuleVisibility(extReturnEl, blueprint, 'extTreatmentReturn');
-    host.appendChild(extReturnEl);
+    // Cuatro envíos (D100-10) y cuatro retornos (D100-12 W1/2), cada uno con
+    // su LEVEL 10K LOG. Los mandos son la fuente de verdad: patch, OSC y
+    // reinicio les ponen el valor y su onChange mueve el módulo.
+
+    app._treatmentSendModules = [];
+    app._treatmentReturnModules = [];
+    app._treatmentSendUIs = {};
+    app._treatmentReturnUIs = {};
+
+    const treatmentDefs = [
+      {
+        kind: 'send', layoutKey: 'extTreatmentSend', frameId: 'ext-treatment-send',
+        label: 'Send Level', moduleName: 'Treatment Send',
+        ModuleClass: TreatmentSendModule, idPrefix: 'treatment-send',
+        cfg: treatmentConfig.knobs.sendLevel,
+        modules: app._treatmentSendModules, uis: app._treatmentSendUIs
+      },
+      {
+        kind: 'return', layoutKey: 'extTreatmentReturn', frameId: 'ext-treatment-return',
+        label: 'Return Level', moduleName: 'Treatment Return',
+        ModuleClass: TreatmentReturnModule, idPrefix: 'treatment-return',
+        cfg: treatmentConfig.knobs.returnLevel,
+        modules: app._treatmentReturnModules, uis: app._treatmentReturnUIs
+      }
+    ];
+
+    const treatmentFrames = {};
+    for (const def of treatmentDefs) {
+      const layout = blueprint.layout[def.layoutKey];
+      const frame = new ModuleFrame({
+        id: def.frameId,
+        title: null,
+        className: 'panel2-placeholder'
+      });
+      const el = frame.createElement();
+      el.dataset.moduleName = def.label;
+      el.style.cssText = boxCss(requireBox(layout?.box, `panel 2 ${def.layoutKey}`));
+      const controls = createControlsLayer('panel2-controls');
+      (layout.knobs || []).forEach((center, i) => {
+        const module = new def.ModuleClass(app.engine, `${def.idPrefix}-${i + 1}`, i, {
+          initialLevel: def.cfg.initial
+        });
+        def.modules.push(module);
+        const knob = panel2InertKnob(layout, {
+          min: def.cfg.min,
+          max: def.cfg.max,
+          initial: def.cfg.initial,
+          scaleMin: def.cfg.min,
+          scaleMax: def.cfg.max,
+          pixelsForFullRange: def.cfg.pixelsForFullRange,
+          getTooltipInfo: getTreatmentLevelTooltipInfo(treatmentConfig.audio.levelLogBase),
+          tooltipLabel: `${def.label} ${i + 1}`,
+          onChange: (value) => {
+            module.setLevel(value);
+            if (!treatmentOSCSync.shouldIgnoreOSC()) {
+              treatmentOSCSync.sendChange(def.kind, i + 1, value);
+            }
+          }
+        }, center, `${def.layoutKey} ${i + 1}`);
+        knob.wrapper.dataset.knob = 'level';
+        const knobInstance = knob.knobInstance;
+        def.uis[`${def.layoutKey}${i + 1}-module`] = {
+          knobs: { level: knobInstance },
+          module,
+          serialize: () => ({ level: knobInstance.getValue() }),
+          deserialize: (data) => {
+            if (data && typeof data.level === 'number') knobInstance.setValue(data.level);
+          }
+        };
+        controls.appendChild(knob.wrapper);
+      });
+      frame.appendToContent(controls);
+      applyModuleVisibility(el, blueprint, def.layoutKey);
+      host.appendChild(el);
+      treatmentFrames[def.kind] = frame;
+    }
+    const extSendFrame = treatmentFrames.send;
+    const extReturnFrame = treatmentFrames.return;
     
     // ─────────────────────────────────────────────────────────────────────────
     // GUARDAR REFERENCIAS

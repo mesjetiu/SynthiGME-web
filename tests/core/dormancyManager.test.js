@@ -82,6 +82,8 @@ function createMockModule(id) {
 function createMockApp() {
   // Panel 5 (audio): filas = fuentes, columnas = destinos
   const panel5SourceMap = new Map([
+    [16, { kind: 'treatmentReturn', index: 0 }],
+    [19, { kind: 'treatmentReturn', index: 3 }],
     [22, { kind: 'noiseGen', index: 0 }],
     [23, { kind: 'noiseGen', index: 1 }],
     [24, { kind: 'panel3Osc', oscIndex: 0, channelId: 'sineSaw' }],
@@ -109,6 +111,8 @@ function createMockApp() {
   ]);
 
   const panel5DestMap = new Map([
+    [44, { kind: 'treatmentSendInput', index: 0 }],
+    [47, { kind: 'treatmentSendInput', index: 3 }],
     [8, { kind: 'pitchToVoltageConverterInput' }],
     [9, { kind: 'echoInput', index: 0 }],
     [10, { kind: 'reverbInput', index: 0 }],
@@ -220,6 +224,8 @@ function createMockApp() {
     _panel1EchoModule: createMockModule('echo-adl'),
     _slewLimiterModules: [createMockModule('slew-limiter-1'), createMockModule('slew-limiter-2'), createMockModule('slew-limiter-3')],
     _envelopeFollowerModules: [createMockModule('envelope-follower-1'), createMockModule('envelope-follower-2')],
+    _treatmentSendModules: [1, 2, 3, 4].map(n => createMockModule(`treatment-send-${n}`)),
+    _treatmentReturnModules: [1, 2, 3, 4].map(n => createMockModule(`treatment-return-${n}`)),
     _panel1RingModModules: [createMockModule('ring-mod-1'), createMockModule('ring-mod-2'), createMockModule('ring-mod-3')],
     _joystickModules: { left: createMockModule('joystick-left'), right: createMockModule('joystick-right') },
     _sequencerModule: createMockModule('sequencer'),
@@ -244,8 +250,9 @@ function activeModules(manager) {
 
 /** Módulos con estado registrado: 3 osc + 2 noise + RCV + 2 teclados + 8 filtros
  *  + reverb + eco + OFB + 3 ring mod + input amps + scope + 8 salidas + 2 joysticks
- *  + sequencer + PVC + 3 slew limiters + 2 envelope followers. */
-const TOTAL_TRACKED = 41;
+ *  + sequencer + PVC + 3 slew limiters + 2 envelope followers
+ *  + 4 envíos y 4 retornos externos. */
+const TOTAL_TRACKED = 49;
 
 function freshManager() {
   localStorage.clear();
@@ -378,6 +385,10 @@ describe('DormancyManager — qué conexión despierta a cada módulo', () => {
     ['slew-limiter-3', 6, '90:68', 'SLEW CONTROL del slew 3'],
     ['envelope-follower-1', 5, '24:48', 'entrada del follower 1'],
     ['envelope-follower-2', 6, '117:30', 'salida del follower 2'],
+    ['treatment-send-1', 5, '24:44', 'columna 44: envío 1'],
+    ['treatment-send-4', 5, '24:47', 'columna 47: envío 4'],
+    ['treatment-return-1', 5, '16:36', 'fila 83: retorno 1'],
+    ['treatment-return-4', 5, '19:36', 'fila 86: retorno 4'],
     ['panel2-octave-filter-bank', 5, '61:36', 'salida del OFB'],
     ['panel2-octave-filter-bank', 5, '24:11', 'entrada del OFB'],
     ['ring-mod-1', 5, '62:36', 'salida del ring mod 1'],
@@ -644,6 +655,8 @@ describe('DormancyManager — _findModule', () => {
       'slew-limiter-1': app._slewLimiterModules[0],
       'slew-limiter-3': app._slewLimiterModules[2],
       'envelope-follower-2': app._envelopeFollowerModules[1],
+      'treatment-send-1': app._treatmentSendModules[0],
+      'treatment-return-4': app._treatmentReturnModules[3],
       'ring-mod-1': app._panel1RingModModules[0],
       'ring-mod-3': app._panel1RingModModules[2],
       'oscilloscope': app.oscilloscope,
@@ -680,6 +693,8 @@ describe('DormancyManager — _findModule', () => {
     assert.equal(manager._findModule('echo-adl'), null);
     assert.equal(manager._findModule('slew-limiter-1'), null);
     assert.equal(manager._findModule('envelope-follower-1'), null);
+    assert.equal(manager._findModule('treatment-send-1'), null);
+    assert.equal(manager._findModule('treatment-return-1'), null);
     assert.equal(manager._findModule('panel2-octave-filter-bank'), null);
   });
 });

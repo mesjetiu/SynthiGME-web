@@ -161,6 +161,12 @@ function getModuleElementIds(descriptor) {
     case 'envelopeFollower':
     case 'envelopeFollowerInput':
       return [`envelopeFollower${(descriptor.index ?? 0) + 1}-module`];
+
+    case 'treatmentSendInput':
+      return ['ext-treatment-send'];
+
+    case 'treatmentReturn':
+      return ['ext-treatment-return'];
     
     default:
       return [];

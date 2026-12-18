@@ -413,6 +413,22 @@ export class DormancyManager {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // PANEL 2 ENVÍOS (4) y RETORNOS (4) EXTERNOS
+    // ─────────────────────────────────────────────────────────────────────────
+    // Un envío trabaja si tiene algún pin en su columna (44-47); un retorno,
+    // si tiene alguno en su fila (83-86).
+    for (let i = 0; i < 4; i++) {
+      const hasSendUsage = panel5Connections.some(c =>
+        c.dest?.kind === 'treatmentSendInput' && (c.dest?.index ?? 0) === i
+      );
+      this._setModuleDormant(`treatment-send-${i + 1}`, !hasSendUsage);
+      const hasReturnUsage = panel5Connections.some(c =>
+        c.source?.kind === 'treatmentReturn' && (c.source?.index ?? 0) === i
+      );
+      this._setModuleDormant(`treatment-return-${i + 1}`, !hasReturnUsage);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // PANEL 4 SLEW LIMITERS (3) y ENVELOPE FOLLOWERS (2)
     // ─────────────────────────────────────────────────────────────────────────
     // Activos si tienen cualquier pin: entrada, control o salida.
@@ -632,6 +648,16 @@ export class DormancyManager {
     // Pitch to Voltage Converter
     if (moduleId === 'pitch-to-voltage-converter') {
       return this.app._pvcModule ?? null;
+    }
+
+    // Panel 2: envíos y retornos externos
+    if (moduleId.startsWith('treatment-send-')) {
+      const index = parseInt(moduleId.split('-').pop(), 10) - 1;
+      return this.app._treatmentSendModules?.[index] ?? null;
+    }
+    if (moduleId.startsWith('treatment-return-')) {
+      const index = parseInt(moduleId.split('-').pop(), 10) - 1;
+      return this.app._treatmentReturnModules?.[index] ?? null;
     }
 
     // Panel 4: slew limiters y envelope followers

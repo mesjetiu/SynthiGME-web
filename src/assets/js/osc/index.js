@@ -69,3 +69,6 @@ export { echoOSCSync } from './oscEchoSync.js';
 // Sincronización de los slew limiters y los envelope followers (panel 4)
 export { slewLimiterOSCSync } from './oscSlewLimiterSync.js';
 export { envelopeFollowerOSCSync } from './oscEnvelopeFollowerSync.js';
+
+// Sincronización de los envíos y retornos para equipo externo (panel 2)
+export { treatmentOSCSync } from './oscTreatmentSync.js';

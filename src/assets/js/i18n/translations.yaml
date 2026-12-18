@@ -5412,6 +5412,25 @@ matrix.dest.envelopeFollowerInput:
   pt: "Env. Follower {index} In"
   cs: "Env. Follower {index} In"
 
+# Envíos y retornos para equipo externo (panel 2)
+matrix.source.treatmentReturn:
+  en: "Treatment Return {index}"
+  es: "Retorno externo {index}"
+  fr: "Retour externe {index}"
+  de: "Externer Rückweg {index}"
+  it: "Ritorno esterno {index}"
+  pt: "Retorno externo {index}"
+  cs: "Externí návrat {index}"
+
+matrix.dest.treatmentSendInput:
+  en: "Treatment Send {index}"
+  es: "Envío externo {index}"
+  fr: "Envoi externe {index}"
+  de: "Externer Send {index}"
+  it: "Mandata esterna {index}"
+  pt: "Envio externo {index}"
+  cs: "Externí odeslání {index}"
+
 # Octave Filter Bank
 matrix.source.octaveFilterBank:
   en: "Oct. Filter Bank"

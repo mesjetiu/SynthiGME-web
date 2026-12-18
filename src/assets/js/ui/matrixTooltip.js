@@ -145,6 +145,9 @@ export function getLabelForSource(source) {
 
     case 'envelopeFollower':
       return t('matrix.source.envelopeFollower', { index: (source.index ?? 0) + 1 });
+
+    case 'treatmentReturn':
+      return t('matrix.source.treatmentReturn', { index: (source.index ?? 0) + 1 });
     
     default:
       return null;
@@ -268,6 +271,9 @@ export function getLabelForDest(dest) {
 
     case 'envelopeFollowerInput':
       return t('matrix.dest.envelopeFollowerInput', { index: (dest.index ?? 0) + 1 });
+
+    case 'treatmentSendInput':
+      return t('matrix.dest.treatmentSendInput', { index: (dest.index ?? 0) + 1 });
 
     case 'octaveFilterBankInput':
       return t('matrix.dest.octaveFilterBankInput');

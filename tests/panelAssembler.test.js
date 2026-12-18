@@ -497,6 +497,54 @@ describe('buildPanel2 — input amplifiers', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// buildPanel2 — envíos y retornos externos (D100-10 y D100-12)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('buildPanel2 — envíos y retornos externos', () => {
+  let app;
+  beforeEach(() => {
+    app = buildMockApp();
+    buildPanel2(app);
+  });
+
+  it('cuatro módulos de envío y cuatro de retorno, con su índice', () => {
+    assert.equal(app._treatmentSendModules.length, 4);
+    assert.equal(app._treatmentReturnModules.length, 4);
+    app._treatmentSendModules.forEach((m, i) => assert.equal(m.index, i));
+    assert.equal(app._treatmentReturnModules[3].name, 'Treatment Return 4');
+  });
+
+  it('un mando por módulo, registrado para patches y OSC', () => {
+    assert.deepEqual(Object.keys(app._treatmentSendUIs),
+      [1, 2, 3, 4].map(n => `extTreatmentSend${n}-module`));
+    assert.deepEqual(Object.keys(app._treatmentReturnUIs),
+      [1, 2, 3, 4].map(n => `extTreatmentReturn${n}-module`));
+  });
+
+  it('girar el mando mueve el LEVEL del módulo (y solo el suyo)', () => {
+    app._treatmentSendUIs['extTreatmentSend2-module'].knobs.level.setValue(7);
+    assert.equal(app._treatmentSendModules[1].getLevel(), 7);
+    assert.equal(app._treatmentSendModules[0].getLevel(), 0);
+    app._treatmentReturnUIs['extTreatmentReturn4-module'].deserialize({ level: 3 });
+    assert.equal(app._treatmentReturnModules[3].getLevel(), 3);
+  });
+
+  it('serializan el valor del mando', () => {
+    app._treatmentReturnUIs['extTreatmentReturn1-module'].knobs.level.setValue(5.5);
+    assert.deepEqual(app._treatmentReturnUIs['extTreatmentReturn1-module'].serialize(), { level: 5.5 });
+  });
+
+  it('los marcos están en el panel con su nombre', () => {
+    const send = app.panel2.element.querySelector('#ext-treatment-send');
+    const ret = app.panel2.element.querySelector('#ext-treatment-return');
+    assert.ok(send && ret);
+    assert.equal(send.dataset.moduleName, 'Send Level');
+    assert.equal(send.querySelectorAll('[data-knob="level"]').length, 4);
+    assert.equal(ret.querySelectorAll('[data-knob="level"]').length, 4);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // buildPanel4 — DOM
 // ═══════════════════════════════════════════════════════════════════════════════
 

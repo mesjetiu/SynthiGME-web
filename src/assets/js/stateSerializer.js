@@ -113,6 +113,20 @@ export function serializeCurrentState(app) {
     }
   }
 
+  // Serializar envíos y retornos externos (panel 2)
+  if (app._treatmentSendUIs && Object.keys(app._treatmentSendUIs).length > 0) {
+    state.modules.treatmentSends = {};
+    for (const [id, ui] of Object.entries(app._treatmentSendUIs)) {
+      state.modules.treatmentSends[id] = ui.serialize();
+    }
+  }
+  if (app._treatmentReturnUIs && Object.keys(app._treatmentReturnUIs).length > 0) {
+    state.modules.treatmentReturns = {};
+    for (const [id, ui] of Object.entries(app._treatmentReturnUIs)) {
+      state.modules.treatmentReturns[id] = ui.serialize();
+    }
+  }
+
   // Serializar slew limiters y envelope followers (panel 4)
   if (app._slewLimiterUIs && Object.keys(app._slewLimiterUIs).length > 0) {
     state.modules.slewLimiters = {};
@@ -330,6 +344,18 @@ export async function applyPatch(patchData, app, deps = {}) {
           knobRefs.retrigger.setState(data.retrigger === 1 ? 'a' : 'b');
         }
       }
+    }
+  }
+
+  // Restaurar envíos y retornos externos
+  if (modules.treatmentSends && app._treatmentSendUIs) {
+    for (const [id, data] of Object.entries(modules.treatmentSends)) {
+      app._treatmentSendUIs[id]?.deserialize(data);
+    }
+  }
+  if (modules.treatmentReturns && app._treatmentReturnUIs) {
+    for (const [id, data] of Object.entries(modules.treatmentReturns)) {
+      app._treatmentReturnUIs[id]?.deserialize(data);
     }
   }
 

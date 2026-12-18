@@ -105,6 +105,13 @@ export function findModuleById(moduleId, app) {
     if (app._envelopeFollowerUIs?.[moduleId]) {
       return { type: 'envelopeFollower', ui: app._envelopeFollowerUIs[moduleId] };
     }
+    // Panel 2: envíos y retornos externos (un marco con cuatro mandos cada uno)
+    if (moduleId === 'ext-treatment-send' && app._treatmentSendUIs) {
+      return { type: 'treatmentSend', ui: treatmentGroupUI(app._treatmentSendUIs) };
+    }
+    if (moduleId === 'ext-treatment-return' && app._treatmentReturnUIs) {
+      return { type: 'treatmentReturn', ui: treatmentGroupUI(app._treatmentReturnUIs) };
+    }
     // Panel 4 PVC frame (DOM ID: pitchVoltageConverter-module)
     if (moduleId === 'pitchVoltageConverter-module' && app._pvcModule) {
       return { type: 'pitchToVoltageConverter', ui: app._pvcModule };
@@ -120,6 +127,20 @@ export function findModuleById(moduleId, app) {
     }
     return null;
   }
+
+/**
+ * Un marco del panel 2 con los cuatro mandos de los envíos (o de los
+ * retornos): reiniciarlo los reinicia todos.
+ * @param {Object<string, {serialize: Function, deserialize: Function}>} uis
+ */
+function treatmentGroupUI(uis) {
+  return {
+    serialize: () => Object.fromEntries(Object.entries(uis).map(([id, ui]) => [id, ui.serialize()])),
+    deserialize: (data) => {
+      for (const ui of Object.values(uis)) ui.deserialize(data);
+    }
+  };
+}
 
 // ─── getModulesForPanel ───────────────────────────────────────────────────────────
 
@@ -160,6 +181,13 @@ export function getModulesForPanel(panelId, app) {
         // Input amplifiers
         for (const [id, ui] of Object.entries(app._inputAmplifierUIs)) {
           modules.push({ type: 'inputAmplifiers', id, ui });
+        }
+        // Envíos y retornos externos
+        for (const [id, ui] of Object.entries(app._treatmentSendUIs || {})) {
+          modules.push({ type: 'treatmentSend', id, ui });
+        }
+        for (const [id, ui] of Object.entries(app._treatmentReturnUIs || {})) {
+          modules.push({ type: 'treatmentReturn', id, ui });
         }
         break;
       }
@@ -338,6 +366,12 @@ export function resetModule(type, ui, app) {
       case 'inputAmplifiers':
         ui.deserialize(defaults.inputAmplifiers);
         break;
+      case 'treatmentSend':
+        ui.deserialize(defaults.treatmentSend);
+        break;
+      case 'treatmentReturn':
+        ui.deserialize(defaults.treatmentReturn);
+        break;
       case 'outputChannels':
         ui.deserialize(defaults.outputChannels);
         break;
@@ -450,6 +484,14 @@ export async function resetToDefaults(app) {
         }
         app._resetKeyboardKnobs(side);
       }
+    }
+
+    // Resetear envíos y retornos externos
+    for (const ui of Object.values(app._treatmentSendUIs || {})) {
+      ui.deserialize(defaults.treatmentSend);
+    }
+    for (const ui of Object.values(app._treatmentReturnUIs || {})) {
+      ui.deserialize(defaults.treatmentReturn);
     }
 
     // Resetear slew limiters y envelope followers

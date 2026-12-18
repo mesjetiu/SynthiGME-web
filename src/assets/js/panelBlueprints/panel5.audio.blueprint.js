@@ -128,6 +128,16 @@ export default {
     { rowSynth: 82, source: { kind: 'outputBus', bus: 8 } },
 
     // ─────────────────────────────────────────────────────────────────────────
+    // EXTERNAL TREATMENT RETURNS (filas 83-86)
+    // ─────────────────────────────────────────────────────────────────────────
+    // Serigrafía: «EXTERNAL TREATMENT RETURNS» 1-4. Placa PC-12 (D100-12 C1,
+    // la de los Input Amplifiers), cableado D100-12 W1/2: O/P NODES TO P/B.
+    { rowSynth: 83, source: { kind: 'treatmentReturn', index: 0 } },
+    { rowSynth: 84, source: { kind: 'treatmentReturn', index: 1 } },
+    { rowSynth: 85, source: { kind: 'treatmentReturn', index: 2 } },
+    { rowSynth: 86, source: { kind: 'treatmentReturn', index: 3 } },
+
+    // ─────────────────────────────────────────────────────────────────────────
     // SEQUENCER OUTPUTS (filas 87-88)
     // ─────────────────────────────────────────────────────────────────────────
     // Fila 87: DAC compartido del Digital Sequencer 1000.
@@ -314,6 +324,16 @@ export default {
     { colSynth: 41, dest: { kind: 'outputBus', bus: 6 } },
     { colSynth: 42, dest: { kind: 'outputBus', bus: 7 } },
     { colSynth: 43, dest: { kind: 'outputBus', bus: 8 } },
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // EXTERNAL TREATMENT SENDS (columnas 44-47)
+    // ─────────────────────────────────────────────────────────────────────────
+    // Serigrafía: «EXTERNAL TREATMENT SEND DEVICES» 1-4. Placas PC-10
+    // (D100-10 C1), cableado D100-10 W1: NODE 1-4 (P/B).
+    { colSynth: 44, dest: { kind: 'treatmentSendInput', index: 0 } },
+    { colSynth: 45, dest: { kind: 'treatmentSendInput', index: 1 } },
+    { colSynth: 46, dest: { kind: 'treatmentSendInput', index: 2 } },
+    { colSynth: 47, dest: { kind: 'treatmentSendInput', index: 3 } },
 
     // ─────────────────────────────────────────────────────────────────────────
     // OSCILLOSCOPE (columnas 57-58)

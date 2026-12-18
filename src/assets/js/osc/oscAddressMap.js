@@ -147,10 +147,19 @@ export const MODULE_PARAMETERS = {
     }
   },
 
-  // Retornos de tratamiento externo (2 instancias)
+  // Envíos a equipo externo (4 instancias; D100-10)
+  send: {
+    indexed: true,
+    count: 4,
+    parameters: {
+      level: { type: 'float', min: 0, max: 10 }
+    }
+  },
+
+  // Retornos de tratamiento externo (4 instancias; D100-12 W1/2)
   return: {
     indexed: true,
-    count: 2,
+    count: 4,
     parameters: {
       level: { type: 'float', min: 0, max: 10 }
     }

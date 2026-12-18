@@ -81,6 +81,8 @@ function buildMinimalApp() {
     _pvcModule:        mockUI({ range: 2 }),
     _slewLimiterUIs:   { 'slewLimiter2-module': mockUI({ rate: 3 }) },
     _envelopeFollowerUIs: { 'envelopeFollower1-module': mockUI({ level: 8 }) },
+    _treatmentSendUIs: { 'extTreatmentSend3-module': mockUI({ level: 7 }) },
+    _treatmentReturnUIs: { 'extTreatmentReturn1-module': mockUI({ level: 4 }) },
     _outputFadersModule: mockUI({ faders: [0.8] }),
     _inputAmplifierUIs: { 'inp-1': mockUI({ gain: 1.0 }) },
     largeMatrixAudio:  mockUI({ pins: [] }),
@@ -516,5 +518,35 @@ describe('slew limiters y envelope followers', () => {
     const app = buildMinimalApp();
     await applyPatch({ modules: {} }, app, { sessionManager: mockSessionManager() });
     assert.equal(app._slewLimiterUIs['slewLimiter2-module']._deserialized, null);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Envíos y retornos externos (panel 2)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('envíos y retornos externos', () => {
+  it('se guardan por mando, con su LEVEL', () => {
+    const state = serializeCurrentState(buildMinimalApp());
+    assert.deepEqual(state.modules.treatmentSends, { 'extTreatmentSend3-module': { level: 7 } });
+    assert.deepEqual(state.modules.treatmentReturns, { 'extTreatmentReturn1-module': { level: 4 } });
+  });
+
+  it('se restauran en su mando; un id desconocido no rompe nada', async () => {
+    const app = buildMinimalApp();
+    await applyPatch({
+      modules: {
+        treatmentSends: { 'extTreatmentSend3-module': { level: 9 }, 'extTreatmentSend9-module': { level: 1 } },
+        treatmentReturns: { 'extTreatmentReturn1-module': { level: 2 } }
+      }
+    }, app, { sessionManager: mockSessionManager() });
+    assert.deepEqual(app._treatmentSendUIs['extTreatmentSend3-module']._deserialized, { level: 9 });
+    assert.deepEqual(app._treatmentReturnUIs['extTreatmentReturn1-module']._deserialized, { level: 2 });
+  });
+
+  it('un patch antiguo, sin ellos, no los toca', async () => {
+    const app = buildMinimalApp();
+    await applyPatch({ modules: {} }, app, { sessionManager: mockSessionManager() });
+    assert.equal(app._treatmentSendUIs['extTreatmentSend3-module']._deserialized, null);
   });
 });

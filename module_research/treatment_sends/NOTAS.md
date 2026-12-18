@@ -14,7 +14,7 @@ externo» como canales físicos de Ajustes de Audio. Código:
 `core/engine.js`, `audioSetup.js` y `ui/audioSettingsModal.js`. Tests:
 `tests/modules/treatment.test.js`, `tests/ui/treatmentRouting.test.js` y los
 de blueprint, enrutado, dormancia, patches y OSC. Comprobación en Chromium:
-`scripts/tools/comprobar-envios.mjs`.
+`scripts/tools/comprobar-envios.mjs`; demos: `scripts/tools/demos-envios.mjs`.
 
 ## Cuántos son: cuatro y cuatro
 

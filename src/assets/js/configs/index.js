@@ -22,6 +22,8 @@ export { default as echoConfig } from './modules/echo.config.js';
 export { default as ringModulatorConfig } from './modules/ringModulator.config.js';
 export { default as envelopeShaperConfig } from './modules/envelopeShaper.config.js';
 export { default as octaveFilterBankConfig } from './modules/octaveFilterBank.config.js';
+export { default as slewLimiterConfig } from './modules/slewLimiter.config.js';
+export { default as envelopeFollowerConfig } from './modules/envelopeFollower.config.js';
 
 // Secuenciador
 export { default as sequencerConfig } from './modules/sequencer.config.js';
@@ -67,6 +69,8 @@ import ringModulatorConfig from './modules/ringModulator.config.js';
 import envelopeShaperConfig from './modules/envelopeShaper.config.js';
 import sequencerConfig from './modules/sequencer.config.js';
 import pitchToVoltageConverterConfig from './modules/pitchToVoltageConverter.config.js';
+import slewLimiterConfig from './modules/slewLimiter.config.js';
+import envelopeFollowerConfig from './modules/envelopeFollower.config.js';
 
 export default {
   oscillator: oscillatorConfig,
@@ -85,5 +89,7 @@ export default {
   ringModulator: ringModulatorConfig,
   envelopeShaper: envelopeShaperConfig,
   sequencer: sequencerConfig,
-  pitchToVoltageConverter: pitchToVoltageConverterConfig
+  pitchToVoltageConverter: pitchToVoltageConverterConfig,
+  slewLimiter: slewLimiterConfig,
+  envelopeFollower: envelopeFollowerConfig
 };

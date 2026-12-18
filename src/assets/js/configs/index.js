@@ -18,6 +18,7 @@ export { default as noiseConfig } from './modules/noise.config.js';
 export { default as randomVoltageConfig } from './modules/randomVoltage.config.js';
 export { default as filterConfig } from './modules/filter.config.js';
 export { default as reverberationConfig } from './modules/reverberation.config.js';
+export { default as echoConfig } from './modules/echo.config.js';
 export { default as ringModulatorConfig } from './modules/ringModulator.config.js';
 export { default as envelopeShaperConfig } from './modules/envelopeShaper.config.js';
 export { default as octaveFilterBankConfig } from './modules/octaveFilterBank.config.js';
@@ -61,6 +62,7 @@ import oscilloscopeConfig from './modules/oscilloscope.config.js';
 import audioMatrixConfig from './modules/audioMatrix.config.js';
 import controlMatrixConfig from './modules/controlMatrix.config.js';
 import reverberationConfig from './modules/reverberation.config.js';
+import echoConfig from './modules/echo.config.js';
 import ringModulatorConfig from './modules/ringModulator.config.js';
 import envelopeShaperConfig from './modules/envelopeShaper.config.js';
 import sequencerConfig from './modules/sequencer.config.js';
@@ -79,6 +81,7 @@ export default {
   controlMatrix: controlMatrixConfig,
   joystick: joystickConfig,
   reverberation: reverberationConfig,
+  echo: echoConfig,
   ringModulator: ringModulatorConfig,
   envelopeShaper: envelopeShaperConfig,
   sequencer: sequencerConfig,

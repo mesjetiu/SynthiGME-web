@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- Prueba de techo del HTML: el mueble entero como imágenes, movido con transform.
+     design/zoom-general/ESTUDIO.md, «las dos pruebas de techo». -->
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Techo HTML · Synthi GME</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="robots" content="noindex" />
+  <link rel="stylesheet" href="./comun.css" />
+  <style>
+    #mundo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-origin: 0 0;
+    }
+    #mundo > img {
+      position: absolute;
+      display: block;
+      pointer-events: none;
+      backface-visibility: hidden;
+    }
+    /* Cada imagen, su capa del compositor: moverla o ampliarla no vuelve a pintarla */
+    #mundo.capas-img > img,
+    #mundo.capas-img,
+    #mundo.capas-mundo {
+      will-change: transform;
+    }
+  </style>
+</head>
+<body>
+  <div id="escenario"><div id="mundo"></div></div>
+  <div id="contador">Cargando…</div>
+  <script type="module" src="./html.js"></script>
+</body>
+</html>

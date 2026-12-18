@@ -64,6 +64,11 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') {
     return;
   }
+  // Las páginas de prueba (pruebas/) no son de la aplicación: ni se guardan ni se sirven
+  // de la caché, para que lo publicado sea siempre lo que se prueba
+  if (new URL(request.url).pathname.includes('/pruebas/')) {
+    return;
+  }
 
   event.respondWith(
     caches.match(request, { ignoreVary: true }).then(response => {

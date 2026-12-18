@@ -18,6 +18,12 @@ Este documento contiene toda la información necesaria para desarrolladores que 
 
 `docs/` **NUNCA** es un paso intermedio para Electron. Ambos flujos compilan directamente desde `src/`.
 
+**Páginas de prueba** (`src/pruebas/`): páginas sueltas y autocontenidas para probar algo en un
+aparato de verdad desde GitHub Pages (por ejemplo `pruebas/techo/`, las dos pruebas de techo del
+zoom: `design/zoom-general/ESTUDIO.md`). `build:web` las copia tal cual a `docs/pruebas/`; no van
+a la aplicación de escritorio ni entran en la PWA (el service worker no las guarda ni las sirve
+de la caché, para que lo publicado sea siempre lo que se prueba).
+
 ## Materiales previos por módulo
 
 La carpeta `module_research/` agrupa notas, manuales, imágenes de referencia y materiales de investigación usados antes de implementar cada módulo.

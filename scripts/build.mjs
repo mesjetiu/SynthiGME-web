@@ -229,6 +229,15 @@ async function run() {
   const vendorDest = path.join(outDir, 'assets/js/vendor');
   try { await copyDirectory(vendorDir, vendorDest); } catch { /* optional */ }
 
+  // Páginas de prueba (src/pruebas/): solo en la web, que es donde se prueban; no entran en
+  // la PWA (el service worker las deja pasar) ni en la aplicación de escritorio
+  if (outDirName === 'docs') {
+    try {
+      await copyDirectory(path.join(srcDir, 'pruebas'), path.join(outDir, 'pruebas'));
+      console.log('Copying test pages (pruebas/) …');
+    } catch { /* sin páginas de prueba */ }
+  }
+
   console.log('Generating service worker …');
   await buildServiceWorker(cacheVersion);
 

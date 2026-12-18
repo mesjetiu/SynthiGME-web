@@ -549,8 +549,12 @@ export async function activateMultichannelInput(app) {
     }
   }
 
+  // Puertos PipeWire → retornos externos (por defecto, ninguno: silencio)
+  app._treatmentReturnMcGains = createTreatmentReturnGains(app, ctx, splitter, 8);
+
   app._multichannelInputSplitter = splitter;
   app._multichannelInputActive = true;
+  app.audioSettingsModal?.applyTreatmentReturnMultichannelRoutingToEngine?.();
 
   log.info('🎤 Multichannel input active - 8ch PipeWire → Input Amplifiers');
   return { success: true };
@@ -586,6 +590,7 @@ export async function deactivateMultichannelInput(app) {
     try { app._multichannelInputSplitter.disconnect(); } catch (e) {}
     app._multichannelInputSplitter = null;
   }
+  disconnectTreatmentReturnGains(app, '_treatmentReturnMcGains');
 
   app._sharedInputBuffer = null;
   app._multichannelInputActive = false;
@@ -597,6 +602,56 @@ export async function deactivateMultichannelInput(app) {
   if (inputDeviceId) {
     await ensureSystemAudioInput(app, inputDeviceId);
   }
+}
+
+/**
+ * Crea la matriz de GainNodes entrada física → retorno externo:
+ * gains[entrada][retorno], todos a 0 hasta que se aplique el ruteo.
+ *
+ * @param {object} app - Instancia de la aplicación (_treatmentReturnModules)
+ * @param {AudioContext} ctx
+ * @param {ChannelSplitterNode} splitter - Un canal por entrada física
+ * @param {number} channelCount - Entradas físicas
+ * @returns {GainNode[][]}
+ */
+export function createTreatmentReturnGains(app, ctx, splitter, channelCount) {
+  const returns = app._treatmentReturnModules || [];
+  return Array.from({ length: channelCount }, (_, inIdx) =>
+    returns.map((retModule) => {
+      const gainNode = ctx.createGain();
+      gainNode.gain.value = 0;
+      splitter.connect(gainNode, inIdx);
+      const cannon = retModule?.getInputNode?.();
+      if (cannon) gainNode.connect(cannon);
+      return gainNode;
+    })
+  );
+}
+
+/**
+ * Aplica una fila de ruteo entrada → retornos con un suavizado de 30 ms.
+ * @param {AudioContext} ctx
+ * @param {GainNode[]} rowGains
+ * @param {number[]} returnGains
+ */
+export function setTreatmentReturnGains(ctx, rowGains, returnGains) {
+  const now = ctx?.currentTime ?? 0;
+  returnGains.forEach((gain, i) => {
+    const param = rowGains[i]?.gain;
+    if (!param) return;
+    param.cancelScheduledValues(now);
+    param.setTargetAtTime(gain, now, 0.03);
+  });
+}
+
+/**
+ * Desconecta y olvida una matriz entrada → retornos guardada en `app[key]`.
+ * @param {object} app
+ * @param {string} key - '_treatmentReturnRoutingGains' o '_treatmentReturnMcGains'
+ */
+export function disconnectTreatmentReturnGains(app, key) {
+  app[key]?.forEach(row => row.forEach(g => { try { g.disconnect(); } catch (e) {} }));
+  app[key] = null;
 }
 
 /**
@@ -679,6 +734,9 @@ export async function ensureSystemAudioInput(app, deviceId = null) {
       app._inputRoutingGains.push(rowGains);
     }
 
+    // Entradas del sistema → retornos externos (por defecto, ninguno: silencio)
+    app._treatmentReturnRoutingGains = createTreatmentReturnGains(app, ctx, splitter, channelCount);
+
     app._systemAudioStream = stream;
     app._systemAudioSource = sourceNode;
     app._systemAudioSplitter = splitter;
@@ -691,6 +749,7 @@ export async function ensureSystemAudioInput(app, deviceId = null) {
       app.audioSettingsModal.updatePhysicalInputChannels(channelCount, labels);
       // Aplicar el ruteo guardado
       app.audioSettingsModal.applyInputRoutingToEngine();
+      app.audioSettingsModal.applyTreatmentReturnRoutingToEngine?.();
     }
 
     log.info(` Input routing matrix created: ${channelCount}×8`);

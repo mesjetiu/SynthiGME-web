@@ -11,7 +11,8 @@ import {
   activateMultichannelOutput, activateMultichannelOutputFallback,
   deactivateMultichannelOutput,
   activateMultichannelInput, deactivateMultichannelInput,
-  ensureSystemAudioInput, restoreMultichannelIfSaved
+  ensureSystemAudioInput, restoreMultichannelIfSaved,
+  setTreatmentReturnGains, disconnectTreatmentReturnGains
 } from './audioSetup.js';
 import {
   buildPanel1, buildPanel2, buildPanel4,
@@ -1014,6 +1015,9 @@ class App {
     this.audioSettingsModal.applyStereoBusRoutingToEngine((rowIdx, channelGains) => {
       this.engine.setStereoBusRouting(rowIdx, channelGains);
     });
+
+    // Envíos a equipo externo (Send 1-4)
+    this.audioSettingsModal.applyTreatmentSendRoutingToEngine();
   }
 
   /**
@@ -1058,6 +1062,7 @@ class App {
    * @private
    */
   _disconnectSystemAudioInput() {
+    disconnectTreatmentReturnGains(this, '_treatmentReturnRoutingGains');
     if (this._systemAudioStream) {
       this._systemAudioStream.getTracks().forEach(t => t.stop());
       this._systemAudioStream = null;
@@ -1084,6 +1089,7 @@ class App {
    */
   async _reconnectSystemAudioInput(deviceId) {
     // Desconectar el audio actual si existe
+    disconnectTreatmentReturnGains(this, '_treatmentReturnRoutingGains');
     if (this._systemAudioStream) {
       this._systemAudioStream.getTracks().forEach(t => t.stop());
       this._systemAudioStream = null;
@@ -1126,6 +1132,44 @@ class App {
         rowGains[chIdx].gain.setTargetAtTime(gain, now, smoothTime);
       }
     });
+  }
+
+  /**
+   * Ruteo entrada del sistema → retornos externos (callback del modal).
+   * Si se rutea algo y la entrada del sistema aún no está conectada, la
+   * conecta (pide el micrófono): el ruteo guardado se aplica al conectar.
+   * @param {number} systemInputIndex
+   * @param {number[]} returnGains - Ganancia hacia cada retorno (4)
+   */
+  _applyTreatmentReturnRouting(systemInputIndex, returnGains) {
+    const row = this._treatmentReturnRoutingGains?.[systemInputIndex];
+    if (row) {
+      setTreatmentReturnGains(this.engine.audioCtx, row, returnGains);
+      return;
+    }
+    if (returnGains.some(g => g > 0) && !this._multichannelInputActive && !this._systemAudioConnected) {
+      this._ensureTreatmentReturnInput();
+    }
+  }
+
+  /**
+   * Ruteo puerto PipeWire → retornos externos (callback del modal).
+   * @param {number} pipeWirePort - 0 a 7
+   * @param {number[]} returnGains - Ganancia hacia cada retorno (4)
+   */
+  _applyTreatmentReturnMultichannelRouting(pipeWirePort, returnGains) {
+    const row = this._treatmentReturnMcGains?.[pipeWirePort];
+    if (row) setTreatmentReturnGains(this.engine.audioCtx, row, returnGains);
+  }
+
+  /**
+   * Conecta la entrada del sistema para los retornos: la conexión cuelga de
+   * los Input Amplifiers, así que los arranca si hace falta.
+   */
+  async _ensureTreatmentReturnInput() {
+    if (!this.engine?.audioCtx || !this.inputAmplifiers) return;
+    if (!this.inputAmplifiers.isStarted) await this.inputAmplifiers.start();
+    await this._ensureSystemAudioInput();
   }
 
   /**

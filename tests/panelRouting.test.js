@@ -508,4 +508,23 @@ describe('Envíos y retornos externos en la matriz de audio', async () => {
     assert.ok(ret._out._connections.length > 0, 'sale de la salida del retorno 2');
     assert.ok(reachedBy(ctx, send._in), 'llega a la entrada del envío 4');
   });
+
+  it('pinchar un retorno sin nada ruteado en Ajustes no pide el micrófono; con ruteo, sí', async () => {
+    for (const [routed, multichannel, expected] of [[false, false, 0], [true, false, 1], [true, true, 0]]) {
+      const { app } = routedApp(
+        { kind: 'treatmentReturn', index: 2 },
+        { kind: 'treatmentSendInput', index: 0 }
+      );
+      let asked = 0;
+      const seen = [];
+      app._multichannelInputActive = multichannel;
+      app._ensureTreatmentReturnInput = async () => { asked++; };
+      app.audioSettingsModal = {
+        isTreatmentReturnRouted: (i, mc) => { seen.push([i, mc]); return routed; }
+      };
+      assert.equal(await handlePanel5AudioToggle(0, 0, true, 'WHITE', app), true);
+      assert.equal(asked, expected, `ruteado=${routed}, multicanal=${multichannel}`);
+      if (!multichannel) assert.deepEqual(seen, [[2, false]]);
+    }
+  });
 });

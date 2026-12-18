@@ -63,6 +63,11 @@ export const STORAGE_KEYS = {
   INPUT_ROUTING_MULTICHANNEL: `${STORAGE_PREFIX}input-routing-multichannel`,
   STEREO_BUS_ROUTING: `${STORAGE_PREFIX}stereo-bus-routing`,
   STEREO_BUS_ROUTING_MULTICHANNEL: `${STORAGE_PREFIX}stereo-bus-routing-multichannel`,
+  // Envíos y retornos externos (panel 2): envío → canal físico y entrada física → retorno
+  TREATMENT_SEND_ROUTING: `${STORAGE_PREFIX}treatment-send-routing`,
+  TREATMENT_SEND_ROUTING_MULTICHANNEL: `${STORAGE_PREFIX}treatment-send-routing-multichannel`,
+  TREATMENT_RETURN_ROUTING: `${STORAGE_PREFIX}treatment-return-routing`,
+  TREATMENT_RETURN_ROUTING_MULTICHANNEL: `${STORAGE_PREFIX}treatment-return-routing-multichannel`,
   OUTPUT_MODE: `${STORAGE_PREFIX}output-mode`,
   OUTPUT_DEVICE: `${STORAGE_PREFIX}output-device`,
   INPUT_DEVICE: `${STORAGE_PREFIX}input-device`,

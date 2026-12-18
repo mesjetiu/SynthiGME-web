@@ -4147,6 +4147,18 @@ body.render-performance .panel-inline-bg {
   color: #ffd54f;
 }
 
+/* Envíos y retornos para equipo externo (Send 1-4, Ret1-4) */
+.routing-matrix__row--treatment {
+  background: rgba(129, 199, 132, 0.06);
+  border-radius: 3px;
+  padding: 1px 0;
+}
+
+.routing-matrix__row--treatment .routing-matrix__row-label,
+.routing-matrix__header-cell--treatment {
+  color: #81c784;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    SETTINGS MODAL — Ajustes generales (idioma, escala de renderizado)
    ═══════════════════════════════════════════════════════════════════════════ */

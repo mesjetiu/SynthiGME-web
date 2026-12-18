@@ -856,6 +856,14 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       if (retModule && !retModule.isStarted) {
         retModule.start();
       }
+      // Si en Ajustes de Audio le llega alguna entrada física, conectar la
+      // entrada del sistema (sin ruteo, el retorno queda en silencio y no se
+      // pide el micrófono)
+      const returnIndex = source.index ?? 0;
+      if (!app._multichannelInputActive
+          && app.audioSettingsModal?.isTreatmentReturnRouted?.(returnIndex, false)) {
+        await app._ensureTreatmentReturnInput?.();
+      }
       outNode = retModule?.getOutputNode?.() ?? null;
     } else if (source.kind === 'ringModulator') {
       const rmIndex = source.index ?? 0;

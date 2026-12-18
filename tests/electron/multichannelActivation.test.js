@@ -114,6 +114,7 @@ function fakeEngine({ dspEnabled = true, hasCtx = true, ctxOptions = {}, worklet
     setInputDevice: async () => ({ success: true }),
     setInputRouting: () => {},
     setStereoBusRouting: () => {},
+    setTreatmentSendRouting: () => {},
     toggleMute: () => {},
     setFilterBypassEnabled: () => {},
     setFilterBypassDebug: () => {},

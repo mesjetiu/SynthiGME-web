@@ -18,6 +18,11 @@
  * Matrices (panel 5): envíos en las columnas 44-47; retornos en las filas
  * 83-86.
  *
+ * El «equipo externo» son los canales físicos de Ajustes de Audio: cada envío
+ * sale por los canales que se le ruteen (engine.getTreatmentSendOutputNode) y
+ * cada retorno recibe las entradas físicas que se le ruteen (audioSetup). Sin
+ * ruteo, el envío no sale y el retorno queda en silencio, como sin cable.
+ *
  * @version 1.0.0
  */
 
@@ -131,6 +136,17 @@ class TreatmentDeviceModule extends Module {
 export class TreatmentSendModule extends TreatmentDeviceModule {
   constructor(engine, id, index = 0, options = {}) {
     super(engine, id, index, `Treatment Send ${index + 1}`, options);
+  }
+
+  _initAudioNodes() {
+    const fresh = !this.inputGain;
+    super._initAudioNodes();
+    // El «Cannon plug»: a la salida del motor que lo lleva a los canales
+    // físicos elegidos en Ajustes de Audio (por defecto, a ninguno)
+    if (fresh && this.levelGain) {
+      const cannon = this.engine?.getTreatmentSendOutputNode?.(this.index);
+      if (cannon) this.levelGain.connect(cannon);
+    }
   }
 
   _registerPorts() {

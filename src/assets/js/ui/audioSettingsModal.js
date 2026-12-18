@@ -6,6 +6,9 @@ import { t, onLocaleChange } from '../i18n/index.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNELS } from '../utils/constants.js';
 
+/** Envíos y retornos para equipo externo del panel 2 (cuatro y cuatro) */
+const TREATMENT_DEVICE_COUNT = 4;
+
 const log = createLogger('AudioSettingsModal');
 
 /**
@@ -36,7 +39,10 @@ export class AudioSettingsModal {
       onInputRoutingChange,
       onOutputDeviceChange, 
       onInputDeviceChange,
-      onStereoBusRoutingChange  // Callback para cambios en routing de stereo buses
+      onStereoBusRoutingChange,  // Callback para cambios en routing de stereo buses
+      onTreatmentSendRoutingChange,   // Envío externo → canales físicos
+      onTreatmentReturnRoutingChange, // Entrada del sistema → retorno externo
+      onTreatmentReturnMultichannelRoutingChange // Puerto PipeWire → retorno externo
     } = options;
     
     this.outputCount = outputCount;
@@ -60,6 +66,9 @@ export class AudioSettingsModal {
     this.onOutputDeviceChange = onOutputDeviceChange;
     this.onInputDeviceChange = onInputDeviceChange;
     this.onStereoBusRoutingChange = onStereoBusRoutingChange;
+    this.onTreatmentSendRoutingChange = onTreatmentSendRoutingChange;
+    this.onTreatmentReturnRoutingChange = onTreatmentReturnRoutingChange;
+    this.onTreatmentReturnMultichannelRoutingChange = onTreatmentReturnMultichannelRoutingChange;
     
     // Stereo bus labels y conteo - van PRIMERO en la matriz
     this.stereoBusLabels = ['Pan1-4L', 'Pan1-4R', 'Pan5-8L', 'Pan5-8R'];
@@ -75,6 +84,15 @@ export class AudioSettingsModal {
     // Por defecto depende del modo (estéreo vs multicanal)
     const loadedStereoBusRouting = this._loadStereoBusRouting();
     this.stereoBusRouting = loadedStereoBusRouting || this._getDefaultStereoBusRouting();
+
+    // Envíos y retornos para equipo externo (panel 2, «Treatment Sends» y
+    // «Treatment Returns»): el equipo externo son los canales físicos. Por
+    // defecto, sin rutear: el envío no sale y el retorno queda en silencio.
+    this.treatmentCount = TREATMENT_DEVICE_COUNT;
+    this.treatmentSendLabels = Array.from({ length: this.treatmentCount }, (_, i) => `Send ${i + 1}`);
+    this.treatmentReturnLabels = Array.from({ length: this.treatmentCount }, (_, i) => `Ret${i + 1}`);
+    this.treatmentSendRouting = this._loadTreatmentSendRouting()
+      || this._emptyRouting(this.treatmentCount, this.physicalChannels);
     
     // Callbacks para cambios de modo
     this.onOutputModeChange = options.onOutputModeChange;
@@ -118,6 +136,14 @@ export class AudioSettingsModal {
     // inputMultichannelRouting[pipeWirePort][synthChannelIndex] = boolean
     const loadedInputMcRouting = this._loadInputMultichannelRouting();
     this.inputMultichannelRouting = loadedInputMcRouting || this._getDefaultInputMultichannelRouting();
+
+    // Entradas físicas → retornos externos: [entrada][retorno] = boolean
+    this.treatmentReturnRouting = this._loadTreatmentRouting(
+      STORAGE_KEYS.TREATMENT_RETURN_ROUTING, this.physicalInputChannels, this.treatmentCount
+    ) || this._emptyRouting(this.physicalInputChannels, this.treatmentCount);
+    this.treatmentReturnMultichannelRouting = this._loadTreatmentRouting(
+      STORAGE_KEYS.TREATMENT_RETURN_ROUTING_MULTICHANNEL, 8, this.treatmentCount
+    ) || this._emptyRouting(8, this.treatmentCount);
     this.inputMultichannelLabels = Array.from({ length: 8 }, (_, i) => `input_amp_${i + 1}`);
     
     // Elementos DOM
@@ -336,6 +362,189 @@ export class AudioSettingsModal {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // ENVÍOS Y RETORNOS PARA EQUIPO EXTERNO (panel 2)
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Envíos: 4 filas más en la matriz de salida (Send 1-4 → canales físicos),
+  //   con su clave por modo (estéreo / multicanal), como los stereo buses.
+  // Retornos: 4 columnas más (Ret1-4) en las matrices de entrada, estéreo y
+  //   PipeWire. Todo apagado por defecto: un retorno sin ruteo, en silencio.
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Matriz de booleanos a false. */
+  _emptyRouting(rows, cols) {
+    return Array.from({ length: rows }, () => Array(cols).fill(false));
+  }
+
+  /**
+   * Lee una matriz de booleanos de localStorage adaptada a rows × cols.
+   * @returns {boolean[][]|null}
+   */
+  _loadTreatmentRouting(storageKey, rows, cols) {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return null;
+      return Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (_, c) => Array.isArray(parsed[r]) && parsed[r][c] === true)
+      );
+    } catch (e) {
+      log.warn(' Error loading treatment routing:', e);
+      return null;
+    }
+  }
+
+  _saveTreatmentRouting(storageKey, routing) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(routing));
+    } catch (e) {
+      log.warn(' Error saving treatment routing:', e);
+    }
+  }
+
+  /** Ajusta una matriz a rows × cols conservando lo que cabe. */
+  _resizeTreatmentRouting(routing, rows, cols) {
+    return Array.from({ length: rows }, (_, r) =>
+      Array.from({ length: cols }, (_, c) => routing?.[r]?.[c] === true)
+    );
+  }
+
+  _getTreatmentSendRoutingStorageKey() {
+    return this.outputMode === 'multichannel'
+      ? STORAGE_KEYS.TREATMENT_SEND_ROUTING_MULTICHANNEL
+      : STORAGE_KEYS.TREATMENT_SEND_ROUTING;
+  }
+
+  _loadTreatmentSendRouting() {
+    return this._loadTreatmentRouting(
+      this._getTreatmentSendRoutingStorageKey(), this.treatmentCount, this.physicalChannels || 2
+    );
+  }
+
+  _saveTreatmentSendRouting() {
+    this._saveTreatmentRouting(this._getTreatmentSendRoutingStorageKey(), this.treatmentSendRouting);
+  }
+
+  _saveTreatmentReturnRouting() {
+    this._saveTreatmentRouting(STORAGE_KEYS.TREATMENT_RETURN_ROUTING, this.treatmentReturnRouting);
+  }
+
+  _saveTreatmentReturnMultichannelRouting() {
+    this._saveTreatmentRouting(STORAGE_KEYS.TREATMENT_RETURN_ROUTING_MULTICHANNEL, this.treatmentReturnMultichannelRouting);
+  }
+
+  /** @returns {number[]} La fila como ganancias 0/1 */
+  _routingGains(row) {
+    return (row || []).map(active => active ? 1.0 : 0.0);
+  }
+
+  /**
+   * Aplica el ruteo de los envíos al engine.
+   * @param {Function} [applyFn] - applyFn(sendIndex, channelGains[]);
+   *   por defecto, onTreatmentSendRoutingChange
+   */
+  applyTreatmentSendRoutingToEngine(applyFn = this.onTreatmentSendRoutingChange) {
+    if (typeof applyFn !== 'function') return;
+    this.treatmentSendRouting.forEach((row, i) => applyFn(i, this._routingGains(row)));
+  }
+
+  /** Aplica el ruteo entradas del sistema → retornos (llamar al conectar la entrada). */
+  applyTreatmentReturnRoutingToEngine() {
+    if (!this.onTreatmentReturnRoutingChange) return;
+    this.treatmentReturnRouting.forEach((row, sysIdx) =>
+      this.onTreatmentReturnRoutingChange(sysIdx, this._routingGains(row)));
+  }
+
+  /** Aplica el ruteo puertos PipeWire → retornos (llamar al activar la entrada multicanal). */
+  applyTreatmentReturnMultichannelRoutingToEngine() {
+    if (!this.onTreatmentReturnMultichannelRoutingChange) return;
+    this.treatmentReturnMultichannelRouting.forEach((row, pwIdx) =>
+      this.onTreatmentReturnMultichannelRoutingChange(pwIdx, this._routingGains(row)));
+  }
+
+  /**
+   * ¿Llega algo al retorno `index` en el modo de entrada actual?
+   * @param {number} index - 0 a 3
+   * @param {boolean} [multichannel] - true: matriz PipeWire; false: la estéreo
+   */
+  isTreatmentReturnRouted(index, multichannel = false) {
+    const routing = multichannel ? this.treatmentReturnMultichannelRouting : this.treatmentReturnRouting;
+    return routing.some(row => row?.[index] === true);
+  }
+
+  /**
+   * Botón de una celda de ruteo de envíos o retornos.
+   * @param {boolean[][]} routing - Matriz de estado (se modifica al pulsar)
+   * @param {number} row
+   * @param {number} col
+   * @param {string} title
+   * @param {Function} onToggle - onToggle(row) tras cambiar el estado
+   */
+  _createTreatmentToggleButton(routing, row, col, title, onToggle) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'routing-matrix__toggle routing-matrix__toggle--treatment';
+    const isActive = routing[row]?.[col] === true;
+    btn.setAttribute('aria-pressed', String(isActive));
+    btn.dataset.treatmentRow = row;
+    btn.dataset.treatmentCol = col;
+    btn.title = title;
+    btn.classList.toggle('routing-matrix__toggle--active', isActive);
+    btn.addEventListener('click', () => {
+      // La matriz puede haberse rehecho (cambio de modo): leer la actual
+      const current = onToggle.routing();
+      if (!current[row]) current[row] = [];
+      current[row][col] = !(current[row][col] === true);
+      const active = current[row][col];
+      btn.classList.toggle('routing-matrix__toggle--active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      onToggle(row);
+    });
+    return btn;
+  }
+
+  /** Cabeceras Ret1-4 para las matrices de entrada. */
+  _appendTreatmentReturnHeaders(matrixHeader) {
+    this.treatmentReturnLabels.forEach((label, i) => {
+      const headerCell = document.createElement('div');
+      headerCell.className = 'routing-matrix__header-cell routing-matrix__header-cell--treatment';
+      headerCell.textContent = label;
+      headerCell.title = `Treatment Return ${i + 1}`;
+      matrixHeader.appendChild(headerCell);
+    });
+  }
+
+  /** Celdas Ret1-4 de una fila de entrada (estéreo o PipeWire). */
+  _appendTreatmentReturnButtons(row, rowIdx, rowLabel, multichannel) {
+    const onToggle = (r) => {
+      if (multichannel) {
+        this._saveTreatmentReturnMultichannelRouting();
+        this.onTreatmentReturnMultichannelRoutingChange?.(r, this._routingGains(this.treatmentReturnMultichannelRouting[r]));
+      } else {
+        this._saveTreatmentReturnRouting();
+        this.onTreatmentReturnRoutingChange?.(r, this._routingGains(this.treatmentReturnRouting[r]));
+      }
+    };
+    onToggle.routing = () => multichannel ? this.treatmentReturnMultichannelRouting : this.treatmentReturnRouting;
+    const buttons = [];
+    for (let i = 0; i < this.treatmentCount; i++) {
+      const btn = this._createTreatmentToggleButton(
+        onToggle.routing(), rowIdx, i, `${rowLabel} → Treatment Return ${i + 1}`, onToggle
+      );
+      row.appendChild(btn);
+      buttons.push(btn);
+    }
+    return buttons;
+  }
+
+  /** Restablece los envíos (todos sin rutear) y avisa al engine. */
+  resetTreatmentSendRouting() {
+    this.treatmentSendRouting = this._emptyRouting(this.treatmentCount, this.physicalChannels);
+    this._saveTreatmentSendRouting();
+    this.applyTreatmentSendRoutingToEngine();
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
   // RUTEO DE ENTRADA (Sistema → Input Amplifiers del Synthi)
   // ═══════════════════════════════════════════════════════════════════════════
 
@@ -413,6 +622,7 @@ export class AudioSettingsModal {
       // Nueva entrada: solo conectar a su canal correspondiente
       return Array.from({ length: this.inputCount }, (_, chIdx) => sysIdx === chIdx);
     });
+    this.treatmentReturnRouting = this._resizeTreatmentRouting(this.treatmentReturnRouting, channelCount, this.treatmentCount);
     
     // Actualizar info de canales de entrada en la UI
     this._updateInputChannelInfo();
@@ -424,6 +634,7 @@ export class AudioSettingsModal {
     
     // Guardar el nuevo estado
     this._saveInputRouting();
+    this._saveTreatmentReturnRouting();
   }
 
   /**
@@ -539,10 +750,12 @@ export class AudioSettingsModal {
         this.stereoBusRouting = loadedStereoBus;
       }
       // Si no hay datos, usamos el valor ya inicializado en el constructor
+      this.treatmentSendRouting = this._loadTreatmentSendRouting() || this.treatmentSendRouting;
       
       // Ajustar tamaño de arrays
       this._resizeRoutingArrays(channelCount);
       this._resizeStereoBusRoutingArrays(channelCount);
+      this.treatmentSendRouting = this._resizeTreatmentRouting(this.treatmentSendRouting, this.treatmentCount, channelCount);
       
       this._routingInitialized = true;
       this._updateChannelInfo();
@@ -553,6 +766,7 @@ export class AudioSettingsModal {
       // Guardar para persistir el routing (defaults o cargado)
       this._saveRouting();
       this._saveStereoBusRouting();
+      this._saveTreatmentSendRouting();
       return;
     }
     
@@ -566,6 +780,7 @@ export class AudioSettingsModal {
       this.outputMode = oldModeStr;
       this._saveRouting();
       this._saveStereoBusRouting();
+      this._saveTreatmentSendRouting();
       
       // Limpiar el routing actual para NO mezclar datos entre modos
       this.outputRouting = null;
@@ -594,11 +809,14 @@ export class AudioSettingsModal {
       } else {
         this.stereoBusRouting = this._getDefaultStereoBusRouting();
       }
+      this.treatmentSendRouting = this._loadTreatmentSendRouting()
+        || this._emptyRouting(this.treatmentCount, channelCount);
     }
     
     // Ajustar tamaño de arrays
     this._resizeRoutingArrays(channelCount);
     this._resizeStereoBusRoutingArrays(channelCount);
+    this.treatmentSendRouting = this._resizeTreatmentRouting(this.treatmentSendRouting, this.treatmentCount, channelCount);
     
     this._updateChannelInfo();
     if (this.matrixContainer) {
@@ -607,6 +825,7 @@ export class AudioSettingsModal {
     this._saveRouting();
     if (modeChanged) {
       this._saveStereoBusRouting();
+      this._saveTreatmentSendRouting();
     }
   }
   
@@ -1782,6 +2001,34 @@ export class AudioSettingsModal {
       matrix.appendChild(row);
     }
     
+    // 4 filas de envíos a equipo externo (Send 1-4), al final para no mover
+    // los índices de Out 1-8
+    const onSendToggle = (sendIdx) => {
+      this._saveTreatmentSendRouting();
+      this.onTreatmentSendRoutingChange?.(sendIdx, this._routingGains(this.treatmentSendRouting[sendIdx]));
+    };
+    onSendToggle.routing = () => this.treatmentSendRouting;
+    for (let i = 0; i < this.treatmentCount; i++) {
+      const row = document.createElement('div');
+      row.className = 'routing-matrix__row routing-matrix__row--treatment';
+      const rowLabel = document.createElement('div');
+      rowLabel.className = 'routing-matrix__row-label';
+      rowLabel.textContent = this.treatmentSendLabels[i];
+      rowLabel.title = `Treatment Send ${i + 1}`;
+      row.appendChild(rowLabel);
+      const sendButtons = [];
+      for (let chIdx = 0; chIdx < this.physicalChannels; chIdx++) {
+        const btn = this._createTreatmentToggleButton(
+          this.treatmentSendRouting, i, chIdx,
+          `Treatment Send ${i + 1} → ${this.channelLabels[chIdx] || `Ch${chIdx + 1}`}`, onSendToggle
+        );
+        row.appendChild(btn);
+        sendButtons.push(btn);
+      }
+      this.outputToggleButtons.push(sendButtons);
+      matrix.appendChild(row);
+    }
+    
     // Reemplazar contenido del contenedor
     this.matrixContainer.innerHTML = '';
     this.matrixContainer.appendChild(matrix);
@@ -2055,6 +2302,7 @@ export class AudioSettingsModal {
       headerCell.title = `Input Amplifier ${chIdx + 1}`;
       matrixHeader.appendChild(headerCell);
     }
+    this._appendTreatmentReturnHeaders(matrixHeader);
     
     matrix.appendChild(matrixHeader);
     
@@ -2079,6 +2327,8 @@ export class AudioSettingsModal {
         row.appendChild(btn);
         rowButtons.push(btn);
       }
+      // Ret1-4: esta entrada hacia los retornos externos
+      rowButtons.push(...this._appendTreatmentReturnButtons(row, sysIdx, rowLabel.textContent, false));
       
       this.inputToggleButtons.push(rowButtons);
       matrix.appendChild(row);
@@ -2215,6 +2465,7 @@ export class AudioSettingsModal {
       headerCell.title = `Input Amplifier ${chIdx + 1}`;
       matrixHeader.appendChild(headerCell);
     }
+    this._appendTreatmentReturnHeaders(matrixHeader);
     
     matrix.appendChild(matrixHeader);
     
@@ -2239,6 +2490,8 @@ export class AudioSettingsModal {
         row.appendChild(btn);
         rowButtons.push(btn);
       }
+      // Ret1-4: este puerto hacia los retornos externos
+      rowButtons.push(...this._appendTreatmentReturnButtons(row, pwIdx, rowLabel.textContent, true));
       
       this.inputMultichannelToggleButtons.push(rowButtons);
       matrix.appendChild(row);
@@ -2446,6 +2699,9 @@ export class AudioSettingsModal {
     this.outputRouting = this._getDefaultRouting();
     this._saveRouting();
     
+    // Envíos externos: sin rutear
+    this.resetTreatmentSendRouting();
+    
     // Reconstruir UI
     if (this.matrixContainer) {
       this._rebuildMatrix();
@@ -2469,6 +2725,9 @@ export class AudioSettingsModal {
   resetInputRoutingToDefaults() {
     this.inputRouting = this._getDefaultInputRouting();
     this._saveInputRouting();
+    this.treatmentReturnRouting = this._emptyRouting(this.physicalInputChannels, this.treatmentCount);
+    this._saveTreatmentReturnRouting();
+    this.applyTreatmentReturnRoutingToEngine();
     
     // Reconstruir UI
     if (this.inputMatrixContainer) {
@@ -2493,6 +2752,9 @@ export class AudioSettingsModal {
   resetInputMultichannelRoutingToDefaults() {
     this.inputMultichannelRouting = this._getDefaultInputMultichannelRouting();
     this._saveInputMultichannelRouting();
+    this.treatmentReturnMultichannelRouting = this._emptyRouting(8, this.treatmentCount);
+    this._saveTreatmentReturnMultichannelRouting();
+    this.applyTreatmentReturnMultichannelRoutingToEngine();
     
     // Reconstruir UI
     if (this.inputMultichannelMatrixContainer) {

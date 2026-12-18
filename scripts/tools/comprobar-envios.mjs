@@ -5,6 +5,10 @@
  * los mueven con su curva LOG, que los pines de la matriz de audio conectan y
  * los despiertan, y que la señal pasa con la ganancia del mando.
  *
+ * Y el ruteo de Ajustes de Audio (el «equipo externo»): que el envío 1 salga
+ * por el canal L y no por el R cuando se le rutea, y que el retorno 2 esté en
+ * silencio hasta que se le rutea una entrada (el micrófono falso de Chromium).
+ *
  * Uso (desde la raíz del repo):
  *   npx http-server -p 8767 -c-1 &      # sirve la raíz
  *   node scripts/tools/comprobar-envios.mjs [http://localhost:8767]
@@ -16,9 +20,14 @@ import { chromium } from 'playwright';
 
 const base = process.argv[2] || 'http://localhost:8767';
 const browser = await chromium.launch({
-  args: ['--autoplay-policy=no-user-gesture-required']
+  args: [
+    '--autoplay-policy=no-user-gesture-required',
+    '--use-fake-device-for-media-stream',
+    '--use-fake-ui-for-media-stream'
+  ]
 });
-const page = await browser.newPage();
+const context = await browser.newContext({ permissions: ['microphone'] });
+const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => {
@@ -110,7 +119,39 @@ const result = await page.evaluate(async () => {
     send1: 20 * Math.log10(rms(aSend) / ref),
     return2: 20 * Math.log10(rms(aRet) / ref)
   };
+
+  // Ruteo del envío 1 a los canales físicos: por defecto no sale; con
+  // Send 1 → L, sale por L y no por R
+  const sendOut = app.engine.treatmentSendOutputs[0];
+  const aL = probe(sendOut.channelGains[0]);
+  const aR = probe(sendOut.channelGains[1]);
+  await new Promise(r => setTimeout(r, 200));
+  out.sendRouting = { defaultL: rms(aL) };
+  const modal = app.audioSettingsModal;
+  modal.matrixContainer ??= document.createElement('div');
+  modal._buildMatrix();
+  modal.outputToggleButtons[modal.stereoBusCount + modal.outputCount][0].click();
+  await new Promise(r => setTimeout(r, 300));
+  out.sendRouting.routedLDb = 20 * Math.log10(rms(aL) / ref);
+  out.sendRouting.routedR = rms(aR);
   osc.stop();
+  g.disconnect();
+
+  // Retorno 2 sin nada ruteado: silencio (y no se pide el micrófono)
+  const aIn2 = probe(app._treatmentReturnModules[1].getInputNode());
+  await new Promise(r => setTimeout(r, 200));
+  out.returnRouting = { silentByDefault: rms(aIn2) === 0, micBefore: !!app._systemAudioConnected };
+  // Entrada L → Ret2: conecta la entrada del sistema y le llega señal
+  modal.inputMatrixContainer ??= document.createElement('div');
+  modal._buildInputMatrix();
+  modal.inputToggleButtons[0][modal.inputCount + 1].click();
+  let peak = 0;
+  for (let k = 0; k < 30 && peak === 0; k++) {
+    await new Promise(r => setTimeout(r, 100));
+    peak = Math.max(peak, rms(aIn2));
+  }
+  out.returnRouting.micAfter = !!app._systemAudioConnected;
+  out.returnRouting.routedRms = peak;
 
   // Tooltips de la matriz
   const { getLabelForSource, getLabelForDest } = await import('./assets/js/ui/matrixTooltip.js');
@@ -134,6 +175,10 @@ const ok = result.modules.sends === 4 && result.modules.returns === 4
   && Math.abs(result.gainDb.send1) < 0.2
   && Math.abs(result.gainDb.return2 - (-20.9)) < 0.3
   && !!result.labels.send && !!result.labels.ret
+  && result.sendRouting.defaultL === 0
+  && Math.abs(result.sendRouting.routedLDb) < 0.2 && result.sendRouting.routedR === 0
+  && result.returnRouting.silentByDefault && !result.returnRouting.micBefore
+  && result.returnRouting.micAfter && result.returnRouting.routedRms > 0
   && errors.length === 0;
 if (errors.length) console.log('Errores en la página:\n' + errors.join('\n'));
 console.log(ok ? 'OK' : 'FALLA');

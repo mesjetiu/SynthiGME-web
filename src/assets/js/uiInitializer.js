@@ -242,6 +242,22 @@ export function setupAudioSettingsModal(app) {
       // ─────────────────────────────────────────────────────────────────────────
       onStereoBusRoutingChange: (rowIdx, channelGains) => {
         app.engine.setStereoBusRouting(rowIdx, channelGains);
+      },
+      
+      // ─────────────────────────────────────────────────────────────────────────
+      // ENVÍOS Y RETORNOS PARA EQUIPO EXTERNO (panel 2)
+      // ─────────────────────────────────────────────────────────────────────────
+      // Envío N → canales físicos; entrada del sistema o puerto PipeWire →
+      // retorno N. Sin ruteo, el envío no sale y el retorno queda en silencio.
+      // ─────────────────────────────────────────────────────────────────────────
+      onTreatmentSendRoutingChange: (sendIdx, channelGains) => {
+        app.engine.setTreatmentSendRouting(sendIdx, channelGains);
+      },
+      onTreatmentReturnRoutingChange: (systemInputIndex, returnGains) => {
+        app._applyTreatmentReturnRouting(systemInputIndex, returnGains);
+      },
+      onTreatmentReturnMultichannelRoutingChange: (pipeWirePort, returnGains) => {
+        app._applyTreatmentReturnMultichannelRouting(pipeWirePort, returnGains);
       }
     });
     
@@ -329,6 +345,9 @@ export function setupAudioSettingsModal(app) {
       app.audioSettingsModal.applyStereoBusRoutingToEngine((rowIdx, channelGains) => {
         app.engine.setStereoBusRouting(rowIdx, channelGains);
       });
+      
+      // Aplicar routing de los envíos a equipo externo
+      app.audioSettingsModal.applyTreatmentSendRoutingToEngine();
       
       // Aplicar dispositivo de salida guardado (solo en modo estéreo)
       const savedOutputDevice = app.audioSettingsModal.selectedOutputDevice;

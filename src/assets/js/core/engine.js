@@ -54,6 +54,9 @@ export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAU
   param.setTargetAtTime(value, ctx.currentTime, ramp);
 }
 
+/** Envíos a equipo externo del panel 2 (D100-10 W1: NODE 1-4) */
+export const TREATMENT_SEND_COUNT = 4;
+
 export class AudioEngine {
   constructor(options = {}) {
     const { outputChannels = 8 } = options;
@@ -146,6 +149,12 @@ export class AudioEngine {
     // Matriz de ruteo multicanal: [busIndex] = array de ganancias por canal físico
     // Se inicializa en _initOutputRouting() con el número real de canales
     this._outputRoutingMatrix = null;
+
+    // Envíos a equipo externo (panel 2, D100-10): 4 salidas más, cada una con
+    // sus channelGains hacia los canales físicos. Por defecto, sin rutear.
+    // [i] = { input: GainNode, channelGains: GainNode[] }
+    this.treatmentSendOutputs = [];
+    this._treatmentSendRoutingMatrix = null;
     
     // Callbacks para notificar cambios de configuración de canales
     this._onPhysicalChannelsChange = null;
@@ -503,6 +512,9 @@ export class AudioEngine {
     
     // Crear stereo buses (Pan 1-4, Pan 5-8)
     this._createStereoBuses(ctx, initialChannels);
+
+    // Salidas de los envíos a equipo externo (Send 1-4)
+    this._createTreatmentSendOutputs(ctx, initialChannels);
 
     // Referencias legacy para compatibilidad
     this.bus1 = this.outputBuses[0]?.input || null;
@@ -1207,6 +1219,93 @@ export class AudioEngine {
     log.debug(`Stereo bus routing row ${rowIdx}: ${channelGains.map(g => g ? 1 : 0).join(',')}`);
   }
 
+  // ───────────────────────────────────────────────────────────────────────────
+  // ENVÍOS A EQUIPO EXTERNO (Send 1-4, panel 2)
+  // ───────────────────────────────────────────────────────────────────────────
+  // El «Cannon plug» de cada envío sale por los canales físicos que se elijan
+  // en Ajustes de Audio. Acoplado en continua, como en el plano (D100-10:
+  // «control signals may also be sent»): no pasa por el DC blocker de los
+  // Output Channels.
+
+  /**
+   * Crea las 4 salidas de los envíos y sus channelGains (todo a 0).
+   * @param {AudioContext} ctx
+   * @param {number} channelCount - Número de canales físicos
+   * @private
+   */
+  _createTreatmentSendOutputs(ctx, channelCount) {
+    this._treatmentSendRoutingMatrix = Array.from({ length: TREATMENT_SEND_COUNT }, (_, i) =>
+      Array.from({ length: channelCount }, (_, ch) => this._treatmentSendRoutingMatrix?.[i]?.[ch] ?? 0)
+    );
+    this.treatmentSendOutputs = [];
+    for (let i = 0; i < TREATMENT_SEND_COUNT; i++) {
+      const input = ctx.createGain();
+      input.gain.value = 1.0;
+      this.treatmentSendOutputs.push({ input, channelGains: [] });
+    }
+    this._rebuildTreatmentSendConnections(channelCount);
+  }
+
+  /**
+   * Reconecta los envíos a los masterGains actuales (cambio de canales).
+   * @param {number} channelCount
+   * @private
+   */
+  _rebuildTreatmentSendConnections(channelCount) {
+    const ctx = this.audioCtx;
+    if (!ctx || !this.treatmentSendOutputs?.length) return;
+    this._treatmentSendRoutingMatrix = Array.from({ length: TREATMENT_SEND_COUNT }, (_, i) =>
+      Array.from({ length: channelCount }, (_, ch) => this._treatmentSendRoutingMatrix?.[i]?.[ch] ?? 0)
+    );
+    this.treatmentSendOutputs.forEach((send, i) => {
+      send.channelGains.forEach(g => g?.disconnect());
+      send.channelGains = [];
+      for (let ch = 0; ch < channelCount; ch++) {
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = this._treatmentSendRoutingMatrix[i][ch];
+        send.input.connect(gainNode);
+        if (this.masterGains[ch]) gainNode.connect(this.masterGains[ch]);
+        send.channelGains.push(gainNode);
+      }
+    });
+  }
+
+  /**
+   * Nodo al que conecta su salida el envío `index` (su «Cannon plug»).
+   * @param {number} index - 0 a 3
+   * @returns {GainNode|null}
+   */
+  getTreatmentSendOutputNode(index) {
+    return this.treatmentSendOutputs?.[index]?.input ?? null;
+  }
+
+  /**
+   * Rutea un envío a los canales físicos.
+   * @param {number} index - 0 a 3
+   * @param {number[]} channelGains - Ganancia por canal físico (0 o 1)
+   */
+  setTreatmentSendRouting(index, channelGains) {
+    if (index < 0 || index >= TREATMENT_SEND_COUNT || !Array.isArray(channelGains)) return;
+    if (!this._treatmentSendRoutingMatrix) {
+      this._treatmentSendRoutingMatrix = Array.from({ length: TREATMENT_SEND_COUNT }, () => []);
+    }
+    const ctx = this.audioCtx;
+    const send = this.treatmentSendOutputs?.[index];
+    channelGains.forEach((gain, ch) => {
+      this._treatmentSendRoutingMatrix[index][ch] = gain;
+      const gainNode = send?.channelGains?.[ch];
+      if (gainNode && ctx) setParamSmooth(gainNode.gain, gain, ctx);
+    });
+  }
+
+  /**
+   * @param {number} index - 0 a 3
+   * @returns {number[]} Ganancia por canal físico
+   */
+  getTreatmentSendRouting(index) {
+    return this._treatmentSendRoutingMatrix?.[index] ?? [];
+  }
+
   /**
    * Obtiene el routing actual de una fila de stereo bus.
    * 
@@ -1583,6 +1682,9 @@ export class AudioEngine {
     
     // Reconectar stereo buses (Pan 1-4, Pan 5-8) a los nuevos masterGains
     this._rebuildStereoBusConnections(newChannelCount);
+
+    // Reconectar los envíos a equipo externo
+    this._rebuildTreatmentSendConnections(newChannelCount);
   }
 
   /**

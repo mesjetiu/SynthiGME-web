@@ -12,6 +12,7 @@
 //
 // Uso:  node design/zoom-general/medir_pellizco.mjs [frenado=4]
 //       VISTA=plana  …   la rejilla de paneles en plano, sin mueble
+//       BUSQUEDA='?hibrida=0'  …   sin la vista híbrida (WebGL), lo de antes
 //       TRAZA=fichero.json  …   guarda la traza entera (para chrome://tracing)
 //       DETALLE=1  …   qué nodo invalida estilos, layout o pintura, y por qué
 //       CSS_EXTRA='regla { … }'  …   prueba una regla de CSS sin tocar el código
@@ -55,7 +56,7 @@ await ctx.addInitScript((vista) => {
 const page = await ctx.newPage();
 const errores = [];
 page.on('pageerror', e => errores.push(e.message));
-await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
+await page.goto(`http://127.0.0.1:${srv.address().port}/index.html${process.env.BUSQUEDA || ''}`);
 await page.waitForFunction(() => document.querySelectorAll('.panel').length >= 7, null, { timeout: 30000 });
 await page.waitForTimeout(4000);
 await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));

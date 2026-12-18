@@ -1141,3 +1141,76 @@ ordenador el panel ya pasa de 200 px al aplanarse, así que no cambia nada.
 Todo lo de arriba se puede decidir con criterio y deshacer con una constante.
 Lo que dirá su móvil: si la textura a 2× se ve bien en movimiento y si lo vivo
 tarda demasiado en aparecer al parar.
+
+## Hecho y medido (18-dic-2026): el primer paso de la híbrida
+
+Está en la aplicación: con WebGL, el modo zoom pinta la vista general en un
+único lienzo (`ui/vistaHibrida.js`, `ui/pintorMueble.js`,
+`utils/escenaMueble.js`) y enseña lo vivo al parar. **Falta el veredicto del
+móvil de Carlos**, que es el que vale.
+
+### El contador, en la aplicación
+
+`?contador=1` lo pone (y se recuerda), `?contador=0` lo quita. Da las mismas
+cuentas que las páginas de techo (lo fija `tests/utils/fotogramas.test.js`),
+una línea por gesto, y además «al parar: n paneles vivos en x ms», lo que tarda
+en aparecer lo vivo desde que se da la vista por parada (0,14 s después del
+último movimiento). «Auto» hace un recorrido fijo: panel 3, panel 1, alejar,
+matriz 5, panel 7, alejar. No llega a ×6 como el de techo: usa la animación de
+la aplicación, que encaja el panel en la ventana.
+
+Mira si la vista cambia, sin saber quién la pinta. Con `?hibrida=0&contador=1`
+mide lo de antes; con `?hibrida=1&contador=1` se vuelve a la híbrida.
+
+### Medido aquí (`medir_pellizco.mjs`, CPU ×4; `perf/pellizco-antes-hibrida.txt` y `perf/pellizco-hibrida.txt`)
+
+Por gesto, el trabajo de la página en el hilo principal (sin el *commit*) y las
+teselas que hay que volver a pintar:
+
+| Gesto | Antes | Híbrida |
+|---|---|---|
+| Cruza el aplanado, ×1→×1,5 | 1563 ms · 751 teselas | 283 ms · 1 |
+| Ya ampliado, ×1,5→×2,4 | 1232 ms · 206 | 342 ms · 4 |
+| Muy cerca, ×2,4→×3,8 | 2642 ms · 267 | 335 ms · 9 |
+| Alejar de un gesto, ×3,8→×1 | 3758 ms · 1198 | 280 ms · 1 |
+
+Estilos, layout y pintura casi desaparecen del gesto. Ese trabajo no se ha
+esfumado: parte cae al parar, que es lo que se quería (tras cruzar el aplanado,
+unos 565 ms de página donde antes había 49, con la CPU a un cuarto).
+
+**Los fotogramas por segundo de aquí no valen, y salen peores que antes** (12-13
+con la híbrida, 29-52 sin ella). Sin tarjeta gráfica, el WebGL lo pinta la CPU
+(SwiftShader) a 2560×1600 con suavizado, y el *commit* se queda esperándolo: es
+casi todo el tiempo del hilo principal. En las páginas de techo pasaba lo mismo
+aquí, y en el móvil WebGL no perdió un fotograma.
+
+### Lo que enseñó la medida
+
+- **Una instantánea ya empezada seguía durante el gesto**: una tarea de 1,6 s
+  (a ×4) en pleno pellizco, recién cargada la página. Ahora se para entre paso y
+  paso, también con un dedo apoyado, y sigue al parar sin tirar lo hecho. Queda
+  un resto: si el gesto empieza *dentro* de un paso (dibujar el SVG es uno solo
+  y el más largo), ese paso acaba. Solo puede pasar recién cargada la página o
+  justo después de cambiar algo. Arreglarlo del todo pide instantáneas por
+  trozos, o un paso más corto.
+- **El repaso de las agujas a medio hacer** podía dejar vivo el panel 4 en el
+  gesto siguiente (visto al leer el código, fijado con un test). Para lo que se
+  mueve solo, la textura de antes vale.
+
+### Comprobado con navegador
+
+`probar_hibrida.mjs` (móvil apaisado emulado): de lejos y moviéndose solo hay
+lienzo; durante el gesto no se hace ni una instantánea ni sube una textura; al
+parar, vivos solo los paneles que se ven; un mando movido y un gesto en el acto
+no enseña el valor viejo; perder y recuperar el contexto; el modo Ventanas y
+`?hibrida=0`, como antes. `probar_contador.mjs`: el contador, sus botones y la
+prueba automática.
+
+### Queda
+
+1. El veredicto en el móvil: fotogramas, si la textura a 2× se ve bien en
+   movimiento y si lo vivo tarda al parar.
+2. Halo del flujo de señal y osciloscopio dentro del lienzo: ahora no se ven de
+   lejos (el halo) ni moviéndose (los dos).
+3. Firefox y Safari de verdad: aquí solo se ha visto el repliegue en Firefox.
+4. La instantánea por trozos, si en el móvil se nota el resto de arriba.

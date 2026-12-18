@@ -891,6 +891,9 @@ Componentes de interfaz reutilizables:
 | `moduleFrame.js` | `ModuleFrame` | Contenedor visual para módulos con título y controles |
 | `moduleUI.js` | `ModuleUI` | Clase base para módulos UI con knobs. Centraliza creación de controles, headers y gestión de valores |
 | `oscilloscopeDisplay.js` | `OscilloscopeDisplay` | Canvas para visualización de onda con efecto CRT, knobs TIME/AMP/LEVEL, render sincronizado con rAF |
+| `muebleView.js` | `initMuebleView()` | El mueble de la vista general: sus piezas, la hoja de estilos con la perspectiva y el aplanado, y quién lo pinta (la híbrida o los lienzos 2D) |
+| `vistaHibrida.js` | `iniciarVistaHibrida()`, `vistaPintada()` | Modo zoom con WebGL: mientras la vista se mueve solo se ve un lienzo con el mueble como texturas; al parar, de cerca, los paneles vivos que se ven. Durante el gesto, ningún trabajo gordo. Pinta con `pintorMueble.js` la escena de `utils/escenaMueble.js`; las texturas salen de `instantaneasPaneles.js`. `?hibrida=0` la quita. Estudio y medidas en `design/zoom-general/ESTUDIO.md` |
+| `contadorVista.js` | `iniciarContadorVista()` | Contador de fotogramas de la vista general (`?contador=1`), para medir en un móvil de verdad |
 | `noiseGenerator.js` | — | UI para generadores de ruido (knobs colour/level) |
 | `randomVoltage.js` | — | UI para generador de voltaje aleatorio |
 | `inputAmplifierUI.js` | `InputAmplifierUI` | UI para los 8 canales de entrada (8 knobs de nivel en fila horizontal) |

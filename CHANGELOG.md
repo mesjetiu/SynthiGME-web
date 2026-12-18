@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Cambiado
+- **Modo zoom, la vista general en WebGL**: mientras se mueve o se amplía, el mueble y los paneles se pintan como texturas en un solo lienzo, y los paneles de verdad aparecen encima al parar, solo los que se ven de cerca. Al moverse no se ven ni el resaltado del flujo de señal ni el osciloscopio; de lejos, tampoco el resaltado. Sin WebGL se sigue como antes, y `?hibrida=0` lo desactiva. Con `?contador=1` sale un contador de fotogramas para medir en un móvil.
 - **Input Amplifiers, Level logarítmico**: los ocho mandos llevan la curva del plano (D100-12 W1/1, potenciómetros 10K LOG), como los retornos externos, que usan la misma placa. Con el mando a 10 la señal pasa tal cual, como antes; a 5 son −21 dB, donde antes eran −6. El valor guardado en los patches es ahora la posición del mando, de 0 a 10: los patches anteriores abren con las entradas casi cerradas.
 - **Licencia**: el proyecto pasa de MIT a **GPL-3.0-or-later**, la misma familia que el quark original de SuperCollider (GPLv3). Garantiza que cualquier versión modificada que se distribuya siga siendo libre. Lo publicado hasta ahora conserva la licencia MIT con la que salió.
 

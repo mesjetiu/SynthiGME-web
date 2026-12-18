@@ -1,0 +1,74 @@
+CPU ×4, 1280×800 dpr 2, táctil · vista mueble · 5162 nodos (4266 en la vista) · puntero grueso: true · vista lejana al empezar: false
+escala de encaje 0.323 · capas al empezar: {"total":17,"conDibujo":13,"megapixelesCss":8.2}
+
+1-desde-el-encaje  (×1.00 → ×1.00 del encaje)
+   150 fotogramas, media  53 ms (19 fps), p95  83, peor  517 ms
+   hilo principal 8748 ms: entrada (eventos) 1768 ms/461 · JS de fotograma 101 ms/447 · estilos 92 ms/7 · layout 41 ms/15 · pre-pintura 23 ms/207 · pintura 50 ms/11 · capas 14 ms/809 · commit 6659 ms/150
+   raster 0 ms en 0 teselas
+   tareas >50 ms en el hilo principal: 526 93 90 91 96 89 87 89 90 91 93 93 87 92 95 92 94 89 94 91 91 88 91 91 90 90 90 87 90 92 87 96 89 89 90 91 92 88 87 91 88 88 89 90 90 87 91 92 90 92 87 88 141 101 91 89 90 91 86 91 89 90 87 92 88 94 90 89 88 89 88 89 96 1647 362
+
+   al soltar
+    92 fotogramas, media  38 ms (26 fps), p95  17, peor 2000 ms
+   hilo principal 19 ms: JS de fotograma 11 ms/184 · pre-pintura 1 ms/94 · pintura 1 ms/1 · commit 6 ms/92
+   raster 0 ms en 1 teselas: div#panel-6.panel.has-inline-bg[1280×800] 1/0 ms
+   tareas >50 ms en el hilo principal: ninguna
+   capas: {"total":14,"conDibujo":5,"megapixelesCss":4.1} · vista lejana: false
+
+2-cruza-el-aplanado  (×1.00 → ×1.50 del encaje)
+   146 fotogramas, media  78 ms (13 fps), p95 150, peor  333 ms
+   hilo principal 10642 ms: entrada (eventos) 123 ms/380 · JS de fotograma 92 ms/439 · estilos 20 ms/73 · pre-pintura 18 ms/151 · capas 32 ms/294 · commit 10359 ms/146
+   raster 0 ms en 1 teselas: capa 40 1/0 ms
+   tareas >50 ms en el hilo principal: 119 145 122 121 120 125 125 120 122 127 129 133 127 130 127 138 131 134 134 135 138 137 139 137 140 141 136 138 146 149 142 142 148 147 144 144 149 140 146 147 149 145 146 145 142 150 146 335 203 254 146 154 146 146 148 149 150 146 150 147 146 146 149 149 150 150 150 150 157 148 147 153 149
+
+   al soltar
+    54 fotogramas, media  28 ms (36 fps), p95  83, peor  250 ms
+   hilo principal 867 ms: JS de fotograma 43 ms/119 · estilos 18 ms/10 · layout 44 ms/12 · pre-pintura 65 ms/151 · pintura 336 ms/22 · capas 60 ms/117 · commit 302 ms/54
+   raster 389 ms en 92 teselas: div#panel-3.panel.has-inline-bg[760×760] 9/101 ms · div#panel-4.panel.hide-frames[760×760] 6/86 ms · capa 44 56/76 ms · div#panel-2.panel.hide-frames[760×760] 9/35 ms · div#panel-6.panel.has-inline-bg[1280×800] 9/28 ms
+   tareas >50 ms en el hilo principal: 150 236 65 55 65 75
+   capas: {"total":19,"conDibujo":15,"megapixelesCss":18.4} · vista lejana: false
+
+3-ya-ampliado  (×1.50 → ×2.39 del encaje)
+   147 fotogramas, media  80 ms (12 fps), p95 150, peor  233 ms
+   hilo principal 10877 ms: entrada (eventos) 111 ms/378 · JS de fotograma 117 ms/458 · estilos 20 ms/73 · layout 4 ms/2 · pre-pintura 15 ms/154 · pintura 34 ms/4 · capas 43 ms/302 · commit 10535 ms/147
+   raster 30 ms en 4 teselas: div#panel-4.panel.hide-frames[760×760] 4/30 ms
+   tareas >50 ms en el hilo principal: 162 152 148 152 148 145 151 149 147 152 152 154 159 153 148 150 146 151 149 149 151 147 156 151 147 149 149 155 147 147 147 153 154 156 149 148 151 150 151 149 147 148 151 148 150 157 148 145 147 148 156 145 165 93 152 155 158 151 150 144 146 148 154 158 145 152 145 150 151 153 149 147 157
+
+   al soltar
+    62 fotogramas, media  24 ms (41 fps), p95  67, peor  217 ms
+   hilo principal 684 ms: entrada (eventos) 2 ms/6 · JS de fotograma 10 ms/132 · estilos 4 ms/6 · layout 32 ms/8 · pre-pintura 50 ms/148 · pintura 244 ms/14 · capas 37 ms/95 · commit 305 ms/62
+   raster 279 ms en 72 teselas: div#panel-4.panel.hide-frames[760×760] 15/96 ms · div#panel-3.panel.has-inline-bg[760×760] 9/90 ms · capa 48 35/45 ms · div#panel-2.panel.hide-frames[760×760] 9/28 ms · div#panel-6.panel.has-inline-bg[1280×800] 3/11 ms
+   tareas >50 ms en el hilo principal: 152 227 63 82
+   capas: {"total":19,"conDibujo":13,"megapixelesCss":17.2} · vista lejana: false
+
+4-muy-cerca  (×2.39 → ×3.80 del encaje)
+   149 fotogramas, media  81 ms (12 fps), p95 167, peor  200 ms
+   hilo principal 11311 ms: entrada (eventos) 111 ms/384 · JS de fotograma 103 ms/442 · estilos 27 ms/73 · layout 1 ms/2 · pre-pintura 15 ms/156 · pintura 38 ms/4 · capas 40 ms/302 · commit 10976 ms/149
+   raster 64 ms en 9 teselas: div#panel-4.panel.hide-frames[760×760] 9/64 ms
+   tareas >50 ms en el hilo principal: 195 177 149 160 148 166 154 158 150 150 151 149 144 150 144 150 150 149 150 147 148 150 145 150 154 173 146 149 150 159 149 160 154 161 150 165 151 161 155 154 163 157 156 160 153 153 152 168 156 166 159 164 166 154 158 154 153 169 155 157 163 166 159 154 169 162 158 156 158 160 158 169
+
+   al soltar
+    66 fotogramas, media  23 ms (44 fps), p95  33, peor  233 ms
+   hilo principal 488 ms: entrada (eventos) 1 ms/4 · JS de fotograma 11 ms/137 · estilos 2 ms/3 · layout 14 ms/1 · pre-pintura 9 ms/94 · pintura 110 ms/8 · capas 23 ms/84 · commit 318 ms/66
+   raster 409 ms en 103 teselas: div#panel-3.panel.has-inline-bg[760×760] 32/286 ms · div#panel-2.panel.hide-frames[760×760] 22/73 ms · capa 51 48/50 ms · div#panel-4.panel.hide-frames[760×760] 1/0 ms
+   tareas >50 ms en el hilo principal: 161 246
+   capas: {"total":18,"conDibujo":10,"megapixelesCss":12.4} · vista lejana: false
+
+5-alejar-al-encaje  (×3.80 → ×1.00 del encaje)
+   146 fotogramas, media  80 ms (13 fps), p95 150, peor  250 ms
+   hilo principal 10806 ms: entrada (eventos) 103 ms/384 · JS de fotograma 109 ms/452 · estilos 21 ms/66 · layout 1 ms/2 · pre-pintura 20 ms/153 · pintura 1 ms/3 · capas 26 ms/298 · commit 10526 ms/146
+   raster 0 ms en 1 teselas: capa 54 1/0 ms
+   tareas >50 ms en el hilo principal: 167 159 163 157 158 153 157 154 152 153 161 151 146 148 159 146 147 157 145 147 148 151 147 149 150 148 146 147 149 153 153 153 148 151 148 147 155 153 151 147 146 148 150 147 151 147 143 149 147 152 150 143 144 144 141 148 141 142 261 193 227 125 125 121 120 121 117 115 117 114 115 120 118
+
+   al soltar
+    79 fotogramas, media  19 ms (53 fps), p95  17, peor  117 ms
+   hilo principal 256 ms: JS de fotograma 10 ms/161 · estilos 10 ms/2 · pre-pintura 2 ms/80 · capas 2 ms/85 · commit 232 ms/79
+   raster 0 ms en 1 teselas: div#panel-6.panel.has-inline-bg[1280×800] 1/0 ms
+   tareas >50 ms en el hilo principal: 118 127
+   capas: {"total":14,"conDibujo":5,"megapixelesCss":4.1} · vista lejana: false
+
+capas al acabar:
+     9   1280×800   #document
+    10   1280×800   div#viewportOuter.con-hibrida
+    17   1280×800   canvas#vistaHibrida
+    26   1280×800   div#panel-6.panel.has-inline-bg
+     7      0×0     

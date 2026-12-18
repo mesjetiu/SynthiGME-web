@@ -81,6 +81,13 @@ const PIN_COLOR_CLASSES = ['pin-white', 'pin-grey', 'pin-green', 'pin-red', 'pin
 /** Clases propias del pin: cualquier otra la ha puesto alguien que lo está usando. */
 const CLASES_BASE = new Set(['pin-btn', 'is-hidden-pin', 'is-inactive-pin', ...PIN_COLOR_CLASSES]);
 
+/**
+ * ¿Es un pin creado solo porque el dedo o el ratón pasan por encima? No se
+ * distingue del de la rejilla: ponerlo o quitarlo no cambia lo que se ve.
+ */
+export const esPinDePaso = (nodo) => !!nodo?.classList?.contains('pin-btn')
+  && [...nodo.classList].every(c => CLASES_BASE.has(c));
+
 const FLECHAS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
 /** Toque o lápiz. Lo demás (también un pointerType vacío) es ratón. */

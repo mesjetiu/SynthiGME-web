@@ -20,6 +20,7 @@
 
 import { crearFotografo } from '../utils/instantaneaPanel.js';
 import { esSoloResaltado, quitarResaltado } from './pupitreHalo.js';
+import { esPinDePaso } from './largeMatrix.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('InstantaneasPaneles');
@@ -54,6 +55,33 @@ export function esSinCambio(m) {
 export function esDeLaVista(m) {
   return m.type === 'attributes' && typeof m.target?.closest === 'function'
     && !!m.target.closest('.matriz-cabeceras, .panel-solo-mirar');
+}
+
+/** Lo que se enciende un momento en un mando (el cartelito, el destello): ni es su estado ni sale en la foto. */
+const CLASES_DE_PASO = ['is-tooltip-active', 'tooltip-visible', 'glow-flash', 'glow-flash-pin'];
+const clasesDe = (texto) => (texto || '').split(/\s+/).filter(c => c && !CLASES_DE_PASO.includes(c)).sort().join(' ');
+
+/**
+ * ¿Es solo el dedo o el ratón pasando por encima? Un pellizco sobre los mandos
+ * enciende y apaga su cartelito, y sobre una matriz crea y quita el pin que hay
+ * debajo: nada de eso cambia el estado. Sin esto, cada pellizco a mano rehacía
+ * la textura de los paneles que tocaba y el gesto siguiente se comía ese
+ * trabajo (medido en el móvil y aquí, 18-dic-2026).
+ * @param {MutationRecord} m
+ */
+export function esDePaso(m) {
+  if (m.type === 'attributes') {
+    if (m.attributeName === 'data-prevent-pan') return true;
+    return m.attributeName === 'class' && clasesDe(m.oldValue) === clasesDe(m.target.getAttribute?.('class'));
+  }
+  if (m.type !== 'childList' || !m.target.classList?.contains('matrix-pines')) return false;
+  return [...m.addedNodes, ...m.removedNodes].every(esPinDePaso);
+}
+
+/** El clon que se fotografía, sin nada de eso. */
+function limpiarClon(clon) {
+  quitarResaltado(clon);
+  for (const el of clon.querySelectorAll(CLASES_DE_PASO.map(c => `.${c}`).join())) el.classList.remove(...CLASES_DE_PASO);
 }
 
 /**
@@ -137,7 +165,7 @@ export function crearInstantaneas({
         e.ultima = ahora;
         e.haciendose = true;
         try {
-          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: quitarResaltado, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
+          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: limpiarClon, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
           e.fallos = 0;
         } catch (err) {
           // Sin instantánea se ve el panel vivo: no se rompe nada, pero se dice.
@@ -172,7 +200,7 @@ export function crearInstantaneas({
       const o = new MutationObserver((cambios) => {
         // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro.
         // El resaltado no entra en la instantánea: solo se avisa.
-        const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c));
+        const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c) && !esDePaso(c));
         const suyos = dentro.filter(c => !esSoloResaltado(c));
         if (suyos.length) marcar(id, suyos.every(esLeve));
         if (dentro.some(esSoloResaltado)) alResaltado();

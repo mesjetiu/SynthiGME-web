@@ -31,11 +31,15 @@ import { createLogger } from '../utils/logger.js';
 const log = createLogger('VistaHibrida');
 
 /** Sin que la vista cambie y sin dedos, cuánto se espera para darla por parada. */
-export const REPOSO_MS = 140;
-/** De cerca, cuánto se espera tras lo último que se tocó o cambió para rehacer una textura. */
-export const QUIETO_MS = 700;
+export const REPOSO_MS = 220;
+/**
+ * Cuánto se espera tras lo último que se tocó o se movió para rehacer una textura (de cerca,
+ * también tras lo último que cambió). A mano se encadenan gestos con menos de un segundo
+ * entre uno y otro, y rehacerla cuesta cientos de ms en un móvil.
+ */
+export const QUIETO_MS = 1200;
 /** Lo que se mueve solo (agujas, displays) rehace su textura como mucho cada tanto, y solo de lejos. */
-export const LEVE_MS = 3000;
+export const LEVE_MS = 10000;
 /** Lo que tiene que medir un panel en pantalla (px CSS) para enseñarlo vivo: más pequeño no hay quien lo maneje. */
 export const VIVO_MIN_PX = 200;
 /** Píxeles de la textura de un panel por px de la web. */
@@ -84,11 +88,12 @@ export const vistaPintada = (vista) => (actual ? actual.pintada(vista) : false);
  * @param {Function} [o.crearPintor]
  * @param {{fotografiar: Function}} [o.fotografo]
  * @param {(url: string) => Promise<any>} [o.cargarFondo]
+ * @param {number} [o.leveMs]
  * @returns {Object|null} null si no hay WebGL
  */
 export function iniciarVistaHibrida({
   outer, inner, fondos, alParar = () => {}, alCambiar = () => {},
-  crearPintor = crearPintorMueble, fotografo = null, cargarFondo = cargarImagen, doc = document
+  crearPintor = crearPintorMueble, fotografo = null, cargarFondo = cargarImagen, leveMs = LEVE_MS, doc = document
 }) {
   const lienzo = doc.createElement('canvas');
   lienzo.id = 'vistaHibrida';
@@ -124,7 +129,7 @@ export function iniciarVistaHibrida({
   const vivos = new Set();             // paneles que se están pintando en HTML
   const porSubir = new Map();          // instantáneas hechas que esperan al reposo para ir a la tarjeta
   const punteros = new Set();
-  const enEspera = [];                 // instantáneas a medias, paradas hasta el reposo
+  const enEspera = [];                 // lo que está a medias (una instantánea, enseñar lo vivo), parado hasta el reposo
   const reanudarLoParado = () => { for (const seguir of enEspera.splice(0)) seguir(); };
   const oyentes = { empezar: new Set(), cambio: new Set(), parar: new Set(), vivo: new Set() };
   const avisar = (que, dato) => { for (const f of oyentes[que]) f(dato); };
@@ -140,9 +145,12 @@ export function iniciarVistaHibrida({
     esperar: () => (moviendo || punteros.size ? new Promise(r => enEspera.push(r)) : undefined),
     cuando: (id, e) => {
       if (moviendo || punteros.size) return Infinity;
-      const cerca = vivos.has(id) && pintor.tiene(id);
-      if (e.leve) return cerca ? Infinity : Math.max(0, e.ultima + LEVE_MS - ahora());
-      return cerca ? Math.max(0, Math.max(ultimaInteraccion, e.cambio) + QUIETO_MS - ahora()) : 0;
+      // Sin textura no hay nada que enseñar en el lienzo: cuanto antes
+      if (!pintor.tiene(id)) return 0;
+      const cerca = vivos.has(id);
+      const quieto = Math.max(0, Math.max(ultimaInteraccion, cerca ? e.cambio : -Infinity) + QUIETO_MS - ahora());
+      if (e.leve) return cerca ? Infinity : Math.max(quieto, e.ultima + leveMs - ahora());
+      return quieto;
     },
     alPintar: () => {
       let hay = false;
@@ -261,6 +269,8 @@ export function iniciarVistaHibrida({
     enseñando = true;
     const siguiente = () => {
       if (mio !== turno) return;
+      // Un dedo apoyado: puede que empiece otro gesto. Lo que falta, al levantarlo
+      if (punteros.size) { enEspera.push(siguiente); return; }
       poner(faltan[i++], true);
       fotograma(i < faltan.length ? siguiente : () => { if (mio === turno) alAcabar(); });
     };
@@ -377,6 +387,7 @@ export function iniciarVistaHibrida({
       const firma = `${v.s} ${v.x} ${v.y} ${v.w} ${v.h} ${getAplanado()}`;
       if (firma !== pintadaAntes) {
         pintadaAntes = firma;
+        ultimaInteraccion = ahora();
         empezar();
         avisar('cambio');
         esperarReposo();

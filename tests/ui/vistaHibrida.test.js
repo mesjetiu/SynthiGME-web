@@ -66,7 +66,7 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
   return pintor;
 }
 
-function montar({ lento = 0, porPasos = false } = {}) {
+function montar({ lento = 0, porPasos = false, leveMs } = {}) {
   document.body.innerHTML = '<div id="viewportOuter"><div id="viewportInner"></div></div>';
   outer = document.getElementById('viewportOuter');
   inner = document.getElementById('viewportInner');
@@ -86,7 +86,7 @@ function montar({ lento = 0, porPasos = false } = {}) {
     fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd' },
     alParar: () => avisos.parar++,
     alCambiar: () => { avisos.cambiar++; hibrida.actualizar(); },
-    crearPintor: pintorFalso,
+    crearPintor: pintorFalso, leveMs,
     cargarFondo: async () => ({}),
     fotografo: {
       async fotografiar(panel, escala, { esperar }) {
@@ -269,6 +269,21 @@ describe('Vista híbrida', () => {
     assert.deepEqual(vivos(), [], 'lo de la parada de antes no puede aparecer en pleno gesto');
   });
 
+  it('con un dedo apoyado no aparece ningún panel más; al levantarlo, los que faltaban', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3', 300);
+    const esperados = panelesALaVista(estadoMueble.geometriaVista().g, v);
+    assert.ok(esperados.length > 2);
+    await mover(v);
+    await hasta(() => vivos().length === 1, 'el primero');
+    puntero('pointerdown');
+    await espera(100);
+    assert.equal(vivos().length, 1);
+    puntero('pointerup');
+    await quieta();
+    assert.deepEqual(vivos(), [...esperados].sort());
+  });
+
   it('las agujas que se mueven solas no rehacen su textura de cerca, ni dejan su panel vivo', async () => {
     estadoMueble.setAplanado(1);
     const v = cercaDe('panel-4');
@@ -285,12 +300,12 @@ describe('Vista híbrida', () => {
 
   it('con el repaso de las agujas a medio hacer, su panel no se queda vivo en el gesto', async () => {
     hibrida.destruir();
-    montar({ lento: 60, porPasos: true });
+    montar({ lento: 60, porPasos: true, leveMs: 600 });
     hibrida.pintada(lejos);
     await quieta();
     const e = () => gordo.filter(g => g === 'foto panel-4').length;
     document.querySelector('#panel-4 .voltmeter__needle').setAttribute('transform', 'rotate(9)');
-    await hasta(() => e() === 2, 'el repaso de las agujas', mod.LEVE_MS + 2000);
+    await hasta(() => e() === 2, 'el repaso de las agujas', 4000);
     estadoMueble.setAplanado(1);
     const v = cercaDe('panel-4');
     puntero('pointerdown');
@@ -300,6 +315,47 @@ describe('Vista híbrida', () => {
     hibrida.pintada({ ...v, x: v.x + 30 });
     assert.deepEqual(vivos(), []);
     await quieta();
+  });
+
+  it('un pellizco a mano por encima de los mandos y de una matriz no ensucia nada', async () => {
+    const mando = document.querySelector('#panel-3 .mando');
+    const capa = document.createElement('div');
+    capa.className = 'matrix-pines';
+    document.getElementById('panel-5').appendChild(capa);
+    await espera(0);
+    await quieta();
+    const antes = gordo.length;
+    // Lo que de verdad pasa bajo los dedos: el cartelito del mando y el pin de paso de la matriz
+    mando.classList.add('is-tooltip-active');
+    const pin = document.createElement('button');
+    pin.className = 'pin-btn';
+    capa.dataset.preventPan = 'true';
+    capa.appendChild(pin);
+    await espera(20);
+    assert.equal(hibrida.estado().alDia, 7);
+    mando.classList.remove('is-tooltip-active');
+    delete capa.dataset.preventPan;
+    pin.remove();
+    await espera(mod.QUIETO_MS + 400);
+    assert.deepEqual(gordo.slice(antes), []);
+    // Un pin puesto de verdad, sí
+    capa.appendChild(pin);
+    pin.classList.add('active');
+    await hasta(() => gordo.includes('foto panel-5', antes), 'la foto del pin puesto');
+  });
+
+  it('entre gesto y gesto seguidos no se rehace ninguna textura, aunque algo haya cambiado', async () => {
+    const antes = gordo.length;
+    document.querySelector('#panel-2 .mando').setAttribute('data-valor', '7');
+    for (let g = 0; g < 4; g++) {
+      puntero('pointerdown');
+      await mover({ ...lejos, y: g * 10 });
+      puntero('pointerup');
+      await espera(600);
+      assert.deepEqual(gordo.slice(antes), [], `tras el gesto ${g + 1}`);
+    }
+    await quieta();
+    assert.deepEqual(gordo.slice(antes), ['foto panel-2', 'textura panel-2']);
   });
 
   it('reescribir el mismo valor no cuenta como cambio', async () => {

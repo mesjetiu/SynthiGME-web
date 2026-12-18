@@ -46,6 +46,53 @@ export function resumirFotogramas(tiempos, periodo = 0) {
   };
 }
 
+/** Cuántos fotogramas largos se apuntan de un gesto, por orden de lo que tardaron. */
+export const CUANTOS_LARGOS = 4;
+
+/**
+ * En qué momento del gesto cae cada fotograma largo, del peor al menos malo. El 1 es el
+ * de empezar: lo que tarda el siguiente en llegar desde que la vista se mueve.
+ * @param {number[]} tiempos
+ * @param {number} ref el periodo con el que se ha resumido el gesto
+ * @returns {{n: number, ms: number, desde: number}[]} `desde`: su instante, para cruzarlo con lo que hacía la página
+ */
+export function cualesLargos(tiempos, ref) {
+  const d = [];
+  for (let i = 1; i < tiempos.length; i++) d.push({ n: i, ms: tiempos[i] - tiempos[i - 1], desde: tiempos[i - 1] });
+  return d.filter(v => v.ms > ref * LARGO).sort((a, b) => b.ms - a.ms).slice(0, CUANTOS_LARGOS);
+}
+
+/**
+ * En qué se fue un fotograma largo, con lo que dice el navegador (long-animation-frame:
+ * solo los de más de 50 ms, y solo Chrome). Lo que no está ahí no es del hilo principal:
+ * es pintar los trozos de la página, subirlos y la tarjeta gráfica.
+ * @param {{ms: number, desde: number}} largo
+ * @param {{startTime: number, duration: number, renderStart: number, styleAndLayoutStart: number}[]} entradas
+ * @returns {{js: number, pagina: number, fuera: number}|null} ms; null si el navegador no dice nada de él
+ */
+export function repartoDeLargo({ ms, desde }, entradas) {
+  const hasta = desde + ms;
+  const dentro = (a, b) => Math.max(0, Math.min(b, hasta) - Math.max(a, desde));
+  let js = 0;
+  let pagina = 0;
+  for (const e of entradas) {
+    const fin = e.startTime + e.duration;
+    // Sin renderStart no llegó a pintar: todo es JavaScript
+    const estilos = e.styleAndLayoutStart || fin;
+    js += dentro(e.startTime, estilos);
+    pagina += dentro(estilos, fin);
+  }
+  return js + pagina > 0 ? { js, pagina, fuera: Math.max(0, ms - js - pagina) } : null;
+}
+
+/** Los fotogramas largos de un gesto, para copiar. */
+export function lineaDeLargos({ cuales = [], n }) {
+  if (!cuales.length) return '';
+  const r = Math.round;
+  return `largos: ${cuales.map(c => `el ${c.n} de ${n}, ${r(c.ms)} ms${
+    c.reparto ? ` (${r(c.reparto.js)} JS, ${r(c.reparto.pagina)} estilos y pintado, ${r(c.reparto.fuera)} fuera)` : ''}`).join(' · ')}`;
+}
+
 /** Los tramos de la prueba automática, en una sola línea. */
 export function juntarTramos(tramos) {
   if (!tramos.length) return null;
@@ -66,6 +113,7 @@ export function lineaDeResumen(r) {
   const n1 = (v) => v.toFixed(1).replace('.', ',');
   const veces = (v) => `×${n1(v)}`;
   return `${r.tipo} ${veces(r.de)}→${veces(r.a)} · ${Math.round(r.fps)} fps · peor ${Math.round(r.peor)} ms`
+    + (r.cuales?.length ? ` (el ${r.cuales[0].n})` : '')
     + ` · largos ${r.largos}/${r.n} · ${n1(r.dur / 1000)} s`;
 }
 
@@ -119,8 +167,9 @@ export function crearMedidor({ finMs = FIN_MS, muestras = 90 } = {}) {
       const g = gesto;
       gesto = null;
       vecesAntes = veces;
-      const r = resumirFotogramas(g.tiempos.slice(0, g.ultimo + 2), this.periodo());
-      return r && r.n >= MINIMO ? { ...r, tipo: g.tipo, de: g.de, a: g.a } : null;
+      const tiempos = g.tiempos.slice(0, g.ultimo + 2);
+      const r = resumirFotogramas(tiempos, this.periodo());
+      return r && r.n >= MINIMO ? { ...r, tipo: g.tipo, de: g.de, a: g.a, cuales: cualesLargos(tiempos, r.periodo) } : null;
     }
   };
 }

@@ -80,6 +80,8 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
   let aniso = 0;
   let maxTextura = 2048;
   let perdido = false;
+  let comoEs = '';                     // versión, suavizado; y la tarjeta
+  let tarjeta = '';
   const texturas = new Map();
 
   function preparar() {
@@ -107,6 +109,11 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
     extAniso = gl.getExtension('EXT_texture_filter_anisotropic');
     aniso = extAniso ? Math.min(4, gl.getParameter(extAniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0;
     maxTextura = gl.getParameter(gl.MAX_TEXTURE_SIZE) || maxTextura;
+    comoEs = `WebGL${version} · MSAA ${gl.getParameter(gl.SAMPLES)} · aniso ${aniso}`;
+    try {
+      const d = gl.getExtension('WEBGL_debug_renderer_info');
+      if (d) tarjeta = String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(([^)]*)\).*$/, '$1').slice(0, 48);
+    } catch { /* no lo dice */ }
   }
   preparar();
 
@@ -128,16 +135,11 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
   return {
     get perdido() { return perdido; },
     get maxTextura() { return maxTextura; },
-    /** Una línea para el contador: versión, suavizado y tarjeta. */
-    info() {
-      if (perdido) return 'WebGL perdido';
-      let tarjeta = '';
-      try {
-        const d = gl.getExtension('WEBGL_debug_renderer_info');
-        if (d) tarjeta = String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(([^)]*)\).*$/, '$1').slice(0, 48);
-      } catch { /* no lo dice */ }
-      return `WebGL${version} · MSAA ${gl.getParameter(gl.SAMPLES)} · aniso ${aniso} · ${lienzo.width}×${lienzo.height}${tarjeta ? ` · ${tarjeta}` : ''}`;
-    },
+    /**
+     * Una línea para el contador: versión, suavizado y tarjeta. Sin preguntárselo a la
+     * tarjeta cada vez: la respuesta espera a todo lo que tenga en cola, y para la página.
+     */
+    info: () => (perdido ? 'WebGL perdido' : `${comoEs} · ${lienzo.width}×${lienzo.height}${tarjeta ? ` · ${tarjeta}` : ''}`),
     tiene: (id) => texturas.has(id),
     /** Sube (o cambia) la textura de una pieza. Trabajo gordo: solo en reposo. */
     subir(id, fuente) {

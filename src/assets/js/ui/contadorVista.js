@@ -4,12 +4,12 @@
  * `?contador=0`; se recuerda. Sin él no se carga nada ni corre nada.
  *
  * Da los mismos números que las páginas de prueba de techo (pruebas/techo/):
- * una línea por gesto con los fotogramas por segundo, el peor y los largos. Y
- * además cuánto tarda en aparecer lo vivo al parar. Es una herramienta de
+ * una línea por gesto con los fotogramas por segundo, el peor (y cuál es, desde
+ * el principio del gesto) y los largos. «Copiar» dice además en qué se fueron. Y cuánto tarda en aparecer lo vivo al parar. Es una herramienta de
  * desarrollo: solo en español, sin pasar por las traducciones.
  */
 
-import { crearMedidor, juntarTramos, lineaDeResumen } from '../utils/fotogramas.js';
+import { crearMedidor, juntarTramos, lineaDeLargos, lineaDeResumen, repartoDeLargo } from '../utils/fotogramas.js';
 import { getVistaHibrida, hibridaActiva } from './vistaHibrida.js';
 
 const CLAVE = 'synthigme-contador';
@@ -81,7 +81,17 @@ export function iniciarContadorVista() {
     return v ? `${v.scale} ${v.offsetX} ${v.offsetY}` : '';
   };
 
+  // Lo que el navegador cuenta de sus fotogramas de más de 50 ms (solo Chrome). Llega
+  // después de que acaben: al apuntar un gesto, el último puede faltar.
+  let largosDelNavegador = [];
+  let mirando = null;
+  if (globalThis.PerformanceObserver?.supportedEntryTypes?.includes('long-animation-frame')) {
+    mirando = new PerformanceObserver((lista) => { largosDelNavegador = [...largosDelNavegador, ...lista.getEntries()].slice(-60); });
+    mirando.observe({ type: 'long-animation-frame' });
+  }
+
   function apuntar(r) {
+    for (const c of r.cuales || []) c.reparto = repartoDeLargo(c, largosDelNavegador);
     historia = [r, ...historia].slice(0, HISTORIA);
     guardar(CLAVE_HISTORIA, JSON.stringify(historia));
     escribir(true);
@@ -108,7 +118,6 @@ export function iniciarContadorVista() {
     return `Zoom ${hibridaActiva() ? 'WebGL' : 'sin WebGL'} · ${window.innerWidth}×${window.innerHeight} @${dpr} · ${p ? `${Math.round(1000 / p)} Hz` : '… Hz'}`;
   };
   const tarjeta = () => (hibridaActiva() ? getVistaHibrida().info() : 'lienzos 2D y paneles vivos (lo de antes)');
-  let tarjetaAntes = '';
 
   /** Escribir en la página también cuesta: cuatro veces por segundo en los gestos y una parado. */
   function escribir(ya = false) {
@@ -116,10 +125,8 @@ export function iniciarContadorVista() {
     const gesto = medidor.enGesto();
     if (!ya && ahora - escritoA < (gesto ? 250 : 1000)) return;
     escritoA = ahora;
-    // Preguntar a la tarjeta cuesta: en un gesto, lo último que dijo
-    if (!gesto) tarjetaAntes = tarjeta();
     const deAhora = `×${veces().toFixed(2).replace('.', ',')}${gesto ? ` · ${Math.round(fps)} fps` : ''}${auto ? ' · prueba en marcha…' : ''}`;
-    const lineas = plegado ? [deAhora] : [cabecera(), tarjetaAntes, deAhora];
+    const lineas = plegado ? [deAhora] : [cabecera(), tarjeta(), deAhora];
     if (vivo && !plegado) lineas.push(vivo);
     historia.slice(0, plegado ? 1 : HISTORIA).forEach((r, i) => lineas.push(`${i === 0 ? '▶' : ' '} ${lineaDeResumen(r)}`));
     const nuevo = lineas.join('\n');
@@ -134,6 +141,8 @@ export function iniciarContadorVista() {
     lineas.push('');
     for (const r of historia) {
       lineas.push(lineaDeResumen(r));
+      const largos = lineaDeLargos(r);
+      if (largos) lineas.push(`   ${largos}`);
       for (const t of r.tramos || []) lineas.push(`   ${t}`);
     }
     return lineas.join('\n');
@@ -227,7 +236,7 @@ export function iniciarContadorVista() {
     auto: pruebaAutomatica, texto: paraCopiar, medidor,
     get historia() { return historia; },
     get enMarcha() { return !!auto; },
-    parar() { cancelAnimationFrame(raf); caja.remove(); }
+    parar() { cancelAnimationFrame(raf); mirando?.disconnect(); caja.remove(); }
   };
   return window.__synthContador;
 }

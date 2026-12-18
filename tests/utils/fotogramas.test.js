@@ -75,6 +75,34 @@ describe('Contador: parte los gestos', () => {
     assert.equal(g.n, 21, 'ni la espera para darlo por acabado, ni lo de después');
   });
 
+  it('dice en qué fotograma del gesto cae el peor, y los demás largos por orden', () => {
+    const m = app.crearMedidor();
+    const { t } = correr(m, 30, () => ({ firma: 'a' }));
+    const { salen: [g] } = correr(m, 60, i => ({ firma: `g${Math.min(i, 20)}` }), { t, dt: i => ({ 0: 40, 7: 90, 12: 25 }[i] ?? PASO) });
+    assert.deepEqual(g.cuales.map(c => [c.n, c.ms]), [[8, 90], [1, 40], [13, 25]]);
+    assert.match(app.lineaDeResumen(g), /peor 90 ms \(el 8\) · largos 3\/22/);
+    const otro = app.crearMedidor();
+    const reposo = correr(otro, 30, () => ({ firma: 'a' }));
+    const { salen: [fino] } = correr(otro, 60, i => ({ firma: `h${Math.min(i, 20)}` }), { t: reposo.t });
+    assert.deepEqual(fino.cuales, []);
+    assert.match(app.lineaDeResumen(fino), /peor 10 ms · largos/);
+    assert.equal(app.lineaDeLargos(fino), '');
+  });
+
+  it('en qué se fue un fotograma largo: JavaScript, la página y lo que no es del hilo principal', () => {
+    const largo = { n: 1, ms: 100, desde: 1000 };
+    const e = { startTime: 1000, duration: 60, renderStart: 1010, styleAndLayoutStart: 1020 };
+    assert.deepEqual(app.repartoDeLargo(largo, [e]), { js: 20, pagina: 40, fuera: 40 });
+    // Uno que empezó antes y otro que no tiene que ver
+    assert.deepEqual(app.repartoDeLargo(largo, [{ ...e, startTime: 960, styleAndLayoutStart: 1010, duration: 60 }, { ...e, startTime: 3000, styleAndLayoutStart: 3010 }]),
+      { js: 10, pagina: 10, fuera: 80 });
+    // Sin pintar: todo JavaScript
+    assert.deepEqual(app.repartoDeLargo(largo, [{ ...e, styleAndLayoutStart: 0 }]), { js: 60, pagina: 0, fuera: 40 });
+    assert.equal(app.repartoDeLargo(largo, []), null, 'no dice nada de él: no se inventa');
+    assert.equal(app.lineaDeLargos({ n: 45, cuales: [{ ...largo, reparto: { js: 20, pagina: 40, fuera: 40 } }, { n: 9, ms: 33.4, reparto: null }] }),
+      'largos: el 1 de 45, 100 ms (20 JS, 40 estilos y pintado, 40 fuera) · el 9 de 45, 33 ms');
+  });
+
   it('lo que se atasca ya parado no cuenta en el gesto', () => {
     const m = app.crearMedidor();
     const { t } = correr(m, 30, () => ({ firma: 'a' }));

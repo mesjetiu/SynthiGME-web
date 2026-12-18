@@ -25,6 +25,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Octave Filter Bank (PC-22)**: Banco de 8 filtros paso-banda en paralelo (63, 125, 250, 500, 1k, 2k, 4k, 8k Hz), 12 dB/oct, Q=√2. Potenciómetros 10K logarítmicos por banda. Entrada audio Panel 5 col 23, salida fila 109. Sin CV (control manual exclusivo). Bypass automático por banda cuando el dial está al máximo (respuesta plana +10 dB, ahorro de CPU). Valor inicial 10 (bypass activo = señal plana). Tooltips con frecuencia central y nivel en dB. Dormancy automática. 58 tests.
 
 ### Corregido
+- **Pellizco de la vista general**: ya amplía con los dedos juntos. Antes no hacía nada mientras estuvieran a menos de 180 px, y en un móvil apaisado eso era medio pellizco.
 - **Entrada multicanal (Linux + PipeWire), la matriz funciona**: en Ajustes de Audio se podía marcar a qué Input Amplifier iba cada puerto, pero el motor no hacía caso y entraban siempre uno a uno. Ahora se aplica al momento y al arrancar, con varios puertos sumados si se quiere. Además, pinchar un Input Amplifier en ese modo ya no le suma el micrófono del sistema.
 - **Vista de mueble, sin parpadeo**: al girar una perilla, el pupitre ya no salta entre la imagen y el panel vivo mientras se rehace; se queda la imagen anterior hasta tener la nueva.
 - **Vista de mueble, valores reales**: los sliders del panel 7 salen en el mueble en su posición real, no a mitad de recorrido.

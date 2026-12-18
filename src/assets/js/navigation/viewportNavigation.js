@@ -11,6 +11,7 @@ import {
   empezarTransicionAplanado, avanzarAplanado, isAplanadoEnTransicion, getAplanadoObjetivo
 } from '../utils/muebleState.js';
 import { APLANADO, aplanadoEnCurso, planoSegunEscala, trasladarPunto } from '../utils/muebleGeometry.js';
+import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
 
@@ -1629,10 +1630,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       }
 
       if (lastDist != null) {
-        const MIN_DIST_FOR_STABLE_RATIO = 180;
-        const effectiveLastDist = Math.max(lastDist, MIN_DIST_FOR_STABLE_RATIO);
-        const effectiveDist = Math.max(dist, MIN_DIST_FOR_STABLE_RATIO);
-        const zoomFactor = effectiveDist / effectiveLastDist;
+        const zoomFactor = factorDePellizco(lastDist, dist);
 
         const MAX_ZOOM_DELTA = 0.12;
         const clampedFactor = Math.max(1 - MAX_ZOOM_DELTA, Math.min(1 + MAX_ZOOM_DELTA, zoomFactor));

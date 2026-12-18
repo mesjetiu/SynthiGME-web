@@ -765,3 +765,11 @@ falta migrar. Si solo va el segundo, la migración está justificada, y se
 estudia entera o híbrida (la vista en WebGL y lo que se maneja, en HTML encima
 al parar). Las dos páginas son pequeñas y dicen más que cualquier medida de
 aquí.
+
+### Decidido (18-dic-2026): las dos pruebas de techo, en Pages
+
+Carlos: adelante con las dos páginas de techo, «para no migrar a ciegas». El
+móvil de la cota es su Oppo, accesible por la red privada para depurarlo y
+medir. Y GitHub Pages vale como banco de pruebas: no hay más usuarios que él,
+así que se puede publicar lo que haga falta probar (el paso 1 se queda
+publicado mientras tanto).

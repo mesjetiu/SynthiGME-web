@@ -117,7 +117,7 @@ describe('Modo zoom: el mueble', () => {
     assert.match(vista, /if \(!toque \|\| !isVistaMueble\(\) \|\| isModoZoom\(\)/);
   });
 
-  it('pupitre plano, armario plano, luz efectiva y lienzo solo en el modo PiP', () => {
+  it('pupitre plano, armario plano, luz efectiva y el lienzo del pupitre solo en el modo PiP o en imagen', () => {
     assert.match(vista, /const \{ g, alto \} = geometriaVista\(\);/);
     assert.match(vista, /veloDeLuz\(getLuzEfectiva\(\)\)/);
     assert.match(vista, /mueble_armario_plano\.svg/);
@@ -125,7 +125,8 @@ describe('Modo zoom: el mueble', () => {
     assert.match(vista, /armarioPlano\.style\.opacity = String\(t\)/);
     assert.match(vista, /addEventListener\('synth:aplanadoChange', aplicarAplanado\)/);
     assert.match(vista, /classList\.toggle\('mueble-en-perspectiva', zoom && isVistaMueble\(\) && !isMueblePlano\(\)\)/);
-    assert.match(vista, /const lienzoActivo = \(\) => isVistaMueble\(\) && !isModoZoom\(\);/);
+    // El lienzo del pupitre: el del modo PiP y, en el zoom, solo con todo a la vista (imagen)
+    assert.match(vista, /const lienzoActivo = \(\) => isVistaMueble\(\) && \(!isModoZoom\(\) \|\| enImagen\(\)\);/);
     assert.match(vista, /activo: lienzoActivo/);
     assert.match(vista, /classList\.toggle\('modo-zoom', zoom\)/);
   });
@@ -139,7 +140,23 @@ describe('Modo zoom: el mueble', () => {
     assert.match(css, /#viewportInner > \.panel > \.panel-solo-mirar \{\s*display: none;/);
     assert.match(css, /body\.mueble-en-perspectiva #viewportInner > \.panel > \.panel-solo-mirar \{\s*display: block;/);
     assert.match(vista, /tapa\.className = 'panel-solo-mirar'/);
-    assert.match(css, /body:not\(\.modo-zoom\) #viewportInner > \.mueble-pupitre-svg,\s*body\.modo-zoom #viewportInner > canvas\.mueble-pupitre \{\s*display: none !important;/);
+    assert.match(css, /body:not\(\.modo-zoom\) #viewportInner > \.mueble-pupitre-svg,\s*body\.modo-zoom\.mueble-en-imagen #viewportInner > \.mueble-pupitre-svg,\s*body\.modo-zoom:not\(\.mueble-en-imagen\) #viewportInner > canvas\.mueble-pupitre,\s*body:not\(\.mueble-en-imagen\) #viewportInner > \.mueble-armario-lienzo \{\s*display: none !important;/);
+  });
+
+  it('con todo a la vista, el mueble como imágenes; al empezar a aplanarse, todo vivo', () => {
+    // En imagen: modo zoom, en perspectiva y quieto (ESTUDIO.md, «el paso 1 de la opción A»)
+    assert.match(vista, /const enImagen = \(\) => isVistaMueble\(\) && isModoZoom\(\) && getAplanado\(\) === 0 && !isAplanadoEnTransicion\(\);/);
+    assert.match(vista, /const lienzoActivo = \(\) => isVistaMueble\(\) && \(!isModoZoom\(\) \|\| enImagen\(\)\);/);
+    assert.match(vista, /activo: enImagen,/);
+    // Al empezar la animación, lo vivo antes de animar (los paneles en-lienzo no se animan)
+    const i = vista.indexOf('function animarAplanado(');
+    const bloque = vista.slice(i, vista.indexOf('\n}\n', i));
+    assert.ok(bloque.indexOf('aplicarImagen()') > 0 && bloque.indexOf('aplicarImagen()') < bloque.indexOf('clavesAplanado('));
+    // Al volver, las que siguen al día no se rehacen (reanudar, no activar)
+    const j = vista.indexOf('function aplicarImagen(');
+    const ai = vista.slice(j, vista.indexOf('\n}\n', j));
+    assert.match(ai, /pupitre\?\.reanudar\(\);\s*armarioLienzo\?\.reanudar\(\);/);
+    assert.match(css, /body\.vista-mueble #viewportInner > \.mueble-pieza\.tapado \{\s*visibility: hidden;/);
   });
 
   it('el armario plano lleva la regleta de frente: sin hueco en fuga ni sombra', () => {

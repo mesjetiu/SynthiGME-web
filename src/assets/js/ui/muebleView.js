@@ -30,7 +30,7 @@
  * el sitio y la perspectiva de cada panel, calculada en utils/muebleGeometry.js.
  */
 
-import { clavesAplanado, cssDelMueble, posturaAplanado, veloDeLuz } from '../utils/muebleGeometry.js';
+import { APLANADO, clavesAplanado, cssDelMueble, posturaAplanado, veloDeLuz } from '../utils/muebleGeometry.js';
 import {
   geometriaVista, getAplanado, getLuzArmario, getLuzEfectiva, isAplanadoEnTransicion,
   isModoZoom, isMueblePlano, isVistaMueble
@@ -38,6 +38,7 @@ import {
 import { crearDetectorToque } from '../utils/toqueSimple.js';
 import { openPip, closePip, isPipped } from './pipManager.js';
 import { crearLienzoPupitre } from './pupitreLienzo.js';
+import { crearLienzoArmario } from './armarioLienzo.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('MuebleView');
@@ -51,8 +52,29 @@ const PIEZAS = [
 ];
 const FONDO_PUPITRE = './assets/panels/mueble_pupitre.svg';
 
-/** El lienzo del pupitre (instantáneas en perspectiva) solo en el mueble del modo PiP. */
-const lienzoActivo = () => isVistaMueble() && !isModoZoom();
+/**
+ * Modo zoom con todo a la vista (en perspectiva y quieto): el mueble como
+ * imágenes ya pintadas (el armario y el pupitre con las instantáneas de sus
+ * paneles) y lo vivo sin pintar. Ampliar o desplazar es entonces mover
+ * texturas en el compositor, sin volver a pasar vectores a píxeles
+ * (design/zoom-general/ESTUDIO.md, «el tirón del primer zoom»). Al empezar a
+ * aplanarse, todo vivo.
+ */
+const enImagen = () => isVistaMueble() && isModoZoom() && getAplanado() === 0 && !isAplanadoEnTransicion();
+/** El lienzo del pupitre (instantáneas en perspectiva): el mueble del modo PiP y el del zoom en imagen. */
+const lienzoActivo = () => isVistaMueble() && (!isModoZoom() || enImagen());
+
+/**
+ * A qué resolución pintar las imágenes del modo zoom: la de la pantalla con
+ * todo a la vista, con margen hasta el umbral del aplanado (lo más que se
+ * amplían antes de cambiar a lo vivo). Fija: no se rehacen con cada gesto.
+ */
+function resolucionEnImagen() {
+  if (!isModoZoom()) return null;
+  const encaje = window.__synthNavState?.getMinScale?.();
+  if (!encaje) return null;
+  return encaje * (window.devicePixelRatio || 1) * APLANADO.aplanar;
+}
 
 /** Tras abrir o cerrar, un momento sin aceptar toques en el mueble (el doble toque no reabre). */
 const PAUSA_TRAS_CAMBIO_MS = 450;
@@ -62,6 +84,7 @@ let hojaEstilo = null;
 let geometria = null;
 let pausaHasta = 0;
 let pupitre = null;
+let armarioLienzo = null;
 let velo = null;
 let armario = null;
 let armarioPlano = null;
@@ -94,6 +117,8 @@ function animarAplanado(ev) {
   if (!inner || !isModoZoom() || !isVistaMueble()) return;
   const { desde, hasta, inicio, duracion } = ev.detail || {};
   cortarAnimaciones();
+  // Lo vivo, ya: las imágenes del mueble no se aplanan (el pupitre lleva la perspectiva pintada)
+  aplicarImagen();
   // Mientras se anima no cuenta como plano: en perspectiva, los paneles solo se miran
   document.body.classList.add('mueble-en-perspectiva');
   if (typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') return;
@@ -144,9 +169,37 @@ function aplicarAplanado() {
   if (armario) armario.style.visibility = t >= 1 ? 'hidden' : '';
   document.body.classList.toggle('mueble-en-perspectiva', zoom && isVistaMueble() && !isMueblePlano());
   aplicarLuz();
+  aplicarImagen();
   // Ya con la hoja y los estilos del final: fuera las animaciones (si se cortan antes, un
   // fotograma saldría con la postura de la hoja vieja)
   if (!isAplanadoEnTransicion()) cortarAnimaciones();
+}
+
+/**
+ * Imágenes o vivo (modo zoom): con todo a la vista, el armario y el pupitre
+ * enseñan sus instantáneas (las que siguen al día no se rehacen; las de los
+ * paneles que cambiaron mientras tanto, sí, y hasta entonces se ven vivos);
+ * al dejarlo, todos los paneles vuelven a pintarse.
+ */
+let imagenAntes = null;
+function aplicarImagen() {
+  if (!isModoZoom()) {
+    document.body.classList.remove('mueble-en-imagen');
+    if (imagenAntes) armarioLienzo?.pintar();
+    imagenAntes = false;
+    return;
+  }
+  const ahora = enImagen();
+  document.body.classList.toggle('mueble-en-imagen', ahora);
+  if (ahora === imagenAntes) return;
+  imagenAntes = ahora;
+  if (ahora) {
+    pupitre?.reanudar();
+    armarioLienzo?.reanudar();
+  } else {
+    pupitre?.pintar();
+    armarioLienzo?.pintar();
+  }
 }
 
 /**
@@ -182,7 +235,11 @@ function aplicar(cambioDeVista = true) {
   aplicarAplanado();
   if (!mueble) return;
   // Al pasar al mueble, instantáneas nuevas; si solo cambia la inclinación, basta proyectar otra vez.
-  // En el modo zoom el lienzo no está activo: pintar() le devuelve a cada panel su dibujo vivo.
+  // En el modo zoom, las imágenes las lleva aplicarImagen (dentro de aplicarAplanado).
+  if (zoom) {
+    if (!cambioDeVista) { pupitre?.pintar(); armarioLienzo?.pintar(); }
+    return;
+  }
   if (cambioDeVista && lienzoActivo()) pupitre?.activar();
   else pupitre?.pintar();
 }
@@ -224,11 +281,24 @@ function crearPiezas() {
     inner,
     fondoUrl: FONDO_PUPITRE,
     getGeometria: () => geometria,
-    activo: lienzoActivo
+    activo: lienzoActivo,
+    resolucion: resolucionEnImagen
   });
   frag.insertBefore(pupitre.lienzo, frag.lastChild);
   // El resaltado del flujo de señal, justo encima del pupitre (y debajo del reposabrazos)
   for (const h of pupitre.halos || []) frag.insertBefore(h, frag.lastChild);
+  // El armario como imagen (modo zoom, todo a la vista): encima de su SVG, que tapa
+  armarioLienzo = crearLienzoArmario({
+    inner,
+    fondoUrl: ARMARIO,
+    getGeometria: () => geometria,
+    activo: enImagen,
+    resolucion: resolucionEnImagen,
+    tapar: [armario]
+  });
+  frag.insertBefore(armarioLienzo.lienzo, armarioPlano.nextSibling);
+  const antes = armarioLienzo.lienzo.nextSibling;
+  for (const h of armarioLienzo.halos) frag.insertBefore(h, antes);
   inner.insertBefore(frag, inner.firstChild);
   // El velo va después de los paneles: los oscurece sin tocar sus dibujos
   velo = document.createElement('div');

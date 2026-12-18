@@ -1,0 +1,205 @@
+/**
+ * Instantáneas de unos paneles vivos, siempre al día (lo común del lienzo del
+ * pupitre, ui/pupitreLienzo.js, y del armario, ui/armarioLienzo.js).
+ *
+ * - Cada panel tiene su instantánea (utils/instantaneaPanel.js) y una marca de
+ *   «sucio». Cualquier cambio dentro del panel (mandos, pines, interruptores;
+ *   desde una PiP, un patch, MIDI u OSC) lo marca y su instantánea se rehace
+ *   poco después (DEMORA_MS), nunca más de una vez cada INTERVALO_MIN_MS.
+ * - Solo se trabaja mientras `activo()`: inactivo, un cambio solo marca y
+ *   tira la instantánea vieja, que ya no vale (al volver a activarse, ese
+ *   panel se ve vivo hasta tener la nueva; los que no cambiaron siguen
+ *   pintados sin rehacer nada).
+ * - Un panel desplegado en su PiP no está en su sitio y no se fotografía; al
+ *   volver, vivo hasta rehacerlo.
+ * - El resaltado del flujo de señal no entra en la instantánea (se pinta
+ *   aparte): sus cambios no la rehacen, solo avisan con `alResaltado`.
+ *
+ * Quien lo usa pinta: `alPintar` se llama cada vez que cambia lo que hay.
+ */
+
+import { crearFotografo } from '../utils/instantaneaPanel.js';
+import { esSoloResaltado, quitarResaltado } from './pupitreHalo.js';
+import { createLogger } from '../utils/logger.js';
+
+const log = createLogger('InstantaneasPaneles');
+
+/** Espera tras un cambio antes de rehacer la instantánea (agrupa los cambios seguidos). */
+export const DEMORA_MS = 120;
+/** Mínimo entre dos instantáneas del mismo panel (un LED que parpadea no lo rehace sin parar). */
+export const INTERVALO_MIN_MS = 400;
+/** Si una instantánea falla, cuántas veces y cada cuánto se reintenta antes de darlo por error. */
+export const REINTENTOS = 2;
+const REINTENTO_MS = 1000;
+
+/**
+ * @param {Object} opciones
+ * @param {string[]} opciones.ids los paneles
+ * @param {HTMLElement} opciones.inner #viewportInner (un panel está en su sitio si es hijo suyo)
+ * @param {() => boolean} opciones.activo
+ * @param {() => void} opciones.alPintar
+ * @param {() => void} [opciones.alResaltado]
+ * @param {number} [opciones.escala] resolución de las instantáneas respecto a los px de la web
+ * @param {{fotografiar: Function}} [opciones.fotografo]
+ * @param {Document} [opciones.doc]
+ */
+/**
+ * ¿Es un cambio que solo sigue a la vista y no al estado del panel? Las
+ * cabeceras fijas de las matrices (ui/cabecerasMatriz.js) se mueven con cada
+ * paso del zoom; con todo a la vista vuelven a su sitio, que es el de la
+ * instantánea. Sin esto, cada ampliación rehacía las de las dos matrices.
+ * @param {MutationRecord} m
+ */
+export function esDeLaVista(m) {
+  return m.type === 'attributes' && typeof m.target?.closest === 'function'
+    && !!m.target.closest('.matriz-cabeceras');
+}
+
+export function crearInstantaneas({
+  ids, inner, activo, alPintar, alResaltado = () => {},
+  escala = 1, fotografo = null, doc = document
+}) {
+  const foto = fotografo || crearFotografo({ doc });
+  /** Por panel: su instantánea, si está sucia y cuándo se hizo la última. */
+  const estado = new Map(ids.map(id => [id, { imagen: null, sucio: true, ultima: -Infinity, fallos: 0 }]));
+  let temporizador = null;
+  let vence = Infinity;
+  let trabajando = false;
+  let observadores = [];
+
+  const panel = (id) => doc.getElementById(id);
+  const enSitio = (id) => panel(id)?.parentElement === inner;
+
+  function marcar(id) {
+    const e = estado.get(id);
+    if (!e) return;
+    e.sucio = true;
+    // Sin enseñarla, la vieja ya no vale: al volver, mejor vivo que con un estado falso
+    if (!activo()) { e.imagen = null; return; }
+    programar(DEMORA_MS);
+  }
+
+  /** Procesa dentro de `ms`, o antes si ya había algo programado antes. */
+  function programar(ms) {
+    if (!activo()) return;
+    const cuando = performance.now() + ms;
+    if (temporizador && vence <= cuando) return;
+    clearTimeout(temporizador);
+    vence = cuando;
+    temporizador = setTimeout(() => { temporizador = null; vence = Infinity; procesar(); }, ms);
+  }
+
+  async function procesar() {
+    if (!activo()) return;
+    if (trabajando) { programar(DEMORA_MS); return; }
+    trabajando = true;
+    let espera = null;
+    try {
+      for (const [id, e] of estado) {
+        if (!e.sucio || !enSitio(id)) continue;
+        // Se pudo desactivar mientras se hacía la anterior: lo que queda, para luego
+        if (!activo()) break;
+        const ahora = performance.now();
+        const falta = e.ultima + INTERVALO_MIN_MS - ahora;
+        if (falta > 0) { espera = Math.min(espera ?? falta, falta); continue; }
+        e.sucio = false;
+        e.ultima = ahora;
+        try {
+          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: quitarResaltado });
+          e.fallos = 0;
+        } catch (err) {
+          // Sin instantánea se ve el panel vivo: no se rompe nada, pero se dice.
+          // Al arrancar, la página aborta algunas peticiones: se reintenta antes.
+          e.imagen = null;
+          e.fallos += 1;
+          const msg = `No se pudo hacer la instantánea de ${id}: ${err?.message || err}`;
+          if (e.fallos <= REINTENTOS) {
+            log.warn(`${msg} (reintento ${e.fallos} de ${REINTENTOS})`);
+            e.sucio = true;
+            espera = Math.min(espera ?? REINTENTO_MS, REINTENTO_MS);
+          } else {
+            log.error(msg);
+          }
+        }
+      }
+    } finally {
+      trabajando = false;
+    }
+    alPintar();
+    if (espera !== null) programar(espera);
+    // Lo que cambió mientras se procesaba (un panel fuera, en su PiP, espera a volver)
+    else if ([...estado].some(([id, e]) => e.sucio && enSitio(id))) programar(DEMORA_MS);
+  }
+
+  function observar() {
+    if (typeof MutationObserver === 'undefined') return;
+    for (const id of estado.keys()) {
+      const p = panel(id);
+      if (!p) continue;
+      const o = new MutationObserver((cambios) => {
+        // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro.
+        // El resaltado no entra en la instantánea: solo se avisa.
+        const dentro = cambios.filter(c => c.target !== p && !esDeLaVista(c));
+        if (dentro.some(c => !esSoloResaltado(c))) marcar(id);
+        if (dentro.some(esSoloResaltado)) alResaltado();
+      });
+      o.observe(p, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
+      observadores.push(o);
+    }
+  }
+
+  // Un panel que vuelve de la PiP trae su estado nuevo: se ve vivo hasta rehacerlo
+  const alVolver = (ev) => {
+    const id = ev.detail?.panelId;
+    const e = estado.get(id);
+    if (!e) return;
+    e.sucio = true;
+    e.ultima = -Infinity;
+    // La instantánea de antes de sacarlo ya no vale: vivo hasta rehacerla
+    e.imagen = null;
+    panel(id)?.classList.remove('en-lienzo');
+    alPintar();
+    programar(0);
+  };
+  // openPip avisa justo antes de sacar el panel: se repinta cuando ya está fuera
+  const alSalir = (ev) => {
+    if (estado.has(ev.detail?.panelId)) setTimeout(alPintar, 0);
+  };
+
+  // Al empezar a guardarse ya vuelve a su sitio (y se anima en él): se ve vivo
+  window.addEventListener('pip:closing', alVolver);
+  window.addEventListener('pip:close', alVolver);
+  window.addEventListener('pip:opening', alSalir);
+  observar();
+
+  return {
+    estado,
+    panel,
+    enSitio,
+    /** ¿Se puede enseñar la instantánea de este panel? (la hay, está en su sitio y se está activo) */
+    pintable: (id) => !!estado.get(id)?.imagen && enSitio(id) && activo(),
+    /** Rehacerlas todas (al pasar a la vista de mueble en el modo PiP). */
+    rehacerTodas() {
+      for (const e of estado.values()) e.sucio = true;
+      alPintar();
+      programar(0);
+    },
+    /** Volver a enseñar lo que está al día y rehacer solo lo que cambió mientras no se enseñaba. */
+    reanudar() {
+      // Lo que quedó pendiente al dejar de enseñarlas ya no vale: vivo hasta rehacerlo
+      for (const e of estado.values()) if (e.sucio) e.imagen = null;
+      alPintar();
+      if ([...estado.values()].some(e => e.sucio)) programar(0);
+    },
+    /** Cuántas hay al día. */
+    pintados: () => [...estado.values()].filter(e => e.imagen && !e.sucio).length,
+    destruir() {
+      clearTimeout(temporizador);
+      for (const o of observadores) o.disconnect();
+      observadores = [];
+      window.removeEventListener('pip:closing', alVolver);
+      window.removeEventListener('pip:close', alVolver);
+      window.removeEventListener('pip:opening', alSalir);
+    }
+  };
+}

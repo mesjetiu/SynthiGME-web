@@ -33,22 +33,12 @@
  */
 
 import { PANELES_PUPITRE, cajaProyectada, filaDelPupitre, escalaDeFila } from '../utils/muebleGeometry.js';
-import { crearFotografo } from '../utils/instantaneaPanel.js';
 import {
-  CAPAS, esSoloResaltado, quitarResaltado, formasDelPanel, formasDeCapa,
-  filasDeFormas, pintarFormas, coloresDelResaltado
+  CAPAS, formasDelPanel, formasDeCapa, filasDeFormas, pintarFormas, coloresDelResaltado
 } from './pupitreHalo.js';
-import { createLogger } from '../utils/logger.js';
+import { crearInstantaneas } from './instantaneasPaneles.js';
 
-const log = createLogger('PupitreLienzo');
-
-/** Espera tras un cambio antes de rehacer la instantánea (agrupa los cambios seguidos). */
-export const DEMORA_MS = 120;
-/** Mínimo entre dos instantáneas del mismo panel (un LED que parpadea no lo rehace sin parar). */
-export const INTERVALO_MIN_MS = 400;
-/** Si una instantánea falla, cuántas veces y cada cuánto se reintenta antes de darlo por error. */
-export const REINTENTOS = 2;
-const REINTENTO_MS = 1000;
+export { DEMORA_MS, INTERVALO_MIN_MS, REINTENTOS } from './instantaneasPaneles.js';
 
 /**
  * @param {Object} opciones
@@ -57,12 +47,14 @@ const REINTENTO_MS = 1000;
  * @param {() => any} opciones.getGeometria la de muebleGeometry.calcularMueble
  * @param {() => boolean} opciones.activo si la vista de mueble está puesta
  * @param {number} [opciones.escala] resolución del lienzo respecto a los px de la web
+ * @param {() => number|null} [opciones.resolucion] a cuántos píxeles por px de la web
+ *   proyectarlo; sin ella (o si da null), a los de la pantalla con el zoom de ahora
  * @param {{fotografiar: Function}} [opciones.fotografo]
  * @param {Document} [opciones.doc]
  */
 export function crearLienzoPupitre({
   inner, fondoUrl, getGeometria, activo,
-  escala = 1, fotografo = null, doc = document
+  escala = 1, resolucion: resolucionPedida = () => null, fotografo = null, doc = document
 }) {
   const lienzo = doc.createElement('canvas');
   lienzo.className = 'mueble-pieza mueble-pupitre';
@@ -70,7 +62,6 @@ export function crearLienzoPupitre({
   const ctx = safeContext(lienzo);
   const plano = doc.createElement('canvas');
   const ctxPlano = safeContext(plano);
-  const foto = fotografo || crearFotografo({ doc });
   // Las capas del resaltado, encima del lienzo (muebleView las pone detrás de él)
   const halos = CAPAS.map(capa => {
     const c = doc.createElement('canvas');
@@ -89,75 +80,36 @@ export function crearLienzoPupitre({
   let fondoListo = false;
   fondo.addEventListener('load', () => { fondoListo = true; pintar(); });
 
-  /** Por panel: su instantánea, si está sucia y cuándo se hizo la última. */
-  const estado = new Map(PANELES_PUPITRE.map(id => [id, { imagen: null, sucio: true, ultima: -Infinity }]));
-  let temporizador = null;
-  let trabajando = false;
+  /**
+   * El fondo SVG ya pasado a píxeles a un tamaño: se rasteriza una vez y se
+   * reutiliza (volver a pasar el SVG a píxeles en cada repintado costaba cientos
+   * de ms en una tablet, justo al volver a la vista general).
+   */
+  let fondoPintado = null;
+  function fondoA(w, h) {
+    if (!fondoPintado || fondoPintado.width !== w || fondoPintado.height !== h) {
+      const c = doc.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const cx = safeContext(c);
+      if (!cx) return fondo;
+      cx.imageSmoothingQuality = 'high';
+      cx.drawImage(fondo, 0, 0, w, h);
+      fondoPintado = c;
+    }
+    return fondoPintado;
+  }
+
+  const inst = crearInstantaneas({
+    ids: PANELES_PUPITRE, inner, activo, escala, fotografo, doc,
+    alPintar: () => pintar(),
+    alResaltado: () => programarHalo()
+  });
+  const { estado, panel } = inst;
+  const enPupitre = inst.enSitio;
   /** Las reducciones del plano (se rehacen al repintarlo) y la resolución de la última proyección. */
   let reducciones = null;
   let resolucion = escala;
-  let observadores = [];
-
-  const panel = (id) => doc.getElementById(id);
-  const enPupitre = (id) => panel(id)?.parentElement === inner;
-
-  function marcar(id) {
-    const e = estado.get(id);
-    if (!e) return;
-    e.sucio = true;
-    programar(DEMORA_MS);
-  }
-
-  let vence = Infinity;
-  /** Procesa dentro de `ms`, o antes si ya había algo programado antes. */
-  function programar(ms) {
-    if (!activo()) return;
-    const cuando = performance.now() + ms;
-    if (temporizador && vence <= cuando) return;
-    clearTimeout(temporizador);
-    vence = cuando;
-    temporizador = setTimeout(() => { temporizador = null; vence = Infinity; procesar(); }, ms);
-  }
-
-  async function procesar() {
-    if (!activo()) return;
-    if (trabajando) { programar(DEMORA_MS); return; }
-    trabajando = true;
-    let espera = null;
-    try {
-      for (const [id, e] of estado) {
-        if (!e.sucio || !enPupitre(id)) continue;
-        const ahora = performance.now();
-        const falta = e.ultima + INTERVALO_MIN_MS - ahora;
-        if (falta > 0) { espera = Math.min(espera ?? falta, falta); continue; }
-        e.sucio = false;
-        e.ultima = ahora;
-        try {
-          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: quitarResaltado });
-          e.fallos = 0;
-        } catch (err) {
-          // Sin instantánea se ve el panel vivo: no se rompe nada, pero se dice.
-          // Al arrancar, la página aborta algunas peticiones: se reintenta antes.
-          e.imagen = null;
-          e.fallos = (e.fallos || 0) + 1;
-          const msg = `No se pudo hacer la instantánea de ${id}: ${err?.message || err}`;
-          if (e.fallos <= REINTENTOS) {
-            log.warn(`${msg} (reintento ${e.fallos} de ${REINTENTOS})`);
-            e.sucio = true;
-            espera = Math.min(espera ?? REINTENTO_MS, REINTENTO_MS);
-          } else {
-            log.error(msg);
-          }
-        }
-      }
-    } finally {
-      trabajando = false;
-    }
-    pintar();
-    if (espera !== null) programar(espera);
-    // Lo que cambió mientras se procesaba (un panel fuera, en su PiP, espera a volver)
-    else if ([...estado].some(([id, e]) => e.sucio && enPupitre(id))) programar(DEMORA_MS);
-  }
 
   /**
    * Pinta el pupitre plano (fondo, instantáneas y nombres de los huecos), lo
@@ -174,14 +126,14 @@ export function crearLienzoPupitre({
     const pintados = new Set();
     if (ctxPlano) {
       ctxPlano.clearRect(0, 0, w, h);
-      if (fondoListo) ctxPlano.drawImage(fondo, 0, 0, w, h);
+      if (fondoListo) ctxPlano.drawImage(fondoA(w, h), 0, 0, w, h);
       for (const [id, e] of estado) {
         const hueco = g.huecos[id];
         const x = (hueco.x - pz.x) * escala;
         const y = (hueco.y - pz.y) * escala;
         if (!enPupitre(id)) {
           nombreDelHueco(id, x, y, hueco.ancho * escala, hueco.alto * escala);
-        } else if (e.imagen && activo()) {
+        } else if (inst.pintable(id)) {
           // Sucio también: la instantánea anterior se queda hasta tener la nueva.
           // Pasar al panel vivo mientras tanto lo hacía saltar entre los dos
           // (otro dibujo, otra nitidez) a cada cambio: el parpadeo al girar una
@@ -206,6 +158,8 @@ export function crearLienzoPupitre({
    * la resolución del plano: más no aporta nada.
    */
   function resolucionEnPantalla(caja) {
+    const pedida = resolucionPedida();
+    if (pedida) return Math.min(escala, Math.max(1 / 16, pedida));
     const ancho = lienzo.getBoundingClientRect?.().width || 0;
     if (!ancho) return resolucion || escala;
     const r = (ancho * (window.devicePixelRatio || 1)) / caja.ancho;
@@ -357,72 +311,21 @@ export function crearLienzoPupitre({
     ctxPlano.restore();
   }
 
-  function observar() {
-    for (const o of observadores) o.disconnect();
-    observadores = [];
-    if (typeof MutationObserver === 'undefined') return;
-    for (const id of estado.keys()) {
-      const p = panel(id);
-      if (!p) continue;
-      const o = new MutationObserver((cambios) => {
-        // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro.
-        // El resaltado no entra en la instantánea: solo se rehacen sus capas.
-        const dentro = cambios.filter(c => c.target !== p);
-        if (dentro.some(c => !esSoloResaltado(c))) marcar(id);
-        if (dentro.some(esSoloResaltado)) programarHalo();
-      });
-      o.observe(p, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
-      observadores.push(o);
-    }
-  }
-
-  // Un panel que vuelve de la PiP trae su estado nuevo: se ve vivo hasta rehacerlo
-  const alVolver = (ev) => {
-    const id = ev.detail?.panelId;
-    const e = estado.get(id);
-    if (!e) return;
-    e.sucio = true;
-    e.ultima = -Infinity;
-    // La instantánea de antes de sacarlo ya no vale: vivo hasta rehacerla
-    e.imagen = null;
-    panel(id)?.classList.remove('en-lienzo');
-    pintar();
-    programar(0);
-  };
-  // openPip avisa justo antes de sacar el panel: se repinta cuando ya está fuera
-  const alSalir = (ev) => {
-    if (estado.has(ev.detail?.panelId)) setTimeout(pintar, 0);
-  };
-
-  function activar() {
-    for (const e of estado.values()) e.sucio = true;
-    pintar();
-    programar(0);
-  }
-
-  // Al empezar a guardarse ya vuelve al pupitre (y se anima en él): se ve vivo
-  window.addEventListener('pip:closing', alVolver);
-  window.addEventListener('pip:close', alVolver);
-  window.addEventListener('pip:opening', alSalir);
-  observar();
-
   return {
     lienzo,
     /** Las capas del resaltado, para ponerlas justo encima del lienzo. */
     halos: halos.map(h => h.lienzo),
     /** Rehacer todo (al pasar a la vista de mueble). */
-    activar,
+    activar: inst.rehacerTodas,
+    /** Volver a enseñar lo que está al día y rehacer solo lo que cambió (modo zoom, al volver a la perspectiva). */
+    reanudar: inst.reanudar,
     /** Volver a pintar con lo que hay (al cambiar la inclinación). */
     pintar,
     /** Para las pruebas: cuántas instantáneas hay pintadas. */
-    pintados: () => [...estado.values()].filter(e => e.imagen && !e.sucio).length,
+    pintados: inst.pintados,
     destruir() {
-      clearTimeout(temporizador);
       clearInterval(vigilante);
-      for (const o of observadores) o.disconnect();
-      window.removeEventListener('pip:closing', alVolver);
-      window.removeEventListener('pip:close', alVolver);
-      window.removeEventListener('pip:opening', alSalir);
+      inst.destruir();
     }
   };
 }

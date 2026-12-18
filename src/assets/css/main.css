@@ -2215,12 +2215,23 @@ body.mueble-en-perspectiva #viewportInner > .panel > .panel-solo-mirar {
   background: transparent;
 }
 
-/* Modo zoom (design/zoom-general/ESTUDIO.md): el pupitre no se pinta en el
-   lienzo, sus paneles van vivos sobre su fondo en SVG; y el hueco de un panel
-   desplegado lleva su nombre (en el modo PiP lo pinta el lienzo) */
+/* Modo zoom (design/zoom-general/ESTUDIO.md): ampliado, el pupitre no se pinta
+   en el lienzo, sus paneles van vivos sobre su fondo en SVG; y el hueco de un
+   panel desplegado lleva su nombre (en el modo PiP lo pinta el lienzo).
+   Con todo a la vista (mueble-en-imagen, ui/muebleView.js), el mueble son
+   imágenes ya pintadas: el armario y el pupitre con las instantáneas de sus
+   paneles, y lo vivo sin pintar (en-lienzo). Así ampliar no vuelve a pasar
+   vectores a píxeles. */
 body:not(.modo-zoom) #viewportInner > .mueble-pupitre-svg,
-body.modo-zoom #viewportInner > canvas.mueble-pupitre {
+body.modo-zoom.mueble-en-imagen #viewportInner > .mueble-pupitre-svg,
+body.modo-zoom:not(.mueble-en-imagen) #viewportInner > canvas.mueble-pupitre,
+body:not(.mueble-en-imagen) #viewportInner > .mueble-armario-lienzo {
   display: none !important;
+}
+
+/* Lo que ya va pintado en un lienzo encima (el SVG del armario) */
+body.vista-mueble #viewportInner > .mueble-pieza.tapado {
+  visibility: hidden;
 }
 
 body.vista-mueble.modo-zoom #viewportInner > .pip-placeholder {

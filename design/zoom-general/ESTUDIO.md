@@ -1311,7 +1311,7 @@ Cuidado al hacerlo: el toque y el arrastre se distinguen por distancia (los 10 p
 que ya usa `knob.js`), y el `pointerdown` del mando no puede capturar el dedo
 hasta saber cuál de los dos es.
 
-## Encender antes de mover y el candado (18-dic-2026): hecho, sin publicar
+## Encender antes de mover y el candado (18-dic-2026): hecho
 
 Con el visto bueno de Carlos. `utils/mandosAlTacto.js` (de quién es cada dedo),
 `navigation/bloqueoVista.js` (el candado), `tests/ui/mandosAlTacto.test.js` y, con
@@ -1328,7 +1328,7 @@ dedos en Chromium, `probar_mandos.mjs`: todo bien. Lo que se ha decidido por el 
   teclado y el doble toque.
 - Con «un dedo desplaza» quitado en Ajustes, los mandos van directos.
 
-## El tirón del arranque (18-dic-2026): la causa, encontrada; el arreglo, a medias
+## El tirón del arranque (18-dic-2026): la causa y el arreglo
 
 La sospecha (quitar los paneles vivos en el primer fotograma) **no se confirma**.
 `medir_arrastre.mjs` con `TARJETA=1` pinta el HTML y el WebGL en la misma cola, como un
@@ -1336,30 +1336,57 @@ móvil (tarjeta por software: las cifras son exageradas; vale la comparación).
 
 - **Desde el reposo no hay tirón:** la vista sigue al dedo en 20-30 ms, sin ningún
   fotograma largo, y esconder los 7 paneles no pasa de 8 ms del hilo principal (CPU ×4).
-- **Lo que tarda es empezar poco después de soltar:** de 0,4 a 1,3 s. Al parar, la
-  tarjeta vuelve a pintar todo lo vivo, y el dedo siguiente se lo encuentra en la cola.
+- **Lo que tarda es empezar poco después de soltar:** de 0,4 a 1,3 s. Esconder un panel
+  con `content-visibility` (y el mueble con `visibility`) tira lo que la tarjeta tenía
+  pintado. Al parar lo vuelve a pintar todo, y el dedo siguiente se lo encuentra en la
+  cola.
 - **El contador también paraba la página:** preguntaba cada segundo a la tarjeta cómo se
   llama, y esa respuesta espera a toda la cola (803 ms aquí). Parte de los números del
   móvil eran suyos. Ya lo pregunta una sola vez.
 - El contador dice ahora en qué fotograma cae el peor y, en «Copiar», en qué se fueron
   los largos (JavaScript, estilos y pintado, o fuera del hilo principal).
 
-### Queda (por aquí se sigue)
+**El arreglo:** si solo se desplaza, la escala no cambia y lo pintado vale. Los paneles
+vivos se quedan «en pausa» (`en-pausa`: opacidad 0, en su propia capa), el mueble igual, y
+al parar vuelven todos a la vez sin pintar nada. Si la escala o la inclinación cambian, a
+mitad del arrastre o desde el principio, se esconden como antes. El panel que se sale de la
+ventana sigue en pausa mientras no cambie la escala.
 
-Si solo se desplaza, la escala no cambia y lo ya pintado vale: habría que esconderlo sin
-tirarlo. Tres variantes a medio medir en `perf/arranque-variantes.txt`, con su código en
-`perf/arranque-variantes.patch` (`git apply`; se eligen con `?v=`):
+Se probaron otras dos maneras (`perf/arranque-variantes.txt`). Esconder así solo el mueble no
+mejora nada. Dejar los paneles a la vista mientras se desplaza es peor: la tarjeta sigue
+pintando HTML en pleno movimiento, de 0,2 a 2 s por arrastre.
 
-- `v=5`: las piezas del mueble, en su capa, se esconden con opacidad; los paneles, como ahora.
-- `v=6`: lo mismo, y los paneles vivos se quedan a la vista mientras se desplaza.
-- `v=7`: lo mismo, y los paneles se esconden con opacidad. Se cortó sin medir.
+Reacción, del primer movimiento del dedo al primero de la vista (medianas de tres
+pasadas, la menor y la mayor):
 
-Las medidas sueltas de antes de arreglar el guion (dejarlo todo vivo, 16-21 largos en
-mitad del gesto) no valen. Falta: medir bien las tres, quedarse con una, su test y mirar
-con `probar_hibrida.mjs` que no se ve nada viejo ni en blanco; un pellizco a mitad del
-arrastre cambia la escala y ahí sí hay que esconder como ahora. Y después: un test de que
-`info()` del pintor no vuelve a preguntar a la tarjeta, CHANGELOG, `build:web:test`,
-publicar y comprobar Pages.
+| Pausa tras soltar | Antes | Ahora |
+|---|---|---|
+| 0,3 s | 908-1132 ms | 17-296 ms |
+| 0,45 s | 789-892 ms | 34-128 ms |
+| 0,7 s | 567-750 ms | 21-49 ms |
+| 1,2 s | 306-666 ms | 25-156 ms |
+| 3 s (en reposo) | 18-29 ms | 19-38 ms |
 
-De paso, sin tocar: los interruptores del secuenciador (`panelAssembler.js`) llaman a
-`flashGlow` sin importarlo, y el error impide que cambien de estado. Hay que preguntar.
+Queda algún fotograma suelto de unos 230 ms, sin explicar. Esta máquina no tiene tarjeta
+gráfica: si se nota o no, lo dice el móvil.
+
+En los pellizcos no cambia nada (`medir_gestos_seguidos.mjs`): ahí se sigue escondiendo
+como antes.
+
+### Tres cosas que salieron al medir
+
+- **El dedo que se posa en un pin.** Con los paneles en pausa salió otro repintado, que antes
+  tapaba el grande: al apoyar el dedo, la matriz creaba el pin como elemento e iluminaba sus
+  cabeceras, sin saber si era un toque o un arrastre. Unos 200 ms más, incluso desde el
+  reposo. Ahora, si el dedo puede ir a mover la vista, no toca la página hasta que se levanta
+  (o hasta la pulsación larga): `decidirDedo`, en `ui/largeMatrix.js`.
+
+- **Un menú en mitad del arrastre.** El navegador retiene los movimientos del dedo hasta
+  que pinta. Con la página parada más de medio segundo tras el toque, el reloj de la
+  pulsación larga vencía sin saber que el dedo ya se movía, y arrastrar desde un pin abría
+  su menú de colores, que se comía el arrastre siguiente. `utils/pulsacionLarga.js` deja
+  pasar tres fotogramas más (50 ms) antes de abrirlo, en las matrices y en el menú del panel.
+- **El ratón de la prueba.** Chromium sin pantalla tiene un ratón parado en la esquina: si
+  al mover la vista le pasa un mando por debajo, sale su cartelito y se repinta todo.
+  Estropeaba la mitad de las medidas y una de cada cuatro pasadas de `probar_hibrida.mjs`
+  (sin él, 14 de 14 bien). Los dos guiones lo quitan.

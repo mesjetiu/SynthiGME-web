@@ -42,6 +42,11 @@ async function abrir({ modo = 'zoom', busqueda = '' } = {}) {
     viewport: { width: 764, height: 268 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: 'block'
   });
   await ctx.addInitScript((m) => {
+    // Chromium tiene aquí un ratón parado en la esquina, que un móvil no tiene: el mando que le
+    // pase por debajo sacaría su cartelito y apagaría el que se acaba de encender
+    for (const t of ['pointerover', 'pointerenter', 'pointermove', 'mouseover', 'mouseenter', 'mousemove']) {
+      window.addEventListener(t, e => { if (e.pointerType !== 'touch' && !e.clientX && !e.clientY) e.stopImmediatePropagation(); }, true);
+    }
     localStorage.clear();
     localStorage.setItem('synthigme-telemetry-enabled', 'false');
     localStorage.setItem('synthigme-language', 'es');
@@ -75,7 +80,8 @@ const estado = (page) => page.evaluate((ids) => {
   const l = document.getElementById('vistaHibrida');
   return {
     lienzo: !!l && getComputedStyle(l).display !== 'none',
-    vivos: ids.filter(id => document.getElementById(id).parentElement === inner && !document.getElementById(id).classList.contains('en-lienzo')),
+    vivos: ids.filter(id => document.getElementById(id).parentElement === inner && !document.getElementById(id).matches('.en-lienzo, .en-pausa')),
+    enPausa: ids.filter(id => document.getElementById(id).classList.contains('en-pausa')),
     piezas: !inner.classList.contains('solo-lienzo'),
     perspectiva: document.body.classList.contains('mueble-en-perspectiva'),
     imagen: document.body.classList.contains('mueble-en-imagen'),
@@ -154,11 +160,28 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   ok(d > 0 && d < 8, `el lienzo de debajo, como lo vivo (diferencia media ${d.toFixed(1)} de 255)`);
   ok(await quieta(page), 'de cerca, todas las texturas al día');
 
-  // Un dedo en un mando no es un movimiento
+  // Un arrastre: lo vivo, en pausa; y lo que se ve con el dedo quieto es lo mismo que al parar
+  const antesDeArrastrar = (await estado(page)).vivos;
+  const arr = await gesto(cdp, [{ x: 420, y: 12 }], [{ x: 360, y: 12 }], { pasos: 20, mirar: () => estado(page) });
+  ok(arr.v.moviendo && !arr.vivos.length && arr.enPausa.join() === antesDeArrastrar.join() && !arr.piezas, `arrastrando: en pausa ${arr.enPausa.join(' ')}`);
+  await espera(200);
+  const conElDedo = await page.screenshot({ type: 'png' });
+  await dedos(cdp, 'touchEnd', []);
+  await espera(1200);
+  e = await estado(page);
+  ok(!e.v.moviendo && e.vivos.includes('panel-3') && e.piezas, `y al soltar vuelve: ${e.vivos.join(' ')}`);
+  const dArrastre = await diferencia(page, conElDedo, await page.screenshot({ type: 'png' }));
+  ok(dArrastre > 0 && dArrastre < 8, `lo mismo arrastrando que parado (diferencia media ${dArrastre.toFixed(1)} de 255)`);
+
+  // Un dedo en un mando encendido no es un movimiento
   const mando = await page.evaluate(() => { const r = [...document.querySelectorAll('#panel-3 .knob')].map(k => k.getBoundingClientRect()).find(r => r.left > 60 && r.right < 700 && r.top > 40 && r.bottom < 200); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   ok(!!mando, 'hay un mando a la vista');
   if (mando) {
     t0 = await ahora(page);
+    await dedos(cdp, 'touchStart', [mando]);
+    await espera(60);
+    await dedos(cdp, 'touchEnd', []);
+    await espera(80);
     await gesto(cdp, [mando], [{ x: mando.x, y: mando.y - 60 }], { pasos: 15 });
     e = await estado(page);
     ok(!e.v.moviendo && e.vivos.includes('panel-3'), 'girando un mando: la vista no se mueve y sigue viva');

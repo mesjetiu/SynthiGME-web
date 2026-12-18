@@ -49,9 +49,19 @@ await ctx.addInitScript(() => {
   localStorage.setItem('synthigme-telemetry-enabled', 'false');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
+  // Con la página parada más de medio segundo tras el toque, se abre el menú de la pulsación
+  // larga: se cuenta y se quita, para que los gestos siguientes valgan
+  window.__menus = 0;
+  new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n.classList?.contains('pip-context-menu')) { window.__menus++; n.remove(); } })
+    .observe(document, { childList: true, subtree: true });
+  // Chromium tiene aquí un ratón parado en la esquina: si al mover la vista le pasa un mando por
+  // debajo, sale su cartelito y se vuelve a pintar todo. Un móvil no lo tiene
+  for (const t of ['pointerover', 'pointerenter', 'pointermove', 'mouseover', 'mouseenter', 'mousemove']) {
+    window.addEventListener(t, e => { if (e.pointerType !== 'touch' && !e.clientX && !e.clientY) e.stopImmediatePropagation(); }, true);
+  }
   // Cuándo toca el dedo, y en cada fotograma, dónde está la vista
   const R = window.__reg = { toque: 0, primero: 0, fin: 0, t: [], antes: '' };
-  window.addEventListener('touchstart', e => { Object.assign(R, { toque: e.timeStamp, movido: 0, primero: 0, fin: 0, t: [], antes: window.__synthViewTransform?.offsetX }); }, true);
+  window.addEventListener('touchstart', e => { Object.assign(R, { toque: e.timeStamp, movido: 0, primero: 0, fin: 0, t: R.t.slice(-200), antes: window.__synthViewTransform?.offsetX }); }, true);
   window.addEventListener('touchmove', e => { R.movido ||= e.timeStamp; }, true);
   window.addEventListener('touchend', e => { R.fin = e.timeStamp; }, true);
   requestAnimationFrame(function f(t) {
@@ -103,6 +113,7 @@ await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { i
   '__metadata', 'toplevel', 'devtools.timeline', 'blink.user_timing', 'cc', 'gpu', 'viz', 'disabled-by-default-devtools.timeline'] } });
 const vivos = [];
 const historia = [];
+let menus = 0;
 let x = await page.evaluate(() => window.__synthViewTransform.offsetX);
 console.log(await page.evaluate(() => `×${(window.__synthNavState.scale / window.__synthNavState.getMinScale()).toFixed(2)}, vivos: ${window.__synthVistaHibrida.estado().vivos.join(' ')}`));
 for (let i = 0; i < GESTOS; i++) {
@@ -114,13 +125,22 @@ for (let i = 0; i < GESTOS; i++) {
   await mover([{ x: 400 - s * 70, y: Y }], [{ x: 400 + s * 70, y: Y + s * 25 }], 700);
   // El contador da el gesto por acabado a los 140 ms
   await espera(PAUSAS[(i + 1) % PAUSAS.length]);
+  // Si la página está parada, el final del gesto llega tarde
+  await page.waitForFunction((x0) => window.__reg.fin && Math.abs(window.__synthViewTransform.offsetX - x0) > 80, x, { timeout: 15000 })
+    .catch(async () => {
+      const que = await page.evaluate((x0) => ({ x0, x: window.__synthViewTransform.offsetX, fin: window.__reg.fin, menus: window.__menus, v: window.__synthVistaHibrida.estado() }), x);
+      throw new Error(`el arrastre ${i + 1} no ha movido la vista: ${JSON.stringify(que)}`);
+    });
   const visto = await page.evaluate(() => ({
-    h: window.__synthContador.historia, reg: window.__reg, x: window.__synthViewTransform.offsetX, menu: !!document.querySelector('.pip-context-menu')
+    h: window.__synthContador.historia, reg: window.__reg, x: window.__synthViewTransform.offsetX, menus: window.__menus
   }));
-  if (visto.menu || Math.abs(visto.x - x) < 80) throw new Error(`el arrastre ${i + 1} no ha movido la vista: ${JSON.stringify({ x, ...visto, h: 0, reg: 0 })}`);
+  menus = visto.menus;
   x = visto.x;
-  const { toque, movido, primero, fin, t } = visto.reg;
-  const enMedio = t.filter(v => v >= toque - 20 && v <= fin + 20);
+  const { movido, primero, fin, t } = visto.reg;
+  // Con el fotograma de antes del toque y el de después de soltar: si el gesto entero cae en un parón, es ese
+  const i0 = Math.max(0, t.findLastIndex(v => v <= movido));
+  const i1 = t.findIndex(v => v >= fin);
+  const enMedio = t.slice(i0, i1 < 0 ? undefined : i1 + 1);
   const huecos = enMedio.slice(1).map((v, k) => v - enMedio[k]);
   historia.push({ reaccion: primero ? primero - movido : NaN, peor: Math.max(...huecos), largos: huecos.filter(v => v > 25).length, n: huecos.length });
 }
@@ -175,6 +195,7 @@ for (let i = 0; i < GESTOS; i++) {
   }
   media.push({ pausa, ...g, antes: a.tarjeta + a.trozos });
 }
+if (menus) console.log(`\nMenús de pulsación larga abiertos por los parones: ${menus}`);
 const mediana = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
 console.log('\nMedianas y máximos, por pausa:');
 for (const p of [...new Set(media.map(g => g.pausa))]) {

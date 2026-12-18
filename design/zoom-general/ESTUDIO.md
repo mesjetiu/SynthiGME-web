@@ -1154,7 +1154,7 @@ móvil de Carlos**, que es el que vale.
 `?contador=1` lo pone (y se recuerda), `?contador=0` lo quita. Da las mismas
 cuentas que las páginas de techo (lo fija `tests/utils/fotogramas.test.js`),
 una línea por gesto, y además «al parar: n paneles vivos en x ms», lo que tarda
-en aparecer lo vivo desde que se da la vista por parada (0,14 s después del
+en aparecer lo vivo desde que se da la vista por parada (0,22 s después del
 último movimiento). «Auto» hace un recorrido fijo: panel 3, panel 1, alejar,
 matriz 5, panel 7, alejar. No llega a ×6 como el de techo: usa la animación de
 la aplicación, que encaja el panel en la ventana.
@@ -1214,3 +1214,47 @@ prueba automática.
    lejos (el halo) ni moviéndose (los dos).
 3. Firefox y Safari de verdad: aquí solo se ha visto el repliegue en Firefox.
 4. La instantánea por trozos, si en el móvil se nota el resto de arriba.
+
+## En el móvil de Carlos (18-dic-2026): Auto perfecto; a mano, dos parones
+
+Apaisado, 764×324 a 3×, pantalla de 60 Hz, Mali-G57 MC2, Chrome 159:
+
+| Qué | fps | Peor | Largos |
+|---|---|---|---|
+| Auto, los seis tramos (10,8 s) | 60 | 17 ms | 0 de 649 |
+| Dedos ×1,2→×1,0 | 60 | 17 ms | 0 de 39 |
+| Dedos ×1,7→×1,3 | 12 | **399 ms** | 5 de 10 |
+| Dedos ×1,0→×1,7 | 40 | **166 ms** | 3 de 23 |
+| Dedos ×1,2→×1,0 | 60 | 17 ms | 0 de 10 |
+
+Lo vivo, al parar: de 1 a 3 paneles en 2-155 ms. Y lo que dice: «a mano lo he
+sentido peor que auto». **Pintar no es el problema; lo que se cuela entre
+gestos, sí.** Auto espera al reposo entre tramo y tramo, y no toca los paneles.
+
+### Por qué (`medir_gestos_seguidos.mjs`, pellizcos encadenados, CPU ×4)
+
+1. **Cada pellizco ensuciaba los paneles que tocaba.** Los dedos, al pasar por
+   encima, encienden y apagan el cartelito del mando (`is-tooltip-active`) y
+   crean y quitan el pin de paso de la matriz (`.matrix-pines`). No cambia el
+   estado, pero se tomaba por un cambio: se rehacía la textura, justo a tiempo
+   de chocar con el gesto siguiente. Aquí, una tarea de casi 3 s en 3 de 15
+   gestos. Ya no cuenta (`esDePaso`), y tampoco sale en la foto.
+2. **La textura se rehacía nada más parar.** Ahora espera 1,2 s sin tocar ni
+   mover nada, de cerca y de lejos. Las agujas, como mucho cada 10 s (eran 3).
+3. **Lo vivo aparecía demasiado pronto** para quien encadena gestos: ahora a los
+   220 ms (eran 140), y con un dedo apoyado no aparece ningún panel más.
+4. **El pellizco no hacía nada con los dedos a menos de 180 px**, más de la mitad
+   del alto del móvil apaisado. Venía de diciembre de 2025, contra los saltos
+   con los dedos juntos. Las páginas de techo no lo tenían. Ahora sigue a los
+   dedos, y por debajo de 60 px se amortigua sin dejar de ampliar
+   (`utils/pellizco.js`), como ya hacían las ventanas flotantes.
+
+Con los mismos 15 gestos, después: ninguna tarea de más de 62 ms (a ×4), donde
+había de 2700 a 2977.
+
+### Queda
+
+Mover un mando de verdad y, pasados 1,2 s, pellizcar justo mientras se rehace su
+textura: ese choque sigue siendo posible. El remedio es abaratar la instantánea.
+El SVG del panel 3 pesa 11,8 MB y el del 1, 5,6 MB, con la hoja de estilos
+entera y las imágenes de los mandos repetidas en cada uno.

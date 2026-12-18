@@ -308,6 +308,8 @@ Puntos 2 y 3 de lo decidido (commit `5786bdc0`):
   escala, el aplanado es reversible y el usuario lo controla con el dedo; con
   una animación por tiempo al cruzar un umbral, el mueble se movería solo bajo
   el dedo. Se puede afinar con los dos números de `aplanadoDeEscala`.
+  **Cambiado el 18-dic** (sección «El aplanado, una animación que no se queda
+  a medias»): en la tablet, la banda a medias era un momento de crisis.
 - **El punto bajo el dedo no salta**: el armario no se mueve (el margen de los
   lados queda fijo en el de la perspectiva) y, en el pupitre y el reposabrazos,
   `trasladarPunto` lleva el punto de una inclinación a la otra; la navegación
@@ -349,3 +351,90 @@ Capturas: `capturas/aplanado-*.jpg`.
 4. Coordinación: la conversación de las cabeceras de las matrices
    (`cabecerasMatriz.js`) va a mover sus franjas en la vista general solo con
    `isMueblePlano()` y a recolocarlas con `synth:aplanadoChange`.
+
+## Hecho (18-dic-2026): el aplanado, una animación que no se queda a medias
+
+Carlos, probándolo en la tablet: el momento de aplanarse (o de volver al
+pupitre) era «un momento de crisis», lento; el zoom de después, suave. Quiere
+que el aplanado vaya igual de suave, como una **animación que nunca se quede a
+medias**, con **histéresis** (pupitre o plano) y **barata**: sin calcularlo todo
+en cada fotograma como si se pudiera quedar a medias.
+
+### Lo medido antes de tocar nada
+
+`medir_aplanado.mjs` (nuevo): Chromium como una tablet (1280×800, dpr 2), CPU
+frenada ×4, Ctrl+rueda desde el encaje hasta ×3 y vuelta; cada fotograma, a su
+grupo (en perspectiva, aplanándose, plano). Antes: **aplanándose, 223
+fotogramas a 230 ms (4 fps)**; en perspectiva, 33 fps; plano, 25 fps.
+
+Por qué (trazas de Chromium, sin frenar, por fotograma del aplanado):
+
+- `--inclinacion-pupitre` en el `body`: **34 ms**. Una variable CSS heredada en
+  el `body` invalida los estilos de los ~5000 nodos de la página, y no la usaba
+  ninguna regla (solo la leía `probar_aplanado.mjs`).
+- Cambiar el `rotateX` de los paneles del pupitre: Chromium los **re-rasteriza**
+  en cada fotograma (~60 ms en sus hilos de raster).
+- Reescribir la hoja `#muebleEstilo`: solo 1,6 ms (invalida por selector).
+- Poner o quitar `mueble-en-perspectiva`: **26–33 ms**, por la regla
+  `.panel * { pointer-events: none }`, que recalcula todos los nodos de los
+  paneles. Una vez por cambio de estado, pero justo al aplanar.
+
+### Lo hecho
+
+- **Dos estados con histéresis** (`planoSegunEscala`, `APLANADO` en
+  `muebleGeometry.js`): al ampliar, plano al pasar de ×1,3 la escala de encaje;
+  al alejar, perspectiva al bajar de ×1,12. Entre medias se queda como está: un
+  pellizco que tiembla junto al umbral no lo hace ir y venir.
+- **Una animación por tiempo** (360 ms, cúbica de entrada y salida) que siempre
+  llega a un extremo; si se cruza el otro umbral mientras dura, da la vuelta
+  desde donde iba. Estado (`muebleState`): `empezarTransicionAplanado` avisa
+  con `synth:aplanadoTransicion`; `avanzarAplanado`, cada fotograma, sin
+  avisos; `setAplanado`, al final, con `synth:aplanadoChange`. Mientras dura,
+  `isMueblePlano()` es falso (los paneles solo se miran).
+- **En el compositor** (`muebleView.animarAplanado`): Web Animations sobre
+  `transform` (los tres paneles del pupitre, su fondo SVG, el reposabrazos) y
+  `opacity` (el armario plano y el velo de la luz, que pasa a ser negro con
+  opacidad en vez de un color con alfa). Ni estilos ni raster en cada
+  fotograma. Para que se interpole el ángulo y no la matriz, las dos puntas
+  llevan la misma lista de funciones (`perspective() rotateX(0deg)` también
+  plano: `transformPupitre(..., { siempre3d })`, `posturaAplanado`). Sitios,
+  orígenes y cajas no cambian con el aplanado del modo zoom (test).
+- **El punto bajo el dedo** sigue quieto: la navegación (`pasoAplanado`) corre
+  el mismo reloj (`startTime` = `inicio`, de `document.timeline`) y la misma
+  curva a tramos rectos que los fotogramas clave (`clavesAplanado`,
+  `aplanadoEnCurso`), y en cada fotograma solo corrige el desplazamiento con
+  `trasladarPunto`. Medido: menos de 3 px mientras se anima (Chromium 2,7,
+  Firefox 1,4). Límite: si el hilo principal va lento, el compositor sigue
+  animando a su ritmo y la corrección llega con retraso; el punto puede
+  separarse un poco a mitad de animación y vuelve a su sitio al acabar.
+- **La hoja del mueble se rehace una vez, al final**, y luego se cortan las
+  animaciones (en ese orden, para que no salga un fotograma con la postura
+  vieja). La inclinación queda en `body.dataset.inclinacionPupitre`, que no
+  invalida nada.
+- **En perspectiva, una tapa transparente** encima de cada panel
+  (`.panel-solo-mirar`, dentro del panel: el doble toque y el menú siguen
+  siendo del panel) en vez de `.panel * { pointer-events: none }`: poner o
+  quitar la clase cambia siete elementos, no cinco mil.
+- **El modo nítido** (re-rasterizar la vista al acabar un gesto) espera a que
+  acabe la animación.
+
+### Medido después
+
+- Cruzar el umbral, sin más gesto (traza, sin frenar): ninguna tarea larga en el
+  hilo principal; arrancar la animación cuesta 6 ms.
+- Con la rueda girando mientras se aplana (CPU ×4): cada paso de rueda cuesta lo
+  mismo que fuera del aplanado (~40 ms de layout y ~70 de commit, del propio
+  zoom); los fotogramas de la animación, p95 de 100 ms como el resto del gesto
+  (antes, todos a 230 ms). En perspectiva, 24 fps; plano, 22.
+- `probar_aplanado.mjs` comprueba además la histéresis, que la vuelta a la
+  perspectiva es una animación, que nunca hay un fotograma quieto a medias y
+  que se puede dar la vuelta a mitad (en Firefox sin cabeza la animación acaba
+  antes de que llegue la rueda de vuelta: lo dice como aviso).
+
+### Para más adelante (no hecho)
+
+- Cada paso de zoom, en general, fuerza un **layout** (~40 ms con la CPU ×4)
+  aunque solo cambie la transformación de la vista: lo pagan todos los zooms,
+  no solo el aplanado. Mirar quién lo pide.
+- Los umbrales (×1,3 y ×1,12) y la duración (360 ms) están en `APLANADO`;
+  afinarlos cuando Carlos lo pruebe en la tablet.

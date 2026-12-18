@@ -685,3 +685,63 @@ Lo que dice:
   la maquetación con la escala en todos los zooms.
 - No compilado en `docs/`: con el cruce peor medido aquí, no se publica hasta
   que eso esté resuelto o Carlos decida probarlo así en la tablet.
+
+## Probado por Carlos en el móvil (18-dic-2026): terrible. La cota: que el móvil vaya fluido
+
+Con el paso 1 publicado (`0.8.0-20261218.114704`), Carlos en su móvil:
+«efectivamente es terrible». Y fija la cota: **la línea mínima es que el móvil
+funcione fluido** (el suyo), no la tablet. Pide estrategias.
+
+Lo aprendido del paso 1, para no repetirlo:
+
+- **Cambiar de imagen a vivo en mitad del gesto no vale.** El cambio pinta los
+  siete paneles de golpe (200–400 ms aquí con la CPU ×4; en un móvil, más)
+  justo cuando el dedo se mueve. Cualquier estrategia que haga trabajo gordo
+  *durante* el gesto falla igual.
+- **Las medidas de aquí no bastan.** Chromium sin tarjeta gráfica rasteriza
+  por software, y `medir_pellizco.mjs` ni siquiera amplía en su primer tramo.
+  Hace falta medir en el móvil de verdad (depuración remota, traza del
+  dispositivo), como se hizo con la tablet en `design/tablet/`.
+
+### Estrategias candidatas (sin probar; por orden de coste)
+
+1. **Durante el gesto, nada se vuelve a pintar; al soltar, se afina.** Es lo
+   que hacen los mapas y los juegos: mientras el dedo se mueve solo se estira
+   lo ya pintado (borroso si se amplía mucho) y la nitidez llega al parar.
+   Dos formas de conseguirlo:
+   - **a) En el compositor, sin instantáneas**: mientras dura el gesto, cada
+     capa (paneles y piezas del mueble) con `will-change: transform`, que hace
+     que Chromium no cambie su escala de raster; al soltar se quita y se
+     rasteriza una vez a la escala final (lo que ya hace el modo nítido). Es
+     una clase en el `body` al empezar y acabar el gesto. Se puede ensayar sin
+     tocar código con `CSS_EXTRA` en `medir_pellizco.mjs`. A vigilar: a qué
+     escala rasteriza Chromium esas capas con todo a la vista (si es a la del
+     dispositivo y no a la del encaje, en un móvil de dpr 3 son cientos de MB
+     y puede ser ya hoy parte del problema).
+   - **b) Con las instantáneas del paso 1, pero al revés**: no «imagen lejos y
+     vivo cerca», sino «imagen mientras se mueve y vivo al parar», a cualquier
+     escala. Esconder lo vivo al empezar el gesto es barato; enseñarlo cuesta,
+     pero cae al soltar y solo para los paneles que se ven.
+2. **Que lo vivo cueste menos de pintar**: los fondos de los paneles como
+   imagen (`<img>` SVG o mapas de bits a dos o tres tamaños) en vez de SVG en
+   línea. Quita la maquetación de los rótulos con la escala (las tareas de
+   ~95 ms de cada paso de zoom) y abarata todos los zooms, no solo el primero.
+   Es el punto 3 de la opción A.
+3. **No pintar lo que no se ve**: de cerca, los paneles fuera de pantalla sin
+   pintar (punto 2 de la opción A; `content-visibility: auto` o a mano).
+4. **Menos capas y menos píxeles con todo a la vista**: revisar las 16 capas y
+   18 megapíxeles CSS de la vista general (backface-visibility, 3D del
+   pupitre) y el `will-change` permanente de `#viewportInner`.
+5. **Última opción, por pieza**: lo que siga sin ir fino (las matrices), a
+   lienzo (opción C del estudio). El motor de lienzo entero (opción B) sigue
+   descartado mientras 1–4 no se hayan medido en el móvil.
+
+### Cómo seguir
+
+1. **Montar la medida en el móvil de Carlos** (qué modelo, depuración remota
+   por USB o por la red) y sacar una traza del pellizco tal como está hoy y
+   con el paso 1 desactivado: saber qué cuesta *allí* (raster, memoria de
+   teselas, hilo principal).
+2. Ensayar 1a con `CSS_EXTRA` y, si promete, implementarla; es la más barata.
+3. Decidir qué se hace con el paso 1 publicado: desactivarlo (un interruptor)
+   mientras tanto o convertirlo en 1b.

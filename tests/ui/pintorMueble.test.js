@@ -1,0 +1,50 @@
+/**
+ * El pintor WebGL de la vista general (ui/pintorMueble.js): lo que le pregunta a la
+ * tarjeta gráfica. Cada pregunta (getParameter) espera a todo lo que tenga en cola y para
+ * la página entera; el contador (?contador=1) preguntaba en cada repaso y falseaba lo que
+ * medía (design/zoom-general/ESTUDIO.md, «El tirón del arranque»).
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { crearPintorMueble } from '../../src/assets/js/ui/pintorMueble.js';
+
+/** Un WebGL que traga con todo y apunta a qué se le llama. */
+function lienzoFalso() {
+  const llamadas = [];
+  const valores = { SAMPLES: 4, MAX_TEXTURE_SIZE: 8192, MAX_TEXTURE_MAX_ANISOTROPY_EXT: 16, UNMASKED_RENDERER_WEBGL: 'ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)' };
+  const extension = { MAX_TEXTURE_MAX_ANISOTROPY_EXT: 'MAX_TEXTURE_MAX_ANISOTROPY_EXT', UNMASKED_RENDERER_WEBGL: 'UNMASKED_RENDERER_WEBGL' };
+  const gl = new Proxy({}, {
+    get(_, k) {
+      if (k === 'isContextLost') return () => false;
+      if (/^[A-Z0-9_]+$/.test(k)) return k;
+      return (...a) => {
+        llamadas.push(k);
+        if (k === 'getParameter') return valores[a[0]];
+        if (k === 'getExtension') return extension;
+        return k.startsWith('get') || k.startsWith('create') ? {} : undefined;
+      };
+    }
+  });
+  return { width: 764, height: 324, getContext: () => gl, addEventListener() {}, removeEventListener() {}, llamadas };
+}
+
+describe('Pintor del mueble: lo que le pregunta a la tarjeta', () => {
+  it('cómo es, una vez al preparar; después, info() no le pregunta nada', () => {
+    const lienzo = lienzoFalso();
+    const pintor = crearPintorMueble(lienzo);
+    lienzo.llamadas.length = 0;
+    assert.equal(pintor.info(), 'WebGL2 · MSAA 4 · aniso 4 · 764×324 · ARM, Mali-G57 MC2, OpenGL ES 3.2');
+    lienzo.width = 2292;
+    assert.match(pintor.info(), /2292×324/);
+    assert.deepEqual(lienzo.llamadas, []);
+  });
+
+  it('pintar un fotograma tampoco', () => {
+    const lienzo = lienzoFalso();
+    const pintor = crearPintorMueble(lienzo);
+    lienzo.llamadas.length = 0;
+    pintor.pintar({ origen: { x: 0, y: 0 }, cos: 1, senP: 0, piezas: [] }, { s: 1, x: 0, y: 0, w: 764, h: 324, dpr: 1 });
+    assert.ok(lienzo.llamadas.includes('clear'));
+    assert.deepEqual(lienzo.llamadas.filter(l => /^get|^read|^finish|^check/.test(l)), []);
+  });
+});

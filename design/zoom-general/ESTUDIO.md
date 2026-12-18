@@ -773,3 +773,144 @@ móvil de la cota es su Oppo, accesible por la red privada para depurarlo y
 medir. Y GitHub Pages vale como banco de pruebas: no hay más usuarios que él,
 así que se puede publicar lo que haga falta probar (el paso 1 se queda
 publicado mientras tanto).
+
+## Hecho (18-dic-2026): las dos páginas de prueba de techo
+
+Publicadas en Pages, para probarlas en el móvil (apaisado):
+
+- **Techo del HTML**: `…/SynthiGME-web/pruebas/techo/html.html`
+- **Techo de un motor (WebGL)**: `…/SynthiGME-web/pruebas/techo/webgl.html`
+
+### Qué son
+
+Las dos enseñan **lo mismo**: el mueble de verdad (armario con la regleta,
+pupitre en perspectiva, reposabrazos y los siete paneles con su aspecto real),
+solo como mapas de bits y sin nada vivo. Mismas imágenes, misma geometría
+(`utils/muebleGeometry.js`, con la inclinación y la luz por defecto), mismo
+encuadre de partida que la aplicación (el 95 % de la ventana) y zoom hasta ×6.
+Lo único que cambia es **quién mueve los píxeles**:
+
+| | Techo HTML | Techo WebGL |
+|---|---|---|
+| Cada pieza es | un `<img>` colocado con CSS (el pupitre, con la misma `perspective() rotateX()`) | un rectángulo con su textura en un lienzo |
+| Mover y ampliar | un `transform` en el contenedor, una vez por fotograma | un uniforme y volver a pintar los diez rectángulos |
+| Quién decide qué se repinta | el compositor del navegador (teselas, capas) | nadie: las texturas ya están en la tarjeta |
+
+Código en `src/pruebas/techo/` (`comun.js`: pellizco, arrastre, contador y
+prueba automática; `nucleo.js`: las cuentas, sin DOM; `html.js` y `webgl.js`:
+los dos «pintores»). Páginas autocontenidas, sin nada de fuera.
+
+**La regla de las dos** (lo aprendido del paso 1): mientras dura un gesto no se
+carga ni se cambia ninguna imagen; solo se mueve lo que hay. Al soltar se
+**afina**: para lo que se ve, se pide la imagen del tamaño que toca (lo que no
+se ve vuelve a la pequeña). Como los mapas.
+
+### Decisiones (y por qué)
+
+- **WebGL a mano, sin PixiJS.** Son diez rectángulos: un sombreador de veinte
+  líneas hace la perspectiva del pupitre (la misma cuenta que
+  `perspective(P) rotateX(a)`, con la textura repartida con la perspectiva
+  correcta), con mipmaps y filtro anisótropo. Así se mide lo que da la tarjeta
+  gráfica y nada más, sin 500 KB de librería en un repo que no lleva ninguna.
+  Lo que añadiría PixiJS por encima con diez piezas no se nota: si esto va
+  fluido, con PixiJS también; si esto no va, PixiJS no lo arregla.
+- **Las imágenes se generan una vez, fuera del móvil**
+  (`design/zoom-general/techo/generar.mjs`): Playwright abre la aplicación
+  (`src/`, vista plana, modo de calidad), fotografía cada panel de frente a
+  2048 px y pasa a píxeles los tres SVG del mueble a 4096 px; `convertir.py`
+  saca los niveles y los guarda en WebP. **Tres tamaños por panel** (512, 1024
+  y 2048) y **dos por pieza del mueble** (2048 y 4096 de ancho): 27 imágenes,
+  **3,4 MB** entre todas (con todo a la vista se bajan 10, unos 400 KB). En un
+  móvil apaisado de 1080 px de alto, un panel a ×6 ocupa ~2370 px: el nivel de
+  2048 llega casi sin estirar.
+- **La luz del armario, ya pintada** en las imágenes del armario y de los
+  paneles 1-4 (el velo negro de la aplicación): una capa menos que componer.
+- **Fuera de la PWA.** `build:web` copia `src/pruebas/` a `docs/pruebas/` (no a
+  la aplicación de escritorio) y el service worker deja pasar `pruebas/` sin
+  guardarlo ni servirlo de la caché: lo publicado es siempre lo que se prueba.
+  Git guarda cada imagen una sola vez aunque esté en `src/` y en `docs/`.
+
+### El contador (lo que Carlos lee)
+
+Arriba a la izquierda, siempre a la vista; los toques lo atraviesan (solo los
+botones los recogen). Enseña la pantalla (tamaño, densidad y **Hz medidos en
+reposo**), la escala, qué imágenes hay puestas y, por cada gesto, una línea que
+se queda en pantalla (las cinco últimas, guardadas también en el navegador):
+
+    dedos ×1,0→×3,4 · 59 fps · peor 34 ms · largos 3/120 · 2,1 s
+
+`fps` es la media del gesto; `peor`, el fotograma más largo; `largos`, cuántos
+tardaron más de vez y media el periodo de la pantalla (en una de 120 Hz, ir a
+60 son todos largos). Botones: **Auto** (un recorrido fijo de unos 12 s:
+acercar al panel 3 hasta ×6, recorrer hasta el panel 1, alejar, acercar a la
+matriz 5 a ×4, recorrer hasta el panel 7 y alejar; afinando entre tramo y
+tramo, como al soltar), **Copiar** (todo, con el detalle por tramo), **Borrar**,
+**Encajar** y **Menos/Más** (pliega el contador a dos líneas).
+
+Parámetros para ensayar variantes sin tocar el código: en el HTML,
+`?capas=img` (por defecto: cada imagen en su capa del compositor),
+`?capas=mundo` (solo el contenedor) y `?capas=no`; en WebGL, `?aa=0` (sin
+suavizado de bordes) y `?aniso=0`; en las dos, `?dpr=2` (menos píxeles).
+
+### Comprobado y medido aquí (Chromium sin tarjeta gráfica)
+
+- `techo/medir_techo.mjs`: como un móvil apaisado (800×360, dpr 3, dos dedos
+  de verdad), las dos páginas montan sin errores, arrancan con el encuadre de
+  la aplicación, amplían hasta ×6 y no más, arrastran, afinan al soltar,
+  vuelven a las imágenes pequeñas al alejar y hacen la prueba automática.
+  Capturas: `capturas/techo-*.jpg` (las dos se ven iguales, y como la
+  aplicación).
+- `techo/trazar_techo.mjs` (nuevo; vale también contra el Chrome de un móvil
+  por CDP): una traza de Chromium durante la prueba automática, separada en
+  «con el gesto en marcha» y «en reposo», con los fotogramas que el
+  **compositor** enseña enteros, parciales o pierde, las teselas que se
+  rasterizan y lo que gasta el hilo principal. Lo que salió del HTML:
+
+  | Variante | Fotogramas del compositor (10,9 s de gesto) | Teselas rasterizadas con el gesto en marcha |
+  |---|---|---|
+  | `capas=img` | 653 enteros, 0 perdidos | 1112 (403 ms) |
+  | `capas=mundo` | 653 enteros, 0 perdidos | 268 (109 ms) |
+  | `capas=no` | 653 enteros, 0 perdidos | 5783 (2953 ms) |
+
+  Es decir: **en HTML, aun siendo todo imágenes, el navegador sigue
+  rasterizando teselas mientras se mueve** (las zonas que entran en pantalla a
+  la escala nueva); con `will-change` son 5 a 20 veces menos, pero no cero. En
+  WebGL no hay teselas: la textura entera ya está en la tarjeta. Si esas
+  teselas pesan o no en el móvil es justo lo que decide la prueba. El hilo
+  principal no pinta nada en ninguna de las dos (~0,7 ms por fotograma).
+- **WebGL aquí no se puede juzgar**: sin tarjeta gráfica lo pinta la CPU
+  (SwiftShader) a 13–17 fps. No dice nada del móvil.
+- Tests: `tests/tools/pruebasTecho.test.js` (la escena es la que sale hoy de la
+  geometría del mueble, las cuentas del zoom y del resumen de fotogramas, y que
+  se publican fuera de la PWA).
+
+### Sin hacer: medir por dentro en el Oppo
+
+El móvil está accesible por la red privada con adb, y `trazar_techo.mjs`
+puede medir en su Chrome (`adb forward tcp:9222 localabstract:chrome_devtools_remote`
+y `CDP=http://127.0.0.1:9222 URL=…/pruebas/techo/`). No se ha hecho: Chrome
+tiene que estar delante y el móvil apaisado, y el móvil estaba en uso;
+abrirle Chrome por las bravas no procedía. Ojo al hacerlo: conectar
+Playwright por CDP se engancha a **todas** sus pestañas; mejor abrir solo la de
+la prueba. Los números del contador (los lee él) bastan para la decisión; la
+traza sirve después para saber *por qué*, si el HTML no llega.
+
+### Qué decisión sale de cada resultado
+
+Probar las dos en el móvil, apaisado, con los dedos y con **Auto**, y mirar
+tres cosas: fps frente a los Hz de la pantalla, el peor fotograma y los largos;
+y a ojo, si de cerca se ve nítido al soltar.
+
+| Resultado en el móvil | Decisión |
+|---|---|
+| **El HTML va fluido** (fps ≈ Hz, sin largos apreciables) | Basta la arquitectura: no se migra. Se llevan a la aplicación las estrategias 1–4 (imágenes mientras se mueve, vivo al parar; fondos como imagen; no pintar lo que no se ve). Si `capas=mundo` va mejor que `capas=img`, eso dice además cómo repartir las capas. |
+| **El HTML no, y WebGL sí** | La migración está justificada. Se estudia entera o híbrida (la vista en WebGL y lo que se maneja, en HTML encima al parar); la híbrida reutiliza estas texturas y estos niveles. |
+| **Ninguna de las dos** | El límite no es la tecnología sino los píxeles: probar `?dpr=2` y `?aa=0`; si con eso va, la solución es pintar a menos resolución mientras se mueve, valga para HTML o para WebGL. |
+| **Las dos van fluidas** | No se migra, y el margen que saque WebGL (peor fotograma, largos) dice cuánto se dejaría de ganar. |
+
+### Nota de trabajo: el checkout compartido
+
+Mientras se hacía esto, otra conversación trabajaba (y hacía commits) en el
+mismo directorio del repo. Este trabajo se pasó a un worktree propio
+(`.claude/worktrees/`), y `docs/` se compiló allí, sobre `main` limpio, para no
+publicar cambios a medias de nadie.

@@ -110,4 +110,4 @@ y pegándolas en rejilla.
 | `pitch_to_voltage_converter/` | Implementado |
 | `sequencer/` | Implementado |
 | `slew_limiters/` | Implementado (18-dic-2026). **Con el esquema D100-06 C1** |
-| `spring_reverb/` | Implementado (falta la segunda unidad). **Con el esquema D100-16 C1** |
+| `spring_reverb/` | Implementado (la máquina de Cuenca tiene una sola unidad). **Con el esquema D100-16 C1** |

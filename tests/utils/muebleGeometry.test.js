@@ -13,7 +13,8 @@ import {
   calcularMueble, proyectarPupitre, esquinasProyectadas, cssDelMueble,
   filaDelPupitre, escalaDeFila, cajaProyectada,
   normalizarInclinacion, tamanoDesplegado, PANELES_ARMARIO, PANELES_PUPITRE,
-  veloDeLuz, normalizarLuzArmario, trasladarPunto, aplanadoDeEscala
+  veloDeLuz, normalizarLuzArmario, trasladarPunto,
+  APLANADO, planoSegunEscala, suavizarAplanado, clavesAplanado, aplanadoEnCurso, posturaAplanado
 } from '../../src/assets/js/utils/muebleGeometry.js';
 import { PROPORCIONES_MUEBLE } from '../../src/assets/js/utils/muebleProporciones.js';
 
@@ -340,18 +341,84 @@ describe('muebleGeometry — el aplanado del modo zoom', () => {
     cerca(vuelta.y, frente40.y + 50, 1e-6);
   });
 
-  it('aplanadoDeEscala: perspectiva con todo a la vista, plano al ampliar, suave y sin retroceder', () => {
-    assert.equal(aplanadoDeEscala(0.8), 0);
-    assert.equal(aplanadoDeEscala(1), 0);
-    assert.equal(aplanadoDeEscala(1.6), 1);
-    assert.equal(aplanadoDeEscala(4), 1);
-    assert.equal(aplanadoDeEscala(NaN), 0);
+  it('planoSegunEscala: perspectiva con todo a la vista, plano al ampliar y, entre los umbrales, se queda como está', () => {
+    const { aplanar, volver } = APLANADO;
+    assert.ok(volver > 1.04 && volver < aplanar, 'la banda de histéresis por encima del encaje (que llega a ×1,04)');
+    assert.equal(planoSegunEscala(1, false), false);
+    assert.equal(planoSegunEscala(1, true), false, 'con todo a la vista, siempre la perspectiva');
+    assert.equal(planoSegunEscala(aplanar, false), true);
+    assert.equal(planoSegunEscala(3, false), true);
+    // En la banda, lo que hubiera: un pellizco que tiembla en el umbral no lo hace ir y venir
+    const medio = (aplanar + volver) / 2;
+    assert.equal(planoSegunEscala(medio, false), false);
+    assert.equal(planoSegunEscala(medio, true), true);
+    assert.equal(planoSegunEscala(volver, true), false);
+    assert.equal(planoSegunEscala(NaN, true), true);
+  });
+
+  it('suavizarAplanado: de 0 a 1, sin retroceder, simétrica y suave en los extremos', () => {
+    assert.equal(suavizarAplanado(0), 0);
+    assert.equal(suavizarAplanado(1), 1);
+    assert.equal(suavizarAplanado(-1), 0);
+    assert.equal(suavizarAplanado(2), 1);
+    cerca(suavizarAplanado(0.5), 0.5, 1e-12);
     let antes = 0;
-    for (let r = 1; r <= 1.7; r += 0.01) {
-      const t = aplanadoDeEscala(r);
-      assert.ok(t >= antes && t <= 1);
-      antes = t;
+    for (let p = 0; p <= 1; p += 0.01) {
+      const v = suavizarAplanado(p);
+      assert.ok(v >= antes);
+      antes = v;
+      cerca(v + suavizarAplanado(1 - p), 1, 1e-9);
     }
-    cerca(aplanadoDeEscala(1.32), 0.5, 1e-9);
+    assert.ok(suavizarAplanado(0.05) < 0.01, 'arranca despacio');
+  });
+
+  it('clavesAplanado y aplanadoEnCurso: la navegación sigue las mismas rectas que el compositor', () => {
+    const claves = clavesAplanado(1, 0);
+    assert.equal(claves.length, APLANADO.pasos + 1);
+    assert.deepEqual(claves[0], { offset: 0, aplanado: 1 });
+    assert.deepEqual(claves.at(-1), { offset: 1, aplanado: 0 });
+    // En cada clave, lo mismo; entre dos, la recta que las une (lo que interpola el navegador)
+    for (const c of claves) cerca(aplanadoEnCurso(1, 0, c.offset), c.aplanado, 1e-12);
+    for (let i = 0; i + 1 < claves.length; i++) {
+      const [a, b] = [claves[i], claves[i + 1]];
+      cerca(aplanadoEnCurso(1, 0, (a.offset + b.offset) / 2), (a.aplanado + b.aplanado) / 2, 1e-12);
+    }
+    // Dar la vuelta a medias: de donde iba
+    const vuelta = clavesAplanado(0.6, 0);
+    assert.equal(vuelta[0].aplanado, 0.6);
+    assert.equal(vuelta.at(-1).aplanado, 0);
+    assert.equal(aplanadoEnCurso(0.6, 0, 1.5), 0, 'pasado el tiempo, en el final');
+  });
+
+  it('posturaAplanado: la misma lista de funciones en perspectiva y plano (se interpola el ángulo)', () => {
+    const margen = calcularMueble({ inclinacion: 40 }).margenX;
+    const p40 = posturaAplanado(calcularMueble({ inclinacion: 40, margenMinimo: margen }));
+    const p0 = posturaAplanado(calcularMueble({ inclinacion: 0, margenMinimo: margen }));
+    const funciones = (t) => t.match(/[a-zA-Z0-9]+\(/g).join(' ');
+    assert.deepEqual(Object.keys(p0.paneles).sort(), [...PANELES_PUPITRE].sort());
+    for (const id of PANELES_PUPITRE) {
+      assert.equal(funciones(p0.paneles[id]), funciones(p40.paneles[id]), id);
+      assert.match(p0.paneles[id], /rotateX\(0deg\)/);
+      assert.match(p40.paneles[id], /rotateX\(40deg\)/);
+    }
+    assert.equal(funciones(p0.fondoPupitre), funciones(p40.fondoPupitre));
+    assert.equal(funciones(p0.reposabrazos), funciones(p40.reposabrazos));
+    assert.match(p0.reposabrazos, /^translate\(0px, 0px\) scale\(1\)$/);
+  });
+
+  it('al aplanar en el modo zoom solo cambian las transformaciones: sitios y orígenes, quietos', () => {
+    // Lo que no se anima (left/top, transform-origin, cajas) ha de valer igual en los dos extremos
+    const margen = calcularMueble({ inclinacion: 40 }).margenX;
+    const a = calcularMueble({ inclinacion: 40, margenMinimo: margen });
+    const b = calcularMueble({ inclinacion: 0, margenMinimo: margen });
+    assert.deepEqual(a.huecos, b.huecos);
+    assert.deepEqual(a.piezas, b.piezas);
+    assert.deepEqual(a.origen, b.origen);
+    assert.equal(a.anchoTotal, b.anchoTotal);
+    for (const id of PANELES_PUPITRE) {
+      const h = a.huecos[id];
+      assert.equal(a.transformPupitre(h.x, h.y).origin, b.transformPupitre(h.x, h.y).origin);
+    }
+    assert.equal(a.transformReposabrazosPlano().origin, b.transformReposabrazosPlano().origin);
   });
 });

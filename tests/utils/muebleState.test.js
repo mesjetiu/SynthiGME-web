@@ -138,6 +138,49 @@ describe('muebleState', () => {
     estado.setAplanado(0);
   });
 
+  it('la animación del aplanado: avisa al empezar, avanza sin avisos y acaba con un aviso', () => {
+    estado.setModoTrabajo('zoom');
+    estado.setAplanado(0);
+    avisos.length = 0;
+    estado.empezarTransicionAplanado(1, { duracion: 360, inicio: 1000 });
+    assert.equal(avisos.length, 1);
+    assert.equal(avisos[0].type, 'synth:aplanadoTransicion');
+    assert.deepEqual(avisos[0].detail, { desde: 0, hasta: 1, inicio: 1000, duracion: 360 });
+    assert.equal(estado.isAplanadoEnTransicion(), true);
+    assert.equal(estado.getAplanadoObjetivo(), 1);
+    // Cada fotograma, sin avisos (las piezas se mueven solas en el compositor)
+    estado.avanzarAplanado(0.4);
+    estado.avanzarAplanado(1);
+    assert.equal(avisos.length, 1);
+    assert.equal(estado.getAplanado(), 1);
+    // Aun a 1, mientras dura la animación no cuenta como plano
+    assert.equal(estado.isMueblePlano(), false);
+    // Al acabar, un aviso aunque el valor ya fuera el final (rehace la hoja una vez)
+    estado.setAplanado(1);
+    assert.equal(avisos.length, 2);
+    assert.equal(avisos[1].type, 'synth:aplanadoChange');
+    assert.equal(estado.isAplanadoEnTransicion(), false);
+    assert.equal(estado.isMueblePlano(), true);
+    estado.setAplanado(0);
+    estado.setModoTrabajo('pip');
+  });
+
+  it('dar la vuelta a medias: la nueva animación sale de donde iba la otra', () => {
+    estado.setModoTrabajo('zoom');
+    estado.setAplanado(0);
+    estado.empezarTransicionAplanado(1, { duracion: 360, inicio: 0 });
+    estado.avanzarAplanado(0.6);
+    avisos.length = 0;
+    estado.empezarTransicionAplanado(0, { duracion: 360, inicio: 200 });
+    assert.deepEqual(avisos[0].detail, { desde: 0.6, hasta: 0, inicio: 200, duracion: 360 });
+    assert.equal(estado.getAplanadoObjetivo(), 0);
+    // Cortarla desde fuera (encajar, cambiar de modo): quieta en el valor dado
+    estado.setAplanado(0);
+    assert.equal(estado.isAplanadoEnTransicion(), false);
+    assert.equal(estado.getAplanadoObjetivo(), 0);
+    estado.setModoTrabajo('pip');
+  });
+
   it('geometriaVista: en el modo zoom el armario no se mueve al aplanar y la caja es la del plano', () => {
     estado.setModoTrabajo('zoom');
     estado.setInclinacionPupitre(40);

@@ -8,15 +8,19 @@
  * En el modo zoom el mueble se aplana al ampliar: con todo a la vista lleva
  * su perspectiva (la inclinación y la luz de Ajustes) y, según se amplía, va
  * quedando plano (pupitre a 0°, el armario con toda la luz). Cuánto, lo dice
- * el «aplanado» (0 = perspectiva, 1 = plano), que pone la navegación según la
- * escala y no se guarda.
+ * el «aplanado» (0 = perspectiva, 1 = plano), que no se guarda. No sigue a la
+ * escala paso a paso: la navegación decide, con histéresis, si toca plano o
+ * perspectiva, y el cambio es una animación por tiempo que siempre se acaba
+ * (empezarTransicionAplanado → avanzarAplanado en cada fotograma, sin avisos →
+ * setAplanado al final). Mientras dura, el mueble no cuenta como plano.
  *
  * Se guarda en localStorage y avisa de los cambios con eventos en document:
  *   synth:vistaChange        detail: { vista }
  *   synth:inclinacionChange  detail: { inclinacion }
  *   synth:luzArmarioChange   detail: { luz }
  *   synth:modoTrabajoChange  detail: { modo }
- *   synth:aplanadoChange     detail: { aplanado }   (solo en memoria)
+ *   synth:aplanadoChange     detail: { aplanado }   (solo en memoria; al quedar quieto)
+ *   synth:aplanadoTransicion detail: { desde, hasta, inicio, duracion }   (empieza la animación)
  *
  * Sin dependencias de la interfaz: lo leen la vista del mueble, la navegación,
  * las PiP y los Ajustes.
@@ -112,23 +116,58 @@ export function setModoTrabajo(modo) {
 }
 
 let aplanado = 0;
+/** La animación del aplanado en curso: hacia dónde va (0 o 1), o null si está quieto. */
+let transicion = null;
 
 /** Cuánto está aplanado el mueble en el modo zoom: 0 = la perspectiva de Ajustes, 1 = plano. */
 export function getAplanado() {
   return aplanado;
 }
 
+/**
+ * Deja el aplanado quieto en un valor: acaba (o corta) la animación si la hay y
+ * avisa con synth:aplanadoChange, que rehace la hoja del mueble una vez.
+ */
 export function setAplanado(valor) {
   const v = Math.min(1, Math.max(0, Number(valor) || 0));
-  if (v === aplanado) return aplanado;
+  const habiaTransicion = transicion !== null;
+  transicion = null;
+  if (v === aplanado && !habiaTransicion) return aplanado;
   aplanado = v;
   avisar('synth:aplanadoChange', { aplanado: v });
   return v;
 }
 
-/** ¿Va plano del todo? En el modo PiP nunca; en el zoom, cuando ya se ha ampliado lo bastante. */
+/**
+ * Empieza la animación del aplanado desde el de ahora hasta `hasta` (0 o 1).
+ * Avisa con synth:aplanadoTransicion: la vista del mueble anima sus piezas en
+ * el compositor desde `inicio` (tiempo de document.timeline) durante `duracion`.
+ */
+export function empezarTransicionAplanado(hasta, { duracion, inicio }) {
+  const h = hasta >= 1 ? 1 : 0;
+  transicion = { hasta: h };
+  avisar('synth:aplanadoTransicion', { desde: aplanado, hasta: h, inicio, duracion });
+}
+
+/** Un fotograma de la animación: el valor de ahora, sin avisos (las piezas ya se mueven solas). */
+export function avanzarAplanado(valor) {
+  aplanado = Math.min(1, Math.max(0, Number(valor) || 0));
+  return aplanado;
+}
+
+export function isAplanadoEnTransicion() {
+  return transicion !== null;
+}
+
+/** Adónde va o dónde está el aplanado: 0 (perspectiva) o 1 (plano). */
+export function getAplanadoObjetivo() {
+  if (transicion) return transicion.hasta;
+  return aplanado >= 1 ? 1 : 0;
+}
+
+/** ¿Va plano del todo? En el modo PiP nunca; en el zoom, cuando ha llegado (no mientras se anima). */
 export function isMueblePlano() {
-  return isModoZoom() && aplanado >= 1;
+  return isModoZoom() && aplanado >= 1 && transicion === null;
 }
 
 /**

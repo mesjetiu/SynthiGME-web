@@ -2164,9 +2164,11 @@ body.vista-mueble #viewportInner > .mueble-pieza {
   backface-visibility: hidden;
 }
 
-/* El velo de la luz del armario, sobre los paneles 1-4 (su opacidad la pone muebleView) */
+/* El velo de la luz del armario, sobre los paneles 1-4: negro, y su opacidad la pone
+   muebleView (opacidad y no un color con alfa: así se anima en el compositor al aplanar) */
 body.vista-mueble #viewportInner > .mueble-luz {
   z-index: 2;
+  background-color: #000;
 }
 
 body.vista-mueble #viewportInner > .panel,
@@ -2195,9 +2197,22 @@ body.vista-mueble:not(.modo-zoom) #viewportInner > .panel * {
 
 /* Modo zoom con el mueble aún en perspectiva (alejado): como en el modo PiP,
    los paneles solo se miran; el panel entero sí recibe el doble toque y el
-   menú. Al quedar plano, al ampliar, se manejan (ui/muebleView.js). */
-body.mueble-en-perspectiva #viewportInner > .panel * {
-  pointer-events: none !important;
+   menú. Al quedar plano, al ampliar, se manejan (ui/muebleView.js).
+   Con una tapa transparente encima de cada panel (dentro de él: el toque sigue
+   siendo del panel) y no con «.panel * { pointer-events: none }»: esa regla, al
+   poner o quitar la clase, recalcula los estilos de los ~5000 nodos de los
+   paneles (33 ms en un PC, más de 100 en una tablet) justo al aplanar; la tapa
+   solo cambia siete elementos. */
+#viewportInner > .panel > .panel-solo-mirar {
+  display: none;
+}
+
+body.mueble-en-perspectiva #viewportInner > .panel > .panel-solo-mirar {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2147483000;
+  background: transparent;
 }
 
 /* Modo zoom (design/zoom-general/ESTUDIO.md): el pupitre no se pinta en el

@@ -10,10 +10,13 @@
  * - Tocar el hueco de un panel desplegado lo vuelve a guardar.
  *
  * Modo zoom (design/zoom-general/ESTUDIO.md): con todo a la vista, el mueble
- * con su perspectiva; según se amplía se va aplanando (el «aplanado» de
- * muebleState, que pone la navegación según la escala) hasta quedar plano:
+ * con su perspectiva; al ampliar pasado un umbral se aplana (el «aplanado» de
+ * muebleState, que decide la navegación con histéresis) hasta quedar plano:
  * pupitre a 0°, la regleta de frente (el armario plano se funde encima del
- * hundido) y el armario con toda la luz. En perspectiva los paneles solo se
+ * hundido) y el armario con toda la luz. El paso de un estado al otro es una
+ * animación por tiempo que corre en el compositor (Web Animations sobre
+ * transform y opacity): ni se recalculan estilos ni se re-rasterizan los
+ * paneles en cada fotograma, y la hoja del mueble se rehace una vez, al final. En perspectiva los paneles solo se
  * miran; planos, se manejan en la propia vista general. Ningún toque
  * despliega nada: las PiP se abren solo desde el menú del panel. El pupitre
  * no se pinta en el lienzo: sus paneles van vivos sobre su fondo en SVG, con
@@ -27,9 +30,10 @@
  * el sitio y la perspectiva de cada panel, calculada en utils/muebleGeometry.js.
  */
 
-import { cssDelMueble, veloDeLuz } from '../utils/muebleGeometry.js';
+import { clavesAplanado, cssDelMueble, posturaAplanado, veloDeLuz } from '../utils/muebleGeometry.js';
 import {
-  geometriaVista, getAplanado, getLuzEfectiva, isModoZoom, isMueblePlano, isVistaMueble
+  geometriaVista, getAplanado, getLuzArmario, getLuzEfectiva, isAplanadoEnTransicion,
+  isModoZoom, isMueblePlano, isVistaMueble
 } from '../utils/muebleState.js';
 import { crearDetectorToque } from '../utils/toqueSimple.js';
 import { openPip, closePip, isPipped } from './pipManager.js';
@@ -61,10 +65,59 @@ let pupitre = null;
 let velo = null;
 let armario = null;
 let armarioPlano = null;
+let fondoPupitre = null;
+let reposabrazos = null;
+/** Las animaciones del aplanado en curso (Web Animations), para cortarlas al acabar. */
+let animaciones = [];
 
-/** La cara del armario con menos luz que el pupitre (Ajustes → Interfaz). */
+/**
+ * La cara del armario con menos luz que el pupitre (Ajustes → Interfaz): un velo
+ * negro con opacidad (no un color con alfa), para poder animarlo en el compositor.
+ */
 function aplicarLuz() {
-  if (velo) velo.style.backgroundColor = `rgba(0, 0, 0, ${veloDeLuz(getLuzEfectiva()).toFixed(4)})`;
+  if (velo) velo.style.opacity = veloDeLuz(getLuzEfectiva()).toFixed(4);
+}
+
+function cortarAnimaciones() {
+  for (const a of animaciones) a.cancel();
+  animaciones = [];
+}
+
+/**
+ * Empieza la animación del aplanado (synth:aplanadoTransicion): cada pieza que
+ * se mueve recibe sus fotogramas clave (los de clavesAplanado, los mismos que
+ * sigue la navegación para el punto bajo el dedo) y corre sola en el
+ * compositor desde `inicio`. Al dar la vuelta a medias, la nueva empieza donde
+ * iba la otra. Lo que no se anima (huecos de paneles desplegados) salta al final.
+ */
+function animarAplanado(ev) {
+  if (!inner || !isModoZoom() || !isVistaMueble()) return;
+  const { desde, hasta, inicio, duracion } = ev.detail || {};
+  cortarAnimaciones();
+  // Mientras se anima no cuenta como plano: en perspectiva, los paneles solo se miran
+  document.body.classList.add('mueble-en-perspectiva');
+  if (typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') return;
+  const claves = clavesAplanado(desde, hasta);
+  const luz = getLuzArmario();
+  const posturas = claves.map(c => posturaAplanado(geometriaVista({ aplanado: c.aplanado }).g));
+  const animar = (el, fotogramas) => {
+    if (!el) return;
+    const a = el.animate(fotogramas, { duration: duracion, easing: 'linear', fill: 'both' });
+    if (Number.isFinite(inicio)) a.startTime = inicio;
+    animaciones.push(a);
+  };
+  const transformes = (elegir) => claves.map((c, i) => ({ offset: c.offset, transform: elegir(posturas[i]) }));
+  for (const id of Object.keys(posturas[0].paneles)) {
+    const el = document.getElementById(id);
+    if (el?.parentElement === inner && !el.classList.contains('en-lienzo')) animar(el, transformes(p => p.paneles[id]));
+  }
+  animar(fondoPupitre, transformes(p => p.fondoPupitre));
+  animar(reposabrazos, transformes(p => p.reposabrazos));
+  // Los dos armarios a la vista mientras dura; el plano se funde encima
+  if (armario) armario.style.visibility = '';
+  if (armarioPlano) armarioPlano.style.visibility = '';
+  animar(armarioPlano, claves.map(c => ({ offset: c.offset, opacity: c.aplanado })));
+  animar(velo, claves.map(c => ({ offset: c.offset, opacity: veloDeLuz(luz + (100 - luz) * c.aplanado) })));
 }
 
 /**
@@ -78,7 +131,9 @@ function aplicarAplanado() {
   const { g, alto } = geometriaVista();
   geometria = g;
   hojaEstilo.textContent = cssDelMueble(geometria, undefined, { alto });
-  document.body.style.setProperty('--inclinacion-pupitre', `${geometria.inclinacion}deg`);
+  // En un atributo y no en una variable CSS del body: una variable heredada invalida los
+  // estilos de toda la página (34 ms por cambio, medido), y no la usa ninguna regla
+  document.body.dataset.inclinacionPupitre = String(geometria.inclinacion);
   // El armario plano (regleta de frente) encima del hundido, con la opacidad del aplanado;
   // el que no se ve, fuera del pintado
   const t = zoom ? getAplanado() : 0;
@@ -89,6 +144,23 @@ function aplicarAplanado() {
   if (armario) armario.style.visibility = t >= 1 ? 'hidden' : '';
   document.body.classList.toggle('mueble-en-perspectiva', zoom && isVistaMueble() && !isMueblePlano());
   aplicarLuz();
+  // Ya con la hoja y los estilos del final: fuera las animaciones (si se cortan antes, un
+  // fotograma saldría con la postura de la hoja vieja)
+  if (!isAplanadoEnTransicion()) cortarAnimaciones();
+}
+
+/**
+ * La tapa de cada panel del mueble: transparente y, en perspectiva, encima de
+ * todo lo del panel, para que se mire sin manejarlo (CSS, .panel-solo-mirar).
+ */
+function taparPaneles() {
+  for (const panel of inner.querySelectorAll(':scope > .panel')) {
+    if (panel.querySelector(':scope > .panel-solo-mirar')) continue;
+    const tapa = document.createElement('div');
+    tapa.className = 'panel-solo-mirar';
+    tapa.setAttribute('aria-hidden', 'true');
+    panel.appendChild(tapa);
+  }
 }
 
 /** El panel al que corresponde un elemento del mueble (el panel o su hueco), o null. */
@@ -126,6 +198,7 @@ function crearPiezas() {
     img.draggable = false;
     img.decoding = 'async';
     frag.appendChild(img);
+    if (nombre === 'reposabrazos') reposabrazos = img;
     if (nombre === 'armario') {
       armario = img;
       // El armario plano, para el modo zoom: encima del hundido, se funde con el aplanado
@@ -139,7 +212,7 @@ function crearPiezas() {
   }
   // El fondo del pupitre en SVG, para el modo zoom (nítido a cualquier escala;
   // en el modo PiP lo lleva el lienzo, y esta imagen no se ve)
-  const fondoPupitre = document.createElement('img');
+  fondoPupitre = document.createElement('img');
   fondoPupitre.className = 'mueble-pieza mueble-pupitre mueble-pupitre-svg';
   fondoPupitre.src = FONDO_PUPITRE;
   fondoPupitre.alt = '';
@@ -212,6 +285,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
   hojaEstilo.id = 'muebleEstilo';
   document.head.appendChild(hojaEstilo);
   crearPiezas();
+  taparPaneles();
   aplicar();
   escucharToques();
   document.addEventListener('synth:vistaChange', aplicar);
@@ -219,6 +293,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
   document.addEventListener('synth:inclinacionChange', () => aplicar(false));
   document.addEventListener('synth:luzArmarioChange', aplicarLuz);
   document.addEventListener('synth:aplanadoChange', aplicarAplanado);
+  document.addEventListener('synth:aplanadoTransicion', animarAplanado);
   log.info(`Vista ${isVistaMueble() ? 'mueble' : 'plana'}, modo ${isModoZoom() ? 'zoom' : 'PiP'}, pupitre a ${geometria.inclinacion}°`);
 }
 

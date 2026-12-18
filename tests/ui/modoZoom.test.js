@@ -38,18 +38,50 @@ describe('Modo zoom: la navegación de la vista general', () => {
     assert.match(nav, /const fw = metrics\.fitWidth \|\| metrics\.contentWidth;/);
   });
 
-  it('el aplanado sigue a la escala y el punto bajo el dedo no salta', () => {
+  it('el aplanado: plano o perspectiva con histéresis, animación por tiempo y el punto bajo el dedo quieto', () => {
     const i = nav.indexOf('function adjustOffsetsForZoom(');
     assert.match(nav.slice(i, i + 600), /actualizarAplanado\(\{ x: cx, y: cy \}\)/);
     const j = nav.indexOf('function actualizarAplanado(');
     const bloque = nav.slice(j, j + 900);
-    assert.match(bloque, /aplanadoDeEscala\(scale \/ escalaDeEncaje\(\)\)/);
-    assert.match(bloque, /trasladarPunto\(previa, despues/);
-    assert.match(bloque, /setAplanado\(t\)/);
+    // Decide el estado con histéresis y, si cambia, empieza la animación (nunca un valor intermedio)
+    assert.match(bloque, /planoSegunEscala\(scale \/ escalaDeEncaje\(\), objetivo === 1\)/);
+    assert.match(bloque, /empezarTransicionAplanado\(hasta, \{ duracion: APLANADO\.duracionMs, inicio \}\)/);
+    assert.doesNotMatch(bloque, /setAplanado\(/);
+    // Cada fotograma: la misma curva que corre en el compositor, y al final, quieto en un extremo
+    const k = nav.indexOf('function pasoAplanado(');
+    const paso = nav.slice(k, k + 900);
+    assert.match(paso, /aplanadoEnCurso\(anim\.desde, anim\.hasta, p\)/);
+    assert.match(paso, /setAplanado\(anim\.hasta\)/);
+    const m = nav.indexOf('function moverAplanado(');
+    const mover = nav.slice(m, m + 800);
+    assert.match(mover, /trasladarPunto\(previa, despues/);
+    assert.match(mover, /avanzarAplanado\(t\)/);
     // Al encajarlo todo, la perspectiva; al animar hacia un panel, el aplanado sigue a la escala
     assert.match(nav, /if \(isModoZoom\(\) && isVistaMueble\(\)\) setAplanado\(0\);/);
-    const k = nav.indexOf('function animateStep(');
-    assert.match(nav.slice(k, k + 600), /actualizarAplanado\(\);/);
+    const a = nav.indexOf('function animateStep(');
+    assert.match(nav.slice(a, a + 600), /actualizarAplanado\(\);/);
+    // Mientras se aplana, no se re-rasteriza la vista (se vuelve a intentar al rato)
+    const r = nav.indexOf('function enterSharpMode(');
+    assert.match(nav.slice(r, r + 400), /if \(isAplanadoEnTransicion\(\)\) \{\s*scheduleRasterize\(\);\s*return;/);
+  });
+
+  it('el aplanado se anima en el compositor y la hoja del mueble se rehace solo al final', () => {
+    assert.match(vista, /addEventListener\('synth:aplanadoTransicion', animarAplanado\)/);
+    const i = vista.indexOf('function animarAplanado(');
+    const bloque = vista.slice(i, vista.indexOf('\n}\n', i));
+    assert.match(bloque, /clavesAplanado\(desde, hasta\)/);
+    assert.match(bloque, /el\.animate\(fotogramas, \{ duration: duracion, easing: 'linear', fill: 'both' \}\)/);
+    assert.match(bloque, /a\.startTime = inicio/);
+    assert.doesNotMatch(bloque, /hojaEstilo/);
+    // Al acabar: hoja nueva y fuera las animaciones (en ese orden)
+    const j = vista.indexOf('function aplicarAplanado(');
+    const fin = vista.slice(j, vista.indexOf('\n}\n', j));
+    assert.ok(fin.indexOf('hojaEstilo.textContent') < fin.indexOf('cortarAnimaciones()'));
+    // Nada que invalide los estilos de toda la página en cada cambio
+    assert.doesNotMatch(vista, /setProperty\('--inclinacion-pupitre'/);
+    // El velo de la luz, negro con opacidad (se anima en el compositor)
+    assert.match(vista, /velo\.style\.opacity = veloDeLuz\(getLuzEfectiva\(\)\)/);
+    assert.match(css, /#viewportInner > \.mueble-luz \{[^}]*background-color: #000;/);
   });
 
   it('el doble toque, en el modo zoom, acerca o aleja el panel y no abre PiP', () => {
@@ -89,7 +121,12 @@ describe('Modo zoom: el mueble', () => {
   it('CSS: los paneles se manejan en el modo zoom; el pupitre va vivo sobre su SVG', () => {
     assert.match(css, /body\.vista-mueble:not\(\.modo-zoom\) #viewportInner > \.panel \* \{\s*pointer-events: none !important;/);
     assert.doesNotMatch(css, /body\.vista-mueble #viewportInner > \.panel \* \{/);
-    assert.match(css, /body\.mueble-en-perspectiva #viewportInner > \.panel \* \{\s*pointer-events: none !important;/);
+    // En perspectiva, una tapa encima de cada panel (no .panel * { pointer-events }, que
+    // recalcula los estilos de todos sus nodos al poner o quitar la clase)
+    assert.doesNotMatch(css, /body\.mueble-en-perspectiva #viewportInner > \.panel \* \{/);
+    assert.match(css, /#viewportInner > \.panel > \.panel-solo-mirar \{\s*display: none;/);
+    assert.match(css, /body\.mueble-en-perspectiva #viewportInner > \.panel > \.panel-solo-mirar \{\s*display: block;/);
+    assert.match(vista, /tapa\.className = 'panel-solo-mirar'/);
     assert.match(css, /body:not\(\.modo-zoom\) #viewportInner > \.mueble-pupitre-svg,\s*body\.modo-zoom #viewportInner > canvas\.mueble-pupitre \{\s*display: none !important;/);
   });
 

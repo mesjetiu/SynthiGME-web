@@ -6,8 +6,11 @@ import { STORAGE_KEYS } from '../utils/constants.js';
 import { keyboardShortcuts } from '../ui/keyboardShortcuts.js';
 import { perfMonitor } from '../utils/perfMonitor.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
-import { isVistaMueble, isModoZoom, geometriaVista, getAplanado, setAplanado } from '../utils/muebleState.js';
-import { aplanadoDeEscala, trasladarPunto } from '../utils/muebleGeometry.js';
+import {
+  isVistaMueble, isModoZoom, geometriaVista, getAplanado, setAplanado,
+  empezarTransicionAplanado, avanzarAplanado, isAplanadoEnTransicion, getAplanadoObjetivo
+} from '../utils/muebleState.js';
+import { APLANADO, aplanadoEnCurso, planoSegunEscala, trasladarPunto } from '../utils/muebleGeometry.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 
 /**
@@ -245,6 +248,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
   function enterSharpMode() {
     if (!sharpRasterizeEnabled) return;
     if (currentResolutionFactor > 1) return;
+    // Mientras el mueble se aplana, nada de re-rasterizar: se vuelve a intentar al rato
+    if (isAplanadoEnTransicion()) {
+      scheduleRasterize();
+      return;
+    }
 
     const target = Math.min(scale, MAX_SHARP_ZOOM);
     if (target < MIN_SHARP_SCALE) {
@@ -300,15 +308,52 @@ export function initViewportNavigation({ outer, inner } = {}) {
   }
 
   /**
-   * Modo zoom, vista de mueble: el aplanado sigue a la escala (perspectiva con todo a la
-   * vista, plano al ampliar). Como el pupitre cambia de sitio y de alto al aplanarse, con
-   * un ancla (el punto bajo el dedo o el puntero, en px de la vista) se corrige el
-   * desplazamiento para que lo que hay debajo no se mueva.
+   * Modo zoom, vista de mueble: plano o en perspectiva según la escala, con histéresis
+   * (planoSegunEscala). Al cruzar un umbral, el cambio es una animación por tiempo que
+   * siempre se acaba (si se cruza el otro umbral mientras dura, da la vuelta desde donde
+   * va): las piezas del mueble se animan solas en el compositor (muebleView) y aquí, en
+   * cada fotograma, solo se corrige el desplazamiento. Como el pupitre cambia de sitio y
+   * de alto al aplanarse, con un ancla (el punto bajo el dedo o el puntero, en px de la
+   * vista; el último del gesto) lo que hay debajo no se mueve.
    */
+  let animacionAplanado = null; // { desde, hasta, inicio, ancla }
+  let rafAplanado = null;
+
   function actualizarAplanado(ancla = null) {
     if (!isModoZoom() || !isVistaMueble()) return;
+    if (animacionAplanado && ancla) animacionAplanado.ancla = ancla;
+    const objetivo = getAplanadoObjetivo();
+    const hasta = planoSegunEscala(scale / escalaDeEncaje(), objetivo === 1) ? 1 : 0;
+    if (hasta === objetivo) return;
+    const inicio = document.timeline?.currentTime ?? performance.now();
+    animacionAplanado = { desde: getAplanado(), hasta, inicio, ancla };
+    empezarTransicionAplanado(hasta, { duracion: APLANADO.duracionMs, inicio });
+    if (rafAplanado === null) rafAplanado = requestAnimationFrame(pasoAplanado);
+  }
+
+  /** Un fotograma de la animación del aplanado: el valor de la curva y el ancla en su sitio. */
+  function pasoAplanado(ahora) {
+    rafAplanado = null;
+    const anim = animacionAplanado;
+    // Cortada desde fuera (encajar, cambiar de modo o de vista: setAplanado la acaba)
+    if (!anim || !isAplanadoEnTransicion()) {
+      animacionAplanado = null;
+      return;
+    }
+    const p = Math.min(1, Math.max(0, (ahora - anim.inicio) / APLANADO.duracionMs));
+    moverAplanado(p >= 1 ? anim.hasta : aplanadoEnCurso(anim.desde, anim.hasta, p), anim.ancla);
+    if (p >= 1) {
+      animacionAplanado = null;
+      setAplanado(anim.hasta);
+    } else {
+      rafAplanado = requestAnimationFrame(pasoAplanado);
+    }
+    render();
+  }
+
+  /** Lleva el aplanado de ahora a `t` corrigiendo el desplazamiento para que el ancla no se mueva. */
+  function moverAplanado(t, ancla) {
     const antes = getAplanado();
-    const t = aplanadoDeEscala(scale / escalaDeEncaje());
     if (t === antes) return;
     const despues = geometriaVista({ aplanado: t }).g;
     if (ancla) {
@@ -319,7 +364,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     }
     metrics.contentWidth = despues.anchoTotal;
     metrics.contentHeight = despues.altoTotal;
-    setAplanado(t);
+    avanzarAplanado(t);
   }
 
   window.__synthNavState = {

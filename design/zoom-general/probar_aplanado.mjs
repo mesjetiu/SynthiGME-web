@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Modo zoom, 2.ª fase (ESTUDIO.md): el mueble se aplana al ampliar y vuelve a la
-// perspectiva al alejar; el punto bajo el puntero no salta mientras se aplana;
-// en perspectiva los mandos no responden y planos sí. Saca capturas a
+// perspectiva al alejar, con una animación que nunca se queda a medias (también
+// si se da la vuelta mientras dura); el punto bajo el puntero no salta mientras
+// se aplana; en perspectiva los mandos no responden y planos sí. Saca capturas a
 // design/zoom-general/capturas/aplanado-*.jpg. No es un test; sirve src/.
 // Uso:  node design/zoom-general/probar_aplanado.mjs
 import { chromium } from 'playwright';
@@ -63,14 +64,14 @@ async function girar(panel) {
 const estado = () => page.evaluate(() => ({
   escala: window.__synthNavState.scale,
   encaje: window.__synthNavState.getMinScale(),
-  incl: getComputedStyle(document.body).getPropertyValue('--inclinacion-pupitre').trim(),
+  incl: document.body.dataset.inclinacionPupitre,
   perspectiva: document.body.classList.contains('mueble-en-perspectiva'),
   plano: getComputedStyle(document.querySelector('.mueble-armario-plano')).opacity
 }));
 const foto = (n) => page.screenshot({ path: path.join(RAIZ, `design/zoom-general/capturas/aplanado-${n}.jpg`), quality: 70 });
 
 let e = await estado();
-ok(e.perspectiva && e.incl === '40deg', `con todo a la vista, en perspectiva (${e.incl}, armario plano ${e.plano})`);
+ok(e.perspectiva && e.incl === '40', `con todo a la vista, en perspectiva (${e.incl}, armario plano ${e.plano})`);
 await foto('0-alejado');
 
 // Un punto de la matriz 5 (pupitre): dónde está en pantalla y que no salte al ampliar sobre él
@@ -102,9 +103,9 @@ for (let i = 0; i < 12; i++) {
     derivas.push(Math.hypot(s0.cx - p0.x, s0.cy - p0.y) / (pasos.at(-1).escala / pasos[0].escala));
   }
 }
-console.log(pasos.map(s => `${(s.escala / s.encaje).toFixed(2)}×:${s.incl}`).join('  '));
+console.log(pasos.map(s => `${(s.escala / s.encaje).toFixed(2)}×:${s.incl}°`).join('  '));
 e = await estado();
-ok(!e.perspectiva && e.incl === '0deg' && e.plano === '1', `ampliado, plano (${(e.escala / e.encaje).toFixed(2)}×, ${e.incl})`);
+ok(!e.perspectiva && e.incl === '0' && e.plano === '1', `ampliado, plano (${(e.escala / e.encaje).toFixed(2)}×, ${e.incl})`);
 await page.waitForTimeout(600);
 await foto('1-ampliado-sobre-matriz5');
 ok(!!id, `bajo el puntero, ${id?.tag}`);
@@ -114,11 +115,91 @@ ok(Math.max(...derivas.map(d => Math.abs(d - d0))) < 5, 'el punto bajo el punter
 const bajo = await page.evaluate(({ x, y }) => !!document.elementsFromPoint(x, y).find(el => el.closest('#panel-5')), p0);
 ok(bajo, 'y después de aplanar sigue bajo el puntero la matriz 5');
 
+// Nunca a medias: quieto, el aplanado es 0 o 1
+const aplanado = () => page.evaluate(async () => {
+  const est = await import('/assets/js/utils/muebleState.js');
+  return { a: est.getAplanado(), enTransicion: est.isAplanadoEnTransicion() };
+});
+let q = await aplanado();
+ok(q.a === 1 && !q.enTransicion, `ampliado y quieto, del todo plano (aplanado ${q.a})`);
+
+// Histéresis: alejando, sigue plano por debajo del umbral de aplanar (×1,3) hasta bajar del
+// de volver (×1,12)
+const relativa = async () => { const e2 = await estado(); return e2.escala / e2.encaje; };
+const marca = await sitio();
+await page.mouse.move(marca.cx, marca.cy);
+await page.keyboard.down('Control');
+while (await relativa() > 1.2) { await page.mouse.wheel(0, 40); await page.waitForTimeout(80); }
+await page.keyboard.up('Control');
+await page.waitForTimeout(500);
+q = await aplanado();
+ok(q.a === 1 && !q.enTransicion, `alejando, a ×${(await relativa()).toFixed(2)} (entre los dos umbrales) sigue plano`);
+
+// Desde aquí, cada fotograma queda apuntado en la página (aplanado, transición, la marca)
+await page.evaluate(async () => {
+  const est = await import('/assets/js/utils/muebleState.js');
+  const m = document.querySelector('[data-sigue]');
+  window.__registro = [];
+  // Se apunta al acabar los callbacks del fotograma (los de la navegación incluidos), con
+  // la animación en el tiempo de ese mismo fotograma
+  const apuntar = () => {
+    const r = m.getBoundingClientRect();
+    window.__registro.push({ x: r.x + r.width / 2, y: r.y + r.height / 2, a: est.getAplanado(), tr: est.isAplanadoEnTransicion() });
+  };
+  const paso = () => {
+    setTimeout(apuntar, 0);
+    requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+});
+const registro = () => page.evaluate(() => window.__registro.splice(0));
+
+// El punto bajo el puntero, fotograma a fotograma mientras la animación vuelve a la
+// perspectiva (la navegación lo corrige con las mismas claves que corren en el compositor)
+const pos0 = await sitio();
+await page.mouse.move(pos0.cx, pos0.cy);
+await registro();
+await page.keyboard.down('Control');
+while (await relativa() > 1.12) { await page.mouse.wheel(0, 40); await page.waitForTimeout(16); }
+await page.keyboard.up('Control');
+await page.waitForTimeout(800);
+const ida = await registro();
+if (process.env.DETALLE) console.log(ida.filter(f => f.tr).map(f => `${f.x.toFixed(1)},${f.y.toFixed(1)} a=${f.a.toFixed(3)}`).join("\n"));
+const enMedio = ida.filter(f => f.tr);
+const desvio = Math.max(...ida.map(f => Math.hypot(f.x - ida[0].x, f.y - ida[0].y)));
+console.log(`   a perspectiva: ${enMedio.length} fotogramas en transición, aplanado ${enMedio.map(f => f.a.toFixed(2)).join(' ')}`);
+ok(enMedio.length >= 3, 'al bajar del umbral, la vuelta a la perspectiva es una animación (varios fotogramas)');
+ok(ida.at(-1).a === 0 && !ida.at(-1).tr, 'y acaba del todo en perspectiva');
+ok(desvio < 3, `mientras se anima, la marca bajo el puntero se mueve menos de 3 px (${desvio.toFixed(1)} px)`);
+
+// Dar la vuelta a medias: ampliar pasado el umbral y, dos fotogramas después de que empiece
+// la animación, alejar otra vez (desde la propia página, sin esperar a Playwright)
+await page.evaluate(async ({ x, y }) => {
+  const est = await import('/assets/js/utils/muebleState.js');
+  const outer = document.getElementById('viewportOuter');
+  const fotograma = () => new Promise(r => requestAnimationFrame(r));
+  const rueda = (dy) => outer.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, ctrlKey: true, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  const rel = () => window.__synthNavState.scale / window.__synthNavState.getMinScale();
+  for (let i = 0; i < 40 && !est.isAplanadoEnTransicion(); i++) { rueda(-40); await fotograma(); }
+  await fotograma(); await fotograma();
+  for (let i = 0; i < 40 && rel() > 1.1; i++) { rueda(300); await fotograma(); }
+}, { x: pos0.cx, y: pos0.cy });
+await page.waitForTimeout(900);
+const vuelta = await registro();
+const maximo = Math.max(...vuelta.map(f => f.a));
+const quietosAMedias = vuelta.filter(f => !f.tr && f.a > 0 && f.a < 1).length;
+console.log(`   a medias: llega a ${maximo.toFixed(3)} y vuelve; al final ${vuelta.at(-1).a}`);
+if (maximo >= 0.9) console.log(`AVISO no se ha podido probar la vuelta a medias: la animación llegó a ${maximo.toFixed(2)} antes de alejar (fotogramas lentos)`);
+else ok(maximo > 0, 'al pasar del umbral empieza a aplanarse y, al volver a bajar, da la vuelta antes de llegar');
+ok(quietosAMedias === 0, 'ningún fotograma quieto a medias (fuera de la animación, solo 0 o 1)');
+ok(vuelta.at(-1).a === 0 && !vuelta.at(-1).tr, `dada la vuelta, acaba del todo en perspectiva (aplanado ${vuelta.at(-1).a})`);
+q = await aplanado();
+
 // Alejar del todo: vuelve la perspectiva
 await page.evaluate(() => window.__synthAnimateToPanel(null, 600));
 await page.waitForTimeout(1200);
 e = await estado();
-ok(e.perspectiva && e.incl === '40deg', `alejado otra vez, la perspectiva vuelve (${e.incl})`);
+ok(e.perspectiva && e.incl === '40', `alejado otra vez, la perspectiva vuelve (${e.incl})`);
 
 // Doble clic en la matriz 6 en perspectiva: acerca y la deja plana a pantalla
 const c6 = await page.evaluate(() => { const r = document.querySelector('#panel-6').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });

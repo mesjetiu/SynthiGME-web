@@ -148,12 +148,15 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, proporciones = P
      * Con `escala`, la pieza se agranda antes desde su esquina de arriba a la
      * izquierda (un panel de 760 en un hueco mayor): con el origen en el del
      * pupitre, eso es trasladar a la esquina, escalar y volver.
+     * Con `siempre3d`, la perspectiva y el giro van aunque el pupitre esté a
+     * 0°: la animación del aplanado necesita la misma lista de funciones en
+     * sus dos extremos para interpolar el ángulo (y no las matrices).
      */
-    transformPupitre(x, y, escala = 1) {
+    transformPupitre(x, y, escala = 1, { siempre3d = false } = {}) {
       const ox = origen.x - x;
       const oy = origen.y - y;
       const partes = [];
-      if (grados !== 0) partes.push(`perspective(${fmt(P)}px) rotateX(${fmt(grados)}deg)`);
+      if (grados !== 0 || siempre3d) partes.push(`perspective(${fmt(P)}px) rotateX(${fmt(grados)}deg)`);
       if (escala !== 1) {
         partes.push(`translate(${fmt(-ox)}px, ${fmt(-oy)}px) scale(${fmt6(escala)}) translate(${fmt(ox)}px, ${fmt(oy)}px)`);
       }
@@ -175,12 +178,12 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, proporciones = P
      * a componer en cada fotograma lo que lleva perspectiva (ESTRATEGIA-
      * PLATAFORMAS.md, «Arreglo 3»): en la vista de mueble no queda nada en 3D.
      */
-    transformReposabrazosPlano() {
+    transformReposabrazosPlano({ siempre = false } = {}) {
       const { x, y } = piezas.reposabrazos;
       const dy = altoPupitre * (Math.cos(a) - 1);
       return {
         origin: `${fmt(origen.x - x)}px ${fmt(origen.y - y)}px`,
-        transform: grados === 0 ? 'none' : `translate(0px, ${fmt(dy * k)}px) scale(${fmt6(k)})`
+        transform: grados === 0 && !siempre ? 'none' : `translate(0px, ${fmt(dy * k)}px) scale(${fmt6(k)})`
       };
     }
   };
@@ -257,18 +260,76 @@ export function trasladarPunto(a, b, x, y) {
 }
 
 /**
- * Cuánto está aplanado el mueble en el modo zoom (0 = la perspectiva, 1 =
- * plano) para una escala de la vista general, dada como veces la escala con
- * la que el mueble entero cabe en pantalla (`relativa` = 1 con todo a la
- * vista). Con todo alejado, la perspectiva; según se amplía, se aplana, con
- * una curva suave en los dos extremos, y desde `hasta` va plano.
+ * El aplanado del modo zoom no sigue a la escala paso a paso: el mueble está en
+ * perspectiva o plano, y al cruzar un umbral pasa de un estado al otro con una
+ * animación por tiempo que siempre llega al final (nunca se queda a medias).
+ * Los dos umbrales, en veces la escala con la que cabe el mueble entero, dejan
+ * entre medias una banda de histéresis: al ampliar se aplana al pasar de
+ * `aplanar`, y al alejar no vuelve a la perspectiva hasta bajar de `volver`;
+ * así, un pellizco que tiembla junto al umbral no lo hace ir y venir.
  */
-export function aplanadoDeEscala(relativa, { desde = 1.04, hasta = 1.6 } = {}) {
+export const APLANADO = Object.freeze({ aplanar: 1.3, volver: 1.12, duracionMs: 360, pasos: 12 });
+
+/**
+ * ¿Plano o en perspectiva, para esta escala? `relativa` = 1 con todo a la
+ * vista; `planoAntes`, el estado de ahora (en la banda de histéresis se queda).
+ */
+export function planoSegunEscala(relativa, planoAntes, { aplanar = APLANADO.aplanar, volver = APLANADO.volver } = {}) {
   const r = Number(relativa);
-  if (!Number.isFinite(r) || r <= desde) return 0;
-  if (r >= hasta) return 1;
-  const t = (r - desde) / (hasta - desde);
-  return t * t * (3 - 2 * t);
+  if (!Number.isFinite(r)) return !!planoAntes;
+  if (r >= aplanar) return true;
+  if (r <= volver) return false;
+  return !!planoAntes;
+}
+
+/** La curva de la animación del aplanado: arranca y llega suave (cúbica de entrada y salida). */
+export function suavizarAplanado(p) {
+  const x = Math.min(1, Math.max(0, Number(p) || 0));
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+/**
+ * Los fotogramas clave de la animación del aplanado, de `desde` a `hasta`:
+ * `pasos` + 1 puntos repartidos en el tiempo (offset de 0 a 1) con el aplanado
+ * de la curva en cada uno. Entre dos claves el navegador interpola en línea
+ * recta, igual que aplanadoEnCurso(), así que lo que corre en el compositor y
+ * lo que calcula la navegación para el punto bajo el dedo van a la par.
+ */
+export function clavesAplanado(desde, hasta, pasos = APLANADO.pasos) {
+  const n = Math.max(1, Math.round(pasos));
+  return Array.from({ length: n + 1 }, (_, i) => ({
+    offset: i / n,
+    aplanado: desde + (hasta - desde) * suavizarAplanado(i / n)
+  }));
+}
+
+/** El aplanado a una fracción `p` del tiempo de la animación (lineal entre las claves). */
+export function aplanadoEnCurso(desde, hasta, p, pasos = APLANADO.pasos) {
+  const n = Math.max(1, Math.round(pasos));
+  const x = Math.min(1, Math.max(0, Number(p) || 0)) * n;
+  const i = Math.min(n - 1, Math.floor(x));
+  const a = suavizarAplanado(i / n);
+  const b = suavizarAplanado((i + 1) / n);
+  return desde + (hasta - desde) * (a + (b - a) * (x - i));
+}
+
+/**
+ * Lo que se mueve al aplanar, en un mueble dado: la transformación de cada
+ * panel del pupitre, de su fondo y del reposabrazos, siempre con la misma
+ * lista de funciones (también a 0°), para animarlas en el compositor. Lo demás
+ * (cajas, orígenes, el armario) no cambia con el aplanado del modo zoom.
+ */
+export function posturaAplanado(mueble) {
+  const paneles = {};
+  for (const [id, h] of Object.entries(mueble.huecos)) {
+    if (h.pupitre) paneles[id] = mueble.transformPupitre(h.x, h.y, h.ancho / mueble.panel, { siempre3d: true }).transform;
+  }
+  const pu = mueble.piezas.pupitre;
+  return {
+    paneles,
+    fondoPupitre: mueble.transformPupitre(pu.x, pu.y, 1, { siempre3d: true }).transform,
+    reposabrazos: mueble.transformReposabrazosPlano({ siempre: true }).transform
+  };
 }
 
 /** Las cuatro esquinas proyectadas de un hueco o pieza: [arriba-izq, arriba-der, abajo-der, abajo-izq]. */

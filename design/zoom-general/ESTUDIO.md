@@ -985,3 +985,35 @@ falta —que durante el gesto pinte la tarjeta gráfica— y nada más.
    (`armarioLienzo.js`, `pupitreLienzo.js` en el modo zoom) por un único lienzo
    WebGL para toda la vista general, y medirlo en el móvil con el mismo
    contador de las páginas de techo.
+
+### Confirmado apaisado (18-dic-2026)
+
+La misma prueba automática con el móvil apaisado (764×268, dpr 3), que es como
+se usa la aplicación:
+
+| | Techo HTML | Techo WebGL (2292×804) |
+|---|---|---|
+| **Auto** (10,8 s) | 60 fps · peor 33 ms · largos **4/644** | 60 fps · peor 17 ms · largos **0/648** |
+| acercar al panel 3 | 1/119 | 0/120 |
+| alejar (×6→×1) | 2/118 | 0/120 |
+| acercar a la matriz 5 | 1/95 | 0/96 |
+| los tres tramos restantes | 0 | 0 |
+
+- **WebGL: otra vez ni un fotograma largo.** La reserva de la orientación queda
+  cerrada: va al techo de la pantalla en las dos.
+- **El HTML fue mejor que en vertical**, al revés de lo que se esperaba aquí:
+  4 fotogramas sueltos de 33 ms en vez de 9 con tirones de 67 ms. Una pasada
+  de cada, así que la diferencia entre orientaciones puede ser ruido; lo que
+  se repite en las dos es que el HTML pierde algún fotograma y WebGL ninguno.
+- Por los números solos, apaisado el techo del HTML queda **cerca** de fluido:
+  no descarta por sí mismo una arquitectura solo con HTML. Lo que inclina la
+  decisión es otra cosa: la híbrida y esa arquitectura comparten todo el
+  trabajo difícil (instantáneas al día, enseñar lo vivo al parar) y solo se
+  diferencian en quién pinta las imágenes durante el gesto; ahí WebGL no ha
+  perdido un fotograma en cuatro pasadas, el HTML sí en las dos suyas, y el
+  HTML de la prueba no lleva nada vivo. A igual coste, el que tiene margen.
+
+**Queda así: la vista general en WebGL, híbrida** (lo vivo en HTML encima al
+parar), pendiente del visto bueno de Carlos. Siguiente: el estudio de la
+híbrida y el primer paso, como está apuntado arriba (el punto 1, confirmar
+apaisado, ya está hecho).

@@ -15,9 +15,10 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
   3 envolventes, 2 ruidos, voltaje aleatorio, reverb, eco A.D.L., banco de octavas,
   convertidor de altura a voltaje, 2 teclados, 2 joysticks, secuenciador,
   8 entradas, 8 salidas con voltímetros, osciloscopio y las dos matrices.
-- **Sin sonido** (dibujados o ni eso): segunda reverb, 3 slew
+- **Sin sonido** (dibujados o ni eso): 3 slew
   limiters, 2 envelope followers, inversor/buffer y «Option 1» del panel 4,
   envíos y retornos externos, frecuencímetro. Ver `QUE-FALTA.md`.
+  (Segunda reverb, no: la máquina de Cuenca no la tiene.)
 
 ## Estado visual, panel a panel
 

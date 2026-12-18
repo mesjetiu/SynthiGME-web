@@ -56,9 +56,14 @@ Queda por confirmar contra la máquina de Cuenca lo que el plano deja abierto:
 el nivel exacto al que recorta el BBD (estimado) y que un CV positivo en el
 nodo de Mix **reste** eco, que es lo que dice el plano.
 
-### 1.2 La segunda unidad de reverberación
+### 1.2 ~~La segunda unidad de reverberación~~ — descartada
 
-La máquina tiene **dos**, nosotros tenemos una. Lo dicen las tres fuentes: la
+**La máquina de Cuenca no tiene segunda reverb** (confirmado con quien la
+conoce, 18-dic), y la serigrafía de las matrices tampoco le da fila ni columna.
+No se implementa. Queda el razonamiento de antes, como historia de por qué se
+pensó que sí:
+
+Las fuentes genéricas hablan de **dos**: la
 especificación de 1971 («Two Voltage Controlled Reverberation Units»), la hoja
 de cableado de 1977 («MODULE WIRING **REVERB DRIVE 1&2**») y el plano de
 cableado D100-16 W del manual de 1982. Y el propio `reverberation.config.js` lo
@@ -143,7 +148,7 @@ parece casual.
 2 y 3 de control son del **eco**, no de una segunda reverb. Lo dicen los rótulos
 de las matrices (ECHO A D L sobre esas columnas; MIX y DELAY en control) y la
 fila «ECHO / A. D. L.», que es la 125 de audio. La reverb 2 tendría que estar en
-otro sitio, si es que esta máquina la saca a las matrices.
+otro sitio, y no lo está: la máquina de Cuenca no tiene segunda reverb (ver 1.2).
 
 **Hipótesis** (razonadas, sin confirmar contra manual ni contra la máquina real):
 
@@ -250,7 +255,8 @@ Mi lectura, sabiendo que la decisión no es mía:
    emulación correcta de una emulación viva, y es donde este proyecto tiene algo
    que decir que no tienen otros.
 
-La segunda reverb y los envíos externos los pondría detrás de todo eso. El
+Los envíos externos los pondría detrás de todo eso (la segunda reverb queda
+descartada: esta máquina no la tiene). El
 frecuencímetro, el último.
 
 ---

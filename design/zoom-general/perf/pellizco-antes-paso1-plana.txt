@@ -1,0 +1,76 @@
+CPU ×4, 1280×800 dpr 2, táctil · vista plana · 5012 nodos (4181 en la vista) · puntero grueso: true · vista lejana al empezar: true
+escala de encaje 0.392 · capas al empezar: {"total":10,"conDibujo":7,"megapixelesCss":8.9}
+
+1-desde-el-encaje  (×1.00 → ×1.00 del encaje)
+   150 fotogramas, media  17 ms (58 fps), p95  17, peor  117 ms
+   hilo principal 943 ms: entrada (eventos) 121 ms/378 · JS de fotograma 114 ms/444 · layout 37 ms/1 · pre-pintura 20 ms/156 · pintura 75 ms/2 · capas 21 ms/369 · commit 554 ms/150
+   raster 131 ms en 15 teselas: div#viewportInner.is-low-zoom[3100×1540] 15/131 ms
+   tareas >50 ms en el hilo principal: 65 73
+
+   al soltar
+    90 fotogramas, media  17 ms (60 fps), p95  17, peor   17 ms
+   hilo principal 73 ms: JS de fotograma 10 ms/183 · pre-pintura 2 ms/90 · pintura 14 ms/2 · capas 11 ms/96 · commit 36 ms/90
+   raster 0 ms en 0 teselas
+   tareas >50 ms en el hilo principal: ninguna
+   capas: {"total":10,"conDibujo":7,"megapixelesCss":8.9} · vista lejana: true
+
+2-cruza-el-aplanado  (×1.00 → ×1.50 del encaje)
+   157 fotogramas, media  21 ms (48 fps), p95  33, peor   67 ms
+   hilo principal 2117 ms: entrada (eventos) 115 ms/378 · JS de fotograma 218 ms/522 · estilos 41 ms/137 · pre-pintura 17 ms/162 · pintura 76 ms/4 · capas 1066 ms/376 · commit 585 ms/157
+   raster 520 ms en 151 teselas: div#viewportInner.is-low-zoom[3100×1540] 151/520 ms
+   tareas >50 ms en el hilo principal: 64
+
+   al soltar
+    90 fotogramas, media  17 ms (59 fps), p95  17, peor   33 ms
+   hilo principal 101 ms: JS de fotograma 12 ms/183 · estilos 1 ms/1 · pre-pintura 2 ms/90 · pintura 40 ms/2 · capas 16 ms/96 · commit 29 ms/90
+   raster 199 ms en 26 teselas: div#viewportInner.is-low-zoom[3100×1540] 26/199 ms
+   tareas >50 ms en el hilo principal: ninguna
+   capas: {"total":10,"conDibujo":7,"megapixelesCss":8.9} · vista lejana: true
+
+3-ya-ampliado  (×1.50 → ×2.39 del encaje)
+   158 fotogramas, media  19 ms (53 fps), p95  33, peor  117 ms
+   hilo principal 1913 ms: entrada (eventos) 119 ms/378 · JS de fotograma 160 ms/473 · estilos 21 ms/86 · layout 38 ms/1 · pre-pintura 22 ms/164 · pintura 83 ms/2 · capas 879 ms/377 · commit 591 ms/158
+   raster 575 ms en 95 teselas: div#viewportInner.is-low-zoom[3100×1540] 95/575 ms
+   tareas >50 ms en el hilo principal: 60 79
+
+   al soltar
+    79 fotogramas, media  19 ms (52 fps), p95  17, peor  150 ms
+   hilo principal 401 ms: entrada (eventos) 2 ms/6 · JS de fotograma 7 ms/161 · estilos 4 ms/2 · layout 45 ms/3 · pre-pintura 32 ms/85 · pintura 242 ms/10 · capas 32 ms/91 · commit 38 ms/79
+   raster 319 ms en 74 teselas: div#viewportInner.is-low-zoom[3100×1540] 74/319 ms
+   tareas >50 ms en el hilo principal: 161 56
+   capas: {"total":10,"conDibujo":7,"megapixelesCss":8.9} · vista lejana: false
+
+4-muy-cerca  (×2.39 → ×3.80 del encaje)
+   191 fotogramas, media  27 ms (37 fps), p95 100, peor  150 ms
+   hilo principal 4232 ms: entrada (eventos) 108 ms/312 · JS de fotograma 189 ms/526 · estilos 40 ms/99 · layout 530 ms/41 · pre-pintura 134 ms/246 · pintura 1359 ms/108 · capas 1132 ms/452 · commit 741 ms/191
+   raster 2084 ms en 336 teselas: div#viewportInner.is-low-zoom[3100×1540] 336/2084 ms
+   tareas >50 ms en el hilo principal: 158 57 59 125 106 102 100 99 102 103 100 99 100 101 97 100
+
+   al soltar
+    90 fotogramas, media  17 ms (60 fps), p95  17, peor   17 ms
+   hilo principal 71 ms: JS de fotograma 13 ms/183 · pre-pintura 1 ms/90 · pintura 20 ms/2 · capas 12 ms/95 · commit 26 ms/90
+   raster 102 ms en 28 teselas: div#viewportInner.is-low-zoom[3100×1540] 28/102 ms
+   tareas >50 ms en el hilo principal: ninguna
+   capas: {"total":9,"conDibujo":6,"megapixelesCss":4.1} · vista lejana: false
+
+5-alejar-al-encaje  (×3.80 → ×1.00 del encaje)
+   208 fotogramas, media  30 ms (34 fps), p95 100, peor  233 ms
+   hilo principal 4453 ms: entrada (eventos) 120 ms/419 · JS de fotograma 199 ms/582 · estilos 39 ms/109 · layout 372 ms/27 · pre-pintura 114 ms/278 · pintura 1526 ms/118 · capas 1082 ms/533 · commit 1001 ms/208
+   raster 5054 ms en 1531 teselas: div#viewportInner.is-low-zoom[3100×1540] 1213/4582 ms · capa 48 9/95 ms · capa 42 9/78 ms · capa 46 9/73 ms · capa 54 9/47 ms
+   tareas >50 ms en el hilo principal: 130 80 131 105 108 102 102 103 103 106 117 154 215 211 69 103 78 234 65
+
+   al soltar
+    90 fotogramas, media  17 ms (60 fps), p95  17, peor   17 ms
+   hilo principal 64 ms: JS de fotograma 10 ms/183 · pre-pintura 1 ms/90 · pintura 15 ms/2 · capas 11 ms/96 · commit 27 ms/90
+   raster 157 ms en 15 teselas: div#viewportInner.is-low-zoom[3100×1540] 15/157 ms
+   tareas >50 ms en el hilo principal: ninguna
+   capas: {"total":10,"conDibujo":7,"megapixelesCss":8.9} · vista lejana: true
+
+capas al acabar:
+    11   3100×1540  div#viewportInner.is-low-zoom
+     9   1280×800   #document
+    10   1280×800   div#viewportOuter
+    17   1280×800   canvas#canvasBg
+    41   1280×800   div#pipLayer.pip-layer
+    18    178×142   canvas
+     7      0×0     

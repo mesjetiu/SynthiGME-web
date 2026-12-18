@@ -622,3 +622,66 @@ vivo sin pintar. Plan para la conversación que lo haga (sin comprobar):
    Ventanas todo siga igual (`pupitreLienzo` y sus tests). Medir otra vez con
    `medir_pellizco.mjs`, compilar (`npm run build:web:test`) y que Carlos lo
    pruebe en la tablet.
+
+## Hecho y medido (18-dic-2026): el paso 1, con todo a la vista el mueble como imágenes
+
+### Lo hecho
+
+| Pieza | Dónde |
+|---|---|
+| Lo común de las instantáneas (sucio, `DEMORA_MS`, `INTERVALO_MIN_MS`, reintentos, MutationObserver, PiP que sale y vuelve), sacado de `pupitreLienzo.js` | `ui/instantaneasPaneles.js` |
+| Inactivo, un cambio tira la instantánea vieja; `reanudar()` enseña las que siguen al día y rehace solo las que cambiaron (esas, vivas hasta tenerla: nunca un estado viejo) | `instantaneasPaneles.js` |
+| Las cabeceras fijas de las matrices se mueven con cada paso del zoom: no ensucian la instantánea (`esDeLaVista`). Sin esto, cada ampliación rehacía las dos matrices | `instantaneasPaneles.js` |
+| El armario como un lienzo: su SVG pasado a píxeles una vez y las instantáneas de los paneles 1–4; el `<img>` del armario, tapado (`tapado`); su halo, en capas encima, como el del pupitre | `ui/armarioLienzo.js` |
+| `enImagen()` = modo zoom, mueble, aplanado 0 y sin animación → `body.mueble-en-imagen`: el lienzo del pupitre (el del modo Ventanas) y el del armario, y los siete paneles `en-lienzo` | `ui/muebleView.js` (`aplicarImagen`), `main.css` |
+| Al empezar a aplanarse, todo vivo antes de animar; al volver a la perspectiva (fin de la animación), `reanudar` | `muebleView.js` (`animarAplanado`, `aplicarAplanado`) |
+| Resolución fija de las imágenes: encaje × dpr × 1,3 (hasta el umbral del aplanado sin estirar), sin rehacerlas con cada gesto | `muebleView.js` (`resolucionEnImagen`) |
+| Los fondos SVG del armario y del pupitre, rasterizados una vez por tamaño y reutilizados | `armarioLienzo.js`, `pupitreLienzo.js` (`fondoA`) |
+
+Comprobado con `probar_imagen.mjs` (nuevo; Chromium como una tablet): en imagen
+al arrancar, todo vivo al ampliar pasado el umbral, imágenes otra vez al
+alejar rehaciendo solo la del panel que cambió, el modo Ventanas como estaba,
+sin errores. Capturas: `capturas/imagen-*.jpg` (la vista en imagen no se
+distingue de la viva). Tests: `tests/ui/armarioLienzo.test.js` (nuevo) y los
+contratos de `tests/ui/modoZoom.test.js`; la batería entera, verde.
+
+### Lo medido: peor en el cruce, y la medida no ve la ganancia
+
+`medir_pellizco.mjs` antes (`perf/pellizco-antes-paso1.txt`, y
+`…-plana.txt` de referencia) y después (`perf/pellizco-paso1.txt`):
+
+| Tramo | Antes | Después |
+|---|---|---|
+| 1, desde el encaje | **no amplía** (×1,00 → ×1,00), 60 fps | igual: no amplía |
+| 2, cruza el aplanado (×1 → ×1,5) | 42 fps, peor 117 ms; 548 teselas; tareas largas de 50–117 ms | 35 fps, **peor 383 ms**; 752 teselas; tareas de **389 y 226 ms** |
+| 5, alejar al encaje (×3,8 → ×1) | 36 fps, peor 217 ms; 1248 teselas | 28 fps, **peor 433 ms**; 1198 teselas |
+
+(Una primera versión, sin guardar el fondo rasterizado, daba 650 ms en el cruce
+y 670 al volver.)
+
+Lo que dice:
+
+1. **El primer pellizco de la medida no amplía nada**, ni antes ni ahora: el
+   tramo 1 no mide el zoom dentro de la perspectiva, que es justo donde las
+   imágenes ganan. Los tramos 2 y 5 empiezan o acaban en la imagen, pero casi
+   todo su recorrido es vivo. Hay que arreglar la medida (¿se come el primer
+   gesto? ¿algo lo absorbe al arrancar?) antes de juzgar el paso.
+2. **El cambio a lo vivo tiene un precio que antes no había**: antes los
+   paneles ya estaban pintados al cruzar; ahora se pintan de golpe los siete
+   (`content-visibility` fuera) a la escala nueva, en el mismo fotograma en que
+   empieza la animación. Es probable que sea, sobre todo, la maquetación de los
+   rótulos SVG con la escala (el punto 2 de «Por qué cuesta»): con todo oculto
+   la escala cambia sin que se recoloquen, y al enseñarlos se recolocan todos a
+   la vez. Sin comprobar: medir con `DETALLE=1`.
+
+### Siguiente
+
+- Arreglar el tramo 1 de `medir_pellizco.mjs` y medir el zoom con todo a la
+  vista (hasta ×1,25) y el desplazamiento.
+- Medir con `DETALLE=1` qué cuesta el cambio a lo vivo y, según salga:
+  enseñar el armario vivo al acabar la animación y no al empezarla (no se
+  mueve; reparte el golpe en dos), o adelantar el punto 3 de la opción A (los
+  rótulos de los fondos como trazos o los fondos como `<img>`), que quitaría
+  la maquetación con la escala en todos los zooms.
+- No compilado en `docs/`: con el cruce peor medido aquí, no se publica hasta
+  que eso esté resuelto o Carlos decida probarlo así en la tablet.

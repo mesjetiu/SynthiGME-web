@@ -102,7 +102,9 @@ function montar({ lento = 0, porPasos = false, leveMs } = {}) {
   hibrida.actualizar();
 }
 
-const vivos = () => IDS.filter(id => !document.getElementById(id).classList.contains('en-lienzo'));
+const con = (clase) => IDS.filter(id => document.getElementById(id).classList.contains(clase));
+/** Los que se ven en HTML. */
+const vivos = () => IDS.filter(id => !con('en-lienzo').includes(id) && !con('en-pausa').includes(id));
 const piezasEnHtml = () => !inner.classList.contains('solo-lienzo');
 const quieta = () => hasta(() => {
   const e = hibrida.estado();
@@ -228,6 +230,98 @@ describe('Vista híbrida', () => {
     assert.equal(piezasEnHtml(), true);
     assert.equal(piezasAntesDeTiempo, false, 'las piezas en HTML taparían los paneles que siguen en el lienzo');
     assert.ok(avisos.parar >= 1, 'lo aplazado, al parar');
+  });
+
+  it('si solo se desplaza, lo vivo se esconde en pausa, sin tirar lo pintado, y al parar vuelve a la vez', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3', 300);
+    await mover(v);
+    await quieta();
+    const habia = vivos();
+    assert.ok(habia.length > 1);
+    puntero('pointerdown');
+    for (let i = 1; i < 10; i++) {
+      hibrida.pintada({ ...v, x: v.x + i });
+      assert.deepEqual(vivos(), [], 'moviéndose, solo el lienzo');
+      assert.deepEqual(con('en-pausa'), habia);
+      assert.ok(!habia.some(id => con('en-lienzo').includes(id)), 'content-visibility obligaría a volver a pintarlo');
+      await espera(5);
+    }
+    let vuelven = null;
+    const alParar = hibrida.escuchar('parar', () => queueMicrotask(() => { vuelven = vivos(); }));
+    puntero('pointerup');
+    await quieta();
+    alParar();
+    assert.deepEqual(vuelven, habia, 'todos en cuanto para, no de uno en uno');
+    assert.deepEqual([vivos(), con('en-pausa'), piezasEnHtml()], [habia, [], true]);
+  });
+
+  it('si a mitad del arrastre cambia la escala, lo guardado no vale: al lienzo', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3');
+    await mover(v);
+    await quieta();
+    puntero('pointerdown');
+    hibrida.pintada({ ...v, x: v.x + 5 });
+    assert.ok(con('en-pausa').length);
+    hibrida.pintada({ ...v, s: v.s * 1.02 });
+    assert.deepEqual([con('en-pausa'), con('en-lienzo')], [[], IDS]);
+    puntero('pointerup');
+    await quieta();
+  });
+
+  it('si el pupitre empieza a inclinarse, tampoco vale lo guardado, aunque la escala sea la misma', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3');
+    await mover(v);
+    await quieta();
+    estadoMueble.setAplanado(0.9);
+    hibrida.pintada({ ...v });
+    assert.deepEqual([con('en-pausa'), con('en-lienzo')], [[], IDS]);
+    estadoMueble.setAplanado(1);
+    await quieta();
+  });
+
+  it('un pellizco desde el principio no guarda nada', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3');
+    await mover(v);
+    await quieta();
+    hibrida.pintada({ ...v, s: v.s * 1.1 });
+    assert.deepEqual(con('en-lienzo'), IDS);
+    await quieta();
+  });
+
+  it('el panel que se sale de la ventana se queda en pausa; al volver, ya está; y al ampliar se suelta', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3');
+    await mover(v);
+    await quieta();
+    const lejosDeAqui = { ...v, x: v.x - 5000 };
+    await mover(lejosDeAqui);
+    await quieta();
+    assert.deepEqual(con('en-pausa'), ['panel-3']);
+    assert.deepEqual(vivos(), [...panelesALaVista(estadoMueble.geometriaVista().g, lejosDeAqui)].sort());
+    hibrida.pintada(v);
+    assert.ok(con('en-pausa').includes('panel-3'), 'otro desplazamiento no lo tira');
+    await quieta();
+    assert.deepEqual(vivos(), ['panel-3']);
+    await mover(lejosDeAqui);
+    await quieta();
+    hibrida.pintada({ ...lejosDeAqui, s: v.s * 1.1 });
+    assert.deepEqual([con('en-pausa'), con('en-lienzo')], [[], IDS]);
+    await quieta();
+  });
+
+  it('en pausa y se pierde el WebGL, o se cambia de modo: todo a la vista', async () => {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3');
+    await mover(v);
+    await quieta();
+    hibrida.pintada({ ...v, x: v.x + 5 });
+    assert.ok(con('en-pausa').length);
+    pintor.perder();
+    assert.deepEqual([vivos(), piezasEnHtml()], [IDS, true]);
   });
 
   it('de cerca pero pequeño (menos de VIVO_MIN_PX), sigue en el lienzo', async () => {
@@ -457,6 +551,9 @@ describe('Vista híbrida: los enganches', () => {
   it('el lienzo va debajo de lo vivo, sin recibir toques, y solo-lienzo esconde las piezas', () => {
     assert.match(css, /#vistaHibrida \{[^}]*display: none;[^}]*z-index: 0;[^}]*pointer-events: none;/);
     assert.match(css, /#viewportOuter\.con-hibrida > #vistaHibrida \{\s*display: block;/);
-    assert.match(css, /#viewportInner\.solo-lienzo > \.mueble-pieza \{\s*visibility: hidden !important;/);
+    // Con opacidad y en su propia capa: con visibility, la tarjeta las vuelve a pintar al parar
+    assert.match(css, /#viewportInner\.solo-lienzo > \.mueble-pieza,\s*[^{]*\.panel\.en-pausa \{\s*opacity: 0 !important;\s*\}/);
+    assert.match(css, /\.con-hibrida > #viewportInner > \.mueble-pieza,\s*[^{]*\.con-hibrida > #viewportInner > \.panel \{\s*will-change: opacity;/);
+    assert.match(leer('src/assets/js/utils/instantaneaPanel.js'), /clon\.classList\.remove\('en-lienzo', 'en-pausa'\)/);
   });
 });

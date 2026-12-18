@@ -2250,8 +2250,17 @@ body:not(.mueble-en-imagen) #viewportInner > .mueble-armario-lienzo {
   display: none !important;
 }
 
-body.vista-mueble #viewportInner.solo-lienzo > .mueble-pieza {
-  visibility: hidden !important;
+/* Esconder con opacidad, en su propia capa, no tira lo que la tarjeta ya tiene pintado:
+   volver a enseñarlo es gratis. Con visibility o content-visibility se vuelve a pintar,
+   y mientras tanto la vista no sigue al dedo (ESTUDIO.md, «El tirón del arranque») */
+#viewportOuter.con-hibrida > #viewportInner > .mueble-pieza,
+#viewportOuter.con-hibrida > #viewportInner > .panel {
+  will-change: opacity;
+}
+
+body.vista-mueble #viewportInner.solo-lienzo > .mueble-pieza,
+body.vista-mueble #viewportInner > .panel.en-pausa {
+  opacity: 0 !important;
 }
 
 /* Lo que ya va pintado en un lienzo encima (el SVG del armario) */

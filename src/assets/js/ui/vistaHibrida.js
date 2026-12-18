@@ -13,8 +13,13 @@
  *   durante el gesto, moviéndose con #viewportInner.
  *
  * Esconder un panel es ponerle `en-lienzo` (content-visibility: hidden): sigue
- * en su sitio y recibe los toques. Las piezas del mueble (SVG) se esconden con
- * `solo-lienzo` en #viewportInner; taparían las texturas de los paneles, así
+ * en su sitio y recibe los toques. Pero así se tira lo que la tarjeta tenía
+ * pintado de él, y volver a pintarlo al parar la ocupa tanto que el dedo
+ * siguiente no mueve la vista hasta que acaba. Mientras solo se desplaza, la
+ * escala no cambia y lo pintado vale: entonces se esconde con `en-pausa`
+ * (opacidad, en su propia capa) y al parar vuelve sin pintar nada.
+ * Las piezas del mueble (SVG) se esconden igual, con `solo-lienzo` en
+ * #viewportInner; taparían las texturas de los paneles, así
  * que vuelven las últimas, cuando todos los que se ven están vivos.
  *
  * Sin WebGL, o mientras esté perdido, `activa()` es false y ui/muebleView.js
@@ -121,12 +126,15 @@ export function iniciarVistaHibrida({
 
   let vista = null;
   let pintadaAntes = '';
+  let aplanadoAntes = -1;
   let moviendo = false;
   let reposo = 0;
   let turno = 0;                       // cada gesto y cada parada: lo aplazado de otro turno ya no vale
   let fondosListos = false;
   let ultimaInteraccion = -Infinity;
   const vivos = new Set();             // paneles que se están pintando en HTML
+  const enPausa = new Set();           // escondidos mientras se desplaza, con lo pintado guardado
+  let escalaEnPausa = '';              // para qué escala (y aplanado) vale eso
   const porSubir = new Map();          // instantáneas hechas que esperan al reposo para ir a la tarjeta
   const punteros = new Set();
   const enEspera = [];                 // lo que está a medias (una instantánea, enseñar lo vivo), parado hasta el reposo
@@ -218,8 +226,18 @@ export function iniciarVistaHibrida({
   function poner(id, vivo) {
     const p = panel(id);
     if (vivo) vivos.add(id); else vivos.delete(id);
+    if (enPausa.delete(id)) p?.classList.remove('en-pausa');
     if (p?.classList.contains('en-lienzo') === vivo) p.classList.toggle('en-lienzo', !vivo);
   }
+
+  /** Esconde un panel vivo sin tirar lo que la tarjeta tiene pintado de él. */
+  function pausar(id) {
+    vivos.delete(id);
+    enPausa.add(id);
+    panel(id)?.classList.add('en-pausa');
+  }
+
+  const escalaDe = (v) => `${v?.s} ${getAplanado()}`;
 
   /** ¿Toca enseñar lo vivo? Parado, plano y con los paneles de un tamaño que se pueda manejar. */
   const deCerca = () => !moviendo && isMueblePlano() && !!vista && vista.s * geometriaVista().g.panel >= VIVO_MIN_PX;
@@ -255,7 +273,14 @@ export function iniciarVistaHibrida({
     const t0 = ahora();
     const quieren = tocanVivos();
     const cerca = deCerca();
-    for (const id of PANELES) if (inst.enSitio(id) && !quieren.includes(id)) poner(id, false);
+    for (const id of PANELES) {
+      if (!inst.enSitio(id) || quieren.includes(id)) continue;
+      // El que se ha salido de la ventana se queda en pausa: al volver, ya está pintado
+      if (enPausa.has(id)) continue;
+      poner(id, false);
+    }
+    // Lo que solo estaba en pausa ya está pintado: todo a la vez
+    for (const id of quieren) if (enPausa.has(id)) poner(id, true);
     const faltan = quieren.filter(id => !vivos.has(id) || panel(id)?.classList.contains('en-lienzo'));
     const alAcabar = () => {
       enseñando = false;
@@ -281,15 +306,20 @@ export function iniciarVistaHibrida({
   const fotograma = (f) => (doc.defaultView?.requestAnimationFrame
     ? doc.defaultView.requestAnimationFrame(f) : setTimeout(f, 16));
 
-  function empezar() {
+  /** @param {boolean} [soloDesplaza] la escala y el aplanado siguen siendo los de cuando estaba parada */
+  function empezar(soloDesplaza = false) {
     if (moviendo) return;
     moviendo = true;
     enseñando = false;
     turno++;
     // Lo vivo, fuera: se queda solo lo que no tiene su textura al día
     for (const id of PANELES) {
-      if (inst.enSitio(id)) poner(id, !pintor.tiene(id) || (vivos.has(id) && !alDia(id)));
+      if (!inst.enSitio(id)) continue;
+      const seQueda = !pintor.tiene(id) || (vivos.has(id) && !alDia(id));
+      if (soloDesplaza && !seQueda && (vivos.has(id) || enPausa.has(id))) pausar(id);
+      else poner(id, seQueda);
     }
+    escalaEnPausa = escalaDe(vista);
     if (fondosListos) ponerPiezas(false);
     avisar('empezar');
   }
@@ -323,6 +353,8 @@ export function iniciarVistaHibrida({
     reanudarLoParado();
     porSubir.clear();
     for (const id of PANELES) if (inst.enSitio(id)) panel(id)?.classList.remove('en-lienzo');
+    for (const id of [...enPausa]) panel(id)?.classList.remove('en-pausa');
+    enPausa.clear();
     vivos.clear();
     ponerPiezas(true);
     outer.classList.remove('con-hibrida');
@@ -382,13 +414,17 @@ export function iniciarVistaHibrida({
     /** Empieza el movimiento (la navegación lo sabe antes del primer fotograma: el aplanado). */
     empezar() { if (activa()) { empezar(); esperarReposo(); } },
     pintada(v) {
+      const antes = vista;
       vista = v;
       if (!activa()) return false;
       const firma = `${v.s} ${v.x} ${v.y} ${v.w} ${v.h} ${getAplanado()}`;
       if (firma !== pintadaAntes) {
         pintadaAntes = firma;
         ultimaInteraccion = ahora();
-        empezar();
+        empezar(!!antes && antes.s === v.s && getAplanado() === aplanadoAntes);
+        // Ha entrado otro dedo y cambia la escala: lo guardado ya no vale
+        if (enPausa.size && escalaDe(v) !== escalaEnPausa) for (const id of [...enPausa]) poner(id, false);
+        aplanadoAntes = getAplanado();
         avisar('cambio');
         esperarReposo();
       }
@@ -415,7 +451,7 @@ export function iniciarVistaHibrida({
     /** Para el contador y las pruebas. */
     estado: () => ({
       activa: activa(), moviendo, enseñando, fondosListos,
-      vivos: [...vivos], texturas: PANELES.filter(id => pintor.tiene(id)).length,
+      vivos: [...vivos], enPausa: [...enPausa], texturas: PANELES.filter(id => pintor.tiene(id)).length,
       alDia: PANELES.filter(alDia).length, punteros: punteros.size
     }),
     destruir() {

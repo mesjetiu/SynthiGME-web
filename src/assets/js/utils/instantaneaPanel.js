@@ -142,7 +142,7 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     const originales = [...panel.querySelectorAll('img')];
     // Fuera del mueble: sin su sitio ni su perspectiva, y pintado
     clon.removeAttribute('style');
-    clon.classList.remove('en-lienzo');
+    clon.classList.remove('en-lienzo', 'en-pausa');
     clon.style.position = 'relative';
     clon.style.margin = '0';
     if (paraTextura) {

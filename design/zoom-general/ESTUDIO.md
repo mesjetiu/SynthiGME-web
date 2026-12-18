@@ -1026,3 +1026,118 @@ amplía; lo vivo en HTML encima al parar). Se hace en una conversación nueva,
 por el orden apuntado: primero el estudio de la híbrida, después el primer
 paso pequeño y medible en el móvil. Las páginas de techo se quedan publicadas
 como referencia (y su `webgl.js` como punto de partida del pintor).
+
+## Estudio de la híbrida (18-dic-2026)
+
+### Medido antes de decidir
+
+Dos programas nuevos, en Chromium como el móvil apaisado (764×268, dpr 3) con
+la CPU ×4: `probar_textura.mjs` y `mutaciones_en_reposo.mjs`.
+
+1. **Las instantáneas de hoy no sirven de textura tal cual.** El SVG con
+   `foreignObject` se carga de una URL `blob:` y eso «ensucia» el lienzo:
+   WebGL lo rechaza (`SecurityError`). Cargado de una `data:`, no lo ensucia y
+   se sube bien. Cuesta pasar el SVG a base64 (70 ms en segundo plano, con un
+   pico de 360 en una pasada). Es solo para las texturas; el modo Ventanas
+   sigue con `blob:`.
+2. **Esconder y enseñar lo vivo, en el hilo principal (ms, de cerca):**
+
+   | | esconder los 7 | mover escondidos | enseñar 1 | enseñar 6 | mover vivos |
+   |---|---|---|---|---|---|
+   | `content-visibility: hidden` | **5–7** | **3** | 24–34 | 87–103 | 24 |
+   | `opacity: 0` | 78–86 | 12–17 | 28 | 62 | 24 |
+
+   Empezar un gesto cuesta menos de un fotograma y moverse, casi nada. Lo caro
+   es enseñar, y eso ya cae en reposo. Con `opacity` los paneles siguen
+   maquetándose con cada cambio de escala.
+3. **El panel 4 se está fotografiando sin parar.** Las agujas de sus
+   voltímetros reescriben su `transform` unas 80 veces por segundo aunque no se
+   muevan, y cada escritura ensuciaba su instantánea: con todo a la vista se
+   rehacía cada 400 ms, para siempre, también con el dedo en la pantalla. En un
+   móvil es trabajo gordo en mitad de cada gesto, y puede ser parte de lo
+   «terrible» del paso 1 (sin comprobar en el móvil).
+4. **En las pantallas táctiles hay además un lienzo 2D del tamaño de la ventana
+   al doble de resolución** (`canvasBackground.js`) que se borra en cada
+   fotograma del zoom y hoy no pinta nada (sus SVG están desactivados).
+
+### Qué pinta cada uno en cada estado
+
+| Estado | Lienzo WebGL | HTML |
+|---|---|---|
+| **Lejos** (en perspectiva, quieto) | todo: armario, pupitre, reposabrazos, paneles y la luz | nada; los paneles siguen en su sitio sin pintarse (reciben el doble toque y el menú) |
+| **Moviéndose** (a cualquier escala, también aplanándose) | todo | nada |
+| **Parado y de cerca** (plano, el panel mide 200 px o más) | todo, debajo | los paneles **que se ven** y las piezas del mueble, nítidos y manejables |
+| Parado, plano y con los paneles a menos de 200 px | todo | nada: un mando mediría unos 8 px, no hay quien lo maneje |
+
+Lo de los 200 px es decisión mía, y Carlos la puede mover
+(`VIVO_MIN_PX`). En su móvil apaisado es ampliar ×2 desde el encaje; en un
+ordenador el panel ya pasa de 200 px al aplanarse, así que no cambia nada.
+
+### De textura a vivo, al parar
+
+- **Parar** es: ningún dedo en la pantalla, 140 ms sin que la vista cambie y
+  ninguna animación del aplanado en curso. Con el dedo quieto pero apoyado no
+  se enseña nada: el gesto puede seguir.
+- Los paneles que se ven se enseñan **de uno en uno, cada uno en su
+  fotograma**, empezando por el que más sitio ocupa. Si entre medias empieza
+  otro gesto, se deja. Las piezas del mueble van las últimas, porque taparían
+  las texturas de los paneles que aún no están vivos.
+- El lienzo sigue pintado debajo: mientras el navegador no tenga lo vivo, se ve
+  la textura. No hay fotograma en blanco.
+
+### De vivo a textura, al empezar
+
+- Al **primer movimiento**, no al poner el dedo: tocar un mando no puede hacer
+  parpadear nada. En ese fotograma se pinta el lienzo y se esconde lo vivo.
+- **Nunca un estado viejo:** si un panel cambió y su textura aún no está
+  rehecha, ese panel **se queda vivo** durante el gesto, encima del lienzo y
+  moviéndose con él. Cuesta más, pero solo pasa al mover un mando y ampliar
+  antes de un segundo.
+- La hoja de estilos del mueble, las clases del `body` y las cabeceras fijas no
+  se tocan durante el gesto: se ponen al parar.
+
+### Las texturas, al día
+
+- Una por panel, de las instantáneas que ya existen
+  (`ui/instantaneasPaneles.js`), a **2 px por px de la web** (1520×1520) con sus
+  reducciones (mipmaps) para verlas lejos: unos 12 MB por panel y 86 los siete.
+  Un solo tamaño y no tres como en la prueba: lo que cuesta es hacer la
+  instantánea, no guardarla. Muy de cerca se ve algo blanda *mientras se mueve*
+  y nítida al parar. Las piezas del mueble, de sus SVG, una vez al arrancar, a
+  1 px por px.
+- **Cuándo se rehacen:** nunca durante un gesto ni con un dedo puesto. De lejos,
+  como hasta ahora (120 ms tras el cambio). De cerca, 700 ms después de lo
+  último que se tocó o cambió, para no estorbar a quien está girando mandos.
+- **Cambios que no lo son:** escribir en un atributo lo que ya tenía no
+  ensucia (vale para todos los modos). Las **agujas** y el **display del
+  frecuencímetro** son «leves»: se mueven solos, así que no dejan vivo a su
+  panel durante el gesto y de lejos se rehacen como mucho cada 3 s. Durante el
+  segundo que dura un gesto se ven quietos.
+
+### Lo demás
+
+- **Aplanado:** el lienzo lo pinta fotograma a fotograma con la geometría de
+  `muebleGeometry.js` (un ángulo en el sombreador, el armario plano fundido
+  sobre el hundido y la luz como un factor). Lo decide la navegación, igual
+  que hoy.
+- **Modo Ventanas (PiP):** no se toca. Un panel sacado a su ventana desde el
+  menú deja su hueco en el lienzo.
+- **Halo del flujo de señal:** de cerca, lo lleva lo vivo. Lejos y en
+  movimiento no se ve en este primer paso. Lo natural es una textura más por
+  panel encima, latiendo en el sombreador: queda para después.
+- **Osciloscopio:** su lienzo no entra en la instantánea (tampoco antes), así
+  que al moverse se ve apagado. En WebGL puede ser una textura viva, subida en
+  cada fotograma: también para después.
+- **Sin WebGL o con el contexto perdido:** se vuelve a lo de antes (el paso 1,
+  con sus lienzos 2D). Al recuperarlo, texturas nuevas y otra vez la híbrida.
+  `?hibrida=0` lo fuerza, para comparar.
+- **Firefox:** el camino es el mismo. Aquí, sin tarjeta gráfica, Firefox no da
+  WebGL: comprobado solo el repliegue. Falta verlo en un Firefox de verdad.
+- **Vista lejana** (`is-low-zoom`): con la híbrida no se pone. Lo lejano lo
+  pinta el lienzo, y quitarla repintaba los siete paneles.
+
+### Ninguna pregunta pendiente para Carlos
+
+Todo lo de arriba se puede decidir con criterio y deshacer con una constante.
+Lo que dirá su móvil: si la textura a 2× se ve bien en movimiento y si lo vivo
+tarda demasiado en aparecer al parar.

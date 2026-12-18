@@ -2987,8 +2987,9 @@ export class SettingsModal {
     section.appendChild(this.vistaGeneralDescElement);
 
     // Modo de trabajo: ventanas (PiP) o la vista general con zoom
-    // (design/zoom-general/ESTUDIO.md). En el modo zoom el pupitre va plano y
-    // el armario con toda la luz: la inclinación y la luz no se aplican.
+    // (design/zoom-general/ESTUDIO.md). La inclinación y la luz valen en los
+    // dos modos (en el zoom, con todo a la vista, el mueble lleva su
+    // perspectiva): solo se esconden en la vista plana.
     this.modoTrabajoTitleElement = document.createElement('h4');
     this.modoTrabajoTitleElement.className = 'settings-row__label';
     this.modoTrabajoTitleElement.textContent = t('settings.display.modoTrabajo');
@@ -2998,7 +2999,7 @@ export class SettingsModal {
     this.modoTrabajoDescElement.textContent = t('settings.display.modoTrabajo.description');
     section.appendChild(this.modoTrabajoDescElement);
     this.modoTrabajoLabels = {};
-    const sinPerspectiva = () => getModoTrabajo() === 'zoom' || getVistaGeneral() !== 'mueble';
+    const sinPerspectiva = () => getVistaGeneral() !== 'mueble';
     const actualizarFilas = () => {
       inclinacionRow.hidden = sinPerspectiva();
       luzRow.hidden = sinPerspectiva();

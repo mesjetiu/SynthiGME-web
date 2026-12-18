@@ -42,11 +42,11 @@ secciones:
 | 13 | Reverb Circuit | D100-16 (esquema en pág. **46** del PDF) | 9 |
 | 14 | **Echo Circuit** | D100-09 (esquema en pág. **38** del PDF) | 9 |
 | 15 | Meter Circuits | D100-13 | 10 |
-| 16 | **Slew-Limiters** | D100-6 | 10 |
+| 16 | **Slew-Limiters** | D100-06 (esquema en pág. **35** del PDF, cableado en la **86**) | 10 |
 | 17 | Frequency Meter | D100-23W, D100-18C | 10 |
 | 18 | G/P Operational Amplifiers | D100-15, D100-18, D100-19 | 11 |
 | 19 | Sequencer | D100-23, D121-10C1 | 11 |
-| 20 | **Envelope Followers** | | 12 |
+| 20 | **Envelope Followers** | D100-14 (esquema en pág. **43** del PDF, cableado en la **95**) | 12 |
 | 21 | Random Voltage Generator | | 13 |
 | 22 | Pitch/Voltage Converter | | 13 |
 | 23 | Keyboard | | 14 |
@@ -101,11 +101,13 @@ y pegándolas en rejilla.
 
 | Carpeta | Estado del módulo |
 |---|---|
-| `echo/` | **Sin implementar.** Especificación completa transcrita del manual |
+| `echo/` | Implementado (18-dic-2026). **Con el esquema D100-09 C1** |
+| `envelope_followers/` | Implementado (18-dic-2026). **Con el esquema D100-14 C1** |
 | `envelope_shapers/` | Implementado |
 | `manual_ems_1971/` | Transversal: folleto de 1971 y contraste con el código |
 | `octave_filter_bank/` | Implementado |
 | `output_channels/` | Implementado |
 | `pitch_to_voltage_converter/` | Implementado |
 | `sequencer/` | Implementado |
+| `slew_limiters/` | Implementado (18-dic-2026). **Con el esquema D100-06 C1** |
 | `spring_reverb/` | Implementado (falta la segunda unidad). **Con el esquema D100-16 C1** |

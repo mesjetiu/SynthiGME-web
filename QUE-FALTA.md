@@ -29,7 +29,8 @@ Conviene decirlo antes que nada, porque el resto del documento es una lista de
 ausencias y da una impresión injusta. Lo que hay hoy suena y se toca: doce
 osciladores con sus dos salidas, ocho filtros, tres moduladores de anillo, tres
 generadores de envolvente, dos generadores de ruido, reverberación de muelle,
-eco A.D.L., banco de filtros de octava, convertidor de altura a voltaje, voltaje aleatorio,
+eco A.D.L., banco de filtros de octava, convertidor de altura a voltaje, dos
+seguidores de envolvente, tres limitadores de pendiente, voltaje aleatorio,
 dos teclados, dos joysticks, el secuenciador digital 1000, ocho amplificadores
 de entrada, ocho canales de salida con sus voltímetros, osciloscopio, y las dos
 matrices de 60 × 60 que es lo que convierte todo eso en un Synthi y no en una
@@ -76,35 +77,40 @@ fábrica y el contraste contra nuestro DSP, en
 
 Lo interesante de tener dos es poder encadenarlas o realimentar una en la otra.
 
-### 1.3 Los tres slew limiters
+### 1.3 Los tres slew limiters — hechos (18-dic-2026)
 
-**Confirmados por el manual técnico**, sección 16, plano D100-6: «a summing
-buffer driving an integrator, whose time constant may be voltage controlled».
-Un detalle de comportamiento que hay que respetar: «minimum slew is obtained
-with zero slew input node current, and **negative inputs produce no further
-effect**» — el CV negativo no hace nada.
+Sacados del plano D100-06 componente a componente
+(`module_research/slew_limiters/NOTAS.md`). Son limitadores de pendiente de
+verdad, no un paso bajo: comparador en lazo abierto, OTA 3080 e integrador, así
+que la salida va hacia la entrada en **rampa recta** y luego la sigue con
+ganancia 1. Con el mando a 0, ~92 V/s (una octava en 11 ms); la pendiente baja
+lineal con el mando y, pasado ~9,5, la salida se congela. El CV de SLEW CONTROL
+suma: positivo frena, negativo acelera. En la matriz de control: entrada en las
+columnas 54-56, SLEW CONTROL en las 57-59 y salida en las filas 94-96.
 
-La especificación de 1971 describe **tres limitadores de pendiente controlados
-por voltaje**: amplificadores de ganancia unidad cuya salida sigue a la entrada con
-una velocidad máxima definida por un voltaje de control, de 1 ms a 10 s, con
-control exponencial.
+El gesto que el folleto de 1971 ponía de ejemplo ya se puede hacer: el teclado
+por un slew hacia el oscilador, y la velocidad de pulsación a su SLEW CONTROL;
+el glissando entre dos notas depende de la fuerza con la que se toca.
 
-El ejemplo que da el propio folleto explica para qué sirven mejor que cualquier
-descripción técnica: pon uno entre el teclado y el oscilador, y alimenta su
-control de slew con el voltaje de velocidad de pulsación. Resultado: **el
-glissando entre dos notas depende de la fuerza con la que tocas**. Eso es un
-gesto interpretativo que la máquina hoy no puede hacer.
+Queda por confirmar contra la máquina de Cuenca **el extremo del mando**: el
+plano congela la salida a 10, y el Handbook (máquina anterior) habla de
+3 s/octava a 10 y aún más lento con CV. Las dos cosas cuadran con el mismo
+circuito si el cursor se queda ~40 mV por debajo de 11,4 V (ver las NOTAS).
 
-Además son baratos de implementar: un seguidor de primer orden con constante de
-tiempo controlada por voltaje.
+### 1.4 Los dos envelope followers — hechos (18-dic-2026)
 
-### 1.4 Los dos envelope followers
+Sacados del plano D100-14 (`module_research/envelope_followers/NOTAS.md`):
+rectificador logarítmico de onda completa con 1N4148 y un diferencial con dos
+polos (~33 y ~41 Hz) que responde en unos 10 ms. Dan **~0,9 V por cada 6 dB**
+de la entrada con el mando a 10, y el Handbook dice «up to approx. 1 volt/6dB».
+Mando bipolar: a 5 no dan nada; de 5 a 0, lo mismo invertido. Entrada en las
+columnas 48-49 del panel 5 y salida en las filas 92-93 del panel 6.
 
-También ausentes, y **confirmados por el manual técnico** (sección 20). Producen
-un voltaje proporcional al nivel medio de una señal de audio, con paso bajo de segundo orden a ~50 Hz y mando de cero central
-(excursiones de hasta ±1 V por 6 dB). Son la puerta de entrada del audio al
-dominio del control: sin ellos, una señal de audio no puede modular nada en
-función de su propia amplitud.
+Son muy sensibles: cubren de ~1 mV a ~1 V, y una señal a plena escala los
+satura. Para seguir dinámicas fuertes, mejor un pin de más resistencia.
+
+Son la puerta de entrada del audio al dominio del control: una señal de audio
+ya puede modular algo en función de su propia amplitud.
 
 ### 1.5 Los envíos y retornos externos
 
@@ -141,8 +147,8 @@ parece casual.
 
 | Matriz | Huecos |
 |---|---|
-| Audio (panel 5) | filas 83-86; columnas ~~2~~, 44-49, 56 |
-| Control (panel 6) | filas 92-96; columnas ~~2, 3~~, 54-59 |
+| Audio (panel 5) | filas 83-86; columnas ~~2~~, 44-47, ~~48-49~~, 56 |
+| Control (panel 6) | filas ~~92-96~~; columnas ~~2, 3~~, ~~54-59~~ |
 
 **Cerrado contra la serigrafía (18-dic)**: la columna 2 de audio y las columnas
 2 y 3 de control son del **eco**, no de una segunda reverb. Lo dicen los rótulos
@@ -150,19 +156,22 @@ de las matrices (ECHO A D L sobre esas columnas; MIX y DELAY en control) y la
 fila «ECHO / A. D. L.», que es la 125 de audio. La reverb 2 tendría que estar en
 otro sitio, y no lo está: la máquina de Cuenca no tiene segunda reverb (ver 1.2).
 
+**Cerrado también contra la serigrafía (18-dic)**: las filas 92-96 de control
+son los dos envelope followers (92-93) y los tres slew limiters (94-96); las
+columnas 54-59 de control, la entrada (54-56) y el SLEW CONTROL (57-59) de los
+slews; y las columnas 48-49 de audio, las entradas de los followers.
+
 **Hipótesis** (razonadas, sin confirmar contra manual ni contra la máquina real):
 
-- **Filas 92-96 de control = los tres slew limiters y los dos envelope
-  followers.** Son cinco filas seguidas, justo entre el voltaje aleatorio
-  (89-91) y los envelope shapers (97-99). Tres más dos son cinco. El encaje es
-  demasiado limpio para ser coincidencia.
+- ~~Filas 92-96 de control = los tres slew limiters y los dos envelope
+  followers~~: **confirmado** (ver arriba).
 - **Filas 83-86 de audio = los cuatro retornos de tratamiento externo.** Cuatro
   filas seguidas, entre los buses de salida (79-82) y el secuenciador (87-88).
   Y el folleto dice cuatro.
 - ~~Columna 2 de audio = entrada de la reverb 2~~: **desmentido**, es la del eco
   (ver arriba).
-- **Columnas 44-49 de audio** (seis) podrían ser los cuatro envíos externos y
-  alguna más.
+- **Columnas 44-47 de audio**: con la 48 y la 49 de los followers, quedan
+  **cuatro**, que es justo lo que piden los cuatro envíos externos.
 
 Si estas hipótesis se confirman, el mapa de lo que falta deja de ser una lista
 de deseos y pasa a ser un plano con coordenadas. **Merece la pena dedicar una
@@ -248,8 +257,7 @@ Mi lectura, sabiendo que la decisión no es mía:
    se hace una vez, y convierte todo el punto 1 y el 2 de este documento en un
    plan con coordenadas en vez de en una intuición. Es también la ocasión de
    resolver de una vez las preguntas del punto 3.
-4. **Los slew limiters y los envelope followers.** Baratos de implementar y
-   añaden gestos que hoy no existen.
+4. ~~**Los slew limiters y los envelope followers.**~~ Hechos (18-dic-2026).
 5. **La fidelidad analógica**: pendiente real de los filtros, intermodulación,
    pines con diodos. No es urgente para nadie, pero es lo que separa una
    emulación correcta de una emulación viva, y es donde este proyecto tiene algo

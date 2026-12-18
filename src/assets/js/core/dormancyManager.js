@@ -295,6 +295,17 @@ export class DormancyManager {
     this._setModuleDormant('spring-reverb', !hasReverbUsage);
 
     // ─────────────────────────────────────────────────────────────────────────
+    // PANEL 1 ECHO A.D.L.
+    // ─────────────────────────────────────────────────────────────────────────
+    const hasEchoUsage = panel5Connections.some(c =>
+      (c.source?.kind === 'echo' && c.source?.index === 0)
+      || (c.dest?.kind === 'echoInput' && c.dest?.index === 0)
+    ) || panel6Connections.some(c =>
+      (c.dest?.kind === 'echoMixCV' || c.dest?.kind === 'echoDelayCV') && c.dest?.index === 0
+    );
+    this._setModuleDormant('echo-adl', !hasEchoUsage);
+
+    // ─────────────────────────────────────────────────────────────────────────
     // PANEL 2 OCTAVE FILTER BANK
     // ─────────────────────────────────────────────────────────────────────────
     const hasOFBUsage = panel5Connections.some(c =>
@@ -555,6 +566,11 @@ export class DormancyManager {
     // Panel 1 reverberation
     if (moduleId === 'spring-reverb') {
       return this.app._panel1ReverbModule ?? null;
+    }
+
+    // Panel 1 echo
+    if (moduleId === 'echo-adl') {
+      return this.app._panel1EchoModule ?? null;
     }
 
     // Panel 1 ring modulators

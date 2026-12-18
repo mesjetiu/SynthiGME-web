@@ -173,6 +173,7 @@ import { keyboardOSCSync } from './osc/oscKeyboardSync.js';
 import { joystickOSCSync } from './osc/oscJoystickSync.js';
 import { matrixOSCSync } from './osc/oscMatrixSync.js';
 import { reverbOSCSync } from './osc/oscReverbSync.js';
+import { echoOSCSync } from './osc/oscEchoSync.js';
 import { ringModOSCSync } from './osc/oscRingModSync.js';
 import { envelopeShaperOSCSync } from './osc/oscEnvelopeShaperSync.js';
 import { sequencerOSCSync } from './osc/oscSequencerSync.js';
@@ -288,6 +289,8 @@ class App {
     this._panel1FilterModules = {};
     this._panel1ReverbUI = null;
     this._panel1ReverbModule = null;
+    this._panel1EchoUI = null;
+    this._panel1EchoModule = null;
     this._panel1RingModUIs = {};
     this._panel1RingModModules = [];
     this._inputAmplifierUIs = {};
@@ -324,6 +327,7 @@ class App {
     keyboardOSCSync.init(this);
     joystickOSCSync.init(this);
     reverbOSCSync.init(this);
+    echoOSCSync.init(this);
     ringModOSCSync.init(this);
     envelopeShaperOSCSync.init(this);
     sequencerOSCSync.init(this);

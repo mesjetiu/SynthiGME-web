@@ -5021,6 +5021,42 @@ matrix.dest.reverbMixCV:
   pt: "Reverb Mix CV"
   cs: "Reverb Mix CV"
 
+matrix.source.echo:
+  en: "Echo A.D.L."
+  es: "Echo A.D.L."
+  fr: "Écho A.D.L."
+  de: "Echo A.D.L."
+  it: "Eco A.D.L."
+  pt: "Eco A.D.L."
+  cs: "Echo A.D.L."
+
+matrix.dest.echoInput:
+  en: "Echo In"
+  es: "Echo In"
+  fr: "Écho In"
+  de: "Echo In"
+  it: "Eco In"
+  pt: "Eco In"
+  cs: "Echo In"
+
+matrix.dest.echoMixCV:
+  en: "Echo Mix CV"
+  es: "Echo Mix CV"
+  fr: "Écho Mix CV"
+  de: "Echo Mix CV"
+  it: "Eco Mix CV"
+  pt: "Eco Mix CV"
+  cs: "Echo Mix CV"
+
+matrix.dest.echoDelayCV:
+  en: "Echo Delay CV"
+  es: "Echo Delay CV"
+  fr: "Écho Delay CV"
+  de: "Echo Delay CV"
+  it: "Eco Delay CV"
+  pt: "Eco Delay CV"
+  cs: "Echo Delay CV"
+
 matrix.source.ringModulator:
   en: "Ring Mod {index}"
   es: "Ring Mod {index}"

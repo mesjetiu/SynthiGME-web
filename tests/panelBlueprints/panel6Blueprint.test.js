@@ -245,3 +245,16 @@ describe('Panel 6 Blueprint - Caja del marco de la matriz', () => {
     assert.strictEqual(panel6Blueprint.ui.frame, undefined);
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ECHO A.D.L. (serigrafía: «ECHO A D L» sobre las columnas 2 y 3, MIX y DELAY)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe('Panel 6 Blueprint - Echo A.D.L.', () => {
+  it('el CV de Mix del eco es la columna 2 y el de Delay la 3', () => {
+    const echo = panel6Blueprint.destinations
+      .filter(d => d.dest.kind === 'echoMixCV' || d.dest.kind === 'echoDelayCV')
+      .map(d => [d.colSynth, d.dest.kind]);
+    assert.deepStrictEqual(echo, [[2, 'echoMixCV'], [3, 'echoDelayCV']]);
+  });
+});

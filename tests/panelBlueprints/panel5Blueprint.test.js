@@ -92,8 +92,8 @@ describe('Panel 5 Blueprint - Estructura básica', () => {
 
 describe('Panel 5 Blueprint - Sources', () => {
 
-  it('tiene 54 fuentes en total (8 inputAmp + 8 outputBus + 2 noise + 18 osc + 1 OFB + 8 filtros + 3 envShaper + 3 ringMod + 1 reverb + 2 sequencer)', () => {
-    assert.strictEqual(blueprint.sources.length, 54);
+  it('tiene 55 fuentes en total (8 inputAmp + 8 outputBus + 2 noise + 18 osc + 1 OFB + 8 filtros + 3 envShaper + 3 ringMod + 1 reverb + 1 eco + 2 sequencer)', () => {
+    assert.strictEqual(blueprint.sources.length, 55);
   });
 
   it('tiene 8 inputAmp', () => {
@@ -164,8 +164,8 @@ describe('Panel 5 Blueprint - Sources', () => {
 
 describe('Panel 5 Blueprint - Destinations', () => {
 
-  it('tiene 56 destinos en total', () => {
-    assert.strictEqual(blueprint.destinations.length, 56);
+  it('tiene 57 destinos en total', () => {
+    assert.strictEqual(blueprint.destinations.length, 57);
   });
 
   it('tiene 12 oscSync', () => {
@@ -274,7 +274,7 @@ describe('Panel 5 Blueprint - Coherencia', () => {
 
   it('todos los dest kinds son válidos', () => {
     const validKinds = new Set(['oscSync', 'outputBus', 'oscilloscope', 'oscPWM',
-      'oscFreqCV', 'outputLevelCV', 'filterLPInput', 'filterHPInput', 'reverbInput',
+      'oscFreqCV', 'outputLevelCV', 'filterLPInput', 'filterHPInput', 'reverbInput', 'echoInput',
       'ringModInputA', 'ringModInputB', 'envelopeShaperSignalInput', 'envelopeShaperTriggerInput',
       'sequencerControl', 'pitchToVoltageConverterInput', 'octaveFilterBankInput']);
     for (const d of blueprint.destinations) {
@@ -284,10 +284,26 @@ describe('Panel 5 Blueprint - Coherencia', () => {
 
   it('todos los source kinds son válidos', () => {
     const validKinds = new Set(['inputAmp', 'outputBus', 'noiseGen', 'panel3Osc',
-      'joystick', 'randomVoltage', 'envelope', 'filterLP', 'filterHP', 'reverberation',
+      'joystick', 'randomVoltage', 'envelope', 'filterLP', 'filterHP', 'reverberation', 'echo',
       'ringModulator', 'envelopeShaper', 'sequencer', 'octaveFilterBank']);
     for (const s of blueprint.sources) {
       assert.ok(validKinds.has(s.source.kind), `Kind inválido: ${s.source.kind}`);
     }
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ECHO A.D.L. (serigrafía: columna «ECHO A D L», fila «ECHO / A. D. L.»)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe('Panel 5 Blueprint - Echo A.D.L.', () => {
+  it('la salida del eco es la fila 125, justo debajo de la reverb', () => {
+    const echo = blueprint.sources.filter(s => s.source.kind === 'echo');
+    assert.deepStrictEqual(echo, [{ rowSynth: 125, source: { kind: 'echo', index: 0 } }]);
+  });
+
+  it('la entrada del eco es la columna 2, junto a la de la reverb', () => {
+    const echo = blueprint.destinations.filter(d => d.dest.kind === 'echoInput');
+    assert.deepStrictEqual(echo, [{ colSynth: 2, dest: { kind: 'echoInput', index: 0 } }]);
   });
 });

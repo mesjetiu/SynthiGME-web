@@ -16,6 +16,7 @@ import {
   oscilloscopeConfig,
   inputAmplifierConfig,
   reverberationConfig,
+  echoConfig,
   ringModulatorConfig,
   envelopeShaperConfig,
   octaveFilterBankConfig
@@ -23,6 +24,7 @@ import {
 
 import { SynthiFilterModule }           from './modules/synthiFilter.js';
 import { SpringReverbModule }           from './modules/springReverb.js';
+import { EchoADLModule }                from './modules/echoADL.js';
 import { RingModulatorModule }          from './modules/ringModulator.js';
 import { EnvelopeShaperModule }         from './modules/envelopeShaper.js';
 import { InputAmplifierModule }         from './modules/inputAmplifier.js';
@@ -31,6 +33,7 @@ import { OscilloscopeModule }           from './modules/oscilloscope.js';
 
 import { Panel1FilterUI }               from './ui/panel1Filter.js';
 import { Panel1ReverbUI }               from './ui/panel1Reverb.js';
+import { Panel1EchoUI }                 from './ui/panel1Echo.js';
 import { Panel1RingModUI }              from './ui/panel1RingMod.js';
 import { InputAmplifierUI }             from './ui/inputAmplifierUI.js';
 import { OscilloscopeDisplay }          from './ui/oscilloscopeDisplay.js';
@@ -51,11 +54,13 @@ import {
 import { envelopeShaperOSCSync }        from './osc/oscEnvelopeShaperSync.js';
 import { inputAmplifierOSCSync }        from './osc/oscInputAmplifierSync.js';
 import { reverbOSCSync }                from './osc/oscReverbSync.js';
+import { echoOSCSync }                  from './osc/oscEchoSync.js';
 import { ringModOSCSync }               from './osc/oscRingModSync.js';
 
 import {
   getFilterFrequencyTooltipInfo, getFilterResponseTooltipInfo, getFilterLevelTooltipInfo,
   getReverbMixTooltipInfo, getReverbLevelTooltipInfo, getRingModLevelTooltipInfo,
+  getEchoDelayTooltipInfo, getEchoMixTooltipInfo, getEchoFeedbackTooltipInfo, getEchoLevelTooltipInfo,
   getEnvelopeShaperTimeTooltipInfo, getEnvelopeShaperSustainTooltipInfo,
   getEnvelopeShaperEnvLevelTooltipInfo, getEnvelopeShaperSignalLevelTooltipInfo,
   getEnvelopeShaperModeTooltipInfo,
@@ -155,35 +160,6 @@ export function buildPanel1(app) {
     const toNum = (value, fallback = 0) => {
       const num = Number(value);
       return Number.isFinite(num) ? num : fallback;
-    };
-    const createPanel1Knob = ({ knobSize = 'sm', knobInnerPct = 78, knobColor = '', knobType = 'normal' }) => {
-      const sizePreset = typeof knobSize === 'string' ? knobSize : '';
-      
-      const centerColor = COLOR_MAP[knobColor] || '';
-      
-      let svgSrc;
-      if (knobType === 'bipolar') {
-        svgSrc = 'assets/knobs/knob-0-center.svg';
-      } else if (knobType === 'vernier') {
-        svgSrc = 'assets/knobs/vernier-dial.svg'; 
-      } else if (knobType === 'selector') {
-        svgSrc = 'assets/knobs/knob-selector.svg';
-      }
-
-      // If it's a vernier type, you might use a specific Vernier constructor, 
-      // but if we are just creating standard UI knobs for placeholders:
-      const knob = createKnob({ size: sizePreset, showValue: false, centerColor, ...(svgSrc && { svgSrc }) });
-      if (typeof knobSize === 'number' && Number.isFinite(knobSize) && knobSize > 0) {
-        knob.knobEl.style.width = `${knobSize}px`;
-        knob.knobEl.style.height = `${knobSize}px`;
-      }
-      const inner = knob.knobEl.querySelector('.knob-inner');
-      if (inner) {
-        const pct = toNum(knobInnerPct, 78);
-        inner.style.width = `${pct}%`;
-        inner.style.height = `${pct}%`;
-      }
-      return knob;
     };
 
     // Visibilidad de marcos de módulos (desde blueprint)
@@ -655,36 +631,61 @@ export function buildPanel1(app) {
     host.appendChild(reverbEl);
     bottomFrames.reverberation1 = reverbUI.frame;
 
-    // Echo A.D.L. (4 knobs: Delay, Mix, Feedback, Level)
-    const echoConfig = layout.echo;
-    const echoFrame = new ModuleFrame({
-      id: 'echoADL-module',
-      title: null,
-      className: 'panel1-placeholder panel1-echo'
-    });
-    const echoEl = echoFrame.createElement();
-    const echoUI = blueprint.modules?.echoADL?.ui || {};
-    applyBox(echoEl, boxOf(echoConfig, 'echoADL'));
+    // Echo A.D.L. (4 knobs: Delay, Mix, Feedback, Level) — módulo funcional
+    const echoLayout = layout.echo;
+    const echoModuleUI = blueprint.modules?.echoADL?.ui || {};
 
-    const echoKnobs = createControlsLayer('panel1-controls');
-    const echoCenters = centersOf(echoConfig, 'echoADL');
-    const echoKeys = ['delay', 'mix', 'feedback', 'level'];
-    echoConfig.knobs.forEach((knobName, idx) => {
-      const echoKnobSize = echoUI.knobSize ?? echoConfig.knobSize;
-      const knob = createPanel1Knob({
-        knobSize: echoKnobSize,
-        knobInnerPct: echoUI.knobInnerPct ?? echoConfig.knobInnerPct,
-        knobColor: echoUI.knobColors?.[idx] ?? echoConfig.knobColors?.[idx],
-        knobType: echoUI.knobTypes?.[idx] ?? echoConfig.knobTypes?.[idx]
-      });
-      placeAtCenter(knob.wrapper, echoCenters[echoKeys[idx]], toNum(echoKnobSize, 65), `echoADL ${echoKeys[idx]}`);
-      echoKnobs.appendChild(knob.wrapper);
+    const echoModule = new EchoADLModule(app.engine, 'echo-adl', {
+      sourceKind: echoConfig.sourceKind,
+      audio: echoConfig.audio,
+      ramps: echoConfig.ramps,
+      initialValues: {
+        delay: echoConfig.knobs.delay.initial,
+        mix: echoConfig.knobs.mix.initial,
+        feedback: echoConfig.knobs.feedback.initial,
+        level: echoConfig.knobs.level.initial
+      }
     });
-    echoFrame.appendToContent(echoKnobs);
+    app._panel1EchoModule = echoModule;
+
+    const echoTooltips = {
+      delay: getEchoDelayTooltipInfo(),
+      mix: getEchoMixTooltipInfo(),
+      feedback: getEchoFeedbackTooltipInfo(),
+      level: getEchoLevelTooltipInfo(echoConfig.audio.levelLogBase)
+    };
+    const echoSetters = { delay: 'setDelay', mix: 'setMix', feedback: 'setFeedback', level: 'setLevel' };
+    const echoKnobOptions = {};
+    for (const key of Object.keys(echoSetters)) {
+      echoKnobOptions[key] = {
+        ...echoConfig.knobs[key],
+        onChange: (value) => {
+          echoModule[echoSetters[key]](value);
+          if (!echoOSCSync.shouldIgnoreOSC()) {
+            echoOSCSync.sendChange(key, value);
+          }
+        },
+        getTooltipInfo: echoTooltips[key]
+      };
+    }
+
+    const echoUI = new Panel1EchoUI({
+      id: 'echoADL-module',
+      knobSize: echoModuleUI.knobSize ?? echoLayout.knobSize,
+      knobInnerPct: echoModuleUI.knobInnerPct ?? echoLayout.knobInnerPct,
+      knobColors: echoModuleUI.knobColors ?? echoLayout.knobColors,
+      knobTypes: echoModuleUI.knobTypes ?? echoLayout.knobTypes,
+      centers: centersOf(echoLayout, 'echoADL'),
+      knobOptions: echoKnobOptions
+    });
+    app._panel1EchoUI = echoUI;
+
+    const echoEl = echoUI.createElement();
+    applyBox(echoEl, boxOf(echoLayout, 'echoADL'));
 
     applyModuleVisibility(echoEl, blueprint, 'echoADL');
     host.appendChild(echoEl);
-    bottomFrames.echoADL = echoFrame;
+    bottomFrames.echoADL = echoUI.frame;
 
     // ─────────────────────────────────────────────────────────────────────────
     // GUARDAR REFERENCIAS

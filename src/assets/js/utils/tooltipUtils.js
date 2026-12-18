@@ -629,6 +629,136 @@ export function getReverbLevelTooltipInfo(maxVpp = 5, logBase = 100) {
   };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ECHO A.D.L. TOOLTIPS
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// Las cuentas son las del plano D100-09 (ver configs/modules/echo.config.js);
+// el worklet hace las mismas y un test comprueba que coinciden.
+
+const ECHO_PLANO = {
+  stages: 4096,
+  vcoMinHz: 3589,
+  vcoSpanHz: 80749,
+  supplyV: 12,
+  diodeV: 0.6,
+  opampSwingV: 11,
+  feedbackMaxGain: 100 / 82,
+  potLogBase: 100,
+  // OTA 3080 del Mix
+  otaDivider: 1 / 34,
+  otaLoadOhm: 50200,
+  otaFeedbackDivider: 1 / 101,
+  otaAbcOhm: 820000,
+  otaAbcOffsetV: 11.4,
+  thermalV: 0.02585,
+  mixOpampMinV: -11.9,
+  mixOpampMaxV: 10.5
+};
+
+function echoLogTaper(dial) {
+  if (dial <= 0) return 0;
+  const n = clamp(dial, 0, 10) / 10;
+  return (Math.pow(ECHO_PLANO.potLogBase, n) - 1) / (ECHO_PLANO.potLogBase - 1);
+}
+
+/**
+ * Reloj del BBD (Hz) y retardo (s) para un dial de Delay, sin CV.
+ * @param {number} dial - 0 a 10
+ * @returns {{clockHz: number, delayS: number}}
+ */
+export function echoDelayForDial(dial) {
+  const p = ECHO_PLANO;
+  const ic10 = Math.min(p.opampSwingV, p.supplyV * (1 - clamp(dial, 0, 10) / 10));
+  const vin = Math.max(0, ic10 - p.diodeV);
+  const clockHz = p.vcoMinHz + p.vcoSpanHz * vin / p.supplyV;
+  return { clockHz, delayS: p.stages / (2 * clockHz) };
+}
+
+/**
+ * Ganancia del eco frente a la directa para un dial de Mix, sin CV.
+ * @param {number} dial - 0 a 10
+ * @returns {number}
+ */
+export function echoMixGainForDial(dial) {
+  const p = ECHO_PLANO;
+  const ic5 = clamp(-12 + 24 * echoLogTaper(dial), p.mixOpampMinV, p.mixOpampMaxV);
+  const iabc = Math.max(0, ic5 + p.otaAbcOffsetV) / p.otaAbcOhm;
+  const a = iabc / (2 * p.thermalV) * p.otaLoadOhm;
+  return p.otaDivider * a / (1 + a * p.otaFeedbackDivider);
+}
+
+/**
+ * Tooltip del Delay del eco: retardo y ancho de banda del BBD (la mitad del
+ * reloj, y nunca más de los ~5,5 kHz de sus filtros).
+ * @returns {function(number): string|null}
+ */
+export function getEchoDelayTooltipInfo() {
+  return (dialValue) => {
+    const parts = [];
+    const { clockHz, delayS } = echoDelayForDial(dialValue);
+    if (showAudioTooltip()) {
+      parts.push(`${(delayS * 1000).toFixed(0)} ms`);
+      const bandHz = Math.min(clockHz / 2, 5500);
+      parts.push(`BW ${(bandHz / 1000).toFixed(1)} kHz`);
+    }
+    if (showVoltageTooltip()) {
+      parts.push(`clock ${(clockHz / 1000).toFixed(1)} kHz`);
+    }
+    return parts.length > 0 ? parts.join(' · ') : null;
+  };
+}
+
+/**
+ * Tooltip del Mix del eco: nivel del eco frente a la directa (la directa no
+ * se atenúa nunca).
+ * @returns {function(number): string|null}
+ */
+export function getEchoMixTooltipInfo() {
+  return (dialValue) => {
+    const parts = [];
+    const gain = echoMixGainForDial(dialValue);
+    if (showAudioTooltip()) {
+      parts.push(`echo ${gainToDb(gain)}`);
+    }
+    if (showVoltageTooltip()) {
+      const wiper = 12 - 24 * echoLogTaper(dialValue);
+      parts.push(`${wiper >= 0 ? '+' : ''}${wiper.toFixed(1)} V`);
+    }
+    return parts.length > 0 ? parts.join(' · ') : null;
+  };
+}
+
+/**
+ * Tooltip del Feedback del eco: ganancia del lazo en la banda de paso. Con el
+ * pico de los dos filtros (+0,55 dB cada uno), pasa de 1 un poco antes.
+ * @returns {function(number): string|null}
+ */
+export function getEchoFeedbackTooltipInfo() {
+  return (dialValue) => {
+    if (!showAudioTooltip()) return null;
+    const loop = echoLogTaper(dialValue) * ECHO_PLANO.feedbackMaxGain;
+    return `loop ×${loop.toFixed(2)}`;
+  };
+}
+
+/**
+ * Tooltip del Level del eco (LOG base 100).
+ * @param {number} [logBase=100]
+ * @returns {function(number): string|null}
+ */
+export function getEchoLevelTooltipInfo(logBase = 100) {
+  return (dialValue) => {
+    if (!showAudioTooltip()) return null;
+    let gain = 0;
+    if (dialValue > 0) {
+      const normalized = clamp(dialValue, 0, 10) / 10;
+      gain = (Math.pow(logBase, normalized) - 1) / (logBase - 1);
+    }
+    return `${formatGain(gain)} · ${gainToDb(gain)}`;
+  };
+}
+
 /**
  * Genera tooltip para el knob Level del Ring Modulator.
  * Muestra ganancia y dB (curva log base 100).

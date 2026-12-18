@@ -103,12 +103,14 @@ function createMockApp() {
     [62, { kind: 'ringModulator', index: 0 }],
     [63, { kind: 'ringModulator', index: 1 }],
     [64, { kind: 'ringModulator', index: 2 }],
+    [65, { kind: 'echo', index: 0 }],
     [87, { kind: 'sequencer', channel: 0 }],
     [88, { kind: 'sequencer', channel: 1 }]
   ]);
 
   const panel5DestMap = new Map([
     [8, { kind: 'pitchToVoltageConverterInput' }],
+    [9, { kind: 'echoInput', index: 0 }],
     [10, { kind: 'reverbInput', index: 0 }],
     [11, { kind: 'octaveFilterBankInput' }],
     [12, { kind: 'ringModInputA', index: 0 }],
@@ -168,6 +170,8 @@ function createMockApp() {
     [29, { kind: 'reverbMixCV', index: 0 }],
     [30, { kind: 'oscFreqCV', oscIndex: 0 }],
     [31, { kind: 'oscFreqCV', oscIndex: 1 }],
+    [32, { kind: 'echoMixCV', index: 0 }],
+    [33, { kind: 'echoDelayCV', index: 0 }],
     [42, { kind: 'outputBus', bus: 1 }],
     [43, { kind: 'outputBus', bus: 2 }],
     [44, { kind: 'outputBus', bus: 3 }],
@@ -200,6 +204,7 @@ function createMockApp() {
       fhp3: createMockModule('filter-hp-3'), fhp4: createMockModule('filter-hp-4')
     },
     _panel1ReverbModule: createMockModule('spring-reverb'),
+    _panel1EchoModule: createMockModule('echo-adl'),
     _panel1RingModModules: [createMockModule('ring-mod-1'), createMockModule('ring-mod-2'), createMockModule('ring-mod-3')],
     _joystickModules: { left: createMockModule('joystick-left'), right: createMockModule('joystick-right') },
     _sequencerModule: createMockModule('sequencer'),
@@ -223,9 +228,9 @@ function activeModules(manager) {
 }
 
 /** Módulos con estado registrado: 3 osc + 2 noise + RCV + 2 teclados + 8 filtros
- *  + reverb + OFB + 3 ring mod + input amps + scope + 8 salidas + 2 joysticks
+ *  + reverb + eco + OFB + 3 ring mod + input amps + scope + 8 salidas + 2 joysticks
  *  + sequencer + PVC. */
-const TOTAL_TRACKED = 35;
+const TOTAL_TRACKED = 36;
 
 function freshManager() {
   localStorage.clear();
@@ -348,6 +353,10 @@ describe('DormancyManager — qué conexión despierta a cada módulo', () => {
     ['spring-reverb', 5, '60:36', 'salida de la reverb'],
     ['spring-reverb', 5, '24:10', 'entrada de la reverb'],
     ['spring-reverb', 6, '89:29', 'CV de mix de la reverb'],
+    ['echo-adl', 5, '65:36', 'salida del eco'],
+    ['echo-adl', 5, '24:9', 'entrada del eco'],
+    ['echo-adl', 6, '89:32', 'CV de mix del eco'],
+    ['echo-adl', 6, '90:33', 'CV de delay del eco'],
     ['panel2-octave-filter-bank', 5, '61:36', 'salida del OFB'],
     ['panel2-octave-filter-bank', 5, '24:11', 'entrada del OFB'],
     ['ring-mod-1', 5, '62:36', 'salida del ring mod 1'],
@@ -610,6 +619,7 @@ describe('DormancyManager — _findModule', () => {
       'filter-lp-4': app._panel1FilterModules.flp4,
       'filter-hp-2': app._panel1FilterModules.fhp2,
       'spring-reverb': app._panel1ReverbModule,
+      'echo-adl': app._panel1EchoModule,
       'ring-mod-1': app._panel1RingModModules[0],
       'ring-mod-3': app._panel1RingModModules[2],
       'oscilloscope': app.oscilloscope,
@@ -643,6 +653,7 @@ describe('DormancyManager — _findModule', () => {
     assert.equal(manager._findModule('osc-0'), undefined);
     assert.equal(manager._findModule('output-channel-1'), undefined);
     assert.equal(manager._findModule('spring-reverb'), null);
+    assert.equal(manager._findModule('echo-adl'), null);
     assert.equal(manager._findModule('panel2-octave-filter-bank'), null);
   });
 });

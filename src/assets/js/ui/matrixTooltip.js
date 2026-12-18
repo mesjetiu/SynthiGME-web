@@ -117,6 +117,9 @@ export function getLabelForSource(source) {
     case 'reverberation':
       return t('matrix.source.reverberation');
 
+    case 'echo':
+      return t('matrix.source.echo');
+
     case 'octaveFilterBank':
       return t('matrix.source.octaveFilterBank');
 
@@ -202,6 +205,15 @@ export function getLabelForDest(dest) {
 
     case 'reverbMixCV':
       return t('matrix.dest.reverbMixCV');
+
+    case 'echoInput':
+      return t('matrix.dest.echoInput');
+
+    case 'echoMixCV':
+      return t('matrix.dest.echoMixCV');
+
+    case 'echoDelayCV':
+      return t('matrix.dest.echoDelayCV');
 
     case 'ringModInputA':
       return t('matrix.dest.ringModInputA', { index: (dest.index ?? 0) + 1 });

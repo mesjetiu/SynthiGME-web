@@ -210,7 +210,12 @@ export default {
     // ─────────────────────────────────────────────────────────────────────────
     // PANEL 1 REVERBERATION (fila 124)
     // ─────────────────────────────────────────────────────────────────────────
-    { rowSynth: 124, source: { kind: 'reverberation', index: 0 } }
+    { rowSynth: 124, source: { kind: 'reverberation', index: 0 } },
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PANEL 1 ECHO A.D.L. (fila 125, «ECHO / A. D. L.» en la serigrafía)
+    // ─────────────────────────────────────────────────────────────────────────
+    { rowSynth: 125, source: { kind: 'echo', index: 0 } }
   ],
 
   // Destinos (salidas del router): columna -> destino
@@ -225,6 +230,11 @@ export default {
     // PANEL 1 REVERBERATION INPUT (columna 1)
     // ─────────────────────────────────────────────────────────────────────────
     { colSynth: 1, dest: { kind: 'reverbInput', index: 0 } },
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PANEL 1 ECHO A.D.L. INPUT (columna 2, «ECHO A D L» en la serigrafía)
+    // ─────────────────────────────────────────────────────────────────────────
+    { colSynth: 2, dest: { kind: 'echoInput', index: 0 } },
 
     // ─────────────────────────────────────────────────────────────────────────
     // PANEL 1 RING MODULATOR INPUTS (columnas 3-8)

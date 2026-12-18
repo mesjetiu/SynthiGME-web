@@ -62,3 +62,6 @@ export { default } from './oscBridge.js';
 
 // Sincronización del módulo de reverberación
 export { reverbOSCSync } from './oscReverbSync.js';
+
+// Sincronización del Echo A.D.L.
+export { echoOSCSync } from './oscEchoSync.js';

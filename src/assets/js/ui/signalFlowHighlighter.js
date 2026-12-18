@@ -89,6 +89,12 @@ function getModuleElementIds(descriptor) {
     case 'reverbMixCV':
       return ['reverberation1-module'];
 
+    case 'echo':
+    case 'echoInput':
+    case 'echoMixCV':
+    case 'echoDelayCV':
+      return ['echoADL-module'];
+
     case 'octaveFilterBank':
     case 'octaveFilterBankInput':
       return ['octave-filter-bank'];

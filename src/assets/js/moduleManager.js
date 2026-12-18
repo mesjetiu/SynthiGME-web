@@ -16,6 +16,7 @@ import { showToast } from './ui/toast.js';
 import { t } from './i18n/index.js';
 import {
   reverberationConfig,
+  echoConfig,
   ringModulatorConfig,
   joystickConfig,
   sequencerConfig as sequencerModuleConfig,
@@ -50,6 +51,10 @@ export function findModuleById(moduleId, app) {
     // Panel 1 reverberation
     if (moduleId === 'reverberation1-module' && app._panel1ReverbUI) {
       return { type: 'reverberation', ui: app._panel1ReverbUI };
+    }
+    // Panel 1 echo
+    if (moduleId === 'echoADL-module' && app._panel1EchoUI) {
+      return { type: 'echo', ui: app._panel1EchoUI };
     }
     // Panel 1 ring modulators
     if (app._panel1RingModUIs[moduleId]) {
@@ -393,6 +398,16 @@ export async function resetToDefaults(app) {
       app._panel1ReverbUI.deserialize({
         mix: reverberationConfig.knobs.mix.initial,
         level: reverberationConfig.knobs.level.initial
+      });
+    }
+
+    // Resetear Echo A.D.L.
+    if (app._panel1EchoUI) {
+      app._panel1EchoUI.deserialize({
+        delay: echoConfig.knobs.delay.initial,
+        mix: echoConfig.knobs.mix.initial,
+        feedback: echoConfig.knobs.feedback.initial,
+        level: echoConfig.knobs.level.initial
       });
     }
 

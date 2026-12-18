@@ -844,6 +844,12 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
         reverbModule.start();
       }
       outNode = reverbModule?.getOutputNode?.() ?? null;
+    } else if (source.kind === 'echo') {
+      const echoModule = app._panel1EchoModule;
+      if (echoModule && !echoModule.isStarted) {
+        echoModule.start();
+      }
+      outNode = echoModule?.getOutputNode?.() ?? null;
     } else if (source.kind === 'ringModulator') {
       const rmIndex = source.index ?? 0;
       const rmModule = app._panel1RingModModules[rmIndex];
@@ -977,6 +983,12 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
         reverbModule.start();
       }
       destNode = reverbModule?.getInputNode?.() ?? null;
+    } else if (dest.kind === 'echoInput') {
+      const echoModule = app._panel1EchoModule;
+      if (echoModule && !echoModule.isStarted) {
+        echoModule.start();
+      }
+      destNode = echoModule?.getInputNode?.() ?? null;
     } else if (dest.kind === 'ringModInputA' || dest.kind === 'ringModInputB') {
       const rmIndex = dest.index ?? 0;
       const rmModule = app._panel1RingModModules[rmIndex];
@@ -1385,6 +1397,14 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
         reverbModule.start();
       }
       destNode = reverbModule?.getMixCVParam?.() ?? null;
+    } else if (dest.kind === 'echoMixCV' || dest.kind === 'echoDelayCV') {
+      const echoModule = app._panel1EchoModule;
+      if (echoModule && !echoModule.isStarted) {
+        echoModule.start();
+      }
+      destNode = dest.kind === 'echoMixCV'
+        ? echoModule?.getMixCVParam?.() ?? null
+        : echoModule?.getDelayCVParam?.() ?? null;
     } else if (dest.kind === 'envelopeShaperKeyCV') {
       // Destino: KEY/Gate del Envelope Shaper (Panel 6)
       const esIndex = dest.index ?? 0;

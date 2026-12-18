@@ -88,6 +88,11 @@ export function serializeCurrentState(app) {
     state.modules.reverberation = app._panel1ReverbUI.serialize();
   }
 
+  // Serializar Echo A.D.L.
+  if (app._panel1EchoUI) {
+    state.modules.echo = app._panel1EchoUI.serialize();
+  }
+
   // Serializar Ring Modulators
   if (app._panel1RingModUIs) {
     state.modules.ringModulators = {};
@@ -268,6 +273,11 @@ export async function applyPatch(patchData, app, deps = {}) {
   // Restaurar Reverberation
   if (modules.reverberation && app._panel1ReverbUI) {
     app._panel1ReverbUI.deserialize(modules.reverberation);
+  }
+
+  // Restaurar Echo A.D.L.
+  if (modules.echo && app._panel1EchoUI) {
+    app._panel1EchoUI.deserialize(modules.echo);
   }
 
   // Restaurar Ring Modulators

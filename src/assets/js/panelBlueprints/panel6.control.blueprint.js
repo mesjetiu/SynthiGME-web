@@ -309,6 +309,12 @@ export default {
     { colSynth: 1, dest: { kind: 'reverbMixCV', index: 0 } },
 
     // ─────────────────────────────────────────────────────────────────────────
+    // PANEL 1 ECHO A.D.L. (columnas 2-3: «ECHO A D L», MIX y DELAY)
+    // ─────────────────────────────────────────────────────────────────────────
+    { colSynth: 2, dest: { kind: 'echoMixCV', index: 0 } },
+    { colSynth: 3, dest: { kind: 'echoDelayCV', index: 0 } },
+
+    // ─────────────────────────────────────────────────────────────────────────
     // PANEL 1 ENVELOPE SHAPER PARAMETER CV (columnas 4-21)
     // ─────────────────────────────────────────────────────────────────────────
     // Cada ES tiene 6 parámetros modulables por CV:

@@ -729,21 +729,59 @@ tabla; solo si lo pide.
 **Aprobada** («Me parece bien la maqueta», 19-dic-2026): el pie con las dos puertas, la sala iluminada, y al abrir
 el mueble igual de grande que sin pie. Lo siguiente es meterlo en la aplicación: primero el pie y luego la sala.
 
-**Los Genelec**: Carlos no sabe qué modelo son. No salen en las fotos del repo. Para la maqueta, dibujar uno propio
-y decirle cuál se ha tomado como modelo; nada de fotos de catálogo.
+### Fotos de Cuenca en internet (19-dic-2026): el pie de frente y los Genelec
+
+Pedidas por Carlos. Son de terceros: aquí, solo las direcciones y lo que se lee en ellas; **no se copian al repo
+ni se usan de textura**.
+
+| Qué se ve | Dónde |
+|---|---|
+| **El mueble entero de frente, sin teclado delante**: la mejor del pie | noticia de 2020 en `fuzzygab.uclm.es/el-gabinete-de-musica-electroacustica-de-cuenca-renace-y-afronta-el-futuro-con-optimismo-2/`; la misma foto, con más detalle, en el cartel de `fuzzygab.uclm.es/synthposium-13-14-noviembre/` |
+| De frente con el teclado, y un altavoz a la derecha | `matrixsynth.com/2019/12/the-datanomics-synthi-100.html` |
+| El pie de lado, con la rueda | `informacioncuenca.com/la-uclm-restaura-en-synthi-100-el-sintetizador-del-gabinete-de-musica-electroacustica-de-cuenca` |
+| Un altavoz entero a la izquierda del mueble | `fuzzygab.uclm.es/1561/` (2021) |
+
+**El pie corrige la maqueta aprobada.** Las tiras negras no son bordes de puerta: son **dos tiradores** verticales,
+en relieve y de puntas redondeadas, uno cerca de cada extremo. La madera va de lado a lado, con la veta vertical,
+dentro de un marco negro; **no se ve ninguna junta en el centro**, aunque la foto es pequeña. No se distingue si es una pieza que se
+quita con los dos tiradores o dos hojas que casan muy bien: es lo que hay que preguntarle a Carlos. Debajo, ruedas.
+
+Medidas sobre la foto frontal, en partes del ancho del pie (aproximadas: ±1 %):
+
+| | Parte del ancho del pie |
+|---|---|
+| Ancho de la madera | 0,89 |
+| Alto de la madera | 0,26 |
+| Largo de cada tirador | 0,20 |
+| Grueso de cada tirador | 0,01 |
+| Del borde de la madera al centro del tirador | 0,04 |
+| Franja negra bajo la madera | 0,055 |
+| Rueda que asoma | 0,03 |
+
+**Los altavoces son Genelec 1024B** (Triamp). Lo dice quien restauró el Synthi, que habla de un sistema
+cuadrafónico (matrixsynth), y la forma coincide con la foto de la ficha de Genelec
+(`genelec.com/previous-models/1024b`, hechos de 1985 a 1990). De su ficha: 900 × 495 × 464 mm (alto,
+ancho y fondo), grave de 385 mm, medio de 80, agudo de 28, y roble teñido de negro.
+
+- Frente: abajo, el grave de cono gris con dos bocas redondas en las esquinas; encima, un tejadillo a dos aguas; y
+  arriba, el medio y el agudo en una cara que se estrecha, con un corte en diagonal a cada lado.
+- Están de pie sobre cajones negros, uno a cada lado del mueble en fotos distintas (2019 y 2021). El cajón llega
+  más arriba que el reposabrazos, y en la de 2019 el altavoz queda casi pegado al mueble.
+- Se dibujan: ni la foto de Genelec ni las de prensa valen para el repo.
 
 ## Para seguir: el pie, la sala y los Genelec (encargo, 19-dic-2026)
 
 Una cosa cada vez, cada una publicada sola en Pages:
 
-1. **El pie en la aplicación**, como en la maqueta aprobada. La vista de abrir y la del doble clic (`vistaDeEncaje`,
+1. **El pie en la aplicación**, como en la maqueta aprobada pero con el frente de las fotos de internet (arriba):
+   madera corrida, dos tiradores, marco negro y ruedas, sin las dos puertas supuestas. La vista de abrir y la del doble clic (`vistaDeEncaje`,
    `viewportNavigation.js`) no cambian: el pie no entra en `metrics.fitWidth/fitHeight`, y aparece al bajar o al
    alejar más. Hoy la escala mínima es justo la del encaje (`getMinScale`), y de ella salen también `escalaDeEncaje`
    y los umbrales del aplanado y del doble clic: hay que separar «la mínima» de «la del encaje». Los topes del
    desplazamiento salen de `metrics.contentHeight` (`clampOffsets`).
 2. **La sala iluminada.** Texturas pequeñas y que se repitan. Matizar en `HOJA-DE-RUTA.md` lo de «Fondos: solo
    vectoriales», que es para los paneles.
-3. **Los Genelec a los lados: maqueta**, y parar a que Carlos la vea.
+3. **Los Genelec 1024B a los lados, sobre sus cajones negros: maqueta**, y parar a que Carlos la vea.
 
 Después, opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, no.
 

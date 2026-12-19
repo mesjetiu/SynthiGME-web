@@ -1607,3 +1607,63 @@ unos 280 ms, frente a unos 230 en calidad. Sin tocar: es lo siguiente por decidi
   que aligere de verdad.
 - El parón de la foto en las matrices.
 - Lo de la quinta vuelta: abaratar los fondos 2, 3 y 4, y el fotograma suelto del arrastre.
+
+## Séptima vuelta (19-dic-2026): en rendimiento, a saltos durante todo el arrastre
+
+En calidad, «algún microsalto, pero es muy poco» (55-60 fps). En rendimiento, 34-43 fps en arrastres
+de 4 a 6 s, con un parón de 100-250 ms cada poco, «todo el tiempo». Casi todo salía como JavaScript,
+sin el nombre de ninguna tarea.
+
+No se sabe qué versión probó: una nueva no entra al recargar, espera a que se acepte el aviso. El
+fallo estaba en las dos. Desde ahora «Copiar» dice la versión.
+
+### La causa
+
+Con un arrastre largo (`medir_arrastre_largo.mjs`), todo en reposo y los dos modos van a 60. Lo que
+faltaba en la prueba era **girar un mando y arrastrar antes de que se rehaga la foto de su panel**
+(1,2 s de calma, más lo que tarda). Mientras tanto ese panel va vivo, en HTML, durante el gesto. En
+calidad `#viewportInner` tiene su capa y la tarjeta solo la mueve. El modo rendimiento le quitaba el
+`will-change`, y sin capa el panel se pinta entero, muy ampliado, en cada fotograma. La tarjeta no da
+abasto y el hilo principal se queda esperándola: por eso parecía JavaScript y no era de nadie.
+
+Si se encadenan mandos y arrastres la foto no llega a hacerse, y todos los gestos van así.
+
+Descartado: las recogidas de memoria. También dan parones sin nombre, de 40-110 ms con la CPU frenada,
+pero hay las mismas en los dos modos (7 en 20 s) y casi todas son de 8-16 ms.
+
+### Lo hecho
+
+1. Con la vista híbrida puesta, el modo rendimiento conserva la capa (`main.css`).
+2. La foto del panel: maquetarla va aparte de dibujar la primera franja, y entre franjas se mira si
+   hay un toque por entregar (`isInputPending`). Antes, con el dedo ya puesto, se colaba otra franja.
+3. El contador dice la versión, y cuánto de un parón no es de ningún script.
+
+### Medido
+
+CPU frenada ×4, `TARJETA=1 MANDO=1 PAUSA=400`, 5 s sin soltar:
+
+| | fps | Fotogramas largos | Peor |
+|---|---|---|---|
+| Rendimiento, antes (5 pasadas) | 24-27, y una a 4 | 34-39 de 121-141; 16 de 23 en la de 4 | 217-283 ms; 1067 en la de 4 |
+| Rendimiento, ahora (6 pasadas) | 60 en todas | 0-2 de 300 | 17-50 ms |
+| Calidad | 58-60 | 0-2 de 300 | 17-133 ms |
+
+Al posar el dedo en plena foto, la tarea más larga baja de 222-256 ms a unos 105: es maquetar el SVG,
+que no se puede partir.
+
+### ¿Merece la pena el modo rendimiento?
+
+En la vista general, no: en movimiento los dos enseñan el mismo lienzo, y lo que cada arreglo ha ido
+haciendo en calidad ya es lo que el otro prometía. Cada diferencia entre ambos ha salido en contra
+del rendimiento: el mando encendido que no se veía, el tirón al posar el dedo y esto.
+
+**Propuesta, a falta de que Carlos decida:** un solo modo, el de calidad, y fuera la opción de
+Ajustes. Lo que quita el modo rendimiento (sombras que laten, desenfoques) solo serviría en
+ordenadores sin tarjeta gráfica; ahí seguiría entrando solo, por detección, sin ser algo que elegir.
+Antes de quitarlo hay que medir en un ordenador así y en las ventanas flotantes, donde también actúa.
+
+### Queda
+
+- El móvil, en los dos modos, con la versión a la vista.
+- En calidad, un parón suelto de 365 ms al pasar de arrastrar a reducir con dos dedos, sin explicar.
+- Lo de las vueltas quinta y sexta: los fondos 2, 3 y 4, y la foto de las matrices.

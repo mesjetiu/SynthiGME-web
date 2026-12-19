@@ -2497,7 +2497,10 @@ body.render-performance .panel3-layout .sgme-osc {
 
 /* Eliminar will-change permanente en modo rendimiento: se activa dinámicamente
    solo durante interacción (pointerdown/wheel) para reducir consumo de VRAM */
-body.render-performance #viewportInner {
+/* Con la vista híbrida no: un mando recién movido deja su panel vivo hasta rehacer su textura, y
+   si se arrastra en ese momento, sin capa se repinta entero en cada fotograma (ESTUDIO.md,
+   «Séptima vuelta») */
+body.render-performance #viewportOuter:not(.con-hibrida) > #viewportInner {
   will-change: auto;
 }
 

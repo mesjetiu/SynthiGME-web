@@ -782,6 +782,15 @@ describe('Vista híbrida: los enganches', () => {
     assert.match(css, /body\.render-performance \.brillo-mando \{\s*animation: none;/);
   });
 
+  it('en modo rendimiento la vista conserva su capa: sin ella, un panel vivo se repinta entero en cada fotograma del arrastre', () => {
+    const quitan = [...css.matchAll(/([^{}]*#viewportInner[^{}]*)\{[^}]*will-change: auto/g)].map(m => m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim());
+    assert.deepEqual(quitan, ['body.render-performance #viewportOuter:not(.con-hibrida) > #viewportInner']);
+  });
+
+  it('el contador dice qué versión se está probando', () => {
+    assert.match(leer('src/assets/js/ui/contadorVista.js'), /const lineas = \[cabecera\(\), `versión \$\{VERSION\}`/);
+  });
+
   it('el lienzo va debajo de lo vivo, sin recibir toques, y solo-lienzo esconde las piezas', () => {
     assert.match(css, /#vistaHibrida \{[^}]*display: none;[^}]*z-index: 0;[^}]*pointer-events: none;/);
     assert.match(css, /#viewportOuter\.con-hibrida > #vistaHibrida \{\s*display: block;/);

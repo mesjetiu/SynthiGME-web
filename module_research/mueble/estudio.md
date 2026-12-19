@@ -731,3 +731,32 @@ el mueble igual de grande que sin pie. Lo siguiente es meterlo en la aplicación
 
 **Los Genelec**: Carlos no sabe qué modelo son. No salen en las fotos del repo. Para la maqueta, dibujar uno propio
 y decirle cuál se ha tomado como modelo; nada de fotos de catálogo.
+
+## Para seguir: el pie, la sala y los Genelec (encargo, 19-dic-2026)
+
+Una cosa cada vez, cada una publicada sola en Pages:
+
+1. **El pie en la aplicación**, como en la maqueta aprobada. La vista de abrir y la del doble clic (`vistaDeEncaje`,
+   `viewportNavigation.js`) no cambian: el pie no entra en `metrics.fitWidth/fitHeight`, y aparece al bajar o al
+   alejar más. Hoy la escala mínima es justo la del encaje (`getMinScale`), y de ella salen también `escalaDeEncaje`
+   y los umbrales del aplanado y del doble clic: hay que separar «la mínima» de «la del encaje». Los topes del
+   desplazamiento salen de `metrics.contentHeight` (`clampOffsets`).
+2. **La sala iluminada.** Texturas pequeñas y que se repitan. Matizar en `HOJA-DE-RUTA.md` lo de «Fondos: solo
+   vectoriales», que es para los paneles.
+3. **Los Genelec a los lados: maqueta**, y parar a que Carlos la vea.
+
+Después, opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, no.
+
+- La geometría del pie y de la sala está en `design/mueble/maqueta_pie_y_fondo.py`: falta llevarla a
+  `proporciones.json`, `generar_mueble.py` y la escena (`utils/escenaMueble.js`, `ui/pintorMueble.js`,
+  `ui/muebleView.js`). También en el modo Ventanas y sin WebGL. Si cambia la geometría, se regenera
+  `src/pruebas/techo/escena.json`.
+- Por decidir: qué hacen el pie y la sala al aplanarse el mueble. Proponer algo sencillo y decírselo.
+- La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°).
+- Antes de publicar, en verde: `npm test`; en `design/zoom-general/`, `probar_hibrida`, `probar_contador`,
+  `probar_mandos` y `probar_trozo`; en `design/cabeceras-matrices/`, `probar_cabeceras` y `probar_arrastre`; y
+  `design/mueble/probar_mirada`. Luego, restaurar las capturas y `medidas.json` que cambien. Ya fallaban de antes
+  `design/mueble/probar_halo` y `design/zoom-general/probar_aplanado` (mide el HTML, no el lienzo).
+- Se publica sin preguntar: `npm run build:web:test`, commit de `docs/`, push y comprobar la versión en Pages. Sin
+  releases.
+- Se trabaja en el worktree `.claude/worktrees/hibrida` (rama `zoom-hibrida`).

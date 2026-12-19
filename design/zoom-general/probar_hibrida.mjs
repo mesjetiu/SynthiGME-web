@@ -180,6 +180,9 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   const mando = await page.evaluate(() => { const r = [...document.querySelectorAll('#panel-3 .knob')].map(k => k.getBoundingClientRect()).find(r => r.left > 60 && r.right < 700 && r.top > 40 && r.bottom < 200); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   ok(!!mando, 'hay un mando a la vista');
   if (mando) {
+    // Las capturas de antes esconden el cursor de texto de los deslizadores del panel 7, y eso lo ensucia
+    await espera(1500);
+    await quieta(page);
     t0 = await sinFotos(page);
     await dedos(cdp, 'touchStart', [mando]);
     await espera(60);
@@ -192,13 +195,15 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
     e = await estado(page);
     const sucio = e.v.alDia < 7;
     ok(sucio, `el mando ensucia la textura de su panel (${e.v.alDia} de 7 al día)`);
-    // Y en el acto, un arrastre: el panel 3 no puede enseñar la textura vieja
+    // Y en el acto, un arrastre: el panel 3 no puede enseñar la textura vieja. Su trozo puede haber
+    // empezado ya (TROZO_MS después de soltar); lo que no puede es seguir con los dedos puestos
+    await page.evaluate(() => window.addEventListener('touchstart', () => { window.__toque = performance.now(); }, { capture: true, once: true }));
     const vacio = { x: 380, y: 8 };
     const otro = await gesto(cdp, pellizco(380, 130, 200), pellizco(380, 130, 260), { pasos: 20, mirar: () => estado(page) });
     ok(otro.v.moviendo && otro.vivos.join() === 'panel-3', `gesto en el acto: su panel sigue vivo (${otro.vivos.join(' ') || 'ninguno'})`);
     void vacio;
+    g = await gordo(page, await page.evaluate(() => window.__toque));
     await dedos(cdp, 'touchEnd', []);
-    g = await gordo(page, t0);
     ok(!g.length, `y sin rehacer nada mientras tanto (${g.join(', ') || 'nada'})`);
     ok(await quieta(page), 'al rato de parar, su textura nueva');
     g = await gordo(page, t0);

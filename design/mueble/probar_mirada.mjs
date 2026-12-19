@@ -29,6 +29,7 @@ const srv = createServer(async (req, res) => {
   res.end(cuerpo);
 });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const INCLINACION = JSON.parse(await readFile(path.join(RAIZ, 'design/mueble/proporciones.json'), 'utf8')).inclinacion.porDefecto;
 const navegador = await chromium.launch();
 let fallos = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'bien' : 'MAL '}  ${msg}`); if (!cond) fallos++; };
@@ -122,7 +123,7 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   return s / (p.length / 4) / 3;
 }, [a.toString('base64'), b.toString('base64')]);
 
-const captura = async (page, nombre) => { if (CAPTURAS) await page.screenshot({ path: path.join(CAPTURAS, `${nombre}.jpg`), type: 'jpeg', quality: 88 }); };
+const captura = async (page, nombre) => { if (CAPTURAS) await page.screenshot({ caret: 'initial', path: path.join(CAPTURAS, `${nombre}.jpg`), type: 'jpeg', quality: 88 }); };
 /** Cada panel del pupitre: su caja en la página y la que debe tener según la geometría, mirado desde el centro de la ventana. */
 const cajas = (page) => page.evaluate(async () => {
   const { geometriaVista } = await import('./assets/js/utils/muebleState.js');
@@ -176,7 +177,7 @@ const cajas = (page) => page.evaluate(async () => {
   await espera(700);
   const e = await estado(page);
   c = await cajas(page);
-  ok(e.vivos.includes('panel-5') && e.v.moviendo && c.incl === 40 && Math.abs(c.mira - c.centro) > 200,
+  ok(e.vivos.includes('panel-5') && e.v.moviendo && c.incl === INCLINACION && Math.abs(c.mira - c.centro) > 200,
     `alejando con el panel 5 vivo (×${e.veces.toFixed(2)}, ${c.incl}°, a ${(c.mira - c.centro).toFixed(0)} px del centro)`);
   const suya = await page.evaluate(async () => {
     const { geometriaVista } = await import('./assets/js/utils/muebleState.js');
@@ -201,6 +202,36 @@ const cajas = (page) => page.evaluate(async () => {
   c = await cajas(page);
   const sueltos = await page.evaluate(() => ['panel-5', 'panel-6', 'panel-output'].filter(id => document.getElementById(id).style.transform));
   ok(!sueltos.length && c.peor < 0.6, `al parar, la postura la lleva la hoja (${sueltos.join(' ') || 'ninguno suelto'}; cajas a ${c.peor.toFixed(2)} px)`);
+
+  // La vista óptima: la de abrir, y a la que se vuelve con el doble toque estando ampliado, se haya
+  // ampliado con otro doble toque o con un pellizco
+  const transformada = () => page.evaluate(() => ({ ...window.__synthViewTransform }));
+  const toque = async (p) => { await dedos(cdp, 'touchStart', [p]); await espera(30); await dedos(cdp, 'touchEnd', []); };
+  const dobleToque = async (p) => { await toque(p); await espera(90); await toque(p); await espera(1500); await quieta(page); };
+  /** Un punto de la ventana sobre el fondo de un panel, sin mandos debajo. */
+  const fondo = () => page.evaluate(() => {
+    const NO = '.knob, .knob-wrap, button, input, .synth-toggle, .output-channel__slider, .output-fader, .pin-btn, .matrix-cell, [role="button"], [role="slider"], [data-prevent-pan="true"], .joystick-pad, .panel7-joystick-pad';
+    for (let y = 60; y < innerHeight - 20; y += 6) for (let x = 120; x < innerWidth - 120; x += 6) {
+      const e = document.elementFromPoint(x, y);
+      if (e?.closest('.panel') && !e.closest(NO)) return { x, y };
+    }
+    return null;
+  });
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('synth:zoomReset')));
+  await espera(800); await quieta(page);
+  const alAbrir = await transformada();
+  const misma = (v) => Math.max(Math.abs(v.scale - alAbrir.scale) * 4000, Math.abs(v.offsetX - alAbrir.offsetX), Math.abs(v.offsetY - alAbrir.offsetY));
+  for (const como of ['doble toque', 'pellizco']) {
+    if (como === 'pellizco') {
+      await gesto(cdp, pellizco(380, 160, 100), pellizco(300, 160, 300), { pasos: 20 });
+      await dedos(cdp, 'touchEnd', []); await espera(1200); await quieta(page);
+    } else await dobleToque(await fondo());
+    const cerca = (await estado(page)).veces;
+    await dobleToque(await fondo());
+    const v = await transformada(), f = await cajas(page);
+    ok(cerca > 1.3 && misma(v) < 0.5 && f.incl === INCLINACION,
+      `ampliado con ${como} (×${cerca.toFixed(2)}), el doble toque vuelve a la vista de abrir (a ${misma(v).toFixed(2)} px, ${f.incl.toFixed(0)}°)`);
+  }
 
   // Lo que cuesta en la página, con la CPU frenada (la tarjeta, aquí, la imita la CPU: no cuenta)
   await page.evaluate(() => window.__synthAnimateToPanel(null, 300));

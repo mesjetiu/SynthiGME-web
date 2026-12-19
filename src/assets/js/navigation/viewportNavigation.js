@@ -316,6 +316,19 @@ export function initViewportNavigation({ outer, inner } = {}) {
   }
 
   /**
+   * La vista óptima: todo encajado y centrado. Es con la que se abre y a la que se vuelve con el
+   * doble clic o el doble toque (Carlos, 19-dic-2026), así que sale de un solo sitio.
+   */
+  function vistaDeEncaje() {
+    const s = Math.min(maxScale, escalaDeEncaje());
+    return {
+      scale: s,
+      offsetX: (metrics.outerWidth - (metrics.fitWidth || metrics.contentWidth) * s) / 2,
+      offsetY: (metrics.outerHeight - (metrics.fitHeight || metrics.contentHeight) * s) / 2
+    };
+  }
+
+  /**
    * Modo zoom, vista de mueble: plano o en perspectiva según la escala, con histéresis
    * (planoSegunEscala). Al cruzar un umbral, el cambio es una animación por tiempo que
    * siempre se acaba (si se cruza el otro umbral mientras dura, da la vuelta desde donde
@@ -446,13 +459,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
       
       focusedPanelId = panelId;
     } else {
-      targetScale = getMinScale();
-      const finalWidth = (metrics.fitWidth || metrics.contentWidth) * targetScale;
-      const finalHeight = (metrics.fitHeight || metrics.contentHeight) * targetScale;
-      targetOffsetX = (metrics.outerWidth - finalWidth) / 2;
-      targetOffsetY = (metrics.outerHeight - finalHeight) / 2;
+      ({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY } = vistaDeEncaje());
       
       focusedPanelId = null;
+      // Es la vista de abrir: si cambia la ventana, se vuelve a encajar
+      userHasAdjustedView = false;
     }
     
     const startTime = performance.now();
@@ -878,12 +889,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       refreshMetrics();
       
       // Recalcular vista general
-      const minScale = getMinScale();
-      scale = Math.min(maxScale, Math.max(minScale, snapScale(minScale)));
-      const finalWidth = (metrics.fitWidth || metrics.contentWidth) * scale;
-      const finalHeight = (metrics.fitHeight || metrics.contentHeight) * scale;
-      offsetX = (metrics.outerWidth - finalWidth) / 2;
-      offsetY = (metrics.outerHeight - finalHeight) / 2;
+      ({ scale, offsetX, offsetY } = vistaDeEncaje());
       requestRender();
       
       // Dejar de escuchar después de suficientes estabilizaciones
@@ -912,17 +918,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     const outerHeight = metrics.outerHeight;
     if (!outerWidth || !outerHeight) return;
     
-    const minScale = getMinScale();
-    const targetScale = minScale;
-    const clampedScale = Math.min(maxScale, Math.max(minScale, targetScale));
-    scale = Math.min(maxScale, Math.max(minScale, snapScale(clampedScale)));
-    
-    const finalWidth = contentWidth * scale;
-    const finalHeight = contentHeight * scale;
-    const centeredOffsetX = (outerWidth - finalWidth) / 2;
-    const centeredOffsetY = (outerHeight - finalHeight) / 2;
-    offsetX = centeredOffsetX;
-    offsetY = centeredOffsetY;
+    ({ scale, offsetX, offsetY } = vistaDeEncaje());
     requestRender();
   }
 
@@ -2201,13 +2197,15 @@ export function setupPanelDoubleTapZoom() {
     }
 
     function handleZoomToggle() {
-      // Modo zoom: el doble toque acerca el panel o vuelve a la vista general.
+      // Modo zoom: con todo a la vista, el doble toque acerca el panel; ampliado (como sea: con
+      // otro doble toque, el pellizco o la rueda), vuelve a la vista con la que se abre.
       // Las PiP, en ese modo, solo se abren desde el menú del panel.
       if (isModoZoom()) {
         const candado = getBloqueoVista();
         if (candado.panLocked || candado.zoomLocked) return;
-        const enfocado = window.__synthGetFocusedPanel?.() === panelId;
-        window.__synthAnimateToPanel?.(enfocado ? null : panelId, 600);
+        const nav = window.__synthNavState;
+        const ampliado = nav.scale / nav.escalaDeEncaje() > APLANADO.volver;
+        window.__synthAnimateToPanel?.(ampliado ? null : panelId, 600);
         return;
       }
       window.__synthToggleRememberedPip?.(panelId);

@@ -692,6 +692,23 @@ lo mismo que le ocuparía a una persona. Con los ojos 11 cm por debajo de la cor
 - Importa tanto la distancia como la altura, y el dato del pupitre es aproximado: no hay que leerlo al grado.
 - Con más inclinación el mueble es más bajo y cabe más grande: a 60°, un 16 % en el móvil de Carlos.
 
-**Hecho**: sigue siendo ajustable, y en Ajustes pone al lado «(por defecto, 40°)».
+**Hecho**: sigue siendo ajustable, y en Ajustes pone al lado «(por defecto, 67°)».
 `tests/ui/inclinacionPorDefecto.test.js`. Un mando por estatura en vez de por grados se puede sacar de esta
 tabla; solo si lo pide.
+
+### La vista óptima: hecha (19-dic-2026)
+
+- `inclinacion.porDefecto` = 67 en `proporciones.json`. Quien tenga otra guardada en el navegador la conserva.
+- La vista de abrir y la del doble clic salen de la misma función, `vistaDeEncaje` (`viewportNavigation.js`). Antes
+  no eran la misma: la de abrir ajusta la escala a la rejilla de píxeles y la del doble clic no lo hacía (0,4583 y
+  0,4559 a 1900×1010).
+- Con todo a la vista, el doble clic acerca el panel; ampliado (más de ×1,12 la de abrir, el mismo umbral al que
+  vuelve la perspectiva), siempre vuelve. Antes, con un pellizco, o en otro panel, acercaba en vez de volver.
+- En el móvil (764×324) el mueble pasa de 0,156 a 0,183, un 18 % más, y ahora lo limita el ancho. En un escritorio
+  (1900×1010) ya lo limitaba casi el ancho, y al acercarse más el borde de delante queda un 4 % más pequeño.
+- En el móvil, el botón del volumen pisa la esquina de la placa EMS del panel 4, que no tiene mandos.
+- `tests/ui/vistaOptima.test.js` (falla con la navegación de antes) y, con dedos emulados, `probar_mirada.mjs`.
+- Al coincidir las dos vistas salió un fallo que ya estaba: una instantánea que acababa en el modo Ventanas no se
+  subía al volver si la vista no se movía, y el panel se veía viejo. Corregido en `vistaHibrida.js`, con su test.
+- Los «MAL» sueltos de «foto panel-output» en los guiones eran de Playwright, que al capturar toca los
+  deslizadores para esconder el cursor de texto: las capturas van ahora con `caret: 'initial'`.

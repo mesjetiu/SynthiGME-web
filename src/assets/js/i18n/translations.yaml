@@ -517,6 +517,15 @@ settings.display.inclinacionPupitre:
   pt: Inclinação da estante
   cs: Sklon pultu
 
+settings.display.porDefecto:
+  en: "(default: {valor})"
+  es: "(por defecto, {valor})"
+  fr: "(par défaut : {valor})"
+  de: "(Standard: {valor})"
+  it: "(predefinito: {valor})"
+  pt: "(padrão: {valor})"
+  cs: "(výchozí: {valor})"
+
 settings.display.luzArmario:
   en: Light on the upper cabinet
   es: Luz del armario

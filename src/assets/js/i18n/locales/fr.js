@@ -63,6 +63,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Meuble (recommandé)",
   "settings.display.vistaGeneral.plana": "Panneaux à plat",
   "settings.display.inclinacionPupitre": "Inclinaison du pupitre",
+  "settings.display.porDefecto": "(par défaut : {valor})",
   "settings.display.luzArmario": "Lumière sur l'armoire",
   "settings.display.sharpRasterize": "Netteté du zoom",
   "settings.display.sharpRasterize.description": "Lors du zoom, le navigateur étire les textures mises en cache qui paraissent floues. La rastérisation adaptative re-rend l'interface à pleine résolution après la fin de l'interaction, produisant une image nette. Il peut y avoir une brève pause pendant le re-rendu.",

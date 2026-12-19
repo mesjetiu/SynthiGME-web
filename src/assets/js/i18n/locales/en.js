@@ -63,6 +63,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Cabinet (recommended)",
   "settings.display.vistaGeneral.plana": "Flat panels",
   "settings.display.inclinacionPupitre": "Desk tilt",
+  "settings.display.porDefecto": "(default: {valor})",
   "settings.display.luzArmario": "Light on the upper cabinet",
   "settings.display.sharpRasterize": "Zoom Sharpness",
   "settings.display.sharpRasterize.description": "When zooming in, the browser stretches cached textures which look blurry. Adaptive rasterization re-renders the interface at full resolution after interaction stops, producing a sharp image. There may be a brief pause during re-rendering.",

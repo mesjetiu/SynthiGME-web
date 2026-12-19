@@ -5288,6 +5288,10 @@ body.render-performance .panel-inline-bg {
 }
 
 
+.settings-row--rango {
+  flex-wrap: wrap;
+}
+
 .settings-row--rango input[type="range"] {
   flex: 1;
   max-width: 220px;
@@ -5299,6 +5303,12 @@ body.render-performance .panel-inline-bg {
   text-align: right;
   color: #ddd;
   font-variant-numeric: tabular-nums;
+}
+
+.settings-row__defecto {
+  color: #999;
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 /* Fila con checkbox */

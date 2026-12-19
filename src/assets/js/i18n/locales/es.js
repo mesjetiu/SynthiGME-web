@@ -63,6 +63,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Mueble (recomendado)",
   "settings.display.vistaGeneral.plana": "Paneles en plano",
   "settings.display.inclinacionPupitre": "Inclinación del pupitre",
+  "settings.display.porDefecto": "(por defecto, {valor})",
   "settings.display.luzArmario": "Luz del armario",
   "settings.display.sharpRasterize": "Nitidez de zoom",
   "settings.display.sharpRasterize.description": "Al hacer zoom, el navegador escala texturas cacheadas que se ven borrosas. La rasterización adaptativa re-renderiza la interfaz a resolución completa cuando se deja de interactuar, produciendo una imagen nítida. Puede haber una breve pausa durante el re-renderizado.",

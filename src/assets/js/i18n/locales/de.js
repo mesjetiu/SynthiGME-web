@@ -63,6 +63,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Gehäuse (empfohlen)",
   "settings.display.vistaGeneral.plana": "Flache Panels",
   "settings.display.inclinacionPupitre": "Neigung des Pults",
+  "settings.display.porDefecto": "(Standard: {valor})",
   "settings.display.luzArmario": "Licht auf dem Schrank",
   "settings.display.sharpRasterize": "Zoom-Schärfe",
   "settings.display.sharpRasterize.description": "Beim Zoomen streckt der Browser zwischengespeicherte Texturen, die unscharf aussehen. Adaptive Rasterisierung rendert die Oberfläche nach Ende der Interaktion in voller Auflösung neu und erzeugt ein scharfes Bild. Während des Neurenderings kann es zu einer kurzen Pause kommen.",

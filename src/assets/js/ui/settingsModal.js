@@ -3052,7 +3052,7 @@ export class SettingsModal {
 
     // Inclinación del pupitre: se aplica al soltar, para no recolocar el
     // mueble en cada paso del deslizador.
-    const { min, max } = PROPORCIONES_MUEBLE.inclinacion;
+    const { min, max, porDefecto } = PROPORCIONES_MUEBLE.inclinacion;
     const inclinacionRow = document.createElement('div');
     inclinacionRow.className = 'settings-row settings-row--rango';
     inclinacionRow.hidden = sinPerspectiva();
@@ -3077,7 +3077,12 @@ export class SettingsModal {
       rango.value = String(g);
       valor.textContent = `${g}°`;
     });
-    inclinacionRow.append(this.inclinacionLabel, rango, valor);
+    // La de por defecto, siempre a la vista: de dónde sale, en
+    // module_research/mueble/estudio.md, «La inclinación ideal»
+    this.inclinacionPorDefecto = document.createElement('span');
+    this.inclinacionPorDefecto.className = 'settings-row__defecto';
+    this.inclinacionPorDefecto.textContent = t('settings.display.porDefecto', { valor: `${porDefecto}°` });
+    inclinacionRow.append(this.inclinacionLabel, rango, valor, this.inclinacionPorDefecto);
     section.appendChild(inclinacionRow);
 
     // Luz del armario frente al pupitre: se ve mientras se mueve (solo cambia un velo)
@@ -4835,6 +4840,7 @@ export class SettingsModal {
         label.textContent = t(`settings.display.vistaGeneral.${valor}`);
       }
       this.inclinacionLabel.textContent = t('settings.display.inclinacionPupitre');
+      this.inclinacionPorDefecto.textContent = t('settings.display.porDefecto', { valor: `${PROPORCIONES_MUEBLE.inclinacion.porDefecto}°` });
       if (this.modoTrabajoTitleElement) {
         this.modoTrabajoTitleElement.textContent = t('settings.display.modoTrabajo');
         this.modoTrabajoDescElement.textContent = t('settings.display.modoTrabajo.description');

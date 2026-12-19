@@ -63,6 +63,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Skříň (doporučeno)",
   "settings.display.vistaGeneral.plana": "Panely naplocho",
   "settings.display.inclinacionPupitre": "Sklon pultu",
+  "settings.display.porDefecto": "(výchozí: {valor})",
   "settings.display.luzArmario": "Světlo na skříni",
   "settings.display.sharpRasterize": "Ostrost zoomu",
   "settings.display.sharpRasterize.description": "Při zvětšování prohlížeč natahuje mezipaměťové textury, které vypadají rozmazaně. Adaptivní rasterizace překreslí rozhraní v plném rozlišení po ukončení interakce, což vytvoří ostrý obraz. Během překreslení může dojít k krátké pauze.",

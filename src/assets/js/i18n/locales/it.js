@@ -63,6 +63,7 @@ export default {
   "settings.display.vistaGeneral.mueble": "Mobile (consigliato)",
   "settings.display.vistaGeneral.plana": "Pannelli in piano",
   "settings.display.inclinacionPupitre": "Inclinazione del leggio",
+  "settings.display.porDefecto": "(predefinito: {valor})",
   "settings.display.luzArmario": "Luce sull'armadio",
   "settings.display.sharpRasterize": "Nitidezza dello zoom",
   "settings.display.sharpRasterize.description": "Durante lo zoom, il browser allunga le texture memorizzate che appaiono sfocate. La rasterizzazione adattiva ri-renderizza l'interfaccia a piena risoluzione dopo la fine dell'interazione, producendo un'immagine nitida. Potrebbe esserci una breve pausa durante il ri-rendering.",

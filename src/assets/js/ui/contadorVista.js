@@ -19,6 +19,7 @@ const CLAVE = 'synthigme-contador';
 const CLAVE_HISTORIA = 'synthigme-contador-gestos';
 const CLAVE_PLEGADO = 'synthigme-contador-plegado';
 const HISTORIA = 5;
+const VERSION = typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : 'sin compilar';
 /** El recorrido de la prueba automática: [qué, panel (null, todo), ms]. */
 export const RECORRIDO = Object.freeze([
   ['acercar al panel 3', 'panel-3', 2000],
@@ -145,7 +146,8 @@ export function iniciarContadorVista() {
   }
 
   const paraCopiar = () => {
-    const lineas = [cabecera(), tarjeta(), navigator.userAgent];
+    // Una versión nueva no entra con solo recargar: sin esto no se sabe cuál se ha probado
+    const lineas = [cabecera(), `versión ${VERSION}`, tarjeta(), navigator.userAgent];
     if (vivo) lineas.push(vivo);
     lineas.push('');
     for (const r of historia) {

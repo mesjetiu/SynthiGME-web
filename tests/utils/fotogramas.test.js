@@ -107,6 +107,11 @@ describe('Contador: parte los gestos', () => {
     ] }]);
     assert.equal(con.quien.que, 'FileReader.onload');
     assert.match(app.lineaDeLargos({ n: 45, cuales: [{ ...largo, reparto: con }] }), /fuera; lo más largo, FileReader\.onload \d+\)/);
+    assert.equal(con.sinScript, 1, '20 de JavaScript, y 19 son de los dos primeros');
+    // Esperando a la tarjeta, o recogiendo memoria: el hilo está ocupado y no es de ningún script
+    const sin = app.repartoDeLargo(largo, [{ ...e, styleAndLayoutStart: 1060, scripts: [{ startTime: 1000, duration: 8, invoker: 'FrameRequestCallback' }] }]);
+    assert.equal(sin.sinScript, 52);
+    assert.match(app.lineaDeLargos({ n: 45, cuales: [{ ...largo, reparto: sin }] }), /FrameRequestCallback 8; 52 sin script: la tarjeta o la memoria\)/);
     assert.equal(app.lineaDeLargos({ n: 45, cuales: [{ ...largo, reparto: { js: 20, pagina: 40, fuera: 40 } }, { n: 9, ms: 33.4, reparto: null }] }),
       'largos: el 1 de 45, 100 ms (20 JS, 40 estilos y pintado, 40 fuera) · el 9 de 45, 33 ms');
   });

@@ -68,9 +68,10 @@ export function cualesLargos(tiempos, ref) {
  * es pintar los trozos de la página, subirlos y la tarjeta gráfica.
  * @param {{ms: number, desde: number}} largo
  * @param {{startTime: number, duration: number, renderStart: number, styleAndLayoutStart: number}[]} entradas
- * @returns {{js: number, pagina: number, fuera: number, quien?: {que: string, ms: number}}|null} ms;
+ * @returns {{js: number, pagina: number, fuera: number, quien?: {que: string, ms: number}, sinScript?: number}|null} ms;
  *   null si el navegador no dice nada de él. `quien`: lo más largo que se ejecutó, con el
- *   nombre que le da el navegador (FileReader.onload, TimerHandler:setTimeout…)
+ *   nombre que le da el navegador (FileReader.onload, TimerHandler:setTimeout…). `sinScript`: lo
+ *   que de «js» no es de ninguno; el hilo estaba esperando a la tarjeta o recogiendo memoria
  */
 export function repartoDeLargo({ ms, desde }, entradas) {
   const hasta = desde + ms;
@@ -78,19 +79,28 @@ export function repartoDeLargo({ ms, desde }, entradas) {
   let js = 0;
   let pagina = 0;
   let quien = null;
+  let deScripts = null;
   for (const e of entradas) {
     const fin = e.startTime + e.duration;
     // Sin renderStart no llegó a pintar: todo es JavaScript
     const estilos = e.styleAndLayoutStart || fin;
     js += dentro(e.startTime, estilos);
     pagina += dentro(estilos, fin);
+    if (e.scripts) deScripts ??= 0;
     for (const s of e.scripts || []) {
       const suyo = dentro(s.startTime, s.startTime + s.duration);
+      deScripts += dentro(s.startTime, Math.min(s.startTime + s.duration, estilos));
       if (suyo > (quien?.ms || 0)) quien = { que: s.invoker || s.invokerType || '?', ms: suyo };
     }
   }
-  return js + pagina > 0 ? { js, pagina, fuera: Math.max(0, ms - js - pagina), ...(quien && { quien }) } : null;
+  return js + pagina > 0 ? {
+    js, pagina, fuera: Math.max(0, ms - js - pagina), ...(quien && { quien }),
+    ...(deScripts !== null && { sinScript: Math.max(0, js - deScripts) })
+  } : null;
 }
+
+/** Por debajo de esto (ms), lo que no es de ningún script no explica nada. */
+const SIN_SCRIPT_MIN = 20;
 
 /** Los fotogramas largos de un gesto, para copiar. */
 export function lineaDeLargos({ cuales = [], n }) {
@@ -98,7 +108,8 @@ export function lineaDeLargos({ cuales = [], n }) {
   const r = Math.round;
   return `largos: ${cuales.map(c => `el ${c.n} de ${n}, ${r(c.ms)} ms${
     c.reparto ? ` (${r(c.reparto.js)} JS, ${r(c.reparto.pagina)} estilos y pintado, ${r(c.reparto.fuera)} fuera${
-      c.reparto.quien ? `; lo más largo, ${c.reparto.quien.que.slice(0, 60)} ${r(c.reparto.quien.ms)}` : ''})` : ''}`).join(' · ')}`;
+      c.reparto.quien ? `; lo más largo, ${c.reparto.quien.que.slice(0, 60)} ${r(c.reparto.quien.ms)}` : ''}${
+      c.reparto.sinScript >= SIN_SCRIPT_MIN ? `; ${r(c.reparto.sinScript)} sin script: la tarjeta o la memoria` : ''})` : ''}`).join(' · ')}`;
 }
 
 /**

@@ -99,6 +99,14 @@ describe('Contador: parte los gestos', () => {
     // Sin pintar: todo JavaScript
     assert.deepEqual(app.repartoDeLargo(largo, [{ ...e, styleAndLayoutStart: 0 }]), { js: 60, pagina: 0, fuera: 40 });
     assert.equal(app.repartoDeLargo(largo, []), null, 'no dice nada de él: no se inventa');
+    // Quién fue: lo más largo de lo que cae dentro de ese fotograma, no de lo de antes
+    const con = app.repartoDeLargo(largo, [{ ...e, scripts: [
+      { startTime: e.startTime, duration: 5, invoker: 'DIV#viewportOuter.onpointermove' },
+      { startTime: e.startTime + 5, duration: 14, invoker: 'FileReader.onload' },
+      { startTime: largo.desde - 500, duration: 400, invoker: 'IMG.onload' }
+    ] }]);
+    assert.equal(con.quien.que, 'FileReader.onload');
+    assert.match(app.lineaDeLargos({ n: 45, cuales: [{ ...largo, reparto: con }] }), /fuera; lo más largo, FileReader\.onload \d+\)/);
     assert.equal(app.lineaDeLargos({ n: 45, cuales: [{ ...largo, reparto: { js: 20, pagina: 40, fuera: 40 } }, { n: 9, ms: 33.4, reparto: null }] }),
       'largos: el 1 de 45, 100 ms (20 JS, 40 estilos y pintado, 40 fuera) · el 9 de 45, 33 ms');
   });

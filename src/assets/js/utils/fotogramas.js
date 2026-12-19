@@ -68,21 +68,28 @@ export function cualesLargos(tiempos, ref) {
  * es pintar los trozos de la página, subirlos y la tarjeta gráfica.
  * @param {{ms: number, desde: number}} largo
  * @param {{startTime: number, duration: number, renderStart: number, styleAndLayoutStart: number}[]} entradas
- * @returns {{js: number, pagina: number, fuera: number}|null} ms; null si el navegador no dice nada de él
+ * @returns {{js: number, pagina: number, fuera: number, quien?: {que: string, ms: number}}|null} ms;
+ *   null si el navegador no dice nada de él. `quien`: lo más largo que se ejecutó, con el
+ *   nombre que le da el navegador (FileReader.onload, TimerHandler:setTimeout…)
  */
 export function repartoDeLargo({ ms, desde }, entradas) {
   const hasta = desde + ms;
   const dentro = (a, b) => Math.max(0, Math.min(b, hasta) - Math.max(a, desde));
   let js = 0;
   let pagina = 0;
+  let quien = null;
   for (const e of entradas) {
     const fin = e.startTime + e.duration;
     // Sin renderStart no llegó a pintar: todo es JavaScript
     const estilos = e.styleAndLayoutStart || fin;
     js += dentro(e.startTime, estilos);
     pagina += dentro(estilos, fin);
+    for (const s of e.scripts || []) {
+      const suyo = dentro(s.startTime, s.startTime + s.duration);
+      if (suyo > (quien?.ms || 0)) quien = { que: s.invoker || s.invokerType || '?', ms: suyo };
+    }
   }
-  return js + pagina > 0 ? { js, pagina, fuera: Math.max(0, ms - js - pagina) } : null;
+  return js + pagina > 0 ? { js, pagina, fuera: Math.max(0, ms - js - pagina), ...(quien && { quien }) } : null;
 }
 
 /** Los fotogramas largos de un gesto, para copiar. */
@@ -90,7 +97,8 @@ export function lineaDeLargos({ cuales = [], n }) {
   if (!cuales.length) return '';
   const r = Math.round;
   return `largos: ${cuales.map(c => `el ${c.n} de ${n}, ${r(c.ms)} ms${
-    c.reparto ? ` (${r(c.reparto.js)} JS, ${r(c.reparto.pagina)} estilos y pintado, ${r(c.reparto.fuera)} fuera)` : ''}`).join(' · ')}`;
+    c.reparto ? ` (${r(c.reparto.js)} JS, ${r(c.reparto.pagina)} estilos y pintado, ${r(c.reparto.fuera)} fuera${
+      c.reparto.quien ? `; lo más largo, ${c.reparto.quien.que.slice(0, 60)} ${r(c.reparto.quien.ms)}` : ''})` : ''}`).join(' · ')}`;
 }
 
 /**

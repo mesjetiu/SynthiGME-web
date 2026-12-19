@@ -47,6 +47,7 @@ import { veloDeLuz, PANELES_ARMARIO } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { crearPintorMueble } from './pintorMueble.js';
+import { getCabecerasFijas, franjasEnTextura } from './cabecerasMatriz.js';
 import { crearInstantaneas, INTERVALO_MIN_MS } from './instantaneasPaneles.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -74,6 +75,8 @@ export const VIVO_MIN_PX = 200;
 /** Píxeles de la textura de un panel por px de la web. */
 export const ESCALA_TEXTURA = 2;
 
+/** Los que llevan cabeceras fijas (ui/cabecerasMatriz.js). */
+const MATRICES = ['panel-5', 'panel-6'];
 /** Lo que se mueve solo dentro de un panel. */
 const LEVES = '.voltmeter__needle, .freq-meter-display';
 export const esCambioLeve = (m) => typeof m.target?.closest === 'function' && !!m.target.closest(LEVES);
@@ -322,11 +325,17 @@ export function iniciarVistaHibrida({
   function pintar() {
     if (!vista || !activa()) return;
     const { g } = geometriaVista();
-    pintor.pintar(escenaMueble(g, {
+    const escena = escenaMueble(g, {
       aplanado: getAplanado(),
       velo: veloDeLuz(getLuzEfectiva()),
       hay: (id) => pintor.tiene(id) && (FONDOS.includes(id) || inst.enSitio(id))
-    }), { ...vista, dpr: globalThis.devicePixelRatio || 1 });
+    });
+    // Las cabeceras fijas, también con la vista en marcha: no pueden esperar a que pare
+    if (isMueblePlano() && getCabecerasFijas()) {
+      escena.piezas = escena.piezas.flatMap(p => (MATRICES.includes(p.id)
+        ? [p, ...franjasEnTextura(p, vista).map(f => ({ ...p, ...f }))] : [p]));
+    }
+    pintor.pintar(escena, { ...vista, dpr: globalThis.devicePixelRatio || 1 });
   }
 
   function poner(id, vivo) {

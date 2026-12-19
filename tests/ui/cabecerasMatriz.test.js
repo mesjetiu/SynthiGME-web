@@ -38,7 +38,7 @@ const leer = (r) => readFileSync(path.join(RAIZ, r), 'utf8');
 
 const {
   BORDES_FONDO_MM, PANEL_PX, FONDO_MM, geometriaCabeceras, visibleEnPanel, desplazamientoCabeceras,
-  tamBoton, CabecerasMatriz, getCabecerasFijas, setCabecerasFijas, toggleCabecerasFijas,
+  tamBoton, franjasEnTextura, cabecerasEnSuSitio, CabecerasMatriz, getCabecerasFijas, setCabecerasFijas, toggleCabecerasFijas,
   iniciarCabecerasMatrices, _reiniciarCabecerasParaTests
 } = await import('../../src/assets/js/ui/cabecerasMatriz.js');
 const { LargeMatrix } = await import('../../src/assets/js/ui/largeMatrix.js');
@@ -228,6 +228,76 @@ describe('Cabeceras: las franjas en el panel', () => {
     assert.equal(c.actualizar(), true);
     assert.equal(c.tx, 0);
     assert.equal(c.ty, 0);
+  });
+});
+
+describe('Cabeceras: con la vista en movimiento (la textura del panel, ui/vistaHibrida.js)', () => {
+  const geo = geometriaCabeceras();
+  const hueco = { x: 1000, y: 500, w: 890, h: 890 };
+  const k = 890 / PANEL_PX;
+  /** La vista con la esquina de la ventana en ese punto del panel (px del panel), a esa escala en pantalla. */
+  const vistaEn = (x, y, escala = 1) => {
+    const s = escala / k;
+    return { s, x: -(hueco.x + x * k) * s, y: -(hueco.y + y * k) * s, w: 764, h: 324 };
+  };
+  const cerca = (a, b, que) => assert.ok(Math.abs(a - b) < 1e-6, `${que}: ${a} y no ${b}`);
+  const solidas = (piezas) => piezas.filter(p => p.luz === undefined);
+
+  it('las tres franjas, del trozo de la textura donde están sus rótulos al mismo sitio que en el panel vivo', () => {
+    const { tx, ty } = desplazamientoCabeceras({ left: 120, top: 200 }, geo);
+    const piezas = solidas(franjasEnTextura(hueco, vistaEn(120, 200)));
+    assert.equal(piezas.length, 3);
+    for (const [i, nombre, dx, dy] of [[0, 'izquierda', tx, 0], [1, 'arriba', 0, ty], [2, 'esquina', tx, ty]]) {
+      const [p, f] = [piezas[i], geo[nombre]];
+      for (const [a, b] of [[p.trozo.x, f.x], [p.trozo.y, f.y], [p.trozo.w, f.w], [p.trozo.h, f.h]]) cerca(a * PANEL_PX, b, `${nombre}, de dónde`);
+      cerca(p.x, hueco.x + (f.x + dx) * k, `${nombre}, x`);
+      cerca(p.y, hueco.y + (f.y + dy) * k, `${nombre}, y`);
+      cerca(p.w, f.w * k, `${nombre}, ancho`);
+      cerca(p.h, f.h * k, `${nombre}, alto`);
+    }
+  });
+
+  it('solo la que se ha salido; con el panel entero a la vista, o fuera de ella, ninguna', () => {
+    assert.equal(solidas(franjasEnTextura(hueco, vistaEn(50, -10))).length, 2, 'la de la izquierda y la esquina');
+    assert.deepEqual(franjasEnTextura(hueco, vistaEn(-10, -10)), []);
+    assert.deepEqual(franjasEnTextura(hueco, vistaEn(900, 100)), [], 'a la izquierda de la ventana');
+    assert.deepEqual(franjasEnTextura(hueco, vistaEn(100, -400)), [], 'por debajo');
+  });
+
+  it('con su sombra, como paradas: negro que se aclara al alejarse', () => {
+    const sombras = franjasEnTextura(hueco, vistaEn(-10, 200)).filter(p => p.luz === 0);
+    assert.ok(sombras.length > 4);
+    const deLaFranja = sombras.filter(p => Math.abs(p.w - geo.arriba.w * k) < 1e-6);
+    assert.ok(deLaFranja.every((p, i) => p.alfa > 0 && p.alfa < 0.35 && (!i || p.alfa < deLaFranja[i - 1].alfa)));
+    cerca(deLaFranja[0].y, hueco.y + (200 + geo.arriba.h) * k, 'empieza donde acaba la franja');
+  });
+
+  it('muy ampliado, el botón al tamaño que tiene vivo, y sin rastro del de la textura', () => {
+    const piezas = solidas(franjasEnTextura(hueco, vistaEn(120, 200, 2.8)));
+    assert.equal(piezas.length, 5);
+    const [tapa, boton] = piezas.slice(3);
+    cerca(boton.w / k, tamBoton(2.8), 'lado');
+    cerca((boton.x - hueco.x) / k, 120 + 0.3 * tamBoton(2.8), 'sitio');
+    cerca(boton.trozo.w * PANEL_PX, 22, 'de la textura, el grande');
+    const grande = { x: hueco.x + (120 + 6.6) * k, w: 22 * k };
+    assert.ok(tapa.x < grande.x && tapa.x + tapa.w > grande.x + grande.w, 'lo tapa entero, con sus bordes');
+  });
+
+  it('en la foto van en su sitio aunque al hacerla estuvieran corridas; el panel no se toca', () => {
+    document.body.innerHTML = '<div id="panel-5" class="panel"></div>';
+    const panel = document.getElementById('panel-5');
+    const c = new CabecerasMatriz({ panel, matriz: { celdaEnPanel: () => ({ x: 100, y: 90, w: 9, h: 10 }) }, urlFondo: './fondo.svg' });
+    c.setFijas(true);
+    c.colocar(30, 200);
+    c.colocarBoton(30, 200);
+    c.iluminar({ r: 1, c: 1 });
+    const clon = panel.cloneNode(true);
+    cabecerasEnSuSitio(clon);
+    assert.deepEqual([...clon.querySelectorAll('.matriz-cabecera, .matriz-cabeceras__boton')].map(e => e.style.transform), ['', '', '', '']);
+    assert.equal(clon.querySelector('.is-despegada, .is-iluminada'), null);
+    assert.ok(clon.querySelector('.is-fijas'), 'el botón, como está');
+    assert.equal(clon.querySelector('.matriz-cabeceras').style.getPropertyValue('--matriz-cabeceras-boton'), '22px');
+    assert.equal(c.franjas.izquierda.franja.style.transform, 'translate(30px, 0)');
   });
 });
 

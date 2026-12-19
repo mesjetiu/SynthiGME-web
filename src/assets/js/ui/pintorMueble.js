@@ -20,6 +20,7 @@ uniform float uCos;     // cos(a); 1 para lo que va de frente
 uniform float uSenP;    // sen(a) / P; 0 para lo que va de frente
 uniform vec3 uVista;    // x, y (px CSS) y escala
 uniform vec2 uTam;      // la ventana, en px CSS
+uniform vec4 uTrozo;    // qué trozo de su textura: x, y, ancho y alto, de 0 a 1
 varying vec2 vUV;
 void main() {
   vec2 r = uCaja.xy + aEsquina * uCaja.zw - uOrigen;
@@ -27,7 +28,7 @@ void main() {
   vec2 m = vec2(r.x, r.y * uCos) + uOrigen * w;
   vec2 p = (uVista.xy * w + uVista.z * m) * 2.0 / uTam - vec2(w);
   gl_Position = vec4(p.x, -p.y, 0.0, w);
-  vUV = aEsquina;
+  vUV = uTrozo.xy + aEsquina * uTrozo.zw;
 }`;
 
 const FRAGMENTOS = `
@@ -44,7 +45,8 @@ void main() {
   gl_FragColor = vec4(c.rgb * uLuzAlfa.x, c.a) * uLuzAlfa.y;
 }`;
 
-const UNIFORMES = ['uCaja', 'uOrigen', 'uCos', 'uSenP', 'uVista', 'uTam', 'uTex', 'uLuzAlfa'];
+const UNIFORMES = ['uCaja', 'uOrigen', 'uCos', 'uSenP', 'uVista', 'uTam', 'uTrozo', 'uTex', 'uLuzAlfa'];
+const ENTERA = { x: 0, y: 0, w: 1, h: 1 };
 const potenciaDeDos = (n) => (n & (n - 1)) === 0;
 
 function compilar(gl, tipo, fuente) {
@@ -223,6 +225,7 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       gl.uniform3f(u.uVista, vista.x, vista.y, vista.s);
       gl.uniform2f(u.uTam, vista.w, vista.h);
       let plano = null;
+      let trozo = null;
       for (const p of escena.piezas) {
         const de = texturas.get(p.id);
         if (!de) continue;
@@ -230,6 +233,11 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
           plano = p.pupitre;
           gl.uniform1f(u.uCos, plano ? escena.cos : 1);
           gl.uniform1f(u.uSenP, plano ? escena.senP : 0);
+        }
+        const suyo = p.trozo || ENTERA;
+        if (suyo !== trozo) {
+          trozo = suyo;
+          gl.uniform4f(u.uTrozo, trozo.x, trozo.y, trozo.w, trozo.h);
         }
         gl.uniform4f(u.uCaja, p.x, p.y, p.w, p.h);
         gl.uniform2f(u.uLuzAlfa, p.luz, p.alfa);

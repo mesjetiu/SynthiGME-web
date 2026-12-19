@@ -48,6 +48,20 @@ describe('Pintor del mueble: lo que le pregunta a la tarjeta', () => {
     assert.deepEqual(lienzo.llamadas.filter(l => /^get|^read|^finish|^check/.test(l)), []);
   });
 
+  it('una pieza puede ser un trozo de su textura; la siguiente, entera otra vez', () => {
+    const lienzo = lienzoFalso();
+    const puestos = [];
+    const gl = lienzo.getContext();
+    lienzo.getContext = () => new Proxy(gl, { get: (t, k) => (k === 'getUniformLocation' ? (_, n) => n
+      : k === 'uniform4f' ? (...a) => { puestos.push(a); } : t[k]) });
+    const pintor = crearPintorMueble(lienzo);
+    pintor.subir('panel-5', { width: 1520, height: 1520 });
+    const p = { id: 'panel-5', pupitre: false, x: 0, y: 0, w: 10, h: 10, luz: 1, alfa: 1 };
+    const trozo = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 };
+    pintor.pintar({ origen: { x: 0, y: 0 }, cos: 1, senP: 0, piezas: [p, { ...p, trozo }, p] }, { s: 1, x: 0, y: 0, w: 764, h: 324, dpr: 1 });
+    assert.deepEqual(puestos.filter(a => a[0] === 'uTrozo').map(a => a.slice(1)), [[0, 0, 1, 1], [0.1, 0.2, 0.3, 0.4], [0, 0, 1, 1]]);
+  });
+
   it('la marca en su cola: no espera a nada, y dice que sí cuando la ha pasado (y sin contexto)', () => {
     const lienzo = lienzoFalso();
     const pintor = crearPintorMueble(lienzo);

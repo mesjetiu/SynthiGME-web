@@ -48,6 +48,8 @@ before(async () => {
 const IDS = ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'];
 const W = 764;
 const H = 268;
+/** Por panel, lo que salió en su última foto entera. */
+const fotografiado = new Map();
 let outer, inner, gordo, pintados, pintor, avisos, hibrida, marcas = 0;
 
 /** Un pintor que apunta lo que se le pide, y con el que se puede perder el contexto. */
@@ -63,7 +65,7 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
     /** La tarjeta, ocupada hasta que la prueba diga */
     ocupada: false,
     marcar() { marcas++; return () => !pintor.ocupada; },
-    pintar(escena, vista) { pintados.push({ ids: escena.piezas.map(p => p.id), vista }); },
+    pintar(escena, vista) { pintados.push({ ids: escena.piezas.map(p => p.id), piezas: escena.piezas, vista }); },
     destruir() {},
     perder() { this.perdido = true; texturas.clear(); alPerder(); },
     recuperar() { this.perdido = false; alRecuperar(); }
@@ -95,8 +97,11 @@ function montar({ lento = 0, porPasos = false, leveMs, trozo = null } = {}) {
     crearPintor: pintorFalso, leveMs,
     cargarFondo: async () => ({}),
     fotografo: {
-      async fotografiar(panel, escala, { esperar }) {
+      async fotografiar(panel, escala, { esperar, limpiar }) {
         mio.push(`foto ${panel.id}`);
+        const clon = panel.cloneNode(true);
+        limpiar(clon);
+        fotografiado.set(panel.id, clon);
         if (lento) {
           await espera(lento);
           if (porPasos) { await esperar(); mio.push(`paso ${panel.id}`); await espera(lento); }
@@ -601,6 +606,53 @@ describe('Vista híbrida', () => {
       }
       assert.equal(suyo().filter(q => q === TROZO).length, 3);
       assert.equal(suyo().filter(q => q === 'textura panel-3').length, 4, 'y siempre acaba al día');
+    });
+  });
+
+  describe('las cabeceras fijas de las matrices (ui/cabecerasMatriz.js)', () => {
+    let cabeceras;
+    before(async () => { cabeceras = await import('../../src/assets/js/ui/cabecerasMatriz.js'); });
+    // El dedo, levantado también si la prueba falla: con él puesto no para nunca
+    afterEach(() => { puntero('pointerup'); cabeceras.setCabecerasFijas(false); });
+    const trozos = (id) => pintados.at(-1).piezas.filter(p => p.id === id && p.trozo);
+    /** Plano, con la esquina del panel fuera de la ventana. */
+    const ampliada = () => { estadoMueble.setAplanado(1); return cercaDe('panel-5', 2000); };
+
+    it('con la vista en marcha se ven, pegadas al borde; sin el modo, no', async () => {
+      cabeceras.setCabecerasFijas(true);
+      puntero('pointerdown');
+      await mover(ampliada());
+      assert.ok(hibrida.enMovimiento());
+      assert.ok(con('en-lienzo').concat(con('en-pausa')).includes('panel-5'), 'lo que se ve es el lienzo');
+      const esquina = trozos('panel-5').find(p => p.trozo.x === 0 && p.trozo.y === 0);
+      const { vista } = pintados.at(-1);
+      assert.ok(Math.abs(vista.x + esquina.x * vista.s) < 0.01 && Math.abs(vista.y + esquina.y * vista.s) < 0.01, 'en la esquina de la ventana');
+      const { ids } = pintados.at(-1);
+      assert.ok(ids.lastIndexOf('panel-5') < ids.indexOf('panel-6') || ids.indexOf('panel-5') > ids.lastIndexOf('panel-6'), 'justo después de su panel');
+      assert.deepEqual(trozos('panel-3'), [], 'solo las matrices');
+      cabeceras.setCabecerasFijas(false);
+      await mover({ ...ampliada(), y: ampliada().y - 30 });
+      assert.deepEqual(trozos('panel-5'), []);
+    });
+
+    it('en perspectiva, no: ahí se ve el panel entero', async () => {
+      cabeceras.setCabecerasFijas(true);
+      const vista = ampliada();
+      estadoMueble.setAplanado(0);
+      await mover(vista);
+      assert.deepEqual(trozos('panel-5'), []);
+    });
+
+    it('una foto hecha estando ampliado no se las lleva pegadas donde estaban', async () => {
+      const host = document.createElement('div');
+      host.className = 'matriz-cabeceras is-fijas';
+      host.innerHTML = '<div class="matriz-cabecera is-despegada" style="transform: translate(30px, 0)"></div>';
+      document.getElementById('panel-5').append(host);
+      document.querySelector('#panel-5 .mando').setAttribute('data-valor', '5');
+      await hasta(() => fotografiado.get('panel-5')?.querySelector('.matriz-cabecera'), 'la foto del panel 5');
+      const franja = fotografiado.get('panel-5').querySelector('.matriz-cabecera');
+      assert.equal(franja.style.transform, '');
+      assert.ok(!franja.classList.contains('is-despegada'));
     });
   });
 

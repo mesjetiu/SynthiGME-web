@@ -153,5 +153,13 @@ describe('armarioLienzo', () => {
     await espera(600);
     assert.deepEqual(fotos, []);
     assert.equal(esDeLaVista({ type: 'attributes', target: document.querySelector('#panel-1 .mando') }), false);
+    // Poner o quitar el modo sí se ve
+    const boton = document.createElement('button');
+    boton.className = 'matriz-cabeceras__boton';
+    const host = document.createElement('div');
+    host.className = 'matriz-cabeceras';
+    host.append(boton);
+    assert.equal(esDeLaVista({ type: 'attributes', attributeName: 'style', target: boton }), true);
+    assert.equal(esDeLaVista({ type: 'attributes', attributeName: 'aria-pressed', target: boton }), false);
   });
 });

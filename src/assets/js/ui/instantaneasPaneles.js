@@ -24,6 +24,7 @@
 import { crearFotografo } from '../utils/instantaneaPanel.js';
 import { esSoloResaltado, quitarResaltado } from './pupitreHalo.js';
 import { esPinDePaso } from './largeMatrix.js';
+import { cabecerasEnSuSitio } from './cabecerasMatriz.js';
 import { destaparPanel, esSoloRecorte } from '../utils/bandasPanel.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -59,12 +60,13 @@ export function esSinCambio(m) {
  * ¿Es un cambio que solo sigue a la vista y no al estado del panel? Las
  * cabeceras fijas de las matrices (ui/cabecerasMatriz.js) se mueven con cada
  * paso del zoom; con todo a la vista vuelven a su sitio, que es el de la
- * instantánea. Sin esto, cada ampliación rehacía las de las dos matrices. Y
- * la tapa de mirar sin manejar, que lleva la luz del armario.
+ * instantánea. Sin esto, cada ampliación rehacía las de las dos matrices.
+ * Poner o quitar el modo sí cuenta: se ve en su botón (aria-pressed). Y la
+ * tapa de mirar sin manejar, que lleva la luz del armario.
  * @param {MutationRecord} m
  */
 export function esDeLaVista(m) {
-  return m.type === 'attributes' && typeof m.target?.closest === 'function'
+  return m.type === 'attributes' && m.attributeName !== 'aria-pressed' && typeof m.target?.closest === 'function'
     && !!m.target.closest('.matriz-cabeceras, .panel-solo-mirar');
 }
 
@@ -123,6 +125,7 @@ function alPanel(r, ancho, alto) {
 function limpiarClon(clon) {
   quitarResaltado(clon);
   destaparPanel(clon);
+  cabecerasEnSuSitio(clon);
   for (const el of clon.querySelectorAll(CLASES_DE_PASO.map(c => `.${c}`).join())) el.classList.remove(...CLASES_DE_PASO);
 }
 

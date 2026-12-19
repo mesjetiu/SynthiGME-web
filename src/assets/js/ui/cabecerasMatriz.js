@@ -99,6 +99,69 @@ export function desplazamientoCabeceras(visible, geo) {
   return { tx: sujetar(visible.left, geo.maxX), ty: sujetar(visible.top, geo.maxY) };
 }
 
+/**
+ * Las franjas de una matriz cuando no se ve su panel sino su textura (la vista en movimiento,
+ * ui/vistaHibrida.js): qué trozo de la textura va en qué sitio. Los rótulos ya están en ella, y en
+ * su sitio (cabecerasEnSuSitio), así que basta con volver a dibujar esos trozos donde toca.
+ * @param {{x:number, y:number, w:number, h:number}} panel dónde está el panel (px del mueble)
+ * @param {{s:number, x:number, y:number, w:number, h:number}} vista escala, desplazamiento y ventana (px CSS)
+ * @returns {{x:number, y:number, w:number, h:number, trozo:{x:number, y:number, w:number, h:number}, luz?:number, alfa?:number}[]}
+ *   por orden de pintado, en px del mueble; los trozos, de 0 a 1 de la textura. Las sombras, sin luz
+ */
+export function franjasEnTextura(panel, vista, geo = GEO) {
+  const caja = { left: vista.x + panel.x * vista.s, top: vista.y + panel.y * vista.s, width: panel.w * vista.s };
+  if (caja.left >= vista.w || caja.top >= vista.h || caja.left + caja.width <= 0 || caja.top + panel.h * vista.s <= 0) return [];
+  const visible = visibleEnPanel(caja, { left: 0, top: 0 });
+  const { tx, ty } = desplazamientoCabeceras(visible, geo);
+  const k = panel.w / PANEL_PX;
+  const poner = (de, a) => ({
+    x: panel.x + a.x * k, y: panel.y + a.y * k, w: a.w * k, h: a.h * k,
+    trozo: { x: de.x / PANEL_PX, y: de.y / PANEL_PX, w: de.w / PANEL_PX, h: de.h / PANEL_PX }
+  });
+  const correr = (f, dx, dy) => poner(f, { ...f, x: f.x + dx, y: f.y + dy });
+  const piezas = [];
+  /** La sombra que las separa de los pines: negro, en tiras que se van aclarando. */
+  const sombra = ({ corrida, sigma, fuerza }, f, dx, dy, lados) => {
+    const paso = sigma / 4;
+    for (let d = 0; d < corrida + 2 * sigma; d += paso) {
+      const alfa = fuerza / (1 + Math.exp(1.7 * (d + paso / 2 - corrida) / sigma));
+      const [x, y] = [f.x + dx, f.y + dy];
+      if (lados.derecha) piezas.push({ ...poner(ESQUINA_LISA, { x: x + f.w + d, y, w: paso, h: f.h }), luz: 0, alfa });
+      if (lados.abajo) piezas.push({ ...poner(ESQUINA_LISA, { x, y: y + f.h + d, w: f.w, h: paso }), luz: 0, alfa });
+    }
+  };
+  if (tx) { piezas.push(correr(geo.izquierda, tx, 0)); sombra(SOMBRA_FRANJA, geo.izquierda, tx, 0, { derecha: true }); }
+  if (ty) { piezas.push(correr(geo.arriba, 0, ty)); sombra(SOMBRA_FRANJA, geo.arriba, 0, ty, { abajo: true }); }
+  if (tx || ty) { piezas.push(correr(geo.esquina, tx, ty)); sombra(SOMBRA_ESQUINA, geo.esquina, tx, ty, { derecha: true, abajo: true }); }
+  // En la textura el botón tiene su tamaño mayor; muy ampliado es más pequeño: se tapa con un
+  // trozo liso de la esquina y se pone del suyo
+  const lado = tamBoton(visible?.escala);
+  if (piezas.length && lado < BOTON_MAX_PX) {
+    const boton = (l) => ({ x: tx + l * BOTON_BORDE, y: ty + l * BOTON_BORDE, w: l, h: l });
+    const tapa = boton(BOTON_MAX_PX);
+    piezas.push(poner(ESQUINA_LISA, { x: tapa.x - 1, y: tapa.y - 1, w: tapa.w + 2, h: tapa.h + 2 }));
+    piezas.push(poner({ ...tapa, x: tapa.x - tx, y: tapa.y - ty }, boton(lado)));
+  }
+  return piezas;
+}
+
+/**
+ * En la foto de un panel, las franjas y el botón van en su sitio, esté como esté la vista al
+ * hacerla: lo que siguen es a la vista, no al estado del panel. Si no, se quedaban pegadas en la
+ * textura donde estuvieran en ese momento.
+ * @param {HTMLElement} clon la copia del panel que se va a fotografiar
+ */
+export function cabecerasEnSuSitio(clon) {
+  for (const host of clon.querySelectorAll('.matriz-cabeceras')) {
+    host.classList.remove('is-iluminada');
+    host.style.setProperty('--matriz-cabeceras-boton', `${BOTON_MAX_PX}px`);
+    for (const el of host.querySelectorAll('.matriz-cabecera, .matriz-cabeceras__boton')) {
+      el.style.transform = '';
+      el.classList.remove('is-despegada');
+    }
+  }
+}
+
 /** Intersección de dos cajas de pantalla (o la primera, si falta la segunda). */
 function cortar(a, b) {
   if (!b) return a;
@@ -112,10 +175,20 @@ function cortar(a, b) {
 
 const NOMBRES = ['izquierda', 'arriba', 'esquina'];
 
+/** El botón: su lado mayor (px del panel) y, en lados, lo que se separa de la esquina (main.css). */
+const BOTON_MAX_PX = 22;
+const BOTON_BORDE = 0.3;
+/** Un trozo de la esquina sin nada escrito, en los dos fondos (px del panel). */
+const ESQUINA_LISA = { x: 8, y: 62, w: 16, h: 16 };
+/** Las sombras de main.css (.is-despegada y la esquina): corrida, media del desenfoque y opacidad. */
+const SOMBRA_FRANJA = { corrida: 2, sigma: 2, fuerza: 0.35 };
+const SOMBRA_ESQUINA = { corrida: 1, sigma: 1.5, fuerza: 0.25 };
+const GEO = geometriaCabeceras();
+
 /** Lado del botón del modo en px del panel, para que mida unos 28 px en pantalla. */
 export function tamBoton(escala) {
   if (!(escala > 0)) return 14;
-  return Math.round(Math.min(22, Math.max(8, 28 / escala)) * 4) / 4;
+  return Math.round(Math.min(BOTON_MAX_PX, Math.max(8, 28 / escala)) * 4) / 4;
 }
 
 /**

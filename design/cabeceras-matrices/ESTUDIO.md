@@ -80,6 +80,28 @@ siempre visibles». Hecho el mismo día. Código: `src/assets/js/ui/cabecerasMat
 
 13-dic-2026, en su PC (Firefox), sobre 4cc1dab2: «Funciona perfectamente».
 
+## Con la vista en movimiento (19-dic-2026)
+
+Carlos, en la tablet: al arrastrar por los paneles 5 y 6 las cabeceras no se ven hasta que se suelta, y a
+veces una columna de rótulos se queda pegada donde no toca, aunque se quite el modo.
+
+Los dos fallos venían de la vista híbrida (`ui/vistaHibrida.js`): mientras el dedo se mueve no se ve el
+panel sino su textura.
+
+- **Pegadas**: si la foto del panel se hacía estando ampliado (al poner un pin, por ejemplo), las franjas
+  salían en ella corridas. Y como su movimiento no cuenta como cambio del panel, ahí se quedaban, también
+  sin el modo. Ahora en la foto van siempre en su sitio (`cabecerasEnSuSitio`), y poner o quitar el modo
+  sí la rehace.
+- **Sin verse**: en la textura están en su sitio, o sea, fuera de la pantalla. Ahora el lienzo vuelve a
+  dibujar esos tres trozos de la textura pegados al borde (`franjasEnTextura`), con su sombra y su botón.
+  Es un rectángulo más por trozo: no se sube ni se rehace nada.
+
+`probar_arrastre.mjs` (táctil, 1280×800) compara lo que se ve con el dedo puesto y al soltar, en las dos
+matrices: con el modo, tras un cambio estando ampliado y con el modo quitado. A ×5, antes cambiaba un 23 %
+de la imagen; ahora, entre un 0 y un 0,4 %.
+
+Sin el modo, el botón sigue sin verse mientras se arrastra: aparece al soltar.
+
 ## Lo que queda
 
 - ✅ **Vista general en perspectiva** (el modo zoom, desde 5786bdc0, pone el

@@ -28,6 +28,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Corregido
 - **Modo zoom, arrastres seguidos**: al arrastrar la vista poco después de soltarla, el primer movimiento tardaba, porque la tarjeta gráfica aún estaba repintando los paneles. Al desplazar ya no se tira lo pintado, así que no hay nada que repintar. El contador (`?contador=1`) dice además en qué fotograma cae el peor y cuánto tarda la vista en salir detrás del dedo, y ya no para la página él mismo.
+- **Modo zoom, zooms seguidos**: un zoom que empieza poco después de otro responde al momento. Antes podía esperar casi medio segundo, porque la tarjeta gráfica estaba repintando los paneles al tamaño nuevo. Ahora lo nítido llega algo después (un segundo, más o menos), por bandas cortas, y si se toca un mando, en el acto. Los mandos responden también mientras el panel aún no está nítido. El contador (`?contador=1`) dice además cuánto tarda la vista en salir con dos dedos y en cuántas tandas llegó lo nítido.
+- **Matrices, más baratas de pintar**: los 1.400 rótulos y números del fondo de cada una van en un solo trazado en vez de letra a letra. Se ven igual, y la tarjeta gráfica tarda menos de la mitad.
 - **Modo zoom en modo rendimiento**: arrastrar la vista desde un mando ya no da un tirón al empezar. Al posar el dedo se repintaba la vista entera.
 - **Arrastrar desde un pin ya no abre su menú de colores** si la página va a tirones: la pulsación larga espera a saber si el dedo se ha movido. Lo mismo con el menú del panel.
 - **Interruptores del secuenciador**: vuelven a cambiar de estado al tocarlos.

@@ -1464,15 +1464,70 @@ design/zoom-general/medir_arrastre.mjs 1 4` (medianas; cifras exageradas, sin ta
 - «Al parar: 1 panel vivo en 17 ms» no lo cuenta: mide el hilo principal, no la tarjeta.
 - **No es del arreglo del `will-change`:** con la navegación de antes sale igual (667 ms el peor).
 
-### Por dónde seguir (sin hacer)
-
 **Decidido por Carlos (19-dic-2026):** vale que el panel tarde un poco más en verse nítido tras un
 zoom, a cambio de que el siguiente responda al momento.
 
-1. **No enseñar lo vivo entre zoom y zoom.** Parado, el lienzo ya enseña el panel y el panel
-   escondido sigue recibiendo el toque: lo único que se pierde es nitidez un rato. Medir
-   cuánta espera hace falta tras un cambio de escala. Solo con esto el tirón se aleja, no se quita.
-2. **Trozos más cortos:** de uno en uno, sin mandar el siguiente hasta que la tarjeta acabe el
-   anterior, y parando si se posa un dedo. En el móvil fue un solo panel: hay que partirlo.
-3. **Que pintar un panel cueste menos:** ver qué capa se lleva el tiempo (fondo, serigrafía,
-   matrices); una instantánea a la escala nueva puede salir más barata.
+## Quinta vuelta (19-dic-2026): zooms seguidos, el arreglo
+
+Falta el veredicto del móvil.
+
+### Lo que salió al medir
+
+- **En las matrices, casi todo eran los rótulos.** Los fondos de los paneles 5 y 6 llevaban 1.424 y
+  1.434 letras, cada una un `<use>`: otros tantos dibujos para la tarjeta. Juntas en un solo
+  trazado, el panel 5 entero pasa de unos 450 ms a unos 135, con un suelo de unos 80 en esta máquina. Lo hace
+  `scripts/tools/juntar-letras.mjs` al optimizar; el dibujo fuente no cambia.
+- **Los otros paneles no tienen un culpable único.** Los que más pesan son los trazos del fondo (2 y
+  4) y las 15 máscaras de los títulos del 3: sin ellas, su fondo pasa de unos 280 ms a unos 150. Sin tocar.
+- **Un panel escondido no oía el toque en sus mandos:** con `content-visibility: hidden` el toque
+  se queda en el panel. Alargar la espera sin más los habría dejado sordos más tiempo.
+- **Partir por capas no sirve:** la tarjeta pinta por azulejos, y añadir una pieza a uno es volver a
+  pintar todo lo que tiene debajo. Hay que partir por zonas.
+- **Taparlo con algo opaco e irlo destapando, tampoco:** Chrome pinta por detrás, todo junto, lo
+  que está tapado, y el tirón salió peor (hasta 1,4 s). Lo que no debe pintarse hay que recortarlo
+  dentro del propio panel.
+
+### Lo hecho
+
+1. Al parar tras un zoom, los paneles que se ven quedan «preparados»: en su sitio, sin pintar y
+   recibiendo los toques. Se ve el lienzo.
+2. A los 0,7 s sin tocar nada (`NITIDO_MS`), el lienzo se pone encima, de telón, y debajo se
+   descubren los paneles por bandas de un cuarto de ventana (`utils/bandasPanel.js`). Otra banda no
+   se manda hasta que la tarjeta ha pasado una marca (`fenceSync`, en `ui/pintorMueble.js`); si va
+   holgada, de dos en dos, y al revés. Al acabar lo que se ve, se quita el telón, y el resto del
+   panel sigue igual por detrás.
+3. Un dedo posado lo para. Otro zoom quita el telón en el acto. Un toque, o un cambio en el panel, lo
+   enseña ya.
+4. Al desplazar no cambia nada: lo ya pintado se guarda y vuelve a la vez.
+
+Mientras el telón está puesto (unas décimas), lo que aún está recortado no recibe el toque.
+
+### Medido (`medir_arrastre.mjs`, `TARJETA=1`; peor fotograma, mediana / máximo, ms)
+
+| Pausa tras el zoom | ×2, antes | ×2, ahora | ×5 a @3, antes | ×5 a @3, ahora |
+|---|---|---|---|---|
+| 0,3 s | 483 / 533 | 17 / 17 | 433 / 433 | 17 / 17 |
+| 0,45 s | – | – | 300 / 417 | 17 / 17 |
+| 0,6 s | 467 / 500 | 17 / 17 | 17 / 133 | 17 / 17 |
+| 0,9 s | 450 / 533 | 17 / 17 | 17 / 100 | 17 / 33 |
+| 1,5 s | 67 / 67 | 17 / 183 | 17 / 17 | 17 / 133 |
+
+- En modo calidad, a ×2, entre 0,3 y 0,6 s: de 333-483 a 17-83.
+- Lo nítido, con un panel a ×5, llega unos 0,75 s después de dar la vista por parada (casi 1 s tras
+  soltar). La imagen final es la misma que antes.
+- El arrastre, igual que antes (dos pasadas de cada, a solas). Con pausas de 0,3-0,45 s sigue saliendo en las dos versiones un
+  fotograma suelto de unos 400 ms: es el «sin explicar» del tirón del arranque.
+
+Con una espera de 0,35 s en vez de 0,7 también va bien a ×5, pero a ×2 queda algún fotograma
+suelto de 217-267 ms.
+
+### Queda
+
+- El móvil. «Copiar» dice ahora cuánto tarda la vista en salir **con dos dedos** y, en «al parar»,
+  en cuántas tandas llegó lo nítido y la mayor: si alguna pasa de 100 ms, las bandas aún son gordas.
+- **Objetivo de Carlos (19-dic-2026): aligerar todo lo posible con la máxima calidad, sin prisa, y
+  su móvil también en modo calidad.** Lo siguiente, por este orden: abaratar los fondos 2, 3 y 4 (lo
+  de arriba); el fotograma suelto del arrastre; y qué cuesta de más el modo calidad.
+- **¿Reescribir?** Carlos lo ofrece si conviene. Por ahora no: cada tirón ha tenido una causa
+  concreta y un arreglo pequeño. Reescribir sería dibujar también los mandos en WebGL, y rehacer toques, cartelitos,
+  menús y accesibilidad. Solo se plantearía si el móvil sigue a tirones con lo anterior hecho.

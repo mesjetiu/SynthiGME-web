@@ -917,7 +917,9 @@ function dismissPipTransientUi() {
  * @returns {{width: number, height: number, scale: number}}
  */
 function getInitialPipDimensions() {
-  const mainMinScale = window.__synthNavState?.getMinScale?.() || 0.4;
+  // La del encaje, no la mínima: en la vista de mueble se puede alejar más, hasta ver el pie
+  const nav = window.__synthNavState;
+  const mainMinScale = nav?.escalaDeAjuste?.() || nav?.getMinScale?.() || 0.4;
   const panelSize = 760; // Tamaño estándar de los paneles
   
   // Tamaño del panel a zoom mínimo del canvas

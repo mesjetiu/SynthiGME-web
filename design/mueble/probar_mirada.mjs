@@ -82,7 +82,7 @@ const estado = (page) => page.evaluate((ids) => {
     piezas: !inner.classList.contains('solo-lienzo'),
     perspectiva: document.body.classList.contains('mueble-en-perspectiva'),
     imagen: document.body.classList.contains('mueble-en-imagen'),
-    veces: window.__synthNavState.scale / window.__synthNavState.getMinScale(),
+    veces: window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste(),
     v: window.__synthVistaHibrida?.estado()
   };
 }, IDS);
@@ -173,7 +173,10 @@ const cajas = (page) => page.evaluate(async () => {
   });
   await espera(2000); await quieta(page);
   await page.evaluate(() => document.getElementById('prueba-mirada').remove());
-  await gesto(cdp, pellizco(300, 160, 560), pellizco(560, 160, 100), { pasos: 40 });
+  // Hasta poco menos que la vista de abrir: más lejos (ya se puede, hasta ver el pie) el margen
+  // para moverlo se cierra y el mueble acaba centrado, que aquí no es lo que se mira
+  const cerca = (await estado(page)).veces;
+  await gesto(cdp, pellizco(300, 160, 560), pellizco(560, 160, 560 * 0.92 / cerca), { pasos: 40 });
   await espera(700);
   const e = await estado(page);
   c = await cajas(page);

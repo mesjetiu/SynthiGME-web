@@ -298,9 +298,9 @@ export function initViewportNavigation({ outer, inner } = {}) {
   let maxScale = 6.0;
   const VIEWPORT_MARGIN = 0.95;
   
-  // Lo que se encaja es el mueble entero con su perspectiva (metrics.fit*): en el modo
+  // Lo que se encaja es el mueble con su perspectiva y sin el pie (metrics.fit*): en el modo
   // zoom, al alejarlo todo, el mueble vuelve a ella, aunque ampliado vaya plano y más alto.
-  function getMinScale() {
+  function escalaDeAjuste() {
     const fw = metrics.fitWidth || metrics.contentWidth;
     const fh = metrics.fitHeight || metrics.contentHeight;
     if (!metrics.outerWidth || !metrics.outerHeight || !fw || !fh) return 0.1;
@@ -309,10 +309,22 @@ export function initViewportNavigation({ outer, inner } = {}) {
     return Math.min(scaleX, scaleY);
   }
 
-  /** La escala con la que queda el mueble entero a la vista (la del encaje, ya ajustada a la rejilla). */
+  /**
+   * Lo más que se aleja. No es la del encaje: el mueble sigue hasta el suelo (metrics.entero*), y
+   * su pie, que no cuenta para encajarlo, se ve al bajar o al alejar más, hasta que cabe también.
+   */
+  function getMinScale() {
+    const encaje = escalaDeAjuste();
+    const ew = metrics.enteroWidth || metrics.fitWidth || metrics.contentWidth;
+    const eh = metrics.enteroHeight || metrics.fitHeight || metrics.contentHeight;
+    if (!metrics.outerWidth || !metrics.outerHeight || !ew || !eh) return encaje;
+    return Math.min(encaje, (metrics.outerWidth * VIEWPORT_MARGIN) / ew, (metrics.outerHeight * VIEWPORT_MARGIN) / eh);
+  }
+
+  /** La escala con la que queda el mueble a la vista (la del encaje, ya ajustada a la rejilla). */
   function escalaDeEncaje() {
-    const minScale = getMinScale();
-    return Math.max(minScale, snapScale(minScale));
+    const encaje = escalaDeAjuste();
+    return Math.max(encaje, snapScale(encaje));
   }
 
   /**
@@ -389,12 +401,13 @@ export function initViewportNavigation({ outer, inner } = {}) {
       offsetY = corregido.y;
     }
     metrics.contentWidth = despues.anchoTotal;
-    metrics.contentHeight = despues.altoTotal;
+    metrics.contentHeight = despues.altoConPie;
     avanzarAplanado(t);
   }
 
   window.__synthNavState = {
     get scale() { return scale; },
+    escalaDeAjuste,
     escalaDeEncaje,
     getMinScale
   };
@@ -580,14 +593,16 @@ export function initViewportNavigation({ outer, inner } = {}) {
   })();
 
   function computeContentSizeFromPanels() {
-    // Vista de mueble: lo que ocupa el mueble proyectado (con el pupitre inclinado); y lo
-    // que se encaja, el mueble con su perspectiva (en el modo zoom, sin aplanar)
+    // Vista de mueble: lo que ocupa el mueble proyectado (con el pupitre inclinado) hasta el
+    // suelo, que es por donde se puede ir; lo que se encaja, el mueble con su perspectiva (en el
+    // modo zoom, sin aplanar) y sin el pie; y entero, con él: lo más que se aleja
     if (isVistaMueble()) {
       const mueble = geometriaVista().g;
       const encaje = isModoZoom() ? geometriaVista({ aplanado: 0 }).g : mueble;
       return {
-        width: mueble.anchoTotal, height: mueble.altoTotal,
-        fitWidth: encaje.anchoTotal, fitHeight: encaje.altoTotal
+        width: mueble.anchoTotal, height: mueble.altoConPie,
+        fitWidth: encaje.anchoTotal, fitHeight: encaje.altoTotal,
+        enteroWidth: encaje.anchoTotal, enteroHeight: encaje.altoConPie
       };
     }
     const panels = inner.querySelectorAll('.panel');
@@ -621,6 +636,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
     metrics.contentHeight = content.height;
     metrics.fitWidth = content.fitWidth || content.width;
     metrics.fitHeight = content.fitHeight || content.height;
+    metrics.enteroWidth = content.enteroWidth || metrics.fitWidth;
+    metrics.enteroHeight = content.enteroHeight || metrics.fitHeight;
     metrics.outerWidth = outer.clientWidth;
     metrics.outerHeight = outer.clientHeight;
     metrics.outerLeft = rect.left;
@@ -674,16 +691,26 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
       // minOffset: borde derecho del contenido no más a la izquierda que 3/4 del viewport
       // maxOffset: borde izquierdo del contenido no más a la derecha que 1/4 del viewport
-      const minOffsetX = outerWidth - marginX - scaledWidth;
-      const maxOffsetX = marginX;
+      // Más lejos que la vista de abrir, ese margen se va cerrando: en la mínima no queda, y el
+      // mueble está centrado con su pie, entero a la vista (si no, alejando desde el centro de la
+      // ventana el pie asomaría por abajo)
+      const encaje = escalaDeAjuste();
+      const minima = getMinScale();
+      const cierre = scale < encaje && minima < encaje ? Math.min(1, (encaje - scale) / (encaje - minima)) : 0;
+      const cerrar = (tope, centrado) => tope + (centrado - tope) * cierre;
+      const centroX = (outerWidth - scaledWidth) / 2;
+      const centroY = (outerHeight - scaledHeight) / 2;
+
+      const minOffsetX = cerrar(outerWidth - marginX - scaledWidth, centroX);
+      const maxOffsetX = cerrar(marginX, centroX);
       if (minOffsetX <= maxOffsetX) {
         offsetX = Math.min(Math.max(offsetX, minOffsetX), maxOffsetX);
       } else {
         offsetX = (minOffsetX + maxOffsetX) / 2;
       }
 
-      const minOffsetY = outerHeight - marginY - scaledHeight;
-      const maxOffsetY = marginY;
+      const minOffsetY = cerrar(outerHeight - marginY - scaledHeight, centroY);
+      const maxOffsetY = cerrar(marginY, centroY);
       if (minOffsetY <= maxOffsetY) {
         offsetY = Math.min(Math.max(offsetY, minOffsetY), maxOffsetY);
       } else {

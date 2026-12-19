@@ -18,6 +18,11 @@
  * lado solo cambia `origen.x`: el armario, que es el plano de la imagen, se
  * queda donde está, y el pupitre fuga hacia otro sitio.
  *
+ * Debajo del reposabrazos, el pie: otro plano vertical, más atrás que el frente
+ * del reposabrazos (que vuela por delante), hasta el suelo. No cuenta para
+ * encajar el mueble en la ventana (`altoTotal` es sin él; `altoConPie`, con él):
+ * se ve al bajar o al alejar más.
+ *
  * El borde de delante del pupitre, al acercarse, se ensancha: el mueble
  * proyectado es más ancho que el armario. `margenX` es lo que sobresale por
  * cada lado; todo se desplaza eso a la derecha para que nada quede en x < 0.
@@ -121,6 +126,14 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
   const yFrenteProyectado = yPupitre + altoPupitre * Math.cos(a) * k;
   const altoTotal = yFrenteProyectado + p.reposabrazos * k;
 
+  // El pie: su cara, metida respecto al frente del reposabrazos una parte de todo el fondo del
+  // mueble; y el suelo, a su alto por debajo del reposabrazos (medido desde los ojos, sin proyectar)
+  const zPie = zFrente - p.pie.metido * (zFrente + p.pie.fondo);
+  const kPie = P / (P - zPie);
+  const suelo = altoPupitre * Math.cos(a) + p.reposabrazos + p.pie.alto;
+  const altoConPie = yPupitre + suelo * kPie;
+
+  const grados = a / RAD;
   const origen = { x: Number.isFinite(mira) ? mira : margenX + ancho / 2, y: yPupitre };
   const columnaX = (col) => margenX + p.costado + col * paso;
 
@@ -138,10 +151,18 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
   const piezas = {
     armario: { x: margenX, y: 0, ancho, alto: yPupitre },
     pupitre: { x: margenX, y: yPupitre, ancho, alto: altoPupitre, pupitre: true },
-    reposabrazos: { x: margenX, y: yPupitre + altoPupitre, ancho, alto: p.reposabrazos }
+    reposabrazos: { x: margenX, y: yPupitre + altoPupitre, ancho, alto: p.reposabrazos },
+    // Desplegado como el reposabrazos, debajo de él, y de costado a costado por dentro
+    pie: { x: margenX + p.costado, y: yPupitre + altoPupitre + p.reposabrazos, ancho: ancho - p.costado * 2, alto: p.pie.alto }
   };
+  // Lo que cuelga vertical bajo el borde de delante del pupitre (el reposabrazos y el pie) baja
+  // con él al inclinarlo, y solo se agranda hacia el origen lo que le toca a su plano
+  const dyColgado = altoPupitre * (Math.cos(a) - 1);
+  const colgado = (pz, escala, siempre) => ({
+    origin: `${fmt(origen.x - pz.x)}px ${fmt(origen.y - pz.y)}px`,
+    transform: grados === 0 && escala === 1 && !siempre ? 'none' : `translate(0px, ${fmt(dyColgado * escala)}px) scale(${fmt6(escala)})`
+  });
 
-  const grados = a / RAD;
   return {
     inclinacion: grados,
     perspectiva: P,
@@ -149,6 +170,10 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
     panel: p.panel,
     ancho, anchoTotal, altoTotal, margenX,
     yPupitre, altoPupitre, ensanche: k,
+    /** Hasta el suelo: lo que ocupa el mueble con su pie. */
+    altoConPie,
+    /** Cuánto se agranda el plano del pie, y el suelo: su altura bajo los ojos, sin proyectar. */
+    ensanchePie: kPie, suelo,
     origen, huecos, piezas,
     /**
      * Transformación CSS de una pieza del plano del pupitre colocada en (x, y).
@@ -186,13 +211,29 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
      * PLATAFORMAS.md, «Arreglo 3»): en la vista de mueble no queda nada en 3D.
      */
     transformReposabrazosPlano({ siempre = false } = {}) {
-      const { x, y } = piezas.reposabrazos;
-      const dy = altoPupitre * (Math.cos(a) - 1);
-      return {
-        origin: `${fmt(origen.x - x)}px ${fmt(origen.y - y)}px`,
-        transform: grados === 0 && !siempre ? 'none' : `translate(0px, ${fmt(dy * k)}px) scale(${fmt6(k)})`
-      };
+      return colgado(piezas.reposabrazos, k, siempre);
+    },
+    /** El pie, igual: un plano vertical, más atrás que el frente del reposabrazos. */
+    transformPie({ siempre = false } = {}) {
+      return colgado(piezas.pie, kPie, siempre);
     }
+  };
+}
+
+/**
+ * La caja que ocupa en pantalla (a escala 1, en coordenadas del mueble) lo que cuelga vertical
+ * bajo el pupitre: 'reposabrazos' o 'pie'. Es lo que hacen transformReposabrazosPlano() y
+ * transformPie() en CSS; el lienzo WebGL pinta esa caja de frente (utils/escenaMueble.js).
+ */
+export function cajaColgada(mueble, nombre) {
+  const pz = mueble.piezas[nombre];
+  const escala = nombre === 'pie' ? mueble.ensanchePie : mueble.ensanche;
+  const dy = mueble.altoPupitre * (Math.cos(mueble.inclinacion * RAD) - 1);
+  return {
+    x: mueble.origen.x + (pz.x - mueble.origen.x) * escala,
+    y: mueble.origen.y + (pz.y - mueble.origen.y + dy) * escala,
+    ancho: pz.ancho * escala,
+    alto: pz.alto * escala
   };
 }
 
@@ -350,7 +391,7 @@ export function aplanadoEnCurso(desde, hasta, p, pasos = APLANADO.pasos) {
 
 /**
  * Lo que se mueve al aplanar, en un mueble dado: la transformación de cada
- * panel del pupitre, de su fondo y del reposabrazos, siempre con la misma
+ * panel del pupitre, de su fondo, del reposabrazos y del pie, siempre con la misma
  * lista de funciones (también a 0°), para animarlas en el compositor. Lo demás
  * (cajas, orígenes, el armario) no cambia con el aplanado del modo zoom.
  */
@@ -363,7 +404,8 @@ export function posturaAplanado(mueble) {
   return {
     paneles,
     fondoPupitre: mueble.transformPupitre(pu.x, pu.y, 1, { siempre3d: true }).transform,
-    reposabrazos: mueble.transformReposabrazosPlano({ siempre: true }).transform
+    reposabrazos: mueble.transformReposabrazosPlano({ siempre: true }).transform,
+    pie: mueble.transformPie({ siempre: true }).transform
   };
 }
 
@@ -418,6 +460,7 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
     // El pupitre es un lienzo con la perspectiva ya pintada: ocupa su caja proyectada
     if (nombre === 'pupitre') caja = cajaProyectada(mueble, pz);
     if (nombre === 'reposabrazos') t = mueble.transformReposabrazosPlano();
+    if (nombre === 'pie') t = mueble.transformPie();
     reglas.push(
       `${ambito} > .mueble-${nombre} { left: ${fmt(caja.x)}px; top: ${fmt(caja.y)}px; width: ${fmt(caja.ancho)}px; height: ${fmt(caja.alto)}px;`
       + (t ? ` transform-origin: ${t.origin}; transform: ${t.transform};` : '')

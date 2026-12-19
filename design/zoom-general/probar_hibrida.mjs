@@ -85,7 +85,7 @@ const estado = (page) => page.evaluate((ids) => {
     piezas: !inner.classList.contains('solo-lienzo'),
     perspectiva: document.body.classList.contains('mueble-en-perspectiva'),
     imagen: document.body.classList.contains('mueble-en-imagen'),
-    veces: window.__synthNavState.scale / window.__synthNavState.getMinScale(),
+    veces: window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste(),
     v: window.__synthVistaHibrida?.estado()
   };
 }, IDS);

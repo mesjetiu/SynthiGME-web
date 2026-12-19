@@ -22,6 +22,19 @@ export const PROPORCIONES_MUEBLE = Object.freeze({
     "panel7": 800
   },
   "reposabrazos": 112,
+  "pie": {
+    "alto": 1289,
+    "fondo": 1000,
+    "metido": 0.22,
+    "marco": 180,
+    "cabecero": 158,
+    "ruedas": 98,
+    "tirador": {
+      "largo": 656,
+      "grueso": 33,
+      "alBorde": 131
+    }
+  },
   "perspectiva": 6000,
   "inclinacion": {
     "porDefecto": 67,

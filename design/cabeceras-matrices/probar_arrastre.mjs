@@ -122,7 +122,7 @@ for (const id of ['panel-5', 'panel-6']) {
   await espera(800);
   // Desde el panel entero, un pellizco; y se corre para que su esquina quede fuera
   const abre = (d) => [{ x: 640 - d, y: 400 }, { x: 640 + d, y: 400 }];
-  const antes = await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.getMinScale());
+  const antes = await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste());
   await arrastrar(abre(100), abre(100 * Math.max(1.1, VECES / antes)), 25);
   await dedos('touchEnd', []);
   await quieta();

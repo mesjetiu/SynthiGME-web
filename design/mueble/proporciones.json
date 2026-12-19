@@ -3,6 +3,7 @@
   "_pupitre": "El pupitre no sigue las columnas del armario (medido en fotos/00 y en la frontal de 2019, estudio.md, «El pupitre no va en columnas»): de costado a costado, matriz de audio (5), cuero con su bandeja, matriz de control (6), una junta y el panel 7, que es tan alto como las matrices y algo más estrecho. matriz + cuero + matriz + junta + panel7 = el ancho de dentro del armario (4 paneles y 3 separadores).",
   "_luzArmario": "Luz de la cara del armario (paneles 1-4, su madera y la regleta) frente a la del pupitre, en %: en la foto, con la luz del techo, es el 54 %; por defecto el 70 % (Carlos, 13-dic-2026). Se elige en Ajustes.",
   "_regletaFondo": "Cuánto más adentro que la cara de los paneles va la regleta, en px de la web: los separadores de arriba acaban en el riel y la regleta, con sus separadores, está hundida. En fotos/00 el borde de atrás del pupitre (a la altura de la regleta) se ve un 6,5 % más pequeño que la cara de los paneles; con la cámara a ~1,66 m (un panel de ~45 cm mide 340 px de 1600, objetivo de ~65°) son ~11,5 cm, unos 195 px.",
+  "_pie": "El pie de Cuenca, bajo el reposabrazos y de costado a costado por dentro (estudio.md, «Hasta el suelo» y «Fotos de Cuenca en internet»). alto: las 30 in del folleto de 1977 (76,2 cm) con las 79 in de largo en 3394 px. fondo: del borde de atrás del pupitre a la espalda del armario; metido: cuánto de todo el fondo queda su cara por detrás del frente del reposabrazos (perfil del de Belgrado). Lo demás, medido en la foto frontal de 2020, en partes del ancho del pie (±1 %): marco negro a los lados y bajo la madera 0,055; rueda que asoma 0,03; tirador de 0,20 × 0,01, con su centro a 0,04 del borde de la madera. cabecero: el marco sobre la madera, lo que queda del alto (su parte de arriba la tapa el reposabrazos).",
   "panel": 760,
   "costado": 57,
   "separador": {
@@ -22,6 +23,19 @@
     "panel7": 800
   },
   "reposabrazos": 112,
+  "pie": {
+    "alto": 1289,
+    "fondo": 1000,
+    "metido": 0.22,
+    "marco": 180,
+    "cabecero": 158,
+    "ruedas": 98,
+    "tirador": {
+      "largo": 656,
+      "grueso": 33,
+      "alBorde": 131
+    }
+  },
   "perspectiva": 6000,
   "inclinacion": {
     "porDefecto": 67,

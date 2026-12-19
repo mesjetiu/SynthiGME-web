@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import {
   calcularMueble, proyectarPupitre, esquinasProyectadas, cssDelMueble,
-  filaDelPupitre, escalaDeFila, cajaProyectada,
+  filaDelPupitre, escalaDeFila, cajaProyectada, cajaColgada,
   normalizarInclinacion, tamanoDesplegado, PANELES_ARMARIO, PANELES_PUPITRE,
   veloDeLuz, normalizarLuzArmario, trasladarPunto,
   APLANADO, planoSegunEscala, suavizarAplanado, clavesAplanado, aplanadoEnCurso, posturaAplanado, desplazamientoAnclado, miraDeLaVista
@@ -54,7 +54,7 @@ describe('muebleGeometry — proporciones', () => {
 
   it('los SVG del mueble miden lo que dice la geometría', () => {
     const m = calcularMueble({ inclinacion: 0 });
-    for (const nombre of ['armario', 'pupitre', 'reposabrazos']) {
+    for (const nombre of ['armario', 'pupitre', 'reposabrazos', 'pie']) {
       const svg = readFileSync(path.join(RAIZ, `src/assets/panels/mueble_${nombre}.svg`), 'utf8');
       const ancho = Number(svg.match(/<svg[^>]* width="([\d.]+)"/)[1]);
       const alto = Number(svg.match(/<svg[^>]* height="([\d.]+)"/)[1]);
@@ -78,7 +78,7 @@ describe('muebleGeometry — proporciones', () => {
   });
 
   it('la madera y el cuero son de foto, dentro del SVG, y sólo van las definiciones que se usan', () => {
-    const usa = { armario: ['madera'], pupitre: ['madera', 'cuero'], reposabrazos: ['madera', 'cuero'] };
+    const usa = { armario: ['madera'], pupitre: ['madera', 'cuero'], reposabrazos: ['madera', 'cuero'], pie: ['madera'] };
     for (const [nombre, materiales] of Object.entries(usa)) {
       const svg = readFileSync(path.join(RAIZ, `src/assets/panels/mueble_${nombre}.svg`), 'utf8');
       // Un SVG cargado como <img> no puede pedir nada de fuera
@@ -244,6 +244,94 @@ describe('muebleGeometry — el pupitre es un único plano (como lo pinta el nav
   }
 });
 
+describe('muebleGeometry — el pie, hasta el suelo', () => {
+  const p = PROPORCIONES_MUEBLE;
+
+  it('mide las 30 in del folleto de 1977, con las 79 in de largo en el ancho del mueble', () => {
+    const m = calcularMueble({ inclinacion: 0 });
+    cerca(p.pie.alto, 30 * m.ancho / 79, 0.5);
+    assert.equal(m.piezas.pie.alto, p.pie.alto);
+    // De costado a costado por dentro, como el cuero del reposabrazos
+    assert.equal(m.piezas.pie.ancho, m.ancho - p.costado * 2);
+    assert.equal(m.piezas.pie.x, m.margenX + p.costado);
+    assert.equal(m.piezas.pie.y, m.piezas.reposabrazos.y + p.reposabrazos);
+  });
+
+  it('el frente es el de la foto de 2020: madera corrida en un marco negro, dos tiradores y ruedas', () => {
+    const ancho = calcularMueble({ inclinacion: 0 }).piezas.pie.ancho;
+    const { marco, cabecero, ruedas, tirador, alto } = p.pie;
+    const parte = (v, de, que) => assert.ok(Math.abs(v / ancho - de) <= 0.01, `${que}: ${(v / ancho).toFixed(3)} del ancho, y en la foto ${de}`);
+    parte(ancho - marco * 2, 0.89, 'ancho de la madera');
+    parte(alto - cabecero - marco - ruedas, 0.26, 'alto de la madera');
+    parte(marco, 0.055, 'franja negra bajo la madera');
+    parte(ruedas, 0.03, 'rueda que asoma');
+    parte(tirador.largo, 0.20, 'largo del tirador');
+    parte(tirador.grueso, 0.01, 'grueso del tirador');
+    parte(tirador.alBorde, 0.04, 'del borde de la madera al tirador');
+    const svg = readFileSync(path.join(RAIZ, 'src/assets/panels/mueble_pie.svg'), 'utf8');
+    assert.equal((svg.match(/fill="url\(#tirador\)"/g) || []).length, 2, 'dos tiradores');
+    assert.equal((svg.match(/fill="url\(#rueda\)"/g) || []).length, 2, 'dos ruedas delante');
+    // Los tiradores, verticales y cada uno a su lado
+    const tiradores = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*fill="url\(#tirador\)"/g)].map(t => t.slice(1).map(Number));
+    for (const [, , w, h] of tiradores) assert.ok(h > w * 10, 'vertical');
+    cerca(tiradores[0][0] + tiradores[0][2] / 2, marco + tirador.alBorde, 0.01);
+    cerca(tiradores[1][0] + tiradores[1][2] / 2, ancho - marco - tirador.alBorde, 0.01);
+  });
+
+  for (const inclinacion of [0, 40, 67]) {
+    const m = calcularMueble({ inclinacion });
+    const a = inclinacion * Math.PI / 180;
+
+    it(`a ${inclinacion}°, cuelga bajo el reposabrazos, más atrás que su frente, y llega al suelo`, () => {
+      const c = cajaColgada(m, 'pie');
+      const zFrente = m.altoPupitre * Math.sin(a);
+      const zPie = zFrente - p.pie.metido * (zFrente + p.pie.fondo);
+      cerca(m.ensanchePie, p.perspectiva / (p.perspectiva - zPie), 1e-9);
+      assert.ok(m.ensanchePie < m.ensanche, 'el reposabrazos vuela por delante');
+      // Su borde de arriba, a la altura real de la cara de abajo del reposabrazos
+      const bajoReposabrazos = m.altoPupitre * Math.cos(a) + p.reposabrazos;
+      cerca(c.y, m.origen.y + bajoReposabrazos * m.ensanchePie, 1e-6);
+      cerca(m.suelo, bajoReposabrazos + p.pie.alto, 1e-9);
+      cerca(c.y + c.alto, m.origen.y + m.suelo * m.ensanchePie, 1e-6);
+      cerca(c.y + c.alto, m.altoConPie, 1e-6);
+      // Centrado en quien mira, y más estrecho que el reposabrazos
+      cerca(c.x + c.ancho / 2, m.origen.x, 1e-6);
+      assert.ok(c.ancho < cajaColgada(m, 'reposabrazos').ancho);
+      // El reposabrazos le tapa el borde de arriba: nunca se ve un hueco entre los dos
+      assert.ok(c.y <= m.altoTotal + 1e-6, `empieza en ${c.y} y el reposabrazos acaba en ${m.altoTotal}`);
+    });
+
+    it(`a ${inclinacion}°, no cuenta para encajar el mueble: el alto es el de antes, y con él, hasta el suelo`, () => {
+      const frente = proyectarPupitre(m, m.origen.x, m.yPupitre + m.altoPupitre);
+      cerca(m.altoTotal, frente.y + p.reposabrazos * m.ensanche, 1e-6);
+      assert.ok(m.altoConPie > m.altoTotal + p.pie.alto * 0.8);
+    });
+
+    it(`a ${inclinacion}°, su transformación en CSS (sin 3D) es la caja que pinta el lienzo`, () => {
+      const pz = m.piezas.pie;
+      const t = m.transformPie({ siempre: true });
+      assert.doesNotMatch(t.transform, /3d|perspective|rotate/);
+      const [, ty, k] = t.transform.match(/^translate\(0px, ([-\d.]+)px\) scale\(([\d.]+)\)$/).map(Number);
+      const o = origenLocal(t.origin);
+      cerca(pz.x + o[0], m.origen.x, 1e-3);
+      cerca(pz.y + o[1], m.origen.y, 1e-3);
+      const c = cajaColgada(m, 'pie');
+      cerca(pz.x + o[0] + (0 - o[0]) * k, c.x, 1e-2);
+      cerca(pz.y + o[1] + ty + (0 - o[1]) * k, c.y, 1e-2);
+      cerca(pz.ancho * k, c.ancho, 1e-2);
+      cerca(pz.alto * k, c.alto, 1e-2);
+    });
+  }
+
+  it('mirado desde un lado, se corre menos que el reposabrazos: está más atrás', () => {
+    const centro = calcularMueble({ inclinacion: 67 });
+    const lado = calcularMueble({ inclinacion: 67, mira: centro.origen.x - 600 });
+    const corre = (nombre) => cajaColgada(lado, nombre).x + cajaColgada(lado, nombre).ancho / 2
+      - cajaColgada(centro, nombre).x - cajaColgada(centro, nombre).ancho / 2;
+    assert.ok(corre('pie') > 0 && corre('reposabrazos') > corre('pie'), `${corre('pie')} y ${corre('reposabrazos')}`);
+  });
+});
+
 describe('muebleGeometry — hoja de estilos, inclinación y despliegue', () => {
   it('cssDelMueble coloca cada panel y su hueco de PiP', () => {
     const css = cssDelMueble(calcularMueble({ inclinacion: 40 }));
@@ -251,12 +339,12 @@ describe('muebleGeometry — hoja de estilos, inclinación y despliegue', () => 
       assert.match(css, new RegExp(`> #${id}[ ,]`), id);
       assert.ok(css.includes(`> #pip-placeholder-${id}`), `hueco de ${id}`);
     }
-    for (const pz of ['armario', 'pupitre', 'reposabrazos']) assert.ok(css.includes(`.mueble-${pz}`));
+    for (const pz of ['armario', 'pupitre', 'reposabrazos', 'pie']) assert.ok(css.includes(`.mueble-${pz}`));
     assert.equal((css.match(/rotateX\(40deg\)/g) || []).length, 4,
       'los tres paneles del pupitre mientras están vivos y su fondo en SVG (el del modo zoom)');
     assert.match(css, /> \.mueble-pupitre-svg \{[^}]*rotateX\(40deg\)/);
-    assert.doesNotMatch(css.split('\n').filter(l => !l.includes('mueble-pupitre-svg') && /mueble-pupitre|mueble-reposabrazos|en-lienzo|pip-placeholder-panel-(5|6|output) \{/.test(l)).join('\n'),
-      /perspective|3d|rotate/, 'el lienzo, el reposabrazos y los paneles ya pintados van sin 3D');
+    assert.doesNotMatch(css.split('\n').filter(l => !l.includes('mueble-pupitre-svg') && /mueble-pupitre|mueble-reposabrazos|mueble-pie|en-lienzo|pip-placeholder-panel-(5|6|output) \{/.test(l)).join('\n'),
+      /perspective|3d|rotate/, 'el lienzo, el reposabrazos, el pie y los paneles ya pintados van sin 3D');
   });
 
   it('el velo de la luz del armario: nada con toda la luz, y lo que deja es luz^(1/2,2) en sRGB', () => {
@@ -404,6 +492,7 @@ describe('muebleGeometry — el aplanado del modo zoom', () => {
     assert.equal(funciones(p0.fondoPupitre), funciones(p40.fondoPupitre));
     assert.equal(funciones(p0.reposabrazos), funciones(p40.reposabrazos));
     assert.match(p0.reposabrazos, /^translate\(0px, 0px\) scale\(1\)$/);
+    assert.equal(funciones(p0.pie), funciones(p40.pie));
   });
 
   it('al aplanar en el modo zoom solo cambian las transformaciones: sitios y orígenes, quietos', () => {

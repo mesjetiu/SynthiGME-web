@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PANELES, FONDOS, enVentana, escenaMueble, panelesALaVista } from '../../src/assets/js/utils/escenaMueble.js';
-import { calcularMueble, esquinasProyectadas, posturaAplanado, proyectarPupitre } from '../../src/assets/js/utils/muebleGeometry.js';
+import { cajaColgada, calcularMueble, esquinasProyectadas, posturaAplanado, proyectarPupitre } from '../../src/assets/js/utils/muebleGeometry.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const cerca = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
@@ -56,6 +56,22 @@ describe('Escena del mueble: cada cosa en su sitio', () => {
       assert.ok(cerca(p.x, ox + (rb.x - ox) * k) && cerca(p.y, oy + dy + (rb.y - oy) * k), css);
       assert.ok(cerca(p.w, rb.ancho * k) && cerca(p.h, rb.alto * k), css);
     });
+
+    it(`pupitre a ${inclinacion}°: el pie, de frente, con la misma transformación que en CSS, y pintado antes que el reposabrazos`, () => {
+      const pz = g.piezas.pie;
+      const p = escena.piezas.find(q => q.id === 'pie');
+      assert.equal(p.pupitre, false);
+      const [, dy, k] = /translate\(0px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(posturaAplanado(g).pie).map(Number);
+      const { x: ox, y: oy } = g.origen;
+      assert.ok(cerca(p.x, ox + (pz.x - ox) * k) && cerca(p.y, oy + dy + (pz.y - oy) * k));
+      assert.ok(cerca(p.w, pz.ancho * k) && cerca(p.h, pz.alto * k));
+      const ids = escena.piezas.map(q => q.id);
+      assert.ok(ids.indexOf('pie') < ids.indexOf('reposabrazos'), 'el reposabrazos le tapa el borde de arriba');
+      // Con toda su luz y opaco: la sombra va en su dibujo
+      assert.deepEqual([p.luz, p.alfa], [1, 1]);
+      const c = cajaColgada(g, 'pie');
+      assert.deepEqual([p.x, p.y, p.w, p.h], [c.x, c.y, c.ancho, c.alto]);
+    });
   }
 
   it('aplanado del todo es el plano: sin perspectiva', () => {
@@ -67,12 +83,14 @@ describe('Escena del mueble: cada cosa en su sitio', () => {
 describe('Escena del mueble: orden, luz y lo que falta', () => {
   const g = calcularMueble({ inclinacion: 30 });
 
-  it('en el orden de la hoja: armario, sus paneles, pupitre, los suyos y el reposabrazos', () => {
+  it('en el orden de la hoja: el pie, el armario, sus paneles, el pupitre, los suyos y el reposabrazos', () => {
     assert.deepEqual(escenaMueble(g, { aplanado: 0.5 }).piezas.map(p => p.id), [
-      'armario', 'armario-plano', 'panel-1', 'panel-2', 'panel-3', 'panel-4',
+      'pie', 'armario', 'armario-plano', 'panel-1', 'panel-2', 'panel-3', 'panel-4',
       'pupitre', 'panel-5', 'panel-6', 'panel-output', 'reposabrazos'
     ]);
-    assert.deepEqual([...PANELES, ...FONDOS].length, 11);
+    assert.deepEqual([...PANELES, ...FONDOS].length, 12);
+    // El pie se carga el último: es lo que menos falta hace
+    assert.equal(FONDOS.at(-1), 'pie');
   });
 
   it('el armario plano se funde sobre el hundido y, plano, es el único', () => {

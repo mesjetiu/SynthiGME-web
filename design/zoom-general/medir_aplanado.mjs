@@ -62,7 +62,7 @@ await page.evaluate(async () => {
 
 const centro = { x: 640, y: 560 }; // sobre el pupitre
 await page.mouse.move(centro.x, centro.y);
-const escala = () => page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.getMinScale());
+const escala = () => page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste());
 await page.keyboard.down('Control');
 for (let i = 0; i < 60 && await escala() < 3; i++) { await page.mouse.wheel(0, -25); await page.waitForTimeout(30); }
 await page.waitForTimeout(600);

@@ -18,7 +18,7 @@ export const mismaPostura = (a, b) => a.inclinacion === b.inclinacion
  * @param {Object} o
  * @param {HTMLElement} o.inner #viewportInner
  * @param {() => Object} o.deLaHoja la geometría con la que está hecha la hoja del mueble
- * @param {() => {pupitre: HTMLElement|null, reposabrazos: HTMLElement|null}} o.piezas
+ * @param {() => {pupitre: HTMLElement|null, reposabrazos: HTMLElement|null, pie?: HTMLElement|null}} o.piezas
  */
 export function crearPosturaViva({ inner, deLaHoja, piezas, doc = document }) {
   const puestos = new Set();
@@ -49,10 +49,11 @@ export function crearPosturaViva({ inner, deLaHoja, piezas, doc = document }) {
           () => g.transformPupitre(h.x, h.y, h.ancho / g.panel));
       }
       const enHtml = !inner.classList.contains('solo-lienzo');
-      const { pupitre, reposabrazos } = piezas();
+      const { pupitre, reposabrazos, pie } = piezas();
       const pu = g.piezas.pupitre;
       poner(pupitre, enHtml, () => g.transformPupitre(pu.x, pu.y));
       poner(reposabrazos, enHtml, () => g.transformReposabrazosPlano());
+      poner(pie, enHtml, () => g.transformPie());
     },
     /** La hoja acaba de ponerse al día. */
     soltar() { for (const el of [...puestos]) quitar(el); }

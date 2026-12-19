@@ -17,16 +17,17 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const g = (inclinacion, mira) => calcularMueble({ inclinacion, mira, margenMinimo: 300 });
 
 describe('Postura de lo vivo, con la del lienzo', () => {
-  let doc, inner, panel, pupitre, reposabrazos, hoja, postura;
+  let doc, inner, panel, pupitre, reposabrazos, pie, hoja, postura;
   beforeEach(() => {
-    doc = new JSDOM(`<div id="inner" class="solo-lienzo"><img id="pu"><img id="rb">
+    doc = new JSDOM(`<div id="inner" class="solo-lienzo"><img id="pie"><img id="pu"><img id="rb">
       <div id="panel-5"></div><div id="panel-6" class="en-lienzo"></div></div><div id="pip"><div id="panel-output"></div></div>`).window.document;
     inner = doc.getElementById('inner');
     panel = (id) => doc.getElementById(id);
     pupitre = doc.getElementById('pu');
     reposabrazos = doc.getElementById('rb');
+    pie = doc.getElementById('pie');
     hoja = g(40, 1885);
-    postura = crearPosturaViva({ inner, deLaHoja: () => hoja, piezas: () => ({ pupitre, reposabrazos }), doc });
+    postura = crearPosturaViva({ inner, deLaHoja: () => hoja, piezas: () => ({ pupitre, reposabrazos, pie }), doc });
   });
   const suya = (id, m) => { const h = m.huecos[id]; return m.transformPupitre(h.x, h.y, h.ancho / m.panel); };
 
@@ -37,7 +38,7 @@ describe('Postura de lo vivo, con la del lienzo', () => {
     assert.equal(panel('panel-5').style.transform, suya('panel-5', m).transform);
     assert.equal(panel('panel-5').style.transformOrigin, suya('panel-5', m).origin);
     assert.notEqual(suya('panel-5', m).origin, suya('panel-5', hoja).origin);
-    for (const el of [panel('panel-6'), panel('panel-output'), pupitre, reposabrazos]) assert.equal(el.style.transform, '', el.id);
+    for (const el of [panel('panel-6'), panel('panel-output'), pupitre, reposabrazos, pie]) assert.equal(el.style.transform, '', el.id);
   });
 
   it('a medio aplanar, con su inclinación; y si se esconde, vuelve a la caja de la hoja', () => {
@@ -55,6 +56,8 @@ describe('Postura de lo vivo, con la del lienzo', () => {
     const { x, y } = m.piezas.pupitre;
     assert.equal(pupitre.style.transformOrigin, m.transformPupitre(x, y).origin);
     assert.equal(reposabrazos.style.transform, m.transformReposabrazosPlano().transform);
+    assert.equal(pie.style.transform, m.transformPie().transform);
+    assert.equal(pie.style.transformOrigin, m.transformPie().origin);
   });
 
   it('lo que ya dice la hoja no se repite; y al ponerse ella al día, no queda nada puesto', () => {

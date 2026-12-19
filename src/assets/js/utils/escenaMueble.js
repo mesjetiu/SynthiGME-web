@@ -5,11 +5,11 @@
  * la hoja de estilos del mueble (utils/muebleGeometry.js).
  */
 
-import { PANELES_ARMARIO, PANELES_PUPITRE, cajaProyectada } from './muebleGeometry.js';
+import { PANELES_ARMARIO, PANELES_PUPITRE, cajaColgada, cajaProyectada } from './muebleGeometry.js';
 
 export const PANELES = [...PANELES_ARMARIO, ...PANELES_PUPITRE];
-/** Las piezas del mueble que son textura propia, en orden de pintado. */
-export const FONDOS = ['armario', 'armario-plano', 'pupitre', 'reposabrazos'];
+/** Las piezas del mueble que son textura propia, en el orden en que se cargan (el de pintado lo pone escenaMueble). */
+export const FONDOS = ['armario', 'armario-plano', 'pupitre', 'reposabrazos', 'pie'];
 
 /**
  * @param {ReturnType<import('./muebleGeometry.js').calcularMueble>} g el mueble de ahora
@@ -27,21 +27,15 @@ export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true } = {
   const poner = (id, r, { pupitre = false, luz: l = 1, alfa = 1 } = {}) => {
     if (alfa > 0 && hay(id)) piezas.push({ id, pupitre, x: r.x, y: r.y, w: r.ancho, h: r.alto, luz: l, alfa });
   };
+  // El pie, lo primero: el reposabrazos, que vuela por delante, le tapa el borde de arriba
+  poner('pie', cajaColgada(g, 'pie'));
   if (aplanado < 1) poner('armario', g.piezas.armario, { luz });
   poner('armario-plano', g.piezas.armario, { luz, alfa: aplanado });
   for (const id of PANELES_ARMARIO) poner(id, g.huecos[id], { luz });
   poner('pupitre', g.piezas.pupitre, { pupitre: true });
   for (const id of PANELES_PUPITRE) poner(id, g.huecos[id], { pupitre: true });
   // El reposabrazos cuelga del borde de delante: solo se agranda (transformReposabrazosPlano)
-  const rb = g.piezas.reposabrazos;
-  const k = g.ensanche;
-  const dy = g.altoPupitre * (Math.cos(a) - 1);
-  poner('reposabrazos', {
-    x: g.origen.x + (rb.x - g.origen.x) * k,
-    y: g.origen.y + (rb.y - g.origen.y + dy) * k,
-    ancho: rb.ancho * k,
-    alto: rb.alto * k
-  });
+  poner('reposabrazos', cajaColgada(g, 'reposabrazos'));
   return { origen: { ...g.origen }, cos: Math.cos(a), senP: Math.sin(a) / g.perspectiva, piezas };
 }
 

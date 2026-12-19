@@ -51,7 +51,7 @@ cdp.on('Tracing.dataCollected', ({ value }) => trozos.push(...value));
 await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: [
   'devtools.timeline', 'blink.user_timing', 'disabled-by-default-devtools.timeline', 'disabled-by-default-v8.cpu_profiler'] } });
 const marca = (n) => page.evaluate((m) => performance.mark(`tramo:${m}`), n);
-const veces = () => page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.getMinScale());
+const veces = () => page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste());
 const X = 400, Y = 190;
 async function pellizco(factor, ms = 600) {
   const d0 = factor > 1 ? 90 : 90 / factor;

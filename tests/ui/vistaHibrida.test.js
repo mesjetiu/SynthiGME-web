@@ -48,6 +48,8 @@ before(async () => {
 const IDS = ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'];
 const W = 764;
 const H = 268;
+/** Lo que mide la textura de cada pieza del mueble al subirla. */
+const tamanos = new Map();
 /** Por panel, lo que salió en su última foto entera. */
 const fotografiado = new Map();
 let outer, inner, gordo, pintados, pintor, avisos, hibrida, marcas = 0;
@@ -59,7 +61,7 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
   pintor = {
     perdido: false, maxTextura: 4096, info: () => 'falso', texturas,
     tiene: (id) => texturas.has(id),
-    subir(id, fuente) { mio.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); return true; },
+    subir(id, fuente) { mio.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); if (fuente.width) tamanos.set(id, [fuente.width, fuente.height]); return true; },
     subirTrozo(id, fuente, x, y) { mio.push(`poner ${id} ${Math.round(x)},${Math.round(y)}`); return true; },
     borrar: (id) => texturas.delete(id),
     /** La tarjeta, ocupada hasta que la prueba diga */
@@ -91,7 +93,7 @@ function montar({ lento = 0, porPasos = false, leveMs, trozo = null } = {}) {
   let n = 0;
   hibrida = mod.iniciarVistaHibrida({
     outer, inner,
-    fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd' },
+    fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd', pie: 'e' },
     alParar: () => avisos.parar++,
     alPintar: (g) => { avisos.pintado = g; },
     alCambiar: () => { avisos.cambiar++; hibrida.actualizar(); },
@@ -164,10 +166,18 @@ describe('Vista híbrida', () => {
     assert.equal(piezasEnHtml(), false);
     assert.ok(outer.classList.contains('con-hibrida'));
     assert.equal(outer.firstChild.id, 'vistaHibrida');
-    assert.equal(pintor.texturas.size, 11);
+    assert.equal(pintor.texturas.size, 12);
     const ultima = pintados.at(-1).ids;
     for (const id of IDS) assert.ok(ultima.includes(id), id);
     assert.ok(mod.hibridaActiva());
+  });
+
+  it('el pie va en el lienzo, debajo de todo, con su textura a media resolución', () => {
+    const ultima = pintados.at(-1).ids;
+    assert.equal(ultima[0], 'pie');
+    const { piezas } = estadoMueble.geometriaVista({ aplanado: 0 }).g;
+    assert.deepEqual(tamanos.get('pie'), [Math.round(piezas.pie.ancho / 2), Math.round(piezas.pie.alto / 2)]);
+    assert.deepEqual(tamanos.get('reposabrazos'), [Math.round(piezas.reposabrazos.ancho), Math.round(piezas.reposabrazos.alto)]);
   });
 
   it('moviéndose no se hace nada gordo, ni aunque cambie un panel; al parar, sí', async () => {

@@ -17,6 +17,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Licencia**: el proyecto pasa de MIT a **GPL-3.0-or-later**, la misma familia que el quark original de SuperCollider (GPLv3). Garantiza que cualquier versión modificada que se distribuya siga siendo libre. Lo publicado hasta ahora conserva la licencia MIT con la que salió.
 
 ### Añadido
+- **El mueble, hasta el suelo**: bajo el reposabrazos está ahora su pie, como en el Synthi 100 del GME de Cuenca: marco negro, madera corrida con dos tiradores y ruedas. Al abrir, el mueble se ve igual de grande que antes; el pie aparece al bajar o al alejar, que ahora se puede alejar más que la vista de abrir, hasta que cabe entero y centrado. También en el modo Ventanas y sin WebGL.
 - **Ajustes, la inclinación del pupitre por defecto, indicada**: al lado del deslizador se lee siempre cuál es (67°), se haya movido o no. Es más o menos como se ve el pupitre desde los 3,55 m a los que está puesta la perspectiva.
 - **Modo zoom, el pupitre se ve desde donde se mira**: al mover el mueble a un lado u otro, la perspectiva cambia con él, como si uno se desplazara delante del instrumento: lo que queda en el centro se ve recto y lo demás fuga hacia ahí. Solo mientras el pupitre está en perspectiva; al ampliar sigue quedando plano.
 - **Modo zoom, un candado para la vista general** en la barra rápida: con él echado, la vista no se desplaza ni se amplía, los mandos obedecen al primer toque y se pueden mover varios a la vez. No se recuerda al volver a abrir.

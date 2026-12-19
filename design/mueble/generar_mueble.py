@@ -3,7 +3,7 @@
 # Generador del mueble del Synthi 100 (vista general de la web)
 # ═══════════════════════════════════════════════════════════════════════════
 #
-# Dibuja «como los planos» (sin las derivas de las fotos) las tres piezas del
+# Dibuja «como los planos» (sin las derivas de las fotos) las piezas del
 # mueble, en px de la web (un panel = 760):
 #
 #   src/assets/panels/mueble_armario.svg      tapa, costados, franja, huecos de
@@ -12,6 +12,8 @@
 #   src/assets/panels/mueble_pupitre.svg      el pupitre desplegado: costados,
 #                                             huecos de 5, 6 y 7, cuero y bandeja
 #   src/assets/panels/mueble_reposabrazos.svg el reposabrazos acolchado
+#   src/assets/panels/mueble_pie.svg          el pie, de frente: marco negro,
+#                                             madera, dos tiradores y ruedas
 #
 # y el módulo con las proporciones para la web:
 #
@@ -83,6 +85,11 @@ X_JUNTA = X_P6 + MATRIZ
 X_P7 = X_JUNTA + JUNTA
 ALTO_PUPITRE = BORDE_FONDO + MATRIZ + BORDE_FRENTE
 REPOSA = PR['reposabrazos']
+# El pie: de costado a costado por dentro, como el cuero del reposabrazos
+PIE = PR['pie']
+ANCHO_PIE = ANCHO - 2 * COSTADO
+ALTO_PIE = PIE['alto']
+ALTO_MADERA_PIE = ALTO_PIE - PIE['cabecero'] - PIE['marco'] - PIE['ruedas']
 # La regleta va hundida: un plano a FONDO por detrás de la cara de los paneles,
 # visto con la cámara de la web (perspectiva P, mirando al centro del borde de
 # atrás del pupitre, que es el punto de fuga) se encoge hacia ese punto
@@ -490,6 +497,90 @@ def reposabrazos():
     return documento('reposabrazos', ANCHO, REPOSA, defs, c)
 
 
+def rueda(cx, y, alto):
+    """Una rueda giratoria vista de frente: la horquilla y el canto de la rueda."""
+    w = alto * 0.5
+    return [f'<rect x="{f(cx - w * 0.9)}" y="{f(y)}" width="{f(w * 1.8)}" height="{f(alto * 0.34)}" rx="3" fill="#232325"/>',
+            f'<rect x="{f(cx - w / 2)}" y="{f(y + alto * 0.16)}" width="{f(w)}" height="{f(alto * 0.84)}" rx="{f(w * 0.42)}" fill="url(#rueda)"/>']
+
+
+def pie():
+    """El pie de Cuenca, de frente (estudio.md, «Fotos de Cuenca en internet»): la madera corrida,
+    con la veta vertical, dentro de un marco negro; un tirador vertical cerca de cada extremo; y
+    debajo, las ruedas. Sin junta en el centro: cómo se abre no se sabe. Va en sombra, bajo el
+    reposabrazos, que vuela por delante."""
+    marco, cabecero, ruedas = PIE['marco'], PIE['cabecero'], PIE['ruedas']
+    tir = PIE['tirador']
+    w, h = ANCHO_PIE, ALTO_PIE
+    y_base = h - ruedas
+    mx0, mx1, my0, my1 = marco, w - marco, cabecero, cabecero + ALTO_MADERA_PIE
+    c = []
+    # Las ruedas, detrás del marco; las de atrás, más adentro y en sombra
+    for cx in (marco * 0.55, w - marco * 0.55):
+        c += rueda(cx, y_base - 6, ruedas + 6)
+    c.append(f'<rect x="0" y="{f(y_base)}" width="{f(w)}" height="{f(ruedas)}" fill="url(#bajo-el-pie)"/>')
+    # El marco: negro mate, con el escalón de los montantes
+    c.append(f'<rect x="0" y="0" width="{f(w)}" height="{f(y_base)}" fill="#19191b"/>')
+    escalon = marco * 0.3
+    for x, lado in ((0, 1), (w, -1)):
+        c.append(f'<rect x="{f(min(x, x + lado * escalon))}" y="0" width="{f(escalon)}" height="{f(y_base)}" fill="#202023"/>')
+        c.append(f'<rect x="{f(x + lado * escalon - 1)}" y="0" width="2" height="{f(y_base)}" fill="#000000" fill-opacity="0.6"/>')
+    c.append(f'<rect x="0" y="{f(y_base - 3)}" width="{f(w)}" height="3" fill="#000000" fill-opacity="0.55"/>')
+    # La madera: dos vetas de distinto paso, una sobre otra, para que no se vea el dibujo repetido,
+    # y hojas de chapa de anchos y tonos distintos
+    caja = f'x="{f(mx0)}" y="{f(my0)}" width="{f(mx1 - mx0)}" height="{f(my1 - my0)}"'
+    c.append(f'<rect {caja} fill="url(#foto-madera-v0)"/>')
+    c.append(f'<rect {caja} fill="url(#foto-madera-pie)" fill-opacity="0.5"/>')
+    azar = random.Random(1977)
+    x = mx0
+    while x < mx1 - 1:
+        ancho_hoja = min(mx1 - x, azar.uniform(170, 330))
+        tono = azar.uniform(-0.06, 0.05)
+        c.append(f'<rect x="{f(x)}" y="{f(my0)}" width="{f(ancho_hoja)}" height="{f(my1 - my0)}" '
+                 f'fill="{"#000000" if tono < 0 else "#ffffff"}" fill-opacity="{abs(tono):.3f}"/>')
+        x += ancho_hoja
+    # Hundida en el marco: la sombra del canto de arriba y de los lados
+    c.append(f'<rect {caja} fill="url(#luz-madera-pie)"/>')
+    c.append(f'<rect x="{f(mx0)}" y="{f(my0)}" width="{f(mx1 - mx0)}" height="14" fill="#000000" fill-opacity="0.55"/>')
+    for x in (mx0, mx1 - 6):
+        c.append(f'<rect x="{f(x)}" y="{f(my0)}" width="6" height="{f(my1 - my0)}" fill="#000000" fill-opacity="0.45"/>')
+    c.append(f'<rect x="{f(mx0)}" y="{f(my1 - 2)}" width="{f(mx1 - mx0)}" height="2" fill="#ffffff" fill-opacity="0.06"/>')
+    # Los tiradores: negros, en relieve y de puntas redondeadas
+    ty = my0 + (ALTO_MADERA_PIE - tir['largo']) / 2
+    for cx in (mx0 + tir['alBorde'], mx1 - tir['alBorde']):
+        tx, r = cx - tir['grueso'] / 2, tir['grueso'] / 2
+        c.append(f'<rect x="{f(tx + 7)}" y="{f(ty + 6)}" width="{tir["grueso"]}" height="{tir["largo"]}" rx="{f(r)}" fill="#000000" fill-opacity="0.45"/>')
+        c.append(f'<rect x="{f(tx)}" y="{f(ty)}" width="{tir["grueso"]}" height="{tir["largo"]}" rx="{f(r)}" fill="url(#tirador)"/>')
+    # La sombra del reposabrazos sobre todo el frente: más oscuro arriba
+    c.append(f'<rect x="0" y="0" width="{f(w)}" height="{f(y_base)}" fill="url(#sombra-pie)"/>')
+    url, tw, th = textura('madera_v')
+    defs = defs_patron('foto-madera-v', 'madera_v') + [
+        # La misma veta, más ancha y más larga: otro paso (64 × 230 px frente a 45 × 121)
+        f'<pattern id="foto-madera-pie" patternUnits="userSpaceOnUse" width="{f(tw)}" height="{f(th)}" '
+        f'patternTransform="translate(17 40) scale(1.43 1.9)"><image href="{url}" width="{f(tw)}" height="{f(th)}" preserveAspectRatio="none"/></pattern>',
+        '<linearGradient id="luz-madera-pie" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#000000" stop-opacity="0.14"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.34"/></linearGradient>',
+        '<linearGradient id="sombra-pie" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#000000" stop-opacity="0.65"/>'
+        '<stop offset="0.08" stop-color="#000000" stop-opacity="0.41"/>'
+        '<stop offset="0.16" stop-color="#000000" stop-opacity="0.21"/>'
+        '<stop offset="0.25" stop-color="#000000" stop-opacity="0.07"/>'
+        '<stop offset="0.34" stop-color="#000000" stop-opacity="0"/></linearGradient>',
+        '<linearGradient id="tirador" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0" stop-color="#2c2c2f"/><stop offset="0.35" stop-color="#151516"/>'
+        '<stop offset="1" stop-color="#070707"/></linearGradient>',
+        '<linearGradient id="rueda" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0" stop-color="#0c0c0d"/><stop offset="0.4" stop-color="#2e2e31"/>'
+        '<stop offset="1" stop-color="#0a0a0b"/></linearGradient>',
+        # Bajo la base no llega la luz
+        '<linearGradient id="bajo-el-pie" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#000000" stop-opacity="0.85"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.35"/></linearGradient>',
+    ]
+    return documento('pie', w, h, defs, c)
+
+
 def modulo_js():
     datos = {k: v for k, v in PR.items() if not k.startswith('_')}
     return ('// Generado por design/mueble/generar_mueble.py desde design/mueble/proporciones.json.\n'
@@ -502,7 +593,7 @@ def main():
     salida = os.path.join(RAIZ, 'src', 'assets', 'panels')
     for nombre, svg in (('mueble_armario.svg', armario()), ('mueble_armario_plano.svg', armario(plano=True)),
                         ('mueble_pupitre.svg', pupitre()),
-                        ('mueble_reposabrazos.svg', reposabrazos())):
+                        ('mueble_reposabrazos.svg', reposabrazos()), ('mueble_pie.svg', pie())):
         ruta = os.path.join(salida, nombre)
         with open(ruta, 'w', encoding='utf-8') as fh:
             fh.write(svg)

@@ -64,7 +64,7 @@ async function girar(panel) {
 
 const estado = () => page.evaluate(() => ({
   escala: window.__synthNavState.scale,
-  encaje: window.__synthNavState.getMinScale(),
+  encaje: window.__synthNavState.escalaDeAjuste(),
   incl: document.body.dataset.inclinacionPupitre,
   perspectiva: document.body.classList.contains('mueble-en-perspectiva'),
   plano: getComputedStyle(document.querySelector('.mueble-armario-plano')).opacity
@@ -180,7 +180,7 @@ await page.evaluate(async ({ x, y }) => {
   const outer = document.getElementById('viewportOuter');
   const fotograma = () => new Promise(r => requestAnimationFrame(r));
   const rueda = (dy) => outer.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, ctrlKey: true, clientX: x, clientY: y, bubbles: true, cancelable: true }));
-  const rel = () => window.__synthNavState.scale / window.__synthNavState.getMinScale();
+  const rel = () => window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste();
   for (let i = 0; i < 40 && !est.isAplanadoEnTransicion(); i++) { rueda(-40); await fotograma(); }
   await fotograma(); await fotograma();
   for (let i = 0; i < 40 && rel() > 1.1; i++) { rueda(300); await fotograma(); }

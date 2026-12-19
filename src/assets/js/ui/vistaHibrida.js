@@ -79,6 +79,12 @@ export const VIVO_MIN_PX = 200;
 /** Píxeles de la textura de un panel por px de la web. */
 export const ESCALA_TEXTURA = 2;
 
+/**
+ * Píxeles de la textura de una pieza del mueble por px de la web; las que no están, 1. El pie va
+ * en sombra y casi liso, y entero pesaría como el armario: de cerca lo pinta nítido su SVG.
+ */
+export const ESCALA_FONDO = Object.freeze({ pie: 0.5 });
+
 /** Los que llevan cabeceras fijas (ui/cabecerasMatriz.js). */
 const MATRICES = ['panel-5', 'panel-6'];
 /**
@@ -655,7 +661,7 @@ export function iniciarVistaHibrida({
         const pieza = geometriaVista({ aplanado: 0 }).g.piezas[id === 'armario-plano' ? 'armario' : id];
         while (moviendo) await new Promise(r => setTimeout(r, REPOSO_MS));
         if (pintor.perdido) return;
-        const k = Math.min(1, pintor.maxTextura / pieza.ancho);
+        const k = Math.min(ESCALA_FONDO[id] || 1, pintor.maxTextura / pieza.ancho);
         const c = doc.createElement('canvas');
         c.width = Math.max(1, Math.round(pieza.ancho * k));
         c.height = Math.max(1, Math.round(pieza.alto * k));

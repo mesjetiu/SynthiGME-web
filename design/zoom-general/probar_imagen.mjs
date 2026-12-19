@@ -66,7 +66,7 @@ const estado = (page) => page.evaluate(() => {
     tapado: document.querySelector('img.mueble-armario:not(.mueble-armario-plano)').classList.contains('tapado'),
     armario: lienzo ? { w: lienzo.width, h: lienzo.height, se_ve: getComputedStyle(lienzo).display !== 'none' } : null,
     pupitre: pupitre ? { w: pupitre.width, h: pupitre.height, se_ve: getComputedStyle(pupitre).display !== 'none' } : null,
-    escala: window.__synthNavState.scale / window.__synthNavState.getMinScale()
+    escala: window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste()
   };
 });
 

@@ -29,7 +29,7 @@
  * lienzos 2D con todo a la vista, como antes.
  *
  * Los paneles son los mismos nodos de siempre: no se duplica nada. Aquí solo
- * se añaden las piezas del mueble (el armario y el reposabrazos como <img> de
+ * se añaden las piezas del mueble (el armario, el reposabrazos y el pie como <img> de
  * SVG, que no suman nodos a la página, y el pupitre como un lienzo con las
  * instantáneas de sus paneles: ui/pupitreLienzo.js), un velo que da a la cara
  * del armario menos luz que al pupitre, como en las fotos, y una hoja de estilos con
@@ -55,9 +55,13 @@ const log = createLogger('MuebleView');
 const ARMARIO = './assets/panels/mueble_armario.svg';
 /** El del modo zoom: la regleta de frente, sin hundir ni sombra. */
 const ARMARIO_PLANO = './assets/panels/mueble_armario_plano.svg';
+const REPOSABRAZOS = './assets/panels/mueble_reposabrazos.svg';
+const PIE = './assets/panels/mueble_pie.svg';
+/** En el orden en que se pintan: el pie, debajo de todo (el reposabrazos le tapa el borde de arriba). */
 const PIEZAS = [
+  ['pie', PIE],
   ['armario', ARMARIO],
-  ['reposabrazos', './assets/panels/mueble_reposabrazos.svg']
+  ['reposabrazos', REPOSABRAZOS]
 ];
 const FONDO_PUPITRE = './assets/panels/mueble_pupitre.svg';
 
@@ -81,7 +85,7 @@ const lienzoActivo = () => isVistaMueble() && (!isModoZoom() || enImagen());
  */
 function resolucionEnImagen() {
   if (!isModoZoom()) return null;
-  const encaje = window.__synthNavState?.getMinScale?.();
+  const encaje = window.__synthNavState?.escalaDeAjuste?.();
   if (!encaje) return null;
   return encaje * (window.devicePixelRatio || 1) * APLANADO.aplanar;
 }
@@ -100,6 +104,7 @@ let armario = null;
 let armarioPlano = null;
 let fondoPupitre = null;
 let reposabrazos = null;
+let pie = null;
 /** Lo del pupitre que sigue vivo mientras la vista se mueve, con la postura del lienzo. */
 let posturaViva = null;
 /** Las animaciones del aplanado en curso (Web Animations), para cortarlas al acabar. */
@@ -158,6 +163,7 @@ function animarAplanado(ev) {
     }
     animar(fondoPupitre, transformes(p => p.fondoPupitre));
     animar(reposabrazos, transformes(p => p.reposabrazos));
+    animar(pie, transformes(p => p.pie));
   }
   // Los dos armarios a la vista mientras dura; el plano se funde encima
   if (armario) armario.style.visibility = '';
@@ -297,6 +303,7 @@ function crearPiezas() {
     img.decoding = 'async';
     frag.appendChild(img);
     if (nombre === 'reposabrazos') reposabrazos = img;
+    if (nombre === 'pie') pie = img;
     if (nombre === 'armario') {
       armario = img;
       // El armario plano, para el modo zoom: encima del hundido, se funde con el aplanado
@@ -392,7 +399,7 @@ function escucharToques() {
 export function initMuebleView({ viewportInner = document.getElementById('viewportInner') } = {}) {
   if (inner || !viewportInner) return;
   inner = viewportInner;
-  posturaViva = crearPosturaViva({ inner, deLaHoja: () => geometria, piezas: () => ({ pupitre: fondoPupitre, reposabrazos }) });
+  posturaViva = crearPosturaViva({ inner, deLaHoja: () => geometria, piezas: () => ({ pupitre: fondoPupitre, reposabrazos, pie }) });
   hojaEstilo = document.createElement('style');
   hojaEstilo.id = 'muebleEstilo';
   document.head.appendChild(hojaEstilo);
@@ -403,7 +410,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
       outer: inner.parentElement,
       inner,
       fondos: {
-        armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, pupitre: FONDO_PUPITRE, reposabrazos: PIEZAS[1][1]
+        armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, pupitre: FONDO_PUPITRE, reposabrazos: REPOSABRAZOS, pie: PIE
       },
       alParar,
       alPintar: (g) => posturaViva.seguir(g),

@@ -88,7 +88,7 @@ const pagina = await page.evaluate(() => ({
   vista: document.body.className,
   lejos: document.getElementById('viewportInner').classList.contains('is-low-zoom'),
   escala: window.__synthNavState.scale,
-  encaje: window.__synthNavState.getMinScale()
+  encaje: window.__synthNavState.escalaDeAjuste()
 }));
 
 // Las capas que maneja el compositor (cuántas y cuánta memoria de textura piden)
@@ -126,7 +126,7 @@ await cdp.send('Tracing.start', {
 });
 
 const marcar = (nombre) => page.evaluate((n) => { window.__tramo = n; performance.mark(`tramo:${n}`); }, nombre);
-const escala = () => page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.getMinScale());
+const escala = () => page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste());
 // Dos dedos de verdad (touchStart / touchMove / touchEnd), a 60 por segundo: se separan
 // (o se juntan) en horizontal alrededor del punto, de forma que la distancia entre ellos
 // se multiplica por `factor` en `ms` milisegundos.

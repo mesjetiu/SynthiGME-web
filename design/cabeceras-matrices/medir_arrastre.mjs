@@ -58,7 +58,7 @@ async function poner(si) {
 await quieta();
 await page.evaluate(() => window.__synthAnimateToPanel('panel-5', 0));
 await espera(800);
-const veces = await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.getMinScale());
+const veces = await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste());
 const abre = (d) => [{ x: 382 - d, y: 162 }, { x: 382 + d, y: 162 }];
 await dedos('touchStart', abre(60));
 for (let i = 1; i <= 20; i++) { await dedos('touchMove', abre(60 * (1 + (Math.max(1.05, VECES / veces) - 1) * i / 20))); await espera(16); }

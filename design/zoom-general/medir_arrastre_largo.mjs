@@ -56,7 +56,7 @@ await page.evaluate((p) => window.__synthAnimateToPanel(p, 200), PANEL);
 await espera(900);
 await parada();
 for (let k = 0; k < 4; k++) {
-  const d = 90 * Number(VECES) / await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.getMinScale());
+  const d = 90 * Number(VECES) / await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste());
   if (d < 99) break;
   await dedos('touchStart', [{ x: 355, y: 190 }, { x: 445, y: 190 }]);
   for (let i = 1; i <= 25; i++) { const m = 45 + (d / 2 - 45) * i / 25; await dedos('touchMove', [{ x: 400 - m, y: 190 }, { x: 400 + m, y: 190 }]); await espera(12); }

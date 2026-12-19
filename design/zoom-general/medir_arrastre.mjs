@@ -114,7 +114,7 @@ if (process.env.PANEL) {
   await parada();
 }
 for (let k = 0; k < 4; k++) {
-  const ya = await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.getMinScale());
+  const ya = await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste());
   const d = 90 * VECES / ya;
   if (d < 99) break;
   await mover([{ x: 355, y: Y }, { x: 445, y: Y }], [{ x: 400 - d / 2, y: Y }, { x: 400 + d / 2, y: Y }], 500);
@@ -151,7 +151,7 @@ async function usarMando(i) {
 }
 let menus = 0;
 let x = await page.evaluate(() => window.__synthViewTransform.offsetX);
-console.log(await page.evaluate(() => `×${(window.__synthNavState.scale / window.__synthNavState.getMinScale()).toFixed(2)}, vivos: ${window.__synthVistaHibrida.estado().vivos.join(' ')}`));
+console.log(await page.evaluate(() => `×${(window.__synthNavState.scale / window.__synthNavState.escalaDeAjuste()).toFixed(2)}, vivos: ${window.__synthVistaHibrida.estado().vivos.join(' ')}`));
 for (let i = 0; i < GESTOS; i++) {
   if (MANDO) {
     await espera(2000);

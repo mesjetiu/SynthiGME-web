@@ -107,11 +107,13 @@ describe('la foto por franjas', () => {
     Object.defineProperty(p, 'offsetWidth', { value: 300 });
     Object.defineProperty(p, 'offsetHeight', { value: 500 });
     const franjas = [];
+    const aparte = franjas.aparte = [];
     let puesto = 0;
     window.HTMLCanvasElement.prototype.getContext = () => {
       return {
         clearRect() {},
         drawImage(que, ...n) {
+          if (n.length === 4 && n[2] === 1) { aparte.push(franjas.length); return; }        // maquetarla
           if (n.length === 4 && n[1] === 0) franjas.push({ en: n });                        // entera
           else if (n.length === 4) { puesto = n[1]; assert.deepEqual([n[0], ...n.slice(2)], [0, 600, 1000]); }
           // De la tira, sin el margen, a su sitio: donde estaba en la imagen
@@ -163,4 +165,19 @@ describe('la foto por franjas', () => {
     assert.equal((await fotografiarCon({})).length, 1);
   });
   let franjasHastaAhora = 0;
+
+  it('maquetarla va aparte de la primera franja, y un toque que aún no ha llegado a la página también la para', async () => {
+    const antes = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    let miradas = 0;
+    const alDibujar = [];
+    // El navegador tiene un toque por entregar las cinco primeras veces que se le pregunta
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { scheduling: { isInputPending: () => ++miradas <= 5 } } });
+    try {
+      const franjas = await fotografiarCon({ esperar: () => {} }, () => alDibujar.push(miradas));
+      assert.deepEqual(franjas.aparte, [0], 'una vez, antes de la primera');
+    } finally {
+      if (antes) Object.defineProperty(globalThis, 'navigator', antes); else delete globalThis.navigator;
+    }
+    assert.equal(alDibujar[0], 6, 'la primera franja espera a que se entregue');
+  });
 });

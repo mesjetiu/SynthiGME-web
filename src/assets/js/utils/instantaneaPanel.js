@@ -46,8 +46,14 @@ export function svgConPanel(xhtml, css, ancho, alto) {
 const FRANJA_PX = 128;
 /** Lo que se dibuja de más por arriba y por abajo: en el borde mismo el suavizado sale distinto. */
 const MARGEN_PX = 4;
-/** Deja pasar a lo que esté esperando, sobre todo a los dedos. */
-const respiro = () => new Promise(r => setTimeout(r, 0));
+/**
+ * Deja pasar a lo que esté esperando, sobre todo a los dedos: un toque que aún no ha llegado a la
+ * página no lo sabe nadie más que el navegador, y con soltar el hilo una vez no siempre entra.
+ */
+async function respiro() {
+  const { scheduling } = globalThis.navigator || {};
+  do await new Promise(r => setTimeout(r, 0)); while (scheduling?.isInputPending?.({ includeContinuous: true }));
+}
 
 /** Por debajo de esto (caracteres), repetir una imagen no cuesta nada. */
 const IMAGEN_CORTA = 500;
@@ -241,8 +247,11 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
       tira.width = w;
       tira.height = FRANJA_PX + 2 * MARGEN_PX;
       const ct = tira.getContext('2d');
+      // La primera vez que se dibuja, el navegador la maqueta entera: aparte, en un solo píxel
+      ct.drawImage(img, 0, 0, 1, 1);
       for (let y = 0; y < h; y += FRANJA_PX) {
-        if (y) { await respiro(); await esperar(); }
+        await respiro();
+        await esperar();
         ct.clearRect(0, 0, w, tira.height);
         ct.drawImage(img, 0, MARGEN_PX - y, w, h);
         cx.drawImage(tira, 0, MARGEN_PX, w, FRANJA_PX, 0, y, w, FRANJA_PX);

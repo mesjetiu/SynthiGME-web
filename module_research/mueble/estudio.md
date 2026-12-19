@@ -770,32 +770,109 @@ ancho y fondo), grave de 385 mm, medio de 80, agudo de 28, y roble teñido de ne
   más arriba que el reposabrazos, y en la de 2019 el altavoz queda casi pegado al mueble.
 - Se dibujan: ni la foto de Genelec ni las de prensa valen para el repo.
 
-## Para seguir: el pie, la sala y los Genelec (encargo, 19-dic-2026)
+## El pie, en la aplicación (20-dic-2026): hecho
 
-Una cosa cada vez, cada una publicada sola en Pages:
+El mueble llega hasta el suelo. Al abrir se ve igual que antes; el pie aparece al bajar o al alejar más.
 
-1. **El pie en la aplicación**, como en la maqueta aprobada pero con el frente de las fotos de internet (arriba):
-   madera corrida, dos tiradores, marco negro y ruedas, sin las dos puertas supuestas. La vista de abrir y la del doble clic (`vistaDeEncaje`,
-   `viewportNavigation.js`) no cambian: el pie no entra en `metrics.fitWidth/fitHeight`, y aparece al bajar o al
-   alejar más. Hoy la escala mínima es justo la del encaje (`getMinScale`), y de ella salen también `escalaDeEncaje`
-   y los umbrales del aplanado y del doble clic: hay que separar «la mínima» de «la del encaje». Los topes del
-   desplazamiento salen de `metrics.contentHeight` (`clampOffsets`).
-2. **La sala iluminada.** Texturas pequeñas y que se repitan. Matizar en `HOJA-DE-RUTA.md` lo de «Fondos: solo
+### Qué hay
+
+- **Una pieza más, `mueble_pie.svg`** (3280 × 1289, 17 KB), que sale de `proporciones.json` (`pie`) con
+  `generar_mueble.py`, como las otras. Es el frente de la foto del cartel: marco negro con un escalón en los
+  montantes, madera corrida de veta vertical en hojas de chapa de tonos algo distintos, hundida y en sombra por
+  arriba, dos tiradores negros, franja negra abajo y dos ruedas. Sin junta en el centro.
+- **Medidas.** El alto es el de la ficha: 30 in del suelo al reposabrazos (1289 px, a 3394 px los 79 in). Lo demás,
+  las partes de la foto (tabla de arriba), que un test compara con la pieza con ±0,01 del ancho. La madera sale de
+  2920 × 853; cada tirador, de 656 × 33, con el centro a 131 del borde de la madera.
+- **Dónde está.** Es un plano vertical, metido bajo el pupitre un 22 % del fondo (`metido`), como en la maqueta:
+  `zPie = zFrente − 0,22 · (zFrente + fondo)`. Cuelga del reposabrazos, con su misma cuenta y otra profundidad
+  (`cajaColgada(mueble, 'reposabrazos' | 'pie')` en `muebleGeometry.js`), así que con el pupitre a 67° sube con él
+  y, al aplanarse, baja con él. Al mover la mirada se desplaza menos que el reposabrazos, por estar más lejos.
+- **El mueble dice dos altos**: `altoTotal`, sin pie, que es lo que se encaja, y `altoConPie`, hasta el suelo
+  (`suelo` es su altura en el mundo). A 67°: 1614 y 2967 px; plano: 2102 y 3309.
+
+### Cómo se pinta
+
+- **En el lienzo**, es la primera pieza de la escena (`escenaMueble.js`): va debajo de todo, y el reposabrazos le
+  tapa el borde de arriba. Un rectángulo con su caja ya escalada, sin 3D. Su textura se carga la última y a
+  **media resolución** (`ESCALA_FONDO` en `vistaHibrida.js`: 1640 × 645, 4 MB en vez de 17): es grande, lisa y casi
+  siempre está fuera de la ventana. De cerca lo pinta el SVG.
+- **En HTML** (de cerca, sin WebGL con `?hibrida=0`, y mientras cargan las texturas), un `<img class="mueble-pieza
+  mueble-pie">` con `translate` y `scale`, el primero del contenedor. Su caja casa con la del lienzo (test).
+- **En el modo Ventanas** es lo mismo: el mueble no se aplana y el pie se ve al alejar o al arrastrar.
+
+### La navegación: «la mínima» ya no es «la del encaje»
+
+- `escalaDeAjuste()` es la del encaje, sin pie (`metrics.fit*`), como antes. De ella siguen saliendo
+  `escalaDeEncaje()`, la vista de abrir y del doble clic, los umbrales del aplanado (1,3 y 1,12), la resolución de
+  la imagen y el tamaño con que nacen las ventanas.
+- `getMinScale()` baja hasta que cabe el mueble con su pie (`metrics.entero*`, con el mismo margen de 0,95).
+
+  | Ventana | Encaje | Mínima |
+  |---|---|---|
+  | Móvil apaisado, 764 × 324 | 0,183 | 0,104 |
+  | Tableta, 1280 × 800 | 0,307 | 0,256 |
+  | Escritorio, 1900 × 1010 | 0,456 | 0,323 |
+
+- Los topes del desplazamiento salen de `altoConPie` (`metrics.contentHeight`): en la vista de abrir se baja hasta
+  dejar el suelo a tres cuartos de la ventana.
+- **Más lejos que la vista de abrir, el margen para moverlo se va cerrando** (`clampOffsets`): en la mínima no
+  queda ninguno y el mueble está centrado con su pie. Sin eso, al alejar desde el centro de la ventana el pie
+  asomaba por abajo aunque cupiera.
+- En una ventana de pie (más alta que ancha) manda el ancho: la mínima es la del encaje y el pie se ve ya al abrir,
+  en el hueco de debajo.
+- Los guiones de `design/` que contaban «veces el encaje» con `__synthNavState.getMinScale()` usan ahora
+  `escalaDeAjuste()`.
+
+### Al aplanarse el mueble
+
+Nada especial: el pie sigue colgado del reposabrazos y baja con él, con su misma animación; el suelo queda más
+abajo (`suelo` depende de la inclinación). **Propuesta para la sala** (por confirmar con Carlos): lo mismo, la
+pared quieta y el suelo siguiendo al pie, sin animación propia.
+
+### Comprobado
+
+- Tests: `tests/utils/muebleGeometry.test.js` (medidas, la foto, la cuenta a 0°, 40° y 67°),
+  `tests/utils/escenaMueble.test.js`, `tests/ui/vistaHibrida.test.js`, `tests/ui/posturaViva.test.js` y
+  `tests/ui/pieDelMueble.test.js` (la navegación de verdad sobre jsdom: abrir igual que sin pie, alejar hasta que
+  cabe entero y centrado, volver, bajar hasta el suelo, el margen que se cierra y el umbral del aplanado).
+- A ojo: `node design/mueble/capturar_pie.mjs <carpeta>` saca abrir, bajar, alejar y aplanado en móvil, tableta y
+  escritorio (`BUSQUEDA='?hibrida=0'`, `MODO=pip`). Y `node design/mueble/ver_pieza.mjs <svg> <png>` pasa una
+  pieza a PNG.
+- `src/pruebas/techo/escena.json` no cambia: esa prueba no lleva el pie.
+- En verde: `npm test` (5817) y los siete guiones del encargo. En `probar_mirada`, el pellizco de alejar acaba
+  ahora a 0,92 veces la vista de abrir: antes paraba solo en ella, y más lejos el mueble termina centrado.
+- **Fluidez**: `probar_contador` da lo mismo con el pie que sin él, en el Chromium de pruebas (que pinta por
+  software): 18 y 19 fps en el recorrido automático, 29 y 27 con dos dedos. Es una pieza más en el lienzo, con una
+  textura de 4 MB. **En el móvil no está medido**: falta pasar `?contador=1` en el aparato.
+
+## Para seguir: la sala y los Genelec (encargo, 19-dic-2026)
+
+Una cosa cada vez, cada una publicada sola en Pages. El pie ya está (apartado anterior); quedan:
+
+1. **La sala iluminada.** Texturas pequeñas y que se repitan. Matizar en `HOJA-DE-RUTA.md` lo de «Fondos: solo
    vectoriales», que es para los paneles.
-3. **Los Genelec 1024B a los lados, sobre sus cajones negros: maqueta**, y parar a que Carlos la vea.
+2. **Los Genelec 1024B a los lados, sobre sus cajones negros: maqueta**, y parar a que Carlos la vea.
 
 Después, opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, no.
 
-- La geometría del pie y de la sala está en `design/mueble/maqueta_pie_y_fondo.py`: falta llevarla a
-  `proporciones.json`, `generar_mueble.py` y la escena (`utils/escenaMueble.js`, `ui/pintorMueble.js`,
-  `ui/muebleView.js`). También en el modo Ventanas y sin WebGL. Si cambia la geometría, se regenera
+- La geometría de la sala está en `design/mueble/maqueta_pie_y_fondo.py` (pared en z = −1050, con juntas cada
+  1881 px; el suelo, un plano horizontal a la altura `suelo` del mueble; las sombras del mueble en los dos): falta
+  llevarla a `proporciones.json`, `generar_mueble.py` y la escena (`utils/escenaMueble.js`, `ui/pintorMueble.js`,
+  `ui/muebleView.js`). También en el modo Ventanas y sin WebGL. Si cambia la geometría del mueble, se regenera
   `src/pruebas/techo/escena.json`.
-- Por decidir: qué hacen el pie y la sala al aplanarse el mueble. Proponer algo sencillo y decírselo.
-- La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°).
+- Ideas para la sala, sin probar: que una pieza de la escena pueda ser un plano horizontal (el suelo), como el
+  pupitre lo es inclinado; texturas en mosaico con `REPEAT` (en WebGL 1, de lado potencia de dos); las sombras,
+  texturas pequeñas estiradas; y sin WebGL, fondos CSS en mosaico, con el suelo simplificado. La sala es más
+  grande que el mueble: decidir cuánto se deja alejar y desplazar (`metrics.entero*`, `metrics.content*`).
+- Al aplanarse el mueble, lo propuesto arriba (la pared quieta y el suelo siguiendo al pie): decírselo a Carlos.
+- La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°), y el pie aún
+  no está medido en el aparato.
 - Antes de publicar, en verde: `npm test`; en `design/zoom-general/`, `probar_hibrida`, `probar_contador`,
   `probar_mandos` y `probar_trozo`; en `design/cabeceras-matrices/`, `probar_cabeceras` y `probar_arrastre`; y
-  `design/mueble/probar_mirada`. Luego, restaurar las capturas y `medidas.json` que cambien. Ya fallaban de antes
-  `design/mueble/probar_halo` y `design/zoom-general/probar_aplanado` (mide el HTML, no el lienzo).
+  `design/mueble/probar_mirada`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas
+  nuevas que dejan sin versionar. Ya fallaban de antes `design/mueble/probar_halo` y
+  `design/zoom-general/probar_aplanado` (mide el HTML, no el lienzo).
+- `generar_mueble.py` necesita `fonttools`, `pillow` y `numpy` (un entorno virtual fuera del repo vale).
 - Se publica sin preguntar: `npm run build:web:test`, commit de `docs/`, push y comprobar la versión en Pages. Sin
   releases.
 - Se trabaja en el worktree `.claude/worktrees/hibrida` (rama `zoom-hibrida`).

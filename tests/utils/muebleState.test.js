@@ -181,6 +181,19 @@ describe('muebleState', () => {
     estado.setModoTrabajo('pip');
   });
 
+  it('el punto de vista: solo cuenta en el modo zoom, y sin él se mira desde el centro', () => {
+    estado.setModoTrabajo('zoom');
+    const centro = estado.geometriaVista().g.origen.x;
+    estado.setPuntoDeVista(700);
+    assert.equal(estado.geometriaVista().g.origen.x, 700);
+    assert.equal(estado.geometriaVista({ mira: null }).g.origen.x, centro);
+    estado.setModoTrabajo('pip');
+    assert.ok(estado.geometriaVista().g.origen.x > 1500);
+    estado.setModoTrabajo('zoom');
+    estado.setPuntoDeVista(NaN);
+    assert.equal(estado.geometriaVista().g.origen.x, centro);
+  });
+
   it('geometriaVista: en el modo zoom el armario no se mueve al aplanar y la caja es la del plano', () => {
     estado.setModoTrabajo('zoom');
     estado.setInclinacionPupitre(40);

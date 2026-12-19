@@ -14,7 +14,7 @@ import {
   filaDelPupitre, escalaDeFila, cajaProyectada,
   normalizarInclinacion, tamanoDesplegado, PANELES_ARMARIO, PANELES_PUPITRE,
   veloDeLuz, normalizarLuzArmario, trasladarPunto,
-  APLANADO, planoSegunEscala, suavizarAplanado, clavesAplanado, aplanadoEnCurso, posturaAplanado
+  APLANADO, planoSegunEscala, suavizarAplanado, clavesAplanado, aplanadoEnCurso, posturaAplanado, desplazamientoAnclado, miraDeLaVista
 } from '../../src/assets/js/utils/muebleGeometry.js';
 import { PROPORCIONES_MUEBLE } from '../../src/assets/js/utils/muebleProporciones.js';
 
@@ -420,5 +420,77 @@ describe('muebleGeometry — el aplanado del modo zoom', () => {
       assert.equal(a.transformPupitre(h.x, h.y).origin, b.transformPupitre(h.x, h.y).origin);
     }
     assert.equal(a.transformReposabrazosPlano().origin, b.transformReposabrazosPlano().origin);
+  });
+});
+
+describe('muebleGeometry — desde donde se mira', () => {
+  const lados = [600, 1885, 3200];
+
+  it('el armario no se mueve: es el plano de la imagen; el pupitre, sí', () => {
+    const [a, , c] = lados.map(mira => calcularMueble({ inclinacion: 40, mira }));
+    for (const id of PANELES_ARMARIO) assert.deepEqual(a.huecos[id], c.huecos[id]);
+    assert.deepEqual(a.piezas, c.piezas);
+    const frente = (m) => proyectarPupitre(m, 2000, m.yPupitre + m.altoPupitre).x;
+    // Al irse a la izquierda, lo de delante se va a la derecha respecto al armario
+    assert.ok(frente(a) - frente(c) > 200, `${frente(a)} y ${frente(c)}`);
+  });
+
+  it('lo que está enfrente se ve recto: su vertical es vertical', () => {
+    for (const mira of lados) {
+      const m = calcularMueble({ inclinacion: 40, mira });
+      cerca(proyectarPupitre(m, mira, m.yPupitre + 50).x, mira);
+      cerca(proyectarPupitre(m, mira, m.yPupitre + 900).x, mira);
+    }
+  });
+
+  it('sin decirlo, el centro', () => {
+    const m = calcularMueble({ inclinacion: 40 });
+    cerca(m.origen.x, m.margenX + m.ancho / 2);
+    assert.deepEqual(calcularMueble({ inclinacion: 40, mira: null }).origen, m.origen);
+  });
+
+  it('la transformación CSS de un panel vivo es la misma cuenta, desde cualquier sitio', () => {
+    for (const mira of lados) {
+      const m = calcularMueble({ inclinacion: 40, mira });
+      for (const id of PANELES_PUPITRE) {
+        const h = m.huecos[id];
+        const e = h.ancho / m.panel;
+        const o = origenLocal(m.transformPupitre(h.x, h.y, e).origin);
+        const css = aplicarCss([PERSP(m.perspectiva), RX(40), T(-o[0], -o[1]), S(e), T(o[0], o[1])], o, [m.panel, m.panel]);
+        const esq = esquinasProyectadas(m, h)[2];
+        // El origen va en milésimas de px
+        cerca(h.x + css.x, esq.x, 1e-3);
+        cerca(h.y + css.y, esq.y, 1e-3);
+      }
+    }
+  });
+
+  it('trasladarPunto entre dos puntos de vista: el mismo sitio del pupitre y del reposabrazos, ida y vuelta', () => {
+    const a = calcularMueble({ inclinacion: 40, mira: 700, margenMinimo: 300 });
+    const b = calcularMueble({ inclinacion: 20, mira: 2900, margenMinimo: 300 });
+    const p = proyectarPupitre(a, 1500, a.yPupitre + 600);
+    const q = trasladarPunto(a, b, p.x, p.y);
+    const debe = proyectarPupitre(b, 1500, b.yPupitre + 600);
+    cerca(q.x, debe.x); cerca(q.y, debe.y);
+    const frente = proyectarPupitre(a, 1500, a.yPupitre + a.altoPupitre);
+    const enB = trasladarPunto(a, b, frente.x, frente.y + 1e-9);
+    cerca(enB.x, proyectarPupitre(b, 1500, b.yPupitre + b.altoPupitre).x);
+    const vuelta = trasladarPunto(b, a, enB.x, enB.y + 10);
+    cerca(vuelta.x, frente.x);
+  });
+
+  it('al aplanarse, lo que hay bajo el dedo no se mueve aunque el punto de vista vaya con la vista', () => {
+    const m = (inclinacion) => (mira) => calcularMueble({ inclinacion, mira, margenMinimo: 300 });
+    for (const [de, a] of [[40, 30], [30, 0], [0, 40], [70, 60]]) {
+      for (const ancla of [{ x: 120, y: 260 }, { x: 600, y: 210 }, { x: 400, y: 60 }]) {
+        const vista = { s: 0.2, x: -40, y: -60, w: 764 };
+        const previo = m(de)(miraDeLaVista(vista));
+        const v = desplazamientoAnclado(previo, m(a), ancla, vista, true);
+        // El mismo sitio del mueble, visto ya desde el centro de la vista corregida
+        const p = trasladarPunto(previo, m(a)(miraDeLaVista({ ...vista, x: v.x })), (ancla.x - vista.x) / vista.s, (ancla.y - vista.y) / vista.s);
+        cerca(v.x + p.x * vista.s, ancla.x, 0.02);
+        cerca(v.y + p.y * vista.s, ancla.y, 0.02);
+      }
+    }
   });
 });

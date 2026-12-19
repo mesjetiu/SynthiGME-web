@@ -563,7 +563,7 @@ software y se pone sola en modo rendimiento; el script fuerza el normal.
 
 Tras probar el modo zoom en la tablet. Por orden:
 
-1. **La perspectiva, desde donde se mira.** Hoy el punto de vista está siempre en el centro del mueble
+1. **La perspectiva, desde donde se mira.** *Hecho el 19-dic-2026: ver «Desde donde se mira», abajo.* Entonces el punto de vista está siempre en el centro del mueble
    (`origen.x` de `calcularMueble`, `utils/muebleGeometry.js`). Quiere que al ir hacia la izquierda o la
    derecha cambie, «como si mi punto de vista cambiara», y ver los paneles del pupitre con la perspectiva
    que les toca desde ahí. De ese origen dependen también los toques (`proyectarPupitre` y su inversa), el
@@ -573,3 +573,47 @@ Tras probar el modo zoom en la tablet. Por orden:
 3. **Un fondo real**: la sala de las fotos detrás del mueble, con los retoques que hagan falta.
 
 El teclado, más adelante: «luego después hablaremos del teclado, pero por ahora no».
+
+## Desde donde se mira (19-dic-2026): hecho
+
+Quien mira está frente al centro de la ventana. En el modo zoom, al llevar el mueble hacia un lado, el
+punto de fuga del pupitre va con él: lo que queda enfrente se ve recto y lo demás fuga hacia ahí.
+
+### La cuenta
+
+El armario es el plano de la imagen, así que moverse de lado no lo cambia: solo cambia `origen.x`
+(`calcularMueble({ mira })`), y con él el pupitre y el reposabrazos. La x de quien mira es la del mueble que
+cae en el centro de la ventana (`miraDeLaVista`). Sin exagerarla: es la perspectiva que toca.
+
+| Quién | Desde dónde mira |
+|---|---|
+| El lienzo WebGL | `setPuntoDeVista`, en cada fotograma (`uOrigen`: un número) |
+| Un panel del pupitre vivo durante el gesto, o las piezas mientras cargan | Lo mismo, en el mismo fotograma, en el estilo del elemento (`ui/posturaViva.js`) |
+| La hoja del mueble, con las cajas que reciben los toques | Se pone al día al parar |
+| El punto bajo el dedo, mientras se aplana | `desplazamientoAnclado`: el desplazamiento y el punto de vista dependen uno del otro |
+| Modo Ventanas, y sin WebGL | El centro, como siempre: la vista no se mueve, o la perspectiva va ya pintada en un lienzo 2D |
+
+Con la híbrida, el paso a plano de lo que siga vivo ya no es una animación del compositor: desde dónde se
+mira cambia con el gesto y no se sabe de antemano. Lo inclina la página en cada fotograma, a la vez que el
+lienzo.
+
+### Cuánto se nota
+
+En el móvil de Carlos (764×324), con todo a la vista, se puede ir 659 px del mueble a cada lado (la mitad
+del mueble son 1697). El borde de delante del pupitre se corre unos 11 px de pantalla respecto al armario.
+Al ampliar hasta ×1,3 se puede ir más lejos; desde ahí va plano y no hay perspectiva que cambiar. Si se
+quisiera más marcado, lo natural es acercar a quien mira (`perspectiva`, 6000 px en
+`design/mueble/proporciones.json`, unos 3,5 m; las fotos están hechas a 1,7 m), que cambia también la vista
+del centro.
+
+### Comprobado y medido
+
+`design/mueble/probar_mirada.mjs`, con dedos emulados: las cajas de los toques caen donde se ven los
+paneles (a 0,00 px), y un panel vivo mientras se aleja, también. Durante el arrastre, ninguna foto ni
+textura. Con la CPU frenada ×4, el arrastre cuesta en la página lo mismo que antes (alrededor de 1 ms por
+fotograma); la parada, 8 ms más, una vez, por la hoja. **En el móvil está sin medir.**
+
+### Queda
+
+- La regleta hundida va dibujada desde el centro dentro del fondo del armario: no se corre con la vista. Le
+  tocarían unos 3 px en el móvil. Para moverla haría falta una textura aparte.

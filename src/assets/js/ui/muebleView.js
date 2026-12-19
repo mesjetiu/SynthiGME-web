@@ -47,6 +47,7 @@ import { crearLienzoPupitre } from './pupitreLienzo.js';
 import { crearLienzoArmario } from './armarioLienzo.js';
 import { iniciarVistaHibrida, hibridaActiva, hibridaEnMovimiento, hibridaPermitida, getVistaHibrida } from './vistaHibrida.js';
 import { actualizarCabeceras } from './cabecerasMatriz.js';
+import { crearPosturaViva, mismaPostura } from './posturaViva.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('MuebleView');
@@ -99,6 +100,8 @@ let armario = null;
 let armarioPlano = null;
 let fondoPupitre = null;
 let reposabrazos = null;
+/** Lo del pupitre que sigue vivo mientras la vista se mueve, con la postura del lienzo. */
+let posturaViva = null;
 /** Las animaciones del aplanado en curso (Web Animations), para cortarlas al acabar. */
 let animaciones = [];
 
@@ -134,6 +137,10 @@ function animarAplanado(ev) {
   // Mientras se anima no cuenta como plano: en perspectiva, los paneles solo se miran
   if (!enElLienzo) document.body.classList.add('mueble-en-perspectiva');
   if (typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') return;
+  // Con la híbrida, el pupitre y el reposabrazos que sigan vivos los inclina posturaViva, en el
+  // mismo fotograma que el lienzo: desde dónde se mira cambia con el gesto, y no se sabe de antemano
+  const losInclinaElLienzo = hibridaActiva();
+  if (enElLienzo && losInclinaElLienzo) return;
   const claves = clavesAplanado(desde, hasta);
   const luz = getLuzArmario();
   const posturas = claves.map(c => posturaAplanado(geometriaVista({ aplanado: c.aplanado }).g));
@@ -144,13 +151,14 @@ function animarAplanado(ev) {
     animaciones.push(a);
   };
   const transformes = (elegir) => claves.map((c, i) => ({ offset: c.offset, transform: elegir(posturas[i]) }));
-  for (const id of Object.keys(posturas[0].paneles)) {
-    const el = document.getElementById(id);
-    if (el?.parentElement === inner && !el.classList.contains('en-lienzo')) animar(el, transformes(p => p.paneles[id]));
+  if (!losInclinaElLienzo) {
+    for (const id of Object.keys(posturas[0].paneles)) {
+      const el = document.getElementById(id);
+      if (el?.parentElement === inner) animar(el, transformes(p => p.paneles[id]));
+    }
+    animar(fondoPupitre, transformes(p => p.fondoPupitre));
+    animar(reposabrazos, transformes(p => p.reposabrazos));
   }
-  if (enElLienzo) return;
-  animar(fondoPupitre, transformes(p => p.fondoPupitre));
-  animar(reposabrazos, transformes(p => p.reposabrazos));
   // Los dos armarios a la vista mientras dura; el plano se funde encima
   if (armario) armario.style.visibility = '';
   if (armarioPlano) armarioPlano.style.visibility = '';
@@ -171,9 +179,7 @@ function aplicarAplanado() {
   if (hibridaEnMovimiento()) { aplazado = true; return; }
   aplazado = false;
   const zoom = isModoZoom();
-  const { g, alto } = geometriaVista();
-  geometria = g;
-  hojaEstilo.textContent = cssDelMueble(geometria, undefined, { alto });
+  ponerHoja();
   // En un atributo y no en una variable CSS del body: una variable heredada invalida los
   // estilos de toda la página (34 ms por cambio, medido), y no la usa ninguna regla
   document.body.dataset.inclinacionPupitre = String(geometria.inclinacion);
@@ -193,9 +199,19 @@ function aplicarAplanado() {
   if (!isAplanadoEnTransicion()) cortarAnimaciones();
 }
 
+/** La hoja del mueble, para la geometría de ahora. */
+function ponerHoja() {
+  const { g, alto } = geometriaVista();
+  geometria = g;
+  hojaEstilo.textContent = cssDelMueble(geometria, undefined, { alto });
+  posturaViva.soltar();
+}
+
 /** La vista híbrida ha parado: lo que se aplazó, antes de enseñar nada vivo. */
 function alParar() {
   if (aplazado) aplicarAplanado();
+  // Se mira desde otro sitio: las cajas que reciben los toques, donde se ven ahora los paneles
+  else if (geometria && !mismaPostura(geometria, geometriaVista().g)) ponerHoja();
   actualizarCabeceras();
 }
 
@@ -376,6 +392,7 @@ function escucharToques() {
 export function initMuebleView({ viewportInner = document.getElementById('viewportInner') } = {}) {
   if (inner || !viewportInner) return;
   inner = viewportInner;
+  posturaViva = crearPosturaViva({ inner, deLaHoja: () => geometria, piezas: () => ({ pupitre: fondoPupitre, reposabrazos }) });
   hojaEstilo = document.createElement('style');
   hojaEstilo.id = 'muebleEstilo';
   document.head.appendChild(hojaEstilo);
@@ -389,6 +406,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
         armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, pupitre: FONDO_PUPITRE, reposabrazos: PIEZAS[1][1]
       },
       alParar,
+      alPintar: (g) => posturaViva.seguir(g),
       alCambiar: () => aplicar()
     });
   }

@@ -20,9 +20,11 @@ const vista = { s: 0.37, x: -120, y: 45, w: 764, h: 268 };
 const enMueble = (p) => ({ x: (p.x - vista.x) / vista.s, y: (p.y - vista.y) / vista.s });
 
 describe('Escena del mueble: cada cosa en su sitio', () => {
-  for (const inclinacion of [0, 15, 40, 60]) {
-    const g = calcularMueble({ inclinacion });
+  // Desde el centro, y desde los dos lados
+  for (const [grados, mira] of [[0, null], [15, null], [40, null], [60, null], [40, 900], [40, 3100]]) {
+    const g = calcularMueble({ inclinacion: grados, mira });
     const escena = escenaMueble(g);
+    const inclinacion = mira === null ? grados : `${grados}° mirado desde ${mira}`;
 
     it(`pupitre a ${inclinacion}°: sus paneles caen donde los proyecta la geometría del mueble`, () => {
       for (const p of escena.piezas.filter(q => q.pupitre)) {

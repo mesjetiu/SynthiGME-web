@@ -65,7 +65,7 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
     /** La tarjeta, ocupada hasta que la prueba diga */
     ocupada: false,
     marcar() { marcas++; return () => !pintor.ocupada; },
-    pintar(escena, vista) { pintados.push({ ids: escena.piezas.map(p => p.id), piezas: escena.piezas, vista }); },
+    pintar(escena, vista) { pintados.push({ ids: escena.piezas.map(p => p.id), piezas: escena.piezas, origen: escena.origen, vista }); },
     destruir() {},
     perder() { this.perdido = true; texturas.clear(); alPerder(); },
     recuperar() { this.perdido = false; alRecuperar(); }
@@ -93,6 +93,7 @@ function montar({ lento = 0, porPasos = false, leveMs, trozo = null } = {}) {
     outer, inner,
     fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd' },
     alParar: () => avisos.parar++,
+    alPintar: (g) => { avisos.pintado = g; },
     alCambiar: () => { avisos.cambiar++; hibrida.actualizar(); },
     crearPintor: pintorFalso, leveMs,
     cargarFondo: async () => ({}),
@@ -929,6 +930,24 @@ describe('Vista híbrida', () => {
     for (let i = 0; i < 5; i++) mando.setAttribute('data-valor', '0');
     await espera(300);
     assert.equal(gordo.length, antes);
+  });
+
+  it('el pupitre se ve desde donde se mira: en cada fotograma, frente al centro de la ventana', async () => {
+    const centro = (v) => (v.w / 2 - v.x) / v.s;
+    for (const x of [40, -15, -90]) {
+      const v = { ...lejos, x };
+      hibrida.pintada(v);
+      assert.ok(Math.abs(pintados.at(-1).origen.x - centro(v)) < 1e-9, `${pintados.at(-1).origen.x} y ${centro(v)}`);
+      // Y a lo que siga vivo se le da ese mismo mueble, no el de la hoja
+      assert.equal(avisos.pintado.origen.x, pintados.at(-1).origen.x);
+    }
+    await quieta();
+    assert.equal(estadoMueble.geometriaVista().g.origen.x, centro({ ...lejos, x: -90 }));
+    // Sin el lienzo, otra vez desde el centro: lo demás (2D, animaciones) no sabe moverse
+    pintor.perder();
+    assert.equal(estadoMueble.getPuntoDeVista(), null);
+    pintor.recuperar();
+    await quieta();
   });
 
   it('sin el contexto WebGL, todo vivo como antes; al recuperarlo, texturas nuevas', async () => {

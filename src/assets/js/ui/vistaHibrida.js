@@ -38,12 +38,16 @@
  * #viewportInner; taparían las texturas de los paneles, así
  * que vuelven las últimas, cuando todos los que se ven están vivos.
  *
+ * El pupitre se ve desde donde se mira: frente al centro de la ventana (setPuntoDeVista). En el lienzo
+ * es un número por fotograma. Lo que en ese momento siga vivo en HTML lleva la misma postura, en el
+ * mismo fotograma (`alPintar`); las cajas que reciben los toques, al parar.
+ *
  * Sin WebGL, o mientras esté perdido, `activa()` es false y ui/muebleView.js
  * sigue con los lienzos 2D de antes.
  */
 
-import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble } from '../utils/muebleState.js';
-import { veloDeLuz, PANELES_ARMARIO } from '../utils/muebleGeometry.js';
+import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble, setPuntoDeVista } from '../utils/muebleState.js';
+import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { crearPintorMueble } from './pintorMueble.js';
@@ -119,6 +123,7 @@ export const vistaPintada = (vista) => (actual ? actual.pintada(vista) : false);
  * @param {HTMLElement} o.inner #viewportInner
  * @param {Record<string, string>} o.fondos por pieza del mueble (escenaMueble.FONDOS), su SVG
  * @param {() => void} [o.alParar] lo que quedó aplazado durante el movimiento (la hoja del mueble)
+ * @param {(g: Object) => void} [o.alPintar] en cada fotograma, con el mueble que acaba de pintar
  * @param {() => void} [o.alCambiar] se puso o se quitó (contexto perdido o recuperado)
  * @param {Function} [o.crearPintor]
  * @param {{fotografiar: Function}} [o.fotografo]
@@ -127,7 +132,7 @@ export const vistaPintada = (vista) => (actual ? actual.pintada(vista) : false);
  * @returns {Object|null} null si no hay WebGL
  */
 export function iniciarVistaHibrida({
-  outer, inner, fondos, alParar = () => {}, alCambiar = () => {},
+  outer, inner, fondos, alParar = () => {}, alPintar = () => {}, alCambiar = () => {},
   crearPintor = crearPintorMueble, fotografo = null, cargarFondo = cargarImagen, leveMs = LEVE_MS, doc = document
 }) {
   const lienzo = doc.createElement('canvas');
@@ -339,6 +344,7 @@ export function iniciarVistaHibrida({
         ? [p, ...franjasEnTextura(p, vista).map(f => ({ ...p, ...f }))] : [p]));
     }
     pintor.pintar(escena, { ...vista, dpr: globalThis.devicePixelRatio || 1 });
+    alPintar(g);
   }
 
   function poner(id, vivo) {
@@ -616,6 +622,7 @@ export function iniciarVistaHibrida({
     enPausa.clear();
     vivos.clear();
     ponerPiezas(true);
+    setPuntoDeVista(null);
     outer.classList.remove('con-hibrida');
   }
 
@@ -680,6 +687,7 @@ export function iniciarVistaHibrida({
       const antes = vista;
       vista = v;
       if (!activa()) return false;
+      setPuntoDeVista(miraDeLaVista(v));
       const firma = `${v.s} ${v.x} ${v.y} ${v.w} ${v.h} ${getAplanado()}`;
       if (firma !== pintadaAntes) {
         pintadaAntes = firma;

@@ -115,6 +115,21 @@ export function setModoTrabajo(modo) {
   return true;
 }
 
+/** La x del mueble frente a la que está quien mira; null = el centro. Solo en el modo zoom. */
+let mira = null;
+
+/**
+ * Dónde está quien mira. Lo pone la vista híbrida en cada fotograma, sin avisos: su lienzo lo
+ * pinta en ese mismo fotograma, y la hoja del mueble se pone al día al parar (ui/muebleView.js).
+ */
+export function setPuntoDeVista(x) {
+  mira = Number.isFinite(x) ? x : null;
+}
+
+export function getPuntoDeVista() {
+  return mira;
+}
+
 let aplanado = 0;
 /** La animación del aplanado en curso: hacia dónde va (0 o 1), o null si está quieto. */
 let transicion = null;
@@ -190,16 +205,17 @@ export function getLuzEfectiva() {
  * La geometría del mueble tal como se ve. En el modo zoom, con la inclinación
  * de un aplanado (el de ahora si no se da) y el margen de la perspectiva de
  * Ajustes, para que el armario no se mueva mientras el pupitre se aplana;
- * `alto` es el del mueble plano, lo más que llega a ocupar.
+ * `alto` es el del mueble plano, lo más que llega a ocupar. Y mirado desde
+ * donde está quien mira (setPuntoDeVista), salvo que se dé otro sitio.
  * @returns {{ g: ReturnType<typeof calcularMueble>, alto?: number }}
  */
-export function geometriaVista({ aplanado: t = aplanado } = {}) {
+export function geometriaVista({ aplanado: t = aplanado, mira: desde = mira } = {}) {
   if (!isModoZoom()) return { g: calcularMueble({ inclinacion: getInclinacionEfectiva() }) };
   const g0 = getInclinacionPupitre();
   const margen = calcularMueble({ inclinacion: g0 }).margenX;
   const v = Math.min(1, Math.max(0, t));
   return {
-    g: calcularMueble({ inclinacion: g0 * (1 - v), margenMinimo: margen }),
+    g: calcularMueble({ inclinacion: g0 * (1 - v), margenMinimo: margen, mira: desde }),
     alto: calcularMueble({ inclinacion: 0, margenMinimo: margen }).altoTotal
   };
 }

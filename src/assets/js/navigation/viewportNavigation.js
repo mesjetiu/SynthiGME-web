@@ -10,7 +10,7 @@ import {
   isVistaMueble, isModoZoom, geometriaVista, getAplanado, setAplanado,
   empezarTransicionAplanado, avanzarAplanado, isAplanadoEnTransicion, getAplanadoObjetivo
 } from '../utils/muebleState.js';
-import { APLANADO, aplanadoEnCurso, planoSegunEscala, trasladarPunto } from '../utils/muebleGeometry.js';
+import { APLANADO, aplanadoEnCurso, desplazamientoAnclado, miraDeLaVista, planoSegunEscala } from '../utils/muebleGeometry.js';
 import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
@@ -365,10 +365,15 @@ export function initViewportNavigation({ outer, inner } = {}) {
     if (t === antes) return;
     const despues = geometriaVista({ aplanado: t }).g;
     if (ancla) {
-      const previa = geometriaVista({ aplanado: antes }).g;
-      const p = trasladarPunto(previa, despues, (ancla.x - offsetX) / scale, (ancla.y - offsetY) / scale);
-      offsetX = ancla.x - p.x * scale;
-      offsetY = ancla.y - p.y * scale;
+      // En la vista híbrida quien mira va con la vista: al corregirla, cambia también el pupitre
+      const sigue = hibridaActiva();
+      const vista = { s: scale, x: offsetX, y: offsetY, w: metrics.outerWidth };
+      const previa = geometriaVista({ aplanado: antes, mira: sigue ? miraDeLaVista(vista) : null }).g;
+      const corregido = desplazamientoAnclado(
+        previa, (mira) => geometriaVista({ aplanado: t, mira }).g, ancla, vista, sigue
+      );
+      offsetX = corregido.x;
+      offsetY = corregido.y;
     }
     metrics.contentWidth = despues.anchoTotal;
     metrics.contentHeight = despues.altoTotal;

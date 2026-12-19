@@ -52,8 +52,8 @@ describe('Modo zoom: la navegación de la vista general', () => {
     assert.match(paso, /aplanadoEnCurso\(anim\.desde, anim\.hasta, p\)/);
     assert.match(paso, /setAplanado\(anim\.hasta\)/);
     const m = nav.indexOf('function moverAplanado(');
-    const mover = nav.slice(m, m + 800);
-    assert.match(mover, /trasladarPunto\(previa, despues/);
+    const mover = nav.slice(m, m + 1200);
+    assert.match(mover, /desplazamientoAnclado\(\s*previa, \(mira\) => geometriaVista\(\{ aplanado: t, mira \}\)\.g, ancla, vista, sigue/);
     assert.match(mover, /avanzarAplanado\(t\)/);
     // Al encajarlo todo, la perspectiva; al animar hacia un panel, el aplanado sigue a la escala
     assert.match(nav, /if \(isModoZoom\(\) && isVistaMueble\(\)\) setAplanado\(0\);/);

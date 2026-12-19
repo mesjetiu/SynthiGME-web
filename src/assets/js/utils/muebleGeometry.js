@@ -10,8 +10,13 @@
  * izquierda del mueble. El pupitre se da «desplegado» (como si estuviera
  * vertical, debajo de la regleta) y se inclina con una sola transformación,
  * la misma para todas sus piezas: perspective(P) rotateX(a) con el origen en
- * el centro de su borde de arriba. Así las matrices, el cuero y el panel 7
- * son un único plano con un único punto de fuga, como en la foto.
+ * su borde de arriba, frente a quien mira. Así las matrices, el cuero y el
+ * panel 7 son un único plano con un único punto de fuga, como en la foto.
+ *
+ * Quien mira está en el centro del mueble salvo que se diga otra cosa (`mira`):
+ * en el modo zoom, frente a lo que hay en el centro de la ventana. Moverse de
+ * lado solo cambia `origen.x`: el armario, que es el plano de la imagen, se
+ * queda donde está, y el pupitre fuga hacia otro sitio.
  *
  * El borde de delante del pupitre, al acercarse, se ensancha: el mueble
  * proyectado es más ancho que el armario. `margenX` es lo que sobresale por
@@ -88,9 +93,11 @@ function limitarInclinacion(grados, p) {
  * @param {number} [opciones.margenMinimo] lo que sobresale como poco por cada lado: con el
  *   margen de la inclinación más alta, el armario no se mueve al cambiar la inclinación
  *   (el aplanado del modo zoom)
+ * @param {number|null} [opciones.mira] la x del mueble frente a la que está quien mira (por
+ *   defecto, su centro)
  * @param {Object} [opciones.proporciones] tabla de proporciones (por defecto, la generada)
  */
-export function calcularMueble({ inclinacion, margenMinimo = 0, proporciones = PROPORCIONES_MUEBLE } = {}) {
+export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, proporciones = PROPORCIONES_MUEBLE } = {}) {
   const p = proporciones;
   const a = limitarInclinacion(inclinacion ?? p.inclinacion.porDefecto, p) * RAD;
   const P = p.perspectiva;
@@ -114,7 +121,7 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, proporciones = P
   const yFrenteProyectado = yPupitre + altoPupitre * Math.cos(a) * k;
   const altoTotal = yFrenteProyectado + p.reposabrazos * k;
 
-  const origen = { x: margenX + ancho / 2, y: yPupitre };
+  const origen = { x: Number.isFinite(mira) ? mira : margenX + ancho / 2, y: yPupitre };
   const columnaX = (col) => margenX + p.costado + col * paso;
 
   const huecos = {};
@@ -236,7 +243,7 @@ export function proyectarPupitre(mueble, x, y) {
 /**
  * Lleva un punto de la vista general (en coordenadas del mueble, ya
  * proyectado) del mueble `a` al mueble `b`, que solo difieren en la
- * inclinación (y en el margen): el mismo sitio del instrumento —un mando del
+ * inclinación, en el margen y en desde dónde se mira: el mismo sitio del instrumento —un mando del
  * armario, un pin del pupitre, el cuero del reposabrazos— en las dos. Sirve
  * para que, mientras el modo zoom aplana el pupitre, no se mueva lo que está
  * bajo el dedo o el puntero.
@@ -254,9 +261,37 @@ export function trasladarPunto(a, b, x, y) {
   }
   // Por debajo (el reposabrazos y lo que haya después): cuelga del borde de delante, agrandado k
   const yFrenteB = b.origen.y + b.altoPupitre * Math.cos(b.inclinacion * RAD) * b.ensanche;
-  const xSin = (x - a.origen.x) / a.ensanche;
+  const xSin = a.origen.x + (x - a.origen.x) / a.ensanche + dx;
   const ySin = (y - yFrenteA) / a.ensanche;
-  return { x: b.origen.x + xSin * b.ensanche, y: yFrenteB + ySin * b.ensanche };
+  return { x: b.origen.x + (xSin - b.origen.x) * b.ensanche, y: yFrenteB + ySin * b.ensanche };
+}
+
+/** Frente a qué x del mueble está el centro de la ventana: ahí se pone quien mira. */
+export function miraDeLaVista({ x, s, w }) {
+  return (w / 2 - x) / s;
+}
+
+/**
+ * El desplazamiento con el que el punto bajo el dedo (`ancla`, px de la ventana) no se mueve al
+ * pasar del mueble `de` al que da `hacia(mira)`. Desde dónde se mira depende del desplazamiento, y
+ * el desplazamiento, de desde dónde se mira: cada vuelta divide el error por ocho o más.
+ * @param {ReturnType<typeof calcularMueble>} de
+ * @param {(mira: number|null) => ReturnType<typeof calcularMueble>} hacia
+ * @param {{x:number, y:number}} ancla
+ * @param {{s:number, x:number, y:number, w:number}} vista
+ * @param {boolean} sigueLaMirada si quien mira va con la vista; si no, está en el centro
+ * @returns {{x:number, y:number}}
+ */
+export function desplazamientoAnclado(de, hacia, ancla, vista, sigueLaMirada) {
+  let { x, y } = vista;
+  const antes = { x: (ancla.x - vista.x) / vista.s, y: (ancla.y - vista.y) / vista.s };
+  for (let i = 0; i < (sigueLaMirada ? 5 : 1); i++) {
+    const b = hacia(sigueLaMirada ? miraDeLaVista({ ...vista, x }) : null);
+    const p = trasladarPunto(de, b, antes.x, antes.y);
+    x = ancla.x - p.x * vista.s;
+    y = ancla.y - p.y * vista.s;
+  }
+  return { x, y };
 }
 
 /**

@@ -1712,6 +1712,18 @@ siempre, que no tiene que ver con esto.
 A vista (`capturar_trozo.mjs`): a mitad del zoom el mando sale en su posición nueva, sin costura ni
 rastro de la anterior. El trozo se ve algo más duro de bordes mientras dura.
 
+En el móvil de Carlos (0.8.0-20261219.141750), lo mismo que antes iba a 18-24 fps con parones de 432 y
+515 ms:
+
+| Del contador | fps | Peor |
+|---|---|---|
+| Alejar ×20,5→×5,6 | 53 | 33 ms |
+| Alejar ×5,5→×1,7 y ×1,7→×1 | 60 | 17 ms |
+| Ampliar ×7,8→×20,5 | 60 | 17 ms |
+| Arrastrar a ×20,5, empezando en un mando | 52 | 66 ms (63 sin script) y 50 ms |
+
+Queda ese parón suelto del arrastre, hacia el décimo fotograma y sin script: la tarjeta o la memoria.
+
 ### De paso: las bandas, en la medida del panel
 
 `probar_cabeceras.mjs` empezó a fallar: un clic en la franja de arriba caía en el fondo del panel. Las

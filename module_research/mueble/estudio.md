@@ -617,3 +617,18 @@ fotograma); la parada, 8 ms más, una vez, por la hoja. **En el móvil está sin
 
 - La regleta hundida va dibujada desde el centro dentro del fondo del armario: no se corre con la vista. Le
   tocarían unos 3 px en el móvil. Para moverla haría falta una textura aparte.
+
+## Para las maquetas del mueble hacia abajo y del fondo (notas, 19-dic-2026; sin hacer)
+
+Antes de meterlas en la aplicación, una imagen de cada una para que Carlos decida. Visto solo en
+`fotos/00_conjunto.jpg`; faltan por mirar las demás:
+
+- **El fondo**: una pared clara, casi blanca, de paneles lisos con juntas verticales. Encima de la tapa hay
+  un osciloscopio, unos papeles y una caja gris, que no son del mueble. No sale nadie.
+- **Debajo del reposabrazos**: a los lados, madera y negro en sombra; en el centro asoma el teclado con su
+  mueble. El teclado no va por ahora, así que hay que decidir qué se ve en su sitio. La foto corta ahí: no
+  enseña ni las patas ni el suelo.
+- Lo que se añada por debajo cuelga del borde de delante, como el reposabrazos: se agranda `ensanche` y se
+  corre con quien mira. El fondo está detrás del armario, así que se correría al revés, y menos.
+- Ojo al encaje: si el mueble crece hacia abajo y `altoTotal` también, con todo a la vista los paneles se
+  ven más pequeños.

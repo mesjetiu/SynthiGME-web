@@ -12,6 +12,7 @@
 //       WEB=docs  …                 lo compilado
 //       DPR=3  VECES=2  …           densidad de la pantalla y cuánto se amplía
 //       DESDE=.knob  …             empezar cada arrastre en uno de estos, si hay a la vista
+//       PELLIZCO=1.6  …            en vez de arrastrar, ampliar con dos dedos ×1,6 y reducir otro tanto
 //       CALIDAD=1  …                en modo calidad, como un móvil con tarjeta
 //       DETALLE=1  …                tarea por tarea
 import { chromium } from 'playwright';
@@ -26,6 +27,7 @@ const FRENO = Number(process.argv[2] || 4);
 const PAUSAS = (process.env.PAUSAS || '300,450,700,1100,2500').split(',').map(Number);
 const GESTOS = PAUSAS.length * Number(process.argv[3] || 2);
 const DPR = Number(process.env.DPR || 3);
+const PELLIZCO = Number(process.env.PELLIZCO || 0);
 const VECES = Number(process.env.VECES || 2);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2',
@@ -134,11 +136,16 @@ for (let i = 0; i < GESTOS; i++) {
     return p && { x: p.x, y: p.y };
   }, { sel: process.env.DESDE, s }) : { x: 400 - s * 70, y: Y };
   if (!de) throw new Error(`no hay ningún ${process.env.DESDE} a la vista`);
-  await mover([de], [{ x: de.x + s * 140, y: de.y + s * 25 }], 700);
+  if (PELLIZCO) {
+    const d = (i % 2 ? PELLIZCO : 1) * 110;
+    const h = (i % 2 ? 1 : PELLIZCO) * 110;
+    // Descentrado: así el desplazamiento también cambia, que es lo que se mira
+    await mover([{ x: 300 - d / 2, y: Y }, { x: 300 + d / 2, y: Y }], [{ x: 300 - h / 2, y: Y }, { x: 300 + h / 2, y: Y }], 600);
+  } else await mover([de], [{ x: de.x + s * 140, y: de.y + s * 25 }], 700);
   // El contador da el gesto por acabado a los 140 ms
   await espera(PAUSAS[(i + 1) % PAUSAS.length]);
   // Si la página está parada, el final del gesto llega tarde
-  await page.waitForFunction((x0) => window.__reg.fin && Math.abs(window.__synthViewTransform.offsetX - x0) > 80, x, { timeout: 15000 })
+  await page.waitForFunction((x0) => window.__reg.fin && Math.abs(window.__synthViewTransform.offsetX - x0) > 40, x, { timeout: 15000 })
     .catch(async () => {
       const que = await page.evaluate((x0) => ({ x0, x: window.__synthViewTransform.offsetX, fin: window.__reg.fin, menus: window.__menus, v: window.__synthVistaHibrida.estado() }), x);
       throw new Error(`el arrastre ${i + 1} no ha movido la vista: ${JSON.stringify(que)}`);

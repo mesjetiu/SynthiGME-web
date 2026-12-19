@@ -1400,7 +1400,7 @@ desde que la vista se mueve, no desde que se mueve el dedo.
 
 ### El arrastre que empieza en un mando
 
-Se ha encontrado un parón, pero **no es el del móvil**. `medir_arrastre.mjs` con
+Se ha encontrado un parón, y era el del móvil (va en modo rendimiento: ver la cuarta vuelta). `medir_arrastre.mjs` con
 `DESDE=.knob DPR=2 TARJETA=1`, arrastres de 8 con un parón de 170-280 ms:
 
 | | Modo rendimiento | Modo calidad (`CALIDAD=1`) |
@@ -1414,9 +1414,8 @@ Se ha encontrado un parón, pero **no es el del móvil**. `medir_arrastre.mjs` c
   notaba, porque la vista entra en pausa enseguida; desde un mando hay 10 px de espera por medio
   y la tarjeta ya estaba pintando. En la vista híbrida ya no se pone: lo que se mueve es el
   lienzo. Los pellizcos no empeoran.
-- **A quién le toca:** a los equipos con una tarjeta de las flojas (`utils/gpuDetect.js`). Un
-  móvil con Mali va en calidad, donde esa capa es fija, salvo que se elija otra cosa en
-  Ajustes. Aquí todo se había medido en rendimiento, porque Chromium sin tarjeta cae ahí solo.
+- **A quién le toca:** a los que van en modo rendimiento: una tarjeta de las flojas
+  (`utils/gpuDetect.js`), «reducir movimiento» en el sistema, o elegido en Ajustes. Aquí todo se había medido en rendimiento, porque Chromium sin tarjeta cae ahí solo.
 - Descartado: aplazar el resaltado del flujo al levantar el dedo no cambia nada, ni en un
   mando con conexiones.
 
@@ -1437,3 +1436,40 @@ cabecera dice además si va en calidad o en rendimiento).
 **Propuesta, a falta de su visto bueno:** que la vista siga al dedo desde el primer momento, y
 si se levanta sin pasar de los 10 px, sea un toque y la vista vuelva a donde estaba. La otra
 salida es bajar el umbral, con el riesgo de que un toque tembloroso no encienda el mando.
+
+## Cuarta vuelta en el móvil (19-dic-2026): el desplazamiento va bien; el zoom tarda en reaccionar
+
+El móvil de Carlos va **en rendimiento**, así que el arreglo del `will-change` era el suyo: el
+desplazamiento «va bien», y la propuesta de los 10 px queda aparcada. Del zoom: «tarda en
+reaccionar». Su gesto malo: ×5,2→×6,6, 399 ms el primer fotograma, sin nada del navegador que
+lo explique, es decir, fuera del hilo principal. Los otros cuatro gestos, sin ningún largo.
+
+### La causa, reproducida
+
+`TARJETA=1 DPR=2 PELLIZCO=1.6 PAUSAS=300,600,900,1500,2200 node
+design/zoom-general/medir_arrastre.mjs 1 4` (medianas; cifras exageradas, sin tarjeta gráfica):
+
+| Pausa tras el zoom anterior | Reacción | Peor fotograma |
+|---|---|---|
+| 0,3 s | 458 ms | 433 ms |
+| 0,6 s | 286 ms | 450 ms |
+| 0,9 s | 266 ms | 417 ms |
+| 1,5 s | 49 ms | 17 ms (uno, 433) |
+| 2,2 s | 47 ms | 17 ms |
+
+- A los 220 ms de soltar (`REPOSO_MS`) se enseñan los paneles vivos, que hay que pintar otra
+  vez a la escala nueva. Es trabajo de la tarjeta, en tandas de 150 a 560 ms que no se pueden
+  cortar, y el zoom que empieza entonces espera detrás. Al desplazar ya no pasa porque se
+  guarda lo pintado; al cambiar la escala, lo pintado no vale.
+- «Al parar: 1 panel vivo en 17 ms» no lo cuenta: mide el hilo principal, no la tarjeta.
+- **No es del arreglo del `will-change`:** con la navegación de antes sale igual (667 ms el peor).
+
+### Por dónde seguir (sin hacer)
+
+1. **No enseñar lo vivo entre zoom y zoom.** Parado, el lienzo ya enseña el panel y el panel
+   escondido sigue recibiendo el toque: lo único que se pierde es nitidez un rato. Medir
+   cuánta espera hace falta tras un cambio de escala. Solo con esto el tirón se aleja, no se quita.
+2. **Trozos más cortos:** de uno en uno, sin mandar el siguiente hasta que la tarjeta acabe el
+   anterior, y parando si se posa un dedo. En el móvil fue un solo panel: hay que partirlo.
+3. **Que pintar un panel cueste menos:** ver qué capa se lleva el tiempo (fondo, serigrafía,
+   matrices); una instantánea a la escala nueva puede salir más barata.

@@ -10,6 +10,7 @@
 // Uso:  node design/zoom-general/medir_arrastre.mjs [frenado=4] [vueltas=2]
 //       PAUSAS=300,450,700,1100,2500  …  lo que se espera tras soltar, gesto a gesto (ms)
 //       WEB=docs  …                 lo compilado
+//       RAIZ_WEB=/otra/src  …       otra copia de la web, para comparar dos versiones
 //       DPR=3  VECES=2  …           densidad de la pantalla y cuánto se amplía
 //       DESDE=.knob  …             empezar cada arrastre en uno de estos, si hay a la vista
 //       PELLIZCO=1.6  …            en vez de arrastrar, ampliar con dos dedos ×1,6 y reducir otro tanto
@@ -22,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const WEB = path.join(RAIZ, process.env.WEB || 'src');
+const WEB = process.env.RAIZ_WEB || path.join(RAIZ, process.env.WEB || 'src');
 const FRENO = Number(process.argv[2] || 4);
 const PAUSAS = (process.env.PAUSAS || '300,450,700,1100,2500').split(',').map(Number);
 const GESTOS = PAUSAS.length * Number(process.argv[3] || 2);

@@ -4,8 +4,8 @@
  * Fija lo que se dio por bueno al pasar los números y rótulos de la sans-serif
  * de cada máquina (y, en el 6, curvas sueltas de DejaVu) a la letra de la chapa
  * (design/panels/Matrices/generar_matrices.py, module_research/matrices/fuente.md):
- * - ninguna fuente: los rótulos van a trazos (Roboto, con cada glifo una vez
- *   en <defs> y un <use> por letra) y el título también (Microgramma). El
+ * - ninguna fuente: los rótulos van a trazos (Roboto; en el fuente, un <use> por
+ *   letra; en la web, todas en un solo trazado) y el título también (Microgramma). El
  *   título fue <text> hasta que el fondo pasó a cargarse como imagen (plan
  *   «Firefox fluido», 12-dic-2026): una imagen no ve las fuentes de la
  *   página, y el SVG tiene que bastarse solo;
@@ -75,18 +75,21 @@ for (const { n, titulo, rotulos, lineas } of PANELES) {
       assert.equal(titulo.length, 2);
     });
 
-    it('los rótulos, a trazos: cada glifo una vez en <defs> y un <use> por letra', () => {
-      const glifos = [...svg.matchAll(/<path id="(p\d+g\d+)"/g)].map(m => m[1]);
-      assert.ok(glifos.length > 30, `pocos glifos: ${glifos.length}`);
-      assert.equal(new Set(glifos).size, glifos.length, 'glifos repetidos');
-      for (const g of glifos) assert.ok(g.startsWith(`p${n}g`), `id sin el prefijo del panel: ${g}`);
-      const usos = [...svg.matchAll(/<use href="#([^"]+)"/g)].map(m => m[1]);
-      for (const u of usos) assert.ok(glifos.includes(u), `<use> a un glifo que no está: ${u}`);
-      // una letra, un <use>
+    it('los rótulos, a trazos: en el fuente un <use> por letra, y en la web todas en un solo trazado', () => {
+      // Una letra, un <use>: así se generan (design/panels/Matrices/generar_matrices.py)
+      const fuente = leer(`design/panels/Panel${n}/panel${n}_source.svg`);
+      const glifos = new Map([...fuente.matchAll(/<path id="(p\d+g\d+)" d="([^"]*)"/g)].map(m => [m[1], m[2]]));
+      const usos = [...fuente.matchAll(/<use href="#(p\d+g\d+)"/g)].map(m => m[1]);
       const letras = tabla.reduce((s, e) =>
         s + (e.clase === 'apilado' ? e.lineas.map(l => l[0]).join('') : e.s).replace(/ /g, '').length, 0);
       assert.equal(usos.length, letras);
       assert.equal(tabla.length, rotulos);
+      // 1400 dibujos sueltos eran casi todo lo que costaba pintar el panel tras un zoom
+      assert.doesNotMatch(svg, /<use\b/);
+      const juntas = [...svg.matchAll(/<path transform="scale\(0\.01\)" d="([^"]*)"/g)];
+      assert.equal(juntas.length, 1);
+      const contornos = (d) => d.match(/m/gi).length;
+      assert.equal(contornos(juntas[0][1]), usos.reduce((s, u) => s + contornos(glifos.get(u)), 0), 'están todas');
     });
 
     it('los verticales, apilados de pie: nada girado', () => {

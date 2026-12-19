@@ -44,7 +44,9 @@ Panel6/   → panel6_source.svg
   «rótulos (generado)») los pone `Matrices/generar_matrices.py` desde la tabla
   `Matrices/rotulos_panelN.json`; la foto y las líneas siguen siendo de
   Inkscape. Se pueden retocar a mano, pero los rótulos, mejor en la tabla:
-  `module_research/matrices/fuente.md`.
+  `module_research/matrices/fuente.md`. Al optimizar, las letras sueltas se
+  juntan en un solo trazado (`scripts/tools/juntar-letras.mjs`): 1400 dibujos aparte
+  eran casi todo lo que tardaba la tarjeta en pintar el panel.
 - Las piezas que comparten los generadores (fuentes con fontTools, rótulos en
   Microgramma como `<text>` y en otras fuentes a trazos, líneas, ▼, flechas,
   tornillos, barras con el título calado, capas) están en `piezas_svg.py`.

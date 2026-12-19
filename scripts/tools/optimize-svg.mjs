@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { juntarLetras } from "./juntar-letras.mjs";
 
 /**
  * Mapeo de nombres de fuente: Inkscape (sistema) → Web (@font-face WOFF2).
@@ -304,6 +305,11 @@ async function main() {
   // 5. Limpiar espacios alrededor de = en atributos
   svg = svg.replace(/\s*=\s*/g, "=");
   svg = svg.trim();
+
+  // 6. Las letras sueltas de las matrices, en un solo trazado
+  const juntas = juntarLetras(svg);
+  svg = juntas.svg;
+  if (juntas.letras) console.log(`letras juntas en un trazado: ${juntas.letras}`);
 
   const afterSize = Buffer.byteLength(svg, "utf8");
   const styleCountAfter = (svg.match(/\sstyle="/g) || []).length;

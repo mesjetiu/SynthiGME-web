@@ -849,19 +849,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
     }, 300);
   }
 
-  // Escuchar cambios de modo de renderizado en tiempo real
-  document.addEventListener('synth:renderModeChange', () => {
-    if (!isPerformanceMode()) {
-      // Al volver a quality, restaurar will-change permanente
-      if (willChangeTimer) {
-        clearTimeout(willChangeTimer);
-        willChangeTimer = null;
-      }
-      inner.style.willChange = '';
-    }
-    render();
-  });
-
   // ─── Estabilización de viewport en móvil/tablet ───
   // En dispositivos móviles, el viewport puede cambiar varias veces durante la carga
   // (barras de navegación que aparecen/desaparecen, teclado virtual, etc.)

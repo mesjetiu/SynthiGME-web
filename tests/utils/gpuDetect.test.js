@@ -6,8 +6,7 @@
  * - Clasificación de renderers conocidos
  * - Resolución de modo de renderizado (auto/quality/performance)
  * - Aplicación/remoción de clase CSS
- * - Persistencia en localStorage
- * - Backward compatibility (modo quality = comportamiento original)
+ * - Que no se elige: ni Ajustes ni lo guardado de cuando se podía
  */
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -187,18 +186,6 @@ describe('GPU Tier Detection — Patrones de renderers', () => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Tests de STORAGE_KEYS
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('STORAGE_KEYS.RENDER_MODE', () => {
-  it('la clave RENDER_MODE existe y tiene el prefijo correcto', async () => {
-    const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
-    assert.ok(STORAGE_KEYS.RENDER_MODE, 'RENDER_MODE debe existir');
-    assert.ok(STORAGE_KEYS.RENDER_MODE.startsWith('synthigme-'), 'debe empezar con el prefijo');
-    assert.ok(STORAGE_KEYS.RENDER_MODE.includes('render-mode'), 'debe contener render-mode');
-  });
-});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tests de resolución de modo
@@ -315,37 +302,47 @@ describe('Render Mode CSS Class', () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Tests de persistencia
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('Render Mode Persistence', () => {
-  const STORAGE_KEY = 'synthigme-render-mode';
-
-  beforeEach(() => {
+describe('un solo modo: no se elige', () => {
+  let gpu;
+  beforeEach(async () => {
     localStorage.clear();
+    bodyClasses.clear();
+    gpu = await import('../../src/assets/js/utils/gpuDetect.js');
+    gpu._resetForTesting();
+    document.body = { classList: { add: (c) => bodyClasses.add(c), remove: (c) => bodyClasses.delete(c) } };
+  });
+  const conTarjeta = (renderer) => {
+    document.createElement = () => ({ getContext: () => ({
+      getExtension: (n) => (n === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: 1, UNMASKED_VENDOR_WEBGL: 2 } : null),
+      getParameter: () => renderer
+    }) });
+    window.matchMedia = () => ({ matches: false });
+  };
+
+  it('con tarjeta, todos los efectos, aunque quedara guardado «rendimiento» de cuando se elegía', () => {
+    conTarjeta('ARM, Mali-G57 MC2');
+    localStorage.set('synthigme-render-mode', 'performance');
+    assert.equal(gpu.initRenderMode(), 'quality');
+    assert.ok(!bodyClasses.has('render-performance'));
+    assert.ok(!localStorage.has('synthigme-render-mode'), 'y lo guardado se borra');
   });
 
-  it('guarda preferencia en localStorage', () => {
-    localStorage.set(STORAGE_KEY, 'performance');
-    assert.equal(localStorage.get(STORAGE_KEY), 'performance');
+  it('sin tarjeta, los caros se quitan solos', () => {
+    conTarjeta('ANGLE (Google, Vulkan 1.1.0 (SwiftShader Device))');
+    assert.equal(gpu.initRenderMode(), 'performance');
+    assert.ok(bodyClasses.has('render-performance'));
   });
 
-  it('lee preferencia guardada', () => {
-    localStorage.set(STORAGE_KEY, 'quality');
-    const saved = localStorage.get(STORAGE_KEY);
-    assert.equal(saved, 'quality');
+  it('las pruebas pueden forzarlo', () => {
+    conTarjeta('SwiftShader');
+    localStorage.set('synthigme-efectos-forzados', 'quality');
+    assert.equal(gpu.initRenderMode(), 'quality');
   });
 
-  it('sin preferencia guardada retorna null', () => {
-    const saved = localStorage.get(STORAGE_KEY);
-    assert.equal(saved, undefined); // Map returns undefined for missing
-  });
-
-  it('los tres modos válidos se persisten correctamente', () => {
-    for (const mode of ['auto', 'quality', 'performance']) {
-      localStorage.set(STORAGE_KEY, mode);
-      assert.equal(localStorage.get(STORAGE_KEY), mode);
+  it('en Ajustes no queda nada que elegir', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['ui/settingsModal.js', 'i18n/translations.yaml']) {
+      assert.doesNotMatch(readFileSync(new URL(`../../src/assets/js/${f}`, import.meta.url), 'utf8'), /renderMode/i, f);
     }
   });
 });
@@ -459,20 +456,5 @@ describe('Transform conditional en viewport', () => {
     
     assert.ok(transform.startsWith('translate('));
     assert.ok(!transform.includes('translate3d'));
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Tests de evento personalizado
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('Custom Event synth:renderModeChange', () => {
-  it('el evento debe llevar preference y effective en detail', () => {
-    const detail = { preference: 'auto', effective: 'performance' };
-    
-    assert.ok(detail.preference, 'debe incluir preferencia del usuario');
-    assert.ok(detail.effective, 'debe incluir modo efectivo resuelto');
-    assert.ok(['auto', 'quality', 'performance'].includes(detail.preference));
-    assert.ok(['quality', 'performance'].includes(detail.effective));
   });
 });

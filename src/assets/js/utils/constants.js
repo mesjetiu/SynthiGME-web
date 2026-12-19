@@ -102,8 +102,8 @@ export const STORAGE_KEYS = {
   // Cabeceras fijas de las matrices 5 y 6 (ui/cabecerasMatriz.js)
   CABECERAS_FIJAS: `${STORAGE_PREFIX}cabeceras-fijas`,
   
-  // Modo de renderizado: 'auto' (detectar GPU), 'quality' (máxima calidad), 'performance' (CPU-friendly)
-  RENDER_MODE: `${STORAGE_PREFIX}render-mode`,
+  // Solo para las pruebas: 'quality' o 'performance', sin mirar la tarjeta gráfica (utils/gpuDetect.js)
+  EFECTOS_FORZADOS: `${STORAGE_PREFIX}efectos-forzados`,
 
   // Rasterización adaptativa (nitidez de zoom)
   SHARP_RASTERIZE_ENABLED: `${STORAGE_PREFIX}sharp-rasterize-enabled`,

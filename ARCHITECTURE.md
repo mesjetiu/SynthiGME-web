@@ -177,26 +177,18 @@ El sistema de modo de renderizado en [src/assets/js/utils/gpuDetect.js](src/asse
 │    └─ tier: 'strong' | 'weak' | 'unknown'               │
 │                                                          │
 │  resolveRenderMode()                                     │
-│    ├─ pref 'quality'     → quality (backward compatible) │
-│    ├─ pref 'performance' → performance                   │
-│    └─ pref 'auto'        → GPU tier + reduced-motion     │
+│    └─ GPU tier + prefers-reduced-motion                  │
 │                                                          │
 │  applyRenderMode()                                       │
 │    └─ body.classList.add/remove('render-performance')     │
 └──────────────────────────────────────────────────────────┘
 ```
 
-**3 modos:**
-
-| Modo | Descripción | Clase CSS |
-|------|-------------|-----------|
-| `auto` (defecto) | Detecta GPU; si es débil o `prefers-reduced-motion`, aplica performance | Condicional |
-| `quality` | Todos los efectos visuales (comportamiento original) | Sin clase |
-| `performance` | Desactiva box-shadow, backdrop-filter, transiciones, will-change permanente | `.render-performance` |
+**No se elige** (la opción de Ajustes se quitó en diciembre de 2026): todos los efectos (`quality`), salvo en equipos con una GPU débil o con `prefers-reduced-motion`, donde se quitan los caros (`performance`, clase `.render-performance`). Las pruebas lo fuerzan con `synthigme-efectos-forzados` en `localStorage`.
 
 **Optimizaciones en modo performance:**
 - `translate()` en vez de `translate3d()` (evita forzar capa GPU, más rápido en software rendering)
-- `will-change: auto` permanente, se activa solo durante interacción (300ms timeout)
+- `will-change: auto` permanente, se activa solo durante interacción (300ms timeout); con la vista general en WebGL, no: ahí la capa hace falta
 - Sharp mode desactivado (sin beneficio sin GPU compositing)
 - `backdrop-filter: none` en overlays/modals
 - `box-shadow: none` en paneles, pines, knobs, joysticks
@@ -957,7 +949,7 @@ Utilidades compartidas:
 | `constants.js` | Constantes globales centralizadas (ver sección Constantes) |
 | `logger.js` | Sistema de logging con niveles (ver sección de Logging) |
 | `canvasBackground.js` | Renderizado de fondos SVG en canvas para móviles y modo rendimiento |
-| `gpuDetect.js` | Detección de GPU tier via WebGL, resolución de modo de renderizado (auto/quality/performance), toggle de clase CSS `.render-performance`. Ver [sección 3.1.2](#312-modo-de-renderizado-gpucpu-fallback) |
+| `gpuDetect.js` | Detección de GPU tier via WebGL, recorte de efectos en equipos con GPU débil, toggle de clase CSS `.render-performance`. Ver [sección 3.1.2](#312-modo-de-renderizado-gpucpu-fallback) |
 | `serviceWorker.js` | Registro y actualización del Service Worker |
 | `buildVersion.js` | Detección e inyección de versión de build |
 | `input.js` | Guardas de interacción: `shouldBlockInteraction()` e `isNavGestureActive()` para evitar conflictos táctiles durante navegación |

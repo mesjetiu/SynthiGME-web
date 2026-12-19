@@ -25,7 +25,7 @@ for (const modo of ['quality', 'performance']) {
   await ctx.addInitScript((m) => {
     localStorage.setItem('synthigme-telemetry-enabled', 'false');
     localStorage.setItem('synthigme-modo-trabajo', 'zoom');
-    localStorage.setItem('synthigme-render-mode', m);
+    localStorage.setItem('synthigme-efectos-forzados', m);
   }, modo);
   const page = await ctx.newPage();
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);

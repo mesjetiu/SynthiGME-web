@@ -1,10 +1,10 @@
 /**
- * Detección de capacidad GPU y gestión del modo de renderizado.
+ * Detección de la tarjeta gráfica y, si no la hay o es muy antigua, recorte de efectos.
  *
- * Tres modos disponibles:
- * - 'auto'        → detecta automáticamente la GPU; aplica optimizaciones si es débil
- * - 'quality'     → máxima calidad visual (comportamiento original, GPU compositing)
- * - 'performance' → optimizaciones activas: sin box-shadow, backdrop-filter, will-change dinámico
+ * No se elige: hay un solo modo, con todos los efectos, y en los equipos sin tarjeta los caros
+ * (sombras, desenfoques, transiciones) se quitan solos. Hubo una opción en Ajustes hasta
+ * diciembre de 2026; en un aparato con tarjeta no daba nada (design/zoom-general/ESTUDIO.md,
+ * «¿Merece la pena el modo rendimiento?»).
  *
  * La detección usa WEBGL_debug_renderer_info para leer el renderer de la GPU.
  * GPUs débiles: software renderers (SwiftShader, llvmpipe, Mesa Software),
@@ -117,40 +117,18 @@ function exposeDebug(result) {
 // RENDER MODE RESOLUTION
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** @typedef {'auto'|'quality'|'performance'} RenderMode */
-
-/** Valor por defecto cuando no hay preferencia guardada */
-const DEFAULT_RENDER_MODE = 'auto';
-
-/** Modos válidos */
-const VALID_MODES = ['auto', 'quality', 'performance'];
+/** Donde se guardaba lo elegido en Ajustes, cuando se podía elegir. */
+const CLAVE_DE_ANTES = 'synthigme-render-mode';
 
 /**
- * Lee la preferencia del usuario desde localStorage.
- * @returns {RenderMode}
- */
-export function getSavedRenderMode() {
-  const saved = localStorage.getItem(STORAGE_KEYS.RENDER_MODE);
-  return VALID_MODES.includes(saved) ? saved : DEFAULT_RENDER_MODE;
-}
-
-/**
- * Resuelve el modo efectivo combinando la preferencia del usuario
- * con la detección de hardware y prefers-reduced-motion.
- *
- * - 'quality'     → siempre calidad máxima (backward compatible)
- * - 'performance' → siempre optimizaciones activas
- * - 'auto'        → depende de GPU tier + prefers-reduced-motion
- *
+ * Los efectos, enteros ('quality') o recortados ('performance'): según la tarjeta y
+ * prefers-reduced-motion. Las pruebas pueden forzarlo (STORAGE_KEYS.EFECTOS_FORZADOS).
  * @returns {'quality'|'performance'}
  */
 export function resolveRenderMode() {
-  const pref = getSavedRenderMode();
+  const forzado = localStorage.getItem(STORAGE_KEYS.EFECTOS_FORZADOS);
+  if (forzado === 'quality' || forzado === 'performance') return forzado;
 
-  if (pref === 'quality') return 'quality';
-  if (pref === 'performance') return 'performance';
-
-  // Auto: consultar GPU + accesibilidad
   const { tier } = detectGpuTier();
 
   if (tier === 'weak') return 'performance';
@@ -177,7 +155,6 @@ let currentEffectiveMode = null;
 
 /**
  * Aplica el modo de renderizado al DOM (clase en <body>).
- * Sigue el mismo patrón que _applyKnobStyle() en settingsModal.js.
  *
  * @param {'quality'|'performance'} [effectiveMode] - Si no se pasa, se resuelve automáticamente
  * @returns {'quality'|'performance'} El modo aplicado
@@ -213,29 +190,6 @@ export function getCurrentRenderMode() {
 }
 
 /**
- * Guarda la preferencia del usuario y aplica el modo resultante.
- * Emite evento 'synth:renderModeChange' para que otros sistemas reaccionen.
- *
- * @param {RenderMode} mode - 'auto', 'quality' o 'performance'
- * @returns {'quality'|'performance'} El modo efectivo aplicado
- */
-export function setRenderMode(mode) {
-  if (!VALID_MODES.includes(mode)) {
-    log.warn(`Modo inválido: ${mode}, usando '${DEFAULT_RENDER_MODE}'`);
-    mode = DEFAULT_RENDER_MODE;
-  }
-
-  localStorage.setItem(STORAGE_KEYS.RENDER_MODE, mode);
-  const effective = applyRenderMode();
-
-  document.dispatchEvent(new CustomEvent('synth:renderModeChange', {
-    detail: { preference: mode, effective }
-  }));
-
-  return effective;
-}
-
-/**
  * Comprueba si el modo performance está activo.
  * Útil para condicionales rápidos en código de renderizado.
  * @returns {boolean}
@@ -250,6 +204,7 @@ export function isPerformanceMode() {
  * @returns {'quality'|'performance'}
  */
 export function initRenderMode() {
+  localStorage.removeItem(CLAVE_DE_ANTES);
   detectGpuTier();
   return applyRenderMode();
 }

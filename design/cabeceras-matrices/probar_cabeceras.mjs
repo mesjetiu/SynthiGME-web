@@ -67,7 +67,7 @@ async function abrir(modo) {
       localStorage.setItem('synthigme-telemetry-enabled', 'false');
       localStorage.setItem('synthigme-language', 'es');
       localStorage.setItem('synthigme-vista-general', 'mueble');
-      localStorage.setItem('synthigme-render-mode', 'quality');
+      localStorage.setItem('synthigme-efectos-forzados', 'quality');
       localStorage.setItem('synthigme-sharp-rasterize-enabled', 'true');
       localStorage.setItem('synthigme-modo-trabajo', modo);
       localStorage.setItem('synthigme-cabeceras-fijas', 'true');

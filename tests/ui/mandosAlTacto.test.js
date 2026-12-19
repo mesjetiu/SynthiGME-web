@@ -270,11 +270,11 @@ describe('Posar el dedo no repinta la vista', () => {
   // Cambiar el will-change de la capa la vuelve a pintar entera, y el arrastre que empezaba
   // en un mando salía tarde (ESTUDIO.md, «El arrastre que empieza en un mando»)
   it('en la vista híbrida, la capa no cambia de estilo ni al posarlo ni al arrastrar; sin ella, como siempre', async () => {
-    const { setRenderMode } = await import('../../src/assets/js/utils/gpuDetect.js');
+    const { applyRenderMode } = await import('../../src/assets/js/utils/gpuDetect.js');
     const outer = document.getElementById('viewportOuter');
     inner.innerHTML = '';
     const { el } = ponerPerilla();
-    setRenderMode('performance');
+    applyRenderMode('performance');
     try {
       const alArrastrar = async () => {
         inner.style.willChange = '';
@@ -292,7 +292,7 @@ describe('Posar el dedo no repinta la vista', () => {
       assert.deepEqual(await alArrastrar(), ['transform', 'transform', '']);
     } finally {
       outer.classList.remove('con-hibrida');
-      setRenderMode('quality');
+      applyRenderMode('quality');
     }
   });
 });

@@ -56,7 +56,7 @@ const ctx = await navegador.newContext({
   viewport: { width: 764, height: 324 }, deviceScaleFactor: DPR, hasTouch: true, isMobile: true, serviceWorkers: 'block'
 });
 // Sin tarjeta gráfica la aplicación se pone en modo rendimiento; un móvil va en calidad
-if (process.env.CALIDAD) await ctx.addInitScript(() => localStorage.setItem('synthigme-render-mode', 'quality'));
+if (process.env.CALIDAD) await ctx.addInitScript(() => localStorage.setItem('synthigme-efectos-forzados', 'quality'));
 await ctx.addInitScript(() => {
   localStorage.setItem('synthigme-telemetry-enabled', 'false');
   localStorage.setItem('synthigme-language', 'es');

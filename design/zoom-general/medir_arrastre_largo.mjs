@@ -29,7 +29,7 @@ const navegador = await chromium.launch(TARJETA ? { args: ['--ignore-gpu-blockli
   '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-software-compositing-fallback'] } : {});
 const ctx = await navegador.newContext({ viewport: { width: 764, height: 324 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await ctx.addInitScript((modo) => {
-  localStorage.setItem('synthigme-render-mode', modo);
+  localStorage.setItem('synthigme-efectos-forzados', modo);
   localStorage.setItem('synthigme-telemetry-enabled', 'false');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');

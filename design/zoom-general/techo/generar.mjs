@@ -67,7 +67,7 @@ try {
       localStorage.setItem('synthigme-modo-trabajo', 'zoom');
       localStorage.setItem('synthigme-vista-general', 'plana');
       // Con el aspecto de un aparato con tarjeta gráfica (aquí no la hay y saldría el modo ligero)
-      localStorage.setItem('synthigme-render-mode', 'quality');
+      localStorage.setItem('synthigme-efectos-forzados', 'quality');
     });
     const page = await ctx.newPage();
     const errores = [];

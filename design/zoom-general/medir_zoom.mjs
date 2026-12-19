@@ -75,7 +75,7 @@ async function abrir(v) {
       localStorage.setItem('synthigme-vista-general', vista);
       localStorage.setItem('synthigme-inclinacion-pupitre', String(inclinacion));
       // Sin GPU la web se pone sola en modo rendimiento (sin sharp mode): forzar el normal
-      localStorage.setItem('synthigme-render-mode', 'quality');
+      localStorage.setItem('synthigme-efectos-forzados', 'quality');
       localStorage.setItem('synthigme-sharp-rasterize-enabled', 'true');
       if (modo) localStorage.setItem('synthigme-modo-trabajo', modo);
     } catch {}

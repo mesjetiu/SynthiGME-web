@@ -12,9 +12,10 @@ const POR_VENTANA = 4;
  * debajo de la ventana, y lo de por encima.
  * @param {{x: number, y: number, ancho: number, alto: number}} hueco el panel, en px del mueble
  * @param {{s: number, x: number, y: number, w: number, h: number}} vista
+ * @param {number} [lado] lo que mide el panel por dentro: en el mueble va ampliado
  * @returns {{desde: number, hasta: number, seVe: boolean}[]} el trozo descubierto tras cada banda, en px del panel
  */
-export function bandasDePanel(hueco, vista) {
+export function bandasDePanel(hueco, vista, lado = hueco.alto) {
   const { ancho, alto } = hueco;
   const aqui = (yPantalla) => Math.min(alto, Math.max(0, (yPantalla - vista.y) / vista.s - hueco.y));
   const arriba = aqui(0);
@@ -28,7 +29,8 @@ export function bandasDePanel(hueco, vista) {
   trocear(abajo - arriba, (d) => ({ desde: arriba, hasta: arriba + d, seVe: true }));
   trocear(alto - abajo, (d) => ({ desde: arriba, hasta: abajo + d, seVe: false }));
   trocear(arriba, (d) => ({ desde: arriba - d, hasta: alto, seVe: false }));
-  return bandas;
+  const k = lado / alto;
+  return bandas.map(b => ({ ...b, desde: b.desde * k, hasta: b.hasta * k }));
 }
 
 /** Deja a la vista solo ese trozo del panel. */

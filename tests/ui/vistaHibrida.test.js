@@ -713,6 +713,24 @@ describe('Vista híbrida: cuándo no la hay', () => {
     document.body.innerHTML = '<div id="o"><div id="i"></div></div>';
     const r = mod.iniciarVistaHibrida({
       outer: document.getElementById('o'), inner: document.getElementById('i'), fondos: {}, crearPintor: () => null
+  it('el panel va ampliado en el mueble, y las bandas descubren justo lo que se ve de él', async () => {
+    const p = document.getElementById('panel-3');
+    const mando = p.querySelector('.mando');
+    const lado = 600;
+    for (const el of [p, mando]) Object.defineProperty(el, 'offsetHeight', { value: lado, configurable: true });
+    const v = await recienAmpliado(3000);
+    pintor.ocupada = true;
+    const antes = marcas;
+    await hasta(() => marcas > antes, 'la primera banda');
+    const caja = estadoMueble.geometriaVista().g.huecos['panel-3'];
+    const seVeDesde = (-v.y / v.s - caja.y) * lado / caja.alto;
+    assert.ok(seVeDesde > 100 && caja.alto > lado, 'sale por arriba y va ampliado');
+    assert.ok(Math.abs(parseFloat(mando.style.clipPath.slice(6)) - seVeDesde) < 0.1, `${mando.style.clipPath} y se ve desde ${seVeDesde}`);
+    pintor.ocupada = false;
+    await quieta();
+    await hasta(() => !recortados().length, 'todo descubierto');
+  });
+
     });
     assert.equal(r, null);
     assert.equal(document.getElementById('vistaHibrida'), null);

@@ -35,6 +35,12 @@ describe('Bandas de un panel', () => {
     assert.deepEqual([antes.desde, antes.hasta], [0, 800]);
   });
 
+  it('el panel va ampliado en el mueble: los cortes, en lo que mide por dentro', () => {
+    const b = bandasDePanel(hueco, v, 400);
+    assert.deepEqual(b.filter(x => x.seVe).map(x => [x.desde, x.hasta]), [[100, 140], [100, 180], [100, 220], [100, 260]]);
+    assert.deepEqual([b.at(-1).desde, b.at(-1).hasta], [0, 400]);
+  });
+
   it('estrecho en pantalla, la tarjeta usa azulejos el doble de altos: la mitad de bandas', () => {
     const lejos = { ...v, s: 0.4, y: 0 };
     assert.equal(bandasDePanel(hueco, lejos).filter(x => x.seVe).length, 2);

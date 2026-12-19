@@ -392,7 +392,10 @@ export function iniciarVistaHibrida({
     telon = true;
     outer.classList.add('con-telon');
     const { huecos } = geometriaVista().g;
-    const bandas = ids.flatMap(id => bandasDePanel(huecos[id], vista).map(b => ({ ...b, id })));
+    const bandas = ids.flatMap(id => {
+      const lado = panel(id).offsetHeight || huecos[id].alto;
+      return bandasDePanel(huecos[id], vista, lado).map(b => ({ ...b, id, entero: b.desde < 0.01 && b.hasta > lado - 0.01 }));
+    });
     for (const id of ids) {
       porBandas.add(id);
       recortarPanel(panel(id), { desde: 0, hasta: 0 });
@@ -408,7 +411,7 @@ export function iniciarVistaHibrida({
     // Entero ya, o en su ventana
     if (!porBandas.has(banda.id)) return;
     recortarPanel(panel(banda.id), banda);
-    if (banda.desde <= 0 && banda.hasta >= geometriaVista().g.huecos[banda.id].alto) descubrir(banda.id);
+    if (banda.entero) descubrir(banda.id);
   }
 
   /** Hace lo de la cola, de poco en poco: no manda más hasta que la tarjeta acaba con lo anterior. */

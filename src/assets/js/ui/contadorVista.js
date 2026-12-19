@@ -6,11 +6,11 @@
  * Da los mismos números que las páginas de prueba de techo (pruebas/techo/):
  * una línea por gesto con los fotogramas por segundo, el peor (y cuál es, desde
  * el principio del gesto) y los largos. «Copiar» dice además en qué se fueron y, si es un
- * dedo, dónde empezó y cuánto tardó la vista en salir. Y cuánto tarda en aparecer lo vivo
+ * dedo, dónde empezó y, con uno o con dos, cuánto tardó la vista en salir. Y cuánto tarda en aparecer lo vivo
  * al parar. Es una herramienta de desarrollo: solo en español, sin pasar por las traducciones.
  */
 
-import { crearMedidor, crearSalida, juntarTramos, lineaDeLargos, lineaDeResumen, lineaDeSalida, repartoDeLargo } from '../utils/fotogramas.js';
+import { crearMedidor, crearSalida, juntarTramos, lineaDeLargos, lineaDeLoVivo, lineaDeResumen, lineaDeSalida, repartoDeLargo } from '../utils/fotogramas.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
 import { mandoDe } from '../utils/mandosAlTacto.js';
 import { getVistaHibrida, hibridaActiva } from './vistaHibrida.js';
@@ -232,18 +232,18 @@ export function iniciarContadorVista() {
     : el.closest?.('#panel-5, #panel-6') ? 'una matriz' : 'otro sitio');
   const abajo = (ev) => {
     if (caja.contains(ev.target)) return;
-    salida.posar({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY, en: sitio(ev.target), primero: dedos.size === 0 });
+    salida.posar({ id: ev.pointerId, t: ev.timeStamp, x: ev.clientX, y: ev.clientY, en: sitio(ev.target), primero: dedos.size === 0 });
     dedos.add(ev.pointerId);
   };
-  const mueve = (ev) => { if (dedos.has(ev.pointerId)) salida.mover({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY }); };
-  const arriba = (ev) => { dedos.delete(ev.pointerId); salida.levantar(); };
+  const mueve = (ev) => { if (dedos.has(ev.pointerId)) salida.mover({ id: ev.pointerId, t: ev.timeStamp, x: ev.clientX, y: ev.clientY }); };
+  const arriba = (ev) => { dedos.delete(ev.pointerId); salida.levantar(ev.pointerId); };
   window.addEventListener('pointerdown', abajo, true);
   window.addEventListener('pointermove', mueve, { capture: true, passive: true });
   window.addEventListener('pointerup', arriba, true);
   window.addEventListener('pointercancel', arriba, true);
   document.addEventListener('visibilitychange', () => { dedos.clear(); medidor.cortar(); antes = 0; });
-  getVistaHibrida()?.escuchar('vivo', ({ paneles, ms }) => {
-    vivo = `al parar: ${paneles} ${paneles === 1 ? 'panel vivo' : 'paneles vivos'} en ${Math.round(ms)} ms`;
+  getVistaHibrida()?.escuchar('vivo', (dato) => {
+    vivo = lineaDeLoVivo(dato);
     escribir(true);
   });
 

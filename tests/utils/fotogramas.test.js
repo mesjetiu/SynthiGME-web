@@ -163,16 +163,36 @@ describe('Contador: lo que tarda la vista en salir detrás del dedo', () => {
     assert.equal(app.lineaDeSalida({}), '');
   });
 
-  it('con dos dedos, o si la vista se mueve sola bajo un dedo quieto, nada', () => {
+  it('si la vista se mueve sola bajo un dedo quieto, nada', () => {
     const s = app.crearSalida();
     s.posar(posar);
     s.vista(120);
     assert.equal(s.recoger(), null, 'el dedo aún no se ha movido');
-    s.mover({ t: 130, x: 60, y: 50 });
-    s.posar({ ...posar, primero: false });
-    s.mover({ t: 150, x: 70, y: 50 });
-    s.vista(160);
+  });
+
+  it('con dos dedos, desde que se posa el segundo y se mueve cualquiera; con tres, nada', () => {
+    const s = app.crearSalida();
+    s.posar({ ...posar, id: 1 });
+    s.mover({ id: 1, t: 130, x: 60, y: 50 });
+    s.posar({ ...posar, id: 2, t: 140, x: 200, y: 50, primero: false });
+    s.vista(145);
+    s.mover({ id: 1, t: 150, x: 57, y: 54 });
+    s.mover({ id: 2, t: 152, x: 212, y: 50 });
+    s.vista(400);
+    const salida = s.recoger();
+    assert.deepEqual(salida, { en: 'dos dedos', ms: 260, trasMoverse: 250, px: 12 });
+    assert.equal(app.lineaDeSalida({ salida }),
+      'con dos dedos: la vista sale a los 260 ms del segundo toque, 250 ms tras moverse el dedo, que ya iba por 12 px');
+    s.posar({ ...posar, id: 3, t: 500, primero: false });
+    s.mover({ id: 3, t: 510, x: 0, y: 0 });
+    s.vista(520);
     assert.equal(s.recoger(), null);
+  });
+
+  it('lo vivo al parar y, tras un zoom, en cuántas tandas', () => {
+    assert.equal(app.lineaDeLoVivo({ paneles: 1, ms: 17.2 }), 'al parar: 1 panel vivo en 17 ms');
+    assert.equal(app.lineaDeLoVivo({ paneles: 2, ms: 900, tandas: 5, mayor: 66.6 }),
+      'al parar: 2 paneles vivos en 900 ms (5 tandas, la mayor de 67 ms)');
   });
 });
 

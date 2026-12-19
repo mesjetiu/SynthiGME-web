@@ -94,24 +94,32 @@ export function lineaDeLargos({ cuales = [], n }) {
 }
 
 /**
- * Lo que tarda la vista en salir detrás de un dedo, que los fotogramas no dicen: un
- * arrastre que empieza en un mando espera a saber que no es un toque. Con dos dedos no vale.
+ * Lo que tarda la vista en salir detrás de los dedos, que los fotogramas no dicen: un arrastre que
+ * empieza en un mando espera a saber que no es un toque, y un zoom puede encontrarse la tarjeta
+ * ocupada. Con dos dedos se cuenta desde que se posa el segundo.
  */
 export function crearSalida() {
-  let d = null;                        // { en, t, x, y, movido: cuándo se movió, px }
+  const dedos = new Map();             // id → dónde estaba al empezar la cuenta, y dónde está
+  let d = null;                        // { en, t, movido: cuándo se movió uno, px: lo que más }
   let salida = null;
   return {
-    posar({ t, x, y, en, primero }) {
+    posar({ id = 0, t, x, y, en, primero }) {
+      if (primero) dedos.clear();
+      for (const p of dedos.values()) [p.x0, p.y0] = [p.x, p.y];
+      dedos.set(id, { x0: x, y0: y, x, y });
       salida = null;
-      d = primero ? { en, t, x, y, movido: 0, px: 0 } : null;
+      d = dedos.size > 2 ? null : { en: primero ? en : 'dos dedos', t, movido: 0, px: 0 };
     },
-    mover({ t, x, y }) {
+    mover({ id = 0, t, x, y }) {
+      const p = dedos.get(id);
+      if (!p) return;
+      [p.x, p.y] = [x, y];
       if (!d) return;
-      d.px = Math.hypot(x - d.x, y - d.y);
+      d.px = Math.max(d.px, Math.hypot(x - p.x0, y - p.y0));
       if (!d.movido && d.px > 0) d.movido = t;
     },
-    levantar() { d = null; },
-    /** La vista ha cambiado en este fotograma: la primera vez con el dedo puesto, es la salida. */
+    levantar(id = 0) { dedos.delete(id); d = null; },
+    /** La vista ha cambiado en este fotograma: la primera vez con los dedos puestos, es la salida. */
     vista(t) {
       if (!d?.movido) return;
       salida = { en: d.en, ms: Math.max(0, t - d.t), trasMoverse: Math.max(0, t - d.movido), px: d.px };
@@ -126,7 +134,14 @@ export function crearSalida() {
 export function lineaDeSalida({ salida }) {
   if (!salida) return '';
   const r = Math.round;
-  return `empieza en ${salida.en}: la vista sale a los ${r(salida.ms)} ms del toque, ${r(salida.trasMoverse)} ms tras moverse el dedo, que ya iba por ${r(salida.px)} px`;
+  const dos = salida.en === 'dos dedos';
+  return `${dos ? 'con dos dedos' : `empieza en ${salida.en}`}: la vista sale a los ${r(salida.ms)} ms del ${dos ? 'segundo toque' : 'toque'}, ${r(salida.trasMoverse)} ms tras moverse el dedo, que ya iba por ${r(salida.px)} px`;
+}
+
+/** Cómo llegó lo vivo al parar: y, si fue por bandas tras un zoom, en cuántas tandas y la mayor. */
+export function lineaDeLoVivo({ paneles, ms, tandas, mayor }) {
+  return `al parar: ${paneles} ${paneles === 1 ? 'panel vivo' : 'paneles vivos'} en ${Math.round(ms)} ms`
+    + (tandas ? ` (${tandas} tandas, la mayor de ${Math.round(mayor)} ms)` : '');
 }
 
 /** Los tramos de la prueba automática, en una sola línea. */

@@ -2,6 +2,7 @@
 import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
 import { registerTooltipHideCallback, hideOtherTooltips } from './tooltipManager.js';
 import { flashGlow } from './glowManager.js';
+import { iluminar } from './brilloMando.js';
 import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
 
 // Detectar si el dispositivo tiene capacidad táctil (puede tener ambos: táctil y ratón)
@@ -199,7 +200,7 @@ export class Knob {
     this.tooltip.classList.add('is-visible');
     
     // Añadir clase de iluminación al knob
-    this.rootEl.classList.add('is-tooltip-active');
+    iluminar(this.rootEl, 'is-tooltip-active', true);
   }
   
   /**
@@ -286,7 +287,7 @@ export class Knob {
     tooltip.classList.remove('is-visible');
     
     // Quitar clase de iluminación del knob
-    this.rootEl.classList.remove('is-tooltip-active');
+    iluminar(this.rootEl, 'is-tooltip-active', false);
     
     // Eliminar después de la transición
     setTimeout(() => {

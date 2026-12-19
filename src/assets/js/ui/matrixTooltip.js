@@ -41,6 +41,7 @@ import { t } from '../i18n/index.js';
 import { getPinSublabel } from './pinColorMenu.js';
 import { registerTooltipHideCallback, hideOtherTooltips } from './tooltipManager.js';
 import { pinFromEvent } from './largeMatrix.js';
+import { iluminar } from './brilloMando.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // LABEL GENERATION
@@ -436,12 +437,12 @@ export class MatrixTooltip {
     
     // Remove pulse from previous pin if different
     if (this._currentPinBtn && this._currentPinBtn !== pinBtn) {
-      this._currentPinBtn.classList.remove('is-tooltip-target');
+      iluminar(this._currentPinBtn, 'is-tooltip-target', false);
     }
     
     // Add pulse effect to current pin
     this._currentPinBtn = pinBtn;
-    pinBtn.classList.add('is-tooltip-target');
+    iluminar(pinBtn, 'is-tooltip-target', true);
     
     const tooltip = this.element;
     
@@ -518,7 +519,7 @@ export class MatrixTooltip {
     
     // Remove pulse effect from pin
     if (this._currentPinBtn) {
-      this._currentPinBtn.classList.remove('is-tooltip-target');
+      iluminar(this._currentPinBtn, 'is-tooltip-target', false);
       this._currentPinBtn = null;
     }
     

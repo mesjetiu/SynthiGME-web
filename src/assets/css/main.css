@@ -2253,6 +2253,36 @@ body:not(.mueble-en-imagen) #viewportInner > .mueble-armario-lienzo {
   opacity: 0.999;
 }
 
+/* El brillo del mando encendido, fuera del panel (ui/brilloMando.js): solo late su opacidad, que
+   no pinta nada */
+.brillo-mando {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: opacity;
+  animation: brillo-mando-late 1s ease-in-out infinite;
+}
+
+@keyframes brillo-mando-late {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.knob.brillo-aparte,
+.output-channel__slider-wrap.brillo-aparte .output-channel__slider-shell,
+.panel7-joystick-pad.brillo-aparte,
+.matrix.matrix-large .pin-btn.brillo-aparte {
+  animation: none !important;
+}
+
+/* En rendimiento, encendido y quieto */
+body.render-performance .brillo-mando {
+  animation: none;
+}
+
 /* El lienzo 2D de fondo de las pantallas táctiles (utils/canvasBackground.js) no hace falta */
 #viewportOuter.con-hibrida > #canvasBgLayer {
   display: none !important;
@@ -2516,6 +2546,21 @@ body.render-performance .signal-flow-both,
 body.render-performance .floating-mute-btn--muted,
 body.render-performance .osc-badge--active {
   animation: none !important;
+}
+
+/* Sin la animación, el mando elegido no se distinguía de los demás, y en el modo zoom solo
+   obedece el que está encendido: el mismo brillo, quieto. Se pinta una vez. */
+html:not(.glow-disabled) body.render-performance .knob.is-tooltip-active:not(.brillo-aparte) {
+  box-shadow: var(--glow-knob-shadow);
+}
+html:not(.glow-disabled) body.render-performance .output-channel__slider-wrap.is-tooltip-active:not(.brillo-aparte) .output-channel__slider-shell {
+  box-shadow: var(--glow-slider-shadow);
+}
+html:not(.glow-disabled) body.render-performance .panel7-joystick-pad.is-tooltip-active:not(.brillo-aparte) {
+  box-shadow: var(--glow-pad-shadow);
+}
+html:not(.glow-disabled) body.render-performance .matrix.matrix-large .pin-btn.is-tooltip-target:not(.brillo-aparte) {
+  box-shadow: var(--glow-pin-shadow);
 }
 
 /* ── Sombras en elementos que no se cubrían ─────────────────────────────

@@ -443,6 +443,80 @@ describe('Vista híbrida', () => {
     await hasta(() => gordo.includes('foto panel-5', antes), 'la foto del pin puesto');
   });
 
+  describe('el brillo del mando encendido (ui/brilloMando.js)', () => {
+    const brillos = () => [...document.querySelectorAll('.brillo-mando')];
+    const conMedidas = (el, ancho, caja) => {
+      Object.defineProperty(el, 'offsetWidth', { value: ancho, configurable: true });
+      Object.defineProperty(el, 'offsetHeight', { value: ancho, configurable: true });
+      el.getBoundingClientRect = () => ({ left: caja.x, top: caja.y, width: caja.w, height: caja.w });
+      return el;
+    };
+    let iluminar, mando;
+    beforeEach(async () => {
+      ({ iluminar } = await import('../../src/assets/js/ui/brilloMando.js'));
+      estadoMueble.setAplanado(1);
+      hibrida.pintada(cercaDe('panel-3'));
+      await hasta(() => vivos().length && !hibrida.estado().moviendo, 'cerca y parada');
+      mando = conMedidas(document.querySelector('#panel-3 .mando'), 20, { x: 100, y: 50, w: 200 });
+    });
+
+    it('va encima de la vista y no en el panel: ni lo repinta ni lo ensucia, ampliado como el mando', async () => {
+      const antes = gordo.length;
+      iluminar(mando, 'is-tooltip-active', true);
+      iluminar(mando, 'is-tooltip-active', true);
+      assert.equal(brillos().length, 1, 'uno, aunque se encienda dos veces');
+      assert.equal(brillos()[0].parentElement, outer);
+      assert.match(brillos()[0].style.transform, /translate\(100px, 50px\) scale\(10\)/);
+      assert.ok(mando.classList.contains('is-tooltip-active') && mando.classList.contains('brillo-aparte'));
+      await espera(20);
+      assert.equal(hibrida.estado().alDia, 7);
+      iluminar(mando, 'is-tooltip-active', false);
+      assert.equal(brillos().length, 0);
+      assert.equal(mando.className, 'mando');
+      await espera(mod.QUIETO_MS + 300);
+      assert.deepEqual(gordo.slice(antes), []);
+    });
+
+    it('si la vista se mueve sin apagar el mando, el brillo no se queda atrás', async () => {
+      iluminar(mando, 'is-tooltip-active', true);
+      hibrida.pintada({ ...cercaDe('panel-3'), x: 7 });
+      assert.equal(brillos().length, 0);
+      iluminar(mando, 'is-tooltip-active', false);
+    });
+
+    it('en una ventana, o con el mueble en perspectiva, el de siempre', async () => {
+      const ventana = conMedidas(document.createElement('div'), 20, { x: 0, y: 0, w: 20 });
+      document.body.appendChild(ventana);
+      iluminar(ventana, 'is-tooltip-active', true);
+      estadoMueble.setAplanado(0);
+      iluminar(mando, 'is-tooltip-active', true);
+      assert.equal(brillos().length, 0);
+      for (const el of [ventana, mando]) {
+        assert.ok(el.classList.contains('is-tooltip-active') && !el.classList.contains('brillo-aparte'));
+      }
+      iluminar(mando, 'is-tooltip-active', false);
+    });
+
+    it('el pin elegido de una matriz también, y deja de brillar al elegir otro', async () => {
+      const { MatrixTooltip } = await import('../../src/assets/js/ui/matrixTooltip.js');
+      const [a, b] = [0, 1].map(() => {
+        const pin = document.createElement('button');
+        pin.className = 'pin-btn active';
+        document.getElementById('panel-5').appendChild(pin);
+        return conMedidas(pin, 10, { x: 0, y: 0, w: 100 });
+      });
+      const cartel = new MatrixTooltip();
+      cartel.show(a, 'A → B', { autoHide: false });
+      assert.ok(a.classList.contains('brillo-aparte'));
+      assert.match(brillos()[0].style.boxShadow, /--glow-pin-shadow/);
+      cartel.show(b, 'A → C', { autoHide: false });
+      assert.ok(!a.classList.contains('brillo-aparte') && b.classList.contains('brillo-aparte'));
+      assert.equal(brillos().length, 1);
+      cartel.hide();
+      assert.equal(brillos().length, 0);
+    });
+  });
+
   it('una foto a medias no sigue en el hueco entre dos toques: espera la misma calma que para empezar', async () => {
     hibrida.destruir();
     montar({ lento: 60, porPasos: true });
@@ -686,6 +760,26 @@ describe('Vista híbrida: los enganches', () => {
     assert.match(inst, /const hoja = await css\(\) \+ compartirImagenes\(clon\);/, 'cada imagen, una vez, y sus reglas en la hoja');
     assert.match(inst, /if \(paraTextura\) \{[\s\S]{0,260}borderRadius = '0';\s*clon\.style\.boxShadow = 'none';/);
     assert.match(leer('src/assets/js/ui/vistaHibrida.js'), /paraTextura: true/);
+  });
+
+  it('el brillo late solo con opacidad, y el mando deja de animar su sombra', () => {
+    assert.match(css, /\.brillo-mando \{[^}]*pointer-events: none;[^}]*will-change: opacity;[^}]*animation: brillo-mando-late/);
+    const i = css.indexOf('@keyframes brillo-mando-late');
+    assert.doesNotMatch(css.slice(i, css.indexOf('\n}', i)), /shadow|transform|filter/);
+    assert.match(css, /\.knob\.brillo-aparte,[^{]*slider-shell,[^{]*joystick-pad\.brillo-aparte,[^{]*\.pin-btn\.brillo-aparte \{\s*animation: none !important;/);
+    for (const [f, n] of [['ui/knob.js', 2], ['modules/outputChannel.js', 2], ['panelAssembler.js', 1], ['ui/matrixTooltip.js', 3]]) {
+      const js = leer(`src/assets/js/${f}`);
+      assert.equal((js.match(/iluminar\(/g) || []).length, n, f);
+      assert.match(js, /\nimport \{ iluminar \} from '[./a-z]+brilloMando\.js';/, f);
+    }
+  });
+
+  it('en modo rendimiento el mando encendido también se distingue (antes, nada: su brillo era solo una animación)', () => {
+    for (const [sel, sombra] of [['\\.knob\\.is-tooltip-active', 'knob'], ['\\.output-channel__slider-wrap\\.is-tooltip-active', 'slider'],
+      ['\\.panel7-joystick-pad\\.is-tooltip-active', 'pad'], ['\\.pin-btn\\.is-tooltip-target', 'pin']]) {
+      assert.match(css, new RegExp(`html:not\\(\\.glow-disabled\\) body\\.render-performance [^{]*${sel}[^{]*\\{\\s*box-shadow: var\\(--glow-${sombra}-shadow\\);`), sel);
+    }
+    assert.match(css, /body\.render-performance \.brillo-mando \{\s*animation: none;/);
   });
 
   it('el lienzo va debajo de lo vivo, sin recibir toques, y solo-lienzo esconde las piezas', () => {

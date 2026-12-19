@@ -140,6 +140,7 @@ import {
 
 import { updatePinFilter, PIN_CUTOFF_FREQUENCIES } from './utils/voltageConstants.js';
 import { STORAGE_KEYS } from './utils/constants.js';
+import { iluminar } from './ui/brilloMando.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from './utils/mandosAlTacto.js';
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 import { flashGlow } from './ui/glowManager.js';
@@ -1929,7 +1930,7 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
     const refreshPadGlow = () => {
       // tooltipAutoHideTimer: tras un tap táctil, el glow debe persistir durante
       // el periodo de auto-hide (3s) aunque otro handler limpie pointerActive.
-      padEl.classList.toggle('is-tooltip-active', pointerActive || hoverMouse || !!tooltipAutoHideTimer);
+      iluminar(padEl, 'is-tooltip-active', pointerActive || hoverMouse || !!tooltipAutoHideTimer);
     };
 
     // Callback de ocultación para tooltipManager (exclusión mutua con otros tooltips)

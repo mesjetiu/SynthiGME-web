@@ -28,6 +28,7 @@ const COLOR_MAP = {
   black: KNOB_BLACK
 };
 import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
+import { iluminar } from '../ui/brilloMando.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { outputChannelConfig } from '../configs/index.js';
 import { 
@@ -672,7 +673,7 @@ export class OutputChannel extends Module {
     this._sliderTooltip.classList.add('is-visible');
     
     // Añadir clase de iluminación al slider wrap
-    wrapEl.classList.add('is-tooltip-active');
+    iluminar(wrapEl, 'is-tooltip-active', true);
   }
   
   /**
@@ -737,7 +738,7 @@ export class OutputChannel extends Module {
     
     // Quitar clase de iluminación del slider wrap
     if (this._sliderWrapEl) {
-      this._sliderWrapEl.classList.remove('is-tooltip-active');
+      iluminar(this._sliderWrapEl, 'is-tooltip-active', false);
     }
     
     // Eliminar después de la transición

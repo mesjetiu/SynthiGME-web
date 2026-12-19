@@ -558,3 +558,18 @@ software y se pone sola en modo rendimiento; el script fuerza el normal.
 - Fase 3: la **regleta funcional**, con el motor en C++ (JACK o PipeWire), y
   el cajón del teclado.
 - En Electron, la vista general en el menú (ahora solo está en Ajustes).
+
+## Siguiente (pedido por Carlos, 19-dic-2026)
+
+Tras probar el modo zoom en la tablet. Por orden:
+
+1. **La perspectiva, desde donde se mira.** Hoy el punto de vista está siempre en el centro del mueble
+   (`origen.x` de `calcularMueble`, `utils/muebleGeometry.js`). Quiere que al ir hacia la izquierda o la
+   derecha cambie, «como si mi punto de vista cambiara», y ver los paneles del pupitre con la perspectiva
+   que les toca desde ahí. De ese origen dependen también los toques (`proyectarPupitre` y su inversa), el
+   reposabrazos, los lienzos del modo Ventanas y la escena WebGL (`utils/escenaMueble.js`, `uOrigen`). En la
+   tarjeta es cambiar un número por fotograma; en lo que sigue en HTML, no: no puede costar fluidez.
+2. **El mueble, entero hacia abajo**: lo que hay por debajo del pupitre, según las fotos (`fotos/`).
+3. **Un fondo real**: la sala de las fotos detrás del mueble, con los retoques que hagan falta.
+
+El teclado, más adelante: «luego después hablaremos del teclado, pero por ahora no».

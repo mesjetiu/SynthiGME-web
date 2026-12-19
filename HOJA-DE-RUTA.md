@@ -367,5 +367,6 @@ pendientes de verse en un navegador.
 | ¿Cómo se colocan los paneles? | `REVISION-VISUAL-2026-09.md` |
 | ¿El mueble entero en la vista general, el pupitre en perspectiva, PiP con marco? (fase 1 hecha en la rama `mueble`, 12-dic; falta probarla en la tablet y medir el mueble real) | `module_research/mueble/estudio.md` |
 | ¿Un segundo modo sin PiP, la vista general entera con zoom y el pupitre plano? (13-dic: hecho y probado en la tablet; siguiente, botón a la vista, modo zoom por defecto y perspectiva que se aplana al ampliar; 18-dic: la vista general, en un lienzo WebGL con lo vivo encima al parar, a falta del veredicto en el móvil) | `design/zoom-general/ESTUDIO.md` |
+| ¿La perspectiva según lo que se mira, el mueble entero hacia abajo y la sala de fondo? (pedido por Carlos, 19-dic; sin empezar) | `module_research/mueble/estudio.md`, «Siguiente» |
 | Tareas sueltas y bugs | `TODO.md` |
 | Cómo está hecho por dentro | `ARCHITECTURE.md` |

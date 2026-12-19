@@ -130,6 +130,9 @@ Los 14 fps de «sin cabeceras» son ruido de la máquina: ahí no cambia nada. T
 fotograma suelto de unos 100 ms al empezar. El contador dice ahora qué paneles fueron vivos en el gesto
 («en marcha, en vivo: …»): si no sale esa línea, iba todo en texturas.
 
+**En el móvil de Carlos** (0.8.0-20261219.193035): los cinco gestos a 60 fps, peor 17 ms, ni un fotograma
+largo de 572; y ninguna línea «en marcha, en vivo». Era eso. «Me encanta, va súper fluido.»
+
 ## Lo que queda
 
 - ✅ **Vista general en perspectiva** (el modo zoom, desde 5786bdc0, pone el

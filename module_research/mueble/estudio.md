@@ -743,8 +743,9 @@ ni se usan de textura**.
 
 **El pie corrige la maqueta aprobada.** Las tiras negras no son bordes de puerta: son **dos tiradores** verticales,
 en relieve y de puntas redondeadas, uno cerca de cada extremo. La madera va de lado a lado, con la veta vertical,
-dentro de un marco negro; **no se ve ninguna junta en el centro**, aunque la foto es pequeña. No se distingue si es una pieza que se
-quita con los dos tiradores o dos hojas que casan muy bien: es lo que hay que preguntarle a Carlos. Debajo, ruedas.
+dentro de un marco negro; **no se ve ninguna junta en el centro**, aunque la foto es pequeña. Cómo se abre no se sabe, y Carlos
+tampoco lo recuerda (dentro se guardaban libros y manuales): se dibuja como en la foto, sin junta, y **no hay que
+volver a preguntárselo**. Debajo, ruedas.
 
 Medidas sobre la foto frontal, en partes del ancho del pie (aproximadas: ±1 %):
 

@@ -1466,6 +1466,9 @@ design/zoom-general/medir_arrastre.mjs 1 4` (medianas; cifras exageradas, sin ta
 
 ### Por dónde seguir (sin hacer)
 
+**Decidido por Carlos (19-dic-2026):** vale que el panel tarde un poco más en verse nítido tras un
+zoom, a cambio de que el siguiente responda al momento.
+
 1. **No enseñar lo vivo entre zoom y zoom.** Parado, el lienzo ya enseña el panel y el panel
    escondido sigue recibiendo el toque: lo único que se pierde es nitidez un rato. Medir
    cuánta espera hace falta tras un cambio de escala. Solo con esto el tirón se aleja, no se quita.

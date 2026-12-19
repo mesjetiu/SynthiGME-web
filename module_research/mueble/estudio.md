@@ -713,7 +713,7 @@ tabla; solo si lo pide.
 - Los «MAL» sueltos de «foto panel-output» en los guiones eran de Playwright, que al capturar toca los
   deslizadores para esconder el cursor de texto: las capturas van ahora con `caret: 'initial'`.
 
-### Maqueta del pie y la sala a 67° (19-dic-2026): a falta de que Carlos la vea
+### Maqueta del pie y la sala a 67° (19-dic-2026): aprobada por Carlos
 
 `maqueta/pie_y_sala_67.jpg`. Se rehace con `design/mueble/capturar_para_maqueta.mjs` y `maqueta_pie_y_fondo.py`.
 
@@ -725,3 +725,9 @@ tabla; solo si lo pide.
 - La cara del pie, al 22 % del fondo como antes: con 67° son 408 px por detrás del borde de delante (eran 351).
 - Bajando, los dos botones quedan encima de los deslizadores del panel 7.
 - Sin decidir: qué hacen el pie y la sala cuando, al ampliar, el mueble se pone plano.
+
+**Aprobada** («Me parece bien la maqueta», 19-dic-2026): el pie con las dos puertas, la sala iluminada, y al abrir
+el mueble igual de grande que sin pie. Lo siguiente es meterlo en la aplicación: primero el pie y luego la sala.
+
+**Los Genelec**: Carlos no sabe qué modelo son. No salen en las fotos del repo. Para la maqueta, dibujar uno propio
+y decirle cuál se ha tomado como modelo; nada de fotos de catálogo.

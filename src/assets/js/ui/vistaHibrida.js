@@ -18,6 +18,15 @@
  * siguiente no mueve la vista hasta que acaba. Mientras solo se desplaza, la
  * escala no cambia y lo pintado vale: entonces se esconde con `en-pausa`
  * (opacidad, en su propia capa) y al parar vuelve sin pintar nada.
+ *
+ * Tras un zoom lo pintado no vale, y pintarlo de una vez son cientos de ms de tarjeta que no se
+ * pueden cortar: el zoom siguiente esperaría detrás. Por eso, al parar, los paneles se quedan
+ * «preparados»: con `en-pausa`, sin pintar, pero en su sitio para recibir los toques (con
+ * `en-lienzo` solo los recibe el panel, no sus mandos). Lo nítido llega NITIDO_MS después, y por
+ * bandas (utils/bandasPanel.js): el lienzo se pone encima, de telón, y debajo se van descubriendo
+ * unas pocas cada vez, sin mandar más hasta que la tarjeta acaba con las anteriores. Cuando están
+ * todas las que se ven, se quita el telón. Un toque, o un cambio en el panel, lo enseña ya.
+ *
  * Las piezas del mueble (SVG) se esconden igual, con `solo-lienzo` en
  * #viewportInner; taparían las texturas de los paneles, así
  * que vuelven las últimas, cuando todos los que se ven están vivos.
@@ -29,6 +38,7 @@
 import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble } from '../utils/muebleState.js';
 import { veloDeLuz, PANELES_ARMARIO } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
+import { bandasDePanel, crearRitmo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { crearPintorMueble } from './pintorMueble.js';
 import { crearInstantaneas } from './instantaneasPaneles.js';
 import { createLogger } from '../utils/logger.js';
@@ -37,6 +47,11 @@ const log = createLogger('VistaHibrida');
 
 /** Sin que la vista cambie y sin dedos, cuánto se espera para darla por parada. */
 export const REPOSO_MS = 220;
+/** Tras cambiar la escala, cuánto se espera sin tocar nada para pintar lo nítido. */
+export const NITIDO_MS = 700;
+/** Lo que tarda la tarjeta con unas bandas (ms): por debajo, la vez siguiente van más; por encima, menos. */
+export const TANDA_HOLGADA_MS = 70;
+export const TANDA_LARGA_MS = 110;
 /**
  * Cuánto se espera tras lo último que se tocó o se movió para rehacer una textura (de cerca,
  * también tras lo último que cambió). A mano se encadenan gestos con menos de un segundo
@@ -135,6 +150,12 @@ export function iniciarVistaHibrida({
   const vivos = new Set();             // paneles que se están pintando en HTML
   const enPausa = new Set();           // escondidos mientras se desplaza, con lo pintado guardado
   let escalaEnPausa = '';              // para qué escala (y aplanado) vale eso
+  const porPintar = new Set();         // de esos, los que la tarjeta aún no ha pintado a esta escala
+  let nitido = 0;                      // el reloj de lo nítido
+  let destapar = null;                 // lo que hará; null si no hay nada esperando
+  let rematar = null;                  // enseñarlo todo ya, sin bandas
+  let telon = false;
+  const porBandas = new Set();         // los que aún tienen alguna banda sin descubrir
   const porSubir = new Map();          // instantáneas hechas que esperan al reposo para ir a la tarjeta
   const punteros = new Set();
   const enEspera = [];                 // lo que está a medias (una instantánea, enseñar lo vivo), parado hasta el reposo
@@ -150,6 +171,7 @@ export function iniciarVistaHibrida({
     ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo, doc,
     paraTextura: true, esLeve: esCambioLeve,
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
+    alCambiar: (id, leve) => { if (!leve && porPintar.has(id)) rematar?.(); },
     esperar: () => (moviendo || punteros.size ? new Promise(r => enEspera.push(r)) : undefined),
     cuando: (id, e) => {
       if (moviendo || punteros.size) return Infinity;
@@ -179,6 +201,7 @@ export function iniciarVistaHibrida({
       const sitio = PANELES.filter(inst.enSitio).join();
       if (!hay && sitio === sitioAntes) return;
       sitioAntes = sitio;
+      descubrirLosDeFuera();
       if (moviendo || !activa()) return;
       subir();
       pintar();
@@ -226,9 +249,27 @@ export function iniciarVistaHibrida({
   function poner(id, vivo) {
     const p = panel(id);
     if (vivo) vivos.add(id); else vivos.delete(id);
+    if (!vivo) { porPintar.delete(id); descubrir(id); }
     if (enPausa.delete(id)) p?.classList.remove('en-pausa');
     if (p?.classList.contains('en-lienzo') === vivo) p.classList.toggle('en-lienzo', !vivo);
   }
+
+  /** En su sitio y sin pintar: no se ve, pero sus mandos reciben el toque. */
+  function preparar(id) {
+    const p = panel(id);
+    vivos.delete(id);
+    enPausa.add(id);
+    porPintar.add(id);
+    p?.classList.add('en-pausa');
+    p?.classList.remove('en-lienzo');
+  }
+
+  /** Las bandas de un panel que falten, todas a la vez. */
+  function descubrir(id) {
+    if (porBandas.delete(id)) destaparPanel(panel(id));
+  }
+  /** Un panel que se ha ido a su ventana no puede llevarse el recorte. */
+  const descubrirLosDeFuera = () => { for (const id of [...porBandas]) if (!inst.enSitio(id)) descubrir(id); };
 
   /** Esconde un panel vivo sin tirar lo que la tarjeta tiene pintado de él. */
   function pausar(id) {
@@ -266,41 +307,129 @@ export function iniciarVistaHibrida({
   /**
    * Coloca cada cosa en su sitio, en reposo: lo que sobra se esconde ya y lo que
    * falta se enseña de uno en uno, cada panel en su fotograma. Otro gesto lo corta.
+   * Si nada de lo que se ve está pintado a esta escala (ha habido un zoom), lo que
+   * falta solo se prepara, y lo nítido llega luego, por bandas.
    */
   function colocar({ seguir = false } = {}) {
     if (!activa() || moviendo) return;
     const mio = ++turno;
     const t0 = ahora();
+    olvidarLoNitido();
+    // Lo que quedaba por descubrir fuera de la ventana: nadie va a seguir
+    for (const id of [...porBandas]) if (vivos.has(id) && !porPintar.has(id)) descubrir(id);
     const quieren = tocanVivos();
     const cerca = deCerca();
     for (const id of PANELES) {
       if (!inst.enSitio(id) || quieren.includes(id)) continue;
       // El que se ha salido de la ventana se queda en pausa: al volver, ya está pintado
-      if (enPausa.has(id)) continue;
+      if (enPausa.has(id) && !porPintar.has(id)) continue;
       poner(id, false);
     }
     // Lo que solo estaba en pausa ya está pintado: todo a la vez
-    for (const id of quieren) if (enPausa.has(id)) poner(id, true);
-    const faltan = quieren.filter(id => !vivos.has(id) || panel(id)?.classList.contains('en-lienzo'));
-    const alAcabar = () => {
+    const vuelven = quieren.filter(id => enPausa.has(id) && !porPintar.has(id));
+    for (const id of vuelven) { descubrir(id); poner(id, true); }
+    const faltan = quieren.filter(id => !vivos.has(id) || porPintar.has(id) || panel(id)?.classList.contains('en-lienzo'));
+    // Solo puede esperar lo que el lienzo ya enseña bien
+    const esperan = cerca && fondosListos && !vuelven.length ? faltan.filter(alDia) : [];
+    const acabar = ({ fuera = [], ...mas } = {}) => {
       enseñando = false;
+      olvidarLoNitido();
+      porPintar.clear();
       ponerPiezas(cerca || !fondosListos);
-      if (faltan.length) avisar('vivo', { paneles: faltan.length, ms: ahora() - t0 });
-      if (seguir) inst.continuar();
+      if (faltan.length) avisar('vivo', { paneles: faltan.length, ms: ahora() - t0, ...mas });
+      // Lo que queda fuera de la ventana, también poco a poco
+      porTandas(turno, fuera, () => { if (seguir) inst.continuar(); });
     };
     // Con algún panel aún en el lienzo, las piezas lo taparían
     if (faltan.length && fondosListos) ponerPiezas(false);
-    if (!faltan.length) { alAcabar(); return; }
+    if (!faltan.length) { acabar(); return; }
     enseñando = true;
+    /** Uno por fotograma, y al final. Con un dedo apoyado puede que empiece otro gesto: lo que falta, al levantarlo. */
+    const deUnoEnUno = (ids, hacer, alFinal) => {
+      let i = 0;
+      const siguiente = () => {
+        if (mio !== turno) return;
+        if (punteros.size) { enEspera.push(siguiente); return; }
+        hacer(ids[i++]);
+        fotograma(i < ids.length ? siguiente : () => { if (mio === turno) alFinal(); });
+      };
+      siguiente();
+    };
+    const ensenar = (id) => { porPintar.delete(id); descubrir(id); poner(id, true); };
+    if (esperan.length) rematar = () => { turno++; for (const id of faltan) ensenar(id); acabar(); };
+    deUnoEnUno(faltan, (id) => (esperan.includes(id) ? preparar(id) : ensenar(id)), () => {
+      if (!esperan.length) { acabar(); return; }
+      destapar = () => {
+        if (mio !== turno || !destapar) return;
+        if (punteros.size) { enEspera.push(destapar); return; }
+        clearTimeout(nitido);
+        destapar = null;
+        // Uno vivo porque su textura es vieja: el telón lo taparía con lo de antes
+        if (vivos.size) deUnoEnUno(esperan, ensenar, acabar);
+        else subirTelon(mio, esperan, acabar);
+      };
+      nitido = setTimeout(() => destapar?.(), Math.max(0, ultimaInteraccion + NITIDO_MS - ahora()));
+    });
+  }
+
+  /** Con el lienzo encima, se descubren las bandas que se ven y las piezas del mueble; luego se quita. */
+  function subirTelon(mio, ids, alFinal) {
+    telon = true;
+    outer.classList.add('con-telon');
+    const { huecos } = geometriaVista().g;
+    const bandas = ids.flatMap(id => bandasDePanel(huecos[id], vista).map(b => ({ ...b, id })));
+    for (const id of ids) {
+      porBandas.add(id);
+      recortarPanel(panel(id), { desde: 0, hasta: 0 });
+      poner(id, true);
+    }
+    const cola = bandas.filter(b => b.seVe).map(b => () => descubrirHasta(b));
+    cola.push(() => ponerPiezas(true));
+    const fuera = bandas.filter(b => !b.seVe).map(b => () => descubrirHasta(b));
+    fotograma(() => porTandas(mio, cola, (cuentas) => alFinal({ ...cuentas, fuera })));
+  }
+
+  function descubrirHasta(banda) {
+    // Entero ya, o en su ventana
+    if (!porBandas.has(banda.id)) return;
+    recortarPanel(panel(banda.id), banda);
+    if (banda.desde <= 0 && banda.hasta >= geometriaVista().g.huecos[banda.id].alto) descubrir(banda.id);
+  }
+
+  /** Hace lo de la cola, de poco en poco: no manda más hasta que la tarjeta acaba con lo anterior. */
+  function porTandas(mio, cola, alFinal) {
+    const ritmo = crearRitmo({ holgada: TANDA_HOLGADA_MS, larga: TANDA_LARGA_MS });
+    const cuentas = { tandas: 0, mayor: 0 };
     const siguiente = () => {
       if (mio !== turno) return;
-      // Un dedo apoyado: puede que empiece otro gesto. Lo que falta, al levantarlo
       if (punteros.size) { enEspera.push(siguiente); return; }
-      poner(faltan[i++], true);
-      fotograma(i < faltan.length ? siguiente : () => { if (mio === turno) alAcabar(); });
+      if (!cola.length) { alFinal(cuentas); return; }
+      const t = ahora();
+      for (const hacer of cola.splice(0, ritmo.cuantas)) hacer();
+      let pasada = null;
+      const mirar = () => {
+        if (mio !== turno) return;
+        // La marca se pone un fotograma después: con esto ya mandado a la tarjeta
+        pasada ??= pintor.marcar();
+        if (!pasada()) { fotograma(mirar); return; }
+        const ms = ahora() - t;
+        cuentas.tandas++;
+        cuentas.mayor = Math.max(cuentas.mayor, ms);
+        ritmo.anotar(ms);
+        siguiente();
+      };
+      fotograma(() => fotograma(mirar));
     };
-    let i = 0;
     siguiente();
+  }
+
+  function olvidarLoNitido() {
+    clearTimeout(nitido);
+    destapar = null;
+    rematar = null;
+    if (!telon) return;
+    telon = false;
+    outer.classList.remove('con-telon');
   }
 
   const fotograma = (f) => (doc.defaultView?.requestAnimationFrame
@@ -312,6 +441,7 @@ export function iniciarVistaHibrida({
     moviendo = true;
     enseñando = false;
     turno++;
+    olvidarLoNitido();
     // Lo vivo, fuera: se queda solo lo que no tiene su textura al día
     for (const id of PANELES) {
       if (!inst.enSitio(id)) continue;
@@ -350,6 +480,9 @@ export function iniciarVistaHibrida({
     moviendo = false;
     enseñando = false;
     turno++;
+    olvidarLoNitido();
+    porPintar.clear();
+    for (const id of [...porBandas]) descubrir(id);
     reanudarLoParado();
     porSubir.clear();
     for (const id of PANELES) if (inst.enSitio(id)) panel(id)?.classList.remove('en-lienzo');
@@ -365,7 +498,11 @@ export function iniciarVistaHibrida({
   const arriba = (ev) => {
     ultimaInteraccion = ahora();
     if (!punteros.delete(ev.pointerId) || punteros.size) return;
-    if (moviendo) esperarReposo(); else { reanudarLoParado(); inst.continuar(); }
+    if (moviendo) { esperarReposo(); return; }
+    // Un toque: va a usar un mando, y lo que se le encienda tiene que verse
+    rematar?.();
+    reanudarLoParado();
+    inst.continuar();
   };
   const ventana = doc.defaultView;
   ventana.addEventListener('pointerdown', abajo, true);
@@ -451,7 +588,7 @@ export function iniciarVistaHibrida({
     /** Para el contador y las pruebas. */
     estado: () => ({
       activa: activa(), moviendo, enseñando, fondosListos,
-      vivos: [...vivos], enPausa: [...enPausa], texturas: PANELES.filter(id => pintor.tiene(id)).length,
+      vivos: [...vivos], enPausa: [...enPausa], porPintar: [...porPintar], telon, texturas: PANELES.filter(id => pintor.tiene(id)).length,
       alDia: PANELES.filter(alDia).length, punteros: punteros.size
     }),
     destruir() {

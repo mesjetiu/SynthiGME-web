@@ -2245,6 +2245,14 @@ body:not(.mueble-en-imagen) #viewportInner > .mueble-armario-lienzo {
   display: block;
 }
 
+/* Mientras lo vivo se pinta tras un zoom, el lienzo va encima, de telón, y debajo se descubren
+   los paneles por bandas (ui/vistaHibrida.js). Un pelo transparente: de lo que tapa algo opaco,
+   el navegador se desentiende y lo pinta todo junto cuando le parece, sin poder saber cuándo acaba */
+#viewportOuter.con-hibrida.con-telon > #vistaHibrida {
+  z-index: 2;
+  opacity: 0.999;
+}
+
 /* El lienzo 2D de fondo de las pantallas táctiles (utils/canvasBackground.js) no hace falta */
 #viewportOuter.con-hibrida > #canvasBgLayer {
   display: none !important;

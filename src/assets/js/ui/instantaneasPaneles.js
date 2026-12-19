@@ -21,6 +21,7 @@
 import { crearFotografo } from '../utils/instantaneaPanel.js';
 import { esSoloResaltado, quitarResaltado } from './pupitreHalo.js';
 import { esPinDePaso } from './largeMatrix.js';
+import { destaparPanel, esSoloRecorte } from '../utils/bandasPanel.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('InstantaneasPaneles');
@@ -81,6 +82,7 @@ export function esDePaso(m) {
 /** El clon que se fotografía, sin nada de eso. */
 function limpiarClon(clon) {
   quitarResaltado(clon);
+  destaparPanel(clon);
   for (const el of clon.querySelectorAll(CLASES_DE_PASO.map(c => `.${c}`).join())) el.classList.remove(...CLASES_DE_PASO);
 }
 
@@ -99,13 +101,14 @@ function limpiarClon(clon) {
  *   hay que parar (una promesa) y seguir luego
  * @param {(m: MutationRecord) => boolean} [opciones.esLeve] cambios que se hacen solos (agujas,
  *   displays): ensucian, pero el estado lleva `leve` mientras no haya otros
+ * @param {(id: string, leve: boolean) => void} [opciones.alCambiar] en cuanto un panel se ensucia
  * @param {(id: string, e: Object) => number} [opciones.cuando] cuántos ms faltan para poder
  *   rehacer esa (0, ya; Infinity, no hasta que se llame a continuar())
  */
 export function crearInstantaneas({
   ids, inner, activo, alPintar, alResaltado = () => {},
   escala = 1, fotografo = null, doc = document,
-  paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0
+  paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0, alCambiar = () => {}
 }) {
   const foto = fotografo || crearFotografo({ doc });
   /** Por panel: su instantánea, si está sucia y cuándo se hizo la última. */
@@ -128,6 +131,7 @@ export function crearInstantaneas({
     e.leve = leve && (!e.sucio || e.leve);
     e.sucio = true;
     if (!leve) e.cambio = performance.now();
+    alCambiar(id, leve);
     // Sin enseñarla, la vieja ya no vale: al volver, mejor vivo que con un estado falso
     if (!activo()) { e.imagen = null; return; }
     programar(DEMORA_MS);
@@ -200,7 +204,7 @@ export function crearInstantaneas({
       const o = new MutationObserver((cambios) => {
         // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro.
         // El resaltado no entra en la instantánea: solo se avisa.
-        const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c) && !esDePaso(c));
+        const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c) && !esDePaso(c) && !esSoloRecorte(c));
         const suyos = dentro.filter(c => !esSoloResaltado(c));
         if (suyos.length) marcar(id, suyos.every(esLeve));
         if (dentro.some(esSoloResaltado)) alResaltado();

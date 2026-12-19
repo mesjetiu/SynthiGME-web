@@ -48,7 +48,7 @@ before(async () => {
 const IDS = ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'];
 const W = 764;
 const H = 268;
-let outer, inner, gordo, pintados, pintor, avisos, hibrida;
+let outer, inner, gordo, pintados, pintor, avisos, hibrida, marcas = 0;
 
 /** Un pintor que apunta lo que se le pide, y con el que se puede perder el contexto. */
 function pintorFalso(lienzo, { alPerder, alRecuperar }) {
@@ -58,6 +58,9 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
     tiene: (id) => texturas.has(id),
     subir(id, fuente) { gordo.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); return true; },
     borrar: (id) => texturas.delete(id),
+    /** La tarjeta, ocupada hasta que la prueba diga */
+    ocupada: false,
+    marcar() { marcas++; return () => !pintor.ocupada; },
     pintar(escena, vista) { pintados.push({ ids: escena.piezas.map(p => p.id), vista }); },
     destruir() {},
     perder() { this.perdido = true; texturas.clear(); alPerder(); },
@@ -369,10 +372,10 @@ describe('Vista híbrida', () => {
     const esperados = panelesALaVista(estadoMueble.geometriaVista().g, v);
     assert.ok(esperados.length > 2);
     await mover(v);
-    await hasta(() => vivos().length === 1, 'el primero');
+    await hasta(() => con('en-pausa').length === 1, 'el primero, preparado');
     puntero('pointerdown');
     await espera(100);
-    assert.equal(vivos().length, 1);
+    assert.deepEqual([vivos().length, con('en-pausa').length], [0, 1]);
     puntero('pointerup');
     await quieta();
     assert.deepEqual(vivos(), [...esperados].sort());
@@ -484,6 +487,121 @@ describe('Vista híbrida', () => {
     assert.equal(outer.classList.contains('con-hibrida'), false);
   });
 
+  // ── Lo nítido tras un zoom (ESTUDIO.md, «Quinta vuelta») ──
+  const recortados = () => IDS.filter(id => [...document.getElementById(id).children].some(e => e.style.clipPath));
+  const conTelon = () => outer.classList.contains('con-telon');
+  /** Un zoom hasta el panel 3, ya parado y preparado, pero sin lo nítido. */
+  async function recienAmpliado(ancho = 700) {
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3', ancho);
+    await mover(v);
+    await hasta(() => con('en-pausa').includes('panel-3'), 'preparado');
+    return v;
+  }
+
+  it('tras un zoom, lo nítido espera; y mientras, los mandos ya reciben el toque', async () => {
+    const antes = marcas;
+    await recienAmpliado();
+    const t = performance.now();
+    assert.ok(!con('en-lienzo').includes('panel-3'), 'con content-visibility, sus mandos no oyen el toque');
+    assert.deepEqual([vivos(), conTelon(), piezasEnHtml(), marcas], [[], false, false, antes]);
+    await hasta(conTelon, 'el telón');
+    assert.ok(performance.now() - t > (mod.NITIDO_MS - mod.REPOSO_MS) / 2, 'no justo al parar');
+    await quieta();
+    assert.deepEqual([vivos(), conTelon(), piezasEnHtml()], [['panel-3'], false, true]);
+  });
+
+  it('por bandas: otra no se manda hasta que la tarjeta acaba con la anterior, y el telón no se va antes', async () => {
+    await recienAmpliado();
+    pintor.ocupada = true;
+    const antes = marcas;
+    await hasta(() => marcas > antes, 'la primera banda');
+    const recorte = () => document.querySelector('#panel-3 .mando').style.clipPath;
+    const primera = recorte();
+    assert.match(primera, /^inset/);
+    await espera(250);
+    assert.deepEqual([marcas, recorte(), conTelon(), piezasEnHtml()], [antes + 1, primera, true, false]);
+    pintor.ocupada = false;
+    await quieta();
+    await hasta(() => !recortados().length, 'todo descubierto');
+    assert.ok(marcas - antes >= 2, 'en más de una tanda');
+    assert.equal(conTelon(), false);
+    assert.deepEqual(gordo.filter(g => g === 'foto panel-3').length, 1, 'recortar no es un cambio del panel');
+  });
+
+  it('otro zoom con el telón puesto lo quita en el acto, sin esperar a la tarjeta', async () => {
+    const v = await recienAmpliado();
+    pintor.ocupada = true;
+    await hasta(conTelon, 'el telón');
+    hibrida.pintada({ ...v, s: v.s * 1.1 });
+    assert.deepEqual([conTelon(), vivos(), con('en-lienzo'), recortados()], [false, [], IDS, []]);
+    const antes = marcas;
+    await espera(100);
+    assert.equal(marcas, antes, 'lo que quedaba del zoom de antes no sigue');
+    pintor.ocupada = false;
+    await quieta();
+    assert.ok(vivos().includes('panel-3'));
+  });
+
+  it('un dedo posado para las bandas; si era un toque, al levantarlo se enseña todo ya', async () => {
+    await recienAmpliado();
+    pintor.ocupada = true;
+    const antes = marcas;
+    await hasta(() => marcas > antes, 'la primera banda');
+    puntero('pointerdown');
+    pintor.ocupada = false;
+    await espera(150);
+    assert.deepEqual([marcas, conTelon()], [antes + 1, true]);
+    puntero('pointerup');
+    assert.deepEqual([conTelon(), vivos(), recortados(), piezasEnHtml()], [false, ['panel-3'], [], true]);
+  });
+
+  it('un toque antes de que llegue lo nítido lo enseña ya', async () => {
+    await recienAmpliado();
+    puntero('pointerdown');
+    puntero('pointerup');
+    assert.deepEqual([vivos(), con('en-pausa'), conTelon()], [['panel-3'], [], false]);
+  });
+
+  it('si cambia algo del panel mientras espera, o con el telón, se ve en el acto: nunca lo de antes', async () => {
+    for (const conEl of [false, true]) {
+      const v = await recienAmpliado(conEl ? 600 : 700);
+      pintor.ocupada = true;
+      if (conEl) await hasta(conTelon, 'el telón');
+      document.querySelector('#panel-3 .mando').setAttribute('data-valor', conEl ? '8' : '7');
+      await espera(0);
+      assert.deepEqual([conTelon(), vivos().includes('panel-3'), recortados()], [false, true, []]);
+      pintor.ocupada = false;
+      await quieta();
+      hibrida.pintada({ ...v, x: v.x + 1 });
+      await quieta();
+    }
+  });
+
+  it('un arrastre antes de lo nítido no da por pintado lo que no lo está: vuelve a ir por bandas', async () => {
+    const v = await recienAmpliado();
+    const antes = marcas;
+    hibrida.pintada({ ...v, x: v.x + 8 });
+    assert.deepEqual(hibrida.estado().porPintar, ['panel-3']);
+    await hasta(() => !hibrida.estado().moviendo, 'parada');
+    assert.deepEqual([vivos(), marcas], [[], antes], 'no aparece de golpe al parar');
+    await hasta(conTelon, 'el telón');
+    await quieta();
+    assert.deepEqual(vivos(), ['panel-3']);
+  });
+
+  it('un panel que se saca a su ventana a medio descubrir no se lleva el recorte', async () => {
+    await recienAmpliado();
+    pintor.ocupada = true;
+    await hasta(() => recortados().length, 'recortado');
+    const p = document.getElementById('panel-3');
+    document.body.appendChild(p);
+    window.dispatchEvent(new dom.window.CustomEvent('pip:opening', { detail: { panelId: 'panel-3' } }));
+    await espera(30);
+    assert.ok(![...p.children].some(e => e.style.clipPath));
+    pintor.ocupada = false;
+  });
+
   it('avisa de cuánto tarda lo vivo al parar (para el contador)', async () => {
     const dichos = [];
     hibrida.escuchar('vivo', d => dichos.push(d));
@@ -492,6 +610,7 @@ describe('Vista híbrida', () => {
     await quieta();
     assert.equal(dichos.length, 1);
     assert.ok(dichos[0].paneles >= 1 && dichos[0].ms >= 0);
+    assert.ok(dichos[0].tandas >= 1 && dichos[0].mayor > 0, 'y en cuántas tandas');
   });
 });
 
@@ -551,6 +670,8 @@ describe('Vista híbrida: los enganches', () => {
   it('el lienzo va debajo de lo vivo, sin recibir toques, y solo-lienzo esconde las piezas', () => {
     assert.match(css, /#vistaHibrida \{[^}]*display: none;[^}]*z-index: 0;[^}]*pointer-events: none;/);
     assert.match(css, /#viewportOuter\.con-hibrida > #vistaHibrida \{\s*display: block;/);
+    // El telón, encima y un pelo transparente: opaco, el navegador pinta lo tapado cuando quiere
+    assert.match(css, /#viewportOuter\.con-hibrida\.con-telon > #vistaHibrida \{\s*z-index: 2;\s*opacity: 0\.999;/);
     // Con opacidad y en su propia capa: con visibility, la tarjeta las vuelve a pintar al parar
     assert.match(css, /#viewportInner\.solo-lienzo > \.mueble-pieza,\s*[^{]*\.panel\.en-pausa \{\s*opacity: 0 !important;\s*\}/);
     assert.match(css, /\.con-hibrida > #viewportInner > \.mueble-pieza,\s*[^{]*\.con-hibrida > #viewportInner > \.panel \{\s*will-change: opacity;/);

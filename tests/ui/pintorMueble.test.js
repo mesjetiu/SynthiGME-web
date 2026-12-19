@@ -47,4 +47,22 @@ describe('Pintor del mueble: lo que le pregunta a la tarjeta', () => {
     assert.ok(lienzo.llamadas.includes('clear'));
     assert.deepEqual(lienzo.llamadas.filter(l => /^get|^read|^finish|^check/.test(l)), []);
   });
+
+  it('la marca en su cola: no espera a nada, y dice que sí cuando la ha pasado (y sin contexto)', () => {
+    const lienzo = lienzoFalso();
+    const pintor = crearPintorMueble(lienzo);
+    const gl = lienzo.getContext();
+    let estado = 'UNSIGNALED';
+    const conEstado = new Proxy(gl, { get: (t, k) => (k === 'getSyncParameter' ? () => estado : k === 'fenceSync' ? () => ({}) : t[k]) });
+    lienzo.getContext = () => conEstado;
+    const otro = crearPintorMueble(lienzo);
+    lienzo.llamadas.length = 0;
+    const pasada = otro.marcar();
+    assert.deepEqual([pasada(), pasada()], [false, false]);
+    assert.deepEqual(lienzo.llamadas.filter(l => /^finish|^clientWait|^read|^getParameter/.test(l)), [], 'sin parar la página');
+    estado = 'SIGNALED';
+    assert.equal(pasada(), true);
+    assert.ok(lienzo.llamadas.includes('deleteSync'));
+    assert.equal(pintor.marcar()(), true, 'si la tarjeta no da marca, no se espera');
+  });
 });

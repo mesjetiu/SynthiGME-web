@@ -141,6 +141,23 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
      */
     info: () => (perdido ? 'WebGL perdido' : `${comoEs} · ${lienzo.width}×${lienzo.height}${tarjeta ? ` · ${tarjeta}` : ''}`),
     tiene: (id) => texturas.has(id),
+    /**
+     * Una marca en la cola de la tarjeta: la función dice si ya ha pasado por ella, es decir, si
+     * ha acabado lo que tenía antes. Sin WebGL 2 no se puede saber, y dice que sí.
+     */
+    marcar() {
+      if (perdido || version < 2) return () => true;
+      const marca = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      let acabada = !marca;
+      return () => {
+        if (!acabada && (perdido || gl.getSyncParameter(marca, gl.SYNC_STATUS) !== gl.UNSIGNALED)) {
+          acabada = true;
+          gl.deleteSync(marca);
+        }
+        return acabada;
+      };
+    },
     /** Sube (o cambia) la textura de una pieza. Trabajo gordo: solo en reposo. */
     subir(id, fuente) {
       if (perdido) return false;

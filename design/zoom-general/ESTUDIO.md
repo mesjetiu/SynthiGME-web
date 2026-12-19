@@ -1748,3 +1748,78 @@ otro con `synthigme-efectos-forzados` en `localStorage`.
   día casi en el acto, y no habría que llevarlo vivo. Es el paso siguiente que más daría.
 - Al parar tras un zoom con un mando recién movido, ese panel se pinta entero de una vez, sin bandas.
 - El fotograma suelto del principio, los fondos 2, 3 y 4, y la foto de las matrices.
+
+## Novena vuelta (19-dic-2026): de la foto, solo el trozo que cambia
+
+Es lo que la octava vuelta dejó como paso siguiente. Al mover un mando se rehacía la foto del panel
+entero, 1,2 s después de soltarlo; hasta entonces ese panel iba vivo, y de ahí salieron las vueltas
+sexta, séptima y octava.
+
+### Lo que cuesta una foto
+
+Dibujar menos área no basta: casi todo el coste no depende de ella. Leer la hoja de estilos (270 KB),
+maquetar el panel y cargar sus imágenes cuesta lo mismo para un mando que para todos; solo la hoja, unos
+105 ms con la CPU frenada ×4. Por eso el trozo se monta aparte: del panel, solo lo que toca ese
+rectángulo, con cajas vacías del mismo tamaño en lugar del resto, y de la hoja, solo las reglas que le
+tocan (`clonarTrozo`, `prepararReglas` y `fotografiarTrozo`, en `utils/instantaneaPanel.js`).
+
+| Sin frenar la CPU | Foto entera | Trozo |
+|---|---|---|
+| En total | 165-500 ms | 15-23 ms (mediana) |
+| Parón más largo | 60-195 ms | 12-19 ms |
+
+Frenada ×4, un trozo son 70-110 ms, en pasos de 40 a 65.
+
+### Lo hecho
+
+- A los 80 ms de soltar el mando se rehacen sus trozos y se suben a su sitio de la textura
+  (`subirTrozo`, en `ui/pintorMueble.js`). Con el panel al día, ya no hace falta llevarlo vivo.
+- Si cambia mucho (más de 6 trozos, o más del 30 % del panel) o no se sabe qué, foto entera como antes.
+  Los pines de las matrices van siempre por ahí.
+- Las agujas y pantallas que se mueven solas: su trozo, cuando se asientan. Si no paran, foto entera
+  cada 10 s, como antes.
+- Una foto entera empezada antes que un trozo se descarta: traería el mando en su posición vieja.
+- El contador tiene una línea más: «tras el mando: textura al día en N ms (paso mayor N ms, tarjeta N ms)».
+
+### ¿Es la misma imagen?
+
+`comparar_trozos.mjs` hace el trozo de cada mando y lo compara con la foto entera. En Firefox, los 580
+son idénticos. En Chromium cambia el suavizado de algunos filos, a lo sumo 77 de 255 en unos pocos
+píxeles (58 con los lienzos en la tarjeta); a la vista no se distingue. Se dibuja con 4 px de margen
+para que el corte no deje costura. Dibujar en la CPU se probó y casa peor: cambian todos los trozos.
+
+`probar_trozo.mjs 4` gira mandos en cinco paneles: la textura está al día a los 138-263 ms de levantar
+el dedo, sin ninguna foto entera y sin llevar nada vivo al arrastrar.
+
+### Medido
+
+Arrastre de 3 s a ×7,6 que empieza en otro sitio tras mover un mando. CPU ×4, `TARJETA=1 CALIDAD=1
+MANDO=1`, 3 pasadas:
+
+| Pausa tras soltar | | Antes | Ahora |
+|---|---|---|---|
+| 250 ms | peor fotograma | 167, 33 y 100 ms | 83, 133 y 17 ms |
+| 400 ms | peor fotograma | 17, 17 y 133 ms | 17, 17 y 83 ms |
+| 1300 ms | la vista sale a los | 330, 245 y 274 ms | 56, 56 y 57 ms |
+| 400 ms, y alejar ×7 | peor fotograma | 17, 17 y 167 ms | 83, 100 y 17 ms |
+
+Mejora claro el caso de 1,3 s: antes el toque caía encima de la foto entera. **Los parones sueltos de
+los primeros fotogramas siguen saliendo**, y al alejar no se ve mejora: con tres pasadas, todo eso está
+dentro del ruido.
+
+### El parón suelto
+
+`medir_arrastre_largo.mjs` apunta ahora las tareas de más de 40 ms de la tarjeta. En la pasada con
+parón (83 ms, el cuarto fotograma) hay una de 82 ms que ejecuta dibujo mandado desde la página. Sin
+tocar ningún mando también salen, de 67 a 305 ms, en una de tres pasadas. Así que la foto del panel no
+es su única causa, ni seguramente la principal: parece la propia tarjeta, al pintar lo que hay en
+pantalla cuando sale la vista. Aquí la tarjeta la imita la CPU; que en el móvil sea lo mismo está sin
+comprobar.
+
+### Queda
+
+- El móvil: arrastrar y alejar justo después de girar un mando, y qué dice la línea nueva del contador.
+- El parón suelto del principio, si en el móvil sigue.
+- Los pines de las matrices, que van por foto entera.
+- Al parar tras un zoom con un mando recién movido, ese panel se pinta entero de una vez, sin bandas.
+- Los fondos 2, 3 y 4, y la foto de las matrices.

@@ -113,6 +113,14 @@ const pintados = trozos.filter(e => e.ph === 'X' && e.name === 'RasterTask' && e
 console.log(`\nTrozos del HTML pintados durante el gesto, con la vista en el lienzo (tendrían que ser 0): ${pintados.length}, ${pintados.reduce((t, e) => t + (e.dur || 0) / 1000, 0).toFixed(0)} ms`);
 const tarjeta = trozos.filter(e => e.name === 'thread_name' && e.args?.name === 'CrGpuMain').map(e => `${e.pid} ${e.tid}`);
 console.log(`Hilo de la tarjeta: ${trozos.filter(e => e.ph === 'X' && e.name === 'ThreadControllerImpl::RunTask' && tarjeta.includes(`${e.pid} ${e.tid}`) && e.ts >= marca.ts && e.ts < fin.ts).reduce((t, e) => t + (e.dur || 0) / 1000, 0).toFixed(0)} ms de ${((fin.ts - marca.ts) / 1000).toFixed(0)}`);
+// Un parón «sin script» suele ser esto: la tarjeta, con una tarea que no se puede cortar
+const hilos = Object.fromEntries(trozos.filter(e => e.name === 'thread_name').map(e => [`${e.pid} ${e.tid}`, e.args?.name]));
+const lentas = trozos.filter(e => e.ph === 'X' && e.name === 'ThreadControllerImpl::RunTask' && e.dur > 40000 && /Gpu|Viz|Compositor/.test(hilos[`${e.pid} ${e.tid}`] || '') && e.ts + e.dur > marca.ts && e.ts < fin.ts);
+console.log(`Tareas de más de 40 ms en la tarjeta y el compositor: ${lentas.length}`);
+for (const t of lentas.slice(0, 12)) {
+  const de = trozos.filter(e => e.ph === 'X' && e !== t && e.pid === t.pid && e.tid === t.tid && e.ts >= t.ts && e.ts + e.dur <= t.ts + t.dur && e.dur > t.dur / 4).slice(0, 6);
+  console.log(`   a los ${((t.ts - marca.ts) / 1000).toFixed(0)}: ${(t.dur / 1000).toFixed(0)} · ${hilos[`${t.pid} ${t.tid}`]} · ${de.map(e => `${e.name} ${(e.dur / 1000).toFixed(0)}`).join(' > ')}`);
+}
 const total = {};
 for (const e of suyo) if (!/RunTask|SequenceManager|WaitFor/.test(e.name)) (total[e.name] ??= [0, 0, 0], total[e.name][0] += e.dur / 1000, total[e.name][1]++, total[e.name][2] = Math.max(total[e.name][2], e.dur / 1000));
 console.log('\nHilo principal durante el gesto (ms en total, veces, la mayor):');

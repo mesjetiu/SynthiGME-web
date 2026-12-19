@@ -1657,7 +1657,7 @@ En la vista general, no: en movimiento los dos enseñan el mismo lienzo, y lo qu
 haciendo en calidad ya es lo que el otro prometía. Cada diferencia entre ambos ha salido en contra
 del rendimiento: el mando encendido que no se veía, el tirón al posar el dedo y esto.
 
-**Propuesta, a falta de que Carlos decida:** un solo modo, el de calidad, y fuera la opción de
+**Propuesta (aceptada; ver la octava vuelta):** un solo modo, el de calidad, y fuera la opción de
 Ajustes. Lo que quita el modo rendimiento (sombras que laten, desenfoques) solo serviría en
 ordenadores sin tarjeta gráfica; ahí seguiría entrando solo, por detección, sin ser algo que elegir.
 Antes de quitarlo hay que medir en un ordenador así y en las ventanas flotantes, donde también actúa.
@@ -1665,5 +1665,74 @@ Antes de quitarlo hay que medir en un ordenador así y en las ventanas flotantes
 ### Queda
 
 - El móvil, en los dos modos, con la versión a la vista.
-- En calidad, un parón suelto de 365 ms al pasar de arrastrar a reducir con dos dedos, sin explicar.
+- En calidad, un parón suelto de 365 ms al pasar de arrastrar a reducir con dos dedos (explicado en la
+  octava vuelta).
 - Lo de las vueltas quinta y sexta: los fondos 2, 3 y 4, y la foto de las matrices.
+
+## Octava vuelta (19-dic-2026): alejar va perezoso; y un solo modo
+
+Con la versión de la séptima vuelta, 5 s de arrastre en rendimiento a 60 fps, peor 33 ms: «bien
+ahora». Pero «noto el zoom out perezoso», igual en los dos modos:
+
+| Del contador | Rendimiento (×15,9→×2,8) | Calidad (×11,3→×1) |
+|---|---|---|
+| fps | 24 | 18 |
+| Peores | 432, 183, 83 y 83 ms | 515, 216, 183 y 133 ms |
+| Sin script | casi todo | casi todo |
+
+### La causa
+
+El mismo panel de la séptima vuelta: el del mando recién movido, vivo hasta rehacer su foto. Al
+desplazar vale lo que ya está pintado. Al alejar no: la capa conserva la resolución del zoom de antes
+y cada vez se ve más panel, así que la tarjeta pinta a ese tamaño trozos que ya ni se aprecian.
+
+### Lo hecho
+
+Mientras cambia la escala, de ese panel va vivo solo el rectángulo que ha cambiado desde la textura que
+se enseña, con `clip-path`. Lo de alrededor lo pone la textura, que ahí está al día. Se apunta qué
+elementos cambian (`dondeCambia`, `trozoCambiado`, en `ui/instantaneasPaneles.js`) y cuenta también lo
+que los contiene, por el hueco que deja lo que se mueve. Si no se sabe (algo que se quita, un patch
+entero), va el panel entero, como antes. Al parar, entero.
+
+El recorte se pone en el panel y no en sus hijos, como las bandas: su fondo taparía la textura.
+
+### Medido
+
+CPU frenada ×4, `TARJETA=1 REDUCIR=7`, 0,9 s:
+
+| | fps | Peor |
+|---|---|---|
+| Mando recién girado, antes (2 pasadas) | 5 y 4 | 1217 y 633 ms |
+| Mando recién girado, ahora (5 pasadas) | de 47 a 60 | de 17 a 50 ms |
+| Girado, y 4 s de espera, antes | 60 | 17 ms |
+
+Sin tocar ningún mando, en una de dos pasadas salió un primer fotograma de 350 ms: es el suelto de
+siempre, que no tiene que ver con esto.
+
+A vista (`capturar_trozo.mjs`): a mitad del zoom el mando sale en su posición nueva, sin costura ni
+rastro de la anterior. El trozo se ve algo más duro de bordes mientras dura.
+
+### De paso: las bandas, en la medida del panel
+
+`probar_cabeceras.mjs` empezó a fallar: un clic en la franja de arriba caía en el fondo del panel. Las
+bandas de la quinta vuelta se calculaban en px del mueble y se recortaban en px del panel, que allí va
+ampliado (890 frente a 760). La primera empezaba un 17 % más abajo de lo que tocaba, y el borde de
+arriba llegaba con lo de fuera de la ventana: hasta entonces, sin pintar y sin responder. Ya estaba desde
+aquella vuelta; salió ahora porque, al esperar las fotos a la calma, lo nítido va más veces por bandas.
+Ahora `bandasDePanel` recibe lo que mide el panel por dentro.
+
+### Un solo modo
+
+Carlos lo aprobó («Y quitamos rendimiento»). Fuera la opción de Ajustes; lo guardado se borra. El
+recorte de efectos sigue solo, por detección, en equipos con una GPU débil o con
+`prefers-reduced-motion`: ahí no cambia nada respecto al automático de antes. Las medidas fuerzan uno u
+otro con `synthigme-efectos-forzados` en `localStorage`.
+
+### Queda
+
+- El móvil: alejar justo después de girar un mando.
+- **La foto, solo del trozo que cambia.** Ya se sabe cuál es. Rehacer solo ese rectángulo de la textura
+  en vez del panel entero quitaría de raíz lo de las vueltas sexta, séptima y octava: el panel estaría al
+  día casi en el acto, y no habría que llevarlo vivo. Es el paso siguiente que más daría.
+- Al parar tras un zoom con un mando recién movido, ese panel se pinta entero de una vez, sin bandas.
+- El fotograma suelto del principio, los fondos 2, 3 y 4, y la foto de las matrices.

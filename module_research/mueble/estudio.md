@@ -611,24 +611,73 @@ del centro.
 `design/mueble/probar_mirada.mjs`, con dedos emulados: las cajas de los toques caen donde se ven los
 paneles (a 0,00 px), y un panel vivo mientras se aleja, también. Durante el arrastre, ninguna foto ni
 textura. Con la CPU frenada ×4, el arrastre cuesta en la página lo mismo que antes (alrededor de 1 ms por
-fotograma); la parada, 8 ms más, una vez, por la hoja. **En el móvil está sin medir.**
+fotograma); la parada, 8 ms más, una vez, por la hoja. **En el móvil, probado por Carlos el 19-dic-2026**:
+«Está bien la perspectiva, sí, y el movimiento es fluido y va bien. Y la distancia correcta». Sin números del
+contador. La distancia (`perspectiva`, 6000 px) se queda.
 
 ### Queda
 
 - La regleta hundida va dibujada desde el centro dentro del fondo del armario: no se corre con la vista. Le
   tocarían unos 3 px en el móvil. Para moverla haría falta una textura aparte.
 
-## Para las maquetas del mueble hacia abajo y del fondo (notas, 19-dic-2026; sin hacer)
+## Hasta el suelo y con la sala detrás (19-dic-2026): maquetas, a falta de que Carlos elija
 
-Antes de meterlas en la aplicación, una imagen de cada una para que Carlos decida. Visto solo en
-`fotos/00_conjunto.jpg`; faltan por mirar las demás:
+Maquetas en `maqueta/pie_*.jpg`; las hace `design/mueble/maqueta_pie_y_fondo.py` sobre una captura de la web
+y con su misma cámara. En la aplicación no hay nada todavía.
 
-- **El fondo**: una pared clara, casi blanca, de paneles lisos con juntas verticales. Encima de la tapa hay
-  un osciloscopio, unos papeles y una caja gris, que no son del mueble. No sale nadie.
-- **Debajo del reposabrazos**: a los lados, madera y negro en sombra; en el centro asoma el teclado con su
-  mueble. El teclado no va por ahora, así que hay que decidir qué se ve en su sitio. La foto corta ahí: no
-  enseña ni las patas ni el suelo.
-- Lo que se añada por debajo cuelga del borde de delante, como el reposabrazos: se agranda `ensanche` y se
-  corre con quien mira. El fondo está detrás del armario, así que se correría al revés, y menos.
-- Ojo al encaje: si el mueble crece hacia abajo y `altoTotal` también, con todo a la vista los paneles se
-  ven más pequeños.
+### Qué hay bajo el reposabrazos, y de dónde se sabe
+
+| Dato | Fuente |
+|---|---|
+| Del suelo a la base del mueble, 76,2 cm (30 in): 1289 px | folleto de 1977, pág. 5 del PDF, y `1977_synthi_100_sheet` |
+| El pie va sobre ruedas, aunque había otros por encargo, también más altos | Handbook, pág. 13 |
+| Cuenca, de fuera a dentro: costado negro, hueco negro, madera, tira negra y otra vez madera, hasta el teclado, que tapa el centro | `fotos/00`, abajo a los lados, aclarando las sombras |
+| El costado del pie forrado de negro y metido respecto al frente (un 22 % del fondo) | foto de perfil del de Belgrado: tesis de F. Morgan, pág. 254 del PDF |
+| Otro pie de EMS: dos montantes con zapata hacia delante, un estante, divisoria en medio y faldón, todo de madera | nominación de Engineers Australia, fig. 18 (pág. 26) |
+
+Medidos por separado, los montantes de los dos pies caen a la misma distancia del centro (de ~1490 a ~1640 px):
+el ancho es de fiar. **No se ve en ninguna foto de Cuenca**: el centro del frente (detrás del teclado), la base,
+las ruedas y el encuentro de la pared con el suelo. En la maqueta, el centro sigue liso en madera, la base es
+negra y no hay rodapié.
+
+### La sala
+
+- **Pared**: paneles lisos casi blancos con una junta de perfil cada 1,1 m (1881 px, contando con que está un
+  poco más atrás que el mueble). El perfil de la junta, de `fotos/04`; su sitio, de `fotos/00`.
+- **Suelo**: moqueta gris oscura (`fotos/16`, a la izquierda; también `fotos/11`).
+- Nada de lo que hay encima de la tapa, ni personas, ni etiquetas: solo dos trozos lisos y la junta.
+- Con la cámara de la web, la pared se ve a 0,85 y por eso se correría al revés que el pupitre, un 15 % de lo
+  que se mueva quien mira.
+
+### Lo que tiene que decidir Carlos
+
+1. El pie: el de Cuenca con el centro supuesto, o el de EMS con estantes.
+2. La sala: con la luz de la foto o en penumbra.
+3. Qué se ve al abrir en el móvil: igual de grande que hoy y el pie al bajar (recomendado); asomando un poco
+   (un 14 % más pequeño); o entero hasta el suelo (un 44 % más pequeño).
+
+### La inclinación ideal (pedida el 19-dic-2026)
+
+Carlos: calcular la ideal, «proporcional a la altura de la persona que mira», y que la de por defecto esté
+indicada en Ajustes.
+
+El pupitre de verdad está casi tumbado: unos 11° con la horizontal, medidos en el perfil del de Belgrado (entre
+8° y 15°, porque la foto está algo girada). Su borde de atrás queda a 97 cm del suelo. La cámara de la web mira a la
+altura de ese borde, así que los grados de Ajustes no son los del mueble: son los que hacen que el pupitre ocupe
+lo mismo que le ocuparía a una persona. Con los ojos 11 cm por debajo de la coronilla:
+
+| Distancia a los paneles | sentado | 1,60 m | 1,70 m | 1,75 m | 1,80 m | 1,90 m |
+|---|---|---|---|---|---|---|
+| 1,70 m (tocando de pie) | 66° | 51° | 44° | **41°** | 36° | 25° |
+| 2,00 m | 69° | 58° | 54° | 51° | 49° | 44° |
+| 3,55 m (la `perspectiva` de la web) | 75° | 70° | 69° | 68° | 67° | 65° |
+
+- **Los 40° de ahora son los de alguien de 1,75 m trabajando de pie en él**, así que se quedan por defecto.
+- La perspectiva de la web es la de alguien más lejos (3,55 m), y desde ahí el pupitre se vería a unos 68°, con
+  las matrices muy achatadas. Las dos cosas a la vez no son una foto exacta: es a propósito, para que se lea.
+- Importa tanto la distancia como la altura, y el dato del pupitre es aproximado: no hay que leerlo al grado.
+- Con más inclinación el mueble es más bajo y cabe más grande: a 60°, un 16 % en el móvil de Carlos.
+
+**Hecho**: sigue siendo ajustable, y en Ajustes pone al lado «(por defecto, 40°)».
+`tests/ui/inclinacionPorDefecto.test.js`. Un mando por estatura en vez de por grados se puede sacar de esta
+tabla; solo si lo pide.

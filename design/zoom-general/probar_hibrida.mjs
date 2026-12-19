@@ -93,6 +93,9 @@ const quieta = (page) => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida?.estado();
   return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7;
 }, null, { timeout: 40000 }).then(() => true, () => false);
+/** El reloj, cuando no hay ninguna foto a medias: la de las agujas se hace sola cada 10 s y, si
+ *  cae justo antes del gesto, no es suya. */
+const sinFotos = (page) => page.waitForFunction(() => !window.__synthVistaHibrida.estado().haciendose.length && performance.now(), null, { timeout: 40000 }).then(h => h.jsonValue());
 const gordo = (page, desde) => page.evaluate((d) => window.__gordo.filter(g => g.t >= d).map(g => g.que), desde);
 const ahora = (page) => page.evaluate(() => performance.now());
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
@@ -134,7 +137,7 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   const lejosGL = await page.screenshot({ type: 'png' });
   await page.screenshot({ path: path.join(CAPTURAS, 'hibrida-1-lejos.jpg'), type: 'jpeg', quality: 85 });
   // Pellizco: cruza el aplanado. Con los dedos puestos, solo el lienzo y nada gordo
-  let t0 = await ahora(page);
+  let t0 = await sinFotos(page);
   const centro = await page.evaluate(() => { const r = document.getElementById('panel-3').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   const en = await gesto(cdp, pellizco(centro.x, centro.y, 180), pellizco(centro.x, centro.y, 560), { pasos: 60, mirar: () => estado(page) });
   ok(en.v.moviendo && !en.vivos.length && !en.piezas, `a mitad del pellizco (×${en.veces.toFixed(2)}): solo el lienzo`);
@@ -177,7 +180,7 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   const mando = await page.evaluate(() => { const r = [...document.querySelectorAll('#panel-3 .knob')].map(k => k.getBoundingClientRect()).find(r => r.left > 60 && r.right < 700 && r.top > 40 && r.bottom < 200); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   ok(!!mando, 'hay un mando a la vista');
   if (mando) {
-    t0 = await ahora(page);
+    t0 = await sinFotos(page);
     await dedos(cdp, 'touchStart', [mando]);
     await espera(60);
     await dedos(cdp, 'touchEnd', []);
@@ -212,7 +215,7 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   ok(!e.vivos.length && !e.piezas && e.perspectiva, `otra vez lejos (×${e.veces.toFixed(2)}): solo el lienzo, en perspectiva`);
 
   // Sin tocar nada, no se trabaja
-  t0 = await ahora(page);
+  t0 = await sinFotos(page);
   await espera(3000);
   g = await gordo(page, t0);
   ok(!g.length, `tres segundos quieto: ni una instantánea (${g.join(', ') || 'nada'})`);

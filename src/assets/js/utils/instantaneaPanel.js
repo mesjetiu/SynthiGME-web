@@ -42,6 +42,40 @@ export function svgConPanel(xhtml, css, ancho, alto) {
     + '</foreignObject></svg>';
 }
 
+/** Alto de cada franja al dibujar la foto por partes (px de la foto). */
+const FRANJA_PX = 128;
+/** Lo que se dibuja de más por arriba y por abajo: en el borde mismo el suavizado sale distinto. */
+const MARGEN_PX = 4;
+/** Deja pasar a lo que esté esperando, sobre todo a los dedos. */
+const respiro = () => new Promise(r => setTimeout(r, 0));
+
+/** Por debajo de esto (caracteres), repetir una imagen no cuesta nada. */
+const IMAGEN_CORTA = 500;
+/** El src de una <img> cuya imagen está en la hoja de estilos: nada, pero válido. */
+const IMAGEN_VACIA = `data:image/svg+xml,%3Csvg xmlns='${NS_SVG}'/%3E`;
+
+/**
+ * Cada imagen, una sola vez. Un panel repite las mismas en todos sus mandos (el 3 lleva 129
+ * <img> y solo 6 dibujos): con su data: en cada una, el SVG del panel 3 eran 9 MB, y pasarlo a
+ * data: y volver a leerlo paraba la página más de 100 ms, a menudo con la vista ya
+ * moviéndose (ESTUDIO.md, «Sexta vuelta»). Aquí la imagen pasa a una regla de la hoja de
+ * estilos y cada <img> solo dice cuál es la suya.
+ * @param {Element} clon con los src ya en data:
+ * @returns {string} las reglas que hay que añadir a la hoja
+ */
+export function compartirImagenes(clon) {
+  const numeros = new Map();
+  for (const img of clon.querySelectorAll('img')) {
+    const src = img.getAttribute('src');
+    // Con comillas o barras no cabe tal cual entre las comillas de la regla: se queda como está
+    if (!src?.startsWith('data:') || src.length < IMAGEN_CORTA || /["\\\n]/.test(src)) continue;
+    if (!numeros.has(src)) numeros.set(src, numeros.size);
+    img.setAttribute('data-foto', numeros.get(src));
+    img.setAttribute('src', IMAGEN_VACIA);
+  }
+  return [...numeros].map(([src, n]) => `\nimg[data-foto="${n}"]{content:url("${src}")!important}`).join('');
+}
+
 /**
  * Pasa al clon el estado vivo de los controles de formulario. cloneNode copia
  * los atributos, no el valor actual: sin esto, un slider que el usuario ha
@@ -130,10 +164,12 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
    *   de textura de WebGL: el SVG se carga de una data: y no de una blob: (Chromium
    *   ensucia el lienzo con un foreignObject de blob:). Algo más lento
    * @param {() => (Promise<void>|void)} [opciones.esperar] se llama antes de cada paso gordo:
-   *   si devuelve una promesa, se sigue cuando se cumpla (la vista se está moviendo)
+   *   si devuelve una promesa, se sigue cuando se cumpla (la vista se está moviendo). Con él, la
+   *   foto se dibuja por franjas: entera no se puede cortar, y con el dedo ya puesto la vista
+   *   no se movería hasta que acabase
    * @returns {Promise<HTMLCanvasElement>}
    */
-  async function fotografiar(panel, escala = 1, { limpiar, paraTextura = false, esperar = () => {} } = {}) {
+  async function fotografiar(panel, escala = 1, { limpiar, paraTextura = false, esperar = null } = {}) {
     const ancho = panel.offsetWidth;
     const alto = panel.offsetHeight;
     const clon = panel.cloneNode(true);
@@ -177,25 +213,43 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     const cuerpo = doc.createElement('div');
     cuerpo.className = doc.body.className;
     cuerpo.appendChild(clon);
-    const hoja = await css();
-    await esperar();
+    const hoja = await css() + compartirImagenes(clon);
+    await esperar?.();
     const xhtml = new XMLSerializer().serializeToString(cuerpo);
     const svg = svgConPanel(xhtml, hoja, ancho, alto);
     const blob = new Blob([svg], { type: 'image/svg+xml' });
     const url = paraTextura ? await blobADataUrl(blob) : URL.createObjectURL(blob);
     try {
       let img;
-      await esperar();
+      await esperar?.();
       try {
         img = await cargarImagen(url);
       } catch (err) {
         throw new Error(`El navegador no pudo dibujar la instantánea de ${panel.id} (${err.message})`);
       }
-      await esperar();
+      await esperar?.();
       const lienzo = doc.createElement('canvas');
       lienzo.width = Math.round(ancho * escala);
       lienzo.height = Math.round(alto * escala);
-      lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      const cx = lienzo.getContext('2d');
+      const { width: w, height: h } = lienzo;
+      if (!esperar) {
+        cx.drawImage(img, 0, 0, w, h);
+        return lienzo;
+      }
+      const tira = doc.createElement('canvas');
+      tira.width = w;
+      tira.height = FRANJA_PX + 2 * MARGEN_PX;
+      const ct = tira.getContext('2d');
+      for (let y = 0; y < h; y += FRANJA_PX) {
+        if (y) { await respiro(); await esperar(); }
+        ct.clearRect(0, 0, w, tira.height);
+        ct.drawImage(img, 0, MARGEN_PX - y, w, h);
+        cx.drawImage(tira, 0, MARGEN_PX, w, FRANJA_PX, 0, y, w, FRANJA_PX);
+      }
+      tira.width = 0;
+      // Subirla a la tarjeta, que es lo que sigue, también para
+      await esperar();
       return lienzo;
     } finally {
       if (!paraTextura) URL.revokeObjectURL(url);

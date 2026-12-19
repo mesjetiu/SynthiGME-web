@@ -53,10 +53,11 @@ let outer, inner, gordo, pintados, pintor, avisos, hibrida, marcas = 0;
 /** Un pintor que apunta lo que se le pide, y con el que se puede perder el contexto. */
 function pintorFalso(lienzo, { alPerder, alRecuperar }) {
   const texturas = new Map();
+  const mio = gordo;
   pintor = {
     perdido: false, maxTextura: 4096, info: () => 'falso', texturas,
     tiene: (id) => texturas.has(id),
-    subir(id, fuente) { gordo.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); return true; },
+    subir(id, fuente) { mio.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); return true; },
     borrar: (id) => texturas.delete(id),
     /** La tarjeta, ocupada hasta que la prueba diga */
     ocupada: false,
@@ -80,7 +81,8 @@ function montar({ lento = 0, porPasos = false, leveMs } = {}) {
     p.innerHTML = '<div class="mando" data-valor="0"></div><i class="voltmeter__needle"></i>';
     inner.appendChild(p);
   }
-  gordo = [];
+  // Lo que dejó a medias la vista de otra prueba no se apunta en esta
+  const mio = gordo = [];
   pintados = [];
   avisos = { parar: 0, cambiar: 0 };
   let n = 0;
@@ -93,10 +95,10 @@ function montar({ lento = 0, porPasos = false, leveMs } = {}) {
     cargarFondo: async () => ({}),
     fotografo: {
       async fotografiar(panel, escala, { esperar }) {
-        gordo.push(`foto ${panel.id}`);
+        mio.push(`foto ${panel.id}`);
         if (lento) {
           await espera(lento);
-          if (porPasos) { await esperar(); gordo.push(`paso ${panel.id}`); await espera(lento); }
+          if (porPasos) { await esperar(); mio.push(`paso ${panel.id}`); await espera(lento); }
         }
         return { n: ++n, width: 10, height: 10 };
       }
@@ -441,6 +443,24 @@ describe('Vista híbrida', () => {
     await hasta(() => gordo.includes('foto panel-5', antes), 'la foto del pin puesto');
   });
 
+  it('una foto a medias no sigue en el hueco entre dos toques: espera la misma calma que para empezar', async () => {
+    hibrida.destruir();
+    montar({ lento: 60, porPasos: true });
+    hibrida.pintada(lejos);
+    await quieta();
+    await espera(mod.QUIETO_MS);
+    const antes = gordo.length;
+    document.querySelector('#panel-2 .mando').setAttribute('data-valor', '7');
+    await hasta(() => gordo.includes('foto panel-2', antes), 'la foto empezada', 4000);
+    puntero('pointerdown');
+    await espera(100);
+    puntero('pointerup');
+    await espera(mod.QUIETO_MS / 2);
+    assert.deepEqual(gordo.slice(antes), ['foto panel-2'], 'recién levantado el dedo, nada');
+    await quieta();
+    assert.deepEqual(gordo.slice(antes), ['foto panel-2', 'paso panel-2', 'textura panel-2']);
+  });
+
   it('entre gesto y gesto seguidos no se rehace ninguna textura, aunque algo haya cambiado', async () => {
     const antes = gordo.length;
     document.querySelector('#panel-2 .mando').setAttribute('data-valor', '7');
@@ -660,9 +680,10 @@ describe('Vista híbrida: los enganches', () => {
     const inst = leer('src/assets/js/utils/instantaneaPanel.js');
     // Y antes de cada paso gordo (serializar, interpretar, pintar) se puede parar
     for (const paso of ['const xhtml = new XMLSerializer()', 'try {\n        img = await cargarImagen(url)', "const lienzo = doc.createElement('canvas');"]) {
-      assert.ok(inst.includes(`await esperar();\n    ${paso}`) || inst.includes(`await esperar();\n      ${paso}`), paso);
+      assert.ok(inst.includes(`await esperar?.();\n    ${paso}`) || inst.includes(`await esperar?.();\n      ${paso}`), paso);
     }
     assert.match(inst, /const url = paraTextura \? await blobADataUrl\(blob\) : URL\.createObjectURL\(blob\);/);
+    assert.match(inst, /const hoja = await css\(\) \+ compartirImagenes\(clon\);/, 'cada imagen, una vez, y sus reglas en la hoja');
     assert.match(inst, /if \(paraTextura\) \{[\s\S]{0,260}borderRadius = '0';\s*clon\.style\.boxShadow = 'none';/);
     assert.match(leer('src/assets/js/ui/vistaHibrida.js'), /paraTextura: true/);
   });

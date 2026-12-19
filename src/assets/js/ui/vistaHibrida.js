@@ -167,12 +167,27 @@ export function iniciarVistaHibrida({
   const ahora = () => performance.now();
   const panel = (id) => doc.getElementById(id);
 
+  /**
+   * Una foto a medias no sigue con la vista en marcha ni con un dedo puesto. Y tampoco en cuanto
+   * se levanta: entre encender un mando y moverlo, o entre un arrastre y otro, hay un momento, y
+   * lo que falta caería encima del siguiente. La misma calma que para empezarla, QUIETO_MS; si
+   * hay algún panel sin textura, en cambio, cuanto antes.
+   */
+  async function esperarCalma() {
+    while (activa()) {
+      if (moviendo || punteros.size) { await new Promise(r => enEspera.push(r)); continue; }
+      const falta = ultimaInteraccion + QUIETO_MS - ahora();
+      if (falta <= 0 || PANELES.some(id => inst.enSitio(id) && !pintor.tiene(id))) return;
+      await new Promise(r => setTimeout(r, falta));
+    }
+  }
+
   const inst = crearInstantaneas({
     ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo, doc,
     paraTextura: true, esLeve: esCambioLeve,
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
     alCambiar: (id, leve) => { if (!leve && porPintar.has(id)) rematar?.(); },
-    esperar: () => (moviendo || punteros.size ? new Promise(r => enEspera.push(r)) : undefined),
+    esperar: esperarCalma,
     cuando: (id, e) => {
       if (moviendo || punteros.size) return Infinity;
       // Sin textura no hay nada que enseñar en el lienzo: cuanto antes
@@ -589,7 +604,8 @@ export function iniciarVistaHibrida({
     estado: () => ({
       activa: activa(), moviendo, enseñando, fondosListos,
       vivos: [...vivos], enPausa: [...enPausa], porPintar: [...porPintar], telon, texturas: PANELES.filter(id => pintor.tiene(id)).length,
-      alDia: PANELES.filter(alDia).length, punteros: punteros.size
+      alDia: PANELES.filter(alDia).length, punteros: punteros.size,
+      haciendose: PANELES.filter(id => inst.estado.get(id).haciendose || porSubir.has(id))
     }),
     destruir() {
       clearTimeout(reposo);

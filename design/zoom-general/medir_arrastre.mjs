@@ -15,6 +15,10 @@
 //       DESDE=.knob  …             empezar cada arrastre en uno de estos, si hay a la vista
 //       PELLIZCO=1.6  …            en vez de arrastrar, ampliar con dos dedos ×1,6 y reducir otro tanto
 //       CALIDAD=1  …                en modo calidad, como un móvil con tarjeta
+//       MANDO=toca | mueve  …       antes de cada arrastre, con todo en reposo, encender una perilla
+//                                   de un toque (y girarla); la pausa cuenta desde que se suelta
+//       PANEL=panel-3  …            sobre qué panel se amplía (sin esto, donde caiga)
+//       CSS='…'  …                  reglas de más, para probar una idea sin tocar el código
 //       DETALLE=1  …                tarea por tarea
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -30,6 +34,7 @@ const GESTOS = PAUSAS.length * Number(process.argv[3] || 2);
 const DPR = Number(process.env.DPR || 3);
 const PELLIZCO = Number(process.env.PELLIZCO || 0);
 const VECES = Number(process.env.VECES || 2);
+const MANDO = process.env.MANDO || '';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2',
   '.ttf': 'font/ttf', '.otf': 'font/otf', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
@@ -86,6 +91,7 @@ const parada = () => page.waitForFunction(() => {
 }, null, { timeout: 60000 });
 await parada();
 await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
+if (process.env.CSS) await page.addStyleTag({ content: process.env.CSS });
 const cdp = await ctx.newCDPSession(page);
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 const dedos = (tipo, pts) => cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: pts.map((p, id) => ({ ...p, id })) });
@@ -102,6 +108,11 @@ async function mover(desde, hasta, ms) {
   await dedos('touchEnd', []);
 }
 const Y = 190;
+if (process.env.PANEL) {
+  await page.evaluate((p) => window.__synthAnimateToPanel(p, 200), process.env.PANEL);
+  await espera(900);
+  await parada();
+}
 for (let k = 0; k < 4; k++) {
   const ya = await page.evaluate(() => window.__synthNavState.scale / window.__synthNavState.getMinScale());
   const d = 90 * VECES / ya;
@@ -116,14 +127,38 @@ await espera(1500);
 
 const trozos = [];
 cdp.on('Tracing.dataCollected', ({ value }) => trozos.push(...value));
-await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: [
+await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: [
   '__metadata', 'toplevel', 'devtools.timeline', 'blink.user_timing', 'cc', 'gpu', 'viz', 'disabled-by-default-devtools.timeline'] } });
 const vivos = [];
 const historia = [];
+/** Enciende una perilla de un toque y, si se pide, la gira: los dedos que dio Carlos al hallarlo. */
+async function usarMando(i) {
+  const p = await page.evaluate(() => {
+    const l = [...document.querySelectorAll('#viewportInner .knob:has(> .knob-inner)')].map(e => [e, e.getBoundingClientRect()])
+      .map(([e, r]) => ({ e, x: r.left + r.width / 2, y: r.top + r.height / 2 }))
+      .filter(q => q.y > 60 && q.y < 250 && q.x > 60 && q.x < 700 && q.e.contains(document.elementFromPoint(q.x, q.y)));
+    // La más lejos de donde empieza el arrastre
+    l.sort((a, b) => Math.abs(b.x - 400) - Math.abs(a.x - 400));
+    return l[0] && { x: l[0].x, y: l[0].y };
+  });
+  if (!p) throw new Error('no hay ninguna perilla a la vista');
+  await dedos('touchStart', [p]);
+  await espera(60);
+  await dedos('touchEnd', []);
+  if (MANDO !== 'mueve') return;
+  await espera(350);
+  await mover([p], [{ x: p.x, y: p.y + (i % 2 ? 40 : -40) }], 350);
+}
 let menus = 0;
 let x = await page.evaluate(() => window.__synthViewTransform.offsetX);
 console.log(await page.evaluate(() => `×${(window.__synthNavState.scale / window.__synthNavState.getMinScale()).toFixed(2)}, vivos: ${window.__synthVistaHibrida.estado().vivos.join(' ')}`));
 for (let i = 0; i < GESTOS; i++) {
+  if (MANDO) {
+    await espera(2000);
+    await parada();
+    await usarMando(i);
+    await espera(PAUSAS[i % PAUSAS.length]);
+  }
   vivos.push(await page.evaluate((m) => {
     performance.mark(`tramo:${m}`);
     return window.__synthVistaHibrida.estado().vivos.length;
@@ -144,7 +179,7 @@ for (let i = 0; i < GESTOS; i++) {
     await mover([{ x: 300 - d / 2, y: Y }, { x: 300 + d / 2, y: Y }], [{ x: 300 - h / 2, y: Y }, { x: 300 + h / 2, y: Y }], 600);
   } else await mover([de], [{ x: de.x + s * 140, y: de.y + s * 25 }], 700);
   // El contador da el gesto por acabado a los 140 ms
-  await espera(PAUSAS[(i + 1) % PAUSAS.length]);
+  await espera(MANDO ? 300 : PAUSAS[(i + 1) % PAUSAS.length]);
   // Si la página está parada, el final del gesto llega tarde
   await page.waitForFunction((x0) => window.__reg.fin && Math.abs(window.__synthViewTransform.offsetX - x0) > 40, x, { timeout: 15000 })
     .catch(async () => {
@@ -182,9 +217,16 @@ console.log('\nCada arrastre, en ms. Lo que había a medias al empezar, y el tra
 console.log('Reacción: del primer movimiento del dedo al primero de la vista.');
 console.log(' pausa vivos | reacción  peor  largos | antes: trozos tarjeta | 0-150: principal mayor-tarea trozos tarjeta | 150-650: principal trozos');
 for (let i = 0; i < GESTOS; i++) {
-  const ini = marcas[i].ts;
+  // Con la máquina muy cargada el navegador pierde trozos de la traza: se dice, y no se inventa
+  const marca = marcas.find(m => m.name === `tramo:${i}`);
+  if (!marca) {
+    console.log(`${ms(PAUSAS[i % PAUSAS.length])}       | sin medida: la traza ha perdido este arrastre`);
+    process.exitCode = 1;
+    continue;
+  }
+  const ini = marca.ts;
   const g = historia[i];
-  const pausa = i ? PAUSAS[i % PAUSAS.length] : 0;
+  const pausa = i || MANDO ? PAUSAS[i % PAUSAS.length] : 0;
   const cero = principal.find(e => e.ts > ini && e.name === 'EventDispatch' && e.args?.data?.type === 'touchmove')?.ts ?? ini;
   const en = (a, b) => (e) => e.ts >= cero + a * 1000 && e.ts < cero + b * 1000;
   const tareas = principal.filter(e => e.name === 'ThreadControllerImpl::RunTask');
@@ -207,7 +249,8 @@ for (let i = 0; i < GESTOS; i++) {
       const por = {};
       for (const e of principal) {
         if (e === t || e.ts < t.ts || e.ts + e.dur > t.ts + t.dur || e.dur < 2000 || /RunTask|Thread|Sequence|SimpleWatcher|Command|WaitFor|GLES2/.test(e.name)) continue;
-        const n = e.args?.data?.type ? `${e.name}:${e.args.data.type}` : e.name;
+        const d = e.args?.data;
+        const n = d?.type ? `${e.name}:${d.type}` : d?.functionName ? `${d.functionName}@${d.url?.split('/').pop()}:${d.lineNumber}` : e.name;
         por[n] = (por[n] || 0) + e.dur / 1000;
       }
       console.log(`        +${((t.ts - cero) / 1000).toFixed(0)}: ${(limpio(t) / 1000).toFixed(0)} · ${Object.entries(por).sort((x, y) => y[1] - x[1]).slice(0, 7).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(' · ')}`);

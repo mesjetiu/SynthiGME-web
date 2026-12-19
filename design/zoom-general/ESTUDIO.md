@@ -1531,3 +1531,79 @@ suelto de 217-267 ms.
 - **¿Reescribir?** Carlos lo ofrece si conviene. Por ahora no: cada tirón ha tenido una causa
   concreta y un arreglo pequeño. Reescribir sería dibujar también los mandos en WebGL, y rehacer toques, cartelitos,
   menús y accesibilidad. Solo se plantearía si el móvil sigue a tirones con lo anterior hecho.
+
+## Sexta vuelta (19-dic-2026): con un mando encendido, al arrastre le cuesta
+
+Los zooms seguidos, bien («va muy bien todo»). Queda esto, con mucho zoom: se toca un mando, se
+enciende, y al arrastrar luego desde otro mando o desde un sitio vacío «le cuesta un poco». En
+rendimiento también, más flojo: «comienza el scroll y después se para». Y en rendimiento no se nota
+qué mando está encendido.
+
+| Del contador | Calidad (×10,4) | Rendimiento (×13,2) |
+|---|---|---|
+| Arrastres | 44-60 fps | 55-60 fps |
+| Peores fotogramas | 116, 100 y 83 ms | 83 ms |
+| De eso, JavaScript | 110, 74 y 78 ms | 75 y 67 ms |
+| Dónde caen | fotogramas 1 y 2 | fotogramas 44 y 13 |
+
+No es la espera por ambigüedad: es trabajo en el hilo principal, y cae donde lo notó.
+
+### Las dos causas
+
+1. **La foto del panel (en los dos modos).** Al mover un mando, la textura de su panel se rehace
+   1,2 s después. Ese trabajo tenía dos pasos que no se podían partir: pasar a texto un SVG de 9 MB
+   (en el panel 3, 129 imágenes de mando, con solo 6 dibujos distintos) y dibujarlo entero. Aquí,
+   sin frenar la CPU, 110-270 ms y unos 560 ms. Si el dedo llega en ese momento, lo paga el arrastre.
+2. **El latido del brillo (solo en calidad).** Animaba `box-shadow`, y eso repinta el panel en cada
+   fotograma: de los 250 ms de antes de posar el dedo, 97-160 se iban en pintar. Sin latido, 1-2.
+
+En rendimiento no se veía el mando encendido porque el brillo era solo esa animación, y ese modo las
+quita todas.
+
+### Lo hecho
+
+1. Cada dibujo repetido va una vez en la foto, en una regla de la hoja de estilo
+   (`compartirImagenes`, en `utils/instantaneaPanel.js`). Panel 3: de 8,8 a 0,7 MB.
+2. La foto se dibuja por franjas de 128 px, con un respiro entre una y otra. Las franjas llevan 4 px
+   de margen; recortarlas al ras dejaba una costura finísima.
+3. Una foto a medias se para si hay movimiento y sigue tras 1,2 s de calma, salvo que al panel le
+   falte la textura (`esperarCalma`, en `ui/vistaHibrida.js`).
+4. El brillo es un elemento encima de la vista, con la sombra fija; late su opacidad, que no repinta
+   nada (`ui/brilloMando.js`). Se quita al empezar a mover la vista.
+5. En rendimiento, el mismo brillo, quieto.
+6. El contador dice qué tarea fue la más larga de cada parón.
+
+### Medido
+
+A solas, con la CPU frenada ×4, `PANEL=panel-3 MANDO=mueve VECES=10 DPR=3`:
+
+- Arrastrando entre 1,25 y 1,6 s después de mover un mando, el peor fotograma estaba en 100-150 ms
+  casi siempre; ahora, en la mayoría, en 17-33. La mayor tarea de la página, 30 ms o menos.
+- Quedan sueltos de 117-350 ms. Son una franja dibujada por la CPU frenada: aquí no hay tarjeta.
+  En el móvil está por ver.
+- Parón más largo de hacer una foto, sin frenar (`comparar_fotos.mjs … 1`), en Chromium: paneles 1, 3
+  y 4, de unos 600-635 ms a 27-30; panel 2, de 158 a 12; panel 7, de 344 a 19. **En las matrices (5 y
+  6) no baja**: 46 antes, 55-61 ahora. No llevan imágenes repetidas, y lo que cuesta es otra cosa.
+- En Firefox baja menos: en el panel 3, de 244 a 192 ms.
+- La foto sale igual: en Firefox, idéntica en los siete paneles; en Chromium cambian 436 valores de
+  9,2 millones como mucho, sin costura a la vista.
+
+La última pasada en modo rendimiento no se cuenta: otro programa ocupaba la máquina.
+
+### ¿Hace algo el modo rendimiento?
+
+En un móvil, casi nada que se vea. Quita sombras, transiciones, filtros y animaciones, pero en
+pantallas táctiles (`pointer: coarse`) la mayor parte ya se quita también en calidad. Y mientras la
+vista se mueve, los dos modos enseñan el mismo lienzo.
+
+Además estorba un poco: quita el `will-change` de `#viewportInner`, la vista se queda sin capa propia
+y se repinta en cada fotograma. En el arrastre, entre 150 y 650 ms, el hilo principal trabaja aquí
+unos 280 ms, frente a unos 230 en calidad. Sin tocar: es lo siguiente por decidir.
+
+### Queda
+
+- El móvil, en los dos modos: tocar un mando, girarlo y arrastrar al segundo o dos.
+- **El modo rendimiento**: devolverle la capa cuando va la vista en WebGL, o replantearlo entero para
+  que aligere de verdad.
+- El parón de la foto en las matrices.
+- Lo de la quinta vuelta: abaratar los fondos 2, 3 y 4, y el fotograma suelto del arrastre.

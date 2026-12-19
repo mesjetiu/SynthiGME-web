@@ -712,3 +712,16 @@ tabla; solo si lo pide.
   subía al volver si la vista no se movía, y el panel se veía viejo. Corregido en `vistaHibrida.js`, con su test.
 - Los «MAL» sueltos de «foto panel-output» en los guiones eran de Playwright, que al capturar toca los
   deslizadores para esconder el cursor de texto: las capturas van ahora con `caret: 'initial'`.
+
+### Maqueta del pie y la sala a 67° (19-dic-2026): a falta de que Carlos la vea
+
+`maqueta/pie_y_sala_67.jpg`. Se rehace con `design/mueble/capturar_para_maqueta.mjs` y `maqueta_pie_y_fondo.py`.
+
+- **Las puertas, supuestas**: dos, de las tiras negras al centro, donde se juntan; sin tirador. Lo que hay para
+  suponerlo: en `fotos/00`, aclarada, entre la tira negra y la madera de dentro hay una raya oscura, como una junta.
+  Cuántas son, por dónde abren y si llevan tirador no se ve en ninguna foto.
+- Al abrir, el mueble se ve igual de grande que sin pie. Como a 67° en el móvil lo limita el ancho, sobra un poco de
+  alto y el pie ya asoma unos píxeles.
+- La cara del pie, al 22 % del fondo como antes: con 67° son 408 px por detrás del borde de delante (eran 351).
+- Bajando, los dos botones quedan encima de los deslizadores del panel 7.
+- Sin decidir: qué hacen el pie y la sala cuando, al ampliar, el mueble se pone plano.

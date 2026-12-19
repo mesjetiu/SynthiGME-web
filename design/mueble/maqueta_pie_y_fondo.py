@@ -7,14 +7,17 @@
 #   - el pie, dibujado con la madera y el cuero de design/mueble/texturas;
 #   - la pared y la moqueta, sacadas de fotos/04 y fotos/16.
 #
-# Uso: python design/mueble/maqueta_pie_y_fondo.py <carpeta con las capturas> <salida>
-#   capturas: grande.png (1900×1010, dpr 2), movil-ui.png y tableta-ui.png (solo los botones)
+# Uso: node design/mueble/capturar_para_maqueta.mjs <capturas>
+#      python design/mueble/maqueta_pie_y_fondo.py <capturas> <salida>
+# La inclinación es la de proporciones.json, la misma con la que sale la captura. Las primeras
+# maquetas (module_research/mueble/maqueta/pie_*.jpg) se hicieron a 40°; el pie de EMS, que Carlos
+# descartó, está en la historia de este fichero.
 import json
 import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..'))
@@ -27,7 +30,7 @@ ANCHO = 3394
 P = PR['perspectiva']
 Y0 = 1060                      # borde de atrás del pupitre: la altura de los ojos de la web
 CM = ANCHO / 200.7             # px de la web por cm (79 in de largo)
-A = np.radians(40)
+A = np.radians(PR['inclinacion']['porDefecto'])
 ALTO_P = 930
 ZF = ALTO_P * np.sin(A)
 K = P / (P - ZF)
@@ -36,10 +39,12 @@ FRENTE = Y0 + ALTO_P * np.cos(A) * K
 BAJO_REPOSA = FRENTE + PR['reposabrazos'] * K
 # El pie: 76,2 cm (30 in) del suelo a la base del mueble; la base, a la altura del reposabrazos
 SUELO = ALTO_P * np.cos(A) + PR['reposabrazos'] + 76.2 * CM   # por debajo de los ojos
-Z_PIE = 250                    # cara del pie: metida un 22 % del fondo respecto al frente (foto de perfil)
+FONDO = 1000                   # del borde de atrás del pupitre a la espalda del armario
+Z_PIE = ZF - .22 * (ZF + FONDO)  # cara del pie: metida un 22 % del fondo respecto al frente (foto de perfil)
 Z_PARED = -1050                # detrás del armario: lo que queda de fondo del mueble y un palmo
 
-R = 0.9583                     # px de la maqueta por px de la web (los de grande.png)
+VISTA = json.load(open(os.path.join(ENT, 'vista.json'), encoding='utf-8'))  # la de grande.png
+R = 2 * VISTA['scale']         # px de la maqueta por px de la web (los de grande.png)
 CX, ANCHO_E, ALTO_E = 4400, 8800, 4300  # la escena: x=0 del centro en CX
 ARRIBA = 420                   # lo que se ve por encima de la tapa
 
@@ -181,41 +186,25 @@ def sombra_bajo(img):
 
 def pie_cuenca(img):
     """Lo que asoma en fotos/00 a los dos lados del teclado, seguido hasta el suelo: costados negros,
-    frente de madera y dos tiras negras. El centro (lo tapa el teclado) y la base son propuesta."""
+    frente de madera y dos tiras negras. Las puertas (el centro lo tapa el teclado) y la base son propuesta."""
     z = Z_PIE
     for s in (-1, 1):
         pieza(img, rect(s * 1360, ALTO_PIE, s * 1530, SUELO, z - 60), (22, 23, 25))
         pieza(img, rect(s * 1500, ALTO_PIE, s * 1640, SUELO, z), 'cuero', 1.0, 0.8, dx=s + 2)
     zocalo = 95
-    pieza(img, rect(-1360, ALTO_PIE, 1360, SUELO - zocalo, z - 60), 'madera_v', 0.8, 0.62, dx=3)
+    y1 = SUELO - zocalo
+    for s in (-1, 1):                                            # madera fija, de la tira a la esquina
+        pieza(img, rect(s * 1246, ALTO_PIE, s * 1360, y1, z - 60), 'madera_v', 0.8, 0.62, dx=3 + s)
+        pieza(img, rect(s * 1206, ALTO_PIE, s * 1246, y1, z - 55), (24, 25, 27))
+    # Las puertas (Carlos: «tiene puertas que se abren»). Supuesto: dos, de las tiras negras al centro,
+    # donde se juntan. En fotos/00 hay una raya oscura entre la tira y la madera de dentro: su junta
     for s in (-1, 1):
-        pieza(img, rect(s * 1206, ALTO_PIE, s * 1246, SUELO - zocalo, z - 55), (24, 25, 27))
+        pieza(img, rect(s * 5, ALTO_PIE, s * 1200, y1 - 8, z - 50), 'madera_v', 0.86, 0.66, dx=6 + 3 * s)
+        pieza(img, rect(s * 1200, ALTO_PIE, s * 1206, y1, z - 50), (6, 6, 7), canto=False)
+        pieza(img, rect(s * 5, ALTO_PIE, s * 11, y1 - 8, z - 50), 'madera_v', 1.15, 0.9, dx=2, canto=False)
+    pieza(img, rect(-5, ALTO_PIE, 5, y1, z - 50), (6, 6, 7), canto=False)
+    pieza(img, rect(-1206, y1 - 8, 1206, y1, z - 50), (6, 6, 7), canto=False)
     pieza(img, rect(-1500, SUELO - zocalo, 1500, SUELO, z - 75), (19, 19, 21))
-    sombra_bajo(img)
-
-
-def pie_ems(img):
-    """El pie de EMS de la figura 18 de la nominación de Melbourne: dos montantes con zapata hacia
-    delante, un estante, divisoria en medio y un faldón abajo. Todo de madera."""
-    z, zt = Z_PIE, Z_PIE - 850
-    alto = SUELO - ALTO_PIE
-    y_e0, y_e1 = ALTO_PIE + alto * .42, ALTO_PIE + alto * .42 + 70
-    y_f = SUELO - 190
-    pieza(img, rect(-1480, ALTO_PIE, 1480, SUELO - 60, zt), (15, 15, 17))                       # fondo
-    for s in (-1, 1):                                                                           # caras de dentro
-        pieza(img, [pt(s * 1480, ALTO_PIE, z), pt(s * 1480, ALTO_PIE, zt), pt(s * 1480, y_f, zt), pt(s * 1480, y_f, z)], 'madera_v', .33, .42)
-    pieza(img, [pt(-1480, y_f, zt), pt(1480, y_f, zt), pt(1480, y_f, z), pt(-1480, y_f, z)], 'madera_h', .3, .75, dx=2)   # suelo del mueble
-    pieza(img, [pt(-1480, y_e0, zt), pt(1480, y_e0, zt), pt(1480, y_e0, z - 40), pt(-1480, y_e0, z - 40)], 'madera_h', .2, .5, dx=4)
-    pieza(img, rect(-1480, y_e0, 1480, y_e1, z - 40), 'madera_h', .85, dx=1)                    # estante
-    pieza(img, rect(-22, ALTO_PIE, 22, y_f, z - 30), 'madera_v', .85)                           # divisoria
-    pieza(img, rect(-1480, y_f, 1480, SUELO - 25, z), 'madera_h', .88, .8, dx=5)              # faldón
-    for s in (-1, 1):
-        pieza(img, rect(s * 1480, ALTO_PIE, s * 1640, SUELO, z), 'madera_v', .88, .8, dx=s + 2)
-        zz, hz, hp = 640, 150, 235
-        a, b = s * 1480, s * 1640
-        pieza(img, [pt(a, SUELO - hp, z), pt(a, SUELO - hz, zz), pt(a, SUELO, zz), pt(a, SUELO, z)], 'madera_h', .6)
-        pieza(img, [pt(a, SUELO - hp, z), pt(b, SUELO - hp, z), pt(b, SUELO - hz, zz), pt(a, SUELO - hz, zz)], 'madera_h', 1.25)
-        pieza(img, rect(a, SUELO - hz, b, SUELO, zz), 'madera_h', .9, .8, dx=7)
     sombra_bajo(img)
 
 
@@ -245,27 +234,35 @@ def encuadre(img, w, h, dpr, s, cx, cy, ui, nombre):
     if ui:
         b = Image.open(os.path.join(ENT, ui)).convert('RGBA')
         o.paste(b, (0, 0), b)
-    o.save(os.path.join(SAL, nombre + '.jpg'), quality=90)
     print(nombre, f'escala {s:.4f}')
+    return o
+
+
+def lamina(partes, ancho=1800):
+    """Todo en una sola imagen, una vista debajo de otra con su rótulo."""
+    letra = ImageFont.truetype('DejaVuSans.ttf', 34)  # la de PIL no tiene acentos
+    partes = [(t, o.resize((ancho, round(o.height * ancho / o.width)), Image.LANCZOS)) for t, o in partes]
+    hoja = Image.new('RGB', (ancho, sum(o.height + 84 for _, o in partes)), (24, 24, 26))
+    y = 0
+    for t, o in partes:
+        ImageDraw.Draw(hoja).text((20, y + 18), t, font=letra, fill=(232, 228, 224))
+        hoja.paste(o, (0, y + 84))
+        y += o.height + 84
+    return hoja
 
 
 if __name__ == '__main__':
-    esca, ox, oy = 0.4791666667, 47, 31.5
-    s0 = 0.1558                                   # la de hoy en el móvil, con todo a la vista
-    c0 = (324 / 2 - 8) / s0
-    fin = Y0 + SUELO * esc(640)
-    for tono, luz in (('claro', 1.0), ('tenue', .5)):
-        fondo = sala(luz)
-        for pie, fn in (('cuenca', pie_cuenca), ('ems', pie_ems)):
-            e = fondo.copy()
-            fn(e)
-            poner_mueble(e, esca, ox, oy)
-            if pie == 'cuenca':
-                encuadre(e, 764, 324, 3, s0, 0, c0, 'movil-ui.png', f'movil-{tono}-al-abrir')
-            encuadre(e, 764, 324, 3, s0, 0, fin + 60 - 162 / s0, 'movil-ui.png', f'movil-{tono}-bajando-{pie}')
-            s1 = 312 / (fin + 120)
-            encuadre(e, 764, 324, 3, s1, 0, (fin + 60) / 2, 'movil-ui.png', f'movil-{tono}-entero-{pie}')
-            s2 = 324 / (BAJO_REPOSA + 450)
-            encuadre(e, 764, 324, 3, s2, 0, 162 / s2 - 50, 'movil-ui.png', f'movil-{tono}-asoma-{pie}')
-            s3 = min(1240 / (ANCHO + 2 * MX), 780 / (fin + 120))
-            encuadre(e, 1280, 800, 2, s3, 0, (fin + 60) / 2, 'tableta-ui.png', f'tableta-{tono}-entero-{pie}')
+    e = sala(1.0)
+    pie_cuenca(e)
+    poner_mueble(e, VISTA['scale'], VISTA['offsetX'], VISTA['offsetY'])
+    an, fin = ANCHO + 2 * MX, Y0 + SUELO * esc(Z_PIE)
+    s0 = VISTA['movil']                           # la de abrir en el móvil
+    s1 = min(.95 * 1280 / an, 780 / (fin + 120))
+    abrir = encuadre(e, 764, 324, 3, s0, 0, BAJO_REPOSA / 2, 'movil-ui.png', 'móvil, al abrir')
+    bajar = encuadre(e, 764, 324, 3, s0, 0, fin + 60 - 162 / s0, 'movil-ui.png', 'móvil, bajando')
+    todo = encuadre(e, 1280, 800, 2, s1, 0, (fin + 60) / 2, 'tableta-ui.png', 'entero')
+    g = PR['inclinacion']['porDefecto']
+    for nombre, o in (('movil-al-abrir', abrir), ('movil-bajando', bajar), ('entero', todo)):
+        o.save(os.path.join(SAL, f'{nombre}-{g}.jpg'), quality=88)
+    lamina([('En el móvil, al abrir: igual de grande que sin pie', abrir), ('Bajando con el dedo', bajar),
+            ('Alejando del todo', todo)]).save(os.path.join(SAL, f'pie-y-sala-{g}.jpg'), quality=88)

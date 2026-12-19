@@ -134,14 +134,14 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   let e = await estado(page);
   ok(e.lienzo && !e.vivos.length && !e.piezas, `lejos: solo el lienzo (vivos: ${e.vivos.join(' ') || 'ninguno'})`);
   ok(e.perspectiva && !e.imagen, 'lejos: en perspectiva, y sin los lienzos 2D de antes');
-  const lejosGL = await page.screenshot({ type: 'png' });
-  await page.screenshot({ path: path.join(CAPTURAS, 'hibrida-1-lejos.jpg'), type: 'jpeg', quality: 85 });
+  const lejosGL = await page.screenshot({ caret: 'initial', type: 'png' });
+  await page.screenshot({ caret: 'initial', path: path.join(CAPTURAS, 'hibrida-1-lejos.jpg'), type: 'jpeg', quality: 85 });
   // Pellizco: cruza el aplanado. Con los dedos puestos, solo el lienzo y nada gordo
   let t0 = await sinFotos(page);
   const centro = await page.evaluate(() => { const r = document.getElementById('panel-3').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   const en = await gesto(cdp, pellizco(centro.x, centro.y, 180), pellizco(centro.x, centro.y, 560), { pasos: 60, mirar: () => estado(page) });
   ok(en.v.moviendo && !en.vivos.length && !en.piezas, `a mitad del pellizco (×${en.veces.toFixed(2)}): solo el lienzo`);
-  await page.screenshot({ path: path.join(CAPTURAS, 'hibrida-2-moviendo.jpg'), type: 'jpeg', quality: 85 });
+  await page.screenshot({ caret: 'initial', path: path.join(CAPTURAS, 'hibrida-2-moviendo.jpg'), type: 'jpeg', quality: 85 });
   await espera(600);
   e = await estado(page);
   ok(e.v.moviendo && !e.vivos.length, 'con los dedos quietos pero puestos: sigue en el lienzo');
@@ -151,13 +151,13 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   await espera(1200);
   e = await estado(page);
   ok(e.vivos.includes('panel-3') && e.vivos.length < 7 && e.piezas && !e.perspectiva, `parado de cerca (×${e.veces.toFixed(2)}): vivos ${e.vivos.join(' ')}, con sus piezas`);
-  await page.screenshot({ path: path.join(CAPTURAS, 'hibrida-3-de-cerca.jpg'), type: 'jpeg', quality: 85 });
+  await page.screenshot({ caret: 'initial', path: path.join(CAPTURAS, 'hibrida-3-de-cerca.jpg'), type: 'jpeg', quality: 85 });
   // El lienzo de debajo enseña lo mismo que lo vivo: sin saltos al pasar de uno a otro
-  const vivo = await page.screenshot({ type: 'png' });
+  const vivo = await page.screenshot({ caret: 'initial', type: 'png' });
   await page.evaluate(() => { document.getElementById('viewportInner').style.visibility = 'hidden'; });
   await espera(300);
-  const debajo = await page.screenshot({ type: 'png' });
-  await page.screenshot({ path: path.join(CAPTURAS, 'hibrida-3-debajo.jpg'), type: 'jpeg', quality: 85 });
+  const debajo = await page.screenshot({ caret: 'initial', type: 'png' });
+  await page.screenshot({ caret: 'initial', path: path.join(CAPTURAS, 'hibrida-3-debajo.jpg'), type: 'jpeg', quality: 85 });
   await page.evaluate(() => { document.getElementById('viewportInner').style.visibility = ''; });
   const d = await diferencia(page, vivo, debajo);
   ok(d > 0 && d < 8, `el lienzo de debajo, como lo vivo (diferencia media ${d.toFixed(1)} de 255)`);
@@ -168,12 +168,12 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   const arr = await gesto(cdp, [{ x: 420, y: 12 }], [{ x: 360, y: 12 }], { pasos: 20, mirar: () => estado(page) });
   ok(arr.v.moviendo && !arr.vivos.length && arr.enPausa.join() === antesDeArrastrar.join() && !arr.piezas, `arrastrando: en pausa ${arr.enPausa.join(' ')}`);
   await espera(200);
-  const conElDedo = await page.screenshot({ type: 'png' });
+  const conElDedo = await page.screenshot({ caret: 'initial', type: 'png' });
   await dedos(cdp, 'touchEnd', []);
   await espera(1200);
   e = await estado(page);
   ok(!e.v.moviendo && e.vivos.includes('panel-3') && e.piezas, `y al soltar vuelve: ${e.vivos.join(' ')}`);
-  const dArrastre = await diferencia(page, conElDedo, await page.screenshot({ type: 'png' }));
+  const dArrastre = await diferencia(page, conElDedo, await page.screenshot({ caret: 'initial', type: 'png' }));
   ok(dArrastre > 0 && dArrastre < 8, `lo mismo arrastrando que parado (diferencia media ${dArrastre.toFixed(1)} de 255)`);
 
   // Un dedo en un mando encendido no es un movimiento
@@ -235,7 +235,7 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   ok(await quieta(page), 'contexto recuperado: texturas nuevas');
   e = await estado(page);
   ok(e.lienzo && !e.imagen && !e.vivos.length, 'y otra vez la híbrida');
-  const otraVez = await page.screenshot({ type: 'png' });
+  const otraVez = await page.screenshot({ caret: 'initial', type: 'png' });
   ok(await diferencia(page, lejosGL, otraVez) < 1.5, 'que se ve como al principio');
 
   // Modo Ventanas sin recargar, y vuelta

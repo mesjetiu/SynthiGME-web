@@ -24,7 +24,7 @@ export const PROPORCIONES_MUEBLE = Object.freeze({
   "reposabrazos": 112,
   "perspectiva": 6000,
   "inclinacion": {
-    "porDefecto": 40,
+    "porDefecto": 67,
     "min": 0,
     "max": 70
   },

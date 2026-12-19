@@ -26,6 +26,7 @@ const srv = createServer(async (req, res) => {
 });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const NAV = process.argv[2] === "firefox" ? (await import("playwright")).firefox : chromium;
+const INCLINACION = JSON.parse(await readFile(path.join(RAIZ, 'design/mueble/proporciones.json'), 'utf8')).inclinacion.porDefecto;
 const navegador = await NAV.launch();
 const ctx = await navegador.newContext({ viewport: { width: 1600, height: 1000 }, serviceWorkers: 'block' });
 await ctx.addInitScript(() => {
@@ -71,7 +72,7 @@ const estado = () => page.evaluate(() => ({
 const foto = (n) => page.screenshot({ path: path.join(RAIZ, `design/zoom-general/capturas/aplanado-${n}.jpg`), quality: 70 });
 
 let e = await estado();
-ok(e.perspectiva && e.incl === '40', `con todo a la vista, en perspectiva (${e.incl}, armario plano ${e.plano})`);
+ok(e.perspectiva && e.incl === String(INCLINACION), `con todo a la vista, en perspectiva (${e.incl}, armario plano ${e.plano})`);
 await foto('0-alejado');
 
 // Un punto de la matriz 5 (pupitre): dónde está en pantalla y que no salte al ampliar sobre él
@@ -199,7 +200,7 @@ q = await aplanado();
 await page.evaluate(() => window.__synthAnimateToPanel(null, 600));
 await page.waitForTimeout(1200);
 e = await estado();
-ok(e.perspectiva && e.incl === '40', `alejado otra vez, la perspectiva vuelve (${e.incl})`);
+ok(e.perspectiva && e.incl === String(INCLINACION), `alejado otra vez, la perspectiva vuelve (${e.incl})`);
 
 // Doble clic en la matriz 6 en perspectiva: acerca y la deja plana a pantalla
 const c6 = await page.evaluate(() => { const r = document.querySelector('#panel-6').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });

@@ -26,11 +26,11 @@ const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
 describe('muebleState', () => {
   beforeEach(() => { guardado.clear(); avisos.length = 0; });
 
-  it('por defecto, la vista de mueble con el pupitre a 40°', () => {
+  it('por defecto, la vista de mueble con el pupitre a 67°', () => {
     assert.equal(estado.getVistaGeneral(), 'mueble');
     assert.equal(estado.isVistaMueble(), true);
-    assert.equal(estado.getInclinacionPupitre(), 40);
-    assert.equal(estado.INCLINACION_POR_DEFECTO, 40);
+    assert.equal(estado.getInclinacionPupitre(), 67);
+    assert.equal(estado.INCLINACION_POR_DEFECTO, 67);
   });
 
   it('la vista se guarda, se avisa y sobrevive a releerla', () => {
@@ -58,7 +58,7 @@ describe('muebleState', () => {
     assert.equal(avisos.at(-1).type, 'synth:inclinacionChange');
     assert.equal(estado.setInclinacionPupitre(999), 70);
     guardado.set(STORAGE_KEYS.INCLINACION_PUPITRE, 'nada');
-    assert.equal(estado.getInclinacionPupitre(), 40);
+    assert.equal(estado.getInclinacionPupitre(), 67);
   });
 
   it('la luz del armario: un 70 % por defecto, recortada a sus límites, y se avisa', () => {

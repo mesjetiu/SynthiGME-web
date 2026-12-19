@@ -966,6 +966,24 @@ describe('Vista híbrida', () => {
     assert.equal(gordo.slice(antes).filter(g => g.startsWith('foto')).length, 7);
   });
 
+  it('una instantánea que acaba en el modo Ventanas se sube al volver, aunque la vista no se mueva', async () => {
+    hibrida.destruir();
+    montar({ lento: 60 });
+    hibrida.pintada(lejos);
+    await quieta();
+    document.querySelector('#panel-1 .mando').setAttribute('data-valor', '3');
+    await hasta(() => gordo.at(-1) === 'foto panel-1', 'la foto del panel 1');
+    estadoMueble.setModoTrabajo('pip');
+    hibrida.actualizar();
+    await espera(150);
+    assert.equal(gordo.at(-1), 'foto panel-1', 'en ese modo no se sube nada');
+    estadoMueble.setModoTrabajo('zoom');
+    hibrida.actualizar();
+    hibrida.pintada(lejos);
+    await quieta();
+    assert.equal(gordo.at(-1), 'textura panel-1');
+  });
+
   it('en el modo Ventanas se quita y deja todo vivo', () => {
     estadoMueble.setModoTrabajo('pip');
     hibrida.actualizar();

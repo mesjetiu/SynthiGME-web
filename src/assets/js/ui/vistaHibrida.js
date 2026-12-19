@@ -710,7 +710,14 @@ export function iniciarVistaHibrida({
     actualizar() {
       if (activa()) {
         outer.classList.add('con-hibrida');
-        if (!moviendo) { inst.reanudar(); pintar(); colocar({ seguir: true }); }
+        if (!moviendo) {
+          inst.reanudar();
+          // Una foto que acabó con la vista ya en otro modo sigue esperando a subir. Si al volver la
+          // vista está donde estaba, no habrá una parada que la suba
+          subir();
+          pintar();
+          colocar({ seguir: true });
+        }
       } else {
         soltar();
       }

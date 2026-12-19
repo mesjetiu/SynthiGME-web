@@ -31,6 +31,9 @@
  * que hay pintado es del zoom de antes, y al alejar la tarjeta tendría que pintar el resto a ese
  * tamaño. Va solo el trozo que ha cambiado; lo demás lo enseña bien la textura de debajo.
  *
+ * Y eso, solo si el dedo llega muy pronto: en cuanto se suelta el mando, se rehace de la textura nada
+ * más que ese trozo (TROZO_MS), y desde entonces el panel se esconde como los demás.
+ *
  * Las piezas del mueble (SVG) se esconden igual, con `solo-lienzo` en
  * #viewportInner; taparían las texturas de los paneles, así
  * que vuelven las últimas, cuando todos los que se ven están vivos.
@@ -44,7 +47,7 @@ import { veloDeLuz, PANELES_ARMARIO } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { crearPintorMueble } from './pintorMueble.js';
-import { crearInstantaneas } from './instantaneasPaneles.js';
+import { crearInstantaneas, INTERVALO_MIN_MS } from './instantaneasPaneles.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('VistaHibrida');
@@ -62,6 +65,8 @@ export const TANDA_LARGA_MS = 110;
  * entre uno y otro, y rehacerla cuesta cientos de ms en un móvil.
  */
 export const QUIETO_MS = 1200;
+/** Tras lo último que se tocó o cambió, cuánto se espera para rehacer solo el trozo que ha cambiado. */
+export const TROZO_MS = 80;
 /** Lo que se mueve solo (agujas, displays) rehace su textura como mucho cada tanto, y solo de lejos. */
 export const LEVE_MS = 10000;
 /** Lo que tiene que medir un panel en pantalla (px CSS) para enseñarlo vivo: más pequeño no hay quien lo maneje. */
@@ -165,7 +170,7 @@ export function iniciarVistaHibrida({
   const punteros = new Set();
   const enEspera = [];                 // lo que está a medias (una instantánea, enseñar lo vivo), parado hasta el reposo
   const reanudarLoParado = () => { for (const seguir of enEspera.splice(0)) seguir(); };
-  const oyentes = { empezar: new Set(), cambio: new Set(), parar: new Set(), vivo: new Set() };
+  const oyentes = { empezar: new Set(), cambio: new Set(), parar: new Set(), vivo: new Set(), trozo: new Set() };
   const avisar = (que, dato) => { for (const f of oyentes[que]) f(dato); };
 
   const activa = () => !pintor.perdido && isModoZoom() && isVistaMueble();
@@ -187,9 +192,58 @@ export function iniciarVistaHibrida({
     }
   }
 
+  /**
+   * Lo que cambia en un sitio conocido se rehace solo ahí, en cuanto se levanta el dedo: cuesta
+   * poco, y con la textura al día su panel no tiene que ir vivo en el gesto siguiente.
+   */
+  let loDeAntes = null;                // marca en la cola de la tarjeta, antes del primer trozo
+  const trozos = {
+    cuando: (id, e) => {
+      // En perspectiva, un trozo del panel no es un rectángulo de la pantalla
+      if (!pintor.tiene(id) || !isMueblePlano()) return null;
+      if (moviendo || punteros.size || porSubir.has(id)) return Infinity;
+      // Una aguja, cuando se asienta: si no para, como siempre (`cuando`)
+      if (e.leve) return Math.max(0, Math.max(ultimaInteraccion, e.cambioLeve) + QUIETO_MS - ahora());
+      // De cerca se ve el panel vivo: hasta que el cambio acabe no hay prisa
+      const listo = Math.max(ultimaInteraccion + TROZO_MS, vivos.has(id) ? e.cambio + TROZO_MS : e.parcheado + INTERVALO_MIN_MS);
+      return Math.max(0, listo - ahora());
+    },
+    async esperar() {
+      while (activa()) {
+        if (moviendo || punteros.size) { await new Promise(r => enEspera.push(r)); continue; }
+        const falta = ultimaInteraccion + TROZO_MS - ahora();
+        if (falta <= 0) return;
+        await new Promise(r => setTimeout(r, falta));
+      }
+    },
+    poner: (id, { lienzo: trozo, x, y }) => {
+      if (oyentes.trozo.size) loDeAntes ??= pintor.marcar();
+      pintor.subirTrozo(id, trozo, x, y);
+    },
+    puesto: (id, cuentas) => {
+      pintar();
+      if (oyentes.trozo.size && !cuentas.leve) {
+        // Para el contador: lo que tarda la página, y lo que tarda luego la tarjeta con el trozo
+        // (antes estará con el panel vivo, que también ha cambiado)
+        let t = ahora();
+        const ms = t - ultimaInteraccion;
+        const [antes, pasada] = [loDeAntes, pintor.marcar()];
+        const mirar = () => {
+          if (pasada()) { avisar('trozo', { ...cuentas, ms, tarjeta: ahora() - t }); return; }
+          if (!antes?.()) t = ahora();
+          fotograma(mirar);
+        };
+        mirar();
+      }
+      loDeAntes = null;
+      // Si estaba vivo solo por tener la textura vieja, vuelve al lienzo
+      if (!enseñando && vivos.has(id) && !tocanVivos().includes(id)) colocar();
+    }
+  };
+
   const inst = crearInstantaneas({
     ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo, doc,
-    paraTextura: true, esLeve: esCambioLeve,
+    paraTextura: true, esLeve: esCambioLeve, trozos,
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
     alCambiar: (id, leve) => {
       if (leve) return;

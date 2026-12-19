@@ -181,3 +181,85 @@ describe('la foto por franjas', () => {
     assert.equal(alDibujar[0], 6, 'la primera franja espera a que se entregue');
   });
 });
+
+describe('la foto de un trozo', () => {
+  const caja = (el, x, y, ancho, alto = ancho) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + ancho, bottom: y + alto, width: ancho, height: alto }); };
+  async function conPanel(dentro) {
+    const mod = await import('../../src/assets/js/utils/instantaneaPanel.js');
+    const { document } = new JSDOM(`<div id="p" class="panel">${dentro}</div>`).window;
+    const p = document.getElementById('p');
+    Object.defineProperty(p, 'offsetWidth', { value: 760 });
+    // Ampliado al doble en pantalla: el trozo se da en px del panel
+    caja(p, 0, 0, 1520);
+    return { ...mod, document, p, $: (s) => p.querySelector(s) };
+  }
+  const TROZO = { x: 90, y: 90, ancho: 60, alto: 60 };
+
+  it('lo que cae fuera se queda en su sitio y con su tamaño, pero vacío; lo de dentro, entero', async () => {
+    const { clonarTrozo, p, $ } = await conPanel(`
+      <div class="lejos" style="width:40px;height:20px"><b>nada</b><img src="a.png"></div>
+      <div class="modulo"><input value="5"><i class="suelto"></i></div>
+      <span class="linea">texto</span>`);
+    caja($('.lejos'), 1000, 1000, 80, 40);
+    caja($('.modulo'), 1000, 1200, 80);                  // su caja no toca, pero uno de los suyos sí
+    caja($('input'), 220, 220, 20);
+    caja($('.suelto'), 1000, 1200, 10);
+    caja($('.linea'), 1000, 1400, 50);
+    const { clon, pares } = clonarTrozo(p, TROZO);
+    const lejos = clon.querySelector('.lejos');
+    assert.equal(lejos.children.length, 0);
+    assert.match(lejos.getAttribute('style'), /width: ?40px ?!important/);
+    assert.match(lejos.getAttribute('style'), /height: ?20px ?!important/);
+    assert.equal([...clon.children].map(e => e.className).join(), 'lejos,modulo,linea', 'los hermanos siguen ahí: hay reglas que los cuentan');
+    assert.equal(pares.get(clon.querySelector('input')), $('input'), 'para copiarle su valor de ahora');
+    assert.equal(clon.querySelector('.linea').textContent, 'texto', 'en una línea, el ancho lo da el texto');
+    assert.equal(p.querySelector('.lejos').children.length, 2, 'el de verdad, sin tocar');
+  });
+
+  it('del fondo, solo los trazos que tocan, con lo que citan: ellos, sus clases y lo que citan esas', async () => {
+    const { clonarTrozo, document, p, $ } = await conPanel(`<div class="panel-inline-bg"><svg xmlns="http://www.w3.org/2000/svg">
+      <style>.a{mask:url(#m)} .b{fill:url(#g)} .c{fill:red}</style>
+      <defs><linearGradient id="g"/><linearGradient id="otro"/><g id="letra"/></defs>
+      <mask id="m"><rect class="b"/></mask>
+      <g class="uno"><path id="dentro" class="a"/><use id="u" href="#letra"/><path id="fuera" class="c"/></g>
+      <g class="dos"><path id="lejos"/></g></svg></div>`);
+    for (const s of ['.panel-inline-bg', 'svg', '.uno']) caja($(s), 0, 0, 1520);
+    caja($('#dentro'), 200, 200, 20);
+    caja($('#u'), 200, 200, 20);
+    caja($('#fuera'), 900, 900, 20);
+    caja($('.dos'), 900, 900, 20);
+    // JSDOM no lee los <style> de un SVG; el navegador, sí
+    const hoja = document.head.appendChild(document.createElement('style'));
+    hoja.textContent = $('style').textContent;
+    Object.defineProperty($('style'), 'sheet', { value: hoja.sheet });
+    const { clon } = clonarTrozo(p, TROZO);
+    const hay = (id) => !!clon.querySelector(`[id="${id}"]`);
+    assert.deepEqual(['dentro', 'u', 'letra', 'm', 'g'].map(hay), [true, true, true, true, true]);
+    assert.deepEqual(['fuera', 'lejos', 'otro'].map(hay), [false, false, false]);
+    const estilo = clon.querySelector('style').textContent;
+    assert.match(estilo, /\.a/);
+    assert.match(estilo, /\.b/, 'la pide la máscara, que ha entrado después');
+    assert.doesNotMatch(estilo, /\.c/);
+  });
+
+  it('de la hoja van las reglas que pueden tocar a algo, y ante la duda, van', async () => {
+    const { prepararReglas, reglasQueTocan } = await import('../../src/assets/js/utils/instantaneaPanel.js');
+    const { window } = new JSDOM(`<style>
+      :root { --x: 1px; } .mando { top: 1px; } .mando::before { top: 2px; } .otro { top: 3px; } #p > .mando:not(.raro) { top: 4px; }
+      .mando .nada { top: 5px; } .otro, .mando { top: 6px; } div { top: 7px; } @media (min-width: 1px) { .mando { top: 8px; } .otro { top: 9px; } }
+      @keyframes late { from { top: 10px; } } @keyframes gira { from { top: 11px; } } .mando { animation: late 1s; }
+      @font-face { font-family: "Letras"; src: url(a.woff2); } @font-face { font-family: "Otras"; src: url(b.woff2); } .mando { font-family: Letras; }
+      </style><div id="p"><i class="mando">8</i></div>`);
+    const reglas = prepararReglas(window.document.styleSheets[0].cssRules);
+    const p = window.document.getElementById('p');
+    const van = (css) => [...css.matchAll(/top: (\d+)px/g)].map(m => +m[1]);
+    const css = reglasQueTocan(reglas, p);
+    assert.deepEqual(van(css).sort((a, b) => a - b), [1, 2, 4, 6, 7, 8, 10]);
+    assert.match(css, /--x/);
+    assert.match(css, /a\.woff2/);
+    assert.doesNotMatch(css, /b\.woff2/, 'nadie usa esa letra');
+    p.textContent = '';
+    p.innerHTML = '<i class="mando"></i>';
+    assert.doesNotMatch(reglasQueTocan(reglas, p), /woff2/, 'sin nada escrito, ninguna');
+  });
+});

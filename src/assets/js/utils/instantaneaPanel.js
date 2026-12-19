@@ -94,21 +94,187 @@ export function copiarEstadoDeControles(original, clon) {
   const sel = 'input, select, textarea';
   const de = [...original.querySelectorAll(sel)];
   const a = [...clon.querySelectorAll(sel)];
-  de.forEach((o, i) => {
-    const c = a[i];
-    if (!c || c.tagName !== o.tagName) return;
-    if (o.tagName === 'SELECT') {
-      [...o.options].forEach((op, j) => {
-        if (c.options[j]) c.options[j].toggleAttribute('selected', op.selected);
-      });
-    } else if (o.tagName === 'TEXTAREA') {
-      c.textContent = o.value;
-    } else if (o.type === 'checkbox' || o.type === 'radio') {
-      c.toggleAttribute('checked', o.checked);
-    } else {
-      c.setAttribute('value', o.value);
+  de.forEach((o, i) => copiarControl(o, a[i]));
+}
+
+function copiarControl(o, c) {
+  if (!/^(INPUT|SELECT|TEXTAREA)$/.test(o.tagName) || c?.tagName !== o.tagName) return;
+  if (o.tagName === 'SELECT') {
+    [...o.options].forEach((op, j) => {
+      if (c.options[j]) c.options[j].toggleAttribute('selected', op.selected);
+    });
+  } else if (o.tagName === 'TEXTAREA') {
+    c.textContent = o.value;
+  } else if (o.type === 'checkbox' || o.type === 'radio') {
+    c.toggleAttribute('checked', o.checked);
+  } else {
+    c.setAttribute('value', o.value);
+  }
+}
+
+/** Lo que una sombra o un borde se sale de su caja, de sobra (px del panel). */
+const HOLGURA_PX = 24;
+/** Lo que en un SVG agrupa, y lo que no se pinta si nadie lo pide (máscaras, degradados, letras). */
+const SVG_GRUPOS = new Set(['svg', 'g', 'a', 'switch']);
+const SVG_APARTE = new Set(['defs', 'mask', 'clipPath', 'symbol', 'linearGradient', 'radialGradient', 'filter', 'pattern', 'marker', 'title', 'desc', 'metadata']);
+
+/**
+ * Una copia del panel con solo lo que cae en un rectángulo. Del HTML, lo demás se queda como una
+ * caja vacía de su tamaño: hace falta para que lo que queda no se mueva de sitio, pero no lleva
+ * nada dentro que leer, maquetar ni pintar. Del fondo, que es un SVG, se quita sin más.
+ * @param {HTMLElement} panel
+ * @param {{x: number, y: number, ancho: number, alto: number}} trozo px del panel
+ * @returns {{clon: HTMLElement, pares: Map<Element, Element>}} la copia, y de quién es cada pieza suya
+ */
+export function clonarTrozo(panel, trozo) {
+  const ventana = panel.ownerDocument.defaultView;
+  const de = panel.getBoundingClientRect();
+  const k = de.width / panel.offsetWidth || 1;
+  const x0 = de.left + (trozo.x - HOLGURA_PX) * k;
+  const y0 = de.top + (trozo.y - HOLGURA_PX) * k;
+  const x1 = de.left + (trozo.x + trozo.ancho + HOLGURA_PX) * k;
+  const y1 = de.top + (trozo.y + trozo.alto + HOLGURA_PX) * k;
+  const esSvg = (el) => el.namespaceURI === NS_SVG;
+  const pares = new Map();
+  /** Los que caen dentro, ellos o algo suyo: lo de dentro puede salirse de su caja. */
+  const caen = new Set();
+  const mirar = (el) => {
+    if (esSvg(el) && SVG_APARTE.has(el.localName)) return false;
+    const c = el.getBoundingClientRect();
+    let cae = c.right > x0 && c.left < x1 && c.bottom > y0 && c.top < y1 && (c.width > 0 || c.height > 0);
+    // De un SVG, si el grupo no toca, nada suyo toca
+    if (!esSvg(el) || (cae && SVG_GRUPOS.has(el.localName))) for (const h of el.children) if (mirar(h)) cae = true;
+    if (cae) caen.add(el);
+    return cae;
+  };
+  mirar(panel);
+
+  const entero = (el) => {
+    const c = el.cloneNode(true);
+    pares.set(c, el);
+    const suyos = el.querySelectorAll('*');
+    c.querySelectorAll('*').forEach((s, i) => pares.set(s, suyos[i]));
+    return c;
+  };
+  const vacio = (el) => {
+    const { display, width, height } = ventana.getComputedStyle(el);
+    // En una línea de texto manda lo que lleva dentro: entero
+    if (display.startsWith('inline') && !esSvg(el)) return entero(el);
+    const c = el.cloneNode(false);
+    c.removeAttribute('src');
+    if (display !== 'none') c.style.cssText += `;width:${width}!important;height:${height}!important;flex:none!important;visibility:hidden!important`;
+    return c;
+  };
+  const deSvg = (el) => {
+    if (!SVG_GRUPOS.has(el.localName)) return entero(el);
+    const c = el.cloneNode(false);
+    pares.set(c, el);
+    for (const h of el.children) if (caen.has(h)) c.appendChild(deSvg(h));
+    return c;
+  };
+  const copiar = (el) => {
+    if (esSvg(el)) return conLoQuePide(el, deSvg(el));
+    const c = el.cloneNode(false);
+    pares.set(c, el);
+    for (const h of el.childNodes) {
+      if (h.nodeType === 3) c.appendChild(h.cloneNode());
+      else if (h.nodeType === 1) c.appendChild(caen.has(h) ? copiar(h) : vacio(h));
     }
+    return c;
+  };
+  return { clon: copiar(panel), pares };
+}
+
+/** A un SVG podado se le vuelve a poner lo que lo que queda necesita: sus estilos y las piezas que cita. */
+function conLoQuePide(svg, clon) {
+  const doc = svg.ownerDocument;
+  const reglas = [...svg.querySelectorAll('style')]
+    .flatMap(e => (e.sheet ? prepararReglas(e.sheet.cssRules) : [{ css: e.textContent, piden: [[]] }]));
+  const estilo = doc.createElementNS(NS_SVG, 'style');
+  const defs = doc.createElementNS(NS_SVG, 'defs');
+  clon.prepend(estilo, defs);
+  const puestas = new Set();
+  // Una pieza trae sus clases, y una clase puede citar otra pieza: hasta que nada pida nada nuevo
+  for (let faltan = true; faltan;) {
+    faltan = false;
+    estilo.textContent = reglasQueTocan(reglas, clon);
+    for (const [, a, b] of clon.outerHTML.matchAll(/url\((?:&quot;|["'])?#([^"')&]+)|href="#([^"]+)"/g)) {
+      const id = a || b;
+      if (puestas.has(id)) continue;
+      puestas.add(id);
+      const pieza = svg.querySelector(`[id="${id}"]`) || doc.getElementById(id);
+      if (!pieza) continue;
+      defs.appendChild(pieza.cloneNode(true));
+      faltan = true;
+    }
+  }
+  return clon;
+}
+
+/**
+ * Una hoja de estilos, lista para escoger de ella: de cada regla, qué clases e identificadores
+ * tiene que haber para que toque a algo. Se lee una vez; escoger es luego mirar listas.
+ * @param {CSSRuleList} reglas
+ */
+export function prepararReglas(reglas) {
+  return [...reglas].map((r) => {
+    const css = r.cssText;
+    if (r.selectorText !== undefined) return { css, piden: r.selectorText.includes(':root') ? [[]] : loQuePide(r.selectorText) };
+    if (r.media) return { media: r.media.mediaText, dentro: prepararReglas(r.cssRules) };
+    if (/^@font-face/.test(css)) return { css, letra: css.match(/font-family:\s*["']?([^"';}]+)/)[1] };
+    if (/^@(-webkit-)?keyframes/.test(css)) return { css, anima: r.name };
+    return { css, piden: [[]] };
   });
+}
+
+/** Por cada selector de la lista, las clases e identificadores que pide (lo de :not() y demás, no). */
+function loQuePide(selector) {
+  let s = selector;
+  for (let antes; antes !== s;) { antes = s; s = s.replace(/\([^()]*\)/g, ''); }
+  return s.split(',').map(uno => uno.replace(/\[[^\]]*\]/g, '').match(/[.#][\w-]+/g) || []);
+}
+
+/**
+ * De la hoja, solo las reglas que pueden tocar a algo de lo que se fotografía: leerla entera
+ * cuesta más que todo lo demás de una foto pequeña. Ante la duda, va.
+ * @param {ReturnType<typeof prepararReglas>} reglas
+ * @param {Element} raiz lo que se fotografía, con lo que lo envuelve
+ * @returns {string}
+ */
+export function reglasQueTocan(reglas, raiz) {
+  const hay = new Set();
+  for (const el of [raiz, ...raiz.querySelectorAll('*')]) {
+    for (const c of el.classList) hay.add(`.${c}`);
+    if (el.id) hay.add(`#${el.id}`);
+  }
+  const escoger = (lista) => {
+    let css = '';
+    for (const r of lista) {
+      if (r.dentro) {
+        const dentro = escoger(r.dentro);
+        if (dentro) css += `@media ${r.media}{${dentro}}`;
+      } else if (r.piden?.some(p => p.every(x => hay.has(x)))) css += r.css;
+    }
+    return css;
+  };
+  let css = escoger(reglas);
+  // Las animaciones y las letras, si alguien las usa. El SVG del fondo trae sus estilos dentro
+  const usan = css + [...raiz.querySelectorAll('style')].map(e => e.textContent).join('');
+  const hayTexto = !!raiz.querySelector('text, input, select, textarea') || /\S/.test(textoDe(raiz));
+  for (const r of reglas) {
+    if (r.anima && usan.includes(r.anima)) css += r.css;
+    if (r.letra && hayTexto && usan.includes(r.letra)) css += r.css;
+  }
+  return css;
+}
+
+/** El texto que se lee, sin el de los <style>. */
+function textoDe(raiz) {
+  let t = '';
+  for (const el of [raiz, ...raiz.querySelectorAll('*')]) {
+    if (el.localName !== 'style') for (const n of el.childNodes) if (n.nodeType === 3) t += n.data;
+  }
+  return t;
 }
 
 /**
@@ -158,6 +324,121 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
   }
 
   /**
+   * La copia de un panel, lista para ir en un SVG: con sus imágenes dentro y lo que lo envuelve.
+   * @param {(img: Element) => Element} original de quién es copia cada <img>
+   * @param {boolean} [entero] si lleva todas las imágenes del panel (las que no estén ya no se usan)
+   */
+  async function vestir(panel, clon, original, paraTextura, entero = true) {
+    // Fuera del mueble: sin su sitio ni su perspectiva, y pintado
+    clon.removeAttribute('style');
+    clon.classList.remove('en-lienzo', 'en-pausa');
+    clon.style.position = 'relative';
+    clon.style.margin = '0';
+    if (paraTextura) {
+      // Como el panel en el mueble (main.css): esquinas rectas y sin sombra. Si no, al pasar
+      // de la textura a lo vivo las esquinas saltan
+      clon.style.borderRadius = '0';
+      clon.style.boxShadow = 'none';
+    }
+    const blobsVivos = new Set();
+    await Promise.all([...clon.querySelectorAll('img')].map(async (img) => {
+      const src = img.getAttribute('src');
+      if (!src || src.startsWith('data:')) return;
+      if (src.startsWith('blob:')) {
+        // Las genera la propia web (las rejillas de las matrices, SVG) y las revoca
+        // al regenerarlas: se piden tal cual y, si ya no están, se copia la
+        // imagen cargada al tamaño con que se ve
+        blobsVivos.add(src);
+        if (!dataUrls.has(src)) {
+          const promesa = fetch(src).then(r => r.blob()).then(blobADataUrl)
+            .catch(() => imagenADataUrl(original(img), doc));
+          promesa.catch(() => { if (dataUrls.get(src) === promesa) dataUrls.delete(src); });
+          dataUrls.set(src, promesa);
+        }
+        img.setAttribute('src', await dataUrls.get(src));
+        return;
+      }
+      img.setAttribute('src', await aDataUrl(src));
+    }));
+    if (entero) {
+      blobsDe.set(panel, blobsVivos);
+      olvidarBlobsViejos();
+    }
+    // Las reglas que dependen de la clase del <body> (tema, rendimiento…)
+    const cuerpo = doc.createElement('div');
+    cuerpo.className = doc.body.className;
+    cuerpo.appendChild(clon);
+    return cuerpo;
+  }
+
+  /** La hoja, ya leída, para escoger de ella. */
+  let reglas = null;
+  function prepararTrozos() {
+    reglas ??= css().then((texto) => {
+      const hoja = new doc.defaultView.CSSStyleSheet();
+      hoja.replaceSync(texto);
+      return prepararReglas(hoja.cssRules);
+    });
+    return reglas;
+  }
+
+  /**
+   * Un trozo del panel tal como se ve ahora. Mucho más barato que el panel entero: lo que queda
+   * fuera no se lee, ni se maqueta, ni se pinta, y de la hoja de estilos van solo las reglas que
+   * hacen falta. Sale como en la foto entera (design/zoom-general/comparar_trozos.mjs).
+   * El panel se copia en el acto: lo que cambie después no sale.
+   * @param {HTMLElement} panel sin perspectiva (la escala da igual)
+   * @param {number} escala
+   * @param {{x: number, y: number, ancho: number, alto: number}} trozo px del panel
+   * @param {Object} [opciones] como en fotografiar()
+   * @returns {Promise<{lienzo: HTMLCanvasElement, x: number, y: number, pasos: number[]}>} en qué
+   *   píxel de la foto entera va, y los ms de cada paso (copiar, escribir, cargar y dibujar)
+   */
+  async function fotografiarTrozo(panel, escala, trozo, { limpiar, esperar = () => {} } = {}) {
+    const pasos = [];
+    let t = performance.now();
+    const apuntar = () => pasos.push(performance.now() - t);
+    const seguir = async () => { await respiro(); await esperar(); t = performance.now(); };
+    const ancho = panel.offsetWidth;
+    const alto = panel.offsetHeight;
+    const [w, h] = [Math.round(ancho * escala), Math.round(alto * escala)];
+    const x = Math.max(0, Math.floor(trozo.x * escala));
+    const y = Math.max(0, Math.floor(trozo.y * escala));
+    const { clon, pares } = clonarTrozo(panel, trozo);
+    for (const [c, o] of pares) copiarControl(o, c);
+    limpiar?.(clon);
+    const vestido = vestir(panel, clon, (img) => pares.get(img), true, false);
+    apuntar();
+    const [cuerpo, deLaHoja] = await Promise.all([vestido, prepararTrozos()]);
+    await seguir();
+    const hoja = reglasQueTocan(deLaHoja, cuerpo) + compartirImagenes(clon);
+    const svg = svgConPanel(new XMLSerializer().serializeToString(cuerpo), hoja, ancho, alto);
+    const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    apuntar();
+    await seguir();
+    let img;
+    try {
+      img = await cargarImagen(url);
+    } catch (err) {
+      throw new Error(`El navegador no pudo dibujar un trozo de ${panel.id} (${err.message})`);
+    }
+    apuntar();
+    await seguir();
+    const lienzo = doc.createElement('canvas');
+    lienzo.width = Math.max(1, Math.min(w, Math.ceil((trozo.x + trozo.ancho) * escala)) - x);
+    lienzo.height = Math.max(1, Math.min(h, Math.ceil((trozo.y + trozo.alto) * escala)) - y);
+    // Con margen: en el borde mismo el suavizado sale distinto
+    const conMargen = doc.createElement('canvas');
+    conMargen.width = lienzo.width + 2 * MARGEN_PX;
+    conMargen.height = lienzo.height + 2 * MARGEN_PX;
+    conMargen.getContext('2d').drawImage(img, MARGEN_PX - x, MARGEN_PX - y, w, h);
+    lienzo.getContext('2d').drawImage(conMargen, -MARGEN_PX, -MARGEN_PX);
+    conMargen.width = 0;
+    apuntar();
+    return { lienzo, x, y, pasos };
+  }
+
+  /**
    * El panel tal como se ve ahora, como mapa de bits (un canvas), a su tamaño
    * sin transformar por `escala`. Un mapa de bits y no la imagen SVG: así el
    * navegador no vuelve a interpretar el foreignObject cada vez que lo pinta.
@@ -182,43 +463,8 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     copiarEstadoDeControles(panel, clon);
     limpiar?.(clon);
     const originales = [...panel.querySelectorAll('img')];
-    // Fuera del mueble: sin su sitio ni su perspectiva, y pintado
-    clon.removeAttribute('style');
-    clon.classList.remove('en-lienzo', 'en-pausa');
-    clon.style.position = 'relative';
-    clon.style.margin = '0';
-    if (paraTextura) {
-      // Como el panel en el mueble (main.css): esquinas rectas y sin sombra. Si no, al pasar
-      // de la textura a lo vivo las esquinas saltan
-      clon.style.borderRadius = '0';
-      clon.style.boxShadow = 'none';
-    }
-    const blobsVivos = new Set();
-    await Promise.all([...clon.querySelectorAll('img')].map(async (img, i) => {
-      const src = img.getAttribute('src');
-      if (!src || src.startsWith('data:')) return;
-      if (src.startsWith('blob:')) {
-        // Las genera la propia web (las rejillas de las matrices, SVG) y las revoca
-        // al regenerarlas: se piden tal cual y, si ya no están, se copia la
-        // imagen cargada al tamaño con que se ve
-        blobsVivos.add(src);
-        if (!dataUrls.has(src)) {
-          const promesa = fetch(src).then(r => r.blob()).then(blobADataUrl)
-            .catch(() => imagenADataUrl(originales[i], doc));
-          promesa.catch(() => { if (dataUrls.get(src) === promesa) dataUrls.delete(src); });
-          dataUrls.set(src, promesa);
-        }
-        img.setAttribute('src', await dataUrls.get(src));
-        return;
-      }
-      img.setAttribute('src', await aDataUrl(src));
-    }));
-    blobsDe.set(panel, blobsVivos);
-    olvidarBlobsViejos();
-    // Las reglas que dependen de la clase del <body> (tema, rendimiento…)
-    const cuerpo = doc.createElement('div');
-    cuerpo.className = doc.body.className;
-    cuerpo.appendChild(clon);
+    const suyas = new Map([...clon.querySelectorAll('img')].map((img, i) => [img, originales[i]]));
+    const cuerpo = await vestir(panel, clon, (img) => suyas.get(img), paraTextura);
     const hoja = await css() + compartirImagenes(clon);
     await esperar?.();
     const xhtml = new XMLSerializer().serializeToString(cuerpo);
@@ -273,7 +519,7 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     }
   }
 
-  return { fotografiar, css };
+  return { fotografiar, fotografiarTrozo, prepararTrozos, css };
 }
 
 function blobADataUrl(blob) {

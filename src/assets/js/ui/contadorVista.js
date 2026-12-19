@@ -10,7 +10,7 @@
  * al parar. Es una herramienta de desarrollo: solo en español, sin pasar por las traducciones.
  */
 
-import { crearMedidor, crearSalida, juntarTramos, lineaDeLargos, lineaDeLoVivo, lineaDeResumen, lineaDeSalida, repartoDeLargo } from '../utils/fotogramas.js';
+import { crearMedidor, crearSalida, juntarTramos, lineaDeLargos, lineaDeLoVivo, lineaDelTrozo, lineaDeResumen, lineaDeSalida, repartoDeLargo } from '../utils/fotogramas.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
 import { mandoDe } from '../utils/mandosAlTacto.js';
 import { getVistaHibrida, hibridaActiva } from './vistaHibrida.js';
@@ -75,6 +75,7 @@ export function iniciarContadorVista() {
   let fps = 0;
   let antes = 0;
   let vivo = '';
+  let trozo = '';
   let textoAntes = '';
   let escritoA = 0;
 
@@ -137,7 +138,7 @@ export function iniciarContadorVista() {
     escritoA = ahora;
     const deAhora = `×${veces().toFixed(2).replace('.', ',')}${gesto ? ` · ${Math.round(fps)} fps` : ''}${auto ? ' · prueba en marcha…' : ''}`;
     const lineas = plegado ? [deAhora] : [cabecera(), tarjeta(), deAhora];
-    if (vivo && !plegado) lineas.push(vivo);
+    if (!plegado) lineas.push(...[vivo, trozo].filter(Boolean));
     historia.slice(0, plegado ? 1 : HISTORIA).forEach((r, i) => lineas.push(`${i === 0 ? '▶' : ' '} ${lineaDeResumen(r)}`));
     const nuevo = lineas.join('\n');
     if (nuevo === textoAntes) return;
@@ -148,8 +149,7 @@ export function iniciarContadorVista() {
   const paraCopiar = () => {
     // Una versión nueva no entra con solo recargar: sin esto no se sabe cuál se ha probado
     const lineas = [cabecera(), `versión ${VERSION}`, tarjeta(), navigator.userAgent];
-    if (vivo) lineas.push(vivo);
-    lineas.push('');
+    lineas.push(...[vivo, trozo].filter(Boolean), '');
     for (const r of historia) {
       lineas.push(lineaDeResumen(r));
       const largos = lineaDeLargos(r);
@@ -220,6 +220,7 @@ export function iniciarContadorVista() {
   boton('Borrar', () => {
     historia = [];
     vivo = '';
+    trozo = '';
     guardar(CLAVE_HISTORIA, '[]');
     escribir(true);
   });
@@ -246,6 +247,10 @@ export function iniciarContadorVista() {
   document.addEventListener('visibilitychange', () => { dedos.clear(); medidor.cortar(); antes = 0; });
   getVistaHibrida()?.escuchar('vivo', (dato) => {
     vivo = lineaDeLoVivo(dato);
+    escribir(true);
+  });
+  getVistaHibrida()?.escuchar('trozo', (dato) => {
+    trozo = lineaDelTrozo(dato);
     escribir(true);
   });
 

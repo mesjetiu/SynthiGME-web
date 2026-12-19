@@ -65,4 +65,21 @@ describe('Pintor del mueble: lo que le pregunta a la tarjeta', () => {
     assert.ok(lienzo.llamadas.includes('deleteSync'));
     assert.equal(pintor.marcar()(), true, 'si la tarjeta no da marca, no se espera');
   });
+
+  it('un trozo va a la textura que ya hay, en su sitio y con sus reducciones; si no cabe, se dice', () => {
+    const lienzo = lienzoFalso();
+    const argumentos = [];
+    const gl = lienzo.getContext();
+    lienzo.getContext = () => new Proxy(gl, { get: (t, k) => (k === 'texSubImage2D' ? (...a) => { argumentos.push(a); } : t[k]) });
+    const pintor = crearPintorMueble(lienzo);
+    const foto = { width: 40, height: 30 };
+    assert.equal(pintor.subirTrozo('panel-3', foto, 0, 0), false, 'sin textura no hay dónde');
+    pintor.subir('panel-3', { width: 1520, height: 1520 });
+    lienzo.llamadas.length = 0;
+    assert.equal(pintor.subirTrozo('panel-3', foto, 100, 200), true);
+    assert.deepEqual(argumentos.map(a => [a[1], a[2], a[3], a.at(-1)]), [[0, 100, 200, foto]]);
+    assert.ok(lienzo.llamadas.includes('generateMipmap'), 'alejada enseñaría lo de antes');
+    assert.ok(!lienzo.llamadas.some(l => /^create|^texImage/.test(l)), 'ni textura nueva ni entera');
+    assert.throws(() => pintor.subirTrozo('panel-3', foto, 1500, 0), /no cabe/);
+  });
 });

@@ -163,6 +163,12 @@ export function lineaDeLoVivo({ paneles, ms, tandas, mayor }) {
     + (tandas ? ` (${tandas} tandas, la mayor de ${Math.round(mayor)} ms)` : '');
 }
 
+/** La textura de un panel, al día tras mover un mando: cuánto después de soltarlo, y el paso que más paró la página. */
+export function lineaDelTrozo({ trozos, ms, mayor, tarjeta }) {
+  return `tras el mando: textura al día en ${Math.round(ms)} ms (${trozos > 1 ? `${trozos} trozos, ` : ''}paso mayor ${Math.round(mayor)} ms`
+    + `${tarjeta === undefined ? '' : `, tarjeta ${Math.round(tarjeta)} ms`})`;
+}
+
 /** Los tramos de la prueba automática, en una sola línea. */
 export function juntarTramos(tramos) {
   if (!tramos.length) return null;

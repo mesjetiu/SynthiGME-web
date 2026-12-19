@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// Al soltar un mando, de la textura de su panel se rehace solo el trozo (ESTUDIO.md, «Novena
+// vuelta»). Gira mandos al azar con el dedo en varios paneles y comprueba que:
+//   1. la textura está al día mucho antes de lo que tardaba la foto entera, sin hacer ninguna;
+//   2. lo que hay en la tarjeta es lo mismo que una foto entera hecha ahora;
+//   3. un arrastre que empieza entonces esconde el panel (no va vivo).
+// Sale con 1 si algo falla.  Uso:  node design/zoom-general/probar_trozo.mjs [frenado=4]
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src');
+const FRENO = Number(process.argv[2] || 4);
+/** Desde que se levanta el dedo, en ms y sin frenar. La foto entera esperaba 1200 y luego tardaba. */
+const TOPE_MS = 400;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
+const srv = createServer(async (req, res) => {
+  const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const fich = path.join(WEB, url === '/' ? 'index.html' : url);
+  try {
+    const cuerpo = await readFile(fich);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(fich)] || 'application/octet-stream' });
+    res.end(cuerpo);
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const navegador = await chromium.launch();
+const ctx = await navegador.newContext({ viewport: { width: 764, height: 324 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+await ctx.addInitScript(() => {
+  localStorage.setItem('synthigme-efectos-forzados', 'quality');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false');
+  localStorage.setItem('synthigme-language', 'es');
+  localStorage.setItem('synthigme-modo-trabajo', 'zoom');
+  // Lo que va a la tarjeta, apuntado en lienzos 2D: de la textura no se puede leer sin estorbar
+  const P = WebGL2RenderingContext.prototype;
+  let atada = null;
+  window.__texturas = new Map();
+  const { bindTexture, texImage2D, texSubImage2D } = P;
+  P.bindTexture = function (q, t) { atada = t; return bindTexture.call(this, q, t); };
+  P.texImage2D = function (...a) {
+    const f = a.at(-1);
+    if (f instanceof HTMLCanvasElement) { const c = document.createElement('canvas'); c.width = f.width; c.height = f.height; c.getContext('2d').drawImage(f, 0, 0); window.__texturas.set(atada, c); window.__enteras = (window.__enteras || 0) + 1; }
+    return texImage2D.apply(this, a);
+  };
+  P.texSubImage2D = function (...a) {
+    const cx = window.__texturas.get(atada).getContext('2d'); const f = a.at(-1);
+    cx.clearRect(a[2], a[3], f.width, f.height); cx.drawImage(f, a[2], a[3]);
+    window.__trozos = (window.__trozos || 0) + 1; window.__ultima = window.__texturas.get(atada);
+    return texSubImage2D.apply(this, a);
+  };
+});
+const page = await ctx.newPage();
+const errores = [];
+page.on('console', m => { if (/InstantaneasPaneles|VistaHibrida/.test(m.text())) errores.push(m.text()); });
+page.on('pageerror', e => errores.push(e.message));
+await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+const parada = () => page.waitForFunction(() => {
+  const e = window.__synthVistaHibrida?.estado();
+  return e?.fondosListos && e.alDia === 7 && !e.moviendo && !e.enseñando;
+}, null, { timeout: 60000 });
+await parada();
+await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
+const cdp = await ctx.newCDPSession(page);
+const dedos = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, id) => ({ ...p, id })) });
+let mal = 0;
+const decir = (bien, que) => { if (!bien) mal++; console.log(`${bien ? 'BIEN' : 'MAL '}  ${que}`); };
+
+for (const panel of ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-output']) {
+  await page.evaluate((p) => window.__synthAnimateToPanel(p, 200), panel);
+  await espera(900);
+  await parada();
+  await espera(2500);
+  await parada();
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: FRENO });
+  const candidatos = await page.evaluate((id) => [...document.querySelectorAll(`#${id} .knob:has(> .knob-inner)`)]
+    .map(e => ({ e, r: e.getBoundingClientRect() })).map(({ e, r }) => ({ e, x: r.left + r.width / 2, y: r.top + r.height / 2 }))
+    .filter(q => q.y > 60 && q.y < 250 && q.x > 60 && q.x < 700 && q.e.contains(document.elementFromPoint(q.x, q.y))).map(({ x, y }) => ({ x, y })), panel);
+  const elegidos = [0, 0.4, 0.8].map(k => candidatos[Math.floor(k * candidatos.length)]).filter((c, i, l) => c && l.indexOf(c) === i);
+  // Un deslizador no deja su valor en el DOM: que la foto del trozo lo lleve
+  if (panel === 'panel-output') {
+    elegidos.push(await page.evaluate(() => [...document.querySelectorAll('#panel-output input[type=range]')].map(e => {
+      const r = e.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.bottom - r.height * (0.06 + 0.88 * (e.value - e.min) / (e.max - e.min)) };
+    })[3]));
+  }
+  if (!elegidos.length) { decir(false, `${panel}: ninguna perilla a la vista`); continue; }
+  const antes = await page.evaluate(() => [window.__enteras, window.__trozos || 0]);
+  const tardan = [];
+  for (const p of elegidos) {
+    await dedos('touchStart', [p]); await espera(60); await dedos('touchEnd', []); await espera(350);
+    await dedos('touchStart', [p]);
+    for (let i = 1; i <= 12; i++) { await dedos('touchMove', [{ x: p.x, y: p.y + (p.y > 150 ? -3 : 3) * i }]); await espera(16); }
+    await page.evaluate(() => {
+      window.__tarda = new Promise((listo) => window.addEventListener('pointerup', () => {
+        const t = performance.now();
+        const sucia = window.__synthVistaHibrida.estado().alDia < 7;
+        (function mirar() { if (window.__synthVistaHibrida.estado().alDia === 7) listo({ ms: performance.now() - t, sucia }); else setTimeout(mirar, 5); })();
+      }, { once: true }));
+    });
+    await dedos('touchEnd', []);
+    tardan.push(await page.evaluate(() => window.__tarda));
+  }
+  const [enteras, trozos] = await page.evaluate(() => [window.__enteras, window.__trozos || 0]);
+  decir(tardan.every(t => t.sucia), `${panel}: los ${elegidos.length} mandos se han movido`);
+  decir(enteras === antes[0] && trozos > antes[1], `${panel}: ${trozos - antes[1]} trozos y ${enteras - antes[0]} fotos enteras`);
+  decir(Math.max(...tardan.map(t => t.ms)) < TOPE_MS * Math.max(1, FRENO / 2), `${panel}: al día a los ${tardan.map(t => Math.round(t.ms)).join(', ')} ms de levantar el dedo`);
+  // Un arrastre ahora: el panel se esconde
+  await dedos('touchStart', [{ x: 400, y: 290 }]);
+  for (let i = 1; i <= 8; i++) { await dedos('touchMove', [{ x: 400 - 8 * i, y: 290 }]); await espera(16); }
+  const enMarcha = await page.evaluate(() => window.__synthVistaHibrida.estado());
+  decir(enMarcha.moviendo && !enMarcha.vivos.length, `${panel}: al arrastrar, vivos: ${enMarcha.vivos.join(', ') || 'ninguno'}`);
+  await dedos('touchEnd', []);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const dif = await page.evaluate(async (id) => {
+    const { crearFotografo } = await import('/assets/js/utils/instantaneaPanel.js');
+    const tex = window.__ultima;
+    // Lo mismo que limpia la vista: lo que se enciende un momento
+    const limpiar = (c) => { for (const e of c.querySelectorAll('.is-tooltip-active, .is-tooltip-target, .brillo-aparte, .glow-flash, .signal-flow-active')) e.classList.remove('is-tooltip-active', 'is-tooltip-target', 'brillo-aparte', 'glow-flash'); };
+    const f = await crearFotografo().fotografiar(document.getElementById(id), 2, { paraTextura: true, limpiar, esperar: () => {} });
+    const [a, b] = [tex, f].map(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data);
+    let n = 0; let gordos = 0;
+    for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d > 8) n++; if (d > 90) gordos++; }
+    return { n, gordos, de: a.length };
+  }, panel);
+  // El suavizado de los filos cambia un poco según por dónde se recorte; un mando mal puesto, mucho más
+  decir(dif.gordos === 0 && dif.n < 6000, `${panel}: en la tarjeta, lo mismo que en una foto entera (${dif.n} valores de ${dif.de} cambian algo; ${dif.gordos}, mucho)`);
+}
+decir(!errores.length, `sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
+await navegador.close();
+srv.close();
+process.exit(mal ? 1 : 0);

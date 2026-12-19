@@ -58,6 +58,7 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
     perdido: false, maxTextura: 4096, info: () => 'falso', texturas,
     tiene: (id) => texturas.has(id),
     subir(id, fuente) { mio.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); return true; },
+    subirTrozo(id, fuente, x, y) { mio.push(`poner ${id} ${Math.round(x)},${Math.round(y)}`); return true; },
     borrar: (id) => texturas.delete(id),
     /** La tarjeta, ocupada hasta que la prueba diga */
     ocupada: false,
@@ -70,7 +71,7 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
   return pintor;
 }
 
-function montar({ lento = 0, porPasos = false, leveMs } = {}) {
+function montar({ lento = 0, porPasos = false, leveMs, trozo = null } = {}) {
   document.body.innerHTML = '<div id="viewportOuter"><div id="viewportInner"></div></div>';
   outer = document.getElementById('viewportOuter');
   inner = document.getElementById('viewportInner');
@@ -101,7 +102,12 @@ function montar({ lento = 0, porPasos = false, leveMs } = {}) {
           if (porPasos) { await esperar(); mio.push(`paso ${panel.id}`); await espera(lento); }
         }
         return { n: ++n, width: 10, height: 10 };
-      }
+      },
+      ...(trozo && { async fotografiarTrozo(panel, escala, r, { esperar }) {
+        mio.push(`trozo ${panel.id} ${[r.x, r.y, r.ancho, r.alto].map(Math.round).join()}`);
+        await trozo(esperar);
+        return { lienzo: { width: 10, height: 10 }, x: r.x * escala, y: r.y * escala, pasos: [1] };
+      } })
     }
   });
   hibrida.actualizar();
@@ -444,6 +450,157 @@ describe('Vista híbrida', () => {
       await espera(0);
       alejar(0.9);
       assert.equal(recorte(), SUYO);
+    });
+  });
+
+  describe('al soltar un mando, de la textura se rehace solo ese trozo, y en el acto', () => {
+    const medir = (el, x, y, ancho) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + ancho, bottom: y + ancho, width: ancho, height: ancho }); };
+    /** Que el cambio llegue al observador, y a esperar. */
+    const puesta = async () => { await espera(0); await quieta(); };
+    let v, p, mando, otro, aguja, antes;
+    const suyo = () => gordo.slice(antes);
+    const girar = (el, valor) => { puntero('pointerdown'); el.setAttribute('data-valor', valor); };
+    async function preparar(opciones) {
+      hibrida.destruir();
+      montar({ trozo: async () => {}, ...opciones });
+      p = document.getElementById('panel-3');
+      for (const k of ['offsetWidth', 'offsetHeight']) Object.defineProperty(p, k, { value: 760, configurable: true });
+      medir(p, 0, 0, 1520);
+      mando = p.querySelector('.mando');
+      medir(mando, 200, 100, 40);
+      aguja = p.querySelector('.voltmeter__needle');
+      medir(aguja, 800, 800, 20);
+      otro = p.appendChild(document.createElement('div'));
+      medir(otro, 600, 900, 40);
+      hibrida.pintada(lejos);
+      estadoMueble.setAplanado(1);
+      v = cercaDe('panel-3');
+      await mover(v);
+      await puesta();
+      antes = gordo.length;
+    }
+    beforeEach(() => preparar());
+    const TROZO = 'trozo panel-3 94,44,32,32';
+
+    it('con el dedo puesto, nada; al soltarlo, el trozo y ninguna foto entera, mucho antes de la calma', async () => {
+      girar(mando, '9');
+      await espera(mod.TROZO_MS * 3);
+      assert.deepEqual(suyo(), []);
+      const t = performance.now();
+      puntero('pointerup');
+      await puesta();
+      assert.ok(performance.now() - t < mod.QUIETO_MS / 2, `${performance.now() - t} ms`);
+      assert.deepEqual(suyo(), [TROZO, 'poner panel-3 188,88']);
+      // Y el arrastre que viene ya no lo lleva vivo
+      hibrida.pintada({ ...v, x: v.x + 30 });
+      assert.deepEqual(vivos(), []);
+      await puesta();
+      await espera(mod.QUIETO_MS + 300);
+      assert.equal(suyo().length, 2, 'ni después');
+    });
+
+    it('dos mandos lejos uno del otro, dos trozos; si se pisan, uno', async () => {
+      girar(mando, '9');
+      otro.setAttribute('data-valor', '9');
+      puntero('pointerup');
+      await puesta();
+      assert.deepEqual(suyo().filter(q => /^trozo/.test(q)), [TROZO, 'trozo panel-3 294,444,32,32']);
+      antes = gordo.length;
+      medir(otro, 220, 100, 40);
+      girar(mando, '3');
+      otro.setAttribute('data-valor', '3');
+      puntero('pointerup');
+      await puesta();
+      assert.deepEqual(suyo().filter(q => /^trozo/.test(q)), ['trozo panel-3 94,44,42,32']);
+    });
+
+    it('si no se sabe dónde ha sido, o es medio panel, o está en perspectiva: la foto entera', async () => {
+      otro.appendChild(document.createElement('i')).remove();
+      await puesta();
+      assert.deepEqual(suyo(), ['foto panel-3', 'textura panel-3'], 'algo que ya no está');
+      antes = gordo.length;
+      medir(mando, 0, 0, 1000);
+      mando.setAttribute('data-valor', '9');
+      await puesta();
+      assert.deepEqual(suyo(), ['foto panel-3', 'textura panel-3'], 'medio panel');
+      antes = gordo.length;
+      medir(mando, 200, 100, 40);
+      estadoMueble.setAplanado(0);
+      hibrida.pintada(lejos);
+      mando.setAttribute('data-valor', '1');
+      await puesta();
+      assert.deepEqual(suyo(), ['foto panel-3', 'textura panel-3'], 'en perspectiva');
+    });
+
+    it('un gesto que empieza con el trozo a medias lo para: no se sube nada hasta que acaba, y mientras va vivo', async () => {
+      await preparar({ trozo: async (esperar) => { await espera(60); await esperar(); } });
+      girar(mando, '9');
+      puntero('pointerup');
+      await hasta(() => suyo().length === 1, 'el trozo empezado');
+      puntero('pointerdown');
+      hibrida.pintada({ ...v, x: v.x + 30 });
+      assert.deepEqual(vivos(), ['panel-3']);
+      await espera(300);
+      assert.deepEqual(suyo(), [TROZO]);
+      puntero('pointerup');
+      await puesta();
+      assert.deepEqual(suyo(), [TROZO, 'poner panel-3 188,88']);
+    });
+
+    it('lo que se mueve mientras se hace el trozo no se da por fotografiado', async () => {
+      await preparar({ trozo: () => espera(80) });
+      girar(mando, '9');
+      puntero('pointerup');
+      await hasta(() => suyo().length === 1, 'el trozo empezado');
+      mando.setAttribute('data-valor', '10');
+      await hasta(() => suyo().includes('poner panel-3 188,88'), 'puesto');
+      assert.equal(hibrida.estado().alDia, 6, 'sigue vivo: falta lo último');
+      await puesta();
+      assert.equal(suyo().filter(q => q === TROZO).length, 2);
+    });
+
+    it('la aguja que mueve ese mando, cuando se asienta, también: si no, al moverse la vista saltaría atrás', async () => {
+      girar(mando, '9');
+      puntero('pointerup');
+      // Se mueve y para antes de que se haga el trozo del mando: queda pendiente igual
+      aguja.setAttribute('transform', 'rotate(1)');
+      const AGUJA = 'trozo panel-3 394,394,22,22';
+      await hasta(() => suyo().includes(AGUJA), 'la aguja', 4000);
+      antes = gordo.length;
+      girar(mando, '8');
+      puntero('pointerup');
+      for (let i = 0; i < 6; i++) { aguja.setAttribute('transform', `rotate(${i})`); await espera(50); }
+      await hasta(() => suyo().includes(TROZO), 'el mando');
+      assert.ok(!suyo().includes(AGUJA), 'aún se está moviendo');
+      await hasta(() => suyo().includes(AGUJA), 'la aguja', 4000);
+      assert.ok(!suyo().some(q => /^foto/.test(q)));
+    });
+
+    it('una foto entera que estaba a medias no borra el trozo que se ha puesto después', async () => {
+      await preparar({ leveMs: 100, lento: 150, porPasos: true });
+      // De lejos pero plano, la aguja sin parar: la entera
+      hibrida.pintada({ ...v, s: 0.05 });
+      let sigue = true;
+      (async () => { for (let i = 0; sigue; i++) { aguja.setAttribute('transform', `rotate(${i})`); await espera(20); } })();
+      await hasta(() => suyo().includes('foto panel-3'), 'la entera empezada', 5000);
+      mando.setAttribute('data-valor', '9');
+      await hasta(() => suyo().some(q => /^poner/.test(q)), 'el trozo', 5000);
+      const puesto = suyo().findIndex(q => /^poner/.test(q));
+      await espera(400);
+      sigue = false;
+      const despues = suyo().slice(puesto + 1);
+      const entera = despues.indexOf('textura panel-3');
+      assert.ok(entera < 0 || despues.lastIndexOf('foto panel-3', entera) >= 0, `sube una más vieja: ${suyo().join(' · ')}`);
+    });
+
+    it('si el navegador no puede, va entera, y a la tercera deja de intentarlo', async () => {
+      await preparar({ trozo: async () => { throw new Error('no sé'); } });
+      for (let i = 1; i <= 4; i++) {
+        mando.setAttribute('data-valor', `1${i}`);
+        await puesta();
+      }
+      assert.equal(suyo().filter(q => q === TROZO).length, 3);
+      assert.equal(suyo().filter(q => q === 'textura panel-3').length, 4, 'y siempre acaba al día');
     });
   });
 

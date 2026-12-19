@@ -6,6 +6,9 @@
  *   «sucio». Cualquier cambio dentro del panel (mandos, pines, interruptores;
  *   desde una PiP, un patch, MIDI u OSC) lo marca y su instantánea se rehace
  *   poco después (DEMORA_MS), nunca más de una vez cada INTERVALO_MIN_MS.
+ * - Si se sabe en qué rectángulo está lo que ha cambiado, y quien las usa sabe poner un trozo
+ *   (`trozos`), no se rehace la foto entera: solo ese trozo, que cuesta veinte veces menos y puede
+ *   hacerse casi en el acto.
  * - Solo se trabaja mientras `activo()`: inactivo, un cambio solo marca y
  *   tira la instantánea vieja, que ya no vale (al volver a activarse, ese
  *   panel se ve vivo hasta tener la nueva; los que no cambiaron siguen
@@ -28,6 +31,8 @@ const log = createLogger('InstantaneasPaneles');
 
 /** Espera tras un cambio antes de rehacer la instantánea (agrupa los cambios seguidos). */
 export const DEMORA_MS = 120;
+/** Cada cuánto se mira, como mucho, si lo que se mueve solo se ha quedado quieto. */
+const DEMORA_LEVE_MS = 1000;
 /** Mínimo entre dos instantáneas del mismo panel (un LED que parpadea no lo rehace sin parar). */
 export const INTERVALO_MIN_MS = 400;
 /** Si una instantánea falla, cuántas veces y cada cuánto se reintenta antes de darlo por error. */
@@ -35,6 +40,9 @@ export const REINTENTOS = 2;
 const REINTENTO_MS = 1000;
 /** Lo que se añade alrededor de lo que ha cambiado (px del panel): sombras y bordes que se salen. */
 const MARGEN_PX = 6;
+/** Con más trozos que estos, o si entre todos ocupan más que esta parte del panel, sale a cuenta la foto entera. */
+const MAX_TROZOS = 6;
+const MAX_PARTE = 0.3;
 
 /**
  * ¿Escribió lo que ya había? Las agujas de los voltímetros reescriben su
@@ -97,6 +105,20 @@ export function dondeCambia(m) {
   return elementos.length ? null : m.target;
 }
 
+/** El rectángulo que cubre a todos esos. */
+function elQueCubre(lista) {
+  const x = Math.min(...lista.map(r => r.x));
+  const y = Math.min(...lista.map(r => r.y));
+  return { x, y, ancho: Math.max(...lista.map(r => r.x + r.ancho)) - x, alto: Math.max(...lista.map(r => r.y + r.alto)) - y };
+}
+const sePisan = (a, b) => a.x < b.x + b.ancho && b.x < a.x + a.ancho && a.y < b.y + b.alto && b.y < a.y + a.alto;
+/** Lo de ese rectángulo que cae dentro del panel. */
+function alPanel(r, ancho, alto) {
+  const x = Math.max(0, r.x);
+  const y = Math.max(0, r.y);
+  return { x, y, ancho: Math.min(ancho, r.x + r.ancho) - x, alto: Math.min(alto, r.y + r.alto) - y };
+}
+
 /** El clon que se fotografía, sin nada de eso. */
 function limpiarClon(clon) {
   quitarResaltado(clon);
@@ -120,22 +142,38 @@ function limpiarClon(clon) {
  * @param {(m: MutationRecord) => boolean} [opciones.esLeve] cambios que se hacen solos (agujas,
  *   displays): ensucian, pero el estado lleva `leve` mientras no haya otros
  * @param {(id: string, leve: boolean) => void} [opciones.alCambiar] en cuanto un panel se ensucia
+ * @param {Object} [opciones.trozos] si lo que cambia se puede rehacer por trozos
+ * @param {(id: string, e: Object) => number|null} opciones.trozos.cuando como `cuando`; null, por
+ *   trozos no puede ser y va entera
+ * @param {(id: string, foto: Object) => void} opciones.trozos.poner el trozo, a su sitio
+ * @param {(id: string, cuentas: Object) => void} opciones.trozos.puesto ese panel ya está al día
+ * @param {() => (Promise<void>|void)} opciones.trozos.esperar como `esperar`
  * @param {(id: string, e: Object) => number} [opciones.cuando] cuántos ms faltan para poder
  *   rehacer esa (0, ya; Infinity, no hasta que se llame a continuar())
  */
 export function crearInstantaneas({
   ids, inner, activo, alPintar, alResaltado = () => {},
   escala = 1, fotografo = null, doc = document,
-  paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0, alCambiar = () => {}
+  paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0, alCambiar = () => {}, trozos: porTrozo = null
 }) {
   const foto = fotografo || crearFotografo({ doc });
+  const trozos = foto.fotografiarTrozo ? porTrozo : null;
   /** Por panel: su instantánea, si está sucia y cuándo se hizo la última. */
   const estado = new Map(ids.map(id => [id, {
     imagen: null, sucio: true, leve: false, haciendose: false, ultimaLeve: false,
     cambio: -Infinity, ultima: -Infinity, fallos: 0,
     /** Qué ha cambiado y cuándo, desde la última que se enseña (null: no se sabe, o todo) */
-    cambiado: new Map([[null, 0]]), deCuando: -Infinity
+    cambiado: new Map([[null, 0]]), deCuando: -Infinity,
+    /** Lo mismo, de lo que se mueve solo, y cuándo fue lo último */
+    leves: new Map(), cambioLeve: -Infinity,
+    /** Cuándo se le puso el último trozo */
+    parcheado: -Infinity
   }]));
+  let relojTrozos = null;
+  let venceTrozos = Infinity;
+  let conTrozos = false;
+  let fallosTrozos = 0;
+  let preparados = !foto.prepararTrozos;
   let temporizador = null;
   let vence = Infinity;
   let trabajando = false;
@@ -144,7 +182,7 @@ export function crearInstantaneas({
   const panel = (id) => doc.getElementById(id);
   const enSitio = (id) => panel(id)?.parentElement === inner;
 
-  function marcar(id, leve = false, donde = [null]) {
+  function marcar(id, leve = false, donde = [null], leves = []) {
     const e = estado.get(id);
     if (!e) return;
     if (!leve) {
@@ -155,10 +193,94 @@ export function crearInstantaneas({
     e.leve = leve && (!e.sucio || e.leve);
     e.sucio = true;
     if (!leve) e.cambio = performance.now();
+    for (const el of leves) e.leves.set(el, e.cambioLeve = performance.now());
     alCambiar(id, leve);
     // Sin enseñarla, la vieja ya no vale: al volver, mejor vivo que con un estado falso
     if (!activo()) { e.imagen = null; return; }
     programar(DEMORA_MS);
+    programarTrozos(leve ? DEMORA_LEVE_MS : DEMORA_MS);
+  }
+
+  function programarTrozos(ms) {
+    if (!trozos || !activo()) return;
+    const hora = performance.now() + ms;
+    if (relojTrozos && venceTrozos <= hora) return;
+    clearTimeout(relojTrozos);
+    venceTrozos = hora;
+    relojTrozos = setTimeout(() => { relojTrozos = null; venceTrozos = Infinity; procesarTrozos(); }, ms);
+  }
+
+  /** Los rectángulos que bastaría rehacer de ese panel, o null si tiene que ir entero. */
+  function porTrozos(id, e) {
+    if (!trozos || fallosTrozos > REINTENTOS || !e.sucio || !enSitio(id) || trozos.cuando(id, e) === null) return null;
+    const p = panel(id);
+    let lista = rectangulosCambiados(id, e.leve ? e.leves : e.cambiado);
+    if (!lista) return null;
+    // Los que se pisan, en uno
+    for (let i = 0; i < lista.length; i++) {
+      for (let j = i + 1; j < lista.length; j++) {
+        if (!sePisan(lista[i], lista[j])) continue;
+        lista[i] = elQueCubre([lista[i], lista[j]]);
+        lista.splice(j, 1);
+        [i, j] = [-1, lista.length];
+      }
+    }
+    lista = lista.map(r => alPanel(r, p.offsetWidth, p.offsetHeight)).filter(r => r.ancho > 0 && r.alto > 0);
+    const parte = lista.reduce((s, r) => s + r.ancho * r.alto, 0) / (p.offsetWidth * p.offsetHeight);
+    return lista.length && lista.length <= MAX_TROZOS && parte <= MAX_PARTE ? lista : null;
+  }
+
+  async function procesarTrozos() {
+    if (!activo() || conTrozos) return;
+    conTrozos = true;
+    let espera = null;
+    try {
+      for (const [id, e] of estado) {
+        if (!e.sucio || !enSitio(id)) continue;
+        const falta = trozos.cuando(id, e);
+        if (falta === null || falta === Infinity) continue;
+        if (falta > 0) { espera = Math.min(espera ?? falta, falta); continue; }
+        const lista = porTrozos(id, e);
+        if (!lista) continue;
+        await ponerAlDia(id, e, lista);
+        // Lo que haya cambiado mientras tanto
+        if (e.sucio) espera = Math.min(espera ?? DEMORA_MS, DEMORA_MS);
+      }
+    } finally {
+      conTrozos = false;
+    }
+    if (espera !== null) programarTrozos(espera);
+  }
+
+  async function ponerAlDia(id, e, lista) {
+    const empieza = performance.now();
+    const { deCuando, leve } = e;
+    const cambios = leve ? e.leves : e.cambiado;
+    const pasos = [];
+    try {
+      for (const trozo of lista) {
+        const f = await foto.fotografiarTrozo(panel(id), escala, trozo, { limpiar: limpiarClon, esperar: trozos.esperar });
+        await trozos.esperar();
+        // La entera de ahora es otra, o ya no hay dónde ponerlo
+        if (!activo() || !enSitio(id) || e.deCuando !== deCuando || trozos.cuando(id, e) === null) return;
+        const t = performance.now();
+        trozos.poner(id, f);
+        pasos.push(...f.pasos, performance.now() - t);
+        f.lienzo.width = 0;
+      }
+    } catch (err) {
+      // Con la entera se ve igual, solo que más tarde: no se rompe nada, pero se dice
+      fallosTrozos++;
+      log.error(`No se pudo rehacer un trozo de ${id}, va entero${fallosTrozos > REINTENTOS ? ', y desde ahora siempre' : ''}: ${err?.message || err}`);
+      cambios.set(null, performance.now());
+      programar(DEMORA_MS);
+      return;
+    }
+    fallosTrozos = 0;
+    e.parcheado = performance.now();
+    for (const [el, t] of cambios) if (t < empieza) cambios.delete(el);
+    if (!e.cambiado.size) e.sucio = e.leve = e.leves.size > 0;
+    trozos.puesto(id, { leve, trozos: lista.length, mayor: Math.max(...pasos) });
   }
 
   /** Procesa dentro de `ms`, o antes si ya había algo programado antes. */
@@ -186,6 +308,8 @@ export function crearInstantaneas({
         // Sin fecha: la pedirá continuar()
         if (falta === Infinity) continue;
         if (falta > 0) { espera = Math.min(espera ?? falta, falta); continue; }
+        // Va por trozos, que es otra cola. Salvo una aguja que no se está quieta: esa, en la entera
+        if (porTrozos(id, e) && !(e.leve && trozos.cuando(id, e) > 0)) { programarTrozos(0); continue; }
         // De un cambio leve: mientras se hace, la de antes sigue valiendo
         e.ultimaLeve = e.leve;
         e.sucio = false;
@@ -193,8 +317,15 @@ export function crearInstantaneas({
         e.ultima = ahora;
         e.haciendose = true;
         try {
-          e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: limpiarClon, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
-          e.deCuando = ahora;
+          const nueva = await foto.fotografiar(panel(id), escala, { limpiar: limpiarClon, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
+          if (e.parcheado > ahora) {
+            // Mientras se hacía se le ha puesto un trozo a la de antes: esta ya es más vieja
+            nueva.width = 0;
+            if (!e.sucio) e.sucio = e.leve = true;
+          } else {
+            e.imagen = nueva;
+            e.deCuando = ahora;
+          }
           e.fallos = 0;
         } catch (err) {
           // Sin instantánea se ve el panel vivo: no se rompe nada, pero se dice.
@@ -219,6 +350,36 @@ export function crearInstantaneas({
     if (espera !== null) programar(espera);
     // Lo que cambió mientras se procesaba (un panel fuera, en su PiP, espera a volver)
     else if ([...estado].some(([id, e]) => e.sucio && enSitio(id) && cuando(id, e) < Infinity)) programar(DEMORA_MS);
+    else if (trozos && !preparados) {
+      // Leer la hoja para escoger de ella, una vez y sin que moleste: el primer trozo ya la tiene
+      preparados = true;
+      Promise.resolve(esperar?.()).then(() => foto.prepararTrozos())
+        .catch(err => log.warn(`Los trozos, sin preparar: ${err?.message || err}`));
+    }
+  }
+
+  /**
+   * Por cada cosa que ha cambiado desde la que se enseña, su rectángulo, en px del panel.
+   * @returns {{x: number, y: number, ancho: number, alto: number}[]|null} null si no se sabe, o es todo
+   */
+  function rectangulosCambiados(id, cambiado = estado.get(id).cambiado) {
+    const p = panel(id);
+    if (!p || !cambiado.size || cambiado.has(null)) return null;
+    const de = p.getBoundingClientRect();
+    const k = p.offsetWidth / de.width;
+    if (!(k > 0 && Number.isFinite(k))) return null;
+    const lista = [];
+    for (const el of cambiado.keys()) {
+      if (!p.contains(el)) return null;
+      // Y lo que lo contiene: lo que se mueve (una palanca, un cursor) deja un hueco donde estaba
+      const cajas = (el.parentElement === p ? [el] : [el, el.parentElement]).map(q => q.getBoundingClientRect())
+        .filter(c => c.width || c.height)
+        .map(c => ({ x: (c.left - de.left) * k, y: (c.top - de.top) * k, ancho: (c.right - c.left) * k, alto: (c.bottom - c.top) * k }));
+      if (!cajas.length) continue;
+      const r = elQueCubre(cajas);
+      lista.push({ x: r.x - MARGEN_PX, y: r.y - MARGEN_PX, ancho: r.ancho + 2 * MARGEN_PX, alto: r.alto + 2 * MARGEN_PX });
+    }
+    return lista.length ? lista : null;
   }
 
   function observar() {
@@ -231,7 +392,9 @@ export function crearInstantaneas({
         // El resaltado no entra en la instantánea: solo se avisa.
         const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c) && !esDePaso(c) && !esSoloRecorte(c));
         const suyos = dentro.filter(c => !esSoloResaltado(c));
-        if (suyos.length) marcar(id, suyos.every(esLeve), new Set(suyos.filter(c => !esLeve(c)).map(dondeCambia)));
+        if (suyos.length) {
+          marcar(id, suyos.every(esLeve), new Set(suyos.filter(c => !esLeve(c)).map(dondeCambia)), new Set(suyos.filter(esLeve).map(dondeCambia)));
+        }
         if (dentro.some(esSoloResaltado)) alResaltado();
       });
       o.observe(p, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
@@ -286,45 +449,26 @@ export function crearInstantaneas({
     },
     /** Retomar lo que quedó sucio (lo que `cuando` dejó sin fecha). */
     continuar() {
-      if ([...estado.values()].some(e => e.sucio)) programar(0);
+      if ([...estado.values()].some(e => e.sucio)) { programar(0); programarTrozos(0); }
     },
     /** La de ese instante ya se enseña: lo que cambió antes sale en ella. */
     yaSeEnsena(id, cuando) {
-      const { cambiado } = estado.get(id);
-      for (const [el, t] of cambiado) if (t < cuando) cambiado.delete(el);
+      const { cambiado, leves } = estado.get(id);
+      for (const cambios of [cambiado, leves]) for (const [el, t] of cambios) if (t < cuando) cambios.delete(el);
     },
     /**
      * El rectángulo del panel que la instantánea que se enseña tiene viejo, en px del panel.
      * @returns {{x: number, y: number, ancho: number, alto: number}|null} null si no se sabe, o es todo
      */
     trozoCambiado(id) {
-      const p = panel(id);
-      const { cambiado } = estado.get(id);
-      if (!p || !cambiado.size || cambiado.has(null)) return null;
-      const de = p.getBoundingClientRect();
-      const k = p.offsetWidth / de.width;
-      if (!(k > 0 && Number.isFinite(k))) return null;
-      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-      for (const el of cambiado.keys()) {
-        if (!p.contains(el)) return null;
-        // Y lo que lo contiene: lo que se mueve (una palanca, un cursor) deja un hueco donde estaba
-        for (const q of el.parentElement === p ? [el] : [el, el.parentElement]) {
-          const c = q.getBoundingClientRect();
-          if (!c.width && !c.height) continue;
-          x0 = Math.min(x0, c.left); x1 = Math.max(x1, c.right);
-          y0 = Math.min(y0, c.top); y1 = Math.max(y1, c.bottom);
-        }
-      }
-      if (x1 < x0) return null;
-      return {
-        x: (x0 - de.left) * k - MARGEN_PX, y: (y0 - de.top) * k - MARGEN_PX,
-        ancho: (x1 - x0) * k + 2 * MARGEN_PX, alto: (y1 - y0) * k + 2 * MARGEN_PX
-      };
+      const lista = rectangulosCambiados(id);
+      return lista && elQueCubre(lista);
     },
     /** Cuántas hay al día. */
     pintados: () => [...estado.values()].filter(e => e.imagen && !e.sucio).length,
     destruir() {
       clearTimeout(temporizador);
+      clearTimeout(relojTrozos);
       for (const o of observadores) o.disconnect();
       observadores = [];
       window.removeEventListener('pip:closing', alVolver);

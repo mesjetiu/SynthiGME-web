@@ -82,6 +82,7 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
   let perdido = false;
   let comoEs = '';                     // versión, suavizado; y la tarjeta
   let tarjeta = '';
+  /** Por pieza: la textura, lo que mide y si lleva reducciones. */
   const texturas = new Map();
 
   function preparar() {
@@ -172,7 +173,8 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      if (version === 2 || (potenciaDeDos(fuente.width) && potenciaDeDos(fuente.height))) {
+      const conReducciones = version === 2 || (potenciaDeDos(fuente.width) && potenciaDeDos(fuente.height));
+      if (conReducciones) {
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       } else {
@@ -180,15 +182,27 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       }
       if (aniso) gl.texParameterf(gl.TEXTURE_2D, extAniso.TEXTURE_MAX_ANISOTROPY_EXT, aniso);
       const vieja = texturas.get(id);
-      texturas.set(id, t);
-      if (vieja) gl.deleteTexture(vieja);
+      texturas.set(id, { t, w: fuente.width, h: fuente.height, conReducciones });
+      if (vieja) gl.deleteTexture(vieja.t);
+      return true;
+    },
+    /** Cambia solo un trozo de la textura de una pieza, desde ese píxel. */
+    subirTrozo(id, fuente, x, y) {
+      const de = texturas.get(id);
+      if (perdido || !de) return false;
+      if (x < 0 || y < 0 || x + fuente.width > de.w || y + fuente.height > de.h) {
+        throw new Error(`el trozo no cabe en la textura de ${id}: ${fuente.width}×${fuente.height} en ${x},${y} de ${de.w}×${de.h}`);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, de.t);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, fuente);
+      if (de.conReducciones) gl.generateMipmap(gl.TEXTURE_2D);
       return true;
     },
     borrar(id) {
-      const t = texturas.get(id);
-      if (!t) return;
+      const de = texturas.get(id);
+      if (!de) return;
       texturas.delete(id);
-      if (!perdido) gl.deleteTexture(t);
+      if (!perdido) gl.deleteTexture(de.t);
     },
     /**
      * Un fotograma entero.
@@ -210,8 +224,8 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       gl.uniform2f(u.uTam, vista.w, vista.h);
       let plano = null;
       for (const p of escena.piezas) {
-        const t = texturas.get(p.id);
-        if (!t) continue;
+        const de = texturas.get(p.id);
+        if (!de) continue;
         if (p.pupitre !== plano) {
           plano = p.pupitre;
           gl.uniform1f(u.uCos, plano ? escena.cos : 1);
@@ -219,14 +233,14 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
         }
         gl.uniform4f(u.uCaja, p.x, p.y, p.w, p.h);
         gl.uniform2f(u.uLuzAlfa, p.luz, p.alfa);
-        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.bindTexture(gl.TEXTURE_2D, de.t);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     },
     destruir() {
       lienzo.removeEventListener('webglcontextlost', alPerderlo);
       lienzo.removeEventListener('webglcontextrestored', alVolver);
-      for (const t of texturas.values()) gl.deleteTexture(t);
+      for (const { t } of texturas.values()) gl.deleteTexture(t);
       texturas.clear();
     }
   };

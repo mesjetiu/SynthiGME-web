@@ -207,6 +207,12 @@ describe('Contador: lo que tarda la vista en salir detrás del dedo', () => {
     assert.equal(app.lineaDeLoVivo({ paneles: 2, ms: 900, tandas: 5, mayor: 66.6 }),
       'al parar: 2 paneles vivos en 900 ms (5 tandas, la mayor de 67 ms)');
   });
+
+  it('cuánto tarda la textura en estar al día tras soltar un mando', () => {
+    assert.equal(app.lineaDelTrozo({ trozos: 1, ms: 171.6, mayor: 38.2, tarjeta: 4.4 }),
+      'tras el mando: textura al día en 172 ms (paso mayor 38 ms, tarjeta 4 ms)');
+    assert.equal(app.lineaDelTrozo({ trozos: 2, ms: 300, mayor: 40 }), 'tras el mando: textura al día en 300 ms (2 trozos, paso mayor 40 ms)');
+  });
 });
 
 describe('Contador: solo si se pide', () => {

@@ -620,7 +620,7 @@ contador. La distancia (`perspectiva`, 6000 px) se queda.
 - La regleta hundida va dibujada desde el centro dentro del fondo del armario: no se corre con la vista. Le
   tocarían unos 3 px en el móvil. Para moverla haría falta una textura aparte.
 
-## Hasta el suelo y con la sala detrás (19-dic-2026): maquetas, a falta de que Carlos elija
+## Hasta el suelo y con la sala detrás (19-dic-2026): maquetas, y lo que eligió Carlos
 
 Maquetas en `maqueta/pie_*.jpg`; las hace `design/mueble/maqueta_pie_y_fondo.py` sobre una captura de la web
 y con su misma cámara. En la aplicación no hay nada todavía.
@@ -649,12 +649,26 @@ negra y no hay rodapié.
 - Con la cámara de la web, la pared se ve a 0,85 y por eso se correría al revés que el pupitre, un 15 % de lo
   que se mueva quien mira.
 
-### Lo que tiene que decidir Carlos
+### Decidido por Carlos (19-dic-2026, tras ver las maquetas)
 
-1. El pie: el de Cuenca con el centro supuesto, o el de EMS con estantes.
-2. La sala: con la luz de la foto o en penumbra.
-3. Qué se ve al abrir en el móvil: igual de grande que hoy y el pie al bajar (recomendado); asomando un poco
-   (un 14 % más pequeño); o entero hasta el suelo (un 44 % más pequeño).
+Por este orden, una cosa cada vez:
+
+1. **La inclinación por defecto, 67°** (era 40°): la que se vería de verdad desde los 3,55 m de la `perspectiva`.
+   Y esa vista, con el mueble encajado, es la que sale al abrir y a la que se vuelve con el doble clic cuando se está
+   ampliado («se debe contraer a esta visión óptima»).
+2. **El pie, el de Cuenca.** Dice que «tiene puertas que se abren»: las tiras negras de `fotos/00` pueden ser
+   sus bordes. Eso llena el centro, que no se ve en las fotos; cuántas puertas y dónde, sigue sin saberse. Al
+   abrir, el mueble se sigue viendo como sin pie, y el pie aparece al bajar o al alejar más (de las tres opciones
+   de encaje, la que casa con el punto 1; no lo ha dicho expresamente).
+3. **La sala, iluminada**, como en la foto. El brillo, de momento, le da igual: «esto ya lo podemos hablar más tarde».
+4. **Altavoces Genelec a los lados**, «quizás mirando de frente». Mirar si salen en alguna foto; en las 19 del
+   repo no se ha reconocido ninguno. Primero, maqueta. Una foto de catálogo no vale: el repo es público y tiene
+   derechos; dibujarlos, o una foto suya.
+5. **Para un segundo momento, y opcional: el armazón entero, de foto.** En vez de dibujarlo con texturas, una
+   imagen de todo lo que rodea los paneles (marcos, separadores, regleta, pupitre), sacada de las fotos y con la
+   perspectiva y la lente corregidas: la general de base y, encima, las de cerca, donde se ve el marco de cada
+   panel. Los paneles siguen siendo los vectoriales. «Hasta que no estemos seguros si nos guste, no podemos
+   dejarlo como tal»: maqueta antes, y que se pueda volver atrás.
 
 ### La inclinación ideal (pedida el 19-dic-2026)
 
@@ -672,7 +686,7 @@ lo mismo que le ocuparía a una persona. Con los ojos 11 cm por debajo de la cor
 | 2,00 m | 69° | 58° | 54° | 51° | 49° | 44° |
 | 3,55 m (la `perspectiva` de la web) | 75° | 70° | 69° | 68° | 67° | 65° |
 
-- **Los 40° de ahora son los de alguien de 1,75 m trabajando de pie en él**, así que se quedan por defecto.
+- Los 40° son los de alguien de 1,75 m trabajando de pie en él. *Carlos eligió 67° al ver las cuatro (arriba).*
 - La perspectiva de la web es la de alguien más lejos (3,55 m), y desde ahí el pupitre se vería a unos 68°, con
   las matrices muy achatadas. Las dos cosas a la vez no son una foto exacta: es a propósito, para que se lea.
 - Importa tanto la distancia como la altura, y el dato del pupitre es aproximado: no hay que leerlo al grado.

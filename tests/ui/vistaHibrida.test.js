@@ -357,6 +357,96 @@ describe('Vista híbrida', () => {
     assert.deepEqual(vivos(), []);
   });
 
+  describe('un mando movido y, en el acto, un zoom: de su panel va vivo solo el trozo que ha cambiado', () => {
+    const recorte = () => document.getElementById('panel-3').style.clipPath;
+    const medir = (el, x, y, ancho) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + ancho, bottom: y + ancho, width: ancho, height: ancho }); };
+    let v, mando;
+    beforeEach(async () => {
+      estadoMueble.setAplanado(1);
+      v = cercaDe('panel-3');
+      await mover(v);
+      await quieta();
+      const p = document.getElementById('panel-3');
+      for (const k of ['offsetWidth', 'offsetHeight']) Object.defineProperty(p, k, { value: 760, configurable: true });
+      medir(p, 0, 0, 1520);
+      mando = p.querySelector('.mando');
+      medir(mando, 200, 100, 40);
+    });
+    const alejar = (k) => hibrida.pintada({ ...v, s: v.s * k });
+    const SUYO = 'inset(44.0px 634.0px 684.0px 94.0px)';
+
+    it('y al parar, entero', async () => {
+      mando.setAttribute('data-valor', '9');
+      await espera(0);
+      alejar(0.9);
+      assert.deepEqual(vivos(), ['panel-3']);
+      assert.equal(recorte(), SUYO);
+      await hasta(() => !hibrida.estado().moviendo, 'parada');
+      assert.equal(recorte(), '');
+    });
+
+    it('al desplazar va entero, que ya está pintado; y si entra el segundo dedo, el trozo', async () => {
+      mando.setAttribute('data-valor', '9');
+      await espera(0);
+      hibrida.pintada({ ...v, x: v.x + 30 });
+      assert.equal(recorte(), '');
+      alejar(0.9);
+      assert.equal(recorte(), SUYO);
+    });
+
+    it('si cambia otro en pleno zoom, también se ve', async () => {
+      const otro = document.createElement('div');
+      otro.className = 'mando';
+      document.getElementById('panel-3').appendChild(otro);
+      medir(otro, 600, 100, 40);
+      await espera(0);
+      await quieta();
+      mando.setAttribute('data-valor', '9');
+      await espera(0);
+      alejar(0.9);
+      otro.setAttribute('data-valor', '3');
+      await espera(0);
+      assert.equal(recorte(), 'inset(44.0px 434.0px 684.0px 94.0px)');
+    });
+
+    it('lo que ya salió en su textura no cuenta', async () => {
+      const otro = document.createElement('div');
+      document.getElementById('panel-3').appendChild(otro);
+      medir(otro, 600, 100, 40);
+      await espera(0);
+      otro.setAttribute('data-valor', '3');
+      await espera(0);
+      await quieta();
+      mando.setAttribute('data-valor', '9');
+      await espera(0);
+      alejar(0.9);
+      assert.equal(recorte(), SUYO);
+    });
+
+    it('si no se sabe dónde ha sido (algo que se ha quitado), entero: nunca un estado viejo', async () => {
+      mando.appendChild(document.createElement('i'));
+      await espera(0);
+      await quieta();
+      mando.firstChild.remove();
+      await espera(0);
+      alejar(0.9);
+      assert.deepEqual(vivos(), ['panel-3']);
+      assert.equal(recorte(), '');
+    });
+
+    it('lo que se desplaza deja hueco donde estaba: cuenta también lo que lo contiene', async () => {
+      const cursor = document.createElement('i');
+      mando.appendChild(cursor);
+      medir(cursor, 210, 110, 4);
+      await espera(0);
+      await quieta();
+      cursor.style.top = '3px';
+      await espera(0);
+      alejar(0.9);
+      assert.equal(recorte(), SUYO);
+    });
+  });
+
   it('un gesto nada más parar corta lo que se estaba enseñando', async () => {
     estadoMueble.setAplanado(1);
     const v = cercaDe('panel-3', 300);
@@ -623,6 +713,24 @@ describe('Vista híbrida', () => {
     assert.deepEqual(gordo.filter(g => g === 'foto panel-3').length, 1, 'recortar no es un cambio del panel');
   });
 
+  it('el panel va ampliado en el mueble, y las bandas descubren justo lo que se ve de él', async () => {
+    const p = document.getElementById('panel-3');
+    const mando = p.querySelector('.mando');
+    const lado = 600;
+    for (const el of [p, mando]) Object.defineProperty(el, 'offsetHeight', { value: lado, configurable: true });
+    const v = await recienAmpliado(3000);
+    pintor.ocupada = true;
+    const antes = marcas;
+    await hasta(() => marcas > antes, 'la primera banda');
+    const caja = estadoMueble.geometriaVista().g.huecos['panel-3'];
+    const seVeDesde = (-v.y / v.s - caja.y) * lado / caja.alto;
+    assert.ok(seVeDesde > 100 && caja.alto > lado, 'sale por arriba y va ampliado');
+    assert.ok(Math.abs(parseFloat(mando.style.clipPath.slice(6)) - seVeDesde) < 0.1, `${mando.style.clipPath} y se ve desde ${seVeDesde}`);
+    pintor.ocupada = false;
+    await quieta();
+    await hasta(() => !recortados().length, 'todo descubierto');
+  });
+
   it('otro zoom con el telón puesto lo quita en el acto, sin esperar a la tarjeta', async () => {
     const v = await recienAmpliado();
     pintor.ocupada = true;
@@ -713,24 +821,6 @@ describe('Vista híbrida: cuándo no la hay', () => {
     document.body.innerHTML = '<div id="o"><div id="i"></div></div>';
     const r = mod.iniciarVistaHibrida({
       outer: document.getElementById('o'), inner: document.getElementById('i'), fondos: {}, crearPintor: () => null
-  it('el panel va ampliado en el mueble, y las bandas descubren justo lo que se ve de él', async () => {
-    const p = document.getElementById('panel-3');
-    const mando = p.querySelector('.mando');
-    const lado = 600;
-    for (const el of [p, mando]) Object.defineProperty(el, 'offsetHeight', { value: lado, configurable: true });
-    const v = await recienAmpliado(3000);
-    pintor.ocupada = true;
-    const antes = marcas;
-    await hasta(() => marcas > antes, 'la primera banda');
-    const caja = estadoMueble.geometriaVista().g.huecos['panel-3'];
-    const seVeDesde = (-v.y / v.s - caja.y) * lado / caja.alto;
-    assert.ok(seVeDesde > 100 && caja.alto > lado, 'sale por arriba y va ampliado');
-    assert.ok(Math.abs(parseFloat(mando.style.clipPath.slice(6)) - seVeDesde) < 0.1, `${mando.style.clipPath} y se ve desde ${seVeDesde}`);
-    pintor.ocupada = false;
-    await quieta();
-    await hasta(() => !recortados().length, 'todo descubierto');
-  });
-
     });
     assert.equal(r, null);
     assert.equal(document.getElementById('vistaHibrida'), null);

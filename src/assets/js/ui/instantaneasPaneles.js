@@ -33,6 +33,8 @@ export const INTERVALO_MIN_MS = 400;
 /** Si una instantánea falla, cuántas veces y cada cuánto se reintenta antes de darlo por error. */
 export const REINTENTOS = 2;
 const REINTENTO_MS = 1000;
+/** Lo que se añade alrededor de lo que ha cambiado (px del panel): sombras y bordes que se salen. */
+const MARGEN_PX = 6;
 
 /**
  * ¿Escribió lo que ya había? Las agujas de los voltímetros reescriben su
@@ -79,6 +81,22 @@ export function esDePaso(m) {
   return [...m.addedNodes, ...m.removedNodes].every(esPinDePaso);
 }
 
+/** Con más cambios sin fotografiar que estos (un patch entero), se da por cambiado todo. */
+const MAX_CAMBIOS = 60;
+
+/**
+ * Qué trozo del panel toca un cambio: el elemento que lo enseña, o null si no se sabe (lo que se
+ * ha quitado ya no tiene sitio).
+ * @param {MutationRecord} m
+ * @returns {Element|null}
+ */
+export function dondeCambia(m) {
+  if (m.type === 'attributes') return m.target;
+  if (m.type === 'characterData') return m.target.parentElement;
+  const elementos = [...m.addedNodes, ...m.removedNodes].filter(n => n.nodeType === 1);
+  return elementos.length ? null : m.target;
+}
+
 /** El clon que se fotografía, sin nada de eso. */
 function limpiarClon(clon) {
   quitarResaltado(clon);
@@ -114,7 +132,9 @@ export function crearInstantaneas({
   /** Por panel: su instantánea, si está sucia y cuándo se hizo la última. */
   const estado = new Map(ids.map(id => [id, {
     imagen: null, sucio: true, leve: false, haciendose: false, ultimaLeve: false,
-    cambio: -Infinity, ultima: -Infinity, fallos: 0
+    cambio: -Infinity, ultima: -Infinity, fallos: 0,
+    /** Qué ha cambiado y cuándo, desde la última que se enseña (null: no se sabe, o todo) */
+    cambiado: new Map([[null, 0]]), deCuando: -Infinity
   }]));
   let temporizador = null;
   let vence = Infinity;
@@ -124,9 +144,13 @@ export function crearInstantaneas({
   const panel = (id) => doc.getElementById(id);
   const enSitio = (id) => panel(id)?.parentElement === inner;
 
-  function marcar(id, leve = false) {
+  function marcar(id, leve = false, donde = [null]) {
     const e = estado.get(id);
     if (!e) return;
+    if (!leve) {
+      for (const el of donde) e.cambiado.set(el, performance.now());
+      if (e.cambiado.size > MAX_CAMBIOS) e.cambiado = new Map([[null, performance.now()]]);
+    }
     // «Leve» mientras lo único que haya cambiado se mueva solo
     e.leve = leve && (!e.sucio || e.leve);
     e.sucio = true;
@@ -170,6 +194,7 @@ export function crearInstantaneas({
         e.haciendose = true;
         try {
           e.imagen = await foto.fotografiar(panel(id), escala, { limpiar: limpiarClon, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
+          e.deCuando = ahora;
           e.fallos = 0;
         } catch (err) {
           // Sin instantánea se ve el panel vivo: no se rompe nada, pero se dice.
@@ -206,7 +231,7 @@ export function crearInstantaneas({
         // El resaltado no entra en la instantánea: solo se avisa.
         const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c) && !esDePaso(c) && !esSoloRecorte(c));
         const suyos = dentro.filter(c => !esSoloResaltado(c));
-        if (suyos.length) marcar(id, suyos.every(esLeve));
+        if (suyos.length) marcar(id, suyos.every(esLeve), new Set(suyos.filter(c => !esLeve(c)).map(dondeCambia)));
         if (dentro.some(esSoloResaltado)) alResaltado();
       });
       o.observe(p, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
@@ -221,6 +246,7 @@ export function crearInstantaneas({
     if (!e) return;
     e.sucio = true;
     e.leve = false;
+    e.cambiado.set(null, performance.now());
     e.ultima = -Infinity;
     // La instantánea de antes de sacarlo ya no vale: vivo hasta rehacerla
     e.imagen = null;
@@ -247,7 +273,7 @@ export function crearInstantaneas({
     pintable: (id) => !!estado.get(id)?.imagen && enSitio(id) && activo(),
     /** Rehacerlas todas (al pasar a la vista de mueble en el modo PiP). */
     rehacerTodas() {
-      for (const e of estado.values()) { e.sucio = true; e.leve = false; }
+      for (const e of estado.values()) { e.sucio = true; e.leve = false; e.cambiado.set(null, performance.now()); }
       alPintar();
       programar(0);
     },
@@ -261,6 +287,39 @@ export function crearInstantaneas({
     /** Retomar lo que quedó sucio (lo que `cuando` dejó sin fecha). */
     continuar() {
       if ([...estado.values()].some(e => e.sucio)) programar(0);
+    },
+    /** La de ese instante ya se enseña: lo que cambió antes sale en ella. */
+    yaSeEnsena(id, cuando) {
+      const { cambiado } = estado.get(id);
+      for (const [el, t] of cambiado) if (t < cuando) cambiado.delete(el);
+    },
+    /**
+     * El rectángulo del panel que la instantánea que se enseña tiene viejo, en px del panel.
+     * @returns {{x: number, y: number, ancho: number, alto: number}|null} null si no se sabe, o es todo
+     */
+    trozoCambiado(id) {
+      const p = panel(id);
+      const { cambiado } = estado.get(id);
+      if (!p || !cambiado.size || cambiado.has(null)) return null;
+      const de = p.getBoundingClientRect();
+      const k = p.offsetWidth / de.width;
+      if (!(k > 0 && Number.isFinite(k))) return null;
+      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const el of cambiado.keys()) {
+        if (!p.contains(el)) return null;
+        // Y lo que lo contiene: lo que se mueve (una palanca, un cursor) deja un hueco donde estaba
+        for (const q of el.parentElement === p ? [el] : [el, el.parentElement]) {
+          const c = q.getBoundingClientRect();
+          if (!c.width && !c.height) continue;
+          x0 = Math.min(x0, c.left); x1 = Math.max(x1, c.right);
+          y0 = Math.min(y0, c.top); y1 = Math.max(y1, c.bottom);
+        }
+      }
+      if (x1 < x0) return null;
+      return {
+        x: (x0 - de.left) * k - MARGEN_PX, y: (y0 - de.top) * k - MARGEN_PX,
+        ancho: (x1 - x0) * k + 2 * MARGEN_PX, alto: (y1 - y0) * k + 2 * MARGEN_PX
+      };
     },
     /** Cuántas hay al día. */
     pintados: () => [...estado.values()].filter(e => e.imagen && !e.sucio).length,

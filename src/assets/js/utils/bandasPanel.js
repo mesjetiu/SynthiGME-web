@@ -46,6 +46,19 @@ export function destaparPanel(panel) {
   for (const el of panel.children) if (el.style?.clipPath) el.style.clipPath = '';
 }
 
+/**
+ * El panel, vivo solo en un rectángulo (px del panel); null, entero. Aquí se recorta el propio
+ * panel y no sus hijos: su fondo taparía lo que hay debajo.
+ * @param {HTMLElement} panel
+ * @param {{x: number, y: number, ancho: number, alto: number}|null} trozo
+ */
+export function dejarSoloTrozo(panel, trozo) {
+  if (!trozo) { panel.style.clipPath = ''; return; }
+  const { x, y, ancho, alto } = trozo;
+  const px = (v) => `${Math.max(0, v).toFixed(1)}px`;
+  panel.style.clipPath = `inset(${px(y)} ${px(panel.offsetWidth - x - ancho)} ${px(panel.offsetHeight - y - alto)} ${px(x)})`;
+}
+
 const sinRecorte = (estilo) => (estilo || '').replace(/(^|;)\s*clip-path:[^;]*/g, '').replace(/[;\s]+/g, '');
 /** ¿Es solo este recorte lo que ha cambiado? No es un cambio del panel. */
 export const esSoloRecorte = (m) => m.type === 'attributes' && m.attributeName === 'style'

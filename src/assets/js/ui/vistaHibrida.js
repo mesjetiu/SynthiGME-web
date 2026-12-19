@@ -27,6 +27,10 @@
  * unas pocas cada vez, sin mandar más hasta que la tarjeta acaba con las anteriores. Cuando están
  * todas las que se ven, se quita el telón. Un toque, o un cambio en el panel, lo enseña ya.
  *
+ * El panel que se queda vivo en un zoom, porque su mando se acaba de mover, no puede ir entero: lo
+ * que hay pintado es del zoom de antes, y al alejar la tarjeta tendría que pintar el resto a ese
+ * tamaño. Va solo el trozo que ha cambiado; lo demás lo enseña bien la textura de debajo.
+ *
  * Las piezas del mueble (SVG) se esconden igual, con `solo-lienzo` en
  * #viewportInner; taparían las texturas de los paneles, así
  * que vuelven las últimas, cuando todos los que se ven están vivos.
@@ -38,7 +42,7 @@
 import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble } from '../utils/muebleState.js';
 import { veloDeLuz, PANELES_ARMARIO } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
-import { bandasDePanel, crearRitmo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
+import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { crearPintorMueble } from './pintorMueble.js';
 import { crearInstantaneas } from './instantaneasPaneles.js';
 import { createLogger } from '../utils/logger.js';
@@ -156,6 +160,7 @@ export function iniciarVistaHibrida({
   let rematar = null;                  // enseñarlo todo ya, sin bandas
   let telon = false;
   const porBandas = new Set();         // los que aún tienen alguna banda sin descubrir
+  const soloTrozo = new Set();         // los que en este zoom van vivos, pero solo lo que ha cambiado
   const porSubir = new Map();          // instantáneas hechas que esperan al reposo para ir a la tarjeta
   const punteros = new Set();
   const enEspera = [];                 // lo que está a medias (una instantánea, enseñar lo vivo), parado hasta el reposo
@@ -186,7 +191,12 @@ export function iniciarVistaHibrida({
     ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo, doc,
     paraTextura: true, esLeve: esCambioLeve,
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
-    alCambiar: (id, leve) => { if (!leve && porPintar.has(id)) rematar?.(); },
+    alCambiar: (id, leve) => {
+      if (leve) return;
+      if (porPintar.has(id)) rematar?.();
+      // Otro mando del mismo panel (un patch, MIDI): también tiene que verse
+      if (soloTrozo.has(id)) dejarSoloLoCambiado(id);
+    },
     esperar: esperarCalma,
     cuando: (id, e) => {
       if (moviendo || punteros.size) return Infinity;
@@ -203,6 +213,7 @@ export function iniciarVistaHibrida({
         if (e.imagen) {
           if (e.imagen.enTarjeta) continue;
           porSubir.set(id, e.imagen);
+          tomadas.set(id, e.deCuando);
           e.imagen = { enTarjeta: true };
           hay = true;
         } else if (pintor.tiene(id) || porSubir.has(id)) {
@@ -225,12 +236,15 @@ export function iniciarVistaHibrida({
     }
   });
   let sitioAntes = '';
+  /** De cuándo es cada instantánea que espera a subir. */
+  const tomadas = new Map();
 
   /** Las instantáneas nuevas, a la tarjeta. Solo en reposo. */
   function subir() {
     for (const [id, lienzoPanel] of porSubir) {
       try {
         pintor.subir(id, lienzoPanel);
+        inst.yaSeEnsena(id, tomadas.get(id));
       } catch (err) {
         // Sin textura se ve vivo: no se rompe nada, pero se dice
         pintor.borrar(id);
@@ -263,6 +277,7 @@ export function iniciarVistaHibrida({
 
   function poner(id, vivo) {
     const p = panel(id);
+    enseñarEntero(id);
     if (vivo) vivos.add(id); else vivos.delete(id);
     if (!vivo) { porPintar.delete(id); descubrir(id); }
     if (enPausa.delete(id)) p?.classList.remove('en-pausa');
@@ -279,12 +294,27 @@ export function iniciarVistaHibrida({
     p?.classList.remove('en-lienzo');
   }
 
+  function dejarSoloLoCambiado(id) {
+    const trozo = pintor.tiene(id) && isMueblePlano() ? inst.trozoCambiado(id) : null;
+    if (!trozo) { enseñarEntero(id); return; }
+    soloTrozo.add(id);
+    dejarSoloTrozo(panel(id), trozo);
+  }
+  function enseñarEntero(id) {
+    if (soloTrozo.delete(id)) dejarSoloTrozo(panel(id), null);
+  }
+  /** La escala cambia: lo vivo, en lo mínimo. */
+  const aligerarLoVivo = () => { for (const id of vivos) if (!soloTrozo.has(id)) dejarSoloLoCambiado(id); };
+
   /** Las bandas de un panel que falten, todas a la vez. */
   function descubrir(id) {
     if (porBandas.delete(id)) destaparPanel(panel(id));
   }
   /** Un panel que se ha ido a su ventana no puede llevarse el recorte. */
-  const descubrirLosDeFuera = () => { for (const id of [...porBandas]) if (!inst.enSitio(id)) descubrir(id); };
+  const descubrirLosDeFuera = () => {
+    for (const id of [...porBandas]) if (!inst.enSitio(id)) descubrir(id);
+    for (const id of [...soloTrozo]) if (!inst.enSitio(id)) enseñarEntero(id);
+  };
 
   /** Esconde un panel vivo sin tirar lo que la tarjeta tiene pintado de él. */
   function pausar(id) {
@@ -468,6 +498,7 @@ export function iniciarVistaHibrida({
       else poner(id, seQueda);
     }
     escalaEnPausa = escalaDe(vista);
+    if (!soloDesplaza) aligerarLoVivo();
     if (fondosListos) ponerPiezas(false);
     avisar('empezar');
   }
@@ -483,6 +514,7 @@ export function iniciarVistaHibrida({
   function parar() {
     if (!moviendo) return;
     moviendo = false;
+    for (const id of [...soloTrozo]) enseñarEntero(id);
     avisar('parar');
     reanudarLoParado();
     if (!activa()) return;
@@ -501,6 +533,7 @@ export function iniciarVistaHibrida({
     olvidarLoNitido();
     porPintar.clear();
     for (const id of [...porBandas]) descubrir(id);
+    for (const id of [...soloTrozo]) enseñarEntero(id);
     reanudarLoParado();
     porSubir.clear();
     for (const id of PANELES) if (inst.enSitio(id)) panel(id)?.classList.remove('en-lienzo');
@@ -578,7 +611,11 @@ export function iniciarVistaHibrida({
         ultimaInteraccion = ahora();
         empezar(!!antes && antes.s === v.s && getAplanado() === aplanadoAntes);
         // Ha entrado otro dedo y cambia la escala: lo guardado ya no vale
-        if (enPausa.size && escalaDe(v) !== escalaEnPausa) for (const id of [...enPausa]) poner(id, false);
+        if (escalaDe(v) !== escalaEnPausa) {
+          escalaEnPausa = escalaDe(v);
+          for (const id of [...enPausa]) poner(id, false);
+          aligerarLoVivo();
+        }
         aplanadoAntes = getAplanado();
         avisar('cambio');
         esperarReposo();

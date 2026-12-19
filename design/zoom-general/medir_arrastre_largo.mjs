@@ -3,6 +3,7 @@
 // vuelta»): saca los saltos que se repiten durante todo el gesto, que uno de 700 ms no enseña.
 // Dice lo mismo que pega «Copiar» y, aparte, qué tareas largas hubo en el hilo principal.
 // Uso:  node design/zoom-general/medir_arrastre_largo.mjs [frenado=4] [segundos=5]
+//       REDUCIR=8  en vez de arrastrar, alejar con dos dedos hasta dividir el zoom por 8 (SEGUNDOS, lo que dura)
 //       CALIDAD=1 | RAIZ_WEB=… | TARJETA=1 | MANDO=1 PAUSA=1300 (girar antes una perilla, y cuánto se espera) | PANEL=panel-3 | VECES=8.5 | CSS='…'
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -11,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { CALIDAD, TARJETA, MANDO, CSS, PAUSA = 1300, PANEL = 'panel-3', VECES = '8.5', RAIZ_WEB = path.join(RAIZ, 'src') } = process.env;
+const { CALIDAD, TARJETA, MANDO, CSS, PAUSA = 1300, REDUCIR, PANEL = 'panel-3', VECES = '8.5', RAIZ_WEB = path.join(RAIZ, 'src') } = process.env;
 const [FRENO = 4, SEGUNDOS = 5] = process.argv.slice(2).map(Number);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
@@ -81,9 +82,16 @@ cdp.on('Tracing.dataCollected', ({ value }) => trozos.push(...value));
 await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible',
   includedCategories: ['__metadata', 'toplevel', 'devtools.timeline', 'blink.user_timing', 'v8', 'disabled-by-default-v8.gc', 'blink_gc', 'disabled-by-default-blink_gc', 'cc', 'gpu', 'blink'] } });
 await page.evaluate(() => performance.mark('tramo'));
-dedos('touchStart', [{ x: 400, y: 190 }]);
 const t0 = Date.now();
-for (let i = 1; Date.now() - t0 < SEGUNDOS * 1000; i++) {
+if (REDUCIR) {
+  const dos = (t) => { const m = 330 * Number(REDUCIR) ** -Math.min(1, t / SEGUNDOS); return [{ x: 382 - m, y: 170 }, { x: 382 + m, y: 170 }]; };
+  dedos('touchStart', dos(0));
+  for (let i = 1; Date.now() - t0 < SEGUNDOS * 1000; i++) {
+    dedos('touchMove', dos((Date.now() - t0) / 1000));
+    await espera(Math.max(1, t0 + i * 16.7 - Date.now()));
+  }
+} else dedos('touchStart', [{ x: 400, y: 190 }]);
+for (let i = 1; !REDUCIR && Date.now() - t0 < SEGUNDOS * 1000; i++) {
   const t = (Date.now() - t0) / 1000;
   dedos('touchMove', [{ x: 400 + 300 * Math.sin(t * 2.4), y: 190 + 60 * Math.sin(t * 1.7) }]);
   await espera(Math.max(1, t0 + i * 16.7 - Date.now()));

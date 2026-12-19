@@ -100,7 +100,35 @@ panel sino su textura.
 matrices: con el modo, tras un cambio estando ampliado y con el modo quitado. A ×5, antes cambiaba un 23 %
 de la imagen; ahora, entre un 0 y un 0,4 %.
 
-Sin el modo, el botón sigue sin verse mientras se arrastra: aparece al soltar.
+Sin el modo, el botón sigue sin verse mientras se arrastra: aparece al soltar. A Carlos no le importa.
+
+### Costaba: 11-31 fps en el móvil
+
+Con esa versión (0.8.0-20261219.164154) Carlos midió en el móvil, a ×3,5, arrastres a 11, 29 y 31 fps, con
+parones de 116 a 150 ms sin script, y otro antes a 60. Pintar las cabeceras no cuesta: aquí, con el panel
+en su textura, 60 fps con ellas y sin ellas. Lo caro era arrastrar el panel **vivo**: las franjas se mueven
+por dentro en cada fotograma y la tarjeta repinta la matriz cada vez. E iba vivo en dos casos:
+
+- **Recién puestas**: el cambio de color del botón contaba como cambio del panel, y hacía falta una calma
+  de 1,2 s para rehacer su foto. Ahora es un cambio leve, como las agujas: no lo deja vivo. El botón de la
+  textura se queda con el color de antes hasta la foto siguiente.
+- **Recién puesto un pin**: la foto de la matriz iba siempre entera. Ahora va por trozos, como los mandos, y
+  también si el pin se quita: lleva escrito su sitio. Si el arrastre empieza antes de que el trozo esté,
+  de la matriz va vivo solo ese trozo, y las cabeceras las pone el lienzo.
+
+`medir_arrastre.mjs` (764×324, CPU ×4, tarjeta imitada), dos pasadas; peor fotograma entre paréntesis:
+
+| | Antes | Ahora |
+|---|---|---|
+| Sin cabeceras | 58 y 14 fps (67 y 767 ms) | 60 y 60 (17) |
+| Recién puestas | 25 y 60 (367 y 17) | 60 y 60 (17) |
+| Con cabeceras, al rato | 59 y 59 (33) | 60 y 60 (17) |
+| En el acto tras un pin | 34 y 60 (100 y 17) | 56 y 56 (117 y 100) |
+| 0,5 s después de un pin | 52 y 60 (50 y 17) | 60 y 60 (17) |
+
+Los 14 fps de «sin cabeceras» son ruido de la máquina: ahí no cambia nada. Tras un pin, en el acto, queda un
+fotograma suelto de unos 100 ms al empezar. El contador dice ahora qué paneles fueron vivos en el gesto
+(«en marcha, en vivo: …»): si no sale esa línea, iba todo en texturas.
 
 ## Lo que queda
 

@@ -1775,7 +1775,8 @@ Frenada ×4, un trozo son 70-110 ms, en pasos de 40 a 65.
 - A los 80 ms de soltar el mando se rehacen sus trozos y se suben a su sitio de la textura
   (`subirTrozo`, en `ui/pintorMueble.js`). Con el panel al día, ya no hace falta llevarlo vivo.
 - Si cambia mucho (más de 6 trozos, o más del 30 % del panel) o no se sabe qué, foto entera como antes.
-  Los pines de las matrices van siempre por ahí.
+  Los pines de las matrices iban siempre por ahí; desde esa misma noche, por trozos
+  (`design/cabeceras-matrices/ESTUDIO.md`, «Costaba»).
 - Las agujas y pantallas que se mueven solas: su trozo, cuando se asientan. Si no paran, foto entera
   cada 10 s, como antes.
 - Una foto entera empezada antes que un trozo se descarta: traería el mando en su posición vieja.
@@ -1820,6 +1821,5 @@ comprobar.
 
 - El móvil: arrastrar y alejar justo después de girar un mando, y qué dice la línea nueva del contador.
 - El parón suelto del principio, si en el móvil sigue.
-- Los pines de las matrices, que van por foto entera.
 - Al parar tras un zoom con un mando recién movido, ese panel se pinta entero de una vez, sin bandas.
 - Los fondos 2, 3 y 4, y la foto de las matrices.

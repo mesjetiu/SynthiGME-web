@@ -157,6 +157,11 @@ export function lineaDeSalida({ salida }) {
   return `${dos ? 'con dos dedos' : `empieza en ${salida.en}`}: la vista sale a los ${r(salida.ms)} ms del ${dos ? 'segundo toque' : 'toque'}, ${r(salida.trasMoverse)} ms tras moverse el dedo, que ya iba por ${r(salida.px)} px`;
 }
 
+/** Los paneles que en el gesto iban vivos y enteros, no en su textura: cuestan mucho más. */
+export function lineaDeVivosEnMarcha({ vivos = [] }) {
+  return vivos.length ? `en marcha, en vivo: ${vivos.join(', ')}` : '';
+}
+
 /** Cómo llegó lo vivo al parar: y, si fue por bandas tras un zoom, en cuántas tandas y la mayor. */
 export function lineaDeLoVivo({ paneles, ms, tandas, mayor }) {
   return `al parar: ${paneles} ${paneles === 1 ? 'panel vivo' : 'paneles vivos'} en ${Math.round(ms)} ms`

@@ -77,8 +77,11 @@ export const ESCALA_TEXTURA = 2;
 
 /** Los que llevan cabeceras fijas (ui/cabecerasMatriz.js). */
 const MATRICES = ['panel-5', 'panel-6'];
-/** Lo que se mueve solo dentro de un panel. */
-const LEVES = '.voltmeter__needle, .freq-meter-display';
+/**
+ * Lo que se mueve solo dentro de un panel. Y el botón de las cabeceras fijas, que cambia de color al
+ * ponerlas: por eso no merece la pena llevar la matriz entera viva en el arrastre siguiente.
+ */
+const LEVES = '.voltmeter__needle, .freq-meter-display, .matriz-cabeceras__boton';
 export const esCambioLeve = (m) => typeof m.target?.closest === 'function' && !!m.target.closest(LEVES);
 
 /** ¿Desactivada a mano? `?hibrida=0` (y `?hibrida=1` la vuelve a poner); se recuerda. */
@@ -369,6 +372,14 @@ export function iniciarVistaHibrida({
   /** La escala cambia: lo vivo, en lo mínimo. */
   const aligerarLoVivo = () => { for (const id of vivos) if (!soloTrozo.has(id)) dejarSoloLoCambiado(id); };
 
+  /**
+   * Al desplazar, lo pintado vale y lo vivo va entero. Salvo una matriz con las cabeceras fijas: se
+   * mueven por dentro en cada fotograma, y la tarjeta la repintaría cada vez. Las pone el lienzo.
+   */
+  const aligerarLasMatrices = () => {
+    if (getCabecerasFijas()) for (const id of MATRICES) if (vivos.has(id)) dejarSoloLoCambiado(id);
+  };
+
   /** Las bandas de un panel que falten, todas a la vez. */
   function descubrir(id) {
     if (porBandas.delete(id)) destaparPanel(panel(id));
@@ -562,6 +573,7 @@ export function iniciarVistaHibrida({
     }
     escalaEnPausa = escalaDe(vista);
     if (!soloDesplaza) aligerarLoVivo();
+    else aligerarLasMatrices();
     if (fondosListos) ponerPiezas(false);
     avisar('empezar');
   }
@@ -703,6 +715,8 @@ export function iniciarVistaHibrida({
     },
     escuchar(que, f) { oyentes[que].add(f); return () => oyentes[que].delete(f); },
     info: () => pintor.info?.() || '',
+    /** Con la vista en marcha, los paneles que van vivos y enteros (para el contador). */
+    vivosEnMarcha: () => (moviendo ? [...vivos].filter(id => !soloTrozo.has(id)) : []),
     /** Para el contador y las pruebas. */
     estado: () => ({
       activa: activa(), moviendo, enseñando, fondosListos,

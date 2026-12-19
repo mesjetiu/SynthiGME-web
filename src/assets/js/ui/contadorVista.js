@@ -10,7 +10,7 @@
  * al parar. Es una herramienta de desarrollo: solo en español, sin pasar por las traducciones.
  */
 
-import { crearMedidor, crearSalida, juntarTramos, lineaDeLargos, lineaDeLoVivo, lineaDelTrozo, lineaDeResumen, lineaDeSalida, repartoDeLargo } from '../utils/fotogramas.js';
+import { crearMedidor, crearSalida, juntarTramos, lineaDeLargos, lineaDeLoVivo, lineaDelTrozo, lineaDeResumen, lineaDeSalida, lineaDeVivosEnMarcha, repartoDeLargo } from '../utils/fotogramas.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
 import { mandoDe } from '../utils/mandosAlTacto.js';
 import { getVistaHibrida, hibridaActiva } from './vistaHibrida.js';
@@ -100,6 +100,7 @@ export function iniciarContadorVista() {
   function apuntar(r) {
     for (const c of r.cuales || []) c.reparto = repartoDeLargo(c, largosDelNavegador);
     r.salida = salida.recoger();
+    r.vivos = [...enVivo];
     historia = [r, ...historia].slice(0, HISTORIA);
     guardar(CLAVE_HISTORIA, JSON.stringify(historia));
     escribir(true);
@@ -107,6 +108,7 @@ export function iniciarContadorVista() {
 
   // Siempre en marcha: así el primer fotograma de un gesto, el de empezar, también cuenta
   let raf = 0;
+  const enVivo = new Set();            // los paneles que en este gesto no van en su textura
   function fotograma(t) {
     raf = requestAnimationFrame(fotograma);
     if (antes) fps = 1000 / (t - antes);
@@ -114,6 +116,8 @@ export function iniciarContadorVista() {
     const f = firma();
     if (f !== firmaAntes) salida.vista(t);
     firmaAntes = f;
+    if (!medidor.enGesto()) enVivo.clear();
+    for (const id of getVistaHibrida()?.vivosEnMarcha() || []) enVivo.add(id);
     const r = medidor.fotograma(t, {
       firma: f, veces: veces(), dedos: dedos.size > 0,
       tipo: auto ? 'auto' : dedos.size ? 'dedos' : 'solo'
@@ -156,6 +160,8 @@ export function iniciarContadorVista() {
       if (largos) lineas.push(`   ${largos}`);
       const deSalida = lineaDeSalida(r);
       if (deSalida) lineas.push(`   ${deSalida}`);
+      const enMarcha = lineaDeVivosEnMarcha(r);
+      if (enMarcha) lineas.push(`   ${enMarcha}`);
       for (const t of r.tramos || []) lineas.push(`   ${t}`);
     }
     return lineas.join('\n');

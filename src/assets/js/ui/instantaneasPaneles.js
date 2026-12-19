@@ -84,7 +84,7 @@ const clasesDe = (texto) => (texto || '').split(/\s+/).filter(c => c && !CLASES_
  */
 export function esDePaso(m) {
   if (m.type === 'attributes') {
-    if (m.attributeName === 'data-prevent-pan') return true;
+    if (m.attributeName === 'data-prevent-pan' || m.attributeName === 'tabindex') return true;
     return m.attributeName === 'class' && clasesDe(m.oldValue) === clasesDe(m.target.getAttribute?.('class'));
   }
   if (m.type !== 'childList' || !m.target.classList?.contains('matrix-pines')) return false;
@@ -96,7 +96,7 @@ const MAX_CAMBIOS = 60;
 
 /**
  * Qué trozo del panel toca un cambio: el elemento que lo enseña, o null si no se sabe (lo que se
- * ha quitado ya no tiene sitio).
+ * ha quitado ya no tiene sitio). Un pin de matriz sí: lleva escrito dónde está, aunque se quite.
  * @param {MutationRecord} m
  * @returns {Element|null}
  */
@@ -104,8 +104,13 @@ export function dondeCambia(m) {
   if (m.type === 'attributes') return m.target;
   if (m.type === 'characterData') return m.target.parentElement;
   const elementos = [...m.addedNodes, ...m.removedNodes].filter(n => n.nodeType === 1);
+  if (elementos.length === 1 && esPin(elementos[0])) return elementos[0];
   return elementos.length ? null : m.target;
 }
+
+const esPin = (el) => !!el.classList?.contains('pin-btn');
+/** Lo que mide un pin, como poco (px del panel): cuando ya no está, no se le puede preguntar. */
+const PIN_PX = 14;
 
 /** El rectángulo que cubre a todos esos. */
 function elQueCubre(lista) {
@@ -373,9 +378,19 @@ export function crearInstantaneas({
     if (!(k > 0 && Number.isFinite(k))) return null;
     const lista = [];
     for (const el of cambiado.keys()) {
+      const pin = esPin(el);
+      if (pin && !p.contains(el)) {
+        // Un pin quitado ya no es un elemento (largeMatrix.js): queda su sitio en la capa
+        const capa = p.querySelector('.matrix-pines')?.getBoundingClientRect();
+        const [x, y] = [parseFloat(el.style.left), parseFloat(el.style.top)];
+        if (!capa || !Number.isFinite(x + y)) return null;
+        lista.push({ x: (capa.left - de.left) * k + x - MARGEN_PX, y: (capa.top - de.top) * k + y - MARGEN_PX, ancho: PIN_PX + 2 * MARGEN_PX, alto: PIN_PX + 2 * MARGEN_PX });
+        continue;
+      }
       if (!p.contains(el)) return null;
-      // Y lo que lo contiene: lo que se mueve (una palanca, un cursor) deja un hueco donde estaba
-      const cajas = (el.parentElement === p ? [el] : [el, el.parentElement]).map(q => q.getBoundingClientRect())
+      // Y lo que lo contiene: lo que se mueve (una palanca, un cursor) deja un hueco donde estaba.
+      // Un pin no se mueve, y lo que lo contiene es la matriz entera
+      const cajas = (pin || el.parentElement === p ? [el] : [el, el.parentElement]).map(q => q.getBoundingClientRect())
         .filter(c => c.width || c.height)
         .map(c => ({ x: (c.left - de.left) * k, y: (c.top - de.top) * k, ancho: (c.right - c.left) * k, alto: (c.bottom - c.top) * k }));
       if (!cajas.length) continue;

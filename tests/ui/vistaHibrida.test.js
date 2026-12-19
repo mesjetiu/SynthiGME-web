@@ -519,6 +519,29 @@ describe('Vista híbrida', () => {
       assert.deepEqual(suyo().filter(q => /^trozo/.test(q)), ['trozo panel-3 94,44,42,32']);
     });
 
+    it('un pin de matriz, lo suyo y no la matriz entera; y también si se quita del todo', async () => {
+      const capa = p.appendChild(document.createElement('div'));
+      capa.className = 'matrix-pines';
+      await puesta();
+      medir(capa, 100, 100, 1400);
+      antes = gordo.length;
+      const pin = document.createElement('button');
+      pin.className = 'pin-btn active pin-white';
+      pin.style.left = '60px';
+      pin.style.top = '30px';
+      medir(pin, 220, 160, 22);
+      capa.append(pin);
+      capa.setAttribute('tabindex', '-1');
+      await puesta();
+      assert.deepEqual(suyo(), ['trozo panel-3 104,74,23,23', 'poner panel-3 208,148'], 'puesto');
+      antes = gordo.length;
+      // Al quitarlo, la matriz tira el elemento (largeMatrix.js)
+      pin.className = 'pin-btn';
+      pin.remove();
+      await puesta();
+      assert.deepEqual(suyo().filter(q => /^trozo|^foto/.test(q)), ['trozo panel-3 104,74,26,26'], 'quitado: donde estaba');
+    });
+
     it('si no se sabe dónde ha sido, o es medio panel, o está en perspectiva: la foto entera', async () => {
       otro.appendChild(document.createElement('i')).remove();
       await puesta();
@@ -633,6 +656,58 @@ describe('Vista híbrida', () => {
       cabeceras.setCabecerasFijas(false);
       await mover({ ...ampliada(), y: ampliada().y - 30 });
       assert.deepEqual(trozos('panel-5'), []);
+    });
+
+    it('ponerlas no ensucia la matriz: el arrastre siguiente la lleva en su textura', async () => {
+      const boton = document.createElement('button');
+      boton.className = 'matriz-cabeceras__boton';
+      const host = document.createElement('div');
+      host.className = 'matriz-cabeceras';
+      host.append(boton);
+      const dentro = document.createElement('div');
+      document.getElementById('panel-5').append(dentro);
+      dentro.append(host);
+      await hasta(() => fotografiado.get('panel-5')?.querySelector('.matriz-cabeceras__boton'), 'la foto con el botón');
+      await quieta();
+      await mover(ampliada());
+      await quieta();
+      await hasta(() => vivos().includes('panel-5'), 'de cerca, viva');
+      boton.setAttribute('aria-pressed', 'true');
+      cabeceras.setCabecerasFijas(true);
+      await espera(20);
+      puntero('pointerdown');
+      await mover({ ...ampliada(), y: ampliada().y - 20 });
+      assert.ok(con('en-pausa').includes('panel-5'));
+      assert.deepEqual(hibrida.vivosEnMarcha(), []);
+    });
+
+    it('con un pin recién puesto, al arrastrar va vivo solo su trozo: entera se repintaría en cada fotograma', async () => {
+      const panel = document.getElementById('panel-5');
+      const mando = panel.querySelector('.mando');
+      for (const k of ['offsetWidth', 'offsetHeight']) Object.defineProperty(panel, k, { value: 760, configurable: true });
+      const medir = (el, x, y, lado) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + lado, bottom: y + lado, width: lado, height: lado }); };
+      medir(panel, 0, 0, 760);
+      medir(mando, 100, 200, 20);
+      const arrastre = async () => {
+        await mover(ampliada());
+        await quieta();
+        await hasta(() => vivos().includes('panel-5'), 'de cerca, viva');
+        mando.setAttribute('data-valor', String(Math.random()));
+        await espera(5);
+        puntero('pointerdown');
+        hibrida.pintada({ ...ampliada(), y: ampliada().y - 5 });
+        const r = [panel.style.clipPath, hibrida.vivosEnMarcha()];
+        puntero('pointerup');
+        await quieta();
+        return r;
+      };
+      const [sin, enterosSin] = await arrastre();
+      assert.deepEqual([sin, enterosSin], ['', ['panel-5']], 'sin cabeceras, entera: ya está pintada');
+      cabeceras.setCabecerasFijas(true);
+      const [recorte, enteros] = await arrastre();
+      assert.match(recorte, /^inset/);
+      assert.deepEqual(enteros, []);
+      assert.equal(panel.style.clipPath, '', 'y al parar, entera');
     });
 
     it('en perspectiva, no: ahí se ve el panel entero', async () => {

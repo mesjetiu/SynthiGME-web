@@ -34,6 +34,7 @@ await ctx.addInitScript(() => {
   localStorage.setItem('synthigme-telemetry-enabled', 'false');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
+  localStorage.setItem('synthigme-cabeceras-fijas', 'true');
   // Lo que va a la tarjeta, apuntado en lienzos 2D: de la textura no se puede leer sin estorbar
   const P = WebGL2RenderingContext.prototype;
   let atada = null;
@@ -69,14 +70,15 @@ const dedos = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchP
 let mal = 0;
 const decir = (bien, que) => { if (!bien) mal++; console.log(`${bien ? 'BIEN' : 'MAL '}  ${que}`); };
 
-for (const panel of ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-output']) {
+for (const panel of ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output']) {
   await page.evaluate((p) => window.__synthAnimateToPanel(p, 200), panel);
   await espera(900);
   await parada();
   await espera(2500);
   await parada();
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: FRENO });
-  const candidatos = await page.evaluate((id) => [...document.querySelectorAll(`#${id} .knob:has(> .knob-inner)`)]
+  const matriz = panel === 'panel-5' || panel === 'panel-6';
+  const candidatos = matriz ? [] : await page.evaluate((id) => [...document.querySelectorAll(`#${id} .knob:has(> .knob-inner)`)]
     .map(e => ({ e, r: e.getBoundingClientRect() })).map(({ e, r }) => ({ e, x: r.left + r.width / 2, y: r.top + r.height / 2 }))
     .filter(q => q.y > 60 && q.y < 250 && q.x > 60 && q.x < 700 && q.e.contains(document.elementFromPoint(q.x, q.y))).map(({ x, y }) => ({ x, y })), panel);
   const elegidos = [0, 0.4, 0.8].map(k => candidatos[Math.floor(k * candidatos.length)]).filter((c, i, l) => c && l.indexOf(c) === i);
@@ -87,18 +89,40 @@ for (const panel of ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-output']
       return { x: r.left + r.width / 2, y: r.bottom - r.height * (0.06 + 0.88 * (e.value - e.min) / (e.max - e.min)) };
     })[3]));
   }
+  // En una matriz, dos pines: el segundo se pone y se quita
+  if (matriz) {
+    for (let i = 0; i < 14 && elegidos.length < 2; i++) {
+      const q = { x: 300 + 17 * i, y: 130 + 9 * i };
+      const toque = async () => { await dedos('touchStart', [q]); await espera(60); await dedos('touchEnd', []); await espera(700); };
+      const hay = () => page.evaluate((id) => document.querySelectorAll(`#${id} .pin-btn.active`).length, panel);
+      // No en todos los puntos se puede poner un pin: elegirlo, ponerlo y quitarlo
+      const n = await hay();
+      await toque(); await toque();
+      if (await hay() === n) continue;
+      await toque();
+      elegidos.push(q);
+    }
+    await parada();
+    if (elegidos[1]) elegidos.push(elegidos[1]);
+  }
   if (!elegidos.length) { decir(false, `${panel}: ninguna perilla a la vista`); continue; }
   const antes = await page.evaluate(() => [window.__enteras, window.__trozos || 0]);
   const tardan = [];
   for (const p of elegidos) {
-    await dedos('touchStart', [p]); await espera(60); await dedos('touchEnd', []); await espera(350);
+    // El primer toque enciende el mando o elige el pin; el del pin ya elegido lo pondría
+    const yaElegido = matriz && await page.evaluate(({ x, y }) => {
+      const r = document.querySelector('.pin-btn.is-tooltip-target')?.getBoundingClientRect();
+      return !!r && Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y) < r.width;
+    }, p);
+    if (!yaElegido) { await dedos('touchStart', [p]); await espera(60); await dedos('touchEnd', []); await espera(matriz ? 700 : 350); }
     await dedos('touchStart', [p]);
-    for (let i = 1; i <= 12; i++) { await dedos('touchMove', [{ x: p.x, y: p.y + (p.y > 150 ? -3 : 3) * i }]); await espera(16); }
+    if (!matriz) for (let i = 1; i <= 12; i++) { await dedos('touchMove', [{ x: p.x, y: p.y + (p.y > 150 ? -3 : 3) * i }]); await espera(16); }
     await page.evaluate(() => {
       window.__tarda = new Promise((listo) => window.addEventListener('pointerup', () => {
         const t = performance.now();
-        const sucia = window.__synthVistaHibrida.estado().alDia < 7;
-        (function mirar() { if (window.__synthVistaHibrida.estado().alDia === 7) listo({ ms: performance.now() - t, sucia }); else setTimeout(mirar, 5); })();
+        // El pin se pone con el click, después del pointerup
+        let sucia = false;
+        (function mirar() { const s = window.__synthVistaHibrida.estado().alDia < 7; sucia ||= s; if (!s && (sucia || performance.now() - t > 1500)) listo({ ms: performance.now() - t, sucia }); else setTimeout(mirar, 5); })();
       }, { once: true }));
     });
     await dedos('touchEnd', []);
@@ -119,7 +143,8 @@ for (const panel of ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-output']
     const { crearFotografo } = await import('/assets/js/utils/instantaneaPanel.js');
     const tex = window.__ultima;
     // Lo mismo que limpia la vista: lo que se enciende un momento
-    const limpiar = (c) => { for (const e of c.querySelectorAll('.is-tooltip-active, .is-tooltip-target, .brillo-aparte, .glow-flash, .signal-flow-active')) e.classList.remove('is-tooltip-active', 'is-tooltip-target', 'brillo-aparte', 'glow-flash'); };
+    const { cabecerasEnSuSitio } = await import('/assets/js/ui/cabecerasMatriz.js');
+    const limpiar = (c) => { cabecerasEnSuSitio(c); for (const e of c.querySelectorAll('.is-tooltip-active, .is-tooltip-target, .brillo-aparte, .glow-flash, .signal-flow-active')) e.classList.remove('is-tooltip-active', 'is-tooltip-target', 'brillo-aparte', 'glow-flash'); };
     const f = await crearFotografo().fotografiar(document.getElementById(id), 2, { paraTextura: true, limpiar, esperar: () => {} });
     const [a, b] = [tex, f].map(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data);
     let n = 0; let gordos = 0;

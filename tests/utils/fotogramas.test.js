@@ -202,6 +202,12 @@ describe('Contador: lo que tarda la vista en salir detrás del dedo', () => {
     assert.equal(s.recoger(), null);
   });
 
+  it('los paneles que fueron vivos en el gesto', () => {
+    assert.equal(app.lineaDeVivosEnMarcha({ vivos: ['panel-5'] }), 'en marcha, en vivo: panel-5');
+    assert.equal(app.lineaDeVivosEnMarcha({ vivos: [] }), '');
+    assert.equal(app.lineaDeVivosEnMarcha({}), '');
+  });
+
   it('lo vivo al parar y, tras un zoom, en cuántas tandas', () => {
     assert.equal(app.lineaDeLoVivo({ paneles: 1, ms: 17.2 }), 'al parar: 1 panel vivo en 17 ms');
     assert.equal(app.lineaDeLoVivo({ paneles: 2, ms: 900, tandas: 5, mayor: 66.6 }),

@@ -21,7 +21,10 @@ export function initSala(app, opciones) {
   });
   sala.alCambiar(() => {
     document.dispatchEvent(new CustomEvent('sala:estado', {
-      detail: { estado: sala.estado, sala: sala.nombre, n: sala.aparatos().length + 1, aviso: sala.aviso }
+      detail: {
+        estado: sala.estado, sala: sala.nombre, n: sala.aparatos().length + 1, aviso: sala.aviso,
+        maestro: sala.maestro()?.soy ?? false
+      }
     }));
     if (sala.aviso && sala.aviso !== avisado && !dialogo?.abierto) {
       showToast(t(`sala.warn.${sala.aviso}`), { level: 'warning', duration: 7000 });

@@ -648,6 +648,7 @@ export default {
   "keyboard.touchMode.legato": "Legato",
   "quickbar.sala": "Salle - Jouer ensemble sur plusieurs appareils",
   "quickbar.salaIn": "Salle {sala} : {n} appareils",
+  "quickbar.salaMaster": "Salle {sala} : {n} appareils. Le maître est celui-ci",
   "sala.title": "Jouer ensemble",
   "sala.titleIn": "Salle {sala}",
   "sala.explain": "Saisissez le même nom de salle sur tous les appareils, sur le même Wi-Fi. Le premier entré apporte son Synthi ; les autres le reçoivent.",

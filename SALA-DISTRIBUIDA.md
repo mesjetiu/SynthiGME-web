@@ -312,6 +312,8 @@ varios lleguen por su cuenta a lo mismo.
 - **Siempre hay uno, a la vista** en el diálogo de la sala. Quién suena no lo sabe
   nadie más que quien escucha, así que no se adivina: de entrada es el primero, y
   cualquiera puede hacerse máster en cualquier momento, sin permiso.
+- **Sin abrir el diálogo**: en el aparato que lo es, el botón de la sala lleva una
+  estrella.
 - **El candado** impide que otro lo coja. Es contra descuidos: quien toca es un
   grupo. Solo lo pone y lo quita el máster.
 - **Si se va o se cae**, con candado o sin él, pasa al más antiguo, sin candado. Si

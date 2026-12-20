@@ -648,6 +648,7 @@ export default {
   "keyboard.touchMode.legato": "Legato",
   "quickbar.sala": "Místnost - Hrát společně z více zařízení",
   "quickbar.salaIn": "Místnost {sala}: zařízení {n}",
+  "quickbar.salaMaster": "Místnost {sala}: zařízení {n}. Hlavní je toto",
   "sala.title": "Hrát společně",
   "sala.titleIn": "Místnost {sala}",
   "sala.explain": "Na všech zařízeních ve stejné Wi-Fi napište stejný název místnosti. První zařízení přinese svůj Synthi, ostatní ho převezmou.",

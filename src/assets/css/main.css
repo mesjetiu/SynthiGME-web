@@ -6692,7 +6692,26 @@ body.render-performance .panel-inline-bg {
   text-align: center;
 }
 
-.quickbar-sala-cuenta[hidden] {
+.quickbar-sala-maestro {
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.quickbar-sala-maestro::before {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  background: #ffd54a;
+  clip-path: polygon(50% 0, 62% 35%, 98% 35%, 69% 57%, 79% 91%, 50% 70%, 21% 91%, 31% 57%, 2% 35%, 38% 35%);
+}
+
+.quickbar-sala-cuenta[hidden],
+.quickbar-sala-maestro[hidden] {
   display: none;
 }
 

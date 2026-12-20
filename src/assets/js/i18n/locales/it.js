@@ -648,6 +648,7 @@ export default {
   "keyboard.touchMode.legato": "Legato",
   "quickbar.sala": "Sala - Suonare insieme da più dispositivi",
   "quickbar.salaIn": "Sala {sala}: {n} dispositivi",
+  "quickbar.salaMaster": "Sala {sala}: {n} dispositivi. Il master è questo",
   "sala.title": "Suonare insieme",
   "sala.titleIn": "Sala {sala}",
   "sala.explain": "Scrivi lo stesso nome di sala su tutti i dispositivi, sulla stessa Wi-Fi. Il primo che entra porta il suo Synthi; gli altri lo ricevono.",

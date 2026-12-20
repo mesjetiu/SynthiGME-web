@@ -310,7 +310,10 @@ await paso('el máster está a la vista en los dos: el primero', async () => {
   });
   return (await maestro(b)).boton;
 });
-await paso('con candado el otro no puede; sin él, sí, y vuelve', async () => {
+const estrella = (p) => p.page.evaluate(() => !document.querySelector('.quickbar-sala-maestro').hidden);
+const soloLaEstrellaDe = async (p, otro) => hasta(async () => assert.deepEqual([await estrella(p), await estrella(otro)], [true, false]));
+await paso('con candado el otro no puede; sin él, sí, y vuelve; la estrella de la barra va con él', async () => {
+  await soloLaEstrellaDe(a, b);
   await pulsarMaestro(a);
   const ms = await hasta(async () => assert.equal((await maestro(b)).puede, false));
   await pulsarMaestro(b);
@@ -319,6 +322,7 @@ await paso('con candado el otro no puede; sin él, sí, y vuelve', async () => {
   await hasta(async () => assert.equal((await maestro(b)).puede, true));
   await pulsarMaestro(b);
   const cambio = await hasta(async () => assert.match((await maestro(a)).lista.join('|'), /^Dos/));
+  await soloLaEstrellaDe(b, a);
   await pulsarMaestro(a);
   await hasta(async () => assert.match((await maestro(b)).lista.join('|'), /^Uno/));
   return `candado en ${ms} ms, cambio en ${cambio} ms`;

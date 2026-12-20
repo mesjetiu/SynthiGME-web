@@ -643,7 +643,7 @@ export function setupMobileQuickActionsBar() {
     updateOscButton(e.detail?.enabled ?? false);
   });
 
-  // Botón de la sala: cuántos aparatos tocan este Synthi (lo lleva ui/salaControl.js)
+  // Botón de la sala: cuántos aparatos tocan este Synthi, y si el máster es este (lo lleva ui/salaControl.js)
   const btnSala = document.createElement('button');
   btnSala.type = 'button';
   btnSala.className = 'mobile-quickbar__btn';
@@ -652,6 +652,9 @@ export function setupMobileQuickActionsBar() {
   const salaCuenta = document.createElement('span');
   salaCuenta.className = 'quickbar-sala-cuenta';
   btnSala.appendChild(salaCuenta);
+  const salaMaestro = document.createElement('span');
+  salaMaestro.className = 'quickbar-sala-maestro';
+  btnSala.appendChild(salaMaestro);
   let salaActual = { estado: 'fuera' };
 
   function updateSalaButton(detalle = salaActual) {
@@ -659,7 +662,9 @@ export function setupMobileQuickActionsBar() {
     const dentro = detalle.estado !== 'fuera';
     salaCuenta.textContent = dentro ? String(detalle.n) : '';
     salaCuenta.hidden = !dentro;
-    setButtonTooltip(btnSala, dentro ? t('quickbar.salaIn', { sala: detalle.sala, n: detalle.n }) : t('quickbar.sala'));
+    salaMaestro.hidden = !(dentro && detalle.maestro);
+    setButtonTooltip(btnSala, !dentro ? t('quickbar.sala')
+      : t(detalle.maestro ? 'quickbar.salaMaster' : 'quickbar.salaIn', { sala: detalle.sala, n: detalle.n }));
     btnSala.setAttribute('aria-pressed', String(dentro));
     btnSala.classList.toggle('is-sala-activa', dentro);
     btnSala.classList.toggle('is-sala-aviso', !!detalle.aviso);

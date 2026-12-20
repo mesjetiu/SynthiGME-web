@@ -648,6 +648,7 @@ export default {
   "keyboard.touchMode.legato": "Legato",
   "quickbar.sala": "Raum - Mit mehreren Geräten zusammen spielen",
   "quickbar.salaIn": "Raum {sala}: {n} Geräte",
+  "quickbar.salaMaster": "Raum {sala}: {n} Geräte. Dieses ist der Master",
   "sala.title": "Zusammen spielen",
   "sala.titleIn": "Raum {sala}",
   "sala.explain": "Gib auf allen Geräten im selben WLAN denselben Raumnamen ein. Das erste bringt seinen Synthi mit, die anderen übernehmen ihn.",

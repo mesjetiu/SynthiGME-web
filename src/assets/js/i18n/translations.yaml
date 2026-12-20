@@ -5917,6 +5917,15 @@ quickbar.salaIn:
   pt: "Sala {sala}: {n} dispositivos"
   cs: "Místnost {sala}: zařízení {n}"
 
+quickbar.salaMaster:
+  en: "Room {sala}: {n} devices. This one is the master"
+  es: "Sala {sala}: {n} aparatos. El máster es este"
+  fr: "Salle {sala} : {n} appareils. Le maître est celui-ci"
+  de: "Raum {sala}: {n} Geräte. Dieses ist der Master"
+  it: "Sala {sala}: {n} dispositivi. Il master è questo"
+  pt: "Sala {sala}: {n} dispositivos. O mestre é este"
+  cs: "Místnost {sala}: zařízení {n}. Hlavní je toto"
+
 sala.title:
   en: Play together
   es: Tocar juntos

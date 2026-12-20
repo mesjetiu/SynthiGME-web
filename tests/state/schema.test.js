@@ -99,7 +99,7 @@ describe('PARAM_DESCRIPTORS', () => {
   it('tiene descriptores para oscilloscope', () => {
     assert.ok(PARAM_DESCRIPTORS.oscilloscope);
     assert.ok(PARAM_DESCRIPTORS.oscilloscope.mode);
-    assert.equal(PARAM_DESCRIPTORS.oscilloscope.mode.type, 'enum');
+    assert.deepEqual(PARAM_DESCRIPTORS.oscilloscope.mode.range, [0, 4]);
   });
 
 });

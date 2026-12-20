@@ -7,7 +7,8 @@
 > `SynthiGME-investigacion`, donde están también las fotos del aparato de frente
 > (`fotos/gould_os300/`).
 >
-> **Estado: investigado y diseñado; sin implementar.**
+> **Estado: hecho el 20-dic-2026**, como dice «Diseño». Lo que quedó fuera, al
+> final.
 
 Valores: **(M)** lo dice el manual, **(C)** calculado con el esquema y sus
 valores, **(E)** estimado.
@@ -142,20 +143,24 @@ deslizante, cursor estriado que corre por una ranura con un testigo blanco.
   2 ms/cm, VAR en CAL, disparo por CH2, DC, +, Bright Line ON, ×1, entradas en DC,
   LEVEL y FOCUS al centro.
 
-## Por dónde seguir
+## Lo que no está
 
-1. Config, worklet, módulo y pantalla, con sus tests.
-2. Mandos: `createKnob` con un SVG propio (el centro de color no hace falta: la tapa
-   va en el dibujo); botón y deslizante nuevos, al modo de `ui/rotarySwitch.js`.
-   `data-knob` y `data-switch-name` bastan para el menú contextual. Quitar los
-   pintados del generador y regenerar `panel2_bg.svg`.
-3. Integración, con el frecuencímetro (commit cc095b5b) de modelo: serializar,
-   reinicio (módulo, control y total), `midiLearnManager`, OSC (`OSC.md` §16 y
-   `oscAddressMap`), dormancia, `state/schema.js`, conductancias en los dos
-   `panelRouting` y en los dos `onPinColorChange` de `panelAssembler.js`. Hoy
-   `app._panel2Data` expone `timeKnob`, `ampKnob`, `levelKnob` y `modeToggle`: lo
-   usan app, moduleManager, stateSerializer y midiLearnManager.
-4. En la vista general los paneles son instantáneas y un `canvas` clonado sale
-   vacío: mirar qué se ve ahí.
-5. Afinar a vista las páginas usadas del manual (PDF 6-16, 24-31) en el repo
-   privado.
+- **Dibujados, sin función**: Trace Rotate y los dos Bal (ajustes de
+  destornillador), los BNC, Ext Trig y el borne Cal 1V. Con los botones CH1 y CH2
+  metidos el disparo espera a Ext Trig, donde no hay nada enchufado.
+- **Estimado (E)**, por afinar si algún día se tiene el aparato delante: el
+  recorrido de ◄►, los detalles del separador de TV, la persistencia y el
+  desenfoque.
+- **Enclavamiento de los botones**: el manual no dice que unos suelten a otros; en
+  la web son independientes.
+- **De qué columna a qué canal** (Y1 → CH2, Y2 [X] → CH1) lo dicen los rótulos, no
+  un plano. Se cruza en `inputs`, en `oscilloscope.config.js`.
+- **De lejos, el haz no se mueve**: la vista general enseña una foto del panel.
+
+## Comprobado en el navegador (20-dic)
+
+Con osciladores del panel 3 y pines grises: un seno de 261 Hz, 1,9 cm de período a
+2 ms/cm y 3,7 V de pico (4 V menos lo que se lleva el divisor de 100k contra 1 MΩ);
+la cuadrada con su caída en AC a pocos hercios; disparo por bajada con nivel; X-Y;
+×10. El worklet gasta entre el 0,3 y el 2,5 % de un núcleo; lo peor,
+Dual alternado a 0,2 ms/cm.

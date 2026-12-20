@@ -1422,7 +1422,9 @@ h1 {
 .glow-disabled .knob.glow-flash,
 .glow-disabled .output-channel__slider-wrap.is-tooltip-active .output-channel__slider-shell,
 .glow-disabled .output-channel__slider-wrap.glow-flash .output-channel__slider-shell,
-.glow-disabled .output-channel__switch.glow-flash {
+.glow-disabled .output-channel__switch.glow-flash,
+.glow-disabled .gould-button.glow-flash,
+.glow-disabled .gould-slider.glow-flash {
   animation: none;
 }
 .glow-disabled .synth-toggle.glow-flash .synth-toggle__track {
@@ -1609,19 +1611,6 @@ h1 {
   background: rgba(255, 152, 0, 0.95);
   color: #fff;
   border-color: rgba(255, 152, 0, 0.6);
-}
-
-/* Osciloscopio: layout de knobs */
-.oscilloscope-knobs {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.oscilloscope-knobs .knob-wrapper {
-  min-width: auto;
-  flex: none;
 }
 
 .matrix-container {
@@ -3554,10 +3543,6 @@ body.render-performance .panel-inline-bg {
   display: none;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   OSCILLOSCOPE MODULE — Estilos específicos del osciloscopio
-   ═══════════════════════════════════════════════════════════════════════════ */
-
 /* ─── Panel 2: ocultar textos y valores (ya están en la imagen de fondo) ─── */
 /* Para restaurar los textos, descomentar este bloque */
 .panel2-layout .synth-module__header,
@@ -3568,24 +3553,134 @@ body.render-performance .panel-inline-bg {
   display: none;
 }
 
-/* Mostrar labels de knobs del osciloscopio (no están en la imagen de fondo) */
-.panel2-layout .synth-module--oscilloscope .knob-label {
+/* ═══════════════════════════════════════════════════════════════════════════
+   OSCILOSCOPIO GOULD OS300 (panel 2)
+   Colores de las fotos del aparato; la serigrafía la pone el fondo del panel.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* El tubo (ui/oscilloscopeDisplay.js): la retícula va en el fondo */
+.gould-screen {
   display: block;
+  pointer-events: none;
+  border-radius: 2.5px;
 }
 
-.synth-module--oscilloscope {
-  width: 100%;
-  height: 100%;
+.gould-led {
+  box-sizing: border-box;
+  background: #4a1219;
+  border: 0.6px solid #2a1a10;
+}
+.gould-led.is-on {
+  background: radial-gradient(circle at 50% 45%, #ff6a5c, #d21f2c 75%);
+  box-shadow: 0 0 3px rgba(255, 60, 50, 0.6);
 }
 
-.synth-module--oscilloscope .synth-module__content {
-  padding: 10px;
+/* Perillas: gira el dibujo (assets/knobs/gould-*.svg) y no el brillo de la
+   tapa, que es el .knob-center de siempre */
+.gould-knob .knob {
+  box-shadow: 0.6px 1.4px 2.2px rgba(0, 0, 0, 0.55);
+}
+.gould-knob .knob-center {
+  width: 68%;
+  height: 68%;
+  background: radial-gradient(circle at 36% 28%,
+    rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 32%, rgba(0, 0, 0, 0.12) 85%);
+  box-shadow: none;
+}
+.gould-knob .knob-center::after {
+  display: none;
+}
+.gould-knob--mode .knob-center { width: 64%; height: 64%; }
+.gould-knob--range .knob-center { width: 70%; height: 70%; }
+
+/* Se acierta con el dedo algo más allá del mando; en los selectores, hasta las
+   cifras de la escala: se elige tocándolas */
+.gould-knob .knob::before,
+.gould-button::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+}
+.gould-knob--mode .knob::before { inset: -3px -8px 0; }
+.gould-knob--range .knob::before { inset: -8.5px; }
+
+/* Botones: fuera sobresalen y se les ve el canto; dentro, hundidos y en sombra */
+.gould-button {
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 0.8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  background: linear-gradient(#b5aaa1, #9c9088);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.45),
+    0 2px 0 #6f625a,
+    0 2.8px 1.4px rgba(0, 0, 0, 0.75);
+  transform: translateY(-1px);
+}
+.gould-button::before {
+  inset: -5px -3.5px;
+  border-radius: 0;
+}
+.gould-button.is-in {
+  background: linear-gradient(#7d7169, #8b7f77);
+  box-shadow:
+    inset 0 1.6px 1.6px rgba(0, 0, 0, 0.6),
+    inset 0.6px 0 0.8px rgba(0, 0, 0, 0.4);
+  transform: none;
 }
 
-.oscilloscope-display {
-  background: #0a0a0a;
-  border-radius: 4px;
-  overflow: hidden;
+/* Deslizante: la ranura, el testigo blanco y el cursor estriado */
+.gould-slider {
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  background: #100c0a;
+  box-shadow: inset 0 1px 1.5px #000;
+}
+.gould-slider::before {
+  content: "";
+  position: absolute;
+  inset: -6px -5px;
+}
+.gould-slider__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 33.4%;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, #8d7866 0 0.9px, #54443a 0.9px 1.8px);
+  box-shadow: 0 0 0 0.4px #3a2e26;
+  transition: transform 80ms linear;
+}
+/* El testigo asoma al lado del cursor */
+.gould-slider__cursor::after {
+  content: "";
+  position: absolute;
+  top: 0.6px;
+  bottom: 0.6px;
+  right: 100%;
+  width: 80%;
+  background: #e6e2da;
+}
+.gould-slider[data-value="1"] .gould-slider__cursor { transform: translateX(100%); }
+.gould-slider[data-value="2"] .gould-slider__cursor { transform: translateX(200%); }
+.gould-slider[data-value="0"] .gould-slider__cursor::after { right: auto; left: 100%; }
+
+.gould-button:focus-visible,
+.gould-slider:focus-visible {
+  outline: 1px solid #ffd780;
+  outline-offset: 1px;
+}
+.gould-button.glow-flash,
+.gould-slider.glow-flash {
+  animation: switch-glow-flash var(--glow-duration, 500ms) ease-out;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

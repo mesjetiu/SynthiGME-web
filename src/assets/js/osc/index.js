@@ -75,3 +75,4 @@ export { treatmentOSCSync } from './oscTreatmentSync.js';
 
 // Sincronización del frecuencímetro (panel 2)
 export { frequencyMeterOSCSync } from './oscFrequencyMeterSync.js';
+export { oscilloscopeOSCSync } from './oscOscilloscopeSync.js';

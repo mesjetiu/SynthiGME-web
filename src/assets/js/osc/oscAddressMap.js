@@ -11,6 +11,8 @@
  * @see /OSC.md - Documentación completa del protocolo
  */
 
+import { oscilloscopeControls } from '../modules/oscilloscopeModel.js';
+
 /**
  * Convierte una dirección OSC a identificador de control interno
  * 
@@ -277,14 +279,14 @@ export const MODULE_PARAMETERS = {
     }
   },
 
-  // Osciloscopio (único)
+  // Osciloscopio (único): una dirección por mando del Gould OS300
   oscilloscope: {
     indexed: false,
-    parameters: {
-      sensCH1: { type: 'float', min: 0, max: 10 },
-      sensCH2: { type: 'float', min: 0, max: 10 },
-      mode: { type: 'float', min: 0, max: 10 }
-    }
+    parameters: Object.fromEntries(
+      Object.entries(oscilloscopeControls).map(([key, { min, max, stepped }]) => [key, {
+        type: stepped ? 'int' : 'float', min, max
+      }])
+    )
   },
 
   // Teclados (2 instancias)

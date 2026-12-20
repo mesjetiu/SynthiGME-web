@@ -16,6 +16,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import panel2Blueprint from '../../src/assets/js/panelBlueprints/panel2.blueprint.js';
+import { oscilloscopeConfig } from '../../src/assets/js/configs/index.js';
 import { isBox, PANEL_SIZE } from '../../src/assets/js/utils/panelBox.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -91,26 +92,37 @@ describe('Panel 2 Blueprint - Layout en cajas absolutas', () => {
   describe('Oscilloscope (dentro de su caja)', () => {
     const osc = layout.oscilloscope;
 
-    it('tiene frame con borderRadius y padding', () => {
-      assert.ok(osc.frame, 'debe tener frame');
-      assert.strictEqual(typeof osc.frame.borderRadius, 'number');
-      assert.ok(osc.frame.padding, 'frame debe tener padding');
-      assert.strictEqual(typeof osc.frame.padding.top, 'number');
-      assert.strictEqual(typeof osc.frame.padding.right, 'number');
-      assert.strictEqual(typeof osc.frame.padding.bottom, 'number');
-      assert.strictEqual(typeof osc.frame.padding.left, 'number');
+    it('la retícula, de 10 × 8 cm, cabe en el cristal', () => {
+      const { w, h, centerX, centerY, pxPerCm } = osc.screen;
+      assert.ok(centerX - 5 * pxPerCm >= 0 && centerX + 5 * pxPerCm <= w);
+      assert.ok(centerY - 4 * pxPerCm >= 0 && centerY + 4 * pxPerCm <= h);
     });
 
-    it('tiene display con size (width y height) y offset', () => {
-      assert.ok(osc.display, 'debe tener display');
-      assert.ok(osc.display.size, 'display debe tener size');
-      assert.strictEqual(typeof osc.display.size.width, 'number');
-      assert.ok(osc.display.size.width > 0, 'display width debe ser positivo');
-      assert.strictEqual(typeof osc.display.size.height, 'number');
-      assert.ok(osc.display.size.height > 0, 'display height debe ser positivo');
-      assert.ok(osc.display.offset, 'display debe tener offset');
-      assert.strictEqual(typeof osc.display.offset.x, 'number');
-      assert.strictEqual(typeof osc.display.offset.y, 'number');
+    it('ningún mando pisa a otro ni al cristal, ni se sale de la caja', () => {
+      const square = (size) => ([key, { x, y }]) => ({ key, x: x - size / 2, y: y - size / 2, w: size, h: size });
+      const boxes = [
+        { key: 'screen', ...osc.screen },
+        ...Object.entries(osc.knobs).map(square(osc.knobSize)),
+        ...Object.entries(osc.selectors).map(([key, s]) => square(s.size)([key, s])),
+        ...Object.entries(osc.buttons).map(square(osc.buttonSize)),
+        ...Object.entries(osc.sliders).map(([key, b]) => ({ key, ...b }))
+      ];
+      boxes.forEach((a, i) => {
+        assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= osc.box.w && a.y + a.h <= osc.box.h, a.key);
+        for (const b of boxes.slice(i + 1)) {
+          const apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+          assert.ok(apart, `${a.key} pisa ${b.key}`);
+        }
+      });
+    });
+
+    it('los selectores paran en las cifras de su escala: 30° los voltios y el modo, 15° el tiempo', () => {
+      const { modes, voltsPerCm, secondsPerCm } = oscilloscopeConfig;
+      const step = (s, positions) => (s.maxAngle - s.minAngle) / (positions.length - 1);
+      assert.equal(step(osc.selectors.mode, modes), 30);
+      assert.equal(step(osc.selectors.voltsCh1, voltsPerCm), 30);
+      assert.equal(step(osc.selectors.voltsCh2, voltsPerCm), 30);
+      assert.equal(step(osc.selectors.timebase, secondsPerCm), 15);
     });
   });
 

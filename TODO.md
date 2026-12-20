@@ -184,9 +184,6 @@ debido a la saturación en los amplificadores de suma (I/C 6 e I/C 7).
 **Dependencias:** Requiere que `hybridClipping` esté integrado en el grafo de audio.
 
 
-## Osciloscopio:
-
-
 ## UI:
 
 ### Auditoría de rendimiento UI (marzo 2026)

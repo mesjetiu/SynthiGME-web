@@ -194,6 +194,8 @@ const PIP_PREVIEW_SNAPSHOT_SELECTORS = [
   '.knob-wrapper',
   '.synth-toggle',
   '.rotary-switch',
+  '.gould-button',
+  '.gould-slider',
   '.output-channel__slider-wrap',
   '.output-channel__switch-wrap'
 ].join(', ');

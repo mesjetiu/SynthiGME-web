@@ -34,7 +34,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //
 // De arriba a abajo:
-//   - Oscilloscope (módulo más grande, funcional)
+//   - Oscilloscope (Gould OS300, el módulo más grande)
 //   - Frequency Meter (placeholder: FUNCTION y RANGE sin audio aún)
 //   - Octave Filter Bank (placeholder, sin audio aún)
 //   - Input Amplifier Level (funcional, 8 canales de entrada)
@@ -67,29 +67,49 @@ export default {
   //
 
   layout: {
-    // ── Sección del osciloscopio (módulo funcional, el más grande) ──────
+    // ── Osciloscopio Gould OS300 ────────────────────────────────────────
+    // Centros en px desde la esquina de la caja; la serigrafía que les
+    // corresponde la pone design/panels/Panel2/generar_panel2.py. Los
+    // ángulos de los selectores (0° arriba, sumando 360) son los de sus
+    // escalas: VOLTS/CM, doce a 30°; TIME/CM, dieciocho a 15°.
     oscilloscope: {
       box: { x: 120, y: 32, w: 527, h: 225 },
-
-      // Configuración visual del marco
-      // frame.padding: espacio INTERNO entre el borde del marco y su contenido
-      frame: {
-        borderRadius: 6,
-        padding: { top: 8, right: 10, bottom: 8, left: 10 }
+      // El cristal y, dentro de él, el centro de la retícula (10 × 8 cm)
+      screen: { x: 40, y: 29, w: 178, h: 142, centerX: 91, centerY: 70.8, pxPerCm: 17.1 },
+      led: { x: 252, y: 70.3, w: 10.3, h: 10.2 },
+      knobSize: 18.6,
+      knobs: {
+        intensity: { x: 74.5, y: 204.6 },
+        focus: { x: 182, y: 204.6 },
+        positionCh1: { x: 277, y: 32.3 },
+        positionCh2: { x: 363.4, y: 32.3 },
+        varSensCh1: { x: 277, y: 89.6 },
+        varSensCh2: { x: 364.5, y: 89.6 },
+        triggerLevel: { x: 410, y: 89.6 },
+        varSweep: { x: 449.8, y: 89.6 },
+        positionX: { x: 490.7, y: 89.6 }
       },
-
-      // Configuración visual del display
-      // size: tamaño real del display en px (ajustar a imagen de fondo)
-      // offset: posición del display dentro del frame
-      // transparent: true → fondo transparente, sin cuadrícula (solo beams)
-      // beamOffsets: ajuste fino en Y de cada beam (px, relativo a su centro natural en 1/4 y 3/4)
-      // centerOffset: desplazamiento del centro del Lissajous (modo X-Y)
-      display: {
-        size: { width: 178, height: 142 },
-        offset: { x: 19, y: 10 },
-        transparent: true,
-        beamOffsets: { beam1Y: 4, beam2Y: -4 },
-        centerOffset: { x: 4, y: 0 }
+      selectors: {
+        mode: { x: 317.6, y: 87.2, size: 29, svg: 'gould-mode', minAngle: 300, maxAngle: 420 },
+        voltsCh1: { x: 278.3, y: 146.6, size: 39, svg: 'gould-range', minAngle: 195, maxAngle: 525 },
+        voltsCh2: { x: 357.1, y: 146.6, size: 39, svg: 'gould-range', minAngle: 195, maxAngle: 525 },
+        timebase: { x: 446.5, y: 146.6, size: 39, svg: 'gould-range', minAngle: 232.5, maxAngle: 487.5 }
+      },
+      buttonSize: 9.4,
+      buttons: {
+        invert: { x: 317.6, y: 36.4 },
+        brightLine: { x: 397.2, y: 55.3 },
+        triggerCh1: { x: 414, y: 55.3 },
+        triggerCh2: { x: 430.8, y: 55.3 },
+        triggerAc: { x: 447.6, y: 55.3 },
+        triggerDc: { x: 464.4, y: 55.3 },
+        slope: { x: 481.2, y: 55.3 },
+        magnifier: { x: 498, y: 55.3 }
+      },
+      // La ranura; el marco va en el fondo
+      sliders: {
+        couplingCh1: { x: 286.5, y: 193.6, w: 24, h: 8.4 },
+        couplingCh2: { x: 365.9, y: 193.6, w: 24, h: 8.4 }
       }
     },
 
@@ -204,8 +224,7 @@ export default {
   modules: {
     // ── Módulo funcional: Oscilloscope ──────────────────────────────────
     oscilloscope: {
-      visible: true,
-      // ui: { }  — overrides visuales del osciloscopio
+      visible: true
     },
 
     // visible: false → módulo oculto (ocupa espacio pero invisible y no interactivo)

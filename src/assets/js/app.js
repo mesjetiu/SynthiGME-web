@@ -94,7 +94,6 @@ import {
   randomVoltageConfig,
   filterConfig,
   keyboardConfig,
-  oscilloscopeConfig,
   inputAmplifierConfig,
   outputChannelConfig,
   audioMatrixConfig,
@@ -112,8 +111,7 @@ import {
 } from './configs/index.js';
 
 // Osciloscopio
-import { OscilloscopeModule } from './modules/oscilloscope.js';
-import { OscilloscopeDisplay } from './ui/oscilloscopeDisplay.js';
+import { initialControls } from './modules/oscilloscopeModel.js';
 
 // UI Components reutilizables
 import { ModuleFrame } from './ui/moduleFrame.js';
@@ -184,6 +182,7 @@ import { slewLimiterOSCSync } from './osc/oscSlewLimiterSync.js';
 import { envelopeFollowerOSCSync } from './osc/oscEnvelopeFollowerSync.js';
 import { treatmentOSCSync } from './osc/oscTreatmentSync.js';
 import { frequencyMeterOSCSync } from './osc/oscFrequencyMeterSync.js';
+import { oscilloscopeOSCSync } from './osc/oscOscilloscopeSync.js';
 import { ringModOSCSync } from './osc/oscRingModSync.js';
 import { envelopeShaperOSCSync } from './osc/oscEnvelopeShaperSync.js';
 import { sequencerOSCSync } from './osc/oscSequencerSync.js';
@@ -322,6 +321,8 @@ class App {
     this._treatmentReturnUIs = {};       // 'extTreatmentReturn1-module' → { knobs: { level }, … }
     this._frequencyMeterModule = null;   // FrequencyMeterModule (panel 2)
     this._frequencyMeterUI = null;       // { knobs: { function, range }, display, … }
+    this.oscilloscope = null;            // OscilloscopeModule (panel 2)
+    this._oscilloscopeUI = null;         // ui/oscilloscopeUI.js: { controls, display, … }
     
     // Construir paneles
     this._buildPanel1();  // Filtros, Envelopes, RM, Reverb, Echo
@@ -352,6 +353,7 @@ class App {
     envelopeFollowerOSCSync.init(this);
     treatmentOSCSync.init(this);
     frequencyMeterOSCSync.init(this);
+    oscilloscopeOSCSync.init(this);
     ringModOSCSync.init(this);
     envelopeShaperOSCSync.init(this);
     sequencerOSCSync.init(this);
@@ -596,21 +598,12 @@ class App {
     const ocSwitches = outputChannelConfig.switches;
     const ocCount = outputChannelConfig.count;
 
-    // Oscilloscope
-    const scopeKnobs = oscilloscopeConfig.knobs;
-    const scopeInitialMode = oscilloscopeConfig.audio.mode === 'xy' ? 'b' : 'a';
-
     return {
       oscillator: {
         knobs: oscKnobOrder.map(name => oscKnobs[name].initial),
         rangeState: oscRangeState
       },
-      oscilloscope: {
-        timeScale: scopeKnobs.timeScale.initial,
-        ampScale: scopeKnobs.ampScale.initial,
-        triggerLevel: scopeKnobs.triggerLevel.initial,
-        mode: scopeInitialMode
-      },
+      oscilloscope: initialControls(),
       noise: {
         colour: noiseKnobs.colour.initial,
         level: noiseKnobs.level.initial
@@ -753,21 +746,9 @@ class App {
       return;
     }
 
-    // Osciloscopio: knobs individuales o toggle
+    // Osciloscopio: perillas, selectores, botones y deslizantes
     if (type === 'oscilloscope') {
-      const { timeKnob, ampKnob, levelKnob, modeToggle, display, scopeModule } = ui;
-      const scopeDefaults = this._defaultValues.oscilloscope;
-      const scopeKnobMap = { 0: timeKnob, 1: ampKnob, 2: levelKnob };
-      if (controlType === 'toggle' || controlType === 'switch') {
-        if (modeToggle) {
-          modeToggle.setState(scopeDefaults.mode);
-          const mode = scopeDefaults.mode === 'a' ? 'yt' : 'xy';
-          if (display) display.setMode(mode);
-          if (scopeModule?.setMode) scopeModule.setMode(mode);
-        }
-      } else if (scopeKnobMap[knobIndex]?.knobInstance) {
-        scopeKnobMap[knobIndex].knobInstance.resetToDefault();
-      }
+      ui.controls[controlKey]?.resetToDefault();
       return;
     }
 
@@ -984,9 +965,7 @@ class App {
   }
 
   async _ensurePanel2ScopeStarted() {
-    if (this._panel2ScopeStarted || !this._panel2Data?.scopeModule) return;
-    this._panel2ScopeStarted = true;
-    await this._panel2Data.scopeModule.start();
+    await this.oscilloscope?.start();
   }
 
   /**
@@ -1580,35 +1559,6 @@ class App {
 
   _setupPanel5AudioRouting() {
     setupAudioRouting(this);
-  }
-
-  /**
-   * Cuenta el número de conexiones activas al osciloscopio desde ambos paneles.
-   * Usado para determinar cuándo limpiar el display (cuando no hay conexiones).
-   * @returns {number} Número total de conexiones al osciloscopio
-   */
-  getScopeConnectionCount() {
-    let count = 0;
-    
-    // Contar conexiones del Panel 5 (audio) al osciloscopio
-    if (this._panel3Routing?.connections && this._panel3Routing?.destMap) {
-      for (const key of Object.keys(this._panel3Routing.connections)) {
-        const colIndex = parseInt(key.split(':')[1], 10);
-        const dest = this._panel3Routing.destMap.get(colIndex);
-        if (dest?.kind === 'oscilloscope') count++;
-      }
-    }
-    
-    // Contar conexiones del Panel 6 (control) al osciloscopio
-    if (this._panel6Routing?.connections && this._panel6Routing?.destMap) {
-      for (const key of Object.keys(this._panel6Routing.connections)) {
-        const colIndex = parseInt(key.split(':')[1], 10);
-        const dest = this._panel6Routing.destMap.get(colIndex);
-        if (dest?.kind === 'oscilloscope') count++;
-      }
-    }
-    
-    return count;
   }
 
   async _handlePanel5AudioToggle(rowIndex, colIndex, activate, pinColor = null) { return handlePanel5AudioToggle(rowIndex, colIndex, activate, pinColor, this); }

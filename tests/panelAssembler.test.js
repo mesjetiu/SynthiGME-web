@@ -40,6 +40,9 @@ global.AudioWorkletNode = function(ctx, name, opts) {
 };
 global.AudioContext = function() { return createMockAudioContext(); };
 
+// JSDOM tampoco tiene Path2D (el tubo del osciloscopio)
+global.Path2D = class { moveTo() {} lineTo() {} };
+
 // Mock canvas.getContext('2d') — JSDOM no implementa canvas nativamente
 dom.window.HTMLCanvasElement.prototype.getContext = function(type) {
   if (type === '2d') {
@@ -163,7 +166,7 @@ function buildMockApp() {
     _panel1Data:            null,
 
     _inputAmplifierUIs:     {},
-    _panel2Data:            null,
+    _oscilloscopeUI:        null,
     _panel2ScopeStarted:    false,
 
     // Referencias para buildOscillatorPanel
@@ -454,32 +457,17 @@ describe('buildPanel2 — DOM', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// buildPanel2 — _panel2Data
+// buildPanel2 — osciloscopio
 // ═══════════════════════════════════════════════════════════════════════════════
 
-describe('buildPanel2 — _panel2Data', () => {
-  let app;
-  beforeEach(() => {
-    app = buildMockApp();
+describe('buildPanel2 — osciloscopio', () => {
+  it('pone los mandos del Gould sobre su dibujo y un módulo que sigue a los mandos', () => {
+    const app = buildMockApp();
     buildPanel2(app);
-  });
-
-  it('popula _panel2Data', () => {
-    assert.ok(app._panel2Data !== null, '_panel2Data no debe ser null');
-  });
-
-  it('_panel2Data tiene scopeModule', () => {
-    assert.ok(app._panel2Data.scopeModule !== undefined, 'debe tener scopeModule');
-  });
-
-  it('_panel2Data tiene los knobs del osciloscopio', () => {
-    assert.ok(app._panel2Data.timeKnob  !== undefined, 'debe tener timeKnob');
-    assert.ok(app._panel2Data.ampKnob   !== undefined, 'debe tener ampKnob');
-    assert.ok(app._panel2Data.levelKnob !== undefined, 'debe tener levelKnob');
-  });
-
-  it('_panel2Data tiene modeToggle', () => {
-    assert.ok(app._panel2Data.modeToggle !== undefined, 'debe tener modeToggle');
+    const { controls, element } = app._oscilloscopeUI;
+    assert.ok(app.panel2.element.querySelector('#oscilloscope-module').contains(element));
+    controls.timebase.setValue(3);
+    assert.equal(app.oscilloscope.controls.timebase, 3);
   });
 });
 

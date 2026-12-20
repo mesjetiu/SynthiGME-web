@@ -47,7 +47,7 @@ function buildMockApp(overrides = {}) {
     _panel1FilterUIs:    {},
     _panel1ReverbUI:     null,
     _panel1RingModUIs:   {},
-    _panel2Data:         null,
+    _oscilloscopeUI:         null,
     _inputAmplifierUIs:  {},
     _outputFadersModule: null,
     _joystickUIs:        {},
@@ -188,8 +188,8 @@ describe('getModulesForPanel — panel-3', () => {
 });
 
 describe('getModulesForPanel — panel-2', () => {
-  it('incluye oscilloscope si _panel2Data existe', () => {
-    const app = buildMockApp({ _panel2Data: mockUI(), _inputAmplifierUIs: {} });
+  it('incluye oscilloscope si su UI existe', () => {
+    const app = buildMockApp({ _oscilloscopeUI: mockUI(), _inputAmplifierUIs: {} });
     const modules = getModulesForPanel('panel-2', app);
     assert.ok(modules.some(m => m.type === 'oscilloscope'));
   });
@@ -271,7 +271,7 @@ describe('resetToDefaults', () => {
       _sequencerModule: null,
       _pvcModule: null,
       _defaultValues: { oscillator: { gain: 1 }, noise: {}, randomVoltage: {}, envelopeShaper: {}, filter: {}, ringModulator: {}, inputAmplifier: {}, oscilloscope: {} },
-      _panel2Data: null,
+      _oscilloscopeUI: null,
       _largeMatrixAudio: null,
       _largeMatrixControl: null,
     });

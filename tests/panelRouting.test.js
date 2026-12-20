@@ -23,6 +23,7 @@ import {
   ensurePanelNodes,
   getPanel5PinGain,
   getPanel6PinGain,
+  syncScopeLoad,
 } from '../src/assets/js/panelRouting.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -534,5 +535,73 @@ describe('Envíos y retornos externos en la matriz de audio', async () => {
       assert.equal(asked, expected, `ruteado=${routed}, multicanal=${multichannel}`);
       if (!multichannel) assert.deepEqual(seen, [[2, false]]);
     }
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Osciloscopio: la columna acaba en 1 MΩ, no en un sumador
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Carga de los pines en las entradas del osciloscopio', async () => {
+  const { createMockAudioContext, createMockGainNode } = await import('./mocks/audioContext.mock.js');
+  const { inputLoadGain } = await import('../src/assets/js/modules/oscilloscopeModel.js');
+
+  function scopeApp() {
+    const loads = {};
+    const source = () => ({
+      isStarted: true,
+      _out: createMockGainNode(),
+      getOutputNode() { return this._out; }
+    });
+    const app = buildMockApp({
+      engine: { dspEnabled: true, audioCtx: createMockAudioContext(), start: () => {}, ensureWorkletReady: async () => {} },
+      ensureAudio: () => {},
+      _ensurePanel2ScopeStarted: async () => {},
+      _getPanel5PinGain: (...a) => getPanel5PinGain(...a.slice(0, 2), app, ...a.slice(2)),
+      _treatmentReturnModules: [source(), source(), source(), source()],
+      _ensureTreatmentReturnInput: async () => {},
+      audioSettingsModal: { isTreatmentReturnRouted: () => false },
+      oscilloscope: {
+        inputX: createMockGainNode(),
+        inputY: createMockGainNode(),
+        setInputLoad: (channel, pins) => { loads[channel] = pins; }
+      },
+      _panel3Routing: {
+        connections: {},
+        sourceMap: new Map([0, 1].map((index) => [index, { kind: 'treatmentReturn', index }])),
+        destMap: new Map([[57, { kind: 'oscilloscope', channel: 'Y' }], [58, { kind: 'oscilloscope', channel: 'X' }]])
+      }
+    });
+    return { app, loads };
+  }
+
+  it('cada pin que entra o sale de una columna cambia la carga de la suya', async () => {
+    const { app, loads } = scopeApp();
+    await handlePanel5AudioToggle(0, 57, true, 'WHITE', app);
+    assert.equal(loads.Y.length, 1);
+    assert.equal(loads.X.length, 0);
+    const one = inputLoadGain(loads.Y);
+    await handlePanel5AudioToggle(1, 57, true, 'WHITE', app);
+    assert.equal(loads.Y.length, 2);
+    assert.ok(inputLoadGain(loads.Y) < one, 'dos fuentes se promedian, no se suman');
+    await handlePanel5AudioToggle(0, 57, false, 'WHITE', app);
+    await handlePanel5AudioToggle(1, 57, false, 'WHITE', app);
+    assert.equal(loads.Y.length, 0);
+  });
+
+  it('el color del pin pesa: uno de menos resistencia carga más', () => {
+    const { app, loads } = scopeApp();
+    const load = (pinColor) => {
+      app._panel3Routing.connections = { '0:58': { pinColor } };
+      syncScopeLoad(app);
+      return loads.X[0];
+    };
+    assert.ok(load('RED') > load('GREY'));
+  });
+
+  it('sin osciloscopio todavía, nada', () => {
+    const { app } = scopeApp();
+    app.oscilloscope = null;
+    assert.doesNotThrow(() => syncScopeLoad(app));
   });
 });

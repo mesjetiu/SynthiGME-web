@@ -53,16 +53,21 @@ describe('Scripts de generación de knobs raster', () => {
 });
 
 describe('Inventario de assets de knobs tras la limpieza SVG', () => {
+  const RUNTIME_SVGS = [
+    'gould-mode.svg', 'gould-range.svg', 'gould-small.svg',
+    'knob-selector.svg', 'toggle-switch-base.svg', 'toggle-switch-lever.svg', 'vernier-dial.svg'
+  ];
+
   it('src/assets/knobs conserva solo los SVGs que siguen siendo necesarios en runtime', () => {
     const knobDir = resolve(ROOT, 'src/assets/knobs');
     const svgs = readdirSync(knobDir).filter(name => name.endsWith('.svg')).sort();
-    assert.deepEqual(svgs, ['knob-selector.svg', 'toggle-switch-base.svg', 'toggle-switch-lever.svg', 'vernier-dial.svg']);
+    assert.deepEqual(svgs, RUNTIME_SVGS);
   });
 
   it('docs/assets/knobs refleja la misma limpieza de SVGs tras el build', () => {
     const knobDir = resolve(ROOT, 'docs/assets/knobs');
     const svgs = readdirSync(knobDir).filter(name => name.endsWith('.svg')).sort();
-    assert.deepEqual(svgs, ['knob-selector.svg', 'toggle-switch-base.svg', 'toggle-switch-lever.svg', 'vernier-dial.svg']);
+    assert.deepEqual(svgs, RUNTIME_SVGS);
   });
 
   it('design/knobs mantiene los SVGs fuente editables necesarios para regenerar PNGs', () => {

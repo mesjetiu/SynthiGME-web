@@ -91,12 +91,9 @@ function createFakeApp() {
   };
   const joystickModule = { element: fakeEl(), positions: [], setPosition(x, y) { this.positions.push([x, y]); } };
   const joystick = { module: joystickModule, knobs: { rangeX: { knobInstance: fakeKnob(0, 10) } } };
-  const scope = {
-    timeKnob: { knobInstance: fakeKnob(0, 10) },
-    ampKnob: { knobInstance: fakeKnob(0, 10) },
-    levelKnob: null,
-    modeToggle: { element: fakeEl(), toggles: 0, toggle() { this.toggles++; } }
-  };
+  const button = fakeKnob(0, 1);
+  button.setState = (s) => button.setValue(s === 'b' ? 1 : 0);
+  const scope = { controls: { timebase: fakeKnob(0, 17), slope: button } };
 
   const modules = {
     'panel1-osc-1': { type: 'oscillator', ui: osc },
@@ -156,7 +153,7 @@ const OUTPUT_SLIDER = { moduleId: 'output-1', controlType: 'slider' };
 const OUTPUT_SWITCH = { moduleId: 'output-1', controlType: 'switch' };
 const JOY_PAD = { moduleId: 'joystick-left', controlType: 'pad' };
 const KEYBOARD = { moduleId: 'keyboard-upper', controlType: 'keyboard' };
-const SCOPE_TOGGLE = { moduleId: 'scope', controlType: 'toggle' };
+const SCOPE_SLOPE = { moduleId: 'scope', controlType: 'switch', controlKey: 'slope' };
 
 // ═════════════════════════════════════════════════════════════════════════════
 // midiAccess
@@ -752,12 +749,12 @@ describe('midiLearnManager', () => {
       feed(bend(8191)); assert.equal(sw.state, 'a');
     });
 
-    it('toggle sin setState pero con toggle(): alterna solo al encender', async () => {
-      await learn(SCOPE_TOGGLE, cc(31, 0));
+    it('botón del osciloscopio: metido mientras el mando MIDI esté encendido', async () => {
+      await learn(SCOPE_SLOPE, cc(31, 0));
       feed(cc(31, 127));
       feed(cc(31, 0));
       feed(cc(31, 100));
-      assert.equal(fake.scope.modeToggle.toggles, 2);
+      assert.deepEqual(fake.scope.controls.slope.calls, [1, 0, 1]);
     });
 
     it('pad del joystick: CC par mueve X, CC impar mueve Y, en -1..+1', async () => {
@@ -821,15 +818,15 @@ describe('midiLearnManager', () => {
       assert.deepEqual(fake.output.panKnobUI.calls, [-1]);
     });
 
-    it('joystick: knobs de rango por controlKey; osciloscopio: knobs por índice', async () => {
+    it('joystick: knobs de rango por controlKey; los del osciloscopio, también', async () => {
       await learn({ moduleId: 'joystick-left', controlType: 'knob', controlKey: 'rangeX' }, cc(50, 0));
-      await learn({ moduleId: 'scope', controlType: 'knob', knobIndex: 1 }, cc(51, 0));
+      await learn({ moduleId: 'scope', controlType: 'knob', controlKey: 'timebase' }, cc(51, 0));
       feed(cc(50, 127));
       feed(cc(51, 127));
       assert.deepEqual(fake.joystick.knobs.rangeX.knobInstance.calls, [10]);
-      assert.deepEqual(fake.scope.ampKnob.knobInstance.calls, [10]);
+      assert.deepEqual(fake.scope.controls.timebase.calls, [17]);
       // Un knob del osciloscopio que no existe no se puede aprender
-      await midiLearnManager.startLearn({ moduleId: 'scope', controlType: 'knob', knobIndex: 2 });
+      await midiLearnManager.startLearn({ moduleId: 'scope', controlType: 'knob', controlKey: 'timeKnob' });
       feed(cc(52, 0));
       feed(cc(52, 127));
       assert.equal(midiLearnManager.mappingCount, 3);

@@ -13,7 +13,6 @@ import panel2Blueprint from './panelBlueprints/panel2.blueprint.js';
 
 import {
   filterConfig,
-  oscilloscopeConfig,
   inputAmplifierConfig,
   reverberationConfig,
   echoConfig,
@@ -38,7 +37,8 @@ import { Panel1ReverbUI }               from './ui/panel1Reverb.js';
 import { Panel1EchoUI }                 from './ui/panel1Echo.js';
 import { Panel1RingModUI }              from './ui/panel1RingMod.js';
 import { InputAmplifierUI }             from './ui/inputAmplifierUI.js';
-import { OscilloscopeDisplay }          from './ui/oscilloscopeDisplay.js';
+import { syncScopeLoad }                from './panelRouting.js';
+import { createOscilloscopeUI }         from './ui/oscilloscopeUI.js';
 import { FrequencyMeterDisplay }        from './ui/frequencyMeterDisplay.js';
 import { ModuleFrame }                  from './ui/moduleFrame.js';
 import { Toggle }                       from './ui/toggle.js';
@@ -61,6 +61,7 @@ import { echoOSCSync }                  from './osc/oscEchoSync.js';
 import { ringModOSCSync }               from './osc/oscRingModSync.js';
 import { treatmentOSCSync }             from './osc/oscTreatmentSync.js';
 import { frequencyMeterOSCSync }        from './osc/oscFrequencyMeterSync.js';
+import { oscilloscopeOSCSync }          from './osc/oscOscilloscopeSync.js';
 import { treatmentConfig, frequencyMeterConfig } from './configs/index.js';
 
 import {
@@ -729,8 +730,7 @@ export function buildPanel2(app) {
       x: toNum(offset?.x, fallback.x),
       y: toNum(offset?.y, fallback.y)
     });
-    // Config de osciloscopio (oscilloscopeConfig) se usa internamente en OscilloscopeDisplay
-    
+
     // Visibilidad de marcos de módulos (desde blueprint)
     if (blueprint.showFrames === false) {
       app.panel2.element.classList.add('hide-frames');
@@ -752,177 +752,29 @@ export function buildPanel2(app) {
     app.panel2.appendElement(host);
     
     // ─────────────────────────────────────────────────────────────────────────
-    // OSCILLOSCOPE (módulo funcional, toma el espacio restante)
+    // OSCILLOSCOPE (Gould OS300)
     // ─────────────────────────────────────────────────────────────────────────
-    
+
     const scopeLayout = blueprint.layout.oscilloscope;
-    const oscUIConfig = blueprint.modules?.oscilloscope?.ui || {};
-    
-    const scopeSection = document.createElement('div');
-    scopeSection.className = 'panel2-oscilloscope-section';
-    scopeSection.style.cssText = boxCss(requireBox(scopeLayout.box, 'panel 2 oscilloscope'));
-    host.appendChild(scopeSection);
-    
-    // Crear módulo de audio primero (necesitamos referencia para el toggle)
     const scopeModule = new OscilloscopeModule(app.engine, 'oscilloscope');
-    
-    // Configurar parámetros de audio desde config ANTES de iniciar
-    const audioConfig = oscilloscopeConfig.audio;
-    scopeModule.setBufferSize(audioConfig.bufferSize);
-    scopeModule.setTriggerHysteresis(audioConfig.triggerHysteresis);
-    scopeModule.setSchmittHysteresis(audioConfig.schmittHysteresis);
-    // Sensibilidad de entrada: compensar ganancia del pin rojo (×37)
-    if (audioConfig.inputSensitivity) {
-      scopeModule.setInputSensitivity(audioConfig.inputSensitivity);
-    }
-    
     app.engine.addModule(scopeModule);
     app.oscilloscope = scopeModule;
-    
-    // Crear el frame usando ModuleFrame
-    const frameConfig = scopeLayout.frame;
-    const moduleFrame = new ModuleFrame({
+
+    const scopeFrame = new ModuleFrame({
       id: 'oscilloscope-module',
-      title: null, // Sin título por ahora
-      className: 'synth-module--oscilloscope'
+      title: null,
+      className: 'panel2-placeholder synth-module--oscilloscope'
     });
-    
-    const frameElement = moduleFrame.createElement();
-    frameElement.style.cssText = `
-      width: 100%;
-      height: 100%;
-      border-radius: ${frameConfig.borderRadius}px;
-      padding: ${frameConfig.padding.top}px ${frameConfig.padding.right}px 
-               ${frameConfig.padding.bottom}px ${frameConfig.padding.left}px;
-    `;
-    scopeSection.appendChild(frameElement);
-    
-    // Crear contenedor principal (posicionamiento relativo para offset del display)
-    const displayConfig = scopeLayout.display;
-    const displaySize = displayConfig.size || { width: 200, height: 150 };
-    const displayOffset = displayConfig.offset || { x: 0, y: 0 };
-    const mainContainer = document.createElement('div');
-    mainContainer.className = 'oscilloscope-main';
-    mainContainer.style.cssText = `
-      position: relative;
-      width: 100%;
-      height: 100%;
-    `;
-    moduleFrame.appendToContent(mainContainer);
-    
-    // Crear contenedor del display (posición absoluta dentro del frame)
-    const displayContainer = document.createElement('div');
-    displayContainer.className = 'oscilloscope-display-container';
-    displayContainer.style.cssText = `
-      position: absolute;
-      left: ${displayOffset.x}px;
-      top: ${displayOffset.y}px;
-      width: ${displaySize.width}px;
-      height: ${displaySize.height}px;
-      border-radius: 4px;
-      overflow: hidden;
-    `;
-    mainContainer.appendChild(displayContainer);
-    
-    // Crear display con resolución interna fija
-    const displayStyles = oscilloscopeConfig.display;
-    const isTransparent = displayConfig.transparent === true;
-    const beamOffsets = displayConfig.beamOffsets || { beam1Y: 0, beam2Y: 0 };
-    const centerOffset = displayConfig.centerOffset || { x: 0, y: 0 };
-    const display = new OscilloscopeDisplay({
-      container: displayContainer,
-      internalWidth: displayStyles.internalWidth,
-      internalHeight: displayStyles.internalHeight,
-      useDevicePixelRatio: displayStyles.useDevicePixelRatio,
-      mode: oscilloscopeConfig.audio.mode,
-      lineColor: displayStyles.lineColor,
-      bgColor: isTransparent ? 'transparent' : displayStyles.bgColor,
-      gridColor: displayStyles.gridColor,
-      centerColor: displayStyles.centerColor,
-      lineWidth: displayStyles.lineWidth,
-      showGrid: isTransparent ? false : displayStyles.showGrid,
-      showTriggerIndicator: displayStyles.showTriggerIndicator,
-      beam1OffsetY: beamOffsets.beam1Y || 0,
-      beam2OffsetY: beamOffsets.beam2Y || 0,
-      centerOffsetX: centerOffset.x || 0,
-      centerOffsetY: centerOffset.y || 0
+    const scopeEl = scopeFrame.createElement();
+    scopeEl.dataset.moduleName = 'Oscilloscope';
+    scopeEl.style.cssText = boxCss(requireBox(scopeLayout.box, 'panel 2 oscilloscope'));
+    app._oscilloscopeUI = createOscilloscopeUI(scopeLayout, scopeModule, (key, value) => {
+      if (!oscilloscopeOSCSync.shouldIgnoreOSC()) oscilloscopeOSCSync.sendChange(key, value);
     });
-    
-    // Crear contenedor de knobs (a la derecha del display)
-    const knobsConfig = oscilloscopeConfig.knobs;
-    const knobsContainer = document.createElement('div');
-    knobsContainer.className = 'oscilloscope-knobs';
-    mainContainer.appendChild(knobsContainer);
-    
-    // Definir configuración visual desde el blueprint
-    const timeKnobColorName = oscUIConfig.knobColors?.[0] || 'black';
-    const ampKnobColorName = oscUIConfig.knobColors?.[1] || 'black';
-    const levelKnobColorName = oscUIConfig.knobColors?.[2] || 'black';
-    
-    const timeKnobType = oscUIConfig.knobTypes?.[0] || 'normal';
-    const ampKnobType = oscUIConfig.knobTypes?.[1] || 'normal';
-    const levelKnobType = oscUIConfig.knobTypes?.[2] || 'normal';
+    scopeFrame.appendToContent(app._oscilloscopeUI.element);
+    applyModuleVisibility(scopeEl, blueprint, 'oscilloscope');
+    host.appendChild(scopeEl);
 
-    const getSvgSrc = (type) => {
-      if (type === 'bipolar') return 'assets/knobs/knob-0-center.svg';
-      if (type === 'vernier') return 'assets/knobs/vernier-dial.svg';
-      return 'assets/knobs/knob.svg';
-    };
-
-    // Knob TIME (escala horizontal)
-    const timeKnob = createKnob({
-      label: 'TIME',
-      size: 'sm',
-      centerColor: COLOR_MAP[timeKnobColorName] || KNOB_BLACK,
-      svgSrc: getSvgSrc(timeKnobType),
-      ...knobsConfig.timeScale,
-      onChange: (value) => display.setTimeScale(value)
-    });
-    knobsContainer.appendChild(timeKnob.wrapper);
-    
-    // Knob AMP (escala vertical)
-    const ampKnob = createKnob({
-      label: 'AMP',
-      size: 'sm',
-      centerColor: COLOR_MAP[ampKnobColorName] || KNOB_BLACK,
-      svgSrc: getSvgSrc(ampKnobType),
-      ...knobsConfig.ampScale,
-      onChange: (value) => display.setAmpScale(value)
-    });
-    knobsContainer.appendChild(ampKnob.wrapper);
-    
-    // Knob LEVEL (nivel de trigger)
-    const levelKnob = createKnob({
-      label: 'LEVEL',
-      size: 'sm',
-      centerColor: COLOR_MAP[levelKnobColorName] || KNOB_BLACK,
-      svgSrc: getSvgSrc(levelKnobType),
-      ...knobsConfig.triggerLevel,
-      onChange: (value) => scopeModule.setTriggerLevel(value)
-    });
-    knobsContainer.appendChild(levelKnob.wrapper);
-    
-    // Crear toggle para modo Y-T / X-Y (Lissajous)
-    const modeToggle = new Toggle({
-      id: 'scope-mode-toggle',
-      labelA: 'Y-T',
-      labelB: 'X-Y',
-      name: 'Mode',
-      initial: oscilloscopeConfig.audio.mode === 'xy' ? 'b' : 'a',
-      onChange: (state) => {
-        const mode = state === 'a' ? 'yt' : 'xy';
-        display.setMode(mode);
-        if (scopeModule.setMode) scopeModule.setMode(mode);
-      }
-    });
-    moduleFrame.appendToControls(modeToggle.createElement());
-    
-    // ─────────────────────────────────────────────────────────────────────────
-    // CONEXIÓN DISPLAY ↔ MÓDULO CON SINCRONIZACIÓN
-    // ─────────────────────────────────────────────────────────────────────────
-    display.startRenderLoop();
-    scopeModule.onData(data => display.draw(data));
-    
     // ─────────────────────────────────────────────────────────────────────────
     // FREQUENCY METER («FREQUENCY - COUNTER - TIMER»)
     // ─────────────────────────────────────────────────────────────────────────
@@ -1204,7 +1056,6 @@ export function buildPanel2(app) {
       }
     ];
 
-    const treatmentFrames = {};
     for (const def of treatmentDefs) {
       const layout = blueprint.layout[def.layoutKey];
       const frame = new ModuleFrame({
@@ -1252,42 +1103,7 @@ export function buildPanel2(app) {
       frame.appendToContent(controls);
       applyModuleVisibility(el, blueprint, def.layoutKey);
       host.appendChild(el);
-      treatmentFrames[def.kind] = frame;
     }
-    const extSendFrame = treatmentFrames.send;
-    const extReturnFrame = treatmentFrames.return;
-    
-    // ─────────────────────────────────────────────────────────────────────────
-    // GUARDAR REFERENCIAS
-    // ─────────────────────────────────────────────────────────────────────────
-    
-    app._panel2Data = {
-      host,
-      scopeSection,
-      moduleFrame,
-      displayContainer,
-      scopeModule,
-      display,
-      modeToggle,
-      timeKnob,
-      ampKnob,
-      levelKnob,
-      inputAmpSection,
-      inputAmpModule,
-      inputAmpUI,
-      freqMeterFrame,
-      ofbSection,
-      ofbModule,
-      ofbUI,
-      extSendFrame,
-      extReturnFrame
-    };
-    
-    // Estado inicial
-    app._panel2ScopeStarted = false;
-    
-    // Dibujar estado vacío inicial
-    display.drawEmpty();
   }
 
 
@@ -3472,6 +3288,7 @@ export function buildLargeMatrices(app) {
         // Actualizar ganancia
         const newGain = app._getPanel5PinGain(row, col, dest, newColor);
         conn.gain.gain.setValueAtTime(newGain, currentTime);
+        if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
         log.info(` Panel 5: Pin color changed [${row}:${col}] → ${newColor} (gain: ${newGain.toFixed(3)}, fc: ${PIN_CUTOFF_FREQUENCIES[newColor]?.toFixed(0)} Hz)`);
         
         // Enviar cambio de color via OSC
@@ -3496,6 +3313,7 @@ export function buildLargeMatrices(app) {
         // Actualizar ganancia
         const newGain = app._getPanel6PinGain(row, col, dest, newColor);
         conn.gain.gain.setValueAtTime(newGain, currentTime);
+        if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
         log.info(` Panel 6: Pin color changed [${row}:${col}] → ${newColor} (gain: ${newGain.toFixed(3)}, fc: ${PIN_CUTOFF_FREQUENCIES[newColor]?.toFixed(0)} Hz)`);
         
         // Enviar cambio de color via OSC

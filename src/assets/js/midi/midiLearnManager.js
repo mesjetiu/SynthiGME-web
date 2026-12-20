@@ -828,14 +828,10 @@ class MIDILearnManagerClass {
       }
 
       case 'oscilloscope': {
-        const scopeKnobs = [ui.timeKnob, ui.ampKnob, ui.levelKnob];
-        if (target.controlType === 'switch' || target.controlType === 'toggle') {
-          return ui.modeToggle ? { control: ui.modeToggle, controlType: 'toggle' } : null;
-        }
-        const knobData = scopeKnobs[target.knobIndex];
-        return knobData?.knobInstance
-          ? { control: knobData.knobInstance, controlType: 'knob' }
-          : null;
+        const control = ui.controls[target.controlKey];
+        if (!control) return null;
+        // Los botones, como interruptores; lo demás va de un tope al otro
+        return { control, controlType: control.setState ? 'toggle' : 'knob' };
       }
 
       default:

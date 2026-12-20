@@ -597,7 +597,7 @@ describe('Activación multicanal (audioSetup.js real)', () => {
         dormancyManager: null,
         _saveOnExit: false,
         _oscEnabled: false,
-        _panel2Data: null,
+        _oscilloscopeUI: null,
         _panel2ScopeStarted: false,
         _panel3LayoutData: null,
         appliedPatches: [],

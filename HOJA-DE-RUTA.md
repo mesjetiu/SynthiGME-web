@@ -26,7 +26,7 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
 | Panel | Fondo | Mandos sobre el fondo | Falta |
 |---|---|---|---|
 | 1 Filtros, envolventes, ring mod, reverb, eco | **vectorial** (8-dic) | cuadrados (26-nov); gate, pulsador negro como el real | nada |
-| 2 Osciloscopio, frecuencímetro, octavas, entradas | **vectorial** (26-nov) | cuadrados; envíos/retornos y frecuencímetro vivos desde el 18-dic | mandos del osciloscopio provisionales (propuesta en `module_research/panel2/fondo_vectorial.md`) |
+| 2 Osciloscopio, frecuencímetro, octavas, entradas | **vectorial** (26-nov) | cuadrados; envíos/retornos y frecuencímetro vivos desde el 18-dic; osciloscopio, los del Gould OS300 desde el 20-dic | nada |
 | 3 Osciladores, ruido, aleatorio | **vectorial** | cuadrados | nada |
 | 4 Voltímetros, teclado, secuenciador, slew… | **vectorial** (8-dic) | cuadrados (26-nov); Offset azul | nada |
 | 5 Matriz de audio | **vectorial** | pines a <1 px | nada |
@@ -89,18 +89,11 @@ pendientes de verse en un navegador.
   - Hecho: el **gate** de las envolventes (panel 1) es el pulsador negro de
     19 px de la foto, sin rótulo; el **Offset** del Invertor/Buffer (panel 4),
     azul.
-  - **Pendiente, decidido por Carlos (8-dic)**: los **mandos del
-    osciloscopio** se cambian por los del Gould OS300, en su sitio y
-    respetándolos. Los provisionales (TIME, AMP, LEVEL y el conmutador X-Y)
-    no sirven. La propuesta con los centros medidos (TIME/CM, VOLTS/CM,
-    Trig Level, MODE) está en `module_research/panel2/fondo_vectorial.md`.
-    Y **después, un estudio de la circuitería y el funcionamiento del
-    Gould** (su manual y esquemas están en `SynthiGME-investigacion`) para
-    que el osciloscopio de la web se comporte como él. El Gould es el de la
-    versión de 1982 (la primera edición de su manual es de 1982); el de 1971
-    era un Telequipment D43R.
-    **Estudiado y diseñado el 20-dic** (`module_research/oscilloscope/NOTAS.md`);
-    falta implementarlo.
+  - Hecho el 20-dic: los **mandos del osciloscopio** son los del Gould OS300,
+    en su sitio, y el aparato se comporta como él: reconstruido de su manual
+    de servicio y su esquema (`module_research/oscilloscope/NOTAS.md`). Los
+    provisionales (TIME, AMP, LEVEL y el conmutador X-Y) ya no están. El
+    Gould es el de la versión de 1982; el de 1971 era un Telequipment D43R.
   - Los mandos del frecuencímetro (FUNCTION y RANGE, selectores verdes) y de
     los envíos/retornos externos del panel 2, inertes entonces, funcionan
     desde el 18-dic.

@@ -418,15 +418,35 @@ Módulo único (BBD de 4096 celdas, plano D100-09).
 
 ### 16. Osciloscopio (`/oscilloscope/...`)
 
-Módulo único.
+Módulo único: los mandos del Gould OS300 del panel 2. Cada dirección mueve su mando. Los de posiciones (`int`) reciben el número de la posición, contando desde el tope izquierdo.
 
 ```
-/oscilloscope/sensCH1   # 0 - 10
-/oscilloscope/sensCH2   # 0 - 10
-/oscilloscope/mode      # 0 - 10
+/oscilloscope/mode          # 0 X-Y, 1 CH1, 2 Dual, 3 CH2, 4 Add
+/oscilloscope/voltsCh1      # 0 - 11  (VOLTS/CM: 10, 5, 2, 1 V … 5, 2 mV)
+/oscilloscope/voltsCh2      # 0 - 11
+/oscilloscope/timebase      # 0 - 17  (TIME/CM: 0,2 s … 0,5 µs)
+/oscilloscope/varSensCh1    # 0 - 10  (10 = CAL; 0 = 2,5 veces menos sensible)
+/oscilloscope/varSensCh2    # 0 - 10
+/oscilloscope/varSweep      # 0 - 10  (10 = CAL; 0 = 3 veces más lento)
+/oscilloscope/positionCh1   # -10 - 10  (cm)
+/oscilloscope/positionCh2   # -10 - 10  (cm)
+/oscilloscope/positionX     # -7 - 7    (cm)
+/oscilloscope/triggerLevel  # -3.6 - 3.6  (cm)
+/oscilloscope/couplingCh1   # 0 AC, 1 Gnd, 2 DC
+/oscilloscope/couplingCh2   # 0 AC, 1 Gnd, 2 DC
+/oscilloscope/intensity     # 0 - 10  (0 = apagado)
+/oscilloscope/focus         # 0 - 10  (5 = enfocado)
+/oscilloscope/invert        # 0 - 1   (CH2 Inv)
+/oscilloscope/magnifier     # 0 ×1, 1 ×10
+/oscilloscope/brightLine    # 0 puesta, 1 quitada (botón metido: «Off»)
+/oscilloscope/slope         # 0 subida (+), 1 bajada (−)
+/oscilloscope/triggerCh1    # 0 - 1   botones de la fuente de disparo: solo CH2 metido, CH2;
+/oscilloscope/triggerCh2    # 0 - 1   los dos, Ext (nada enchufado); si no, CH1
+/oscilloscope/triggerAc     # 0 - 1   metido, disparo en alterna; con DC también metido,
+/oscilloscope/triggerDc     # 0 - 1   disparo de TV
 ```
 
-**Ejemplo:** `/SynthiGME/oscilloscope/mode 5.0`
+**Ejemplo:** `/SynthiGME/oscilloscope/timebase 6` (2 ms/cm)
 
 ### 17. Teclados (`/keyboard/{upper|lower}/...`)
 

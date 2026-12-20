@@ -1,412 +1,389 @@
 /**
- * Tests del worklet real `scope-capture` (captura sincronizada Y/X para el
- * osciloscopio del panel 2).
+ * Tests del worklet real `scope-capture`: la electrónica del Gould OS300.
  *
- * Hasta septiembre de 2026 no tenía ningún test. Aquí se carga el worklet de
- * verdad, se le dan señales conocidas por sus dos entradas y se comprueba lo
- * que manda por el puerto (`scopeData`): cadencia de un mensaje por
- * `bufferSize` muestras, contenido del ring buffer, alineación por trigger
- * Schmitt (nivel + histéresis), `validLength` en ciclos completos, modo AUTO
- * tras 30 frames sin trigger, y los mensajes de configuración, dormancy y
- * stop que le manda `modules/oscilloscope.js`.
+ * Se cargan el worklet y el modelo de verdad, se ponen los mandos, se le dan
+ * señales conocidas y se miran los trazos que manda (cm de pantalla). Lo que
+ * tiene que hacer el aparato: module_research/oscilloscope/NOTAS.md.
  */
 
-import { describe, it, beforeEach, afterEach } from 'node:test';
+import { describe, it, before, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { initialControls, scopeSettings } from '../../src/assets/js/modules/oscilloscopeModel.js';
+import { oscilloscopeConfig } from '../../src/assets/js/configs/index.js';
 
-const SAMPLE_RATE = 48000;
+const RATE = 48000;
 const BLOCK = 128;
-const BUFFER = 1024;
+const VOLT = 1 / 4; // 1 V en unidades digitales
 
-// ═══════════════════════════════════════════════════════════════════════════
-// Entorno de worklet en Node
-// ═══════════════════════════════════════════════════════════════════════════
+let Processor;
 
-function createWorkletEnvironment() {
-  globalThis.sampleRate = SAMPLE_RATE;
-  globalThis.currentTime = 0;
-  globalThis.currentFrame = 0;
-  if (!globalThis.AudioWorkletProcessor) {
-    globalThis.AudioWorkletProcessor = class AudioWorkletProcessor {
-      constructor() {
-        this.port = { onmessage: null, _messages: [], postMessage(m) { this._messages.push(m); } };
+before(async () => {
+  globalThis.sampleRate = RATE;
+  globalThis.AudioWorkletProcessor ??= class {
+    constructor() {
+      this.port = { onmessage: null, postMessage() {} };
+    }
+  };
+  globalThis.registerProcessor = (name, cls) => {
+    if (name === 'scope-capture') Processor = cls;
+  };
+  await import(`../../src/assets/js/worklets/scopeCapture.worklet.js?t=${Date.now()}`);
+});
+
+const TIME = oscilloscopeConfig.secondsPerCm;
+const VOLTS = oscilloscopeConfig.voltsPerCm;
+const MODE = Object.fromEntries(oscilloscopeConfig.modes.map((m, i) => [m, i]));
+const at = (list, value) => {
+  const i = list.indexOf(value);
+  assert.notEqual(i, -1, `no hay posición ${value}`);
+  return i;
+};
+/** Un canal solo, sin desplazar y a 1 V/cm, para leer los centímetros a pelo. */
+const bench = (extra = {}) => ({
+  ...initialControls(),
+  mode: MODE.ch1, voltsCh1: at(VOLTS, 1), voltsCh2: at(VOLTS, 1),
+  positionCh1: 0, positionCh2: 0, triggerCh2: 0, timebase: at(TIME, 0.001),
+  ...extra
+});
+
+class Scope {
+  constructor(controls) {
+    this.controls = controls;
+    this.proc = new Processor({ processorOptions: { settings: scopeSettings(controls) } });
+    this.messages = [];
+    this.proc.port.postMessage = (m) => this.messages.push(m);
+    this.n = 0;
+  }
+
+  set(changes) {
+    Object.assign(this.controls, changes);
+    this.proc.port.onmessage({ data: { type: 'settings', settings: scopeSettings(this.controls) } });
+    return this;
+  }
+
+  /** ch1 y ch2: función de los segundos que da voltios. */
+  run(seconds, ch1 = null, ch2 = null) {
+    const blocks = Math.ceil(seconds * RATE / BLOCK);
+    for (let b = 0; b < blocks; b++) {
+      const make = (f) => (f ? [Float32Array.from({ length: BLOCK }, (_, i) => f((this.n + i) / RATE) * VOLT)] : []);
+      this.alive = this.proc.process([make(ch1), make(ch2)]);
+      this.n += BLOCK;
+    }
+    return this;
+  }
+
+  clear() {
+    this.messages.length = 0;
+    return this;
+  }
+
+  /** Trazos sueltos: { channel, points: [{x, y, w}] }. */
+  get strokes() {
+    return this.messages.flatMap(({ vertices, strokes }) => {
+      const list = [];
+      for (let i = 0; i < strokes.length; i += 3) {
+        const points = [];
+        for (let k = strokes[i + 1]; k < strokes[i + 1] + strokes[i + 2]; k++) {
+          points.push({ x: vertices[3 * k], y: vertices[3 * k + 1], w: vertices[3 * k + 2] });
+        }
+        list.push({ channel: strokes[i], points });
       }
-    };
+      return list;
+    });
   }
-  const registered = {};
-  globalThis.registerProcessor = (name, cls) => { registered[name] = cls; };
-  return registered;
-}
 
-let ScopeCaptureProcessor;
-const realLog = console.log;
-
-async function loadProcessor() {
-  console.log = () => {};          // setDormant traza por consola
-  const registered = createWorkletEnvironment();
-  await import(`../../src/assets/js/worklets/scopeCapture.worklet.js?t=${Date.now()}_${Math.random()}`);
-  ScopeCaptureProcessor = registered['scope-capture'];
-  assert.ok(ScopeCaptureProcessor, 'el worklet debe registrarse como "scope-capture"');
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Helpers
-// ═══════════════════════════════════════════════════════════════════════════
-
-function createProcessor(processorOptions) {
-  const proc = new ScopeCaptureProcessor(processorOptions ? { processorOptions } : undefined);
-  if (!proc.port._messages) {
-    proc.port._messages = [];
-    proc.port.postMessage = m => proc.port._messages.push(m);
+  get points() {
+    return this.strokes.flatMap((s) => s.points);
   }
-  return proc;
+
+  heights(channel) {
+    return this.strokes.filter((s) => !channel || s.channel === channel).flatMap((s) => s.points.map((p) => p.y));
+  }
 }
 
-const send = (proc, data) => proc.port.onmessage({ data });
-const messages = proc => proc.port._messages.filter(m => m.type === 'scopeData');
+const sine = (hz, volts = 1, phase = 0) => (t) => volts * Math.sin(2 * Math.PI * hz * t + phase);
+const dc = (volts) => () => volts;
+const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} ≠ ${b} ± ${tol}`);
+const max = (list) => list.reduce((a, b) => Math.max(a, b), -Infinity);
+const min = (list) => list.reduce((a, b) => Math.min(a, b), Infinity);
 
 /**
- * Alimenta `n` muestras (múltiplo de 128) con signalY(i) en la entrada 0 y
- * signalX(i) en la 1 (o sin entrada X si es null). Devuelve el último valor
- * de process().
+ * Desviación máxima entre los trazos y la curva ideal y(x), para ver si la
+ * imagen está quieta y en su sitio.
  */
-function feed(proc, signalY, signalX, n, { offset = 0 } = {}) {
-  let ok = true;
-  for (let start = 0; start < n; start += BLOCK) {
-    const y = new Float32Array(BLOCK);
-    const x = signalX ? new Float32Array(BLOCK) : null;
-    for (let i = 0; i < BLOCK; i++) {
-      y[i] = signalY(offset + start + i);
-      if (x) x[i] = signalX(offset + start + i);
+const worst = (points, curve) => max(points.map((p) => Math.abs(p.y - curve(p.x))));
+
+describe('scope-capture: vertical', () => {
+  it('VOLTS/CM: 2 V son 2 cm a 1 V/cm, 1 cm a 2 V/cm y 4 cm a 0,5 V/cm', () => {
+    for (const [volts, cm] of [[1, 2], [2, 1], [0.5, 4]]) {
+      const s = new Scope(bench({ voltsCh1: at(VOLTS, volts) })).run(0.1, dc(2));
+      near(max(s.heights()), cm, 1e-4);
+      near(min(s.clear().run(0.1, dc(2)).heights()), cm, 1e-4);
     }
-    ok = proc.process(x ? [[y], [x]] : [[y]], []);
-  }
-  return ok;
-}
-
-const sine = (freq, amp = 0.5) => i => amp * Math.sin(2 * Math.PI * freq * i / SAMPLE_RATE);
-const ramp = i => i;
-const silence = () => 0;
-
-// Seno de 480 Hz: periodo exacto de 100 muestras a 48 kHz. Con histéresis
-// Schmitt 0,05 y amplitud 0,5, el primer cruce válido es la muestra 2
-// (0,5·sin(2π·2/100) ≈ 0,063 ≥ 0,05; la 1 da 0,031).
-const SINE_480 = sine(480);
-const FIRST_TRIGGER = 2;
-
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('scope-capture worklet', () => {
-  beforeEach(loadProcessor);
-  afterEach(() => { console.log = realLog; });
-
-  describe('Arranque y opciones', () => {
-    it('valores por defecto: buffer 1024, ring 2048, trigger a 0 con Schmitt 0,05 e histéresis 150', () => {
-      const proc = createProcessor();
-      assert.equal(proc.bufferSize, BUFFER);
-      assert.equal(proc.ringSize, 2 * BUFFER);
-      assert.equal(proc.ringY.length, 2 * BUFFER);
-      assert.equal(proc.ringX.length, 2 * BUFFER);
-      assert.equal(proc.triggerEnabled, true);
-      assert.equal(proc.triggerLevel, 0);
-      assert.equal(proc.triggerHysteresis, 150);
-      assert.equal(proc.schmittHysteresis, 0.05);
-      assert.equal(proc.triggerArmed, true);
-      assert.equal(proc.autoTriggerThreshold, 30);
-      assert.equal(proc.active, true);
-      assert.equal(proc.dormant, false);
-    });
-
-    it('processorOptions (como las manda oscilloscope.js) cambian buffer e histéresis', () => {
-      const proc = createProcessor({ bufferSize: 2048, triggerHysteresis: 20, schmittHysteresis: 0.1 });
-      assert.equal(proc.bufferSize, 2048);
-      assert.equal(proc.ringSize, 4096);
-      assert.equal(proc.holdoffMax, 8192);
-      assert.equal(proc.minSamplesPerSend, 2048);
-      assert.equal(proc.triggerHysteresis, 20);
-      assert.equal(proc.schmittHysteresis, 0.1);
-    });
   });
 
-  describe('Cadencia y formato de scopeData', () => {
-    it('manda un mensaje cada bufferSize muestras, con la forma que consume el módulo', () => {
-      const proc = createProcessor();
-      feed(proc, silence, null, BUFFER - BLOCK);
-      assert.equal(messages(proc).length, 0);
-      feed(proc, silence, null, BLOCK);
-      const [m] = messages(proc);
-      assert.equal(messages(proc).length, 1);
-      assert.deepEqual(Object.keys(m).sort(),
-        ['bufferX', 'bufferY', 'isAuto', 'sampleRate', 'triggered', 'type', 'validLength'].sort());
-      assert.ok(m.bufferY instanceof Float32Array);
-      assert.ok(m.bufferX instanceof Float32Array);
-      assert.equal(m.bufferY.length, BUFFER);
-      assert.equal(m.bufferX.length, BUFFER);
-      assert.equal(m.sampleRate, SAMPLE_RATE);
-      assert.equal(typeof m.triggered, 'boolean');
-      assert.equal(typeof m.isAuto, 'boolean');
-      feed(proc, silence, null, BUFFER);
-      assert.equal(messages(proc).length, 2);
-    });
-
-    it('process() devuelve true y no escribe en outputs (solo captura)', () => {
-      const proc = createProcessor();
-      assert.equal(feed(proc, SINE_480, null, BLOCK), true);
-    });
-
-    it('sin entrada Y no escribe nada y sigue vivo', () => {
-      const proc = createProcessor();
-      assert.equal(proc.process([], []), true);
-      assert.equal(proc.process([[]], []), true);
-      assert.equal(proc.writeIndex, 0);
-      assert.equal(proc.samplesSinceLastSend, 0);
-    });
+  it('VAR SENS al mínimo reduce 2,5 veces y la posición desplaza', () => {
+    const s = new Scope(bench({ varSensCh1: 0, positionCh1: 1.5 })).run(0.05).clear().run(0.1, dc(2));
+    near(max(s.heights()), 1.5 + 2 / 2.5, 1e-4);
   });
 
-  describe('Ring buffer (sin trigger)', () => {
-    it('entrega las últimas bufferSize muestras en orden, y las siguientes en el frame siguiente', () => {
-      const proc = createProcessor();
-      send(proc, { type: 'setTriggerEnabled', enabled: false });
-      feed(proc, ramp, null, 2 * BUFFER);
-      const [m1, m2] = messages(proc);
-      assert.equal(m1.triggered, false);
-      assert.equal(m1.validLength, BUFFER);
-      assert.deepEqual([...m1.bufferY], Array.from({ length: BUFFER }, (_, i) => i));
-      assert.deepEqual([...m2.bufferY], Array.from({ length: BUFFER }, (_, i) => BUFFER + i));
-    });
-
-    it('captura X a la vez que Y; sin entrada X, ceros', () => {
-      const proc = createProcessor();
-      send(proc, { type: 'setTriggerEnabled', enabled: false });
-      feed(proc, ramp, i => -i, BUFFER);
-      const [m] = messages(proc);
-      assert.deepEqual([...m.bufferX], Array.from({ length: BUFFER }, (_, i) => -i));
-
-      const proc2 = createProcessor();
-      send(proc2, { type: 'setTriggerEnabled', enabled: false });
-      feed(proc2, ramp, null, BUFFER);
-      assert.ok(messages(proc2)[0].bufferX.every(v => v === 0));
-    });
-
-    it('da la vuelta al ring sin perder continuidad', () => {
-      const proc = createProcessor();
-      send(proc, { type: 'setTriggerEnabled', enabled: false });
-      feed(proc, ramp, null, 5 * BUFFER);
-      const m = messages(proc).at(-1);
-      assert.equal(m.bufferY[0], 4 * BUFFER);
-      assert.equal(m.bufferY[BUFFER - 1], 5 * BUFFER - 1);
-      assert.equal(proc.writeIndex, (5 * BUFFER) % (2 * BUFFER));
-    });
+  it('AC quita la continua y deja pasar la señal; GND la deja en cero', () => {
+    const signal = (t) => 3 + Math.sin(2 * Math.PI * 500 * t);
+    const ac = new Scope(bench({ couplingCh1: 0 })).run(1, signal).clear().run(0.1, signal);
+    near(max(ac.heights()), 1, 0.03);
+    near(min(ac.heights()), -1, 0.03);
+    const gnd = new Scope(bench({ couplingCh1: 1 })).run(0.1, signal);
+    assert.equal(max(gnd.heights().map(Math.abs)), 0);
   });
 
-  describe('Trigger Schmitt y alineación', () => {
-    it('alinea el buffer al primer cruce ascendente del umbral superior (nivel + histéresis)', () => {
-      const proc = createProcessor();
-      feed(proc, SINE_480, ramp, BUFFER);
-      const [m] = messages(proc);
-      assert.equal(m.triggered, true);
-      assert.equal(m.isAuto, false);
-      assert.equal(m.bufferX[0], FIRST_TRIGGER, 'la X (rampa) delata la muestra de origen');
-      assert.equal(m.bufferY[0], Math.fround(SINE_480(FIRST_TRIGGER)));
-      assert.ok(m.bufferY[0] >= 0.05 && m.bufferY[1] > m.bufferY[0], 'cruce ascendente del umbral');
-    });
+  it('INV vuelve del revés el canal 2 y no el 1', () => {
+    const s = new Scope(bench({ mode: MODE.dual, invert: 1 })).run(0.05, dc(1), dc(2)).clear().run(0.1, dc(1), dc(2));
+    near(max(s.heights(1)), 1, 1e-3);
+    near(min(s.heights(2)), -2, 1e-3);
+  });
 
-    it('validLength es un múltiplo entero del periodo; el resto se rellena con el último valor válido', () => {
-      const proc = createProcessor();
-      feed(proc, SINE_480, ramp, BUFFER);
-      const [m] = messages(proc);
-      assert.equal(m.validLength % 100, 0);
-      assert.equal(m.validLength, 1000);
-      for (let k = 0; k < m.validLength; k++) assert.equal(m.bufferX[k], FIRST_TRIGGER + k);
-      for (let k = m.validLength; k < BUFFER; k++) {
-        assert.equal(m.bufferY[k], m.bufferY[m.validLength - 1]);
-        assert.equal(m.bufferX[k], m.bufferX[m.validLength - 1]);
+  it('ADD suma señales y desplazamientos en un solo trazo; con INV resta', () => {
+    const controls = bench({ mode: MODE.add, positionCh1: 1, positionCh2: 0.5 });
+    const s = new Scope(controls).run(0.05, dc(1), dc(0.75)).clear().run(0.1, dc(1), dc(0.75));
+    near(min(s.heights()), 3.25, 1e-3);
+    near(max(s.heights()), 3.25, 1e-3);
+    s.set({ invert: 1 }).run(0.02, dc(1), dc(0.75)).clear().run(0.1, dc(1), dc(0.75));
+    near(max(s.heights()), 1.75, 1e-3);
+  });
+});
+
+describe('scope-capture: base de tiempos', () => {
+  it('a 1 ms/cm un seno de 500 Hz ocupa 2 cm por ciclo y no se mueve', () => {
+    const s = new Scope(bench()).run(0.2, sine(500, 2)).clear().run(0.3, sine(500, 2));
+    const h = 0.085; // dispara al pasar la histéresis
+    const phase = Math.asin(h / 2);
+    assert.ok(s.points.length > 1000);
+    assert.ok(worst(s.points, (x) => 2 * Math.sin(Math.PI * (x + 5) + phase)) < 0.03);
+  });
+
+  it('el trazo empieza en el borde izquierdo de la retícula y sale por el derecho', () => {
+    const s = new Scope(bench()).run(0.2, sine(500, 2));
+    near(min(s.points.map((p) => p.x)), -5, 0.03);
+    near(max(s.points.map((p) => p.x)), 5.2, 0.03);
+  });
+
+  it('a 5 µs/cm un seno de 10 kHz sigue quieto: disparo afinado entre muestras', () => {
+    const s = new Scope(bench({ timebase: at(TIME, 5e-6) })).run(0.1, sine(10000, 2)).clear().run(0.1, sine(10000, 2));
+    const phase = Math.asin(0.085 / 2);
+    assert.ok(s.strokes.length > 5);
+    assert.ok(worst(s.points, (x) => 2 * Math.sin(2 * Math.PI * 10000 * 5e-6 * (x + 5) + phase)) < 0.04);
+  });
+
+  it('VAR SWEEP al mínimo, tres veces más lento', () => {
+    const s = new Scope(bench({ varSweep: 0 })).run(0.3, sine(500, 2)).clear().run(0.3, sine(500, 2));
+    const phase = Math.asin(0.085 / 2);
+    assert.ok(worst(s.points, (x) => 2 * Math.sin(3 * Math.PI * (x + 5) + phase)) < 0.2); // mínimo y máximo por centésima
+  });
+
+  it('MAG ×10 amplía alrededor del centro de la pantalla', () => {
+    const s = new Scope(bench({ magnifier: 1 })).run(0.2, sine(500, 2)).clear().run(0.3, sine(500, 2));
+    const phase = Math.asin(0.085 / 2);
+    assert.ok(s.points.length > 100);
+    assert.ok(worst(s.points, (x) => 2 * Math.sin(Math.PI * (x / 10 + 5) + phase)) < 0.03);
+  });
+
+  it('◄► corre el trazo', () => {
+    const s = new Scope(bench({ positionX: 3 })).run(0.2, sine(500, 2));
+    near(min(s.points.map((p) => p.x)), -2, 0.03);
+  });
+
+  it('a 0,2 s/cm el haz va cruzando la pantalla, sin esperar al final del barrido', () => {
+    const s = new Scope(bench({ timebase: at(TIME, 0.2) })).run(1);
+    assert.ok(s.messages.length > 40);
+    near(max(s.points.map((p) => p.x)), 0, 0.1); // un segundo: 5 cm
+  });
+
+  it('en barridos lentos no se pierden los picos de una señal rápida', () => {
+    const s = new Scope(bench({ timebase: at(TIME, 0.05) })).run(0.5, sine(7000, 2));
+    const middle = s.points.filter((p) => p.x > -4 && p.x < 2);
+    assert.ok(middle.length > 500);
+    assert.ok(max(middle.map((p) => p.y)) > 1.95);
+    assert.ok(min(middle.map((p) => p.y)) < -1.95);
+  });
+
+  it('el haz da menos luz donde corre más', () => {
+    const flat = new Scope(bench()).run(0.2);
+    assert.ok(min(flat.points.map((p) => p.w)) > 0.99);
+    const steep = new Scope(bench()).run(0.2, sine(5000, 3));
+    assert.ok(min(steep.points.map((p) => p.w)) < 0.3);
+  });
+});
+
+describe('scope-capture: dos canales', () => {
+  it('troceado (0,5 ms/cm o más lento): los dos trazos a la vez, del mismo barrido', () => {
+    const s = new Scope(bench({ mode: MODE.dual, timebase: at(TIME, 0.5e-3), positionCh1: -2, positionCh2: 2 }))
+      .run(0.1).clear().run(0.05);
+    const ones = s.strokes.filter((k) => k.channel === 1).length;
+    const twos = s.strokes.filter((k) => k.channel === 2).length;
+    assert.ok(ones > 3);
+    assert.equal(ones, twos);
+  });
+
+  it('alternado (0,2 ms/cm o más rápido): un canal por barrido, y se ven los dos', () => {
+    for (const range of [0.2e-3, 2e-6]) {
+      const s = new Scope(bench({ mode: MODE.dual, timebase: at(TIME, range), triggerCh2: 1 }))
+        .run(0.1, dc(1), sine(1000, 2)).clear().run(0.2, dc(1), sine(1000, 2));
+      const ones = s.strokes.filter((k) => k.channel === 1).length;
+      const twos = s.strokes.filter((k) => k.channel === 2).length;
+      assert.ok(ones > 5 && twos > 5, `${range}: ${ones} y ${twos}`);
+    }
+  });
+
+  it('a 0,5 µs/cm no se manda más que lo que cabe ver', () => {
+    const s = new Scope(bench({ mode: MODE.dual, timebase: at(TIME, 0.5e-6) })).run(1);
+    const perFrame = s.strokes.length / s.messages.length;
+    assert.ok(perFrame > 4 && perFrame <= 16, `${perFrame} trazos por envío`);
+  });
+});
+
+describe('scope-capture: disparo', () => {
+  /** Altura a la que empieza cada barrido (borde izquierdo de la retícula). */
+  const starts = (s) => s.points.filter((p) => p.x < -4.99).map((p) => p.y);
+
+  it('LEVEL elige la altura y ± la pendiente', () => {
+    const up = new Scope(bench({ triggerLevel: 1 })).run(0.2, sine(300, 2)).clear().run(0.2, sine(300, 2));
+    assert.ok(starts(up).length > 5);
+    for (const y of starts(up)) near(y, 1.085, 0.03);
+    const down = new Scope(bench({ triggerLevel: 1, slope: 1 })).run(0.2, sine(300, 2)).clear().run(0.2, sine(300, 2));
+    for (const y of starts(down)) near(y, 0.915, 0.03);
+    const second = down.points.filter((p) => p.x > -4.9 && p.x < -4.8).map((p) => p.y);
+    assert.ok(max(second) < 0.9, 'con − baja');
+  });
+
+  it('la posición no cambia el disparo; VOLTS/CM, sí', () => {
+    const s = new Scope(bench({ triggerLevel: 1, positionCh1: 2 })).run(0.2, sine(300, 2)).clear().run(0.2, sine(300, 2));
+    for (const y of starts(s)) near(y, 3.085, 0.03);
+    // A 2 V/cm el seno solo llega a 1 cm: no pasa el nivel y corre libre
+    s.set({ voltsCh1: at(VOLTS, 2) }).run(0.2, sine(301.7, 2)).clear().run(0.3, sine(301.7, 2));
+    const free = starts(s);
+    assert.ok(max(free) - min(free) > 0.5, 'sin enganchar, cada barrido empieza donde cae');
+  });
+
+  it('BRIGHT LINE apagada: sin disparo no hay trazo; con ella, línea', () => {
+    assert.ok(new Scope(bench()).run(0.2).strokes.length > 5);
+    assert.equal(new Scope(bench({ brightLine: 1 })).run(0.2).strokes.length, 0);
+    assert.ok(new Scope(bench({ brightLine: 1 })).run(0.2, sine(300, 2)).strokes.length > 5);
+  });
+
+  it('la línea brillante corre libre por debajo de 20 Hz', () => {
+    const slow = new Scope(bench()).run(0.5, sine(5, 2)).clear().run(1, sine(5, 2));
+    assert.ok(starts(slow).some((y) => Math.abs(y) > 1.5));
+    const off = new Scope(bench({ brightLine: 1 })).run(0.5, sine(5, 2)).clear().run(1, sine(5, 2));
+    for (const y of starts(off)) near(y, 0.085, 0.05);
+  });
+
+  it('por debajo de la histéresis (1,7 mm) no engancha', () => {
+    const off = (volts) => new Scope(bench({ brightLine: 1 })).run(0.2, sine(300, volts)).strokes.length;
+    assert.equal(off(0.08), 0);
+    assert.ok(off(0.1) > 0);
+  });
+
+  it('botones CH1 y CH2: fuera, canal 1; CH2, canal 2; los dos, EXT, sin señal', () => {
+    const run = (buttons, ch1, ch2) => new Scope(bench({ mode: MODE.dual, brightLine: 1, ...buttons }))
+      .run(0.2, ch1, ch2).strokes.length;
+    const wave = sine(300, 2);
+    assert.ok(run({}, wave, null) > 0);
+    assert.equal(run({}, null, wave), 0);
+    assert.ok(run({ triggerCh1: 1 }, wave, null) > 0);
+    assert.equal(run({ triggerCh2: 1 }, wave, null), 0);
+    assert.ok(run({ triggerCh2: 1 }, null, wave) > 0);
+    assert.equal(run({ triggerCh1: 1, triggerCh2: 1 }, wave, wave), 0);
+  });
+
+  it('acoplo AC del disparo: engancha aunque la continua se salga del nivel', () => {
+    const signal = (t) => 3 + Math.sin(2 * Math.PI * 300 * t);
+    const run = (extra) => new Scope(bench({ brightLine: 1, triggerDc: 0, ...extra }))
+      .run(0.5, signal).clear().run(0.2, signal).strokes.length;
+    assert.equal(run({}), 0);
+    assert.equal(run({ triggerDc: 1 }), 0);
+    assert.ok(run({ triggerAc: 1 }) > 0);
+  });
+
+  it('TV (AC y DC metidos) engancha los impulsos de sincronismo, no lo de debajo', () => {
+    // Impulsos de 0,2 ms cada 4 ms sobre una señal más pequeña y más rápida
+    const signal = (t) => ((t % 0.004) < 0.0002 ? 3 : Math.sin(2 * Math.PI * 1100 * t));
+    const s = new Scope(bench({ brightLine: 1, triggerAc: 1, triggerDc: 1, timebase: at(TIME, 50e-6) }))
+      .run(0.3, signal).clear().run(0.2, signal);
+    assert.ok(starts(s).length > 10);
+    for (const y of starts(s)) assert.ok(y > 1.4, `empieza en ${y}`);
+  });
+});
+
+describe('scope-capture: X-Y', () => {
+  it('CH1 a lo ancho y CH2 a lo alto; dos senos en cuadratura, un círculo', () => {
+    const s = new Scope(bench({ mode: MODE.xy })).run(0.05, sine(400, 3), sine(400, 3, Math.PI / 2))
+      .clear().run(0.1, sine(400, 3), sine(400, 3, Math.PI / 2));
+    assert.ok(s.points.length > 1000);
+    for (const p of s.points) near(Math.hypot(p.x, p.y), 3, 0.02);
+  });
+
+  it('sin señal, un punto quieto donde digan ◄► y la posición de CH2, no la de CH1', () => {
+    const s = new Scope(bench({ mode: MODE.xy, positionX: 2, positionCh1: 3, positionCh2: -1, brightLine: 1 }))
+      .run(0.1).clear().run(0.1);
+    assert.ok(s.messages.length >= 5, 'el haz está siempre encendido');
+    for (const p of s.points) {
+      near(p.x, 2, 1e-6);
+      near(p.y, -1, 1e-6);
+    }
+  });
+});
+
+describe('scope-capture: vida', () => {
+  it('unos 60 envíos por segundo, con los búferes transferidos', () => {
+    const s = new Scope(bench());
+    const transfers = [];
+    s.proc.port.postMessage = (m, list) => { s.messages.push(m); transfers.push(list); };
+    s.run(1, sine(500, 2));
+    assert.ok(s.messages.length > 50 && s.messages.length <= 61, `${s.messages.length}`);
+    const { type, vertices, strokes } = s.messages[10];
+    assert.equal(type, 'traces');
+    assert.deepEqual(transfers[10], [vertices.buffer, strokes.buffer]);
+  });
+
+  it('apagado o dormido no dibuja; al volver, sigue', () => {
+    const s = new Scope(bench({ intensity: 0 })).run(0.2, sine(500, 2));
+    assert.equal(s.messages.length, 0);
+    s.set({ intensity: 5 }).run(0.1, sine(500, 2));
+    assert.ok(s.messages.length > 0);
+    s.clear().proc.port.onmessage({ data: { type: 'setDormant', dormant: true } });
+    s.run(0.2, sine(500, 2));
+    assert.equal(s.messages.length, 0);
+    assert.equal(s.alive, true);
+    s.proc.port.onmessage({ data: { type: 'setDormant', dormant: false } });
+    s.run(0.2, sine(500, 2));
+    assert.ok(s.messages.length > 0);
+  });
+
+  it('stop deja morir el procesador', () => {
+    const s = new Scope(bench());
+    s.proc.port.onmessage({ data: { type: 'stop' } });
+    s.run(0.01);
+    assert.equal(s.alive, false);
+  });
+
+  it('sin ajustes todavía, no falla', () => {
+    const proc = new Processor();
+    assert.equal(proc.process([[], []]), true);
+  });
+});
+
+// Con todos los rangos y modos: nada se cuelga ni manda números raros
+describe('scope-capture: recorrido completo', () => {
+  it('cualquier TIME/CM, en cualquier modo y con ×10, da vértices finitos en pantalla', () => {
+    for (let timebase = 0; timebase < TIME.length; timebase++) {
+      for (let mode = 0; mode < 5; mode++) {
+        for (const magnifier of [0, 1]) {
+          const s = new Scope({ ...initialControls(), timebase, mode, magnifier }).run(0.08, sine(440, 3), sine(3000, 5));
+          for (const { vertices } of s.messages) {
+            for (const v of vertices) assert.ok(Number.isFinite(v) && Math.abs(v) <= 12.01);
+          }
+        }
       }
-    });
-
-    it('la imagen es estable: frames sucesivos arrancan en la misma fase', () => {
-      const proc = createProcessor();
-      feed(proc, SINE_480, ramp, 6 * BUFFER);
-      const ms = messages(proc);
-      assert.equal(ms.length, 6);
-      for (const m of ms) {
-        assert.equal(m.triggered, true);
-        assert.equal(m.bufferX[0] % 100, FIRST_TRIGGER, `frame arranca en la muestra ${m.bufferX[0]}`);
-        assert.equal(m.bufferY[0], ms[0].bufferY[0]);
-      }
-    });
-
-    it('QUIRK: el periodo que detecta es el primer múltiplo del real que supera la histéresis temporal', () => {
-      // Con triggerHysteresis 150 y periodo 100, el segundo trigger aceptado
-      // está a 200 muestras; validLength sigue siendo múltiplo de 100, así que
-      // la imagen no baila, pero lastPeriod no es el periodo de la señal.
-      const proc = createProcessor();
-      feed(proc, SINE_480, null, BUFFER);
-      assert.equal(proc.lastPeriod, 200);
-
-      const proc2 = createProcessor();
-      send(proc2, { type: 'setTriggerHysteresis', samples: 0 });
-      feed(proc2, SINE_480, null, BUFFER);
-      assert.equal(proc2.lastPeriod, 100);
-      assert.equal(messages(proc2)[0].validLength, 1000);
-    });
-
-    it('setTriggerLevel desplaza el punto de disparo (y se limita a ±1)', () => {
-      const proc = createProcessor();
-      send(proc, { type: 'setTriggerLevel', level: 0.3 });
-      feed(proc, SINE_480, null, BUFFER);
-      const [m] = messages(proc);
-      assert.equal(m.triggered, true);
-      assert.ok(m.bufferY[0] >= 0.35, `arranca en ${m.bufferY[0]}`);
-      assert.ok(m.bufferY[1] > m.bufferY[0]);
-      send(proc, { type: 'setTriggerLevel', level: 7 });
-      assert.equal(proc.triggerLevel, 1);
-      send(proc, { type: 'setTriggerLevel', level: -7 });
-      assert.equal(proc.triggerLevel, -1);
-    });
-
-    it('una señal que no sale de la banda muerta del Schmitt no dispara; bajando la histéresis, sí', () => {
-      const proc = createProcessor();
-      feed(proc, sine(480, 0.02), null, BUFFER);
-      assert.equal(messages(proc)[0].triggered, false);
-
-      const proc2 = createProcessor();
-      send(proc2, { type: 'setSchmittHysteresis', value: 0.01 });
-      feed(proc2, sine(480, 0.02), null, BUFFER);
-      assert.equal(messages(proc2)[0].triggered, true);
-    });
-
-    it('setSchmittHysteresis se limita a 0–0,5 y re-arma el trigger', () => {
-      const proc = createProcessor();
-      proc.triggerArmed = false;
-      send(proc, { type: 'setSchmittHysteresis', value: 0.9 });
-      assert.equal(proc.schmittHysteresis, 0.5);
-      assert.equal(proc.triggerArmed, true);
-      send(proc, { type: 'setSchmittHysteresis', value: -1 });
-      assert.equal(proc.schmittHysteresis, 0);
-    });
-
-    it('detectTrigger: dispara armado al cruzar el umbral superior, se desarma, y se re-arma bajo el inferior', () => {
-      const proc = createProcessor();                 // nivel 0, banda ±0,05
-      assert.equal(proc.detectTrigger(0.04, 0.05), true);
-      assert.equal(proc.triggerArmed, false);
-      assert.equal(proc.detectTrigger(0.04, 0.5), false, 'desarmado: no dispara');
-      assert.equal(proc.detectTrigger(0, -0.04), false, 'aún dentro de la banda');
-      assert.equal(proc.triggerArmed, false);
-      assert.equal(proc.detectTrigger(-0.04, -0.05), false);
-      assert.equal(proc.triggerArmed, true, 'bajo el umbral inferior se re-arma');
-      assert.equal(proc.detectTrigger(0.049, 0.049), false, 'sin cruzar el superior no dispara');
-    });
-
-    it('con un solo trigger en el buffer (30 Hz) alinea pero no puede medir periodo', () => {
-      const proc = createProcessor();
-      feed(proc, sine(30), ramp, BUFFER);
-      const [m] = messages(proc);
-      assert.equal(m.triggered, true);
-      assert.equal(m.validLength, BUFFER);
-      assert.equal(proc.lastPeriod, 0);
-      assert.ok(m.bufferY[0] >= 0.05 && m.bufferY[1] > m.bufferY[0]);
-    });
-
-    it('sin triggers en un frame se pierde el anclaje', () => {
-      const proc = createProcessor();
-      feed(proc, SINE_480, null, BUFFER);
-      assert.notEqual(proc.lastTriggerRingIdx, null);
-      feed(proc, silence, null, BUFFER);
-      assert.equal(proc.lastTriggerRingIdx, null);
-      assert.equal(proc.lastPeriod, 0);
-      assert.equal(messages(proc)[1].triggered, false);
-    });
-  });
-
-  describe('Modo AUTO', () => {
-    it('tras 30 frames sin trigger avisa isAuto, y un trigger lo apaga', () => {
-      const proc = createProcessor();
-      feed(proc, silence, null, 30 * BUFFER);
-      const ms = messages(proc);
-      assert.equal(ms.length, 30);
-      assert.ok(ms.slice(0, 29).every(m => m.isAuto === false), 'los 29 primeros no');
-      assert.equal(ms[29].isAuto, true);
-      assert.equal(ms[29].triggered, false);
-      feed(proc, silence, null, BUFFER);
-      assert.equal(messages(proc)[30].isAuto, true, 'sigue en AUTO');
-      feed(proc, SINE_480, null, BUFFER);
-      const last = messages(proc).at(-1);
-      assert.equal(last.triggered, true);
-      assert.equal(last.isAuto, false);
-      assert.equal(proc.framesWithoutTrigger, 0);
-    });
-  });
-
-  describe('setBufferSize', () => {
-    it('cambia a un tamaño válido: nuevo ring, cadencia y buffers de ese tamaño', () => {
-      const proc = createProcessor();
-      send(proc, { type: 'setTriggerEnabled', enabled: false });
-      send(proc, { type: 'setBufferSize', size: 512 });
-      assert.equal(proc.bufferSize, 512);
-      assert.equal(proc.ringSize, 1024);
-      assert.equal(proc.writeIndex, 0, 'el ring se reinicia');
-      assert.equal(proc.holdoffMax, 2048);
-      assert.equal(proc.minSamplesPerSend, 512);
-      feed(proc, ramp, null, 512);
-      const [m] = messages(proc);
-      assert.equal(m.bufferY.length, 512);
-      assert.equal(m.bufferY[0], 0);
-      assert.equal(m.bufferY[511], 511);
-      feed(proc, ramp, null, 512, { offset: 512 });
-      assert.equal(messages(proc).length, 2, 'la cadencia pasa a 512');
-      assert.equal(messages(proc)[1].bufferY[0], 512);
-    });
-
-    it('QUIRK: el cambio no reinicia el contador de envío y el primer frame tras cambiar lleva ceros del ring nuevo', () => {
-      // setBufferSize vacía el ring pero no samplesSinceLastSend: con 128
-      // muestras ya contadas, el primer scopeData sale a las 384 nuevas y las
-      // 128 primeras posiciones son el relleno a cero del ring recién creado.
-      const proc = createProcessor();
-      send(proc, { type: 'setTriggerEnabled', enabled: false });
-      feed(proc, ramp, null, BLOCK);
-      send(proc, { type: 'setBufferSize', size: 512 });
-      assert.equal(proc.samplesSinceLastSend, BLOCK);
-      feed(proc, ramp, null, 3 * BLOCK, { offset: BLOCK });
-      const [m] = messages(proc);
-      assert.equal(messages(proc).length, 1);
-      assert.ok(m.bufferY.subarray(0, BLOCK).every(v => v === 0));
-      assert.equal(m.bufferY[BLOCK], BLOCK);
-      assert.equal(m.bufferY[511], 511);
-    });
-
-    it('un tamaño que no está en 512/1024/2048/4096 se ignora', () => {
-      const proc = createProcessor();
-      send(proc, { type: 'setBufferSize', size: 1000 });
-      assert.equal(proc.bufferSize, BUFFER);
-      assert.equal(proc.ringSize, 2 * BUFFER);
-    });
-  });
-
-  describe('Dormancy y ciclo de vida', () => {
-    it('setDormant true: sigue vivo pero ni escribe ni manda; false: reanuda', () => {
-      const proc = createProcessor();
-      send(proc, { type: 'setDormant', dormant: true });
-      assert.equal(feed(proc, SINE_480, null, 2 * BUFFER), true);
-      assert.equal(messages(proc).length, 0);
-      assert.equal(proc.writeIndex, 0);
-      send(proc, { type: 'setDormant', dormant: false });
-      feed(proc, SINE_480, null, BUFFER);
-      assert.equal(messages(proc).length, 1);
-    });
-
-    it('stop: process() devuelve false', () => {
-      const proc = createProcessor();
-      send(proc, { type: 'stop' });
-      assert.equal(proc.active, false);
-      assert.equal(feed(proc, SINE_480, null, BLOCK), false);
-    });
-
-    it('mensajes desconocidos se ignoran', () => {
-      const proc = createProcessor();
-      assert.doesNotThrow(() => send(proc, { type: 'otro' }));
-      assert.equal(proc.active, true);
-      assert.equal(proc.bufferSize, BUFFER);
-    });
+    }
   });
 });

@@ -197,15 +197,8 @@ export function serializeCurrentState(app) {
     };
   }
 
-  // Serializar osciloscopio (knobs + modo)
-  if (app._panel2Data) {
-    const { timeKnob, ampKnob, levelKnob, modeToggle } = app._panel2Data;
-    state.modules.oscilloscope = {
-      timeScale:    timeKnob?.knobInstance?.getValue() ?? 1.0,
-      ampScale:     ampKnob?.knobInstance?.getValue() ?? 1.0,
-      triggerLevel: levelKnob?.knobInstance?.getValue() ?? 0.0,
-      mode:         modeToggle?.getState() ?? 'a'
-    };
+  if (app._oscilloscopeUI) {
+    state.modules.oscilloscope = app._oscilloscopeUI.serialize();
   }
 
   // Serializar voltímetros (modo signal/control)
@@ -418,25 +411,8 @@ export async function applyPatch(patchData, app, deps = {}) {
     app.largeMatrixControl.deserialize(modules.matrixControl);
   }
 
-  // Restaurar osciloscopio
-  if (modules.oscilloscope && app._panel2Data) {
-    const data = modules.oscilloscope;
-    const { timeKnob, ampKnob, levelKnob, modeToggle, display, scopeModule } = app._panel2Data;
-    if (typeof data.timeScale === 'number' && timeKnob?.knobInstance) {
-      timeKnob.knobInstance.setValue(data.timeScale);
-    }
-    if (typeof data.ampScale === 'number' && ampKnob?.knobInstance) {
-      ampKnob.knobInstance.setValue(data.ampScale);
-    }
-    if (typeof data.triggerLevel === 'number' && levelKnob?.knobInstance) {
-      levelKnob.knobInstance.setValue(data.triggerLevel);
-    }
-    if (data.mode && modeToggle) {
-      modeToggle.setState(data.mode);
-      const mode = data.mode === 'a' ? 'yt' : 'xy';
-      if (display) display.setMode(mode);
-      if (scopeModule?.setMode) scopeModule.setMode(mode);
-    }
+  if (modules.oscilloscope && app._oscilloscopeUI) {
+    app._oscilloscopeUI.deserialize(modules.oscilloscope);
   }
 
   // Restaurar voltímetros (modo signal/control)

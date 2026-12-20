@@ -97,12 +97,7 @@ function buildMinimalApp() {
       setKnob(n, v)   { this._calls.push(['setKnob', n, v]); },
       setSwitch(n, v) { this._calls.push(['setSwitch', n, v]); }
     },
-    _panel2Data: {
-      timeKnob:  { knobInstance: { _v: 0.5, getValue() { return this._v; }, setValue(v) { this._v = v; } } },
-      ampKnob:   { knobInstance: { _v: 1.0, getValue() { return this._v; }, setValue(v) { this._v = v; } } },
-      levelKnob: { knobInstance: { _v: 0.0, getValue() { return this._v; }, setValue(v) { this._v = v; } } },
-      modeToggle: { _state: 'a', getState() { return this._state; }, setState(s) { this._state = s; } }
-    },
+    _oscilloscopeUI: mockUI({ timebase: 6, mode: 2 }),
     _panel4Data: { voltmeters: { 'vm-1': mockUI({ mode: 'signal' }) } }
   };
 }
@@ -213,24 +208,9 @@ describe('serializeCurrentState — secuenciador', () => {
 });
 
 describe('serializeCurrentState — osciloscopio', () => {
-  it('serializa timeScale/ampScale/triggerLevel/mode', () => {
-    const app = buildMinimalApp();
-    const state = serializeCurrentState(app);
-    assert.deepEqual(state.modules.oscilloscope, {
-      timeScale:    0.5,
-      ampScale:     1.0,
-      triggerLevel: 0.0,
-      mode:         'a'
-    });
-  });
-
-  it('usa valores por defecto cuando faltan knobs', () => {
-    const app = buildMinimalApp();
-    app._panel2Data.timeKnob = null;
-    app._panel2Data.modeToggle = null;
-    const state = serializeCurrentState(app);
-    assert.equal(state.modules.oscilloscope.timeScale, 1.0, 'timeScale default 1.0');
-    assert.equal(state.modules.oscilloscope.mode, 'a', "mode default 'a'");
+  it('guarda los mandos del Gould', () => {
+    const state = serializeCurrentState(buildMinimalApp());
+    assert.deepEqual(state.modules.oscilloscope, { timebase: 6, mode: 2 });
   });
 });
 
@@ -401,33 +381,10 @@ describe('applyPatch — secuenciador', () => {
 });
 
 describe('applyPatch — osciloscopio', () => {
-  it('actualiza los valores de los knobs', async () => {
-    const sm = mockSessionManager();
+  it('se lo pasa a sus mandos', async () => {
     const app = buildMinimalApp();
-    await applyPatch(
-      { modules: { oscilloscope: { timeScale: 0.8, ampScale: 2.0, triggerLevel: 0.3, mode: 'b' } } },
-      app,
-      { sessionManager: sm }
-    );
-    const p2 = app._panel2Data;
-    assert.equal(p2.timeKnob.knobInstance._v,  0.8);
-    assert.equal(p2.ampKnob.knobInstance._v,   2.0);
-    assert.equal(p2.levelKnob.knobInstance._v, 0.3);
-    assert.equal(p2.modeToggle._state, 'b');
-  });
-
-  it('no falla si los knobs son null', async () => {
-    const sm = mockSessionManager();
-    const app = buildMinimalApp();
-    app._panel2Data.timeKnob  = null;
-    app._panel2Data.ampKnob   = null;
-    app._panel2Data.levelKnob = null;
-    app._panel2Data.modeToggle = null;
-    await assert.doesNotReject(applyPatch(
-      { modules: { oscilloscope: { timeScale: 1, ampScale: 1, triggerLevel: 0, mode: 'a' } } },
-      app,
-      { sessionManager: sm }
-    ));
+    await applyPatch({ modules: { oscilloscope: { timebase: 3 } } }, app, { sessionManager: mockSessionManager() });
+    assert.deepEqual(app._oscilloscopeUI._deserialized, { timebase: 3 });
   });
 });
 

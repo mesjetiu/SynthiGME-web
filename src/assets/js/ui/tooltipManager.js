@@ -98,7 +98,7 @@ function _ensureInitialized() {
     }
     
     // Si el toque es en un knob, pin, slider, toggle, switch o pad de joystick, dejar que su propio handler decida
-    if (target?.closest?.('.knob, .knob-inner, .pin-btn, .output-channel__slider, .panel7-joystick-pad, .synth-toggle, .rotary-switch, .output-channel__switch, .panel7-seq-switch-toggle, .panel7-seq-button')) {
+    if (target?.closest?.('.knob, .knob-inner, .pin-btn, .output-channel__slider, .panel7-joystick-pad, .synth-toggle, .rotary-switch, .output-channel__switch, .panel7-seq-switch-toggle, .panel7-seq-button, .gould-button, .gould-slider')) {
       return;
     }
     

@@ -86,9 +86,9 @@ Se comprobó antes de dibujar, porque en el 7 no cuadraban del todo.
 |---|---|
 | Marco y separadores, barras de título, rótulos, ▼ | Los mandos del banco de octavas, las entradas y los envíos/retornos |
 | Frecuencímetro: ventana roja con sus 8 cifras apagadas, rótulos y guías de FUNCTION y RANGE, BNC de RATIO/INPUT, tornillos | Selectores FUNCTION y RANGE, y las cifras encendidas del display |
-| Osciloscopio: caja, bisel, capucha, chapa con sus zonas de color, todo lo serigrafiado (escalas de VOLTS/CM y TIME/CM incluidas) | El haz, en el canvas transparente encima de la pantalla |
-| La retícula de la pantalla (10 × 8 divisiones de 17,1 px, subdivisiones y las líneas punteadas a ±2,5 div) | Los mandos provisionales TIME, AMP, LEVEL y el conmutador Y-T / X-Y |
-| Los herrajes del Gould sin mando en la web: mandos, botones TRIGGER, BNC, conmutadores deslizantes, borne Cal | |
+| Osciloscopio: caja, bisel, capucha, chapa con sus zonas de color, todo lo serigrafiado (escalas de VOLTS/CM y TIME/CM incluidas) | El haz, en el canvas transparente encima de la pantalla, y la luz de Power On |
+| La retícula de la pantalla (10 × 8 divisiones de 17,1 px, subdivisiones y las líneas punteadas a ±2,5 div) | Las perillas, los botones y los deslizantes del Gould |
+| Los herrajes del Gould sin mando en la web: Trace Rotate, Bal, BNC y borne Cal; y las ranuras de los botones y los deslizantes | |
 | Bandas oscuras de arriba y abajo, los dos agujeros tapados bajo el osciloscopio | |
 
 Lo que **no** se ha calcado, a propósito:
@@ -122,38 +122,19 @@ como los placeholders del panel 4. Sus posiciones están en el blueprint.
 - **Envíos y retornos:** cuatro mandos blancos por módulo, del mismo tamaño que
   los de las entradas, en sus columnas, con centro en y = 711,5.
 
-## El osciloscopio: sus mandos (aprobado, pendiente de hacer)
+## El osciloscopio: sus mandos (20-dic)
 
-**Aprobado por Carlos el 8-dic, aún sin hacer**: los mandos del Gould se
-respetan y los provisionales se cambian por ellos. Después irá un estudio de
-la circuitería y el funcionamiento del Gould OS300 para imitarlo (ver la hoja
-de ruta).
-
-Los mandos de la web TIME, AMP y LEVEL son provisionales. Están en columna
-sobre la chapa del Gould (x 383,5; y 72, 143 y 214), tapando sus rótulos. El
-conmutador Y-T / X-Y está debajo del osciloscopio. La propuesta es que pasen a
-ser los mandos del propio Gould, en su sitio, y quitar del dibujo el mando
-pintado que ocupan:
-
-| Mando de la web | Pasaría a ser | Centro (px del panel) | Escala en el fondo |
-|---|---|---|---|
-| TIME (base de tiempos) | **TIME/CM** | (566,5, 179,5) | Ya dibujada: 0,5 µs … 0,5 s, arcos de r = 33 |
-| AMP (ganancia) | **VOLTS/CM** de CH1 y, si se quiere, de CH2 (dos mandos, uno por haz) | (398,3, 178,4) y (477,1, 178,4) | Ya dibujadas: 12 valores a r = 24,3 |
-| LEVEL (disparo) | **Trig Level** | (530, 121,6) | Rótulo ya dibujado |
-| Conmutador Y-T / X-Y | Mando **MODE** (en la chapa: CH1, Dual, CH2, X–Y, Add), o al menos sus dos posiciones Y-T / X-Y | (441,4, 118,2) | Rótulos ya dibujados |
-
-Qué haría falta:
-
-- Llevar al blueprint los centros, con mandos de ~22–26 px, el tamaño de los
-  del Gould.
-- Que TIME/CM y VOLTS/CM sean selectores por pasos. Los de la foto saltan de
-  valor en valor: no son continuos.
-- Quitar del generador los mandos del Gould pintados en esas posiciones.
+Los provisionales (TIME, AMP, LEVEL y el conmutador Y-T / X-Y) se cambiaron
+por los 23 del Gould OS300, en su sitio y vivos. El generador ya no los pinta:
+los dibujos de las perillas los hace `design/knobs/generar_mandos_gould.py` y
+los centros están en el blueprint. La escala de TIME/CM se regularizó (18
+posiciones cada 15°), como las demás. Cómo funciona el aparato y qué se ha
+tomado de su esquema: `module_research/oscilloscope/NOTAS.md`.
 
 ## Lo que no cuadra (para decidir; no se ha tocado)
 
-- Los tres mandos provisionales del osciloscopio tapan parte de la chapa del
-  Gould: es lo que resolvería la propuesta de arriba.
+- Nada pendiente. Los tres mandos provisionales del osciloscopio, que tapaban
+  parte de la chapa, ya no están (20-dic).
 
 ## Repaso de diciembre: el listón del 4 y el 1 (9-dic)
 

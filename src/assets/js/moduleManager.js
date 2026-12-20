@@ -61,8 +61,8 @@ export function findModuleById(moduleId, app) {
       return { type: 'ringModulator', ui: app._panel1RingModUIs[moduleId] };
     }
     // Oscilloscope
-    if (moduleId === 'oscilloscope-module' && app._panel2Data) {
-      return { type: 'oscilloscope', ui: app._panel2Data };
+    if (moduleId === 'oscilloscope-module' && app._oscilloscopeUI) {
+      return { type: 'oscilloscope', ui: app._oscilloscopeUI };
     }
     // Input amplifiers
     if (app._inputAmplifierUIs[moduleId]) {
@@ -179,8 +179,8 @@ export function getModulesForPanel(panelId, app) {
       }
       case 'panel-2': {
         // Osciloscopio
-        if (app._panel2Data) {
-          modules.push({ type: 'oscilloscope', id: 'oscilloscope-module', ui: app._panel2Data });
+        if (app._oscilloscopeUI) {
+          modules.push({ type: 'oscilloscope', id: 'oscilloscope-module', ui: app._oscilloscopeUI });
         }
         // Input amplifiers
         for (const [id, ui] of Object.entries(app._inputAmplifierUIs)) {
@@ -285,22 +285,6 @@ export function resetModule(type, ui, app) {
 
     const defaults = app._defaultValues;
 
-    // Osciloscopio: reset especial (no usa deserialize genérico)
-    if (type === 'oscilloscope') {
-      const { timeKnob, ampKnob, levelKnob, modeToggle, display, scopeModule } = ui;
-      const scopeDefaults = defaults.oscilloscope;
-      if (timeKnob?.knobInstance) timeKnob.knobInstance.setValue(scopeDefaults.timeScale);
-      if (ampKnob?.knobInstance) ampKnob.knobInstance.setValue(scopeDefaults.ampScale);
-      if (levelKnob?.knobInstance) levelKnob.knobInstance.setValue(scopeDefaults.triggerLevel);
-      if (modeToggle) {
-        modeToggle.setState(scopeDefaults.mode);
-        const mode = scopeDefaults.mode === 'a' ? 'yt' : 'xy';
-        if (display) display.setMode(mode);
-        if (scopeModule?.setMode) scopeModule.setMode(mode);
-      }
-      return;
-    }
-
     // Sequencer: reset audio module + knob UI + switch visuals + counter
     if (type === 'sequencer') {
       const seqKnobs = sequencerModuleConfig.knobs;
@@ -379,6 +363,9 @@ export function resetModule(type, ui, app) {
         break;
       case 'treatmentReturn':
         ui.deserialize(defaults.treatmentReturn);
+        break;
+      case 'oscilloscope':
+        ui.deserialize(defaults.oscilloscope);
         break;
       case 'frequencyMeter':
         ui.deserialize(defaults.frequencyMeter);
@@ -547,21 +534,8 @@ export async function resetToDefaults(app) {
       app.largeMatrixControl.deserialize({ connections: [] });
     }
     
-    // Resetear osciloscopio
-    if (app._panel2Data) {
-      const { timeKnob, ampKnob, levelKnob, modeToggle, display, scopeModule } = app._panel2Data;
-      const scopeDefaults = defaults.oscilloscope;
-      if (timeKnob?.knobInstance) timeKnob.knobInstance.setValue(scopeDefaults.timeScale);
-      if (ampKnob?.knobInstance) ampKnob.knobInstance.setValue(scopeDefaults.ampScale);
-      if (levelKnob?.knobInstance) levelKnob.knobInstance.setValue(scopeDefaults.triggerLevel);
-      if (modeToggle) {
-        modeToggle.setState(scopeDefaults.mode);
-        const mode = scopeDefaults.mode === 'a' ? 'yt' : 'xy';
-        if (display) display.setMode(mode);
-        if (scopeModule?.setMode) scopeModule.setMode(mode);
-      }
-    }
-    
+    app._oscilloscopeUI?.deserialize(defaults.oscilloscope);
+
     // Resetear voltímetros a modo Signal (por defecto)
     if (app._panel4Data?.voltmeters) {
       for (const vm of Object.values(app._panel4Data.voltmeters)) {

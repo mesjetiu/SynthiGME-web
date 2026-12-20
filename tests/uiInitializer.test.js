@@ -83,7 +83,7 @@ function buildMockApp() {
     _oscEnabled:               false,
 
     // Estado de audio (usado en callbacks)
-    _panel2Data:               null,
+    _oscilloscopeUI:               null,
     _panel2ScopeStarted:       false,
     _panel3LayoutData:         null,
 

@@ -55,11 +55,6 @@ export function setupUI(app) {
         if (app._recordingEngine?.isRecording) {
           await app._recordingEngine.toggle();
         }
-        // Detener osciloscopio
-        if (app._panel2Data?.scopeModule?.isRunning) {
-          app._panel2Data.scopeModule.stop();
-          app._panel2ScopeStarted = false;
-        }
         await app.engine.suspendDSP();
         showToast(t('toast.dspDisabled'));
       }

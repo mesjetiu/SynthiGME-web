@@ -235,7 +235,7 @@ Procesadores de audio que corren en el hilo de audio para síntesis de alta prec
 |---------|----------|
 | `synthOscillator.worklet.js` | Oscilador multi-waveform con **fase maestra unificada**. Modo `single` (1 forma de onda, 1 salida) o modo `multi` (4 formas de onda, 2 salidas). Todas las ondas derivan de una única fase (rampa 0→1 = sawtooth), garantizando coherencia perfecta. Anti-aliasing PolyBLEP, entrada para hard sync, parámetro `detune` para V/Oct, AudioParams individuales para niveles de cada onda. **Anti-zipper**: suavizado one-pole IIR per-sample en todos los AudioParam (frequency, gain, pulseWidth, symmetry, sineLevel, sawLevel, triLevel, pulseLevel) con cutoff 5 Hz para compensar la resolución k-rate de Firefox (ver §3.8.7). **Dormancy**: soporta mensaje `setDormant` para early exit en `process()`, ahorrando ~95% CPU cuando está inactivo |
 | `noiseGenerator.worklet.js` | Generador de ruido blanco con filtro COLOUR IIR de 1er orden (6 dB/oct), misma topología que `outputFilter.worklet.js`. Fuente: white noise (emulación del transistor BC169C). Filtro RC con pot 10K LIN + C 33nF, τ = 3.3×10⁻⁴ s, fc ≈ 965 Hz. AudioParam `colourPosition` (a-rate, -1..+1): -1 = LP dark/pink (atenúa HF), 0 = flat white, +1 = HP bright/blue (+6dB shelf). Coeficientes optimizados: a1 y Kinv constantes, solo δ = p·Kinv varía per-sample. DC-coupled (fmin ≈ 2-3 Hz) para uso dual audio/CV. **Dormancy**: soporta `setDormant` para early exit |
-| `scopeCapture.worklet.js` | Captura sincronizada de dos canales para osciloscopio con trigger Schmitt, histéresis temporal, anclaje predictivo y detección de período. **Dormancy**: soporta mensaje `setDormant` para pausar captura |
+| `scopeCapture.worklet.js` | La electrónica del osciloscopio Gould OS300: acoplos, disparo, base de tiempos y reparto del haz. Manda los trazos ya en centímetros de pantalla (§5). **Dormancy**: `setDormant` lo para |
 | `recordingCapture.worklet.js` | Captura de samples de audio multicanal para grabación WAV. Recibe N canales y envía bloques Float32 al hilo principal para acumulación |
 | `multichannelCapture.worklet.js` | Captura de 12 canales para salida multicanal nativa. Usa **SharedArrayBuffer** para transferencia lock-free al addon C++ de PipeWire. Ring buffer con índices atómicos, soporta prebuffer configurable |
 | `multichannelPlayback.worklet.js` | Reproducción de 8 canales desde entrada multicanal nativa. Lee audio desde **SharedArrayBuffer** donde C++ escribe samples de PipeWire. Flujo inverso a capture: PipeWire → C++ → SAB → worklet → Web Audio. Detecta underflow y rellena con silencio |
@@ -261,7 +261,7 @@ Cada módulo representa un componente de audio del Synthi 100:
 | `pulse.js` | `PulseModule` | Oscilador de onda cuadrada/pulso con ancho variable |
 | `noise.js` | `NoiseModule` | Generador de ruido con filtro COLOUR (6 dB/oct) y nivel LOG. Dial colour 0-10 → bipolar -1..+1 → filtro IIR. Dial level 0-10 → ganancia LOG (audio taper 10kΩ). Pasa `processorOptions` (R, C) al worklet |
 | `inputAmplifier.js` | `InputAmplifierModule` | 8 canales de entrada con control de ganancia individual |
-| `oscilloscope.js` | `OscilloscopeModule` | Osciloscopio dual con modos Y-T y X-Y (Lissajous), trigger configurable |
+| `oscilloscope.js` | `OscilloscopeModule` | Osciloscopio Gould OS300 (panel 2): guarda los mandos, se los da al worklet y pone las líneas en reposo (§5) |
 | `joystick.js` | `JoystickModule` | Control XY bipolar (±8V DC) que emula los joysticks del Synthi 100. Usa `ConstantSourceNode` + `GainNode` por eje (X, Y) sin worklet para máxima eficiencia en señales DC. Knobs Range X/Y independientes (pot 10K LIN, dial 0-10 → gain 0-1). Dormancy: silencia gains cuando ningún eje está conectado en Panel 6, restaura al reconectar. Filas 117-120 en matriz de control. Serialización completa de posición y rangos |
 | `outputChannel.js` | `OutputChannel` | Canal de salida individual con VCA CEM 3330 y filtro RC pasivo de corrección tonal (1er orden, 6 dB/oct, fc ≈ 677 Hz). Control tonal bipolar: LP (atenúa agudos) ↔ plano (0 dB) ↔ HP shelving (+6 dB en HF). Pan, nivel y switch on/off. El VCA emula la curva logarítmica 10 dB/V con corte mecánico en posición 0 y saturación suave para CV > 0V. 8 instancias forman el panel de salida. La sincronización del estado on/off se realiza en `engine.start()` para garantizar que los buses de audio existan |
 | `outputRouter.js` | `OutputRouterModule` | Expone niveles de bus como entradas CV para modulación |
@@ -882,7 +882,9 @@ Componentes de interfaz reutilizables:
 | `portraitBlocker.js` | `initPortraitBlocker()` | Bloquea la app en modo portrait, muestra hint para rotar dispositivo |
 | `moduleFrame.js` | `ModuleFrame` | Contenedor visual para módulos con título y controles |
 | `moduleUI.js` | `ModuleUI` | Clase base para módulos UI con knobs. Centraliza creación de controles, headers y gestión de valores |
-| `oscilloscopeDisplay.js` | `OscilloscopeDisplay` | Canvas para visualización de onda con efecto CRT, knobs TIME/AMP/LEVEL, render sincronizado con rAF |
+| `oscilloscopeDisplay.js` | `OscilloscopeDisplay` | El tubo del osciloscopio: persistencia, halo, INTENSITY y FOCUS. Solo pide fotogramas con luz que apagar |
+| `oscilloscopeUI.js` | `createOscilloscopeUI()` | Los 23 mandos del Gould OS300 sobre su dibujo del panel 2, y su tubo |
+| `gouldControls.js` | `GouldButton`, `GouldSlider` | Botones que se quedan metidos y deslizantes AC·Gnd·DC del Gould; hablan como una perilla (`setValue`, `getValue`…) |
 | `muebleView.js` | `initMuebleView()` | El mueble de la vista general: sus piezas y la sala de detrás, la hoja de estilos con la perspectiva y el aplanado, y quién lo pinta (la híbrida o los lienzos 2D) |
 | `vistaHibrida.js` | `iniciarVistaHibrida()`, `vistaPintada()` | Modo zoom con WebGL: mientras la vista se mueve solo se ve un lienzo con el mueble como texturas; al parar, de cerca, los paneles vivos que se ven. Durante el gesto, ningún trabajo gordo. Pinta con `pintorMueble.js` la escena de `utils/escenaMueble.js`; las texturas salen de `instantaneasPaneles.js`. `?hibrida=0` la quita. Estudio y medidas en `design/zoom-general/ESTUDIO.md` |
 | `contadorVista.js` | `iniciarContadorVista()` | Contador de fotogramas de la vista general (`?contador=1`), para medir en un móvil de verdad |
@@ -1201,7 +1203,7 @@ src/assets/js/configs/
 | `noise.config.js` | Generadores de ruido | Circuito COLOUR (R=10kΩ, C=33nF, 6 dB/oct), curva LOG del level (base 10), rampas, rangos 0-10 |
 | `randomVoltage.config.js` | Random Voltage | Reloj 0.2–20 Hz (ratio 100, ~6.6 oct), pulso Key 5ms, voltaje ±2.5V (V1/V2) y ±5V (Key), curva LOG base 100, V/Oct 0.55, rampas level 60ms / mean 50ms, 5 knobs: mean/variance (-5..+5), voltage1/voltage2 (0..10), key (-5..+5) |
 | `joystick.config.js` | Joysticks (Left/Right) | Filas de matriz (117-120), rampas (posición 10ms, rango 50ms), knobs Range X/Y (0-10, initial 5), curva lineal (pot 10K LIN) |
-| `oscilloscope.config.js` | Osciloscopio | Resolución CRT, glow, colores, buffer, trigger Schmitt |
+| `oscilloscope.config.js` | Osciloscopio | Gould OS300: escalas, recorridos de los mandos, valores del circuito, tubo |
 | `inputAmplifier.config.js` | Amplificadores de entrada | Ganancias, atenuaciones, límites |
 | `outputChannel.config.js` | Canales de salida | Rangos de filtros, niveles, pan, **rampas para knobs/faders** |
 | `audioMatrix.config.js` | Matriz de audio (Panel 5) | Ganancias por cruce, tipos de pin |
@@ -1241,7 +1243,7 @@ Los paneles se configuran con **archivos separados** por responsabilidad:
 | Archivo | Tipo | Contenido |
 |---------|------|-----------|
 | `panel1.blueprint.js` | Blueprint | Layout del Panel 1: 16 módulos — 8 filtros CEM3320 (4 LP + 4 HP, 3 knobs: frequency, response, level), 3 Envelope Shapers CEM3310 (8 knobs: mode/delay/attack/decay/sustain/release/envelopeLevel/signalLevel + gate + LED), 3 Ring Modulators (1 knob: level), 1 Spring Reverb (2 knobs: mix, level), más 1 módulo placeholder (echo) — con 61 knobs |
-| `panel2.blueprint.js` | Blueprint | Layout del panel de osciloscopio (secciones, frame, controles, toggle Y-T/X-Y) |
+| `panel2.blueprint.js` | Blueprint | Layout del panel 2: centros de los mandos del Gould, frecuencímetro, octavas, entradas, envíos y retornos |
 | `panel3.blueprint.js` | Blueprint | Caja absoluta `{ x, y, w, h }` de cada oscilador (en `oscillatorSlots`) y de Noise 1-2 y Random CV (en `layout`); UI interior por tipo de módulo |
 | `panel4.blueprint.js` | Blueprint | Layout del Panel 4: 2 teclados (upper/lower) con 3 knobs cada uno (pitchSpread, velocityLevel, gateLevel), selector retrigger (On/Kbd), filas de matriz de control 92-97 |
 | `panel5.audio.blueprint.js` | Blueprint | Mapa de conexiones de la matriz de audio (filas/columnas), fuentes y destinos |
@@ -1345,7 +1347,7 @@ Los pines de la matriz contienen resistencias que determinan la ganancia de mezc
 | **Blanco** | 100kΩ | ±10% | ×1 | Audio general (Panel 5) |
 | **Gris** | 100kΩ | ±0.5% | ×1 | CV de precisión (Panel 6) |
 | **Verde** | 68kΩ | ±10% | ×1.5 | Mezcla ligeramente amplificada |
-| **Rojo** | 2.7kΩ | ±10% | ×37 | Osciloscopio (señal fuerte y nítida) |
+| **Rojo** | 2.7kΩ | ±10% | ×37 | Osciloscopio (transitorios sin redondear) |
 
 #### Pines Especiales (Manual técnico - mezcla personalizada)
 
@@ -1372,7 +1374,7 @@ Documentados en manuales técnicos para aplicaciones de mezcla avanzada:
 |----------|-------|-------|
 | Panel 5 (audio) | Blanco | Ganancia unitaria para mezcla limpia |
 | Panel 6 (control) | Gris | Precisión ±0.5% para afinación |
-| Osciloscopio | Rojo | Alta ganancia (×37) para visualización clara |
+| Osciloscopio | Rojo | La columna acaba en 1 MΩ, no en un sumador: con 2,7 kΩ llega el voltaje de la fuente entero (§5) |
 
 ### 3.8.4 Fórmula de Tierra Virtual
 
@@ -2202,73 +2204,22 @@ const patches = await listPatches();  // [{ id, name, savedAt }, ...]
 
 ## 5. Sistema de Osciloscopio
 
-El osciloscopio es uno de los módulos más complejos, implementando técnicas profesionales de estabilización visual.
-
-### Arquitectura
+El osciloscopio del panel 2 es un **Gould OS300** comercial, y la web reconstruye el aparato: sus 23 mandos, sus escalas y lo que hace su circuito. De dónde sale cada número (manual, cálculo o estimación), en `module_research/oscilloscope/NOTAS.md`.
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                 AUDIO THREAD (Worklet)                      │
-│  scopeCapture.worklet.js                                    │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │ Ring Buffer (2× bufferSize)                         │    │
-│  │ ├── Schmitt Trigger (histéresis de nivel)           │    │
-│  │ ├── Histéresis temporal (holdoff entre triggers)    │    │
-│  │ ├── Detección de período (ciclos completos)         │    │
-│  │ └── Anclaje predictivo (estabilidad entre frames)   │    │
-│  └─────────────────────────────────────────────────────┘    │
-│           │ postMessage @ ~43 Hz                            │
-└───────────┼─────────────────────────────────────────────────┘
-            ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    MAIN THREAD                              │
-│  ┌───────────────────┐     ┌────────────────────────────┐   │
-│  │ OscilloscopeModule│────▶│ OscilloscopeDisplay        │   │
-│  │ oscilloscope.js   │     │ oscilloscopeDisplay.js     │   │
-│  │ - Gestión worklet │     │ - Canvas con efecto CRT    │   │
-│  │ - Callbacks datos │     │ - Render loop (rAF sync)   │   │
-│  │ - Setters config  │     │ - Knobs TIME/AMP/LEVEL     │   │
-│  └───────────────────┘     │ - Indicador TRIG/AUTO      │   │
-│                            └────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
+columnas «Y1» ─→ inputY ─→ CH2 (Y) ┐   scopeCapture.worklet.js   postMessage    oscilloscopeDisplay.js
+columnas «Y2 [X]» → inputX → CH1 (X) ┴→ acoplo, ganancia, disparo, ──────────→ el tubo: persistencia,
+                                        barrido, reparto del haz   trazos en cm  halo, enfoque
+mandos (oscilloscopeUI.js) ─→ OscilloscopeModule ─→ oscilloscopeModel.js ─→ ajustes del worklet
 ```
 
-### Técnicas de Estabilización del Trigger
-
-| Técnica | Propósito | Configuración |
-|---------|-----------|---------------|
-| **Schmitt Trigger** | Evita disparos múltiples por oscilación cerca del umbral | `schmittHysteresis: 0.05` (5% del rango) |
-| **Histéresis temporal** | Ignora triggers por armónicos/ruido | `triggerHysteresis: 150` samples |
-| **Detección de período** | Muestra solo ciclos completos | Automático entre triggers |
-| **Anclaje predictivo** | Predice posición del siguiente trigger | Basado en período anterior |
-
-### Modos de Visualización
-
-- **Y-T (Dual Beam)**: Forma de onda tradicional (amplitud vs tiempo) con **dos líneas en posiciones fijas**
-  - Las líneas se posicionan en los tercios del display, dividiéndolo en 3 partes iguales:
-    ```
-    ┌─────────────────────────┐
-    │      (espacio 1/3)      │
-    ├─────── BEAM 1 ──────────┤  ← a 1/3 del alto
-    │      (espacio 1/3)      │
-    ├─────── BEAM 2 ──────────┤  ← a 2/3 del alto
-    │      (espacio 1/3)      │
-    └─────────────────────────┘
-    ```
-  - El Beam 2 solo se dibuja si hay señal significativa conectada a las columnas X
-  - Ambos beams usan verde por defecto (como el original), pero los colores son configurables (`lineColor`, `lineColor2`, `glowColor`, `glowColor2`)
-- **X-Y (Lissajous)**: Canal X horizontal, canal Y vertical (un solo trazo centrado)
-
-### Efecto CRT
-
-El display simula la apariencia de un osciloscopio analógico:
-- Resolución interna baja (400×300) para aspecto pixelado
-- Línea gruesa (3px) con puntas redondeadas
-- Glow (shadowBlur) para fosforescencia del fósforo
-
-### Sincronización con Monitor
-
-El render usa `requestAnimationFrame` para sincronizar el dibujo con el refresco del monitor (60+ Hz), evitando tearing aunque el worklet envíe datos a ~43 Hz.
+- **Los mandos son la fuente de verdad.** Patches, OSC, MIDI y reinicios les ponen la posición; su `onChange` mueve el módulo, que la traduce a magnitudes físicas (`scopeSettings`) y se las da al worklet.
+- **Se trabaja en centímetros de pantalla** desde la ganancia: 1,0 digital = 4 V, y VOLTS/CM dice cuántos cm son. El disparo y las posiciones también van en cm.
+- **La columna acaba en 1 MΩ, no en un sumador.** Con G = 100k/R de cada pin, `V = Σ(Vi·Gi) / (ΣGi + 0,1)`: un pin enseña el voltaje de su fuente y dos, la media ponderada. `syncScopeLoad()` (`panelRouting.js`) da al módulo los pines de cada columna al ponerlos, quitarlos o cambiarles el color.
+- **Barrido en tiempo continuo.** El worklet lleva la máquina ARMADO → BARRIDO → ESPERA con instantes entre muestras: interpola la señal con un sinc y afina el cruce del disparo por bisección. Con instantes enteros, el trazo temblaría en los rangos rápidos.
+- **DUAL** alterna los canales por barrido de 0,2 ms/cm para arriba y los trocea (los dos a la vez) de 0,5 ms/cm para abajo, como el aparato. Como en él, en alternado el disparo sale de un solo canal, así que el otro solo se queda quieto si va al mismo compás.
+- **Sin señal no se gasta nada.** Con las columnas vacías, el worklet dormido o el audio parado, `idleTraces()` calcula las líneas en reposo y se pintan una vez.
+- **En la vista general**, los paneles son fotos: el tubo sale con el dibujo que tenía al hacerla (`copiarLienzos`, `utils/instantaneaPanel.js`). La foto se rehace al llegar o irse la señal y al tocar un mando, no a cada trazo; el haz se mueve al acercarse.
 
 ---
 
@@ -2523,7 +2474,7 @@ El `DormancyManager` detecta módulos de audio sin conexiones activas en las mat
 - **NoiseModule dormant**: mensaje `setDormant` al worklet noiseGenerator → early exit sin generar ruido. Silencia levelNode.
 - **Output Bus dormant**: desconecta `busInput` del grafo (de `filterGain` si filtros activos, o de `muteNode` si bypass). El filtro RC no recibe audio y no consume CPU. Un Output Bus está **activo** si tiene entrada desde Panel 5 (audio) **O** desde Panel 6 (Voltage Input en columnas 42-45).
 - **InputAmplifier dormant**: silencia los 8 GainNodes. Guarda y restaura niveles al despertar.
-- **Oscilloscope dormant**: mensaje `setDormant` al worklet scopeCapture → pausa captura de señal y procesamiento de trigger Schmitt.
+- **Oscilloscope dormant**: mensaje `setDormant` al worklet scopeCapture → lo para; la pantalla se queda con las líneas en reposo.
 - **PitchToVoltageConverter dormant**: mensaje `setDormant` al worklet → early exit en `process()`. Detecta conexiones en Panel 5 col 50 (entrada) y Panel 6 fila 121 (salida).
 
 **Flujo de mensajes (ejemplo oscilador):**
@@ -3548,8 +3499,6 @@ La sincronización es bidireccional: cambios desde la UI web actualizan el menú
 - [x] **Telemetría anónima**: Sistema opt-in con consentimiento, Google Sheets + alertas Telegram → Ver [Sección 17](#17-manejo-de-errores-y-telemetría)
 - [x] **MIDI**: Soporte para controladores externos → Ver [Sección 13.3](#133-midi-learn)
 - [ ] **CV para faders**: Validar estabilidad antes de exponer todos los faders como AudioParam
-- [ ] **Interpolación de frames**: Suavizado adicional entre frames del osciloscopio si es necesario
-- [ ] **Trigger externo**: Permitir sincronizar osciloscopio con señal externa (otro oscilador)
 
 ---
 
@@ -3578,7 +3527,8 @@ tests/
 │   ├── keyboard.test.js         # Tests del módulo teclado (noteOn/Off, knobs, retrigger switch)
 │   ├── noise.test.js            # Tests del generador de ruido
 │   ├── oscillator.test.js       # Tests del oscilador
-│   ├── oscilloscope.test.js     # Tests del osciloscopio
+│   ├── oscilloscope.test.js     # Módulo del osciloscopio: nodos, mandos, reposo, carga de los pines
+│   ├── oscilloscopeModel.test.js # De los mandos del Gould OS300 a sus magnitudes
 │   ├── outputChannel.test.js    # OutputChannel y OutputChannelsPanel reales: serialize, CV externo, fader lineal/log
 │   ├── outputRouter.test.js     # Tests del router de salidas
 │   ├── pulse.test.js            # PulseModule real (sin uso en los paneles): nodos, onda de pulso, start/stop
@@ -3618,7 +3568,8 @@ tests/
 │   ├── matrixTooltip.test.js        # Tests del sistema de tooltips
 │   ├── moduleFrame.test.js          # Tests del frame de módulos
 │   ├── moduleUI.test.js             # Tests de la clase base ModuleUI
-│   ├── oscilloscopeDisplay.test.js  # Clase real con canvas 2D falso: beams a 1/4 y 3/4, X-Y, escalas, trigger, render loop rAF
+│   ├── oscilloscopeDisplay.test.js  # El tubo con canvas 2D falso: coordenadas, persistencia, enfoque, fotogramas
+│   ├── oscilloscopeUI.test.js   # Mandos del Gould: botones, deslizantes, patches
 │   ├── panelNotes.test.js           # Tests de notas post-it
 │   ├── patchBrowser.test.js         # Tests del navegador de patches
 │   ├── pinColorMenu.test.js         # Tests del menú de colores de pin
@@ -3772,7 +3723,7 @@ fichero de test queda fuera del glob de `npm test`. Estado detallado en
 | `ui/*` | Componentes de interfaz | Matriz grande, tooltips, PiP, menú de colores, flujo de señal |
 | `worklets/multichannelCapture` | Ring buffer SharedArrayBuffer (salida) | Espacio disponible, overflow, Atomics, layout de buffer |
 | `worklets/multichannelPlayback` | Ring buffer SharedArrayBuffer (entrada) | Frames disponibles, underflow, lectura interleaved, wrap around |
-| `worklets/*` | Procesadores DSP reales (`registerProcessor` capturado) | Oscilador, filtro de salida, DC blocker, captura de osciloscopio (trigger Schmitt, ring buffer, AUTO), captura de grabación |
+| `worklets/*` | Procesadores DSP reales (`registerProcessor` capturado) | Oscilador, filtro de salida, DC blocker, osciloscopio (acoplos, disparo, barrido, Dual, X-Y), captura de grabación |
 | `panelRouting`, `stateSerializer`, `moduleManager`, `uiInitializer`, `routingSetup` | Módulos R7 con un `app` mínimo | Toggle de pines, dormancy real de osciladores, patch v2, reinicios contextuales |
 | `utils/*` | Utilidades | Constantes, logging por niveles, `deepMerge()`, voltajes |
 | `utils/errorHandler` | Error handler global | Ring buffer, deduplicación, listeners, cooldown |

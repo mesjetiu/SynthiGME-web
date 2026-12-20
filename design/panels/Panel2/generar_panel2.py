@@ -22,9 +22,9 @@
 #     los tornillos. Los mandos los pinta la web.
 #   - Osciloscopio Gould OS300: la caja, la chapa con sus zonas de color y
 #     todo lo serigrafiado (escalas de VOLTS/CM y TIME/CM incluidas), la
-#     retícula de la pantalla y, como herrajes sin mando en la web, sus
-#     mandos, botones, conectores y conmutadores. Los trazos del haz los
-#     pinta la web encima (canvas transparente).
+#     retícula de la pantalla y los herrajes que no se mueven (conectores,
+#     regleta de los botones, marcos de los deslizantes). Las perillas, los
+#     botones, los cursores, el piloto y los trazos del haz los pone la web.
 #
 # Tipos de letra (vistos en la foto):
 #   - Microgramma D Extended Bold: rótulos del Synthi; Medium: los del
@@ -108,18 +108,6 @@ def g_texto(s, base, alto, cx=None, x0=None, x1=None, ancho=None, grueso=0.12, e
                   grueso=grueso, relleno=TINTA_G, estrecho=estrecho)
 
 
-def g_mando(cx, cy, r, tapa=None):
-    """Mando del Gould (no tiene widget en la web): faldón estriado caqui y
-    tapa algo más clara."""
-    tapa = tapa if tapa is not None else r * 0.72
-    return (f'<g inkscape:label="mando Gould">'
-            f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}" style="fill:#3d3225"/>'
-            f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * 0.9)}" style="fill:none;stroke:#6b5d48;'
-            f'stroke-width:{f(r * 0.2)};stroke-dasharray:{f(r * 0.16)},{f(r * 0.16)}"/>'
-            f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(tapa)}" style="fill:url(#p2-mando-gould)"/>'
-            f'</g>')
-
-
 def g_bnc(cx, cy, r):
     """Conector BNC: tuerca cromada, aro y centro blanco con la patilla."""
     return (f'<g inkscape:label="BNC">'
@@ -136,21 +124,16 @@ def g_hembrilla(cx, cy):
             f'<circle cx="{f(cx)}" cy="{f(cy)}" r="2.9" style="fill:#050302"/>')
 
 
-def g_boton(cx, cy, lado=9.0):
-    """Pulsador cuadrado gris."""
-    a = lado / 2
-    return (f'<rect x="{f(cx - a)}" y="{f(cy - a)}" width="{f(lado)}" height="{f(lado)}" rx="0.8" '
-            f'style="fill:url(#p2-boton);stroke:#2a241c;stroke-width:0.5"/>')
-
-
-def g_deslizante(x0, y0, x1, y1):
-    """Conmutador deslizante AC/Gnd/DC."""
+def g_marco_deslizante(x0, y0, x1, y1):
+    """Marco en relieve de AC/Gnd/DC; la ranura y el cursor los pone la web."""
     return (f'<rect x="{f(x0)}" y="{f(y0)}" width="{f(x1 - x0)}" height="{f(y1 - y0)}" '
-            f'style="fill:#1a1611"/>'
-            f'<rect x="{f(x0 + 1.6)}" y="{f(y0 + 1.6)}" width="{f((x1 - x0) * 0.42)}" height="{f(y1 - y0 - 3.2)}" '
-            f'style="fill:#d9d5cc"/>'
-            f'<rect x="{f(x1 - (x1 - x0) * 0.36)}" y="{f(y0 + 1.2)}" width="{f((x1 - x0) * 0.3)}" '
-            f'height="{f(y1 - y0 - 2.4)}" style="fill:#6b6152"/>')
+            f'style="fill:#6f5a4c;stroke:#3a2e26;stroke-width:0.5"/>')
+
+
+def g_cuna(cx, cy, giro):
+    """Cuñita que señala un tope (− y + de Trig Level, los Cal)."""
+    return (f'<path transform="translate({f(cx)},{f(cy)}) rotate({giro})" d="M 0,-1.7 L 1.5,1.5 H -1.5 Z" '
+            f'style="fill:{TINTA_G}"/>')
 
 
 def g_doble_flecha_v(cx, y0, y1):
@@ -168,28 +151,31 @@ def escala_volts(cx, cy):
         a = math.radians(-165 + 30 * i)
         x, y = cx + 24.3 * math.sin(a), cy - 24.3 * math.cos(a)
         e.append(g_texto(c, y + 1.75, 3.5, cx=x))
-    e.append(arco(cx, cy, 30.8, 200, 330, 0.7, color=TINTA_G))
-    e.append(arco(cx, cy, 30.8, 30, 160, 0.7, color=TINTA_G))
+    # De cada arco cuelgan sus cifras: V, del 10 al ·1; mV, del 50 al 2
+    e.append(arco(cx, cy, 30.8, 187, 377, 0.7, color=TINTA_G))
+    e.append(arco(cx, cy, 30.8, 38, 170, 0.7, color=TINTA_G))
     e.append(g_texto('V', cy - 23.2 + 1.75, 3.5, cx=cx - 29.3))
     e.append(g_texto('mV', cy + 26.0 + 1.75, 3.5, cx=cx + 29.7))
     return e
 
 
-def escala_tiempo():
-    """Escala de TIME/CM, cifra a cifra donde están en la foto."""
+def escala_tiempo(cx, cy):
+    """Escala de TIME/CM: 18 posiciones cada 15° y un arco por unidad. En la
+    foto del panel el mando tapa media escala; aquí va entera y regular, como
+    se lee en las del aparato de frente."""
     e = []
-    cifras = [('ms', 533.3, 157.3), ('2', 551.0, 158.4), ('1', 556.7, 154.1), ('·5', 562.4, 154.1),
-              ('·2', 568.4, 154.1), ('·1', 574.8, 155.2), ('50', 581.8, 158.0), ('20', 587.6, 163.3),
-              ('10', 589.1, 169.0), ('5', 547.1, 162.9), ('10', 542.9, 169.0), ('20', 540.1, 175.5),
-              ('50', 540.1, 182.4), ('·1', 544.0, 188.4), ('·2', 546.1, 194.1), ('sec', 531.8, 194.6),
-              ('µs', 602.4, 168.6),
-              # A la derecha las tapa el mando en la foto: la serie sigue (10 5 2 1 ·5 µs),
-              # en simétrico de las de la izquierda.
-              ('5', 591.9, 175.5), ('2', 591.9, 182.4), ('1', 588.0, 188.4), ('·5', 585.9, 194.1)]
-    for c, x, y in cifras:
-        e.append(g_texto(c, y + 1.75, 3.5, cx=x))
-    e.append(arco(566.5, 179.5, 33.0, 205, 300, 0.7, color=TINTA_G))
-    e.append(arco(566.5, 179.5, 33.0, 60, 155, 0.7, color=TINTA_G))
+    cifras = ['·2', '·1', '50', '20', '10', '5', '2', '1', '·5', '·2', '·1',
+              '50', '20', '10', '5', '2', '1', '·5']
+    for i, c in enumerate(cifras):
+        a = math.radians(-127.5 + 15 * i)
+        # Algo más separadas a los lados, donde las de dos cifras se tocarían
+        x, y = cx + 25.2 * math.sin(a), cy - 24.6 * math.cos(a)
+        e.append(g_texto(c, y + 1.5, 3.0, cx=x))
+    for desde, hasta in ((226, 254), (256, 389), (391, 494)):     # sec, ms, µs
+        e.append(arco(cx, cy, 31.2, desde, hasta, 0.7, color=TINTA_G))
+    e.append(g_texto('sec', cy + 17.0, 3.5, cx=cx - 33.2))
+    e.append(g_texto('ms', cy - 19.5, 3.5, cx=cx - 32.2))
+    e.append(g_texto('µs', cy - 15.0, 3.5, cx=cx + 34.4))
     return e
 
 
@@ -210,8 +196,6 @@ def osciloscopio():
     o.append(g_texto('On', 241.6, 3.6, x0=165.6))
     o.append(g_texto('Intensity', 238.6, 3.6, x0=207.2))
     o.append(g_texto('Focus', 238.6, 3.6, x0=270.8))
-    o.append(g_mando(194.5, 236.6, 8.6, tapa=5.2))
-    o.append(g_mando(302.0, 236.6, 8.6, tapa=5.2))
     # Chapa de mandos y sus zonas claras
     o.append(rect(354.6, 43.2, 633.4, 250.6, relleno=CHAPA))
     for x0, y0, x1, y1 in ((357.6, 55.4, 427.4, 91.4),       # Trace Rotate, CH1, Bal
@@ -239,17 +223,14 @@ def osciloscopio():
     o.append(g_texto('Rotate', 68.3, 3.4, x0=361.7))
     o.append(g_doble_flecha_v(384.4, 58.3, 68.6))
     o.append(g_hembrilla(377.7, 77.7))
-    o.append(g_mando(397.0, 63.8, 9.0))
     o.append(g_texto('CH1', 90.1, 5.3, cx=397.3, grueso=0.2))
     o.append(g_texto('Bal', 68.6, 3.3, cx=419.4))
     o.append(g_hembrilla(419.6, 77.7))
     o.append(g_texto('Inv', 60.3, 3.5, cx=438.3))
     o.append(rect(430.8, 61.4, 444.4, 75.4, relleno='#3a2f22'))
-    o.append(g_boton(437.6, 68.4, 10.0))
     o.append(g_texto('Bal', 68.6, 3.3, cx=457.8))
     o.append(g_hembrilla(457.6, 77.7))
     o.append(g_doble_flecha_v(470.5, 58.5, 68.6))
-    o.append(g_mando(483.4, 64.8, 9.0))
     o.append(g_texto('CH2', 90.4, 5.3, cx=483.4, grueso=0.2))
 
     # Disparo
@@ -266,7 +247,6 @@ def osciloscopio():
     o.append(rect(509.4, 81.2, 626.8, 93.4, relleno='#3a2b19'))
     for x, s in zip(botones, ('Off', 'CH1', 'CH2', 'AC', 'DC', '–', 'x10')):
         o.append(g_texto(s, 79.2, 3.7, cx=x))
-        o.append(g_boton(x, 87.3, 9.4))
     o.append(g_texto('On', 102.2, 3.7, cx=512.6))
     o.append(g_texto('TRIGGER', 102.4, 3.9, cx=556.0))
     o.append(g_texto('+', 102.2, 3.7, cx=601.4))
@@ -277,8 +257,6 @@ def osciloscopio():
     # Power On, MODE, Var Sens…
     o.append(g_texto('Power', 98.0, 3.3, x0=366.9))
     o.append(g_texto('On', 98.0, 3.3, x0=383.8))
-    o.append(f'<rect x="372.0" y="102.3" width="10.3" height="10.2" '
-             f'style="fill:#6e1a20;stroke:#2a1a10;stroke-width:0.6"/>')
     for cx in (395.3, 480.5):
         o.append(g_texto('Var', 106.2, 3.9, cx=cx))
         o.append(g_texto('Sens', 112.4, 3.9, cx=cx))
@@ -289,34 +267,30 @@ def osciloscopio():
     o.append(g_texto('X–Y', 113.5, 3.9, x0=415.4))
     o.append(g_texto('Add', 113.5, 3.9, x0=451.4))
     o.append(g_texto('Trig Level', 112.2, 3.9, x0=511.4, x1=539.4))
-    o.append(g_texto('–', 116.6, 3.6, cx=512.6))
-    o.append(punta(518.6, 114.6, 0, largo=2.6, ancho=2.2, relleno=TINTA_G))
-    o.append(g_texto('+', 116.8, 3.6, cx=539.6))
+    o.append(g_texto('–', 117.0, 3.6, cx=514.2))
+    o.append(g_cuna(518.2, 115.8, 60))
+    o.append(g_cuna(541.8, 115.8, -60))
+    o.append(g_texto('+', 117.0, 3.6, cx=545.8))
     o.append(g_texto('Var Sweep', 112.2, 3.9, x0=551.3, x1=580.7))
     o.append(f'<path d="M 599.6,111.1 L 605.4,108.5 V 113.7 Z M 614.4,111.1 L 608.6,108.5 V 113.7 Z" '
              f'style="fill:{TINTA_G}"/>')
-    for x in (409.0, 493.0, 576.0):
-        o.append(g_texto('Cal', 128.4, 3.2, cx=x))
-    for x, y in ((397.0, 121.6), (484.5, 121.6), (530.0, 121.6), (569.8, 121.6), (610.7, 121.6)):
-        o.append(g_mando(x, y, 9.0))
-    o.append(g_mando(441.4, 118.2, 12.6))
+    for x in (397.0, 484.5, 569.8):
+        o.append(g_cuna(x + 8.4, 130.2, -40))
+        o.append(g_texto('Cal', 131.4, 3.2, cx=x + 13.2))
 
     # Abajo: VOLTS/CM ×2, TIME/CM, entradas
     for cx in (398.6, 477.4):
         o.append(g_texto('VOLTS / CM', 145.0, 4.1, cx=cx, ancho=33.2))
     o.append(g_texto('TIME / CM', 145.0, 4.1, x0=552.3, x1=581.4))
-    o += escala_volts(398.3, 178.4)
-    o += escala_volts(477.1, 178.4)
-    o += escala_tiempo()
-    o.append(g_mando(398.3, 178.4, 17.0, tapa=13.0))
-    o.append(g_mando(477.1, 178.4, 17.0, tapa=13.0))
-    o.append(g_mando(568.0, 179.0, 18.5, tapa=14.0))
+    o += escala_volts(398.3, 178.6)
+    o += escala_volts(477.1, 178.6)
+    o += escala_tiempo(566.5, 178.6)
     o.append(g_texto('CH1 (X)', 215.3, 4.4, x0=365.4, x1=391.1, grueso=0.15))
     o.append(g_texto('CH2 (Y)', 215.3, 4.4, x0=445.4, x1=470.6, grueso=0.15))
     o.append(g_texto('Ext Trig', 215.7, 4.1, x0=535.7, x1=558.6))
     for x0, x1 in ((401.6, 434.5), (481.1, 513.4)):
         o.append(g_texto('AC Gnd DC', 220.4, 3.9, x0=x0, x1=x1))
-        o.append(g_deslizante(x0 + 3.4, 224.0, x1 - 2.4, 235.5))
+        o.append(g_marco_deslizante(x0 + 2.9, 223.6, x0 + 30.9, 236.0))
     o.append(g_texto('Cal 1V', 221.2, 3.3, x0=587.3, x1=601.1))
     for dx in (0.0, 79.5):
         # Univers no tiene Ω: la omega, de Eurostile
@@ -571,16 +545,10 @@ def envios():
 
 def main():
     defs = [degradado_tornillo('p2-tornillo'),
-            '<radialGradient id="p2-mando-gould" cx="0.4" cy="0.35" r="0.7">'
-            '<stop offset="0" style="stop-color:#94856c"/>'
-            '<stop offset="1" style="stop-color:#5e513e"/></radialGradient>',
             '<radialGradient id="p2-cromo" cx="0.38" cy="0.35" r="0.75">'
             '<stop offset="0" style="stop-color:#f3f1ec"/>'
             '<stop offset="0.6" style="stop-color:#a9a49b"/>'
             '<stop offset="1" style="stop-color:#5f5a52"/></radialGradient>',
-            '<linearGradient id="p2-boton" x1="0" y1="0" x2="0" y2="1">'
-            '<stop offset="0" style="stop-color:#b7b0a3"/>'
-            '<stop offset="1" style="stop-color:#7e776b"/></linearGradient>',
             '<linearGradient id="p2-caja" x1="0" y1="0" x2="0" y2="1">'
             f'<stop offset="0" style="stop-color:#4a3d31"/>'
             f'<stop offset="0.5" style="stop-color:{CAJA}"/>'

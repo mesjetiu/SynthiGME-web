@@ -1,190 +1,121 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// OSCILLOSCOPE CONFIG
+// OSCILLOSCOPE CONFIG — Gould OS300, Synthi 100 Cuenca / Datanomics 1982
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Configuración del osciloscopio de doble entrada del Synthi 100.
-// Parámetros de display, audio y controles.
+// El osciloscopio del panel 2 es un Gould OS300 comercial: 20 MHz, dos canales
+// y pantalla de 10 × 8 cm. Los números salen de su manual de servicio (M), de
+// calcular sobre su esquema (C) o son estimados (E); de dónde sale cada uno,
+// en module_research/oscilloscope/NOTAS.md.
 //
-// ═══════════════════════════════════════════════════════════════════════════
+// Entradas (serigrafía de los paneles 5 y 6): «Y1» y «Y2 [X]».
 
 export default {
-  schemaVersion: 1,
-  
+  schemaVersion: 2,
+  id: 'oscilloscope',
+  title: 'Oscilloscope',
+
   // ─────────────────────────────────────────────────────────────────────────
-  // PARÁMETROS DEL DISPLAY
+  // ENTRADAS
   // ─────────────────────────────────────────────────────────────────────────
-  
-  display: {
-    // ─────────────────────────────────────────────────────────────────────
-    // RESOLUCIÓN INTERNA
-    // Valores bajos (150-200px) dan aspecto analógico/retro pixelado.
-    // Valores altos (400-600px) dan aspecto digital/nítido.
-    // El canvas se escala con CSS al tamaño del contenedor.
-    // ─────────────────────────────────────────────────────────────────────
-    internalWidth: 400,
-    internalHeight: 300,
-    useDevicePixelRatio: false, // false = mantiene pixelado, true = escala a Retina
-    
-    // ─────────────────────────────────────────────────────────────────────
-    // COLORES
-    // ─────────────────────────────────────────────────────────────────────
-    lineColor: '#00ff00',      // Beam 1 (Y) - Verde clásico de osciloscopio CRT
-    lineColor2: '#00ff00',     // Beam 2 (X en modo Y-T) - Verde (como el Synthi 100 original)
-    bgColor: '#0a0a0a',        // Fondo casi negro (simula tubo apagado)
-    gridColor: '#1a3a1a',      // Cuadrícula verde muy oscuro
-    centerColor: '#2a5a2a',    // Líneas centrales (ejes)
-    
-    // ─────────────────────────────────────────────────────────────────────
-    // TRAZO DE LA SEÑAL
-    // ─────────────────────────────────────────────────────────────────────
-    lineWidth: 3,              // Grosor de línea (1-5, más grueso = más analógico)
-    
-    // ─────────────────────────────────────────────────────────────────────
-    // EFECTO GLOW (fosforescencia CRT)
-    // Simula el halo luminoso de los tubos de rayos catódicos.
-    // glowBlur: intensidad del blur en píxeles (0 = desactivado, 5-15 = sutil, 20+ = intenso)
-    // glowColor/glowColor2: color del halo para cada beam (null = usa lineColor/lineColor2)
-    // NOTA: Puede afectar rendimiento en dispositivos de gama baja.
-    // ─────────────────────────────────────────────────────────────────────
-    glowBlur: 8,
-    glowColor: '#00ff00',      // Glow del Beam 1
-    glowColor2: '#00ff00',     // Glow del Beam 2
-    
-    // ─────────────────────────────────────────────────────────────────────
-    // ELEMENTOS DE UI
-    // ─────────────────────────────────────────────────────────────────────
-    showGrid: true,            // Mostrar cuadrícula de referencia
-    showTriggerIndicator: true // LED indicador de trigger (esquina superior derecha)
+
+  // A qué canal del Gould va cada columna de las matrices. La [X] de «Y2 [X]»
+  // solo cuadra con «CH1 (X)»; no lo confirma ningún plano, así que si el
+  // cableado fuera al revés basta con cruzar estos dos números.
+  inputs: {
+    Y: 2, // columnas «Y1» → CH2 (Y)
+    X: 1  // columnas «Y2 [X]» → CH1 (X)
   },
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // PARÁMETROS DE AUDIO Y TRIGGER
-  // ─────────────────────────────────────────────────────────────────────────
-  
+
   audio: {
-    bufferSize: 4096,          // 512 | 1024 | 2048 | 4096 (más = más ciclos visibles)
-    triggerEnabled: true,
-    triggerLevel: 0.0,         // -1.0 a 1.0
-    mode: 'yt',                // 'yt' | 'xy'
-    
-    // ───────────────────────────────────────────────────────────────────
-    // SENSIBILIDAD DE ENTRADA (compensación de ganancia de pin)
-    // ───────────────────────────────────────────────────────────────────
-    // El pin rojo (2.7kΩ) tiene ganancia ×37 respecto al estándar.
-    // Para que las señales se muestren correctamente en el osciloscopio,
-    // la ganancia de entrada se reduce proporcionalmente.
-    //
-    // inputSensitivity = 1 / ganancia_pin_rojo = 1 / 37 ≈ 0.027
-    //
-    // Así, una señal de amplitud 1.0 a través del pin rojo (×37) llega
-    // como 37.0 y se muestra como 37.0 × 0.027 ≈ 1.0 en el osciloscopio.
-    // ───────────────────────────────────────────────────────────────────
-    inputSensitivity: 0.027,   // 1/37 para compensar ganancia pin rojo
-    
-    // ───────────────────────────────────────────────────────────────────
-    // HISTÉRESIS DEL TRIGGER
-    // ───────────────────────────────────────────────────────────────────
-    // Número mínimo de samples a ignorar después de detectar un trigger
-    // antes de aceptar otro. Evita triggers falsos por:
-    // - Armónicos de la señal (cruces adicionales por ciclo)
-    // - Ruido cerca del punto de cruce
-    // - Señales complejas con múltiples cruces
-    //
-    // Valores recomendados:
-    // - 50-100: señales limpias (seno, cuadrada)
-    // - 100-200: señales con armónicos (diente de sierra, PWM)
-    // - 200-400: señales ruidosas o complejas
-    //
-    // A 44.1kHz: 100 samples ≈ 2.3ms → ignora frecuencias > 440 Hz entre triggers
-    // Para frecuencias graves (1-10 Hz), el período es 4410-44100 samples,
-    // así que 100-200 es seguro sin perder triggers reales.
-    // ───────────────────────────────────────────────────────────────────
-    triggerHysteresis: 150,    // Samples de holdoff entre triggers (default: 150)
-    
-    // ───────────────────────────────────────────────────────────────────
-    // SCHMITT TRIGGER (histéresis de nivel)
-    // ───────────────────────────────────────────────────────────────────
-    // A diferencia de triggerHysteresis (temporal), esto añade histéresis
-    // de NIVEL: dos umbrales diferentes para subida y bajada.
-    //
-    // Funcionamiento:
-    // 1. El trigger se "arma" cuando la señal cae por debajo de:
-    //    triggerLevel - schmittHysteresis
-    // 2. El trigger solo dispara cuando la señal sube por encima de:
-    //    triggerLevel + schmittHysteresis
-    //
-    // Esto evita disparos múltiples cuando la señal "rebota" cerca del
-    // nivel de trigger (oscilación, ruido, armónicos de alta frecuencia).
-    //
-    // Valores recomendados:
-    // - 0.02-0.05: señales limpias con buena amplitud
-    // - 0.05-0.10: señales con algo de ruido
-    // - 0.10-0.20: señales muy ruidosas
-    //
-    // Nota: Valores muy altos pueden hacer que señales de baja amplitud
-    // no disparen el trigger correctamente.
-    // ───────────────────────────────────────────────────────────────────
-    schmittHysteresis: 0.05    // 5% del rango (-1 a 1) = 0.1 de banda muerta total
+    voltsPerUnit: 4,          // 1,0 digital
+    // La columna no acaba en un sumador, como las demás, sino en 1 MΩ: en
+    // unidades de 100 kΩ, 0,1 (modules/oscilloscopeModel.js, inputLoadGain)
+    inputConductance: 0.1,
+    acCouplingHz: 1.6,        // C: C105/C135 0,1 µF con 1 MΩ
+    framesPerSecond: 60       // envíos del worklet a la pantalla
   },
-  
+
   // ─────────────────────────────────────────────────────────────────────────
-  // KNOBS DE CONTROL
+  // CIRCUITO
   // ─────────────────────────────────────────────────────────────────────────
-  
+
+  timebase: {
+    sweepCm: 11.7,            // C: longitud del barrido; se ven 10
+    holdoffFast: 5.3e-6,      // C: R518 con C502
+    holdoffSlow: 1.17e-3,     // C: R518 con C502 + C501
+    slowFrom: 0.5e-3,         // M: de 0,5 ms/cm para abajo, espera larga y troceado
+    magnifier: 10             // M
+  },
+
+  trigger: {
+    hysteresisCm: 0.17,       // C: total, R623 270k
+    acCouplingHz: 7.2,        // C: C603/C604 2,2 µF con 10k
+    brightLineSeconds: 0.05,  // M: corre libre por debajo de 20 Hz
+    tvSliceCm: 0.3,           // E: cuánto por debajo de la punta se corta
+    tvPeakSeconds: 0.05,      // E: caída del detector de pico
+    tvFieldSeconds: 0.27e-3,  // C: C609 0,1 µF con R617 2k7
+    tvFieldFrom: 1e-4         // M: de 100 µs/cm para abajo, cuadros
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // MANDOS
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // Posiciones de los selectores, girando a la derecha
+  modes: ['xy', 'ch1', 'dual', 'ch2', 'add'],
+  voltsPerCm: [10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002],
+  secondsPerCm: [
+    0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001, 0.5e-3, 0.2e-3, 0.1e-3,
+    50e-6, 20e-6, 10e-6, 5e-6, 2e-6, 1e-6, 0.5e-6
+  ],
+  couplings: ['ac', 'gnd', 'dc'],
+
+  // Perillas. Las de posición y nivel, en centímetros de pantalla; VAR, de 0 a
+  // 10 con 10 = CAL; con INTENSITY a 0 el aparato está apagado.
   knobs: {
-    // ───────────────────────────────────────────────────────────────────
-    // Knob TIME: escala horizontal (cuántos samples se muestran)
-    // ───────────────────────────────────────────────────────────────────
-    // Controla el "zoom temporal" del osciloscopio.
-    // - Valor 1.0 = muestra todo el buffer (vista completa)
-    // - Valor 0.01 = muestra solo 1% del buffer (zoom 100×)
-    //
-    // El rango 0.01-1.0 permite visualizar desde ondas muy graves (~1 Hz)
-    // hasta señales rápidas. Curva cuadrática para mayor control en la
-    // zona de graves (valores bajos = más resolución).
-    //
-    // pixelsForFullRange: 600 = knob 4× más lento que el default (150),
-    // equiparable al knob de frecuencia de osciladores para precisión.
-    // ───────────────────────────────────────────────────────────────────
-    timeScale: {
-      min: 0.01,               // 1% del buffer (zoom 100× para ondas graves)
-      max: 1.0,                // 100% del buffer (vista completa)
-      initial: 1.0,            // Sin zoom inicial
-      curve: 'quadratic',      // Curva cuadrática: más control en valores bajos
-      curveExponent: 2,        // Exponente x² (igual que knob freq de osc)
-      pixelsForFullRange: 600  // 4× más lento que default para precisión
-    },
-    
-    // Knob AMP: escala vertical (ganancia de visualización)
-    // Valor 1.0 = escala normal, 0.5 = mitad, 4.0 = cuádruple
-    ampScale: {
-      min: 0.25,               // Mínimo 25% (reduce señales grandes)
-      max: 4.0,                // Máximo 400% (amplifica señales pequeñas)
-      initial: 1.0,            // Valor inicial: escala normal
-      curve: 'exponential',    // Exponencial para control intuitivo
-      curveK: 2,
-      pixelsForFullRange: 150
-    },
-    
-    // ───────────────────────────────────────────────────────────────────
-    // Knob LEVEL: nivel de trigger para sincronización
-    // ───────────────────────────────────────────────────────────────────
-    // Ajusta el umbral de cruce para la detección del trigger.
-    // - Valor 0.0 = trigger en cruce por cero (default)
-    // - Valores positivos = trigger en la parte alta de la onda
-    // - Valores negativos = trigger en la parte baja de la onda
-    //
-    // Útil para:
-    // - Estabilizar ondas asimétricas
-    // - Sincronizar en un punto específico del ciclo
-    // - Capturar señales con DC offset
-    // ───────────────────────────────────────────────────────────────────
-    triggerLevel: {
-      min: -1.0,               // Mínimo: fondo de la onda
-      max: 1.0,                // Máximo: pico de la onda
-      initial: 0.0,            // Default: cruce por cero
-      curve: 'linear',         // Lineal para control directo
-      pixelsForFullRange: 200  // Un poco más lento para precisión
-    }
+    positionCh1: { min: -10, max: 10, initial: -2 },   // C, aprox.
+    positionCh2: { min: -10, max: 10, initial: 2 },
+    positionX: { min: -7, max: 7, initial: 0 },        // E
+    varSensCh1: { min: 0, max: 10, initial: 10, ratio: 2.5 }, // M
+    varSensCh2: { min: 0, max: 10, initial: 10, ratio: 2.5 },
+    varSweep: { min: 0, max: 10, initial: 10, ratio: 3 },     // M
+    triggerLevel: { min: -3.6, max: 3.6, initial: 0 }, // C
+    intensity: { min: 0, max: 10, initial: 7 },
+    focus: { min: 0, max: 10, initial: 5 }
+  },
+  selectors: {
+    mode: { initial: 2 },        // Dual
+    voltsCh1: { initial: 2 },    // 2 V/cm
+    voltsCh2: { initial: 2 },
+    timebase: { initial: 6 }     // 2 ms/cm
+  },
+  // Botones: 1 = metido. Fuera, lo de la serigrafía de debajo; dentro, lo de
+  // encima (BRIGHT LINE metido = apagada).
+  buttons: {
+    invert: { initial: 0 },
+    brightLine: { initial: 0 },
+    triggerCh1: { initial: 0 },
+    triggerCh2: { initial: 1 },
+    triggerAc: { initial: 0 },
+    triggerDc: { initial: 1 },
+    slope: { initial: 0 },
+    magnifier: { initial: 0 }
+  },
+  sliders: {
+    couplingCh1: { initial: 2 }, // DC
+    couplingCh2: { initial: 2 }
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // TUBO
+  // ─────────────────────────────────────────────────────────────────────────
+
+  display: {
+    color: '#00ff00',
+    pixelsPerCm: 64,           // resolución del lienzo
+    persistenceSeconds: 0.09,
+    beamCm: 0.05,              // grosor del haz enfocado
+    haloCm: 0.22,
+    defocusCm: 0.3             // lo que engorda con FOCUS en un extremo
   }
 };

@@ -49,7 +49,7 @@ function buildMockApp(overrides = {}) {
     _restoreMultichannelIfSaved: async () => {},
     _outputFadersModule: null,
     _inputAmplifierUIs: {},
-    _panel2Data: null,
+    _oscilloscopeUI: null,
     _multichannel: null,
     ...overrides,
   };

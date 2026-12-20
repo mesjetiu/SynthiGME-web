@@ -733,6 +733,29 @@ export function getPanel6PinGain(rowIndex, colIndex, app, destInfo = null, userP
 }
 
 /**
+ * Da al osciloscopio los pines de cada una de sus entradas: la columna acaba en
+ * una entrada de 1 MΩ, no en un sumador, y lo que se ve depende de todos
+ * (modules/oscilloscopeModel.js, inputLoadGain).
+ */
+export function syncScopeLoad(app) {
+  if (!app.oscilloscope) return;
+  const pins = { X: [], Y: [] };
+  for (const [routing, pinGain] of [
+    [app._panel3Routing, getPanel5PinGain],
+    [app._panel6Routing, getPanel6PinGain]
+  ]) {
+    for (const [key, conn] of Object.entries(routing?.connections || {})) {
+      const [row, col] = key.split(':').map(Number);
+      const dest = routing.destMap?.get(col);
+      if (dest?.kind !== 'oscilloscope') continue;
+      pins[dest.channel === 'X' ? 'X' : 'Y'].push(pinGain(row, col, app, dest, conn.pinColor));
+    }
+  }
+  app.oscilloscope.setInputLoad('X', pins.X);
+  app.oscilloscope.setInputLoad('Y', pins.Y);
+}
+
+/**
  * Maneja la activación/desactivación de un pin en la matriz de audio (Panel 5).
  *
  * @param {number} rowIndex - Índice de fila (0-based)
@@ -1095,6 +1118,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       gain: gain,
       pinColor: pinColor || 'GREY'
     };
+    if (dest.kind === 'oscilloscope') syncScopeLoad(app);
 
     // Notificar al DormancyManager del cambio de conexiones
     app.dormancyManager?.onConnectionChange();
@@ -1113,15 +1137,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
     safeDisconnect(conn.gain);
     delete app._panel3Routing.connections[key];
 
-    // Si era una conexión al osciloscopio, verificar si quedan conexiones
-    if (dest?.kind === 'oscilloscope' && app.oscilloscope) {
-      // Contar conexiones restantes al osciloscopio
-      const scopeConnections = app.getScopeConnectionCount ? app.getScopeConnectionCount() : 0;
-      if (scopeConnections === 0) {
-        // Notificar al display que no hay señal
-        app.oscilloscope._notifyNoSignal?.();
-      }
-    }
+    if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
   }
 
   // Notificar al DormancyManager del cambio de conexiones
@@ -1534,6 +1550,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     delete app._outputLevelCVData;  // Limpiar temporal
 
     app._panel6Routing.connections[key] = connectionData;
+    if (dest.kind === 'oscilloscope') syncScopeLoad(app);
 
     log.info(` Panel 6: Connected ${source.kind}[${source.oscIndex ?? source.channel ?? ''}] → ${dest.kind}[${dest.oscIndex ?? dest.busIndex ?? ''}] (gain: ${pinGainValue}, fc: ${PIN_CUTOFF_FREQUENCIES[pinColor || 'GREY']?.toFixed(0)} Hz)`);
 
@@ -1581,13 +1598,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     delete app._panel6Routing.connections[key];
     log.info(` Panel 6: Disconnected ${key}`);
 
-    // Si era una conexión al osciloscopio, verificar si quedan conexiones
-    if (dest?.kind === 'oscilloscope' && app.oscilloscope) {
-      const scopeConnections = app.getScopeConnectionCount ? app.getScopeConnectionCount() : 0;
-      if (scopeConnections === 0) {
-        app.oscilloscope._notifyNoSignal?.();
-      }
-    }
+    if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
   }
 
   // Notificar al DormancyManager del cambio de conexiones

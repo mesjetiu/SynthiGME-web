@@ -21,6 +21,8 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
+import { oscilloscopeControls } from '../modules/oscilloscopeModel.js';
+
 // ═══════════════════════════════════════════════════════════════════════════
 // TIPOS SERIALIZABLES - Contratos para módulos con serialize/deserialize
 // ═══════════════════════════════════════════════════════════════════════════
@@ -254,31 +256,15 @@ export const PARAM_DESCRIPTORS = {
   // ─────────────────────────────────────────────────────────────────────────
   // OSCILOSCOPIO
   // ─────────────────────────────────────────────────────────────────────────
-  oscilloscope: {
-    timeScale: {
-      unit: 'ms/div',
-      defaultRange: [0.1, 100],
-      defaultCurve: 'exponential',
-      defaultValue: 10
-    },
-    amplitudeX: {
-      unit: 'ratio',
-      range: [0, 1],
+  // Los mandos del Gould OS300, con los nombres de oscilloscope.config.js
+  oscilloscope: Object.fromEntries(
+    Object.entries(oscilloscopeControls).map(([key, { min, max, initial, stepped }]) => [key, {
+      unit: stepped ? 'step' : 'dial',
+      range: [min, max],
       curve: 'linear',
-      defaultValue: 0.5
-    },
-    amplitudeY: {
-      unit: 'ratio',
-      range: [0, 1],
-      curve: 'linear',
-      defaultValue: 0.5
-    },
-    mode: {
-      type: 'enum',
-      values: ['yt', 'xy'],
-      defaultValue: 'yt'
-    }
-  }
+      defaultValue: initial
+    }])
+  )
 };
 
 /**

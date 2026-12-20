@@ -20,7 +20,7 @@ Sin probar tampoco: instalar la PWA en cada sistema, la pregunta de MIDI en pant
 ventana no se ve; se ha medido que la petición se hacía) y el audio de Safari, que es el más
 quisquilloso con el primer gesto.
 
-Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `audio_y_gesto.mjs`,
+Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restaurar.mjs`, `audio_y_gesto.mjs`,
 `sesion_anterior.mjs`), contra una carpeta compilada o contra la dirección publicada.
 
 ## Impedía compartirlo — arreglado

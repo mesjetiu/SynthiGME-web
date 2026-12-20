@@ -397,6 +397,12 @@ En Firefox a secas el audio no arranca en esa máquina, que no tiene tarjeta de
 sonido, así que allí no se ha probado el secuenciador en marcha. En la columna
 mixta sí: lo lleva Chromium y lo sigue Firefox.
 
+**Con la app de escritorio** (los instaladores de la 0.9, el de Linux en un ordenador y
+el portátil de Windows en otro, y la web publicada de tercera): se encuentran, se
+reparten el máster y su candado, y un mando tarda 24 ms de mediana y 40 de máximo. En
+Windows conecta aunque al cortafuegos se le haya dicho que no. Para repetirlo,
+`design/sala/probar_sala.mjs` con `ESCRITORIO=1`.
+
 ### Sin comprobar
 
 El secuenciador entre dos ordenadores, en móviles y tabletas; y de oído, el cambio

@@ -53,6 +53,14 @@ Eran anteriores al menú.
   («The SUID sandbox helper binary was found, but is not configured correctly»). Abre con
   `--no-sandbox`. Le pasa a cualquier AppImage de Electron; lo arregla un `.deb`, que
   puede instalar su perfil de AppArmor. Visto en Ubuntu 24.04.
+- [ ] **El instalador de Windows (`Setup`) no pasa con el «Control inteligente de
+  aplicaciones» activado** (Windows 11, instalaciones limpias): «Una directiva de
+  Control de aplicaciones bloqueó este archivo» (CodeIntegrity 3033 y 3077), sin botón
+  para seguir. Es porque no va firmado. El portátil abrió en esa misma máquina, pero no
+  hay que contar con ello: el sistema decide fichero a fichero. Lo arregla firmar los
+  ejecutables. Visto lanzándolo desde una consola, sin doble clic.
+- [ ] **El cortafuegos de Windows pregunta al encender OSC** la primera vez. Sin permiso no
+  hay OSC con otros aparatos, pero la sala funciona igual (no usa ese puerto).
 - [ ] `_createLatencyModeSubsection` y lo que cuelga de ella en `settingsModal.js` ya no
   lo llama nadie: la latencia está en la pestaña Audio (`audioSettingsModal.js`).
 

@@ -1142,16 +1142,17 @@ la regleta de conectores, que es la misma etiqueta. El código de la maqueta ya 
 - **La carga** (`escena_lista.mjs`, tres vueltas, lo publicado frente a esto): igual en un ordenador (5,1 s); con la CPU a un cuarto, de 17,3 a 17,7 s;
   como un móvil muy lento, de 25,6 a 26,5 s. Es lo que cuesta una textura más.
 - Las capturas y el vídeo se hacen con `design/mueble/retratar_teclado.mjs <carpeta> <salida>`.
-- **Sin medir:** la fluidez en el móvil de verdad.
+- **La fluidez, en el móvil de Carlos** (20-dic-2026, ya publicado; Mali-G57, 764 × 324 a 3×, 60 Hz, `?contador=1`): cinco gestos de ampliar, alejar y
+  mover, entre ×0,8 y ×2,4, todos a 60 fps, peor fotograma 17 ms y ninguno largo (0 de 383). Igual que antes de los 67°, y ahora con el pie, la sala, los
+  altavoces, el relieve y el teclado. Al parar, 2 paneles vivos en 268 ms. La vista sale de 22 a 37 ms tras moverse el dedo.
 
 ## Para seguir (encargo, 19 y 20-dic-2026)
 
-Lo encargado está hecho. Queda que Carlos mire la fluidez en su móvil con `?contador=1`.
+Lo encargado está hecho, publicado y medido en el móvil de Carlos: 60 fps.
 
 Opcional y solo si lo pide, el armazón entero de foto.
 
-- La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°). Ni el pie, ni la
-  sala, ni los altavoces, ni el relieve, ni el teclado están medidos en el aparato.
+- La fluidez en el móvil no puede empeorar: 60 fps, peor fotograma 17 ms, medido el 20-dic-2026 con todo puesto.
 - Antes de publicar, en verde: `npm test`; en `design/zoom-general/`, `probar_hibrida`, `probar_contador`,
   `probar_mandos` y `probar_trozo`; en `design/cabeceras-matrices/`, `probar_cabeceras` y `probar_arrastre`; y
   `design/mueble/probar_mirada`, `probar_relieve` y `probar_teclado`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas

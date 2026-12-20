@@ -3,8 +3,7 @@
  * Permite personalización con persistencia en localStorage
  */
 
-import { t } from '../i18n/index.js';
-import { ConfirmDialog } from './confirmDialog.js';
+import { pedirReinicio } from './pedirReinicio.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { focusPip, getFocusedPipLockState, isPipped, toggleRememberedPip, closeAllPips, openAllPips } from './pipManager.js';
@@ -108,26 +107,7 @@ const SHORTCUT_ACTIONS = {
       log.error('No se pudo alternar pantalla completa:', error);
     }
   },
-  reset: async () => {
-    if (localStorage.getItem(STORAGE_KEYS.CONFIRM_SYNTH_RESET) === 'false') {
-      document.dispatchEvent(new CustomEvent('synth:resetToDefaults'));
-      return;
-    }
-    const result = await ConfirmDialog.show({
-      title: t('synth.reset.confirm'),
-      confirmText: t('common.yes'),
-      cancelText: t('common.no'),
-      rememberKey: 'skip-reset-confirm',
-      rememberText: t('common.dontAskAgain')
-    });
-    if (result.confirmed) {
-      if (result.remember) {
-        localStorage.setItem(STORAGE_KEYS.CONFIRM_SYNTH_RESET, 'false');
-      }
-      document.dispatchEvent(new CustomEvent('synth:resetToDefaults'));
-    }
-    ConfirmDialog.clearRememberedChoice('skip-reset-confirm');
-  },
+  reset: () => pedirReinicio(),
   // Navegación de paneles (toggle canvas ↔ PiP con estado recordado)
   panel1: () => panelShortcutAction('panel-1'),
   panel2: () => panelShortcutAction('panel-2'),

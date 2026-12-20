@@ -11,7 +11,7 @@ const path = require('path');
 const { createServer } = require('http');
 const { readFileSync, existsSync, statSync } = require('fs');
 const { OSCServer } = require('./oscServer.cjs');
-const { initMenu, rebuildMenu, updateMenuState, updateTranslations, isQuitConfirmed, resetQuitConfirmed, t: menuT } = require('./electronMenu.cjs');
+const { initMenu, rebuildMenu, updateMenuState, updateTranslations, confirmarSalida, isQuitConfirmed, resetQuitConfirmed } = require('./electronMenu.cjs');
 
 // Establecer nombre de la aplicación (visible en PipeWire/PulseAudio)
 app.setName('SynthiGME');
@@ -47,6 +47,10 @@ const mimeTypes = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
   '.webmanifest': 'application/manifest+json'
 };
 
@@ -244,19 +248,7 @@ async function createWindow() {
   mainWindow.on('close', async (e) => {
     if (isQuitConfirmed()) return; // Ya confirmado desde el menú
     e.preventDefault();
-    const { dialog } = require('electron');
-    const { response } = await dialog.showMessageBox(mainWindow, {
-      type: 'question',
-      buttons: [
-        menuT('menu.file.quit', 'Quit'),
-        menuT('common.cancel', 'Cancel')
-      ],
-      defaultId: 1,
-      cancelId: 1,
-      title: menuT('menu.file.quit', 'Quit'),
-      message: menuT('menu.file.quit.confirm', 'Quit the application?')
-    });
-    if (response === 0) {
+    if (await confirmarSalida()) {
       resetQuitConfirmed(); // Limpiar para futuro uso
       mainWindow.destroy();
     }
@@ -267,7 +259,7 @@ async function createWindow() {
     mainWindow = null;
   });
 
-  // Configurar menú nativo de aplicación (7 menús con i18n)
+  // Menú nativo (menuTemplate.cjs)
   initMenu(mainWindow);
 }
 
@@ -281,12 +273,11 @@ ipcMain.on('menu:syncState', (event, state) => {
 });
 
 // Renderer → Main: sincronizar traducciones del menú
-ipcMain.on('menu:syncTranslations', (event, translations) => {
-  updateTranslations(translations);
+ipcMain.on('menu:syncTranslations', (event, nuevos) => {
+  updateTranslations(nuevos);
   // Actualizar título de la ventana con la traducción del idioma activo
-  if (mainWindow && translations['app.windowTitle']) {
-    mainWindow.setTitle(translations['app.windowTitle']);
-  }
+  const titulo = nuevos.textos['app.windowTitle'];
+  if (mainWindow && titulo) mainWindow.setTitle(titulo);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

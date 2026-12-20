@@ -1655,6 +1655,7 @@ export class AudioSettingsModal {
     
     this.webAudioLatencySelect = document.createElement('select');
     this.webAudioLatencySelect.className = 'audio-settings-latency__select';
+    this.webAudioLatencySelect.id = 'webAudioLatencySelect';
     
     // Opciones de latencyHint para AudioContext
     const webAudioOptions = [

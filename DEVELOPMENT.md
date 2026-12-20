@@ -113,6 +113,26 @@ npm run build:electron:test
 
 ### Build completo (para releases)
 
+**El instalador de Windows desde Linux necesita Wine.** Sin instalarlo, con la
+imagen de electron-builder (4,8 GB):
+```bash
+podman run --rm -v "$PWD":/project -w /project docker.io/electronuserland/builder:wine npm run build:electron:win
+```
+`node_modules` tiene que ser una carpeta de verdad, no un enlace a otra.
+
+**El complemento de PipeWire** (`electron/native/build/Release/pipewire_audio.node`)
+se compila para el Electron del proyecto y se mete en el AppImage si está; si falta,
+el AppImage sale igual, pero sin audio multicanal.
+
+**Al abrir el AppImage:** pide `libfuse.so.2`, que Ubuntu ya no trae desde la 22.04
+(`sudo apt install libfuse2`, o `libfuse2t64` desde la 24.04). Sin ella arranca con
+`APPIMAGE_EXTRACT_AND_RUN=1`. Y desde la 23.10, `--no-sandbox` (ver `TODO.md`).
+
+**Probar la aplicación de verdad**, con el menú nativo pulsado opción por opción, la
+vista WebGL y un patch con secuenciador: `design/electron/probar_escritorio.mjs`. Vale
+para la de otro ordenador, por un túnel. La sala entre el escritorio y la web:
+`design/sala/probar_sala.mjs` con `ESCRITORIO=1`.
+
 Compila todo (web + Electron) con tests:
 ```bash
 npm run build:all
@@ -125,9 +145,7 @@ npm run build:all
 npm test
 ```
 Ejecuta tests rápidos de lógica usando el test runner nativo de Node.js (`node --test`).
-Corre todo `tests/` salvo `tests/audio/` (Playwright) y
-`tests/electron/electronMenuContracts.test.js` (contrato menú ↔ bridge, en rojo
-y pendiente de decisión; ver `AUDITORIA-2026-09.md`). Un fichero nuevo en una
+Corre todo `tests/` salvo `tests/audio/` (Playwright). Un fichero nuevo en una
 subcarpeta nueva hay que añadirlo al glob de `package.json`:
 `tests/testSuiteHygiene.test.js` falla si queda alguno fuera, y también si un
 test no carga código real (importar de `src/assets`, leer su fuente o

@@ -1919,7 +1919,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     // Inicializar puente de menú Electron (traducciones, estado, acciones IPC)
     // Solo se activa si estamos en Electron (window.menuAPI existe)
-    initElectronMenuBridge();
+    initElectronMenuBridge({ ajustes: window._synthApp.settingsModal });
 
     if (perfMonitor.isEnabled()) {
       perfMonitor.incrementCounter('app.bootstrap.success');

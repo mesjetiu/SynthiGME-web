@@ -11,6 +11,11 @@
  * de otro ordenador, abierto con --remote-debugging-port y traído por un túnel:
  *
  *   WEB=https://… CDP=http://127.0.0.1:9333 node design/sala/probar_sala.mjs docs publico
+ *
+ * Con la aplicación de escritorio de segundo aparato (o de los dos, con CDP_UNO), abierta con
+ * --remote-debugging-port; si es en esta misma máquina vale también el relé local:
+ *
+ *   ESCRITORIO=1 CDP=http://127.0.0.1:9222 node design/sala/probar_sala.mjs dist-app
  */
 import assert from 'node:assert/strict';
 import { chromium, firefox } from 'playwright';
@@ -21,8 +26,9 @@ const srv = await servir(carpeta);
 if (process.env.WEB) srv.web = process.env.WEB;
 const motor = { chromium, firefox };
 const abiertos = new Map();
+const { CDP, CDP_UNO, ESCRITORIO } = process.env;
 const navegador = async (n) => {
-  if (n === 'remoto' && !abiertos.has(n)) abiertos.set(n, await chromium.connectOverCDP(process.env.CDP));
+  if (/^remoto/.test(n) && !abiertos.has(n)) abiertos.set(n, await chromium.connectOverCDP(n === 'remoto' ? CDP : CDP_UNO));
   if (!abiertos.has(n)) abiertos.set(n, await motor[n].launch({ firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 }, args: n === 'chromium' ? ['--autoplay-policy=no-user-gesture-required', ...(cual === 'aislado' ? ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'] : [])] : [] }));
   return abiertos.get(n);
 };
@@ -32,7 +38,10 @@ const paso = async (texto, fn) => {
 };
 
 async function aparato(nombre, n) {
-  const ctx = await (await navegador(n)).newContext({ viewport: { width: 1100, height: 750 }, locale: 'es-ES' });
+  // La aplicación de escritorio tiene una sola ventana, con su página puesta: se usa esa
+  const escritorio = !!ESCRITORIO && /^remoto/.test(n);
+  const nav = await navegador(n);
+  const ctx = escritorio ? nav.contexts()[0] : await nav.newContext({ viewport: { width: 1100, height: 750 }, locale: 'es-ES' });
   await ctx.addInitScript((rele) => {
     localStorage.setItem('synthigme-language', 'es');
     // Cuánto tarda cada muestreo (MS_MUESTRA, sala/enlaceSynthi.js)
@@ -41,13 +50,16 @@ async function aparato(nombre, n) {
     if (rele) localStorage.setItem('synthigme-sala-reles', rele);
     localStorage.setItem('synthigme-ask-before-restore', 'false');
   }, cual === 'publico' ? null : srv.rele);
-  const page = await ctx.newPage();
-  const p = { nombre, ctx, page, pedidos: [], errores: [], sockets: [] };
+  const page = escritorio ? ctx.pages()[0] : await ctx.newPage();
+  const web = escritorio ? `${new URL(page.url()).origin}/` : srv.web;
+  // En el escritorio, cerrar sin despedirse es irse de la página
+  const cerrar = () => (escritorio ? page.goto('about:blank') : ctx.close());
+  const p = { nombre, ctx, page, web, cerrar, pedidos: [], errores: [], sockets: [] };
   page.on('request', r => p.pedidos.push(r.url()));
   page.on('websocket', w => p.sockets.push(w.url()));
   page.on('pageerror', e => p.errores.push(`${nombre}: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error') p.errores.push(`${nombre}: ${m.text().slice(0, 200)}`); });
-  await page.goto(srv.web);
+  await page.goto(web);
   await page.waitForFunction(() => window._synthApp?.largeMatrixControl?.pinesPuestos && document.getElementById('btnSala'));
   await page.waitForTimeout(2500);
   p.osc = (o, k) => page.evaluate(([o, k]) => window._synthApp._oscillatorUIs[`panel3-osc-${o}`].knobs[k].getValue(), [o, k]);
@@ -71,12 +83,12 @@ const hasta = async (fn, ms = 4000) => {
 };
 
 const [n1, n2] = { chromium: ['chromium', 'chromium'], firefox: ['firefox', 'firefox'], mixto: ['chromium', 'firefox'] }[cual] ?? ['chromium', 'chromium'];
-const a = await aparato('Uno', n1);
-const b = await aparato('Dos', process.env.CDP ? 'remoto' : n2);
+const a = await aparato('Uno', CDP_UNO ? 'remoto uno' : n1);
+const b = await aparato('Dos', CDP ? 'remoto' : n2);
 
 await paso('sin entrar en una sala no se carga la librería ni se contacta con nadie', () => {
   for (const p of [a, b]) {
-    assert.deepEqual(p.pedidos.filter(u => !u.startsWith(srv.web) && !/^(data|blob):/.test(u)), []);
+    assert.deepEqual(p.pedidos.filter(u => !u.startsWith(p.web) && !/^(data|blob):/.test(u)), []);
     assert.deepEqual(p.pedidos.filter(u => u.includes('transporteWebrtc')), []);
     assert.deepEqual(p.sockets, []);
   }
@@ -442,7 +454,7 @@ await paso('cae el máster sin despedirse, con el candado echado: lo lleva el ot
   await hasta(async () => { for (const p of [a, b]) assert.match((await maestro(p)).lista.join('|'), /^Uno[^🔒]*$/u); }, 30000);
   return `${Date.now() - t} ms`;
 });
-await paso('cerrar la página sin despedirse', async () => { const t = Date.now(); await b.ctx.close(); await a.cuantos(1, 30000); return `${Date.now() - t} ms`; });
+await paso('cerrar la página sin despedirse', async () => { const t = Date.now(); await b.cerrar(); await a.cuantos(1, 30000); return `${Date.now() - t} ms`; });
 await paso(cual === 'publico' ? 'con quién se ha contactado' : 'solo se ha contactado con el relé propio', () => {
   if (cual === 'publico') return [...new Set([...a.sockets, ...b.sockets])].join(' ');
   for (const p of [a, b]) assert.deepEqual([...new Set(p.sockets)].filter(u => !u.startsWith(srv.rele)), []);

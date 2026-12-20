@@ -102,7 +102,7 @@ Usar el teclado hace la experiencia mucho más fluida:
 | `Ctrl` + Click | Mover knobs 10 veces más rápido |
 | `Shift` + Click | Mover knobs con precisión fina |
 
-> **Versión Electron:** Todas estas acciones también están disponibles desde el menú nativo de la aplicación.
+> **Versión de escritorio:** todo lo de la barra rápida, los atajos y Ajustes está también en el menú de la aplicación, en el mismo idioma y siempre al día.
 
 ### Ajustes
 

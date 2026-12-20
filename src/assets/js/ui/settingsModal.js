@@ -171,7 +171,11 @@ export class SettingsModal {
    * @param {string} [tabId] - ID de pestaña a activar (general, interface, audio, advanced, midi, osc, about)
    */
   open(tabId) {
-    if (this.isOpen) return;
+    if (this.isOpen) {
+      // Ya abierto y piden una pestaña (menú de Electron): se lleva ahí
+      if (this.tabButtons[tabId]) this._switchTab(tabId);
+      return;
+    }
     this.isOpen = true;
     
     // Re-sincronizar checkboxes desde localStorage (por si el menú nativo las cambió)
@@ -583,13 +587,8 @@ export class SettingsModal {
     return container;
   }
   
-  /**
-   * Cambia a una pestaña específica
-   */
-  _switchTab(tabId) {
-    this.activeTab = tabId;
-    
-    // Lazy load: crear pestaña si no existe
+  /** Crea la pestaña si aún no existe. @returns {boolean} false si no hay tal pestaña */
+  _asegurarPestana(tabId) {
     if (!this.tabContentCreated[tabId]) {
       let content;
       switch (tabId) {
@@ -612,12 +611,75 @@ export class SettingsModal {
           content = this._createAboutTabContent();
           break;
         default:
-          return; // general ya está creada
+          return false; // general ya está creada
       }
       this.tabContents[tabId] = content;
       this.tabContentCreated[tabId] = true;
       this.bodyElement.appendChild(content);
     }
+    return true;
+  }
+
+  /**
+   * Los controles de una opción: la casilla, el desplegable o el deslizador con ese id, o los
+   * radios con ese name.
+   */
+  _controles(nombre) {
+    const uno = this.modal.querySelector(`[id="${nombre}"]`);
+    return uno ? [uno] : [...this.modal.querySelectorAll(`input[type="radio"][name="${nombre}"]`)];
+  }
+
+  /**
+   * Para el menú de Electron, que enseña los ajustes fuera de este diálogo: crea las pestañas
+   * que los tienen y avisa cuando se toca cualquiera.
+   * @param {() => void} alCambiar
+   */
+  enlazarMenu(alCambiar) {
+    for (const tab of ['interface', 'audio', 'advanced', 'osc']) this._asegurarPestana(tab);
+    this.modal.addEventListener('change', alCambiar);
+  }
+
+  /**
+   * Mueve un control como si se hiciera a mano en el diálogo, con todo lo que eso hace.
+   * @param {string} nombre - id del control, o name si son radios
+   * @param {boolean|string|number} valor
+   * @returns {boolean} false si no está, está deshabilitado o no tiene ese valor
+   */
+  ponerAjuste(nombre, valor) {
+    const controles = this._controles(nombre);
+    const el = controles[0]?.type === 'radio' ? controles.find(c => c.value === String(valor)) : controles[0];
+    if (!el || el.disabled) return false;
+    if (el.type === 'checkbox' || el.type === 'radio') {
+      el.checked = el.type === 'radio' || Boolean(valor);
+    } else {
+      el.value = String(valor);
+      if (el.value !== String(valor)) return false;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  /** El valor de cada control de ajustes creado: { id o name: valor }. */
+  leerAjustes() {
+    this._syncCheckboxesFromStorage();
+    const valores = {};
+    for (const el of this.modal.querySelectorAll('input, select')) {
+      if (el.type === 'radio') {
+        if (el.checked) valores[el.name] = el.value;
+      } else if (el.id) {
+        valores[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+      }
+    }
+    return valores;
+  }
+
+  /**
+   * Cambia a una pestaña específica
+   */
+  _switchTab(tabId) {
+    this.activeTab = tabId;
+    if (!this._asegurarPestana(tabId)) return;
     
     // Actualizar botones y aria
     Object.entries(this.tabButtons).forEach(([id, btn]) => {
@@ -2104,6 +2166,7 @@ export class SettingsModal {
     
     this.languageSelect = document.createElement('select');
     this.languageSelect.className = 'settings-select';
+    this.languageSelect.id = 'languageSelect';
     
     // Opciones de idioma
     const locales = getSupportedLocales();
@@ -3854,6 +3917,7 @@ export class SettingsModal {
     
     this.intervalSelect = document.createElement('select');
     this.intervalSelect.className = 'settings-select';
+    this.intervalSelect.id = 'autoSaveInterval';
     
     const intervalOptions = ['off', '30s', '1m', '5m', '10m'];
     intervalOptions.forEach(key => {

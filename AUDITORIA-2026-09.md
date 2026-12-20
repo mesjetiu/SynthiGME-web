@@ -178,7 +178,10 @@ Al ejecutarlos:
 - `tests/panelAssembler.test.js` no terminaba nunca: su `requestAnimationFrame`
   era `setTimeout(cb, 16)` y los bucles de render de voltímetros y
   osciloscopio se re-encolaban sin fin. Arreglado en el test con `.unref()`.
-- `tests/electron/electronMenuContracts.test.js`: **4 fallos**, y por eso se
+- **Resuelto el 20-dic-2026**: el menú se rehízo y este test se cambió por otros
+  que lo montan y lo pulsan (`tests/electron/menuElectron.test.js` y
+  `menuFrenteALaWeb.test.js`), dentro de `npm test`. Lo que sigue es lo que había.
+  `tests/electron/electronMenuContracts.test.js`: **4 fallos**, y por eso se
   queda fuera de `npm test` hasta decidir. Es un test de contrato
   menú-Electron ↔ bridge que lee los fuentes con regex. Lo que dice:
   1. `menu.panels.keyboards` se usa en `electron/electronMenu.cjs` y no está
@@ -192,7 +195,6 @@ Al ejecutarlos:
      Falso positivo del test.
   4. `keyboardVisible` «sin default en readCurrentState()»: lo tiene (línea
      120) como IIFE, que el extractor tampoco reconoce. Falso positivo.
-  Se corre a mano con `node --test tests/electron/electronMenuContracts.test.js`.
 
 ### Tests de audio: 218/218 (desde el 21-sep)
 
@@ -344,7 +346,7 @@ que son los de Playwright y miden en navegador real.
 aplica ese mismo criterio a todos los ficheros de `tests/` fuera de `audio/`
 en cada `npm test`, y además comprueba que cada fichero de test cae dentro
 del glob de `package.json` (lo que evita otra tanda de tests que nadie
-corre); las exclusiones deliberadas —hoy solo `electronMenuContracts`— van en
+corre); las exclusiones deliberadas —ninguna desde el 20-dic-2026— van en
 una lista con su motivo, y el test avisa si dejan de ser necesarias.
 
 ### Hallazgo al probar la activación multicanal real (para decidir)

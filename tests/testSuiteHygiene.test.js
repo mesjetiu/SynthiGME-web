@@ -43,10 +43,7 @@ const REAL_SUBJECT_MARKERS = [
  * Ficheros que `npm test` no corre a propósito. Cada uno con su porqué; si
  * se arregla, se quita de aquí y se vuelve a meter en el glob.
  */
-const KNOWN_EXCLUSIONS = {
-  'tests/electron/electronMenuContracts.test.js':
-    'Falla en 4 puntos documentados en AUDITORIA-2026-09.md (menu.panels.keyboards sin traducir, case toggleKeyboard muerto, 2 falsos positivos del extractor); se corre a mano con node --test',
-};
+const KNOWN_EXCLUSIONS = {};
 
 function walkTests(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -122,7 +119,7 @@ describe('Higiene de la batería de tests', () => {
     const runByNpmTest = f => matchers.some(m => m(f));
 
     it('el parser entiende el script actual', () => {
-      assert.ok(matchers.length >= 3, pkg.scripts.test);
+      assert.ok(matchers.length >= 2, pkg.scripts.test);
       assert.equal(runByNpmTest('tests/testSuiteHygiene.test.js'), true);
       assert.equal(runByNpmTest('tests/worklets/dcBlocker.worklet.test.js'), true);
       assert.equal(runByNpmTest('tests/electron/multichannelActivation.test.js'), true);

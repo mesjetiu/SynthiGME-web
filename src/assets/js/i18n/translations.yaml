@@ -3224,6 +3224,80 @@ menu.file.quit.confirm:
   pt: Sair do aplicativo?
   cs: Ukončit aplikaci?
 
+# ─── Edición ───
+menu.edit:
+  en: "Edit"
+  es: "Edición"
+  fr: "Édition"
+  de: "Bearbeiten"
+  it: "Modifica"
+  pt: "Editar"
+  cs: "Úpravy"
+
+menu.edit.undo:
+  en: "Undo"
+  es: "Deshacer"
+  fr: "Annuler"
+  de: "Rückgängig"
+  it: "Annulla"
+  pt: "Desfazer"
+  cs: "Zpět"
+
+menu.edit.redo:
+  en: "Redo"
+  es: "Rehacer"
+  fr: "Rétablir"
+  de: "Wiederholen"
+  it: "Ripeti"
+  pt: "Refazer"
+  cs: "Znovu"
+
+# ─── Sala ───
+menu.sala:
+  en: "Room"
+  es: "Sala"
+  fr: "Salle"
+  de: "Raum"
+  it: "Sala"
+  pt: "Sala"
+  cs: "Místnost"
+
+menu.sala.out:
+  en: "Not in a room"
+  es: "Fuera de una sala"
+  fr: "Hors d'une salle"
+  de: "In keinem Raum"
+  it: "Fuori da una sala"
+  pt: "Fora de uma sala"
+  cs: "Mimo místnost"
+
+menu.sala.join:
+  en: "Join a room…"
+  es: "Entrar en una sala…"
+  fr: "Entrer dans une salle…"
+  de: "Einem Raum beitreten…"
+  it: "Entra in una sala…"
+  pt: "Entrar em uma sala…"
+  cs: "Vstoupit do místnosti…"
+
+menu.sala.show:
+  en: "Who is in the room…"
+  es: "Quién está en la sala…"
+  fr: "Qui est dans la salle…"
+  de: "Wer im Raum ist…"
+  it: "Chi è nella sala…"
+  pt: "Quem está na sala…"
+  cs: "Kdo je v místnosti…"
+
+menu.sala.lock:
+  en: "Keep the master locked here"
+  es: "Candado del máster"
+  fr: "Verrouiller le maître ici"
+  de: "Master hier sperren"
+  it: "Blocca il master qui"
+  pt: "Cadeado do mestre"
+  cs: "Zamknout roli hlavního zařízení"
+
 # ─── Preferencias ───
 menu.preferences:
   en: Preferences
@@ -3291,12 +3365,21 @@ menu.view.zoomOut:
 
 menu.view.zoomReset:
   en: Reset Zoom
-  es: Zoom 100%
+  es: Restablecer el zoom
   fr: Réinitialiser le zoom
   de: Zoom zurücksetzen
   it: Reimposta zoom
   pt: Redefinir zoom
   cs: Obnovit přiblížení
+
+menu.view.matrixHeaders:
+  en: "Pin matrix headers"
+  es: "Fijar las cabeceras de las matrices"
+  fr: "Figer les en-têtes des matrices"
+  de: "Matrix-Beschriftungen anheften"
+  it: "Fissa le intestazioni delle matrici"
+  pt: "Fixar os cabeçalhos das matrizes"
+  cs: "Připnout záhlaví matic"
 
 menu.view.inactivePins:
   en: Show inactive pins

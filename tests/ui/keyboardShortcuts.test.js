@@ -11,7 +11,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '../..');
 const shortcutSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/keyboardShortcuts.js'), 'utf-8');
 const quickbarSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/quickbar.js'), 'utf-8');
-const electronBridgeSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/electronMenuBridge.js'), 'utf-8');
 const settingsSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/settingsModal.js'), 'utf-8');
 const translationsSource = readFileSync(resolve(ROOT, 'src/assets/js/i18n/translations.yaml'), 'utf-8');
 
@@ -46,9 +45,8 @@ describe('Atajos numéricos de paneles', () => {
 });
 
 describe('Sincronización de teclados flotantes', () => {
-  it('quickbar y bridge de Electron escuchan el evento synth:keyboardToggle', () => {
+  it('la barra rápida escucha synth:keyboardToggle (el menú de Electron, en tests/electron/)', () => {
     assert.match(quickbarSource, /document\.addEventListener\('synth:keyboardToggle', \(\) => \{[\s\S]*?updateKeyboardButton\(\);[\s\S]*?\}\);/);
-    assert.match(electronBridgeSource, /document\.addEventListener\('synth:keyboardToggle', \(e\) => \{[\s\S]*?syncState\(\{ keyboardVisible: e\.detail\?\.visible \?\? false \}\);[\s\S]*?\}\);/);
   });
 
   it('expone etiquetas traducibles para los nuevos shortcuts en Ajustes', () => {

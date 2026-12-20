@@ -932,7 +932,9 @@ Componentes de interfaz reutilizables:
 | `quickbar.js` | — | Barra de acciones rápidas para móvil: mute, undo/redo, patches, ajustes, pantalla completa, menú PiP y bloqueos aplicados a la **PiP enfocada** |
 | `pipManager.js` | `initPipManager()`, `openPip()`, `closePip()`, `togglePip()` | Sistema PiP principal de la UI. Reparenta paneles del overview a ventanas flotantes frameless, recuerda geometría detached, expone foco y locks de la PiP activa (`getFocusedPipLockState()`), y centraliza `openAllPips()`, `closeAllPips()`, `toggleRememberedPip()`, `toggleAllRememberedPips()` e `isPipped()` |
 | `signalFlowHighlighter.js` | `SignalFlowHighlighter` | Resaltado visual de flujo de señal: al hacer hover/tap sobre un módulo o pin, resalta módulos conectados con glow cyan (fuente) y magenta (destino). Modo sin modificador (por defecto) o con tecla configurable. Ver [sección 20](#20-resaltado-de-flujo-de-señal) |
-| `electronMenuBridge.js` | `initElectronMenuBridge()` | Puente bidireccional entre menú nativo Electron y renderer. Recibe acciones del menú, envía estado y traducciones, y sincroniza toggles de PiP, locks de la PiP enfocada, telemetría, OSC y demás estado global |
+| `electronMenuBridge.js` | `initElectronMenuBridge({ ajustes })` | Puente con el menú nativo de Electron: hace lo que se pulsa por el mismo camino que la web (los ajustes, moviendo su control con `SettingsModal.ponerAjuste`) y, con cada cambio, manda el estado entero si es distinto. Ver 13.1 |
+| `candado.js` | `getCandado()` | A qué mandan los dos candados (barra rápida y menú de Electron): la ventana flotante con el foco o, sin ella, la vista general |
+| `pedirReinicio.js` | `pedirReinicio()` | Reiniciar el Synthi, preguntando si así está en Ajustes. Barra rápida, atajo y menú de Electron |
 
 ### 3.5 Navigation (`src/assets/js/navigation/`)
 
@@ -3053,7 +3055,8 @@ SynthiGME-web puede empaquetarse como aplicación nativa de escritorio usando **
 ```
 electron/
 ├── main.cjs                    # Proceso principal (CommonJS por compatibilidad con "type": "module")
-├── electronMenu.cjs            # Sistema de menú nativo con i18n (9 menús, sincronización bidireccional)
+├── menuTemplate.cjs            # Qué hay en el menú nativo (función pura: los tests la montan sin Electron)
+├── electronMenu.cjs            # Lo monta con el estado y los textos que manda la web
 ├── preload.cjs                 # Script de preload para APIs nativas
 ├── oscServer.cjs               # Servidor OSC UDP multicast
 ├── multichannelAudio.cjs       # Gestión de audio multicanal (detección, UI)
@@ -3068,26 +3071,46 @@ El proceso principal implementa:
 |------------|-------------|
 | **Servidor HTTP local** | Sirve `dist-app/` desde `http://127.0.0.1:49371` (puerto fijo para persistencia de datos). Cabecera CSP con permisos mínimos |
 | **BrowserWindow** | Ventana 1280×720 (mínimo 1024×600) con `nodeIntegration: false` y `contextIsolation: true` |
-| **Menú nativo** | 9 menús completos con i18n (Archivo, Ver, Preferencias, Audio, Paneles, Avanzado, MIDI, OSC, Ayuda). Sincronización bidireccional de estado con UI web vía IPC. Ver tabla de menús abajo |
+| **Menú nativo** | 11 menús con los textos de la web en sus 7 idiomas, al día con ella en los dos sentidos. Ver abajo |
 | **Título localizado** | Título de ventana traducido a 7 idiomas, se actualiza al cambiar idioma |
 | **Autoplay de audio** | `autoplayPolicy: 'no-user-gesture-required'` para síntesis sin interacción |
 | **Nombre en audio** | `app.setName('SynthiGME')` + flag `AudioServiceOutOfProcess` deshabilitado para mostrar nombre correcto en PipeWire/PulseAudio |
 | **Botón de mute flotante** | Cuando la quickbar está oculta, un botón de mute permanece visible como control de emergencia |
 
-#### Menú Nativo Electron (`electronMenu.cjs`)
+#### Menú nativo (`menuTemplate.cjs`, `electronMenu.cjs`)
 
 | Menú | Contenido |
 |------|-----------|
-| **Archivo** | Patches, selector de idioma (7 idiomas como radio buttons), Recargar (con confirmación), Salir |
-| **Ver** | Quickbar (checkbox), Pantalla completa, Zoom +/-/Reset, pines inactivos, tooltips de voltaje, info de audio-rate, faders lineales, DevTools |
-| **Audio** | Mute/Unmute (etiqueta dinámica), Grabar/Detener (etiqueta dinámica), Ajustes de Audio, Ajustes de Grabación |
-| **Paneles** | Toggle PiP por panel (7 paneles como checkboxes), Extraer/Devolver todos, Keyboards, Bloquear pan/zoom de la PiP enfocada, Recordar layout visual |
-| **Avanzado** | Toasts de debug, Dormancy (+debug), Filter Bypass (+debug), Soft Clipping, Tolerancia de pines, Deriva térmica, Reset sintetizador, Todos los ajustes |
-| **MIDI** | Activar MIDI (checkbox), Mappings count (info), Devices count (info), Limpiar mappings, Exportar/Importar, Ajustes MIDI |
-| **OSC** | Activar OSC, Enviar/Recibir SuperCollider (desactivados sin OSC), Log OSC, Ajustes OSC |
-| **Ayuda** | Acerca de, Repositorio GitHub, Reportar error, Buscar actualizaciones |
+| **Archivo** | Patches, autoguardado y sesión anterior, recargar, salir |
+| **Edición** | Deshacer, rehacer, reiniciar el sintetizador y si se pregunta antes |
+| **Ver** | Modo de trabajo, vista general (mueble o plana), inclinación del pupitre, luz del armario, los dos candados, cabeceras fijas de las matrices, zoom, barra rápida, pantalla completa |
+| **Preferencias** | Idioma, pines inactivos, cartelitos, flujo de señal, resplandor, mandos, formato del secuenciador, faders, nitidez, táctil |
+| **Audio** | Motor encendido, latencia, silencio, grabar, impedir la suspensión |
+| **Paneles** | Cada panel en su ventana flotante, todos a la vez, teclados, recordar la disposición |
+| **Sala** | En qué sala se está, entrar, salir, ser el máster y su candado |
+| **Avanzado** | Reposo de módulos, atajo del filtro, emulación de voltajes, telemetría |
+| **MIDI** | Encender, cuántas asignaciones y aparatos, borrar, exportar, importar |
+| **OSC** | Encender, SuperCollider, modo, registro |
+| **Ayuda** | Acerca de, repositorio, avisar de un fallo, versiones |
 
-**Sincronización bidireccional**: Un objeto de estado compartido (~20+ flags) se actualiza desde el renderer vía IPC. `rebuildMenu()` reconstruye todo el menú nativo en cada cambio de estado o traducción.
+**El menú no tiene lógica propia.** Una opción que está en Ajustes lleva el `id` de
+su control en el diálogo (el `name`, si son radios), y al pulsarla el puente mueve
+ese mismo control (`SettingsModal.ponerAjuste`). Las demás lanzan los eventos de la
+barra rápida. Los textos son los de `translations.yaml`, que se mandan enteros.
+
+**Lo que enseña lo dice la web.** Con cada cambio el puente lee el estado entero y
+lo manda si es distinto. Al pulsar una casilla Electron le da la vuelta sola; el menú
+la deja como estaba hasta que la web cuente que ha cambiado, y así no miente si no
+llega a hacerse (OSC con el puerto ocupado, la sala que no deja).
+
+**Los atajos se enseñan, pero los atiende la web** (`registerAccelerator: false`): ahí
+se pueden cambiar, y se callan al escribir en un campo.
+
+**Para que no se quede atrás:** `tests/electron/menuFrenteALaWeb.test.js` hace el
+inventario de la barra rápida, los controles de Ajustes, los atajos y el menú
+contextual, y falla con lo nuevo que ni esté en el menú ni figure en su tabla con el
+motivo. También si el menú mueve un ajuste que ya no existe. Para verlo en la
+aplicación de verdad: `design/electron/probar_escritorio.mjs`.
 
 ### Por qué servidor HTTP en lugar de `file://`
 
@@ -3099,7 +3122,8 @@ El protocolo `file://` puede causar `ERR_FAILED` en ciertas configuraciones de L
 El servidor HTTP integrado:
 - Escucha solo en `127.0.0.1` (no accesible desde red)
 - **Puerto fijo 49371** (rango dinámico/privado 49152-65535) para que localStorage e IndexedDB persistan entre sesiones
-- Tipos MIME correctos para `.js`, `.css`, `.svg`, `.webmanifest`
+- Tipos MIME correctos para lo que hay en `dist-app/` (si aparece uno nuevo, va en `mimeTypes`)
+- Cabecera CSP: lo que la web pida con `fetch` a un origen nuevo hay que dejarlo pasar en `connect-src` de `main.cjs`. En el navegador no hay CSP, así que el fallo solo se ve en el escritorio (pasó con `blob:`, que necesita la vista WebGL para pintar las matrices)
 - Overhead despreciable (~0.1ms por request)
 - Manejo de error `EADDRINUSE` si hay otra instancia ejecutándose
 
@@ -3133,8 +3157,8 @@ window.multichannelInputAPI = {
 // API de menú nativo
 window.menuAPI = {
   onMenuAction: (callback) => void,   // Recibe acciones del menú
-  updateMenuState: (state) => void,   // Actualiza estado del menú
-  updateTranslations: (translations) => void  // Actualiza traducciones i18n
+  syncMenuState: (estado) => void,    // Todo lo que pinta el menú
+  syncTranslations: ({ idioma, idiomas, textos }) => void
 };
 ```
 
@@ -3247,7 +3271,7 @@ Para builds firmados de macOS, usar CI/CD con GitHub Actions (ver README.md).
 | MIDI | Web MIDI API (MIDI Learn) | Web MIDI API (MIDI Learn) |
 | Audio | Depende del navegador | Chromium fijo |
 | **Audio multicanal** | No disponible (max 2ch) | 12ch salida + 8ch entrada (PipeWire) |
-| **Menú nativo** | No | 9 menús con i18n, sincronización bidireccional |
+| **Menú nativo** | No | 11 menús, al día con la web en los dos sentidos |
 | **OSC** | No disponible | UDP multicast + SuperCollider |
 
 ---
@@ -3453,15 +3477,9 @@ Sigue el mismo patrón que el módulo OSC:
 
 ### Menú Electron
 
-En Electron, el menú nativo incluye una sección **MIDI** con:
-- **Activar MIDI** (checkbox): habilita/deshabilita MIDI Learn globalmente, estado persistido en localStorage
-- **Mappings** (info): muestra el número de mappings activos
-- **Devices** (info): muestra el número de dispositivos MIDI conectados
-- **Limpiar todos los mappings**: elimina todas las asignaciones
-- **Exportar/Importar**: descarga/sube mappings como JSON
-- **Ajustes MIDI**: abre la pestaña MIDI en el modal de ajustes
-
-La sincronización es bidireccional: cambios desde la UI web actualizan el menú vía eventos (`midi:enabledChanged`, `midi:mappingChanged`, `midi:devicesChanged`), y acciones del menú se propagan a la app vía `document.dispatchEvent`.
+En Electron, el menú **MIDI** enciende y apaga, dice cuántas asignaciones y aparatos
+hay, y borra, exporta e importa las asignaciones con los mismos eventos que Ajustes
+(ver 13.1).
 
 ### Tests
 
@@ -3512,7 +3530,7 @@ La sincronización es bidireccional: cambios desde la UI web actualizan el menú
 - [x] **Grabación**: Sistema de grabación multitrack WAV → Ver [Sección 6](#6-sistema-de-grabación-de-audio)
 - [x] **Atajos de teclado**: Sistema de shortcuts personalizables → Ver [Sección 7](#7-sistema-de-atajos-de-teclado)
 - [x] **Multicanal**: 12 canales de salida + 8 de entrada via PipeWire (Linux). Ver [Sección 13.1](#131-aplicación-de-escritorio-electron) y [MULTICHANNEL.md](MULTICHANNEL.md)
-- [x] **Menú nativo Electron**: 9 menús con i18n, sincronización bidireccional con UI web
+- [x] **Menú nativo Electron**: 11 menús con los textos de la web, al día con ella en los dos sentidos
 - [x] **Manejo de errores**: Error handler global, protección de worklets y bootstrap, toast unificado con niveles → Ver [Sección 17](#17-manejo-de-errores-y-telemetría)
 - [x] **Telemetría anónima**: Sistema opt-in con consentimiento, Google Sheets + alertas Telegram → Ver [Sección 17](#17-manejo-de-errores-y-telemetría)
 - [x] **MIDI**: Soporte para controladores externos → Ver [Sección 13.3](#133-midi-learn)
@@ -3648,7 +3666,9 @@ tests/
 ├── integration/
 │   └── knobOscillator.test.js       # Tests de integración knob-oscilador
 ├── electron/
-│   ├── electronMenuContracts.test.js  # Tests de contratos Electron-menú (IPC, i18n, sync)
+│   ├── menuDePrueba.js          # El menú con un Electron de mentira y la web de verdad en jsdom
+│   ├── menuElectron.test.js     # Cada opción, pulsada, en los dos sentidos y en los 7 idiomas
+│   ├── menuFrenteALaWeb.test.js # Falla si la web gana algo que el menú no tiene
 │   └── multichannelActivation.test.js # audioSetup.js real: activar/desactivar 12ch, fallback, ensureAudio y el callback onOutputModeChange
 └── utils/
     ├── constants.test.js        # Tests de constantes globales

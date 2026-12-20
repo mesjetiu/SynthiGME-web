@@ -10,6 +10,11 @@ import { Sala } from '../sala/sala.js';
 import { SalaDialog } from './salaDialog.js';
 import { showToast } from './toast.js';
 
+/*
+ * Lo que piden los demás (barra rápida, menú de Electron): sala:abrir (el diálogo), sala:salir,
+ * sala:maestro (pasar a serlo) y sala:candado { candado }. Lo que se cuenta: sala:estado.
+ */
+
 /** @returns {Sala} */
 export function initSala(app, opciones) {
   const sala = new Sala(app, opciones);
@@ -19,11 +24,15 @@ export function initSala(app, opciones) {
     dialogo ??= new SalaDialog(sala);
     dialogo.abrir();
   });
+  document.addEventListener('sala:salir', () => sala.salir());
+  document.addEventListener('sala:maestro', () => sala.tomarMaestro());
+  document.addEventListener('sala:candado', (e) => sala.ponerCandado(!!e.detail?.candado));
   sala.alCambiar(() => {
+    const maestro = sala.maestro();
     document.dispatchEvent(new CustomEvent('sala:estado', {
       detail: {
         estado: sala.estado, sala: sala.nombre, n: sala.aparatos().length + 1, aviso: sala.aviso,
-        maestro: sala.maestro()?.soy ?? false
+        maestro: maestro?.soy ?? false, candado: maestro?.candado ?? false
       }
     }));
     if (sala.aviso && sala.aviso !== avisado && !dialogo?.abierto) {

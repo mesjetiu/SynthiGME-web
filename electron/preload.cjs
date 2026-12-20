@@ -43,15 +43,15 @@ window.menuAPI = {
 
   /**
    * Envía estado actualizado al menú nativo (renderer → main)
-   * @param {Object} state - Estado parcial de checkboxes { key: value }
+   * @param {Object} state - lo que ha cambiado del estado de menuTemplate.cjs
    */
   syncMenuState: (state) => {
     ipcRenderer.send('menu:syncState', state);
   },
 
   /**
-   * Envía traducciones al menú nativo (renderer → main)
-   * @param {Object} translations - Objeto { key: translatedText }
+   * Envía los textos del idioma puesto al menú nativo (renderer → main)
+   * @param {{ idioma: string, idiomas: string[], textos: Record<string, string> }} translations
    */
   syncTranslations: (translations) => {
     ipcRenderer.send('menu:syncTranslations', translations);

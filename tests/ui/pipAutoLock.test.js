@@ -17,7 +17,7 @@ const ROOT = resolve(__dirname, '../..');
 
 const pipSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/pipManager.js'), 'utf-8');
 const quickbarSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/quickbar.js'), 'utf-8');
-const bridgeSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/electronMenuBridge.js'), 'utf-8');
+const candadoSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/candado.js'), 'utf-8');
 const navSource = readFileSync(resolve(ROOT, 'src/assets/js/navigation/viewportNavigation.js'), 'utf-8');
 const tooltipManagerSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/tooltipManager.js'), 'utf-8');
 
@@ -94,18 +94,19 @@ describe('pipManager expone foco y locks del PiP', () => {
   });
 });
 
-describe('Quickbar ligado al PiP enfocado', () => {
+describe('Candados de la barra rápida (y del menú de Electron) ligados al PiP enfocado', () => {
   it('usa helpers del PiP enfocado en vez de locks globales del canvas', () => {
-    assert.match(quickbarSource, /getFocusedPipLockState/);
-    assert.match(quickbarSource, /setFocusedPipPanLocked/);
-    assert.match(quickbarSource, /setFocusedPipZoomLocked/);
+    assert.match(candadoSource, /getFocusedPipLockState/);
+    assert.match(candadoSource, /setFocusedPipPanLocked/);
+    assert.match(candadoSource, /setFocusedPipZoomLocked/);
     assert.doesNotMatch(quickbarSource, /synth:panLockChange/);
     assert.doesNotMatch(quickbarSource, /synth:zoomLockChange/);
   });
 
   it('actualiza el estado visual con el del PiP enfocado o, sin él, el de la vista general', () => {
-    assert.match(quickbarSource, /const pip = getFocusedPipLockState\(\);\s*if \(pip\.hasFocusedPip\) \{/);
-    assert.match(quickbarSource, /const vista = getBloqueoVista\(\);/);
+    assert.match(candadoSource, /const pip = getFocusedPipLockState\(\);\s*if \(pip\.hasFocusedPip\) \{/);
+    assert.match(candadoSource, /const v = getBloqueoVista\(\);/);
+    assert.match(quickbarSource, /const candado = getCandado\(\);/);
     assert.match(quickbarSource, /btnPan\.setAttribute\('aria-pressed', String\(lock\.panLocked\)\)/);
     assert.match(quickbarSource, /btnZoom\.setAttribute\('aria-pressed', String\(lock\.zoomLocked\)\)/);
   });
@@ -113,30 +114,12 @@ describe('Quickbar ligado al PiP enfocado', () => {
   it('deshabilita los botones de lock si no hay ni PiP enfocado ni vista general que bloquear', () => {
     assert.match(quickbarSource, /btnPan\.disabled = !lock\.enabled;/);
     assert.match(quickbarSource, /btnZoom\.disabled = !lock\.enabled;/);
-    assert.match(quickbarSource, /enabled: vista\.sePuede/);
+    assert.match(candadoSource, /enabled: v\.sePuede/);
   });
 
   it('escucha eventos PiP para resincronizar el quickbar', () => {
     ['pip:focuschange', 'pip:lockchange', 'pip:open', 'pip:close'].forEach(eventName => {
       assert.match(quickbarSource, new RegExp(`window\\.addEventListener\\('${eventName}'`));
     });
-  });
-});
-
-describe('Electron bridge ligado al PiP enfocado', () => {
-  it('lee lockPan/lockZoom desde getFocusedPipLockState()', () => {
-    assert.match(bridgeSource, /lockPan: Boolean\(getFocusedPipLockState\(\)\.panLocked\)/);
-    assert.match(bridgeSource, /lockZoom: Boolean\(getFocusedPipLockState\(\)\.zoomLocked\)/);
-  });
-
-  it('redirige setLockPan y setLockZoom al PiP enfocado', () => {
-    assert.match(bridgeSource, /case 'setLockPan':[\s\S]*?setFocusedPipPanLocked\(Boolean\(data\.enabled\)\);/);
-    assert.match(bridgeSource, /case 'setLockZoom':[\s\S]*?setFocusedPipZoomLocked\(Boolean\(data\.enabled\)\);/);
-  });
-
-  it('escucha pip:lockchange y pip:focuschange para sincronizar el menú', () => {
-    assert.match(bridgeSource, /'pip:lockchange':/);
-    assert.match(bridgeSource, /'pip:focuschange':/);
-    assert.match(bridgeSource, /const state = getFocusedPipLockState\(\);/);
   });
 });

@@ -4,23 +4,19 @@
 import { onUpdateAvailable, hasWaitingUpdate } from '../utils/serviceWorker.js';
 import { t, onLocaleChange } from '../i18n/index.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
-import { ConfirmDialog } from './confirmDialog.js';
+import { pedirReinicio } from './pedirReinicio.js';
+import { getCandado } from './candado.js';
 import { createLogger } from '../utils/logger.js';
 import {
   toggleRememberedPip,
   ALL_PANELS,
   getOpenPips,
   openAllPips,
-  closeAllPips,
-  getFocusedPipLockState,
-  setFocusedPipPanLocked,
-  setFocusedPipZoomLocked
+  closeAllPips
 } from './pipManager.js';
 import { oscBridge } from '../osc/oscBridge.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
-import { STORAGE_KEYS } from '../utils/constants.js';
 import { toggleKeyboard, isKeyboardOpen } from './keyboardWindow.js';
-import { getBloqueoVista, bloquearVista } from '../navigation/bloqueoVista.js';
 
 const log = createLogger('Quickbar');
 
@@ -187,6 +183,7 @@ export function setupMobileQuickActionsBar() {
   const btnPan = document.createElement('button');
   btnPan.type = 'button';
   btnPan.className = 'mobile-quickbar__btn';
+  btnPan.id = 'btnLockPan';
   setButtonTooltip(btnPan, t('quickbar.pan.lock'));
   btnPan.setAttribute('aria-pressed', 'false');
   btnPan.innerHTML = iconSvg('ti-hand-stop');
@@ -194,6 +191,7 @@ export function setupMobileQuickActionsBar() {
   const btnZoom = document.createElement('button');
   btnZoom.type = 'button';
   btnZoom.className = 'mobile-quickbar__btn';
+  btnZoom.id = 'btnLockZoom';
   setButtonTooltip(btnZoom, t('quickbar.zoom.lock'));
   btnZoom.setAttribute('aria-pressed', 'false');
   btnZoom.innerHTML = iconSvg('ti-zoom-cancel');
@@ -299,6 +297,7 @@ export function setupMobileQuickActionsBar() {
   const detachAllBtn = document.createElement('button');
   detachAllBtn.type = 'button';
   detachAllBtn.className = 'pip-menu__item pip-menu__item--action';
+  detachAllBtn.id = 'btnDetachAllPips';
   detachAllBtn.textContent = t('pip.detachAll', 'Extraer todos');
   detachAllBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -311,6 +310,7 @@ export function setupMobileQuickActionsBar() {
   const attachAllBtn = document.createElement('button');
   attachAllBtn.type = 'button';
   attachAllBtn.className = 'pip-menu__item pip-menu__item--action';
+  attachAllBtn.id = 'btnAttachAllPips';
   attachAllBtn.textContent = t('pip.attachAll', 'Devolver todos');
   attachAllBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -375,6 +375,7 @@ export function setupMobileQuickActionsBar() {
   const btnFs = document.createElement('button');
   btnFs.type = 'button';
   btnFs.className = 'mobile-quickbar__btn';
+  btnFs.id = 'btnFullscreen';
   setButtonTooltip(btnFs, t(document.fullscreenElement ? 'quickbar.fullscreen.exit' : 'quickbar.fullscreen'));
   btnFs.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement)));
   btnFs.innerHTML = iconSvg('ti-arrows-maximize');
@@ -428,19 +429,8 @@ export function setupMobileQuickActionsBar() {
    * sin ventana con el foco, sobre nada.
    */
   const getLockTarget = () => {
-    const pip = getFocusedPipLockState();
-    if (pip.hasFocusedPip) {
-      return {
-        enabled: true, panLocked: Boolean(pip.panLocked), zoomLocked: Boolean(pip.zoomLocked), texts: 'quickbar',
-        setPan: setFocusedPipPanLocked, setZoom: setFocusedPipZoomLocked
-      };
-    }
-    const vista = getBloqueoVista();
-    return {
-      enabled: vista.sePuede, panLocked: vista.panLocked, zoomLocked: vista.zoomLocked,
-      texts: vista.sePuede ? 'quickbar.view' : 'quickbar',
-      setPan: panLocked => bloquearVista({ panLocked }), setZoom: zoomLocked => bloquearVista({ zoomLocked })
-    };
+    const candado = getCandado();
+    return { ...candado, texts: candado.vista ? 'quickbar.view' : 'quickbar' };
   };
 
   const applyPressedState = () => {
@@ -584,29 +574,7 @@ export function setupMobileQuickActionsBar() {
   setButtonTooltip(btnReset, t('quickbar.reset'));
   btnReset.innerHTML = iconSvg('ti-refresh');
   
-  btnReset.addEventListener('click', async () => {
-    // Comprobar si el usuario desactivó la confirmación en Ajustes
-    if (localStorage.getItem(STORAGE_KEYS.CONFIRM_SYNTH_RESET) === 'false') {
-      document.dispatchEvent(new CustomEvent('synth:resetToDefaults'));
-      return;
-    }
-    const result = await ConfirmDialog.show({
-      title: t('synth.reset.confirm'),
-      confirmText: t('common.yes'),
-      cancelText: t('common.no'),
-      rememberKey: 'skip-reset-confirm',
-      rememberText: t('common.dontAskAgain')
-    });
-    if (result.confirmed) {
-      // Si marcó "no volver a preguntar", guardar en ajuste persistente
-      if (result.remember) {
-        localStorage.setItem(STORAGE_KEYS.CONFIRM_SYNTH_RESET, 'false');
-      }
-      document.dispatchEvent(new CustomEvent('synth:resetToDefaults'));
-    }
-    // Limpiar siempre el rememberKey del ConfirmDialog (el STORAGE_KEY es la fuente de verdad)
-    ConfirmDialog.clearRememberedChoice('skip-reset-confirm');
-  });
+  btnReset.addEventListener('click', () => pedirReinicio());
 
   // Botón OSC (solo visible si OSC está disponible)
   const btnOsc = document.createElement('button');

@@ -39,6 +39,23 @@ Eran anteriores a la sala.
   torno al primer segundo, y esa recarga corta las descargas en marcha (visto con
   la fuente y la hoja de estilos, 3 de 3).
 
+## Fallos encontrados haciendo el menú de escritorio (20-dic-2026)
+
+Eran anteriores al menú.
+
+- [ ] **Ajustes → Atajos enseña `settings.shortcuts.undo` y `settings.shortcuts.redo`**
+  en vez de «Deshacer» y «Rehacer»: faltan las dos claves en `translations.yaml`, en
+  todos los idiomas. Sirven los textos de `menu.edit.undo` y `menu.edit.redo`.
+- [ ] **«Ventanas (recomendado)»** en Ajustes → Modo de trabajo, cuando el que viene
+  puesto es el modo zoom (`settings.display.modoTrabajo.pip`).
+- [ ] **El AppImage no abre con doble clic en Ubuntu 23.10 o posterior**: el sistema ya no
+  deja a los programas crear su propio «sandbox» y Chromium se niega a arrancar sin él
+  («The SUID sandbox helper binary was found, but is not configured correctly»). Abre con
+  `--no-sandbox`. Le pasa a cualquier AppImage de Electron; lo arregla un `.deb`, que
+  puede instalar su perfil de AppArmor. Visto en Ubuntu 24.04.
+- [ ] `_createLatencyModeSubsection` y lo que cuelga de ella en `settingsModal.js` ya no
+  lo llama nadie: la latencia está en la pestaña Audio (`audioSettingsModal.js`).
+
 ## Instalada en Android, el gesto «atrás» la cierra (20-dic-2026)
 
 - [ ] Carlos intenta minimizarla y se cierra, y con ello sale de la sala. El

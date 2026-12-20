@@ -578,7 +578,7 @@ export function setupSettingsModal(app) {
     // Toggle settings modal
     document.addEventListener('synth:toggleSettings', (e) => {
       const tabId = e.detail?.tabId;
-      if (app.settingsModal.isOpen) {
+      if (app.settingsModal.isOpen && !tabId) {
         app.settingsModal.close();
       } else {
         app.settingsModal.open(tabId);

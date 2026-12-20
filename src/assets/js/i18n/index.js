@@ -139,6 +139,15 @@ export function t(key, params = {}) {
 }
 
 /**
+ * Todos los textos en el idioma actual (los que falten, en el idioma por defecto si está
+ * cargado). Para el menú nativo de Electron, que se pinta en otro proceso.
+ * @returns {Record<string, string>}
+ */
+export function getTextos() {
+  return { ...locales[DEFAULT_LOCALE], ...locales[currentLocale] };
+}
+
+/**
  * Registra un listener para cambios de idioma
  * @param {Function} fn - Callback(lang)
  * @returns {Function} Función para eliminar el listener

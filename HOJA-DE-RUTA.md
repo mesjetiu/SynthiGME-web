@@ -99,6 +99,8 @@ pendientes de verse en un navegador.
     que el osciloscopio de la web se comporte como él. El Gould es el de la
     versión de 1982 (la primera edición de su manual es de 1982); el de 1971
     era un Telequipment D43R.
+    **Estudiado y diseñado el 20-dic** (`module_research/oscilloscope/NOTAS.md`);
+    falta implementarlo.
   - Los mandos del frecuencímetro (FUNCTION y RANGE, selectores verdes) y de
     los envíos/retornos externos del panel 2, inertes entonces, funcionan
     desde el 18-dic.

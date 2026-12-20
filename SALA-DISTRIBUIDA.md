@@ -3,8 +3,8 @@
 Diseño acordado con el autor el 20-dic-2026. Sustituye, para la web, a la
 propuesta de «Las tablets en red» de `ESTRATEGIA-PLATAFORMAS.md`, que partía de
 los mensajes OSC. **Estado: fases 1 y 2 hechas** (todos los módulos, con teclas,
-gates y botones). Lo que se decidió, midió y resultó distinto al construirlas, en
-«Fase 1, como ha quedado» y «Fase 2, como ha quedado».
+gates y botones), **y un solo secuenciador para todos**. Lo que se decidió, midió
+y resultó distinto al construirlo, en las secciones «como ha quedado».
 
 ## Qué se quiere
 
@@ -21,7 +21,8 @@ Todos pueden sonar; en concierto, todos en silencio menos uno.
 - **Pensar hacia delante.** La compatibilidad con SuperCollider no es un
   requisito: es *legacy*. El OSC se queda como está, en la app de escritorio, y
   no se construye sobre él.
-- **Distribuido**: no hay aparato jefe. Cada uno lleva el estado completo y
+- **Distribuido**: no hay aparato jefe; el máster solo lleva el secuenciador, y lo
+  puede ser cualquiera. Cada uno lleva el estado completo y
   habla directamente con los demás (malla). Si uno cae, el resto sigue.
 - **El protocolo no conoce el transporte.** Primero WebRTC; después, el mismo
   protocolo por WebSocket para el modo concierto sin internet.
@@ -240,25 +241,18 @@ No viaja: el silencio general, la vista, ni los mandos que aún son decorado
 - **El «hola» lleva lo que se tiene pulsado.** Un «soltar» perdido se corrige en
   3 s como mucho, y quien llega oye lo que ya estaba sonando. Un botón perdido
   no se repite: tarde sería peor.
-- **El protocolo es el 2.** Con un aparato sin actualizar no se comparte nada y
+- **El protocolo es el 2** (desde el secuenciador único, el 3). Con un aparato sin actualizar no se comparte nada y
   se dice en pantalla.
 
 ### Lo que hay que saber
 
-- **El secuenciador es de cada aparato**: sus mandos, palancas y botones se
-  siguen, pero lo grabado, el paso y el reloj no se comparten. Dos que suenen a
-  la vez se irán separando. Es de la fase 4.
-- **La altura que el teclado retiene al soltar no viaja.** Con teclas apretadas no
-  hay duda: manda la más aguda, llegue en el orden que llegue. Pero si dos
-  aparatos sueltan casi a la vez, cada uno puede retener una altura distinta, y
-  quien entra no recibe la retenida, hasta la siguiente nota. Por arreglar.
 - Los gestos van directos: entre dos que no se ven, un tercero les pasa los
   mandos, pero no las teclas.
 - Las notas, gates y botones que entran por OSC no pasan a la sala; los mandos,
   sí. Con sala y OSC a la vez entre los mismos aparatos, los botones llegarían
   dos veces.
-- Solo un dedo de aquí puede arrancar el audio: si en un aparato no se ha tocado
-  nada, lo que llega se ve pero no suena.
+- Solo un dedo de aquí puede arrancar el audio. Entrar en la sala ya cuenta como
+  tal, así que basta con eso.
 
 ### Medido (20-dic-2026)
 
@@ -291,54 +285,131 @@ clientes.
 
 Aunque el estado sea idéntico, las máquinas **no suenan idénticas**: fases
 libres, ruido y voltaje aleatorio son de cada una. Así que suena una, y esa
-marca también el paso del secuenciador, las agujas y las luces que enseñan las
-demás. Las otras pueden ir en «solo mandos», con el motor de audio parado.
+marca también las agujas y las luces que enseñan las demás. El paso del
+secuenciador lo marca el máster, que conviene que sea la misma. Las otras pueden ir en «solo mandos», con el motor de audio parado.
 
 **Sin internet**: el ordenador que suena sirve la página y hace de centro por
 WebSocket, con un router propio. Deja de haber malla, pero si ese ordenador cae
 tampoco hay sonido. Por `http` plano no hay AudioWorklet en las tablets, que
 serían solo mandos.
 
-## El secuenciador y el teclado, decidido el 20-dic-2026 (sin hacer)
+## El secuenciador y el teclado, como han quedado (20-dic-2026)
 
 **Un solo secuenciador, que lo lleva un aparato**, y los demás lo siguen. Su paso
 puede depender de señales que son de cada máquina (reloj externo, arranque y
 parada por la matriz) y lo que graba son voltajes de la suya: no hay forma de que
 varios lleguen por su cuenta a lo mismo.
 
-- **Lo lleva el máster, y siempre hay uno a la vista.** Quién suena no lo sabe nadie
-  más que quien escucha, así que no se adivina: de entrada es el primero de la
-  sala, y cualquiera puede hacerse máster en cualquier momento, sin permiso. La
-  lista de aparatos dice quién es.
-- El máster puede echar un candado para que nadie lo coja sin querer. Es contra
-  descuidos, no contra nadie: quien toca es un grupo. Si el máster se va o se cae,
-  con candado o sin él, pasa al más antiguo, y si vuelve no lo recupera solo.
-- Ser máster no cambia quién suena: el silencio sigue siendo de cada aparato.
-- Botones, mandos y palancas, desde cualquiera, como ahora; los ejecuta él.
-- Él manda cada paso («voy por el 37») y lo que va grabando. Los demás no corren su
-  reloj ni graban: ponen el contador y sacan ese paso de su copia de la memoria.
-- La memoria (1024 pasos de 8 bytes, 8 KB) la tienen todos. Al entrar se recibe; si
-  el que lo lleva cae, sigue otro desde el último paso.
-- Antes: la memoria hoy no sale del worklet. Hace falta poder leerla y escribirla,
-  y de paso guardarla en los patches, que ahora la pierden.
-- Dos que suenen a la vez irían con el retardo de la red entre ellos. Afinarlo
-  (relojes sincronizados) solo si se echa en falta.
+| Fichero | Qué hace |
+|---|---|
+| `sala/sesion.js` | quién es el máster, y que su marcha llegue a todos |
+| `sala/enlaceSynthi.js` | junta los pasos del máster y reparte los que llegan |
+| `modules/sequencerModule.js`, su worklet | los tres papeles: solo, maestro y seguidor |
+| `core/memoriaSecuenciador.js` | lo grabado, en un texto (patches) o en 64 trozos (sala) |
 
-**El teclado, como en la fase 2**: las teclas viajan y cada aparato calcula la
-altura. Falta compartir la nota retenida, como un valor más del documento. Quien
-toca se oye a sí mismo al momento si su aparato suena; si solo suena otro, con el
-retardo de la red y del audio.
+### El máster
 
-Orden: la nota retenida, la grabación en los patches y el secuenciador único.
+- **Siempre hay uno, a la vista** en el diálogo de la sala. Quién suena no lo sabe
+  nadie más que quien escucha, así que no se adivina: de entrada es el primero, y
+  cualquiera puede hacerse máster en cualquier momento, sin permiso.
+- **El candado** impide que otro lo coja. Es contra descuidos: quien toca es un
+  grupo. Solo lo pone y lo quita el máster.
+- **Si se va o se cae**, con candado o sin él, pasa al más antiguo, sin candado. Si
+  vuelve, no lo recupera.
+- **Ser máster no cambia quién suena**: el silencio sigue siendo de cada aparato.
+- Es una clave más del documento, `sala/maestro`. Por eso, si dos lo cogen a la
+  vez, todos acaban viendo al mismo, y quien entra ya lo sabe.
+- **Quien se queda solo lo es de forma interina**, sin escribirlo: no puede saber si
+  se han ido los demás o se le ha cortado a él la Wi-Fi, y al volver no se lo
+  quita a nadie. Con dos aparatos y un corte, sigue siendo el que era.
+- **Un móvil que se duerme** siendo máster lo cede al despertar a quien lo estuviera
+  llevando; y si no lo era, no da por callados a los demás porque él no mirase.
+
+### Los pasos
+
+- Botones, mandos y palancas, desde cualquiera. **Los ejecuta el máster**, que
+  cuenta cada paso; los demás no corren su reloj, no graban y no hacen caso a sus
+  entradas de reloj y transporte: ponen el contador y sacan ese paso de su copia
+  de la memoria.
+- Cada mensaje dice cómo está todo (paso, transporte, visor), numerado: el más
+  nuevo vale por los que se hayan perdido.
+- El reloj llega a 500 pasos por segundo. El primero sale al momento y los
+  siguientes, juntos cada 25 ms; quien los recibe los reparte en el tiempo que
+  costaron. Menos de 60 mensajes por segundo.
+- **Lo grabado viaja antes que el paso** en que se grabó, en trozos de 16 pasos que
+  son claves del documento: al entrar se recibe, y lo perdido se repara solo.
+- Al cambiar de máster con la secuencia en marcha se sigue desde el último paso, y
+  el reloj nuevo espera un periodo entero.
+- Sin audio también se ve por dónde va. Al salir de la sala, cada uno sigue con el
+  suyo desde donde estaba.
+
+### La nota que retiene el teclado
+
+Es un valor más del documento por teclado, con su velocidad. Lo escribe quien toca
+una tecla en su aparato; cuando no queda ninguna apretada, todos toman el del
+documento. Con teclas apretadas no hace falta: manda la más aguda. No se guarda en
+los patches. Quien toca se oye a sí mismo al momento si su aparato suena; si solo
+suena otro, con el retardo de la red y del audio.
+
+### Lo que hay que saber
+
+- **Dos que suenen a la vez** van con el retardo de la red entre ellos. Afinarlo
+  (relojes sincronizados) se dejó a propósito para si se echa en falta.
+- En los que siguen, la salida de reloj (fila 88 del panel 5) da un pulso por paso,
+  no los del reloj: con la secuencia parada, calla.
+- El secuenciador corre en el motor de audio del máster. Si tiene el audio
+  desactivado en Ajustes, no avanza para nadie: ha de serlo otro.
+- Una caída sin despedida se nota a los 10 o 14 s; hasta entonces la secuencia está
+  parada en los demás. Si el máster sale por su pie, es inmediato.
+- Quien no ve al máster recibe sus pasos por un tercero, pero los botones que
+  apriete no le llegan (los gestos van directos).
+- Si la sala se parte en dos grupos de dos o más, cada uno tiene su máster, y al
+  juntarse queda el último nombrado, aunque el otro tuviera candado.
+- Los botones que entran por OSC en uno que sigue no hacen nada.
+- El diálogo avisa si el máster es un aparato con el que no hay conexión directa.
+
+### Encontrado al hacerlo
+
+El secuenciador **no había grabado nunca un voltaje en el navegador**, ni atendía
+Reset, Forward, Reverse y Stop por la matriz: el módulo juntaba las ocho entradas en
+una y el worklet las leía separadas. Las pruebas le daban las entradas ya separadas.
+Arreglado, y `probar_sala.mjs` graba ahora por la matriz con audio de verdad.
+
+### Medido (20-dic-2026)
+
+Dos navegadores en el mismo ordenador, con `probar_sala.mjs`:
+
+| | Chromium | Firefox | Uno de cada |
+|---|---|---|---|
+| Un mando, mediana (máximo) | 23 ms (82) | 74 ms (201) | 91 ms (150) |
+| Estado al entrar, 295 valores | 282 ms | 93 ms | 167 ms |
+| Teclas, gates y botones | 1–52 ms | 46–85 ms | 1–129 ms |
+| Cambio de máster | 30 ms | 2 ms | 2 ms |
+| A 500 pasos/s, van por | 460 y 397 | sin probar | 494 y 455 |
+| Cae el máster sin despedirse | 11 s | 0,1 s | 12 s |
+
+Los dos pasos de la fila de 500 se leen uno detrás de otro, no a la vez: la
+diferencia incluye lo que se tarda en mirar. Al parar, los dos quedan en el mismo.
+
+En Firefox a secas el audio no arranca en esa máquina, que no tiene tarjeta de
+sonido, así que allí no se ha probado el secuenciador en marcha. En la columna
+mixta sí: lo lleva Chromium y lo sigue Firefox.
+
+### Sin comprobar
+
+Entre dos ordenadores, en móviles y tabletas, y de oído: cómo se siente el retardo
+con dos que suenan, y el cambio de máster en marcha.
 
 ## Fases
 
 1. **Lo mínimo que se toca**: sala por nombre, estado completo al entrar, y
    osciladores y matrices en vivo. Publicado en la web para probarlo con un
    móvil y una tablet. Hecha.
-2. **Todos los módulos**, con los eventos (teclas, secuenciador). Hecha.
+2. **Todos los módulos**, con los eventos (teclas, secuenciador). Hecha, y después,
+   el secuenciador único y la nota retenida.
 3. **«Esta tablet es el panel N»** y «solo mandos»; entrar por QR.
-4. **Concierto**: quien suena manda luces, agujas y paso; modo sin internet.
+4. **Concierto**: quien suena manda luces y agujas (el paso ya lo lleva el máster);
+   modo sin internet.
 
 Hecho de la fase 1 = en dos navegadores de verdad los osciladores y los pines se
 siguen, quien entra tarde ve lo mismo, y el banco de pruebas con mensajes

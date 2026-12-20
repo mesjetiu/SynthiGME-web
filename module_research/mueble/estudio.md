@@ -1010,7 +1010,11 @@ profundidad (van ordenados de lejos a cerca) y sin texturas nuevas. Plano, nada.
 por software, el fotograma del móvil pasa de 73 a 80 ms; el de ordenador varía más que eso de una medida a otra. Para una
 tarjeta gráfica de móvil es poco, pero **no está medido en el aparato**: falta pasar `?contador=1`.
 
-## El hueco de abajo (20-dic-2026): maquetas, falta que Carlos elija
+## El hueco de abajo (20-dic-2026): el logo, a los cajones; el hueco del mueble, para el teclado
+
+**Decidido por Carlos, tras ver las maquetas:** en el hueco del mueble «no vamos a poner nada de Fuzzy Gab», porque ahí va el teclado
+(apartado siguiente). El logo, en los cajones de los Genelec, «aprovechando las partes oscuras de abajo»: es la A. Las B, C y D,
+descartadas. Falta hacerlo.
 
 Carlos, en el móvil: abajo, en el mueble y en los cajones de los altavoces, «hay mucho hueco vacío»; propone poner el logo de
 Fuzzy Gab «y cosas así». Cuatro maquetas sobre la web de verdad, en `design/mueble/maqueta-hueco-pie/index.html`. **En la web no
@@ -1034,6 +1038,57 @@ hay nada hecho.**
   0,56 px por px de la web, poco para las letras finas de cerca. Hace falta una imagen propia para el rotulado, distinta en cada lado. La placa puede ir en
   `mueble_pie.svg`: en el lienzo, a media resolución, basta con todo a la vista; de cerca la pinta el SVG.
 - Se rehacen con `design/mueble/maqueta_hueco_pie.py` y `capturar_hueco_pie.mjs`.
+
+## El teclado, en su sitio (encargo, 20-dic-2026): por hacer
+
+Pedido por Carlos: el teclado doble, que hoy solo sale en su ventana flotante, va **fijo delante de la puerta del pie**, «a no ser que
+se despliegue»; con perspectiva; «cuando se aplana todo, también se aplana el teclado»; «se interacciona con él igual que con el
+resto». Lo más fiel posible: rehacer medidas y colores y **ponerle el pie, que no tiene**. Mirar todas las fotos, las de casa y las de internet.
+Esto deja sin efecto los «el teclado, por ahora, no» de más arriba.
+
+### Lo que hay
+
+- `ui/keyboardWindow.js`: ventana propia (no es una de las de `pipManager.js`), con su arrastre, su tamaño, su menú, las teclas con
+  varios dedos y la nota retenida, y MIDI Learn. El sonido está en `modules/keyboard.js` y su worklet, y **no hay que tocarlo**. Su visibilidad se guarda
+  en el navegador y en los patches (`keyboardVisible`).
+- `assets/panels/keyboards.svg`, 968 × 338 mm, visto desde arriba. Las teclas llevan por nombre su nota (`upper-C4`,
+  `lower-Cs3`…) y de ahí salen el toque, el MIDI y la sala: **los nombres se conservan**.
+
+### En qué no se parece al de verdad
+
+Leído a ojo en las fotos de 2019 (de frente) y 2021 (de tres cuartos) de la tabla de «Fotos de Cuenca en internet», y en `fotos/00`:
+
+| | Dibujo de ahora | El de Cuenca |
+|---|---|---|
+| Caja | Madera por todas partes | Negra; la madera, solo en los dos costados, rojiza y con el canto de delante en bisel |
+| Frente | Una tabla de madera lisa | Negro, con dos placas blancas atornilladas: EMS a la izquierda y SYNTHI 100 a la derecha; una etiqueta de inventario en el centro |
+| Detrás de las teclas | Tira negra | Tapa negra con grano de cuero, que se mete bajo el reposabrazos |
+| Los dos teclados | En el mismo plano | Escalonados: el de arriba, más alto y más atrás |
+| Teclas blancas | Blanco frío | Marfil |
+| Pie | No tiene | Patas negras de tubo, a cada lado, hasta el suelo |
+
+En la de 2019 ocupa de ancho alrededor del 58 % del reposabrazos (765 px de 1320, sin corregir la perspectiva). Con los 79 in del mueble serían unos 1160 mm,
+más que los 968 del dibujo. Es el primer dato que hay que medir bien.
+
+### Propuesta
+
+- **Una pieza más de la escena**, delante del pie y debajo del reposabrazos: las teclas, en un plano casi horizontal (como el pupitre, con su
+  propia inclinación); el frente con las placas, vertical; las patas, hasta el suelo, con su sombra en la moqueta. Detrás se sigue viendo la puerta.
+- **Al ampliar**, el plano de las teclas gira hasta quedar de frente, con la misma animación que el pupitre (`inclinacion` y
+  el aplanado de `muebleGeometry.js`), y el frente y las patas bajan con él.
+- **Se maneja como un panel del pupitre**: en perspectiva, de lejos, el toque es para acercarse; plano, las teclas suenan.
+  En el lienzo WebGL va en su textura; de cerca, su SVG vivo. Las teclas pulsadas (MIDI, sala) se tienen que ver hundirse también de lejos
+  (`ui/capasVivas.js`).
+- **Desplegado**, sale a su ventana como las demás, con su hueco: se ven la puerta y las patas. Al cerrarla, vuelve.
+- **Al abrir la web no se ve**, como el pie: la vista de entrada no cambia salvo que Carlos lo pida.
+- En la vista plana (sin mueble) no hay dónde ponerlo: ahí sigue solo en su ventana.
+
+### Orden
+
+1. Fotos y medidas: las de casa, las del repo, las de internet (también de los Synthi 100 de Belgrado, Atenas, Melbourne o Colonia, que sirven para la forma, no para los
+   detalles de Cuenca) y la ficha de 1977. Las de terceros no se copian al repo.
+2. El dibujo nuevo, conservando los nombres de las teclas, y una maqueta en la escena, en móvil y ordenador: **que Carlos la apruebe**.
+3. Meterlo en la aplicación, con tests, y el logo en los cajones. Medir la carga (`design/primera-visita/escena_lista.mjs`). No publicar sin el ok de Carlos.
 
 ## Para seguir (encargo, 19 y 20-dic-2026)
 

@@ -344,16 +344,24 @@ export function cajaEntera(mueble) {
 }
 
 /**
- * Lo que se encuadra al abrir en el modo zoom (Carlos, 20-dic-2026): el mueble de arriba abajo, hasta
- * donde apoya su pie, y en una ventana apaisada también los dos altavoces. No cuentan las patas del
- * teclado, que están más cerca y bajan más, ni lo que los altavoces asoman por encima: con ellos el
- * mueble saldría más pequeño. De pie manda el ancho, y con los altavoces se quedaría en dos tercios.
+ * El encuadre de entrada en una ventana apaisada, dictado por Carlos con el medidor del contador en su
+ * móvil (764 × 360, 20-dic-2026), en las medidas del mueble a 67°: el armario empieza arriba en 0 y el
+ * pie apoya en 2967. Algo de aire por encima, el pie cortado por debajo de los tiradores y los
+ * altavoces casi enteros. De lado va centrado en el mueble.
+ */
+export const ENCUADRE_DE_ABRIR = Object.freeze({ arriba: -231, abajo: 2572, ancho: 5948 });
+
+/**
+ * Lo que se encuadra al abrir en el modo zoom, centrado y sin margen: apaisada, el de Carlos; de pie
+ * manda el ancho del mueble (con los altavoces se quedaría en dos tercios), hasta donde apoya su pie y
+ * con el margen de siempre.
  */
 export function cajaDeAbrir(mueble, apaisada) {
-  return {
-    ancho: apaisada ? cajaEntera(mueble).ancho : mueble.anchoTotal,
-    alto: mueble.origen.y + mueble.suelo * mueble.ensanchePie
-  };
+  if (apaisada) {
+    const { arriba, abajo, ancho } = ENCUADRE_DE_ABRIR;
+    return { ancho, arriba, alto: abajo - arriba, margen: 1 };
+  }
+  return { ancho: mueble.anchoTotal, arriba: 0, alto: mueble.origen.y + mueble.suelo * mueble.ensanchePie, margen: 0.95 };
 }
 
 /** El y de pantalla del suelo a esa profundidad (v, desde la pared). */

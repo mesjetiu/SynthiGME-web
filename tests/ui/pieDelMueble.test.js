@@ -100,21 +100,26 @@ describe('El mueble entero: al abrir y al alejar más', () => {
       it('se abre con el mueble hasta el suelo, centrado y llenando la ventana', () => {
         const caja = cajaDeAbrir(m, apaisada);
         const [ancho, alto] = [caja.ancho * abierta.scale, caja.alto * abierta.scale];
-        assert.ok(ancho <= medida.ancho * MARGEN + 1e-6 && alto <= medida.alto * MARGEN + 1e-6, 'cabe');
-        assert.ok(ancho > medida.ancho * MARGEN - 1 || alto > medida.alto * MARGEN - 1, 'y llena la ventana');
-        // Donde apoya el pie: la pieza, colgada del reposabrazos y agrandada por lo adelantada que está
-        assert.ok(Math.abs(caja.alto - (m.yPupitre + m.suelo * m.ensanchePie)) < 1e-9);
+        const k = caja.margen;
+        assert.ok(ancho <= medida.ancho * k + 1e-6 && alto <= medida.alto * k + 1e-6, 'cabe');
+        assert.ok(ancho > medida.ancho * k - 1 || alto > medida.alto * k - 1, 'y llena la ventana');
+        // De pie, hasta donde apoya el pie: la pieza, colgada del reposabrazos y agrandada por lo adelantada que está
+        if (!apaisada) assert.ok(Math.abs(caja.alto - (m.yPupitre + m.suelo * m.ensanchePie)) < 1e-9);
         const pixel = 1 / medida.dpr;
-        assert.ok(Math.abs(abierta.offsetY - (medida.alto - alto) / 2) < pixel, 'centrado de alto');
+        assert.ok(Math.abs(abierta.offsetY + caja.arriba * abierta.scale - (medida.alto - alto) / 2) < pixel, 'centrado de alto');
         assert.ok(Math.abs(abierta.offsetX - (medida.ancho - m.anchoTotal * abierta.scale) / 2) < pixel, 'y de ancho');
         assert.equal(muebleState.getAplanado(), 0, 'con su perspectiva');
         // El encaje, del que salen los umbrales, sigue siendo el del mueble sin pie
         assert.ok(Math.abs(nav().escalaDeAjuste() - sinPie()) < 1e-9);
       });
 
-      siApaisada('y con los dos altavoces dentro de la ventana', () => {
+      siApaisada('con el encuadre de Carlos: algo de aire arriba, el pie cortado y los altavoces casi enteros', () => {
+        assert.ok(abierta.offsetY > 0, 'aire por encima del armario');
+        // En una ventana tan apaisada como su móvil, el pie cortado; en las menos, se ve más
+        if (medida.ancho / medida.alto > 2) assert.ok(abierta.offsetY + (m.yPupitre + m.suelo * m.ensanchePie) * abierta.scale > medida.alto, 'el pie, cortado');
         const [izq, der] = altavoces(abierta);
-        assert.ok(izq > 0 && der < medida.ancho, `${izq} y ${der}`);
+        const ancho = cajasDeLosGenelec(m)[1].ancho * abierta.scale;
+        assert.ok(izq > -ancho * 0.1 && der < medida.ancho + ancho * 0.1, `${izq} y ${der}`);
       });
 
       it('al tocarla, la vista de abrir no se mueve sola', async () => {
@@ -154,10 +159,10 @@ describe('El mueble entero: al abrir y al alejar más', () => {
         await alejar(12);
         const lejos = vista();
         await rueda(-400, 40);
-        const bajado = vista().offsetY - lejos.offsetY;
-        assert.ok(bajado > medida.alto * 0.03, `se ha bajado ${bajado} px`);
+        const abajo = vista().offsetY;
         await rueda(400, 80);
-        assert.ok(vista().offsetY < lejos.offsetY - medida.alto * 0.03, 'y subido');
+        const arriba = vista().offsetY;
+        assert.ok(abajo - arriba > medida.alto * 0.1, `juego de ${abajo - arriba} px`);
         assert.ok(Math.abs(vista().offsetX - lejos.offsetX) < 1, 'de lado, quieto');
       });
 
@@ -184,7 +189,8 @@ describe('El mueble entero: al abrir y al alejar más', () => {
         const s = vista().scale;
         const t = Math.min(0.6, (nav().escalaDeAjuste() - s) / (nav().escalaDeAjuste() - nav().getMinScale()));
         assert.ok(t > 0.05, `a medio camino: ${t}`);
-        const centrado = (medida.alto - cajaDeAbrir(m, true).alto * s) / 2;
+        const { arriba, alto } = cajaDeAbrir(m, true);
+        const centrado = (medida.alto - alto * s) / 2 - arriba * s;
         const tope = medida.alto * 0.25 + (centrado - medida.alto * 0.25) * t;
         assert.ok(Math.abs(vista().offsetY - tope) < 1, `${vista().offsetY} y ${tope}`);
       });

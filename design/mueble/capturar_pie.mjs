@@ -35,6 +35,7 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 
 const VENTANAS = [
   { nombre: 'movil', viewport: { width: 764, height: 324 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+  { nombre: 'movil-carlos', viewport: { width: 764, height: 360 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
   { nombre: 'movil-de-pie', viewport: { width: 360, height: 764 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
   { nombre: 'tableta', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
   { nombre: 'escritorio', viewport: { width: 1900, height: 1010 }, deviceScaleFactor: 1 }

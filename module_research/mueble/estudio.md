@@ -1164,6 +1164,11 @@ la escala con la que cabe el mueble de arriba abajo, hasta donde apoya su pie. E
   | Escritorio, 1900 × 1010 | 0,458 | 0,300 | 0,270 |
   | Móvil de pie, 360 × 764 | 0,086 | 0,086, centrado con su pie | 0,057 |
 
+- **Después, el encuadre de Carlos** (el mismo día): lo dictó con el medidor del contador (`?contador=1`, línea «encuadre»), en su
+  móvil a 764 × 360: de −231 a 2572 de alto y 5948 de ancho, en las medidas del mueble (el pie apoya en 2967). Es `ENCUADRE_DE_ABRIR`,
+  centrado de lado y sin margen, y entra entero en cualquier ventana apaisada: en las menos apaisadas se ve más suelo y más pared,
+  y siempre se leen los rótulos de los altavoces. A 764 × 360 sale a 0,128; a 764 × 324, 0,116; tableta, 0,215; escritorio, 0,319.
+  De pie, lo de la tabla. Alejado, el margen de alto se cierra solo al 60 % (`CIERRE_MAXIMO`): lo pidió para poder correrlo un poco.
 - **El doble clic y el doble toque vuelven a ella**: sigue saliendo de una sola función, `vistaDeAbrir` (antes, `vistaDeEncaje`).
 - **«La del encaje» no cambia** (`escalaDeAjuste`, el mueble sin pie): de ella salen los umbrales del aplanado y del doble clic, la resolución de las
   imágenes y el tamaño de las ventanas. Así que al ampliar desde la de abrir se aplana a 2,3 veces en el móvil, a la misma escala que antes.

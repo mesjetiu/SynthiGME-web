@@ -339,15 +339,17 @@ export function initViewportNavigation({ outer, inner } = {}) {
   function vistaDeAbrir() {
     const { outerWidth, outerHeight } = metrics;
     const ancho = metrics.fitWidth || metrics.contentWidth;
+    let arriba = 0;
     let alto = metrics.fitHeight || metrics.contentHeight;
     let s = escalaDeEncaje();
     if (metrics.abrir) {
       const caja = outerWidth > outerHeight ? metrics.abrir.apaisada : metrics.abrir.dePie;
-      alto = caja.alto;
-      s = Math.min((outerWidth * VIEWPORT_MARGIN) / caja.ancho, (outerHeight * VIEWPORT_MARGIN) / caja.alto);
+      ({ arriba, alto } = caja);
+      s = Math.min((outerWidth * caja.margen) / caja.ancho, (outerHeight * caja.margen) / caja.alto);
     }
     s = Math.min(maxScale, s);
-    return { scale: s, offsetX: (outerWidth - ancho * s) / 2, offsetY: (outerHeight - alto * s) / 2, alto };
+    // `suma`: arriba más abajo de lo encuadrado, el doble de su centro
+    return { scale: s, offsetX: (outerWidth - ancho * s) / 2, offsetY: (outerHeight - alto * s) / 2 - arriba * s, suma: 2 * arriba + alto };
   }
 
   /**
@@ -421,7 +423,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     escalaDeEncaje,
     getMinScale,
     /** Hasta dónde apoya el pie, en las medidas del mueble (para el medidor del encuadre). */
-    altoDeAbrir: () => metrics.abrir?.apaisada.alto ?? null
+    altoDeAbrir: () => metrics.abrir?.dePie.alto ?? null
   };
 
   let focusedPanelId = null;
@@ -724,7 +726,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       const cierreY = Math.min(CIERRE_MAXIMO, cierre);
       const centroX = (outerWidth - scaledWidth) / 2;
       const abrir = vistaDeAbrir();
-      const sobra = metrics.enteroAbajo ? metrics.enteroAbajo - abrir.alto : 0;
+      const sobra = metrics.enteroAbajo ? metrics.enteroAbajo - abrir.suma : 0;
       const lejos = scale < abrir.scale && minima < abrir.scale ? Math.min(1, (abrir.scale - scale) / (abrir.scale - minima)) : 0;
       const centroY = (outerHeight - scaledHeight + (sobra + ((metrics.enteroArriba || 0) - sobra) * lejos) * scale) / 2;
 

@@ -98,13 +98,14 @@ describe('La vista óptima: al abrir y con el doble clic', () => {
         assert.equal(Math.round(g.inclinacion), 67);
         const m = calcularMueble({ inclinacion: 67 });
         const caja = cajaDeAbrir(m, true);
-        const [ancho, alto] = [m.anchoTotal * abierta.scale, caja.alto * abierta.scale];
-        assert.ok(caja.ancho * abierta.scale <= medida.ancho && alto <= medida.alto, 'cabe entero, con los altavoces');
-        assert.ok(caja.ancho * abierta.scale > medida.ancho * 0.9 || alto > medida.alto * 0.9, 'y llena la ventana');
+        const ancho = m.anchoTotal * abierta.scale;
+        const alto = caja.alto * abierta.scale;
+        assert.ok(caja.ancho * abierta.scale <= medida.ancho + 1e-6 && alto <= medida.alto + 1e-6, 'cabe el encuadre');
+        assert.ok(caja.ancho * abierta.scale > medida.ancho - 1 || alto > medida.alto - 1, 'y llena la ventana');
         // El desplazamiento va a píxeles enteros de la pantalla
         const pixel = 1 / medida.dpr;
         assert.ok(Math.abs(abierta.offsetX - (medida.ancho - ancho) / 2) < pixel, 'centrado de lado');
-        assert.ok(Math.abs(abierta.offsetY - (medida.alto - alto) / 2) < pixel, 'y de alto');
+        assert.ok(Math.abs(abierta.offsetY + caja.arriba * abierta.scale - (medida.alto - alto) / 2) < pixel, 'y de alto');
       });
 
       it('doble clic en un panel, lo acerca; otro, vuelve a la vista de abrir', async () => {

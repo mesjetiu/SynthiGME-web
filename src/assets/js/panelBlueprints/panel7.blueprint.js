@@ -76,13 +76,15 @@ export default {
       // 65 genera la clase knob--65, que no existe: se ve a 60 px (el tamaño
       // por defecto). Se conserva así (REVISION-VISUAL-2026-09.md).
       knobSize: 65,
-      padSize: 120,
+      // La cazoleta de fotos/11: 77 px de diámetro (73 y el borde de 2), con el
+      // centro en (190, 243,3); la otra, simétrica (module_research/panel7/mandos.md)
+      padSize: 73,
 
       // Ajuste fino interno del joystick izquierdo
       layoutGap: 6,                 // gap entre columna de knobs y joystick pad
       knobsGap: 23,                  // gap vertical entre knobs
       knobsOffset: { x: 15, y: 40 }, // offset de la columna de knobs
-      padOffset: { x: 13, y: 40 },    // offset del pad
+      padOffset: { x: 41.5, y: 41.3 },    // offset del pad
       knobOffsets: [                // offsets por knob [RangeY, RangeX]
         { x: 0, y: 0 },
         { x: 0, y: 0 }
@@ -149,13 +151,13 @@ export default {
       // 65 genera la clase knob--65, que no existe: se ve a 60 px (el tamaño
       // por defecto). Se conserva así (REVISION-VISUAL-2026-09.md).
       knobSize: 65,
-      padSize: 120,
+      padSize: 73,
 
       // Ajuste fino interno del joystick derecho
       layoutGap: 6,
       knobsGap: 23,
       knobsOffset: { x: -15, y: 40 },
-      padOffset: { x: -13, y: 40 },
+      padOffset: { x: -41.5, y: 41.3 },
       knobOffsets: [
         { x: 0, y: 0 },
         { x: 0, y: 0 }

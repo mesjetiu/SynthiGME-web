@@ -167,3 +167,19 @@ Carlos dio el visto bueno a cambiarlo.
 - **Código**: `ui/slowMotionDial.js` (`SlowMotionDial`, hijo de `Knob`);
   el blueprint lo pide con `clockRateKnobType: 'slowMotion'`. Test:
   `tests/ui/slowMotionDial.test.js`.
+
+## Los joysticks, a su tamaño (20-dic-2026)
+
+En la web eran más grandes a propósito: una cazoleta de 124 px. Carlos pidió
+ponerlos al tamaño de verdad, que se midió en `module_research/mueble/fotos/11`
+con la cámara calibrada (`design/mueble/medir_mandos_panel7.py`):
+
+| | Medido (izq. / der.) | En la web |
+|---|---|---|
+| Diámetro de la cazoleta | 76,9 / 77,3 | 77 (73 y el borde de 2) |
+| Centro | (189,9; 243,4) / (569,9; 243,2) | (190; 243,3) / (570; 243,3) |
+| Botón del palo | r 8,5 | 17 de diámetro (era 22) |
+
+Al ser más pequeña la cazoleta, el mismo movimiento del dedo da más recorrido:
+el joystick va de punta a punta en 64 px del panel, donde antes eran 103
+(el 83 % de la cazoleta).

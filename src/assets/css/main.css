@@ -6889,10 +6889,10 @@ body.render-performance .panel-inline-bg {
   animation: none;
 }
 
-/* Handle del joystick dentro de panel7 (más pequeño que el genérico) */
+/* Handle del joystick dentro de panel7: el botón del de verdad (17 px, fotos/11) */
 .panel7-joystick-pad .joystick-handle {
-  width: 22px;
-  height: 22px;
+  width: 17px;
+  height: 17px;
   z-index: 2;
 }
 

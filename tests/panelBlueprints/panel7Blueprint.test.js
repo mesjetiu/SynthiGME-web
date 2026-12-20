@@ -151,6 +151,13 @@ describe('Panel 7 Blueprint - Layout en cajas absolutas', () => {
       assertJoystickShape(joyRight, 'Right');
     });
 
+    it('las cazoletas miden lo que las de verdad (77 px con su borde) y son simétricas', () => {
+      // Medido en module_research/mueble/fotos/11 (design/mueble/medir_mandos_panel7.py)
+      assert.strictEqual(joyLeft.padSize + 2 * 2, 77);
+      assert.strictEqual(joyRight.padSize, joyLeft.padSize);
+      assert.deepStrictEqual(joyRight.padOffset, { x: -joyLeft.padOffset.x, y: joyLeft.padOffset.y });
+    });
+
     it('left y right son configuraciones separadas (sin objeto compartido)', () => {
       assert.notStrictEqual(joyLeft, joyRight, 'left/right no deben compartir referencia');
       assert.notStrictEqual(joyLeft.knobOffsets, joyRight.knobOffsets,

@@ -805,7 +805,8 @@ El mueble llega hasta el suelo. Al abrir se ve igual que antes; el pie aparece a
 - `escalaDeAjuste()` es la del encaje, sin pie (`metrics.fit*`), como antes. De ella siguen saliendo
   `escalaDeEncaje()`, la vista de abrir y del doble clic, los umbrales del aplanado (1,3 y 1,12), la resolución de
   la imagen y el tamaño con que nacen las ventanas.
-- `getMinScale()` baja hasta que cabe el mueble con su pie (`metrics.entero*`, con el mismo margen de 0,95).
+- `getMinScale()` baja hasta que cabe el mueble con su pie (`metrics.entero*`, con el mismo margen de 0,95). Desde
+  que están los Genelec, hasta que caben también ellos (su apartado): las mínimas de la tabla son las de antes.
 
   | Ventana | Encaje | Mínima |
   |---|---|---|
@@ -818,8 +819,8 @@ El mueble llega hasta el suelo. Al abrir se ve igual que antes; el pie aparece a
 - **Más lejos que la vista de abrir, el margen para moverlo se va cerrando** (`clampOffsets`): en la mínima no
   queda ninguno y el mueble está centrado con su pie. Sin eso, al alejar desde el centro de la ventana el pie
   asomaba por abajo aunque cupiera.
-- En una ventana de pie (más alta que ancha) manda el ancho: la mínima es la del encaje y el pie se ve ya al abrir,
-  en el hueco de debajo.
+- En una ventana de pie (más alta que ancha) manda el ancho: el pie se ve ya al abrir, en el hueco de debajo, y al
+  alejar más solo entran los altavoces.
 - Los guiones de `design/` que contaban «veces el encaje» con `__synthNavState.getMinScale()` usan ahora
   `escalaDeAjuste()`.
 
@@ -911,9 +912,10 @@ Dos Genelec 1024B sobre sus cajones negros, uno a cada lado. Maqueta en `maqueta
 - **Al aplanarse el mueble**, bajan con el suelo.
 - **La altura de los ojos** con la que están dibujados es la del pupitre a 67° (`sala.genelec.ojos`). Si esa
   inclinación cambiara, un test avisa de que hay que volver a pasar el generador.
-- **Cuánto se ven**: en el móvil, alejando del todo, los dos, salvo el borde de arriba. Al abrir apenas asoman por los lados, aunque
-  su sombra en la pared sí se ve. En tableta y en ordenador, aun alejando del todo, los corta la ventana. La navegación no se ha
-  ampliado: no estaba pedido.
+- **Cuánto se ven**: al alejar del todo, los dos enteros, en cualquier ventana (pedido por Carlos el mismo día).
+  `getMinScale()` baja hasta que cabe `cajaEntera` (`muebleGeometry.js`): el mueble hasta el suelo y los dos altavoces, que
+  asoman 145 px por encima. La vista de abrir no cambia: ahí apenas asoman por los lados, aunque su sombra en la
+  pared sí se ve. La mínima: móvil apaisado 0,099, tableta 0,202, escritorio 0,300.
 - El altavoz de la foto de 2021 casa con el 1024B; el de la de 2019 parece otro modelo, más pequeño (en torno al 60 %).
 - **Fluidez**: `probar_contador`, en el Chromium de pruebas (que pinta por software), da 14 fps; con la sala sola eran 15, y sin ella,
   18-19. **En el móvil no está medido**: falta pasar `?contador=1` en el aparato.

@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PANELES, FONDOS, MOSAICOS, SALA, enVentana, escenaMueble, panelesALaVista } from '../../src/assets/js/utils/escenaMueble.js';
-import { cajaColgada, cajasDeLaSala, cajasDeLosGenelec, calcularMueble, esquinasProyectadas, filaDelSuelo, cssDelMueble, posturaAplanado, proyectarPupitre } from '../../src/assets/js/utils/muebleGeometry.js';
+import { cajaColgada, cajaEntera, cajasDeLaSala, cajasDeLosGenelec, calcularMueble, esquinasProyectadas, filaDelSuelo, cssDelMueble, posturaAplanado, proyectarPupitre } from '../../src/assets/js/utils/muebleGeometry.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const cerca = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
@@ -261,6 +261,22 @@ describe('La sala', () => {
   it('están dibujados desde la altura de los ojos que hay al abrir', () => {
     const g = calcularMueble();
     assert.ok(cerca(g.sala.genelec.ojos, g.suelo, 0.01), `${g.sala.genelec.ojos} y ${g.suelo}: cambiarla en proporciones.json y pasar genelec.py`);
+  });
+
+  it('la sala llena la ventana también alejando del todo, hasta en un móvil muy alargado o una pantalla muy ancha', () => {
+    for (const inclinacion of [0, 67]) {
+      const g = calcularMueble({ inclinacion });
+      const c = cajaEntera(g);
+      for (const [ancho, alto] of [[1, 2.3], [2.3, 1], [4, 1], [4, 3]]) {
+        const s = Math.min(ancho * 0.95 / c.ancho, alto * 0.95 / c.alto);
+        const centro = { x: g.margenX + g.ancho / 2, y: c.alto / 2 - c.arriba };
+        const { pared, suelo } = cajasDeLaSala(g);
+        const de67 = `${inclinacion}°, ${ancho}:${alto}`;
+        assert.ok(pared.y < centro.y - alto / s / 2, `${de67}: por arriba`);
+        assert.ok(filaDelSuelo(g, suelo.alto) > centro.y + alto / s / 2, `${de67}: por abajo`);
+        assert.ok(pared.x < centro.x - ancho / s / 2 && pared.x + pared.ancho > centro.x + ancho / s / 2, `${de67}: por los lados`);
+      }
+    }
   });
 
   it('en HTML, los altavoces caen donde en el lienzo, también al aplanarse', () => {

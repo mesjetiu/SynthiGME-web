@@ -288,6 +288,17 @@ export function cajasDeLosGenelec(mueble) {
   }));
 }
 
+/**
+ * Lo que tiene que caber al alejar del todo: el mueble hasta el suelo y los dos altavoces, centrado
+ * en el mueble. `arriba` es lo que asoman por encima de él (a 0°, con el suelo más abajo, nada).
+ */
+export function cajaEntera(mueble) {
+  const { origen, suelo, perspectiva: P, sala: { genelec: l } } = mueble;
+  const k = P / (P - l.z);
+  const arriba = Math.max(0, (l.alto - suelo) * k - origen.y);
+  return { ancho: Math.max(mueble.anchoTotal, l.fuera * 2 * k), arriba, alto: arriba + mueble.altoConPie };
+}
+
 /** El y de pantalla del suelo a esa profundidad (v, desde la pared). */
 export function filaDelSuelo(mueble, v) {
   const { w } = cajasDeLaSala(mueble);

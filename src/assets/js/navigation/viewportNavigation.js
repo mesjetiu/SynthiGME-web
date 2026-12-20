@@ -10,7 +10,7 @@ import {
   isVistaMueble, isModoZoom, geometriaVista, getAplanado, setAplanado,
   empezarTransicionAplanado, avanzarAplanado, isAplanadoEnTransicion, getAplanadoObjetivo
 } from '../utils/muebleState.js';
-import { APLANADO, aplanadoEnCurso, desplazamientoAnclado, miraDeLaVista, planoSegunEscala } from '../utils/muebleGeometry.js';
+import { APLANADO, aplanadoEnCurso, cajaEntera, desplazamientoAnclado, miraDeLaVista, planoSegunEscala } from '../utils/muebleGeometry.js';
 import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
@@ -310,8 +310,9 @@ export function initViewportNavigation({ outer, inner } = {}) {
   }
 
   /**
-   * Lo más que se aleja. No es la del encaje: el mueble sigue hasta el suelo (metrics.entero*), y
-   * su pie, que no cuenta para encajarlo, se ve al bajar o al alejar más, hasta que cabe también.
+   * Lo más que se aleja. No es la del encaje: el mueble sigue hasta el suelo y tiene un altavoz a
+   * cada lado (metrics.entero*), que no cuentan para encajarlo. Se ven al moverse o al alejar más,
+   * hasta que cabe todo.
    */
   function getMinScale() {
     const encaje = escalaDeAjuste();
@@ -595,14 +596,15 @@ export function initViewportNavigation({ outer, inner } = {}) {
   function computeContentSizeFromPanels() {
     // Vista de mueble: lo que ocupa el mueble proyectado (con el pupitre inclinado) hasta el
     // suelo, que es por donde se puede ir; lo que se encaja, el mueble con su perspectiva (en el
-    // modo zoom, sin aplanar) y sin el pie; y entero, con él: lo más que se aleja
+    // modo zoom, sin aplanar) y sin el pie; y entero, con él y los altavoces: lo más que se aleja
     if (isVistaMueble()) {
       const mueble = geometriaVista().g;
       const encaje = isModoZoom() ? geometriaVista({ aplanado: 0 }).g : mueble;
+      const entera = cajaEntera(encaje);
       return {
         width: mueble.anchoTotal, height: mueble.altoConPie,
         fitWidth: encaje.anchoTotal, fitHeight: encaje.altoTotal,
-        enteroWidth: encaje.anchoTotal, enteroHeight: encaje.altoConPie
+        enteroWidth: entera.ancho, enteroHeight: entera.alto, enteroArriba: entera.arriba
       };
     }
     const panels = inner.querySelectorAll('.panel');
@@ -638,6 +640,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     metrics.fitHeight = content.fitHeight || content.height;
     metrics.enteroWidth = content.enteroWidth || metrics.fitWidth;
     metrics.enteroHeight = content.enteroHeight || metrics.fitHeight;
+    metrics.enteroArriba = content.enteroArriba || 0;
     metrics.outerWidth = outer.clientWidth;
     metrics.outerHeight = outer.clientHeight;
     metrics.outerLeft = rect.left;
@@ -692,14 +695,14 @@ export function initViewportNavigation({ outer, inner } = {}) {
       // minOffset: borde derecho del contenido no más a la izquierda que 3/4 del viewport
       // maxOffset: borde izquierdo del contenido no más a la derecha que 1/4 del viewport
       // Más lejos que la vista de abrir, ese margen se va cerrando: en la mínima no queda, y el
-      // mueble está centrado con su pie, entero a la vista (si no, alejando desde el centro de la
-      // ventana el pie asomaría por abajo)
+      // mueble está centrado con su pie y los altavoces, entero a la vista (si no, alejando desde el
+      // centro de la ventana el pie asomaría por abajo)
       const encaje = escalaDeAjuste();
       const minima = getMinScale();
       const cierre = scale < encaje && minima < encaje ? Math.min(1, (encaje - scale) / (encaje - minima)) : 0;
       const cerrar = (tope, centrado) => tope + (centrado - tope) * cierre;
       const centroX = (outerWidth - scaledWidth) / 2;
-      const centroY = (outerHeight - scaledHeight) / 2;
+      const centroY = (outerHeight - scaledHeight + (metrics.enteroArriba || 0) * scale) / 2;
 
       const minOffsetX = cerrar(outerWidth - marginX - scaledWidth, centroX);
       const maxOffsetX = cerrar(marginX, centroX);

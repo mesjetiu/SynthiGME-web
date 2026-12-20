@@ -191,6 +191,12 @@ def lamina_web(ancho=1024, alto=2048):
         borde = max(al[0].max(), al[-1].max(), al[:, 0].max(), al[:, -1].max())
         if borde > tope:
             raise SystemExit(f'{que} se sale de la lámina (opacidad {borde} en el borde): agrandarla en proporciones.json')
+    # Hasta dónde llega, para la web: lo que tiene que caber al alejar del todo
+    filas, cols = np.nonzero(np.asarray(o)[..., 3] > 8)
+    fuera, sube = G['x'] + (cols.max() + 1) * AA / sx, G['arriba'] - filas.min() * AA / sy
+    for que, es, dice in (('fuera', fuera, G['fuera']), ('alto', sube, G['alto'])):
+        if not 0 <= dice - es < 15:
+            raise SystemExit(f'sala.genelec.{que} dice {dice} y el altavoz llega a {es:.0f}: cambiarlo en proporciones.json')
     sombra.alpha_composite(con_grano(o))
     sombra.save(SALIDA, quality=86, alpha_quality=100, method=6)
     print(f'sala_genelec.webp: {ancho}×{alto}, {os.path.getsize(SALIDA) // 1024} KB')

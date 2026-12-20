@@ -51,7 +51,9 @@ export const PROPORCIONES_MUEBLE = Object.freeze({
       "z": -80,
       "arriba": 3080,
       "abajo": 290,
-      "ojos": 1764.38
+      "ojos": 1764.38,
+      "fuera": 3045,
+      "alto": 2985
     }
   },
   "perspectiva": 6000,

@@ -550,8 +550,8 @@ class App {
    * @returns {Object} Objeto con el estado de todos los módulos
    * @see stateSerializer.js
    */
-  _serializeCurrentState() {
-    return serializeCurrentState(this);
+  _serializeCurrentState(opciones) {
+    return serializeCurrentState(this, opciones);
   }
 
 

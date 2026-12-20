@@ -95,8 +95,15 @@ const STATE_RUNNING_FORWARD = 1;
 const STATE_RUNNING_REVERSE = 2;
 const STATE_TEST_MODE = 3;
 
+// ─── De dónde salen las salidas ahora mismo ───────────────────────────────
+const SALIDA_MEMORIA = 0;   // del paso en que está el contador
+const SALIDA_CERO = 1;      // Master Reset las ha puesto a cero
+const SALIDA_TEST = 2;      // Test O/P: todas al máximo
+
 /** Número máximo de eventos (posiciones 0-1023) */
 const MAX_EVENTS = 1024;
+/** Los bloques en que la reparte core/memoriaSecuenciador.js */
+const PASOS_POR_BLOQUE = 16;
 
 // ─── Índices de entradas de transporte externo ────────────────────────────
 const INPUT_RESET = 1;
@@ -151,6 +158,11 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     // ─── Memoria de eventos (1024 × 8 bytes) ─────────────────────────
     this._eventMemory = new Uint8Array(MAX_EVENTS * 8);
+    // El hilo principal tiene una copia: se le manda lo que se graba. Si él
+    // escribe entretanto en ese trozo, lo grabado antes lleva la tanda vieja de
+    // su bloque y no cuenta.
+    this._tandas = new Array(MAX_EVENTS / PASOS_POR_BLOQUE).fill(0);
+    this._pasoAntes = new Uint8Array(8);
 
     // ─── Switches de grabación ───────────────────────────────────────
     // Cada switch tiene { analog: ['A','B',...], digital: ['key1',...] }
@@ -175,6 +187,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     // ─── Valores DC actuales de playback (sample & hold) ─────────────
     this._currentOutputs = new Float32Array(CH_CLOCK); // 12 canales
+    this._salida = SALIDA_CERO;
 
     // ─── Últimos valores muestreados de inputs analógicos ────────────
     this._lastInputACE = 0;
@@ -456,6 +469,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._overflow = false;
     this._transportState = STATE_STOPPED;
     this._currentOutputs.fill(0);
+    this._salida = SALIDA_CERO;
     this.port.postMessage({ type: 'reset', value: 0, text: '0000' });
   }
 
@@ -471,6 +485,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
   _recordCurrentInputs() {
     const pos = this._counter;
     const offset = pos * 8;
+    for (let i = 0; i < 8; i++) this._pasoAntes[i] = this._eventMemory[offset + i];
 
     // Muestrear inputs (último valor conocido)
     const aceV = this._lastInputACE;
@@ -529,6 +544,22 @@ class SequencerProcessor extends AudioWorkletProcessor {
       this._eventMemory[offset + BYTE_KEYS] =
         (this._eventMemory[offset + BYTE_KEYS] & 0x07) | (keyBits & 0x08);
     }
+
+    if (this._pasoAntes.some((b, i) => b !== this._eventMemory[offset + i])) {
+      this.port.postMessage({ type: 'grabado', paso: pos, bytes: this._eventMemory.slice(offset, offset + 8), tanda: this._tandas[Math.floor(pos / PASOS_POR_BLOQUE)] });
+    }
+  }
+
+  /**
+   * Escribe en la memoria desde el hilo principal: un patch, o un trozo que ha
+   * grabado otro aparato de la sala.
+   * @param {{ paso: number, datos: Uint8Array, tanda: number }} data - bloques enteros
+   * @private
+   */
+  _ponerMemoria({ paso, datos, tanda }) {
+    this._eventMemory.set(datos, paso * 8);
+    this._tandas.fill(tanda, paso / PASOS_POR_BLOQUE, (paso + datos.length / 8) / PASOS_POR_BLOQUE);
+    if (this._salida === SALIDA_MEMORIA) this._updateOutputsFromEvent(this._counter);
   }
 
   /**
@@ -561,6 +592,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
    */
   _updateOutputsFromEvent(pos) {
     const offset = pos * 8;
+    this._salida = SALIDA_MEMORIA;
 
     // Voltajes A-F → canales 2-9 (con huecos para keys)
     this._currentOutputs[CH_VOLTAGE_A] =
@@ -599,6 +631,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
    * @private
    */
   _setTestOutputs() {
+    this._salida = SALIDA_TEST;
     // Voltajes A-F al máximo (7V)
     this._currentOutputs[CH_VOLTAGE_A] = this._analogVoltageRange;
     this._currentOutputs[CH_VOLTAGE_B] = this._analogVoltageRange;
@@ -682,6 +715,10 @@ class SequencerProcessor extends AudioWorkletProcessor {
         if (data.switch in this._recordSwitches) {
           this._recordSwitches[data.switch] = !!data.value;
         }
+        break;
+
+      case 'setMemoria':
+        this._ponerMemoria(data);
         break;
 
       case 'setKnob':

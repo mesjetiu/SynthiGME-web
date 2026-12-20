@@ -146,6 +146,7 @@ import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from '
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 import { flashGlow } from './ui/glowManager.js';
 import { pulsados, AQUI } from './core/pulsados.js';
+import { sessionManager } from './state/sessionManager.js';
 
 // Mapa de color → valor hex (mismo que en app.js)
 const COLOR_MAP = {
@@ -1224,6 +1225,9 @@ export function setupOutputFaders(app) {
         if (active) render('CAll');
       };
     }
+
+    // Lo grabado va en el autoguardado, aunque nadie haya tocado un mando
+    app._sequencerModule.onGrabado = () => sessionManager.markDirty();
 
     // Escuchar cambio de formato del display del secuenciador desde Settings
     document.addEventListener('synth:seqDisplayFormatChange', (e) => {

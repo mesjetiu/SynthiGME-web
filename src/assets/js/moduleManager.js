@@ -604,6 +604,9 @@ export async function resetToDefaults(app) {
         app._sequencerModule.setSwitch(name, cfg.initial);
         app._sequencerSwitchUIs?.[name]?.setState(cfg.initial);
       }
+      // Solo al reiniciarlo todo, que pide confirmación: reiniciar el módulo o el
+      // panel no borra lo grabado
+      app._sequencerModule.setMemoria('');
     }
     
     // Rehabilitar tracking de cambios

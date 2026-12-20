@@ -457,7 +457,7 @@ export function setupPatchBrowser(app) {
 
 export function setupUndoRedo(app) {
     undoRedoManager.init(
-      () => app._serializeCurrentState(),
+      () => app._serializeCurrentState({ grabacion: false }),
       (state) => app._applyPatch(state)
     );
     log.info('Undo/redo system initialized');

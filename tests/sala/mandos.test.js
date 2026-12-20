@@ -63,7 +63,8 @@ function synthi() {
   const sec = {
     values: Object.fromEntries(Object.entries(sequencerConfig.knobs).map(([k, c]) => [k, c.initial])),
     switches: Object.fromEntries(Object.entries(sequencerConfig.switches).map(([k, c]) => [k, c.initial])),
-    setSwitch(k, v) { this.switches[k] = v; }
+    setSwitch(k, v) { this.switches[k] = v; },
+    getMemoria: () => ''
   };
   const canales = [...Array(8)].map(canal);
   const niveles = () => { const knobs = [...Array(8)].map((_, i) => knob(i)); return { knobs, serialize: () => ({ levels: knobs.map(k => k.value) }) }; };
@@ -125,9 +126,9 @@ describe('Sala: los mandos', () => {
     const app = synthi();
     const guardado = hojas(serializeCurrentState(app).modules);
     const porRuta = new Map([...guardados(app).values()].map(m => [m.ruta.join('/'), m]));
-    // La transposición de los teclados no tiene mando en el panel
+    // La transposición de los teclados no tiene mando en el panel, y lo grabado viaja a trozos
     const sin = Object.keys(guardado).filter(r => !porRuta.has(r));
-    assert.deepEqual(sin, ['keyboards/upper/pitchOffset', 'keyboards/lower/pitchOffset']);
+    assert.deepEqual(sin, ['keyboards/upper/pitchOffset', 'keyboards/lower/pitchOffset', 'sequencer/memoria']);
     for (const [ruta, m] of porRuta) {
       assert.ok(cerca(m.leer(), guardado[ruta]), `${ruta}: ${m.leer()} y en el patch ${guardado[ruta]}`);
       assert.ok(m.vale(m.leer()), ruta);

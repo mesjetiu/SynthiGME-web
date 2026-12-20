@@ -26,9 +26,11 @@ const log = createLogger('StateSerializer');
 /**
  * Serializa el estado actual del sintetizador a un objeto de patch.
  * @param {object} app - Instancia de App
+ * @param {{ grabacion?: boolean }} [opciones] - sin la grabación del secuenciador,
+ *   para el historial de deshacer: no es un gesto, y deshacer no ha de tocarla
  * @returns {{ modules: object }} Estado serializado
  */
-export function serializeCurrentState(app) {
+export function serializeCurrentState(app, { grabacion = true } = {}) {
   const state = {
     modules: {}
   };
@@ -194,12 +196,13 @@ export function serializeCurrentState(app) {
     }
   }
 
-  // Serializar secuenciador digital (knobs + switches)
+  // Serializar secuenciador digital (knobs + switches + lo grabado)
   if (app._sequencerModule) {
     state.modules.sequencer = {
       values:   { ...app._sequencerModule.values },
       switches: { ...app._sequencerModule.switches }
     };
+    if (grabacion) state.modules.sequencer.memoria = app._sequencerModule.getMemoria();
   }
 
   if (app._oscilloscopeUI) {
@@ -491,6 +494,10 @@ export async function applyPatch(patchData, app, deps = {}) {
           knobInstance.setValue((dial - min) / (max - min));
         }
       }
+    }
+    // Lo grabado. Si no viene (patches de antes, y deshacer), se queda lo que haya
+    if (seqData.memoria !== undefined && !app._sequencerModule.setMemoria(seqData.memoria)) {
+      log.error('La grabación del secuenciador del patch no se entiende: se deja la que había');
     }
   }
 

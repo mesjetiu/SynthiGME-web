@@ -47,6 +47,7 @@ import { Module } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
 import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnect, safeDisconnectAll } from '../utils/audio.js';
 import { sequencerConfig } from '../configs/index.js';
+import { MemoriaSecuenciador, leerMemoria, leerBloque, BLOQUES, BYTES_POR_PASO, PASOS_POR_BLOQUE } from '../core/memoriaSecuenciador.js';
 
 const log = createLogger('SequencerModule');
 
@@ -84,6 +85,8 @@ export class SequencerModule extends Module {
     this.onOverflow = null;
     this.onReset = null;
     this.onTestMode = null;
+    /** Se ha grabado algo en la memoria */
+    this.onGrabado = null;
 
     // Valores actuales de controles
     this.values = {
@@ -97,6 +100,12 @@ export class SequencerModule extends Module {
       abKey1: false, b: false, cdKey2: false, d: false,
       efKey3: false, f: false, key4: false, runClock: true
     };
+
+    // Copia de la memoria del worklet. Manda esta cuando aún no hay audio, y la
+    // del worklet mientras graba, que va contando lo que cambia.
+    this._memoria = new MemoriaSecuenciador();
+    this._tanda = 0;
+    this._tandas = new Array(BLOQUES).fill(0);
 
     this.isStarted = false;
   }
@@ -196,6 +205,7 @@ export class SequencerModule extends Module {
           this._sendToWorklet('setSwitch', val, sw);
         }
       }
+      this._enviarMemoria(0, this._memoria.datos);
 
       log.info(`${this.id}] Audio nodes initialized (${TOTAL_INPUT_CHANNELS} inputs, ${TOTAL_OUTPUT_CHANNELS} outputs)`);
 
@@ -218,6 +228,12 @@ export class SequencerModule extends Module {
         break;
       case 'testMode':
         if (this.onTestMode) this.onTestMode(msg.value);
+        break;
+      case 'grabado':
+        // Grabado antes de que llegara allí lo último que se escribió aquí en ese bloque
+        if (msg.tanda !== this._tandas[Math.floor(msg.paso / PASOS_POR_BLOQUE)]) break;
+        this._memoria.poner(msg.paso, msg.bytes);
+        if (this.onGrabado) this.onGrabado();
         break;
     }
   }
@@ -251,6 +267,48 @@ export class SequencerModule extends Module {
 
   pressButton(button) {
     this._sendToWorklet('button', button);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // MEMORIA (1024 pasos)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /** Lo grabado, comprimido en un texto; vacío si no hay nada. */
+  getMemoria() {
+    return this._memoria.texto();
+  }
+
+  /**
+   * Cambia toda la memoria, haya audio o no. El contador y el transporte siguen.
+   * @param {string} texto - de getMemoria(); vacío la borra
+   * @returns {boolean} false si no se entiende, y entonces no se toca nada
+   */
+  setMemoria(texto) {
+    const datos = leerMemoria(texto);
+    if (datos) this._escribir(0, datos);
+    return !!datos;
+  }
+
+  /** Un trozo de 16 pasos, del 0 al 63, para compartirlo en la sala. */
+  getBloque(i) {
+    return this._memoria.bloque(i);
+  }
+
+  setBloque(i, texto) {
+    const datos = leerBloque(texto);
+    if (datos) this._escribir(i * PASOS_POR_BLOQUE, datos);
+    return !!datos;
+  }
+
+  _escribir(paso, datos) {
+    this._memoria.poner(paso, datos);
+    this._enviarMemoria(paso, datos);
+  }
+
+  _enviarMemoria(paso, datos) {
+    const tanda = ++this._tanda;
+    this._tandas.fill(tanda, paso / PASOS_POR_BLOQUE, (paso + datos.length / BYTES_POR_PASO) / PASOS_POR_BLOQUE);
+    sendWorkletMessage(this.workletNode, { type: 'setMemoria', paso, datos, tanda });
   }
 
   // ─────────────────────────────────────────────────────────────────────────

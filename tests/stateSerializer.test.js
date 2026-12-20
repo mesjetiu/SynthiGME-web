@@ -95,7 +95,9 @@ function buildMinimalApp() {
       _calls: [],
       setClockRate(v) { this._calls.push(['setClockRate', v]); },
       setKnob(n, v)   { this._calls.push(['setKnob', n, v]); },
-      setSwitch(n, v) { this._calls.push(['setSwitch', n, v]); }
+      setSwitch(n, v) { this._calls.push(['setSwitch', n, v]); },
+      getMemoria: () => 'grabado',
+      setMemoria(t) { this._calls.push(['setMemoria', t]); return t !== 'roto'; }
     },
     _oscilloscopeUI: mockUI({ timebase: 6, mode: 2 }),
     _panel4Data: { voltmeters: { 'vm-1': mockUI({ mode: 'signal' }) } }
@@ -197,6 +199,8 @@ describe('serializeCurrentState — secuenciador', () => {
     const state = serializeCurrentState(app);
     assert.deepEqual(state.modules.sequencer.values,   { clockRate: 5, voltage1: 3 });
     assert.deepEqual(state.modules.sequencer.switches, { gate1: 1 });
+    assert.equal(state.modules.sequencer.memoria, 'grabado');
+    assert.equal('memoria' in serializeCurrentState(app, { grabacion: false }).modules.sequencer, false, 'el historial no la lleva');
   });
 
   it('la copia de values es independiente (no referencia)', () => {
@@ -377,6 +381,23 @@ describe('applyPatch — secuenciador', () => {
       { sessionManager: sm }
     );
     assert.ok(app._sequencerModule._calls.some(c => c[0] === 'setKnob' && c[1] === 'voltage1' && c[2] === 8));
+  });
+
+  it('restaura lo grabado, después de los mandos; un patch de antes, sin ello, no lo toca', async () => {
+    const app = buildMinimalApp();
+    const cargar = (sequencer) => applyPatch({ modules: { sequencer } }, app, { sessionManager: mockSessionManager() });
+    await cargar({ switches: { gate1: 1 }, values: { voltage1: 8 }, memoria: '' });
+    assert.deepEqual(app._sequencerModule._calls.map(c => c[0]), ['setSwitch', 'setKnob', 'setMemoria']);
+    app._sequencerModule._calls.length = 0;
+    await cargar({ switches: { gate1: 1 }, values: {} });
+    assert.deepEqual(app._sequencerModule._calls.map(c => c[0]), ['setSwitch']);
+  });
+
+  it('una grabación estropeada no impide abrir el resto del patch', async () => {
+    const app = buildMinimalApp();
+    const sm = mockSessionManager();
+    await applyPatch({ modules: { sequencer: { values: { voltage1: 8 }, memoria: 'roto' } } }, app, { sessionManager: sm });
+    assert.ok(app._sequencerModule._calls.some(c => c[0] === 'setKnob'));
   });
 });
 

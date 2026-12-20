@@ -281,6 +281,16 @@ describe('resetToDefaults', () => {
     await resetToDefaults(app);
     assert.ok(deserialized.length >= 2, 'deserialize llamado para cada oscilador');
   });
+
+  it('borra lo grabado en el secuenciador; reiniciar solo el módulo, no', async () => {
+    const memoria = [];
+    const _sequencerModule = { setClockRate() {}, setKnob() {}, setSwitch() {}, setMemoria: (t) => memoria.push(t) };
+    const app = buildMockApp({ _sequencerModule, _sequencerKnobs: {}, _keyboardModules: {}, _outputFadersModule: null, _defaultValues: {} });
+    resetModule('sequencer', _sequencerModule, app);
+    assert.deepEqual(memoria, []);
+    await resetToDefaults(app);
+    assert.deepEqual(memoria, ['']);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

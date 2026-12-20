@@ -532,6 +532,22 @@ Las salidas reflejan siempre el valor recién grabado. Entre ticks, las salidas 
 
 Overdubbing: con switches selectivos se pueden grabar pistas individuales sin afectar las demás.
 
+**La memoria fuera del worklet** (`core/memoriaSecuenciador.js`): `SequencerModule` tiene una copia, que el worklet mantiene al día mandando cada paso que cambia al grabar (`grabado`) y que se escribe con `setMemoria`. Es la que se lee para guardar, y la que vale mientras no hay audio: al arrancar se le pasa al worklet. Cada bloque de 16 pasos lleva el número de la última escritura (la *tanda*), y lo grabado con una anterior se descarta: si no, un aviso que venía de camino se colaría en el patch recién cargado.
+
+En un patch va en `modules.sequencer.memoria`, un texto: los 1024 pasos columna a columna (todos los A, todos los B…), repeticiones abreviadas y base64. Vacía son 0 letras; 30 notas, unas 230; llena de azar, menos de 10 000.
+
+| | Qué pasa con lo grabado |
+|---|---|
+| Patch sin el campo (de antes) | Se abre, y se queda lo que hubiera |
+| Grabación ilegible | Se avisa en la consola y se queda lo que hubiera; el resto del patch se aplica |
+| Deshacer y rehacer | No la tocan: graba el reloj, no un gesto, y deshacer un mando se llevaría una toma |
+| Reiniciar el Synthi (con confirmación) | La borra |
+| Reiniciar el secuenciador o el panel 7 | No la borra: son sus mandos |
+| Restaurar la sesión | Vuelve; grabar cuenta como cambio para el autoguardado |
+| Cargar un patch en marcha | El contador y el transporte siguen, y el paso actual cambia al momento |
+
+El paso y el transporte no se guardan: al abrir, parado en 0.
+
 **Clock:**
 - Interno: 0.1–500 Hz, mapeo exponencial del dial (`CLOCK_MIN × RATIO^(dial/10)`). Pulso de 5ms a 5V (TTL). Ancho limitado a ≤50% del periodo a frecuencias altas.
 - Externo: entrada por canal 0 (col 51 en Panel 5). El usuario debe parchear la salida de clock (fila 88) a la entrada de clock (col 51) para que el reloj interno avance el counter — igual que en el hardware real.

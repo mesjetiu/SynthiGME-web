@@ -826,7 +826,13 @@ export class Knob {
     this._updateVisualFast();
   }
 
-  setValue(value) {
+  /**
+   * @param {number} value
+   * @param {{ avisar?: boolean }} [opciones] - avisar: false si el cambio no es
+   *   un gesto de aquí (lo movió otro aparato de la sala): ni destello ni
+   *   synth:userInteraction, que lo apuntaría en el historial de deshacer.
+   */
+  setValue(value, { avisar = true } = {}) {
     let newValue = Math.min(this.max, Math.max(this.min, value));
     if (this.steps > 1) {
       newValue = this._quantize(newValue);
@@ -836,6 +842,10 @@ export class Knob {
     this.value = newValue;
     this._updateVisual();
     if (this.onChange) this.onChange(this.value);
+    if (!avisar) {
+      this._updateTooltip();
+      return;
+    }
     // Flash de glow para cambios programáticos (patch, OSC, reset)
     if (!this.dragging) {
       flashGlow(this.rootEl);

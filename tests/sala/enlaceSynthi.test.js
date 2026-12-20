@@ -1,0 +1,292 @@
+/**
+ * El enlace de la sala con el Synthi (sala/enlaceSynthi.js), con los
+ * osciladores y las matrices de verdad: lo que llega mueve el mando y cambia
+ * el audio, no se reenvía, y no se le arranca a nadie del dedo.
+ */
+import { describe, it, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { pretendToBeVisual: true });
+global.window = dom.window;
+global.document = dom.window.document;
+global.CustomEvent = dom.window.CustomEvent;
+global.HTMLElement = dom.window.HTMLElement;
+global.MutationObserver = dom.window.MutationObserver;
+global.getComputedStyle = dom.window.getComputedStyle;
+global.requestAnimationFrame = (fn) => setTimeout(fn, 0);
+global.cancelAnimationFrame = (id) => clearTimeout(id);
+global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+
+const { SGME_Oscillator } = await import('../../src/assets/js/ui/sgmeOscillator.js');
+const { LargeMatrix } = await import('../../src/assets/js/ui/largeMatrix.js');
+const { UndoRedoManager } = await import('../../src/assets/js/state/undoRedoManager.js');
+const { EnlaceSynthi, leerClave, ponerEnEstado, PARAMETROS } = await import('../../src/assets/js/sala/enlaceSynthi.js');
+const { SesionSala } = await import('../../src/assets/js/sala/sesion.js');
+const { RelojSimulado, RedEnMemoria } = await import('../mocks/salaEnMemoria.mock.js');
+
+const espera = (ms = 5) => new Promise(r => setTimeout(r, ms));
+const abiertos = [];
+afterEach(() => { for (const a of abiertos.splice(0)) a.enlace.detener(); document.body.innerHTML = ''; });
+
+/** Un Synthi con sus 12 osciladores y sus dos matrices, y un audio que solo apunta. */
+function synthi({ conexionLenta = 0 } = {}) {
+  const audio = [];
+  const conectados = new Set();
+  const app = { engine: { dspEnabled: true, ensureWorkletReady: async () => true }, _oscillatorUIs: {} };
+  for (let n = 1; n <= 12; n++) {
+    const ui = new SGME_Oscillator({
+      id: `panel3-osc-${n}`,
+      knobOptions: PARAMETROS.map((p) => ({
+        min: 0, max: p === 'frequency' ? 10 : 1, initial: p === 'frequency' ? 5 : 0,
+        onChange: v => audio.push([`osc/${n}/${p}`, v])
+      })),
+      onRangeChange: r => audio.push([`osc/${n}/range`, r])
+    });
+    document.body.appendChild(ui.createElement());
+    app._oscillatorUIs[ui.id] = ui;
+  }
+  const matriz = (nombre, defecto) => {
+    const marco = document.createElement('div');
+    marco.className = 'matrix-container';
+    const tabla = document.createElement('table');
+    marco.appendChild(tabla);
+    document.body.appendChild(marco);
+    const mapa = new Map([...Array(6).keys()].map(i => [i, {}]));
+    const m = new LargeMatrix(tabla, {
+      rows: 8, cols: 8, box: { x: 0, y: 0, w: 96, h: 96 }, hiddenRows: [7], sourceMap: mapa, destMap: mapa, defaultPinColor: defecto,
+      onToggle: async (r, c, activo, btn, color) => {
+        if (activo && conexionLenta) await espera(conexionLenta);
+        if (activo) conectados.add(`${nombre}/${r}/${c}`); else conectados.delete(`${nombre}/${r}/${c}`);
+        audio.push([`${nombre}/${r}/${c}`, activo ? color : null]);
+        return true;
+      }
+    });
+    m.onPinColorChange = (r, c, color) => audio.push([`${nombre}/${r}/${c}`, color]);
+    m.build();
+    return m;
+  };
+  app.largeMatrixAudio = matriz('audio', 'WHITE');
+  app.largeMatrixControl = matriz('control', 'GREEN');
+  return { app, audio, conectados };
+}
+
+/** Varios Synthis en la misma sala. */
+function sala(n, opciones) {
+  const reloj = new RelojSimulado();
+  const red = new RedEnMemoria(reloj);
+  const as = [...Array(n).keys()].map(i => ({ ...synthi(opciones), id: 'abc'[i] }));
+  for (const a of as) {
+    a.historial = new UndoRedoManager();
+    a.enlace = new EnlaceSynthi(a.app, { historial: a.historial });
+    a.sesion = new SesionSala({
+      id: a.id, reloj, transporte: red.transporte(a.id), estado: a.enlace.leer(),
+      alCambiar: (claves) => a.enlace.aplicar(claves), alSustituir: () => a.enlace.sustituir()
+    });
+    a.osc = (k) => a.app._oscillatorUIs[`panel3-osc-${k}`];
+    a.enlace.iniciar(a.sesion);
+    clearInterval(a.enlace._reloj); // el muestreo lo lleva la prueba
+    abiertos.push(a);
+  }
+  const pasar = (ms = 40) => { for (const a of as) a.enlace.muestrear(); reloj.avanzar(ms); };
+  return { as, red, reloj, pasar, entrar: (i) => { as[i].sesion.entrar(); reloj.avanzar(7000); } };
+}
+
+const clic = (m, r, c) => {
+  const btn = m.getPinElement(r, c);
+  btn.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+};
+
+describe('Sala: claves', () => {
+  it('entiende las suyas y ninguna más', () => {
+    assert.deepEqual(leerClave('osc/12/frequency'), { tipo: 'mando', osc: 12, mando: 6 });
+    assert.deepEqual(leerClave('control/3/65'), { tipo: 'pin', matriz: 'control', r: 3, c: 65 });
+    for (const k of ['osc/0/range', 'osc/13/range', 'osc/1/__proto__', 'osc/1/', 'audio/-1/2', 'audio/1/200', 'filtro/1/x', '']) assert.equal(leerClave(k), null, k);
+  });
+});
+
+describe('Sala: de un Synthi a otro', () => {
+  it('un giro mueve el mando del otro, cambia su audio y no vuelve', () => {
+    const { as: [a, b], entrar, pasar, red } = sala(2);
+    entrar(0); entrar(1);
+    b.audio.length = 0;
+    const antes = red.enviados;
+    a.osc(3).knobs[2].setValue(0.42);
+    pasar();
+    assert.equal(b.osc(3).knobs[2].getValue(), 0.42);
+    assert.deepEqual(b.audio, [['osc/3/sineLevel', 0.42]]);
+    for (let i = 0; i < 10; i++) pasar(10);
+    assert.equal(red.enviados - antes, 1, 'ni eco ni repetición');
+  });
+
+  it('el rango cambia la palanca y el audio, aunque no se toque la frecuencia', () => {
+    const { as: [a, b], entrar, pasar } = sala(2);
+    entrar(0); entrar(1);
+    b.audio.length = 0;
+    a.osc(1)._rangeEl.click();
+    pasar();
+    assert.equal(b.osc(1).rangeState, 'lo');
+    assert.equal(b.osc(1)._rangeEl.getAttribute('data-state'), 'lo');
+    assert.deepEqual(b.audio, [['osc/1/range', 'lo']]);
+  });
+
+  it('poner, cambiar de color y quitar un pin, sin tocar los demás', async () => {
+    const { as: [a, b], entrar, pasar } = sala(2);
+    entrar(0); entrar(1);
+    clic(b.app.largeMatrixAudio, 0, 0);
+    pasar();
+    b.audio.length = 0;
+    clic(a.app.largeMatrixAudio, 1, 2);
+    const color = a.app.largeMatrixAudio.getPinColor(1, 2);
+    pasar(); await espera();
+    assert.deepEqual(b.audio, [['audio/1/2', color]]);
+    a.app.largeMatrixAudio._handleColorSelection(1, 2, 'CYAN', true, a.app.largeMatrixAudio.getPinElement(1, 2));
+    pasar(); await espera();
+    assert.deepEqual(b.audio.at(-1), ['audio/1/2', 'CYAN']);
+    assert.ok(b.app.largeMatrixAudio.getPinElement(1, 2).classList.contains('pin-cyan'));
+    clic(b.app.largeMatrixAudio, 1, 2);
+    pasar(); await espera();
+    assert.deepEqual(a.conectados, new Set(['audio/0/0']));
+    assert.deepEqual(b.conectados, new Set(['audio/0/0']));
+    assert.equal(b.audio.length, 3, 'el pin 0:0 no se ha vuelto a conectar');
+  });
+
+  it('un patch entero viaja: lo que pone y lo que quita', async () => {
+    const { as: [a, b], entrar, pasar } = sala(2);
+    entrar(0); entrar(1);
+    clic(b.app.largeMatrixControl, 4, 4);
+    pasar();
+    a.osc(1).deserialize({ knobs: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 7], rangeState: 'lo' });
+    a.app.largeMatrixControl.deserialize({ connections: [[1, 1], [2, 2, 'RED']] });
+    pasar(); await espera();
+    assert.deepEqual(b.osc(1).serialize(), a.osc(1).serialize());
+    assert.deepEqual(b.app.largeMatrixControl.pinesPuestos().sort(), [[1, 1, 'GREEN'], [2, 2, 'RED']]);
+    assert.deepEqual(b.conectados, new Set(['control/1/1', 'control/2/2']));
+  });
+
+  it('quien entra tarde se queda con lo de la sala, y pierde sus pines', async () => {
+    const { as: [a, b], entrar, pasar } = sala(2);
+    a.osc(5).knobs[6].setValue(3.3);
+    clic(a.app.largeMatrixAudio, 2, 3);
+    b.osc(5).knobs[0].setValue(1);
+    clic(b.app.largeMatrixAudio, 5, 5);
+    pasar();
+    entrar(0);
+    entrar(1);
+    pasar(); await espera();
+    assert.deepEqual(b.osc(5).serialize(), a.osc(5).serialize());
+    assert.equal(b.osc(5).knobs[6].getValue(), 3.3);
+    assert.deepEqual([...b.conectados], ['audio/2/3']);
+    assert.deepEqual([...a.conectados], ['audio/2/3'], 'y al que estaba no le cambia nada');
+  });
+
+  it('un mando cogido no se le arranca del dedo: al soltar, la versión mayor', () => {
+    const { as: [a, b], entrar, pasar } = sala(2);
+    entrar(0); entrar(1);
+    const mio = a.osc(2).knobs[0];
+    mio.dragging = true;
+    mio.setValue(0.3);
+    pasar();
+    b.osc(2).knobs[0].setValue(0.8);
+    pasar(); pasar();
+    assert.equal(mio.getValue(), 0.3, 'mientras lo tengo, no se mueve');
+    assert.equal(b.osc(2).knobs[0].getValue(), 0.8, 'y tenerlo quieto no pisa al otro');
+    mio.dragging = false;
+    pasar();
+    assert.equal(mio.getValue(), 0.8);
+
+    mio.dragging = true;
+    b.osc(2).knobs[0].setValue(0.1);
+    pasar();
+    mio.setValue(0.6);
+    pasar();
+    mio.dragging = false;
+    pasar(); pasar();
+    assert.equal(mio.getValue(), 0.6);
+    assert.equal(b.osc(2).knobs[0].getValue(), 0.6, 'el último en moverlo fui yo');
+  });
+
+  it('quitar un pin antes de que acabe de conectarse no lo deja sonando', async () => {
+    const { as: [a, b], entrar, pasar } = sala(2, { conexionLenta: 15 });
+    entrar(0); entrar(1);
+    clic(a.app.largeMatrixAudio, 1, 1);
+    pasar();
+    clic(a.app.largeMatrixAudio, 1, 1);
+    pasar();
+    await espera(60);
+    assert.deepEqual([...b.conectados], []);
+    // Y si lo quita quien lo está recibiendo
+    clic(a.app.largeMatrixAudio, 2, 2);
+    pasar(); await espera(2);
+    clic(b.app.largeMatrixAudio, 2, 2);
+    await espera(60);
+    assert.deepEqual([...b.conectados], []);
+  });
+
+  it('lo disparatado no se aplica', () => {
+    const { as: [a, b], entrar, pasar } = sala(2);
+    entrar(0); entrar(1);
+    b.audio.length = 0;
+    a.sesion.escribir([['osc/1/frequency', 'x'], ['osc/1/range', 'medio'], ['audio/1/1', 'un color'], ['audio/50/50', 'RED'],
+      ['audio/7/1', 'RED'], ['audio/6/1', 'RED'], ['futuro/1', 5], ['osc/2/sineLevel', 99]]);
+    pasar(); pasar();
+    assert.deepEqual(b.audio, [['osc/2/sineLevel', 1]], 'solo el que se puede, en su tope');
+    assert.equal(b.sesion.doc.valor('futuro/1'), 5, 'lo que no se entiende se guarda para pasarlo');
+  });
+});
+
+describe('Sala: deshacer', () => {
+  it('lo de otro aparato no abre paso en el historial, y deshacer solo quita lo mío', () => {
+    const { as: [a, b], entrar, pasar } = sala(2);
+    entrar(0); entrar(1);
+    const foto = () => ({
+      modules: {
+        oscillators: Object.fromEntries(Object.entries(a.app._oscillatorUIs).map(([id, ui]) => [id, ui.serialize()])),
+        matrixAudio: a.app.largeMatrixAudio.serialize(), matrixControl: a.app.largeMatrixControl.serialize()
+      }
+    });
+    const historial = a.historial;
+    historial.init(foto, (e) => {
+      for (const [id, d] of Object.entries(e.modules.oscillators)) a.app._oscillatorUIs[id].deserialize(d);
+      a.app.largeMatrixAudio.deserialize(e.modules.matrixAudio);
+    });
+    const gesto = () => historial.commitInteraction();
+    document.addEventListener('synth:userInteraction', gesto);
+    try {
+      historial.clear();
+      a.osc(1).knobs[0].setValue(0.5); // mío: un paso
+      pasar();
+      assert.equal(historial.undoCount, 1);
+      b.app._oscillatorUIs['panel3-osc-2'].knobs[0].value = 0.9; // del otro, sin pasar por el historial común
+      clic(b.app.largeMatrixAudio, 3, 3);
+      historial.clear(); // el clic de b comparte document con a en esta prueba
+      a.osc(1).knobs[0].setValue(0.7);
+      pasar();
+      assert.equal(historial.undoCount, 1, 'lo que llega no cuenta');
+      assert.equal(a.osc(2).knobs[0].getValue(), 0.9);
+      historial.undo();
+      assert.equal(a.osc(1).knobs[0].getValue(), 0.5, 'lo mío se deshace');
+      assert.equal(a.osc(2).knobs[0].getValue(), 0.9, 'lo del otro se queda');
+      assert.deepEqual(a.app.largeMatrixAudio.pinesPuestos().map(p => p.slice(0, 2)), [[3, 3]]);
+      pasar();
+      assert.equal(b.osc(1).knobs[0].getValue(), 0.5, 'y deshacer viaja');
+    } finally {
+      document.removeEventListener('synth:userInteraction', gesto);
+    }
+  });
+
+  it('un cambio ajeno entra en todas las fotos, una vez y con su último valor', () => {
+    const m = new UndoRedoManager();
+    let estado = { modules: { oscillators: { 'panel3-osc-1': { knobs: [0, 0, 0, 0, 0, 0, 5], rangeState: 'hi' } } } };
+    const mando = (i, v) => { estado = structuredClone(estado); estado.modules.oscillators['panel3-osc-1'].knobs[i] = v; };
+    m.init(() => estado, (e) => { estado = e; });
+    mando(0, 1); m.commitInteraction();
+    for (const v of [3, 4]) { mando(6, v); m.registrarAjeno('osc/1/frequency', (e) => ponerEnEstado(e, 'osc/1/frequency', v)); }
+    m.commitInteraction();
+    assert.equal(m.undoCount, 1);
+    m.undo();
+    assert.deepEqual(estado.modules.oscillators['panel3-osc-1'].knobs, [0, 0, 0, 0, 0, 0, 4]);
+    m.redo();
+    assert.deepEqual(estado.modules.oscillators['panel3-osc-1'].knobs, [1, 0, 0, 0, 0, 0, 4]);
+  });
+});

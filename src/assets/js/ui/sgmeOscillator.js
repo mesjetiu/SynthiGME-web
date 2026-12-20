@@ -137,6 +137,7 @@ export class SGME_Oscillator {
     this._rangeSwitchGraphic = createToggleSwitchGraphic(svgContainer, { up: this.rangeState === 'hi' });
     
     range.title = '';
+    this._rangeEl = range;
     this._rangeTooltip = attachControlTooltip(range, 'Range: HI');
     range.addEventListener('click', () => {
       this.rangeState = this.rangeState === 'hi' ? 'lo' : 'hi';
@@ -251,6 +252,22 @@ export class SGME_Oscillator {
     rangeEl.setAttribute('aria-pressed', String(isHi));
     rangeEl.setAttribute('data-state', isHi ? 'hi' : 'lo');
     this._updateRangeLever();
+  }
+
+  /**
+   * Pone el rango desde fuera (otro aparato de la sala): palanca, rótulo y
+   * frecuencia, como si se hubiera tocado aquí.
+   * @param {'hi'|'lo'} rango
+   */
+  ponerRango(rango) {
+    if ((rango !== 'hi' && rango !== 'lo') || rango === this.rangeState) return;
+    this.rangeState = rango;
+    if (this._rangeEl) {
+      this._renderRange(this._rangeEl);
+      this._rangeTooltip?.update(`Range: ${rango.toUpperCase()}`);
+      flashGlow(this._rangeEl);
+    }
+    this.onRangeChange?.(rango);
   }
 
   /** Actualiza la posición visual de la palanca del toggle de rango */

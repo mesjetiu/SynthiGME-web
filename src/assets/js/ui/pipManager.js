@@ -1991,7 +1991,7 @@ export function initPipManager() {
     }
   }, { passive: false, capture: true });
 
-  document.addEventListener('synth:userInteraction', () => {
+  const marcarVistasPrevias = () => {
     for (const panelId of activePips.keys()) {
       const state = activePips.get(panelId);
       if (!state) continue;
@@ -2001,7 +2001,10 @@ export function initPipManager() {
         schedulePipPreviewRefresh(panelId);
       }
     }
-  });
+  };
+  document.addEventListener('synth:userInteraction', marcarVistasPrevias);
+  // Lo que mueve otro aparato de la sala (sala/enlaceSynthi.js)
+  document.addEventListener('sala:cambioAjeno', marcarVistasPrevias);
 
   document.addEventListener('synth:svgInlineLoaded', (event) => {
     const container = event.target;

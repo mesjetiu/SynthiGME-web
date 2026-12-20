@@ -52,6 +52,9 @@ export class UndoRedoManager {
     /** @type {boolean} True mientras se aplica un undo/redo (evita re-captura) */
     this._applying = false;
     
+    /** @type {Map<string, (estado: object) => void>} Cambios de otros aparatos por incorporar */
+    this._ajenos = new Map();
+    
     /** @type {Set<Function>} Listeners de cambio de estado */
     this._listeners = new Set();
   }
@@ -85,6 +88,32 @@ export class UndoRedoManager {
   }
   
   /**
+   * Un cambio que no ha hecho quien está aquí, sino otro aparato de la sala.
+   * Se incorpora a todas las fotos del historial: así deshacer quita lo de uno
+   * y no lo que han tocado los demás entretanto.
+   * @param {string} clave - qué mando es; solo cuenta su último cambio
+   * @param {(estado: object) => void} poner - lo aplica a un estado serializado
+   */
+  registrarAjeno(clave, poner) {
+    this._ajenos.set(clave, poner);
+  }
+  
+  /** Se hace al usar el historial, no con cada cambio: son hasta 100 fotos. */
+  _incorporarAjenos() {
+    if (!this._ajenos.size) return;
+    const cambios = [...this._ajenos.values()];
+    this._ajenos.clear();
+    const incorporar = (json) => {
+      const estado = JSON.parse(json);
+      for (const poner of cambios) poner(estado);
+      return JSON.stringify(estado);
+    };
+    this._undoStack = this._undoStack.map(incorporar);
+    this._redoStack = this._redoStack.map(incorporar);
+    if (this._currentSnapshot) this._currentSnapshot = incorporar(this._currentSnapshot);
+  }
+  
+  /**
    * Llamar cuando el usuario completa un gesto (synth:userInteraction).
    * Compara con el snapshot base y, si hay cambio, empuja a undo.
    */
@@ -93,6 +122,7 @@ export class UndoRedoManager {
     if (!this._serializeFn) return;
     
     try {
+      this._incorporarAjenos();
       const newSnapshot = JSON.stringify(this._serializeFn());
       
       // Solo registrar si hubo cambio real
@@ -128,6 +158,7 @@ export class UndoRedoManager {
     
     this._applying = true;
     try {
+      this._incorporarAjenos();
       // Guardar estado actual en redo
       this._redoStack.push(this._currentSnapshot);
       
@@ -158,6 +189,7 @@ export class UndoRedoManager {
     
     this._applying = true;
     try {
+      this._incorporarAjenos();
       // Guardar estado actual en undo
       this._undoStack.push(this._currentSnapshot);
       
@@ -205,6 +237,7 @@ export class UndoRedoManager {
   clear() {
     this._undoStack.length = 0;
     this._redoStack.length = 0;
+    this._ajenos.clear();
     this._captureCurrentAsBase();
     this._notifyListeners();
     log.info('Historial limpiado');

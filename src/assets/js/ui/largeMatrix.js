@@ -1163,6 +1163,59 @@ export class LargeMatrix {
   }
 
   /**
+   * Los pines puestos, con el color con que suenan.
+   * @returns {Array<[number, number, string]>} [[fila, columna, color], …]
+   */
+  pinesPuestos() {
+    const pines = [];
+    for (const btn of this._pins.values()) {
+      if (!btn.classList.contains('active')) continue;
+      const r = Number(btn.dataset.row);
+      const c = Number(btn.dataset.col);
+      pines.push([r, c, this._getEffectivePinColor(r, c)]);
+    }
+    return pines;
+  }
+
+  /**
+   * Pone, quita o cambia de color un solo pin sin tocar los demás (deserialize
+   * los quita y los vuelve a poner todos, y se oye).
+   * @param {number} row
+   * @param {number} col
+   * @param {string|null} color - null para quitarlo
+   * @param {{ ejecutar?: (fn: () => *) => * }} [opciones] - quién lanza la
+   *   conexión de audio, por si hay que ponerlas en fila (son asíncronas)
+   * @returns {string|null} cómo ha quedado el pin
+   */
+  ponerPin(row, col, color, { ejecutar = (fn) => fn() } = {}) {
+    if (!this._built) return null;
+    const btn = this.getPinElement(row, col);
+    if (!btn || btn.disabled || btn.classList.contains('is-hidden-pin')) return null;
+    const key = `${row}:${col}`;
+    const puesto = btn.classList.contains('active');
+    if (color === null) {
+      if (puesto) {
+        btn.classList.remove('active');
+        this._removePinColorClasses(btn);
+        this._pinColors.delete(key);
+        ejecutar(() => this.onToggle?.(row, col, false, btn));
+        flashPinGlow(btn);
+      }
+      this._programarBarrido();
+      return null;
+    }
+    const antes = puesto ? this._getEffectivePinColor(row, col) : null;
+    this._pinColors.set(key, color);
+    if (antes !== color) {
+      btn.classList.add('active');
+      this._applyPinColorClass(btn, color);
+      ejecutar(() => (puesto ? this.onPinColorChange?.(row, col, color, btn) : this.onToggle?.(row, col, true, btn, color)));
+      flashPinGlow(btn);
+    }
+    return color;
+  }
+
+  /**
    * Limpia todas las conexiones de la matriz.
    */
   clearAll() {

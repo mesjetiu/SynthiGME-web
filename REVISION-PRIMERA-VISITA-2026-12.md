@@ -3,8 +3,8 @@
 Lo que se encuentra quien abre la web por primera vez, en cualquier aparato, antes de
 compartirla con personas ajenas. El sonido y los módulos del Synthi quedan fuera.
 
-**Estado:** lo claro está arreglado en la rama `primera-visita` y **sin publicar**. Lo que
-cambia el comportamiento o la privacidad está en «Por decidir».
+**Estado:** los arreglos están **publicados** desde el 20-dic-2026. Queda el splash, aprobado por
+Carlos y por hacer, y lo de «Por decidir».
 
 ## Qué se ha probado y qué no
 
@@ -70,7 +70,7 @@ Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restau
 4. **Dar la opinión** exige cuenta de GitHub o de Telegram. Propuesta: añadir un correo o un
    formulario.
 
-## El splash (pregunta de Carlos, 20-dic-2026) — por hacer
+## El splash — aprobado por Carlos el 20-dic-2026, por hacer
 
 **Es un temporizador.** Espera a que termine el arranque de `app.js` y como mínimo 2 s
 (`SPLASH_MIN_DISPLAY_MS`); no mira si la escena está pintada. Medido con

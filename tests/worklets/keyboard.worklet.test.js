@@ -458,6 +458,22 @@ describe('Keyboard Worklet — Retrigger', () => {
   });
 });
 
+describe('Keyboard Worklet — soltar varias teclas a la vez', () => {
+  beforeEach(loadProcessor);
+
+  test('en modo On, si todo se suelta durante el hueco del retrigger, el gate no se queda puesto', () => {
+    const proc = createProcessor();
+    send(proc, { type: 'setRetrigger', value: 1 });
+    noteOn(proc, 60);
+    noteOn(proc, 64);
+    render(proc); render(proc);
+    noteOff(proc, 64); // cambia la altura: abre el hueco
+    noteOff(proc, 60);
+    render(proc);
+    assert.equal(render(proc).gate, 0);
+  });
+});
+
 describe('Keyboard Worklet — Dormancy y stop', () => {
   beforeEach(loadProcessor);
 

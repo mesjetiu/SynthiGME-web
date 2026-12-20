@@ -146,8 +146,8 @@ class KeyboardProcessor extends AudioWorkletProcessor {
       if (this._retriggerCounter <= 0) {
         this._retriggerActive = false;
         this._retriggerCounter = 0;
-        // Restore gate ON after gap
-        this._outGate = this._computeGateVoltage(true);
+        // Vuelve el gate, salvo que se haya soltado todo durante el hueco
+        this._outGate = this._computeGateVoltage(this._gateOn);
       }
       return true;
     }

@@ -8,12 +8,17 @@
  * Usa JSDOM para DOM y mocks ligeros de engine, sessionManager, etc.
  */
 
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, beforeEach, afterEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
 // ─── Mocks de entorno ─────────────────────────────────────────────────────────
 import './mocks/localStorage.mock.js';
+
+import { sessionManager } from '../src/assets/js/state/sessionManager.js';
+
+// El autoguardado viene encendido: sin pararlo, su reloj no deja terminar el fichero
+after(() => sessionManager.configureAutoSave(0));
 
 // ─── JSDOM global ─────────────────────────────────────────────────────────────
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
@@ -155,6 +160,58 @@ describe('setupSettingsModal — asignaciones', () => {
 
   it('settingsModal tiene método close()', () => {
     assert.strictEqual(typeof app.settingsModal.close, 'function');
+  });
+});
+
+describe('setupSettingsModal — autoguardado y primer gesto', () => {
+  const ocultar = () => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new dom.window.Event('visibilitychange'));
+  };
+  const guardado = () => localStorage.getItem('synthigme-last-state');
+  const montar = () => {
+    const app = buildMockApp();
+    setupSettingsModal(app);
+    sessionManager.setSerializeCallback(() => ({ modules: { uno: 1 } }));
+    sessionManager.markDirty();
+    return app;
+  };
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { sessionManager.configureAutoSave(0); sessionManager.markClean(); delete document.visibilityState; });
+
+  it('de fábrica: cada 30 s, al salir, y se ofrece al volver', () => {
+    const { settingsModal } = montar();
+    assert.equal(settingsModal.getAutoSaveIntervalMs(), 30000);
+    assert.equal(settingsModal.getSaveOnExit(), true);
+    assert.equal(settingsModal.getRestoreOnStart(), true);
+    assert.equal(settingsModal.getAskBeforeRestore(), true);
+  });
+
+  it('quien lo apagó a mano lo conserva apagado', () => {
+    for (const [k, v] of [['autosave-interval', 'off'], ['save-on-exit', 'false'], ['restore-on-start', 'false']]) localStorage.setItem(`synthigme-${k}`, v);
+    const { settingsModal } = montar();
+    assert.equal(settingsModal.getAutoSaveIntervalMs(), 0);
+    assert.equal(settingsModal.getSaveOnExit(), false);
+    assert.equal(settingsModal.getRestoreOnStart(), false);
+  });
+
+  it('guarda al esconderse la página: en el móvil no llega beforeunload', () => {
+    montar();
+    assert.equal(guardado(), null);
+    ocultar();
+    assert.ok(guardado());
+  });
+
+  it('cualquier gesto despierta el audio, salvo con el motor apagado', () => {
+    const app = montar();
+    let veces = 0;
+    app.engine.audioCtx = { state: 'suspended', resume: async () => { veces++; } };
+    app.engine.dspEnabled = false;
+    document.body.dispatchEvent(new dom.window.Event('pointerup', { bubbles: true }));
+    assert.equal(veces, 0);
+    app.engine.dspEnabled = true;
+    document.body.dispatchEvent(new dom.window.Event('pointerup', { bubbles: true }));
+    assert.equal(veces, 1);
   });
 });
 

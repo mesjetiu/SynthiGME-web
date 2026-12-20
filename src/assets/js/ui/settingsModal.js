@@ -14,7 +14,7 @@ import { t, getLocale, setLocale, getSupportedLocales, onLocaleChange } from '..
 import { checkForUpdates, applyUpdate, hasWaitingUpdate, onUpdateAvailable } from '../utils/serviceWorker.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { ConfirmDialog } from './confirmDialog.js';
-import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS, isMobileDevice } from '../utils/constants.js';
+import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS, DEFAULT_AUTOSAVE_INTERVAL, isMobileDevice } from '../utils/constants.js';
 import { WakeLockManager } from '../utils/wakeLock.js';
 import { showToast } from './toast.js';
 import { setEnabled as telemetrySetEnabled } from '../utils/telemetry.js';
@@ -78,11 +78,11 @@ export class SettingsModal {
     this.currentResolution = 1;
     this.rememberResolution = false;
     
-    // Configuración de autoguardado
+    // Configuración de autoguardado: encendido salvo que se haya apagado a mano
     const savedInterval = localStorage.getItem(STORAGE_KEYS.AUTOSAVE_INTERVAL);
-    this.autoSaveInterval = savedInterval && AUTOSAVE_INTERVALS.hasOwnProperty(savedInterval) ? savedInterval : 'off';
-    this.saveOnExit = localStorage.getItem(STORAGE_KEYS.SAVE_ON_EXIT) === 'true';
-    this.restoreOnStart = localStorage.getItem(STORAGE_KEYS.RESTORE_ON_START) === 'true';
+    this.autoSaveInterval = savedInterval && AUTOSAVE_INTERVALS.hasOwnProperty(savedInterval) ? savedInterval : DEFAULT_AUTOSAVE_INTERVAL;
+    this.saveOnExit = localStorage.getItem(STORAGE_KEYS.SAVE_ON_EXIT) !== 'false';
+    this.restoreOnStart = localStorage.getItem(STORAGE_KEYS.RESTORE_ON_START) !== 'false';
     
     // "Preguntar antes de restaurar" - por defecto true (preguntar)
     const savedAskBeforeRestore = localStorage.getItem(STORAGE_KEYS.ASK_BEFORE_RESTORE);
@@ -712,6 +712,13 @@ export class SettingsModal {
 
     // Refrescar tabla de mappings al entrar en la pestaña MIDI
     if (tabId === 'midi') {
+      // Aquí es donde se pide el permiso, y no al entrar en la web
+      if (midiAccess.supported && !midiAccess.initialized) {
+        midiAccess.init().then(() => {
+          const lista = document.getElementById('midi-devices-list');
+          if (lista) this._updateMIDIDevicesList(lista);
+        });
+      }
       const tbl = document.getElementById('midi-mappings-table');
       if (tbl) this._updateMIDIMappingsTable(tbl);
     }

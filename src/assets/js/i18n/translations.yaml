@@ -2403,6 +2403,33 @@ quickbar.unmute:
   pt: Desmutar áudio (M)
   cs: Zrušit ztlumení zvuku (M)
 
+toast.audioInitError:
+  en: "The sound could not start. Reload the page; if it still fails, update your browser."
+  es: "No se ha podido poner en marcha el sonido. Recarga la página; si sigue igual, actualiza el navegador."
+  fr: "Le son n'a pas pu démarrer. Rechargez la page ; si cela persiste, mettez à jour votre navigateur."
+  de: "Der Ton konnte nicht gestartet werden. Lade die Seite neu; falls es weiterhin nicht klappt, aktualisiere den Browser."
+  it: "Impossibile avviare l'audio. Ricarica la pagina; se il problema persiste, aggiorna il browser."
+  pt: "Não foi possível iniciar o som. Recarregue a página; se continuar, atualize o navegador."
+  cs: "Zvuk se nepodařilo spustit. Načtěte stránku znovu; pokud to nepomůže, aktualizujte prohlížeč."
+
+toast.bootError:
+  en: "The application could not start. Reload the page."
+  es: "No se ha podido iniciar la aplicación. Recarga la página."
+  fr: "L'application n'a pas pu démarrer. Rechargez la page."
+  de: "Die Anwendung konnte nicht gestartet werden. Lade die Seite neu."
+  it: "Impossibile avviare l'applicazione. Ricarica la pagina."
+  pt: "Não foi possível iniciar a aplicação. Recarregue a página."
+  cs: "Aplikaci se nepodařilo spustit. Načtěte stránku znovu."
+
+midi.unavailable:
+  en: "MIDI not available"
+  es: "MIDI no disponible"
+  fr: "MIDI non disponible"
+  de: "MIDI nicht verfügbar"
+  it: "MIDI non disponibile"
+  pt: "MIDI não disponível"
+  cs: "MIDI není k dispozici"
+
 toast.mute:
   en: Audio muted
   es: Audio silenciado

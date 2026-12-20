@@ -566,11 +566,27 @@ export function setupSettingsModal(app) {
     sessionManager.configureAutoSave(app.settingsModal.getAutoSaveIntervalMs());
     
     // Guardar al cerrar la página si está habilitado
-    window.addEventListener('beforeunload', () => {
+    const guardarAlSalir = () => {
       if (app._saveOnExit) {
         sessionManager.saveOnExit();
       }
+    };
+    window.addEventListener('beforeunload', guardarAlSalir);
+    // En el móvil casi nunca llega beforeunload: se cierra desde las recientes, ya escondida
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') guardarAlSalir();
     });
+
+    // El navegador no deja sonar hasta el primer gesto, sea donde sea: un toque en la
+    // pared, en un diálogo o en un mando. Sin esto solo contaba mover un mando.
+    const despertarAudio = () => {
+      const ctx = app.engine.audioCtx;
+      if (!ctx || !app.engine.dspEnabled) return;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    };
+    for (const gesto of ['pointerup', 'touchend', 'keydown']) {
+      document.addEventListener(gesto, despertarAudio, { capture: true, passive: true });
+    }
     
     // NOTA: La restauración del estado previo se hace DESPUÉS del splash,
     // llamando a triggerRestoreLastState() desde el código de inicialización.

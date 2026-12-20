@@ -364,7 +364,8 @@ class App {
     matrixOSCSync.init(this);
 
     // Inicializar sistema MIDI Learn
-    midiAccess.init().then((success) => {
+    // Sin pedir permiso a quien acaba de entrar: se pide al abrir Ajustes › MIDI o con MIDI Learn
+    midiAccess.initSinPreguntar().then((success) => {
       if (success) {
         midiLearnManager.init(this);
         midiLearnManager.applyVisualIndicators();
@@ -923,9 +924,10 @@ class App {
    */
   async triggerRestoreLastState() {
     try {
-      // Esperar a que el worklet esté listo antes de restaurar el patch
-      // Esto es crucial para móviles donde la carga puede tardar más
-      await this.ensureAudio();
+      // Esperar a que los worklets estén cargados antes de restaurar el patch (en los
+      // móviles tardan). No a ensureAudio(): no acaba hasta el primer gesto, y la
+      // pregunta salía cuando ya se había tocado algo
+      if (this.engine.dspEnabled) await this.engine.ensureWorkletReady();
       
       if (this.settingsModal.getRestoreOnStart()) {
         sessionManager.maybeRestoreLastState({
@@ -1861,9 +1863,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     
     window._synthApp = new App();
     if (window._synthApp && window._synthApp.ensureAudio) {
+      const avisarSinAudio = () => showToast(t('toast.audioInitError'), { level: 'error', duration: 10000 });
+      // Los worklets que no cargan no lanzan error: sin mirarlo, el Synthi se queda mudo y nadie lo dice
+      const { engine } = window._synthApp;
+      if (engine.dspEnabled) {
+        engine.ensureWorkletReady().then(listo => { if (!listo) avisarSinAudio(); }, () => {});
+      }
       window._synthApp.ensureAudio().catch((err) => {
         log.error('Error al inicializar audio:', err);
-        showToast('Error al inicializar audio. Recarga la página.', { level: 'error', duration: 5000 });
+        avisarSinAudio();
         telemetryTrackEvent('audio_fail', { message: err?.message || String(err) });
       });
     }
@@ -1932,7 +1940,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     // ─── Error crítico en bootstrap: mostrar mensaje y ocultar splash ───
     log.error('Error crítico durante la inicialización:', err);
     try {
-      showToast('Error crítico al iniciar la aplicación. Recarga la página.', { level: 'error', duration: 10000 });
+      showToast(t('toast.bootError'), { level: 'error', duration: 10000 });
     } catch (_) {
       // Fallback: si ni el toast funciona, inyectar directamente en el DOM
       const msg = document.createElement('div');

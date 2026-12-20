@@ -29,7 +29,7 @@ export function showMIDILearnOverlay(controlLabel, deviceCount) {
   // Línea de estado de dispositivos
   let statusHtml;
   if (!initialized) {
-    statusHtml = `<div class="midi-learn-overlay__status midi-learn-overlay__status--error">⚠ MIDI no disponible</div>`;
+    statusHtml = `<div class="midi-learn-overlay__status midi-learn-overlay__status--error">⚠ ${t('midi.unavailable')}</div>`;
   } else if (count === 0) {
     statusHtml = `<div class="midi-learn-overlay__status midi-learn-overlay__status--warning">⚠ ${t('settings.midi.noDevices')}</div>`;
   } else {

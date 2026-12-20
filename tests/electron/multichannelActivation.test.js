@@ -208,6 +208,9 @@ const {
   deactivateMultichannelOutput, ensureAudio, restoreMultichannelIfSaved,
 } = await import('../../src/assets/js/audioSetup.js');
 const { setupAudioSettingsModal } = await import('../../src/assets/js/uiInitializer.js');
+const { sessionManager } = await import('../../src/assets/js/state/sessionManager.js');
+// El autoguardado viene encendido: sin pararlo, su reloj no deja terminar el fichero
+after(() => sessionManager.configureAutoSave(0));
 const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
 
 // ═══════════════════════════════════════════════════════════════════════════

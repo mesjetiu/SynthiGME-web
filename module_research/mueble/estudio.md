@@ -1010,6 +1010,31 @@ profundidad (van ordenados de lejos a cerca) y sin texturas nuevas. Plano, nada.
 por software, el fotograma del móvil pasa de 73 a 80 ms; el de ordenador varía más que eso de una medida a otra. Para una
 tarjeta gráfica de móvil es poco, pero **no está medido en el aparato**: falta pasar `?contador=1`.
 
+## El hueco de abajo (20-dic-2026): maquetas, falta que Carlos elija
+
+Carlos, en el móvil: abajo, en el mueble y en los cajones de los altavoces, «hay mucho hueco vacío»; propone poner el logo de
+Fuzzy Gab «y cosas así». Cuatro maquetas sobre la web de verdad, en `design/mueble/maqueta-hueco-pie/index.html`. **En la web no
+hay nada hecho.**
+
+| | Qué es | Pegas |
+|---|---|---|
+| A | El logo en blanco, rotulado en los cajones, y debajo el nombre del Gabinete (variante: chapa blanca, con el logo en su color) | La puerta se queda lisa |
+| B | Placa de aluminio con el logo, en la madera del pie | Parece la marca del fabricante; los cajones, lisos |
+| C | Rótulo blanco de 83 × 23 cm, en el suelo y apoyado en el pie | Se lleva la mirada; tapa parte del pie |
+| **D, la recomendada** | El logo en los cajones y, en la puerta, una placa solo con el nombre del Gabinete | La placa no está en el Synthi de verdad |
+
+- **Nada de esto es del instrumento histórico.** Los cajones y el rótulo son de la sala; las placas de B y D van en el mueble.
+- **Lo que hay en la sala de verdad** (foto de 2021, `fuzzygab.uclm.es/1561/`): tres rótulos blancos detrás del Synthi, de la
+  facultad de Bellas Artes, la UCLM y FUZZYGAB.4. Y delante de la puerta, el teclado doble, que Carlos no quiere por ahora.
+- **El logo** es «FUZZYGAB.4», negro sobre blanco. El de `uclm-fuzzygab.jpg` mide 300 px; el de las maquetas es el de su web
+  (850 px, `fuzzygab.uclm.es/wp-content/uploads/2020/11/fuzzy.png`), que no se ha copiado suelto. **Para la web hay que pedirles el vectorial**, y en A y
+  D, preguntarles si les parece bien en blanco.
+- **No se ve al abrir**: la vista de entrada corta por el reposabrazos. Aparece al alejar o al bajar.
+- **Si se hace**: la lámina del altavoz es una sola y la de la izquierda va del revés, así que el logo se leería al revés; y tiene
+  0,56 px por px de la web, poco para las letras finas de cerca. Hace falta una imagen propia para el rotulado, distinta en cada lado. La placa puede ir en
+  `mueble_pie.svg`: en el lienzo, a media resolución, basta con todo a la vista; de cerca la pinta el SVG.
+- Se rehacen con `design/mueble/maqueta_hueco_pie.py` y `capturar_hueco_pie.mjs`.
+
 ## Para seguir (encargo, 19 y 20-dic-2026)
 
 Lo encargado está hecho. Queda que Carlos mire la fluidez en su móvil con `?contador=1`.

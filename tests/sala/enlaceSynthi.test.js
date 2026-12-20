@@ -235,6 +235,26 @@ describe('Sala: de un Synthi a otro', () => {
   });
 });
 
+describe('Matriz: un pin a medio conectar', () => {
+  it('quitarlo, cambiarle el color o cargar otro patch entretanto no deja nada suelto', async () => {
+    const { app, audio, conectados } = synthi({ conexionLenta: 10 });
+    const m = app.largeMatrixAudio;
+    clic(m, 1, 1);
+    clic(m, 1, 1);
+    clic(m, 2, 2);
+    m._handleColorSelection(2, 2, 'CYAN', true, m.getPinElement(2, 2));
+    clic(m, 3, 3);
+    m.deserialize({ connections: [[4, 4]] });
+    m.deserialize({ connections: [[3, 3, 'RED']] });
+    await espera(80);
+    assert.deepEqual([...conectados], ['audio/3/3']);
+    assert.deepEqual(m.pinesPuestos(), [[3, 3, 'RED']]);
+    const del2 = audio.filter(([k]) => k === 'audio/2/2').map(([, v]) => v);
+    assert.deepEqual(del2.slice(1), ['CYAN', null], 'el color, después de conectar; y luego se quita');
+    assert.equal(m._turnos.size, 0);
+  });
+});
+
 describe('Sala: deshacer', () => {
   it('lo de otro aparato no abre paso en el historial, y deshacer solo quita lo mío', () => {
     const { as: [a, b], entrar, pasar } = sala(2);

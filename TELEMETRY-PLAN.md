@@ -1,6 +1,8 @@
 # Sistema de Manejo de Errores y Telemetría
 
-Estado: **Completado** ✅
+Estado: **Completado** ✅, pero **sin enviar nada en la web desde el 10-dic-2026**: se compila sin
+`TELEMETRY_URL`. Qué hacer, y qué corregir antes de volver a encenderla:
+`REVISION-PRIMERA-VISITA-2026-12.md`.
 Implementación: 12 de febrero de 2026
 
 ---

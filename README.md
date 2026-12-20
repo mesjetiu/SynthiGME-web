@@ -4,8 +4,6 @@ SynthiGME-web es una emulación del sintetizador modular **Synthi 100** del Gabi
 
 Esta versión web permite explorar el sintetizador directamente desde tu navegador, sin necesidad de instalar nada.
 
-**Última actualización:** 8 de marzo de 2026 (PiP-first consolidado, knobs rasterizados, scripts SVG→PNG, cleanup de assets y ampliación de cobertura de tests)
-
 ## 🚀 Acceso Rápido
 
 ### 🌐 Versión Web
@@ -16,12 +14,18 @@ Puedes usar el sintetizador ahora mismo entrando en el siguiente enlace:
 *Funciona en Chrome, Edge, Firefox y Safari (versiones recientes).*
 
 ### 🖥️ Versión de Escritorio
-Si prefieres una aplicación nativa con menú completo, soporte OSC y audio multicanal (12 canales de salida + 8 de entrada en Linux):
+También hay una aplicación de escritorio para Windows y Linux, con menú completo, OSC y audio multicanal (12 canales de salida + 8 de entrada en Linux). **Todavía no hay descargas publicadas**: de momento hay que compilarla ([DEVELOPMENT.md](DEVELOPMENT.md)).
 
-1. Ve a la sección de **[Releases](https://github.com/mesjetiu/SynthiGME-web/releases)**.
-2. Descarga el instalador para tu sistema operativo:
-   - **Windows**: Archivo `.exe`
-   - **Linux**: Archivo `.AppImage`
+### ▶️ Primeros pasos
+1. Abre el enlace. El sonido se activa con el primer clic o toque (lo exige el navegador). En el móvil, gíralo en horizontal.
+2. **Doble clic** (o doble toque) sobre un panel para acercarte; repítelo para volver. También valen la rueda con `Ctrl`, el pellizco y las teclas `1`-`7`.
+3. Como en el Synthi 100 original, **nada suena hasta que se conecta**: sube el nivel de una onda de un oscilador (panel 3), pon en la matriz de audio (panel 5) un pin entre esa onda y un canal de salida, enciende el interruptor de ese canal y sube su fader (panel 7).
+4. El botón ☰ de arriba a la derecha abre las acciones: patches, teclados, grabar, ajustes…
+
+Lo que hagas se guarda solo en tu navegador, y al volver se te ofrece recuperarlo.
+
+### 💬 Tu opinión
+Cuéntanos qué te ha parecido o qué ha fallado (di qué aparato y navegador usas) en el [grupo de Telegram](https://t.me/synthigme) o en las [incidencias de GitHub](https://github.com/mesjetiu/SynthiGME-web/issues).
 
 ---
 
@@ -72,12 +76,10 @@ El motor de audio es exigente. Si notas cortes o "glitches" en el sonido:
 | **Easter egg** | Secuencia secreta en joysticks desencadena animación y pieza electroacústica. |
 | **Audio Multicanal** | 12 canales de salida + 8 de entrada independientes en Linux (PipeWire). [Más info](MULTICHANNEL.md). |
 
-### Navegación visual y PiP
+### Navegación visual
 
-- **Canvas principal fijo**: la vista principal funciona como overview del sintetizador completo.
-- **PiP como foco principal**: haz **doble clic** o **doble tap** sobre un panel del canvas para extraerlo a una ventana flotante. Repite el gesto sobre la PiP para devolverlo.
-- **Geometría recordada**: al volver a extraer un panel, se recupera su última posición y tamaño detached.
-- **Controles coherentes**: quickbar, menú contextual, menú Electron y atajos de teclado usan el mismo modelo para extraer/devolver paneles y actuar sobre la **PiP enfocada**.
+- **General con zoom (por defecto)**: se ve el mueble entero, y el **doble clic** o **doble toque** sobre un panel acerca la vista a él.
+- **Ventanas (PiP)** (Ajustes › Interfaz › Modo de trabajo): el mismo gesto saca el panel a una ventana flotante, que recuerda su sitio y su tamaño. Repite el gesto para devolverlo.
 
 ### Atajos de Teclado
 Usar el teclado hace la experiencia mucho más fluida:
@@ -124,7 +126,7 @@ Pulsa el icono de engranaje (o la tecla `S`) para configurar:
 
 ---
 
-## � Privacidad y Telemetría
+## 🔒 Privacidad y Telemetría
 
 SynthiGME incluye un sistema de **reportes anónimos** completamente opcional:
 
@@ -138,7 +140,7 @@ Los reportes ayudan a detectar errores en distintas plataformas y mejorar la est
 
 ---
 
-## �💻 Requisitos del Sistema
+## 💻 Requisitos del Sistema
 
 No necesitas un ordenador potente, pero el procesamiento de audio en tiempo real requiere ciertos mínimos:
 

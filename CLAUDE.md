@@ -20,6 +20,7 @@ La documentación está escrita y es buena. Leerla, no deducirla:
 | `MODULE-CREATION-GUIDE.md` | Añadir un módulo del sintetizador |
 | `TODO.md`, `REFACTORING.md` | Lo que está a medias y por qué |
 | `AUDITORIA-2026-09.md` | Estado verificado del proyecto y **criterio de prioridades**: lo que manda es la web en el navegador |
+| `REVISION-PRIMERA-VISITA-2026-12.md` | Qué se encuentra quien abre la web por primera vez, y lo que queda por decidir |
 | `QUE-FALTA.md` | Qué le falta al **instrumento** (módulos ausentes, huecos de matriz, fidelidad contra los manuales) |
 | `ESTRATEGIA-PLATAFORMAS.md` | **Estudio, sin decidir**: motor único (C++ → WebAssembly y nativo), plugin, tablets en red y qué hacer con el quark de SuperCollider |
 | `SALA-DISTRIBUIDA.md` | Varios aparatos en la Wi-Fi compartiendo un mismo Synthi: diseño, fases y lo medido |

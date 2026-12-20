@@ -911,7 +911,7 @@ Dos Genelec 1024B sobre sus cajones negros, uno a cada lado. Maqueta en `maqueta
 - **Al aplanarse el mueble**, bajan con el suelo.
 - **La altura de los ojos** con la que están dibujados es la del pupitre a 67° (`sala.genelec.ojos`). Si esa
   inclinación cambiara, un test avisa de que hay que volver a pasar el generador.
-- **Cuánto se ven**: en el móvil, alejando del todo, los dos enteros. Al abrir apenas asoman por los lados, aunque
+- **Cuánto se ven**: en el móvil, alejando del todo, los dos, salvo el borde de arriba. Al abrir apenas asoman por los lados, aunque
   su sombra en la pared sí se ve. En tableta y en ordenador, aun alejando del todo, los corta la ventana. La navegación no se ha
   ampliado: no estaba pedido.
 - El altavoz de la foto de 2021 casa con el 1024B; el de la de 2019 parece otro modelo, más pequeño (en torno al 60 %).

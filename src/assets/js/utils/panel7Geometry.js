@@ -112,3 +112,53 @@ export function placeInModule(el, rect, box) {
   el.style.setProperty('--p7-w', px(rect.w));
   el.style.setProperty('--p7-h', px(rect.h));
 }
+
+/** El marco de un módulo (.synth-module), que se descuenta de su caja, y su pie (.synth-module__controls, vacío). */
+const MARCO = 1;
+const PIE = 14;
+/** Lo que el CSS deja alrededor de los mandos de un joystick y, arriba y abajo, del interruptor de un canal. */
+const AIRE_JOYSTICK = 6;
+const AIRE_INTERRUPTOR = 2;
+/** Diámetro de una perilla sin tamaño propio (.knob) y borde de la cazoleta. */
+const PERILLA = 60;
+const BORDE_CAZOLETA = 2;
+
+/**
+ * Dónde caen las dos perillas y el interruptor de un canal de salida (sus centros, px del panel).
+ * En la web los coloca la hoja de estilos, en columna; esta es su misma cuenta, para quien no
+ * puede preguntárselo al navegador (los mandos en relieve). Que coinciden lo comprueba, con un
+ * navegador, design/mueble/probar_relieve.mjs.
+ * @param {Object} ui panel7.blueprint.js → outputChannelUI
+ * @param {{x:number, y:number, w:number, h:number}} box caja del canal
+ * @returns {{knobs: number[][], switch: number[]}} centros [x, y]
+ */
+export function channelPlacement(ui, box) {
+  const x = box.x + box.w / 2;
+  const arriba = box.y + MARCO + ui.contentPadding.top;
+  const alto = 2 * ui.knobSize + ui.knobGap;
+  const perilla = (i) => [x + ui.knobRowOffsetX, arriba + ui.knobRowOffsetY + ui.knobSize / 2 + i * (ui.knobSize + ui.knobGap)];
+  return {
+    knobs: [perilla(0), perilla(1)],
+    switch: [x, arriba + alto + ui.knobButtonGap + AIRE_INTERRUPTOR + ui.buttonSize.height / 2]
+  };
+}
+
+/**
+ * Lo mismo, de un joystick: sus dos perillas y la cazoleta, con su diámetro.
+ * @param {Object} joy panel7.blueprint.js → layout.joystickLeft o joystickRight
+ * @param {boolean} [enEspejo] la cazoleta a la izquierda y las perillas a la derecha
+ * @returns {{knobs: number[][], pad: number[]}} centros [x, y]
+ */
+export function joystickPlacement(joy, enEspejo = false) {
+  const { box, knobsOffset, padOffset } = joy;
+  const lado = joy.padSize + 2 * BORDE_CAZOLETA;
+  const hacia = enEspejo ? -1 : 1;
+  const canto = (enEspejo ? box.x + box.w : box.x) + hacia * (MARCO + AIRE_JOYSTICK);
+  const y = box.y + MARCO + (box.h - 2 * MARCO - PIE) / 2;
+  const medio = (PERILLA + joy.knobsGap) / 2;
+  const x = canto + hacia * PERILLA / 2 + knobsOffset.x;
+  return {
+    knobs: [-medio, medio].map(dy => [x, y + knobsOffset.y + dy]),
+    pad: [canto + hacia * (PERILLA + joy.layoutGap + lado / 2) + padOffset.x, y + padOffset.y]
+  };
+}

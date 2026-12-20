@@ -156,13 +156,15 @@ function limpiarClon(clon) {
  * @param {(id: string, foto: Object) => void} opciones.trozos.poner el trozo, a su sitio
  * @param {(id: string, cuentas: Object) => void} opciones.trozos.puesto ese panel ya está al día
  * @param {() => (Promise<void>|void)} opciones.trozos.esperar como `esperar`
+ * @param {(id: string) => any} [opciones.leer] lo que haya que saber del panel en el momento de
+ *   copiarlo: queda en su estado (`leido`) con su instantánea, y cada trozo lleva el suyo
  * @param {(id: string, e: Object) => number} [opciones.cuando] cuántos ms faltan para poder
  *   rehacer esa (0, ya; Infinity, no hasta que se llame a continuar())
  */
 export function crearInstantaneas({
   ids, inner, activo, alPintar, alResaltado = () => {},
   escala = 1, fotografo = null, doc = document,
-  paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0, alCambiar = () => {}, trozos: porTrozo = null
+  paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0, alCambiar = () => {}, leer = () => null, trozos: porTrozo = null
 }) {
   const foto = fotografo || crearFotografo({ doc });
   const trozos = foto.fotografiarTrozo ? porTrozo : null;
@@ -171,7 +173,7 @@ export function crearInstantaneas({
     imagen: null, sucio: true, leve: false, haciendose: false, ultimaLeve: false,
     cambio: -Infinity, ultima: -Infinity, fallos: 0,
     /** Qué ha cambiado y cuándo, desde la última que se enseña (null: no se sabe, o todo) */
-    cambiado: new Map([[null, 0]]), deCuando: -Infinity,
+    cambiado: new Map([[null, 0]]), deCuando: -Infinity, leido: null,
     /** Lo mismo, de lo que se mueve solo, y cuándo fue lo último */
     leves: new Map(), cambioLeve: -Infinity,
     /** Cuándo se le puso el último trozo */
@@ -267,12 +269,14 @@ export function crearInstantaneas({
     const pasos = [];
     try {
       for (const trozo of lista) {
+        // Se copia en el acto: lo leído es del mismo momento
+        const leido = leer(id);
         const f = await foto.fotografiarTrozo(panel(id), escala, trozo, { limpiar: limpiarClon, esperar: trozos.esperar });
         await trozos.esperar();
         // La entera de ahora es otra, o ya no hay dónde ponerlo
         if (!activo() || !enSitio(id) || e.deCuando !== deCuando || trozos.cuando(id, e) === null) return;
         const t = performance.now();
-        trozos.poner(id, f);
+        trozos.poner(id, { ...f, trozo, leido });
         pasos.push(...f.pasos, performance.now() - t);
         f.lienzo.width = 0;
       }
@@ -325,6 +329,7 @@ export function crearInstantaneas({
         e.ultima = ahora;
         e.haciendose = true;
         try {
+          const leido = leer(id);
           const nueva = await foto.fotografiar(panel(id), escala, { limpiar: limpiarClon, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
           if (e.parcheado > ahora) {
             // Mientras se hacía se le ha puesto un trozo a la de antes: esta ya es más vieja
@@ -333,6 +338,7 @@ export function crearInstantaneas({
           } else {
             e.imagen = nueva;
             e.deCuando = ahora;
+            e.leido = leido;
           }
           e.fallos = 0;
         } catch (err) {

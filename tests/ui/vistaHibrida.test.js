@@ -64,6 +64,7 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
     mosaicos: new Set(),
     subir(id, fuente, { mosaico } = {}) { if (mosaico) this.mosaicos.add(id); mio.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); if (fuente.width) tamanos.set(id, [fuente.width, fuente.height]); return true; },
     subirTrozo(id, fuente, x, y) { mio.push(`poner ${id} ${Math.round(x)},${Math.round(y)}`); return true; },
+    ponerMandos(valores) { mio.push('mandos'); this.mandos = valores; },
     borrar: (id) => texturas.delete(id),
     /** La tarjeta, ocupada hasta que la prueba diga */
     ocupada: false,
@@ -981,6 +982,106 @@ describe('Vista híbrida', () => {
     assert.equal(estadoMueble.getPuntoDeVista(), null);
     pintor.recuperar();
     await quieta();
+  });
+
+  describe('los mandos del panel 7 en relieve (ui/pintorRelieve.js)', () => {
+    const salida = () => document.getElementById('panel-output');
+    const deslizar = (valor) => {
+      const s = salida().querySelector('input');
+      s.value = valor;
+      salida().querySelector('.mando').setAttribute('data-valor', valor);
+    };
+    const sitio = (valor) => Math.round((697.2 - 113.5 * valor / 10) * 100) / 100;
+    const enTextura = () => Math.round(pintor.mandos.asa[0].y * 100) / 100;
+    const relieve = () => pintados.at(-1).piezas.filter(p => p.relieve).map(p => [p.id, p.relieve]);
+    const ponerDeslizador = () => salida().insertAdjacentHTML('beforeend', '<input class="output-channel__slider" type="range" min="0" max="10" value="0">');
+
+    it('en perspectiva salen; según se aplana, menos; plano, o con el panel en su ventana, no', async () => {
+      assert.deepEqual(relieve(), [['panel-output', 1]]);
+      estadoMueble.setAplanado(0.75);
+      hibrida.pintada({ ...lejos, x: 1 });
+      assert.deepEqual(relieve(), [['panel-output', 0.25]]);
+      estadoMueble.setAplanado(1);
+      hibrida.pintada({ ...lejos, x: 2 });
+      assert.deepEqual(relieve(), []);
+      estadoMueble.setAplanado(0);
+      document.body.appendChild(salida());
+      hibrida.pintada(lejos);
+      assert.deepEqual(relieve(), []);
+    });
+
+    it('la forma se sube con su textura, y es la de cuando se hizo la foto', async () => {
+      hibrida.destruir();
+      montar({ lento: 60 });
+      ponerDeslizador();
+      hibrida.pintada(lejos);
+      await quieta();
+      const antes = gordo.length;
+      deslizar(4);
+      await hasta(() => gordo.slice(antes).includes('foto panel-output'), 'la foto');
+      // Se mueve con la foto a medio hacer: en ella no sale
+      deslizar(8);
+      await hasta(() => gordo.slice(antes).includes('mandos'), 'la textura');
+      assert.deepEqual(gordo.slice(antes), ['foto panel-output', 'textura panel-output', 'mandos']);
+      assert.equal(enTextura(), sitio(4));
+      await quieta();
+      assert.equal(enTextura(), sitio(8));
+    });
+
+    it('un mando movido y, en el acto, un zoom que inclina el pupitre: vivo mientras está plano; luego, su textura', async () => {
+      estadoMueble.setAplanado(1);
+      const v = cercaDe('panel-output');
+      await mover(v);
+      await quieta();
+      salida().querySelector('.mando').setAttribute('data-valor', '9');
+      await espera(0);
+      hibrida.pintada({ ...v, s: v.s * 0.9 });
+      assert.deepEqual(vivos(), ['panel-output']);
+      estadoMueble.empezarTransicionAplanado(0, { duracion: 300, inicio: 0 });
+      estadoMueble.avanzarAplanado(0.9);
+      hibrida.pintada({ ...v, s: v.s * 0.8 });
+      assert.deepEqual(vivos(), [], 'taparía el relieve');
+      assert.equal(relieve().length, 1);
+      const antes = gordo.length;
+      estadoMueble.setAplanado(0);
+      hibrida.pintada(lejos);
+      await quieta();
+      assert.deepEqual(vivos(), []);
+      assert.deepEqual(gordo.slice(antes).filter(x => x !== 'mandos'), ['foto panel-output', 'textura panel-output'], 'y en cuanto hay calma, al día');
+    });
+
+    it('sin textura no hay relieve, y se ve vivo aunque esté inclinado', async () => {
+      pintor.texturas.delete('panel-output');
+      hibrida.pintada({ ...lejos, x: 5 });
+      assert.deepEqual([vivos(), relieve()], [['panel-output'], []]);
+    });
+
+    it('con un trozo de la textura, solo los mandos de ese trozo', async () => {
+      hibrida.destruir();
+      montar({ trozo: async () => {} });
+      ponerDeslizador();
+      const medir = (el, x, y, w, h) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }); };
+      for (const k of ['offsetWidth', 'offsetHeight']) Object.defineProperty(salida(), k, { value: 760, configurable: true });
+      medir(salida(), 0, 0, 760, 760);
+      const mando = salida().querySelector('.mando');
+      medir(mando, 60, 580, 40, 160);
+      hibrida.pintada(lejos);
+      estadoMueble.setAplanado(1);
+      await mover(cercaDe('panel-output'));
+      await quieta();
+      assert.equal(enTextura(), sitio(0));
+      deslizar(6);
+      await espera(0);
+      await quieta();
+      assert.deepEqual(gordo.slice(-2), ['poner panel-output 108,1148', 'mandos']);
+      assert.equal(enTextura(), sitio(6));
+      // El trozo de otra cosa no trae el deslizador, que se ha movido sin que salga en él
+      medir(mando, 400, 100, 40, 40);
+      deslizar(9);
+      await espera(0);
+      await quieta();
+      assert.equal(enTextura(), sitio(6));
+    });
   });
 
   it('sin el contexto WebGL, todo vivo como antes; al recuperarlo, texturas nuevas', async () => {

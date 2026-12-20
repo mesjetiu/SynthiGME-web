@@ -19,6 +19,32 @@ const cerca = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
 const vista = { s: 0.37, x: -120, y: 45, w: 764, h: 268 };
 const enMueble = (p) => ({ x: (p.x - vista.x) / vista.s, y: (p.y - vista.y) / vista.s });
 
+describe('Escena del mueble: los mandos del panel 7 sobresalen', () => {
+  const conRelieve = (o) => escenaMueble(calcularMueble({ inclinacion: 67 * (1 - (o?.aplanado || 0)) }), o).piezas.filter(p => p.relieve);
+
+  it('solo los de ese panel, y lo que quede de perspectiva; plano, o con él en su ventana, nada', () => {
+    assert.deepEqual(conRelieve().map(p => [p.id, p.relieve]), [['panel-output', 1]]);
+    assert.deepEqual(conRelieve({ aplanado: 0.75 }).map(p => p.relieve), [0.25]);
+    assert.deepEqual(conRelieve({ aplanado: 1 }), []);
+    assert.deepEqual(conRelieve({ hay: (id) => id !== 'panel-output' }), []);
+  });
+
+  it('lo que sobresale cae donde lo pondría la perspectiva de la hoja de estilos', () => {
+    // perspective(P) rotateX(a) translateZ(alto), alrededor del origen
+    const g = calcularMueble({ inclinacion: 40 });
+    const escena = escenaMueble(g);
+    const a = (40 * Math.PI) / 180;
+    const P = g.perspectiva;
+    const { x, y } = g.huecos['panel-output'];
+    for (const alto of [0, 14, 38]) {
+      const ry = y + 200 - g.origen.y;
+      const k = P / (P - (ry * Math.sin(a) + alto * Math.cos(a)));
+      const donde = enMueble(enVentana(escena, 'pupitre', x + 100, y + 200, vista, alto));
+      assert.ok(cerca(donde.x, g.origen.x + (x + 100 - g.origen.x) * k) && cerca(donde.y, g.origen.y + (ry * Math.cos(a) - alto * Math.sin(a)) * k), `${alto} px: ${JSON.stringify(donde)}`);
+    }
+  });
+});
+
 describe('Escena del mueble: cada cosa en su sitio', () => {
   // Desde el centro, y desde los dos lados
   for (const [grados, mira] of [[0, null], [15, null], [40, null], [60, null], [40, 900], [40, 3100]]) {

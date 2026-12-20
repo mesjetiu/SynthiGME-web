@@ -10,7 +10,14 @@
  *   Aplanar es cambiar unos números.
  * - Cada textura lleva sus reducciones (mipmaps): alejada no baila.
  * - Mover y ampliar no toca ninguna textura.
+ * - Los mandos del panel 7 sobresalen en perspectiva: encima de su rectángulo, ui/pintorRelieve.js.
  */
+
+import { crearPintorRelieve } from './pintorRelieve.js';
+import { crearPrograma } from '../utils/programaWebGL.js';
+import { createLogger } from '../utils/logger.js';
+
+const log = createLogger('PintorMueble');
 
 const VERTICES = `
 attribute vec2 aEsquina;
@@ -48,16 +55,6 @@ const UNIFORMES = ['uCaja', 'uOrigen', 'uPlano', 'uVista', 'uTam', 'uTrozo', 'uT
 const ENTERA = { x: 0, y: 0, w: 1, h: 1 };
 const potenciaDeDos = (n) => (n & (n - 1)) === 0;
 
-function compilar(gl, tipo, fuente) {
-  const s = gl.createShader(tipo);
-  gl.shaderSource(s, fuente);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) {
-    throw new Error(gl.getShaderInfoLog(s) || 'el sombreador no compila');
-  }
-  return s;
-}
-
 /**
  * @param {HTMLCanvasElement} lienzo
  * @param {Object} [o]
@@ -85,22 +82,22 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
   let tarjeta = '';
   /** Por pieza: la textura, lo que mide y si lleva reducciones. */
   const texturas = new Map();
+  let relieve = null;
+  /** Deja puesto lo de los rectángulos: su programa y sus cuatro esquinas. */
+  let ponerRectangulos = () => {};
 
   function preparar() {
-    const programa = gl.createProgram();
-    gl.attachShader(programa, compilar(gl, gl.VERTEX_SHADER, VERTICES));
-    gl.attachShader(programa, compilar(gl, gl.FRAGMENT_SHADER, FRAGMENTOS));
-    gl.bindAttribLocation(programa, 0, 'aEsquina');
-    gl.linkProgram(programa);
-    if (!gl.getProgramParameter(programa, gl.LINK_STATUS) && !gl.isContextLost()) {
-      throw new Error(gl.getProgramInfoLog(programa) || 'el programa no enlaza');
-    }
-    gl.useProgram(programa);
-    u = Object.fromEntries(UNIFORMES.map(n => [n, gl.getUniformLocation(programa, n)]));
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    const { programa, uniformes } = crearPrograma(gl, { vertices: VERTICES, fragmentos: FRAGMENTOS, atributos: ['aEsquina'], uniformes: UNIFORMES });
+    u = uniformes;
+    const esquinas = gl.createBuffer();
+    ponerRectangulos = () => {
+      gl.useProgram(programa);
+      gl.bindBuffer(gl.ARRAY_BUFFER, esquinas);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    };
+    ponerRectangulos();
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // color ya multiplicado por su alfa
@@ -116,6 +113,14 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       const d = gl.getExtension('WEBGL_debug_renderer_info');
       if (d) tarjeta = String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(([^)]*)\).*$/, '$1').slice(0, 48);
     } catch { /* no lo dice */ }
+    try {
+      relieve = crearPintorRelieve(gl);
+    } catch (err) {
+      // Sin él, los mandos se ven planos, como el resto del panel
+      relieve = null;
+      log.error(`Los mandos del panel 7, sin relieve: ${err?.message || err}`);
+    }
+    ponerRectangulos();
   }
   preparar();
 
@@ -203,6 +208,13 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       if (de.conReducciones) gl.generateMipmap(gl.TEXTURE_2D);
       return true;
     },
+    /**
+     * Cómo están los mandos en relieve: con cada textura nueva de su panel, y leídos cuando se
+     * fotografió (utils/relievePanel7.leerMandos). Rehace sus triángulos, si algo se ha movido.
+     */
+    ponerMandos(valores) {
+      if (!perdido) relieve?.poner(valores);
+    },
     borrar(id) {
       const de = texturas.get(id);
       if (!de) return;
@@ -245,6 +257,10 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
         gl.uniform2f(u.uLuzAlfa, p.luz, p.alfa);
         gl.bindTexture(gl.TEXTURE_2D, de.t);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (p.relieve && relieve) {
+          relieve.pintar(escena, vista, p);
+          ponerRectangulos();
+        }
       }
     },
     destruir() {

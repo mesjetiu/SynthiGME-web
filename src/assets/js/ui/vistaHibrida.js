@@ -42,6 +42,10 @@
  * es un número por fotograma. Lo que en ese momento siga vivo en HTML lleva la misma postura, en el
  * mismo fotograma (`alPintar`); las cajas que reciben los toques, al parar.
  *
+ * En perspectiva, los mandos del panel 7 sobresalen (ui/pintorRelieve.js). Solo los hay en el lienzo:
+ * en cuanto el pupitre deja de estar plano, ese panel va en su textura y no vivo, que los taparía. La
+ * forma se lee al fotografiarlo y se sube con la textura: las dos enseñan el mismo momento.
+ *
  * Sin WebGL, o mientras esté perdido, `activa()` es false y ui/muebleView.js
  * sigue con los lienzos 2D de antes.
  */
@@ -49,6 +53,7 @@
 import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble, setPuntoDeVista } from '../utils/muebleState.js';
 import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, SALA, MOSAICOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
+import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo } from '../utils/relievePanel7.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { crearPintorMueble } from './pintorMueble.js';
 import { getCabecerasFijas, franjasEnTextura } from './cabecerasMatriz.js';
@@ -233,9 +238,10 @@ export function iniciarVistaHibrida({
         await new Promise(r => setTimeout(r, falta));
       }
     },
-    poner: (id, { lienzo: trozo, x, y }) => {
+    poner: (id, { lienzo: foto, x, y, trozo, leido }) => {
       if (oyentes.trozo.size) loDeAntes ??= pintor.marcar();
-      pintor.subirTrozo(id, trozo, x, y);
+      pintor.subirTrozo(id, foto, x, y);
+      if (id === PANEL_EN_RELIEVE) ponerMandos(mandosConTrozo(mandos, leido, trozo));
     },
     puesto: (id, cuentas) => {
       pintar();
@@ -261,6 +267,7 @@ export function iniciarVistaHibrida({
   const inst = crearInstantaneas({
     ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo, doc,
     paraTextura: true, esLeve: esCambioLeve, trozos,
+    leer: (id) => (id === PANEL_EN_RELIEVE ? leerMandos(panel(id)) : null),
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
     alCambiar: (id, leve) => {
       if (leve) return;
@@ -284,7 +291,7 @@ export function iniciarVistaHibrida({
         if (e.imagen) {
           if (e.imagen.enTarjeta) continue;
           porSubir.set(id, e.imagen);
-          tomadas.set(id, e.deCuando);
+          tomadas.set(id, { deCuando: e.deCuando, leido: e.leido });
           e.imagen = { enTarjeta: true };
           hay = true;
         } else if (pintor.tiene(id) || porSubir.has(id)) {
@@ -307,15 +314,23 @@ export function iniciarVistaHibrida({
     }
   });
   let sitioAntes = '';
-  /** De cuándo es cada instantánea que espera a subir. */
+  /** De cada instantánea que espera a subir: de cuándo es, y lo que se leyó del panel entonces. */
   const tomadas = new Map();
+  /** Cómo están los mandos en relieve en la textura de su panel. */
+  let mandos = null;
+  function ponerMandos(valores) {
+    mandos = valores;
+    pintor.ponerMandos(valores);
+  }
 
   /** Las instantáneas nuevas, a la tarjeta. Solo en reposo. */
   function subir() {
     for (const [id, lienzoPanel] of porSubir) {
       try {
         pintor.subir(id, lienzoPanel);
-        inst.yaSeEnsena(id, tomadas.get(id));
+        const { deCuando, leido } = tomadas.get(id);
+        if (id === PANEL_EN_RELIEVE) ponerMandos(leido);
+        inst.yaSeEnsena(id, deCuando);
       } catch (err) {
         // Sin textura se ve vivo: no se rompe nada, pero se dice
         pintor.borrar(id);
@@ -335,6 +350,11 @@ export function iniciarVistaHibrida({
     // La que se está haciendo o esperando a subir: si es solo por lo leve, la de la tarjeta vale
     return e.ultimaLeve || (!e.haciendose && !!e.imagen?.enTarjeta && !porSubir.has(id));
   };
+
+  /** ¿Enseña ahora este panel sus mandos en relieve? Entonces no puede ir vivo encima. */
+  const enRelieve = (id) => id === PANEL_EN_RELIEVE && !isMueblePlano() && pintor.tiene(id);
+  /** Los que siguen vivos aunque no se miren de cerca: sin textura, o con ella vieja y ya vivos. */
+  const sigueVivo = (id) => !pintor.tiene(id) || (vivos.has(id) && !alDia(id) && !enRelieve(id));
 
   function pintar() {
     if (!vista || !activa()) return;
@@ -418,8 +438,7 @@ export function iniciarVistaHibrida({
   function tocanVivos() {
     const enSitio = PANELES.filter(inst.enSitio);
     const cerca = deCerca() ? panelesALaVista(geometriaVista().g, vista, enSitio) : [];
-    // Los que no tienen textura, o la tienen vieja y ya estaban vivos
-    const resto = enSitio.filter(id => !cerca.includes(id) && (!pintor.tiene(id) || (vivos.has(id) && !alDia(id))));
+    const resto = enSitio.filter(id => !cerca.includes(id) && sigueVivo(id));
     return [...cerca, ...resto];
   }
 
@@ -579,7 +598,7 @@ export function iniciarVistaHibrida({
     // Lo vivo, fuera: se queda solo lo que no tiene su textura al día
     for (const id of PANELES) {
       if (!inst.enSitio(id)) continue;
-      const seQueda = !pintor.tiene(id) || (vivos.has(id) && !alDia(id));
+      const seQueda = sigueVivo(id);
       if (soloDesplaza && !seQueda && (vivos.has(id) || enPausa.has(id))) pausar(id);
       else poner(id, seQueda);
     }
@@ -724,6 +743,8 @@ export function iniciarVistaHibrida({
           for (const id of [...enPausa]) poner(id, false);
           aligerarLoVivo();
         }
+        // Deja de estar plano con su panel aún vivo (un mando recién tocado): a su textura
+        if (vivos.has(PANEL_EN_RELIEVE) && enRelieve(PANEL_EN_RELIEVE)) poner(PANEL_EN_RELIEVE, false);
         aplanadoAntes = getAplanado();
         avisar('cambio');
         esperarReposo();

@@ -117,3 +117,105 @@ describe('Pintor del mueble: lo que le pregunta a la tarjeta', () => {
     assert.throws(() => pintor.subirTrozo('panel-3', foto, 1500, 0), /no cabe/);
   });
 });
+
+describe('Pintor del mueble: los mandos en relieve', () => {
+  const vista = { s: 1, x: 0, y: 0, w: 764, h: 324, dpr: 1 };
+  const pieza = { id: 'panel-output', plano: 'pupitre', x: 0, y: 0, w: 760, h: 760, luz: 1, alfa: 1 };
+  const escena = (relieve) => ({ origen: { x: 0, y: 0 }, planos, alzado: [0.8, 0.0001], piezas: [{ ...pieza, relieve }, { ...pieza, id: 'reposabrazos', plano: 'frente' }] });
+
+  /** Con números en los programas y búferes, los dibujos con lo que había puesto, y el contexto que se puede perder. */
+  function montar({ falla = false } = {}) {
+    const lienzo = lienzoFalso();
+    const base = lienzo.getContext();
+    const oyentes = {};
+    const dibujos = [];
+    const subidos = [];
+    const uniformes = {};
+    let n = 0;
+    let programa = null;
+    let bufer = null;
+    let desde = null;
+    const suyas = {
+      createProgram: () => ({ programa: ++n }), createBuffer: () => ({ bufer: ++n }),
+      useProgram: (p) => { programa = p; }, bindBuffer: (_, b) => { bufer = b; },
+      vertexAttribPointer: (i) => { if (i === 0) desde = bufer; },
+      bufferData: (_, datos) => { subidos.push(datos.length); },
+      getUniformLocation: (_, nombre) => nombre, uniform2f: (u, ...v) => { uniformes[u] = v; },
+      drawArrays: (modo, _, cuantos) => { dibujos.push({ modo, cuantos, programa, desde }); },
+      getShaderParameter: () => !(falla && n > 2), getShaderInfoLog: () => 'no compila'
+    };
+    lienzo.getContext = () => new Proxy(base, { get: (t, k) => suyas[k] || t[k] });
+    lienzo.addEventListener = (que, f) => { oyentes[que] = f; };
+    const pintor = crearPintorMueble(lienzo);
+    const subir = () => { for (const id of ['panel-output', 'reposabrazos']) pintor.subir(id, { width: 1520, height: 1520 }); };
+    subir();
+    return { pintor, dibujos, subidos, uniformes, subir, lanzar: (que) => oyentes[que]({ preventDefault() {} }) };
+  }
+  const modos = (d) => d.map(x => x.modo);
+
+  it('van justo encima de su panel, y lo siguiente sale como siempre', () => {
+    const { pintor, dibujos } = montar();
+    pintor.ponerMandos({});
+    pintor.pintar(escena(1), vista);
+    assert.deepEqual(modos(dibujos), ['TRIANGLE_STRIP', 'TRIANGLES', 'TRIANGLE_STRIP']);
+    assert.equal(dibujos[1].cuantos, 5802 * 3);
+    assert.notEqual(dibujos[1].programa, dibujos[0].programa);
+    assert.deepEqual([dibujos[2].programa, dibujos[2].desde], [dibujos[0].programa, dibujos[0].desde]);
+  });
+
+  it('plano, o sin saber aún cómo están, no se pintan', () => {
+    const { pintor, dibujos } = montar();
+    pintor.pintar(escena(1), vista);
+    pintor.ponerMandos({});
+    pintor.pintar(escena(0), vista);
+    assert.deepEqual(modos(dibujos), Array(4).fill('TRIANGLE_STRIP'));
+  });
+
+  it('al aplanarse, la altura y todo lo que no está en el dibujo se van a 0 a la vez: no hay salto', () => {
+    const { pintor, uniformes } = montar();
+    pintor.ponerMandos({});
+    const con = (r) => { pintor.pintar(escena(r), vista); return [...uniformes.uAlzado, ...uniformes.uQueda]; };
+    assert.deepEqual(con(1), [0.8, 0.0001, 1, 1]);
+    for (const v of con(1e-4)) assert.ok(v < 1e-3, `${v}`);
+  });
+
+  it('los triángulos se rehacen si algo se ha movido, y no si solo ha cambiado la imagen', () => {
+    const { pintor, subidos } = montar();
+    const antes = subidos.length;
+    pintor.ponerMandos({ asa: [{ y: 600 }] });
+    pintor.ponerMandos({ asa: [{ y: 600 }] });
+    assert.equal(subidos.length, antes + 1);
+    pintor.ponerMandos({ asa: [{ y: 610 }] });
+    assert.equal(subidos.length, antes + 2);
+  });
+
+  it('si se pierde el contexto, al volver esperan a la textura nueva y vuelven a salir, aunque nada se haya movido', () => {
+    const { pintor, dibujos, subir, lanzar } = montar();
+    pintor.ponerMandos({});
+    lanzar('webglcontextlost');
+    pintor.ponerMandos({});
+    lanzar('webglcontextrestored');
+    subir();
+    pintor.pintar(escena(1), vista);
+    assert.deepEqual(modos(dibujos), ['TRIANGLE_STRIP', 'TRIANGLE_STRIP']);
+    dibujos.length = 0;
+    pintor.ponerMandos({});
+    pintor.pintar(escena(1), vista);
+    assert.deepEqual(modos(dibujos), ['TRIANGLE_STRIP', 'TRIANGLES', 'TRIANGLE_STRIP']);
+  });
+
+  it('si su sombreador no compila, lo dice y lo demás se pinta igual', () => {
+    const dicho = [];
+    const error = console.error;
+    console.error = (...a) => dicho.push(a.join(' '));
+    try {
+      const { pintor, dibujos } = montar({ falla: true });
+      pintor.ponerMandos({});
+      pintor.pintar(escena(1), vista);
+      assert.deepEqual(modos(dibujos), ['TRIANGLE_STRIP', 'TRIANGLE_STRIP']);
+    } finally {
+      console.error = error;
+    }
+    assert.match(dicho.join(), /sin relieve.*no compila/);
+  });
+});

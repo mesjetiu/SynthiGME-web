@@ -5,6 +5,7 @@
  * la hoja de estilos del mueble (utils/muebleGeometry.js).
  */
 
+import { PANEL_EN_RELIEVE } from './relievePanel7.js';
 import { PANELES_ARMARIO, PANELES_PUPITRE, cajaColgada, cajaProyectada, cajasDeLaSala, cajasDeLosGenelec, filaDelSuelo } from './muebleGeometry.js';
 
 export const PANELES = [...PANELES_ARMARIO, ...PANELES_PUPITRE];
@@ -108,17 +109,18 @@ function piezasDeLaSala(g, tapa) {
  * @param {number} o.aplanado 0 = perspectiva, 1 = plano: cuánto tapa el armario plano al hundido
  * @param {number} o.velo el del armario (muebleGeometry.veloDeLuz), de 0 a 1
  * @param {(id: string) => boolean} o.hay si esa pieza tiene textura
- * @returns {{origen:{x:number,y:number}, planos:Record<'frente'|'pupitre'|'suelo', number[]>,
- *   piezas:Array<{id:string, plano:string, x:number, y:number, w:number, h:number, luz:number, alfa:number, trozo?:Object}>}}
+ * @returns {{origen:{x:number,y:number}, planos:Record<'frente'|'pupitre'|'suelo', number[]>, alzado:number[],
+ *   piezas:Array<{id:string, plano:string, x:number, y:number, w:number, h:number, luz:number, alfa:number, trozo?:Object, relieve?:number}>}}
  *   `planos`: los cuatro números de cada uno (enVentana); `trozo`, el de su textura, de 0 a 1 (en un
- *   mosaico, en veces su lado)
+ *   mosaico, en veces su lado). `alzado`: lo que sube y lo que se acerca lo que sobresale del pupitre,
+ *   por px; `relieve`, cuánto sobresalen los mandos de ese panel (1 = lo que miden, 0 = plano)
  */
 export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true } = {}) {
   const a = (g.inclinacion * Math.PI) / 180;
   const luz = 1 - velo;
   const piezas = [];
-  const poner = (id, r, { plano = 'frente', luz: l = 1, alfa = 1, trozo } = {}) => {
-    if (alfa > 0 && hay(id)) piezas.push({ id, plano, x: r.x, y: r.y, w: r.ancho, h: r.alto, luz: l, alfa, ...(trozo && { trozo }) });
+  const poner = (id, r, { plano = 'frente', luz: l = 1, alfa = 1, trozo, relieve } = {}) => {
+    if (alfa > 0 && hay(id)) piezas.push({ id, plano, x: r.x, y: r.y, w: r.ancho, h: r.alto, luz: l, alfa, ...(trozo && { trozo }), ...(relieve && { relieve }) });
   };
   // La sala, debajo de todo, y solo lo que asoma por detrás del mueble
   for (const p of piezasDeLaSala(g, hay('pie') && hay('armario') && hay('armario-plano'))) poner(p.id, p, p);
@@ -128,7 +130,7 @@ export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true } = {
   poner('armario-plano', g.piezas.armario, { luz, alfa: aplanado });
   for (const id of PANELES_ARMARIO) poner(id, g.huecos[id], { luz });
   poner('pupitre', g.piezas.pupitre, { plano: 'pupitre' });
-  for (const id of PANELES_PUPITRE) poner(id, g.huecos[id], { plano: 'pupitre' });
+  for (const id of PANELES_PUPITRE) poner(id, g.huecos[id], { plano: 'pupitre', relieve: id === PANEL_EN_RELIEVE ? 1 - aplanado : 0 });
   // El reposabrazos cuelga del borde de delante: solo se agranda (transformReposabrazosPlano)
   poner('reposabrazos', cajaColgada(g, 'reposabrazos'));
   return {
@@ -138,6 +140,7 @@ export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true } = {
       pupitre: [0, Math.cos(a), 1, Math.sin(a) / g.perspectiva],
       suelo: [g.suelo, 0, cajasDeLaSala(g).w, 1 / g.perspectiva]
     },
+    alzado: [Math.sin(a), Math.cos(a) / g.perspectiva],
     piezas
   };
 }
@@ -150,14 +153,15 @@ export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true } = {
  * Un plano son cuatro números: la fila que está a `v` por debajo del origen cae a la altura
  * `y0 + v·cos`, y se divide por `w0 − v·senP`. De frente, tal cual; el pupitre, inclinado; el
  * suelo, siempre a la misma altura y cada vez más cerca.
+ * Con `alto`, un punto que sobresale eso del pupitre (ui/pintorRelieve.js): sube y se acerca.
  */
-export function enVentana(escena, plano, x, y, vista) {
+export function enVentana(escena, plano, x, y, vista, alto = 0) {
   const [y0, cos, w0, senP] = escena.planos[plano];
   const rx = x - escena.origen.x;
   const ry = y - escena.origen.y;
-  const w = w0 - ry * senP;
+  const w = w0 - ry * senP - alto * escena.alzado[1];
   const mx = rx + escena.origen.x * w;
-  const my = y0 + ry * cos + escena.origen.y * w;
+  const my = y0 + ry * cos - alto * escena.alzado[0] + escena.origen.y * w;
   return {
     x: (vista.x * w + vista.s * mx) / w,
     y: (vista.y * w + vista.s * my) / w

@@ -146,8 +146,8 @@ class KeyboardProcessor extends AudioWorkletProcessor {
       if (this._retriggerCounter <= 0) {
         this._retriggerActive = false;
         this._retriggerCounter = 0;
-        // Restore gate ON after gap
-        this._outGate = this._computeGateVoltage(true);
+        // Vuelve el gate, salvo que se haya soltado todo durante el hueco
+        this._outGate = this._computeGateVoltage(this._gateOn);
       }
       return true;
     }
@@ -176,6 +176,9 @@ class KeyboardProcessor extends AudioWorkletProcessor {
         break;
       case 'noteOff':
         this._handleNoteOff(data.note);
+        break;
+      case 'setMemoria':
+        this._ponerMemoria(data);
         break;
       case 'setPitchSpread':
         this._pitchSpread = data.value;
@@ -276,6 +279,22 @@ class KeyboardProcessor extends AudioWorkletProcessor {
         }
       }
     }
+  }
+
+  /**
+   * Pone las teclas y la nota retenida tal como las lleva modules/keyboard.js:
+   * al crear los nodos, o porque la retenida la ha fijado otro aparato.
+   * No ataca: el gate solo queda como corresponda a las teclas.
+   * @param {{ teclas: number[], nota: number|null, velocidad: number }} memoria
+   */
+  _ponerMemoria({ teclas, nota, velocidad }) {
+    this._keysPressed = new Set(teclas);
+    this._currentPitch = nota;
+    this._currentVelocity = velocidad;
+    this._gateOn = this._keysPressed.size > 0;
+    this._recalcPitch();
+    this._recalcVelocity();
+    this._recalcGate();
   }
 
   // ─── Cálculos de voltaje ────────────────────────────────────────────────

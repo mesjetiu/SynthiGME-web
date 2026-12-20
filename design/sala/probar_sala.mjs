@@ -1,0 +1,208 @@
+/**
+ * La sala con navegadores de verdad y conexión WebRTC real, sin nadie de fuera:
+ * el relé es local.
+ *
+ *   npm run build:web (o build.mjs --outdir=…)
+ *   node design/sala/probar_sala.mjs <carpeta compilada> [chromium|firefox|mixto]
+ *   … aislado   sin camino directo entre los dos: ha de decirlo en pantalla
+ *   … publico   con los relés públicos de Trystero, como en la web
+ */
+import assert from 'node:assert/strict';
+import { chromium, firefox } from 'playwright';
+import { servir } from './rele_local.mjs';
+
+const [carpeta = 'docs', cual = 'chromium'] = process.argv.slice(2);
+const srv = await servir(carpeta);
+const motor = { chromium, firefox };
+const abiertos = new Map();
+const navegador = async (n) => {
+  if (!abiertos.has(n)) abiertos.set(n, await motor[n].launch({ firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 }, args: n === 'chromium' ? ['--autoplay-policy=no-user-gesture-required', ...(cual === 'aislado' ? ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'] : [])] : [] }));
+  return abiertos.get(n);
+};
+let fallos = 0;
+const paso = async (texto, fn) => {
+  try { const r = await fn(); console.log('✔', texto, r ?? ''); } catch (e) { fallos++; console.log('✖', texto, '\n   ', e.message.split('\n').slice(0, 6).join('\n    ')); }
+};
+
+async function aparato(nombre, n) {
+  const ctx = await (await navegador(n)).newContext({ viewport: { width: 1100, height: 750 }, locale: 'es-ES' });
+  await ctx.addInitScript((rele) => {
+    localStorage.setItem('synthigme-language', 'es');
+    if (rele) localStorage.setItem('synthigme-sala-reles', rele);
+    localStorage.setItem('synthigme-ask-before-restore', 'false');
+  }, cual === 'publico' ? null : srv.rele);
+  const page = await ctx.newPage();
+  const p = { nombre, ctx, page, pedidos: [], errores: [], sockets: [] };
+  page.on('request', r => p.pedidos.push(r.url()));
+  page.on('websocket', w => p.sockets.push(w.url()));
+  page.on('pageerror', e => p.errores.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') p.errores.push(m.text()); });
+  await page.goto(srv.web);
+  await page.waitForFunction(() => window._synthApp?.largeMatrixControl?.pinesPuestos && document.getElementById('btnSala'));
+  await page.waitForTimeout(2500);
+  p.osc = (o, k) => page.evaluate(([o, k]) => window._synthApp._oscillatorUIs[`panel3-osc-${o}`].knobs[k].getValue(), [o, k]);
+  p.girar = (o, k, v) => page.evaluate(([o, k, v]) => window._synthApp._oscillatorUIs[`panel3-osc-${o}`].knobs[k].setValue(v), [o, k, v]);
+  p.pin = (m, r, c) => page.evaluate(([m, r, c]) => window._synthApp[m].getPinElement(r, c)?.click(), [m, r, c]);
+  p.pines = (m) => page.evaluate((m) => JSON.stringify(window._synthApp[m].pinesPuestos().sort()), m);
+  p.rango = (o) => page.evaluate((o) => window._synthApp._oscillatorUIs[`panel3-osc-${o}`].rangeState, o);
+  p.entrar = async (sala) => {
+    await page.evaluate(() => document.dispatchEvent(new CustomEvent('sala:abrir')));
+    await page.fill('.sala-dialog input[name=sala]', sala);
+    await page.fill('.sala-dialog input[name=aparato]', nombre);
+    await page.evaluate(() => document.querySelector('.sala-dialog button[type=submit]').click());
+  };
+  p.cuantos = (n, ms = 20000) => page.waitForFunction((n) => document.querySelector('.quickbar-sala-cuenta').textContent === String(n), n, { timeout: ms });
+  return p;
+}
+const hasta = async (fn, ms = 4000) => {
+  const t0 = Date.now(); let e;
+  while (Date.now() - t0 < ms) { try { await fn(); return Date.now() - t0; } catch (x) { e = x; await new Promise(r => setTimeout(r, 20)); } }
+  throw e;
+};
+
+const [n1, n2] = { chromium: ['chromium', 'chromium'], firefox: ['firefox', 'firefox'], mixto: ['chromium', 'firefox'] }[cual] ?? ['chromium', 'chromium'];
+const a = await aparato('Uno', n1);
+const b = await aparato('Dos', n2);
+
+await paso('sin entrar en una sala no se carga la librería ni se contacta con nadie', () => {
+  for (const p of [a, b]) {
+    assert.deepEqual(p.pedidos.filter(u => !u.startsWith(srv.web) && !/^(data|blob):/.test(u)), []);
+    assert.deepEqual(p.pedidos.filter(u => u.includes('transporteWebrtc')), []);
+    assert.deepEqual(p.sockets, []);
+  }
+});
+
+await a.girar(1, 6, 3.21);
+await a.pin('largeMatrixAudio', 3, 4);
+await b.pin('largeMatrixAudio', 10, 10);
+const azar = cual === 'publico' ? Math.random().toString(36).slice(2, 10) : 'prueba';
+await a.entrar(`Sala de  ${azar}`);
+await b.entrar(`sala-de-${azar} `);
+if (cual === 'aislado') {
+  await paso('sin camino directo, se dice en pantalla', async () => {
+    const t = Date.now();
+    const texto = (p) => p.page.evaluate(() => document.querySelector('.sala-dialog__aviso').textContent);
+    await hasta(async () => assert.match(await texto(a) + await texto(b), /no se ha podido conectar directamente/), 60000);
+    return `a los ${Math.round((Date.now() - t) / 1000)} s: «${await texto(a)}» / «${await texto(b)}»`;
+  });
+  for (const n of abiertos.values()) await n.close();
+  srv.cerrar();
+  process.exit(fallos ? 1 : 0);
+}
+await paso('se encuentran', async () => { const t = Date.now(); await a.cuantos(2); await b.cuantos(2); return `${Date.now() - t} ms`; });
+await paso('quien entra recibe el estado, y pierde su pin', () => hasta(async () => {
+  assert.equal(await b.osc(1, 6), 3.21);
+  assert.equal(await b.pines('largeMatrixAudio'), await a.pines('largeMatrixAudio'));
+  assert.notEqual(await a.pines('largeMatrixAudio'), '[]');
+}));
+await paso('un giro de a llega a b', async () => {
+  await a.girar(5, 2, 0.77);
+  return `${await hasta(async () => assert.equal(await b.osc(5, 2), 0.77))} ms`;
+});
+await paso('y cambia el audio de b, no solo el dibujo', async () => {
+  // El estado de audio del oscilador 5, y la ganancia de verdad del nodo conectado a la matriz (pin 3:4)
+  const estado = (p) => p.page.evaluate(() => JSON.stringify(window._synthApp._panelAudios[3].state[4]));
+  const antes = await estado(b);
+  await a.girar(5, 2, 0.31);
+  await hasta(async () => { assert.notEqual(await estado(b), antes); assert.equal(await estado(b), await estado(a)); });
+  const conexiones = (p) => p.page.evaluate(() => JSON.stringify(Object.keys(window._synthApp._panel3Routing.connections).sort()));
+  assert.notEqual(await conexiones(b), '[]');
+  assert.equal(await conexiones(b), await conexiones(a));
+  return `${await estado(b)} · conexiones ${await conexiones(b)}`;
+});
+await paso('un pin de b llega a a, y quitarlo también', async () => {
+  await b.pin('largeMatrixControl', 6, 8);
+  const puesto = await hasta(async () => { assert.match(await a.pines('largeMatrixControl'), /\[6,8,/); });
+  await a.pin('largeMatrixControl', 6, 8);
+  const quitado = await hasta(async () => { assert.equal(await b.pines('largeMatrixControl'), '[]'); });
+  return `${puesto} y ${quitado} ms`;
+});
+await paso('el rango HI/LO', async () => {
+  await a.page.evaluate(() => window._synthApp._oscillatorUIs['panel3-osc-2']._rangeEl.click());
+  await hasta(async () => assert.equal(await b.rango(2), await a.rango(2)));
+});
+await paso('un arrastre de verdad con el ratón: el valor final es el mismo', async () => {
+  const caja = await a.page.evaluate(() => {
+    const el = window._synthApp._oscillatorUIs['panel3-osc-3'].knobs[0].rootEl.getBoundingClientRect();
+    return [el.x + el.width / 2, el.y + el.height / 2];
+  });
+  await a.page.evaluate(() => {
+    const k = window._synthApp._oscillatorUIs['panel3-osc-3'].knobs[0];
+    const ev = (t, y) => new PointerEvent(t, { bubbles: true, pointerId: 7, isPrimary: true, button: 0, buttons: 1, clientX: 300, clientY: y });
+    k.rootEl.setPointerCapture = () => {};
+    k.rootEl.dispatchEvent(ev('pointerdown', 400));
+    window.__arrastre = (y) => { k.rootEl.dispatchEvent(ev('pointermove', y)); window.dispatchEvent(ev('pointermove', y)); };
+    window.__soltar = (y) => { k.rootEl.dispatchEvent(ev('pointerup', y)); window.dispatchEvent(ev('pointerup', y)); };
+  });
+  for (let y = 400; y > 330; y -= 2) { await a.page.evaluate((y) => window.__arrastre(y), y); await a.page.waitForTimeout(8); }
+  await a.page.evaluate(() => window.__soltar(330));
+  const v = await a.osc(3, 0);
+  assert.ok(v > 0, `el mando se ha movido (${v}) ${caja}`);
+  await hasta(async () => assert.equal(await b.osc(3, 0), await a.osc(3, 0)));
+  return v.toFixed(3);
+});
+await paso('el silencio no viaja', async () => {
+  const antes = await b.page.getAttribute('.mobile-quickbar__mute', 'aria-pressed');
+  await a.page.evaluate(() => document.dispatchEvent(new CustomEvent('synth:toggleMute')));
+  await a.page.waitForTimeout(800);
+  assert.equal(await b.page.getAttribute('.mobile-quickbar__mute', 'aria-pressed'), antes);
+});
+await paso('deshacer en a no quita lo de b', async () => {
+  // Deshacer espera al audio, y Firefox sin tarjeta de sonido no lo arranca nunca
+  if (await a.page.evaluate(() => window._synthApp.engine.audioCtx?.state) !== 'running') return '(sin probar: aquí no arranca el audio)';
+  await b.girar(7, 0, 0.5);
+  await hasta(async () => assert.equal(await a.osc(7, 0), 0.5));
+  await a.girar(8, 0, 0.6);
+  await a.page.waitForTimeout(150);
+  await b.girar(7, 1, 0.4);
+  await hasta(async () => assert.equal(await a.osc(7, 1), 0.4));
+  await a.page.click('#btnUndo', { force: true }).catch(() => a.page.evaluate(() => document.getElementById('btnUndo').click()));
+  await hasta(async () => assert.equal(await a.osc(8, 0), 0));
+  await a.page.waitForTimeout(300);
+  assert.equal(await a.osc(7, 0), 0.5);
+  assert.equal(await a.osc(7, 1), 0.4);
+  await hasta(async () => assert.equal(await b.osc(8, 0), 0));
+});
+await paso('retardo de los mensajes', async () => {
+  const t = [];
+  for (let i = 0; i < 20; i++) {
+    const v = 0.1 + i / 100;
+    const espera = b.page.evaluate((v) => new Promise(r => { const k = window._synthApp._oscillatorUIs['panel3-osc-9'].knobs[2]; const f = () => k.getValue() === v ? r(Date.now()) : setTimeout(f, 1); f(); }), v);
+    const ini = await a.page.evaluate((v) => { const t = Date.now(); window._synthApp._oscillatorUIs['panel3-osc-9'].knobs[2].setValue(v); return t; }, v);
+    t.push(await espera - ini);
+  }
+  t.sort((x, y) => x - y);
+  return `del mando de uno al del otro: mediana ${t[10]} ms, máximo ${t[19]} ms`;
+});
+await paso('sin tocar nada no hay eco: los dos quedan iguales y quietos', async () => {
+  const foto = (p) => p.page.evaluate(() => JSON.stringify([Object.values(window._synthApp._oscillatorUIs).map(u => u.serialize()), window._synthApp.largeMatrixAudio.serialize(), window._synthApp.largeMatrixControl.serialize()]));
+  const f = await foto(a);
+  await a.page.waitForTimeout(4000);
+  assert.equal(await foto(a), f);
+  assert.equal(await foto(b), f);
+});
+if (process.env.CAPTURAS) {
+  await a.page.evaluate(() => document.dispatchEvent(new CustomEvent('sala:abrir')));
+  await a.page.waitForTimeout(500);
+  await a.page.screenshot({ path: `${process.env.CAPTURAS}/dentro.png` });
+}
+await paso('al irse b, a se entera', async () => { const t = Date.now(); await b.page.evaluate(() => { document.dispatchEvent(new CustomEvent('sala:abrir')); document.querySelector('.sala-dialog button[type=submit]').click(); }); await a.cuantos(1); return `${Date.now() - t} ms`; });
+await paso('b vuelve y recibe lo que se tocó entretanto', async () => {
+  await a.girar(10, 0, 0.9);
+  await b.entrar(`sala de ${azar}`);
+  await b.cuantos(2).catch(async (e) => {
+    for (const p of [a, b]) console.log('   ', p.nombre, await p.page.evaluate(() => document.querySelector('.quickbar-sala-cuenta').textContent + ' | ' + document.querySelector('.sala-dialog').innerText.replace(/\n+/g, ' | ')));
+    throw e;
+  });
+  await hasta(async () => assert.equal(await b.osc(10, 0), 0.9));
+});
+await paso('cerrar la página sin despedirse', async () => { const t = Date.now(); await b.ctx.close(); await a.cuantos(1, 30000); return `${Date.now() - t} ms`; });
+await paso(cual === 'publico' ? 'con quién se ha contactado' : 'solo se ha contactado con el relé propio', () => {
+  if (cual === 'publico') return [...new Set([...a.sockets, ...b.sockets])].join(' ');
+  for (const p of [a, b]) assert.deepEqual([...new Set(p.sockets)].filter(u => !u.startsWith(srv.rele)), []);
+});
+console.log('errores de consola:', JSON.stringify([...new Set([...a.errores, ...b.errores])].slice(0, 8), null, 1));
+for (const n of abiertos.values()) await n.close();
+srv.cerrar();
+console.log(fallos ? `${fallos} fallos` : 'Todo bien');
+process.exit(fallos ? 1 : 0);

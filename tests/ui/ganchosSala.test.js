@@ -38,6 +38,13 @@ describe('setValue con avisar: false', () => {
     assert.equal(gestos, 1, 'por defecto sigue contando');
   });
 
+  it('cargar un patch que solo cambia HI/LO recalcula la frecuencia', () => {
+    ui.deserialize({ knobs: ui.knobs.map(k => k.getValue()), rangeState: 'lo' });
+    assert.deepEqual(valores, ['lo']);
+    ui.deserialize({ knobs: ui.knobs.map(k => k.getValue()), rangeState: 'lo' });
+    assert.deepEqual(valores, ['lo'], 'y si no cambia, no');
+  });
+
   it('ponerRango no repite el que ya está ni acepta otro', () => {
     ui.ponerRango('hi');
     ui.ponerRango('x');

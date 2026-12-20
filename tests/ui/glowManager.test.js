@@ -660,8 +660,10 @@ describe('Glow integración — Puntos de activación en click y deserialize', (
 
   it('sgmeOscillator.js llama flashGlow en deserialize (rangeEl)', () => {
     const source = readFileSync(resolve(ROOT, 'src/assets/js/ui/sgmeOscillator.js'), 'utf-8');
-    assert.ok(source.includes('flashGlow(rangeEl)'),
-      'deserialize de sgmeOscillator debe llamar flashGlow(rangeEl)');
+    const ponerRango = source.substring(source.indexOf('ponerRango(rango) {'), source.indexOf('_updateRangeLever() {'));
+    assert.ok(ponerRango.includes('flashGlow(this._rangeEl)'), 'ponerRango debe destellar');
+    assert.ok(source.substring(source.indexOf('deserialize(data) {')).includes('this.ponerRango(data.rangeState)'),
+      'y deserialize, usarlo');
   });
 
   it('toggle.js llama flashGlow en toggle() y setState()', () => {

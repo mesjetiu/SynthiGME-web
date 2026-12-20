@@ -301,16 +301,8 @@ export class SGME_Oscillator {
     
     // 1. Aplicar rangeState PRIMERO (antes de los knobs)
     // El knob de frecuencia necesita el rango correcto para calcular Hz
-    if (data.rangeState === 'hi' || data.rangeState === 'lo') {
-      const rangeChanged = data.rangeState !== this.rangeState;
-      this.rangeState = data.rangeState;
-      const rangeEl = document.querySelector(`#${this.id} .output-channel__switch`);
-      if (rangeEl) {
-        this._renderRange(rangeEl);
-        this._rangeTooltip?.update(`Range: ${this.rangeState.toUpperCase()}`);
-        if (rangeChanged) flashGlow(rangeEl);
-      }
-    }
+    // (y si la frecuencia no cambia, nadie más recalcula los Hz)
+    this.ponerRango(data.rangeState);
     
     // 2. Aplicar valores de knobs (sus onChange usarán el rangeState correcto)
     if (Array.isArray(data.knobs)) {

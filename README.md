@@ -25,7 +25,7 @@ También hay una aplicación de escritorio para Windows y Linux, con menú compl
 Lo que hagas se guarda solo en tu navegador, y al volver se te ofrece recuperarlo.
 
 ### 💬 Tu opinión
-Cuéntanos qué te ha parecido o qué ha fallado (di qué aparato y navegador usas) en el [grupo de Telegram](https://t.me/synthigme) o en las [incidencias de GitHub](https://github.com/mesjetiu/SynthiGME-web/issues).
+Cuéntanos qué te ha parecido o qué ha fallado (di qué aparato y navegador usas) por correo (synthigme@academiadeorgano.com; en la web, ☰ › Ajustes › Acerca de), en el [grupo de Telegram](https://t.me/synthigme) o en las [incidencias de GitHub](https://github.com/mesjetiu/SynthiGME-web/issues).
 
 ---
 

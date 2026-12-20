@@ -21,6 +21,7 @@ Revisión de la primera visita (`REVISION-PRIMERA-VISITA-2026-12.md`).
 ### Añadido
 - Aviso, con «Reintentar», si la página tarda o no consigue cargar; y si el sonido no arranca.
 - Descripción e imagen al compartir el enlace.
+- Ajustes › Acerca de: botón para escribir un correo, con la versión y el navegador ya puestos.
 - La sala avisa, antes de entrar, de qué ven los servidores con los que los aparatos se encuentran.
 
 ### Corregido

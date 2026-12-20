@@ -25,7 +25,7 @@ import { getVistaGeneral, setVistaGeneral, getInclinacionPupitre, setInclinacion
 import { PROPORCIONES_MUEBLE } from '../utils/muebleProporciones.js';
 
 /** Adónde escribe quien quiere dar su opinión. Vacía, el botón no sale. */
-const CORREO = '';
+const CORREO = 'synthigme@academiadeorgano.com';
 
 /**
  * Modal de configuración general con pestañas

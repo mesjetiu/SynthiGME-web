@@ -67,9 +67,8 @@ Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restau
    un aviso corto la primera vez («doble clic para acercarte») y dos o tres patches de ejemplo.
 3. **Sala — hecho.** El diálogo dice, antes de entrar, que los servidores públicos ven la dirección
    IP y una clave sacada del nombre, y que quien sepa el nombre puede entrar.
-4. **Dar la opinión** exige cuenta de GitHub o de Telegram. Hay un botón de correo preparado en
-   Ajustes › Acerca de, pero no sale hasta que Carlos decida qué dirección se enseña (`CORREO`, en
-   `settingsModal.js`).
+4. **Dar la opinión — hecho.** Exigía cuenta de GitHub o de Telegram: ahora hay un botón de correo
+   en Ajustes › Acerca de, con la versión y el navegador ya escritos y la dirección a la vista.
 
 ## El splash — aprobado por Carlos el 20-dic-2026, por hacer
 

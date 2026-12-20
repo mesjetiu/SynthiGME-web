@@ -306,7 +306,14 @@ puede depender de señales que son de cada máquina (reloj externo, arranque y
 parada por la matriz) y lo que graba son voltajes de la suya: no hay forma de que
 varios lleguen por su cuenta a lo mismo.
 
-- Lo lleva el que suena; si suenan varios o ninguno, el más antiguo de la sala.
+- **Lo lleva el máster, y siempre hay uno a la vista.** Quién suena no lo sabe nadie
+  más que quien escucha, así que no se adivina: de entrada es el primero de la
+  sala, y cualquiera puede hacerse máster en cualquier momento, sin permiso. La
+  lista de aparatos dice quién es.
+- El máster puede echar un candado para que nadie lo coja sin querer. Es contra
+  descuidos, no contra nadie: quien toca es un grupo. Si el máster se va o se cae,
+  con candado o sin él, pasa al más antiguo, y si vuelve no lo recupera solo.
+- Ser máster no cambia quién suena: el silencio sigue siendo de cada aparato.
 - Botones, mandos y palancas, desde cualquiera, como ahora; los ejecuta él.
 - Él manda cada paso («voy por el 37») y lo que va grabando. Los demás no corren su
   reloj ni graban: ponen el contador y sacan ese paso de su copia de la memoria.

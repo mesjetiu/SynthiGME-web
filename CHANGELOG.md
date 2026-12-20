@@ -7,7 +7,13 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-Revisión de la primera visita (`REVISION-PRIMERA-VISITA-2026-12.md`).
+---
+
+## [0.10.0] - 2026-12-20
+
+La primera visita, repasada de principio a fin: la carga, la sesión que se recupera y
+los avisos cuando algo falla (`REVISION-PRIMERA-VISITA-2026-12.md`). Y el menú de la
+aplicación de escritorio, al día con la web.
 
 ### Cambiado
 - **Pantalla de carga nueva**: se quita cuando la escena está entera, no a un tiempo fijo, y detrás ya

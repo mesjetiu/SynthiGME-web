@@ -70,6 +70,7 @@ src/
         ├── modules/        # Módulos de audio (osciladores, ruido, etc.)
         ├── ui/             # Componentes de interfaz reutilizables
         ├── navigation/     # Sistema de navegación del viewport
+        ├── sala/           # Varios aparatos, un Synthi (ver SALA-DISTRIBUIDA.md)
         ├── state/          # Gestión de estado, patches, sesión
         ├── i18n/           # Sistema de internacionalización
         ├── utils/          # Utilidades (logging, audio, canvas, etc.)

@@ -2,7 +2,8 @@
 
 Diseño acordado con el autor el 20-dic-2026. Sustituye, para la web, a la
 propuesta de «Las tablets en red» de `ESTRATEGIA-PLATAFORMAS.md`, que partía de
-los mensajes OSC. **Estado: diseño escrito; sin código todavía.**
+los mensajes OSC. **Estado: fase 1 hecha** (osciladores y matrices). Lo que se
+decidió, midió y resultó distinto al construirla, en «Fase 1, como ha quedado».
 
 ## Qué se quiere
 
@@ -112,6 +113,86 @@ desorden y retardo configurables, para las pruebas.
 - El retardo real, y cuántos aparatos aguanta la malla (se piensa en 2 a 6).
 - Las Wi-Fi que aíslan a sus clientes: ahí no habrá conexión directa. Debe
   decirse en pantalla, no quedarse «conectando».
+
+## Fase 1, como ha quedado
+
+| Fichero | Qué hace |
+|---|---|
+| `sala/documento.js` | claves con versión, resumen y comparación |
+| `sala/sesion.js` | el protocolo; no sabe de transporte ni de osciladores |
+| `sala/enlaceSynthi.js` | lee los mandos y los pines, y pone lo que llega |
+| `sala/transporteWebrtc.js` | Trystero; se compila aparte |
+| `sala/sala.js` | entrar, salir y los avisos |
+| `ui/salaControl.js`, `ui/salaDialog.js` | botón de la barra y diálogo |
+
+### Decisiones
+
+- **De quién es el estado.** Cada documento tiene una raíz {peso, id}. Solo, pesa
+  0; cuando dos se encuentran, el que lleva más tiempo en la sala asciende y su
+  peso pasa a ser ese tiempo (una duración, no la hora). Entre raíces que ya
+  pesan gana la mayor. Dos documentos de origen distinto nunca se mezclan: uno
+  sustituye al otro. Por menos de 2 s de diferencia no hay «más antiguo»: lo
+  decide el identificador, porque el retardo de la red engañaría.
+- **Los cambios de aquí se descubren mirando**, no con avisos: cada 33 ms se lee
+  la interfaz y se envía lo que difiere. Así entran el dedo, MIDI, los patches y
+  deshacer sin tocar cada uno; los pasos intermedios se funden y el último no se
+  pierde. Lo que llega se apunta como ya visto y no vuelve a salir.
+- **Deshacer quita solo lo propio.** Los cambios ajenos se incorporan a las fotos
+  del historial; si no, deshacer se llevaría lo que otro tocó entretanto. Al
+  recibir el documento de otro, el historial empieza de cero.
+- **El nombre de la sala es la llave**: quien lo sepa, entra. Por eso se propone
+  uno con un número al azar. Se normaliza (mayúsculas, tildes, espacios).
+- **No se entra sola al abrir la página**: recuerda el nombre, y se pulsa.
+
+### Trystero, comprobado
+
+Versión 0.27.0, licencia MIT (también la de sus dependencias), fijada y
+empaquetada; su licencia va dentro del fichero compilado. 156 KB, 57 comprimidos
+(gzip), aparte de `app.js`: sin entrar en una sala no se baja ni se contacta con
+nadie (lo comprueba `design/sala/probar_sala.mjs`). Al entrar se contacta con:
+
+- **relés públicos de Nostr** (cinco), para encontrarse: ven la dirección IP y
+  un resumen (SHA-256) del nombre de la sala, que un nombre corriente no oculta
+  a quien lo adivine; lo demás va cifrado, y lo que se toca no pasa por ellos;
+- **STUN** de Google y Cloudflare, para averiguar la propia dirección.
+
+Se pueden poner relés propios en `localStorage`, `synthigme-sala-reles`,
+separados por comas. Lo que se toca va directo entre los aparatos, cifrado.
+
+### Lo que el diseño daba por supuesto y no era así
+
+- `onToggle` de las matrices es asíncrono. Un pin que se quita antes de acabar
+  de conectarse quedaría sonando: lo que llega va en una fila por pin.
+- `deserialize` no sirve para aplicar cambios sueltos: en las matrices quita y
+  vuelve a conectar todos los pines, y en los osciladores no avisa si solo
+  cambia el rango. Hay `ponerPin` y `ponerRango`.
+- `setValue` de un mando cuenta como gesto de quien está delante y entraría en
+  su historial: ahora admite `{ avisar: false }`, que sí mueve el audio.
+- El OSC de escritorio sale por los `onChange`, así que lo que llega por la sala
+  también se manda por OSC si está activado. No se ha tocado.
+- Un pin de una entrada externa puede pedir permiso de micrófono en cada
+  aparato, como al cargar un patch.
+
+### Medido (20-dic-2026, todo en un mismo ordenador)
+
+`node design/sala/probar_sala.mjs docs [chromium|firefox|mixto|aislado|publico]`,
+con conexiones WebRTC reales:
+
+- Chromium con Chromium, Firefox con Firefox y uno con otro: se encuentran en
+  0,3 a 1 s y todo se sigue.
+- Del mando de uno al del otro: mediana de 32 a 41 ms, máximo de 80 a 330. Casi
+  todo es el muestreo y el dibujo, no la red.
+- Con los relés públicos, igual. Uno de los cinco no contestaba y no se notó.
+- Sin camino directo, el aviso sale a los 24 s, en uno de los dos; el otro acaba
+  diciendo que no aparece nadie.
+- Si un aparato desaparece sin despedirse, se nota a los 10 s como mucho.
+- El protocolo converge con mensajes perdidos, repetidos y desordenados
+  (`tests/sala/`).
+
+### Sin comprobar
+
+Safari (iPhone y iPad), más de dos aparatos con WebRTC real, y una Wi-Fi que
+aísle de verdad a sus clientes.
 
 ## En concierto
 

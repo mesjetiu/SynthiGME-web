@@ -7,6 +7,15 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+---
+
+## [0.9.0] - 2026-12-20
+
+El Synthi 100 entero en su mueble, con la sala del GME detrás y el pupitre en
+perspectiva; varios aparatos tocando juntos un mismo Synthi; y con sonido los
+módulos que faltaban: eco, banco de octavas, slew limiters, envelope followers,
+envíos y retornos externos, frecuencímetro y el osciloscopio Gould.
+
 ### Cambiado
 - **El mueble, los costados rematados como los de verdad**: la esquina de delante va redondeada, la punta cae a plomo y acaba antes que el cuero, y el reposabrazos es redondo por los extremos. Antes la madera parecía cortada a escuadra.
 - **Joysticks, a su tamaño**: las cazoletas del panel 7 miden lo que las del Synthi 100 (77 px del panel, medido en las fotos), en vez de 124. Van más sensibles: el mismo movimiento del dedo da más recorrido.

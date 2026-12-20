@@ -70,9 +70,40 @@ Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restau
 4. **Dar la opinión** exige cuenta de GitHub o de Telegram. Propuesta: añadir un correo o un
    formulario.
 
+## El splash (pregunta de Carlos, 20-dic-2026) — por hacer
+
+**Es un temporizador.** Espera a que termine el arranque de `app.js` y como mínimo 2 s
+(`SPLASH_MIN_DISPLAY_MS`); no mira si la escena está pintada. Medido con
+`design/primera-visita/splash.mjs` en Chromium sin tarjeta gráfica (con ella irá más deprisa, en el
+mismo orden):
+
+| | Aplicación montada | Empieza a irse | Fuera | La pantalla deja de cambiar |
+|---|---|---|---|---|
+| PC | 0,7 s | 2,1 s | 3,0 s | 4,7 s |
+| PC cuatro veces más lento | 2,6 s | 2,7 s | 3,8 s | 16 s |
+| Móvil seis veces más lento | 3,8 s | 3,9 s | 5,4 s | 11 s o más |
+
+Sobra 1,4 s en el rápido y falta en el lento. Detrás se ve, por este orden: el mueble sobre negro,
+la sala, los paneles cambiando de brillo al pasar de HTML a WebGL y, al final, los mandos del
+panel 7 en relieve. El «2026» está escrito a mano en `index.html`, y la versión lleva la fecha de
+compilación.
+
+**Propuesta:**
+- Que se vaya cuando la escena esté entera: sala y mueble en la tarjeta (`cargarFondos` de
+  `vistaHibrida.js`), las instantáneas de los siete paneles y el relieve del panel 7. Sin mínimo, con
+  un tope por si algo falla (entonces se enseña lo que haya), sin WebGL al acabar el arranque, y con
+  un fundido corto.
+- Si todo está listo enseguida, que ni aparezca.
+- Enseñar solo el icono, el nombre y una barra que avance con lo cargado de verdad. Fuera el año y
+  la versión, que ya está en «Acerca de».
+- **Capacitor y PWA instalada:** Android pone siempre su propia pantalla de arranque, y no se puede
+  quitar. Que la nuestra sea igual (icono sobre negro) para que no parezcan dos; en Capacitor, mejor
+  dejar la nativa hasta que la escena esté lista (`@capacitor/splash-screen`) y no enseñar la nuestra.
+  El envoltorio de prueba lleva aún la de ejemplo de Capacitor.
+- **Escritorio:** la misma que la web.
+
 ## Solo sería mejor
 
-- El splash dura 2 s como mínimo aunque todo esté listo, y enseña la fecha de compilación.
 - Aceptar una versión nueva recarga también las demás pestañas abiertas (con el autoguardado ya
   no se pierde lo hecho).
 - Un módulo de audio que ni llega ni falla (red colgada) no avisa.

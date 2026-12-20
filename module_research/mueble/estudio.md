@@ -938,12 +938,11 @@ escuadra, a la altura del cuero. Mirado en las fotos de internet de 2019 (de fre
 Está en `generar_mueble.py` (`PUNTA`, `punta()` y el recorte de las esquinas en `pupitre()`). Son los mismos dos SVG
 de antes, con transparencia en las esquinas: ni una pieza ni un dibujo más.
 
-## El panel 7 en relieve (20-dic-2026): maqueta, aprobada por Carlos
+## El panel 7 en relieve (20-dic-2026): hecho
 
 Pedido: que en perspectiva el panel 7 «tenga sobresaliendo las perillas, los joysticks, etcétera, igual que se ve en
-las fotos». Hay una maqueta que corre sobre la web de verdad, **sin tocar la aplicación**:
-`design/mueble/maqueta_panel7/capturar.mjs` sirve `src/` y engancha `relieve.js` al pintor del lienzo al vuelo (con
-`PUERTO=8390` se queda sirviéndola, para probarla en un navegador). Una lámina, en `maqueta/panel7_relieve.jpg`.
+las fotos». Carlos vio la maqueta (la lámina, en `maqueta/panel7_relieve.jpg`), la aprobó tal como estaba («Adelante así») y
+está en la aplicación, en el modo zoom con el lienzo WebGL. El modo Ventanas y el caso sin WebGL se quedan como estaban.
 
 ### Las alturas
 
@@ -967,52 +966,65 @@ Cada mando es una pieza hueca, de discos y cajas apilados, puesta sobre su dibuj
 textura del propio panel, en su mismo sitio**; las paredes, un color. De ahí salen las dos cosas que se pedían:
 
 - **Enseña su valor de ahora**: el capuchón es la imagen del panel, con su color, y la escala girada queda en la
-  chapa, a su alrededor. Lo que se mueve de sitio (deslizadores, palancas, joysticks, teclas) se lee del panel al
-  rehacer su textura, así que la forma y la imagen son siempre del mismo momento.
-- **Vuelve a su sitio sin salto**: la altura de todo va multiplicada por lo que queda de perspectiva. Con 0, cada cara
-  cae en su dibujo y la imagen es la del panel plano. Comprobado: en plano, con y sin relieve, ni un píxel distinto en
-  el móvil (en el ordenador solo cambian las cifras rojas, que parpadean, y la luz, un nivel de 255). Lo que no está
-  dibujado de frente (el palo del joystick, las palancas, las sombras) aparece con un fundido al empezar a inclinarse.
+  chapa, a su alrededor. Lo que se mueve de sitio (deslizadores, palancas, joysticks, teclas) se lee del panel en el
+  momento de fotografiarlo, así que la forma y la imagen son siempre de entonces.
+- **Vuelve a su sitio sin salto**: la altura de todo va multiplicada por lo que queda de perspectiva, y con 0 cada cara
+  cae en su dibujo. Lo que no está dibujado de frente (el palo del joystick, las palancas, las sombras) se va con un
+  fundido por debajo de 0,35, y las paredes se tiñen de lo que hay dibujado debajo por debajo de 0,2. Esto último no
+  estaba en la maqueta: ahí la imagen en plano era idéntica porque con 0 no se pintaba nada, pero justo antes quedaba un
+  cerco alrededor de las perillas y de las teclas, que desaparecía de golpe.
 
 En perspectiva los mandos de delante tapan rótulos de los de detrás, como en el de verdad. No se manejan ahí, así que
 no estorba: al ampliar, el pupitre se aplana.
 
-### Cómo se haría en la aplicación
+### Cómo está hecho
 
-- **Solo en el lienzo WebGL.** En HTML serían cientos de elementos con `transform` en 3D, y el panel vivo solo se ve
-  de cerca, cuando ya está plano.
-- `relieve.js` pasaría a ser un módulo del pintor, con su tabla generada como `muebleProporciones.js`, y se pintaría
-  justo detrás del rectángulo del panel 7. Los enganches son los seis de `capturar.mjs`.
-- **Mientras el panel 7 está en su ventana flotante** no se pinta: su hueco está vacío.
-- **Si el panel vivo en HTML llega a verse con el pupitre inclinado** (cerca, en pleno paso), taparía el relieve: ahí
-  hay que dejar la textura hasta que esté plano. Es lo único delicado, y donde puede aparecer un salto.
-- **Modo Ventanas**: usa el mueble en HTML. Para que lo tenga haría falta que su mueble fuera también el lienzo; es
-  otro paso. **Sin WebGL**, no: se queda como hoy.
+- `utils/relievePanel7.js`, la forma: los triángulos de cada mando, de lejos a cerca. Guarda los de cada uno y solo rehace
+  el que se ha movido (1 ms; todos, 13). Los perfiles salen de `mandos_panel7.json` con
+  `design/mueble/generar_relieve.mjs` (`utils/perfilesMandos.js`). **Los sitios y el recorrido de los deslizadores no
+  están copiados**: se calculan de `panel7.blueprint.js` con `utils/panel7Geometry.js` (`channelPlacement` y
+  `joystickPlacement` hacen la cuenta de la hoja de estilos). Los del JSON, medidos, solo sirven para comprobarlos.
+- `ui/pintorRelieve.js`, los sombreadores: un dibujo más detrás del rectángulo del panel 7. Cuánto sobresalen lo dice la
+  escena (`relieve` en la pieza, y `alzado`). Si no compilara, se dice en el registro y los mandos se ven planos.
+- **Forma y textura, del mismo momento**: `instantaneasPaneles.js` lee los mandos al copiar el panel (`leer`) y
+  `vistaHibrida.js` sube las dos cosas juntas (`ponerMandos`). Si solo se rehace un trozo de la textura, cambian solo los mandos
+  que caen en él. La maqueta no lo hacía, y tras mover un deslizador de cerca lo habría dejado donde estaba.
+- **El panel vivo no lo tapa**: en cuanto el pupitre deja de estar plano, el panel 7 va en su textura aunque acabe de
+  cambiar. Si se mueve un mando y se aleja en el acto, antes de que la textura se ponga al día (unas décimas), se ve un
+  momento como estaba; al parar se rehace. Es a propósito: la alternativa era que el relieve apareciera de golpe.
+- **En su ventana flotante** no está en la escena, y no se pinta. **Al perderse el contexto WebGL** se rehace todo: los
+  mandos vuelven con la textura nueva.
+
+### Comprobado
+
+`design/mueble/probar_relieve.mjs`, en un Chromium como el móvil y como un ordenador: cada mando a menos de 0,1 px de donde lo
+pone la web; a una diezmilésima de quedar plano, ni un píxel que cambie en más de 10 de 255; al alejar con un deslizador
+recién movido, el panel nunca va vivo con el pupitre inclinado; en su ventana no se pintan; y tras perder el contexto
+vuelven idénticos. La imagen en perspectiva es la de la maqueta aprobada. Con tests: `relievePanel7`, `pintorMueble`,
+`escenaMueble` y `vistaHibrida`.
 
 ### Lo que cuesta
 
-Un solo dibujo más por fotograma, 5.802 triángulos en un búfer que solo se rehace cuando cambia la textura del panel,
-sin búfer de profundidad (van ordenados de lejos a cerca) y sin texturas nuevas. Aquí, pintando por software, la
-diferencia se pierde en la variación de una medida a otra. Para una tarjeta gráfica de móvil es poco, pero **no está
-medido en el aparato**: si se mete, hay que pasar `?contador=1` antes de darlo por bueno.
+Un solo dibujo más por fotograma, 5.802 triángulos en un búfer que solo se rehace cuando se mueve un mando, sin búfer de
+profundidad (van ordenados de lejos a cerca) y sin texturas nuevas. Plano, nada. Aquí, que pinta
+por software, el fotograma del móvil pasa de 73 a 80 ms; el de ordenador varía más que eso de una medida a otra. Para una
+tarjeta gráfica de móvil es poco, pero **no está medido en el aparato**: falta pasar `?contador=1`.
 
 ## Para seguir (encargo, 19 y 20-dic-2026)
 
-1. **El panel 7, con sus mandos en relieve cuando haya perspectiva**: Carlos vio la maqueta el 20-dic-2026 y la aprobó
-   tal como está («Adelante así»). Toca meterla en la aplicación, en el modo zoom, siguiendo «Cómo se haría en la
-   aplicación» (arriba, en «El panel 7 en relieve»); el modo Ventanas y sin WebGL se quedan como están.
+Lo encargado está hecho. Queda que Carlos mire la fluidez en su móvil con `?contador=1`.
 
-Después, opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, no.
+Opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, no.
 
-- La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°). Ni el pie ni la
-  sala están medidos en el aparato: pasar `?contador=1`.
+- La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°). Ni el pie, ni la
+  sala, ni los altavoces, ni el relieve están medidos en el aparato.
 - Antes de publicar, en verde: `npm test`; en `design/zoom-general/`, `probar_hibrida`, `probar_contador`,
   `probar_mandos` y `probar_trozo`; en `design/cabeceras-matrices/`, `probar_cabeceras` y `probar_arrastre`; y
-  `design/mueble/probar_mirada`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas
+  `design/mueble/probar_mirada` y `probar_relieve`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas
   nuevas que dejan sin versionar. Ya fallaban de antes `design/mueble/probar_halo` y
   `design/zoom-general/probar_aplanado` (mide el HTML, no el lienzo).
 - `generar_mueble.py` necesita `fonttools`, `pillow` y `numpy`, y `sala.py`, los dos últimos (un entorno virtual fuera
   del repo vale). Después de tocar un generador, pasarlo: la pieza del pie se había publicado sin el último retoque.
 - Se publica sin preguntar: `npm run build:web:test`, commit de `docs/`, push y comprobar la versión en Pages. Sin
   releases.
-- Se trabaja en el worktree `.claude/worktrees/hibrida` (rama `zoom-hibrida`).
+- Se trabaja en un worktree propio desde `origin/main`.

@@ -3,6 +3,28 @@
 > Qué le falta al **instrumento** para estar completo (módulos ausentes, huecos
 > de las matrices, fidelidad contra los manuales): `QUE-FALTA.md`.
 
+## Fallos encontrados haciendo la sala (20-dic-2026), por arreglar
+
+Son anteriores a la sala: están en la web publicada.
+
+- [ ] **Deshacer varias veces seguidas no avanza.** Medido en Chromium sin sala:
+  con dos giros (nivel 0 a 0,6 y luego ancho a 0,3), el primer deshacer quita
+  el ancho, pero los siguientes no quitan el nivel, o van y vienen, y se pierde
+  rehacer. Causa: `undoRedoManager.undo()` baja `_applying` nada más llamar a
+  `_applyPatch`, que es asíncrona; cada mando que se mueve después emite
+  `synth:userInteraction` y se apunta como un gesto nuevo (de 3 a 5 por
+  deshacer). Probable arreglo: esperar a que acabe de aplicarse.
+- [ ] **Cargar un patch o deshacer un cambio de solo HI/LO no cambia la
+  frecuencia que suena.** Leído en el código, sin reproducir:
+  `SGME_Oscillator.deserialize` mueve la palanca sin llamar a `onRangeChange`,
+  y los mandos, que no cambian, tampoco avisan. La sala usa `ponerRango`, que
+  sí lo hace.
+- [ ] **Quitar un pin antes de que acabe de conectarse puede dejarlo sonando, y
+  un pin que no se puede conectar se queda dibujado.** Leído en el código, sin
+  reproducir: `onToggle` de las matrices es asíncrono y `largeMatrix.js` compara
+  con `false` la promesa, no su resultado. En lo que llega por la sala ya está
+  resuelto, con una fila por pin (`sala/enlaceSynthi.js`).
+
 ## Tablet (Chrome, web publicada): lo que vio Carlos el 13-dic-2026
 
 #### ✅ Arreglado (13-dic-2026)

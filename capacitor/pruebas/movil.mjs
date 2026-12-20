@@ -4,10 +4,11 @@
  *   MOVIL=<ip:puerto de adb> node capacitor/pruebas/movil.mjs <qué>
  *
  *   arranque               qué hay dentro del WebView, si suena y cómo queda la pantalla
- *   atras                  «atrás» (tecla y gesto) minimiza, y al volver sigue igual
+ *   atras                  «atrás» (tecla y gesto) minimiza, y al volver sigue igual; y deprisa
  *   fondo [minutos] [no]   en la sala con un navegador de aquí y otra app delante;
  *                          con «no», sin el servicio en primer plano
  *   fluidez <app|chrome>   la prueba automática del contador, tres veces
+ *   reloj [app|chrome]     cuánto audio pasa por cada segundo, segundo a segundo (ha de ser 1)
  *   sw                     si hay service worker, y qué versión corre
  *
  * Ensayo sin móvil: CDP=http://127.0.0.1:<puerto> con un Chromium de aquí; lo de Android no hace nada.
@@ -31,6 +32,12 @@ async function enApp() {
   adb('forward', 'tcp:9341', `localabstract:webview_devtools_remote_${pid()}`);
   return conectar('http://127.0.0.1:9341', u => u.startsWith('https://localhost'));
 }
+/** Recién abierta, la página aún puede cambiar de contexto bajo los pies: se vuelve a preguntar. */
+const arrancada = async (p) => {
+  for (let i = 0; ; i++) {
+    try { return await p.evaluar(lista); } catch (e) { if (i > 20 || !/context|Cannot find/i.test(e.message)) throw e; await pausa(300); }
+  }
+};
 /** Cómo ve Android a la aplicación. */
 const segunAndroid = () => {
   const p = sh(`dumpsys activity processes ${APP}`);
@@ -46,7 +53,7 @@ const PRUEBAS = {
   async arranque() {
     if (!remoto) { sh(`am force-stop ${APP}`); abrir(); }
     const p = await enApp();
-    di('lista a los', await p.evaluar(lista), 'ms');
+    di('lista a los', await arrancada(p), 'ms');
     await pausa(2500);
     di(await p.evaluar(async () => {
       const ctx = window._synthApp.engine.audioCtx;
@@ -72,7 +79,7 @@ const PRUEBAS = {
   async atras() {
     abrir();
     let p = await enApp();
-    await p.evaluar(lista);
+    await arrancada(p);
     await p.evaluar(sonar);
     const marca = String(Math.random());
     await p.evaluar((m) => { window.__marca = m; window._synthApp._oscillatorUIs['panel3-osc-4'].knobs[6].setValue(7.25); }, marca);
@@ -90,13 +97,18 @@ const PRUEBAS = {
       di(`atrás con ${nombre}:`, fuera, '· al volver', actividad(), { mismaPagina: sigue.marca === marca, mismoProceso: pid() === antes, ...sigue, marca: undefined });
     }
     p.cerrar();
+    // Entrar y salir deprisa: el servicio arranca y para a medias
+    const vivo = pid();
+    for (let i = 0; i < 12; i++) { sh('input keyevent 4'); await pausa(40 * i); abrir(); await pausa(150); }
+    await pausa(20000); // Android da 10 s antes de matar a quien no cumple
+    di('entrar y salir deprisa, 12 veces:', { mismoProceso: pid() === vivo }, actividad());
   },
 
   async fondo(minutos = '3', servicio = 'si') {
     sh(`am force-stop ${APP}`);
     abrir('--ez servicio', servicio === 'no' ? 'false' : 'true');
     let p = await enApp();
-    await p.evaluar(lista);
+    await arrancada(p);
     di('suena:', await p.evaluar(sonar));
     const sala = `prueba-${Math.random().toString(36).slice(2, 10)}`;
     const navegador = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -156,7 +168,8 @@ const PRUEBAS = {
     di('diario:', { anotaciones: fondo.length, huecoMayorMs: hueco, mudas: mudo, audioPorSegundo: a && +((z[1] - a[1]) / ((z[0] - a[0]) / 1000)).toFixed(3), ultima: z && Math.round((vuelve - z[0]) / 1000) + ' s antes de volver', visible: fondo.some(x => x[3] === 'visible'), estados: [...new Set(fondo.map(x => x[2]))] });
     await pausa(6000);
     di('al volver:', { enLaSala: await otro.evaluate(() => window.__cuantos()), ...resumen(await tanda(10)) });
-    di('registro:', sh(`logcat -d -t 4000 | grep -iE "${APP}|SynthiGME" | grep -iE "freez|kill|servicio|Foreground" | tail -15 || true`).trim() || 'nada');
+    // Solo las líneas en que Android hace algo con esta aplicación: el resto del registro habla de otras
+    di('registro:', sh(`logcat -b events -d | grep -F ${APP} | grep -E 'am_(freeze|unfreeze|kill|proc_died|foreground_service)' | tail -8 || true`).trim() || 'nada');
     p.cerrar();
     await navegador.close();
   },
@@ -170,11 +183,11 @@ const PRUEBAS = {
       adb('forward', 'tcp:9342', 'localabstract:chrome_devtools_remote');
       p = await conectar('http://127.0.0.1:9342', u => u.startsWith(WEB));
     }
-    await p.evaluar(lista);
+    await arrancada(p);
     if (!(await p.evaluar(() => !!window.__synthContador))) {
       await p.evaluar(() => { localStorage.setItem('synthigme-contador', '1'); setTimeout(() => location.reload(), 50); });
       await pausa(3000);
-      await p.evaluar(lista);
+      await arrancada(p);
     }
     await pausa(5000);
     for (let i = 0; i < 4; i++) {
@@ -188,11 +201,35 @@ const PRUEBAS = {
     p.cerrar();
   },
 
+  async reloj(donde = 'app') {
+    let p;
+    if (donde === 'app') { sh(`am force-stop ${APP}`); abrir(); p = await enApp(); }
+    else {
+      sh(`am start -a android.intent.action.VIEW -d '${WEB}'`);
+      adb('forward', 'tcp:9342', 'localabstract:chrome_devtools_remote');
+      p = await conectar('http://127.0.0.1:9342', u => u.startsWith(WEB));
+    }
+    await arrancada(p);
+    await p.evaluar(sonar);
+    di(donde, await p.evaluar(async () => {
+      const c = window._synthApp.engine.audioCtx, v = [];
+      let t = c.currentTime, w = performance.now();
+      for (let i = 0; i < 40; i++) {
+        await new Promise(r => setTimeout(r, 1000));
+        const t2 = c.currentTime, w2 = performance.now();
+        v.push(+((t2 - t) * 1000 / (w2 - w)).toFixed(1));
+        t = t2; w = w2;
+      }
+      return { porSegundo: v.join(' '), baseMs: c.baseLatency * 1e3, salidaMs: c.outputLatency * 1e3, cortes: c.playbackStats?.underrunEvents };
+    }, null, 90000));
+    p.cerrar();
+  },
+
   async sw() {
     abrir();
     const p = await enApp();
-    await p.evaluar(lista);
-    di(await p.evaluar(async () => ({ registrados: (await navigator.serviceWorker.getRegistrations()).length, manda: !!navigator.serviceWorker.controller, caches: await caches.keys(), version: window._synthApp?.version ?? document.documentElement.dataset.version })));
+    await arrancada(p);
+    di(await p.evaluar(async () => ({ registrados: (await navigator.serviceWorker.getRegistrations()).length, caches: await caches.keys(), version: (await (await fetch('assets/js/app.js')).text()).match(/\d+\.\d+\.\d+-\d{8}\.\d{6}/)?.[0] })));
     p.cerrar();
   }
 };

@@ -12,7 +12,6 @@ import android.os.IBinder;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
-import androidx.core.content.ContextCompat;
 
 /**
  * No hace nada: existe para que Android no congele la aplicación mientras hay otra
@@ -27,7 +26,9 @@ public class FondoService extends Service {
 
     static void arrancar(Context c) {
         try {
-            ContextCompat.startForegroundService(c, new Intent(c, FondoService.class));
+            // startService y no startForegroundService: aún se nos ve, así que vale, y este no mata
+            // la aplicación si se vuelve a ella antes de que el servicio llegue a ponerse delante
+            c.startService(new Intent(c, FondoService.class));
         } catch (RuntimeException e) {
             Log.e(TAG, "el servicio en primer plano no arranca", e);
         }
@@ -59,8 +60,13 @@ public class FondoService extends Service {
             .addAction(0, "Cerrar", cerrar)
             .setOngoing(true)
             .build();
-        ServiceCompat.startForeground(this, ID, aviso, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        Log.i(TAG, "servicio en primer plano en marcha");
+        try {
+            ServiceCompat.startForeground(this, ID, aviso, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } catch (RuntimeException e) {
+            // Sin él se sigue, pero Android puede congelar o cerrar la aplicación
+            Log.e(TAG, "el servicio no puede ponerse en primer plano", e);
+            stopSelf();
+        }
         return START_NOT_STICKY;
     }
 

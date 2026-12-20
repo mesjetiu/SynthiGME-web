@@ -271,6 +271,23 @@ export function cajasDeLaSala(mueble) {
   };
 }
 
+/**
+ * Las láminas de los dos altavoces, en coordenadas del mueble: planos verticales, de frente, que se
+ * apoyan en el suelo y bajan con él. El de la izquierda es el otro, del revés (`reves`).
+ */
+export function cajasDeLosGenelec(mueble) {
+  const { origen, suelo, perspectiva: P, sala: { genelec: l } } = mueble;
+  const centro = mueble.margenX + mueble.ancho / 2;
+  const k = P / (P - l.z);
+  return [-1, 1].map(lado => ({
+    reves: lado < 0,
+    x: origen.x + (centro + (lado < 0 ? -l.x - l.ancho : l.x) - origen.x) * k,
+    y: origen.y + (suelo - l.arriba) * k,
+    ancho: l.ancho * k,
+    alto: (l.arriba + l.abajo) * k
+  }));
+}
+
 /** El y de pantalla del suelo a esa profundidad (v, desde la pared). */
 export function filaDelSuelo(mueble, v) {
   const { w } = cajasDeLaSala(mueble);
@@ -296,17 +313,29 @@ function reglasDeLaSala(mueble, ambito) {
   // El mosaico lleva la junta en el centro
   const primera = origen.x + sala.primera * k - junta / 2 - pared.x;
   const t = transformSuelo(mueble);
+  // Los altavoces: su caja es la del mueble plano, y suben y bajan con el suelo
+  const altavoces = cajasDeLosGenelec({ ...mueble, suelo: mueble.sueloPlano });
+  const suben = transformesGenelec(mueble);
   return [
     `${ambito} > .mueble-sala-pared { left: ${fmt(pared.x)}px; top: ${fmt(pared.y)}px; width: ${fmt(pared.ancho)}px; height: ${fmt(pared.alto)}px;`
     + ` background-size: 100% 100%, ${fmt(junta)}px ${fmt(junta / 8)}px; background-position: 0 0, ${fmt(primera)}px 0; }`,
     `${ambito} > .mueble-sala-suelo { left: ${fmt(pared.x)}px; top: ${fmt(arriba)}px; width: ${fmt(pared.ancho)}px; height: ${fmt(alto)}px;`
     + ` background-size: ${fmt(anchoSombra * 2)}px ${fmt((y1 - y0) * 2)}px, 100% 100%, ${fmt(sala.moqueta)}px ${fmt(sala.moqueta)}px;`
     + ` background-position: ${fmt(origen.x - anchoSombra - pared.x)}px ${fmt(y0 - (y1 - y0) / 2)}px, 0 0, 0 0;`
-    + ` transform-origin: 0px ${fmt(origen.y - arriba)}px; transform: ${t}; }`
+    + ` transform-origin: 0px ${fmt(origen.y - arriba)}px; transform: ${t}; }`,
+    ...altavoces.map((c, i) => `${ambito} > .mueble-sala-genelec-${i} { left: ${fmt(c.x)}px; top: ${fmt(c.y)}px; width: ${fmt(c.ancho)}px; height: ${fmt(c.alto)}px;`
+      + ` transform: ${suben[i]}; }`)
   ];
 }
 
 const transformSuelo = (mueble) => `scaleY(${fmt6(mueble.suelo / mueble.sueloPlano)})`;
+
+/** El de la izquierda y el de la derecha, desde su sitio en el mueble plano. */
+function transformesGenelec(mueble) {
+  const { perspectiva: P, sala: { genelec: l } } = mueble;
+  const sube = `translateY(${fmt((mueble.suelo - mueble.sueloPlano) * P / (P - l.z))}px)`;
+  return [`${sube} scaleX(-1)`, `${sube} scaleX(1)`];
+}
 
 /**
  * La fila del pupitre desplegado (v, desde su borde de atrás) que cae en la
@@ -462,7 +491,7 @@ export function aplanadoEnCurso(desde, hasta, p, pasos = APLANADO.pasos) {
 
 /**
  * Lo que se mueve al aplanar, en un mueble dado: la transformación de cada
- * panel del pupitre, de su fondo, del reposabrazos, del pie y del suelo de la sala, siempre con la misma
+ * panel del pupitre, de su fondo, del reposabrazos, del pie, del suelo de la sala y de los altavoces, siempre con la misma
  * lista de funciones (también a 0°), para animarlas en el compositor. Lo demás
  * (cajas, orígenes, el armario) no cambia con el aplanado del modo zoom.
  */
@@ -477,7 +506,8 @@ export function posturaAplanado(mueble) {
     fondoPupitre: mueble.transformPupitre(pu.x, pu.y, 1, { siempre3d: true }).transform,
     reposabrazos: mueble.transformReposabrazosPlano({ siempre: true }).transform,
     pie: mueble.transformPie({ siempre: true }).transform,
-    sueloDeLaSala: transformSuelo(mueble)
+    sueloDeLaSala: transformSuelo(mueble),
+    genelec: transformesGenelec(mueble)
   };
 }
 

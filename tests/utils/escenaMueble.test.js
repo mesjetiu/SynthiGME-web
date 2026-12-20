@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PANELES, FONDOS, MOSAICOS, SALA, enVentana, escenaMueble, panelesALaVista } from '../../src/assets/js/utils/escenaMueble.js';
-import { cajaColgada, cajasDeLaSala, calcularMueble, esquinasProyectadas, filaDelSuelo, cssDelMueble, posturaAplanado, proyectarPupitre } from '../../src/assets/js/utils/muebleGeometry.js';
+import { cajaColgada, cajasDeLaSala, cajasDeLosGenelec, calcularMueble, esquinasProyectadas, filaDelSuelo, cssDelMueble, posturaAplanado, proyectarPupitre } from '../../src/assets/js/utils/muebleGeometry.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const cerca = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
@@ -85,7 +85,7 @@ describe('Escena del mueble: orden, luz y lo que falta', () => {
 
   it('en el orden de la hoja: la sala, el pie, el armario, sus paneles, el pupitre, los suyos y el reposabrazos', () => {
     assert.deepEqual([...new Set(escenaMueble(g, { aplanado: 0.5 }).piezas.map(p => p.id))], [
-      'sala-pared', 'sala-luz', 'sala-moqueta', 'sala-suelo', 'sala-sombra',
+      'sala-pared', 'sala-luz', 'sala-moqueta', 'sala-suelo', 'sala-sombra', 'sala-genelec',
       'pie', 'armario', 'armario-plano', 'panel-1', 'panel-2', 'panel-3', 'panel-4',
       'pupitre', 'panel-5', 'panel-6', 'panel-output', 'reposabrazos'
     ]);
@@ -242,6 +242,42 @@ describe('La sala', () => {
     }
   });
 
+  it('los dos altavoces, a los lados, se apoyan en el suelo y bajan con él', () => {
+    for (const inclinacion of [0, 40, 67]) {
+      const g = calcularMueble({ inclinacion });
+      const { z, arriba } = g.sala.genelec;
+      const k = g.perspectiva / (g.perspectiva - z);
+      const [izq, der] = cajasDeLosGenelec(g);
+      for (const c of [izq, der]) assert.ok(cerca(c.y + arriba * k, filaDelSuelo(g, g.sala.fondo + z)), `${inclinacion}°: ni flotan ni se hunden`);
+      // Mirando desde el centro, uno es el espejo del otro
+      const centro = g.margenX + g.ancho / 2;
+      assert.ok(cerca(centro - izq.x, der.x + der.ancho - centro) && cerca(izq.ancho, der.ancho));
+      const piezas = escenaMueble(g).piezas.filter(p => p.id === 'sala-genelec');
+      assert.deepEqual(piezas.map(p => [p.x, p.y, p.w, p.h]), [izq, der].map(c => [c.x, c.y, c.ancho, c.alto]));
+      assert.deepEqual(piezas.map(p => [p.trozo.x, p.trozo.w]), [[1, -1], [0, 1]], 'el de la izquierda, del revés');
+    }
+  });
+
+  it('están dibujados desde la altura de los ojos que hay al abrir', () => {
+    const g = calcularMueble();
+    assert.ok(cerca(g.sala.genelec.ojos, g.suelo, 0.01), `${g.sala.genelec.ojos} y ${g.suelo}: cambiarla en proporciones.json y pasar genelec.py`);
+  });
+
+  it('en HTML, los altavoces caen donde en el lienzo, también al aplanarse', () => {
+    for (const inclinacion of [0, 40, 67]) {
+      const g = calcularMueble({ inclinacion, margenMinimo: 300 });
+      cajasDeLosGenelec(g).forEach((c, i) => {
+        const r = cssDelMueble(g).split('\n').find(l => l.includes(`.mueble-sala-genelec-${i} `));
+        const [, top] = /top: (-?[\d.]+)px/.exec(r);
+        const [, left] = /left: (-?[\d.]+)px/.exec(r);
+        const [, sube, reves] = /translateY\((-?[\d.]+)px\) scaleX\((-?1)\)/.exec(posturaAplanado(g).genelec[i]);
+        assert.ok(r.includes(`transform: ${posturaAplanado(g).genelec[i]}`));
+        assert.ok(cerca(Number(left), c.x) && cerca(Number(top) + Number(sube), c.y, 0.02), `${inclinacion}°: ${r}`);
+        assert.equal(Number(reves), c.reves ? -1 : 1);
+      });
+    }
+  });
+
   it('sus imágenes están, y los mosaicos tienen los lados potencia de dos (WebGL 1 no repite otra cosa)', () => {
     const tamano = (f) => {
       const b = readFileSync(path.join(ROOT, 'src/assets/panels', f));
@@ -250,7 +286,7 @@ describe('La sala', () => {
         if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
       }
     };
-    for (const id of SALA) {
+    for (const id of SALA.filter(q => q !== 'sala-genelec')) {
       const [w, h] = tamano(`${id.replace('-', '_')}.${MOSAICOS.includes(id) ? 'jpg' : 'png'}`);
       assert.ok([w, h].every(n => n && (n & (n - 1)) === 0), `${id}: ${w}×${h}`);
       assert.ok(w * h <= 2 ** 19, `${id}: pequeña`);

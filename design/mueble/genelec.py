@@ -192,7 +192,7 @@ def lamina_web(ancho=1024, alto=2048):
         if borde > tope:
             raise SystemExit(f'{que} se sale de la lámina (opacidad {borde} en el borde): agrandarla en proporciones.json')
     sombra.alpha_composite(con_grano(o))
-    sombra.save(SALIDA, quality=86, alpha_quality=90, method=6)
+    sombra.save(SALIDA, quality=86, alpha_quality=100, method=6)
     print(f'sala_genelec.webp: {ancho}×{alto}, {os.path.getsize(SALIDA) // 1024} KB')
 
 

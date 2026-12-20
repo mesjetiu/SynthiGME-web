@@ -43,7 +43,16 @@ export const PROPORCIONES_MUEBLE = Object.freeze({
     "arriba": 9000,
     "abajo": 2400,
     "cerca": 4700,
-    "moqueta": 768
+    "moqueta": 768,
+    "genelec": {
+      "giro": 25,
+      "x": 1600,
+      "ancho": 1840,
+      "z": -80,
+      "arriba": 3080,
+      "abajo": 290,
+      "ojos": 1764.38
+    }
   },
   "perspectiva": 6000,
   "inclinacion": {

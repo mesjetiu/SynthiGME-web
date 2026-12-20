@@ -5,7 +5,7 @@
  * la hoja de estilos del mueble (utils/muebleGeometry.js).
  */
 
-import { PANELES_ARMARIO, PANELES_PUPITRE, cajaColgada, cajaProyectada, cajasDeLaSala, filaDelSuelo } from './muebleGeometry.js';
+import { PANELES_ARMARIO, PANELES_PUPITRE, cajaColgada, cajaProyectada, cajasDeLaSala, cajasDeLosGenelec, filaDelSuelo } from './muebleGeometry.js';
 
 export const PANELES = [...PANELES_ARMARIO, ...PANELES_PUPITRE];
 /** Las piezas del mueble que son textura propia, en el orden en que se cargan (el de pintado lo pone escenaMueble). */
@@ -14,7 +14,7 @@ export const FONDOS = ['armario', 'armario-plano', 'pupitre', 'reposabrazos', 'p
  * Las texturas de la sala, por orden de carga. Las de mosaico se repiten. Son pequeñas y van antes que
  * las del mueble: en el lienzo no hay otro fondo.
  */
-export const SALA = ['sala-pared', 'sala-luz', 'sala-moqueta', 'sala-suelo', 'sala-sombra'];
+export const SALA = ['sala-pared', 'sala-luz', 'sala-moqueta', 'sala-suelo', 'sala-sombra', 'sala-genelec'];
 export const MOSAICOS = ['sala-pared', 'sala-moqueta'];
 
 /**
@@ -45,7 +45,7 @@ export function sinLoTapado(caja, hueco, { trozo = { x: 0, y: 0, w: 1, h: 1 }, s
 }
 
 /**
- * La sala: la pared, hasta el rincón, y el suelo, con su luz y sus sombras. Pintarla también
+ * La sala: la pared, hasta el rincón, el suelo, con su luz y sus sombras, y los altavoces. Pintarla también
  * detrás del mueble costaba casi tanto como todo lo demás, porque de cerca llena la ventana entera.
  * @param {boolean} tapa si el mueble está ya pintado encima (si no, la sala va entera)
  */
@@ -95,6 +95,10 @@ function piezasDeLaSala(g, tapa) {
   poner('sala-sombra', enElSuelo({
     x: sombra.x - sombra.ancho / 2, v: sombra.v - sombra.alto / 2, ancho: sombra.ancho * 2, alto: sombra.alto * 2
   }), debajo, 'suelo');
+  // Los altavoces, con sus sombras en la misma lámina
+  for (const c of cajasDeLosGenelec(g)) {
+    salida.push({ id: 'sala-genelec', plano: 'frente', ...c, trozo: c.reves ? { x: 1, y: 0, w: -1, h: 1 } : { x: 0, y: 0, w: 1, h: 1 } });
+  }
   return salida;
 }
 

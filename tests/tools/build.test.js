@@ -30,7 +30,7 @@ describe('La compilación', () => {
   });
 
   it('la sala, para el lienzo, en su sitio', () => {
-    for (const f of ['sala_pared.jpg', 'sala_luz.png', 'sala_moqueta.jpg', 'sala_suelo.png', 'sala_sombra.png']) {
+    for (const f of ['sala_pared.jpg', 'sala_luz.png', 'sala_moqueta.jpg', 'sala_suelo.png', 'sala_sombra.png', 'sala_genelec.webp']) {
       assert.ok(existsSync(path.join(salida, 'assets/panels', f)), f);
     }
   });

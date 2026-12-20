@@ -63,13 +63,14 @@ const PIEZAS = [
   ['armario', ARMARIO],
   ['reposabrazos', REPOSABRAZOS]
 ];
-/** La sala: en el lienzo, estas texturas; en HTML, los fondos de dos cajas (main.css, .mueble-sala). */
+/** La sala: en el lienzo, estas texturas; en HTML, los fondos de cuatro cajas (main.css, .mueble-sala). */
 const SALA = Object.freeze({
   'sala-pared': './assets/panels/sala_pared.jpg',
   'sala-luz': './assets/panels/sala_luz.png',
   'sala-moqueta': './assets/panels/sala_moqueta.jpg',
   'sala-suelo': './assets/panels/sala_suelo.png',
-  'sala-sombra': './assets/panels/sala_sombra.png'
+  'sala-sombra': './assets/panels/sala_sombra.png',
+  'sala-genelec': './assets/panels/sala_genelec.webp'
 });
 const FONDO_PUPITRE = './assets/panels/mueble_pupitre.svg';
 
@@ -114,6 +115,7 @@ let fondoPupitre = null;
 let reposabrazos = null;
 let pie = null;
 let sueloSala = null;
+let genelecs = [];
 /** Lo del pupitre que sigue vivo mientras la vista se mueve, con la postura del lienzo. */
 let posturaViva = null;
 /** Las animaciones del aplanado en curso (Web Animations), para cortarlas al acabar. */
@@ -174,6 +176,7 @@ function animarAplanado(ev) {
     animar(reposabrazos, transformes(p => p.reposabrazos));
     animar(pie, transformes(p => p.pie));
     animar(sueloSala, transformes(p => p.sueloDeLaSala));
+    genelecs.forEach((caja, i) => animar(caja, transformes(p => p.genelec[i])));
   }
   // Los dos armarios a la vista mientras dura; el plano se funde encima
   if (armario) armario.style.visibility = '';
@@ -304,12 +307,14 @@ function aplicar(cambioDeVista = true) {
 function crearPiezas() {
   const frag = document.createDocumentFragment();
   // La sala, lo primero. Con la híbrida no se ve: la pinta su lienzo, que está siempre debajo
-  for (const nombre of ['pared', 'suelo']) {
+  genelecs = [];
+  for (const nombre of ['pared', 'suelo', 'genelec-0', 'genelec-1']) {
     const caja = document.createElement('div');
     caja.className = `mueble-pieza mueble-sala mueble-sala-${nombre}`;
     caja.setAttribute('aria-hidden', 'true');
     frag.appendChild(caja);
     if (nombre === 'suelo') sueloSala = caja;
+    if (nombre.startsWith('genelec')) genelecs.push(caja);
   }
   for (const [nombre, url] of PIEZAS) {
     const img = document.createElement('img');

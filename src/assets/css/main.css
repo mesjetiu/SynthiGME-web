@@ -2164,7 +2164,7 @@ body.vista-mueble #viewportInner > .mueble-pieza {
   backface-visibility: hidden;
 }
 
-/* La sala (la pared y el suelo; medidas y sitio, en #muebleEstilo). Solo en HTML: con el lienzo
+/* La sala (la pared, el suelo y los dos altavoces; medidas y sitio, en #muebleEstilo). Solo en HTML: con el lienzo
    WebGL la pinta él. Sin capa propia: es mucho más grande que la ventana */
 body.vista-mueble #viewportInner > .mueble-sala {
   backface-visibility: visible;
@@ -2181,6 +2181,10 @@ body.vista-mueble #viewportInner > .mueble-sala {
     linear-gradient(rgba(0, 0, 0, 0.93) 0, rgba(0, 0, 0, 0.55) 0.25%, rgba(0, 0, 0, 0.4) 1.2%, rgba(0, 0, 0, 0.29) 4%, rgba(0, 0, 0, 0) 20%),
     url('../panels/sala_moqueta.jpg');
   background-repeat: no-repeat, no-repeat, repeat;
+}
+.mueble-sala-genelec-0,
+.mueble-sala-genelec-1 {
+  background: url('../panels/sala_genelec.webp') 0 0 / 100% 100% no-repeat;
 }
 body.vista-mueble #viewportOuter.con-hibrida > #viewportInner > .mueble-sala {
   display: none;

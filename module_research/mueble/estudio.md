@@ -898,17 +898,31 @@ En la vista plana (sin mueble) el fondo sigue negro.
 En las de 2019 y 2021 la pared lleva también una junta horizontal por encima del mueble y la moqueta es de un gris más claro, con
 luz de día. La sala va como en la maqueta que Carlos dio por buena.
 
+## Los Genelec, en la aplicación (20-dic-2026): hechos
+
+Dos Genelec 1024B sobre sus cajones negros, uno a cada lado. Maqueta en `maqueta/genelec_lados.jpg`
+(`design/mueble/maqueta_genelec.py`): A, de frente y pegados al mueble; B, girados 25° hacia quien toca. **Carlos eligió la B.**
+
+- **Una imagen de 29 KB** (`sala_genelec.webp`, 1024 × 2048) que dibuja `design/mueble/genelec.py` en 3D, con la cámara de
+  la web y las medidas de la ficha (900 × 495 × 464 mm, sobre cajones de 880 mm). Lleva sus sombras, la de la pared y la
+  del suelo. Es el de la derecha; el de la izquierda es el mismo, del revés.
+- **Cómo se pinta**: una lámina de frente por altavoz (`cajasDeLosGenelec`), entre la sala y el mueble. En el lienzo son dos
+  rectángulos más; en HTML, dos cajas. Al mover la vista de lado se corren con su profundidad, pero el dibujo no gira.
+- **Al aplanarse el mueble**, bajan con el suelo.
+- **La altura de los ojos** con la que están dibujados es la del pupitre a 67° (`sala.genelec.ojos`). Si esa
+  inclinación cambiara, un test avisa de que hay que volver a pasar el generador.
+- **Cuánto se ven**: en el móvil, alejando del todo, los dos enteros. Al abrir apenas asoman por los lados, aunque
+  su sombra en la pared sí se ve. En tableta y en ordenador, aun alejando del todo, los corta la ventana. La navegación no se ha
+  ampliado: no estaba pedido.
+- El altavoz de la foto de 2021 casa con el 1024B; el de la de 2019 parece otro modelo, más pequeño (en torno al 60 %).
+- **Fluidez**: `probar_contador`, en el Chromium de pruebas (que pinta por software), da 14 fps; con la sala sola eran 15, y sin ella,
+  18-19. **En el móvil no está medido**: falta pasar `?contador=1` en el aparato.
+- La compilación solo dejaba fuera del CSS los SVG de `panels/`, y las imágenes de la sala la rompían. Arreglado, con un test
+  que compila de verdad (`tests/tools/build.test.js`).
+
 ## Para seguir (encargo, 19 y 20-dic-2026)
 
-1. **Los Genelec 1024B a los lados, sobre sus cajones negros**: maqueta hecha el 20-dic-2026
-   (`maqueta/genelec_lados.jpg`, con `design/mueble/maqueta_genelec.py`), y **Carlos elige la B** el mismo día, viéndola. Falta
-   meterlos en la aplicación.
-   - A: de frente y pegados al mueble, medio tapados por él. B: girados 25° hacia quien toca y algo más separados.
-   - A su tamaño (900 × 495 × 464 mm, de la ficha) sobre cajones de 880 mm, asoman por encima del armario. Al abrir en el
-     móvil se ven cortados por los lados; en B, más todavía, y en el ordenador también se cortan aun alejando del todo.
-     La maqueta no amplía hasta dónde se puede alejar o mover la vista: si se quieren enteros, habrá que ampliarlo.
-   - El altavoz de la foto de 2021 casa con el 1024B; el de la de 2019 parece otro modelo, más pequeño (en torno al 60 %).
-2. **El panel 7, con sus mandos en relieve cuando haya perspectiva** (pedido por Carlos el 20-dic-2026): «que tenga
+1. **El panel 7, con sus mandos en relieve cuando haya perspectiva** (pedido por Carlos el 20-dic-2026): «que tenga
    sobresaliendo las perillas, los joysticks, etcétera, igual que se ve en las fotos». Hoy el panel 7 se inclina
    como una lámina y sus mandos quedan pintados en ella. En `fotos/00` y `fotos/11`: las perillas son cilindros con
    su capuchón de color, los joysticks asoman de su cazoleta, y los deslizadores, las teclas y el mando del reloj tienen

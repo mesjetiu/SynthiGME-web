@@ -739,6 +739,7 @@ ni se usan de textura**.
 | **El mueble entero de frente, sin teclado delante**: la mejor del pie | noticia de 2020 en `fuzzygab.uclm.es/el-gabinete-de-musica-electroacustica-de-cuenca-renace-y-afronta-el-futuro-con-optimismo-2/`; la misma foto, con más detalle, en el cartel de `fuzzygab.uclm.es/synthposium-13-14-noviembre/` |
 | De frente con el teclado, y un altavoz a la derecha | `matrixsynth.com/2019/12/the-datanomics-synthi-100.html` |
 | El pie de lado, con la rueda | `informacioncuenca.com/la-uclm-restaura-en-synthi-100-el-sintetizador-del-gabinete-de-musica-electroacustica-de-cuenca` |
+| El teclado de tres cuartos, con el costado entero y las patas | `liberaldecastilla.com/wp-content/uploads/2019/12/j-sanz.jpg` |
 | Un altavoz entero a la izquierda del mueble | `fuzzygab.uclm.es/1561/` (2021) |
 
 **El pie corrige la maqueta aprobada.** Las tiras negras no son bordes de puerta: son **dos tiradores** verticales,
@@ -1039,7 +1040,7 @@ hay nada hecho.**
   `mueble_pie.svg`: en el lienzo, a media resolución, basta con todo a la vista; de cerca la pinta el SVG.
 - Se rehacen con `design/mueble/maqueta_hueco_pie.py` y `capturar_hueco_pie.mjs`.
 
-## El teclado, en su sitio (encargo, 20-dic-2026): por hacer
+## El teclado, en su sitio (encargo, 20-dic-2026): maqueta hecha, a falta del visto bueno
 
 Pedido por Carlos: el teclado doble, que hoy solo sale en su ventana flotante, va **fijo delante de la puerta del pie**, «a no ser que
 se despliegue»; con perspectiva; «cuando se aplana todo, también se aplana el teclado»; «se interacciona con él igual que con el
@@ -1068,7 +1069,7 @@ Leído a ojo en las fotos de 2019 (de frente) y 2021 (de tres cuartos) de la tab
 | Pie | No tiene | Patas negras de tubo, a cada lado, hasta el suelo |
 
 En la de 2019 ocupa de ancho alrededor del 58 % del reposabrazos (765 px de 1320, sin corregir la perspectiva). Con los 79 in del mueble serían unos 1160 mm,
-más que los 968 del dibujo. Es el primer dato que hay que medir bien.
+más que los 968 del dibujo. **Era la perspectiva**: corregida, son 980 (ver «Medido», más abajo).
 
 ### Propuesta
 
@@ -1083,6 +1084,40 @@ más que los 968 del dibujo. Es el primer dato que hay que medir bien.
 - **Al abrir la web no se ve**, como el pie: la vista de entrada no cambia salvo que Carlos lo pida.
 - En la vista plana (sin mueble) no hay dónde ponerlo: ahí sigue solo en su ventana.
 
+### Medido (20-dic-2026)
+
+`design/mueble/medir_teclado.py` ajusta a la vez tres fotos (la de frente de matrixsynth, a su tamaño original de 4032 × 3024; la de tres cuartos de
+liberaldecastilla, y la de prensa de 2021 por el otro lado) con las 36 teclas blancas de 23,5 mm como regla. En mm; el origen es el canto
+delantero de las teclas de abajo, la altura sube y el fondo crece hacia quien toca.
+
+| | |
+|---|---|
+| Ancho total | **980** (interior, 947) |
+| Teclado de arriba | 115 más atrás y 52 más alto |
+| Costado de madera | frente de −62 a +12; bisel hasta 95 hacia atrás y +77; canto plano hasta 307 hacia atrás |
+| Placas | EMS, de −423 a −243; SYNTHI 100, de 165 a 422; las dos, de −13 a −63 |
+| Patas | tubo de 28, ejes a ±460; abiertas en A, hasta 663 por debajo |
+| Error medio | 4,4 px en la de frente y 1,7 en las otras dos; patas, 2,2 |
+
+**Supuesto, no medido:** las blancas, de 150 mm a la vista. **Lo menos seguro:** la altura, unos 665 mm del suelo a las teclas; se acota a
+que la caja quepa bajo el reposabrazos (762 mm). La ficha de 1977 no da ninguna medida del teclado, y el Handbook solo aconseja ponerlo en
+ángulo recto, a la derecha. Ni los manuales ni las fotos de casa añaden nada a las de internet.
+
+### La maqueta (20-dic-2026)
+
+En `design/mueble/maqueta-teclado/` (`index.html`). `teclado.py` genera el dibujo, desplegado, de 980 × 481 mm, con los 122 nombres de
+tecla de siempre; `teclado3d.js` lo monta en la escena, y `capturar_teclado.mjs` lo retrata sobre la web servida desde `src/`.
+
+- Cada vértice tiene dos sitios, el de la perspectiva y el del plano, y va de uno a otro en línea recta según el coseno de la inclinación. Las alturas
+  se miden desde el suelo, así que acompaña solo al pupitre. Son 374 triángulos, pintados de lejos a cerca, sin búfer de profundidad.
+- El teclado está 850 mm por delante y con 8° de caída. Más cerca de la puerta o más inclinado, el reposabrazos tapa el
+  teclado de arriba.
+- Los pies quedan más abajo que el mueble: para que quepan, al alejar del todo hay que contar con ellos en `altoConPie`. Todo se ve un
+  13 % más pequeño en el móvil (0,099 → 0,086) y un 5 % en 1600 × 900 (0,253 → 0,240).
+- Al abrir la web se ve solo el borde de arriba.
+- **No hecho:** ver las teclas pulsadas. `malla()` ya baja las negras en perspectiva, sin probar; faltan las blancas, y en plano no se nota.
+- Fuera, a falta de que Carlos diga: la etiqueta de papel del centro del frente, que es un añadido posterior.
+
 ### Orden
 
 1. Fotos y medidas: las de casa, las del repo, las de internet (también de los Synthi 100 de Belgrado, Atenas, Melbourne o Colonia, que sirven para la forma, no para los
@@ -1094,7 +1129,7 @@ más que los 968 del dibujo. Es el primer dato que hay que medir bien.
 
 Lo encargado está hecho. Queda que Carlos mire la fluidez en su móvil con `?contador=1`.
 
-Opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, no.
+Opcional y solo si lo pide, el armazón entero de foto. El teclado tiene su apartado, más arriba.
 
 - La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°). Ni el pie, ni la
   sala, ni los altavoces, ni el relieve están medidos en el aparato.

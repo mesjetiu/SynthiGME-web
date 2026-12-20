@@ -15,6 +15,14 @@ Eran anteriores a la sala.
   frecuencia que suena.** `SGME_Oscillator.deserialize` usa ya `ponerRango`.
 - [x] **Quitar un pin antes de que acabara de conectarse podía dejarlo sonando.**
   En `largeMatrix.js`, lo que se le hace a un pin a medio conectar va en turno.
+- [x] **Las llaves del secuenciador volvían de un patch a −5** si se habían guardado
+  en 0, y lo girado en el panel 4 antes de arrancar el audio no contaba.
+- [x] **El banco de octavas no se guardaba en los patches**, ni se deshacía ni se
+  reiniciaba.
+- [x] **Un patch no encendía ni apagaba de verdad los canales de salida**: cambiaba
+  el dibujo, no el sonido.
+- [x] **Mover por MIDI un solo eje del joystick descolocaba el otro.**
+- [x] **Una nota tocada justo después de llegar otra por OSC se perdía.**
 - [ ] **Un pin que no se puede conectar se queda dibujado.** `onToggle` es
   asíncrono y la matriz compara con `false` la promesa, no su resultado. No se ha
   cambiado: también quitaría los pines de módulos que aún no existen, que hoy se
@@ -22,7 +30,10 @@ Eran anteriores a la sala.
 - [ ] **Si falla la descarga de un módulo de audio al abrir, medio Synthi se queda
   mudo sin decirlo.** Visto una vez de ocho, en la primera visita de un navegador
   nuevo: «Unable to load a worklet's module» y, detrás, envolventes y secuenciador
-  sin nodos. No se ha vuelto a reproducir; falta reintentar o avisar.
+  sin nodos. No se ha vuelto a reproducir; falta reintentar o avisar. Una pista:
+  en la primera visita el service worker toma el mando y recarga la página en
+  torno al primer segundo, y esa recarga corta las descargas en marcha (visto con
+  la fuente y la hoja de estilos, 3 de 3).
 
 ## Tablet (Chrome, web publicada): lo que vio Carlos el 13-dic-2026
 

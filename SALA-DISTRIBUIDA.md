@@ -2,8 +2,9 @@
 
 Diseño acordado con el autor el 20-dic-2026. Sustituye, para la web, a la
 propuesta de «Las tablets en red» de `ESTRATEGIA-PLATAFORMAS.md`, que partía de
-los mensajes OSC. **Estado: fase 1 hecha** (osciladores y matrices). Lo que se
-decidió, midió y resultó distinto al construirla, en «Fase 1, como ha quedado».
+los mensajes OSC. **Estado: fases 1 y 2 hechas** (todos los módulos, con teclas,
+gates y botones). Lo que se decidió, midió y resultó distinto al construirlas, en
+«Fase 1, como ha quedado» y «Fase 2, como ha quedado».
 
 ## Qué se quiere
 
@@ -206,6 +207,71 @@ Entre dos ordenadores de la misma red (Linux y Windows), con la web publicada:
   el resumen (hasta 3 s de retraso). En pantalla solo se ve que falta uno en la
   lista: el aviso sale si no se conecta con nadie.
 
+## Fase 2, como ha quedado
+
+| Fichero | Qué hace |
+|---|---|
+| `sala/mandos.js` | la lista de todos los mandos: cómo se lee y se pone cada uno, si alguien lo tiene cogido y dónde está en un patch |
+| `core/pulsados.js` | quién aprieta cada tecla, gate y botón, aquí o en otro aparato |
+
+### Qué viaja
+
+Con el valor que guardan los patches: osciladores, ruidos, voltaje aleatorio,
+envolventes, filtros, anillos, reverberación, eco, osciloscopio, frecuencímetro,
+banco de octavas, amplificadores de entrada, envíos y retornos, voltímetros, slew
+limiters, seguidores, PVC, teclados, mandos y palancas del secuenciador,
+joysticks, canales de salida y los pines. Son 294 valores, más los pines.
+
+Como gesto: las teclas (en pantalla y por MIDI), los tres Gate y los botones del
+secuenciador.
+
+No viaja: el silencio general, la vista, ni los mandos que aún son decorado
+(Invertor/Buffer, Option 1).
+
+### Decisiones
+
+- **Añadir un mando es una entrada en `mandos.js`**; el enlace y el protocolo no
+  saben de módulos. Si falta en un aparato, se guarda y se pasa, sin aplicarlo.
+- **Los gestos van aparte del documento**, numerados por cada aparato. Antes de
+  mandar uno se envía lo que se haya movido: el mando girado justo antes del
+  botón cuenta.
+- **Se cuentan las manos**: una tecla apretada en dos aparatos suena una vez y
+  calla al soltarse en los dos. Si uno sale o desaparece, se suelta lo suyo.
+- **El «hola» lleva lo que se tiene pulsado.** Un «soltar» perdido se corrige en
+  3 s como mucho, y quien llega oye lo que ya estaba sonando. Un botón perdido
+  no se repite: tarde sería peor.
+- **El protocolo es el 2.** Con un aparato sin actualizar no se comparte nada y
+  se dice en pantalla.
+
+### Lo que hay que saber
+
+- **El secuenciador es de cada aparato**: sus mandos, palancas y botones se
+  siguen, pero lo grabado, el paso y el reloj no se comparten. Dos que suenen a
+  la vez se irán separando. Es de la fase 4.
+- Dos notas casi simultáneas de dos aparatos pueden llegar a cada uno en distinto
+  orden; con prioridad a la última nota, sonaría una u otra.
+- Los gestos van directos: entre dos que no se ven, un tercero les pasa los
+  mandos, pero no las teclas.
+- Las notas, gates y botones que entran por OSC no pasan a la sala; los mandos,
+  sí. Con sala y OSC a la vez entre los mismos aparatos, los botones llegarían
+  dos veces.
+- Solo un dedo de aquí puede arrancar el audio: si en un aparato no se ha tocado
+  nada, lo que llega se ve pero no suena.
+
+### Medido (20-dic-2026)
+
+Con `design/sala/probar_sala.mjs`, en un mismo ordenador y sin tarjeta gráfica ni
+de sonido; Chromium, Firefox y mezclados:
+
+- Los 294 valores cambiados de golpe llegan todos, en 150 a 210 ms.
+- De apretar una tecla, un gate o un botón a que el otro lo haga: de 1 a 61 ms.
+- Leer todos los mandos y pines cuesta de 0,16 a 0,32 ms cada vez (0,06 en la
+  fase 1): un 1 % del tiempo.
+- Un mando solo, entre Chromium y Chromium: mediana de 21 ms. Con Firefox, de 68 a
+  157, más que en la fase 1 (32 a 41); la máquina estaba cargada y Firefox dibuja
+  ahí sin aceleración. No se ha averiguado cuánto es de la sala.
+- Sin tocar nada, los dos quedan iguales y quietos: no hay eco.
+
 ### Sin comprobar
 
 Móviles y tablets, Safari (iPhone y iPad) y una Wi-Fi que aísle de verdad a sus
@@ -227,8 +293,8 @@ serían solo mandos.
 
 1. **Lo mínimo que se toca**: sala por nombre, estado completo al entrar, y
    osciladores y matrices en vivo. Publicado en la web para probarlo con un
-   móvil y una tablet.
-2. **Todos los módulos**, con los eventos (teclas, secuenciador).
+   móvil y una tablet. Hecha.
+2. **Todos los módulos**, con los eventos (teclas, secuenciador). Hecha.
 3. **«Esta tablet es el panel N»** y «solo mandos»; entrar por QR.
 4. **Concierto**: quien suena manda luces, agujas y paso; modo sin internet.
 

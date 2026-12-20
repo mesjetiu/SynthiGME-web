@@ -938,7 +938,7 @@ escuadra, a la altura del cuero. Mirado en las fotos de internet de 2019 (de fre
 Está en `generar_mueble.py` (`PUNTA`, `punta()` y el recorte de las esquinas en `pupitre()`). Son los mismos dos SVG
 de antes, con transparencia en las esquinas: ni una pieza ni un dibujo más.
 
-## El panel 7 en relieve (20-dic-2026): maqueta, a falta de que elija Carlos
+## El panel 7 en relieve (20-dic-2026): maqueta, aprobada por Carlos
 
 Pedido: que en perspectiva el panel 7 «tenga sobresaliendo las perillas, los joysticks, etcétera, igual que se ve en
 las fotos». Hay una maqueta que corre sobre la web de verdad, **sin tocar la aplicación**:
@@ -998,9 +998,9 @@ medido en el aparato**: si se mete, hay que pasar `?contador=1` antes de darlo p
 
 ## Para seguir (encargo, 19 y 20-dic-2026)
 
-1. **El panel 7, con sus mandos en relieve cuando haya perspectiva** (pedido por Carlos el 20-dic-2026): la maqueta y
-   el plan están arriba, en «El panel 7 en relieve». **Falta que Carlos la vea y elija**; no se mete nada en la
-   aplicación antes.
+1. **El panel 7, con sus mandos en relieve cuando haya perspectiva**: Carlos vio la maqueta el 20-dic-2026 y la aprobó
+   tal como está («Adelante así»). Toca meterla en la aplicación, en el modo zoom, siguiendo «Cómo se haría en la
+   aplicación» (arriba, en «El panel 7 en relieve»); el modo Ventanas y sin WebGL se quedan como están.
 
 Después, opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, no.
 

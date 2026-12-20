@@ -136,6 +136,27 @@ FUNCTION y RANGE. FREQUENCY RATIO y TIME INTERVAL esperan a una entrada B (el
 BNC «RATIO INPUT») que la web no tiene, y se comportan como el aparato con ella
 al aire. Detalle en `module_research/frequency_meter/NOTAS.md`.
 
+### 1.7 Los enchufes y los cables — para más adelante
+
+El Synthi no se conecta solo con pines: tiene enchufes a la vista, y en la web son
+decorado. Idea de Carlos (20-dic-2026), **aplazada por él**: que se puedan enchufar y
+**dibujar cables** entre ellos, en todo el instrumento y no solo en el osciloscopio.
+
+Lo que hay, y lo que se ganaría:
+
+- **Osciloscopio (Gould OS300), en su frontal**: Ext Trig (disparar con una tercera
+  señal: hoy sus botones funcionan, pero sin cable el disparo espera), las entradas CH1 y
+  CH2, y la salida Cal 1V (cuadrada de 1 V y ~1 kHz).
+- **Frecuencímetro**: RATIO INPUT, sin la que FREQUENCY RATIO y TIME INTERVAL no miden.
+- **Regleta de conectores**, bajo los paneles 1 a 4: entradas, salidas individuales, envíos
+  y retornos. Es la «regleta funcional» de `module_research/mueble/estudio.md`.
+
+Propuesta, sin decidir: tocar un enchufe, elegir con qué se une y que el cable quede
+dibujado encima del mueble, también de lejos; tocarlo otra vez lo quita; se guarda en el
+patch. **Un solo sistema para todos los enchufes**, no un menú para cada uno. Por pensar
+antes: qué enchufes hay de verdad en cada panel (manuales y fotos), qué une cada cable en
+el motor de audio y cómo se dibuja en el lienzo de la vista general.
+
 ---
 
 ## 2. Los huecos de las matrices

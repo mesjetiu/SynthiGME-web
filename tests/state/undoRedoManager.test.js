@@ -352,6 +352,58 @@ describe('UndoRedoManager', () => {
   // Flag _applying (protección contra re-captura)
   // ═══════════════════════════════════════════════════════════════════════════
 
+  describe('Aplicar es asíncrono, como al esperar al audio', () => {
+    /** Un Synthi cuyos mandos avisan como gestos al moverse, también al aplicar. */
+    function synthi() {
+      const m = new UndoRedoManager();
+      const s = { estado: { a: 0, b: 0 }, aplicados: [], m };
+      m.init(() => ({ ...s.estado }), async (foto) => {
+        await new Promise(r => setTimeout(r, 3));
+        s.aplicados.push(foto);
+        for (const k of ['a', 'b']) { s.estado = { ...s.estado, [k]: foto[k] }; m.commitInteraction(); await null; }
+      });
+      s.girar = (k, v) => { s.estado = { ...s.estado, [k]: v }; m.commitInteraction(); };
+      return s;
+    }
+    const acabar = () => new Promise(r => setTimeout(r, 25));
+
+    it('deshacer paso a paso llega hasta el principio, y rehacer vuelve', async () => {
+      const s = synthi();
+      s.girar('a', 1); s.girar('b', 2); s.girar('a', 3);
+      const vistos = [];
+      for (let i = 0; i < 3; i++) { s.m.undo(); await acabar(); vistos.push({ ...s.estado }); }
+      assert.deepStrictEqual(vistos, [{ a: 1, b: 2 }, { a: 1, b: 0 }, { a: 0, b: 0 }]);
+      assert.strictEqual(s.m.canUndo, false);
+      for (let i = 0; i < 3; i++) { s.m.redo(); await acabar(); }
+      assert.deepStrictEqual(s.estado, { a: 3, b: 2 });
+      assert.strictEqual(s.m.undoCount, 3);
+      assert.strictEqual(s.m.isApplying, false);
+    });
+
+    it('pulsar deprisa no mezcla fotos: queda la última pedida', async () => {
+      const s = synthi();
+      s.girar('a', 1); s.girar('b', 2); s.girar('a', 3);
+      s.m.undo(); s.m.undo(); s.m.undo(); s.m.redo();
+      await acabar();
+      assert.deepStrictEqual(s.estado, { a: 1, b: 0 });
+      assert.strictEqual(s.aplicados.length, 2, 'las intermedias no se aplican');
+      assert.strictEqual(s.m.undoCount, 1);
+      assert.strictEqual(s.m.redoCount, 2);
+    });
+
+    it('si aplicar falla, el historial sigue apuntando', async () => {
+      const m = new UndoRedoManager();
+      let v = 0;
+      m.init(() => ({ v }), async () => { throw new Error('a propósito'); });
+      v = 1; m.commitInteraction();
+      m.undo();
+      await acabar();
+      assert.strictEqual(m.isApplying, false);
+      v = 2; m.commitInteraction();
+      assert.strictEqual(m.undoCount, 1);
+    });
+  });
+
   describe('Protección contra re-captura (_applying)', () => {
     it('commitInteraction se ignora mientras isApplying es true', () => {
       // Simular: applyFn dispara un evento que a su vez llama commitInteraction

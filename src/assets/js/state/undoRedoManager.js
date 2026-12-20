@@ -52,6 +52,9 @@ export class UndoRedoManager {
     /** @type {boolean} True mientras se aplica un undo/redo (evita re-captura) */
     this._applying = false;
     
+    /** @type {string|null} Foto que se aplicará al acabar la que está en marcha */
+    this._porAplicar = null;
+    
     /** @type {Map<string, (estado: object) => void>} Cambios de otros aparatos por incorporar */
     this._ajenos = new Map();
     
@@ -108,8 +111,7 @@ export class UndoRedoManager {
       for (const poner of cambios) poner(estado);
       return JSON.stringify(estado);
     };
-    this._undoStack = this._undoStack.map(incorporar);
-    this._redoStack = this._redoStack.map(incorporar);
+    for (const pila of [this._undoStack, this._redoStack]) pila.forEach((foto, i) => { pila[i] = incorporar(foto); });
     if (this._currentSnapshot) this._currentSnapshot = incorporar(this._currentSnapshot);
   }
   
@@ -154,30 +156,8 @@ export class UndoRedoManager {
    * @returns {boolean} true si se deshizo algo
    */
   undo() {
-    if (!this.canUndo || !this._applyFn) return false;
-    
-    this._applying = true;
-    try {
-      this._incorporarAjenos();
-      // Guardar estado actual en redo
-      this._redoStack.push(this._currentSnapshot);
-      
-      // Restaurar estado anterior
-      const previousSnapshot = this._undoStack.pop();
-      this._currentSnapshot = previousSnapshot;
-      
-      const state = JSON.parse(previousSnapshot);
-      this._applyFn(state);
-      
-      log.info(`Undo aplicado (undo: ${this._undoStack.length}, redo: ${this._redoStack.length})`);
-      this._notifyListeners();
-      return true;
-    } catch (e) {
-      log.error('Error en undo:', e);
-      return false;
-    } finally {
-      this._applying = false;
-    }
+    if (!this.canUndo) return false;
+    return this._mover(this._undoStack, this._redoStack, 'Undo');
   }
   
   /**
@@ -185,29 +165,52 @@ export class UndoRedoManager {
    * @returns {boolean} true si se rehizo algo
    */
   redo() {
-    if (!this.canRedo || !this._applyFn) return false;
-    
+    if (!this.canRedo) return false;
+    return this._mover(this._redoStack, this._undoStack, 'Redo');
+  }
+  
+  /** Pasa la foto actual a una pila y aplica la última de la otra. */
+  _mover(desde, hacia, nombre) {
+    if (!this._applyFn) return false;
+    this._incorporarAjenos();
+    hacia.push(this._currentSnapshot);
+    this._currentSnapshot = desde.pop();
+    const ok = this._aplicar(this._currentSnapshot);
+    if (ok) log.info(`${nombre} aplicado (undo: ${this._undoStack.length}, redo: ${this._redoStack.length})`);
+    this._notifyListeners();
+    return ok;
+  }
+  
+  /**
+   * Aplica una foto. Puede ser asíncrono (espera al audio), y los mandos que se
+   * mueven avisan como si los girara alguien: hasta que acabe no se apunta nada.
+   * Si mientras tanto se pide otra, al acabar se aplica la última pedida.
+   * @returns {boolean} false si ha fallado al empezar
+   */
+  _aplicar(foto) {
+    this._porAplicar = foto;
+    if (this._applying) return true;
     this._applying = true;
+    const fallo = (e) => log.error('Error al aplicar una foto del historial:', e);
+    const seguir = () => {
+      while (this._porAplicar !== null) {
+        const estado = JSON.parse(this._porAplicar);
+        this._porAplicar = null;
+        const r = this._applyFn(estado);
+        if (typeof r?.then === 'function') {
+          r.then(null, fallo).then(seguir).catch((e) => { fallo(e); this._applying = false; });
+          return;
+        }
+      }
+      this._applying = false;
+    };
     try {
-      this._incorporarAjenos();
-      // Guardar estado actual en undo
-      this._undoStack.push(this._currentSnapshot);
-      
-      // Restaurar estado siguiente
-      const nextSnapshot = this._redoStack.pop();
-      this._currentSnapshot = nextSnapshot;
-      
-      const state = JSON.parse(nextSnapshot);
-      this._applyFn(state);
-      
-      log.info(`Redo aplicado (undo: ${this._undoStack.length}, redo: ${this._redoStack.length})`);
-      this._notifyListeners();
+      seguir();
       return true;
     } catch (e) {
-      log.error('Error en redo:', e);
-      return false;
-    } finally {
+      fallo(e);
       this._applying = false;
+      return false;
     }
   }
   

@@ -56,13 +56,12 @@ Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restau
 
 ## Por decidir
 
-1. **Los reportes anónimos, antes de publicar.** Es lo primero que ve quien entra, y **no hace
-   nada**: la web se compila sin la dirección de envío desde el 10-dic-2026 (esta máquina no tiene
-   el `.env`), así que no se manda nada aunque se acepte. O se deja de preguntar mientras no haya
-   dirección (recomendado), o se vuelve a poner. En ese caso hay que corregir antes lo que se
-   promete: dice que no recoge «detalles de uso» y manda el tiempo de sesión, la resolución de
-   pantalla, el idioma y la frecuencia de muestreo, con un identificador fijo; y no dice que va a
-   un servicio de Google con avisos por Telegram.
+1. **Volver a encender los reportes anónimos, o no.** Decidido por Carlos el 20-dic-2026: **no se
+   pregunta** mientras la web se compile sin dirección de envío (desde el 10-dic-2026; preguntaba
+   y no mandaba nada). Si se vuelve a poner, antes hay que corregir lo que se promete: dice que no
+   recoge «detalles de uso» y manda el tiempo de sesión, la resolución de pantalla, el idioma y la
+   frecuencia de muestreo, con un identificador fijo; y no dice que va a un servicio de Google con
+   avisos por Telegram. Sigue en Ajustes › Avanzado una casilla que hoy no hace nada.
 2. **Nadie explica cómo empezar.** Se ve el mueble entero, un clic no hace nada, y el Synthi nace
    mudo: hay que subir un oscilador, poner un pin, encender un canal y subir su fader. Propuesta:
    un aviso corto la primera vez («doble clic para acercarte») y dos o tres patches de ejemplo.
@@ -73,8 +72,6 @@ Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restau
 
 ## Solo sería mejor
 
-- En vertical, el móvil muestra «gira el dispositivo» y, encima, la pregunta de los reportes.
-  Se resuelve con la decisión 1.
 - El splash dura 2 s como mínimo aunque todo esté listo, y enseña la fecha de compilación.
 - Aceptar una versión nueva recarga también las demás pestañas abiertas (con el autoguardado ya
   no se pierde lo hecho).

@@ -130,7 +130,8 @@ Pulsa el icono de engranaje (o la tecla `S`) para configurar:
 
 SynthiGME incluye un sistema de **reportes anónimos** completamente opcional:
 
-- **Opt-in**: se te pide permiso la primera vez. Si no aceptas, no se envía nada.
+- **Ahora mismo, apagado**: la versión web no envía nada, y por eso no pregunta.
+- **Opt-in**: cuando esté en marcha, se te pedirá permiso la primera vez. Si no aceptas, no se envía nada.
 - **Anónimo**: un UUID aleatorio identifica la instalación, sin nombre, email ni IP.
 - **Mínimo**: solo se reportan errores técnicos y arranques de sesión.
 - **Sin datos musicales**: nunca se envían configuraciones de knobs, patches ni contenido.

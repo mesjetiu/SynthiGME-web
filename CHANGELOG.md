@@ -13,6 +13,7 @@ Revisión de la primera visita (`REVISION-PRIMERA-VISITA-2026-12.md`).
 - El autoguardado y la pregunta de restaurar la última sesión vienen encendidos de fábrica;
   también se guarda al pasar la página a segundo plano.
 - El permiso de MIDI se pide al abrir Ajustes › MIDI o con MIDI Learn, no al entrar.
+- No se pregunta por los reportes anónimos si la versión no tiene adónde enviarlos.
 - El audio despierta con cualquier toque o tecla, no solo al mover un mando.
 - **Escritorio, el menú entero al día con la web**: todo lo de la barra rápida, los atajos y Ajustes está en el menú de la aplicación. Nuevo: un menú Sala (entrar, salir, ser el máster y su candado), otro de Edición (deshacer, rehacer, reiniciar), y el modo de trabajo, la vista de mueble o plana, la inclinación del pupitre, la luz del armario, los candados de la vista general, las cabeceras fijas, el autoguardado, el flujo de señal, el resplandor, la latencia y el modo de OSC. Se ven los atajos de teclado, también los que se cambien. Lo que se mueve en un sitio se ve al momento en el otro, en los siete idiomas.
 

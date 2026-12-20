@@ -190,3 +190,15 @@ describe('Telemetría — Consentimiento y UI (Fase 4)', () => {
     });
   });
 });
+
+describe('la pregunta al entrar', () => {
+  it('sin dirección de envío no hay nada que preguntar', async () => {
+    const { hayDireccion } = await import('../../src/assets/js/utils/telemetry.js');
+    assert.equal(hayDireccion(), false);
+    const { readFileSync } = await import('node:fs');
+    const app = readFileSync('src/assets/js/app.js', 'utf8');
+    const cuerpo = app.slice(app.indexOf('async function showTelemetryConsentIfNeeded'));
+    assert.ok(cuerpo.indexOf('if (!hayDireccion()) return;') < cuerpo.indexOf('ConfirmDialog.show'));
+    assert.ok(cuerpo.includes('if (!hayDireccion()) return;'));
+  });
+});

@@ -163,7 +163,7 @@ import { registerServiceWorker } from './utils/serviceWorker.js';
 import { detectBuildVersion } from './utils/buildVersion.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { initErrorHandler } from './utils/errorHandler.js';
-import { init as initTelemetry, trackEvent as telemetryTrackEvent, setEnabled as telemetrySetEnabled } from './utils/telemetry.js';
+import { init as initTelemetry, trackEvent as telemetryTrackEvent, setEnabled as telemetrySetEnabled, hayDireccion } from './utils/telemetry.js';
 import { perfMonitor } from './utils/perfMonitor.js';
 import { STORAGE_KEYS, isMobileDevice } from './utils/constants.js';
 import { initRenderMode } from './utils/gpuDetect.js';
@@ -1802,6 +1802,9 @@ function hideSplashScreen() {
  * No bloquea el uso de la app.
  */
 async function showTelemetryConsentIfNeeded() {
+  // Sin dirección de envío (la web, desde el 10-dic-2026) no se pide permiso para nada
+  if (!hayDireccion()) return;
+
   // Si ya se configuró telemetría (aceptó o rechazó), no preguntar
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.TELEMETRY_ENABLED);

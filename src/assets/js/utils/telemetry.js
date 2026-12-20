@@ -170,6 +170,14 @@ function getAnonymousId() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
+ * ¿Se compiló con dirección de envío? Sin ella no se manda nada, y no hay nada que preguntar.
+ * @returns {boolean}
+ */
+export function hayDireccion() {
+  return !!ENDPOINT_URL;
+}
+
+/**
  * Comprueba si la telemetría está habilitada (consentimiento + URL configurada).
  * @returns {boolean}
  */

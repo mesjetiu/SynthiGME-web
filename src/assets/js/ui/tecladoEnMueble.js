@@ -107,6 +107,8 @@ function escucharToques() {
   });
   caja.addEventListener('pointermove', (e) => detector.move(e));
   caja.addEventListener('pointercancel', (e) => detector.cancel(e));
+  // El que se suelta fuera (encima del menú que acaba de abrir) también se ha soltado
+  caja.ownerDocument.addEventListener('pointerup', (e) => { if (!caja.contains(e.target)) detector.cancel(e); }, true);
   caja.addEventListener('pointerup', (e) => {
     if (!detector.up(e) || !isVistaMueble() || performance.now() < pausaHasta) return;
     const hacer = (que) => { antes = null; pausaHasta = performance.now() + PAUSA_MS; que(); };

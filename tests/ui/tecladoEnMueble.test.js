@@ -1,0 +1,148 @@
+/**
+ * El teclado va y viene entre su ventana (ui/keyboardWindow.js) y su sitio en el mueble
+ * (ui/tecladoEnMueble.js): es un solo dibujo, y nunca falta ni está dos veces. Y en el mueble, quién
+ * se queda con cada toque. El navegador de verdad: design/mueble/probar_teclado.mjs.
+ */
+
+import { after, before, beforeEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const SVG = `<svg xmlns="http://www.w3.org/2000/svg"><g id="front-panel"><rect/></g>
+  <g id="keyboard-upper"><path id="upper-C4" class="white-key"/></g><g id="keyboard-lower"><path id="lower-Fs3" class="black-key"/></g></svg>`;
+let dom, ventana, mueble, estado, teclado, idas, pulsos;
+let ancho = 600;
+const antes = {};
+const poner = (k, v) => { antes[k] = Object.getOwnPropertyDescriptor(globalThis, k); Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true }); };
+const $ = (q) => document.querySelector(q);
+const dormir = (ms) => new Promise(r => setTimeout(r, ms));
+
+/** Un toque entero sobre el elemento. `t`, cuándo (el timeStamp del navegador). */
+function tocar(el, t) {
+  for (const tipo of ['pointerdown', 'pointerup']) {
+    const e = new dom.window.MouseEvent(tipo, { bubbles: true, clientX: 50, clientY: 50, button: 0 });
+    Object.defineProperty(e, 'pointerId', { value: 1 });
+    Object.defineProperty(e, 'timeStamp', { value: t });
+    el.dispatchEvent(e);
+  }
+}
+
+before(async () => {
+  dom = new JSDOM('<body><div id="viewportInner"></div></body>', { url: 'http://localhost/', pretendToBeVisual: true });
+  const w = dom.window;
+  for (const k of ['window', 'document', 'localStorage', 'CustomEvent', 'MutationObserver', 'Element', 'HTMLElement', 'Event']) poner(k, k === 'window' ? w : w[k]);
+  poner('ResizeObserver', class { observe() {} disconnect() {} });
+  poner('fetch', async () => ({ text: async () => SVG }));
+  w.__synthNavLocks = { panLocked: false, zoomLocked: false };
+  w.__synthAnimateToPanel = (a) => idas.push(a);
+  w.Element.prototype.getBoundingClientRect = function () { return { x: 0, y: 0, left: 0, top: 0, right: ancho, bottom: 100, width: ancho, height: 100 }; };
+  ventana = await import('../../src/assets/js/ui/keyboardWindow.js');
+  mueble = await import('../../src/assets/js/ui/tecladoEnMueble.js');
+  estado = await import('../../src/assets/js/utils/muebleState.js');
+  teclado = mueble.crearTecladoEnMueble({ url: '', hibrida: () => true, alPulsar: () => { pulsos++; } });
+  $('#viewportInner').append(teclado.caja);
+  ventana.initKeyboardWindow();
+  await dormir(5);
+});
+after(() => { for (const [k, d] of Object.entries(antes)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; });
+
+beforeEach(async () => {
+  ventana.closeKeyboard();
+  estado.setModoTrabajo('zoom');
+  estado.setVistaGeneral('mueble');
+  estado.setAplanado(1);
+  ancho = 600;
+  // La pausa de después de acercarlo o sacarlo
+  await dormir(710);
+  idas = [];
+  pulsos = 0;
+});
+
+describe('El teclado, uno solo', () => {
+  it('cerrada la ventana, está en el mueble; abierta, en ella', () => {
+    const donde = () => [...document.querySelectorAll('#upper-C4')].map(k => (k.closest('#keyboardWindow') ? 'ventana' : 'mueble'));
+    assert.deepEqual(donde(), ['mueble']);
+    ventana.openKeyboard();
+    assert.deepEqual(donde(), ['ventana']);
+    assert.equal(teclado.estado().fuera, true);
+    ventana.closeKeyboard();
+    assert.deepEqual(donde(), ['mueble']);
+    assert.equal(teclado.estado().fuera, false);
+  });
+
+  it('las teclas que bajan, suyas, del MIDI o de otro aparato, se dicen al lienzo', async () => {
+    document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', { detail: { keyboardId: 'keyboard-upper', type: 'noteon', note: 60, velocity: 90 } }));
+    await dormir(5);
+    assert.deepEqual(teclado.estado().pulsadas, ['upper-C4']);
+    $('#lower-Fs3').classList.add('key-pressed-ajena');
+    await dormir(5);
+    assert.deepEqual(teclado.estado().pulsadas, ['upper-C4', 'lower-Fs3']);
+    assert.equal(pulsos, 2);
+    document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', { detail: { keyboardId: 'keyboard-upper', type: 'noteoff', note: 60 } }));
+    $('#lower-Fs3').classList.remove('key-pressed-ajena');
+    await dormir(5);
+    assert.deepEqual(teclado.estado().pulsadas, []);
+  });
+});
+
+describe('El teclado en el mueble: de quién es el toque', () => {
+  it('plano y de un tamaño que se pueda tocar, la tecla es suya; si no, no', () => {
+    const tecla = $('#upper-C4');
+    assert.equal(mueble.esDeTeclaViva(tecla), true);
+    assert.equal(mueble.esDeTeclaViva($('#front-panel rect')), false, 'por la madera y el cuero se mueve la vista');
+    ancho = mueble.VIVO_MIN_PX - 1;
+    assert.equal(mueble.esDeTeclaViva(tecla), false, 'pequeño');
+    ancho = 600;
+    estado.setAplanado(0);
+    assert.equal(mueble.esDeTeclaViva(tecla), false, 'en perspectiva');
+    estado.setAplanado(1);
+    ventana.openKeyboard();
+    assert.equal(mueble.esDeTeclaViva(tecla), false, 'en su ventana');
+  });
+
+  it('de lejos, un toque lo acerca, y el segundo de un doble toque no hace nada', () => {
+    estado.setAplanado(0);
+    tocar(teclado.caja, 1000);
+    tocar(teclado.caja, 1150);
+    assert.deepEqual(idas, [mueble.ID_TECLADO]);
+  });
+
+  it('de cerca, una tecla no mueve la vista; el doble toque en el cuero la aleja', () => {
+    tocar($('#upper-C4'), 1000);
+    tocar($('#upper-C4'), 1100);
+    tocar($('#front-panel rect'), 2000);
+    assert.deepEqual(idas, []);
+    tocar($('#front-panel rect'), 2150);
+    assert.deepEqual(idas, [null]);
+  });
+
+  it('con la vista quieta por el candado, ni se acerca ni se aleja', () => {
+    estado.setAplanado(0);
+    window.__synthNavLocks.panLocked = true;
+    tocar(teclado.caja, 1000);
+    window.__synthNavLocks.panLocked = false;
+    assert.deepEqual(idas, []);
+  });
+
+  it('un botón que se suelta fuera (encima del menú) no deja el siguiente toque sin efecto', () => {
+    const e = new dom.window.MouseEvent('pointerdown', { bubbles: true, button: 2 });
+    Object.defineProperty(e, 'pointerId', { value: 9 });
+    teclado.caja.dispatchEvent(e);
+    const f = new dom.window.MouseEvent('pointerup', { bubbles: true, button: 2 });
+    Object.defineProperty(f, 'pointerId', { value: 9 });
+    document.body.dispatchEvent(f);
+    estado.setAplanado(0);
+    tocar(teclado.caja, 1000);
+    assert.deepEqual(idas, [mueble.ID_TECLADO]);
+  });
+
+  it('en el modo Ventanas, un toque lo saca, y otro en su sitio lo devuelve', async () => {
+    estado.setModoTrabajo('pip');
+    tocar(teclado.caja, 1000);
+    assert.equal(ventana.isKeyboardOpen(), true);
+    await dormir(710);
+    tocar(teclado.caja, 3000);
+    assert.equal(ventana.isKeyboardOpen(), false);
+    assert.deepEqual(idas, []);
+  });
+});

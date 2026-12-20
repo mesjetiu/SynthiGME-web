@@ -1015,7 +1015,7 @@ tarjeta gráfica de móvil es poco, pero **no está medido en el aparato**: falt
 
 **Decidido por Carlos, tras ver las maquetas:** en el hueco del mueble «no vamos a poner nada de Fuzzy Gab», porque ahí va el teclado
 (apartado siguiente). El logo, en los cajones de los Genelec, «aprovechando las partes oscuras de abajo»: es la A. Las B, C y D,
-descartadas. Falta hacerlo.
+descartadas. **Hecho** con el teclado: el logo y, debajo, el nombre del Gabinete (ver «Los rótulos», más abajo).
 
 Carlos, en el móvil: abajo, en el mueble y en los cajones de los altavoces, «hay mucho hueco vacío»; propone poner el logo de
 Fuzzy Gab «y cosas así». Cuatro maquetas sobre la web de verdad, en `design/mueble/maqueta-hueco-pie/index.html`. **En la web no
@@ -1040,14 +1040,14 @@ hay nada hecho.**
   `mueble_pie.svg`: en el lienzo, a media resolución, basta con todo a la vista; de cerca la pinta el SVG.
 - Se rehacen con `design/mueble/maqueta_hueco_pie.py` y `capturar_hueco_pie.mjs`.
 
-## El teclado, en su sitio (encargo, 20-dic-2026): maqueta hecha, a falta del visto bueno
+## El teclado, en su sitio (20-dic-2026): hecho en `src/`, sin publicar
 
 Pedido por Carlos: el teclado doble, que hoy solo sale en su ventana flotante, va **fijo delante de la puerta del pie**, «a no ser que
 se despliegue»; con perspectiva; «cuando se aplana todo, también se aplana el teclado»; «se interacciona con él igual que con el
 resto». Lo más fiel posible: rehacer medidas y colores y **ponerle el pie, que no tiene**. Mirar todas las fotos, las de casa y las de internet.
 Esto deja sin efecto los «el teclado, por ahora, no» de más arriba.
 
-### Lo que hay
+### Lo que había
 
 - `ui/keyboardWindow.js`: ventana propia (no es una de las de `pipManager.js`), con su arrastre, su tamaño, su menú, las teclas con
   varios dedos y la nota retenida, y MIDI Learn. El sonido está en `modules/keyboard.js` y su worklet, y **no hay que tocarlo**. Su visibilidad se guarda
@@ -1059,7 +1059,7 @@ Esto deja sin efecto los «el teclado, por ahora, no» de más arriba.
 
 Leído a ojo en las fotos de 2019 (de frente) y 2021 (de tres cuartos) de la tabla de «Fotos de Cuenca en internet», y en `fotos/00`:
 
-| | Dibujo de ahora | El de Cuenca |
+| | Dibujo de antes | El de Cuenca |
 |---|---|---|
 | Caja | Madera por todas partes | Negra; la madera, solo en los dos costados, rojiza y con el canto de delante en bisel |
 | Frente | Una tabla de madera lisa | Negro, con dos placas blancas atornilladas: EMS a la izquierda y SYNTHI 100 a la derecha; una etiqueta de inventario en el centro |
@@ -1105,43 +1105,64 @@ que la caja quepa bajo el reposabrazos (762 mm). La ficha de 1977 no da ninguna 
 
 ### La maqueta (20-dic-2026)
 
-En `design/mueble/maqueta-teclado/` (`index.html`). `teclado.py` genera el dibujo, desplegado, de 980 × 481 mm, con los 122 nombres de
-tecla de siempre; `teclado3d.js` lo monta en la escena, y `capturar_teclado.mjs` lo retrata sobre la web servida desde `src/`.
+En `design/mueble/maqueta-teclado/` (`index.html`). Carlos, al verla: «¡Perfecto! Los logos del Gabinete, ponlos»: el del teclado y el de
+la regleta de conectores, que es la misma etiqueta. El código de la maqueta ya no está: es el de la aplicación.
 
-- Cada vértice tiene dos sitios, el de la perspectiva y el del plano, y va de uno a otro en línea recta según el coseno de la inclinación. Las alturas
-  se miden desde el suelo, así que acompaña solo al pupitre. Son 374 triángulos, pintados de lejos a cerca, sin búfer de profundidad.
-- El teclado está 850 mm por delante y con 8° de caída. Más cerca de la puerta o más inclinado, el reposabrazos tapa el
-  teclado de arriba.
-- Los pies quedan más abajo que el mueble: para que quepan, al alejar del todo hay que contar con ellos en `altoConPie`. Todo se ve un
-  13 % más pequeño en el móvil (0,099 → 0,086) y un 5 % en 1600 × 900 (0,253 → 0,240).
-- Al abrir la web se ve solo el borde de arriba.
-- **No hecho:** ver las teclas pulsadas. `malla()` ya baja las negras en perspectiva, sin probar; faltan las blancas, y en plano no se nota.
-- Fuera, a falta de que Carlos diga: la etiqueta de papel del centro del frente, que es un añadido posterior.
+### Cómo está hecho
 
-### Orden
+- **El dibujo**: `design/mueble/teclado.py` genera `assets/panels/keyboards.svg`, desplegado, de 980 × 481 mm, con los 122 nombres de
+  tecla de siempre. Es el mismo para la ventana, el sitio en el mueble y la textura.
+- **El volumen**: `utils/volumenTeclado.js`, sin DOM. Cada vértice tiene dos sitios, el de la perspectiva y el del plano, y va de uno a otro
+  en línea recta según el coseno de la inclinación; en plano coincide punto por punto con el SVG. Se pinta de lejos a cerca, sin búfer de
+  profundidad (`ui/pintorTeclado.js`), en el lienzo del mueble o, sin él (modo Ventanas, `?hibrida=0`), en uno propio.
+- **El sitio**: `ui/tecladoEnMueble.js`. Hay un solo SVG vivo, que `ui/keyboardWindow.js` lleva y trae entre el mueble y su ventana: por eso
+  el sonido, el MIDI y la sala no se han tocado.
+- **Los toques**: de lejos, acercan. Plano y con 300 px de ancho o más, suena, y los dedos que empiezan en una tecla no mueven ni amplían la
+  vista: se hacen acordes. Doble toque en la madera o el cuero, vuelta a la vista general. En el modo Ventanas, un toque lo saca.
+- **En el mueble, mantener una tecla no saca el menú**; se saca desde el cuero, la madera o con el botón derecho. En la ventana, como siempre.
+- **Las teclas pulsadas** se ven también de lejos y en perspectiva, con otro tono las de otro aparato de la sala.
+- El teclado está 850 mm por delante y con 8° de caída. Más cerca de la puerta o más inclinado, el reposabrazos tapa el teclado de arriba.
+- Los pies quedan más abajo que el mueble y cuentan en `altoConPie`: alejado del todo, todo se ve un 13 % más pequeño en el móvil
+  (0,099 → 0,086) y un 5 % en 1600 × 900 (0,253 → 0,240). El encuadre de entrada no cambia:
+  del teclado se ve el borde de arriba en el móvil apaisado, y casi todo en 1600 × 900.
 
-1. Fotos y medidas: las de casa, las del repo, las de internet (también de los Synthi 100 de Belgrado, Atenas, Melbourne o Colonia, que sirven para la forma, no para los
-   detalles de Cuenca) y la ficha de 1977. Las de terceros no se copian al repo.
-2. El dibujo nuevo, conservando los nombres de las teclas, y una maqueta en la escena, en móvil y ordenador: **que Carlos la apruebe**.
-3. Meterlo en la aplicación, con tests, y el logo en los cajones. Medir la carga (`design/primera-visita/escena_lista.mjs`). No publicar sin el ok de Carlos.
+### Los rótulos
+
+- **Los cajones**: `design/mueble/rotulo_cajones.py <fuzzy.png>` hace `sala_rotulo_izq.webp` y `sala_rotulo_der.webp`, ya girados con su cajón (la
+  lámina del altavoz se usa del revés a la izquierda, y el logo se leería al revés). Sale de un logo de 850 px: si algún día está el
+  vectorial, basta con volver a pasarlo.
+- **La etiqueta del Gabinete**, la misma en el frente del teclado y en la regleta de conectores, leída en las fotos de los jacks: 1983–2006. Las
+  placas de la regleta llegan ahora hasta el riel, que es lo que deja sitio a la etiqueta.
+
+### Comprobado
+
+- `npm test`, 6100 en verde, y `design/mueble/probar_teclado.mjs`, en móvil apaisado, móvil de pie y ordenador, con la híbrida, sin ella y en el modo
+  Ventanas. Los guiones de «Para seguir», también, salvo `probar_trozo` en el panel 2, que ya fallaba antes con las mismas cifras (10004
+  valores, ninguno mucho). `probar_relieve` contaba el teclado como mandos: ahora los distingue.
+- **La carga** (`escena_lista.mjs`, tres vueltas, lo publicado frente a esto): igual en un ordenador (5,1 s); con la CPU a un cuarto, de 17,3 a 17,7 s;
+  como un móvil muy lento, de 25,6 a 26,5 s. Es lo que cuesta una textura más.
+- Las capturas y el vídeo se hacen con `design/mueble/retratar_teclado.mjs <carpeta> <salida>`.
+- **Sin medir:** la fluidez en el móvil de verdad.
 
 ## Para seguir (encargo, 19 y 20-dic-2026)
 
 Lo encargado está hecho. Queda que Carlos mire la fluidez en su móvil con `?contador=1`.
 
-Opcional y solo si lo pide, el armazón entero de foto. El teclado tiene su apartado, más arriba.
+**El teclado y los rótulos están en `src/` y sin publicar: `docs/` no se regenera hasta que Carlos los vea y dé el visto bueno.**
+
+Opcional y solo si lo pide, el armazón entero de foto.
 
 - La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°). Ni el pie, ni la
-  sala, ni los altavoces, ni el relieve están medidos en el aparato.
+  sala, ni los altavoces, ni el relieve, ni el teclado están medidos en el aparato.
 - Antes de publicar, en verde: `npm test`; en `design/zoom-general/`, `probar_hibrida`, `probar_contador`,
   `probar_mandos` y `probar_trozo`; en `design/cabeceras-matrices/`, `probar_cabeceras` y `probar_arrastre`; y
-  `design/mueble/probar_mirada` y `probar_relieve`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas
-  nuevas que dejan sin versionar. Ya fallaban de antes `design/mueble/probar_halo` y
+  `design/mueble/probar_mirada`, `probar_relieve` y `probar_teclado`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas
+  nuevas que dejan sin versionar. Ya fallaban de antes `probar_trozo` en el panel 2, `design/mueble/probar_halo` y
   `design/zoom-general/probar_aplanado` (mide el HTML, no el lienzo).
-- Las cifras, las agujas, las luces y el tubo ya no van en las texturas (`ui/capasVivas.js`): `probar_trozo` y
-  `probar_hibrida`, que fallaban por ellas en el panel 2, vuelven a pasar.
+- Las cifras, las agujas, las luces y el tubo ya no van en las texturas (`ui/capasVivas.js`): `probar_hibrida`,
+  que fallaba por ellas en el panel 2, vuelve a pasar; `probar_trozo`, ahí, no del todo.
 - `generar_mueble.py` necesita `fonttools`, `pillow` y `numpy`, y `sala.py`, los dos últimos (un entorno virtual fuera
   del repo vale). Después de tocar un generador, pasarlo: la pieza del pie se había publicado sin el último retoque.
-- Se publica sin preguntar: `npm run build:web:test`, commit de `docs/`, push y comprobar la versión en Pages. Sin
+- La web la ve gente: se publica con el visto bueno de Carlos. `npm run build:web:test`, commit de `docs/`, push y comprobar la versión en Pages. Sin
   releases.
 - Se trabaja en un worktree propio desde `origin/main`.

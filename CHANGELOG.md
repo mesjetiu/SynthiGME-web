@@ -7,6 +7,17 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido
+- **El teclado doble, en su sitio**: está delante del mueble, bajo el reposabrazos y con sus patas, como en el Synthi 100 del GME de Cuenca.
+  Se ve en perspectiva y se aplana al ampliar, a la vez que el pupitre. De lejos, un toque lo acerca; de cerca suena, también con acordes.
+  Se puede sacar a su ventana, y al cerrarla vuelve a su sitio. Las teclas pulsadas se ven hundirse también de lejos.
+- **El nombre del Gabinete**: el logo de Fuzzy Gab en los cajones de los altavoces, y la etiqueta del Gabinete en el teclado y en la regleta
+  de conectores, donde las lleva el de verdad.
+
+### Cambiado
+- **El teclado, redibujado** con las medidas y los colores del de Cuenca: caja negra, costados de madera rojiza, tapa de cuero, teclas de
+  marfil y las placas EMS y SYNTHI 100 en el frente. Su ventana es algo más alta, porque ahora se ven también la tapa y el frente.
+
 ---
 
 ## [0.10.0] - 2026-12-20

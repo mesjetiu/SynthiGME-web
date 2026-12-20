@@ -278,8 +278,8 @@ Entre dos ordenadores de la misma red (Linux y Windows), con la web publicada:
 
 ### Sin comprobar
 
-Móviles y tablets, Safari (iPhone y iPad) y una Wi-Fi que aísle de verdad a sus
-clientes.
+Tablets, Safari (iPhone y iPad) y una Wi-Fi que aísle de verdad a sus clientes. Un
+móvil Android ya se ha probado: ver «De oído».
 
 ## En concierto
 
@@ -399,8 +399,16 @@ mixta sí: lo lleva Chromium y lo sigue Firefox.
 
 ### Sin comprobar
 
-Entre dos ordenadores, en móviles y tabletas, y de oído: cómo se siente el retardo
-con dos que suenan, y el cambio de máster en marcha.
+El secuenciador entre dos ordenadores, en móviles y tabletas; y de oído, el cambio
+de máster en marcha.
+
+## De oído (20-dic-2026)
+
+Carlos, con su móvil, un ordenador con altavoces y un tercero sin sonido en la
+misma sala: moviendo mandos en uno y en otro, y silenciando ahora uno, ahora el
+otro, **el retardo es muy bueno y no molesta**. Cuando suena uno solo, la sensación
+es instantánea. Es como está pensado para concierto: que suene una máquina y las
+demás sean mandos.
 
 ## Fases
 

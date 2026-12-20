@@ -457,6 +457,33 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
   }
 
   /**
+   * Varias piezas sueltas, sin fondo, en una sola imagen: la lámina de lo que se pinta aparte
+   * (ui/capasVivas.js).
+   * @param {{nodo: Element, x: number, y: number, ancho: number, alto: number}[]} piezas copias que
+   *   no están en la página, y dónde va cada una (px de la web); lo que se sale de su sitio se corta
+   * @param {{ancho: number, alto: number, escala: number}} medidas
+   * @returns {Promise<HTMLCanvasElement>}
+   */
+  async function fotografiarLamina(piezas, { ancho, alto, escala }) {
+    const hoja = doc.createElement('div');
+    for (const { nodo, x, y, ancho: w, alto: h } of piezas) {
+      const sitio = doc.createElement('div');
+      sitio.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;overflow:hidden`;
+      sitio.appendChild(nodo);
+      hoja.appendChild(sitio);
+    }
+    const [cuerpo, reglasTodas] = await Promise.all([vestir(null, hoja, null, true, false), prepararTrozos()]);
+    hoja.style.cssText += `;width:${ancho}px;height:${alto}px`;
+    const svg = svgConPanel(new XMLSerializer().serializeToString(cuerpo), reglasQueTocan(reglasTodas, cuerpo), ancho, alto);
+    const img = await cargarImagen(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+    const lienzo = doc.createElement('canvas');
+    lienzo.width = Math.round(ancho * escala);
+    lienzo.height = Math.round(alto * escala);
+    lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+    return lienzo;
+  }
+
+  /**
    * El panel tal como se ve ahora, como mapa de bits (un canvas), a su tamaño
    * sin transformar por `escala`. Un mapa de bits y no la imagen SVG: así el
    * navegador no vuelve a interpretar el foreignObject cada vez que lo pinta.
@@ -539,7 +566,7 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     }
   }
 
-  return { fotografiar, fotografiarTrozo, prepararTrozos, css };
+  return { fotografiar, fotografiarTrozo, fotografiarLamina, prepararTrozos, css };
 }
 
 function blobADataUrl(blob) {

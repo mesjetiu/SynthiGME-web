@@ -369,6 +369,7 @@ function crearPiezas() {
   });
   frag.insertBefore(armarioLienzo.lienzo, armarioPlano.nextSibling);
   const antes = armarioLienzo.lienzo.nextSibling;
+  frag.insertBefore(armarioLienzo.vivo, antes);
   for (const h of armarioLienzo.halos) frag.insertBefore(h, antes);
   inner.insertBefore(frag, inner.firstChild);
   // El velo va después de los paneles: los oscurece sin tocar sus dibujos

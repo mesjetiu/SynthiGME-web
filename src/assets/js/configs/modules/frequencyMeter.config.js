@@ -72,9 +72,6 @@ export default {
   },
 
   display: {
-    digits: 8,
-    // Con todo el mueble a la vista el panel 2 es una instantánea que se
-    // rehace (100-200 ms) con cada cambio: ahí la cifra va más despacio
-    overviewRefreshMs: 2000
+    digits: 8
   }
 };

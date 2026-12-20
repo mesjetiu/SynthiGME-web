@@ -27,9 +27,11 @@ uniform vec4 uPlano;    // el plano de la pieza: y0, cos, w0 y sen/P (escenaMueb
 uniform vec3 uVista;    // x, y (px CSS) y escala
 uniform vec2 uTam;      // la ventana, en px CSS
 uniform vec4 uTrozo;    // qué trozo de su textura: x, y, ancho y alto, de 0 a 1
+uniform vec4 uGiro;     // su giro (coseno y seno) y alrededor de qué punto (px del mueble)
 varying vec2 vUV;
 void main() {
-  vec2 r = uCaja.xy + aEsquina * uCaja.zw - uOrigen;
+  vec2 d = uCaja.xy + aEsquina * uCaja.zw - uGiro.zw;
+  vec2 r = uGiro.zw + vec2(d.x * uGiro.x - d.y * uGiro.y, d.x * uGiro.y + d.y * uGiro.x) - uOrigen;
   float w = uPlano.z - r.y * uPlano.w;
   vec2 m = vec2(r.x, uPlano.x + r.y * uPlano.y) + uOrigen * w;
   vec2 p = (uVista.xy * w + uVista.z * m) * 2.0 / uTam - vec2(w);
@@ -51,8 +53,9 @@ void main() {
   gl_FragColor = vec4(c.rgb * uLuzAlfa.x, c.a) * uLuzAlfa.y;
 }`;
 
-const UNIFORMES = ['uCaja', 'uOrigen', 'uPlano', 'uVista', 'uTam', 'uTrozo', 'uTex', 'uLuzAlfa'];
+const UNIFORMES = ['uCaja', 'uOrigen', 'uPlano', 'uVista', 'uTam', 'uTrozo', 'uGiro', 'uTex', 'uLuzAlfa'];
 const ENTERA = { x: 0, y: 0, w: 1, h: 1 };
+const DERECHA = [1, 0, 0, 0];
 const potenciaDeDos = (n) => (n & (n - 1)) === 0;
 
 /**
@@ -241,6 +244,7 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       gl.uniform2f(u.uTam, vista.w, vista.h);
       let plano = null;
       let trozo = null;
+      let giro = null;
       for (const p of escena.piezas) {
         const de = texturas.get(p.id);
         if (!de) continue;
@@ -252,6 +256,11 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
         if (suyo !== trozo) {
           trozo = suyo;
           gl.uniform4f(u.uTrozo, trozo.x, trozo.y, trozo.w, trozo.h);
+        }
+        const elSuyo = p.giro || DERECHA;
+        if (elSuyo !== giro) {
+          giro = elSuyo;
+          gl.uniform4f(u.uGiro, ...giro);
         }
         gl.uniform4f(u.uCaja, p.x, p.y, p.w, p.h);
         gl.uniform2f(u.uLuzAlfa, p.luz, p.alfa);

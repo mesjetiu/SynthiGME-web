@@ -1824,33 +1824,58 @@ comprobar.
 - Al parar tras un zoom con un mando recién movido, ese panel se pinta entero de una vez, sin bandas.
 - Los fondos 2, 3 y 4, y la foto de las matrices.
 
-## Encargo: lo que se mueve, también de lejos (20-dic-2026, por hacer)
+## Lo que se mueve, también de lejos (20-dic-2026, hecho)
 
 **Norma de Carlos**: todo lo que el Synthi *enseña* —luces, agujas, cifras, el trazo del
 osciloscopio, la posición de cualquier mando— se ve vivo siempre, también con el zoom al
 mínimo y con la vista en marcha. De lejos los mandos no se tocan, pero lo que muestran no
 puede estar parado ni ser viejo.
 
-Hoy no es así, a propósito: de lejos se ve una foto del panel, y lo que cambia solo se
-rehace como mucho cada 10 s (`LEVE_MS` y `LEVES`, en `ui/vistaHibrida.js`); el trazo del
-osciloscopio, ni eso (solo al llegar o irse la señal y al tocar un mando).
+Antes, de lejos se veía una foto del panel que, para lo que cambia solo, se rehacía como mucho
+cada 10 s; y el trazo, ni eso. Hacer fotos más a menudo no vale: cada una, aunque sea de un
+trozo, cuesta decenas de ms en el móvil.
 
-Bajar esos tiempos no vale: cada foto, aunque sea de un trozo, cuesta decenas de ms en el
-móvil. **Por dónde ir**: sacar de la foto lo que se mueve y pintarlo en el lienzo WebGL,
-encima de la textura de su panel, con su misma postura y el velo del armario:
+### Cómo va
 
-- El **tubo**: su `<canvas>` es ya una imagen; se sube tal cual a una textura pequeña cuando
-  cambia.
-- Las **agujas** de los voltímetros: una textura y un giro por aguja.
-- Las **cifras** del frecuencímetro y del secuenciador: un atlas de cifras, o un lienzo
-  pequeño por display.
-- Las **luces**: un rectángulo encendido o apagado. Hacer antes el inventario de todas,
-  panel a panel.
-- Los **mandos** que mueven un patch, MIDI u OSC van ya por trozos en cuanto cambian:
-  comprobar que de lejos y en perspectiva también (ahí los trozos no van, `trozos.cuando`).
+**Lo que se mueve solo** (inventario: 8 agujas y 4 cifras del secuenciador en el panel 4; 8 cifras
+del frecuencímetro y el tubo en el 2; 3 luces de envolventes en el 1; todo en el armario, de
+frente) va en capas encima de la foto (`ui/capasVivas.js`):
 
-Con la vista quieta y nada moviéndose, cero fotogramas, como ahora. La cota es el móvil de
-siempre: medir con `?contador=1` y `medir_arrastre.mjs`, en los dos modos. Cuidar el paso de
-lejos a cerca (que el trazo no salte ni salga dos veces) y los lienzos 2D de cuando no hay
-WebGL. Al acabar, quitar de `module_research/oscilloscope/NOTAS.md` («Lo que no está») y de
-`ARCHITECTURE.md` §5 lo de que de lejos no se mueve.
+- De la foto se quita (`limpiar`), y sus cambios no la ensucian (`esSuyo`).
+- La aguja, la luz encendida y cada segmento encendido se fotografían **una sola vez**, sueltos, en
+  una **lámina** transparente a ×2. En cada fotograma, cada capa es un trozo de esa lámina en su
+  sitio; la aguja, girada en el sombreador (`uGiro`). Son unos pocos rectángulos más por fotograma.
+- Lo que la aguja asoma por debajo del cristal se tapa con ese mismo trozo de la textura del panel.
+- El tubo ya es un lienzo: se sube tal cual a su textura cuando avisa (`dibujado`).
+- Se pide un fotograma solo si cambia algo que se ve y el panel no está ya vivo en HTML. Quieto todo,
+  cero fotogramas. La aguja, desde 0,08°.
+- Si la lámina no se puede hacer, se dice en la consola y las fotos vuelven a llevarlo todo.
+- Sin WebGL, lo mismo en un lienzo 2D encima del armario (`ui/armarioLienzo.js`).
+
+**Los mandos que mueve otro** (patch, MIDI, OSC) van por trozos de foto, ahora también en
+perspectiva: el panel inclinado se mide y se copia un instante sin su postura (`dePlano`), y ahí no
+se ve porque está en el lienzo. Antes, en perspectiva, se rehacía el panel entero.
+
+### Comprobado
+
+`probar_vivo.mjs` (Chromium, sin tarjeta gráfica): con todo quieto, 0 fotogramas; agujas, cifras,
+luces y tubo cambian sin ninguna foto; la foto limpia con sus capas es igual que la foto con todo
+dentro; una perilla, un deslizador y un pin cambiados en perspectiva cuestan un trozo cada uno y
+ninguna foto entera.
+
+Coste en el hilo principal, con el haz y las ocho agujas cambiando en todos los fotogramas: unos
+8 ms por fotograma aquí, sin tarjeta gráfica; de ellos, 1 ms es subir el tubo y un cuarto de ms, todas
+las órdenes de dibujo. Es lo que ya costaba un fotograma con la vista en marcha, más ese ms.
+
+De paso salió que el osciloscopio, hasta el primer pin, no dormía: en cuanto arrancaba el audio
+dibujaba sin parar unas líneas que no se mueven, y con esto habría sido un fotograma tras otro.
+Ahora duerme desde que se abre (`updateOscilloscope`, `core/dormancyManager.js`). Los demás módulos
+siguen despiertos hasta la primera conexión.
+
+### Lo que queda
+
+- Un mando que **gira sin parar** desde MIDI u OSC se ve a saltos de lejos (un trozo cada 0,4 s como
+  mucho) y espera si la vista se está moviendo. Para verlo seguido habría que sacar también su pieza a
+  una capa y girarla en el sombreador, como las agujas.
+- Un módulo nuevo con algo que se mueva solo tiene que entrar en `capasVivas.js`.
+- Sin medir en el móvil: mirarlo con `?contador=1` y una señal en el osciloscopio.

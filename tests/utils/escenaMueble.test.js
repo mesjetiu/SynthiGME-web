@@ -141,7 +141,7 @@ describe('Escena del mueble: orden, luz y lo que falta', () => {
 
   it('el sombreador hace la cuenta de enVentana (si cambia uno, cambiar el otro)', () => {
     const pintor = readFileSync(path.join(ROOT, 'src/assets/js/ui/pintorMueble.js'), 'utf8');
-    assert.match(pintor, /vec2 r = uCaja\.xy \+ aEsquina \* uCaja\.zw - uOrigen;\s*float w = uPlano\.z - r\.y \* uPlano\.w;\s*vec2 m = vec2\(r\.x, uPlano\.x \+ r\.y \* uPlano\.y\) \+ uOrigen \* w;\s*vec2 p = \(uVista\.xy \* w \+ uVista\.z \* m\) \* 2\.0 \/ uTam - vec2\(w\);/);
+    assert.match(pintor, /vec2 d = uCaja\.xy \+ aEsquina \* uCaja\.zw - uGiro\.zw;\s*vec2 r = uGiro\.zw \+ vec2\(.+\) - uOrigen;\s*float w = uPlano\.z - r\.y \* uPlano\.w;\s*vec2 m = vec2\(r\.x, uPlano\.x \+ r\.y \* uPlano\.y\) \+ uOrigen \* w;\s*vec2 p = \(uVista\.xy \* w \+ uVista\.z \* m\) \* 2\.0 \/ uTam - vec2\(w\);/);
   });
 });
 

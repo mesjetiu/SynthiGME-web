@@ -26,6 +26,8 @@ import {
   CAPAS, formasDelPanel, formasDeCapa, pintarFormas, coloresDelResaltado
 } from './pupitreHalo.js';
 import { crearInstantaneas } from './instantaneasPaneles.js';
+import { LADO, crearCapasVivas, enUnLienzo } from './capasVivas.js';
+import { crearFotografo } from '../utils/instantaneaPanel.js';
 
 /**
  * @param {Object} opciones
@@ -84,8 +86,20 @@ export function crearLienzoArmario({
     return fondoPintado;
   }
 
+  // Lo que se mueve solo, en su propio lienzo: el del armario no se rehace por una aguja
+  const vivo = doc.createElement('canvas');
+  vivo.className = 'mueble-pieza mueble-armario mueble-armario-lienzo';
+  vivo.setAttribute('aria-hidden', 'true');
+  vivo.width = 1;
+  vivo.height = 1;
+  const ctxVivo = contexto(vivo);
+  const foto = fotografo || crearFotografo({ doc });
+  const capas = foto.fotografiarLamina ? crearCapasVivas({
+    panel: (id) => doc.getElementById(id), fotografo: foto, doc, alCambiar: () => programarLoVivo(), alFallar: () => inst.rehacerTodas()
+  }) : null;
+
   const inst = crearInstantaneas({
-    ids: PANELES_ARMARIO, inner, activo, fotografo, doc,
+    ids: PANELES_ARMARIO, inner, activo, fotografo: foto, doc, aparte: capas,
     alPintar: () => pintar(),
     alResaltado: () => programarHalo()
   });
@@ -136,7 +150,39 @@ export function crearLienzoArmario({
       if (pintados.has(id)) { ocultados.add(id); panel(id)?.classList.add('en-lienzo'); }
       else if (ocultados.delete(id)) panel(id)?.classList.remove('en-lienzo');
     }
+    pintarLoVivo();
     pintarHalo();
+  }
+
+  const fotograma = doc.defaultView?.requestAnimationFrame?.bind(doc.defaultView) || ((f) => setTimeout(f, 16));
+  let vivoPendiente = false;
+  function programarLoVivo() {
+    if (vivoPendiente || !activo()) return;
+    vivoPendiente = true;
+    fotograma(() => { vivoPendiente = false; pintarLoVivo(); });
+  }
+
+  /** Las agujas, las cifras, las luces y el tubo de los paneles que están en el lienzo. */
+  function pintarLoVivo() {
+    const g = getGeometria();
+    if (!capas || !ctxVivo) return;
+    if (!g || !activo()) {
+      if (vivo.width !== 1) { vivo.width = 1; vivo.height = 1; }
+      return;
+    }
+    if (vivo.width !== lienzo.width || vivo.height !== lienzo.height) { vivo.width = lienzo.width; vivo.height = lienzo.height; }
+    ctxVivo.clearRect(0, 0, vivo.width, vivo.height);
+    ctxVivo.imageSmoothingQuality = 'high';
+    const ar = g.piezas.armario;
+    for (const id of capas.ids()) {
+      if (!panel(id)?.classList.contains('en-lienzo')) continue;
+      const hueco = g.huecos[id];
+      const tubo = capas.tubos(id)[0];
+      enUnLienzo(ctxVivo, capas.loDe(id), {
+        x0: (hueco.x - ar.x) * r, y0: (hueco.y - ar.y) * r, k: hueco.ancho * r / LADO,
+        fuente: (de) => (de === 'panel' ? estado.get(id).imagen : de === 'lamina' ? capas.lamina : tubo?.el)
+      });
+    }
   }
 
   let haloPendiente = false;
@@ -144,8 +190,7 @@ export function crearLienzoArmario({
   function programarHalo() {
     if (haloPendiente) return;
     haloPendiente = true;
-    const siguiente = doc.defaultView?.requestAnimationFrame?.bind(doc.defaultView) || ((f) => setTimeout(f, 16));
-    siguiente(() => { haloPendiente = false; pintarHalo(); });
+    fotograma(() => { haloPendiente = false; pintarHalo(); });
   }
 
   /** Las capas del resaltado de los paneles que están en el lienzo; vacías, ocultas y sin memoria. */
@@ -175,15 +220,21 @@ export function crearLienzoArmario({
 
   return {
     lienzo,
+    /** Lo que se mueve solo, justo encima. */
+    vivo,
     /** Las capas del resaltado, para ponerlas justo encima del lienzo. */
     halos: halos.map(h => h.lienzo),
     /** Enseñar lo que está al día y rehacer lo que cambió (al quedar todo a la vista). */
-    reanudar: inst.reanudar,
+    reanudar() {
+      // Con los paneles ya montados, que al arrancar todavía no lo están
+      setTimeout(() => { if (activo()) capas?.preparar(PANELES_ARMARIO); }, 0);
+      inst.reanudar();
+    },
     /** Volver a pintar con lo que hay (al dejar de estar activo: todo vivo). */
     pintar,
     /** Para las pruebas: cuántas instantáneas hay al día. */
     pintados: inst.pintados,
-    destruir: inst.destruir
+    destruir() { inst.destruir(); capas?.destruir(); }
   };
 }
 

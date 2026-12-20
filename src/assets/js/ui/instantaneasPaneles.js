@@ -158,16 +158,23 @@ function limpiarClon(clon) {
  * @param {() => (Promise<void>|void)} opciones.trozos.esperar como `esperar`
  * @param {(id: string) => any} [opciones.leer] lo que haya que saber del panel en el momento de
  *   copiarlo: queda en su estado (`leido`) con su instantánea, y cada trozo lleva el suyo
+ * @param {(id: string, hacer: () => any) => any} [opciones.trozos.dePlano] mide o copia ese panel sin la
+ *   perspectiva con que esté puesto
+ * @param {Object} [opciones.aparte] lo que no va en la foto, sino pintado encima (ui/capasVivas.js): sus
+ *   cambios no la ensucian (`esSuyo`), se le cuentan (`cambio`), y de la copia se quita (`limpiar`)
  * @param {(id: string, e: Object) => number} [opciones.cuando] cuántos ms faltan para poder
  *   rehacer esa (0, ya; Infinity, no hasta que se llame a continuar())
  */
 export function crearInstantaneas({
   ids, inner, activo, alPintar, alResaltado = () => {},
   escala = 1, fotografo = null, doc = document,
-  paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0, alCambiar = () => {}, leer = () => null, trozos: porTrozo = null
+  paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0, alCambiar = () => {}, leer = () => null, trozos: porTrozo = null,
+  aparte = null
 }) {
   const foto = fotografo || crearFotografo({ doc });
+  const limpiar = (clon) => { limpiarClon(clon); aparte?.limpiar(clon); };
   const trozos = foto.fotografiarTrozo ? porTrozo : null;
+  const dePlano = trozos?.dePlano || ((_, hacer) => hacer());
   /** Por panel: su instantánea, si está sucia y cuándo se hizo la última. */
   const estado = new Map(ids.map(id => [id, {
     imagen: null, sucio: true, leve: false, haciendose: false, ultimaLeve: false,
@@ -224,7 +231,7 @@ export function crearInstantaneas({
   function porTrozos(id, e) {
     if (!trozos || fallosTrozos > REINTENTOS || !e.sucio || !enSitio(id) || trozos.cuando(id, e) === null) return null;
     const p = panel(id);
-    let lista = rectangulosCambiados(id, e.leve ? e.leves : e.cambiado);
+    let lista = dePlano(id, () => rectangulosCambiados(id, e.leve ? e.leves : e.cambiado));
     if (!lista) return null;
     // Los que se pisan, en uno
     for (let i = 0; i < lista.length; i++) {
@@ -271,7 +278,7 @@ export function crearInstantaneas({
       for (const trozo of lista) {
         // Se copia en el acto: lo leído es del mismo momento
         const leido = leer(id);
-        const f = await foto.fotografiarTrozo(panel(id), escala, trozo, { limpiar: limpiarClon, esperar: trozos.esperar });
+        const f = await dePlano(id, () => foto.fotografiarTrozo(panel(id), escala, trozo, { limpiar, esperar: trozos.esperar }));
         await trozos.esperar();
         // La entera de ahora es otra, o ya no hay dónde ponerlo
         if (!activo() || !enSitio(id) || e.deCuando !== deCuando || trozos.cuando(id, e) === null) return;
@@ -330,7 +337,7 @@ export function crearInstantaneas({
         e.haciendose = true;
         try {
           const leido = leer(id);
-          const nueva = await foto.fotografiar(panel(id), escala, { limpiar: limpiarClon, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
+          const nueva = await foto.fotografiar(panel(id), escala, { limpiar, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
           if (e.parcheado > ahora) {
             // Mientras se hacía se le ha puesto un trozo a la de antes: esta ya es más vieja
             nueva.width = 0;
@@ -415,7 +422,9 @@ export function crearInstantaneas({
         // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro.
         // El resaltado no entra en la instantánea: solo se avisa.
         const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c) && !esDePaso(c) && !esSoloRecorte(c));
-        const suyos = dentro.filter(c => !esSoloResaltado(c));
+        const deAparte = aparte ? dentro.filter(aparte.esSuyo) : [];
+        if (deAparte.length) aparte.cambio(id, deAparte);
+        const suyos = dentro.filter(c => !esSoloResaltado(c) && !deAparte.includes(c));
         if (suyos.length) {
           marcar(id, suyos.every(esLeve), new Set(suyos.filter(c => !esLeve(c)).map(dondeCambia)), new Set(suyos.filter(esLeve).map(dondeCambia)));
         }

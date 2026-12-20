@@ -887,6 +887,7 @@ Componentes de interfaz reutilizables:
 | `gouldControls.js` | `GouldButton`, `GouldSlider` | Botones que se quedan metidos y deslizantes AC·Gnd·DC del Gould; hablan como una perilla (`setValue`, `getValue`…) |
 | `muebleView.js` | `initMuebleView()` | El mueble de la vista general: sus piezas y la sala de detrás, la hoja de estilos con la perspectiva y el aplanado, y quién lo pinta (la híbrida o los lienzos 2D) |
 | `vistaHibrida.js` | `iniciarVistaHibrida()`, `vistaPintada()` | Modo zoom con WebGL: mientras la vista se mueve solo se ve un lienzo con el mueble como texturas; al parar, de cerca, los paneles vivos que se ven. Durante el gesto, ningún trabajo gordo. Pinta con `pintorMueble.js` la escena de `utils/escenaMueble.js`; las texturas salen de `instantaneasPaneles.js`. `?hibrida=0` la quita. Estudio y medidas en `design/zoom-general/ESTUDIO.md` |
+| `capasVivas.js` | `crearCapasVivas()`, `enLaEscena()`, `enUnLienzo()` | Lo que el Synthi enseña y se mueve solo (agujas, cifras, luces, el tubo), vivo en la vista general: no sale en la foto del panel, se pinta encima en cada fotograma desde una sola lámina. **Un módulo nuevo con algo que se mueva solo tiene que entrar aquí** |
 | `contadorVista.js` | `iniciarContadorVista()` | Contador de fotogramas de la vista general (`?contador=1`), para medir en un móvil de verdad |
 | `noiseGenerator.js` | — | UI para generadores de ruido (knobs colour/level) |
 | `randomVoltage.js` | — | UI para generador de voltaje aleatorio |
@@ -2219,7 +2220,7 @@ mandos (oscilloscopeUI.js) ─→ OscilloscopeModule ─→ oscilloscopeModel.js
 - **Barrido en tiempo continuo.** El worklet lleva la máquina ARMADO → BARRIDO → ESPERA con instantes entre muestras: interpola la señal con un sinc y afina el cruce del disparo por bisección. Con instantes enteros, el trazo temblaría en los rangos rápidos.
 - **DUAL** alterna los canales por barrido de 0,2 ms/cm para arriba y los trocea (los dos a la vez) de 0,5 ms/cm para abajo, como el aparato. Como en él, en alternado el disparo sale de un solo canal, así que el otro solo se queda quieto si va al mismo compás.
 - **Sin señal no se gasta nada.** Con las columnas vacías, el worklet dormido o el audio parado, `idleTraces()` calcula las líneas en reposo y se pintan una vez.
-- **En la vista general**, los paneles son fotos: el tubo sale con el dibujo que tenía al hacerla (`copiarLienzos`, `utils/instantaneaPanel.js`). La foto se rehace al llegar o irse la señal y al tocar un mando, no a cada trazo; el haz se mueve al acercarse.
+- **En la vista general** el haz también se mueve. Los paneles son fotos, pero el tubo no va en ellas: avisa con su suceso `dibujado` y la vista lo pinta encima (`ui/capasVivas.js`), como las agujas, las cifras y las luces de los demás módulos.
 
 ---
 

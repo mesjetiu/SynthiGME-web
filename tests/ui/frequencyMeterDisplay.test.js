@@ -87,27 +87,14 @@ describe('FrequencyMeterDisplay — dibujo', () => {
     obs.disconnect();
   });
 
-  it('con el mueble entero a la vista, una cifra cada 2 s, y acaba en la última', () => {
-    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000000 });
-    try {
-      const d = new FrequencyMeterDisplay({ overviewRefreshMs: 2000 });
-      const panel = document.createElement('div');
-      panel.className = 'panel en-lienzo';
-      panel.appendChild(d.element);
-      d.show({ count: 1 }, 1);
-      d.show({ count: 2 }, 1);
-      mock.timers.tick(1900);
-      assert.equal(d.text, '0');
-      mock.timers.tick(200);
-      assert.equal(d.text, '2');
-      d.show({ count: 2 }, 2);
-      assert.equal(d.text, '0.2', 'al girar un mando, en el acto');
-      d.show({ count: 2 }, 1);
-      panel.classList.remove('en-lienzo');
-      d.show({ count: 3 }, 1);
-      assert.equal(d.text, '3', 'de cerca, en el acto');
-    } finally {
-      mock.timers.reset();
+  it('con el mueble entero a la vista, igual de deprisa que de cerca', () => {
+    const d = new FrequencyMeterDisplay();
+    const panel = document.createElement('div');
+    panel.className = 'panel en-lienzo';
+    panel.appendChild(d.element);
+    for (const count of [1, 2, 3]) {
+      d.show({ count }, 1);
+      assert.equal(d.text, String(count));
     }
   });
 });

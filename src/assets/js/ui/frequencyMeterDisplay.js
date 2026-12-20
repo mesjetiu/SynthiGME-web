@@ -7,8 +7,8 @@
  * en ocho cifras se enciende el punto de la primera y no se apaga ningún cero.
  *
  * Solo toca el DOM de las cifras que cambian: con la misma lectura no hay ni
- * una mutación, que es lo que haría repintar el panel (y, con todo el mueble a
- * la vista, rehacer su instantánea: ui/instantaneasPaneles.js).
+ * una mutación, que es lo que haría repintar el panel (o, de lejos, la capa de
+ * las cifras: ui/capasVivas.js).
  */
 
 import { frequencyMeterConfig } from '../configs/index.js';
@@ -84,22 +84,12 @@ const svg = (tag, attrs) => {
 };
 
 export class FrequencyMeterDisplay {
-  /**
-   * @param {Object} [options]
-   * @param {number} [options.overviewRefreshMs] - con el panel pintado como
-   *   instantánea (todo el mueble a la vista), una cifra nueva cada tanto
-   */
-  constructor({ overviewRefreshMs = frequencyMeterConfig.display.overviewRefreshMs } = {}) {
-    this._overviewRefreshMs = overviewRefreshMs;
-    this._pending = null;
-    this._timer = null;
-    this._lastPaint = -Infinity;
+  constructor() {
     this._cells = [];
-    this._decimalPoint = null;
     /** Lo que se lee ahora mismo */
     this.text = '';
     this.element = this._build();
-    this._paint({ count: 0, overflow: false }, 1);
+    this.show({ count: 0, overflow: false }, 1);
   }
 
   _build() {
@@ -133,32 +123,8 @@ export class FrequencyMeterDisplay {
     return root;
   }
 
-  /**
-   * Enseña una lectura (en la vista general, como mucho una cada
-   * overviewRefreshMs; siempre acaba enseñando la última). Si se mueve el punto
-   * es que se ha girado un mando, y el panel se rehace igual: en el acto.
-   */
+  /** Enseña una lectura. */
   show(reading, decimalPoint) {
-    const wait = decimalPoint === this._decimalPoint && this.element.closest?.('.en-lienzo')
-      ? this._lastPaint + this._overviewRefreshMs - Date.now()
-      : 0;
-    if (wait <= 0) {
-      clearTimeout(this._timer);
-      this._timer = null;
-      this._paint(reading, decimalPoint);
-      return;
-    }
-    this._pending = [reading, decimalPoint];
-    if (this._timer) return;
-    this._timer = setTimeout(() => {
-      this._timer = null;
-      this._paint(...this._pending);
-    }, wait);
-    this._timer?.unref?.();
-  }
-
-  _paint(reading, decimalPoint) {
-    this._decimalPoint = decimalPoint;
     const cells = digitsFor(reading, decimalPoint);
     const text = textFor(cells);
     cells.forEach(({ digit, point }, i) => {
@@ -171,7 +137,6 @@ export class FrequencyMeterDisplay {
         if (on !== cell.lit.includes(key)) el.classList.toggle('is-on', on);
       }
       cell.lit = lit;
-      this._lastPaint = Date.now();
     });
     const label = reading.overflow ? `${text} (overflow)` : text;
     if (label !== this.text) {

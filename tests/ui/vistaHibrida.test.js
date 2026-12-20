@@ -79,7 +79,17 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
 
 const IMAGENES_SALA = { 'sala-pared': 'f', 'sala-luz': 'g', 'sala-moqueta': 'h', 'sala-suelo': 'i', 'sala-sombra': 'j', 'sala-genelec': 'k' };
 
-function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = null } = {}) {
+/** Una luz de las envolventes en un panel que se ve a la mitad. */
+function ponerLuz(p) {
+  const medir = (el, x, y, ancho) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + ancho, bottom: y + ancho, width: ancho, height: ancho }); };
+  Object.defineProperty(p, 'offsetWidth', { value: 760, configurable: true });
+  medir(p, 0, 0, 380);
+  p.insertAdjacentHTML('beforeend', '<div class="envelope-shaper__led"></div><canvas class="gould-screen"></canvas>');
+  medir(p.querySelector('.envelope-shaper__led'), 100, 50, 6);
+  medir(p.querySelector('.gould-screen'), 200, 200, 100);
+}
+
+function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = null, lamina = null } = {}) {
   document.body.innerHTML = '<div id="viewportOuter"><div id="viewportInner"></div></div>';
   outer = document.getElementById('viewportOuter');
   inner = document.getElementById('viewportInner');
@@ -87,7 +97,9 @@ function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = 
     const p = document.createElement('div');
     p.className = 'panel';
     p.id = id;
-    p.innerHTML = '<div class="mando" data-valor="0"></div><i class="voltmeter__needle"></i>';
+    // El voltímetro de mentira no es un SVG: donde hay lámina, no está
+    p.innerHTML = `<div class="mando" data-valor="0"></div>${lamina ? '' : '<i class="voltmeter__needle"></i>'}`;
+    if (lamina && id === 'panel-1') ponerLuz(p);
     inner.appendChild(p);
   }
   // Lo que dejó a medias la vista de otra prueba no se apunta en esta
@@ -118,6 +130,7 @@ function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = 
         }
         return { n: ++n, width: 10, height: 10 };
       },
+      ...(lamina && { fotografiarLamina: lamina }),
       ...(trozo && { async fotografiarTrozo(panel, escala, r, { esperar }) {
         mio.push(`trozo ${panel.id} ${[r.x, r.y, r.ancho, r.alto].map(Math.round).join()}`);
         await trozo(esperar);
@@ -577,7 +590,7 @@ describe('Vista híbrida', () => {
       assert.deepEqual(suyo().filter(q => /^trozo|^foto/.test(q)), ['trozo panel-3 104,74,26,26'], 'quitado: donde estaba');
     });
 
-    it('si no se sabe dónde ha sido, o es medio panel, o está en perspectiva: la foto entera', async () => {
+    it('si no se sabe dónde ha sido, o es medio panel: la foto entera', async () => {
       otro.appendChild(document.createElement('i')).remove();
       await puesta();
       assert.deepEqual(suyo(), ['foto panel-3', 'textura panel-3'], 'algo que ya no está');
@@ -586,13 +599,29 @@ describe('Vista híbrida', () => {
       mando.setAttribute('data-valor', '9');
       await puesta();
       assert.deepEqual(suyo(), ['foto panel-3', 'textura panel-3'], 'medio panel');
-      antes = gordo.length;
-      medir(mando, 200, 100, 40);
+    });
+
+    it('en perspectiva también va por trozos; y el pupitre, inclinado, se mide sin su postura', async () => {
       estadoMueble.setAplanado(0);
       hibrida.pintada(lejos);
+      await puesta();
+      antes = gordo.length;
       mando.setAttribute('data-valor', '1');
       await puesta();
-      assert.deepEqual(suyo(), ['foto panel-3', 'textura panel-3'], 'en perspectiva');
+      assert.deepEqual(suyo(), [TROZO, 'poner panel-3 188,88'], 'en el armario');
+      const p5 = document.getElementById('panel-5');
+      for (const k of ['offsetWidth', 'offsetHeight']) Object.defineProperty(p5, k, { value: 760, configurable: true });
+      medir(p5, 0, 0, 1520);
+      p5.style.transform = 'rotateX(40deg)';
+      const suyos = p5.querySelector('.mando');
+      const posturas = [];
+      suyos.getBoundingClientRect = () => { posturas.push(p5.style.transform); return { left: 200, top: 100, right: 240, bottom: 140, width: 40, height: 40 }; };
+      antes = gordo.length;
+      suyos.setAttribute('data-valor', '1');
+      await puesta();
+      assert.deepEqual(suyo(), ['trozo panel-5 94,44,32,32', 'poner panel-5 188,88'], 'en el pupitre');
+      assert.deepEqual([...new Set(posturas)], ['none']);
+      assert.equal(p5.style.transform, 'rotateX(40deg)', 'y se le devuelve');
     });
 
     it('un gesto que empieza con el trozo a medias lo para: no se sube nada hasta que acaba, y mientras va vivo', async () => {
@@ -804,6 +833,115 @@ describe('Vista híbrida', () => {
     assert.equal(gordo.length, antes);
     hibrida.pintada({ ...v, x: v.x + 30 });
     assert.deepEqual(vivos(), []);
+  });
+
+  describe('lo que se mueve solo va en capas, encima de la foto (ui/capasVivas.js)', () => {
+    let luz, laminas;
+    const LED = 'envelope-shaper__led--active';
+    const enLaUltima = (id) => pintados.at(-1).piezas.filter(q => q.id === id);
+    beforeEach(async () => {
+      hibrida.destruir();
+      laminas = [];
+      montar({ lamina: async (piezas, medidas) => { laminas.push([piezas, medidas]); return { width: 10, height: 10 }; } });
+      luz = document.querySelector(`.${LED.split('--')[0]}`);
+      hibrida.pintada(lejos);
+      await quieta();
+      await hasta(() => pintor.tiene('lamina'), 'la lámina');
+      await espera(50);
+    });
+
+    it('de lejos, una luz que se enciende sale en el fotograma siguiente, en su sitio, y sin ninguna foto', async () => {
+      const [n, fotogramas] = [gordo.length, pintados.length];
+      assert.deepEqual(enLaUltima('lamina'), []);
+      luz.classList.add(LED);
+      await hasta(() => pintados.length > fotogramas, 'otro fotograma', 200);
+      const [pieza] = enLaUltima('lamina');
+      const suPanel = enLaUltima('panel-1')[0];
+      const k = suPanel.w / 760;
+      // En el panel está en 200,100 y mide 12; alrededor, 14 de aire para el halo
+      assert.ok(Math.abs(pieza.x - (suPanel.x + 186 * k)) < 1e-6 && Math.abs(pieza.w - 40 * k) < 1e-6, JSON.stringify(pieza));
+      assert.equal(pieza.luz, suPanel.luz, 'con la luz del armario');
+      luz.classList.remove(LED);
+      await espera(60);
+      assert.deepEqual(enLaUltima('lamina'), []);
+      await espera(mod.QUIETO_MS);
+      assert.equal(gordo.length, n);
+    });
+
+    it('con la vista en marcha también, aunque el dedo no se mueva', async () => {
+      hibrida.pintada({ ...lejos, x: 5 });
+      puntero('pointerdown');
+      luz.classList.add(LED);
+      await espera(80);
+      assert.ok(hibrida.estado().moviendo);
+      assert.equal(enLaUltima('lamina').length, 1);
+      puntero('pointerup');
+    });
+
+    it('el tubo se sube cuando el haz lo cambia, y solo entonces', async () => {
+      const tubo = document.querySelector('.gould-screen');
+      const subidas = () => gordo.filter(q => /tubo/.test(q));
+      assert.deepEqual(subidas(), ['textura tubo-panel-1']);
+      tubo.dispatchEvent(new dom.window.Event('dibujado'));
+      await espera(60);
+      assert.deepEqual(subidas(), ['textura tubo-panel-1', 'poner tubo-panel-1 0,0']);
+      hibrida.repintar();
+      assert.equal(subidas().length, 2);
+      assert.equal(enLaUltima('tubo-panel-1').length, 1);
+    });
+
+    it('quieto todo, ni un fotograma; y de cerca, que se ve el panel de verdad, tampoco', async () => {
+      const n = pintados.length;
+      await espera(300);
+      assert.equal(pintados.length, n);
+      estadoMueble.setAplanado(1);
+      await mover(cercaDe('panel-1'));
+      await hasta(() => vivos().includes('panel-1') && !hibrida.estado().enseñando && !hibrida.estado().telon, 'vivo de cerca');
+      const m = pintados.length;
+      luz.classList.add(LED);
+      await espera(100);
+      assert.equal(pintados.length, m);
+      // Y al empezar a moverse, el lienzo sale ya con ella
+      hibrida.pintada({ ...cercaDe('panel-1'), x: 3 });
+      assert.equal(enLaUltima('lamina').length, 1);
+    });
+
+    it('en la foto no sale: si no, al apagarse se quedaría encendida', async () => {
+      luz.classList.add(LED);
+      document.querySelector('#panel-1 .mando').setAttribute('data-valor', '7');
+      await espera(0);
+      await quieta();
+      const foto = fotografiado.get('panel-1');
+      assert.equal(foto.querySelector('.mando').dataset.valor, '7');
+      assert.equal(foto.querySelector(`.${LED}`), null);
+      assert.equal(foto.querySelector('.gould-screen').style.visibility, 'hidden');
+      assert.ok(luz.classList.contains(LED), 'y la de verdad sigue encendida');
+    });
+
+    it('si se pierde el contexto, vuelven todas', async () => {
+      luz.classList.add(LED);
+      pintor.perder();
+      pintor.recuperar();
+      await quieta();
+      await hasta(() => pintor.tiene('lamina') && pintor.tiene('tubo-panel-1'), 'otra vez en la tarjeta');
+      assert.equal(enLaUltima('lamina').length, 1);
+    });
+
+    it('si la lámina no se puede hacer, todo vuelve a ir en la foto', async () => {
+      hibrida.destruir();
+      const { error } = console;
+      console.error = () => {};
+      try {
+        montar({ lamina: async () => { throw new Error('no'); } });
+        hibrida.pintada(lejos);
+        await espera(50);
+        await quieta();
+      } finally { console.error = error; }
+      document.querySelector(`.${LED.split('--')[0]}`).classList.add(LED);
+      await espera(0);
+      await quieta();
+      assert.ok(fotografiado.get('panel-1').querySelector(`.${LED}`));
+    });
   });
 
   it('con el repaso de las agujas a medio hacer, su panel no se queda vivo en el gesto', async () => {

@@ -47,7 +47,9 @@ await ctx.addInitScript(() => {
     return texImage2D.apply(this, a);
   };
   P.texSubImage2D = function (...a) {
-    const cx = window.__texturas.get(atada).getContext('2d'); const f = a.at(-1);
+    const f = a.at(-1);
+    if (f.className === 'gould-screen') return texSubImage2D.apply(this, a); // el tubo va aparte (ui/capasVivas.js)
+    const cx = window.__texturas.get(atada).getContext('2d');
     cx.clearRect(a[2], a[3], f.width, f.height); cx.drawImage(f, a[2], a[3]);
     window.__trozos = (window.__trozos || 0) + 1; window.__ultima = window.__texturas.get(atada);
     return texSubImage2D.apply(this, a);
@@ -143,8 +145,9 @@ for (const panel of ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'pan
     const { crearFotografo } = await import('/assets/js/utils/instantaneaPanel.js');
     const tex = window.__ultima;
     // Lo mismo que limpia la vista: lo que se enciende un momento
+    const { quitarLoVivo } = await import('/assets/js/ui/capasVivas.js');
     const { cabecerasEnSuSitio } = await import('/assets/js/ui/cabecerasMatriz.js');
-    const limpiar = (c) => { cabecerasEnSuSitio(c); for (const e of c.querySelectorAll('.is-tooltip-active, .is-tooltip-target, .brillo-aparte, .glow-flash, .signal-flow-active')) e.classList.remove('is-tooltip-active', 'is-tooltip-target', 'brillo-aparte', 'glow-flash'); };
+    const limpiar = (c) => { quitarLoVivo(c); cabecerasEnSuSitio(c); for (const e of c.querySelectorAll('.is-tooltip-active, .is-tooltip-target, .brillo-aparte, .glow-flash, .signal-flow-active')) e.classList.remove('is-tooltip-active', 'is-tooltip-target', 'brillo-aparte', 'glow-flash'); };
     const f = await crearFotografo().fotografiar(document.getElementById(id), 2, { paraTextura: true, limpiar, esperar: () => {} });
     const [a, b] = [tex, f].map(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data);
     let n = 0; let gordos = 0;

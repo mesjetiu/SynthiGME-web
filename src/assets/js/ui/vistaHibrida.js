@@ -46,18 +46,23 @@
  * en cuanto el pupitre deja de estar plano, ese panel va en su textura y no vivo, que los taparía. La
  * forma se lee al fotografiarlo y se sube con la textura: las dos enseñan el mismo momento.
  *
+ * Lo que se mueve solo (agujas, cifras, luces, el tubo del osciloscopio) no va en las texturas: el
+ * lienzo lo pinta encima (ui/capasVivas.js), también parado, de lejos y con la vista en marcha.
+ *
  * Sin WebGL, o mientras esté perdido, `activa()` es false y ui/muebleView.js
  * sigue con los lienzos 2D de antes.
  */
 
 import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble, setPuntoDeVista } from '../utils/muebleState.js';
-import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO } from '../utils/muebleGeometry.js';
+import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO, PANELES_PUPITRE } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, SALA, MOSAICOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
 import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo } from '../utils/relievePanel7.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { crearPintorMueble } from './pintorMueble.js';
 import { getCabecerasFijas, franjasEnTextura } from './cabecerasMatriz.js';
 import { crearInstantaneas, INTERVALO_MIN_MS } from './instantaneasPaneles.js';
+import { crearCapasVivas, enLaEscena } from './capasVivas.js';
+import { crearFotografo } from '../utils/instantaneaPanel.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('VistaHibrida');
@@ -77,7 +82,7 @@ export const TANDA_LARGA_MS = 110;
 export const QUIETO_MS = 1200;
 /** Tras lo último que se tocó o cambió, cuánto se espera para rehacer solo el trozo que ha cambiado. */
 export const TROZO_MS = 80;
-/** Lo que se mueve solo (agujas, displays) rehace su textura como mucho cada tanto, y solo de lejos. */
+/** Lo que cambia solo y sí va en la textura la rehace como mucho cada tanto, y solo de lejos. */
 export const LEVE_MS = 10000;
 /** Lo que tiene que medir un panel en pantalla (px CSS) para enseñarlo vivo: más pequeño no hay quien lo maneje. */
 export const VIVO_MIN_PX = 200;
@@ -93,8 +98,8 @@ export const ESCALA_FONDO = Object.freeze({ pie: 0.5 });
 /** Los que llevan cabeceras fijas (ui/cabecerasMatriz.js). */
 const MATRICES = ['panel-5', 'panel-6'];
 /**
- * Lo que se mueve solo dentro de un panel. Y el botón de las cabeceras fijas, que cambia de color al
- * ponerlas: por eso no merece la pena llevar la matriz entera viva en el arrastre siguiente.
+ * El botón de las cabeceras fijas, que cambia de color al ponerlas: por eso no merece la pena llevar la
+ * matriz entera viva en el arrastre siguiente. Y las agujas y las cifras, por si no pueden ir en su capa.
  */
 const LEVES = '.voltmeter__needle, .freq-meter-display, .matriz-cabeceras__boton';
 export const esCambioLeve = (m) => typeof m.target?.closest === 'function' && !!m.target.closest(LEVES);
@@ -221,14 +226,22 @@ export function iniciarVistaHibrida({
   let loDeAntes = null;                // marca en la cola de la tarjeta, antes del primer trozo
   const trozos = {
     cuando: (id, e) => {
-      // En perspectiva, un trozo del panel no es un rectángulo de la pantalla
-      if (!pintor.tiene(id) || !isMueblePlano()) return null;
+      if (!pintor.tiene(id)) return null;
       if (moviendo || punteros.size || porSubir.has(id)) return Infinity;
       // Una aguja, cuando se asienta: si no para, como siempre (`cuando`)
       if (e.leve) return Math.max(0, Math.max(ultimaInteraccion, e.cambioLeve) + QUIETO_MS - ahora());
       // De cerca se ve el panel vivo: hasta que el cambio acabe no hay prisa
       const listo = Math.max(ultimaInteraccion + TROZO_MS, vivos.has(id) ? e.cambio + TROZO_MS : e.parcheado + INTERVALO_MIN_MS);
       return Math.max(0, listo - ahora());
+    },
+    // Inclinado, un trozo del panel no es un rectángulo de la pantalla: se mide sin su postura. Ahí
+    // nunca está pintado (pintor.tiene), así que no se ve ni cuesta
+    dePlano: (id, hacer) => {
+      if (isMueblePlano() || !PANELES_PUPITRE.includes(id)) return hacer();
+      const { style } = panel(id);
+      const antes = style.transform;
+      style.transform = 'none';
+      try { return hacer(); } finally { style.transform = antes; }
     },
     async esperar() {
       while (activa()) {
@@ -264,8 +277,13 @@ export function iniciarVistaHibrida({
     }
   };
 
+  const foto = fotografo || crearFotografo({ doc });
+  const capas = foto.fotografiarLamina ? crearCapasVivas({
+    panel, fotografo: foto, doc, alCambiar: pintarLoVivo, alFallar: () => inst.rehacerTodas()
+  }) : null;
+
   const inst = crearInstantaneas({
-    ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo, doc,
+    ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo: foto, doc, aparte: capas,
     paraTextura: true, esLeve: esCambioLeve, trozos,
     leer: (id) => (id === PANEL_EN_RELIEVE ? leerMandos(panel(id)) : null),
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
@@ -356,7 +374,34 @@ export function iniciarVistaHibrida({
   /** Los que siguen vivos aunque no se miren de cerca: sin textura, o con ella vieja y ya vivos. */
   const sigueVivo = (id) => !pintor.tiene(id) || (vivos.has(id) && !alDia(id) && !enRelieve(id));
 
+  /** ¿Asoma este panel a la ventana? */
+  const seVe = (id) => panelesALaVista(geometriaVista().g, vista, [id]).length > 0;
+
+  let porPintarLoVivo = false;
+  /** Algo se ha movido solo en ese panel: otro fotograma, si lo que se ve de él es el lienzo. */
+  function pintarLoVivo(id) {
+    if (porPintarLoVivo || !vista || !activa() || !inst.enSitio(id) || !seVe(id)) return;
+    if (vivos.has(id) && !soloTrozo.has(id) && !telon) return;
+    porPintarLoVivo = true;
+    const siFalta = () => { if (porPintarLoVivo) pintar(); };
+    // En marcha ya pinta la navegación: solo si en este fotograma no lo ha hecho
+    fotograma(() => { if (moviendo) setTimeout(siFalta, 0); else siFalta(); });
+  }
+
+  /** Lo que se mueve solo, encima de la pieza de su panel. */
+  function conLoVivo(p) {
+    if (!capas?.ids().includes(p.id) || !seVe(p.id)) return [p];
+    if (capas.lamina && !pintor.tiene('lamina')) pintor.subir('lamina', capas.lamina);
+    for (const tubo of capas.tubos(p.id)) {
+      if (!pintor.tiene(tubo.id)) pintor.subir(tubo.id, tubo.el);
+      else if (tubo.sucio) pintor.subirTrozo(tubo.id, tubo.el, 0, 0);
+      tubo.sucio = false;
+    }
+    return [p, ...enLaEscena(p, capas.loDe(p.id))];
+  }
+
   function pintar() {
+    porPintarLoVivo = false;
     if (!vista || !activa()) return;
     const { g } = geometriaVista();
     const escena = escenaMueble(g, {
@@ -369,6 +414,7 @@ export function iniciarVistaHibrida({
       escena.piezas = escena.piezas.flatMap(p => (MATRICES.includes(p.id)
         ? [p, ...franjasEnTextura(p, vista).map(f => ({ ...p, ...f }))] : [p]));
     }
+    escena.piezas = escena.piezas.flatMap(conLoVivo);
     pintor.pintar(escena, { ...vista, dpr: globalThis.devicePixelRatio || 1 });
     alPintar(g);
   }
@@ -756,6 +802,8 @@ export function iniciarVistaHibrida({
     actualizar() {
       if (activa()) {
         outer.classList.add('con-hibrida');
+        // Con los paneles ya montados, que al arrancar todavía no lo están
+        setTimeout(() => { if (activa()) capas?.preparar(PANELES_ARMARIO); }, 0);
         if (!moviendo) {
           inst.reanudar();
           // Una foto que acabó con la vista ya en otro modo sigue esperando a subir. Si al volver la
@@ -789,6 +837,7 @@ export function iniciarVistaHibrida({
       clearTimeout(reposo);
       soltar();
       inst.destruir();
+      capas?.destruir();
       ventana.removeEventListener('pointerdown', abajo, true);
       ventana.removeEventListener('pointerup', arriba, true);
       ventana.removeEventListener('pointercancel', arriba, true);

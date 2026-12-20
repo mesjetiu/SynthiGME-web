@@ -256,6 +256,17 @@ for (const { nombre, ...opciones } of VENTANAS) {
     await espera(500);
     await quieta();
   };
+  // Antes, los mandos que mueve otro (MIDI, OSC) con el pupitre inclinado: van por trozos, y tienen
+  // que quedar como cuando, al recuperar el contexto, se rehace todo entero
+  const movidos = await page.evaluate(() => {
+    window._synthApp._outputChannelsPanel.channels.forEach((c, i) => { if (i === 1 || i === 6) c.deserialize({ ...c.serialize(), level: 9 - i, power: i === 1 }); });
+    const palos = [...document.querySelectorAll('#panel-output .panel7-joystick-pad')];
+    palos[0]._joystickUpdateHandle(0.8, -0.6);
+    return palos.length;
+  });
+  ok(movidos === 2, 'con el pupitre inclinado, dos deslizadores, una palanca y un joystick movidos desde fuera');
+  await espera(1500);
+  await quieta();
   await mirar();
   const antesDePerder = await captura('antes-de-perder', suSitio);
   await page.evaluate(() => { window.__lo = document.getElementById('vistaHibrida').getContext('webgl2').getExtension('WEBGL_lose_context'); window.__lo.loseContext(); });
@@ -267,7 +278,7 @@ for (const { nombre, ...opciones } of VENTANAS) {
   await mirar();
   r = await repintar();
   const recuperado = await diferencia(page, antesDePerder, await captura('recuperado', suSitio));
-  ok(r.veces === 1 && recuperado.n === 0, `al recuperarlo, vuelven iguales (${recuperado.n} píxeles distintos)`);
+  ok(r.veces === 1 && recuperado.n === 0, `al recuperarlo, vuelven iguales, también lo movido por trozos (${recuperado.n} píxeles distintos)`);
 
   // ── Lo que cuesta
   const coste = await page.evaluate(() => {

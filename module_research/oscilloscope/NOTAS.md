@@ -161,9 +161,6 @@ deslizante, cursor estriado que corre por una ranura con un testigo blanco.
   la web son independientes.
 - **De qué columna a qué canal** (Y1 → CH2, Y2 [X] → CH1) lo dicen los rótulos, no
   un plano. Se cruza en `inputs`, en `oscilloscope.config.js`.
-- **De lejos, el haz no se mueve**: la vista general enseña una foto del panel. Por
-  hacer, con todo lo demás que se mueve: `design/zoom-general/ESTUDIO.md`, último
-  encargo.
 - **Las páginas usadas del manual** (PDF 6-16 y 24-31) están leídas a vista pero sin
   transcribir aún en `SynthiGME-investigacion` (`transcripciones/`).
 

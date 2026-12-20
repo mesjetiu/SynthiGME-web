@@ -88,9 +88,9 @@ export class OscilloscopeDisplay {
   }
 
   /**
-   * Lo dibujado no se nota en el DOM. De lejos el mueble enseña una foto del
-   * panel (ui/instantaneasPaneles.js), y con esto se entera de que ya no vale:
-   * al llegar o irse la señal y al tocar un mando, no a cada trazo.
+   * Lo dibujado no se nota en el DOM. Si el mueble no puede pintar el tubo aparte
+   * y lo lleva en la foto del panel (ui/instantaneasPaneles.js), con esto se
+   * entera de que ya no vale: al llegar o irse la señal y al tocar un mando.
    */
   markChanged() {
     this.canvas.dataset.drawing = Number(this.canvas.dataset.drawing || 0) + 1;
@@ -111,7 +111,14 @@ export class OscilloscopeDisplay {
       this._clear();
       return;
     }
+    this._drawn();
     this._raf = requestAnimationFrame((t) => this._frame(t));
+  }
+
+  /** De lejos, el tubo lo pinta el mueble: que sepa que hay otro dibujo (ui/capasVivas.js). */
+  _drawn() {
+    const { Event } = this.canvas.ownerDocument.defaultView;
+    this.canvas.dispatchEvent(new Event('dibujado'));
   }
 
   _stop() {
@@ -123,6 +130,7 @@ export class OscilloscopeDisplay {
     this._stop();
     this._pending.length = 0;
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this._drawn();
   }
 
   _fade(amount) {
@@ -137,6 +145,7 @@ export class OscilloscopeDisplay {
   _drawStill() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     for (let i = 0; i < STILL_PASSES; i++) this._draw(this._still);
+    this._drawn();
   }
 
   _draw({ vertices, strokes }) {

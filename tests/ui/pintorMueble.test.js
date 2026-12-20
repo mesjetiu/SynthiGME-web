@@ -64,6 +64,19 @@ describe('Pintor del mueble: lo que le pregunta a la tarjeta', () => {
     assert.deepEqual(puestos.filter(a => a[0] === 'uTrozo').map(a => a.slice(1)), [[0, 0, 1, 1], [0.1, 0.2, 0.3, 0.4], [0, 0, 1, 1]]);
   });
 
+  it('una pieza puede ir girada alrededor de un punto; la siguiente, derecha', () => {
+    const lienzo = lienzoFalso();
+    const puestos = [];
+    const gl = lienzo.getContext();
+    lienzo.getContext = () => new Proxy(gl, { get: (t, k) => (k === 'getUniformLocation' ? (_, n) => n
+      : k === 'uniform4f' ? (...a) => { puestos.push(a); } : t[k]) });
+    const pintor = crearPintorMueble(lienzo);
+    pintor.subir('lamina', { width: 64, height: 64 });
+    const p = { id: 'lamina', plano: 'frente', x: 0, y: 0, w: 10, h: 10, luz: 1, alfa: 1 };
+    pintor.pintar({ origen: { x: 0, y: 0 }, planos, piezas: [{ ...p, giro: [0, 1, 30, 40] }, p, p] }, { s: 1, x: 0, y: 0, w: 764, h: 324, dpr: 1 });
+    assert.deepEqual(puestos.filter(a => a[0] === 'uGiro').map(a => a.slice(1)), [[0, 1, 30, 40], [1, 0, 0, 0]]);
+  });
+
   it('cada pieza en su plano, y un mosaico se repite', () => {
     const lienzo = lienzoFalso();
     const puestos = [];

@@ -163,6 +163,10 @@ matrices; formato de patch). Casi todo existe ya, repartido entre
 
 ## Las tablets en red
 
+> **20-dic-2026:** el diseño vigente es `SALA-DISTRIBUIDA.md`: WebRTC, pero con
+> un estado compartido propio, no sobre los mensajes OSC. Lo que sigue queda como
+> estudio previo.
+
 ### El obstáculo
 
 Una página servida por `https` (GitHub Pages) no podía abrir una conexión

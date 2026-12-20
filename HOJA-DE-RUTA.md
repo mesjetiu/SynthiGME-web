@@ -10,6 +10,8 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
   `app.js` y el banco de filtros de octava. Julio y septiembre: solo
   auditoría, tests y documentación. Desde el 22-sep, nada hasta finales de
   noviembre.
+- **v0.10.0** (20-dic-2026): la primera visita, repasada (carga, sesión, avisos), y
+  el menú de la app de escritorio, al día con la web.
 - **v0.9.0** (20-dic-2026): cierra la etapa del mueble, la sala para tocar
   juntos y los módulos que faltaban. Cuándo se sube el número: «Versionado y
   Releases» de `DEVELOPMENT.md`.

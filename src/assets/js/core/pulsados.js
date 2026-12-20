@@ -41,7 +41,7 @@ export class Pulsados {
   /**
    * Qué hacer con un tipo de clave.
    * @param {string} tipo - 'tecla' | 'gate' | 'boton'
-   * @param {{ pulsar: (resto: string, valor: *, quien: string) => void, soltar?: (resto: string) => void }} acto
+   * @param {{ pulsar: (resto: string, valor: *, quien: string) => void, soltar?: (resto: string, valor: null, quien: string) => void }} acto
    */
   registrar(tipo, acto) { this._actos.set(tipo, acto); }
 
@@ -60,7 +60,7 @@ export class Pulsados {
     if (!manos?.delete(quien)) return;
     if (!manos.size) {
       this._manos.delete(clave);
-      this._hacer('soltar', clave);
+      this._hacer('soltar', clave, null, quien);
     }
     this._contar(clave, 'soltar', null, quien);
   }

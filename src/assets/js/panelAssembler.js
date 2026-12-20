@@ -2668,16 +2668,16 @@ export function buildPanel4(app) {
     wireKeyboardColumn(lowerKb, 'lower');
 
     pulsados.registrar('tecla', {
-      pulsar(resto, velocity) {
+      pulsar(resto, velocity, quien) {
         const [side, note] = resto.split('/');
         const kbModule = app._keyboardModules[side];
         // Lazy start: arranca el módulo solo si no está iniciado
         if (!kbModule.isStarted) kbModule.start();
-        kbModule.noteOn(Number(note), velocity);
+        kbModule.noteOn(Number(note), velocity, { ajena: quien !== AQUI });
       },
-      soltar(resto) {
+      soltar(resto, _, quien) {
         const [side, note] = resto.split('/');
-        app._keyboardModules[side].noteOff(Number(note));
+        app._keyboardModules[side].noteOff(Number(note), { ajena: quien !== AQUI });
       }
     });
 

@@ -61,6 +61,16 @@ import { keyboardConfig } from '../configs/index.js';
 
 const log = createLogger('KeyboardModule');
 
+/** Nadie ha tocado todavía este teclado. */
+const SIN_NOTA = '-';
+
+/** ¿Es una nota retenida, «nota/velocidad»? Lo que llega de fuera no se da por bueno. */
+export function retenidaValida(texto) {
+  if (texto === SIN_NOTA) return true;
+  const m = typeof texto === 'string' && /^(\d{1,3})\/(\d{1,3})$/.exec(texto);
+  return !!m && Number(m[1]) <= 127 && Number(m[2]) <= 127;
+}
+
 export class KeyboardModule extends Module {
 
   /**
@@ -97,6 +107,14 @@ export class KeyboardModule extends Module {
       gateLevel: 0,        // -5..+5, centro
       retrigger: 0         // 0 = Kbd (key release only), 1 = On (retrigger on new pitch)
     };
+
+    // Lo que el worklet lleva por dentro: teclas pulsadas y la nota que suena,
+    // que al soltar se queda (muestreo y retención)
+    this._teclas = new Set();
+    this._nota = null;
+    this._velocidad = 0;
+    /** La nota que ha de quedar al soltarlo todo, «nota/velocidad»: la que comparte la sala */
+    this._retenida = SIN_NOTA;
 
     this.isStarted = false;
   }
@@ -162,6 +180,7 @@ export class KeyboardModule extends Module {
       this._sendToWorklet('setVelocityLevel', this.values.velocityLevel);
       this._sendToWorklet('setGateLevel', this.values.gateLevel);
       this._sendToWorklet('setRetrigger', this.values.retrigger);
+      this._enviarMemoria();
 
       log.info(`${this.id}] Audio nodes initialized (3 outputs)`);
 
@@ -178,8 +197,15 @@ export class KeyboardModule extends Module {
    * Envía un noteOn al worklet.
    * @param {number} note - MIDI note number (0-127)
    * @param {number} velocity - MIDI velocity (1-127)
+   * @param {{ ajena?: boolean }} [de] - ajena: la toca otro aparato de la sala
    */
-  noteOn(note, velocity) {
+  noteOn(note, velocity, { ajena = false } = {}) {
+    // La misma cuenta que hace el worklet (_handleNoteOn)
+    const antes = this._nota;
+    this._teclas.add(note);
+    this._nota = Math.max(...this._teclas);
+    if (this._teclas.size === 1 || this._nota > (antes ?? 0)) this._velocidad = velocity;
+    if (!ajena) this._retener();
     if (!this.workletNode) return;
     sendWorkletMessage(this.workletNode, { type: 'noteOn', note, velocity });
   }
@@ -187,10 +213,49 @@ export class KeyboardModule extends Module {
   /**
    * Envía un noteOff al worklet.
    * @param {number} note - MIDI note number (0-127)
+   * @param {{ ajena?: boolean }} [de] - ajena: la suelta otro aparato de la sala
    */
-  noteOff(note) {
-    if (!this.workletNode) return;
+  noteOff(note, { ajena = false } = {}) {
+    this._teclas.delete(note);
+    if (this._teclas.size) this._nota = Math.max(...this._teclas);
+    if (!ajena) this._retener();
     sendWorkletMessage(this.workletNode, { type: 'noteOff', note });
+    if (ajena) this._ponerRetenida();
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // NOTA RETENIDA
+  // ─────────────────────────────────────────────────────────────────────────
+  //
+  // Dos aparatos de la sala que sueltan casi a la vez ven los gestos en distinto
+  // orden, y cada uno retendría una nota. Por eso la retenida es un valor más
+  // del documento: la escribe quien toca una tecla, y cuando no queda ninguna
+  // pulsada todos se quedan con la que diga el documento.
+
+  /** «nota/velocidad», o «-» si aún no se ha tocado nada. */
+  get retenida() { return this._retenida; }
+
+  /** Otro aparato ha fijado la nota retenida; con teclas pulsadas, espera a que se suelten. */
+  ponerRetenida(texto) {
+    this._retenida = texto;
+    this._ponerRetenida();
+  }
+
+  _retener() {
+    this._retenida = this._nota === null ? SIN_NOTA : `${this._nota}/${this._velocidad}`;
+  }
+
+  _ponerRetenida() {
+    if (this._teclas.size) return;
+    const [nota, velocidad] = this._retenida === SIN_NOTA ? [null, 0] : this._retenida.split('/').map(Number);
+    if (nota === this._nota && velocidad === this._velocidad) return;
+    this._nota = nota;
+    this._velocidad = velocidad;
+    this._enviarMemoria();
+  }
+
+  _enviarMemoria() {
+    sendWorkletMessage(this.workletNode, { type: 'setMemoria', teclas: [...this._teclas], nota: this._nota, velocidad: this._velocidad });
   }
 
   // ─────────────────────────────────────────────────────────────────────────

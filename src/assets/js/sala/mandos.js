@@ -1,6 +1,6 @@
 /**
  * Los mandos del Synthi que comparte la sala: todo lo que se guarda en un patch
- * menos los pines. Cada uno, con su clave, cómo se lee, cómo se pone y en qué
+ * menos los pines, y la nota que retiene cada teclado, que no se guarda. Cada uno, con su clave, cómo se lee, cómo se pone y en qué
  * sitio del patch va.
  *
  *   osc/<1-12>/<mando|range>      ruido/<1-2>/<mando>     azar/<mando>
@@ -9,7 +9,8 @@
  *   entrada/<1-8>                 envio|retorno/<1-4>/level
  *   osciloscopio/<mando>          frecuencimetro/<mando>  pvc/range
  *   voltimetro/<1-8>              slew/<1-3>/rate         seguidor/<1-2>/level
- *   teclado/<upper|lower>/<mando> secuenciador/<mando>    secuenciador/palanca/<nombre>
+ *   teclado/<upper|lower>/<mando> teclado/<upper|lower>/retenida
+ *   secuenciador/<mando>          secuenciador/palanca/<nombre>
  *   joystick/<left|right>/<x|y|rangeX|rangeY>
  *   salida/<1-8>/<level|filter|pan|power>
  *
@@ -20,6 +21,7 @@
  * @see /SALA-DISTRIBUIDA.md
  */
 
+import { retenidaValida } from '../modules/keyboard.js';
 import { keyboardConfig, pitchToVoltageConverterConfig, sequencerConfig, joystickConfig, outputChannelConfig } from '../configs/index.js';
 
 /** Mandos del oscilador, en el orden de SGME_Oscillator.knobs. */
@@ -35,7 +37,7 @@ const entre = (v, min, max) => Math.max(min, Math.min(max, v));
  * @property {(valor: *) => boolean} vale
  * @property {() => boolean} cogido - hay un dedo moviéndolo: no se le arranca
  * @property {() => Element|null} el - lo que destella; null si ya destella él
- * @property {Array<string|number>} ruta - su sitio en el patch, dentro de «modules»
+ * @property {Array<string|number>|null} ruta - su sitio en el patch, dentro de «modules»; null si no se guarda
  */
 
 /** Un mando que guarda en el patch su propio valor. */
@@ -133,6 +135,7 @@ function* todos(app) {
         retrigger.setState(v === 1 ? 'a' : 'b');
       }, (v) => v === 0 || v === 1, ['keyboards', lado, 'retrigger'])];
     }
+    yield [`teclado/${lado}/retenida`, palanca(() => modulo.retenida, (v) => modulo.ponerRetenida(v), retenidaValida, null)];
   }
 
   // Panel 7

@@ -209,7 +209,7 @@ export class EnlaceSynthi {
 
   /**
    * Da por visto cómo ha quedado una clave.
-   * @param {Array|object} sitio - en el patch: la ruta de un mando, o un pin
+   * @param {Array|object|null} sitio - en el patch: la ruta de un mando, o un pin; null si no se guarda
    * @returns {boolean} si ha cambiado
    */
   _apuntar(clave, queda, sitio) {
@@ -217,6 +217,7 @@ export class EnlaceSynthi {
     if (queda === null) this._visto.delete(clave);
     else this._visto.set(clave, queda);
     if (antes === queda) return false;
+    if (!sitio) return true;
     this._historial.registrarAjeno(clave, (estado) => {
       if (Array.isArray(sitio)) ponerEnRuta(estado, sitio, queda);
       else ponerPinEnEstado(estado, sitio, queda);

@@ -23,16 +23,17 @@ const { LargeMatrix } = await import('../../src/assets/js/ui/largeMatrix.js');
 const { UndoRedoManager } = await import('../../src/assets/js/state/undoRedoManager.js');
 const { EnlaceSynthi, leerPin, ponerPinEnEstado } = await import('../../src/assets/js/sala/enlaceSynthi.js');
 const { PARAMETROS, ponerEnRuta } = await import('../../src/assets/js/sala/mandos.js');
-const { Pulsados } = await import('../../src/assets/js/core/pulsados.js');
+const { KeyboardModule } = await import('../../src/assets/js/modules/keyboard.js');
+const { Pulsados, AQUI } = await import('../../src/assets/js/core/pulsados.js');
 const { SesionSala } = await import('../../src/assets/js/sala/sesion.js');
-const { RelojSimulado, RedEnMemoria } = await import('../mocks/salaEnMemoria.mock.js');
+const { RelojSimulado, RedEnMemoria, azarDe } = await import('../mocks/salaEnMemoria.mock.js');
 
 const espera = (ms = 5) => new Promise(r => setTimeout(r, ms));
 const abiertos = [];
 afterEach(() => { for (const a of abiertos.splice(0)) a.enlace.detener(); document.body.innerHTML = ''; });
 
 /** Un Synthi con sus 12 osciladores y sus dos matrices, y un audio que solo apunta. */
-function synthi({ conexionLenta = 0 } = {}) {
+function synthi({ conexionLenta = 0, teclados = false } = {}) {
   const audio = [];
   const conectados = new Set();
   const app = { engine: { dspEnabled: true, ensureWorkletReady: async () => true }, _oscillatorUIs: {} };
@@ -68,6 +69,7 @@ function synthi({ conexionLenta = 0 } = {}) {
     m.build();
     return m;
   };
+  if (teclados) app._keyboardModules = { upper: new KeyboardModule(app.engine, 'u', 'upper'), lower: new KeyboardModule(app.engine, 'l', 'lower') };
   app.largeMatrixAudio = matriz('audio', 'WHITE');
   app.largeMatrixControl = matriz('control', 'GREEN');
   return { app, audio, conectados };
@@ -303,6 +305,73 @@ describe('Sala: teclas, gates y botones', () => {
     for (const [k, v] of [['tecla/upper/60', 900], ['tecla/upper/999', 1], ['gate/7', true], ['loquesea', true]]) a.sesion.gesto(k, 'pulsar', v);
     pasar();
     assert.deepEqual(b.oido, []);
+  });
+});
+
+describe('Sala: la nota que retiene el teclado', () => {
+  /** Una sala con teclados de verdad, sin audio: la altura que llevaría el worklet está en el módulo. */
+  function conTeclados(n, red) {
+    const s = sala(n, { teclados: true });
+    Object.assign(s.red, red);
+    for (const a of s.as) {
+      a.pulsados.registrar('tecla', {
+        pulsar: (r, v, quien) => { const [l, nota] = r.split('/'); a.app._keyboardModules[l].noteOn(Number(nota), v, { ajena: quien !== AQUI }); },
+        soltar: (r, _, quien) => { const [l, nota] = r.split('/'); a.app._keyboardModules[l].noteOff(Number(nota), { ajena: quien !== AQUI }); }
+      });
+      a.altura = (l = 'upper') => { const k = a.app._keyboardModules[l]; return `${k._nota}/${k._velocidad}/${k._teclas.size}`; };
+    }
+    return s;
+  }
+
+  it('quien entra tarde la recibe, la de cada teclado', () => {
+    const { as: [a, b], entrar, pasar } = conTeclados(2);
+    entrar(0);
+    a.pulsados.pulsar('tecla/upper/60', 90); a.pulsados.soltar('tecla/upper/60');
+    a.pulsados.pulsar('tecla/lower/40', 20); a.pulsados.soltar('tecla/lower/40');
+    b.pulsados.pulsar('tecla/upper/99', 1); b.pulsados.soltar('tecla/upper/99');
+    pasar();
+    entrar(1);
+    assert.equal(b.altura(), '60/90/0');
+    assert.equal(b.altura('lower'), '40/20/0');
+    assert.equal(a.altura(), '60/90/0', 'lo que traía quien entra no cuenta');
+  });
+
+  it('dos que sueltan a la vez se quedan con la misma, y tocar la nota no cuesta más mensajes de la cuenta', () => {
+    const { as: [a, b], entrar, pasar, red } = conTeclados(2);
+    entrar(0); entrar(1);
+    const antes = red.enviados;
+    a.pulsados.pulsar('tecla/upper/60', 90);
+    b.pulsados.pulsar('tecla/upper/64', 50);
+    pasar();
+    a.pulsados.soltar('tecla/upper/60');
+    b.pulsados.soltar('tecla/upper/64');
+    pasar(); pasar();
+    assert.equal(a.altura(), b.altura());
+    assert.match(a.altura(), /^(60|64)\/50\/0$/, 'una de las dos; la velocidad, la de la aguda, como en el teclado');
+    for (let i = 0; i < 10; i++) pasar(10);
+    assert.equal(red.enviados - antes, 7, 'cuatro gestos y las tres veces que cambia la nota, sin eco');
+  });
+
+  it('tocando tres a la vez por una red mala, al callarse todos tienen la misma', () => {
+    for (let s = 1; s <= 25; s++) {
+      const azar = azarDe(s);
+      const { as, entrar, pasar, red, reloj } = conTeclados(3);
+      entrar(0); entrar(1); entrar(2);
+      Object.assign(red, { azar, perdida: 0.15, repeticion: 0.2, retardo: [1, 90] });
+      const teclas = as.map(() => new Set());
+      for (let i = 0; i < 120; i++) {
+        const n = Math.floor(azar() * 3), k = `tecla/upper/${60 + Math.floor(azar() * 5)}`;
+        if (teclas[n].delete(k)) as[n].pulsados.soltar(k);
+        else { teclas[n].add(k); as[n].pulsados.pulsar(k, 1 + Math.floor(azar() * 127)); }
+        pasar(azar() * 50);
+      }
+      for (const [n, suyas] of teclas.entries()) for (const k of suyas) as[n].pulsados.soltar(k);
+      red.perdida = 0;
+      pasar(); reloj.avanzar(12000); pasar();
+      assert.equal(new Set(as.map(a => a.altura())).size, 1, `semilla ${s}: ${as.map(a => a.altura())}`);
+      assert.match(as[0].altura(), /\/0$/);
+      for (const a of as) a.enlace.detener();
+    }
   });
 });
 

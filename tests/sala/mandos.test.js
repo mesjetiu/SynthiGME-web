@@ -38,7 +38,8 @@ const conEscala = (cfgs, valores) => Object.fromEntries(Object.entries(cfgs).map
 function synthi() {
   const teclado = () => {
     const values = { pitchSpread: 9, pitchOffset: 0, velocityLevel: 0, gateLevel: -2, retrigger: 1 };
-    return { values, serialize: () => ({ ...values }), setRetrigger(v) { values.retrigger = v; } };
+    return { values, serialize: () => ({ ...values }), setRetrigger(v) { values.retrigger = v; },
+      retenida: '60/90', ponerRetenida(v) { this.retenida = v; } };
   };
   const joystick = () => {
     const v = { x: 0.5, y: -0.25, X: 4, Y: 6 };
@@ -115,13 +116,15 @@ function hojas(v, ruta = '', todas = {}) {
   return todas;
 }
 const otro = (v) => ({ hi: 'lo', lo: 'hi', signal: 'control', control: 'signal' }[v] ?? (typeof v === 'boolean' ? !v : v === 1 ? 0 : v === 0 ? 1 : v / 2));
+/** Los que se guardan en los patches. */
+const guardados = (app) => new Map([...mandosDe(app)].filter(([, m]) => m.ruta));
 const cerca = (a, b) => (typeof a === 'number' ? Math.abs(a - b) < 1e-9 : a === b);
 
 describe('Sala: los mandos', () => {
   it('cada sitio del patch tiene su mando, y lee lo mismo', () => {
     const app = synthi();
     const guardado = hojas(serializeCurrentState(app).modules);
-    const porRuta = new Map([...mandosDe(app).values()].map(m => [m.ruta.join('/'), m]));
+    const porRuta = new Map([...guardados(app).values()].map(m => [m.ruta.join('/'), m]));
     // La transposición de los teclados no tiene mando en el panel
     const sin = Object.keys(guardado).filter(r => !porRuta.has(r));
     assert.deepEqual(sin, ['keyboards/upper/pitchOffset', 'keyboards/lower/pitchOffset']);
@@ -134,14 +137,13 @@ describe('Sala: los mandos', () => {
   it('si los patches guardan una sección nueva, aquí se nota', () => {
     const codigo = readFileSync(new URL('../../src/assets/js/stateSerializer.js', import.meta.url), 'utf8');
     const secciones = new Set([...codigo.matchAll(/state\.modules\.(\w+) =/g)].map(m => m[1]));
-    const compartidas = new Set([...mandosDe(synthi()).values()].map(m => m.ruta[0]));
+    const compartidas = new Set([...guardados(synthi()).values()].map(m => m.ruta[0]));
     assert.deepEqual([...secciones].filter(s => !compartidas.has(s)), ['matrixAudio', 'matrixControl'], 'los pines van aparte');
   });
 
   it('poner uno cambia ese sitio del patch y ningún otro, sin contar como gesto de aquí', () => {
     const app = synthi();
-    const mandos = mandosDe(app);
-    for (const [clave, m] of mandos) {
+    for (const [clave, m] of guardados(app)) {
       const antes = hojas(serializeCurrentState(app).modules);
       const ruta = m.ruta.join('/');
       const valor = otro(m.leer());
@@ -157,7 +159,7 @@ describe('Sala: los mandos', () => {
   it('en el historial se escribe en el mismo sitio', () => {
     const app = synthi();
     const estado = serializeCurrentState(app);
-    for (const m of mandosDe(app).values()) {
+    for (const m of guardados(app).values()) {
       const valor = otro(m.leer());
       ponerEnRuta(estado, m.ruta, valor);
       m.poner(valor);
@@ -165,6 +167,20 @@ describe('Sala: los mandos', () => {
     const a = hojas(estado.modules), b = hojas(serializeCurrentState(app).modules);
     assert.deepEqual(Object.keys(a).filter(k => !cerca(a[k], b[k])), []);
     assert.doesNotThrow(() => { ponerEnRuta({}, ['a', 'b'], 1); ponerEnRuta({ modules: {} }, ['a', 'b'], 1); });
+  });
+
+  it('lo que se comparte sin guardarse en los patches: la nota que retiene cada teclado', () => {
+    const app = synthi();
+    const sin = [...mandosDe(app)].filter(([, m]) => !m.ruta);
+    assert.deepEqual(sin.map(([k]) => k), ['teclado/upper/retenida', 'teclado/lower/retenida']);
+    const [, m] = sin[0];
+    assert.equal(m.leer(), '60/90');
+    const antes = hojas(serializeCurrentState(app).modules);
+    m.poner('72/3');
+    assert.equal(m.leer(), '72/3');
+    assert.deepEqual(hojas(serializeCurrentState(app).modules), antes);
+    for (const v of ['60', '60/128', '128/1', '-1/5', '60/5/5', ' 60/5', 60, null, '']) assert.equal(m.vale(v), false, String(v));
+    assert.ok(m.vale('-') && m.vale('0/0') && m.vale('127/127'));
   });
 
   it('las claves no cambian: son el idioma común de versiones distintas', () => {

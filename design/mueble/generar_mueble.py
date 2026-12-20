@@ -198,6 +198,7 @@ TOMA_GAP = 9
 GRUPO_PAD = 8
 GRUPO_GAP = 16
 ROT_ALTO = 6.2     # altura de mayúscula de los rótulos de grupo
+ETIQUETA = 124      # ancho de la etiqueta del Gabinete, sobre MAINS
 NUM_ALTO = 4.6     # y de los números
 
 
@@ -303,6 +304,17 @@ def centrado(fn_piezas, ancho_piezas):
     return dib
 
 
+def etiqueta_gabinete(x, y, ancho, sombra=True):
+    """La etiqueta de papel del Gabinete, la que lleva el de Cuenca (trazar_etiqueta.py): (x, y) arriba a la izquierda."""
+    with open(os.path.join(AQUI, 'etiqueta-gabinete', 'etiqueta.svg'), encoding='utf-8') as fh:
+        svg = fh.read()
+    w, h = (float(v) for v in re.search(r'viewBox="0 0 (\S+) (\S+)"', svg).groups())
+    e = ancho / w
+    dentro = svg[svg.index('>') + 1:svg.rindex('</svg>')].strip()
+    papel = [f'<rect x="{f(x + 1.8 * e)}" y="{f(y + 1.8 * e)}" width="{f(ancho)}" height="{f(h * e)}" fill="#000000" fill-opacity="0.3"/>'] if sombra else []
+    return papel + [f'<g transform="translate({f(x)} {f(y)}) scale({e:.5f})">{dentro}</g>']
+
+
 def bahias():
     """Lo que hay bajo cada panel, como en el Synthi del GME (estudio, «Qué es el mueble»)."""
     nums = lambda n: [str(i + 1) for i in range(n)]  # noqa: E731
@@ -331,8 +343,9 @@ def regleta(sombra=True):
     s = [f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="#120f0e"/>',
          '<linearGradient id="bahia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0908"/>'
          '<stop offset="0.3" stop-color="#1e1a18"/><stop offset="1" stop-color="#1a1615"/></linearGradient>']
-    placa_y = Y_REGLETA + 22
-    placa_h = 118
+    # Las placas suben hasta el riel, como las de verdad: lisas por arriba, con los recuadros abajo
+    placa_y = Y_REGLETA
+    placa_h = 140
     for col, grupos in enumerate(bahias()):
         x = col_x(col)
         s.append(f'<rect x="{f(x)}" y="{Y_REGLETA}" width="{PANEL}" height="{REGLETA}" fill="url(#bahia)"/>')
@@ -342,14 +355,17 @@ def regleta(sombra=True):
         s.append(f'<line x1="{f(px0 + 1)}" y1="{f(placa_y + 0.6)}" x2="{f(px1 - 1)}" y2="{f(placa_y + 0.6)}" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1"/>')
         total = sum(g.ancho for g in grupos) + GRUPO_GAP * (len(grupos) - 1)
         gx = px0 + (px1 - px0 - total) / 2
-        y0, y1 = placa_y + 14, placa_y + placa_h - 12
+        y0, y1 = placa_y + 36, placa_y + placa_h - 12
         if col == 1:
             # Los dos grupos van bajo un rótulo común
             s.append(trazos('EXTERNAL TREATMENT DEVICES', y0 - 3, ROT_ALTO, MG_BOLD, cx=gx + total / 2, relleno=TINTA))
             y0 += 6
         for g in grupos:
-            s += dibujar_grupo(g, gx, y0, y1)
+            # Los de la luz y MAINS son más bajos (fotos/13): encima va la etiqueta del Gabinete
+            s += dibujar_grupo(g, gx, y0 + (22 if g.rotulo in ('PANEL', 'MAINS') else 0), y1)
             gx += g.ancho + GRUPO_GAP
+        if col == 3:
+            s += etiqueta_gabinete(gx - GRUPO_GAP - ETIQUETA - 22, placa_y + 7, ETIQUETA)
     # Sus separadores, que se meten con ella
     for i in range(1, 4):
         s += separador(col_x(i) - SEP, Y_REGLETA, REGLETA, [Y_REGLETA + REGLETA / 2], 40 + i)

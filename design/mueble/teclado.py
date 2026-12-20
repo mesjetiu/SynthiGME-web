@@ -11,7 +11,7 @@ import random
 import re
 import sys
 
-from generar_mueble import defs_patron, tornillo
+from generar_mueble import defs_patron, etiqueta_gabinete, tornillo
 from piezas_svg import MG_BOLD, f, fuente, trazos
 
 EUROSTILE_DEMI = fuente('eurostile/Eurostile-Demi.ttf')     # la de EMS, como en la placa del panel 4
@@ -116,6 +116,8 @@ def pintar():
     c += placa(sx0, sx1, a, b, [(x, yy) for x in (sx0 + 8, (sx0 + sx1) / 2, sx1 - 8) for yy in (a + 6.6, b - 5.2)])
     c.append(f'<rect x="{f(sx0 + 12)}" y="{f(a + 11)}" width="230" height="28" fill="none" stroke="#171615" stroke-width=".9"/>')
     c.append(trazos('SYNTHI 100', a + 33.6, 17.2, MG_BOLD, x0=sx0 + 22, x1=sx1 - 22, relleno='#171615'))
+    # La etiqueta de papel del Gabinete, en medio (en la foto de frente, de x −81 a 21 y de −15 a −52 bajo las teclas)
+    c += etiqueta_gabinete(ANCHO / 2 - 81, y0 + 2 + 4, 102)
     # Los costados, por el canto: el de arriba, el del bisel, que coge la luz, y el de delante
     for lado, x in ((0, 0), (1, ANCHO - CX)):
         c.append(r(x, 0, CX, ALTO, f'url(#foto-madera-v{1 + lado})'))

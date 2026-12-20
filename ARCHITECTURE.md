@@ -903,6 +903,7 @@ Componentes de interfaz reutilizables:
 | `oscilloscopeUI.js` | `createOscilloscopeUI()` | Los 23 mandos del Gould OS300 sobre su dibujo del panel 2, y su tubo |
 | `gouldControls.js` | `GouldButton`, `GouldSlider` | Botones que se quedan metidos y deslizantes AC·Gnd·DC del Gould; hablan como una perilla (`setValue`, `getValue`…) |
 | `muebleView.js` | `initMuebleView()` | El mueble de la vista general: sus piezas y la sala de detrás, la hoja de estilos con la perspectiva y el aplanado, y quién lo pinta (la híbrida o los lienzos 2D) |
+| `pantallaCarga.js` | `crearPantallaCarga()` | La pantalla de carga: se quita cuando la vista general dice que la escena está entera, y avisa con `synth:escenaLista` |
 | `vistaHibrida.js` | `iniciarVistaHibrida()`, `vistaPintada()` | Modo zoom con WebGL: mientras la vista se mueve solo se ve un lienzo con el mueble como texturas; al parar, de cerca, los paneles vivos que se ven. Durante el gesto, ningún trabajo gordo. Pinta con `pintorMueble.js` la escena de `utils/escenaMueble.js`; las texturas salen de `instantaneasPaneles.js`. `?hibrida=0` la quita. Estudio y medidas en `design/zoom-general/ESTUDIO.md` |
 | `capasVivas.js` | `crearCapasVivas()`, `enLaEscena()`, `enUnLienzo()` | Lo que el Synthi enseña y se mueve solo (agujas, cifras, luces, el tubo), vivo en la vista general: no sale en la foto del panel, se pinta encima en cada fotograma desde una sola lámina. **Un módulo nuevo con algo que se mueva solo tiene que entrar aquí** |
 | `contadorVista.js` | `iniciarContadorVista()` | Contador de fotogramas de la vista general (`?contador=1`), para medir en un móvil de verdad |
@@ -3811,7 +3812,7 @@ Módulo singleton que instala handlers globales al importarse:
 
 Protecciones adicionales:
 - Try/catch en `process()` de worklets críticos (oscillator, VCA, noise): silencio limpio + reporte único
-- Bootstrap DOMContentLoaded protegido contra splash congelado
+- Bootstrap DOMContentLoaded protegido: si falla, la pantalla de carga (`ui/pantallaCarga.js`) se quita igual
 - Session restore con limpieza automática de estado corrupto
 
 ### 17.2 Toast Unificado (`toast.js`)

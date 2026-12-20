@@ -3,8 +3,8 @@
 Lo que se encuentra quien abre la web por primera vez, en cualquier aparato, antes de
 compartirla con personas ajenas. El sonido y los módulos del Synthi quedan fuera.
 
-**Estado:** los arreglos están **publicados** desde el 20-dic-2026. Queda el splash, aprobado por
-Carlos y por hacer, y lo de «Por decidir».
+**Estado:** los arreglos están **publicados** desde el 20-dic-2026. El splash nuevo está hecho y
+**sin publicar**; quedan lo de «Por decidir» y las dos propuestas de «El splash».
 
 ## Qué se ha probado y qué no
 
@@ -21,7 +21,7 @@ ventana no se ve; se ha medido que la petición se hacía) y el audio de Safari,
 quisquilloso con el primer gesto.
 
 Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restaurar.mjs`, `audio_y_gesto.mjs`,
-`sesion_anterior.mjs`), contra una carpeta compilada o contra la dirección publicada.
+`sesion_anterior.mjs`, `splash.mjs`, `escena_lista.mjs`), contra una carpeta compilada o contra la dirección publicada.
 
 ## Impedía compartirlo — arreglado
 
@@ -70,37 +70,68 @@ Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restau
 4. **Dar la opinión — hecho.** Exigía cuenta de GitHub o de Telegram: ahora hay un botón de correo
    en Ajustes › Acerca de, con la versión y el navegador ya escritos y la dirección a la vista.
 
-## El splash — aprobado por Carlos el 20-dic-2026, por hacer
+## El splash — rehecho el 20-dic-2026
 
-**Es un temporizador.** Espera a que termine el arranque de `app.js` y como mínimo 2 s
-(`SPLASH_MIN_DISPLAY_MS`); no mira si la escena está pintada. Medido con
-`design/primera-visita/splash.mjs` en Chromium sin tarjeta gráfica (con ella irá más deprisa, en el
-mismo orden):
+Era un temporizador: esperaba al arranque de `app.js` y como mínimo 2 s, sin mirar si la escena
+estaba pintada. Sobraba en un equipo rápido y faltaba en uno lento, y detrás se veía montarse todo.
 
-| | Aplicación montada | Empieza a irse | Fuera | La pantalla deja de cambiar |
+**Ahora** (`ui/pantallaCarga.js`, con su test):
+- Se quita cuando la escena está entera: sala, mueble, las fotos de los siete paneles, los mandos en
+  relieve del 7 y lo que se mueve solo, todo en la tarjeta y en pantalla (`carga()` de
+  `vistaHibrida.js`). Sin tiempo mínimo, con un fundido de 0,25 s.
+- Tope: 12 s **sin avanzar nada** (no en total), y entonces se enseña lo que haya y queda en el
+  registro. Sin WebGL, o en el modo de ventanas, se quita al acabar el arranque; si el arranque
+  falla, también.
+- Solo el icono, el nombre y una barra con lo cargado de verdad. Aparecen a partir de medio segundo:
+  antes, solo el negro. Instalada en un móvil salen desde el principio, porque el sistema ya ha
+  puesto el icono sobre negro.
+- La pregunta de restaurar la sesión sale al quitarse. `arranque.js` sigue avisando a los 15 s si la
+  aplicación no arranca; una vez arrancada, manda el tope.
+- Escritorio: la misma. Sin probar en esta tanda.
+
+Comprobado también (`tiras.mjs` hace las viñetas de antes y ahora): la sesión se restaura igual; una
+imagen que falla no retrasa nada y una que se queda colgada la resuelve el tope. El WebKit y los
+móviles son emulados; el iPad emulado tarda 27 s en tener la escena entera, y antes tardaba 29. El
+Firefox de aquí no tiene WebGL: solo se ha visto el camino sin él.
+
+Medido con `splash.mjs` en Chromium **sin tarjeta gráfica** (con ella irá más deprisa; no se sabe cuánto):
+
+| | Antes: se iba | Antes: dejaba de cambiar | Ahora: se va | Detrás, después |
 |---|---|---|---|---|
-| PC | 0,7 s | 2,1 s | 3,0 s | 4,7 s |
-| PC cuatro veces más lento | 2,6 s | 2,7 s | 3,8 s | 16 s |
-| Móvil seis veces más lento | 3,8 s | 3,9 s | 5,4 s | 11 s o más |
+| PC | 3,0 s | 4,8 s | 5,2 s | no cambia nada |
+| PC cuatro veces más lento | 3,8 s | 16,8 s | 17,6 s | no cambia nada |
+| Móvil seis veces más lento | 5,5 s | 7,8 s (*) | 25,7 s | no cambia nada |
 
-Sobra 1,4 s en el rápido y falta en el lento. Detrás se ve, por este orden: el mueble sobre negro,
-la sala, los paneles cambiando de brillo al pasar de HTML a WebGL y, al final, los mandos del
-panel 7 en relieve. El «2026» está escrito a mano en `index.html`, y la versión lleva la fecha de
-compilación.
+(*) A simple vista: las fotos de los paneles seguían haciéndose hasta pasados los 20 s.
 
-**Propuesta:**
-- Que se vaya cuando la escena esté entera: sala y mueble en la tarjeta (`cargarFondos` de
-  `vistaHibrida.js`), las instantáneas de los siete paneles y el relieve del panel 7. Sin mínimo, con
-  un tope por si algo falla (entonces se enseña lo que haya), sin WebGL al acabar el arranque, y con
-  un fundido corto.
-- Si todo está listo enseguida, que ni aparezca.
-- Enseñar solo el icono, el nombre y una barra que avance con lo cargado de verdad. Fuera el año y
-  la versión, que ya está en «Acerca de».
-- **Capacitor y PWA instalada:** Android pone siempre su propia pantalla de arranque, y no se puede
-  quitar. Que la nuestra sea igual (icono sobre negro) para que no parezcan dos; en Capacitor, mejor
-  dejar la nativa hasta que la escena esté lista (`@capacitor/splash-screen`) y no enseñar la nuestra.
-  El envoltorio de prueba lleva aún la de ejemplo de Capacitor.
-- **Escritorio:** la misma que la web.
+**El precio:** en un equipo muy lento se espera más delante de la barra.
+
+**En qué se va ese tiempo.** Casi todo, en fotografiar los siete paneles, uno a uno (0,4 s cada uno en
+el PC, unos 2 s en el lento), repartido entre muchas cosas: no hay un culpable. Probado con
+`escena_lista.mjs` (una vuelta por caso; PC, PC lento, móvil lento):
+
+| | PC | PC lento | Móvil lento |
+|---|---|---|---|
+| Como está | 5,1 s | 18,1 s | 27,3 s |
+| Sin pintar los paneles de detrás mientras carga | 5,5 s | 17,1 s | 24,8 s |
+| Cada foto de una vez, no por franjas | 6,4 s | 21,9 s | 32,3 s |
+| Fotos a la mitad de resolución | 4,1 s | 13,2 s | 18,9 s |
+
+Ninguna de las tres se ha puesto. **Propuestas, por decidir:**
+1. Primera foto a la mitad de resolución y la buena después, en reposo: un 20-30 % menos de espera. De
+   lejos no debería notarse; al acercarse enseguida, algo borroso hasta tener la buena.
+2. Llevar ya hechas las fotos de los paneles como salen de fábrica, y hacer las de verdad después. Es
+   lo que quitaría casi toda la espera, pero es una obra: hay que generarlas al compilar, pesan en la
+   descarga y no valen para quien tenga los paneles de otra manera.
+
+**Para el envoltorio de Capacitor** (rama `capacitor-android`, que lleva su propio trabajo):
+- Quitar la pantalla de ejemplo de Capacitor y poner el icono sobre negro.
+- `@capacitor/splash-screen` con `launchAutoHide: false`, y `SplashScreen.hide()` cuando la web avise:
+  suceso `synth:escenaLista` en `document`, o `window.synthEscenaLista` si ya ha pasado (los dos
+  llevan el motivo: `lista`, `sin-escena`, `atasco` o `error`). Sale cuando la pantalla de la web ya
+  se ha quitado: así la nativa la tapa entera y no se ven dos.
+- Con un tope propio: si `app.js` no llega a cargar no hay aviso, y `arranque.js` tiene que poder
+  decirlo. A los 15 s, quitarla de todas formas.
 
 ## Solo sería mejor
 

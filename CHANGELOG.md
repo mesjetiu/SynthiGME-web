@@ -10,6 +10,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 Revisión de la primera visita (`REVISION-PRIMERA-VISITA-2026-12.md`).
 
 ### Cambiado
+- **Pantalla de carga nueva**: se quita cuando la escena está entera, no a un tiempo fijo, y detrás ya
+  no se ve montarse nada. Solo el icono, el nombre y una barra con lo cargado; sin año ni versión.
 - El autoguardado y la pregunta de restaurar la última sesión vienen encendidos de fábrica;
   también se guarda al pasar la página a segundo plano.
 - El permiso de MIDI se pide al abrir Ajustes › MIDI o con MIDI Learn, no al entrar.

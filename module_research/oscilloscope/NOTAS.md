@@ -145,9 +145,15 @@ deslizante, cursor estriado que corre por una ranura con un testigo blanco.
 
 ## Lo que no está
 
-- **Dibujados, sin función**: Trace Rotate y los dos Bal (ajustes de
-  destornillador), los BNC, Ext Trig y el borne Cal 1V. Con los botones CH1 y CH2
-  metidos el disparo espera a Ext Trig, donde no hay nada enchufado.
+- **Dibujados, sin función**. Ninguno es imposible; no se han hecho:
+  - Trace Rotate y los dos Bal: ajustes de destornillador, para enderezar la línea
+    y para que no salte al cambiar VOLTS/CM. En un aparato ajustado no se tocan.
+  - BNC de CH1 y CH2: entradas para un cable. La señal de las matrices ya llega a
+    esos canales.
+  - Ext Trig: los botones lo eligen (CH1 y CH2 metidos), pero no hay nada enchufado
+    y el disparo espera. Se podría dar a elegir qué señal entra.
+  - Cal 1V: salida de una cuadrada de 1 V y ~1 kHz para comprobar las escalas. Haría
+    falta poder llevarla con un cable a CH1 o CH2.
 - **Estimado (E)**, por afinar si algún día se tiene el aparato delante: el
   recorrido de ◄►, los detalles del separador de TV, la persistencia y el
   desenfoque.
@@ -155,7 +161,9 @@ deslizante, cursor estriado que corre por una ranura con un testigo blanco.
   la web son independientes.
 - **De qué columna a qué canal** (Y1 → CH2, Y2 [X] → CH1) lo dicen los rótulos, no
   un plano. Se cruza en `inputs`, en `oscilloscope.config.js`.
-- **De lejos, el haz no se mueve**: la vista general enseña una foto del panel.
+- **De lejos, el haz no se mueve**: la vista general enseña una foto del panel. Por
+  hacer, con todo lo demás que se mueve: `design/zoom-general/ESTUDIO.md`, último
+  encargo.
 - **Las páginas usadas del manual** (PDF 6-16 y 24-31) están leídas a vista pero sin
   transcribir aún en `SynthiGME-investigacion` (`transcripciones/`).
 

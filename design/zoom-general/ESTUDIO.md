@@ -1823,3 +1823,34 @@ comprobar.
 - El parón suelto del principio, si en el móvil sigue.
 - Al parar tras un zoom con un mando recién movido, ese panel se pinta entero de una vez, sin bandas.
 - Los fondos 2, 3 y 4, y la foto de las matrices.
+
+## Encargo: lo que se mueve, también de lejos (20-dic-2026, por hacer)
+
+**Norma de Carlos**: todo lo que el Synthi *enseña* —luces, agujas, cifras, el trazo del
+osciloscopio, la posición de cualquier mando— se ve vivo siempre, también con el zoom al
+mínimo y con la vista en marcha. De lejos los mandos no se tocan, pero lo que muestran no
+puede estar parado ni ser viejo.
+
+Hoy no es así, a propósito: de lejos se ve una foto del panel, y lo que cambia solo se
+rehace como mucho cada 10 s (`LEVE_MS` y `LEVES`, en `ui/vistaHibrida.js`); el trazo del
+osciloscopio, ni eso (solo al llegar o irse la señal y al tocar un mando).
+
+Bajar esos tiempos no vale: cada foto, aunque sea de un trozo, cuesta decenas de ms en el
+móvil. **Por dónde ir**: sacar de la foto lo que se mueve y pintarlo en el lienzo WebGL,
+encima de la textura de su panel, con su misma postura y el velo del armario:
+
+- El **tubo**: su `<canvas>` es ya una imagen; se sube tal cual a una textura pequeña cuando
+  cambia.
+- Las **agujas** de los voltímetros: una textura y un giro por aguja.
+- Las **cifras** del frecuencímetro y del secuenciador: un atlas de cifras, o un lienzo
+  pequeño por display.
+- Las **luces**: un rectángulo encendido o apagado. Hacer antes el inventario de todas,
+  panel a panel.
+- Los **mandos** que mueven un patch, MIDI u OSC van ya por trozos en cuanto cambian:
+  comprobar que de lejos y en perspectiva también (ahí los trozos no van, `trozos.cuando`).
+
+Con la vista quieta y nada moviéndose, cero fotogramas, como ahora. La cota es el móvil de
+siempre: medir con `?contador=1` y `medir_arrastre.mjs`, en los dos modos. Cuidar el paso de
+lejos a cerca (que el trazo no salte ni salga dos veces) y los lienzos 2D de cuando no hay
+WebGL. Al acabar, quitar de `module_research/oscilloscope/NOTAS.md` («Lo que no está») y de
+`ARCHITECTURE.md` §5 lo de que de lejos no se mueve.

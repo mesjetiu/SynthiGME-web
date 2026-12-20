@@ -81,6 +81,7 @@ export class SalaDialog {
     [this._rotuloNombre, this._nombre] = campo('sala', 32);
     this._nombre.required = true;
     [this._rotuloAparato, this._aparato] = campo('aparato', 24);
+    this._privacidad = crear('p', 'sala-dialog__texto sala-dialog__nota', this._campos);
 
     this._dentro = crear('div', '', this._modal);
     this._estado = crear('p', 'sala-dialog__texto sala-dialog__estado', this._dentro);
@@ -119,6 +120,7 @@ export class SalaDialog {
     this._rotuloNombre.textContent = t('sala.name');
     this._rotuloAparato.textContent = t('sala.device');
     this._aparato.placeholder = t('sala.device.placeholder');
+    this._privacidad.textContent = t('sala.privacy');
     this._alcance.textContent = t('sala.scope');
     this._btnCerrar.textContent = t('sala.close');
     this._btnAccion.textContent = t(fuera ? 'sala.join' : 'sala.leave');

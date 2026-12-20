@@ -287,8 +287,9 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       casilla('voltageSoftClipCheckbox', 'menu.advanced.softClip'),
       casilla('voltagePinToleranceCheckbox', 'menu.advanced.pinTolerance'),
       casilla('voltageThermalDriftCheckbox', 'menu.advanced.thermalDrift'),
-      raya,
-      casilla('telemetryEnabledCheckbox', 'menu.advanced.telemetry'),
+      // Sin adónde enviar los reportes, Ajustes no trae esta casilla
+      ...('telemetryEnabledCheckbox' in ajustes
+        ? [raya, casilla('telemetryEnabledCheckbox', 'menu.advanced.telemetry')] : []),
       raya,
       ajustesDe('ajustesAvanzados', 'menu.advanced.settings', 'advanced')
     ]

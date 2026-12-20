@@ -61,14 +61,15 @@ Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restau
    y no mandaba nada). Si se vuelve a poner, antes hay que corregir lo que se promete: dice que no
    recoge «detalles de uso» y manda el tiempo de sesión, la resolución de pantalla, el idioma y la
    frecuencia de muestreo, con un identificador fijo; y no dice que va a un servicio de Google con
-   avisos por Telegram. Sigue en Ajustes › Avanzado una casilla que hoy no hace nada.
+   avisos por Telegram. Tampoco sale ya la casilla de Ajustes.
 2. **Nadie explica cómo empezar.** Se ve el mueble entero, un clic no hace nada, y el Synthi nace
    mudo: hay que subir un oscilador, poner un pin, encender un canal y subir su fader. Propuesta:
    un aviso corto la primera vez («doble clic para acercarte») y dos o tres patches de ejemplo.
-3. **Sala:** avisa de que hace falta internet, pero no de que para encontrarse usa relés públicos
-   que ven la dirección IP y una huella del nombre de la sala. Propuesta: una línea en el diálogo.
-4. **Dar la opinión** exige cuenta de GitHub o de Telegram. Propuesta: añadir un correo o un
-   formulario.
+3. **Sala — hecho.** El diálogo dice, antes de entrar, que los servidores públicos ven la dirección
+   IP y una clave sacada del nombre, y que quien sepa el nombre puede entrar.
+4. **Dar la opinión** exige cuenta de GitHub o de Telegram. Hay un botón de correo preparado en
+   Ajustes › Acerca de, pero no sale hasta que Carlos decida qué dirección se enseña (`CORREO`, en
+   `settingsModal.js`).
 
 ## El splash — aprobado por Carlos el 20-dic-2026, por hacer
 

@@ -999,6 +999,33 @@ settings.about.description:
   pt: Versão web do sintetizador modular Synthi GME, inspirado no EMS Synthi 100 do Gabinete de Música Electroacústica (GME) em Cuenca. Nascido como um Projeto Final de Mestrado em Sound Art na Universitat de Barcelona (2019/2020), esta versão web persegue o mesmo objetivo pedagógico e experimental com distribuição sem fricção.
   cs: Webová verze modulárního syntezátoru Synthi GME, inspirovaná EMS Synthi 100 z Gabinete de Música Electroacústica (GME) v Cuence. Narozena jako Finální projekt Mistra v Sound Art na Universitat de Barcelona (2019/2020), tato webová verze sleduje stejný pedagogický a experimentální cíl s bezproblémovou distribucí.
 
+settings.about.feedback:
+  en: Your opinion
+  es: Tu opinión
+  fr: Votre avis
+  de: Deine Meinung
+  it: La tua opinione
+  pt: A sua opinião
+  cs: Váš názor
+
+settings.about.feedback.description:
+  en: "Tell me what you thought or what went wrong. The email opens with the version and your browser already written, so you don't have to look them up."
+  es: "Cuéntame qué te ha parecido o qué ha fallado. El correo se abre con la versión y tu navegador ya escritos, para que no tengas que buscarlos."
+  fr: "Dites-moi ce que vous en pensez ou ce qui n'a pas marché. Le message s'ouvre avec la version et votre navigateur déjà indiqués."
+  de: "Schreib mir, wie es dir gefallen hat oder was nicht funktioniert. Version und Browser stehen schon in der E-Mail."
+  it: "Raccontami che cosa ne pensi o che cosa non ha funzionato. L'e-mail si apre con la versione e il browser già scritti."
+  pt: "Conte-me o que achou ou o que falhou. O e-mail abre com a versão e o navegador já escritos."
+  cs: "Napište mi, jak se vám to líbilo nebo co nefungovalo. V e-mailu už bude uvedena verze a váš prohlížeč."
+
+settings.about.feedback.button:
+  en: Write an email
+  es: Escribir un correo
+  fr: Écrire un e-mail
+  de: E-Mail schreiben
+  it: Scrivi un'e-mail
+  pt: Escrever um e-mail
+  cs: Napsat e-mail
+
 settings.about.info:
   en: Information
   es: Información
@@ -6134,6 +6161,15 @@ sala.scope:
   it: "Si condivide tutto ciò che si suona: comandi, pin, tasti e pulsanti, e ciò che il sequencer registra. Il silenzio e il pannello che guardi restano di ogni dispositivo."
   pt: "Partilha-se tudo o que se toca: comandos, pinos, teclas e botões, e o que o sequenciador grava. O silêncio e o painel que vê são de cada dispositivo."
   cs: "Sdílí se vše, na co hrajete: ovladače, kolíky, klávesy i tlačítka, a také to, co nahraje sekvencer. Ztlumení a zobrazený panel má každé zařízení své."
+
+sala.privacy:
+  en: "To find each other, the devices use public internet servers, which see their IP address and a code derived from the room name. What you play goes straight from one device to another, encrypted. Anyone who knows the name can join."
+  es: "Para encontrarse, los aparatos usan servidores públicos de internet, que ven su dirección IP y una clave sacada del nombre de la sala. Lo que se toca va directo de un aparato a otro, cifrado. Quien sepa el nombre puede entrar."
+  fr: "Pour se trouver, les appareils utilisent des serveurs publics sur internet, qui voient leur adresse IP et un code tiré du nom de la salle. Ce que vous jouez va directement d'un appareil à l'autre, chiffré. Toute personne connaissant le nom peut entrer."
+  de: "Um sich zu finden, nutzen die Geräte öffentliche Server im Internet. Diese sehen ihre IP-Adresse und einen aus dem Raumnamen abgeleiteten Code. Was gespielt wird, geht verschlüsselt direkt von Gerät zu Gerät. Wer den Namen kennt, kann beitreten."
+  it: "Per trovarsi, i dispositivi usano server pubblici su internet, che vedono il loro indirizzo IP e un codice ricavato dal nome della sala. Ciò che si suona va direttamente da un dispositivo all'altro, cifrato. Chi conosce il nome può entrare."
+  pt: "Para se encontrarem, os dispositivos usam servidores públicos da internet, que veem o seu endereço IP e um código derivado do nome da sala. O que se toca vai diretamente de um dispositivo para outro, cifrado. Quem souber o nome pode entrar."
+  cs: "Aby se zařízení našla, používají veřejné servery na internetu, které vidí jejich IP adresu a kód odvozený z názvu místnosti. To, co hrajete, jde přímo ze zařízení do zařízení, šifrovaně. Kdo zná název, může vstoupit."
 
 sala.master:
   en: master

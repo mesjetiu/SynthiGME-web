@@ -5282,6 +5282,19 @@ body.render-performance .panel-inline-bg {
 }
 
 /* Lista de enlaces */
+.settings-about__correo {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.settings-about__direccion {
+  margin: 0.5rem 0 0;
+  color: #999;
+  font-size: 0.85rem;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
 .settings-about__links-list {
   list-style: none;
   margin: 0;
@@ -5849,6 +5862,15 @@ body.render-performance .panel-inline-bg {
   overflow-y: auto;
   box-sizing: border-box;
   outline: none;
+  padding-bottom: 0;
+}
+
+/* En un móvil apaisado no cabe entero: los botones se quedan a la vista */
+.sala-dialog .input-dialog__buttons {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 24px;
+  background: rgb(32, 32, 32);
 }
 
 .sala-dialog [hidden] {

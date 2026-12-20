@@ -17,12 +17,15 @@ import { ConfirmDialog } from './confirmDialog.js';
 import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS, DEFAULT_AUTOSAVE_INTERVAL, isMobileDevice } from '../utils/constants.js';
 import { WakeLockManager } from '../utils/wakeLock.js';
 import { showToast } from './toast.js';
-import { setEnabled as telemetrySetEnabled } from '../utils/telemetry.js';
+import { setEnabled as telemetrySetEnabled, hayDireccion } from '../utils/telemetry.js';
 import { getGlowPreset, setGlowPreset, getGlowPresetIds } from './glowManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { getVistaGeneral, setVistaGeneral, getInclinacionPupitre, setInclinacionPupitre, getLuzArmario, setLuzArmario, getModoTrabajo, setModoTrabajo, MODOS_TRABAJO } from '../utils/muebleState.js';
 import { PROPORCIONES_MUEBLE } from '../utils/muebleProporciones.js';
+
+/** Adónde escribe quien quiere dar su opinión. Vacía, el botón no sale. */
+const CORREO = '';
 
 /**
  * Modal de configuración general con pestañas
@@ -747,8 +750,8 @@ export class SettingsModal {
     // Actualizaciones (movido desde Avanzado)
     container.appendChild(this._createUpdatesSection());
     
-    // Telemetría anónima (movido desde Avanzado)
-    container.appendChild(this._createTelemetrySection());
+    // Reportes anónimos: solo si esta versión tiene adónde enviarlos
+    if (hayDireccion()) container.appendChild(this._createTelemetrySection());
     
     return container;
   }
@@ -1885,6 +1888,9 @@ export class SettingsModal {
     // Descripción del proyecto
     container.appendChild(this._createAboutDescriptionSection());
     
+    // Escribir al autor, sin cuenta de GitHub ni de Telegram
+    if (CORREO) container.appendChild(this._createAboutFeedbackSection(CORREO));
+    
     // Información del proyecto (versión, autor, licencia)
     container.appendChild(this._createAboutInfoSection());
     
@@ -1920,6 +1926,45 @@ export class SettingsModal {
     section.appendChild(desc);
     
     return section;
+  }
+  
+  /**
+   * Crea la sección para escribir un correo. La dirección va a la vista: en un ordenador sin
+   * programa de correo, el enlace no abre nada y hay que poder copiarla.
+   */
+  _createAboutFeedbackSection(correo) {
+    this._correo = correo;
+    const section = document.createElement('div');
+    section.className = 'settings-section';
+    
+    this.aboutFeedbackTitleElement = document.createElement('h3');
+    this.aboutFeedbackTitleElement.className = 'settings-section__title';
+    
+    this.aboutFeedbackDescElement = document.createElement('p');
+    this.aboutFeedbackDescElement.className = 'settings-section__description';
+    
+    this.aboutFeedbackLinkElement = document.createElement('a');
+    this.aboutFeedbackLinkElement.className = 'settings-button settings-about__correo';
+    
+    const direccion = document.createElement('p');
+    direccion.className = 'settings-about__direccion';
+    direccion.textContent = correo;
+    
+    section.append(this.aboutFeedbackTitleElement, this.aboutFeedbackDescElement,
+      this.aboutFeedbackLinkElement, direccion);
+    this._pintarCorreo();
+    return section;
+  }
+  
+  /** Textos de la sección del correo, y el mensaje ya empezado con la versión y el navegador */
+  _pintarCorreo() {
+    if (!this.aboutFeedbackLinkElement) return;
+    this.aboutFeedbackTitleElement.textContent = t('settings.about.feedback');
+    this.aboutFeedbackDescElement.textContent = t('settings.about.feedback.description');
+    this.aboutFeedbackLinkElement.textContent = t('settings.about.feedback.button');
+    const cuerpo = `\r\n\r\n---\r\nSynthiGME-web ${window.__synthBuildVersion || ''}\r\n${navigator.userAgent}`;
+    this.aboutFeedbackLinkElement.href =
+      `mailto:${this._correo}?subject=${encodeURIComponent('SynthiGME-web')}&body=${encodeURIComponent(cuerpo)}`;
   }
   
   /**
@@ -4998,6 +5043,7 @@ export class SettingsModal {
     if (this.aboutLicenseLabelElement) {
       this.aboutLicenseLabelElement.textContent = t('settings.about.license');
     }
+    this._pintarCorreo();
     if (this.aboutLinksTitleElement) {
       this.aboutLinksTitleElement.textContent = t('settings.about.links');
     }

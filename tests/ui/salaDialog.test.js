@@ -64,4 +64,14 @@ describe('Diálogo de la sala: el máster', () => {
     assert.equal(boton().hidden, true);
     assert.deepEqual(filas(), []);
   });
+
+  it('antes de entrar dice qué ven los servidores; dentro ya no hace falta', () => {
+    Object.assign(sala, { estado: 'fuera', m: null });
+    sala.avisar();
+    assert.match(dialogo._privacidad.textContent, /dirección IP/);
+    assert.equal(dialogo._privacidad.closest('[hidden]'), null);
+    Object.assign(sala, { estado: 'dentro', m: { soy: true, candado: false } });
+    sala.avisar();
+    assert.ok(dialogo._privacidad.closest('[hidden]'));
+  });
 });

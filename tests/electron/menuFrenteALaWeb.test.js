@@ -167,7 +167,12 @@ describe('El menú de escritorio frente a la web', () => {
 
   it('nada del menú mueve un ajuste que ya no existe', () => {
     const fuente = readFileSync(new URL('../../electron/menuTemplate.cjs', import.meta.url), 'utf8');
-    const pedidos = [...fuente.matchAll(/(?:casilla|opciones|pasos)\('([^']+)'/g)].map(m => m[1]);
+    // Los que solo se ponen si la web los trae: sin adónde enviar los reportes, su casilla no está
+    const condicionales = [...fuente.matchAll(/'(\w+)' in ajustes/g)].map(m => m[1]);
+    assert.deepEqual(condicionales, ['telemetryEnabledCheckbox']);
+    for (const c of condicionales) assert.ok(!opcion(c), `${c} cuelga del menú sin estar en Ajustes`);
+    const pedidos = [...fuente.matchAll(/(?:casilla|opciones|pasos)\('([^']+)'/g)].map(m => m[1])
+      .filter(p => !condicionales.includes(p));
     assert.ok(pedidos.length > 30);
     const hay = new Set(controles.map(nombre));
     assert.deepEqual(pedidos.filter(p => !hay.has(p)), []);

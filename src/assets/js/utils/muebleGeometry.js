@@ -23,6 +23,9 @@
  * encajar el mueble en la ventana (`altoTotal` es sin él; `altoConPie`, con él):
  * se ve al bajar o al alejar más.
  *
+ * Detrás, la sala: la pared, otro plano vertical, y el suelo, el único horizontal
+ * (cajasDeLaSala). Tampoco cuenta para encajar nada.
+ *
  * El borde de delante del pupitre, al acercarse, se ensancha: el mueble
  * proyectado es más ancho que el armario. `margenX` es lo que sobresale por
  * cada lado; todo se desplaza eso a la derecha para que nada quede en x < 0.
@@ -172,8 +175,11 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
     yPupitre, altoPupitre, ensanche: k,
     /** Hasta el suelo: lo que ocupa el mueble con su pie. */
     altoConPie,
-    /** Cuánto se agranda el plano del pie, y el suelo: su altura bajo los ojos, sin proyectar. */
-    ensanchePie: kPie, suelo,
+    /** Lo adelantado que está el plano del pie y cuánto se agranda, y el suelo: su altura bajo los ojos, sin proyectar. */
+    zPie, ensanchePie: kPie, suelo,
+    /** Lo mismo con el pupitre a 0°: la caja del suelo de la sala no cambia con la inclinación. */
+    sueloPlano: altoPupitre + p.reposabrazos + p.pie.alto,
+    sala: { ...p.sala, ruedas: p.pie.ruedas },
     origen, huecos, piezas,
     /**
      * Transformación CSS de una pieza del plano del pupitre colocada en (x, y).
@@ -236,6 +242,71 @@ export function cajaColgada(mueble, nombre) {
     alto: pz.alto * escala
   };
 }
+
+/**
+ * La sala, vista desde donde está quien mira (a escala 1, en coordenadas del mueble).
+ *
+ * - `pared`: su caja en pantalla. Es un plano vertical: se encoge hacia el origen (`k`) y no
+ *   cambia con la inclinación.
+ * - `suelo`: en su plano, horizontal, desde la pared hacia quien mira. `v` es la profundidad (0 en
+ *   la pared) y `w`, por lo que se divide al proyectarlo, en la pared; en y va a la altura
+ *   `mueble.suelo` bajo los ojos.
+ * - `sombra`: la del mueble, en ese mismo plano: desde su espalda hasta la cara del pie.
+ */
+export function cajasDeLaSala(mueble) {
+  const { sala, origen, perspectiva: P } = mueble;
+  const centro = mueble.margenX + mueble.ancho / 2;
+  const k = P / (P + sala.fondo);
+  return {
+    k,
+    w: 1 / k,
+    pared: {
+      x: origen.x + (centro - sala.alcance - origen.x) * k,
+      y: origen.y - sala.arriba * k,
+      ancho: sala.alcance * 2 * k,
+      alto: (sala.arriba + sala.abajo) * k
+    },
+    suelo: { x: centro - sala.alcance, v: 0, ancho: sala.alcance * 2, alto: sala.fondo + sala.cerca },
+    sombra: { x: centro - 1800, v: sala.fondo - 800, ancho: 3600, alto: 800 + mueble.zPie + 60 }
+  };
+}
+
+/** El y de pantalla del suelo a esa profundidad (v, desde la pared). */
+export function filaDelSuelo(mueble, v) {
+  const { w } = cajasDeLaSala(mueble);
+  return mueble.origen.y + mueble.suelo / (w - v / mueble.perspectiva);
+}
+
+/**
+ * La sala en HTML (modo Ventanas, y sin WebGL), mirada siempre desde el centro. La pared es la
+ * misma; el suelo, simplificado: la moqueta sin perspectiva y sus sombras, por filas. Su caja es la
+ * del mueble plano, y con la inclinación solo se estira hacia los ojos (transformSuelo).
+ */
+function reglasDeLaSala(mueble, ambito) {
+  const { pared, sombra, k } = cajasDeLaSala(mueble);
+  const { sala, perspectiva: P, origen } = mueble;
+  const estira = mueble.suelo / mueble.sueloPlano;
+  const arriba = origen.y + mueble.sueloPlano * k;
+  const alto = mueble.sueloPlano * (P / (P - sala.cerca) - k);
+  // La sombra del mueble, en la caja sin estirar; la mancha ocupa la mitad central de su imagen
+  const fila = (v) => (filaDelSuelo(mueble, v) - origen.y) / estira + origen.y - arriba;
+  const [y0, y1] = [fila(sombra.v), fila(sombra.v + sombra.alto)];
+  const anchoSombra = sombra.ancho * mueble.ensanchePie;
+  const junta = sala.junta * k;
+  // El mosaico lleva la junta en el centro
+  const primera = origen.x + sala.primera * k - junta / 2 - pared.x;
+  const t = transformSuelo(mueble);
+  return [
+    `${ambito} > .mueble-sala-pared { left: ${fmt(pared.x)}px; top: ${fmt(pared.y)}px; width: ${fmt(pared.ancho)}px; height: ${fmt(pared.alto)}px;`
+    + ` background-size: 100% 100%, ${fmt(junta)}px ${fmt(junta / 8)}px; background-position: 0 0, ${fmt(primera)}px 0; }`,
+    `${ambito} > .mueble-sala-suelo { left: ${fmt(pared.x)}px; top: ${fmt(arriba)}px; width: ${fmt(pared.ancho)}px; height: ${fmt(alto)}px;`
+    + ` background-size: ${fmt(anchoSombra * 2)}px ${fmt((y1 - y0) * 2)}px, 100% 100%, ${fmt(sala.moqueta)}px ${fmt(sala.moqueta)}px;`
+    + ` background-position: ${fmt(origen.x - anchoSombra - pared.x)}px ${fmt(y0 - (y1 - y0) / 2)}px, 0 0, 0 0;`
+    + ` transform-origin: 0px ${fmt(origen.y - arriba)}px; transform: ${t}; }`
+  ];
+}
+
+const transformSuelo = (mueble) => `scaleY(${fmt6(mueble.suelo / mueble.sueloPlano)})`;
 
 /**
  * La fila del pupitre desplegado (v, desde su borde de atrás) que cae en la
@@ -391,7 +462,7 @@ export function aplanadoEnCurso(desde, hasta, p, pasos = APLANADO.pasos) {
 
 /**
  * Lo que se mueve al aplanar, en un mueble dado: la transformación de cada
- * panel del pupitre, de su fondo, del reposabrazos y del pie, siempre con la misma
+ * panel del pupitre, de su fondo, del reposabrazos, del pie y del suelo de la sala, siempre con la misma
  * lista de funciones (también a 0°), para animarlas en el compositor. Lo demás
  * (cajas, orígenes, el armario) no cambia con el aplanado del modo zoom.
  */
@@ -405,7 +476,8 @@ export function posturaAplanado(mueble) {
     paneles,
     fondoPupitre: mueble.transformPupitre(pu.x, pu.y, 1, { siempre3d: true }).transform,
     reposabrazos: mueble.transformReposabrazosPlano({ siempre: true }).transform,
-    pie: mueble.transformPie({ siempre: true }).transform
+    pie: mueble.transformPie({ siempre: true }).transform,
+    sueloDeLaSala: transformSuelo(mueble)
   };
 }
 
@@ -451,6 +523,7 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
     // El nombre del panel en su hueco lo pinta el lienzo, en perspectiva
     reglas.push(`${ambito} > #pip-placeholder-${id} .pip-placeholder__title { visibility: hidden; }`);
   }
+  reglas.push(...reglasDeLaSala(mueble, ambito));
   // El velo de la luz del armario: encima de su imagen y de los paneles 1-4
   const ar = mueble.piezas.armario;
   reglas.push(`${ambito} > .mueble-luz { left: ${fmt(ar.x)}px; top: ${fmt(ar.y)}px; width: ${fmt(ar.ancho)}px; height: ${fmt(ar.alto)}px; }`);

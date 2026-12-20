@@ -35,6 +35,16 @@ export const PROPORCIONES_MUEBLE = Object.freeze({
       "alBorde": 131
     }
   },
+  "sala": {
+    "fondo": 1050,
+    "junta": 1881,
+    "primera": -870,
+    "alcance": 12000,
+    "arriba": 9000,
+    "abajo": 2400,
+    "cerca": 4700,
+    "moqueta": 768
+  },
   "perspectiva": 6000,
   "inclinacion": {
     "porDefecto": 67,

@@ -63,6 +63,14 @@ const PIEZAS = [
   ['armario', ARMARIO],
   ['reposabrazos', REPOSABRAZOS]
 ];
+/** La sala: en el lienzo, estas texturas; en HTML, los fondos de dos cajas (main.css, .mueble-sala). */
+const SALA = Object.freeze({
+  'sala-pared': './assets/panels/sala_pared.jpg',
+  'sala-luz': './assets/panels/sala_luz.png',
+  'sala-moqueta': './assets/panels/sala_moqueta.jpg',
+  'sala-suelo': './assets/panels/sala_suelo.png',
+  'sala-sombra': './assets/panels/sala_sombra.png'
+});
 const FONDO_PUPITRE = './assets/panels/mueble_pupitre.svg';
 
 /**
@@ -105,6 +113,7 @@ let armarioPlano = null;
 let fondoPupitre = null;
 let reposabrazos = null;
 let pie = null;
+let sueloSala = null;
 /** Lo del pupitre que sigue vivo mientras la vista se mueve, con la postura del lienzo. */
 let posturaViva = null;
 /** Las animaciones del aplanado en curso (Web Animations), para cortarlas al acabar. */
@@ -164,6 +173,7 @@ function animarAplanado(ev) {
     animar(fondoPupitre, transformes(p => p.fondoPupitre));
     animar(reposabrazos, transformes(p => p.reposabrazos));
     animar(pie, transformes(p => p.pie));
+    animar(sueloSala, transformes(p => p.sueloDeLaSala));
   }
   // Los dos armarios a la vista mientras dura; el plano se funde encima
   if (armario) armario.style.visibility = '';
@@ -293,6 +303,14 @@ function aplicar(cambioDeVista = true) {
 
 function crearPiezas() {
   const frag = document.createDocumentFragment();
+  // La sala, lo primero. Con la híbrida no se ve: la pinta su lienzo, que está siempre debajo
+  for (const nombre of ['pared', 'suelo']) {
+    const caja = document.createElement('div');
+    caja.className = `mueble-pieza mueble-sala mueble-sala-${nombre}`;
+    caja.setAttribute('aria-hidden', 'true');
+    frag.appendChild(caja);
+    if (nombre === 'suelo') sueloSala = caja;
+  }
   for (const [nombre, url] of PIEZAS) {
     const img = document.createElement('img');
     img.className = `mueble-pieza mueble-${nombre}`;
@@ -410,7 +428,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
       outer: inner.parentElement,
       inner,
       fondos: {
-        armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, pupitre: FONDO_PUPITRE, reposabrazos: REPOSABRAZOS, pie: PIE
+        armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, pupitre: FONDO_PUPITRE, reposabrazos: REPOSABRAZOS, pie: PIE, ...SALA
       },
       alParar,
       alPintar: (g) => posturaViva.seguir(g),

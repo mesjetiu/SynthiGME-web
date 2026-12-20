@@ -68,6 +68,8 @@ pendientes de verse en un navegador.
 
 - **Fondos: solo vectoriales.** Las fotos de 1, 2, 4 y 7 se retiran de la web
   cuando su vectorial esté hecho; quedan en `design/` como referencia.
+  Es para los paneles: el mueble y la sala de detrás llevan texturas pequeñas
+  sacadas de las fotos (madera, cuero, pared y moqueta).
 - **Matrices: como están.** No se recolocan los pines.
 - **Orden: el de arriba**, empezando por lo visual.
 

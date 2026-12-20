@@ -826,8 +826,7 @@ El mueble llega hasta el suelo. Al abrir se ve igual que antes; el pie aparece a
 ### Al aplanarse el mueble
 
 Nada especial: el pie sigue colgado del reposabrazos y baja con él, con su misma animación; el suelo queda más
-abajo (`suelo` depende de la inclinación). **Propuesta para la sala** (por confirmar con Carlos): lo mismo, la
-pared quieta y el suelo siguiendo al pie, sin animación propia.
+abajo (`suelo` depende de la inclinación). La sala hace lo mismo (apartado siguiente).
 
 ### Comprobado
 
@@ -845,34 +844,93 @@ pared quieta y el suelo siguiendo al pie, sin animación propia.
   software): 18 y 19 fps en el recorrido automático, 29 y 27 con dos dedos. Es una pieza más en el lienzo, con una
   textura de 4 MB. **En el móvil no está medido**: falta pasar `?contador=1` en el aparato.
 
-## Para seguir: la sala y los Genelec (encargo, 19-dic-2026)
+## La sala, en la aplicación (20-dic-2026): hecha
 
-Una cosa cada vez, cada una publicada sola en Pages. El pie ya está (apartado anterior); quedan:
+La pared y la moqueta de la maqueta aprobada, detrás del mueble: en el modo zoom, en el modo Ventanas y sin WebGL.
+En la vista plana (sin mueble) el fondo sigue negro.
 
-1. **La sala iluminada.** Texturas pequeñas y que se repitan. Matizar en `HOJA-DE-RUTA.md` lo de «Fondos: solo
-   vectoriales», que es para los paneles.
-2. **Los Genelec 1024B a los lados, sobre sus cajones negros: maqueta**, y parar a que Carlos la vea.
+### Qué hay
+
+- **Cinco imágenes, 92 KB en total** (`src/assets/panels/sala_*`), que saca `design/mueble/sala.py` de las fotos del
+  repo y de `proporciones.json` (`sala`):
+
+  | Imagen | Qué es |
+  |---|---|
+  | `sala_pared.jpg` (2048 × 256, mosaico) | de junta a junta (1881 px), con el perfil de la junta de `fotos/04` en el centro |
+  | `sala_moqueta.jpg` (512 × 512, mosaico) | la moqueta de `fotos/16`, 768 px de lado |
+  | `sala_luz.png` (512 × 256) | en la pared: menos luz abajo y a los lados, y la sombra del mueble |
+  | `sala_suelo.png` (4 × 512) | en el suelo, según lo lejos que esté: el rincón con la pared, y más claro hacia quien mira |
+  | `sala_sombra.png` (128 × 128) | la sombra del mueble en el suelo: una mancha de bordes blandos |
+
+- **El grano es ruido de fase aleatoria**: con el espectro del recorte de la foto y las fases al azar. Da la misma
+  textura, casa por los cuatro lados y no se ve el dibujo repetido, como sí se veía en la moqueta de la maqueta.
+- **Dónde va cada cosa** lo dice `cajasDeLaSala` (`muebleGeometry.js`). La pared es un plano vertical a 1050 px por
+  detrás de los paneles, y el suelo, el único horizontal, a la altura `suelo`. Un test comprueba que el pie se apoya
+  en él: ni flota ni se hunde.
+
+### Cómo se pinta
+
+- **En el lienzo**: cinco rectángulos más, debajo de todo. El sombreador ya no sabe solo de «de frente» e
+  «inclinado»: cada plano son cuatro números (`planos` en `escenaMueble.js`, `uPlano` en `pintorMueble.js`), y el
+  suelo es otro. Los mosaicos se repiten (`REPEAT`), con lados potencia de dos por WebGL 1. Unos 5 MB en la tarjeta. Se cargan
+  antes que las piezas del mueble, porque en el lienzo no hay otro fondo; si fallan, se ve todo lo demás y sale el error.
+- **En HTML** (modo Ventanas y `?hibrida=0`): dos cajas, `.mueble-sala-pared` y `.mueble-sala-suelo`, con las mismas
+  imágenes de fondo. El suelo va simplificado: la moqueta sin perspectiva y su luz en un degradado por filas. Con la
+  híbrida no se pintan: el lienzo está siempre debajo, también de cerca.
+- **Al mover la vista de lado**, la pared se corre al revés que el pupitre, un 15 % de lo que se mueve quien mira.
+- **Al aplanarse el mueble**, la pared no se mueve y el suelo baja con el pie, con su misma animación (lo propuesto).
+- **La navegación no cambia**: se aleja y se desplaza lo mismo que antes. La sala se pinta 12000 px a cada lado, de
+  sobra hasta para una ventana de 4:1 o un móvil de pie.
+
+### Comprobado
+
+- En verde: `npm test` y los siete guiones del encargo. Los tests de la sala, en `tests/utils/escenaMueble.test.js` (el
+  pie apoyado, las juntas en su sitio, lo mismo en HTML que en el lienzo, ninguna rendija) y `tests/ui/vistaHibrida.test.js`.
+- **Solo se pinta lo que asoma** (`sinLoTapado`, en `escenaMueble.js`): se deja sin pintar la columna que tapan el
+  armario, el pupitre y el pie. Pintada entera, `probar_contador` bajaba de 18-19 fps a 9 en el Chromium de pruebas
+  (que pinta por software); así se queda en 15. Las capturas son las mismas, píxel a píxel.
+- Probado y quitado, porque no ganaba nada: sin filtro anisótropo en la pared y las sombras, y sin mezclar en lo opaco.
+- **En el móvil no está medido.** Si allí se notara, lo siguiente es quitar la segunda pasada de la pared (la de la luz),
+  mezclándola con el mosaico en el sombreador.
+
+### Visto en las fotos de internet, y no puesto
+
+En las de 2019 y 2021 la pared lleva también una junta horizontal por encima del mueble y la moqueta es de un gris más claro, con
+luz de día. La sala va como en la maqueta que Carlos dio por buena.
+
+## Para seguir (encargo, 19 y 20-dic-2026)
+
+1. **Los Genelec 1024B a los lados, sobre sus cajones negros**: maqueta hecha el 20-dic-2026
+   (`maqueta/genelec_lados.jpg`, con `design/mueble/maqueta_genelec.py`), y **Carlos elige la B** el mismo día, viéndola. Falta
+   meterlos en la aplicación.
+   - A: de frente y pegados al mueble, medio tapados por él. B: girados 25° hacia quien toca y algo más separados.
+   - A su tamaño (900 × 495 × 464 mm, de la ficha) sobre cajones de 880 mm, asoman por encima del armario. Al abrir en el
+     móvil se ven cortados por los lados; en B, más todavía, y en el ordenador también se cortan aun alejando del todo.
+     La maqueta no amplía hasta dónde se puede alejar o mover la vista: si se quieren enteros, habrá que ampliarlo.
+   - El altavoz de la foto de 2021 casa con el 1024B; el de la de 2019 parece otro modelo, más pequeño (en torno al 60 %).
+2. **El panel 7, con sus mandos en relieve cuando haya perspectiva** (pedido por Carlos el 20-dic-2026): «que tenga
+   sobresaliendo las perillas, los joysticks, etcétera, igual que se ve en las fotos». Hoy el panel 7 se inclina
+   como una lámina y sus mandos quedan pintados en ella. En `fotos/00` y `fotos/11`: las perillas son cilindros con
+   su capuchón de color, los joysticks asoman de su cazoleta, y los deslizadores, las teclas y el mando del reloj tienen
+   altura. Sin estudiar todavía. Para cuando se haga:
+   - Solo importa en perspectiva, que es cuando los paneles se miran y no se manejan: puede ir solo en el lienzo.
+     Al aplanarse tienen que volver a su sitio sin salto.
+   - Cada mando, levantado sobre el plano del pupitre según su altura; sube y se abre hacia fuera según desde
+     dónde se mire (`origen.x`), y tiene que enseñar su valor de ahora (la perilla girada, el deslizador en su sitio).
+   - También hace falta en el modo Ventanas y sin WebGL, o decidir que ahí no. La fluidez del móvil no se toca.
+   - Primero, maqueta.
 
 Después, opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, no.
 
-- La geometría de la sala está en `design/mueble/maqueta_pie_y_fondo.py` (pared en z = −1050, con juntas cada
-  1881 px; el suelo, un plano horizontal a la altura `suelo` del mueble; las sombras del mueble en los dos): falta
-  llevarla a `proporciones.json`, `generar_mueble.py` y la escena (`utils/escenaMueble.js`, `ui/pintorMueble.js`,
-  `ui/muebleView.js`). También en el modo Ventanas y sin WebGL. Si cambia la geometría del mueble, se regenera
-  `src/pruebas/techo/escena.json`.
-- Ideas para la sala, sin probar: que una pieza de la escena pueda ser un plano horizontal (el suelo), como el
-  pupitre lo es inclinado; texturas en mosaico con `REPEAT` (en WebGL 1, de lado potencia de dos); las sombras,
-  texturas pequeñas estiradas; y sin WebGL, fondos CSS en mosaico, con el suelo simplificado. La sala es más
-  grande que el mueble: decidir cuánto se deja alejar y desplazar (`metrics.entero*`, `metrics.content*`).
-- Al aplanarse el mueble, lo propuesto arriba (la pared quieta y el suelo siguiendo al pie): decírselo a Carlos.
-- La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°), y el pie aún
-  no está medido en el aparato.
+- La fluidez en el móvil no puede empeorar (60 fps, peor fotograma 17 ms, medido antes de los 67°). Ni el pie ni la
+  sala están medidos en el aparato: pasar `?contador=1`.
 - Antes de publicar, en verde: `npm test`; en `design/zoom-general/`, `probar_hibrida`, `probar_contador`,
   `probar_mandos` y `probar_trozo`; en `design/cabeceras-matrices/`, `probar_cabeceras` y `probar_arrastre`; y
   `design/mueble/probar_mirada`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas
   nuevas que dejan sin versionar. Ya fallaban de antes `design/mueble/probar_halo` y
   `design/zoom-general/probar_aplanado` (mide el HTML, no el lienzo).
-- `generar_mueble.py` necesita `fonttools`, `pillow` y `numpy` (un entorno virtual fuera del repo vale).
+- `generar_mueble.py` necesita `fonttools`, `pillow` y `numpy`, y `sala.py`, los dos últimos (un entorno virtual fuera
+  del repo vale). Después de tocar un generador, pasarlo: la pieza del pie se había publicado sin el último retoque.
 - Se publica sin preguntar: `npm run build:web:test`, commit de `docs/`, push y comprobar la versión en Pages. Sin
   releases.
 - Se trabaja en el worktree `.claude/worktrees/hibrida` (rama `zoom-hibrida`).

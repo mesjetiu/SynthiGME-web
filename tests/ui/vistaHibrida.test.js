@@ -61,7 +61,8 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
   pintor = {
     perdido: false, maxTextura: 4096, info: () => 'falso', texturas,
     tiene: (id) => texturas.has(id),
-    subir(id, fuente) { mio.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); if (fuente.width) tamanos.set(id, [fuente.width, fuente.height]); return true; },
+    mosaicos: new Set(),
+    subir(id, fuente, { mosaico } = {}) { if (mosaico) this.mosaicos.add(id); mio.push(`textura ${id}`); texturas.set(id, fuente.n ?? 0); if (fuente.width) tamanos.set(id, [fuente.width, fuente.height]); return true; },
     subirTrozo(id, fuente, x, y) { mio.push(`poner ${id} ${Math.round(x)},${Math.round(y)}`); return true; },
     borrar: (id) => texturas.delete(id),
     /** La tarjeta, ocupada hasta que la prueba diga */
@@ -75,7 +76,9 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
   return pintor;
 }
 
-function montar({ lento = 0, porPasos = false, leveMs, trozo = null } = {}) {
+const IMAGENES_SALA = { 'sala-pared': 'f', 'sala-luz': 'g', 'sala-moqueta': 'h', 'sala-suelo': 'i', 'sala-sombra': 'j' };
+
+function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = null } = {}) {
   document.body.innerHTML = '<div id="viewportOuter"><div id="viewportInner"></div></div>';
   outer = document.getElementById('viewportOuter');
   inner = document.getElementById('viewportInner');
@@ -93,12 +96,15 @@ function montar({ lento = 0, porPasos = false, leveMs, trozo = null } = {}) {
   let n = 0;
   hibrida = mod.iniciarVistaHibrida({
     outer, inner,
-    fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd', pie: 'e' },
+    fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd', pie: 'e', ...IMAGENES_SALA },
     alParar: () => avisos.parar++,
     alPintar: (g) => { avisos.pintado = g; },
     alCambiar: () => { avisos.cambiar++; hibrida.actualizar(); },
     crearPintor: pintorFalso, leveMs,
-    cargarFondo: async () => ({}),
+    cargarFondo: async (url) => {
+      if (sinSala && Object.values(IMAGENES_SALA).includes(url)) throw new Error('no está');
+      return {};
+    },
     fotografo: {
       async fotografiar(panel, escala, { esperar, limpiar }) {
         mio.push(`foto ${panel.id}`);
@@ -161,20 +167,37 @@ describe('Vista híbrida', () => {
   });
   afterEach(() => hibrida?.destruir());
 
-  it('lejos: solo el lienzo, con las siete texturas y los fondos', () => {
+  it('lejos: solo el lienzo, con las siete texturas, los fondos y la sala', () => {
     assert.deepEqual(vivos(), []);
     assert.equal(piezasEnHtml(), false);
     assert.ok(outer.classList.contains('con-hibrida'));
     assert.equal(outer.firstChild.id, 'vistaHibrida');
-    assert.equal(pintor.texturas.size, 12);
+    assert.equal(pintor.texturas.size, 17);
     const ultima = pintados.at(-1).ids;
     for (const id of IDS) assert.ok(ultima.includes(id), id);
     assert.ok(mod.hibridaActiva());
   });
 
-  it('el pie va en el lienzo, debajo de todo, con su textura a media resolución', () => {
+  it('la sala, lo primero que se sube y lo primero que se pinta; sus mosaicos se repiten', () => {
+    const sala = Object.keys(IMAGENES_SALA);
+    assert.deepEqual(gordo.filter(q => q.startsWith('textura') && !/panel/.test(q)).slice(0, 5).map(q => q.slice(8)).sort(), [...sala].sort());
+    const { ids } = pintados.at(-1);
+    assert.deepEqual([...new Set(ids.slice(0, ids.indexOf('pie')))], sala);
+    assert.deepEqual([...pintor.mosaicos].sort(), ['sala-moqueta', 'sala-pared']);
+  });
+
+  it('sin las imágenes de la sala, lo demás sale igual', async () => {
+    hibrida.destruir();
+    montar({ sinSala: true });
+    hibrida.pintada(lejos);
+    await quieta();
+    assert.equal(pintor.texturas.size, 12);
+    assert.equal(piezasEnHtml(), false);
+  });
+
+  it('el pie va en el lienzo, debajo del resto del mueble, con su textura a media resolución', () => {
     const ultima = pintados.at(-1).ids;
-    assert.equal(ultima[0], 'pie');
+    assert.equal(ultima.find(id => !id.startsWith('sala-')), 'pie');
     const { piezas } = estadoMueble.geometriaVista({ aplanado: 0 }).g;
     assert.deepEqual(tamanos.get('pie'), [Math.round(piezas.pie.ancho / 2), Math.round(piezas.pie.alto / 2)]);
     assert.deepEqual(tamanos.get('reposabrazos'), [Math.round(piezas.reposabrazos.ancho), Math.round(piezas.reposabrazos.alto)]);

@@ -48,7 +48,7 @@
 
 import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble, setPuntoDeVista } from '../utils/muebleState.js';
 import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO } from '../utils/muebleGeometry.js';
-import { PANELES, FONDOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
+import { PANELES, FONDOS, SALA, MOSAICOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { crearPintorMueble } from './pintorMueble.js';
 import { getCabecerasFijas, franjasEnTextura } from './cabecerasMatriz.js';
@@ -127,7 +127,7 @@ export const vistaPintada = (vista) => (actual ? actual.pintada(vista) : false);
  * @param {Object} o
  * @param {HTMLElement} o.outer #viewportOuter
  * @param {HTMLElement} o.inner #viewportInner
- * @param {Record<string, string>} o.fondos por pieza del mueble (escenaMueble.FONDOS), su SVG
+ * @param {Record<string, string>} o.fondos por pieza del mueble y de la sala (escenaMueble.FONDOS y SALA), su imagen
  * @param {() => void} [o.alParar] lo que quedó aplazado durante el movimiento (la hoja del mueble)
  * @param {(g: Object) => void} [o.alPintar] en cada fotograma, con el mueble que acaba de pintar
  * @param {() => void} [o.alCambiar] se puso o se quitó (contexto perdido o recuperado)
@@ -342,7 +342,7 @@ export function iniciarVistaHibrida({
     const escena = escenaMueble(g, {
       aplanado: getAplanado(),
       velo: veloDeLuz(getLuzEfectiva()),
-      hay: (id) => pintor.tiene(id) && (FONDOS.includes(id) || inst.enSitio(id))
+      hay: (id) => pintor.tiene(id) && (FONDOS.includes(id) || SALA.includes(id) || inst.enSitio(id))
     });
     // Las cabeceras fijas, también con la vista en marcha: no pueden esperar a que pare
     if (isMueblePlano() && getCabecerasFijas()) {
@@ -651,9 +651,28 @@ export function iniciarVistaHibrida({
   const alOcultar = () => { if (doc.hidden) { punteros.clear(); if (moviendo) esperarReposo(); else reanudarLoParado(); } };
   doc.addEventListener('visibilitychange', alOcultar);
 
-  /** Los SVG del mueble, a píxeles y a la tarjeta, una vez y de uno en uno. */
+  /** La sala, que solo está en el lienzo: en cuanto llega cada imagen. */
+  async function cargarSala() {
+    for (const id of SALA) {
+      const img = await cargarFondo(fondos[id]);
+      while (moviendo) await new Promise(r => setTimeout(r, REPOSO_MS));
+      if (pintor.perdido) return;
+      const c = doc.createElement('canvas');
+      c.width = img.naturalWidth || 1;
+      c.height = img.naturalHeight || 1;
+      c.getContext('2d').drawImage(img, 0, 0);
+      pintor.subir(id, c, { mosaico: MOSAICOS.includes(id) });
+      c.width = 0;
+    }
+    if (!moviendo) pintar();
+  }
+
+  /** Las imágenes de la sala y los SVG del mueble, a píxeles y a la tarjeta, una vez y de uno en uno. */
   async function cargarFondos() {
     fondosListos = false;
+    // Sin ella se ve todo lo demás, con el fondo negro
+    await cargarSala().catch(err => log.error(`No se pudo preparar la sala: ${err?.message || err}`));
+    if (pintor.perdido) return;
     try {
       for (const id of FONDOS) {
         while (moviendo) await new Promise(r => setTimeout(r, REPOSO_MS));

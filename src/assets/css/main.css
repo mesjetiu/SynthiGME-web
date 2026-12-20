@@ -2164,6 +2164,28 @@ body.vista-mueble #viewportInner > .mueble-pieza {
   backface-visibility: hidden;
 }
 
+/* La sala (la pared y el suelo; medidas y sitio, en #muebleEstilo). Solo en HTML: con el lienzo
+   WebGL la pinta él. Sin capa propia: es mucho más grande que la ventana */
+body.vista-mueble #viewportInner > .mueble-sala {
+  backface-visibility: visible;
+}
+.mueble-sala-pared {
+  background-color: #e0dad6;
+  background-image: url('../panels/sala_luz.png'), url('../panels/sala_pared.jpg');
+  background-repeat: no-repeat, repeat;
+}
+/* La sombra del mueble; la luz, por filas (la de sala_suelo.png, ya en perspectiva); y la moqueta */
+.mueble-sala-suelo {
+  background-color: #4c4b50;
+  background-image: url('../panels/sala_sombra.png'),
+    linear-gradient(rgba(0, 0, 0, 0.93) 0, rgba(0, 0, 0, 0.55) 0.25%, rgba(0, 0, 0, 0.4) 1.2%, rgba(0, 0, 0, 0.29) 4%, rgba(0, 0, 0, 0) 20%),
+    url('../panels/sala_moqueta.jpg');
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+body.vista-mueble #viewportOuter.con-hibrida > #viewportInner > .mueble-sala {
+  display: none;
+}
+
 /* El velo de la luz del armario, sobre los paneles 1-4: negro, y su opacidad la pone
    muebleView (opacidad y no un color con alfa: así se anima en el compositor al aplanar) */
 body.vista-mueble #viewportInner > .mueble-luz {

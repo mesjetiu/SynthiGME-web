@@ -8,6 +8,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { crearPintorMueble } from '../../src/assets/js/ui/pintorMueble.js';
 
+const planos = { frente: [0, 1, 1, 0], pupitre: [0, 0.5, 1, 0.0001], suelo: [1800, 0, 1.2, 0.0002] };
+
 /** Un WebGL que traga con todo y apunta a qué se le llama. */
 function lienzoFalso() {
   const llamadas = [];
@@ -43,7 +45,7 @@ describe('Pintor del mueble: lo que le pregunta a la tarjeta', () => {
     const lienzo = lienzoFalso();
     const pintor = crearPintorMueble(lienzo);
     lienzo.llamadas.length = 0;
-    pintor.pintar({ origen: { x: 0, y: 0 }, cos: 1, senP: 0, piezas: [] }, { s: 1, x: 0, y: 0, w: 764, h: 324, dpr: 1 });
+    pintor.pintar({ origen: { x: 0, y: 0 }, planos, piezas: [] }, { s: 1, x: 0, y: 0, w: 764, h: 324, dpr: 1 });
     assert.ok(lienzo.llamadas.includes('clear'));
     assert.deepEqual(lienzo.llamadas.filter(l => /^get|^read|^finish|^check/.test(l)), []);
   });
@@ -56,10 +58,28 @@ describe('Pintor del mueble: lo que le pregunta a la tarjeta', () => {
       : k === 'uniform4f' ? (...a) => { puestos.push(a); } : t[k]) });
     const pintor = crearPintorMueble(lienzo);
     pintor.subir('panel-5', { width: 1520, height: 1520 });
-    const p = { id: 'panel-5', pupitre: false, x: 0, y: 0, w: 10, h: 10, luz: 1, alfa: 1 };
+    const p = { id: 'panel-5', plano: 'frente', x: 0, y: 0, w: 10, h: 10, luz: 1, alfa: 1 };
     const trozo = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 };
-    pintor.pintar({ origen: { x: 0, y: 0 }, cos: 1, senP: 0, piezas: [p, { ...p, trozo }, p] }, { s: 1, x: 0, y: 0, w: 764, h: 324, dpr: 1 });
+    pintor.pintar({ origen: { x: 0, y: 0 }, planos, piezas: [p, { ...p, trozo }, p] }, { s: 1, x: 0, y: 0, w: 764, h: 324, dpr: 1 });
     assert.deepEqual(puestos.filter(a => a[0] === 'uTrozo').map(a => a.slice(1)), [[0, 0, 1, 1], [0.1, 0.2, 0.3, 0.4], [0, 0, 1, 1]]);
+  });
+
+  it('cada pieza en su plano, y un mosaico se repite', () => {
+    const lienzo = lienzoFalso();
+    const puestos = [];
+    const bordes = [];
+    const gl = lienzo.getContext();
+    lienzo.getContext = () => new Proxy(gl, { get: (t, k) => (k === 'getUniformLocation' ? (_, n) => n
+      : k === 'uniform4f' ? (...a) => { puestos.push(a); }
+        : k === 'texParameteri' ? (_, que, v) => { if (que.startsWith('TEXTURE_WRAP')) bordes.push(v); } : t[k]) });
+    const pintor = crearPintorMueble(lienzo);
+    pintor.subir('a', { width: 512, height: 512 }, { mosaico: true });
+    pintor.subir('b', { width: 100, height: 30 });
+    assert.deepEqual(bordes, ['REPEAT', 'REPEAT', 'CLAMP_TO_EDGE', 'CLAMP_TO_EDGE']);
+    const p = { id: 'a', x: 0, y: 0, w: 10, h: 10, luz: 1, alfa: 1 };
+    pintor.pintar({ origen: { x: 0, y: 0 }, planos, piezas: [{ ...p, plano: 'suelo' }, { ...p, plano: 'suelo' }, { ...p, plano: 'frente' }, { ...p, plano: 'pupitre' }] },
+      { s: 1, x: 0, y: 0, w: 764, h: 324, dpr: 1 });
+    assert.deepEqual(puestos.filter(a => a[0] === 'uPlano').map(a => a.slice(1)), [planos.suelo, planos.frente, planos.pupitre]);
   });
 
   it('la marca en su cola: no espera a nada, y dice que sí cuando la ha pasado (y sin contexto)', () => {

@@ -5,9 +5,9 @@
  * webgl.js; design/zoom-general/ESTUDIO.md). A mano, sin librería: son una
  * docena de rectángulos.
  *
- * - La perspectiva del pupitre (perspective(P) rotateX(a) con su origen) se hace
- *   en el sombreador de vértices, y la tarjeta reparte la textura con ella.
- *   Aplanar es cambiar dos números.
+ * - La perspectiva del pupitre (perspective(P) rotateX(a) con su origen) y la del suelo de la
+ *   sala se hacen en el sombreador de vértices, y la tarjeta reparte la textura con ellas.
+ *   Aplanar es cambiar unos números.
  * - Cada textura lleva sus reducciones (mipmaps): alejada no baila.
  * - Mover y ampliar no toca ninguna textura.
  */
@@ -16,16 +16,15 @@ const VERTICES = `
 attribute vec2 aEsquina;
 uniform vec4 uCaja;     // x, y, ancho y alto de la pieza (px del mueble)
 uniform vec2 uOrigen;   // el origen de la perspectiva (px del mueble)
-uniform float uCos;     // cos(a); 1 para lo que va de frente
-uniform float uSenP;    // sen(a) / P; 0 para lo que va de frente
+uniform vec4 uPlano;    // el plano de la pieza: y0, cos, w0 y sen/P (escenaMueble.enVentana)
 uniform vec3 uVista;    // x, y (px CSS) y escala
 uniform vec2 uTam;      // la ventana, en px CSS
 uniform vec4 uTrozo;    // qué trozo de su textura: x, y, ancho y alto, de 0 a 1
 varying vec2 vUV;
 void main() {
   vec2 r = uCaja.xy + aEsquina * uCaja.zw - uOrigen;
-  float w = 1.0 - r.y * uSenP;
-  vec2 m = vec2(r.x, r.y * uCos) + uOrigen * w;
+  float w = uPlano.z - r.y * uPlano.w;
+  vec2 m = vec2(r.x, uPlano.x + r.y * uPlano.y) + uOrigen * w;
   vec2 p = (uVista.xy * w + uVista.z * m) * 2.0 / uTam - vec2(w);
   gl_Position = vec4(p.x, -p.y, 0.0, w);
   vUV = uTrozo.xy + aEsquina * uTrozo.zw;
@@ -45,7 +44,7 @@ void main() {
   gl_FragColor = vec4(c.rgb * uLuzAlfa.x, c.a) * uLuzAlfa.y;
 }`;
 
-const UNIFORMES = ['uCaja', 'uOrigen', 'uCos', 'uSenP', 'uVista', 'uTam', 'uTrozo', 'uTex', 'uLuzAlfa'];
+const UNIFORMES = ['uCaja', 'uOrigen', 'uPlano', 'uVista', 'uTam', 'uTrozo', 'uTex', 'uLuzAlfa'];
 const ENTERA = { x: 0, y: 0, w: 1, h: 1 };
 const potenciaDeDos = (n) => (n & (n - 1)) === 0;
 
@@ -161,8 +160,11 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
         return acabada;
       };
     },
-    /** Sube (o cambia) la textura de una pieza. Trabajo gordo: solo en reposo. */
-    subir(id, fuente) {
+    /**
+     * Sube (o cambia) la textura de una pieza. Trabajo gordo: solo en reposo. Un mosaico se repite:
+     * sus lados han de ser potencia de dos (WebGL 1 no repite otra cosa).
+     */
+    subir(id, fuente, { mosaico = false } = {}) {
       if (perdido) return false;
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
@@ -172,8 +174,9 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
         gl.deleteTexture(t);
         throw err;
       }
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const borde = mosaico ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, borde);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, borde);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       const conReducciones = version === 2 || (potenciaDeDos(fuente.width) && potenciaDeDos(fuente.height));
       if (conReducciones) {
@@ -229,10 +232,9 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       for (const p of escena.piezas) {
         const de = texturas.get(p.id);
         if (!de) continue;
-        if (p.pupitre !== plano) {
-          plano = p.pupitre;
-          gl.uniform1f(u.uCos, plano ? escena.cos : 1);
-          gl.uniform1f(u.uSenP, plano ? escena.senP : 0);
+        if (p.plano !== plano) {
+          plano = p.plano;
+          gl.uniform4f(u.uPlano, ...escena.planos[plano]);
         }
         const suyo = p.trozo || ENTERA;
         if (suyo !== trozo) {

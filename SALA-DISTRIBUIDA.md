@@ -248,8 +248,10 @@ No viaja: el silencio general, la vista, ni los mandos que aún son decorado
 - **El secuenciador es de cada aparato**: sus mandos, palancas y botones se
   siguen, pero lo grabado, el paso y el reloj no se comparten. Dos que suenen a
   la vez se irán separando. Es de la fase 4.
-- Dos notas casi simultáneas de dos aparatos pueden llegar a cada uno en distinto
-  orden; con prioridad a la última nota, sonaría una u otra.
+- **La altura que el teclado retiene al soltar no viaja.** Con teclas apretadas no
+  hay duda: manda la más aguda, llegue en el orden que llegue. Pero si dos
+  aparatos sueltan casi a la vez, cada uno puede retener una altura distinta, y
+  quien entra no recibe la retenida, hasta la siguiente nota. Por arreglar.
 - Los gestos van directos: entre dos que no se ven, un tercero les pasa los
   mandos, pero no las teclas.
 - Las notas, gates y botones que entran por OSC no pasan a la sala; los mandos,
@@ -296,6 +298,29 @@ demás. Las otras pueden ir en «solo mandos», con el motor de audio parado.
 WebSocket, con un router propio. Deja de haber malla, pero si ese ordenador cae
 tampoco hay sonido. Por `http` plano no hay AudioWorklet en las tablets, que
 serían solo mandos.
+
+## El secuenciador y el teclado, propuesta (20-dic-2026, sin decidir)
+
+**Un solo secuenciador, que lo lleva un aparato**, y los demás lo siguen. Su paso
+puede depender de señales que son de cada máquina (reloj externo, arranque y
+parada por la matriz) y lo que graba son voltajes de la suya: no hay forma de que
+varios lleguen por su cuenta a lo mismo.
+
+- Lo lleva el que suena; si suenan varios o ninguno, el más antiguo de la sala.
+- Botones, mandos y palancas, desde cualquiera, como ahora; los ejecuta él.
+- Él manda cada paso («voy por el 37») y lo que va grabando. Los demás no corren su
+  reloj ni graban: ponen el contador y sacan ese paso de su copia de la memoria.
+- La memoria (1024 pasos de 8 bytes, 8 KB) la tienen todos. Al entrar se recibe; si
+  el que lo lleva cae, sigue otro desde el último paso.
+- Antes: la memoria hoy no sale del worklet. Hace falta poder leerla y escribirla,
+  y de paso guardarla en los patches, que ahora la pierden.
+- Dos que suenen a la vez irían con el retardo de la red entre ellos. Afinarlo
+  (relojes sincronizados) solo si se echa en falta.
+
+**El teclado, como en la fase 2**: las teclas viajan y cada aparato calcula la
+altura. Falta compartir la nota retenida, como un valor más del documento. Quien
+toca se oye a sí mismo al momento si su aparato suena; si solo suena otro, con el
+retardo de la red y del audio.
 
 ## Fases
 

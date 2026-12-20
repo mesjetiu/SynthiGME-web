@@ -1,0 +1,8 @@
+# Todo generado por apk.sh
+android/
+www/
+apk/
+node_modules/
+# Ninguna clave de firma entra en el repo
+*.keystore
+*.jks

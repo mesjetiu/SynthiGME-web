@@ -152,4 +152,14 @@ describe('registro del service worker', () => {
     registro.waiting = registro.installing = null;
     assert.deepEqual(await m.checkForUpdates(), { found: false, waiting: false });
   });
+
+  // Allí los ficheros vienen dentro de la aplicación, y su caché serviría los de la versión anterior
+  it('en el escritorio y en la aplicación de Android no se registra; con Capacitor en un navegador, sí', async () => {
+    let registros = 0;
+    sw.register = async () => { registros++; return registro; };
+    window.oscAPI = {}; await registrar(); assert.equal(registros, 0);
+    delete window.oscAPI;
+    window.Capacitor = { isNativePlatform: () => true }; await registrar(); assert.equal(registros, 0);
+    window.Capacitor = { isNativePlatform: () => false }; await registrar(); assert.equal(registros, 1);
+  });
 });

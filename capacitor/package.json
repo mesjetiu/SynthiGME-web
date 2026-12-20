@@ -1,0 +1,14 @@
+{
+  "name": "synthigme-android",
+  "private": true,
+  "description": "Envoltorio de Capacitor para Android (prueba). Aparte del package.json principal para no cargar con él a la web ni a Electron.",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
+  }
+}

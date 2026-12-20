@@ -41,6 +41,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Octave Filter Bank (PC-22)**: Banco de 8 filtros paso-banda en paralelo (63, 125, 250, 500, 1k, 2k, 4k, 8k Hz), 12 dB/oct, Q=√2. Potenciómetros 10K logarítmicos por banda. Entrada audio Panel 5 col 23, salida fila 109. Sin CV (control manual exclusivo). Bypass automático por banda cuando el dial está al máximo (respuesta plana +10 dB, ahorro de CPU). Valor inicial 10 (bypass activo = señal plana). Tooltips con frecuencia central y nivel en dB. Dormancy automática. 58 tests.
 
 ### Corregido
+- **Deshacer varias veces seguidas**: el segundo deshacer no avanzaba, o iba y venía, y se perdía rehacer. Ahora recorre todos los pasos.
+- **El rango HI/LO de un oscilador**, al cargar un patch o deshacer que solo lo cambiaba a él, movía la palanca pero no la frecuencia que sonaba.
+- **Quitar un pin nada más ponerlo** podía dejarlo sonando sin pin.
 - **El osciloscopio, sin señal, ya no gasta nada al abrir**: hasta que se ponía el primer pin dibujaba sus líneas en reposo en todos los fotogramas.
 - **Volver del modo Ventanas al modo zoom**: un panel que hubiera cambiado justo antes de pasar al modo Ventanas podía verse, a la vuelta, como estaba antes del cambio, hasta que se moviera la vista.
 - **Modo zoom, arrastres seguidos**: al arrastrar la vista poco después de soltarla, el primer movimiento tardaba, porque la tarjeta gráfica aún estaba repintando los paneles. Al desplazar ya no se tira lo pintado, así que no hay nada que repintar. El contador (`?contador=1`) dice además en qué fotograma cae el peor y cuánto tarda la vista en salir detrás del dedo, y ya no para la página él mismo.

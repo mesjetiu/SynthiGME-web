@@ -164,8 +164,7 @@ separados por comas. Lo que se toca va directo entre los aparatos, cifrado.
 - `onToggle` de las matrices es asíncrono. Un pin que se quita antes de acabar
   de conectarse quedaría sonando: lo que llega va en una fila por pin.
 - `deserialize` no sirve para aplicar cambios sueltos: en las matrices quita y
-  vuelve a conectar todos los pines, y en los osciladores no avisa si solo
-  cambia el rango. Hay `ponerPin` y `ponerRango`.
+  vuelve a conectar todos los pines. Para uno solo está `ponerPin`.
 - `setValue` de un mando cuenta como gesto de quien está delante y entraría en
   su historial: ahora admite `{ avisar: false }`, que sí mueve el audio.
 - El OSC de escritorio sale por los `onChange`, así que lo que llega por la sala

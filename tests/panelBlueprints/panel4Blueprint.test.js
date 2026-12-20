@@ -13,6 +13,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import panel4Blueprint from '../../src/assets/js/panelBlueprints/panel4.blueprint.js';
+import panel2Blueprint from '../../src/assets/js/panelBlueprints/panel2.blueprint.js';
 import { isBox, PANEL_SIZE } from '../../src/assets/js/utils/panelBox.js';
 
 const layout = panel4Blueprint.layout;
@@ -180,6 +181,22 @@ describe('Panel 4 Blueprint - Mandos', () => {
   it('slew limiters y Option 1: un mando cada uno', () => {
     for (const id of ['slewLimiter1', 'slewLimiter2', 'slewLimiter3', 'option1']) {
       assert.strictEqual(layout[id].knobs.length, 1, id);
+    }
+  });
+
+  it('las perillas normales son las del panel 2: la misma pieza, al mismo tamaño', () => {
+    const del2 = Object.values(panel2Blueprint.layout).map(m => m?.knobSize).filter(Number.isFinite);
+    assert.ok(del2.includes(panel4Blueprint.panel4KnobUI.standardKnobSize));
+    assert.strictEqual(panel4Blueprint.panel4KnobUI.standardKnobSize, 65);
+  });
+
+  it('y caben en su módulo: ninguna pisa el marco de abajo', () => {
+    const r = panel4Blueprint.panel4KnobUI.standardKnobSize / 2;
+    for (const [id, m] of Object.entries(layout)) {
+      for (const k of m?.knobs || []) {
+        if (k.type === 'vernier') continue;
+        assert.ok(k.y + r <= m.box.h && k.x - r >= 0 && k.x + r <= m.box.w, `${id}: ${k.name}`);
+      }
     }
   });
 });

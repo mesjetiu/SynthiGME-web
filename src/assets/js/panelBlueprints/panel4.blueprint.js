@@ -222,13 +222,13 @@ export default {
     envelopeFollower1: {
       box: { x: 48.5, y: 492.25, w: 94.25, h: 125.5 },
       knobs: [
-        { name: 'Range', type: 'normal', color: 'white', x: 47, y: 71.75 }
+        { name: 'Range', type: 'normal', color: 'white', x: 47, y: 69.75 }
       ]
     },
     envelopeFollower2: {
       box: { x: 48.5, y: 617.75, w: 94.25, h: 128.25 },
       knobs: [
-        { name: 'Range', type: 'normal', color: 'white', x: 47, y: 72.25 }
+        { name: 'Range', type: 'normal', color: 'white', x: 47, y: 70.25 }
       ]
     },
 
@@ -338,25 +338,25 @@ export default {
     slewLimiter1: {
       box: { x: 330.75, y: 644.75, w: 95, h: 101.25 },
       knobs: [
-        { name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 47.5, y: 68.25 }
+        { name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 47.5, y: 58.25 }
       ]
     },
     slewLimiter2: {
       box: { x: 425.75, y: 644.75, w: 93.5, h: 101.25 },
       knobs: [
-        { name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 46.75, y: 68.25 }
+        { name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 46.75, y: 58.25 }
       ]
     },
     slewLimiter3: {
       box: { x: 519.25, y: 644.75, w: 93.75, h: 101.25 },
       knobs: [
-        { name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 46.75, y: 68.25 }
+        { name: 'Slew Rate', type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 46.75, y: 58.25 }
       ]
     },
     option1: {
       box: { x: 613, y: 644.75, w: 94.5, h: 101.25 },
       knobs: [
-        { type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 47.25, y: 68.25 }
+        { type: 'normal', color: 'red', min: 0, max: 10, default: 0, x: 47.25, y: 58.25 }
       ]
     }
   },
@@ -369,7 +369,7 @@ export default {
   // Cada módulo puede sobrescribir en modules.<id>.ui.
   //
   panel4KnobUI: {
-    standardKnobSize: 45,      // px — diámetro del knob estándar
+    standardKnobSize: 65,      // px — diámetro del knob estándar: la misma pieza que en el panel 2 (en las dos fotos miden igual)
     vernierKnobSize: 60,       // px — diámetro del knob vernier (multivuelta), medido en la foto
     knobInnerPct: 76,          // % — círculo interior respecto al exterior
     toggleScale: 0.7           // factor de escala del toggle switch

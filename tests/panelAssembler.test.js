@@ -628,11 +628,11 @@ describe('buildPanel4 — DOM', () => {
     assert.strictEqual(modules.length, 23);
     for (const el of modules) assert.strictEqual(el.style.transform, '', el.id);
     // Cada mando, por su centro dentro de la caja: Key Velocity del teclado
-    // superior (knob de 45 px) en (47, 141,75) → esquina en (24,5, 119,25)
+    // superior (knob de 65 px) en (47, 141,75) → esquina en (14,5, 109,25)
     const kv = upper.querySelector('[data-knob="velocityLevel"]');
     assert.strictEqual(kv.style.position, 'absolute');
-    assert.strictEqual(kv.style.left, '24.5px');
-    assert.strictEqual(kv.style.top, '119.25px');
+    assert.strictEqual(kv.style.left, '14.5px');
+    assert.strictEqual(kv.style.top, '109.25px');
     assert.strictEqual(upper.querySelector('.panel4-controls').style.inset, '-1px');
     for (const cls of ['panel4-logo-area', 'panel4-voltmeters-row', 'panel4-keyboard-output-range',
       'panel4-kor-column', 'panel4-sequencer-section', 'panel4-seq-row1', 'panel4-seq-row2']) {

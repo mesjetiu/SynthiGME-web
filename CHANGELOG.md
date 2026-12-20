@@ -9,6 +9,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Cambiado
 - **Joysticks, a su tamaño**: las cazoletas del panel 7 miden lo que las del Synthi 100 (77 px del panel, medido en las fotos), en vez de 124. Van más sensibles: el mismo movimiento del dedo da más recorrido.
+- **Panel 4, las perillas al tamaño de las del panel 2**: son la misma pieza y en la web eran un tercio más pequeñas. Los slew limiters y Option 1 suben 10 px, a donde apunta su serigrafía.
 - **El pupitre, a 67° por defecto** (era 40°), con el mueble encajado: es la vista con la que se abre. En un móvil apaisado el mueble se ve un 18 % más grande. Quien haya elegido otra inclinación en Ajustes conserva la suya.
 - **Modo zoom, el doble clic y el doble toque, estando ampliado, vuelven siempre a la vista de abrir**, en cualquier panel y se haya ampliado como se haya ampliado. Antes solo volvían en el panel al que se había ido con otro doble clic (en los demás, acercaban ese), y a una escala algo distinta de la de abrir.
 - **Un solo modo de renderizado**: fuera de Ajustes la opción «Modo de renderizado» (automático, calidad, rendimiento). Van siempre todos los efectos, y en los equipos sin tarjeta gráfica, o con una muy antigua, los más caros se quitan solos, como hacía el automático. En un móvil el modo rendimiento no se distinguía del otro y llegaba a ir peor.

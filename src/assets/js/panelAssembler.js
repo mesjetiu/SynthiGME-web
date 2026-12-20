@@ -2463,7 +2463,7 @@ export function buildPanel4(app) {
     // Cada mando lleva en el blueprint su centro { x, y } en px relativos a
     // la caja del módulo (la medida sobre la foto), y va en la capa común
     // de utils/panelBox.js (createControlsLayer, placeAtCenter).
-    const stdKnobSize = toNum(knobUI.standardKnobSize, 45);
+    const stdKnobSize = toNum(knobUI.standardKnobSize, 65);
     const vernierKnobSize = toNum(knobUI.vernierKnobSize, 55);
     const ROTARY_SWITCH_SIZE = 32;   // cuerpo del selector (.rotary-switch__svg-container)
 
@@ -2565,7 +2565,7 @@ export function buildPanel4(app) {
         } else {
           const wired = wiredPanel4Knobs[subId];
           const knob = wired ? createWiredPanel4Knob(knobDef, subId, wired) : createPanel4Knob(knobDef);
-          const stdSize = toNum(knobUI.standardKnobSize, 45);
+          const stdSize = toNum(knobUI.standardKnobSize, 65);
           knob.knobEl.style.width = `${stdSize}px`;
           knob.knobEl.style.height = `${stdSize}px`;
           const inner = knob.knobEl.querySelector('.knob-inner');
@@ -2609,7 +2609,7 @@ export function buildPanel4(app) {
           knobElements.push({ type: 'vernier', knobInstance, wrapper });
         } else {
           const knob = createPanel4Knob(knobDef);
-          const stdSize = toNum(knobUI.standardKnobSize, 45);
+          const stdSize = toNum(knobUI.standardKnobSize, 65);
           knob.knobEl.style.width = `${stdSize}px`;
           knob.knobEl.style.height = `${stdSize}px`;
           const inner = knob.knobEl.querySelector('.knob-inner');
@@ -2923,7 +2923,7 @@ export function buildPanel4(app) {
             app._sequencerKnobs[paramName] = knob.knobInstance;
             knob.knobInstance.tooltipLabel = knobDef.name;
           }
-          const stdSize = toNum(knobUI.standardKnobSize, 45);
+          const stdSize = toNum(knobUI.standardKnobSize, 65);
           knob.knobEl.style.width = `${stdSize}px`;
           knob.knobEl.style.height = `${stdSize}px`;
           const inner = knob.knobEl.querySelector('.knob-inner');
@@ -2967,7 +2967,7 @@ export function buildPanel4(app) {
       for (const knobDef of modDef.knobs) {
         const wired = wiredPanel4Knobs[modId];
         const knob = wired ? createWiredPanel4Knob(knobDef, modId, wired) : createPanel4Knob(knobDef);
-        const stdSize = toNum(knobUI.standardKnobSize, 45);
+        const stdSize = toNum(knobUI.standardKnobSize, 65);
         knob.knobEl.style.width = `${stdSize}px`;
         knob.knobEl.style.height = `${stdSize}px`;
         const inner = knob.knobEl.querySelector('.knob-inner');

@@ -61,7 +61,7 @@ def tornillo(cx, cy, r):
 
 VOLTIMETROS_X = [45.75, 128.5, 211.25, 294.25, 377, 459, 542.25, 625.75]
 
-OPTION1 = (660.25, 713.0)
+OPTION1 = (660.25, 703.0)
 SELECTORES = [(189.75, 686.5), (283.75, 686.5)]         # Retrigger On/Kbd
 
 # Rótulos de la mitad de abajo: Microgramma Medium engordada (como el 2).
@@ -430,11 +430,11 @@ def adornos_defs():
     # Unipolar (referencia: Voltage B): solo el ▼
     d.append(f'<g id="p4-unipolar-tri">{triangulo(-0.25, -39.2, -32.6, 8.0)}</g>')
     # Slew limiter (referencia: el 1)
-    sl = [triangulo(-0.3, -49.0, -42.2, 7.4)]
-    sl.append(flecha_grabada((-35.05, 0.95), (-32.25, 7.95), (-26.3, 15.0), 51.5, 8.4, (2.5, 2.5), 0.30))
-    sl.append(flecha_grabada((34.0, 1.1), (31.55, 7.85), (25.25, 15.35), 128.5, 7.8, (2.55, 2.45), 0.26))
-    sl.append(texto('1mS', 22.3, 3.9, 'medium', x0=-32.2, x1=-18.0, grueso=0.4))
-    sl.append(texto('1S', 22.3, 3.9, 'medium', x0=22.3, x1=30.2, grueso=0.4))
+    sl = [triangulo(-0.3, -39.0, -32.2, 7.4)]
+    sl.append(flecha_grabada((-35.05, 10.95), (-32.25, 17.95), (-26.3, 25.0), 51.5, 8.4, (2.5, 2.5), 0.30))
+    sl.append(flecha_grabada((34.0, 11.1), (31.55, 17.85), (25.25, 25.35), 128.5, 7.8, (2.55, 2.45), 0.26))
+    sl.append(texto('1mS', 32.3, 3.9, 'medium', x0=-32.2, x1=-18.0, grueso=0.4))
+    sl.append(texto('1S', 32.3, 3.9, 'medium', x0=22.3, x1=30.2, grueso=0.4))
     d.append(f'<g id="p4-slew">{"".join(sl)}</g>')
     # Vernier (referencia: el del PVC): agujero de arriba y los dos de abajo
     d.append(f'<g id="p4-vernier-arriba">{_agujero(-0.5, -36.6, 3.9)}</g>')
@@ -473,9 +473,9 @@ AJUSTE_SIGNOS = {
 AJUSTE_UNIPOLARES = [((378.25, 521.0), (0.0, 0.0)),   # Voltage B, referencia
                      ((472.5, 521.0), (1.25, 0.0)),   # Voltage D
                      ((566.0, 521.0), (1.0, -0.5))]   # Voltage F
-AJUSTE_SLEWS = [((378.25, 713.0), (0.0, 0.0)),        # Slew limiter 1, referencia
-                ((472.5, 713.0), (0.6, 0.25)),
-                ((566.0, 713.0), (0.4, 0.9))]
+AJUSTE_SLEWS = [((378.25, 703.0), (0.0, 0.0)),        # Slew limiter 1, referencia
+                ((472.5, 703.0), (0.6, 0.25)),
+                ((566.0, 703.0), (0.4, 0.9))]
 AJUSTE_VERNIERS = [
     ((95.5, 437.5), (0.0, 0.0), (0.0, 0.0)),          # PVC, referencia
     ((189.75, 437.75), (-0.75, 0.25), (-0.4, 0.4)),   # Pitch (upper)
@@ -508,7 +508,7 @@ def adornos():
         a.append(_usar('p4-vernier-arriba', cx, cy, arriba, 'vernier, agujero de arriba'))
         a.append(_usar('p4-vernier-abajo', cx, cy, abajo, 'vernier, tornillos'))
     # Option 1: su ▼ propio
-    a.append(triangulo(OPTION1[0] - 0.6, OPTION1[1] - 48.1, OPTION1[1] - 40.9, 8.4))
+    a.append(triangulo(OPTION1[0] - 0.6, OPTION1[1] - 38.1, OPTION1[1] - 30.9, 8.4))
     # Pitch: ↗ junto a V/oct.
     for dx in (0.0, 94.0):
         a.append(flecha_grabada((153.55 + dx, 424.1), (155.7 + dx, 416.85), (162.4 + dx, 409.15),

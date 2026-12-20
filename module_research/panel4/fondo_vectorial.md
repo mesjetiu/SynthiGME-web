@@ -218,3 +218,15 @@ que a veces pillan sombra de los mandos: afinarlas en la mezcla.
   modelo —tallo Bézier cuadrático + punta cóncava (vértice, eje, largo,
   semiancho de cada barba, muesca)— rasterizado y desenfocado como la foto.
   Es `flecha_grabada()` en el generador, con esos mismos parámetros.
+
+## Las perillas, al tamaño de verdad (diciembre 2026)
+
+Las normales estaban a 45 px y son **la misma pieza que las del panel 2**: en
+las dos fotos el disco de la escala mide lo mismo (unos 62 px del panel). Van
+a 65, como allí. Con el tamaño bueno se ve que la serigrafía ya decía dónde
+iba cada una, porque la punta del ▼ toca el disco:
+
+- **Slew Limiter 1–3 y Option 1**: el centro está en y **703**, no en 713. La
+  serigrafía no se mueve; en el generador sus medidas van ahora desde el
+  centro nuevo (las de arriba, +10: ▼ de −39,0 a −32,2, flechas hasta 25).
+- **Envelope Follower 1 y 2**: 562 y 688 (2 px más arriba).

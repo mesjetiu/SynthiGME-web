@@ -143,17 +143,15 @@ async function buildJs(cacheVersion) {
 }
 
 async function buildCss() {
-  const externalizePanelSvgs = {
-    name: 'externalize-panel-svgs',
+  const externalizePanels = {
+    name: 'externalize-panels',
     setup(build) {
-      build.onResolve({ filter: /\.svg$/ }, args => {
+      build.onResolve({ filter: /^\.\.\/panels\// }, args => {
         // Solo para URLs dentro de CSS (url(...)).
         if (args.kind !== 'url-token') return;
-        // Mantenemos estables los SVG de paneles como assets estáticos.
+        // Mantenemos estables las imágenes de los paneles y de la sala (SVG, JPG, PNG…) como assets estáticos.
         // copyStaticAssets() ya copia src/assets/panels -> docs/assets/panels.
-        if (args.path.startsWith('../panels/')) {
-          return { path: args.path, external: true };
-        }
+        return { path: args.path, external: true };
       });
     }
   };
@@ -166,7 +164,7 @@ async function buildCss() {
     outdir: path.join(outDir, 'assets/css'),
     loader: { '.woff2': 'file' },
     assetNames: '../fonts/[name]',
-    plugins: [externalizePanelSvgs]
+    plugins: [externalizePanels]
   });
 }
 

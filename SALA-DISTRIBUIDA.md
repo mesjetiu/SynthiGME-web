@@ -272,6 +272,14 @@ de sonido; Chromium, Firefox y mezclados:
   ahí sin aceleración. No se ha averiguado cuánto es de la sala.
 - Sin tocar nada, los dos quedan iguales y quietos: no hay eco.
 
+Entre dos ordenadores de la misma red (Linux y Windows), con la web publicada:
+
+- Chromium con Edge: los 294 valores, en 127 ms; los gestos, de 9 a 29 ms; un mando
+  solo, mediana de 22 ms y máximo de 56.
+- Con tres (Chromium, Firefox y Edge) se ven todos y acaban iguales. **Firefox
+  conectó con Edge**, 1 de 1: en la fase 1 no lo hizo, 2 de 2. No se ha averiguado
+  de qué depende.
+
 ### Sin comprobar
 
 Móviles y tablets, Safari (iPhone y iPad) y una Wi-Fi que aísle de verdad a sus

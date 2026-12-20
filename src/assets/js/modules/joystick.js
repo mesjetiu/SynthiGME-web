@@ -217,8 +217,9 @@ export class JoystickModule extends Module {
    * @param {number} ny - Posición Y normalizada (-1 a +1)
    */
   setPosition(nx, ny) {
-    const x = Math.max(-1, Math.min(1, nx));
-    const y = Math.max(-1, Math.min(1, ny));
+    // Por MIDI llega un eje cada vez: el otro se queda donde está
+    const x = Number.isFinite(nx) ? Math.max(-1, Math.min(1, nx)) : this.x;
+    const y = Number.isFinite(ny) ? Math.max(-1, Math.min(1, ny)) : this.y;
     this.x = x;
     this.y = y;
 

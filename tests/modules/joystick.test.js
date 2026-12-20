@@ -176,6 +176,15 @@ describe('JoystickModule', () => {
       }
     });
 
+    it('con un solo eje (pad por MIDI), el otro se queda donde estaba', () => {
+      joy.setPosition(0.2, -0.4);
+      joy.setPosition(0.5, undefined);
+      assert.deepEqual([joy.getX(), joy.getY()], [0.5, -0.4]);
+      joy.setPosition(undefined, 0.9);
+      assert.deepEqual([joy.getX(), joy.getY()], [0.5, 0.9]);
+      assert.equal(joy.xConst.offset.value, 0.5);
+    });
+
     it('sin nodos guarda la posición sin reventar', () => {
       const fresh = new JoystickModule({ audioCtx: ctx }, 'j');
       assert.doesNotThrow(() => fresh.setPosition(0.4, 0.6));

@@ -13,7 +13,7 @@ const ASENTADO = MS_HOLA * 2 + 500;
 /** Un aparato: la sesión y el Synthi de mentira que la sigue. */
 function aparato(red, id, estado = {}, opciones = {}) {
   const synthi = new Map(Object.entries(estado));
-  const a = { id, synthi, sustituciones: 0, errores: [], gestos: [], manos: new Map(), toques: 0 };
+  const a = { id, synthi, sustituciones: 0, errores: [], gestos: [], manos: new Map(), toques: 0, maestros: [], marchas: [] };
   a.sesion = new SesionSala({
     id, nombre: id, reloj: red.reloj, transporte: red.transporte(id, opciones), estado: synthi,
     alCambiar: (claves) => { for (const k of claves) synthi.set(k, a.sesion.doc.valor(k)); },
@@ -23,6 +23,8 @@ function aparato(red, id, estado = {}, opciones = {}) {
       for (const k of a.sesion.doc.claves()) synthi.set(k, a.sesion.doc.valor(k));
     },
     alError: (e) => a.errores.push(e),
+    alMaestro: (soy) => a.maestros.push(soy),
+    alMarcha: (d) => { if (d !== null) a.marchas.push(d); },
     alGesto: (quien, clave, accion, valor) => {
       a.gestos.push([quien, clave, accion, valor]);
       const suyas = a.manos.get(quien) ?? a.manos.set(quien, new Map()).get(quien);
@@ -36,7 +38,7 @@ function aparato(red, id, estado = {}, opciones = {}) {
   return a;
 }
 
-const foto = (a) => Object.fromEntries([...a.synthi].filter(([, v]) => v !== null).sort(([x], [y]) => (x < y ? -1 : 1)));
+const foto = (a) => Object.fromEntries([...a.synthi].filter(([k, v]) => v !== null && !k.startsWith('sala/')).sort(([x], [y]) => (x < y ? -1 : 1)));
 
 function iguales(...as) {
   for (const a of as.slice(1)) {
@@ -384,5 +386,227 @@ describe('Sala: gestos', () => {
     assert.ok(a.manos.get('b').size <= 512);
     red.cortar('a', 'b');
     assert.equal(a.manos.get('b').size, 0, 'y al irse se limpia');
+  });
+});
+
+describe('Sala: el máster', () => {
+  /** Los que cada uno tiene por máster: ha de ser uno solo, y con el mismo candado. */
+  const maestros = (...as) => [...new Set(as.map(a => { const { id, candado } = a.sesion.maestro(); return candado ? `${id}*` : id; }))];
+  const sala = (ids, opciones) => {
+    const { reloj, red } = montar(opciones);
+    const as = {};
+    for (const id of ids) { as[id] = aparato(red, id); reloj.avanzar(5000); }
+    reloj.avanzar(ASENTADO);
+    return { reloj, red, ...as };
+  };
+  /** Un móvil bloqueado: su página no hace nada mientras tanto. */
+  const dormir = (a, reloj, ms) => {
+    a.sesion._parar();
+    const { _recibir } = a.sesion;
+    a.sesion._recibir = () => {};
+    reloj.avanzar(ms);
+    delete a.sesion._recibir;
+    assert.equal(a.sesion._recibir, _recibir);
+    a.sesion._parar = reloj.cada(() => a.sesion._latido(), MS_HOLA);
+    a.sesion._latido();
+  };
+
+  it('es el primero de la sala, y cualquiera puede serlo cuando quiera', () => {
+    const { reloj, z, a, m } = sala(['z', 'a', 'm']);
+    assert.deepEqual(maestros(z, a, m), ['z']);
+    assert.deepEqual([z.maestros, a.maestros], [[], [false]]);
+    assert.deepEqual(a.sesion.aparatos().map(x => [x.id, x.maestro]), [['z', true], ['m', false]]);
+    assert.equal(m.sesion.tomarMaestro(), true);
+    assert.equal(m.sesion.maestro().soy, true, 'sin esperar a nadie');
+    reloj.avanzar(10);
+    assert.deepEqual(maestros(z, a, m), ['m']);
+    assert.deepEqual([z.maestros, m.maestros], [[false], [false, true]]);
+  });
+
+  it('con candado no se coge, hasta que lo quita él', () => {
+    const { reloj, a, b } = sala(['a', 'b']);
+    b.sesion.ponerCandado(true);
+    assert.equal(b.sesion.maestro().candado, false, 'solo lo echa el máster');
+    a.sesion.ponerCandado(true);
+    reloj.avanzar(10);
+    assert.deepEqual(maestros(a, b), ['a*']);
+    assert.equal(b.sesion.tomarMaestro(), false);
+    a.sesion.ponerCandado(false);
+    reloj.avanzar(10);
+    assert.equal(b.sesion.tomarMaestro(), true);
+    reloj.avanzar(10);
+    assert.deepEqual(maestros(a, b), ['b']);
+  });
+
+  it('varios a la vez, o con el candado a la vez: todos acaban viendo al mismo', () => {
+    for (let s = 1; s <= 60; s++) {
+      const azar = azarDe(s);
+      const { reloj, red, ...as } = sala(['a', 'b', 'c', 'd'], { azar, retardo: [1, 200] });
+      Object.assign(red, { perdida: 0.3, repeticion: 0.2 });
+      for (let i = 0; i < 12; i++) {
+        const { sesion } = as['abcd'[Math.floor(azar() * 4)]];
+        if (azar() < 0.3) sesion.ponerCandado(azar() < 0.5);
+        else sesion.tomarMaestro();
+        reloj.avanzar(azar() * 150);
+      }
+      reloj.avanzar(MS_HOLA * 20);
+      assert.equal(maestros(...Object.values(as)).length, 1, `semilla ${s}`);
+      iguales(...Object.values(as));
+    }
+  });
+
+  for (const candado of [false, true]) {
+    it(`si se va, pasa al más antiguo${candado ? ', y sin el candado' : ''}; si vuelve, no lo recupera`, () => {
+      const { reloj, red, z, m, a } = sala(['z', 'm', 'a']);
+      z.sesion.ponerCandado(candado);
+      reloj.avanzar(10);
+      z.sesion.salir();
+      reloj.avanzar(100);
+      assert.deepEqual(maestros(m, a), ['m']);
+      const otra = aparato(red, 'z2');
+      reloj.avanzar(ASENTADO);
+      assert.deepEqual(maestros(m, a, otra), ['m']);
+    });
+  }
+
+  it('si se cae sin despedirse, se nota al callar', () => {
+    const { reloj, red, z, m, a } = sala(['z', 'm', 'a']);
+    z.sesion._parar();
+    red.nodos.delete('z');
+    reloj.avanzar(MS_CALLADO + MS_HOLA * 2);
+    assert.deepEqual(maestros(m, a), ['m']);
+  });
+
+  it('un corte de la red no se lo quita a nadie: quien estuvo solo lo devuelve al volver', () => {
+    for (const cortado of ['a', 'b', 'c']) {
+      const { reloj, red, a, b, c } = sala(['a', 'b', 'c']);
+      b.sesion.tomarMaestro();
+      b.sesion.ponerCandado(true);
+      reloj.avanzar(10);
+      for (const o of 'abc') if (o !== cortado) red.cortar(cortado, o);
+      reloj.avanzar(60000);
+      assert.equal({ a, b, c }[cortado].sesion.maestro().soy, true, 'solo, lo lleva él');
+      for (const o of 'abc') if (o !== cortado) red.conectar(cortado, o);
+      reloj.avanzar(ASENTADO);
+      // El cortado era el máster: los otros dos siguieron sin él, con el más antiguo
+      assert.deepEqual(maestros(a, b, c), [cortado === 'b' ? 'a' : 'b*']);
+    }
+  });
+
+  it('un móvil que se duerme no se lo quita a nadie al despertar, y si era el máster ya no lo es', () => {
+    for (const conexion of ['viva', 'perdida']) {
+      for (const [duerme, queda] of [['b', 'a'], ['a', 'b']]) {
+        const s = sala(['a', 'b']);
+        const { reloj, red, a, b } = s;
+        if (conexion === 'perdida') {
+          // Al despertar se entera de golpe de que se cortó
+          const { alMarchar } = red.nodos.get(duerme);
+          const avisos = [];
+          red.nodos.get(duerme).alMarchar = (c) => avisos.push(c);
+          reloj.en(5000, () => red.cortar('a', 'b'));
+          dormir(s[duerme], reloj, 60000);
+          red.nodos.get(duerme).alMarchar = alMarchar;
+          avisos.forEach(alMarchar);
+          reloj.avanzar(1000);
+          red.conectar('a', 'b');
+        } else dormir(s[duerme], reloj, 60000);
+        assert.equal(s[queda].sesion.maestro().soy, true);
+        reloj.avanzar(ASENTADO);
+        assert.deepEqual(maestros(a, b), [queda], `${duerme} duerme, conexión ${conexion}`);
+      }
+    }
+  });
+
+  it('por dónde va llega en orden, y quien entra lo recibe', () => {
+    const { reloj, red, a, b } = sala(['a', 'b']);
+    b.sesion.marchar('no soy yo');
+    a.sesion.marchar('uno');
+    reloj.avanzar(10);
+    a.sesion.marchar('varios', 'queda');
+    reloj.avanzar(10);
+    assert.deepEqual([a.marchas, b.marchas], [[], ['uno', 'varios']]);
+    const c = aparato(red, 'c');
+    reloj.avanzar(100);
+    assert.deepEqual(c.marchas, ['queda'], 'sin esperar al siguiente paso');
+  });
+
+  it('con pérdida y desorden nunca va hacia atrás, y acaba en el último', () => {
+    for (let s = 1; s <= 40; s++) {
+      const { reloj, red, a, b, c } = sala(['a', 'b', 'c'], { azar: azarDe(s), retardo: [1, 120] });
+      Object.assign(red, { perdida: 0.4, repeticion: 0.3 });
+      for (let i = 1; i <= 100; i++) { a.sesion.marchar(i); reloj.avanzar(25); }
+      reloj.avanzar(MS_HOLA * 15);
+      for (const x of [b, c]) {
+        assert.ok(x.marchas.every((v, i) => !i || v >= x.marchas[i - 1]), `semilla ${s}: ${x.marchas}`);
+        assert.equal(x.marchas.at(-1), 100);
+      }
+    }
+  });
+
+  it('quien no ve al máster lo sigue por un tercero, y no se lo quita', () => {
+    const { reloj, red } = montar();
+    const [a, b, c, d] = ['a', 'b', 'c', 'd'].map(id => aparato(red, id, {}, { conectar: false }));
+    reloj.avanzar(3000);
+    for (const par of ['ab', 'bc', 'cd']) { red.conectar(...par); reloj.avanzar(MS_HOLA * 3); }
+    const de = maestros(a, b, c, d);
+    assert.equal(de.length, 1);
+    a.sesion.tomarMaestro();
+    reloj.avanzar(MS_HOLA * 4);
+    for (const x of [b, c, d]) x.marchas.length = 0;
+    const antes = red.enviados;
+    a.sesion.marchar(7);
+    reloj.avanzar(20);
+    assert.deepEqual([b, c, d].map(x => x.marchas), [[7], [7], [7]]);
+    assert.ok(red.enviados - antes <= 5, 'ni se queda dando vueltas');
+    const cambios = [a, b, c, d].map(x => x.maestros.length);
+    reloj.avanzar(120000);
+    assert.deepEqual(maestros(a, b, c, d), ['a']);
+    assert.deepEqual([a, b, c, d].map(x => x.maestros.length), cambios);
+    red.cortar('a', 'b');
+    reloj.avanzar(MS_CALLADO + MS_HOLA * 4);
+    assert.equal(maestros(b, c, d).length, 1);
+    assert.notEqual(maestros(b, c, d)[0], 'a', 'y si falta de verdad, se nota también de lejos');
+  });
+
+  it('con la red mala, gente que entra y sale y máster cambiante, siempre acaba habiendo uno', () => {
+    for (let s = 1; s <= 80; s++) {
+      const azar = azarDe(s);
+      const { reloj, red } = montar({ azar, perdida: 0.3, repeticion: 0.2, retardo: [1, 400] });
+      let n = 0;
+      const nuevo = () => aparato(red, `${'qwertyuiop'[Math.floor(azar() * 10)]}${n++}`);
+      const as = [nuevo(), nuevo()];
+      for (let i = 0; i < 60; i++) {
+        const a = as[Math.floor(azar() * as.length)];
+        const x = azar();
+        if (x < 0.15 && as.length < 5) as.push(nuevo());
+        else if (x < 0.3 && as.length > 1) as.splice(as.indexOf(a), 1)[0].sesion.salir();
+        else if (x < 0.5) a.sesion.tomarMaestro();
+        else if (x < 0.6) a.sesion.ponerCandado(azar() < 0.5);
+        else a.sesion.marchar(i);
+        reloj.avanzar(azar() * 3000);
+      }
+      reloj.avanzar(MS_HOLA * 40);
+      iguales(...as);
+      const [id] = maestros(...as);
+      assert.equal(maestros(...as).length, 1, `semilla ${s}`);
+      assert.ok(as.some(a => a.id === id.replace('*', '')), `semilla ${s}: ${id} está en la sala`);
+      assert.equal(as.filter(a => a.sesion.maestro().soy).length, 1);
+    }
+  });
+
+  it('la basura no rompe nada', () => {
+    const { reloj, a, b } = sala(['a', 'b']);
+    const raiz = a.sesion.raiz;
+    for (const q of [null, 7, [], ['a', 1, 'x'], ['b'], ['b', 0, 'x'], ['b', 1.5, 'x'], ['', 1, 'x'], [7, 1, 'x']]) b.sesion._recibir({ t: 'marcha', raiz, q }, 'a');
+    for (let i = 0; i < 100; i++) b.sesion._recibir({ t: 'marcha', raiz, q: [`x${i}`, 1, 'x'] }, 'a');
+    assert.ok(b.sesion._marchas.size <= 20);
+    b.sesion._recibir({ t: 'marcha', raiz: { peso: 9e9, id: 'otra' }, q: ['a', 9e6, 'x'] }, 'a');
+    assert.deepEqual(b.marchas, [], 'solo vale la del máster, más nueva y del mismo documento');
+    for (const v of [7, null, true, '*', '']) {
+      a.sesion.escribir([['sala/maestro', v]]);
+      reloj.avanzar(MS_HOLA * 4);
+      assert.equal(maestros(a, b).length, 1);
+      assert.ok(['a', 'b'].includes(maestros(a, b)[0]), `${v}: se nombra a alguien que está`);
+    }
   });
 });

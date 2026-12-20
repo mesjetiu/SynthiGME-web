@@ -67,6 +67,20 @@ const INPUT_IDS = [
   'voltageACE', 'voltageBDF', 'key'
 ];
 
+/** Como está al encender: en 0, parado y con las salidas a cero. */
+const PARADO = { paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0 };
+const VISTA = { DESBORDE: 1, TEST: 2 };
+const MAX_PASOS_SEGUIDOS = 64;
+
+const enteroHasta = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+
+/** Lo que cuenta otro aparato que lleva el secuenciador (seguir). No se da por bueno. */
+export function marchaValida(m) {
+  return !!m && Array.isArray(m.pasos) && m.pasos.length > 0 && m.pasos.length <= MAX_PASOS_SEGUIDOS
+    && m.pasos.every(p => enteroHasta(p, 1023)) && Number.isFinite(m.ms) && m.ms >= 0 && m.ms <= 1000
+    && enteroHasta(m.transporte, 3) && enteroHasta(m.salida, 2) && enteroHasta(m.vista, 2) && typeof m.desborde === 'boolean';
+}
+
 export class SequencerModule extends Module {
 
   constructor(engine, id) {
@@ -106,6 +120,12 @@ export class SequencerModule extends Module {
     this._memoria = new MemoriaSecuenciador();
     this._tanda = 0;
     this._tandas = new Array(BLOQUES).fill(0);
+
+    // En una sala lo lleva un solo aparato (setPapel)
+    this._papel = 'solo';
+    this._marcha = PARADO;
+    /** Ha cambiado el paso, el transporte o el visor. Solo con papel de maestro */
+    this.onMarcha = null;
 
     this.isStarted = false;
   }
@@ -206,6 +226,10 @@ export class SequencerModule extends Module {
         }
       }
       this._enviarMemoria(0, this._memoria.datos);
+      // En una sala, o recién salido de ella, por donde fuera la secuencia
+      if (this._papel !== 'solo' || this._marcha !== PARADO) {
+        sendWorkletMessage(this.workletNode, { type: 'setPapel', papel: this._papel, marcha: this._marcha });
+      }
 
       log.info(`${this.id}] Audio nodes initialized (${TOTAL_INPUT_CHANNELS} inputs, ${TOTAL_OUTPUT_CHANNELS} outputs)`);
 
@@ -216,6 +240,8 @@ export class SequencerModule extends Module {
 
   _handleWorkletMessage(msg) {
     if (!msg) return;
+    // De antes de ponerse a seguir a otro: el visor ya es suyo
+    if (this._papel === 'seguidor' && msg.type !== 'grabado') return;
     switch (msg.type) {
       case 'counter':
         if (this.onCounterChange) this.onCounterChange(msg.value, msg.text);
@@ -235,6 +261,13 @@ export class SequencerModule extends Module {
         this._memoria.poner(msg.paso, msg.bytes);
         if (this.onGrabado) this.onGrabado();
         break;
+      case 'marcha': {
+        if (this._papel !== 'maestro') break;
+        const { type, ...marcha } = msg;
+        this._marcha = marcha;
+        if (this.onMarcha) this.onMarcha(marcha);
+        break;
+      }
     }
   }
 
@@ -266,7 +299,52 @@ export class SequencerModule extends Module {
   }
 
   pressButton(button) {
+    // Lo aprieta quien lleva el secuenciador, al que le ha llegado igual
+    if (this._papel === 'seguidor') return;
     this._sendToWorklet('button', button);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // UN SOLO SECUENCIADOR PARA VARIOS APARATOS
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Quién lleva el secuenciador, en una sala.
+   *   'solo'      fuera de una sala: este
+   *   'maestro'   este, que cuenta cada paso (onMarcha)
+   *   'seguidor'  otro: aquí no corre el reloj ni se graba; los pasos llegan por seguir()
+   * Al dejar de seguir, continúa desde el último paso.
+   */
+  setPapel(papel) {
+    if (papel === this._papel) return;
+    this._papel = papel;
+    sendWorkletMessage(this.workletNode, { type: 'setPapel', papel });
+    if (this.workletNode) {
+      // Desde aquí lo sabe el worklet
+      if (papel === 'solo') this._marcha = PARADO;
+    } else if (papel === 'maestro' && this.onMarcha) {
+      this.onMarcha(this._marcha);
+    }
+  }
+
+  /**
+   * Da los pasos que ha dado quien lo lleva. Sin audio, los enseña el visor.
+   * @param {{ pasos: number[], ms: number, transporte: number, desborde: boolean, salida: number, vista: number }} marcha
+   */
+  seguir(marcha) {
+    if (this._papel !== 'seguidor' || !marchaValida(marcha)) return;
+    const { pasos, ms, transporte, desborde, salida, vista } = marcha;
+    const paso = pasos.at(-1);
+    this._marcha = { paso, transporte, desborde, salida, vista };
+    sendWorkletMessage(this.workletNode, { type: 'seguir', pasos, ms, transporte, desborde, salida, vista });
+    if (vista === VISTA.DESBORDE) this.onOverflow?.(true);
+    else if (vista === VISTA.TEST) this.onTestMode?.(true);
+    else this.onCounterChange?.(paso, paso.toString(16).padStart(4, '0'));
+  }
+
+  /** ¿Está grabando alguna pista? */
+  get graba() {
+    return Object.entries(this.switches).some(([nombre, v]) => v && nombre !== 'runClock');
   }
 
   // ─────────────────────────────────────────────────────────────────────────

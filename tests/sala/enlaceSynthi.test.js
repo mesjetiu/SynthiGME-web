@@ -266,8 +266,10 @@ describe('Sala: teclas, gates y botones', () => {
   });
 
   it('un mando movido justo antes del botón llega antes que él', () => {
-    const { as: [a, b], entrar, reloj } = sala(2);
+    const { as: [a, b], entrar, reloj, red } = sala(2);
     entrar(0); entrar(1);
+    // Aquí importa en qué orden se mandan, no el desorden de la red
+    red.retardo = [2, 2];
     const orden = [];
     b.pulsados.registrar('boton', { pulsar: () => orden.push(b.osc(1).knobs[0].getValue()) });
     a.osc(1).knobs[0].setValue(0.9);

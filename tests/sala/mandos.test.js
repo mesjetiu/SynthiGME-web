@@ -64,7 +64,7 @@ function synthi() {
     values: Object.fromEntries(Object.entries(sequencerConfig.knobs).map(([k, c]) => [k, c.initial])),
     switches: Object.fromEntries(Object.entries(sequencerConfig.switches).map(([k, c]) => [k, c.initial])),
     setSwitch(k, v) { this.switches[k] = v; },
-    getMemoria: () => ''
+    getMemoria: () => '', bloques: {}, getBloque(i) { return this.bloques[i] ?? ''; }, setBloque(i, v) { this.bloques[i] = v; }
   };
   const canales = [...Array(8)].map(canal);
   const niveles = () => { const knobs = [...Array(8)].map((_, i) => knob(i)); return { knobs, serialize: () => ({ levels: knobs.map(k => k.value) }) }; };
@@ -170,10 +170,15 @@ describe('Sala: los mandos', () => {
     assert.doesNotThrow(() => { ponerEnRuta({}, ['a', 'b'], 1); ponerEnRuta({ modules: {} }, ['a', 'b'], 1); });
   });
 
-  it('lo que se comparte sin guardarse en los patches: la nota que retiene cada teclado', () => {
+  it('lo que se comparte sin guardarse en los patches: la nota que retiene cada teclado, y lo grabado a trozos', () => {
     const app = synthi();
     const sin = [...mandosDe(app)].filter(([, m]) => !m.ruta);
-    assert.deepEqual(sin.map(([k]) => k), ['teclado/upper/retenida', 'teclado/lower/retenida']);
+    assert.deepEqual(sin.map(([k]) => k), ['teclado/upper/retenida', 'teclado/lower/retenida', ...Array.from({ length: 64 }, (_, i) => `secuenciador/memoria/${i}`)]);
+    const [, trozo] = sin.at(-1);
+    assert.equal(trozo.leer(), '');
+    trozo.poner('x');
+    assert.equal(app._sequencerModule.bloques[63], 'x');
+    assert.ok(trozo.vale('') && !trozo.vale('x') && !trozo.vale(null));
     const [, m] = sin[0];
     assert.equal(m.leer(), '60/90');
     const antes = hojas(serializeCurrentState(app).modules);

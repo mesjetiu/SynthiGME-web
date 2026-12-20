@@ -18,6 +18,10 @@
  * Las teclas, los gates y los botones no tienen posición que guardar: van
  * aparte, como gestos, en el momento en que se tocan (core/pulsados.js).
  *
+ * El secuenciador lo lleva el máster de la sala. Cuenta cada paso que da, y los
+ * demás lo siguen: con el reloj al máximo son 500 por segundo, así que el
+ * primero sale al momento y los siguientes, juntos cada MS_TANDA.
+ *
  * @module sala/enlaceSynthi
  * @see /SALA-DISTRIBUIDA.md
  */
@@ -33,6 +37,10 @@ const log = createLogger('Sala');
 
 /** Cada cuánto se mira la interfaz (ms). */
 export const MS_MUESTRA = 33;
+/** Como mucho, cada cuánto se mandan los pasos del secuenciador (ms). */
+export const MS_TANDA = 25;
+/** Pasos en un mensaje: si se han juntado más (la página, atascada), los últimos. */
+const MAX_TANDA = 64;
 /** Entre destellos del mismo mando mientras otro lo gira (ms). */
 const MS_DESTELLO = 400;
 /** Entre avisos de que algo ha cambiado desde fuera (ms). */
@@ -65,6 +73,9 @@ export class EnlaceSynthi {
     this._pulsados = pulsados;
     this._sesion = null;
     this._mandos = mandosDe(app);
+    /** Pasos dados y sin mandar, y cuándo salió la última tanda */
+    this._pasos = [];
+    this._tandaDe = -Infinity;
     /** Aparatos de los que ha llegado algún gesto */
     this._manos = new Set();
     this._visto = this.leer();
@@ -102,6 +113,9 @@ export class EnlaceSynthi {
       this.muestrear();
       this._sesion.gesto(clave, accion, valor);
     });
+    const sec = this._app._sequencerModule;
+    if (sec) sec.onMarcha = (marcha) => this._contarPaso(marcha);
+    this.maestro(sesion.maestro().soy);
   }
 
   detener() {
@@ -111,8 +125,49 @@ export class EnlaceSynthi {
     this._sesion = null;
     this._aplazadas.clear();
     this._dejarDeOir?.();
+    this._olvidarPasos();
+    const sec = this._app._sequencerModule;
+    if (sec) sec.onMarcha = null;
+    sec?.setPapel('solo');
     for (const quien of this._manos) this._pulsados.soltarTodo(quien);
     this._manos.clear();
+  }
+
+  /** El máster es otro. @param {boolean} soy - si lo es este aparato */
+  maestro(soy) {
+    this._olvidarPasos();
+    this._app._sequencerModule?.setPapel(soy ? 'maestro' : 'seguidor');
+  }
+
+  /** Por dónde va el secuenciador del máster. */
+  marcha(datos) { this._app._sequencerModule?.seguir(datos); }
+
+  /** El de aquí ha dado un paso, o ha cambiado de marcha. */
+  _contarPaso(marcha) {
+    if (this._marcha?.paso !== marcha.paso || !this._pasos.length) this._pasos.push(marcha.paso);
+    this._marcha = marcha;
+    const falta = this._tandaDe + MS_TANDA - performance.now();
+    if (falta <= 0) this._mandarPasos();
+    else this._tanda ??= setTimeout(() => this._mandarPasos(), falta);
+  }
+
+  _mandarPasos() {
+    const ahora = performance.now();
+    const pasos = this._pasos.slice(-MAX_TANDA);
+    const { paso, ...queda } = this._marcha;
+    // Uno solo se da al llegar; varios, al ritmo al que se han dado
+    const ms = pasos.length > 1 ? Math.min(Math.round(ahora - this._tandaDe), MS_TANDA * 4) : 0;
+    this._olvidarPasos();
+    this._tandaDe = ahora;
+    // Lo grabado en esos pasos, antes que ellos
+    if (this._app._sequencerModule.graba) this.muestrear();
+    this._sesion.marchar({ pasos, ms, ...queda }, { pasos: [paso], ms: 0, ...queda });
+  }
+
+  _olvidarPasos() {
+    clearTimeout(this._tanda);
+    this._tanda = null;
+    this._pasos = [];
   }
 
   /** Otro aparato pulsa, suelta o toca algo. */

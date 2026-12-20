@@ -224,6 +224,11 @@ await paso('todos los mandos de todos los módulos', async () => {
     };
     const { matrixAudio, matrixControl, ...modulos } = estado.modules;
     ir(modulos);
+    // Lo grabado es un texto: otro que valga, con los 1024 pasos distintos
+    const sec = window._synthApp._sequencerModule, antes = sec.getMemoria();
+    sec._escribir(0, Uint8Array.from({ length: 8192 }, (_, i) => (i % 8 === 7 ? 0 : i % 8 === 6 ? (i >> 3) & 15 : (i * 37) >> 2)));
+    modulos.sequencer.memoria = sec.getMemoria();
+    sec.setMemoria(antes);
     // Cargar un patch espera al audio, que en Firefox sin tarjeta de sonido no arranca nunca
     const { engine } = window._synthApp, dsp = engine.dspEnabled;
     engine.dspEnabled = dsp && engine.audioCtx?.state === 'running';
@@ -243,7 +248,7 @@ await paso('todos los mandos de todos los módulos', async () => {
 await paso('teclas, gates y botones: se oyen y se ven en el otro, y se sueltan', async () => {
   await b.page.evaluate(() => {
     const app = window._synthApp, o = window.__oido = [];
-    const oir = (m, f, n) => { const real = m[f].bind(m); m[f] = (...v) => { o.push([n, ...v].join(' ')); return real(...v); }; };
+    const oir = (m, f, n) => { const real = m[f].bind(m); m[f] = (...v) => { o.push([n, ...v.filter(x => typeof x !== 'object')].join(' ')); return real(...v); }; };
     oir(app._keyboardModules.upper, 'noteOn', 'tecla'); oir(app._keyboardModules.upper, 'noteOff', 'suelta');
     oir(app._panel1EnvelopeShaperModules?.[1] ?? app._envelopeShaperModules[1], 'setGate', 'gate');
     oir(app._sequencerModule, 'pressButton', 'boton');
@@ -270,6 +275,127 @@ await paso('teclas, gates y botones: se oyen y se ven en el otro, y se sueltan',
   await tecla('noteoff'); await hasta(async () => assert.equal(await bajada(), false));
   return `${t.join(', ')} ms`;
 });
+await paso('la nota que retiene el teclado al soltar', async () => {
+  const tecla = (p, type, note) => p.page.evaluate(([type, note]) => document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', { detail: { keyboardId: 'keyboard-upper', type, note, velocity: type === 'noteon' ? 77 : 0 } })), [type, note]);
+  const retenida = (p) => p.page.evaluate(() => window._synthApp._keyboardModules.upper.retenida);
+  await tecla(a, 'noteon', 67); await tecla(b, 'noteon', 64);
+  await Promise.all([tecla(a, 'noteoff', 67), tecla(b, 'noteoff', 64)]);
+  await a.page.waitForTimeout(400);
+  assert.equal(await retenida(a), await retenida(b));
+  assert.match(await retenida(a), /^6[47]\/77$/);
+  return await retenida(a);
+});
+// ── Un solo secuenciador, que lleva el máster ──
+const maestro = (p) => p.page.evaluate(() => {
+  if (!document.querySelector('.sala-dialog')) document.dispatchEvent(new CustomEvent('sala:abrir'));
+  const boton = document.querySelector('.sala-dialog__maestro');
+  return { lista: [...document.querySelectorAll('.sala-dialog__lista li')].filter(li => /máster/.test(li.textContent)).map(li => li.textContent), boton: boton.textContent, puede: !boton.disabled };
+});
+const pulsarMaestro = (p) => p.page.evaluate(() => document.querySelector('.sala-dialog__maestro').click());
+const contar = (p) => p.page.evaluate(() => {
+  const sec = window._synthApp._sequencerModule, oido = window.__pasos = [];
+  const real = sec.onCounterChange;
+  sec.onCounterChange = (paso, texto) => { oido.push(paso); real(paso, texto); };
+  const alReiniciar = sec.onReset;
+  sec.onReset = (paso, texto) => { oido.push(paso); alReiniciar(paso, texto); };
+});
+const iba = (p) => p.page.evaluate(() => window.__pasos.at(-1) ?? 0);
+const boton = (p, b) => p.page.evaluate((b) => document.querySelector(`[data-button-name=${b}]`).click(), b);
+const suena = async (p) => (await p.page.evaluate(() => window._synthApp.engine.audioCtx?.state)) === 'running';
+await contar(a); await contar(b);
+await paso('el máster está a la vista en los dos: el primero', async () => {
+  await hasta(async () => {
+    assert.match((await maestro(a)).lista.join('|'), /^Uno.*este · máster$/);
+    assert.match((await maestro(b)).lista.join('|'), /^Uno.*máster$/);
+  });
+  return (await maestro(b)).boton;
+});
+await paso('con candado el otro no puede; sin él, sí, y vuelve', async () => {
+  await pulsarMaestro(a);
+  const ms = await hasta(async () => assert.equal((await maestro(b)).puede, false));
+  await pulsarMaestro(b);
+  assert.match((await maestro(b)).lista.join('|'), /^Uno.*🔒$/);
+  await pulsarMaestro(a);
+  await hasta(async () => assert.equal((await maestro(b)).puede, true));
+  await pulsarMaestro(b);
+  const cambio = await hasta(async () => assert.match((await maestro(a)).lista.join('|'), /^Dos/));
+  await pulsarMaestro(a);
+  await hasta(async () => assert.match((await maestro(b)).lista.join('|'), /^Uno/));
+  return `candado en ${ms} ms, cambio en ${cambio} ms`;
+});
+/** Pone un pin por lo que une, con el mando que haga falta. */
+const unir = (p, matriz, fila, columna) => p.page.evaluate(([matriz, fila, columna]) => {
+  const app = window._synthApp, { sourceMap, destMap } = matriz === 'largeMatrixAudio' ? app._panel3Routing : app._panel6Routing;
+  const de = (mapa, que) => [...mapa].find(([, v]) => Object.entries(que).every(([k, x]) => v[k] === x))[0];
+  app[matriz].getPinElement(de(sourceMap, fila), de(destMap, columna)).click();
+}, [matriz, fila, columna]);
+const suenaAlguno = [await suena(a), await suena(b)];
+if (!suenaAlguno[0]) console.log('–', 'un solo secuenciador en marcha: sin probar, aquí no arranca el audio del máster');
+else {
+  await paso('lo arranca b, lo lleva a, y b lo sigue', async () => {
+    await boton(a, 'stop'); await boton(a, 'masterReset');
+    await a.page.evaluate(() => {
+      const app = window._synthApp, sec = app._sequencerModule;
+      app._sequencerKnobs.clockRate.setValue(0.6); // unos 17 por segundo
+      if (!sec.switches.runClock) document.querySelector('[data-switch-name=runClock]').click();
+      for (const k of Object.keys(sec.switches)) if (k !== 'runClock' && sec.switches[k]) document.querySelector(`[data-switch-name=${k}]`).click();
+    });
+    await unir(a, 'largeMatrixAudio', { kind: 'sequencer', output: 'clock' }, { kind: 'sequencerControl', controlType: 'clock' });
+    await a.page.waitForTimeout(500);
+    await boton(b, 'runForward');
+    await hasta(async () => assert.ok(await iba(b) > 20, `b va por el ${await iba(b)}`), 6000);
+    const [x, y] = await Promise.all([iba(a), iba(b)]);
+    assert.ok(Math.abs(x - y) <= 2, `${x} y ${y}`);
+    assert.equal(await b.page.evaluate(() => window._synthApp._sequencerModule._papel), 'seguidor');
+    return `van por el ${x} y el ${y}`;
+  });
+  await paso('lo que graba el máster lo tiene el otro', async () => {
+    await a.page.evaluate(() => {
+      const app = window._synthApp;
+      app._sequencerModule.setMemoria('');
+      app._joystickModules.left.setPosition(0.7, 0.7);
+      for (const k of ['rangeX', 'rangeY']) app._joystickKnobs.left[k].knobInstance.setValue(1);
+    });
+    await unir(a, 'largeMatrixControl', { kind: 'joystick', side: 'left', axis: 'y' }, { kind: 'sequencerInput', inputType: 'voltageACE' }).catch(e => { throw new Error('pin: ' + e.message.split('\n')[0]); });
+    await a.page.waitForTimeout(300);
+    await b.page.evaluate(() => document.querySelector('[data-switch-name=abKey1]').click());
+    await a.page.waitForTimeout(2000);
+    await b.page.evaluate(() => document.querySelector('[data-switch-name=abKey1]').click());
+    await hasta(async () => {
+      const [x, y] = await Promise.all([a, b].map(p => p.page.evaluate(() => window._synthApp._sequencerModule.getMemoria())));
+      assert.notEqual(x, '');
+      assert.equal(x, y);
+    });
+    return `${(await a.page.evaluate(() => window._synthApp._sequencerModule._memoria.datos.filter(v => v).length))} bytes grabados`;
+  });
+  await paso('a 500 pasos por segundo', async () => {
+    await boton(a, 'resetSequence');
+    await a.page.evaluate(() => window._synthApp._sequencerKnobs.clockRate.setValue(1));
+    await a.page.waitForTimeout(1000);
+    const [x, y] = await Promise.all([iba(a), iba(b)]);
+    await boton(b, 'stop');
+    await hasta(async () => assert.equal(await iba(a), await iba(b)));
+    assert.ok(x > 200, `va por el ${x}`);
+    assert.ok(Math.abs(x - y) < 80, `${x} y ${y}`);
+    return `van por el ${x} y el ${y}; parados, los dos en el ${await iba(a)}`;
+  });
+  if (suenaAlguno[1]) await paso('b se hace máster en marcha: sigue desde donde iba', async () => {
+    await a.page.evaluate(() => window._synthApp._sequencerKnobs.clockRate.setValue(0.6));
+    await boton(a, 'resetSequence'); await boton(a, 'runForward');
+    await hasta(async () => assert.ok(await iba(a) > 10));
+    const antes = await iba(a);
+    await pulsarMaestro(b);
+    await hasta(async () => assert.ok(await iba(b) > antes + 10 && await iba(a) > antes + 10), 6000);
+    const pasos = await a.page.evaluate((d) => window.__pasos.slice(window.__pasos.lastIndexOf(d)), antes);
+    assert.ok(pasos.every((p, i) => !i || Math.abs(p - pasos[i - 1]) <= 3), pasos.join());
+    assert.equal(await a.page.evaluate(() => window._synthApp._sequencerModule._papel), 'seguidor');
+    await pulsarMaestro(a);
+    await hasta(async () => assert.match((await maestro(b)).lista.join('|'), /^Uno/));
+    return `en el ${antes}, y siguió`;
+  });
+  await boton(a, 'stop');
+  await a.page.waitForTimeout(500);
+}
 await paso('lo que cuesta mirar el Synthi treinta veces por segundo', async () => {
   const m = await a.page.evaluate(() => window.__muestras);
   return `${(m.ms / m.n).toFixed(3)} ms cada vez (${m.n} veces)`;
@@ -289,12 +415,28 @@ if (process.env.CAPTURAS) {
 await paso('al irse b, a se entera', async () => { const t = Date.now(); await b.page.evaluate(() => { document.dispatchEvent(new CustomEvent('sala:abrir')); document.querySelector('.sala-dialog button[type=submit]').click(); }); await a.cuantos(1); return `${Date.now() - t} ms`; });
 await paso('b vuelve y recibe lo que se tocó entretanto', async () => {
   await a.girar(10, 0, 0.9);
+  // Y lo que se haya grabado
+  await a.page.evaluate(() => { const sec = window._synthApp._sequencerModule; sec._escribir(0, new Uint8Array(8192).fill(3, 0, 800)); });
   await b.entrar(`sala de ${azar}`);
   await b.cuantos(2).catch(async (e) => {
     for (const p of [a, b]) console.log('   ', p.nombre, await p.page.evaluate(() => document.querySelector('.quickbar-sala-cuenta').textContent + ' | ' + document.querySelector('.sala-dialog').innerText.replace(/\n+/g, ' | ')));
     throw e;
   });
   await hasta(async () => assert.equal(await b.osc(10, 0), 0.9));
+  const memoria = (p) => p.page.evaluate(() => window._synthApp._sequencerModule.getMemoria());
+  await hasta(async () => { assert.notEqual(await memoria(b), ''); assert.equal(await memoria(b), await memoria(a)); });
+});
+await paso('cae el máster sin despedirse, con el candado echado: lo lleva el otro', async () => {
+  const c = await aparato('Tres', n1);
+  await c.entrar(`sala de ${azar}`); await c.cuantos(3);
+  // Que lo sea el que va a caer
+  await hasta(async () => { if ((await maestro(c)).puede && !/^Tres/.test((await maestro(c)).lista.join())) await pulsarMaestro(c); assert.match((await maestro(a)).lista.join('|'), /^Tres/); });
+  await pulsarMaestro(c);
+  await hasta(async () => assert.match((await maestro(a)).lista.join('|'), /🔒$/));
+  const t = Date.now();
+  await c.ctx.close();
+  await hasta(async () => { for (const p of [a, b]) assert.match((await maestro(p)).lista.join('|'), /^Uno[^🔒]*$/u); }, 30000);
+  return `${Date.now() - t} ms`;
 });
 await paso('cerrar la página sin despedirse', async () => { const t = Date.now(); await b.ctx.close(); await a.cuantos(1, 30000); return `${Date.now() - t} ms`; });
 await paso(cual === 'publico' ? 'con quién se ha contactado' : 'solo se ha contactado con el relé propio', () => {

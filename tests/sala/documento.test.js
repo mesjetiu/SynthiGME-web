@@ -57,7 +57,7 @@ describe('Documento de la sala', () => {
 
   it('no se traga entradas mal formadas, ni un contador disparatado', () => {
     const malas = [null, 'x', [], ['x'], ['', 1, 1, 'a'], ['x', NaN, 1, 'a'], ['x', {}, 1, 'a'], ['x', 1, -1, 'a'],
-      ['x', 1, 1.5, 'a'], ['x', 1, 2 ** 52, 'a'], ['x', 1, 1, ''], ['x', 1, 1, 7], ['x'.repeat(65), 1, 1, 'a'], ['x', 'y'.repeat(65), 1, 'a']];
+      ['x', 1, 1.5, 'a'], ['x', 1, 2 ** 52, 'a'], ['x', 1, 1, ''], ['x', 1, 1, 7], ['x'.repeat(65), 1, 1, 'a'], ['x', 'y'.repeat(161), 1, 'a'], ['x', 1, 1, 'a'.repeat(65)]];
     for (const m of malas) assert.equal(entradaValida(m), false, JSON.stringify(m));
     const d = new Documento('d');
     assert.deepEqual(d.integrar(malas), []);

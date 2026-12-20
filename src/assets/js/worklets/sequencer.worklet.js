@@ -100,6 +100,11 @@ const SALIDA_MEMORIA = 0;   // del paso en que está el contador
 const SALIDA_CERO = 1;      // Master Reset las ha puesto a cero
 const SALIDA_TEST = 2;      // Test O/P: todas al máximo
 
+// ─── Qué enseña el visor ──────────────────────────────────────────────────
+const VISTA_PASO = 0;
+const VISTA_DESBORDE = 1;   // «ofof»
+const VISTA_TEST = 2;       // «CAll»
+
 /** Número máximo de eventos (posiciones 0-1023) */
 const MAX_EVENTS = 1024;
 /** Los bloques en que la reparte core/memoriaSecuenciador.js */
@@ -150,6 +155,19 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._transportState = STATE_STOPPED;
     this._counter = 0;
     this._overflow = false;
+
+    this._vista = VISTA_PASO;
+
+    // ─── En una sala, un solo secuenciador (SALA-DISTRIBUIDA.md) ───────
+    // 'solo'      el de siempre
+    // 'maestro'   igual, y cuenta cada paso al hilo principal
+    // 'seguidor'  sin reloj, entradas ni grabación: da los pasos que le dicen
+    this._papel = 'solo';
+    this._contada = '';        // la última marcha contada
+    this._cola = [];           // pasos por dar
+    this._cadaPaso = 0;        // samples entre uno y otro
+    this._hastaPaso = 0;
+    this._salidaFinal = SALIDA_MEMORIA;  // de dónde salen las salidas tras el último
 
     // ─── Detección de flancos para entradas externas de transporte ─────
     // Schmitt trigger independiente por cada entrada (Reset, Forward, Reverse, Stop)
@@ -221,10 +239,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     // ─── Dormancy: silencio pero el clock sigue corriendo ─────────────
     if (this._dormant) {
-      for (let i = 0; i < blockSize; i++) {
-        this._advanceClock(i, inputs);
-        this._checkExternalTransport(i, inputs);
-      }
+      for (let i = 0; i < blockSize; i++) this._avanzar(i, inputs);
       // Silenciar todas las salidas
       for (let ch = 0; ch < TOTAL_CHANNELS; ch++) {
         output[ch].fill(0);
@@ -248,11 +263,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
     }
 
     for (let i = 0; i < blockSize; i++) {
-      // Avanzar clock (interno + externo)
-      this._advanceClock(i, inputs);
-
-      // Detectar entradas externas de transporte (inputs 1-4)
-      this._checkExternalTransport(i, inputs);
+      this._avanzar(i, inputs);
 
       // Clock pulse output
       if (this._clockPulseRemaining > 0) {
@@ -269,6 +280,17 @@ class SequencerProcessor extends AudioWorkletProcessor {
     }
 
     return true;
+  }
+
+  /** Un sample: el reloj y las entradas de transporte, o la cola de quien sigue a otro. */
+  _avanzar(i, inputs) {
+    if (this._papel === 'seguidor') {
+      this._avanzarCola();
+      return;
+    }
+    // Reloj (interno + externo) y entradas externas de transporte (inputs 1-4)
+    this._advanceClock(i, inputs);
+    this._checkExternalTransport(i, inputs);
   }
 
   /**
@@ -347,6 +369,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
         break;
       // STOPPED y TEST_MODE: no avanza
     }
+    this._contarMarcha();
   }
 
   /**
@@ -360,12 +383,14 @@ class SequencerProcessor extends AudioWorkletProcessor {
   _stepCounter(direction) {
     if (direction > 0) {
       if (this._overflow) {
+        this._vista = VISTA_DESBORDE;
         this.port.postMessage({ type: 'overflow', value: true });
         return false;
       }
       if (this._counter >= MAX_EVENTS - 1) {
         // Counter ya está en 1023, siguiente step → overflow
         this._overflow = true;
+        this._vista = VISTA_DESBORDE;
         this.port.postMessage({ type: 'overflow', value: true });
         return false;
       }
@@ -378,6 +403,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
       }
     }
 
+    this._vista = VISTA_PASO;
     this.port.postMessage({
       type: 'counter',
       value: this._counter,
@@ -447,6 +473,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
         this._transportState = STATE_STOPPED;
         break;
     }
+    this._contarMarcha();
   }
 
   /**
@@ -457,6 +484,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._counter = 0;
     this._overflow = false;
     this._updateOutputsFromEvent(0);
+    this._vista = VISTA_PASO;
     this.port.postMessage({ type: 'reset', value: 0, text: '0000' });
   }
 
@@ -468,9 +496,102 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._counter = 0;
     this._overflow = false;
     this._transportState = STATE_STOPPED;
+    this._ponerACero();
+    this._vista = VISTA_PASO;
+    this.port.postMessage({ type: 'reset', value: 0, text: '0000' });
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // UN SOLO SECUENCIADOR PARA VARIOS APARATOS
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Cuenta por dónde va, si ha cambiado algo. Lo grabado en este paso ya se ha
+   * mandado antes: quien lo siga lo tendrá al llegar a él.
+   * @private
+   */
+  _contarMarcha() {
+    if (this._papel !== 'maestro') return;
+    const marcha = { paso: this._counter, transporte: this._transportState, desborde: this._overflow, salida: this._salida, vista: this._vista };
+    const foto = Object.values(marcha).join();
+    if (foto === this._contada) return;
+    this._contada = foto;
+    this.port.postMessage({ type: 'marcha', ...marcha });
+  }
+
+  /**
+   * Cambia de papel. Quien deja de seguir continúa desde el último paso que le
+   * dijeron: su reloj espera un periodo entero, y una entrada que ya estuviera
+   * alta no cuenta como un flanco.
+   * @param {{ papel: string, marcha?: Object }} data - con marcha, se coloca ahí antes
+   * @private
+   */
+  _ponerPapel({ papel, marcha }) {
+    if (marcha) {
+      this._ponerEstado(marcha);
+      this._colocar(marcha.paso, marcha.salida);
+    }
+    if (this._papel === 'seguidor' && papel !== 'seguidor') {
+      if (this._cola.length) this._colocar(this._cola.at(-1), this._salidaFinal);
+      this._clockSamplesUntilNext = this._clockIntervalLength = this._calculateClockInterval();
+      this._extClockArmed = false;
+      this._extTransportArmed.fill(false);
+    }
+    this._cola.length = 0;
+    this._hastaPaso = 0;
+    this._clockPulseRemaining = 0;
+    this._papel = papel;
+    this._contada = '';
+    this._contarMarcha();
+  }
+
+  _ponerEstado({ transporte, desborde, vista }) {
+    this._transportState = transporte;
+    this._overflow = desborde;
+    this._vista = vista;
+  }
+
+  /**
+   * Los pasos que ha dado el que lleva el secuenciador, repartidos en el tiempo
+   * que le han costado. Si aún quedaban de los de antes, se dan todos en ese
+   * mismo tiempo: no se acumula retraso.
+   * @param {{ pasos: number[], ms: number }} data - y cómo queda tras el último
+   * @private
+   */
+  _seguir(data) {
+    this._ponerEstado(data);
+    this._salidaFinal = data.salida;
+    this._cola.push(...data.pasos);
+    this._cadaPaso = Math.round(data.ms / 1000 * sampleRate / this._cola.length);
+    this._hastaPaso = Math.min(this._hastaPaso, this._cadaPaso);
+  }
+
+  _avanzarCola() {
+    if (this._hastaPaso > 0) {
+      this._hastaPaso--;
+      return;
+    }
+    if (!this._cola.length) return;
+    const paso = this._cola.shift();
+    // Aquí no corre el reloj: en su salida (fila 88) hay un pulso por paso
+    if (paso !== this._counter && this._runClock) {
+      this._clockPulseRemaining = this._cadaPaso ? Math.min(this._clockPulseSamples, Math.ceil(this._cadaPaso / 2)) : this._clockPulseSamples;
+    }
+    this._colocar(paso, this._cola.length ? SALIDA_MEMORIA : this._salidaFinal);
+    this._hastaPaso = this._cadaPaso;
+  }
+
+  /** Pone el contador en un paso, y las salidas como toque. */
+  _colocar(paso, salida) {
+    this._counter = paso;
+    if (salida === SALIDA_TEST) this._setTestOutputs();
+    else this._updateOutputsFromEvent(paso);
+    if (salida === SALIDA_CERO) this._ponerACero();
+  }
+
+  _ponerACero() {
     this._currentOutputs.fill(0);
     this._salida = SALIDA_CERO;
-    this.port.postMessage({ type: 'reset', value: 0, text: '0000' });
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -711,6 +832,14 @@ class SequencerProcessor extends AudioWorkletProcessor {
         this._handleButton(data.value);
         break;
 
+      case 'setPapel':
+        this._ponerPapel(data);
+        break;
+
+      case 'seguir':
+        this._seguir(data);
+        break;
+
       case 'setSwitch':
         if (data.switch in this._recordSwitches) {
           this._recordSwitches[data.switch] = !!data.value;
@@ -760,6 +889,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
     }
     // Re-calcular outputs con nuevos knob values
     this._updateOutputsFromEvent(this._counter);
+    this._contarMarcha();
   }
 
   /**
@@ -806,9 +936,11 @@ class SequencerProcessor extends AudioWorkletProcessor {
       case 'testOP':
         this._transportState = STATE_TEST_MODE;
         this._setTestOutputs();
+        this._vista = VISTA_TEST;
         this.port.postMessage({ type: 'testMode', value: true });
         break;
     }
+    this._contarMarcha();
   }
 }
 

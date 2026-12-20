@@ -5898,6 +5898,21 @@ body.render-performance .panel-inline-bg {
   color: #ffb74d;
 }
 
+.sala-dialog__es-maestro small {
+  color: #8fd18f;
+}
+
+.sala-dialog__maestro {
+  display: block;
+  width: 100%;
+  margin: 0 0 14px;
+}
+
+.sala-dialog__maestro:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .sala-dialog__nota {
   color: #999;
   font-size: 0.8rem;

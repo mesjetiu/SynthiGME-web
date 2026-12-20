@@ -6008,13 +6008,85 @@ sala.device.otherVersion:
   cs: jiná verze
 
 sala.scope:
-  en: "Everything you play is shared: controls, pins, keys and buttons. Mute and the panel you are looking at stay on each device, and the sequencer records and runs separately on each one."
-  es: "Se comparte todo lo que se toca: mandos, pines, teclas y botones. El silencio y el panel que miras son de cada aparato, y el secuenciador graba y avanza en cada uno por su cuenta."
-  fr: "Tout ce que vous jouez est partagé : commandes, broches, touches et boutons. Le silence et le panneau affiché restent propres à chaque appareil, et le séquenceur enregistre et avance séparément sur chacun."
-  de: "Alles, was gespielt wird, wird geteilt: Regler, Stifte, Tasten und Knöpfe. Stummschaltung und angezeigtes Panel bleiben auf jedem Gerät eigen, und der Sequenzer nimmt auf jedem Gerät für sich auf und läuft für sich."
-  it: "Si condivide tutto ciò che si suona: comandi, pin, tasti e pulsanti. Il silenzio e il pannello che guardi restano di ogni dispositivo, e il sequencer registra e avanza su ognuno per conto suo."
-  pt: "Partilha-se tudo o que se toca: comandos, pinos, teclas e botões. O silêncio e o painel que vê são de cada dispositivo, e o sequenciador grava e avança em cada um por sua conta."
-  cs: "Sdílí se vše, na co hrajete: ovladače, kolíky, klávesy i tlačítka. Ztlumení a zobrazený panel má každé zařízení své a sekvencer nahrává a běží na každém zvlášť."
+  en: "Everything you play is shared: controls, pins, keys and buttons, and what the sequencer records. Mute and the panel you are looking at stay on each device."
+  es: "Se comparte todo lo que se toca: mandos, pines, teclas y botones, y lo que graba el secuenciador. El silencio y el panel que miras son de cada aparato."
+  fr: "Tout ce que vous jouez est partagé : commandes, broches, touches et boutons, ainsi que ce que le séquenceur enregistre. Le silence et le panneau affiché restent propres à chaque appareil."
+  de: "Alles, was gespielt wird, wird geteilt: Regler, Stifte, Tasten und Knöpfe, und was der Sequenzer aufnimmt. Stummschaltung und angezeigtes Panel bleiben auf jedem Gerät eigen."
+  it: "Si condivide tutto ciò che si suona: comandi, pin, tasti e pulsanti, e ciò che il sequencer registra. Il silenzio e il pannello che guardi restano di ogni dispositivo."
+  pt: "Partilha-se tudo o que se toca: comandos, pinos, teclas e botões, e o que o sequenciador grava. O silêncio e o painel que vê são de cada dispositivo."
+  cs: "Sdílí se vše, na co hrajete: ovladače, kolíky, klávesy i tlačítka, a také to, co nahraje sekvencer. Ztlumení a zobrazený panel má každé zařízení své."
+
+sala.master:
+  en: master
+  es: máster
+  fr: maître
+  de: Master
+  it: master
+  pt: mestre
+  cs: hlavní
+
+sala.master.explain:
+  en: "The master runs the sequencer for everyone."
+  es: "El máster lleva el secuenciador de todos."
+  fr: "Le maître fait tourner le séquenceur pour tous."
+  de: "Der Master führt den Sequenzer für alle."
+  it: "Il master porta avanti il sequencer per tutti."
+  pt: "O mestre conduz o sequenciador de todos."
+  cs: "Hlavní zařízení řídí sekvencer za všechny."
+
+sala.master.take:
+  en: Make this device the master
+  es: Que este aparato sea el máster
+  fr: Faire de cet appareil le maître
+  de: Dieses Gerät zum Master machen
+  it: Rendi master questo dispositivo
+  pt: Tornar este dispositivo o mestre
+  cs: Udělat z tohoto zařízení hlavní
+
+sala.master.lock:
+  en: Lock it here
+  es: Echar el candado
+  fr: Verrouiller ici
+  de: Hier sperren
+  it: Blocca qui
+  pt: Bloquear aqui
+  cs: Zamknout zde
+
+sala.master.unlock:
+  en: Unlock
+  es: Quitar el candado
+  fr: Déverrouiller
+  de: Entsperren
+  it: Sblocca
+  pt: Desbloquear
+  cs: Odemknout
+
+sala.master.locked:
+  en: "It is locked: only the master can release it."
+  es: "Tiene echado el candado: solo lo quita él."
+  fr: "Il est verrouillé : lui seul peut le libérer."
+  de: "Er ist gesperrt: Nur der Master kann ihn freigeben."
+  it: "È bloccato: può sbloccarlo solo lui."
+  pt: "Está bloqueado: só ele o pode libertar."
+  cs: "Je zamčené: odemknout ho může jen ono samo."
+
+sala.master.lockedHere:
+  en: "Locked: nobody else can take over until you unlock it."
+  es: "Con el candado echado, nadie más puede serlo hasta que lo quites."
+  fr: "Verrouillé : personne d'autre ne peut prendre sa place tant que vous ne déverrouillez pas."
+  de: "Gesperrt: Niemand sonst kann übernehmen, bis du entsperrst."
+  it: "Bloccato: nessun altro può prendere il suo posto finché non sblocchi."
+  pt: "Bloqueado: mais ninguém pode assumir até que o desbloqueie."
+  cs: "Zamčeno: nikdo jiný ho nemůže převzít, dokud ho neodemknete."
+
+sala.master.far:
+  en: "It is a device this one has no direct connection with."
+  es: "Es un aparato con el que este no tiene conexión directa."
+  fr: "C'est un appareil avec lequel celui-ci n'a pas de connexion directe."
+  de: "Es ist ein Gerät, mit dem dieses keine direkte Verbindung hat."
+  it: "È un dispositivo con cui questo non ha una connessione diretta."
+  pt: "É um dispositivo com o qual este não tem ligação direta."
+  cs: "Je to zařízení, se kterým toto nemá přímé spojení."
 
 sala.join:
   en: Join

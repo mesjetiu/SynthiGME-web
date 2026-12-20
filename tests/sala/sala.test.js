@@ -105,6 +105,31 @@ describe('Entrar en una sala', () => {
     assert.equal(sala.aviso, 'version');
   });
 
+  it('el máster: de entrada este; si hay otro, se puede coger, y se avisa a la pantalla', async () => {
+    let audio = 0, avisos = 0;
+    const s = new Sala({ ...APP, ensureAudio: async () => { audio++; throw new Error('no arranca'); } }, { cargar: async () => t });
+    assert.equal(s.maestro(), null);
+    assert.equal(s.tomarMaestro(), false);
+    s.alCambiar(() => avisos++);
+    await s.entrar('x');
+    assert.equal(audio, 1, 'entrar es un toque: ya puede arrancar el audio');
+    assert.deepEqual([s.maestro().soy, s.maestro().candado], [true, false]);
+    avisos = 0;
+    s.ponerCandado(true);
+    assert.equal(s.maestro().candado, true);
+    assert.ok(avisos > 0);
+    t.alLlegar('c');
+    t.alMensaje({ ...hola(), raiz: { peso: 9e9, id: 'zz' } }, 'c');
+    t.alMensaje({ t: 'estado', raiz: { peso: 9e9, id: 'zz' }, edad: 1, e: [['sala/maestro', 'zz', 1, 'zz']], q: null }, 'c');
+    assert.equal(s.maestro().soy, false);
+    assert.equal(s.aparatos()[0].maestro, true);
+    assert.equal(s.tomarMaestro(), true);
+    assert.equal(s.maestro().soy, true);
+    assert.equal(audio, 2);
+    await s.salir();
+    assert.equal(s.maestro(), null);
+  });
+
   it('si no se puede cargar, queda fuera y lo dice', async () => {
     const s = new Sala(APP, { cargar: async () => { throw new Error('sin red'); } });
     assert.equal(await s.entrar('x'), false);

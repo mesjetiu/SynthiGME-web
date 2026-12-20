@@ -32,13 +32,22 @@ export function secuenciador({ audio = true } = {}) {
   const sec = new SequencerModule({ audioCtx: audio ? createMockAudioContext() : null }, 'sequencer');
   const entradas = [Array.from({ length: 8 }, () => new Float32Array(128))];
   const salidas = [Array.from({ length: 13 }, () => new Float32Array(128))];
+  let alto = false;
   const s = {
     sec,
+    /** El pin de la fila 88 a la columna 51: el reloj interno lo hace avanzar */
+    cable: false,
+    /** Pulsos que han salido por la fila 88 */
+    pulsos: 0,
     arrancar() { sec.engine.audioCtx ??= createMockAudioContext(); sec.start(); },
     /** Tensión constante en una entrada. */
     poner(entrada, voltios) { entradas[0][entrada].fill(voltios); },
     bloques(n = 1) {
-      for (let i = 0; i < n; i++) sec.workletNode?.procesador.process(entradas.flatMap(e => e.map(c => [c])), salidas);
+      for (let i = 0; i < n; i++) {
+        if (s.cable) entradas[0][ENTRADA.reloj].set(salidas[0][12]);
+        sec.workletNode?.procesador.process(entradas.flatMap(e => e.map(c => [c])), salidas);
+        for (const v of salidas[0][12]) { if (v > 1 && !alto) s.pulsos++; alto = v > 1; }
+      }
       return s;
     },
     /** Un pulso en el reloj externo: un paso. */

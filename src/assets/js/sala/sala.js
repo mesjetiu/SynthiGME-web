@@ -73,6 +73,23 @@ export class Sala {
 
   aparatos() { return this._sesion?.aparatos() ?? []; }
 
+  /** Quién lleva el secuenciador. @returns {{ soy: boolean, candado: boolean }|null} */
+  maestro() { return this._sesion?.maestro() ?? null; }
+
+  /** Pasar a llevarlo. @returns {boolean} false si otro tiene echado el candado */
+  tomarMaestro() {
+    const tomado = this._sesion?.tomarMaestro() ?? false;
+    // Es un toque: puede arrancar el audio, que es donde corre el secuenciador
+    if (tomado) this._arrancarAudio();
+    return tomado;
+  }
+
+  ponerCandado(candado) { this._sesion?.ponerCandado(candado); }
+
+  _arrancarAudio() {
+    Promise.resolve(this._app.ensureAudio?.()).catch(e => log.warn('No arranca el audio:', e));
+  }
+
   async entrar(nombre, aparato = '') {
     const sala = normalizarSala(nombre);
     if (!sala || this.estado !== 'fuera') return false;
@@ -84,6 +101,8 @@ export class Sala {
     this.aviso = null;
     this._directaFallida = false;
     this._avisar();
+    // Aún dentro del toque que pide entrar: puede acabar llevando el secuenciador
+    this._arrancarAudio();
     const intento = this._intento = {};
     try {
       // Salir y volver a entrar enseguida: primero hay que haber salido del todo
@@ -98,6 +117,8 @@ export class Sala {
         alCambiar: (claves) => enlace.aplicar(claves),
         alSustituir: () => enlace.sustituir(),
         alGesto: (...g) => enlace.gesto(...g),
+        alMaestro: (soy) => enlace.maestro(soy),
+        alMarcha: (datos) => enlace.marcha(datos),
         alPresencia: () => this._revisar(),
         alError: ({ codigo }) => {
           if (codigo === 'directa') this._directaFallida = true;
@@ -156,7 +177,7 @@ export class Sala {
     else if (this._directaFallida) aviso = 'directa';
     else if (ahora - this._conSenal > MS_SIN_SENAL) aviso = 'senal';
     else if (ahora - this._desde > MS_SIN_NADIE) aviso = 'nadie';
-    const foto = JSON.stringify([aviso, otros]);
+    const foto = JSON.stringify([aviso, otros, this.maestro()]);
     if (foto === this._foto) return;
     this._foto = foto;
     this.aviso = aviso;
@@ -164,7 +185,7 @@ export class Sala {
   }
 
   _avisar() {
-    this._foto = JSON.stringify([this.aviso, this.aparatos()]);
+    this._foto = JSON.stringify([this.aviso, this.aparatos(), this.maestro()]);
     for (const fn of this._oyentes) fn();
   }
 }

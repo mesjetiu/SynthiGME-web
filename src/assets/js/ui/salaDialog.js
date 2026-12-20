@@ -86,6 +86,14 @@ export class SalaDialog {
     this._estado = crear('p', 'sala-dialog__texto sala-dialog__estado', this._dentro);
     this._estado.setAttribute('role', 'status');
     this._lista = crear('ul', 'sala-dialog__lista', this._dentro);
+    this._explicaMaestro = crear('p', 'sala-dialog__texto sala-dialog__nota', this._dentro);
+    this._btnMaestro = crear('button', 'input-dialog__btn input-dialog__btn--cancel sala-dialog__maestro', this._dentro);
+    this._btnMaestro.type = 'button';
+    this._btnMaestro.addEventListener('click', () => {
+      const maestro = this._sala.maestro();
+      if (maestro?.soy) this._sala.ponerCandado(!maestro.candado);
+      else this._sala.tomarMaestro();
+    });
     this._alcance = crear('p', 'sala-dialog__texto sala-dialog__nota', this._dentro);
 
     this._aviso = crear('p', 'sala-dialog__texto sala-dialog__aviso', this._modal);
@@ -125,16 +133,26 @@ export class SalaDialog {
     else this._estado.textContent = t('sala.status.connected');
 
     this._lista.replaceChildren();
-    if (estado === 'dentro') {
+    const maestro = estado === 'dentro' ? this._sala.maestro() : null;
+    this._btnMaestro.hidden = this._explicaMaestro.hidden = !maestro;
+    if (maestro) {
+      const { soy, candado } = maestro;
+      const aLaVista = soy || otros.some(o => o.maestro);
+      this._btnMaestro.textContent = t(soy ? (candado ? 'sala.master.unlock' : 'sala.master.lock') : 'sala.master.take');
+      this._btnMaestro.disabled = !soy && candado;
+      this._explicaMaestro.textContent = [t('sala.master.explain'), candado && t(soy ? 'sala.master.lockedHere' : 'sala.master.locked'),
+        !aLaVista && t('sala.master.far')].filter(Boolean).join(' ');
+      const rotulo = t('sala.master') + (candado ? ' 🔒' : '');
       const fila = (texto, nota, clase) => {
         const li = crear('li', clase, this._lista);
         crear('span', '', li).textContent = texto;
         if (nota) crear('small', '', li).textContent = nota;
       };
-      fila(aparato || t('sala.device.unnamed'), t('sala.device.this'));
+      fila(aparato || t('sala.device.unnamed'), [t('sala.device.this'), soy && rotulo].filter(Boolean).join(' · '), soy ? 'sala-dialog__es-maestro' : '');
       for (const o of otros) {
-        const nota = o.otraVersion ? t('sala.device.otherVersion') : o.callado ? t('sala.device.silent') : '';
-        fila(o.nombre || t('sala.device.unnamed'), nota, nota ? 'sala-dialog__mal' : '');
+        const mal = o.otraVersion ? t('sala.device.otherVersion') : o.callado ? t('sala.device.silent') : '';
+        fila(o.nombre || t('sala.device.unnamed'), [mal, o.maestro && rotulo].filter(Boolean).join(' · '),
+          mal ? 'sala-dialog__mal' : o.maestro ? 'sala-dialog__es-maestro' : '');
       }
     }
     this._aviso.textContent = aviso ? t(`sala.warn.${aviso}`) : '';

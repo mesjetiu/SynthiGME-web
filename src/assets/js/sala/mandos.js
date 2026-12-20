@@ -1,7 +1,7 @@
 /**
  * Los mandos del Synthi que comparte la sala: todo lo que se guarda en un patch
- * menos los pines, y la nota que retiene cada teclado, que no se guarda. Cada uno, con su clave, cómo se lee, cómo se pone y en qué
- * sitio del patch va.
+ * menos los pines, y la nota que retiene cada teclado, que no se guarda. Cada
+ * uno, con su clave, cómo se lee, cómo se pone y en qué sitio del patch va.
  *
  *   osc/<1-12>/<mando|range>      ruido/<1-2>/<mando>     azar/<mando>
  *   env/<1-3>/<mando>             lp|hp/<1-4>/<mando>     anillo/<1-3>/level
@@ -11,10 +11,12 @@
  *   voltimetro/<1-8>              slew/<1-3>/rate         seguidor/<1-2>/level
  *   teclado/<upper|lower>/<mando> teclado/<upper|lower>/retenida
  *   secuenciador/<mando>          secuenciador/palanca/<nombre>
+ *   secuenciador/memoria/<0-63>   lo grabado, de 16 en 16 pasos
  *   joystick/<left|right>/<x|y|rangeX|rangeY>
  *   salida/<1-8>/<level|filter|pan|power>
  *
- * El valor que viaja es el que guarda el patch. Las claves no se cambian: son
+ * El valor que viaja es el que guarda el patch, salvo lo grabado: ahí va entero en
+ * un texto, y aquí a trozos, para que grabar un paso no mande los 1024. Las claves no se cambian: son
  * el idioma común de aparatos que pueden tener versiones distintas.
  *
  * @module sala/mandos
@@ -22,6 +24,7 @@
  */
 
 import { retenidaValida } from '../modules/keyboard.js';
+import { bloqueValido, BLOQUES } from '../core/memoriaSecuenciador.js';
 import { keyboardConfig, pitchToVoltageConverterConfig, sequencerConfig, joystickConfig, outputChannelConfig } from '../configs/index.js';
 
 /** Mandos del oscilador, en el orden de SGME_Oscillator.knobs. */
@@ -147,6 +150,9 @@ function* todos(app) {
     for (const [k, ui] of Object.entries(app._sequencerSwitchUIs ?? {})) {
       yield [`secuenciador/palanca/${k}`, palanca(() => sec.switches[k], (v) => { sec.setSwitch(k, v); ui.setState(v); },
         boleano, ['sequencer', 'switches', k], () => ui.el ?? null)];
+    }
+    for (let i = 0; i < BLOQUES; i++) {
+      yield [`secuenciador/memoria/${i}`, palanca(() => sec.getBloque(i), (v) => sec.setBloque(i, v), bloqueValido, null)];
     }
   }
   for (const [lado, modulo] of Object.entries(app._joystickModules ?? {})) {

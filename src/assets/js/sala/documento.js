@@ -18,7 +18,9 @@
 /** Tope del contador: muy por encima de lo que se puede tocar, y lejos de perder enteros. */
 const MAX_RELOJ = 2 ** 50;
 const MAX_CLAVE = 64;
-const MAX_TEXTO = 64;
+const MAX_ID = 64;
+/** Un trozo de la memoria del secuenciador son 152 letras (core/memoriaSecuenciador.js). */
+const MAX_TEXTO = 160;
 const MAX_CLAVES = 20000;
 
 /** @returns {number} > 0 si la versión (n1, id1) gana a (n2, id2) */
@@ -32,7 +34,7 @@ const valorValido = (v) => v === null || typeof v === 'boolean'
   || (typeof v === 'string' && v.length <= MAX_TEXTO);
 
 const versionValida = (n, id) => Number.isSafeInteger(n) && n >= 0 && n <= MAX_RELOJ
-  && typeof id === 'string' && id.length > 0 && id.length <= MAX_TEXTO;
+  && typeof id === 'string' && id.length > 0 && id.length <= MAX_ID;
 
 /** ¿Es una entrada [clave, valor, n, id] bien formada? Lo que llega de fuera no se da por bueno. */
 export function entradaValida(e) {

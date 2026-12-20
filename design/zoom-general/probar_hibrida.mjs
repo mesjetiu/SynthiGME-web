@@ -200,7 +200,11 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
     await page.evaluate(() => window.addEventListener('touchstart', () => { window.__toque = performance.now(); }, { capture: true, once: true }));
     const vacio = { x: 380, y: 8 };
     const otro = await gesto(cdp, pellizco(380, 130, 200), pellizco(380, 130, 260), { pasos: 20, mirar: () => estado(page) });
-    ok(otro.v.moviendo && otro.vivos.join() === 'panel-3', `gesto en el acto: su panel sigue vivo (${otro.vivos.join(' ') || 'ninguno'})`);
+    // Con la máquina cargada, entre soltar y tocar pasan más de TROZO_MS y el trozo ya está rehecho:
+    // entonces lo que toca es que se esconda, como los demás
+    const alDia = otro.v.alDia === 7;
+    ok(otro.v.moviendo && otro.vivos.join() === (alDia ? '' : 'panel-3'),
+      `gesto en el acto: su panel ${alDia ? 'se esconde, con la textura ya rehecha' : 'sigue vivo'} (${otro.vivos.join(' ') || 'ninguno'})`);
     void vacio;
     g = await gordo(page, await page.evaluate(() => window.__toque));
     await dedos(cdp, 'touchEnd', []);

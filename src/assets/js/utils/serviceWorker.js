@@ -46,6 +46,17 @@ function notifyUpdateAvailable() {
 }
 
 /**
+ * Lo que la página cargó antes de que hubiera service worker no pasó por él: se le
+ * pasa la lista para que lo guarde, y la aplicación abra sin red tras una sola visita.
+ */
+function guardarLoYaCargado() {
+  const urls = performance.getEntriesByType('resource')
+    .map(r => r.name)
+    .filter(u => u.startsWith(new URL('./', window.location.href).href));
+  navigator.serviceWorker.controller?.postMessage({ type: 'GUARDAR', urls });
+}
+
+/**
  * Registra el Service Worker y gestiona actualizaciones.
  * No se registra en entorno Electron (no necesita PWA).
  */
@@ -58,14 +69,25 @@ export function registerServiceWorker() {
   
   if (!('serviceWorker' in navigator)) return;
 
+  // En la primera visita no hay ninguno, y el recién instalado toma la página
+  // (clients.claim): ni es una actualización ni hay que recargar a quien acaba de llegar
+  let habiaControlador = !!navigator.serviceWorker.controller;
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaControlador) {
+      habiaControlador = true;
+      guardarLoYaCargado();
+      // Y otra vez al rato: lo que estaba a medio bajar no sale aún en la lista
+      setTimeout(guardarLoYaCargado, 5000);
+      return;
+    }
     if (refreshing) return;
     refreshing = true;
     window.location.reload();
   });
 
   const promptUserToRefresh = async (worker) => {
-    if (!worker || !navigator.serviceWorker.controller) return;
+    if (!worker || !habiaControlador) return;
     waitingWorker = worker;
     notifyUpdateAvailable();
     

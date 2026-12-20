@@ -100,7 +100,10 @@ async function buildServiceWorker(version) {
   const swSrc = path.join(srcDir, 'sw.js');
   try {
     const swContent = await fs.readFile(swSrc, 'utf8');
-    const replaced = swContent.replace(/__BUILD_VERSION__/g, version);
+    const worklets = (await fs.readdir(path.join(srcDir, 'assets/js/worklets')))
+      .filter(f => f.endsWith('.js')).sort().map(f => `'./assets/js/worklets/${f}'`);
+    const replaced = swContent.replace(/__BUILD_VERSION__/g, version)
+      .replace('/* __WORKLETS__ */', worklets.join(', '));
     const swDest = path.join(outDir, 'sw.js');
     await ensureDir(path.dirname(swDest));
     await fs.writeFile(swDest, replaced, 'utf8');
@@ -220,7 +223,7 @@ async function run() {
   await copyWorkers();
 
   // Copiar scripts standalone (no bundleados por esbuild)
-  const standaloneScripts = ['assets/js/fullscreenButton.js'];
+  const standaloneScripts = ['assets/js/arranque.js', 'assets/js/fullscreenButton.js'];
   for (const rel of standaloneScripts) {
     const src = path.join(srcDir, rel);
     const dest = path.join(outDir, rel);

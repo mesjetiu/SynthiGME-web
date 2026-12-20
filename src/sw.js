@@ -1,5 +1,17 @@
 const CACHE_VERSION = '__BUILD_VERSION__';
-const CACHE_NAME = `synthigme-cache-v${CACHE_VERSION}`;
+const PREFIJO_CACHE = 'synthigme-cache-';
+const CACHE_NAME = `${PREFIJO_CACHE}v${CACHE_VERSION}`;
+// Los módulos de audio: los pone el build (scripts/build.mjs) leyendo la carpeta
+const WORKLETS = [/* __WORKLETS__ */];
+// Sin esto no hay Synthi: si algo no llega, la instalación falla entera y sigue la versión
+// anterior (o la red), en vez de quedarse una versión a medias. El navegador lo reintenta
+const ESENCIALES = [
+  './index.html',
+  './assets/css/main.css',
+  './assets/js/arranque.js',
+  './assets/js/app.js',
+  ...WORKLETS
+];
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -26,38 +38,56 @@ const CORE_ASSETS = [
   './assets/pwa/icons/app-icon-512.png'
 ];
 
+// Saltándose la caché del navegador: GitHub Pages deja guardar diez minutos, y al cambiar de
+// versión se colarían ficheros de la anterior, que se quedarían en la caché nueva para siempre
+async function traer(cache, url) {
+  const response = await fetch(new Request(url, { cache: 'reload' }));
+  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  await cache.put(url, response);
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => {
-        // Caching individual resiliente: si falla un archivo, los demás se cachean igual
-        return Promise.allSettled(
-          CORE_ASSETS.map(async url => {
-            try {
-              const request = new Request(url, { cache: 'reload' });
-              const response = await fetch(request);
-              if (response.ok) {
-                await cache.put(request, response);
-              }
-            } catch (e) {
-              console.warn(`[SW] Failed to cache: ${url}`, e);
-            }
-          })
-        );
-      })
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(ESENCIALES.map(url => traer(cache, url)));
+    // El resto se guarda al usarse, así que si falla alguno no pasa nada
+    await Promise.allSettled(CORE_ASSETS.filter(url => !ESENCIALES.includes(url)).map(url =>
+      traer(cache, url).catch(e => console.warn(`[SW] Failed to cache: ${url}`, e))
+    ));
+  })());
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.map(key => {
-        if (key === CACHE_NAME) return null;
-        return caches.delete(key);
-      }))
+      // Solo las propias: en el mismo dominio de GitHub Pages hay otras aplicaciones
+      Promise.all(keys
+        .filter(key => key.startsWith(PREFIJO_CACHE) && key !== CACHE_NAME)
+        .map(key => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
+
+async function responder(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const guardada = await cache.match(request, { ignoreVary: true });
+  if (guardada) return guardada;
+
+  const propia = new URL(request.url).origin === self.location.origin;
+  const navegacion = request.mode === 'navigate';
+  try {
+    const response = await (propia && !navegacion ? fetch(request, { cache: 'no-cache' }) : fetch(request));
+    if (propia && response.status === 200) {
+      cache.put(request, response.clone()).catch(() => {});
+    }
+    return response;
+  } catch (e) {
+    // La página sí puede abrirse sin red; un script o una imagen que falta, que falle de verdad
+    const inicio = navegacion && await cache.match('./index.html');
+    if (inicio) return inicio;
+    throw e;
+  }
+}
 
 self.addEventListener('fetch', event => {
   const { request } = event;
@@ -70,26 +100,19 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  event.respondWith(
-    caches.match(request, { ignoreVary: true }).then(response => {
-      if (response) {
-        return response;
-      }
-      return fetch(request)
-        .then(networkResponse => {
-          if (request.url.startsWith(self.location.origin)) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, clone)).catch(() => {});
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match('./index.html'));
-    })
-  );
+  event.respondWith(responder(request));
 });
 
 self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (event.data?.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  }
+  // Lo que la página cargó en la primera visita, antes de que esto existiera
+  if (event.data?.type === 'GUARDAR') {
+    event.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.allSettled(
+      event.data.urls
+        .filter(url => url.startsWith(self.registration.scope) && !url.includes('/pruebas/'))
+        .map(async url => await cache.match(url) || traer(cache, url))
+    )));
   }
 });

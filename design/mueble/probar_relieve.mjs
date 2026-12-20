@@ -72,11 +72,12 @@ for (const { nombre, ...opciones } of VENTANAS) {
     localStorage.clear();
     localStorage.setItem('synthigme-telemetry-enabled', 'false');
     localStorage.setItem('synthigme-language', 'es');
-    // Los mandos en relieve son lo único que se dibuja con triángulos sueltos: se cuentan, y se pueden quitar
+    // Solo los mandos en relieve y el teclado (que tiene su uForma) se dibujan con triángulos sueltos: los
+    // mandos se cuentan, y se pueden quitar
     window.__relieve = { veces: 0, vertices: 0, quitado: false };
     const dibuja = WebGL2RenderingContext.prototype.drawArrays;
     WebGL2RenderingContext.prototype.drawArrays = function (modo, de, cuantos) {
-      if (modo === this.TRIANGLES) {
+      if (modo === this.TRIANGLES && !this.getUniformLocation(this.getParameter(this.CURRENT_PROGRAM), 'uForma')) {
         window.__relieve.veces++;
         window.__relieve.vertices = cuantos;
         if (window.__relieve.quitado) return;

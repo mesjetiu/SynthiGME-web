@@ -60,7 +60,7 @@ import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo } from '../utils/relievePa
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { crearPintorMueble } from './pintorMueble.js';
 import { getCabecerasFijas, franjasEnTextura } from './cabecerasMatriz.js';
-import { crearInstantaneas, INTERVALO_MIN_MS } from './instantaneasPaneles.js';
+import { crearInstantaneas, INTERVALO_MIN_MS, REINTENTOS } from './instantaneasPaneles.js';
 import { crearCapasVivas, enLaEscena } from './capasVivas.js';
 import { crearFotografo } from '../utils/instantaneaPanel.js';
 import { createLogger } from '../utils/logger.js';
@@ -94,6 +94,9 @@ export const ESCALA_TEXTURA = 2;
  * en sombra y casi liso, y entero pesaría como el armario: de cerca lo pinta nítido su SVG.
  */
 export const ESCALA_FONDO = Object.freeze({ pie: 0.5 });
+
+/** En lo cargado (`carga`), una foto de panel cuenta como tantas imágenes: es lo que más tarda. */
+const PESO_FOTO = 3;
 
 /** Los que llevan cabeceras fijas (ui/cabecerasMatriz.js). */
 const MATRICES = ['panel-5', 'panel-6'];
@@ -182,6 +185,8 @@ export function iniciarVistaHibrida({
   let reposo = 0;
   let turno = 0;                       // cada gesto y cada parada: lo aplazado de otro turno ya no vale
   let fondosListos = false;
+  let fondosAcabados = false;          // también si alguno ha fallado
+  let capasAcabadas = false;
   let ultimaInteraccion = -Infinity;
   const vivos = new Set();             // paneles que se están pintando en HTML
   const enPausa = new Set();           // escondidos mientras se desplaza, con lo pintado guardado
@@ -734,7 +739,7 @@ export function iniciarVistaHibrida({
 
   /** Las imágenes de la sala y los SVG del mueble, a píxeles y a la tarjeta, una vez y de uno en uno. */
   async function cargarFondos() {
-    fondosListos = false;
+    fondosListos = fondosAcabados = false;
     // Sin ella se ve todo lo demás, con el fondo negro
     await cargarSala().catch(err => log.error(`No se pudo preparar la sala: ${err?.message || err}`));
     if (pintor.perdido) return;
@@ -755,9 +760,10 @@ export function iniciarVistaHibrida({
         pintor.subir(id, c);
         c.width = 0;
       }
-      fondosListos = true;
+      fondosListos = fondosAcabados = true;
     } catch (err) {
       // Sin sus texturas, las piezas se quedan en HTML: se ve igual, va peor
+      fondosAcabados = true;
       log.error(`No se pudieron preparar las texturas del mueble: ${err?.message || err}`);
       return;
     }
@@ -803,7 +809,10 @@ export function iniciarVistaHibrida({
       if (activa()) {
         outer.classList.add('con-hibrida');
         // Con los paneles ya montados, que al arrancar todavía no lo están
-        setTimeout(() => { if (activa()) capas?.preparar(PANELES_ARMARIO); }, 0);
+        setTimeout(() => {
+          if (!activa()) return;
+          Promise.resolve(capas?.preparar(PANELES_ARMARIO)).then(() => { capasAcabadas = true; });
+        }, 0);
         if (!moviendo) {
           inst.reanudar();
           // Una foto que acabó con la vista ya en otro modo sigue esperando a subir. Si al volver la
@@ -824,6 +833,25 @@ export function iniciarVistaHibrida({
     },
     escuchar(que, f) { oyentes[que].add(f); return () => oyentes[que].delete(f); },
     info: () => pintor.info?.() || '',
+    /**
+     * Lo que lleva cargado la escena, para la pantalla de carga (ui/pantallaCarga.js). Entera: con todo
+     * en la tarjeta, al día y colocado; lo que haya fallado sin remedio ya no se espera.
+     */
+    carga() {
+      const aqui = PANELES.filter(inst.enSitio);
+      const perdida = (id) => inst.estado.get(id).fallos > REINTENTOS;
+      const hechas = [...SALA, ...FONDOS].filter(pintor.tiene).length
+        + aqui.filter(id => pintor.tiene(id) || inst.estado.get(id).imagen || perdida(id)).length * PESO_FOTO + (capasAcabadas ? 1 : 0);
+      return {
+        hechas, total: SALA.length + FONDOS.length + aqui.length * PESO_FOTO + 1,
+        entera: fondosAcabados && capasAcabadas && !moviendo && !enseñando && !porPintarLoVivo && aqui.every(id => alDia(id) || perdida(id))
+      };
+    },
+    /** Cuando la tarjeta acaba con lo que tiene mandado. */
+    async tarjetaAlDia() {
+      const pasada = pintor.marcar();
+      while (!pasada()) await new Promise(r => setTimeout(r, 10));
+    },
     /** Con la vista en marcha, los paneles que van vivos y enteros (para el contador). */
     vivosEnMarcha: () => (moviendo ? [...vivos].filter(id => !soloTrozo.has(id)) : []),
     /** Para el contador y las pruebas. */

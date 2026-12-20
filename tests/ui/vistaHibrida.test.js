@@ -209,6 +209,49 @@ describe('Vista híbrida', () => {
     assert.equal(piezasEnHtml(), false);
   });
 
+  describe('lo que lleva cargado, para la pantalla de carga', () => {
+    const entera = () => hasta(() => hibrida.carga().entera, 'entera');
+
+    it('entera: los siete paneles, los fondos, la sala y los mandos en relieve, y nada por colocar', async () => {
+      hibrida.destruir();
+      montar({ lento: 30 });
+      hibrida.pintada(lejos);
+      let antes = -1;
+      await hasta(() => {
+        const { hechas, total, entera: ya } = hibrida.carga();
+        assert.ok(hechas >= antes && hechas <= total);
+        antes = hechas;
+        if (ya) {
+          assert.equal(hechas, total);
+          assert.equal(pintor.texturas.size, 18);
+          assert.ok(pintor.mandos !== undefined);
+          assert.deepEqual(vivos(), []);
+          assert.equal(piezasEnHtml(), false);
+        }
+        return ya;
+      }, 'entera');
+    });
+
+    it('con la vista en marcha, o un panel cambiado sin rehacer, no lo está', async () => {
+      await entera();
+      document.querySelector('#panel-3 .mando').dataset.valor = '1';
+      await espera(0);
+      assert.equal(hibrida.carga().entera, false);
+      await entera();
+      hibrida.pintada({ ...lejos, x: 3 });
+      assert.equal(hibrida.carga().entera, false);
+    });
+
+    it('lo que no llega no se espera para siempre', async () => {
+      hibrida.destruir();
+      montar({ sinSala: true });
+      hibrida.pintada(lejos);
+      await entera();
+      const { hechas, total } = hibrida.carga();
+      assert.ok(hechas < total);
+    });
+  });
+
   it('el pie va en el lienzo, debajo del resto del mueble, con su textura a media resolución', () => {
     const ultima = pintados.at(-1).ids;
     assert.equal(ultima.find(id => !id.startsWith('sala-')), 'pie');

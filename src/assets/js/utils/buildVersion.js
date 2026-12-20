@@ -6,18 +6,9 @@ const BUILD_VERSION = typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION
 
 /**
  * Aplica la versión a todos los lugares donde se muestra.
- * Se llama inmediatamente al detectar la versión para que el splash
- * muestre la versión correcta durante la carga.
  * @param {string} version - Versión a mostrar
  */
 function applyBuildVersion(version) {
-  // Actualizar splash (visible durante la carga)
-  const splashVersion = document.getElementById('splashVersion');
-  if (splashVersion) {
-    splashVersion.textContent = version;
-  }
-  
-  // Actualizar paneles
   const els = document.querySelectorAll('.panel-build-version');
   els.forEach(el => {
     el.textContent = `Versión ${version}`;

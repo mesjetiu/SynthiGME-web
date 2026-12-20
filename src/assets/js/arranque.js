@@ -1,6 +1,6 @@
 /*
  * Vigila la carga desde fuera de app.js: si app.js o la hoja de estilos no llegan, o el
- * navegador es demasiado antiguo para leerlos, el splash se quedaba en «Cargando» para
+ * navegador es demasiado antiguo para leerlos, el splash se quedaba puesto para
  * siempre y sin decir nada. Script clásico, en ES5 y con sus propios estilos, para que
  * funcione justo cuando lo demás no.
  */
@@ -22,6 +22,12 @@
 
   function arrancada() { return !!window._synthApp; }
 
+  // El aviso va abajo: el icono y la barra, por encima, que en un móvil apaisado se pisan
+  function hacerSitio(px) {
+    var splash = document.getElementById('splash');
+    if (splash) { splash.style.boxSizing = 'border-box'; splash.style.paddingBottom = px; }
+  }
+
   function avisar(texto, definitivo) {
     if ((!definitivo && (fallo || arrancada())) || !document.body) return;
     fallo = fallo || definitivo;
@@ -30,7 +36,7 @@
       caja = document.createElement('div');
       caja.id = 'avisoArranque';
       caja.setAttribute('role', 'alert');
-      caja.style.cssText = 'position:fixed;left:0;right:0;bottom:8%;z-index:5000;padding:0 24px;text-align:center;font:16px/1.5 sans-serif;color:#eee';
+      caja.style.cssText = 'position:fixed;left:0;right:0;bottom:4%;z-index:5000;padding:0 24px;text-align:center;font:16px/1.5 sans-serif;color:#eee';
       caja.appendChild(document.createElement('p'));
       var boton = document.createElement('button');
       boton.type = 'button';
@@ -42,6 +48,7 @@
       document.documentElement.style.background = '#000';
     }
     caja.firstChild.textContent = texto;
+    hacerSitio(caja.offsetHeight + 'px');
   }
 
   // Un script o una hoja de estilos que no llega avisa en fase de captura, no burbujea;
@@ -56,8 +63,8 @@
   }, true);
 
   document.addEventListener('DOMContentLoaded', function () {
-    var cargando = document.querySelector('.splash__loader-text');
-    if (cargando) cargando.textContent = textos[0];
+    var barra = document.querySelector('.splash__barra');
+    if (barra) barra.setAttribute('aria-label', textos[0]);
   });
 
   setTimeout(function () { avisar(textos[1], false); }, ESPERA_MS);
@@ -66,6 +73,6 @@
     clearInterval(vigia);
     // Sin hoja de estilos la aplicación arranca, pero no se puede usar: el aviso se queda
     var caja = document.getElementById('avisoArranque');
-    if (caja && !fallo) caja.parentNode.removeChild(caja);
+    if (caja && !fallo) { caja.parentNode.removeChild(caja); hacerSitio(''); }
   }, 500);
 })();

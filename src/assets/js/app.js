@@ -153,6 +153,8 @@ import { initPortraitBlocker } from './ui/portraitBlocker.js';
 import { initPipManager, restorePipState, clearRememberedPipConfigs } from './ui/pipManager.js';
 import { initMuebleView } from './ui/muebleView.js';
 import { contadorPedido, iniciarContadorVista } from './ui/contadorVista.js';
+import { crearPantallaCarga } from './ui/pantallaCarga.js';
+import { getVistaHibrida } from './ui/vistaHibrida.js';
 import { initKeyboardWindow } from './ui/keyboardWindow.js';
 import { initPanelNotes } from './ui/panelNotes.js';
 import { initElectronMenuBridge } from './ui/electronMenuBridge.js';
@@ -919,7 +921,7 @@ class App {
   
   /**
    * Dispara la lógica de restauración del estado previo.
-   * Debe llamarse DESPUÉS de que el splash haya terminado.
+   * Debe llamarse DESPUÉS de que se haya quitado la pantalla de carga.
    * Espera a que el worklet esté listo antes de restaurar.
    */
   async triggerRestoreLastState() {
@@ -1740,60 +1742,10 @@ class App {
 // INICIALIZACIÓN
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * ═══════════════════════════════════════════════════════════════════════════
- * CONFIGURACIÓN DEL SPLASH SCREEN
- * ═══════════════════════════════════════════════════════════════════════════
- * 
- * SPLASH_MIN_DISPLAY_MS: Tiempo mínimo (en milisegundos) que el splash 
- * permanece visible, incluso si la carga es más rápida.
- * 
- * Esto evita un "parpadeo" molesto en cargas muy rápidas y garantiza que
- * el usuario vea la pantalla de bienvenida el tiempo suficiente para
- * reconocer la marca.
- * 
- * VALORES RECOMENDADOS:
- * - 800ms  → Carga rápida, mínimo reconocible
- * - 1200ms → Balance entre velocidad y visibilidad (por defecto)
- * - 1800ms → Más tiempo de exposición de marca
- * - 2500ms → Experiencia pausada, ideal para primera carga
- * - 3200ms → Extra estabilidad en móvil/tablet
- * 
- * Para desactivar el tiempo mínimo, establecer en 0.
- * ═══════════════════════════════════════════════════════════════════════════
- */
-const SPLASH_MIN_DISPLAY_MS = 2000;
-
-/**
- * Oculta el splash screen con una transición suave.
- * Actualiza la versión mostrada antes de ocultar.
- * Dispara la restauración del estado previo cuando termina.
- */
-function hideSplashScreen() {
-  const splash = document.getElementById('splash');
-  if (!splash) return;
-  
-  // Añadir clase que dispara la animación de fade-out (ver main.css)
-  splash.classList.add('splash--hidden');
-  
-  // Eliminar del DOM después de la transición para liberar memoria
-  // El tiempo debe coincidir con la duración de la transición CSS (0.8s = 800ms)
-  setTimeout(() => {
-    splash.remove();
-    
-    // Forzar siempre la vista general: el canvas principal queda fijo y auto-ajustado.
-    if (typeof window.__synthAnimateToPanel === 'function') {
-      window.__synthAnimateToPanel(null, 0);
-    }
-    
-    // Disparar la pregunta de restaurar estado DESPUÉS de que el splash termine
-    if (window._synthApp && window._synthApp.triggerRestoreLastState) {
-      window._synthApp.triggerRestoreLastState();
-    }
-    
-    // Mostrar diálogo de consentimiento de telemetría (solo en primer uso)
-    showTelemetryConsentIfNeeded();
-  }, 800);
+/** Con la escena ya a la vista: lo que haya que preguntar al entrar. */
+function alVerseLaEscena() {
+  window._synthApp?.triggerRestoreLastState?.();
+  showTelemetryConsentIfNeeded();
 }
 
 /**
@@ -1835,7 +1787,9 @@ initErrorHandler();
 initTelemetry();
 
 window.addEventListener('DOMContentLoaded', async () => {
-  const splashStartTime = Date.now();
+  const empieza = Date.now();
+  const carga = crearPantallaCarga({ escena: getVistaHibrida });
+  let arrancada = false;
   const perfBootstrapId = perfMonitor.isEnabled()
     ? await perfMonitor.beginScenario('bootstrap', { phase: 'DOMContentLoaded' })
     : null;
@@ -1844,10 +1798,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     // Inicializar sistema de internacionalización antes de crear la UI
     await initI18n();
     
-    // Traducir texto del splash (hardcodeado en HTML como fallback en español)
-    const splashLoaderText = document.querySelector('.splash__loader-text');
-    if (splashLoaderText) splashLoaderText.textContent = t('splash.loading');
-    
+    document.querySelector('.splash__barra')?.setAttribute('aria-label', t('splash.loading'));
+    carga.arrancando(0.3);
+
     // Inicializar sistema de glow (halo brillante en controles)
     initGlowManager();
     
@@ -1895,6 +1848,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     initEasterEggTrigger({ isDirtyFn: () => sessionManager.isDirty(), markCleanFn: () => sessionManager.markClean() });
     window.egg = triggerEasterEgg; // debug: consola
     
+    carga.arrancando(0.8);
+
     // Inicializar modo de renderizado (detección GPU + clase CSS)
     initRenderMode();
     
@@ -1939,8 +1894,12 @@ window.addEventListener('DOMContentLoaded', async () => {
       });
       await perfMonitor.captureSnapshot('post-app-init');
     }
+    // La vista general entera, antes de que se vea: después sería un salto
+    window.__synthAnimateToPanel?.(null, 0);
+    carga.arrancando(1);
+    arrancada = true;
   } catch (err) {
-    // ─── Error crítico en bootstrap: mostrar mensaje y ocultar splash ───
+    // ─── Error crítico en bootstrap: mostrar mensaje y quitar la pantalla de carga ───
     log.error('Error crítico durante la inicialización:', err);
     try {
       showToast(t('toast.bootError'), { level: 'error', duration: 10000 });
@@ -1958,24 +1917,12 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   }
   
-  // ─── Ocultar splash screen después de la inicialización ───
-  // Garantiza un tiempo mínimo de visualización para evitar parpadeos
-  // NOTA: se ejecuta siempre, incluso si hubo error (para que el splash no quede congelado)
-  const elapsedTime = Date.now() - splashStartTime;
-  const remainingTime = Math.max(0, SPLASH_MIN_DISPLAY_MS - elapsedTime);
-  
-  if (remainingTime > 0) {
-    // Esperar el tiempo restante para cumplir el mínimo
-    setTimeout(hideSplashScreen, remainingTime);
-  } else {
-    // Ya pasó el tiempo mínimo, ocultar inmediatamente
-    hideSplashScreen();
-  }
+  // Siempre, también si ha habido un error: que no se quede puesta
+  (arrancada ? carga.quitarCuandoEste() : carga.quitar('error')).then(alVerseLaEscena);
 
   if (perfBootstrapId) {
     await perfMonitor.endScenario(perfBootstrapId, {
-      splashMinDisplayMs: SPLASH_MIN_DISPLAY_MS,
-      bootstrapWallClockMs: Date.now() - splashStartTime
+      bootstrapWallClockMs: Date.now() - empieza
     });
   }
 });

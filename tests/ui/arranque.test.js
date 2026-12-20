@@ -1,4 +1,4 @@
-/** Si la carga se queda a medias, se dice: el splash no se queda en «Cargando» para siempre. */
+/** Si la carga se queda a medias, se dice: el splash no se queda puesto para siempre. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { SUPPORTED_LOCALES } from '../../src/assets/js/i18n/locales/_meta.js';
 
 const FUENTE = readFileSync('src/assets/js/arranque.js', 'utf8');
 function montar(idioma = 'es-ES') {
-  const dom = new JSDOM('<!DOCTYPE html><head></head><body><span class="splash__loader-text">Cargando</span></body>', { url: 'https://ejemplo.test/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new JSDOM('<!DOCTYPE html><head></head><body><div id="splash"><div class="splash__barra" aria-label="Cargando"></div></div></body>', { url: 'https://ejemplo.test/', runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom; const relojes = [];
   Object.defineProperty(window.navigator, 'language', { value: idioma });
   window.setTimeout = (f, ms) => { relojes.push({ f, ms }); return 1; }; let vigia; window.setInterval = f => { vigia = f; return 1; }; window.clearInterval = () => {};
@@ -19,6 +19,11 @@ describe('arranque.js', () => {
   it('app.js no llega: lo dice y ofrece reintentar', () => { const m = montar(); m.fallar('script', { src: './assets/js/app.js' }); assert.match(m.aviso(), /No se ha podido cargar.*Reintentar/); });
   it('sin hoja de estilos el aviso se queda aunque la aplicación arranque', () => { const m = montar(); m.fallar('link', { rel: 'stylesheet', href: 'main.css' }); m.window._synthApp = {}; m.vigilar(); assert.ok(m.aviso()); });
   it('si tarda, avisa, y el aviso se va cuando arranca', () => { const m = montar('en-GB'); m.pasarElTiempo(); assert.match(m.aviso(), /longer than usual/); m.window._synthApp = {}; m.vigilar(); assert.equal(m.aviso(), undefined); });
+  it('la barra se anuncia en su idioma desde el principio', () => { const m = montar('cs-CZ'); m.window.document.dispatchEvent(new m.window.Event('DOMContentLoaded')); assert.equal(m.window.document.querySelector('.splash__barra').getAttribute('aria-label'), 'Načítání'); });
+  it('el aviso hace sitio al subir el icono y la barra, y al irse lo devuelve', () => {
+    const m = montar(); const sitio = () => m.window.document.getElementById('splash').style.paddingBottom;
+    m.pasarElTiempo(); assert.equal(sitio(), '0px'); m.window._synthApp = {}; m.vigilar(); assert.equal(sitio(), '');
+  });
   it('arrancada, no dice nada', () => { const m = montar(); m.window._synthApp = {}; m.pasarElTiempo(); m.fallar('script', { src: 'app.js' }); assert.equal(m.aviso(), undefined); });
   it('habla los mismos idiomas que la aplicación, y va el primero en la página', () => {
     for (const l of SUPPORTED_LOCALES) assert.match(FUENTE, new RegExp(`\\b${l}: \\[`));

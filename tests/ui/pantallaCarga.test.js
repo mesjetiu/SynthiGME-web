@@ -1,0 +1,111 @@
+/** Cuándo se quita la pantalla de carga: con la escena entera, ni antes ni a un tiempo fijo (ui/pantallaCarga.js). */
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+import { crearPantallaCarga, FUNDIDO_MS, PARTE_ARRANQUE } from '../../src/assets/js/ui/pantallaCarga.js';
+
+const HTML = readFileSync('src/index.html', 'utf8');
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+/** De sobra para que se quite, si va a quitarse. */
+const DE_SOBRA = FUNDIDO_MS + 250;
+
+let doc, ventana, estado, tarjeta, senales;
+beforeEach(() => {
+  ventana = new JSDOM(HTML, { pretendToBeVisual: true }).window;
+  doc = ventana.document;
+  estado = { hechas: 0, total: 10, entera: false };
+  tarjeta = Promise.resolve();
+  senales = [];
+  doc.addEventListener('synth:escenaLista', e => senales.push(e.detail.motivo));
+});
+const escena = () => ({ activa: () => true, carga: () => estado, tarjetaAlDia: () => tarjeta });
+const puesta = () => !!doc.getElementById('splash') && !doc.querySelector('.splash--hidden');
+const barra = () => Number(doc.querySelector('.splash__barra').getAttribute('aria-valuenow'));
+
+describe('pantalla de carga', () => {
+  it('sigue puesta mientras falte algo, aunque esté todo cargado, y se quita al estar entera', async () => {
+    const carga = crearPantallaCarga({ escena, doc });
+    carga.arrancando(1);
+    const fin = carga.quitarCuandoEste();
+    await espera(DE_SOBRA);
+    assert.ok(puesta());
+    estado = { hechas: 10, total: 10, entera: false };
+    await espera(DE_SOBRA);
+    assert.ok(puesta());
+    assert.deepEqual(senales, []);
+    estado.entera = true;
+    assert.equal(await fin, 'lista');
+    assert.equal(doc.getElementById('splash'), null);
+    assert.deepEqual(senales, ['lista']);
+    assert.equal(ventana.synthEscenaLista, 'lista');
+  });
+
+  it('espera a que la tarjeta acabe; y si entretanto algo cambia, vuelve a esperar', async () => {
+    let acabar;
+    tarjeta = new Promise(r => { acabar = r; });
+    estado = { hechas: 10, total: 10, entera: true };
+    const fin = crearPantallaCarga({ escena, doc }).quitarCuandoEste();
+    await espera(DE_SOBRA);
+    assert.ok(puesta());
+    estado.entera = false;
+    acabar();
+    await espera(DE_SOBRA);
+    assert.ok(puesta());
+    estado.entera = true;
+    assert.equal(await fin, 'lista');
+  });
+
+  it('sin tiempo mínimo: si ya está todo, se va enseguida', async () => {
+    estado = { hechas: 10, total: 10, entera: true };
+    const t = performance.now();
+    await crearPantallaCarga({ escena, doc }).quitarCuandoEste();
+    assert.ok(performance.now() - t < FUNDIDO_MS + 300);
+  });
+
+  it('el tope cuenta lo que lleva sin avanzar, no el total', async () => {
+    const atascoMs = 300;
+    const fin = crearPantallaCarga({ escena, doc, atascoMs }).quitarCuandoEste();
+    for (let i = 1; i <= 6; i++) { await espera(100); estado = { ...estado, hechas: i }; }
+    assert.ok(puesta(), 'lleva el doble del tope, pero avanzando');
+    assert.equal(await fin, 'atasco');
+    assert.deepEqual(senales, ['atasco']);
+  });
+
+  it('sin WebGL, o en otro modo, se va al acabar el arranque; y si falla, también', async () => {
+    assert.equal(await crearPantallaCarga({ escena: () => null, doc }).quitarCuandoEste(), 'sin-escena');
+    doc = new JSDOM(HTML, { pretendToBeVisual: true }).window.document;
+    assert.equal(await crearPantallaCarga({ escena: () => ({ activa: () => false }), doc }).quitarCuandoEste(), 'sin-escena');
+    doc = new JSDOM(HTML, { pretendToBeVisual: true }).window.document;
+    assert.equal(await crearPantallaCarga({ escena, doc }).quitar('error'), 'error');
+    assert.equal(doc.getElementById('splash'), null);
+  });
+
+  it('la barra va con lo cargado y nunca retrocede', async () => {
+    const carga = crearPantallaCarga({ escena, doc });
+    assert.equal(barra(), 0);
+    carga.arrancando(1);
+    assert.equal(barra(), Math.round(PARTE_ARRANQUE * 100));
+    const fin = carga.quitarCuandoEste();
+    estado = { ...estado, hechas: 5 };
+    await espera(100);
+    assert.equal(barra(), Math.round(100 * (PARTE_ARRANQUE + (1 - PARTE_ARRANQUE) / 2)));
+    estado = { ...estado, hechas: 2 };
+    await espera(100);
+    assert.equal(barra(), Math.round(100 * (PARTE_ARRANQUE + (1 - PARTE_ARRANQUE) / 2)));
+    estado = { hechas: 10, total: 10, entera: true };
+    await fin;
+  });
+
+  it('enseña solo el icono, el nombre y la barra: ni año ni versión', () => {
+    assert.equal(doc.getElementById('splash').textContent.trim(), 'Synthi GME');
+    const css = readFileSync('src/assets/css/main.css', 'utf8');
+    assert.match(css, new RegExp(`\\.splash \\{[^}]*transition: opacity ${FUNDIDO_MS / 1000}s`));
+  });
+
+  it('la pregunta de restaurar la sesión sale al quitarse, también si el arranque falla', () => {
+    const app = readFileSync('src/assets/js/app.js', 'utf8');
+    assert.match(app, /\(arrancada \? carga\.quitarCuandoEste\(\) : carga\.quitar\('error'\)\)\.then\(alVerseLaEscena\)/);
+    assert.match(app, /function alVerseLaEscena\(\) \{\s*window\._synthApp\?\.triggerRestoreLastState\?\.\(\)/);
+  });
+});

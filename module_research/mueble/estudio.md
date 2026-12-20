@@ -1040,7 +1040,7 @@ hay nada hecho.**
   `mueble_pie.svg`: en el lienzo, a media resolución, basta con todo a la vista; de cerca la pinta el SVG.
 - Se rehacen con `design/mueble/maqueta_hueco_pie.py` y `capturar_hueco_pie.mjs`.
 
-## El teclado, en su sitio (20-dic-2026): hecho en `src/`, sin publicar
+## El teclado, en su sitio (20-dic-2026): hecho y publicado
 
 Pedido por Carlos: el teclado doble, que hoy solo sale en su ventana flotante, va **fijo delante de la puerta del pie**, «a no ser que
 se despliegue»; con perspectiva; «cuando se aplana todo, también se aplana el teclado»; «se interacciona con él igual que con el
@@ -1147,8 +1147,6 @@ la regleta de conectores, que es la misma etiqueta. El código de la maqueta ya 
 ## Para seguir (encargo, 19 y 20-dic-2026)
 
 Lo encargado está hecho. Queda que Carlos mire la fluidez en su móvil con `?contador=1`.
-
-**El teclado y los rótulos están en `src/` y sin publicar: `docs/` no se regenera hasta que Carlos los vea y dé el visto bueno.**
 
 Opcional y solo si lo pide, el armazón entero de foto.
 

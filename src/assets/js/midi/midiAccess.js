@@ -11,6 +11,7 @@
  */
 
 import { createLogger } from '../utils/logger.js';
+import { STORAGE_KEYS } from '../utils/constants.js';
 
 const log = createLogger('MIDIAccess');
 
@@ -120,6 +121,29 @@ class MIDIAccessManager {
       this._initialized = false;
       return false;
     }
+  }
+
+  /**
+   * Como init(), pero solo si no va a salir la pregunta del navegador: en Electron, con el
+   * permiso ya dado, o si ya hay asignaciones guardadas (entonces MIDI ya se usaba).
+   * @returns {Promise<boolean>} true si se obtuvo acceso
+   */
+  async initSinPreguntar() {
+    if (typeof navigator === 'undefined' || !navigator.requestMIDIAccess) return this.init();
+    if (typeof window !== 'undefined' && window.electronAPI) return this.init();
+    this._supported = true;
+
+    let permiso = 'prompt';
+    try {
+      permiso = (await navigator.permissions.query({ name: 'midi' })).state;
+    } catch { /* este navegador no lo sabe decir */ }
+    if (permiso === 'granted') return this.init();
+
+    let yaSeUsaba = false;
+    try {
+      yaSeUsaba = JSON.parse(localStorage.getItem(STORAGE_KEYS.MIDI_MAPPINGS))?.mappings?.length > 0;
+    } catch { /* ilegible: como si no hubiera */ }
+    return permiso === 'prompt' && yaSeUsaba ? this.init() : false;
   }
 
   /**

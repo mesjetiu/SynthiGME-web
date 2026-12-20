@@ -938,19 +938,69 @@ escuadra, a la altura del cuero. Mirado en las fotos de internet de 2019 (de fre
 Está en `generar_mueble.py` (`PUNTA`, `punta()` y el recorte de las esquinas en `pupitre()`). Son los mismos dos SVG
 de antes, con transparencia en las esquinas: ni una pieza ni un dibujo más.
 
+## El panel 7 en relieve (20-dic-2026): maqueta, a falta de que elija Carlos
+
+Pedido: que en perspectiva el panel 7 «tenga sobresaliendo las perillas, los joysticks, etcétera, igual que se ve en
+las fotos». Hay una maqueta que corre sobre la web de verdad, **sin tocar la aplicación**:
+`design/mueble/maqueta_panel7/capturar.mjs` sirve `src/` y engancha `relieve.js` al pintor del lienzo al vuelo (con
+`PUERTO=8390` se queda sirviéndola, para probarla en un navegador). Una lámina, en `maqueta/panel7_relieve.jpg`.
+
+### Las alturas
+
+Sacadas de `fotos/11` (desde arriba) y `fotos/00` (de frente, a la altura de quien toca) con
+`design/mueble/medir_mandos_panel7.py`: se calibra la cámara de cada foto con el marco y los rótulos del panel, que se
+conocen, y cada pieza se mide por dónde cae su cara de arriba. El marco casa a 1,0 px de la foto en la 11 y a 0,56 en
+la 00. El resultado está en `design/mueble/mandos_panel7.json`, en px del panel (760):
+
+| Mando | Altura | Forma |
+|---|---|---|
+| Perilla | 31 (30,4 y 33,1) | casi un cilindro: radio 17,5 abajo y 16 arriba |
+| Clock Rate | 38 (35,5 y 42) | faldón cromado y dial de 9, y encima la perilla, radio 13 a 11,5 |
+| Joystick | 35 | palo que se abre en un botón de radio 8,5, en una cazoleta de 77 de ancho |
+| Tecla | 31 | zócalo negro de 11 y la tecla en tronco de pirámide |
+| Deslizador | 14 | asa en trapecio, como su dibujo |
+| Palanca | 16 | tuerca de 3 y palanca inclinada 3,4 |
+
+### Cómo se pinta
+
+Cada mando es una pieza hueca, de discos y cajas apilados, puesta sobre su dibujo. **Lo que se ve desde arriba lleva la
+textura del propio panel, en su mismo sitio**; las paredes, un color. De ahí salen las dos cosas que se pedían:
+
+- **Enseña su valor de ahora**: el capuchón es la imagen del panel, con su color, y la escala girada queda en la
+  chapa, a su alrededor. Lo que se mueve de sitio (deslizadores, palancas, joysticks, teclas) se lee del panel al
+  rehacer su textura, así que la forma y la imagen son siempre del mismo momento.
+- **Vuelve a su sitio sin salto**: la altura de todo va multiplicada por lo que queda de perspectiva. Con 0, cada cara
+  cae en su dibujo y la imagen es la del panel plano. Comprobado: en plano, con y sin relieve, ni un píxel distinto en
+  el móvil (en el ordenador solo cambian las cifras rojas, que parpadean, y la luz, un nivel de 255). Lo que no está
+  dibujado de frente (el palo del joystick, las palancas, las sombras) aparece con un fundido al empezar a inclinarse.
+
+En perspectiva los mandos de delante tapan rótulos de los de detrás, como en el de verdad. No se manejan ahí, así que
+no estorba: al ampliar, el pupitre se aplana.
+
+### Cómo se haría en la aplicación
+
+- **Solo en el lienzo WebGL.** En HTML serían cientos de elementos con `transform` en 3D, y el panel vivo solo se ve
+  de cerca, cuando ya está plano.
+- `relieve.js` pasaría a ser un módulo del pintor, con su tabla generada como `muebleProporciones.js`, y se pintaría
+  justo detrás del rectángulo del panel 7. Los enganches son los seis de `capturar.mjs`.
+- **Mientras el panel 7 está en su ventana flotante** no se pinta: su hueco está vacío.
+- **Si el panel vivo en HTML llega a verse con el pupitre inclinado** (cerca, en pleno paso), taparía el relieve: ahí
+  hay que dejar la textura hasta que esté plano. Es lo único delicado, y donde puede aparecer un salto.
+- **Modo Ventanas**: usa el mueble en HTML. Para que lo tenga haría falta que su mueble fuera también el lienzo; es
+  otro paso. **Sin WebGL**, no: se queda como hoy.
+
+### Lo que cuesta
+
+Un solo dibujo más por fotograma, 5.802 triángulos en un búfer que solo se rehace cuando cambia la textura del panel,
+sin búfer de profundidad (van ordenados de lejos a cerca) y sin texturas nuevas. Aquí, pintando por software, la
+diferencia se pierde en la variación de una medida a otra. Para una tarjeta gráfica de móvil es poco, pero **no está
+medido en el aparato**: si se mete, hay que pasar `?contador=1` antes de darlo por bueno.
+
 ## Para seguir (encargo, 19 y 20-dic-2026)
 
-1. **El panel 7, con sus mandos en relieve cuando haya perspectiva** (pedido por Carlos el 20-dic-2026): «que tenga
-   sobresaliendo las perillas, los joysticks, etcétera, igual que se ve en las fotos». Hoy el panel 7 se inclina
-   como una lámina y sus mandos quedan pintados en ella. En `fotos/00` y `fotos/11`: las perillas son cilindros con
-   su capuchón de color, los joysticks asoman de su cazoleta, y los deslizadores, las teclas y el mando del reloj tienen
-   altura. Sin estudiar todavía. Para cuando se haga:
-   - Solo importa en perspectiva, que es cuando los paneles se miran y no se manejan: puede ir solo en el lienzo.
-     Al aplanarse tienen que volver a su sitio sin salto.
-   - Cada mando, levantado sobre el plano del pupitre según su altura; sube y se abre hacia fuera según desde
-     dónde se mire (`origen.x`), y tiene que enseñar su valor de ahora (la perilla girada, el deslizador en su sitio).
-   - También hace falta en el modo Ventanas y sin WebGL, o decidir que ahí no. La fluidez del móvil no se toca.
-   - Primero, maqueta.
+1. **El panel 7, con sus mandos en relieve cuando haya perspectiva** (pedido por Carlos el 20-dic-2026): la maqueta y
+   el plan están arriba, en «El panel 7 en relieve». **Falta que Carlos la vea y elija**; no se mete nada en la
+   aplicación antes.
 
 Después, opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, no.
 

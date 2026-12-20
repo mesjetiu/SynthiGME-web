@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Cambiado
+- **El mueble, los costados rematados como los de verdad**: la esquina de delante va redondeada, la punta cae a plomo y acaba antes que el cuero, y el reposabrazos es redondo por los extremos. Antes la madera parecía cortada a escuadra.
 - **Joysticks, a su tamaño**: las cazoletas del panel 7 miden lo que las del Synthi 100 (77 px del panel, medido en las fotos), en vez de 124. Van más sensibles: el mismo movimiento del dedo da más recorrido.
 - **Panel 4, las perillas al tamaño de las del panel 2**: son la misma pieza y en la web eran un tercio más pequeñas. Los slew limiters y Option 1 suben 10 px, a donde apunta su serigrafía.
 - **El pupitre, a 67° por defecto** (era 40°), con el mueble encajado: es la vista con la que se abre. En un móvil apaisado el mueble se ve un 18 % más grande. Quien haya elegido otra inclinación en Ajustes conserva la suya.

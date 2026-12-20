@@ -922,6 +922,22 @@ Dos Genelec 1024B sobre sus cajones negros, uno a cada lado. Maqueta en `maqueta
 - La compilación solo dejaba fuera del CSS los SVG de `panels/`, y las imágenes de la sala la rompían. Arreglado, con un test
   que compila de verdad (`tests/tools/build.test.js`).
 
+## El remate de los costados (20-dic-2026): hecho
+
+Carlos, al verlo de cerca: «parece cortado, raro». Las tablas del reposabrazos eran dos rectángulos que acababan a
+escuadra, a la altura del cuero. Mirado en las fotos de internet de 2019 (de frente y de lado) y en el cartel de 2024:
+
+- la **esquina de arriba**, donde el canto inclinado se dobla hacia abajo, es redondeada, y el doblez coge la luz;
+- de ahí **cae a plomo**, como el resto del mueble. En la foto de 2019 se ve metida hacia dentro según baja, pero es
+  el gran angular: ahí también se cierran los lados del pie. En la frontal del cartel y en la de lado, no (lo corrigió
+  Carlos, que vio raro el primer intento);
+- acaba **antes que el cuero**, al 87 % de su alto, con el canto de abajo recto;
+- el **cojín es redondo por los extremos**: corto por arriba y muy tendido por abajo, donde cuelga por debajo de la
+  madera. Por el hueco de arriba se ve en sombra la cara de dentro del costado.
+
+Está en `generar_mueble.py` (`PUNTA`, `punta()` y el recorte de las esquinas en `pupitre()`). Son los mismos dos SVG
+de antes, con transparencia en las esquinas: ni una pieza ni un dibujo más.
+
 ## Para seguir (encargo, 19 y 20-dic-2026)
 
 1. **El panel 7, con sus mandos en relieve cuando haya perspectiva** (pedido por Carlos el 20-dic-2026): «que tenga

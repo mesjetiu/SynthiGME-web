@@ -468,25 +468,67 @@ def pupitre():
     # Costados
     c += tabla(0, 0, COSTADO, ALTO_PUPITRE, True, 505)
     c += tabla(ANCHO - COSTADO, 0, COSTADO, ALTO_PUPITRE, True, 606)
+    c = ['<g clip-path="url(#esquinas)">', *c, '</g>']
+    w, h, e = ANCHO, ALTO_PUPITRE, PUNTA['esquina']
     defs = defs_madera() + defs_patron('foto-cuero', 'cuero') + [
+        # La esquina de delante de cada costado, redondeada; la acaba la punta (reposabrazos)
+        f'<clipPath id="esquinas"><path d="M0,0 H{w} V{h - 70} Q{w},{h - 24} {w - e},{h} '
+        f'H{e} Q0,{h - 24} 0,{h - 70} Z"/></clipPath>',
         '<linearGradient id="bandeja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060505"/>'
         '<stop offset="0.7" stop-color="#1a1716"/><stop offset="1" stop-color="#2b2726"/></linearGradient>',
     ]
     return documento('pupitre desplegado', ANCHO, ALTO_PUPITRE, defs, c)
 
 
+# La punta de los costados, vista de frente (estudio.md, «El remate de los costados»): la esquina
+# de arriba redondeada, el canto a plomo, y el final antes que el cuero
+PUNTA = {'esquina': 5, 'alto': 0.87}
+
+
+def punta(derecha):
+    """El remate de un costado, junto al reposabrazos."""
+    e, b = PUNTA['esquina'], REPOSA * PUNTA['alto']
+    x = (lambda v: ANCHO - v) if derecha else (lambda v: v)   # v: desde el borde de fuera
+    lado = 'der' if derecha else 'izq'
+    contorno = (f'M{f(x(e))},0 V{f(b - 4)} Q{f(x(e))},{f(b)} {f(x(e + 4))},{f(b)} '
+                f'H{f(x(COSTADO + 40))} V0 Z')
+    s = [f'<clipPath id="punta-{lado}"><path d="{contorno}"/></clipPath>',
+         f'<g clip-path="url(#punta-{lado})">',
+         # La cara de dentro, en sombra: asoma por donde el cuero se redondea
+         f'<rect x="{f(min(x(COSTADO - 4), x(COSTADO + 40)))}" y="0" width="44" height="{f(b)}" fill="{MADERA_OSCURA}"/>',
+         f'<rect x="{f(min(x(COSTADO - 4), x(COSTADO + 40)))}" y="0" width="44" height="{f(b)}" fill="#000000" fill-opacity="0.55"/>']
+    s += tabla(ANCHO - COSTADO if derecha else 0, 0, COSTADO, REPOSA, True, 808 if derecha else 707)
+    # El doblez, que coge la luz, y la sombra del final
+    s.append(f'<rect x="{f(min(x(0), x(COSTADO + 40)))}" y="0" width="{COSTADO + 40}" height="{f(b)}" fill="url(#luz-punta)"/>')
+    s.append('</g>')
+    return s
+
+
 def reposabrazos():
-    c = []
-    r = 46
     x0, x1 = COSTADO, ANCHO - COSTADO
-    contorno = (f'M{x0},0 H{x1} V{f(REPOSA - r)} Q{x1},{REPOSA} {f(x1 - r * 1.3)},{REPOSA} '
-                f'H{f(x0 + r * 1.3)} Q{x0},{REPOSA} {x0},{f(REPOSA - r)} Z')
+    h = REPOSA
+    # El cojín: redondo por los extremos, más abierto por abajo, y por debajo de la madera
+    contorno = (f'M{x0 + 34},0 H{x1 - 34} C{x1 - 10},0 {x1},8 {x1},26 V{f(h * 0.62)} '
+                f'C{x1},{f(h * 0.88)} {x1 - 40},{h} {x1 - 110},{h} H{x0 + 110} '
+                f'C{x0 + 40},{h} {x0},{f(h * 0.88)} {x0},{f(h * 0.62)} V26 C{x0},8 {x0 + 10},0 {x0 + 34},0 Z')
+    c = punta(False) + punta(True)
     c.append(f'<path d="{contorno}" fill="url(#foto-cuero0)"/>')
     c.append(f'<path d="{contorno}" fill="url(#acolchado)"/>')
-    c.append(f'<rect x="{x0}" y="0" width="{x1 - x0}" height="3" fill="#ffffff" fill-opacity="0.08"/>')
-    c += tabla(0, 0, COSTADO, REPOSA, True, 707)
-    c += tabla(ANCHO - COSTADO, 0, COSTADO, REPOSA, True, 808)
+    # El bulto del cojín se vuelve también hacia los lados
+    c.append(f'<path d="{contorno}" fill="url(#extremos)"/>')
+    c.append(f'<rect x="{x0 + 30}" y="0" width="{x1 - x0 - 60}" height="3" fill="#ffffff" fill-opacity="0.08"/>')
     defs = defs_madera() + defs_patron('foto-cuero', 'cuero') + [
+        '<linearGradient id="luz-punta" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#ffd9b8" stop-opacity="0.22"/>'
+        '<stop offset="0.07" stop-color="#ffd9b8" stop-opacity="0.12"/>'
+        '<stop offset="0.3" stop-color="#ffd9b8" stop-opacity="0"/>'
+        '<stop offset="0.75" stop-color="#000000" stop-opacity="0"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.4"/></linearGradient>',
+        f'<linearGradient id="extremos" gradientUnits="userSpaceOnUse" x1="{x0}" y1="0" x2="{x1}" y2="0">'
+        f'<stop offset="0" stop-color="#000000" stop-opacity="0.6"/>'
+        f'<stop offset="{40 / (x1 - x0):.4f}" stop-color="#000000" stop-opacity="0"/>'
+        f'<stop offset="{1 - 40 / (x1 - x0):.4f}" stop-color="#000000" stop-opacity="0"/>'
+        f'<stop offset="1" stop-color="#000000" stop-opacity="0.6"/></linearGradient>',
         # El acolchado: brillo arriba, el bulto que se oscurece hacia el canto
         '<linearGradient id="acolchado" x1="0" y1="0" x2="0" y2="1">'
         '<stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>'

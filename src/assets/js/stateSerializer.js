@@ -15,7 +15,7 @@
 import { createLogger } from './utils/logger.js';
 import { sessionManager as defaultSessionManager } from './state/sessionManager.js';
 import { flashGlow as defaultFlashGlow } from './ui/glowManager.js';
-import { keyboardConfig, pitchToVoltageConverterConfig } from './configs/index.js';
+import { keyboardConfig, pitchToVoltageConverterConfig, sequencerConfig } from './configs/index.js';
 
 const log = createLogger('StateSerializer');
 
@@ -476,7 +476,9 @@ export async function applyPatch(patchData, app, deps = {}) {
         // Actualizar knob UI
         const knobInstance = app._sequencerKnobs?.[name];
         if (knobInstance) {
-          knobInstance.setValue(dial / 10);
+          // Las llaves van de -5 a +5; lo demás, de 0 a 10
+          const { min = 0, max = 10 } = sequencerConfig.knobs[name] ?? {};
+          knobInstance.setValue((dial - min) / (max - min));
         }
       }
     }

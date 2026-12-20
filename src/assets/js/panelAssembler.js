@@ -1379,6 +1379,7 @@ export function setupOutputFaders(app) {
         flashGlow(btn);
         app._sequencerModule?.setSwitch(switchName, switchState);
         sequencerOSCSync.sendSwitchChange(switchName, switchState);
+        document.dispatchEvent(new CustomEvent('synth:userInteraction'));
       });
       btn.dataset.switchName = switchName;
       // Store switch UI reference for programmatic state updates

@@ -192,6 +192,13 @@ describe('SequencerModule', () => {
       assert.deepEqual(messagesOfType(mod, 'setClockRate'), [{ type: 'setClockRate', value: 5 }]);
     });
 
+    it('manda los rangos del panel 4: el worklet nace con los voltajes a tope', () => {
+      const mandados = Object.fromEntries(messagesOfType(mod, 'setKnob').map(m => [m.knob, m.value]));
+      const { clockRate, ...rangos } = mod.values;
+      assert.deepEqual(mandados, rangos);
+      assert.equal(mandados.voltageA, 0);
+    });
+
     it('manda los 7 switches y runClock', () => {
       const switches = messagesOfType(mod, 'setSwitch');
       assert.deepEqual(switches.map(m => m.switch).sort(),

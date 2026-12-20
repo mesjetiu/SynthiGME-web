@@ -186,6 +186,9 @@ export class SequencerModule extends Module {
 
       // Enviar estado inicial al worklet
       this._sendToWorklet('setClockRate', this.values.clockRate);
+      for (const [knob, val] of Object.entries(this.values)) {
+        if (knob !== 'clockRate') this._sendToWorklet('setKnob', val, knob);
+      }
       for (const [sw, val] of Object.entries(this.switches)) {
         if (sw === 'runClock') {
           this._sendToWorklet('setRunClock', val);

@@ -328,6 +328,15 @@ describe('DormancyManager — sin conexiones', () => {
     assert.deepEqual(app._sequencerModule.calls, [true]);
   });
 
+  it('el osciloscopio puede dormirse al abrir, él solo, sin esperar al primer pin', () => {
+    const { app, manager } = freshManager();
+    manager.updateOscilloscope();
+    assert.deepEqual(app.oscilloscope.calls, [true]);
+    assert.equal(manager._moduleStates.size, 1);
+    manager.updateAllStates();
+    assert.deepEqual(app.oscilloscope.calls, [true]);
+  });
+
   it('los osciladores no construidos (osc-3..8) se omiten', () => {
     const { manager } = freshManager();
     manager.updateAllStates();

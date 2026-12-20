@@ -205,6 +205,17 @@ export class DormancyManager {
   }
   
   /**
+   * El osciloscopio, que puede recibir señal desde Panel 5 (audio) o Panel 6 (control).
+   * También se llama al abrir: sin esperar al primer pin, que entretanto estaría
+   * dibujando en cada fotograma unas líneas que no se mueven.
+   */
+  updateOscilloscope(panel5Connections = this._getPanel5Connections(), panel6Connections = this._getPanel6Connections()) {
+    if (!this._enabled) return;
+    const hasInput = [...panel5Connections, ...panel6Connections].some(c => c.dest?.kind === 'oscilloscope');
+    this._setModuleDormant('oscilloscope', !hasInput);
+  }
+
+  /**
    * Recalcula el estado dormant de todos los módulos.
    */
   updateAllStates() {
@@ -337,13 +348,7 @@ export class DormancyManager {
     // ─────────────────────────────────────────────────────────────────────────
     // OSCILLOSCOPE - 2 entradas (X, Y)
     // ─────────────────────────────────────────────────────────────────────────
-    // El osciloscopio puede recibir señal desde Panel 5 (audio) o Panel 6 (control)
-    const hasScopeInput = panel5Connections.some(c =>
-      c.dest?.kind === 'oscilloscope'
-    ) || panel6Connections.some(c =>
-      c.dest?.kind === 'oscilloscope'
-    );
-    this._setModuleDormant('oscilloscope', !hasScopeInput);
+    this.updateOscilloscope(panel5Connections, panel6Connections);
     
     // ─────────────────────────────────────────────────────────────────────────
     // OUTPUT BUSES - 8 canales de salida

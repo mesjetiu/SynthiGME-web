@@ -667,6 +667,7 @@ export function setupSettingsModal(app) {
 
 export function setupDormancyManager(app) {
     app.dormancyManager = new DormancyManager(app);
+    app.dormancyManager.updateOscilloscope();
     
     // Escuchar cambios desde Settings
     document.addEventListener('synth:dormancyEnabledChange', (e) => {

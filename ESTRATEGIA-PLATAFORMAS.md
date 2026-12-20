@@ -969,6 +969,18 @@ Sigue: los marcos de cada panel desde las fotos de cerca, si hacen falta.
 - **Si se empaqueta para Android** (Capacitor, APK en GitHub) y si se
   recomienda Chromium en la web. Ver «La interfaz actual en navegadores
   distintos».
+- **Si se quita la PWA** (idea del autor, 20-dic-2026; pospuesta hasta probar el
+  APK y los instaladores de escritorio). La web quedaría más sencilla: al entrar,
+  siempre la última versión, y quien quiera instalar, la aplicación. Lo valorado:
+  - Se pierde abrir la web sin internet, y que lo instalado se actualice casi
+    solo: las aplicaciones tendrían que avisar de que hay versión nueva.
+  - iPad y iPhone: la web es su única vía, porque Capacitor queda fuera ahí.
+    Conservar el icono en la pantalla de inicio y abrir sin barras
+    (`apple-mobile-web-app-capable`), que no necesita service worker.
+  - No basta con borrar `sw.js`: quien lo tenga seguiría con su copia vieja. Hay
+    que publicar uno que borre la caché y se desinstale, y dejarlo tiempo.
+  - GitHub Pages deja guardar cada fichero 10 minutos (`max-age=600`): sin service
+    worker se mezclarían versiones si los nombres no llevan la suya.
 - **Si se hace la prueba del motor** (paso 2) y cuándo.
 - **Qué se hace con el quark**: congelarlo y escribir el cliente OSC, o
   dejarlo como está.

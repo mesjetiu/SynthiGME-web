@@ -37,6 +37,11 @@ describe('Modo zoom: la navegación de la vista general', () => {
     assert.match(nav, /const fw = metrics\.fitWidth \|\| metrics\.contentWidth;/);
   });
 
+  it('la vista de abrir con todo es del modo zoom: en el modo Ventanas, quieta, el mueble encajado como siempre', () => {
+    assert.match(nav, /abrir: isModoZoom\(\) \? \{ apaisada: cajaDeAbrir\(encaje, true\), dePie: cajaDeAbrir\(encaje, false\) \} : null/);
+    assert.match(nav, /let s = escalaDeEncaje\(\);\s*if \(metrics\.abrir\) \{/);
+  });
+
   it('el aplanado: plano o perspectiva con histéresis, animación por tiempo y el punto bajo el dedo quieto', () => {
     const i = nav.indexOf('function adjustOffsetsForZoom(');
     assert.match(nav.slice(i, i + 600), /actualizarAplanado\(\{ x: cx, y: cy \}\)/);

@@ -15,6 +15,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   de conectores, donde las lleva el de verdad.
 
 ### Cambiado
+- **Se abre con todo a la vista**: el mueble hasta el suelo, con el teclado delante y un altavoz a cada lado. Antes se abría más cerca, cortado por
+  el reposabrazos. El doble clic y el doble toque, estando ampliado, vuelven a esta vista. Con el móvil de pie, el mueble llena el ancho. En el modo
+  Ventanas se ve como antes.
 - **El teclado, redibujado** con las medidas y los colores del de Cuenca: caja negra, costados de madera rojiza, tapa de cuero, teclas de
   marfil y las placas EMS y SYNTHI 100 en el frente. Su ventana es algo más alta, porque ahora se ven también la tapa y el frente.
 

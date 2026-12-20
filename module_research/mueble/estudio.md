@@ -698,6 +698,8 @@ tabla; solo si lo pide.
 
 ### La vista óptima: hecha (19-dic-2026)
 
+Desde el 20-dic-2026 se abre con todo a la vista: «La vista de abrir, con todo», más abajo. Lo demás sigue igual.
+
 - `inclinacion.porDefecto` = 67 en `proporciones.json`. Quien tenga otra guardada en el navegador la conserva.
 - La vista de abrir y la del doble clic salen de la misma función, `vistaDeEncaje` (`viewportNavigation.js`). Antes
   no eran la misma: la de abrir ajusta la escala a la rejilla de píxeles y la del doble clic no lo hacía (0,4583 y
@@ -1145,6 +1147,31 @@ la regleta de conectores, que es la misma etiqueta. El código de la maqueta ya 
 - **La fluidez, en el móvil de Carlos** (20-dic-2026, ya publicado; Mali-G57, 764 × 324 a 3×, 60 Hz, `?contador=1`): cinco gestos de ampliar, alejar y
   mover, entre ×0,8 y ×2,4, todos a 60 fps, peor fotograma 17 ms y ninguno largo (0 de 383). Igual que antes de los 67°, y ahora con el pie, la sala, los
   altavoces, el relieve y el teclado. Al parar, 2 paneles vivos en 268 ms. La vista sale de 22 a 37 ms tras moverse el dedo.
+
+## La vista de abrir, con todo (20-dic-2026): hecha
+
+Carlos, con una captura de su móvil alejado a mano: «quiero que al inicio ahora se vea así más o menos». Su captura, medida, está a 0,104: justo
+la escala con la que cabe el mueble de arriba abajo, hasta donde apoya su pie. Esa es la regla (`cajaDeAbrir`, en `muebleGeometry.js`):
+
+- **Apaisada**, el mueble hasta el suelo y los dos altavoces enteros. No cuentan las patas del teclado, que están más cerca y bajan más, ni lo que los
+  altavoces asoman por encima: en el móvil se cortan un poco, como en su captura.
+- **De pie**, el ancho del mueble: con los altavoces se quedaría en dos tercios.
+
+  | Ventana | Antes | Ahora | Mínima |
+  |---|---|---|---|
+  | Móvil apaisado, 764 × 324 | 0,183 | 0,104 | 0,086 |
+  | Tableta, 1280 × 800 | 0,307 | 0,202 | 0,202 |
+  | Escritorio, 1900 × 1010 | 0,458 | 0,300 | 0,270 |
+  | Móvil de pie, 360 × 764 | 0,086 | 0,086, centrado con su pie | 0,057 |
+
+- **El doble clic y el doble toque vuelven a ella**: sigue saliendo de una sola función, `vistaDeAbrir` (antes, `vistaDeEncaje`).
+- **«La del encaje» no cambia** (`escalaDeAjuste`, el mueble sin pie): de ella salen los umbrales del aplanado y del doble clic, la resolución de las
+  imágenes y el tamaño de las ventanas. Así que al ampliar desde la de abrir se aplana a 2,3 veces en el móvil, a la misma escala que antes.
+- **En el modo Ventanas y en la vista plana, lo de antes.** En Ventanas la vista está quieta: no se podría acercar, y los paneles se quedarían
+  pequeños para tocarlos.
+- El margen para mover la vista (`clampOffsets`) se cierra hacia el centro de la de abrir, y solo más lejos hacia el del todo: si no, al tocarla, daba
+  un salto. De paso, de pie ya no lo da: antes, al primer toque, el mueble se iba a otro sitio.
+- Tests: `pieDelMueble`, `vistaOptima` y `modoZoom`. Capturas, `design/mueble/capturar_pie.mjs`, que ahora saca también el móvil de pie.
 
 ## Para seguir (encargo, 19 y 20-dic-2026)
 

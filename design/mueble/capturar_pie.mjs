@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Capturas del pie del mueble para juzgarlo (module_research/mueble/estudio.md, «El pie, en la
 // aplicación»). No es un test: lo que se puede fijar está en tests/ui/pieDelMueble.test.js.
-// Para cada ventana (móvil, tableta, escritorio) guarda la vista de abrir, la de bajar con la
+// Para cada ventana (móvil, móvil de pie, tableta, escritorio) guarda la vista de abrir, la de bajar con la
 // rueda hasta el suelo, la de alejar hasta la mínima y la del mueble aplanado y bajado; y dice
 // dónde cae el pie en la pantalla y si casa con el reposabrazos.
 //
@@ -35,6 +35,7 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 
 const VENTANAS = [
   { nombre: 'movil', viewport: { width: 764, height: 324 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+  { nombre: 'movil-de-pie', viewport: { width: 360, height: 764 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
   { nombre: 'tableta', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
   { nombre: 'escritorio', viewport: { width: 1900, height: 1010 }, deviceScaleFactor: 1 }
 ];

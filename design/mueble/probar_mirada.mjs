@@ -147,6 +147,9 @@ const cajas = (page) => page.evaluate(async () => {
   let c = await cajas(page);
   ok(Math.abs(c.mira - c.centro) < 5 && c.peor < 0.6, `en el centro: fuga al centro (${c.mira.toFixed(0)} de ${c.centro.toFixed(0)}), cajas a ${c.peor.toFixed(2)} px`);
   await captura(page, '1-centro');
+  // Se abre con todo a la vista; los gestos de aquí están pensados para la del encaje, más cerca
+  await page.evaluate(() => { const n = window.__synthNavState; while (n.scale < n.escalaDeAjuste()) document.dispatchEvent(new CustomEvent('synth:zoomIn')); });
+  await espera(800); await quieta(page);
 
   for (const [nombre, dx] of [['izquierda', 260], ['derecha', -420]]) {
     const t0 = await sinFotos(page);

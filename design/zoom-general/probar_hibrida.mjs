@@ -136,10 +136,10 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
   ok(e.perspectiva && !e.imagen, 'lejos: en perspectiva, y sin los lienzos 2D de antes');
   const lejosGL = await page.screenshot({ caret: 'initial', type: 'png' });
   await page.screenshot({ caret: 'initial', path: path.join(CAPTURAS, 'hibrida-1-lejos.jpg'), type: 'jpeg', quality: 85 });
-  // Pellizco: cruza el aplanado. Con los dedos puestos, solo el lienzo y nada gordo
+  // Pellizco: cruza el aplanado, desde la vista de abrir (con todo a la vista) hasta unas tres veces la del encaje. Con los dedos puestos, solo el lienzo y nada gordo
   let t0 = await sinFotos(page);
   const centro = await page.evaluate(() => { const r = document.getElementById('panel-3').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-  const en = await gesto(cdp, pellizco(centro.x, centro.y, 180), pellizco(centro.x, centro.y, 560), { pasos: 60, mirar: () => estado(page) });
+  const en = await gesto(cdp, pellizco(centro.x, centro.y, 100), pellizco(centro.x, centro.y, 600), { pasos: 60, mirar: () => estado(page) });
   ok(en.v.moviendo && !en.vivos.length && !en.piezas, `a mitad del pellizco (×${en.veces.toFixed(2)}): solo el lienzo`);
   await page.screenshot({ caret: 'initial', path: path.join(CAPTURAS, 'hibrida-2-moviendo.jpg'), type: 'jpeg', quality: 85 });
   await espera(600);

@@ -83,6 +83,20 @@ export function iniciarContadorVista() {
     const n = window.__synthNavState;
     return n ? n.scale / (n.escalaDeEncaje?.() || n.getMinScale()) : 1;
   };
+  /**
+   * El encuadre en las medidas del mueble (las de muebleGeometry: el armario empieza arriba en 0 y el
+   * pie apoya en `pie`), para poder dictarlo desde el móvil: lo que se ve de arriba a abajo y el centro.
+   */
+  const encuadre = () => {
+    const v = window.__synthViewTransform;
+    const o = document.getElementById('viewportOuter');
+    if (!v || !o || !v.scale) return '';
+    const n = (x) => Math.round(x);
+    const enMueble = (px, desde) => (px - desde) / v.scale;
+    const pie = window.__synthNavState?.altoDeAbrir?.();
+    return `encuadre: arriba ${n(enMueble(0, v.offsetY))} · abajo ${n(enMueble(o.clientHeight, v.offsetY))} · centro ${n(enMueble(o.clientWidth / 2, v.offsetX))}` +
+      ` · ancho ${n(o.clientWidth / v.scale)}${pie ? ` (pie en ${n(pie)})` : ''}`;
+  };
   const firma = () => {
     const v = window.__synthViewTransform;
     return v ? `${v.scale} ${v.offsetX} ${v.offsetY}` : '';
@@ -141,7 +155,7 @@ export function iniciarContadorVista() {
     if (!ya && ahora - escritoA < (gesto ? 250 : 1000)) return;
     escritoA = ahora;
     const deAhora = `×${veces().toFixed(2).replace('.', ',')}${gesto ? ` · ${Math.round(fps)} fps` : ''}${auto ? ' · prueba en marcha…' : ''}`;
-    const lineas = plegado ? [deAhora] : [cabecera(), tarjeta(), deAhora];
+    const lineas = plegado ? [deAhora, encuadre()] : [cabecera(), tarjeta(), deAhora, encuadre()];
     if (!plegado) lineas.push(...[vivo, trozo].filter(Boolean));
     historia.slice(0, plegado ? 1 : HISTORIA).forEach((r, i) => lineas.push(`${i === 0 ? '▶' : ' '} ${lineaDeResumen(r)}`));
     const nuevo = lineas.join('\n');
@@ -153,7 +167,7 @@ export function iniciarContadorVista() {
   const paraCopiar = () => {
     // Una versión nueva no entra con solo recargar: sin esto no se sabe cuál se ha probado
     const lineas = [cabecera(), `versión ${VERSION}`, tarjeta(), navigator.userAgent];
-    lineas.push(...[vivo, trozo].filter(Boolean), '');
+    lineas.push(encuadre(), ...[vivo, trozo].filter(Boolean), '');
     for (const r of historia) {
       lineas.push(lineaDeResumen(r));
       const largos = lineaDeLargos(r);

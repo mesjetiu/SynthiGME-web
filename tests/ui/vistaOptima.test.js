@@ -1,6 +1,6 @@
 /**
- * La vista óptima (Carlos, 19-dic-2026): se abre con el mueble encajado y el
- * pupitre a 67°, y el doble clic o el doble toque, estando ampliado, vuelve
+ * La vista óptima (Carlos, 19-dic-2026): se abre con el mueble entero a la vista y
+ * el pupitre a 67°, y el doble clic o el doble toque, estando ampliado, vuelve
  * exactamente a ella, se haya ampliado como se haya ampliado.
  *
  * Con la navegación de verdad sobre jsdom, a la medida del móvil y a la de un
@@ -23,7 +23,7 @@ const poner = (k, value) => {
 };
 
 describe('La vista óptima: al abrir y con el doble clic', () => {
-  let muebleState, proporciones, calcularMueble, outer;
+  let muebleState, proporciones, calcularMueble, cajaDeAbrir, outer;
   const vista = () => ({ ...window.__synthViewTransform });
   /** Lo que tarda en llegar: el zoom (600 ms) y, si acaba de cruzar el umbral, la perspectiva (360 ms más). */
   const LLEGAR = 1100;
@@ -68,7 +68,7 @@ describe('La vista óptima: al abrir y con el doble clic', () => {
     Object.defineProperty(outer, 'clientHeight', { get: () => ventana.alto });
     muebleState = await import('../../src/assets/js/utils/muebleState.js');
     ({ PROPORCIONES_MUEBLE: proporciones } = await import('../../src/assets/js/utils/muebleProporciones.js'));
-    ({ calcularMueble } = await import('../../src/assets/js/utils/muebleGeometry.js'));
+    ({ calcularMueble, cajaDeAbrir } = await import('../../src/assets/js/utils/muebleGeometry.js'));
     const nav = await import('../../src/assets/js/navigation/viewportNavigation.js');
     nav.initViewportNavigation({ outer, inner: document.getElementById('viewportInner') });
     nav.setupPanelDoubleTapZoom();
@@ -97,9 +97,10 @@ describe('La vista óptima: al abrir y con el doble clic', () => {
         const { g } = muebleState.geometriaVista();
         assert.equal(Math.round(g.inclinacion), 67);
         const m = calcularMueble({ inclinacion: 67 });
-        const [ancho, alto] = [m.anchoTotal * abierta.scale, m.altoTotal * abierta.scale];
-        assert.ok(ancho <= medida.ancho && alto <= medida.alto, 'cabe entero');
-        assert.ok(ancho > medida.ancho * 0.9 || alto > medida.alto * 0.9, 'y llena la ventana');
+        const caja = cajaDeAbrir(m, true);
+        const [ancho, alto] = [m.anchoTotal * abierta.scale, caja.alto * abierta.scale];
+        assert.ok(caja.ancho * abierta.scale <= medida.ancho && alto <= medida.alto, 'cabe entero, con los altavoces');
+        assert.ok(caja.ancho * abierta.scale > medida.ancho * 0.9 || alto > medida.alto * 0.9, 'y llena la ventana');
         // El desplazamiento va a píxeles enteros de la pantalla
         const pixel = 1 / medida.dpr;
         assert.ok(Math.abs(abierta.offsetX - (medida.ancho - ancho) / 2) < pixel, 'centrado de lado');

@@ -1,9 +1,8 @@
 /**
- * El pie del mueble en la navegación (module_research/mueble/estudio.md, «El pie, en la
- * aplicación»): la vista de abrir es la de antes, con el mueble igual de grande que sin pie; el
- * pie se ve al bajar o al alejar más. Para eso «la mínima» ya no es «la del encaje»: se puede
- * alejar hasta que caben también el pie y los altavoces de los lados, y los umbrales del aplanado y del doble clic siguen
- * contando desde la del encaje.
+ * El mueble entero en la navegación (module_research/mueble/estudio.md, «La vista de abrir, con todo»):
+ * en el modo zoom se abre con el mueble hasta el suelo y un altavoz a cada lado (Carlos, 20-dic-2026),
+ * y se puede alejar algo más, hasta que caben también las patas del teclado. «La del encaje» es otra,
+ * más cercana (el mueble sin el pie): de ella salen los umbrales del aplanado y del doble clic.
  *
  * Con la navegación de verdad sobre jsdom, a la medida del móvil y a la de un escritorio.
  */
@@ -24,8 +23,8 @@ const poner = (k, value) => {
 };
 const MARGEN = 0.95;
 
-describe('El pie del mueble: al bajar o al alejar más', () => {
-  let muebleState, calcularMueble, cajaEntera, cajasDeLosGenelec, outer;
+describe('El mueble entero: al abrir y al alejar más', () => {
+  let muebleState, calcularMueble, cajaEntera, cajaDeAbrir, cajasDeLosGenelec, outer;
   const vista = () => ({ ...window.__synthViewTransform });
   const nav = () => window.__synthNavState;
   const espera = (ms) => new Promise(r => setTimeout(r, ms));
@@ -33,6 +32,12 @@ describe('El pie del mueble: al bajar o al alejar más', () => {
     for (let i = 0; i < veces; i++) document.dispatchEvent(new window.CustomEvent('synth:zoomOut'));
     await espera(500);
   };
+  const acercar = async () => {
+    document.dispatchEvent(new window.CustomEvent('synth:zoomIn'));
+    await espera(80);
+  };
+  /** Acercar hasta la del encaje, sin llegar a aplanarlo. */
+  const hastaElEncaje = async () => { while (vista().scale < nav().escalaDeAjuste()) await acercar(); };
   const rueda = async (deltaY, veces = 1) => {
     for (let i = 0; i < veces; i++) {
       outer.dispatchEvent(new window.WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
@@ -54,7 +59,7 @@ describe('El pie del mueble: al bajar o al alejar más', () => {
     Object.defineProperty(outer, 'clientWidth', { get: () => ventana.ancho });
     Object.defineProperty(outer, 'clientHeight', { get: () => ventana.alto });
     muebleState = await import('../../src/assets/js/utils/muebleState.js');
-    ({ calcularMueble, cajaEntera, cajasDeLosGenelec } = await import('../../src/assets/js/utils/muebleGeometry.js'));
+    ({ calcularMueble, cajaEntera, cajaDeAbrir, cajasDeLosGenelec } = await import('../../src/assets/js/utils/muebleGeometry.js'));
     const navegacion = await import('../../src/assets/js/navigation/viewportNavigation.js');
     navegacion.initViewportNavigation({ outer, inner: document.getElementById('viewportInner') });
     navegacion.setupPanelDoubleTapZoom();
@@ -82,38 +87,78 @@ describe('El pie del mueble: al bajar o al alejar más', () => {
         m = calcularMueble({ inclinacion: 67 });
       });
 
-      // De pie manda el ancho: el mueble se abre ya con su pie a la vista
-      const siApaisada = medida.ancho > medida.alto ? it : () => {};
+      /** Los bordes de la pantalla por los que caen los altavoces, sin contar su sombra. */
+      const altavoces = (v) => {
+        const { x, fuera, ancho } = m.sala.genelec;
+        const [izq, der] = cajasDeLosGenelec(m);
+        const k = der.ancho / ancho;
+        return [v.offsetX + (izq.x + izq.ancho - (fuera - x) * k) * v.scale, v.offsetX + (der.x + (fuera - x) * k) * v.scale];
+      };
+      const apaisada = medida.ancho > medida.alto;
+      const siApaisada = apaisada ? it : () => {};
 
-      siApaisada('al abrir, el mueble igual de grande que sin pie: el pie no cuenta para encajarlo', () => {
+      it('se abre con el mueble hasta el suelo, centrado y llenando la ventana', () => {
+        const caja = cajaDeAbrir(m, apaisada);
+        const [ancho, alto] = [caja.ancho * abierta.scale, caja.alto * abierta.scale];
+        assert.ok(ancho <= medida.ancho * MARGEN + 1e-6 && alto <= medida.alto * MARGEN + 1e-6, 'cabe');
+        assert.ok(ancho > medida.ancho * MARGEN - 1 || alto > medida.alto * MARGEN - 1, 'y llena la ventana');
+        // Donde apoya el pie: la pieza, colgada del reposabrazos y agrandada por lo adelantada que está
+        assert.ok(Math.abs(caja.alto - (m.yPupitre + m.suelo * m.ensanchePie)) < 1e-9);
+        const pixel = 1 / medida.dpr;
+        assert.ok(Math.abs(abierta.offsetY - (medida.alto - alto) / 2) < pixel, 'centrado de alto');
+        assert.ok(Math.abs(abierta.offsetX - (medida.ancho - m.anchoTotal * abierta.scale) / 2) < pixel, 'y de ancho');
+        assert.equal(muebleState.getAplanado(), 0, 'con su perspectiva');
+        // El encaje, del que salen los umbrales, sigue siendo el del mueble sin pie
         assert.ok(Math.abs(nav().escalaDeAjuste() - sinPie()) < 1e-9);
-        assert.ok(abierta.scale >= sinPie() && abierta.scale < sinPie() * 1.02, `${abierta.scale} y ${sinPie()}`);
-        // Y centrado el mueble, no el mueble con su pie
-        assert.ok(Math.abs(abierta.offsetY - (medida.alto - m.altoTotal * abierta.scale) / 2) < 1 / medida.dpr);
       });
 
-      it('se puede alejar más que al abrir: hasta que cabe todo, con el pie y los altavoces', async () => {
+      siApaisada('y con los dos altavoces dentro de la ventana', () => {
+        const [izq, der] = altavoces(abierta);
+        assert.ok(izq > 0 && der < medida.ancho, `${izq} y ${der}`);
+      });
+
+      it('al tocarla, la vista de abrir no se mueve sola', async () => {
+        await rueda(1);
+        assert.equal(vista().scale, abierta.scale);
+        assert.ok(Math.abs(vista().offsetY - abierta.offsetY) < 2, `${vista().offsetY} y ${abierta.offsetY}`);
+        assert.ok(Math.abs(vista().offsetX - abierta.offsetX) < 1);
+      });
+
+      it('se puede alejar hasta que cabe todo, con las patas del teclado y los altavoces', async () => {
         await alejar(12);
         const lejos = vista();
         assert.ok(Math.abs(lejos.scale - entero()) < 1e-9, `${lejos.scale} y ${entero()}`);
         assert.ok(Math.abs(nav().getMinScale() - entero()) < 1e-9);
-        assert.ok(lejos.scale < abierta.scale * 0.9, 'la mínima ya no es la del encaje');
+        assert.ok(lejos.scale < nav().escalaDeAjuste() * 0.9 && lejos.scale < abierta.scale + 1e-9, 'la mínima no es la del encaje');
         assert.ok(m.altoConPie * lejos.scale <= medida.alto && m.anchoTotal * lejos.scale <= medida.ancho, 'cabe hasta el suelo');
-        // Y queda a la vista entero: lo mismo por encima de los altavoces que por debajo del pie
+        // Y queda a la vista entero: lo mismo por encima de los altavoces que por debajo de las patas
         const { arriba } = cajaEntera(m);
         const [encima, debajo] = [lejos.offsetY - arriba * lejos.scale, medida.alto - lejos.offsetY - m.altoConPie * lejos.scale];
-        assert.ok(Math.abs(encima - debajo) < 1 && encima > 0, `centrado de alto: ${encima} y ${debajo}`);
+        // De alto queda algo de juego (un 10 % de la ventana arriba o abajo), para encuadrarlo a gusto;
+        // centrado, cabe entero
+        assert.ok(Math.abs(encima - debajo) / 2 <= medida.alto * 0.1 + 1, `casi centrado de alto: ${encima} y ${debajo}`);
+        assert.ok(encima + debajo > 0, 'cabe entero');
         // Los altavoces, dentro de la ventana por los cuatro lados (sin contar su sombra)
-        const { x, fuera, alto, arriba: techo, ancho } = m.sala.genelec;
-        const [izq, der] = cajasDeLosGenelec(m);
+        const { alto, arriba: techo, ancho } = m.sala.genelec;
+        const [, der] = cajasDeLosGenelec(m);
         const k = der.ancho / ancho;
-        assert.ok(lejos.offsetX + (der.x + (fuera - x) * k) * lejos.scale < medida.ancho, 'el de la derecha, entero');
-        assert.ok(lejos.offsetX + (izq.x + izq.ancho - (fuera - x) * k) * lejos.scale > 0, 'el de la izquierda, entero');
+        assert.ok(altavoces(lejos)[0] > 0 && altavoces(lejos)[1] < medida.ancho, 'los dos, enteros');
         assert.ok(lejos.offsetY + (der.y + (techo - alto) * k) * lejos.scale > 0, 'y por arriba');
         assert.ok(Math.abs(lejos.offsetX - (medida.ancho - m.anchoTotal * lejos.scale) / 2) < 1, `centrado de ancho: ${lejos.offsetX}`);
-        // Alejado sigue con su perspectiva, y «veces el encaje» se cuenta desde la vista de abrir
+        // Alejado sigue con su perspectiva, y «veces el encaje» es menos de una
         assert.equal(muebleState.getAplanado(), 0);
         assert.ok(nav().scale / nav().escalaDeEncaje() < 1);
+      });
+
+      siApaisada('alejado del todo, aún se puede bajar o subir un poco, y de lado no', async () => {
+        await alejar(12);
+        const lejos = vista();
+        await rueda(-400, 40);
+        const bajado = vista().offsetY - lejos.offsetY;
+        assert.ok(bajado > medida.alto * 0.03, `se ha bajado ${bajado} px`);
+        await rueda(400, 80);
+        assert.ok(vista().offsetY < lejos.offsetY - medida.alto * 0.03, 'y subido');
+        assert.ok(Math.abs(vista().offsetX - lejos.offsetX) < 1, 'de lado, quieto');
       });
 
       it('desde lejos, volver a la vista general es volver a la de abrir', async () => {
@@ -123,37 +168,35 @@ describe('El pie del mueble: al bajar o al alejar más', () => {
         for (const k of ['scale', 'offsetX', 'offsetY']) assert.ok(Math.abs(vista()[k] - abierta[k]) < 1e-6, k);
       });
 
-      siApaisada('sin alejar, se puede bajar hasta ver el suelo', async () => {
-        const sueloEnPantalla = () => vista().offsetY + m.altoConPie * vista().scale;
-        assert.ok(sueloEnPantalla() > medida.alto, 'al abrir, el pie queda por debajo de la ventana');
-        await rueda(400, 30);
-        assert.equal(vista().scale, abierta.scale);
-        assert.ok(sueloEnPantalla() < medida.alto, `el suelo, a la vista: ${sueloEnPantalla()} de ${medida.alto}`);
-        // Hasta donde antes se podía bajar no se llegaba: el tope era el reposabrazos
-        const topeDeAntes = medida.alto * 0.75 - m.altoTotal * abierta.scale;
-        assert.ok(vista().offsetY < topeDeAntes - 1, 'se ha bajado más allá del reposabrazos');
+      siApaisada('en la del encaje, un cuarto de ventana de margen por arriba, y se baja hasta ver el suelo', async () => {
+        await hastaElEncaje();
+        assert.equal(muebleState.getAplanado(), 0);
+        await rueda(-400, 40);
+        assert.ok(Math.abs(vista().offsetY - medida.alto * 0.25) < 1, `${vista().offsetY}`);
+        await rueda(400, 60);
+        const suelo = vista().offsetY + m.altoConPie * vista().scale;
+        assert.ok(suelo < medida.alto, `el suelo, a la vista: ${suelo} de ${medida.alto}`);
       });
 
-      siApaisada('a medio alejar, el margen para moverlo se va cerrando; en la vista de abrir, el de siempre', async () => {
-        const subir = () => rueda(-400, 40);
-        await subir();
-        assert.ok(Math.abs(vista().offsetY - medida.alto * 0.25) < 1, 'en la de abrir, un cuarto de ventana de margen');
-        document.dispatchEvent(new window.CustomEvent('synth:zoomReset'));
-        await espera(50);
-        await alejar(1);
-        await subir();
+      siApaisada('entre la de abrir y la del encaje, el margen para moverlo se va cerrando', async () => {
+        await acercar();
+        await rueda(-400, 40);
         const s = vista().scale;
-        const t = (nav().escalaDeAjuste() - s) / (nav().escalaDeAjuste() - nav().getMinScale());
-        assert.ok(t > 0.05 && t <= 1, `a medio camino: ${t}`);
-        const centrado = (medida.alto - (m.altoConPie - cajaEntera(m).arriba) * s) / 2;
+        const t = Math.min(0.6, (nav().escalaDeAjuste() - s) / (nav().escalaDeAjuste() - nav().getMinScale()));
+        assert.ok(t > 0.05, `a medio camino: ${t}`);
+        const centrado = (medida.alto - cajaDeAbrir(m, true).alto * s) / 2;
         const tope = medida.alto * 0.25 + (centrado - medida.alto * 0.25) * t;
         assert.ok(Math.abs(vista().offsetY - tope) < 1, `${vista().offsetY} y ${tope}`);
       });
 
-      it('al ampliar, el umbral del aplanado es el de antes: 1,3 veces la vista de abrir', async () => {
-        for (let i = 0; i < 2; i++) document.dispatchEvent(new window.CustomEvent('synth:zoomIn'));
-        await espera(600);
-        assert.ok(vista().scale / abierta.scale > 1.3);
+      it('al ampliar, se aplana a 1,3 veces la del encaje, no la de abrir', async () => {
+        const veces = () => vista().scale / nav().escalaDeEncaje();
+        while (veces() * 1.25 < 1.3) await acercar();
+        await espera(500);
+        assert.equal(muebleState.isMueblePlano(), false, `a ${veces()} todavía no`);
+        await acercar();
+        await espera(500);
+        assert.ok(veces() >= 1.3);
         assert.equal(muebleState.isMueblePlano(), true);
       });
     });

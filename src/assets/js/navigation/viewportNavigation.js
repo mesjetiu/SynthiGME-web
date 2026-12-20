@@ -10,7 +10,7 @@ import {
   isVistaMueble, isModoZoom, geometriaVista, getAplanado, setAplanado,
   empezarTransicionAplanado, avanzarAplanado, isAplanadoEnTransicion, getAplanadoObjetivo
 } from '../utils/muebleState.js';
-import { APLANADO, aplanadoEnCurso, cajaEntera, desplazamientoAnclado, miraDeLaVista, planoSegunEscala } from '../utils/muebleGeometry.js';
+import { APLANADO, aplanadoEnCurso, cajaDeAbrir, cajaEntera, desplazamientoAnclado, miraDeLaVista, planoSegunEscala } from '../utils/muebleGeometry.js';
 import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
@@ -330,16 +330,24 @@ export function initViewportNavigation({ outer, inner } = {}) {
   }
 
   /**
-   * La vista óptima: todo encajado y centrado. Es con la que se abre y a la que se vuelve con el
-   * doble clic o el doble toque (Carlos, 19-dic-2026), así que sale de un solo sitio.
+   * La vista de abrir: en el modo zoom, el mueble hasta el suelo con un altavoz a cada lado
+   * (cajaDeAbrir; Carlos, 20-dic-2026). En la vista plana y en el modo Ventanas, que tiene la vista
+   * quieta y no se puede acercar, lo de siempre: el encaje. Es también a la que se vuelve con el
+   * doble clic o el doble toque (Carlos, 19-dic-2026), así que sale de un solo sitio. Los umbrales
+   * del aplanado no cuentan desde ella, sino desde la del encaje.
    */
-  function vistaDeEncaje() {
-    const s = Math.min(maxScale, escalaDeEncaje());
-    return {
-      scale: s,
-      offsetX: (metrics.outerWidth - (metrics.fitWidth || metrics.contentWidth) * s) / 2,
-      offsetY: (metrics.outerHeight - (metrics.fitHeight || metrics.contentHeight) * s) / 2
-    };
+  function vistaDeAbrir() {
+    const { outerWidth, outerHeight } = metrics;
+    const ancho = metrics.fitWidth || metrics.contentWidth;
+    let alto = metrics.fitHeight || metrics.contentHeight;
+    let s = escalaDeEncaje();
+    if (metrics.abrir) {
+      const caja = outerWidth > outerHeight ? metrics.abrir.apaisada : metrics.abrir.dePie;
+      alto = caja.alto;
+      s = Math.min((outerWidth * VIEWPORT_MARGIN) / caja.ancho, (outerHeight * VIEWPORT_MARGIN) / caja.alto);
+    }
+    s = Math.min(maxScale, s);
+    return { scale: s, offsetX: (outerWidth - ancho * s) / 2, offsetY: (outerHeight - alto * s) / 2, alto };
   }
 
   /**
@@ -411,7 +419,9 @@ export function initViewportNavigation({ outer, inner } = {}) {
     get scale() { return scale; },
     escalaDeAjuste,
     escalaDeEncaje,
-    getMinScale
+    getMinScale,
+    /** Hasta dónde apoya el pie, en las medidas del mueble (para el medidor del encuadre). */
+    altoDeAbrir: () => metrics.abrir?.apaisada.alto ?? null
   };
 
   let focusedPanelId = null;
@@ -475,7 +485,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       
       focusedPanelId = panelId;
     } else {
-      ({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY } = vistaDeEncaje());
+      ({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY } = vistaDeAbrir());
       
       focusedPanelId = null;
       // Es la vista de abrir: si cambia la ventana, se vuelve a encajar
@@ -537,6 +547,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
   const wheelPanFactor = 0.35;
   const wheelPanSmoothing = 0.92;
   const MAX_PAN_MARGIN_RATIO = 0.25; // Máximo 1/4 del viewport vacío en cada borde
+  /** Lo más que se cierra ese margen de alto al alejar: en la mínima queda un 40 % (un 10 % de la ventana). */
+  const CIERRE_MAXIMO = 0.6;
   const PINCH_SCALE_EPSILON = 0.002;
   const MULTI_PAN_EPSILON = 0.05;
   let clampDisabled = false;
@@ -606,7 +618,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
       return {
         width: mueble.anchoTotal, height: mueble.altoConPie,
         fitWidth: encaje.anchoTotal, fitHeight: encaje.altoTotal,
-        enteroWidth: entera.ancho, enteroHeight: entera.alto, enteroArriba: entera.arriba
+        enteroWidth: entera.ancho, enteroHeight: entera.alto, enteroArriba: entera.arriba, enteroAbajo: encaje.altoConPie,
+        abrir: isModoZoom() ? { apaisada: cajaDeAbrir(encaje, true), dePie: cajaDeAbrir(encaje, false) } : null
       };
     }
     const panels = inner.querySelectorAll('.panel');
@@ -643,6 +656,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
     metrics.enteroWidth = content.enteroWidth || metrics.fitWidth;
     metrics.enteroHeight = content.enteroHeight || metrics.fitHeight;
     metrics.enteroArriba = content.enteroArriba || 0;
+    metrics.enteroAbajo = content.enteroAbajo || 0;
+    metrics.abrir = content.abrir || null;
     metrics.outerWidth = outer.clientWidth;
     metrics.outerHeight = outer.clientHeight;
     metrics.outerLeft = rect.left;
@@ -696,15 +711,22 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
       // minOffset: borde derecho del contenido no más a la izquierda que 3/4 del viewport
       // maxOffset: borde izquierdo del contenido no más a la derecha que 1/4 del viewport
-      // Más lejos que la vista de abrir, ese margen se va cerrando: en la mínima no queda, y el
+      // Más lejos que el encaje, ese margen se va cerrando: en la mínima no queda, y el
       // mueble está centrado con su pie y los altavoces, entero a la vista (si no, alejando desde el
-      // centro de la ventana el pie asomaría por abajo)
+      // centro de la ventana el pie asomaría por abajo). Pero hasta la vista de abrir el centro es el
+      // suyo, para que al tocarla no se mueva sola; de ahí a la mínima, pasa de uno a otro.
       const encaje = escalaDeAjuste();
       const minima = getMinScale();
+      // De alto, nunca del todo: alejado, todavía se puede subir o bajar un poco (Carlos, 20-dic-2026,
+      // para dejar fuera algo del pie y ganar aire arriba). De lado, sí: los altavoces, enteros.
       const cierre = scale < encaje && minima < encaje ? Math.min(1, (encaje - scale) / (encaje - minima)) : 0;
-      const cerrar = (tope, centrado) => tope + (centrado - tope) * cierre;
+      const cerrar = (tope, centrado, c = cierre) => tope + (centrado - tope) * c;
+      const cierreY = Math.min(CIERRE_MAXIMO, cierre);
       const centroX = (outerWidth - scaledWidth) / 2;
-      const centroY = (outerHeight - scaledHeight + (metrics.enteroArriba || 0) * scale) / 2;
+      const abrir = vistaDeAbrir();
+      const sobra = metrics.enteroAbajo ? metrics.enteroAbajo - abrir.alto : 0;
+      const lejos = scale < abrir.scale && minima < abrir.scale ? Math.min(1, (abrir.scale - scale) / (abrir.scale - minima)) : 0;
+      const centroY = (outerHeight - scaledHeight + (sobra + ((metrics.enteroArriba || 0) - sobra) * lejos) * scale) / 2;
 
       const minOffsetX = cerrar(outerWidth - marginX - scaledWidth, centroX);
       const maxOffsetX = cerrar(marginX, centroX);
@@ -714,13 +736,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
         offsetX = (minOffsetX + maxOffsetX) / 2;
       }
 
-      const minOffsetY = cerrar(outerHeight - marginY - scaledHeight, centroY);
-      const maxOffsetY = cerrar(marginY, centroY);
-      if (minOffsetY <= maxOffsetY) {
-        offsetY = Math.min(Math.max(offsetY, minOffsetY), maxOffsetY);
-      } else {
-        offsetY = (minOffsetY + maxOffsetY) / 2;
-      }
+      // El centro entra siempre: en una ventana de pie, con el mueble más bajo que media ventana,
+      // los dos topes se cruzan
+      const minOffsetY = Math.min(centroY, cerrar(outerHeight - marginY - scaledHeight, centroY, cierreY));
+      const maxOffsetY = Math.max(centroY, cerrar(marginY, centroY, cierreY));
+      offsetY = Math.min(Math.max(offsetY, minOffsetY), maxOffsetY);
       return;
     }
 
@@ -921,7 +941,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       refreshMetrics();
       
       // Recalcular vista general
-      ({ scale, offsetX, offsetY } = vistaDeEncaje());
+      ({ scale, offsetX, offsetY } = vistaDeAbrir());
       requestRender();
       
       // Dejar de escuchar después de suficientes estabilizaciones
@@ -950,7 +970,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     const outerHeight = metrics.outerHeight;
     if (!outerWidth || !outerHeight) return;
     
-    ({ scale, offsetX, offsetY } = vistaDeEncaje());
+    ({ scale, offsetX, offsetY } = vistaDeAbrir());
     requestRender();
   }
 

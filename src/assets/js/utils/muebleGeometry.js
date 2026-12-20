@@ -343,6 +343,19 @@ export function cajaEntera(mueble) {
   return { ancho: Math.max(mueble.anchoTotal, l.fuera * 2 * k), arriba, alto: arriba + mueble.altoConPie };
 }
 
+/**
+ * Lo que se encuadra al abrir en el modo zoom (Carlos, 20-dic-2026): el mueble de arriba abajo, hasta
+ * donde apoya su pie, y en una ventana apaisada también los dos altavoces. No cuentan las patas del
+ * teclado, que están más cerca y bajan más, ni lo que los altavoces asoman por encima: con ellos el
+ * mueble saldría más pequeño. De pie manda el ancho, y con los altavoces se quedaría en dos tercios.
+ */
+export function cajaDeAbrir(mueble, apaisada) {
+  return {
+    ancho: apaisada ? cajaEntera(mueble).ancho : mueble.anchoTotal,
+    alto: mueble.origen.y + mueble.suelo * mueble.ensanchePie
+  };
+}
+
 /** El y de pantalla del suelo a esa profundidad (v, desde la pared). */
 export function filaDelSuelo(mueble, v) {
   const { w } = cajasDeLaSala(mueble);

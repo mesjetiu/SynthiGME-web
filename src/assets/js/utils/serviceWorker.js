@@ -47,7 +47,8 @@ function notifyUpdateAvailable() {
 
 /**
  * Registra el Service Worker y gestiona actualizaciones.
- * No se registra en entorno Electron (no necesita PWA).
+ * No se registra en Electron ni en el envoltorio de Android: allí los ficheros ya
+ * vienen dentro de la aplicación, y su caché serviría los de la versión anterior.
  */
 export function registerServiceWorker() {
   // En Electron no usar Service Worker - no es PWA
@@ -56,6 +57,12 @@ export function registerServiceWorker() {
     return;
   }
   
+  // Lo pone Capacitor en la página antes de cargarla (capacitor/)
+  if (window.Capacitor?.isNativePlatform?.()) {
+    log.info('Envoltorio de Android detectado, saltando registro de Service Worker');
+    return;
+  }
+
   if (!('serviceWorker' in navigator)) return;
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {

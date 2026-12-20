@@ -658,7 +658,7 @@ export default {
   "sala.device.this": "celui-ci",
   "sala.device.silent": "ne répond pas",
   "sala.device.otherVersion": "autre version",
-  "sala.scope": "Pour l'instant, seuls les oscillateurs et les deux matrices sont partagés. Le silence et le panneau affiché restent propres à chaque appareil.",
+  "sala.scope": "Tout ce que vous jouez est partagé : commandes, broches, touches et boutons. Le silence et le panneau affiché restent propres à chaque appareil, et le séquenceur enregistre et avance séparément sur chacun.",
   "sala.join": "Entrer",
   "sala.leave": "Quitter la salle",
   "sala.close": "Fermer",

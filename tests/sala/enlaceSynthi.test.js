@@ -21,7 +21,9 @@ global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const { SGME_Oscillator } = await import('../../src/assets/js/ui/sgmeOscillator.js');
 const { LargeMatrix } = await import('../../src/assets/js/ui/largeMatrix.js');
 const { UndoRedoManager } = await import('../../src/assets/js/state/undoRedoManager.js');
-const { EnlaceSynthi, leerClave, ponerEnEstado, PARAMETROS } = await import('../../src/assets/js/sala/enlaceSynthi.js');
+const { EnlaceSynthi, leerPin, ponerPinEnEstado } = await import('../../src/assets/js/sala/enlaceSynthi.js');
+const { PARAMETROS, ponerEnRuta } = await import('../../src/assets/js/sala/mandos.js');
+const { Pulsados } = await import('../../src/assets/js/core/pulsados.js');
 const { SesionSala } = await import('../../src/assets/js/sala/sesion.js');
 const { RelojSimulado, RedEnMemoria } = await import('../mocks/salaEnMemoria.mock.js');
 
@@ -78,10 +80,16 @@ function sala(n, opciones) {
   const as = [...Array(n).keys()].map(i => ({ ...synthi(opciones), id: 'abc'[i] }));
   for (const a of as) {
     a.historial = new UndoRedoManager();
-    a.enlace = new EnlaceSynthi(a.app, { historial: a.historial });
+    a.oido = [];
+    a.pulsados = new Pulsados();
+    for (const tipo of ['tecla', 'gate', 'boton']) {
+      a.pulsados.registrar(tipo, { pulsar: (k, v) => a.oido.push(`+${tipo}/${k}:${v}`), soltar: (k) => a.oido.push(`-${tipo}/${k}`) });
+    }
+    a.enlace = new EnlaceSynthi(a.app, { historial: a.historial, pulsados: a.pulsados });
     a.sesion = new SesionSala({
       id: a.id, reloj, transporte: red.transporte(a.id), estado: a.enlace.leer(),
-      alCambiar: (claves) => a.enlace.aplicar(claves), alSustituir: () => a.enlace.sustituir()
+      alCambiar: (claves) => a.enlace.aplicar(claves), alSustituir: () => a.enlace.sustituir(),
+      alGesto: (...g) => a.enlace.gesto(...g)
     });
     a.osc = (k) => a.app._oscillatorUIs[`panel3-osc-${k}`];
     a.enlace.iniciar(a.sesion);
@@ -98,10 +106,14 @@ const clic = (m, r, c) => {
 };
 
 describe('Sala: claves', () => {
-  it('entiende las suyas y ninguna más', () => {
-    assert.deepEqual(leerClave('osc/12/frequency'), { tipo: 'mando', osc: 12, mando: 6 });
-    assert.deepEqual(leerClave('control/3/65'), { tipo: 'pin', matriz: 'control', r: 3, c: 65 });
-    for (const k of ['osc/0/range', 'osc/13/range', 'osc/1/__proto__', 'osc/1/', 'audio/-1/2', 'audio/1/200', 'filtro/1/x', '']) assert.equal(leerClave(k), null, k);
+  it('los pines, y nada que no lo sea', () => {
+    assert.deepEqual(leerPin('control/3/65'), { matriz: 'control', r: 3, c: 65 });
+    for (const k of ['osc/1/range', 'audio/-1/2', 'audio/1/200', 'audio/1', 'filtro/1/2', '']) assert.equal(leerPin(k), null, k);
+    const estado = { modules: { matrixAudio: { connections: [[2, 2, 'RED']] } } };
+    ponerPinEnEstado(estado, leerPin('audio/1/5'), 'CYAN');
+    ponerPinEnEstado(estado, leerPin('audio/2/2'), null);
+    ponerPinEnEstado(estado, leerPin('control/2/2'), 'RED');
+    assert.deepEqual(estado.modules, { matrixAudio: { connections: [[1, 5, 'CYAN']] } });
   });
 });
 
@@ -235,6 +247,65 @@ describe('Sala: de un Synthi a otro', () => {
   });
 });
 
+describe('Sala: teclas, gates y botones', () => {
+  it('lo que se pulsa en uno suena en el otro, una vez y sin volver', () => {
+    const { as: [a, b], entrar, pasar, red } = sala(2);
+    entrar(0); entrar(1);
+    const antes = red.enviados;
+    a.pulsados.pulsar('tecla/upper/60', 90);
+    pasar();
+    a.pulsados.soltar('tecla/upper/60');
+    pasar();
+    a.pulsados.toque('boton/stop');
+    pasar();
+    assert.deepEqual(b.oido, ['+tecla/upper/60:90', '-tecla/upper/60', '+boton/stop:true']);
+    assert.deepEqual(a.oido, b.oido);
+    assert.equal(red.enviados - antes, 3);
+  });
+
+  it('un mando movido justo antes del botón llega antes que él', () => {
+    const { as: [a, b], entrar, reloj } = sala(2);
+    entrar(0); entrar(1);
+    const orden = [];
+    b.pulsados.registrar('boton', { pulsar: () => orden.push(b.osc(1).knobs[0].getValue()) });
+    a.osc(1).knobs[0].setValue(0.9);
+    a.pulsados.toque('boton/runForward');
+    reloj.avanzar(50);
+    assert.deepEqual(orden, [0.9]);
+  });
+
+  it('salir de la sala suelta lo de los demás, en los dos lados, y lo mío sigue', async () => {
+    const { as: [a, b], entrar, pasar } = sala(2);
+    entrar(0); entrar(1);
+    a.pulsados.pulsar('tecla/upper/60', 90);
+    b.pulsados.pulsar('gate/2');
+    pasar();
+    a.enlace.detener();
+    await a.sesion.salir();
+    assert.deepEqual(a.oido.at(-1), '-gate/2');
+    assert.deepEqual(b.oido.at(-1), '-tecla/upper/60');
+    assert.ok(a.pulsados.esta('tecla/upper/60') && b.pulsados.esta('gate/2'));
+    a.pulsados.soltar('tecla/upper/60');
+  });
+
+  it('lo que ya se tenía pulsado al entrar también suena en los demás', () => {
+    const { as: [a, b], entrar } = sala(2);
+    a.enlace.detener();
+    a.pulsados.pulsar('tecla/lower/48', 70);
+    a.enlace.iniciar(a.sesion); clearInterval(a.enlace._reloj);
+    entrar(0); entrar(1);
+    assert.deepEqual(b.oido, ['+tecla/lower/48:70']);
+  });
+
+  it('una pulsación disparatada no se hace', () => {
+    const { as: [a, b], entrar, pasar } = sala(2);
+    entrar(0); entrar(1);
+    for (const [k, v] of [['tecla/upper/60', 900], ['tecla/upper/999', 1], ['gate/7', true], ['loquesea', true]]) a.sesion.gesto(k, 'pulsar', v);
+    pasar();
+    assert.deepEqual(b.oido, []);
+  });
+});
+
 describe('Matriz: un pin a medio conectar', () => {
   it('quitarlo, cambiarle el color o cargar otro patch entretanto no deja nada suelto', async () => {
     const { app, audio, conectados } = synthi({ conexionLenta: 10 });
@@ -246,7 +317,7 @@ describe('Matriz: un pin a medio conectar', () => {
     clic(m, 3, 3);
     m.deserialize({ connections: [[4, 4]] });
     m.deserialize({ connections: [[3, 3, 'RED']] });
-    await espera(80);
+    for (let i = 0; i < 200 && m._turnos.size; i++) await espera(10);
     assert.deepEqual([...conectados], ['audio/3/3']);
     assert.deepEqual(m.pinesPuestos(), [[3, 3, 'RED']]);
     const del2 = audio.filter(([k]) => k === 'audio/2/2').map(([, v]) => v);
@@ -301,7 +372,7 @@ describe('Sala: deshacer', () => {
     const mando = (i, v) => { estado = structuredClone(estado); estado.modules.oscillators['panel3-osc-1'].knobs[i] = v; };
     m.init(() => estado, (e) => { estado = e; });
     mando(0, 1); m.commitInteraction();
-    for (const v of [3, 4]) { mando(6, v); m.registrarAjeno('osc/1/frequency', (e) => ponerEnEstado(e, 'osc/1/frequency', v)); }
+    for (const v of [3, 4]) { mando(6, v); m.registrarAjeno('osc/1/frequency', (e) => ponerEnRuta(e, ['oscillators', 'panel3-osc-1', 'knobs', 6], v)); }
     m.commitInteraction();
     assert.equal(m.undoCount, 1);
     m.undo();

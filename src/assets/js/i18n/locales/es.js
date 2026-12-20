@@ -658,7 +658,7 @@ export default {
   "sala.device.this": "este",
   "sala.device.silent": "no responde",
   "sala.device.otherVersion": "otra versión",
-  "sala.scope": "De momento solo se comparten los osciladores y las dos matrices. El silencio y el panel que miras son de cada aparato.",
+  "sala.scope": "Se comparte todo lo que se toca: mandos, pines, teclas y botones. El silencio y el panel que miras son de cada aparato, y el secuenciador graba y avanza en cada uno por su cuenta.",
   "sala.join": "Entrar",
   "sala.leave": "Salir de la sala",
   "sala.close": "Cerrar",

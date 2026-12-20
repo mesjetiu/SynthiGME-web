@@ -658,7 +658,7 @@ export default {
   "sala.device.this": "toto",
   "sala.device.silent": "neodpovídá",
   "sala.device.otherVersion": "jiná verze",
-  "sala.scope": "Zatím se sdílejí jen oscilátory a obě matice. Ztlumení a zobrazený panel má každé zařízení své.",
+  "sala.scope": "Sdílí se vše, na co hrajete: ovladače, kolíky, klávesy i tlačítka. Ztlumení a zobrazený panel má každé zařízení své a sekvencer nahrává a běží na každém zvlášť.",
   "sala.join": "Vstoupit",
   "sala.leave": "Opustit místnost",
   "sala.close": "Zavřít",

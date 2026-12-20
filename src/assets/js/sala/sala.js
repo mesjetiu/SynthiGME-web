@@ -97,6 +97,7 @@ export class Sala {
         estado: enlace.leer(),
         alCambiar: (claves) => enlace.aplicar(claves),
         alSustituir: () => enlace.sustituir(),
+        alGesto: (...g) => enlace.gesto(...g),
         alPresencia: () => this._revisar(),
         alError: ({ codigo }) => {
           if (codigo === 'directa') this._directaFallida = true;

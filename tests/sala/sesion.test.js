@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { SesionSala, compararRaiz, MS_HOLA, MS_CALLADO } from '../../src/assets/js/sala/sesion.js';
+import { SesionSala, compararRaiz, PROTOCOLO, MS_HOLA, MS_CALLADO } from '../../src/assets/js/sala/sesion.js';
 import { RelojSimulado, RedEnMemoria, azarDe } from '../mocks/salaEnMemoria.mock.js';
 
 /** Para que todos se conozcan, aun con la presentación desordenada, y fuera de un latido. */
@@ -13,7 +13,7 @@ const ASENTADO = MS_HOLA * 2 + 500;
 /** Un aparato: la sesión y el Synthi de mentira que la sigue. */
 function aparato(red, id, estado = {}, opciones = {}) {
   const synthi = new Map(Object.entries(estado));
-  const a = { id, synthi, sustituciones: 0, errores: [] };
+  const a = { id, synthi, sustituciones: 0, errores: [], gestos: [], manos: new Map(), toques: 0 };
   a.sesion = new SesionSala({
     id, nombre: id, reloj: red.reloj, transporte: red.transporte(id, opciones), estado: synthi,
     alCambiar: (claves) => { for (const k of claves) synthi.set(k, a.sesion.doc.valor(k)); },
@@ -22,7 +22,14 @@ function aparato(red, id, estado = {}, opciones = {}) {
       synthi.clear();
       for (const k of a.sesion.doc.claves()) synthi.set(k, a.sesion.doc.valor(k));
     },
-    alError: (e) => a.errores.push(e)
+    alError: (e) => a.errores.push(e),
+    alGesto: (quien, clave, accion, valor) => {
+      a.gestos.push([quien, clave, accion, valor]);
+      const suyas = a.manos.get(quien) ?? a.manos.set(quien, new Map()).get(quien);
+      if (accion === 'toque') return a.toques++;
+      if (accion === 'pulsar') return suyas.set(clave, valor);
+      assert.ok(suyas.delete(clave), `${id}: ${quien} suelta ${clave} sin tenerla`);
+    }
   });
   a.tocar = (k, v) => { synthi.set(k, v); a.sesion.escribir([[k, v]]); };
   a.sesion.entrar();
@@ -274,5 +281,108 @@ describe('Sala: presencia y desconfianza', () => {
       { t: 'pide', raiz, k: [null, 'no-existe'] }, { t: 'nadie', raiz }]) red.transporte('x').enviar(m);
     reloj.avanzar(1000);
     assert.deepEqual(foto(a), { m: 1 });
+  });
+});
+
+describe('Sala: gestos', () => {
+  const dos = (opciones) => {
+    const { reloj, red } = montar(opciones);
+    const a = aparato(red, 'a');
+    reloj.avanzar(5000);
+    const b = aparato(red, 'b');
+    reloj.avanzar(ASENTADO);
+    return { reloj, red, a, b };
+  };
+  const tiene = (b, quien = 'a') => Object.fromEntries(b.manos.get(quien) ?? []);
+
+  it('pulsar, soltar y tocar, en cuanto pasan', () => {
+    const { reloj, a, b } = dos();
+    a.sesion.gesto('t1', 'pulsar', 80);
+    reloj.avanzar(10);
+    assert.deepEqual(tiene(b), { t1: 80 });
+    a.sesion.gesto('t1', 'soltar');
+    a.sesion.gesto('b1', 'toque', true);
+    reloj.avanzar(10);
+    assert.deepEqual(tiene(b), {});
+    assert.equal(b.toques, 1);
+    reloj.avanzar(MS_HOLA * 3);
+    assert.equal(b.gestos.length, 3, 'los «hola» no repiten nada');
+  });
+
+  it('quien llega oye lo que se tiene pulsado', () => {
+    const { reloj, red, a } = dos();
+    a.sesion.gesto('t1', 'pulsar', 80);
+    const c = aparato(red, 'c');
+    reloj.avanzar(ASENTADO);
+    assert.deepEqual(tiene(c), { t1: 80 });
+  });
+
+  it('a quien se corta se le suelta todo; si vuelve sin haber soltado, suena otra vez', () => {
+    const { reloj, red, a, b } = dos();
+    a.sesion.gesto('t1', 'pulsar', 80);
+    reloj.avanzar(10);
+    red.cortar('a', 'b');
+    assert.deepEqual(tiene(b), {});
+    red.conectar('a', 'b');
+    reloj.avanzar(ASENTADO);
+    assert.deepEqual(tiene(b), { t1: 80 });
+  });
+
+  it('quien deja de dar señales no deja una nota colgada, y si vuelve a darlas, sigue', () => {
+    const { reloj, red, a, b } = dos();
+    a.sesion.gesto('t1', 'pulsar', 80);
+    reloj.avanzar(10);
+    red.perdida = 1;
+    reloj.avanzar(MS_CALLADO + MS_HOLA * 2);
+    assert.deepEqual(tiene(b), {});
+    red.perdida = 0;
+    reloj.avanzar(MS_HOLA * 2);
+    assert.deepEqual(tiene(b), { t1: 80 });
+    a.sesion.gesto('t1', 'soltar');
+    reloj.avanzar(10);
+    assert.deepEqual(tiene(b), {});
+  });
+
+  it('con pérdida, repetición y desorden, nada se queda colgado ni se toca dos veces', () => {
+    for (let semilla = 1; semilla <= 40; semilla++) {
+      const azar = azarDe(semilla);
+      const { reloj, red, a, b } = dos({ azar, retardo: [1, 60] });
+      Object.assign(red, { perdida: 0.25, repeticion: 0.3 });
+      const pulsadas = new Map();
+      let toques = 0;
+      for (let i = 0; i < 200; i++) {
+        const k = `t${Math.floor(azar() * 5)}`;
+        if (azar() < 0.2) { a.sesion.gesto('boton', 'toque', true); toques++; }
+        else if (pulsadas.has(k)) { a.sesion.gesto(k, 'soltar'); pulsadas.delete(k); }
+        else { a.sesion.gesto(k, 'pulsar', i); pulsadas.set(k, i); }
+        reloj.avanzar(azar() * 80);
+      }
+      assert.ok(b.toques <= toques, `semilla ${semilla}: ${b.toques} toques de ${toques}`);
+      red.perdida = 0;
+      reloj.avanzar(MS_HOLA * 3);
+      assert.deepEqual(tiene(b), Object.fromEntries(pulsadas), `semilla ${semilla}`);
+    }
+  });
+
+  it('entre dos que aún no tienen el mismo documento no se pulsa', () => {
+    const { reloj, a, b } = dos();
+    a.sesion._recibir({ t: 'gesto', raiz: { peso: 5, id: 'otra' }, g: 900, k: 't1', a: 'pulsar', v: 1 }, 'b');
+    reloj.avanzar(10);
+    assert.deepEqual(a.gestos, []);
+    assert.deepEqual(b.gestos, []);
+  });
+
+  it('la basura no rompe nada', () => {
+    const { red, a } = dos();
+    const raiz = a.sesion.raiz;
+    for (const g of [{ g: 0, k: 'x', a: 'pulsar' }, { g: 1.5, k: 'x', a: 'pulsar' }, { g: 1, k: '', a: 'pulsar' }, { g: 1, k: 7, a: 'pulsar' },
+      { g: 1, k: 'x', a: 'romper' }, { g: 1, k: 'y'.repeat(99), a: 'pulsar' }]) a.sesion._recibir({ t: 'gesto', raiz, ...g }, 'b');
+    const hola = { t: 'hola', p: PROTOCOLO, id: 'b', nombre: 'b', raiz, edad: 1, h: a.sesion.doc.resumen() };
+    for (const m of [null, 'x', [null, 7, [], ['k'], ['k', 1, 'x']]]) a.sesion._recibir({ ...hola, g: 5, m }, 'b');
+    assert.deepEqual(a.gestos, []);
+    for (let i = 1; i < 2000; i++) a.sesion._recibir({ t: 'gesto', raiz, g: 10 + i, k: `k${i}`, a: 'pulsar', v: 1 }, 'b');
+    assert.ok(a.manos.get('b').size <= 512);
+    red.cortar('a', 'b');
+    assert.equal(a.manos.get('b').size, 0, 'y al irse se limpia');
   });
 });

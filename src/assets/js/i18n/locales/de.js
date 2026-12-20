@@ -658,7 +658,7 @@ export default {
   "sala.device.this": "dieses",
   "sala.device.silent": "antwortet nicht",
   "sala.device.otherVersion": "andere Version",
-  "sala.scope": "Vorerst werden nur die Oszillatoren und die beiden Matrizen geteilt. Stummschaltung und angezeigtes Panel bleiben auf jedem Gerät eigen.",
+  "sala.scope": "Alles, was gespielt wird, wird geteilt: Regler, Stifte, Tasten und Knöpfe. Stummschaltung und angezeigtes Panel bleiben auf jedem Gerät eigen, und der Sequenzer nimmt auf jedem Gerät für sich auf und läuft für sich.",
   "sala.join": "Beitreten",
   "sala.leave": "Raum verlassen",
   "sala.close": "Schließen",

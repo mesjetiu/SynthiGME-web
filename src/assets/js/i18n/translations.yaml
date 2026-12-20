@@ -6008,13 +6008,13 @@ sala.device.otherVersion:
   cs: jiná verze
 
 sala.scope:
-  en: For now only the oscillators and the two matrices are shared. Mute and the panel you are looking at stay on each device.
-  es: De momento solo se comparten los osciladores y las dos matrices. El silencio y el panel que miras son de cada aparato.
-  fr: Pour l'instant, seuls les oscillateurs et les deux matrices sont partagés. Le silence et le panneau affiché restent propres à chaque appareil.
-  de: Vorerst werden nur die Oszillatoren und die beiden Matrizen geteilt. Stummschaltung und angezeigtes Panel bleiben auf jedem Gerät eigen.
-  it: Per ora si condividono solo gli oscillatori e le due matrici. Il silenzio e il pannello che guardi restano di ogni dispositivo.
-  pt: Por agora só se partilham os osciladores e as duas matrizes. O silêncio e o painel que vê são de cada dispositivo.
-  cs: Zatím se sdílejí jen oscilátory a obě matice. Ztlumení a zobrazený panel má každé zařízení své.
+  en: "Everything you play is shared: controls, pins, keys and buttons. Mute and the panel you are looking at stay on each device, and the sequencer records and runs separately on each one."
+  es: "Se comparte todo lo que se toca: mandos, pines, teclas y botones. El silencio y el panel que miras son de cada aparato, y el secuenciador graba y avanza en cada uno por su cuenta."
+  fr: "Tout ce que vous jouez est partagé : commandes, broches, touches et boutons. Le silence et le panneau affiché restent propres à chaque appareil, et le séquenceur enregistre et avance séparément sur chacun."
+  de: "Alles, was gespielt wird, wird geteilt: Regler, Stifte, Tasten und Knöpfe. Stummschaltung und angezeigtes Panel bleiben auf jedem Gerät eigen, und der Sequenzer nimmt auf jedem Gerät für sich auf und läuft für sich."
+  it: "Si condivide tutto ciò che si suona: comandi, pin, tasti e pulsanti. Il silenzio e il pannello che guardi restano di ogni dispositivo, e il sequencer registra e avanza su ognuno per conto suo."
+  pt: "Partilha-se tudo o que se toca: comandos, pinos, teclas e botões. O silêncio e o painel que vê são de cada dispositivo, e o sequenciador grava e avança em cada um por sua conta."
+  cs: "Sdílí se vše, na co hrajete: ovladače, kolíky, klávesy i tlačítka. Ztlumení a zobrazený panel má každé zařízení své a sekvencer nahrává a běží na každém zvlášť."
 
 sala.join:
   en: Join

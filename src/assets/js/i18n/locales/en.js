@@ -658,7 +658,7 @@ export default {
   "sala.device.this": "this one",
   "sala.device.silent": "not responding",
   "sala.device.otherVersion": "another version",
-  "sala.scope": "For now only the oscillators and the two matrices are shared. Mute and the panel you are looking at stay on each device.",
+  "sala.scope": "Everything you play is shared: controls, pins, keys and buttons. Mute and the panel you are looking at stay on each device, and the sequencer records and runs separately on each one.",
   "sala.join": "Join",
   "sala.leave": "Leave the room",
   "sala.close": "Close",

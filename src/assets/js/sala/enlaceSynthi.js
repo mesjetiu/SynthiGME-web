@@ -1,9 +1,8 @@
 /**
- * Ata el documento de la sala al Synthi de este aparato: qué claves hay, cómo
- * se leen de la interfaz y cómo se ponen en ella.
+ * Ata la sala al Synthi de este aparato.
  *
- *   osc/<1-12>/<parámetro>   posición del mando, la misma que guardan los patches
- *   osc/<1-12>/range         'hi' | 'lo'
+ * Al documento van los mandos (sus claves, en mandos.js) y los pines:
+ *
  *   audio/<fila>/<columna>   color del pin, o null si no hay
  *   control/<fila>/<columna>
  *
@@ -16,6 +15,9 @@
  * ha quedado en el mando. Por eso no vuelve a salir: no hay ningún plazo
  * durante el que se ignore nada.
  *
+ * Las teclas, los gates y los botones no tienen posición que guardar: van
+ * aparte, como gestos, en el momento en que se tocan (core/pulsados.js).
+ *
  * @module sala/enlaceSynthi
  * @see /SALA-DISTRIBUIDA.md
  */
@@ -24,6 +26,8 @@ import { createLogger } from '../utils/logger.js';
 import { flashGlow } from '../ui/glowManager.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { sessionManager } from '../state/sessionManager.js';
+import { pulsados as losDeAqui, pulsacionValida } from '../core/pulsados.js';
+import { mandosDe, ponerEnRuta } from './mandos.js';
 
 const log = createLogger('Sala');
 
@@ -34,50 +38,35 @@ const MS_DESTELLO = 400;
 /** Entre avisos de que algo ha cambiado desde fuera (ms). */
 const MS_AVISO = 250;
 
-/** Mandos del oscilador, en el orden de SGME_Oscillator.knobs. */
-export const PARAMETROS = ['pulseLevel', 'pulseWidth', 'sineLevel', 'sineSymmetry', 'triangleLevel', 'sawtoothLevel', 'frequency'];
 const COLORES = new Set(['WHITE', 'GREY', 'GREEN', 'RED', 'BLUE', 'YELLOW', 'CYAN', 'PURPLE']);
 /** Dónde guardan los patches cada matriz. */
 const MATRICES = { audio: 'matrixAudio', control: 'matrixControl' };
 
-const idOsc = (n) => `panel3-osc-${n}`;
-
-/** Parte una clave; null si no es de las que este Synthi entiende. */
-export function leerClave(clave) {
-  let m = /^osc\/(1[0-2]|[1-9])\/([a-zA-Z]+)$/.exec(clave);
-  if (m) {
-    if (m[2] === 'range') return { tipo: 'rango', osc: Number(m[1]) };
-    const mando = PARAMETROS.indexOf(m[2]);
-    return mando < 0 ? null : { tipo: 'mando', osc: Number(m[1]), mando };
-  }
-  m = /^(audio|control)\/(\d{1,2})\/(\d{1,2})$/.exec(clave);
-  return m ? { tipo: 'pin', matriz: m[1], r: Number(m[2]), c: Number(m[3]) } : null;
+/** Parte la clave de un pin; null si no lo es. */
+export function leerPin(clave) {
+  const m = /^(audio|control)\/(\d{1,2})\/(\d{1,2})$/.exec(clave);
+  return m ? { matriz: m[1], r: Number(m[2]), c: Number(m[3]) } : null;
 }
 
-/** Pone una clave en un estado serializado (los del historial de deshacer). */
-export function ponerEnEstado(estado, clave, valor) {
-  const k = leerClave(clave);
-  if (!k) return;
-  if (k.tipo === 'pin') {
-    const matriz = estado.modules?.[MATRICES[k.matriz]];
-    if (!matriz) return;
-    matriz.connections = matriz.connections.filter(p => p[0] !== k.r || p[1] !== k.c);
-    if (valor !== null) matriz.connections.push([k.r, k.c, valor]);
-    matriz.connections.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    return;
-  }
-  const osc = estado.modules?.oscillators?.[idOsc(k.osc)];
-  if (!osc) return;
-  if (k.tipo === 'rango') osc.rangeState = valor;
-  else osc.knobs[k.mando] = valor;
+/** Pone un pin en un patch (los del historial de deshacer). */
+export function ponerPinEnEstado(estado, { matriz: nombre, r, c }, valor) {
+  const matriz = estado.modules?.[MATRICES[nombre]];
+  if (!matriz) return;
+  matriz.connections = matriz.connections.filter(p => p[0] !== r || p[1] !== c);
+  if (valor !== null) matriz.connections.push([r, c, valor]);
+  matriz.connections.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
 
 export class EnlaceSynthi {
-  /** @param {object} app @param {{ historial?: object }} [opciones] - el de deshacer */
-  constructor(app, { historial = undoRedoManager } = {}) {
+  /** @param {object} app @param {{ historial?: object, pulsados?: object }} [opciones] - el de deshacer, y las teclas */
+  constructor(app, { historial = undoRedoManager, pulsados = losDeAqui } = {}) {
     this._app = app;
     this._historial = historial;
+    this._pulsados = pulsados;
     this._sesion = null;
+    this._mandos = mandosDe(app);
+    /** Aparatos de los que ha llegado algún gesto */
+    this._manos = new Set();
     this._visto = this.leer();
     /** Claves cuyo mando está cogido: se ponen al soltarlo */
     this._aplazadas = new Set();
@@ -92,11 +81,9 @@ export class EnlaceSynthi {
   /** Cómo está la interfaz ahora: clave → valor. Solo salen los pines puestos. */
   leer() {
     const estado = new Map();
-    for (let n = 1; n <= 12; n++) {
-      const ui = this._app._oscillatorUIs?.[idOsc(n)];
-      if (!ui) continue;
-      PARAMETROS.forEach((p, i) => { if (ui.knobs[i]) estado.set(`osc/${n}/${p}`, ui.knobs[i].getValue()); });
-      estado.set(`osc/${n}/range`, ui.rangeState);
+    for (const [clave, mando] of this._mandos) {
+      const valor = mando.leer();
+      if (mando.vale(valor)) estado.set(clave, valor);
     }
     for (const nombre of Object.keys(MATRICES)) {
       for (const [r, c, color] of this._matriz(nombre)?.pinesPuestos() ?? []) estado.set(`${nombre}/${r}/${c}`, color);
@@ -109,6 +96,12 @@ export class EnlaceSynthi {
     this._sesion = sesion;
     this._visto = this.leer();
     this._reloj = setInterval(() => this.muestrear(), MS_MUESTRA);
+    for (const [clave, valor] of this._pulsados.deAqui()) sesion.gesto(clave, 'pulsar', valor);
+    this._dejarDeOir = this._pulsados.alGesto((clave, accion, valor) => {
+      // Antes, lo que se haya movido: el botón cuenta con ello
+      this.muestrear();
+      this._sesion.gesto(clave, accion, valor);
+    });
   }
 
   detener() {
@@ -117,6 +110,20 @@ export class EnlaceSynthi {
     this._aviso = null;
     this._sesion = null;
     this._aplazadas.clear();
+    this._dejarDeOir?.();
+    for (const quien of this._manos) this._pulsados.soltarTodo(quien);
+    this._manos.clear();
+  }
+
+  /** Otro aparato pulsa, suelta o toca algo. */
+  gesto(aparato, clave, accion, valor) {
+    if (!this._sesion) return;
+    const quien = `sala:${aparato}`;
+    if (accion === 'soltar') return this._pulsados.soltar(clave, quien);
+    if (!pulsacionValida(clave, valor)) return;
+    this._manos.add(quien);
+    if (accion === 'toque') this._pulsados.toque(clave, quien);
+    else this._pulsados.pulsar(clave, valor, quien);
   }
 
   /** Envía lo que ha cambiado aquí, y pone lo que esperaba a que se soltara un mando. */
@@ -125,7 +132,7 @@ export class EnlaceSynthi {
     const ahora = this.leer();
     const cambios = [];
     for (const [k, v] of ahora) if (this._visto.get(k) !== v) cambios.push([k, v]);
-    for (const k of this._visto.keys()) if (!ahora.has(k)) cambios.push([k, null]);
+    for (const k of this._visto.keys()) if (!ahora.has(k) && !this._mandos.has(k)) cambios.push([k, null]);
     this._visto = ahora;
     if (cambios.length) this._sesion.escribir(cambios);
     if (this._aplazadas.size) this.aplicar([...this._aplazadas]);
@@ -136,12 +143,13 @@ export class EnlaceSynthi {
     if (!this._sesion) return;
     let cambio = false;
     for (const clave of claves) {
-      const k = leerClave(clave);
-      if (!k) continue;
+      const mando = this._mandos.get(clave);
+      const pin = mando ? null : leerPin(clave);
+      if (!mando && !pin) continue;
       const valor = this._sesion.doc.valor(clave);
       this._aplazadas.delete(clave);
       try {
-        cambio = (k.tipo === 'pin' ? this._ponerPin(clave, k, valor ?? null) : this._ponerOsc(clave, k, valor)) || cambio;
+        cambio = (pin ? this._ponerPin(clave, pin, valor ?? null) : this._ponerMando(clave, mando, valor)) || cambio;
       } catch (e) {
         log.error(`No se pudo aplicar ${clave}:`, e);
       }
@@ -152,29 +160,22 @@ export class EnlaceSynthi {
   /** El documento entero es otro: lo que no esté en él, se quita. */
   sustituir() {
     const claves = new Set(this._sesion.doc.claves());
-    for (const k of this.leer().keys()) if (leerClave(k).tipo === 'pin') claves.add(k);
+    for (const k of this.leer().keys()) if (!this._mandos.has(k)) claves.add(k);
     this.aplicar(claves);
     // El historial era de otro Synthi, como al cargar un patch
     this._historial.clear();
   }
 
-  _ponerOsc(clave, k, valor) {
-    const ui = this._app._oscillatorUIs?.[idOsc(k.osc)];
-    if (!ui) return false;
-    if (k.tipo === 'rango') {
-      if (valor !== 'hi' && valor !== 'lo') return false;
-      ui.ponerRango(valor);
-      return this._apuntar(clave, ui.rangeState);
-    }
-    const mando = ui.knobs[k.mando];
-    if (!mando || typeof valor !== 'number') return false;
-    if (mando.dragging) {
+  _ponerMando(clave, mando, valor) {
+    if (!mando.vale(valor)) return false;
+    if (mando.cogido()) {
       this._aplazadas.add(clave);
       return false;
     }
-    mando.setValue(valor, { avisar: false });
-    const cambio = this._apuntar(clave, mando.getValue());
-    if (cambio) this._destellar(clave, mando.rootEl);
+    // Ya está así: ni se toca el audio ni destella
+    if (mando.leer() !== valor) mando.poner(valor);
+    const cambio = this._apuntar(clave, mando.leer(), mando.ruta);
+    if (cambio) this._destellar(clave, mando.el());
     return cambio;
   }
 
@@ -183,7 +184,7 @@ export class EnlaceSynthi {
     const matriz = this._matriz(k.matriz);
     if (!matriz || k.r >= matriz.rows || k.c >= matriz.cols) return false;
     const queda = matriz.ponerPin(k.r, k.c, valor, { ejecutar: (fn) => this._enFila(clave, matriz, k, fn) });
-    return this._apuntar(clave, queda);
+    return this._apuntar(clave, queda, k);
   }
 
   /**
@@ -206,17 +207,25 @@ export class EnlaceSynthi {
     return turno;
   }
 
-  /** Da por visto cómo ha quedado una clave. @returns {boolean} si ha cambiado */
-  _apuntar(clave, queda) {
+  /**
+   * Da por visto cómo ha quedado una clave.
+   * @param {Array|object} sitio - en el patch: la ruta de un mando, o un pin
+   * @returns {boolean} si ha cambiado
+   */
+  _apuntar(clave, queda, sitio) {
     const antes = this._visto.get(clave) ?? null;
     if (queda === null) this._visto.delete(clave);
     else this._visto.set(clave, queda);
     if (antes === queda) return false;
-    this._historial.registrarAjeno(clave, (estado) => ponerEnEstado(estado, clave, queda));
+    this._historial.registrarAjeno(clave, (estado) => {
+      if (Array.isArray(sitio)) ponerEnRuta(estado, sitio, queda);
+      else ponerPinEnEstado(estado, sitio, queda);
+    });
     return true;
   }
 
   _destellar(clave, el) {
+    if (!el) return;
     const ahora = performance.now();
     if (ahora - (this._destellos.get(clave) ?? -Infinity) < MS_DESTELLO) return;
     this._destellos.set(clave, ahora);

@@ -35,6 +35,9 @@ async function aparato(nombre, n) {
   const ctx = await (await navegador(n)).newContext({ viewport: { width: 1100, height: 750 }, locale: 'es-ES' });
   await ctx.addInitScript((rele) => {
     localStorage.setItem('synthigme-language', 'es');
+    // Cuánto tarda cada muestreo (MS_MUESTRA, sala/enlaceSynthi.js)
+    const real = window.setInterval, m = window.__muestras = { n: 0, ms: 0 };
+    window.setInterval = (fn, ms, ...v) => real(ms !== 33 ? fn : () => { const t = performance.now(); fn(); m.ms += performance.now() - t; m.n++; }, ms, ...v);
     if (rele) localStorage.setItem('synthigme-sala-reles', rele);
     localStorage.setItem('synthigme-ask-before-restore', 'false');
   }, cual === 'publico' ? null : srv.rele);
@@ -193,8 +196,86 @@ await paso('retardo', async () => {
   await b.page.evaluate(() => clearInterval(window.__copia));
   return `del mando de uno al del otro: mediana ${Math.round(t[15])} ms, máximo ${Math.round(t[29])} ms`;
 });
+// Todo lo que guarda un patch, en una lista plana: sitio → valor
+const patch = (p) => p.page.evaluate(() => {
+  const hojas = {};
+  const ir = (v, ruta) => { if (v && typeof v === 'object') for (const k of Object.keys(v)) ir(v[k], `${ruta}/${k}`); else hojas[ruta] = v; };
+  const { matrixAudio, matrixControl, ...modulos } = window._synthApp._serializeCurrentState().modules;
+  ir(modulos, '');
+  return hojas;
+});
+const iguales = (x, y) => {
+  assert.deepEqual(Object.keys(x), Object.keys(y));
+  const distintas = Object.keys(x).filter(k => (typeof x[k] === 'number' ? Math.abs(x[k] - y[k]) > 1e-9 : x[k] !== y[k]));
+  assert.deepEqual(distintas.map(k => `${k}: ${x[k]} / ${y[k]}`), []);
+};
+await paso('todos los mandos de todos los módulos', async () => {
+  const antes = await patch(a);
+  await a.page.evaluate(async () => {
+    const estado = window._synthApp._serializeCurrentState();
+    const otro = { signal: 'control', control: 'signal', hi: 'lo', lo: 'hi' };
+    const ir = (o) => {
+      for (const [k, v] of Object.entries(o)) {
+        if (v && typeof v === 'object') ir(v);
+        else if (typeof v === 'number') o[k] = v >= 1 ? v - 1 : v + 1;
+        else if (typeof v === 'boolean') o[k] = !v;
+        else o[k] = otro[v] ?? v;
+      }
+    };
+    const { matrixAudio, matrixControl, ...modulos } = estado.modules;
+    ir(modulos);
+    // Cargar un patch espera al audio, que en Firefox sin tarjeta de sonido no arranca nunca
+    const { engine } = window._synthApp, dsp = engine.dspEnabled;
+    engine.dspEnabled = dsp && engine.audioCtx?.state === 'running';
+    await window._synthApp._applyPatch({ modules: modulos });
+    engine.dspEnabled = dsp;
+  });
+  const despues = await patch(a);
+  // El desplazamiento de los teclados no tiene mando en el panel
+  const quietas = Object.keys(antes).filter(k => antes[k] === despues[k] && !k.endsWith('/pitchOffset'));
+  assert.deepEqual(quietas, [], 'la prueba tenía que cambiarlos todos');
+  const sinPitchOffset = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !k.endsWith('/pitchOffset')));
+  const ms = await hasta(async () => iguales(sinPitchOffset(await patch(b)), sinPitchOffset(await patch(a))));
+  const mudos = (p) => p.page.evaluate(() => JSON.stringify(window._synthApp.engine.outputMutes));
+  assert.equal(await mudos(b), await mudos(a));
+  return `${Object.keys(antes).length} valores en ${ms} ms`;
+});
+await paso('teclas, gates y botones: se oyen y se ven en el otro, y se sueltan', async () => {
+  await b.page.evaluate(() => {
+    const app = window._synthApp, o = window.__oido = [];
+    const oir = (m, f, n) => { const real = m[f].bind(m); m[f] = (...v) => { o.push([n, ...v].join(' ')); return real(...v); }; };
+    oir(app._keyboardModules.upper, 'noteOn', 'tecla'); oir(app._keyboardModules.upper, 'noteOff', 'suelta');
+    oir(app._panel1EnvelopeShaperModules?.[1] ?? app._envelopeShaperModules[1], 'setGate', 'gate');
+    oir(app._sequencerModule, 'pressButton', 'boton');
+  });
+  const oido = async (que) => { const ms = await hasta(async () => assert.deepEqual(await b.page.evaluate(() => window.__oido), que)); await b.page.evaluate(() => { window.__oido.length = 0; }); return ms; };
+  const bajada = () => b.page.evaluate(() => document.getElementById('upper-C4')?.classList.contains('key-pressed-ajena'));
+  const tecla = (type) => a.page.evaluate((type) => document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', { detail: { keyboardId: 'keyboard-upper', type, note: 60, velocity: type === 'noteon' ? 77 : 0 } })), type);
+  const t = [];
+  await tecla('noteon'); t.push(await oido(['tecla 60 77']));
+  await hasta(async () => assert.equal(await bajada(), true));
+  await tecla('noteoff'); t.push(await oido(['suelta 60']));
+  assert.equal(await bajada(), false);
+  const gate = (tipo) => a.page.evaluate((tipo) => document.querySelectorAll('.envelope-shaper__gate-btn')[1].dispatchEvent(new PointerEvent(tipo, { bubbles: true })), tipo);
+  await gate('pointerdown'); t.push(await oido(['gate true']));
+  await gate('pointerup'); t.push(await oido(['gate false']));
+  await a.page.evaluate(() => document.querySelector('[data-button-name=runForward]').click()); t.push(await oido(['boton runForward']));
+  // Con una tecla pulsada, b se va de la sala: no se le queda sonando
+  await tecla('noteon'); await oido(['tecla 60 77']);
+  const boton = (p) => p.page.evaluate(() => { document.dispatchEvent(new CustomEvent('sala:abrir')); document.querySelector('.sala-dialog button[type=submit]').click(); });
+  await boton(b); await oido(['suelta 60']);
+  await b.entrar(`sala de ${azar}`); await b.cuantos(2);
+  // Y al volver, sigue pulsada
+  await hasta(async () => assert.equal(await bajada(), true), 8000);
+  await tecla('noteoff'); await hasta(async () => assert.equal(await bajada(), false));
+  return `${t.join(', ')} ms`;
+});
+await paso('lo que cuesta mirar el Synthi treinta veces por segundo', async () => {
+  const m = await a.page.evaluate(() => window.__muestras);
+  return `${(m.ms / m.n).toFixed(3)} ms cada vez (${m.n} veces)`;
+});
 await paso('sin tocar nada no hay eco: los dos quedan iguales y quietos', async () => {
-  const foto = (p) => p.page.evaluate(() => JSON.stringify([Object.values(window._synthApp._oscillatorUIs).map(u => u.serialize()), window._synthApp.largeMatrixAudio.serialize(), window._synthApp.largeMatrixControl.serialize()]));
+  const foto = async (p) => JSON.stringify([await patch(p), await p.page.evaluate(() => [window._synthApp.largeMatrixAudio.serialize(), window._synthApp.largeMatrixControl.serialize()])], (k, v) => (typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v)).replace(/"[^"]*pitchOffset":[^,}]*,?/g, '');
   const f = await foto(a);
   await a.page.waitForTimeout(4000);
   assert.equal(await foto(a), f);

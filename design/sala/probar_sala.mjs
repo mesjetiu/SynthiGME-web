@@ -6,6 +6,11 @@
  *   node design/sala/probar_sala.mjs <carpeta compilada> [chromium|firefox|mixto]
  *   … aislado   sin camino directo entre los dos: ha de decirlo en pantalla
  *   … publico   con los relés públicos de Trystero, como en la web
+ *
+ * Entre dos máquinas, con la web publicada: el segundo aparato es un navegador
+ * de otro ordenador, abierto con --remote-debugging-port y traído por un túnel:
+ *
+ *   WEB=https://… CDP=http://127.0.0.1:9333 node design/sala/probar_sala.mjs docs publico
  */
 import assert from 'node:assert/strict';
 import { chromium, firefox } from 'playwright';
@@ -13,9 +18,11 @@ import { servir } from './rele_local.mjs';
 
 const [carpeta = 'docs', cual = 'chromium'] = process.argv.slice(2);
 const srv = await servir(carpeta);
+if (process.env.WEB) srv.web = process.env.WEB;
 const motor = { chromium, firefox };
 const abiertos = new Map();
 const navegador = async (n) => {
+  if (n === 'remoto' && !abiertos.has(n)) abiertos.set(n, await chromium.connectOverCDP(process.env.CDP));
   if (!abiertos.has(n)) abiertos.set(n, await motor[n].launch({ firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 }, args: n === 'chromium' ? ['--autoplay-policy=no-user-gesture-required', ...(cual === 'aislado' ? ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'] : [])] : [] }));
   return abiertos.get(n);
 };
@@ -35,8 +42,8 @@ async function aparato(nombre, n) {
   const p = { nombre, ctx, page, pedidos: [], errores: [], sockets: [] };
   page.on('request', r => p.pedidos.push(r.url()));
   page.on('websocket', w => p.sockets.push(w.url()));
-  page.on('pageerror', e => p.errores.push(e.message));
-  page.on('console', m => { if (m.type() === 'error') p.errores.push(m.text()); });
+  page.on('pageerror', e => p.errores.push(`${nombre}: ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error') p.errores.push(`${nombre}: ${m.text().slice(0, 200)}`); });
   await page.goto(srv.web);
   await page.waitForFunction(() => window._synthApp?.largeMatrixControl?.pinesPuestos && document.getElementById('btnSala'));
   await page.waitForTimeout(2500);
@@ -62,7 +69,7 @@ const hasta = async (fn, ms = 4000) => {
 
 const [n1, n2] = { chromium: ['chromium', 'chromium'], firefox: ['firefox', 'firefox'], mixto: ['chromium', 'firefox'] }[cual] ?? ['chromium', 'chromium'];
 const a = await aparato('Uno', n1);
-const b = await aparato('Dos', n2);
+const b = await aparato('Dos', process.env.CDP ? 'remoto' : n2);
 
 await paso('sin entrar en una sala no se carga la librería ni se contacta con nadie', () => {
   for (const p of [a, b]) {
@@ -77,6 +84,8 @@ await a.pin('largeMatrixAudio', 3, 4);
 await b.pin('largeMatrixAudio', 10, 10);
 const azar = cual === 'publico' ? Math.random().toString(36).slice(2, 10) : 'prueba';
 await a.entrar(`Sala de  ${azar}`);
+// Por debajo de 2 s no hay «primero»: lo decide el identificador (MARGEN_EDAD, sala/sesion.js)
+await a.page.waitForTimeout(2500);
 await b.entrar(`sala-de-${azar} `);
 if (cual === 'aislado') {
   await paso('sin camino directo, se dice en pantalla', async () => {
@@ -163,16 +172,26 @@ await paso('deshacer en a no quita lo de b', async () => {
   assert.equal(await a.osc(7, 1), 0.4);
   await hasta(async () => assert.equal(await b.osc(8, 0), 0));
 });
-await paso('retardo de los mensajes', async () => {
-  const t = [];
-  for (let i = 0; i < 20; i++) {
-    const v = 0.1 + i / 100;
-    const espera = b.page.evaluate((v) => new Promise(r => { const k = window._synthApp._oscillatorUIs['panel3-osc-9'].knobs[2]; const f = () => k.getValue() === v ? r(Date.now()) : setTimeout(f, 1); f(); }), v);
-    const ini = await a.page.evaluate((v) => { const t = Date.now(); window._synthApp._oscillatorUIs['panel3-osc-9'].knobs[2].setValue(v); return t; }, v);
-    t.push(await espera - ini);
-  }
-  t.sort((x, y) => x - y);
-  return `del mando de uno al del otro: mediana ${t[10]} ms, máximo ${t[19]} ms`;
+await paso('retardo', async () => {
+  // Ida y vuelta medida en un solo reloj: b copia en un mando lo que le llega en otro
+  await b.page.evaluate(() => {
+    const k = window._synthApp._oscillatorUIs['panel3-osc-9'].knobs;
+    window.__copia = setInterval(() => { if (k[4].getValue() !== k[2].getValue()) k[4].setValue(k[2].getValue()); }, 1);
+  });
+  const t = await a.page.evaluate(async () => {
+    const k = window._synthApp._oscillatorUIs['panel3-osc-9'].knobs;
+    const t = [];
+    for (let i = 0; i < 30; i++) {
+      const v = 0.1 + i / 100, ini = performance.now();
+      k[2].setValue(v);
+      while (k[4].getValue() !== v && performance.now() - ini < 5000) await new Promise(r => setTimeout(r, 1));
+      t.push((performance.now() - ini) / 2);
+      await new Promise(r => setTimeout(r, 40 + i * 3));
+    }
+    return t.sort((x, y) => x - y);
+  });
+  await b.page.evaluate(() => clearInterval(window.__copia));
+  return `del mando de uno al del otro: mediana ${Math.round(t[15])} ms, máximo ${Math.round(t[29])} ms`;
 });
 await paso('sin tocar nada no hay eco: los dos quedan iguales y quietos', async () => {
   const foto = (p) => p.page.evaluate(() => JSON.stringify([Object.values(window._synthApp._oscillatorUIs).map(u => u.serialize()), window._synthApp.largeMatrixAudio.serialize(), window._synthApp.largeMatrixControl.serialize()]));

@@ -104,13 +104,13 @@ desorden y retardo configurables, para las pruebas.
 
 ### Sin confirmar
 
-- Si Chrome aplica ya a WebRTC su
+- Si Chrome aplica a WebRTC (en las versiones probadas, aún no) su
   [permiso de red local](https://developer.chrome.com/blog/local-network-access).
   En 2025 no lo hacía, pero había intención de añadirlo.
 - Cómo se portan Firefox y Safari en la misma red. Hay
   [un fallo antiguo de Firefox](https://bugzilla.mozilla.org/show_bug.cgi?id=1698141)
-  con las direcciones locales ocultas (mDNS).
-- El retardo real, y cuántos aparatos aguanta la malla (se piensa en 2 a 6).
+  con las direcciones locales ocultas (mDNS). Ver «Medido».
+- Cuántos aparatos aguanta la malla (se piensa en 2 a 6; probados, 3).
 - Las Wi-Fi que aíslan a sus clientes: ahí no habrá conexión directa. Debe
   decirse en pantalla, no quedarse «conectando».
 
@@ -173,7 +173,9 @@ separados por comas. Lo que se toca va directo entre los aparatos, cifrado.
 - Un pin de una entrada externa puede pedir permiso de micrófono en cada
   aparato, como al cargar un patch.
 
-### Medido (20-dic-2026, todo en un mismo ordenador)
+### Medido (20-dic-2026)
+
+En un mismo ordenador:
 
 `node design/sala/probar_sala.mjs docs [chromium|firefox|mixto|aislado|publico]`,
 con conexiones WebRTC reales:
@@ -182,6 +184,7 @@ con conexiones WebRTC reales:
   0,3 a 1 s y todo se sigue.
 - Del mando de uno al del otro: mediana de 32 a 41 ms, máximo de 80 a 330. Casi
   todo es el muestreo y el dibujo, no la red.
+- Leer todos los mandos y pines cuesta 0,06 ms cada vez, con 60 pines puestos.
 - Con los relés públicos, igual. Uno de los cinco no contestaba y no se notó.
 - Sin camino directo, el aviso sale a los 24 s, en uno de los dos; el otro acaba
   diciendo que no aparece nadie.
@@ -189,10 +192,25 @@ con conexiones WebRTC reales:
 - El protocolo converge con mensajes perdidos, repetidos y desordenados
   (`tests/sala/`).
 
+Entre dos ordenadores de la misma red (Linux y Windows), con la web publicada:
+
+- Chromium con Edge: se encuentran en 0,3 a 0,7 s; mediana de 13 a 24 ms, máximo
+  de 50 a 98. Van directos por la red local, con 1 ms de ida y vuelta.
+- El permiso de red local de Chrome no se aplica a WebRTC: consultado en las
+  versiones probadas dice «prompt», y conecta sin preguntar. Navegadores sin
+  ventana: falta verlo en uno normal.
+- **Firefox (Linux) con Edge (Windows) no conecta**, 2 de 2. Dentro de un mismo
+  ordenador Firefox y Chromium sí. Cuadra con el fallo de las direcciones ocultas
+  (mDNS) de «Sin confirmar»; no se ha averiguado más.
+- Tres a la vez (`design/sala/probar_tres.mjs`): tocando los tres acaban iguales,
+  también en ese caso, porque el que ve a los otros dos les pasa lo que falta con
+  el resumen (hasta 3 s de retraso). En pantalla solo se ve que falta uno en la
+  lista: el aviso sale si no se conecta con nadie.
+
 ### Sin comprobar
 
-Safari (iPhone y iPad), más de dos aparatos con WebRTC real, y una Wi-Fi que
-aísle de verdad a sus clientes.
+Móviles y tablets, Safari (iPhone y iPad) y una Wi-Fi que aísle de verdad a sus
+clientes.
 
 ## En concierto
 

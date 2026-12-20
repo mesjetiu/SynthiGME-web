@@ -24,6 +24,10 @@ Son anteriores a la sala: están en la web publicada.
   reproducir: `onToggle` de las matrices es asíncrono y `largeMatrix.js` compara
   con `false` la promesa, no su resultado. En lo que llega por la sala ya está
   resuelto, con una fila por pin (`sala/enlaceSynthi.js`).
+- [ ] **Si falla la descarga de un módulo de audio al abrir, medio Synthi se queda
+  mudo sin decirlo.** Visto una vez de ocho, en la primera visita de un navegador
+  nuevo: «Unable to load a worklet's module» y, detrás, envolventes y secuenciador
+  sin nodos. No se ha vuelto a reproducir; falta reintentar o avisar.
 
 ## Tablet (Chrome, web publicada): lo que vio Carlos el 13-dic-2026
 

@@ -66,16 +66,25 @@ Eran anteriores al menú.
 
 ## Instalada en Android, el gesto «atrás» la cierra (20-dic-2026)
 
-- [ ] Carlos intenta minimizarla y se cierra, y con ello sale de la sala. El
-  registro del móvil dice que no la mata el sistema: la actividad se termina a
-  sí misma (`wm_finish_activity … WebappActivity, finish-activity`, con
-  `userLeaving=false`), que es lo que hace «atrás» sin historial; el gesto de
-  inicio habría dado `userLeaving=true`. Falta reproducirlo con un «atrás» a
-  propósito.
+- [ ] Al dar «atrás» se cierra, y con ello sale de la sala. **Confirmado** en el
+  móvil: la actividad se termina a sí misma (`wm_finish_activity …
+  WebappActivity, finish-activity`); no la mata el sistema.
   - En la web: una entrada en el historial que recoja el «atrás» evitaría el
     cierre, pero una página no puede minimizarse sola.
-  - Con un envoltorio nativo, «atrás» podría minimizarla. Seguir en la sala y
-    sonando desde el fondo pide además un servicio en primer plano.
+  - **Con el envoltorio de Capacitor, arreglado y medido** (`capacitor/LEEME.md`):
+    minimiza, y sigue sonando y en la sala. Sin decidir si se queda.
+
+## En Android, ruido al abrir y al cambiar de aplicación (20-dic-2026)
+
+- [ ] Se oye ruido varios segundos. Coincide con que **el reloj del audio corre de 4 a
+  5 veces más deprisa**, tras una ráfaga de cortes (underruns): de 7 a 19 s en el APK
+  (cuatro medidas) y 30 s en Chrome (una), con la latencia de serie; luego se queda en 1. En 3 minutos cambiando de aplicación, el audio avanzó entre un 10 y un 37 %
+  de más. Todo lo que cuenta tiempo de audio corre con él, también el secuenciador.
+  - No es de Capacitor: pasa igual en Chrome, en el mismo móvil.
+  - Elegir más latencia no lo arregla: con 0,1 s y con 0,2 s vuelve a salir. El
+    navegador dice 5,3 ms de `baseLatency` con todas: parece que no hace caso.
+  - Sin averiguar la causa. Para empezar: `capacitor/pruebas/movil.mjs reloj`, y si
+    pasa en una página con un solo oscilador, sin el Synthi.
 
 ## Tablet (Chrome, web publicada): lo que vio Carlos el 13-dic-2026
 

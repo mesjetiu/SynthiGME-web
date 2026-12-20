@@ -750,8 +750,6 @@ function gatherGhosts() {
     '#rail-right',
     '#leather-strip',
     '#cheeks-and-step',
-    '#step-top',
-    '#step-shadow',
     '#front-panel',
     '#keyboard-upper',
     '#keyboard-lower',

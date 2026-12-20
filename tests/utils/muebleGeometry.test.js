@@ -293,7 +293,8 @@ describe('muebleGeometry — el pie, hasta el suelo', () => {
       cerca(c.y, m.origen.y + bajoReposabrazos * m.ensanchePie, 1e-6);
       cerca(m.suelo, bajoReposabrazos + p.pie.alto, 1e-9);
       cerca(c.y + c.alto, m.origen.y + m.suelo * m.ensanchePie, 1e-6);
-      cerca(c.y + c.alto, m.altoConPie, 1e-6);
+      // Las patas del teclado, que apoyan más adelante, aún más abajo
+      assert.ok(m.altoConPie > c.y + c.alto);
       // Centrado en quien mira, y más estrecho que el reposabrazos
       cerca(c.x + c.ancho / 2, m.origen.x, 1e-6);
       assert.ok(c.ancho < cajaColgada(m, 'reposabrazos').ancho);

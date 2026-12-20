@@ -36,7 +36,7 @@
  * el sitio y la perspectiva de cada panel, calculada en utils/muebleGeometry.js.
  */
 
-import { APLANADO, clavesAplanado, cssDelMueble, posturaAplanado, veloDeLuz } from '../utils/muebleGeometry.js';
+import { APLANADO, aplanadoEnCurso, clavesAplanado, cssDelMueble, posturaAplanado, veloDeLuz } from '../utils/muebleGeometry.js';
 import {
   geometriaVista, getAplanado, getLuzArmario, getLuzEfectiva, isAplanadoEnTransicion,
   isModoZoom, isMueblePlano, isVistaMueble
@@ -46,6 +46,7 @@ import { openPip, closePip, isPipped } from './pipManager.js';
 import { crearLienzoPupitre } from './pupitreLienzo.js';
 import { crearLienzoArmario } from './armarioLienzo.js';
 import { iniciarVistaHibrida, hibridaActiva, hibridaEnMovimiento, hibridaPermitida, getVistaHibrida } from './vistaHibrida.js';
+import { crearTecladoEnMueble } from './tecladoEnMueble.js';
 import { actualizarCabeceras } from './cabecerasMatriz.js';
 import { crearPosturaViva, mismaPostura } from './posturaViva.js';
 import { createLogger } from '../utils/logger.js';
@@ -70,9 +71,12 @@ const SALA = Object.freeze({
   'sala-moqueta': './assets/panels/sala_moqueta.jpg',
   'sala-suelo': './assets/panels/sala_suelo.png',
   'sala-sombra': './assets/panels/sala_sombra.png',
-  'sala-genelec': './assets/panels/sala_genelec.webp'
+  'sala-genelec': './assets/panels/sala_genelec.webp',
+  'sala-rotulo-izq': './assets/panels/sala_rotulo_izq.webp',
+  'sala-rotulo-der': './assets/panels/sala_rotulo_der.webp'
 });
 const FONDO_PUPITRE = './assets/panels/mueble_pupitre.svg';
+const TECLADO = './assets/panels/keyboards.svg';
 
 /**
  * Sin la vista híbrida (sin WebGL): modo zoom con todo a la vista (en perspectiva
@@ -116,6 +120,7 @@ let reposabrazos = null;
 let pie = null;
 let sueloSala = null;
 let genelecs = [];
+let teclado = null;
 /** Lo del pupitre que sigue vivo mientras la vista se mueve, con la postura del lienzo. */
 let posturaViva = null;
 /** Las animaciones del aplanado en curso (Web Animations), para cortarlas al acabar. */
@@ -178,6 +183,7 @@ function animarAplanado(ev) {
     animar(sueloSala, transformes(p => p.sueloDeLaSala));
     genelecs.forEach((caja, i) => animar(caja, transformes(p => p.genelec[i])));
   }
+  teclado?.animar((t) => aplanadoEnCurso(desde, hasta, (t - inicio) / duracion), inicio + duracion);
   // Los dos armarios a la vista mientras dura; el plano se funde encima
   if (armario) armario.style.visibility = '';
   if (armarioPlano) armarioPlano.style.visibility = '';
@@ -224,6 +230,7 @@ function ponerHoja() {
   geometria = g;
   hojaEstilo.textContent = cssDelMueble(geometria, undefined, { alto });
   posturaViva.soltar();
+  teclado?.colocar();
 }
 
 /** La vista híbrida ha parado: lo que se aplazó, antes de enseñar nada vivo. */
@@ -371,6 +378,12 @@ function crearPiezas() {
   const antes = armarioLienzo.lienzo.nextSibling;
   frag.insertBefore(armarioLienzo.vivo, antes);
   for (const h of armarioLienzo.halos) frag.insertBefore(h, antes);
+  // El teclado, delante del pie y debajo del reposabrazos, que lo tapa un poco
+  teclado = crearTecladoEnMueble({
+    url: TECLADO, hibrida: hibridaActiva, alPulsar: () => getVistaHibrida()?.pintarTeclado()
+  });
+  frag.insertBefore(teclado.lienzo, frag.lastChild);
+  frag.insertBefore(teclado.caja, frag.lastChild);
   inner.insertBefore(frag, inner.firstChild);
   // El velo va después de los paneles: los oscurece sin tocar sus dibujos
   velo = document.createElement('div');
@@ -434,8 +447,9 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
       outer: inner.parentElement,
       inner,
       fondos: {
-        armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, pupitre: FONDO_PUPITRE, reposabrazos: REPOSABRAZOS, pie: PIE, ...SALA
+        armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, pupitre: FONDO_PUPITRE, reposabrazos: REPOSABRAZOS, pie: PIE, teclado: TECLADO, ...SALA
       },
+      teclado: () => teclado.estado(),
       alParar,
       alPintar: (g) => posturaViva.seguir(g),
       alCambiar: () => aplicar()

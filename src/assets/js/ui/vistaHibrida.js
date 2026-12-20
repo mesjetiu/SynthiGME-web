@@ -92,8 +92,9 @@ export const ESCALA_TEXTURA = 2;
 /**
  * Píxeles de la textura de una pieza del mueble por px de la web; las que no están, 1. El pie va
  * en sombra y casi liso, y entero pesaría como el armario: de cerca lo pinta nítido su SVG.
+ * El teclado, a más: en un móvil de pie se toca sin que se llegue a lo vivo.
  */
-export const ESCALA_FONDO = Object.freeze({ pie: 0.5 });
+export const ESCALA_FONDO = Object.freeze({ pie: 0.5, teclado: 1.25 });
 
 /** En lo cargado (`carga`), una foto de panel cuenta como tantas imágenes: es lo que más tarda. */
 const PESO_FOTO = 3;
@@ -144,6 +145,7 @@ export const vistaPintada = (vista) => (actual ? actual.pintada(vista) : false);
  * @param {() => void} [o.alParar] lo que quedó aplazado durante el movimiento (la hoja del mueble)
  * @param {(g: Object) => void} [o.alPintar] en cada fotograma, con el mueble que acaba de pintar
  * @param {() => void} [o.alCambiar] se puso o se quitó (contexto perdido o recuperado)
+ * @param {() => {pulsadas: string[], fuera: boolean}} [o.teclado] cómo está el teclado (ui/tecladoEnMueble.js)
  * @param {Function} [o.crearPintor]
  * @param {{fotografiar: Function}} [o.fotografo]
  * @param {(url: string) => Promise<any>} [o.cargarFondo]
@@ -151,7 +153,7 @@ export const vistaPintada = (vista) => (actual ? actual.pintada(vista) : false);
  * @returns {Object|null} null si no hay WebGL
  */
 export function iniciarVistaHibrida({
-  outer, inner, fondos, alParar = () => {}, alPintar = () => {}, alCambiar = () => {},
+  outer, inner, fondos, alParar = () => {}, alPintar = () => {}, alCambiar = () => {}, teclado = () => ({}),
   crearPintor = crearPintorMueble, fotografo = null, cargarFondo = cargarImagen, leveMs = LEVE_MS, doc = document
 }) {
   const lienzo = doc.createElement('canvas');
@@ -412,6 +414,7 @@ export function iniciarVistaHibrida({
     const escena = escenaMueble(g, {
       aplanado: getAplanado(),
       velo: veloDeLuz(getLuzEfectiva()),
+      teclado: teclado(),
       hay: (id) => pintor.tiene(id) && (FONDOS.includes(id) || SALA.includes(id) || inst.enSitio(id))
     });
     // Las cabeceras fijas, también con la vista en marcha: no pueden esperar a que pare
@@ -830,6 +833,12 @@ export function iniciarVistaHibrida({
       if (!activa()) return;
       pintar();
       if (!moviendo && !enseñando) colocar();
+    },
+    /** Una tecla del teclado ha bajado o ha subido: otro fotograma, si es el lienzo lo que se ve de él. */
+    pintarTeclado() {
+      if (!activa() || !vista || porPintarLoVivo || !(inner.classList.contains('solo-lienzo') || telon)) return;
+      porPintarLoVivo = true;
+      fotograma(() => { if (porPintarLoVivo) pintar(); });
     },
     escuchar(que, f) { oyentes[que].add(f); return () => oyentes[que].delete(f); },
     info: () => pintor.info?.() || '',

@@ -5978,6 +5978,15 @@ keyboard.close:
   pt: Fechar teclado
   cs: Zavřít klávesnici
 
+keyboard.detach:
+  en: Detach keyboard
+  es: Extraer teclado
+  fr: Détacher le clavier
+  de: Tastatur abtrennen
+  it: Stacca tastiera
+  pt: Desanexar teclado
+  cs: Odpojit klávesnici
+
 keyboard.upper:
   en: Upper Keyboard
   es: Teclado superior

@@ -23,6 +23,9 @@
  * encajar el mueble en la ventana (`altoTotal` es sin él; `altoConPie`, con él):
  * se ve al bajar o al alejar más.
  *
+ * Delante del pie, el teclado doble con sus patas, en volumen (utils/volumenTeclado.js): `piezas.teclado`
+ * es su dibujo con todo plano, y `cajaDelTeclado`, lo que ocupa ahora.
+ *
  * Detrás, la sala: la pared, otro plano vertical, y el suelo, el único horizontal
  * (cajasDeLaSala). Tampoco cuenta para encajar nada.
  *
@@ -34,6 +37,7 @@
  */
 
 import { PROPORCIONES_MUEBLE } from './muebleProporciones.js';
+import { MM, TECLADO, esquinasDelTeclado } from './volumenTeclado.js';
 
 /** Paneles del armario (de frente, por columna) y del pupitre (inclinados). */
 export const PANELES_ARMARIO = ['panel-1', 'panel-2', 'panel-3', 'panel-4'];
@@ -134,7 +138,10 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
   const zPie = zFrente - p.pie.metido * (zFrente + p.pie.fondo);
   const kPie = P / (P - zPie);
   const suelo = altoPupitre * Math.cos(a) + p.reposabrazos + p.pie.alto;
-  const altoConPie = yPupitre + suelo * kPie;
+  // Las patas del teclado apoyan más adelante todavía, y se ven más abajo (con todo plano, en el plano de los paneles)
+  const tPlano = planoDelTeclado(a, p);
+  const zPatas = (TECLADO.z + TECLADO.pataDelante) * MM * (1 - tPlano);
+  const altoConPie = yPupitre + suelo * Math.max(kPie, P / (P - zPatas));
 
   const grados = a / RAD;
   const origen = { x: Number.isFinite(mira) ? mira : margenX + ancho / 2, y: yPupitre };
@@ -156,7 +163,11 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
     pupitre: { x: margenX, y: yPupitre, ancho, alto: altoPupitre, pupitre: true },
     reposabrazos: { x: margenX, y: yPupitre + altoPupitre, ancho, alto: p.reposabrazos },
     // Desplegado como el reposabrazos, debajo de él, y de costado a costado por dentro
-    pie: { x: margenX + p.costado, y: yPupitre + altoPupitre + p.reposabrazos, ancho: ancho - p.costado * 2, alto: p.pie.alto }
+    pie: { x: margenX + p.costado, y: yPupitre + altoPupitre + p.reposabrazos, ancho: ancho - p.costado * 2, alto: p.pie.alto },
+    teclado: {
+      x: margenX + (ancho - TECLADO.ancho * MM) / 2, y: yPupitre + altoPupitre + p.reposabrazos + TECLADO.hueco * MM,
+      ancho: TECLADO.ancho * MM, alto: TECLADO.alto * MM
+    }
   };
   // Lo que cuelga vertical bajo el borde de delante del pupitre (el reposabrazos y el pie) baja
   // con él al inclinarlo, y solo se agranda hacia el origen lo que le toca a su plano
@@ -173,12 +184,14 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
     panel: p.panel,
     ancho, anchoTotal, altoTotal, margenX,
     yPupitre, altoPupitre, ensanche: k,
-    /** Hasta el suelo: lo que ocupa el mueble con su pie. */
+    /** Hasta el suelo: lo que ocupa el mueble con su pie y con el teclado que tiene delante. */
     altoConPie,
     /** Lo adelantado que está el plano del pie y cuánto se agranda, y el suelo: su altura bajo los ojos, sin proyectar. */
     zPie, ensanchePie: kPie, suelo,
     /** Lo mismo con el pupitre a 0°: la caja del suelo de la sala no cambia con la inclinación. */
     sueloPlano: altoPupitre + p.reposabrazos + p.pie.alto,
+    /** Cuánto está plano el teclado (0 con la inclinación de siempre, 1 a 0°), y la altura de su tapa entonces (mm, del suelo). */
+    teclado: { plano: tPlano, arribaPlano: p.pie.alto / MM - TECLADO.hueco },
     sala: { ...p.sala, ruedas: p.pie.ruedas },
     origen, huecos, piezas,
     /**
@@ -224,6 +237,31 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
       return colgado(piezas.pie, kPie, siempre);
     }
   };
+}
+
+/** El teclado va hacia su sitio plano como el pupitre: con el coseno de la inclinación. */
+function planoDelTeclado(a, p) {
+  const c = Math.cos(p.inclinacion.porDefecto * RAD);
+  return Math.min(1, Math.max(0, (Math.cos(a) - c) / (1 - c)));
+}
+
+/**
+ * La caja que ocupa en pantalla (a escala 1, en coordenadas del mueble) el teclado, sin sus patas. Con
+ * todo plano es `piezas.teclado`. Es la cuenta del sombreador de ui/pintorTeclado.js.
+ */
+export function cajaDelTeclado(mueble) {
+  const { origen, perspectiva: P, suelo, teclado: { plano, arribaPlano } } = mueble;
+  const centro = mueble.margenX + mueble.ancho / 2;
+  const xs = [];
+  const ys = [];
+  for (const [x, alto, z, altoPlano] of esquinasDelTeclado(arribaPlano)) {
+    const w = 1 - (TECLADO.z + z) * MM * (1 - plano) / P;
+    xs.push(origen.x + (centro + x * MM - origen.x) / w);
+    ys.push(origen.y + (suelo - (alto + (altoPlano - alto) * plano) * MM) / w);
+  }
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, ancho: Math.max(...xs) - x, alto: Math.max(...ys) - y };
 }
 
 /**
@@ -286,6 +324,12 @@ export function cajasDeLosGenelec(mueble) {
     ancho: l.ancho * k,
     alto: (l.arriba + l.abajo) * k
   }));
+}
+
+/** El trozo de la lámina de un altavoz que lleva el rótulo de su cajón: cada uno, el suyo, para que se lean los dos. */
+export function cajaDelRotulo(mueble, { reves, x, y, ancho, alto }) {
+  const { rotulo: r } = mueble.sala.genelec;
+  return { x: x + (reves ? 1 - r.x - r.ancho : r.x) * ancho, y: y + r.y * alto, ancho: r.ancho * ancho, alto: r.alto * alto };
 }
 
 /**
@@ -404,6 +448,13 @@ export function trasladarPunto(a, b, x, y) {
   const dx = b.margenX - a.margenX;
   // El armario no se inclina: solo el margen
   if (y <= a.yPupitre) return { x: x + dx, y };
+  // En el teclado (lo que no tapa el reposabrazos): el mismo sitio de su caja
+  const ca = cajaDelTeclado(a);
+  const borde = cajaColgada(a, 'reposabrazos');
+  if (x >= ca.x && x <= ca.x + ca.ancho && y >= Math.max(ca.y, borde.y + borde.alto) && y <= ca.y + ca.alto) {
+    const cb = cajaDelTeclado(b);
+    return { x: cb.x + (x - ca.x) * cb.ancho / ca.ancho, y: cb.y + (y - ca.y) * cb.alto / ca.alto };
+  }
   const yFrenteA = a.origen.y + a.altoPupitre * Math.cos(a.inclinacion * RAD) * a.ensanche;
   if (y < yFrenteA) {
     // En el pupitre: la fila desplegada y el punto sin el ensanche de su fila
@@ -575,6 +626,7 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
     if (nombre === 'pupitre') caja = cajaProyectada(mueble, pz);
     if (nombre === 'reposabrazos') t = mueble.transformReposabrazosPlano();
     if (nombre === 'pie') t = mueble.transformPie();
+    if (nombre === 'teclado') caja = cajaDelTeclado(mueble);
     reglas.push(
       `${ambito} > .mueble-${nombre} { left: ${fmt(caja.x)}px; top: ${fmt(caja.y)}px; width: ${fmt(caja.ancho)}px; height: ${fmt(caja.alto)}px;`
       + (t ? ` transform-origin: ${t.origin}; transform: ${t.transform};` : '')

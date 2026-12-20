@@ -12,7 +12,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PANELES, FONDOS, MOSAICOS, SALA, enVentana, escenaMueble, panelesALaVista } from '../../src/assets/js/utils/escenaMueble.js';
-import { cajaColgada, cajaEntera, cajasDeLaSala, cajasDeLosGenelec, calcularMueble, esquinasProyectadas, filaDelSuelo, cssDelMueble, posturaAplanado, proyectarPupitre } from '../../src/assets/js/utils/muebleGeometry.js';
+import { POR_VERTICE, mallaTeclado } from '../../src/assets/js/utils/volumenTeclado.js';
+import { cajaColgada, cajaDelRotulo, cajaDelTeclado, cajaEntera, cajasDeLaSala, cajasDeLosGenelec, calcularMueble, esquinasProyectadas, filaDelSuelo, cssDelMueble, posturaAplanado, proyectarPupitre } from '../../src/assets/js/utils/muebleGeometry.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const cerca = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
@@ -109,15 +110,15 @@ describe('Escena del mueble: cada cosa en su sitio', () => {
 describe('Escena del mueble: orden, luz y lo que falta', () => {
   const g = calcularMueble({ inclinacion: 30 });
 
-  it('en el orden de la hoja: la sala, el pie, el armario, sus paneles, el pupitre, los suyos y el reposabrazos', () => {
+  it('en el orden de la hoja: la sala, el pie, el armario, sus paneles, el pupitre, los suyos, el teclado y el reposabrazos', () => {
     assert.deepEqual([...new Set(escenaMueble(g, { aplanado: 0.5 }).piezas.map(p => p.id))], [
-      'sala-pared', 'sala-luz', 'sala-moqueta', 'sala-suelo', 'sala-sombra', 'sala-genelec',
+      'sala-pared', 'sala-luz', 'sala-moqueta', 'sala-suelo', 'sala-sombra', 'sala-genelec', 'sala-rotulo-izq', 'sala-rotulo-der',
       'pie', 'armario', 'armario-plano', 'panel-1', 'panel-2', 'panel-3', 'panel-4',
-      'pupitre', 'panel-5', 'panel-6', 'panel-output', 'reposabrazos'
+      'pupitre', 'panel-5', 'panel-6', 'panel-output', 'teclado', 'reposabrazos'
     ]);
-    assert.deepEqual([...PANELES, ...FONDOS].length, 12);
-    // El pie se carga el último: es lo que menos falta hace
-    assert.equal(FONDOS.at(-1), 'pie');
+    assert.deepEqual([...PANELES, ...FONDOS].length, 13);
+    // Los últimos en cargarse, los que menos falta hacen al abrir
+    assert.deepEqual(FONDOS.slice(-2), ['pie', 'teclado']);
   });
 
   it('el armario plano se funde sobre el hundido y, plano, es el único', () => {
@@ -171,7 +172,7 @@ describe('La sala', () => {
       // El pie: su profundidad en el suelo da su borde de abajo
       const pie = de(escena, 'pie');
       assert.ok(cerca(filaDelSuelo(g, g.sala.fondo + g.zPie), pie.y + pie.h), 'ni flota ni se hunde');
-      assert.ok(cerca(pie.y + pie.h, g.altoConPie));
+      assert.ok(pie.y + pie.h <= g.altoConPie);
     });
   }
 
@@ -328,13 +329,72 @@ describe('La sala', () => {
         if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
       }
     };
-    for (const id of SALA.filter(q => q !== 'sala-genelec')) {
+    for (const id of SALA.filter(q => !/genelec|rotulo/.test(q))) {
       const [w, h] = tamano(`${id.replace('-', '_')}.${MOSAICOS.includes(id) ? 'jpg' : 'png'}`);
       assert.ok([w, h].every(n => n && (n & (n - 1)) === 0), `${id}: ${w}×${h}`);
       assert.ok(w * h <= 2 ** 19, `${id}: pequeña`);
     }
     // La pared se pinta a ocho de ancho por uno de alto
     assert.deepEqual(tamano('sala_pared.jpg'), [2048, 256]);
+  });
+});
+
+describe('El rótulo de los cajones', () => {
+  it('cada altavoz el suyo, en el sitio de la lámina para el que se dibujó, y en los dos al derecho', () => {
+    const g = calcularMueble();
+    const { rotulo: r } = g.sala.genelec;
+    const { piezas } = escenaMueble(g);
+    cajasDeLosGenelec(g).forEach((c, i) => {
+      const p = piezas.find(q => q.id === ['sala-rotulo-izq', 'sala-rotulo-der'][i]);
+      const caja = cajaDelRotulo(g, c);
+      assert.deepEqual([p.x, p.y, p.w, p.h], [caja.x, caja.y, caja.ancho, caja.alto]);
+      // La lámina del izquierdo va del revés, y su rótulo con ella: ya está dibujado así
+      const desde = c.reves ? c.x + c.ancho - (p.x + p.w) : p.x - c.x;
+      assert.ok(cerca(desde / c.ancho, r.x, 1e-9) && cerca((p.y - c.y) / c.alto, r.y, 1e-9));
+      assert.equal(p.trozo.w, c.reves ? -1 : 1);
+    });
+  });
+
+  it('en HTML, el segundo fondo cae en el mismo sitio de la lámina', () => {
+    const { rotulo: r } = calcularMueble().sala.genelec;
+    const css = readFileSync(path.join(ROOT, 'src/assets/css/main.css'), 'utf8');
+    const [x, y, w, h] = /sala_rotulo_der\.webp'\) ([\d.]+)% ([\d.]+)% \/ ([\d.]+)% ([\d.]+)%/.exec(css).slice(1).map(n => n / 100);
+    assert.ok(cerca(w, r.ancho, 1e-5) && cerca(h, r.alto, 1e-5));
+    assert.ok(cerca(x * (1 - w), r.x, 1e-4) && cerca(y * (1 - h), r.y, 1e-4));
+  });
+});
+
+describe('El teclado, en la escena', () => {
+  it('lleva las teclas pulsadas y si está en su ventana; y quien mira, en mm desde el centro', () => {
+    const g = calcularMueble({ mira: 1000 });
+    const p = escenaMueble(g, { teclado: { pulsadas: ['upper-C4'], fuera: true } }).piezas.find(q => q.id === 'teclado');
+    assert.deepEqual([p.volumen.malla.pulsadas, p.volumen.malla.fuera, p.volumen.plano], [['upper-C4'], true, 0]);
+    assert.ok(cerca(p.volumen.malla.ojo * p.volumen.mm, 1000 - p.volumen.centro, 1e-9));
+  });
+
+  it('el sombreador lo pone donde la hoja pone su caja (si cambia uno, cambiar el otro)', () => {
+    const pintor = readFileSync(path.join(ROOT, 'src/assets/js/ui/pintorTeclado.js'), 'utf8');
+    assert.match(pintor, /float w = 1\.0 - z \/ uForma\.y;\s*vec2 m = vec2\(uSitio\.x \+ aSitio\.x \* uSitio\.w - uOrigen\.x, uSitio\.y - alto\) \+ uOrigen \* w;/);
+    for (const [inclinacion, mira] of [[67, null], [67, 900], [30, 2500], [0, null]]) {
+      const g = calcularMueble({ inclinacion, mira });
+      const { volumen: v } = escenaMueble(g).piezas.find(q => q.id === 'teclado');
+      const datos = mallaTeclado(v.malla);
+      const c = cajaDelTeclado(g);
+      const xs = [];
+      const ys = [];
+      for (let i = 0; i < datos.length; i += POR_VERTICE) {
+        const [x, alto, z, altoPlano, zPlano] = datos.subarray(i, i + 5);
+        // La caja, sin sombras ni patas: lo que lleva dibujo o madera por encima de las patas
+        if (datos[i + 11] > 0 || datos[i + 2] === 0 && alto === 0 || alto < 600) continue;
+        const w = 1 - ((v.z + z * v.mm) * (1 - v.plano) + zPlano * v.mm * v.plano) / v.perspectiva;
+        xs.push(g.origen.x + (v.centro + x * v.mm - g.origen.x) / w);
+        ys.push(g.origen.y + (v.suelo - (alto + (altoPlano - alto) * v.plano) * v.mm) / w);
+      }
+      const de67 = `${inclinacion}° desde ${mira}`;
+      assert.ok(cerca(Math.min(...xs), c.x, 1) && cerca(Math.max(...xs), c.x + c.ancho, 1), `${de67}: los lados`);
+      assert.ok(cerca(Math.min(...ys), c.y, 1), `${de67}: por arriba`);
+      assert.ok(Math.max(...ys) <= c.y + c.alto + 4, `${de67}: por abajo`);
+    }
   });
 });
 

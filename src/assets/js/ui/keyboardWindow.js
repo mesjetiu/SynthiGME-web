@@ -6,6 +6,10 @@
  * arrastrable desde la madera/cuero (no desde las teclas), redimensionable
  * con aspect-ratio fijo, y con menú contextual para cerrar.
  *
+ * Cerrada, el teclado no desaparece: el mismo SVG vuelve a su sitio en el
+ * mueble, donde también suena (ui/tecladoEnMueble.js, que lo registra con
+ * ponerSitioDelTeclado). No hay dos copias: se lleva y se trae el nodo.
+ *
  * Las teclas responden visualmente a pulsación (mousedown/touchstart).
  * El estado abierto/cerrado y la posición se persisten en localStorage
  * y en patches (campo `keyboardVisible`).
@@ -21,8 +25,8 @@ import { midiAccess } from '../midi/midiAccess.js';
 
 // ─── Constantes ─────────────────────────────────────────────────────────────
 
-/** Aspect ratio del SVG (viewBox 968 × 338) */
-const ASPECT_RATIO = 968 / 338;
+/** Aspect ratio del SVG (viewBox 980 × 481, en mm) */
+const ASPECT_RATIO = 980 / 481;
 
 /** Fracción del ancho de pantalla para el tamaño por defecto (~2.5 paneles) */
 const DEFAULT_WIDTH_RATIO = 0.5;
@@ -49,8 +53,7 @@ const DRAG_SELECTORS = [
   '#rail-left', '#rail-right',
   '#leather-strip',
   '#cheeks-and-step',
-  '#front-panel',
-  '#step-top', '#step-shadow'
+  '#front-panel'
 ];
 
 /** Selectores de teclas (para feedback visual, NO arrastrables) */
@@ -110,6 +113,16 @@ function keyIdToMidiNote(keyId) {
 
 /** @type {HTMLDivElement|null} */
 let container = null;
+
+/** El dibujo, en la ventana o en el mueble. @type {SVGSVGElement|null} */
+let svg = null;
+
+/** Su sitio en el mueble, si lo hay. @type {{el: HTMLElement, vivo: () => boolean}|null} */
+let sitio = null;
+
+/** El viaje entre la ventana y el mueble, mientras dura. @type {Animation|null} */
+let viaje = null;
+const VIAJE_MS = 240;
 
 /** @type {boolean} */
 let isOpen = false;
@@ -205,10 +218,55 @@ export function initKeyboardWindow() {
 }
 
 /**
+ * Dónde se queda el teclado cuando su ventana está cerrada. Llamar antes de initKeyboardWindow.
+ * @param {HTMLElement} el
+ * @param {{vivo: () => boolean}} o si ahí, ahora, se puede tocar
+ */
+export function ponerSitioDelTeclado(el, { vivo }) {
+  sitio = { el, vivo };
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const which = _detectKeyboard(e.target);
+    // Un dedo que mantiene una nota no está pidiendo el menú: ese, en la madera o en el cuero
+    if (which && e.pointerType === 'touch') return;
+    _showContextMenu(e.clientX, e.clientY, which);
+  });
+}
+
+/** El dibujo, a la ventana si está abierta, y si no a su sitio en el mueble. */
+function _alojar() {
+  const casa = isOpen || !sitio ? container : sitio.el;
+  if (svg && svg.parentElement !== casa) casa.prepend(svg);
+}
+
+/**
+ * La ventana, del sitio del teclado en el mueble al suyo, o al revés (si se ve).
+ * @param {boolean} vuelve
+ * @param {() => void} [alLlegar]
+ */
+function _viajar(vuelve, alLlegar = () => {}) {
+  viaje?.cancel();
+  viaje = null;
+  const r = sitio?.el.getBoundingClientRect();
+  const seVe = r && r.width > 0 && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight;
+  const quieto = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!seVe || quieto || _isRestoring || !svg || !container.animate) { alLlegar(); return; }
+  const enElMueble = {
+    transformOrigin: '0 0',
+    transform: `translate(${r.left - state.x}px, ${r.top - state.y}px) scale(${r.width / state.width}, ${r.height / state.height})`
+  };
+  const enSuVentana = { transformOrigin: '0 0', transform: 'none' };
+  const este = container.animate(vuelve ? [enSuVentana, enElMueble] : [enElMueble, enSuVentana], { duration: VIAJE_MS, easing: 'ease-in-out' });
+  viaje = este;
+  este.onfinish = () => { if (viaje === este) { viaje = null; alLlegar(); } };
+}
+
+/**
  * Abre el teclado flotante.
  */
 export function openKeyboard() {
   if (isOpen) return;
+  _releaseAllLatched();
   isOpen = true;
 
   // Si no hay tamaño aún (primera apertura), calcular por defecto
@@ -218,6 +276,8 @@ export function openKeyboard() {
 
   container.style.display = '';
   _applyPosition();
+  _alojar();
+  _viajar(false);
   _saveState();
   _dispatchToggle();
 }
@@ -229,9 +289,12 @@ export function closeKeyboard() {
   if (!isOpen) return;
   _releaseAllLatched();
   isOpen = false;
-  container.style.display = 'none';
+  _viajar(true, () => {
+    container.style.display = 'none';
+    _alojar();
+    _dispatchToggle();
+  });
   _saveState();
-  _dispatchToggle();
 }
 
 /**
@@ -287,6 +350,7 @@ export function restoreKeyboardState(data) {
     state.width = _computeDefaultWidth();
     state.height = Math.round(state.width / ASPECT_RATIO);
   }
+  _encajar();
 
   _applyPosition();
 
@@ -310,7 +374,7 @@ function _createContainer() {
     .then(r => r.text())
     .then(svgText => {
       container.innerHTML = svgText;
-      const svg = container.querySelector('svg');
+      svg = container.querySelector('svg');
       if (svg) {
         // Eliminar dimensiones fijas en mm y dejar que CSS controle
         svg.removeAttribute('width');
@@ -319,6 +383,7 @@ function _createContainer() {
         svg.style.height = '100%';
         svg.style.display = 'block';
       }
+      _alojar();
       _setupDrag();
       _setupKeyFeedback();
       for (const clave of pulsados.ajenas()) _pintarAjena(clave);
@@ -333,7 +398,6 @@ function _createContainer() {
 // ─── Drag (solo desde housing, no teclas) ───────────────────────────────────
 
 function _setupDrag() {
-  const svg = container.querySelector('svg');
   if (!svg) return;
 
   let dragging = false;
@@ -390,7 +454,6 @@ function _setupDrag() {
 // ─── Feedback visual de teclas ──────────────────────────────────────────────
 
 function _setupKeyFeedback() {
-  const svg = container.querySelector('svg');
   if (!svg) return;
 
   /** @type {Map<number, {key: Element|null, x: number, y: number}>} */
@@ -595,7 +658,9 @@ function _setupKeyFeedback() {
   // ── pointerdown en SVG: inicia el glissando ──
   svg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
-    // Recachear rects (la ventana puede haberse movido desde el último drag)
+    // En el mueble, solo de cerca; de lejos, el toque es para acercarlo
+    if (!isOpen && !sitio?.vivo()) return;
+    // Recachear rects (la ventana, o la vista general, puede haberse movido)
     rebuildKeyCache();
     const key = hitTestKey(e.clientX, e.clientY);
     if (!key) return;
@@ -816,13 +881,13 @@ function _showContextMenu(x, y, keyboardSide) {
     contextMenu.appendChild(sep);
   }
 
-  // ── Cerrar teclado ──
+  // ── Cerrar el teclado, o en el mueble, sacarlo a su ventana ──
   const closeItem = document.createElement('div');
   closeItem.className = 'keyboard-context-menu__item';
-  closeItem.textContent = t('keyboard.close', 'Cerrar teclado');
+  closeItem.textContent = isOpen ? t('keyboard.close', 'Cerrar teclado') : t('keyboard.detach', 'Extraer teclado');
   closeItem.addEventListener('click', () => {
     _hideContextMenu();
-    closeKeyboard();
+    toggleKeyboard();
   });
   contextMenu.appendChild(closeItem);
 
@@ -953,8 +1018,19 @@ function _applyDefaults() {
   state.height = Math.round(state.width / ASPECT_RATIO);
 
   // Centrar horizontalmente, colocar cerca del borde inferior
+  _encajar();
   if (state.x < 0) state.x = Math.round((window.innerWidth - state.width) / 2);
   if (state.y < 0) state.y = Math.max(0, window.innerHeight - state.height - 40);
+}
+
+/** Que quepa en la pantalla, que no es siempre la misma: es la mitad de alto que de ancho. */
+function _encajar() {
+  if (state.height > window.innerHeight) {
+    state.width = Math.max(MIN_WIDTH, Math.floor(window.innerHeight * ASPECT_RATIO));
+    state.height = Math.round(state.width / ASPECT_RATIO);
+  }
+  if (state.x >= 0) state.x = _clamp(state.x, 0, Math.max(0, window.innerWidth - state.width));
+  if (state.y >= 0) state.y = _clamp(state.y, 0, Math.max(0, window.innerHeight - state.height));
 }
 
 function _applyPosition() {
@@ -1018,7 +1094,7 @@ function _pintarAjena(clave) {
   const [tipo, side, nota] = clave.split('/');
   if (tipo !== 'tecla') return;
   const keyId = midiNoteToKeyId(side, Number(nota));
-  const key = keyId && container?.querySelector('svg')?.getElementById(keyId);
+  const key = keyId && svg?.getElementById(keyId);
   key?.classList.toggle('key-pressed-ajena', pulsados.deOtros(clave));
 }
 
@@ -1039,13 +1115,11 @@ function _setupMIDIKeyListener() {
 
     const { keyboardId, type, note } = e.detail;
     if (type !== 'noteon' && type !== 'noteoff') return;
-    if (!container) return;
 
     const side = keyboardId === KEYBOARD_UPPER_ID ? 'upper' : 'lower';
     const keyId = midiNoteToKeyId(side, note);
     if (!keyId) return;
 
-    const svg = container.querySelector('svg');
     if (!svg) return;
     const keyEl = svg.getElementById(keyId);
     if (!keyEl) return;

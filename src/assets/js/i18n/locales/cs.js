@@ -655,6 +655,7 @@ export default {
   "settings.midi.exported": "MIDI mapování exportována",
   "settings.midi.imported": "{count} mapování importováno",
   "keyboard.close": "Zavřít klávesnici",
+  "keyboard.detach": "Odpojit klávesnici",
   "keyboard.upper": "Horní klávesnice",
   "keyboard.lower": "Dolní klávesnice",
   "keyboard.touchMode": "Dotykový režim",

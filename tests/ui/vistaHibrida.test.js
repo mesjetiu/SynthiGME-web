@@ -77,7 +77,7 @@ function pintorFalso(lienzo, { alPerder, alRecuperar }) {
   return pintor;
 }
 
-const IMAGENES_SALA = { 'sala-pared': 'f', 'sala-luz': 'g', 'sala-moqueta': 'h', 'sala-suelo': 'i', 'sala-sombra': 'j', 'sala-genelec': 'k' };
+const IMAGENES_SALA = { 'sala-pared': 'f', 'sala-luz': 'g', 'sala-moqueta': 'h', 'sala-suelo': 'i', 'sala-sombra': 'j', 'sala-genelec': 'k', 'sala-rotulo-izq': 'l', 'sala-rotulo-der': 'm' };
 
 /** Una luz de las envolventes en un panel que se ve a la mitad. */
 function ponerLuz(p) {
@@ -109,7 +109,7 @@ function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = 
   let n = 0;
   hibrida = mod.iniciarVistaHibrida({
     outer, inner,
-    fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd', pie: 'e', ...IMAGENES_SALA },
+    fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd', pie: 'e', teclado: 't', ...IMAGENES_SALA },
     alParar: () => avisos.parar++,
     alPintar: (g) => { avisos.pintado = g; },
     alCambiar: () => { avisos.cambiar++; hibrida.actualizar(); },
@@ -186,7 +186,7 @@ describe('Vista híbrida', () => {
     assert.equal(piezasEnHtml(), false);
     assert.ok(outer.classList.contains('con-hibrida'));
     assert.equal(outer.firstChild.id, 'vistaHibrida');
-    assert.equal(pintor.texturas.size, 18);
+    assert.equal(pintor.texturas.size, 21);
     const ultima = pintados.at(-1).ids;
     for (const id of IDS) assert.ok(ultima.includes(id), id);
     assert.ok(mod.hibridaActiva());
@@ -194,9 +194,9 @@ describe('Vista híbrida', () => {
 
   it('la sala, lo primero que se sube y lo primero que se pinta; sus mosaicos se repiten', () => {
     const sala = Object.keys(IMAGENES_SALA);
-    assert.deepEqual(gordo.filter(q => q.startsWith('textura') && !/panel/.test(q)).slice(0, 6).map(q => q.slice(8)).sort(), [...sala].sort());
+    assert.deepEqual(gordo.filter(q => q.startsWith('textura') && !/panel/.test(q)).slice(0, 8).map(q => q.slice(8)).sort(), [...sala].sort());
     const { ids } = pintados.at(-1);
-    assert.deepEqual([...new Set(ids.slice(0, ids.indexOf('pie')))], sala);
+    assert.deepEqual([...new Set(ids.slice(0, ids.indexOf('pie')))].sort(), [...sala].sort());
     assert.deepEqual([...pintor.mosaicos].sort(), ['sala-moqueta', 'sala-pared']);
   });
 
@@ -205,7 +205,7 @@ describe('Vista híbrida', () => {
     montar({ sinSala: true });
     hibrida.pintada(lejos);
     await quieta();
-    assert.equal(pintor.texturas.size, 12);
+    assert.equal(pintor.texturas.size, 13);
     assert.equal(piezasEnHtml(), false);
   });
 
@@ -223,7 +223,7 @@ describe('Vista híbrida', () => {
         antes = hechas;
         if (ya) {
           assert.equal(hechas, total);
-          assert.equal(pintor.texturas.size, 18);
+          assert.equal(pintor.texturas.size, 21);
           assert.ok(pintor.mandos !== undefined);
           assert.deepEqual(vivos(), []);
           assert.equal(piezasEnHtml(), false);

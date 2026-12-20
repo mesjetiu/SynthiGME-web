@@ -11,9 +11,11 @@
  * - Cada textura lleva sus reducciones (mipmaps): alejada no baila.
  * - Mover y ampliar no toca ninguna textura.
  * - Los mandos del panel 7 sobresalen en perspectiva: encima de su rectángulo, ui/pintorRelieve.js.
+ * - El teclado, delante del pie, va en volumen: en vez de un rectángulo, ui/pintorTeclado.js.
  */
 
 import { crearPintorRelieve } from './pintorRelieve.js';
+import { crearPintorTeclado } from './pintorTeclado.js';
 import { crearPrograma } from '../utils/programaWebGL.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -86,6 +88,7 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
   /** Por pieza: la textura, lo que mide y si lleva reducciones. */
   const texturas = new Map();
   let relieve = null;
+  let teclado = null;
   /** Deja puesto lo de los rectángulos: su programa y sus cuatro esquinas. */
   let ponerRectangulos = () => {};
 
@@ -122,6 +125,12 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       // Sin él, los mandos se ven planos, como el resto del panel
       relieve = null;
       log.error(`Los mandos del panel 7, sin relieve: ${err?.message || err}`);
+    }
+    try {
+      teclado = crearPintorTeclado(gl);
+    } catch (err) {
+      teclado = null;
+      log.error(`El teclado no se puede pintar en el mueble: ${err?.message || err}`);
     }
     ponerRectangulos();
   }
@@ -248,6 +257,13 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       for (const p of escena.piezas) {
         const de = texturas.get(p.id);
         if (!de) continue;
+        if (p.volumen) {
+          if (!teclado) continue;
+          gl.bindTexture(gl.TEXTURE_2D, de.t);
+          teclado.pintar(escena, vista, p.volumen);
+          ponerRectangulos();
+          continue;
+        }
         if (p.plano !== plano) {
           plano = p.plano;
           gl.uniform4f(u.uPlano, ...escena.planos[plano]);

@@ -871,12 +871,9 @@ class MIDILearnManagerClass {
       return control.element || null;
     }
 
-    // Keyboard: el grupo SVG del teclado (puede no existir si ventana cerrada)
+    // Keyboard: el grupo SVG del teclado, en su ventana o en el mueble
     if (controlType === 'keyboard') {
-      const kbWin = document.getElementById('keyboardWindow');
-      if (!kbWin) return null;
-      const selector = target.moduleId === 'keyboard-upper' ? '#keyboard-upper' : '#keyboard-lower';
-      return kbWin.querySelector(selector) || null;
+      return document.getElementById(target.moduleId === 'keyboard-upper' ? 'keyboard-upper' : 'keyboard-lower');
     }
 
     return null;

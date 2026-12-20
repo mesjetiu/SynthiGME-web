@@ -655,6 +655,7 @@ export default {
   "settings.midi.exported": "MIDI mappings exported",
   "settings.midi.imported": "{count} mapping(s) imported",
   "keyboard.close": "Close keyboard",
+  "keyboard.detach": "Detach keyboard",
   "keyboard.upper": "Upper Keyboard",
   "keyboard.lower": "Lower Keyboard",
   "keyboard.touchMode": "Touch mode",

@@ -14,6 +14,7 @@ import { APLANADO, aplanadoEnCurso, cajaEntera, desplazamientoAnclado, miraDeLaV
 import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
+import { ID_TECLADO, esDeTeclaViva } from '../ui/tecladoEnMueble.js';
 import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe } from '../utils/mandosAlTacto.js';
 import { bloquearVista, getBloqueoVista, vistaQuieta } from './bloqueoVista.js';
 
@@ -447,7 +448,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
       let panelHeight = panelRect.height / scale;
       // Modo zoom, mueble: al llegar al panel el mueble ya irá plano; su sitio, el del plano
       // (el de ahora, en perspectiva, es otro para los del pupitre)
-      const hueco = isModoZoom() && isVistaMueble() ? geometriaVista({ aplanado: 1 }).g.huecos[panelId] : null;
+      const plano = isModoZoom() && isVistaMueble() ? geometriaVista({ aplanado: 1 }).g : null;
+      const hueco = plano && (panelId === ID_TECLADO ? plano.piezas.teclado : plano.huecos[panelId]);
       if (hueco) {
         panelLeft = hueco.x;
         panelTop = hueco.y;
@@ -1437,6 +1439,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
   window.addEventListener('pointerdown', olvidarDedo, true);
   outer.addEventListener('pointerdown', ev => {
     if (ev.pointerType !== 'touch') return;
+    // El de una tecla del teclado es suyo: dos a la vez son un acorde, no un pellizco
+    if (esDeTeclaViva(ev.target)) return;
     repartirDedo(ev);
     const isInteractive = esInteractivo(ev);
     activeTouchMap.set(ev.pointerId, isInteractive);
@@ -1610,6 +1614,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   }
 
   outer.addEventListener('pointerdown', ev => {
+    if (esDeTeclaViva(ev.target)) return;
     const isInteractive = esInteractivo(ev);
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, pointerType: ev.pointerType, isInteractive });
     recomputeNavGestureState();
@@ -1806,8 +1811,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
     if (ev.target.closest?.('.pip-placeholder')) return;
     // Allow contextmenu on panel notes (header & body menus, including viewport notes)
     if (ev.target.closest?.('.panel-note')) return;
-    // Allow contextmenu on keyboard floating window
-    if (ev.target.closest?.('#keyboardWindow')) return;
+    // Allow contextmenu on keyboards (floating window, or in their place)
+    if (ev.target.closest?.(`#keyboardWindow, #${ID_TECLADO}`)) return;
     // Allow contextmenu on viewportInner empty space (for creating viewport notes)
     if (ev.target.id === 'viewportInner') return;
     ev.preventDefault();
@@ -1816,7 +1821,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   // Fallback for Samsung/Android Chrome — no bloquear si el target es un placeholder o viewportInner
   outer.oncontextmenu = (e) => {
-    if (e.target.closest?.('.pip-placeholder')) return true;
+    if (e.target.closest?.(`.pip-placeholder, #${ID_TECLADO}`)) return true;
     if (e.target.id === 'viewportInner') return true;
     return false;
   };

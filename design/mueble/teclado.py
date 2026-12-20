@@ -6,7 +6,8 @@
 # frente negro con las placas; a los lados, el canto de los dos costados de madera. Las teclas conservan sus nombres
 # (upper-C4, lower-Cs3…): de ahí salen el toque, el MIDI y la sala.
 #
-# Uso (pillow y fonttools):  python design/mueble/teclado.py <salida.svg>
+# Uso (pillow y fonttools):  python design/mueble/teclado.py [salida.svg]     (src/assets/panels/keyboards.svg, si no se dice)
+import os
 import random
 import re
 import sys
@@ -14,12 +15,13 @@ import sys
 from generar_mueble import defs_patron, etiqueta_gabinete, tornillo
 from piezas_svg import MG_BOLD, f, fuente, trazos
 
+SALIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'assets', 'panels', 'keyboards.svg')
 EUROSTILE_DEMI = fuente('eurostile/Eurostile-Demi.ttf')     # la de EMS, como en la placa del panel 4
 
 ANCHO, DENTRO = 980, 946                 # de fuera a fuera de los costados, y entre ellos
 TECLA, BLANCAS, LARGO = 23.5, 36, 150
 NEGRA = dict(ancho=13, cara=9.6, largo=81, bisel=5.5)
-# Las franjas, cada una desde donde acaba la anterior (las mismas que en teclado3d.js)
+# Las franjas, cada una desde donde acaba la anterior (las mismas que en utils/volumenTeclado.js)
 FRANJAS = dict(tapa=42, canto=25, arriba=LARGO, labio1=13, escalon=39, abajo=LARGO, labio2=12, frente=50)
 Y, y = {}, 0
 for n, h in FRANJAS.items():
@@ -79,26 +81,36 @@ def placa(x0, x1, y0, y1, tornillos):
     return s + [tornillo(x, y, 1.9) for x, y in tornillos]
 
 
+def grupo(id_, piezas):
+    """Las zonas por las que se arrastra la ventana del teclado (ui/keyboardWindow.js)."""
+    return [f'<g id="{id_}">'] + piezas + ['</g>']
+
+
 def pintar():
     c = [r(0, 0, ANCHO, ALTO, '#101011')]
     # La tapa y el canto: negro con grano de cuero
-    c += cuero(CX, Y['tapa'], DENTRO, FRANJAS['tapa'], .02)
-    c += cuero(CX, Y['canto'], DENTRO, FRANJAS['canto'], -.28)
-    c.append(r(CX, Y['canto'] - .6, DENTRO, 1.2, '#ffffff', ' fill-opacity=".16"'))
+    c += grupo('leather-strip', cuero(CX, Y['tapa'], DENTRO, FRANJAS['tapa'], .02) + cuero(CX, Y['canto'], DENTRO, FRANJAS['canto'], -.28)
+               + [r(CX, Y['canto'] - .6, DENTRO, 1.2, '#ffffff', ' fill-opacity=".16"')])
+    tacos = []
     for cual in ('arriba', 'abajo'):
         # A los lados de las teclas, un taco negro liso
         for x, w in ((CX, X0 - CX), (X0 + BLANCAS * TECLA, X0 - CX)):
-            c.append(r(x, Y[cual], w, LARGO, 'url(#taco)'))
-            c.append(r(x + .6, Y[cual] + LARGO - 1.4, w - 1.2, 1.2, '#ffffff', ' fill-opacity=".14"'))
+            tacos.append(r(x, Y[cual], w, LARGO, 'url(#taco)'))
+            tacos.append(r(x + .6, Y[cual] + LARGO - 1.4, w - 1.2, 1.2, '#ffffff', ' fill-opacity=".14"'))
+    c += grupo('cheeks-and-step', tacos + cuero(CX, Y['escalon'], DENTRO, FRANJAS['escalon'], -.2)
+               + [r(CX, Y['escalon'], DENTRO, 14, 'url(#bajo-labio)')])
     c += teclado('upper', Y['arriba'])
     c += labio(Y['labio1'], FRANJAS['labio1'])
-    c += cuero(CX, Y['escalon'], DENTRO, FRANJAS['escalon'], -.2)
-    c.append(r(CX, Y['escalon'], DENTRO, 14, 'url(#bajo-labio)'))
     c += teclado('lower', Y['abajo'])
     c += labio(Y['labio2'], FRANJAS['labio2'])
     for k in ('labio1', 'labio2'):
         for x in (CX, X0 + BLANCAS * TECLA + .5):
             c.append(r(x, Y[k], X0 - CX - .5, FRANJAS[k], '#131314'))
+    return c + grupo('front-panel', frente()) + costados()
+
+
+def frente():
+    c = []
     # El frente, forrado, con las dos placas atornilladas
     y0 = Y['frente']
     c += cuero(CX, y0, DENTRO, FRANJAS['frente'], 0)
@@ -118,13 +130,20 @@ def pintar():
     c.append(trazos('SYNTHI 100', a + 33.6, 17.2, MG_BOLD, x0=sx0 + 22, x1=sx1 - 22, relleno='#171615'))
     # La etiqueta de papel del Gabinete, en medio (en la foto de frente, de x −81 a 21 y de −15 a −52 bajo las teclas)
     c += etiqueta_gabinete(ANCHO / 2 - 81, y0 + 2 + 4, 102)
+    return c
+
+
+def costados():
+    c = []
     # Los costados, por el canto: el de arriba, el del bisel, que coge la luz, y el de delante
     for lado, x in ((0, 0), (1, ANCHO - CX)):
+        c.append(f'<g id="rail-{("left", "right")[lado]}">')
         c.append(r(x, 0, CX, ALTO, f'url(#foto-madera-v{1 + lado})'))
         c.append(r(x, 250, CX, 144, '#ffc9a0', ' fill-opacity=".06"'))    # la luz del bisel la pone el volumen
         c.append(r(x, 249.5, CX, 1, '#ffe2c8', ' fill-opacity=".22"'))
         c.append(r(x, 393.5, CX, 1, '#ffe2c8', ' fill-opacity=".18"'))
         c.append(r(x if lado else x + CX - .8, 0, .8, ALTO, '#000000', ' fill-opacity=".55"'))
+        c.append('</g>')
     return c
 
 
@@ -143,12 +162,16 @@ def documento():
         g('placa', (0, '#e6e2d8', 1), (1, '#d3cfc4', 1)),
         '<radialGradient id="tornillo" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#d0cdc6"/><stop offset=".6" stop-color="#7d7a75"/>'
         '<stop offset="1" stop-color="#3c3a38"/></radialGradient>']
-    return (f'<?xml version="1.0" encoding="UTF-8"?>\n<!-- El teclado doble del Synthi 100 de Cuenca, desplegado, en mm. Generado por '
-            f'design/mueble/teclado.py: no editar a mano. -->\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ANCHO} {ALTO}" '
-            f'width="{ANCHO}mm" height="{ALTO}mm">\n<defs>{"".join(defs)}</defs>\n'
-            + re.sub(r' inkscape:label="[^"]*"', '', '\n'.join(pintar())) + '\n</svg>\n')
+    svg = (f'<?xml version="1.0" encoding="UTF-8"?>\n<!-- El teclado doble del Synthi 100 de Cuenca, desplegado, en mm. Generado por '
+           f'design/mueble/teclado.py: no editar a mano. -->\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ANCHO} {ALTO}" '
+           f'width="{ANCHO}mm" height="{ALTO}mm">\n<defs>{"".join(defs)}</defs>\n'
+           + re.sub(r' inkscape:label="[^"]*"', '', '\n'.join(pintar())) + '\n</svg>\n')
+    # Va dentro de la página, no como imagen: que sus degradados no se llamen como los de otro dibujo
+    for d in re.findall(r'<(?:pattern|linearGradient|radialGradient) id="([^"]+)"', svg):
+        svg = svg.replace(f'id="{d}"', f'id="tec-{d}"').replace(f'url(#{d})', f'url(#tec-{d})')
+    return svg
 
 
 if __name__ == '__main__':
-    with open(sys.argv[1], 'w', encoding='utf-8') as fh:
+    with open(sys.argv[1] if len(sys.argv) > 1 else SALIDA, 'w', encoding='utf-8') as fh:
         fh.write(documento())

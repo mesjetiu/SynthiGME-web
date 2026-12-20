@@ -655,6 +655,7 @@ export default {
   "settings.midi.exported": "Assignations MIDI exportées",
   "settings.midi.imported": "{count} assignation(s) importée(s)",
   "keyboard.close": "Fermer le clavier",
+  "keyboard.detach": "Détacher le clavier",
   "keyboard.upper": "Clavier supérieur",
   "keyboard.lower": "Clavier inférieur",
   "keyboard.touchMode": "Mode tactile",

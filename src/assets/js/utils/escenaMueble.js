@@ -6,16 +6,17 @@
  */
 
 import { PANEL_EN_RELIEVE } from './relievePanel7.js';
-import { PANELES_ARMARIO, PANELES_PUPITRE, cajaColgada, cajaProyectada, cajasDeLaSala, cajasDeLosGenelec, filaDelSuelo } from './muebleGeometry.js';
+import { MM, TECLADO } from './volumenTeclado.js';
+import { PANELES_ARMARIO, PANELES_PUPITRE, cajaColgada, cajaDelRotulo, cajaProyectada, cajasDeLaSala, cajasDeLosGenelec, filaDelSuelo } from './muebleGeometry.js';
 
 export const PANELES = [...PANELES_ARMARIO, ...PANELES_PUPITRE];
 /** Las piezas del mueble que son textura propia, en el orden en que se cargan (el de pintado lo pone escenaMueble). */
-export const FONDOS = ['armario', 'armario-plano', 'pupitre', 'reposabrazos', 'pie'];
+export const FONDOS = ['armario', 'armario-plano', 'pupitre', 'reposabrazos', 'pie', 'teclado'];
 /**
  * Las texturas de la sala, por orden de carga. Las de mosaico se repiten. Son pequeñas y van antes que
  * las del mueble: en el lienzo no hay otro fondo.
  */
-export const SALA = ['sala-pared', 'sala-luz', 'sala-moqueta', 'sala-suelo', 'sala-sombra', 'sala-genelec'];
+export const SALA = ['sala-pared', 'sala-luz', 'sala-moqueta', 'sala-suelo', 'sala-sombra', 'sala-genelec', 'sala-rotulo-izq', 'sala-rotulo-der'];
 export const MOSAICOS = ['sala-pared', 'sala-moqueta'];
 
 /**
@@ -96,9 +97,11 @@ function piezasDeLaSala(g, tapa) {
   poner('sala-sombra', enElSuelo({
     x: sombra.x - sombra.ancho / 2, v: sombra.v - sombra.alto / 2, ancho: sombra.ancho * 2, alto: sombra.alto * 2
   }), debajo, 'suelo');
-  // Los altavoces, con sus sombras en la misma lámina
+  // Los altavoces, con sus sombras en la misma lámina, y encima el rótulo de su cajón
   for (const c of cajasDeLosGenelec(g)) {
-    salida.push({ id: 'sala-genelec', plano: 'frente', ...c, trozo: c.reves ? { x: 1, y: 0, w: -1, h: 1 } : { x: 0, y: 0, w: 1, h: 1 } });
+    const trozo = c.reves ? { x: 1, y: 0, w: -1, h: 1 } : { x: 0, y: 0, w: 1, h: 1 };
+    salida.push({ id: 'sala-genelec', plano: 'frente', ...c, trozo });
+    salida.push({ id: c.reves ? 'sala-rotulo-izq' : 'sala-rotulo-der', plano: 'frente', ...cajaDelRotulo(g, c), trozo });
   }
   return salida;
 }
@@ -109,13 +112,15 @@ function piezasDeLaSala(g, tapa) {
  * @param {number} o.aplanado 0 = perspectiva, 1 = plano: cuánto tapa el armario plano al hundido
  * @param {number} o.velo el del armario (muebleGeometry.veloDeLuz), de 0 a 1
  * @param {(id: string) => boolean} o.hay si esa pieza tiene textura
+ * @param {{pulsadas?: string[], fuera?: boolean}} [o.teclado] las teclas pulsadas, y si está en su ventana
  * @returns {{origen:{x:number,y:number}, planos:Record<'frente'|'pupitre'|'suelo', number[]>, alzado:number[],
- *   piezas:Array<{id:string, plano:string, x:number, y:number, w:number, h:number, luz:number, alfa:number, trozo?:Object, relieve?:number}>}}
+ *   piezas:Array<{id:string, plano:string, x:number, y:number, w:number, h:number, luz:number, alfa:number, trozo?:Object, relieve?:number, volumen?:Object}>}}
  *   `planos`: los cuatro números de cada uno (enVentana); `trozo`, el de su textura, de 0 a 1 (en un
  *   mosaico, en veces su lado). `alzado`: lo que sube y lo que se acerca lo que sobresale del pupitre,
- *   por px; `relieve`, cuánto sobresalen los mandos de ese panel (1 = lo que miden, 0 = plano)
+ *   por px; `relieve`, cuánto sobresalen los mandos de ese panel (1 = lo que miden, 0 = plano);
+ *   `volumen`, lo que le hace falta a ui/pintorTeclado.js, que es quien pinta esa pieza
  */
-export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true } = {}) {
+export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true, teclado = {} } = {}) {
   const a = (g.inclinacion * Math.PI) / 180;
   const luz = 1 - velo;
   const piezas = [];
@@ -131,6 +136,7 @@ export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true } = {
   for (const id of PANELES_ARMARIO) poner(id, g.huecos[id], { luz });
   poner('pupitre', g.piezas.pupitre, { plano: 'pupitre' });
   for (const id of PANELES_PUPITRE) poner(id, g.huecos[id], { plano: 'pupitre', relieve: id === PANEL_EN_RELIEVE ? 1 - aplanado : 0 });
+  if (hay('teclado')) piezas.push({ id: 'teclado', plano: 'frente', ...enCaja(g.piezas.teclado), luz: 1, alfa: 1, volumen: volumenDelTeclado(g, teclado) });
   // El reposabrazos cuelga del borde de delante: solo se agranda (transformReposabrazosPlano)
   poner('reposabrazos', cajaColgada(g, 'reposabrazos'));
   return {
@@ -142,6 +148,17 @@ export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true } = {
     },
     alzado: [Math.sin(a), Math.cos(a) / g.perspectiva],
     piezas
+  };
+}
+
+const enCaja = ({ x, y, ancho, alto }) => ({ x, y, w: ancho, h: alto });
+
+/** Lo que hace falta para pintar el teclado (ui/pintorTeclado.js): px del mueble, menos lo de la malla, que va en mm. */
+export function volumenDelTeclado(g, { pulsadas = [], fuera = false } = {}) {
+  const centro = g.margenX + g.ancho / 2;
+  return {
+    centro, suelo: g.suelo, perspectiva: g.perspectiva, plano: g.teclado.plano, mm: MM, z: TECLADO.z * MM,
+    malla: { arribaPlano: g.teclado.arribaPlano, ojo: (g.origen.x - centro) / MM, zPie: g.zPie / MM, pulsadas, fuera }
   };
 }
 

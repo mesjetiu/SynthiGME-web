@@ -655,6 +655,7 @@ export default {
   "settings.midi.exported": "Assegnazioni MIDI esportate",
   "settings.midi.imported": "{count} assegnazione/i importata/e",
   "keyboard.close": "Chiudi tastiera",
+  "keyboard.detach": "Stacca tastiera",
   "keyboard.upper": "Tastiera superiore",
   "keyboard.lower": "Tastiera inferiore",
   "keyboard.touchMode": "Modalità tocco",

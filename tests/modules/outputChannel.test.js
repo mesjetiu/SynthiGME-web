@@ -60,7 +60,8 @@ function createFakeEngine({ levels = [], filters = [], pans = [] } = {}) {
     getOutputFilter: i => filters[i],
     setOutputLevel(i, gain, options) { calls.push({ method: 'setOutputLevel', i, gain, options }); },
     setOutputFilter(i, value) { calls.push({ method: 'setOutputFilter', i, value }); },
-    setOutputPan(i, value) { calls.push({ method: 'setOutputPan', i, value }); }
+    setOutputPan(i, value) { calls.push({ method: 'setOutputPan', i, value }); },
+    setOutputMute(i, muted) { calls.push({ method: 'setOutputMute', i, muted }); }
   };
 }
 
@@ -176,6 +177,16 @@ describe('OutputChannel', () => {
       assert.equal(ch.values.power, true);
       ch.deserialize({ power: false });
       assert.equal(ch.values.power, false);
+    });
+
+    it('deserialize(power) enciende y calla el canal de verdad, no solo la palanca', () => {
+      const ch = new OutputChannel(engine, 4);
+      ch.deserialize({ power: true });
+      ch.deserialize({ power: false });
+      assert.deepEqual(engine.calls, [
+        { method: 'setOutputMute', i: 4, muted: false },
+        { method: 'setOutputMute', i: 4, muted: true }
+      ]);
     });
 
     it('ignora campos ausentes o con tipo incorrecto', () => {

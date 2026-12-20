@@ -345,13 +345,7 @@ export class OutputChannel extends Module {
     
     // Toggle power/mute del canal
     switchEl.addEventListener('click', () => {
-      this.values.power = !this.values.power;
-      switchEl.classList.toggle('is-on', this.values.power);
-      switchEl.setAttribute('aria-pressed', String(this.values.power));
-      this._powerTooltip.update(this.values.power ? 'Power: ON' : 'Power: OFF');
-      this._updatePowerLever();
-      // Mutear/desmutear el canal (power=true → muted=false)
-      this.engine.setOutputMute(this.channelIndex, !this.values.power);
+      this.ponerEncendido(!this.values.power);
       if (!outputChannelOSCSync.shouldIgnoreOSC()) {
         outputChannelOSCSync.sendPowerChange(this.channelIndex, this.values.power);
       }
@@ -363,6 +357,53 @@ export class OutputChannel extends Module {
     wrap.appendChild(switchEl);
     
     return wrap;
+  }
+
+  /**
+   * Enciende o apaga el canal: la palanca y lo que suena.
+   * @param {boolean} power
+   */
+  ponerEncendido(power) {
+    this.values.power = power;
+    if (this.powerSwitch) {
+      this.powerSwitch.classList.toggle('is-on', power);
+      this.powerSwitch.setAttribute('aria-pressed', String(power));
+      this._powerTooltip?.update(power ? 'Power: ON' : 'Power: OFF');
+      this._updatePowerLever();
+    }
+    // Mutear/desmutear el canal (power=true → muted=false)
+    this.engine.setOutputMute?.(this.channelIndex, !power);
+  }
+
+  /**
+   * Pone el fader en un punto del dial (0-10): el asa, la cifra y la ganancia.
+   * @param {number} level
+   */
+  ponerNivel(level) {
+    this.values.level = level;
+    if (this.slider) this.slider.value = String(level);
+    if (this.valueDisplay) this.valueDisplay.textContent = level.toFixed(2);
+    this._aplicarNivel();
+  }
+
+  /** Lleva al motor la ganancia que sale del dial y del CV externo. */
+  _aplicarNivel() {
+    // ─────────────────────────────────────────────────────────────────────
+    // Calcular ganancia según el modo activo (lineal o logarítmico)
+    // ─────────────────────────────────────────────────────────────────────
+    // Modo lineal: el slider controla ganancia directamente (más intuitivo)
+    // Modo logarítmico: curva auténtica del VCA CEM 3330 (10 dB/V)
+    // ─────────────────────────────────────────────────────────────────────
+    const gain = isFaderLinearResponseEnabled()
+      ? vcaCalculateGainLinear(this.values.level, this.values.externalCV)
+      : vcaCalculateGain(this.values.level, this.values.externalCV);
+    // Rampa desde config para suavizar los cambios
+    this.engine.setOutputLevel(this.channelIndex, gain, { ramp: rampsConfig.level ?? 0.06 });
+  }
+
+  /** ¿Hay un dedo o un ratón moviendo el asa del fader? */
+  get faderCogido() {
+    return this._asaCogida != null;
   }
 
   /** Actualiza la posición visual de la palanca del toggle de power */
@@ -432,7 +473,6 @@ export class OutputChannel extends Module {
       () => this.values.externalCV
     );
     
-    let lastCommittedValue = this.values.level;
     let rafId = null;
     let pendingValue = null;
     
@@ -476,23 +516,9 @@ export class OutputChannel extends Module {
       if (pendingValue == null) return;
       const dialValue = pendingValue;
       pendingValue = null;
-      if (dialValue === lastCommittedValue) return;
-      lastCommittedValue = dialValue;
+      if (dialValue === this.values.level) return;
       this.values.level = dialValue;
-      
-      // ─────────────────────────────────────────────────────────────────────
-      // Calcular ganancia según el modo activo (lineal o logarítmico)
-      // ─────────────────────────────────────────────────────────────────────
-      // Modo lineal: el slider controla ganancia directamente (más intuitivo)
-      // Modo logarítmico: curva auténtica del VCA CEM 3330 (10 dB/V)
-      // ─────────────────────────────────────────────────────────────────────
-      const gain = isFaderLinearResponseEnabled()
-        ? vcaCalculateGainLinear(dialValue, this.values.externalCV)
-        : vcaCalculateGain(dialValue, this.values.externalCV);
-      
-      // Rampa desde config para suavizar cambios manuales
-      const ramp = rampsConfig.level ?? 0.06;
-      this.engine.setOutputLevel(this.channelIndex, gain, { ramp });
+      this._aplicarNivel();
       
       // Mostrar valor del dial (escala 0-10 del Synthi 100)
       valueDisplay.textContent = dialValue.toFixed(2);
@@ -529,6 +555,7 @@ export class OutputChannel extends Module {
         arrastre = { id: ev.pointerId, y: pointerY, valor: currentVal, porPx: recorrido > 0 ? (maxVal - minVal) / recorrido : 0 };
         thumbGrabbed = true;
       }
+      if (thumbGrabbed) this._cogerAsa(ev.pointerId);
       if (window._synthApp && window._synthApp.ensureAudio) {
         window._synthApp.ensureAudio();
       }
@@ -601,7 +628,7 @@ export class OutputChannel extends Module {
     const alMoverlo = () => {
       if (isNavGestureActive() || !thumbGrabbed) {
         // Bloquear: gesto de navegación activo o no se agarró el thumb
-        slider.value = String(lastCommittedValue);
+        slider.value = String(this.values.level);
         return;
       }
       pendingValue = Number(slider.value);
@@ -620,6 +647,23 @@ export class OutputChannel extends Module {
     return wrap;
   }
   
+  /**
+   * Apunta que el asa está cogida hasta que se suelte el puntero, que con el
+   * ratón puede ser fuera del deslizador.
+   * @param {number} pointerId
+   */
+  _cogerAsa(pointerId) {
+    this._asaCogida = pointerId;
+    const soltar = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      if (this._asaCogida === pointerId) this._asaCogida = null;
+      window.removeEventListener('pointerup', soltar, true);
+      window.removeEventListener('pointercancel', soltar, true);
+    };
+    window.addEventListener('pointerup', soltar, true);
+    window.addEventListener('pointercancel', soltar, true);
+  }
+
   /**
    * Genera el contenido HTML del tooltip del slider.
    * @param {function} getTooltipInfo - Función que genera la info técnica
@@ -783,19 +827,7 @@ export class OutputChannel extends Module {
     
     if (typeof data.level === 'number') {
       const levelChanged = data.level !== this.values.level;
-      this.values.level = data.level;
-      if (this.slider) {
-        this.slider.value = String(data.level);
-      }
-      if (this.valueDisplay) {
-        this.valueDisplay.textContent = data.level.toFixed(2);
-      }
-      // VCA CEM 3330: convertir dial + CV externo a ganancia
-      // Usar función según modo de respuesta del fader
-      const gain = isFaderLinearResponseEnabled()
-        ? vcaCalculateGainLinear(data.level, this.values.externalCV)
-        : vcaCalculateGain(data.level, this.values.externalCV);
-      this.engine.setOutputLevel(this.channelIndex, gain, { ramp: 0.06 });
+      this.ponerNivel(data.level);
       // Flash de glow solo si el nivel cambió
       if (levelChanged && this._sliderWrapEl) {
         flashGlow(this._sliderWrapEl);
@@ -821,14 +853,8 @@ export class OutputChannel extends Module {
     
     if (typeof data.power === 'boolean') {
       const powerChanged = data.power !== this.values.power;
-      this.values.power = data.power;
-      if (this.powerSwitch) {
-        this.powerSwitch.classList.toggle('is-on', data.power);
-        this.powerSwitch.setAttribute('aria-pressed', String(data.power));
-        this._powerTooltip?.update(data.power ? 'Power: ON' : 'Power: OFF');
-        this._updatePowerLever();
-        if (powerChanged) flashGlow(this.powerSwitch);
-      }
+      this.ponerEncendido(data.power);
+      if (powerChanged && this.powerSwitch) flashGlow(this.powerSwitch);
     }
   }
   

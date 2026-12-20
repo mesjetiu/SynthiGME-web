@@ -71,6 +71,20 @@ describe('copiarEstadoDeControles', () => {
   });
 });
 
+describe('copiarLienzos', () => {
+  it('lo dibujado en un lienzo del panel va en la copia como imagen, con su clase y su sitio (el tubo del osciloscopio)', async () => {
+    const { copiarLienzos } = await import('../../src/assets/js/utils/instantaneaPanel.js');
+    const { document } = new JSDOM('<div id="p"><canvas class="gould-screen" style="left: 4px;"></canvas><i></i></div>').window;
+    const p = document.getElementById('p');
+    p.querySelector('canvas').toDataURL = () => 'data:image/png;base64,TRAZA';
+    const clon = p.cloneNode(true);
+    const suyas = [...p.children];
+    copiarLienzos([...clon.children].map((c, i) => [c, suyas[i]]));
+    assert.equal(clon.innerHTML, '<img class="gould-screen" style="left: 4px;" src="data:image/png;base64,TRAZA"><i></i>');
+    assert.ok(p.querySelector('canvas'), 'el panel no se toca');
+  });
+});
+
 describe('compartirImagenes', () => {
   it('cada imagen va una sola vez, y cada <img> dice cuál es la suya (el panel 3 repetía 6 dibujos en 129 mandos: 9 MB)', async () => {
     const { compartirImagenes } = await import('../../src/assets/js/utils/instantaneaPanel.js');

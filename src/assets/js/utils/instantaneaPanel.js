@@ -112,6 +112,23 @@ function copiarControl(o, c) {
   }
 }
 
+/**
+ * Pasa a la copia lo dibujado en los lienzos del panel (el tubo del osciloscopio): cloneNode se
+ * trae el <canvas> en blanco, y el mueble enseñaría el aparato sin traza. Va como imagen, con la
+ * misma clase y el mismo sitio.
+ * @param {Iterable<[Element, Element]>} pares cada pieza de la copia y la suya del panel
+ */
+export function copiarLienzos(pares) {
+  for (const [copia, lienzo] of pares) {
+    if (lienzo.tagName !== 'CANVAS' || copia.tagName !== 'CANVAS') continue;
+    const img = lienzo.ownerDocument.createElement('img');
+    img.className = lienzo.className;
+    img.style.cssText = lienzo.style.cssText;
+    img.setAttribute('src', lienzo.toDataURL());
+    copia.replaceWith(img);
+  }
+}
+
 /** Lo que una sombra o un borde se sale de su caja, de sobra (px del panel). */
 const HOLGURA_PX = 24;
 /** Lo que en un SVG agrupa, y lo que no se pinta si nadie lo pide (máscaras, degradados, letras). */
@@ -407,6 +424,7 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     const { clon, pares } = clonarTrozo(panel, trozo);
     for (const [c, o] of pares) copiarControl(o, c);
     limpiar?.(clon);
+    copiarLienzos(pares);
     const vestido = vestir(panel, clon, (img) => pares.get(img), true, false);
     apuntar();
     const [cuerpo, deLaHoja] = await Promise.all([vestido, prepararTrozos()]);
@@ -464,6 +482,8 @@ export function crearFotografo({ hojaUrl = './assets/css/main.css', doc = docume
     limpiar?.(clon);
     const originales = [...panel.querySelectorAll('img')];
     const suyas = new Map([...clon.querySelectorAll('img')].map((img, i) => [img, originales[i]]));
+    const lienzos = [...panel.querySelectorAll('canvas')];
+    copiarLienzos([...clon.querySelectorAll('canvas')].map((c, i) => [c, lienzos[i]]));
     const cuerpo = await vestir(panel, clon, (img) => suyas.get(img), paraTextura);
     const hoja = await css() + compartirImagenes(clon);
     await esperar?.();

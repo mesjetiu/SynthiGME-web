@@ -3,8 +3,8 @@
 Lo que se encuentra quien abre la web por primera vez, en cualquier aparato, antes de
 compartirla con personas ajenas. El sonido y los módulos del Synthi quedan fuera.
 
-**Estado:** los arreglos están **publicados** desde el 20-dic-2026. El splash nuevo está hecho y
-**sin publicar**; quedan lo de «Por decidir» y las dos propuestas de «El splash».
+**Estado:** los arreglos están **publicados** desde el 20-dic-2026. El splash nuevo, también;
+quedan lo de «Por decidir» y las dos propuestas de «El splash».
 
 ## Qué se ha probado y qué no
 

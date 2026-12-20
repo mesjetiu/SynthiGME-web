@@ -8,6 +8,7 @@
 // Uso:  node design/zoom-general/trazar_movil.mjs <url> <traza.json> [vueltas=6]
 //       CDP=http://127.0.0.1:9223 (por defecto)   PANEL=panel-1[,panel-2…]   MANDO=alterno|nunca|siempre
 //       ESPERA=4000[,800…]  lo que se espera ampliado antes de volver, por turno
+//       MANUAL=90  no toca nada: graba la traza 90 s mientras la persona hace los gestos con sus dedos
 import { writeFile } from 'node:fs/promises';
 
 const [URL_WEB, TRAZA, N = '6'] = process.argv.slice(2);
@@ -18,6 +19,7 @@ const PANELES = (process.env.PANEL || 'panel-1').split(',');
 const ESPERAS = (process.env.ESPERA || '4000').split(',').map(Number);
 const MANDO = process.env.MANDO || 'alterno';
 const VUELTAS = Number(N);
+const MANUAL = Number(process.env.MANUAL || 0);
 
 /** Una conexión CDP con promesas por id y escucha de eventos. */
 async function conectar(ws) {
@@ -115,7 +117,11 @@ try {
   });
 
   const resultados = [];
-  for (let v = 0; v < VUELTAS; v++) {
+  if (MANUAL) {
+    console.log(`grabando ${MANUAL} s: ahora los gestos, con los dedos`);
+    await esperar(MANUAL * 1000);
+  }
+  for (let v = 0; !MANUAL && v < VUELTAS; v++) {
     const conMando = MANDO === 'siempre' || (MANDO === 'alterno' && v % 2 === 1);
     const PANEL = PANELES[v % PANELES.length];
     const espera = ESPERAS[v % ESPERAS.length];

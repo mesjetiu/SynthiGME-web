@@ -299,7 +299,7 @@ WebSocket, con un router propio. Deja de haber malla, pero si ese ordenador cae
 tampoco hay sonido. Por `http` plano no hay AudioWorklet en las tablets, que
 serían solo mandos.
 
-## El secuenciador y el teclado, propuesta (20-dic-2026, sin decidir)
+## El secuenciador y el teclado, decidido el 20-dic-2026 (sin hacer)
 
 **Un solo secuenciador, que lo lleva un aparato**, y los demás lo siguen. Su paso
 puede depender de señales que son de cada máquina (reloj externo, arranque y
@@ -321,6 +321,8 @@ varios lleguen por su cuenta a lo mismo.
 altura. Falta compartir la nota retenida, como un valor más del documento. Quien
 toca se oye a sí mismo al momento si su aparato suena; si solo suena otro, con el
 retardo de la red y del audio.
+
+Orden: la nota retenida, la grabación en los patches y el secuenciador único.
 
 ## Fases
 

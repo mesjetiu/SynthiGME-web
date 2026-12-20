@@ -23,6 +23,10 @@ Eran anteriores a la sala.
   el dibujo, no el sonido.
 - [x] **Mover por MIDI un solo eje del joystick descolocaba el otro.**
 - [x] **Una nota tocada justo después de llegar otra por OSC se perdía.**
+- [x] **El secuenciador no grababa voltajes ni atendía Reset, Forward, Reverse y
+  Stop por la matriz.** En el navegador solo le llegaba la entrada de reloj.
+- [x] **El gate del teclado se quedaba abierto** si se soltaban todas las teclas en el
+  corte entre dos notas, en modo retrigger.
 - [ ] **Un pin que no se puede conectar se queda dibujado.** `onToggle` es
   asíncrono y la matriz compara con `false` la promesa, no su resultado. No se ha
   cambiado: también quitaría los pines de módulos que aún no existen, que hoy se

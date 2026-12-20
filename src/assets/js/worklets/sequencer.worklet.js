@@ -252,15 +252,10 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     // Muestrear inputs analógicos antes del loop (disponible para grabación)
     const lastSample = blockSize - 1;
-    if (inputs[INPUT_VOLTAGE_ACE] && inputs[INPUT_VOLTAGE_ACE][0]) {
-      this._lastInputACE = inputs[INPUT_VOLTAGE_ACE][0][lastSample];
-    }
-    if (inputs[INPUT_VOLTAGE_BDF] && inputs[INPUT_VOLTAGE_BDF][0]) {
-      this._lastInputBDF = inputs[INPUT_VOLTAGE_BDF][0][lastSample];
-    }
-    if (inputs[INPUT_KEY] && inputs[INPUT_KEY][0]) {
-      this._lastInputKey = inputs[INPUT_KEY][0][lastSample];
-    }
+    // Sin nada conectado la entrada viene vacía: 0 V, no lo último que hubo
+    this._lastInputACE = inputs[INPUT_VOLTAGE_ACE]?.[0]?.[lastSample] ?? 0;
+    this._lastInputBDF = inputs[INPUT_VOLTAGE_BDF]?.[0]?.[lastSample] ?? 0;
+    this._lastInputKey = inputs[INPUT_KEY]?.[0]?.[lastSample] ?? 0;
 
     for (let i = 0; i < blockSize; i++) {
       this._avanzar(i, inputs);

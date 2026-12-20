@@ -92,13 +92,13 @@ describe('SequencerModule', () => {
       assert.equal(mod.outputs.length, 13);
     });
 
-    it('el worklet se crea con 1 entrada de 8 canales y 1 salida de 13', () => {
+    it('el worklet se crea con 8 entradas, como las lee, y 1 salida de 13 canales', () => {
       mod.start();
       const opts = mod.workletNode._options;
-      assert.equal(opts.numberOfInputs, 1);
+      assert.equal(opts.numberOfInputs, 8);
       assert.equal(opts.numberOfOutputs, 1);
       assert.deepEqual(opts.outputChannelCount, [13]);
-      assert.equal(opts.channelCount, 8);
+      assert.equal(opts.channelCount, 1);
       assert.equal(opts.channelCountMode, 'explicit');
     });
 
@@ -160,11 +160,11 @@ describe('SequencerModule', () => {
       assert.ok(mod.inputs.every(i => i.kind === 'sequencer'));
     });
 
-    it('cada entrada es un GainNode a 1 que entra al merger por su canal', () => {
+    it('cada entrada es un GainNode a 1 que va a la suya del worklet', () => {
       mod.inputs.forEach((input, i) => {
         assert.equal(input.node.gain.value, 1);
         const [conn] = input.node._connections;
-        assert.strictEqual(conn.destination, mod.merger);
+        assert.strictEqual(conn.destination, mod.workletNode);
         assert.equal(conn.inputIndex, i);
       });
     });
@@ -320,13 +320,12 @@ describe('SequencerModule', () => {
     it('stop() manda stop al worklet y desconecta todo', () => {
       mod.start();
       const worklet = mod.workletNode;
-      const merger = mod.merger;
       const splitter = mod.splitter;
       const keepalive = mod._keepaliveGain;
       const gains = [...mod.outputs.map(o => o.node), ...mod.inputs.map(i => i.node)];
       mod.stop();
       assert.deepEqual(worklet.port._messages.at(-1), { type: 'stop' });
-      for (const node of [worklet, merger, splitter, keepalive, ...gains]) {
+      for (const node of [worklet, splitter, keepalive, ...gains]) {
         assert.ok(node._calls.disconnect >= 1);
       }
     });
@@ -336,7 +335,6 @@ describe('SequencerModule', () => {
       mod.stop();
       assert.equal(mod.isStarted, false);
       assert.equal(mod.workletNode, null);
-      assert.equal(mod.merger, null);
       assert.equal(mod.splitter, null);
       assert.equal(mod._keepaliveGain, null);
       assert.equal(mod.outputs.length, 0);

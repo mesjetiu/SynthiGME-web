@@ -11,7 +11,7 @@
  * CADENA DE AUDIO (Web Audio API)
  * ─────────────────────────────────────────────────────────────────────────
  *
- *   8 inputs (GainNodes) ──→ merger(8) ──→ SequencerProcessor ──→ splitter(13)
+ *   8 inputs (GainNodes) ──→ (8 entradas) SequencerProcessor ──→ splitter(13)
  *                                            (13 canales out)        │
  *                                                                    ├── [0] dac1
  *                                                                    ├── [1] dac2
@@ -28,7 +28,7 @@
  *                                                                    └── [12] clock
  *
  * ─────────────────────────────────────────────────────────────────────────
- * ENTRADAS (8 canales vía merger)
+ * ENTRADAS (cada una, una entrada del worklet)
  * ─────────────────────────────────────────────────────────────────────────
  *
  *   [0] Clock externo    (Panel 5, col 51)
@@ -88,7 +88,6 @@ export class SequencerModule extends Module {
 
     this.workletNode = null;
     this.splitter = null;
-    this.merger = null;
     this._keepaliveGain = null;
 
     this._outputGains = [];
@@ -140,10 +139,11 @@ export class SequencerModule extends Module {
 
     try {
       this.workletNode = new AudioWorkletNode(ctx, 'sequencer', {
-        numberOfInputs: 1,
+        // Ocho entradas, no una de ocho canales: el worklet las lee como inputs[n][0]
+        numberOfInputs: TOTAL_INPUT_CHANNELS,
         numberOfOutputs: 1,
         outputChannelCount: [TOTAL_OUTPUT_CHANNELS],
-        channelCount: TOTAL_INPUT_CHANNELS,
+        channelCount: 1,
         channelCountMode: 'explicit',
         processorOptions: {
           clockMinFreq:        sequencerConfig.audio?.clockMinFreq,
@@ -163,15 +163,11 @@ export class SequencerModule extends Module {
         this._handleWorkletMessage(e.data);
       };
 
-      // Merger: 8 mono inputs → 1 output con 8 canales
-      this.merger = ctx.createChannelMerger(TOTAL_INPUT_CHANNELS);
-      this.merger.connect(this.workletNode);
-
-      // 8 input GainNodes → merger
+      // 8 input GainNodes → su entrada del worklet
       for (let i = 0; i < TOTAL_INPUT_CHANNELS; i++) {
         const gain = ctx.createGain();
         gain.gain.value = 1;
-        gain.connect(this.merger, 0, i);
+        gain.connect(this.workletNode, 0, i);
         this._inputGains.push(gain);
       }
 
@@ -423,12 +419,11 @@ export class SequencerModule extends Module {
     if (!this.isStarted || !this.workletNode) return;
     try {
       sendWorkletMessage(this.workletNode, { type: 'stop' });
-      safeDisconnectAll(this.workletNode, this.merger, this.splitter, this._keepaliveGain);
+      safeDisconnectAll(this.workletNode, this.splitter, this._keepaliveGain);
       this._outputGains.forEach(g => safeDisconnect(g));
       this._inputGains.forEach(g => safeDisconnect(g));
 
       this.workletNode = null;
-      this.merger = null;
       this.splitter = null;
       this._outputGains = [];
       this._inputGains = [];

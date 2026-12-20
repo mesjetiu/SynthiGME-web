@@ -323,21 +323,19 @@ export class RandomCVModule extends Module {
 > la UI, porque la UI flotante es independiente del estado de audio.
 
 > **Patrón alt (Sequencer)**: Para módulos con múltiples canales de I/O, usar
-> `ChannelSplitter` y `ChannelMerger` para multiplexar un solo `AudioWorkletNode`:
+> un solo `AudioWorkletNode` con las salidas multiplexadas y una entrada por señal:
 > ```javascript
 > // 13 canales de salida multiplexados
 > this.workletNode = new AudioWorkletNode(ctx, 'sequencer', {
->   numberOfInputs: 1, numberOfOutputs: 1,
+>   numberOfInputs: 8, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit',
 >   outputChannelCount: [13]
 > });
 > this._splitter = ctx.createChannelSplitter(13);
 > this.workletNode.connect(this._splitter);
 > // Cada canal → GainNode individual → outputs.push(...)
 >
-> // 8 canales de entrada multiplexados
-> this._merger = ctx.createChannelMerger(8);
-> this._merger.connect(this.workletNode);
-> // Cada input → GainNode → merger.connect(merger, 0, channelIndex)
+> // 8 entradas: en process(), la señal n es inputs[n][0]
+> // Cada input → GainNode → gain.connect(this.workletNode, 0, n)
 > ```
 > El módulo registra **tanto outputs como inputs** en `this.outputs` y `this.inputs`,
 > usando un solo `kind` (`'sequencer'`) para outputs pero kinds diferenciados para

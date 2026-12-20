@@ -42,6 +42,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Octave Filter Bank (PC-22)**: Banco de 8 filtros paso-banda en paralelo (63, 125, 250, 500, 1k, 2k, 4k, 8k Hz), 12 dB/oct, Q=√2. Potenciómetros 10K logarítmicos por banda. Entrada audio Panel 5 col 23, salida fila 109. Sin CV (control manual exclusivo). Bypass automático por banda cuando el dial está al máximo (respuesta plana +10 dB, ahorro de CPU). Valor inicial 10 (bypass activo = señal plana). Tooltips con frecuencia central y nivel en dB. Dormancy automática. 58 tests.
 
 ### Corregido
+- **El secuenciador graba voltajes y atiende a la matriz**: en el navegador solo le llegaba la entrada de reloj. Las de tensión y llave (panel 6, columnas 60 a 62) grababan siempre cero, y las de Reset, Forward, Reverse y Stop (panel 5, columnas 52 a 55) no hacían nada.
 - **Los canales de salida, al cargar un patch**, se encienden y se apagan de verdad: se movía la palanca, pero el sonido seguía como estuviera.
 - **Las llaves del secuenciador (Key 1-4)** volvían a −5 al cargar un patch o deshacer si se habían guardado en 0. Y los mandos de su panel girados antes de arrancar el audio ya cuentan.
 - **El banco de octavas del panel 2** se guarda en los patches, se deshace y se reinicia.

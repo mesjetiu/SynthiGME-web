@@ -1023,6 +1023,9 @@ Opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, n
   `design/mueble/probar_mirada` y `probar_relieve`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas
   nuevas que dejan sin versionar. Ya fallaban de antes `design/mueble/probar_halo` y
   `design/zoom-general/probar_aplanado` (mide el HTML, no el lienzo).
+- Desde que el panel 2 lleva el osciloscopio Gould fallan también, con relieve y sin él, `probar_hibrida` («su panel
+  sigue vivo» y «solo se rehace la suya»: el panel 2 se rehace sin que lo toquen) y `probar_trozo` (el panel 2 no queda
+  igual que en una foto entera). Sin investigar.
 - `generar_mueble.py` necesita `fonttools`, `pillow` y `numpy`, y `sala.py`, los dos últimos (un entorno virtual fuera
   del repo vale). Después de tocar un generador, pasarlo: la pieza del pie se había publicado sin el último retoque.
 - Se publica sin preguntar: `npm run build:web:test`, commit de `docs/`, push y comprobar la versión en Pages. Sin

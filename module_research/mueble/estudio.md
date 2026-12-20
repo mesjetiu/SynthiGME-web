@@ -1023,9 +1023,16 @@ Opcional y solo si lo pide, el armazón entero de foto. El teclado, por ahora, n
   `design/mueble/probar_mirada` y `probar_relieve`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas
   nuevas que dejan sin versionar. Ya fallaban de antes `design/mueble/probar_halo` y
   `design/zoom-general/probar_aplanado` (mide el HTML, no el lienzo).
-- Desde que el panel 2 lleva el osciloscopio Gould fallan también, con relieve y sin él, `probar_hibrida` («su panel
-  sigue vivo» y «solo se rehace la suya»: el panel 2 se rehace sin que lo toquen) y `probar_trozo` (el panel 2 no queda
-  igual que en una foto entera). Sin investigar.
+- Dos pruebas fallan por el panel 2, con relieve y sin él; investigado el 20-dic-2026, **nada se queda mal dibujado**:
+  - `probar_trozo`, casi siempre: gira un mando del frecuencímetro, y las cifras que cambian después entran en la
+    textura cuando se asientan (`QUIETO_MS`, 1,2 s). La prueba compara antes; a los 4 s es igual que la foto entera.
+  - `probar_hibrida`, a veces (1 de 9 pasadas, con la máquina cargada): cuando el audio arranca o se reanuda, el
+    osciloscopio pasa de las líneas en reposo a los primeros trazos y avisa de que hay otro dibujo
+    (`OscilloscopeDisplay.markChanged`). El panel 2 rehace su textura una vez sin que nadie lo toque y, si el gesto
+    siguiente llega justo entonces, va vivo. Se reproduce siempre con `audioCtx.suspend()` y `resume()`.
+  - Con las cifras y el tubo fuera de las texturas (capas vivas, en curso ese día) reanudar el audio ya no ensucia el
+    panel. A cambio hay que adaptar `probar_trozo`: compara con la última textura subida, que entonces puede ser la
+    del tubo, y su foto entera tiene que ir también sin lo que va en las capas.
 - `generar_mueble.py` necesita `fonttools`, `pillow` y `numpy`, y `sala.py`, los dos últimos (un entorno virtual fuera
   del repo vale). Después de tocar un generador, pasarlo: la pieza del pie se había publicado sin el último retoque.
 - Se publica sin preguntar: `npm run build:web:test`, commit de `docs/`, push y comprobar la versión en Pages. Sin

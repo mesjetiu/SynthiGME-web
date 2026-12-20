@@ -37,6 +37,7 @@ export class ConfirmDialog {
     
     this._resolve = null;
     this._currentRememberKey = null;
+    this._turno = Promise.resolve();
     
     this._create();
     
@@ -59,7 +60,12 @@ export class ConfirmDialog {
     if (!dialogInstance) {
       dialogInstance = new ConfirmDialog();
     }
-    return dialogInstance._show(options);
+    // De uno en uno: si ya hay una pregunta en pantalla, la siguiente espera su turno
+    // (antes la pisaba, y la primera se quedaba sin respuesta para siempre)
+    const instancia = dialogInstance;
+    const turno = instancia._turno.then(() => instancia._show(options));
+    instancia._turno = turno.catch(() => {});
+    return turno;
   }
   
   /**

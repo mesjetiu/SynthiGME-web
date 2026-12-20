@@ -5841,6 +5841,76 @@ body.render-performance .panel-inline-bg {
   outline-offset: 2px;
 }
 
+/* Diálogo de la sala */
+.sala-dialog {
+  max-width: 420px;
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.sala-dialog [hidden] {
+  display: none;
+}
+
+.sala-dialog__texto {
+  margin: 0 0 14px;
+  color: #ccc;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.sala-dialog__campo {
+  display: block;
+  color: #aaa;
+  font-size: 0.85rem;
+}
+
+.sala-dialog__campo .input-dialog__input {
+  margin: 5px 0 14px;
+}
+
+.sala-dialog__lista {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.sala-dialog__lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.sala-dialog__lista small {
+  flex: none;
+  color: #999;
+}
+
+.sala-dialog__mal small {
+  color: #ffb74d;
+}
+
+.sala-dialog__nota {
+  color: #999;
+  font-size: 0.8rem;
+}
+
+.sala-dialog__aviso {
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 180, 60, 0.45);
+  border-radius: 10px;
+  background: rgba(255, 160, 40, 0.14);
+  color: #ffd9a0;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    PATCH BROWSER — Ventana flotante arrastrable
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -6576,6 +6646,39 @@ body.render-performance .panel-inline-bg {
   .recording-overlay__timer {
     font-size: 10px;
   }
+}
+
+/* Botón de la sala: con cuántos aparatos, y en ámbar si algo falla */
+.mobile-quickbar__btn.is-sala-activa {
+  background: rgba(46, 125, 80, 0.9);
+  border-color: rgba(130, 220, 160, 0.5);
+  color: #e3ffec;
+}
+
+.mobile-quickbar__btn.is-sala-aviso {
+  background: rgba(190, 120, 20, 0.9);
+  border-color: rgba(255, 200, 100, 0.6);
+  color: #fff3d8;
+}
+
+.quickbar-sala-cuenta {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  min-width: 14px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+.quickbar-sala-cuenta[hidden] {
+  display: none;
 }
 
 /* Botón OSC activo en quickbar */

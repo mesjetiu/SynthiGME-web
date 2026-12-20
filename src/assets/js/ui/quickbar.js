@@ -643,6 +643,32 @@ export function setupMobileQuickActionsBar() {
     updateOscButton(e.detail?.enabled ?? false);
   });
 
+  // Botón de la sala: cuántos aparatos tocan este Synthi (lo lleva ui/salaControl.js)
+  const btnSala = document.createElement('button');
+  btnSala.type = 'button';
+  btnSala.className = 'mobile-quickbar__btn';
+  btnSala.id = 'btnSala';
+  btnSala.innerHTML = iconSvg('ti-users');
+  const salaCuenta = document.createElement('span');
+  salaCuenta.className = 'quickbar-sala-cuenta';
+  btnSala.appendChild(salaCuenta);
+  let salaActual = { estado: 'fuera' };
+
+  function updateSalaButton(detalle = salaActual) {
+    salaActual = detalle;
+    const dentro = detalle.estado !== 'fuera';
+    salaCuenta.textContent = dentro ? String(detalle.n) : '';
+    salaCuenta.hidden = !dentro;
+    setButtonTooltip(btnSala, dentro ? t('quickbar.salaIn', { sala: detalle.sala, n: detalle.n }) : t('quickbar.sala'));
+    btnSala.setAttribute('aria-pressed', String(dentro));
+    btnSala.classList.toggle('is-sala-activa', dentro);
+    btnSala.classList.toggle('is-sala-aviso', !!detalle.aviso);
+  }
+
+  updateSalaButton();
+  btnSala.addEventListener('click', () => document.dispatchEvent(new CustomEvent('sala:abrir')));
+  document.addEventListener('sala:estado', (e) => updateSalaButton(e.detail));
+
   // Botón Keyboard (teclados flotantes)
   const btnKeyboard = document.createElement('button');
   btnKeyboard.type = 'button';
@@ -675,6 +701,7 @@ export function setupMobileQuickActionsBar() {
   group.appendChild(btnKeyboard);
   group.appendChild(btnRecord);
   group.appendChild(btnReset);
+  group.appendChild(btnSala);
   group.appendChild(btnOsc);
   group.appendChild(btnFs);
   group.appendChild(btnSettings);
@@ -692,7 +719,7 @@ export function setupMobileQuickActionsBar() {
   // Configurar long-press para tooltips en móvil
   setupAllLongPressTooltips([
     btnMute, tab, btnPan, btnZoom, btnUndo, btnRedo, btnPatches, btnPip,
-    btnKeyboard, btnRecord, btnReset, btnOsc, btnFs, btnSettings
+    btnKeyboard, btnRecord, btnReset, btnSala, btnOsc, btnFs, btnSettings
   ]);
 
   // Actualizar tooltips cuando cambie el idioma
@@ -707,6 +734,7 @@ export function setupMobileQuickActionsBar() {
     setButtonTooltip(btnRecord, t(isRecording ? 'quickbar.stopRecording' : 'quickbar.record'));
     setButtonTooltip(btnReset, t('quickbar.reset'));
     setButtonTooltip(btnOsc, t(oscEnabled ? 'quickbar.oscOn' : 'quickbar.oscOff'));
+    updateSalaButton();
     setButtonTooltip(btnSettings, t('quickbar.settings'));
     applyPressedState(); // Actualiza pan, zoom, fullscreen
     // Actualizar textos del menú de PiP

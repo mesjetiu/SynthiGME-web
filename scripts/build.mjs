@@ -126,7 +126,12 @@ async function computeCacheVersion() {
 
 async function buildJs(cacheVersion) {
   return esbuild({
-    entryPoints: [path.join(srcDir, 'assets/js/app.js')],
+    // El transporte de la sala va aparte: solo se carga al entrar en una (sala/sala.js)
+    entryPoints: [
+      path.join(srcDir, 'assets/js/app.js'),
+      path.join(srcDir, 'assets/js/sala/transporteWebrtc.js')
+    ],
+    outbase: path.join(srcDir, 'assets/js'),
     bundle: true,
     minify: true,
     sourcemap: false,

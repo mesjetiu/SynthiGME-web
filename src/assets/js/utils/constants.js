@@ -91,6 +91,11 @@ export const STORAGE_KEYS = {
   RESTORE_ON_START: `${STORAGE_PREFIX}restore-on-start`,
   ASK_BEFORE_RESTORE: `${STORAGE_PREFIX}ask-before-restore`,
   
+  // Sala distribuida: última sala, nombre de este aparato y relés propios (separados por comas)
+  SALA_NOMBRE: `${STORAGE_PREFIX}sala-nombre`,
+  SALA_APARATO: `${STORAGE_PREFIX}sala-aparato`,
+  SALA_RELES: `${STORAGE_PREFIX}sala-reles`,
+  
   // Atajos de teclado
   KEYBOARD_SHORTCUTS: `${STORAGE_PREFIX}keyboard-shortcuts`,
   

@@ -1,0 +1,143 @@
+/**
+ * Diálogo de la sala: entrar, ver quién está y qué falla, y salir.
+ * Los nombres de los demás llegan de fuera: siempre con textContent.
+ *
+ * @module ui/salaDialog
+ */
+
+import { t, onLocaleChange } from '../i18n/index.js';
+import { proponerSala } from '../sala/sala.js';
+
+const crear = (etiqueta, clase, padre) => {
+  const el = document.createElement(etiqueta);
+  if (clase) el.className = clase;
+  padre?.appendChild(el);
+  return el;
+};
+
+export class SalaDialog {
+  /** @param {import('../sala/sala.js').Sala} sala */
+  constructor(sala) {
+    this._sala = sala;
+    this._crear();
+    sala.alCambiar(() => this._pintar());
+    onLocaleChange(() => this._pintar());
+  }
+
+  get abierto() { return this.overlay.classList.contains('input-dialog-overlay--visible'); }
+
+  abrir() {
+    if (this._sala.estado === 'fuera') {
+      this._nombre.value = this._sala.nombre || proponerSala();
+      this._aparato.value = this._sala.aparato;
+    }
+    this._pintar();
+    this._volverA = document.activeElement;
+    this.overlay.classList.add('input-dialog-overlay--visible');
+    this.overlay.setAttribute('aria-hidden', 'false');
+    // Sin llevar el foco al campo: en una tablet saldría el teclado encima
+    this._modal.focus();
+  }
+
+  cerrar() {
+    if (!this.abierto) return;
+    this.overlay.classList.remove('input-dialog-overlay--visible');
+    this.overlay.setAttribute('aria-hidden', 'true');
+    this._volverA?.focus?.();
+  }
+
+  _crear() {
+    this.overlay = crear('div', 'input-dialog-overlay');
+    this.overlay.setAttribute('aria-hidden', 'true');
+    this.overlay.addEventListener('click', (e) => { if (e.target === this.overlay) this.cerrar(); });
+    this._modal = crear('form', 'input-dialog sala-dialog', this.overlay);
+    this._modal.tabIndex = -1;
+    this._modal.setAttribute('role', 'dialog');
+    this._modal.setAttribute('aria-modal', 'true');
+    this._modal.setAttribute('aria-labelledby', 'salaDialogTitle');
+    this._modal.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (this._sala.estado === 'fuera') this._sala.entrar(this._nombre.value, this._aparato.value);
+      else this._sala.salir();
+    });
+    // Que escribir aquí no dispare los atajos del Synthi
+    this._modal.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.cerrar();
+      e.stopPropagation();
+    });
+
+    this._titulo = crear('h2', 'input-dialog__title', this._modal);
+    this._titulo.id = 'salaDialogTitle';
+    this._campos = crear('div', '', this._modal);
+    this._explica = crear('p', 'sala-dialog__texto', this._campos);
+    const campo = (nombre, max) => {
+      const fila = crear('label', 'sala-dialog__campo', this._campos);
+      const rotulo = crear('span', '', fila);
+      const input = crear('input', 'input-dialog__input', fila);
+      Object.assign(input, { type: 'text', name: nombre, maxLength: max, autocomplete: 'off', spellcheck: false });
+      input.setAttribute('autocapitalize', 'none');
+      return [rotulo, input];
+    };
+    [this._rotuloNombre, this._nombre] = campo('sala', 32);
+    this._nombre.required = true;
+    [this._rotuloAparato, this._aparato] = campo('aparato', 24);
+
+    this._dentro = crear('div', '', this._modal);
+    this._estado = crear('p', 'sala-dialog__texto sala-dialog__estado', this._dentro);
+    this._estado.setAttribute('role', 'status');
+    this._lista = crear('ul', 'sala-dialog__lista', this._dentro);
+    this._alcance = crear('p', 'sala-dialog__texto sala-dialog__nota', this._dentro);
+
+    this._aviso = crear('p', 'sala-dialog__texto sala-dialog__aviso', this._modal);
+    this._aviso.setAttribute('role', 'alert');
+
+    const botones = crear('div', 'input-dialog__buttons', this._modal);
+    this._btnCerrar = crear('button', 'input-dialog__btn input-dialog__btn--cancel', botones);
+    this._btnCerrar.type = 'button';
+    this._btnCerrar.addEventListener('click', () => this.cerrar());
+    this._btnAccion = crear('button', 'input-dialog__btn input-dialog__btn--confirm', botones);
+    this._btnAccion.type = 'submit';
+    document.body.appendChild(this.overlay);
+  }
+
+  _pintar() {
+    const { estado, aviso, nombre, aparato } = this._sala;
+    const fuera = estado === 'fuera';
+    const otros = this._sala.aparatos();
+    this._titulo.textContent = fuera ? t('sala.title') : t('sala.titleIn', { sala: nombre });
+    this._campos.hidden = !fuera;
+    this._dentro.hidden = fuera;
+    this._explica.textContent = t('sala.explain');
+    this._rotuloNombre.textContent = t('sala.name');
+    this._rotuloAparato.textContent = t('sala.device');
+    this._aparato.placeholder = t('sala.device.placeholder');
+    this._alcance.textContent = t('sala.scope');
+    this._btnCerrar.textContent = t('sala.close');
+    this._btnAccion.textContent = t(fuera ? 'sala.join' : 'sala.leave');
+    // Dentro, lo normal es volver a tocar: se resalta cerrar, no salir
+    this._btnCerrar.classList.toggle('input-dialog__btn--confirm', !fuera);
+    this._btnCerrar.classList.toggle('input-dialog__btn--cancel', fuera);
+    this._btnAccion.classList.toggle('input-dialog__btn--confirm', fuera);
+    this._btnAccion.classList.toggle('input-dialog__btn--cancel', !fuera);
+
+    if (estado === 'entrando') this._estado.textContent = t('sala.status.joining');
+    else if (!otros.length) this._estado.textContent = t('sala.status.waiting');
+    else this._estado.textContent = t('sala.status.connected');
+
+    this._lista.replaceChildren();
+    if (estado === 'dentro') {
+      const fila = (texto, nota, clase) => {
+        const li = crear('li', clase, this._lista);
+        crear('span', '', li).textContent = texto;
+        if (nota) crear('small', '', li).textContent = nota;
+      };
+      fila(aparato || t('sala.device.unnamed'), t('sala.device.this'));
+      for (const o of otros) {
+        const nota = o.otraVersion ? t('sala.device.otherVersion') : o.callado ? t('sala.device.silent') : '';
+        fila(o.nombre || t('sala.device.unnamed'), nota, nota ? 'sala-dialog__mal' : '');
+      }
+    }
+    this._aviso.textContent = aviso ? t(`sala.warn.${aviso}`) : '';
+    this._aviso.hidden = !aviso;
+  }
+}

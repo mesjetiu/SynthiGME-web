@@ -140,6 +140,7 @@ import {
   setupPanelShortcutBadges
 } from './navigation/viewportNavigation.js';
 import { setupMobileQuickActionsBar, ensureOrientationHint } from './ui/quickbar.js';
+import { initSala } from './ui/salaControl.js';
 import { AudioSettingsModal } from './ui/audioSettingsModal.js';
 import { RecordingSettingsModal } from './ui/recordingSettingsModal.js';
 import { RecordingOverlay } from './ui/recordingOverlay.js';
@@ -1907,6 +1908,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     
     // Configurar UI móvil y zoom de paneles
     setupMobileQuickActionsBar();
+    // Sala: hasta que no se entra en una, ni carga nada ni contacta con nadie
+    initSala(window._synthApp);
     setupPanelShortcutBadges();
     setupPanelDoubleTapZoom();
 

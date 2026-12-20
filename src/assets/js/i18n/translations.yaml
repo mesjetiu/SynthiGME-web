@@ -5894,3 +5894,223 @@ keyboard.touchMode.legato:
   it: Legato
   pt: Legato
   cs: Legato
+
+# ───────────────────────────────────────────────────────────────────────────
+# Sala: varios aparatos en la misma Wi-Fi tocando un solo Synthi
+# ───────────────────────────────────────────────────────────────────────────
+
+quickbar.sala:
+  en: Room - Play together from several devices
+  es: Sala - Tocar juntos desde varios aparatos
+  fr: Salle - Jouer ensemble sur plusieurs appareils
+  de: Raum - Mit mehreren Geräten zusammen spielen
+  it: Sala - Suonare insieme da più dispositivi
+  pt: Sala - Tocar em conjunto em vários dispositivos
+  cs: Místnost - Hrát společně z více zařízení
+
+quickbar.salaIn:
+  en: "Room {sala}: {n} devices"
+  es: "Sala {sala}: {n} aparatos"
+  fr: "Salle {sala} : {n} appareils"
+  de: "Raum {sala}: {n} Geräte"
+  it: "Sala {sala}: {n} dispositivi"
+  pt: "Sala {sala}: {n} dispositivos"
+  cs: "Místnost {sala}: zařízení {n}"
+
+sala.title:
+  en: Play together
+  es: Tocar juntos
+  fr: Jouer ensemble
+  de: Zusammen spielen
+  it: Suonare insieme
+  pt: Tocar em conjunto
+  cs: Hrát společně
+
+sala.titleIn:
+  en: "Room {sala}"
+  es: "Sala {sala}"
+  fr: "Salle {sala}"
+  de: "Raum {sala}"
+  it: "Sala {sala}"
+  pt: "Sala {sala}"
+  cs: "Místnost {sala}"
+
+sala.explain:
+  en: Type the same room name on every device, all on the same Wi-Fi. The first one in brings its Synthi; the others receive it.
+  es: Escribe el mismo nombre de sala en todos los aparatos, en la misma Wi-Fi. El primero que entra pone su Synthi; los demás lo reciben.
+  fr: Saisissez le même nom de salle sur tous les appareils, sur le même Wi-Fi. Le premier entré apporte son Synthi ; les autres le reçoivent.
+  de: Gib auf allen Geräten im selben WLAN denselben Raumnamen ein. Das erste bringt seinen Synthi mit, die anderen übernehmen ihn.
+  it: Scrivi lo stesso nome di sala su tutti i dispositivi, sulla stessa Wi-Fi. Il primo che entra porta il suo Synthi; gli altri lo ricevono.
+  pt: Escreva o mesmo nome de sala em todos os dispositivos, na mesma Wi-Fi. O primeiro a entrar traz o seu Synthi; os outros recebem-no.
+  cs: Na všech zařízeních ve stejné Wi-Fi napište stejný název místnosti. První zařízení přinese svůj Synthi, ostatní ho převezmou.
+
+sala.name:
+  en: Room
+  es: Sala
+  fr: Salle
+  de: Raum
+  it: Sala
+  pt: Sala
+  cs: Místnost
+
+sala.device:
+  en: This device (optional)
+  es: Este aparato (opcional)
+  fr: Cet appareil (facultatif)
+  de: Dieses Gerät (optional)
+  it: Questo dispositivo (facoltativo)
+  pt: Este dispositivo (opcional)
+  cs: Toto zařízení (nepovinné)
+
+sala.device.placeholder:
+  en: Tablet, phone…
+  es: Tablet, móvil…
+  fr: Tablette, téléphone…
+  de: Tablet, Handy…
+  it: Tablet, telefono…
+  pt: Tablet, telemóvel…
+  cs: Tablet, telefon…
+
+sala.device.unnamed:
+  en: Unnamed device
+  es: Aparato sin nombre
+  fr: Appareil sans nom
+  de: Gerät ohne Namen
+  it: Dispositivo senza nome
+  pt: Dispositivo sem nome
+  cs: Zařízení bez názvu
+
+sala.device.this:
+  en: this one
+  es: este
+  fr: celui-ci
+  de: dieses
+  it: questo
+  pt: este
+  cs: toto
+
+sala.device.silent:
+  en: not responding
+  es: no responde
+  fr: ne répond pas
+  de: antwortet nicht
+  it: non risponde
+  pt: não responde
+  cs: neodpovídá
+
+sala.device.otherVersion:
+  en: another version
+  es: otra versión
+  fr: autre version
+  de: andere Version
+  it: altra versione
+  pt: outra versão
+  cs: jiná verze
+
+sala.scope:
+  en: For now only the oscillators and the two matrices are shared. Mute and the panel you are looking at stay on each device.
+  es: De momento solo se comparten los osciladores y las dos matrices. El silencio y el panel que miras son de cada aparato.
+  fr: Pour l'instant, seuls les oscillateurs et les deux matrices sont partagés. Le silence et le panneau affiché restent propres à chaque appareil.
+  de: Vorerst werden nur die Oszillatoren und die beiden Matrizen geteilt. Stummschaltung und angezeigtes Panel bleiben auf jedem Gerät eigen.
+  it: Per ora si condividono solo gli oscillatori e le due matrici. Il silenzio e il pannello che guardi restano di ogni dispositivo.
+  pt: Por agora só se partilham os osciladores e as duas matrizes. O silêncio e o painel que vê são de cada dispositivo.
+  cs: Zatím se sdílejí jen oscilátory a obě matice. Ztlumení a zobrazený panel má každé zařízení své.
+
+sala.join:
+  en: Join
+  es: Entrar
+  fr: Entrer
+  de: Beitreten
+  it: Entra
+  pt: Entrar
+  cs: Vstoupit
+
+sala.leave:
+  en: Leave the room
+  es: Salir de la sala
+  fr: Quitter la salle
+  de: Raum verlassen
+  it: Esci dalla sala
+  pt: Sair da sala
+  cs: Opustit místnost
+
+sala.close:
+  en: Close
+  es: Cerrar
+  fr: Fermer
+  de: Schließen
+  it: Chiudi
+  pt: Fechar
+  cs: Zavřít
+
+sala.status.joining:
+  en: Joining…
+  es: Entrando…
+  fr: Connexion…
+  de: Beitritt läuft…
+  it: Ingresso in corso…
+  pt: A entrar…
+  cs: Připojování…
+
+sala.status.waiting:
+  en: You are alone. Waiting for another device…
+  es: Estás a solas. Esperando a otro aparato…
+  fr: Vous êtes seul. En attente d'un autre appareil…
+  de: Noch niemand da. Warten auf ein weiteres Gerät…
+  it: Non c'è ancora nessuno. In attesa di un altro dispositivo…
+  pt: Ainda não há ninguém. À espera de outro dispositivo…
+  cs: Zatím tu nikdo není. Čeká se na další zařízení…
+
+sala.status.connected:
+  en: "Connected:"
+  es: "Conectados:"
+  fr: "Connectés :"
+  de: "Verbunden:"
+  it: "Connessi:"
+  pt: "Ligados:"
+  cs: "Připojeno:"
+
+sala.warn.cargar:
+  en: Could not join the room. Check that this device has internet and try again.
+  es: No se ha podido entrar en la sala. Comprueba que este aparato tiene internet y vuelve a intentarlo.
+  fr: Impossible d'entrer dans la salle. Vérifiez que cet appareil a accès à internet et réessayez.
+  de: Beitritt zum Raum nicht möglich. Prüfe die Internetverbindung dieses Geräts und versuche es erneut.
+  it: Impossibile entrare nella sala. Controlla che questo dispositivo abbia internet e riprova.
+  pt: Não foi possível entrar na sala. Verifique se este dispositivo tem internet e tente de novo.
+  cs: Do místnosti se nepodařilo vstoupit. Zkontrolujte připojení zařízení k internetu a zkuste to znovu.
+
+sala.warn.senal:
+  en: No internet, or the network blocks the service the devices use to find each other. Still trying.
+  es: No hay internet, o la red bloquea el servicio con el que los aparatos se encuentran. Se sigue intentando.
+  fr: Pas d'internet, ou le réseau bloque le service qui permet aux appareils de se trouver. Nouvelle tentative en cours.
+  de: Kein Internet, oder das Netz blockiert den Dienst, über den sich die Geräte finden. Es wird weiter versucht.
+  it: Manca internet, o la rete blocca il servizio con cui i dispositivi si trovano. Si continua a provare.
+  pt: Não há internet, ou a rede bloqueia o serviço com que os dispositivos se encontram. Continua a tentar-se.
+  cs: Chybí internet, nebo síť blokuje službu, přes kterou se zařízení hledají. Zkouší se dál.
+
+sala.warn.directa:
+  en: Another device was found, but no direct connection could be made. Check that both are on the same Wi-Fi; guest networks often keep devices apart.
+  es: Se ha encontrado otro aparato, pero no se ha podido conectar directamente con él. Comprueba que los dos están en la misma Wi-Fi; las redes de invitados suelen aislar los aparatos.
+  fr: Un autre appareil a été trouvé, mais la connexion directe a échoué. Vérifiez que les deux sont sur le même Wi-Fi ; les réseaux invités isolent souvent les appareils.
+  de: Ein anderes Gerät wurde gefunden, aber keine direkte Verbindung kam zustande. Prüfe, ob beide im selben WLAN sind; Gastnetze trennen Geräte oft voneinander.
+  it: È stato trovato un altro dispositivo, ma non si è riusciti a collegarsi direttamente. Controlla che siano sulla stessa Wi-Fi; le reti per ospiti spesso isolano i dispositivi.
+  pt: Foi encontrado outro dispositivo, mas não foi possível ligar diretamente a ele. Verifique se os dois estão na mesma Wi-Fi; as redes de convidados costumam isolar os dispositivos.
+  cs: Bylo nalezeno další zařízení, ale přímé spojení se nepodařilo. Zkontrolujte, že jsou obě ve stejné Wi-Fi; sítě pro hosty zařízení často oddělují.
+
+sala.warn.nadie:
+  en: Nobody has shown up yet. Check that the other device has typed the same room name and has the Synthi open on screen.
+  es: Aún no ha aparecido nadie. Comprueba que el otro aparato ha escrito el mismo nombre de sala y tiene el Synthi abierto en pantalla.
+  fr: Personne n'est encore apparu. Vérifiez que l'autre appareil a saisi le même nom de salle et affiche le Synthi à l'écran.
+  de: Noch ist niemand erschienen. Prüfe, ob das andere Gerät denselben Raumnamen verwendet und der Synthi dort geöffnet ist.
+  it: Non è ancora apparso nessuno. Controlla che l'altro dispositivo abbia scritto lo stesso nome di sala e abbia il Synthi aperto sullo schermo.
+  pt: Ainda não apareceu ninguém. Verifique se o outro dispositivo escreveu o mesmo nome de sala e tem o Synthi aberto no ecrã.
+  cs: Zatím se nikdo neobjevil. Zkontrolujte, že druhé zařízení má stejný název místnosti a otevřený Synthi na obrazovce.
+
+sala.warn.version:
+  en: Another device has a different version of SynthiGME and nothing is shared with it. Reload the page on both to update.
+  es: Otro aparato tiene una versión distinta de SynthiGME y con él no se comparte nada. Recarga la página en los dos para actualizar.
+  fr: Un autre appareil a une version différente de SynthiGME et rien n'est partagé avec lui. Rechargez la page sur les deux pour mettre à jour.
+  de: Ein anderes Gerät hat eine andere Version von SynthiGME, mit ihm wird nichts geteilt. Lade die Seite auf beiden neu, um zu aktualisieren.
+  it: Un altro dispositivo ha una versione diversa di SynthiGME e con esso non si condivide nulla. Ricarica la pagina su entrambi per aggiornare.
+  pt: Outro dispositivo tem uma versão diferente do SynthiGME e com ele nada se partilha. Recarregue a página nos dois para atualizar.
+  cs: Jiné zařízení má odlišnou verzi SynthiGME a nic se s ním nesdílí. Pro aktualizaci načtěte stránku na obou znovu.

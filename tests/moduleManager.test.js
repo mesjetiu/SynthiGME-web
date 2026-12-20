@@ -373,3 +373,22 @@ describe('frecuencímetro del panel 2', () => {
     assert.ok(getModulesForPanel('panel-2', app).some(m => m.type === 'frequencyMeter' && m.id === 'frequency-meter'));
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Panel 2: banco de filtros de octava
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('banco de filtros de octava del panel 2', () => {
+  it('se reinicia solo y con el panel 2', () => {
+    const got = [];
+    const app = buildMockApp({
+      _octaveFilterBankUI: { deserialize: (v) => got.push(v) },
+      _defaultValues: { octaveFilterBank: { levels: [10, 10] } }
+    });
+    const found = findModuleById('octave-filter-bank', app);
+    assert.equal(found.type, 'octaveFilterBank');
+    resetModule(found.type, found.ui, app);
+    assert.deepEqual(got, [{ levels: [10, 10] }]);
+    assert.ok(getModulesForPanel('panel-2', app).some(m => m.type === 'octaveFilterBank'));
+  });
+});

@@ -68,6 +68,10 @@ export function findModuleById(moduleId, app) {
     if (app._inputAmplifierUIs[moduleId]) {
       return { type: 'inputAmplifiers', ui: app._inputAmplifierUIs[moduleId] };
     }
+    // Banco de filtros de octava
+    if (moduleId === 'octave-filter-bank' && app._octaveFilterBankUI) {
+      return { type: 'octaveFilterBank', ui: app._octaveFilterBankUI };
+    }
     // Output channel individual (ID: output-channel-1..8)
     if (app._outputFadersModule && moduleId.startsWith('output-channel-')) {
       const idx = parseInt(moduleId.replace('output-channel-', ''), 10) - 1;
@@ -185,6 +189,10 @@ export function getModulesForPanel(panelId, app) {
         // Input amplifiers
         for (const [id, ui] of Object.entries(app._inputAmplifierUIs)) {
           modules.push({ type: 'inputAmplifiers', id, ui });
+        }
+        // Banco de filtros de octava
+        if (app._octaveFilterBankUI) {
+          modules.push({ type: 'octaveFilterBank', id: 'octave-filter-bank', ui: app._octaveFilterBankUI });
         }
         // Envíos y retornos externos
         for (const [id, ui] of Object.entries(app._treatmentSendUIs || {})) {
@@ -358,6 +366,9 @@ export function resetModule(type, ui, app) {
       case 'inputAmplifiers':
         ui.deserialize(defaults.inputAmplifiers);
         break;
+      case 'octaveFilterBank':
+        ui.deserialize(defaults.octaveFilterBank);
+        break;
       case 'treatmentSend':
         ui.deserialize(defaults.treatmentSend);
         break;
@@ -520,6 +531,9 @@ export async function resetToDefaults(app) {
       }
     }
     
+    // Resetear el banco de filtros de octava
+    app._octaveFilterBankUI?.deserialize(defaults.octaveFilterBank);
+
     // Resetear Output Faders / Output Channels
     if (app._outputFadersModule && typeof app._outputFadersModule.deserialize === 'function') {
       app._outputFadersModule.deserialize(defaults.outputChannels);

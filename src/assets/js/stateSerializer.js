@@ -166,6 +166,11 @@ export function serializeCurrentState(app) {
     }
   }
 
+  // Serializar el banco de filtros de octava (panel 2)
+  if (app._octaveFilterBankUI) {
+    state.modules.octaveFilterBank = app._octaveFilterBankUI.serialize();
+  }
+
   // Serializar matriz de conexiones de audio
   if (app.largeMatrixAudio && typeof app.largeMatrixAudio.serialize === 'function') {
     state.modules.matrixAudio = app.largeMatrixAudio.serialize();
@@ -399,6 +404,11 @@ export async function applyPatch(patchData, app, deps = {}) {
         ui.deserialize(data);
       }
     }
+  }
+
+  // Restaurar el banco de filtros de octava
+  if (modules.octaveFilterBank && app._octaveFilterBankUI) {
+    app._octaveFilterBankUI.deserialize(modules.octaveFilterBank);
   }
 
   // Restaurar matriz de conexiones de audio

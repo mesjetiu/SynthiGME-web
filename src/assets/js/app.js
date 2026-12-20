@@ -95,6 +95,7 @@ import {
   filterConfig,
   keyboardConfig,
   inputAmplifierConfig,
+  octaveFilterBankConfig,
   outputChannelConfig,
   audioMatrixConfig,
   controlMatrixConfig,
@@ -659,6 +660,9 @@ class App {
       },
       inputAmplifiers: {
         levels: Array(iaCount).fill(iaKnobs.level.initial)
+      },
+      octaveFilterBank: {
+        levels: octaveFilterBankConfig.centerFrequencies.map(() => octaveFilterBankConfig.knobs.bandLevel.initial)
       },
       outputChannels: {
         channels: Array(ocCount).fill(null).map(() => ({

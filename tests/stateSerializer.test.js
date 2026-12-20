@@ -518,3 +518,29 @@ describe('frecuencímetro (panel 2)', () => {
     assert.deepEqual(app._frequencyMeterUI._deserialized, { function: 4, range: 0 });
   });
 });
+
+describe('llaves bipolares del secuenciador', () => {
+  it('el mando vuelve a su sitio: -5..+5 en las llaves, 0..10 en lo demás', async () => {
+    const puestos = {};
+    const mando = (n) => ({ setValue: (v) => { puestos[n] = v; } });
+    const app = buildMinimalApp();
+    app._sequencerKnobs = { clockRate: mando('clockRate'), voltageA: mando('voltageA'), key1: mando('key1'), key2: mando('key2') };
+    await applyPatch(
+      { modules: { sequencer: { switches: {}, values: { clockRate: 5, voltageA: 2, key1: 0, key2: -5 } } } },
+      app,
+      { sessionManager: mockSessionManager() }
+    );
+    assert.deepEqual(puestos, { clockRate: 0.5, voltageA: 0.2, key1: 0.5, key2: 0 });
+  });
+});
+
+describe('banco de filtros de octava', () => {
+  it('se guarda y se restaura con el patch', async () => {
+    const app = buildMinimalApp();
+    app._octaveFilterBankUI = mockUI({ levels: [10, 3] });
+    const { modules } = serializeCurrentState(app);
+    assert.deepEqual(modules.octaveFilterBank, { levels: [10, 3] });
+    await applyPatch({ modules }, app, { sessionManager: mockSessionManager() });
+    assert.deepEqual(app._octaveFilterBankUI._deserialized, { levels: [10, 3] });
+  });
+});

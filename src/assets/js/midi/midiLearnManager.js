@@ -787,7 +787,8 @@ class MIDILearnManagerClass {
         return null;
       }
 
-      case 'inputAmplifiers': {
+      case 'inputAmplifiers':
+      case 'octaveFilterBank': {
         const knob = ui.knobs?.[target.knobIndex];
         return knob ? { control: knob, controlType: 'knob' } : null;
       }

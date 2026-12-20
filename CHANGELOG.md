@@ -7,6 +7,13 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Cambiado
+- **Escritorio, el menú entero al día con la web**: todo lo de la barra rápida, los atajos y Ajustes está en el menú de la aplicación. Nuevo: un menú Sala (entrar, salir, ser el máster y su candado), otro de Edición (deshacer, rehacer, reiniciar), y el modo de trabajo, la vista de mueble o plana, la inclinación del pupitre, la luz del armario, los candados de la vista general, las cabeceras fijas, el autoguardado, el flujo de señal, el resplandor, la latencia y el modo de OSC. Se ven los atajos de teclado, también los que se cambien. Lo que se mueve en un sitio se ve al momento en el otro, en los siete idiomas.
+
+### Corregido
+- **Escritorio, las matrices no se veían en la vista general**: la seguridad de la aplicación bloqueaba su imagen al pintarla en WebGL, y salían sin agujeros, o con un trozo suelto.
+- **Escritorio, opciones del menú que no hacían nada o hacían otra cosa**: «Impedir suspensión» no cambiaba nada; «Enviar a SuperCollider» se marcaba sin empezar a enviar; los candados no servían en el modo zoom ni se enteraban de lo que pasaba en la web; reiniciar el sintetizador no preguntaba; «Teclados» salía siempre en inglés; y en algunos textos faltaba el «&».
+
 ---
 
 ## [0.9.0] - 2026-12-20

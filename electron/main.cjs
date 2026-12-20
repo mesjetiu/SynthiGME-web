@@ -83,7 +83,8 @@ function startServer(docsPath) {
         // Headers para deshabilitar caché de Chromium
         // Esto asegura que siempre se carguen los archivos del paquete actual
         // COOP/COEP headers habilitan SharedArrayBuffer para comunicación lock-free
-        // CSP: seguridad del renderer (blob: para AudioWorklet, unsafe-inline para estilos dinámicos)
+        // CSP: seguridad del renderer (blob: para AudioWorklet y, en connect-src, para las matrices
+        // que la vista WebGL lee como imagen; wss: para la sala; unsafe-inline para estilos dinámicos)
         res.writeHead(200, { 
           'Content-Type': mimeType,
           'Cache-Control': 'no-store, no-cache, must-revalidate',
@@ -91,7 +92,7 @@ function startServer(docsPath) {
           'Expires': '0',
           'Cross-Origin-Opener-Policy': 'same-origin',
           'Cross-Origin-Embedder-Policy': 'require-corp',
-          'Content-Security-Policy': "default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ws: wss: https://script.google.com https://script.googleusercontent.com; font-src 'self' data:"
+          'Content-Security-Policy': "default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: ws: wss: https://script.google.com https://script.googleusercontent.com; font-src 'self' data:"
         });
         res.end(content);
       } catch (err) {

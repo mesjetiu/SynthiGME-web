@@ -1197,3 +1197,17 @@ Opcional y solo si lo pide, el armazón entero de foto.
 - La web la ve gente: se publica con el visto bueno de Carlos. `npm run build:web:test`, commit de `docs/`, push y comprobar la versión en Pages. Sin
   releases.
 - Se trabaja en un worktree propio desde `origin/main`.
+
+### El atasco de la vuelta con doble toque (20-dic-2026, sin resolver)
+
+En el móvil de Carlos, la vuelta a la vista de abrir (×1,8 → ×0,6) se atascaba a veces unos 430 ms «sin script». En lo
+publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba un mando, la vuelta iba suave.
+
+- **En casa no sale**: Chromium pinta allí sin tarjeta gráfica (SwiftShader y compositor por software). Las trazas de la
+  rama y de main son iguales y al volver no se rasteriza nada (`design/zoom-general/medir_vuelta_doble_toque.mjs`).
+- **En su móvil, manejado por adb, tampoco**: `design/zoom-general/trazar_movil.mjs` maneja su Chrome por la depuración
+  remota (`adb forward tcp:9223 localabstract:chrome_devtools_remote`, con Chrome delante y la pantalla apaisada) y graba
+  una traza de todo el navegador. Probé 24 vueltas: los paneles 1 a 4, con y sin mover un mando, y esperando entre 0,1 y 4 s
+  antes de volver. Todas fueron a 60 fps y el peor fotograma tardó 33 ms. Con toques sintéticos y a 764 × 212, no se reproduce.
+- Queda probarlo con sus dedos mientras se graba la traza, o fijarse en qué hace él distinto: cuánto rato lleva
+  abierta la pestaña y qué ha tocado antes.

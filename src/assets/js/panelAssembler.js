@@ -145,6 +145,7 @@ import { iluminar } from './ui/brilloMando.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from './utils/mandosAlTacto.js';
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 import { flashGlow } from './ui/glowManager.js';
+import { pulsados, AQUI } from './core/pulsados.js';
 
 // Mapa de color → valor hex (mismo que en app.js)
 const COLOR_MAP = {
@@ -321,6 +322,11 @@ export function buildPanel1(app) {
       envelopeShaperConfig.knobs.mode.labels
     );
 
+    const gates = {};
+    pulsados.registrar('gate', {
+      pulsar: (i, _, quien) => gates[i]?.pulsar(quien),
+      soltar: (i) => gates[i]?.soltar()
+    });
     for (let i = 1; i <= 3; i++) {
       const envId = `envelopeShaper${i}`;
       const envModuleUI = blueprint.modules?.[envId]?.ui || {};
@@ -463,31 +469,34 @@ export function buildPanel1(app) {
       gateBtn.setAttribute('aria-label', 'Gate');
       placeAtCenter(gateBtn, envCenters.gate, gateSz, `${envId} gate`);
 
-      let gateActive = false;
-      const setGateActive = async (active) => {
-        gateActive = active;
-        gateBtn.classList.toggle('envelope-shaper__gate-btn--active', active);
-        if (active) {
-          await app.ensureAudio();
-          // Tras init, enviar gate solo si el usuario sigue pulsando
+      gates[i] = {
+        async pulsar(quien) {
+          gateBtn.classList.add('envelope-shaper__gate-btn--active');
+          // Solo un dedo de aquí puede arrancar el audio
+          if (quien === AQUI) await app.ensureAudio();
           esModule.setGate(true);
-          if (!gateActive) {
-            // El usuario soltó durante la inicialización: enviar release
-            esModule.setGate(false);
-          }
-          if (!envelopeShaperOSCSync.shouldIgnoreOSC()) {
-            envelopeShaperOSCSync.sendGate(i, true);
-          }
-        } else {
+          // Si se soltó mientras arrancaba
+          if (!pulsados.esta(`gate/${i}`)) esModule.setGate(false);
+        },
+        soltar() {
+          gateBtn.classList.remove('envelope-shaper__gate-btn--active');
           esModule.setGate(false);
-          if (!envelopeShaperOSCSync.shouldIgnoreOSC()) {
-            envelopeShaperOSCSync.sendGate(i, false);
-          }
+        }
+      };
+      let gateActive = false;
+      const setGateActive = (active) => {
+        if (active === gateActive) return;
+        gateActive = active;
+        if (active) pulsados.pulsar(`gate/${i}`);
+        else pulsados.soltar(`gate/${i}`);
+        if (!envelopeShaperOSCSync.shouldIgnoreOSC()) {
+          envelopeShaperOSCSync.sendGate(i, active);
         }
       };
       gateBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); setGateActive(true); });
       gateBtn.addEventListener('pointerup', () => setGateActive(false));
-      gateBtn.addEventListener('pointerleave', () => { if (gateActive) setGateActive(false); });
+      gateBtn.addEventListener('pointercancel', () => setGateActive(false));
+      gateBtn.addEventListener('pointerleave', () => setGateActive(false));
 
       knobsContainer.appendChild(gateBtn);
 
@@ -1385,6 +1394,7 @@ export function setupOutputFaders(app) {
       // Store switch UI reference for programmatic state updates
       if (!app._sequencerSwitchUIs) app._sequencerSwitchUIs = {};
       app._sequencerSwitchUIs[switchName] = {
+        el: btn,
         setState: (newState) => {
           switchState = newState;
           btn.classList.toggle('is-on', switchState);
@@ -1400,6 +1410,15 @@ export function setupOutputFaders(app) {
     // Fila de botones
     const buttonRow = document.createElement('div');
     buttonRow.className = 'panel7-sequencer-buttons';
+    const seqButtons = {};
+    pulsados.registrar('boton', {
+      pulsar(buttonName, _, quien) {
+        if (!Object.hasOwn(seqButtons, buttonName)) return;
+        app._sequencerModule?.pressButton(buttonName);
+        // Que se vea cuál ha apretado otro
+        if (quien !== AQUI) flashGlow(seqButtons[buttonName]);
+      }
+    });
     for (const [idx, label] of sequencerConfig.buttons.entries()) {
       const btn = document.createElement('button');
       btn.className = 'panel7-seq-button';
@@ -1410,10 +1429,11 @@ export function setupOutputFaders(app) {
       // Wire button click → sequencer module
       const buttonName = seqButtonNames[idx];
       btn.addEventListener('click', () => {
-        app._sequencerModule?.pressButton(buttonName);
+        pulsados.toque(`boton/${buttonName}`);
         sequencerOSCSync.sendButtonPress(buttonName);
       });
       btn.dataset.buttonName = buttonName;
+      seqButtons[buttonName] = btn;
       buttonRow.appendChild(btn);
     }
     seqContent.appendChild(buttonRow);
@@ -2023,6 +2043,8 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
 
     // Guardar referencia para poder actualizar el handle desde deserialización
     padEl._joystickUpdateHandle = updateHandle;
+    // Para que la sala no le arranque el mando a quien lo tiene cogido
+    padEl._joystickCogido = () => handleGrabbed;
 
     updateHandle(0, 0);
   }
@@ -2645,27 +2667,35 @@ export function buildPanel4(app) {
     wireKeyboardColumn(upperKb, 'upper');
     wireKeyboardColumn(lowerKb, 'lower');
 
-    // ── Escuchar eventos MIDI de teclado (desde midiLearnManager) ───────
+    pulsados.registrar('tecla', {
+      pulsar(resto, velocity) {
+        const [side, note] = resto.split('/');
+        const kbModule = app._keyboardModules[side];
+        // Lazy start: arranca el módulo solo si no está iniciado
+        if (!kbModule.isStarted) kbModule.start();
+        kbModule.noteOn(Number(note), velocity);
+      },
+      soltar(resto) {
+        const [side, note] = resto.split('/');
+        app._keyboardModules[side].noteOff(Number(note));
+      }
+    });
+
+    // ── Escuchar las teclas de aquí: las del teclado en pantalla y las de
+    //    un MIDI (desde midiLearnManager) ───────────────────────────────────
     document.addEventListener('synth:keyboardMIDI', (e) => {
       const { keyboardId, type, note, velocity } = e.detail;
+      // El pitch bend y los CC del mismo canal también pasan por aquí
+      if (type !== 'noteon' && type !== 'noteoff') return;
       const side = keyboardId === 'keyboard-upper' ? 'upper' : 'lower';
-      const kbModule = app._keyboardModules[side];
-      if (!kbModule) return;
-
-      // Evitar bucle: si el evento viene de OSC, no reenviar por OSC
-      if (keyboardOSCSync.shouldIgnoreOSC()) return;
-
-      // Lazy start: arranca el módulo solo si no está iniciado
-      if (!kbModule.isStarted) {
-        kbModule.start();
-      }
-
+      const clave = `tecla/${side}/${note}`;
+      // Lo que entra por OSC no llega por este evento: aquí no hay bucle que evitar
       if (type === 'noteon' && velocity > 0) {
-        kbModule.noteOn(note, velocity);
+        pulsados.pulsar(clave, velocity);
         keyboardOSCSync.sendNoteOn(side, note, velocity);
       } else {
         // noteoff o noteon con velocity 0
-        kbModule.noteOff(note);
+        pulsados.soltar(clave);
         keyboardOSCSync.sendNoteOff(side, note);
       }
     });

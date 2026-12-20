@@ -15,6 +15,7 @@
 
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { t } from '../i18n/index.js';
+import { pulsados } from '../core/pulsados.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
 
@@ -200,6 +201,7 @@ export function initKeyboardWindow() {
   _restoreState();
   _restoreTouchMode();
   _setupMIDIKeyListener();
+  pulsados.alCambiar(_pintarAjena);
 }
 
 /**
@@ -319,6 +321,7 @@ function _createContainer() {
       }
       _setupDrag();
       _setupKeyFeedback();
+      for (const clave of pulsados.ajenas()) _pintarAjena(clave);
       _setupContextMenu();
       _setupResize();
     })
@@ -1004,6 +1007,19 @@ function _dispatchToggle() {
   document.dispatchEvent(new CustomEvent('synth:keyboardToggle', {
     detail: { visible: isOpen }
   }));
+}
+
+/**
+ * Las teclas que tiene pulsadas otro aparato de la sala se ven bajar aquí. Van
+ * con su propia clase: soltar la mía no levanta la suya.
+ * @param {string} clave - tecla/<upper|lower>/<nota>
+ */
+function _pintarAjena(clave) {
+  const [tipo, side, nota] = clave.split('/');
+  if (tipo !== 'tecla') return;
+  const keyId = midiNoteToKeyId(side, Number(nota));
+  const key = keyId && container?.querySelector('svg')?.getElementById(keyId);
+  key?.classList.toggle('key-pressed-ajena', pulsados.deOtros(clave));
 }
 
 // ─── Feedback visual de teclas vía MIDI externo ─────────────────────────────

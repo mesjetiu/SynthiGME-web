@@ -23,6 +23,18 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
 - [ ] **El cortafuegos pregunta al encender OSC** la primera vez. Sin permiso no hay OSC con otros aparatos; la sala funciona igual, que no usa
   ese puerto.
 
+## En Android, ruido al abrir y al cambiar de aplicación (20-dic-2026)
+
+- [ ] Se oye ruido varios segundos. Coincide con que **el reloj del audio corre de 4 a
+  5 veces más deprisa**, tras una ráfaga de cortes (underruns): de 7 a 19 s en el APK
+  (cuatro medidas) y 30 s en Chrome (una), con la latencia de serie; luego se
+  queda en 1. En 3 minutos cambiando de aplicación, el audio avanzó entre un 10 y un 37 % de más. Todo lo que cuenta tiempo de audio corre con él, también el secuenciador.
+  - No es de Capacitor: pasa igual en Chrome, en el mismo móvil.
+  - Elegir más latencia no lo arregla: con 0,1 s y con 0,2 s vuelve a salir. El
+    navegador dice 5,3 ms de `baseLatency` con todas: parece que no hace caso.
+  - Sin averiguar la causa. Para empezar: `capacitor/pruebas/movil.mjs reloj`, y si
+    pasa en una página con un solo oscilador, sin el Synthi.
+
 ## El instrumento
 
 - [ ] **Dormir por formas de onda.** Hoy un oscilador duerme entero, cuando nada sale de él. Que no calcule las ondas que nadie usa.

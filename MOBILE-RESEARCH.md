@@ -9,6 +9,10 @@
 > - **[MULTICHANNEL.md](MULTICHANNEL.md)** — Audio multicanal (solo desktop)
 > - **[OSC-BROWSER-RESEARCH.md](OSC-BROWSER-RESEARCH.md)** — OSC en navegador/móvil
 
+> **20-dic-2026: la fase 1 está probada** en un móvil Android, con Capacitor 8. Lo medido,
+> lo que falta y cómo se compila, en [capacitor/LEEME.md](capacitor/LEEME.md), que manda
+> sobre lo que aquí se suponía.
+
 ---
 
 ## 1. Contexto y Prioridades
@@ -479,3 +483,4 @@ Apple es conocida por rechazar apps que son "simplemente un WebView". Sin embarg
 | Fecha | Cambios |
 |-------|---------|
 | 2026-02-09 | Documento inicial — investigación de opciones de compilación móvil |
+| 2026-12-20 | Fase 1 probada en un móvil: `capacitor/LEEME.md` |

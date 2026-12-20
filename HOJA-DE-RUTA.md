@@ -8,7 +8,11 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
 - **Historia.** Noviembre 2025 – marzo 2026: unos 1.570 commits y la release
   **v0.8.0** (16-mar). Los días 18-19 de marzo, ya sin release: el refactor de
   `app.js` y el banco de filtros de octava. Julio y septiembre: solo
-  auditoría, tests y documentación. Desde el 22-sep, nada.
+  auditoría, tests y documentación. Desde el 22-sep, nada hasta finales de
+  noviembre.
+- **v0.9.0** (20-dic-2026): cierra la etapa del mueble, la sala para tocar
+  juntos y los módulos que faltaban. Cuándo se sube el número: «Versionado y
+  Releases» de `DEVELOPMENT.md`.
 - **Código.** Sano: en septiembre pasaban 4.778 tests unitarios y 218 de
   audio en navegador real, sin tests «espejo». Ver `AUDITORIA-2026-09.md`.
 - **Sonido.** Funcionan: 12 osciladores, 8 filtros, 3 moduladores de anillo,
@@ -61,8 +65,9 @@ pendientes de verse en un navegador.
    followers~~ (hechos, 18-dic); ~~segunda reverb~~ (descartada: la máquina de
    Cuenca no la tiene); ~~envíos externos~~ (hechos, 18-dic); ~~frecuencímetro~~
    (hecho, 18-dic). **No queda ninguno con nombre en las matrices.**
-4. **Plataforma y release 0.9.** Micrófono e importar patches en Android,
-   rendimiento, dependencias.
+4. **Plataforma.** Micrófono e importar patches en Android, rendimiento,
+   dependencias. Iba a ser la release 0.9; la 0.9.0 salió antes (20-dic) y lo
+   que quede de esto va a la siguiente.
 
 ## Decisiones tomadas (26-nov-2026)
 

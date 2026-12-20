@@ -299,14 +299,26 @@ No está pensada para telemetría de usuarios finales, sino para:
 
 El proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+**Número y fecha, cada uno a lo suyo:**
+
+- **La fecha** (`0.9.0-20261220.151057`) identifica cada compilación. La pone
+  sola el build y basta para el día a día: publicar en Pages no pide subir el
+  número.
+- **El número** marca una etapa, con su etiqueta y su lista de cambios cerrada.
+  Se sube (`release:minor`) al cerrar una etapa grande, sin calendario, y lo
+  decide Carlos.
+- **La 1.0** se guarda para cuando el instrumento esté completo y probado a
+  mano, módulo por módulo.
+
 1. Mantén `CHANGELOG.md` actualizado en la sección `Unreleased`.
 2. Para publicar una nueva versión:
-   - Asegúrate de estar en `main` y limpio.
+   - En `CHANGELOG.md`, pasa a mano lo de `Unreleased` a `[X.Y.Z] - fecha`. Puede
+     quedar sin commitear: el script lo mete en el commit de la release.
+   - Asegúrate de estar en `main` y, salvo eso, limpio.
    - Ejecuta `npm run release:patch` (o minor/major).
 3. El script automáticamente:
    - Pasa los tests.
-   - Compila la web (`npm run build`).
-   - Actualiza `package.json` y `CHANGELOG.md`.
+   - Actualiza `package.json` y compila la web (`npm run build:web`).
    - Crea un commit y un tag `vX.Y.Z`.
 4. Haz push: `git push origin main && git push origin --tags`.
 

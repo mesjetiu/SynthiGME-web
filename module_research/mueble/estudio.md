@@ -1307,9 +1307,15 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
   `deUnoEnUno`) sale con un dedo puesto ni en los 300 ms tras levantarlo. Tests: «el primer toque de un
   doble toque no remata lo nítido…» y «entre los dos toques de un doble toque no sale ninguna banda…» en
   tests/ui/vistaHibrida.test.js. Los dos fallan sin su cambio.
-- **Falta medir el arreglo (2) en su móvil.** Con el (1) solo, la vuelta 1 ya iba limpia. El (2) está
-  compilado en la web de prueba (0.10.0-20261221.081603), pero la medida no llegó a correr: Carlos
-  necesitó el móvil. Receta: `ESPERA=1000 node design/zoom-general/capas_vuelta.mjs '<web de prueba>?contador=1'
-  <salida.json>` y `node --max-old-space-size=8000 design/zoom-general/capas_vuelta_leer.mjs <salida.json> 2500`.
-  Lo esperable son unas 4 teselas por vuelta, las del contador. Si se cae el forward de adb a media medida,
-  la página no llega a estar lista: rehacer el forward y cerrar la pestaña que quede.
+- **Medido el arreglo (2) en su móvil (21-dic-2026, 08:40, 0.10.0-20261221.081603, pestaña nueva, paneles 2, 1 y 3).**
+  En las dos vueltas en las que el doble toque contó a la primera, 4 y 9 teselas y el peor fotograma de 33 ms
+  (antes, 163 y 75 teselas y hasta 233 ms). En la tercera, el doble toque sintético se perdió: la vuelta
+  no arrancó hasta el reintento, 2 s después, y entretanto salió lo nítido (el armario plano, 77 teselas,
+  un fotograma de 282 ms con la vista aún de cerca). Sin un doble toque que cuente, eso es lo que tiene que
+  pasar. Lo dudoso es que las piezas salieran a los 255 ms, antes de que acabara la ventana de 300 ms. O los
+  toques sintéticos no llegaron a la página como toques (no movieron `ultimoToque`), o hay otro camino que
+  no espera. Para salir de dudas, que Carlos lo pruebe con sus dedos en una pestaña nueva, con
+  `MANUAL=150 node design/zoom-general/trazar_movil.mjs …`. Receta: `ESPERA=1000 node
+  design/zoom-general/capas_vuelta.mjs '<web de prueba>?contador=1' <salida.json>` y
+  `capas_vuelta_leer.mjs <salida.json> 2500`. Si se cae el forward de adb a media medida, rehacerlo y
+  cerrar la pestaña que quede.

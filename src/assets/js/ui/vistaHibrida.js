@@ -496,9 +496,21 @@ export function iniciarVistaHibrida({
     return [...cerca, ...resto];
   }
 
-  /** Las piezas del mueble en HTML: solo de cerca (nítidas) o mientras faltan sus texturas. */
-  function ponerPiezas(enHtml) {
+  /**
+   * Las piezas del mueble en HTML: solo de cerca (nítidas) o mientras faltan sus texturas.
+   * Escondidas, van con opacidad 0 en su capa, y la tarjeta guarda lo que tenía pintado de ellas:
+   * tras desplazarse, vuelven sin pintar nada. Pero sigue pintándolas aunque no se vean, a la escala
+   * de cerca, lo que va entrando en la ventana: al alejarse de un panel a la vista de abrir eran unas
+   * 90 teselas, de medio segundo a un segundo de tarjeta con la vista parada (estudio.md del mueble,
+   * «El atasco de la vuelta»). Por eso, con `soltar` (un zoom, o lejos), salen del todo del pintado
+   * (`piezas-fuera`, visibility): tras un zoom lo pintado no valía de todos modos.
+   * @param {boolean} enHtml
+   * @param {{ soltar?: boolean }} [o]
+   */
+  function ponerPiezas(enHtml, { soltar = false } = {}) {
     inner.classList.toggle('solo-lienzo', !enHtml);
+    if (enHtml) inner.classList.remove('piezas-fuera');
+    else if (soltar) inner.classList.add('piezas-fuera');
     // Sin el velo del armario (lo pinta el lienzo), un panel suyo que siga vivo lo lleva en su tapa
     const velo = enHtml ? '' : `rgba(0, 0, 0, ${veloDeLuz(getLuzEfectiva()).toFixed(4)})`;
     for (const id of PANELES_ARMARIO) {
@@ -539,7 +551,7 @@ export function iniciarVistaHibrida({
       enseñando = false;
       olvidarLoNitido();
       porPintar.clear();
-      ponerPiezas(cerca || !fondosListos);
+      ponerPiezas(cerca || !fondosListos, { soltar: !cerca });
       if (faltan.length) avisar('vivo', { paneles: faltan.length, ms: ahora() - t0, ...mas });
       // Lo que queda fuera de la ventana, también poco a poco
       porTandas(turno, fuera, () => { if (seguir) inst.continuar(); });
@@ -659,7 +671,7 @@ export function iniciarVistaHibrida({
     escalaEnPausa = escalaDe(vista);
     if (!soloDesplaza) aligerarLoVivo();
     else aligerarLasMatrices();
-    if (fondosListos) ponerPiezas(false);
+    if (fondosListos) ponerPiezas(false, { soltar: !soloDesplaza });
     avisar('empezar');
   }
 
@@ -796,6 +808,7 @@ export function iniciarVistaHibrida({
         if (escalaDe(v) !== escalaEnPausa) {
           escalaEnPausa = escalaDe(v);
           for (const id of [...enPausa]) poner(id, false);
+          if (fondosListos) ponerPiezas(false, { soltar: true });
           aligerarLoVivo();
         }
         // Deja de estar plano con su panel aún vivo (un mando recién tocado): a su textura

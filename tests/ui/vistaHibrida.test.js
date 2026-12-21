@@ -431,6 +431,36 @@ describe('Vista híbrida', () => {
     assert.deepEqual([vivos(), piezasEnHtml()], [IDS, true]);
   });
 
+  // El atasco de la vuelta (module_research/mueble/estudio.md): escondidas solo con opacidad, la
+  // tarjeta seguía pintando las piezas a la escala de cerca al alejarse, unas 90 teselas
+  it('las piezas salen del pintado tras un zoom o de lejos; al desplazarse de cerca, solo con opacidad', async () => {
+    const fuera = () => inner.classList.contains('piezas-fuera');
+    assert.deepEqual([piezasEnHtml(), fuera()], [false, true]);
+    estadoMueble.setAplanado(1);
+    const v = cercaDe('panel-3');
+    await mover(v);
+    await quieta();
+    assert.deepEqual([piezasEnHtml(), fuera()], [true, false]);
+    // Desplazarse a la misma escala: lo pintado vale, se queda en la tarjeta
+    hibrida.pintada({ ...v, x: v.x + 30 });
+    assert.deepEqual([piezasEnHtml(), fuera()], [false, false]);
+    await quieta();
+    assert.deepEqual([piezasEnHtml(), fuera()], [true, false]);
+    // Un desplazamiento que se vuelve zoom (entra otro dedo): fuera
+    hibrida.pintada({ ...v, x: v.x + 40 });
+    assert.equal(fuera(), false);
+    hibrida.pintada({ ...v, s: v.s * 0.9 });
+    assert.equal(fuera(), true);
+    await quieta();
+    // Y la vuelta a lo lejos: fuera desde el primer fotograma, y fuera al parar
+    hibrida.pintada({ ...v, s: v.s * 0.8 });
+    assert.equal(fuera(), true);
+    estadoMueble.setAplanado(0);
+    await mover(lejos);
+    await quieta();
+    assert.deepEqual([piezasEnHtml(), fuera()], [false, true]);
+  });
+
   it('de cerca pero pequeño (menos de VIVO_MIN_PX), sigue en el lienzo', async () => {
     estadoMueble.setAplanado(1);
     await mover(cercaDe('panel-3', mod.VIVO_MIN_PX - 10));
@@ -1543,6 +1573,8 @@ describe('Vista híbrida: los enganches', () => {
     // Con opacidad y en su propia capa: con visibility, la tarjeta las vuelve a pintar al parar
     assert.match(css, /#viewportInner\.solo-lienzo > \.mueble-pieza,\s*[^{]*\.panel\.en-pausa \{\s*opacity: 0 !important;\s*\}/);
     assert.match(css, /\.con-hibrida > #viewportInner > \.mueble-pieza,\s*[^{]*\.con-hibrida > #viewportInner > \.panel \{\s*will-change: opacity;/);
+    // Fuera del pintado (piezas-fuera), todas menos la caja del teclado, que recibe los toques
+    assert.match(css, /#viewportInner\.solo-lienzo\.piezas-fuera > \.mueble-pieza:not\(\.mueble-teclado\),\s*[^{]*\.piezas-fuera > \.mueble-teclado > \* \{\s*visibility: hidden !important;/);
     assert.match(leer('src/assets/js/utils/instantaneaPanel.js'), /clon\.classList\.remove\('en-lienzo', 'en-pausa'\)/);
   });
 });

@@ -1198,7 +1198,7 @@ Opcional y solo si lo pide, el armazón entero de foto.
   releases.
 - Se trabaja en un worktree propio desde `origin/main`.
 
-### El atasco de la vuelta con doble toque (20-dic-2026; cazado el 21, sin arreglar)
+### El atasco de la vuelta con doble toque (20-dic-2026; cazado el 21, arreglo puesto, falta medirlo)
 
 En el móvil de Carlos, la vuelta a la vista de abrir (×1,8 → ×0,6) se atascaba a veces unos 430 ms «sin script». En lo
 publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba un mando, la vuelta iba suave.
@@ -1235,5 +1235,31 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
 - Lo que queda probar: si el atasco es pintar de nuevo esas piezas al volver de plano a perspectiva, y por qué en lo
   publicado (vuelta a ×1,0) no pasa. Caminos: no cambiar la clase ni la transformación de las piezas en la vuelta,
   dejar fuera de su capa lo que no se ve, bajar la resolución de las `<img>` del mueble o pintarlas en el lienzo de la
-  vista híbrida, como los paneles. En esa prueba, un diálogo de confirmación (`confirm-dialog-overlay--visible`)
-  tapaba la pantalla al abrir la pestaña: mirar cuál es.
+  vista híbrida, como los paneles.
+- **El diálogo que tapaba la pestaña nueva** es «¿Restaurar última sesión?» (app.js, `triggerRestoreLastState`):
+  cada pestaña que abren los guiones es una sesión nueva. `trazar_movil.mjs` ahora lo aparta sin contestarlo
+  (contestar tocaría sus ajustes) y abre la web sin el service worker, que si no sirve la versión de antes de
+  compilar y saca el aviso «Hay una nueva versión».
+- **Medido por adb, contando teselas (21-dic-2026).** Con toques sintéticos el fotograma no siempre se atasca,
+  pero el trabajo de la tarjeta sí se ve: `design/zoom-general/teselas_vuelta.mjs` cuenta, en el segundo y medio
+  tras cada marca `ida-N`/`vuelta-N` de `trazar_movil.mjs`, las imágenes nuevas y las pasadas de pintar teselas.
+  En la rama, pestaña nueva, panel 2 y luego panel 1: la 1.ª vuelta creó 96 teselas (1152×256 y 2304×256) y pasó
+  765 ms pintándolas (peor fotograma, 166 ms); la 2.ª, 68 teselas y 191 ms. En lo publicado (Pages, vuelta a
+  ×1,0), 2 imágenes y 11 ms. Las teselas de 1152×256 son las de las capas grandes del DOM: las piezas.
+- **Por qué.** Escondidas en la vista híbrida (`solo-lienzo`), las piezas van con opacidad 0 y `will-change:
+  opacity`, a propósito: así la tarjeta guarda lo pintado y volver a enseñarlas tras desplazarse es gratis. Pero
+  por lo mismo Chrome las sigue tratando como visibles y pinta lo que entra en la ventana, a la escala de pintado
+  que llevaban de cerca. Al alejarse de ×2,1 a ×0,6 entra en la ventana unas 11 veces lo que se veía (el pie, el
+  armario y el pupitre enteros), y todo eso se pinta a la escala de cerca: las ~90 teselas. A ×1,0, lo
+  publicado, entra la tercera parte y sin el pie, y Chrome no llega a pintarlo a esa escala (2 teselas): el
+  umbral exacto es cosa de su compositor y no lo he medido. Que fueran las primeras vueltas encaja: lo ya
+  pintado se queda en la tarjeta y la vez siguiente hay menos que pintar.
+- **El arreglo (21-dic-2026).** `ponerPiezas` (ui/vistaHibrida.js) tiene ahora `soltar`: al empezar un zoom, al
+  pasar un desplazamiento a zoom y al parar lejos, `#viewportInner` lleva además `piezas-fuera`, y las piezas,
+  `visibility: hidden` (main.css), fuera del pintado, como ya se hacía con los paneles (`en-lienzo`). Tras un
+  zoom lo que tenía pintado no valía de todos modos. Desplazarse de cerca sigue igual, solo con opacidad. La caja
+  del teclado se queda (recibe los toques); sus hijos, no. Test: «las piezas salen del pintado tras un zoom o de
+  lejos» en tests/ui/vistaHibrida.test.js.
+- **Falta:** medir el arreglo en su móvil con `teselas_vuelta.mjs` (se cortó la medida porque Carlos necesitaba
+  el móvil) y que lo pruebe él con sus dedos en pestaña nueva. Mirar también que al acercarse no salga el coste
+  en otro sitio: las piezas se pintan al enseñarse de cerca, la última tanda del telón.

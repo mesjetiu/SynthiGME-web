@@ -52,6 +52,11 @@ const { targetId } = await nav.send('Target.createTarget', { url: URL_WEB });
 await nav.send('Target.activateTarget', { targetId });
 const ws = `${CDP.replace(/^http/, 'ws')}/devtools/page/${targetId}`;
 const pag = await conectar(ws);
+// Sin el service worker: si no, una web recién compilada sale con la versión de antes (y el aviso de
+// la nueva). Se recarga ya sin él
+await pag.send('Network.enable');
+await pag.send('Network.setBypassServiceWorker', { bypass: true });
+await pag.send('Page.reload', { ignoreCache: true });
 const evaluar = async (expr) => {
   const r = await pag.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
@@ -67,15 +72,29 @@ const esperarA = async (expr, ms = 90000) => {
 try {
   await esperarA(`!!(window.__synthContador && document.querySelectorAll('.panel').length >= 7)`);
   await evaluar(`document.querySelectorAll('.toast, .orientation-hint').forEach(e => e.remove())`);
+  // Un diálogo de confirmación abierto (restaurar la sesión, versión nueva…) tapa los toques: se apunta
+  // cuál es y se le quita la clase, sin contestarlo (contestar cambiaría los ajustes de quien lo usa)
+  const apartarDialogo = async () => {
+    const dialogo = await evaluar(`(() => { const o = document.querySelector('.confirm-dialog-overlay--visible');
+      if (!o) return ''; o.classList.remove('confirm-dialog-overlay--visible'); o.inert = true;
+      return o.querySelector('.confirm-dialog__title')?.textContent || '(sin título)'; })()`);
+    if (dialogo) console.log(`diálogo abierto, apartado: «${dialogo}»`);
+  };
+  await apartarDialogo();
   await esperarA(`(() => { const e = window.__synthVistaHibrida?.estado(); return !!(e?.fondosListos && e.alDia === 7); })()`);
   const tam = await evaluar(`[innerWidth, innerHeight, devicePixelRatio].join(' ')`);
   console.log(`ventana ${tam}`);
   await esperar(3000);
+  await apartarDialogo();
 
   const puntoLibre = (id) => evaluar(`(() => {
     const p = document.getElementById(${JSON.stringify(id)});
     const r = p.getBoundingClientRect();
-    const fuera = '.knob, button, input, select, .pin-btn, [data-prevent-pan="true"], .toggle, .rotary-switch, .output-channel__slider-wrap';
+    // Lo mismo que no cuenta para el doble toque (setupPanelDoubleTapZoom en viewportNavigation.js), y algo más
+    const fuera = 'button, input, select, textarea, a, .knob, .knob-inner, .knob-cap, .knob-wrap, .slider, .switch, .toggle, .fader, '
+      + '.output-fader, .output-channel__slider, .output-channel__switch, .synth-toggle, .pin-btn, .matrix-cell, .joystick-pad, '
+      + '.joystick-handle, .panel7-joystick-pad, .panel7-seq-switch, .panel7-seq-button, .panel-zoom-btn, [role="button"], '
+      + '[role="slider"], [draggable="true"], [data-prevent-pan="true"], .rotary-switch, .output-channel__slider-wrap';
     for (let fy = 0.05; fy < 0.95; fy += 0.04) for (let fx = 0.05; fx < 0.95; fx += 0.04) {
       const x = r.left + r.width * fx, y = r.top + r.height * fy;
       if (x < 20 || y < 20 || x > innerWidth - 20 || y > innerHeight - 20) continue;
@@ -155,7 +174,11 @@ try {
       await dobleToque(ida);
       await esperar(700);
     }
-    if (await veces() < 1) throw new Error(`no se acerca a ${PANEL}`);
+    if (await veces() < 1) {
+      const que = await evaluar(`(() => { const e = document.elementFromPoint(${ida.x}, ${ida.y});
+        return e ? e.tagName + '.' + [...e.classList].join('.') + ' en ' + (e.closest('.panel')?.id || '-') : 'nada'; })()`);
+      throw new Error(`no se acerca a ${PANEL} (toque en ${Math.round(ida.x)},${Math.round(ida.y)}: ${que}; ×${(await veces()).toFixed(2)})`);
+    }
     await esperar(espera);
     const cerca = await veces();
     if (conMando) {
@@ -169,8 +192,14 @@ try {
       const paso = (a) => { t.push(a); if (a - t[0] < 1100) requestAnimationFrame(paso); else fin(t.slice(1).map((x, i) => x - t[i])); };
       requestAnimationFrame(paso);
     })`);
-    await evaluar(`performance.mark('vuelta-${v + 1}')`);
-    await dobleToque(vuelta);
+    // Un doble toque se pierde a veces: se repite, cada intento con su marca (vuelta-N, vuelta-N.2…)
+    for (let intento = 1; intento <= 3; intento++) {
+      await evaluar(`performance.mark('vuelta-${v + 1}${intento > 1 ? '.' + intento : ''}')`);
+      await dobleToque(vuelta);
+      await esperar(200);
+      if (await veces() < cerca - 0.05) break;
+      if (intento > 1) console.log(`  (la vuelta ${v + 1} no arranca: otro doble toque)`);
+    }
     const intervalos = await fotos;
     await esperar(600);
     const lejos = await veces();

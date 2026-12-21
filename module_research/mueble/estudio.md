@@ -1327,3 +1327,23 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
   se queda donde estaba. Falla igual en cee20202, el commit anterior al arreglo del doble toque: viene de la
   vista de abrir, o del ajuste de este guion para ella. Hay que mirarlo antes de publicar, salvo que
   Carlos diga otra cosa.
+- **Por qué fallaba `probar_mirada` (21-dic-2026, 10:00).** Era sobre todo del guion, y dejaba ver un fallo
+  del gesto. En main pasa entero. Tres cosas:
+  - **El guion no daba doble toque.** Cada toque por la depuración remota espera a que la página lo haya
+    atendido, y aquí la tarjeta es la CPU (SwiftShader): tras cada toque, en la vista de abrir, el `Commit`
+    del hilo principal espera ~230 ms a la tarjeta, que pinta la sala entera. El segundo toque salía a 300–350 ms
+    del primero, en el límite de `DOUBLE_TAP_DELAY` (300). Por eso el caso «doble toque» pasaba unas veces sí y
+    otras no. Desde el encaje (main) se pinta menos y cabe. En el móvil, con tarjeta, no pasa. Ahora el guion
+    da a cada toque la hora del dedo (`timestamp` de `Input.dispatchTouchEvent`): dos toques en 150 ms.
+  - **El punto de «fondo» caía en mandos.** Tras el pellizco (×1,87), el punto elegido caía sobre la matriz 6:
+    el primer toque ponía un pin y el segundo caía en el pin. Antes, junto al botón de las cabeceras de las matrices
+    (14 px), que Chrome se lleva por cercanía y encendía y apagaba. `fondo()` descarta ahora las matrices y las
+    cabeceras, y exige 24 px libres de mandos alrededor.
+  - **El gesto medía mal.** `setupPanelDoubleTapZoom` contaba el intervalo con `Date.now()` al atender el toque,
+    no con la hora del toque. Si la página está ocupada tras el primero (lo que pinta al tocar, un móvil lento), un
+    doble toque de verdad se pierde. Ahora usa `ev.timeStamp`, como ya hacía el teclado (`tecladoEnMueble.js`).
+    Quizá sea también el doble toque sintético que se perdió en su móvil a las 08:40. El guion lo fija: tras el
+    primer toque deja la página ocupada 350 ms, y con `Date.now()` fallan los dos casos. Test estático en
+    tests/ui/doubleTapZoom.test.js.
+  - Con eso, la lista de «Para seguir» en verde: `npm test` (6115), `probar_mirada` y los demás guiones, salvo
+    `probar_trozo` en el panel 2, como siempre (10004).

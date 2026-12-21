@@ -1275,3 +1275,41 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
   content-visibility), el teclado y su lienzo, el contador. Ahora se reproduce por adb: la receta es
   `PANEL=panel-2,panel-1,panel-3 MANDO=nunca ESPERA=1000 node design/zoom-general/trazar_movil.mjs '<web de
   prueba>?contador=1' <traza.json> 3` y luego `teselas_vuelta.mjs <traza.json>`.
+- **La capa, por fin (21-dic-2026, mañana).** `design/zoom-general/capas_vuelta.mjs` graba en su móvil, por
+  adb, una traza con `disabled-by-default-cc.debug`, cuyo `RasterTask` lleva el id de la capa, y apunta el
+  árbol de capas (`LayerTree`) antes, durante y después de cada vuelta, con la escala y las clases de
+  `#viewportInner` en cada fotograma. Se lee con `capas_vuelta_leer.mjs`. En la vuelta atascada, 154 de 163
+  teselas eran de **una capa que nacía en ese momento**: la de una pieza del mueble (el armario plano,
+  `<img>` de 10183×3180), pintada entera a escala de cerca. Y la escala de la vista seguía en ×2,06: lo que
+  atasca ocurre **antes de que arranque la vuelta**, no durante.
+- **Quién la enseña: el primer toque del doble toque.** `design/zoom-general/clases_vuelta.mjs` (en un
+  Chromium de aquí, sirviendo `src/` sin compilar) apunta cada cambio de `solo-lienzo` con su pila. Al
+  levantar el primer dedo, `arriba` (ui/vistaHibrida.js) lo tomaba por «un toque para usar un mando» y
+  llamaba a `rematar()`: enseñaba de golpe lo nítido de cerca, paneles vivos y piezas del mueble en HTML.
+  El segundo toque arrancaba la vuelta con la tarjeta pintando 50 a 150 teselas (medio segundo o más en su
+  Mali-G57). Encaja con lo que vio Carlos: si antes había tocado un mando, lo nítido ya estaba y la vuelta
+  iba suave; y solo en las primeras vueltas de la pestaña, porque luego esas teselas ya estaban hechas.
+- **Y en main pasa lo mismo.** El mecanismo es idéntico. En local, la vuelta rápida pinta 44 teselas del
+  armario en main y 88 en la rama. La medida de main de antes (2 teselas, 11 ms) **no valía**: los guiones
+  se acercaban «mientras ×<1», y en main la vista de abrir es ×1,0, así que su «vuelta 1» fue una ida y su
+  «vuelta 2» una vuelta ya reposada. Ahora se acercan hasta pasar de ×1,5 lo de antes (`trazar_movil.mjs`,
+  `capas_vuelta.mjs`, `clases_vuelta.mjs`).
+- **`piezas-fuera`, quitado.** La teoría de las piezas escondidas pintándose al alejarse era falsa: con la
+  vista ya reposada, la vuelta no pinta piezas ni con `piezas-fuera` ni sin él (en local, 8 teselas, todas
+  del contador). Y con `visibility: hidden` Chrome tira la capa de cada pieza y la rehace al enseñarla: lo
+  nítido costaba el doble (88 teselas del armario frente a 44). Vuelven a ir solo con opacidad.
+- **El arreglo.** (1) Tras levantar el dedo, `rematar` espera `DOBLE_TOQUE_MS` (300 ms, la ventana del
+  doble toque de `setupPanelDoubleTapZoom`). Lo cancela otro dedo, y un gesto lo quita (`olvidarLoNitido`).
+  Medido en su móvil (0.10.0-20261221.080110): la vuelta 1 pasó de 163 teselas a 4 (las del contador). Pero
+  en las vueltas 2 y 3 seguía saliendo el armario plano (55 y 77 teselas): ya no por el remate, sino porque
+  la **última tanda de lo nítido por bandas** (`ponerPiezas(true)`) salía entre los dos toques, ya que las
+  tandas solo esperaban con el dedo puesto. (2) Así que `aplazarPorDedos`: ninguna tanda (`porTandas`,
+  `deUnoEnUno`) sale con un dedo puesto ni en los 300 ms tras levantarlo. Tests: «el primer toque de un
+  doble toque no remata lo nítido…» y «entre los dos toques de un doble toque no sale ninguna banda…» en
+  tests/ui/vistaHibrida.test.js. Los dos fallan sin su cambio.
+- **Falta medir el arreglo (2) en su móvil.** Con el (1) solo, la vuelta 1 ya iba limpia. El (2) está
+  compilado en la web de prueba (0.10.0-20261221.081603), pero la medida no llegó a correr: Carlos
+  necesitó el móvil. Receta: `ESPERA=1000 node design/zoom-general/capas_vuelta.mjs '<web de prueba>?contador=1'
+  <salida.json>` y `node --max-old-space-size=8000 design/zoom-general/capas_vuelta_leer.mjs <salida.json> 2500`.
+  Lo esperable son unas 4 teselas por vuelta, las del contador. Si se cae el forward de adb a media medida,
+  la página no llega a estar lista: rehacer el forward y cerrar la pestaña que quede.

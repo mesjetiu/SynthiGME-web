@@ -121,6 +121,13 @@ describe('Doble tap táctil en el canvas principal', () => {
     assert.match(doubleTapSection, /dist\s*<\s*MAX_DBLCLICK_DISTANCE/);
   });
 
+  it('mide el intervalo con la hora de cada toque (ev.timeStamp), no con la de atenderlo', () => {
+    // Con la página ocupada tras el primer toque, Date.now() en el segundo llega tarde y un doble
+    // toque de verdad no contaba (probar_mirada, en la vista de abrir)
+    assert.match(doubleTapSection, /const now = ev\.timeStamp;/);
+    assert.doesNotMatch(doubleTapSection, /const now = Date\.now\(\);/);
+  });
+
   it('usa changedTouches[0] y alterna detach/return al validar el doble tap', () => {
     assert.match(doubleTapSection, /const touch = ev\.changedTouches\[0\]/);
     assert.match(doubleTapSection, /touchend[\s\S]*?handleZoomToggle\(\)/);

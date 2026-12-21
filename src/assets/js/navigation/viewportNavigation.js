@@ -2298,7 +2298,10 @@ export function setupPanelDoubleTapZoom() {
       }
 
       const touch = ev.changedTouches[0];
-      const now = Date.now();
+      // La hora del toque, no la de atenderlo: si la página está ocupada tras el primero (lo que
+      // pinta al tocar, o una tarjeta lenta), el segundo se atiende tarde y, contado con Date.now(),
+      // un doble toque de verdad pasaba de los 300 ms y no contaba
+      const now = ev.timeStamp;
       const timeSinceLastTap = now - touchTime;
       const dx = touch.clientX - touchX;
       const dy = touch.clientY - touchY;

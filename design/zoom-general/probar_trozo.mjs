@@ -4,7 +4,8 @@
 //   1. la textura está al día mucho antes de lo que tardaba la foto entera, sin hacer ninguna;
 //   2. lo que hay en la tarjeta es lo mismo que una foto entera hecha ahora;
 //   3. un arrastre que empieza entonces esconde el panel (no va vivo).
-// Sale con 1 si algo falla.  Uso:  node design/zoom-general/probar_trozo.mjs [frenado=4]
+// Sale con 1 si algo falla, y dice en qué piezas del panel está lo que no casa.
+// Uso:  [PANELES=panel-2,panel-5] node design/zoom-general/probar_trozo.mjs [frenado=4]
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -72,7 +73,7 @@ const dedos = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchP
 let mal = 0;
 const decir = (bien, que) => { if (!bien) mal++; console.log(`${bien ? 'BIEN' : 'MAL '}  ${que}`); };
 
-for (const panel of ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output']) {
+for (const panel of (process.env.PANELES || 'panel-1,panel-2,panel-3,panel-4,panel-5,panel-6,panel-output').split(',')) {
   await page.evaluate((p) => window.__synthAnimateToPanel(p, 200), panel);
   await espera(900);
   await parada();
@@ -151,11 +152,32 @@ for (const panel of ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'pan
     const f = await crearFotografo().fotografiar(document.getElementById(id), 2, { paraTextura: true, limpiar, esperar: () => {} });
     const [a, b] = [tex, f].map(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data);
     let n = 0; let gordos = 0;
-    for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d > 8) n++; if (d > 90) gordos++; }
-    return { n, gordos, de: a.length };
+    // Dónde cae lo que cambia, en celdas de 40 px de la textura
+    const celdas = new Map();
+    for (let i = 0; i < a.length; i++) {
+      const d = Math.abs(a[i] - b[i]);
+      if (d > 90) gordos++;
+      if (d <= 8) continue;
+      n++;
+      const p = i >> 2;
+      const k = `${Math.floor((p % tex.width) / 40)},${Math.floor(Math.floor(p / tex.width) / 40)}`;
+      celdas.set(k, (celdas.get(k) || 0) + 1);
+    }
+    // Y qué pieza del panel hay ahí
+    const de = document.getElementById(id).getBoundingClientRect();
+    const donde = new Map();
+    for (const [k, v] of celdas) {
+      const [cx, cy] = k.split(',').map(Number);
+      const e = document.elementFromPoint(de.left + (cx * 40 + 20) * de.width / tex.width, de.top + (cy * 40 + 20) * de.height / tex.height);
+      const nombre = e ? e.tagName.toLowerCase() + (e.id ? `#${e.id}` : '') + (typeof e.className === 'string' && e.className ? `.${e.className.trim().split(/\s+/).join('.')}` : '') : 'fuera de la vista';
+      donde.set(nombre, (donde.get(nombre) || 0) + v);
+    }
+    return { n, gordos, de: a.length, donde: [...donde].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([q, v]) => `${v} en ${q}`) };
   }, panel);
   // El suavizado de los filos cambia un poco según por dónde se recorte; un mando mal puesto, mucho más
-  decir(dif.gordos === 0 && dif.n < 6000, `${panel}: en la tarjeta, lo mismo que en una foto entera (${dif.n} valores de ${dif.de} cambian algo; ${dif.gordos}, mucho)`);
+  const igual = dif.gordos === 0 && dif.n < 6000;
+  decir(igual, `${panel}: en la tarjeta, lo mismo que en una foto entera (${dif.n} valores de ${dif.de} cambian algo; ${dif.gordos}, mucho)`);
+  if (!igual) console.log(`      lo que no casa: ${dif.donde.join('; ')}`);
 }
 decir(!errores.length, `sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
 await navegador.close();

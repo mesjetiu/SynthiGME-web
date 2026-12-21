@@ -1365,4 +1365,32 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
   - **Medido**: `probar_trozo` en verde en los siete paneles; en el panel 2, de 10004 valores a 0. `npm test`, 6116.
     Si las capas fallan (`fallo`), nada se esconde y la foto sigue llevando el tubo, como antes.
   - El guion dice ahora en qué pieza del panel está lo que no casa («10004 en div.panel2-controls.gould») y admite
-    `PANELES=panel-2` para pasar solo algunos. **Sin publicar**: está en `main`, falta compilar `docs/`.
+    `PANELES=panel-2` para pasar solo algunos. **Publicado** el 21-dic-2026 como 0.10.0-20261221.095635.
+- **El mando tocado justo después del zoom tarda en verse (pedido por Carlos, 21-dic-2026; sin hacer).** Tras
+  un zoom (doble toque en un panel), si toca en seguida un mando, el mando queda elegido pero no se ve hasta
+  «2 o 3 segundos» después, y parece que el toque no ha entrado. Pide que el mando tocado tenga prioridad:
+  que se vea y se pueda mover ya, y que el resto se siga pintando de fondo.
+  - **Por qué pasa** (`ui/vistaHibrida.js`). Al parar tras un zoom los paneles quedan «preparados»: con
+    `en-pausa`, sin pintar; reciben el toque, pero lo que se ve es la textura del lienzo, que no lleva el
+    resaltado. Lo nítido llega `NITIDO_MS` (700 ms) después, por bandas. Un toque lo adelanta, pero desde el
+    arreglo del atasco espera la ventana del doble toque (`DOBLE_TOQUE_MS`, 300 ms) y entonces remata **todo
+    de una vez** (`rematar`): los paneles que se ven y las piezas del mueble, a la escala de cerca. En su
+    móvil eso eran de 50 a 150 teselas, de medio segundo a dos de tarjeta, y hasta que acaba no sale nada.
+  - **Medido en casa** (`design/zoom-general/medir_toque_tras_zoom.mjs`, sin tarjeta, CPU ×4): el toque
+    acaba a los 1095 ms; el mando lleva su resaltado a los 1142; el panel sigue escondido hasta los 1331 y
+    queda vivo a los 1410. Aquí son 300 ms, porque pintar no cuesta; en el móvil, a eso se suma la tarjeta.
+    Falta medirlo en su móvil (por adb, como el atasco).
+  - **Se puede.** La pieza ya existe: `dejarSoloTrozo` (`utils/bandasPanel.js`) deja vivo un rectángulo
+    del panel sobre la textura, y ya se usa con el mando que se acaba de mover al empezar un zoom. La idea:
+    1. Al poner el dedo en un mando de un panel preparado, enseñar ya solo su rectángulo (el mando con su
+       halo): una o dos teselas, no cien. El resaltado y el giro se ven en el fotograma siguiente.
+    2. Lo demás, de fondo y **por bandas** (nunca el remate de golpe), cuando se suelte el mando; mientras
+       se usa, la tarjeta es para él.
+    3. Lo que cambie en otro sitio del panel por ese mando se suma al rectángulo (`inst.trozoCambiado`).
+  - **Lo que hay que resolver**: el telón de las bandas es el lienzo puesto encima de lo vivo, y taparía el
+    mando ya enseñado (o el lienzo deja un hueco ahí, o ese panel va sin telón); que el primer toque de un
+    doble toque no pinte de más (el rectángulo de un mando es barato, pero hay que medirlo); y el tooltip,
+    que está fuera del panel. Un giro sobre un mando sin elegir desplaza la vista: no es este caso.
+  - **Para darlo por bueno**: del toque a verse el resaltado, menos de 100 ms en su móvil, y un guion que lo
+    fije (del estilo de `probar_trozo`: tras el zoom, toque, y el mando vivo antes de la ventana del doble
+    toque).

@@ -116,14 +116,20 @@ function copiarControl(o, c) {
  * Pasa a la copia lo dibujado en los lienzos del panel (el tubo del osciloscopio): cloneNode se
  * trae el <canvas> en blanco, y el mueble enseñaría el aparato sin traza. Va como imagen, con la
  * misma clase y el mismo sitio.
+ *
+ * La clase y el estilo son los de la copia, que ya viene retocada (`limpiar`), y no los del lienzo:
+ * el tubo que se pinta aparte (ui/capasVivas.js) llega escondido, y con el estilo del lienzo volvía
+ * a salir en la foto, con la traza de ese momento debajo de la viva. Lo escondido ni se copia:
+ * pasar el lienzo a PNG es lo más caro de la foto del panel 2.
  * @param {Iterable<[Element, Element]>} pares cada pieza de la copia y la suya del panel
  */
 export function copiarLienzos(pares) {
   for (const [copia, lienzo] of pares) {
     if (lienzo.tagName !== 'CANVAS' || copia.tagName !== 'CANVAS') continue;
+    if (copia.style.visibility === 'hidden') continue;
     const img = lienzo.ownerDocument.createElement('img');
-    img.className = lienzo.className;
-    img.style.cssText = lienzo.style.cssText;
+    img.className = copia.className;
+    img.style.cssText = copia.style.cssText;
     img.setAttribute('src', lienzo.toDataURL());
     copia.replaceWith(img);
   }

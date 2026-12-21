@@ -83,6 +83,24 @@ describe('copiarLienzos', () => {
     assert.equal(clon.innerHTML, '<img class="gould-screen" style="left: 4px;" src="data:image/png;base64,TRAZA"><i></i>');
     assert.ok(p.querySelector('canvas'), 'el panel no se toca');
   });
+
+  it('el lienzo que la copia trae escondido no vuelve a salir, ni se pasa a imagen (el tubo, que se pinta aparte: probar_trozo, panel 2)', async () => {
+    const { copiarLienzos } = await import('../../src/assets/js/utils/instantaneaPanel.js');
+    const { quitarLoVivo } = await import('../../src/assets/js/ui/capasVivas.js');
+    const { document } = new JSDOM('<div id="p"><canvas class="gould-screen" style="left: 4px;"></canvas><canvas class="otro"></canvas></div>').window;
+    const p = document.getElementById('p');
+    const pedidos = [];
+    for (const c of p.children) c.toDataURL = () => { pedidos.push(c.className); return 'data:image/png;base64,TRAZA'; };
+    const clon = p.cloneNode(true);
+    quitarLoVivo(clon);
+    clon.lastChild.style.opacity = '0.5';
+    const suyas = [...p.children];
+    copiarLienzos([...clon.children].map((c, i) => [c, suyas[i]]));
+    assert.deepEqual(pedidos, ['otro'], 'el escondido no se pasa a PNG');
+    assert.equal(clon.querySelector('img.gould-screen'), null);
+    assert.equal(clon.querySelector('.gould-screen').style.visibility, 'hidden');
+    assert.equal(clon.querySelector('img.otro').getAttribute('style'), 'opacity: 0.5;', 'el estilo es el de la copia, ya retocada');
+  });
 });
 
 describe('compartirImagenes', () => {

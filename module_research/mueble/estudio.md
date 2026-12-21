@@ -1347,3 +1347,8 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
     tests/ui/doubleTapZoom.test.js.
   - Con eso, la lista de «Para seguir» en verde: `npm test` (6115), `probar_mirada` y los demás guiones, salvo
     `probar_trozo` en el panel 2, como siempre (10004).
+- **Publicado (21-dic-2026, con el ok de Carlos):** la vista de abrir, el arreglo del atasco de la vuelta y el doble
+  toque medido con la hora de cada toque, en Pages como 0.10.0-20261221.093634.
+- **Queda `probar_trozo` en el panel 2** (Carlos ha pedido arreglarlo). Lo único que no casa es el halo de los dos
+  trazos verdes del osciloscopio (`.panel2-controls.gould`): en la textura sale más ancho y más brillante que en una
+  foto hecha en el momento. El resto del panel es igual. Falta saber por qué el trozo lleva ese halo.

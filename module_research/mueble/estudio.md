@@ -1349,6 +1349,20 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
     `probar_trozo` en el panel 2, como siempre (10004).
 - **Publicado (21-dic-2026, con el ok de Carlos):** la vista de abrir, el arreglo del atasco de la vuelta y el doble
   toque medido con la hora de cada toque, en Pages como 0.10.0-20261221.093634.
-- **Queda `probar_trozo` en el panel 2** (Carlos ha pedido arreglarlo). Lo único que no casa es el halo de los dos
-  trazos verdes del osciloscopio (`.panel2-controls.gould`): en la textura sale más ancho y más brillante que en una
-  foto hecha en el momento. El resto del panel es igual. Falta saber por qué el trozo lleva ese halo.
+- **`probar_trozo` en el panel 2, arreglado (21-dic-2026).** Lo único que no casaba era el halo de los dos trazos
+  verdes del osciloscopio (`.panel2-controls.gould`): en la textura, más ancho y más brillante que en una foto
+  hecha en el momento.
+  - **La causa: el tubo salía en la foto, y no tenía que salir.** El tubo se pinta aparte, en su capa
+    (`ui/capasVivas.js`), y `quitarLoVivo` lo esconde en la copia que se fotografía. Pero `copiarLienzos`
+    (`utils/instantaneaPanel.js`) cambiaba después ese `<canvas>` por una `<img>` con el estilo del lienzo
+    **original**, no el de la copia, y el tubo volvía a verse. La foto llevaba la traza del momento en que se hizo,
+    y la capa viva se pintaba encima: dos trazas, una sobre otra. De ahí el halo de más, y que el guion no casara
+    (la foto primera y la de comprobar no pillan el tubo igual).
+  - **Se veía**: al arrastrar o de lejos, los trazos salían más gordos que con la vista parada de cerca; y con señal,
+    debajo de la traza viva quedaba la de la última foto, quieta.
+  - **El arreglo**: `copiarLienzos` toma la clase y el estilo de la copia, y el lienzo que llega escondido no lo
+    pasa a PNG (era, además, lo más caro de la foto del panel 2). Test en `tests/utils/instantaneaPanel.test.js`.
+  - **Medido**: `probar_trozo` en verde en los siete paneles; en el panel 2, de 10004 valores a 0. `npm test`, 6116.
+    Si las capas fallan (`fallo`), nada se esconde y la foto sigue llevando el tubo, como antes.
+  - El guion dice ahora en qué pieza del panel está lo que no casa («10004 en div.panel2-controls.gould») y admite
+    `PANELES=panel-2` para pasar solo algunos. **Sin publicar**: está en `main`, falta compilar `docs/`.

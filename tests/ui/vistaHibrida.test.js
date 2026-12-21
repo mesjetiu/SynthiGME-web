@@ -1381,7 +1381,7 @@ describe('Vista híbrida', () => {
     assert.ok(vivos().includes('panel-3'));
   });
 
-  it('un dedo posado para las bandas; si era un toque, pasada la ventana del doble toque se enseña todo', async () => {
+  it('un dedo posado para las bandas; al levantarlo siguen, pasada la ventana del doble toque, y nada sale de golpe', async () => {
     await recienAmpliado();
     pintor.ocupada = true;
     const antes = marcas;
@@ -1391,16 +1391,27 @@ describe('Vista híbrida', () => {
     await espera(150);
     assert.deepEqual([marcas, conTelon()], [antes + 1, true]);
     puntero('pointerup');
-    await espera(mod.DOBLE_TOQUE_MS + 30);
-    assert.deepEqual([conTelon(), vivos(), recortados(), piezasEnHtml()], [false, ['panel-3'], [], true]);
+    await espera(mod.DOBLE_TOQUE_MS - 60);
+    assert.deepEqual([marcas, conTelon(), piezasEnHtml()], [antes + 1, true, false], 'aún no: puede venir el segundo toque');
+    await quieta();
+    await hasta(() => !recortados().length, 'todo descubierto');
+    assert.ok(marcas - antes >= 2, 'por bandas, no de golpe');
+    assert.deepEqual([conTelon(), vivos(), piezasEnHtml()], [false, ['panel-3'], true]);
   });
 
-  it('un toque antes de que llegue lo nítido lo enseña en cuanto se sabe que no es un doble toque', async () => {
+  it('un toque antes de que llegue lo nítido no lo enseña de golpe: llega a su hora, por bandas', async () => {
+    // Rematar eran, en un móvil, los paneles y las piezas del mueble de una vez: más de un segundo
+    // sin que se viera girar el mando recién tocado (estudio.md del mueble)
     await recienAmpliado();
+    const antes = marcas;
     puntero('pointerdown');
     puntero('pointerup');
-    assert.deepEqual([vivos(), piezasEnHtml()], [[], false], 'aún no: puede venir el segundo toque');
+    const t = performance.now();
     await espera(mod.DOBLE_TOQUE_MS + 30);
+    assert.deepEqual([vivos(), con('en-pausa'), piezasEnHtml(), marcas], [[], ['panel-3'], false, antes], 'ni pasada la ventana del doble toque');
+    await hasta(conTelon, 'el telón');
+    assert.ok(performance.now() - t > mod.NITIDO_MS - 50, 'lo nítido cuenta desde el toque');
+    await quieta();
     assert.deepEqual([vivos(), con('en-pausa'), conTelon()], [['panel-3'], [], false]);
   });
 
@@ -1474,6 +1485,183 @@ describe('Vista híbrida', () => {
     await hasta(conTelon, 'el telón');
     await quieta();
     assert.deepEqual(vivos(), ['panel-3']);
+  });
+
+  describe('lo que se toca justo después de un zoom se ve ya, y solo eso', () => {
+    const medir = (el, x, y, ancho) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + ancho, bottom: y + ancho, width: ancho, height: ancho }); };
+    const recorte = () => document.getElementById('panel-3').style.clipPath;
+    /** El mando y lo que le rodea (MARGEN_MANDO_PX), y lo que cambia en él (el margen de las instantáneas). */
+    const DEL_MANDO = 'inset(40.0px 630.0px 680.0px 90.0px)';
+    const DEL_CAMBIO = 'inset(44.0px 634.0px 684.0px 94.0px)';
+    let mandos, p, mando, encendido, v;
+    /** Un suceso de puntero en ese elemento, con su sitio. */
+    function suceso(tipo, el, { tactil = true, id = 1 } = {}) {
+      const ev = new dom.window.Event(tipo, { bubbles: true });
+      Object.assign(ev, { pointerId: id, pointerType: tactil ? 'touch' : 'mouse', isPrimary: true, clientX: 220, clientY: 120 });
+      el.dispatchEvent(ev);
+      return ev;
+    }
+    before(async () => { mandos = await import('../../src/assets/js/utils/mandosAlTacto.js'); });
+    beforeEach(() => {
+      hibrida.destruir();
+      montar({ trozo: async () => {} });
+      p = document.getElementById('panel-3');
+      for (const k of ['offsetWidth', 'offsetHeight']) Object.defineProperty(p, k, { value: 760, configurable: true });
+      medir(p, 0, 0, 1520);
+      mando = p.querySelector('.mando');
+      medir(mando, 200, 100, 40);
+      encendido = false;
+      mandos.registrarMando(mando, { encendido: () => encendido, encender: () => { encendido = true; }, apagar: () => { encendido = false; } });
+      mandos.ponerArbitro(() => true);
+      inner.id = 'viewportInner';
+      hibrida.pintada(lejos);
+    });
+    afterEach(() => { delete document.elementFromPoint; mandos.ponerArbitro(() => false); });
+    const ampliar = async () => { await quieta(); v = await recienAmpliado(); };
+    const soloElTrozo = (cual) => assert.deepEqual(
+      [recorte(), vivos(), hibrida.estado().alToque, hibrida.estado().porPintar, piezasEnHtml(), conTelon()],
+      [cual, ['panel-3'], ['panel-3'], ['panel-3'], false, false]);
+
+    it('lo que cambia en un panel preparado: vivo solo su rectángulo, sin pintar de golpe el resto; lo demás, luego, por bandas', async () => {
+      await ampliar();
+      const antes = marcas;
+      mando.setAttribute('data-valor', '9');
+      await espera(0);
+      soloElTrozo(DEL_CAMBIO);
+      // Sin dedo, su textura se pone al día (un trozo), y el panel vuelve a quedar preparado, entero
+      await hasta(() => !hibrida.estado().alToque.length, 'la textura del trozo');
+      assert.deepEqual([recorte(), vivos(), con('en-pausa'), marcas], ['', [], ['panel-3'], antes]);
+      assert.ok(gordo.some(q => /^poner panel-3/.test(q)) && !gordo.slice(-3).some(q => q === 'foto panel-3'), 'con un trozo, no con una foto entera');
+      await hasta(conTelon, 'el telón');
+      await quieta();
+      assert.deepEqual([vivos(), recorte(), piezasEnHtml()], [['panel-3'], '', true]);
+    });
+
+    it('el mando que se agarra (con el ratón, o con el dedo si ya está encendido) va vivo antes de moverse; el que no, es de la vista', async () => {
+      await ampliar();
+      suceso('pointerdown', mando);
+      assert.deepEqual([recorte(), vivos()], ['', []], 'apagado, el dedo es de la vista');
+      suceso('pointerup', mando);
+      encendido = true;
+      suceso('pointerdown', mando);
+      soloElTrozo(DEL_MANDO);
+      // Mientras se gira, sigue en su trozo: ni se remata ni salen las bandas
+      mando.setAttribute('data-valor', '4');
+      await espera(mod.NITIDO_MS + 100);
+      soloElTrozo(DEL_MANDO);
+      suceso('pointerup', mando);
+      encendido = false;
+      await quieta();
+      assert.deepEqual([vivos(), recorte()], [['panel-3'], '']);
+      // Con el ratón, al primer clic
+      hibrida.pintada({ ...v, s: v.s * 1.01 });
+      await hasta(() => con('en-pausa').includes('panel-3'), 'preparado otra vez');
+      suceso('pointerdown', mando, { tactil: false });
+      soloElTrozo(DEL_MANDO);
+      suceso('pointerup', mando, { tactil: false });
+      await quieta();
+    });
+
+    it('el mando que un toque enciende se pinta ya, en su trozo, y lo nítido espera a que se apague', async () => {
+      await ampliar();
+      const abajo = suceso('pointerdown', mando);
+      assert.equal(mandos.repartirDedo(abajo), true);
+      const arriba = suceso('pointerup', mando);
+      assert.equal(mandos.levantarDedo(arriba), true);
+      assert.equal(encendido, true);
+      soloElTrozo(DEL_MANDO);
+      await espera(mod.NITIDO_MS + mod.MANDO_MS + 100);
+      assert.deepEqual([conTelon(), piezasEnHtml(), hibrida.estado().porPintar], [false, false, ['panel-3']], 'encendido, sin telón: taparía el mando');
+      encendido = false;
+      await hasta(conTelon, 'el telón');
+      assert.deepEqual([recorte(), hibrida.estado().alToque], ['', []], 'bajo el telón ya no hace falta el trozo');
+      await quieta();
+      assert.deepEqual([vivos(), recorte()], [['panel-3'], '']);
+    });
+
+    it('con el telón puesto, lo que cambia lo quita y se ve en su trozo; las bandas vuelven a empezar luego', async () => {
+      await ampliar();
+      pintor.ocupada = true;
+      await hasta(conTelon, 'el telón');
+      mando.setAttribute('data-valor', '8');
+      await espera(0);
+      assert.deepEqual(recortados(), []);
+      soloElTrozo(DEL_CAMBIO);
+      pintor.ocupada = false;
+      await quieta();
+      assert.deepEqual([vivos(), recorte(), conTelon()], [['panel-3'], '', false]);
+    });
+
+    it('si no se sabe dónde está lo que ha cambiado, todo de una vez: nunca lo de antes', async () => {
+      await ampliar();
+      medir(mando, 0, 0, 0);
+      mando.setAttribute('data-valor', '9');
+      await espera(0);
+      assert.deepEqual([recorte(), vivos(), piezasEnHtml(), hibrida.estado().alToque], ['', ['panel-3'], true, []]);
+    });
+
+    it('un dedo que cae con la vista ya quieta, antes de darla por parada: su panel se prepara ahí mismo y el toque enciende el mando', async () => {
+      await quieta();
+      estadoMueble.setAplanado(1);
+      v = cercaDe('panel-3');
+      await mover(v);
+      document.elementFromPoint = () => mando;
+      // Recién movida, no: sería del gesto
+      let abajo = suceso('pointerdown', p);
+      assert.equal(mandos.loTocado(abajo), p);
+      assert.ok(con('en-lienzo').includes('panel-3'));
+      suceso('pointerup', p);
+      await espera(mod.QUIETA_MS + 10);
+      assert.deepEqual([hibrida.estado().moviendo, con('en-lienzo').includes('panel-3')], [true, true], 'aún no se ha dado por parada');
+      abajo = suceso('pointerdown', p);
+      assert.equal(mandos.loTocado(abajo), mando, 'lo que hay bajo el dedo, no el panel');
+      assert.deepEqual([con('en-lienzo').includes('panel-3'), con('en-pausa')], [false, ['panel-3']], 'preparado: oye, y no se pinta');
+      assert.equal(mandos.repartirDedo(abajo), true);
+      const arriba = suceso('pointerup', p);
+      assert.equal(mandos.levantarDedo(arriba), true);
+      assert.equal(encendido, true, 'el toque no se pierde');
+      assert.deepEqual([recorte(), vivos()], [DEL_MANDO, ['panel-3']]);
+      await hasta(() => !hibrida.estado().moviendo, 'parada');
+      assert.deepEqual([recorte(), vivos(), piezasEnHtml()], [DEL_MANDO, ['panel-3'], false], 'al parar sigue en su trozo');
+      encendido = false;
+      await quieta();
+      assert.deepEqual([vivos(), recorte()], [['panel-3'], '']);
+    });
+
+    it('si el dedo que cayó era de un gesto y la vista sigue, lo preparado vuelve al lienzo', async () => {
+      await quieta();
+      estadoMueble.setAplanado(1);
+      v = cercaDe('panel-3');
+      await mover(v);
+      await espera(mod.QUIETA_MS + 10);
+      document.elementFromPoint = () => mando;
+      suceso('pointerdown', p);
+      assert.deepEqual(con('en-pausa'), ['panel-3']);
+      hibrida.pintada({ ...v, x: v.x + 12 });
+      assert.deepEqual([con('en-pausa'), con('en-lienzo').includes('panel-3'), vivos()], [[], true, []]);
+      suceso('pointerup', p);
+      await quieta();
+    });
+
+    it('fuera del trozo el panel no recibe los toques: se mira qué hay debajo, y con la textura al día el trozo se quita', async () => {
+      await ampliar();
+      encendido = true;
+      suceso('pointerdown', mando);
+      suceso('pointerup', mando);
+      soloElTrozo(DEL_MANDO);
+      const otro = p.appendChild(document.createElement('button'));
+      await espera(0);
+      medir(otro, 900, 900, 40);
+      p.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1520, bottom: 1520, width: 1520, height: 1520 });
+      document.elementFromPoint = () => otro;
+      // El toque cae fuera del recorte: el suceso llega a la vista, no al panel
+      const abajo = suceso('pointerdown', inner);
+      assert.equal(mandos.loTocado(abajo), otro);
+      suceso('pointerup', inner);
+      encendido = false;
+      await quieta();
+      assert.deepEqual([vivos(), recorte()], [['panel-3'], '']);
+    });
   });
 
   it('un panel que se saca a su ventana a medio descubrir no se lleva el recorte', async () => {

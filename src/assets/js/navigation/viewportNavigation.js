@@ -15,7 +15,7 @@ import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
 import { ID_TECLADO, esDeTeclaViva } from '../ui/tecladoEnMueble.js';
-import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe } from '../utils/mandosAlTacto.js';
+import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe, tocadoPor } from '../utils/mandosAlTacto.js';
 import { bloquearVista, getBloqueoVista, vistaQuieta } from './bloqueoVista.js';
 
 /**
@@ -1650,9 +1650,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
       panPointerId = ev.pointerId;
       lastX = ev.clientX;
       lastY = ev.clientY;
-      // Desde un mando, un pin o un botón puede ser un toque: se espera a ver
+      // Desde un mando, un pin o un botón puede ser un toque: se espera a ver. Lo que toca no
+      // siempre es el `target`: si su panel no oía, es lo que había debajo (utils/mandosAlTacto.js)
       panDesdeMando = false;
-      panEnEspera = esDedoDeLaVista(ev.pointerId) && !!(mandoDe(ev.target) || isInteractiveTarget(ev.target) || ev.target.closest('button'));
+      const tocado = tocadoPor(ev.pointerId) || ev.target;
+      panEnEspera = esDedoDeLaVista(ev.pointerId) && !!(mandoDe(tocado) || isInteractiveTarget(tocado) || tocado.closest('button'));
     }
   });
 

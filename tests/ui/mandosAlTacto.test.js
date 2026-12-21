@@ -266,6 +266,66 @@ describe('Al tacto manda la vista: el mando, encendido', () => {
   });
 });
 
+describe('Un panel que aún no oye (acaba de terminar un zoom): el toque es de lo que tiene debajo', () => {
+  // El panel está escondido con content-visibility y el suceso se queda en él: la vista híbrida
+  // dice qué hay debajo (ponerOido). Antes, ese toque se perdía (estudio.md del mueble)
+  let panel, perilla, encendidos;
+  beforeEach(async () => {
+    document.dispatchEvent(new CustomEvent('synth:dismissTooltips'));
+    inner.innerHTML = '<div class="panel" id="panel-3"></div>';
+    panel = inner.firstChild;
+    perilla = ponerPerilla(panel);
+    encendidos = [];
+    mandos.avisarAlEncender(el => encendidos.push(el));
+    if (!estado.isModoZoom()) estado.setModoTrabajo('zoom');
+    bloqueo.bloquearVista({ panLocked: false, zoomLocked: false });
+    document.dispatchEvent(new CustomEvent('synth:zoomReset'));
+    await espera(40);
+  });
+  const fin = () => { mandos.ponerOido(null); mandos.avisarAlEncender(null); };
+
+  it('el toque enciende el mando que hay bajo el dedo, y se avisa de cuál es', async () => {
+    try {
+      mandos.ponerOido(ev => (ev.target === panel ? perilla.el.firstChild : null));
+      await tocar(panel);
+      assert.ok(perilla.el.classList.contains('is-tooltip-active'));
+      assert.deepEqual(encendidos, [perilla.el]);
+      assert.equal(mandos.hayMandoEncendido(), true);
+    } finally { fin(); }
+  });
+
+  it('si al caer el dedo aún no se sabía qué había debajo, se mira otra vez al levantarlo', async () => {
+    try {
+      let oye = false;
+      mandos.ponerOido(ev => (oye && ev.target === panel ? perilla.el : null));
+      puntero('pointerdown', panel, 300, 200);
+      oye = true;
+      puntero('pointerup', panel, 300, 200, { dt: 60 });
+      assert.ok(perilla.el.classList.contains('is-tooltip-active'));
+      assert.deepEqual(encendidos, [perilla.el]);
+    } finally { fin(); }
+  });
+
+  it('sin nadie que diga qué hay debajo, el toque en el panel no enciende nada, como siempre', async () => {
+    await tocar(panel);
+    assert.ok(!perilla.el.classList.contains('is-tooltip-active'));
+    assert.equal(mandos.hayMandoEncendido(), false);
+    fin();
+  });
+
+  it('un dedo es del mando si este está encendido o si no manda la vista; el ratón, siempre', () => {
+    const ev = (tipo) => ({ pointerType: tipo });
+    assert.equal(mandos.esDelMando(ev('touch'), perilla.el), false);
+    assert.equal(mandos.esDelMando(ev('mouse'), perilla.el), true);
+    bloqueo.bloquearVista({ panLocked: true, zoomLocked: true });
+    assert.equal(mandos.esDelMando(ev('touch'), perilla.el), true);
+    bloqueo.bloquearVista({ panLocked: false, zoomLocked: false });
+    assert.equal(mandos.elementoDeMando(perilla.el.firstChild), perilla.el);
+    assert.equal(mandos.elementoDeMando(panel), null);
+    fin();
+  });
+});
+
 describe('Posar el dedo no repinta la vista', () => {
   // Cambiar el will-change de la capa la vuelve a pintar entera, y el arrastre que empezaba
   // en un mando salía tarde (ESTUDIO.md, «El arrastre que empieza en un mando»)

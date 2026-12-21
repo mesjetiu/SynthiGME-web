@@ -25,7 +25,17 @@
  * `en-lienzo` solo los recibe el panel, no sus mandos). Lo nítido llega NITIDO_MS después, y por
  * bandas (utils/bandasPanel.js): el lienzo se pone encima, de telón, y debajo se van descubriendo
  * unas pocas cada vez, sin mandar más hasta que la tarjeta acaba con las anteriores. Cuando están
- * todas las que se ven, se quita el telón. Un toque, o un cambio en el panel, lo enseña ya.
+ * todas las que se ven, se quita el telón.
+ *
+ * Lo que se toca no espera a eso (estudio.md del mueble, «El mando tocado justo después del zoom»).
+ * El mando que se enciende, o lo que cambie en un panel preparado, se enseña vivo en el acto, pero
+ * solo su rectángulo: una o dos teselas, y no el panel entero y las piezas de golpe (en un móvil,
+ * más de un segundo de tarjeta sin que se vea nada). Lo demás sigue por bandas, cuando se deja de
+ * tocar; con el telón puesto, las bandas se dejan para luego: taparía lo que se está moviendo.
+ *
+ * Y el dedo no espera a que la vista se dé por parada: en cuanto deja de cambiar, el panel en el
+ * que cae se prepara ahí mismo y se mira qué mando hay debajo (con `en-lienzo` el toque se queda
+ * en el panel). Antes ese toque se perdía.
  *
  * El panel que se queda vivo en un zoom, porque su mando se acaba de mover, no puede ir entero: lo
  * que hay pintado es del zoom de antes, y al alejar la tarjeta tendría que pintar el resto a ese
@@ -58,6 +68,7 @@ import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO, PANELES_PUPITRE } from '../u
 import { PANELES, FONDOS, SALA, MOSAICOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
 import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo } from '../utils/relievePanel7.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
+import { avisarAlEncender, elementoDeMando, esDelMando, hayMandoEncendido, ponerOido } from '../utils/mandosAlTacto.js';
 import { crearPintorMueble } from './pintorMueble.js';
 import { getCabecerasFijas, franjasEnTextura } from './cabecerasMatriz.js';
 import { crearInstantaneas, INTERVALO_MIN_MS, REINTENTOS } from './instantaneasPaneles.js';
@@ -73,9 +84,17 @@ export const REPOSO_MS = 220;
 export const NITIDO_MS = 700;
 /**
  * La ventana del doble toque (DOUBLE_TAP_DELAY de setupPanelDoubleTapZoom, en viewportNavigation.js):
- * un toque que puede ser el primero de un doble toque no remata lo nítido hasta que pasa.
+ * tras un toque que puede ser el primero de un doble toque no se manda nada a la tarjeta hasta que pasa.
  */
 export const DOBLE_TOQUE_MS = 300;
+/** Sin que la vista cambie, cuánto hace falta para que un dedo que cae sea ya para lo que tiene debajo. */
+export const QUIETA_MS = 40;
+/** Con un mando encendido lo nítido espera: cada cuánto se mira si sigue encendido. */
+export const MANDO_MS = 250;
+/** Lo que se enseña de más alrededor de un mando que se toca (px del panel): su sombra. */
+export const MARGEN_MANDO_PX = 10;
+/** Cuántas veces espera lo nítido a que el trozo tocado tenga su textura al día (cada TROZO_MS × 2). */
+const ESPERAS_TROZO = 8;
 /** Lo que tarda la tarjeta con unas bandas (ms): por debajo, la vez siguiente van más; por encima, menos. */
 export const TANDA_HOLGADA_MS = 70;
 export const TANDA_LARGA_MS = 110;
@@ -195,6 +214,7 @@ export function iniciarVistaHibrida({
   let fondosAcabados = false;          // también si alguno ha fallado
   let capasAcabadas = false;
   let ultimaInteraccion = -Infinity;
+  let ultimoCambio = -Infinity;        // cuándo cambió la vista por última vez
   const vivos = new Set();             // paneles que se están pintando en HTML
   const enPausa = new Set();           // escondidos mientras se desplaza, con lo pintado guardado
   let escalaEnPausa = '';              // para qué escala (y aplanado) vale eso
@@ -202,11 +222,13 @@ export function iniciarVistaHibrida({
   let nitido = 0;                      // el reloj de lo nítido
   let destapar = null;                 // lo que hará; null si no hay nada esperando
   let rematar = null;                  // enseñarlo todo ya, sin bandas
-  let rematarTras = 0;                 // el reloj de rematar tras un toque (DOBLE_TOQUE_MS)
   let ultimoToque = -Infinity;         // cuándo se levantó el último dedo
   let telon = false;
   const porBandas = new Set();         // los que aún tienen alguna banda sin descubrir
   const soloTrozo = new Set();         // los que en este zoom van vivos, pero solo lo que ha cambiado
+  /** Los preparados que enseñan vivo solo un trozo: el mando que se toca (`el`) y lo que haya cambiado. */
+  const alToque = new Map();
+  const oidos = new Set();             // los preparados antes de parar, porque les cayó un dedo
   const porSubir = new Map();          // instantáneas hechas que esperan al reposo para ir a la tarjeta
   const punteros = new Set();
   const enEspera = [];                 // lo que está a medias (una instantánea, enseñar lo vivo), parado hasta el reposo
@@ -286,6 +308,8 @@ export function iniciarVistaHibrida({
         mirar();
       }
       loDeAntes = null;
+      // El trozo que se tocaba ya lo enseña la textura: el panel vuelve a oír entero
+      if (alToque.has(id) && !punteros.size && alDia(id)) esconderTrozo(id);
       // Si estaba vivo solo por tener la textura vieja, vuelve al lienzo
       if (!enseñando && vivos.has(id) && !tocanVivos().includes(id)) colocar();
     }
@@ -303,7 +327,8 @@ export function iniciarVistaHibrida({
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
     alCambiar: (id, leve) => {
       if (leve) return;
-      if (porPintar.has(id)) rematar?.();
+      // En un panel preparado: solo lo que ha cambiado, y ya. Si no se sabe qué es, todo de una vez
+      if (porPintar.has(id) && !enseñarTrozo(id)) rematar?.();
       // Otro mando del mismo panel (un patch, MIDI): también tiene que verse
       if (soloTrozo.has(id)) dejarSoloLoCambiado(id);
     },
@@ -395,7 +420,7 @@ export function iniciarVistaHibrida({
   /** Algo se ha movido solo en ese panel: otro fotograma, si lo que se ve de él es el lienzo. */
   function pintarLoVivo(id) {
     if (porPintarLoVivo || !vista || !activa() || !inst.enSitio(id) || !seVe(id)) return;
-    if (vivos.has(id) && !soloTrozo.has(id) && !telon) return;
+    if (vivos.has(id) && !soloTrozo.has(id) && !alToque.has(id) && !telon) return;
     porPintarLoVivo = true;
     const siFalta = () => { if (porPintarLoVivo) pintar(); };
     // En marcha ya pinta la navegación: solo si en este fotograma no lo ha hecho
@@ -446,6 +471,7 @@ export function iniciarVistaHibrida({
   /** En su sitio y sin pintar: no se ve, pero sus mandos reciben el toque. */
   function preparar(id) {
     const p = panel(id);
+    if (alToque.delete(id)) dejarSoloTrozo(p, null);
     vivos.delete(id);
     enPausa.add(id);
     porPintar.add(id);
@@ -460,8 +486,142 @@ export function iniciarVistaHibrida({
     dejarSoloTrozo(panel(id), trozo);
   }
   function enseñarEntero(id) {
-    if (soloTrozo.delete(id)) dejarSoloTrozo(panel(id), null);
+    const recortado = [soloTrozo.delete(id), alToque.delete(id)].some(Boolean);
+    if (recortado || panel(id)?.style?.clipPath) dejarSoloTrozo(panel(id), null);
   }
+
+  /** El rectángulo de algo de un panel, en px del panel (como los de inst.trozoCambiado). */
+  function cajaEnPanel(id, el, margen = 0) {
+    const de = panel(id).getBoundingClientRect();
+    const k = panel(id).offsetWidth / de.width;
+    const c = el.getBoundingClientRect();
+    if (!(k > 0 && Number.isFinite(k)) || !(c.width || c.height)) return null;
+    return { x: (c.left - de.left) * k - margen, y: (c.top - de.top) * k - margen, ancho: c.width * k + 2 * margen, alto: c.height * k + 2 * margen };
+  }
+  const elQueCubre = (a, b) => {
+    const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+    return { x, y, ancho: Math.max(a.x + a.ancho, b.x + b.ancho) - x, alto: Math.max(a.y + a.alto, b.y + b.alto) - y };
+  };
+
+  /**
+   * Un panel preparado enseña vivo, ya, solo un rectángulo: el del mando que se toca (`el`) y lo que
+   * haya cambiado desde su textura. Lo demás lo sigue enseñando el lienzo, y llega luego, por bandas.
+   * Fuera del rectángulo el panel no recibe los toques: de eso se ocupa `oir`.
+   * @returns {boolean} false si no se puede (no está preparado, o no se sabe qué ha cambiado)
+   */
+  function enseñarTrozo(id, el = alToque.get(id)?.el || null) {
+    if (!pintor.tiene(id) || !isMueblePlano() || !inst.enSitio(id)) return false;
+    // Bajo el telón no se vería, tenga o no descubiertas ya sus bandas: para luego
+    const conTelon = telon && porPintar.has(id) && !alToque.has(id);
+    if (conTelon) dejarLasBandas();
+    const puesto = ponerTrozo(id, el);
+    if (conTelon) colocar();
+    return puesto;
+  }
+  function ponerTrozo(id, el) {
+    if (!porPintar.has(id) || !(enPausa.has(id) || alToque.has(id))) return false;
+    const cambio = inst.trozoCambiado(id);
+    // Algo ha cambiado y no se sabe dónde
+    if (!cambio && inst.estado.get(id).cambiado.size) return false;
+    const cajas = [el && cajaEnPanel(id, el, MARGEN_MANDO_PX), cambio].filter(Boolean);
+    if (!cajas.length) return false;
+    const p = panel(id);
+    const trozo = cajas.reduce(elQueCubre);
+    const firma = [trozo.x, trozo.y, trozo.ancho, trozo.alto].map(v => v.toFixed(1)).join();
+    if (alToque.get(id)?.firma !== firma) dejarSoloTrozo(p, trozo);
+    alToque.set(id, { el, firma });
+    vivos.add(id);
+    if (enPausa.delete(id)) p.classList.remove('en-pausa');
+    return true;
+  }
+
+  /** El trozo que se tocaba ya no hace falta vivo: el panel, preparado como estaba. */
+  function esconderTrozo(id) {
+    if (!alToque.has(id)) return;
+    preparar(id);
+  }
+
+  /** Las bandas a medias, para luego: los paneles, preparados otra vez, y el telón, fuera. */
+  function dejarLasBandas() {
+    for (const id of [...porPintar]) { descubrir(id); preparar(id); }
+  }
+  function volverAPreparar() {
+    if (!telon) return;
+    dejarLasBandas();
+    colocar();
+  }
+
+  /**
+   * La vista se mueve: lo que se enseñaba o se había preparado por un toque, fuera.
+   * @returns {string[]} los que tienen la textura vieja: siguen vivos, y hay que dejarlos en lo cambiado
+   */
+  function soltarLoTocado() {
+    const viejos = [];
+    for (const id of [...alToque.keys()]) {
+      if (alDia(id)) esconderTrozo(id);
+      else { alToque.delete(id); viejos.push(id); }
+    }
+    return viejos;
+  }
+
+  /** ¿Se podría manejar lo que hay a la vista, si estuviera parada? */
+  const manejable = () => isMueblePlano() && !isAplanadoEnTransicion() && !!vista && vista.s * geometriaVista().g.panel >= VIVO_MIN_PX;
+
+  const oidas = new WeakMap();
+  /**
+   * Lo que hay de verdad bajo un dedo que ha caído donde no se oye (utils/mandosAlTacto.js):
+   * - en un panel escondido con `en-lienzo`, con la vista ya quieta aunque no se haya dado por parada:
+   *   se prepara ahí mismo;
+   * - en un panel a medio descubrir por bandas: las bandas, para luego;
+   * - en un panel que enseña solo un trozo, fuera de él: si su textura está al día, se esconde el trozo.
+   * @returns {Element|null} null si lo que dice el suceso vale
+   */
+  function oir(ev) {
+    if (oidas.has(ev)) return oidas.get(ev);
+    const debajo = mirarDebajo(ev);
+    oidas.set(ev, debajo);
+    return debajo;
+  }
+  function mirarDebajo(ev) {
+    const el = ev.target;
+    if (!activa() || !vista || typeof el?.closest !== 'function') return null;
+    const punto = () => doc.elementFromPoint?.(ev.clientX, ev.clientY) || null;
+    if (el.classList.contains('panel') && PANELES.includes(el.id)) {
+      const id = el.id;
+      if (el.classList.contains('en-lienzo')) {
+        if (!manejable() || ahora() - ultimoCambio < QUIETA_MS || !pintor.tiene(id) || !inst.enSitio(id) || !fondosListos) return null;
+        preparar(id);
+        if (moviendo) oidos.add(id);
+      } else if (telon && porBandas.has(id)) volverAPreparar();
+      // Y si ya oye (el dedo cayó antes, y al levantarse el suceso sigue siendo del panel), lo de debajo
+      const debajo = punto();
+      return debajo && el.contains(debajo) ? debajo : null;
+    }
+    if (!alToque.size || el.closest('.panel')) return null;
+    // Fuera de su trozo, un panel recortado no recibe nada: ni él
+    for (const id of alToque.keys()) {
+      const p = panel(id);
+      const c = p.getBoundingClientRect();
+      if (ev.clientX < c.left || ev.clientX > c.right || ev.clientY < c.top || ev.clientY > c.bottom) continue;
+      if (alDia(id)) { esconderTrozo(id); return punto(); }
+      // Su textura aún no enseña lo último: el trozo se queda, y se mira debajo sin el recorte
+      const recorte = p.style.clipPath;
+      p.style.clipPath = '';
+      const debajo = punto();
+      p.style.clipPath = recorte;
+      if (debajo && p.contains(debajo) && debajo !== p) enseñarTrozo(id, debajo);
+      return debajo && p.contains(debajo) ? debajo : null;
+    }
+    return null;
+  }
+  ponerOido(oir);
+  // El mando que se enciende con un toque: su trozo, ya pintado para cuando se agarre
+  avisarAlEncender((el) => {
+    const id = el?.closest?.('.panel')?.id;
+    // Con el telón, no: el halo y el cartelito van por encima y ya se ven, y quitar el telón con las
+    // bandas a medias cuesta un segundo de tarjeta en un móvil. Se quita si llega a agarrarlo
+    if (activa() && PANELES.includes(id) && !telon) enseñarTrozo(id, el);
+  });
   /** La escala cambia: lo vivo, en lo mínimo. */
   const aligerarLoVivo = () => { for (const id of vivos) if (!soloTrozo.has(id)) dejarSoloLoCambiado(id); };
 
@@ -480,7 +640,7 @@ export function iniciarVistaHibrida({
   /** Un panel que se ha ido a su ventana no puede llevarse el recorte. */
   const descubrirLosDeFuera = () => {
     for (const id of [...porBandas]) if (!inst.enSitio(id)) descubrir(id);
-    for (const id of [...soloTrozo]) if (!inst.enSitio(id)) enseñarEntero(id);
+    for (const id of [...soloTrozo, ...alToque.keys()]) if (!inst.enSitio(id)) enseñarEntero(id);
   };
 
   /** Esconde un panel vivo sin tirar lo que la tarjeta tiene pintado de él. */
@@ -544,8 +704,8 @@ export function iniciarVistaHibrida({
     const vuelven = quieren.filter(id => enPausa.has(id) && !porPintar.has(id));
     for (const id of vuelven) { descubrir(id); poner(id, true); }
     const faltan = quieren.filter(id => !vivos.has(id) || porPintar.has(id) || panel(id)?.classList.contains('en-lienzo'));
-    // Solo puede esperar lo que el lienzo ya enseña bien
-    const esperan = cerca && fondosListos && !vuelven.length ? faltan.filter(alDia) : [];
+    // Solo puede esperar lo que el lienzo ya enseña bien, o lo que no enseña bien va vivo en su trozo
+    const esperan = cerca && fondosListos && !vuelven.length ? faltan.filter(id => alDia(id) || alToque.has(id)) : [];
     const acabar = ({ fuera = [], ...mas } = {}) => {
       enseñando = false;
       olvidarLoNitido();
@@ -572,12 +732,26 @@ export function iniciarVistaHibrida({
     };
     const ensenar = (id) => { porPintar.delete(id); descubrir(id); poner(id, true); };
     if (esperan.length) rematar = () => { turno++; for (const id of faltan) ensenar(id); acabar(); };
-    deUnoEnUno(faltan, (id) => (esperan.includes(id) ? preparar(id) : ensenar(id)), () => {
+    const colocarUno = (id) => {
+      if (!esperan.includes(id)) ensenar(id);
+      // El que enseña el trozo que se está tocando se queda como está
+      else if (!alToque.has(id)) preparar(id);
+    };
+    deUnoEnUno(faltan, colocarUno, () => {
       if (!esperan.length) { acabar(); return; }
+      let esperas = 0;
       destapar = () => {
         if (mio !== turno || !destapar) return;
         if (punteros.size) { enEspera.push(destapar); return; }
         clearTimeout(nitido);
+        // Lo nítido, cuando se deja de tocar. Con un mando encendido, no: quien lo encendió va a
+        // usarlo, y bajo el telón ni lo vería girar ni, si su banda aún no ha salido, lo oiría el mando
+        const falta = Math.max(ultimaInteraccion + NITIDO_MS - ahora(), hayMandoEncendido() ? MANDO_MS : 0);
+        if (falta > 0) { nitido = setTimeout(() => destapar?.(), falta); return; }
+        // El trozo que se tocaba, con su textura al día, ya no hace falta vivo; si aún no lo está,
+        // su parche está al caer
+        for (const id of [...alToque.keys()]) if (alDia(id)) esconderTrozo(id);
+        if (alToque.size && esperas++ < ESPERAS_TROZO) { nitido = setTimeout(() => destapar?.(), TROZO_MS * 2); return; }
         destapar = null;
         // Uno vivo porque su textura es vieja: el telón lo taparía con lo de antes
         if (vivos.size) deUnoEnUno(esperan, ensenar, acabar);
@@ -656,7 +830,6 @@ export function iniciarVistaHibrida({
 
   function olvidarLoNitido() {
     clearTimeout(nitido);
-    clearTimeout(rematarTras);
     destapar = null;
     rematar = null;
     if (!telon) return;
@@ -674,6 +847,8 @@ export function iniciarVistaHibrida({
     enseñando = false;
     turno++;
     olvidarLoNitido();
+    const viejos = soltarLoTocado();
+    oidos.clear();
     // Lo vivo, fuera: se queda solo lo que no tiene su textura al día
     for (const id of PANELES) {
       if (!inst.enSitio(id)) continue;
@@ -684,6 +859,8 @@ export function iniciarVistaHibrida({
     escalaEnPausa = escalaDe(vista);
     if (!soloDesplaza) aligerarLoVivo();
     else aligerarLasMatrices();
+    // Del que se tocaba solo hay pintado su trozo: entero no puede ir, ni al desplazar
+    for (const id of viejos) if (vivos.has(id) && !soloTrozo.has(id)) dejarSoloLoCambiado(id);
     if (fondosListos) ponerPiezas(false);
     avisar('empezar');
   }
@@ -699,6 +876,7 @@ export function iniciarVistaHibrida({
   function parar() {
     if (!moviendo) return;
     moviendo = false;
+    oidos.clear();
     for (const id of [...soloTrozo]) enseñarEntero(id);
     avisar('parar');
     reanudarLoParado();
@@ -718,7 +896,8 @@ export function iniciarVistaHibrida({
     olvidarLoNitido();
     porPintar.clear();
     for (const id of [...porBandas]) descubrir(id);
-    for (const id of [...soloTrozo]) enseñarEntero(id);
+    for (const id of [...soloTrozo, ...alToque.keys()]) enseñarEntero(id);
+    oidos.clear();
     reanudarLoParado();
     porSubir.clear();
     for (const id of PANELES) if (inst.enSitio(id)) panel(id)?.classList.remove('en-lienzo');
@@ -731,20 +910,24 @@ export function iniciarVistaHibrida({
   }
 
   // ── Dedos y ratón: con alguno puesto no se da la vista por parada ──
-  const abajo = (ev) => { punteros.add(ev.pointerId); ultimaInteraccion = ahora(); clearTimeout(rematarTras); };
+  const abajo = (ev) => {
+    punteros.add(ev.pointerId);
+    ultimaInteraccion = ahora();
+    if (!activa()) return;
+    // El mando que se agarra (con el ratón, o con el dedo si ya está encendido): su trozo, vivo ya
+    const el = elementoDeMando(oir(ev) || ev.target);
+    const id = el?.closest('.panel')?.id;
+    if (el && PANELES.includes(id) && esDelMando(ev, el)) enseñarTrozo(id, el);
+  };
   const arriba = (ev) => {
     ultimaInteraccion = ahora();
     if (!punteros.delete(ev.pointerId) || punteros.size) return;
     ultimoToque = ahora();
     if (moviendo) { esperarReposo(); return; }
-    // Un toque: va a usar un mando, y lo que se le encienda tiene que verse. Pero puede ser el
-    // primero de un doble toque, que aleja: rematar entonces es pintar de golpe, a la escala de
-    // cerca, los paneles y las piezas del mueble (en su móvil, 50 a 150 teselas, medio segundo de
-    // tarjeta), y la vuelta arranca atascada detrás (estudio.md del mueble, «El atasco de la
-    // vuelta»). Se remata pasada la ventana del doble toque, si no ha vuelto un dedo; un gesto lo
-    // quita (olvidarLoNitido)
-    clearTimeout(rematarTras);
-    if (rematar) rematarTras = setTimeout(() => { if (!punteros.size && !moviendo) rematar?.(); }, DOBLE_TOQUE_MS);
+    // Un toque no remata nada: puede ser el primero de un doble toque, que aleja, y pintar de golpe
+    // los paneles y las piezas del mueble (en un móvil, 50 a 150 teselas, medio segundo de tarjeta o
+    // más) dejaba la vuelta atascada detrás (estudio.md del mueble, «El atasco de la vuelta»). Lo
+    // que el toque encienda o cambie se enseña por su cuenta, en su trozo (enseñarTrozo)
     reanudarLoParado();
     inst.continuar();
   };
@@ -822,7 +1005,14 @@ export function iniciarVistaHibrida({
       const firma = `${v.s} ${v.x} ${v.y} ${v.w} ${v.h} ${getAplanado()}`;
       if (firma !== pintadaAntes) {
         pintadaAntes = firma;
-        ultimaInteraccion = ahora();
+        ultimaInteraccion = ultimoCambio = ahora();
+        // Ya en marcha (un dedo cayó con la vista quieta, antes de darla por parada): lo que ese dedo
+        // preparó, fuera
+        if (moviendo && (alToque.size || oidos.size)) {
+          for (const id of soltarLoTocado()) dejarSoloLoCambiado(id);
+          for (const id of oidos) if (enPausa.has(id) && porPintar.has(id)) poner(id, false);
+          oidos.clear();
+        }
         empezar(!!antes && antes.s === v.s && getAplanado() === aplanadoAntes);
         // Ha entrado otro dedo y cambia la escala: lo guardado ya no vale
         if (escalaDe(v) !== escalaEnPausa) {
@@ -894,11 +1084,11 @@ export function iniciarVistaHibrida({
       while (!pasada()) await new Promise(r => setTimeout(r, 10));
     },
     /** Con la vista en marcha, los paneles que van vivos y enteros (para el contador). */
-    vivosEnMarcha: () => (moviendo ? [...vivos].filter(id => !soloTrozo.has(id)) : []),
+    vivosEnMarcha: () => (moviendo ? [...vivos].filter(id => !soloTrozo.has(id) && !alToque.has(id)) : []),
     /** Para el contador y las pruebas. */
     estado: () => ({
       activa: activa(), moviendo, enseñando, fondosListos,
-      vivos: [...vivos], enPausa: [...enPausa], porPintar: [...porPintar], telon, texturas: PANELES.filter(id => pintor.tiene(id)).length,
+      vivos: [...vivos], enPausa: [...enPausa], porPintar: [...porPintar], alToque: [...alToque.keys()], telon, texturas: PANELES.filter(id => pintor.tiene(id)).length,
       alDia: PANELES.filter(alDia).length, punteros: punteros.size,
       haciendose: PANELES.filter(id => inst.estado.get(id).haciendose || porSubir.has(id))
     }),
@@ -907,6 +1097,8 @@ export function iniciarVistaHibrida({
       soltar();
       inst.destruir();
       capas?.destruir();
+      ponerOido(null);
+      avisarAlEncender(null);
       ventana.removeEventListener('pointerdown', abajo, true);
       ventana.removeEventListener('pointerup', arriba, true);
       ventana.removeEventListener('pointercancel', arriba, true);

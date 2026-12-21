@@ -21,6 +21,10 @@
  *
  * El orden importa: la navegación reparte el dedo en la fase de captura de
  * #viewportOuter, antes de que el pointerdown llegue al mando.
+ *
+ * Un panel puede no oír (ui/vistaHibrida.js: recién acabado un zoom, o mientras se pinta por bandas):
+ * el toque se queda en el panel y no llega a sus mandos. Quien lo sabe dice qué hay de verdad bajo
+ * el dedo (ponerOido), y con eso se reparte: el toque que elige un mando no se pierde.
  */
 
 /** Cuánto sigue encendido un mando sin usarlo: lo mismo que un pin. */
@@ -39,21 +43,58 @@ const mandos = new WeakMap();
 const deLaVista = new Map();
 let arbitro = () => false;
 let ultimoEncendido = null;
+/** Qué hay de verdad bajo un dedo que ha caído donde no se oye; null si es lo que dice el suceso. */
+let oido = () => null;
+/** A quién se avisa cuando un toque enciende un mando, con su elemento. */
+let alEncender = () => {};
 
 /** La navegación dice cuándo manda la vista (modo zoom, un dedo desplaza, sin bloquear). */
 export function ponerArbitro(mandaAhora) {
   arbitro = mandaAhora;
 }
 
+/**
+ * La vista híbrida dice qué hay bajo un dedo cuando su panel no oye.
+ * @param {(ev: PointerEvent) => Element|null} f
+ */
+export function ponerOido(f) {
+  oido = f || (() => null);
+}
+
+/** Avisa cada vez que un toque enciende un mando: quien lo pinta puede ir preparándolo. */
+export function avisarAlEncender(f) {
+  alEncender = f || (() => {});
+}
+
+/** Lo que toca ese dedo: lo que dice el suceso, o lo que hay debajo si su panel no oía. */
+export const loTocado = (ev) => oido(ev) || ev.target;
+
 export function registrarMando(el, mando) {
   mandos.set(el, mando);
 }
 
-/** El mando en el que cae un punto, o null. */
-export function mandoDe(el) {
-  for (let e = el; e; e = e.parentElement) if (mandos.has(e)) return mandos.get(e);
+/** El elemento del mando en el que cae un punto (la perilla, el deslizador, el joystick), o null. */
+export function elementoDeMando(el) {
+  for (let e = el; e; e = e.parentElement) if (mandos.has(e)) return e;
   return null;
 }
+
+/** El mando en el que cae un punto, o null. */
+export function mandoDe(el) {
+  const e = elementoDeMando(el);
+  return e ? mandos.get(e) : null;
+}
+
+/** ¿Hay un mando encendido con el dedo? Quien lo encendió va a usarlo. */
+export const hayMandoEncendido = () => !!ultimoEncendido?.encendido();
+
+/**
+ * ¿Se queda el mando con ese puntero? El ratón y el lápiz, siempre; un dedo, si no manda la vista
+ * (bloqueada, o fuera de la vista general) o si el mando ya está encendido.
+ * @param {PointerEvent} ev
+ * @param {Element} el el elemento del mando (elementoDeMando)
+ */
+export const esDelMando = (ev, el) => ev.pointerType !== 'touch' || !mandaLaVista(el) || !!mandos.get(el)?.encendido();
 
 /** ¿Manda la vista al tacto sobre este elemento? Fuera de #viewportInner (una ventana flotante), nunca. */
 export function mandaLaVista(el) {
@@ -67,6 +108,9 @@ export function esperaDeApagado(el, deSiempre) {
 
 /** ¿Es de la vista este dedo? Vale hasta que se apoya otro: también en su pointerup. */
 export const esDedoDeLaVista = (pointerId) => deLaVista.has(pointerId);
+
+/** Lo que tocó al apoyarse un dedo de la vista (no siempre es el `target`: su panel podía no oír). */
+export const tocadoPor = (pointerId) => deLaVista.get(pointerId)?.tocado || null;
 
 /**
  * Se apoya un dedo en cualquier sitio de la página: lo que se supiera de él, o de los
@@ -85,9 +129,10 @@ export function olvidarDedo(ev) {
  */
 export function repartirDedo(ev) {
   if (!mandaLaVista(ev.target)) return false;
+  const tocado = loTocado(ev);
   // Las notas pegadas en un panel se mueven y se escriben como siempre
-  if (ev.target.closest('.panel-note')) return false;
-  const mando = mandoDe(ev.target);
+  if (tocado.closest('.panel-note')) return false;
+  const mando = mandoDe(tocado);
   if (ultimoEncendido && ultimoEncendido !== mando) {
     ultimoEncendido.apagar();
     ultimoEncendido = null;
@@ -95,7 +140,7 @@ export function repartirDedo(ev) {
   if (mando?.encendido()) return false;
   // Con dos dedos es un gesto: ninguno de los dos es un toque
   if (!ev.isPrimary) for (const d of deLaVista.values()) d.quieto = false;
-  deLaVista.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, mando, quieto: ev.isPrimary });
+  deLaVista.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, mando, tocado, quieto: ev.isPrimary });
   return true;
 }
 
@@ -119,10 +164,15 @@ export function dejaDeSerToque(ev) {
 /** El dedo se levanta: si fue un toque en un mando, lo enciende. */
 export function levantarDedo(ev) {
   const d = deLaVista.get(ev.pointerId);
-  if (!d?.quieto || !d.mando) return false;
+  if (!d?.quieto) return false;
+  // El dedo cayó con el zoom acabando y su panel aún no oía: ahora puede que sí
+  const tocado = d.mando ? d.tocado : loTocado(ev);
+  const mando = d.mando || mandoDe(tocado);
+  if (!mando) return false;
   d.quieto = false;
   if (ev.timeStamp - d.t >= TOQUE_MS) return false;
-  d.mando.encender();
-  ultimoEncendido = d.mando;
+  mando.encender();
+  ultimoEncendido = mando;
+  alEncender(elementoDeMando(tocado));
   return true;
 }

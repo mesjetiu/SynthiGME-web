@@ -1198,7 +1198,7 @@ Opcional y solo si lo pide, el armazón entero de foto.
   releases.
 - Se trabaja en un worktree propio desde `origin/main`.
 
-### El atasco de la vuelta con doble toque (20-dic-2026; cazado el 21, arreglo puesto, falta medirlo)
+### El atasco de la vuelta con doble toque (20-dic-2026; cazado el 21; el primer arreglo no basta)
 
 En el móvil de Carlos, la vuelta a la vista de abrir (×1,8 → ×0,6) se atascaba a veces unos 430 ms «sin script». En lo
 publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba un mando, la vuelta iba suave.
@@ -1260,6 +1260,18 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
   zoom lo que tenía pintado no valía de todos modos. Desplazarse de cerca sigue igual, solo con opacidad. La caja
   del teclado se queda (recibe los toques); sus hijos, no. Test: «las piezas salen del pintado tras un zoom o de
   lejos» en tests/ui/vistaHibrida.test.js.
-- **Falta:** medir el arreglo en su móvil con `teselas_vuelta.mjs` (se cortó la medida porque Carlos necesitaba
-  el móvil) y que lo pruebe él con sus dedos en pestaña nueva. Mirar también que al acercarse no salga el coste
-  en otro sitio: las piezas se pintan al enseñarse de cerca, la última tanda del telón.
+- **Medido el arreglo: no basta (21-dic-2026, 07:50).** Carlos, con sus dedos (versión 0.10.0-20261221.071426):
+  «creo que lo ha hecho una sola vez», y las 5 vueltas que guarda el contador, a 60 fps. Por adb, pestaña nueva,
+  paneles 2, 1, 3: las vueltas siguen creando 73, 65 y 89 teselas (1152×256 y 2304×256; 453, 140 y 482 ms de
+  pintar), y ahora el atasco sale también con toques sintéticos: peor fotograma 515 y 415 ms. O sea, **las
+  teselas no son (solo) las piezas escondidas**, o `piezas-fuera` no llega a tiempo. La hipótesis de arriba
+  queda sin confirmar; el cambio se queda en la rama de momento (no estorba, el test lo fija), pero hay que
+  decidir si se quita.
+- **Lo siguiente:** saber de qué capa son las teselas. La traza actual no lo dice (los sucesos de pintar no
+  llevan la capa). Caminos: grabar con la categoría `disabled-by-default-cc.debug` (y `cc.debug.display_items`),
+  cuyos `RasterTask`/`TileManager` llevan el id de capa, y cruzarlo con `LayerTree` (capas_movil.mjs) en el
+  mismo momento; o en la vuelta, con `LayerTree.enable`, ver qué capas cambian de `paintCount` y si las piezas
+  tienen `piezas-fuera` puesto. Sospechosos además de las piezas: los paneles (`en-lienzo` con
+  content-visibility), el teclado y su lienzo, el contador. Ahora se reproduce por adb: la receta es
+  `PANEL=panel-2,panel-1,panel-3 MANDO=nunca ESPERA=1000 node design/zoom-general/trazar_movil.mjs '<web de
+  prueba>?contador=1' <traza.json> 3` y luego `teselas_vuelta.mjs <traza.json>`.

@@ -97,7 +97,11 @@ const gordo = (page, desde) => page.evaluate((d) => window.__gordo.filter(g => g
 const ahora = (page) => page.evaluate(() => performance.now());
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
-const dedos = (cdp, tipo, pts) => cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: pts.map((p, id) => ({ ...p, id })) });
+/** Con `cuando` (ms de Date.now()), el toque lleva esa hora, la del dedo: sin ella, la pone el
+ *  navegador al recibirlo, y cada envío espera a que la página haya atendido el anterior. */
+const dedos = (cdp, tipo, pts, cuando) => cdp.send('Input.dispatchTouchEvent', {
+  type: tipo, touchPoints: pts.map((p, id) => ({ ...p, id })), ...(cuando ? { timestamp: cuando / 1000 } : {})
+});
 /** Un pellizco (o un arrastre, con un dedo) dejando los dedos puestos; `mirar` se llama a mitad. */
 async function gesto(cdp, de, a, { pasos = 40, mirar = null } = {}) {
   await dedos(cdp, 'touchStart', de);
@@ -212,15 +216,35 @@ const cajas = (page) => page.evaluate(async () => {
   // La vista óptima: la de abrir, y a la que se vuelve con el doble toque estando ampliado, se haya
   // ampliado con otro doble toque o con un pellizco
   const transformada = () => page.evaluate(() => ({ ...window.__synthViewTransform }));
-  const toque = async (p) => { await dedos(cdp, 'touchStart', [p]); await espera(30); await dedos(cdp, 'touchEnd', []); };
-  const dobleToque = async (p) => { await toque(p); await espera(90); await toque(p); await espera(1500); await quieta(page); };
-  /** Un punto de la ventana sobre el fondo de un panel, sin mandos debajo. */
-  const fondo = () => page.evaluate(() => {
-    const NO = '.knob, .knob-wrap, button, input, .synth-toggle, .output-channel__slider, .output-fader, .pin-btn, .matrix-cell, [role="button"], [role="slider"], [data-prevent-pan="true"], .joystick-pad, .panel7-joystick-pad';
-    for (let y = 60; y < innerHeight - 20; y += 6) for (let x = 120; x < innerWidth - 120; x += 6) {
-      const e = document.elementFromPoint(x, y);
-      if (e?.closest('.panel') && !e.closest(NO)) return { x, y };
+  // Un dedo que toca dos veces en 150 ms. Aquí la tarjeta es la CPU (SwiftShader) y, tras cada
+  // toque, la página tarda ~250 ms en pintar: sin la hora del dedo, el segundo toque salía a más
+  // de 300 ms del primero y no era doble toque (en el móvil, con tarjeta, no pasa). Y, tras el
+  // primero, la página se queda ocupada 350 ms, como un móvil lento: el segundo toque se atiende
+  // tarde, y el doble toque tiene que contar por la hora del dedo, no por la de atenderlo
+  const dobleToque = async (p) => {
+    const t = Date.now();
+    for (const [tipo, ms] of [['touchStart', 0], ['touchEnd', 30], ['touchStart', 120], ['touchEnd', 150]]) {
+      await espera(Math.max(0, t + ms - Date.now()));
+      await dedos(cdp, tipo, tipo === 'touchStart' ? [p] : [], t + ms);
+      if (ms === 30) await page.evaluate(() => setTimeout(() => { const fin = performance.now() + 350; while (performance.now() < fin); }));
     }
+    await espera(1500); await quieta(page);
+  };
+  /** Un punto de la ventana sobre el fondo de un panel, sin mandos debajo ni al lado: un dedo no es
+   *  un punto, y Chrome da el toque al mando que caiga cerca (el botón de las cabeceras de las
+   *  matrices, de 14 px, se llevaba así el doble toque tras el pellizco, y lo encendía y apagaba).
+   *  Y nada de matrices: el primer toque pone un pin, y el segundo cae en el pin. */
+  const fondo = () => page.evaluate(() => {
+    const NO = '.matrix, .matriz-cabeceras, .knob, .knob-wrap, button, input, select, textarea, a, .synth-toggle, .slider, .switch, .toggle, .fader, .output-channel__slider, .output-channel__switch, .output-fader, .pin-btn, .matrix-cell, [role="button"], [role="slider"], [draggable="true"], [data-prevent-pan="true"], .joystick-pad, .joystick-handle, .panel7-joystick-pad';
+    const R = 24;
+    const libre = (x, y) => {
+      for (let dy = -R; dy <= R; dy += 4) for (let dx = -R; dx <= R; dx += 4) {
+        const e = document.elementFromPoint(x + dx, y + dy);
+        if (!e?.closest('.panel') || e.closest(NO)) return false;
+      }
+      return true;
+    };
+    for (let y = 60; y < innerHeight - 20; y += 6) for (let x = 120; x < innerWidth - 120; x += 6) if (libre(x, y)) return { x, y };
     return null;
   });
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('synth:zoomReset')));

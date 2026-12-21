@@ -1224,3 +1224,16 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
     sospecha está en las piezas del mueble, la sala o los altavoces si van en el DOM. Se puede mirar con el dominio
     `LayerTree` de la depuración remota en su móvil (capas, tamaño y nodo), en la vista de abrir. Después, o se
     pinta en el lienzo o se prepara de antemano, al cargar.
+- **Las capas (21-dic-2026, en su móvil, 764×268).** `design/zoom-general/capas_movil.mjs` (dominio `LayerTree`) lista
+  las capas del DOM que pinta Chrome. En la vista de abrir (×0,61) son las **piezas del mueble, `<img>` de unos
+  10 000 × 3 000 px**: el pie (9840×3867, con `backface-visibility: hidden`), el armario, la luz, el pupitre (con
+  transformación 3D, la perspectiva) y el reposabrazos, todas con `will-change: opacity`. Se pintan a escala 0,096–0,112.
+  Acercado a un panel (×2,06), las mismas piezas pasan a escala 0,325: el armario cambia a `mueble-armario-plano`, el
+  pupitre pierde la transformación 3D y aparecen el teclado (4972×3786) y los paneles 1 y 2. Al volver, el pie, el
+  pupitre y el reposabrazos se pintan otra vez (`paintCount` sube). Sumadas a escala 0,325, esas piezas dan unos 15
+  millones de píxeles: unas 50 teselas de 1152×288, justo las que pinta la tarjeta en las vueltas atascadas.
+- Lo que queda probar: si el atasco es pintar de nuevo esas piezas al volver de plano a perspectiva, y por qué en lo
+  publicado (vuelta a ×1,0) no pasa. Caminos: no cambiar la clase ni la transformación de las piezas en la vuelta,
+  dejar fuera de su capa lo que no se ve, bajar la resolución de las `<img>` del mueble o pintarlas en el lienzo de la
+  vista híbrida, como los paneles. En esa prueba, un diálogo de confirmación (`confirm-dialog-overlay--visible`)
+  tapaba la pantalla al abrir la pestaña: mirar cuál es.

@@ -1186,7 +1186,7 @@ Opcional y solo si lo pide, el armazón entero de foto.
 
 - La fluidez en el móvil no puede empeorar: 60 fps, peor fotograma 17 ms, medido el 20-dic-2026 con todo puesto.
 - Antes de publicar, en verde: `npm test`; en `design/zoom-general/`, `probar_hibrida`, `probar_contador`,
-  `probar_mandos` y `probar_trozo`; en `design/cabeceras-matrices/`, `probar_cabeceras` y `probar_arrastre`; y
+  `probar_mandos`, `probar_trozo` y `probar_toque`; en `design/cabeceras-matrices/`, `probar_cabeceras` y `probar_arrastre`; y
   `design/mueble/probar_mirada`, `probar_relieve` y `probar_teclado`. Luego, restaurar las capturas y `medidas.json` que cambien, y borrar las capturas
   nuevas que dejan sin versionar. Ya fallaban de antes `probar_trozo` en el panel 2, `design/mueble/probar_halo` y
   `design/zoom-general/probar_aplanado` (mide el HTML, no el lienzo).
@@ -1366,7 +1366,7 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
     Si las capas fallan (`fallo`), nada se esconde y la foto sigue llevando el tubo, como antes.
   - El guion dice ahora en qué pieza del panel está lo que no casa («10004 en div.panel2-controls.gould») y admite
     `PANELES=panel-2` para pasar solo algunos. **Publicado** el 21-dic-2026 como 0.10.0-20261221.095635.
-- **El mando tocado justo después del zoom tarda en verse (pedido por Carlos, 21-dic-2026; sin hacer).** Tras
+- **El mando tocado justo después del zoom tarda en verse (pedido por Carlos, 21-dic-2026; hecho, abajo).** Tras
   un zoom (doble toque en un panel), si toca en seguida un mando, el mando queda elegido pero no se ve hasta
   «2 o 3 segundos» después, y parece que el toque no ha entrado. Pide que el mando tocado tenga prioridad:
   que se vea y se pueda mover ya, y que el resto se siga pintando de fondo.
@@ -1394,3 +1394,81 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
   - **Para darlo por bueno**: del toque a verse el resaltado, menos de 100 ms en su móvil, y un guion que lo
     fije (del estilo de `probar_trozo`: tras el zoom, toque, y el mando vivo antes de la ventana del doble
     toque).
+- **El mando tocado justo después del zoom: medido en su móvil y arreglado (21-dic-2026; sin publicar).**
+  - **Cómo se mide** (`design/zoom-general/medir_toque_movil.mjs`). Su Chrome, por la depuración remota de adb.
+    El zoom lo hace un doble toque por CDP; el toque en el mando y el arrastre para girarlo son de verdad
+    (`adb shell input swipe`, que en este móvil tarda unos 60 a 75 ms en llegar: el guion lo mide en un ensayo y
+    lo descuenta). Lo que tarda en **verse** cada cosa sale de la Event Timing API (`PerformanceObserver` de
+    `event`): su `duration` va del suceso al fotograma ya presentado, lo mismo que mide el INP. Un vigía
+    (`getevent`) para la medida y devuelve el móvil si su dueño lo toca. Guarda y repone el giro de la pantalla
+    y la aplicación que estaba delante.
+    - `adb shell screenrecord` no sirve en este móvil: no puede escribir el vídeo en ninguna carpeta («Permission
+      denied»), y por la salida estándar deja un proceso que `shell` no puede matar (se va al reiniciar; no graba).
+  - **Lo de antes** (0.10.0 de main, panel 3, doble toque de 600 ms; ms desde el suceso al fotograma):
+
+    | dedo, tras quedar quieta la escala | el toque lo enciende | se ve encendido | al agarrarlo, se ve | al soltarlo, se ve |
+    |---|---|---|---|---|
+    | 149 ms | **no: se pierde** | — | — | — (todo vivo a los 2,9 s) |
+    | 360 ms | sí | 56 | **1264** | 1080 |
+    | 747 ms (con el telón) | sí | **304** | **1504** | 1304 |
+
+  - **Eran tres cosas, no una.**
+    1. **El toque se perdía.** Desde que la escala se queda quieta hasta que la vista se da por parada
+       (`REPOSO_MS`, 220 ms) y prepara los paneles (en su móvil, unos 340 ms en total; con un dedo puesto, más,
+       porque el dedo aplaza el paro), los paneles siguen con `en-lienzo` (`content-visibility: hidden`) y el
+       toque se queda en el panel: no llega al mando, que ni se enciende. Es el «parece que no ha entrado», y
+       lo que explica sus «2 o 3 segundos»: hay que volver a tocar.
+    2. **Agarrar el mando lo pintaba todo.** Encendido se veía pronto (el halo y el cartelito van fuera del
+       panel), pero al agarrarlo cambia su `will-change`, eso es un cambio del panel, y un cambio en un panel
+       preparado remataba todo de una vez (`rematar`): 1,1 a 1,5 s de tarjeta sin verlo girar.
+    3. **Con el telón puesto**, todo va detrás de las bandas: 300 ms para verlo encendido.
+  - **Lo hecho** (`ui/vistaHibrida.js`, `utils/mandosAlTacto.js`).
+    1. **El panel oye en cuanto cae el dedo.** La vista híbrida le dice a `mandosAlTacto` qué hay bajo un
+       dedo cuando su panel no oye (`ponerOido`): si la vista lleva `QUIETA_MS` (40 ms) sin cambiar, el panel
+       en el que cae se prepara ahí mismo, sin esperar al paro, y se mira qué mando hay debajo
+       (`elementFromPoint`). Se mira otra vez al levantar el dedo, por si al caer aún se movía. Si era el
+       principio de un gesto y la vista sigue, lo preparado vuelve al lienzo.
+    2. **Vivo, solo el trozo que se toca** (`enseñarTrozo`). El mando que un toque enciende, el que se agarra
+       (con el ratón, o con el dedo si ya está encendido) y lo que cambie en un panel preparado se enseñan en
+       el acto en su rectángulo (`dejarSoloTrozo`: la caja del mando con 10 px de margen, más
+       `inst.trozoCambiado`), y el panel sigue «por pintar». Solo si no se sabe dónde está lo cambiado se
+       remata todo, como antes.
+    3. **Un toque ya no remata nada.** Fuera el remate de los 300 ms tras un toque: lo nítido llega a su
+       hora (`NITIDO_MS` desde lo último que se tocó), siempre por bandas.
+    4. **El telón no tapa lo que se usa.** Con un mando encendido las bandas esperan (se mira cada
+       `MANDO_MS`, 250 ms): bajo el telón no se le vería girar, y si su banda aún no ha salido, ni oiría el
+       dedo. Si el telón ya estaba puesto, tocar un mando lo quita y las bandas vuelven a empezar luego.
+       Cuando la textura del panel tiene ya el mando como ha quedado (el parche de `fotografiarTrozo`), el
+       trozo vivo se retira y el panel vuelve a oír entero.
+    5. Fuera del trozo, un panel recortado no recibe toques (el recorte también recorta dónde se toca): si
+       un dedo cae ahí, se mira qué hay debajo sin el recorte y el trozo pasa a ser el de ese mando.
+  - **Medido con el cambio** (su móvil, la misma medida; ms del suceso al fotograma):
+
+    | dedo, tras quedar quieta la escala | el toque lo enciende | se ve encendido | al agarrarlo, se ve | al soltarlo, se ve |
+    |---|---|---|---|---|
+    | 37 ms (antes se perdía) | sí | 96 | 112 | 120 |
+    | 298 y 336 ms | sí | 88 y 96 | 128 y 120 | 120 y 112 |
+    | 679 ms | sí | 88 | 112 | 104 |
+    | 1208 ms (con el telón) | sí | 536 | 560 | 104 |
+    | 4138 ms (ya todo vivo) | sí | 64 | **520** | **576** |
+
+    - Hasta que sale el telón (los primeros 700 ms, que es lo que pedía): encendido se ve en menos de 100 ms, y
+      girar, en 112 a 128 (antes, 1264).
+    - **Con el telón** mejora (agarrarlo, de 1504 a 560), pero no llega: las bandas a medias ocupan la tarjeta.
+      Encenderlo no quita el telón (el halo y el cartelito van por encima; quitarlo ahí costaba 1040 ms);
+      se quita al agarrarlo. Queda por hacer.
+    - **Con todo ya vivo, agarrar un mando tarda 520 ms en verse**, y soltarlo, 576. No es de este cambio: es lo
+      que cuesta el panel entero vivo cuando el mando cambia su `will-change` (se repinta la capa del panel). En
+      su trozo, lo mismo cuesta 112. Queda por estudiar: es la espera que más se va a notar ahora.
+    - Un dedo que cae **antes** de que la escala se quede quieta (−172 y −59 ms: el zoom aún frena) sigue sin
+      encender nada: la vista se está moviendo. La cola del zoom es lenta y puede parecer acabado.
+  - **Lo que cuesta**: con un mando encendido, lo nítido espera (se apaga solo a los 5 s de no usarlo, o al
+    tocar otra cosa). Mientras, lo demás se ve con la textura, a 2 px por px de la web: tras un doble toque no
+    se nota; con mucho zoom se vería algo blando hasta entonces. Si molesta, la salida es sacar las bandas a
+    la vista, sin telón, empezando por la del mando.
+  - **Queda igual**: un interruptor o un pin tocados antes de que la vista se dé por parada. Van con `click`,
+    y el suceso se queda en el panel; el panel ya queda preparado, así que el segundo toque entra.
+  - **Fijado**: `design/zoom-general/probar_toque.mjs` (zoom, toque a 30, 120, 450 y 1000 ms, giro, y que nada
+    se pinte de golpe; con la web de antes fallan 11 comprobaciones, y avisa si ningún toque cae antes del
+    paro) y los tests de `tests/ui/vistaHibrida.test.js` («lo que se toca justo después de un zoom…») y
+    `tests/ui/mandosAlTacto.test.js` («Un panel que aún no oye…»).

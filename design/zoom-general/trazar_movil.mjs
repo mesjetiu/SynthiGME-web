@@ -170,11 +170,13 @@ try {
     if (!ida) throw new Error(`no hay sitio libre en ${PANEL}`);
     await evaluar(`performance.mark('ida-${v + 1}')`);
     // Un doble toque se pierde a veces (dos toques demasiado seguidos de lo anterior): se repite
-    for (let intento = 0; intento < 3 && await veces() < 1; intento++) {
+    // Acercarse es pasar de ×1,5 lo de antes: la vista de abrir es ×0,6 en la rama y ×1,0 en main
+    const desde = await veces();
+    for (let intento = 0; intento < 3 && await veces() < desde * 1.5; intento++) {
       await dobleToque(ida);
       await esperar(700);
     }
-    if (await veces() < 1) {
+    if (await veces() < desde * 1.5) {
       const que = await evaluar(`(() => { const e = document.elementFromPoint(${ida.x}, ${ida.y});
         return e ? e.tagName + '.' + [...e.classList].join('.') + ' en ' + (e.closest('.panel')?.id || '-') : 'nada'; })()`);
       throw new Error(`no se acerca a ${PANEL} (toque en ${Math.round(ida.x)},${Math.round(ida.y)}: ${que}; ×${(await veces()).toFixed(2)})`);

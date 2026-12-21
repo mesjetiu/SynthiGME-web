@@ -1319,3 +1319,11 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
   design/zoom-general/capas_vuelta.mjs '<web de prueba>?contador=1' <salida.json>` y
   `capas_vuelta_leer.mjs <salida.json> 2500`. Si se cae el forward de adb a media medida, rehacerlo y
   cerrar la pestaña que quede.
+- **Antes de publicar (21-dic-2026, 09:00), la lista de «Para seguir».** `npm test` en verde, y bien
+  `probar_hibrida`, `probar_contador`, `probar_mandos`, `probar_cabeceras`, `probar_arrastre`,
+  `probar_relieve` y `probar_teclado` (necesita la carpeta de salida como argumento). `probar_trozo` falla en
+  el panel 2, igual que antes (10004). **`probar_mirada` falla**: «ampliado con pellizco (×1,87), el doble
+  toque vuelve a la vista de abrir (a 910,99 px, 0°)». El doble toque tras un pellizco no cuenta y la vista
+  se queda donde estaba. Falla igual en cee20202, el commit anterior al arreglo del doble toque: viene de la
+  vista de abrir, o del ajuste de este guion para ella. Hay que mirarlo antes de publicar, salvo que
+  Carlos diga otra cosa.

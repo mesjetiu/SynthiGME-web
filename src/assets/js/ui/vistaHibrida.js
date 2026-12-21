@@ -71,6 +71,11 @@ const log = createLogger('VistaHibrida');
 export const REPOSO_MS = 220;
 /** Tras cambiar la escala, cuánto se espera sin tocar nada para pintar lo nítido. */
 export const NITIDO_MS = 700;
+/**
+ * La ventana del doble toque (DOUBLE_TAP_DELAY de setupPanelDoubleTapZoom, en viewportNavigation.js):
+ * un toque que puede ser el primero de un doble toque no remata lo nítido hasta que pasa.
+ */
+export const DOBLE_TOQUE_MS = 300;
 /** Lo que tarda la tarjeta con unas bandas (ms): por debajo, la vez siguiente van más; por encima, menos. */
 export const TANDA_HOLGADA_MS = 70;
 export const TANDA_LARGA_MS = 110;
@@ -197,6 +202,8 @@ export function iniciarVistaHibrida({
   let nitido = 0;                      // el reloj de lo nítido
   let destapar = null;                 // lo que hará; null si no hay nada esperando
   let rematar = null;                  // enseñarlo todo ya, sin bandas
+  let rematarTras = 0;                 // el reloj de rematar tras un toque (DOBLE_TOQUE_MS)
+  let ultimoToque = -Infinity;         // cuándo se levantó el último dedo
   let telon = false;
   const porBandas = new Set();         // los que aún tienen alguna banda sin descubrir
   const soloTrozo = new Set();         // los que en este zoom van vivos, pero solo lo que ha cambiado
@@ -498,19 +505,11 @@ export function iniciarVistaHibrida({
 
   /**
    * Las piezas del mueble en HTML: solo de cerca (nítidas) o mientras faltan sus texturas.
-   * Escondidas, van con opacidad 0 en su capa, y la tarjeta guarda lo que tenía pintado de ellas:
-   * tras desplazarse, vuelven sin pintar nada. Pero sigue pintándolas aunque no se vean, a la escala
-   * de cerca, lo que va entrando en la ventana: al alejarse de un panel a la vista de abrir eran unas
-   * 90 teselas, de medio segundo a un segundo de tarjeta con la vista parada (estudio.md del mueble,
-   * «El atasco de la vuelta»). Por eso, con `soltar` (un zoom, o lejos), salen del todo del pintado
-   * (`piezas-fuera`, visibility): tras un zoom lo pintado no valía de todos modos.
-   * @param {boolean} enHtml
-   * @param {{ soltar?: boolean }} [o]
+   * Escondidas van con opacidad (main.css), no con visibility: con visibility Chrome tira su capa,
+   * y volver a enseñarlas cuesta el doble de teselas (estudio.md del mueble, «El atasco de la vuelta»).
    */
-  function ponerPiezas(enHtml, { soltar = false } = {}) {
+  function ponerPiezas(enHtml) {
     inner.classList.toggle('solo-lienzo', !enHtml);
-    if (enHtml) inner.classList.remove('piezas-fuera');
-    else if (soltar) inner.classList.add('piezas-fuera');
     // Sin el velo del armario (lo pinta el lienzo), un panel suyo que siga vivo lo lleva en su tapa
     const velo = enHtml ? '' : `rgba(0, 0, 0, ${veloDeLuz(getLuzEfectiva()).toFixed(4)})`;
     for (const id of PANELES_ARMARIO) {
@@ -551,7 +550,7 @@ export function iniciarVistaHibrida({
       enseñando = false;
       olvidarLoNitido();
       porPintar.clear();
-      ponerPiezas(cerca || !fondosListos, { soltar: !cerca });
+      ponerPiezas(cerca || !fondosListos);
       if (faltan.length) avisar('vivo', { paneles: faltan.length, ms: ahora() - t0, ...mas });
       // Lo que queda fuera de la ventana, también poco a poco
       porTandas(turno, fuera, () => { if (seguir) inst.continuar(); });
@@ -565,7 +564,7 @@ export function iniciarVistaHibrida({
       let i = 0;
       const siguiente = () => {
         if (mio !== turno) return;
-        if (punteros.size) { enEspera.push(siguiente); return; }
+        if (aplazarPorDedos(siguiente)) return;
         hacer(ids[i++]);
         fotograma(i < ids.length ? siguiente : () => { if (mio === turno) alFinal(); });
       };
@@ -615,13 +614,26 @@ export function iniciarVistaHibrida({
     if (banda.entero) descubrir(banda.id);
   }
 
+  /**
+   * Con un dedo puesto, o recién levantado (la ventana del doble toque), no se manda nada a la
+   * tarjeta: si es un doble toque, la vista va a alejarse, y lo mandado (la última tanda son las
+   * piezas del mueble, 50 a 80 teselas en su móvil) la dejaría atascada al arrancar. Lo deja para
+   * luego y dice que sí; lo de otro turno ya no sigue.
+   */
+  function aplazarPorDedos(seguir) {
+    if (punteros.size) { enEspera.push(seguir); return true; }
+    const falta = ultimoToque + DOBLE_TOQUE_MS - ahora();
+    if (falta > 0) { setTimeout(seguir, falta); return true; }
+    return false;
+  }
+
   /** Hace lo de la cola, de poco en poco: no manda más hasta que la tarjeta acaba con lo anterior. */
   function porTandas(mio, cola, alFinal) {
     const ritmo = crearRitmo({ holgada: TANDA_HOLGADA_MS, larga: TANDA_LARGA_MS });
     const cuentas = { tandas: 0, mayor: 0 };
     const siguiente = () => {
       if (mio !== turno) return;
-      if (punteros.size) { enEspera.push(siguiente); return; }
+      if (aplazarPorDedos(siguiente)) return;
       if (!cola.length) { alFinal(cuentas); return; }
       const t = ahora();
       for (const hacer of cola.splice(0, ritmo.cuantas)) hacer();
@@ -644,6 +656,7 @@ export function iniciarVistaHibrida({
 
   function olvidarLoNitido() {
     clearTimeout(nitido);
+    clearTimeout(rematarTras);
     destapar = null;
     rematar = null;
     if (!telon) return;
@@ -671,7 +684,7 @@ export function iniciarVistaHibrida({
     escalaEnPausa = escalaDe(vista);
     if (!soloDesplaza) aligerarLoVivo();
     else aligerarLasMatrices();
-    if (fondosListos) ponerPiezas(false, { soltar: !soloDesplaza });
+    if (fondosListos) ponerPiezas(false);
     avisar('empezar');
   }
 
@@ -718,13 +731,20 @@ export function iniciarVistaHibrida({
   }
 
   // ── Dedos y ratón: con alguno puesto no se da la vista por parada ──
-  const abajo = (ev) => { punteros.add(ev.pointerId); ultimaInteraccion = ahora(); };
+  const abajo = (ev) => { punteros.add(ev.pointerId); ultimaInteraccion = ahora(); clearTimeout(rematarTras); };
   const arriba = (ev) => {
     ultimaInteraccion = ahora();
     if (!punteros.delete(ev.pointerId) || punteros.size) return;
+    ultimoToque = ahora();
     if (moviendo) { esperarReposo(); return; }
-    // Un toque: va a usar un mando, y lo que se le encienda tiene que verse
-    rematar?.();
+    // Un toque: va a usar un mando, y lo que se le encienda tiene que verse. Pero puede ser el
+    // primero de un doble toque, que aleja: rematar entonces es pintar de golpe, a la escala de
+    // cerca, los paneles y las piezas del mueble (en su móvil, 50 a 150 teselas, medio segundo de
+    // tarjeta), y la vuelta arranca atascada detrás (estudio.md del mueble, «El atasco de la
+    // vuelta»). Se remata pasada la ventana del doble toque, si no ha vuelto un dedo; un gesto lo
+    // quita (olvidarLoNitido)
+    clearTimeout(rematarTras);
+    if (rematar) rematarTras = setTimeout(() => { if (!punteros.size && !moviendo) rematar?.(); }, DOBLE_TOQUE_MS);
     reanudarLoParado();
     inst.continuar();
   };
@@ -808,7 +828,6 @@ export function iniciarVistaHibrida({
         if (escalaDe(v) !== escalaEnPausa) {
           escalaEnPausa = escalaDe(v);
           for (const id of [...enPausa]) poner(id, false);
-          if (fondosListos) ponerPiezas(false, { soltar: true });
           aligerarLoVivo();
         }
         // Deja de estar plano con su panel aún vivo (un mando recién tocado): a su textura

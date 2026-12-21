@@ -2259,14 +2259,6 @@ body.vista-mueble #viewportInner > .panel.en-pausa {
   opacity: 0 !important;
 }
 
-/* Pero escondidas con opacidad, la tarjeta las sigue pintando, a la escala de cerca, a medida que
-   entran en la ventana: al alejarse de un panel, unas 90 teselas con la vista ya parada (ui/vistaHibrida.js,
-   ponerPiezas). Tras un zoom, o de lejos, fuera del pintado. La caja del teclado no: recibe los toques */
-body.vista-mueble #viewportInner.solo-lienzo.piezas-fuera > .mueble-pieza:not(.mueble-teclado),
-body.vista-mueble #viewportInner.solo-lienzo.piezas-fuera > .mueble-teclado > * {
-  visibility: hidden !important;
-}
-
 /* El teclado, en su sitio (ui/tecladoEnMueble.js): con todo plano, su dibujo y las patas; en volumen, los
    pinta un lienzo, y la caja solo recibe los toques */
 body.vista-mueble #viewportInner > .mueble-teclado {

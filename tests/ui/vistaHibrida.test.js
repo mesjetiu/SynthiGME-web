@@ -431,36 +431,6 @@ describe('Vista híbrida', () => {
     assert.deepEqual([vivos(), piezasEnHtml()], [IDS, true]);
   });
 
-  // El atasco de la vuelta (module_research/mueble/estudio.md): escondidas solo con opacidad, la
-  // tarjeta seguía pintando las piezas a la escala de cerca al alejarse, unas 90 teselas
-  it('las piezas salen del pintado tras un zoom o de lejos; al desplazarse de cerca, solo con opacidad', async () => {
-    const fuera = () => inner.classList.contains('piezas-fuera');
-    assert.deepEqual([piezasEnHtml(), fuera()], [false, true]);
-    estadoMueble.setAplanado(1);
-    const v = cercaDe('panel-3');
-    await mover(v);
-    await quieta();
-    assert.deepEqual([piezasEnHtml(), fuera()], [true, false]);
-    // Desplazarse a la misma escala: lo pintado vale, se queda en la tarjeta
-    hibrida.pintada({ ...v, x: v.x + 30 });
-    assert.deepEqual([piezasEnHtml(), fuera()], [false, false]);
-    await quieta();
-    assert.deepEqual([piezasEnHtml(), fuera()], [true, false]);
-    // Un desplazamiento que se vuelve zoom (entra otro dedo): fuera
-    hibrida.pintada({ ...v, x: v.x + 40 });
-    assert.equal(fuera(), false);
-    hibrida.pintada({ ...v, s: v.s * 0.9 });
-    assert.equal(fuera(), true);
-    await quieta();
-    // Y la vuelta a lo lejos: fuera desde el primer fotograma, y fuera al parar
-    hibrida.pintada({ ...v, s: v.s * 0.8 });
-    assert.equal(fuera(), true);
-    estadoMueble.setAplanado(0);
-    await mover(lejos);
-    await quieta();
-    assert.deepEqual([piezasEnHtml(), fuera()], [false, true]);
-  });
-
   it('de cerca pero pequeño (menos de VIVO_MIN_PX), sigue en el lienzo', async () => {
     estadoMueble.setAplanado(1);
     await mover(cercaDe('panel-3', mod.VIVO_MIN_PX - 10));
@@ -1411,7 +1381,7 @@ describe('Vista híbrida', () => {
     assert.ok(vivos().includes('panel-3'));
   });
 
-  it('un dedo posado para las bandas; si era un toque, al levantarlo se enseña todo ya', async () => {
+  it('un dedo posado para las bandas; si era un toque, pasada la ventana del doble toque se enseña todo', async () => {
     await recienAmpliado();
     pintor.ocupada = true;
     const antes = marcas;
@@ -1421,14 +1391,62 @@ describe('Vista híbrida', () => {
     await espera(150);
     assert.deepEqual([marcas, conTelon()], [antes + 1, true]);
     puntero('pointerup');
+    await espera(mod.DOBLE_TOQUE_MS + 30);
     assert.deepEqual([conTelon(), vivos(), recortados(), piezasEnHtml()], [false, ['panel-3'], [], true]);
   });
 
-  it('un toque antes de que llegue lo nítido lo enseña ya', async () => {
+  it('un toque antes de que llegue lo nítido lo enseña en cuanto se sabe que no es un doble toque', async () => {
     await recienAmpliado();
     puntero('pointerdown');
     puntero('pointerup');
+    assert.deepEqual([vivos(), piezasEnHtml()], [[], false], 'aún no: puede venir el segundo toque');
+    await espera(mod.DOBLE_TOQUE_MS + 30);
     assert.deepEqual([vivos(), con('en-pausa'), conTelon()], [['panel-3'], [], false]);
+  });
+
+  it('entre los dos toques de un doble toque no sale ninguna banda: lo que va a la tarjeta espera a saber si se aleja', async () => {
+    // En su móvil, la última tanda (las piezas del mueble, 50 a 80 teselas) salía entre los dos toques
+    const v = await recienAmpliado();
+    pintor.ocupada = true;
+    const antes = marcas;
+    await hasta(() => marcas > antes, 'la primera banda');
+    puntero('pointerdown');
+    puntero('pointerup');
+    pintor.ocupada = false;
+    await espera(mod.DOBLE_TOQUE_MS / 2);
+    assert.deepEqual([marcas, piezasEnHtml()], [antes + 1, false], 'tras el primer toque');
+    puntero('pointerdown');
+    puntero('pointerup');
+    await espera(mod.DOBLE_TOQUE_MS / 2);
+    assert.deepEqual([marcas, piezasEnHtml()], [antes + 1, false], 'tras el segundo');
+    hibrida.pintada({ ...v, s: v.s * 0.8 });
+    await espera(mod.DOBLE_TOQUE_MS + 30);
+    assert.deepEqual([marcas, piezasEnHtml(), vivos()], [antes + 1, false, []], 'y alejándose, nada de lo de cerca');
+  });
+
+  it('el primer toque de un doble toque no remata lo nítido: la vuelta no arranca con la tarjeta pintándolo', async () => {
+    // En su móvil, rematar en el primer toque eran 50 a 150 teselas de golpe (paneles y piezas del
+    // mueble a escala de cerca) y la vuelta se atascaba hasta 0,9 s (estudio.md del mueble)
+    const v = await recienAmpliado();
+    const nada = () => assert.deepEqual([vivos(), piezasEnHtml(), conTelon()], [[], false, false]);
+    puntero('pointerdown');
+    puntero('pointerup');
+    await espera(mod.DOBLE_TOQUE_MS / 3);
+    nada();
+    puntero('pointerdown');
+    puntero('pointerup');
+    await espera(mod.DOBLE_TOQUE_MS / 3);
+    nada();
+    // El doble toque aleja: empieza el gesto, y lo nítido de cerca ya no se remata
+    hibrida.pintada({ ...v, s: v.s * 0.8 });
+    await espera(mod.DOBLE_TOQUE_MS + 30);
+    nada();
+    // Al parar, lejos, las piezas siguen en el lienzo
+    hibrida.pintada(lejos);
+    estadoMueble.setAplanado(0);
+    hibrida.pintada({ ...lejos, x: 1 });
+    await quieta();
+    assert.equal(piezasEnHtml(), false);
   });
 
   it('si cambia algo del panel mientras espera, o con el telón, se ve en el acto: nunca lo de antes', async () => {
@@ -1573,8 +1591,6 @@ describe('Vista híbrida: los enganches', () => {
     // Con opacidad y en su propia capa: con visibility, la tarjeta las vuelve a pintar al parar
     assert.match(css, /#viewportInner\.solo-lienzo > \.mueble-pieza,\s*[^{]*\.panel\.en-pausa \{\s*opacity: 0 !important;\s*\}/);
     assert.match(css, /\.con-hibrida > #viewportInner > \.mueble-pieza,\s*[^{]*\.con-hibrida > #viewportInner > \.panel \{\s*will-change: opacity;/);
-    // Fuera del pintado (piezas-fuera), todas menos la caja del teclado, que recibe los toques
-    assert.match(css, /#viewportInner\.solo-lienzo\.piezas-fuera > \.mueble-pieza:not\(\.mueble-teclado\),\s*[^{]*\.piezas-fuera > \.mueble-teclado > \* \{\s*visibility: hidden !important;/);
     assert.match(leer('src/assets/js/utils/instantaneaPanel.js'), /clon\.classList\.remove\('en-lienzo', 'en-pausa'\)/);
   });
 });

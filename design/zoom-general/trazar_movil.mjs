@@ -8,7 +8,9 @@
 // Uso:  node design/zoom-general/trazar_movil.mjs <url> <traza.json> [vueltas=6]
 //       CDP=http://127.0.0.1:9223 (por defecto)   PANEL=panel-1[,panel-2…]   MANDO=alterno|nunca|siempre
 //       ESPERA=4000[,800…]  lo que se espera ampliado antes de volver, por turno
-//       MANUAL=90  no toca nada: graba la traza 90 s mientras la persona hace los gestos con sus dedos
+//       MANUAL=90  no toca nada: graba la traza 90 s mientras la persona hace los gestos con sus dedos,
+//                  y apunta todos los gestos del contador (guarda solo 5), con una marca en la traza en cada uno
+//       TRAZA_KB=300000  el búfer de la traza en el móvil: con el de Chrome se llenaba a los 28 s
 import { writeFile } from 'node:fs/promises';
 
 const [URL_WEB, TRAZA, N = '6'] = process.argv.slice(2);
@@ -110,16 +112,36 @@ try {
   const traza = new Promise(r => { acabada = r; });
   nav.on('Tracing.dataCollected', (p) => trozos.push(...p.value));
   nav.on('Tracing.tracingComplete', () => acabada());
+  // Sin 'v8' ni las de devtools.timeline: el hilo del audio (AudioWorklet) mete con ellas unos
+  // 30 000 sucesos por segundo, el 70 % de la traza, y llenaba el búfer en medio minuto
   await nav.send('Tracing.start', {
     transferMode: 'ReportEvents',
-    traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame',
-      'blink.user_timing', 'gpu', 'gpu.service', 'cc', 'viz', 'disabled-by-default-gpu.service', 'disabled-by-default-cc.debug.scheduler.frames', 'toplevel', 'skia', 'v8'] }
+    traceConfig: { recordMode: 'recordUntilFull', traceBufferSizeInKb: Number(process.env.TRAZA_KB || 300000),
+      includedCategories: ['disabled-by-default-devtools.timeline.frame',
+        'blink.user_timing', 'gpu', 'gpu.service', 'cc', 'viz', 'disabled-by-default-gpu.service', 'disabled-by-default-cc.debug.scheduler.frames', 'toplevel', 'skia'] }
   });
+  // El contador guarda solo los 5 últimos gestos: se van recogiendo todos, con una marca en la traza
+  if (MANUAL) await evaluar(`(() => {
+    window.__gestosTodos = [];
+    let ultimo = window.__synthContador.historia[0];
+    setInterval(() => {
+      const r = window.__synthContador.historia[0];
+      if (!r || r === ultimo) return;
+      ultimo = r;
+      window.__gestosTodos.push(r);
+      performance.mark('gesto-' + window.__gestosTodos.length + '-' + r.tipo + '-peor-' + Math.round(r.peor));
+    }, 150);
+  })()`);
 
   const resultados = [];
   if (MANUAL) {
     console.log(`grabando ${MANUAL} s: ahora los gestos, con los dedos`);
     await esperar(MANUAL * 1000);
+    const gestos = await evaluar(`window.__gestosTodos.map((r, i) => ({ n: i + 1, tipo: r.tipo, de: r.de, a: r.a, fps: r.fps, peor: r.peor, largos: r.largos, frames: r.n, dur: r.dur, cuales: r.cuales }))`);
+    for (const g of gestos) {
+      console.log(`gesto ${g.n} · ${g.tipo} ×${g.de.toFixed(1)}→×${g.a.toFixed(1)} · ${Math.round(g.fps)} fps · peor ${Math.round(g.peor)} ms · largos ${g.largos}/${g.frames}`);
+    }
+    resultados.push(...gestos);
   }
   for (let v = 0; !MANUAL && v < VUELTAS; v++) {
     const conMando = MANDO === 'siempre' || (MANDO === 'alterno' && v % 2 === 1);

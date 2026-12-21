@@ -1198,7 +1198,7 @@ Opcional y solo si lo pide, el armazón entero de foto.
   releases.
 - Se trabaja en un worktree propio desde `origin/main`.
 
-### El atasco de la vuelta con doble toque (20-dic-2026, sin resolver)
+### El atasco de la vuelta con doble toque (20-dic-2026; cazado el 21, sin arreglar)
 
 En el móvil de Carlos, la vuelta a la vista de abrir (×1,8 → ×0,6) se atascaba a veces unos 430 ms «sin script». En lo
 publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba un mando, la vuelta iba suave.
@@ -1209,5 +1209,18 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
   remota (`adb forward tcp:9223 localabstract:chrome_devtools_remote`, con Chrome delante y la pantalla apaisada) y graba
   una traza de todo el navegador. Probé 24 vueltas: los paneles 1 a 4, con y sin mover un mando, y esperando entre 0,1 y 4 s
   antes de volver. Todas fueron a 60 fps y el peor fotograma tardó 33 ms. Con toques sintéticos y a 764 × 212, no se reproduce.
-- Queda probarlo con sus dedos mientras se graba la traza, o fijarse en qué hace él distinto: cuánto rato lleva
-  abierta la pestaña y qué ha tocado antes.
+- **Con sus dedos sí sale (21-dic-2026).** `MANUAL=150 node design/zoom-general/trazar_movil.mjs …` graba la traza
+  mientras él hace los dobles toques, y apunta todos los gestos del contador (que guarda solo 5) con una marca en la
+  traza. Hubo que quitar de la traza `v8` y `devtools.timeline`: el hilo del audio (AudioWorklet) mete unos 30 000
+  sucesos por segundo y llenaba el búfer de Chrome a los 28 s. De 7 vueltas, 2 se atascaron: la 1.ª, 914 ms, y la 2.ª,
+  548 ms. Las otras 5 fueron a 60 fps. `design/zoom-general/atasco_traza.mjs` lo lee:
+  - **Lo que atasca es pintar teselas en la tarjeta.** En el hueco, el hilo principal de la tarjeta (CrGpuMain) pasa
+    750 a 850 ms en 45 a 53 `RasterDecoderImpl::DoEndRasterCHROMIUM::Flush`, unos 15 ms cada uno, y crea 37 a 44
+    imágenes nuevas (`SharedImage` de 1152×288 o 2304×288: teselas de una capa del DOM). En las vueltas buenas crea
+    una sola imagen, la de la pantalla. El guion de la página no hace nada en ese rato.
+  - **No depende de la espera.** Las malas esperaron acercado 0,4 y 1,1 s; las buenas, de 0,4 a 4,6 s. Fueron las dos
+    primeras vueltas de la pestaña: después Chrome ya tenía esas teselas hechas.
+  - Lo que queda: saber **qué capa** es, la que a ×0,7 se ve y a ×1,0 no, o que cambia de escala de pintado. La
+    sospecha está en las piezas del mueble, la sala o los altavoces si van en el DOM. Se puede mirar con el dominio
+    `LayerTree` de la depuración remota en su móvil (capas, tamaño y nodo), en la vista de abrir. Después, o se
+    pinta en el lienzo o se prepara de antemano, al cargar.

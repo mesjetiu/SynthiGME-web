@@ -546,11 +546,6 @@ export function setupRecording(app) {
         showToast(t('toast.recordingError'), { level: 'error' });
       }
     });
-    
-    // Handler para abrir modal de configuración de grabación
-    document.addEventListener('synth:toggleRecordingSettings', () => {
-      app._recordingSettingsModal.toggle();
-    });
   }
 
 

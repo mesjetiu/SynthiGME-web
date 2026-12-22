@@ -1877,6 +1877,15 @@ audio.device.loading:
   pt: Carregando dispositivos...
   cs: Načítání zařízení...
 
+audio.device.showNames:
+  en: "🎤 Show device names"
+  es: "🎤 Ver los nombres de los dispositivos"
+  fr: "🎤 Afficher les noms des périphériques"
+  de: "🎤 Gerätenamen anzeigen"
+  it: "🎤 Mostra i nomi dei dispositivi"
+  pt: "🎤 Mostrar os nomes dos dispositivos"
+  cs: "🎤 Zobrazit názvy zařízení"
+
 audio.device.error:
   en: Error loading devices
   es: Error al cargar dispositivos
@@ -2761,15 +2770,6 @@ recording.title:
   it: Impostazioni di registrazione
   pt: Configurações de gravação
   cs: Nastavení nahrávání
-
-recording.close:
-  en: Close recording settings
-  es: Cerrar configuración de grabación
-  fr: Close recording settings
-  de: Close recording settings
-  it: Close recording settings
-  pt: Close recording settings
-  cs: Close recording settings
 
 recording.tracks.label:
   en: Number of tracks

@@ -2,7 +2,7 @@
 // Permite rutear las salidas lógicas del Synthi a las salidas físicas del sistema
 // Soporta configuraciones multicanal (estéreo, 5.1, 7.1, etc.)
 
-import { t, onLocaleChange } from '../i18n/index.js';
+import { t, rotular, onLocaleChange } from '../i18n/index.js';
 import { createLogger } from '../utils/logger.js';
 import { latenciaElegida } from '../utils/audio.js';
 import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNELS } from '../utils/constants.js';
@@ -11,6 +11,9 @@ import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNEL
 const TREATMENT_DEVICE_COUNT = 4;
 
 const log = createLogger('AudioSettingsModal');
+
+/** Prebúferes de PipeWire (ms) y el nombre de cada uno */
+const PREBUFFER_MULTICANAL = { 10: 'veryLow', 21: 'low', 42: 'normal', 85: 'high', 170: 'veryHigh' };
 
 /**
  * Clase que maneja la ventana modal de configuración de audio del sistema.
@@ -977,23 +980,19 @@ export class AudioSettingsModal {
    * Actualiza los textos del modal (para cambio de idioma en caliente)
    */
   _updateTexts() {
-    const els = this._textElements;
-    if (els.title) els.title.textContent = t('audio.title');
-    if (els.closeBtn) els.closeBtn.setAttribute('aria-label', t('audio.close'));
-    if (els.outputTitle) els.outputTitle.textContent = t('audio.outputs.title');
-    if (els.outputDeviceLabel) els.outputDeviceLabel.textContent = t('audio.device.output');
-    if (els.outputChannelLabel) els.outputChannelLabel.textContent = t('audio.outputs.channels') + ' ';
-    if (els.outputDesc) els.outputDesc.textContent = t('audio.outputs.description');
-    if (els.resetBtn) els.resetBtn.textContent = t('audio.outputs.reset');
-    if (els.inputTitle) els.inputTitle.textContent = t('audio.inputs.title');
-    if (els.inputDeviceLabel) els.inputDeviceLabel.textContent = t('audio.device.input');
-    if (els.inputChannelLabel) els.inputChannelLabel.textContent = t('audio.inputs.channels') + ' ';
-    if (els.inputDesc) els.inputDesc.textContent = t('audio.inputs.description');
-    if (els.inputPermissionBtn) els.inputPermissionBtn.textContent = t('audio.inputs.enable');
-    
-    // Actualizar nombres de configuración de canales
+    // Lo puesto con rotular() lo cambia el propio i18n; aquí, lo que se compone
     this._updateChannelInfo();
     this._updateInputChannelInfo();
+    this._ponerOpcionesMulticanal();
+    if (this.availableOutputDevices?.length || this.availableInputDevices?.length) this._updateDeviceSelects();
+  }
+
+  /** Escribe las opciones del búfer multicanal en el idioma actual */
+  _ponerOpcionesMulticanal() {
+    for (const option of this.multichannelLatencySelect?.options ?? []) {
+      const nivel = PREBUFFER_MULTICANAL[option.value];
+      option.textContent = `~${option.value}ms (${t(`audio.latency.${nivel}`)})${nivel === 'normal' ? ' ✓' : ''}`;
+    }
   }
 
   /**
@@ -1148,10 +1147,11 @@ export class AudioSettingsModal {
     if (multichannelLabel) {
       if (this.multichannelAvailable) {
         multichannelLabel.classList.remove('disabled');
+        multichannelLabel.removeAttribute('data-i18n-title');
         multichannelLabel.title = '';
       } else {
         multichannelLabel.classList.add('disabled');
-        multichannelLabel.title = t('audio.mode.unavailable');
+        rotular(multichannelLabel, 'audio.mode.unavailable', 'title');
       }
     }
     
@@ -1192,13 +1192,11 @@ export class AudioSettingsModal {
    * Muestra un mensaje de error en los selectores de dispositivos
    */
   _showDeviceError() {
-    const errorText = t('audio.device.error') || 'Error loading devices';
-    
     if (this.outputDeviceSelect) {
       this.outputDeviceSelect.innerHTML = '';
       const opt = document.createElement('option');
       opt.value = 'default';
-      opt.textContent = errorText;
+      rotular(opt, 'audio.device.error');
       this.outputDeviceSelect.appendChild(opt);
     }
     
@@ -1206,7 +1204,7 @@ export class AudioSettingsModal {
       this.inputDeviceSelect.innerHTML = '';
       const opt = document.createElement('option');
       opt.value = 'default';
-      opt.textContent = errorText;
+      rotular(opt, 'audio.device.error');
       this.inputDeviceSelect.appendChild(opt);
     }
   }
@@ -1332,7 +1330,7 @@ export class AudioSettingsModal {
       this.outputDeviceSelect.innerHTML = '';
       const defaultOpt = document.createElement('option');
       defaultOpt.value = 'default';
-      defaultOpt.textContent = t('audio.device.default');
+      rotular(defaultOpt, 'audio.device.default');
       this.outputDeviceSelect.appendChild(defaultOpt);
       
       this.availableOutputDevices.forEach(device => {
@@ -1348,7 +1346,7 @@ export class AudioSettingsModal {
       this.inputDeviceSelect.innerHTML = '';
       const defaultOpt = document.createElement('option');
       defaultOpt.value = 'default';
-      defaultOpt.textContent = t('audio.device.default');
+      rotular(defaultOpt, 'audio.device.default');
       this.inputDeviceSelect.appendChild(defaultOpt);
       
       this.availableInputDevices.forEach(device => {
@@ -1390,13 +1388,13 @@ export class AudioSettingsModal {
   /**
    * Crea un selector de dispositivo
    */
-  _createDeviceSelector(label, isOutput) {
+  _createDeviceSelector(clave, isOutput) {
     const wrapper = document.createElement('div');
     wrapper.className = 'audio-settings-device-selector';
     
     const labelEl = document.createElement('label');
     labelEl.className = 'audio-settings-device-selector__label';
-    labelEl.textContent = label;
+    rotular(labelEl, clave);
     
     const select = document.createElement('select');
     select.className = 'audio-settings-device-selector__select';
@@ -1404,7 +1402,7 @@ export class AudioSettingsModal {
     // Opción por defecto mientras se cargan
     const defaultOpt = document.createElement('option');
     defaultOpt.value = 'default';
-    defaultOpt.textContent = t('audio.device.loading');
+    rotular(defaultOpt, 'audio.device.loading');
     select.appendChild(defaultOpt);
     
     select.addEventListener('change', () => {
@@ -1492,12 +1490,12 @@ export class AudioSettingsModal {
     this._textElements.title = document.createElement('h2');
     this._textElements.title.id = 'audioSettingsTitle';
     this._textElements.title.className = 'audio-settings-modal__title';
-    this._textElements.title.textContent = t('audio.title');
+    rotular(this._textElements.title, 'audio.title');
     
     this._textElements.closeBtn = document.createElement('button');
     this._textElements.closeBtn.type = 'button';
     this._textElements.closeBtn.className = 'audio-settings-modal__close';
-    this._textElements.closeBtn.setAttribute('aria-label', t('audio.close'));
+    rotular(this._textElements.closeBtn, 'audio.close', 'aria-label');
     this._textElements.closeBtn.innerHTML = '×';
     this._textElements.closeBtn.addEventListener('click', () => this.close());
     
@@ -1546,7 +1544,7 @@ export class AudioSettingsModal {
     
     this._textElements.outputTitle = document.createElement('h3');
     this._textElements.outputTitle.className = 'audio-settings-section__title';
-    this._textElements.outputTitle.textContent = t('audio.outputs.title');
+    rotular(this._textElements.outputTitle, 'audio.outputs.title');
     section.appendChild(this._textElements.outputTitle);
     
     // ─────────────────────────────────────────────────────────────────────────
@@ -1557,7 +1555,7 @@ export class AudioSettingsModal {
     
     this._textElements.modeTitle = document.createElement('label');
     this._textElements.modeTitle.className = 'audio-settings-mode__title';
-    this._textElements.modeTitle.textContent = t('audio.mode.title');
+    rotular(this._textElements.modeTitle, 'audio.mode.title');
     modeContainer.appendChild(this._textElements.modeTitle);
     
     this.outputModeRadios = document.createElement('div');
@@ -1573,7 +1571,9 @@ export class AudioSettingsModal {
     stereoRadio.checked = this.outputMode === 'stereo';
     stereoRadio.addEventListener('change', () => this.setOutputMode('stereo'));
     stereoLabel.appendChild(stereoRadio);
-    stereoLabel.appendChild(document.createTextNode(' ' + t('audio.mode.stereo')));
+    const stereoText = document.createElement('span');
+    rotular(stereoText, 'audio.mode.stereo');
+    stereoLabel.append(' ', stereoText);
     this.outputModeRadios.appendChild(stereoLabel);
     
     // Radio: Multicanal
@@ -1587,10 +1587,12 @@ export class AudioSettingsModal {
     multichannelRadio.disabled = !this.multichannelAvailable;
     multichannelRadio.addEventListener('change', () => this.setOutputMode('multichannel'));
     multichannelLabel.appendChild(multichannelRadio);
-    multichannelLabel.appendChild(document.createTextNode(' ' + t('audio.mode.multichannel')));
+    const multichannelText = document.createElement('span');
+    rotular(multichannelText, 'audio.mode.multichannel');
+    multichannelLabel.append(' ', multichannelText);
     if (!this.multichannelAvailable) {
       multichannelLabel.classList.add('disabled');
-      multichannelLabel.title = t('audio.mode.unavailable');
+      rotular(multichannelLabel, 'audio.mode.unavailable', 'title');
     }
     this.outputModeRadios.appendChild(multichannelLabel);
     
@@ -1599,7 +1601,7 @@ export class AudioSettingsModal {
     // Descripción de modo multicanal
     this._textElements.modeDesc = document.createElement('p');
     this._textElements.modeDesc.className = 'audio-settings-mode__desc';
-    this._textElements.modeDesc.textContent = t('audio.mode.multichannel.desc');
+    rotular(this._textElements.modeDesc, 'audio.mode.multichannel.desc');
     this._textElements.modeDesc.style.display = this.outputMode === 'multichannel' ? 'block' : 'none';
     modeContainer.appendChild(this._textElements.modeDesc);
     
@@ -1608,7 +1610,7 @@ export class AudioSettingsModal {
     // ─────────────────────────────────────────────────────────────────────────
     // SELECTOR DE DISPOSITIVO (solo visible en modo estéreo)
     // ─────────────────────────────────────────────────────────────────────────
-    const { wrapper: outputDeviceWrapper, select: outputSelect, label: outputLabel } = this._createDeviceSelector(t('audio.device.output'), true);
+    const { wrapper: outputDeviceWrapper, select: outputSelect, label: outputLabel } = this._createDeviceSelector('audio.device.output', true);
     this.outputDeviceSelect = outputSelect;
     this._textElements.outputDeviceLabel = outputLabel;
     
@@ -1623,7 +1625,7 @@ export class AudioSettingsModal {
     // Botón para solicitar permisos (mostrar nombres de dispositivos)
     this.permissionBtn = document.createElement('button');
     this.permissionBtn.className = 'audio-settings-permission-btn';
-    this.permissionBtn.textContent = '🎤 ' + t('audio.device.output');
+    rotular(this.permissionBtn, 'audio.device.showNames');
     this.permissionBtn.style.display = 'none'; // Se mostrará si no hay permisos
     this.permissionBtn.addEventListener('click', async () => {
       await this._enumerateDevices(true, true);
@@ -1639,17 +1641,17 @@ export class AudioSettingsModal {
     
     this._textElements.outputChannelLabel = document.createElement('span');
     this._textElements.outputChannelLabel.className = 'audio-settings-channel-info__label';
-    this._textElements.outputChannelLabel.textContent = t('audio.outputs.channels') + ' ';
+    rotular(this._textElements.outputChannelLabel, 'audio.outputs.channels');
     
     channelInfo.appendChild(this._textElements.outputChannelLabel);
-    channelInfo.appendChild(this.channelInfoElement);
+    channelInfo.append(' ', this.channelInfoElement);
     section.appendChild(channelInfo);
     
 
 
     this._textElements.outputDesc = document.createElement('p');
     this._textElements.outputDesc.className = 'audio-settings-section__desc';
-    this._textElements.outputDesc.textContent = t('audio.outputs.description');
+    rotular(this._textElements.outputDesc, 'audio.outputs.description');
     section.appendChild(this._textElements.outputDesc);
     
     // Contenedor de la matriz (permite reconstrucción dinámica)
@@ -1665,7 +1667,7 @@ export class AudioSettingsModal {
     this._textElements.resetBtn = document.createElement('button');
     this._textElements.resetBtn.type = 'button';
     this._textElements.resetBtn.className = 'audio-settings-reset__btn';
-    this._textElements.resetBtn.textContent = t('audio.outputs.reset');
+    rotular(this._textElements.resetBtn, 'audio.outputs.reset');
     this._textElements.resetBtn.addEventListener('click', () => this.resetRoutingToDefaults());
     resetContainer.appendChild(this._textElements.resetBtn);
     section.appendChild(resetContainer);
@@ -1691,14 +1693,13 @@ export class AudioSettingsModal {
     // Título
     this._textElements.latencyTitle = document.createElement('h3');
     this._textElements.latencyTitle.className = 'audio-settings-section__title';
-    this._textElements.latencyTitle.textContent = t('audio.latency.title') || 'Latencia';
+    rotular(this._textElements.latencyTitle, 'audio.latency.title');
     section.appendChild(this._textElements.latencyTitle);
     
     // Descripción
     this._textElements.latencyDesc = document.createElement('p');
     this._textElements.latencyDesc.className = 'audio-settings-section__desc audio-settings-latency__desc';
-    this._textElements.latencyDesc.textContent = t('audio.latency.description') || 
-      'Ajusta el buffer de audio. Menor latencia = respuesta más rápida pero mayor riesgo de clicks.';
+    rotular(this._textElements.latencyDesc, 'audio.latency.description');
     section.appendChild(this._textElements.latencyDesc);
     
     // ─────────────────────────────────────────────────────────────────────────
@@ -1709,7 +1710,7 @@ export class AudioSettingsModal {
     
     this._textElements.webAudioLatencyLabel = document.createElement('label');
     this._textElements.webAudioLatencyLabel.className = 'audio-settings-latency__label';
-    this._textElements.webAudioLatencyLabel.textContent = t('audio.latency.webAudio') || 'Buffer Web Audio:';
+    rotular(this._textElements.webAudioLatencyLabel, 'audio.latency.webAudio');
     webAudioRow.appendChild(this._textElements.webAudioLatencyLabel);
     
     this.webAudioLatencySelect = document.createElement('select');
@@ -1718,17 +1719,17 @@ export class AudioSettingsModal {
     
     // Opciones de latencyHint para AudioContext
     const webAudioOptions = [
-      { value: 'interactive', label: t('audio.latency.interactive') || '~10ms (Interactivo)', ms: 10 },
-      { value: 'balanced', label: t('audio.latency.balanced') || '~25ms (Equilibrado)', ms: 25 },
-      { value: 'playback', label: t('audio.latency.playback') || '~50ms (Reproducción)', ms: 50 },
-      { value: '0.1', label: t('audio.latency.safe') || '~100ms (Seguro)', ms: 100 },
-      { value: '0.2', label: t('audio.latency.maximum') || '~200ms (Máximo)', ms: 200 }
+      { value: 'interactive', clave: 'audio.latency.interactive', ms: 10 },
+      { value: 'balanced', clave: 'audio.latency.balanced', ms: 25 },
+      { value: 'playback', clave: 'audio.latency.playback', ms: 50 },
+      { value: '0.1', clave: 'audio.latency.safe', ms: 100 },
+      { value: '0.2', clave: 'audio.latency.maximum', ms: 200 }
     ];
     
     webAudioOptions.forEach(opt => {
       const option = document.createElement('option');
       option.value = opt.value;
-      option.textContent = opt.label;
+      rotular(option, opt.clave);
       option.dataset.ms = opt.ms;
       this.webAudioLatencySelect.appendChild(option);
     });
@@ -1766,27 +1767,19 @@ export class AudioSettingsModal {
     
     this._textElements.multichannelLatencyLabel = document.createElement('label');
     this._textElements.multichannelLatencyLabel.className = 'audio-settings-latency__label';
-    this._textElements.multichannelLatencyLabel.textContent = t('audio.latency.multichannel') || 'Buffer Multicanal:';
+    rotular(this._textElements.multichannelLatencyLabel, 'audio.latency.multichannel');
     this.multichannelLatencyRow.appendChild(this._textElements.multichannelLatencyLabel);
     
     this.multichannelLatencySelect = document.createElement('select');
     this.multichannelLatencySelect.className = 'audio-settings-latency__select';
     
     // Opciones de prebuffer para PipeWire nativo
-    const multichannelOptions = [
-      { value: 10, label: '~10ms (' + (t('audio.latency.veryLow') || 'muy baja') + ')' },
-      { value: 21, label: '~21ms (' + (t('audio.latency.low') || 'baja') + ')' },
-      { value: 42, label: '~42ms (' + (t('audio.latency.normal') || 'normal') + ') ✓' },
-      { value: 85, label: '~85ms (' + (t('audio.latency.high') || 'alta') + ')' },
-      { value: 170, label: '~170ms (' + (t('audio.latency.veryHigh') || 'muy alta') + ')' }
-    ];
-    
-    multichannelOptions.forEach(opt => {
+    for (const ms of Object.keys(PREBUFFER_MULTICANAL)) {
       const option = document.createElement('option');
-      option.value = opt.value;
-      option.textContent = opt.label;
+      option.value = ms;
       this.multichannelLatencySelect.appendChild(option);
-    });
+    }
+    this._ponerOpcionesMulticanal();
     
     // Cargar valor guardado
     const savedMultichannelLatency = localStorage.getItem(STORAGE_KEYS.AUDIO_LATENCY) || '42';
@@ -1825,7 +1818,7 @@ export class AudioSettingsModal {
     
     this._textElements.totalLatencyLabel = document.createElement('span');
     this._textElements.totalLatencyLabel.className = 'audio-settings-latency__total-label';
-    this._textElements.totalLatencyLabel.textContent = t('audio.latency.total') || 'Latencia total estimada:';
+    rotular(this._textElements.totalLatencyLabel, 'audio.latency.total');
     this.totalLatencyRow.appendChild(this._textElements.totalLatencyLabel);
     
     this.totalLatencyValue = document.createElement('span');
@@ -1928,9 +1921,8 @@ export class AudioSettingsModal {
     
     // Actualizar título según modo
     if (this._textElements.inputTitle) {
-      this._textElements.inputTitle.textContent = isMultichannel 
-        ? t('audio.inputs.multichannel.title')
-        : t('audio.inputs.title');
+      rotular(this._textElements.inputTitle,
+        isMultichannel ? 'audio.inputs.multichannel.title' : 'audio.inputs.title');
     }
   }
 
@@ -1940,8 +1932,7 @@ export class AudioSettingsModal {
   _showWebAudioLatencyMessage() {
     if (!this.webAudioLatencyMessage) return;
     
-    this.webAudioLatencyMessage.textContent = t('audio.latency.restartRequired') || 
-      '⚠️ Reinicia la aplicación para aplicar el cambio';
+    rotular(this.webAudioLatencyMessage, 'audio.latency.restartRequired');
     this.webAudioLatencyMessage.style.display = 'block';
     
     setTimeout(() => {
@@ -1957,8 +1948,7 @@ export class AudioSettingsModal {
   _showMultichannelLatencyMessage() {
     if (!this.multichannelLatencyMessage) return;
     
-    this.multichannelLatencyMessage.textContent = t('audio.latency.reconnectRequired') || 
-      '⚠️ Desactiva y reactiva el dispositivo para aplicar';
+    rotular(this.multichannelLatencyMessage, 'audio.latency.reconnectRequired');
     this.multichannelLatencyMessage.style.display = 'block';
     
     setTimeout(() => {
@@ -2235,7 +2225,7 @@ export class AudioSettingsModal {
     
     this._textElements.inputTitle = document.createElement('h3');
     this._textElements.inputTitle.className = 'audio-settings-section__title';
-    this._textElements.inputTitle.textContent = t('audio.inputs.title');
+    rotular(this._textElements.inputTitle, 'audio.inputs.title');
     section.appendChild(this._textElements.inputTitle);
     
     // ─────────────────────────────────────────────────────────────────────────
@@ -2245,7 +2235,7 @@ export class AudioSettingsModal {
     this.inputStereoContent.className = 'audio-settings-input-stereo';
     
     // Selector de dispositivo de entrada
-    const { wrapper: inputDeviceWrapper, select: inputSelect, label: inputLabel } = this._createDeviceSelector(t('audio.device.input'), false);
+    const { wrapper: inputDeviceWrapper, select: inputSelect, label: inputLabel } = this._createDeviceSelector('audio.device.input', false);
     this.inputDeviceSelect = inputSelect;
     this._textElements.inputDeviceLabel = inputLabel;
     this.inputStereoContent.appendChild(inputDeviceWrapper);
@@ -2253,7 +2243,7 @@ export class AudioSettingsModal {
     // Botón para solicitar permisos de entrada (micrófono)
     this._textElements.inputPermissionBtn = document.createElement('button');
     this._textElements.inputPermissionBtn.className = 'audio-settings-permission-btn';
-    this._textElements.inputPermissionBtn.textContent = t('audio.inputs.enable');
+    rotular(this._textElements.inputPermissionBtn, 'audio.inputs.enable');
     this._textElements.inputPermissionBtn.style.display = 'none';
     this._textElements.inputPermissionBtn.addEventListener('click', async () => {
       await this._enumerateDevices(true, true);
@@ -2270,15 +2260,15 @@ export class AudioSettingsModal {
     
     this._textElements.inputChannelLabel = document.createElement('span');
     this._textElements.inputChannelLabel.className = 'audio-settings-channel-info__label';
-    this._textElements.inputChannelLabel.textContent = t('audio.inputs.channels') + ' ';
+    rotular(this._textElements.inputChannelLabel, 'audio.inputs.channels');
     
     inputChannelInfo.appendChild(this._textElements.inputChannelLabel);
-    inputChannelInfo.appendChild(this.inputChannelInfoElement);
+    inputChannelInfo.append(' ', this.inputChannelInfoElement);
     this.inputStereoContent.appendChild(inputChannelInfo);
     
     this._textElements.inputDesc = document.createElement('p');
     this._textElements.inputDesc.className = 'audio-settings-section__desc';
-    this._textElements.inputDesc.textContent = t('audio.inputs.description');
+    rotular(this._textElements.inputDesc, 'audio.inputs.description');
     this.inputStereoContent.appendChild(this._textElements.inputDesc);
     
     // Contenedor de la matriz de entrada (permite reconstrucción dinámica)
@@ -2294,7 +2284,7 @@ export class AudioSettingsModal {
     this._textElements.inputResetBtn = document.createElement('button');
     this._textElements.inputResetBtn.type = 'button';
     this._textElements.inputResetBtn.className = 'audio-settings-reset__btn';
-    this._textElements.inputResetBtn.textContent = t('audio.inputs.reset');
+    rotular(this._textElements.inputResetBtn, 'audio.inputs.reset');
     this._textElements.inputResetBtn.addEventListener('click', () => this.resetInputRoutingToDefaults());
     inputResetContainer.appendChild(this._textElements.inputResetBtn);
     this.inputStereoContent.appendChild(inputResetContainer);
@@ -2311,7 +2301,7 @@ export class AudioSettingsModal {
     // Descripción del modo multicanal
     this._textElements.inputMultichannelDesc = document.createElement('p');
     this._textElements.inputMultichannelDesc.className = 'audio-settings-section__desc';
-    this._textElements.inputMultichannelDesc.textContent = t('audio.inputs.multichannel.description');
+    rotular(this._textElements.inputMultichannelDesc, 'audio.inputs.multichannel.description');
     this.inputMultichannelContent.appendChild(this._textElements.inputMultichannelDesc);
     
     // Contenedor de la matriz de entrada multicanal (8 puertos PipeWire → 8 Input Amplifiers)
@@ -2327,7 +2317,7 @@ export class AudioSettingsModal {
     this._textElements.inputMcResetBtn = document.createElement('button');
     this._textElements.inputMcResetBtn.type = 'button';
     this._textElements.inputMcResetBtn.className = 'audio-settings-reset__btn';
-    this._textElements.inputMcResetBtn.textContent = t('audio.inputs.reset');
+    rotular(this._textElements.inputMcResetBtn, 'audio.inputs.reset');
     this._textElements.inputMcResetBtn.addEventListener('click', () => this.resetInputMultichannelRoutingToDefaults());
     inputMcResetContainer.appendChild(this._textElements.inputMcResetBtn);
     this.inputMultichannelContent.appendChild(inputMcResetContainer);

@@ -19,9 +19,12 @@ for (const k of ['window', 'document', 'CustomEvent', 'Event', 'HTMLElement', 'E
 const PESTANAS = ['general', 'interface', 'audio', 'advanced', 'osc', 'midi', 'about'];
 
 describe('Cambiar de idioma en caliente', () => {
-  let SettingsModal, i18n;
+  let SettingsModal, AudioSettingsModal, RecordingSettingsModal, RecordingEngine, i18n;
   before(async () => {
     ({ SettingsModal } = await import('../../src/assets/js/ui/settingsModal.js'));
+    ({ AudioSettingsModal } = await import('../../src/assets/js/ui/audioSettingsModal.js'));
+    ({ RecordingSettingsModal } = await import('../../src/assets/js/ui/recordingSettingsModal.js'));
+    ({ RecordingEngine } = await import('../../src/assets/js/core/recordingEngine.js'));
     i18n = await import('../../src/assets/js/i18n/index.js');
     await i18n.loadLocale('de');
   });
@@ -29,9 +32,14 @@ describe('Cambiar de idioma en caliente', () => {
     for (const [k, d] of Object.entries(antes)) d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k];
   });
 
-  const montar = () => {
-    const modal = new SettingsModal({});
+  // Con Audio y Grabación, que montan lo suyo dentro de la pestaña Audio
+  const montar = async () => {
+    const modal = new SettingsModal({
+      audioSettingsModal: new AudioSettingsModal({}),
+      recordingSettingsModal: new RecordingSettingsModal({ recordingEngine: new RecordingEngine(null) })
+    });
     for (const p of PESTANAS) modal._asegurarPestana(p);
+    await new Promise(r => setTimeout(r, 5));
     modal._switchTab('interface');
     return modal;
   };
@@ -39,12 +47,12 @@ describe('Cambiar de idioma en caliente', () => {
   for (const idioma of ['en', 'cs']) {
     it(`Ajustes, de español a ${idioma}: igual que abriéndolo en ese idioma`, async () => {
       await i18n.setLocale(idioma);
-      const nuevo = montar();
+      const nuevo = await montar();
       const esperado = nuevo.modal.outerHTML;
       nuevo.destroy();
 
       await i18n.setLocale('es');
-      const modal = montar();
+      const modal = await montar();
       assert.notEqual(modal.modal.outerHTML, esperado);
       await i18n.setLocale(idioma);
       const real = modal.modal.outerHTML;

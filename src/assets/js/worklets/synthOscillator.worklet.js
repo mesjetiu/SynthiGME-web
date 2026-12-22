@@ -207,6 +207,9 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
       } else if (event.data.type === 'setMode') {
         this.mode = event.data.mode;
       } else if (event.data.type === 'setDormant') {
+        // Dormido no se suavizan los parámetros: al despertar se parte de lo
+        // que valen ahora, sin barrer desde la frecuencia que tenía antes.
+        if (this.dormant && !event.data.dormant) this._smoothInitialized = false;
         this.dormant = event.data.dormant;
         // Log en consola del worklet (visible en DevTools > Sources > Threads)
         console.log(`[Worklet] Oscillator dormant: ${this.dormant}`);
@@ -260,6 +263,17 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
    */
   _applyOnePoleFilter(sample, prevSample, alpha) {
     return alpha * sample + (1 - alpha) * prevSample;
+  }
+
+  /**
+   * Avance de fase por muestra, con techo en Nyquist (0,5 vueltas).
+   *
+   * Un CV puede pedir hasta +10 octavas. Por encima de una vuelta por muestra
+   * la fase dejaba de caber en [0, 1), crecía sin límite y las ondas, que se
+   * calculan de ella, se disparaban.
+   */
+  _phaseIncrement(freq) {
+    return Math.min(freq / sampleRate, 0.5);
   }
 
   /**
@@ -460,7 +474,7 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
         this.lastSyncSample = syncSample;
       }
 
-      const dt = freq / sampleRate;
+      const dt = this._phaseIncrement(freq);
 
       let sample;
       switch (this.waveform) {
@@ -563,7 +577,7 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
         this.lastSyncSample = syncSample;
       }
 
-      const dt = freq / sampleRate;
+      const dt = this._phaseIncrement(freq);
 
       // Generar formas de onda
       // Optimización: Reutilizamos el cálculo de triángulo para el seno

@@ -39,6 +39,9 @@ async function openDB() {
     
     request.onsuccess = () => {
       db = request.result;
+      // Si el navegador la cierra (o la pide otra pestaña), se vuelve a abrir
+      db.onclose = () => { db = null; };
+      db.onversionchange = () => { db?.close(); db = null; };
       resolve(db);
     };
     
@@ -85,6 +88,9 @@ export async function savePatch(patch, existingId = null) {
       savedAt: new Date().toISOString()
     };
     
+    // El id lo pone la base de datos. Uno importado trae el de donde se exportó,
+    // que aquí puede ser de otro patch: con él, añadirlo falla
+    delete patchData.id;
     if (existingId !== null) {
       patchData.id = existingId;
     }
@@ -360,7 +366,8 @@ export function saveRecordingRouting(matrix) {
 export function exportPatchToFile(patch, filename) {
   const name = filename || patch.name || 'patch';
   const safeName = name.replace(/[^a-z0-9_-]/gi, '_');
-  const json = JSON.stringify(patch, null, 2);
+  const { id: _id, ...contenido } = patch; // el id solo vale en esta base de datos
+  const json = JSON.stringify(contenido, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   
@@ -380,31 +387,58 @@ export function exportPatchToFile(patch, filename) {
 }
 
 /**
+ * Lee el texto de un archivo de patch.
+ * @param {string} texto
+ * @param {string} [archivo] - Nombre del archivo, por si el patch no trae el suyo
+ * @returns {Object} Patch con nombre y módulos
+ */
+export function leerPatch(texto, archivo = '') {
+  const patch = JSON.parse(texto.replace(/^\uFEFF/, ''));
+  const modules = patch?.modules;
+  if (!modules || typeof modules !== 'object' || Array.isArray(modules)) {
+    throw new Error('The file is not a patch: no modules');
+  }
+  const name = typeof patch.name === 'string' && patch.name.trim()
+    ? patch.name
+    : archivo.replace(/(\.sgme)?\.json$/i, '') || 'patch';
+  return { ...patch, name };
+}
+
+/**
  * Importa un patch desde un archivo JSON.
- * @returns {Promise<Object>} Patch importado
+ * @returns {Promise<Object|null>} Patch importado; null si no se elige ninguno
  */
 export function importPatchFromFile() {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json,.sgme.json';
+    // En el móvil manda el tipo, y un .json recibido por mensajería o bajado de la
+    // nube llega como texto o como binario: sin esos dos no se puede ni elegir
+    input.accept = '.json,application/json,text/plain,application/octet-stream';
+    input.style.display = 'none';
+    
+    input.oncancel = () => {
+      input.remove();
+      resolve(null);
+    };
     
     input.onchange = async (event) => {
+      input.remove();
       const file = event.target.files[0];
       if (!file) {
-        reject(new Error('No file selected'));
+        resolve(null);
         return;
       }
       
       try {
-        const text = await file.text();
-        const patch = JSON.parse(text);
-        resolve(patch);
+        resolve(leerPatch(await file.text(), file.name));
       } catch (err) {
         reject(new Error(`Failed to parse file: ${err.message}`));
       }
     };
     
+    // Dentro del documento: hay navegadores móviles que, suelto, no avisan
+    document.body.appendChild(input);
     input.click();
   });
 }

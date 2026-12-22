@@ -523,6 +523,7 @@ export default {
   "patches.renamed": "Patch renommé",
   "patches.exported": "Patch exporté",
   "patches.imported": "Patch importé",
+  "patches.errorImporting": "Impossible d'importer le patch",
   "patches.errorLoading": "Erreur au chargement du patch",
   "patches.errorSaving": "Erreur à l'enregistrement du patch",
   "patches.errorRenaming": "Erreur au renommage du patch",

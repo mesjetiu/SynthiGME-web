@@ -523,6 +523,7 @@ export default {
   "patches.renamed": "Patch přejmenován",
   "patches.exported": "Patch exportován",
   "patches.imported": "Patch importován",
+  "patches.errorImporting": "Patch se nepodařilo importovat",
   "patches.errorLoading": "Chyba při načítání patchu",
   "patches.errorSaving": "Chyba při ukládání patchu",
   "patches.errorRenaming": "Chyba při přejmenování patchu",

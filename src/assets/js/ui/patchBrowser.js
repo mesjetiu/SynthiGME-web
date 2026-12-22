@@ -74,11 +74,13 @@ export class PatchBrowser {
   /**
    * @param {Object} options
    * @param {Function} [options.onLoad] - Callback cuando se carga un patch
-   * @param {Function} [options.onSave] - Callback cuando se guarda el estado actual
+   * @param {Function} [options.onSave] - Devuelve el estado actual, para guardarlo
+   * @param {Function} [options.onSaved] - Callback cuando ya está guardado
    */
   constructor(options = {}) {
     this.onLoad = options.onLoad;
     this.onSave = options.onSave;
+    this.onSaved = options.onSaved;
     
     /** @type {Array<{id: number, name: string, savedAt: string}>} */
     this.patches = [];
@@ -150,6 +152,7 @@ export class PatchBrowser {
     this.modal.setAttribute('aria-hidden', 'true');
     this.selectedPatchId = null;
     this._updateActionButtons();
+    this._updateSaveButtons();
     
     document.dispatchEvent(new CustomEvent('synth:patchBrowserChanged', {
       detail: { open: false }
@@ -701,6 +704,7 @@ export class PatchBrowser {
       
       this._maybeAddVisualState(patch);
       await savePatch(patch);
+      this.onSaved?.();
       await this._loadPatches();
       this._render();
       showToast(t('patches.saved'), { level: 'success' });
@@ -739,7 +743,8 @@ export class PatchBrowser {
       }
       
       this._maybeAddVisualState(patchData);
-      await savePatch(patchData, this.selectedPatchId);
+      await savePatch(patchData, patch.id);
+      this.onSaved?.();
       await this._loadPatches();
       this._render();
       showToast(t('patches.overwritten'), { level: 'success' });
@@ -818,8 +823,10 @@ export class PatchBrowser {
     try {
       const fullPatch = await loadPatch(id);
       
+      if (!fullPatch) throw new Error(`Patch ${id} not found`);
+      
       if (this.onLoad) {
-        this.onLoad(fullPatch);
+        await this.onLoad(fullPatch);
       }
       
       // Restaurar configuración visual si la opción está activa
@@ -829,7 +836,7 @@ export class PatchBrowser {
       showToast(t('patches.loadedName', { name }));
     } catch (err) {
       log.error(' Error loading:', err);
-      showToast(t('patches.errorLoading'));
+      showToast(t('patches.errorLoading'), { level: 'error' });
     }
   }
   
@@ -894,6 +901,7 @@ export class PatchBrowser {
   async _handleImport() {
     try {
       const patch = await importPatchFromFile();
+      if (!patch) return;
       
       // Guardar en la base de datos
       await savePatch(patch);
@@ -902,6 +910,7 @@ export class PatchBrowser {
       showToast(t('patches.imported'), { level: 'success' });
     } catch (err) {
       log.error(' Error importing:', err);
+      showToast(t('patches.errorImporting'), { level: 'error' });
     }
   }
   

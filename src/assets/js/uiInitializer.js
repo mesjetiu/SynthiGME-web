@@ -18,10 +18,9 @@ import { RecordingSettingsModal } from './ui/recordingSettingsModal.js';
 import { RecordingOverlay } from './ui/recordingOverlay.js';
 import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
-import { estaParado } from './utils/audio.js';
+import { estaParado, latenciaElegida } from './utils/audio.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { STORAGE_KEYS } from './utils/constants.js';
-import { latenciaElegida } from './audioSetup.js';
 import { showToast } from './ui/toast.js';
 import { t } from './i18n/index.js';
 import { initOSCLogWindow } from './ui/oscLogWindow.js';
@@ -355,7 +354,9 @@ export function setupAudioSettingsModal(app) {
       
       // Aplicar dispositivo de salida guardado (solo en modo estéreo)
       const savedOutputDevice = app.audioSettingsModal.selectedOutputDevice;
-      const isMultichannel = app.audioSettingsModal.outputMode === 'multichannel';
+      // (en multicanal no: detectaría los 2 canales de los altavoces y desharía los 12)
+      const isMultichannel = app.audioSettingsModal.outputMode === 'multichannel'
+        || (app.audioSettingsModal.savedOutputMode === 'multichannel' && !!window.multichannelAPI);
       if (savedOutputDevice && savedOutputDevice !== 'default' && !isMultichannel) {
         app.engine.setOutputDevice(savedOutputDevice);
       }

@@ -155,12 +155,6 @@ describe('Lógica de latencia de audio', () => {
       );
     });
 
-    it('valor por defecto de Web Audio es balanced', () => {
-      const saved = localStorage.getItem(STORAGE_KEYS.LATENCY_MODE);
-      const mode = saved || 'balanced';
-      assert.strictEqual(mode, 'balanced');
-    });
-
     it('valor por defecto de Multicanal es 42ms', () => {
       const saved = localStorage.getItem(STORAGE_KEYS.AUDIO_LATENCY);
       const latency = saved ? parseInt(saved, 10) : 42;

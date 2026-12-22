@@ -4,6 +4,7 @@
 
 import { t, onLocaleChange } from '../i18n/index.js';
 import { createLogger } from '../utils/logger.js';
+import { latenciaElegida } from '../utils/audio.js';
 import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNELS } from '../utils/constants.js';
 
 /** Envíos y retornos para equipo externo del panel 2 (cuatro y cuatro) */
@@ -80,6 +81,8 @@ export class AudioSettingsModal {
     // Modo de salida: 'stereo' (normal) o 'multichannel' (12 canales PipeWire)
     // IMPORTANTE: Inicializar ANTES de cargar stereo bus routing para usar la clave correcta
     this.outputMode = localStorage.getItem(STORAGE_KEYS.OUTPUT_MODE) || 'stereo';
+    // El elegido en la sesión anterior: se nace en estéreo y restoreMultichannelIfSaved lo activa
+    this.savedOutputMode = this.outputMode;
     this.multichannelAvailable = false;  // Se detecta en _checkMultichannelAvailability
     
     // Stereo bus routing: Pan 1-4 (A) y Pan 5-8 (B) a canales físicos
@@ -248,14 +251,33 @@ export class AudioSettingsModal {
   }
 
   /**
+   * Guarda una matriz de ruteo sin perder lo que ya hubiera de canales que el aparato de
+   * ahora no tiene: si no, abrir la aplicación o desenchufar una interfaz de 8 canales
+   * recortaba el ruteo a los 2 del altavoz, para siempre.
+   * @param {string} clave
+   * @param {boolean[][]} matriz
+   * @private
+   */
+  _guardarMatriz(clave, matriz) {
+    let guardada = null;
+    try { guardada = JSON.parse(localStorage.getItem(clave)); } catch (e) { /* corrupta: se pisa */ }
+    if (Array.isArray(guardada) && Array.isArray(matriz)) {
+      matriz = Array.from({ length: Math.max(matriz.length, guardada.length) }, (_, i) => {
+        const vieja = Array.isArray(guardada[i]) ? guardada[i] : [];
+        return matriz[i] ? [...matriz[i], ...vieja.slice(matriz[i].length)] : vieja;
+      });
+    }
+    localStorage.setItem(clave, JSON.stringify(matriz));
+  }
+
+  /**
    * Guarda el ruteo actual en localStorage.
    * Usa claves diferentes para estéreo y multicanal.
    */
   _saveRouting() {
     try {
       const storageKey = this._getRoutingStorageKey();
-      const dataToSave = JSON.stringify(this.outputRouting);
-      localStorage.setItem(storageKey, dataToSave);
+      this._guardarMatriz(storageKey, this.outputRouting);
     } catch (e) {
       log.warn('[AudioSettingsModal] Error saving routing to localStorage:', e);
     }
@@ -340,7 +362,7 @@ export class AudioSettingsModal {
   _saveStereoBusRouting() {
     try {
       const storageKey = this._getStereoBusRoutingStorageKey();
-      localStorage.setItem(storageKey, JSON.stringify(this.stereoBusRouting));
+      this._guardarMatriz(storageKey, this.stereoBusRouting);
     } catch (e) {
       log.warn('[AudioSettingsModal] Error saving stereo bus routing:', e);
     }
@@ -398,7 +420,7 @@ export class AudioSettingsModal {
 
   _saveTreatmentRouting(storageKey, routing) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(routing));
+      this._guardarMatriz(storageKey, routing);
     } catch (e) {
       log.warn(' Error saving treatment routing:', e);
     }
@@ -542,6 +564,7 @@ export class AudioSettingsModal {
   /** Restablece los envíos (todos sin rutear) y avisa al engine. */
   resetTreatmentSendRouting() {
     this.treatmentSendRouting = this._emptyRouting(this.treatmentCount, this.physicalChannels);
+    localStorage.removeItem(this._getTreatmentSendRoutingStorageKey());
     this._saveTreatmentSendRouting();
     this.applyTreatmentSendRoutingToEngine();
   }
@@ -596,7 +619,7 @@ export class AudioSettingsModal {
    */
   _saveInputRouting() {
     try {
-      localStorage.setItem(STORAGE_KEYS.INPUT_ROUTING, JSON.stringify(this.inputRouting));
+      this._guardarMatriz(STORAGE_KEYS.INPUT_ROUTING, this.inputRouting);
       log.info(' Input routing saved to localStorage');
     } catch (e) {
       log.warn(' Error saving input routing:', e);
@@ -616,6 +639,13 @@ export class AudioSettingsModal {
     log.info(` Physical input channels changed: ${oldCount} → ${channelCount}`);
     
     // Reconstruir la matriz de ruteo de entrada para el nuevo número de canales
+    // (si vuelven entradas que no estaban, con su ruteo guardado)
+    if (channelCount > oldCount) {
+      this.inputRouting = this._loadInputRouting() ?? this.inputRouting;
+      this.treatmentReturnRouting = this._loadTreatmentRouting(
+        STORAGE_KEYS.TREATMENT_RETURN_ROUTING, channelCount, this.treatmentCount
+      ) ?? this.treatmentReturnRouting;
+    }
     this.inputRouting = Array.from({ length: channelCount }, (_, sysIdx) => {
       if (sysIdx < this.inputRouting.length) {
         // Preservar fila existente
@@ -735,8 +765,8 @@ export class AudioSettingsModal {
     if (!this._routingInitialized) {
       this.physicalChannels = channelCount;
       this.channelLabels = labels || this._generateDefaultLabels(channelCount);
+      // El modo guardado no se toca: aún no se sabe qué aparato hay
       this.outputMode = newModeStr;
-      localStorage.setItem(STORAGE_KEYS.OUTPUT_MODE, newModeStr);
       
       // Cargar el ruteo guardado para este modo
       const loadedRouting = this._loadRouting();
@@ -813,6 +843,11 @@ export class AudioSettingsModal {
       }
       this.treatmentSendRouting = this._loadTreatmentSendRouting()
         || this._emptyRouting(this.treatmentCount, channelCount);
+    } else if (channelCount > oldCount) {
+      // Vuelven canales que no estaban: con su ruteo guardado
+      this.outputRouting = this._loadRouting() ?? this.outputRouting;
+      this.stereoBusRouting = this._loadStereoBusRouting() ?? this.stereoBusRouting;
+      this.treatmentSendRouting = this._loadTreatmentSendRouting() ?? this.treatmentSendRouting;
     }
     
     // Ajustar tamaño de arrays
@@ -1073,7 +1108,7 @@ export class AudioSettingsModal {
     if (mode === this.outputMode) return;
     if (mode === 'multichannel' && !this.multichannelAvailable) return;
     
-    this.outputMode = mode;
+    this.outputMode = this.savedOutputMode = mode;
     localStorage.setItem(STORAGE_KEYS.OUTPUT_MODE, mode);
     
     log.info(` Output mode changed to: ${mode}`);
@@ -1675,7 +1710,7 @@ export class AudioSettingsModal {
     });
     
     // Cargar valor guardado
-    const savedWebAudioLatency = localStorage.getItem(STORAGE_KEYS.LATENCY_MODE) || 'balanced';
+    const savedWebAudioLatency = latenciaElegida();
     this.webAudioLatencySelect.value = savedWebAudioLatency;
     this._webAudioLatencyMs = this._getWebAudioLatencyMs(savedWebAudioLatency);
     
@@ -2694,6 +2729,10 @@ export class AudioSettingsModal {
    * - Output routing: según _getDefaultRouting()
    */
   resetRoutingToDefaults() {
+    // También lo guardado de canales que ahora no hay
+    localStorage.removeItem(this._getStereoBusRoutingStorageKey());
+    localStorage.removeItem(this._getRoutingStorageKey());
+    
     // Restablecer stereo bus routing
     this.stereoBusRouting = this._getDefaultStereoBusRouting();
     this._saveStereoBusRouting();
@@ -2717,6 +2756,9 @@ export class AudioSettingsModal {
         this.onStereoBusRoutingChange(rowIdx, channelGains);
       }
     }
+    if (this.onRoutingChange) {
+      this.outputRouting.forEach((fila, bus) => this.onRoutingChange(bus, this._routingGains(fila)));
+    }
     
     log.info(' Routing reset to defaults for mode:', this.outputMode);
   }
@@ -2726,6 +2768,8 @@ export class AudioSettingsModal {
    * Default: sysIn1 → Ch1, sysIn2 → Ch2 (diagonal)
    */
   resetInputRoutingToDefaults() {
+    localStorage.removeItem(STORAGE_KEYS.INPUT_ROUTING);
+    localStorage.removeItem(STORAGE_KEYS.TREATMENT_RETURN_ROUTING);
     this.inputRouting = this._getDefaultInputRouting();
     this._saveInputRouting();
     this.treatmentReturnRouting = this._emptyRouting(this.physicalInputChannels, this.treatmentCount);

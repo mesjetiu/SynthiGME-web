@@ -6,6 +6,7 @@
 import { createLogger } from './logger.js';
 import { reportError } from './errorHandler.js';
 import { trackEvent as telemetryTrackEvent } from './telemetry.js';
+import { STORAGE_KEYS, isMobileDevice } from './constants.js';
 
 const log = createLogger('Audio');
 
@@ -87,4 +88,14 @@ export function attachProcessorErrorHandler(node, processorName) {
  */
 export function estaParado(ctx) {
   return ctx?.state === 'suspended' || ctx?.state === 'interrupted';
+}
+
+/**
+ * Latencia con la que se crea el AudioContext: la guardada en Ajustes o, si no se ha
+ * elegido ninguna, la que toca al aparato (los móviles necesitan más colchón).
+ * @returns {string}
+ */
+export function latenciaElegida() {
+  return localStorage.getItem(STORAGE_KEYS.LATENCY_MODE)
+    || (isMobileDevice() ? 'playback' : 'interactive');
 }

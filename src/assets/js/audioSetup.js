@@ -9,24 +9,14 @@
  */
 
 import { createLogger } from './utils/logger.js';
-import { attachProcessorErrorHandler, estaParado } from './utils/audio.js';
-import { STORAGE_KEYS, isMobileDevice } from './utils/constants.js';
+import { attachProcessorErrorHandler, estaParado, latenciaElegida } from './utils/audio.js';
+import { STORAGE_KEYS } from './utils/constants.js';
 
 const log = createLogger('App');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // EXPORTED FUNCTIONS
 // ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Latencia con la que se crea el AudioContext: la guardada en Ajustes o, si no se ha
- * elegido ninguna, la que toca al aparato (los móviles necesitan más colchón).
- * @returns {string}
- */
-export function latenciaElegida() {
-  return localStorage.getItem(STORAGE_KEYS.LATENCY_MODE)
-    || (isMobileDevice() ? 'playback' : 'interactive');
-}
 
 /**
  * Inicializa el motor de audio, espera a que el worklet esté listo y activa
@@ -140,7 +130,7 @@ export async function restoreMultichannelIfSaved(app) {
   if (app._multichannelRestored) return; // Solo una vez
   app._multichannelRestored = true; // Marcar antes de async para evitar race conditions
 
-  const savedMode = app.audioSettingsModal?.outputMode;
+  const savedMode = app.audioSettingsModal?.savedOutputMode ?? app.audioSettingsModal?.outputMode;
 
   if (savedMode === 'multichannel') {
     log.info('🔊 Restoring multichannel output from saved mode...');

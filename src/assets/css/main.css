@@ -273,10 +273,13 @@ html:-webkit-full-screen #viewportOuter {
 
 .mobile-quickbar__group {
   display: flex;
+  /* Con el móvil de pie no caben en una fila: siguen en otra, no fuera de la pantalla. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem;
-  border-radius: 999px;
+  border-radius: 25px;
   border: 1px solid rgba(255,255,255,0.18);
   background: rgba(30,30,30,0.55);
   box-shadow: 0 0 8px rgba(0,0,0,0.4);
@@ -576,6 +579,12 @@ html:-webkit-full-screen #viewportOuter {
 
 .mobile-quickbar--collapsed .mobile-quickbar__group {
   display: none;
+}
+
+@media (max-width: 700px) {
+  .mobile-quickbar {
+    align-items: flex-start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -8633,6 +8642,21 @@ body.render-performance .panel-inline-bg {
 .pip-menu.is-open {
   display: block;
   animation: pip-menu-slide-down 150ms ease-out;
+}
+
+/* Con la barra en varias filas el menú cuelga de la barra entera: su botón puede
+   caer en cualquier columna, y anclado a él se saldría por un lado. */
+@media (max-width: 700px) {
+  .mobile-quickbar__pip-container {
+    position: static;
+  }
+
+  .mobile-quickbar .pip-menu {
+    top: 100%;
+    right: 0.4rem;
+    max-height: calc(100vh - 170px - env(safe-area-inset-top, 0px));
+    max-height: calc(100dvh - 170px - env(safe-area-inset-top, 0px));
+  }
 }
 
 @keyframes pip-menu-slide-down {

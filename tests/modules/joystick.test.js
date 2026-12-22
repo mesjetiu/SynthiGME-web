@@ -78,8 +78,15 @@ describe('JoystickModule', () => {
       joy.setRangeX(7);
       joy.setRangeY(2);
       joy.start();
-      assert.equal(joy.xGain.gain.value, 0.7);
-      assert.equal(joy.yGain.gain.value, 0.2);
+      assert.equal(joy.xGain.gain.value, 1.4);
+      assert.equal(joy.yGain.gain.value, 0.4);
+    });
+
+    it('si la palanca se mueve antes de start(), arranca donde está', () => {
+      joy.setPosition(0.5, -0.25);
+      joy.start();
+      assert.equal(joy.xConst.offset.value, 0.5);
+      assert.equal(joy.yConst.offset.value, -0.25);
     });
 
     it('start() arranca las fuentes 50 ms después del tiempo actual', () => {
@@ -197,8 +204,8 @@ describe('JoystickModule', () => {
   describe('setRangeX / setRangeY', () => {
     beforeEach(() => joy.start());
 
-    it('el dial 0-10 se convierte linealmente en ganancia 0-1', () => {
-      for (const [dial, gain] of [[0, 0], [2.5, 0.25], [5, 0.5], [10, 1]]) {
+    it('el dial 0-10 se convierte linealmente en ganancia 0-2 (±8 V con 1 = 4 V)', () => {
+      for (const [dial, gain] of [[0, 0], [2.5, 0.5], [5, 1], [10, 2]]) {
         joy.setRangeX(dial);
         assert.equal(joy.getRangeX(), dial);
         assert.equal(joy.xGain.gain.value, gain);
@@ -208,8 +215,8 @@ describe('JoystickModule', () => {
     it('cada eje va por su cuenta', () => {
       joy.setRangeX(8);
       joy.setRangeY(3);
-      assert.equal(joy.xGain.gain.value, 0.8);
-      assert.equal(joy.yGain.gain.value, 0.3);
+      assert.equal(joy.xGain.gain.value, 1.6);
+      assert.equal(joy.yGain.gain.value, 0.6);
     });
 
     it('recorta el dial a 0-10', () => {
@@ -218,7 +225,7 @@ describe('JoystickModule', () => {
       assert.equal(joy.xGain.gain.value, 0);
       joy.setRangeY(15);
       assert.equal(joy.getRangeY(), 10);
-      assert.equal(joy.yGain.gain.value, 1);
+      assert.equal(joy.yGain.gain.value, 2);
     });
 
     it('aplica el rango con rampa suave (setTargetAtTime), no de golpe', () => {
@@ -229,8 +236,8 @@ describe('JoystickModule', () => {
 
     it('_rangeDialToGain recorta fuera de 0..10', () => {
       assert.equal(joy._rangeDialToGain(-1), 0);
-      assert.equal(joy._rangeDialToGain(11), 1);
-      assert.equal(joy._rangeDialToGain(5), 0.5);
+      assert.equal(joy._rangeDialToGain(11), 2);
+      assert.equal(joy._rangeDialToGain(5), 1);
     });
   });
 
@@ -258,8 +265,8 @@ describe('JoystickModule', () => {
       joy.setDormant(true);
       joy.setDormant(false);
       assert.equal(joy.isDormant, false);
-      assert.equal(joy.xGain.gain.value, 0.7);
-      assert.equal(joy.yGain.gain.value, 0.4);
+      assert.equal(joy.xGain.gain.value, 1.4);
+      assert.equal(joy.yGain.gain.value, 0.8);
       assert.equal(joy.xConst.offset.value, 0.5);
       assert.equal(joy.yConst.offset.value, -0.5);
     });
@@ -290,8 +297,8 @@ describe('JoystickModule', () => {
       assert.equal(joy.xGain.gain.value, 0);
       assert.equal(joy.yGain.gain.value, 0);
       joy.setDormant(false);
-      assert.equal(joy.xGain.gain.value, 1);
-      assert.equal(joy.yGain.gain.value, 0.1);
+      assert.equal(joy.xGain.gain.value, 2);
+      assert.equal(joy.yGain.gain.value, 0.2);
     });
 
     it('setDormant con el mismo estado no hace nada', () => {
@@ -339,7 +346,7 @@ describe('JoystickModule', () => {
       joy.stop();
       joy.start();
       assert.notStrictEqual(joy.xGain, old);
-      assert.equal(joy.xGain.gain.value, 0.9);
+      assert.equal(joy.xGain.gain.value, 1.8);
       assert.equal(joy.isStarted, true);
     });
   });

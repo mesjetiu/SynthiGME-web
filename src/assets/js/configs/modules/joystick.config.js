@@ -84,11 +84,11 @@ export default {
   // VOLTAJE DE SALIDA
   // ─────────────────────────────────────────────────────────────────────────
   //
-  // En el dominio digital, ±1 = ±8V analógicos.
-  // El rango escala linealmente: V_out = posición × rango_normalizado
+  // En el dominio digital, 1 = 4V, como en el resto del instrumento.
+  // El rango escala linealmente: V_out = posición × rango_normalizado × 8V
   //
-  // Con rango al máximo (dial 10): ±1 digital = ±8V real
-  // Con rango a la mitad (dial 5): ±0.5 digital = ±4V real
+  // Con rango al máximo (dial 10): ±2 digital = ±8V real
+  // Con rango a la mitad (dial 5): ±1 digital = ±4V real
   //
   // Potenciómetros:
   //   - Joystick interno: 10K LIN → posición lineal

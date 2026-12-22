@@ -17,7 +17,7 @@
  * Controles de rango (Range):
  *   Pots 10K LIN encima del joystick, uno por eje.
  *   Escalan linealmente la magnitud del voltaje de salida.
- *   V_out = posición × (rango/10) donde posición ∈ [-1,+1]
+ *   V_out = posición × (rango/10) × 8 V, donde posición ∈ [-1,+1]
  *
  * Las señales pasan por PC-12 (Joystick Buffer) en modo no balanceado
  * antes de llegar a la matriz de control.
@@ -60,8 +60,13 @@
 import { Module, setParamSmooth } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
 import { safeDisconnectAll } from '../utils/audio.js';
+import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 
 const log = createLogger('JoystickModule');
+
+// Handbook del Synthi 100: «Max. output ±8 VDC» por eje. En digital, 1 = 4 V.
+const MAX_OUTPUT_VOLTAGE = 8;
+const MAX_OUTPUT_DIGITAL = MAX_OUTPUT_VOLTAGE / DIGITAL_TO_VOLTAGE;
 
 export class JoystickModule extends Module {
 
@@ -114,14 +119,15 @@ export class JoystickModule extends Module {
   // ═══════════════════════════════════════════════════════════════════════════
 
   /**
-   * Convierte la posición del dial de rango (0-10) a ganancia normalizada (0-1).
+   * Convierte la posición del dial de rango (0-10) a la ganancia que lleva la
+   * palanca (±1) a su voltaje: con el rango al máximo, ±8 V = ±2 en digital.
    * Pot lineal 10K: conversión directa.
    *
    * @param {number} dial - Valor del dial (0-10)
-   * @returns {number} Ganancia (0-1)
+   * @returns {number} Ganancia (0-2)
    */
   _rangeDialToGain(dial) {
-    return Math.max(0, Math.min(1, dial / 10));
+    return Math.max(0, Math.min(1, dial / 10)) * MAX_OUTPUT_DIGITAL;
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -139,7 +145,7 @@ export class JoystickModule extends Module {
     try {
       // ── Eje X ──────────────────────────────────────────────────────────
       this.xConst = ctx.createConstantSource();
-      this.xConst.offset.value = 0;
+      this.xConst.offset.value = this.x;
 
       this.xGain = ctx.createGain();
       this.xGain.gain.value = this._rangeDialToGain(this._rangeX);
@@ -148,7 +154,7 @@ export class JoystickModule extends Module {
 
       // ── Eje Y ──────────────────────────────────────────────────────────
       this.yConst = ctx.createConstantSource();
-      this.yConst.offset.value = 0;
+      this.yConst.offset.value = this.y;
 
       this.yGain = ctx.createGain();
       this.yGain.gain.value = this._rangeDialToGain(this._rangeY);

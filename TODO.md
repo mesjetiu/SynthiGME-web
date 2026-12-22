@@ -469,8 +469,8 @@ Nota: `detune` NO está suavizado (correcto: la FM por matriz vía detune no se 
 ## Después...
 
 - Parámetros no modificables por VC pasarlos a control rate.
-- los filtros muestran aliasing cuando pongo una señal estrecha, sinusoidal por el Q alto. Parece que sus armónicos pronto se reflejan creando el efecto clarísimo de aliasing... podemos filtrarlo o hacer algo para evitarlo?
-  (Posiblemente mitigado por 92588b72, 10-mar: 2x oversampling LP + HP, incluido en v0.8.0. Verificar de oído antes de cerrar.)
+- ~~los filtros muestran aliasing con una señal sinusoidal y Q alto.~~ ✅ 22-dic-2026: medido y arreglado
+  (`tests/worklets/synthiFilterAliasing.test.js`; de −16…−30 dB a −35…−120 dB). Falta el visto bueno de oído.
 
 
 - crear sistema de capas en pip.

@@ -3323,6 +3323,24 @@ menu.file.quit.confirm:
   pt: Sair do aplicativo?
   cs: Ukončit aplikaci?
 
+menu.file.recordingLost:
+  en: "A recording is in progress and will be lost. Continue anyway?"
+  es: "Hay una grabación en marcha y se perderá. ¿Seguir de todos modos?"
+  fr: "Un enregistrement est en cours et sera perdu. Continuer quand même ?"
+  de: "Eine Aufnahme läuft und geht verloren. Trotzdem fortfahren?"
+  it: "È in corso una registrazione e andrà persa. Continuare comunque?"
+  pt: "Há uma gravação em andamento e ela será perdida. Continuar mesmo assim?"
+  cs: "Probíhá nahrávání a bude ztraceno. Přesto pokračovat?"
+
+menu.file.crashed:
+  en: "The application has stopped working. Reload it?"
+  es: "La aplicación ha dejado de funcionar. ¿Recargarla?"
+  fr: "L'application a cessé de fonctionner. La recharger ?"
+  de: "Die Anwendung funktioniert nicht mehr. Neu laden?"
+  it: "L'applicazione ha smesso di funzionare. Ricaricarla?"
+  pt: "O aplicativo parou de funcionar. Recarregá-lo?"
+  cs: "Aplikace přestala fungovat. Načíst ji znovu?"
+
 # ─── Edición ───
 menu.edit:
   en: "Edit"

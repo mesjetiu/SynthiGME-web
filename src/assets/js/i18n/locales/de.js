@@ -367,6 +367,8 @@ export default {
   "menu.file.reload.confirm": "Anwendung neu laden? Nicht gespeicherte Änderungen gehen verloren.",
   "menu.file.quit": "Beenden",
   "menu.file.quit.confirm": "Anwendung beenden?",
+  "menu.file.recordingLost": "Eine Aufnahme läuft und geht verloren. Trotzdem fortfahren?",
+  "menu.file.crashed": "Die Anwendung funktioniert nicht mehr. Neu laden?",
   "menu.edit": "Bearbeiten",
   "menu.edit.undo": "Rückgängig",
   "menu.edit.redo": "Wiederholen",

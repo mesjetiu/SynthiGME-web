@@ -3059,6 +3059,7 @@ electron/
 ├── main.cjs                    # Proceso principal (CommonJS por compatibilidad con "type": "module")
 ├── menuTemplate.cjs            # Qué hay en el menú nativo (función pura: los tests la montan sin Electron)
 ├── electronMenu.cjs            # Lo monta con el estado y los textos que manda la web
+├── rutaLocal.cjs               # Qué fichero de dist-app/ toca a cada petición (y nada de fuera)
 ├── preload.cjs                 # Script de preload para APIs nativas
 ├── oscServer.cjs               # Servidor OSC UDP multicast
 ├── multichannelAudio.cjs       # Gestión de audio multicanal (detección, UI)
@@ -3072,7 +3073,9 @@ El proceso principal implementa:
 | Componente | Descripción |
 |------------|-------------|
 | **Servidor HTTP local** | Sirve `dist-app/` desde `http://127.0.0.1:49371` (puerto fijo para persistencia de datos). Cabecera CSP con permisos mínimos |
-| **BrowserWindow** | Ventana 1280×720 (mínimo 1024×600) con `nodeIntegration: false` y `contextIsolation: true` |
+| **BrowserWindow** | Ventana 1280×720 (mínimo 1024×600) con `nodeIntegration: false` y `contextIsolation: false` (lo pide el `SharedArrayBuffer` del audio). Una sola copia: la segunda trae al frente la primera |
+| **Cierre** | Pregunta, y cierra con `close()`, no con `destroy()`: la página guarda la sesión en `beforeunload`. Si está grabando vuelve a preguntar; si no contesta en 5 s, se cierra igual |
+| **Enlaces** | Los de fuera, al navegador del sistema; la ventana no sale nunca de la aplicación |
 | **Menú nativo** | 11 menús con los textos de la web en sus 7 idiomas, al día con ella en los dos sentidos. Ver abajo |
 | **Título localizado** | Título de ventana traducido a 7 idiomas, se actualiza al cambiar idioma |
 | **Autoplay de audio** | `autoplayPolicy: 'no-user-gesture-required'` para síntesis sin interacción |

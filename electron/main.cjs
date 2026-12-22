@@ -6,12 +6,13 @@
  * de Web Audio API y AudioWorklet.
  */
 
-const { app, BrowserWindow, ipcMain, powerSaveBlocker, globalShortcut } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, globalShortcut } = require('electron');
 const path = require('path');
 const { createServer } = require('http');
-const { readFileSync, existsSync, statSync } = require('fs');
+const { readFileSync } = require('fs');
+const { rutaLocal } = require('./rutaLocal.cjs');
 const { OSCServer } = require('./oscServer.cjs');
-const { initMenu, rebuildMenu, updateMenuState, updateTranslations, confirmarSalida, isQuitConfirmed, resetQuitConfirmed } = require('./electronMenu.cjs');
+const { initMenu, rebuildMenu, updateMenuState, updateTranslations, confirmarSalida, confirmarSinGrabacion, avisarCaida, abrirUrl, isQuitConfirmed, setQuitConfirmed } = require('./electronMenu.cjs');
 
 // Establecer nombre de la aplicación (visible en PipeWire/PulseAudio)
 app.setName('SynthiGME');
@@ -31,6 +32,17 @@ app.commandLine.appendSwitch('disable-features', 'AudioServiceOutOfProcess');
 
 // Habilitar SharedArrayBuffer para comunicación lock-free entre AudioWorklet y native
 app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
+
+// Una sola copia: el puerto del servidor local es fijo y la segunda no podría usarlo. Abrirla
+// otra vez trae al frente la que ya está.
+const esLaPrimera = app.requestSingleInstanceLock();
+if (!esLaPrimera) app.exit(0);
+app.on('second-instance', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+});
 
 // Mantener referencia global para evitar garbage collection
 let mainWindow = null;
@@ -54,22 +66,20 @@ const mimeTypes = {
   '.webmanifest': 'application/manifest+json'
 };
 
+// Puerto fijo para que localStorage e IndexedDB persistan entre sesiones
+// (el origen http://127.0.0.1:PORT determina el almacenamiento)
+const FIXED_PORT = 49371; // Puerto en rango dinámico/privado (49152-65535)
+
 /**
- * Inicia un servidor HTTP local para servir los archivos
+ * Inicia un servidor HTTP local para servir los archivos. En macOS la aplicación sigue viva sin
+ * ventana, y al abrir otra el servidor ya está en marcha.
  */
 function startServer(docsPath) {
-  return new Promise((resolve) => {
+  if (server?.listening) return Promise.resolve(FIXED_PORT);
+  return new Promise((resolve, reject) => {
     server = createServer((req, res) => {
-      let filePath = path.join(docsPath, req.url === '/' ? 'index.html' : req.url);
-      
-      // Eliminar query strings
-      filePath = filePath.split('?')[0];
-      
-      if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
-        filePath = path.join(filePath, 'index.html');
-      }
-      
-      if (!existsSync(filePath)) {
+      const filePath = rutaLocal(docsPath, req.url);
+      if (!filePath) {
         res.writeHead(404);
         res.end('Not found');
         return;
@@ -101,23 +111,17 @@ function startServer(docsPath) {
       }
     });
     
-    // Puerto fijo para que localStorage e IndexedDB persistan entre sesiones
-    // (el origen http://127.0.0.1:PORT determina el almacenamiento)
-    const FIXED_PORT = 49371; // Puerto en rango dinámico/privado (49152-65535)
-    
     server.listen(FIXED_PORT, '127.0.0.1', () => {
       console.log(`Local server running on http://127.0.0.1:${FIXED_PORT}`);
       resolve(FIXED_PORT);
     });
     
-    server.on('error', (err) => {
-      if (err.code === 'EADDRINUSE') {
-        console.error(`Puerto ${FIXED_PORT} en uso. ¿Hay otra instancia ejecutándose?`);
-        app.quit();
-      }
-    });
+    server.on('error', reject);
   });
 }
+
+// Lo que se le da a la página para guardar y despedirse antes de cerrarla sin más
+const ESPERA_CIERRE_MS = 5000;
 
 // Deshabilitar aceleración de hardware si causa problemas de audio
 // app.disableHardwareAcceleration();
@@ -153,7 +157,18 @@ async function createWindow() {
   
   // Iniciar servidor local
   const appPath = path.join(__dirname, '../dist-app');
-  const port = await startServer(appPath);
+  let port;
+  try {
+    port = await startServer(appPath);
+  } catch (err) {
+    // Antes de que cargue la web no hay textos traducidos: en inglés, como el menú mínimo
+    console.error('No se pudo abrir el servidor local:', err);
+    dialog.showErrorBox('Synthi GME', err.code === 'EADDRINUSE'
+      ? `Synthi GME cannot start: another program is using port ${FIXED_PORT}. Close it and try again.`
+      : `Synthi GME cannot start: ${err.message}`);
+    app.exit(1);
+    return;
+  }
   
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -161,7 +176,7 @@ async function createWindow() {
     minWidth: 1024,
     minHeight: 600,
     title: 'Synthi GME',
-    icon: path.join(__dirname, '../dist-app/assets/pwa/icons/icon-512x512.png'),
+    icon: path.join(__dirname, '../dist-app/assets/pwa/icons/app-icon-512.png'),
     webPreferences: {
       // Seguridad: deshabilitar integración con Node.js en el renderer
       nodeIntegration: false,
@@ -177,6 +192,20 @@ async function createWindow() {
       // Permitir autoplay de audio (necesario para síntesis)
       autoplayPolicy: 'no-user-gesture-required'
     }
+  });
+
+  // Los enlaces de fuera se abren en el navegador del sistema, no en otra ventana de la aplicación;
+  // y un enlace o un fichero soltado encima no se lleva por delante lo que haya abierto
+  const origen = `http://127.0.0.1:${port}`;
+  const fuera = (url) => { if (/^(https?|mailto):/i.test(url)) abrirUrl(url); };
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    fuera(url);
+    return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', (e, url) => {
+    if (URL.canParse(url) && new URL(url).origin === origen) return;
+    e.preventDefault();
+    fuera(url);
   });
 
   // Cargar desde servidor local
@@ -246,17 +275,51 @@ async function createWindow() {
   // Confirmación de cierre (Alt+F4, botón X de ventana)
   // Si el usuario no ha confirmado vía menú, mostrar diálogo de confirmación
   // ───────────────────────────────────────────────────────────────────────────
+  let respaldo = null;
   mainWindow.on('close', async (e) => {
-    if (isQuitConfirmed()) return; // Ya confirmado desde el menú
-    e.preventDefault();
-    if (await confirmarSalida()) {
-      resetQuitConfirmed(); // Limpiar para futuro uso
-      mainWindow.destroy();
+    if (isQuitConfirmed()) { // Ya confirmado, aquí o desde el menú
+      clearTimeout(respaldo);
+      respaldo = setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.destroy();
+      }, ESPERA_CIERRE_MS);
+      return;
     }
+    e.preventDefault();
+    if (await confirmarSalida()) cerrarDeVerdad();
+  });
+
+  // close() y no destroy(): así la página se entera (beforeunload) y guarda la sesión al salir.
+  // Si está colgada no contesta, y se cierra igual.
+  const cerrarDeVerdad = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    setQuitConfirmed(true);
+    mainWindow.close();
+  };
+
+  // La página pide no irse cuando está grabando. Electron le hace caso sin decir nada: hay que preguntar.
+  mainWindow.webContents.on('will-prevent-unload', (e) => {
+    clearTimeout(respaldo);
+    if (confirmarSinGrabacion()) {
+      e.preventDefault(); // en este evento quiere decir «que se vaya»
+    } else {
+      setQuitConfirmed(false);
+    }
+  });
+
+  // Si la página se cae (sin memoria, por ejemplo) la ventana se queda en blanco
+  mainWindow.webContents.on('render-process-gone', async (e, { reason }) => {
+    if (reason === 'clean-exit' || isQuitConfirmed()) return;
+    console.error('La página se ha caído:', reason);
+    const recargar = await avisarCaida();
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (recargar) mainWindow.reload();
+    else cerrarDeVerdad();
   });
 
   // Manejar cierre de ventana
   mainWindow.on('closed', () => {
+    clearTimeout(respaldo);
+    setQuitConfirmed(false); // en macOS la aplicación sigue, y la próxima ventana pregunta otra vez
     mainWindow = null;
   });
 
@@ -452,6 +515,7 @@ ipcMain.handle('multichannel:info', () => {
 
 // Cuando Electron esté listo, crear ventana
 app.whenReady().then(() => {
+  if (!esLaPrimera) return;
   createWindow();
   
   // Inicializar servidor OSC (no iniciado hasta que el usuario lo active)

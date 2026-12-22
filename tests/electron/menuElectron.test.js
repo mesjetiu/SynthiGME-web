@@ -250,7 +250,7 @@ describe('Menú de escritorio: el hilo entre los dos lados', () => {
   });
 
   it('main.cjs no manda acciones que la web no tenga', () => {
-    const acciones = [...leer('electron/main.cjs').matchAll(/action: '(\w+)'/g)].map(m => m[1]);
+    const acciones = [...leer('electron/main.cjs').matchAll(/'menu:action', { action: '(\w+)'/g)].map(m => m[1]);
     const puente = leer('src/assets/js/ui/electronMenuBridge.js');
     assert.ok(acciones.length);
     for (const a of acciones) assert.match(puente, new RegExp(`^    ${a}: `, 'm'));
@@ -297,7 +297,7 @@ describe('Menú de escritorio: recargar, salir y enlaces', () => {
     await pulsar('recargar');
     await pulsar('salir');
     assert.deepEqual([nativo.recargas, nativo.salidas, electronMenu.isQuitConfirmed()], [1, 1, true]);
-    electronMenu.resetQuitConfirmed();
+    electronMenu.setQuitConfirmed(false);
   });
 
   it('la X de la ventana usa la misma pregunta', async () => {

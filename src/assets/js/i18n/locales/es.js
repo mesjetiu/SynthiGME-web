@@ -367,6 +367,8 @@ export default {
   "menu.file.reload.confirm": "¿Recargar la aplicación? Los cambios no guardados se perderán.",
   "menu.file.quit": "Salir",
   "menu.file.quit.confirm": "¿Salir de la aplicación?",
+  "menu.file.recordingLost": "Hay una grabación en marcha y se perderá. ¿Seguir de todos modos?",
+  "menu.file.crashed": "La aplicación ha dejado de funcionar. ¿Recargarla?",
   "menu.edit": "Edición",
   "menu.edit.undo": "Deshacer",
   "menu.edit.redo": "Rehacer",

@@ -367,6 +367,8 @@ export default {
   "menu.file.reload.confirm": "Znovu načíst aplikaci? Neuložené změny budou ztraceny.",
   "menu.file.quit": "Ukončit",
   "menu.file.quit.confirm": "Ukončit aplikaci?",
+  "menu.file.recordingLost": "Probíhá nahrávání a bude ztraceno. Přesto pokračovat?",
+  "menu.file.crashed": "Aplikace přestala fungovat. Načíst ji znovu?",
   "menu.edit": "Úpravy",
   "menu.edit.undo": "Zpět",
   "menu.edit.redo": "Znovu",

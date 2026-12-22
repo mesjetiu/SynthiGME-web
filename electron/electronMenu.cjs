@@ -99,7 +99,26 @@ module.exports = {
   rebuildMenu,
   updateMenuState,
   updateTranslations,
+  abrirUrl: sistema.abrirUrl,
+  /** Va a cerrarse o recargarse a media grabación. Contesta en el acto: el evento no espera. */
+  confirmarSinGrabacion: () => dialog.showMessageBoxSync(mainWindow, {
+    type: 'warning',
+    buttons: [t('common.yes', 'Yes'), t('common.no', 'No')],
+    defaultId: 1,
+    cancelId: 1,
+    title: 'Synthi GME',
+    message: t('menu.file.recordingLost', 'A recording is in progress and will be lost. Continue anyway?')
+  }) === 0,
+  /** @returns {Promise<boolean>} true si quiere recargar */
+  avisarCaida: async () => (await dialog.showMessageBox(mainWindow, {
+    type: 'error',
+    buttons: [t('menu.file.reload', 'Reload'), t('menu.file.quit', 'Quit')],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Synthi GME',
+    message: t('menu.file.crashed', 'The application has stopped working. Reload it?')
+  })).response === 0,
   confirmarSalida: () => confirmar('question', t('menu.file.quit', 'Quit'), t('menu.file.quit.confirm', 'Quit the application?')),
   isQuitConfirmed: () => _quitConfirmed,
-  resetQuitConfirmed: () => { _quitConfirmed = false; }
+  setQuitConfirmed: (si) => { _quitConfirmed = si; }
 };

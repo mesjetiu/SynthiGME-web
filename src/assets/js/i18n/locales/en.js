@@ -367,6 +367,8 @@ export default {
   "menu.file.reload.confirm": "Reload the application? Unsaved changes will be lost.",
   "menu.file.quit": "Quit",
   "menu.file.quit.confirm": "Quit the application?",
+  "menu.file.recordingLost": "A recording is in progress and will be lost. Continue anyway?",
+  "menu.file.crashed": "The application has stopped working. Reload it?",
   "menu.edit": "Edit",
   "menu.edit.undo": "Undo",
   "menu.edit.redo": "Redo",

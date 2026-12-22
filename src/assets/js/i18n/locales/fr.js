@@ -367,6 +367,8 @@ export default {
   "menu.file.reload.confirm": "Recharger l'application ? Les modifications non enregistrées seront perdues.",
   "menu.file.quit": "Quitter",
   "menu.file.quit.confirm": "Quitter l'application ?",
+  "menu.file.recordingLost": "Un enregistrement est en cours et sera perdu. Continuer quand même ?",
+  "menu.file.crashed": "L'application a cessé de fonctionner. La recharger ?",
   "menu.edit": "Édition",
   "menu.edit.undo": "Annuler",
   "menu.edit.redo": "Rétablir",

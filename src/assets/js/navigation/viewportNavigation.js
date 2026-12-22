@@ -1829,8 +1829,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || ev.target.isContentEditable) return;
     // Allow contextmenu on matrix pin buttons (for color selection)
     if (ev.target.closest?.('button.pin-btn')) return;
-    // Allow contextmenu on panels (for PiP detach)
-    if (ev.target.closest?.('.panel')) return;
+    // Allow contextmenu on panels (for PiP detach) and on the PiP frame around them
+    if (ev.target.closest?.('.panel, .pip-container')) return;
     // Allow contextmenu on PiP placeholders (for panel restore)
     if (ev.target.closest?.('.pip-placeholder')) return;
     // Allow contextmenu on panel notes (header & body menus, including viewport notes)

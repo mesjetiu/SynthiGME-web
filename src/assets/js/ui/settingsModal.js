@@ -14,7 +14,7 @@ import { t, rotular, getLocale, setLocale, getSupportedLocales, onLocaleChange }
 import { checkForUpdates, applyUpdate, hasWaitingUpdate, onUpdateAvailable } from '../utils/serviceWorker.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { ConfirmDialog } from './confirmDialog.js';
-import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS, DEFAULT_AUTOSAVE_INTERVAL, isMobileDevice } from '../utils/constants.js';
+import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS, DEFAULT_AUTOSAVE_INTERVAL } from '../utils/constants.js';
 import { WakeLockManager } from '../utils/wakeLock.js';
 import { showToast } from './toast.js';
 import { setEnabled as telemetrySetEnabled, hayDireccion } from '../utils/telemetry.js';
@@ -110,12 +110,6 @@ export class SettingsModal {
     const savedFilterBypassEnabled = localStorage.getItem(STORAGE_KEYS.FILTER_BYPASS_ENABLED);
     this.filterBypassEnabled = savedFilterBypassEnabled === null ? true : savedFilterBypassEnabled === 'true';
     this.filterBypassDebug = localStorage.getItem(STORAGE_KEYS.FILTER_BYPASS_DEBUG) === 'true';
-    
-    // Latency mode: 'playback' (estable) o 'interactive' (baja latencia)
-    // Por defecto: móviles usan 'playback', desktop usa 'interactive'
-    const savedLatencyMode = localStorage.getItem(STORAGE_KEYS.LATENCY_MODE);
-    const defaultLatencyMode = isMobileDevice() ? 'playback' : 'interactive';
-    this.latencyMode = savedLatencyMode || defaultLatencyMode;
     
     // DSP (motor de audio)
     const savedDspEnabled = localStorage.getItem(STORAGE_KEYS.DSP_ENABLED);
@@ -3263,11 +3257,6 @@ export class SettingsModal {
     // ─────────────────────────────────────────────────────────────────────
     section.appendChild(this._createFilterBypassSubsection());
     
-    // ─────────────────────────────────────────────────────────────────────
-    // Subsección: Latency Mode - MOVIDO A Audio Settings Modal
-    // ─────────────────────────────────────────────────────────────────────
-    // section.appendChild(this._createLatencyModeSubsection());
-    
     return section;
   }
   
@@ -3407,83 +3396,6 @@ export class SettingsModal {
     subsection.appendChild(debugRow);
     
     return subsection;
-  }
-  
-  /**
-   * Crea la subsección de latency mode dentro de optimizaciones.
-   * @returns {HTMLElement}
-   */
-  _createLatencyModeSubsection() {
-    const subsection = document.createElement('div');
-    subsection.className = 'settings-subsection';
-    
-    // Título de subsección
-    this.latencyModeTitleElement = document.createElement('h4');
-    this.latencyModeTitleElement.className = 'settings-subsection__title';
-    this.latencyModeTitleElement.textContent = t('settings.latencyMode');
-    subsection.appendChild(this.latencyModeTitleElement);
-    
-    // Descripción
-    this.latencyModeDescElement = document.createElement('p');
-    this.latencyModeDescElement.className = 'settings-subsection__description';
-    this.latencyModeDescElement.textContent = t('settings.latencyMode.description');
-    subsection.appendChild(this.latencyModeDescElement);
-    
-    // Selector de modo
-    const selectRow = document.createElement('div');
-    selectRow.className = 'settings-row';
-    
-    const selectWrapper = document.createElement('div');
-    selectWrapper.className = 'settings-select-wrapper';
-    
-    this.latencyModeSelect = document.createElement('select');
-    this.latencyModeSelect.className = 'settings-select';
-    this.latencyModeSelect.id = 'latencyModeSelect';
-    
-    // Opciones de latencia (de menor a mayor)
-    const latencyOptions = [
-      { value: 'interactive', label: 'settings.latencyMode.interactive' },
-      { value: 'balanced', label: 'settings.latencyMode.balanced' },
-      { value: 'playback', label: 'settings.latencyMode.playback' },
-      { value: '0.1', label: 'settings.latencyMode.safe' },
-      { value: '0.2', label: 'settings.latencyMode.maximum' }
-    ];
-    
-    latencyOptions.forEach(opt => {
-      const option = document.createElement('option');
-      option.value = opt.value;
-      option.textContent = t(opt.label);
-      this.latencyModeSelect.appendChild(option);
-    });
-    
-    // Establecer valor actual
-    this.latencyModeSelect.value = this.latencyMode;
-    
-    this.latencyModeSelect.addEventListener('change', () => {
-      this._setLatencyMode(this.latencyModeSelect.value);
-    });
-    
-    selectWrapper.appendChild(this.latencyModeSelect);
-    selectRow.appendChild(selectWrapper);
-    subsection.appendChild(selectRow);
-    
-    return subsection;
-  }
-  
-  /**
-   * Establece el modo de latencia.
-   * Muestra mensaje informando que el cambio se aplicará al reiniciar.
-   * @param {string} mode - 'interactive', 'balanced', 'playback', etc.
-   */
-  _setLatencyMode(mode) {
-    const oldMode = this.latencyMode;
-    if (mode === oldMode) return;
-    
-    this.latencyMode = mode;
-    localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, mode);
-    
-    // Mostrar toast informativo - el cambio se aplicará al reiniciar la app
-    showToast(t('settings.latencyMode.restartRequired'), 3000);
   }
   
   /**
@@ -5111,27 +5023,6 @@ export class SettingsModal {
       this.filterBypassDebugLabelElement.textContent = t('settings.filterBypass.debug');
     }
     
-    // Subsección: Latency Mode
-    if (this.latencyModeTitleElement) {
-      this.latencyModeTitleElement.textContent = t('settings.latencyMode');
-    }
-    if (this.latencyModeDescElement) {
-      this.latencyModeDescElement.textContent = t('settings.latencyMode.description');
-    }
-    if (this.latencyModeSelect) {
-      const labelMap = {
-        'interactive': 'settings.latencyMode.interactive',
-        'balanced': 'settings.latencyMode.balanced',
-        'playback': 'settings.latencyMode.playback',
-        '0.1': 'settings.latencyMode.safe',
-        '0.2': 'settings.latencyMode.maximum'
-      };
-      const options = this.latencyModeSelect.querySelectorAll('option');
-      options.forEach(opt => {
-        const label = labelMap[opt.value];
-        if (label) opt.textContent = t(label);
-      });
-    }
   }
   
   /**

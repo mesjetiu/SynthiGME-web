@@ -3155,69 +3155,6 @@ settings.latencyMode:
   pt: Modo de latência
   cs: Režim latence
 
-settings.latencyMode.description:
-  en: Adjusts audio buffer size. Use "Playback" on mobile for stability, "Interactive" on desktop for low latency.
-  es: Ajusta el tamaño del buffer de audio. Usa "Reproducción" en móvil para estabilidad, "Interactivo" en escritorio para baja latencia.
-  fr: Ajuste la taille du tampon audio. Utilisez "Lecture" sur mobile pour la stabilité, "Interactif" sur bureau pour une faible latence.
-  de: Passt die Audiopuffergröße an. Verwenden Sie "Wiedergabe" auf Mobilgeräten für Stabilität und "Interaktiv" auf dem Desktop für niedrige Latenz.
-  it: Regola la dimensione del buffer audio. Usa "Riproduzione" su dispositivi mobili per stabilità, "Interattivo" su desktop per bassa latenza.
-  pt: Ajusta o tamanho do buffer de áudio. Use "Reprodução" em dispositivos móveis para estabilidade, "Interativo" no desktop para baixa latência.
-  cs: Upravuje velikost zvukového bufferu. Používejte "Přehrávání" na mobilech pro stabilitu, "Interaktivní" na desktopu pro nízkou latenci.
-
-settings.latencyMode.interactive:
-  en: Interactive (~10ms)
-  es: Interactivo (~10ms)
-  fr: Interactif (~10ms)
-  de: Interaktiv (~10 ms)
-  it: Interattivo (~10 ms)
-  pt: Interativo (~10 ms)
-  cs: Interaktivní (~10 ms)
-
-settings.latencyMode.balanced:
-  en: Balanced (~25ms)
-  es: Equilibrado (~25ms)
-  fr: Équilibré (~25ms)
-  de: Ausgewogen (~25 ms)
-  it: Bilanciato (~25 ms)
-  pt: Equilibrado (~25 ms)
-  cs: Vyvážený (~25 ms)
-
-settings.latencyMode.playback:
-  en: Playback (~50ms)
-  es: Reproducción (~50ms)
-  fr: Lecture (~50ms)
-  de: Wiedergabe (~50 ms)
-  it: Riproduzione (~50 ms)
-  pt: Reprodução (~50 ms)
-  cs: Přehrávání (~50 ms)
-
-settings.latencyMode.safe:
-  en: Safe (100ms)
-  es: Seguro (100ms)
-  fr: Sûr (100ms)
-  de: Sicher (100 ms)
-  it: Sicuro (100 ms)
-  pt: Seguro (100 ms)
-  cs: Bezpečný (100 ms)
-
-settings.latencyMode.maximum:
-  en: Maximum (200ms)
-  es: Máximo (200ms)
-  fr: Maximum (200ms)
-  de: Maximum (200 ms)
-  it: Massimo (200 ms)
-  pt: Máximo (200 ms)
-  cs: Maximum (200 ms)
-
-settings.latencyMode.restartRequired:
-  en: Latency mode saved. Restart the app to apply changes.
-  es: Modo de latencia guardado. Reinicia la app para aplicar los cambios.
-  fr: Mode de latence enregistré. Redémarrez l'application pour appliquer les modifications.
-  de: Latenzmodus gespeichert. Starten Sie die App neu, um Änderungen anzuwenden.
-  it: Modalità latenza salvata. Riavvia l'app per applicare i cambiamenti.
-  pt: Modo de latência salvo. Reinicie o aplicativo para aplicar as alterações.
-  cs: Režim latence uložen. Restartujte aplikaci, aby se změny projevily.
-
 # EMULACIÓN DE VOLTAJES
 settings.voltageEmulation:
   en: Voltage Emulation

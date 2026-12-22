@@ -7,6 +7,7 @@
 
 import { t, onLocaleChange } from '../i18n/index.js';
 import { proponerSala } from '../sala/sala.js';
+import { abrirDialogo, cerrarDialogo } from './dialogos.js';
 
 const crear = (etiqueta, clase, padre) => {
   const el = document.createElement(etiqueta);
@@ -32,8 +33,8 @@ export class SalaDialog {
       this._aparato.value = this._sala.aparato;
     }
     this._pintar();
-    this._volverA = document.activeElement;
     this.overlay.classList.add('input-dialog-overlay--visible');
+    abrirDialogo('sala', this.overlay, () => this.cerrar());
     this.overlay.setAttribute('aria-hidden', 'false');
     // Sin llevar el foco al campo: en una tablet saldría el teclado encima
     this._modal.focus();
@@ -43,7 +44,7 @@ export class SalaDialog {
     if (!this.abierto) return;
     this.overlay.classList.remove('input-dialog-overlay--visible');
     this.overlay.setAttribute('aria-hidden', 'true');
-    this._volverA?.focus?.();
+    cerrarDialogo(this.overlay);
   }
 
   _crear() {
@@ -61,10 +62,7 @@ export class SalaDialog {
       else this._sala.salir();
     });
     // Que escribir aquí no dispare los atajos del Synthi
-    this._modal.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.cerrar();
-      e.stopPropagation();
-    });
+    this._modal.addEventListener('keydown', (e) => e.stopPropagation());
 
     this._titulo = crear('h2', 'input-dialog__title', this._modal);
     this._titulo.id = 'salaDialogTitle';

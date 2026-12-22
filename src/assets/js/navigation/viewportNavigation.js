@@ -2168,7 +2168,6 @@ function refreshShortcutBadges() {
     const badge = panel?.querySelector('.panel-shortcut-badge');
     if (badge) {
       badge.textContent = label;
-      badge.setAttribute('title', `Shortcut: ${label}`);
     }
     // Badge en la ventana PiP (si existe)
     const pipContainer = document.querySelector(`.pip-container[data-panel-id="${panelId}"] .pip-shortcut-badge`);
@@ -2194,7 +2193,6 @@ export function setupPanelShortcutBadges() {
     badge.className = 'panel-shortcut-badge';
     badge.textContent = label;
     badge.setAttribute('aria-hidden', 'true');
-    badge.setAttribute('title', `Shortcut: ${label}`);
     
     panel.appendChild(badge);
   });

@@ -4393,6 +4393,8 @@ body.render-performance .panel-inline-bg {
 .settings-overlay--visible {
   opacity: 1;
   visibility: visible;
+  /* Visible desde el primer instante: si no, el foco no entra en el diálogo */
+  transition: opacity 0.25s ease, visibility 0s;
 }
 
 /* Deshabilitar backdrop-filter en táctiles (fix Samsung rendering bug) */

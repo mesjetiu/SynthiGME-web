@@ -194,6 +194,7 @@ export default {
   "settings.shortcuts.openAllPips": "Open all floating panels",
   "settings.shortcuts.press": "Press a key...",
   "settings.shortcuts.none": "None",
+  "settings.shortcuts.clear": "Remove shortcut",
   "settings.shortcuts.conflict": "Already assigned to: {action}",
   "settings.shortcuts.reserved": "This key is reserved",
   "settings.shortcuts.resetDefaults": "Reset shortcuts",

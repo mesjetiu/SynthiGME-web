@@ -194,6 +194,7 @@ export default {
   "settings.shortcuts.openAllPips": "Alle schwebenden Bedienfelder öffnen",
   "settings.shortcuts.press": "Drücken Sie eine Taste...",
   "settings.shortcuts.none": "Keine",
+  "settings.shortcuts.clear": "Tastenkürzel entfernen",
   "settings.shortcuts.conflict": "Bereits zugewiesen zu: {action}",
   "settings.shortcuts.reserved": "Diese Taste ist reserviert",
   "settings.shortcuts.resetDefaults": "Tastenkürzel zurücksetzen",

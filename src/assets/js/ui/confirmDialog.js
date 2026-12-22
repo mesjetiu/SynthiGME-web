@@ -19,6 +19,7 @@
  */
 
 import { t, onLocaleChange } from '../i18n/index.js';
+import { abrirDialogo, cerrarDialogo } from './dialogos.js';
 
 // Singleton: el diálogo se crea una sola vez y se reutiliza
 let dialogInstance = null;
@@ -159,13 +160,6 @@ export class ConfirmDialog {
     this.modal.appendChild(buttonsRow);
     this.overlay.appendChild(this.modal);
     
-    // Cerrar con Escape (como cancelar)
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this._resolve) {
-        this._handleResponse(false);
-      }
-    });
-    
     // No cerrar al hacer clic fuera (es un diálogo de confirmación)
     
     document.body.appendChild(this.overlay);
@@ -202,15 +196,15 @@ export class ConfirmDialog {
     this.messageEl.style.display = message ? 'block' : 'none';
     
     // Configurar botones
-    if (confirmText) this.confirmBtn.textContent = confirmText;
-    if (cancelText) this.cancelBtn.textContent = cancelText;
+    this.confirmBtn.textContent = confirmText || t('patches.lastSession.yes');
+    this.cancelBtn.textContent = cancelText || t('patches.lastSession.no');
     
     // Configurar "no volver a preguntar"
     this._currentRememberKey = rememberKey;
+    this.rememberCheckbox.checked = false;
     if (rememberKey) {
       this.rememberRow.style.display = 'flex';
-      this.rememberCheckbox.checked = false;
-      if (rememberText) this.rememberLabel.textContent = rememberText;
+      this.rememberLabel.textContent = rememberText || t('patches.lastSession.remember');
     } else {
       this.rememberRow.style.display = 'none';
     }
@@ -218,6 +212,7 @@ export class ConfirmDialog {
     // Mostrar - primero quitar inert ANTES de hacer focus
     this.overlay.inert = false;
     this.overlay.classList.add('confirm-dialog-overlay--visible');
+    abrirDialogo('pregunta', this.overlay, () => this._handleResponse(false));
     
     // Focus en el botón de confirmar
     requestAnimationFrame(() => {
@@ -243,6 +238,7 @@ export class ConfirmDialog {
     
     // Ocultar
     this.overlay.classList.remove('confirm-dialog-overlay--visible');
+    cerrarDialogo(this.overlay);
     this.overlay.inert = true;
     
     // Resolver promesa
@@ -256,6 +252,7 @@ export class ConfirmDialog {
    * Libera recursos.
    */
   destroy() {
+    cerrarDialogo(this.overlay);
     if (this._unsubscribeLocale) {
       this._unsubscribeLocale();
     }

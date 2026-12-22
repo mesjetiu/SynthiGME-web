@@ -14,6 +14,7 @@ import { t, rotular, getLocale, setLocale, getSupportedLocales, onLocaleChange }
 import { checkForUpdates, applyUpdate, hasWaitingUpdate, onUpdateAvailable } from '../utils/serviceWorker.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { ConfirmDialog } from './confirmDialog.js';
+import { abrirDialogo, cerrarDialogo } from './dialogos.js';
 import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS, DEFAULT_AUTOSAVE_INTERVAL } from '../utils/constants.js';
 import { WakeLockManager } from '../utils/wakeLock.js';
 import { showToast } from './toast.js';
@@ -187,6 +188,11 @@ export class SettingsModal {
     }
     
     this.overlay.classList.add('settings-overlay--visible');
+    abrirDialogo('ajustes', this.overlay, () => {
+      // Esperando la tecla de un atajo, Escape deja el que había
+      if (this._activeShortcutCapture) this._cancelShortcutCapture();
+      else this.close();
+    });
     this.overlay.setAttribute('aria-hidden', 'false');
     
     requestAnimationFrame(() => {
@@ -202,6 +208,7 @@ export class SettingsModal {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.overlay.classList.remove('settings-overlay--visible');
+    cerrarDialogo(this.overlay);
     this.overlay.setAttribute('aria-hidden', 'true');
   }
   
@@ -437,11 +444,6 @@ export class SettingsModal {
     // Cerrar al hacer clic fuera del modal
     this.overlay.addEventListener('click', (e) => {
       if (e.target === this.overlay) this.close();
-    });
-    
-    // Cerrar con Escape
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen) this.close();
     });
     
     // Añadir al DOM
@@ -4160,7 +4162,8 @@ export class SettingsModal {
     clearButton.type = 'button';
     clearButton.className = 'settings-shortcut-clear';
     clearButton.innerHTML = '×';
-    clearButton.title = 'Clear';
+    rotular(clearButton, 'settings.shortcuts.clear', 'title');
+    rotular(clearButton, 'settings.shortcuts.clear', 'aria-label');
     clearButton.addEventListener('click', (e) => {
       e.stopPropagation();
       keyboardShortcuts.clear(actionId);
@@ -4414,9 +4417,10 @@ export class SettingsModal {
     for (const [actionId, input] of Object.entries(this.shortcutInputs)) {
       const binding = keyboardShortcuts.get(actionId);
       
-      // Caso especial: showPanelHints usa un selector
-      if (actionId === 'showPanelHints' && input.tagName === 'SELECT') {
-        input.value = binding?.key || 'Alt';
+      // Los de una sola tecla modificadora son un desplegable
+      if (input.tagName === 'SELECT') {
+        input.value = binding?.key;
+        input.dispatchEvent(new Event('change'));
         continue;
       }
       

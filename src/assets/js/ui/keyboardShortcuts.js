@@ -8,11 +8,27 @@ import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { focusPip, getFocusedPipLockState, isPipped, toggleRememberedPip, closeAllPips, openAllPips } from './pipManager.js';
 import { toggleKeyboard } from './keyboardWindow.js';
+import { dialogoEnPantalla } from './dialogos.js';
 
 const log = createLogger('KeyboardShortcuts');
 
 // Teclas reservadas que no pueden asignarse
 const RESERVED_KEYS = ['Tab', 'Enter', 'Escape', ' ', 'Space'];
+
+const esReservada = (key) => RESERVED_KEYS.some(k => k.toLowerCase() === key?.toLowerCase());
+
+// Con un diálogo tapando la pantalla, los atajos no tocan lo que hay debajo
+const CON_DIALOGO = new Set(['mute']);
+const CON_AJUSTES = new Set(['mute', 'record', 'settings']);
+
+// Al mantener la tecla, solo estas acciones se repiten; las demás son conmutadores
+const REPETIBLES = new Set(['undo', 'redo']);
+
+// Los <input> en los que no se escribe: con el foco ahí, los atajos siguen
+const SIN_ESCRITURA = ['range', 'checkbox', 'radio', 'button'];
+
+// En los teclados checo y francés los números van con mayúsculas: ahí no cuenta
+const esCifra = (key) => /^[0-9]$/.test(key);
 
 /**
  * Comprueba si el usuario está escribiendo en un campo de texto
@@ -27,8 +43,7 @@ function isUserTyping(e) {
   // Ignorar si está en textarea o select
   if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
   
-  // Ignorar si está en input (excepto sliders/range)
-  if (tag === 'INPUT' && inputType !== 'range') return true;
+  if (tag === 'INPUT' && !SIN_ESCRITURA.includes(inputType)) return true;
   
   // Ignorar si está en un elemento contenteditable
   if (target.isContentEditable) return true;
@@ -236,11 +251,16 @@ class KeyboardShortcutsManager {
     // Ignorar teclas reservadas
     if (RESERVED_KEYS.includes(e.key)) return;
 
+    const dialogo = dialogoEnPantalla();
+    const permitidas = dialogo === 'ajustes' ? CON_AJUSTES : dialogo ? CON_DIALOGO : null;
+
     // Buscar si algún shortcut coincide
     for (const actionId of this.getActionIds()) {
       const binding = this.shortcuts[actionId];
       if (this._matchesBinding(e, binding)) {
+        if (permitidas && !permitidas.has(actionId)) return;
         e.preventDefault();
+        if (e.repeat && !REPETIBLES.has(actionId)) return;
         // Quitar focus visual de sliders/pines antes de ejecutar el shortcut
         if (document.activeElement && typeof document.activeElement.blur === 'function') {
           document.activeElement.blur();
@@ -259,7 +279,7 @@ class KeyboardShortcutsManager {
     if (!binding || !binding.key) return false;
     
     const keyMatch = e.key.toLowerCase() === binding.key.toLowerCase();
-    const shiftMatch = e.shiftKey === Boolean(binding.shift);
+    const shiftMatch = esCifra(e.key) || e.shiftKey === Boolean(binding.shift);
     const ctrlMatch = (e.ctrlKey || e.metaKey) === Boolean(binding.ctrl);
     const altMatch = e.altKey === Boolean(binding.alt);
     
@@ -286,7 +306,7 @@ class KeyboardShortcutsManager {
    */
   set(actionId, binding) {
     // Validar tecla reservada
-    if (RESERVED_KEYS.includes(binding.key)) {
+    if (esReservada(binding.key)) {
       return { success: false, error: 'reserved' };
     }
 
@@ -311,7 +331,7 @@ class KeyboardShortcutsManager {
       if (!existing || !existing.key) continue;
       
       const sameKey = existing.key.toLowerCase() === newBinding.key.toLowerCase();
-      const sameShift = Boolean(existing.shift) === Boolean(newBinding.shift);
+      const sameShift = esCifra(newBinding.key) || Boolean(existing.shift) === Boolean(newBinding.shift);
       const sameCtrl = Boolean(existing.ctrl) === Boolean(newBinding.ctrl);
       const sameAlt = Boolean(existing.alt) === Boolean(newBinding.alt);
       
@@ -383,7 +403,7 @@ class KeyboardShortcutsManager {
    * Comprueba si una tecla es reservada
    */
   isReservedKey(key) {
-    return RESERVED_KEYS.includes(key);
+    return esReservada(key);
   }
 }
 

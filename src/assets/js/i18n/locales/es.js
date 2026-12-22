@@ -194,6 +194,7 @@ export default {
   "settings.shortcuts.openAllPips": "Abrir todos los paneles flotantes",
   "settings.shortcuts.press": "Pulsa una tecla...",
   "settings.shortcuts.none": "Ninguno",
+  "settings.shortcuts.clear": "Quitar el atajo",
   "settings.shortcuts.conflict": "Ya asignado a: {action}",
   "settings.shortcuts.reserved": "Esta tecla está reservada",
   "settings.shortcuts.resetDefaults": "Restaurar atajos",

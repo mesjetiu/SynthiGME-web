@@ -194,6 +194,7 @@ export default {
   "settings.shortcuts.openAllPips": "Ouvrir tous les panneaux flottants",
   "settings.shortcuts.press": "Appuyez sur une touche...",
   "settings.shortcuts.none": "Aucun",
+  "settings.shortcuts.clear": "Supprimer le raccourci",
   "settings.shortcuts.conflict": "Déjà assigné à : {action}",
   "settings.shortcuts.reserved": "Cette clé est réservée",
   "settings.shortcuts.resetDefaults": "Réinitialiser les raccourcis",

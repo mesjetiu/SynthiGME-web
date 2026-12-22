@@ -19,6 +19,7 @@
  */
 
 import { t, onLocaleChange } from '../i18n/index.js';
+import { abrirDialogo, cerrarDialogo } from './dialogos.js';
 
 // Singleton: el diálogo se crea una sola vez y se reutiliza
 let dialogInstance = null;
@@ -33,6 +34,7 @@ export class InputDialog {
     this.cancelBtn = null;
     
     this._resolve = null;
+    this._turno = Promise.resolve();
     
     this._create();
     
@@ -54,7 +56,11 @@ export class InputDialog {
     if (!dialogInstance) {
       dialogInstance = new InputDialog();
     }
-    return dialogInstance._show(options);
+    // De uno en uno, como ConfirmDialog: el segundo no deja al primero sin respuesta
+    const instancia = dialogInstance;
+    const turno = instancia._turno.then(() => instancia._show(options));
+    instancia._turno = turno.catch(() => {});
+    return turno;
   }
   
   /**
@@ -118,13 +124,6 @@ export class InputDialog {
     this.modal.appendChild(buttonsRow);
     this.overlay.appendChild(this.modal);
     
-    // Cerrar con Escape (como cancelar)
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this._resolve) {
-        this._handleResponse(false);
-      }
-    });
-    
     document.body.appendChild(this.overlay);
   }
   
@@ -157,11 +156,12 @@ export class InputDialog {
     this.inputEl.value = defaultValue;
     
     // Configurar botones
-    if (confirmText) this.confirmBtn.textContent = confirmText;
-    if (cancelText) this.cancelBtn.textContent = cancelText;
+    this.confirmBtn.textContent = confirmText || t('common.ok');
+    this.cancelBtn.textContent = cancelText || t('common.cancel');
     
     // Mostrar
     this.overlay.classList.add('input-dialog-overlay--visible');
+    abrirDialogo('texto', this.overlay, () => this._handleResponse(false));
     this.overlay.setAttribute('aria-hidden', 'false');
     
     // Focus en el input y seleccionar texto
@@ -184,6 +184,7 @@ export class InputDialog {
     
     // Ocultar
     this.overlay.classList.remove('input-dialog-overlay--visible');
+    cerrarDialogo(this.overlay);
     this.overlay.setAttribute('aria-hidden', 'true');
     
     // Resolver promesa
@@ -197,6 +198,7 @@ export class InputDialog {
    * Libera recursos.
    */
   destroy() {
+    cerrarDialogo(this.overlay);
     if (this._unsubscribeLocale) {
       this._unsubscribeLocale();
     }

@@ -1710,6 +1710,15 @@ settings.shortcuts.none:
   pt: Nenhum
   cs: Žádný
 
+settings.shortcuts.clear:
+  en: "Remove shortcut"
+  es: "Quitar el atajo"
+  fr: "Supprimer le raccourci"
+  de: "Tastenkürzel entfernen"
+  it: "Rimuovi la scorciatoia"
+  pt: "Remover o atalho"
+  cs: "Odebrat zkratku"
+
 settings.shortcuts.conflict:
   en: "Already assigned to: {action}"
   es: "Ya asignado a: {action}"

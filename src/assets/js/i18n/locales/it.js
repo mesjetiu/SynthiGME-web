@@ -194,6 +194,7 @@ export default {
   "settings.shortcuts.openAllPips": "Apri tutti i pannelli flottanti",
   "settings.shortcuts.press": "Premi un tasto...",
   "settings.shortcuts.none": "Nessuno",
+  "settings.shortcuts.clear": "Rimuovi la scorciatoia",
   "settings.shortcuts.conflict": "Già assegnato a: {action}",
   "settings.shortcuts.reserved": "Questo tasto è riservato",
   "settings.shortcuts.resetDefaults": "Ripristina scorciatoie",

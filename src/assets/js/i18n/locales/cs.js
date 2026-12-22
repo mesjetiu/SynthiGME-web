@@ -194,6 +194,7 @@ export default {
   "settings.shortcuts.openAllPips": "Otevřít všechny plovoucí panely",
   "settings.shortcuts.press": "Stiskněte klávesu...",
   "settings.shortcuts.none": "Žádný",
+  "settings.shortcuts.clear": "Odebrat zkratku",
   "settings.shortcuts.conflict": "Již přiřazeno k: {action}",
   "settings.shortcuts.reserved": "Tato klávesa je vyhrazena",
   "settings.shortcuts.resetDefaults": "Resetovat zkratky",

@@ -194,6 +194,7 @@ export default {
   "settings.shortcuts.openAllPips": "Abrir todos os painéis flutuantes",
   "settings.shortcuts.press": "Pressione uma tecla...",
   "settings.shortcuts.none": "Nenhum",
+  "settings.shortcuts.clear": "Remover o atalho",
   "settings.shortcuts.conflict": "Já atribuído a: {action}",
   "settings.shortcuts.reserved": "Esta tecla está reservada",
   "settings.shortcuts.resetDefaults": "Redefinir atalhos",

@@ -2312,16 +2312,20 @@ El sistema usa una matriz configurable para determinar qué buses de salida van 
                                         │ Float32 chunks
                                         ▼
                    ┌────────────────────────────────────────┐
-                   │   Track Buffers (acumulación)          │
-                   │   Float32Array[] por track             │
+                   │   Paso a 16 bits entrelazados          │
+                   │   por trozos, según llegan             │
                    └────────────────────┬───────────────────┘
                                         │ stop()
                                         ▼
                    ┌────────────────────────────────────────┐
-                   │   WAV Encoder (16-bit PCM)             │
+                   │   Cabecera WAV + trozos                │
                    │   → Descarga archivo .wav              │
                    └────────────────────────────────────────┘
 ```
+
+Las pistas se toman de `dcBlockerOut` de cada salida: lo mismo que va a los altavoces, sin la
+continua. El número de pistas y el ruteo quedan fijados al empezar. Al parar se espera a las
+muestras que vienen de camino (1,5 s como mucho), y al llegar a los 4 GB del formato WAV se guarda.
 
 ### Persistencia
 

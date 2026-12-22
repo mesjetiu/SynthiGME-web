@@ -2781,7 +2781,7 @@ body.render-performance .panel-inline-bg {
 .portrait-blocker__close {
   position: absolute;
   top: -1rem;
-  right: -1rem;
+  right: 0.5rem; /* a 360 px, con un margen negativo se salía de la pantalla */
   width: 36px;
   height: 36px;
   display: flex;
@@ -4680,6 +4680,27 @@ body.render-performance .panel-inline-bg {
   }
 }
 
+/* Móvil apaisado: cabecera y desplegable apretados, para que quede sitio al contenido */
+@media (max-width: 768px) and (max-height: 480px) {
+  .settings-modal--tabbed {
+    max-height: 96vh;
+    max-height: 96dvh;
+  }
+
+  .settings-modal--tabbed .settings-modal__header {
+    padding: 0.1rem 1rem;
+  }
+
+  .settings-modal__tab-dropdown {
+    padding: 0.35rem 1rem;
+  }
+
+  .settings-modal__tab-select {
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+  }
+}
+
 /* Contenido de pestañas */
 .settings-tab-content {
   display: none;
@@ -5029,16 +5050,19 @@ body.render-performance .panel-inline-bg {
 /* Formulario para añadir target */
 .osc-targets-add {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
 
 .osc-targets-add__ip {
   flex: 2;
+  min-width: 120px;
 }
 
 .osc-targets-add__port {
   flex: 1;
+  min-width: 64px;
   max-width: 80px;
 }
 
@@ -5322,6 +5346,9 @@ body.render-performance .panel-inline-bg {
 }
 
 .settings-about__credit-label {
+  /* El hueco lo pone el estilo: en unos idiomas el texto acaba en espacio y en otros no */
+  display: inline-block;
+  margin-right: 0.35em;
   color: #888;
 }
 
@@ -5485,16 +5512,34 @@ body.render-performance .panel-inline-bg {
   background: rgba(40, 40, 40, 0.5);
   border-radius: 6px;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
-.settings-shortcut-row__label {
+.settings-shortcut-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: #bbb;
   font-size: 0.85rem;
   flex: 1;
 }
 
+.settings-shortcut-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-shortcut-conflict {
+  flex-basis: 100%;
+  color: #f44336;
+  font-size: 0.8rem;
+}
+
 .settings-shortcut-input {
-  min-width: 90px;
+  /* Sin ancho propio, un <input> mide unos 20 caracteres y a 360 px se salía */
+  width: min(200px, 36vw);
+  text-overflow: ellipsis;
+  box-sizing: border-box;
   padding: 6px 10px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 4px;
@@ -5517,7 +5562,8 @@ body.render-performance .panel-inline-bg {
   outline: none;
 }
 
-.settings-shortcut-input--recording {
+.settings-shortcut-input.recording {
+  font-size: 0.7rem;
   border-color: #ff9800;
   background: rgba(255, 152, 0, 0.15);
   animation: shortcut-pulse 1s ease-in-out infinite;
@@ -5528,12 +5574,12 @@ body.render-performance .panel-inline-bg {
   50% { opacity: 0.7; }
 }
 
-.settings-shortcut-input--conflict {
+.settings-shortcut-input.conflict {
   border-color: #f44336;
   background: rgba(244, 67, 54, 0.15);
 }
 
-.settings-shortcut-input--empty {
+.settings-shortcut-input.empty {
   color: #666;
   font-style: italic;
 }

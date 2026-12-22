@@ -1489,7 +1489,7 @@ settings.shortcuts:
   en: Keyboard shortcuts
   es: Atajos de teclado
   fr: Raccourcis clavier
-  de: Tastatakürzel
+  de: Tastenkürzel
   it: Scorciatoie da tastiera
   pt: Atalhos de teclado
   cs: Klávesové zkratky
@@ -1732,7 +1732,7 @@ settings.shortcuts.resetDefaults:
   en: Reset shortcuts
   es: Restaurar atajos
   fr: Réinitialiser les raccourcis
-  de: Tastatakürzel zurücksetzen
+  de: Tastenkürzel zurücksetzen
   it: Ripristina scorciatoie
   pt: Redefinir atalhos
   cs: Resetovat zkratky

@@ -119,6 +119,38 @@ describe('OSCServer', () => {
       assert.strictEqual(parsed.args[2], 'hello');
     });
 
+    /** Mensaje con los tipos y los bytes que se le den */
+    const mensaje = (address, tipos, ...datos) => Buffer.concat([server._encodeString(address), server._encodeString(tipos), ...datos]);
+    const float = (v) => server._encodeFloat32(v);
+    const bundle = (...elementos) => Buffer.concat([
+      Buffer.from('#bundle\0'), Buffer.alloc(8),
+      ...elementos.flatMap((e) => [server._encodeInt32(e.length), e])
+    ]);
+
+    it('lee los bundles (sendBundle de SuperCollider), también uno dentro de otro', () => {
+      const a = mensaje('/a', ',f', float(1));
+      const b = mensaje('/b', ',f', float(2));
+      assert.deepStrictEqual(server._parseOSCPacket(a), [{ address: '/a', args: [1] }]);
+      assert.deepStrictEqual(server._parseOSCPacket(bundle(a, bundle(b))), [{ address: '/a', args: [1] }, { address: '/b', args: [2] }]);
+      // Cortado a medias: lo que haya llegado entero
+      assert.deepStrictEqual(server._parseOSCPacket(bundle(a, b).subarray(0, -4)), [{ address: '/a', args: [1] }]);
+    });
+
+    it('un argumento de otro tipo no corre los que vienen detrás', () => {
+      const doble = Buffer.alloc(8);
+      doble.writeDoubleBE(0.1);
+      const largo = Buffer.alloc(8);
+      largo.writeBigInt64BE(7n);
+      assert.deepStrictEqual(server._parseOSCMessage(mensaje('/a', ',dhTFf', doble, largo, float(3))).args, [0.1, 7, 1, 0, 3]);
+      assert.deepStrictEqual(server._parseOSCMessage(mensaje('/a', ',f?f', float(3), float(4), float(5))).args, [3]);
+    });
+
+    it('no se manda un NaN, y un entero que no cabe va como decimal', () => {
+      assert.throws(() => server._buildOSCMessage('/a', [NaN]));
+      assert.throws(() => server._buildOSCMessage('/a', [Infinity]));
+      assert.deepStrictEqual(server._parseOSCMessage(server._buildOSCMessage('/a', [2 ** 40, -3])).args, [2 ** 40, -3]);
+    });
+
     it('debe rechazar mensajes sin "/" inicial', () => {
       // Crear buffer con dirección inválida manualmente
       const invalidBuf = Buffer.from('invalid\0');
@@ -159,6 +191,17 @@ describe('OSCServer', () => {
       // Ya está corriendo, no debe fallar
       await server.start();
       assert.strictEqual(server.running, true);
+    });
+
+    it('si no puede arrancar, suelta el puerto y se puede volver a intentar', async () => {
+      const malo = new OSCServer({ port: 57198, multicastGroup: '10.0.0.1' }); // No es de multicast
+      await assert.rejects(malo.start());
+      assert.strictEqual(malo.socket, null);
+      assert.strictEqual(malo.running, false);
+      malo.config.multicastGroup = '224.0.1.1';
+      await malo.start();
+      assert.strictEqual(malo.running, true);
+      await malo.stop();
     });
 
     it('debe detenerse correctamente', async () => {

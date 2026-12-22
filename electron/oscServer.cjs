@@ -110,7 +110,10 @@ class OSCServer {
         this.socket.on('error', (err) => {
           console.error('[OSC] Socket error:', err.message);
           if (this.onError) this.onError(err);
-          if (!this.running) reject(err);
+          if (!this.running) {
+            this._abandonarSocket();
+            reject(err);
+          }
         });
 
         // Manejar mensajes entrantes
@@ -122,9 +125,8 @@ class OSCServer {
               return;
             }
             
-            const message = this._parseOSCMessage(buffer);
-            if (message && this.onMessage) {
-              this.onMessage(message.address, message.args, rinfo);
+            for (const message of this._parseOSCPacket(buffer)) {
+              if (this.onMessage) this.onMessage(message.address, message.args, rinfo);
             }
           } catch (err) {
             console.error('[OSC] Parse error:', err.message);
@@ -156,6 +158,7 @@ class OSCServer {
             resolve();
           } catch (err) {
             console.error('[OSC] Failed to join multicast group:', err.message);
+            this._abandonarSocket();
             reject(err);
           }
         });
@@ -163,6 +166,21 @@ class OSCServer {
         reject(err);
       }
     });
+  }
+
+  /**
+   * Cierra el socket de un arranque que no ha salido bien: si no, se queda con
+   * el puerto y sigue recibiendo aunque el servidor conste como parado.
+   * @private
+   */
+  _abandonarSocket() {
+    const socket = this.socket;
+    this.socket = null;
+    try {
+      socket?.close();
+    } catch {
+      // Ya estaba cerrado
+    }
   }
 
   /**
@@ -309,6 +327,12 @@ class OSCServer {
    */
   _buildOSCMessage(address, args) {
     const parts = [];
+    // Un NaN o un infinito haría saltar los mandos de los demás a un tope
+    if (args.some(arg => typeof arg === 'number' && !Number.isFinite(arg))) {
+      throw new Error(`${address}: el valor no es un número finito`);
+    }
+    // En un entero de OSC caben 32 bits; lo que no cabe va como decimal
+    const esInt32 = (n) => Number.isInteger(n) && n === (n | 0);
     
     // 1. Address string (null-terminated, padded to 4 bytes)
     parts.push(this._encodeString(address));
@@ -317,7 +341,7 @@ class OSCServer {
     let typeTags = ',';
     for (const arg of args) {
       if (typeof arg === 'number') {
-        typeTags += Number.isInteger(arg) ? 'i' : 'f';
+        typeTags += esInt32(arg) ? 'i' : 'f';
       } else if (typeof arg === 'string') {
         typeTags += 's';
       }
@@ -327,7 +351,7 @@ class OSCServer {
     // 3. Arguments
     for (const arg of args) {
       if (typeof arg === 'number') {
-        if (Number.isInteger(arg)) {
+        if (esInt32(arg)) {
           parts.push(this._encodeInt32(arg));
         } else {
           parts.push(this._encodeFloat32(arg));
@@ -338,6 +362,31 @@ class OSCServer {
     }
     
     return Buffer.concat(parts);
+  }
+
+  /**
+   * Saca los mensajes de un paquete: uno suelto, o los de un bundle (los que
+   * manda SuperCollider con sendBundle y con los patterns). La hora del bundle no
+   * se espera: se aplica al llegar.
+   * @private
+   * @param {Buffer} buffer
+   * @returns {Array<{ address: string, args: Array }>}
+   */
+  _parseOSCPacket(buffer) {
+    if (buffer.toString('latin1', 0, 8) !== '#bundle\0') {
+      const message = this._parseOSCMessage(buffer);
+      return message ? [message] : [];
+    }
+    const messages = [];
+    let offset = 16; // '#bundle' y la hora
+    while (offset + 4 <= buffer.length) {
+      const size = buffer.readInt32BE(offset);
+      offset += 4;
+      if (size <= 0 || offset + size > buffer.length) break; // Cortado a medias
+      messages.push(...this._parseOSCPacket(buffer.subarray(offset, offset + size)));
+      offset += size;
+    }
+    return messages;
   }
 
   /**
@@ -389,7 +438,24 @@ class OSCServer {
           offset = newOffset;
           break;
         }
-        // Otros tipos se ignoran
+        case 'd':
+          args.push(buffer.readDoubleBE(offset));
+          offset += 8;
+          break;
+        case 'h':
+          args.push(Number(buffer.readBigInt64BE(offset)));
+          offset += 8;
+          break;
+        case 'T':
+          args.push(1);
+          break;
+        case 'F':
+          args.push(0);
+          break;
+        default:
+          // De un tipo desconocido no se sabe cuánto ocupa: lo que venga detrás
+          // se leería corrido
+          return { address, args };
       }
     }
     

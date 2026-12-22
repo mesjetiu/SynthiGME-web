@@ -119,7 +119,6 @@ describe('vca-processor worklet', () => {
       assert.equal(proc.cutoffThresholdDb, -120);
       assert.equal(proc.saturationLinear, 0);
       assert.equal(proc.saturationHardLimit, 3);
-      assert.equal(proc.saturationSoftness, 2);
       assert.equal(proc._voltageSmoothed, -12);
     });
 
@@ -169,16 +168,17 @@ describe('vca-processor worklet', () => {
       assert.ok(Math.abs(dB(maxGain) - 30) < 0.1, `tope +30 dB (${dB(maxGain).toFixed(2)})`);
     });
 
-    it('QUIRK: justo por encima de 0 V la tanh(2·x) DOBLA el voltaje (+1 V → ≈ +17,5 dB)', () => {
-      // Con softness = 2 la pendiente en el origen es 2, no 1: la curva no es
-      // continua en derivada al pasar de 0 V y un CV pequeño positivo sube
-      // más de 10 dB/V. El vcaCalculateGain del hilo principal, en cambio,
-      // siempre comprime (+1 V → +6 dB). Se fija aquí tal cual está para
-      // que cualquier cambio sea consciente; ver AUDITORIA-2026-09.md.
+    it('al pasar de 0 V sigue a 10 dB por voltio y luego comprime, sin codo', () => {
       const proc = createProcessor();
-      assert.ok(Math.abs(proc.applySaturation(1) - Math.tanh(2 / 3) * 3) < 1e-12);
-      assert.ok(proc.applySaturation(1) > 1, 'el "saturador" amplifica en esta zona');
-      assert.ok(Math.abs(dB(proc.voltageToGain(1)) - 17.48) < 0.05);
+      const pendiente = (v) => dB(proc.voltageToGain(v + 0.01)) / 0.01 - dB(proc.voltageToGain(v)) / 0.01;
+      assert.ok(Math.abs(pendiente(-0.02) - 10) < 0.01);
+      assert.ok(Math.abs(pendiente(0) - 10) < 0.01, `en 0 V: ${pendiente(0).toFixed(2)} dB/V`);
+      let anterior = 10;
+      for (let v = 0.25; v < 6; v += 0.25) {
+        assert.ok(pendiente(v) < anterior, `en ${v} V sigue comprimiendo`);
+        anterior = pendiente(v);
+      }
+      for (let v = 0; v < 8; v += 0.1) assert.ok(proc.applySaturation(v) <= v, 'un saturador no amplifica');
     });
   });
 

@@ -248,6 +248,9 @@ export default {
     // Modelo de saturación:
     //   compressed = softZoneWidth × ratio / (1 + ratio × softness)
     // donde ratio = excessVoltage / softZoneWidth
+    // (cálculo del hilo principal, con el fader). Con un CV en el canal manda
+    // vcaProcessor.worklet.js, que sigue a 10 dB/V al pasar de 0 V y comprime
+    // hacia el mismo hardLimit con una tanh.
     //
     // Propiedades:
     // - linearThreshold: voltaje donde empieza la saturación (típicamente 0V)

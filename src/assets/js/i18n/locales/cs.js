@@ -284,6 +284,7 @@ export default {
   "toast.inputDeviceMissing": "Zvolené vstupní zařízení není k dispozici: používá se výchozí.",
   "toast.inputDeviceNone": "Nepodařilo se otevřít žádný zvukový vstup. Zkontrolujte, zda je mikrofon připojen a volný.",
   "toast.bootError": "Aplikaci se nepodařilo spustit. Načtěte stránku znovu.",
+  "toast.backAgain": "Dalším krokem zpět aplikaci ukončíte",
   "midi.unavailable": "MIDI není k dispozici",
   "toast.mute": "Zvuk ztlumen",
   "toast.unmute": "Zvuk aktivní",

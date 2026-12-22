@@ -63,14 +63,15 @@ Eran anteriores al menú.
 
 ## Instalada en Android, el gesto «atrás» la cierra (20-dic-2026)
 
-- [ ] Carlos intenta minimizarla y se cierra, y con ello sale de la sala. El
+- [x] Carlos intenta minimizarla y se cierra, y con ello sale de la sala. El
   registro del móvil dice que no la mata el sistema: la actividad se termina a
   sí misma (`wm_finish_activity … WebappActivity, finish-activity`, con
   `userLeaving=false`), que es lo que hace «atrás» sin historial; el gesto de
   inicio habría dado `userLeaving=true`. Falta reproducirlo con un «atrás» a
   propósito.
-  - En la web: una entrada en el historial que recoja el «atrás» evitaría el
-    cierre, pero una página no puede minimizarse sola.
+  - Hecho en la web (`navigation/atras.js`, 22-dic-2026): el primer «atrás» cierra
+    lo que haya abierto y avisa; el siguiente sale. Falta verlo en un móvil de verdad.
+    Una página no puede minimizarse sola.
   - Con un envoltorio nativo, «atrás» podría minimizarla. Seguir en la sala y
     sonando desde el fondo pide además un servicio en primer plano.
 

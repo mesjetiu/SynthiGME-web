@@ -284,6 +284,7 @@ export default {
   "toast.inputDeviceMissing": "La entrada de audio elegida no está disponible: se usa la de por defecto.",
   "toast.inputDeviceNone": "No se ha podido abrir ninguna entrada de audio. Comprueba que haya un micrófono conectado y libre.",
   "toast.bootError": "No se ha podido iniciar la aplicación. Recarga la página.",
+  "toast.backAgain": "Atrás otra vez para salir",
   "midi.unavailable": "MIDI no disponible",
   "toast.mute": "Audio silenciado",
   "toast.unmute": "Audio activo",

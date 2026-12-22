@@ -65,6 +65,16 @@ export function cerrarDialogo(elemento) {
   if (volverA?.isConnected && volverA !== document.body) volverA.focus?.({ preventScroll: true });
 }
 
+/**
+ * Lo mismo que Escape: cierra el diálogo de encima.
+ * @returns {boolean} false si no había ninguno
+ */
+export function cerrarElDeEncima() {
+  const dialogo = pila.at(-1);
+  dialogo?.alEscape();
+  return Boolean(dialogo);
+}
+
 /** @returns {string|null} Nombre del diálogo de encima, si hay alguno */
 export function dialogoEnPantalla() {
   return pila.at(-1)?.nombre ?? null;

@@ -150,6 +150,8 @@ import { RecordingOverlay } from './ui/recordingOverlay.js';
 import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { ConfirmDialog } from './ui/confirmDialog.js';
+import { cerrarElDeEncima } from './ui/dialogos.js';
+import { recogerAtras } from './navigation/atras.js';
 import { triggerEasterEgg, initEasterEggTrigger } from './ui/easterEgg.js';
 import { initPortraitBlocker } from './ui/portraitBlocker.js';
 import { initPipManager, restorePipState, clearRememberedPipConfigs } from './ui/pipManager.js';
@@ -1869,6 +1871,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     
     // Configurar UI móvil y zoom de paneles
     setupMobileQuickActionsBar();
+    recogerAtras(() => {
+      if (!cerrarElDeEncima()) window._synthApp.patchBrowser?.close();
+      showToast(t('toast.backAgain'), { duration: 3000 });
+    });
     // Sala: hasta que no se entra en una, ni carga nada ni contacta con nadie
     initSala(window._synthApp);
     setupPanelShortcutBadges();

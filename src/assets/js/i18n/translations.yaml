@@ -2538,6 +2538,15 @@ toast.bootError:
   pt: "Não foi possível iniciar a aplicação. Recarregue a página."
   cs: "Aplikaci se nepodařilo spustit. Načtěte stránku znovu."
 
+toast.backAgain:
+  en: "Go back once more to exit"
+  es: "Atrás otra vez para salir"
+  fr: "Revenez en arrière encore une fois pour quitter"
+  de: "Noch einmal zurück, um zu beenden"
+  it: "Torna indietro ancora una volta per uscire"
+  pt: "Volte atrás mais uma vez para sair"
+  cs: "Dalším krokem zpět aplikaci ukončíte"
+
 midi.unavailable:
   en: "MIDI not available"
   es: "MIDI no disponible"

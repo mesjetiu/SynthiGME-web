@@ -51,6 +51,7 @@ global.localStorage = {
 import {
   initPanelNotes,
   createNote,
+  sitioDeNotaNueva,
   removeNote,
   clearPanelNotes,
   clearAllNotes,
@@ -1177,5 +1178,22 @@ describe('PanelNotes — sanitización HTML con tags de alineación', () => {
     assert.ok(!body.innerHTML.includes('<script>'), 'No debería contener <script>');
     assert.ok(!body.innerHTML.includes('<iframe'), 'No debería contener <iframe>');
     assert.ok(body.innerHTML.includes('<div>ok</div>'), 'Debería mantener <div>');
+  });
+});
+
+describe('panelNotes — nota nueva junto al borde', () => {
+  it('cabe entera en el panel', () => {
+    assert.deepEqual(sitioDeNotaNueva(30, 40), { xPct: 30, yPct: 40 });
+    assert.deepEqual(sitioDeNotaNueva(99, 97), { xPct: 80, yPct: 85 });
+  });
+
+  it('al ponerse a escribir no desplaza el panel dentro de su ventana', () => {
+    createPanels(1);
+    const proto = dom.window.HTMLElement.prototype;
+    const original = proto.focus;
+    let opciones;
+    proto.focus = function (o) { opciones = o; };
+    try { createNote('panel-1'); } finally { proto.focus = original; }
+    assert.equal(opciones?.preventScroll, true);
   });
 });

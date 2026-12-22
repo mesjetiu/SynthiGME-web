@@ -195,6 +195,19 @@ function showViewportContextMenu(screenX, screenY, xPx, yPx) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
+ * Sitio de una nota nueva: donde se pidió, o lo más cerca que quepa entera en el panel.
+ * @param {number} xPct - X pedida, en % del panel
+ * @param {number} yPct - Y pedida, en % del panel
+ * @returns {{xPct: number, yPct: number}}
+ */
+export function sitioDeNotaNueva(xPct, yPct) {
+  return {
+    xPct: clamp(xPct, 0, 100 - DEFAULT_WIDTH_PCT),
+    yPct: clamp(yPct, 0, 100 - DEFAULT_HEIGHT_PCT)
+  };
+}
+
+/**
  * Crea una nota post-it en un panel.
  *
  * @param {string} panelId - ID del panel contenedor
@@ -432,7 +445,8 @@ export function createNote(panelId, options = {}) {
     saveNotes();
     // Entrar en modo edición para que el usuario escriba directamente
     body.contentEditable = 'true';
-    body.focus();
+    // Sin desplazar: junto al borde, el foco corría el panel entero dentro de su ventana
+    body.focus({ preventScroll: true });
   }
   
   log.debug('Nota creada:', noteId, 'en', panelId);

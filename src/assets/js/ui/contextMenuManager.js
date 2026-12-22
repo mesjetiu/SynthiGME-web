@@ -14,7 +14,7 @@
 
 import { createLogger } from '../utils/logger.js';
 import { t } from '../i18n/index.js';
-import { createNote, pasteNoteFromClipboard, hasNoteInClipboard } from './panelNotes.js';
+import { createNote, sitioDeNotaNueva, pasteNoteFromClipboard, hasNoteInClipboard } from './panelNotes.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
 import { getCabecerasFijas, toggleCabecerasFijas } from './cabecerasMatriz.js';
@@ -384,7 +384,7 @@ export function showContextMenu({ x, y, panelId, isPipped, target, onDetach, onA
         const localY = (y - panelRect.top) / scaleY;
         const xPct = (localX / panelEl.offsetWidth) * 100;
         const yPct = (localY / panelEl.offsetHeight) * 100;
-        createNote(panelId, { xPct, yPct });
+        createNote(panelId, sitioDeNotaNueva(xPct, yPct));
       }
     }
   ));

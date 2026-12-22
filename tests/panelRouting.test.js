@@ -211,6 +211,7 @@ describe('getPanel6PinGain', () => {
 
 import { afterEach } from 'node:test';
 import { AudioEngine } from '../src/assets/js/core/engine.js';
+import { DEFAULT_OSC_STATE } from '../src/assets/js/core/oscillatorState.js';
 import { createMockAudioContext, createMockAudioParam } from './mocks/audioContext.mock.js';
 
 const OSC_PARAMS = ['frequency', 'pulseWidth', 'symmetry', 'sineLevel', 'sawLevel', 'triLevel', 'pulseLevel', 'detune', 'threshold'];
@@ -258,6 +259,15 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
   function levelsOf(multiOsc) {
     return ['sineLevel', 'sawLevel', 'triLevel', 'pulseLevel'].map(p => multiOsc.parameters.get(p).value);
   }
+
+  it('el oscilador nace con la simetría que marca el mando, también en el tope de 0', () => {
+    const app = buildRealApp();
+    const crear = [];
+    engine.createMultiOscillator = (o) => { crear.push(o); return null; };
+    panelAudio.state[0] = { ...DEFAULT_OSC_STATE, sineSymmetry: 0 };
+    ensurePanelNodes(3, 0, app);
+    assert.equal(crear[0].symmetry, 0);
+  });
 
   beforeEach(() => { console.log = () => {}; console.warn = () => {}; });
   afterEach(() => { console.log = realLog; console.warn = realWarn; });

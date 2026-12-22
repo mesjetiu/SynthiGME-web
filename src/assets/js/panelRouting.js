@@ -11,7 +11,7 @@
 import { applyOscStateImmediate, getOrCreateOscState } from './core/oscillatorState.js';
 import { safeDisconnect, attachProcessorErrorHandler } from './utils/audio.js';
 import { createLogger } from './utils/logger.js';
-import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, STANDARD_FEEDBACK_RESISTANCE, createPinFilter, PIN_CUTOFF_FREQUENCIES, DIGITAL_TO_VOLTAGE, KNOB_POT_MAX_VOLTAGE } from './utils/voltageConstants.js';
+import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, STANDARD_FEEDBACK_RESISTANCE, createPinFilter, updatePinFilter, PIN_CUTOFF_FREQUENCIES, DIGITAL_TO_VOLTAGE, KNOB_POT_MAX_VOLTAGE } from './utils/voltageConstants.js';
 import { dialToFrequency } from './state/conversions.js';
 import { compilePanelBlueprintMappings } from './core/blueprintMapper.js';
 import {
@@ -159,9 +159,9 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
   const moduleSlew = oscConfig?.moduleSlew ?? oscillatorConfig.defaults?.moduleSlew ?? {};
 
   const multiOsc = app.engine.createMultiOscillator({
-    frequency: state.freq || 10,
-    pulseWidth: state.pulseWidth || 0.5,
-    symmetry: state.sineSymmetry || 0.5,
+    frequency: state.freq ?? 10,
+    pulseWidth: state.pulseWidth ?? 0.5,
+    symmetry: state.sineSymmetry ?? 0.5,  // 0 es un tope del mando, no una falta
     sineLevel: state.oscLevel || 0,
     sawLevel: state.sawLevel || 0,
     triLevel: state.triLevel || 0,
@@ -762,6 +762,78 @@ export function syncScopeLoad(app) {
 }
 
 /**
+ * Lo que multiplica la ganancia de un pin según adónde llega. La entrada PWM
+ * mueve el ancho de pulso: el recorrido entero es la mitad de su rango.
+ */
+function escalaDestino(dest, app) {
+  if (dest?.kind !== 'oscPWM') return 1;
+  const cfg = app._getOscConfig?.(dest.oscIndex)?.knobs?.pulseWidth
+    ?? oscillatorConfig.defaults?.knobs?.pulseWidth ?? {};
+  return ((cfg.max ?? 0.99) - (cfg.min ?? 0.01)) / 2;
+}
+
+/**
+ * Suelta la conexión de un pin, también de su fuente: si no, la fuente seguiría
+ * alimentando un filtro que ya no va a ninguna parte, uno más por cada vez que
+ * se quita un pin o se carga un patch.
+ * @returns {boolean} si había algo conectado
+ */
+function soltarConexion(routing, key) {
+  const conn = routing?.connections?.[key];
+  if (!conn) return false;
+  try { conn.source?.disconnect(conn.filter); } catch { /* ya estaba suelta */ }
+  safeDisconnect(conn.filter);
+  safeDisconnect(conn.gain);
+  // Entrada de CV del nivel de salida: también sale del VCA
+  conn.disconnect?.();
+  if (conn.cvPassthrough) safeDisconnect(conn.cvPassthrough);
+  delete routing.connections[key];
+  return true;
+}
+
+/**
+ * Los osciladores y casi todos los módulos son worklets. Un pin puesto antes de
+ * que terminen de descargarse no encontraba a quién conectarse y se quedaba
+ * dibujado y mudo hasta quitarlo y volverlo a poner.
+ */
+async function esperarWorklets(app) {
+  if (!app.engine.workletReady) await app.engine.ensureWorkletReady?.();
+}
+
+/**
+ * Cambia el color de un pin ya puesto: el corte de su filtro y su ganancia.
+ *
+ * @param {'audio'|'control'} matriz
+ * @param {number} row - Índice de fila (0-based)
+ * @param {number} col - Índice de columna (0-based)
+ * @param {string} color
+ * @param {object} app - Instancia de la aplicación
+ */
+export function cambiarColorPin(matriz, row, col, color, app) {
+  const esAudio = matriz === 'audio';
+  const routing = esAudio ? app._panel3Routing : app._panel6Routing;
+  if (!routing) return;
+  const conn = routing.connections?.[`${row}:${col}`];
+
+  // Sin conexión (DSP apagado) no hay ganancia que cambiar, pero sí quien escuche por OSC
+  if (conn) {
+    const dest = routing.destMap?.get(col);
+    const ahora = app.engine.audioCtx.currentTime;
+    updatePinFilter(conn.filter, color, ahora);
+    conn.pinColor = color;
+    const pinGain = esAudio ? app._getPanel5PinGain(row, col, dest, color) : app._getPanel6PinGain(row, col, dest, color);
+    conn.gain.gain.setValueAtTime(pinGain * escalaDestino(dest, app), ahora);
+    if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
+    log.info(` ${esAudio ? 'Panel 5' : 'Panel 6'}: Pin color changed [${row}:${col}] → ${color} (gain: ${pinGain.toFixed(3)}, fc: ${PIN_CUTOFF_FREQUENCIES[color]?.toFixed(0)} Hz)`);
+  }
+
+  if (!matrixOSCSync.shouldIgnoreOSC()) {
+    if (esAudio) matrixOSCSync.sendAudioPinChange(row, col, true, color);
+    else matrixOSCSync.sendControlPinChange(row, col, true, color);
+  }
+}
+
+/**
  * Maneja la activación/desactivación de un pin en la matriz de audio (Panel 5).
  *
  * @param {number} rowIndex - Índice de fila (0-based)
@@ -778,12 +850,20 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
 
   if (!source || !dest) return true;
 
+  // Antes de esperar a nada: lo que llega por OSC no se devuelve por OSC
+  const avisarOSC = !matrixOSCSync.shouldIgnoreOSC();
+
   if (activate) {
-    // Si DSP está deshabilitado, no conectar audio (la UI sigue funcionando)
-    if (!app.engine.dspEnabled) return true;
+    // Con el DSP apagado no hay audio que conectar, pero la matriz sigue
+    // sirviendo de mando: los otros equipos tienen que enterarse.
+    if (!app.engine.dspEnabled) {
+      if (avisarOSC) matrixOSCSync.sendAudioPinChange(rowIndex, colIndex, true, pinColor);
+      return true;
+    }
     app.ensureAudio();
     const ctx = app.engine.audioCtx;
     if (!ctx) return false;
+    await esperarWorklets(app);
 
     // Obtener nodo de salida según tipo de fuente
     let outNode = null;
@@ -990,19 +1070,16 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       const gain = ctx.createGain();
       const pinGainValue = app._getPanel5PinGain(rowIndex, colIndex, dest, pinColor);
 
-      const oscCfg = app._getOscConfig(oscIndex);
-      const pwCfg = oscCfg?.knobs?.pulseWidth ?? oscillatorConfig.defaults?.knobs?.pulseWidth ?? {};
-      const pwMin = pwCfg.min ?? 0.01;
-      const pwMax = pwCfg.max ?? 0.99;
-      const pwmScale = (pwMax - pwMin) / 2;
-      gain.gain.value = pinGainValue * pwmScale;
+      gain.gain.value = pinGainValue * escalaDestino(dest, app);
 
       // Conectar: source → pinFilter → gain → pulseWidth AudioParam
       outNode.connect(pinFilter);
       pinFilter.connect(gain);
       gain.connect(pwParam);
 
+      soltarConexion(app._panel3Routing, key);
       app._panel3Routing.connections[key] = {
+        source: outNode,
         filter: pinFilter,
         gain: gain,
         pinColor: pinColor || 'GREY'
@@ -1010,7 +1087,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
 
       app.dormancyManager?.onConnectionChange();
 
-      if (!matrixOSCSync.shouldIgnoreOSC()) {
+      if (avisarOSC) {
         matrixOSCSync.sendAudioPinChange(rowIndex, colIndex, true, pinColor);
       }
 
@@ -1118,8 +1195,11 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       gain.connect(destNode);
     }
 
-    // Guardar referencia a la conexión completa (filtro + gain)
+    // Guardar referencia a la conexión completa. Si ya había una (un pin
+    // repetido en un patch), se suelta: quedaría sonando sin pin que la quite.
+    soltarConexion(app._panel3Routing, key);
     app._panel3Routing.connections[key] = {
+      source: outNode,
       filter: pinFilter,
       gain: gain,
       pinColor: pinColor || 'GREY'
@@ -1130,19 +1210,14 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
     app.dormancyManager?.onConnectionChange();
 
     // Enviar cambio de pin via OSC
-    if (!matrixOSCSync.shouldIgnoreOSC()) {
+    if (avisarOSC) {
       matrixOSCSync.sendAudioPinChange(rowIndex, colIndex, true, pinColor);
     }
 
     return true;
   }
 
-  const conn = app._panel3Routing.connections?.[key];
-  if (conn) {
-    safeDisconnect(conn.filter);
-    safeDisconnect(conn.gain);
-    delete app._panel3Routing.connections[key];
-
+  if (soltarConexion(app._panel3Routing, key)) {
     if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
   }
 
@@ -1150,7 +1225,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
   app.dormancyManager?.onConnectionChange();
 
   // Enviar desconexión via OSC
-  if (!matrixOSCSync.shouldIgnoreOSC()) {
+  if (avisarOSC) {
     matrixOSCSync.sendAudioPinChange(rowIndex, colIndex, false, null);
   }
 
@@ -1174,10 +1249,18 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
 
   if (!source || !dest) return true;
 
+  // Antes de esperar a nada: lo que llega por OSC no se devuelve por OSC
+  const avisarOSC = !matrixOSCSync.shouldIgnoreOSC();
+
   if (activate) {
+    if (!app.engine.dspEnabled) {
+      if (avisarOSC) matrixOSCSync.sendControlPinChange(rowIndex, colIndex, true, pinColor);
+      return true;
+    }
     app.ensureAudio();
     const ctx = app.engine.audioCtx;
     if (!ctx) return false;
+    await esperarWorklets(app);
 
     // ─────────────────────────────────────────────────────────────────────
     // OBTENER NODO DE SALIDA DE LA FUENTE
@@ -1547,6 +1630,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
 
     // Guardar referencia completa (filtro + gain + pinColor)
     const connectionData = {
+      source: outNode,
       filter: pinFilter,
       gain: gain,
       pinColor: pinColor || 'GREY',
@@ -1555,6 +1639,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     };
     delete app._outputLevelCVData;  // Limpiar temporal
 
+    soltarConexion(app._panel6Routing, key);  // un pin repetido en un patch
     app._panel6Routing.connections[key] = connectionData;
     if (dest.kind === 'oscilloscope') syncScopeLoad(app);
 
@@ -1564,7 +1649,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     app.dormancyManager?.onConnectionChange();
 
     // Enviar cambio de pin via OSC
-    if (!matrixOSCSync.shouldIgnoreOSC()) {
+    if (avisarOSC) {
       matrixOSCSync.sendControlPinChange(rowIndex, colIndex, true, pinColor);
     }
 
@@ -1574,34 +1659,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
   // ─────────────────────────────────────────────────────────────────────────
   // DESCONEXIÓN
   // ─────────────────────────────────────────────────────────────────────────
-  const conn = app._panel6Routing.connections?.[key];
-  if (conn) {
-    // Limpiar nodos de audio
-    safeDisconnect(conn.filter);
-    safeDisconnect(conn.gain);
-
-    // Sistema nuevo (audio-rate): desconectar del VCA worklet
-    if (conn.disconnect) {
-      conn.disconnect();
-    }
-    if (conn.cvPassthrough) {
-      safeDisconnect(conn.cvPassthrough);
-    }
-    // Legacy cleanup (para conexiones existentes antes de la migración)
-    if (conn.stopSampling) {
-      conn.stopSampling();
-    }
-    if (conn.cvSampler) {
-      safeDisconnect(conn.cvSampler);
-    }
-    if (conn.analyser) {
-      safeDisconnect(conn.analyser);
-    }
-    if (conn.silencer) {
-      safeDisconnect(conn.silencer);
-    }
-
-    delete app._panel6Routing.connections[key];
+  if (soltarConexion(app._panel6Routing, key)) {
     log.info(` Panel 6: Disconnected ${key}`);
 
     if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
@@ -1611,7 +1669,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
   app.dormancyManager?.onConnectionChange();
 
   // Enviar desconexión via OSC
-  if (!matrixOSCSync.shouldIgnoreOSC()) {
+  if (avisarOSC) {
     matrixOSCSync.sendControlPinChange(rowIndex, colIndex, false, null);
   }
 

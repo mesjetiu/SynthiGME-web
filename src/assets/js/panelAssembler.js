@@ -37,7 +37,7 @@ import { Panel1ReverbUI }               from './ui/panel1Reverb.js';
 import { Panel1EchoUI }                 from './ui/panel1Echo.js';
 import { Panel1RingModUI }              from './ui/panel1RingMod.js';
 import { InputAmplifierUI }             from './ui/inputAmplifierUI.js';
-import { syncScopeLoad }                from './panelRouting.js';
+import { syncScopeLoad, cambiarColorPin } from './panelRouting.js';
 import { createOscilloscopeUI }         from './ui/oscilloscopeUI.js';
 import { FrequencyMeterDisplay }        from './ui/frequencyMeterDisplay.js';
 import { ModuleFrame }                  from './ui/moduleFrame.js';
@@ -117,7 +117,6 @@ import { sequencerOSCSync }              from './osc/oscSequencerSync.js';
 import pvcOSCSync                        from './osc/oscPitchToVoltageConverterSync.js';
 import { slewLimiterOSCSync }            from './osc/oscSlewLimiterSync.js';
 import { envelopeFollowerOSCSync }       from './osc/oscEnvelopeFollowerSync.js';
-import { matrixOSCSync }                 from './osc/oscMatrixSync.js';
 
 import {
   joystickConfig, keyboardConfig, noiseConfig, randomVoltageConfig,
@@ -139,7 +138,6 @@ import {
   formatGain, formatVoltage
 } from './utils/tooltipUtils.js';
 
-import { updatePinFilter, PIN_CUTOFF_FREQUENCIES } from './utils/voltageConstants.js';
 import { STORAGE_KEYS } from './utils/constants.js';
 import { iluminar } from './ui/brilloMando.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from './utils/mandosAlTacto.js';
@@ -3308,56 +3306,9 @@ export function buildLargeMatrices(app) {
     // 1. La frecuencia de corte del filtro RC (emula cambio de resistencia)
     // 2. La ganancia (fórmula de tierra virtual Rf/Rpin)
     //
-    app.largeMatrixAudio.onPinColorChange = (row, col, newColor, btn) => {
-      const key = `${row}:${col}`;
-      const conn = app._panel3Routing?.connections?.[key];
-      
-      if (conn) {
-        const dest = app._panel3Routing?.destMap?.get(col);
-        const currentTime = app.engine.audioCtx.currentTime;
-        
-        // Actualizar filtro RC
-        updatePinFilter(conn.filter, newColor, currentTime);
-        conn.pinColor = newColor;
-        
-        // Actualizar ganancia
-        const newGain = app._getPanel5PinGain(row, col, dest, newColor);
-        conn.gain.gain.setValueAtTime(newGain, currentTime);
-        if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
-        log.info(` Panel 5: Pin color changed [${row}:${col}] → ${newColor} (gain: ${newGain.toFixed(3)}, fc: ${PIN_CUTOFF_FREQUENCIES[newColor]?.toFixed(0)} Hz)`);
-        
-        // Enviar cambio de color via OSC
-        if (!matrixOSCSync.shouldIgnoreOSC()) {
-          matrixOSCSync.sendAudioPinChange(row, col, true, newColor);
-        }
-      }
-    };
-    
-    app.largeMatrixControl.onPinColorChange = (row, col, newColor, btn) => {
-      const key = `${row}:${col}`;
-      const conn = app._panel6Routing?.connections?.[key];
-      
-      if (conn) {
-        const dest = app._panel6Routing?.destMap?.get(col);
-        const currentTime = app.engine.audioCtx.currentTime;
-        
-        // Actualizar filtro RC
-        updatePinFilter(conn.filter, newColor, currentTime);
-        conn.pinColor = newColor;
-        
-        // Actualizar ganancia
-        const newGain = app._getPanel6PinGain(row, col, dest, newColor);
-        conn.gain.gain.setValueAtTime(newGain, currentTime);
-        if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
-        log.info(` Panel 6: Pin color changed [${row}:${col}] → ${newColor} (gain: ${newGain.toFixed(3)}, fc: ${PIN_CUTOFF_FREQUENCIES[newColor]?.toFixed(0)} Hz)`);
-        
-        // Enviar cambio de color via OSC
-        if (!matrixOSCSync.shouldIgnoreOSC()) {
-          matrixOSCSync.sendControlPinChange(row, col, true, newColor);
-        }
-      }
-    };
-    
+    app.largeMatrixAudio.onPinColorChange = (row, col, color) => cambiarColorPin('audio', row, col, color, app);
+    app.largeMatrixControl.onPinColorChange = (row, col, color) => cambiarColorPin('control', row, col, color, app);
+
     // ─────────────────────────────────────────────────────────────────────────
     // INACTIVE PINS VISIBILITY
     // ─────────────────────────────────────────────────────────────────────────

@@ -105,12 +105,19 @@ export class PatchBrowser {
     this._isDragging = false;
     this._dragOffset = { x: 0, y: 0 };
     this._dragPointerId = null;
+    this._arrastrada = false;
     
     // Crear UI
     this._create();
     
     // Escuchar cambios de idioma
     this._unsubscribeLocale = onLocaleChange(() => this._updateTexts());
+
+    // Al girar el aparato o cambiar el tamaño, la ventana no se queda fuera
+    this._alCambiarTamano = () => {
+      if (this.isOpen) this._colocar();
+    };
+    window.addEventListener('resize', this._alCambiarTamano);
   }
   
   /**
@@ -123,10 +130,7 @@ export class PatchBrowser {
     await this._loadPatches();
     this._render();
     
-    // Centrar la ventana si no ha sido arrastrada previamente
-    if (!this.modal.style.left) {
-      this._centerModal();
-    }
+    this._colocar();
     
     this.modal.classList.add('patch-browser-modal--visible');
     this.modal.setAttribute('aria-hidden', 'false');
@@ -408,6 +412,7 @@ export class PatchBrowser {
       
       this.modal.style.left = `${newX}px`;
       this.modal.style.top = `${newY}px`;
+      this._arrastrada = true;
     });
     
     header.addEventListener('pointerup', (e) => {
@@ -431,25 +436,28 @@ export class PatchBrowser {
   }
   
   /**
-   * Centra la ventana flotante en la pantalla.
+   * Coloca la ventana flotante: centrada, o donde la dejó quien la arrastró,
+   * con el mismo margen a la vista que al arrastrar.
    */
-  _centerModal() {
-    // Hacer visible temporalmente para medir
-    this.modal.style.visibility = 'hidden';
-    this.modal.style.opacity = '0';
-    this.modal.style.display = 'flex';
-    
+  _colocar() {
     const rect = this.modal.getBoundingClientRect();
-    const x = Math.max(0, (window.innerWidth - rect.width) / 2);
-    const y = Math.max(0, (window.innerHeight - rect.height) / 2);
-    
-    this.modal.style.left = `${x}px`;
-    this.modal.style.top = `${y}px`;
-    
-    // Restaurar (la transición CSS se encargará)
-    this.modal.style.removeProperty('visibility');
-    this.modal.style.removeProperty('opacity');
-    this.modal.style.removeProperty('display');
+    const { innerWidth: ancho, innerHeight: alto } = window;
+    const x = this._arrastrada ? Math.min(rect.left, ancho - 60) : (ancho - rect.width) / 2;
+    const y = this._arrastrada ? Math.min(rect.top, alto - 40) : (alto - rect.height) / 2;
+
+    this.modal.style.left = `${Math.max(0, x)}px`;
+    this.modal.style.top = `${Math.max(0, y)}px`;
+  }
+
+  /**
+   * La ventana crece al guardar patches: si lo que crece se sale por abajo,
+   * sube lo justo. Si la arrastraron, se queda donde está.
+   */
+  _subirSiNoCabe() {
+    if (!this.isOpen || this._arrastrada) return;
+    const rect = this.modal.getBoundingClientRect();
+    const sobra = rect.bottom - window.innerHeight;
+    if (sobra > 0) this.modal.style.top = `${Math.max(0, rect.top - sobra)}px`;
   }
   
   /**
@@ -476,6 +484,7 @@ export class PatchBrowser {
       const item = this._createPatchItem(patch);
       this.patchList.appendChild(item);
     }
+    this._subirSiNoCabe();
   }
   
   /**
@@ -1009,6 +1018,7 @@ export class PatchBrowser {
    */
   destroy() {
     if (this._unsubscribeLocale) this._unsubscribeLocale();
+    window.removeEventListener('resize', this._alCambiarTamano);
     if (this.modal?.parentNode) {
       this.modal.parentNode.removeChild(this.modal);
     }

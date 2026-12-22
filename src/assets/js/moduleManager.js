@@ -162,6 +162,7 @@ export function findModuleById(moduleId, app) {
  */
 function treatmentGroupUI(uis) {
   return {
+    knobs: Object.fromEntries(Object.values(uis).map((ui, i) => [`level${i + 1}`, ui.knobs?.level])),
     serialize: () => Object.fromEntries(Object.entries(uis).map(([id, ui]) => [id, ui.serialize()])),
     deserialize: (data) => {
       for (const ui of Object.values(uis)) ui.deserialize(data);

@@ -131,6 +131,10 @@ export class InputAmplifierUI {
   _createChannelKnob(channel) {
     const wrapper = document.createElement('div');
     wrapper.className = 'input-amplifier__channel';
+    // Para el menú contextual: qué mando es, cómo se llama y su sitio en `knobs`
+    wrapper.dataset.knob = `channel${channel + 1}`;
+    wrapper.dataset.knobIndex = String(channel);
+    wrapper.dataset.knobLabel = this.knobLabels?.[channel] ?? `Channel ${channel + 1}`;
     const channelOffset = this.layout.knobOffsets?.[channel];
     const channelOffsetX = Number(channelOffset?.x) || 0;
     const channelOffsetY = Number(channelOffset?.y) || 0;

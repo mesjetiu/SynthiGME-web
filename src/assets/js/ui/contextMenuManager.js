@@ -202,12 +202,13 @@ function detectControl(target, moduleInfo) {
   const genericKnob = target.closest('[data-knob]');
   if (genericKnob && moduleEl.contains(genericKnob)) {
     const controlKey = genericKnob.dataset.knob;
-    const label = controlKey
+    const knobIndex = Number(genericKnob.dataset.knobIndex ?? -1);
+    const label = genericKnob.dataset.knobLabel ?? controlKey
       .replace(/([A-Z])/g, ' $1')
       .replace(/([a-z])(\d)/g, '$1 $2')
       .replace(/^./, c => c.toUpperCase())
       .trim();
-    return { label, knobIndex: -1, controlType: 'knob', controlKey, moduleId: moduleInfo.id };
+    return { label, knobIndex, controlType: 'knob', controlKey, moduleId: moduleInfo.id };
   }
 
   // ── Generic: switches con data-switch-name (Panel 7 secuenciador) ──

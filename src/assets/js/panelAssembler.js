@@ -445,6 +445,7 @@ export function buildPanel1(app) {
 
         placeAtCenter(knob.wrapper, envCenters[def.key], toNum(knobSize, 65), `${envId} ${def.key}`);
         knobsContainer.appendChild(knob.wrapper);
+        knob.wrapper.dataset.knob = def.key;
         esKnobs[def.key] = knob.knobInstance;
       });
       frame.appendToContent(knobsContainer);
@@ -1096,7 +1097,7 @@ export function buildPanel2(app) {
             }
           }
         }, center, `${def.layoutKey} ${i + 1}`);
-        knob.wrapper.dataset.knob = 'level';
+        knob.wrapper.dataset.knob = `level${i + 1}`;
         const knobInstance = knob.knobInstance;
         def.uis[`${def.layoutKey}${i + 1}-module`] = {
           knobs: { level: knobInstance },
@@ -2401,6 +2402,7 @@ export function buildPanel4(app) {
           knobsContainer.appendChild(wrapper);
           // Capturar vernier del PVC para wiring posterior
           if (subId === 'pitchVoltageConverter') {
+            wrapper.dataset.knob = 'range';
             app._pvcVernierInstance = knobInstance;
           }
         } else {

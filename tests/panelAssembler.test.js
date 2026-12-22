@@ -527,8 +527,8 @@ describe('buildPanel2 — envíos y retornos externos', () => {
     const ret = app.panel2.element.querySelector('#ext-treatment-return');
     assert.ok(send && ret);
     assert.equal(send.dataset.moduleName, 'Send Level');
-    assert.equal(send.querySelectorAll('[data-knob="level"]').length, 4);
-    assert.equal(ret.querySelectorAll('[data-knob="level"]').length, 4);
+    assert.equal(send.querySelectorAll('[data-knob^="level"]').length, 4);
+    assert.equal(ret.querySelectorAll('[data-knob^="level"]').length, 4);
   });
 });
 

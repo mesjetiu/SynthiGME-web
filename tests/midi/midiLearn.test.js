@@ -84,10 +84,14 @@ function createFakeApp() {
     slider: { min: '0', max: '10' },
     _sliderWrapEl: fakeEl(),
     level: null,
-    deserialize(state) { output.level = state.level; },
+    power: false,
+    deserialize(state) {
+      if ('level' in state) output.level = state.level;
+      if ('power' in state) output.power = state.power;
+    },
     filterKnobUI: fakeKnob(-5, 5),
     panKnobUI: fakeKnob(-1, 1),
-    powerSwitch: { element: fakeEl(), state: 'a', setState(s) { this.state = s; } }
+    powerSwitch: fakeEl() // el botón del DOM: no sabe de estados
   };
   const joystickModule = { element: fakeEl(), positions: [], setPosition(x, y) { this.positions.push([x, y]); } };
   const joystick = { module: joystickModule, knobs: { rangeX: { knobInstance: fakeKnob(0, 10) } } };
@@ -101,11 +105,30 @@ function createFakeApp() {
     'output-1': { type: 'outputChannel', ui: output },
     'joystick-left': { type: 'joystick', ui: joystick },
     'keyboard-upper': { type: 'keyboard', ui: null },
-    'scope': { type: 'oscilloscope', ui: scope }
+    'scope': { type: 'oscilloscope', ui: scope },
+    'upperKeyboard-module': { type: 'keyboard', ui: null },
+    'sequencer-control': { type: 'sequencer', ui: { setSwitch: (n, v) => { sequencer.module[n] = v; } } },
+    'pitchVoltageConverter-module': { type: 'pitchToVoltageConverter', ui: {} },
+    'slewLimiter1-module': { type: 'slewLimiter', ui: { knobs: { rate: fakeKnob(0, 10) } } },
+    'input-amplifiers': { type: 'inputAmplifiers', ui: { knobs: [fakeKnob(0, 10), fakeKnob(0, 10)] } }
   };
+  const sequencer = {
+    module: {},
+    knobs: { voltageA: fakeKnob(0, 1) },
+    switches: { runClock: { el: fakeEl(), on: true, setState(v) { this.on = v; } } }
+  };
+  const teclado = { upper: { gateLevel: fakeKnob(0, 1) } };
+  const pvc = { range: fakeKnob(0, 1) };
 
   return {
-    app: { _findModuleById: id => modules[id] || null },
+    app: {
+      _findModuleById: id => modules[id] || null,
+      _sequencerKnobs: sequencer.knobs,
+      _sequencerSwitchUIs: sequencer.switches,
+      _keyboardKnobs: teclado,
+      _pvcKnobs: pvc
+    },
+    modules, sequencer, teclado, pvc,
     osc, noise, output, joystickModule, joystick, scope
   };
 }
@@ -733,20 +756,20 @@ describe('midiLearnManager', () => {
 
     it('switch con setState: note on → b, note off → a, CC > 63 → b, bend > 8191 → b', async () => {
       await learn(OUTPUT_SWITCH, cc(30, 0));
-      const sw = fake.output.powerSwitch;
-      feed(cc(30, 64)); assert.equal(sw.state, 'b');
-      feed(cc(30, 63)); assert.equal(sw.state, 'a');
-      feed(cc(30, 127)); assert.equal(sw.state, 'b');
-      feed(cc(30, 0)); assert.equal(sw.state, 'a');
+      const sw = fake.output;
+      feed(cc(30, 64)); assert.equal(sw.power, true);
+      feed(cc(30, 63)); assert.equal(sw.power, false);
+      feed(cc(30, 127)); assert.equal(sw.power, true);
+      feed(cc(30, 0)); assert.equal(sw.power, false);
 
       await learn(OUTPUT_SWITCH, noteOn(40, 1));
-      feed(noteOn(40, 100)); assert.equal(sw.state, 'b');
-      feed(noteOff(40)); assert.equal(sw.state, 'a');
-      feed(noteOn(40, 0)); assert.equal(sw.state, 'a');
+      feed(noteOn(40, 100)); assert.equal(sw.power, true);
+      feed(noteOff(40)); assert.equal(sw.power, false);
+      feed(noteOn(40, 0)); assert.equal(sw.power, false);
 
       await learn(OUTPUT_SWITCH, bend(0));
-      feed(bend(8192)); assert.equal(sw.state, 'b');
-      feed(bend(8191)); assert.equal(sw.state, 'a');
+      feed(bend(8192)); assert.equal(sw.power, true);
+      feed(bend(8191)); assert.equal(sw.power, false);
     });
 
     it('botón del osciloscopio: metido mientras el mando MIDI esté encendido', async () => {
@@ -830,6 +853,41 @@ describe('midiLearnManager', () => {
       feed(cc(52, 0));
       feed(cc(52, 127));
       assert.equal(midiLearnManager.mappingCount, 3);
+    });
+
+    it('mandos del secuenciador, de las columnas de teclado y del PVC', async () => {
+      await learn({ moduleId: 'sequencer-control', controlType: 'knob', controlKey: 'voltageA', knobIndex: -1 }, cc(60, 0));
+      await learn({ moduleId: 'sequencer-control', controlType: 'switch', controlKey: 'runClock', knobIndex: -1 }, cc(61, 0));
+      await learn({ moduleId: 'upperKeyboard-module', controlType: 'knob', controlKey: 'gateLevel', knobIndex: -1 }, cc(62, 0));
+      await learn({ moduleId: 'pitchVoltageConverter-module', controlType: 'knob', controlKey: 'range', knobIndex: -1 }, cc(63, 0));
+      for (const n of [60, 62, 63]) feed(cc(n, 127));
+      assert.deepEqual(fake.sequencer.knobs.voltageA.calls, [1]);
+      assert.deepEqual(fake.teclado.upper.gateLevel.calls, [1]);
+      assert.deepEqual(fake.pvc.range.calls, [1]);
+      // El interruptor mueve la palanca y el módulo a la vez
+      feed(cc(61, 0));
+      assert.equal(fake.sequencer.switches.runClock.on, false);
+      assert.equal(fake.sequencer.module.runClock, false);
+      feed(cc(61, 127));
+      assert.equal(fake.sequencer.module.runClock, true);
+    });
+
+    it('cualquier otro módulo con perillas, por clave o por su sitio en la lista', async () => {
+      await learn({ moduleId: 'slewLimiter1-module', controlType: 'knob', controlKey: 'rate', knobIndex: -1 }, cc(64, 0));
+      await learn({ moduleId: 'input-amplifiers', controlType: 'knob', controlKey: 'channel2', knobIndex: 1 }, cc(65, 0));
+      feed(cc(64, 127));
+      feed(cc(65, 127));
+      assert.deepEqual(fake.modules['slewLimiter1-module'].ui.knobs.rate.calls, [10]);
+      const [uno, dos] = fake.modules['input-amplifiers'].ui.knobs;
+      assert.deepEqual([uno.calls, dos.calls], [[], [10]]);
+    });
+
+    it('un aparato con dos puntos en su id sigue mandando tras exportar e importar', async () => {
+      await learn(OSC_KNOB_1, cc(7, 0, { deviceId: 'usb:1:2' }));
+      const json = midiLearnManager.exportMappings();
+      midiLearnManager.importMappings(json);
+      feed(cc(7, 127, { deviceId: 'usb:1:2' }));
+      assert.equal(fake.osc.knobs[1].value, 10);
     });
   });
 

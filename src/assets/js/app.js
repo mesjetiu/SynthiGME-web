@@ -1,6 +1,7 @@
 // Punto de entrada que ensambla el motor y todos los módulos de la interfaz Synthi
 import { serializeCurrentState, completarConFabrica, applyPatch as applyPatchFromSerializer } from './stateSerializer.js';
 import { findModuleById, getModulesForPanel, resetModule, resetToDefaults } from './moduleManager.js';
+import { perillaDe } from './utils/perillas.js';
 import {
   handlePanel5AudioToggle, handlePanel6ControlToggle,
   ensurePanelNodes, getPanelKnobOptions,
@@ -829,14 +830,8 @@ class App {
       return;
     }
     
-    // ModuleUI (noise, random voltage, etc.): knobs es un objeto keyed
-    if (ui.knobs && typeof ui.knobs === 'object') {
-      const knobKeys = Object.keys(ui.knobs);
-      const key = knobKeys[knobIndex];
-      if (key && ui.knobs[key] && typeof ui.knobs[key].resetToDefault === 'function') {
-        ui.knobs[key].resetToDefault();
-      }
-    }
+    // Los demás: la perilla por su clave o, si va en lista, por su posición
+    perillaDe(ui, controlKey, knobIndex)?.resetToDefault?.();
   }
   
   /**

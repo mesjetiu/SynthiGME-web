@@ -103,3 +103,33 @@ describe('InputAmplifierUI - layout fino', () => {
     assert.strictEqual(channels[2].style.transform, '', 'canales sin offset no deben transformarse');
   });
 });
+
+describe('InputAmplifierUI - menú contextual', () => {
+  it('sobre un canal ofrece reiniciar ese mando, con su clave, su sitio y su nombre', async () => {
+    const { showContextMenu, hideContextMenu } = await import('../../src/assets/js/ui/contextMenuManager.js');
+    document.body.innerHTML = '';
+    const ui = new InputAmplifierUI({ id: 'octave-filter-bank', knobLabels: ['63', '125', '250'] });
+    const el = ui.createElement();
+    el.classList.add('input-amplifiers-module');
+    el.id = 'octave-filter-bank';
+    document.body.appendChild(el);
+
+    let pedido = null;
+    document.addEventListener('synth:resetContext', (e) => { pedido = e.detail; }, { once: true });
+    showContextMenu({
+      x: 1, y: 1, panelId: 'panel-2', isPipped: false,
+      target: el.querySelectorAll('.input-amplifier__knob')[2],
+      onDetach: () => {}, onAttach: () => {}
+    });
+    // Sin traducciones cargadas, el texto de la entrada es su clave
+    const reiniciar = [...document.querySelectorAll('.pip-context-menu__item')]
+      .find((b) => b.textContent.includes('contextMenu.resetControl'));
+    assert.ok(reiniciar, 'hay entrada para el mando');
+    reiniciar.click();
+    hideContextMenu();
+    assert.equal(pedido.level, 'control');
+    assert.equal(pedido.controlKey, 'channel3');
+    assert.equal(pedido.knobIndex, 2);
+    assert.equal(pedido.controlLabel, '250');
+  });
+});

@@ -358,6 +358,12 @@ describe('envíos y retornos externos del panel 2', () => {
     assert.deepEqual(got, [{ level: 0 }]);
   });
 
+  it('cada mando del marco se puede coger por separado', () => {
+    const mando = (n) => ({ ...knobUI(n), knobs: { level: `mando ${n}` } });
+    const conMandos = buildMockApp({ _treatmentSendUIs: { a: mando(1), b: mando(2) } });
+    assert.deepEqual(findModuleById('ext-treatment-send', conMandos).ui.knobs, { level1: 'mando 1', level2: 'mando 2' });
+  });
+
   it('entran en el reinicio del panel 2', () => {
     const types = getModulesForPanel('panel-2', app()).map(m => m.type);
     assert.equal(types.filter(t => t === 'treatmentSend').length, 2);

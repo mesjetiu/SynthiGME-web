@@ -21,6 +21,7 @@ import { createLogger } from '../utils/logger.js';
 import { midiAccess } from './midiAccess.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { flashGlow } from '../ui/glowManager.js';
+import { perillaDe } from '../utils/perillas.js';
 
 const log = createLogger('MIDILearn');
 
@@ -78,6 +79,16 @@ function buildMIDIKey(deviceId, channel, type, number) {
   // Pitch bend no tiene número, usamos 0
   const num = normalizedType === 'pitchbend' ? 0 : number;
   return `${deviceId}:${channel}:${normalizedType}:${num}`;
+}
+
+/**
+ * El id del aparato dentro de una clave MIDI («aparato:canal:tipo:número»).
+ * Se corta por el final: hay ids de aparato que llevan dos puntos.
+ * @param {string} [midiKey]
+ * @returns {string}
+ */
+function deviceIdDe(midiKey) {
+  return typeof midiKey === 'string' ? midiKey.split(':').slice(0, -3).join(':') : '';
 }
 
 /**
@@ -406,7 +417,7 @@ class MIDILearnManagerClass {
 
         // Reconstruir la clave MIDI (el deviceId puede haber cambiado)
         // Si no tenemos deviceId en el export, usamos 'any' como wildcard
-        const deviceId = m.midiKey?.split(':')[0] || 'any';
+        const deviceId = deviceIdDe(m.midiKey) || 'any';
         const midiKey = buildMIDIKey(deviceId, m.channel, m.type, m.number);
 
         const mapping = {
@@ -772,27 +783,6 @@ class MIDILearnManagerClass {
         return { control: knob, controlType: isVernier ? 'vernierKnob' : 'knob' };
       }
 
-      case 'noise':
-      case 'randomVoltage': {
-        // ModuleUI: knobs es un objeto con claves string
-        if (target.controlKey && ui.knobs?.[target.controlKey]) {
-          return { control: ui.knobs[target.controlKey], controlType: 'knob' };
-        }
-        // Fallback por índice
-        const keys = Object.keys(ui.knobs || {});
-        const key = keys[target.knobIndex];
-        if (key && ui.knobs[key]) {
-          return { control: ui.knobs[key], controlType: 'knob' };
-        }
-        return null;
-      }
-
-      case 'inputAmplifiers':
-      case 'octaveFilterBank': {
-        const knob = ui.knobs?.[target.knobIndex];
-        return knob ? { control: knob, controlType: 'knob' } : null;
-      }
-
       case 'outputChannel': {
         if (target.controlType === 'slider') {
           return { control: ui, controlType: 'slider' };
@@ -804,7 +794,15 @@ class MIDILearnManagerClass {
           return ui.panKnobUI ? { control: ui.panKnobUI, controlType: 'knob' } : null;
         }
         if (target.controlType === 'switch') {
-          return ui.powerSwitch ? { control: ui.powerSwitch, controlType: 'switch' } : null;
+          // powerSwitch es el botón del DOM: quien enciende y apaga es el canal
+          if (!ui.powerSwitch) return null;
+          return {
+            control: {
+              element: ui.powerSwitch,
+              setState: (state) => ui.deserialize({ power: state === 'b' })
+            },
+            controlType: 'switch'
+          };
         }
         return null;
       }
@@ -822,7 +820,37 @@ class MIDILearnManagerClass {
         return null;
       }
 
+      case 'sequencer': {
+        if (target.controlType === 'switch') {
+          const boton = this._app._sequencerSwitchUIs?.[target.controlKey];
+          if (!boton) return null;
+          return {
+            control: {
+              element: boton.el,
+              setState: (state) => {
+                boton.setState(state === 'b');
+                ui.setSwitch(target.controlKey, state === 'b');
+              }
+            },
+            controlType: 'switch'
+          };
+        }
+        const knob = this._app._sequencerKnobs?.[target.controlKey];
+        return knob ? { control: knob, controlType: 'knob' } : null;
+      }
+
+      case 'pitchToVoltageConverter': {
+        const knob = this._app._pvcKnobs?.[target.controlKey];
+        return knob ? { control: knob, controlType: 'knob' } : null;
+      }
+
       case 'keyboard': {
+        // Los mandos de su columna en el panel 4
+        if (target.controlType === 'knob') {
+          const lado = target.moduleId.includes('upper') ? 'upper' : 'lower';
+          const knob = this._app._keyboardKnobs?.[lado]?.[target.controlKey];
+          return knob ? { control: knob, controlType: 'knob' } : null;
+        }
         // Teclados flotantes: el control es un objeto virtual
         // que despacha eventos MIDI a document para conversión a voltaje
         return { control: { keyboardId: target.moduleId }, controlType: 'keyboard' };
@@ -835,8 +863,11 @@ class MIDILearnManagerClass {
         return { control, controlType: control.setState ? 'toggle' : 'knob' };
       }
 
-      default:
-        return null;
+      default: {
+        // Los demás módulos sólo tienen perillas
+        const knob = perillaDe(ui, target.controlKey, target.knobIndex);
+        return knob ? { control: knob, controlType: 'knob' } : null;
+      }
     }
   }
 
@@ -909,7 +940,7 @@ class MIDILearnManagerClass {
         for (const m of data.mappings) {
           if (!m.target || !m.target.moduleId) continue;
 
-          const deviceId = m.midiKey?.split(':')[0] || 'any';
+          const deviceId = deviceIdDe(m.midiKey) || 'any';
           const midiKey = m.midiKey || buildMIDIKey(deviceId, m.channel, m.type, m.number);
 
           const mapping = {

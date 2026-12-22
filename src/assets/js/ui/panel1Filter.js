@@ -83,6 +83,7 @@ export class Panel1FilterUI {
       }
 
       placeAtCenter(knob.wrapper, this.layout.centers[key], toNumber(this.layout.knobSize, 65), `${this.id} ${key}`);
+      knob.wrapper.dataset.knob = key;
       this.knobs[key] = knob.knobInstance;
       knobsContainer.appendChild(knob.wrapper);
     });

@@ -9,7 +9,7 @@ const MOVIL = 'Mozilla/5.0 (Linux; Android 14; CPH) AppleWebKit/537.36 (KHTML, l
 export async function abrir(carpeta, { guardado = {}, movil = false, preparar, antes, args = [], sw = 'block', permisos } = {}) {
   const s = await servir(carpeta);
   await preparar?.(s);
-  const nav = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', ...args] });
+  const nav = await chromium.launch({ channel: process.env.CANAL || undefined, args: ['--autoplay-policy=no-user-gesture-required', ...args] });
   const ctx = await nav.newContext({ locale: 'es-ES', viewport: { width: 1366, height: 768 }, serviceWorkers: sw,
     acceptDownloads: true, ...(permisos ? { permissions: permisos } : {}), ...(movil ? { userAgent: MOVIL } : {}) });
   await ctx.addInitScript(g => {

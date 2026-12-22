@@ -2448,6 +2448,42 @@ toast.audioRecovered:
   pt: "O som está pronto"
   cs: "Zvuk je připraven"
 
+toast.outputDeviceMissing:
+  en: "The chosen output device is not available: the sound goes through the default one."
+  es: "La salida de audio elegida no está disponible: suena por la de por defecto."
+  fr: "La sortie audio choisie n'est pas disponible : le son passe par celle par défaut."
+  de: "Das gewählte Ausgabegerät ist nicht verfügbar: Der Ton läuft über das Standardgerät."
+  it: "L'uscita audio scelta non è disponibile: il suono esce da quella predefinita."
+  pt: "A saída de áudio escolhida não está disponível: o som sai pela predefinida."
+  cs: "Zvolené výstupní zařízení není k dispozici: zvuk jde do výchozího."
+
+toast.outputDeviceUnsupported:
+  en: "This browser cannot choose the output device. Change it in the system settings."
+  es: "Este navegador no deja elegir la salida de audio. Cámbiala en los ajustes del sistema."
+  fr: "Ce navigateur ne permet pas de choisir la sortie audio. Changez-la dans les réglages du système."
+  de: "Dieser Browser kann das Ausgabegerät nicht wählen. Ändere es in den Systemeinstellungen."
+  it: "Questo browser non permette di scegliere l'uscita audio. Cambiala nelle impostazioni di sistema."
+  pt: "Este navegador não permite escolher a saída de áudio. Altere-a nas definições do sistema."
+  cs: "Tento prohlížeč neumí zvolit výstupní zařízení. Změňte je v nastavení systému."
+
+toast.inputDeviceMissing:
+  en: "The chosen input device is not available: using the default one."
+  es: "La entrada de audio elegida no está disponible: se usa la de por defecto."
+  fr: "L'entrée audio choisie n'est pas disponible : celle par défaut est utilisée."
+  de: "Das gewählte Eingabegerät ist nicht verfügbar: Das Standardgerät wird verwendet."
+  it: "L'ingresso audio scelto non è disponibile: si usa quello predefinito."
+  pt: "A entrada de áudio escolhida não está disponível: usa-se a predefinida."
+  cs: "Zvolené vstupní zařízení není k dispozici: používá se výchozí."
+
+toast.inputDeviceNone:
+  en: "No audio input could be opened. Check that a microphone is connected and not in use."
+  es: "No se ha podido abrir ninguna entrada de audio. Comprueba que haya un micrófono conectado y libre."
+  fr: "Aucune entrée audio n'a pu être ouverte. Vérifiez qu'un micro est branché et libre."
+  de: "Es konnte kein Audioeingang geöffnet werden. Prüfe, ob ein Mikrofon angeschlossen und frei ist."
+  it: "Non è stato possibile aprire alcun ingresso audio. Controlla che ci sia un microfono collegato e libero."
+  pt: "Não foi possível abrir nenhuma entrada de áudio. Verifique se há um microfone ligado e livre."
+  cs: "Nepodařilo se otevřít žádný zvukový vstup. Zkontrolujte, zda je mikrofon připojen a volný."
+
 toast.bootError:
   en: "The application could not start. Reload the page."
   es: "No se ha podido iniciar la aplicación. Recarga la página."

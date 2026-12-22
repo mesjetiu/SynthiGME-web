@@ -1090,21 +1090,8 @@ class App {
    * @param {string} deviceId - ID del dispositivo de entrada
    */
   async _reconnectSystemAudioInput(deviceId) {
-    // Desconectar el audio actual si existe
-    disconnectRoutingGains(this, '_treatmentReturnRoutingGains');
-    if (this._systemAudioStream) {
-      this._systemAudioStream.getTracks().forEach(t => t.stop());
-      this._systemAudioStream = null;
-    }
-    if (this._systemAudioSource) {
-      this._systemAudioSource.disconnect();
-      this._systemAudioSource = null;
-    }
-    if (this._inputRoutingGains) {
-      this._inputRoutingGains.forEach(row => row.forEach(g => g.disconnect()));
-      this._inputRoutingGains = null;
-    }
-    this._systemAudioConnected = false;
+    await this._systemAudioPendiente;
+    this._disconnectSystemAudioInput();
     
     // Reconectar con el nuevo dispositivo
     await this._ensureSystemAudioInput(deviceId);

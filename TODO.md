@@ -387,7 +387,7 @@ podría ser significativo en dispositivos móviles.
 
 ### Abiertos (verificado en código, sin fix en el historial)
 
-- No se conceden permisos de micro en Chrome android (móvil). Sin commits relacionados.
+- [x] No se conceden permisos de micro en Chrome android (móvil). Un solo rechazo quedaba guardado y ya no se volvía a pedir, ni tras concederlo en el navegador (dic-2026; reproducido en Chromium, falta verlo en un móvil).
 
 - En móvil no importa patches: arreglado el 22-dic-2026 (el selector no dejaba elegir el
   archivo y un id repetido lo rechazaba en silencio). Falta probarlo en un teléfono.

@@ -41,6 +41,7 @@ export class AudioSettingsModal {
       onInputMultichannelRoutingChange, // Puerto PipeWire → Input Amplifiers
       onOutputDeviceChange, 
       onInputDeviceChange,
+      onMicrophoneGranted,
       onStereoBusRoutingChange,  // Callback para cambios en routing de stereo buses
       onTreatmentSendRoutingChange,   // Envío externo → canales físicos
       onTreatmentReturnRoutingChange, // Entrada del sistema → retorno externo
@@ -68,6 +69,7 @@ export class AudioSettingsModal {
     this.onInputMultichannelRoutingChange = onInputMultichannelRoutingChange;
     this.onOutputDeviceChange = onOutputDeviceChange;
     this.onInputDeviceChange = onInputDeviceChange;
+    this.onMicrophoneGranted = onMicrophoneGranted;
     this.onStereoBusRoutingChange = onStereoBusRoutingChange;
     this.onTreatmentSendRoutingChange = onTreatmentSendRoutingChange;
     this.onTreatmentReturnRoutingChange = onTreatmentReturnRoutingChange;
@@ -105,6 +107,11 @@ export class AudioSettingsModal {
     // Dispositivos seleccionados (solo relevante en modo estéreo)
     this.selectedOutputDevice = localStorage.getItem(STORAGE_KEYS.OUTPUT_DEVICE) || 'default';
     this.selectedInputDevice = localStorage.getItem(STORAGE_KEYS.INPUT_DEVICE) || 'default';
+    // El rechazo del micrófono se recuerda sólo mientras la página está abierta, para no
+    // entrar en bucle (Chrome móvil). Guardado, concederlo luego en el navegador no servía
+    // de nada: no se volvía a pedir nunca.
+    this._micDenegado = false;
+    localStorage.removeItem(STORAGE_KEYS.MIC_PERMISSION_DENIED);
     this.availableOutputDevices = [];
     this.availableInputDevices = [];
     
@@ -1001,7 +1008,7 @@ export class AudioSettingsModal {
       // Esto evita diálogos repetidos en móvil
       if (requestPermission) {
         // Verificar si el permiso fue denegado previamente (evita bucle en Chrome móvil)
-        const wasDenied = localStorage.getItem(STORAGE_KEYS.MIC_PERMISSION_DENIED) === 'true';
+        const wasDenied = this._micDenegado;
         if (wasDenied && !forceRetry) {
           log.info(' Microphone permission was previously denied, skipping request');
           // Mostrar mensaje al usuario
@@ -1019,15 +1026,16 @@ export class AudioSettingsModal {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           stream.getTracks().forEach(t => t.stop());
           // Permiso concedido, limpiar flag
-          localStorage.removeItem(STORAGE_KEYS.MIC_PERMISSION_DENIED);
+          this._micDenegado = false;
           this._hidePermissionDeniedMessage();
           log.info(' Microphone permission granted');
+          this.onMicrophoneGranted?.();
         } catch (err) {
           // Guardar que el permiso fue denegado para evitar bucle
           log.warn(' getUserMedia error:', err.name, err.message);
           if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
             log.warn(' Microphone permission denied by user');
-            localStorage.setItem(STORAGE_KEYS.MIC_PERMISSION_DENIED, 'true');
+            this._micDenegado = true;
             this._showPermissionDeniedMessage();
           }
           // Continuar con IDs anónimos
@@ -1237,7 +1245,7 @@ export class AudioSettingsModal {
     const retryBtn = banner.querySelector('.permission-denied-retry');
     retryBtn.addEventListener('click', async () => {
       // Limpiar TODOS los flags relacionados ANTES de reintentar
-      localStorage.removeItem(STORAGE_KEYS.MIC_PERMISSION_DENIED);
+      this._micDenegado = false;
       this._hidePermissionDeniedMessage();
       
       // Dar feedback visual
@@ -1254,13 +1262,15 @@ export class AudioSettingsModal {
         // Si llegamos aquí, el permiso fue concedido
         stream.getTracks().forEach(track => track.stop());
         log.info(' Microphone permission granted on retry!');
+        this.onMicrophoneGranted?.();
         // Ahora sí enumerar dispositivos para actualizar la lista
         await this._enumerateDevices(false);
       } catch (err) {
         log.warn(' Microphone permission still denied:', err.name, err.message);
-        // Volver a marcar como denegado
-        localStorage.setItem(STORAGE_KEYS.MIC_PERMISSION_DENIED, 'true');
-        this._showPermissionDeniedMessage();
+        // Que no haya micrófono no es que se haya denegado
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          this.markMicrophonePermissionDenied();
+        }
       }
     });
     
@@ -1288,7 +1298,22 @@ export class AudioSettingsModal {
    * @returns {boolean}
    */
   isMicrophonePermissionDenied() {
-    return localStorage.getItem(STORAGE_KEYS.MIC_PERMISSION_DENIED) === 'true';
+    return this._micDenegado;
+  }
+
+  /** Apunta el rechazo del micrófono y enseña cómo arreglarlo. */
+  markMicrophonePermissionDenied() {
+    this._micDenegado = true;
+    this._showPermissionDeniedMessage();
+  }
+
+  /**
+   * Elige otra salida sin que la haya tocado nadie (el navegador no deja cambiarla).
+   */
+  setSelectedOutputDevice(deviceId) {
+    this.selectedOutputDevice = deviceId;
+    localStorage.setItem(STORAGE_KEYS.OUTPUT_DEVICE, deviceId);
+    this._updateDeviceSelects();
   }
 
   /**
@@ -1296,7 +1321,7 @@ export class AudioSettingsModal {
    * Útil cuando el usuario concede permisos desde ajustes del sistema.
    */
   clearMicrophonePermissionDenied() {
-    localStorage.removeItem(STORAGE_KEYS.MIC_PERMISSION_DENIED);
+    this._micDenegado = false;
     this._hidePermissionDeniedMessage();
   }
 
@@ -1602,7 +1627,7 @@ export class AudioSettingsModal {
     this.permissionBtn.textContent = '🎤 ' + t('audio.device.output');
     this.permissionBtn.style.display = 'none'; // Se mostrará si no hay permisos
     this.permissionBtn.addEventListener('click', async () => {
-      await this._enumerateDevices(true);
+      await this._enumerateDevices(true, true);
     });
     section.appendChild(this.permissionBtn);
     
@@ -2232,7 +2257,7 @@ export class AudioSettingsModal {
     this._textElements.inputPermissionBtn.textContent = t('audio.inputs.enable');
     this._textElements.inputPermissionBtn.style.display = 'none';
     this._textElements.inputPermissionBtn.addEventListener('click', async () => {
-      await this._enumerateDevices(true);
+      await this._enumerateDevices(true, true);
     });
     this.inputPermissionBtn = this._textElements.inputPermissionBtn;
     this.inputStereoContent.appendChild(this._textElements.inputPermissionBtn);

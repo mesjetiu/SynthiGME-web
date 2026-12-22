@@ -11,6 +11,8 @@
 import { createLogger } from './utils/logger.js';
 import { attachProcessorErrorHandler, estaParado, latenciaElegida } from './utils/audio.js';
 import { STORAGE_KEYS } from './utils/constants.js';
+import { showToast } from './ui/toast.js';
+import { t } from './i18n/index.js';
 
 const log = createLogger('App');
 
@@ -636,11 +638,9 @@ export async function deactivateMultichannelInput(app) {
 
   log.info('🎤 Multichannel input deactivated');
 
-  // Restaurar input estéreo del sistema si hay un dispositivo seleccionado
-  const inputDeviceId = app.audioSettingsModal?.selectedInputDevice;
-  if (inputDeviceId) {
-    await ensureSystemAudioInput(app, inputDeviceId);
-  }
+  // Volver a la entrada del sistema, si algo la usaba: si no, salir del multicanal
+  // encendía el micrófono sin que nadie lo hubiera pedido
+  if (app._entradaPedida) await ensureSystemAudioInput(app);
 }
 
 /**
@@ -703,12 +703,66 @@ export function disconnectRoutingGains(app, key) {
  * @param {string|null} [deviceId] - ID del dispositivo de entrada (opcional)
  */
 export async function ensureSystemAudioInput(app, deviceId = null) {
+  app._entradaPedida = true;
+  // Un patch con varios pines de entrada llama varias veces antes de que se conteste al
+  // permiso: sin esperar a la primera, cada una abría el micrófono y se sumaban
+  if (app._systemAudioPendiente) {
+    await app._systemAudioPendiente;
+    if (!deviceId) return;
+  }
+  app._systemAudioPendiente = conectarEntradaDelSistema(app, deviceId);
+  try {
+    await app._systemAudioPendiente;
+  } finally {
+    app._systemAudioPendiente = null;
+  }
+}
+
+/**
+ * Vuelve a mirar los dispositivos cuando el sistema avisa de que han cambiado: si falta el
+ * elegido se sigue por el de por defecto, y si vuelve, se vuelve a él.
+ *
+ * @param {object} app - Instancia de la aplicación
+ */
+export async function atenderCambioDeDispositivos(app) {
+  const modal = app.audioSettingsModal;
+  const dispositivos = await navigator.mediaDevices.enumerateDevices();
+  // Sin permiso los identificadores vienen vacíos y no se puede saber quién está
+  const esta = (kind, id) => {
+    const suyos = dispositivos.filter(d => d.kind === kind && d.deviceId);
+    return suyos.length ? suyos.some(d => d.deviceId === id) : null;
+  };
+  modal.refreshDevices();
+
+  const salida = modal.selectedOutputDevice;
+  if (salida && salida !== 'default' && app.engine.audioCtx && !app._multichannelActive) {
+    const presente = esta('audiooutput', salida);
+    if (presente === false && !app._salidaPerdida) {
+      app._salidaPerdida = true;
+      await app.engine.setOutputDevice('default');
+      showToast(t('toast.outputDeviceMissing'), { level: 'warning', duration: 5000 });
+    } else if (presente && app._salidaPerdida) {
+      const { success } = await app.engine.setOutputDevice(salida);
+      if (success) app._salidaPerdida = false;
+    }
+  }
+
+  const entrada = modal.selectedInputDevice;
+  if (app._entradaPerdida && entrada !== 'default' && esta('audioinput', entrada)) {
+    await app._reconnectSystemAudioInput(entrada);
+  } else if (app._entradaPedida && !app._systemAudioConnected && dispositivos.some(d => d.kind === 'audioinput')) {
+    await ensureSystemAudioInput(app);
+  }
+}
+
+async function conectarEntradaDelSistema(app, deviceId) {
   // En multicanal las entradas llegan por PipeWire: sin esto, pinchar un Input
   // Amplifier le sumaba además el micrófono del sistema
   if (app._multichannelInputActive) return;
 
   // Evitar reconectar si ya está conectado con el mismo dispositivo
   if (app._systemAudioConnected && !deviceId) return;
+  deviceId ??= app.audioSettingsModal?.selectedInputDevice;
 
   // Verificar si el permiso fue denegado previamente (evita bucle en Chrome móvil)
   if (app.audioSettingsModal?.isMicrophonePermissionDenied?.()) {
@@ -738,7 +792,18 @@ export async function ensureSystemAudioInput(app, deviceId = null) {
     }
 
     // Solicitar acceso al micrófono/entrada de línea
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+    let stream;
+    app._entradaPerdida = false;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+    } catch (err) {
+      // El elegido ya no está (desenchufado, o guardado en otra sesión): por el de por defecto
+      if (!audioConstraints.deviceId || !['OverconstrainedError', 'NotFoundError'].includes(err.name)) throw err;
+      app._entradaPerdida = true;
+      delete audioConstraints.deviceId;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+      showToast(t('toast.inputDeviceMissing'), { level: 'warning', duration: 5000 });
+    }
 
     // Permiso concedido - limpiar flag si existía
     if (app.audioSettingsModal?.clearMicrophonePermissionDenied) {
@@ -747,7 +812,9 @@ export async function ensureSystemAudioInput(app, deviceId = null) {
 
     // Crear nodo fuente desde el stream
     const sourceNode = ctx.createMediaStreamSource(stream);
-    const channelCount = sourceNode.channelCount || 2;
+    // Lo dice la pista: channelCount del nodo es siempre 2, sea el micrófono como sea
+    const pista = stream.getAudioTracks?.()[0];
+    const channelCount = pista?.getSettings?.().channelCount || sourceNode.channelCount || 2;
 
     log.info(` System audio input: ${channelCount} channels`);
 
@@ -788,6 +855,12 @@ export async function ensureSystemAudioInput(app, deviceId = null) {
     app._systemAudioChannelCount = channelCount;
     app._systemAudioConnected = true;
 
+    // Si se desenchufa, la pista se acaba sin más: se suelta y se sigue por la que quede
+    pista?.addEventListener?.('ended', () => {
+      if (app._systemAudioStream !== stream) return;
+      app._reconnectSystemAudioInput(null);
+    });
+
     // Actualizar el modal con el número de canales detectados
     const labels = app._generateInputLabels(channelCount);
     if (app.audioSettingsModal) {
@@ -804,8 +877,11 @@ export async function ensureSystemAudioInput(app, deviceId = null) {
 
     // Marcar permiso como denegado para evitar bucle en Chrome móvil
     if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-      localStorage.setItem(STORAGE_KEYS.MIC_PERMISSION_DENIED, 'true');
-      log.info(' Microphone permission denied, flag saved to prevent retry loop');
+      app.audioSettingsModal?.markMicrophonePermissionDenied?.();
+      showToast(t('audio.permission.denied.message'), { level: 'warning', duration: 6000 });
+      log.info(' Microphone permission denied, not asking again in this session');
+    } else {
+      showToast(t('toast.inputDeviceNone'), { level: 'warning', duration: 5000 });
     }
     // No es crítico, los Input Amplifiers simplemente no tendrán entrada del sistema
   }

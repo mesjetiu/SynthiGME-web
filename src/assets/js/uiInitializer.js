@@ -19,6 +19,7 @@ import { RecordingOverlay } from './ui/recordingOverlay.js';
 import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { estaParado, latenciaElegida } from './utils/audio.js';
+import { atenderCambioDeDispositivos } from './audioSetup.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { STORAGE_KEYS } from './utils/constants.js';
 import { showToast } from './ui/toast.js';
@@ -167,8 +168,14 @@ export function setupAudioSettingsModal(app) {
         
         const result = await app.engine.setOutputDevice(deviceId);
         if (result.success) {
+          app._salidaPerdida = false;
           log.info(` Output device changed. Channels: ${result.channels}`);
           // La notificación de canales se hace a través del callback registrado abajo
+        } else if (app.engine.audioCtx && deviceId !== 'default') {
+          // Sigue sonando por donde estaba: que el selector no diga otra cosa
+          app.audioSettingsModal.setSelectedOutputDevice('default');
+          showToast(t(typeof app.engine.audioCtx.setSinkId === 'function'
+            ? 'toast.outputDeviceMissing' : 'toast.outputDeviceUnsupported'), { level: 'warning', duration: 5000 });
         }
       },
       
@@ -255,6 +262,11 @@ export function setupAudioSettingsModal(app) {
       onInputDeviceChange: async (deviceId) => {
         log.info(' Input device selected:', deviceId);
         await app._reconnectSystemAudioInput(deviceId);
+      },
+      
+      // Se ha concedido el micrófono desde Ajustes: si había pines esperándolo, que suenen
+      onMicrophoneGranted: () => {
+        if (app._entradaPedida && !app._systemAudioConnected) app._ensureSystemAudioInput();
       },
       
       // ─────────────────────────────────────────────────────────────────────────
@@ -358,9 +370,16 @@ export function setupAudioSettingsModal(app) {
       const isMultichannel = app.audioSettingsModal.outputMode === 'multichannel'
         || (app.audioSettingsModal.savedOutputMode === 'multichannel' && !!window.multichannelAPI);
       if (savedOutputDevice && savedOutputDevice !== 'default' && !isMultichannel) {
-        app.engine.setOutputDevice(savedOutputDevice);
+        app.engine.setOutputDevice(savedOutputDevice)?.then?.(({ success } = {}) => {
+          if (success !== false || typeof ctx.setSinkId !== 'function') return;
+          app._salidaPerdida = true;
+          showToast(t('toast.outputDeviceMissing'), { level: 'warning', duration: 5000 });
+        });
       }
     };
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+      atenderCambioDeDispositivos(app).catch(e => log.warn(' Device change:', e));
+    });
     
     // Escuchar evento del quickbar para abrir/cerrar modal
     document.addEventListener('synth:toggleAudioSettings', () => {

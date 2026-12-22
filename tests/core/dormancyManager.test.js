@@ -147,6 +147,7 @@ function createMockApp() {
   // Panel 6 (control)
   const panel6SourceMap = new Map([
     [89, { kind: 'randomCV', output: 'key' }],
+    [67, { kind: 'inputAmp', channel: 0 }],
     [90, { kind: 'randomCV', output: 'voltage1' }],
     [91, { kind: 'randomCV', output: 'voltage2' }],
     [92, { kind: 'keyboardUpper', output: 'pitch' }],
@@ -364,6 +365,7 @@ describe('DormancyManager — qué conexión despierta a cada módulo', () => {
     ['noise-2', 5, '23:38', 'noise 2 → output 3'],
     ['input-amplifiers', 5, '30:36', 'input amp 1 → output 1'],
     ['input-amplifiers', 5, '31:37', 'input amp 2 → output 2'],
+    ['input-amplifiers', 6, '67:30', 'input amp 1 → CV (Panel 6)'],
     ['oscilloscope', 5, '24:56', 'audio → scope X (Panel 5)'],
     ['oscilloscope', 5, '22:57', 'audio → scope Y (Panel 5)'],
     ['oscilloscope', 6, '89:56', 'control → scope X (Panel 6)'],

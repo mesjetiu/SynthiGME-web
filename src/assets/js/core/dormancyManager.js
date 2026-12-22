@@ -340,9 +340,10 @@ export class DormancyManager {
     // ─────────────────────────────────────────────────────────────────────────────    // INPUT AMPLIFIERS - 8 canales
     // ─────────────────────────────────────────────────────────────────────────
     // Por ahora, todos los canales comparten estado (podría granularizarse)
-    const hasAnyInputConnected = panel5Connections.some(c =>
-      c.source?.kind === 'inputAmp'
-    );
+    // Salen por las dos matrices: audio (Panel 5) y control (Panel 6).
+    const isInputAmp = c => c.source?.kind === 'inputAmp';
+    const hasAnyInputConnected = panel5Connections.some(isInputAmp)
+      || panel6Connections.some(isInputAmp);
     this._setModuleDormant('input-amplifiers', !hasAnyInputConnected);
     
     // ─────────────────────────────────────────────────────────────────────────

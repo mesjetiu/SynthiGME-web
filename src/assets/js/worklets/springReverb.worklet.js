@@ -27,6 +27,7 @@ const DEFAULTS = {
   dampingFreqHz:   4500,
   allpassCoeff:    0.65,
   inputClipDrive:  1.5,
+  mixSmoothingMs:  20,   // el mando gira sin escalones
   mixCVScale:      5     // ±2V cubre rango completo → 2 * 5 = 10 dial units
 };
 
@@ -109,8 +110,11 @@ class SpringReverbProcessor extends AudioWorkletProcessor {
     // Feedback state
     this._feedbackSample = 0;
 
-    // Mix dial value (0-10)
+    // Mix dial value (0-10) y su versión suavizada
     this._mixDial = 0;
+    this._mixSmooth = 0;
+    this._mixSnap = true;   // el primer valor se toma tal cual, sin rampa
+    this._mixCoeff = 1 - Math.exp(-1 / (DEFAULTS.mixSmoothingMs / 1000 * sampleRate));
 
     // Control flags
     this._dormant = false;
@@ -121,15 +125,31 @@ class SpringReverbProcessor extends AudioWorkletProcessor {
       switch (data.type) {
         case 'setMix':
           this._mixDial = data.value ?? 0;
+          if (this._mixSnap) {
+            this._mixSmooth = this._mixDial;
+            this._mixSnap = false;
+          }
           break;
         case 'setDormant':
           this._dormant = !!data.dormant;
+          if (this._dormant) {
+            // Sin esto la cola se queda congelada y suena al despertar
+            this._clearTail();
+            this._mixSnap = true;
+          }
           break;
         case 'stop':
           this._stopped = true;
           break;
       }
     };
+  }
+
+  _clearTail() {
+    this._ap1Buffer.fill(0);
+    this._ap2Buffer.fill(0);
+    this._dampState = 0;
+    this._feedbackSample = 0;
   }
 
   process(inputs, outputs, parameters) {
@@ -142,6 +162,11 @@ class SpringReverbProcessor extends AudioWorkletProcessor {
       return true;
     }
 
+    if (this._dormant) {
+      for (let ch = 0; ch < output.length; ch++) output[ch].fill(0);
+      return true;
+    }
+
     const input = inputs[0] || [];
     const mixCVValues = parameters.mixControl;
     const blockSize = output[0].length;
@@ -151,11 +176,6 @@ class SpringReverbProcessor extends AudioWorkletProcessor {
       const inChannel = input[ch];
 
       for (let i = 0; i < blockSize; i++) {
-        if (this._dormant) {
-          outChannel[i] = 0;
-          continue;
-        }
-
         const rawInput = inChannel ? (inChannel[i] || 0) : 0;
 
         // Soft clip input (saturación del muelle)
@@ -163,7 +183,8 @@ class SpringReverbProcessor extends AudioWorkletProcessor {
 
         // Mix: dial + CV → normalizado [0, 1]
         const cv = mixCVValues.length > 1 ? mixCVValues[i] : (mixCVValues[0] ?? 0);
-        const combined = this._mixDial + cv * this._mixCVScale;
+        this._mixSmooth += this._mixCoeff * (this._mixDial - this._mixSmooth);
+        const combined = this._mixSmooth + cv * this._mixCVScale;
         const mixNorm = Math.max(0, Math.min(1, combined / 10));
 
         // Allpass 1: input + feedback → delay

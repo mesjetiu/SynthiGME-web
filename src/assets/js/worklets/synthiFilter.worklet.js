@@ -73,6 +73,7 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
       switch (data.type) {
         case 'setDormant':
           this._dormant = !!data.dormant;
+          if (this._dormant) this._states.length = 0;
           break;
         case 'stop':
           this._stopped = true;
@@ -98,6 +99,12 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
 
     const output = outputs[0];
     if (!output || output.length === 0) {
+      return true;
+    }
+
+    // Dormido no calcula: son ocho filtros y casi nunca se usan todos
+    if (this._dormant) {
+      for (let ch = 0; ch < output.length; ch++) output[ch].fill(0);
       return true;
     }
 
@@ -172,7 +179,7 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
           y = Math.tanh(y4 * this._config.lpDrive);
         }
 
-        outChannel[i] = this._dormant ? 0 : y;
+        outChannel[i] = y;
       }
     }
 

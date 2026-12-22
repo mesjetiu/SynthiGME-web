@@ -129,6 +129,14 @@ describe('telemetry — payload', () => {
     assert.deepEqual(p.data, {});
   });
 
+  it('dice en qué estado está el audio y a qué frecuencia va', () => {
+    window._synthApp = { engine: { audioCtx: { state: 'running', sampleRate: 48000 } } };
+    try {
+      const { ctx } = _testing.buildPayload('evento');
+      assert.deepEqual([ctx.audioState, ctx.sampleRate], ['running', 48000]);
+    } finally { delete window._synthApp; }
+  });
+
   it('env detecta web (no Electron en tests)', () => {
     const p = _testing.buildPayload('test');
     assert.equal(p.env, 'web');

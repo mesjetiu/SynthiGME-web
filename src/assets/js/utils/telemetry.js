@@ -129,7 +129,7 @@ function getContext() {
     // Modo de salida de audio
     ctx.outputMode = localStorage.getItem(STORAGE_KEYS.OUTPUT_MODE) || 'stereo';
     // Estado del AudioContext y sample rate
-    const ac = window._synthApp?.engine?.audioContext;
+    const ac = window._synthApp?.engine?.audioCtx;
     if (ac) {
       ctx.audioState = ac.state;       // 'running', 'suspended', 'closed'
       ctx.sampleRate = ac.sampleRate;  // 44100, 48000, etc.

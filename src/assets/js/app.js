@@ -1564,7 +1564,7 @@ class App {
    * @param {string} [userPinType] - Tipo de pin seleccionado por el usuario (WHITE, GREY, GREEN, RED)
    * @returns {number} Factor de ganancia para el GainNode
    */
-  _getPanel5PinGain(rowIndex, colIndex) { return getPanel5PinGain(rowIndex, colIndex, this); }
+  _getPanel5PinGain(rowIndex, colIndex, destInfo = null, userPinType = null) { return getPanel5PinGain(rowIndex, colIndex, this, destInfo, userPinType); }
 
   _setupPanel5AudioRouting() {
     setupAudioRouting(this);
@@ -1678,7 +1678,7 @@ class App {
    * @returns {number} Factor de ganancia para el GainNode
    * @private
    */
-  _getPanel6PinGain(rowIndex, colIndex) { return getPanel6PinGain(rowIndex, colIndex, this); }
+  _getPanel6PinGain(rowIndex, colIndex, destInfo = null, userPinType = null) { return getPanel6PinGain(rowIndex, colIndex, this, destInfo, userPinType); }
 
   /**
    * Maneja la activación/desactivación de un pin en la matriz de control (Panel 6).

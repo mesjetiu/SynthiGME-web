@@ -3242,7 +3242,7 @@ export function buildLargeMatrices(app) {
     const getPanel6DefaultColor = (row, col) => {
       const dest = panel6Maps.destMap.get(col);
       if (dest?.kind === 'oscilloscope') return 'RED';
-      return null;  // Usa el default del panel (GREEN)
+      return null;  // Usa el default del panel (GREY)
     };
 
     app.largeMatrixAudio = new LargeMatrix(app.panel5MatrixEl, {
@@ -3267,7 +3267,7 @@ export function buildLargeMatrices(app) {
       sourceMap: panel6Maps.sourceMap,
       destMap: panel6Maps.destMap,
       panelId: 'panel-6',
-      defaultPinColor: 'GREEN',  // Control: pin verde por defecto
+      defaultPinColor: 'GREY',  // Control: pin gris (100k), que no desafina el 1 V/octava
       getDefaultPinColor: getPanel6DefaultColor
     });
 

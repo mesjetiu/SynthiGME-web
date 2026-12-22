@@ -9,6 +9,7 @@ import {
 } from './panelRouting.js';
 import {
   ensureAudio,
+  vigilarWorklets,
   activateMultichannelOutput, activateMultichannelOutputFallback,
   deactivateMultichannelOutput,
   activateMultichannelInput, deactivateMultichannelInput,
@@ -1824,10 +1825,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (window._synthApp && window._synthApp.ensureAudio) {
       const avisarSinAudio = () => showToast(t('toast.audioInitError'), { level: 'error', duration: 10000 });
       // Los worklets que no cargan no lanzan error: sin mirarlo, el Synthi se queda mudo y nadie lo dice
-      const { engine } = window._synthApp;
-      if (engine.dspEnabled) {
-        engine.ensureWorkletReady().then(listo => { if (!listo) avisarSinAudio(); }, () => {});
-      }
+      vigilarWorklets(window._synthApp, {
+        alFallar: avisarSinAudio,
+        alRecuperar: () => showToast(t('toast.audioRecovered'), { level: 'success', duration: 4000 })
+      });
       window._synthApp.ensureAudio().catch((err) => {
         log.error('Error al inicializar audio:', err);
         avisarSinAudio();

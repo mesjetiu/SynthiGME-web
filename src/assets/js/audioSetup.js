@@ -19,6 +19,16 @@ const log = createLogger('App');
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
+ * Latencia con la que se crea el AudioContext: la guardada en Ajustes o, si no se ha
+ * elegido ninguna, la que toca al aparato (los móviles necesitan más colchón).
+ * @returns {string}
+ */
+export function latenciaElegida() {
+  return localStorage.getItem(STORAGE_KEYS.LATENCY_MODE)
+    || (isMobileDevice() ? 'playback' : 'interactive');
+}
+
+/**
  * Inicializa el motor de audio, espera a que el worklet esté listo y activa
  * el modo multicanal si estaba guardado en preferencias.
  *
@@ -38,12 +48,7 @@ export async function ensureAudio(app) {
 
   app._ensureAudioPromise = (async () => {
     try {
-      // Obtener latencyHint guardado o usar default según dispositivo
-      const savedMode = localStorage.getItem(STORAGE_KEYS.LATENCY_MODE);
-      const defaultMode = isMobileDevice() ? 'playback' : 'interactive';
-      const latencyHint = savedMode || defaultMode;
-
-      app.engine.start({ latencyHint });
+      app.engine.start({ latencyHint: latenciaElegida() });
 
       // Esperar a que el worklet esté listo (crucial para móviles)
       await app.engine.ensureWorkletReady();
@@ -66,6 +71,9 @@ export async function ensureAudio(app) {
       // Activar multicanal si estaba guardado (necesita AudioContext listo)
       await restoreMultichannelIfSaved(app);
 
+      // Sin worklets no hay con qué crear los módulos: se arrancarán cuando se recuperen
+      if (!app.engine.workletReady) return false;
+
       // Iniciar osciloscopio cuando haya audio
       app._ensurePanel2ScopeStarted();
 
@@ -87,6 +95,38 @@ export async function ensureAudio(app) {
   })();
 
   return app._ensureAudioPromise;
+}
+
+/**
+ * Si los worklets no se han podido descargar, avisa y queda pendiente de que lleguen: se
+ * vuelve a intentar con cada toque de un mando o cuando el aparato recupera la red, y
+ * entonces se rehace el patch, que se montó sin ellos.
+ *
+ * @param {object} app - Instancia de la aplicación
+ * @param {{alFallar: Function, alRecuperar: Function}} avisos
+ */
+export function vigilarWorklets(app, { alFallar, alRecuperar }) {
+  const { engine } = app;
+  let mudo = false;
+  engine.onWorkletsReady(async () => {
+    if (!mudo) return;
+    mudo = false;
+    try {
+      const estado = app._serializeCurrentState();
+      if (estado) await app._applyPatch(estado);
+      alRecuperar();
+    } catch (err) {
+      log.error('Error al rehacer el patch tras recuperar los worklets:', err);
+    }
+  });
+  window.addEventListener('online', () => { if (mudo) ensureAudio(app).catch(() => {}); });
+
+  if (!engine.dspEnabled) return;
+  engine.ensureWorkletReady().then(listo => {
+    if (listo) return;
+    mudo = true;
+    alFallar();
+  }, () => {});
 }
 
 /**

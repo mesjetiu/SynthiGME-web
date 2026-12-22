@@ -2439,6 +2439,15 @@ toast.audioInitError:
   pt: "Não foi possível iniciar o som. Recarregue a página; se continuar, atualize o navegador."
   cs: "Zvuk se nepodařilo spustit. Načtěte stránku znovu; pokud to nepomůže, aktualizujte prohlížeč."
 
+toast.audioRecovered:
+  en: "The sound is ready"
+  es: "Ya hay sonido"
+  fr: "Le son est prêt"
+  de: "Der Ton ist bereit"
+  it: "L'audio è pronto"
+  pt: "O som está pronto"
+  cs: "Zvuk je připraven"
+
 toast.bootError:
   en: "The application could not start. Reload the page."
   es: "No se ha podido iniciar la aplicación. Recarga la página."

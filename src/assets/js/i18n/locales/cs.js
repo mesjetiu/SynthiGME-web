@@ -273,6 +273,7 @@ export default {
   "quickbar.mute": "Ztlumit zvuk (M)",
   "quickbar.unmute": "Zrušit ztlumení zvuku (M)",
   "toast.audioInitError": "Zvuk se nepodařilo spustit. Načtěte stránku znovu; pokud to nepomůže, aktualizujte prohlížeč.",
+  "toast.audioRecovered": "Zvuk je připraven",
   "toast.bootError": "Aplikaci se nepodařilo spustit. Načtěte stránku znovu.",
   "midi.unavailable": "MIDI není k dispozici",
   "toast.mute": "Zvuk ztlumen",

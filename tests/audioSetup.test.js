@@ -17,6 +17,7 @@ if (typeof globalThis.window === 'undefined') {
 
 import {
   ensureAudio,
+  vigilarWorklets,
   activateMultichannelOutput,
   activateMultichannelInput,
   deactivateMultichannelOutput,
@@ -159,5 +160,48 @@ describe('deactivateMultichannelInput', () => {
   it('no lanza si no hay configuración multicanal', async () => {
     const app = buildMockApp({ _multichannel: null });
     await assert.doesNotReject(() => deactivateMultichannelInput(app));
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Worklets que no llegan
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('vigilarWorklets — si no llegan, se dice; cuando llegan, se rehace el patch', () => {
+  function preparar(listo) {
+    const pasos = []; let alListo;
+    window.addEventListener ??= () => {};
+    const app = buildMockApp({
+      engine: buildMockEngine({
+        workletReady: listo,
+        ensureWorkletReady: async () => listo,
+        onWorkletsReady: cb => { alListo = cb; }
+      }),
+      _serializeCurrentState: () => ({ modules: {} }),
+      _applyPatch: async () => { pasos.push('patch'); }
+    });
+    vigilarWorklets(app, { alFallar: () => pasos.push('aviso'), alRecuperar: () => pasos.push('listo') });
+    return { app, pasos, llegan: () => alListo() };
+  }
+  const espera = () => new Promise(r => setTimeout(r, 5));
+
+  it('fallan y luego llegan', async () => {
+    const { pasos, llegan } = preparar(false);
+    await espera(); assert.deepEqual(pasos, ['aviso']);
+    await llegan(); assert.deepEqual(pasos, ['aviso', 'patch', 'listo']);
+  });
+
+  it('si cargan a la primera no toca el patch ni avisa', async () => {
+    const { pasos, llegan } = preparar(true);
+    await llegan(); await espera();
+    assert.deepEqual(pasos, []);
+  });
+
+  it('ensureAudio no arranca módulos sin worklets: quedarían dados por iniciados y mudos', async () => {
+    let arrancados = 0;
+    const { app } = preparar(false);
+    app._envelopeShaperModules = [{ isStarted: false, start: () => arrancados++ }];
+    assert.equal(await ensureAudio(app), false);
+    assert.equal(arrancados, 0);
   });
 });

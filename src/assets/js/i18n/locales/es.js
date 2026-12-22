@@ -273,6 +273,7 @@ export default {
   "quickbar.mute": "Silenciar audio (M)",
   "quickbar.unmute": "Activar audio (M)",
   "toast.audioInitError": "No se ha podido poner en marcha el sonido. Recarga la página; si sigue igual, actualiza el navegador.",
+  "toast.audioRecovered": "Ya hay sonido",
   "toast.bootError": "No se ha podido iniciar la aplicación. Recarga la página.",
   "midi.unavailable": "MIDI no disponible",
   "toast.mute": "Audio silenciado",

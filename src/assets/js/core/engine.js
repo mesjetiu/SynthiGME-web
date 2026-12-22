@@ -58,6 +58,9 @@ export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAU
 export const TREATMENT_SEND_COUNT = 4;
 
 export class AudioEngine {
+  /** Reintentos al descargar un worklet: pausas entre intentos y plazo de cada uno (ms) */
+  static WORKLET_REINTENTOS = { ESPERAS: [500, 1500, 4000], PLAZO: 12000 };
+
   constructor(options = {}) {
     const { outputChannels = 8 } = options;
     this.audioCtx = null;
@@ -67,6 +70,9 @@ export class AudioEngine {
     this.masterBaseGain = 1.0;
     this.workletReady = false;
     this._workletLoadPromise = null;
+    /** Descargas de los worklets en el contexto actual: ruta → { lista, intentos } */
+    this._workletDescargas = new Map();
+    this._workletsReadyCallbacks = [];
 
     // ─────────────────────────────────────────────────────────────────────────
     // DSP (AUDIO ENGINE ON/OFF)
@@ -1921,9 +1927,9 @@ export class AudioEngine {
           './assets/js/worklets/frequencyMeter.worklet.js'
         ];
         
-        await Promise.all(
-          worklets.map(path => this.audioCtx.audioWorklet.addModule(path))
-        );
+        const ctx = this.audioCtx;
+        await Promise.all(worklets.map(path => this._cargarModuloWorklet(ctx, path)));
+        if (ctx !== this.audioCtx) return; // se cerró mientras cargaba
         
         this.workletReady = true;
         log.info('All worklets loaded:', worklets.length);
@@ -1931,14 +1937,68 @@ export class AudioEngine {
         // Crear nodos AudioWorklet ahora que los módulos están disponibles
         this._initFilterNodes();
         this._initDCBlockerNodes();
+        for (const cb of this._workletsReadyCallbacks) cb();
       } catch (err) {
         log.error('Failed to load worklet:', err);
         this.workletReady = false;
+        // Que la próxima llamada vuelva a intentarlo: guardar el fallo dejaba el
+        // Synthi mudo hasta recargar la página aunque la red hubiera vuelto
+        this._workletLoadPromise = null;
         telemetryTrackEvent('worklet_fail', { message: err?.message || String(err) });
       }
     })();
 
     return this._workletLoadPromise;
+  }
+
+  /**
+   * Descarga un worklet, con reintentos: con que falle uno de los veinte, no suena nada.
+   * Los reintentos llevan otra dirección porque el contexto recuerda el fallo de la
+   * primera, y se miran también las descargas anteriores por si la que tardaba llega.
+   *
+   * @param {AudioContext} ctx
+   * @param {string} path
+   * @returns {Promise<void>}
+   * @private
+   */
+  async _cargarModuloWorklet(ctx, path) {
+    const { ESPERAS, PLAZO } = AudioEngine.WORKLET_REINTENTOS;
+    const descargas = this._workletDescargas;
+    if (!descargas.has(path)) descargas.set(path, { lista: false, intentos: [] });
+    const descarga = descargas.get(path);
+    
+    for (let ronda = 0; !descarga.lista; ronda++) {
+      const n = descarga.intentos.length;
+      const intento = ctx.audioWorklet.addModule(n ? `${path}?reintento=${n}` : path);
+      descarga.intentos.push(intento);
+      Promise.resolve(intento).then(() => { descarga.lista = true; }, () => {});
+      
+      let reloj;
+      const plazo = new Promise((_, rechazar) => {
+        reloj = setTimeout(() => rechazar(new Error(`Timeout loading ${path}`)), PLAZO);
+      });
+      try {
+        await Promise.race([Promise.any(descarga.intentos), plazo]);
+        return;
+      } catch (err) {
+        const motivo = err?.errors?.at(-1) ?? err;
+        if (ronda >= ESPERAS.length) throw motivo;
+        log.warn(`Worklet ${path} failed, retrying:`, motivo);
+        await new Promise(r => setTimeout(r, ESPERAS[ronda]));
+      } finally {
+        clearTimeout(reloj);
+      }
+    }
+  }
+
+  /**
+   * Avisa cuando los worklets están cargados (también si es tras un fallo o en un
+   * contexto nuevo). Si ya lo están, llama en el momento.
+   * @param {Function} callback
+   */
+  onWorkletsReady(callback) {
+    this._workletsReadyCallbacks.push(callback);
+    if (this.workletReady) callback();
   }
 
   /**
@@ -2417,6 +2477,7 @@ export class AudioEngine {
       this.audioCtx = null;
       this.workletReady = false;
       this._workletLoadPromise = null;
+      this._workletDescargas = new Map();
       this.isRunning = false;
       // Limpiar buses de salida (se recrearán al reiniciar)
       this.outputBuses = [];

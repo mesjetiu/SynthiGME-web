@@ -273,6 +273,7 @@ export default {
   "quickbar.mute": "Sourdine audio (M)",
   "quickbar.unmute": "Activer l'audio (M)",
   "toast.audioInitError": "Le son n'a pas pu démarrer. Rechargez la page ; si cela persiste, mettez à jour votre navigateur.",
+  "toast.audioRecovered": "Le son est prêt",
   "toast.bootError": "L'application n'a pas pu démarrer. Rechargez la page.",
   "midi.unavailable": "MIDI non disponible",
   "toast.mute": "Audio en sourdine",

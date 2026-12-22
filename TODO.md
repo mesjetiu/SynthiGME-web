@@ -31,13 +31,10 @@ Eran anteriores a la sala.
   asíncrono y la matriz compara con `false` la promesa, no su resultado. No se ha
   cambiado: también quitaría los pines de módulos que aún no existen, que hoy se
   pueden poner y se guardan en los patches.
-- [ ] **Si falla la descarga de un módulo de audio al abrir, medio Synthi se queda
-  mudo sin decirlo.** Visto una vez de ocho, en la primera visita de un navegador
-  nuevo: «Unable to load a worklet's module» y, detrás, envolventes y secuenciador
-  sin nodos. No se ha vuelto a reproducir; falta reintentar o avisar. Una pista:
-  en la primera visita el service worker toma el mando y recarga la página en
-  torno al primer segundo, y esa recarga corta las descargas en marcha (visto con
-  la fuente y la hoja de estilos, 3 de 3).
+- [x] **Si falla la descarga de un módulo de audio al abrir, medio Synthi se queda
+  mudo sin decirlo** (hecho, dic-2026). Se reintenta tres veces con pausas; si aun así
+  no se puede, se avisa y se vuelve a probar con cada toque o al volver la red, y
+  entonces se rehace el patch. Ver `design/caza-bugs-2026-12/arranque-y-grabacion.md`.
 
 ## Fallos encontrados haciendo el menú de escritorio (20-dic-2026)
 

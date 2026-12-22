@@ -893,10 +893,10 @@ export class AudioEngine {
       this._updateFilterBypass(busIndex, bipolarValue);
     }
     
-    // Solo aplicar valor si los filtros están conectados
-    if (!this._filterBypassState[busIndex]) {
-      this._applyFilterValue(busIndex, bipolarValue, ramp);
-    }
+    // El worklet del filtro está siempre en la cadena, también en «bypass»
+    // (posición 0 = plano): si el 0 no le llega, se queda filtrando en la
+    // última posición que tuvo.
+    this._applyFilterValue(busIndex, bipolarValue, ramp);
   }
   
   /**

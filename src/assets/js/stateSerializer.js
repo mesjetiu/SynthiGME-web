@@ -246,11 +246,52 @@ export async function applyPatch(patchData, app, deps = {}) {
     await app.ensureAudio?.();
   }
 
-  // Deshabilitar tracking de cambios durante la aplicación del patch
-  sm.applyingPatch(true);
+  log.info('Modules to restore:', Object.keys(patchData.modules));
 
-  const { modules } = patchData;
-  log.info('Modules to restore:', Object.keys(modules));
+  // Deshabilitar tracking de cambios durante la aplicación del patch. Aunque un
+  // módulo falle hay que rehabilitarlo, o se acaba el autoguardado
+  sm.applyingPatch(true);
+  try {
+    restaurarModulos(patchData.modules, app, doFlashGlow);
+  } finally {
+    sm.applyingPatch(false);
+  }
+
+  // Forzar actualización síncrona de dormancy para que los módulos se
+  // resincronicen inmediatamente (fix: noise level no se restauraba porque
+  // setLevel() durante dormancy salta el AudioParam y el wake-up dependía
+  // de un requestAnimationFrame que podía deduplicarse o retrasarse)
+  app.dormancyManager?.flushPendingUpdate();
+
+  log.info('Patch applied successfully');
+}
+
+/** Módulos que son una colección: { id: estado } */
+const COLECCIONES = new Set([
+  'oscillators', 'noise', 'randomVoltage', 'envelopeShaper', 'filters', 'ringModulators', 'keyboards',
+  'treatmentSends', 'treatmentReturns', 'slewLimiters', 'envelopeFollowers', 'inputAmplifiers',
+  'joysticks', 'voltmeters'
+]);
+
+/**
+ * Un patch de antes de que existiera un módulo no dice nada de él, y al cargarlo
+ * se quedaba como lo hubiera dejado el patch anterior. Lo que falta, de fábrica.
+ * @param {object} patch - No se modifica
+ * @param {{ modules: object }} fabrica - Estado serializado recién abierto
+ * @returns {object} El patch con todos los módulos
+ */
+export function completarConFabrica(patch, fabrica) {
+  if (!patch?.modules || !fabrica?.modules) return patch;
+  const modules = { ...patch.modules };
+  for (const [nombre, estado] of Object.entries(fabrica.modules)) {
+    if (modules[nombre] === undefined || modules[nombre] === null) modules[nombre] = estado;
+    else if (COLECCIONES.has(nombre)) modules[nombre] = { ...estado, ...modules[nombre] };
+  }
+  return { ...patch, modules };
+}
+
+/** Pone cada módulo como diga `modules`; lo que no venga se queda como está. */
+function restaurarModulos(modules, app, doFlashGlow) {
 
   // Restaurar osciladores
   if (modules.oscillators && app._oscillatorUIs) {
@@ -500,15 +541,4 @@ export async function applyPatch(patchData, app, deps = {}) {
       log.error('La grabación del secuenciador del patch no se entiende: se deja la que había');
     }
   }
-
-  // Rehabilitar tracking de cambios
-  sm.applyingPatch(false);
-
-  // Forzar actualización síncrona de dormancy para que los módulos se
-  // resincronicen inmediatamente (fix: noise level no se restauraba porque
-  // setLevel() durante dormancy salta el AudioParam y el wake-up dependía
-  // de un requestAnimationFrame que podía deduplicarse o retrasarse)
-  app.dormancyManager?.flushPendingUpdate();
-
-  log.info('Patch applied successfully');
 }

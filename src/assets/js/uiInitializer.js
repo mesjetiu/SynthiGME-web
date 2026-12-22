@@ -10,6 +10,7 @@
 import { createLogger } from './utils/logger.js';
 import { sessionManager } from './state/sessionManager.js';
 import { undoRedoManager } from './state/undoRedoManager.js';
+import { completarConFabrica } from './stateSerializer.js';
 import { DormancyManager } from './core/dormancyManager.js';
 import { RecordingEngine } from './core/recordingEngine.js';
 import { AudioSettingsModal } from './ui/audioSettingsModal.js';
@@ -386,10 +387,10 @@ export function setupAudioSettingsModal(app) {
     
     // Listeners de undo/redo (disparados desde quickbar o atajos de teclado)
     document.addEventListener('synth:undo', () => {
-      undoRedoManager.undo();
+      if (undoRedoManager.undo()) sessionManager.markDirty();
     });
     document.addEventListener('synth:redo', () => {
-      undoRedoManager.redo();
+      if (undoRedoManager.redo()) sessionManager.markDirty();
     });
     
     // ─────────────────────────────────────────────────────────────────────────
@@ -433,7 +434,7 @@ export function setupPatchBrowser(app) {
       onLoad: async (patchData) => {
         // Aplicar el patch cargado al sintetizador
         log.info(' Loading patch:', patchData);
-        await app._applyPatch(patchData);
+        await app._applyPatch(completarConFabrica(patchData, app._estadoDeFabrica));
         // Limpiar flag de autoguardado (el usuario cargó un patch explícitamente)
         sessionManager.clearLastState();
         // Limpiar historial de undo (nuevo punto de partida)
@@ -443,9 +444,11 @@ export function setupPatchBrowser(app) {
         // Serializar el estado actual para guardarlo
         const state = app._serializeCurrentState();
         log.info(' Serialized state:', state);
-        // Limpiar flag de autoguardado (el usuario guardó explícitamente)
-        sessionManager.clearLastState();
         return state;
+      },
+      onSaved: () => {
+        // Ya está guardado de verdad: el autoguardado sobra
+        sessionManager.clearLastState();
       }
     });
     
@@ -460,6 +463,8 @@ export function setupUndoRedo(app) {
       () => app._serializeCurrentState({ grabacion: false }),
       (state) => app._applyPatch(state)
     );
+    // Recién abierto, antes de restaurar nada: así sale de fábrica
+    app._estadoDeFabrica = app._serializeCurrentState({ grabacion: false });
     log.info('Undo/redo system initialized');
   }
 

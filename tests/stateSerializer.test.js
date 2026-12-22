@@ -22,7 +22,8 @@ if (typeof globalThis.window === 'undefined') {
 // ─── Import del módulo bajo prueba ────────────────────────────────────────────
 import {
   serializeCurrentState,
-  applyPatch
+  applyPatch,
+  completarConFabrica
 } from '../src/assets/js/stateSerializer.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -563,5 +564,38 @@ describe('banco de filtros de octava', () => {
     assert.deepEqual(modules.octaveFilterBank, { levels: [10, 3] });
     await applyPatch({ modules }, app, { sessionManager: mockSessionManager() });
     assert.deepEqual(app._octaveFilterBankUI._deserialized, { levels: [10, 3] });
+  });
+});
+
+describe('applyPatch — un módulo que falla', () => {
+  it('no deja el autoguardado parado', async () => {
+    const sm = mockSessionManager();
+    const app = { ...buildMinimalApp(), _panel1EchoUI: { deserialize() { throw new Error('roto'); } } };
+    await assert.rejects(applyPatch({ modules: { echo: {} } }, app, { sessionManager: sm }), /roto/);
+    assert.deepEqual(sm.calls, [true, false]);
+  });
+});
+
+describe('completarConFabrica — cargar un patch de antes de que existiera un módulo', () => {
+  const fabrica = { modules: {
+    echo: { delay: 5, level: 0 },
+    noise: { n1: { level: 0 }, n2: { level: 0 } },
+    outputFaders: { channels: [{ level: 0 }] },
+    matrixAudio: { connections: [] }
+  } };
+
+  it('lo que falta va de fábrica y lo que trae se respeta entero', () => {
+    const patch = { name: 'viejo', modules: { noise: { n1: { level: 7 } }, outputFaders: { levels: [3] } } };
+    const { name, modules } = completarConFabrica(patch, fabrica);
+    assert.equal(name, 'viejo');
+    assert.deepEqual(modules.echo, { delay: 5, level: 0 });
+    assert.deepEqual(modules.matrixAudio, { connections: [] });
+    assert.deepEqual(modules.noise, { n1: { level: 7 }, n2: { level: 0 } });
+    assert.deepEqual(modules.outputFaders, { levels: [3] });
+    assert.equal('echo' in patch.modules, false, 'el patch original no se toca');
+  });
+
+  it('un patch inválido se devuelve tal cual', () => {
+    assert.equal(completarConFabrica(null, fabrica), null);
   });
 });

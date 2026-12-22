@@ -1,5 +1,5 @@
 // Punto de entrada que ensambla el motor y todos los módulos de la interfaz Synthi
-import { serializeCurrentState, applyPatch as applyPatchFromSerializer } from './stateSerializer.js';
+import { serializeCurrentState, completarConFabrica, applyPatch as applyPatchFromSerializer } from './stateSerializer.js';
 import { findModuleById, getModulesForPanel, resetModule, resetToDefaults } from './moduleManager.js';
 import {
   handlePanel5AudioToggle, handlePanel6ControlToggle,
@@ -235,7 +235,11 @@ class App {
     
     // Configurar sessionManager con callbacks
     sessionManager.setSerializeCallback(() => this._serializeCurrentState());
-    sessionManager.setRestoreCallback((patch) => this._applyPatch(patch));
+    sessionManager.setRestoreCallback(async (patch) => {
+      await this._applyPatch(completarConFabrica(patch, this._estadoDeFabrica));
+      // El historial empieza aquí: si no, el primer deshacer vuelve a la fábrica
+      undoRedoManager.clear();
+    });
     
     // Configurar undo/redo manager (se inicializa después de crear los módulos)
     // La inicialización real ocurre en _setupUndoRedo()

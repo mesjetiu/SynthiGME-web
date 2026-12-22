@@ -2,7 +2,7 @@
 // Controles de zoom, pan, pantalla completa y modo nitidez
 
 import { onUpdateAvailable, hasWaitingUpdate } from '../utils/serviceWorker.js';
-import { t, onLocaleChange } from '../i18n/index.js';
+import { t, rotular, onLocaleChange } from '../i18n/index.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { pedirReinicio } from './pedirReinicio.js';
 import { getCandado } from './candado.js';
@@ -298,7 +298,7 @@ export function setupMobileQuickActionsBar() {
   detachAllBtn.type = 'button';
   detachAllBtn.className = 'pip-menu__item pip-menu__item--action';
   detachAllBtn.id = 'btnDetachAllPips';
-  detachAllBtn.textContent = t('pip.detachAll', 'Extraer todos');
+  rotular(detachAllBtn, 'pip.detachAll');
   detachAllBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     openAllPips();
@@ -311,7 +311,7 @@ export function setupMobileQuickActionsBar() {
   attachAllBtn.type = 'button';
   attachAllBtn.className = 'pip-menu__item pip-menu__item--action';
   attachAllBtn.id = 'btnAttachAllPips';
-  attachAllBtn.textContent = t('pip.attachAll', 'Devolver todos');
+  rotular(attachAllBtn, 'pip.attachAll');
   attachAllBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     closeAllPips();

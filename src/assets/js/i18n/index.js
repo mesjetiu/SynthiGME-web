@@ -87,6 +87,8 @@ export async function setLocale(lang, persist = true) {
     localStorage.setItem(STORAGE_KEYS.LANGUAGE, lang);
   }
   
+  retraducir();
+  
   // Notificar a los listeners
   changeListeners.forEach(fn => {
     try { fn(lang); } catch (e) { log.error(' Error en listener:', e); }
@@ -136,6 +138,36 @@ export function t(key, params = {}) {
   }
   
   return value;
+}
+
+/** Atributos que puede llevar un rótulo, además de su texto */
+const ATRIBUTOS = ['aria-label', 'title', 'placeholder'];
+
+/**
+ * Pone un texto fijo y lo deja apuntado en el elemento (data-i18n…), para que siga al
+ * idioma cuando se cambia sin que nadie tenga que acordarse de él.
+ * @param {HTMLElement} el
+ * @param {string} clave
+ * @param {'aria-label'|'title'|'placeholder'} [atributo] - Sin él, el contenido
+ */
+export function rotular(el, clave, atributo) {
+  if (atributo) {
+    el.setAttribute(`data-i18n-${atributo}`, clave);
+    el.setAttribute(atributo, t(clave));
+  } else {
+    el.setAttribute('data-i18n', clave);
+    el.textContent = t(clave);
+  }
+}
+
+/** Vuelve a escribir, en el idioma actual, todo lo puesto con rotular(). */
+function retraducir() {
+  for (const el of document.querySelectorAll?.('[data-i18n]') ?? []) el.textContent = t(el.getAttribute('data-i18n'));
+  for (const atributo of ATRIBUTOS) {
+    for (const el of document.querySelectorAll?.(`[data-i18n-${atributo}]`) ?? []) {
+      el.setAttribute(atributo, t(el.getAttribute(`data-i18n-${atributo}`)));
+    }
+  }
 }
 
 /**

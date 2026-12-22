@@ -10,7 +10,7 @@
  * Sigue el mismo patrón visual que AudioSettingsModal.
  */
 
-import { t, getLocale, setLocale, getSupportedLocales, onLocaleChange } from '../i18n/index.js';
+import { t, rotular, getLocale, setLocale, getSupportedLocales, onLocaleChange } from '../i18n/index.js';
 import { checkForUpdates, applyUpdate, hasWaitingUpdate, onUpdateAvailable } from '../utils/serviceWorker.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { ConfirmDialog } from './confirmDialog.js';
@@ -26,6 +26,9 @@ import { PROPORCIONES_MUEBLE } from '../utils/muebleProporciones.js';
 
 /** Adónde escribe quien quiere dar su opinión. Vacía, el botón no sale. */
 const CORREO = 'synthigme@academiadeorgano.com';
+
+/** Pestañas, en el orden en que salen */
+const PESTANAS = ['general', 'interface', 'audio', 'advanced', 'osc', 'midi', 'about'];
 
 /**
  * Modal de configuración general con pestañas
@@ -185,7 +188,7 @@ export class SettingsModal {
     this._syncCheckboxesFromStorage();
     
     // Cambiar a pestaña específica si se indica
-    if (tabId && ['general', 'interface', 'audio', 'advanced', 'midi', 'osc', 'about'].includes(tabId)) {
+    if (PESTANAS.includes(tabId)) {
       this._switchTab(tabId);
     }
     
@@ -368,7 +371,7 @@ export class SettingsModal {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'settings-modal__close';
-    closeBtn.setAttribute('aria-label', t('settings.close'));
+    rotular(closeBtn, 'settings.close', 'aria-label');
     closeBtn.innerHTML = '&times;';
     closeBtn.addEventListener('click', () => this.close());
     
@@ -395,7 +398,7 @@ export class SettingsModal {
     
     this.contentTitleElement = document.createElement('h3');
     this.contentTitleElement.className = 'settings-modal__content-title';
-    this.contentTitleElement.textContent = t('settings.tab.general');
+    rotular(this.contentTitleElement, 'settings.tab.general');
     contentHeader.appendChild(this.contentTitleElement);
     
     // Body con contenido de pestañas
@@ -509,43 +512,31 @@ export class SettingsModal {
     container.className = 'settings-modal__tabs';
     container.setAttribute('role', 'tablist');
     
-    const tabs = [
-      { id: 'general', label: t('settings.tab.general') },
-      { id: 'interface', label: t('settings.tab.interface') },
-      { id: 'audio', label: t('settings.tab.audio') },
-      { id: 'advanced', label: t('settings.tab.advanced') },
-      { id: 'osc', label: t('settings.tab.osc') },
-      { id: 'midi', label: t('settings.tab.midi') },
-      { id: 'about', label: t('settings.tab.about') }
-    ];
-    
     this.tabButtons = {};
-    this.tabLabels = {};
     
-    tabs.forEach(tab => {
+    PESTANAS.forEach(id => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'settings-modal__tab';
-      btn.dataset.tab = tab.id;
+      btn.dataset.tab = id;
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', 'false');
       
       // Icono
       const iconSpan = document.createElement('span');
       iconSpan.className = 'settings-modal__tab-icon';
-      iconSpan.innerHTML = this._getTabIcon(tab.id);
+      iconSpan.innerHTML = this._getTabIcon(id);
       
       // Label
       const labelSpan = document.createElement('span');
       labelSpan.className = 'settings-modal__tab-label';
-      labelSpan.textContent = tab.label;
+      rotular(labelSpan, `settings.tab.${id}`);
       
       btn.appendChild(iconSpan);
       btn.appendChild(labelSpan);
-      btn.addEventListener('click', () => this._switchTab(tab.id));
+      btn.addEventListener('click', () => this._switchTab(id));
       
-      this.tabButtons[tab.id] = btn;
-      this.tabLabels[tab.id] = tab.label;
+      this.tabButtons[id] = btn;
       container.appendChild(btn);
     });
     
@@ -561,22 +552,12 @@ export class SettingsModal {
     
     const select = document.createElement('select');
     select.className = 'settings-modal__tab-select';
-    select.setAttribute('aria-label', t('settings.tab.select'));
+    rotular(select, 'settings.tab.select', 'aria-label');
     
-    const tabs = [
-      { id: 'general', label: t('settings.tab.general') },
-      { id: 'interface', label: t('settings.tab.interface') },
-      { id: 'audio', label: t('settings.tab.audio') },
-      { id: 'advanced', label: t('settings.tab.advanced') },
-      { id: 'osc', label: t('settings.tab.osc') },
-      { id: 'midi', label: t('settings.tab.midi') },
-      { id: 'about', label: t('settings.tab.about') }
-    ];
-    
-    tabs.forEach(tab => {
+    PESTANAS.forEach(id => {
       const option = document.createElement('option');
-      option.value = tab.id;
-      option.textContent = tab.label;
+      option.value = id;
+      rotular(option, `settings.tab.${id}`);
       select.appendChild(option);
     });
     
@@ -697,8 +678,8 @@ export class SettingsModal {
     }
     
     // Actualizar título del contenido
-    if (this.contentTitleElement && this.tabLabels[tabId]) {
-      this.contentTitleElement.textContent = this.tabLabels[tabId];
+    if (this.contentTitleElement) {
+      rotular(this.contentTitleElement, `settings.tab.${tabId}`);
     }
     
     // Mostrar/ocultar contenidos
@@ -856,13 +837,13 @@ export class SettingsModal {
     // Título
     this.dspTitleElement = document.createElement('h3');
     this.dspTitleElement.className = 'settings-section__title';
-    this.dspTitleElement.textContent = t('settings.dsp');
+    rotular(this.dspTitleElement, 'settings.dsp');
     section.appendChild(this.dspTitleElement);
     
     // Descripción
     this.dspDescElement = document.createElement('p');
     this.dspDescElement.className = 'settings-section__description';
-    this.dspDescElement.textContent = t('settings.dsp.description');
+    rotular(this.dspDescElement, 'settings.dsp.description');
     section.appendChild(this.dspDescElement);
     
     // Checkbox: DSP habilitado (toggle en vivo)
@@ -878,7 +859,7 @@ export class SettingsModal {
     this.dspEnabledLabelElement = document.createElement('label');
     this.dspEnabledLabelElement.className = 'settings-checkbox-label';
     this.dspEnabledLabelElement.htmlFor = 'dspEnabledCheckbox';
-    this.dspEnabledLabelElement.textContent = t('settings.dsp.enabled');
+    rotular(this.dspEnabledLabelElement, 'settings.dsp.enabled');
     
     this.dspEnabledCheckbox.addEventListener('change', () => {
       this.dspEnabled = this.dspEnabledCheckbox.checked;
@@ -904,7 +885,7 @@ export class SettingsModal {
     this.dspStartEnabledLabelElement = document.createElement('label');
     this.dspStartEnabledLabelElement.className = 'settings-checkbox-label';
     this.dspStartEnabledLabelElement.htmlFor = 'dspStartEnabledCheckbox';
-    this.dspStartEnabledLabelElement.textContent = t('settings.dsp.startEnabled');
+    rotular(this.dspStartEnabledLabelElement, 'settings.dsp.startEnabled');
     
     this.dspStartEnabledCheckbox.addEventListener('change', () => {
       this.dspStartEnabled = this.dspStartEnabledCheckbox.checked;
@@ -994,12 +975,12 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.osc.title');
+    rotular(title, 'settings.osc.title');
     section.appendChild(title);
     
     const description = document.createElement('p');
     description.className = 'settings-section__description';
-    description.textContent = t('settings.osc.description');
+    rotular(description, 'settings.osc.description');
     section.appendChild(description);
     
     // Estado actual
@@ -1008,7 +989,7 @@ export class SettingsModal {
     
     const statusLabel = document.createElement('span');
     statusLabel.className = 'settings-row__label';
-    statusLabel.textContent = t('settings.osc.status');
+    rotular(statusLabel, 'settings.osc.status');
     statusRow.appendChild(statusLabel);
     
     const statusValue = document.createElement('span');
@@ -1029,7 +1010,7 @@ export class SettingsModal {
     const isElectron = typeof window.oscAPI !== 'undefined';
     
     if (!isElectron) {
-      element.textContent = t('settings.osc.electronOnly');
+      rotular(element, 'settings.osc.electronOnly');
       element.classList.add('osc-status--disabled');
       return;
     }
@@ -1037,16 +1018,16 @@ export class SettingsModal {
     try {
       const status = await window.oscAPI.getStatus();
       if (status.running) {
-        element.textContent = t('settings.osc.status.running');
+        rotular(element, 'settings.osc.status.running');
         element.classList.remove('osc-status--stopped', 'osc-status--error', 'osc-status--disabled');
         element.classList.add('osc-status--running');
       } else {
-        element.textContent = t('settings.osc.status.stopped');
+        rotular(element, 'settings.osc.status.stopped');
         element.classList.remove('osc-status--running', 'osc-status--error', 'osc-status--disabled');
         element.classList.add('osc-status--stopped');
       }
     } catch (error) {
-      element.textContent = t('settings.osc.status.error');
+      rotular(element, 'settings.osc.status.error');
       element.classList.remove('osc-status--running', 'osc-status--stopped', 'osc-status--disabled');
       element.classList.add('osc-status--error');
     }
@@ -1067,7 +1048,7 @@ export class SettingsModal {
     const label = document.createElement('label');
     label.className = 'settings-row__label';
     label.htmlFor = 'osc-enable-checkbox';
-    label.textContent = t('settings.osc.enable');
+    rotular(label, 'settings.osc.enable');
     row.appendChild(label);
     
     const checkbox = document.createElement('input');
@@ -1104,7 +1085,7 @@ export class SettingsModal {
     if (!isElectron) {
       const warning = document.createElement('p');
       warning.className = 'settings-section__warning';
-      warning.textContent = t('settings.osc.electronOnly');
+      rotular(warning, 'settings.osc.electronOnly');
       section.appendChild(warning);
     }
     
@@ -1120,7 +1101,7 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.osc.supercollider');
+    rotular(title, 'settings.osc.supercollider');
     section.appendChild(title);
     
     const isElectron = typeof window.oscAPI !== 'undefined';
@@ -1134,7 +1115,7 @@ export class SettingsModal {
     const sendLabel = document.createElement('label');
     sendLabel.className = 'settings-row__label';
     sendLabel.htmlFor = 'osc-sc-send-checkbox';
-    sendLabel.textContent = t('settings.osc.supercollider.send');
+    rotular(sendLabel, 'settings.osc.supercollider.send');
     sendRow.appendChild(sendLabel);
     
     const sendCheckbox = document.createElement('input');
@@ -1179,7 +1160,7 @@ export class SettingsModal {
     const portLabel = document.createElement('label');
     portLabel.className = 'settings-row__label';
     portLabel.htmlFor = 'osc-sc-port-input';
-    portLabel.textContent = t('settings.osc.supercollider.port', 'Puerto SC');
+    rotular(portLabel, 'settings.osc.supercollider.port');
     portLabel.style.minWidth = '80px';
     portRow.appendChild(portLabel);
     
@@ -1220,7 +1201,7 @@ export class SettingsModal {
     
     const sendDesc = document.createElement('p');
     sendDesc.className = 'settings-section__description';
-    sendDesc.textContent = t('settings.osc.supercollider.send.description');
+    rotular(sendDesc, 'settings.osc.supercollider.send.description');
     section.appendChild(sendDesc);
     
     // === Recibir de SC ===
@@ -1230,7 +1211,7 @@ export class SettingsModal {
     const receiveLabel = document.createElement('label');
     receiveLabel.className = 'settings-row__label';
     receiveLabel.htmlFor = 'osc-sc-receive-checkbox';
-    receiveLabel.textContent = t('settings.osc.supercollider.receive');
+    rotular(receiveLabel, 'settings.osc.supercollider.receive');
     receiveRow.appendChild(receiveLabel);
     
     const receiveCheckbox = document.createElement('input');
@@ -1254,7 +1235,7 @@ export class SettingsModal {
     
     const receiveDesc = document.createElement('p');
     receiveDesc.className = 'settings-section__description';
-    receiveDesc.textContent = t('settings.osc.supercollider.receive.description');
+    rotular(receiveDesc, 'settings.osc.supercollider.receive.description');
     section.appendChild(receiveDesc);
     
     return section;
@@ -1269,12 +1250,12 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.osc.port', 'Puerto de escucha');
+    rotular(title, 'settings.osc.port');
     section.appendChild(title);
     
     const description = document.createElement('p');
     description.className = 'settings-section__description';
-    description.textContent = t('settings.osc.port.description', 'Puerto UDP donde SynthiGME recibe mensajes OSC. Cambiar si otro programa (ej: SuperCollider) usa el puerto por defecto.');
+    rotular(description, 'settings.osc.port.description');
     section.appendChild(description);
     
     const isElectron = typeof window.oscAPI !== 'undefined';
@@ -1305,7 +1286,7 @@ export class SettingsModal {
     
     const label = document.createElement('span');
     label.className = 'settings-label';
-    label.textContent = t('settings.osc.port.note', '(Requiere reiniciar OSC)');
+    rotular(label, 'settings.osc.port.note');
     label.style.marginLeft = '10px';
     label.style.opacity = '0.7';
     label.style.fontSize = '0.9em';
@@ -1326,37 +1307,35 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.osc.mode');
+    rotular(title, 'settings.osc.mode');
     section.appendChild(title);
     
     const isElectron = typeof window.oscAPI !== 'undefined';
     const currentMode = localStorage.getItem(STORAGE_KEYS.OSC_MODE) || 'peer';
     
-    const modes = [
-      { value: 'peer', label: t('settings.osc.mode.peer') },
-      { value: 'master', label: t('settings.osc.mode.master') },
-      { value: 'slave', label: t('settings.osc.mode.slave') }
-    ];
+    const modes = ['peer', 'master', 'slave'];
     
     modes.forEach(mode => {
       const row = document.createElement('div');
-      row.className = 'settings-row';
+      row.className = 'settings-row settings-row--checkbox';
       
       const radio = document.createElement('input');
       radio.type = 'radio';
       radio.name = 'osc-mode';
-      radio.id = `osc-mode-${mode.value}`;
-      radio.value = mode.value;
-      radio.checked = currentMode === mode.value;
+      radio.className = 'settings-checkbox';
+      radio.id = `osc-mode-${mode}`;
+      radio.value = mode;
+      radio.checked = currentMode === mode;
       radio.disabled = !isElectron;
       
       radio.addEventListener('change', () => {
-        localStorage.setItem(STORAGE_KEYS.OSC_MODE, mode.value);
+        localStorage.setItem(STORAGE_KEYS.OSC_MODE, mode);
       });
       
       const label = document.createElement('label');
+      label.className = 'settings-checkbox-label';
       label.htmlFor = radio.id;
-      label.textContent = mode.label;
+      rotular(label, `settings.osc.mode.${mode}`);
       
       row.appendChild(radio);
       row.appendChild(label);
@@ -1375,12 +1354,12 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.osc.prefix');
+    rotular(title, 'settings.osc.prefix');
     section.appendChild(title);
     
     const description = document.createElement('p');
     description.className = 'settings-section__description';
-    description.textContent = t('settings.osc.prefix.description');
+    rotular(description, 'settings.osc.prefix.description');
     section.appendChild(description);
     
     const isElectron = typeof window.oscAPI !== 'undefined';
@@ -1421,12 +1400,12 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.osc.targets');
+    rotular(title, 'settings.osc.targets');
     section.appendChild(title);
     
     const description = document.createElement('p');
     description.className = 'settings-section__description';
-    description.textContent = t('settings.osc.targets.description');
+    rotular(description, 'settings.osc.targets.description');
     section.appendChild(description);
     
     const isElectron = typeof window.oscAPI !== 'undefined';
@@ -1447,13 +1426,13 @@ export class SettingsModal {
     const ipInput = document.createElement('input');
     ipInput.type = 'text';
     ipInput.className = 'settings-input osc-targets-add__ip';
-    ipInput.placeholder = t('settings.osc.targets.ip');
+    rotular(ipInput, 'settings.osc.targets.ip', 'placeholder');
     ipInput.disabled = !isElectron;
     
     const portInput = document.createElement('input');
     portInput.type = 'number';
     portInput.className = 'settings-input osc-targets-add__port';
-    portInput.placeholder = t('settings.osc.targets.port');
+    rotular(portInput, 'settings.osc.targets.port', 'placeholder');
     portInput.value = '57120';
     portInput.min = '1';
     portInput.max = '65535';
@@ -1462,7 +1441,7 @@ export class SettingsModal {
     const addButton = document.createElement('button');
     addButton.type = 'button';
     addButton.className = 'settings-button';
-    addButton.textContent = t('settings.osc.targets.add');
+    rotular(addButton, 'settings.osc.targets.add');
     addButton.disabled = !isElectron;
     
     addButton.addEventListener('click', async () => {
@@ -1508,7 +1487,7 @@ export class SettingsModal {
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'settings-button settings-button--danger';
-        removeBtn.textContent = t('settings.osc.targets.remove');
+        rotular(removeBtn, 'settings.osc.targets.remove');
         removeBtn.addEventListener('click', async () => {
           await this._removeOSCTarget(target.ip, target.port);
           this._loadOSCTargets(container);
@@ -1569,7 +1548,7 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.osc.log');
+    rotular(title, 'settings.osc.log');
     section.appendChild(title);
     
     const isElectron = typeof window.oscAPI !== 'undefined';
@@ -1581,7 +1560,7 @@ export class SettingsModal {
     const label = document.createElement('label');
     label.className = 'settings-row__label';
     label.htmlFor = 'osc-log-checkbox';
-    label.textContent = t('settings.osc.log.show');
+    rotular(label, 'settings.osc.log.show');
     row.appendChild(label);
     
     const checkbox = document.createElement('input');
@@ -1643,20 +1622,15 @@ export class SettingsModal {
     const section = document.createElement('div');
     section.className = 'settings-section';
     
-    if (!midiAccess.supported) {
-      section.innerHTML = `
-        <p class="settings-section__description settings-section__description--warning">
-          ${t('midi.notSupported')}
-        </p>
-      `;
-      return section;
+    const texto = document.createElement('p');
+    texto.className = 'settings-section__description';
+    if (midiAccess.supported) {
+      rotular(texto, 'settings.midi.description');
+    } else {
+      texto.classList.add('settings-section__description--warning');
+      rotular(texto, 'midi.notSupported');
     }
-    
-    section.innerHTML = `
-      <p class="settings-section__description">
-        ${t('settings.midi.description')}
-      </p>
-    `;
+    section.appendChild(texto);
     return section;
   }
 
@@ -1669,7 +1643,7 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.midi.devices');
+    rotular(title, 'settings.midi.devices');
     section.appendChild(title);
     
     const devicesList = document.createElement('div');
@@ -1695,14 +1669,15 @@ export class SettingsModal {
     const inputs = midiAccess.getInputs();
     
     if (inputs.length === 0) {
-      container.innerHTML = `<div class="settings-row"><span class="settings-row__label settings-row__label--dimmed">${t('settings.midi.noDevices')}</span></div>`;
+      container.innerHTML = '<div class="settings-row"><span class="settings-row__label settings-row__label--dimmed"></span></div>';
+      rotular(container.querySelector('span'), 'settings.midi.noDevices');
       return;
     }
     
     container.innerHTML = '';
     inputs.forEach(device => {
       const row = document.createElement('div');
-      row.className = 'settings-row';
+      row.className = 'settings-row settings-row--checkbox';
       
       const nameEl = document.createElement('span');
       nameEl.className = 'settings-row__label';
@@ -1737,7 +1712,7 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.midi.mappings');
+    rotular(title, 'settings.midi.mappings');
     section.appendChild(title);
     
     const table = document.createElement('div');
@@ -1767,7 +1742,8 @@ export class SettingsModal {
     const mappings = midiLearnManager.getAllMappings();
     
     if (mappings.length === 0) {
-      container.innerHTML = `<div class="settings-row"><span class="settings-row__label settings-row__label--dimmed">${t('settings.midi.noMappings')}</span></div>`;
+      container.innerHTML = '<div class="settings-row"><span class="settings-row__label settings-row__label--dimmed"></span></div>';
+      rotular(container.querySelector('span'), 'settings.midi.noMappings');
       return;
     }
     
@@ -1801,7 +1777,7 @@ export class SettingsModal {
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'midi-mapping__delete';
       deleteBtn.textContent = '✕';
-      deleteBtn.title = t('settings.midi.removeMapping');
+      rotular(deleteBtn, 'settings.midi.removeMapping', 'title');
       deleteBtn.addEventListener('click', () => {
         midiLearnManager.removeMappingByKey(mapping.midiKey);
       });
@@ -1830,7 +1806,7 @@ export class SettingsModal {
     // Exportar
     const exportBtn = document.createElement('button');
     exportBtn.className = 'settings-btn';
-    exportBtn.textContent = t('settings.midi.export');
+    rotular(exportBtn, 'settings.midi.export');
     exportBtn.addEventListener('click', () => {
       midiLearnManager.downloadMappings();
       showToast(t('settings.midi.exported'));
@@ -1839,7 +1815,7 @@ export class SettingsModal {
     // Importar
     const importBtn = document.createElement('button');
     importBtn.className = 'settings-btn';
-    importBtn.textContent = t('settings.midi.import');
+    rotular(importBtn, 'settings.midi.import');
     importBtn.addEventListener('click', async () => {
       const result = await midiLearnManager.uploadMappings();
       if (result.success) {
@@ -1852,7 +1828,7 @@ export class SettingsModal {
     // Borrar todos
     const clearBtn = document.createElement('button');
     clearBtn.className = 'settings-btn settings-btn--danger';
-    clearBtn.textContent = t('settings.midi.clearAll');
+    rotular(clearBtn, 'settings.midi.clearAll');
     clearBtn.addEventListener('click', () => {
       if (midiLearnManager.mappingCount === 0) return;
       const dialog = new ConfirmDialog({
@@ -1919,7 +1895,7 @@ export class SettingsModal {
     
     const desc = document.createElement('p');
     desc.className = 'settings-section__description settings-about__description';
-    desc.textContent = t('settings.about.description');
+    rotular(desc, 'settings.about.description');
     this.aboutDescElement = desc;
     
     section.appendChild(title);
@@ -1959,9 +1935,9 @@ export class SettingsModal {
   /** Textos de la sección del correo, y el mensaje ya empezado con la versión y el navegador */
   _pintarCorreo() {
     if (!this.aboutFeedbackLinkElement) return;
-    this.aboutFeedbackTitleElement.textContent = t('settings.about.feedback');
-    this.aboutFeedbackDescElement.textContent = t('settings.about.feedback.description');
-    this.aboutFeedbackLinkElement.textContent = t('settings.about.feedback.button');
+    rotular(this.aboutFeedbackTitleElement, 'settings.about.feedback');
+    rotular(this.aboutFeedbackDescElement, 'settings.about.feedback.description');
+    rotular(this.aboutFeedbackLinkElement, 'settings.about.feedback.button');
     const cuerpo = `\r\n\r\n---\r\nSynthiGME-web ${window.__synthBuildVersion || ''}\r\n${navigator.userAgent}`;
     this.aboutFeedbackLinkElement.href =
       `mailto:${this._correo}?subject=${encodeURIComponent('SynthiGME-web')}&body=${encodeURIComponent(cuerpo)}`;
@@ -1976,7 +1952,7 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.about.info');
+    rotular(title, 'settings.about.info');
     this.aboutInfoTitleElement = title;
     
     const infoList = document.createElement('dl');
@@ -1984,7 +1960,7 @@ export class SettingsModal {
     
     // Versión
     const versionDt = document.createElement('dt');
-    versionDt.textContent = t('settings.about.version');
+    rotular(versionDt, 'settings.about.version');
     this.aboutVersionLabelElement = versionDt;
     const versionDd = document.createElement('dd');
     versionDd.textContent = window.__synthBuildVersion || '0.0.1';
@@ -1993,7 +1969,7 @@ export class SettingsModal {
     
     // Autor
     const authorDt = document.createElement('dt');
-    authorDt.textContent = t('settings.about.author');
+    rotular(authorDt, 'settings.about.author');
     this.aboutAuthorLabelElement = authorDt;
     const authorDd = document.createElement('dd');
     authorDd.textContent = 'Carlos Arturo Guerra Parra';
@@ -2002,7 +1978,7 @@ export class SettingsModal {
     
     // Licencia
     const licenseDt = document.createElement('dt');
-    licenseDt.textContent = t('settings.about.license');
+    rotular(licenseDt, 'settings.about.license');
     this.aboutLicenseLabelElement = licenseDt;
     const licenseDd = document.createElement('dd');
     licenseDd.textContent = 'GNU GPL v3';
@@ -2024,7 +2000,7 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.about.links');
+    rotular(title, 'settings.about.links');
     this.aboutLinksTitleElement = title;
     
     const linksList = document.createElement('ul');
@@ -2036,7 +2012,7 @@ export class SettingsModal {
     repoLink.href = 'https://github.com/mesjetiu/SynthiGME-web';
     repoLink.target = '_blank';
     repoLink.rel = 'noopener noreferrer';
-    repoLink.textContent = t('settings.about.repository');
+    rotular(repoLink, 'settings.about.repository');
     this.aboutRepoLinkElement = repoLink;
     repoLi.appendChild(repoLink);
     linksList.appendChild(repoLi);
@@ -2047,7 +2023,7 @@ export class SettingsModal {
     issuesLink.href = 'https://github.com/mesjetiu/SynthiGME-web/issues';
     issuesLink.target = '_blank';
     issuesLink.rel = 'noopener noreferrer';
-    issuesLink.textContent = t('settings.about.issues');
+    rotular(issuesLink, 'settings.about.issues');
     this.aboutIssuesLinkElement = issuesLink;
     issuesLi.appendChild(issuesLink);
     linksList.appendChild(issuesLi);
@@ -2058,7 +2034,7 @@ export class SettingsModal {
     telegramLink.href = 'https://t.me/synthigme';
     telegramLink.target = '_blank';
     telegramLink.rel = 'noopener noreferrer';
-    telegramLink.textContent = t('settings.about.telegram');
+    rotular(telegramLink, 'settings.about.telegram');
     this.aboutTelegramLinkElement = telegramLink;
     telegramLi.appendChild(telegramLink);
     linksList.appendChild(telegramLi);
@@ -2079,7 +2055,7 @@ export class SettingsModal {
     originalLink.href = 'https://github.com/mesjetiu/SynthiGME';
     originalLink.target = '_blank';
     originalLink.rel = 'noopener noreferrer';
-    originalLink.textContent = t('settings.about.originalProject');
+    rotular(originalLink, 'settings.about.originalProject');
     this.aboutOriginalLinkElement = originalLink;
     originalLi.appendChild(originalLink);
     linksList.appendChild(originalLi);
@@ -2099,7 +2075,7 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.about.credits');
+    rotular(title, 'settings.about.credits');
     this.aboutCreditsTitleElement = title;
     
     const creditsList = document.createElement('ul');
@@ -2109,7 +2085,7 @@ export class SettingsModal {
     const devLi = document.createElement('li');
     const devLabel = document.createElement('span');
     devLabel.className = 'settings-about__credit-label';
-    devLabel.textContent = t('settings.about.credits.development');
+    rotular(devLabel, 'settings.about.credits.development');
     this.aboutDevelopmentLabelElement = devLabel;
     const devValue = document.createElement('span');
     devValue.textContent = 'Carlos Arturo Guerra Parra (Fuzzy Gab)';
@@ -2121,7 +2097,7 @@ export class SettingsModal {
     const iconsLi = document.createElement('li');
     const iconsLabel = document.createElement('span');
     iconsLabel.className = 'settings-about__credit-label';
-    iconsLabel.textContent = t('settings.about.credits.appIcons');
+    rotular(iconsLabel, 'settings.about.credits.appIcons');
     this.aboutAppIconsLabelElement = iconsLabel;
     const iconsValue = document.createElement('span');
     iconsValue.textContent = 'Sylvia Molina Muro (Fuzzy Gab)';
@@ -2133,7 +2109,7 @@ export class SettingsModal {
     const tablerLi = document.createElement('li');
     const tablerLabel = document.createElement('span');
     tablerLabel.className = 'settings-about__credit-label';
-    tablerLabel.textContent = t('settings.about.credits.uiIcons');
+    rotular(tablerLabel, 'settings.about.credits.uiIcons');
     this.aboutUiIconsLabelElement = tablerLabel;
     const tablerLink = document.createElement('a');
     tablerLink.href = 'https://tabler.io/icons';
@@ -2148,7 +2124,7 @@ export class SettingsModal {
     const inspirationLi = document.createElement('li');
     const inspirationLabel = document.createElement('span');
     inspirationLabel.className = 'settings-about__credit-label';
-    inspirationLabel.textContent = t('settings.about.credits.inspiration');
+    rotular(inspirationLabel, 'settings.about.credits.inspiration');
     this.aboutInspirationLabelElement = inspirationLabel;
     const inspirationValue = document.createElement('span');
     inspirationValue.textContent = 'EMS Synthi 100 – Gabinete de Música Electroacústica de Cuenca';
@@ -2171,12 +2147,12 @@ export class SettingsModal {
     
     const title = document.createElement('h3');
     title.className = 'settings-section__title';
-    title.textContent = t('settings.about.funding');
+    rotular(title, 'settings.about.funding');
     this.aboutFundingTitleElement = title;
     
     const desc = document.createElement('p');
     desc.className = 'settings-section__description';
-    desc.textContent = t('settings.about.funding.description');
+    rotular(desc, 'settings.about.funding.description');
     this.aboutFundingDescElement = desc;
     
     const logosContainer = document.createElement('div');
@@ -2227,7 +2203,7 @@ export class SettingsModal {
     locales.forEach(lang => {
       const option = document.createElement('option');
       option.value = lang;
-      option.textContent = t(`settings.language.${lang}`);
+      rotular(option, `settings.language.${lang}`);
       option.selected = lang === currentLocale;
       this.languageSelect.appendChild(option);
     });
@@ -2266,7 +2242,7 @@ export class SettingsModal {
     
     this.resolutionSelectLabelElement = document.createElement('label');
     this.resolutionSelectLabelElement.className = 'settings-row__label';
-    this.resolutionSelectLabelElement.textContent = t('settings.scale.current');
+    rotular(this.resolutionSelectLabelElement, 'settings.scale.current');
     this.resolutionSelectLabelElement.setAttribute('for', 'resolutionSelect');
     
     this.resolutionSelect = document.createElement('select');
@@ -2304,7 +2280,7 @@ export class SettingsModal {
     this.rememberResolutionLabelElement = document.createElement('label');
     this.rememberResolutionLabelElement.className = 'settings-checkbox-label';
     this.rememberResolutionLabelElement.setAttribute('for', 'rememberResolutionCheckbox');
-    this.rememberResolutionLabelElement.textContent = t('settings.scale.remember');
+    rotular(this.rememberResolutionLabelElement, 'settings.scale.remember');
     
     this.rememberResolutionCheckbox.addEventListener('change', () => {
       this.rememberResolution = this.rememberResolutionCheckbox.checked;
@@ -2500,7 +2476,7 @@ export class SettingsModal {
       });
       
       const span = document.createElement('span');
-      span.textContent = t(`settings.display.seqDisplayFormat.${fmt}`);
+      rotular(span, `settings.display.seqDisplayFormat.${fmt}`);
       
       label.appendChild(radio);
       label.appendChild(span);
@@ -2532,12 +2508,12 @@ export class SettingsModal {
     
     this.touchInteractionTitleElement = document.createElement('h3');
     this.touchInteractionTitleElement.className = 'settings-section__title';
-    this.touchInteractionTitleElement.textContent = t('settings.display.touchInteraction');
+    rotular(this.touchInteractionTitleElement, 'settings.display.touchInteraction');
     section.appendChild(this.touchInteractionTitleElement);
     
     this.touchInteractionDescElement = document.createElement('p');
     this.touchInteractionDescElement.className = 'settings-section__description';
-    this.touchInteractionDescElement.textContent = t('settings.display.touchInteraction.description');
+    rotular(this.touchInteractionDescElement, 'settings.display.touchInteraction.description');
     section.appendChild(this.touchInteractionDescElement);
     
     // ─────────────────────────────────────────────────────────────────────
@@ -2558,7 +2534,7 @@ export class SettingsModal {
     this.singleFingerPanLabelElement = document.createElement('label');
     this.singleFingerPanLabelElement.className = 'settings-checkbox-label';
     this.singleFingerPanLabelElement.htmlFor = 'singleFingerPanCheckbox';
-    this.singleFingerPanLabelElement.textContent = t('settings.display.touchInteraction.singleFingerPan');
+    rotular(this.singleFingerPanLabelElement, 'settings.display.touchInteraction.singleFingerPan');
     
     this.singleFingerPanCheckbox.addEventListener('change', () => {
       this._setSingleFingerPan(this.singleFingerPanCheckbox.checked);
@@ -2571,7 +2547,7 @@ export class SettingsModal {
     // Descripción del pan con un dedo
     const panDesc = document.createElement('p');
     panDesc.className = 'settings-section__description settings-section__description--sub';
-    panDesc.textContent = t('settings.display.touchInteraction.singleFingerPan.description');
+    rotular(panDesc, 'settings.display.touchInteraction.singleFingerPan.description');
     section.appendChild(panDesc);
     
     // ─────────────────────────────────────────────────────────────────────
@@ -2592,7 +2568,7 @@ export class SettingsModal {
     this.multitouchControlsLabelElement = document.createElement('label');
     this.multitouchControlsLabelElement.className = 'settings-checkbox-label';
     this.multitouchControlsLabelElement.htmlFor = 'multitouchControlsCheckbox';
-    this.multitouchControlsLabelElement.textContent = t('settings.display.touchInteraction.multitouch');
+    rotular(this.multitouchControlsLabelElement, 'settings.display.touchInteraction.multitouch');
     
     this.multitouchControlsCheckbox.addEventListener('change', () => {
       this._setMultitouchControls(this.multitouchControlsCheckbox.checked);
@@ -2605,7 +2581,7 @@ export class SettingsModal {
     // Descripción del multitouch
     const mtDesc = document.createElement('p');
     mtDesc.className = 'settings-section__description settings-section__description--sub';
-    mtDesc.textContent = t('settings.display.touchInteraction.multitouch.description');
+    rotular(mtDesc, 'settings.display.touchInteraction.multitouch.description');
     section.appendChild(mtDesc);
     
     return section;
@@ -2837,7 +2813,7 @@ export class SettingsModal {
       const label = document.createElement('label');
       label.className = 'settings-checkbox-label';
       label.htmlFor = `glowPreset-${presetId}`;
-      label.textContent = t(`settings.display.glow.${presetId}`);
+      rotular(label, `settings.display.glow.${presetId}`);
       
       radio.addEventListener('change', () => {
         if (radio.checked) {
@@ -2866,12 +2842,12 @@ export class SettingsModal {
     
     this.signalFlowTitleElement = document.createElement('h3');
     this.signalFlowTitleElement.className = 'settings-section__title';
-    this.signalFlowTitleElement.textContent = t('settings.signalFlow');
+    rotular(this.signalFlowTitleElement, 'settings.signalFlow');
     section.appendChild(this.signalFlowTitleElement);
     
     this.signalFlowDescElement = document.createElement('p');
     this.signalFlowDescElement.className = 'settings-section__description';
-    this.signalFlowDescElement.textContent = t('settings.signalFlow.description');
+    rotular(this.signalFlowDescElement, 'settings.signalFlow.description');
     section.appendChild(this.signalFlowDescElement);
     
     // ─────────────────────────────────────────────────────────────────────
@@ -2891,7 +2867,7 @@ export class SettingsModal {
     const enabledLabel = document.createElement('label');
     enabledLabel.className = 'settings-checkbox-label';
     enabledLabel.htmlFor = 'signalFlowEnabled';
-    enabledLabel.textContent = t('settings.signalFlow.enabled');
+    rotular(enabledLabel, 'settings.signalFlow.enabled');
     
     this.signalFlowEnabledCheckbox.addEventListener('change', () => {
       const enabled = this.signalFlowEnabledCheckbox.checked;
@@ -2929,7 +2905,7 @@ export class SettingsModal {
     const noModifierLabel = document.createElement('label');
     noModifierLabel.className = 'settings-checkbox-label';
     noModifierLabel.htmlFor = 'signalFlowNoModifier';
-    noModifierLabel.textContent = t('settings.signalFlow.noModifier');
+    rotular(noModifierLabel, 'settings.signalFlow.noModifier');
     
     this.signalFlowNoModifierCheckbox.addEventListener('change', () => {
       const noModifier = this.signalFlowNoModifierCheckbox.checked;
@@ -3038,7 +3014,7 @@ export class SettingsModal {
       const label = document.createElement('label');
       label.className = 'settings-checkbox-label';
       label.htmlFor = `knobStyle-${value}`;
-      label.textContent = t(labelKey);
+      rotular(label, labelKey);
       
       radio.addEventListener('change', () => {
         if (radio.checked) {
@@ -3133,7 +3109,7 @@ export class SettingsModal {
       const label = document.createElement('label');
       label.className = 'settings-checkbox-label';
       label.htmlFor = radio.id;
-      label.textContent = t(`settings.display.modoTrabajo.${valor}`);
+      rotular(label, `settings.display.modoTrabajo.${valor}`);
       this.modoTrabajoLabels[valor] = label;
       row.append(radio, label);
       section.appendChild(row);
@@ -3159,7 +3135,7 @@ export class SettingsModal {
       const label = document.createElement('label');
       label.className = 'settings-checkbox-label';
       label.htmlFor = radio.id;
-      label.textContent = t(`settings.display.vistaGeneral.${valor}`);
+      rotular(label, `settings.display.vistaGeneral.${valor}`);
       this.vistaGeneralLabels[valor] = label;
       row.append(radio, label);
       section.appendChild(row);
@@ -3596,13 +3572,13 @@ export class SettingsModal {
     // Título
     this.voltageEmulationTitleElement = document.createElement('h3');
     this.voltageEmulationTitleElement.className = 'settings-section__title';
-    this.voltageEmulationTitleElement.textContent = t('settings.voltageEmulation');
+    rotular(this.voltageEmulationTitleElement, 'settings.voltageEmulation');
     section.appendChild(this.voltageEmulationTitleElement);
     
     // Descripción
     this.voltageEmulationDescElement = document.createElement('p');
     this.voltageEmulationDescElement.className = 'settings-section__description';
-    this.voltageEmulationDescElement.textContent = t('settings.voltageEmulation.description');
+    rotular(this.voltageEmulationDescElement, 'settings.voltageEmulation.description');
     section.appendChild(this.voltageEmulationDescElement);
     
     // ─────────────────────────────────────────────────────────────────────
@@ -3620,7 +3596,7 @@ export class SettingsModal {
     this.voltageSoftClipLabelElement = document.createElement('label');
     this.voltageSoftClipLabelElement.className = 'settings-checkbox-label';
     this.voltageSoftClipLabelElement.htmlFor = 'voltageSoftClipCheckbox';
-    this.voltageSoftClipLabelElement.textContent = t('settings.voltageEmulation.softClip');
+    rotular(this.voltageSoftClipLabelElement, 'settings.voltageEmulation.softClip');
     
     this.voltageSoftClipCheckbox.addEventListener('change', () => {
       this._setVoltageSoftClipEnabled(this.voltageSoftClipCheckbox.checked);
@@ -3633,7 +3609,7 @@ export class SettingsModal {
     // Descripción de soft clip (indentada)
     const softClipDesc = document.createElement('p');
     softClipDesc.className = 'settings-row--indent settings-checkbox-description';
-    softClipDesc.textContent = t('settings.voltageEmulation.softClip.description');
+    rotular(softClipDesc, 'settings.voltageEmulation.softClip.description');
     this.voltageSoftClipDescElement = softClipDesc;
     section.appendChild(softClipDesc);
     
@@ -3652,7 +3628,7 @@ export class SettingsModal {
     this.voltagePinToleranceLabelElement = document.createElement('label');
     this.voltagePinToleranceLabelElement.className = 'settings-checkbox-label';
     this.voltagePinToleranceLabelElement.htmlFor = 'voltagePinToleranceCheckbox';
-    this.voltagePinToleranceLabelElement.textContent = t('settings.voltageEmulation.pinTolerance');
+    rotular(this.voltagePinToleranceLabelElement, 'settings.voltageEmulation.pinTolerance');
     
     this.voltagePinToleranceCheckbox.addEventListener('change', () => {
       this._setVoltagePinToleranceEnabled(this.voltagePinToleranceCheckbox.checked);
@@ -3665,7 +3641,7 @@ export class SettingsModal {
     // Descripción de pin tolerance (indentada)
     const pinToleranceDesc = document.createElement('p');
     pinToleranceDesc.className = 'settings-row--indent settings-checkbox-description';
-    pinToleranceDesc.textContent = t('settings.voltageEmulation.pinTolerance.description');
+    rotular(pinToleranceDesc, 'settings.voltageEmulation.pinTolerance.description');
     this.voltagePinToleranceDescElement = pinToleranceDesc;
     section.appendChild(pinToleranceDesc);
     
@@ -3684,7 +3660,7 @@ export class SettingsModal {
     this.voltageThermalDriftLabelElement = document.createElement('label');
     this.voltageThermalDriftLabelElement.className = 'settings-checkbox-label';
     this.voltageThermalDriftLabelElement.htmlFor = 'voltageThermalDriftCheckbox';
-    this.voltageThermalDriftLabelElement.textContent = t('settings.voltageEmulation.thermalDrift');
+    rotular(this.voltageThermalDriftLabelElement, 'settings.voltageEmulation.thermalDrift');
     
     this.voltageThermalDriftCheckbox.addEventListener('change', () => {
       this._setVoltageThermalDriftEnabled(this.voltageThermalDriftCheckbox.checked);
@@ -3697,7 +3673,7 @@ export class SettingsModal {
     // Descripción de thermal drift (indentada)
     const thermalDriftDesc = document.createElement('p');
     thermalDriftDesc.className = 'settings-row--indent settings-checkbox-description';
-    thermalDriftDesc.textContent = t('settings.voltageEmulation.thermalDrift.description');
+    rotular(thermalDriftDesc, 'settings.voltageEmulation.thermalDrift.description');
     this.voltageThermalDriftDescElement = thermalDriftDesc;
     section.appendChild(thermalDriftDesc);
     
@@ -3975,7 +3951,7 @@ export class SettingsModal {
     intervalOptions.forEach(key => {
       const option = document.createElement('option');
       option.value = key;
-      option.textContent = t(`settings.autosave.interval.${key}`);
+      rotular(option, `settings.autosave.interval.${key}`);
       option.selected = key === this.autoSaveInterval;
       this.intervalSelect.appendChild(option);
     });
@@ -4177,7 +4153,7 @@ export class SettingsModal {
     // Nota fija sobre modificadores de knobs
     const knobsNote = document.createElement('p');
     knobsNote.className = 'settings-section__description settings-section__note';
-    knobsNote.textContent = t('settings.shortcuts.knobModifiers');
+    rotular(knobsNote, 'settings.shortcuts.knobModifiers');
     section.appendChild(knobsNote);
     
     // Lista de atajos
@@ -4225,7 +4201,7 @@ export class SettingsModal {
     // Etiqueta del atajo
     const label = document.createElement('span');
     label.className = 'settings-shortcut-label';
-    label.textContent = t(`settings.shortcuts.${actionId}`);
+    rotular(label, `settings.shortcuts.${actionId}`);
     label.dataset.i18n = `settings.shortcuts.${actionId}`;
     
     // Caso especial: showPanelHints y signalFlow usan un selector en lugar de captura
@@ -4907,15 +4883,6 @@ export class SettingsModal {
     const closeBtn = this.modal?.querySelector('.settings-modal__close');
     if (closeBtn) {
       closeBtn.setAttribute('aria-label', t('settings.close'));
-    }
-    
-    // Actualizar pestañas
-    if (this.tabButtons) {
-      if (this.tabButtons.general) this.tabButtons.general.textContent = t('settings.tab.general');
-      if (this.tabButtons.interface) this.tabButtons.interface.textContent = t('settings.tab.interface');
-      if (this.tabButtons.audio) this.tabButtons.audio.textContent = t('settings.tab.audio');
-      if (this.tabButtons.advanced) this.tabButtons.advanced.textContent = t('settings.tab.advanced');
-      if (this.tabButtons.about) this.tabButtons.about.textContent = t('settings.tab.about');
     }
     
     // Actualizar sección de pines inactivos

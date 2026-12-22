@@ -24,6 +24,7 @@
  */
 
 import { STORAGE_KEYS } from '../utils/constants.js';
+import { onLocaleChange } from '../i18n/index.js';
 
 /** Lado del panel en px (--panel-width) y del viewBox de su fondo, en mm. */
 export const PANEL_PX = 760;
@@ -522,6 +523,7 @@ export function iniciarCabecerasMatrices(matrices, { textos = null } = {}) {
   }
   escucharMovimientos();
   programarCabeceras();
+  onLocaleChange(() => { for (const c of instancias) c._ponerTextoBoton(); });
   return instancias.slice();
 }
 

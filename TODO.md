@@ -43,7 +43,7 @@ Eran anteriores al menú.
 - [x] **Ajustes → Atajos enseña `settings.shortcuts.undo` y `settings.shortcuts.redo`**
   en vez de «Deshacer» y «Rehacer»: faltan las dos claves en `translations.yaml`, en
   todos los idiomas. Sirven los textos de `menu.edit.undo` y `menu.edit.redo`.
-- [ ] **«Ventanas (recomendado)»** en Ajustes → Modo de trabajo, cuando el que viene
+- [x] **«Ventanas (recomendado)»** en Ajustes → Modo de trabajo, cuando el que viene
   puesto es el modo zoom (`settings.display.modoTrabajo.pip`).
 - [ ] **El AppImage no abre con doble clic en Ubuntu 23.10 o posterior**: el sistema ya no
   deja a los programas crear su propio «sandbox» y Chromium se niega a arrancar sin él
@@ -58,7 +58,7 @@ Eran anteriores al menú.
   ejecutables. Visto lanzándolo desde una consola, sin doble clic.
 - [ ] **El cortafuegos de Windows pregunta al encender OSC** la primera vez. Sin permiso no
   hay OSC con otros aparatos, pero la sala funciona igual (no usa ese puerto).
-- [ ] `_createLatencyModeSubsection` y lo que cuelga de ella en `settingsModal.js` ya no
+- [x] `_createLatencyModeSubsection` y lo que cuelga de ella en `settingsModal.js` ya no
   lo llama nadie: la latencia está en la pestaña Audio (`audioSettingsModal.js`).
 
 ## Instalada en Android, el gesto «atrás» la cierra (20-dic-2026)

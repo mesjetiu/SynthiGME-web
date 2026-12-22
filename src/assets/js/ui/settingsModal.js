@@ -3132,7 +3132,8 @@ export class SettingsModal {
       rotular(label, `settings.display.vistaGeneral.${valor}`);
       this.vistaGeneralLabels[valor] = label;
       row.append(radio, label);
-      section.appendChild(row);
+      // Bajo su explicación, no a continuación de las del modo de trabajo
+      section.insertBefore(row, this.modoTrabajoTitleElement);
     }
 
     // Inclinación del pupitre: se aplica al soltar, para no recolocar el

@@ -40,7 +40,7 @@ Eran anteriores a la sala.
 
 Eran anteriores al menú.
 
-- [ ] **Ajustes → Atajos enseña `settings.shortcuts.undo` y `settings.shortcuts.redo`**
+- [x] **Ajustes → Atajos enseña `settings.shortcuts.undo` y `settings.shortcuts.redo`**
   en vez de «Deshacer» y «Rehacer»: faltan las dos claves en `translations.yaml`, en
   todos los idiomas. Sirven los textos de `menu.edit.undo` y `menu.edit.redo`.
 - [ ] **«Ventanas (recomendado)»** en Ajustes → Modo de trabajo, cuando el que viene

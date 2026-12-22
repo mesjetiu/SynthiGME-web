@@ -990,7 +990,6 @@ export class AudioSettingsModal {
     if (els.inputChannelLabel) els.inputChannelLabel.textContent = t('audio.inputs.channels') + ' ';
     if (els.inputDesc) els.inputDesc.textContent = t('audio.inputs.description');
     if (els.inputPermissionBtn) els.inputPermissionBtn.textContent = t('audio.inputs.enable');
-    if (els.latencyLabel) els.latencyLabel.textContent = t('audio.latency.label') || 'Latencia:';
     
     // Actualizar nombres de configuración de canales
     this._updateChannelInfo();

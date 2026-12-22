@@ -908,6 +908,15 @@ osc.log.title:
   pt: Log de OSC
   cs: OSC protokol
 
+osc.log.empty:
+  en: "No OSC messages"
+  es: "No hay mensajes OSC"
+  fr: "Aucun message OSC"
+  de: "Keine OSC-Nachrichten"
+  it: "Nessun messaggio OSC"
+  pt: "Nenhuma mensagem OSC"
+  cs: "Žádné OSC zprávy"
+
 osc.log.filter.all:
   en: All
   es: Todos
@@ -1503,6 +1512,24 @@ settings.shortcuts.knobModifiers:
   pt: Botões: mantenha Ctrl/Cmd pressionado para movimento 10x mais rápido, Shift para controle 10x mais fino.
   cs: Otočné knoflíky: podržte Ctrl/Cmd pro 10x rychlejší pohyb, Shift pro 10x jemnější ovládání.
 
+settings.shortcuts.undo:
+  en: "Undo"
+  es: "Deshacer"
+  fr: "Annuler"
+  de: "Rückgängig"
+  it: "Annulla"
+  pt: "Desfazer"
+  cs: "Zpět"
+
+settings.shortcuts.redo:
+  en: "Redo"
+  es: "Rehacer"
+  fr: "Rétablir"
+  de: "Wiederholen"
+  it: "Ripeti"
+  pt: "Refazer"
+  cs: "Znovu"
+
 settings.shortcuts.mute:
   en: Mute/Unmute
   es: Silenciar/Activar
@@ -1772,6 +1799,15 @@ toast.restored:
   it: Stato precedente ripristinato
   pt: Estado anterior restaurado
   cs: Předchozí stav obnoven
+
+toast.restoreError:
+  en: "The previous state could not be restored"
+  es: "No se ha podido restaurar el estado anterior"
+  fr: "L'état précédent n'a pas pu être restauré"
+  de: "Der vorherige Zustand konnte nicht wiederhergestellt werden"
+  it: "Non è stato possibile ripristinare lo stato precedente"
+  pt: "Não foi possível restaurar o estado anterior"
+  cs: "Předchozí stav se nepodařilo obnovit"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # MODAL DE AUDIO
@@ -4861,6 +4897,15 @@ patches.errorSaving:
   pt: Erro ao salvar patch
   cs: Chyba při ukládání patchu
 
+patches.errorExporting:
+  en: "Error exporting patch"
+  es: "Error al exportar patch"
+  fr: "Erreur à l'exportation du patch"
+  de: "Fehler beim Exportieren des Patches"
+  it: "Errore durante l'esportazione della patch"
+  pt: "Erro ao exportar patch"
+  cs: "Chyba při exportu patchu"
+
 patches.errorRenaming:
   en: Error renaming patch
   es: Error al renombrar patch
@@ -5812,7 +5857,7 @@ pinColor.cyan:
 
 pinColor.purple:
   en: Purple (subtle)
-  es: Morado (sutil)  fr: Purple (subtle)
+  es: Morado (sutil)
   de: Violett (subtil)
   it: Viola (sottile)
   pt: Roxo (sutil)

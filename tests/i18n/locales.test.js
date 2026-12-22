@@ -5,6 +5,9 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   SUPPORTED_LOCALES,
@@ -179,5 +182,50 @@ describe('Formato de claves de traducción', () => {
         `"${key}" tiene formato inválido`
       );
     }
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Lo que el código pide y lo que hay
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Textos que el código pide', () => {
+  const raiz = fileURLToPath(new URL('../../src/assets/js/', import.meta.url));
+  const fuentes = readdirSync(raiz, { recursive: true })
+    .filter(f => f.endsWith('.js') && !f.includes('locales'))
+    .map(f => [f, readFileSync(join(raiz, f), 'utf8')]);
+
+  it('las claves escritas en t(\'…\') existen: si no, se ve la clave en crudo', () => {
+    const faltan = [];
+    for (const [f, codigo] of fuentes) {
+      for (const [, clave] of codigo.matchAll(/\bt\(\s*'([\w.]+)'/g)) {
+        if (!(clave in es)) faltan.push(`${f}: ${clave}`);
+      }
+    }
+    assert.deepEqual(faltan, []);
+  });
+
+  it('cada atajo de Ajustes tiene su nombre', async () => {
+    const codigo = fuentes.find(([f]) => f.endsWith('keyboardShortcuts.js'))[1];
+    const atajos = [...codigo.match(/DEFAULT_SHORTCUTS = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s*(\w+): \{ key/gm)].map(m => m[1]);
+    assert.ok(atajos.length > 15);
+    assert.deepEqual(atajos.filter(a => !(`settings.shortcuts.${a}` in es)), []);
+  });
+});
+
+describe('Los siete idiomas', () => {
+  it('tienen las mismas claves y los mismos huecos {…}, y ninguno arrastra el texto de otro', async () => {
+    const huecos = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
+    const mal = [];
+    for (const idioma of SUPPORTED_LOCALES) {
+      const { default: textos } = await import(`../../src/assets/js/i18n/locales/${idioma}.js`);
+      for (const clave of Object.keys(es)) {
+        const texto = textos[clave];
+        if (!texto) mal.push(`${idioma}.${clave}: falta`);
+        else if (huecos(texto) !== huecos(es[clave])) mal.push(`${idioma}.${clave}: huecos`);
+        else if (/ {2}(en|es|fr|de|it|pt|cs): /.test(texto)) mal.push(`${idioma}.${clave}: «${texto}»`);
+      }
+    }
+    assert.deepEqual(mal, []);
   });
 });

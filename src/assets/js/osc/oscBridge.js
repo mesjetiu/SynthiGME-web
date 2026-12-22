@@ -70,7 +70,8 @@ class OSCBridge {
       return false;
     }
 
-    // Aplicar configuración
+    // Aplicar configuración: la de Ajustes y, si se pide otra, esa
+    this.aplicarAjustes();
     this.config = { ...this.config, ...config };
     
     // Leer puerto de localStorage si no se especifica
@@ -133,6 +134,23 @@ class OSCBridge {
       console.error('[OSCBridge] Error al detener:', err);
       return false;
     }
+  }
+
+  /**
+   * Aplica el prefijo y el modo elegidos en Ajustes. También en marcha: lo que ya
+   * estaba escuchando pasa al prefijo nuevo.
+   */
+  aplicarAjustes() {
+    const modo = localStorage.getItem(STORAGE_KEYS.OSC_MODE);
+    this.config.sendEnabled = modo !== 'slave';
+    this.config.receiveEnabled = modo !== 'master';
+
+    const antes = this.getFormattedPrefix();
+    this.config.prefix = localStorage.getItem(STORAGE_KEYS.OSC_PREFIX) || DEFAULT_CONFIG.prefix;
+    const ahora = this.getFormattedPrefix();
+    if (ahora === antes) return;
+    this._listeners = new Map([...this._listeners].map(([direccion, oyentes]) =>
+      [direccion.startsWith(antes) ? ahora + direccion.slice(antes.length) : direccion, oyentes]));
   }
 
   /**
@@ -232,23 +250,22 @@ class OSCBridge {
   on(address, callback) {
     // Añadir prefijo si no está presente
     let fullAddress = address;
-    if (!address.startsWith('/')) {
+    if (address !== '*' && !address.startsWith('/')) {
       fullAddress = this.getFormattedPrefix() + address;
     }
 
     if (!this._listeners.has(fullAddress)) {
       this._listeners.set(fullAddress, new Set());
     }
-    this._listeners.get(fullAddress).add(callback);
+    const listeners = this._listeners.get(fullAddress);
+    listeners.add(callback);
 
-    // Retornar función para cancelar
+    // Retornar función para cancelar (la dirección puede haber cambiado de prefijo)
     return () => {
-      const listeners = this._listeners.get(fullAddress);
-      if (listeners) {
-        listeners.delete(callback);
-        if (listeners.size === 0) {
-          this._listeners.delete(fullAddress);
-        }
+      listeners.delete(callback);
+      if (listeners.size) return;
+      for (const [direccion, oyentes] of this._listeners) {
+        if (oyentes === listeners) this._listeners.delete(direccion);
       }
     };
   }
@@ -340,8 +357,8 @@ class OSCBridge {
     this._listeners.forEach((listeners, pattern) => {
       if (pattern === '*' || pattern === address) return;
       
-      // Convertir patrón a regex simple (* -> .*)
-      const regex = new RegExp('^' + pattern.replace(/\*/g, '.*') + '$');
+      // Convertir patrón a regex simple (* -> .*); el resto, literal
+      const regex = new RegExp('^' + pattern.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*/g, '.*') + '$');
       if (regex.test(address)) {
         listeners.forEach(cb => {
           try {

@@ -15,6 +15,7 @@ import { checkForUpdates, applyUpdate, hasWaitingUpdate, onUpdateAvailable } fro
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { ConfirmDialog } from './confirmDialog.js';
 import { abrirDialogo, cerrarDialogo } from './dialogos.js';
+import { oscBridge } from '../osc/oscBridge.js';
 import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS, DEFAULT_AUTOSAVE_INTERVAL } from '../utils/constants.js';
 import { WakeLockManager } from '../utils/wakeLock.js';
 import { showToast } from './toast.js';
@@ -1326,6 +1327,7 @@ export class SettingsModal {
       
       radio.addEventListener('change', () => {
         localStorage.setItem(STORAGE_KEYS.OSC_MODE, mode);
+        oscBridge.aplicarAjustes();
       });
       
       const label = document.createElement('label');
@@ -1373,12 +1375,11 @@ export class SettingsModal {
     input.disabled = !isElectron;
     
     input.addEventListener('change', () => {
-      let prefix = input.value.trim();
-      // Asegurar que empiece y termine con /
-      if (!prefix.startsWith('/')) prefix = '/' + prefix;
-      if (!prefix.endsWith('/')) prefix = prefix + '/';
+      // Sin barras en los extremos (las pone el puente) ni lo que OSC no admite en una dirección
+      const prefix = input.value.replace(/[\s#*,?[\]{}]/g, '').replace(/^\/+|\/+$/g, '') || 'SynthiGME';
       input.value = prefix;
       localStorage.setItem(STORAGE_KEYS.OSC_PREFIX, prefix);
+      oscBridge.aplicarAjustes();
     });
     
     row.appendChild(input);

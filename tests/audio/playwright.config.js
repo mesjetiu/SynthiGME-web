@@ -5,6 +5,11 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
 
+// Con dos copias del repo probándose a la vez (worktrees), el puerto fijo hacía que la
+// segunda reusara el servidor de la primera y probara su código. Cada una, el suyo:
+//   PUERTO_AUDIO=8771 npm run test:audio
+const puerto = Number(process.env.PUERTO_AUDIO) || 8766;
+
 /**
  * Configuración de Playwright para tests de audio.
  * 
@@ -13,7 +18,7 @@ const rootDir = path.resolve(__dirname, '../..');
  * y AudioWorklets reales.
  * 
  * NOTA: Antes de ejecutar, iniciar el servidor con:
- *   npx http-server -p 8765 --cors
+ *   npx http-server -p 8766 --cors
  * 
  * @see https://playwright.dev/docs/test-configuration
  */
@@ -55,8 +60,8 @@ export default defineConfig({
   
   // Configuración del servidor web local
   webServer: {
-    command: 'npx http-server -p 8766 --cors -c-1',
-    port: 8766,
+    command: `npx http-server -p ${puerto} --cors -c-1`,
+    port: puerto,
     cwd: rootDir,
     reuseExistingServer: true,  // Siempre reusar si existe
     timeout: 30_000,
@@ -67,7 +72,7 @@ export default defineConfig({
   // Configuración de uso (browser settings)
   use: {
     // URL base para page.goto()
-    baseURL: 'http://localhost:8766',
+    baseURL: `http://localhost:${puerto}`,
     
     // Capturar trace solo en fallo
     trace: 'on-first-retry',

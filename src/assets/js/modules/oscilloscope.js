@@ -15,7 +15,7 @@
 
 import { Module } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
-import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnect } from '../utils/audio.js';
+import { attachProcessorErrorHandler, estaParado, sendWorkletMessage, safeDisconnect } from '../utils/audio.js';
 import { oscilloscopeConfig } from '../configs/index.js';
 import {
   idleTraces, initialControls, inputLoadGain, normalizeControl, scopeSettings
@@ -108,7 +108,7 @@ export class OscilloscopeModule extends Module {
 
   /** Sin worklet trabajando: no llega señal. */
   get _idle() {
-    return !this.captureNode || this._isDormant || this.getAudioCtx()?.state === 'suspended';
+    return !this.captureNode || this._isDormant || estaParado(this.getAudioCtx());
   }
 
   /** Aparato encendido (INTENSITY lleva el interruptor). */

@@ -104,6 +104,12 @@ describe('OscilloscopeModule', () => {
     assert.equal(shown.at(-1).still, true);
   });
 
+  it('interrumpido por el sistema (Safari en iOS), también', async () => {
+    await scope.start();
+    ctx.changeState('interrupted');
+    assert.equal(shown.at(-1).still, true);
+  });
+
   it('la carga de los pines es la ganancia de su entrada, antes y después de arrancar', async () => {
     scope.setInputLoad('Y', [1]);
     await scope.start();

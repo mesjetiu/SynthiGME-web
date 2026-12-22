@@ -84,6 +84,13 @@ describe('pines por OSC', () => {
     assert.equal(app.avisos.length, 3);
   });
 
+  it('el pin que llega parpadea, como todo lo que se mueve desde fuera', () => {
+    const { app } = montar();
+    llega('audio/osc/1/sinSaw/Out/1', 'WHITE');
+    const [[r, c]] = app.largeMatrixAudio.serialize().connections;
+    assert.ok(app.largeMatrixAudio.getPinElement(r, c).classList.contains('glow-flash-pin'));
+  });
+
   it('las coordenadas de la serigrafía son las de OSC.md, también pasado el hueco de filas', () => {
     const { puestos } = montar();
     for (const [m, coordenadas, semantica] of [

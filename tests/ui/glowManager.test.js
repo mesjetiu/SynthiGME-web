@@ -593,9 +593,8 @@ describe('Glow integración — Archivos que importan y usan flashGlow/flashPinG
     assertGlowUsage('src/assets/js/osc/oscOscillatorSync.js', 'flashGlow');
   });
 
-  it('oscMatrixSync.js importa y usa flashPinGlow', () => {
-    assertGlowUsage('src/assets/js/osc/oscMatrixSync.js', 'flashPinGlow');
-  });
+  // Los pines que llegan por OSC los hace parpadear la matriz:
+  // tests/osc/oscMatrixEntrada.test.js
 
   // ── flashGlow en app.js (pads de joystick) ─────────────────────────────
 

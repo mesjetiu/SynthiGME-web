@@ -15,7 +15,7 @@
 // Mock de localStorage ANTES de importar tooltipUtils
 import '../mocks/localStorage.mock.js';
 
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { STORAGE_KEYS } from '../../src/assets/js/utils/constants.js';
@@ -24,6 +24,13 @@ import {
   getKeyboardVelocityTooltipInfo,
   getKeyboardGateTooltipInfo
 } from '../../src/assets/js/utils/tooltipUtils.js';
+import { loadLocale } from '../../src/assets/js/i18n/index.js';
+
+// Las burbujas salen en el idioma elegido; aquí se comprueban en español
+before(async () => {
+  globalThis.document ??= { documentElement: {}, querySelectorAll: () => [] };
+  await loadLocale('es');
+});
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPERS

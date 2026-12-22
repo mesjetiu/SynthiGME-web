@@ -11,6 +11,7 @@
 
 import { STORAGE_KEYS } from './constants.js';
 import { clamp } from './math.js';
+import { t } from '../i18n/index.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS DE PREFERENCIAS
@@ -392,13 +393,13 @@ export function getRandomCVVarianceTooltipInfo() {
     const pct = ((dialValue + 5) / 10) * 100;
     
     if (pct <= 0) {
-      return 'Constante';
+      return t('knob.tooltip.constant');
     } else if (pct < 25) {
-      return `${pct.toFixed(0)}% · Estable`;
+      return `${pct.toFixed(0)}% · ${t('knob.tooltip.stable')}`;
     } else if (pct < 75) {
-      return `${pct.toFixed(0)}% · Moderada`;
+      return `${pct.toFixed(0)}% · ${t('knob.tooltip.moderate')}`;
     } else {
-      return `${pct.toFixed(0)}% · Máxima`;
+      return `${pct.toFixed(0)}% · ${t('knob.tooltip.maximum')}`;
     }
   };
 }
@@ -457,7 +458,7 @@ export function getRandomCVKeyTooltipInfo(pulseWidthMs = 5) {
     const voltage = dialValue; // directo: dial = voltaje
     
     if (Math.abs(voltage) < 0.05) {
-      return 'Sin pulso';
+      return t('knob.tooltip.noPulse');
     }
     
     const sign = voltage > 0 ? '+' : '';
@@ -515,7 +516,7 @@ export function getKeyboardVelocityTooltipInfo() {
     if (!showVoltageTooltip() && !showAudioTooltip()) return null;
 
     if (Math.abs(scaleValue) < 0.05) {
-      return 'Sin efecto';
+      return t('knob.tooltip.noEffect');
     }
 
     const parts = [];
@@ -547,7 +548,7 @@ export function getKeyboardGateTooltipInfo() {
     if (!showVoltageTooltip() && !showAudioTooltip()) return null;
 
     if (Math.abs(scaleValue) < 0.05) {
-      return 'Sin gate';
+      return t('knob.tooltip.noGate');
     }
 
     const parts = [];

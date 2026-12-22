@@ -5659,6 +5659,78 @@ frequencyMeter.tooltip.noInputB:
   pt: "espera pela entrada B (RATIO INPUT, sem ligação)"
   cs: "čeká na vstup B (RATIO INPUT, nepřipojen)"
 
+knob.tooltip.constant:
+  en: "Constant"
+  es: "Constante"
+  fr: "Constant"
+  de: "Konstant"
+  it: "Costante"
+  pt: "Constante"
+  cs: "Konstantní"
+
+knob.tooltip.stable:
+  en: "Stable"
+  es: "Estable"
+  fr: "Stable"
+  de: "Stabil"
+  it: "Stabile"
+  pt: "Estável"
+  cs: "Stabilní"
+
+knob.tooltip.moderate:
+  en: "Moderate"
+  es: "Moderada"
+  fr: "Modérée"
+  de: "Mäßig"
+  it: "Moderata"
+  pt: "Moderada"
+  cs: "Střední"
+
+knob.tooltip.maximum:
+  en: "Maximum"
+  es: "Máxima"
+  fr: "Maximale"
+  de: "Maximal"
+  it: "Massima"
+  pt: "Máxima"
+  cs: "Maximální"
+
+knob.tooltip.noPulse:
+  en: "No pulse"
+  es: "Sin pulso"
+  fr: "Pas d'impulsion"
+  de: "Kein Impuls"
+  it: "Nessun impulso"
+  pt: "Sem pulso"
+  cs: "Bez pulzu"
+
+knob.tooltip.noEffect:
+  en: "No effect"
+  es: "Sin efecto"
+  fr: "Sans effet"
+  de: "Keine Wirkung"
+  it: "Nessun effetto"
+  pt: "Sem efeito"
+  cs: "Bez účinku"
+
+knob.tooltip.noGate:
+  en: "No gate"
+  es: "Sin gate"
+  fr: "Pas de gate"
+  de: "Kein Gate"
+  it: "Nessun gate"
+  pt: "Sem gate"
+  cs: "Bez hradla"
+
+knob.tooltip.pure:
+  en: "Pure"
+  es: "Puro"
+  fr: "Pur"
+  de: "Rein"
+  it: "Puro"
+  pt: "Puro"
+  cs: "Čistý"
+
 # Octave Filter Bank
 matrix.source.octaveFilterBank:
   en: "Oct. Filter Bank"

@@ -16,7 +16,7 @@
 // Mock de localStorage ANTES de importar tooltipUtils (lee localStorage en cada llamada)
 import '../mocks/localStorage.mock.js';
 
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { STORAGE_KEYS } from '../../src/assets/js/utils/constants.js';
@@ -26,6 +26,13 @@ import {
   getRandomCVVoltageLevelTooltipInfo,
   getRandomCVKeyTooltipInfo
 } from '../../src/assets/js/utils/tooltipUtils.js';
+import { loadLocale, setLocale } from '../../src/assets/js/i18n/index.js';
+
+// Las burbujas salen en el idioma elegido; aquí se comprueban en español
+before(async () => {
+  globalThis.document ??= { documentElement: {}, querySelectorAll: () => [] };
+  await loadLocale('es');
+});
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPERS
@@ -305,5 +312,18 @@ describe('getRandomCVKeyTooltipInfo', () => {
     tooltipFn = getRandomCVKeyTooltipInfo(10);
     const result = tooltipFn(5);
     assert.ok(result.includes('10 ms'), `Resultado: "${result}"`);
+  });
+});
+
+describe('Random CV: las palabras de la burbuja van en el idioma elegido', () => {
+  it('en alemán no salen en español', async () => {
+    enableAllTooltips();
+    const enEspanol = getRandomCVVarianceTooltipInfo()(0);
+    await setLocale('de');
+    try {
+      assert.notEqual(getRandomCVVarianceTooltipInfo()(0), enEspanol);
+    } finally {
+      await setLocale('es');
+    }
   });
 });

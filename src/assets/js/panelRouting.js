@@ -11,6 +11,7 @@
 import { applyOscStateImmediate, getOrCreateOscState } from './core/oscillatorState.js';
 import { safeDisconnect, attachProcessorErrorHandler } from './utils/audio.js';
 import { createLogger } from './utils/logger.js';
+import { t } from './i18n/index.js';
 import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, STANDARD_FEEDBACK_RESISTANCE, createPinFilter, updatePinFilter, PIN_CUTOFF_FREQUENCIES, DIGITAL_TO_VOLTAGE, KNOB_POT_MAX_VOLTAGE } from './utils/voltageConstants.js';
 import { dialToFrequency } from './state/conversions.js';
 import { compilePanelBlueprintMappings } from './core/blueprintMapper.js';
@@ -516,7 +517,7 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
     getTooltipInfo: (value) => {
       if (!showAudio()) return null;
       const offset = Math.round((value - 0.5) * 200);
-      return offset === 0 ? 'Puro' : `Offset: ${offset > 0 ? '+' : ''}${offset}%`;
+      return offset === 0 ? t('knob.tooltip.pure') : `Offset: ${offset > 0 ? '+' : ''}${offset}%`;
     }
   };
 

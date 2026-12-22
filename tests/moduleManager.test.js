@@ -402,3 +402,52 @@ describe('banco de filtros de octava del panel 2', () => {
     assert.ok(getModulesForPanel('panel-2', app).some(m => m.type === 'octaveFilterBank'));
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Paneles 1 y 4: lo que el menú de reiniciar ofrecía y no hacía
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('reiniciar envolventes, anillos, reverberación, eco y voltímetros', () => {
+  const montar = () => {
+    const puesto = {};
+    const ui = (n) => ({ deserialize: (v) => { puesto[n] = v; } });
+    const app = buildMockApp({
+      _envelopeShaperUIs: { envelopeShaper1: ui('env') },
+      _panel1RingModUIs: { ringModulator2: ui('anillo') },
+      _panel1ReverbUI: ui('reverb'),
+      _panel1EchoUI: ui('eco'),
+      _panel4Data: { voltmeters: { voltmeter3: ui('vm') } },
+      _defaultValues: { envelopeShaper: { mode: 3 } }
+    });
+    return { app, puesto };
+  };
+  const esperado = {
+    env: { mode: 3 }, anillo: { level: 0 }, reverb: { mix: 0, level: 0 },
+    eco: { delay: 5, mix: 0, feedback: 0, level: 0 }, vm: { mode: 'signal' }
+  };
+
+  it('uno a uno, con el id del marco, que es el que da el menú', () => {
+    const { app, puesto } = montar();
+    for (const id of ['envelopeShaper1-module', 'ringModulator2-module', 'reverberation1-module', 'echoADL-module', 'voltmeter3-module']) {
+      const { type, ui } = findModuleById(id, app) ?? assert.fail(id);
+      resetModule(type, ui, app);
+    }
+    assert.deepEqual(puesto, esperado);
+  });
+
+  it('con el panel entero', () => {
+    const { app, puesto } = montar();
+    for (const panel of ['panel-1', 'panel-4']) {
+      for (const { type, ui } of getModulesForPanel(panel, app)) resetModule(type, ui, app);
+    }
+    assert.deepEqual(puesto, esperado);
+  });
+
+  it('si un módulo falla al reiniciarlo todo, el autoguardado sigue vivo', async () => {
+    const { sessionManager } = await import('../src/assets/js/state/sessionManager.js');
+    const { app } = montar();
+    app._panel1EchoUI = { deserialize() { throw new Error('roto'); } };
+    await assert.rejects(resetToDefaults(app), /roto/);
+    assert.equal(sessionManager.applyingPatch(), false);
+  });
+});

@@ -884,6 +884,9 @@ class App {
       
       // Forzar actualización de dormancy
       this.dormancyManager?.flushPendingUpdate();
+      
+      // Reiniciar es un gesto más: se puede deshacer y va en el autoguardado
+      document.dispatchEvent(new CustomEvent('synth:userInteraction'));
     }
   }
   

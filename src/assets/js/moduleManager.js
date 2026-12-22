@@ -24,10 +24,23 @@ import {
 
 const log = createLogger('App');
 
+const iniciales = (knobs) => Object.fromEntries(Object.entries(knobs).map(([k, cfg]) => [k, cfg.initial]));
+
+/** Valores de fábrica de los módulos que no están en app._defaultValues */
+const FABRICA = {
+  reverberation: iniciales(reverberationConfig.knobs),
+  echo: iniciales(echoConfig.knobs),
+  ringModulator: iniciales(ringModulatorConfig.knobs),
+  voltmeter: { mode: 'signal' }
+};
+
 
 // ─── findModuleById ───────────────────────────────────────────────────────────
 
 export function findModuleById(moduleId, app) {
+    // El menú contextual da el id del marco (envelopeShaper1-module); estos
+    // mapas van por el del módulo (envelopeShaper1)
+    const sinSufijo = moduleId.replace(/-module$/, '');
     // Osciladores
     if (app._oscillatorUIs[moduleId]) {
       return { type: 'oscillator', ui: app._oscillatorUIs[moduleId] };
@@ -41,8 +54,9 @@ export function findModuleById(moduleId, app) {
       return { type: 'randomVoltage', ui: app._randomVoltageUIs[moduleId] };
     }
     // Envelope Shapers
-    if (app._envelopeShaperUIs[moduleId]) {
-      return { type: 'envelopeShaper', ui: app._envelopeShaperUIs[moduleId] };
+    const envelopeShaper = app._envelopeShaperUIs[moduleId] ?? app._envelopeShaperUIs[sinSufijo];
+    if (envelopeShaper) {
+      return { type: 'envelopeShaper', ui: envelopeShaper };
     }
     // Panel 1 filters
     if (app._panel1FilterUIs[moduleId]) {
@@ -57,8 +71,13 @@ export function findModuleById(moduleId, app) {
       return { type: 'echo', ui: app._panel1EchoUI };
     }
     // Panel 1 ring modulators
-    if (app._panel1RingModUIs[moduleId]) {
-      return { type: 'ringModulator', ui: app._panel1RingModUIs[moduleId] };
+    const ringModulator = app._panel1RingModUIs[moduleId] ?? app._panel1RingModUIs[sinSufijo];
+    if (ringModulator) {
+      return { type: 'ringModulator', ui: ringModulator };
+    }
+    // Panel 4: voltímetros
+    if (app._panel4Data?.voltmeters?.[sinSufijo]) {
+      return { type: 'voltmeter', ui: app._panel4Data.voltmeters[sinSufijo] };
     }
     // Oscilloscope
     if (moduleId === 'oscilloscope-module' && app._oscilloscopeUI) {
@@ -160,6 +179,18 @@ export function getModulesForPanel(panelId, app) {
         for (const [id, ui] of Object.entries(app._panel1FilterUIs || {})) {
           modules.push({ type: 'filter', id, ui });
         }
+        for (const [id, ui] of Object.entries(app._envelopeShaperUIs || {})) {
+          modules.push({ type: 'envelopeShaper', id, ui });
+        }
+        for (const [id, ui] of Object.entries(app._panel1RingModUIs || {})) {
+          modules.push({ type: 'ringModulator', id, ui });
+        }
+        if (app._panel1ReverbUI) {
+          modules.push({ type: 'reverberation', id: 'reverberation1-module', ui: app._panel1ReverbUI });
+        }
+        if (app._panel1EchoUI) {
+          modules.push({ type: 'echo', id: 'echoADL-module', ui: app._panel1EchoUI });
+        }
         break;
       }
       case 'panel-3': {
@@ -174,10 +205,6 @@ export function getModulesForPanel(panelId, app) {
         // Random voltage
         for (const [id, ui] of Object.entries(app._randomVoltageUIs)) {
           if (id.startsWith('panel3-random')) modules.push({ type: 'randomVoltage', id, ui });
-        }
-        // Envelope Shapers
-        for (const [id, ui] of Object.entries(app._envelopeShaperUIs)) {
-          if (id.startsWith('panel3-es')) modules.push({ type: 'envelopeShaper', id, ui });
         }
         break;
       }
@@ -259,6 +286,10 @@ export function getModulesForPanel(panelId, app) {
         }
         for (const [id, ui] of Object.entries(app._slewLimiterUIs || {})) {
           modules.push({ type: 'slewLimiter', id, ui });
+        }
+        // Voltímetros (modo signal/control)
+        for (const [id, ui] of Object.entries(app._panel4Data?.voltmeters || {})) {
+          modules.push({ type: 'voltmeter', id, ui });
         }
         break;
       }
@@ -357,6 +388,12 @@ export function resetModule(type, ui, app) {
       case 'filter':
         ui.deserialize(defaults.filters);
         break;
+      case 'reverberation':
+      case 'echo':
+      case 'ringModulator':
+      case 'voltmeter':
+        ui.deserialize(FABRICA[type]);
+        break;
       case 'slewLimiter':
         ui.deserialize(defaults.slewLimiter);
         break;
@@ -407,7 +444,32 @@ export async function resetToDefaults(app) {
     
     // Deshabilitar tracking de cambios durante el reset
     sessionManager.applyingPatch(true);
+    try {
+      ponerDeFabrica(app);
+    } finally {
+      // Rehabilitar tracking de cambios, aunque un módulo falle
+      sessionManager.applyingPatch(false);
+    }
     
+    // Forzar actualización síncrona de dormancy (misma razón que en _applyPatch)
+    app.dormancyManager?.flushPendingUpdate();
+    
+    // Limpiar estado guardado (no preguntar al reiniciar si no hay cambios)
+    sessionManager.clearLastState();
+    
+    // Limpiar memoria de posiciones PiP (se reabrirán en posición default)
+    clearRememberedPipConfigs();
+    
+    // Limpiar historial de undo (nuevo punto de partida)
+    undoRedoManager.clear();
+    
+    // Mostrar toast de confirmación
+    showToast(t('toast.reset'));
+    
+    log.info(' Reset to defaults complete');
+  }
+
+function ponerDeFabrica(app) {
     // Leer valores por defecto de los configs (fuente única de verdad)
     const defaults = app._defaultValues;
     
@@ -458,29 +520,19 @@ export async function resetToDefaults(app) {
 
     // Resetear Reverberation
     if (app._panel1ReverbUI) {
-      app._panel1ReverbUI.deserialize({
-        mix: reverberationConfig.knobs.mix.initial,
-        level: reverberationConfig.knobs.level.initial
-      });
+      app._panel1ReverbUI.deserialize(FABRICA.reverberation);
     }
 
     // Resetear Echo A.D.L.
     if (app._panel1EchoUI) {
-      app._panel1EchoUI.deserialize({
-        delay: echoConfig.knobs.delay.initial,
-        mix: echoConfig.knobs.mix.initial,
-        feedback: echoConfig.knobs.feedback.initial,
-        level: echoConfig.knobs.level.initial
-      });
+      app._panel1EchoUI.deserialize(FABRICA.echo);
     }
 
     // Resetear Ring Modulators
     if (app._panel1RingModUIs) {
       for (const ui of Object.values(app._panel1RingModUIs)) {
         if (ui && typeof ui.deserialize === 'function') {
-          ui.deserialize({
-            level: ringModulatorConfig.knobs.level.initial
-          });
+          ui.deserialize(FABRICA.ringModulator);
         }
       }
     }
@@ -553,7 +605,7 @@ export async function resetToDefaults(app) {
     // Resetear voltímetros a modo Signal (por defecto)
     if (app._panel4Data?.voltmeters) {
       for (const vm of Object.values(app._panel4Data.voltmeters)) {
-        vm.deserialize({ mode: 'signal' });
+        vm.deserialize(FABRICA.voltmeter);
       }
     }
     
@@ -608,25 +660,5 @@ export async function resetToDefaults(app) {
       // panel no borra lo grabado
       app._sequencerModule.setMemoria('');
     }
-    
-    // Rehabilitar tracking de cambios
-    sessionManager.applyingPatch(false);
-    
-    // Forzar actualización síncrona de dormancy (misma razón que en _applyPatch)
-    app.dormancyManager?.flushPendingUpdate();
-    
-    // Limpiar estado guardado (no preguntar al reiniciar si no hay cambios)
-    sessionManager.clearLastState();
-    
-    // Limpiar memoria de posiciones PiP (se reabrirán en posición default)
-    clearRememberedPipConfigs();
-    
-    // Limpiar historial de undo (nuevo punto de partida)
-    undoRedoManager.clear();
-    
-    // Mostrar toast de confirmación
-    showToast(t('toast.reset'));
-    
-    log.info(' Reset to defaults complete');
   }
 

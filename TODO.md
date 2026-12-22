@@ -372,9 +372,10 @@ podría ser significativo en dispositivos móviles.
 
 ## Otros:
 
-- Asegurarse de que los patchs están guardando todo (panel 2, 3, 5, 6 y 7, que son los operativos ahora).
+- ~~Asegurarse de que los patchs están guardando todo.~~ Comprobado el 22-dic-2026 en el
+  navegador, panel a panel: ida y vuelta sin diferencias.
 
-- Patches: poder sobrescribir un patch
+- ~~Patches: poder sobrescribir un patch.~~ Ya se puede.
 
 - Hay 2 entradas de micro tras input amplifiers 
 
@@ -391,7 +392,8 @@ podría ser significativo en dispositivos móviles.
 
 - No se conceden permisos de micro en Chrome android (móvil). Sin commits relacionados.
 
-- En móvil no importa patches (en desktop sí, probado) - testear antes. Sin commits relacionados.
+- En móvil no importa patches: arreglado el 22-dic-2026 (el selector no dejaba elegir el
+  archivo y un id repetido lo rechazaba en silencio). Falta probarlo en un teléfono.
 
 - Pines: tooltip molesta. Dar la posibilidad de un solo click en ajustes.
   Parcialmente mejorado (54fbb543: ya no desaparece con el ratón encima; 565664ab:

@@ -227,8 +227,9 @@ esta máquina: son **preguntas para el manual de 1982**, no conclusiones.
   Nosotros hacemos 24 dB/oct planos. Esto es carácter sonoro puro. **Pero los
   filtros de Cuenca son CEM 3320**, así que la curva de 1971 puede no aplicar:
   a verificar en el manual del 82.
-- **Rango de los joysticks**: el folleto dice ±2 V; nosotros usamos ±8 V. Un
-  factor cuatro en toda la profundidad de modulación que da un joystick.
+- ~~**Rango de los joysticks**~~: el folleto de 1971 dice ±2 V, pero el Handbook
+  del Synthi 100 dice ±8 V por eje, que es lo que damos (desde el 22-dic-2026 de
+  verdad: antes salía la mitad).
 - **Q del banco de filtros de octava**: el folleto de 1971 los llama
   «resonating filters», y el extracto de 1982 habla de «característica de filtro
   de peine» y de un «ligero efecto de resonancia» en ajustes altos. Las dos

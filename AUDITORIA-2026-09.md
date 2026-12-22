@@ -380,7 +380,8 @@ Fijado como `QUIRK` en `tests/electron/multichannelActivation.test.js`:
 - `ARCHITECTURE.md` describía un AudioParam `rangeControl` con suavizado que
   no existe: el rango llega por mensaje `setRange`. Corregido.
 
-Nada de esto se ha tocado: es sonido, y se decide oyéndolo.
+**RESUELTO el 22-dic-2026** (`design/caza-bugs-2026-12/sonido.md`): interpola el
+cruce y promedia periodos enteros. Queda como estaba lo de la nota fuera de rango.
 
 ### Hallazgo al probar el VCA real (pendiente de decisión)
 
@@ -394,6 +395,9 @@ Hay **dos curvas de saturación distintas** para el mismo VCA:
 Por debajo de 0 V coinciden (10 dB/V). El test del worklet fija la curva tal
 cual está, con un caso marcado `QUIRK`, para que unificarlas sea una decisión
 y no un accidente. Desde este servidor no se puede oír cuál suena mejor.
+
+**RESUELTO el 22-dic-2026**: el worklet tiene ahora pendiente 1 en 0 V (10 dB por
+voltio, como por debajo) y se comprime desde ahí. Pendiente de oírlo.
 
 ### Hallazgos al probar el OscilloscopeDisplay real (para decidir)
 

@@ -7,8 +7,10 @@
  * señal de audio en un voltaje de control DC proporcional (1V/Octava).
  *
  * Método de conversión (basado en hardware original):
- *   1. Detección de cruces por cero → medición de periodo de medio ciclo
- *   2. Estimación de frecuencia instantánea
+ *   1. Detección de cruces por cero. El primer medio ciclo da una primera
+ *      lectura; después se mide el periodo entero (el monoestable de la placa
+ *      se dispara una vez por periodo), promediado en el bloque
+ *   2. Estimación de frecuencia, con el cruce situado entre muestras
  *   3. Conversión logarítmica: freq → log2(freq/ref) * V/Oct
  *   4. Track & Hold: mantiene último voltaje válido si señal < umbral
  *
@@ -24,6 +26,7 @@
 
 const MIN_FREQ = 250;
 const MAX_FREQ = 8000;
+const RANGE_TOLERANCE = 0.995;   // los extremos del rango entran, con su error de medida
 const AMPLITUDE_THRESHOLD = 0.02;
 const VOLTS_PER_OCTAVE = 1.0;
 const DIGITAL_TO_VOLTAGE = 4.0;
@@ -41,9 +44,8 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
     this._spreadFactor = 1.0; // dial=7 → 1:1
 
     // Estado del detector de pitch
-    this._lastSign = 0;           // signo de la muestra anterior (+1/-1)
-    this._lastCrossingIndex = -1; // índice del último cruce por cero (global)
     this._sampleCounter = 0;     // contador global de muestras
+    this._resetDetector();
 
     // Track & Hold
     this._heldVoltage = 0;       // último voltaje válido retenido
@@ -71,6 +73,7 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
 
     // Sin entrada conectada → mantener held voltage
     if (!inputChannel || inputChannel.length === 0) {
+      this._resetDetector();
       outputChannel.fill(this._heldVoltage);
       return true;
     }
@@ -83,34 +86,53 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
     const rms = Math.sqrt(sumSq / inputChannel.length);
 
     if (rms < AMPLITUDE_THRESHOLD) {
-      // Señal bajo umbral → mantener último voltaje (track & hold)
+      // Señal bajo umbral → mantener último voltaje (track & hold). Los cruces
+      // de antes del silencio ya no sirven para medir la nota siguiente.
+      this._resetDetector();
       outputChannel.fill(this._heldVoltage);
       return true;
     }
 
-    // Detectar frecuencia por cruces por cero (half-cycle period)
     let detectedFreq = this._detectedFreq;
+    let lastRise = -1;   // último cruce ascendente de este bloque
+    let periods = 0;     // periodos enteros desde this._riseTime
+    let prev = this._prevSample;
 
     for (let i = 0; i < inputChannel.length; i++) {
       const sample = inputChannel[i];
-      const sign = sample >= 0 ? 1 : -1;
-
-      if (this._lastSign !== 0 && sign !== this._lastSign) {
-        // Cruce por cero detectado
-        const globalIndex = this._sampleCounter + i;
-        if (this._lastCrossingIndex >= 0) {
-          const halfPeriodSamples = globalIndex - this._lastCrossingIndex;
-          if (halfPeriodSamples > 0) {
-            const freq = sampleRate / (halfPeriodSamples * 2);
-            // Filtrar frecuencias fuera de rango
-            if (freq >= MIN_FREQ && freq <= MAX_FREQ) {
-              detectedFreq = freq;
-            }
+      if (prev !== null && (sample >= 0) !== (prev >= 0)) {
+        // El cruce cae entre las dos muestras: sin situarlo, a 1 kHz el paso
+        // de una muestra ya son 70 cents
+        const time = this._sampleCounter + i - sample / (sample - prev);
+        if (sample >= 0) {
+          if (this._riseTime >= 0) {
+            periods++;
+            lastRise = time;
+          } else {
+            this._riseTime = time;
           }
         }
-        this._lastCrossingIndex = globalIndex;
+        if (!this._periodMeasured) {
+          if (this._firstCrossing < 0) {
+            this._firstCrossing = time;
+          } else {
+            const freq = sampleRate / (2 * (time - this._firstCrossing));
+            if (freq >= MIN_FREQ && freq <= MAX_FREQ) detectedFreq = freq;
+            this._periodMeasured = true;
+          }
+        }
       }
-      this._lastSign = sign;
+      prev = sample;
+    }
+    this._prevSample = prev;
+
+    if (periods > 0) {
+      const freq = sampleRate * periods / (lastRise - this._riseTime);
+      this._riseTime = lastRise;
+      // Filtrar frecuencias fuera de rango
+      if (freq >= MIN_FREQ * RANGE_TOLERANCE && freq <= MAX_FREQ / RANGE_TOLERANCE) {
+        detectedFreq = freq;
+      }
     }
 
     this._sampleCounter += inputChannel.length;
@@ -128,6 +150,14 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
     return true;
   }
 
+  /** Olvida los cruces: la próxima medida empieza de cero. */
+  _resetDetector() {
+    this._prevSample = null;      // muestra anterior
+    this._riseTime = -1;          // último cruce ascendente medido
+    this._firstCrossing = -1;     // primer cruce, para el medio ciclo inicial
+    this._periodMeasured = false; // ya hubo primera lectura
+  }
+
   _handleMessage(data) {
     switch (data.type) {
       case 'setRange':
@@ -135,6 +165,7 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
         break;
       case 'setDormant':
         this._dormant = !!data.dormant;
+        this._resetDetector();
         break;
       case 'stop':
         this._stopped = true;

@@ -84,19 +84,9 @@ const square = (freq, amp = 0.5) => n => (Math.sin(2 * Math.PI * freq * n / SAMP
 /** Error en cents entre el voltaje de salida y la frecuencia real, para un spread dado. */
 const centsError = (voltage, freq, spread = 1) => 1200 * ((voltage * 4) / spread - Math.log2(freq / 440));
 
-/**
- * El detector mide semiperiodos en muestras enteras, sin interpolar: la
- * lectura salta entre los dos semiperiodos vecinos y el error máximo es el
- * de una muestra. Se acepta ese paso más 1 cent de margen.
- */
-function quantizationCents(freq) {
-  const halfPeriod = SAMPLE_RATE / (2 * freq);
-  return 1200 * Math.log2(halfPeriod / (halfPeriod - 1)) + 1;
-}
-
 function assertPitch(voltage, freq, spread = 1) {
   const err = centsError(voltage, freq, spread);
-  const tol = quantizationCents(freq);
+  const tol = 2;
   assert.ok(Math.abs(err) < tol, `${freq} Hz (spread ${spread}): ${err.toFixed(1)} cents, tolerancia ±${tol.toFixed(1)}`);
 }
 
@@ -212,7 +202,7 @@ describe('pitch-to-voltage-converter worklet', () => {
   });
 
   describe('Detección de pitch → voltaje 1 V/oct', () => {
-    it('440 Hz → 0 V (±1 muestra de semiperiodo = ±32 cents)', () => {
+    it('440 Hz → 0 V', () => {
       const proc = createProcessor();
       const out = feed(proc, sine(440), 20);
       assertPitch(out[0], 440);
@@ -231,7 +221,7 @@ describe('pitch-to-voltage-converter worklet', () => {
       assert.ok(out.every(v => v === out[0]));
     });
 
-    it('sigue 1 V/oct en todo el rango 250..8000 Hz, dentro de la cuantización', () => {
+    it('sigue 1 V/oct en todo el rango 250..8000 Hz', () => {
       for (const f of [250, 300, 400, 500, 600, 750, 800, 1000, 1200, 1500, 2000, 3000, 4000, 6000, 8000]) {
         const proc = createProcessor();
         const out = feed(proc, sine(f), 30);
@@ -248,20 +238,54 @@ describe('pitch-to-voltage-converter worklet', () => {
       }
     });
 
-    it('QUIRK: sin interpolar cruces, un semiperiodo no entero sale desafinado', () => {
-      // 1100 Hz → 21,8 muestras: el detector lee 21 (+66 cents) o 22 (−14).
-      // Nunca lo justo. Se fija tal cual está; ver AUDITORIA-2026-09.md.
+    it('sigue afinado en cualquier nota: menos de 2 cents de error y sin temblar', () => {
+      for (const f of [261.63, 440, 554.37, 1100, 1318.5, 2489, 3951, 7040]) {
+        const proc = createProcessor();
+        feed(proc, sine(f), 20);
+        const lecturas = [];
+        for (let k = 0; k < 40; k++) {
+          let n = (20 + k) * BLOCK;
+          const input = new Float32Array(BLOCK).map(() => sine(f)(n++));
+          lecturas.push(centsError(processBlock(proc, input).out[0], f));
+        }
+        const peor = Math.max(...lecturas.map(Math.abs));
+        assert.ok(peor < 2, `${f} Hz: hasta ${peor.toFixed(1)} cents`);
+      }
+    });
+
+    it('una onda asimétrica (pulso estrecho, con DC) da su nota, no dos alternas', () => {
+      const pulso = (f, ancho) => n => ((n * f / SAMPLE_RATE) % 1 < ancho ? 0.8 : -0.2);
+      for (const f of [300, 500, 1000]) {
+        const proc = createProcessor();
+        const lecturas = new Set();
+        for (let k = 0; k < 30; k++) {
+          let n = k * BLOCK;
+          const { out } = processBlock(proc, new Float32Array(BLOCK).map(() => pulso(f, 0.2)(n++)));
+          if (k > 5) lecturas.add(Math.round(centsError(out[0], f)));
+        }
+        for (const c of lecturas) assert.ok(Math.abs(c) < 25, `${f} Hz: lee a ${c} cents`);
+      }
+    });
+
+    it('tras un silencio, la primera lectura ya es la de la nota nueva', () => {
       const proc = createProcessor();
-      const out = feed(proc, sine(1100), 30);
-      const err = Math.abs(centsError(out[0], 1100));
-      assert.ok(err > 5, `debería estar desafinado y da ${err.toFixed(1)} cents`);
-      assert.ok(err < quantizationCents(1100));
+      feed(proc, sine(500), 20);
+      feed(proc, () => 0, 7);
+      const nota = [];
+      let n = 37;
+      for (let k = 0; k < 6; k++) {
+        const { out } = processBlock(proc, new Float32Array(BLOCK).map(() => sine(700)(n++)));
+        nota.push(centsError(out[0], 700));
+      }
+      for (const c of nota) assert.ok(Math.abs(c) < 5 , `lecturas: ${nota.map((x) => x.toFixed(0))}`);
     });
 
     it('funciona igual con una cuadrada', () => {
       const proc = createProcessor();
       const out = feed(proc, square(1000), 20);
-      assertPitch(out[0], 1000);
+      // Esta cuadrada salta de una muestra a otra: su flanco no se puede situar
+      // mejor que una muestra en todo el bloque (1/128 ≈ 14 cents)
+      assert.ok(Math.abs(centsError(out[0], 1000)) < 15);
     });
 
     it('la amplitud no afecta (es un detector de cruces, no de nivel)', () => {
@@ -277,13 +301,12 @@ describe('pitch-to-voltage-converter worklet', () => {
       assert.equal(proc._detectedFreq, 0);
     });
 
-    it('QUIRK: por encima de 8 kHz se lee 8 kHz (semiperiodo de 3 muestras)', () => {
-      // A 12 kHz el semiperiodo son 2 muestras (rechazado, 12 kHz), pero el
-      // muestreo alterna con tramos de 3 (= 8000 Hz, justo el máximo) y esos
-      // se aceptan. No hay filtro antialias delante del detector.
+    it('por encima de 8 kHz no lee nada: se queda con lo que tenía', () => {
       const proc = createProcessor();
+      feed(proc, sine(1000), 20);
+      const antes = proc._heldVoltage;
       feed(proc, sine(12000), 40);
-      assert.equal(proc._detectedFreq, 8000);
+      assert.ok(Math.abs(proc._heldVoltage - antes) < 0.01, `leyó ${proc._detectedFreq} Hz`);
     });
 
     it('sigue un cambio de nota con fase continua: 440 → 880 → 1760', () => {

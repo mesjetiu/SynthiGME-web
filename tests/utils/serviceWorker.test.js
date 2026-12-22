@@ -133,4 +133,23 @@ describe('registro del service worker', () => {
     oyentes.controllerchange(); oyentes.controllerchange();
     assert.equal(recargas, 1);
   });
+
+  // Se decía «Ya tienes la última versión» con la nueva a medio bajar
+  it('buscar actualizaciones a mano espera a que la nueva termine de bajar', async () => {
+    const m = await import(`../../src/assets/js/utils/serviceWorker.js?${Math.random()}`);
+    sw.controller = { postMessage() {} };
+    m.registerServiceWorker(); await new Promise(r => setTimeout(r, 5));
+    for (const [estado, espera] of [['installed', { found: true, waiting: true }], ['redundant', { found: false, waiting: false, error: 'install-failed' }]]) {
+      let cambia; const nueva = { state: 'installing', postMessage() {}, addEventListener: (_, g) => { cambia = g; } };
+      registro.installing = nueva; registro.waiting = null;
+      let dicho = null; m.checkForUpdates().then(r => { dicho = r; });
+      await new Promise(r => setTimeout(r, 1200));
+      assert.equal(dicho, null, 'aún está bajando');
+      nueva.state = estado; registro.installing = null; if (estado === 'installed') registro.waiting = nueva;
+      cambia(); await new Promise(r => setTimeout(r, 5));
+      assert.deepEqual(dicho, espera);
+    }
+    registro.waiting = registro.installing = null;
+    assert.deepEqual(await m.checkForUpdates(), { found: false, waiting: false });
+  });
 });

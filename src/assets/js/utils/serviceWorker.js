@@ -130,6 +130,16 @@ export function registerServiceWorker() {
     });
 }
 
+/** Estado en que acaba un worker que se está instalando, o null si no hay ninguno. */
+function terminaDeBajar(worker) {
+  if (!worker) return Promise.resolve(null);
+  return new Promise(resolve => {
+    const mirar = () => { if (worker.state !== 'installing') resolve(worker.state); };
+    worker.addEventListener('statechange', mirar);
+    mirar();
+  });
+}
+
 /**
  * Busca actualizaciones manualmente.
  * @returns {Promise<{found: boolean, waiting: boolean, error?: string}>}
@@ -142,8 +152,10 @@ export async function checkForUpdates() {
   try {
     await swRegistration.update();
     
-    // Dar tiempo para que el SW pase a "installed" si hay actualización
-    await new Promise(r => setTimeout(r, 1000));
+    // Si hay versión nueva, a medio bajar: hasta que no termine no se sabe si hay algo que instalar
+    if (await terminaDeBajar(swRegistration.installing) === 'redundant') {
+      return { found: false, waiting: false, error: 'install-failed' };
+    }
     
     const hasWaiting = !!swRegistration.waiting;
     if (hasWaiting) {

@@ -125,6 +125,7 @@ function fakeEngine({ dspEnabled = true, hasCtx = true, ctxOptions = {}, worklet
       this.physicalChannelLabels = labels;
       this._skipDestinationConnect = skip;
     },
+    onWorkletsReady() {},
     async resumeDSP() { this.dspEnabled = true; },
     async suspendDSP() { this.dspEnabled = false; },
     start(opts) {
@@ -521,6 +522,13 @@ describe('Activación multicanal (audioSetup.js real)', () => {
       assert.equal(app.engine.audioCtx.resumed, 1);
     });
 
+    it('reanuda también un contexto «interrupted» (Safari, tras una llamada o al quitar los auriculares)', async () => {
+      const app = fakeApp();
+      app.engine.audioCtx.state = 'interrupted';
+      await ensureAudio(app);
+      assert.equal(app.engine.audioCtx.state, 'running');
+    });
+
     it('llamadas concurrentes comparten el mismo arranque (una sola vez)', async () => {
       const app = fakeApp({ engine: { hasCtx: false } });
       const p1 = ensureAudio(app);
@@ -662,17 +670,13 @@ describe('Activación multicanal (audioSetup.js real)', () => {
       assert.deepEqual(app.dspEvents, []);
     });
 
-    it('QUIRK: en ese caso ensureAudio ya había restaurado el multicanal, y al revertir el modal nadie lo desactiva', async () => {
-      // ensureAudio restaura el multicanal guardado en el modal ANTES de mirar si
-      // el worklet está listo; el callback, al ver audioReady=false, pone el
-      // modal en estéreo con notify=false, así que el engine se queda en 12
-      // canales con el stream nativo abierto y el modal diciendo "estéreo".
+    it('en ese caso el multicanal no se queda encendido por detrás: ni stream abierto ni 12 canales', async () => {
       const app = wiredApp({ dspEnabled: false, hasCtx: false, workletReady: false });
       await requestMode(app, 'multichannel');
       assert.equal(app.audioSettingsModal.outputMode, 'stereo');
-      assert.equal(app._multichannelActive, true);
-      assert.equal(app.engine.physicalChannels, 12);
-      assert.equal(window.multichannelAPI.isOpen, true);
+      assert.equal(app._multichannelActive, false);
+      assert.equal(app.engine.physicalChannels, 2);
+      assert.equal(window.multichannelAPI.isOpen, false);
     });
 
     it('en navegador (sin puente nativo) la petición vuelve a estéreo', async () => {

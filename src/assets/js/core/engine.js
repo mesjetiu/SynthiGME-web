@@ -2,7 +2,7 @@
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { showToast } from '../ui/toast.js';
-import { attachProcessorErrorHandler } from '../utils/audio.js';
+import { attachProcessorErrorHandler, estaParado } from '../utils/audio.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
 import {
   applySoftClip,
@@ -1514,6 +1514,7 @@ export class AudioEngine {
     if (!this.audioCtx) return { success: false, channels: 2 };
     
     const oldChannels = this.physicalChannels;
+    const cambiaDestino = !!this._skipDestinationConnect !== skipDestinationConnect;
     this.physicalChannels = channelCount;
     this.physicalChannelLabels = labels || this._generateChannelLabels(channelCount);
     
@@ -1535,7 +1536,7 @@ export class AudioEngine {
     }
     
     // Reconstruir arquitectura si el engine está corriendo
-    if (this.isRunning && channelCount !== oldChannels) {
+    if (this.isRunning && (channelCount !== oldChannels || cambiaDestino)) {
       log.info(`Forcing physical channels: ${oldChannels} → ${channelCount}${skipDestinationConnect ? ' (skip destination)' : ''}`);
       this._rebuildOutputArchitecture(channelCount);
       
@@ -2440,7 +2441,7 @@ export class AudioEngine {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEYS.DSP_ENABLED, 'true');
     }
-    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+    if (estaParado(this.audioCtx)) {
       try {
         await this.audioCtx.resume();
         log.info('DSP resumed (AudioContext running)');

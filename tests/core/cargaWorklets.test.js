@@ -71,3 +71,16 @@ describe('carga de los worklets', () => {
     assert.equal(await engine.ensureWorkletReady(), true);
   });
 });
+
+describe('forcePhysicalChannels', () => {
+  it('reconstruye la salida aunque sólo cambie si va o no a los altavoces', () => {
+    const engine = new AudioEngine();
+    engine.start({ audioContext: createMockAudioContext({ maxChannelCount: 12 }) });
+    const antes = engine.merger;
+    engine.forcePhysicalChannels(12, null, true);
+    assert.notStrictEqual(engine.merger, antes);
+    assert.equal(engine.merger._calls.connect, 0, 'el multicanal nativo no va además a los altavoces');
+    engine.forcePhysicalChannels(12, null, false);
+    assert.equal(engine.merger._calls.connect, 1);
+  });
+});

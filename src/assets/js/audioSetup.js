@@ -9,7 +9,7 @@
  */
 
 import { createLogger } from './utils/logger.js';
-import { attachProcessorErrorHandler } from './utils/audio.js';
+import { attachProcessorErrorHandler, estaParado } from './utils/audio.js';
 import { STORAGE_KEYS, isMobileDevice } from './utils/constants.js';
 
 const log = createLogger('App');
@@ -55,7 +55,7 @@ export async function ensureAudio(app) {
 
       // Reanudar AudioContext si está suspendido (política autoplay de Chrome)
       // Requiere gesto del usuario para tener efecto
-      if (app.engine.audioCtx?.state === 'suspended') {
+      if (estaParado(app.engine.audioCtx)) {
         try {
           await app.engine.audioCtx.resume();
         } catch (e) { /* ignore — resume sin gesto no tiene efecto */ }
@@ -68,11 +68,12 @@ export async function ensureAudio(app) {
         window.powerAPI?.preventSleep();
       }
 
+      // Sin worklets no hay con qué crear los módulos: se arrancarán cuando se recuperen.
+      // Ni el multicanal: quien llama lo daría por fallido y se quedaría a medias, encendido
+      if (!app.engine.workletReady) return false;
+
       // Activar multicanal si estaba guardado (necesita AudioContext listo)
       await restoreMultichannelIfSaved(app);
-
-      // Sin worklets no hay con qué crear los módulos: se arrancarán cuando se recuperen
-      if (!app.engine.workletReady) return false;
 
       // Iniciar osciloscopio cuando haya audio
       app._ensurePanel2ScopeStarted();

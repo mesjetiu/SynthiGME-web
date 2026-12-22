@@ -18,6 +18,7 @@ import { RecordingSettingsModal } from './ui/recordingSettingsModal.js';
 import { RecordingOverlay } from './ui/recordingOverlay.js';
 import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
+import { estaParado } from './utils/audio.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { STORAGE_KEYS } from './utils/constants.js';
 import { latenciaElegida } from './audioSetup.js';
@@ -72,7 +73,7 @@ export function setupUI(app) {
       if (!app.engine.dspEnabled) return;
       app.ensureAudio();
       // Resumir AudioContext (estamos en un gesto del usuario)
-      if (app.engine.audioCtx && app.engine.audioCtx.state === 'suspended') {
+      if (estaParado(app.engine.audioCtx)) {
         app.engine.audioCtx.resume();
       }
       app.engine.toggleMute();
@@ -382,7 +383,7 @@ export function setupAudioSettingsModal(app) {
       undoRedoManager.commitInteraction();
       // Resumir AudioContext si está suspendido (requiere gesto del usuario)
       // NO reanudar si DSP está deshabilitado (modo controlador OSC)
-      if (app.engine.dspEnabled && app.engine.audioCtx && app.engine.audioCtx.state === 'suspended') {
+      if (app.engine.dspEnabled && estaParado(app.engine.audioCtx)) {
         app.engine.audioCtx.resume();
       }
     });
@@ -589,9 +590,14 @@ export function setupSettingsModal(app) {
     // pared, en un diálogo o en un mando. Sin esto solo contaba mover un mando.
     const despertarAudio = () => {
       const ctx = app.engine.audioCtx;
-      if (!ctx || !app.engine.dspEnabled) return;
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (!app.engine.dspEnabled) return;
+      if (estaParado(ctx)) ctx.resume().catch(() => {});
     };
+    // Al volver a la página, si el sistema lo paró mientras no se veía (una llamada, el
+    // ahorro de batería), se intenta sin esperar a otro toque
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') despertarAudio();
+    });
     for (const gesto of ['pointerup', 'touchend', 'keydown']) {
       document.addEventListener(gesto, despertarAudio, { capture: true, passive: true });
     }

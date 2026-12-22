@@ -77,3 +77,14 @@ export function attachProcessorErrorHandler(node, processorName) {
   
   return node;
 }
+
+/**
+ * ¿Está el contexto parado pero se puede reanudar? Safari usa además «interrupted»
+ * (una llamada, los auriculares, otra app con el sonido): mirando sólo «suspended»,
+ * el Synthi se quedaba mudo hasta recargar.
+ * @param {AudioContext|null|undefined} ctx
+ * @returns {boolean}
+ */
+export function estaParado(ctx) {
+  return ctx?.state === 'suspended' || ctx?.state === 'interrupted';
+}

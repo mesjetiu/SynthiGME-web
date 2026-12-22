@@ -384,6 +384,12 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
   panelAudio.nodes[oscIndex] = entry;
   panelAudio.sources = panelAudio.sources || [];
   panelAudio.sources[oscIndex] = entry;
+
+  // Mover un mando crea el oscilador aunque no tenga ningún pin. Si el gestor ya
+  // lo daba por dormido, nace dormido: si no, se quedaría gastando procesador.
+  if (panelIndex === 3 && app.dormancyManager?.isDormant?.(`osc-${oscIndex}`)) {
+    entry.setDormant(true);
+  }
   return entry;
 }
 

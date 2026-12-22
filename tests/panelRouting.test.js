@@ -272,6 +272,18 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
     assert.equal(panelAudio.nodes[0], entry);
   });
 
+  it('si el gestor ya lo daba por dormido, nace dormido y despierta con su pin', () => {
+    const app = buildRealApp();
+    app.dormancyManager = { isDormant: id => id === 'osc-4' };
+    panelAudio.state[4] = { freq: 100, oscLevel: 0.8, sawLevel: 0, triLevel: 0, pulseLevel: 0 };
+    const entry = ensurePanelNodes(3, 4, app);
+    assert.equal(entry._isDormant, true);
+    assert.deepEqual(entry.multiOsc.port._messages.at(-1), { type: 'setDormant', dormant: true });
+    entry.setDormant(false);
+    assert.deepEqual(levelsOf(entry.multiOsc), [0.8, 0, 0, 0]);
+    assert.equal(ensurePanelNodes(3, 5, app)._isDormant, false);
+  });
+
   it('dormant avisa al worklet (early exit) y lleva los cuatro niveles a 0 con rampa de 10 ms', () => {
     const app = buildRealApp();
     panelAudio.state[2] = { freq: 100, oscLevel: 0.8, sawLevel: 0.6, triLevel: 0.4, pulseLevel: 0.2 };

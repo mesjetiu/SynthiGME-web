@@ -377,5 +377,12 @@ describe('SequencerModule', () => {
       assert.doesNotThrow(() => idle.setDormant(true));
       assert.equal(idle.isDormant, true);
     });
+
+    it('dormido antes de start(), el worklet nace dormido', () => {
+      const idle = new SequencerModule({ audioCtx: ctx }, 'sequencer');
+      idle.setDormant(true);
+      idle.start();
+      assert.deepEqual(messagesOfType(idle, 'setDormant'), [{ type: 'setDormant', value: true }]);
+    });
   });
 });

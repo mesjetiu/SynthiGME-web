@@ -227,6 +227,10 @@ export class SequencerModule extends Module {
         sendWorkletMessage(this.workletNode, { type: 'setPapel', papel: this._papel, marcha: this._marcha });
       }
 
+      // Arranca con el audio, a menudo sin ningún pin: si ya constaba dormido
+      // antes de tener worklet, hay que decírselo ahora
+      if (this._isDormant) this._sendToWorklet('setDormant', true);
+
       log.info(`${this.id}] Audio nodes initialized (${TOTAL_INPUT_CHANNELS} inputs, ${TOTAL_OUTPUT_CHANNELS} outputs)`);
 
     } catch (error) {

@@ -9,8 +9,9 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
 import { flashGlow } from '../ui/glowManager.js';
-import { uiToOSCValue, oscToUIValue } from './oscAddressMap.js';
+import { uiToOSCValue, oscToUIValue, MODULE_PARAMETERS } from './oscAddressMap.js';
 
 /**
  * Mapeo de índices de knob a claves OSC
@@ -134,9 +135,9 @@ class OscillatorOSCSync {
       // Parámetros de knobs
       Object.keys(OSC_KEY_TO_KNOB_INDEX).forEach(param => {
         const address = `osc/${oscNum}/${param}`;
-        const unsub = oscBridge.on(address, (value, addr, from) => {
+        const unsub = escucharMando(this, address, (value) => {
           this._handleIncomingKnob(oscNum - 1, param, value);
-        });
+        }, MODULE_PARAMETERS.osc.parameters[param]);
         this._unsubscribers.set(`osc-${oscNum}-${param}`, unsub);
       });
 
@@ -183,10 +184,7 @@ class OscillatorOSCSync {
         this._applyToAudio(oscIndex, knobIndex, uiValue, oscUI);
       }
     } finally {
-      // Restaurar después de un pequeño delay para evitar rebotes
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 
@@ -207,6 +205,7 @@ class OscillatorOSCSync {
     try {
       const oscId = `panel3-osc-${oscIndex + 1}`;
       const oscUI = this._app._oscillatorUIs?.[oscId];
+      this._lastSentValues.set(`osc/${oscIndex + 1}/range`, normalizedRange);
       
       if (oscUI) {
         // Actualizar estado interno
@@ -225,9 +224,7 @@ class OscillatorOSCSync {
         }
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

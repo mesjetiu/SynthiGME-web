@@ -31,7 +31,7 @@ describe('FrequencyMeterOSCSync', () => {
     const { sync, got } = makeSync();
     sync._handleIncoming('range', 2.2);
     assert.deepEqual(got, { range: 2 });
-    assert.equal(sync.shouldIgnoreOSC(), true, 'ignora el eco de su propio cambio');
+    assert.equal(sync.shouldIgnoreOSC(), false, 'atiende ya al siguiente mensaje');
   });
 
   it('descarta lo que no es número', () => {

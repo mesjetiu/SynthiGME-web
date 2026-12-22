@@ -178,7 +178,9 @@ class OSCBridge {
    */
   send(address, value, options = {}) {
     if (!this.connected || !this.config.sendEnabled) {
-      console.log('[OSCBridge] send blocked - connected:', this.connected, 'sendEnabled:', this.config.sendEnabled);
+      if (this.config.verbose) {
+        console.log('[OSCBridge] send blocked - connected:', this.connected, 'sendEnabled:', this.config.sendEnabled);
+      }
       return false;
     }
 

@@ -14,6 +14,7 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
 
 const INSTANCE_COUNT = 3;
 
@@ -69,7 +70,7 @@ class SlewLimiterOSCSync {
     this._unsubscribers.clear();
     for (let i = 1; i <= INSTANCE_COUNT; i++) {
       for (const [param, addr] of Object.entries(MODULE_PARAMETERS)) {
-        const unsub = oscBridge.on(`slew/${i}/${addr}`, (value) => {
+        const unsub = escucharMando(this, `slew/${i}/${addr}`, (value) => {
           this._handleIncoming(i, param, value);
         });
         this._unsubscribers.set(`${i}-${param}`, unsub);
@@ -97,9 +98,7 @@ class SlewLimiterOSCSync {
         this._app._slewLimiterModules?.[index - 1]?.setRate?.(value);
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

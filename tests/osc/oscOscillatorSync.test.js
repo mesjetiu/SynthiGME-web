@@ -90,7 +90,6 @@ function createFakeApp() {
   return app;
 }
 
-const wait = ms => new Promise(r => setTimeout(r, ms));
 
 let sync;
 let app;
@@ -265,15 +264,10 @@ describe('OscillatorOSCSync', () => {
     });
 
     it('cada knob va a su handler de audio', async () => {
-      // Entre mensaje y mensaje hay que dejar pasar el anti-loop (10 ms)
       receive('osc/2/pulseshape', 5);      // bipolar: 5 → 1
-      await wait(15);
       receive('osc/2/sinelevel', 10);
-      await wait(15);
       receive('osc/2/sinesymmetry', -5);   // bipolar: −5 → 0
-      await wait(15);
       receive('osc/2/trianglelevel', 2.5);
-      await wait(15);
       receive('osc/2/sawtoothlevel', 7.5);
       assert.deepEqual(app.audio, [
         ['pulseWidth', 3, 1, 1],
@@ -287,7 +281,6 @@ describe('OscillatorOSCSync', () => {
     it('frequency no se convierte y lleva el estado hi/lo del oscilador', async () => {
       receive('osc/3/frequency', 4.2);
       assert.deepEqual(app.audio, [['freq', 3, 2, 4.2, false]]);
-      await wait(15);
       app._oscillatorUIs['panel3-osc-4'].rangeState = 'lo';
       receive('osc/4/frequency', 1);
       assert.deepEqual(app.audio[1], ['freq', 3, 3, 1, true]);
@@ -311,15 +304,19 @@ describe('OscillatorOSCSync', () => {
       assert.doesNotThrow(() => s._handleIncomingKnob(0, 'sinelevel', 5));
     });
 
-    it('anti-loop: mientras procesa un mensaje ignora los siguientes durante ~10 ms', async () => {
+    it('no se pierde nada de una ráfaga: dos mensajes seguidos se aplican los dos', () => {
       receive('osc/1/pulselevel', 5);
-      assert.equal(sync.shouldIgnoreOSC(), true);
       receive('osc/1/pulselevel', 8);
-      assert.equal(app.audio.length, 1, 'el segundo mensaje se ignora');
-      await wait(20);
+      receive('osc/2/sinelevel', 3);
+      assert.equal(app.audio.length, 3);
+    });
+
+    it('anti-loop: lo que dispara el propio mensaje no sale de vuelta', () => {
+      let dentro;
+      app._oscillatorUIs['panel3-osc-1'].knobs[0].setValue = () => { dentro = sync.shouldIgnoreOSC(); };
+      receive('osc/1/pulselevel', 5);
+      assert.equal(dentro, true);
       assert.equal(sync.shouldIgnoreOSC(), false);
-      receive('osc/1/pulselevel', 8);
-      assert.equal(app.audio.length, 2);
     });
 
     it('anti-loop: el flag se libera aunque el knob lance', async () => {
@@ -332,7 +329,6 @@ describe('OscillatorOSCSync', () => {
       } finally {
         console.error = origError;
       }
-      await wait(20);
       assert.equal(sync.shouldIgnoreOSC(), false);
     });
 
@@ -349,13 +345,10 @@ describe('OscillatorOSCSync', () => {
       const ui = app._oscillatorUIs['panel3-osc-1'];
       receive('osc/1/range', 'lo');
       assert.equal(ui.rangeState, 'lo');
-      await wait(20);
       receive('osc/1/range', 'LO');
       assert.equal(ui.rangeState, 'lo');
-      await wait(20);
       receive('osc/1/range', 'hi');
       assert.equal(ui.rangeState, 'hi');
-      await wait(20);
       receive('osc/1/range', 'cualquiera');
       assert.equal(ui.rangeState, 'hi');
     });
@@ -384,13 +377,14 @@ describe('OscillatorOSCSync', () => {
       assert.deepEqual(app.audio, []);
     });
 
-    it('también respeta el anti-loop', async () => {
+    it('dos cambios seguidos: queda el último, y el valor de antes se puede volver a enviar', () => {
+      sync.sendRangeChange(0, 'hi');
+      receive('osc/1/range', 'hi');
       receive('osc/1/range', 'lo');
-      receive('osc/1/range', 'hi');
       assert.equal(app._oscillatorUIs['panel3-osc-1'].rangeState, 'lo');
-      await wait(20);
-      receive('osc/1/range', 'hi');
-      assert.equal(app._oscillatorUIs['panel3-osc-1'].rangeState, 'hi');
+      sent = [];
+      sync.sendRangeChange(0, 'hi');
+      assert.equal(sent.length, 1);
     });
   });
 

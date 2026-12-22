@@ -9,6 +9,7 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
 
 /**
  * Clase que gestiona la sincronización OSC de amplificadores de entrada
@@ -70,7 +71,7 @@ class InputAmplifierOSCSync {
 
     for (let ch = 1; ch <= 8; ch++) {
       const address = `in/${ch}/level`;
-      const unsub = oscBridge.on(address, (value) => {
+      const unsub = escucharMando(this, address, (value) => {
         this._handleIncomingLevel(ch - 1, value);
       });
       this._unsubscribers.set(`in-${ch}-level`, unsub);
@@ -104,9 +105,7 @@ class InputAmplifierOSCSync {
         inputAmpUI.knobs[channel].setValue(value);
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

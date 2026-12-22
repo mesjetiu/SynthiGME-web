@@ -37,7 +37,7 @@ describe('TreatmentOSCSync', () => {
     sync._handleIncoming('send', 4, 6.5);
     assert.equal(s4.value, 6.5);
     assert.equal(r4.value, null);
-    assert.equal(sync.shouldIgnoreOSC(), true, 'ignora el eco de su propio cambio');
+    assert.equal(sync.shouldIgnoreOSC(), false, 'atiende ya al siguiente mensaje');
   });
 
   it('y el de un retorno', () => {

@@ -14,6 +14,7 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
 
 /**
  * Mapeo de índices de knob a claves OSC para noise generators
@@ -105,7 +106,7 @@ class NoiseGeneratorOSCSync {
     for (let n = 1; n <= 2; n++) {
       for (const param of params) {
         const address = `noise/${n}/${param}`;
-        const unsub = oscBridge.on(address, (value) => {
+        const unsub = escucharMando(this, address, (value) => {
           this._handleIncoming(n - 1, param, value);
         });
         this._unsubscribers.set(`noise-${n}-${param}`, unsub);
@@ -156,9 +157,7 @@ class NoiseGeneratorOSCSync {
         }
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

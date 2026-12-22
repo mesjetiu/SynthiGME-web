@@ -20,6 +20,8 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
+import { envelopeShaperConfig } from '../configs/index.js';
 
 /**
  * Número de instancias de envelope shaper
@@ -156,9 +158,9 @@ class EnvelopeShaperOSCSync {
       // Listeners para parámetros de knob
       for (const [param, paramDef] of Object.entries(MODULE_PARAMETERS)) {
         const address = `env/${i}/${paramDef.address}`;
-        const unsub = oscBridge.on(address, (value) => {
+        const unsub = escucharMando(this, address, (value) => {
           this._handleIncoming(i, param, value);
-        });
+        }, envelopeShaperConfig.knobs[param]);
         this._unsubscribers.set(`${i}-${param}`, unsub);
       }
 
@@ -203,9 +205,7 @@ class EnvelopeShaperOSCSync {
         esUI.knobs[param].setValue(oscValue);
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 
@@ -238,9 +238,7 @@ class EnvelopeShaperOSCSync {
         esUI.setLedState(active);
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

@@ -16,6 +16,7 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
 
 /**
  * Parámetros de knob con dirección OSC y método de audio.
@@ -156,17 +157,17 @@ class SequencerOSCSync {
 
     // Listeners para knobs
     for (const [param, paramDef] of Object.entries(KNOB_PARAMETERS)) {
-      const unsub = oscBridge.on(paramDef.address, (value) => {
+      const unsub = escucharMando(this, paramDef.address, (value) => {
         this._handleIncomingKnob(param, value);
-      });
+      }, param.startsWith('key') ? { min: -5, max: 5 } : undefined);
       this._unsubscribers.set(`knob-${param}`, unsub);
     }
 
     // Listeners para switches
     for (const [switchName, paramDef] of Object.entries(SWITCH_PARAMETERS)) {
-      const unsub = oscBridge.on(paramDef.address, (value) => {
+      const unsub = escucharMando(this, paramDef.address, (value) => {
         this._handleIncomingSwitch(switchName, value);
-      });
+      }, { min: 0, max: 1 });
       this._unsubscribers.set(`sw-${switchName}`, unsub);
     }
 
@@ -213,9 +214,7 @@ class SequencerOSCSync {
         }
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 
@@ -235,10 +234,9 @@ class SequencerOSCSync {
       if (audioModule) {
         audioModule.setSwitch(switchName, active);
       }
+      this._app._sequencerSwitchUIs?.[switchName]?.setState(active);
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 
@@ -258,9 +256,7 @@ class SequencerOSCSync {
         audioModule.pressButton(buttonName);
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

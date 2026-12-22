@@ -57,7 +57,7 @@ describe('InputAmplifierOSCSync — Contratos', () => {
       );
       sync._handleIncomingLevel(1, 6.5);
       assert.deepEqual(got, { knob: 6.5, module: [1, 6.5] });
-      assert.equal(sync.shouldIgnoreOSC(), true);
+      assert.equal(sync.shouldIgnoreOSC(), false);
     });
 
     it('ignora lo que no es un número', () => {

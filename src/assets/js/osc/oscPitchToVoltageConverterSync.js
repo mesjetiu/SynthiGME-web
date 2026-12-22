@@ -12,6 +12,8 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
+import { pitchToVoltageConverterConfig } from '../configs/index.js';
 
 /**
  * Mapeo de claves de parámetro a direcciones OSC
@@ -89,9 +91,9 @@ class PitchToVoltageConverterOSCSync {
     this._unsubscribers.clear();
 
     for (const [param, address] of Object.entries(PARAM_TO_ADDRESS)) {
-      const unsub = oscBridge.on(address, (value) => {
+      const unsub = escucharMando(this, address, (value) => {
         this._handleIncoming(param, value);
-      });
+      }, pitchToVoltageConverterConfig.knobs[param]);
       this._unsubscribers.set(param, unsub);
     }
   }
@@ -110,10 +112,7 @@ class PitchToVoltageConverterOSCSync {
 
     try {
       // Obtener módulo de audio
-      const audioModule = this._app._panel4LayoutData?.pvcAudio;
-
-      // Obtener UI
-      const pvcUI = this._app._pvcUI;
+      const audioModule = this._app._pvcModule;
 
       // Aplicar al módulo de audio
       const audioMethod = PARAM_TO_AUDIO_METHOD[param];
@@ -122,13 +121,10 @@ class PitchToVoltageConverterOSCSync {
       }
 
       // Actualizar knob en la UI
-      if (pvcUI?.knobs?.[param]) {
-        pvcUI.knobs[param].setValue(oscValue);
-      }
+      const { min, max } = pitchToVoltageConverterConfig.knobs[param];
+      this._app._pvcKnobs?.[param]?.setValue((oscValue - min) / (max - min));
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

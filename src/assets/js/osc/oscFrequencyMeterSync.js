@@ -11,6 +11,8 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
+import { MODULE_PARAMETERS } from './oscAddressMap.js';
 
 /** Mando → dirección OSC */
 export const PARAM_TO_ADDRESS = {
@@ -50,9 +52,9 @@ class FrequencyMeterOSCSync {
     this._unsubscribers.forEach(unsub => unsub());
     this._unsubscribers.clear();
     for (const [param, address] of Object.entries(PARAM_TO_ADDRESS)) {
-      this._unsubscribers.set(param, oscBridge.on(address, (value) => {
+      this._unsubscribers.set(param, escucharMando(this, address, (value) => {
         this._handleIncoming(param, value);
-      }));
+      }, MODULE_PARAMETERS.freqMeter.parameters[param]));
     }
   }
 
@@ -66,7 +68,7 @@ class FrequencyMeterOSCSync {
       this._lastSentValues.set(address, step);
       this._app._frequencyMeterUI?.knobs?.[param]?.setValue(step);
     } finally {
-      setTimeout(() => { this._ignoreOSCUpdates = false; }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

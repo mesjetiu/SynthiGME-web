@@ -23,6 +23,7 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
 
 /**
  * Mapeo de claves de parámetro a sufijos de dirección OSC
@@ -136,10 +137,10 @@ class KeyboardOSCSync {
     this._unsubscribers.clear();
 
     for (const [key, address] of Object.entries(PARAM_TO_ADDRESS)) {
-      const unsub = oscBridge.on(address, (value) => {
+      const unsub = escucharMando(this, address, (value) => {
         const [side, param] = key.split('/');
         this._handleIncoming(side, param, value);
-      });
+      }, this._getKnobConfig(key.split('/')[1]) ?? undefined);
       this._unsubscribers.set(key, unsub);
     }
 
@@ -181,18 +182,19 @@ class KeyboardOSCSync {
 
       // Actualizar knob en la UI (los knobs del panel 4 del teclado)
       const knobs = this._app._keyboardKnobs?.[side];
-      if (knobs?.[param]?.knobInstance) {
+      if (param === 'retrigger') {
+        // Es una llave de dos posiciones, no una perilla
+        knobs?.retrigger?.setState(oscValue === 1 ? 'a' : 'b');
+      } else if (knobs?.[param]) {
         const knobConfig = this._getKnobConfig(param);
         if (knobConfig) {
           // Normalizar al rango 0-1 del knob
           const normalized = (oscValue - knobConfig.min) / (knobConfig.max - knobConfig.min);
-          knobs[param].knobInstance.setValue(normalized);
+          knobs[param].setValue(normalized);
         }
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 
@@ -215,10 +217,14 @@ class KeyboardOSCSync {
     }
 
     if (type === 'noteOn') {
-      const [note, velocity] = Array.isArray(value) ? value : [value, 100];
-      kbModule.noteOn(note, velocity);
+      const [note, velocity = 100] = Array.isArray(value) ? value : [value];
+      if (!Number.isFinite(note) || !Number.isFinite(velocity)) return;
+      // Como en MIDI: velocidad 0 es soltar la tecla
+      if (velocity > 0) kbModule.noteOn(note, velocity);
+      else kbModule.noteOff(note);
     } else {
       const note = Array.isArray(value) ? value[0] : value;
+      if (!Number.isFinite(note)) return;
       kbModule.noteOff(note);
     }
   }

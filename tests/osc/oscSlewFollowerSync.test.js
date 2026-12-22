@@ -42,7 +42,7 @@ describe('SlewLimiterOSCSync', () => {
     sync._handleIncoming(3, 'rate', 6.5);
     assert.equal(k3.value, 6.5);
     assert.equal(k1.value, null);
-    assert.equal(sync.shouldIgnoreOSC(), true, 'ignora el eco de su propio cambio');
+    assert.equal(sync.shouldIgnoreOSC(), false, 'atiende ya al siguiente mensaje');
   });
 
   it('sin mando construido, va directo al módulo de audio', () => {

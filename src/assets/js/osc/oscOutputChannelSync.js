@@ -15,6 +15,8 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
+import { MODULE_PARAMETERS } from './oscAddressMap.js';
 import {
   vcaCalculateGain,
   vcaCalculateGainLinear,
@@ -148,9 +150,9 @@ class OutputChannelOSCSync {
     for (let ch = 1; ch <= 8; ch++) {
       for (const param of params) {
         const address = `out/${ch}/${param}`;
-        const unsub = oscBridge.on(address, (value) => {
+        const unsub = escucharMando(this, address, (value) => {
           this._handleIncoming(ch - 1, param, value);
-        });
+        }, MODULE_PARAMETERS.out.parameters[param]);
         this._unsubscribers.set(`out-${ch}-${param}`, unsub);
       }
     }
@@ -181,7 +183,7 @@ class OutputChannelOSCSync {
             outputChannel.slider.value = String(oscValue);
           }
           if (outputChannel.valueDisplay) {
-            outputChannel.valueDisplay.textContent = oscValue.toFixed(2);
+            outputChannel.valueDisplay.textContent = Number(oscValue).toFixed(2);
           }
           // Aplicar al motor de audio (necesita ganancia, no dial)
           this._applyLevel(outputChannel, oscValue);
@@ -222,9 +224,7 @@ class OutputChannelOSCSync {
           break;
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

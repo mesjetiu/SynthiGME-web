@@ -16,6 +16,8 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
+import { randomVoltageConfig } from '../configs/index.js';
 
 /**
  * Mapeo de claves de parámetro a direcciones OSC
@@ -101,9 +103,9 @@ class RandomCVOSCSync {
     this._unsubscribers.clear();
 
     for (const [param, address] of Object.entries(PARAM_TO_ADDRESS)) {
-      const unsub = oscBridge.on(address, (value) => {
+      const unsub = escucharMando(this, address, (value) => {
         this._handleIncoming(param, value);
-      });
+      }, randomVoltageConfig.knobs[param]);
       this._unsubscribers.set(param, unsub);
     }
   }
@@ -138,9 +140,7 @@ class RandomCVOSCSync {
         randomCVUI.knobs[param].setValue(oscValue);
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

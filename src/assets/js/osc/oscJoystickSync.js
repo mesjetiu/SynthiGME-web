@@ -17,6 +17,7 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
 import { flashGlow } from '../ui/glowManager.js';
 
 /**
@@ -130,9 +131,9 @@ class JoystickOSCSync {
     for (let n = 1; n <= 2; n++) {
       for (const param of params) {
         const address = `joy/${n}/${param}`;
-        const unsub = oscBridge.on(address, (value) => {
+        const unsub = escucharMando(this, address, (value) => {
           this._handleIncoming(n - 1, param, value);
-        });
+        }, param.startsWith('position') ? { min: -1, max: 1 } : undefined);
         this._unsubscribers.set(`joy-${n}-${param}`, unsub);
       }
     }
@@ -193,8 +194,8 @@ class JoystickOSCSync {
           module.setRangeY(oscValue);
           
           // Actualizar knob UI
-          if (knobs?.rangeY) {
-            knobs.rangeY.knob.setValue(oscValue / max);
+          if (knobs?.rangeY?.knobInstance) {
+            knobs.rangeY.knobInstance.setValue(oscValue / max);
           }
           break;
         }
@@ -205,16 +206,14 @@ class JoystickOSCSync {
           module.setRangeX(oscValue);
           
           // Actualizar knob UI
-          if (knobs?.rangeX) {
-            knobs.rangeX.knob.setValue(oscValue / max);
+          if (knobs?.rangeX?.knobInstance) {
+            knobs.rangeX.knobInstance.setValue(oscValue / max);
           }
           break;
         }
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

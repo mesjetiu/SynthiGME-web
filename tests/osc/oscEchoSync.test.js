@@ -41,6 +41,6 @@ describe('EchoOSCSync', () => {
     sync._handleIncoming('feedback', 7.5);
     assert.deepEqual(calls, [['setFeedback', 7.5]]);
     assert.equal(knobValues.feedback, 7.5);
-    assert.equal(sync.shouldIgnoreOSC(), true, 'ignora el eco de su propio cambio');
+    assert.equal(sync.shouldIgnoreOSC(), false, 'atiende ya al siguiente mensaje');
   });
 });

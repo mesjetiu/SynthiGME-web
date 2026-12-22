@@ -10,6 +10,7 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
 
 const INSTANCE_COUNT = 4;
 
@@ -56,7 +57,7 @@ class TreatmentOSCSync {
     this._unsubscribers.clear();
     for (const kind of Object.keys(KINDS)) {
       for (let i = 1; i <= INSTANCE_COUNT; i++) {
-        const unsub = oscBridge.on(`${KINDS[kind].prefix}/${i}/level`, (value) => {
+        const unsub = escucharMando(this, `${KINDS[kind].prefix}/${i}/level`, (value) => {
           this._handleIncoming(kind, i, value);
         });
         this._unsubscribers.set(`${kind}-${i}`, unsub);
@@ -78,9 +79,7 @@ class TreatmentOSCSync {
         this._app[k.modules]?.[index - 1]?.setLevel?.(value);
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

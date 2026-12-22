@@ -12,6 +12,7 @@
  */
 
 import { oscBridge } from './oscBridge.js';
+import { escucharMando } from './oscEntrada.js';
 
 /**
  * Número de instancias de ring modulator
@@ -95,7 +96,7 @@ class RingModOSCSync {
     for (let i = 1; i <= INSTANCE_COUNT; i++) {
       for (const [param, paramDef] of Object.entries(MODULE_PARAMETERS)) {
         const address = `ringmod/${i}/${paramDef.address}`;
-        const unsub = oscBridge.on(address, (value) => {
+        const unsub = escucharMando(this, address, (value) => {
           this._handleIncoming(i, param, value);
         });
         this._unsubscribers.set(`${i}-${param}`, unsub);
@@ -135,9 +136,7 @@ class RingModOSCSync {
         ringModUI.knobs[param].setValue(oscValue);
       }
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

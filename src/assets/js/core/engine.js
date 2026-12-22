@@ -485,8 +485,10 @@ export class AudioEngine {
               // ─────────────────────────────────────────────────────────────
               const currentLevel = engine.outputLevels[busIndex];
               if (typeof currentLevel === 'number') {
-                // Resincronizar GainNode (modo simple)
-                if (currentLevel !== bus.levelNode.gain.value) {
+                // Resincronizar GainNode (modo simple). Con vcaWorklet el
+                // levelNode se queda en 1: el nivel lo pone el worklet, y
+                // aquí se aplicaría por segunda vez.
+                if (!bus.vcaWorklet && currentLevel !== bus.levelNode.gain.value) {
                   bus.levelNode.gain.setValueAtTime(currentLevel, engine.audioCtx.currentTime);
                 }
                 
@@ -632,10 +634,10 @@ export class AudioEngine {
   // ───────────────────────────────────────────────────────────────────────────
   // 
   // El VCA CEM 3330 usa una curva logarítmica de 10 dB/V:
-  //   gain = 10^(totalVoltage / 20)  donde totalVoltage = dialVoltage + cvVoltage
+  //   gain = 10^(totalVoltage / 2)  donde totalVoltage = dialVoltage + cvVoltage
   //
   // El dialVoltage (fader) va de -12V (dial=0) a 0V (dial=10):
-  //   dial=0 → -12V → gain=0.251 (pero el hardware tiene corte mecánico)
+  //   dial=0 → -12V → -120 dB (y además el hardware tiene corte mecánico)
   //   dial=10 → 0V → gain=1.0
   //
   // Para AM de audio real, el CV debe procesarse a sample-rate, no a 60Hz.
@@ -773,10 +775,12 @@ export class AudioEngine {
    * @private
    */
   _gainToDialVoltage(gain) {
-    // gain = 10^(voltage/20)  →  voltage = 20 * log10(gain)
+    // gain = 10^(voltage × 10/20)  →  voltage = 2 × log10(gain)
+    // Tiene que ser la inversa exacta de lo que hace vcaProcessor.worklet.js:
+    // si no, el nivel salta al conectar un CV.
     if (gain <= 0) return -12;  // Mínimo (corte mecánico)
     if (gain >= 1) return 0;    // Máximo
-    return Math.max(-12, Math.min(0, 20 * Math.log10(gain)));
+    return Math.max(-12, Math.min(0, 2 * Math.log10(gain)));
   }
 
   /**

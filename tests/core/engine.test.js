@@ -1994,13 +1994,13 @@ describe('Output bus setDormant (con AudioContext mock)', () => {
     const bus = setupEngine();
     const posted = [];
     bus.vcaWorklet = { port: { postMessage: m => posted.push(m) } };
-    engine.outputLevels[0] = 0.5;                 // 20·log10(0.5) ≈ −6,02 V
+    engine.outputLevels[0] = 0.5;                 // 2·log10(0.5) ≈ −0,60 V (10 dB/V)
     bus.setDormant(true);
     assert.equal(posted.length, 0, 'al dormir no hay resync');
     bus.setDormant(false);
     assert.equal(posted.length, 1);
     assert.equal(posted[0].type, 'resync');
-    assert.ok(Math.abs(posted[0].dialVoltage - 20 * Math.log10(0.5)) < 1e-9);
+    assert.ok(Math.abs(posted[0].dialVoltage - 2 * Math.log10(0.5)) < 1e-9);
   });
 
   it('repetir el mismo estado es un no-op (sin desconexiones ni reconexiones extra)', () => {

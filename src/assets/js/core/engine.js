@@ -1340,9 +1340,8 @@ export class AudioEngine {
         A: { L: this.stereoBuses.A?.outputL, R: this.stereoBuses.A?.outputR },
         B: { L: this.stereoBuses.B?.outputL, R: this.stereoBuses.B?.outputR }
       },
-      // 8 canales individuales POST-mute (respetan switch on/off)
-      // Cadena: busInput → VCA → postVca → filters → muteNode → out
-      individual: this.outputBuses.map(bus => bus.muteNode)
+      // 8 canales individuales, como salen: tras el switch on/off y el bloqueador de continua
+      individual: this.outputBuses.map(bus => bus.dcBlockerOut)
     };
   }
 

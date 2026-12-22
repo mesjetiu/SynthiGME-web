@@ -31,6 +31,9 @@ const DEFAULT_FORMAT = 'webm-opus';
 const DEFAULT_BITRATE = 192000; // 192 kbps
 
 export class RecordingEngine {
+  /** Lo que se espera a que el worklet confirme la parada antes de guardar sin él (ms) */
+  static ESPERA_PARADA = 1500;
+
   /**
    * @param {import('./engine.js').AudioEngine} audioEngine - The main audio engine
    */
@@ -41,9 +44,13 @@ export class RecordingEngine {
     this.workletReady = false;
     this._workletLoadPromise = null;
     
-    // Recording buffers per track (arrays of Float32Arrays) — WAV mode
-    this._trackBuffers = [];
+    // Lo grabado en modo WAV: PCM de 16 bits ya entrelazado, por trozos (ver _handleSamples)
+    this._wav = null;
     this._sampleRate = 44100;
+    this._arrancando = false;
+    // Promesa de la parada en curso, y cómo resolverla cuando el fichero está listo
+    this._parada = null;
+    this._alAcabar = null;
     
     // MediaRecorder — WebM/Opus mode
     this._mediaRecorder = null;
@@ -61,7 +68,7 @@ export class RecordingEngine {
     this._format = this._loadFormat();
     this._bitrate = this._loadBitrate();
     // Routing matrix: [sourceIndex][trackIndex] = gain (0 or 1)
-    // sourceIndex 0-7: Out 1-8, sourceIndex 8-11: stereo buses
+    // sourceIndex 0-3: stereo buses, sourceIndex 4-11: Out 1-8
     this._routingMatrix = this._loadRoutingMatrix();
     
     // Mixer nodes for routing outputs to tracks
@@ -303,11 +310,14 @@ export class RecordingEngine {
     
     this._workletLoadPromise = (async () => {
       try {
-        await ctx.audioWorklet.addModule('./assets/js/worklets/recordingCapture.worklet.js');
+        const n = this._descargas = (this._descargas ?? 0) + 1;
+        const ruta = './assets/js/worklets/recordingCapture.worklet.js';
+        await ctx.audioWorklet.addModule(n > 1 ? `${ruta}?reintento=${n - 1}` : ruta);
         this.workletReady = true;
         log.info(' Worklet loaded');
       } catch (e) {
         log.error(' Failed to load worklet:', e);
+        this._workletLoadPromise = null; // que el siguiente intento vuelva a descargarlo
         throw e;
       }
     })();
@@ -370,12 +380,13 @@ export class RecordingEngine {
     }
     
     // 8 individual outputs DESPUÉS (índices 4-11)
-    // IMPORTANTE: Usar muteNode (POST-switch) para que el switch on/off afecte la grabación
-    // Cadena: busInput → VCA → postVca → filters → muteNode → channelGains → out
+    // Lo mismo que sale por los altavoces: tras el switch on/off y el bloqueador de continua
+    // Cadena: busInput → VCA → postVca → filters → muteNode → dcBlocker → dcBlockerOut → out
+    // (tomado antes del bloqueador, un pulso estrecho se grababa corrido -0,53)
     for (let bus = 0; bus < this._individualOutputCount; bus++) {
       const sourceIndex = this._stereoSourceCount + bus; // 4, 5, 6, 7, 8, 9, 10, 11
       this._outputGains[sourceIndex] = [];
-      const busNode = this.engine.outputBuses[bus]?.muteNode;
+      const busNode = this.engine.outputBuses[bus]?.dcBlockerOut;
       if (!busNode) continue;
       
       for (let track = 0; track < this._trackCount; track++) {
@@ -431,22 +442,44 @@ export class RecordingEngine {
     
     // Disconnect worklet
     if (this.workletNode) {
-      this.workletNode.disconnect();
-      this.workletNode.port.onmessage = null;
-      this.workletNode = null;
+      this._soltarWorklet();
     }
   }
 
+  /** Suelta el nodo de captura y deja que su procesador se acabe. */
+  _soltarWorklet() {
+    this.workletNode.disconnect();
+    this.workletNode.port.onmessage = null;
+    this.workletNode.port.postMessage({ command: 'dispose' });
+    this.workletNode = null;
+  }
+
   /**
-   * Handle incoming samples from worklet
+   * Pasa un bloque a PCM de 16 bits entrelazado. Los trozos llenos van a Blobs, que el
+   * navegador puede llevar a disco: en coma flotante y todo en memoria, doce pistas eran
+   * más de 2 MB por segundo y el fichero final, otro tanto de golpe.
    */
   _handleSamples(channels) {
-    for (let track = 0; track < channels.length; track++) {
-      if (!this._trackBuffers[track]) {
-        this._trackBuffers[track] = [];
+    const wav = this._wav;
+    if (!wav) return;
+    const n = channels[0].length;
+    for (let i = 0; i < n; i++) {
+      for (let ch = 0; ch < wav.canales; ch++) {
+        const v = Math.max(-1, Math.min(1, channels[ch]?.[i] || 0));
+        wav.trozo[wav.pos++] = Math.round(v < 0 ? v * 32768 : v * 32767);
       }
-      this._trackBuffers[track].push(channels[track]);
+      if (wav.pos === wav.trozo.length) this._cerrarTrozo();
     }
+    // El tamaño va en 32 bits en la cabecera: al llenarse se guarda, no se estropea
+    if (wav.bytes >= wav.maximo && this.isRecording) this.stopRecording();
+  }
+
+  _cerrarTrozo() {
+    const wav = this._wav;
+    if (!wav.pos) return;
+    wav.trozos.push(new Blob([wav.trozo.subarray(0, wav.pos)]));
+    wav.bytes += wav.pos * 2;
+    wav.pos = 0;
   }
 
   /**
@@ -454,11 +487,20 @@ export class RecordingEngine {
    */
   async startRecording() {
     log.info(' startRecording() called, isRecording:', this.isRecording, 'format:', this._format);
-    if (this.isRecording) {
+    if (this.isRecording || this._arrancando) {
       log.warn(' Already recording, ignoring');
       return;
     }
-    
+    this._arrancando = true; // arrancar tarda: un segundo toque montaba dos grabadoras
+    try {
+      await this._parada;
+      await this._empezar();
+    } finally {
+      this._arrancando = false;
+    }
+  }
+
+  async _empezar() {
     const ctx = this.engine.audioCtx;
     if (!ctx) {
       log.warn(' No AudioContext available');
@@ -498,6 +540,8 @@ export class RecordingEngine {
       numberOfInputs: 1,
       numberOfOutputs: 0,
       channelCount: this._trackCount,
+      channelCountMode: 'explicit',
+      channelInterpretation: 'discrete',
       processorOptions: {
         channelCount: this._trackCount
       }
@@ -509,7 +553,8 @@ export class RecordingEngine {
     
     // Handle messages from worklet
     this.workletNode.port.onmessage = (event) => {
-      if (event.data.type === 'samples' && this.isRecording) {
+      // También las que venían de camino al pulsar parar: si no, se perdía el final
+      if (event.data.type === 'samples') {
         this._handleSamples(event.data.channels);
       } else if (event.data.type === 'stopped') {
         log.info(' Worklet confirmed stop, finalizing...');
@@ -519,11 +564,12 @@ export class RecordingEngine {
       }
     };
     
-    // Clear buffers
-    this._trackBuffers = [];
-    for (let i = 0; i < this._trackCount; i++) {
-      this._trackBuffers[i] = [];
-    }
+    // Las pistas quedan fijadas aquí: cambiar los ajustes a media grabación vale para la siguiente
+    const canales = this._trackCount;
+    this._wav = {
+      canales, sampleRate: ctx.sampleRate, trozos: [], bytes: 0, pos: 0,
+      trozo: new Int16Array(canales * 65536), maximo: 0xFFFFFFFF - 44 - canales * 65536 * 4
+    };
     
     // Start recording
     this.isRecording = true;
@@ -568,14 +614,14 @@ export class RecordingEngine {
     
     this._mediaRecorder.onstop = () => {
       log.info(' MediaRecorder stopped, finalizing...');
+      this.isRecording = false;
       this._finalizeMediaRecording();
     };
     
     this._mediaRecorder.onerror = (e) => {
+      // Detrás llega siempre onstop, que guarda lo que hubiera
       log.error(' MediaRecorder error:', e.error);
       this.isRecording = false;
-      this._cleanupMediaRecording();
-      if (this.onRecordingStop) this.onRecordingStop(null);
     };
     
     // Start recording - request data every second for smooth progress
@@ -594,7 +640,8 @@ export class RecordingEngine {
     const candidates = [
       'audio/webm;codecs=opus',
       'audio/webm',
-      'audio/ogg;codecs=opus'
+      'audio/ogg;codecs=opus',
+      'audio/mp4' // Safari anterior a 18.4: sin esto, el formato de serie no grababa nada
     ];
     for (const mime of candidates) {
       if (MediaRecorder.isTypeSupported(mime)) {
@@ -607,15 +654,17 @@ export class RecordingEngine {
 
   /**
    * Stop recording and export
+   * @returns {Promise<void>} Se cumple cuando el fichero está hecho (o no se pudo)
    */
   stopRecording() {
     log.info(' stopRecording() called, isRecording:', this.isRecording);
     if (!this.isRecording) {
       log.warn(' Not recording, ignoring');
-      return;
+      return this._parada ?? Promise.resolve();
     }
     
     this.isRecording = false;
+    this._parada = new Promise(resolver => { this._alAcabar = resolver; });
     
     if (this._mediaRecorder && this._mediaRecorder.state !== 'inactive') {
       // WebM/Opus mode: stop MediaRecorder (triggers onstop → _finalizeMediaRecording)
@@ -625,9 +674,31 @@ export class RecordingEngine {
       // WAV mode: stop worklet (triggers 'stopped' message → _finalizeWavRecording)
       log.info(' Sending stop command to worklet...');
       this.workletNode.port.postMessage({ command: 'stop' });
+      // Con el contexto parado por el sistema el worklet puede no contestar: se guarda igual
+      const reloj = setTimeout(() => {
+        log.warn(' Worklet did not confirm stop, finalizing anyway');
+        this._finalizeWavRecording();
+      }, RecordingEngine.ESPERA_PARADA);
+      this._parada.then(() => clearTimeout(reloj));
     } else {
       log.error(' No recording mechanism to stop!');
+      this._terminar(null);
     }
+    return this._parada;
+  }
+
+  /** Avisa del resultado y da por acabada la parada. */
+  _terminar(filename) {
+    if (this.onRecordingStop) this.onRecordingStop(filename);
+    this._alAcabar?.();
+    this._alAcabar = null;
+    this._parada = null;
+  }
+
+  /** synthigme-AAAA-MM-DDTHH-MM-SS, en la hora del aparato (antes, en UTC). */
+  _nombreFichero(extension, ahora = new Date()) {
+    const local = new Date(ahora.getTime() - ahora.getTimezoneOffset() * 60000);
+    return `synthigme-${local.toISOString().replace(/[:.]/g, '-').slice(0, 19)}.${extension}`;
   }
 
   /**
@@ -637,56 +708,25 @@ export class RecordingEngine {
     log.info(' Finalizing WAV recording...');
     
     // Disconnect and destroy worklet (to free resources)
-    if (this.workletNode) {
-      this.workletNode.disconnect();
-      this.workletNode.port.onmessage = null;
-      this.workletNode = null;
-    }
+    if (this.workletNode) this._soltarWorklet();
     
-    // Concatenate buffers for each track
-    const trackData = [];
-    let totalSamples = 0;
+    const wav = this._wav;
+    if (!wav) return; // ya guardada
+    this._cerrarTrozo();
+    this._wav = null;
     
-    for (let track = 0; track < this._trackCount; track++) {
-      const chunks = this._trackBuffers[track] || [];
-      if (chunks.length === 0) {
-        trackData.push(new Float32Array(0));
-        continue;
-      }
-      
-      // Calculate total length
-      const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-      if (track === 0) totalSamples = length;
-      
-      // Concatenate
-      const buffer = new Float32Array(length);
-      let offset = 0;
-      for (const chunk of chunks) {
-        buffer.set(chunk, offset);
-        offset += chunk.length;
-      }
-      trackData.push(buffer);
-    }
-    
-    // Clear buffers
-    this._trackBuffers = [];
-    
-    if (totalSamples === 0) {
+    if (wav.bytes === 0) {
       log.warn(' No audio recorded');
-      if (this.onRecordingStop) this.onRecordingStop(null);
+      this._terminar(null);
       return;
     }
     
-    // Encode to WAV
     try {
-      const wavBlob = this._encodeWAV(trackData, this._sampleRate);
-      
-      // Generate filename with timestamp
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const filename = `synthigme-${timestamp}.wav`;
+      const wavBlob = new Blob([this._cabeceraWAV(wav), ...wav.trozos], { type: 'audio/wav' });
+      const filename = this._nombreFichero('wav');
       
       // Notificar ANTES de descargar (en móviles el download puede interferir)
-      if (this.onRecordingStop) this.onRecordingStop(filename);
+      this._terminar(filename);
       log.info(` Recording saved: ${filename}`);
       
       // Trigger download (con pequeño delay para permitir que el toast se muestre)
@@ -694,7 +734,7 @@ export class RecordingEngine {
     } catch (err) {
       log.error(' Export failed:', err);
       telemetryTrackEvent('export_fail', { message: err?.message || String(err) });
-      if (this.onRecordingStop) this.onRecordingStop(null);
+      this._terminar(null);
     }
   }
 
@@ -707,7 +747,7 @@ export class RecordingEngine {
     if (this._mediaChunks.length === 0) {
       log.warn(' No audio recorded');
       this._cleanupMediaRecording();
-      if (this.onRecordingStop) this.onRecordingStop(null);
+      this._terminar(null);
       return;
     }
     
@@ -716,16 +756,15 @@ export class RecordingEngine {
       
       // Determine extension from actual MIME type
       const mimeType = this._mediaRecorder?.mimeType || '';
-      const extension = mimeType.includes('ogg') ? 'ogg' : 'webm';
+      const extension = mimeType.includes('ogg') ? 'ogg' : mimeType.includes('mp4') ? 'm4a' : 'webm';
       
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const filename = `synthigme-${timestamp}.${extension}`;
+      const filename = this._nombreFichero(extension);
       
       // Cleanup before notifying
       this._cleanupMediaRecording();
       
       // Notificar ANTES de descargar
-      if (this.onRecordingStop) this.onRecordingStop(filename);
+      this._terminar(filename);
       log.info(` Recording saved: ${filename}`);
       
       // Trigger download
@@ -734,7 +773,7 @@ export class RecordingEngine {
       log.error(' Export failed:', err);
       telemetryTrackEvent('export_fail', { message: err?.message || String(err) });
       this._cleanupMediaRecording();
-      if (this.onRecordingStop) this.onRecordingStop(null);
+      this._terminar(null);
     }
   }
 
@@ -751,20 +790,17 @@ export class RecordingEngine {
   }
 
   /**
-   * Encode multi-track audio to 16-bit PCM WAV
+   * Cabecera de 44 bytes de un WAV PCM de 16 bits
+   * @param {{canales: number, sampleRate: number, bytes: number}} wav
+   * @returns {ArrayBuffer}
    */
-  _encodeWAV(trackData, sampleRate) {
-    const numChannels = trackData.length;
-    const numSamples = trackData[0]?.length || 0;
+  _cabeceraWAV({ canales: numChannels, sampleRate, bytes: dataSize }) {
     const bitsPerSample = 16;
-    const bytesPerSample = bitsPerSample / 8;
-    const blockAlign = numChannels * bytesPerSample;
+    const blockAlign = numChannels * bitsPerSample / 8;
     const byteRate = sampleRate * blockAlign;
-    const dataSize = numSamples * blockAlign;
-    const headerSize = 44;
-    const totalSize = headerSize + dataSize;
+    const totalSize = 44 + dataSize;
     
-    const buffer = new ArrayBuffer(totalSize);
+    const buffer = new ArrayBuffer(44);
     const view = new DataView(buffer);
     
     // RIFF header
@@ -786,22 +822,7 @@ export class RecordingEngine {
     this._writeString(view, 36, 'data');
     view.setUint32(40, dataSize, true);
     
-    // Interleaved sample data
-    let offset = 44;
-    for (let i = 0; i < numSamples; i++) {
-      for (let ch = 0; ch < numChannels; ch++) {
-        const sample = trackData[ch]?.[i] || 0;
-        // Clamp and convert to 16-bit
-        const clamped = Math.max(-1, Math.min(1, sample));
-        const int16 = clamped < 0 
-          ? Math.floor(clamped * 32768)
-          : Math.floor(clamped * 32767);
-        view.setInt16(offset, int16, true);
-        offset += 2;
-      }
-    }
-    
-    return new Blob([buffer], { type: 'audio/wav' });
+    return buffer;
   }
 
   /**
@@ -825,7 +846,8 @@ export class RecordingEngine {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // Con margen: en un móvil lento, o si pregunta dónde guardarlo, 1 s no bastaba
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   /**
@@ -833,7 +855,7 @@ export class RecordingEngine {
    */
   async toggle() {
     if (this.isRecording) {
-      this.stopRecording();
+      await this.stopRecording();
     } else {
       await this.startRecording();
     }

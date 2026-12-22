@@ -525,6 +525,13 @@ export function setupRecording(app) {
       }
     };
     
+    // Cerrar o recargar a media grabación la perdía sin decir nada: que pregunte el navegador
+    window.addEventListener('beforeunload', (e) => {
+      if (!app._recordingEngine.isRecording) return;
+      e.preventDefault();
+      e.returnValue = '';
+    });
+    
     // Handler para toggle de grabación
     document.addEventListener('synth:toggleRecording', async () => {
       if (!app.engine.dspEnabled) {

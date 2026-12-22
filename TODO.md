@@ -421,15 +421,11 @@ podría ser significativo en dispositivos móviles.
   ahora leen los `initial` de los configs como fuente única de verdad
   (oscillator.config.js → `frequency.initial: 5`). Verificar en UI y cerrar.
 
-- Asimetría DC en señales grabadas (corridas hacia el negativo, distorsión al subir volumen).
-  Se añadió un DC blocker AudioWorklet de 1er orden en los Output Channels
-  (5be9c8c8 → c636d058, 18-feb), en la ruta de altavoces: muteNode → dcBlocker → salida.
-  DUDA IMPORTANTE: la grabación de canales individuales toma la señal en `muteNode`
-  (engine.js `getRecordingNodes()`), es decir ANTES del DC blocker → las grabaciones
-  individuales podrían seguir mostrando el offset. Los stereo buses sí cuelgan de
-  `dcBlockerOut` (post-blocker). Pendiente: grabar y medir, y decidir si la toma de
-  grabación individual debe moverse post-blocker (ojo: la re-entry debe seguir
-  conservando DC para CV, eso es intencional).
+- [x] Asimetría DC en señales grabadas (corridas hacia el negativo, distorsión al subir volumen).
+  Medido el 22-dic-2026: un pulso estrecho por Out 1 se grababa con una continua de −0,53 en
+  la pista individual y −0,001 en la estéreo. La toma de las pistas individuales pasa a
+  `dcBlockerOut`, lo mismo que sale por los altavoces; la re-entry sigue saliendo de
+  `postVcaNode` y conserva la continua para CV.
 
 ## Tests de audio
 

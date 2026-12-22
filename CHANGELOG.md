@@ -20,6 +20,55 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   Ventanas se ve como antes.
 - **El teclado, redibujado** con las medidas y los colores del de Cuenca: caja negra, costados de madera rojiza, tapa de cuero, teclas de
   marfil y las placas EMS y SYNTHI 100 en el frente. Su ventana es algo más alta, porque ahora se ven también la tapa y el frente.
+- **El color de los pines vuelve a contar**: cada uno deja pasar lo que dice el menú (el rojo ×37, el morado ×0,1…).
+  **Los patches con pines de color suenan distinto que antes.**
+- **La latencia elegida en Ajustes se aplica**, que no lo hacía. En el móvil, la de serie pasa a ser la estable: menos cortes, a cambio de algo más de retardo.
+- **El secuenciador reproduce afinado lo que graba**, y sus entradas, Test O/P y el desbordamiento hacen lo que dice el Handbook.
+  Las secuencias guardadas antes hay que volver a grabarlas.
+- **Los joysticks dan los ±8 V del original.**
+- Los módulos sin conectar gastan menos procesador.
+
+### Corregido
+Una caza de fallos por todo el instrumento, cada uno con su test (`design/caza-bugs-2026-12/`).
+
+**Sonido**
+- Un voltaje de control en el nivel de un canal de salida ya no lo deja casi mudo, y sube 10 dB por voltio.
+- Los filtros con resonancia alta ya no sacan notas ajenas, y volver el tono de un canal a 0 lo deja plano.
+- Los osciladores aguantan una modulación de frecuencia fuerte, y no hacen un barrido al volver a conectarlos.
+- Mover los tiempos de una envolvente en marcha ya no dispara el volumen.
+- El conversor de altura a voltaje sigue la nota sin temblar.
+- La reverb y el eco no sueltan la cola antigua al volver a conectarlos, y el Mix de la reverb gira sin escalones.
+- Los amplificadores de entrada suenan también cuando solo se usan en la matriz de control.
+- La aguja de los voltímetros vuelve a cero al desconectar el canal.
+- Los pines puestos mientras aún carga el audio ya no se quedan mudos.
+
+**Audio y grabación**
+- Si la red falla un momento al abrir, el sonido no se pierde: se reintenta solo, y si no se puede, se avisa.
+- El sonido vuelve después de una llamada o de quitar los auriculares (iPhone y iPad).
+- Se recuerdan el ruteo de las interfaces de más de dos canales y el modo multicanal.
+- La entrada de micrófono suena a su nivel por muchos pines que se pongan, y si se rechaza el permiso se puede conceder después.
+- El dispositivo de audio elegido se usa desde el principio; si no está, se avisa y se sigue con el del sistema.
+- Las pistas individuales grabadas suenan como los altavoces, no se pierde el final, y cerrar grabando pregunta antes.
+  El nombre del fichero lleva la hora local.
+
+**Patches, mandos y OSC**
+- Importar un patch funciona siempre, también en el móvil, y avisa si el archivo no vale. Cargar uno antiguo no deja restos del anterior.
+- Deshacer ya no corta el sonido, y tras recuperar la última sesión no la borra.
+- Reiniciar y MIDI Learn funcionan en todos los módulos, y reiniciar se puede deshacer. «Borrar todas» las asignaciones MIDI las borra.
+- OSC: no se pierden mensajes seguidos, los mandos de la pantalla siguen a lo que llega, los pines se quitan siempre, se entienden los
+  bundles de SuperCollider y se aplican el prefijo y el modo elegidos en Ajustes. Con el DSP apagado también se mandan los pines.
+
+**Interfaz**
+- Toda la interfaz cambia de idioma al momento, y ya no se ven claves internas en lugar de textos.
+- En el móvil se alcanza todo: la barra rápida se dobla en filas con el aparato de pie, y la ventana de Patches cabe entera (en apaisado no
+  se podía cargar un patch).
+- En la aplicación instalada en Android, «atrás» cierra lo que esté abierto y pide un segundo toque para salir.
+- Escape cierra las ventanas de una en una, y los atajos de teclado no actúan por debajo de un diálogo.
+- El clic derecho en el marco de un panel flotante abre su menú, y las notas nuevas no nacen fuera del panel.
+- «Buscar actualizaciones» espera a que la nueva versión termine de bajar.
+
+**Escritorio**
+- Cerrar con la X guarda la sesión; abrirla dos veces trae la ventana que ya estaba; los enlaces van al navegador; si algo falla, lo dice.
 
 ---
 

@@ -500,6 +500,28 @@ describe('Matriz ligera: guardar y cargar', () => {
     assert.equal(toggles.filter((t) => !t.activo).length, 2);
   });
 
+  it('con soloDiferencias no toca los pines que siguen igual (deshacer no corta el sonido)', () => {
+    const { m, toggles } = montar();
+    const cambios = [];
+    m.onPinColorChange = (row, col, color) => cambios.push([row, col, color]);
+    m.deserialize({ connections: [[0, 0], [1, 1, 'RED'], [1, 2, 'GREEN'], [2, 2]] });
+    toggles.length = 0;
+    m.deserialize({ connections: [[0, 0], [1, 1], [1, 2, 'GREEN'], [3, 1, 'BLUE']] }, { soloDiferencias: true });
+    assert.deepEqual(toggles.map(({ r, c, activo }) => [r, c, activo]), [[2, 2, false], [3, 1, true]]);
+    assert.deepEqual(cambios, [[1, 1, m.defaultPinColor || 'WHITE']]);
+    assert.deepEqual(m.serialize().connections, [[0, 0], [1, 1], [1, 2, 'GREEN'], [3, 1, 'BLUE']]);
+    // Sin la opción se rehacen todas: es lo que reconecta al encender el audio
+    toggles.length = 0;
+    m.deserialize(m.serialize());
+    assert.equal(toggles.length, 8);
+  });
+
+  it('un color que no existe no rompe la carga: el pin va con el suyo por defecto', () => {
+    const { m } = montar();
+    m.deserialize({ connections: [[0, 0, 'verde pistacho'], [1, 1, 7], [1, 2, 'GREEN']] });
+    assert.deepEqual(m.serialize().connections, [[0, 0], [1, 1], [1, 2, 'GREEN']]);
+  });
+
   it('clearAll quita todo y los botones se van cuando acaba el destello', async () => {
     const { m } = montar();
     m.deserialize({ connections: [[0, 0], [1, 1]] });

@@ -228,7 +228,8 @@ export function serializeCurrentState(app, { grabacion = true } = {}) {
  * Aplica un patch cargado al sintetizador.
  * @param {object|null} patchData - Datos del patch a aplicar
  * @param {object} app - Instancia de App
- * @param {{ sessionManager?, flashGlow? }} [deps] - Dependencias inyectables (tests)
+ * @param {{ sessionManager?, flashGlow?, soloDiferencias?: boolean }} [deps] -
+ *   Dependencias inyectables (tests), y si se dejan en paz los pines que no cambian
  */
 export async function applyPatch(patchData, app, deps = {}) {
   const sm         = deps.sessionManager ?? defaultSessionManager;
@@ -252,7 +253,7 @@ export async function applyPatch(patchData, app, deps = {}) {
   // módulo falle hay que rehabilitarlo, o se acaba el autoguardado
   sm.applyingPatch(true);
   try {
-    restaurarModulos(patchData.modules, app, doFlashGlow);
+    restaurarModulos(patchData.modules, app, doFlashGlow, { soloDiferencias: deps.soloDiferencias === true });
   } finally {
     sm.applyingPatch(false);
   }
@@ -291,7 +292,7 @@ export function completarConFabrica(patch, fabrica) {
 }
 
 /** Pone cada módulo como diga `modules`; lo que no venga se queda como está. */
-function restaurarModulos(modules, app, doFlashGlow) {
+function restaurarModulos(modules, app, doFlashGlow, opcionesMatriz) {
 
   // Restaurar osciladores
   if (modules.oscillators && app._oscillatorUIs) {
@@ -457,12 +458,12 @@ function restaurarModulos(modules, app, doFlashGlow) {
 
   // Restaurar matriz de conexiones de audio
   if (modules.matrixAudio && app.largeMatrixAudio && typeof app.largeMatrixAudio.deserialize === 'function') {
-    app.largeMatrixAudio.deserialize(modules.matrixAudio);
+    app.largeMatrixAudio.deserialize(modules.matrixAudio, opcionesMatriz);
   }
 
   // Restaurar matriz de conexiones de control
   if (modules.matrixControl && app.largeMatrixControl && typeof app.largeMatrixControl.deserialize === 'function') {
-    app.largeMatrixControl.deserialize(modules.matrixControl);
+    app.largeMatrixControl.deserialize(modules.matrixControl, opcionesMatriz);
   }
 
   if (modules.oscilloscope && app._oscilloscopeUI) {

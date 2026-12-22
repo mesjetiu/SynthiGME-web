@@ -461,7 +461,8 @@ export function setupPatchBrowser(app) {
 export function setupUndoRedo(app) {
     undoRedoManager.init(
       () => app._serializeCurrentState({ grabacion: false }),
-      (state) => app._applyPatch(state)
+      // Deshacer un mando no ha de cortar el sonido quitando y poniendo los pines
+      (state) => app._applyPatch(state, { soloDiferencias: true })
     );
     // Recién abierto, antes de restaurar nada: así sale de fábrica
     app._estadoDeFabrica = app._serializeCurrentState({ grabacion: false });

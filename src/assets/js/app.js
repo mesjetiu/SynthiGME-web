@@ -565,10 +565,11 @@ class App {
   /**
    * Aplica un patch cargado al sintetizador.
    * @param {Object} patchData - Datos del patch a aplicar
+   * @param {{ soloDiferencias?: boolean }} [opciones] - No tocar los pines que no cambian
    * @see stateSerializer.js
    */
-  async _applyPatch(patchData) {
-    return applyPatchFromSerializer(patchData, this);
+  async _applyPatch(patchData, opciones = {}) {
+    return applyPatchFromSerializer(patchData, this, opciones);
   }
   
   /**

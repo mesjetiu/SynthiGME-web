@@ -1109,10 +1109,36 @@ export class LargeMatrix {
   /**
    * Restaura el estado de la matriz desde un patch.
    * @param {Partial<import('../state/schema.js').MatrixState>} data - Estado serializado
+   * @param {{ soloDiferencias?: boolean }} [opciones] - no tocar los pines que ya
+   *   están como dice `data`. Por defecto se quitan y se ponen todos, que es lo
+   *   que rehace las conexiones cuando se ha encendido el audio
    */
-  deserialize(data) {
+  deserialize(data, { soloDiferencias = false } = {}) {
     if (!data || !Array.isArray(data.connections)) return;
     if (!this.table || !this._built) return;
+
+    const colorValido = (color) => (typeof color === 'string' && PIN_COLOR_CLASSES.includes(`pin-${color.toLowerCase()}`) ? color : null);
+    if (soloDiferencias) {
+      const pedidos = new Map(data.connections.map(([row, col, color]) => [`${row}:${col}`, colorValido(color)]));
+      for (const [row, col] of this.pinesPuestos()) {
+        if (!pedidos.has(`${row}:${col}`)) this.ponerPin(row, col, null);
+      }
+      for (const [key, color] of pedidos) {
+        const [row, col] = key.split(':').map(Number);
+        if (color) {
+          this.ponerPin(row, col, color);
+          continue;
+        }
+        // Sin color propio: el que le toque por defecto, y que siga sin tenerlo
+        const elSuyo = this._pinColors.get(key);
+        this._pinColors.delete(key);
+        const porDefecto = this._getEffectivePinColor(row, col);
+        if (elSuyo) this._pinColors.set(key, elSuyo);
+        this.ponerPin(row, col, porDefecto);
+        this._pinColors.delete(key);
+      }
+      return;
+    }
 
     // Limpiar colores previos
     this._pinColors.clear();
@@ -1140,7 +1166,7 @@ export class LargeMatrix {
       // Soporta formato antiguo [row, col] y nuevo [row, col, pinType]
       const row = conn[0];
       const col = conn[1];
-      const pinType = conn[2] || null;  // Tercer elemento opcional
+      const pinType = colorValido(conn[2]);  // Tercer elemento opcional
 
       const btn = this.getPinElement(row, col);
       if (btn && !btn.disabled && !btn.classList.contains('is-hidden-pin')) {

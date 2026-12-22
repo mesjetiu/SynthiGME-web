@@ -40,13 +40,13 @@ export function secuenciador({ audio = true } = {}) {
     /** Pulsos que han salido por la fila 88 */
     pulsos: 0,
     arrancar() { sec.engine.audioCtx ??= createMockAudioContext(); sec.start(); },
-    /** Tensión constante en una entrada. */
-    poner(entrada, voltios) { entradas[0][entrada].fill(voltios); },
+    /** Tensión constante en una entrada, en voltios (digital 1 = 4 V). */
+    poner(entrada, voltios) { entradas[0][entrada].fill(voltios / 4); },
     bloques(n = 1) {
       for (let i = 0; i < n; i++) {
         if (s.cable) entradas[0][ENTRADA.reloj].set(salidas[0][12]);
         sec.workletNode?.procesador.process(entradas.flatMap(e => e.map(c => [c])), salidas);
-        for (const v of salidas[0][12]) { if (v > 1 && !alto) s.pulsos++; alto = v > 1; }
+        for (const v of salidas[0][12]) { if (v > 0.25 && !alto) s.pulsos++; alto = v > 0.25; }
       }
       return s;
     },
@@ -60,8 +60,8 @@ export function secuenciador({ audio = true } = {}) {
       for (const data of sec.workletNode?.porEntregar.splice(0) ?? []) sec.workletNode.port.onmessage({ data });
       return s;
     },
-    /** Tensión en un canal de salida, del 0 al 12. */
-    sale: (canal) => salidas[0][canal][127]
+    /** Tensión en un canal de salida, del 0 al 12, en voltios. */
+    sale: (canal) => salidas[0][canal][127] * 4
   };
   if (audio) s.arrancar();
   return s;

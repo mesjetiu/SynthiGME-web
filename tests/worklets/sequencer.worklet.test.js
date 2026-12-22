@@ -171,6 +171,22 @@ function createWorkletEnvironment() {
   return registered;
 }
 
+/**
+ * Estas pruebas hablan en voltios, y el worklet en la escala del instrumento
+ * (digital 1 = 4 V): aquí se convierte a la entrada y a la salida. La escala en
+ * sí la fija sequencerVoltajes.test.js.
+ */
+function enVoltios(Processor) {
+  return class extends Processor {
+    process(inputs, outputs, parameters) {
+      const digital = inputs.map(input => input.map(ch => ch.map(v => v / 4)));
+      const alive = super.process(digital, outputs, parameters);
+      for (const output of outputs) for (const ch of output) for (let i = 0; i < ch.length; i++) ch[i] *= 4;
+      return alive;
+    }
+  };
+}
+
 function createOutputs(numChannels, length) {
   return [Array.from({ length: numChannels }, () => new Float32Array(length))];
 }
@@ -185,7 +201,7 @@ describe('Sequencer Worklet — Import real (clock)', () => {
   beforeEach(async () => {
     const registered = createWorkletEnvironment();
     await import(`../../src/assets/js/worklets/sequencer.worklet.js?t=${Date.now()}_${Math.random()}`);
-    SequencerProcessor = registered['sequencer'];
+    SequencerProcessor = enVoltios(registered['sequencer']);
   });
 
   test('registra el procesador como "sequencer"', () => {
@@ -849,7 +865,7 @@ describe('Sequencer Worklet — FSM Counter + Transporte (Fase 3)', () => {
   beforeEach(async () => {
     const registered = createWorkletEnvironment();
     await import(`../../src/assets/js/worklets/sequencer.worklet.js?t=${Date.now()}_${Math.random()}`);
-    SequencerProcessor = registered['sequencer'];
+    SequencerProcessor = enVoltios(registered['sequencer']);
   });
 
   // Helpers para recoger postMessages
@@ -1539,7 +1555,7 @@ describe('Sequencer Worklet — Grabación y Reproducción (Fase 4)', () => {
   beforeEach(async () => {
     const registered = createWorkletEnvironment();
     await import(`../../src/assets/js/worklets/sequencer.worklet.js?t=${Date.now()}_${Math.random()}`);
-    SequencerProcessor = registered['sequencer'];
+    SequencerProcessor = enVoltios(registered['sequencer']);
   });
 
   function collectMessages(proc) {
@@ -2081,6 +2097,10 @@ describe('Sequencer Worklet — Grabación y Reproducción (Fase 4)', () => {
 
     test('en testOP, todos los canales de voltaje salen a máximo', () => {
       const proc = new SequencerProcessor();
+      // Las teclas salen por su mando: a 0 no dan nada, tampoco en test
+      for (const knob of ['key1', 'key2', 'key3', 'key4']) {
+        proc.port.onmessage({ data: { type: 'setKnob', knob, value: 5 } });
+      }
 
       proc.port.onmessage({ data: { type: 'button', value: 'testOP' } });
 

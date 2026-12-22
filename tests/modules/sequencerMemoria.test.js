@@ -89,7 +89,7 @@ describe('SequencerModule: la memoria desde fuera', () => {
   it('al quitar el pin se graba 0, no lo último que hubo', () => {
     const p = secuenciador().sec.workletNode.procesador;
     const salidas = [Array.from({ length: 13 }, () => new Float32Array(128))];
-    p.process(Array.from({ length: 8 }, () => [new Float32Array(128).fill(3)]), salidas);
+    p.process(Array.from({ length: 8 }, () => [new Float32Array(128).fill(3 / 4)]), salidas);
     assert.equal(p._lastInputACE, 3);
     p.process(Array.from({ length: 8 }, () => []), salidas);
     assert.deepEqual([p._lastInputACE, p._lastInputBDF, p._lastInputKey], [0, 0, 0]);

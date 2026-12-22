@@ -67,6 +67,9 @@ function buildMockEngine() {
     suspendDSP: async () => {},
     setFilterBypassEnabled: () => {},
     setFilterBypassDebug: () => {},
+    onWorkletsReady: () => {},
+    setStereoBusRouting: () => {},
+    setTreatmentSendRouting: () => {},
     start: () => {}
   };
 }
@@ -288,6 +291,41 @@ describe('setupAudioSettingsModal — asignaciones', () => {
 
   it('también asigna app.patchBrowser (llamado internamente)', () => {
     assert.ok(app.patchBrowser !== null, 'patchBrowser debe estar asignado via setupAudioSettingsModal');
+  });
+});
+
+describe('arranque del engine — se pone al día una vez, con la latencia elegida', () => {
+  let app, pedidas, rutas;
+  beforeEach(() => {
+    localStorage.clear();
+    app = buildMockApp();
+    pedidas = []; rutas = 0;
+    app.engine.start = (o) => { pedidas.push(o); app.engine.audioCtx ??= {}; };
+    app.engine.setOutputRouting = () => { rutas++; };
+    setupAudioSettingsModal(app);
+    rutas = 0;
+  });
+
+  it('sin opciones, usa la latencia guardada', () => {
+    localStorage.setItem('synthigme-latency-mode', '0.2');
+    app.engine.start();
+    assert.equal(pedidas[0].latencyHint, '0.2');
+  });
+
+  it('las opciones de quien llama no se pierden', () => {
+    app.engine.start({ latencyHint: 'balanced' });
+    assert.equal(pedidas[0].latencyHint, 'balanced');
+  });
+
+  it('el ruteo se aplica al nacer el contexto y no se repite con cada toque', () => {
+    app.engine.start();
+    const primera = rutas;
+    assert.ok(primera >= 8);
+    for (let i = 0; i < 5; i++) app.engine.start();
+    assert.equal(rutas, primera);
+    app.engine.audioCtx = null; // contexto nuevo
+    app.engine.start();
+    assert.equal(rutas, primera * 2);
   });
 });
 

@@ -20,6 +20,7 @@ import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { STORAGE_KEYS } from './utils/constants.js';
+import { latenciaElegida } from './audioSetup.js';
 import { showToast } from './ui/toast.js';
 import { t } from './i18n/index.js';
 import { initOSCLogWindow } from './ui/oscLogWindow.js';
@@ -89,6 +90,27 @@ export function setupUI(app) {
     // Modal de configuración de audio (ruteo salidas → sistema L/R)
     setupAudioSettingsModal(app);
   }
+
+
+/**
+ * Conecta los voltímetros del panel 4 a la medida que hace el propio worklet del
+ * filtro de salida (zero-node: no se añaden nodos ni conexiones). filterGain se
+ * mantiene siempre en 1; con filterPosition=0 el worklet da H(z)=1.
+ */
+function conectarVoltimetros(app) {
+    const vms = app._panel4Data?.voltmeters;
+    if (!vms) return;
+    for (let i = 0; i < 8; i++) {
+      const filterNode = app.engine.outputBuses[i]?.filterNode;
+      const vm = vms[`voltmeter${i + 1}`];
+      if (!filterNode || !vm) continue;
+      filterNode.port.onmessage = (e) => {
+        if (e.data?.type === 'meter') vm.updateMeter(e.data);
+      };
+      filterNode.port.postMessage({ type: 'enableMeter' });
+    }
+    log.info(' Voltmeters connected via output-filter worklet metering (zero new nodes)');
+}
 
 
 export function setupAudioSettingsModal(app) {
@@ -286,51 +308,33 @@ export function setupAudioSettingsModal(app) {
       });
     }
     
-    // Aplicar ruteo guardado al engine cuando inicie
+    // ─────────────────────────────────────────────────────────────────────────
+    // PONER EL ENGINE AL DÍA CUANDO ARRANCA
+    // ─────────────────────────────────────────────────────────────────────────
+    // start() se llama desde muchos sitios (cada mando, ensureWorkletReady…), casi
+    // siempre sin opciones: la latencia elegida se pone aquí, o el contexto nacería
+    // con la de serie. Y sólo la primera llamada crea el contexto: lo demás se hace
+    // una vez por contexto, no con cada toque.
+    // ─────────────────────────────────────────────────────────────────────────
     const originalStart = app.engine.start.bind(app.engine);
-    app.engine.start = () => {
-      originalStart();
+    let contextoAlDia = null;
+    // Los voltímetros leen del worklet del filtro de salida, que no existe hasta
+    // que se cargan los módulos
+    app.engine.onWorkletsReady(() => conectarVoltimetros(app));
+    app.engine.start = (options = {}) => {
+      originalStart({ latencyHint: latenciaElegida(), ...options });
       
-      // ─────────────────────────────────────────────────────────────────────
-      // SINCRONIZAR ESTADO DE MUTE DE OUTPUT CHANNELS
-      // ─────────────────────────────────────────────────────────────────────
+      const ctx = app.engine.audioCtx;
+      if (!ctx || ctx === contextoAlDia) return;
+      contextoAlDia = ctx;
+      
       // Los switches de power se crean antes de que el engine inicie,
       // por lo que su estado inicial no se aplicó al engine. Lo hacemos ahora.
-      // ─────────────────────────────────────────────────────────────────────
-      if (app._outputChannelsPanel?.channels) {
-        log.info(' Syncing output channel mute states to engine...');
-        app._outputChannelsPanel.channels.forEach((channel, idx) => {
-          const isMuted = !channel.values.power;
-          app.engine.setOutputMute(idx, isMuted);
-        });
-      }
+      app._outputChannelsPanel?.channels?.forEach((channel, idx) => {
+        app.engine.setOutputMute(idx, !channel.values.power);
+      });
       
-      // ─────────────────────────────────────────────────────────────────────
-      // CONECTAR VOLTÍMETROS A METERING DEL OUTPUT-FILTER WORKLET
-      // ─────────────────────────────────────────────────────────────────────
-      // Zero-node approach: el metering se calcula DENTRO del output-filter
-      // worklet que ya existe en la cadena. No se añaden nodos ni conexiones.
-      // filterGain se mantiene siempre en 1; con filterPosition=0 el worklet
-      // da H(z)=1 (pass-through perfecto = bypass matemático).
-      // ─────────────────────────────────────────────────────────────────────
-      if (app._panel4Data?.voltmeters) {
-        const vms = app._panel4Data.voltmeters;
-        for (let i = 0; i < 8; i++) {
-          const bus = app.engine.outputBuses[i];
-          const vm = vms[`voltmeter${i + 1}`];
-          if (bus?.filterNode && vm) {
-            bus.filterNode.port.onmessage = (e) => {
-              if (e.data?.type === 'meter') {
-                vm.updateMeter(e.data);
-              }
-            };
-            bus.filterNode.port.postMessage({ type: 'enableMeter' });
-          }
-        }
-        log.info(' Voltmeters connected via output-filter worklet metering (zero new nodes)');
-      }
-      
-      // Aplicar ruteo inicial después de start
+      // Aplicar ruteo guardado
       log.info(' Applying saved audio routing to engine...');
       const result = app.audioSettingsModal.applyRoutingToEngine((busIndex, channelGains) => {
         return app.engine.setOutputRouting(busIndex, channelGains);
@@ -341,8 +345,6 @@ export function setupAudioSettingsModal(app) {
         log.warn(' Routing warnings:', result.warnings);
       }
       
-      // Aplicar routing de stereo buses
-      log.info(' Applying stereo bus routing to engine...');
       app.audioSettingsModal.applyStereoBusRoutingToEngine((rowIdx, channelGains) => {
         app.engine.setStereoBusRouting(rowIdx, channelGains);
       });

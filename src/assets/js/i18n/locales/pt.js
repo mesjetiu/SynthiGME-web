@@ -667,6 +667,7 @@ export default {
   "settings.midi.cleared": "Mapeamentos MIDI limpos",
   "settings.midi.exported": "Mapeamentos MIDI exportados",
   "settings.midi.imported": "{count} mapeamento(s) importado(s)",
+  "settings.midi.importError": "Não foi possível importar: o ficheiro não é de atribuições MIDI do SynthiGME",
   "keyboard.close": "Fechar teclado",
   "keyboard.detach": "Desanexar teclado",
   "keyboard.upper": "Teclado superior",

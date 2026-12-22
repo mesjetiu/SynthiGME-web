@@ -1805,7 +1805,7 @@ export class SettingsModal {
     
     // Exportar
     const exportBtn = document.createElement('button');
-    exportBtn.className = 'settings-btn';
+    exportBtn.className = 'settings-button';
     rotular(exportBtn, 'settings.midi.export');
     exportBtn.addEventListener('click', () => {
       midiLearnManager.downloadMappings();
@@ -1814,31 +1814,31 @@ export class SettingsModal {
     
     // Importar
     const importBtn = document.createElement('button');
-    importBtn.className = 'settings-btn';
+    importBtn.className = 'settings-button';
     rotular(importBtn, 'settings.midi.import');
     importBtn.addEventListener('click', async () => {
       const result = await midiLearnManager.uploadMappings();
       if (result.success) {
         showToast(t('settings.midi.imported', { count: result.count }));
       } else {
-        showToast(result.error || 'Error', 'error');
+        showToast(t('settings.midi.importError'), { level: 'error', duration: 4000 });
       }
     });
     
     // Borrar todos
     const clearBtn = document.createElement('button');
-    clearBtn.className = 'settings-btn settings-btn--danger';
+    clearBtn.className = 'settings-button settings-button--danger';
     rotular(clearBtn, 'settings.midi.clearAll');
-    clearBtn.addEventListener('click', () => {
+    clearBtn.addEventListener('click', async () => {
       if (midiLearnManager.mappingCount === 0) return;
-      const dialog = new ConfirmDialog({
-        message: t('settings.midi.clearConfirm'),
-        onConfirm: () => {
-          midiLearnManager.clearAllMappings();
-          showToast(t('settings.midi.cleared'));
-        }
+      const result = await ConfirmDialog.show({
+        title: t('settings.midi.clearConfirm'),
+        confirmText: t('common.yes'),
+        cancelText: t('common.no')
       });
-      dialog.show();
+      if (!result.confirmed) return;
+      midiLearnManager.clearAllMappings();
+      showToast(t('settings.midi.cleared'));
     });
     
     row.appendChild(exportBtn);

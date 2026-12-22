@@ -667,6 +667,7 @@ export default {
   "settings.midi.cleared": "MIDI mappings cleared",
   "settings.midi.exported": "MIDI mappings exported",
   "settings.midi.imported": "{count} mapping(s) imported",
+  "settings.midi.importError": "Could not import: this is not a SynthiGME MIDI mappings file",
   "keyboard.close": "Close keyboard",
   "keyboard.detach": "Detach keyboard",
   "keyboard.upper": "Upper Keyboard",

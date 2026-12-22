@@ -667,6 +667,7 @@ export default {
   "settings.midi.cleared": "Asignaciones MIDI borradas",
   "settings.midi.exported": "Asignaciones MIDI exportadas",
   "settings.midi.imported": "{count} asignación(es) importada(s)",
+  "settings.midi.importError": "No se ha podido importar: el fichero no es de asignaciones MIDI de SynthiGME",
   "keyboard.close": "Cerrar teclado",
   "keyboard.detach": "Extraer teclado",
   "keyboard.upper": "Teclado superior",

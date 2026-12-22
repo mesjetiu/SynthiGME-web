@@ -6086,6 +6086,15 @@ settings.midi.imported:
   pt: "{count} mapeamento(s) importado(s)"
   cs: "{count} mapování importováno"
 
+settings.midi.importError:
+  en: "Could not import: this is not a SynthiGME MIDI mappings file"
+  es: "No se ha podido importar: el fichero no es de asignaciones MIDI de SynthiGME"
+  fr: "Importation impossible : ce n'est pas un fichier d'assignations MIDI de SynthiGME"
+  de: "Import nicht möglich: Das ist keine SynthiGME-Datei mit MIDI-Zuordnungen"
+  it: "Importazione impossibile: il file non contiene assegnazioni MIDI di SynthiGME"
+  pt: "Não foi possível importar: o ficheiro não é de atribuições MIDI do SynthiGME"
+  cs: "Import se nezdařil: nejde o soubor MIDI přiřazení SynthiGME"
+
 keyboard.close:
   en: Close keyboard
   es: Cerrar teclado

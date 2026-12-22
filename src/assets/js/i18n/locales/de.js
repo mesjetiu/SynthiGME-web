@@ -667,6 +667,7 @@ export default {
   "settings.midi.cleared": "MIDI-Zuordnungen gelöscht",
   "settings.midi.exported": "MIDI-Zuordnungen exportiert",
   "settings.midi.imported": "{count} Zuordnung(en) importiert",
+  "settings.midi.importError": "Import nicht möglich: Das ist keine SynthiGME-Datei mit MIDI-Zuordnungen",
   "keyboard.close": "Tastatur schließen",
   "keyboard.detach": "Tastatur abtrennen",
   "keyboard.upper": "Obere Tastatur",

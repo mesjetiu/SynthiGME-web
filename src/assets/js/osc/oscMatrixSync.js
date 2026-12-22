@@ -18,7 +18,6 @@
  */
 
 import { oscBridge } from './oscBridge.js';
-import { flashPinGlow } from '../ui/glowManager.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MAPEO DE DESCRIPTORES DE BLUEPRINT A SEGMENTOS DE DIRECCIÓN OSC
@@ -474,24 +473,8 @@ class MatrixOSCSync {
   _sendPinChange(matrixType, rowIndex, colIndex, activate, pinColor) {
     if (!oscBridge.connected) return;
 
-    // Obtener routing del panel correspondiente
-    const routing = matrixType === 'audio'
-      ? this._app?._panel3Routing
-      : this._app?._panel6Routing;
-
-    if (!routing?.sourceMap || !routing?.destMap) return;
-
-    const source = routing.sourceMap.get(rowIndex);
-    const dest = routing.destMap.get(colIndex);
-    if (!source || !dest) return;
-
-    // Construir segmentos de dirección
-    const sourceSeg = sourceToOSCSegment(source);
-    const destSeg = destToOSCSegment(dest);
-    if (!sourceSeg || !destSeg) return;
-
-    // Dirección completa: {matrixType}/{source}/{Dest}
-    const address = `${matrixType}/${sourceSeg}/${destSeg}`;
+    const address = this._direccion(matrixType, rowIndex, colIndex);
+    if (!address) return;
 
     // Valor: color del pin o 0 para desconexión
     const value = activate ? (pinColor || 'WHITE') : 0;
@@ -504,6 +487,24 @@ class MatrixOSCSync {
     this._lastSentValues.set(cacheKey, valueStr);
 
     oscBridge.send(address, value);
+  }
+
+  /**
+   * Dirección semántica de un pin: {matrixType}/{source}/{Dest}
+   * @returns {string|null} null si en esa fila o columna no hay nada
+   * @private
+   */
+  _direccion(matrixType, rowIndex, colIndex) {
+    const routing = matrixType === 'audio'
+      ? this._app?._panel3Routing
+      : this._app?._panel6Routing;
+    const source = routing?.sourceMap?.get(rowIndex);
+    const dest = routing?.destMap?.get(colIndex);
+    if (!source || !dest) return null;
+
+    const sourceSeg = sourceToOSCSegment(source);
+    const destSeg = destToOSCSegment(dest);
+    return sourceSeg && destSeg ? `${matrixType}/${sourceSeg}/${destSeg}` : null;
   }
 
   /**
@@ -676,9 +677,8 @@ class MatrixOSCSync {
   /**
    * Aplica un cambio de pin recibido por OSC a la UI y al motor de audio.
    * 
-   * Usa la misma estrategia que LargeMatrix.deserialize(): pide el botón
-   * por fila y columna, actualiza su estado visual y llama a onToggle()
-   * para que app.js ejecute la conexión/desconexión de audio.
+   * LargeMatrix.ponerPin() pone, quita o cambia de color ese pin y llama a
+   * onToggle() para que app.js ejecute la conexión/desconexión de audio.
    * 
    * @param {'audio'|'cv'} matrixType - Tipo de matriz
    * @param {number} rowIndex - Índice de fila (0-based)
@@ -699,64 +699,21 @@ class MatrixOSCSync {
 
       if (!largeMatrix || !largeMatrix.table) return;
 
-      const key = `${rowIndex}:${colIndex}`;
-      const routing = matrixType === 'audio'
-        ? this._app._panel3Routing
-        : this._app._panel6Routing;
+      // Lo que hay puesto lo dice el pin, no la conexión de audio: con el audio
+      // apagado, o mientras se conecta, no la hay
+      const color = pinInfo.action === 'connect'
+        ? pinInfo.pinColor || largeMatrix._getEffectivePinColor(rowIndex, colIndex)
+        : null;
 
-      const isCurrentlyConnected = !!(routing?.connections?.[key]);
-      const shouldConnect = pinInfo.action === 'connect';
+      // Queda como último valor conocido, para no devolverlo como eco
+      const address = this._direccion(matrixType, rowIndex, colIndex);
+      if (address) this._lastSentValues.set(address, String(color ?? 0));
 
-      // El botón del pin, por su sitio (misma estrategia que LargeMatrix.deserialize;
-      // en la matriz ligera se crea al vuelo si no está puesto).
-      const btn = typeof largeMatrix.getPinElement === 'function'
-        ? largeMatrix.getPinElement(rowIndex, colIndex)
-        : largeMatrix.table.querySelector(`button.pin-btn[data-row="${rowIndex}"][data-col="${colIndex}"]`);
-      if (!btn || btn.disabled || btn.classList.contains('is-hidden-pin')) return;
-
-      if (shouldConnect && !isCurrentlyConnected) {
-        // Conectar: guardar color, activar UI, llamar toggle handler
-        if (pinInfo.pinColor) {
-          largeMatrix._pinColors.set(key, pinInfo.pinColor);
-        }
-        const effectiveColor = largeMatrix._getEffectivePinColor(rowIndex, colIndex);
-
-        if (largeMatrix.onToggle) {
-          const allow = largeMatrix.onToggle(rowIndex, colIndex, true, btn, effectiveColor) !== false;
-          if (allow) {
-            btn.classList.add('active');
-            largeMatrix._applyPinColorClass(btn, effectiveColor);
-            flashPinGlow(btn);
-          }
-        }
-      } else if (shouldConnect && isCurrentlyConnected) {
-        // Ya conectado: actualizar color si cambió (sin desconectar/reconectar)
-        const currentColor = routing.connections[key]?.pinColor;
-        if (currentColor !== pinInfo.pinColor && pinInfo.pinColor) {
-          // Actualizar el color guardado
-          largeMatrix._pinColors.set(key, pinInfo.pinColor);
-          
-          // Actualizar visual
-          largeMatrix._applyPinColorClass(btn, pinInfo.pinColor);
-          
-          // Notificar cambio de color (actualiza ganancia y filtro RC sin glitch)
-          if (largeMatrix.onPinColorChange) {
-            largeMatrix.onPinColorChange(rowIndex, colIndex, pinInfo.pinColor, btn);
-          }
-        }
-      } else if (!shouldConnect && isCurrentlyConnected) {
-        // Desconectar: desactivar UI, llamar toggle handler
-        if (largeMatrix.onToggle) {
-          largeMatrix.onToggle(rowIndex, colIndex, false, btn);
-        }
-        btn.classList.remove('active');
-        largeMatrix._removePinColorClasses(btn);
-      }
-      // Si !shouldConnect && !isCurrentlyConnected → nada que hacer
+      largeMatrix.ponerPin(rowIndex, colIndex, color);
+      // Como los mandos que llegan por OSC: se puede deshacer y va en el autoguardado
+      document.dispatchEvent(new CustomEvent('synth:userInteraction'));
     } finally {
-      setTimeout(() => {
-        this._ignoreOSCUpdates = false;
-      }, 10);
+      this._ignoreOSCUpdates = false;
     }
   }
 

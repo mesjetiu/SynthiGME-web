@@ -34,6 +34,7 @@ export function setupAudioRouting(app) {
   app._panel3Routing.destMap     = mappings.destMap;
   app._panel3Routing.channelMap  = mappings.channelMap;
   app._panel3Routing.sourceMap   = mappings.sourceMap;
+  app._panel3Routing.hiddenRows  = mappings.hiddenRows;
   app._panel3Routing.hiddenCols  = mappings.hiddenCols;
   app._panel3Routing.rows        = mappings.rows;
   app._panel3Routing.cols        = mappings.cols;
@@ -69,6 +70,7 @@ export function setupControlRouting(app) {
   app._panel6Routing.destMap     = mappings.destMap;
   app._panel6Routing.channelMap  = mappings.channelMap;
   app._panel6Routing.sourceMap   = mappings.sourceMap;
+  app._panel6Routing.hiddenRows  = mappings.hiddenRows;
   app._panel6Routing.hiddenCols  = mappings.hiddenCols;
   app._panel6Routing.rows        = mappings.rows;
   app._panel6Routing.cols        = mappings.cols;

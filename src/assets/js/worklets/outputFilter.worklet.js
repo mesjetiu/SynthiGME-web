@@ -192,6 +192,49 @@ class OutputFilterProcessor extends AudioWorkletProcessor {
   }
 
   /**
+   * Metering PRE-filtro (señal de entrada = postVcaNode): acumula un bloque y
+   * manda la lectura cada `_meterInterval` muestras.
+   * @param {Float32Array|null|undefined} data - Bloque, o null si no hay entrada
+   */
+  _meter(data) {
+    if (!this._meterEnabled) return;
+    if (data) {
+      let sumAbs = this._meterSumAbs;
+      let sumDC = this._meterSumDC;
+      let sumSq = this._meterSumSq;
+      let peak = this._meterPeak;
+      for (let i = 0; i < data.length; i++) {
+        const s = data[i];
+        const a = s < 0 ? -s : s;
+        sumAbs += a;
+        sumDC += s;
+        sumSq += s * s;
+        if (a > peak) peak = a;
+      }
+      this._meterSumAbs = sumAbs;
+      this._meterSumDC = sumDC;
+      this._meterSumSq = sumSq;
+      this._meterPeak = peak;
+    }
+    this._meterCount += data ? data.length : 128;
+    if (this._meterCount < this._meterInterval) return;
+
+    const c = this._meterCount;
+    this.port.postMessage({
+      type: 'meter',
+      peak: this._meterPeak,
+      rms: Math.sqrt(this._meterSumSq / c),
+      meanAbs: this._meterSumAbs / c,
+      meanDC: this._meterSumDC / c
+    });
+    this._meterSumAbs = 0;
+    this._meterSumDC = 0;
+    this._meterSumSq = 0;
+    this._meterPeak = 0;
+    this._meterCount = 0;
+  }
+
+  /**
    * Procesa un bloque de audio aplicando el filtro RC de 1er orden.
    * 
    * Ecuación en diferencias (IIR directa forma I):
@@ -210,7 +253,13 @@ class OutputFilterProcessor extends AudioWorkletProcessor {
     const input = inputs[0];
     const output = outputs[0];
     
-    if (!input || !input.length || !output || !output.length) return true;
+    if (!output || !output.length) return true;
+    if (!input || !input.length) {
+      // Sin nada conectado a la entrada (canal dormido) la medida es cero. Si
+      // no se manda, la aguja del voltímetro se queda en el último valor.
+      this._meter(null);
+      return true;
+    }
     
     // Obtener posición del filtro (k-rate → un valor por bloque)
     const position = parameters.filterPosition[0];
@@ -220,46 +269,7 @@ class OutputFilterProcessor extends AudioWorkletProcessor {
       this._updateCoefficients(position);
     }
     
-    // ── Metering PRE-filtro (señal de entrada = postVcaNode) ───────────
-    if (this._meterEnabled) {
-      const mData = input[0];
-      if (mData) {
-        const len = mData.length;
-        let sumAbs = this._meterSumAbs;
-        let sumDC = this._meterSumDC;
-        let sumSq = this._meterSumSq;
-        let peak = this._meterPeak;
-        for (let i = 0; i < len; i++) {
-          const s = mData[i];
-          const a = s < 0 ? -s : s;
-          sumAbs += a;
-          sumDC += s;
-          sumSq += s * s;
-          if (a > peak) peak = a;
-        }
-        this._meterSumAbs = sumAbs;
-        this._meterSumDC = sumDC;
-        this._meterSumSq = sumSq;
-        this._meterPeak = peak;
-        this._meterCount += len;
-
-        if (this._meterCount >= this._meterInterval) {
-          const c = this._meterCount;
-          this.port.postMessage({
-            type: 'meter',
-            peak,
-            rms: Math.sqrt(sumSq / c),
-            meanAbs: sumAbs / c,
-            meanDC: sumDC / c
-          });
-          this._meterSumAbs = 0;
-          this._meterSumDC = 0;
-          this._meterSumSq = 0;
-          this._meterPeak = 0;
-          this._meterCount = 0;
-        }
-      }
-    }
+    this._meter(input[0]);
 
     const b0 = this._b0;
     const b1 = this._b1;

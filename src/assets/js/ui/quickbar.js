@@ -364,6 +364,9 @@ export function setupMobileQuickActionsBar() {
       togglePipMenu(false);
     }
   });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && pipMenuOpen) togglePipMenu(false);
+  });
   
   // Escuchar eventos de apertura/cierre de PiPs para actualizar estado
   window.addEventListener('pip:open', updatePipMenuState);
@@ -721,6 +724,14 @@ export function setupMobileQuickActionsBar() {
   // ─── Visibilidad del quickbar (toggle desde menú nativo de Electron) ───
   // En Electron, el quickbar se puede ocultar porque el menú nativo cubre
   // todas las acciones. El botón de mute siempre permanece visible.
+  function sincronizarMuteFlotante() {
+    const flotante = document.getElementById('floatingMuteBtn');
+    if (!flotante) return;
+    flotante.innerHTML = btnMute.innerHTML;
+    for (const attr of ['aria-pressed', 'aria-label']) flotante.setAttribute(attr, btnMute.getAttribute(attr));
+    flotante.classList.toggle('is-muted', isMuted);
+  }
+
   function setQuickbarVisibility(visible) {
     bar.style.display = visible ? '' : 'none';
     // Siempre mostrar el mute como botón flotante cuando el quickbar está oculto
@@ -731,19 +742,13 @@ export function setupMobileQuickActionsBar() {
         floatingMute.id = 'floatingMuteBtn';
         floatingMute.type = 'button';
         floatingMute.className = 'mobile-quickbar__btn mobile-quickbar__mute floating-mute-btn';
-        floatingMute.innerHTML = btnMute.innerHTML;
-        floatingMute.setAttribute('aria-pressed', btnMute.getAttribute('aria-pressed'));
-        floatingMute.setAttribute('aria-label', btnMute.getAttribute('aria-label'));
         floatingMute.addEventListener('click', () => {
           document.dispatchEvent(new CustomEvent('synth:toggleMute'));
         });
         document.body.appendChild(floatingMute);
       }
       floatingMute.style.display = '';
-      // Sincronizar estado de mute con el botón flotante
-      floatingMute.innerHTML = btnMute.innerHTML;
-      floatingMute.setAttribute('aria-pressed', btnMute.getAttribute('aria-pressed'));
-      floatingMute.classList.toggle('is-muted', isMuted);
+      sincronizarMuteFlotante();
     } else if (floatingMute) {
       floatingMute.style.display = 'none';
     }
@@ -754,7 +759,7 @@ export function setupMobileQuickActionsBar() {
 
   // Escuchar toggle de visibilidad desde menú de Electron
   document.addEventListener('synth:toggleQuickbar', (e) => {
-    const visible = e.detail?.visible ?? !bar.style.display !== 'none';
+    const visible = e.detail?.visible ?? bar.style.display === 'none';
     setQuickbarVisibility(visible);
     try {
       localStorage.setItem('synthigme-quickbar-visible', String(visible));
@@ -762,14 +767,8 @@ export function setupMobileQuickActionsBar() {
   });
 
   // Sincronizar mute al botón flotante cuando cambia
-  document.addEventListener('synth:muteChanged', () => {
-    const floatingMute = document.getElementById('floatingMuteBtn');
-    if (floatingMute) {
-      floatingMute.innerHTML = btnMute.innerHTML;
-      floatingMute.setAttribute('aria-pressed', btnMute.getAttribute('aria-pressed'));
-      floatingMute.classList.toggle('is-muted', isMuted);
-    }
-  });
+  document.addEventListener('synth:muteChanged', sincronizarMuteFlotante);
+  onLocaleChange(sincronizarMuteFlotante);
 
   // Restaurar visibilidad guardada (en Electron)
   if (typeof window.menuAPI !== 'undefined') {

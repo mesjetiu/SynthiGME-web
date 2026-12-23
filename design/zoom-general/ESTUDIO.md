@@ -1151,7 +1151,7 @@ móvil de Carlos**, que es el que vale.
 
 ### El contador, en la aplicación
 
-`?contador=1` lo pone (y se recuerda), `?contador=0` lo quita. Da las mismas
+`?contador=1` lo pone, solo esa vez (desde el 23-dic-2026 no se recuerda: a Carlos le salía siempre). Da las mismas
 cuentas que las páginas de techo (lo fija `tests/utils/fotogramas.test.js`),
 una línea por gesto, y además «al parar: n paneles vivos en x ms», lo que tarda
 en aparecer lo vivo desde que se da la vista por parada (0,22 s después del

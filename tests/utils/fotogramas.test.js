@@ -227,13 +227,14 @@ describe('Contador: solo si se pide', () => {
     return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) };
   };
 
-  it('?contador=1 lo pone y se recuerda; ?contador=0 lo quita', () => {
+  it('sale con ?contador=1 y solo esa vez, también si se recordaba de antes', () => {
     const a = almacen();
+    a.setItem('synthigme-contador', '1');
     assert.equal(contadorPedido({ busqueda: '', almacen: a }), false);
+    assert.equal(a.getItem('synthigme-contador'), null);
     assert.equal(contadorPedido({ busqueda: '?contador=1', almacen: a }), true);
-    assert.equal(contadorPedido({ busqueda: '', almacen: a }), true);
-    assert.equal(contadorPedido({ busqueda: '?hibrida=0&contador=0', almacen: a }), false);
     assert.equal(contadorPedido({ busqueda: '', almacen: a }), false);
+    assert.equal(contadorPedido({ busqueda: '?hibrida=0&contador=0', almacen: a }), false);
     assert.equal(contadorPedido({ busqueda: '?contador=1', almacen: null }), true);
   });
 

@@ -1,7 +1,7 @@
 /**
  * Contador de fotogramas de la vista general, para medir en un móvil de verdad
- * (design/zoom-general/ESTUDIO.md). Se pone con `?contador=1` y se quita con
- * `?contador=0`; se recuerda. Sin él no se carga nada ni corre nada.
+ * (design/zoom-general/ESTUDIO.md). Sale con `?contador=1` en la dirección, y
+ * solo esa vez: no se recuerda. Sin él no se carga nada ni corre nada.
  *
  * Da los mismos números que las páginas de prueba de techo (pruebas/techo/):
  * una línea por gesto con los fotogramas por segundo, el peor (y cuál es, desde
@@ -30,16 +30,14 @@ export const RECORRIDO = Object.freeze([
   ['alejar', null, 1600]
 ]);
 
-/** ¿Pedido? `?contador=1` lo pone y `?contador=0` lo quita; se recuerda. */
+/**
+ * ¿Pedido en esta dirección? Antes se recordaba, y salía ya siempre y en todas las webs del mismo sitio: lo que
+ * quede guardado de entonces se borra.
+ */
 export function contadorPedido({ busqueda = globalThis.location?.search || '', almacen = globalThis.localStorage } = {}) {
   const pedido = new URLSearchParams(busqueda).get('contador');
-  try {
-    if (pedido === '0') almacen.removeItem(CLAVE);
-    else if (pedido !== null) almacen.setItem(CLAVE, '1');
-    return almacen.getItem(CLAVE) === '1';
-  } catch {
-    return pedido !== null && pedido !== '0';
-  }
+  try { almacen.removeItem(CLAVE); } catch { /* sin almacenamiento */ }
+  return pedido !== null && pedido !== '0';
 }
 
 const guardar = (clave, valor) => { try { localStorage.setItem(clave, valor); } catch { /* sin almacenamiento */ } };

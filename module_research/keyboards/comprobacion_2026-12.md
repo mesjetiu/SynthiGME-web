@@ -55,6 +55,8 @@ Las páginas son las del PDF, y están afinadas a vista en el repo de los manual
 
 ## Lo que falta por hacer además
 
+*(Carlos, 23-dic: antes la implementación que el testeo. Lo primero son los arreglos; de esto, lo justo, y lo demás con los tutoriales.)*
+
 - `design/teclados/comprobar.mjs`, en el navegador y con los pines puestos (modelo, `design/secuenciador/comprobar.mjs`): los dos teclados, con ratón, dedos,
   MIDI, OSC y sala; en el mueble y en su ventana; y con el secuenciador. `WEB=../../docs` para lo publicado.
 - El montaje de la **fig. 21** del Handbook como test que se queda: osc. 1 (seno) → formador 1 → salida 1, y osc. 7 (triángulo) → formador 2 → salida 2;

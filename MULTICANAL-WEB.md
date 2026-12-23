@@ -46,6 +46,18 @@ El programa nativo de hoy da 12 salidas y 8 entradas, y los envíos y retornos c
 | Mac | todos los de la tarjeta, hasta 32 | no |
 | Android | estéreo | no |
 
+## Primero, la aplicación de escritorio (Electron)
+
+Carlos (24-dic-2026): se conforma con que funcione en Electron, «que lo tenemos más controlado»; la web es menos crítica. Lo que se gana es **no necesitar un programa
+nativo aparte**. Electron lleva Chromium dentro, así que vale lo medido, pero **en Electron no se ha probado todavía**: es lo primero que hay que hacer.
+
+Lo que allí es más fácil: la aplicación puede crear ella las tarjetas virtuales al arrancar y quitarlas al salir, y las cabeceras de la memoria compartida las ponemos
+nosotros. Queda el ajuste del formato por defecto. Dos ideas sin probar, para no tocar el sistema de nadie: arrancar un `pipewire-pulse` propio con su configuración y apuntar
+Electron a él (`PULSE_SERVER`), o cambiar el ajuste solo mientras se abre.
+
+Cuando iguale al programa nativo (puertos con su nombre, latencia, continua en los envíos), se retira éste. La web se queda con lo que salga gratis: 8 canales donde el
+sistema los dé.
+
 ## Lo que hay que resolver al hacerlo
 
 - **Dos tarjetas de verdad tienen dos relojes** y se separan poco a poco: hace falta un colchón que corrija. Dos virtuales del mismo servidor comparten reloj (la

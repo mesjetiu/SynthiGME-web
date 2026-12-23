@@ -13,6 +13,8 @@
 /** La misma condición que en main.css. */
 const CORTA = '(max-height: 480px) and (orientation: landscape), (orientation: portrait)';
 
+const SOLTAR = ['pointerup', 'pointercancel'];
+
 function crear(etiqueta, clase, texto = '') {
   const el = document.createElement(etiqueta);
   el.className = clase.split(' ').map(c => (c.startsWith('es') ? c : `tutorial-tarjeta__${c}`)).join(' ');
@@ -73,6 +75,20 @@ export class Tarjeta {
     this._alCambiar = () => this._plegar(!this._corta?.matches);
     this._corta?.addEventListener('change', this._alCambiar);
     this._alCambiar();
+    // Con un botón apretado no se repinta: cambiaría por otro y el clic se perdería. En captura y en la
+    // ventana: antes que quien repinta al pasar del dedo al ratón (index.js)
+    this._apretada = false;
+    this._pendiente = null;
+    this._alApretar = (e) => { this._apretada = el.contains(e.target); };
+    // El clic llega después de soltar
+    this._alSoltar = () => setTimeout(() => {
+      this._apretada = false;
+      const que = this._pendiente;
+      this._pendiente = null;
+      if (que) this.pintar(que);
+    });
+    window.addEventListener('pointerdown', this._alApretar, { capture: true, passive: true });
+    for (const q of SOLTAR) window.addEventListener(q, this._alSoltar, { capture: true, passive: true });
     document.body.append(el);
   }
 
@@ -102,6 +118,10 @@ export class Tarjeta {
    * @param {{texto:string, hacer:Function}} [que.salir]
    */
   pintar(que) {
+    if (this._apretada) {
+      this._pendiente = que;
+      return;
+    }
     // Si se cuenta lo mismo no se rehace: el foco del teclado y un botón a medio pulsar se perderían
     const clave = JSON.stringify(que);
     if (clave === this._pintado) return;
@@ -209,6 +229,9 @@ export class Tarjeta {
   }
 
   quitar() {
+    this._pendiente = null;
+    window.removeEventListener('pointerdown', this._alApretar, { capture: true });
+    for (const q of SOLTAR) window.removeEventListener(q, this._alSoltar, { capture: true });
     this._corta?.removeEventListener('change', this._alCambiar);
     this.el.remove();
   }

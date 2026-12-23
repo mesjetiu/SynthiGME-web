@@ -83,6 +83,21 @@ describe('Tutoriales: la tarjeta', () => {
     assert.ok(!el.classList.contains('ve-pasos'));
   });
 
+  it('con un botón apretado no se repinta hasta soltarlo: el clic llega a donde se apretó', async () => {
+    const el = montar(false);
+    tarjeta.pintar(paso3());
+    const boton = el.querySelector('.tutorial-tarjeta__boton--principal');
+    const mandar = (tipo) => boton.dispatchEvent(new window.Event(tipo, { bubbles: true }));
+    mandar('pointerdown');
+    // Al pasar del dedo al ratón el texto cambia con el mismo pointerdown (index.js)
+    tarjeta.pintar(paso3({ parrafos: [{ texto: 'Con el ratón' }] }));
+    assert.ok(boton.isConnected);
+    mandar('pointerup');
+    assert.ok(boton.isConnected);
+    await new Promise(r => setTimeout(r, 5));
+    assert.equal(el.querySelector('.tutorial-tarjeta__texto').textContent, 'Con el ratón');
+  });
+
   it('al quitarla no deja nada escuchando', () => {
     montar(false);
     assert.equal(corta.oyentes.size, 1);

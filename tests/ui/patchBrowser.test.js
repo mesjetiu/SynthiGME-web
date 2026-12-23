@@ -440,7 +440,7 @@ describe('PatchBrowser — traducciones i18n', () => {
       'patches.deleted', 'patches.renamed', 'patches.exported',
       'patches.imported', 'patches.errorLoading', 'patches.errorSaving',
       'patches.errorRenaming', 'patches.namePrompt', 'patches.renamePrompt',
-      'patches.defaultName', 'patches.init', 'patches.versionWarning',
+      'patches.defaultName', 'patches.init',
     ];
     
     for (const key of requiredKeys) {

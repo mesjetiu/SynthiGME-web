@@ -6358,11 +6358,6 @@ body.render-performance .panel-inline-bg {
   margin-top: 2px;
 }
 
-.patch-browser__version-badge {
-  margin-left: 6px;
-  font-size: 0.8rem;
-}
-
 /* Footer (Import) */
 .patch-browser__footer {
   display: flex;

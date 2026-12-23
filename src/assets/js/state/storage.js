@@ -1,5 +1,4 @@
 import { createLogger } from '../utils/logger.js';
-import { FORMAT_VERSION } from './schema.js';
 
 const log = createLogger('Storage');
 
@@ -83,7 +82,7 @@ export async function savePatch(patch, existingId = null) {
     
     const patchData = {
       ...patch,
-      formatVersion: patch.formatVersion ?? FORMAT_VERSION,
+      formatVersion: patch.formatVersion ?? 2,   // sin número, es de antes de la v3
       appVersion: patch.appVersion || window.__synthBuildVersion || 'dev',
       savedAt: new Date().toISOString()
     };

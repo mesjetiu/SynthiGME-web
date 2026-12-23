@@ -17,6 +17,10 @@ import {
   needsMigration,
   getMigrationInfo
 } from '../../src/assets/js/state/migrations.js';
+import { dialToFrequency } from '../../src/assets/js/state/conversions.js';
+import { nivelDeMando } from '../../src/assets/js/core/oscillatorState.js';
+import { completarConFabrica } from '../../src/assets/js/stateSerializer.js';
+import { cicloDelPulso, VPP_SENO, VPP_SIERRA } from '../../src/assets/js/utils/osciladorD100.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // needsMigration
@@ -37,7 +41,7 @@ describe('needsMigration', () => {
     }
   });
 
-  it('patch sin formatVersion (v1 implícito) se evalúa correctamente', () => {
+  it('patch sin formatVersion (de antes de la v3) se evalúa correctamente', () => {
     const patch = { name: 'Old Patch' };
     // Si FORMAT_VERSION es 1, no necesita migración
     // Si FORMAT_VERSION > 1, sí necesita
@@ -76,11 +80,11 @@ describe('getMigrationInfo', () => {
     assert.equal(info.needsMigration, FORMAT_VERSION > 1);
   });
 
-  it('patch sin formatVersion se trata como v1', () => {
+  it('patch sin formatVersion se trata como v2', () => {
     const patch = { name: 'Legacy' };
     const info = getMigrationInfo(patch);
     
-    assert.equal(info.fromVersion, 1);
+    assert.equal(info.fromVersion, 2);
   });
 
 });
@@ -111,11 +115,11 @@ describe('migratePatch', () => {
     assert.equal(result.fromVersion, 1);
   });
 
-  it('patch sin formatVersion se trata como v1', () => {
+  it('patch sin formatVersion se trata como v2', () => {
     const patch = { name: 'Legacy' };
     const result = migratePatch(patch);
     
-    assert.equal(result.fromVersion, 1);
+    assert.equal(result.fromVersion, 2);
   });
 
   it('preserva datos del patch original', () => {
@@ -203,4 +207,47 @@ describe('regresión: patches válidos no se rompen', () => {
     assert.equal(result.patch.matrix.audio.length, 3);
   });
 
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// v2 → v3: los osciladores de los planos de 1982
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe('v2 → v3: un patch viejo sigue afinado y al mismo nivel', () => {
+  const convertir = (knobs, rangeState = 'hi') => migratePatch({
+    modules: { oscillators: { o: { knobs, rangeState } } }
+  }).patch.modules.oscillators.o;
+  const hz = ({ knobs, rangeState }) => dialToFrequency(knobs[6], { rangeLow: rangeState === 'lo' });
+  const cerca = (a, b, tol = 0.001) => assert.ok(Math.abs(a / b - 1) < tol, `${a}, y era ${b}`);
+
+  it('la altura: el 5 daba 261 Hz y 0,95 de dial era una octava', () => {
+    cerca(hz(convertir([0, 0.5, 0, 0.5, 0, 0, 5])), 261);
+    cerca(hz(convertir([0, 0.5, 0, 0.5, 0, 0, 5.95])), 522);
+  });
+
+  it('lo grave se queda en LO; lo que ya no cabe en LO pasa a HI, a la misma altura', () => {
+    const lento = convertir([0, 0.5, 0, 0.5, 0, 0, 5], 'lo');
+    assert.equal(lento.rangeState, 'lo');
+    cerca(hz(lento), 26.1);
+    const agudo = convertir([0, 0.5, 0, 0.5, 0, 0, 7], 'lo');
+    assert.equal(agudo.rangeState, 'hi');
+    cerca(hz(agudo), 26.1 * 2 ** (2 / 0.95));
+  });
+
+  it('el nivel: la mitad de 8 Vpp siguen siendo 4 Vpp en la sierra, y la cuadrada sigue cuadrada', () => {
+    const { knobs } = convertir([0, 0.5, 0.5, 0.5, 0, 0.5, 5]);
+    cerca(nivelDeMando(knobs[5]) * VPP_SIERRA, 4);
+    cerca(nivelDeMando(knobs[2]) * VPP_SENO, 4);
+    cerca(cicloDelPulso(knobs[1] * 10), 0.5);
+    assert.equal(knobs[0], 0);
+  });
+
+  it('se convierte al cargar, y solo una vez', () => {
+    const viejo = { modules: { oscillators: { o: { knobs: [0, 0.5, 0.5, 0.5, 0, 0, 5], rangeState: 'hi' } } } };
+    const una = completarConFabrica(viejo, null);
+    assert.equal(una.formatVersion, 3);
+    assert.notDeepEqual(una.modules, viejo.modules);
+    assert.deepEqual(completarConFabrica(una, null), una);
+    assert.equal(viejo.modules.oscillators.o.knobs[6], 5, 'el original no se toca');
+  });
 });

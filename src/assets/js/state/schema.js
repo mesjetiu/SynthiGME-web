@@ -5,7 +5,7 @@
  * 
  * Define la estructura y validación de los patches/estados guardados.
  * 
- * ARQUITECTURA v2 (FORMAT_VERSION = 2)
+ * ARQUITECTURA v2 (desde FORMAT_VERSION = 2)
  * ─────────────────────────────────────
  * Los patches almacenan VALORES DE UI (posiciones de knobs 0-1, estados de
  * switches, conexiones de matriz). NO almacenan valores de audio (Hz, ms).
@@ -50,7 +50,7 @@ import { oscilloscopeControls } from '../modules/oscilloscopeModel.js';
  * @property {'hi'|'lo'} rangeState - Rango de frecuencia activo
  * 
  * @example
- * { knobs: [0, 0.5, 0, 0.5, 0, 0, 0], rangeState: 'hi' }
+ * { knobs: [0, 0.55, 0, 0.5, 0, 0, 6], rangeState: 'hi' }
  */
 
 /**
@@ -100,11 +100,13 @@ import { oscilloscopeControls } from '../modules/oscilloscopeModel.js';
  * 
  * HISTORIAL:
  * - v1: Formato original (valores de audio). OBSOLETO.
- * - v2: Valores de UI (knob positions 0-1, switch states). ACTUAL.
+ * - v2: Valores de UI (knob positions 0-1, switch states).
+ * - v3: Lo mismo, con los osciladores de los planos de 1982: cada posición de sus
+ *       mandos da otra altura y otro nivel. ACTUAL. Las v2 se convierten al cargar.
  * 
  * Los patches v1 no son compatibles y no se migran.
  */
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 /**
  * IDs fijos de módulos del sintetizador.
@@ -349,7 +351,7 @@ export function getParamDescriptor(moduleType, paramName) {
 export function createDefaultPatch(name = 'Init') {
   // Valores por defecto para osciladores:
   // knobs: [pulseLevel, pulseWidth, sineLevel, sineSymmetry, triangleLevel, sawtoothLevel, frequency]
-  // Los valores 0..1 son normalizados, frequency 0 corresponde al mínimo del rango
+  // Los de oscillator.config.js
   const defaultOscillator = {
     knobs: [0, 0.5, 0, 0.5, 0, 0, 0],
     rangeState: 'hi'

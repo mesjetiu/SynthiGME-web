@@ -47,8 +47,7 @@ import {
   renamePatch,
   exportPatchToFile,
   importPatchFromFile,
-  createEmptyPatch,
-  needsMigration
+  createEmptyPatch
 } from '../state/index.js';
 
 const ICON_SPRITE = './assets/icons/ui-sprite.svg';
@@ -513,15 +512,6 @@ export class PatchBrowser {
     const name = document.createElement('div');
     name.className = 'patch-browser__item-name';
     name.textContent = patch.name;
-    
-    // Badge de versión si necesita migración
-    if (needsMigration(patch)) {
-      const badge = document.createElement('span');
-      badge.className = 'patch-browser__version-badge';
-      badge.textContent = '⚠️';
-      badge.title = t('patches.versionWarning');
-      name.appendChild(badge);
-    }
     
     // Badge de configuración visual incluida
     if (patch.hasVisualState) {

@@ -14,6 +14,8 @@
 
 import { createLogger } from './utils/logger.js';
 import { sessionManager as defaultSessionManager } from './state/sessionManager.js';
+import { migratePatch } from './state/migrations.js';
+import { FORMAT_VERSION } from './state/schema.js';
 import { flashGlow as defaultFlashGlow } from './ui/glowManager.js';
 import { keyboardConfig, pitchToVoltageConverterConfig, sequencerConfig } from './configs/index.js';
 
@@ -32,6 +34,7 @@ const log = createLogger('StateSerializer');
  */
 export function serializeCurrentState(app, { grabacion = true } = {}) {
   const state = {
+    formatVersion: FORMAT_VERSION,
     modules: {}
   };
 
@@ -276,13 +279,16 @@ const COLECCIONES = new Set([
 
 /**
  * Un patch de antes de que existiera un módulo no dice nada de él, y al cargarlo
- * se quedaba como lo hubiera dejado el patch anterior. Lo que falta, de fábrica.
- * @param {object} patch - No se modifica
+ * se quedaba como lo hubiera dejado el patch anterior. Lo que falta, de fábrica. Y
+ * lo que está, al formato de ahora: es la puerta por la que entra todo lo guardado.
+ * @param {object} original - No se modifica
  * @param {{ modules: object }} fabrica - Estado serializado recién abierto
  * @returns {object} El patch con todos los módulos
  */
-export function completarConFabrica(patch, fabrica) {
-  if (!patch?.modules || !fabrica?.modules) return patch;
+export function completarConFabrica(original, fabrica) {
+  if (!original?.modules) return original;
+  const { patch } = migratePatch(original);
+  if (!fabrica?.modules) return patch;
   const modules = { ...patch.modules };
   for (const [nombre, estado] of Object.entries(fabrica.modules)) {
     if (modules[nombre] === undefined || modules[nombre] === null) modules[nombre] = estado;

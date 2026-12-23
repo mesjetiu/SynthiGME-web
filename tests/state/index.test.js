@@ -46,8 +46,8 @@ import {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('FORMAT_VERSION', () => {
-  it('es versión 2 (UI values)', () => {
-    assert.equal(FORMAT_VERSION, 2);
+  it('es la 3 (osciladores de los planos de 1982)', () => {
+    assert.equal(FORMAT_VERSION, 3);
   });
 });
 

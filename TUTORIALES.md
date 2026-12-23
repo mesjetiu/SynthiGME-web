@@ -194,7 +194,7 @@ menos explicación: juntan lo aprendido.
 | — : el anillo con 200 y 300 Hz (fig. 13), y con una entrada que sube desde muy lento | E2, E4 |
 | — sección 3: teclado sencillo (fig. 21), con *slew limiter*, y el complejo de campanas y ruido (fig. 23) | D5, D6, H |
 | — sección 4: el secuenciador con teclados | G |
-| *Educational Handbook* de Grogono (1972): dieciocho experimentos, del primer sonido al secuenciador | B, C, D, G; el orden didáctico |
+| *Educational Handbook* de Grogono (1972): diecinueve experimentos, del primer sonido al secuenciador | B, C, D, G; el orden didáctico |
 
 - **Los números de pin del Handbook no son los de la máquina de Cuenca** (el joystick izquierdo es allí
   la fila 114, y aquí la 117), y el de Grogono es para el Synthi AKS. Se traducen **por el nombre

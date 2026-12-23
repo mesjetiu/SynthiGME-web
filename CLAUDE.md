@@ -27,6 +27,7 @@ La documentación está escrita y es buena. Leerla, no deducirla:
 | `ESTRATEGIA-PLATAFORMAS.md` | **Estudio, sin decidir**: motor único (C++ → WebAssembly y nativo), plugin, tablets en red y qué hacer con el quark de SuperCollider |
 | `SALA-DISTRIBUIDA.md` | Varios aparatos en la Wi-Fi compartiendo un mismo Synthi: diseño, fases y lo medido |
 | `OSC.md`, `MULTICHANNEL.md` | OSC y el audio multicanal (12 salidas + 8 entradas) |
+| `MULTICANAL-WEB.md` | Más de dos canales **desde el navegador**: medido que se puede, y qué falta |
 | `MOBILE-RESEARCH.md` | Rendimiento y limitaciones en móviles |
 | `module_research/` | Manuales y material previo del Synthi real, por módulo |
 | `CHANGELOG.md` | Qué cambió en cada versión |

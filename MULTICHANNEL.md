@@ -10,7 +10,7 @@ SynthiGME soporta audio multicanal independiente: **12 canales de salida** (4 bu
 | **Linux sin PipeWire** | ❌ | ❌ | — | Fallback a estéreo |
 | **Windows** (Electron) | ❌ | ❌ | — | Estéreo vía Web Audio |
 | **macOS** (Electron) | ❌ | ❌ | — | Estéreo vía Web Audio |
-| **Web (navegador)** | ❌ | ❌ | — | Limitación de Chromium (max 2ch) |
+| **Web (navegador)** | ❌ | ❌ | — | Todavía no, pero **se puede**: medido en `MULTICANAL-WEB.md` |
 
 > **Nota**: En todas las plataformas el sintetizador funciona con 8 buses lógicos internos. La diferencia es si se pueden rutear a puertos físicos independientes.
 

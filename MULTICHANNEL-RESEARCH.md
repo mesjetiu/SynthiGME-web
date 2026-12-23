@@ -1,5 +1,7 @@
 # ⚠️ ARCHIVO HISTÓRICO - Investigación: Salida Multicanal en SynthiGME
 
+> **La «limitación principal» de abajo no era cierta**: Chromium sí saca más de 2 canales. Ver `MULTICANAL-WEB.md`.
+>
 > **Este documento es histórico.** La investigación documentada aquí llevó a la implementación actual.
 > 
 > Para documentación actualizada del sistema multicanal, ver:

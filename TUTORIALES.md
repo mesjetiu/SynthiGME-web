@@ -1,10 +1,9 @@
 # Tutoriales guiados: diseño
 
-**Estado (23-dic-2026): hecho el primer paso, sin publicar.** El motor y un tutorial entero, «Haz
-sonar un oscilador» (B1), en `src/assets/js/tutoriales/`, solo en español y solo para quien lo pide
-en la dirección (abajo, «Lo que hay hecho»). Falta que Carlos lo pruebe en el PC y en el móvil antes de
-escribir más. Ese mismo día lo probó: funciona todo, y pidió una tarjeta más vistosa e informativa, señales más
-llamativas y que cada paso empiece con el Synthi entero (hecho). El menú, la primera visita y los demás tutoriales están sin empezar.
+**Estado (23-dic-2026): el motor y el primer tutorial, hechos y aprobados por Carlos; sin publicar.** El motor y «Haz
+sonar un oscilador» están en `src/assets/js/tutoriales/`, solo en español y solo para quien lo pide en la dirección
+(abajo, «Lo que hay hecho»). **Está proyectado el curso entero** («Catálogo») y lo que le falta al motor; lo siguiente es la
+tanda 1 («Por dónde empezar»).
 
 Quien abre la web no tiene por qué saber usar un Synthi 100. Nace mudo: para oír
 algo hay que subir una onda, poner un pin, encender un canal y subir su fader, y nada
@@ -144,6 +143,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 
     node design/tutoriales/ver.mjs <carpeta> pc       # o movil: el tutorial entero, tocando de verdad, y que haya señal
     node design/tutoriales/otras.mjs <carpeta>        # modo Ventanas, sin vista híbrida, ventana de pie
+    node design/tutoriales/guardar.mjs <carpeta> pc   # o movil: guardar un patch a mitad del tutorial
     node design/tutoriales/probar_sitio.mjs           # que el aro caiga donde se ve el mando
 
 ### Tests
@@ -165,100 +165,225 @@ instrumento no rompe un tutorial sin que nadie se entere.
 
 ## Catálogo
 
-Ordenado de menos a más. Comprobado con los blueprints: todo lo de aquí tiene ya su fila y su
-columna. Lo que cada tutorial prometa que se oye hay que **escucharlo** antes de escribirlo.
+Carlos dio por bueno el primero el 23-dic-2026 y pidió el curso entero: manejar el Synthi, conocerlo como objeto
+histórico, la teoría básica (ondas, filtros, síntesis), lo que viene en los manuales, diciéndolo, y lo difícil
+(envolventes, secuenciador). Son **diez cursos y 69 tutoriales**, más las recetas y los retos. Cada curso va de menos a más y se puede
+entrar por cualquiera; dentro, cada tutorial dice cuál conviene haber hecho antes, sin obligar.
 
-### A. Manejar la interfaz
+Nivel: ● para cualquiera, ●● con lo básico hecho, ●●● para quien quiere más. **M** = sale de un manual (abajo).
+Todas las filas, columnas y mandos que hacen falta existen ya, comprobado con los blueprints y `sala/mandos.js`;
+de los que no son mandos (teclas, botones del secuenciador) se habla en «Lo que le falta al motor».
+**Lo que cada uno prometa que se oye hay que medirlo antes de escribirlo, y Carlos lo escucha antes de publicarlo.**
 
-| | Con ratón y teclado | Con los dedos |
-|---|---|---|
-| Moverse: acercarse a un panel, volver, desplazarse, bloquear la vista | ✓ | ✓ |
-| Mover un mando, y moverlo fino; devolverlo a su sitio | ✓ | ✓ (encender y mover) |
-| Poner y quitar un pin; los colores; leer de dónde a dónde va | ✓ | ✓ |
-| Ver por dónde va la señal | ✓ | ✓ |
-| Sacar un panel a su ventana | ✓ | ✓ |
-| Deshacer, rehacer y reiniciar (todo, un panel, un mando) | ✓ | ✓ |
-| Guardar un sonido y recuperarlo | ✓ | ✓ |
-| Grabar lo que suena | ✓ | ✓ |
-| Notas en los paneles | ✓ | ✓ |
-| Atajos de teclado | ✓ | — |
-| Conectar un teclado MIDI y asignar mandos | ✓ | ✓ si lo admite |
-| Tocar juntos en una sala | ✓ | ✓ |
+### 1. Conocer el Synthi
 
-### B. Primeros sonidos
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 1.1 | Una vuelta por el Synthi | Qué hay en cada uno de los siete paneles, solo mirando | ● |
+| 1.2 | **Haz sonar un oscilador** *(hecho)* | El camino del sonido: oscilador, pin, canal | ● |
+| 1.3 | Moverte | Acercarse, volver, desplazarse. Dos versiones: ratón y dedos | ● |
+| 1.4 | Los mandos | Deprisa y fino, devolverlos a su sitio, deshacer | ● |
+| 1.5 | Las dos matrices | A la izquierda lo que suena, a la derecha lo que manda. Leer una fila y una columna | ● |
+| 1.6 | Los pines y sus colores | Cada color es una resistencia: el mismo pin deja pasar más o menos | ●● M |
+| 1.7 | Seguir la señal | El resaltado del flujo, los voltímetros y el osciloscopio: por qué no suena | ● |
+| 1.8 | Guardar y grabar | Un sonido, para volver a él; y lo que suena, a un fichero | ● |
 
-1. **Haz sonar un oscilador.** Subir el seno, pin al canal 1, encender, fader, mover la frecuencia.
-2. **Las cuatro ondas.** Seno, triángulo, diente de sierra y pulso; la forma y la anchura.
-3. **Verlo en el osciloscopio.** El mismo sonido a los ojos (pin rojo, el del osciloscopio).
-4. **Dos osciladores.** Unísono, batidos, octava, quinta.
-5. **Ruido.** Y su color.
-6. **La salida.** Dos canales, panorama y filtro.
+### 2. La máquina y su historia
 
-### C. Dar forma
+Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son páginas de texto.
 
-1. **El filtro pasa bajos**, moviéndolo a mano sobre una sierra. 2. **El pasa altos.**
-3. **Resonancia:** ruido afinado; subirla hasta que el filtro canta solo.
-4. **El banco de octavas.** 5. **La envolvente:** de un sonido continuo a una nota.
-6. **La envolvente que se repite sola.**
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 2.1 | De Londres a Cuenca | EMS, el VCS3 de 1969, el Synthi 100 de 1971; el cierre de EMS en 1979 y el de Cuenca, hecho por Datanomics y muy cambiado | ● M |
+| 2.2 | Por qué pines y no cables | 7.200 cruces entre las dos matrices, y qué se gana y qué se pierde | ● M |
+| 2.3 | Qué lleva dentro | Lo analógico y lo digital conviviendo: muelles, una línea de retardo por cubos, una memoria | ●● M |
+| 2.4 | Lo que cambió en 1982 | El de Cuenca no es el de 1971: qué se rehizo | ●● M |
+| 2.5 | El Gabinete de Cuenca | Quién lo usó y para qué. **Falta documentación**: en los dos repos no hay casi nada | ● |
 
-### D. Que el Synthi se mueva solo (control por voltaje)
+### 3. El sonido y las ondas
 
-1. **Vibrato:** oscilador 10, lento, a la frecuencia del 1. Subiéndolo, sirena.
-2. **Trémolo:** el mismo, al nivel del canal. 3. **El joystick** a la altura y al filtro.
-4. **Azar.** 5. **El teclado:** altura, disparo y pulsación.
-6. **Portamento** con el *slew limiter*. 7. **La envolvente mueve el filtro.**
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 3.1 | Qué es un sonido | Vibrar: altura y volumen, vistos en el osciloscopio | ● |
+| 3.2 | Hasta dónde oyes | Bajar hasta que el tono se vuelve golpes, y subir hasta que desaparece | ● M |
+| 3.3 | Fuerte y flojo | Por qué el oído no mide como un voltímetro | ● M |
+| 3.4 | Las cuatro ondas | Seno, triángulo, sierra y pulso: verlas y oírlas | ● |
+| 3.5 | El timbre: los armónicos | Por qué una sierra suena más rica que un seno | ●● M |
+| 3.6 | Torcer la onda | Simetría del seno y anchura del pulso | ●● M |
+| 3.7 | Dos osciladores | Unísono, batidos, octava, quinta | ● |
+| 3.8 | El ruido | Todas las frecuencias a la vez, y su color | ● M |
 
-### E. Timbres
+### 4. Los filtros
 
-1. **Sincronizar osciladores** y construir un timbre armónico a armónico.
-2. **Modulador de anillo:** 200 y 300 Hz dan 100 y 500.
-3. **Frecuencia modulada:** el vibrato, acelerado hasta que se vuelve timbre. Primero con el
-   oscilador 10 en rango alto, directo en la matriz de control; luego, con uno de los nueve de audio, que pasa a
-   esa matriz por un canal de salida.
-4. **Amplitud modulada.** 5. **Modular la anchura del pulso.**
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 4.1 | Quitar agudos | El pasa bajos sobre una sierra | ● |
+| 4.2 | Quitar graves | El pasa altos; los dos juntos dejan una banda | ● |
+| 4.3 | La resonancia | Una joroba en el corte, hasta que el filtro canta solo | ●● M |
+| 4.4 | Buscar los armónicos | Un filtro estrecho recorre el sonido y los va sacando de uno en uno | ●● M |
+| 4.5 | Ruido afinado | Viento y silbidos: tocar una melodía con ruido | ●● M |
+| 4.6 | El banco de octavas | Ocho bandas fijas, y para qué sirve si ya hay filtros | ●● M |
 
-### F. Espacio y sonido de fuera
+### 5. Las envolventes
 
-1. **Reverberación.** 2. **Eco.** 3. **Tu voz en el Synthi** (pide el micrófono).
-4. **La voz manda:** seguidor de envolvente. 5. **Canta la nota:** altura a voltaje.
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 5.1 | De un pitido a una nota | Qué es una envolvente; el pulsador manual | ● M |
+| 5.2 | Ataque, caída, sostenido y extinción | Los cuatro mandos, uno a uno: percutido, soplado, frotado | ● |
+| 5.3 | El retardo | El tiempo de antes, y dos envolventes que entran por turnos | ●● |
+| 5.4 | La que se repite sola | Los modos del selector, uno a uno | ●● M |
+| 5.5 | Mover otra cosa con ella | La envolvente al filtro y a la altura: el trapecio como voltaje | ●● M |
+| 5.6 | Mandar en la envolvente | Que un voltaje cambie sus tiempos: notas graves más largas | ●●● M |
 
-### G. El secuenciador
+### 6. Que el Synthi se mueva solo: el control por voltaje
 
-1. **Grabar y repetir** una melodía. 2. **El reloj.** 3. **Una segunda capa.** 4. **Corregir un paso.**
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 6.1 | Un mando que se mueve solo | Qué es el control por voltaje, con el osciloscopio delante | ● M |
+| 6.2 | Vibrato y sirena | Un oscilador lento a la altura de otro | ● M |
+| 6.3 | Trémolo | El mismo, al volumen del canal | ● M |
+| 6.4 | El joystick | Dos cosas con una mano: altura y filtro | ● |
+| 6.5 | El teclado | Altura, disparo y pulsación: tres voltajes distintos | ●● M |
+| 6.6 | El azar | Voltajes al azar, y ruido muy lento | ●● M |
+| 6.7 | Deslizar notas | El *slew limiter*: portamento, y según lo fuerte que se toque | ●● M |
 
-### H. Recetas
+### 7. Maneras de hacer síntesis
 
-Campana o gong, viento, mar, percusión, un bajo con filtro, una máquina que toca sola. Más pasos y
-menos explicación: juntan lo aprendido.
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 7.1 | Sustractiva | Partir de mucho y quitar: oscilador, filtro y envolvente | ●● |
+| 7.2 | Aditiva | Partir de senos y sumar: un timbre armónico a armónico | ●● M |
+| 7.3 | Sincronizar | Un oscilador obliga a otro a empezar de nuevo | ●● M |
+| 7.4 | Anillo | 200 y 300 Hz entran, 100 y 500 salen | ●● M |
+| 7.5 | Amplitud modulada | El trémolo, acelerado hasta que se vuelve timbre | ●●● M |
+| 7.6 | Frecuencia modulada | El vibrato, acelerado: directo, y pasando por un canal de salida | ●●● M |
+| 7.7 | Modular la anchura del pulso | Un oscilador que parece varios | ●● |
+| 7.8 | El que se escucha a sí mismo | Realimentar con cuidado: del orden al caos | ●●● |
 
-## Qué aportan los manuales
+### 8. Espacio y sonido de fuera
+
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 8.1 | La salida | Dos canales, panorama y filtro del canal | ● |
+| 8.2 | La reverberación de muelle | Un muelle de verdad, y su sitio en la cadena | ● M |
+| 8.3 | El eco | Repeticiones, y hasta dónde se puede realimentar | ●● |
+| 8.4 | El sonido que gira | El panorama en manos de un oscilador o de una envolvente | ●● M |
+| 8.5 | Tu voz en el Synthi | El micrófono, por el filtro y por el anillo | ●● M |
+| 8.6 | La voz manda | El seguidor de envolvente: hablar y que el filtro se abra | ●●● M |
+| 8.7 | Canta la nota | De altura a voltaje: el Synthi canta contigo | ●●● M |
+
+### 9. El secuenciador
+
+Es lo más difícil del instrumento: por eso va despacio y con un tutorial entero solo para entenderlo.
+
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 9.1 | Una grabadora de gestos | No graba sonido: graba voltajes, paso a paso. Seis capas y cuatro llaves | ●● M |
+| 9.2 | El reloj | Sin su pin no corre nada. Parar, avanzar, volver, al revés | ●● M |
+| 9.3 | Graba una melodía | El «montaje típico» del Handbook, paso a paso | ●● M |
+| 9.4 | Escribir sin tocar | Paso a paso, nota a nota | ●● M |
+| 9.5 | Corregir un paso | Encontrarlo, cambiarlo y no estropear los demás | ●● M |
+| 9.6 | Otra capa encima | Grabar el filtro mientras suena la melodía | ●●● M |
+| 9.7 | Que se repita sola | La cuarta llave devuelve la secuencia al principio | ●●● M |
+| 9.8 | Relojes raros | Otro oscilador, o el azar, llevando el compás | ●●● M |
+
+### 10. Afinar y calibrar
+
+Idea de Carlos (23-dic-2026): aprender a poner a punto el Synthi como enseña su manual. **Lo que importa es el
+fondo, no la cifra**: el Handbook dice «alrededor de 9», y en la máquina de verdad el punto exacto depende de cómo esté
+calibrada ese día. Por eso aquí el paso se da por hecho **cuando la octava suena afinada**, no cuando el mando marca un número;
+y el tutorial empieza con el mando movido, para que haya algo que afinar.
+
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| 10.1 | Afinar un oscilador | Con el frecuencímetro y de oído, hasta que los batidos se paran | ● |
+| 10.2 | Que la octava sea una octava | El *pitch spread* del teclado: se toca una octava y se ajusta hasta que lo es. La nota que apenas se mueve y hace de eje | ●● M |
+| 10.3 | Dos teclados de acuerdo | Los dos afinados entre sí, y comprobados de punta a punta | ●● M |
+| 10.4 | Octavas que no lo son | Lo mismo, a propósito: un teclado en cuartos de tono, o al revés | ●● M |
+| 10.5 | Afinar el secuenciador | Primero que la nota no baile; luego, que los intervalos sean los que son | ●●● M |
+| 10.6 | Cómo se ajustaba por dentro | El procedimiento del taller en 1982: cinco voltios en la nota más alta y cero en la más baja, y los tornillos que aquí no hay | ●●● M |
+
+### Recetas y retos
+
+Tres sonidos que juntan lo aprendido, con más pasos y menos explicación: **viento y mar**, **campana y gong** y **una
+máquina que toca sola**. Detrás, **los retos**: suena algo y hay que conseguirlo sin luces que ayuden, con pistas si se
+piden. Es la manera de saber si se ha aprendido. Van al final, cuando haya de dónde.
+
+## Lo que viene en los manuales, dicho en la tarjeta
+
+Los marcados con M llevan su **procedencia a la vista**, en la portada y al acabar: «Sale del experimento 9 del
+*Educational Handbook* de Peter Grogono (EMS, abril de 1972)». Es un campo del tutorial (`fuente`: libro, año, página), no una
+frase suelta, y un test exige que esté completo.
 
 | Fuente (repo de investigación) | Para |
 |---|---|
-| *Handbook for Synthi 100*, sección 2: dos senos, el segundo enganchado al primero; hasta seis armónicos (fig. 4) | E1 |
-| — : ruido por un filtro subiendo la respuesta, luego con teclado | C3, D5 |
-| — : el anillo con 200 y 300 Hz (fig. 13), y con una entrada que sube desde muy lento | E2, E4 |
-| — sección 3: teclado sencillo (fig. 21), con *slew limiter*, y el complejo de campanas y ruido (fig. 23) | D5, D6, H |
-| — sección 4: el secuenciador con teclados | G |
-| *Educational Handbook* de Grogono (1972): diecinueve experimentos, del primer sonido al secuenciador | B, C, D, G; el orden didáctico |
+| *Educational Handbook* (1972), exp. 1 sonoridad, 3 percepción de la frecuencia, 4 timbre | 3.2, 3.3, 3.5, 3.6 |
+| — exp. 5 análisis de frecuencias, 6 y 7 ruido y ruido filtrado | 3.8, 4.3, 4.4, 4.5 |
+| — exp. 2 envolventes, 8 voltaje del trapecio, 9 control por voltaje | 5.1, 5.5, 6.1, 6.2, 6.3, 8.4 |
+| — exp. 10 campanas, 11 reverberación | receta de la campana, 8.2 |
+| — exp. 12 teclado, 13 secuenciador, 14 los dos juntos, 16 sonido de fuera | 6.5, 9.3, 9.6, 8.5 |
+| *Handbook for Synthi 100*, secc. 1: pines y las 7.200 conexiones | 1.6, 2.2 |
+| — secc. 2: senos enganchados y armónicos (fig. 4), anillo (figs. 13 a 18), filtros (fig. 6), envolventes (fig. 11), banco | 7.2, 7.3, 7.4, 4.x, 5.x |
+| — secc. 3: ruido lento, teclado (figs. 21 a 23), azar (fig. 25), *slew* (fig. 26) | 6.5, 6.6, 6.7, receta de la campana |
+| — secc. 4 (PDF 81 a 83): cómo funciona el secuenciador y «A Typical Arrangement» | 9.1 a 9.7 |
+| — secc. 3 (PDF 60 a 62): afinar los teclados, con el fa sostenido central de eje; secc. 4 (PDF 83): afinar el secuenciador | 10.2 a 10.5 |
+| — secc. 5: seguidores de envolvente y altura a voltaje | 8.6, 8.7 |
+| Manual técnico D100 (1982); el ajuste de osciladores y teclados, secc. 3 y 23, ya afinadas a vista | 2.3, 2.4, 10.6 |
+| Tesis de Frances Morgan (RCA, 2020): el origen, PDF 25 y 114; el cierre de EMS y el de Cuenca, PDF 26 | 2.1 |
 
-- **Los números de pin del Handbook no son los de la máquina de Cuenca** (el joystick izquierdo es allí
-  la fila 114, y aquí la 117), y el de Grogono es para el Synthi AKS. Se traducen **por el nombre
-  del aparato**, nunca por el número.
-- El Handbook cita unos *Specimen Patches* que no han aparecido en el texto de nuestro escaneo, que llega a la sección 5.
-- Tienen derechos de autor: se toma la idea del ejercicio y se cita; **el texto se
-  escribe de nuevo**.
+- **Los números de pin del Handbook no son los de Cuenca** (el joystick izquierdo es allí la fila 114, y aquí la 117), y
+  Grogono escribe para el Synthi AKS, que tiene otros aparatos. Se traducen **por el nombre**, nunca por el número, y la
+  tarjeta dice «adaptado» cuando lo está.
+- **La página que se cite se afina antes a vista** en el repo de investigación. Hoy, del Handbook, solo lo están la 11 y la 78.
+- El Handbook que tenemos es de una máquina anterior: donde contradiga al manual de 1982, manda el de 1982.
+- Tienen derechos de autor: se toma la idea del ejercicio y se cita; **el texto se escribe de nuevo**.
+
+## Lo que le falta al motor
+
+Hoy un paso solo sabe pedir que se toque **una** cosa. Para enseñar, además de guiar, hace falta:
+
+| | Qué | Para |
+|---|---|---|
+| 1 | **Pasos de mirar** (`mira`): brilla algo, se explica, y se pasa con *Siguiente*. Un mando, un módulo entero o un panel | Cursos 1 y 2, y presentar cada aparato |
+| 2 | **Empezar con lo ya sabido puesto** (`monta`): un tutorial de filtros no puede repetir los cinco pasos del primero. La portada dice qué viene montado | Todos desde el 3 |
+| 3 | **Todas las filas y columnas** por su nombre: hoy, solo osciladores y canales | Todos |
+| 4 | **Varias cosas en un paso**, y quitar un pin | 3.7, 5.2, 7.2 |
+| 5 | **Comparar**: un botón que va y viene entre antes y ahora | 3.4, 4.1, 1.6 |
+| 6 | **Dibujos** en la tarjeta, propios y en SVG: una onda, sus armónicos, lo que quita un filtro, la forma de una envolvente | Cursos 3, 4, 5 y 7 |
+| 7 | **Lo que no es un mando**: tocar una tecla, los pulsadores de las envolventes, los botones del secuenciador, la vista | 1.3, 5.1, 6.5 y todo el 9 |
+| 8 | **Metas que se miden, no que se leen**: «la octava está afinada», con holgura en cents, valga lo que valga el mando | Todo el 10, y 3.7 |
+| 9 | **La procedencia** (`fuente`) y **«conviene antes»** (`antes`) | Todos |
+| 10 | **El menú**: los cursos, con lo hecho, lo que está a medias y la duración | Con la primera tanda |
+| 11 | **«Guardar este sonido»** en la tarjeta (abajo) | Todos |
+
+El sonido se comprueba solo en lo que se puede medir: que haya señal, qué frecuencia y que un cambio se note en el espectro.
+Si es bonito o si se entiende, lo dice Carlos.
+
+### Guardar en cualquier momento, y saber siempre por dónde se va
+
+Lo pide Carlos (23-dic-2026):
+
+- **Guardar un patch a mitad de un tutorial ya se puede**, comprobado en ordenador y en pantalla de móvil
+  (`design/tutoriales/guardar.mjs`): guarda lo que hay puesto en ese momento y el tutorial sigue en su paso. Pero está en
+  el menú ☰ y nadie lo dice: hace falta el botón **en la propia tarjeta**, con un nombre ya propuesto («Las cuatro
+  ondas, paso 3»).
+- **Sin mirar aún: cargar otro patch a mitad.** Los pasos de antes saldrán como estropeados; lo suyo es preguntar si se deja el tutorial.
+- **Por dónde se va, siempre a la vista:** en el menú, cada curso con sus hechos de cuántos, y cada tutorial con su estado y
+  «seguir en el paso 4». El progreso se guarda ya por tutorial (`memoria.js`); falta enseñarlo. **Se puede dejar uno a medias y
+  empezar otro**: cada uno recuerda su sitio.
+- El progreso vive en ese navegador. Llevarlo a otro aparato, con exportar e importar, si alguien lo echa en falta.
 
 ## Por dónde empezar
 
-1. *(Hecho, falta que lo pruebe Carlos.)* **El motor con un solo tutorial**, B1, entero: aro, tarjeta, atrás, hazlo por mí, guardar y
-   devolver lo que había, continuar. Con sus tests. **Carlos lo prueba en el PC y en el móvil**, y se corrige la
-   manera antes de escribir más.
-2. **El menú, el progreso y la primera visita**, con B entera y lo básico de A (moverse, mandos, pines).
-3. **C y D.** 4. **E y F.** 5. **G, H y el resto de A.**
+1. *(Hecho y aprobado, 23-dic-2026.)* **El motor con un solo tutorial**, 1.2.
+2. **Tanda 1, la que enseña si el formato aguanta:** del motor, 1, 2, 3, 5, 6, 9, 10 y 11; y cinco tutoriales, uno de
+   cada clase: 1.1 (mirar), 3.4 (teoría con dibujos), 4.1 (filtro), 6.2 (de manual, citado) y 2.1 (historia).
+   **Carlos los prueba** antes de seguir en serie.
+3. **Tanda 2:** lo que queda de 1 y 3, y la invitación de la primera visita. **Aquí ya hay algo que se podría publicar**, con sus siete idiomas.
+4. **Tanda 3:** 4 y 5. **Tanda 4:** 6 y 8. **Tanda 5:** 7. **Tanda 6:** 9 y 10. **Tanda 7:** lo que quede de 2, recetas y retos.
 
-Cada tanda se escucha por separado. Primero en español; cuando el texto esté aprobado, los otros seis idiomas, y
-entonces se publica.
+**Cada tanda, una conversación, y de una en una.** Al acabarla: tests verdes, web de prueba al día, y a escuchar. Los
+textos se traducen cuando estén aprobados en español, por tandas.
 
 ## Decidido (Carlos, 23-dic-2026)
 
@@ -266,3 +391,5 @@ entonces se publica.
 2. Los textos, **de tú y en frases cortas**, con alguna frase suelta de historia del Synthi o del Gabinete. Solo datos
    que estén en la documentación; nada inventado, y con la fuente apuntada en `textos/es.js`.
 3. De momento, los textos en español. **No se publica hasta tener los siete idiomas.**
+4. El primero, dado por bueno; ahora, el curso entero, con lo sencillo y lo difícil, y **diciendo de qué manual y de qué
+   año sale** lo que venga de uno.

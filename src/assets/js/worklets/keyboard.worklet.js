@@ -228,6 +228,7 @@ class KeyboardProcessor extends AudioWorkletProcessor {
    */
   _handleNoteOn(note, velocity) {
     const lastPitch = this._currentPitch;
+    const ligada = this._keysPressed.size > 0;
     this._keysPressed.add(note);
 
     const maxNote = this._getHighestNote();
@@ -236,9 +237,10 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     this._currentPitch = maxNote;
     this._recalcPitch();
 
-    // Velocity: solo se actualiza si es la primera nota o si la nueva nota
-    // es más aguda que la anterior (prioridad alta ascendente)
-    if (this._keysPressed.size === 1 || maxNote > (lastPitch ?? 0)) {
+    // La pulsación se mide con el flanco del disparo (plano D100-07 C1): una
+    // tecla ligada que no redispara no la cambia. modules/keyboard.js lleva la
+    // misma cuenta: si cambia aquí, cambia allí.
+    if (!ligada || (this._retrigger === 1 && maxNote > lastPitch)) {
       this._currentVelocity = velocity;
       this._recalcVelocity();
     }

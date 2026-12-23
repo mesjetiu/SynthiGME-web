@@ -301,13 +301,22 @@ describe('Keyboard Worklet — High-note priority y Sample & Hold', () => {
     assert.equal(released.gate, 0);
   });
 
-  test('una nota más baja no cambia la velocity; una más alta sí', () => {
+  test('ligando sin redisparo (modo 0) la pulsación sigue siendo la de la primera tecla', () => {
     const proc = createProcessor();
+    noteOn(proc, 60, 50);
+    noteOn(proc, 72, 100);
+    assertClose(render(proc).velocity, pulsacion(50));
+  });
+
+  test('con redisparo (modo 1), una nota más baja no cambia la velocity; una más alta sí', () => {
+    const proc = createProcessor();
+    send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 72, 100);
     noteOn(proc, 60, 50);
     assertClose(render(proc).velocity, pulsacion(100));
 
     const proc2 = createProcessor();
+    send(proc2, { type: 'setRetrigger', value: 1 });
     noteOn(proc2, 60, 50);
     noteOn(proc2, 72, 100);
     assertClose(render(proc2).velocity, pulsacion(100));

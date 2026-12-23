@@ -202,9 +202,10 @@ export class KeyboardModule extends Module {
   noteOn(note, velocity, { ajena = false } = {}) {
     // La misma cuenta que hace el worklet (_handleNoteOn)
     const antes = this._nota;
+    const ligada = this._teclas.size > 0;
     this._teclas.add(note);
     this._nota = Math.max(...this._teclas);
-    if (this._teclas.size === 1 || this._nota > (antes ?? 0)) this._velocidad = velocity;
+    if (!ligada || (this.values.retrigger === 1 && this._nota > antes)) this._velocidad = velocity;
     if (!ajena) this._retener();
     if (!this.workletNode) return;
     sendWorkletMessage(this.workletNode, { type: 'noteOn', note, velocity });
@@ -459,6 +460,9 @@ export class KeyboardModule extends Module {
       this._sendToWorklet('setVelocityLevel', this.values.velocityLevel);
       this._sendToWorklet('setGateLevel', this.values.gateLevel);
       this._sendToWorklet('setRetrigger', this.values.retrigger);
+      // Dormido no se entera de un cambio de Retrigger, y la cuenta de la
+      // pulsación depende de él
+      this._enviarMemoria();
     }
   }
 

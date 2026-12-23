@@ -39,6 +39,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   negativo y el secuenciador no podía grabarla. **Con los mismos mandos suena dos octavas y media más agudo.**
 - **Los teclados, comprobados cosa por cosa contra el manual de 1982 y sus planos** (`module_research/keyboards/comprobacion_2026-12.md`):
   - La pulsación es bipolar: con Key Velocity a 5, de −5 V la tecla más lenta a +5 V la más rápida. Antes iba de 0 a +5.
+  - Una tecla ligada que no redispara ya no cambia la pulsación: se queda la de la primera.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.
 

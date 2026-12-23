@@ -47,6 +47,7 @@ describe('KeyboardModule: la nota retenida', () => {
     for (let s = 1; s <= 30; s++) {
       const azar = azarDe(s);
       const kb = teclado();
+      kb.setRetrigger(s % 2);
       for (let i = 0; i < 80; i++) {
         const nota = 58 + Math.floor(azar() * 6);
         if (azar() < 0.5) kb.noteOn(nota, 1 + Math.floor(azar() * 127)); else kb.noteOff(nota);
@@ -54,6 +55,17 @@ describe('KeyboardModule: la nota retenida', () => {
         if (kb._nota !== null) assert.equal(kb.retenida, `${kb._nota}/${kb._velocidad}`);
       }
     }
+  });
+
+  it('y sigue siendo la misma si el Retrigger se cambia con el teclado dormido', () => {
+    const kb = teclado();
+    kb.setDormant(true);
+    kb.setRetrigger(1);
+    kb.noteOn(48, 10);
+    kb.noteOn(60, 127);
+    kb.setDormant(false);
+    assert.equal(kb._velocidad, 127);
+    assert.equal(interno(kb).velocidad, 127);
   });
 
   it('al soltar queda la nota, y sin haber tocado nada no hay ninguna', () => {

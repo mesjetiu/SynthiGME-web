@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { esquinasEnElLienzo, cajaDe, conSuRelieve, cajaEnPanel, LADO } from '../../src/assets/js/tutoriales/sitio.js';
-import { vistaDeDetalle } from '../../src/assets/js/navigation/detalle.js';
+import { vistaDeDetalle, vistaEnLoLibre } from '../../src/assets/js/navigation/detalle.js';
 import { escenaMueble, planosDe, enVentana } from '../../src/assets/js/utils/escenaMueble.js';
 import { calcularMueble } from '../../src/assets/js/utils/muebleGeometry.js';
 
@@ -104,5 +104,28 @@ describe('Navegación: llevar la vista a un detalle', () => {
     const fader = { x: 10, y: 400, w: 20, h: 300 };
     assert.ok(ir({ zona: fader, lado: 200 }).s * 300 < 810);
     assert.equal(ir({ zona: { x: 1, y: 1, w: 2, h: 2 }, lado: 500 }).s, 6);
+  });
+});
+
+describe('Navegación: el Synthi entero al lado de lo que tape', () => {
+  const abierta = { scale: 0.25, offsetX: 20, offsetY: -30 };
+  const mueble = { x: 1000, y: 0, w: 3600, h: 1500 };
+
+  it('mismo zoom, y el mueble en el centro de lo libre', () => {
+    const v = vistaEnLoLibre(abierta, mueble, { x: 360, y: 0, w: 1080, h: 810 }, { w: 1440, h: 810 });
+    assert.equal(v.scale, 0.25);
+    assert.equal(1000 * 0.25 + v.offsetX, 360 + (1080 - 900) / 2);
+    assert.equal(v.offsetY, -30, 'de alto no lo tapa nada: como estaba');
+  });
+
+  it('si no cabe, pegado al borde contrario a la tarjeta', () => {
+    const v = vistaEnLoLibre(abierta, mueble, { x: 360, y: 0, w: 840, h: 810 }, { w: 1200, h: 810 });
+    assert.equal((1000 + 3600) * 0.25 + v.offsetX, 1200);
+  });
+
+  it('con la tarjeta abajo, sube', () => {
+    const v = vistaEnLoLibre(abierta, mueble, { x: 0, y: 0, w: 820, h: 600 }, { w: 820, h: 1180 });
+    assert.equal(v.offsetX, 20);
+    assert.equal(v.offsetY, (600 - 375) / 2);
   });
 });

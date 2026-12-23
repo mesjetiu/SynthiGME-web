@@ -16,7 +16,7 @@ import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
 import { ID_TECLADO, esDeTeclaViva } from '../ui/tecladoEnMueble.js';
 import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe, tocadoPor } from '../utils/mandosAlTacto.js';
-import { vistaDeDetalle } from './detalle.js';
+import { vistaDeDetalle, vistaEnLoLibre, loLibre } from './detalle.js';
 import { bloquearVista, getBloqueoVista, vistaQuieta } from './bloqueoVista.js';
 
 /**
@@ -330,6 +330,13 @@ export function initViewportNavigation({ outer, inner } = {}) {
     return Math.max(encaje, snapScale(encaje));
   }
 
+  /** Lo que se ve del mueble, sin la sala: sus px. */
+  function muebleVisto() {
+    const ancho = metrics.fitWidth || metrics.contentWidth;
+    const w = metrics.muebleWidth || ancho;
+    return { x: (ancho - w) / 2, y: 0, w, h: metrics.fitHeight || metrics.contentHeight };
+  }
+
   /**
    * La vista de abrir: en el modo zoom, el mueble hasta el suelo con un altavoz a cada lado
    * (cajaDeAbrir; Carlos, 20-dic-2026). En la vista plana y en el modo Ventanas, que tiene la vista
@@ -452,6 +459,13 @@ export function initViewportNavigation({ outer, inner } = {}) {
     const startOffsetY = offsetY;
     
     let targetScale, targetOffsetX, targetOffsetY;
+    /** Con algo que tape parte de la ventana, al lado de ello. */
+    const alLibre = (caja) => {
+      const libre = loLibre();
+      if (!libre) return;
+      ({ offsetX: targetOffsetX, offsetY: targetOffsetY } = vistaEnLoLibre(
+        { scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY }, caja, libre, { w: currentOuterWidth, h: currentOuterHeight }));
+    };
     
     if (panelId) {
       const panelEl = document.getElementById(panelId);
@@ -498,11 +512,14 @@ export function initViewportNavigation({ outer, inner } = {}) {
         targetScale = vista.s;
         targetOffsetX = vista.x;
         targetOffsetY = vista.y;
+      } else {
+        alLibre({ x: panelLeft, y: panelTop, w: panelWidth, h: panelHeight });
       }
       
       focusedPanelId = panelId;
     } else {
       ({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY } = vistaDeAbrir());
+      alLibre(muebleVisto());
       
       focusedPanelId = null;
       // Es la vista de abrir: si cambia la ventana, se vuelve a encajar
@@ -563,6 +580,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
   const LOW_ZOOM_EXIT_DELAY_MS = 500;
   const wheelPanFactor = 0.35;
   const wheelPanSmoothing = 0.92;
+  /** Lo ancho que se ve el mueble, con el pupitre en perspectiva, contra su armazón. */
+  const VUELO_PUPITRE = 1.09;
   const MAX_PAN_MARGIN_RATIO = 0.25; // Máximo 1/4 del viewport vacío en cada borde
   /** Lo más que se cierra ese margen de alto al alejar: en la mínima queda un 40 % (un 10 % de la ventana). */
   const CIERRE_MAXIMO = 0.6;
@@ -634,7 +653,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       const entera = cajaEntera(encaje);
       return {
         width: mueble.anchoTotal, height: mueble.altoConPie,
-        fitWidth: encaje.anchoTotal, fitHeight: encaje.altoTotal,
+        fitWidth: encaje.anchoTotal, fitHeight: encaje.altoTotal, muebleWidth: encaje.ancho * VUELO_PUPITRE,
         enteroWidth: entera.ancho, enteroHeight: entera.alto, enteroArriba: entera.arriba, enteroAbajo: encaje.altoConPie,
         abrir: isModoZoom() ? { apaisada: cajaDeAbrir(encaje, true), dePie: cajaDeAbrir(encaje, false) } : null
       };
@@ -669,6 +688,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     metrics.contentWidth = content.width;
     metrics.contentHeight = content.height;
     metrics.fitWidth = content.fitWidth || content.width;
+    metrics.muebleWidth = content.muebleWidth || 0;
     metrics.fitHeight = content.fitHeight || content.height;
     metrics.enteroWidth = content.enteroWidth || metrics.fitWidth;
     metrics.enteroHeight = content.enteroHeight || metrics.fitHeight;
@@ -745,8 +765,15 @@ export function initViewportNavigation({ outer, inner } = {}) {
       const lejos = scale < abrir.scale && minima < abrir.scale ? Math.min(1, (abrir.scale - scale) / (abrir.scale - minima)) : 0;
       const centroY = (outerHeight - scaledHeight + (sobra + ((metrics.enteroArriba || 0) - sobra) * lejos) * scale) / 2;
 
-      const minOffsetX = cerrar(outerWidth - marginX - scaledWidth, centroX);
-      const maxOffsetX = cerrar(marginX, centroX);
+      let minOffsetX = cerrar(outerWidth - marginX - scaledWidth, centroX);
+      let maxOffsetX = cerrar(marginX, centroX);
+      // Con la tarjeta de un tutorial a un lado, se puede ir hasta donde no tape el mueble
+      const libre = loLibre();
+      if (libre) {
+        const x = vistaEnLoLibre({ scale, offsetX: centroX, offsetY: 0 }, muebleVisto(), libre, { w: outerWidth, h: outerHeight }).offsetX;
+        minOffsetX = Math.min(minOffsetX, x);
+        maxOffsetX = Math.max(maxOffsetX, x);
+      }
       if (minOffsetX <= maxOffsetX) {
         offsetX = Math.min(Math.max(offsetX, minOffsetX), maxOffsetX);
       } else {

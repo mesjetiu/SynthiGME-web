@@ -1,7 +1,7 @@
 /**
  * Adónde llevar la vista para que un detalle de un panel (un mando, un pin) se vea bien y no quede debajo
  * de lo que tape parte de la ventana: el panel entero si el detalle ya se ve bastante grande y, si no, más
- * cerca y con el detalle en el centro de lo libre.
+ * cerca y con el detalle en el centro de lo libre. Y el Synthi entero al lado de lo que tape.
  *
  * @module navigation/detalle
  */
@@ -21,6 +21,41 @@ function eje(s, p, z, v, l) {
   // Si el panel no cabe, que al menos no se vea nada de fuera
   const d = p[1] * s <= v ? centrado : sujetar(alDetalle, v - (p[0] + p[1]) * s, -p[0] * s);
   return cabe(d) ? d : alDetalle;
+}
+
+/** Lo que deja libre algo que tape parte de la ventana mientras se navega (la tarjeta de un tutorial). */
+let libreAhora = null;
+
+/** @param {{x,y,w,h}|null} caja lo libre, en px de la ventana; null si ya no hay nada que tape */
+export function ponerLibre(caja) {
+  libreAhora = caja;
+}
+
+/** @returns {{x,y,w,h}|null} */
+export const loLibre = () => libreAhora;
+
+/**
+ * Una vista del mueble o de un panel, corrida para que quede en el centro de lo libre: con el mismo zoom, la
+ * tarjeta de un tutorial no tapa los paneles de un lado. Si no cabe, pegado al borde contrario a la tarjeta.
+ *
+ * @param {{scale:number, offsetX:number, offsetY:number}} vista
+ * @param {{x,y,w,h}} mueble lo que ha de verse, en px de la vista
+ * @param {{x,y,w,h}} libre lo que no tapa nada (px de la ventana)
+ * @param {{w,h}} ventana
+ */
+export function vistaEnLoLibre({ scale: s, offsetX, offsetY }, mueble, libre, ventana) {
+  const correr = (d, m, l, v) => {
+    if (l[1] >= v) return d;
+    const largo = m[1] * s;
+    const sobra = l[1] - largo;
+    const desde = sobra >= 0 ? l[0] + sobra / 2 : l[0] > 0 ? v - largo : 0;
+    return desde - m[0] * s;
+  };
+  return {
+    scale: s,
+    offsetX: correr(offsetX, [mueble.x, mueble.w], [libre.x, libre.w], ventana.w),
+    offsetY: correr(offsetY, [mueble.y, mueble.h], [libre.y, libre.h], ventana.h)
+  };
 }
 
 /**

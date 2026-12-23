@@ -346,9 +346,8 @@ export function resetModule(type, ui, app) {
         ui.setSwitch(name, cfg.initial);
         app._sequencerSwitchUIs?.[name]?.setState(cfg.initial);
       }
-      if (app._sequencerDisplayUpdate) {
-        app._sequencerDisplayUpdate('0000');
-      }
+      // Parado y en el 0. El visor lo cambia el propio contador
+      ui.pressButton('masterReset');
       return;
     }
 
@@ -657,6 +656,7 @@ function ponerDeFabrica(app) {
         app._sequencerModule.setSwitch(name, cfg.initial);
         app._sequencerSwitchUIs?.[name]?.setState(cfg.initial);
       }
+      app._sequencerModule.pressButton('masterReset');
       // Solo al reiniciarlo todo, que pide confirmación: reiniciar el módulo o el
       // panel no borra lo grabado
       app._sequencerModule.setMemoria('');

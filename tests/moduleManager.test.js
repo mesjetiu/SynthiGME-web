@@ -9,6 +9,7 @@ import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import './mocks/localStorage.mock.js';
+import { secuenciador } from './mocks/secuenciador.mock.js';
 
 // Stub DOM globals requeridos por showToast (llamado desde resetToDefaults)
 if (typeof globalThis.document === 'undefined') {
@@ -284,12 +285,35 @@ describe('resetToDefaults', () => {
 
   it('borra lo grabado en el secuenciador; reiniciar solo el módulo, no', async () => {
     const memoria = [];
-    const _sequencerModule = { setClockRate() {}, setKnob() {}, setSwitch() {}, setMemoria: (t) => memoria.push(t) };
+    const _sequencerModule = { setClockRate() {}, setKnob() {}, setSwitch() {}, pressButton() {}, setMemoria: (t) => memoria.push(t) };
     const app = buildMockApp({ _sequencerModule, _sequencerKnobs: {}, _keyboardModules: {}, _outputFadersModule: null, _defaultValues: {} });
     resetModule('sequencer', _sequencerModule, app);
     assert.deepEqual(memoria, []);
     await resetToDefaults(app);
     assert.deepEqual(memoria, ['']);
+  });
+
+  it('reiniciar el secuenciador lo para en el 0, y el visor lo dice él', async () => {
+    for (const reiniciar of [(app) => resetModule('sequencer', app._sequencerModule, app), resetToDefaults]) {
+      const s = secuenciador();
+      const visor = [];
+      s.sec.onCounterChange = s.sec.onReset = (paso) => visor.push(paso);
+      const app = buildMockApp({
+        _sequencerModule: s.sec, _sequencerKnobs: {}, _keyboardModules: {}, _outputFadersModule: null, _defaultValues: {},
+        _sequencerDisplayUpdate: () => assert.fail('el visor no se toca por fuera del contador')
+      });
+      s.sec.pressButton('runForward');
+      s.pulso(7).entregar();
+      assert.equal(visor.at(-1), 7);
+      await reiniciar(app);
+      s.entregar();
+      assert.equal(visor.at(-1), 0);
+      s.pulso().entregar();
+      assert.equal(visor.at(-1), 0, 'parado');
+      s.sec.pressButton('stepForward');
+      s.entregar();
+      assert.equal(visor.at(-1), 1, 'sigue desde donde dice el visor');
+    }
   });
 });
 

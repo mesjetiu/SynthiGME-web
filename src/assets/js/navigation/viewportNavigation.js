@@ -592,6 +592,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   let offsetY = 0;
   let userHasAdjustedView = false;
   let lastViewportWidth = 0;
+  let lastViewportHeight = 0;
 
   function snapScale(value) {
     const dpr = window.devicePixelRatio || 1;
@@ -932,6 +933,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   refreshMetrics();
   lastViewportWidth = metrics.outerWidth;
+  lastViewportHeight = metrics.outerHeight;
   render();
 
   // ─── will-change dinámico en modo performance ───────────────────────────
@@ -975,7 +977,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       
       // Si el usuario (o la restauración de sesión) ya ajustó la vista,
       // no resetear a vista general — respetar la posición/zoom guardados
-      if (userHasAdjustedView) {
+      if (userHasAdjustedView || focusedPanelId) {
         window.visualViewport.removeEventListener('resize', handleViewportStabilization);
         return;
       }
@@ -1953,9 +1955,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
   const handleNavResize = () => {
     cancelRasterize(); // Salir de sharp mode durante resize
     const oldWidth = lastViewportWidth;
+    const oldHeight = lastViewportHeight;
     
-    const oldOuterWidth = metrics.outerWidth;
-    const oldOuterHeight = metrics.outerHeight;
+    // Las de la última vez: las métricas puede haberlas rehecho ya otro con la ventana nueva
+    const oldOuterWidth = oldWidth || metrics.outerWidth;
+    const oldOuterHeight = oldHeight || metrics.outerHeight;
     const oldScale = scale;
     const oldOffsetX = offsetX;
     const oldOffsetY = offsetY;
@@ -1967,10 +1971,14 @@ export function initViewportNavigation({ outer, inner } = {}) {
     const newWidth = metrics.outerWidth;
     const newHeight = metrics.outerHeight;
     lastViewportWidth = newWidth;
+    lastViewportHeight = newHeight;
     
     if (oldWidth > 0 && newWidth > 0 && Math.abs(newWidth - oldWidth) > 10) {
-      const widthRatio = newWidth / oldWidth;
-      const newScale = oldScale * widthRatio;
+      // Al girar el aparato manda el lado corto: los paneles son cuadrados, y lo que se veía entero de
+      // una manera ha de verse entero de la otra. Por el ancho, al ponerlo de pie se quedaba en la mitad.
+      const girado = oldHeight > 0 && (oldWidth > oldHeight) !== (newWidth > newHeight);
+      const ratio = girado ? Math.min(newWidth, newHeight) / Math.min(oldWidth, oldHeight) : newWidth / oldWidth;
+      const newScale = oldScale * ratio;
       const minScale = getMinScale();
       scale = Math.min(maxScale, Math.max(minScale, snapScale(newScale)));
       
@@ -1988,8 +1996,10 @@ export function initViewportNavigation({ outer, inner } = {}) {
       return;
     }
     
-    if (window.__synthResetFocusedPanel) {
-      window.__synthResetFocusedPanel();
+    // En un panel, se sigue en él, encajado a la ventana nueva
+    if (focusedPanelId) {
+      animateToPanel(focusedPanelId, 200);
+      return;
     }
     fitContentToViewport();
     scheduleRasterize();

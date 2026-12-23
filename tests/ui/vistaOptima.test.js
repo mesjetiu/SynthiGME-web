@@ -80,6 +80,52 @@ describe('La vista óptima: al abrir y con el doble clic', () => {
     for (const [k, d] of Object.entries(antes)) d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k];
   });
 
+  describe('al girar el móvil', () => {
+    const girar = async (ancho, alto) => {
+      Object.assign(ventana, { ancho, alto });
+      window.dispatchEvent(new window.Event('resize'));
+      await espera(LLEGAR);
+    };
+    /** Los px que ocupa el panel 5, y dónde cae su centro. */
+    const panel5 = () => {
+      const h = muebleState.geometriaVista({ aplanado: 1 }).g.huecos['panel-5'], v = vista();
+      return { lado: h.ancho * v.scale, x: v.offsetX + (h.x + h.ancho / 2) * v.scale, y: v.offsetY + (h.y + h.alto / 2) * v.scale };
+    };
+    beforeEach(async () => {
+      Object.assign(ventana, { ancho: 852, alto: 393, dpr: 3 });
+      document.dispatchEvent(new window.CustomEvent('synth:zoomReset'));
+      await espera(50);
+    });
+
+    it('en un panel, se sigue en él, entero y centrado; y a la vuelta, también', async () => {
+      await dobleClic('panel-5');
+      const tumbado = vista();
+      await girar(393, 852);
+      const { lado, x, y } = panel5();
+      assert.ok(lado > 330 && lado <= 393, `llena el ancho: ${lado}`);
+      assert.ok(Math.abs(x - 393 / 2) < 2 && Math.abs(y - 852 / 2) < 2, `centrado: ${x}, ${y}`);
+      await girar(852, 393);
+      igual(vista(), tumbado, 'tras girar dos veces');
+    });
+
+    it('con la vista puesta a mano, lo del centro sigue en el centro y del mismo tamaño', async () => {
+      await ampliarSuelto(5);
+      const a = vista();
+      await girar(393, 852);
+      const b = vista();
+      assert.ok(Math.abs(b.scale / a.scale - 1) < 0.05, `de ${a.scale} a ${b.scale}`);
+      assert.ok(Math.abs((852 / 2 - a.offsetX) / a.scale - (393 / 2 - b.offsetX) / b.scale) < 5, 'el centro');
+    });
+
+    it('en la vista general, se vuelve a encajar', async () => {
+      const a = vista();
+      await girar(393, 852);
+      assert.ok(vista().scale < a.scale);
+      await girar(852, 393);
+      igual(vista(), a, 'tras girar dos veces');
+    });
+  });
+
   for (const [nombre, medida] of [
     ['móvil', { ancho: 764, alto: 324, dpr: 3 }], ['escritorio', { ancho: 1900, alto: 1010, dpr: 1 }]
   ]) {

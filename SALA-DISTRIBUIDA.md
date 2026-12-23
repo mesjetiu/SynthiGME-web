@@ -248,7 +248,7 @@ No viaja: el silencio general, la vista, ni los mandos que aún son decorado
 
 - Los gestos van directos: entre dos que no se ven, un tercero les pasa los
   mandos, pero no las teclas.
-- Las notas, gates y botones que entran por OSC no pasan a la sala; los mandos,
+- Las notas, gates y botones que entran por OSC no pasan a la sala (la tecla sí se ve bajar en el que la recibe); los mandos,
   sí. Con sala y OSC a la vez entre los mismos aparatos, los botones llegarían
   dos veces.
 - Solo un dedo de aquí puede arrancar el audio. Entrar en la sala ya cuenta como

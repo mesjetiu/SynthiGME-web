@@ -20,6 +20,8 @@ const log = createLogger('Pulsados');
 
 /** La mano de este aparato. */
 export const AQUI = 'aqui';
+/** Lo que llega por OSC: es de aquí, pero no se cuenta a la sala (SALA-DISTRIBUIDA.md). */
+export const OSC = 'osc';
 
 const CLAVE = /^(?:tecla\/(?:upper|lower)\/(?:\d|[1-9]\d|1[01]\d|12[0-7])|gate\/[1-3]|boton\/[a-zA-Z]{1,24})$/;
 

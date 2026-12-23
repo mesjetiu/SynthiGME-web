@@ -24,6 +24,7 @@
 
 import { oscBridge } from './oscBridge.js';
 import { escucharMando } from './oscEntrada.js';
+import { OSC, pulsacionValida, pulsados } from '../core/pulsados.js';
 
 /**
  * Mapeo de claves de parámetro a sufijos de dirección OSC
@@ -156,6 +157,14 @@ class KeyboardOSCSync {
       });
       this._unsubscribers.set(`${side}/noteOff`, unsubNoteOff);
     }
+
+    // Sin conexión ya no va a llegar quien las suelte
+    const soltar = () => pulsados.soltarTodo(OSC);
+    globalThis.window?.addEventListener?.('osc:disconnected', soltar);
+    this._unsubscribers.set('desconexion', () => {
+      globalThis.window?.removeEventListener?.('osc:disconnected', soltar);
+      soltar();
+    });
   }
 
   /**
@@ -199,7 +208,8 @@ class KeyboardOSCSync {
   }
 
   /**
-   * Maneja una nota entrante por OSC.
+   * Maneja una nota entrante por OSC: es una mano más en la tecla, que baja
+   * también en la pantalla. No pasa a la sala.
    * @param {'upper'|'lower'} side
    * @param {'noteOn'|'noteOff'} type
    * @param {number|number[]} value - [note, velocity] para noteOn, note para noteOff
@@ -208,25 +218,14 @@ class KeyboardOSCSync {
   _handleIncomingNote(side, type, value) {
     if (this._ignoreOSCUpdates || !this._app) return;
 
-    const kbModule = this._app._keyboardModules?.[side];
-    if (!kbModule) return;
-
-    // Lazy start
-    if (!kbModule.isStarted) {
-      kbModule.start();
-    }
-
-    if (type === 'noteOn') {
-      const [note, velocity = 100] = Array.isArray(value) ? value : [value];
-      if (!Number.isFinite(note) || !Number.isFinite(velocity)) return;
-      // Como en MIDI: velocidad 0 es soltar la tecla
-      if (velocity > 0) kbModule.noteOn(note, velocity);
-      else kbModule.noteOff(note);
-    } else {
-      const note = Array.isArray(value) ? value[0] : value;
-      if (!Number.isFinite(note)) return;
-      kbModule.noteOff(note);
-    }
+    const [note, velocity = 100] = [value].flat();
+    const clave = `tecla/${side}/${Math.round(note)}`;
+    // Como en MIDI: velocidad 0 es soltar la tecla
+    const suena = type === 'noteOn' && velocity > 0;
+    const fuerza = suena ? Math.min(127, Math.ceil(velocity)) : 1;
+    if (!pulsacionValida(clave, fuerza) || Number.isNaN(velocity)) return;
+    if (suena) pulsados.pulsar(clave, fuerza, OSC);
+    else pulsados.soltar(clave, OSC);
   }
 
   /**

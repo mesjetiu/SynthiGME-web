@@ -16,6 +16,7 @@ const { oscBridge } = await import('../../src/assets/js/osc/oscBridge.js');
 const { numeroDe } = await import('../../src/assets/js/osc/oscEntrada.js');
 const { NoiseGeneratorOSCSync } = await import('../../src/assets/js/osc/oscNoiseGeneratorSync.js');
 const { KeyboardOSCSync } = await import('../../src/assets/js/osc/oscKeyboardSync.js');
+const { pulsados } = await import('../../src/assets/js/core/pulsados.js');
 const { JoystickOSCSync } = await import('../../src/assets/js/osc/oscJoystickSync.js');
 const { SequencerOSCSync } = await import('../../src/assets/js/osc/oscSequencerSync.js');
 const { PitchToVoltageConverterOSCSync } = await import('../../src/assets/js/osc/oscPitchToVoltageConverterSync.js');
@@ -100,13 +101,17 @@ describe('el mando de la pantalla sigue a lo que llega', () => {
     assert.deepEqual(knobs.gateLevel.valores, [0]);
     assert.deepEqual(llave.estados, ['a', 'b']);
 
-    mod.llamadas.length = 0;
+    const notas = [];
+    pulsados.registrar('tecla', {
+      pulsar: (resto, velocidad) => notas.push(['noteOn', resto, velocidad]),
+      soltar: (resto) => notas.push(['noteOff', resto])
+    });
     llega('keyboard/upper/noteOn', [60, 100]);
     llega('keyboard/upper/noteOn', []);
     llega('keyboard/upper/noteOn', ['do', 3]);
     llega('keyboard/upper/noteOn', [60, 0]);
     llega('keyboard/upper/noteOff', 60);
-    assert.deepEqual(mod.llamadas, [['noteOn', 60, 100], ['noteOff', 60], ['noteOff', 60]]);
+    assert.deepEqual(notas, [['noteOn', 'upper/60', 100], ['noteOff', 'upper/60']], 'lo que ya está suelto no se suelta otra vez');
   });
 
   it('joystick: los rangos', () => {

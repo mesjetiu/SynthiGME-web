@@ -143,7 +143,7 @@ import { iluminar } from './ui/brilloMando.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from './utils/mandosAlTacto.js';
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 import { flashGlow } from './ui/glowManager.js';
-import { pulsados, AQUI } from './core/pulsados.js';
+import { pulsados, AQUI, OSC } from './core/pulsados.js';
 import { alCambiarTecla } from './core/teclasDeAqui.js';
 import { sessionManager } from './state/sessionManager.js';
 
@@ -2674,17 +2674,19 @@ export function buildPanel4(app) {
     wireKeyboardColumn(upperKb, 'upper');
     wireKeyboardColumn(lowerKb, 'lower');
 
+    // Otro aparato de la sala; el OSC no lo es
+    const ajena = (quien) => ({ ajena: quien !== AQUI && quien !== OSC });
     pulsados.registrar('tecla', {
       pulsar(resto, velocity, quien) {
         const [side, note] = resto.split('/');
         const kbModule = app._keyboardModules[side];
         // Lazy start: arranca el módulo solo si no está iniciado
         if (!kbModule.isStarted) kbModule.start();
-        kbModule.noteOn(Number(note), velocity, { ajena: quien !== AQUI });
+        kbModule.noteOn(Number(note), velocity, ajena(quien));
       },
       soltar(resto, _, quien) {
         const [side, note] = resto.split('/');
-        app._keyboardModules[side].noteOff(Number(note), { ajena: quien !== AQUI });
+        app._keyboardModules[side].noteOff(Number(note), ajena(quien));
       }
     });
 

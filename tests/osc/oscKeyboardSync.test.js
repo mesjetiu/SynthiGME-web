@@ -13,6 +13,7 @@ import {
   PARAM_TO_ADDRESS,
   KeyboardOSCSync
 } from '../../src/assets/js/osc/oscKeyboardSync.js';
+import { OSC, pulsados } from '../../src/assets/js/core/pulsados.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DIRECCIONES OSC
@@ -155,93 +156,40 @@ describe('KeyboardOSCSync — Notas OSC', () => {
     assert.doesNotThrow(() => sync._handleIncomingNote('upper', 'noteOn', [60, 100]));
   });
 
-  it('_handleIncomingNote noteOn llama noteOn del módulo', () => {
+  /** Lo que entra, y lo que le llega a la tecla. */
+  function entra(...mensajes) {
+    const dicho = [], sala = [], pintar = [];
+    pulsados.registrar('tecla', {
+      pulsar: (resto, velocidad, quien) => dicho.push(['pulsar', resto, velocidad, quien]),
+      soltar: (resto, _, quien) => dicho.push(['soltar', resto, quien])
+    });
+    const dejar = [pulsados.alGesto((clave) => sala.push(clave)), pulsados.alCambiar((clave) => pintar.push([clave, pulsados.deOtros(clave)]))];
     const sync = new KeyboardOSCSync();
-    const calls = [];
-    sync._app = {
-      _keyboardModules: {
-        upper: {
-          isStarted: true,
-          noteOn(n, v) { calls.push({ type: 'noteOn', note: n, velocity: v }); },
-          noteOff() {},
-          start() {}
-        }
-      }
-    };
-    sync._handleIncomingNote('upper', 'noteOn', [60, 100]);
-    assert.strictEqual(calls.length, 1);
-    assert.strictEqual(calls[0].note, 60);
-    assert.strictEqual(calls[0].velocity, 100);
+    sync._app = {};
+    for (const m of mensajes) sync._handleIncomingNote(...m);
+    dejar.forEach(fn => fn());
+    pulsados.soltarTodo(OSC);
+    return { dicho, sala, pintar };
+  }
+
+  it('una nota baja la tecla, también en la pantalla, y no pasa a la sala', () => {
+    const { dicho, sala, pintar } = entra(['upper', 'noteOn', [60, 90]], ['upper', 'noteOff', 60]);
+    assert.deepEqual(dicho, [['pulsar', 'upper/60', 90, OSC], ['soltar', 'upper/60', OSC]]);
+    assert.deepEqual(pintar, [['tecla/upper/60', true], ['tecla/upper/60', false]]);
+    assert.deepEqual(sala, []);
   });
 
-  it('_handleIncomingNote noteOff llama noteOff del módulo', () => {
-    const sync = new KeyboardOSCSync();
-    const calls = [];
-    sync._app = {
-      _keyboardModules: {
-        lower: {
-          isStarted: true,
-          noteOn() {},
-          noteOff(n) { calls.push({ type: 'noteOff', note: n }); },
-          start() {}
-        }
-      }
-    };
-    sync._handleIncomingNote('lower', 'noteOff', 60);
-    assert.strictEqual(calls.length, 1);
-    assert.strictEqual(calls[0].note, 60);
+  it('sin velocidad es 100; con velocidad 0, soltar; y lo que no es una nota no entra', () => {
+    const { dicho } = entra(['lower', 'noteOn', 60], ['lower', 'noteOn', [60, 0]], ['lower', 'noteOn', [NaN, 90]], ['lower', 'noteOn', [200, 90]], ['lower', 'noteOn', [60, NaN]]);
+    assert.deepEqual(dicho, [['pulsar', 'lower/60', 100, OSC], ['soltar', 'lower/60', OSC]]);
   });
 
-  it('_handleIncomingNote hace lazy start del módulo', () => {
+  it('no actúa si _ignoreOSCUpdates está activo', () => {
     const sync = new KeyboardOSCSync();
-    let started = false;
-    sync._app = {
-      _keyboardModules: {
-        upper: {
-          isStarted: false,
-          noteOn() {},
-          noteOff() {},
-          start() { started = true; this.isStarted = true; }
-        }
-      }
-    };
-    sync._handleIncomingNote('upper', 'noteOn', [60, 100]);
-    assert.strictEqual(started, true);
-  });
-
-  it('_handleIncomingNote no actúa si _ignoreOSCUpdates está activo', () => {
-    const sync = new KeyboardOSCSync();
-    const calls = [];
+    sync._app = {};
     sync._ignoreOSCUpdates = true;
-    sync._app = {
-      _keyboardModules: {
-        upper: {
-          isStarted: true,
-          noteOn(n, v) { calls.push('noteOn'); },
-          noteOff() {},
-          start() {}
-        }
-      }
-    };
     sync._handleIncomingNote('upper', 'noteOn', [60, 100]);
-    assert.strictEqual(calls.length, 0);
-  });
-
-  it('noteOn con valor escalar usa velocity por defecto 100', () => {
-    const sync = new KeyboardOSCSync();
-    const calls = [];
-    sync._app = {
-      _keyboardModules: {
-        upper: {
-          isStarted: true,
-          noteOn(n, v) { calls.push({ note: n, velocity: v }); },
-          noteOff() {},
-          start() {}
-        }
-      }
-    };
-    sync._handleIncomingNote('upper', 'noteOn', 60);
-    assert.strictEqual(calls[0].velocity, 100);
+    assert.equal(pulsados.esta('tecla/upper/60'), false);
   });
 
   it('direcciones de notas siguen patrón keyboard/{side}/noteOn|noteOff', () => {

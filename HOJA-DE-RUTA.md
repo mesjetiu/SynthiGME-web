@@ -367,7 +367,7 @@ pendientes de verse en un navegador.
 | ¿Por dónde sigo? | este |
 | ¿Está sano el código? | `AUDITORIA-2026-09.md` |
 | ¿Qué le falta al instrumento? | `QUE-FALTA.md` |
-| ¿Cómo aprende a usarlo quien no sabe? Tutoriales guiados (23-dic: diseño, sin empezar) | `TUTORIALES.md` |
+| ¿Cómo aprende a usarlo quien no sabe? Tutoriales guiados (23-dic: el motor y el primero, sin publicar; falta probarlo) | `TUTORIALES.md` |
 | ¿Plugin, app nativa, SuperCollider? (estudio, sin decidir) | `ESTRATEGIA-PLATAFORMAS.md` |
 | ¿Varios aparatos en la Wi-Fi tocando un mismo Synthi? (fases 1 y 2 hechas el 20-dic: todos los módulos, con teclas, gates, botones y un solo secuenciador) | `SALA-DISTRIBUIDA.md` |
 | ¿Cómo se colocan los paneles? | `REVISION-VISUAL-2026-09.md` |

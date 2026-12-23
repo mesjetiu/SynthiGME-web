@@ -1,6 +1,9 @@
 # Tutoriales guiados: diseño
 
-**Estado (23-dic-2026): propuesta, sin código.** Lo pendiente de decidir está al final.
+**Estado (23-dic-2026): hecho el primer paso, sin publicar.** El motor y un tutorial entero, «Haz
+sonar un oscilador» (B1), en `src/assets/js/tutoriales/`, solo en español y solo para quien lo pide
+en la dirección (abajo, «Lo que hay hecho»). Falta que Carlos lo pruebe en el PC y en el móvil antes de
+escribir más. El menú, la primera visita y los demás tutoriales están sin empezar.
 
 Quien abre la web no tiene por qué saber usar un Synthi 100. Nace mudo: para oír
 algo hay que subir una onda, poner un pin, encender un canal y subir su fader, y nada
@@ -63,16 +66,18 @@ Como **datos**, sin código, para poder hacer muchos:
 {
   id: 'primer-sonido', categoria: 'primeros-sonidos', version: 1,
   pasos: [
-    { id: 'subir-seno',  meta: { mando: 'osc/1/sineLevel', entre: [4, 8], poner: 6 } },
+    { id: 'subir-seno',  meta: { mando: 'osc/1/sineLevel', entre: [0.3, 1], poner: 0.6 } },
     { id: 'pin-salida',  meta: { pin: ['audio', { osc: 1, salida: 'sineSaw' }, { canal: 1 }] } },
     { id: 'encender',    meta: { mando: 'salida/1/power', es: true } },
-    { id: 'subir-fader', meta: { mando: 'salida/1/level', entre: [5, 8], poner: 6 } },
-    { id: 'jugar',       meta: { mover: 'osc/1/frequency' } }
+    { id: 'subir-fader', meta: { mando: 'salida/1/level', entre: [4, 10], poner: 6, log: { entre: [8, 10], poner: 9 } } },
+    { id: 'jugar',       meta: { mover: 'osc/1/frequency', cuanto: 0.1, de: 5, a: 7 } }
   ]
 }
 ```
 
-(Las cifras son de ejemplo.) Una sola `meta` sirve para cuatro cosas: **qué se ilumina, cuándo está hecho, qué hace
+**Los valores son los que guarda el patch, no siempre los del dial**: el nivel de una onda va de 0 a 1 (0,6 es
+el 6 del dial); la frecuencia y los faders, de 0 a 10. `log` es para quien tenga los faders en respuesta
+logarítmica, con la que por debajo de 8 casi no se oye. Una sola `meta` sirve para cuatro cosas: **qué se ilumina, cuándo está hecho, qué hace
 «Hazlo por mí» y cómo se prueba**. Los textos van aparte, por idioma.
 
 ### Lo que ya existe y se aprovecha
@@ -90,19 +95,51 @@ Como **datos**, sin código, para poder hacer muchos:
 **Nuevo:** el motor de pasos, la tarjeta, el menú, el aro, y guardar el progreso. Los
 tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 
-### Lo que hay que probar primero
+### Lo que era incierto, resuelto
 
-1. **El aro en el modo zoom.** De lejos los paneles son una foto en WebGL con el mueble en
-   perspectiva: el sitio del elemento no tiene por qué ser el de lo que se ve. Con el panel de cerca
-   y plano, sí. Es lo más incierto de todo.
-2. **Al tacto, un mando se enciende con el primer toque y se mueve con el segundo**
-   (`utils/mandosAlTacto.js`): el paso debe contarlo así.
-3. **La tarjeta y los paneles en ventana**: seguir al mando aunque su panel esté fuera del mueble.
-4. **Que dé 60 fps** en el móvil de referencia con el aro latiendo.
+1. **El aro en el modo zoom: se puede, también de lejos y en marcha.** La caja del elemento no sirve (en el
+   panel 7, de lejos, se va entre 10 y 17 px), pero la cuenta con la que pinta el lienzo sí:
+   `tutoriales/sitio.js` la usa (`enVentana`), con el pupitre en perspectiva y lo que sobresalen los mandos del
+   panel 7. Con el panel en ventana, en el modo Ventanas o sin la vista híbrida, manda la caja. Comprobado contra
+   la imagen, no contra la cuenta: `design/tutoriales/probar_sitio.mjs` fotografía, mueve el mando, vuelve a
+   fotografiar y compara dónde ha cambiado.
+2. **Al tacto, encender con un toque y mover con el segundo**: lo cuentan los textos (`dedo` / `raton`), según lo
+   último que se haya usado. Los pines, igual: el primer toque señala y el segundo pone.
+3. **Los paneles en ventana**: el aro sigue al mando y el paso trae su ventana delante.
+4. **60 fps en el móvil de referencia: sin medir.** El aro solo se mueve con `transform` y `opacity`.
+
+### Lo que hay hecho
+
+| Fichero de `tutoriales/` | Qué hace |
+|---|---|
+| `catalogo.js`, `textos/es.js` | Los tutoriales, como datos, y sus textos con la fuente de cada dato histórico |
+| `metas.js` | Una meta sobre el Synthi: qué es, si está hecha, hacerla |
+| `guia.js` | Por qué paso se va, las fotos, atrás, repetir, reponer, seguir otro día |
+| `memoria.js` | La copia de lo que había y el progreso, en `localStorage` |
+| `sitio.js`, `aro.js` | Dónde se ve lo señalado; el aro, la fila y la columna |
+| `tarjeta.js`, `index.js` | La tarjeta, y todo junto |
+| `entrada.js` | La puerta provisional |
+
+- **La puerta provisional:** `?tutorial` en la dirección enseña el botón «Aprender» en la barra rápida (se
+  recuerda en ese navegador), `?tutorial=primer-sonido` además lo abre, y `?tutorial=0` lo olvida. Sin eso, nadie ve nada.
+- **Mientras dura:** el autoguardado está en pausa (`sessionManager.pausar`), el resaltado del flujo de señal
+  también (sus halos compiten con el aro) y no se puede entrar en una sala.
+- **Deshacer empieza de cero** al empezar un tutorial y al salir de él: deshacer hasta antes mezclaría lo de cada uno.
+- **La vista** va al panel entero si lo que hay que tocar se ve ya bastante grande; si no (el móvil), se acerca más,
+  y siempre a lo que deja libre la tarjeta (`navigation/detalle.js`).
+- **Si se cierra la página a mitad**, al volver se pregunta: continuar en ese paso o recuperar lo que se tenía.
+- **No se carga aparte:** esbuild empaqueta sin trocear, así que va dentro de `app.js`; solo se ejecuta al pedirlo.
+  Con muchos tutoriales en siete idiomas habrá que mirarlo.
+
+**Para probarlo en navegador** (arrancan su propio servidor sobre `src/`):
+
+    node design/tutoriales/ver.mjs <carpeta> pc       # o movil: el tutorial entero, tocando de verdad, y que haya señal
+    node design/tutoriales/otras.mjs <carpeta>        # modo Ventanas, sin vista híbrida, ventana de pie
+    node design/tutoriales/probar_sitio.mjs           # que el aro caiga donde se ve el mando
 
 ### Tests
 
-Una prueba recorre **todos** los tutoriales: aplica cada `meta` y comprueba que el paso se da por
+`tests/tutoriales/`. Una prueba (`catalogo.test.js`) recorre **todos** los tutoriales: aplica cada `meta` y comprueba que el paso se da por
 hecho, que antes no lo estaba, que mandos y pines existen, que *Atrás* deja todo igual y que hay textos en
 todos los idiomas. En navegador, además, que al acabar **suena algo**. Así un cambio en el
 instrumento no rompe un tutorial sin que nadie se entere.
@@ -205,17 +242,18 @@ menos explicación: juntan lo aprendido.
 
 ## Por dónde empezar
 
-1. **El motor con un solo tutorial**, B1, entero: aro, tarjeta, atrás, hazlo por mí, guardar y
+1. *(Hecho, falta que lo pruebe Carlos.)* **El motor con un solo tutorial**, B1, entero: aro, tarjeta, atrás, hazlo por mí, guardar y
    devolver lo que había, continuar. Con sus tests. **Carlos lo prueba en el PC y en el móvil**, y se corrige la
    manera antes de escribir más.
 2. **El menú, el progreso y la primera visita**, con B entera y lo básico de A (moverse, mandos, pines).
 3. **C y D.** 4. **E y F.** 5. **G, H y el resto de A.**
 
-Cada tanda se escucha y se publica por separado. Primero en español; cuando el texto esté aprobado, los otros
-seis idiomas.
+Cada tanda se escucha por separado. Primero en español; cuando el texto esté aprobado, los otros seis idiomas, y
+entonces se publica.
 
-## Por decidir
+## Decidido (Carlos, 23-dic-2026)
 
-1. ¿Pasar al siguiente paso a mano, como se propone, o solo?
-2. Tono de los textos: de tú, frases cortas. ¿Contar algo de historia del Synthi y del GME?
-3. ¿Se publica la primera tanda solo en español, o se espera a los siete idiomas?
+1. Al paso siguiente se pasa **a mano**, no solo.
+2. Los textos, **de tú y en frases cortas**, con alguna frase suelta de historia del Synthi o del Gabinete. Solo datos
+   que estén en la documentación; nada inventado, y con la fuente apuntada en `textos/es.js`.
+3. De momento, los textos en español. **No se publica hasta tener los siete idiomas.**

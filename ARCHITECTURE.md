@@ -72,6 +72,7 @@ src/
         ├── navigation/     # Sistema de navegación del viewport
         ├── sala/           # Varios aparatos, un Synthi (ver SALA-DISTRIBUIDA.md)
         ├── state/          # Gestión de estado, patches, sesión
+        ├── tutoriales/     # Tutoriales guiados sobre el propio instrumento (ver TUTORIALES.md)
         ├── i18n/           # Sistema de internacionalización
         ├── utils/          # Utilidades (logging, audio, canvas, etc.)
         ├── worklets/       # AudioWorklet processors (síntesis en hilo de audio)

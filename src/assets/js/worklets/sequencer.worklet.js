@@ -49,6 +49,7 @@ const DEFAULTS = {
   analogVoltageRange:  7,        // 0-7V DC por canal analógico
   keyOnVoltage:        5,        // +5V cuando key activa
   keyThreshold:        0.6,      // V — umbral del Schmitt trigger para grabar key
+  outputUnityDial:     9,        // mando de nivel A-F en que sale lo mismo que se grabó
   clockRateKnobVoltage: -12      // V — lo que da el mando Clock Rate a tope (fila 110)
 };
 
@@ -67,16 +68,10 @@ const TOTAL_CHANNELS = 13;
 
 // ─── Canales de salida individuales ───────────────────────────────────────
 const CH_CLOCK_RATE = 0;
-const CH_VOLTAGE_A = 2;
-const CH_VOLTAGE_B = 3;
-const CH_KEY1 = 4;
-const CH_VOLTAGE_C = 5;
-const CH_VOLTAGE_D = 6;
-const CH_KEY2 = 7;
-const CH_VOLTAGE_E = 8;
-const CH_VOLTAGE_F = 9;
-const CH_KEY3 = 10;
-const CH_KEY4 = 11;
+/** Las pistas en el orden de sus bytes: [mando, canal] */
+const CANALES_VOLTAJE = [['voltageA', 2], ['voltageB', 3], ['voltageC', 5], ['voltageD', 6], ['voltageE', 8], ['voltageF', 9]];
+/** Y las llaves en el de sus bits */
+const CANALES_LLAVE = [['key1', 4], ['key2', 7], ['key3', 10], ['key4', 11]];
 
 const ANALOG_RESOLUTION = 256;      // 8-bit → 0-255 (structural, not tunable)
 
@@ -142,6 +137,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._analogVoltageRange = opts.analogVoltageRange   ?? DEFAULTS.analogVoltageRange;
     this._keyOnVoltage       = opts.keyOnVoltage         ?? DEFAULTS.keyOnVoltage;
     this._keyThreshold       = opts.keyThreshold         ?? DEFAULTS.keyThreshold;
+    this._outputUnityDial    = opts.outputUnityDial      ?? DEFAULTS.outputUnityDial;
     this._clockRateKnobVoltage = opts.clockRateKnobVoltage ?? DEFAULTS.clockRateKnobVoltage;
 
     // ─── Estado del reloj interno ──────────────────────────────────────
@@ -202,16 +198,11 @@ class SequencerProcessor extends AudioWorkletProcessor {
     };
 
     // ─── Knobs de salida (Panel 4) ───────────────────────────────────
-    this._knobVoltageA = 10;  // 0-10 linear, initial = 10 (full)
-    this._knobVoltageB = 10;
-    this._knobVoltageC = 10;
-    this._knobVoltageD = 10;
-    this._knobVoltageE = 10;
-    this._knobVoltageF = 10;
-    this._knobKey1 = 0;       // -5 to +5 bipolar, initial = 0
-    this._knobKey2 = 0;
-    this._knobKey3 = 0;
-    this._knobKey4 = 0;
+    // Niveles A-F, de 0 a 10, y llaves 1-4, de -5 a +5 V
+    this._mandos = Object.fromEntries([
+      ...CANALES_VOLTAJE.map(([nombre]) => [nombre, this._outputUnityDial]),
+      ...CANALES_LLAVE.map(([nombre]) => [nombre, 0])
+    ]);
 
     // ─── Valores DC actuales de playback (sample & hold) ─────────────
     this._currentOutputs = new Float32Array(CH_CLOCK); // 12 canales, en voltios
@@ -725,32 +716,25 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._salida = SALIDA_MEMORIA;
     this._outputsChanged = true;
 
-    // Voltajes A-F → canales 2-9 (con huecos para keys)
-    this._currentOutputs[CH_VOLTAGE_A] =
-      this._byteToVoltage(this._eventMemory[offset + BYTE_VOLTAGE_A]) *
-      (this._knobVoltageA / 10);
-    this._currentOutputs[CH_VOLTAGE_B] =
-      this._byteToVoltage(this._eventMemory[offset + BYTE_VOLTAGE_B]) *
-      (this._knobVoltageB / 10);
-    this._currentOutputs[CH_VOLTAGE_C] =
-      this._byteToVoltage(this._eventMemory[offset + BYTE_VOLTAGE_C]) *
-      (this._knobVoltageC / 10);
-    this._currentOutputs[CH_VOLTAGE_D] =
-      this._byteToVoltage(this._eventMemory[offset + BYTE_VOLTAGE_D]) *
-      (this._knobVoltageD / 10);
-    this._currentOutputs[CH_VOLTAGE_E] =
-      this._byteToVoltage(this._eventMemory[offset + BYTE_VOLTAGE_E]) *
-      (this._knobVoltageE / 10);
-    this._currentOutputs[CH_VOLTAGE_F] =
-      this._byteToVoltage(this._eventMemory[offset + BYTE_VOLTAGE_F]) *
-      (this._knobVoltageF / 10);
+    this._ponerSalidas(
+      (n) => this._byteToVoltage(this._eventMemory[offset + n]),
+      (n) => this._eventMemory[offset + BYTE_KEYS] & (1 << n)
+    );
+  }
 
-    // Keys 1-4 → canales 4, 7, 10, 11
-    const keys = this._eventMemory[offset + BYTE_KEYS];
-    this._currentOutputs[CH_KEY1] = (keys & 0x01) ? this._knobKey1 : 0;
-    this._currentOutputs[CH_KEY2] = (keys & 0x02) ? this._knobKey2 : 0;
-    this._currentOutputs[CH_KEY3] = (keys & 0x04) ? this._knobKey3 : 0;
-    this._currentOutputs[CH_KEY4] = (keys & 0x08) ? this._knobKey4 : 0;
+  /**
+   * Pone las diez salidas, cada una por su mando.
+   * @param {(n: number) => number} voltaje - de la pista A (0) a la F (5), en voltios
+   * @param {(n: number) => boolean|number} llave - si está puesta, de la 1 (0) a la 4 (3)
+   * @private
+   */
+  _ponerSalidas(voltaje, llave) {
+    CANALES_VOLTAJE.forEach(([mando, canal], n) => {
+      this._currentOutputs[canal] = voltaje(n) * this._mandos[mando] / this._outputUnityDial;
+    });
+    CANALES_LLAVE.forEach(([mando, canal], n) => {
+      this._currentOutputs[canal] = llave(n) ? this._mandos[mando] : 0;
+    });
   }
 
   /**
@@ -761,18 +745,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
   _setTestOutputs() {
     this._salida = SALIDA_TEST;
     this._outputsChanged = true;
-    // Voltajes A-F al máximo (7V), por su mando
-    this._currentOutputs[CH_VOLTAGE_A] = this._analogVoltageRange * (this._knobVoltageA / 10);
-    this._currentOutputs[CH_VOLTAGE_B] = this._analogVoltageRange * (this._knobVoltageB / 10);
-    this._currentOutputs[CH_VOLTAGE_C] = this._analogVoltageRange * (this._knobVoltageC / 10);
-    this._currentOutputs[CH_VOLTAGE_D] = this._analogVoltageRange * (this._knobVoltageD / 10);
-    this._currentOutputs[CH_VOLTAGE_E] = this._analogVoltageRange * (this._knobVoltageE / 10);
-    this._currentOutputs[CH_VOLTAGE_F] = this._analogVoltageRange * (this._knobVoltageF / 10);
-    // Keys activas: los voltios de su mando
-    this._currentOutputs[CH_KEY1] = this._knobKey1;
-    this._currentOutputs[CH_KEY2] = this._knobKey2;
-    this._currentOutputs[CH_KEY3] = this._knobKey3;
-    this._currentOutputs[CH_KEY4] = this._knobKey4;
+    this._ponerSalidas(() => this._analogVoltageRange, () => true);
   }
 
   /**
@@ -855,18 +828,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
    * @private
    */
   _handleKnob(knob, value) {
-    switch (knob) {
-      case 'voltageA': this._knobVoltageA = value; break;
-      case 'voltageB': this._knobVoltageB = value; break;
-      case 'voltageC': this._knobVoltageC = value; break;
-      case 'voltageD': this._knobVoltageD = value; break;
-      case 'voltageE': this._knobVoltageE = value; break;
-      case 'voltageF': this._knobVoltageF = value; break;
-      case 'key1': this._knobKey1 = value; break;
-      case 'key2': this._knobKey2 = value; break;
-      case 'key3': this._knobKey3 = value; break;
-      case 'key4': this._knobKey4 = value; break;
-    }
+    if (Object.hasOwn(this._mandos, knob)) this._mandos[knob] = value;
     // Re-calcular outputs con nuevos knob values. A cero (Master Reset) no hay
     // nada que escalar.
     if (this._salida === SALIDA_TEST) this._setTestOutputs();

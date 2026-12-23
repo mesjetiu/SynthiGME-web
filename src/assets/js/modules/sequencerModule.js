@@ -154,6 +154,7 @@ export class SequencerModule extends Module {
           analogVoltageRange:  sequencerConfig.audio?.analogVoltageRange,
           keyOnVoltage:        sequencerConfig.audio?.keyOnVoltage,
           keyThreshold:        sequencerConfig.audio?.keyThreshold,
+          outputUnityDial:     sequencerConfig.audio?.outputUnityDial,
           clockRateKnobVoltage: sequencerConfig.audio?.clockRateKnobVoltage
         }
       });

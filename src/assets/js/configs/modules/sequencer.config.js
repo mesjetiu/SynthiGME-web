@@ -86,6 +86,11 @@ export default {
     analogVoltageRange: 7,       // 0-7V DC por canal analógico
     keyOnVoltage: 5,             // +5V cuando key está activa
     keyThreshold: 0.6,           // Umbral Schmitt trigger para grabar key (V)
+    // Dónde los mandos de nivel A-F devuelven lo mismo que se grabó, como el 9 del
+    // «pitch spread» del teclado. El Handbook parte de 9 en los dos y luego pide
+    // retocar: con el teclado a 3 peldaños por semitono (8,89) el nivel ha de
+    // pasar de 9 (9,11) para volver a la octava justa. A 10 da ×1,11.
+    outputUnityDial: 9,
     // Lo que da el mando Clock Rate a tope por la fila 110. En el plano D100-23 C1
     // su cursor va de 0 a −12 V; el del panel (D100-23 W1) dibuja un extremo a
     // +12 V. Manda el C1, que es el de la placa.

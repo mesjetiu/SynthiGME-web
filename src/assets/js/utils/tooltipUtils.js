@@ -1026,7 +1026,7 @@ export function getSequencerClockRateTooltipInfo() {
 
 /**
  * Genera tooltip para los knobs de Voltage A-F del secuenciador.
- * Escala lineal del nivel de salida (gain sobre 0-7V del DAC).
+ * Escala lineal: a 9 sale lo mismo que se grabó (0-7 V), y a 10 un poco más.
  *
  * @returns {function(number): string|null}
  */
@@ -1034,16 +1034,15 @@ export function getSequencerVoltageLevelTooltipInfo() {
   return (_rawValue, scaleValue) => {
     const parts = [];
     const dial = scaleValue ?? (_rawValue * 10);
-    const normalized = clamp(dial, 0, 10) / 10;
+    const { analogVoltageRange, outputUnityDial } = sequencerConfig.audio;
+    const gain = clamp(dial, 0, 10) / outputUnityDial;
 
     if (showVoltageTooltip()) {
-      const maxV = 7; // 0-7V DAC range
-      const voltage = normalized * maxV;
-      parts.push(`${voltage.toFixed(1)} V max`);
+      parts.push(`${(gain * analogVoltageRange).toFixed(1)} V max`);
     }
 
     if (showAudioTooltip()) {
-      const pct = (normalized * 100).toFixed(0);
+      const pct = (gain * 100).toFixed(0);
       parts.push(`${pct}%`);
     }
 

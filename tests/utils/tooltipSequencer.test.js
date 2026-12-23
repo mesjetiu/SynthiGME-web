@@ -126,6 +126,10 @@ describe('getSequencerVoltageLevelTooltipInfo', () => {
       assert.ok(result.includes('0'), `Resultado: "${result}"`);
     });
 
+    it('dial 9: sale lo que se grabó, hasta 7 V', () => {
+      assert.equal(tooltipFn(0.9, 9), '7.0 V max · 100%');
+    });
+
     it('dial 10 (máximo): salida mayor escala', () => {
       const result = tooltipFn(1, 10);
       assert.ok(result.includes('V'), `Resultado: "${result}"`);

@@ -106,7 +106,7 @@ describe('SequencerModule', () => {
       mod.start();
       const po = mod.workletNode._options.processorOptions;
       const audio = sequencerConfig.audio;
-      for (const key of ['clockMinFreq', 'clockMaxFreq', 'clockRateKnobVoltage', 'extClockThreshold',
+      for (const key of ['clockMinFreq', 'clockMaxFreq', 'clockRateKnobVoltage', 'outputUnityDial', 'extClockThreshold',
         'extClockLowThreshold', 'extClockBlankingTime', 'analogVoltageRange', 'keyOnVoltage', 'keyThreshold']) {
         assert.equal(po[key], audio[key], key);
       }

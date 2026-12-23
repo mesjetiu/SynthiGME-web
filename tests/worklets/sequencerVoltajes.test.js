@@ -103,7 +103,7 @@ describe('Test O/P y Master Reset', () => {
     send({ type: 'setKnob', knob: 'voltageA', value: 5 });
     send({ type: 'setKnob', knob: 'key1', value: -3 });
     const out = block();
-    near(out[A][0], 3.5, 1e-5);
+    near(out[A][0], 7 * 5 / 9, 1e-5, 'el nivel devuelve lo grabado a 9');
     near(out[B][0], 7, 1e-5);
     near(out[KEY1][0], -3, 1e-5);
   });

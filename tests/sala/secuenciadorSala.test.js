@@ -17,7 +17,7 @@ const { UndoRedoManager } = await import('../../src/assets/js/state/undoRedoMana
 const { RelojSimulado, RedEnMemoria, azarDe } = await import('../mocks/salaEnMemoria.mock.js');
 
 const A = 2;
-const TODAS = { voltageA: 10, voltageB: 10, voltageC: 10, voltageD: 10, voltageE: 10, voltageF: 10, key1: 5, key2: 5, key3: 5, key4: 5 };
+const TODAS = { voltageA: 9, voltageB: 9, voltageC: 9, voltageD: 9, voltageE: 9, voltageF: 9, key1: 5, key2: 5, key3: 5, key4: 5 };
 
 let reloj, red, as;
 beforeEach(() => {

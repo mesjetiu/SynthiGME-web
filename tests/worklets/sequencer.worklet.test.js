@@ -1812,8 +1812,8 @@ describe('Sequencer Worklet — Grabación y Reproducción (Fase 4)', () => {
       advanceTicksWithInput(proc, 1, 7.0, 0, 0);
       proc.port.onmessage({ data: { type: 'button', value: 'stop' } });
 
-      // Knob a 5 (centro / unity) → salida ≈ 7V * (5/10) = 3.5V
-      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageA', value: 5 } });
+      // A la mitad de 9, que es donde sale lo grabado: 3.5 V
+      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageA', value: 4.5 } });
 
       proc.port.onmessage({ data: { type: 'button', value: 'resetSequence' } });
       proc.port.onmessage({ data: { type: 'button', value: 'stepForward' } });
@@ -1823,7 +1823,7 @@ describe('Sequencer Worklet — Grabación y Reproducción (Fase 4)', () => {
 
       const scaled = outputs[0][CH_VOLTAGE_A][64];
       assert.ok(Math.abs(scaled - 3.5) < 0.1,
-        `Con knob=5 (half): esperado ~3.5V, obtenido ${scaled}`);
+        `Con el mando a 4,5: esperado ~3.5V, obtenido ${scaled}`);
     });
 
     test('knob a 0 silencia la salida', () => {
@@ -1994,8 +1994,8 @@ describe('Sequencer Worklet — Grabación y Reproducción (Fase 4)', () => {
 
       // Activar grabación A/B+Key1, knob voltageA al máximo (10)
       proc.port.onmessage({ data: { type: 'setSwitch', switch: 'abKey1', value: true } });
-      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageA', value: 10 } });
-      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageB', value: 10 } });
+      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageA', value: 9 } });
+      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageB', value: 9 } });
 
       // Run forward
       proc.port.onmessage({ data: { type: 'button', value: 'runForward' } });
@@ -2023,7 +2023,7 @@ describe('Sequencer Worklet — Grabación y Reproducción (Fase 4)', () => {
 
       // Activar grabación, knobs al máximo
       proc.port.onmessage({ data: { type: 'setSwitch', switch: 'abKey1', value: true } });
-      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageA', value: 10 } });
+      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageA', value: 9 } });
 
       // Cargar input con 5V en ACE
       const inputs5V = createInputsWithVoltage(5.0, 0, 0);
@@ -2043,7 +2043,7 @@ describe('Sequencer Worklet — Grabación y Reproducción (Fase 4)', () => {
       const proc = new SequencerProcessor();
 
       proc.port.onmessage({ data: { type: 'setSwitch', switch: 'abKey1', value: true } });
-      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageA', value: 10 } });
+      proc.port.onmessage({ data: { type: 'setKnob', knob: 'voltageA', value: 9 } });
 
       // Procesar con 5V — aún no hay tick, counter en 0
       const inputs5V = createInputsWithVoltage(5.0, 0, 0);

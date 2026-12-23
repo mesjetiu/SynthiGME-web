@@ -11,7 +11,7 @@ const { secuenciador, ENTRADA } = await import('../mocks/secuenciador.mock.js');
 const A = 2; // canal de salida de la tensión A
 /** Graba una tensión por paso en A y B, desde el paso 1. */
 function grabar(s, voltios) {
-  s.sec.setKnob('voltageA', 10);
+  s.sec.setKnob('voltageA', 9);
   s.sec.setSwitch('abKey1', true);
   s.sec.pressButton('runForward');
   for (const v of voltios) { s.poner(ENTRADA.ace, v); s.bloques(); s.pulso(); }
@@ -39,7 +39,7 @@ describe('SequencerModule: la memoria desde fuera', () => {
     const otro = secuenciador({ audio: false });
     assert.equal(otro.sec.setMemoria(memoria), true);
     assert.equal(otro.sec.getMemoria(), memoria, 'y sin audio también se guarda');
-    otro.sec.setKnob('voltageA', 10);
+    otro.sec.setKnob('voltageA', 9);
     otro.arrancar();
     otro.sec.pressButton('runForward');
     const oido = [1, 2, 3].map(() => Math.round(otro.pulso().sale(A) * 10) / 10);
@@ -59,7 +59,7 @@ describe('SequencerModule: la memoria desde fuera', () => {
   it('a cero tras Master Reset, o en Test, cargar una memoria no cambia las salidas', () => {
     const memoria = grabar(secuenciador(), [5, 5]).sec.getMemoria();
     const s = secuenciador();
-    s.sec.setKnob('voltageA', 10);
+    s.sec.setKnob('voltageA', 9);
     s.sec.pressButton('masterReset');
     s.sec.setMemoria(memoria);
     assert.equal(s.bloques().sale(A), 0);
@@ -70,7 +70,7 @@ describe('SequencerModule: la memoria desde fuera', () => {
 
   it('lo grabado justo antes de cargar otra no se cuela en ella; en otro trozo, sí cuenta', () => {
     const s = secuenciador();
-    s.sec.setKnob('voltageA', 10);
+    s.sec.setKnob('voltageA', 9);
     s.sec.setSwitch('abKey1', true);
     s.sec.pressButton('runForward');
     s.poner(ENTRADA.ace, 3);

@@ -171,6 +171,7 @@ class Sesion {
     const parrafos = enSala ? [{ texto: ui.enSala, clase: 'aviso' }] : [{ texto: textos.portada }];
     if (!enSala) {
       if (n) parrafos.push({ texto: poner(ui.aMedias, { n, de: tutorial.pasos.length }) });
+      if (textos.montado) parrafos.push({ texto: textos.montado });
       const antes = tutorialDe(tutorial.antes);
       if (antes && !n && estadoDe(antes).estado !== 'hecho') {
         parrafos.push({ texto: poner(ui.antes, { titulo: es.tutoriales[antes.id].titulo }), boton: { texto: ui.abrirEse, hacer: () => {
@@ -178,7 +179,6 @@ class Sesion {
           abrir(this.app, antes.id);
         } } });
       }
-      if (textos.montado) parrafos.push({ texto: textos.montado });
       if (textos.aviso) parrafos.push({ texto: textos.aviso, clase: 'dato' });
       parrafos.push(...this._fuentes());
     }

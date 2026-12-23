@@ -9728,11 +9728,15 @@ body.render-performance .panel-inline-bg {
   .tutorial-tarjeta:not(.es-portada) .tutorial-tarjeta__cuerpo { margin: 2px 0 3px; padding: 6px 6px 1px 5px; }
   .tutorial-tarjeta__titulo { gap: 7px; margin-bottom: 4px; font-size: 15px; }
   .tutorial-tarjeta__titulo[data-n]::before { width: 23px; height: 23px; font-size: 13px; }
-  .tutorial-tarjeta__texto { margin-bottom: 5px; }
+  .tutorial-tarjeta__texto { margin-bottom: 4px; }
   .tutorial-tarjeta__pie { padding: 0 9px 5px; }
   .tutorial-tarjeta__fila { gap: 5px; margin-top: 4px; }
   .tutorial-tarjeta__fila--menor { margin-top: 0; gap: 0; }
-  .tutorial-tarjeta__fila--menor .tutorial-tarjeta__boton { min-height: 32px; padding-inline: 6px; }
+  .tutorial-tarjeta__fila--menor .tutorial-tarjeta__boton { min-height: 32px; padding-inline: 4px; font-size: 0.87em; }
+  .tutorial-tarjeta__fila--menor { justify-content: space-between; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__boton--enlace {
+    min-height: 0; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px;
+  }
   /* Aquí la tarjeta tapa menos y el panel se ve encendido al lado: el mapa sobra */
   .tutorial-tarjeta__dibujo:has(.tutorial-dibujo--mapa) { display: none; }
   .tutorial-tarjeta__boton { min-height: 38px; padding: 4px 8px; }
@@ -9764,7 +9768,8 @@ body.render-performance .panel-inline-bg {
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__fila--menor { flex: none; align-items: center; margin-top: 4px; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__texto--fuente { display: none; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__boton--principal { min-height: 42px; }
-  .tutorial-tarjeta__dibujo { margin-bottom: 5px; padding: 5px 6px 4px; }
+  .tutorial-tarjeta__dibujo { margin-bottom: 5px; padding: 4px 6px 3px; }
+  .tutorial-dibujo { height: 45px; }
   .tutorial-tarjeta__pie-de-dibujo { margin-top: 3px; font-size: 12px; }
   .tutorial-tarjeta.es-menu .tutorial-tarjeta__medio { display: block; padding-bottom: 10px; }
   .tutorial-tarjeta__tutoriales { grid-template-columns: 1fr 1fr; }

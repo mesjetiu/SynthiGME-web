@@ -16,6 +16,7 @@ import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
 import { ID_TECLADO, esDeTeclaViva } from '../ui/tecladoEnMueble.js';
 import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe, tocadoPor } from '../utils/mandosAlTacto.js';
+import { vistaDeDetalle } from './detalle.js';
 import { bloquearVista, getBloqueoVista, vistaQuieta } from './bloqueoVista.js';
 
 /**
@@ -432,8 +433,13 @@ export function initViewportNavigation({ outer, inner } = {}) {
    * Anima el zoom/pan hacia un panel específico o vuelve a vista general.
    * @param {string|null} panelId - ID del panel a enfocar, o null para vista general
    * @param {number} duration - Duración de la animación en ms (default 1000)
+   * @param {object} [detalle] - algo del panel que ha de verse bien (los tutoriales): su caja en px del
+   *   panel (0-760), el tamaño mínimo que ha de tener su lado corto (px) y la parte libre de la ventana
+   * @param {{x:number, y:number, w:number, h:number}} detalle.zona
+   * @param {number} detalle.lado
+   * @param {{x:number, y:number, w:number, h:number}} detalle.libre
    */
-  function animateToPanel(panelId, duration = 1000) {
+  function animateToPanel(panelId, duration = 1000, detalle = null) {
     metricsDirty = true;
     refreshMetrics();
     
@@ -484,6 +490,15 @@ export function initViewportNavigation({ outer, inner } = {}) {
       const scaledPanelHeight = panelHeight * targetScale;
       targetOffsetX = (currentOuterWidth - scaledPanelWidth) / 2 - panelLeft * targetScale;
       targetOffsetY = (currentOuterHeight - scaledPanelHeight) / 2 - panelTop * targetScale;
+      if (detalle) {
+        const vista = vistaDeDetalle({
+          panel: { x: panelLeft, y: panelTop, w: panelWidth, h: panelHeight }, escala: targetScale, maxima: maxScale,
+          ventana: { w: currentOuterWidth, h: currentOuterHeight }, ...detalle
+        });
+        targetScale = vista.s;
+        targetOffsetX = vista.x;
+        targetOffsetY = vista.y;
+      }
       
       focusedPanelId = panelId;
     } else {

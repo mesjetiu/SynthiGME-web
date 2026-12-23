@@ -1,0 +1,47 @@
+/**
+ * Adónde llevar la vista para que un detalle de un panel (un mando, un pin) se vea bien y no quede debajo
+ * de lo que tape parte de la ventana: el panel entero si el detalle ya se ve bastante grande y, si no, más
+ * cerca y con el detalle en el centro de lo libre.
+ *
+ * @module navigation/detalle
+ */
+
+/** Aire alrededor del detalle: en px de la ventana, y cuánto más grande que él ha de ser lo libre. */
+const MARGEN = 14;
+const HOLGURA = 1.25;
+const LADO_PANEL = 760;
+
+const sujetar = (v, min, max) => Math.max(min, Math.min(max, v));
+
+/** El desplazamiento en un eje. `p`, el panel; `z`, el detalle; `v`, la ventana; `l`, lo libre: [inicio, largo]. */
+function eje(s, p, z, v, l) {
+  const cabe = (d) => z[0] * s + d >= l[0] + MARGEN && (z[0] + z[1]) * s + d <= l[0] + l[1] - MARGEN;
+  const centrado = (v - p[1] * s) / 2 - p[0] * s;
+  const alDetalle = l[0] + l[1] / 2 - (z[0] + z[1] / 2) * s;
+  // Si el panel no cabe, que al menos no se vea nada de fuera
+  const d = p[1] * s <= v ? centrado : sujetar(alDetalle, v - (p[0] + p[1]) * s, -p[0] * s);
+  return cabe(d) ? d : alDetalle;
+}
+
+/**
+ * @param {object} de
+ * @param {{x,y,w,h}} de.panel su sitio en el mueble plano
+ * @param {number} de.escala la que encaja el panel entero en la ventana
+ * @param {number} de.maxima
+ * @param {{x,y,w,h}} de.zona el detalle, en px del panel (0-760)
+ * @param {number} de.lado lo que ha de medir su lado corto en la ventana (px)
+ * @param {{x,y,w,h}} de.libre lo que no tapa nada (px de la ventana)
+ * @param {{w,h}} de.ventana
+ * @returns {{s:number, x:number, y:number}}
+ */
+export function vistaDeDetalle({ panel, escala, maxima, zona, lado, libre, ventana }) {
+  const k = panel.w / LADO_PANEL;
+  const z = { x: panel.x + zona.x * k, y: panel.y + zona.y * k, w: zona.w * k, h: zona.h * k };
+  const cabe = Math.min(libre.w / (z.w * HOLGURA), libre.h / (z.h * HOLGURA), maxima);
+  const s = Math.max(escala, Math.min(lado / Math.min(z.w, z.h), cabe));
+  return {
+    s,
+    x: eje(s, [panel.x, panel.w], [z.x, z.w], ventana.w, [libre.x, libre.w]),
+    y: eje(s, [panel.y, panel.h], [z.y, z.h], ventana.h, [libre.y, libre.h])
+  };
+}

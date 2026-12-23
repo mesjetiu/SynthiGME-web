@@ -189,6 +189,27 @@ export default {
   },
 
   // ─────────────────────────────────────────────────────────────────────────
+  // TECHOS DEL CANAL (plano D100-08 C1)
+  // ─────────────────────────────────────────────────────────────────────────
+  // La matriz entra directa en la entrada de corriente del VCA, que aguanta mucho
+  // más que ella. Lo que recorta son los operacionales de detrás, a ±12 V, y por
+  // tanto DESPUÉS del fader:
+  //   IC5 (3140), que recoge la corriente del VCA y va a la re-entrada
+  //   IC6 (5534), ×2 tras el filtro, que va a la salida
+  // Las ganancias salen del ajuste del manual: 8 V p-p en la matriz y el fader a
+  // tope dan +16 dBm en 600 Ω (la cuenta, en design/matrices/techos.mjs).
+  //
+  // El techo de la salida es, además, el 0 dBFS de la página: un oscilador de
+  // 8 V p-p con el fader a tope queda 6,7 dB por debajo, y hay sitio para sumar.
+  // ─────────────────────────────────────────────────────────────────────────
+  techos: {
+    gananciaVca: 0.579,     // de la columna a la salida de IC5, fader a tope
+    gananciaSalida: 2,      // de IC5 a la salida de IC6
+    topeReentrada: 10.5,    // V, un 3140 a ±12 V por el lado que antes llega
+    topeSalida: 10          // V, un 5534 a ±12 V
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────
   // CONFIGURACIÓN DEL VCA CEM 3330 (Cuenca/Datanomics 1982)
   // ─────────────────────────────────────────────────────────────────────────
   //

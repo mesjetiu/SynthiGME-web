@@ -119,15 +119,7 @@ export default {
     gainRange: {
       min: 0,      // Mínimo: sin modulación
       max: 2.0     // Máximo: doble de profundidad
-    },
-
-    // Modo de suma cuando múltiples CVs → mismo destino.
-    // 'direct': suma directa (comportamiento estándar en modulares)
-    // 'clip': limita la suma al rango válido del parámetro
-    sumMode: 'direct',
-
-    // Ganancia máxima de suma por columna (destino).
-    maxSumGain: 4.0
+    }
   },
 
   // ─────────────────────────────────────────────────────────────────────────

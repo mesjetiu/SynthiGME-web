@@ -41,17 +41,12 @@
 // - Otros destinos: según serigrafía del Synthi
 //
 // ─────────────────────────────────────────────────────────────────────────────
-// MODOS DE SUMA
+// LA SUMA
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// Cuando múltiples fuentes se conectan al mismo destino (columna), sus señales
-// se suman. El modo de suma controla cómo se maneja esta situación:
-//
-// | Modo       | Descripción                                              |
-// |------------|----------------------------------------------------------|
-// | 'direct'   | Suma directa sin limitación (puede clipear)              |
-// | 'clip'     | Suma con clipping duro en maxSumGain                     |
-// | 'softClip' | Suma con saturación suave (más "analógico")              |
+// Lo que entra en una columna se suma sin más: es una tierra virtual. El techo no
+// está en la matriz, sino en el módulo que recibe (en los canales de salida,
+// detrás del fader: outputChannel.config.js, techos).
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -73,16 +68,7 @@ export default {
     gainRange: {
       min: 0,      // Mínimo: silencio total
       max: 2.0     // Máximo: doble de ganancia (6 dB)
-    },
-
-    // Modo de suma cuando múltiples fuentes → mismo destino.
-    // Ver tabla de modos arriba.
-    sumMode: 'direct',
-
-    // Ganancia máxima de suma por columna.
-    // Solo aplica en modos 'clip' y 'softClip'.
-    // Evita distorsión cuando muchas fuentes suman en un bus.
-    maxSumGain: 4.0
+    }
 
     // ·······································································
     // PARÁMETROS OPCIONALES (comentados, pueden activarse si se necesitan)
@@ -187,116 +173,5 @@ export default {
     // Ejemplo:
     // "91:37": 0.8,   // Osc1 sine+saw → Out1
     // "92:38": 1.2,   // Osc1 tri+pulse → Out2
-  },
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // SATURACIÓN HÍBRIDA (Hybrid Clipping) - Raíles de alimentación ±12V
-  // ─────────────────────────────────────────────────────────────────────────
-  //
-  // Emula el comportamiento de saturación de los op-amps cuando las señales
-  // sumadas en la matriz se acercan a los raíles de alimentación (±12V).
-  //
-  // Según el Manual Técnico Datanomics 1982:
-  // "Al aumentar la señal, esta primero debe alterar su forma ligeramente
-  // y luego recortar (clip)."
-  //
-  // El Synthi 100 usa alimentación de ±12V. Las señales dentro del rango
-  // lineal (~±9V) pasan sin distorsión. Entre ±9V y ±12V, los op-amps
-  // empiezan a perder linealidad (saturación suave). A ±12V ocurre
-  // clipping duro contra los raíles.
-  //
-  // ZONAS DE LA CURVA (en unidades digitales, factor ×4 respecto a voltios):
-  // - Zona Lineal (≤2.25 = 9V): ganancia 1:1 sin distorsión
-  // - Zona Soft (2.25-3.0 = 9V-12V): saturación tanh suave progresiva
-  // - Zona Hard (≥3.0 = 12V): clipping duro (brick wall)
-  //
-  // APLICACIÓN:
-  // Esta saturación se aplica a TODA la matriz (audio + CV) usando un
-  // WaveShaperNode con la curva generada por createHybridClipCurve().
-  //
-  hybridClipping: {
-    // ─────────────────────────────────────────────────────────────────────
-    // UMBRAL DE ZONA LINEAL (linearThreshold)
-    // ─────────────────────────────────────────────────────────────────────
-    //
-    // Voltaje (en unidades digitales) hasta el cual la respuesta es lineal.
-    // 9V / 4 = 2.25 en unidades digitales.
-    //
-    // | linearThreshold | Voltios | Comportamiento                        |
-    // |-----------------|---------|---------------------------------------|
-    // |      2.0        | 8V      | Saturación empieza antes (más caliente)|
-    // |      2.25       | 9V      | DEFAULT - Comportamiento típico       |
-    // |      2.5        | 10V     | Más headroom lineal                   |
-    //
-    linearThreshold: 2.25,
-
-    // ─────────────────────────────────────────────────────────────────────
-    // UMBRAL DE ZONA SOFT (softThreshold)
-    // ─────────────────────────────────────────────────────────────────────
-    //
-    // Voltaje donde la saturación soft está en su máximo antes del clipping.
-    // 11.5V / 4 = 2.875 en unidades digitales.
-    //
-    // Este parámetro afecta la forma de la curva tanh en la zona de saturación.
-    //
-    softThreshold: 2.875,
-
-    // ─────────────────────────────────────────────────────────────────────
-    // LÍMITE DURO (hardLimit) - Raíles de alimentación
-    // ─────────────────────────────────────────────────────────────────────
-    //
-    // Voltaje máximo absoluto (brick wall clipping).
-    // Corresponde a los raíles de alimentación ±12V del Synthi 100.
-    // 12V / 4 = 3.0 en unidades digitales.
-    //
-    // NOTA: Este valor NO debe modificarse a menos que se emule un sistema
-    // con alimentación diferente.
-    //
-    hardLimit: 3.0,
-
-    // ─────────────────────────────────────────────────────────────────────
-    // SUAVIDAD DE LA SATURACIÓN (softness)
-    // ─────────────────────────────────────────────────────────────────────
-    //
-    // Controla qué tan gradual es la transición en la zona soft.
-    // Valores bajos = saturación más agresiva (satura antes).
-    // Valores altos = saturación más gradual (más lineal).
-    //
-    // El parámetro está limitado internamente a [0.1, 2.5] para garantizar
-    // que siempre haya compresión real (output < input en zona soft).
-    //
-    // | softness | Comportamiento                                         |
-    // |----------|--------------------------------------------------------|
-    // |   0.5    | Muy agresivo - satura rápido hacia el límite           |
-    // |   1.0    | Saturación pronunciada pero controlada                 |
-    // |   2.0    | DEFAULT - Balance entre linealidad y carácter          |
-    // |   2.5    | Máximo - Transición muy suave                          |
-    //
-    softness: 2.0,
-
-    // ─────────────────────────────────────────────────────────────────────
-    // NÚMERO DE MUESTRAS DE LA CURVA (samples)
-    // ─────────────────────────────────────────────────────────────────────
-    //
-    // Resolución de la curva del WaveShaperNode.
-    // Más muestras = curva más precisa, pero más memoria.
-    //
-    // | samples | Calidad                                                 |
-    // |---------|--------------------------------------------------------|
-    // |   256   | Baja - puede haber aliasing en transiciones            |
-    // |   512   | Media - suficiente para la mayoría de casos            |
-    // |  1024   | DEFAULT - Buena resolución sin exceso de memoria       |
-    // |  2048   | Alta - para aplicaciones de alta fidelidad             |
-    //
-    samples: 1024,
-
-    // ─────────────────────────────────────────────────────────────────────
-    // HABILITACIÓN
-    // ─────────────────────────────────────────────────────────────────────
-    //
-    // Permite desactivar la saturación para A/B testing.
-    // En producción siempre debe estar true para emulación fiel del hardware.
-    //
-    enabled: true
   }
 };

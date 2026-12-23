@@ -487,91 +487,19 @@ export function calculateMatrixPinGain(pinType, rf = STANDARD_FEEDBACK_RESISTANC
 }
 
 /**
- * Crea una curva de saturación híbrida para WaveShaperNode.
- * 
- * Emula el comportamiento de los raíles de alimentación ±12V del Synthi 100
- * (Datanomics/Cuenca 1982) con tres zonas de operación:
- * 
- * 1. ZONA LINEAL (≤ linearThreshold): Ganancia 1:1, sin distorsión
- * 2. ZONA SOFT (linearThreshold < x < softThreshold): Saturación tanh
- *    "la señal debe alterar su forma ligeramente" (Manual Datanomics)
- * 3. ZONA HARD (≥ hardLimit): Clipping duro en los raíles de alimentación
- *    "y luego recortar" (Manual Datanomics)
- * 
- * @param {number} [samples=1024] - Número de muestras (potencia de 2 recomendado)
- * @param {number} [linearThreshold=2.25] - Umbral lineal en unidades digitales (9V / 4)
- * @param {number} [softThreshold=2.875] - Umbral soft en unidades digitales (11.5V / 4)
- * @param {number} [hardLimit=3.0] - Límite duro en unidades digitales (12V / 4)
- * @param {number} [softness=2.0] - Factor de suavidad de la zona soft
- * @returns {Float32Array} Curva para WaveShaperNode.curve
- * 
- * @example
- * // Usar valores por defecto del Synthi 100
- * const curve = createHybridClipCurve(1024);
- * waveShaperNode.curve = curve;
- * 
- * @example
- * // Valores personalizados
- * const curve = createHybridClipCurve(1024, 2.25, 2.875, 3.0, 2.0);
+ * Techos de un canal de salida (plano D100-08 C1), en unidades de la suma de su
+ * columna con el fader a tope. No hay ninguno antes del VCA: los dos son topes
+ * de operacionales de después, y por eso bajar el fader quita el recorte.
+ *
+ * @param {Object} techos - outputChannel.config.js, techos
+ * @returns {{reentrada: number, salida: number}}
  */
-export function createHybridClipCurve(
-  samples = 1024,
-  linearThreshold = 2.25,   // 9V / 4 = 2.25 digital
-  softThreshold = 2.875,    // 11.5V / 4 = 2.875 digital (no usado, para compatibilidad)
-  hardLimit = 3.0,          // 12V / 4 = 3.0 digital
-  softness = 2.0
-) {
-  const curve = new Float32Array(samples);
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // WaveShaperNode mapea entrada [-1, +1] a índices [0, samples-1]
-  // 
-  // Para emular saturación de raíles ±12V con señales en rango Web Audio [-1,+1]:
-  // - Las señales del Synthi van de -3 a +3 en unidades digitales (±12V / 4)
-  // - Web Audio normaliza a [-1, +1]
-  // - Por tanto, ±1 en Web Audio = ±4V en el Synthi (1/3 del rango)
-  // - La zona lineal del Synthi es hasta ±9V = ±2.25 digital = ±0.75 en Web Audio
-  // 
-  // Pero para evitar coloración no deseada en señales normales,
-  // hacemos la curva LINEAL para casi todo el rango, saturando solo muy cerca de ±1.
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  // Umbral de saturación: 95% del rango máximo
-  const saturationThreshold = 0.95;
-  
-  for (let i = 0; i < samples; i++) {
-    const t = i / (samples - 1);  // 0 a 1
-    const x = 2 * t - 1;          // -1 a +1
-    
-    const absX = Math.abs(x);
-    const sign = x >= 0 ? 1 : -1;
-    
-    let y;
-    
-    if (absX <= saturationThreshold) {
-      // ─────────────────────────────────────────────────────────────────────
-      // ZONA LINEAL: y = x (ganancia exactamente 1:1)
-      // ─────────────────────────────────────────────────────────────────────
-      y = x;
-      
-    } else {
-      // ─────────────────────────────────────────────────────────────────────
-      // ZONA SOFT: Saturación suave hacia ±1 usando tanh
-      // ─────────────────────────────────────────────────────────────────────
-      const excess = absX - saturationThreshold;
-      const remainingRange = 1.0 - saturationThreshold;  // 0.05
-      const normalizedExcess = excess / remainingRange;
-      
-      // tanh comprime el exceso
-      const compressed = Math.tanh(softness * normalizedExcess) * remainingRange;
-      
-      y = sign * (saturationThreshold + compressed);
-    }
-    
-    curve[i] = y;
-  }
-  
-  return curve;
+export function techosDeSalida({ gananciaVca, gananciaSalida, topeReentrada, topeSalida }) {
+  const enUnidades = (tope, ganancia) => tope / ganancia / DIGITAL_TO_VOLTAGE;
+  return {
+    reentrada: enUnidades(topeReentrada, gananciaVca),
+    salida: enUnidades(topeSalida, gananciaVca * gananciaSalida)
+  };
 }
 
 // =============================================================================

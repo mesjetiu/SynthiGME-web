@@ -721,13 +721,10 @@ flowchart LR
         direction LR
 
         busInput["busInput<br/><small>GainNode</small>"]
-        clipper["hybridClipShaper<br/><small>WaveShaperNode</small><br/><i>soft-clip ±12V</i>"]
         levelNode["levelNode<br/><small>GainNode</small><br/><i>VCA CEM 3330</i>"]
-        postVcaNode["postVcaNode<br/><small>GainNode</small><br/><i>SPLIT POINT</i>"]
+        postVcaNode["postVcaNode<br/><small>WaveShaperNode</small><br/><i>SPLIT POINT, techo de IC5</i>"]
 
-        busInput -.->|"opcional"| clipper --> levelNode
-        busInput -->|"sin clipper"| levelNode
-        levelNode --> postVcaNode
+        busInput --> levelNode --> postVcaNode
     end
 
     %% ═══════════════════════════════════════════════════════
@@ -820,10 +817,9 @@ busInput → [clipper] → VCA → postVcaNode ──→ filterGain → filterNo
 
 | Nodo | Tipo | Función |
 |------|------|---------|
-| `busInput` | GainNode | Punto de entrada al bus desde la matriz de audio |
-| `hybridClipShaper` | WaveShaperNode | Soft-clip opcional para saturación analógica (emulación raíles ±12V) |
+| `busInput` | GainNode | Punto de entrada al bus desde la matriz de audio. Lleva la escala que deshace `postVcaNode` |
 | `levelNode` | GainNode | VCA CEM 3330 emulado. Control de nivel del canal |
-| `postVcaNode` | GainNode | **Split point** para re-entrada a matriz. POST-VCA, PRE-filtro, PRE-mute. Las señales DC pasan sin filtrar |
+| `postVcaNode` | WaveShaperNode | **Split point** para re-entrada a matriz. POST-VCA, PRE-filtro, PRE-mute. Las señales DC pasan sin filtrar. Lleva el techo del operacional que sigue al VCA (ver 3.8.12) |
 | `filterGain` | GainNode | Crossfade: ganancia de la ruta con filtro (0=bypass, 1=activo) |
 | `bypassGain` | GainNode | Crossfade: ganancia de la ruta directa (1=bypass, 0=filtro activo) |
 | `filterNode` | AudioWorkletNode | Filtro RC pasivo 1er orden (plano D100-08 C1). LP fc≈677Hz / plano 0dB / HP shelf +6dB. 6 dB/oct |
@@ -1604,77 +1600,18 @@ La «integración» de los transitorios que cuenta el Handbook (p. 77) es sólo 
 
 El corte de los osciladores es suyo y va en su worklet. Las cuentas, en `module_research/matrices/comprobacion_2026-12.md`.
 
-### 3.8.13 Hybrid Clipping (Saturación de Raíles ±12V)
+### 3.8.12 Los techos de los canales de salida
 
-> **Referencia:** NotebookLM (Datanomics 1982) — "Los raíles de alimentación de ±12V producen saturación progresiva"
+En la entrada de un canal **no hay ningún techo**: la matriz llega directa a la entrada de corriente del VCA (plano D100-08 C1), que aguanta decenas de voltios. Lo que recorta son dos operacionales de detrás, y por eso **bajar el fader quita el recorte**:
 
-El Synthi 100 tiene raíles de alimentación de **±12V** que limitan todas las señales del sistema. A diferencia de un hard clip instantáneo, la saturación ocurre en tres zonas progresivas que emulan el comportamiento de los amplificadores operacionales al acercarse a sus límites de alimentación.
+| Techo | Operacional | En la suma, con el fader a tope | Dónde está |
+|-------|-------------|----------------------------------|------------|
+| Re-entrada a la matriz | IC5, 3140 | ±18,1 V (4,5 unidades) | La curva de `postVcaNode`: dos puntos, una recta exacta hasta el borde |
+| Salida del aparato | IC6, 5534, tras el filtro | ±8,6 V (2,16 unidades) | `outputFilter.worklet.js`, con las esquinas redondeadas (polyBLAMP) para no dar aliasing |
 
-#### Tres zonas de saturación
+El de la salida es además el **0 dBFS** de la página: `dcBlockerOut` lleva la escala (−6,7 dB). Un oscilador de 8 V p-p con el fader a tope queda a −6,7 dBFS y hay sitio para sumar. El de la re-entrada es lo que impide que una realimentación por la matriz crezca sin fin.
 
-| Zona | Rango (digital) | Rango (voltios) | Comportamiento |
-|------|-----------------|-----------------|----------------|
-| **Lineal** | |x| < 2.25 | < 9V | Sin modificación (pass-through) |
-| **Compresión** | 2.25 ≤ |x| < 2.875 | 9V - 11.5V | Compresión suave con tanh |
-| **Hard clip** | |x| ≥ 3.0 | ≥ 12V | Límite absoluto (brick wall) |
-
-#### Curva de saturación
-
-La función `createHybridClipCurve()` genera una curva para `WaveShaperNode`:
-
-```javascript
-import { createHybridClipCurve } from './utils/voltageConstants.js';
-
-const curve = createHybridClipCurve(
-  2.25,   // linearThreshold: inicio de compresión (9V/4)
-  2.875,  // softThreshold: inicio de hard clip (11.5V/4)
-  3.0,    // hardLimit: límite absoluto (12V/4)
-  2.0,    // softness: agresividad del tanh (1.0-2.5)
-  257     // samples: número de muestras (impar para simetría)
-);
-```
-
-**Fórmula de la zona de compresión:**
-
-$$y = linearThreshold + softRange \cdot \tanh\left(softness \cdot \frac{x - linearThreshold}{softRange}\right)$$
-
-Donde `softRange = softThreshold - linearThreshold`.
-
-#### Aplicación en la Matriz
-
-El `hybridClipShaper` se inserta en cada bus de salida de la matriz, justo después de `busInput`:
-
-```
-[Señales mezcladas] → [busInput] → [hybridClipShaper] → [filterGain] → [filterNode (RC worklet)] → [muteNode]
-```
-
-**Características:**
-- **Oversample 2×** para evitar aliasing en las transiciones de saturación
-- **Afecta tanto audio como CV** (toda la matriz pasa por los buses)
-- **Bypass cuando está deshabilitado** (no crea el nodo)
-
-#### Configuración (`audioMatrix.config.js`)
-
-```javascript
-hybridClipping: {
-  linearThreshold: 2.25,  // 9V / 4 (digital)
-  softThreshold: 2.875,   // 11.5V / 4 (digital)
-  hardLimit: 3.0,         // 12V / 4 (digital)
-  softness: 2.0,          // Agresividad del tanh
-  samples: 257,           // Muestras de la curva (impar)
-  enabled: true
-}
-```
-
-#### Tests (`voltageConstants.test.js`)
-
-| Test | Verificación |
-|------|--------------|
-| `preserva señal en zona lineal` | |output| ≈ |input| cuando |x| < linearThreshold |
-| `comprime en zona intermedia` | |output| < |input| cuando linearThreshold ≤ |x| < softThreshold |
-| `hard clip en límite` | |output| ≤ hardLimit para cualquier entrada |
-| `curva simétrica` | curve[i] = -curve[n-1-i] para todo i |
-| `continuidad en transiciones` | Sin saltos bruscos entre zonas |
+Los números están en `outputChannel.config.js` (`techos`), los convierte `techosDeSalida()` y salen de `design/matrices/techos.mjs`. Hasta diciembre de 2026 había en su lugar una «saturación híbrida» en la entrada de cada canal que recortaba a ±4 V, por debajo de un solo oscilador, y con cualquier fader.
 
 ---
 
@@ -3349,7 +3286,6 @@ Los tests de audio se ejecutan en navegador (Chromium headless) con Web Audio re
   - `worklets/`: verificación de worklets de audio:
     - `synthOscillator.audio.test.js`: anti‑aliasing PolyBLEP, hard sync, multi‑waveform
     - `frequencyCV.audio.test.js`: modulación CV 1V/octava
-    - `hybridClip.audio.test.js`: saturación híbrida de raíles ±12V (lineal→soft→hard)
     - `vcaProcessor.audio.test.js`: VCA CEM 3330 (curva 10 dB/V, anti-click, resync dormancy)
     - `pwm.audio.test.js`: modulación PWM del CEM 3340 (LFO→pulseWidth, armónicos pares, AC RMS en extremos)
   - `integration/`: 

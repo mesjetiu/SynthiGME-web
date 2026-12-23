@@ -4,8 +4,8 @@ import { STORAGE_KEYS } from '../utils/constants.js';
 import { showToast } from '../ui/toast.js';
 import { attachProcessorErrorHandler, estaParado } from '../utils/audio.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
-import { createHybridClipCurve } from '../utils/voltageConstants.js';
-import { audioMatrixConfig, outputChannelConfig } from '../configs/index.js';
+import { outputChannelConfig } from '../configs/index.js';
+import { techosDeSalida } from '../utils/voltageConstants.js';
 
 const log = createLogger('AudioEngine');
 
@@ -243,32 +243,15 @@ export class AudioEngine {
     // Inicializar matriz de ruteo si no existe
     this._initOutputRoutingMatrix(initialChannels);
 
+    const techos = techosDeSalida(outputChannelConfig.techos);
+
     // Crear buses de salida lógicos
     this.outputBuses = [];
     for (let i = 0; i < this.outputChannels; i += 1) {
       const busInput = ctx.createGain();
-      busInput.gain.value = 1.0;
-      
-      // ─────────────────────────────────────────────────────────────────────
-      // SATURACIÓN HÍBRIDA: Emulación de raíles ±12V del Synthi 100
-      // ─────────────────────────────────────────────────────────────────────
-      // El Synthi 100 tiene raíles de alimentación de ±12V que saturan
-      // progresivamente las señales que se acercan al límite.
-      // Tres zonas: lineal → compresión suave (tanh) → hard clip
-      // ─────────────────────────────────────────────────────────────────────
-      let hybridClipShaper = null;
-      const { hybridClipping } = audioMatrixConfig;
-      if (hybridClipping.enabled) {
-        hybridClipShaper = ctx.createWaveShaper();
-        hybridClipShaper.curve = createHybridClipCurve(
-          hybridClipping.samples,
-          hybridClipping.linearThreshold,
-          hybridClipping.softThreshold,
-          hybridClipping.hardLimit,
-          hybridClipping.softness
-        );
-        hybridClipShaper.oversample = '2x'; // Evitar aliasing en transiciones
-      }
+      // En la entrada no hay ningún techo: la matriz llega directa a la entrada de
+      // corriente del VCA. La escala la deshace el postVcaNode, que es quien recorta.
+      busInput.gain.value = 1 / techos.reentrada;
       
       // ─────────────────────────────────────────────────────────────────────
       // VCA CEM 3330 (levelNode) - VA ANTES DEL FILTRO
@@ -278,8 +261,8 @@ export class AudioEngine {
       // 1. La re-entrada a la matriz es POST-VCA, PRE-filtro
       // 2. El filtro solo afecta la salida externa, no la re-entrada
       //
-      // Cadena correcta: Input → [Clipper] → VCA → Split → Filtro → Mute → Out
-      //                                        └─→ Re-entry (a matriz)
+      // Cadena correcta: Input → VCA → Split → Filtro → Mute → Out
+      //                              └─→ Re-entry (a matriz)
       // ─────────────────────────────────────────────────────────────────────
       const levelNode = ctx.createGain();
       levelNode.gain.value = this.outputLevels[i];
@@ -289,9 +272,14 @@ export class AudioEngine {
       // ─────────────────────────────────────────────────────────────────────
       // Este nodo permite tomar la señal procesada por el VCA pero ANTES
       // del filtro, para enviarla de vuelta a la matriz de audio.
+      //
+      // Es también el techo del operacional que hay tras el VCA (IC5): una recta
+      // de dos puntos, exacta hasta el borde, que devuelve la señal a su escala.
+      // Está detrás del nivel: bajar el fader quita el recorte. Y es lo que
+      // impide que una realimentación por la matriz crezca sin fin.
       // ─────────────────────────────────────────────────────────────────────
-      const postVcaNode = ctx.createGain();
-      postVcaNode.gain.value = 1.0;
+      const postVcaNode = ctx.createWaveShaper();
+      postVcaNode.curve = new Float32Array([-techos.reentrada, techos.reentrada]);
       
       // ─────────────────────────────────────────────────────────────────────
       // RE-ENTRY: postVcaNode es el punto de conexión para re-entrada
@@ -343,7 +331,7 @@ export class AudioEngine {
       // ─────────────────────────────────────────────────────────────────────
       // CADENA DE SEÑAL CORRECTA (Cuenca 1982) con crossfade
       // ─────────────────────────────────────────────────────────────────────
-      // busInput → [hybridClipShaper] → levelNode (VCA) → postVcaNode → ...
+      // busInput → levelNode (VCA) → postVcaNode → ...
       //                                                        │
       //                                                        ├─→ filterGain → filterNode (RC worklet) ─┬─→ muteNode → [dcBlocker] → dcBlockerOut → channelGains → 🔊
       //                                                        └─→ bypassGain ──────────────────────────┘
@@ -365,13 +353,8 @@ export class AudioEngine {
       bypassGain.gain.value = 0;
       this._filterBypassState[i] = isNeutral;
       
-      // PASO 1: Conectar entrada → [clipper] → levelNode (VCA)
-      if (hybridClipShaper) {
-        busInput.connect(hybridClipShaper);
-        hybridClipShaper.connect(levelNode);
-      } else {
-        busInput.connect(levelNode);
-      }
+      // PASO 1: Conectar entrada → levelNode (VCA)
+      busInput.connect(levelNode);
       
       // PASO 2: levelNode (VCA) → postVcaNode (split)
       levelNode.connect(postVcaNode);
@@ -397,7 +380,8 @@ export class AudioEngine {
       // Las señales DC legítimas (CV, joystick) llegan intactas a la matriz.
       // ─────────────────────────────────────────────────────────────────────
       const dcBlockerOut = ctx.createGain();
-      dcBlockerOut.gain.value = 1.0;
+      // El tope del aparato (IC6, lo recorta el worklet del filtro) es el tope del digital
+      dcBlockerOut.gain.value = 1 / techos.salida;
       muteNode.connect(dcBlockerOut);  // Passthrough temporal hasta _initDCBlockerNodes
 
       // Crear nodos de ganancia para cada canal físico (ruteo multicanal)
@@ -416,9 +400,8 @@ export class AudioEngine {
       const busIndex = i;
       const bus = {
         input: busInput,
-        hybridClipShaper, // Saturación híbrida (emulación raíles ±12V, puede ser null)
         levelNode,  // VCA - Nivel (para modulación CV de matriz) - ANTES del filtro
-        postVcaNode, // Punto de split POST-VCA y re-entry a matriz (señal directa, sin DC blocker)
+        postVcaNode, // Punto de split POST-VCA y re-entry a matriz (sin DC blocker), con el techo de IC5
         filterGain, // Ganancia para crossfade suave de filtros
         bypassGain, // Ganancia para crossfade suave de bypass
         filterNode, // Filtro RC pasivo (AudioWorklet, 1er orden 6 dB/oct, fc≈677Hz, LP↔plano↔HP shelf)
@@ -441,7 +424,7 @@ export class AudioEngine {
          * Cuando dormant, desconecta busInput del grafo para que el VCA y filtros
          * no procesen audio. Ahorra CPU al evitar procesamiento innecesario.
          * 
-         * Cadena (Cuenca 1982): input → [clipper] → VCA → postVca → filtros → mute
+         * Cadena (Cuenca 1982): input → VCA → postVca → filtros → mute
          * 
          * @param {boolean} dormant - true para desconectar, false para reconectar
          */
@@ -450,27 +433,18 @@ export class AudioEngine {
           bus._isDormant = dormant;
           
           const engine = this;
-          const hasClipper = !!bus.hybridClipShaper;
           
           if (dormant) {
             // DORMANT: Desconectar busInput del grafo (cortar al inicio de la cadena)
             bus._savedMuteValue = bus.muteNode.gain.value;
             try {
-              if (hasClipper) {
-                bus.input.disconnect(bus.hybridClipShaper);
-              } else {
-                bus.input.disconnect(bus.levelNode);
-              }
+              bus.input.disconnect(bus.levelNode);
               console.log(`[Dormancy] Output Bus ${busIndex + 1}: DORMANT (disconnected)`);
             } catch { /* Ya desconectado */ }
           } else {
             // ACTIVE: Reconectar busInput
             try {
-              if (hasClipper) {
-                bus.input.connect(bus.hybridClipShaper);
-              } else {
-                bus.input.connect(bus.levelNode);
-              }
+              bus.input.connect(bus.levelNode);
               
               // ─────────────────────────────────────────────────────────────
               // RESINCRONIZAR VCA: Aplicar nivel actual del fader
@@ -695,10 +669,10 @@ export class AudioEngine {
         // RECONECTAR CADENA DE SEÑAL
         // ─────────────────────────────────────────────────────────────────────
         // Cadena original: 
-        //   [clipper] → levelNode (GainNode) → postVcaNode
+        //   input → levelNode (GainNode) → postVcaNode
         //
         // Nueva cadena con VCA worklet:
-        //   [clipper] → vcaWorklet (entrada 0) → postVcaNode
+        //   levelNode → vcaWorklet (entrada 0) → postVcaNode
         //                    ↑
         //               cvSource (entrada 1)
         //
@@ -1714,7 +1688,7 @@ export class AudioEngine {
         gainNode.gain.value = routingValue;
         
         // Conectar: dcBlockerOut → channelGain → masterGain del canal
-        // La cadena completa es: input → [clipper] → VCA → postVca → filtros → muteNode → [dcBlocker] → dcBlockerOut
+        // La cadena completa es: input → VCA → postVca → filtros → muteNode → [dcBlocker] → dcBlockerOut
         // Los channelGains van DESPUÉS del dcBlockerOut (final de la cadena)
         bus.dcBlockerOut.connect(gainNode);
         gainNode.connect(this.masterGains[ch]);
@@ -2023,7 +1997,8 @@ export class AudioEngine {
           parameterData: { filterPosition: 0 },
           processorOptions: {
             capacitance: filterConfig.capacitance,
-            potResistance: filterConfig.potResistance
+            potResistance: filterConfig.potResistance,
+            techo: techosDeSalida(outputChannelConfig.techos).salida
           }
         });
         attachProcessorErrorHandler(filterNode, `output-filter[bus ${i}]`);

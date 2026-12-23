@@ -45,16 +45,6 @@ describe('Audio Matrix Config', () => {
     it('min es >= 0 (sin ganancia negativa)', () => {
       assert.ok(audio.gainRange.min >= 0);
     });
-
-    it('tiene sumMode definido', () => {
-      const validModes = ['direct', 'clip', 'softClip'];
-      assert.ok(validModes.includes(audio.sumMode));
-    });
-
-    it('tiene maxSumGain definido', () => {
-      assert.ok(typeof audio.maxSumGain === 'number');
-      assert.ok(audio.maxSumGain > 0);
-    });
   });
 });
 
@@ -143,9 +133,5 @@ describe('Valores razonables', () => {
     assert.ok(audioMatrixConfig.audio.gainRange.max <= 10);
     assert.ok(controlMatrixConfig.control.gainRange.max >= 1);
     assert.ok(controlMatrixConfig.control.gainRange.max <= 10);
-  });
-
-  it('maxSumGain es mayor que matrixGain', () => {
-    assert.ok(audioMatrixConfig.audio.maxSumGain >= audioMatrixConfig.audio.matrixGain);
   });
 });

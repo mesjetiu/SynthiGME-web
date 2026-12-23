@@ -141,6 +141,11 @@ class OutputFilterProcessor extends AudioWorkletProcessor {
     // ─────────────────────────────────────────────────────────────────────
     /** @private */ this._x1 = new Float64Array(2);  // x[n-1]
     /** @private */ this._y1 = new Float64Array(2);  // y[n-1]
+
+    // Techo del operacional que sigue al filtro (IC6). Ver _recortar.
+    /** @private */ this._techo = opts.techo ?? Infinity;
+    /** @private */ this._crudo = new Float64Array(2);      // última muestra, sin recortar
+    /** @private */ this._pendiente = new Float64Array(2);  // la misma, ya recortada, por salir
     
     // ─────────────────────────────────────────────────────────────────────
     // Coeficientes IIR de 1er orden (b0, b1 = numerador; a1 = denominador)
@@ -235,6 +240,40 @@ class OutputFilterProcessor extends AudioWorkletProcessor {
   }
 
   /**
+   * Recorte duro en ±techo. Las esquinas, que son lo que da armónicos por encima
+   * de lo que cabe (aliasing), se redondean con un polyBLAMP de dos muestras:
+   * por eso sale todo una muestra más tarde.
+   * @param {Float32Array} out - Bloque, se recorta en el sitio
+   * @param {number} ch - Canal
+   */
+  _recortar(out, ch) {
+    const techo = this._techo;
+    let antes = this._crudo[ch];
+    let sale = this._pendiente[ch];
+    for (let i = 0; i < out.length; i++) {
+      const x = out[i];
+      let y = x > techo ? techo : (x < -techo ? -techo : x);
+      const pendiente = x - antes;
+      if (pendiente !== 0 && (y !== x || antes > techo || antes < -techo)) {
+        for (let borde = -techo; borde <= techo; borde += 2 * techo) {
+          const falta = (x - borde) / pendiente;     // muestras desde que se cruzó
+          if (falta < 0 || falta >= 1) continue;
+          // La recta se dobla: entra en el techo (pierde la pendiente) o sale de él
+          const giro = (x > borde) === (borde > 0) ? -pendiente : pendiente;
+          const resto = 1 - falta;
+          sale += giro * falta * falta * falta / 6;
+          y += giro * resto * resto * resto / 6;
+        }
+      }
+      out[i] = sale;
+      sale = y;
+      antes = x;
+    }
+    this._crudo[ch] = antes;
+    this._pendiente[ch] = sale;
+  }
+
+  /**
    * Procesa un bloque de audio aplicando el filtro RC de 1er orden.
    * 
    * Ecuación en diferencias (IIR directa forma I):
@@ -295,6 +334,8 @@ class OutputFilterProcessor extends AudioWorkletProcessor {
       // Guardar estado con protección contra denormals
       this._x1[ch] = x1;
       this._y1[ch] = (Math.abs(y1) < 1e-30) ? 0 : y1;
+
+      if (this._techo < Infinity) this._recortar(out, ch);
     }
     
     return true;

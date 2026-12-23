@@ -7,6 +7,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import '../mocks/localStorage.mock.js';
+import { outputChannelConfig } from '../../src/assets/js/configs/index.js';
 
 import {
   // Constantes globales
@@ -39,7 +40,7 @@ import {
   calculateMatrixPinGain,
   applyResistanceTolerance,
   semillaDePin,
-  createHybridClipCurve,
+  techosDeSalida,
   
   // Funciones VCA
   vcaDialToVoltage,
@@ -354,207 +355,23 @@ describe('VOLTAGE_DEFAULTS - Configuración por defecto', () => {
 });
 
 // =============================================================================
-// createHybridClipCurve - Curva de saturación suave para WaveShaperNode
-// =============================================================================
-//
-// Genera una curva para WaveShaperNode que:
-// - Es lineal (ganancia 1:1) para el 95% del rango [-1, +1]
-// - Aplica saturación suave (tanh) en el 5% extremo para evitar clicks
-// - Opera en rango Web Audio estándar [-1, +1]
-//
-// Los parámetros (linearThreshold, softThreshold, hardLimit, softness) se
-// mantienen por compatibilidad de API pero la curva usa umbral fijo de 0.95.
+// Techos de los canales de salida
 // =============================================================================
 
-describe('voltageConstants - createHybridClipCurve()', () => {
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // Estructura básica de la curva
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  it('retorna un Float32Array con el número de muestras especificado', () => {
-    const curve = createHybridClipCurve(512);
-    assert.ok(curve instanceof Float32Array);
-    assert.equal(curve.length, 512);
+describe('voltageConstants - techosDeSalida()', () => {
+
+  it('salen del ajuste del manual: 8 V p-p en la matriz, +16 dBm en 600 Ω con el fader a tope', () => {
+    const { gananciaVca, gananciaSalida } = outputChannelConfig.techos;
+    const enCarga = 0.7746 * 10 ** (16 / 20) * Math.SQRT2;   // V de pico, entre los dos hilos
+    const enVacio = enCarga * (600 + 2 * 100) / 600;         // dos patas de 100 Ω
+    const pata = enVacio / 2;                                // salida equilibrada: IC6 y su inversor
+    assert.ok(Math.abs(gananciaVca * gananciaSalida - pata / 4) < 0.01, `${pata} V con 4 V de entrada`);
   });
-  
-  it('es simétrica respecto al origen (bipolar)', () => {
-    // Usar número impar de muestras para tener un centro exacto
-    const samples = 257;
-    const curve = createHybridClipCurve(samples);
-    const center = Math.floor(samples / 2);  // 128
-    
-    // Verificar simetría: curve[center + n] ≈ -curve[center - n]
-    for (let n = 1; n <= center; n++) {
-      const positive = curve[center + n];
-      const negative = curve[center - n];
-      assert.ok(
-        Math.abs(positive + negative) < 0.001,
-        `Asimetría en n=${n}: +${positive} vs -${negative}`
-      );
-    }
-  });
-  
-  it('pasa por el origen (0 entrada → 0 salida)', () => {
-    // Usar número impar de muestras para tener un centro exacto
-    const samples = 257;
-    const curve = createHybridClipCurve(samples);
-    const center = Math.floor(samples / 2);  // 128
-    assert.ok(Math.abs(curve[center]) < 0.001, `Centro no es cero: ${curve[center]}`);
-  });
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // Zona Lineal (≤ 0.95)
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  it('es lineal (ganancia 1:1) por debajo del umbral de saturación (0.95)', () => {
-    const samples = 1024;
-    const curve = createHybridClipCurve(samples);
-    
-    // Muestrear puntos en la zona lineal (< 0.95)
-    // El WaveShaper mapea índice 0-samples a entrada -1 a +1
-    const testInputs = [0.0, 0.1, 0.3, 0.5, 0.7, 0.9];
-    
-    for (const x of testInputs) {
-      // Convertir entrada a índice de curva: índice = (x + 1) / 2 * (samples - 1)
-      const index = Math.round((x + 1) / 2 * (samples - 1));
-      const output = curve[index];
-      
-      // En zona lineal: output ≈ input
-      assert.ok(
-        Math.abs(output - x) < 0.01,
-        `En zona lineal (x=${x}): esperado ~${x}, obtenido ${output}`
-      );
-    }
-  });
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // Zona de Saturación (> 0.95)
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  it('aplica saturación suave cerca de ±1', () => {
-    const samples = 1024;
-    const curve = createHybridClipCurve(samples);
-    
-    // En el extremo (índice samples-1 = entrada +1), la salida debe estar
-    // cerca de 1 pero ligeramente comprimida por tanh
-    const maxOutput = curve[samples - 1];
-    const minOutput = curve[0];
-    
-    // Los extremos deben estar muy cerca de ±1 (la compresión es mínima)
-    assert.ok(
-      maxOutput > 0.99 && maxOutput <= 1.0,
-      `Extremo positivo debe estar cerca de 1: ${maxOutput}`
-    );
-    assert.ok(
-      minOutput < -0.99 && minOutput >= -1.0,
-      `Extremo negativo debe estar cerca de -1: ${minOutput}`
-    );
-  });
-  
-  it('nunca supera ±1 (límite Web Audio)', () => {
-    const curve = createHybridClipCurve(1024);
-    
-    for (let i = 0; i < curve.length; i++) {
-      assert.ok(
-        Math.abs(curve[i]) <= 1.0 + 0.001,
-        `Índice ${i} supera ±1: ${curve[i]}`
-      );
-    }
-  });
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // Continuidad de la curva
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  it('es continua sin saltos abruptos', () => {
-    const curve = createHybridClipCurve(1024);
-    
-    // Con 1024 muestras en rango [-1, +1], cada paso es ~2/1023 ≈ 0.002
-    // La pendiente máxima en zona lineal es 1, así que max delta ≈ 0.002
-    // En zona de saturación, la pendiente es menor
-    const maxJump = 0.01;
-    
-    for (let i = 1; i < curve.length; i++) {
-      const delta = Math.abs(curve[i] - curve[i - 1]);
-      assert.ok(
-        delta < maxJump,
-        `Salto abrupto en índice ${i}: delta=${delta} (max=${maxJump})`
-      );
-    }
-  });
-  
-  it('es monótonamente creciente', () => {
-    const curve = createHybridClipCurve(1024);
-    
-    for (let i = 1; i < curve.length; i++) {
-      assert.ok(
-        curve[i] >= curve[i - 1] - 0.0001,
-        `No monótona en índice ${i}: ${curve[i]} < ${curve[i - 1]}`
-      );
-    }
-  });
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // Parámetros de softness
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  it('softness afecta la compresión en zona de saturación', () => {
-    // softness controla qué tan rápido satura la zona de transición
-    const curveLow = createHybridClipCurve(1024, 2.25, 2.875, 3.0, 0.5);
-    const curveHigh = createHybridClipCurve(1024, 2.25, 2.875, 3.0, 5.0);
-    
-    // En el extremo, ambas deben saturar pero con diferentes curvas
-    // Con softness alto, tanh satura más rápido (se acerca más a 1)
-    const extremeHigh = curveHigh[1023];
-    const extremeLow = curveLow[1023];
-    
-    // Ambas deben estar razonablemente cerca de 1 (> 0.97)
-    assert.ok(extremeHigh > 0.97, `Softness alto debe saturar cerca de 1: ${extremeHigh}`);
-    assert.ok(extremeLow > 0.97, `Softness bajo debe saturar cerca de 1: ${extremeLow}`);
-    
-    // La diferencia puede ser mínima pero high debería estar más cerca de 1
-    assert.ok(
-      extremeHigh >= extremeLow - 0.001,
-      `Softness alto debe saturar más rápido: high=${extremeHigh}, low=${extremeLow}`
-    );
-  });
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // Validación para WaveShaperNode
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  it('es válida para uso en WaveShaperNode (sin NaN ni Infinity)', () => {
-    const curve = createHybridClipCurve(1024);
-    
-    for (let i = 0; i < curve.length; i++) {
-      assert.ok(
-        Number.isFinite(curve[i]),
-        `Índice ${i} tiene valor no finito: ${curve[i]}`
-      );
-    }
-  });
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // Compatibilidad de API
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  it('acepta parámetros legacy sin fallar', () => {
-    // Los parámetros originales (linearThreshold, softThreshold, hardLimit)
-    // se mantienen por compatibilidad aunque la curva usa umbral fijo interno
-    const curve = createHybridClipCurve(1024, 2.25, 2.875, 3.0, 2.0);
-    
-    assert.ok(curve instanceof Float32Array);
-    assert.equal(curve.length, 1024);
-    
-    // Debe seguir siendo lineal en la zona central
-    const centerIndex = 512;
-    const output = curve[centerIndex];
-    const expectedInput = 2 * (512 / 1023) - 1;  // ≈ 0.001
-    assert.ok(
-      Math.abs(output - expectedInput) < 0.01,
-      `Centro debe ser lineal: esperado ${expectedInput}, obtenido ${output}`
-    );
+
+  it('la salida recorta a 8,6 V de suma y la re-entrada a 18 V, los dos por encima de un oscilador', () => {
+    const { reentrada, salida } = techosDeSalida(outputChannelConfig.techos);
+    assert.ok(Math.abs(salida * 4 - 8.64) < 0.05, `salida ${salida * 4} V`);
+    assert.ok(Math.abs(reentrada * 4 - 18.13) < 0.05, `reentrada ${reentrada * 4} V`);
   });
 });
 

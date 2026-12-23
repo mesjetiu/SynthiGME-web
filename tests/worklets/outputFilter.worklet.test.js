@@ -382,3 +382,48 @@ describe('output-filter worklet', () => {
     });
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Techo del operacional que sigue al filtro
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe('output-filter: techo de la salida', () => {
+  beforeEach(loadProcessor);
+  const TECHO = 2.16;
+  const seno = (f, a) => (n) => a * Math.sin(2 * Math.PI * f * n / SAMPLE_RATE);
+
+  it('por debajo no toca nada: la misma señal, una muestra más tarde', () => {
+    const senal = seno(997, 2);
+    const out = run(createProcessor({ techo: TECHO }), senal, 0, 4800);
+    for (let n = 1; n < out.length; n++) assert.ok(Math.abs(out[n] - senal(n - 1)) < 1e-6);
+  });
+
+  it('por encima recorta en seco, por arriba y por abajo', () => {
+    const out = run(createProcessor({ techo: TECHO }), seno(100, 5), 0, 4800);
+    assert.ok(Math.abs(Math.max(...out) - TECHO) < 0.02, `arriba ${Math.max(...out)}`);
+    assert.ok(Math.abs(Math.min(...out) + TECHO) < 0.02, `abajo ${Math.min(...out)}`);
+  });
+
+  it('está detrás del filtro: con los agudos realzados se llega antes', () => {
+    const tope = (p, techo) => Math.max(...run(createProcessor({ techo }), seno(8000, 1.5), p, 4800).subarray(1000));
+    assert.ok(Math.abs(tope(0, TECHO) - tope(0)) < 1e-6);
+    assert.ok(tope(1) > 2.5, `sin techo, el realce la dobla: ${tope(1)}`);
+    assert.ok(tope(1, TECHO) < TECHO + 0.1, `realzado ${tope(1, TECHO)}`);
+  });
+
+  it('redondea las esquinas: menos aliasing que un recorte a secas', () => {
+    // 5 kHz: lo que caiga fuera de los múltiplos de 5 kHz es aliasing
+    const N = 9600; const f = 5005;
+    const senal = seno(f, 4);
+    const blando = run(createProcessor({ techo: TECHO }), senal, 0, N + 1).subarray(1);
+    const seco = Float32Array.from({ length: N }, (_, n) => Math.max(-TECHO, Math.min(TECHO, senal(n))));
+    const nivel = (x, hz) => {
+      let re = 0, im = 0;
+      for (let n = 0; n < N; n++) { const w = 2 * Math.PI * hz * n / SAMPLE_RATE; re += x[n] * Math.cos(w); im += x[n] * Math.sin(w); }
+      return 2 * Math.hypot(re, im) / N;
+    };
+    // El armónico 9 (45045 Hz) cae reflejado en 2955 Hz, bien audible
+    const espejo = SAMPLE_RATE - 9 * f;
+    assert.ok(nivel(blando, espejo) < nivel(seco, espejo) / 3, `${nivel(blando, espejo)} frente a ${nivel(seco, espejo)}`);
+  });
+});

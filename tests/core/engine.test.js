@@ -1794,8 +1794,7 @@ describe('Output bus setDormant (con AudioContext mock)', () => {
 
   afterEach(() => { console.log = realLog; });
 
-  // Primer nodo tras la entrada: el clipper híbrido (activo en la config) o, si no, el VCA.
-  const headOf = bus => bus.hybridClipShaper || bus.levelNode;
+  const headOf = bus => bus.levelNode;
   const inputConnectedTo = (bus, node) => bus.input._connections.some(c => c.destination === node);
 
   it('cada bus arranca activo y con la entrada conectada a la cabeza de la cadena', () => {
@@ -1805,6 +1804,17 @@ describe('Output bus setDormant (con AudioContext mock)', () => {
       assert.equal(bus._isDormant, false);
       assert.equal(inputConnectedTo(bus, headOf(bus)), true);
     }
+  });
+
+  it('el techo está detrás del nivel, no en la entrada, y la escala queda como estaba', () => {
+    const bus = setupEngine();
+    const [abajo, arriba] = bus.postVcaNode.curve;
+    assert.equal(bus.postVcaNode.curve.length, 2, 'una recta: exacta hasta el borde');
+    assert.equal(abajo, -arriba);
+    assert.ok(arriba > 4 && arriba < 5, `re-entrada, ${arriba} unidades`);
+    assert.ok(Math.abs(bus.input.gain.value * arriba - 1) < 1e-6, 'la entrada y el techo se compensan');
+    // El tope del aparato es el del digital: un oscilador de 8 V p-p, 6,7 dB por debajo
+    assert.ok(Math.abs(20 * Math.log10(bus.dcBlockerOut.gain.value) + 6.7) < 0.1);
   });
 
   it('dormant desconecta la entrada de la cadena (VCA y filtros dejan de recibir señal)', () => {

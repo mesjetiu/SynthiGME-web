@@ -122,7 +122,7 @@ Pulsa el icono de engranaje (o la tecla `S`) para configurar:
 - **Efecto glow**: Elige entre 4 presets de halo en controles: performance, standard, subtle u off.
 - **Flujo de señal**: Activa/desactiva el resaltado visual de conexiones al pasar sobre módulos.
 - **MIDI**: Dispositivos detectados, tabla de mappings activos, exportar/importar configuración.
-- **Emulación de voltajes**: Activa el comportamiento "analógico" (imprecisión de componentes, deriva térmica) para un sonido más auténtico.
+- **Emulación de voltajes**: Activa el comportamiento "analógico" (saturación, imprecisión de componentes) para un sonido más auténtico.
 
 ---
 

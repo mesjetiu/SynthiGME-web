@@ -235,16 +235,14 @@ Procesadores de audio que corren en el hilo de audio para síntesis de alta prec
 
 | Archivo | Propósito |
 |---------|----------|
-| `synthOscillator.worklet.js` | Oscilador multi-waveform con **fase maestra unificada**. Modo `single` (1 forma de onda, 1 salida) o modo `multi` (4 formas de onda, 2 salidas). Todas las ondas derivan de una única fase (rampa 0→1 = sawtooth), garantizando coherencia perfecta. Anti-aliasing PolyBLEP, entrada para hard sync, parámetro `detune` para V/Oct, AudioParams individuales para niveles de cada onda. **Anti-zipper**: suavizado one-pole IIR per-sample en todos los AudioParam (frequency, gain, pulseWidth, symmetry, sineLevel, sawLevel, triLevel, pulseLevel) con cutoff 5 Hz para compensar la resolución k-rate de Firefox (ver §3.8.7). **Dormancy**: soporta mensaje `setDormant` para early exit en `process()`, ahorrando ~95% CPU cuando está inactivo |
+| `synthOscillator.worklet.js` | El oscilador del Synthi de 1982 (CEM 3340), según sus planos: una sola fase para las cuatro ondas, dos salidas en voltios (seno + sierra, triángulo + pulso), suelo y techo del chip, sincronismo por flancos que da la vuelta al triángulo. Modo `single` (una onda a ±1) solo para pruebas. PolyBLEP en sierra y pulso. Ver §9. **Dormancy**: `setDormant` lo para |
 | `noiseGenerator.worklet.js` | Generador de ruido blanco con filtro COLOUR IIR de 1er orden (6 dB/oct), misma topología que `outputFilter.worklet.js`. Fuente: white noise (emulación del transistor BC169C). Filtro RC con pot 10K LIN + C 33nF, τ = 3.3×10⁻⁴ s, fc ≈ 965 Hz. AudioParam `colourPosition` (a-rate, -1..+1): -1 = LP dark/pink (atenúa HF), 0 = flat white, +1 = HP bright/blue (+6dB shelf). Coeficientes optimizados: a1 y Kinv constantes, solo δ = p·Kinv varía per-sample. DC-coupled (fmin ≈ 2-3 Hz) para uso dual audio/CV. **Dormancy**: soporta `setDormant` para early exit |
 | `scopeCapture.worklet.js` | La electrónica del osciloscopio Gould OS300: acoplos, disparo, base de tiempos y reparto del haz. Manda los trazos ya en centímetros de pantalla (§5). **Dormancy**: `setDormant` lo para |
 | `recordingCapture.worklet.js` | Captura de samples de audio multicanal para grabación WAV. Recibe N canales y envía bloques Float32 al hilo principal para acumulación |
 | `multichannelCapture.worklet.js` | Captura de 12 canales para salida multicanal nativa. Usa **SharedArrayBuffer** para transferencia lock-free al addon C++ de PipeWire. Ring buffer con índices atómicos, soporta prebuffer configurable |
 | `multichannelPlayback.worklet.js` | Reproducción de 8 canales desde entrada multicanal nativa. Lee audio desde **SharedArrayBuffer** donde C++ escribe samples de PipeWire. Flujo inverso a capture: PipeWire → C++ → SAB → worklet → Web Audio. Detecta underflow y rellena con silencio |
 | `vcaProcessor.worklet.js` | Emulación del VCA CEM 3330 para canales de salida. Aplica curva 10 dB/V, corte mecánico en dial=0, saturación suave para CV positivo y filtro anti-click de 1 polo (τ=5ms) **después** de la suma fader+CV. La entrada de CV se procesa a sample-rate. **Handler de mensajes**: recibe `{ type: 'resync', dialVoltage }` desde el motor para sincronizar instantáneamente `_voltageSmoothed` al despertar de dormancy, eliminando transitorio DC |
-| `cvThermalSlew.worklet.js` | Filtro one-pole asimétrico para emular inercia térmica del VCO CEM 3340. Calentamiento rápido (τ = 150ms, proceso activo) vs enfriamiento lento (τ = 500ms, disipación pasiva). **CRÍTICO**: Implementación con **operaciones aritméticas puras** (`Math.abs()` para detectar dirección) — NO usa condicionales que bloquearían la propagación de señal a AudioParams. Se inserta en cadena CV: `freqCVInput → cvThermalSlew → cvSoftClip → detune`. Configurable en `oscillator.config.js` |
 | `outputFilter.worklet.js` | Filtro RC pasivo de 1er orden (6 dB/oct) para Output Channels. Modela el circuito real del plano D100-08 C1: pot 10K LIN + 2× 0.047µF + buffer CA3140 (ganancia 2×). Transición continua LP→plano→HP con un único AudioParam `filterPosition` (k-rate). **Audio**: LP fc(-3dB) ≈ 677 Hz, pendiente -6 dB/oct; HP shelving +6 dB en HF; zona de transición 339-677 Hz (medios-bajos). Coeficientes IIR via transformada bilineal. Carácter musical suave (un solo polo), no corte brusco |
-| `cvSoftClip.worklet.js` | Saturación polinómica suave para limitar CV de frecuencia. Usa fórmula pura `y = x - x³·k` (sin condicionales) donde k es coeficiente configurable (rango 0.0001–1.0, por defecto 0.333). Se aplica después del thermal slew para recibir señal pre-suavizada. **Configuración**: coeficiente en `oscillator.config.js` → `softClip.coefficient`. **Limitación superada**: Web Audio API requiere aritmética pura en AudioWorklet para propagación a AudioParam |
 | `randomCV.worklet.js` | Generador de voltaje de control aleatorio (placa PC-21, D100-21 C1). Reloj interno 0.2–20 Hz con mapeo exponencial (`freq = 0.2 × 100^(norm)`), jitter temporal multiplicativo configurable (varianza 0–100%). 3 canales: V1 (DC aleatorio ±1), V2 (DC aleatorio ±1), Key (pulso 5ms, amplitud 1.0). **Dormancy**: el reloj sigue corriendo internamente durante dormancy (eventos fantasma actualizan V1/V2), la salida se silencia. Al despertar, la fase del ritmo se preserva y `_keySamplesRemaining` se resetea para evitar pulsos key espurios |
 | `keyboard.worklet.js` | Procesador de un teclado del Synthi 100, de una voz (manda la nota más aguda) (Panel 4). Gestiona lista de notas activas, cálculo de pitch (V/Oct), gate y velocity como señales de audio. 3 salidas: pitchSpread (0-10), gateLevel (-5..+5), velocityLevel (-5..+5). 2 modos de retrigger: **Key Release** (0, arriba: hay que soltarlas todas) y **Key Release or New Pitch** (1, abajo: también al cambiar la altura). Mensajes: `noteOn [nota, vel]`, `noteOff nota`, `setDormant`, `stop`. Cada instancia upper/lower es independiente. **Dormancy**: soporta `setDormant` para early exit en `process()` |
 | `synthiFilter.worklet.js` | Filtro ladder CEM3320 de 4 polos (24 dB/oct) con integrador TPT (Topology-Preserving Transform, Zavalishin): `g = tan(π·fc/fs)`, `G = g/(1+g)`. Saturación `tanh` por etapa modela los pares diferenciales OTA. 2× oversampling para reducir delay de feedback. Modo LP directo de la salida de la 4ª etapa; modo HP por sustracción binomial `[1,−4,6,−4,1]` sobre las 4 etapas. AudioParams: `cutoffControl` (V/Oct), `response` (resonancia, autooscilación ≥ 5.5). Ruido blanco inaudible (0.001) como semilla de autooscilación. Curva de realimentación: 3.95 + t·1.05 (máx 5.0). **Dormancy**: soporta `setDormant` para early exit en `process()` |
@@ -1015,7 +1013,7 @@ Centraliza valores que se reutilizan en múltiples archivos:
 | PiP/Viewport | `PIP_STATE`, `VIEWPORT_STATE`, `REMEMBER_VISUAL_LAYOUT` |
 | Renderizado | `RENDER_MODE`, `SHARP_RASTERIZE_ENABLED`, `KNOB_STYLE` |
 | Optimizaciones | `OPTIMIZATIONS_DEBUG`, `DORMANCY_ENABLED`, `DORMANCY_DEBUG`, `FILTER_BYPASS_ENABLED`, `FILTER_BYPASS_DEBUG`, `LATENCY_MODE` |
-| Emulación voltajes | `VOLTAGE_SOFT_CLIP_ENABLED`, `VOLTAGE_PIN_TOLERANCE_ENABLED`, `VOLTAGE_THERMAL_DRIFT_ENABLED` |
+| Emulación voltajes | `VOLTAGE_SOFT_CLIP_ENABLED`, `VOLTAGE_PIN_TOLERANCE_ENABLED` |
 | Telemetría | `TELEMETRY_ENABLED`, `TELEMETRY_ID`, `TELEMETRY_QUEUE` |
 
 **Uso:**
@@ -1227,7 +1225,7 @@ src/assets/js/configs/
 
 | Archivo | Módulo | Contenido |
 |---------|--------|-----------|
-| `oscillator.config.js` | Osciladores | Rangos de frecuencia, niveles de salida, deriva térmica, parámetros de voltaje, **rampas de frecuencia para knob** |
+| `oscillator.config.js` | Osciladores | Solo los mandos: márgenes, valor inicial, recorrido del ratón y rampas. Los números del circuito están en `utils/osciladorD100.js` |
 | `noise.config.js` | Generadores de ruido | Circuito COLOUR (R=10kΩ, C=33nF, 6 dB/oct), curva LOG del level (base 10), rampas, rangos 0-10 |
 | `randomVoltage.config.js` | Random Voltage | Reloj 0.2–20 Hz (ratio 100, ~6.6 oct), pulso Key 5ms, voltaje ±2.5V (V1/V2) y ±5V (Key), curva LOG base 100, V/Oct 0.55, rampas level 60ms / mean 50ms, 5 knobs: mean/variance (-5..+5), voltage1/voltage2 (0..10), key (-5..+5) |
 | `joystick.config.js` | Joysticks (Left/Right) | Filas de matriz (117-120), rampas (posición 10ms, rango 50ms), knobs Range X/Y (0-10, initial 5), curva lineal (pot 10K LIN) |
@@ -1346,7 +1344,7 @@ El sistema de voltajes se divide en dos capas:
 | Ubicación | Contenido |
 |-----------|-----------|
 | **`utils/voltageConstants.js`** | Constantes globales (conversión digital↔voltaje, resistencias de pin, Rf estándar) y funciones de cálculo |
-| **Configs de módulo** (ej: `configs/modules/oscillator.config.js`) | Constantes específicas de cada módulo (niveles de salida, Rf internos, deriva térmica, límites) |
+| **Configs de módulo** (ej: `configs/modules/oscillator.config.js`) | Constantes específicas de cada módulo (niveles de salida, Rf internos, límites) |
 
 ### 3.8.2 Constantes Globales (`voltageConstants.js`)
 
@@ -1427,95 +1425,24 @@ calculateVirtualEarthSum(
 );  // → 8V (suma lineal sin pérdida)
 ```
 
-### 3.8.5 Configuración de Osciladores (`configs/modules/oscillator.config.js`)
+### 3.8.5 Osciladores: del mando a los hercios (`utils/osciladorD100.js`)
 
-Los parámetros específicos de voltaje de los osciladores se definen en `defaults.voltage`:
+Todo lo que sale de los planos de 1982 está en `utils/osciladorD100.js`, en funciones puras, y de qué página viene cada número, en
+`module_research/oscillators/comprobacion_2026-12.md`. El fichero de configuración solo lleva los mandos.
 
-#### Voltajes de Salida por Forma de Onda (Manual Técnico Datanomics 1982)
+| Qué | Cuánto |
+|---|---|
+| Mando de frecuencia | 1,6 octavas por unidad; en HI, 250 Hz a 6 |
+| LO | de un ciclo cada 12 s a 57 Hz; no es HI entre 10 |
+| Tensión de la matriz | 1 V, una octava, exacta |
+| Suelo y techo | 0,8 Hz y 71 kHz en HI; diez veces menos en LO |
+| Niveles a tope | seno 7,2 Vpp, sierra 8, triángulo 9,7, pulso 8,2; mandos logarítmicos |
+| Ancho del pulso | cuadrada en 5,5; por debajo de 2,5 y por encima de 8,5 no hay onda. 1 V, un cuarto de ciclo |
 
-Basado en el esquema electrónico **D100-02 C1** y el **Manual Técnico de Datanomics (1982)**, el circuito de salida de los osciladores utiliza dos amplificadores de suma con ganancias diferenciadas para compensar las amplitudes nativas de cada forma de onda:
+**El suelo es de la suma, no del mando.** `dialToFrequency()` da lo que pide el mando sin recortar, aunque sean milésimas de hercio, y el worklet recorta después de
+sumar la tensión de la matriz (`minFrequency`, `maxFrequency`). Recortar antes levantaría de más todo lo que se module desde abajo.
 
-| Forma de onda | Voltaje nativo | Amplificador | Ganancia | Voltaje final |
-|---------------|----------------|--------------|----------|---------------|
-| **Seno** | 8V p-p | I/C 6 (R28 = 100kΩ) | ×1.0 | **8.0V p-p** |
-| **Sierra** | 5.0-7.4V p-p | I/C 6 (R28 = 100kΩ) | ×1.0 | **6.2V p-p** (promedio) |
-| **Triángulo** | ~2.7V p-p | I/C 7 (R32 = 300kΩ) | ×3.0 | **8.1V p-p** |
-| **Pulso** | ~2.7V p-p | I/C 7 (R32 = 300kΩ) | ×3.0 | **8.1V p-p** |
-| **Cuspoide** | 0.5V p-p | — | — | **0.5V p-p** |
-
-> **Nota sobre Cuspoide:** Cuando el control "Sine Shape" (Symmetry) está en posición extrema, el seno sufre una atenuación drástica de 8:1, pasando de 8V p-p a 0.5V p-p. Esta es una característica documentada del hardware original (N.B. 1 del manual).
-
-```javascript
-voltage: {
-  outputLevels: {
-    sine: 8.0,        // 8V p-p (referencia de calibración del sistema)
-    sawtooth: 6.2,    // 5.0-7.4V p-p (promedio, ganancia ×1.0)
-    pulse: 8.1,       // ~2.7V p-p nativo × 3.0 = 8.1V p-p
-    triangle: 8.1,    // ~2.7V p-p nativo × 3.0 = 8.1V p-p
-    cusp: 0.5         // 0.5V p-p (seno deformado a cuspoide, ratio 8:1)
-  },
-  feedbackResistance: {
-    sineSawtooth: 100000,   // 100k Ω (R28) - ganancia ×1.0
-    pulseTriangle: 300000   // 300k Ω (R32) - ganancia ×3.0 para compensación
-  },
-  inputLimit: 8.0,          // Soft clipping a 8V p-p
-  thermalDrift: {
-    maxDeviation: 0.001,    // ±0.1%
-    periodSeconds: 120      // 2 minutos
-  }
-}
-```
-
-#### Modelo de Frecuencia (CEM 3340 - Synthi 100 Datanomics 1982)
-
-El modelo de frecuencia de los osciladores reproduce el comportamiento del VCO CEM 3340 documentado en el manual Datanomics 1982:
-
-**Fórmula de conversión dial→frecuencia:**
-
-$$f = f_{ref} \times 2^{\frac{dial - 5}{k} + V_{total}}$$
-
-Donde:
-- $f_{ref} = 261$ Hz (C4 MIDI, referencia de afinación)
-- $k = 0.95$ unidades de dial por octava
-- $V_{total}$ = suma de todas las entradas CV (en voltios, 1V/Oct)
-
-```javascript
-import { dialToFrequency } from './state/conversions.js';
-
-// Posición dial 5, sin CV, modo HI → 261 Hz (C4)
-dialToFrequency(5, 0, 'HI');  // → 261
-
-// Dial al máximo (10), sin CV, modo HI → ~14.817 Hz
-dialToFrequency(10, 0, 'HI'); // → ~14817
-
-// Dial 5, con +1V de CV externo → 522 Hz (una octava arriba)
-dialToFrequency(5, 1, 'HI');  // → 522
-
-// Modo LO divide por 10
-dialToFrequency(5, 0, 'LO');  // → 26.1
-```
-
-**Configuración de tracking** (`defaults.tracking`):
-
-```javascript
-tracking: {
-  alpha: 0.01,           // Coeficiente de distorsión cuadrática
-  linearHalfRange: 2.5   // Zona lineal ±2.5V
-}
-```
-
-Fuera de la zona lineal (|V| > 2.5V), se aplica distorsión de tracking cuadrática:
-
-$$V_{eff} = V + \alpha \times sign(V) \times (|V| - 2.5)^2$$
-
-**Rangos de frecuencia físicos:**
-
-| Modo | Mínimo | Máximo |
-|------|--------|--------|
-| HI   | 5 Hz   | 20.000 Hz |
-| LO   | 0.5 Hz | 2.000 Hz  |
-
-Estos límites emulan las restricciones del hardware original (condensadores C9/C10).
+De mandos a parámetros de audio hay un solo camino, `core/oscillatorState.js` (`estadoDesdeMandos`): arranque, patch, sala, OSC y ratón pasan por él.
 
 ### 3.8.6 Soft Clipping (Saturación)
 
@@ -1544,57 +1471,14 @@ waveshaper.curve = curve;
 waveshaper.oversample = 'none';  // CV no necesita oversampling
 ```
 
-#### Cadena CV de Osciladores (Corrección Enero 2026)
-
-Los osciladores aplican suavizado térmico y saturación a la entrada de CV de frecuencia en una **cadena correctamente ordenada**:
+#### La tensión de control de los osciladores
 
 ```
-[Señal CV] → [freqCVInput] → [cvThermalSlew] → [cvSoftClip] → [centsGain=4800] → [detune del worklet]
-                  ↓                  ↓                ↓                 ↓
-            GainNode         AudioWorklet    AudioWorklet         conversión
-                          (inercia 150/500ms) (polinomio puro)     1V → 1 octava
+[pines] → [freqCVInput, GainNode ×4800] → [detune del worklet]
 ```
 
-**Orden y propósito:**
-1. **cvThermalSlew**: AudioWorklet que implementa filtro one-pole asimétrico. Emula masa térmica del CEM 3340:
-   - Calentamiento (subida CV): τ = 150ms (rápido, proceso activo)
-   - Enfriamiento (bajada CV): τ = 500ms (lento, disipación pasiva)
-   - Umbral: solo activa con |ΔCV| > 2V (0.5 digital)
-   - **Implementación crítica**: Usa `Math.abs()` para detectar dirección de cambio — **SIN condicionales** que bloquearían AudioParam
-   
-2. **cvSoftClip**: AudioWorklet que satura suavemente con polinomio puro:
-   - Fórmula: `y = x - x³·k` donde k = coeficiente configurable
-   - Rango recomendado: 0.0001 (casi desactivado) a 1.0 (saturación fuerte)
-   - Por defecto en testing: 0.333 (saturación moderada)
-   - **Implementación crítica**: Aritmética pura — **SIN condicionales**
-   - Recibe CV pre-suavizado del thermal slew, lo que reduce artefactos de clipping
-   
-3. **centsGain = 4800**: Factor de conversión que convierte voltaje de CV a cents (modificación del parámetro `detune`)
-   - Calibración 1V/octava: +1V CV → +1200 cents (una octava arriba)
-   - Conversión: `detune_cents = CV_voltage × 4800 / DIGITAL_TO_VOLTAGE` (donde DIGITAL_TO_VOLTAGE = 4.0)
-   - Resultado: +1V CV produce f×2 (una octava)
-
-**Limitación superada (enero 2026):**
-- Bug identificado: Cualquier condicional (if, ternario, Math.max/min) en AudioWorklet bloqueaba completamente la propagación de señal hacia AudioParams
-- Síntoma: FM modulation no funcionaba a pesar de que tests existentes pasaban (porque probaban conexión a nodos de audio, no a AudioParams)
-- Solución: Reemplazar todos los condicionales con operaciones aritméticas puras
-- Tests agregados: 14 nuevos tests de integración (`cvChain.audio.test.js`) que prueban específicamente la conexión crítica AudioWorklet → AudioParam
-
-**Configuración:**
-- Archivo: `src/assets/js/configs/modules/oscillator.config.js`
-- Parámetros:
-  ```javascript
-  thermalSlew: {
-    enabled: true,
-    riseTimeConstant: 0.15,    // 150ms
-    fallTimeConstant: 0.5,     // 500ms
-    threshold: 0.5             // Activación con CV > ±0.5 digital
-  },
-  softClip: {
-    enabled: true,
-    coefficient: 0.333         // Saturación polinómica: y = x - x³·k
-  }
-  ```
+1 unidad digital = 4 V = 4 octavas = 4800 centésimas. No hay nada más por el medio: el circuito no satura ahí ni se desliza (el CEM 3340 va compensado en
+temperatura). Hasta diciembre de 2026 había dos worklets, un «deslizamiento térmico» y un recorte, que venían de la descripción de otra máquina.
 
 ### 3.8.7 Rampas para Controles Manuales (Knobs/Sliders)
 
@@ -1748,7 +1632,6 @@ Los parámetros de emulación de voltajes se pueden ajustar en **Ajustes → Ava
 |--------|-------------------|-------------|-------------|
 | **Saturación suave** | `sgme-voltage-soft-clip-enabled` | ✓ | Aplica `tanh()` cuando las señales superan los límites de entrada |
 | **Tolerancia de pines** | `sgme-voltage-pin-tolerance-enabled` | ✓ | Variación realista según tipo de pin (gris ±0.5%, blanco ±10%) |
-| **Deriva térmica** | `sgme-voltage-thermal-drift-enabled` | ✓ | Simula drift lento de osciladores CEM 3340 (±0.1%) |
 
 Los valores se leen dinámicamente desde `localStorage` a través de `VOLTAGE_DEFAULTS`:
 
@@ -1764,7 +1647,6 @@ if (VOLTAGE_DEFAULTS.softClipEnabled) {
 Los eventos de cambio se emiten cuando el usuario modifica las opciones:
 - `synth:voltageSoftClipChange`
 - `synth:voltagePinToleranceChange`
-- `synth:voltageThermalDriftChange`
 
 ### 3.8.11 Suavizado de Formas de Onda (Waveform Smoothing)
 
@@ -1859,56 +1741,6 @@ El módulo `tests/audio/spectralAnalysis.js` incluye funciones para verificar el
 | `compareSpectraAttenuation(before, after)` | Compara atenuación por banda |
 | `calculateRCCutoffFrequency(R, C)` | Calcula fc teórica |
 | `PIN_CUTOFF_FREQUENCIES` | Constantes pre-calculadas por tipo de pin |
-
-### 3.8.12 Thermal Slew (Inercia Térmica de Osciladores)
-
-> **Referencia:** NotebookLM (Datanomics 1982) — "La masa térmica del VCO CEM 3340 produce inercia en la respuesta a cambios de CV"
-
-Cuando se aplica un cambio brusco de CV a la frecuencia de un oscilador, el hardware real no responde instantáneamente. Los componentes térmicos del VCO CEM 3340 crean un efecto de "portamento involuntario" que es **asimétrico**: el calentamiento (respuesta a CV creciente) es más rápido que el enfriamiento (respuesta a CV decreciente).
-
-#### Comportamiento físico
-
-| Dirección | Proceso | Velocidad |
-|-----------|---------|-----------|
-| **Subida** (heating) | El transistor de exponenciación se calienta activamente | Rápido (~150ms τ) |
-| **Bajada** (cooling) | Disipación pasiva al ambiente | Lento (~500ms τ) |
-
-#### Implementación
-
-El efecto se implementa con el AudioWorklet `CVThermalSlewProcessor` (`worklets/cvThermalSlew.worklet.js`):
-
-```
-[CV de matriz] → [freqCVInput] → [cvThermalSlew] → [cvSoftClip] → [detune]
-```
-
-**Algoritmo:** Filtro one-pole asimétrico que selecciona la constante de tiempo según la dirección del cambio:
-
-$$y[n] = y[n-1] + \alpha_d \cdot (x[n] - y[n-1])$$
-
-Donde:
-- $\alpha_{rise} = 1 - e^{-1 / (f_s \cdot \tau_{rise})}$ cuando $x[n] > y[n-1]$
-- $\alpha_{fall} = 1 - e^{-1 / (f_s \cdot \tau_{fall})}$ cuando $x[n] < y[n-1]$
-
-**Umbral de activación:** El efecto solo se aplica cuando la señal CV supera un umbral mínimo (0.5 unidades digitales = 2V). Esto evita aplicar slew a modulaciones sutiles donde no habría efecto térmico perceptible.
-
-#### Configuración (`oscillator.config.js`)
-
-```javascript
-thermalSlew: {
-  riseTimeConstant: 0.15,   // 150ms (calentamiento, proceso activo)
-  fallTimeConstant: 0.5,    // 500ms (enfriamiento, proceso pasivo)
-  threshold: 0.5,           // Umbral de activación (0.5 digital = 2V)
-  enabled: true
-}
-```
-
-#### AudioWorklet Parameters
-
-| Parámetro | Tipo | Rango | Descripción |
-|-----------|------|-------|-------------|
-| `riseRate` | a-rate | 0.0001-0.1 | Coeficiente de slew para subida |
-| `fallRate` | a-rate | 0.0001-0.1 | Coeficiente de slew para bajada |
-| `threshold` | a-rate | 0-1 | Umbral de activación |
 
 ### 3.8.13 Hybrid Clipping (Saturación de Raíles ±12V)
 
@@ -2063,7 +1895,7 @@ Los patches guardan **valores de UI (0-1)**, no valores de audio.
 
 ```javascript
 {
-  formatVersion: 2,           // ← v2 = valores UI
+  formatVersion: 3,           // ← v2 = valores UI; v3 = osciladores según los planos
   appVersion: "0.3.0-140",
   name: "Mi Patch",
   savedAt: "2026-01-25T...",
@@ -2590,34 +2422,19 @@ Para resolver esto, SynthiGME-web usa **AudioWorklet** con una **fase maestra un
 - Modulación suave de parámetros (pulse width, sine symmetry) sin clicks
 - Acceso a la fase interna para hard sync entre osciladores
 
-### Arquitectura de Fase Maestra
+### Una sola fase
 
-Para garantizar la coherencia de fase entre todas las formas de onda (crucial para la síntesis aditiva y AM/FM), se utiliza un sistema de **Fase Maestra Unificada**.
+Las cuatro ondas salen de la misma fase, de 0 a 1. La fase 0 es la caída de la sierra, que en el chip coincide con el valle de su triángulo. Los signos son
+los del circuito: el sumador de la salida A deja las ondas como salen del chip, y el de la B les da la vuelta.
 
-**Estándar de Fase (Calibración CEM3340/Synthi)**:
-La fase `0.0` se define como el punto de **Reset** o **Ataque**. Todas las formas de onda se alinean a este punto de referencia.
+| Onda | En la fase 0 | Salida |
+|------|--------------|--------|
+| **Seno** | valle | A |
+| **Sierra** | acaba de caer: su punto más bajo, y sube | A |
+| **Triángulo** | pico | B |
+| **Pulso** | en medio de la parte baja; la alta va centrada en la fase 0,5 | B |
 
-| Onda | Comportamiento en Fase 0.0 | Fórmula/Lógica | Notas de Alineación |
-|------|----------------------------|----------------|---------------------|
-| **Sine** | **Pico Positivo (+1.0)** | `cos(2πp)` | Se comporta como un Coseno. Alineado con el pico del Triángulo. |
-| **Triangle** | **Pico Positivo (+1.0)** | `p<0.5 ? 1-4p : 4p-3` | Invertido respecto a la rampa estándar para coincidir con el Sine. |
-| **Pulse** | **Centro del estado ALTO** | `(p+0.25)%1 < w` | Desplazado 90° (+0.25) para que el pulso esté "centrado" en el pico del Sine. |
-| **Sawtooth** | **Inicio (-1.0)** | `2*p - 1` | Rampa ascendente estándar (única divergencia de pico, es un reset). |
-
-```
-          FASE MAESTRA (rampa 0→1)
-                   │
-    ┌──────────────┼──────────────┬──────────────┐
-    ▼              ▼              ▼              ▼
- SAWTOOTH       SINE          TRIANGLE        PULSE
-(Reset -1)    (Peak +1)      (Peak +1)     (Center High)
-    │              │              │              │
- [PolyBLEP]   [Hybrid Algo]       │        [PolyBLEP]
-    │              │              │              │
-    └──────┬───────┘              └──────┬───────┘
-           ▼                             ▼
-      OUTPUT 0                      OUTPUT 1
-```
+Por eso el triángulo y el pulso, sumados, se restan en parte.
 
 ### Técnicas de Anti-Aliasing
 
@@ -2629,7 +2446,7 @@ El procesador implementa mitigación de aliasing para las formas de onda con alt
     *   Suaviza la discontinuidad teórica infinita usando un polinomio de segundo orden cuando la transición cae dentro de un sample de distancia (`dt`).
 
 2.  **Continuidad Geométrica:**
-    *   **Sine (Híbrido):** Al usar `Math.tanh` y `Math.cos`, la señal es C-infinitamente diferenciable, naturalmente libre de aliasing duro.
+    *   **Seno:** es el triángulo pasado por `Math.tanh`, y las esquinas caen donde la curva ya es casi plana. Detrás lleva el paso bajo del circuito (15,4 kHz).
     *   **Triangle:** Al ser una integral del pulso, sus armónicos decaen cuadráticamente ($1/n^2$). No requiere PolyBLEP agresivo en rangos de frecuencia media/baja.
 
 ### SynthOscillatorProcessor
@@ -2672,59 +2489,19 @@ El procesador implementa mitigación de aliasing para las formas de onda con alt
 - `sawtooth` — diente de sierra (= fase maestra escalada)
 
 **AudioParams (modo multi):**
-- `frequency` — Frecuencia base en Hz
-- `detune` — Desafinación en cents (para V/Oct)
-- `pulseWidth` — Ancho de pulso (0.01–0.99)
-- `symmetry` — Simetría del sine (0.01–0.99)
-- `sineLevel` — Nivel del sine (0–1)
-- `sawLevel` — Nivel del sawtooth (0–1)
-- `triLevel` — Nivel del triangle (0–1)
-- `pulseLevel` — Nivel del pulse (0–1)
+- `frequency`: los hercios que pide el mando, **sin suelo** (pueden ser milésimas)
+- `minFrequency`, `maxFrequency`: suelo y techo del chip en el margen en que esté (HI o LO); se aplican después de sumar `detune`
+- `detune`: la tensión de la matriz, en centésimas de semitono (1 V = 1200)
+- `pulseWidth`: fracción del ciclo arriba. Fuera de 0 a 1 no hay onda, solo continua
+- `symmetry`: la forma del seno, de 0 a 1; 0,5 es el seno
+- `sineLevel`, `sawLevel`, `triLevel`, `pulseLevel`: ganancias, ya pasadas por la curva logarítmica del mando
 
-**Características:**
-- **Fase coherente**: la fase se mantiene al cambiar parámetros
-- **Anti-aliasing PolyBLEP**: reduce aliasing en transiciones abruptas (pulse, saw)
-- **Hard sync**: entrada 0 para señal de sincronización (flanco positivo resetea fase)
-
-### Algoritmo de Seno Asimétrico Híbrido (Sine Shape)
-
-Para emular el comportamiento único del control "Shape" del Synthi 100, se ha implementado un algoritmo híbrido que combina precisión matemática con modelado analógico.
-
-**Problemática:**
-El circuito original del Synthi 100 (ver diagrama de VCO) utiliza técnicas de conformación de onda analógicas que generan una forma de onda con una estética particular: picos redondeados ("vientres") y valles agudos (o viceversa), manteniendo un cruce por cero lineal. Las aproximaciones matemáticas simples (warping de fase) generaban discontinuidades (kinks) en la derivada, resultando en armónicos indeseados y una forma visualmente incorrecta.
-
-**Solución Implementada:**
-Un enfoque híbrido que mezcla dos generadores según el control de simetría:
-
-1.  **Centro (Symmetry = 0.5):** Generación digital pura mediante `Math.cos()`. Esto garantiza una sinusoide perfecta sin distorsión armónica, superando incluso al hardware original en pureza.
-2.  **Extremos (Symmetry → 0 o 1):** Un modelo de **Waveshaper (Conformador)** basado en `Math.tanh()` aplicado a una onda triangular con offset.
-    *   Este modelo simula la saturación de transistores/OTA del circuito original.
-    *   Coeficiente de saturación calibrado a $k=1.55$ tras análisis auditivo y visual.
-    *   Produce la característica forma de "Vientre Redondo vs Punta Aguda" sin romper la continuidad de la onda.
-
-**Parámetros de Calibración:**
-
-| Parámetro | Rango | Default | Descripción |
-|-----------|-------|---------|-------------|
-| `sineShapeAttenuation` | 0.0–1.0 | 1.0 | Atenuación de amplitud en extremos (0=off, 1=8:1 histórico) |
-| `sinePurity` | 0.0–1.0 | 0.7 | Mezcla de seno puro en el centro (0=100% analógico, 1=100% digital) |
-
-**Atenuación Histórica de Amplitud (`sineShapeAttenuation`):**
-Según el manual del Synthi 100, la amplitud de la forma de onda Sine cambia con el control Shape:
-- Centro (seno puro): 4V p-p
-- Extremos (cuspoide): 0.5V p-p → ratio **8:1**
-
-La curva de atenuación es cuadrática: $A = 1 - d^2 \cdot (1 - 0.125) \cdot factor$, donde $d$ es la distancia al centro normalizada.
-
-**Pureza del Seno (`sinePurity`):**
-Controla cuánto seno digital puro se mezcla en el centro del control de simetría:
-- `1.0` = Seno puro matemático en el centro (sin armónicos, comportamiento "ideal")
-- `0.7` = **Por defecto**. Conserva 30% de la componente analógica incluso en el centro, manteniendo algo del "color" o armónicos propios de los circuitos electrónicos reales.
-- `0.0` = 100% componente analógica (tanh waveshaper) en toda la gama, máximo carácter vintage.
-
-**Fuentes:**
-- *Gabinete de Música Electroacústica de Cuenca*: Manual de usuario (para la dirección del control: Izquierda = Vientres Arriba).
-- *Circuit Diagrams*: Análisis del VCO para deducir el uso de conformadores de onda sobre núcleo triangular en lugar de distorsión de fase.
+**Lo que hace como el de verdad** (las cuentas, en `module_research/oscillators/comprobacion_2026-12.md`):
+- **Salidas en voltios** (1 unidad = 4 V), con su continua cuando la onda no está centrada.
+- **El seno** es `4,056 V · tanh(1,4 · triángulo − desplazamiento)`, que es lo que hace su CA3080. *Sine Shape* desplaza: a los lados la onda se afila, se
+  apaga y deja continua. Lleva un 1,35 % de distorsión en el centro, como el circuito.
+- **Sincronismo** (entrada 0): cuentan los flancos, no los cruces por cero, y el chip **da la vuelta** al triángulo (`fase = 1 − fase`) en vez de ponerlo a cero. El
+  flanco que sube actúa solo con el triángulo del chip bajando, y al revés. Una señal floja o un seno lento no sincronizan.
 
 ### API de Uso
 
@@ -2758,14 +2535,8 @@ const multiOsc = engine.createMultiOscillator({
   sawLevel: 0.3,
   triLevel: 0,
   pulseLevel: 0.2,
-  sineShapeAttenuation: 1.0,  // Atenuación histórica (0=off, 1=8:1)
-  sinePurity: 0.7             // Pureza del seno (0=vintage, 1=digital puro)
+  limits: { min: 0.8, max: 71250 }  // suelo y techo del margen; setFrequencyLimits() al cambiar HI/LO
 });
-
-// Cambiar parámetros de calibración en runtime
-multiOsc.setSineShapeAttenuation(0.5); // 50% de atenuación
-multiOsc.setSinePurity(0.8);           // 80% seno puro en centro
-
 
 // 2 salidas: output 0 = sine+saw, output 1 = tri+pulse
 multiOsc.connect(sineSawDestination, 0);
@@ -2783,7 +2554,7 @@ multiOsc.setPulseWidth(0.3);
 const master = engine.createMultiOscillator({ frequency: 100, sawLevel: 1 });
 const slave = engine.createMultiOscillator({ frequency: 300, sawLevel: 1 });
 
-// La fase del slave se resetea en cada ciclo del master
+// Cada flanco del master da la vuelta al triángulo del slave
 slave.connectSync(master);  // output 0 del master → input 0 del slave
 
 // Detener
@@ -2844,15 +2615,15 @@ Si `audioCtx.destination.maxChannelCount > 2`, el router podrá asignar buses a 
 **Destinos disponibles:**
 | Columnas Synthi | Destino | Descripción |
 |-----------------|---------|-------------|
-| 24-35 | Hard Sync Osc 1-12 | Entrada de sincronización para cada oscilador. La señal resetea la fase del oscilador destino en cada flanco positivo. |
+| 24-35 | Sincronismo Osc 1-12 | Entrada de sincronización de cada oscilador: sus flancos dan la vuelta al triángulo. |
 | 36-43 | Output Bus 1-8 | Buses de salida de audio |
 | 57-58 | Osciloscopio Y/X | Entradas del osciloscopio (Y-T o Lissajous) |
 | 50 | Pitch to Voltage Converter | Entrada de audio para detección de frecuencia (1V/Oct). Señal → worklet → voltaje CV en Panel 6 fila 121. |
-| 59-64 | PWM Osc 1-6 | Modulación del ancho de pulso. Señal → filtro RC → GainNode (×0.49) → AudioParam `pulseWidth`. Escala ±0.49 para mapear señal bipolar al rango de duty cycle (0.01–0.99). |
+| 59-64 | PWM Osc 1-6 | Ancho del pulso. Señal → filtro RC del pin → AudioParam `pulseWidth`: 1 V, un cuarto de ciclo. |
 
-**Hard Sync:** Permite sincronizar la fase de un oscilador "slave" con la frecuencia de un oscilador "master". El worklet detecta flancos positivos y resetea `this.phase = 0`. Esto crea timbres armónicos complejos característicos de la síntesis analógica clásica.
+**Sincronismo:** engancha un oscilador al ritmo de otro. Cómo lo hace el chip, en §9.
 
-**PWM (Pulse Width Modulation):** Permite modular el ancho de pulso de los osciladores 1-6 desde cualquier fuente de la matriz de audio. Emula el circuito CEM 3340 del Synthi 100 (Cuenca, 1982): IC1 CA3140 como nodo sumador con ganancia unitaria (R2=R4=100K). La señal de la matriz se suma al valor base del knob Shape mediante `gain.connect(pulseWidth)` de Web Audio API, que replica exactamente el comportamiento del sumador analógico.
+**Ancho del pulso:** de los osciladores 1 a 6, desde cualquier fila de la matriz de audio. Se suma al mando (IC 1, ganancia 1) y pasa hasta 159 Hz (C15 y R2). Si la suma se sale del ciclo, el pulso desaparece y queda continua, como en el de verdad.
 
 ### Matriz de Control (Panel 6)
 - Rutea señales de control (CV) entre módulos
@@ -2860,9 +2631,8 @@ Si `audioCtx.destination.maxChannelCount > 2`, el router podrá asignar buses a 
 - **Pitch to Voltage Converter** (fila 121): salida CV 1V/Oct desde detección de frecuencia en Panel 5 col 50
 - **Sistema V/Oct** para modulación de frecuencia de osciladores:
   - Escala exponencial: 1 voltio = 1 octava
-  - Rango: ±5 octavas desde la frecuencia base del oscilador
   - Parámetro `detune` en AudioWorklet para modulación suave
-  - Fórmula: `freqFinal = freqBase × 2^(cvValue × 5)`
+  - Fórmula: `Hz = pedida por el mando × 2^voltios`, y luego el suelo y el techo del chip
 
 ### Tooltips de Pines de Matriz
 
@@ -3639,7 +3409,7 @@ tests/
 │   ├── tooltipManager.test.js       # Tests del gestor de tooltips
 │   └── vernierKnob.test.js          # Tests del VernierKnob rasterizado
 ├── worklets/
-│   ├── oscillatorMath.test.js   # Tests de matemáticas DSP del oscilador
+│   ├── osciladorD100.test.js    # El oscilador contra los planos: mandos, niveles, ondas y sincronismo
 │   ├── dcBlocker.worklet.test.js # Worklet dc-blocker real: R del polo, escalón DC = x·Rⁿ, −3 dB en fc, transparente en audio
 │   ├── keyboard.worklet.test.js # Tests del worklet de teclado (noteOn/Off, retrigger modes, polifonía)
 │   ├── multichannelCapture.test.js # Worklet multichannel-capture real: SAB interleaved, writeIndex atómico, overflow, fallback por puerto
@@ -3651,7 +3421,6 @@ tests/
 │   ├── recordingCapture.worklet.test.js # Worklet recording-capture real: start/stop, un samples por bloque con copia transferida, silencio en canales ausentes
 │   ├── ringModulator.worklet.test.js # Tests del worklet de ring modulator (multiplicación, soft-clip)
 │   ├── scopeCapture.worklet.test.js # Worklet scope-capture real: cadencia por bufferSize, ring Y/X, trigger Schmitt, validLength en ciclos, AUTO, dormancy
-│   ├── smoothingFilter.test.js  # Slew inherente del oscilador real: α del one-pole, rise/fall time y energía HF medidos en pulso y sierra
 │   ├── springReverb.worklet.test.js # Tests del worklet de spring reverb (allpass, feedback, mix)
 │   ├── synthiFilter.worklet.test.js # Tests del worklet de filtro CEM3320 (TPT, LP/HP, resonancia)
 │   └── vcaProcessor.test.js     # Worklet vca-processor real: curva 10 dB/V, saturación, slew medido, resync
@@ -3718,16 +3487,11 @@ Los tests de audio se ejecutan en navegador (Chromium headless) con Web Audio re
   - `worklets/`: verificación de worklets de audio:
     - `synthOscillator.audio.test.js`: anti‑aliasing PolyBLEP, hard sync, multi‑waveform
     - `frequencyCV.audio.test.js`: modulación CV 1V/octava
-    - `hardSync.audio.test.js`: hard sync entre osciladores
-    - `waveformAmplitude.audio.test.js`: amplitudes de formas de onda
-    - `cvThermalSlew.audio.test.js`: slew térmico asimétrico (τ subida=150ms, τ bajada=500ms)
     - `hybridClip.audio.test.js`: saturación híbrida de raíles ±12V (lineal→soft→hard)
     - `vcaProcessor.audio.test.js`: VCA CEM 3330 (curva 10 dB/V, anti-click, resync dormancy)
     - `pwm.audio.test.js`: modulación PWM del CEM 3340 (LFO→pulseWidth, armónicos pares, AC RMS en extremos)
   - `integration/`: 
     - `oscillatorToOutput.audio.test.js`: recorridos end‑to‑end básicos
-    - `cvChain.audio.test.js`: 14 tests que detectan el bug de AudioWorklet → AudioParam
-    - `fmOctaveAccuracy.audio.test.js`: precisión V/oct para modulación FM
     - `outputChannel.audio.test.js`: canal de salida completo
     - `outputChannelDCOffset.audio.test.js`: DC offset y crossfade residual en re-entry
     - `reEntryGain.audio.test.js`: ganancia unitaria de re-entrada a matriz
@@ -3771,7 +3535,7 @@ fichero de test queda fuera del glob de `npm test`. Estado detallado en
 | `panelBlueprints` | Blueprints y configs | Consistencia, proporciones, parámetros válidos |
 | `state/*` | Sistema de patches | Conversiones, migraciones, validación de esquema, persistencia |
 | `i18n/locales` | Internacionalización | Paridad en/es, claves esenciales, metadatos |
-| **`audio/*`** | **12 ficheros, 218 tests Playwright** | **Thermal slew, hybrid clipping, CV, sync, waveforms** |
+| **`audio/*`** | **13 ficheros, Playwright** | **Ondas y sincronismo, CV, saturación, ruteo** |
 | `ui/audioSettingsModal` | Modal de audio | Lógica de latencia, cálculo total, visibilidad multicanal |
 | `ui/*` | Componentes de interfaz | Matriz grande, tooltips, PiP, menú de colores, flujo de señal |
 | `worklets/multichannelCapture` | Ring buffer SharedArrayBuffer (salida) | Espacio disponible, overflow, Atomics, layout de buffer |

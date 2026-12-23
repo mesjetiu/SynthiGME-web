@@ -236,25 +236,10 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
 
 - Oscilador: Condiciones de entrar en dormant independientes para cada forma de onda.
 
-### Intermodulación entre osciladores (futuro)
+### Intermodulación entre ondas del mismo oscilador: descartada
 
-Según el Manual Técnico Datanomics 1982, al combinar múltiples formas de onda del 
-mismo oscilador (por ejemplo, seno + sierra), se produce un efecto de intermodulación
-debido a la saturación en los amplificadores de suma (I/C 6 e I/C 7).
-
-**Comportamiento esperado:**
-- La suma de formas de onda no es perfectamente lineal
-- Aparecen componentes armónicos adicionales (distorsión por intermodulación)
-- El efecto es más pronunciado cuando la suma se acerca a los raíles (±12V)
-
-**Implementación propuesta:**
-- Aplicar saturación (tanh o similar) DESPUÉS de sumar las formas de onda
-- Usar los parámetros de `hybridClipping` de audioMatrix.config.js
-- Calibrar contra el hardware real si es posible
-
-**Prioridad:** Baja - el efecto es sutil y solo audible con amplitudes altas.
-**Dependencias:** Requiere que `hybridClipping` esté integrado en el grafo de audio.
-
+Con los valores del plano D100-02 C1 no ocurre: las dos ondas de una salida, a tope, suman 8,1 y 8,9 V de pico, y los sumadores (IC 6 e IC 7) llegan a unos 10. La
+cuenta, en `module_research/oscillators/comprobacion_2026-12.md` (dic-2026).
 
 ## UI:
 

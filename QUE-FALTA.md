@@ -261,14 +261,15 @@ esta máquina: son **preguntas para el manual de 1982**, no conclusiones.
   veces más margen del que creíamos. Y **falta un paso alto**: el muelle se
   excita a través de una red que corta hacia los 48 Hz. Detalle y esquema en
   `module_research/spring_reverb/`.
-- **Simetría del seno**: el folleto confirma que el shaper añade armónicos
-  **pares**. Conviene verificar con análisis espectral que el nuestro hace eso.
+- **Simetría del seno**: **resuelto con el plano D100-02 C1** (dic-2026). El seno se
+  hace ahora como en el circuito, y al deformarlo salen los armónicos pares.
 
-Y de la propia casa, ya apuntado en `TODO.md`: la **intermodulación entre formas
-de onda del mismo oscilador** por saturación de los sumadores (IC 6 e IC 7,
-manual Datanomics), y los **pines con diodos y condensadores** del manual de
-Belgrado, que convierten la matriz de un conmutador en un procesador. Esas dos
-son, para mí, las que más «suenan a Synthi» de toda la lista.
+Y de la propia casa: los **pines con diodos y condensadores** del manual de
+Belgrado, que convierten la matriz de un conmutador en un procesador: de toda la
+lista, lo que más «suena a Synthi». La **intermodulación entre ondas del mismo
+oscilador**, que estaba aquí a su lado, queda descartada: con los valores del
+plano, los sumadores (IC 6 e IC 7) no llegan a saturar
+(`module_research/oscillators/comprobacion_2026-12.md`).
 
 ---
 
@@ -301,7 +302,7 @@ Mi lectura, sabiendo que la decisión no es mía:
    plan con coordenadas en vez de en una intuición. Es también la ocasión de
    resolver de una vez las preguntas del punto 3.
 4. ~~**Los slew limiters y los envelope followers.**~~ Hechos (18-dic-2026).
-5. **La fidelidad analógica**: pendiente real de los filtros, intermodulación,
+5. **La fidelidad analógica**: pendiente real de los filtros,
    pines con diodos. No es urgente para nadie, pero es lo que separa una
    emulación correcta de una emulación viva, y es donde este proyecto tiene algo
    que decir que no tienen otros.

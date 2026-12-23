@@ -53,6 +53,15 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - El selector Retrigger apunta arriba (Key Release) o abajo (Key Release or New Pitch), como dice la leyenda del panel; ni se veía a cuál. Los
     patches guardados no cambian.
   - Al redisparar, el disparo cae 20 ms y no 2, como en la única máquina de la que consta: el corte entre notas se nota más.
+- **Los osciladores, rehechos sobre los planos del manual de 1982** (`module_research/oscillators/comprobacion_2026-12.md`):
+  - El mando de frecuencia recorre 16 octavas y no 10,5: los 250 Hz están a 6, y antes los 261 a 5. En LO se llega a un ciclo cada 12 segundos, y hasta 57 Hz.
+  - Los cuatro niveles son logarítmicos, como los del de verdad: a la mitad del mando suena mucho más bajo que antes.
+  - Pulse Shape: la cuadrada está en 5,5, y cerca de los topes el pulso desaparece. Sine Shape: en los topes no queda casi nada.
+  - La tensión de control llega al instante, sin deslizarse; y la modulación del ancho del pulso es rápida y el doble de honda.
+  - El sincronismo da la vuelta a la onda en vez de llevarla a cero, y suena distinto.
+  - **Los patches guardados antes se convierten al abrirlos**, y conservan altura, niveles y forma. Los que usan sincronismo o modulan el ancho del pulso
+    suenan distintos. Un patch guardado con esta versión no se abre bien en una anterior.
+- Se quita de Ajustes la deriva térmica, que no hacía nada: los osciladores de esta máquina van compensados.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.
 

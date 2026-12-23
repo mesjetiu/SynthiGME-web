@@ -42,7 +42,7 @@ async function abrir(modo) {
   });
   await ctx.addInitScript((m) => {
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
     localStorage.setItem('synthigme-modo-trabajo', m);
   }, modo);
@@ -201,8 +201,8 @@ await irA('panel-5');
 
 console.log('— el candado');
 {
-  const botones = () => page.evaluate(() => [...document.querySelectorAll('.mobile-quickbar__group > button')].slice(0, 2).map(b => ({ no: b.disabled, si: b.getAttribute('aria-pressed'), que: b.getAttribute('aria-label') })));
-  const pulsar = (i) => page.evaluate((n) => document.querySelectorAll('.mobile-quickbar__group > button')[n].click(), i);
+  const botones = () => page.evaluate(() => [...document.querySelectorAll('#btnLockPan, #btnLockZoom')].map(b => ({ no: b.disabled, si: b.getAttribute('aria-pressed'), que: b.textContent.trim() })));
+  const pulsar = (i) => page.evaluate((n) => document.querySelectorAll('#btnLockPan, #btnLockZoom')[n].click(), i);
   console.log('      ', JSON.stringify(await botones()));
   ok((await botones()).every(b => !b.no && b.si === 'false'), 'sin ventana con el foco, los dos botones están encendidos');
   await irA('panel-3');
@@ -245,7 +245,7 @@ await ctx.close();
 {
   const o = await abrir('pip');
   await espera(2500);
-  const b = await o.page.evaluate(() => [...document.querySelectorAll('.mobile-quickbar__group > button')].slice(0, 2).map(x => x.disabled));
+  const b = await o.page.evaluate(() => [...document.querySelectorAll('#btnLockPan, #btnLockZoom')].map(x => x.disabled));
   ok(b.every(Boolean), 'modo Ventanas: sin ventana con el foco, los botones de bloquear siguen apagados');
   await o.page.evaluate(() => window.__synthToggleRememberedPip('panel-1'));
   await o.page.waitForFunction(() => document.querySelector('.pip-container .knob'), null, { timeout: 10000 });

@@ -252,38 +252,196 @@ html:-webkit-full-screen #viewportOuter {
   display: none;
 }
 
-/* Barra de acciones rápida (visible en todos los dispositivos) */
+/* Menú rápido (ui/quickbar.js): unos pocos botones siempre a la vista y el panel que abre ☰ */
 .mobile-quickbar {
   position: fixed;
   top: env(safe-area-inset-top, 0px);
   right: env(safe-area-inset-right, 0px);
   z-index: 1500;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
   padding: 0.4rem;
   pointer-events: none;
 }
 
-.mobile-quickbar__group,
-.mobile-quickbar__tab,
 .mobile-quickbar__fixed {
+  position: relative;
   pointer-events: auto;
 }
 
-.mobile-quickbar__group {
+/* El velo recoge el toque de fuera: cerrar no puede mover un mando ni poner un pin */
+.mobile-quickbar--expanded::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+}
+
+/* Opaco casi del todo: detrás hay un panel lleno de letras */
+.quick-panel {
+  position: absolute;
+  top: 100%;
+  right: 0.4rem;
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 0.8rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  max-height: calc(100vh - 100% - 0.4rem - env(safe-area-inset-top, 0px));
+  max-height: calc(100dvh - 100% - 0.4rem - env(safe-area-inset-top, 0px));
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  background: rgba(25, 24, 28, 0.97);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.6);
+  color: #eeece8;
+  font: 14.5px/1.2 var(--font-ui);
+  user-select: none;
+  -webkit-user-select: none;
+  animation: quick-panel-entra 0.14s ease-out;
+}
+@keyframes quick-panel-entra {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+.mobile-quickbar--collapsed .quick-panel,
+.quick-panel [hidden],
+.quick-panel:not(.ve-paneles) .pip-menu,
+.quick-panel.ve-paneles .quick-panel__inicio {
+  display: none;
+}
+
+.quick-panel__inicio {
+  display: grid;
+  grid-template:
+    'aprender aprender ajustes' auto
+    'sonido pantalla fijar' auto
+    'sonido pantalla conectar' 1fr / auto auto auto;
+  gap: 6px 8px;
+}
+#btnAprender { grid-area: aprender; }
+#btnGeneralSettings { grid-area: ajustes; }
+.quick-panel__grupo--sonido { grid-area: sonido; }
+.quick-panel__grupo--pantalla { grid-area: pantalla; }
+.quick-panel__grupo--fijar { grid-area: fijar; }
+.quick-panel__grupo--conectar { grid-area: conectar; }
+
+.quick-panel__titulo {
+  margin: 0;
+  padding: 3px 8px 2px;
+  color: #aeaba5;
+  font: 650 11.5px/1.3 var(--font-ui);
+  letter-spacing: 0.02em;
+}
+
+.quick-panel__opcion {
   display: flex;
-  /* Con el móvil de pie no caben en una fila: siguen en otra, no fuera de la pantalla. */
-  flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem;
-  border-radius: 25px;
-  border: 1px solid rgba(255,255,255,0.18);
-  background: rgba(30,30,30,0.55);
-  box-shadow: 0 0 8px rgba(0,0,0,0.4);
-  overflow: visible;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: 550 1em/1.2 var(--font-ui);
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.quick-panel__opcion:hover,
+.quick-panel__opcion:active,
+.pip-menu__item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.quick-panel__opcion:focus-visible,
+.pip-menu__item:focus-visible,
+.pip-menu__volver:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.quick-panel__opcion:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.quick-panel__icono {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.quick-panel__icono > svg { width: 20px; height: 20px; }
+.quick-panel__textos { flex: 1; min-width: 0; }
+.quick-panel__nombre,
+.quick-panel__detalle { display: block; }
+.quick-panel__detalle {
+  margin-top: 1px;
+  color: #aeaba5;
+  font-size: 0.83em;
+  font-weight: 450;
+}
+.quick-panel__tecla {
+  display: none;
+  flex: none;
+  color: #98958f;
+  font: 500 12px/1 var(--font-ui);
+}
+@media (hover: hover) and (pointer: fine) {
+  .quick-panel__tecla:not(:empty) { display: block; }
+}
+/* Lo que está puesto lleva su marca */
+.quick-panel__opcion[aria-pressed='true'],
+.quick-panel__opcion.has-active-pips { color: #ffb63b; }
+.quick-panel__opcion[aria-pressed='true']::after {
+  content: '✓';
+  flex: none;
+  font-weight: 700;
+}
+/* Sigue en otra página */
+.quick-panel__opcion--sigue::after,
+.pip-menu__volver::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  opacity: 0.7;
+  transform: rotate(45deg);
+}
+.quick-panel__opcion--danger { color: #f2a3a0; }
+
+/* Aprender, el primero y destacado: con el naranja de los tutoriales */
+.quick-panel__opcion--aprender {
+  min-height: 46px;
+  background: rgb(255, 98, 20);
+  color: #180700;
+  font-weight: 750;
+}
+.quick-panel__opcion--aprender:hover,
+.quick-panel__opcion--aprender:active { background: rgb(255, 122, 52); }
+.quick-panel__opcion--aprender .quick-panel__detalle { color: inherit; font-weight: 550; }
+
+.quick-panel__opcion.is-recording { color: #ff8a84; }
+.quick-panel__opcion.is-sala-activa { color: #8fe3ae; }
+.quick-panel__opcion.is-sala-aviso { color: #ffc265; }
+.quick-panel__opcion.is-osc-active { color: #7fd3ff; }
+
+/* De pie no caben tres columnas */
+@media (max-width: 519px) {
+  .quick-panel { width: 100vw; }
+  .quick-panel__inicio {
+    grid-template:
+      'aprender aprender' auto
+      'sonido pantalla' auto
+      'fijar conectar' auto
+      'ajustes ajustes' auto / 1fr 1fr;
+    gap: 8px;
+  }
 }
 
 .mobile-quickbar__btn,
@@ -329,11 +487,6 @@ html:-webkit-full-screen #viewportOuter {
   50% { box-shadow: 0 0 8px 2px rgba(255,100,100,0.6); }
 }
 
-/* Botón de reset/danger en quickbar */
-.mobile-quickbar__btn--danger {
-  color: #ef9a9a;
-}
-
 /* Botón flotante de mute (visible cuando quickbar está oculto en Electron) */
 .floating-mute-btn {
   position: fixed;
@@ -365,12 +518,6 @@ html:-webkit-full-screen #viewportOuter {
   animation: mute-pulse 2s ease-in-out infinite;
 }
 
-.mobile-quickbar__btn--danger:hover {
-  background: rgba(180, 60, 60, 0.35);
-  border-color: rgba(255, 100, 100, 0.5);
-  color: #ffcdd2;
-}
-
 /* Botón de emergencia para resetear resolución */
 .mobile-quickbar__emergency {
   color: #ffb74d;
@@ -394,10 +541,12 @@ html:-webkit-full-screen #viewportOuter {
   background: rgba(70,70,70,0.75);
 }
 
-.mobile-quickbar__btn:disabled,
-.mobile-quickbar__btn[hidden] {
+.mobile-quickbar__btn:disabled {
   opacity: 0.35;
   pointer-events: none;
+}
+.mobile-quickbar__btn[hidden] {
+  display: none;
 }
 
 /* Tooltips para botones del quickbar */
@@ -428,8 +577,8 @@ html:-webkit-full-screen #viewportOuter {
   z-index: 10000;
 }
 
-/* Tooltip del tab alineado a la derecha para no salirse de pantalla */
-.mobile-quickbar__tab[data-tooltip]::after {
+/* Alineados a la derecha para no salirse de la pantalla */
+.mobile-quickbar__fixed > [data-tooltip]::after {
   left: auto;
   right: 0;
   transform: none;
@@ -442,6 +591,11 @@ html:-webkit-full-screen #viewportOuter {
     opacity: 1;
     visibility: visible;
   }
+}
+
+/* Con el panel abierto taparían lo de debajo */
+.mobile-quickbar--expanded .mobile-quickbar__fixed > [data-tooltip]::after {
+  display: none;
 }
 
 /* Tooltip visible por long-press en móvil */
@@ -575,16 +729,6 @@ html:-webkit-full-screen #viewportOuter {
 
 .toast--error {
   background: rgba(192, 57, 43, 0.9);
-}
-
-.mobile-quickbar--collapsed .mobile-quickbar__group {
-  display: none;
-}
-
-@media (max-width: 700px) {
-  .mobile-quickbar {
-    align-items: flex-start;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6566,19 +6710,6 @@ body.render-performance .panel-inline-bg {
   color: #ef9a9a;
 }
 
-/* Botón de grabación en quickbar */
-.mobile-quickbar__btn.is-recording {
-  background: rgba(180, 30, 30, 0.9);
-  border-color: rgba(255, 100, 100, 0.5);
-  color: #ffdede;
-  animation: recording-pulse 1s ease-in-out infinite;
-}
-
-@keyframes recording-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 60, 60, 0.6); }
-  50% { box-shadow: 0 0 12px 3px rgba(255, 60, 60, 0.8); }
-}
-
 /* ═══════════════════════════════════════════════════════════════════
    OVERLAY DE GRABACIÓN - Indicador visual REC sobre la pantalla
    ═══════════════════════════════════════════════════════════════════ */
@@ -6688,23 +6819,11 @@ body.render-performance .panel-inline-bg {
   }
 }
 
-/* Botón de la sala: con cuántos aparatos, y en ámbar si algo falla */
-.mobile-quickbar__btn.is-sala-activa {
-  background: rgba(46, 125, 80, 0.9);
-  border-color: rgba(130, 220, 160, 0.5);
-  color: #e3ffec;
-}
-
-.mobile-quickbar__btn.is-sala-aviso {
-  background: rgba(190, 120, 20, 0.9);
-  border-color: rgba(255, 200, 100, 0.6);
-  color: #fff3d8;
-}
-
+/* La sala, en el menú rápido: con cuántos aparatos y, con la estrella, que el máster es este */
 .quickbar-sala-cuenta {
   position: absolute;
-  right: 3px;
-  bottom: 2px;
+  right: -5px;
+  bottom: -4px;
   min-width: 14px;
   padding: 0 3px;
   box-sizing: border-box;
@@ -6719,8 +6838,8 @@ body.render-performance .panel-inline-bg {
 
 .quickbar-sala-maestro {
   position: absolute;
-  left: 3px;
-  top: 2px;
+  left: -5px;
+  top: -4px;
   width: 14px;
   height: 14px;
   border-radius: 7px;
@@ -6738,19 +6857,6 @@ body.render-performance .panel-inline-bg {
 .quickbar-sala-cuenta[hidden],
 .quickbar-sala-maestro[hidden] {
   display: none;
-}
-
-/* Botón OSC activo en quickbar */
-.mobile-quickbar__btn.is-osc-active {
-  background: rgba(30, 140, 180, 0.9);
-  border-color: rgba(100, 200, 255, 0.5);
-  color: #def0ff;
-  animation: osc-pulse 2s ease-in-out infinite;
-}
-
-@keyframes osc-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(60, 180, 255, 0.4); }
-  50% { box-shadow: 0 0 8px 2px rgba(60, 180, 255, 0.6); }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -8658,60 +8764,30 @@ body.render-performance .panel-inline-bg {
   font-size: 12px;
 }
 
-/* ─── Menú de PiP en quickbar ─── */
-.mobile-quickbar__pip-container {
-  position: relative;
-}
-
+/* ─── Los paneles flotantes, en su página del menú rápido ─── */
 .pip-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  min-width: 160px;
-  background: #1a1a1a;
-  border: 1px solid #444;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-  padding: 4px 0;
-  z-index: 9999;
-  /* Cuelga de la barra superior (safe-area + 0.4rem + botón de 40px + 8px):
-     con los siete paneles y las dos acciones no cabe en un móvil apaisado. */
-  max-height: calc(100vh - 72px - env(safe-area-inset-top, 0px));
-  max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 4px 8px;
 }
-
-.pip-menu.is-open {
-  display: block;
-  animation: pip-menu-slide-down 150ms ease-out;
+.pip-menu__volver {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: 650 1em/1.2 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
 }
-
-/* Con la barra en varias filas el menú cuelga de la barra entera: su botón puede
-   caer en cualquier columna, y anclado a él se saldría por un lado. */
-@media (max-width: 700px) {
-  .mobile-quickbar__pip-container {
-    position: static;
-  }
-
-  .mobile-quickbar .pip-menu {
-    top: 100%;
-    right: 0.4rem;
-    max-height: calc(100vh - 170px - env(safe-area-inset-top, 0px));
-    max-height: calc(100dvh - 170px - env(safe-area-inset-top, 0px));
-  }
-}
-
-@keyframes pip-menu-slide-down {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.pip-menu__volver::before { transform: rotate(225deg); }
+@media (max-width: 519px) {
+  .pip-menu { grid-template-columns: 1fr 1fr; }
 }
 
 .pip-menu__item {
@@ -8719,19 +8795,16 @@ body.render-performance .panel-inline-bg {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 10px 12px;
-  border: none;
-  background: transparent;
-  color: #ccc;
-  font-size: 13px;
+  min-height: 42px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: 550 1em/1.2 var(--font-ui);
   text-align: left;
+  touch-action: manipulation;
   cursor: pointer;
-  transition: background-color 100ms ease, color 100ms ease;
-}
-
-.pip-menu__item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
 }
 
 .pip-menu__item.is-active {
@@ -8745,17 +8818,10 @@ body.render-performance .panel-inline-bg {
   margin-left: 8px;
 }
 
-/* Separador en el menú PiP */
-.pip-menu__separator {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.15);
-  margin: 6px 8px;
-}
-
 /* Botones de acción global (Extraer todos, Devolver todos) */
 .pip-menu__item--action {
-  color: #aaa;
-  font-size: 12px;
+  background: none;
+  color: #cfcdc9;
 }
 
 .pip-menu__item--action:hover:not(.is-disabled) {
@@ -8767,11 +8833,6 @@ body.render-performance .panel-inline-bg {
   color: #555;
   cursor: not-allowed;
   pointer-events: none;
-}
-
-/* Indicador visual en el botón cuando hay PIPs abiertos */
-.mobile-quickbar__btn.has-active-pips {
-  color: #ffb63b;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════ */
@@ -8906,12 +8967,6 @@ body.render-performance .panel-inline-bg {
 .keyboard-context-menu__radio--active .keyboard-context-menu__radio-dot {
   border-color: #ffb63b;
   background: #ffb63b;
-}
-
-/* ─── Quickbar keyboard button active state ──────────────────────────────── */
-
-.mobile-quickbar__btn.is-keyboard-active {
-  color: #ffb63b;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

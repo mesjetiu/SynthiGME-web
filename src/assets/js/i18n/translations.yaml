@@ -2314,31 +2314,121 @@ audio.channel.surround:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 quickbar.open:
-  en: Open quick actions
-  es: Abrir acciones rápidas
-  fr: Ouvrir les actions rapides
-  de: Schnellaktionen öffnen
-  it: Apri azioni rapide
-  pt: Abrir ações rápidas
-  cs: Otevřít rychlé akce
+  en: "Open the menu"
+  es: "Abrir el menú"
+  fr: "Ouvrir le menu"
+  de: "Menü öffnen"
+  it: "Apri il menu"
+  pt: "Abrir o menu"
+  cs: "Otevřít nabídku"
 
 quickbar.close:
-  en: Close quick actions
-  es: Cerrar acciones rápidas
-  fr: Fermer les actions rapides
-  de: Schnellaktionen schließen
-  it: Chiudi azioni rapide
-  pt: Fechar ações rápidas
-  cs: Zavřít rychlé akce
+  en: "Close the menu"
+  es: "Cerrar el menú"
+  fr: "Fermer le menu"
+  de: "Menü schließen"
+  it: "Chiudi il menu"
+  pt: "Fechar o menu"
+  cs: "Zavřít nabídku"
 
 quickbar.learn:
-  en: "Learn: step-by-step tutorials (in Spanish)"
-  es: "Aprender: tutoriales paso a paso"
-  fr: "Apprendre : tutoriels pas à pas (en espagnol)"
-  de: "Lernen: Anleitungen Schritt für Schritt (auf Spanisch)"
-  it: "Imparare: tutorial passo passo (in spagnolo)"
-  pt: "Aprender: tutoriais passo a passo (em espanhol)"
-  cs: "Učit se: návody krok za krokem (ve španělštině)"
+  en: "Learn"
+  es: "Aprender"
+  fr: "Apprendre"
+  de: "Lernen"
+  it: "Imparare"
+  pt: "Aprender"
+  cs: "Učit se"
+
+quickbar.learn.detail:
+  en: "Step-by-step tutorials (in Spanish)"
+  es: "Tutoriales paso a paso"
+  fr: "Tutoriels pas à pas (en espagnol)"
+  de: "Anleitungen Schritt für Schritt (auf Spanisch)"
+  it: "Tutorial passo passo (in spagnolo)"
+  pt: "Tutoriais passo a passo (em espanhol)"
+  cs: "Návody krok za krokem (ve španělštině)"
+
+quickbar.patches.detail:
+  en: "Save and open"
+  es: "Guardar y abrir"
+  fr: "Enregistrer et ouvrir"
+  de: "Speichern und öffnen"
+  it: "Salva e apri"
+  pt: "Salvar e abrir"
+  cs: "Uložit a otevřít"
+
+quickbar.group.sound:
+  en: "Sound"
+  es: "Tu sonido"
+  fr: "Le son"
+  de: "Klang"
+  it: "Il suono"
+  pt: "O som"
+  cs: "Zvuk"
+
+quickbar.group.screen:
+  en: "On screen"
+  es: "En pantalla"
+  fr: "À l'écran"
+  de: "Auf dem Bildschirm"
+  it: "Sullo schermo"
+  pt: "Na tela"
+  cs: "Na obrazovce"
+
+quickbar.group.holdView:
+  en: "Lock the view"
+  es: "Fijar la vista"
+  fr: "Figer la vue"
+  de: "Ansicht fixieren"
+  it: "Blocca la vista"
+  pt: "Fixar a vista"
+  cs: "Zamknout pohled"
+
+quickbar.group.holdWindow:
+  en: "Lock the window"
+  es: "Fijar la ventana"
+  fr: "Figer la fenêtre"
+  de: "Fenster fixieren"
+  it: "Blocca la finestra"
+  pt: "Fixar a janela"
+  cs: "Zamknout okno"
+
+quickbar.group.connect:
+  en: "Connect"
+  es: "Conectar"
+  fr: "Connecter"
+  de: "Verbinden"
+  it: "Collega"
+  pt: "Conectar"
+  cs: "Propojit"
+
+quickbar.hold.pan:
+  en: "No moving"
+  es: "Sin desplazar"
+  fr: "Sans déplacer"
+  de: "Nicht verschieben"
+  it: "Senza spostare"
+  pt: "Sem deslocar"
+  cs: "Bez posunu"
+
+quickbar.hold.zoom:
+  en: "No zooming"
+  es: "Sin zoom"
+  fr: "Sans zoom"
+  de: "Nicht zoomen"
+  it: "Senza zoom"
+  pt: "Sem zoom"
+  cs: "Bez přiblížení"
+
+quickbar.sala.name:
+  en: "Room"
+  es: "Sala"
+  fr: "Salle"
+  de: "Raum"
+  it: "Sala"
+  pt: "Sala"
+  cs: "Místnost"
 
 tutorials.spanishOnly:
   en: "For now, the tutorials are only in Spanish."
@@ -2422,22 +2512,22 @@ quickbar.view.zoom.unlock:
   cs: Odemknout přiblížení pohledu
 
 quickbar.settings:
-  en: Settings (S)
-  es: Ajustes (S)
-  fr: Paramètres (S)
-  de: Einstellungen (S)
-  it: Impostazioni (S)
-  pt: Configurações (S)
-  cs: Nastavení (S)
+  en: "Settings"
+  es: "Ajustes"
+  fr: "Paramètres"
+  de: "Einstellungen"
+  it: "Impostazioni"
+  pt: "Configurações"
+  cs: "Nastavení"
 
 quickbar.patches:
-  en: Patches (P)
-  es: Patches (P)
-  fr: Patches (P)
-  de: Patches (P)
-  it: Patch (P)
-  pt: Patches (P)
-  cs: Patches (P)
+  en: "Patches"
+  es: "Patches"
+  fr: "Patches"
+  de: "Patches"
+  it: "Patch"
+  pt: "Patches"
+  cs: "Patches"
 
 quickbar.pip:
   en: Floating Panels
@@ -2629,31 +2719,22 @@ toast.dspRequired:
   cs: Zvukový engine je zakázán. Povolte jej v nastavení zvuku.
 
 quickbar.fullscreen:
-  en: Fullscreen (F)
-  es: Pantalla completa (F)
-  fr: Plein écran (F)
-  de: Vollbild (F)
-  it: Schermo intero (F)
-  pt: Tela cheia (F)
-  cs: Celá obrazovka (F)
-
-quickbar.fullscreen.exit:
-  en: Exit fullscreen (Esc)
-  es: Salir de pantalla completa (Esc)
-  fr: Quitter le plein écran (Esc)
-  de: Vollbild beenden (Esc)
-  it: Esci da schermo intero (Esc)
-  pt: Sair de tela cheia (Esc)
-  cs: Ukončit celou obrazovku (Esc)
+  en: "Full screen"
+  es: "Pantalla completa"
+  fr: "Plein écran"
+  de: "Vollbild"
+  it: "Schermo intero"
+  pt: "Tela cheia"
+  cs: "Celá obrazovka"
 
 quickbar.reset:
-  en: Reset synth (Shift+I)
-  es: Reiniciar synth (Shift+I)
-  fr: Réinitialiser le synth (Shift+I)
-  de: Synth zurücksetzen (Shift+I)
-  it: Ripristina synth (Maiusc+I)
-  pt: Redefinir sintetizador (Shift+I)
-  cs: Resetovat syntezátor (Shift+I)
+  en: "Start from scratch"
+  es: "Empezar de cero"
+  fr: "Repartir de zéro"
+  de: "Neu anfangen"
+  it: "Ricomincia da zero"
+  pt: "Começar do zero"
+  cs: "Začít od nuly"
 
 synth.reset.confirm:
   en: Are you sure you want to reset the synthesizer to its initial values?
@@ -2754,22 +2835,22 @@ toast.redo:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 quickbar.record:
-  en: Record audio (R)
-  es: Grabar audio (R)
-  fr: Enregistrer l'audio (R)
-  de: Audio aufnehmen (R)
-  it: Registra audio (R)
-  pt: Gravar áudio (R)
-  cs: Nahrávat zvuk (R)
+  en: "Record"
+  es: "Grabar"
+  fr: "Enregistrer"
+  de: "Aufnehmen"
+  it: "Registra"
+  pt: "Gravar"
+  cs: "Nahrávat"
 
 quickbar.stopRecording:
-  en: Stop recording (R)
-  es: Detener grabación (R)
-  fr: Arrêter l'enregistrement (R)
-  de: Aufnahme stoppen (R)
-  it: Ferma registrazione (R)
-  pt: Parar gravação (R)
-  cs: Zastavit nahrávání (R)
+  en: "Stop recording"
+  es: "Parar de grabar"
+  fr: "Arrêter l'enregistrement"
+  de: "Aufnahme stoppen"
+  it: "Ferma la registrazione"
+  pt: "Parar a gravação"
+  cs: "Zastavit nahrávání"
 
 quickbar.recordSettings:
   en: Recording settings

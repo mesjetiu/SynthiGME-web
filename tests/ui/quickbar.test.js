@@ -42,27 +42,122 @@ it('el silencio flotante cambia también su etiqueta', () => {
   lanzar('synth:toggleQuickbar', { visible: true });
 });
 
-it('Escape cierra el menú de paneles', () => {
-  const boton = document.getElementById('btnPip');
-  boton.click();
-  assert.equal(boton.getAttribute('aria-expanded'), 'true');
-  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
-  assert.equal(boton.getAttribute('aria-expanded'), 'false');
+const $ = (s) => document.querySelector(s);
+const pulsar = (s) => $(s).click();
+const abierto = () => $('.mobile-quickbar__tab').getAttribute('aria-expanded') === 'true';
+const abrir = () => { if (!abierto()) pulsar('.mobile-quickbar__tab'); };
+const cerrar = () => { if (abierto()) pulsar('.mobile-quickbar__tab'); };
+const escape = () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+it('siempre a la vista, cuatro botones y no más; lo demás, en el panel y con su nombre escrito', () => {
+  assert.deepEqual([...document.querySelectorAll('.mobile-quickbar__fixed > button')].map(b => b.id || b.className),
+    ['btnUndo', 'btnRedo', 'btnGlobalMute', 'mobile-quickbar__tab']);
+  const opciones = [...document.querySelectorAll('#quickPanel .quick-panel__opcion')];
+  assert.ok(opciones.length >= 12);
+  for (const o of opciones) assert.ok(o.querySelector('.quick-panel__nombre').textContent.trim(), `${o.id} sin nombre`);
+  for (const g of document.querySelectorAll('.quick-panel__grupo')) {
+    assert.ok(g.querySelector('.quick-panel__titulo').textContent.trim());
+    assert.ok(g.querySelectorAll('button').length <= 3, 'más de tres en un grupo: ya no es rápido');
+  }
 });
 
-it('«Aprender» está a la vista de todos, sin pedirlo en la dirección, y abre los tutoriales', () => {
-  const boton = document.querySelector('#mobileQuickbar .mobile-quickbar__group #btnAprender');
-  assert.equal(boton.hidden, false);
-  let pedidos = 0;
-  document.addEventListener('synth:aprender', () => pedidos++, { once: true });
-  boton.click();
-  assert.equal(pedidos, 1);
+it('deshacer y rehacer solo están cuando hay algo que deshacer o rehacer', async () => {
+  const { undoRedoManager } = await import('../../src/assets/js/state/undoRedoManager.js');
+  const ver = () => ['#btnUndo', '#btnRedo'].map(b => ($(b).hidden ? 'no está' : $(b).disabled ? 'apagado' : 'vale'));
+  assert.deepEqual(ver(), ['no está', 'no está']);
+  const avisar = (...a) => undoRedoManager._listeners.forEach(f => f(...a));
+  avisar(true, false);
+  assert.deepEqual(ver(), ['vale', 'apagado']);
+  avisar(false, true);
+  assert.deepEqual(ver(), ['apagado', 'vale']);
+  avisar(false, false);
+  assert.deepEqual(ver(), ['no está', 'no está']);
 });
 
-it('en otro idioma, el botón avisa de que los tutoriales están en español', async () => {
-  const boton = document.getElementById('btnAprender');
-  assert.equal(boton.getAttribute('aria-label'), 'Aprender: tutoriales paso a paso');
+it('Escape, y «atrás», vuelven de los paneles flotantes y después cierran el panel', async () => {
+  const { cerrarElDeEncima } = await import('../../src/assets/js/ui/dialogos.js');
+  for (const salir of [escape, cerrarElDeEncima]) {
+    abrir();
+    pulsar('#btnPip');
+    assert.equal($('#btnPip').getAttribute('aria-expanded'), 'true');
+    salir();
+    assert.equal($('#btnPip').getAttribute('aria-expanded'), 'false');
+    assert.ok(abierto());
+    salir();
+    assert.ok(!abierto());
+  }
+});
+
+it('se cierra al tocar fuera, y ese toque no llega a lo que hay debajo', () => {
+  abrir();
+  let abajo = 0;
+  document.body.addEventListener('pointerdown', () => abajo++, { once: true });
+  $('#mobileQuickbar').click(); // el velo es de la propia barra
+  assert.ok(!abierto());
+  assert.equal(abajo, 0);
+});
+
+it('elegir algo cierra el panel; fijar la vista no, que se ve al momento', async () => {
+  const { setModoTrabajo } = await import('../../src/assets/js/utils/muebleState.js');
+  for (const [boton, suceso] of [['#btnPatches', 'synth:togglePatches'], ['#btnRecord', 'synth:toggleRecording'],
+    ['#btnSala', 'sala:abrir'], ['#btnGeneralSettings', 'synth:toggleSettings'], ['#btnAprender', 'synth:aprender']]) {
+    abrir();
+    let pedidos = 0;
+    document.addEventListener(suceso, () => pedidos++, { once: true });
+    pulsar(boton);
+    assert.equal(pedidos, 1, boton);
+    assert.ok(!abierto(), boton);
+  }
+  window.__synthNavLocks = { panLocked: false, zoomLocked: false }; // lo pone la navegación
+  setModoTrabajo('zoom');
+  lanzar('synth:bloqueoVistaChange');
+  abrir();
+  pulsar('#btnLockPan');
+  assert.equal($('#btnLockPan').getAttribute('aria-pressed'), 'true');
+  assert.ok(abierto());
+  pulsar('#btnLockPan');
+  cerrar();
+});
+
+it('grabando, la opción es la de parar, también al cambiar de idioma', async () => {
+  const nombre = () => $('#btnRecord .quick-panel__nombre').textContent;
+  assert.equal(nombre(), 'Grabar');
+  lanzar('synth:recordingChanged', { recording: true });
+  assert.equal(nombre(), 'Parar de grabar');
   await i18n.setLocale('en', false);
-  assert.match(boton.getAttribute('aria-label'), /Learn.*in Spanish/);
+  assert.equal(nombre(), 'Stop recording');
+  await i18n.setLocale('es', false);
+  lanzar('synth:recordingChanged', { recording: false });
+  assert.equal(nombre(), 'Grabar');
+});
+
+it('enseña el atajo que haya puesto, no el de fábrica', async () => {
+  const { keyboardShortcuts } = await import('../../src/assets/js/ui/keyboardShortcuts.js');
+  const tecla = () => $('#btnPatches .quick-panel__tecla').textContent;
+  assert.equal(tecla(), 'P');
+  keyboardShortcuts.set('patches', { key: 'q', shift: false, ctrl: false, alt: false });
+  assert.equal(tecla(), 'Q');
+  keyboardShortcuts.resetToDefaults();
+  assert.equal(tecla(), 'P');
+});
+
+it('un fallo de la sala se ve en ☰ sin abrir el panel', () => {
+  const punto = $('.mobile-quickbar__tab .quickbar-update-badge');
+  assert.equal(punto.hidden, true);
+  lanzar('sala:estado', { estado: 'dentro', sala: 'coro', n: 2, aviso: 'red' });
+  assert.equal(punto.hidden, false);
+  assert.equal($('#btnSala .quick-panel__detalle').textContent, 'coro');
+  lanzar('sala:estado', { estado: 'fuera' });
+  assert.equal(punto.hidden, true);
+  assert.equal($('#btnSala .quick-panel__detalle').textContent, 'Tocar juntos');
+});
+
+it('«Aprender» es el primero y está para todos, y en otro idioma avisa de que es en español', async () => {
+  const boton = $('#quickPanel button');
+  assert.equal(boton.id, 'btnAprender');
+  assert.equal(boton.hidden, false);
+  assert.match(boton.textContent, /Aprender\s*Tutoriales paso a paso/);
+  await i18n.setLocale('en', false);
+  assert.match(boton.textContent, /Learn.*in Spanish/);
   await i18n.setLocale('es', false);
 });

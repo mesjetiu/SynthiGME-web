@@ -252,7 +252,8 @@ class KeyboardShortcutsManager {
     if (RESERVED_KEYS.includes(e.key)) return;
 
     const dialogo = dialogoEnPantalla();
-    const permitidas = dialogo === 'ajustes' ? CON_AJUSTES : dialogo ? CON_DIALOGO : null;
+    // El menú rápido no tapa nada, y enseña los atajos: valen también con él abierto
+    const permitidas = dialogo === 'ajustes' ? CON_AJUSTES : dialogo && dialogo !== 'menu' ? CON_DIALOGO : null;
 
     // Buscar si algún shortcut coincide
     for (const actionId of this.getActionIds()) {

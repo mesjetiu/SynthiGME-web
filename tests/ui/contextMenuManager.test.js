@@ -180,9 +180,9 @@ describe('ContextMenuManager - posición dentro de la ventana', () => {
     assert.match(ctx, /max-height: calc\(100vh - /, 'fallback en vh para navegadores sin dvh');
     assert.match(ctx, /overflow-y: auto/);
 
-    // El desplegable de paneles flotantes de la barra cuelga de la barra superior.
-    const pipMenu = block('.pip-menu');
-    assert.match(pipMenu, /max-height: calc\(100dvh - \d+px - env\(safe-area-inset-top/);
-    assert.match(pipMenu, /overflow-y: auto/);
+    // El panel del menú rápido cuelga de la barra superior.
+    const panel = block('\n.quick-panel');
+    assert.match(panel, /max-height: calc\(100dvh - 100% - [\d.]+rem - env\(safe-area-inset-top/);
+    assert.match(panel, /overflow-y: auto/);
   });
 });

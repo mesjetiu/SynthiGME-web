@@ -112,7 +112,7 @@ function cuadra(tabla, hay, donde) {
 describe('El menú de escritorio frente a la web', () => {
   it('cada botón de la barra rápida', () => {
     const botones = [...document.querySelectorAll('#mobileQuickbar button')]
-      .filter(b => !b.classList.contains('mobile-quickbar__tab')); // la pestaña que la abre y la cierra
+      .filter(b => !b.matches('.mobile-quickbar__tab, .pip-menu__volver')); // lo que abre, cierra y vuelve
     const paneles = botones.filter(b => b.dataset.panelId);
     assert.ok(paneles.length >= 7);
     for (const b of paneles) assert.ok(opcion(`pip-${b.dataset.panelId}`), `falta el panel ${b.dataset.panelId}`);

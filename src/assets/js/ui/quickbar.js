@@ -1,5 +1,12 @@
-// Módulo de barra de acciones rápidas para móvil
-// Controles de zoom, pan, pantalla completa y modo nitidez
+/**
+ * El menú rápido, arriba a la derecha.
+ *
+ * Siempre a la vista, solo lo que se usa tocando: silencio, ☰ y, en cuanto hay algo que deshacer, deshacer
+ * y rehacer. Lo demás está en el panel que abre ☰, con su nombre y en grupos (design/menu-rapido/LEEME.md).
+ * Todo lo de aquí tiene que estar también en el menú de escritorio: tests/electron/menuFrenteALaWeb.test.js.
+ *
+ * @module ui/quickbar
+ */
 
 import { onUpdateAvailable, hasWaitingUpdate } from '../utils/serviceWorker.js';
 import { t, rotular, onLocaleChange } from '../i18n/index.js';
@@ -17,6 +24,7 @@ import {
 import { oscBridge } from '../osc/oscBridge.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { toggleKeyboard, isKeyboardOpen } from './keyboardWindow.js';
+import { abrirDialogo, cerrarDialogo } from './dialogos.js';
 
 const log = createLogger('Quickbar');
 
@@ -112,7 +120,7 @@ function setupLongPressTooltip(btn) {
 }
 
 /**
- * Configura long-press tooltips para todos los botones del quickbar.
+ * Configura long-press tooltips para los botones que solo llevan icono.
  * @param {HTMLElement[]} buttons - Array de botones
  */
 function setupAllLongPressTooltips(buttons) {
@@ -131,17 +139,9 @@ function setupAllLongPressTooltips(buttons) {
 }
 
 /**
- * Configura la barra de acciones rápidas para dispositivos móviles.
+ * Monta el menú rápido.
  */
 export function setupMobileQuickActionsBar() {
-  const isCoarse = (() => {
-    try {
-      return window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    } catch {
-      return false;
-    }
-  })();
-
   if (document.getElementById('mobileQuickbar')) return;
 
   const ICON_SPRITE = './assets/icons/ui-sprite.svg';
@@ -157,7 +157,64 @@ export function setupMobileQuickActionsBar() {
   bar.className = 'mobile-quickbar mobile-quickbar--collapsed';
   bar.setAttribute('data-prevent-pan', 'true');
 
-  // Contenedor fijo para botones siempre visibles (mute + tab)
+  /**
+   * Una opción del panel: icono, nombre y, si hace falta, una línea que lo explica.
+   * @param {string} id
+   * @param {string} icono
+   * @param {string} nombre - clave del texto
+   * @param {{detalle?: string, atajo?: string}} [mas] detalle: clave del texto; atajo: el de keyboardShortcuts, si lo tiene
+   */
+  function opcion(id, icono, nombre, { detalle, atajo } = {}) {
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.id = id;
+    boton.className = 'quick-panel__opcion';
+    const dibujo = document.createElement('span');
+    dibujo.className = 'quick-panel__icono';
+    dibujo.innerHTML = iconSvg(icono);
+    const textos = document.createElement('span');
+    textos.className = 'quick-panel__textos';
+    const rotulo = document.createElement('span');
+    rotulo.className = 'quick-panel__nombre';
+    rotular(rotulo, nombre);
+    textos.append(rotulo);
+    if (detalle) {
+      const linea = document.createElement('span');
+      linea.className = 'quick-panel__detalle';
+      rotular(linea, detalle);
+      textos.append(linea);
+    }
+    boton.append(dibujo, textos);
+    if (atajo) {
+      const tecla = document.createElement('kbd');
+      tecla.className = 'quick-panel__tecla';
+      tecla.setAttribute('aria-hidden', 'true');
+      const poner = () => {
+        const puesto = keyboardShortcuts.get(atajo);
+        tecla.textContent = puesto?.key ? keyboardShortcuts.formatBinding(puesto) : '';
+      };
+      keyboardShortcuts.onChange(poner);
+      poner();
+      boton.append(tecla);
+    }
+    return boton;
+  }
+
+  /** Un grupo del panel, con su título. */
+  function grupo(nombre, titulo, opciones) {
+    const el = document.createElement('div');
+    el.className = `quick-panel__grupo quick-panel__grupo--${nombre}`;
+    el.setAttribute('role', 'group');
+    const cabecera = document.createElement('h3');
+    cabecera.id = `quickPanel-${nombre}`;
+    cabecera.className = 'quick-panel__titulo';
+    rotular(cabecera, titulo);
+    el.setAttribute('aria-labelledby', cabecera.id);
+    el.append(cabecera, ...opciones);
+    return el;
+  }
+
+  // Siempre a la vista
   const fixedGroup = document.createElement('div');
   fixedGroup.className = 'mobile-quickbar__fixed';
 
@@ -175,35 +232,20 @@ export function setupMobileQuickActionsBar() {
   tab.className = 'mobile-quickbar__tab';
   setButtonTooltip(tab, t('quickbar.open'));
   tab.setAttribute('aria-expanded', 'false');
+  tab.setAttribute('aria-controls', 'quickPanel');
   tab.innerHTML = iconSvg('ti-menu-2');
+  // Dentro hay algo que mirar: una versión nueva o un fallo de la sala
+  const tabAviso = document.createElement('span');
+  tabAviso.className = 'quickbar-update-badge';
+  tabAviso.hidden = true;
+  tab.appendChild(tabAviso);
 
-  const group = document.createElement('div');
-  group.className = 'mobile-quickbar__group';
+  // Mandan en la ventana flotante con el foco y, si no la hay, en la vista general (candado.js)
+  const btnPan = opcion('btnLockPan', 'ti-hand-stop', 'quickbar.hold.pan');
+  const btnZoom = opcion('btnLockZoom', 'ti-zoom-cancel', 'quickbar.hold.zoom');
 
-  const btnPan = document.createElement('button');
-  btnPan.type = 'button';
-  btnPan.className = 'mobile-quickbar__btn';
-  btnPan.id = 'btnLockPan';
-  setButtonTooltip(btnPan, t('quickbar.pan.lock'));
-  btnPan.setAttribute('aria-pressed', 'false');
-  btnPan.innerHTML = iconSvg('ti-hand-stop');
-
-  const btnZoom = document.createElement('button');
-  btnZoom.type = 'button';
-  btnZoom.className = 'mobile-quickbar__btn';
-  btnZoom.id = 'btnLockZoom';
-  setButtonTooltip(btnZoom, t('quickbar.zoom.lock'));
-  btnZoom.setAttribute('aria-pressed', 'false');
-  btnZoom.innerHTML = iconSvg('ti-zoom-cancel');
-
-  // Botón de patches
-  const btnPatches = document.createElement('button');
-  btnPatches.type = 'button';
-  btnPatches.className = 'mobile-quickbar__btn';
-  btnPatches.id = 'btnPatches';
-  let patchesOpen = false;
-  setButtonTooltip(btnPatches, t('quickbar.patches'));
-  btnPatches.innerHTML = iconSvg('ti-files');
+  const btnPatches = opcion('btnPatches', 'ti-files', 'quickbar.patches',
+    { detalle: 'quickbar.patches.detail', atajo: 'patches' });
   btnPatches.setAttribute('aria-pressed', 'false');
 
   // Botones de Undo/Redo
@@ -223,7 +265,10 @@ export function setupMobileQuickActionsBar() {
   setButtonTooltip(btnRedo, t('quickbar.redo'));
   btnRedo.innerHTML = iconSvg('ti-arrow-forward-up');
   
+  // Sin nada que deshacer ni rehacer no están: salen los dos juntos, para que no bailen
+  btnUndo.hidden = btnRedo.hidden = true;
   function updateUndoRedoButtons(canUndo, canRedo) {
+    btnUndo.hidden = btnRedo.hidden = !canUndo && !canRedo;
     btnUndo.disabled = !canUndo;
     btnUndo.classList.toggle('is-disabled', !canUndo);
     btnRedo.disabled = !canRedo;
@@ -242,12 +287,12 @@ export function setupMobileQuickActionsBar() {
   undoRedoManager.onChange(updateUndoRedoButtons);
   
   function updatePatchesButton(open) {
-    patchesOpen = open;
     btnPatches.setAttribute('aria-pressed', String(open));
     btnPatches.classList.toggle('is-active', open);
   }
   
   btnPatches.addEventListener('click', () => {
+    setExpanded(false);
     document.dispatchEvent(new CustomEvent('synth:togglePatches'));
   });
   
@@ -255,22 +300,23 @@ export function setupMobileQuickActionsBar() {
     updatePatchesButton(e.detail?.open ?? false);
   });
 
-  // Botón de PiP (paneles flotantes) con menú desplegable
-  const btnPipContainer = document.createElement('div');
-  btnPipContainer.className = 'mobile-quickbar__pip-container';
-  
-  const btnPip = document.createElement('button');
-  btnPip.type = 'button';
-  btnPip.className = 'mobile-quickbar__btn';
-  btnPip.id = 'btnPip';
-  setButtonTooltip(btnPip, t('quickbar.pip', 'Paneles flotantes'));
-  btnPip.innerHTML = iconSvg('ti-picture-in-picture');
-  
-  // Menú desplegable de paneles
+  // Los paneles flotantes tienen su propia página dentro del panel
+  const btnPip = opcion('btnPip', 'ti-picture-in-picture', 'quickbar.pip');
+  btnPip.classList.add('quick-panel__opcion--sigue');
+  btnPip.setAttribute('aria-expanded', 'false');
+
   const pipMenu = document.createElement('div');
   pipMenu.className = 'pip-menu';
-  // Inicialmente oculto (sin clase is-open)
-  
+  const btnVolver = document.createElement('button');
+  btnVolver.type = 'button';
+  btnVolver.className = 'pip-menu__volver';
+  rotular(btnVolver, 'quickbar.pip');
+  btnVolver.addEventListener('click', () => {
+    togglePipMenu(false);
+    btnPip.focus({ preventScroll: true });
+  });
+  pipMenu.appendChild(btnVolver);
+
   // Crear items del menú para cada panel
   ALL_PANELS.forEach(({ id, name }) => {
     const item = document.createElement('button');
@@ -279,8 +325,7 @@ export function setupMobileQuickActionsBar() {
     item.dataset.panelId = id;
     item.textContent = name();
     
-    item.addEventListener('click', (e) => {
-      e.stopPropagation();
+    item.addEventListener('click', () => {
       toggleRememberedPip(id);
       updatePipMenuState();
     });
@@ -288,19 +333,13 @@ export function setupMobileQuickActionsBar() {
     pipMenu.appendChild(item);
   });
   
-  // Separador
-  const pipMenuSeparator = document.createElement('div');
-  pipMenuSeparator.className = 'pip-menu__separator';
-  pipMenu.appendChild(pipMenuSeparator);
-  
   // Botón "Extraer todos"
   const detachAllBtn = document.createElement('button');
   detachAllBtn.type = 'button';
   detachAllBtn.className = 'pip-menu__item pip-menu__item--action';
   detachAllBtn.id = 'btnDetachAllPips';
   rotular(detachAllBtn, 'pip.detachAll');
-  detachAllBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
+  detachAllBtn.addEventListener('click', () => {
     openAllPips();
     updatePipMenuState();
   });
@@ -312,8 +351,7 @@ export function setupMobileQuickActionsBar() {
   attachAllBtn.className = 'pip-menu__item pip-menu__item--action';
   attachAllBtn.id = 'btnAttachAllPips';
   rotular(attachAllBtn, 'pip.attachAll');
-  attachAllBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
+  attachAllBtn.addEventListener('click', () => {
     closeAllPips();
     updatePipMenuState();
   });
@@ -343,59 +381,31 @@ export function setupMobileQuickActionsBar() {
     attachAllBtn.classList.toggle('is-disabled', noneExtracted);
   }
   
-  let pipMenuOpen = false;
   function togglePipMenu(show) {
-    pipMenuOpen = typeof show === 'boolean' ? show : !pipMenuOpen;
-    pipMenu.classList.toggle('is-open', pipMenuOpen);
-    btnPip.setAttribute('aria-expanded', String(pipMenuOpen));
-    if (pipMenuOpen) {
+    panel.classList.toggle('ve-paneles', show);
+    btnPip.setAttribute('aria-expanded', String(show));
+    if (show) {
       updatePipMenuState();
+      btnVolver.focus({ preventScroll: true });
     }
   }
-  
-  btnPip.addEventListener('click', (e) => {
-    e.stopPropagation();
-    togglePipMenu();
-  });
-  
-  // Cerrar menú al hacer click fuera
-  document.addEventListener('click', (e) => {
-    if (pipMenuOpen && !btnPipContainer.contains(e.target)) {
-      togglePipMenu(false);
-    }
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && pipMenuOpen) togglePipMenu(false);
-  });
-  
+  btnPip.addEventListener('click', () => togglePipMenu(true));
+
   // Escuchar eventos de apertura/cierre de PiPs para actualizar estado
   window.addEventListener('pip:open', updatePipMenuState);
   window.addEventListener('pip:close', updatePipMenuState);
   
-  btnPipContainer.appendChild(btnPip);
-  btnPipContainer.appendChild(pipMenu);
+  const btnFs = opcion('btnFullscreen', 'ti-arrows-maximize', 'quickbar.fullscreen', { atajo: 'fullscreen' });
 
-  const btnFs = document.createElement('button');
-  btnFs.type = 'button';
-  btnFs.className = 'mobile-quickbar__btn';
-  btnFs.id = 'btnFullscreen';
-  setButtonTooltip(btnFs, t(document.fullscreenElement ? 'quickbar.fullscreen.exit' : 'quickbar.fullscreen'));
-  btnFs.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement)));
-  btnFs.innerHTML = iconSvg('ti-arrows-maximize');
+  const btnSettings = opcion('btnGeneralSettings', 'ti-settings', 'quickbar.settings', { atajo: 'settings' });
 
-  // Botón de ajustes generales (idioma, resolución, etc.)
-  const btnSettings = document.createElement('button');
-  btnSettings.type = 'button';
-  btnSettings.className = 'mobile-quickbar__btn';
-  btnSettings.id = 'btnGeneralSettings';
-  setButtonTooltip(btnSettings, t('quickbar.settings'));
-  btnSettings.innerHTML = iconSvg('ti-settings');
-  
   // Badge de actualización disponible
   const updateBadge = document.createElement('span');
   updateBadge.className = 'quickbar-update-badge';
   updateBadge.hidden = true;
-  btnSettings.appendChild(updateBadge);
+  btnSettings.querySelector('.quick-panel__icono').appendChild(updateBadge);
+  let salaActual = { estado: 'fuera' };
+  const updateTabAviso = () => { tabAviso.hidden = updateBadge.hidden && !salaActual.aviso; };
   
   // Mostrar badge si ya hay actualización pendiente
   if (hasWaitingUpdate()) {
@@ -405,9 +415,11 @@ export function setupMobileQuickActionsBar() {
   // Escuchar notificaciones de actualización disponible
   onUpdateAvailable((available) => {
     updateBadge.hidden = !available;
+    updateTabAviso();
   });
   
   btnSettings.addEventListener('click', () => {
+    setExpanded(false);
     document.dispatchEvent(new CustomEvent('synth:toggleSettings'));
   });
 
@@ -426,34 +438,19 @@ export function setupMobileQuickActionsBar() {
   const canFullscreen = !!(document.documentElement && document.documentElement.requestFullscreen);
   const shouldHideFullscreen = () => !canFullscreen;
 
-  /**
-   * Sobre qué mandan los dos botones de bloquear: la ventana flotante con el
-   * foco y, si no la hay, la vista general del modo zoom. En el modo Ventanas,
-   * sin ventana con el foco, sobre nada.
-   */
-  const getLockTarget = () => {
-    const candado = getCandado();
-    return { ...candado, texts: candado.vista ? 'quickbar.view' : 'quickbar' };
-  };
-
   const applyPressedState = () => {
-    const lock = getLockTarget();
+    const lock = getCandado();
     btnPan.setAttribute('aria-pressed', String(lock.panLocked));
     btnZoom.setAttribute('aria-pressed', String(lock.zoomLocked));
     btnFs.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement)));
 
-    // Actualizar tooltips dinámicos
-    setButtonTooltip(btnPan, t(`${lock.texts}.pan.${lock.panLocked ? 'unlock' : 'lock'}`));
-    setButtonTooltip(btnZoom, t(`${lock.texts}.zoom.${lock.zoomLocked ? 'unlock' : 'lock'}`));
-    setButtonTooltip(btnFs, t(document.fullscreenElement ? 'quickbar.fullscreen.exit' : 'quickbar.fullscreen'));
+    rotular(tituloFijar, lock.vista ? 'quickbar.group.holdView' : 'quickbar.group.holdWindow');
 
     btnPan.classList.toggle('is-active', lock.panLocked);
     btnZoom.classList.toggle('is-active', lock.zoomLocked);
     btnFs.classList.toggle('is-active', Boolean(document.fullscreenElement));
 
-    btnPan.hidden = false;
     btnPan.disabled = !lock.enabled;
-    btnZoom.hidden = false;
     btnZoom.disabled = !lock.enabled;
 
     btnFs.hidden = shouldHideFullscreen();
@@ -462,26 +459,42 @@ export function setupMobileQuickActionsBar() {
 
   let expanded = false;
   function setExpanded(value) {
-    expanded = Boolean(value);
+    if (expanded === value) return;
+    expanded = value;
     bar.classList.toggle('mobile-quickbar--collapsed', !expanded);
     bar.classList.toggle('mobile-quickbar--expanded', expanded);
     tab.setAttribute('aria-expanded', String(expanded));
     setButtonTooltip(tab, t(expanded ? 'quickbar.close' : 'quickbar.open'));
+    togglePipMenu(false);
+    if (expanded) {
+      panel.scrollTop = 0;
+      // Escape, y «atrás» en el móvil: primero vuelve de los paneles flotantes y luego cierra
+      abrirDialogo('menu', bar, () => {
+        if (panel.classList.contains('ve-paneles')) btnVolver.click();
+        else setExpanded(false);
+      });
+    } else {
+      cerrarDialogo(bar);
+    }
   }
 
   tab.addEventListener('click', () => {
     setExpanded(!expanded);
   });
+  // Fuera del panel, la barra pone un velo que recoge el toque: cerrar no puede mover un mando ni poner un pin
+  bar.addEventListener('click', (e) => {
+    if (e.target === bar) setExpanded(false);
+  });
 
   btnPan.addEventListener('click', () => {
-    const lock = getLockTarget();
+    const lock = getCandado();
     if (!lock.enabled) return;
     lock.setPan(!lock.panLocked);
     applyPressedState();
   });
 
   btnZoom.addEventListener('click', () => {
-    const lock = getLockTarget();
+    const lock = getCandado();
     if (!lock.enabled) return;
     lock.setZoom(!lock.zoomLocked);
     applyPressedState();
@@ -489,6 +502,7 @@ export function setupMobileQuickActionsBar() {
 
   btnFs.addEventListener('click', async () => {
     if (btnFs.disabled) return;
+    setExpanded(false);
     try {
       if (document.fullscreenElement) {
         // Pre-calcular dimensiones para salida de fullscreen
@@ -543,24 +557,17 @@ export function setupMobileQuickActionsBar() {
   keyboardShortcuts.init();
 
   // Botón de grabación de audio
-  const btnRecord = document.createElement('button');
-  btnRecord.type = 'button';
-  btnRecord.className = 'mobile-quickbar__btn';
-  btnRecord.id = 'btnRecord';
-  setButtonTooltip(btnRecord, t('quickbar.record'));
-  btnRecord.innerHTML = iconSvg('ti-circle');
-  
-  let isRecording = false;
-  
+  const btnRecord = opcion('btnRecord', 'ti-circle', 'quickbar.record', { atajo: 'record' });
+
   function updateRecordButton(recording) {
-    isRecording = recording;
-    btnRecord.innerHTML = iconSvg(recording ? 'ti-player-stop' : 'ti-circle');
-    setButtonTooltip(btnRecord, t(recording ? 'quickbar.stopRecording' : 'quickbar.record'));
+    btnRecord.querySelector('.quick-panel__icono').innerHTML = iconSvg(recording ? 'ti-player-stop' : 'ti-circle');
+    rotular(btnRecord.querySelector('.quick-panel__nombre'), recording ? 'quickbar.stopRecording' : 'quickbar.record');
     btnRecord.setAttribute('aria-pressed', String(recording));
     btnRecord.classList.toggle('is-recording', recording);
   }
   
   btnRecord.addEventListener('click', () => {
+    setExpanded(false);
     document.dispatchEvent(new CustomEvent('synth:toggleRecording'));
   });
   
@@ -570,40 +577,24 @@ export function setupMobileQuickActionsBar() {
   });
 
   // Botón de reset (Init)
-  const btnReset = document.createElement('button');
-  btnReset.type = 'button';
-  btnReset.className = 'mobile-quickbar__btn mobile-quickbar__btn--danger';
-  btnReset.id = 'btnReset';
-  setButtonTooltip(btnReset, t('quickbar.reset'));
-  btnReset.innerHTML = iconSvg('ti-refresh');
-  
-  btnReset.addEventListener('click', () => pedirReinicio());
+  const btnReset = opcion('btnReset', 'ti-refresh', 'quickbar.reset', { atajo: 'reset' });
+  btnReset.classList.add('quick-panel__opcion--danger');
+  btnReset.addEventListener('click', () => {
+    setExpanded(false);
+    pedirReinicio();
+  });
 
   // Botón OSC (solo visible si OSC está disponible)
-  const btnOsc = document.createElement('button');
-  btnOsc.type = 'button';
-  btnOsc.className = 'mobile-quickbar__btn';
-  btnOsc.id = 'btnOsc';
-  let oscEnabled = false;
-  
-  // Debug: verificar disponibilidad de OSC
-  console.log('[Quickbar] oscBridge.isAvailable():', oscBridge.isAvailable());
-  console.log('[Quickbar] window.oscAPI:', typeof window.oscAPI);
-  
+  const btnOsc = opcion('btnOsc', 'ti-broadcast-off', 'settings.tab.osc');
+  btnOsc.hidden = !oscBridge.isAvailable();
+
   function updateOscButton(enabled) {
-    oscEnabled = enabled;
-    btnOsc.innerHTML = iconSvg(enabled ? 'ti-broadcast' : 'ti-broadcast-off');
-    setButtonTooltip(btnOsc, t(enabled ? 'quickbar.oscOn' : 'quickbar.oscOff'));
+    btnOsc.querySelector('.quick-panel__icono').innerHTML = iconSvg(enabled ? 'ti-broadcast' : 'ti-broadcast-off');
     btnOsc.setAttribute('aria-pressed', String(enabled));
     btnOsc.classList.toggle('is-osc-active', enabled);
   }
   
   updateOscButton(false);
-  
-  // Ocultar si OSC no está disponible
-  if (!oscBridge.isAvailable()) {
-    btnOsc.style.display = 'none';
-  }
   
   btnOsc.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('osc:toggle'));
@@ -615,18 +606,13 @@ export function setupMobileQuickActionsBar() {
   });
 
   // Botón de la sala: cuántos aparatos tocan este Synthi, y si el máster es este (lo lleva ui/salaControl.js)
-  const btnSala = document.createElement('button');
-  btnSala.type = 'button';
-  btnSala.className = 'mobile-quickbar__btn';
-  btnSala.id = 'btnSala';
-  btnSala.innerHTML = iconSvg('ti-users');
+  const btnSala = opcion('btnSala', 'ti-users', 'quickbar.sala.name', { detalle: 'sala.title' });
   const salaCuenta = document.createElement('span');
   salaCuenta.className = 'quickbar-sala-cuenta';
-  btnSala.appendChild(salaCuenta);
+  btnSala.querySelector('.quick-panel__icono').appendChild(salaCuenta);
   const salaMaestro = document.createElement('span');
   salaMaestro.className = 'quickbar-sala-maestro';
-  btnSala.appendChild(salaMaestro);
-  let salaActual = { estado: 'fuera' };
+  btnSala.querySelector('.quick-panel__icono').appendChild(salaMaestro);
 
   function updateSalaButton(detalle = salaActual) {
     salaActual = detalle;
@@ -634,32 +620,38 @@ export function setupMobileQuickActionsBar() {
     salaCuenta.textContent = dentro ? String(detalle.n) : '';
     salaCuenta.hidden = !dentro;
     salaMaestro.hidden = !(dentro && detalle.maestro);
-    setButtonTooltip(btnSala, !dentro ? t('quickbar.sala')
+    const linea = btnSala.querySelector('.quick-panel__detalle');
+    rotular(linea, 'sala.title');
+    if (dentro) {
+      linea.removeAttribute('data-i18n');
+      linea.textContent = detalle.sala;
+    }
+    btnSala.setAttribute('aria-label', !dentro ? t('quickbar.sala')
       : t(detalle.maestro ? 'quickbar.salaMaster' : 'quickbar.salaIn', { sala: detalle.sala, n: detalle.n }));
     btnSala.setAttribute('aria-pressed', String(dentro));
     btnSala.classList.toggle('is-sala-activa', dentro);
     btnSala.classList.toggle('is-sala-aviso', !!detalle.aviso);
+    updateTabAviso();
   }
 
   updateSalaButton();
-  btnSala.addEventListener('click', () => document.dispatchEvent(new CustomEvent('sala:abrir')));
+  btnSala.addEventListener('click', () => {
+    setExpanded(false);
+    document.dispatchEvent(new CustomEvent('sala:abrir'));
+  });
   document.addEventListener('sala:estado', (e) => updateSalaButton(e.detail));
 
   // Botón Keyboard (teclados flotantes)
-  const btnKeyboard = document.createElement('button');
-  btnKeyboard.type = 'button';
-  btnKeyboard.className = 'mobile-quickbar__btn';
-  btnKeyboard.id = 'btnKeyboard';
-  setButtonTooltip(btnKeyboard, t('quickbar.keyboard', 'Teclados'));
-  btnKeyboard.innerHTML = iconSvg('ti-piano');
+  const btnKeyboard = opcion('btnKeyboard', 'ti-piano', 'quickbar.keyboard', { atajo: 'toggleKeyboard' });
 
   function updateKeyboardButton() {
     const open = isKeyboardOpen();
     btnKeyboard.setAttribute('aria-pressed', String(open));
-    btnKeyboard.classList.toggle('is-keyboard-active', open);
+    btnKeyboard.classList.toggle('is-active', open);
   }
 
   btnKeyboard.addEventListener('click', () => {
+    setExpanded(false);
     toggleKeyboard();
     updateKeyboardButton();
   });
@@ -669,69 +661,48 @@ export function setupMobileQuickActionsBar() {
   });
 
   // Los tutoriales (tutoriales/entrada.js)
-  const btnAprender = document.createElement('button');
-  btnAprender.type = 'button';
-  btnAprender.className = 'mobile-quickbar__btn';
-  btnAprender.id = 'btnAprender';
-  setButtonTooltip(btnAprender, t('quickbar.learn'));
-  btnAprender.innerHTML = iconSvg('ti-school');
+  const btnAprender = opcion('btnAprender', 'ti-school', 'quickbar.learn', { detalle: 'quickbar.learn.detail' });
+  btnAprender.classList.add('quick-panel__opcion--aprender');
   btnAprender.addEventListener('click', () => {
     setExpanded(false);
     document.dispatchEvent(new CustomEvent('synth:aprender'));
   });
 
-  group.appendChild(btnAprender);
-  group.appendChild(btnPan);
-  group.appendChild(btnZoom);
-  group.appendChild(btnUndo);
-  group.appendChild(btnRedo);
-  group.appendChild(btnPatches);
-  group.appendChild(btnPipContainer);
-  group.appendChild(btnKeyboard);
-  group.appendChild(btnRecord);
-  group.appendChild(btnReset);
-  group.appendChild(btnSala);
-  group.appendChild(btnOsc);
-  group.appendChild(btnFs);
-  group.appendChild(btnSettings);
+  const fijar = grupo('fijar', 'quickbar.group.holdView', [btnPan, btnZoom]);
+  const tituloFijar = fijar.querySelector('.quick-panel__titulo');
+  const panel = document.createElement('div');
+  panel.id = 'quickPanel';
+  panel.className = 'quick-panel';
+  const inicio = document.createElement('div');
+  inicio.className = 'quick-panel__inicio';
+  inicio.append(
+    btnAprender, btnSettings,
+    grupo('sonido', 'quickbar.group.sound', [btnPatches, btnRecord, btnReset]),
+    grupo('pantalla', 'quickbar.group.screen', [btnKeyboard, btnPip, btnFs]),
+    fijar,
+    grupo('conectar', 'quickbar.group.connect', [btnSala, btnOsc])
+  );
+  panel.append(inicio, pipMenu);
 
-  // Grupo fijo: mute + tab (siempre visibles)
-  fixedGroup.appendChild(btnMute);
-  fixedGroup.appendChild(tab);
-
-  bar.appendChild(group);
-  bar.appendChild(fixedGroup);
+  fixedGroup.append(btnUndo, btnRedo, btnMute, tab);
+  bar.append(fixedGroup, panel);
   document.body.appendChild(bar);
 
   applyPressedState();
   
   // Configurar long-press para tooltips en móvil
-  setupAllLongPressTooltips([
-    btnMute, tab, btnAprender, btnPan, btnZoom, btnUndo, btnRedo, btnPatches, btnPip,
-    btnKeyboard, btnRecord, btnReset, btnSala, btnOsc, btnFs, btnSettings
-  ]);
+  setupAllLongPressTooltips([btnUndo, btnRedo, btnMute, tab]);
 
   // Actualizar tooltips cuando cambie el idioma
   onLocaleChange(() => {
     setButtonTooltip(btnMute, t(isMuted ? 'quickbar.unmute' : 'quickbar.mute'));
     setButtonTooltip(tab, t(expanded ? 'quickbar.close' : 'quickbar.open'));
-    setButtonTooltip(btnAprender, t('quickbar.learn'));
     setButtonTooltip(btnUndo, t('quickbar.undo'));
     setButtonTooltip(btnRedo, t('quickbar.redo'));
-    setButtonTooltip(btnPatches, t('quickbar.patches'));
-    setButtonTooltip(btnPip, t('quickbar.pip', 'Paneles flotantes'));
-    setButtonTooltip(btnKeyboard, t('quickbar.keyboard', 'Teclados'));
-    setButtonTooltip(btnRecord, t(isRecording ? 'quickbar.stopRecording' : 'quickbar.record'));
-    setButtonTooltip(btnReset, t('quickbar.reset'));
-    setButtonTooltip(btnOsc, t(oscEnabled ? 'quickbar.oscOn' : 'quickbar.oscOff'));
     updateSalaButton();
-    setButtonTooltip(btnSettings, t('quickbar.settings'));
-    applyPressedState(); // Actualiza pan, zoom, fullscreen
-    // Actualizar textos del menú de PiP
-    pipMenu.querySelectorAll('.pip-menu__item').forEach((item, index) => {
-      if (ALL_PANELS[index]) {
-        item.textContent = ALL_PANELS[index].name();
-      }
+    applyPressedState(); // El título de «Fijar»
+    pipMenu.querySelectorAll('.pip-menu__item[data-panel-id]').forEach((item, i) => {
+      item.textContent = ALL_PANELS[i].name();
     });
   });
 
@@ -747,6 +718,7 @@ export function setupMobileQuickActionsBar() {
   }
 
   function setQuickbarVisibility(visible) {
+    if (!visible) setExpanded(false);
     bar.style.display = visible ? '' : 'none';
     // Siempre mostrar el mute como botón flotante cuando el quickbar está oculto
     let floatingMute = document.getElementById('floatingMuteBtn');

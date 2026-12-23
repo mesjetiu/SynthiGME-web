@@ -106,7 +106,7 @@ describe('Candados de la barra rápida (y del menú de Electron) ligados al PiP 
   it('actualiza el estado visual con el del PiP enfocado o, sin él, el de la vista general', () => {
     assert.match(candadoSource, /const pip = getFocusedPipLockState\(\);\s*if \(pip\.hasFocusedPip\) \{/);
     assert.match(candadoSource, /const v = getBloqueoVista\(\);/);
-    assert.match(quickbarSource, /const candado = getCandado\(\);/);
+    assert.match(quickbarSource, /const lock = getCandado\(\);/);
     assert.match(quickbarSource, /btnPan\.setAttribute\('aria-pressed', String\(lock\.panLocked\)\)/);
     assert.match(quickbarSource, /btnZoom\.setAttribute\('aria-pressed', String\(lock\.zoomLocked\)\)/);
   });

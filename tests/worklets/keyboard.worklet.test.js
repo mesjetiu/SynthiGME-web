@@ -79,19 +79,38 @@ function noteOff(proc, note) {
 }
 
 /**
- * Procesa un bloque y devuelve el valor de cada canal (son DC: se comprueba
- * que todo el bloque es constante y se devuelve el primer sample).
+ * Procesa un bloque y devuelve el valor de cada canal (altura y pulsación son
+ * DC: se comprueba que el bloque es constante) y, del disparo, cómo acaba.
  */
 function render(proc, length = BLOCK) {
   const outputs = [[new Float32Array(length), new Float32Array(length), new Float32Array(length)]];
   const keepAlive = proc.process([], outputs);
-  const [pitch, velocity, gate] = outputs[0].map(ch => {
+  const [pitch, velocity] = outputs[0].slice(0, 2).map(ch => {
     for (let i = 1; i < ch.length; i++) {
       assert.equal(ch[i], ch[0], 'la salida DC debe ser constante en el bloque');
     }
     return ch[0];
   });
-  return { pitch, velocity, gate, keepAlive };
+  return { pitch, velocity, gate: outputs[0][2][length - 1], keepAlive };
+}
+
+/** Bloques de sobra para que pase el pulso mínimo del disparo, o la caída del redisparo. */
+function reposar(proc) {
+  for (let i = 0; i < 16; i++) render(proc);
+}
+
+/** El disparo en los próximos bloques, por tramos: ['alto', 128], ['bajo', 96]… */
+function tramos(proc, bloques = 16) {
+  const out = [];
+  for (let b = 0; b < bloques; b++) {
+    const canales = [new Float32Array(BLOCK), new Float32Array(BLOCK), new Float32Array(BLOCK)];
+    proc.process([], [canales]);
+    for (const v of canales[2]) {
+      const que = v ? 'alto' : 'bajo';
+      if (out.at(-1)?.[0] === que) out.at(-1)[1]++; else out.push([que, 1]);
+    }
+  }
+  return out;
 }
 
 /** Lo que da la pulsación con el mando a +5: de -5 a +5 V, en digital. */
@@ -242,6 +261,7 @@ describe('Keyboard Worklet — Gate', () => {
     const proc = createProcessor();
     noteOn(proc, 60);
     assertClose(render(proc).gate, 5 / DIGITAL_TO_VOLTAGE);
+    reposar(proc);
     noteOff(proc, 60);
     assert.equal(render(proc).gate, 0);
   });
@@ -251,6 +271,7 @@ describe('Keyboard Worklet — Gate', () => {
     send(proc, { type: 'setGateLevel', value: -5 });
     noteOn(proc, 60);
     assertClose(render(proc).gate, -5 / DIGITAL_TO_VOLTAGE);
+    reposar(proc);
     noteOff(proc, 60);
     assert.equal(render(proc).gate, 0);
   });
@@ -260,6 +281,7 @@ describe('Keyboard Worklet — Gate', () => {
     send(proc, { type: 'setGateLevel', value: 0 });
     noteOn(proc, 60);
     assert.equal(render(proc).gate, 0);
+    reposar(proc);
     noteOff(proc, 60);
     assert.equal(render(proc).gate, 0);
   });
@@ -294,6 +316,7 @@ describe('Keyboard Worklet — High-note priority y Sample & Hold', () => {
     const proc = createProcessor();
     noteOn(proc, 72, 80);
     const held = render(proc);
+    reposar(proc);
     noteOff(proc, 72);
     const released = render(proc);
     assert.equal(released.pitch, held.pitch);
@@ -338,6 +361,7 @@ describe('Keyboard Worklet — High-note priority y Sample & Hold', () => {
     noteOn(proc, 72);
     noteOff(proc, 72);
     noteOff(proc, 60);
+    reposar(proc);
     const out = render(proc);
     assert.equal(out.gate, 0);
     assertClose(out.pitch, (60 - 36) / 12 / DIGITAL_TO_VOLTAGE);
@@ -388,6 +412,7 @@ describe('Keyboard Worklet — Retrigger', () => {
   test('modo Kbd (0): soltar todo y volver a pulsar enciende el gate de nuevo', () => {
     const proc = createProcessor();
     noteOn(proc, 60);
+    reposar(proc);
     noteOff(proc, 60);
     assert.equal(render(proc).gate, 0);
     noteOn(proc, 72);
@@ -401,30 +426,17 @@ describe('Keyboard Worklet — Retrigger', () => {
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo On (1): legato hacia arriba abre un gap de 96 samples y vuelve a ON', () => {
+  test('modo On (1): al ligar hacia arriba cae ~2 ms y vuelve, ya con la nota nueva', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
-    render(proc);
+    reposar(proc);
     noteOn(proc, 72);
-    // Bloques de 64: 96 samples de gap ocupan el 1º y el 2º; el 3º ya está ON
-    const gap1 = render(proc, 64);
-    assert.equal(gap1.gate, 0);
-    // Durante el gap pitch y velocity siguen saliendo (ya con la nota nueva)
-    assertClose(gap1.pitch, (72 - 36) / 12 / DIGITAL_TO_VOLTAGE);
-    assertClose(gap1.velocity, pulsacion(100));
-    assert.equal(render(proc, 64).gate, 0);
-    assertClose(render(proc, 64).gate, GATE_ON);
-  });
-
-  test('modo On (1): con bloques de 128 el gap ocupa un bloque entero', () => {
-    const proc = createProcessor();
-    send(proc, { type: 'setRetrigger', value: 1 });
-    noteOn(proc, 60);
-    render(proc);
-    noteOn(proc, 72);
-    assert.equal(render(proc).gate, 0);
-    assertClose(render(proc).gate, GATE_ON);
+    const out = render(proc, 1);
+    assert.equal(out.gate, 0);
+    assertClose(out.pitch, (72 - 36) / 12 / DIGITAL_TO_VOLTAGE);
+    assertClose(out.velocity, pulsacion(100));
+    assert.deepEqual(tramos(proc), [['bajo', 95], ['alto', 16 * BLOCK - 95]]);
   });
 
   test('modo On (1): una nota más baja NO redispara (el pitch no cambia)', () => {
@@ -441,9 +453,10 @@ describe('Keyboard Worklet — Retrigger', () => {
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
     noteOn(proc, 72);
-    render(proc); render(proc); // consumir el gap del legato
+    reposar(proc);
     noteOff(proc, 72);
-    assert.equal(render(proc).gate, 0);
+    assert.equal(render(proc, 1).gate, 0);
+    reposar(proc);
     const after = render(proc);
     assertClose(after.gate, GATE_ON);
     assertClose(after.pitch, (60 - 36) / 12 / DIGITAL_TO_VOLTAGE);
@@ -487,11 +500,46 @@ describe('Keyboard Worklet — soltar varias teclas a la vez', () => {
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
     noteOn(proc, 64);
-    render(proc); render(proc);
+    render(proc);
     noteOff(proc, 64); // cambia la altura: abre el hueco
     noteOff(proc, 60);
-    render(proc);
-    assert.equal(render(proc).gate, 0);
+    assert.deepEqual(tramos(proc).map(([que]) => que), ['bajo']);
+  });
+});
+
+describe('Keyboard Worklet — varios mensajes entre dos bloques', () => {
+  beforeEach(loadProcessor);
+
+  for (const modo of [0, 1]) {
+    test(`modo ${modo}: soltar y pulsar otra tecla, aunque lleguen juntos, redispara`, () => {
+      const proc = createProcessor();
+      send(proc, { type: 'setRetrigger', value: modo });
+      noteOn(proc, 72);
+      reposar(proc);
+      noteOff(proc, 72);
+      noteOn(proc, 60);
+      assert.deepEqual(tramos(proc).map(([que]) => que), ['bajo', 'alto']);
+    });
+  }
+
+  test('una pulsación entera entre dos bloques se oye: un pulso de unos 5 ms', () => {
+    const proc = createProcessor();
+    noteOn(proc, 60);
+    noteOff(proc, 60);
+    assert.deepEqual(tramos(proc)[0], ['alto', 256]);
+  });
+
+  test('un glissando rápido no deja el disparo caído hasta el final', () => {
+    const proc = createProcessor();
+    noteOn(proc, 60);
+    reposar(proc);
+    let altos = 0;
+    for (let n = 60; n < 72; n++) {
+      noteOff(proc, n);
+      noteOn(proc, n + 1);
+      altos += tramos(proc, 4).filter(([que]) => que === 'alto').length;
+    }
+    assert.ok(altos >= 3, `solo sube ${altos} veces`);
   });
 });
 

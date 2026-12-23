@@ -77,6 +77,9 @@ const DEFAULTS = {
  */
 const DIGITAL_TO_VOLTAGE = 4.0;
 
+/** Lo menos que dura un disparo, en muestras (unos 5 ms), como el botón GATE de los formadores. */
+const PULSO_MINIMO = 256;
+
 // ─── Processor ──────────────────────────────────────────────────────────────
 
 class KeyboardProcessor extends AudioWorkletProcessor {
@@ -116,14 +119,17 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     /** Retrigger mode: 0 = Kbd (key release only), 1 = On (retrigger on new pitch) */
     this._retrigger = 0;
 
-    // ── Retrigger timing ──
-    this._retriggerCounter = 0;
-    this._retriggerActive = false;
+    // ── Disparo (ver _atacar) ──
+    /** Muestras que le quedan a la caída del disparo antes de volver a subir */
+    this._hueco = 0;
+    /** Muestras que ha de estar alto como poco, aunque ya no haya tecla */
+    this._pulso = 0;
+    /** ¿Acabó en alto el último bloque? */
+    this._disparoAlto = false;
 
     // ── Valores de salida calculados (sample & hold) ──
     this._outPitch = 0;
     this._outVelocity = 0;
-    this._outGate = 0; // gate off = 0V (sin memoria, desaparece al soltar)
 
     // ── Dormancy ──
     this._dormant = false;
@@ -141,35 +147,24 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     const gateCh = output[2];
     const len = pitchCh.length;
 
-    // ── Retrigger gap handling ──
-    if (this._retriggerActive) {
-      // Durante el gap, gate está en OFF
-      for (let i = 0; i < len; i++) {
-        pitchCh[i] = this._dormant ? 0 : this._outPitch;
-        velCh[i] = this._dormant ? 0 : this._outVelocity;
-        gateCh[i] = this._dormant ? 0 : this._computeGateVoltage(false);
-      }
-      this._retriggerCounter -= len;
-      if (this._retriggerCounter <= 0) {
-        this._retriggerActive = false;
-        this._retriggerCounter = 0;
-        // Vuelve el gate, salvo que se haya soltado todo durante el hueco
-        this._outGate = this._computeGateVoltage(this._gateOn);
-      }
+    // ── Altura y pulsación (DC) ──
+    pitchCh.fill(this._dormant ? 0 : this._outPitch);
+    velCh.fill(this._dormant ? 0 : this._outVelocity);
+
+    // ── Disparo: caído durante el hueco, y alto lo que dure la tecla o, como
+    //    poco, el pulso mínimo. Dormido, los contadores siguen ──
+    const alto = this._dormant ? 0 : this._computeGateVoltage(true);
+    if (this._hueco === 0 && this._pulso === 0) {
+      gateCh.fill(this._gateOn ? alto : 0);
+      this._disparoAlto = this._gateOn;
       return true;
     }
-
-    if (this._dormant) {
-      pitchCh.fill(0);
-      velCh.fill(0);
-      gateCh.fill(0);
-      return true;
+    for (let i = 0; i < len; i++) {
+      this._disparoAlto = this._hueco === 0 && (this._gateOn || this._pulso > 0);
+      gateCh[i] = this._disparoAlto ? alto : 0;
+      if (this._hueco > 0) this._hueco--;
+      else if (this._pulso > 0) this._pulso--;
     }
-
-    // ── Salida normal (DC) ──
-    pitchCh.fill(this._outPitch);
-    velCh.fill(this._outVelocity);
-    gateCh.fill(this._outGate);
 
     return true;
   }
@@ -205,7 +200,6 @@ class KeyboardProcessor extends AudioWorkletProcessor {
         break;
       case 'setGateLevel':
         this._gateLevel = data.value;
-        this._recalcGate();
         break;
       case 'setRetrigger':
         this._retrigger = data.value;
@@ -249,12 +243,11 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     if (!this._gateOn) {
       // Primera tecla (o tras soltar todas) → gate ON (ambos modos)
       this._gateOn = true;
-      this._outGate = this._computeGateVoltage(true);
+      this._atacar();
     } else if (this._retrigger === 1 && maxNote !== lastPitch) {
       // Mode 1 «On» (Key Release or New Pitch):
       // El pitch ha cambiado → retrigger (gap + re-gate)
-      this._retriggerActive = true;
-      this._retriggerCounter = this._retriggerGapSamples;
+      this._atacar();
     }
     // Mode 0 «Kbd» (Retrigger Key Release):
     // NO retrigger mientras hay teclas pulsadas — solo al pasar
@@ -272,7 +265,6 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     if (this._keysPressed.size === 0) {
       // No quedan teclas → gate OFF
       this._gateOn = false;
-      this._outGate = this._computeGateVoltage(false);
       // Pitch y velocity mantienen su último valor (sample & hold)
     } else {
       // Aún hay teclas — recalcular a la más alta
@@ -282,12 +274,25 @@ class KeyboardProcessor extends AudioWorkletProcessor {
         this._currentPitch = maxNote;
         this._recalcPitch();
         // Mode 1 «On»: el pitch ha cambiado al soltar → retrigger
-        if (this._retrigger === 1 && oldPitch !== null) {
-          this._retriggerActive = true;
-          this._retriggerCounter = this._retriggerGapSamples;
+        // Sin pulso mínimo: si se está soltando un acorde, no hay que atacar
+        if (this._retrigger === 1 && oldPitch !== null && this._disparoAlto) {
+          this._hueco = this._retriggerGapSamples;
+          this._pulso = 0;
         }
       }
     }
+  }
+
+  /**
+   * Una tecla ataca: el disparo tiene que subir de verdad. Los mensajes llegan
+   * juntos entre bloque y bloque (deslizar el dedo, un móvil cargado), así que
+   * soltar y volver a pulsar puede no haberse oído, y una pulsación entera,
+   * tampoco. Si el disparo sigue alto se le hace caer antes, y se le da un
+   * pulso mínimo.
+   */
+  _atacar() {
+    if (this._disparoAlto) this._hueco = this._retriggerGapSamples;
+    this._pulso = PULSO_MINIMO;
   }
 
   /**
@@ -303,7 +308,6 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     this._gateOn = this._keysPressed.size > 0;
     this._recalcPitch();
     this._recalcVelocity();
-    this._recalcGate();
   }
 
   // ─── Cálculos de voltaje ────────────────────────────────────────────────
@@ -338,13 +342,6 @@ class KeyboardProcessor extends AudioWorkletProcessor {
   _recalcVelocity() {
     const pulsacion = this._currentPitch === null ? 0 : 2 * this._currentVelocity / 127 - 1;
     this._outVelocity = pulsacion * this._velocityLevel / DIGITAL_TO_VOLTAGE;
-  }
-
-  /**
-   * Recalcula el voltaje de gate.
-   */
-  _recalcGate() {
-    this._outGate = this._computeGateVoltage(this._gateOn);
   }
 
   /**

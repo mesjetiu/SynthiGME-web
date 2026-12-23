@@ -1704,7 +1704,8 @@ describe('Sequencer Worklet — Grabación y Reproducción (Fase 4)', () => {
     test('converter sharing: A, C, E comparten input ACE', () => {
       const proc = new SequencerProcessor();
 
-      // Activar switches para A/B+Key1 y E/F+Key3
+      // Activar switches para A/B+Key1, E+Key3 y F
+      proc.port.onmessage({ data: { type: 'setSwitch', switch: 'f', value: true } });
       proc.port.onmessage({ data: { type: 'setSwitch', switch: 'abKey1', value: true } });
       proc.port.onmessage({ data: { type: 'setSwitch', switch: 'efKey3', value: true } });
 

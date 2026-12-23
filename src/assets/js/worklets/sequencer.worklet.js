@@ -643,7 +643,8 @@ class SequencerProcessor extends AudioWorkletProcessor {
     const bdfByte = this._voltageToByte(bdfV);
     const keyBits = (keyV > this._keyThreshold) ? 0x0F : 0x00; // 4 keys simultáneos
 
-    // Grabar según switches activos
+    // Cada palanca, lo que dice su rótulo en el panel: A/B+Key 1, B, C+Key 2, D,
+    // E+Key 3, F, Key 4
     const sw = this._recordSwitches;
 
     // abKey1: graba A (ACE), B (BDF), Key1
@@ -659,10 +660,9 @@ class SequencerProcessor extends AudioWorkletProcessor {
       this._eventMemory[offset + BYTE_VOLTAGE_B] = bdfByte;
     }
 
-    // cdKey2: graba C (ACE), D (BDF), Key2
+    // cdKey2: graba C (ACE) y Key2; D solo va con su palanca
     if (sw.cdKey2) {
       this._eventMemory[offset + BYTE_VOLTAGE_C] = aceByte;
-      this._eventMemory[offset + BYTE_VOLTAGE_D] = bdfByte;
       this._eventMemory[offset + BYTE_KEYS] =
         (this._eventMemory[offset + BYTE_KEYS] & 0x0D) | (keyBits & 0x02);
     }
@@ -672,10 +672,9 @@ class SequencerProcessor extends AudioWorkletProcessor {
       this._eventMemory[offset + BYTE_VOLTAGE_D] = bdfByte;
     }
 
-    // efKey3: graba E (ACE), F (BDF), Key3
+    // efKey3: graba E (ACE) y Key3; F solo va con su palanca
     if (sw.efKey3) {
       this._eventMemory[offset + BYTE_VOLTAGE_E] = aceByte;
-      this._eventMemory[offset + BYTE_VOLTAGE_F] = bdfByte;
       this._eventMemory[offset + BYTE_KEYS] =
         (this._eventMemory[offset + BYTE_KEYS] & 0x0B) | (keyBits & 0x04);
     }

@@ -213,8 +213,8 @@ export default {
     },
     cdKey2: {
       initial: false,
-      label: 'C/D + Key 2',
-      records: { analog: ['C', 'D'], digital: ['key2'] }
+      label: 'C + Key 2',
+      records: { analog: ['C'], digital: ['key2'] }
     },
     d: {
       initial: false,
@@ -223,8 +223,8 @@ export default {
     },
     efKey3: {
       initial: false,
-      label: 'E/F + Key 3',
-      records: { analog: ['E', 'F'], digital: ['key3'] }
+      label: 'E + Key 3',
+      records: { analog: ['E'], digital: ['key3'] }
     },
     f: {
       initial: false,

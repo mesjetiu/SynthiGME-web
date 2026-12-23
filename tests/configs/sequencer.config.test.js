@@ -337,15 +337,15 @@ describe('Sequencer Config — Switches de grabación', () => {
     assert.deepStrictEqual(sw.records.digital, []);
   });
 
-  it('cdKey2 graba C, D + key2', () => {
+  it('cdKey2 graba C + key2, no D', () => {
     const sw = sequencerConfig.switches.cdKey2;
-    assert.deepStrictEqual(sw.records.analog, ['C', 'D']);
+    assert.deepStrictEqual(sw.records.analog, ['C']);
     assert.deepStrictEqual(sw.records.digital, ['key2']);
   });
 
-  it('efKey3 graba E, F + key3', () => {
+  it('efKey3 graba E + key3, no F', () => {
     const sw = sequencerConfig.switches.efKey3;
-    assert.deepStrictEqual(sw.records.analog, ['E', 'F']);
+    assert.deepStrictEqual(sw.records.analog, ['E']);
     assert.deepStrictEqual(sw.records.digital, ['key3']);
   });
 

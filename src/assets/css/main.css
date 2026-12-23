@@ -350,10 +350,9 @@ html:-webkit-full-screen #viewportOuter {
   touch-action: manipulation;
   cursor: pointer;
 }
-.quick-panel__opcion:hover,
 .quick-panel__opcion:active,
-.pip-menu__item:hover {
-  background: rgba(255, 255, 255, 0.1);
+.pip-menu__item:active {
+  background: rgba(255, 255, 255, 0.14);
 }
 .quick-panel__opcion:focus-visible,
 .pip-menu__item:focus-visible,
@@ -391,6 +390,9 @@ html:-webkit-full-screen #viewportOuter {
 }
 @media (hover: hover) and (pointer: fine) {
   .quick-panel__tecla:not(:empty) { display: block; }
+  /* Solo con ratón: con el dedo, lo último tocado se quedaría encendido */
+  .quick-panel__opcion:not(.quick-panel__opcion--aprender):hover,
+  .pip-menu__item:hover { background: rgba(255, 255, 255, 0.12); }
 }
 /* Lo que está puesto lleva su marca */
 .quick-panel__opcion[aria-pressed='true'],

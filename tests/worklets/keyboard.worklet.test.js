@@ -9,7 +9,7 @@
  * canales de salida: pitch, velocity y gate.
  *
  * Qué se verifica:
- * - Pitch: 0 V en la nota más grave (do, MIDI 36), 1V/Oct a spread=9, offset, invert, spread 0 y 10
+ * - Pitch: 0 V en la nota más grave (do, MIDI 36), 1V/Oct a spread=9, spread 0 y 10
  * - Velocity y gate: escala del dial ±5 → ±1.25 digital (±5V)
  * - Prioridad de nota más alta y sample & hold al soltar
  * - Retrigger: Key Release (solo tras soltar todo) y New Pitch (cambio de altura),
@@ -180,28 +180,9 @@ describe('Keyboard Worklet — Pitch', () => {
     assertClose(render(proc).pitch, 0.125);
   });
 
-  test('el offset se suma al pitch (en voltios, dividido por DIGITAL_TO_VOLTAGE)', () => {
-    const proc = createProcessor();
-    send(proc, { type: 'setPitchOffset', value: 2.5 });
-    noteOn(proc, 36);
-    assertClose(render(proc).pitch, 2.5 / DIGITAL_TO_VOLTAGE);
-  });
-
-  test('invert invierte la polaridad del pitch, no la del offset', () => {
-    const proc = createProcessor();
-    noteOn(proc, 48);
-    const normal = render(proc).pitch;
-    send(proc, { type: 'setInvert', value: true });
-    assertClose(render(proc).pitch, -normal);
-    send(proc, { type: 'setPitchOffset', value: 1 });
-    assertClose(render(proc).pitch, -normal + 1 / DIGITAL_TO_VOLTAGE);
-  });
-
-  test('sin ninguna nota pulsada, la salida es solo el offset', () => {
+  test('sin ninguna nota pulsada, 0 V', () => {
     const proc = createProcessor();
     assert.equal(render(proc).pitch, 0);
-    send(proc, { type: 'setPitchOffset', value: 3 });
-    assertClose(render(proc).pitch, 3 / DIGITAL_TO_VOLTAGE);
   });
 });
 

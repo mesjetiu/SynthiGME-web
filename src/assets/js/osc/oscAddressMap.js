@@ -290,15 +290,17 @@ export const MODULE_PARAMETERS = {
   },
 
   // Teclados (2 instancias)
+  // Van por nombre y no por número (keyboard/upper/…, keyboard/lower/…): los lleva oscKeyboardSync.js
   keyboard: {
     indexed: true,
     count: 2,
     parameters: {
-      midiEvent: { type: 'array' }, // [midinote, velocity, on/off]
-      pitch: { type: 'float', min: 0, max: 10 },
-      velocity: { type: 'float', min: -5, max: 5 },
-      gate: { type: 'float', min: -5, max: 5 },
-      retrigger: { type: 'int' }
+      noteOn: { type: 'array' }, // [nota, velocidad]
+      noteOff: { type: 'int', min: 36, max: 96 },
+      pitchSpread: { type: 'float', min: 0, max: 10 },
+      velocityLevel: { type: 'float', min: -5, max: 5 },
+      gateLevel: { type: 'float', min: -5, max: 5 },
+      retrigger: { type: 'int', min: 0, max: 1 }
     }
   },
 

@@ -647,7 +647,6 @@ class App {
       },
       keyboard: {
         pitchSpread: keyboardConfig.knobs.pitchSpread.initial,
-        pitchOffset: keyboardConfig.knobs.pitchOffset.initial,
         velocityLevel: keyboardConfig.knobs.velocityLevel.initial,
         gateLevel: keyboardConfig.knobs.gateLevel.initial,
         retrigger: keyboardConfig.switches.retrigger.initial

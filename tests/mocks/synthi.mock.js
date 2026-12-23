@@ -30,7 +30,7 @@ const conEscala = (cfgs, valores) => Object.fromEntries(Object.entries(cfgs).map
 /** Un Synthi entero, solo con lo que guarda y cómo se mueve. */
 export function synthi() {
   const teclado = () => {
-    const values = { pitchSpread: 9, pitchOffset: 0, velocityLevel: 0, gateLevel: -2, retrigger: 1 };
+    const values = { pitchSpread: 9, velocityLevel: 0, gateLevel: -2, retrigger: 1 };
     return { values, serialize: () => ({ ...values }), setRetrigger(v) { values.retrigger = v; },
       retenida: '60/90', ponerRetenida(v) { this.retenida = v; } };
   };

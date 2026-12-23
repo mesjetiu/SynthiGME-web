@@ -32,7 +32,7 @@
  * CONVERSIONES
  * ─────────────────────────────────────────────────────────────────────────
  *
- * Pitch:    ((midiNote - 36) / 12 * pitchSpread/9 + offset) / DIGITAL_TO_VOLTAGE
+ * Pitch:    ((midiNote - 36) / 12 * pitchSpread/9) / DIGITAL_TO_VOLTAGE
  *           → a spread=9: 1V/Oct exacto (0.25 digital/Oct), desde 0 V en la nota más grave
  *           → a spread=0: todas las notas dan 0V
  *           → a spread=10: ~1.11V/Oct (intervalo expandido)
@@ -104,10 +104,6 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     // ── Parámetros del panel (diales) ──
     /** Pitch Spread: 0-10, default 9 (1V/Oct) */
     this._pitchSpread = 9;
-    /** Pitch Offset: voltaje DC bipolar sumado al pitch (-5V..+5V) */
-    this._pitchOffset = 0;
-    /** Invert: si true, invierte polaridad del pitch */
-    this._invert = false;
     /** Velocity Level: -5..+5, a 0 sin efecto */
     this._velocityLevel = 5;
     /** Gate/Envelope Trigger Level: -5..+5, normalmente +5V */
@@ -180,14 +176,6 @@ class KeyboardProcessor extends AudioWorkletProcessor {
         break;
       case 'setPitchSpread':
         this._pitchSpread = data.value;
-        this._recalcPitch();
-        break;
-      case 'setPitchOffset':
-        this._pitchOffset = data.value;
-        this._recalcPitch();
-        break;
-      case 'setInvert':
-        this._invert = !!data.value;
         this._recalcPitch();
         break;
       case 'setVelocityLevel':
@@ -306,7 +294,7 @@ class KeyboardProcessor extends AudioWorkletProcessor {
 
   /**
    * Recalcula el voltaje de pitch basado en la nota actual y parámetros.
-   * Fórmula: ((note - PIVOT) / 12) * (spread / SPREAD_UNITY) + offset
+   * Fórmula: ((note - PIVOT) / 12) * (spread / SPREAD_UNITY)
    *          Todo dividido por DIGITAL_TO_VOLTAGE para convertir V → digital.
    *
    * Ejemplo con spread=9, el segundo do (nota 48):
@@ -314,14 +302,8 @@ class KeyboardProcessor extends AudioWorkletProcessor {
    *   → freqCVInput(×4800) = 1200 cents = 1 octava ✓
    */
   _recalcPitch() {
-    if (this._currentPitch === null) {
-      this._outPitch = this._pitchOffset / DIGITAL_TO_VOLTAGE;
-      return;
-    }
-    let v = ((this._currentPitch - this._pivotNote) / this._semitonesPerOctave)
-            * (this._pitchSpread / this._spreadUnity);
-    if (this._invert) v = -v;
-    v += this._pitchOffset;
+    const v = this._currentPitch === null ? 0
+      : ((this._currentPitch - this._pivotNote) / this._semitonesPerOctave) * (this._pitchSpread / this._spreadUnity);
     this._outPitch = v / DIGITAL_TO_VOLTAGE;
   }
 

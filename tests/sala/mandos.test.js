@@ -29,9 +29,9 @@ describe('Sala: los mandos', () => {
     const app = synthi();
     const guardado = hojas(serializeCurrentState(app).modules);
     const porRuta = new Map([...guardados(app).values()].map(m => [m.ruta.join('/'), m]));
-    // La transposición de los teclados no tiene mando en el panel, y lo grabado viaja a trozos
+    // Lo grabado viaja a trozos
     const sin = Object.keys(guardado).filter(r => !porRuta.has(r));
-    assert.deepEqual(sin, ['keyboards/upper/pitchOffset', 'keyboards/lower/pitchOffset', 'sequencer/memoria']);
+    assert.deepEqual(sin, ['sequencer/memoria']);
     for (const [ruta, m] of porRuta) {
       assert.ok(cerca(m.leer(), guardado[ruta]), `${ruta}: ${m.leer()} y en el patch ${guardado[ruta]}`);
       assert.ok(m.vale(m.leer()), ruta);

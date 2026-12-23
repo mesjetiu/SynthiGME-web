@@ -47,8 +47,6 @@ class MockKeyboardModule {
     
     this.values = {
       pitchSpread: 9,
-      pitchOffset: 0,
-      invert: false,
       velocityLevel: 0,
       gateLevel: 0,
       retrigger: 0
@@ -126,11 +124,6 @@ class MockKeyboardModule {
     if (!this._isDormant) this._sendToWorklet('setPitchSpread', dialValue);
   }
 
-  setPitchOffset(dialValue) {
-    this.values.pitchOffset = dialValue;
-    if (!this._isDormant) this._sendToWorklet('setPitchOffset', dialValue);
-  }
-
   setVelocityLevel(dialValue) {
     this.values.velocityLevel = dialValue;
     if (!this._isDormant) this._sendToWorklet('setVelocityLevel', dialValue);
@@ -158,7 +151,6 @@ class MockKeyboardModule {
   serialize() {
     return {
       pitchSpread: this.values.pitchSpread,
-      pitchOffset: this.values.pitchOffset,
       velocityLevel: this.values.velocityLevel,
       gateLevel: this.values.gateLevel,
       retrigger: this.values.retrigger
@@ -168,7 +160,6 @@ class MockKeyboardModule {
   deserialize(data) {
     if (!data) return;
     if (data.pitchSpread !== undefined) this.setPitchSpread(data.pitchSpread);
-    if (data.pitchOffset !== undefined) this.setPitchOffset(data.pitchOffset);
     if (data.velocityLevel !== undefined) this.setVelocityLevel(data.velocityLevel);
     if (data.gateLevel !== undefined) this.setGateLevel(data.gateLevel);
     if (data.retrigger !== undefined) this.setRetrigger(data.retrigger);
@@ -195,7 +186,6 @@ describe('KeyboardModule — Inicialización', () => {
     mod = new MockKeyboardModule(engine, 'kb-upper', 'upper');
     assert.strictEqual(mod.side, 'upper');
     assert.strictEqual(mod.values.pitchSpread, 9);
-    assert.strictEqual(mod.values.pitchOffset, 0);
     assert.strictEqual(mod.values.velocityLevel, 0);
     assert.strictEqual(mod.values.gateLevel, 0);
     assert.strictEqual(mod.values.retrigger, 0);
@@ -286,11 +276,6 @@ describe('KeyboardModule — Parámetros', () => {
     mod.setPitchSpread(5);
     assert.strictEqual(mod.values.pitchSpread, 5);
     assert.ok(mod._workletMessages.some(m => m.type === 'setPitchSpread' && m.value === 5));
-  });
-
-  it('setPitchOffset actualiza valor', () => {
-    mod.setPitchOffset(-2);
-    assert.strictEqual(mod.values.pitchOffset, -2);
   });
 
   it('setVelocityLevel actualiza valor', () => {
@@ -412,13 +397,11 @@ describe('KeyboardModule — Serialización', () => {
   it('deserialize restaura estado', () => {
     mod.deserialize({
       pitchSpread: 4,
-      pitchOffset: -1,
       velocityLevel: 3,
       gateLevel: -2,
       retrigger: 1
     });
     assert.strictEqual(mod.values.pitchSpread, 4);
-    assert.strictEqual(mod.values.pitchOffset, -1);
     assert.strictEqual(mod.values.velocityLevel, 3);
     assert.strictEqual(mod.values.gateLevel, -2);
     assert.strictEqual(mod.values.retrigger, 1);

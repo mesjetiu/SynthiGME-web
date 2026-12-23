@@ -104,8 +104,6 @@ export class KeyboardModule extends Module {
     // Valores actuales de los diales del panel
     this.values = {
       pitchSpread: 9,      // 0-10, default 9 (1V/Oct)
-      pitchOffset: 0,      // voltaje DC offset (-5..+5)
-      invert: false,       // inverting buffer
       velocityLevel: 0,    // -5..+5, centro
       gateLevel: 0,        // -5..+5, centro
       retrigger: 0         // 0 = Key Release, 1 = Key Release or New Pitch
@@ -178,8 +176,6 @@ export class KeyboardModule extends Module {
 
       // Aplicar valores actuales al worklet
       this._sendToWorklet('setPitchSpread', this.values.pitchSpread);
-      this._sendToWorklet('setPitchOffset', this.values.pitchOffset);
-      this._sendToWorklet('setInvert', this.values.invert);
       this._sendToWorklet('setVelocityLevel', this.values.velocityLevel);
       this._sendToWorklet('setGateLevel', this.values.gateLevel);
       this._sendToWorklet('setRetrigger', this.values.retrigger);
@@ -278,26 +274,6 @@ export class KeyboardModule extends Module {
   }
 
   /**
-   * Establece el Pitch Offset (transposición DC).
-   * @param {number} dialValue - Valor del dial (-5 a +5)
-   */
-  setPitchOffset(dialValue) {
-    this.values.pitchOffset = Math.max(-5, Math.min(5, dialValue));
-    if (this._isDormant) return;
-    this._sendToWorklet('setPitchOffset', this.values.pitchOffset);
-  }
-
-  /**
-   * Establece el inverting buffer.
-   * @param {boolean} invert - true para invertir polaridad del pitch
-   */
-  setInvert(invert) {
-    this.values.invert = !!invert;
-    if (this._isDormant) return;
-    this._sendToWorklet('setInvert', this.values.invert);
-  }
-
-  /**
    * Establece el Velocity Level.
    * @param {number} dialValue - Valor del dial (-5 a +5)
    */
@@ -333,12 +309,11 @@ export class KeyboardModule extends Module {
 
   /**
    * Serializa el estado del módulo para guardar en patch.
-   * @returns {{ pitchSpread: number, pitchOffset: number, velocityLevel: number, gateLevel: number, retrigger: number }}
+   * @returns {{ pitchSpread: number, velocityLevel: number, gateLevel: number, retrigger: number }}
    */
   serialize() {
     return {
       pitchSpread: this.values.pitchSpread,
-      pitchOffset: this.values.pitchOffset,
       velocityLevel: this.values.velocityLevel,
       gateLevel: this.values.gateLevel,
       retrigger: this.values.retrigger
@@ -347,12 +322,11 @@ export class KeyboardModule extends Module {
 
   /**
    * Restaura el estado del módulo desde un patch guardado.
-   * @param {{ pitchSpread?: number, pitchOffset?: number, velocityLevel?: number, gateLevel?: number, retrigger?: number }} data
+   * @param {{ pitchSpread?: number, velocityLevel?: number, gateLevel?: number, retrigger?: number }} data
    */
   deserialize(data) {
     if (!data) return;
     if (data.pitchSpread !== undefined) this.setPitchSpread(data.pitchSpread);
-    if (data.pitchOffset !== undefined) this.setPitchOffset(data.pitchOffset);
     if (data.velocityLevel !== undefined) this.setVelocityLevel(data.velocityLevel);
     if (data.gateLevel !== undefined) this.setGateLevel(data.gateLevel);
     if (data.retrigger !== undefined) this.setRetrigger(data.retrigger);
@@ -459,8 +433,6 @@ export class KeyboardModule extends Module {
 
       // Restaurar parámetros del worklet
       this._sendToWorklet('setPitchSpread', this.values.pitchSpread);
-      this._sendToWorklet('setPitchOffset', this.values.pitchOffset);
-      this._sendToWorklet('setInvert', this.values.invert);
       this._sendToWorklet('setVelocityLevel', this.values.velocityLevel);
       this._sendToWorklet('setGateLevel', this.values.gateLevel);
       this._sendToWorklet('setRetrigger', this.values.retrigger);

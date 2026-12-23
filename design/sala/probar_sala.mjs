@@ -249,11 +249,9 @@ await paso('todos los mandos de todos los módulos', async () => {
     engine.dspEnabled = dsp;
   });
   const despues = await patch(a);
-  // El desplazamiento de los teclados no tiene mando en el panel
-  const quietas = Object.keys(antes).filter(k => antes[k] === despues[k] && !k.endsWith('/pitchOffset'));
+  const quietas = Object.keys(antes).filter(k => antes[k] === despues[k]);
   assert.deepEqual(quietas, [], 'la prueba tenía que cambiarlos todos');
-  const sinPitchOffset = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !k.endsWith('/pitchOffset')));
-  const ms = await hasta(async () => iguales(sinPitchOffset(await patch(b)), sinPitchOffset(await patch(a))));
+  const ms = await hasta(async () => iguales(await patch(b), await patch(a)));
   const mudos = (p) => p.page.evaluate(() => JSON.stringify(window._synthApp.engine.outputMutes));
   assert.equal(await mudos(b), await mudos(a));
   return `${Object.keys(antes).length} valores en ${ms} ms`;
@@ -418,7 +416,7 @@ await paso('lo que cuesta mirar el Synthi treinta veces por segundo', async () =
   return `${(m.ms / m.n).toFixed(3)} ms cada vez (${m.n} veces)`;
 });
 await paso('sin tocar nada no hay eco: los dos quedan iguales y quietos', async () => {
-  const foto = async (p) => JSON.stringify([await patch(p), await p.page.evaluate(() => [window._synthApp.largeMatrixAudio.serialize(), window._synthApp.largeMatrixControl.serialize()])], (k, v) => (typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v)).replace(/"[^"]*pitchOffset":[^,}]*,?/g, '');
+  const foto = async (p) => JSON.stringify([await patch(p), await p.page.evaluate(() => [window._synthApp.largeMatrixAudio.serialize(), window._synthApp.largeMatrixControl.serialize()])], (k, v) => (typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v));
   const f = await foto(a);
   await a.page.waitForTimeout(4000);
   assert.equal(await foto(a), f);

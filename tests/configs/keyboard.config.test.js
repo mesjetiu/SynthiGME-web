@@ -140,10 +140,10 @@ describe('Keyboard Config — Audio params', () => {
 
 describe('Keyboard Config — Knobs', () => {
   
-  it('tiene 4 knobs definidos', () => {
+  it('tiene 3 knobs, los del panel', () => {
     const knobs = keyboardConfig.knobs;
     assert.ok(knobs);
-    assert.strictEqual(Object.keys(knobs).length, 4);
+    assert.strictEqual(Object.keys(knobs).length, 3);
   });
   
   describe('pitchSpread', () => {
@@ -162,18 +162,6 @@ describe('Keyboard Config — Knobs', () => {
         keyboardConfig.knobs.pitchSpread.initial,
         keyboardConfig.audio.spreadUnity
       );
-    });
-  });
-  
-  describe('pitchOffset', () => {
-    
-    it('rango -5 a 5', () => {
-      assert.strictEqual(keyboardConfig.knobs.pitchOffset.min, -5);
-      assert.strictEqual(keyboardConfig.knobs.pitchOffset.max, 5);
-    });
-    
-    it('valor inicial 0 (sin desplazamiento)', () => {
-      assert.strictEqual(keyboardConfig.knobs.pitchOffset.initial, 0);
     });
   });
   

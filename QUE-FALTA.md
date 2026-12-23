@@ -157,6 +157,15 @@ patch. **Un solo sistema para todos los enchufes**, no un menú para cada uno. P
 antes: qué enchufes hay de verdad en cada panel (manuales y fotos), qué une cada cable en
 el motor de audio y cómo se dibuja en el lienzo de la vista general.
 
+### 1.8 El Invertor/Buffer — falta
+
+En el panel 4, encima de Key 4: dos mandos dibujados, **Gain** (de −5 a +5) y **Offset**, que
+no hacen nada. En el de verdad es un módulo aparte, con su entrada y su salida en la matriz
+de control (plano D100-15 W1/2 del manual de 1982): da la vuelta a un voltaje, lo atenúa y le
+suma otro fijo. El Handbook lo presenta con los teclados (PDF 60) porque es lo que se usa para
+invertir la altura o correrla. El código del teclado llevaba un `pitchOffset` y un `invert`
+que eran suyos; se quitaron el 23-dic-2026. Es el eslabón R10 de `CADENA-2026-12.md`.
+
 ---
 
 ## 2. Los huecos de las matrices
@@ -234,6 +243,9 @@ esta máquina: son **preguntas para el manual de 1982**, no conclusiones.
   Handbook (23-dic-2026), `module_research/sequencer/comprobacion_2026-12.md`.
   Queda sin saber, porque no lo dicen los papeles, el tope exacto del reloj y si
   Master Reset borra lo grabado.
+- ~~**Los teclados**~~: comprobados contra el manual de 1982 y sus planos
+  (23-dic-2026), `module_research/keyboards/comprobacion_2026-12.md`. No consta
+  cuánto cae el disparo al redisparar, que es cosa de su programa.
 - **Q del banco de filtros de octava**: el folleto de 1971 los llama
   «resonating filters», y el extracto de 1982 habla de «característica de filtro
   de peine» y de un «ligero efecto de resonancia» en ajustes altos. Las dos

@@ -5,7 +5,7 @@
  *
  * Configuración de parámetros para los teclados duales del Synthi 100.
  * Cada teclado tiene 3 knobs (Pitch Spread, Velocity Level, Gate Level),
- * y el selector Retrigger. (`pitchOffset` no es suyo: ver modules/keyboard.js.)
+ * y el selector Retrigger.
  *
  * Los knobs están en el Panel 4 (Keyboard Output Range, columnas 2 y 3).
  *
@@ -81,13 +81,6 @@ export default {
       initial: 9,      // 1V/Oct
       curve: 'linear',
       label: 'Pitch'
-    },
-    pitchOffset: {
-      min: -5,
-      max: 5,
-      initial: 0,
-      curve: 'linear',
-      label: 'Pitch Offset'
     },
     velocityLevel: {
       min: -5,

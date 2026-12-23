@@ -73,6 +73,11 @@ que se publica. No "limpiarla" por parecer generada.
 Y los dos flujos compilan **directamente desde `src/`**: `docs/` nunca es un paso
 intermedio para Electron.
 
+## La aplicación de escritorio no se queda atrás
+
+Lo que se añada o cambie en la web (un menú, un ajuste, un atajo, una ventana) se lleva a Electron en el mismo trabajo: `electron/menuTemplate.cjs` y su puente,
+`ui/electronMenuBridge.js`. `tests/electron/menuFrenteALaWeb.test.js` los compara; si algo nuevo se le escapa, se amplía.
+
 ## Tests
 
 Hay batería y se mantiene verde. Cada avance que se dé por bueno queda cubierto

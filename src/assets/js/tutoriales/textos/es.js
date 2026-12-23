@@ -7,6 +7,8 @@
  * - Más de cien pines: «Handbook for Synthi 100», PDF 11.
  * - La velocidad de un vibrato: Grogono, p. 33. Que hizo los programas del estudio de EMS: Morgan, p. 17.
  * - EMS, el VCS3, el Synthi 100 y el de Cuenca: tesis de F. Morgan, pp. 16, 17, 25, 26, 27, 114 y 143.
+ * - Las dos matrices de 60 por 60, y los osciladores lentos: «Handbook for Synthi 100», pp. 8 y 53. Es la edición de
+ *   Datanomics, la que hizo el de Cuenca; sus números de pin no son los de Cuenca.
  * - Los chips de Curtis y los 24 dB por octava: manual D100, pp. 2, 5 y 6.
  *
  * Un paso de mirar lleva `texto` en vez de `donde`, `raton`, `dedo` y `hecho`. `antes` y `ahora` son los dos
@@ -119,6 +121,7 @@ export default {
   fuentes: {
     grogono: 'del «Educational Handbook» de Peter Grogono (EMS, abril de 1972)',
     morgan: 'de la tesis de Frances Morgan sobre EMS y el Synthi 100 (Royal College of Art, 2020)',
+    handbook: 'del «Handbook for Synthi 100», el manual de uso que daba Datanomics (sin fecha)',
     d100: 'del manual técnico del Synthi 100 (Datanomics, 1982)'
   },
   tutoriales: {
@@ -224,7 +227,7 @@ export default {
     'de-londres-a-cuenca': {
       titulo: 'De Londres a Cuenca',
       portada: 'El Synthi 100 que tienes delante es el último que se hizo, y lo hicieron para Cuenca. Esta es su historia, contada sobre él. Al final, suena.',
-      montado: 'Tres osciladores vienen ya puestos, para el último paso. Lo que tengas ahora se guarda y vuelve cuando salgas.',
+      montado: 'Tres osciladores vienen ya puestos, para el último paso. Lo que tengas puesto se guarda y vuelve al salir.',
       fin: {
         titulo: 'Y sigue sonando',
         texto: 'De tres osciladores a doce, y de Londres a Cuenca. Lo que oyes es el Synthi del Gabinete de Música Electroacústica, reproducido aquí.'
@@ -232,7 +235,7 @@ export default {
       pasos: {
         vcs3: {
           titulo: '1969: tres osciladores',
-          texto: 'Peter Zinovieff tenía en su casa de Londres un estudio de música electrónica carísimo. Para pagarlo nació EMS, que vendía sintetizadores. El primero fue el VCS3, portátil.',
+          texto: 'Peter Zinovieff tenía en su casa de Londres un estudio electrónico carísimo. Para pagarlo, EMS vendía sintetizadores. El primero fue el VCS3, portátil.',
           pie: 'El VCS3 tenía tres osciladores, como los tres que brillan.'
         },
         'synthi-100': {
@@ -242,7 +245,7 @@ export default {
         },
         pines: {
           titulo: 'Los pines',
-          texto: 'La matriz de pines viene del VCS3. En el Synthi 100 se convirtió en dos, de unas sesenta filas por sesenta columnas cada una: una para el sonido y otra para las órdenes.'
+          texto: 'El VCS3 ya se conectaba con pines, en una matriz. En el Synthi 100 había tanto que conectar que hicieron dos, de 60 por 60: a la izquierda, el sonido; a la derecha, las órdenes.'
         },
         secuenciador: {
           titulo: 'Una memoria',
@@ -250,12 +253,12 @@ export default {
         },
         cierre: {
           titulo: '1979: EMS cierra',
-          texto: 'En diciembre de 1979 EMS quebró. La empresa que compró la fabricación está en la placa de arriba, en letra pequeña: Datanomics, de Wareham (Inglaterra).',
+          texto: 'En diciembre de 1979 EMS quebró. Compró la fabricación Datanomics: está en la placa de arriba, en letra pequeña.',
           pie: 'Diez años justos.'
         },
         cuenca: {
           titulo: '1982: el de Cuenca',
-          texto: 'Datanomics hizo un último Synthi 100, para el Gabinete de Música Electroacústica de Cuenca. El diseño era el de David Cockerell, pero Les Hayward lo cambió mucho por dentro.',
+          texto: 'Datanomics hizo un último Synthi 100, para el Gabinete de Cuenca. Partía del diseño de David Cockerell, pero Les Hayward lo cambió mucho.',
           pie: 'Sus planos son de 1982.',
           dato: 'Una de las novedades: los osciladores y las envolventes llevan chips de Curtis.'
         },
@@ -272,7 +275,7 @@ export default {
     'cuatro-ondas': {
       titulo: 'Las cuatro ondas',
       portada: 'Cada oscilador da cuatro ondas: seno, triángulo, sierra y pulso. Tocan la misma nota y no se parecen en nada. Vas a oírlas y a verlas, una detrás de otra.',
-      montado: 'El oscilador 1 viene ya sonando y conectado al osciloscopio. Lo que tengas puesto ahora se guarda y vuelve cuando salgas.',
+      montado: 'El oscilador 1 viene ya sonando y conectado al osciloscopio. Lo que tengas puesto se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Cuatro timbres, una nota',
@@ -331,7 +334,7 @@ export default {
     'quitar-agudos': {
       titulo: 'Quitar agudos',
       portada: 'Un filtro no añade nada: quita. Y quitando se hacen la mitad de los sonidos de un sintetizador. Vas a pasar una sierra por un filtro y a oscurecerla.',
-      montado: 'El oscilador 1 viene ya con su sierra subida, y el canal 1, encendido. Lo que tengas puesto ahora se guarda y vuelve cuando salgas.',
+      montado: 'El oscilador 1 viene ya con su sierra subida, y el canal 1, encendido. Lo que tengas puesto se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Has esculpido un sonido',
@@ -384,7 +387,7 @@ export default {
     'vibrato-y-sirena': {
       titulo: 'Vibrato y sirena',
       portada: 'Un oscilador puede mover el mando de otro. Despacio y mucho, es una sirena; más deprisa y muy poco, un vibrato. Es el mismo montaje, y lo vas a hacer tú.',
-      montado: 'El oscilador 1 viene ya sonando por el canal 1. Lo que tengas puesto ahora se guarda y vuelve cuando salgas.',
+      montado: 'El oscilador 1 viene ya sonando por el canal 1. Lo que tengas puesto se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Un oscilador manda en otro',
@@ -394,7 +397,8 @@ export default {
       pasos: {
         lento: {
           titulo: 'Un oscilador muy lento',
-          texto: 'Lo que suena es el oscilador 1. El que brilla es el 10, y no lo vas a oír: lo he puesto en LO, el margen lento, y da unas seis vueltas por segundo. En vez de sonar, va a mandar.'
+          texto: 'Lo que suena es el oscilador 1. El que brilla es el 10, y no lo vas a oír: lo he puesto en LO, el margen lento, y da unas seis vueltas por segundo. En vez de sonar, va a mandar.',
+          dato: 'El manual de uso del Synthi 100 propone para esto tres osciladores lentos: el 10, el 11 y el 12.'
         },
         'pin-control': {
           titulo: 'Dale el mando',
@@ -430,7 +434,7 @@ export default {
           donde: 'Vuelve al seno del oscilador 10, el que dice cuánto manda.',
           raton: 'Sube otra vez el seno del oscilador 10, ahora hasta 2.',
           dedo: 'Sube otra vez el seno del oscilador 10, ahora hasta 2.',
-          hecho: 'Una sirena. La nota recorre más de una octava, arriba y abajo. Sigue subiendo el mando y verás hasta dónde llega.',
+          hecho: 'La nota recorre más de una octava, arriba y abajo. Sube más el mando y verás hasta dónde llega.',
           pie: 'La altura de la nota: más despacio y mucho más lejos.',
           antes: 'Oír el vibrato',
           ahora: 'Volver a la sirena'

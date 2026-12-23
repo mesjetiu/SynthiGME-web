@@ -86,6 +86,7 @@ export const TUTORIALES = Object.freeze([
     antes: 'primer-sonido',
     fuentes: [
       { libro: 'morgan', paginas: [16, 17, 25, 26, 27, 114, 143] },
+      { libro: 'handbook', paginas: [8], datos: true },
       { libro: 'd100', paginas: [2, 6], datos: true }
     ],
     // Un do, su sol y el do de arriba
@@ -185,7 +186,10 @@ export const TUTORIALES = Object.freeze([
     version: 1,
     minutos: 5,
     antes: 'primer-sonido',
-    fuentes: [{ libro: 'grogono', experimento: 9, paginas: [29, 33], adaptado: true }],
+    fuentes: [
+      { libro: 'grogono', experimento: 9, paginas: [29, 33], adaptado: true },
+      { libro: 'handbook', paginas: [53], datos: true }
+    ],
     monta: [
       { mando: 'osc/1/sineLevel', poner: 0.6 },
       { pin: ['audio', 'osc/1/sineSaw', 'salida/1'] },

@@ -115,10 +115,10 @@ describe('Tutoriales: el catálogo', () => {
     }
   });
 
-  it('la fuente se cita entera: el libro, con su año, y las páginas', () => {
+  it('la fuente se cita entera: el libro, con su año o diciendo que no lo lleva, y las páginas', () => {
     assert.deepEqual(Object.keys(es.cursos), CURSOS);
     for (const t of TUTORIALES) for (const { libro, paginas } of t.fuentes ?? []) {
-      assert.match(es.fuentes[libro] ?? '', /\b(19|20)\d\d\b/, `${t.id}: ${libro}`);
+      assert.match(es.fuentes[libro] ?? '', /\b(19|20)\d\d\b|sin fecha/, `${t.id}: ${libro}`);
       assert.ok(paginas.length && paginas.every(Number.isInteger), `${t.id}: páginas`);
     }
   });

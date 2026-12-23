@@ -350,8 +350,10 @@ frase suelta, y un test exige que esté completo.
 - **Los números de pin del Handbook no son los de Cuenca** (el joystick izquierdo es allí la fila 114, y aquí la 117), y
   Grogono escribe para el Synthi AKS, que tiene otros aparatos. Se traducen **por el nombre**, nunca por el número, y la
   tarjeta dice «adaptado» cuando lo está.
-- **La página que se cite se afina antes a vista** en el repo de investigación. Hoy, del Handbook, solo lo están la 11 y la 78.
-- El Handbook que tenemos es de una máquina anterior: donde contradiga al manual de 1982, manda el de 1982.
+- **La página que se cite se afina antes a vista** en el repo de investigación. Hoy, del Handbook, lo están la portada y las PDF 10, 11, 57 y 78.
+- **El *Handbook for Synthi 100* es el manual de uso del de Cuenca** (lo recordó Carlos, 23-dic-2026): escrito a máquina, con la
+  portada de Datanomics y lleno de ejemplos para aprender. **Es la primera fuente a mirar para cada tutorial**; Grogono, después.
+  Su texto viene de EMS: en números de pin y en electrónica, manda el manual técnico de 1982.
 - Tienen derechos de autor: se toma la idea del ejercicio y se cita; **el texto se escribe de nuevo**.
 
 ## Lo que le falta al motor

@@ -178,14 +178,14 @@ export const PIN_RESISTANCES = {
   },
 
   /**
-   * Pin verde (alta impedancia): 68kΩ.
-   * Uso: Mezclas donde se requiere señal atenuada.
+   * Pin verde: 68kΩ.
+   * Uso: dar algo más de peso a una fuente en la mezcla.
    * Ganancia: ~1.47× (100k/68k)
    */
   GREEN: {
     value: 68000,       // 68k Ω
     tolerance: 0.10,    // ±10%
-    description: 'Attenuated mixing',
+    description: 'Slight boost in the mix',
     category: 'standard'
   },
 
@@ -206,8 +206,9 @@ export const PIN_RESISTANCES = {
   // ─────────────────────────────────────────────────────────────────────────
 
   /**
-   * Pin azul (legacy Belgrado): 10kΩ.
-   * Uso: Alta ganancia, referencia histórica del manual de Paul Pignon.
+   * Pin azul (Belgrado): 10kΩ.
+   * Uso: alta ganancia, según Paul Pignon. El manual de 1982 no pasa de 22kΩ
+   * hacia abajo en los pines de mezcla especiales.
    * Ganancia: 10× (100k/10k)
    */
   BLUE: {
@@ -271,13 +272,6 @@ export const PIN_RESISTANCES = {
     dangerous: true
   }
 };
-
-/**
- * Pin por defecto para nuevas conexiones.
- * En la versión actual usamos gris (precisión) para mejor reproducibilidad.
- * @constant {string}
- */
-export const DEFAULT_PIN_TYPE = 'GREY';
 
 // =============================================================================
 // RESISTENCIAS DE REALIMENTACIÓN (Rf) POR MÓDULO
@@ -391,29 +385,47 @@ export function calculatePinGain(rfOhms, rPinOhms) {
   return rfOhms / rPinOhms;
 }
 
+/** Entero de 32 bits bien revuelto (final de MurmurHash3): cruces vecinos, azares sin parecido. */
+function revolver(n) {
+  let h = n | 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
 /**
- * Aplica tolerancia de error a una resistencia.
- * Genera un valor fijo basado en un seed para reproducibilidad.
+ * Valor real de una resistencia de una tolerancia dada: siempre el mismo para la
+ * misma semilla. Las de una partida se agrupan alrededor del nominal, así que el
+ * reparto es normal, con la tolerancia a tres desviaciones y nada fuera de ella.
  *
  * @param {number} nominalValue - Valor nominal de la resistencia en Ω
  * @param {number} tolerance - Tolerancia como decimal (ej: 0.10 para ±10%)
- * @param {number} seed - Seed para reproducibilidad (ej: connectionId)
+ * @param {number} seed - Semilla (ej: el cruce de la matriz)
  * @returns {number} Valor de resistencia con error aplicado
- *
- * @example
- * // Resistencia de 100k con ±10% tolerancia
- * applyResistanceTolerance(100000, 0.10, 12345)  // → ~95000-105000
  */
 export function applyResistanceTolerance(nominalValue, tolerance, seed) {
-  // Generador pseudoaleatorio simple basado en seed (LCG)
-  const a = 1664525;
-  const c = 1013904223;
-  const m = Math.pow(2, 32);
-  const random = ((a * seed + c) % m) / m; // 0 a 1
+  const a = revolver(seed + 0x9e3779b9);
+  const u = (a + 1) / 4294967297;             // (0, 1)
+  const v = revolver(a) / 4294967296;         // [0, 1)
+  const normal = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  const error = Math.max(-1, Math.min(1, normal / 3)) * tolerance;
+  return nominalValue * (1 + error);
+}
 
-  // Convertir a rango -1 a +1 y aplicar tolerancia
-  const errorFactor = (random * 2 - 1) * tolerance;
-  return nominalValue * (1 + errorFactor);
+/**
+ * Semilla del pin puesto en un cruce. Cada cruce de cada matriz tiene su pin, y
+ * uno de otro color es otra resistencia: sin esto, un teclado llevado a tres
+ * osciladores con tres pines se desafinaría igual en los tres.
+ *
+ * @param {'audio'|'control'} matriz
+ * @param {number} rowSynth - Fila, con la numeración del panel
+ * @param {number} colSynth - Columna, con la numeración del panel
+ * @param {string} pinType - Color del pin
+ * @returns {number}
+ */
+export function semillaDePin(matriz, rowSynth, colSynth, pinType) {
+  const color = Object.keys(PIN_RESISTANCES).indexOf(pinType) + 1;
+  return (((matriz === 'control' ? 1 : 0) * 16 + color) * 256 + rowSynth) * 256 + colSynth;
 }
 
 /**
@@ -504,9 +516,6 @@ function _readVoltageSetting(key, defaultValue) {
  * @constant {Object}
  */
 export const VOLTAGE_DEFAULTS = {
-  /** Tipo de pin por defecto para nuevas conexiones */
-  defaultPinType: DEFAULT_PIN_TYPE,
-
   /** Aplicar error de tolerancia en pines (lee de Settings) */
   get applyPinTolerance() {
     return _readVoltageSetting('voltage-pin-tolerance-enabled', true);

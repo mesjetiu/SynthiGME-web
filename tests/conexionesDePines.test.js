@@ -10,8 +10,9 @@ if (typeof globalThis.window === 'undefined') globalThis.window = { ontouchstart
 if (typeof globalThis.navigator === 'undefined') globalThis.navigator = { userAgent: '', maxTouchPoints: 0 };
 
 const { createMockAudioContext, createMockGainNode } = await import('./mocks/audioContext.mock.js');
-const { handlePanel5AudioToggle, handlePanel6ControlToggle, cambiarColorPin, getPanel5PinGain, getPanel6PinGain } =
+const { handlePanel5AudioToggle, handlePanel6ControlToggle, cambiarColorPin, refrescarGananciaDePines, getPanel5PinGain, getPanel6PinGain } =
   await import('../src/assets/js/panelRouting.js');
+const { STORAGE_KEYS } = await import('../src/assets/js/utils/constants.js');
 const { matrixOSCSync } = await import('../src/assets/js/osc/oscMatrixSync.js');
 
 /** Nodo que lleva la cuenta de a quién alimenta, para ver qué queda colgando. */
@@ -101,6 +102,20 @@ for (const [matriz, routing, salida, poner] of CASOS) {
       cambiarColorPin(matriz, 0, 0, 'RED', app);
       assert.equal(routing().connections['0:0'].gain.gain.value, directo);
       assert.equal(routing().connections['0:0'].pinColor, 'RED');
+    });
+
+    it('la casilla de la tolerancia cambia los pines ya puestos, y la vuelve a dejar igual', async () => {
+      await poner(0, 0, true, 'WHITE');
+      const { gain } = routing().connections['0:0'].gain;
+      gain.setTargetAtTime = (v) => { gain.value = v; };
+      const conTolerancia = gain.value;
+      assert.notEqual(conTolerancia, 1);
+      localStorage.setItem(STORAGE_KEYS.VOLTAGE_PIN_TOLERANCE_ENABLED, 'false');
+      refrescarGananciaDePines(app);
+      assert.equal(gain.value, 1);
+      localStorage.removeItem(STORAGE_KEYS.VOLTAGE_PIN_TOLERANCE_ENABLED);
+      refrescarGananciaDePines(app);
+      assert.equal(gain.value, conTolerancia);
     });
 
     it('antes de que los worklets estén, espera por ellos en vez de quedarse mudo', async () => {

@@ -1614,15 +1614,11 @@ La configuración de tipos de pin por coordenada se puede definir en los archivo
 
 ### 3.8.10 Tolerancia de Resistencias
 
-La función `applyResistanceTolerance()` genera un error reproducible basado en un seed (ID de conexión), permitiendo que los patches suenen igual al recargarlos:
+Cada cruce de cada matriz tiene su pin, con su error, que es siempre el mismo: los patches suenan igual al recargarlos. `semillaDePin(matriz, fila, columna, color)` identifica el pin y `applyResistanceTolerance()` le da su valor, repartido como en una partida de resistencias (normal, con la tolerancia a tres desviaciones). Un pin de otro color en el mismo cruce es otra resistencia.
 
-```javascript
-import { applyResistanceTolerance, PIN_RESISTANCES } from './utils/voltageConstants.js';
+Con los pines grises, un teclado llevado a doce osciladores abre entre 3 y 7 cents por octava; con los blancos, más de un semitono: por eso los grises son los de control (`design/matrices/tolerancia.mjs`).
 
-const { value, tolerance } = PIN_RESISTANCES.GREY;
-const actualResistance = applyResistanceTolerance(value, tolerance, connectionId);
-// → 100000 * (1 ± 0.005) basado en seed
-```
+La casilla de Ajustes actúa sobre los pines ya puestos (`refrescarGananciaDePines()`).
 
 ### 3.8.10 Configuración en Settings
 

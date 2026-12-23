@@ -25,7 +25,6 @@ import {
   
   // Resistencias de pin
   PIN_RESISTANCES,
-  DEFAULT_PIN_TYPE,
   
   // Resistencia de realimentación
   STANDARD_FEEDBACK_RESISTANCE,
@@ -40,6 +39,7 @@ import {
   calculatePinGain,
   calculateMatrixPinGain,
   applyResistanceTolerance,
+  semillaDePin,
   applySoftClip,
   calculateVirtualEarthSum,
   createSoftClipCurve,
@@ -114,10 +114,6 @@ describe('voltageConstants - Resistencias de Pin', () => {
   it('tiene pin naranja marcado como peligroso', () => {
     assert.equal(PIN_RESISTANCES.ORANGE.value, 0);
     assert.equal(PIN_RESISTANCES.ORANGE.dangerous, true);
-  });
-  
-  it('usa pin gris como defecto', () => {
-    assert.equal(DEFAULT_PIN_TYPE, 'GREY');
   });
 });
 
@@ -306,6 +302,33 @@ describe('voltageConstants - applyResistanceTolerance()', () => {
     }
   });
   
+  it('se reparte alrededor del nominal: la mayoría, cerca; casi ninguna, en el borde', () => {
+    const errores = Array.from({ length: 5000 }, (_, seed) => applyResistanceTolerance(1, 0.1, seed) - 1);
+    const media = errores.reduce((a, b) => a + b) / errores.length;
+    const cerca = errores.filter((e) => Math.abs(e) < 0.1 / 3).length / errores.length;
+    assert.ok(Math.abs(media) < 0.002, `media ${media}`);
+    assert.ok(Math.abs(cerca - 0.683) < 0.03, `a una desviación, ${cerca}`);
+  });
+
+  it('dos cruces vecinos no se parecen: ni en la fila ni en la columna', () => {
+    const errores = (paso) => Array.from({ length: 60 }, (_, n) =>
+      applyResistanceTolerance(1, 1, semillaDePin('audio', 91 + n * paso, 36 + n * (1 - paso), 'WHITE')) - 1);
+    for (const paso of [0, 1]) {
+      const e = errores(paso);
+      const saltos = e.slice(1).map((x, i) => Math.abs(x - e[i]));
+      const salto = saltos.reduce((a, b) => a + b) / saltos.length;
+      assert.ok(salto > 0.25 && salto < 0.55, `salto medio entre vecinos: ${salto} (normal: 0,376)`);
+    }
+  });
+
+  it('un pin es otra resistencia en la otra matriz, y si cambia de color', () => {
+    const semillas = new Set([
+      semillaDePin('audio', 91, 36, 'WHITE'), semillaDePin('control', 91, 36, 'WHITE'),
+      semillaDePin('audio', 91, 36, 'GREY'), semillaDePin('audio', 36, 91, 'WHITE')
+    ]);
+    assert.equal(semillas.size, 4);
+  });
+
   it('con tolerancia 0, devuelve valor nominal exacto', () => {
     const result = applyResistanceTolerance(100000, 0, 12345);
     assert.equal(result, 100000);
@@ -419,10 +442,6 @@ describe('voltageConstants - calculateVirtualEarthSum()', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('VOLTAGE_DEFAULTS - Configuración por defecto', () => {
-  
-  it('usa pin gris por defecto', () => {
-    assert.equal(VOLTAGE_DEFAULTS.defaultPinType, 'GREY');
-  });
   
   it('tiene tolerancia de pin activada por defecto', () => {
     assert.equal(VOLTAGE_DEFAULTS.applyPinTolerance, true);

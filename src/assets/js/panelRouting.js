@@ -12,7 +12,7 @@ import { applyOscStateImmediate, getOrCreateOscState, nivelDeMando } from './cor
 import { safeDisconnect } from './utils/audio.js';
 import { createLogger } from './utils/logger.js';
 import { t } from './i18n/index.js';
-import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, STANDARD_FEEDBACK_RESISTANCE, DIGITAL_TO_VOLTAGE } from './utils/voltageConstants.js';
+import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, semillaDePin, STANDARD_FEEDBACK_RESISTANCE, DIGITAL_TO_VOLTAGE } from './utils/voltageConstants.js';
 import { dialToFrequency } from './state/conversions.js';
 import {
   limitesDeFrecuencia, cicloDelPulso, VPP_SENO, VPP_SIERRA, VPP_TRIANGULO, VPP_PULSO
@@ -456,7 +456,7 @@ export function getPanel5PinGain(rowIndex, colIndex, app, destInfo = null, userP
   // Prioridad 2: Calcular según modelo de virtual-earth summing
   // Usar tipo de pin del usuario si se proporciona, sino fallback a config o default
   const pinTypes = audioMatrixConfig?.pinTypes || {};
-  const pinType = userPinType || pinTypes[pinKey] || VOLTAGE_DEFAULTS.defaultPinType || 'WHITE';
+  const pinType = userPinType || pinTypes[pinKey] || 'WHITE'; // Audio: blanco, como dice el manual
 
   // Obtener Rf del destino (por defecto 100k estándar)
   let rf = STANDARD_FEEDBACK_RESISTANCE;
@@ -467,8 +467,7 @@ export function getPanel5PinGain(rowIndex, colIndex, app, destInfo = null, userP
   // Determinar si aplicar tolerancia basado en settings
   const applyTolerance = VOLTAGE_DEFAULTS.applyPinTolerance ?? false;
 
-  // Calcular seed único para reproducibilidad de tolerancia
-  const seed = rowSynth * 1000 + colSynth;
+  const seed = semillaDePin('audio', rowSynth, colSynth, pinType);
 
   // Calcular ganancia base según fórmula de virtual-earth
   const pinGain = calculateMatrixPinGain(pinType, rf, { applyTolerance, seed });
@@ -532,8 +531,7 @@ export function getPanel6PinGain(rowIndex, colIndex, app, destInfo = null, userP
   // Para CV, la tolerancia se aplica según settings pero con mayor cuidado
   const applyTolerance = VOLTAGE_DEFAULTS.applyPinTolerance ?? false;
 
-  // Seed único para reproducibilidad
-  const seed = rowSynth * 1000 + colSynth;
+  const seed = semillaDePin('control', rowSynth, colSynth, pinType);
 
   // Calcular ganancia base según fórmula de virtual-earth
   const pinGain = calculateMatrixPinGain(pinType, rf, { applyTolerance, seed });
@@ -626,6 +624,27 @@ export function cambiarColorPin(matriz, row, col, color, app) {
     if (esAudio) matrixOSCSync.sendAudioPinChange(row, col, true, color);
     else matrixOSCSync.sendControlPinChange(row, col, true, color);
   }
+}
+
+/**
+ * Vuelve a calcular la ganancia de los pines ya puestos: al marcar o desmarcar
+ * la tolerancia en Ajustes, sin tener que quitarlos y ponerlos.
+ */
+export function refrescarGananciaDePines(app) {
+  const ahora = app.engine.audioCtx?.currentTime;
+  if (ahora === undefined) return;
+  for (const [routing, pinGain] of [
+    [app._panel3Routing, getPanel5PinGain],
+    [app._panel6Routing, getPanel6PinGain]
+  ]) {
+    for (const [key, conn] of Object.entries(routing?.connections || {})) {
+      if (!conn.gain) continue;
+      const [row, col] = key.split(':').map(Number);
+      const dest = routing.destMap?.get(col);
+      conn.gain.gain.setTargetAtTime(pinGain(row, col, app, dest, conn.pinColor), ahora, 0.01);
+    }
+  }
+  syncScopeLoad(app);
 }
 
 /**
@@ -869,7 +888,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       app._panel3Routing.connections[key] = {
         source: outNode,
         gain: gain,
-        pinColor: pinColor || 'GREY'
+        pinColor: pinColor || 'WHITE'
       };
 
       app.dormancyManager?.onConnectionChange();
@@ -978,7 +997,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
     app._panel3Routing.connections[key] = {
       source: outNode,
       gain: gain,
-      pinColor: pinColor || 'GREY'
+      pinColor: pinColor || 'WHITE'
     };
     if (dest.kind === 'oscilloscope') syncScopeLoad(app);
 

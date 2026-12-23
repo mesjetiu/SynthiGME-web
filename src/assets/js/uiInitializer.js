@@ -20,6 +20,7 @@ import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { estaParado, latenciaElegida } from './utils/audio.js';
 import { atenderCambioDeDispositivos } from './audioSetup.js';
+import { refrescarGananciaDePines } from './panelRouting.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { STORAGE_KEYS } from './utils/constants.js';
 import { showToast } from './ui/toast.js';
@@ -735,6 +736,8 @@ export function setupDormancyManager(app) {
 
 
 export function setupFilterBypass(app) {
+    document.addEventListener('synth:voltagePinToleranceChange', () => refrescarGananciaDePines(app));
+
     // Escuchar cambios desde Settings
     document.addEventListener('synth:filterBypassEnabledChange', (e) => {
       const enabled = e.detail.enabled;

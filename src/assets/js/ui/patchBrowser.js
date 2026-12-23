@@ -81,6 +81,8 @@ export class PatchBrowser {
     this.onLoad = options.onLoad;
     this.onSave = options.onSave;
     this.onSaved = options.onSaved;
+    /** Pregunta antes de cargar, con el nombre del patch: si dice que no, no se carga (tutoriales/). */
+    this.antesDeCargar = null;
     
     /** @type {Array<{id: number, name: string, savedAt: string}>} */
     this.patches = [];
@@ -700,8 +702,15 @@ export class PatchBrowser {
    */
   async _handleSaveNew() {
     const name = this.nameInput.value.trim();
-    if (!name) return;
-    
+    if (name) await this.guardarComo(name);
+  }
+  
+  /**
+   * Guarda lo que suena ahora con ese nombre, también con la ventana cerrada
+   * (la tarjeta de un tutorial). Dice cómo ha ido.
+   * @param {string} name
+   */
+  async guardarComo(name) {
     try {
       let patch;
       if (this.onSave) {
@@ -714,8 +723,10 @@ export class PatchBrowser {
       this._maybeAddVisualState(patch);
       await savePatch(patch);
       this.onSaved?.();
-      await this._loadPatches();
-      this._render();
+      if (this.isOpen) {
+        await this._loadPatches();
+        this._render();
+      }
       showToast(t('patches.saved'), { level: 'success' });
     } catch (err) {
       log.error(' Error saving:', err);
@@ -833,6 +844,7 @@ export class PatchBrowser {
       const fullPatch = await loadPatch(id);
       
       if (!fullPatch) throw new Error(`Patch ${id} not found`);
+      if (this.antesDeCargar && !(await this.antesDeCargar(name))) return;
       
       if (this.onLoad) {
         await this.onLoad(fullPatch);

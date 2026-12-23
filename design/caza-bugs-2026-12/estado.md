@@ -104,7 +104,8 @@ Test: `tests/ui/largeMatrixLigera.test.js`.
   MIDI. Nunca se pudo; sería una función nueva.
 - **Cada mensaje OSC o MIDI que mueve un mando entra en el historial de deshacer**:
   una rampa larga lo llena. Falta decidir si lo que llega de fuera se deshace.
-- **Reiniciar el secuenciador pone el visor a 0000** sin tocar el contador.
+- ~~Reiniciar el secuenciador pone el visor a 0000 sin tocar el contador~~: corregido al
+  comprobarlo entero (`module_research/sequencer/comprobacion_2026-12.md`).
 - `parsePinValue` toma un color vacío o desconocido como quitar el pin (hay tests que
   lo fijan así).
 - Filtros y banco de octavas no tienen OSC: sería una función nueva.

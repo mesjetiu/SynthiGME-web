@@ -252,7 +252,7 @@ Procesadores de audio que corren en el hilo de audio para síntesis de alta prec
 | `springReverb.worklet.js` | Reverberación de muelle del Synthi 100 (placa PC-16, D100-16 C1). DSP: `input → softClip(drive=1.5) → allpass1(35ms) → allpass2(40ms) → dampingLPF(4500Hz, 1-polo) → feedback(gain≈0.805, RT60=2.4s)`. Crossfader mix lineal: `out = (1−mix)·dry + mix·wet`. AudioParam `mixControl` (a-rate, −10..+10, MIX_CV_SCALE=5). Coeficiente allpass 0.65. Mensajes: `setMix`, `setDormant`, `stop`. **Dormancy**: soporta `setDormant` para early exit en `process()` |
 | `envelopeShaper.worklet.js` | Generador de envolvente ADSR+Delay del Synthi 100 (CEM 3310). FSM de 6 estados (IDLE, DELAY, ATTACK, DECAY, SUSTAIN, RELEASE) con 5 modos (GATED_FR, FREE_RUN, GATED, TRIGGERED, HOLD). 2 entradas (audio + trigger/gate) y 2 salidas (envelope CV ±5V, audio VCA <3V p-p). Tiempos exponenciales 1ms–20s (ratio 20000:1, `Math.pow(TIME_RATIO, normalized)`). Trigger >1V (0.25 normalizado). Sustain lineal 0–100%. Signal Level LOG base 100 (pot 10K). Envelope Level bipolar ±1.25 digital (±5V). LED: activo durante fases ATTACK+ (reportado cada 8 bloques). Auto-retrigger en FREE_RUN y GATED_FR. Sin dormancy — siempre activo vía keepalive GainNode. Mensajes: `setMode`, `setDelay`, `setAttack`, `setDecay`, `setSustain`, `setRelease`, `setEnvelopeLevel`, `setSignalLevel`, `gate`, `stop` |
 | `pitchToVoltageConverter.worklet.js` | Convertidor Pitch-a-Voltaje del Synthi 100 (placa PC-25). Detección de frecuencia por cruce por cero de medio ciclo con conversión logarítmica 1V/Oct (ref A4=440Hz). Track & Hold: mantiene último voltaje válido cuando la señal cae bajo el umbral de amplitud. Sin AudioParams: el dial Range llega por mensaje `setRange` (dial 0-10 → spread −2..+2, codos en 3,5 y 7). Sin interpolación de cruces: la lectura se cuantiza a muestras enteras de semiperiodo (±32 cents a 440 Hz, ±74 a 1 kHz). Rango 250-8000 Hz. 1 entrada mono (audio), 1 salida mono (voltage CV). Mensajes: `setRange`, `setDormant`, `stop`. **Dormancy**: soporta `setDormant` para early exit en `process()` |
-| `sequencer.worklet.js` | Digital Sequencer 1000 del Synthi 100 (basado en Z80). FSM de 4 estados (STOPPED, RUNNING_FORWARD, RUNNING_REVERSE, TEST_MODE) con counter 0-1023 (hex 4 dígitos). 13 canales de salida (DAC1, DAC2, voltageA-F, key1-4, clock) y 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key). Memoria de eventos de 8KB (1024 posiciones × 8 bytes: 6 voltajes + 1 byte keys + 1 padding). DAC 8-bit (0-255 ↔ 0-7V lineal). Reloj interno exponencial 0.1-500 Hz con pulso de 5ms/5V (TTL). Clock externo vía entrada con Schmitt trigger (umbral 1V, histéresis, blanking 0.5ms). Grabación: A/D muestrea inputs analógicos, el counter avanza **antes** de grabar (orden Z80: advance → record → D/A read). 7 switches selectivos de grabación (abKey1, b, cdKey2, d, efKey3, f, key4). 8 botones de transporte. Overdubbing selectivo (grabar pistas individuales sin afectar las demás). Las 4 entradas de transporte externo (reset, forward, reverse, stop) usan Schmitt trigger con blanking. **Dormancy**: soporta `setDormant` para early exit en `process()`, el clock sigue activo |
+| `sequencer.worklet.js` | Digital Sequencer 1000 del Synthi 100 (basado en Z80). FSM de 4 estados (STOPPED, RUNNING_FORWARD, RUNNING_REVERSE, TEST_MODE) con counter 0-1023 (hex 4 dígitos). 13 canales de salida (clockRate, uno libre, voltageA-F, key1-4, clock) y 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key). Memoria de eventos de 8KB (1024 posiciones × 8 bytes: 6 voltajes + 1 byte keys + 1 padding). DAC 8-bit (0-255 ↔ 0-7V lineal). Reloj interno exponencial 0.1-50 Hz, cuadrada de 0 a 5 V. Clock externo vía entrada con Schmitt trigger (umbral 1V, histéresis, blanking 0.5ms). Grabación: A/D muestrea inputs analógicos, el counter avanza **antes** de grabar (orden Z80: advance → record → D/A read). 7 switches selectivos de grabación (abKey1, b, cdKey2, d, efKey3, f, key4). 8 botones de transporte. Overdubbing selectivo (grabar pistas individuales sin afectar las demás). Las 4 entradas de transporte externo (reset, forward, reverse, stop) usan Schmitt trigger con blanking. **Dormancy**: soporta `setDormant` para early exit en `process()`, el clock sigue activo |
 
 ### 3.3 Modules (`src/assets/js/modules/`)
 
@@ -275,7 +275,7 @@ Cada módulo representa un componente de audio del Synthi 100:
 | `springReverb.js` | `SpringReverbModule` | Reverberación de muelle del Synthi 100 (placa PC-16). 1 instancia en Panel 1, fila 5. Cadena: `inputGain(=1) → AudioWorkletNode(spring-reverb) → outputGain(=level)`. Knobs: Mix (0-10, dry/wet, CV-controllable via AudioParam `mixControl`), Level (0-10, curva LOG base 100). Entrada/salida audio en Panel 5 (col 1 / fila 124), entrada CV de mix en Panel 6 (col 1). Lazy start al primer pin o cambio de level. Dormancy: rampea outputGain y envía `setDormant` al worklet |
 | `envelopeShaper.js` | `EnvelopeShaperModule` | Generador de envolvente del Synthi 100 (CEM 3310). 3 instancias en Panel 1 (filas 2–4). Cadena: `audioInputGain + triggerInputGain → ChannelMerger(2) → AudioWorkletNode(envelope-shaper, 2in/2out) → ChannelSplitter(2) → envGain + audioGain`. Keepalive GainNode (gain=0) al destination para que `process()` siempre se ejecute. Sin dormancy. 8 knobs: mode (selector 0–4), delay/attack/decay/sustain/release (0–10, tiempos exponenciales), envelopeLevel (−5..+5, bipolar), signalLevel (0–10, LOG). Botón GATE momentáneo + LED indicador de ciclo. Entradas audio Panel 5 (cols 9–14: signal + trigger), salidas audio filas 118–120. Salidas CV Panel 6 filas 97–99, destinos CV cols 4–21 (KEY, DELAY, ATTACK, DECAY, SUSTAIN, RELEASE × 3 ES) |
 | `pitchToVoltageConverter.js` | `PitchToVoltageConverterModule` | Convertidor Pitch-a-Voltaje del Synthi 100 (placa PC-25). 1 instancia en Panel 4. Cadena: `inputGain(=1) → AudioWorkletNode(pitch-to-voltage-converter, 1in/1out) → outputGain(=1)`. Keepalive GainNode (gain=0→destination). 1 knob: range (vernier, 0-10, piecewise 3 segmentos). Entrada audio Panel 5 col 50, salida CV Panel 6 fila 121. Lazy start al primer pin. Dormancy: envía `setDormant` al worklet |
-| `sequencer.js` | `SequencerModule` | Digital Sequencer 1000 del Synthi 100. Cadena: `8× GainNode → AudioWorkletNode(sequencer, 8in/13out) → ChannelSplitter(13) → 13× GainNode`. 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key) y 13 salidas (dac1, dac2, voltageA-F, key1-4, clock). 11 knobs: clockRate (0-10, vernier, exponencial 0.1-500 Hz), voltageA-F (0-10, lineal, escala de salida), key1-4 (-5..+5, bipolar). 8 switches de grabación: abKey1, b, cdKey2, d, efKey3, f, key4, runClock. 8 botones de transporte: masterReset, runForward, runReverse, stop, resetSequence, stepForward, stepReverse, testOP. Callbacks worklet→UI: counter (hex), overflow ("ofof"), reset, testMode ("CAll"). Display hex retro de 4 dígitos rojos en Panel 4. Keepalive GainNode (gain=0→destination). Panel 5: salidas audio filas 87-88 (DAC1, clock), entradas cols 51-55 (clock, reset, forward, reverse, stop). Panel 6: salidas CV filas 100-110 (voltageA-F, key1-4, clockRate), entradas cols 60-62 (voltageACE, voltageBDF, key). Dormancy automático |
+| `sequencer.js` | `SequencerModule` | Digital Sequencer 1000 del Synthi 100. Cadena: `8× GainNode → AudioWorkletNode(sequencer, 8in/13out) → ChannelSplitter(13) → 13× GainNode`. 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key) y 13 salidas (clockRate, una libre, voltageA-F, key1-4, clock). 11 knobs: clockRate (0-10, vernier, exponencial 0.1-50 Hz), voltageA-F (0-10, lineal, escala de salida: a 9 devuelve lo grabado), key1-4 (-5..+5, bipolar). 8 switches de grabación: abKey1, b, cdKey2, d, efKey3, f, key4, runClock. 8 botones de transporte: masterReset, runForward, runReverse, stop, resetSequence, stepForward, stepReverse, testOP. Callbacks worklet→UI: counter (hex), overflow ("ofof"), reset, testMode ("CAll"). Display hex retro de 4 dígitos rojos en Panel 4. Keepalive GainNode (gain=0→destination). Panel 5: salidas audio filas 87-88 (key4, clock), entradas cols 51-55 (clock, reset, forward, reverse, stop). Panel 6: salidas CV filas 100-110 (voltageA-F, key1-4, clockRate), entradas cols 60-62 (voltageACE, voltageBDF, key). Dormancy automático |
 
 #### Envelope Shaper — Modos de operación
 
@@ -459,10 +459,11 @@ El Digital Sequencer 1000 es el módulo más complejo del Synthi 100, basado en 
 
 | Canal | ID | Panel | Fila | Función |
 |-------|----|-------|------|---------|
-| 0-1 | dac1, dac2 | 5 | 87 | Reservados (DAC audio, stub) |
+| 0 | clockRate | 6 | 110 | Lo que da el mando Clock Rate: de 0 a −12 V |
+| 1 | – | – | – | Libre |
 | 2-9 | voltageA-F | 6 | 100-107 | 6 pistas de voltaje CV (0-7V, DAC 8-bit) |
-| 4,7,10,11 | key1-4 | 6 | 102,105,108,109 | 4 pistas de key/gate (±5V bipolar) |
-| 12 | clock | 5 | 88 | Pulso de clock de salida (5ms, 5V TTL) |
+| 4,7,10,11 | key1-4 | 6 | 102,105,108,109 | 4 pistas de key/gate (±5V bipolar). Key 4 sale también por la fila 87 del panel 5 |
+| 12 | clock | 5 | 88 | El reloj de dentro: cuadrada de 0 a 5 V, también con Stop Clock |
 
 **FSM de transporte:**
 
@@ -556,6 +557,8 @@ El paso y el transporte no se guardan: al abrir, parado en 0.
 
 #### Digital Sequencer 1000 — Funcionamiento
 
+Qué hace el de verdad, qué hace este y qué test lo fija: `module_research/sequencer/comprobacion_2026-12.md`; en el navegador, `design/secuenciador/comprobar.mjs`.
+
 Esta sección explica el comportamiento operativo del secuenciador paso a paso: cómo interactúan el reloj, el transporte, la grabación y la reproducción.
 
 ##### Ciclo principal (por bloque de 128 muestras)
@@ -570,8 +573,7 @@ BLOQUE (128 muestras)
 │
 ├─ Para CADA una de las 128 muestras:
 │  ├─ _advanceClock(i)
-│  │  ├─ Decrementar contador interno del generador de reloj
-│  │  ├─ Si llega a 0 → generar pulso en canal 12 (5V, 5ms)
+│  │  ├─ Adelantar la fase del reloj de dentro (cuadrada, mitad y mitad)
 │  │  └─ Detectar flanco en entrada de clock externo (col 51)
 │  │     └─ Si flanco detectado → _onTick()
 │  │
@@ -579,8 +581,8 @@ BLOQUE (128 muestras)
 │  │  └─ Detectar flancos en cols 52-55 (reset, forward, reverse, stop)
 │  │     └─ Cambiar estado de transporte según entrada
 │  │
-│  └─ Escribir pulso de clock en canal 12
-│     └─ output[12][i] = pulso > 0 ? 5.0V : 0.0V
+│  └─ Escribir el reloj en el canal 12
+│     └─ 5.0V en la primera mitad del ciclo, 0.0V en la otra
 │
 ├─ Rellenar canales de salida 0-11 con DC constante
 │  └─ output[ch].fill(_currentOutputs[ch])
@@ -615,9 +617,9 @@ El orden 1→2→3 replica el hardware Z80: el counter avanza **antes** de graba
 ##### Counter y desbordamiento
 
 - **Rango**: 0–1023 (1024 posiciones).
-- **Avance adelante**: al llegar a 1023, se activa flag `overflow` y no avanza más.
-- **Avance atrás**: se clampea a 0 (nunca negativo).
-- **Display**: hexadecimal de 4 dígitos ("0000"–"03ff"). Si overflow → "ofof".
+- **Final de la memoria**, por los dos extremos (tras el 1023 hacia delante, tras el 0 hacia atrás): flag `overflow`, ni avanza ni graba.
+  Se sale con Reset o cambiando de sentido.
+- **Display**: 4 dígitos, en decimal de fábrica o en hexadecimal ("0000"–"03ff") si se elige en Ajustes. Si overflow → "ofof".
 - **Reset**: `masterReset` y `resetSequence` ponen counter=0 y borran overflow.
 
 ##### Reloj: interno vs externo
@@ -626,16 +628,18 @@ El orden 1→2→3 replica el hardware Z80: el counter avanza **antes** de graba
 
 **Reloj interno:**
 ```
-Frecuencia = 0.1 × 5000^(dial/10) Hz
+Frecuencia = 0.1 × 500^(dial/10) Hz
 
   dial 0  → 0.1 Hz   (1 pulso cada 10 seg)
-  dial 5  → 7.07 Hz  (~141 ms entre pulsos)
-  dial 10 → 500 Hz   (2 ms entre pulsos, máximo)
+  dial 5  → 2.24 Hz  (~447 ms entre pulsos)
+  dial 8  → 14.4 Hz  (el «fairly rapidly» del Handbook)
+  dial 10 → 50 Hz    (20 ms entre pulsos, máximo)
 ```
 
-Pulso de 5V durante 5ms (o 50% del periodo si este es menor que 10ms). Controlado por el switch `runClock` — si está OFF, el generador de reloj se detiene pero el sequencer sigue respondiendo a clock externo.
+Cuadrada de 0 a 5 V, mitad y mitad. El switch `runClock` no para el generador: como en el plano D100-23 W1, pone 12 V en la **entrada** de clock, así que no
+cuenta ni el de dentro ni uno de fuera, y la fila 88 sigue dando el reloj. Si se para con la entrada baja, ese flanco da un último paso.
 
-**Reloj externo:** cualquier señal parcheada a col 51. No necesita ser el reloj interno — puede ser un LFO, un envelope, la salida de otro secuenciador, etc.
+**Reloj externo:** cualquier señal parcheada a col 51 (el Handbook pide menos de 50 Hz; aquí valen más rápidas). No necesita ser el reloj interno — puede ser un LFO, un envelope, la salida de otro secuenciador, etc.
 
 ##### Detección de flancos: Schmitt trigger + blanking
 
@@ -685,10 +689,10 @@ Los botones `stepForward`/`stepReverse` ejecutan exactamente la misma secuencia 
 
 Al pulsar `testOP`:
 - Estado → TEST_MODE
-- Todas las salidas de voltaje (A–F) → 7.0V (máximo DAC)
+- Todas las salidas de voltaje (A–F) → 7.0V (máximo DAC), a través de sus mandos
 - Todas las salidas de key (1–4) → 5.0V (activas)
 - Display muestra "CAll"
-- Cualquier botón de transporte sale de TEST_MODE
+- Solo Master Reset sale de TEST_MODE
 
 Se usa para diagnóstico: verificar que todas las salidas y conexiones funcionan.
 

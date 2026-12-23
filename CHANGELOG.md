@@ -28,6 +28,15 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **La latencia elegida en Ajustes se aplica**, que no lo hacía. En el móvil, la de serie pasa a ser la estable: menos cortes, a cambio de algo más de retardo.
 - **El secuenciador reproduce afinado lo que graba**, y sus entradas, Test O/P y el desbordamiento hacen lo que dice el Handbook.
   Las secuencias guardadas antes hay que volver a grabarlas.
+- **El secuenciador, comprobado cosa por cosa contra el manual de 1982 y el Handbook** (`module_research/sequencer/comprobacion_2026-12.md`):
+  - Las palancas de grabar van como en el de verdad: **abajo graba, arriba protege**. C+K2 ya no graba también D, ni E+K3, F.
+  - Key 4 sale por la matriz de audio: con un pin a Reset, **la secuencia se repite**.
+  - El reloj es una cuadrada y va de 0,1 a 50 Hz, no a 500: **el mismo número del mando va más despacio**. Stop Clock para también
+    un reloj de fuera.
+  - Los niveles de las pistas devuelven lo grabado a 9, y queda margen para afinar.
+  - Al acabarse la memoria deja de grabar, y Reiniciar lo devuelve al 0 de verdad.
+- **Los teclados dan de 0 a 5 V, con el 0 en la nota más grave**, como manda el manual de 1982. Antes la mitad grave era voltaje
+  negativo y el secuenciador no podía grabarla. **Con los mismos mandos suena dos octavas y media más agudo.**
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.
 

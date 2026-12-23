@@ -344,7 +344,7 @@ frase suelta, y un test exige que esté completo.
 | — secc. 2: senos enganchados y armónicos (fig. 4), anillo (figs. 13 a 18), filtros (fig. 6), envolventes (fig. 11), banco | 7.2, 7.3, 7.4, 4.x, 5.x |
 | — secc. 3: ruido lento, teclado (figs. 21 a 23), azar (fig. 25), *slew* (fig. 26) | 6.5, 6.6, 6.7, receta de la campana |
 | — secc. 4 (PDF 81 a 83): cómo funciona el secuenciador y «A Typical Arrangement» | 9.1 a 9.7 |
-| — secc. 3 (PDF 60 a 62): afinar los teclados, con el fa sostenido central de eje; secc. 4 (PDF 83): afinar el secuenciador | 10.2 a 10.5 |
+| — secc. 3 (PDF 60 a 62): afinar los teclados (el libro lo hace desde el fa sostenido central; en Cuenca los 0 V están en la nota más grave, manual de 1982, secc. 23); secc. 4 (PDF 83): afinar el secuenciador | 10.2 a 10.5 |
 | — secc. 5: seguidores de envolvente y altura a voltaje | 8.6, 8.7 |
 | Manual técnico D100 (1982); el ajuste de osciladores y teclados, secc. 3 y 23, ya afinadas a vista | 2.3, 2.4, 10.6 |
 | Tesis de Frances Morgan (RCA, 2020): el origen, PDF 25 y 114; el cierre de EMS y el de Cuenca, PDF 26 | 2.1 |

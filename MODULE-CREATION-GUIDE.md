@@ -494,7 +494,7 @@ export default {
 >   }
 > }
 > ```
-> También sección `audio` para constantes del DSP (pivotNote, spreadUnity, retriggerGapMs).
+> También sección `audio` para constantes del DSP (pivotNote: la nota de 0 V, spreadUnity, retriggerGapMs).
 
 ---
 
@@ -539,7 +539,7 @@ export default {
 > Panel 5 (audio) y Panel 6 (control), con filas source Y columnas dest en ambos:
 > ```javascript
 > // Panel 5 (audio) — sources
-> { rowSynth: 87, source: { kind: 'sequencer', output: 'dac1' } },
+> { rowSynth: 87, source: { kind: 'sequencer', output: 'key4' } },
 > { rowSynth: 88, source: { kind: 'sequencer', output: 'clock' } },
 > // Panel 5 (audio) — destinations (control inputs)
 > { colSynth: 51, dest: { kind: 'sequencerControl', controlType: 'clock' } },
@@ -1014,14 +1014,10 @@ case 'randomCV': {
 - Las claves de traducción deben existir en `translations.yaml`
 - Patron: `matrix.source.{kind}.{output}`
 
-> **Tooltip del Sequencer**: Cuando un módulo tiene salidas en Panel 5 con canales
-> (DAC sin `output` explícito) y en Panel 6 con outputs nombrados, el tooltip debe
-> manejar ambos casos:
+> **Tooltip del Sequencer**: sus salidas del Panel 5 y del Panel 6 van todas por
+> nombre (`output`), y cada una tiene su clave en las traducciones:
 > ```javascript
 > case 'sequencer': {
->   if (source.channel !== undefined) {
->     return t('matrix.source.sequencerDAC', { channel: source.channel + 1 });
->   }
 >   return t(`matrix.source.sequencer.${source.output || 'voltageA'}`);
 > }
 > ```
@@ -1345,7 +1341,7 @@ Se usa un mock del `AudioContext` con `createGain()`, `createChannelSplitter()`,
 | Source kind (outputs) | `'sequencer'` | Blueprint (Panel 5 + 6), matrixTooltip, signalFlowHighlighter, dormancyManager, routing |
 | Dest kind (Panel 5 inputs) | `'sequencerControl'` | Blueprint, signalFlowHighlighter, dormancyManager, routing |
 | Dest kind (Panel 6 inputs) | `'sequencerInput'` | Blueprint, signalFlowHighlighter, dormancyManager, routing |
-| Output IDs (Panel 5) | `'dac1'`, `'clock'` | Blueprint `output`, `getOutputNode()` |
+| Output IDs (Panel 5) | `'key4'`, `'clock'` | Blueprint `output`, `getOutputNode()` |
 | Output IDs (Panel 6) | `'voltageA'`–`'voltageF'`, `'key1'`–`'key4'`, `'clockRate'` | Blueprint `output`, `getOutputNode()`, OSC |
 | Input types (Panel 5) | `'clock'`, `'reset'`, `'forward'`, `'reverse'`, `'stop'` | Blueprint `controlType`, `getInputNode()` |
 | Input types (Panel 6) | `'voltageACE'`, `'voltageBDF'`, `'key'` | Blueprint `inputType`, `getInputNode()` |
@@ -1589,7 +1585,7 @@ if (this._blankingCounter > 0) this._blankingCounter--;
 - **Schmitt trigger**: Dos umbrales (alto/bajo) para evitar rebotes en señales ruidosas
 - **Blanking**: Periodo de ignorancia post-trigger (~96 samples ≈ 2ms @ 48kHz) para evitar doble trigger
 - Se aplica a cada tipo de control input: clock, reset, forward, reverse, stop
-- El switch `runClock` determina si se usa reloj interno o externo
+- El switch `runClock` apagado bloquea la entrada de clock: no cuenta ni el de dentro ni uno de fuera
 
 ### 19.4 Callbacks worklet → main thread
 
@@ -1708,7 +1704,7 @@ Lecciones aprendidas de la implementación del Digital Sequencer 1000:
 
 6. **Input de voltaje para grabación**: Los voltage inputs (Panel 6, columnas 60-62) son para grabar valores desde fuentes externas. La señal llega al worklet via ChannelMerger y se samplea en el tick. Esto es diferente de inputs de control (Panel 5) que son triggers.
 
-7. **Clock rate vs clock input**: La frecuencia de reloj interna (`clockRate`) es un dial que genera ticks internamente. El clock input externo (Panel 5, col 51) es una entrada de audio que se procesa con Schmitt trigger. El switch `runClock` selecciona cuál se usa. Ambos pueden coexistir si el patching lo requiere.
+7. **Clock rate vs clock input**: La frecuencia de reloj interna (`clockRate`) es un dial que genera ticks internamente. El clock input externo (Panel 5, col 51) es una entrada de audio que se procesa con Schmitt trigger. El switch `runClock` apagado bloquea los dos. Ambos pueden coexistir si el patching lo requiere.
 
 8. **Lazy start en routing bidireccional**: Como el sequencer tiene tanto outputs (fuentes) como inputs (destinos), el lazy start en `_handlePanel6AudioToggle()` se aplica tanto al conectar una fuente como un destino.
 

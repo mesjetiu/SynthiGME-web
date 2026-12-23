@@ -494,10 +494,10 @@ Secuenciador digital único (basado en Z80). Memoria de 1024 eventos con 6 pista
 
 **Knobs (float, continuo):**
 
-Los knobs de voltaje (A-F) escalan la salida de cada pista: `output = memoryValue × knob/10`. Los knobs de key son bipolares: `output = keyState × knobValue`.
+Los knobs de voltaje (A-F) escalan la salida de cada pista: `output = memoryValue × knob/9` (a 9 devuelven lo grabado). Los knobs de key son bipolares: `output = keyState × knobValue`.
 
 ```
-/seq/clockRate          # 0 - 10 (frecuencia del clock interno, exponencial 0.1-500 Hz)
+/seq/clockRate          # 0 - 10 (frecuencia del clock interno, exponencial 0.1-50 Hz)
 /seq/voltageA           # 0 - 10 (nivel de salida pista A)
 /seq/voltageB           # 0 - 10 (nivel de salida pista B)
 /seq/voltageC           # 0 - 10 (nivel de salida pista C)
@@ -512,17 +512,17 @@ Los knobs de voltaje (A-F) escalan la salida de cada pista: `output = memoryValu
 
 **Switches (int, 0|1):**
 
-Controlan qué pistas se graban. Dos conversores A/D compartidos: los switches impares (abKey1, cdKey2, efKey3) graban desde ambas entradas (voltageACE + voltageBDF), los pares (b, d, f) solo desde voltageBDF. Activar varios permite overdubbing selectivo.
+Controlan qué pistas se graban. Dos conversores A/D compartidos: A, C y E graban de voltageACE; B, D y F, de voltageBDF. Los nombres cdKey2 y efKey3 son históricos: no tocan D ni F. Activar varios permite overdubbing selectivo.
 
 ```
 /seq/abKey1             # 0|1 (graba pistas A, B y Key 1)
 /seq/b                  # 0|1 (graba solo pista B)
-/seq/cdKey2             # 0|1 (graba pistas C, D y Key 2)
+/seq/cdKey2             # 0|1 (graba la pista C y Key 2)
 /seq/d                  # 0|1 (graba solo pista D)
-/seq/efKey3             # 0|1 (graba pistas E, F y Key 3)
+/seq/efKey3             # 0|1 (graba la pista E y Key 3)
 /seq/f                  # 0|1 (graba solo pista F)
 /seq/key4Sw             # 0|1 (graba Key 4; sufijo Sw para evitar colisión con knob key4)
-/seq/runClock           # 0|1 (activa/desactiva el clock interno)
+/seq/runClock           # 0|1 (0: no cuenta ningún clock, ni el de dentro ni uno de fuera)
 ```
 
 **Botones (trigger, sin valor):**
@@ -544,7 +544,7 @@ El secuenciador requiere parcheo explícito entre su salida de clock y su entrad
 
 | Matriz | Función | Filas/Columnas |
 |--------|---------|----------------|
-| Panel 5 (Audio) | Salidas DAC | Filas 87 (DAC1), 88 (clock pulse) |
+| Panel 5 (Audio) | Salidas | Filas 87 (key4), 88 (clock) |
 | Panel 5 (Audio) | Entradas transporte | Cols 51 (clock), 52 (reset), 53 (forward), 54 (reverse), 55 (stop) |
 | Panel 6 (Control) | Salidas CV | Filas 100-110 (voltageA-F, key1-4, clockRate) |
 | Panel 6 (Control) | Entradas grabación | Cols 60 (voltageACE), 61 (voltageBDF), 62 (key) |

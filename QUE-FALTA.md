@@ -230,6 +230,10 @@ esta máquina: son **preguntas para el manual de 1982**, no conclusiones.
 - ~~**Rango de los joysticks**~~: el folleto de 1971 dice ±2 V, pero el Handbook
   del Synthi 100 dice ±8 V por eje, que es lo que damos (desde el 22-dic-2026 de
   verdad: antes salía la mitad).
+- ~~**El secuenciador**~~: comprobado entero contra el manual de 1982 y el
+  Handbook (23-dic-2026), `module_research/sequencer/comprobacion_2026-12.md`.
+  Queda sin saber, porque no lo dicen los papeles, el tope exacto del reloj y si
+  Master Reset borra lo grabado.
 - **Q del banco de filtros de octava**: el folleto de 1971 los llama
   «resonating filters», y el extracto de 1982 habla de «característica de filtro
   de peine» y de un «ligero efecto de resonancia» en ajustes altos. Las dos

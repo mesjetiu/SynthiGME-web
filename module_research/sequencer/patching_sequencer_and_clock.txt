@@ -2,7 +2,9 @@ Conexiones en matrices del secuenciador y el clock:
 
 Panel 5 (audio):
     Salidas:
-        Sequencer 1 y 2: filas 87 y 88.
+        Sequencer Key 4: fila 87 (con un pin a la col 52, la secuencia se repite)
+        Sequencer Clock: fila 88
+        (Corregido en dic-2026 con el plano D100-23 W1; antes ponía «Sequencer 1 y 2».)
     Entradas: 
         Sequencer Control:
            Clock: columna 51

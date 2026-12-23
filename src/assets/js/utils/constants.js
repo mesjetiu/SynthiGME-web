@@ -170,9 +170,6 @@ export const STORAGE_KEYS = {
   /** Pin tolerance: aplicar variación de ±0.5%/±10% según tipo de pin */
   VOLTAGE_PIN_TOLERANCE_ENABLED: `${STORAGE_PREFIX}voltage-pin-tolerance-enabled`,
   
-  /** Thermal drift: deriva térmica lenta en osciladores (±0.1%) */
-  VOLTAGE_THERMAL_DRIFT_ENABLED: `${STORAGE_PREFIX}voltage-thermal-drift-enabled`,
-  
   // ─────────────────────────────────────────────────────────────────────────
   // Faders de Output Channels
   // ─────────────────────────────────────────────────────────────────────────

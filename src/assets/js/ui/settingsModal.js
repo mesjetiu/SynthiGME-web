@@ -131,10 +131,6 @@ export class SettingsModal {
     const savedPinTolerance = localStorage.getItem(STORAGE_KEYS.VOLTAGE_PIN_TOLERANCE_ENABLED);
     this.voltagePinToleranceEnabled = savedPinTolerance === null ? true : savedPinTolerance === 'true';
     
-    // Thermal drift: activado por defecto
-    const savedThermalDrift = localStorage.getItem(STORAGE_KEYS.VOLTAGE_THERMAL_DRIFT_ENABLED);
-    this.voltageThermalDriftEnabled = savedThermalDrift === null ? true : savedThermalDrift === 'true';
-
     // Detectar Firefox (no necesita selector de resolución)
     this.isFirefox = /Firefox\/\d+/.test(navigator.userAgent);
     
@@ -299,10 +295,6 @@ export class SettingsModal {
     if (this.voltagePinToleranceCheckbox) {
       this.voltagePinToleranceEnabled = readBool(STORAGE_KEYS.VOLTAGE_PIN_TOLERANCE_ENABLED, true);
       this.voltagePinToleranceCheckbox.checked = this.voltagePinToleranceEnabled;
-    }
-    if (this.voltageThermalDriftCheckbox) {
-      this.voltageThermalDriftEnabled = readBool(STORAGE_KEYS.VOLTAGE_THERMAL_DRIFT_ENABLED, true);
-      this.voltageThermalDriftCheckbox.checked = this.voltageThermalDriftEnabled;
     }
     
     // Avanzado - Telemetría
@@ -3561,38 +3553,6 @@ export class SettingsModal {
     this.voltagePinToleranceDescElement = pinToleranceDesc;
     section.appendChild(pinToleranceDesc);
     
-    // ─────────────────────────────────────────────────────────────────────
-    // Checkbox: Thermal Drift
-    // ─────────────────────────────────────────────────────────────────────
-    const thermalDriftRow = document.createElement('div');
-    thermalDriftRow.className = 'settings-row settings-row--checkbox';
-    
-    this.voltageThermalDriftCheckbox = document.createElement('input');
-    this.voltageThermalDriftCheckbox.type = 'checkbox';
-    this.voltageThermalDriftCheckbox.id = 'voltageThermalDriftCheckbox';
-    this.voltageThermalDriftCheckbox.className = 'settings-checkbox';
-    this.voltageThermalDriftCheckbox.checked = this.voltageThermalDriftEnabled;
-    
-    this.voltageThermalDriftLabelElement = document.createElement('label');
-    this.voltageThermalDriftLabelElement.className = 'settings-checkbox-label';
-    this.voltageThermalDriftLabelElement.htmlFor = 'voltageThermalDriftCheckbox';
-    rotular(this.voltageThermalDriftLabelElement, 'settings.voltageEmulation.thermalDrift');
-    
-    this.voltageThermalDriftCheckbox.addEventListener('change', () => {
-      this._setVoltageThermalDriftEnabled(this.voltageThermalDriftCheckbox.checked);
-    });
-    
-    thermalDriftRow.appendChild(this.voltageThermalDriftCheckbox);
-    thermalDriftRow.appendChild(this.voltageThermalDriftLabelElement);
-    section.appendChild(thermalDriftRow);
-    
-    // Descripción de thermal drift (indentada)
-    const thermalDriftDesc = document.createElement('p');
-    thermalDriftDesc.className = 'settings-row--indent settings-checkbox-description';
-    rotular(thermalDriftDesc, 'settings.voltageEmulation.thermalDrift.description');
-    this.voltageThermalDriftDescElement = thermalDriftDesc;
-    section.appendChild(thermalDriftDesc);
-    
     return section;
   }
   
@@ -3624,20 +3584,6 @@ export class SettingsModal {
     }));
   }
   
-  /**
-   * Establece si la deriva térmica está habilitada
-   * @param {boolean} enabled
-   */
-  _setVoltageThermalDriftEnabled(enabled) {
-    this.voltageThermalDriftEnabled = enabled;
-    localStorage.setItem(STORAGE_KEYS.VOLTAGE_THERMAL_DRIFT_ENABLED, String(enabled));
-    
-    // Notificar mediante evento
-    document.dispatchEvent(new CustomEvent('synth:voltageThermalDriftChange', { 
-      detail: { enabled } 
-    }));
-  }
-
   /**
    * Crea la sección de actualizaciones
    */

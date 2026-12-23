@@ -3372,24 +3372,6 @@ settings.voltageEmulation.pinTolerance.description:
   pt: Aplica variação realista por tipo de pino: cinza ±0,5%, branco ±10%. Cada conexão tem sua própria tolerância reprodutível.
   cs: Aplikuje realistickou variaci podle typu kolíku: šedá ±0,5%, bílá ±10%. Každé připojení má svou vlastní reprodukovatelnou toleranci.
 
-settings.voltageEmulation.thermalDrift:
-  en: Thermal Drift
-  es: Deriva térmica
-  fr: Dérive thermique
-  de: Thermische Drift
-  it: Deriva termica
-  pt: Deriva térmica
-  cs: Tepelná drift
-
-settings.voltageEmulation.thermalDrift.description:
-  en: Simulates slow drift (±0.1%) of CEM 3340 oscillators due to temperature changes.
-  es: Simula la deriva lenta (±0.1%) de los osciladores CEM 3340 por cambios de temperatura.
-  fr: Simule la dérive lente (±0,1%) des oscillateurs CEM 3340 en raison des changements de température.
-  de: Simuliert langsame Drift (±0,1%) von CEM 3340-Oszillatoren aufgrund von Temperaturänderungen.
-  it: Simula la deriva lenta (±0,1%) degli oscillatori CEM 3340 a causa dei cambiamenti di temperatura.
-  pt: Simula a deriva lenta (±0,1%) dos osciladores CEM 3340 devido a mudanças de temperatura.
-  cs: Simuluje pomalý drift (±0,1%) oscilátorů CEM 3340 způsobený změnami teploty.
-
 # ═══════════════════════════════════════════════════════════════════════════════
 # MENÚ NATIVO DE ELECTRON
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -3923,15 +3905,6 @@ menu.advanced.pinTolerance:
   it: Tolleranza pin
   pt: Tolerância de pino
   cs: Tolerance kolíku
-
-menu.advanced.thermalDrift:
-  en: Thermal Drift
-  es: Deriva térmica
-  fr: Dérive thermique
-  de: Thermische Drift
-  it: Deriva termica
-  pt: Deriva térmica
-  cs: Tepelná drift
 
 menu.advanced.resetSynth:
   en: Reset Synthesizer…
@@ -5063,15 +5036,6 @@ patches.lastSession.remember:
   it: Ricorda la mia scelta
   pt: Lembrar minha escolha
   cs: Pamatovat si mou volbu
-
-patches.versionWarning:
-  en: This patch was created with an older version
-  es: Este patch fue creado con una versión anterior
-  fr: Ce patch a été créé avec une version antérieure
-  de: Dieser Patch wurde mit einer älteren Version erstellt
-  it: Questa patch è stata creata con una versione precedente
-  pt: Este patch foi criado com uma versão anterior
-  cs: Tento patch byl vytvořen se starší verzí
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # MATRIX PIN TOOLTIPS

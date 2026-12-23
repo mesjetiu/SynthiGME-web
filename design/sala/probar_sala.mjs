@@ -352,7 +352,7 @@ else {
     await boton(a, 'stop'); await boton(a, 'masterReset');
     await a.page.evaluate(() => {
       const app = window._synthApp, sec = app._sequencerModule;
-      app._sequencerKnobs.clockRate.setValue(0.6); // unos 17 por segundo
+      app._sequencerKnobs.clockRate.setValue(0.83); // unos 17 por segundo
       if (!sec.switches.runClock) document.querySelector('[data-switch-name=runClock]').click();
       for (const k of Object.keys(sec.switches)) if (k !== 'runClock' && sec.switches[k]) document.querySelector(`[data-switch-name=${k}]`).click();
     });
@@ -384,19 +384,19 @@ else {
     });
     return `${(await a.page.evaluate(() => window._synthApp._sequencerModule._memoria.datos.filter(v => v).length))} bytes grabados`;
   });
-  await paso('a 500 pasos por segundo', async () => {
+  await paso('con el reloj a tope, 50 pasos por segundo', async () => {
     await boton(a, 'resetSequence');
     await a.page.evaluate(() => window._synthApp._sequencerKnobs.clockRate.setValue(1));
     await a.page.waitForTimeout(1000);
     const [x, y] = await Promise.all([iba(a), iba(b)]);
     await boton(b, 'stop');
     await hasta(async () => assert.equal(await iba(a), await iba(b)));
-    assert.ok(x > 200, `va por el ${x}`);
-    assert.ok(Math.abs(x - y) < 80, `${x} y ${y}`);
+    assert.ok(x > 30, `va por el ${x}`);
+    assert.ok(Math.abs(x - y) < 15, `${x} y ${y}`);
     return `van por el ${x} y el ${y}; parados, los dos en el ${await iba(a)}`;
   });
   if (suenaAlguno[1]) await paso('b se hace máster en marcha: sigue desde donde iba', async () => {
-    await a.page.evaluate(() => window._synthApp._sequencerKnobs.clockRate.setValue(0.6));
+    await a.page.evaluate(() => window._synthApp._sequencerKnobs.clockRate.setValue(0.83));
     await boton(a, 'resetSequence'); await boton(a, 'runForward');
     await hasta(async () => assert.ok(await iba(a) > 10));
     const antes = await iba(a);

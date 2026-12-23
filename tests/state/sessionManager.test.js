@@ -8,7 +8,7 @@
  * Los tests de restoreLastState() están en sessionRestore.test.js.
  */
 
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 // ─── Mock de localStorage ───
@@ -180,5 +180,30 @@ describe('sessionManager — saveOnExit (escritura a localStorage)', () => {
     assert.deepEqual(parsed.state, state);
     assert.ok(parsed.savedOnExit, 'debe marcar savedOnExit: true');
     assert.ok(parsed.timestamp > 0, 'debe incluir timestamp');
+  });
+});
+
+describe('sessionManager — pausar (con un tutorial en marcha)', () => {
+  beforeEach(() => { clearStorage(); resetManager(); });
+  afterEach(() => sessionManager.pausar(false));
+
+  it('lo guardado ni se pisa ni se borra', () => {
+    localStorage.setItem(KEY, 'lo suyo');
+    sessionManager.setSerializeCallback(() => ({ modules: {} }));
+    sessionManager.pausar(true);
+    sessionManager.markDirty();
+    sessionManager._performAutoSave();
+    sessionManager.saveOnExit();
+    sessionManager.clearLastState();
+    assert.equal(localStorage.getItem(KEY), 'lo suyo');
+  });
+
+  it('al acabar vuelve a guardar', () => {
+    sessionManager.setSerializeCallback(() => ({ modules: {} }));
+    sessionManager.pausar(true);
+    sessionManager.markDirty();
+    sessionManager.pausar(false);
+    sessionManager.saveOnExit();
+    assert.ok(localStorage.getItem(KEY));
   });
 });

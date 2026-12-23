@@ -26,6 +26,8 @@ class SessionManager {
     this._autoSaveTimer = null;
     /** @private */
     this._applyingPatch = false;
+    /** @private */
+    this._pausada = false;
     /** @private @type {Function|null} */
     this._serializeCallback = null;
   }
@@ -65,7 +67,7 @@ class SessionManager {
    * @private
    */
   _performAutoSave() {
-    if (!this._dirty || !this._serializeCallback) {
+    if (this._pausada || !this._dirty || !this._serializeCallback) {
       return;
     }
 
@@ -83,7 +85,7 @@ class SessionManager {
    * Solo guarda si hay cambios pendientes.
    */
   saveOnExit() {
-    if (!this._dirty || !this._serializeCallback) {
+    if (this._pausada || !this._dirty || !this._serializeCallback) {
       log.info(' No changes to save on exit');
       return;
     }
@@ -95,6 +97,15 @@ class SessionManager {
     } catch (err) {
       log.warn(' Save on exit failed:', err);
     }
+  }
+
+  /**
+   * Mientras hay un tutorial en marcha, lo que suena no es la sesión de quien toca: lo guardado no se
+   * pisa ni se borra (tutoriales/).
+   * @param {boolean} si
+   */
+  pausar(si) {
+    this._pausada = !!si;
   }
 
   /**
@@ -142,6 +153,7 @@ class SessionManager {
    * Limpia el estado de autoguardado completamente.
    */
   clearLastState() {
+    if (this._pausada) return;
     storeClearLastState();
     this._dirty = false;
     log.info(' Last state cleared');

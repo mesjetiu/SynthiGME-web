@@ -180,7 +180,8 @@ await paso('deshacer en a no quita lo de b', async () => {
   await a.page.waitForTimeout(150);
   await b.girar(7, 1, 0.4);
   await hasta(async () => assert.equal(await a.osc(7, 1), 0.4));
-  await a.page.click('#btnUndo', { force: true }).catch(() => a.page.evaluate(() => document.getElementById('btnUndo').click()));
+  // Con el menú de ahora el botón queda debajo del diálogo de la sala: se pulsa por dentro
+  await a.page.evaluate(() => document.getElementById('btnUndo').click());
   await hasta(async () => assert.equal(await a.osc(8, 0), 0));
   await a.page.waitForTimeout(300);
   assert.equal(await a.osc(7, 0), 0.5);

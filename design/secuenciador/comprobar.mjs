@@ -2,14 +2,23 @@
 // El secuenciador en el navegador, con los pines puestos y sus palancas y botones de verdad: lo que
 // los tests de node no ven (la matriz, la vuelta de un pin a su propia entrada, lo que suena).
 // Mide hercios y voltios. Sale con 1 si algo no va.
-// Uso: node design/secuenciador/comprobar.mjs [trozo del nombre]      (WEB=../../docs para lo publicado)
+// Uso: node design/secuenciador/comprobar.mjs [trozo del nombre, o varios con |]      (WEB=../../docs para lo publicado)
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { abrir } from '../tutoriales/servir.mjs';
 
 const { page, espera, errores, cerrar } = await abrir({ ancho: 1440, alto: 810, ...(process.env.WEB && { web: process.env.WEB }) });
+// Lo publicado va empaquetado: las ayudas (filas y mandos por su nombre), que son módulos sueltos, se sirven de src
+if (process.env.WEB) {
+  await page.route('**/assets/js/**', (r) => {
+    const f = new URL(r.request().url()).pathname, de = (w) => fileURLToPath(new URL(`${w}${f}`, import.meta.url));
+    return !existsSync(de('../../docs')) && existsSync(de('../../src')) ? r.fulfill({ path: de('../../src'), contentType: 'text/javascript' }) : r.fallback();
+  });
+}
 const solo = process.argv[2];
 let mal = 0;
 async function paso(nombre, fn) {
-  if (solo && !nombre.includes(solo)) return;
+  if (solo && !new RegExp(solo).test(nombre)) return;
   await limpio();
   try { console.log(`BIEN ${nombre} · ${await fn() ?? ''}`); }
   catch (e) { mal++; console.log(`MAL  ${nombre} · ${e.message.split('\n')[0]}`); }
@@ -171,7 +180,7 @@ await paso('las seis pistas y las cuatro llaves, cada una con su palanca y su sa
       S.palanca(p, true);
       await S.espera(150);
       S.boton('stepForward');
-      await S.espera(80);
+      await S.hasta(() => S.datos(i + 1).some(v => v), 3000); // el aviso de lo grabado llega cuando puede
       sale[p] = { pistas: S.datos(i + 1), ace: (await S.voltios(S.sec.getInputNode('voltageACE'))).at(-1), bdf: (await S.voltios(S.sec.getInputNode('voltageBDF'))).at(-1) };
       S.palanca(p, false);
     }
@@ -301,7 +310,7 @@ await paso('a pasos: corregir uno, borrarlo, y volver a A, B, C por otra pista',
     S.mando('secuenciador/voltageA', 9);
     const graba = async (nota) => {
       if (nota) S.teclado.noteOn(nota, 100);
-      await S.espera(120); S.boton('stepForward'); await S.espera(60);
+      await S.espera(200); S.boton('stepForward'); await S.espera(200);
       if (nota) S.teclado.noteOff(nota);
     };
     S.palanca('abKey1', true);

@@ -43,8 +43,11 @@ export default {
   // PARÁMETROS DE AUDIO
   // ─────────────────────────────────────────────────────────────────────────
   audio: {
-    /** Nota MIDI del pivote central (F#3) — 0V */
-    pivotNote: 66,
+    /**
+     * Nota MIDI que da 0 V: la más grave del teclado (do). Con el Pitch a 9 la
+     * más aguda da 5 V. Manual técnico de 1982, secc. 8 y 23.
+     */
+    pivotNote: 36,
     /** Valor de Pitch Spread que da 1V/Oct exacto */
     spreadUnity: 9,
     /** Semitonos por octava (parámetro estándar) */

@@ -9,7 +9,7 @@
  * canales de salida: pitch, velocity y gate.
  *
  * Qué se verifica:
- * - Pitch: pivote F#3, 1V/Oct a spread=9, offset, invert, spread 0 y 10
+ * - Pitch: 0 V en la nota más grave (do, MIDI 36), 1V/Oct a spread=9, offset, invert, spread 0 y 10
  * - Velocity y gate: escala del dial ±5 → ±1.25 digital (±5V)
  * - Prioridad de nota más alta y sample & hold al soltar
  * - Retrigger: modo Kbd (solo tras soltar todo) y modo On (cambio de pitch),
@@ -106,27 +106,31 @@ function assertClose(actual, expected, tolerance = 1e-6) {
 describe('Keyboard Worklet — Pitch', () => {
   beforeEach(loadProcessor);
 
-  test('nota pivote F#3 (66) → 0 a spread=9', () => {
+  test('la nota más grave (do, MIDI 36) → 0 V a spread=9', () => {
     const proc = createProcessor();
-    noteOn(proc, 66);
+    noteOn(proc, 36);
     assert.equal(render(proc).pitch, 0);
   });
 
-  test('F#4 (78) → 0.25 digital a spread=9 (1V/Oct = 0.25 digital/Oct)', () => {
+  test('una octava más arriba (48) → 0.25 digital a spread=9 (1V/Oct = 0.25 digital/Oct)', () => {
     const proc = createProcessor();
-    noteOn(proc, 78);
+    noteOn(proc, 48);
     assertClose(render(proc).pitch, 0.25);
   });
 
-  test('F#2 (54) → -0.25 digital a spread=9', () => {
-    const proc = createProcessor();
-    noteOn(proc, 54);
-    assertClose(render(proc).pitch, -0.25);
+  test('todo el teclado da de 0 a 5 V, y cada do, un voltio justo (manual de 1982, secc. 8 y 23)', () => {
+    // Sin voltajes negativos: el secuenciador graba de 0 a 7 V y se comería
+    // como un cero todo lo que quedara por debajo.
+    [36, 48, 60, 72, 84, 96].forEach((nota, voltios) => {
+      const otro = createProcessor();
+      noteOn(otro, nota);
+      assertClose(render(otro).pitch * DIGITAL_TO_VOLTAGE, voltios);
+    });
   });
 
   test('1 semitono → 1/48 digital a spread=9', () => {
     const proc = createProcessor();
-    noteOn(proc, 67);
+    noteOn(proc, 37);
     assertClose(render(proc).pitch, 1 / 12 / DIGITAL_TO_VOLTAGE);
   });
 
@@ -142,13 +146,13 @@ describe('Keyboard Worklet — Pitch', () => {
   test('spread=10 → intervalo expandido (>0.25 digital/Oct)', () => {
     const proc = createProcessor();
     send(proc, { type: 'setPitchSpread', value: 10 });
-    noteOn(proc, 78);
+    noteOn(proc, 48);
     assert.ok(render(proc).pitch > 0.25);
   });
 
   test('cambiar el spread con una nota sostenida recalcula el pitch', () => {
     const proc = createProcessor();
-    noteOn(proc, 78);
+    noteOn(proc, 48);
     assertClose(render(proc).pitch, 0.25);
     send(proc, { type: 'setPitchSpread', value: 4.5 });
     assertClose(render(proc).pitch, 0.125);
@@ -157,13 +161,13 @@ describe('Keyboard Worklet — Pitch', () => {
   test('el offset se suma al pitch (en voltios, dividido por DIGITAL_TO_VOLTAGE)', () => {
     const proc = createProcessor();
     send(proc, { type: 'setPitchOffset', value: 2.5 });
-    noteOn(proc, 66);
+    noteOn(proc, 36);
     assertClose(render(proc).pitch, 2.5 / DIGITAL_TO_VOLTAGE);
   });
 
   test('invert invierte la polaridad del pitch, no la del offset', () => {
     const proc = createProcessor();
-    noteOn(proc, 78);
+    noteOn(proc, 48);
     const normal = render(proc).pitch;
     send(proc, { type: 'setInvert', value: true });
     assertClose(render(proc).pitch, -normal);
@@ -271,11 +275,11 @@ describe('Keyboard Worklet — High-note priority y Sample & Hold', () => {
   test('con varias teclas suena la más alta, en cualquier orden de pulsación', () => {
     const proc = createProcessor();
     [60, 64, 67, 72].forEach(n => noteOn(proc, n));
-    assertClose(render(proc).pitch, (72 - 66) / 12 / DIGITAL_TO_VOLTAGE);
+    assertClose(render(proc).pitch, (72 - 36) / 12 / DIGITAL_TO_VOLTAGE);
 
     const proc2 = createProcessor();
     [72, 67, 60].forEach(n => noteOn(proc2, n));
-    assertClose(render(proc2).pitch, (72 - 66) / 12 / DIGITAL_TO_VOLTAGE);
+    assertClose(render(proc2).pitch, (72 - 36) / 12 / DIGITAL_TO_VOLTAGE);
   });
 
   test('pitch y velocity se mantienen tras soltar (S&H); solo cae el gate', () => {
@@ -307,7 +311,7 @@ describe('Keyboard Worklet — High-note priority y Sample & Hold', () => {
     noteOn(proc, 72);
     noteOff(proc, 72);
     const out = render(proc);
-    assertClose(out.pitch, (60 - 66) / 12 / DIGITAL_TO_VOLTAGE);
+    assertClose(out.pitch, (60 - 36) / 12 / DIGITAL_TO_VOLTAGE);
     assertClose(out.gate, 5 / DIGITAL_TO_VOLTAGE);
   });
 
@@ -319,7 +323,7 @@ describe('Keyboard Worklet — High-note priority y Sample & Hold', () => {
     noteOff(proc, 60);
     const out = render(proc);
     assert.equal(out.gate, 0);
-    assertClose(out.pitch, (60 - 66) / 12 / DIGITAL_TO_VOLTAGE);
+    assertClose(out.pitch, (60 - 36) / 12 / DIGITAL_TO_VOLTAGE);
   });
 
   test('tras soltar todo, la siguiente nota más grave que la retenida sí cambia la velocity', () => {
@@ -390,7 +394,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     const gap1 = render(proc, 64);
     assert.equal(gap1.gate, 0);
     // Durante el gap pitch y velocity siguen saliendo (ya con la nota nueva)
-    assertClose(gap1.pitch, (72 - 66) / 12 / DIGITAL_TO_VOLTAGE);
+    assertClose(gap1.pitch, (72 - 36) / 12 / DIGITAL_TO_VOLTAGE);
     assertClose(gap1.velocity, (100 / 127) * 5 / DIGITAL_TO_VOLTAGE);
     assert.equal(render(proc, 64).gate, 0);
     assertClose(render(proc, 64).gate, GATE_ON);
@@ -425,7 +429,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assert.equal(render(proc).gate, 0);
     const after = render(proc);
     assertClose(after.gate, GATE_ON);
-    assertClose(after.pitch, (60 - 66) / 12 / DIGITAL_TO_VOLTAGE);
+    assertClose(after.pitch, (60 - 36) / 12 / DIGITAL_TO_VOLTAGE);
   });
 
   test('modo On (1): la misma nota dos veces NO redispara', () => {
@@ -479,7 +483,7 @@ describe('Keyboard Worklet — Dormancy y stop', () => {
 
   test('dormant: las tres salidas a 0 aunque haya nota pulsada', () => {
     const proc = createProcessor();
-    noteOn(proc, 78, 127);
+    noteOn(proc, 48, 127);
     send(proc, { type: 'setDormant', dormant: true });
     const out = render(proc);
     assert.deepEqual([out.pitch, out.velocity, out.gate], [0, 0, 0]);
@@ -488,7 +492,7 @@ describe('Keyboard Worklet — Dormancy y stop', () => {
 
   test('al despertar recupera el estado retenido', () => {
     const proc = createProcessor();
-    noteOn(proc, 78, 127);
+    noteOn(proc, 48, 127);
     send(proc, { type: 'setDormant', dormant: true });
     render(proc);
     send(proc, { type: 'setDormant', dormant: false });
@@ -524,8 +528,8 @@ describe('Keyboard Worklet — Dormancy y stop', () => {
 describe('Keyboard Worklet — processorOptions', () => {
   beforeEach(loadProcessor);
 
-  test('keyboard.config.js define pivote F#3, spread unidad 9, 12 semitonos y 2 ms', () => {
-    assert.equal(keyboardConfig.audio.pivotNote, 66);
+  test('keyboard.config.js define 0 V en la nota más grave, spread unidad 9, 12 semitonos y 2 ms', () => {
+    assert.equal(keyboardConfig.audio.pivotNote, 36);
     assert.equal(keyboardConfig.audio.spreadUnity, 9);
     assert.equal(keyboardConfig.audio.semitonesPerOctave, 12);
     assert.equal(keyboardConfig.audio.retriggerGapMs, 2);
@@ -534,7 +538,7 @@ describe('Keyboard Worklet — processorOptions', () => {
 
   test('sin processorOptions se aplican los mismos valores por defecto', () => {
     const proc = new KeyboardProcessor();
-    assert.equal(proc._pivotNote, 66);
+    assert.equal(proc._pivotNote, 36);
     assert.equal(proc._spreadUnity, 9);
     assert.equal(proc._semitonesPerOctave, 12);
     assert.equal(proc._retriggerGapSamples, 96);
@@ -573,13 +577,13 @@ describe('Keyboard Worklet — Cadena de audio (escalado CV hasta el oscilador)'
   });
 
   // Tolerancia de una milésima de cent: el pitch sale en Float32
-  test('F#4 → 1200 cents (1 octava); F#5 → 2400', () => {
-    assertClose(detuneCents(78), 1200, 1e-3);
-    assertClose(detuneCents(90), 2400, 1e-3);
+  test('una octava → 1200 cents; dos → 2400', () => {
+    assertClose(detuneCents(48), 1200, 1e-3);
+    assertClose(detuneCents(60), 2400, 1e-3);
   });
 
   test('1 semitono → 100 cents', () => {
-    assertClose(detuneCents(67), 100, 1e-3);
+    assertClose(detuneCents(37), 100, 1e-3);
   });
 
   test('5 octavas de teclado (MIDI 36→96) → 6000 cents', () => {

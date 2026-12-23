@@ -217,7 +217,7 @@ export default {
     // KEYBOARDS (filas 111-116) — Teclados duales de 5 octavas
     // ─────────────────────────────────────────────────────────────────────────
     // Cada teclado genera 3 señales DC simultáneas:
-    //   Pitch:    voltaje 1V/Oct centrado en F#3 (MIDI 66 = 0V)
+    //   Pitch:    voltaje 1V/Oct, 0 V en la nota más grave (MIDI 36) y 5 V en la más aguda
     //   Velocity: voltaje proporcional a la velocidad de pulsación
     //   Gate:     señal de puerta (envelope trigger)
     //

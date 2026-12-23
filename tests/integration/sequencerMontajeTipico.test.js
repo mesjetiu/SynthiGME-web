@@ -20,9 +20,9 @@ import sequencerConfig from '../../src/assets/js/configs/modules/sequencer.confi
 const V = 4, BLOCK = 128, SR = 48000;
 const A = 2, KEY1 = 4, C = 5, RELOJ = 12;
 const E_RELOJ = 0, E_FORWARD = 2, E_ACE = 5, E_TECLA = 7;
-// Las cinco octavas del teclado, del do 36 al 96. A 0 V queda el fa sostenido
-// de en medio: hay que subirlo para que quepa en los 0-7 V que se graban
-const GRAVE = 36, AGUDA = 96, SUBIR = 3;
+// Las cinco octavas del teclado, del do 36 (0 V) al 96 (5 V): caben enteras en
+// los 0-7 V que se graban
+const GRAVE = 36, AGUDA = 96;
 
 let Teclado, Secuenciador, teclado, sec, reloj, tocado;
 before(async () => {
@@ -86,7 +86,6 @@ beforeEach(() => {
   sec = new Secuenciador({ processorOptions: sequencerConfig.audio });
   reloj = new Float32Array(BLOCK);
   alTeclado({ type: 'setPitchSpread', value: 9 });
-  alTeclado({ type: 'setPitchOffset', value: SUBIR });
   alTeclado({ type: 'setGateLevel', value: 5 });
   for (const k of 'ABCDEF') mando(`voltage${k}`, 9);
   mando('key1', 5);
@@ -100,7 +99,7 @@ describe('«A typical arrangement» del Handbook', () => {
     boton('runForward');
     for (const n of [GRAVE + 4, 60, 66, 79, AGUDA]) {
       const s = tecla(n, 0.2);
-      assert.ok(Math.abs(s.a - ((n - 66) / 12 + SUBIR)) <= 7 / 255 / 2 + 1e-6, `nota ${n}: ${s.a}`);
+      assert.ok(Math.abs(s.a - ((n - GRAVE) / 12)) <= 7 / 255 / 2 + 1e-6, `nota ${n}: ${s.a}`);
       assert.equal(s.puerta, 5);
       assert.equal(sonar(0.2).puerta, 0, 'al soltar, la llave se apaga');
     }
@@ -155,7 +154,7 @@ describe('«A typical arrangement» del Handbook', () => {
     boton('stop');
     const notas = [];
     for (const { a, puerta } of oido) {
-      const n = puerta > 1 ? Math.round((a - SUBIR) * 12) + 66 : null;
+      const n = puerta > 1 ? Math.round(a * 12) + GRAVE : null;
       if (n !== null && n !== notas.at(-1)?.[0]) notas.push([n, 0]);
       if (n !== null) notas.at(-1)[1]++;
     }
@@ -173,7 +172,7 @@ describe('«A typical arrangement» del Handbook', () => {
       alTeclado({ type: 'noteOff', note: n });
     }
     palanca('abKey1', false);
-    const nota = () => Math.round((sonar(0.01).a - SUBIR) * 12) + 66;
+    const nota = () => Math.round(sonar(0.01).a * 12) + GRAVE;
     assert.equal(nota(), 67);
     const vistas = [];
     boton('runReverse');
@@ -208,8 +207,8 @@ describe('«A typical arrangement» del Handbook', () => {
     boton('resetSequence');
     boton('runForward');
     const s = tecla(72, 0.3);
-    assert.equal(Math.round((s.a - SUBIR) * 12) + 66, 60);
-    assert.equal(Math.round((s.c - SUBIR) * 12) + 66, 72);
+    assert.equal(Math.round(s.a * 12) + GRAVE, 60);
+    assert.equal(Math.round(s.c * 12) + GRAVE, 72);
   });
 
   it('«start from first key down»: la puerta del teclado también a Run Forward', () => {

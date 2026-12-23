@@ -120,8 +120,8 @@ describe('Keyboard Config — Matrix rows (Panel 6)', () => {
 
 describe('Keyboard Config — Audio params', () => {
   
-  it('pivotNote es 66 (F#3)', () => {
-    assert.strictEqual(keyboardConfig.audio.pivotNote, 66);
+  it('los 0 V están en la nota más grave, el do 36 (manual de 1982, secc. 23)', () => {
+    assert.strictEqual(keyboardConfig.audio.pivotNote, 36);
   });
   
   it('spreadUnity es 9 (1V/Oct)', () => {

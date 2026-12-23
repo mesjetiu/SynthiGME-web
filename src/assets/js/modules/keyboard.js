@@ -6,7 +6,7 @@
  * Módulo de audio para los teclados duales del Synthi 100.
  * Cada instancia representa un teclado (Upper o Lower) con 3 salidas DC:
  *
- *   - Pitch:    Voltaje proporcional a la nota (1V/Oct centrado en F#3)
+ *   - Pitch:    Voltaje proporcional a la nota (1V/Oct; 0 V en la nota más grave)
  *   - Velocity: Voltaje proporcional a la velocidad de pulsación
  *   - Gate:     Señal de puerta (envelope trigger)
  *

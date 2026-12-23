@@ -192,9 +192,9 @@ export default {
   // ─────────────────────────────────────────────────────────────────────────
   //
   // 8 toggle switches fijan qué pistas se graban.
-  // Los switches de pista analógica agrupan dos funciones por position:
-  //   UP = Record pista(s) indicada(s)
-  //   DOWN = Off / no grabar esa pista
+  // El panel dice «RECORD WHEN DOWN»: con la palanca ABAJO se graba y ARRIBA no
+  // (SAFE). Aquí `true` es «graba»; hacia dónde mira la palanca lo pone
+  // panelAssembler. Run Clock es la única que marcha arriba.
   //
   switches: {
     abKey1: {

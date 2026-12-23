@@ -1375,11 +1375,13 @@ export function setupOutputFaders(app) {
       let switchState = switchName === 'runClock';  // runClock starts true
       const getSwitchTitle = () => {
         if (switchName === 'runClock') return switchState ? 'Run Clock' : 'Stop Clock';
-        return switchState ? `${label}: Play` : `${label}: Record`;
+        return switchState ? `${label}: Record` : `${label}: Play`;
       };
+      // «RECORD WHEN DOWN»: las siete de grabar graban abajo. Run Clock marcha arriba.
+      const leverUp = () => (switchName === 'runClock' ? switchState : !switchState);
       // Dibujo del interruptor: tuerca y palanca como imágenes (sin filtros vivos)
-      const switchGraphic = createToggleSwitchGraphic(svgContainer, { up: switchState });
-      const updateLever = () => switchGraphic.setLeverUp(switchState);
+      const switchGraphic = createToggleSwitchGraphic(svgContainer, { up: leverUp() });
+      const updateLever = () => switchGraphic.setLeverUp(leverUp());
       btn.title = '';
       const switchTooltip = attachControlTooltip(btn, getSwitchTitle());
       if (switchState) btn.classList.add('is-on');

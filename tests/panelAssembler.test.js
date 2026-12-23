@@ -794,6 +794,36 @@ describe('setupOutputFaders — módulos', () => {
     assert.deepEqual(errores, []);
   });
 
+  it('las palancas graban abajo, como dice el panel («RECORD WHEN DOWN»), y Run Clock marcha arriba', () => {
+    const abajo = (btn) => btn.querySelector('.toggle-switch__lever').classList.contains('is-down');
+    for (const btn of app.outputPanel.element.querySelectorAll('[data-switch-name]')) {
+      const { switchName } = btn.dataset;
+      const { switches } = app._sequencerModule;
+      const concuerda = () => assert.equal(abajo(btn), switchName === 'runClock' ? !switches.runClock : switches[switchName],
+        `${switchName} a ${switches[switchName]}`);
+      concuerda();
+      btn.click();
+      concuerda();
+      // Un patch, la sala o un OSC la mueven por aquí
+      app._sequencerModule.setSwitch(switchName, !switches[switchName]);
+      app._sequencerSwitchUIs[switchName].setState(switches[switchName]);
+      concuerda();
+    }
+  });
+
+  it('el cartelito de la palanca dice lo que hace', () => {
+    const btn = app.outputPanel.element.querySelector('[data-switch-name=abKey1]');
+    const dice = () => {
+      btn.dispatchEvent(new dom.window.Event('pointerenter'));
+      const texto = [...document.querySelectorAll('.knob-tooltip__main')].at(-1)?.textContent;
+      btn.dispatchEvent(new dom.window.Event('pointerleave'));
+      return texto;
+    };
+    assert.match(dice() ?? '', /Play$/, 'al abrir no graba');
+    btn.click();
+    assert.match(dice() ?? '', /Record$/);
+  });
+
   it('asigna _joystickModules con left y right', () => {
     assert.ok(app._joystickModules.left !== undefined, 'debe tener joystick izquierdo');
     assert.ok(app._joystickModules.right !== undefined, 'debe tener joystick derecho');

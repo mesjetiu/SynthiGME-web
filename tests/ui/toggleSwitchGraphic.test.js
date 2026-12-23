@@ -170,7 +170,7 @@ describe('Canal de salida: interruptor de power', () => {
 describe('Secuenciador (panel 7): interruptores', () => {
   it('panelAssembler los dibuja con createToggleSwitchGraphic, sin SVG en línea', () => {
     const src = readFileSync(new URL('../../src/assets/js/panelAssembler.js', import.meta.url), 'utf8');
-    assert.match(src, /createToggleSwitchGraphic\(svgContainer, \{ up: switchState \}\)/);
+    assert.match(src, /createToggleSwitchGraphic\(svgContainer, \{ up: leverUp\(\) \}\)/);
     assert.match(src, /setState: \(newState\) => \{[\s\S]*?updateLever\(\);/);
   });
 });

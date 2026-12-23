@@ -223,6 +223,7 @@ export class SignalFlowHighlighter {
     
     // Configuración
     this._enabled = true; // Activado por defecto
+    this._enPausa = false; // Callado por un rato, sin tocar la preferencia (pausar)
     this._requireModifier = false; // Sin modificador por defecto (también en desktop)
     this._modifierKey = 'Control'; // Valor por defecto
     
@@ -331,13 +332,29 @@ export class SignalFlowHighlighter {
   getEnabled() {
     return this._enabled;
   }
+
+  /**
+   * Lo calla por un rato (un tutorial señala con su propia luz) sin cambiar la preferencia guardada.
+   * @param {boolean} enPausa
+   */
+  pausar(enPausa) {
+    this._enPausa = enPausa;
+    if (enPausa) {
+      this._modifierKeyPressed = false;
+      this._clearAllHighlights();
+    }
+  }
+
+  _atiende() {
+    return this._enabled && !this._enPausa;
+  }
   
   // ─────────────────────────────────────────────────────────────────────────
   // EVENT HANDLERS
   // ─────────────────────────────────────────────────────────────────────────
   
   _handleKeyDown(e) {
-    if (!this._enabled || !this._requireModifier) return;
+    if (!this._atiende() || !this._requireModifier) return;
     if (e.key === this._modifierKey && !e.repeat) {
       this._modifierKeyPressed = true;
       // Si ya hay un elemento bajo el cursor, resaltar ahora
@@ -354,7 +371,7 @@ export class SignalFlowHighlighter {
   }
   
   _handleKeyUp(e) {
-    if (!this._enabled || !this._requireModifier) return;
+    if (!this._atiende() || !this._requireModifier) return;
     if (e.key === this._modifierKey) {
       this._modifierKeyPressed = false;
       this._clearAllHighlights();
@@ -378,7 +395,7 @@ export class SignalFlowHighlighter {
   _handlePointerDown(e) {
     if (e.pointerType === 'mouse') return;
     this._ultimoToque = performance.now();
-    if (!this._enabled || this._requireModifier) return;
+    if (!this._atiende() || this._requireModifier) return;
     // Sin hover en táctil: tocar o girar un control resalta su módulo (sin
     // alternar: girar una perilla no lo apaga). El fondo del módulo, en el click.
     if (!e.target?.closest?.(SELECTOR_CONTROLES)) return;
@@ -393,7 +410,7 @@ export class SignalFlowHighlighter {
     if (this._esRatonDeUnToque()) return;
     
     // Desactivado → solo trackear
-    if (!this._enabled) return;
+    if (!this._atiende()) return;
     
     // Requiere modificador y no está pulsado → no resaltar, solo trackear
     if (this._requireModifier && !this._modifierKeyPressed) return;
@@ -423,7 +440,7 @@ export class SignalFlowHighlighter {
     }
     
     if (this._esRatonDeUnToque()) return;
-    if (!this._enabled) return;
+    if (!this._atiende()) return;
     if (this._requireModifier && !this._modifierKeyPressed) return;
     
     const pinBtn = e.target?.closest?.('button.pin-btn');
@@ -439,7 +456,7 @@ export class SignalFlowHighlighter {
   }
   
   _handleClick(e) {
-    if (!this._enabled) return;
+    if (!this._atiende()) return;
     // En modo sin modificador: click sobre módulo o pin activa highlight
     if (this._requireModifier) return;
     

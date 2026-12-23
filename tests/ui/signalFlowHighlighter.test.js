@@ -225,6 +225,26 @@ describe('SignalFlowHighlighter — setEnabled/getEnabled', () => {
     h.setEnabled(false);
     assert.strictEqual(h._modifierKeyPressed, false);
   });
+
+  it('pausar lo calla y limpia lo encendido, sin tocar la preferencia', () => {
+    const h = createHighlighter();
+    const el = document.createElement('div');
+    el.classList.add('signal-flow-dest');
+    h._highlightedElements.add(el);
+
+    h.pausar(true);
+    assert.ok(!el.classList.contains('signal-flow-dest'));
+    assert.strictEqual(h._atiende(), false);
+    assert.strictEqual(h.getEnabled(), true);
+    assert.strictEqual(localStorage.getItem(STORAGE_KEYS.SIGNAL_FLOW_ENABLED), null);
+
+    h.pausar(false);
+    assert.strictEqual(h._atiende(), true);
+    h.setEnabled(false);
+    h.pausar(true);
+    h.pausar(false);
+    assert.strictEqual(h._atiende(), false, 'apagado por quien lo usa, sigue apagado');
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

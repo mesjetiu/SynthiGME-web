@@ -7,7 +7,7 @@
  * Cada teclado genera 3 señales de control (DC) simultáneas:
  *
  *   Canal 0: Pitch    — voltaje proporcional a la nota (1V/Oct @ spread=9)
- *   Canal 1: Velocity — voltaje proporcional a la velocidad de pulsación
+ *   Canal 1: Velocity — voltaje bipolar según la velocidad de pulsación
  *   Canal 2: Gate     — señal de puerta (+V mientras hay tecla pulsada)
  *
  * ─────────────────────────────────────────────────────────────────────────
@@ -22,29 +22,27 @@
  *   ahí. El Handbook habla de un fa sostenido central y de un voltaje bipolar:
  *   no puede ser el de Cuenca, porque el secuenciador graba de 0 a 7 V y media
  *   extensión del teclado se grabaría como cero.
- * - Retrigger (selector rotativo del Panel 4, ON / KBD):
- *     Mode 0 «Kbd» (Retrigger Key Release): la envolvente solo se
- *         redispara si TODAS las teclas se sueltan primero. Si tocas
- *         legato (nueva nota sin soltar la anterior), el pitch cambia
- *         pero el gate NO hace retrigger.  Modo staccato clásico.
- *     Mode 1 «On» (Key Release or New Pitch): la envolvente se
- *         redispara siempre que hay un cambio de pitch, tanto al
- *         pulsar una nota más aguda como al soltar la más aguda.
- *         Permite ejecución legato con re-ataque automático.
+ * - Retrigger (manual de 1982, secc. 23; Handbook, fig. 22):
+ *     0 «Key Release», arriba: hay que soltar TODAS las teclas para que
+ *         vuelva a disparar. Ligando cambia la altura y nada más.
+ *     1 «Key Release or New Pitch», abajo: también dispara cada vez que
+ *         cambia la altura, al pulsar una más aguda o al soltar la más aguda.
  *
  * ─────────────────────────────────────────────────────────────────────────
  * CONVERSIONES
  * ─────────────────────────────────────────────────────────────────────────
  *
- * Pitch:    ((midiNote - 36) / 12 * pitchSpread/9 + offset) / DIGITAL_TO_VOLTAGE
+ * Pitch:    ((midiNote - 36) / 12 * pitchSpread/9) / DIGITAL_TO_VOLTAGE
  *           → a spread=9: 1V/Oct exacto (0.25 digital/Oct), desde 0 V en la nota más grave
  *           → a spread=0: todas las notas dan 0V
  *           → a spread=10: ~1.11V/Oct (intervalo expandido)
  *
- * Velocity: (midiVelocity / 127) * velocityLevel / DIGITAL_TO_VOLTAGE
- *           → dial +5: hasta +5V = 1.25 digital (el estándar)
+ * Velocity: (2 * midiVelocity / 127 - 1) * velocityLevel / DIGITAL_TO_VOLTAGE
+ *           Bipolar: manual técnico de 1982, plano D100-07 C1.
+ *           → dial +5: de -5V la tecla más lenta a +5V la más rápida
  *           → dial  0: sin efecto (0V siempre)
- *           → dial -5: inversión, pulsación rápida → -5V = -1.25 digital
+ *           → dial -5: al revés, la más rápida da -5V
+ *           Antes de la primera tecla, 0V (no consta qué da el de verdad)
  *           Memoria: sample & hold hasta la siguiente pulsación
  *
  * Gate:     key pulsada → +gateLevel/DTV, key soltada → 0
@@ -62,7 +60,7 @@ const DEFAULTS = {
   pivotNote:          36,    // do más grave — 0V
   spreadUnity:        9,     // dial value for 1V/Oct
   semitonesPerOctave: 12,
-  retriggerGapMs:     2      // ∼2ms retrigger gap
+  retriggerGapMs:     20     // lo que cae el disparo al redisparar
 };
 
 /**
@@ -74,6 +72,9 @@ const DEFAULTS = {
  * @see voltageConstants.js — DIGITAL_TO_VOLTAGE
  */
 const DIGITAL_TO_VOLTAGE = 4.0;
+
+/** Lo menos que dura un disparo, en muestras (unos 5 ms), como el botón GATE de los formadores. */
+const PULSO_MINIMO = 256;
 
 // ─── Processor ──────────────────────────────────────────────────────────────
 
@@ -103,25 +104,24 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     // ── Parámetros del panel (diales) ──
     /** Pitch Spread: 0-10, default 9 (1V/Oct) */
     this._pitchSpread = 9;
-    /** Pitch Offset: voltaje DC bipolar sumado al pitch (-5V..+5V) */
-    this._pitchOffset = 0;
-    /** Invert: si true, invierte polaridad del pitch */
-    this._invert = false;
     /** Velocity Level: -5..+5, a 0 sin efecto */
     this._velocityLevel = 5;
     /** Gate/Envelope Trigger Level: -5..+5, normalmente +5V */
     this._gateLevel = 5;
-    /** Retrigger mode: 0 = Kbd (key release only), 1 = On (retrigger on new pitch) */
+    /** Retrigger mode: 0 = Key Release, 1 = Key Release or New Pitch */
     this._retrigger = 0;
 
-    // ── Retrigger timing ──
-    this._retriggerCounter = 0;
-    this._retriggerActive = false;
+    // ── Disparo (ver _atacar) ──
+    /** Muestras que le quedan a la caída del disparo antes de volver a subir */
+    this._hueco = 0;
+    /** Muestras que ha de estar alto como poco, aunque ya no haya tecla */
+    this._pulso = 0;
+    /** ¿Acabó en alto el último bloque? */
+    this._disparoAlto = false;
 
     // ── Valores de salida calculados (sample & hold) ──
     this._outPitch = 0;
     this._outVelocity = 0;
-    this._outGate = 0; // gate off = 0V (sin memoria, desaparece al soltar)
 
     // ── Dormancy ──
     this._dormant = false;
@@ -139,35 +139,24 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     const gateCh = output[2];
     const len = pitchCh.length;
 
-    // ── Retrigger gap handling ──
-    if (this._retriggerActive) {
-      // Durante el gap, gate está en OFF
-      for (let i = 0; i < len; i++) {
-        pitchCh[i] = this._dormant ? 0 : this._outPitch;
-        velCh[i] = this._dormant ? 0 : this._outVelocity;
-        gateCh[i] = this._dormant ? 0 : this._computeGateVoltage(false);
-      }
-      this._retriggerCounter -= len;
-      if (this._retriggerCounter <= 0) {
-        this._retriggerActive = false;
-        this._retriggerCounter = 0;
-        // Vuelve el gate, salvo que se haya soltado todo durante el hueco
-        this._outGate = this._computeGateVoltage(this._gateOn);
-      }
+    // ── Altura y pulsación (DC) ──
+    pitchCh.fill(this._dormant ? 0 : this._outPitch);
+    velCh.fill(this._dormant ? 0 : this._outVelocity);
+
+    // ── Disparo: caído durante el hueco, y alto lo que dure la tecla o, como
+    //    poco, el pulso mínimo. Dormido, los contadores siguen ──
+    const alto = this._dormant ? 0 : this._computeGateVoltage(true);
+    if (this._hueco === 0 && this._pulso === 0) {
+      gateCh.fill(this._gateOn ? alto : 0);
+      this._disparoAlto = this._gateOn;
       return true;
     }
-
-    if (this._dormant) {
-      pitchCh.fill(0);
-      velCh.fill(0);
-      gateCh.fill(0);
-      return true;
+    for (let i = 0; i < len; i++) {
+      this._disparoAlto = this._hueco === 0 && (this._gateOn || this._pulso > 0);
+      gateCh[i] = this._disparoAlto ? alto : 0;
+      if (this._hueco > 0) this._hueco--;
+      else if (this._pulso > 0) this._pulso--;
     }
-
-    // ── Salida normal (DC) ──
-    pitchCh.fill(this._outPitch);
-    velCh.fill(this._outVelocity);
-    gateCh.fill(this._outGate);
 
     return true;
   }
@@ -189,21 +178,12 @@ class KeyboardProcessor extends AudioWorkletProcessor {
         this._pitchSpread = data.value;
         this._recalcPitch();
         break;
-      case 'setPitchOffset':
-        this._pitchOffset = data.value;
-        this._recalcPitch();
-        break;
-      case 'setInvert':
-        this._invert = !!data.value;
-        this._recalcPitch();
-        break;
       case 'setVelocityLevel':
         this._velocityLevel = data.value;
         this._recalcVelocity();
         break;
       case 'setGateLevel':
         this._gateLevel = data.value;
-        this._recalcGate();
         break;
       case 'setRetrigger':
         this._retrigger = data.value;
@@ -226,6 +206,7 @@ class KeyboardProcessor extends AudioWorkletProcessor {
    */
   _handleNoteOn(note, velocity) {
     const lastPitch = this._currentPitch;
+    const ligada = this._keysPressed.size > 0;
     this._keysPressed.add(note);
 
     const maxNote = this._getHighestNote();
@@ -234,9 +215,10 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     this._currentPitch = maxNote;
     this._recalcPitch();
 
-    // Velocity: solo se actualiza si es la primera nota o si la nueva nota
-    // es más aguda que la anterior (prioridad alta ascendente)
-    if (this._keysPressed.size === 1 || maxNote > (lastPitch ?? 0)) {
+    // La pulsación se mide con el flanco del disparo (plano D100-07 C1): una
+    // tecla ligada que no redispara no la cambia. modules/keyboard.js lleva la
+    // misma cuenta: si cambia aquí, cambia allí.
+    if (!ligada || (this._retrigger === 1 && maxNote > lastPitch)) {
       this._currentVelocity = velocity;
       this._recalcVelocity();
     }
@@ -245,16 +227,11 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     if (!this._gateOn) {
       // Primera tecla (o tras soltar todas) → gate ON (ambos modos)
       this._gateOn = true;
-      this._outGate = this._computeGateVoltage(true);
+      this._atacar();
     } else if (this._retrigger === 1 && maxNote !== lastPitch) {
-      // Mode 1 «On» (Key Release or New Pitch):
-      // El pitch ha cambiado → retrigger (gap + re-gate)
-      this._retriggerActive = true;
-      this._retriggerCounter = this._retriggerGapSamples;
+      // Key Release or New Pitch: la altura ha cambiado
+      this._atacar();
     }
-    // Mode 0 «Kbd» (Retrigger Key Release):
-    // NO retrigger mientras hay teclas pulsadas — solo al pasar
-    // de 0 teclas a 1+ (condición !this._gateOn, arriba).
   }
 
   /**
@@ -268,7 +245,6 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     if (this._keysPressed.size === 0) {
       // No quedan teclas → gate OFF
       this._gateOn = false;
-      this._outGate = this._computeGateVoltage(false);
       // Pitch y velocity mantienen su último valor (sample & hold)
     } else {
       // Aún hay teclas — recalcular a la más alta
@@ -277,13 +253,26 @@ class KeyboardProcessor extends AudioWorkletProcessor {
         const oldPitch = this._currentPitch;
         this._currentPitch = maxNote;
         this._recalcPitch();
-        // Mode 1 «On»: el pitch ha cambiado al soltar → retrigger
-        if (this._retrigger === 1 && oldPitch !== null) {
-          this._retriggerActive = true;
-          this._retriggerCounter = this._retriggerGapSamples;
+        // Key Release or New Pitch: la altura ha cambiado al soltar
+        // Sin pulso mínimo: si se está soltando un acorde, no hay que atacar
+        if (this._retrigger === 1 && oldPitch !== null && this._disparoAlto) {
+          this._hueco = this._retriggerGapSamples;
+          this._pulso = 0;
         }
       }
     }
+  }
+
+  /**
+   * Una tecla ataca: el disparo tiene que subir de verdad. Los mensajes llegan
+   * juntos entre bloque y bloque (deslizar el dedo, un móvil cargado), así que
+   * soltar y volver a pulsar puede no haberse oído, y una pulsación entera,
+   * tampoco. Si el disparo sigue alto se le hace caer antes, y se le da un
+   * pulso mínimo.
+   */
+  _atacar() {
+    if (this._disparoAlto) this._hueco = this._retriggerGapSamples;
+    this._pulso = PULSO_MINIMO;
   }
 
   /**
@@ -299,14 +288,13 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     this._gateOn = this._keysPressed.size > 0;
     this._recalcPitch();
     this._recalcVelocity();
-    this._recalcGate();
   }
 
   // ─── Cálculos de voltaje ────────────────────────────────────────────────
 
   /**
    * Recalcula el voltaje de pitch basado en la nota actual y parámetros.
-   * Fórmula: ((note - PIVOT) / 12) * (spread / SPREAD_UNITY) + offset
+   * Fórmula: ((note - PIVOT) / 12) * (spread / SPREAD_UNITY)
    *          Todo dividido por DIGITAL_TO_VOLTAGE para convertir V → digital.
    *
    * Ejemplo con spread=9, el segundo do (nota 48):
@@ -314,33 +302,20 @@ class KeyboardProcessor extends AudioWorkletProcessor {
    *   → freqCVInput(×4800) = 1200 cents = 1 octava ✓
    */
   _recalcPitch() {
-    if (this._currentPitch === null) {
-      this._outPitch = this._pitchOffset / DIGITAL_TO_VOLTAGE;
-      return;
-    }
-    let v = ((this._currentPitch - this._pivotNote) / this._semitonesPerOctave)
-            * (this._pitchSpread / this._spreadUnity);
-    if (this._invert) v = -v;
-    v += this._pitchOffset;
+    const v = this._currentPitch === null ? 0
+      : ((this._currentPitch - this._pivotNote) / this._semitonesPerOctave) * (this._pitchSpread / this._spreadUnity);
     this._outPitch = v / DIGITAL_TO_VOLTAGE;
   }
 
   /**
    * Recalcula el voltaje de velocity en unidades digitales.
-   *   output = (midiVelocity / 127) * velocityLevel / DIGITAL_TO_VOLTAGE
+   *   output = (2 * midiVelocity / 127 - 1) * velocityLevel / DIGITAL_TO_VOLTAGE
    *
-   * Ejemplo: vel=127, dial=+5 → 5V → /4.0 = 1.25 digital
-   * Dial +5 → hasta +5V (1.25 digital), dial 0 → 0V, dial -5 → -5V (-1.25 digital)
+   * Con el dial a +5: vel=127 → +5V (1.25 digital), vel=1 → casi -5V.
    */
   _recalcVelocity() {
-    this._outVelocity = (this._currentVelocity / 127) * this._velocityLevel / DIGITAL_TO_VOLTAGE;
-  }
-
-  /**
-   * Recalcula el voltaje de gate.
-   */
-  _recalcGate() {
-    this._outGate = this._computeGateVoltage(this._gateOn);
+    const pulsacion = this._currentPitch === null ? 0 : 2 * this._currentVelocity / 127 - 1;
+    this._outVelocity = pulsacion * this._velocityLevel / DIGITAL_TO_VOLTAGE;
   }
 
   /**

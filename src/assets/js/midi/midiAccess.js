@@ -345,6 +345,8 @@ class MIDIAccessManager {
       log.info(`Dispositivo MIDI desconectado: ${port.name}`);
       port.onmidimessage = null;
       this._activeInputs.delete(port.id);
+      // Las teclas que tuviera bajadas ya no va a soltarlas él
+      document.dispatchEvent(new CustomEvent('midi:desconectado', { detail: { deviceId: port.id } }));
     }
 
     this._emitStatusChanged();

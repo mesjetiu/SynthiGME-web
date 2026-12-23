@@ -144,6 +144,7 @@ import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from '
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 import { flashGlow } from './ui/glowManager.js';
 import { pulsados, AQUI } from './core/pulsados.js';
+import { alCambiarTecla } from './core/teclasDeAqui.js';
 import { sessionManager } from './state/sessionManager.js';
 
 // Mapa de color → valor hex (mismo que en app.js)
@@ -2687,22 +2688,16 @@ export function buildPanel4(app) {
       }
     });
 
-    // ── Escuchar las teclas de aquí: las del teclado en pantalla y las de
-    //    un MIDI (desde midiLearnManager) ───────────────────────────────────
-    document.addEventListener('synth:keyboardMIDI', (e) => {
-      const { keyboardId, type, note, velocity } = e.detail;
-      // El pitch bend y los CC del mismo canal también pasan por aquí
-      if (type !== 'noteon' && type !== 'noteoff') return;
-      const side = keyboardId === 'keyboard-upper' ? 'upper' : 'lower';
-      const clave = `tecla/${side}/${note}`;
-      // Lo que entra por OSC no llega por este evento: aquí no hay bucle que evitar
-      if (type === 'noteon' && velocity > 0) {
-        pulsados.pulsar(clave, velocity);
-        keyboardOSCSync.sendNoteOn(side, note, velocity);
+    // ── Las teclas de aquí: las del teclado en pantalla y las de un MIDI ──
+    alCambiarTecla((clave, velocidad) => {
+      const [, side, nota] = clave.split('/');
+      // Lo que entra por OSC no pasa por aquí: no hay bucle que evitar
+      if (velocidad > 0) {
+        pulsados.pulsar(clave, velocidad);
+        keyboardOSCSync.sendNoteOn(side, Number(nota), velocidad);
       } else {
-        // noteoff o noteon con velocity 0
         pulsados.soltar(clave);
-        keyboardOSCSync.sendNoteOff(side, note);
+        keyboardOSCSync.sendNoteOff(side, Number(nota));
       }
     });
 

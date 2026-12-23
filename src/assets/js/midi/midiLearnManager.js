@@ -91,6 +91,9 @@ function deviceIdDe(midiKey) {
   return typeof midiKey === 'string' ? midiKey.split(':').slice(0, -3).join(':') : '';
 }
 
+/** La mano de un teclado MIDI, para core/teclasDeAqui.js. */
+const manoDe = ({ deviceId, channel }) => `midi/${deviceId}/${channel}`;
+
 /**
  * Genera el identificador único de un control destino.
  * @param {ControlInfo} target
@@ -180,6 +183,7 @@ class MIDILearnManagerClass {
    */
   setEnabled(enabled) {
     this._enabled = enabled;
+    if (!enabled) this._soltarTeclas();
     localStorage.setItem(STORAGE_KEYS.MIDI_ENABLED, String(enabled));
     log.info(`MIDI Learn ${enabled ? 'activado' : 'desactivado'}`);
     document.dispatchEvent(new CustomEvent('midi:enabledChanged', {
@@ -272,6 +276,7 @@ class MIDILearnManagerClass {
     const midiKey = this._controlIndex.get(controlId);
     if (!midiKey) return false;
 
+    this._soltarTeclas(this._mappings.get(midiKey));
     this._mappings.delete(midiKey);
     this._controlIndex.delete(controlId);
 
@@ -300,6 +305,7 @@ class MIDILearnManagerClass {
     const controlId = buildControlId(mapping.target);
     this._controlIndex.delete(controlId);
     this._mappings.delete(midiKey);
+    this._soltarTeclas(mapping);
 
     // Quitar indicador visual
     const el = this._resolveControlElement(mapping.target);
@@ -326,6 +332,7 @@ class MIDILearnManagerClass {
       }
     }
 
+    this._soltarTeclas();
     this._mappings.clear();
     this._controlIndex.clear();
     this._saveToStorage();
@@ -525,8 +532,10 @@ class MIDILearnManagerClass {
       return;
     }
 
-    // ── Modo Learn: el primer mensaje asigna el mapping ──
-    if (this._learnTarget) {
+    // ── Modo Learn: el primer mensaje asigna el mapping, salvo que sea soltar
+    //    una tecla de un teclado que ya está sonando: esa hay que soltarla ──
+    const sueltaTecla = msg.type === 'noteoff' && this._mappings.has(buildMIDIKey(msg.deviceId, msg.channel, 'keyboard', 0));
+    if (this._learnTarget && !sueltaTecla) {
       log.info(`MIDI Learn capturó: ${msg.type} ch=${msg.channel} de ${msg.deviceName}`);
       this._completeLearn(msg);
       return;
@@ -558,6 +567,7 @@ class MIDILearnManagerClass {
     // Si ya existía un mapping con esta clave MIDI, eliminarlo
     if (this._mappings.has(midiKey)) {
       const old = this._mappings.get(midiKey);
+      this._soltarTeclas(old);
       const oldControlId = buildControlId(old.target);
       this._controlIndex.delete(oldControlId);
       const oldEl = this._resolveControlElement(old.target);
@@ -568,6 +578,7 @@ class MIDILearnManagerClass {
     const controlId = buildControlId(target);
     const prevMidiKey = this._controlIndex.get(controlId);
     if (prevMidiKey && prevMidiKey !== midiKey) {
+      this._soltarTeclas(this._mappings.get(prevMidiKey));
       this._mappings.delete(prevMidiKey);
     }
 
@@ -605,6 +616,17 @@ class MIDILearnManagerClass {
     document.dispatchEvent(new CustomEvent('midi:learnComplete', {
       detail: { mapping, sourceLabel, targetLabel }
     }));
+  }
+
+  /**
+   * Suelta las teclas que tenga bajadas un teclado MIDI: su asignación se va, y
+   * lo que toque a partir de ahora ya no llegará, ni para soltarlas.
+   * @param {MIDIMapping} [mapping] - sin él, las de todos
+   */
+  _soltarTeclas(mapping) {
+    if (mapping && mapping.type !== 'keyboard') return;
+    const mano = mapping ? manoDe(mapping) : 'midi';
+    document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', { detail: { type: 'soltartodo', mano } }));
   }
 
   /**
@@ -738,6 +760,11 @@ class MIDILearnManagerClass {
         // Teclado flotante: despachar evento con datos MIDI para conversión a voltaje.
         // Funciona independientemente de si la ventana de teclados está visible.
         const keyboardId = control.keyboardId; // 'keyboard-upper' o 'keyboard-lower'
+        // All Sound Off (120) y All Notes Off (123, y 124 a 127, que lo llevan dentro)
+        if (msg.type === 'cc' && (msg.cc === 120 || msg.cc >= 123)) {
+          this._soltarTeclas({ ...msg, type: 'keyboard' });
+          break;
+        }
         document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', {
           detail: {
             keyboardId,
@@ -745,6 +772,7 @@ class MIDILearnManagerClass {
             note: msg.note ?? 0,      // 0–127 (MIDI note number)
             velocity: msg.velocity ?? 0,
             channel: msg.channel,
+            mano: manoDe(msg),
             // Para CC y PitchBend (modulación sobre el teclado)
             cc: msg.cc,
             value: msg.value

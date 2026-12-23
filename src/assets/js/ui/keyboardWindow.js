@@ -20,6 +20,7 @@
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { t } from '../i18n/index.js';
 import { pulsados } from '../core/pulsados.js';
+import { alCambiarTecla, teclasBajadas } from '../core/teclasDeAqui.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
 
@@ -157,11 +158,13 @@ let touchMode = 'normal';
  * Solo para interacciones SVG — MIDI externo no las modifica.
  */
 const latchedKeys = new Set();
+/** La mano que las sujeta cuando el dedo ya se ha ido (core/teclasDeAqui.js) */
+const RETENIDA = 'retenida';
 
 /**
  * Referencia interna a releaseKey (se asigna desde _setupKeyFeedback
  * para que _releaseAllLatched pueda usarla sin estar en la misma closure).
- * @type {((key: Element, fromMIDI?: boolean) => void)|null}
+ * @type {((key: Element) => void)|null}
  */
 let _releaseKeyFn = null;
 
@@ -213,7 +216,7 @@ export function initKeyboardWindow() {
   _createContainer();
   _restoreState();
   _restoreTouchMode();
-  _setupMIDIKeyListener();
+  alCambiarTecla(_pintarPropia);
   pulsados.alCambiar(_pintarAjena);
 }
 
@@ -386,6 +389,7 @@ function _createContainer() {
       _alojar();
       _setupDrag();
       _setupKeyFeedback();
+      for (const clave of teclasBajadas()) _pintarPropia(clave, 1);
       for (const clave of pulsados.ajenas()) _pintarAjena(clave);
       _setupContextMenu();
       _setupResize();
@@ -510,75 +514,30 @@ function _setupKeyFeedback() {
     return null;
   }
 
-  /** Duración mínima del flash visual de una tecla (ms) */
-  const FLASH_DURATION = 20;
-
-  /** @type {Map<Element, number>} tecla → timerId del flash pendiente */
-  const flashTimers = new Map();
-
-  /**
-   * @param {Element} key — Elemento SVG de la tecla
-   * @param {boolean} [fromMIDI=false] — true si la pulsación viene de MIDI externo (no re-emitir el evento)
-   */
-  function pressKey(key, fromMIDI = false) {
-    // Si tenía un timer de release pendiente, cancelarlo (sigue pulsada)
-    const prev = flashTimers.get(key);
-    if (prev) clearTimeout(prev);
-    flashTimers.delete(key);
-    key.classList.add('key-pressed');
-
-    // Despachar evento MIDI solo para interacciones locales (mouse/touch), no eco de MIDI externo
-    if (!fromMIDI) {
-      const info = keyIdToMidiNote(key.id);
-      if (info) {
-        const keyboardId = info.side === 'upper' ? KEYBOARD_UPPER_ID : KEYBOARD_LOWER_ID;
-        document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', {
-          detail: {
-            keyboardId,
-            type: 'noteon',
-            note: info.midiNote,
-            velocity: 100,
-            channel: 0,
-            source: 'svg'
-          }
-        }));
+  /** Dice que una mano baja o sube una tecla. Quién suena y cómo se pinta, core/teclasDeAqui.js. */
+  function mover(type, key, mano, velocity = 0) {
+    const info = keyIdToMidiNote(key.id);
+    if (!info) return;
+    document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', {
+      detail: {
+        keyboardId: info.side === 'upper' ? KEYBOARD_UPPER_ID : KEYBOARD_LOWER_ID,
+        type,
+        note: info.midiNote,
+        velocity,
+        channel: 0,
+        source: 'svg',
+        mano
       }
-    }
+    }));
   }
 
   /**
    * @param {Element} key — Elemento SVG de la tecla
-   * @param {boolean} [fromMIDI=false] — true si la liberación viene de MIDI externo
+   * @param {string} [mano] — el dedo, o RETENIDA en Latch y Legato
    */
-  function releaseKey(key, fromMIDI = false) {
-    // No quitar inmediatamente — dejar al menos FLASH_DURATION ms para que
-    // el navegador tenga tiempo de renderizar el estado pulsado.
-    const existing = flashTimers.get(key);
-    if (existing) return; // ya hay un timer pendiente
-    const tid = setTimeout(() => {
-      key.classList.remove('key-pressed');
-      flashTimers.delete(key);
-    }, FLASH_DURATION);
-    flashTimers.set(key, tid);
-
-    // Despachar evento MIDI solo para interacciones locales
-    if (!fromMIDI) {
-      const info = keyIdToMidiNote(key.id);
-      if (info) {
-        const keyboardId = info.side === 'upper' ? KEYBOARD_UPPER_ID : KEYBOARD_LOWER_ID;
-        document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', {
-          detail: {
-            keyboardId,
-            type: 'noteoff',
-            note: info.midiNote,
-            velocity: 0,
-            channel: 0,
-            source: 'svg'
-          }
-        }));
-      }
-    }
-  }
+  const pressKey = (key, mano = RETENIDA) => mover('noteon', key, mano, 100);
+  const releaseKey = (key, mano = RETENIDA) => mover('noteoff', key, mano);
+  const dedo = (pointerId) => `dedo/${pointerId}`;
 
   // Exponer releaseKey para que _releaseAllLatched pueda usarla
   _releaseKeyFn = releaseKey;
@@ -611,8 +570,8 @@ function _setupKeyFeedback() {
         }
       } else {
         // Normal
-        if (prevKey) releaseKey(prevKey);
-        if (newKey) pressKey(newKey);
+        if (prevKey) releaseKey(prevKey, dedo(pointerId));
+        if (newKey) pressKey(newKey, dedo(pointerId));
       }
     }
     return newKey;
@@ -696,7 +655,7 @@ function _setupKeyFeedback() {
 
     // Normal
     activePointers.set(e.pointerId, { key, x: e.clientX, y: e.clientY });
-    pressKey(key);
+    pressKey(key, dedo(e.pointerId));
   });
 
   // ── pointermove en document: glissando con interpolación ──
@@ -722,23 +681,19 @@ function _setupKeyFeedback() {
   });
 
   // ── pointerup / pointercancel en document ──
-  document.addEventListener('pointerup', (e) => {
-    const info = activePointers.get(e.pointerId);
+  function levantar({ pointerId }) {
+    const info = activePointers.get(pointerId);
     if (!info) return;
-    // En latch/legato, no liberar al soltar — la tecla queda retenida
-    if (touchMode === 'normal' && info.key) {
-      releaseKey(info.key);
-    }
-    activePointers.delete(e.pointerId);
-  });
-
-  document.addEventListener('pointercancel', (e) => {
-    const info = activePointers.get(e.pointerId);
-    if (!info) return;
-    if (touchMode === 'normal' && info.key) {
-      releaseKey(info.key);
-    }
-    activePointers.delete(e.pointerId);
+    // La mano del dedo se va siempre, aunque se haya cambiado de modo con la
+    // tecla bajada; en Latch y Legato queda la otra, la retenida
+    if (info.key) releaseKey(info.key, dedo(pointerId));
+    activePointers.delete(pointerId);
+  }
+  document.addEventListener('pointerup', levantar);
+  document.addEventListener('pointercancel', levantar);
+  // Con la página escondida (otra pestaña, el móvil bloqueado) ya no llega el pointerup
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) for (const pointerId of [...activePointers.keys()]) levantar({ pointerId });
   });
 
   // Evitar selección de texto al arrastrar sobre teclas
@@ -1098,41 +1053,18 @@ function _pintarAjena(clave) {
   key?.classList.toggle('key-pressed-ajena', pulsados.deOtros(clave));
 }
 
-// ─── Feedback visual de teclas vía MIDI externo ─────────────────────────────
+/** Lo menos que se ve bajada una tecla: un toque corto cabría entre dos fotogramas. */
+const BAJADA_MIN_MS = 20;
+/** @type {Map<string, number>} tecla → el temporizador que la va a levantar */
+const levantando = new Map();
 
-/** @type {Map<string, Element>} noteKey → tecla SVG actualmente pulsada por MIDI */
-const _midiPressedKeys = new Map();
-
-/**
- * Escucha eventos `synth:keyboardMIDI` despachados por midiLearnManager
- * y baja/sube las teclas correspondientes del SVG.
- * Ignora eventos originados en la propia interacción SVG (source: 'svg').
- */
-function _setupMIDIKeyListener() {
-  document.addEventListener('synth:keyboardMIDI', (/** @type {CustomEvent} */ e) => {
-    // No reaccionar a eventos originados por el propio SVG (evitar doble manipulación)
-    if (e.detail.source === 'svg') return;
-
-    const { keyboardId, type, note } = e.detail;
-    if (type !== 'noteon' && type !== 'noteoff') return;
-
-    const side = keyboardId === KEYBOARD_UPPER_ID ? 'upper' : 'lower';
-    const keyId = midiNoteToKeyId(side, note);
-    if (!keyId) return;
-
-    if (!svg) return;
-    const keyEl = svg.getElementById(keyId);
-    if (!keyEl) return;
-
-    const mapKey = `${side}:${note}`;
-
-    if (type === 'noteon' && e.detail.velocity > 0) {
-      keyEl.classList.add('key-pressed');
-      _midiPressedKeys.set(mapKey, keyEl);
-    } else {
-      // noteoff o noteon con velocity 0
-      keyEl.classList.remove('key-pressed');
-      _midiPressedKeys.delete(mapKey);
-    }
-  });
+/** Una tecla de este aparato ha bajado (velocidad > 0) o subido, la toque quien la toque. */
+function _pintarPropia(clave, velocidad) {
+  const [, side, nota] = clave.split('/');
+  const keyId = midiNoteToKeyId(side, Number(nota));
+  const key = keyId && svg?.getElementById(keyId);
+  if (!key) return;
+  clearTimeout(levantando.get(keyId));
+  if (velocidad > 0) key.classList.add('key-pressed');
+  else levantando.set(keyId, setTimeout(() => key.classList.remove('key-pressed'), BAJADA_MIN_MS));
 }

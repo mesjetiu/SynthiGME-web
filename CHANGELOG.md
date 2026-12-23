@@ -41,6 +41,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - La pulsación es bipolar: con Key Velocity a 5, de −5 V la tecla más lenta a +5 V la más rápida. Antes iba de 0 a +5.
   - Una tecla ligada que no redispara ya no cambia la pulsación: se queda la de la primera.
   - Soltar y pulsar muy deprisa, o deslizar el dedo, ya no se come ataques.
+  - Se acabaron las notas colgadas: al desenchufar un teclado MIDI, borrar o cambiar su asignación, o mandar All Notes Off. Y dos dedos en la
+    misma tecla son una sola: suena hasta que se levanta el último.
   - Al redisparar, el disparo cae 20 ms y no 2, como en la única máquina de la que consta: el corte entre notas se nota más.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.

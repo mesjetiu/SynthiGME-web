@@ -362,6 +362,7 @@ describe('midiAccess — init con Web MIDI API', () => {
     assert.equal(nuevo.onmidimessage, null);
     assert.equal(midiAccess._activeInputs.has('in-9'), false);
     assert.equal(eventsOfType('midi:statusChanged').length, 2);
+    assert.equal(eventsOfType('midi:desconectado')[0].detail.deviceId, 'in-9', 'para soltar las teclas que tuviera');
   });
 
   it('los cambios de estado de puertos de salida se ignoran', async () => {
@@ -800,13 +801,45 @@ describe('midiLearnManager', () => {
       feed(bend(9000, { channel: 2 }));
       const kb = eventsOfType('synth:keyboardMIDI').map(e => e.detail);
       assert.equal(kb.length, 4);
-      assert.deepEqual(kb[0], { keyboardId: 'keyboard-upper', type: 'noteon', note: 64, velocity: 90, channel: 2, cc: undefined, value: undefined });
+      assert.deepEqual(kb[0], { keyboardId: 'keyboard-upper', type: 'noteon', note: 64, velocity: 90, channel: 2, mano: 'midi/dev-1/2', cc: undefined, value: undefined });
       assert.equal(kb[1].type, 'noteoff');
       assert.equal(kb[2].cc, 1);
       assert.equal(kb[3].value, 9000);
       // Otro canal no entra
       feed(noteOn(64, 90, { channel: 3 }));
       assert.equal(eventsOfType('synth:keyboardMIDI').length, 4);
+    });
+
+    it('teclado: lo que puede dejar una nota colgada suelta las suyas', async () => {
+      const soltados = () => eventsOfType('synth:keyboardMIDI').map(e => e.detail).filter(d => d.type === 'soltartodo').map(d => d.mano);
+      const casos = {
+        'All Notes Off': () => feed(cc(123, 0)),
+        'All Sound Off': () => feed(cc(120, 0)),
+        'borrar la asignación': () => midiLearnManager.removeMappingForControl(KEYBOARD),
+        'dársela a otro canal': () => learn(KEYBOARD, noteOn(60, 100, { channel: 5 })),
+        'darle el canal a otro teclado': () => learn({ ...KEYBOARD, moduleId: 'keyboard-lower', controlKey: 'lower' }, noteOn(60, 100))
+      };
+      for (const [que, hacer] of Object.entries(casos)) {
+        midiLearnManager.clearAllMappings();
+        await learn(KEYBOARD, noteOn(60, 100));
+        events.length = 0;
+        await hacer();
+        assert.deepEqual(soltados(), ['midi/dev-1/0'], que);
+      }
+      events.length = 0;
+      midiLearnManager.setEnabled(false);
+      assert.deepEqual(soltados(), ['midi'], 'apagar el MIDI');
+      midiLearnManager.setEnabled(true);
+    });
+
+    it('teclado: soltar una tecla mientras se asigna otro mando la suelta, y no se asigna', async () => {
+      await learn(KEYBOARD, noteOn(60, 100));
+      await midiLearnManager.startLearn(OSC_KNOB_1);
+      events.length = 0;
+      feed(noteOff(64));
+      assert.equal(eventsOfType('synth:keyboardMIDI')[0]?.detail.type, 'noteoff');
+      assert.ok(midiLearnManager._learnTarget);
+      midiLearnManager.cancelLearn();
     });
 
     it('un mapping exacto tiene prioridad sobre el teclado del mismo dispositivo+canal', async () => {

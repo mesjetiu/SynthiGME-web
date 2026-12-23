@@ -80,7 +80,7 @@ describe('El teclado, uno solo', () => {
     assert.equal(pulsos, 2);
     document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', { detail: { keyboardId: 'keyboard-upper', type: 'noteoff', note: 60 } }));
     $('#lower-Fs3').classList.remove('key-pressed-ajena');
-    await dormir(5);
+    await dormir(40); // lo menos que se ve bajada
     assert.deepEqual(teclado.estado().pulsadas, []);
   });
 });

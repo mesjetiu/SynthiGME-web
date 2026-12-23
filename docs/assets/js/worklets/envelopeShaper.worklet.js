@@ -35,8 +35,13 @@ const DEFAULTS = {
   gateThreshold:    0.25,       // 1V / 4V digital
   gateLowThreshold: 0.125,      // 0.5V / 4V digital
   gateBlankingTime: 0.0005,     // 0.5ms
+  levelSmoothing:   0.01,       // τ de Signal Level (s), contra el chasquido
+  envelopeSmoothing: 0.005,     // τ de Envelope Level y Sustain (s)
   logBase:          100         // Signal Level curve (10K LOG pot)
 };
+
+// Duración mínima de una pulsación del botón GATE (≈5 ms a 48 kHz)
+const MANUAL_GATE_MIN_SAMPLES = 256;
 
 // Modos de operación
 const MODE_GATED_FR  = 0;
@@ -71,6 +76,8 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     this._gateLowThreshold = opts.gateLowThreshold ?? DEFAULTS.gateLowThreshold;
     this._gateBlankingTime = opts.gateBlankingTime ?? DEFAULTS.gateBlankingTime;
     this._logBase          = opts.logBase          ?? DEFAULTS.logBase;
+    this._levelCoeff = 1 - Math.exp(-1 / ((opts.levelSmoothing ?? DEFAULTS.levelSmoothing) * sampleRate));
+    this._envelopeCoeff = 1 - Math.exp(-1 / ((opts.envelopeSmoothing ?? DEFAULTS.envelopeSmoothing) * sampleRate));
 
     // ─── Estado de la envolvente ────────────────────────────────────────
     this._phase = PHASE_IDLE;
@@ -88,12 +95,20 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     this._sustainLevel = 0.7;  // dial 7 → 0.7
     this._envelopeGain = 1.25; // dial +5 → +1.25
     this._signalGain = 0;      // dial 0 → VCA cerrado
+    // Los mandos de nivel llegan a escalones: lo que se aplica va suavizado
+    this._sustainNow = this._sustainLevel;
+    this._envelopeGainNow = this._envelopeGain;
+    this._signalGainNow = this._signalGain;
     this._attackBaseLevel = 0;  // Nivel desde el que comienza el ataque (retrigger CEM 3310)
     this._releaseBaseLevel = 0; // Nivel desde el que comienza el release (CEM 3310)
 
     // ─── Gate/trigger (Schmitt trigger con histéresis + blanking) ─────
     this._prevGate = false;
     this._manualGate = false;
+    // Lo mínimo que dura una pulsación del botón GATE. Pulsar y soltar pueden
+    // llegar juntos entre dos bloques (p. ej. con el audio suspendido): sin
+    // esto, esa pulsación no se vería.
+    this._manualGateMin = 0;
     this._gateArmed = true;      // Armado para detectar gate ON
     this._gateHigh = false;      // Estado actual del Schmitt trigger
     this._gateBlanking = 0;      // Contador de blanking (samples)
@@ -133,16 +148,27 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     const audioIn = input && input[0] ? input[0] : null;
     const gateIn = input && input[1] ? input[1] : null;
 
+    if (this._phase === PHASE_IDLE) {
+      // En reposo no hay nada que suavizar: se arranca con lo que marca el panel
+      this._sustainNow = this._sustainLevel;
+      this._envelopeGainNow = this._envelopeGain;
+      this._signalGainNow = this._signalGain;
+    }
+
     for (let i = 0; i < blockSize; i++) {
+      this._sustainNow += this._envelopeCoeff * (this._sustainLevel - this._sustainNow);
+      this._envelopeGainNow += this._envelopeCoeff * (this._envelopeGain - this._envelopeGainNow);
+      this._signalGainNow += this._levelCoeff * (this._signalGain - this._signalGainNow);
+
       const gateActive = this._isGateActive(gateIn, i);
       this._tick(gateActive);
 
       // Salida de envolvente CV: nivel × envelopeGain (bipolar ±1.25)
-      envChannel[i] = this._level * this._envelopeGain;
+      envChannel[i] = this._level * this._envelopeGainNow;
 
       // Salida de audio VCA: señal de entrada × nivel de envolvente × signalGain
       const audioSample = audioIn ? audioIn[i] : 0;
-      audioChannel[i] = audioSample * this._level * this._signalGain;
+      audioChannel[i] = audioSample * this._level * this._signalGainNow;
     }
 
     this._reportActivity();
@@ -178,8 +204,10 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
    */
   _tick(gateActive) {
     const rising = gateActive && !this._prevGate;
-    const falling = !gateActive && this._prevGate;
     this._prevGate = gateActive;
+    // En Gated manda el nivel del gate, no el flanco: el gate puede haberse ido
+    // durante el Delay, o en otro modo antes de girar el selector.
+    const released = this._mode === MODE_GATED && !gateActive;
 
     switch (this._phase) {
       case PHASE_IDLE:
@@ -191,6 +219,11 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
 
       case PHASE_DELAY:
         this._level = 0;
+        if (released) {
+          // Manual de 1982, sección 10: en Gated, quitar el gate aborta el ciclo
+          this._phase = PHASE_IDLE;
+          break;
+        }
         this._counter--;
         if (this._counter <= 0) {
           this._phase = PHASE_ATTACK;
@@ -199,10 +232,8 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
         break;
 
       case PHASE_ATTACK:
-        if (this._mode === MODE_GATED && falling) {
-          this._releaseBaseLevel = this._level;
-          this._phase = PHASE_RELEASE;
-          this._counter = this._releaseSamples;
+        if (released) {
+          this._startRelease();
           break;
         }
         this._counter--;
@@ -221,26 +252,22 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
         break;
 
       case PHASE_DECAY:
-        if (this._mode === MODE_GATED && falling) {
-          this._releaseBaseLevel = this._level;
-          this._phase = PHASE_RELEASE;
-          this._counter = this._releaseSamples;
+        if (released) {
+          this._startRelease();
           break;
         }
         this._counter--;
         if (this._decaySamples > 0) {
           const progress = 1 - (this._counter / this._decaySamples);
-          this._level = 1 - progress * (1 - this._sustainLevel);
+          this._level = 1 - progress * (1 - this._sustainNow);
         } else {
-          this._level = this._sustainLevel;
+          this._level = this._sustainNow;
         }
         if (this._counter <= 0) {
-          this._level = this._sustainLevel;
+          this._level = this._sustainNow;
           // Modes that skip sustain → go directly to release
-          if (this._mode === MODE_TRIGGERED || this._mode === MODE_FREE_RUN || this._mode === MODE_GATED_FR) {
-            this._releaseBaseLevel = this._level;
-            this._phase = PHASE_RELEASE;
-            this._counter = this._releaseSamples;
+          if (!this._modeSustains()) {
+            this._startRelease();
           } else {
             this._phase = PHASE_SUSTAIN;
           }
@@ -248,12 +275,11 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
         break;
 
       case PHASE_SUSTAIN:
-        this._level = this._sustainLevel;
-        // GATED: release on gate off. HOLD: stay indefinitely.
-        if (this._mode === MODE_GATED && falling) {
-          this._releaseBaseLevel = this._level;
-          this._phase = PHASE_RELEASE;
-          this._counter = this._releaseSamples;
+        this._level = this._sustainNow;
+        // GATED: release on gate off. HOLD: stay until the selector is moved
+        // (a mode without sustain phase lets the envelope go).
+        if (released || !this._modeSustains()) {
+          this._startRelease();
         }
         break;
 
@@ -281,6 +307,32 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     }
   }
 
+  /** @returns {boolean} Si el modo se queda en la fase de sustain (Gated, Hold) */
+  _modeSustains() {
+    return this._mode === MODE_GATED || this._mode === MODE_HOLD;
+  }
+
+  /** Pasa al release desde el nivel actual. */
+  _startRelease() {
+    this._releaseBaseLevel = this._level;
+    this._phase = PHASE_RELEASE;
+    this._counter = this._releaseSamples;
+  }
+
+  /**
+   * Cambia la duración de una fase. Si es la que está en marcha, lo que falta
+   * se reescala: el condensador conserva la carga que lleva y solo cambia la
+   * velocidad. Con el contador viejo y la duración nueva, el avance salía
+   * negativo y el nivel se multiplicaba por cientos.
+   */
+  _setPhaseSamples(key, phase, dialValue) {
+    const before = this[key];
+    this[key] = this._timeDialToSamples(dialValue);
+    if (this._phase === phase && before > 0) {
+      this._counter = this._counter * this[key] / before;
+    }
+  }
+
   /**
    * Determina si la envolvente debe arrancar.
    * @param {boolean} rising - Flanco positivo del gate
@@ -301,6 +353,10 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
    * @returns {boolean}
    */
   _isGateActive(gateIn, i) {
+    if (this._manualGateMin > 0) {
+      this._manualGateMin--;
+      return true;
+    }
     if (this._manualGate) return true;
     if (!gateIn) return false;
 
@@ -377,15 +433,15 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
         break;
 
       case 'setDelay':
-        this._delaySamples = this._timeDialToSamples(data.value);
+        this._setPhaseSamples('_delaySamples', PHASE_DELAY, data.value);
         break;
 
       case 'setAttack':
-        this._attackSamples = this._timeDialToSamples(data.value);
+        this._setPhaseSamples('_attackSamples', PHASE_ATTACK, data.value);
         break;
 
       case 'setDecay':
-        this._decaySamples = this._timeDialToSamples(data.value);
+        this._setPhaseSamples('_decaySamples', PHASE_DECAY, data.value);
         break;
 
       case 'setSustain':
@@ -393,7 +449,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
         break;
 
       case 'setRelease':
-        this._releaseSamples = this._timeDialToSamples(data.value);
+        this._setPhaseSamples('_releaseSamples', PHASE_RELEASE, data.value);
         break;
 
       case 'setEnvelopeLevel':
@@ -405,15 +461,12 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
         break;
 
       case 'gate': {
-        const prev = this._manualGate;
-        this._manualGate = !!data.value;
-        // Si el gate sube mientras estamos en IDLE, arrancar envolvente
-        // inmediatamente en el handler de mensajes. Esto cubre el caso
-        // donde gate on+off llegan entre dos llamadas a process()
-        // (ej: AudioContext estaba suspendido al pulsar gate).
-        if (this._manualGate && !prev && this._phase === PHASE_IDLE) {
-          this._startEnvelope();
+        const pressed = !!data.value;
+        if (pressed && !this._manualGate) {
+          this._manualGateMin = MANUAL_GATE_MIN_SAMPLES;
+          this._prevGate = false;  // cada pulsación es un flanco nuevo
         }
+        this._manualGate = pressed;
         break;
       }
 

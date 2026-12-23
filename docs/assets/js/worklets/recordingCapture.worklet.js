@@ -7,6 +7,7 @@ class RecordingCaptureProcessor extends AudioWorkletProcessor {
     super();
     this.channelCount = options.processorOptions?.channelCount || 2;
     this.isRecording = false;
+    this.acabado = false;
     
     this.port.onmessage = (event) => {
       if (event.data.command === 'start') {
@@ -14,6 +15,8 @@ class RecordingCaptureProcessor extends AudioWorkletProcessor {
       } else if (event.data.command === 'stop') {
         this.isRecording = false;
         this.port.postMessage({ type: 'stopped' });
+      } else if (event.data.command === 'dispose') {
+        this.acabado = true;
       }
     };
   }
@@ -40,7 +43,8 @@ class RecordingCaptureProcessor extends AudioWorkletProcessor {
       }, channelData.map(arr => arr.buffer));
     }
     
-    return true;
+    // Si no, cada grabación dejaba un procesador funcionando hasta cerrar la página
+    return !this.acabado;
   }
 }
 

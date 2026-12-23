@@ -277,6 +277,8 @@ class EchoADLProcessor extends AudioWorkletProcessor {
         }
         case 'setDormant':
           this._dormant = !!data.dormant;
+          // Sin esto el eco se queda congelado en la línea y suena al despertar
+          if (this._dormant) this._resetState();
           break;
         case 'stop':
           this._stopped = true;

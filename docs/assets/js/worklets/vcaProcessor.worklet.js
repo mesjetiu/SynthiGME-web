@@ -42,8 +42,7 @@
 const VCA_DB_PER_VOLT = 10;
 const VCA_CUTOFF_THRESHOLD_DB = -120;  // Umbral de silencio
 const VCA_SATURATION_LINEAR_THRESHOLD = 0;  // Voltaje donde empieza saturación
-const VCA_SATURATION_HARD_LIMIT = 3;  // Voltaje de ganancia máxima (~1.5×)
-const VCA_SATURATION_SOFTNESS = 2;  // Factor de suavidad
+const VCA_SATURATION_HARD_LIMIT = 3;  // Voltaje máximo efectivo (+30 dB)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FILTRO ANTI-CLICK (Slew Limiter) - VALOR POR DEFECTO
@@ -110,7 +109,6 @@ class VCAProcessor extends AudioWorkletProcessor {
     this.cutoffThresholdDb = opts.cutoffThresholdDb ?? VCA_CUTOFF_THRESHOLD_DB;
     this.saturationLinear = opts.saturationLinear ?? VCA_SATURATION_LINEAR_THRESHOLD;
     this.saturationHardLimit = opts.saturationHardLimit ?? VCA_SATURATION_HARD_LIMIT;
-    this.saturationSoftness = opts.saturationSoftness ?? VCA_SATURATION_SOFTNESS;
     
     // Pre-calcular constantes para optimización
     this.minGainDb = this.cutoffThresholdDb;
@@ -179,9 +177,9 @@ class VCAProcessor extends AudioWorkletProcessor {
     const excess = voltage - this.saturationLinear;
     const softLimit = this.saturationHardLimit - this.saturationLinear;
     
-    // Función de saturación: tanh suave hacia el límite
-    const normalized = excess / softLimit;
-    const saturated = Math.tanh(normalized * this.saturationSoftness) * softLimit;
+    // tanh con pendiente 1 en el origen: al pasar de 0 V se sigue a 10 dB/V y
+    // se va comprimiendo hacia el límite, sin codo
+    const saturated = Math.tanh(excess / softLimit) * softLimit;
     
     return this.saturationLinear + saturated;
   }

@@ -44,13 +44,17 @@ const DEFAULTS = {
   clockMinFreq:        0.1,      // Hz — frecuencia mínima del reloj interno
   clockMaxFreq:        500,      // Hz — frecuencia máxima (compatible Z80)
   clockPulseWidth:     0.005,    // 5 ms — ancho del pulso clock
-  extClockThreshold:   1.0,      // Umbral ALTO Schmitt trigger
-  extClockLowThreshold: 0.5,     // Umbral BAJO Schmitt trigger (histéresis)
+  extClockThreshold:   1.0,      // V — «voltage greater than 1 volt will activate» (Handbook)
+  extClockLowThreshold: 0.5,     // V — umbral bajo del Schmitt trigger (histéresis)
   extClockBlankingTime: 0.0005,  // 0.5 ms — blanking anti-ringing
   analogVoltageRange:  7,        // 0-7V DC por canal analógico
   keyOnVoltage:        5,        // +5V cuando key activa
-  keyThreshold:        0.6       // Umbral Schmitt trigger para grabar key
+  keyThreshold:        0.6       // V — umbral del Schmitt trigger para grabar key
 };
+
+// Aquí dentro todo va en voltios. Al entrar y al salir se pasa a la escala del
+// resto del instrumento, donde 1 en digital son 4 V.
+const DIGITAL_TO_VOLTAGE = 4;
 
 /** Índice del canal de salida del clock */
 const CH_CLOCK = 12;
@@ -204,7 +208,9 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._knobKey4 = 0;
 
     // ─── Valores DC actuales de playback (sample & hold) ─────────────
-    this._currentOutputs = new Float32Array(CH_CLOCK); // 12 canales
+    this._currentOutputs = new Float32Array(CH_CLOCK); // 12 canales, en voltios
+    this._outputsBefore = new Float32Array(CH_CLOCK);  // los del último cambio dentro del bloque
+    this._outputsChanged = false;
     this._salida = SALIDA_CERO;
 
     // ─── Últimos valores muestreados de inputs analógicos ────────────
@@ -253,16 +259,28 @@ class SequencerProcessor extends AudioWorkletProcessor {
     // Muestrear inputs analógicos antes del loop (disponible para grabación)
     const lastSample = blockSize - 1;
     // Sin nada conectado la entrada viene vacía: 0 V, no lo último que hubo
-    this._lastInputACE = inputs[INPUT_VOLTAGE_ACE]?.[0]?.[lastSample] ?? 0;
-    this._lastInputBDF = inputs[INPUT_VOLTAGE_BDF]?.[0]?.[lastSample] ?? 0;
-    this._lastInputKey = inputs[INPUT_KEY]?.[0]?.[lastSample] ?? 0;
+    this._lastInputACE = (inputs[INPUT_VOLTAGE_ACE]?.[0]?.[lastSample] ?? 0) * DIGITAL_TO_VOLTAGE;
+    this._lastInputBDF = (inputs[INPUT_VOLTAGE_BDF]?.[0]?.[lastSample] ?? 0) * DIGITAL_TO_VOLTAGE;
+    this._lastInputKey = (inputs[INPUT_KEY]?.[0]?.[lastSample] ?? 0) * DIGITAL_TO_VOLTAGE;
+
+    // Cada cambio de paso se escribe desde su muestra: con el reloj rápido caben
+    // varios en un bloque
+    let from = 0;
+    this._outputsBefore.set(this._currentOutputs);
+    this._outputsChanged = false;
 
     for (let i = 0; i < blockSize; i++) {
       this._avanzar(i, inputs);
+      if (this._outputsChanged) {
+        this._writeOutputs(output, this._outputsBefore, from, i);
+        this._outputsBefore.set(this._currentOutputs);
+        this._outputsChanged = false;
+        from = i;
+      }
 
       // Clock pulse output
       if (this._clockPulseRemaining > 0) {
-        clockChannel[i] = this._keyOnVoltage;
+        clockChannel[i] = this._keyOnVoltage / DIGITAL_TO_VOLTAGE;
         this._clockPulseRemaining--;
       } else {
         clockChannel[i] = 0.0;
@@ -270,11 +288,16 @@ class SequencerProcessor extends AudioWorkletProcessor {
     }
 
     // ─── Canales 0-11: playback DC (sample & hold) ───────────────────
-    for (let ch = 0; ch < CH_CLOCK; ch++) {
-      output[ch].fill(this._currentOutputs[ch]);
-    }
+    this._writeOutputs(output, this._currentOutputs, from, blockSize);
 
     return true;
+  }
+
+  /** Escribe los 12 canales de playback en un tramo del bloque. */
+  _writeOutputs(output, volts, from, to) {
+    for (let ch = 0; ch < CH_CLOCK; ch++) {
+      output[ch].fill(volts[ch] / DIGITAL_TO_VOLTAGE, from, to);
+    }
   }
 
   /** Un sample: el reloj y las entradas de transporte, o la cola de quien sigue a otro. */
@@ -322,7 +345,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
     // como al re-armar, protegiendo contra ringing en ambos flancos.
     const extInput = inputs[0];
     if (extInput && extInput[0]) {
-      const extSample = extInput[0][sampleIndex];
+      const extSample = extInput[0][sampleIndex] * DIGITAL_TO_VOLTAGE;
       if (this._extClockBlanking > 0) {
         this._extClockBlanking--;
       } else if (this._extClockArmed) {
@@ -391,6 +414,8 @@ class SequencerProcessor extends AudioWorkletProcessor {
       }
       this._counter++;
     } else {
+      // Handbook: tras «ofof», cambiar el sentido vuelve a poner en marcha
+      this._overflow = false;
       if (this._counter <= 0) {
         this._counter = 0;
       } else {
@@ -429,7 +454,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
       const inputData = inputs[inp];
       if (!inputData || !inputData[0]) continue;
 
-      const sample = inputData[0][sampleIndex];
+      const sample = inputData[0][sampleIndex] * DIGITAL_TO_VOLTAGE;
 
       if (this._extTransportBlanking[inp] > 0) {
         this._extTransportBlanking[inp]--;
@@ -454,6 +479,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
    * @private
    */
   _handleExternalTransport(inputIndex) {
+    if (this._transportState === STATE_TEST_MODE) return; // hasta el Master Reset
     switch (inputIndex) {
       case INPUT_RESET:
         this._doResetSequence();
@@ -586,6 +612,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
   _ponerACero() {
     this._currentOutputs.fill(0);
+    this._outputsChanged = true;
     this._salida = SALIDA_CERO;
   }
 
@@ -709,6 +736,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
   _updateOutputsFromEvent(pos) {
     const offset = pos * 8;
     this._salida = SALIDA_MEMORIA;
+    this._outputsChanged = true;
 
     // Voltajes A-F → canales 2-9 (con huecos para keys)
     this._currentOutputs[CH_VOLTAGE_A] =
@@ -743,23 +771,25 @@ class SequencerProcessor extends AudioWorkletProcessor {
   }
 
   /**
-   * Activa las salidas de test: todos los canales al máximo.
+   * Activa las salidas de test: todos los canales al máximo, que es lo que se
+   * usa para calibrar con los mandos de salida.
    * @private
    */
   _setTestOutputs() {
     this._salida = SALIDA_TEST;
-    // Voltajes A-F al máximo (7V)
-    this._currentOutputs[CH_VOLTAGE_A] = this._analogVoltageRange;
-    this._currentOutputs[CH_VOLTAGE_B] = this._analogVoltageRange;
-    this._currentOutputs[CH_VOLTAGE_C] = this._analogVoltageRange;
-    this._currentOutputs[CH_VOLTAGE_D] = this._analogVoltageRange;
-    this._currentOutputs[CH_VOLTAGE_E] = this._analogVoltageRange;
-    this._currentOutputs[CH_VOLTAGE_F] = this._analogVoltageRange;
-    // Keys activos (5V)
-    this._currentOutputs[CH_KEY1] = this._keyOnVoltage;
-    this._currentOutputs[CH_KEY2] = this._keyOnVoltage;
-    this._currentOutputs[CH_KEY3] = this._keyOnVoltage;
-    this._currentOutputs[CH_KEY4] = this._keyOnVoltage;
+    this._outputsChanged = true;
+    // Voltajes A-F al máximo (7V), por su mando
+    this._currentOutputs[CH_VOLTAGE_A] = this._analogVoltageRange * (this._knobVoltageA / 10);
+    this._currentOutputs[CH_VOLTAGE_B] = this._analogVoltageRange * (this._knobVoltageB / 10);
+    this._currentOutputs[CH_VOLTAGE_C] = this._analogVoltageRange * (this._knobVoltageC / 10);
+    this._currentOutputs[CH_VOLTAGE_D] = this._analogVoltageRange * (this._knobVoltageD / 10);
+    this._currentOutputs[CH_VOLTAGE_E] = this._analogVoltageRange * (this._knobVoltageE / 10);
+    this._currentOutputs[CH_VOLTAGE_F] = this._analogVoltageRange * (this._knobVoltageF / 10);
+    // Keys activas: los voltios de su mando
+    this._currentOutputs[CH_KEY1] = this._knobKey1;
+    this._currentOutputs[CH_KEY2] = this._knobKey2;
+    this._currentOutputs[CH_KEY3] = this._knobKey3;
+    this._currentOutputs[CH_KEY4] = this._knobKey4;
   }
 
   /**
@@ -882,8 +912,10 @@ class SequencerProcessor extends AudioWorkletProcessor {
       case 'key3': this._knobKey3 = value; break;
       case 'key4': this._knobKey4 = value; break;
     }
-    // Re-calcular outputs con nuevos knob values
-    this._updateOutputsFromEvent(this._counter);
+    // Re-calcular outputs con nuevos knob values. A cero (Master Reset) no hay
+    // nada que escalar.
+    if (this._salida === SALIDA_TEST) this._setTestOutputs();
+    else if (this._salida === SALIDA_MEMORIA) this._updateOutputsFromEvent(this._counter);
     this._contarMarcha();
   }
 
@@ -893,6 +925,8 @@ class SequencerProcessor extends AudioWorkletProcessor {
    * @private
    */
   _handleButton(button) {
+    // Handbook: Test O/P se queda hasta que se pulsa Master Reset
+    if (this._transportState === STATE_TEST_MODE && button !== 'masterReset') return;
     switch (button) {
       case 'masterReset':
         this._doMasterReset();

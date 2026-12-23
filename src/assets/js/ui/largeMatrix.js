@@ -1231,7 +1231,7 @@ export class LargeMatrix {
    * los quita y los vuelve a poner todos, y se oye).
    * @param {number} row
    * @param {number} col
-   * @param {string|null} color - null para quitarlo
+   * @param {string|null} [color] - null para quitarlo; sin decirlo, el que le toca de por sí
    * @param {{ ejecutar?: (fn: () => *) => * }} [opciones] - quién lanza la
    *   conexión de audio, por si hay que ponerlas en fila (son asíncronas)
    * @returns {string|null} cómo ha quedado el pin
@@ -1242,6 +1242,7 @@ export class LargeMatrix {
     if (!btn || btn.disabled || btn.classList.contains('is-hidden-pin')) return null;
     const key = `${row}:${col}`;
     const puesto = btn.classList.contains('active');
+    if (color === undefined) color = this._getEffectivePinColor(row, col);
     if (color === null) {
       if (puesto) {
         btn.classList.remove('active');

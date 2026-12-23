@@ -500,6 +500,15 @@ describe('Matriz ligera: guardar y cargar', () => {
     assert.equal(toggles.filter((t) => !t.activo).length, 2);
   });
 
+  it('ponerPin sin decir el color pone el que le toca, y null lo quita', () => {
+    const { m } = montar();
+    assert.ok(m.ponerPin(0, 0));
+    assert.deepEqual(m.pinesPuestos().map(([r, c]) => [r, c]), [[0, 0]]);
+    assert.equal(m.pinesPuestos()[0][2], m._getEffectivePinColor(0, 0));
+    assert.equal(m.ponerPin(0, 0, null), null);
+    assert.deepEqual(m.pinesPuestos(), []);
+  });
+
   it('con soloDiferencias no toca los pines que siguen igual (deshacer no corta el sonido)', () => {
     const { m, toggles } = montar();
     const cambios = [];

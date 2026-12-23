@@ -64,7 +64,7 @@ const DEFAULTS = {
   pivotNote:          36,    // do más grave — 0V
   spreadUnity:        9,     // dial value for 1V/Oct
   semitonesPerOctave: 12,
-  retriggerGapMs:     2      // ∼2ms retrigger gap
+  retriggerGapMs:     20     // lo que cae el disparo al redisparar
 };
 
 /**

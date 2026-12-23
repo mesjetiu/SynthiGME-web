@@ -13,7 +13,7 @@
  * - Velocity y gate: escala del dial ±5 → ±1.25 digital (±5V)
  * - Prioridad de nota más alta y sample & hold al soltar
  * - Retrigger: modo Kbd (solo tras soltar todo) y modo On (cambio de pitch),
- *   con el gap de ~2 ms en el que el gate cae a 0
+ *   con los 20 ms en los que el gate cae a 0
  * - Dormancy y stop
  * - Que los processorOptions de keyboard.config.js llegan al worklet
  * - Escalado hasta el oscilador: 0.25 digital × 4800 = 1200 cents
@@ -381,9 +381,9 @@ describe('Keyboard Worklet — Retrigger', () => {
 
   const GATE_ON = 5 / DIGITAL_TO_VOLTAGE;
 
-  test('el gap es ~2 ms: 96 samples a 48 kHz', () => {
+  test('la caída del disparo es de 20 ms: 960 muestras a 48 kHz', () => {
     const proc = createProcessor();
-    assert.equal(proc._retriggerGapSamples, 96);
+    assert.equal(proc._retriggerGapSamples, 960);
   });
 
   test('modo Kbd (0): primera nota enciende el gate sin gap', () => {
@@ -426,7 +426,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo On (1): al ligar hacia arriba cae ~2 ms y vuelve, ya con la nota nueva', () => {
+  test('modo On (1): al ligar hacia arriba cae 20 ms y vuelve, ya con la nota nueva', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
@@ -436,7 +436,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assert.equal(out.gate, 0);
     assertClose(out.pitch, (72 - 36) / 12 / DIGITAL_TO_VOLTAGE);
     assertClose(out.velocity, pulsacion(100));
-    assert.deepEqual(tramos(proc), [['bajo', 95], ['alto', 16 * BLOCK - 95]]);
+    assert.deepEqual(tramos(proc), [['bajo', 959], ['alto', 16 * BLOCK - 959]]);
   });
 
   test('modo On (1): una nota más baja NO redispara (el pitch no cambia)', () => {
@@ -593,11 +593,11 @@ describe('Keyboard Worklet — Dormancy y stop', () => {
 describe('Keyboard Worklet — processorOptions', () => {
   beforeEach(loadProcessor);
 
-  test('keyboard.config.js define 0 V en la nota más grave, spread unidad 9, 12 semitonos y 2 ms', () => {
+  test('keyboard.config.js define 0 V en la nota más grave, spread unidad 9, 12 semitonos y 20 ms', () => {
     assert.equal(keyboardConfig.audio.pivotNote, 36);
     assert.equal(keyboardConfig.audio.spreadUnity, 9);
     assert.equal(keyboardConfig.audio.semitonesPerOctave, 12);
-    assert.equal(keyboardConfig.audio.retriggerGapMs, 2);
+    assert.equal(keyboardConfig.audio.retriggerGapMs, 20);
     assert.equal(DIGITAL_TO_VOLTAGE, 4.0);
   });
 
@@ -606,7 +606,7 @@ describe('Keyboard Worklet — processorOptions', () => {
     assert.equal(proc._pivotNote, 36);
     assert.equal(proc._spreadUnity, 9);
     assert.equal(proc._semitonesPerOctave, 12);
-    assert.equal(proc._retriggerGapSamples, 96);
+    assert.equal(proc._retriggerGapSamples, 960);
   });
 
   test('un pivote distinto mueve el 0V a esa nota', () => {

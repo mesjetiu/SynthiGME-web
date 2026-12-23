@@ -52,8 +52,12 @@ export default {
     spreadUnity: 9,
     /** Semitonos por octava (parámetro estándar) */
     semitonesPerOctave: 12,
-    /** Duración del retrigger gap en ms */
-    retriggerGapMs: 2
+    /**
+     * Lo que cae el disparo al redisparar, en ms. La única cifra escrita es de
+     * una máquina anterior, la de Radio Belgrado: unos 20 ms. En la de 1982 lo
+     * decide el programa del procesador del teclado, que no se conserva escrito.
+     */
+    retriggerGapMs: 20
   },
 
   // ─────────────────────────────────────────────────────────────────────────

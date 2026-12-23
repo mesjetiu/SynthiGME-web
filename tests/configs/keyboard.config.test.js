@@ -128,8 +128,8 @@ describe('Keyboard Config — Audio params', () => {
     assert.strictEqual(keyboardConfig.audio.spreadUnity, 9);
   });
   
-  it('retriggerGapMs es 2', () => {
-    assert.strictEqual(keyboardConfig.audio.retriggerGapMs, 2);
+  it('retriggerGapMs es 20', () => {
+    assert.strictEqual(keyboardConfig.audio.retriggerGapMs, 20);
   });
 });
 

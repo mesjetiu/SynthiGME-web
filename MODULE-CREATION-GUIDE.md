@@ -1408,7 +1408,7 @@ El módulo Keyboard introdujo varios patrones que se apartan del modelo estánda
 - Prioridad de nota (alta/baja/última) determina qué nota suena
 - Sample & hold: pitch/velocity se mantienen al soltar todas las teclas
 - Gate: señal ON/OFF sin memoria (desaparece al soltar)
-- Retrigger: lógica temporal con gap en samples (~2ms) entre gate OFF → ON
+- Retrigger: lógica temporal con gap en samples (20 ms) entre gate OFF → ON
 
 ### 18.4 OSC con eventos de nota
 
@@ -1486,7 +1486,7 @@ Lecciones aprendidas de la implementación del Keyboard:
 
 1. **Escalado de voltaje**: Todas las salidas CV deben dividir por `DIGITAL_TO_VOLTAGE` (4.0) para convertir de voltios reales a unidades digitales del sistema. Olvidar esta conversión hace que los valores sean 4× mayores de lo esperado.
 
-2. **Retrigger gap en samples, no en ms**: El gap de retrigger debe calcularse en samples (`96 ≈ 2ms @ 48kHz`), no usar `setTimeout()`. El timing preciso solo es posible contando samples dentro del `process()`.
+2. **Retrigger gap en samples, no en ms**: El gap de retrigger debe calcularse en samples (960 = 20 ms a 48 kHz), no usar `setTimeout()`. El timing preciso solo es posible contando samples dentro del `process()`.
 
 3. **Prioridad de nota**: Si se implementa high-note priority, la velocity solo debe actualizarse cuando la nueva nota es más aguda que la actual (no en todas las pulsaciones).
 

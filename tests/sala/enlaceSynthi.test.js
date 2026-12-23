@@ -349,9 +349,9 @@ describe('Sala: la nota que retiene el teclado', () => {
     b.pulsados.soltar('tecla/upper/64');
     pasar(); pasar();
     assert.equal(a.altura(), b.altura());
-    assert.match(a.altura(), /^(60|64)\/50\/0$/, 'una de las dos; la velocidad, la de la aguda, como en el teclado');
+    assert.match(a.altura(), /^(60|64)\/50\/0$/, 'una de las dos, y la pulsación, la misma en los dos');
     for (let i = 0; i < 10; i++) pasar(10);
-    assert.equal(red.enviados - antes, 7, 'cuatro gestos y las tres veces que cambia la nota, sin eco');
+    assert.equal(red.enviados - antes, 8, 'cuatro gestos y las cuatro veces que cambia la nota o su pulsación, sin eco');
   });
 
   it('tocando tres a la vez por una red mala, al callarse todos tienen la misma', () => {

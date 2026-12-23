@@ -7,72 +7,64 @@
  * @module core/oscillatorState
  */
 
-import { dialToFrequency } from '../state/conversions.js';
+import { frecuenciaPedida, limitesDeFrecuencia, cicloDelPulso, BASE_LOG_NIVEL } from '../utils/osciladorD100.js';
+import { dialToLogGain } from '../utils/audioConversions.js';
 import { oscillatorConfig } from '../configs/index.js';
 
 /**
- * Estado de un oscilador individual.
+ * Estado de un oscilador, ya en lo que entiende el worklet (no en posiciones de mando).
  * @typedef {Object} OscillatorNodeState
- * @property {number} freq - Frecuencia en Hz
- * @property {number} oscLevel - Nivel de onda sine (0-1)
- * @property {number} sawLevel - Nivel de onda sawtooth (0-1)
- * @property {number} triLevel - Nivel de onda triangle (0-1)
- * @property {number} pulseLevel - Nivel de onda pulse (0-1)
- * @property {number} pulseWidth - Ancho de pulso (0-1)
- * @property {number} sineSymmetry - Simetría de sine (0-1)
+ * @property {number} freq - Hz que pide el mando, sin suelo ni techo
+ * @property {boolean} rangeLow - Margen LO
+ * @property {number} oscLevel - Ganancia del seno (0-1)
+ * @property {number} sawLevel - Ganancia de la sierra (0-1)
+ * @property {number} triLevel - Ganancia del triángulo (0-1)
+ * @property {number} pulseLevel - Ganancia del pulso (0-1)
+ * @property {number} pulseWidth - Fracción del ciclo arriba; fuera de 0-1 no hay onda
+ * @property {number} sineSymmetry - Mando de forma del seno (0-1)
  */
 
+/** Ganancia que da un mando de nivel (0-1): son logarítmicos (D100-02 W). */
+export function nivelDeMando(value) {
+  return dialToLogGain(value * 10, BASE_LOG_NIVEL);
+}
+
 /**
- * Genera el estado inicial de un oscilador desde la configuración.
- * Deriva todos los valores de oscillator.config.js para evitar hardcodear.
- * 
- * @param {Object} [knobsConfig] - Configuración de knobs (defaults: oscillatorConfig.defaults.knobs)
- * @param {boolean} [rangeLow=false] - Si el oscilador está en rango LO
- * @returns {OscillatorNodeState} Estado inicial del oscilador
+ * Pasa las posiciones de los mandos a estado.
+ *
+ * @param {number[]} knobs - [pulso, ancho, seno, forma, triángulo, sierra] de 0 a 1 y frecuencia de 0 a 10
+ * @param {boolean} [rangeLow=false] - Margen LO
+ * @returns {OscillatorNodeState}
  */
-export function createInitialOscState(knobsConfig = null, rangeLow = false) {
-  const knobs = knobsConfig || oscillatorConfig?.defaults?.knobs || {};
-  
-  // Obtener valores iniciales de la config (con fallbacks seguros)
-  const pulseLevel = knobs.pulseLevel?.initial ?? 0;
-  const pulseWidth = knobs.pulseWidth?.initial ?? 0.5;
-  const sineLevel = knobs.sineLevel?.initial ?? 0;
-  const sineSymmetry = knobs.sineSymmetry?.initial ?? 0.5;
-  const triangleLevel = knobs.triangleLevel?.initial ?? 0;
-  const sawtoothLevel = knobs.sawtoothLevel?.initial ?? 0;
-  const frequencyDial = knobs.frequency?.initial ?? 5;
-  
-  // Convertir posición del dial a frecuencia real en Hz
-  const freq = dialToFrequency(frequencyDial, { rangeLow });
-  
+export function estadoDesdeMandos(knobs, rangeLow = false) {
+  const [pulso = 0, ancho = 0.55, seno = 0, forma = 0.5, triangulo = 0, sierra = 0, frecuencia = 6] = knobs;
   return {
-    freq,
-    oscLevel: sineLevel,
-    sawLevel: sawtoothLevel,
-    triLevel: triangleLevel,
-    pulseLevel,
-    pulseWidth,
-    sineSymmetry
+    freq: frecuenciaPedida(frecuencia, { rangeLow }),
+    rangeLow,
+    oscLevel: nivelDeMando(seno),
+    sawLevel: nivelDeMando(sierra),
+    triLevel: nivelDeMando(triangulo),
+    pulseLevel: nivelDeMando(pulso),
+    pulseWidth: cicloDelPulso(ancho * 10),
+    sineSymmetry: forma
   };
 }
 
 /**
- * Valores por defecto para el estado de un oscilador.
- * NOTA: Para nuevos osciladores, usar createInitialOscState() que deriva
- * los valores desde la configuración. Este objeto se mantiene como fallback
- * para compatibilidad con código existente.
+ * Estado inicial de un oscilador, desde la configuración de sus mandos.
+ *
+ * @param {Object} [knobsConfig] - Por defecto, oscillatorConfig.defaults.knobs
+ * @param {boolean} [rangeLow=false] - Margen LO
+ * @returns {OscillatorNodeState}
  */
-export const DEFAULT_OSC_STATE = {
-  // Frecuencia correspondiente a dial=5 en rango HI (~261 Hz)
-  // Calculado con dialToFrequency(5) - valor de referencia C4
-  freq: 261,
-  oscLevel: 0,
-  sawLevel: 0,
-  triLevel: 0,
-  pulseLevel: 0,
-  pulseWidth: 0.5,
-  sineSymmetry: 0.5
-};
+export function createInitialOscState(knobsConfig = null, rangeLow = false) {
+  const knobs = knobsConfig || oscillatorConfig?.defaults?.knobs || {};
+  return estadoDesdeMandos(
+    ['pulseLevel', 'pulseWidth', 'sineLevel', 'sineSymmetry', 'triangleLevel', 'sawtoothLevel', 'frequency']
+      .map(name => knobs[name]?.initial),
+    rangeLow
+  );
+}
 
 /**
  * Obtiene o crea el estado de un oscilador en un panel de audio.
@@ -114,6 +106,7 @@ export function applyOscStateImmediate(node, state, ctx) {
   if (node.osc && Number.isFinite(state.freq)) {
     try {
       if (node._useWorklet && node.osc.setFrequency) {
+        node.osc.setFrequencyLimits?.(limitesDeFrecuencia(state.rangeLow));
         node.osc.setFrequency(state.freq);
       } else if (node.osc.frequency) {
         node.osc.frequency.cancelScheduledValues(now);

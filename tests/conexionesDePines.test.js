@@ -128,13 +128,13 @@ for (const [matriz, routing, salida, poner] of CASOS) {
 }
 
 describe('Pin a la entrada PWM de un oscilador', () => {
-  it('cambiarle el color guarda la escala del ancho de pulso', async () => {
+  it('1 V mueve un cuarto de ciclo, y cambiarle el color no lo estropea', async () => {
     const pw = {};
     app._ensurePanel3Nodes = () => ({ multiOsc: { parameters: new Map([['pulseWidth', pw]]) } });
     await handlePanel5AudioToggle(0, 1, true, 'GREY', app);
     const { gain } = app._panel3Routing.connections['0:1'];
     const alPoner = gain.gain.value;
-    assert.ok(Math.abs(alPoner - 0.4) < 0.01, `media anchura del rango, ${alPoner}`);
+    assert.ok(Math.abs(alPoner - 1) < 0.01, `una unidad (4 V), el ciclo entero: ${alPoner}`);
     cambiarColorPin('audio', 0, 1, 'WHITE', app);
     cambiarColorPin('audio', 0, 1, 'GREY', app);
     assert.equal(gain.gain.value, alPoner);

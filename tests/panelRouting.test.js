@@ -211,10 +211,10 @@ describe('getPanel6PinGain', () => {
 
 import { afterEach } from 'node:test';
 import { AudioEngine } from '../src/assets/js/core/engine.js';
-import { DEFAULT_OSC_STATE } from '../src/assets/js/core/oscillatorState.js';
+import { createInitialOscState } from '../src/assets/js/core/oscillatorState.js';
 import { createMockAudioContext, createMockAudioParam } from './mocks/audioContext.mock.js';
 
-const OSC_PARAMS = ['frequency', 'pulseWidth', 'symmetry', 'sineLevel', 'sawLevel', 'triLevel', 'pulseLevel', 'detune', 'threshold'];
+const OSC_PARAMS = ['frequency', 'minFrequency', 'maxFrequency', 'pulseWidth', 'symmetry', 'sineLevel', 'sawLevel', 'triLevel', 'pulseLevel', 'detune', 'threshold'];
 
 class ParamAwareWorkletNode {
   constructor(ctx, name, options) {
@@ -264,7 +264,7 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
     const app = buildRealApp();
     const crear = [];
     engine.createMultiOscillator = (o) => { crear.push(o); return null; };
-    panelAudio.state[0] = { ...DEFAULT_OSC_STATE, sineSymmetry: 0 };
+    panelAudio.state[0] = { ...createInitialOscState(), sineSymmetry: 0 };
     ensurePanelNodes(3, 0, app);
     assert.equal(crear[0].symmetry, 0);
   });

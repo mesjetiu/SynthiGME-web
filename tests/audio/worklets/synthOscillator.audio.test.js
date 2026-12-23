@@ -65,7 +65,7 @@ test.describe('SynthOscillator AudioWorklet - Tests de Audio Real', () => {
       // Sine puro debe tener THD muy bajo
       expect(result.thd).toBeLessThan(TEST_TOLERANCES.thd.pure);
 
-      // Verificar alineación de fase (sine empieza en pico)
+      // Verificar alineación de fase (empieza en el valle)
       const phaseCheck = verifyPhaseAlignment(result.phaseAnalysis, 'sine');
       expect(phaseCheck.valid).toBe(true);
     });
@@ -203,10 +203,10 @@ test.describe('SynthOscillator AudioWorklet - Tests de Audio Real', () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────
-  // TESTS DE SIMETRÍA DEL SINE (Algoritmo Híbrido)
+  // TESTS DE SIMETRÍA DEL SINE 
   // ─────────────────────────────────────────────────────────────────────────
 
-  test.describe('Simetría del Sine (Algoritmo Híbrido Synthi 100)', () => {
+  test.describe('Simetría del Sine (OTA sobreexcitado)', () => {
 
     test('Symmetry 0.5 debe producir sine puro', async ({ page }) => {
       const config = createOscillatorConfig({
@@ -219,8 +219,8 @@ test.describe('SynthOscillator AudioWorklet - Tests de Audio Real', () => {
         return await window.testSynthOscillator(cfg);
       }, config);
 
-      // THD debe ser extremadamente bajo para sine puro
-      expect(result.thd).toBeLessThan(0.1);
+      // Un triángulo redondeado: lo más puro que da el circuito
+      expect(result.thd).toBeLessThan(TEST_TOLERANCES.thd.pure);
     });
 
     test('Symmetry 0 (extremo inferior) debe tener deformación', async ({ page }) => {
@@ -423,7 +423,8 @@ test.describe('SynthOscillator AudioWorklet - Tests de Audio Real', () => {
 
       // Ambos canales deben tener señal
       expect(result.channel0.rms).toBeGreaterThan(0.3);
-      expect(result.channel1.rms).toBeGreaterThan(0.3);
+      // Triángulo y pulso van a la contra: se restan en parte
+      expect(result.channel1.rms).toBeGreaterThan(0.2);
     });
 
     test('Niveles proporcionales deben afectar mezcla', async ({ page }) => {

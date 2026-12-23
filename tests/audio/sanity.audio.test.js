@@ -97,7 +97,6 @@ test.describe('Audio Harness Sanity Check', () => {
           processorOptions: {
             mode: 'single',
             waveform: 'sine',
-            sineShapeAttenuation: 0,
             sinePurity: 1.0
           }
         });

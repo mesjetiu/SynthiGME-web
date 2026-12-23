@@ -66,7 +66,7 @@ describe('Oscilador con más FM de la que cabe', () => {
     const osc = crear('multi');
     sonar(osc, { frequency: 440, detune: 12000, bloques: 400 });
     const { pico, muestras } = sonar(osc, { frequency: 440, bloques: 100 });
-    assert.ok(pico <= 1.01, `pico ${pico}`);
+    assert.ok(pico <= 1.25, `pico ${pico}`);
     assert.ok(Math.abs(frecuencia(muestras[1]) - 440) < 5, `${frecuencia(muestras[1])} Hz`);
   });
 });

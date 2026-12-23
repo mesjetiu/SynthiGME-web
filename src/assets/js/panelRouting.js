@@ -8,12 +8,15 @@
  * Cada función recibe `app` como último parámetro en lugar de usar `this`.
  */
 
-import { applyOscStateImmediate, getOrCreateOscState } from './core/oscillatorState.js';
-import { safeDisconnect, attachProcessorErrorHandler } from './utils/audio.js';
+import { applyOscStateImmediate, getOrCreateOscState, nivelDeMando } from './core/oscillatorState.js';
+import { safeDisconnect } from './utils/audio.js';
 import { createLogger } from './utils/logger.js';
 import { t } from './i18n/index.js';
-import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, STANDARD_FEEDBACK_RESISTANCE, createPinFilter, updatePinFilter, PIN_CUTOFF_FREQUENCIES, DIGITAL_TO_VOLTAGE, KNOB_POT_MAX_VOLTAGE } from './utils/voltageConstants.js';
+import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, STANDARD_FEEDBACK_RESISTANCE, createPinFilter, updatePinFilter, PIN_CUTOFF_FREQUENCIES, DIGITAL_TO_VOLTAGE } from './utils/voltageConstants.js';
 import { dialToFrequency } from './state/conversions.js';
+import {
+  limitesDeFrecuencia, cicloDelPulso, VPP_SENO, VPP_SIERRA, VPP_TRIANGULO, VPP_PULSO
+} from './utils/osciladorD100.js';
 import { compilePanelBlueprintMappings } from './core/blueprintMapper.js';
 import {
   oscillatorConfig,
@@ -76,59 +79,6 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
   let entry = panelAudio.nodes[oscIndex];
   // Verificar si ya existe con el nuevo formato (multiOsc)
   if (entry && entry.multiOsc && entry.sineSawOut && entry.triPulseOut && entry.freqCVInput) {
-    // ─────────────────────────────────────────────────────────────────────
-    // VERIFICAR CADENA CV: Si cvThermalSlew debería existir pero no existe,
-    // intentar crearla ahora que el worklet puede estar listo
-    // ─────────────────────────────────────────────────────────────────────
-    if (!entry.cvThermalSlew && app.engine.workletReady) {
-      const oscConfig = app._getOscConfig(oscIndex);
-      const thermalSlewConfig = oscConfig?.thermalSlew ?? oscillatorConfig.defaults?.thermalSlew ?? {};
-
-      if (thermalSlewConfig.enabled !== false) {
-        log.info(`[FM] Osc ${oscIndex}: cvThermalSlew missing, creating now...`);
-        try {
-          const cvThermalSlew = new AudioWorkletNode(ctx, 'cv-thermal-slew', {
-            numberOfInputs: 1,
-            numberOfOutputs: 1,
-            outputChannelCount: [1],
-            channelCount: 1,
-            channelCountMode: 'explicit',
-            processorOptions: {
-              riseTimeConstant: thermalSlewConfig.riseTimeConstant ?? 0.15,
-              fallTimeConstant: thermalSlewConfig.fallTimeConstant ?? 0.5
-            }
-          });
-          attachProcessorErrorHandler(cvThermalSlew, `cv-thermal-slew[osc ${oscIndex} retry]`);
-
-          const thresholdParam = cvThermalSlew.parameters?.get('threshold');
-          if (thresholdParam) {
-            thresholdParam.value = thermalSlewConfig.threshold ?? 0.5;
-          }
-
-          // Reconectar cadena: freqCVInput → cvThermalSlew → [cvSoftClip] → detune
-          const detuneParam = entry.multiOsc.parameters?.get('detune');
-          if (detuneParam) {
-            // Desconectar freqCVInput del destino actual
-            try { entry.freqCVInput.disconnect(); } catch(e) {}
-
-            // Conectar nueva cadena
-            entry.freqCVInput.connect(cvThermalSlew);
-
-            let lastNode = cvThermalSlew;
-            if (entry.cvSoftClip) {
-              lastNode.connect(entry.cvSoftClip);
-              lastNode = entry.cvSoftClip;
-            }
-            lastNode.connect(detuneParam);
-
-            entry.cvThermalSlew = cvThermalSlew;
-            log.info(`[FM] Osc ${oscIndex}: cvThermalSlew CREATED and chain reconnected ✓`);
-          }
-        } catch (err) {
-          log.warn(`[FM] Failed to create cvThermalSlew for osc ${oscIndex}:`, err);
-        }
-      }
-    }
     return entry;
   }
 
@@ -150,33 +100,20 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
     return null;
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Obtener configuración de sineShape del oscillator.config.js
-  // ─────────────────────────────────────────────────────────────────────────
   const oscConfig = app._getOscConfig(oscIndex);
-  const sineShape = oscConfig?.sineShape ?? oscillatorConfig.defaults?.sineShape ?? {};
   const audioConfig = oscConfig?.audio ?? oscillatorConfig.defaults?.audio ?? {};
-  // Suavizado inherente del módulo (emula slew rate del CA3140)
-  const moduleSlew = oscConfig?.moduleSlew ?? oscillatorConfig.defaults?.moduleSlew ?? {};
 
   const multiOsc = app.engine.createMultiOscillator({
-    frequency: state.freq ?? 10,
+    frequency: state.freq,
+    limits: limitesDeFrecuencia(state.rangeLow),
     pulseWidth: state.pulseWidth ?? 0.5,
     symmetry: state.sineSymmetry ?? 0.5,  // 0 es un tope del mando, no una falta
     sineLevel: state.oscLevel || 0,
     sawLevel: state.sawLevel || 0,
     triLevel: state.triLevel || 0,
     pulseLevel: state.pulseLevel || 0,
-    // Parámetros de calibración del algoritmo híbrido de seno
-    sineShapeAttenuation: sineShape.attenuation ?? 1.0,
-    sinePurity: sineShape.purity ?? 0.7,
-    saturationK: sineShape.saturationK ?? 1.55,
-    maxOffset: sineShape.maxOffset ?? 0.85,
     // Tiempo de suavizado para cambios de parámetros
-    smoothingTime: audioConfig.smoothingTime ?? 0.01,
-    // Suavizado inherente del módulo (oscillator.config.js moduleSlew)
-    moduleSlewCutoff: moduleSlew.cutoffHz ?? 20000,
-    moduleSlewEnabled: moduleSlew.enabled ?? true
+    smoothingTime: audioConfig.smoothingTime ?? 0.01
   });
 
   if (!multiOsc) return null;
@@ -198,122 +135,11 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // NODO DE ENTRADA CV PARA MODULACIÓN DE FRECUENCIA (Panel 6)
+  // ENTRADA DE TENSIÓN DE FRECUENCIA (Panel 6): 1 V, una octava
   // ─────────────────────────────────────────────────────────────────────────
-  const DIGITAL_TO_VOLTAGE_LOCAL = 4.0; // Coincide con voltageConstants.js
-  const CENTS_PER_OCTAVE = 1200;
-  const centsGain = CENTS_PER_OCTAVE * DIGITAL_TO_VOLTAGE_LOCAL; // 1200 * 4 = 4800 cents por unidad digital
-
   const freqCVInput = ctx.createGain();
-  freqCVInput.gain.value = centsGain;
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // THERMAL SLEW DE CV (Inercia térmica del transistor)
-  // ─────────────────────────────────────────────────────────────────────────
-  const thermalSlewConfig = oscConfig?.thermalSlew ?? oscillatorConfig.defaults?.thermalSlew ?? {};
-  let cvThermalSlew = null;
-
-  log.info(`[FM] Osc ${oscIndex}: thermalSlew.enabled=${thermalSlewConfig.enabled}, workletReady=${app.engine.workletReady}`);
-
-  if (thermalSlewConfig.enabled !== false && app.engine.workletReady) {
-    try {
-      cvThermalSlew = new AudioWorkletNode(ctx, 'cv-thermal-slew', {
-        numberOfInputs: 1,
-        numberOfOutputs: 1,
-        outputChannelCount: [1],
-        channelCount: 1,
-        channelCountMode: 'explicit',
-        processorOptions: {
-          riseTimeConstant: thermalSlewConfig.riseTimeConstant ?? 0.15,
-          fallTimeConstant: thermalSlewConfig.fallTimeConstant ?? 0.5
-        }
-      });
-      attachProcessorErrorHandler(cvThermalSlew, `cv-thermal-slew[osc ${oscIndex}]`);
-
-      const thresholdParam = cvThermalSlew.parameters?.get('threshold');
-      if (thresholdParam) {
-        thresholdParam.value = thermalSlewConfig.threshold ?? 0.5;
-      }
-      log.info(`[FM] Osc ${oscIndex}: cvThermalSlew CREATED ✓`);
-    } catch (err) {
-      log.warn(` Failed to create CVThermalSlew for osc ${oscIndex}:`, err);
-      cvThermalSlew = null;
-    }
-  } else {
-    log.info(`[FM] Osc ${oscIndex}: cvThermalSlew SKIPPED (disabled or worklet not ready)`);
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // SOFT CLIPPING DE CV (AudioWorklet - emulación Datanomics/Cuenca)
-  // ─────────────────────────────────────────────────────────────────────────
-  const softClipConfig = oscConfig?.softClip ?? oscillatorConfig.defaults?.softClip ?? {};
-  const softClipCoefficient = softClipConfig.coefficient ?? 0.0001;
-  const softClipEnabled = softClipConfig.enabled !== false;
-
-  let cvSoftClip = null;
-  if (softClipEnabled && VOLTAGE_DEFAULTS.softClipEnabled && app.engine.workletReady) {
-    try {
-      cvSoftClip = new AudioWorkletNode(ctx, 'cv-soft-clip', {
-        numberOfInputs: 1,
-        numberOfOutputs: 1,
-        outputChannelCount: [1],
-        channelCount: 1,
-        channelCountMode: 'explicit',
-        processorOptions: {
-          coefficient: softClipCoefficient
-        }
-      });
-      attachProcessorErrorHandler(cvSoftClip, `cv-soft-clip[osc ${oscIndex}]`);
-      log.info(`[FM] Osc ${oscIndex}: cvSoftClip CREATED (coefficient=${softClipCoefficient})`);
-    } catch (err) {
-      log.warn(`[FM] Osc ${oscIndex}: Failed to create cvSoftClip:`, err);
-      cvSoftClip = null;
-    }
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // CONSTRUIR CADENA DE CV COMPLETA
-  // ─────────────────────────────────────────────────────────────────────────
-  // CADENA CV: freqCVInput → [cvThermalSlew] → [cvSoftClip] → detune
-  // ─────────────────────────────────────────────────────────────────────────
-  const detuneParam = multiOsc.parameters?.get('detune');
-
-  // Nodo de entrada para la cadena CV (declarado fuera del if para poder referenciarlo en entry)
-  let cvChainInput = null;
-
-  if (detuneParam) {
-    // Crear nodo de entrada para la cadena CV (antes de thermal/softclip)
-    cvChainInput = ctx.createGain();
-    cvChainInput.gain.value = 1.0; // Ganancia unitaria, solo punto de conexión
-
-    let lastNode = cvChainInput;
-
-    if (cvThermalSlew) {
-      log.info(`[FM] Osc ${oscIndex}: Connecting cvChainInput → cvThermalSlew`);
-      lastNode.connect(cvThermalSlew);
-      lastNode = cvThermalSlew;
-    }
-
-    if (cvSoftClip) {
-      log.info(`[FM] Osc ${oscIndex}: Connecting → cvSoftClip`);
-      lastNode.connect(cvSoftClip);
-      lastNode = cvSoftClip;
-    }
-
-    // freqCVInput aplica la ganancia de conversión a cents (×4800)
-    log.info(`[FM] Osc ${oscIndex}: Connecting → freqCVInput (×${centsGain} cents)`);
-    lastNode.connect(freqCVInput);
-
-    // Finalmente conectar al parámetro detune
-    log.info(`[FM] Osc ${oscIndex}: Connecting → detune`);
-    freqCVInput.connect(detuneParam);
-    log.info(`[FM] Osc ${oscIndex}: CV chain complete ✓`);
-  } else {
-    log.error(`[FM] Osc ${oscIndex}: DETUNE PARAM IS NULL - FM WILL NOT WORK!`);
-  }
-
-  // Marcar que la cadena CV está conectada
-  const cvChainConnected = !!detuneParam;
+  freqCVInput.gain.value = 1200 * DIGITAL_TO_VOLTAGE;   // cents por unidad digital
+  freqCVInput.connect(multiOsc.parameters.get('detune'));
 
   // Crear referencias de compatibilidad para código existente
   entry = {
@@ -323,13 +149,9 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
     triPulseOut,
     moduleOut,
     freqCVInput,
-    _cvChainInput: cvChainInput, // Entrada de la cadena CV (antes de thermal/softclip)
-    cvThermalSlew,  // Referencia al AudioWorkletNode para debug/ajustes
-    cvSoftClip,  // Referencia al AudioWorkletNode para debug/ajustes
     _freqInitialized: true,
     _useWorklet: true,
     _isMultiOsc: true,
-    _cvChainConnected: cvChainConnected,  // Flag para saber si freqCVInput → detune está conectado
 
     // Compatibilidad: aliases para código que espera la estructura antigua
     osc: multiOsc,
@@ -407,11 +229,6 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
   const knobsConfig = config?.knobs || {};
   const audioConfig = config?.audio || {};
 
-  // ─────────────────────────────────────────────────────────────────────
-  // VOLTAJE PARA TOOLTIPS: Usar escala del sistema CV, NO outputLevels
-  // ─────────────────────────────────────────────────────────────────────
-  const FULL_SCALE_VPP = DIGITAL_TO_VOLTAGE * 2; // 8.0V p-p
-
   const knobOptions = [];
 
   // Helpers para verificar preferencias de tooltips (se leen en cada llamada)
@@ -426,21 +243,20 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
 
   // Helper para crear tooltips de levels
   // Muestra: Vp-p (voltaje), ganancia y dB
-  const getLevelTooltipInfo = (maxVpp) => (value, scaleValue) => {
+  const getLevelTooltipInfo = (maxVpp) => (value) => {
+    const gain = nivelDeMando(value);
     const parts = [];
     if (showVoltage()) {
-      const vpp = (value * maxVpp).toFixed(2);
-      parts.push(`${vpp} Vp-p`);
+      parts.push(`${(gain * maxVpp).toFixed(2)} Vp-p`);
     }
     if (showAudio()) {
-      parts.push(`×${value.toFixed(2)}`);
-      parts.push(gainToDb(value));
+      parts.push(`×${gain.toFixed(2)}`);
+      parts.push(gainToDb(gain));
     }
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 
   const pulseLevelCfg = knobsConfig.pulseLevel || {};
-  const pulseVpp = FULL_SCALE_VPP;
   knobOptions[0] = {
     min: pulseLevelCfg.min ?? 0,
     max: pulseLevelCfg.max ?? 1,
@@ -452,14 +268,14 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
         oscillatorOSCSync.sendKnobChange(oscIndex, 0, value);
       }
     },
-    getTooltipInfo: getLevelTooltipInfo(pulseVpp)
+    getTooltipInfo: getLevelTooltipInfo(VPP_PULSO)
   };
 
   const pulseWidthCfg = knobsConfig.pulseWidth || {};
   knobOptions[1] = {
     min: pulseWidthCfg.min ?? 0,
     max: pulseWidthCfg.max ?? 1,
-    initial: pulseWidthCfg.initial ?? 0.5,
+    initial: pulseWidthCfg.initial ?? 0.55,
     pixelsForFullRange: pulseWidthCfg.pixelsForFullRange ?? 900,
     angleOffset: -150,
     onChange: value => {
@@ -470,13 +286,14 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
     },
     getTooltipInfo: (value) => {
       const parts = [];
-      // Voltaje del potenciómetro (0-10V proporcional a la posición del dial)
+      // Tensión del potenciómetro: de −12 V a 0
       if (showVoltage()) {
-        parts.push((value * KNOB_POT_MAX_VOLTAGE).toFixed(2) + ' V');
+        parts.push(((value - 1) * 12).toFixed(2) + ' V');
       }
       // Ciclo de trabajo (duty cycle)
       if (showAudio()) {
-        let dutyStr = `Duty: ${Math.round(value * 100)}%`;
+        const ciclo = Math.max(0, Math.min(1, cicloDelPulso(value * 10)));
+        let dutyStr = `Duty: ${Math.round(ciclo * 100)}%`;
         const hasPWMCV = app._hasOscillatorPWMCV(oscIndex);
         if (hasPWMCV) dutyStr += ' + CV';
         parts.push(dutyStr);
@@ -486,7 +303,6 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
   };
 
   const sineLevelCfg = knobsConfig.sineLevel || {};
-  const sineVpp = FULL_SCALE_VPP;
   knobOptions[2] = {
     min: sineLevelCfg.min ?? 0,
     max: sineLevelCfg.max ?? 1,
@@ -498,7 +314,7 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
         oscillatorOSCSync.sendKnobChange(oscIndex, 2, value);
       }
     },
-    getTooltipInfo: getLevelTooltipInfo(sineVpp)
+    getTooltipInfo: getLevelTooltipInfo(VPP_SENO)
   };
 
   const sineSymmetryCfg = knobsConfig.sineSymmetry || {};
@@ -522,7 +338,6 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
   };
 
   const triangleLevelCfg = knobsConfig.triangleLevel || {};
-  const triangleVpp = FULL_SCALE_VPP;
   knobOptions[4] = {
     min: triangleLevelCfg.min ?? 0,
     max: triangleLevelCfg.max ?? 1,
@@ -534,11 +349,10 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
         oscillatorOSCSync.sendKnobChange(oscIndex, 4, value);
       }
     },
-    getTooltipInfo: getLevelTooltipInfo(triangleVpp)
+    getTooltipInfo: getLevelTooltipInfo(VPP_TRIANGULO)
   };
 
   const sawtoothLevelCfg = knobsConfig.sawtoothLevel || {};
-  const sawtoothVpp = FULL_SCALE_VPP;
   knobOptions[5] = {
     min: sawtoothLevelCfg.min ?? 0,
     max: sawtoothLevelCfg.max ?? 1,
@@ -550,20 +364,19 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
         oscillatorOSCSync.sendKnobChange(oscIndex, 5, value);
       }
     },
-    getTooltipInfo: getLevelTooltipInfo(sawtoothVpp)
+    getTooltipInfo: getLevelTooltipInfo(VPP_SIERRA)
   };
 
   const frequencyCfg = knobsConfig.frequency || {};
-  const trackingConfig = config?.tracking || {};
 
   // Función para generar info del tooltip de frecuencia
   // Muestra: voltaje del dial y frecuencia real calculada
   const getFreqTooltipInfo = (value, scaleValue) => {
     const parts = [];
 
-    // Voltaje del potenciómetro (si está habilitado)
+    // Tensión del potenciómetro: de −12 a +12 V en sus diez vueltas
     if (showVoltage()) {
-      parts.push(value.toFixed(3) + ' V');
+      parts.push(((value - 5) * 2.4).toFixed(3) + ' V');
     }
 
     // Frecuencia real (si está habilitado)
@@ -572,13 +385,7 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
       const oscUI = app._oscillatorUIs?.[oscId];
       const isRangeLow = oscUI?.rangeState === 'lo';
 
-      const freq = dialToFrequency(value, {
-        rangeLow: isRangeLow,
-        trackingConfig: {
-          alpha: trackingConfig.alpha ?? 0.01,
-          linearHalfRange: trackingConfig.linearHalfRange ?? 2.5
-        }
-      });
+      const freq = dialToFrequency(value, { rangeLow: isRangeLow });
 
       let freqStr;
       if (freq >= 1000) {
@@ -602,7 +409,7 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
   knobOptions[6] = {
     min: frequencyCfg.min ?? 0,
     max: frequencyCfg.max ?? 10,
-    initial: frequencyCfg.initial ?? 5,
+    initial: frequencyCfg.initial ?? 6,
     pixelsForFullRange: frequencyCfg.pixelsForFullRange ?? 10000,
     scaleDecimals: frequencyCfg.scaleDecimals ?? 3,
     onChange: value => {
@@ -763,17 +570,6 @@ export function syncScopeLoad(app) {
 }
 
 /**
- * Lo que multiplica la ganancia de un pin según adónde llega. La entrada PWM
- * mueve el ancho de pulso: el recorrido entero es la mitad de su rango.
- */
-function escalaDestino(dest, app) {
-  if (dest?.kind !== 'oscPWM') return 1;
-  const cfg = app._getOscConfig?.(dest.oscIndex)?.knobs?.pulseWidth
-    ?? oscillatorConfig.defaults?.knobs?.pulseWidth ?? {};
-  return ((cfg.max ?? 0.99) - (cfg.min ?? 0.01)) / 2;
-}
-
-/**
  * Suelta la conexión de un pin, también de su fuente: si no, la fuente seguiría
  * alimentando un filtro que ya no va a ninguna parte, uno más por cada vez que
  * se quita un pin o se carga un patch.
@@ -823,7 +619,7 @@ export function cambiarColorPin(matriz, row, col, color, app) {
     updatePinFilter(conn.filter, color, ahora);
     conn.pinColor = color;
     const pinGain = esAudio ? app._getPanel5PinGain(row, col, dest, color) : app._getPanel6PinGain(row, col, dest, color);
-    conn.gain.gain.setValueAtTime(pinGain * escalaDestino(dest, app), ahora);
+    conn.gain.gain.setValueAtTime(pinGain, ahora);
     if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
     log.info(` ${esAudio ? 'Panel 5' : 'Panel 6'}: Pin color changed [${row}:${col}] → ${color} (gain: ${pinGain.toFixed(3)}, fc: ${PIN_CUTOFF_FREQUENCIES[color]?.toFixed(0)} Hz)`);
   }
@@ -1070,7 +866,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       const gain = ctx.createGain();
       const pinGainValue = app._getPanel5PinGain(rowIndex, colIndex, dest, pinColor);
 
-      gain.gain.value = pinGainValue * escalaDestino(dest, app);
+      gain.gain.value = pinGainValue;
 
       // Conectar: source → pinFilter → gain → pulseWidth AudioParam
       outNode.connect(pinFilter);
@@ -1463,22 +1259,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
       const oscIndex = dest.oscIndex;
       const oscNodes = app._ensurePanel3Nodes(oscIndex);
 
-      // Usar _cvChainInput si existe (entrada antes de thermal/softclip),
-      // sino fallback a freqCVInput para compatibilidad
-      destNode = oscNodes?._cvChainInput || oscNodes?.freqCVInput;
-
-      // ─────────────────────────────────────────────────────────────────────
-      // FIX: Verificar y reconectar cadena CV si no está conectada
-      // ─────────────────────────────────────────────────────────────────────
-      if (oscNodes?.multiOsc && oscNodes?.freqCVInput && !oscNodes._cvChainConnected) {
-        const detuneParam = oscNodes.multiOsc.parameters?.get('detune');
-        if (detuneParam) {
-          log.info(`[FM] Osc ${oscIndex}: Reconnecting freqCVInput → detune`);
-          try { oscNodes.freqCVInput.disconnect(); } catch(e) {}
-          oscNodes.freqCVInput.connect(detuneParam);
-          oscNodes._cvChainConnected = true;
-        }
-      }
+      destNode = oscNodes?.freqCVInput;
 
       if (!destNode) {
         log.warn(' freqCVInput not available for osc', oscIndex);

@@ -1909,8 +1909,6 @@ export class AudioEngine {
           './assets/js/worklets/scopeCapture.worklet.js',
           './assets/js/worklets/noiseGenerator.worklet.js',
           './assets/js/worklets/synthiFilter.worklet.js',
-          './assets/js/worklets/cvThermalSlew.worklet.js',
-          './assets/js/worklets/cvSoftClip.worklet.js',
           './assets/js/worklets/vcaProcessor.worklet.js',
           './assets/js/worklets/outputFilter.worklet.js',
           './assets/js/worklets/dcBlocker.worklet.js',
@@ -2136,8 +2134,8 @@ export class AudioEngine {
    * @param {Object} options - Opciones iniciales
    * @param {string} [options.waveform='pulse'] - Tipo de onda: 'pulse' o 'sine'
    * @param {number} [options.frequency=440] - Frecuencia inicial
-   * @param {number} [options.pulseWidth=0.5] - Ancho de pulso inicial (0.01-0.99) para pulse
-   * @param {number} [options.symmetry=0.5] - Simetría inicial (0.01-0.99) para sine
+   * @param {number} [options.pulseWidth=0.5] - Fracción del ciclo arriba, para pulse
+   * @param {number} [options.symmetry=0.5] - Mando de forma (0-1), para sine
    * @param {number} [options.gain=1.0] - Ganancia inicial
    * @returns {AudioWorkletNode|null} El nodo o null si worklet no disponible
    */
@@ -2190,12 +2188,12 @@ export class AudioEngine {
 
     node.setPulseWidth = (value, ramp = 0.01) => {
       const param = node.parameters.get('pulseWidth');
-      param.setTargetAtTime(Math.max(0.01, Math.min(0.99, value)), this.audioCtx.currentTime, ramp);
+      param.setTargetAtTime(value, this.audioCtx.currentTime, ramp);
     };
 
     node.setSymmetry = (value, ramp = 0.01) => {
       const param = node.parameters.get('symmetry');
-      param.setTargetAtTime(Math.max(0.01, Math.min(0.99, value)), this.audioCtx.currentTime, ramp);
+      param.setTargetAtTime(value, this.audioCtx.currentTime, ramp);
     };
 
     node.setGain = (value, ramp = 0.01) => {
@@ -2228,19 +2226,19 @@ export class AudioEngine {
    * - Output 0: sine + sawtooth
    * - Output 1: triangle + pulse
    * 
-   * HARD SYNC:
-   * Conectar una señal al input 0 para resetear la fase en cada
-   * flanco positivo (zero-crossing ascendente).
+   * SINCRONISMO:
+   * La entrada 0. Un flanco de la señal le da la vuelta a la onda, como hace el
+   * CEM 3340: no la pone a cero.
    * 
    * @param {Object} options - Opciones iniciales
    * @param {number} [options.frequency=10] - Frecuencia inicial
-   * @param {number} [options.pulseWidth=0.5] - Ancho de pulso (0.01-0.99)
-   * @param {number} [options.symmetry=0.5] - Simetría sine (0.01-0.99)
+   * @param {{min: number, max: number}} [options.limits] - Hz entre los que da de sí su margen
+   * @param {number} [options.pulseWidth=0.5] - Fracción del ciclo arriba; fuera de 0-1 no hay onda
+   * @param {number} [options.symmetry=0.5] - Mando de forma del seno (0-1)
    * @param {number} [options.sineLevel=0] - Nivel sine (0-1)
    * @param {number} [options.sawLevel=0] - Nivel sawtooth (0-1)
    * @param {number} [options.triLevel=0] - Nivel triangle (0-1)
    * @param {number} [options.pulseLevel=0] - Nivel pulse (0-1)
-   * @param {number} [options.sineShapeAttenuation=1.0] - Atenuación histórica del Shape (0=off, 1=8:1 ratio)
    * @returns {AudioWorkletNode|null} El nodo o null si worklet no disponible
    */
   createMultiOscillator(options = {}) {
@@ -2257,18 +2255,9 @@ export class AudioEngine {
       sawLevel = 0,
       triLevel = 0,
       pulseLevel = 0,
-      // Parámetros de calibración del algoritmo híbrido de seno (oscillator.config.js)
-      sineShapeAttenuation = 1.0,
-      sinePurity = 0.7,
-      saturationK = 1.55,
-      maxOffset = 0.85,
+      limits = { min: 0, max: 22050 },
       // Tiempo de suavizado para cambios de parámetros (oscillator.config.js)
       smoothingTime = AUDIO_CONSTANTS.FAST_RAMP_TIME,
-      // Suavizado inherente del módulo - emula slew rate del CA3140 (oscillator.config.js)
-      // Frecuencia de corte del filtro one-pole que suaviza pulse y sawtooth
-      moduleSlewCutoff = 20000,
-      // Flag para habilitar/deshabilitar el suavizado (para A/B testing)
-      moduleSlewEnabled = true,
     } = options;
 
     const node = new AudioWorkletNode(this.audioCtx, 'synth-oscillator', {
@@ -2279,13 +2268,6 @@ export class AudioEngine {
       channelCountMode: 'explicit', // No cambiar automáticamente el channel count
       processorOptions: { 
         mode: 'multi', 
-        sineShapeAttenuation, 
-        sinePurity,
-        saturationK,
-        maxOffset,
-        // Suavizado inherente del módulo (emula slew rate del CA3140)
-        moduleSlewCutoff,
-        moduleSlewEnabled,
         frequency
       }
     });
@@ -2293,6 +2275,8 @@ export class AudioEngine {
 
     // Establecer valores iniciales
     node.parameters.get('frequency').value = frequency;
+    node.parameters.get('minFrequency').value = limits.min;
+    node.parameters.get('maxFrequency').value = limits.max;
     node.parameters.get('pulseWidth').value = pulseWidth;
     node.parameters.get('symmetry').value = symmetry;
     node.parameters.get('sineLevel').value = sineLevel;
@@ -2305,8 +2289,6 @@ export class AudioEngine {
     // Métodos de conveniencia
     // ramp = 0 → instantáneo (CV de matriz), ramp > 0 → setTargetAtTime con τ
     // El worklet interpola per-sample entre bloques para evitar zipper noise
-    // Cache del último target de frecuencia para evitar postMessage redundantes
-    let _lastFreqTarget = frequency;
     node.setFrequency = (value, ramp = 0) => {
       const param = node.parameters.get('frequency');
       const now = ctx.currentTime;
@@ -2319,17 +2301,22 @@ export class AudioEngine {
         param.cancelScheduledValues(now);
         param.setValueAtTime(value, now);
       }
-      _lastFreqTarget = value;
+    };
+
+    // Suelo y techo del margen en que está (HI o LO)
+    node.setFrequencyLimits = ({ min, max }) => {
+      node.parameters.get('minFrequency').setValueAtTime(min, ctx.currentTime);
+      node.parameters.get('maxFrequency').setValueAtTime(max, ctx.currentTime);
     };
 
     node.setPulseWidth = (value, ramp = smoothingTime) => {
       const param = node.parameters.get('pulseWidth');
-      param.setTargetAtTime(Math.max(0.01, Math.min(0.99, value)), ctx.currentTime, ramp);
+      param.setTargetAtTime(value, ctx.currentTime, ramp);
     };
 
     node.setSymmetry = (value, ramp = smoothingTime) => {
       const param = node.parameters.get('symmetry');
-      param.setTargetAtTime(Math.max(0.01, Math.min(0.99, value)), ctx.currentTime, ramp);
+      param.setTargetAtTime(value, ctx.currentTime, ramp);
     };
 
     node.setSineLevel = (value, ramp = smoothingTime) => {
@@ -2361,44 +2348,11 @@ export class AudioEngine {
     };
 
     /**
-     * Conecta una señal de sync para hard sync.
-     * La fase se resetea en cada flanco positivo de la señal.
+     * Conecta una señal a la entrada de sincronismo.
      * @param {AudioNode} syncSource - Nodo fuente de sync (típicamente otro oscilador)
      */
     node.connectSync = (syncSource) => {
       syncSource.connect(node, 0, 0);
-    };
-
-    /**
-     * Cambia la atenuación histórica del Sine Shape en runtime.
-     * @param {number} value - Factor de atenuación (0=off, 1=8:1 histórico)
-     */
-    node.setSineShapeAttenuation = (value) => {
-      node.port.postMessage({ type: 'setSineShapeAttenuation', value });
-    };
-
-    /**
-     * Cambia la pureza del seno en el centro en runtime.
-     * @param {number} value - Factor de pureza (0=100% analógico, 1=100% digital puro)
-     */
-    node.setSinePurity = (value) => {
-      node.port.postMessage({ type: 'setSinePurity', value });
-    };
-
-    /**
-     * Cambia el coeficiente de saturación tanh en runtime.
-     * @param {number} value - Factor k (1.0=suave, 1.55=default, 2.0=pronunciado)
-     */
-    node.setSaturationK = (value) => {
-      node.port.postMessage({ type: 'setSaturationK', value });
-    };
-
-    /**
-     * Cambia el offset máximo de asimetría en runtime.
-     * @param {number} value - Offset máximo (0.5=moderado, 0.85=default, 1.0=máximo)
-     */
-    node.setMaxOffset = (value) => {
-      node.port.postMessage({ type: 'setMaxOffset', value });
     };
 
     return node;

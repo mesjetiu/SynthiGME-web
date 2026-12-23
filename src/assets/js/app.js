@@ -35,14 +35,14 @@ import {
 } from './uiInitializer.js';
 import { AudioEngine, setParamSmooth } from './core/engine.js';
 import { compilePanelBlueprintMappings } from './core/blueprintMapper.js';
-import { getOrCreateOscState, applyOscStateImmediate } from './core/oscillatorState.js';
+import { getOrCreateOscState, applyOscStateImmediate, estadoDesdeMandos, nivelDeMando } from './core/oscillatorState.js';
 import { DormancyManager } from './core/dormancyManager.js';
 import { sessionManager } from './state/sessionManager.js';
 import { undoRedoManager } from './state/undoRedoManager.js';
 import { safeDisconnect, attachProcessorErrorHandler } from './utils/audio.js';
 import { createLogger } from './utils/logger.js';
 import { VOLTAGE_DEFAULTS, DIGITAL_TO_VOLTAGE, KNOB_POT_MAX_VOLTAGE, digitalToVoltage, voltageToDigital, createSoftClipCurve, createHybridClipCurve, calculateMatrixPinGain, PIN_RESISTANCES, STANDARD_FEEDBACK_RESISTANCE, createPinFilter, updatePinFilter, PIN_CUTOFF_FREQUENCIES } from './utils/voltageConstants.js';
-import { dialToFrequency } from './state/conversions.js';
+import { frecuenciaPedida, limitesDeFrecuencia, cicloDelPulso } from './utils/osciladorD100.js';
 
 const log = createLogger('App');
 import { RecordingEngine } from './core/recordingEngine.js';
@@ -1288,35 +1288,13 @@ class App {
     // Obtener configuración del oscilador para la conversión de frecuencia
     const config = panelIndex === 3 ? this._getOscConfig(oscIndex) : oscillatorConfig.defaults;
     const knobsConfig = config?.knobs || {};
-    const trackingConfig = config?.tracking || {};
     
-    // Crear estado inicial desde la UI actual
     const isRangeLow = oscUI.rangeState === 'lo';
     const state = getOrCreateOscState(panelAudio, oscIndex, {
       knobsConfig,
       rangeLow: isRangeLow
     });
-    
-    // Leer valores actuales de los knobs y actualizar estado
-    // Orden de knobs: [pulseLevel, pulseWidth, sineLevel, sineSymmetry, triangleLevel, sawtoothLevel, frequency]
-    const knobValues = oscUI.knobs.map(k => k.getValue());
-    
-    state.pulseLevel = knobValues[0] ?? 0;
-    state.pulseWidth = 0.01 + (knobValues[1] ?? 0.5) * 0.98; // Convertir a duty cycle
-    state.oscLevel = knobValues[2] ?? 0;
-    state.sineSymmetry = knobValues[3] ?? 0.5;
-    state.triLevel = knobValues[4] ?? 0;
-    state.sawLevel = knobValues[5] ?? 0;
-    
-    // Convertir posición del dial a frecuencia real
-    const dialPosition = knobValues[6] ?? 5;
-    state.freq = dialToFrequency(dialPosition, {
-      rangeLow: isRangeLow,
-      trackingConfig: {
-        alpha: trackingConfig.alpha ?? 0.01,
-        linearHalfRange: trackingConfig.linearHalfRange ?? 2.5
-      }
-    });
+    Object.assign(state, estadoDesdeMandos(oscUI.knobs.map(k => k.getValue()), isRangeLow));
   }
 
   /**
@@ -1324,7 +1302,7 @@ class App {
    * @param {number} panelIndex - Índice del panel
    * @param {number} oscIndex - Índice del oscilador
    * @param {'osc'|'saw'|'tri'|'pulse'} voice - Tipo de voz
-   * @param {number} value - Nuevo nivel (0-1)
+   * @param {number} value - Posición del mando (0-1)
    * @private
    */
   _updatePanelVoiceVolume(panelIndex, oscIndex, voice, value) {
@@ -1342,7 +1320,8 @@ class App {
     const mapping = voiceMap[voice];
     if (!mapping) return;
     
-    state[mapping.stateKey] = value;
+    const gain = nivelDeMando(value);
+    state[mapping.stateKey] = gain;
 
     this.ensureAudio();
     const ctx = this.engine.audioCtx;
@@ -1352,7 +1331,7 @@ class App {
     
     // Usar el método del worklet multiOsc
     if (node.multiOsc[mapping.setMethod]) {
-      node.multiOsc[mapping.setMethod](value);
+      node.multiOsc[mapping.setMethod](gain);
     }
   }
 
@@ -1373,7 +1352,7 @@ class App {
   _updatePanelPulseWidth(panelIndex, oscIndex, value) {
     const panelAudio = this._getPanelAudio(panelIndex);
     const state = getOrCreateOscState(panelAudio, oscIndex);
-    const duty = 0.01 + value * 0.98;
+    const duty = cicloDelPulso(value * 10);
     state.pulseWidth = duty;
 
     this.ensureAudio();
@@ -1416,37 +1395,8 @@ class App {
     return deepMerge(defaults, override);
   }
 
-  _applyCurve(value, knobConfig) {
-    const { min, max, curve = 'linear', curveExponent = 2, curveK = 3 } = knobConfig;
-    const t = Math.max(0, Math.min(1, (value - min) / (max - min)));
-    
-    let curved;
-    switch (curve) {
-      case 'quadratic':
-        curved = Math.pow(t, curveExponent);
-        break;
-      case 'exponential':
-        curved = (Math.exp(curveK * t) - 1) / (Math.exp(curveK) - 1);
-        break;
-      case 'logarithmic':
-        curved = Math.log(t + 1) / Math.log(2);
-        break;
-      default:
-        curved = t;
-    }
-    
-    return curved * (max - min) + min;
-  }
-
   /**
-   * Actualiza la frecuencia de un oscilador usando el modelo Synthi 100.
-   * 
-   * Implementa la conversión dial → frecuencia según el VCO CEM 3340 (1982):
-   * - Escala exponencial 1V/Octava
-   * - Factor 0.95 unidades de dial por octava
-   * - Punto de referencia: posición 5 = 261 Hz (Do central)
-   * - Distorsión de tracking fuera del rango lineal (±2.5V)
-   * - Switch HI/LO divide la frecuencia por 10
+   * Actualiza la frecuencia de un oscilador desde su mando y su margen (HI/LO).
    * 
    * @param {number} panelIndex - Índice del panel (3 para osciladores principales)
    * @param {number} oscIndex - Índice del oscilador (0-based)
@@ -1459,30 +1409,17 @@ class App {
   _updatePanelOscFreq(panelIndex, oscIndex, dialPosition, rangeLow = undefined, options = {}) {
     const { ramp = 0 } = options;
     
-    // Obtener configuración del oscilador
-    const config = panelIndex === 3 ? this._getOscConfig(oscIndex) : oscillatorConfig.defaults;
-    const trackingConfig = config?.tracking || {};
-    
     // Leer el estado del switch HI/LO desde el componente UI
     const oscId = `panel${panelIndex}-osc-${oscIndex + 1}`;
     const oscUI = this._oscillatorUIs?.[oscId];
     const isRangeLow = rangeLow !== undefined ? rangeLow : (oscUI?.rangeState === 'lo');
     
-    // El valor que viene del knob ya es la posición del dial (0-10)
-    // No necesita conversión adicional ya que el knob está configurado con min:0, max:10
-    const dialValue = dialPosition;
-    
-    const freq = dialToFrequency(dialValue, {
-      rangeLow: isRangeLow,
-      trackingConfig: {
-        alpha: trackingConfig.alpha ?? 0.01,
-        linearHalfRange: trackingConfig.linearHalfRange ?? 2.5
-      }
-    });
+    const freq = frecuenciaPedida(dialPosition, { rangeLow: isRangeLow });
     
     const panelAudio = this._getPanelAudio(panelIndex);
     const state = getOrCreateOscState(panelAudio, oscIndex);
     state.freq = freq;
+    state.rangeLow = isRangeLow;
 
     this.ensureAudio();
     const ctx = this.engine.audioCtx;
@@ -1493,6 +1430,7 @@ class App {
     // Actualizar frecuencia en el worklet multiOsc (única fase maestra)
     // ramp > 0: rampa suave para knob manual; ramp = 0: instantáneo para CV
     if (node.multiOsc.setFrequency) {
+      node.multiOsc.setFrequencyLimits?.(limitesDeFrecuencia(isRangeLow));
       node.multiOsc.setFrequency(freq, ramp);
     }
   }

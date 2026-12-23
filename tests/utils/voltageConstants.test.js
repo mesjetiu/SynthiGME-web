@@ -59,7 +59,6 @@ import {
 } from '../../src/assets/js/utils/voltageConstants.js';
 
 // Importar config de osciladores para verificar integración
-import { oscillatorConfig } from '../../src/assets/js/configs/index.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constantes Globales
@@ -415,53 +414,6 @@ describe('voltageConstants - calculateVirtualEarthSum()', () => {
 //
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('oscillator.config.js - Configuración de Voltaje', () => {
-  
-  it('tiene sección voltage en defaults', () => {
-    assert.ok(oscillatorConfig.defaults.voltage !== undefined);
-  });
-  
-  it('define niveles de salida por forma de onda según manual técnico', () => {
-    const { outputLevels } = oscillatorConfig.defaults.voltage;
-    // Sine: 8V p-p (referencia de calibración del sistema)
-    assert.equal(outputLevels.sine, 8.0);
-    // Sawtooth: 5-7.4V p-p (promedio ~6.2V, ganancia ×1.0)
-    assert.ok(outputLevels.sawtooth >= 5.0 && outputLevels.sawtooth <= 7.4, 
-      `sawtooth debe estar en rango 5.0-7.4V, actual: ${outputLevels.sawtooth}`);
-    // Pulse: ~8.1V p-p (nativo ~2.7V × ganancia ×3.0)
-    assert.ok(Math.abs(outputLevels.pulse - 8.1) < 0.2,
-      `pulse debe ser ~8.1V, actual: ${outputLevels.pulse}`);
-    // Triangle: ~8.1V p-p (nativo ~2.7V × ganancia ×3.0)
-    assert.ok(Math.abs(outputLevels.triangle - 8.1) < 0.2,
-      `triangle debe ser ~8.1V, actual: ${outputLevels.triangle}`);
-    // Cusp: 0.5V p-p (atenuación 8:1 del seno deformado)
-    assert.equal(outputLevels.cusp, 0.5);
-  });
-  
-  it('define resistencias de realimentación internas', () => {
-    const { feedbackResistance } = oscillatorConfig.defaults.voltage;
-    assert.equal(feedbackResistance.sineSawtooth, 100000);
-    assert.equal(feedbackResistance.pulseTriangle, 300000);
-  });
-  
-  it('define límite de entrada para soft clipping', () => {
-    assert.equal(oscillatorConfig.defaults.voltage.inputLimit, 8.0);
-  });
-  
-  it('define parámetros de deriva térmica', () => {
-    const { thermalDrift } = oscillatorConfig.defaults.voltage;
-    assert.equal(thermalDrift.maxDeviation, 0.001);
-    assert.equal(thermalDrift.periodSeconds, 120);
-    assert.equal(thermalDrift.enabledByDefault, true);
-  });
-  
-  it('incluye valores históricos de Belgrado', () => {
-    const { legacyBelgrado } = oscillatorConfig.defaults.voltage;
-    assert.equal(legacyBelgrado.sine, 4.0);
-    assert.equal(legacyBelgrado.noise, 3.0);
-  });
-});
-
 // ─────────────────────────────────────────────────────────────────────────────
 // VOLTAGE_DEFAULTS
 // ─────────────────────────────────────────────────────────────────────────────
@@ -474,10 +426,6 @@ describe('VOLTAGE_DEFAULTS - Configuración por defecto', () => {
   
   it('tiene tolerancia de pin activada por defecto', () => {
     assert.equal(VOLTAGE_DEFAULTS.applyPinTolerance, true);
-  });
-  
-  it('tiene deriva térmica activada por defecto', () => {
-    assert.equal(VOLTAGE_DEFAULTS.applyThermalDrift, true);
   });
   
   it('tiene soft clipping activado por defecto', () => {

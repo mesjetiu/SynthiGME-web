@@ -62,9 +62,7 @@ test.describe('Integración Oscilador → Salida - Audio Real E2E', () => {
         const osc = new AudioWorkletNode(offline, 'synth-oscillator', {
           processorOptions: {
             mode: 'single',
-            waveform: 'sine',
-            sineShapeAttenuation: 0,
-            sinePurity: 1.0
+            waveform: 'sine'
           }
         });
         osc.parameters.get('frequency').value = 440;
@@ -186,9 +184,7 @@ test.describe('Integración Oscilador → Salida - Audio Real E2E', () => {
         const osc = new AudioWorkletNode(offline, 'synth-oscillator', {
           processorOptions: {
             mode: 'single',
-            waveform: 'sine',
-            sineShapeAttenuation: 0,
-            sinePurity: 1.0
+            waveform: 'sine'
           }
         });
 
@@ -249,21 +245,19 @@ test.describe('Integración Oscilador → Salida - Audio Real E2E', () => {
         const osc = new AudioWorkletNode(offline, 'synth-oscillator', {
           processorOptions: {
             mode: 'single',
-            waveform: 'sine',
-            sineShapeAttenuation: 0,
-            sinePurity: 1.0
+            waveform: 'sine'
           }
         });
         osc.parameters.get('frequency').value = 440;
         osc.parameters.get('gain').value = 1.0;
 
-        // LFO para vibrato (5Hz, ±20Hz de desviación)
+        // LFO para vibrato (5Hz, ±40Hz; el suavizado del mando, a 5 Hz, deja ±28)
         const lfo = offline.createOscillator();
         lfo.frequency.value = 5;
         lfo.type = 'sine';
         
         const lfoGain = offline.createGain();
-        lfoGain.gain.value = 20;  // ±20 Hz de desviación
+        lfoGain.gain.value = 40;
         
         lfo.connect(lfoGain);
         lfoGain.connect(osc.parameters.get('frequency'));
@@ -303,10 +297,10 @@ test.describe('Integración Oscilador → Salida - Audio Real E2E', () => {
       });
 
       // Debe haber variación de frecuencia (vibrato)
-      // Con ±20Hz de desviación, esperamos ~40Hz de rango
-      expect(result.freqVariation).toBeGreaterThan(20);
-      expect(result.minFreq).toBeGreaterThan(400);
-      expect(result.maxFreq).toBeLessThan(480);
+      // Contada en ventanas de 50 ms: de 20 en 20 Hz
+      expect(result.freqVariation).toBeGreaterThanOrEqual(20);
+      expect(result.minFreq).toBeGreaterThanOrEqual(400);
+      expect(result.maxFreq).toBeLessThanOrEqual(480);
     });
   });
 
@@ -332,13 +326,13 @@ test.describe('Integración Oscilador → Salida - Audio Real E2E', () => {
 
         // Dos osciladores con frecuencias ligeramente diferentes
         const osc1 = new AudioWorkletNode(offline, 'synth-oscillator', {
-          processorOptions: { mode: 'single', waveform: 'sine', sinePurity: 1.0 }
+          processorOptions: { mode: 'single', waveform: 'sine' }
         });
         osc1.parameters.get('frequency').value = 440;
         osc1.parameters.get('gain').value = 0.5;
 
         const osc2 = new AudioWorkletNode(offline, 'synth-oscillator', {
-          processorOptions: { mode: 'single', waveform: 'sine', sinePurity: 1.0 }
+          processorOptions: { mode: 'single', waveform: 'sine' }
         });
         osc2.parameters.get('frequency').value = 442;  // 2Hz diferencia = batimiento
         osc2.parameters.get('gain').value = 0.5;
@@ -410,7 +404,7 @@ test.describe('Integración Oscilador → Salida - Audio Real E2E', () => {
 
         // Sine puro
         const sine = new AudioWorkletNode(offline, 'synth-oscillator', {
-          processorOptions: { mode: 'single', waveform: 'sine', sinePurity: 1.0 }
+          processorOptions: { mode: 'single', waveform: 'sine' }
         });
         sine.parameters.get('frequency').value = 440;
         sine.parameters.get('gain').value = 0.5;
@@ -479,7 +473,7 @@ test.describe('Integración Oscilador → Salida - Audio Real E2E', () => {
           await offline.audioWorklet.addModule('/src/assets/js/worklets/synthOscillator.worklet.js');
 
           const osc = new AudioWorkletNode(offline, 'synth-oscillator', {
-            processorOptions: { mode: 'single', waveform: 'sine', sinePurity: 1.0 }
+            processorOptions: { mode: 'single', waveform: 'sine' }
           });
           osc.parameters.get('frequency').value = 440;
           osc.parameters.get('gain').value = 1.0;
@@ -589,9 +583,7 @@ test.describe('Integración Oscilador → Salida - Audio Real E2E', () => {
         const osc1 = new AudioWorkletNode(offline, 'synth-oscillator', {
           processorOptions: {
             mode: 'single',
-            waveform: 'sine',
-            sinePurity: 1.0,
-            sineShapeAttenuation: 0
+            waveform: 'sine'
           }
         });
         osc1.parameters.get('frequency').value = 261.63;  // C4
@@ -658,7 +650,7 @@ test.describe('Integración Oscilador → Salida - Audio Real E2E', () => {
 
         // OSC1: sine @ 440Hz, nivel alto
         const osc1 = new AudioWorkletNode(offline, 'synth-oscillator', {
-          processorOptions: { mode: 'single', waveform: 'sine', sinePurity: 1.0 }
+          processorOptions: { mode: 'single', waveform: 'sine' }
         });
         osc1.parameters.get('frequency').value = 440;
         osc1.parameters.get('gain').value = 1.0;

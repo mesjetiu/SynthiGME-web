@@ -21,6 +21,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Se abre con todo a la vista**: el mueble hasta el suelo, con el teclado delante y un altavoz a cada lado. Antes se abría más cerca, cortado por
   el reposabrazos. El doble clic y el doble toque, estando ampliado, vuelven a esta vista. Con el móvil de pie, el mueble llena el ancho. En el modo
   Ventanas se ve como antes.
+- **De pie o tumbado, como cada uno quiera**: ya no hay que poner el móvil en horizontal, ni sale el aviso, ni la aplicación instalada lo impone. Al girarlo se
+  sigue en el panel que se estaba mirando, encajado a la pantalla; antes volvía a la vista general.
 - **El teclado, redibujado** con las medidas y los colores del de Cuenca: caja negra, costados de madera rojiza, tapa de cuero, teclas de
   marfil y las placas EMS y SYNTHI 100 en el frente. Su ventana es algo más alta, porque ahora se ven también la tapa y el frente.
 - **El color de los pines vuelve a contar**: cada uno deja pasar lo que dice el menú (el rojo ×37, el morado ×0,1…).

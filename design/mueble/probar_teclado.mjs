@@ -45,7 +45,6 @@ async function abrir({ nombre: _, ...op }, { busqueda = '', modo = 'zoom' } = {}
   await p.waitForFunction(() => !document.querySelector('.splash'), null, { timeout: 90000 }).catch(() => {});
   await p.evaluate(() => document.querySelectorAll('.toast, .orientation-hint').forEach(e => e.remove()));
   // De pie, la web pide girar el móvil: se cierra el aviso
-  await p.locator('.portrait-blocker button').click({ timeout: 1500 }).catch(() => {});
   await p.waitForTimeout(1500);
   return { p, ctx };
 }

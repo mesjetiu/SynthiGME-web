@@ -34,7 +34,6 @@ for (const [caso, { busqueda = '', ...o }] of Object.entries(CASOS)) {
   const comprobar = (que, ok, detalle = '') => { if (!ok) mal++; console.log(`${ok ? 'BIEN' : 'MAL '} ${caso}: ${que} ${detalle}`); };
   const pulsar = (texto) => page.locator('.tutorial-tarjeta button', { hasText: new RegExp(`^${texto}$`) }).click({ timeout: 8000 });
   await page.waitForSelector('.tutorial-tarjeta');
-  if (caso === 'de-pie') await page.locator('#portraitBlocker button').click();
   await pulsar('Empezar');
   for (let n = 1; n <= 5; n++) {
     await espera(1500); await parada(); await espera(400);

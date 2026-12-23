@@ -21,7 +21,6 @@ const loQueNoCabe = (dentroDe) => page.evaluate((d) => [...document.querySelecto
     return r.top < 0 || r.left < 0 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || b.scrollWidth > b.clientWidth + 1;
   }).map(b => `${b.id || b.className} «${b.textContent.trim()}»`), dentroDe);
 
-if (QUE === 'pie') await page.locator('#portraitBlocker button').click();
 await page.waitForSelector('.invitacion');
 await espera(1300);
 await foto('invitacion');
@@ -73,7 +72,6 @@ comprobar('y no vuelve', !(await page.locator('.invitacion').count()));
 await page.evaluate(() => { localStorage.removeItem('synthigme-invitacion-vista'); localStorage.removeItem('synthigme-last-state'); });
 
 // Los tutoriales, desde el panel
-if (QUE === 'pie') await page.locator('#portraitBlocker button').click();
 if (await page.locator('.confirm-dialog button').count()) await page.keyboard.press('Escape');
 await pulsar('.mobile-quickbar__tab');
 await pulsar('#btnAprender');

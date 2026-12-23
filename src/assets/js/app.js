@@ -142,7 +142,7 @@ import {
   setupPanelDoubleTapZoom,
   setupPanelShortcutBadges
 } from './navigation/viewportNavigation.js';
-import { setupMobileQuickActionsBar, ensureOrientationHint } from './ui/quickbar.js';
+import { setupMobileQuickActionsBar } from './ui/quickbar.js';
 import { initSala } from './ui/salaControl.js';
 import { iniciarTutoriales, alAbrir as retomarTutorial, abrirElPedido, invitarAlPrimero } from './tutoriales/entrada.js';
 import { AudioSettingsModal } from './ui/audioSettingsModal.js';
@@ -154,7 +154,6 @@ import { ConfirmDialog } from './ui/confirmDialog.js';
 import { cerrarElDeEncima } from './ui/dialogos.js';
 import { recogerAtras } from './navigation/atras.js';
 import { triggerEasterEgg, initEasterEggTrigger } from './ui/easterEgg.js';
-import { initPortraitBlocker } from './ui/portraitBlocker.js';
 import { initPipManager, restorePipState, clearRememberedPipConfigs } from './ui/pipManager.js';
 import { initMuebleView } from './ui/muebleView.js';
 import { contadorPedido, iniciarContadorVista } from './ui/contadorVista.js';
@@ -1805,16 +1804,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     
     // Detectar versión antes de crear la app (para que esté disponible en modales)
     await detectBuildVersion();
-    
-    // ensureOrientationHint(); // Desactivado: reemplazado por bloqueador portrait permanente
-    initPortraitBlocker();
-    
-    // Intentar bloquear orientación a landscape (solo funciona en fullscreen/PWA)
-    if (screen.orientation && screen.orientation.lock) {
-      screen.orientation.lock('landscape').catch(() => {
-        // Bloqueo de orientación no soportado o denegado
-      });
-    }
     
     window._synthApp = new App();
     if (window._synthApp && window._synthApp.ensureAudio) {

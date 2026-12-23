@@ -4675,37 +4675,6 @@ notes.ctx.alignRight:
   cs: Zarovnat vpravo
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# ORIENTACIÓN Y PANTALLA
-# ═══════════════════════════════════════════════════════════════════════════════
-
-orientation.hint:
-  en: Rotate your device to landscape for a better experience
-  es: Gira el dispositivo en posición horizontal para una mejor experiencia
-  fr: Tournez votre appareil en mode paysage pour une meilleure expérience
-  de: Drehen Sie Ihr Gerät für eine bessere Erfahrung in die Querformatausrichtung
-  it: Ruota il dispositivo in orizzontale per un'esperienza migliore
-  pt: Gire seu dispositivo para paisagem para uma melhor experiência
-  cs: Otočte zařízení na šířku, abyste měli lepší zážitek
-
-orientation.blocker:
-  en: Please rotate your device to landscape mode
-  es: Gira el dispositivo a modo horizontal
-  fr: Veuillez tourner votre appareil en mode paysage
-  de: Bitte drehen Sie Ihr Gerät in den Querformatmodus
-  it: Ruota il dispositivo in modalità orizzontale
-  pt: Gire seu dispositivo para o modo paisagem
-  cs: Otočte zařízení na režim na šířku
-
-orientation.blocker.dismiss:
-  en: Dismiss
-  es: Cerrar
-  fr: Fermer
-  de: Verwerfen
-  it: Ignora
-  pt: Descartar
-  cs: Zavřít
-
-# ═══════════════════════════════════════════════════════════════════════════════
 # ACTUALIZACIONES (SERVICE WORKER)
 # ═══════════════════════════════════════════════════════════════════════════════
 

@@ -75,7 +75,7 @@ try {
     await page.goto(`${base}/index.html`);
     await page.waitForFunction(() => document.querySelectorAll('.panel').length >= 7, null, { timeout: 30000 });
     await page.waitForTimeout(5000);
-    await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash, #portraitBlocker').forEach(e => e.remove()));
+    await page.evaluate(() => document.querySelectorAll('.toast, .splash, #splash').forEach(e => e.remove()));
     if (await page.evaluate(() => document.body.classList.contains('render-performance'))) throw new Error('la página está en el modo ligero');
     // Como en el mueble: sin esquinas redondas ni sombra, a escala 1 y sin la vista lejana
     await page.addStyleTag({ content: `

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import '../mocks/localStorage.mock.js';
 
-const { alcanceDe } = await import('../../src/assets/js/tutoriales/aro.js');
+const { alcanceDe, esRedondo } = await import('../../src/assets/js/tutoriales/aro.js');
 const css = readFileSync(new URL('../../src/assets/css/main.css', import.meta.url), 'utf8');
 
 describe('Tutoriales: las ondas del aro', () => {
@@ -12,6 +12,10 @@ describe('Tutoriales: las ondas del aro', () => {
     assert.equal(alcanceDe(764, 324), 44);
     assert.equal(alcanceDe(1440, 810), 81);
     assert.equal(alcanceDe(3840, 2160), 96);
+  });
+
+  it('un mando, en un círculo; un deslizador, un aparato o un panel cuadrado, en un marco', () => {
+    assert.deepEqual([esRedondo(40, 42, false), esRedondo(20, 90, false), esRedondo(780, 780, true)], [true, false, false]);
   });
 
   it('las animaciones de la luz son solo de transform y opacity: van fluidas en un móvil', () => {

@@ -49,6 +49,9 @@ function crear(clase, padre) {
 /** Lo que se alejan las ondas en una ventana de `w` por `h`. */
 export const alcanceDe = (w, h) => Math.round(Math.max(ALCANCE.min, Math.min(ALCANCE.max, Math.min(w, h) * ALCANCE.parte)));
 
+/** Un mando o un pin, con un círculo; lo alargado y los aparatos y paneles enteros, con un marco. */
+export const esRedondo = (w, h, entero) => !entero && Math.abs(w - h) < 0.25 * Math.max(w, h);
+
 /** Lleva un cuadrado de lado TIRA a las esquinas dadas (una tira es tan fina que basta un paralelogramo). */
 function estirar(el, [a, b, , d]) {
   const m = [b.x - a.x, b.y - a.y, d.x - a.x, d.y - a.y].map(v => v / TIRA);
@@ -88,12 +91,14 @@ export class Aro {
    * @param {HTMLElement} [que.el] un mando
    * @param {string} [que.clave] su clave (sala/mandos.js), para saber lo que sobresale
    * @param {{x,y,w,h}} [que.celda] un pin, en px del panel
+   * @param {{x,y,w,h}} [que.zona] un aparato o un panel enteros, en px del panel
    * @param {string} [que.fila] rótulo de su fila, y `columna`, de su columna
    */
   senalar(que) {
     this._que = que;
     this._zona = null;
     this.el.classList.toggle('es-pin', !!que?.celda);
+    this.el.classList.toggle('es-zona', !!que?.zona);
     this._rotuloFila.textContent = que?.fila ?? '';
     this._rotuloColumna.textContent = que?.columna ?? '';
     this.colocar();
@@ -117,7 +122,7 @@ export class Aro {
   /** Lo que se señala, en px del panel. @returns {{x,y,w,h}|null} */
   zona() {
     if (!this._que) return null;
-    this._zona ??= this._que.celda ?? cajaEnPanel(document.getElementById(this._que.panel), this._que.el);
+    this._zona ??= this._que.celda ?? this._que.zona ?? cajaEnPanel(document.getElementById(this._que.panel), this._que.el);
     return this._zona;
   }
 
@@ -174,7 +179,7 @@ export class Aro {
     const { style } = this._aro;
     style.width = `${w.toFixed(1)}px`;
     style.height = `${h.toFixed(1)}px`;
-    const redondo = Math.abs(w - h) < 0.25 * Math.max(w, h);
+    const redondo = esRedondo(w, h, !!this._que.zona);
     style.borderRadius = redondo ? '50%' : `${RADIO}px`;
     style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
     this._ondear(x, y, w, h, redondo);

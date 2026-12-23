@@ -13,16 +13,18 @@
 /** La misma condición que en main.css. */
 const CORTA = '(max-height: 480px) and (orientation: landscape), (orientation: portrait)';
 
+import { dibujar } from './dibujos.js';
+
 const SOLTAR = ['pointerup', 'pointercancel'];
 
-function crear(etiqueta, clase, texto = '') {
+export function crear(etiqueta, clase, texto = '') {
   const el = document.createElement(etiqueta);
   el.className = clase.split(' ').map(c => (c.startsWith('es') ? c : `tutorial-tarjeta__${c}`)).join(' ');
   if (texto) el.textContent = texto;
   return el;
 }
 
-function boton(texto, clase, alPulsar) {
+export function boton(texto, clase, alPulsar) {
   const b = crear('button', 'boton', texto);
   if (clase) b.classList.add(clase);
   b.type = 'button';
@@ -113,7 +115,8 @@ export class Tarjeta {
    * @param {{titulo:string}[]} que.despues los que quedan, y `rotulo`, lo que va encima
    * @param {string} [que.titulo]
    * @param {boolean} [que.hecho] en verde
-   * @param {{texto:string, clase?:string, boton?:{texto:string, hacer:Function}}[]} que.parrafos
+   * @param {{texto?:string, clase?:string, boton?:{texto:string, hacer:Function}, dibujo?:object, pie?:string}[]} que.parrafos
+   *   un párrafo o, con `dibujo` (tutoriales/dibujos.js), un dibujo con su pie
    * @param {{texto:string, hacer:Function, principal?:boolean, menor?:boolean, apagado?:boolean}[]} que.botones
    * @param {{texto:string, hacer:Function}} [que.salir]
    */
@@ -161,6 +164,12 @@ export class Tarjeta {
     }));
 
     const cuerpo = que.parrafos.map((p) => {
+      if (p.dibujo) {
+        const figura = crear('figure', 'dibujo');
+        figura.innerHTML = dibujar(p.dibujo);
+        figura.append(crear('figcaption', 'pie-de-dibujo', p.pie));
+        return figura;
+      }
       const el = crear('p', `texto${p.clase ? ` texto--${p.clase}` : ''}`, p.texto);
       if (p.boton) el.append(' ', boton(p.boton.texto, 'tutorial-tarjeta__boton--enlace', p.boton.hacer));
       return el;

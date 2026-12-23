@@ -151,6 +151,85 @@ describe('Tutoriales: la guía', () => {
     assert.equal(guia.ocupada, false);
   });
 
+  describe('lo que viene montado, y comparar', () => {
+    const conMontaje = {
+      id: 'uno', version: 1,
+      monta: [
+        { mando: 'osc/1/sineLevel', poner: 0.6 },
+        { pin: ['audio', 'osc/1/sineSaw', 'salida/1'] },
+        { mando: 'salida/1/level', entre: [2, 10], poner: 6 }
+      ],
+      pasos: [
+        { id: 'mirar', meta: { mira: 'osc/1' } },
+        {
+          id: 'sierra', monta: [{ mando: 'osc/1/sineLevel', poner: 0 }],
+          meta: { mando: 'osc/1/sawtoothLevel', entre: [0.3, 1], poner: 0.5 },
+          compara: [{ mando: 'osc/1/sawtoothLevel', poner: 0 }, { mando: 'osc/1/sineLevel', poner: 0.6 }]
+        }
+      ]
+    };
+    const ondas = () => [valor('osc/1/sineLevel'), valor('osc/1/sawtoothLevel')];
+    beforeEach(async () => {
+      guia = new Guia({ tutorial: conMontaje, metas, leer: s.leer, poner: s.poner, fabrica: s.fabrica });
+      await guia.empezar();
+    });
+
+    it('está puesto al empezar, y un paso de mirar se puede pasar sin tocar nada', async () => {
+      assert.deepEqual([ondas(), pines(), valor('salida/1/level'), guia.cumplido], [[0.6, 0], 1, 6, true]);
+      await guia.siguiente();
+      assert.deepEqual([guia.i, guia.cumplido, ondas()], [1, false, [0, 0]]);
+    });
+
+    it('si se estropea, se avisa y se repone; lo que va sin `entre`, no se vigila', () => {
+      s.mandos.get('osc/1/sineLevel').poner(0.1);
+      guia.comprobar();
+      assert.deepEqual(guia.rotos, []);
+      s.app.largeMatrixAudio.volver([]);
+      s.mandos.get('salida/1/level').poner(0);
+      guia.comprobar();
+      assert.deepEqual(guia.rotos.map(r => r.id), [null, null]);
+      guia.reponer();
+      assert.deepEqual([guia.rotos, pines(), valor('salida/1/level')], [[], 1, 6]);
+    });
+
+    it('Atrás y Repetir vuelven a lo montado en cada paso', async () => {
+      await guia.siguiente();
+      hacer();
+      await guia.repetir();
+      assert.deepEqual(ondas(), [0, 0]);
+      await guia.atras();
+      assert.deepEqual(ondas(), [0.6, 0]);
+    });
+
+    it('seguir otro día sin foto lo monta todo hasta ese paso', async () => {
+      await guia.empezar({ paso: 'sierra', version: 0 });
+      assert.deepEqual([guia.i, ondas(), pines(), valor('salida/1/level')], [1, [0, 0], 1, 6]);
+    });
+
+    it('comparar va a lo de antes y vuelve a lo que había puesto quien aprende', async () => {
+      await guia.siguiente();
+      s.mandos.get('osc/1/sawtoothLevel').poner(0.8);
+      guia.comprobar();
+      guia.comparar();
+      assert.deepEqual([guia.comparando, ondas()], [true, [0.6, 0]]);
+      guia.comprobar();
+      assert.deepEqual([guia.cumplido, guia.rotos], [true, []], 'lo de antes no es algo estropeado');
+      guia.comparar();
+      assert.deepEqual([guia.comparando, ondas()], [false, [0, 0.8]]);
+    });
+
+    it('avanzar o apuntar comparando deja antes lo suyo', async () => {
+      await guia.siguiente();
+      hacer();
+      guia.comparar();
+      assert.equal(guia.apunte().foto.modules.oscillators['panel3-osc-1'].knobs.length > 0, true);
+      assert.deepEqual([guia.comparando, ondas()], [false, [0, 0.5]]);
+      guia.comparar();
+      await guia.siguiente();
+      assert.deepEqual([guia.fin, guia.comparando, ondas()], [true, false, [0, 0.5]]);
+    });
+  });
+
   describe('seguir otro día', () => {
     let apunte;
     beforeEach(async () => {

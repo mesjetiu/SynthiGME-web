@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import '../mocks/localStorage.mock.js';
 
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
-const { leerCopia, guardarCopia, borrarCopia, progresoDe, guardarProgreso } = await import('../../src/assets/js/tutoriales/memoria.js');
-const { tutorialesALaVista, alAbrir } = await import('../../src/assets/js/tutoriales/entrada.js');
+const { leerCopia, guardarCopia, borrarCopia, progresoDe, guardarProgreso, borrarProgreso } = await import('../../src/assets/js/tutoriales/memoria.js');
+const { tutorialesALaVista, alAbrir, abrirElPedido } = await import('../../src/assets/js/tutoriales/entrada.js');
 const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
 
 describe('Tutoriales: la memoria', () => {
@@ -45,6 +45,14 @@ describe('Tutoriales: la memoria', () => {
     guardarProgreso('dos', { hecho: 9 });
     assert.deepEqual([progresoDe('uno'), progresoDe('dos')], [{ paso: 'a', version: 1 }, { hecho: 9 }]);
   });
+
+  it('olvidar lo hecho los deja todos sin empezar, y no toca la copia', () => {
+    guardarCopia({ estado: { modules: { a: 1 } } });
+    guardarProgreso('uno', { hecho: 9 });
+    borrarProgreso();
+    assert.deepEqual(progresoDe('uno'), {});
+    assert.ok(leerCopia());
+  });
 });
 
 describe('Tutoriales: la entrada', () => {
@@ -62,6 +70,21 @@ describe('Tutoriales: la entrada', () => {
 
   it('sin poder escribir en el navegador, no se rompe', () => {
     assert.equal(tutorialesALaVista({ busqueda: '?tutorial', almacen: { setItem() { throw new Error('no'); } } }), false);
+  });
+
+  it('la dirección pide un tutorial o, con ?tutorial a secas, el menú', () => {
+    const pedidos = [];
+    const antes = [globalThis.document, globalThis.location];
+    globalThis.document = { dispatchEvent: (e) => pedidos.push([e.type, e.detail.id]) };
+    try {
+      for (const search of ['', '?tutorial', '?tutorial=primer-sonido', '?tutorial=0']) {
+        globalThis.location = { search };
+        abrirElPedido();
+      }
+    } finally {
+      [globalThis.document, globalThis.location] = antes;
+    }
+    assert.deepEqual(pedidos, [['synth:aprender', ''], ['synth:aprender', 'primer-sonido']]);
   });
 
   it('sin tutorial a medias, al abrir no se carga nada', async () => {

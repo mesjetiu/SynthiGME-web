@@ -6,53 +6,19 @@
  */
 
 import { mandosDe } from '../sala/mandos.js';
-import { compilePanelBlueprintMappings } from '../core/blueprintMapper.js';
-import panel5 from '../panelBlueprints/panel5.audio.blueprint.js';
-import panel6 from '../panelBlueprints/panel6.control.blueprint.js';
+import { celdaDe, numerosDe } from './filas.js';
+import { moduloDe } from './modulos.js';
 import { isFaderLinearResponseEnabled } from '../utils/voltageConstants.js';
 
 /** Holgura al comparar valores de mandos, que vienen de sumar arrastres. */
 const HOLGURA = 1e-6;
 const CUANTO = 0.5;
 
-/** De lo que dice un tutorial a lo que dicen los blueprints de las matrices. */
-const casa = {
-  origen: ({ osc, salida }) => (s) => s.kind === 'panel3Osc' && s.oscIndex === osc - 1 && s.channelId === salida,
-  destino: ({ canal }) => (d) => d.kind === 'outputBus' && d.bus === canal
-};
+/** De qué matriz de la app es cada una. */
+const MATRICES = { audio: (app) => app.largeMatrixAudio, control: (app) => app.largeMatrixControl };
 
-const MATRICES = {
-  audio: { panel: 'panel-5', blueprint: panel5, de: (app) => app.largeMatrixAudio },
-  control: { panel: 'panel-6', blueprint: panel6, de: (app) => app.largeMatrixControl }
-};
-for (const m of Object.values(MATRICES)) m.mapas = compilePanelBlueprintMappings(m.blueprint);
-
-/**
- * El pin de una meta: su celda (índices de la matriz) y sus números, los de la serigrafía.
- * @returns {{matriz:string, panel:string, r:number, c:number, fila:number, columna:number}|null} null si no existe
- */
-export function celdaDe([matriz, origen, destino]) {
-  const m = MATRICES[matriz];
-  if (!m) return null;
-  const [o, d] = [casa.origen(origen), casa.destino(destino)];
-  const r = [...m.mapas.sourceMap].find(([, s]) => o(s))?.[0];
-  const c = [...m.mapas.destMap].find(([, x]) => d(x))?.[0];
-  if (r === undefined || c === undefined) return null;
-  return {
-    matriz, panel: m.panel, r, c,
-    fila: m.blueprint.sources.find(s => o(s.source)).rowSynth,
-    columna: m.blueprint.destinations.find(x => d(x.dest)).colSynth
-  };
-}
-
-/** Los números de la serigrafía de una celda, o null si ahí no hay nada escrito. */
-export function numerosDe(matriz, r, c) {
-  const { blueprint, mapas } = MATRICES[matriz];
-  const [s, d] = [mapas.sourceMap.get(r), mapas.destMap.get(c)];
-  const fila = blueprint.sources.find(x => x.source === s)?.rowSynth;
-  const columna = blueprint.destinations.find(x => x.dest === d)?.colSynth;
-  return fila === undefined || columna === undefined ? null : { fila, columna };
-}
+/** ¿Hay que avisar si deja de estar como pide? Mirar y jugar, no; lo montado sin `entre`, tampoco. */
+export const seVigila = (meta) => !!(meta.pin || meta.entre || 'es' in meta);
 
 /** Las metas de los tutoriales, sobre este Synthi. */
 export class Metas {
@@ -72,11 +38,12 @@ export class Metas {
   }
 
   matriz(nombre) {
-    return MATRICES[nombre].de(this._app);
+    return MATRICES[nombre](this._app);
   }
 
   /** De qué trata: dos pasos sobre lo mismo dan la misma clave. */
   clave(meta) {
+    if (meta.mira) return `mira/${meta.mira}`;
     if (meta.pin) {
       const p = celdaDe(meta.pin);
       return `pin/${p?.matriz}/${p?.r}:${p?.c}`;
@@ -86,18 +53,20 @@ export class Metas {
 
   /** ¿Hay en este Synthi lo que pide? */
   existe(meta) {
+    if (meta.mira) return !!moduloDe(meta.mira);
     if (!meta.pin) return !!this.mando(meta);
     return !!celdaDe(meta.pin) && !!this.matriz(meta.pin[0]);
   }
 
   /** Cómo está ahora el mando, para saber luego si se ha movido. */
   leer(meta) {
-    return meta.pin ? null : this.mando(meta).leer();
+    return meta.pin || meta.mira ? null : this.mando(meta).leer();
   }
 
   /** @param {*} [base] en las de mover, el valor de cuando empezó el paso */
   hecho(meta, base) {
     const m = this._afinar(meta);
+    if (m.mira) return true;
     if (m.pin) {
       const { matriz, r, c } = celdaDe(m.pin);
       return this.matriz(matriz).pinesPuestos().some(([x, y]) => x === r && y === c);
@@ -105,7 +74,7 @@ export class Metas {
     const v = this.mando(m).leer();
     if (m.mover) return Math.abs(v - base) >= (m.cuanto ?? CUANTO) - HOLGURA;
     if (m.entre) return v >= m.entre[0] - HOLGURA && v <= m.entre[1] + HOLGURA;
-    return v === m.es;
+    return 'es' in m ? v === m.es : Math.abs(v - m.poner) <= HOLGURA;
   }
 
   /** El valor en que «Hazlo por mí» deja el mando (nada, si es un pin). */
@@ -119,6 +88,7 @@ export class Metas {
 
   /** Deja hecho el paso, de golpe. */
   hacer(meta) {
+    if (meta.mira) return;
     if (meta.pin) {
       const { matriz, r, c } = celdaDe(meta.pin);
       this.matriz(matriz).ponerPin(r, c);

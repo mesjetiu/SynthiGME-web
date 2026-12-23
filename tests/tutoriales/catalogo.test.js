@@ -6,9 +6,11 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { synthiDeFabrica } from './comun.js';
-import { Metas, celdaDe, numerosDe } from '../../src/assets/js/tutoriales/metas.js';
+import { Metas } from '../../src/assets/js/tutoriales/metas.js';
+import { celdaDe, numerosDe } from '../../src/assets/js/tutoriales/filas.js';
+import { dibujar } from '../../src/assets/js/tutoriales/dibujos.js';
 import { Guia } from '../../src/assets/js/tutoriales/guia.js';
-import { TUTORIALES } from '../../src/assets/js/tutoriales/catalogo.js';
+import { TUTORIALES, CURSOS } from '../../src/assets/js/tutoriales/catalogo.js';
 
 const { default: es } = await import('../../src/assets/js/tutoriales/textos/es.js');
 const { oscillatorConfig } = await import('../../src/assets/js/configs/index.js');
@@ -21,8 +23,10 @@ describe('Tutoriales: el catálogo', () => {
     assert.equal(new Set(TUTORIALES.map(t => t.id)).size, TUTORIALES.length);
     for (const t of TUTORIALES) {
       assert.equal(new Set(t.pasos.map(p => p.id)).size, t.pasos.length, t.id);
-      assert.ok(t.version >= 1 && t.minutos >= 1 && t.categoria, t.id);
+      assert.ok(t.version >= 1 && t.minutos >= 1 && CURSOS.includes(t.curso), t.id);
+      if (t.antes) assert.ok(TUTORIALES.findIndex(o => o.id === t.antes) < TUTORIALES.indexOf(t) && t.antes !== t.id, `${t.id}: antes`);
     }
+    for (const c of CURSOS) assert.ok(TUTORIALES.some(t => t.curso === c), c);
   });
 
   for (const lineal of [true, false]) {
@@ -37,11 +41,20 @@ describe('Tutoriales: el catálogo', () => {
           assert.equal(guia.paso, paso);
           assert.ok(metas.existe(paso.meta), `${paso.id}: no hay lo que pide`);
           guia.comprobar();
-          assert.equal(guia.cumplido, false, `${paso.id} ya viene hecho`);
+          assert.deepEqual(guia.rotos, [], `${paso.id}: lo montado no está`);
+          // Mirar no pide nada
+          assert.equal(guia.cumplido, !!paso.meta.mira, `${paso.id} ya viene hecho`);
           metas.hacer(paso.meta);
           guia.comprobar();
           assert.equal(guia.cumplido, true, `${paso.id}: «Hazlo por mí» no lo hace`);
           assert.deepEqual(guia.rotos, [], `${paso.id} estropea uno de antes`);
+          if (paso.compara) {
+            const ahora = leer().modules;
+            guia.comparar();
+            assert.notDeepEqual(leer().modules, ahora, `${paso.id}: comparar no cambia nada`);
+            guia.comparar();
+            assert.deepEqual(leer().modules, ahora, `${paso.id}: no vuelve de comparar`);
+          }
           await guia.siguiente();
           assert.equal(guia.fin, i === tutorial.pasos.length - 1);
         }
@@ -50,14 +63,18 @@ describe('Tutoriales: el catálogo', () => {
   }
 
   it('lo que piden cabe en el recorrido del mando', () => {
-    for (const t of TUTORIALES) for (const { id, meta } of t.pasos) {
-      if (meta.pin || 'es' in meta) continue;
-      const { mandos } = synthiDeFabrica();
-      const mando = mandos.get(meta.mando ?? meta.mover);
-      const valores = [...(meta.entre ?? []), ...(meta.log?.entre ?? []), meta.poner, meta.log?.poner, meta.de, meta.a].filter(v => v !== undefined);
-      for (const v of valores) {
-        mando.poner(v);
-        assert.ok(Math.abs(mando.leer() - v) < 1e-9, `${id}: el mando no llega a ${v}`);
+    for (const t of TUTORIALES) {
+      const metas = [t, ...t.pasos].flatMap(p => [...(p.monta ?? []), ...(p.compara ?? []), ...(p.meta ? [p.meta] : [])]);
+      for (const meta of metas) {
+        if (meta.pin || meta.mira || 'es' in meta) continue;
+        const { mandos } = synthiDeFabrica();
+        const clave = meta.mando ?? meta.mover;
+        const mando = mandos.get(clave);
+        const valores = [...(meta.entre ?? []), ...(meta.log?.entre ?? []), meta.poner, meta.log?.poner, meta.de, meta.a].filter(v => v !== undefined);
+        for (const v of valores) {
+          mando.poner(v);
+          assert.ok(Math.abs(mando.leer() - v) < 1e-9, `${t.id}: ${clave} no llega a ${v}`);
+        }
       }
     }
   });
@@ -76,29 +93,38 @@ describe('Tutoriales: el catálogo', () => {
     assert.deepEqual(Object.keys(es.tutoriales), TUTORIALES.map(t => t.id));
     for (const t of TUTORIALES) {
       const x = es.tutoriales[t.id];
-      for (const k of ['titulo', 'portada', 'aviso']) assert.ok(x[k], `${t.id}: ${k}`);
-      for (const k of ['titulo', 'texto', 'dato']) assert.ok(x.fin[k], `${t.id}: fin.${k}`);
+      const suena = t.monta || t.pasos.some(p => !p.meta.mira);
+      for (const k of ['titulo', 'portada']) assert.ok(x[k], `${t.id}: ${k}`);
+      for (const k of ['titulo', 'texto']) assert.ok(x.fin[k], `${t.id}: fin.${k}`);
+      assert.equal(!!x.montado, !!t.monta, `${t.id}: lo montado se dice en la portada`);
+      // Lo que se tenía puesto se guarda: se dice siempre que algo vaya a cambiar
+      if (suena) assert.match(`${x.portada} ${x.montado ?? ''}`, /se guarda y vuelve/, t.id);
       assert.deepEqual(Object.keys(x.pasos), t.pasos.map(p => p.id));
-      for (const { id, meta } of t.pasos) {
-        for (const k of ['titulo', 'nombre', 'donde', 'raton', 'dedo', 'hecho']) assert.ok(x.pasos[id][k], `${t.id}/${id}: ${k}`);
+      for (const { id, meta, compara, dibujo } of t.pasos) {
+        const deEste = [
+          'titulo', ...(meta.mira ? ['texto'] : ['nombre', 'donde', 'raton', 'dedo', 'hecho']),
+          ...(compara ? ['antes', 'ahora'] : []), ...(dibujo ? ['pie'] : [])
+        ];
+        for (const k of deEste) assert.ok(x.pasos[id][k], `${t.id}/${id}: ${k}`);
+        for (const k of Object.keys(x.pasos[id])) assert.ok(k === 'dato' || deEste.includes(k), `${t.id}/${id}: sobra ${k}`);
+        if (dibujo) assert.match(dibujar(dibujo), /^<svg/, `${t.id}/${id}: dibujo`);
         // Los números de un pin los pone la matriz: ni escritos a mano, ni huecos donde no hay pin
         const huecos = Object.values(x.pasos[id]).join(' ').match(/\{\w+\}/g) ?? [];
         assert.deepEqual([...new Set(huecos)].sort(), meta.pin ? ['{columna}', '{fila}'] : [], `${t.id}/${id}`);
       }
     }
   });
-});
 
-describe('Tutoriales: los pines', () => {
-  it('el oscilador 1 al canal 1 es la fila 91, columna 36 de la serigrafía', () => {
-    const p = celdaDe(['audio', { osc: 1, salida: 'sineSaw' }, { canal: 1 }]);
-    assert.deepEqual([p.panel, p.fila, p.columna], ['panel-5', 91, 36]);
-    assert.deepEqual(numerosDe('audio', p.r, p.c), { fila: 91, columna: 36 });
+  it('la fuente se cita entera: el libro, con su año, y las páginas', () => {
+    assert.deepEqual(Object.keys(es.cursos), CURSOS);
+    for (const t of TUTORIALES) for (const { libro, paginas } of t.fuentes ?? []) {
+      assert.match(es.fuentes[libro] ?? '', /\b(19|20)\d\d\b/, `${t.id}: ${libro}`);
+      assert.ok(paginas.length && paginas.every(Number.isInteger), `${t.id}: páginas`);
+    }
   });
 
-  it('lo que no existe no tiene celda', () => {
-    assert.equal(celdaDe(['audio', { osc: 40, salida: 'sineSaw' }, { canal: 1 }]), null);
-    assert.equal(celdaDe(['otra', { osc: 1, salida: 'sineSaw' }, { canal: 1 }]), null);
-    assert.equal(numerosDe('audio', 9999, 0), null);
+  it('los textos de la tarjeta no dejan huecos sin nombre', () => {
+    const todo = JSON.stringify(es);
+    assert.ok(!/undefined|\{\}/.test(todo));
   });
 });

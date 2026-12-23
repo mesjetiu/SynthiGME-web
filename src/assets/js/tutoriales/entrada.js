@@ -1,7 +1,7 @@
 /**
  * La puerta de los tutoriales, provisional mientras no estén en los siete idiomas: solo los ve quien los
- * pide con `?tutorial` en la dirección (se recuerda; `?tutorial=0` lo olvida), que además abre el suyo
- * si es el nombre de uno. Lo demás se carga al abrir uno.
+ * pide con `?tutorial` en la dirección (se recuerda; `?tutorial=0` lo olvida), que además abre el menú o,
+ * si es el nombre de uno, ese. Lo demás se carga al abrir uno.
  *
  * @module tutoriales/entrada
  */
@@ -29,10 +29,10 @@ export function tutorialesALaVista({ busqueda, almacen = globalThis.localStorage
   }
 }
 
-/** El botón de la barra pide abrir uno con synth:aprender. */
+/** El botón de la barra pide el menú con synth:aprender y, con un nombre, se pide ese tutorial. */
 export function iniciarTutoriales(app) {
   document.addEventListener('synth:aprender', (e) => {
-    cargar().then(m => m.abrir(app, e.detail?.id))
+    cargar().then(m => (e.detail?.id ? m.abrir(app, e.detail.id) : m.abrirMenu(app)))
       .catch(err => log.error('No se ha podido abrir el tutorial:', err));
   });
 }
@@ -47,8 +47,8 @@ export async function alAbrir(app) {
   return (await cargar()).retomar(app);
 }
 
-/** El tutorial que pide la dirección, si pide uno. */
+/** Lo que pide la dirección: un tutorial o, con ?tutorial a secas, el menú. */
 export function abrirElPedido() {
   const id = pedido();
-  if (id && id !== '0') document.dispatchEvent(new CustomEvent('synth:aprender', { detail: { id } }));
+  if (id !== null && id !== '0') document.dispatchEvent(new CustomEvent('synth:aprender', { detail: { id } }));
 }

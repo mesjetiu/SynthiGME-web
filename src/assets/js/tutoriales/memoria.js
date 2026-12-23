@@ -52,3 +52,6 @@ export function guardarProgreso(id, progreso) {
   const todo = leer(STORAGE_KEYS.TUTORIAL_PROGRESO) ?? {};
   return escribir(STORAGE_KEYS.TUTORIAL_PROGRESO, { ...todo, [id]: progreso });
 }
+
+/** Olvida por dónde se iba en todos. */
+export const borrarProgreso = () => localStorage.removeItem(STORAGE_KEYS.TUTORIAL_PROGRESO);

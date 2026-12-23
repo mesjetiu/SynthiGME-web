@@ -330,7 +330,7 @@ describe('Sala: la nota que retiene el teclado', () => {
     entrar(0);
     a.pulsados.pulsar('tecla/upper/60', 90); a.pulsados.soltar('tecla/upper/60');
     a.pulsados.pulsar('tecla/lower/40', 20); a.pulsados.soltar('tecla/lower/40');
-    b.pulsados.pulsar('tecla/upper/99', 1); b.pulsados.soltar('tecla/upper/99');
+    b.pulsados.pulsar('tecla/upper/90', 1); b.pulsados.soltar('tecla/upper/90');
     pasar();
     entrar(1);
     assert.equal(b.altura(), '60/90/0');

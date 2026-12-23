@@ -68,6 +68,14 @@ describe('KeyboardModule: la nota retenida', () => {
     assert.equal(interno(kb).velocidad, 127);
   });
 
+  it('una nota que no cae en ninguna de las 61 teclas no hace nada', () => {
+    const kb = teclado();
+    kb.noteOn(48, 127);
+    for (const fuera of [35, 97]) { kb.noteOn(fuera, 1); kb.noteOff(fuera); }
+    assert.deepEqual(suena(kb), [0.25, 1.25, 1.25]);
+    assert.equal(kb.retenida, '48/127');
+  });
+
   it('al soltar queda la nota, y sin haber tocado nada no hay ninguna', () => {
     const kb = teclado();
     assert.equal(kb.retenida, '-');

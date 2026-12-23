@@ -48,6 +48,8 @@ export default {
      * más aguda da 5 V. Manual técnico de 1982, secc. 8 y 23.
      */
     pivotNote: 36,
+    /** La más aguda: son 61 teclas, y lo que llegue de fuera más allá no es ninguna. */
+    ultimaNota: 96,
     /** Valor de Pitch Spread que da 1V/Oct exacto */
     spreadUnity: 9,
     /** Semitonos por octava (parámetro estándar) */

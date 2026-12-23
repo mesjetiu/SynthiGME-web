@@ -71,6 +71,9 @@ export function retenidaValida(texto) {
   return !!m && Number(m[1]) <= 127 && Number(m[2]) <= 127;
 }
 
+/** ¿Hay tecla para esa nota? El MIDI y el OSC tienen 128, y el teclado 61. */
+const esTecla = (nota) => nota >= keyboardConfig.audio.pivotNote && nota <= keyboardConfig.audio.ultimaNota;
+
 export class KeyboardModule extends Module {
 
   /**
@@ -200,6 +203,7 @@ export class KeyboardModule extends Module {
    * @param {{ ajena?: boolean }} [de] - ajena: la toca otro aparato de la sala
    */
   noteOn(note, velocity, { ajena = false } = {}) {
+    if (!esTecla(note)) return;
     // La misma cuenta que hace el worklet (_handleNoteOn)
     const antes = this._nota;
     const ligada = this._teclas.size > 0;

@@ -1,268 +1,134 @@
 /**
- * SynthOscillator AudioWorklet Processor
- * 
- * Oscilador multi-waveform con fase maestra unificada:
- * - 4 formas de onda (sine, sawtooth, triangle, pulse) generadas desde una única fase
- * - La fase maestra es la rampa del sawtooth (0→1), garantizando coherencia
- * - Pulse width y sine symmetry modulables sin clicks
- * - Anti-aliasing PolyBLEP en todas las discontinuidades
- * - Soporte para hard sync (reset de fase desde señal externa)
- * - Suavizado de transiciones (slew inherente del módulo)
- * 
- * MODOS DE OPERACIÓN:
- * - 'single': Una forma de onda, 1 salida (compatibilidad legacy)
- * - 'multi': 4 formas de onda, 2 salidas (sine+saw, tri+pulse)
- * 
- * SUAVIZADO DE FORMAS DE ONDA (Synthi 100 - Datanomics 1982):
- * Los amplificadores operacionales (CA3140) tienen un slew rate finito que impide
- * transiciones de voltaje instantáneas. Esto se emula con un filtro one-pole
- * aplicado a las formas de onda con discontinuidades (pulse, sawtooth).
- * 
- * Referencia: Manual Datanomics 1982 - "la verticalidad de la onda cuadrada
- * está limitada por el slew rate de los CA3140"
- * 
- * @version 0.5.0 - Fase maestra unificada + slew inherente del módulo
+ * SynthOscillator: el oscilador del Synthi 100 de 1982, según sus planos
+ * (D100-02 C1 y W, manual técnico, PDF 31 y 83) y la hoja de datos del CEM 3340.
+ * De dónde sale cada número: module_research/oscillators/comprobacion_2026-12.md.
+ *
+ * Una sola fase (0 a 1) para las cuatro ondas. La fase 0 es la caída de la
+ * sierra, que en el chip coincide con el valle de su triángulo:
+ *
+ *   salida A = seno + sierra       (IC 6: dos inversiones, como sale del chip)
+ *   salida B = triángulo + pulso   (IC 7: una inversión, del revés que el chip)
+ *
+ * 1 unidad digital = 4 V. Las salidas llevan continua, como las de verdad: el
+ * seno deformado y el pulso estrecho no están centrados en 0 V.
+ *
+ * MODOS: 'multi' (el de la aplicación) y 'single' (una onda, a ±1, para pruebas).
  */
+
+/** Voltios por unidad digital. */
+const VOLTIOS = 4;
+
+// Seno: el triángulo sobreexcita un OTA (IC 11, CA3080), que lo redondea.
+/** Pico del OTA: 86 µA (R49, 270K) por R51 (47K). */
+const SENO_TOPE = 4.056 / VOLTIOS;
+/** Cuánto lo sobreexcita: VR4 se ajusta «al tono más puro», y el mínimo de la cuenta cae aquí (1,4 %). */
+const SENO_K = 1.4;
+/** Lo que desplaza Sine Shape en sus topes: ±12 V por R50/R48 (100K/2K2), entre 2·V_T. */
+const SENO_DESPLAZA = 5;
+/** R51 con C12 (220 pF). */
+const SENO_CORTE_HZ = 15400;
+
+const SIERRA = 8 / 2 / VOLTIOS;          // 2/3 de Vcc, pico a pico
+const TRIANGULO = 9.667 / 2 / VOLTIOS;   // Vcc/3 por la ganancia de IC 4
+const PULSO = 8.18 / 2 / VOLTIOS;
+
+/** La tensión de control la frena C6 sobre R17 (10 nF, 1K82). */
+const CORTE_FRECUENCIA_HZ = 8740;
+/** Y la del ancho de pulso, C15 sobre R2 (10 nF, 100K). */
+const CORTE_PULSO_HZ = 159;
+
+// Sincronismo: IC 2 recorta la señal y C3 (1 nF) solo deja pasar los flancos.
+/** Ganancia de IC 2 por debajo del recorte: R5/100K · (1 + R6/R7). */
+const SINC_GANANCIA = 0.47 * 4.3 * VOLTIOS;
+/** Voltios a los que recortan D1 y D2. */
+const SINC_RECORTE = 2.6;
+/** Lo que ha de saltar para que el chip lo vea (hoja del CEM 3340: 1 V). */
+const SINC_MINIMO = 1;
+/** Lo que se mira para decidir que es un flanco: dos muestras a 48 kHz. */
+const SINC_VENTANA_S = 41.7e-6;
 
 class SynthOscillatorProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
+    const nivel = name => ({ name, defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'a-rate' });
     return [
-      {
-        name: 'frequency',
-        defaultValue: 440,
-        minValue: 0.01,
-        maxValue: 22050,
-        automationRate: 'a-rate'
-      },
-      {
-        name: 'detune',
-        defaultValue: 0,
-        minValue: -12000,  // ±10 octavas
-        maxValue: 12000,
-        automationRate: 'a-rate'
-      },
-      {
-        name: 'pulseWidth',
-        defaultValue: 0.5,
-        minValue: 0.01,
-        maxValue: 0.99,
-        automationRate: 'a-rate'
-      },
-      {
-        name: 'symmetry',
-        defaultValue: 0.5,
-        minValue: 0.01,
-        maxValue: 0.99,
-        automationRate: 'a-rate'
-      },
-      {
-        name: 'gain',
-        defaultValue: 1.0,
-        minValue: 0,
-        maxValue: 1,
-        automationRate: 'a-rate'
-      },
-      // Niveles individuales para modo multi
-      {
-        name: 'sineLevel',
-        defaultValue: 0,
-        minValue: 0,
-        maxValue: 1,
-        automationRate: 'a-rate'
-      },
-      {
-        name: 'sawLevel',
-        defaultValue: 0,
-        minValue: 0,
-        maxValue: 1,
-        automationRate: 'a-rate'
-      },
-      {
-        name: 'triLevel',
-        defaultValue: 0,
-        minValue: 0,
-        maxValue: 1,
-        automationRate: 'a-rate'
-      },
-      {
-        name: 'pulseLevel',
-        defaultValue: 0,
-        minValue: 0,
-        maxValue: 1,
-        automationRate: 'a-rate'
-      }
+      // Lo que pide el mando, SIN suelo: puede quedar por debajo de lo que el
+      // chip sabe dar, y una tensión de la matriz lo sube desde ahí.
+      { name: 'frequency', defaultValue: 440, minValue: 1e-4, maxValue: 22050, automationRate: 'a-rate' },
+      // Lo más lento que va en el margen en que esté (HI o LO).
+      { name: 'minFrequency', defaultValue: 0.01, minValue: 0, maxValue: 100, automationRate: 'k-rate' },
+      // Lo más rápido que carga su condensador en ese margen.
+      { name: 'maxFrequency', defaultValue: 22050, minValue: 0, maxValue: 192000, automationRate: 'k-rate' },
+      // La tensión de la matriz, en centésimas de semitono.
+      { name: 'detune', defaultValue: 0, minValue: -24000, maxValue: 24000, automationRate: 'a-rate' },
+      // Fracción del ciclo arriba. Fuera de 0-1 no hay onda, solo continua.
+      { name: 'pulseWidth', defaultValue: 0.5, minValue: -8, maxValue: 8, automationRate: 'a-rate' },
+      { name: 'symmetry', defaultValue: 0.5, minValue: 0, maxValue: 1, automationRate: 'a-rate' },
+      { name: 'gain', defaultValue: 1, minValue: 0, maxValue: 1, automationRate: 'a-rate' },
+      nivel('sineLevel'), nivel('sawLevel'), nivel('triLevel'), nivel('pulseLevel')
     ];
   }
 
   constructor(options) {
     super();
-    // Fase maestra: rampa 0→1 (= sawtooth normalizado)
+    const opciones = options?.processorOptions ?? {};
     this.phase = 0;
-    this.lastSyncSample = -1;
     this.isRunning = true;
-    
-    // Dormancy: cuando true, el worklet no procesa (early exit)
     this.dormant = false;
-    
-    // Modo: 'single' (1 waveform, 1 output) o 'multi' (4 waveforms, 2 outputs)
-    this.mode = options?.processorOptions?.mode || 'single';
-    
-    // ─────────────────────────────────────────────────────────────────────────
-    // SLEW INHERENTE DEL MÓDULO (Suavizado de formas de onda)
-    // ─────────────────────────────────────────────────────────────────────────
-    // Emula el slew rate finito del CA3140 que impide transiciones instantáneas.
-    // Se aplica a pulse y sawtooth (formas con discontinuidades).
-    // 
-    // Frecuencia de corte por defecto: 20 kHz (límite del op-amp CA3140)
-    // 
-    // El filtro one-pole es: y[n] = α × x[n] + (1 - α) × y[n-1]
-    // Donde α = 1 - e^(-2π × fc / fs)
-    // ─────────────────────────────────────────────────────────────────────────
-    
-    // Frecuencia de corte inherente del módulo (Hz)
-    // Configurable via processorOptions.moduleSlewCutoff
-    this.moduleSlewCutoff = options?.processorOptions?.moduleSlewCutoff ?? 20000;
-    
-    // Coeficiente alpha del filtro one-pole (se recalcula en process si cambia sampleRate)
-    this.slewAlpha = this._computeOnePoleAlpha(this.moduleSlewCutoff, sampleRate);
-    
-    // Estado del filtro para cada forma de onda que necesita suavizado
-    // (pulse y sawtooth tienen discontinuidades; sine y triangle son inherentemente suaves)
-    this.prevPulseSample = 0;
-    this.prevSawSample = 0;
-    
-    // Flag para habilitar/deshabilitar el suavizado (para A/B testing)
-    this.moduleSlewEnabled = options?.processorOptions?.moduleSlewEnabled ?? true;
-    
-    // ─────────────────────────────────────────────────────────────────────────
-    // SUAVIZADO PER-SAMPLE DE TODOS LOS AudioParam (anti-zipper)
-    // ─────────────────────────────────────────────────────────────────────────
-    // Firefox resuelve AudioParam custom por bloque (128 samples = k-rate),
-    // aunque se declare a-rate. Esto produce escalones audibles al girar knobs.
-    //
-    // Solución: filtro one-pole IIR per-sample sobre cada AudioParam.
-    // Curva exponencial con derivada siempre continua → transición inaudible.
-    //
-    // Cutoff ~5Hz (τ≈32ms): suaviza muy agresivamente el staircase de 375Hz
-    // (48000/128). Cada bloque converge solo ~8% → curva extremadamente suave.
-    // En Chrome (a-rate nativo), α≈0.00065 per-sample → transparente.
-    //
-    // Coste: 1 mul + 1 add per-sample por parámetro → despreciable.
-    // ─────────────────────────────────────────────────────────────────────────
+    this.mode = opciones.mode || 'single';
+    this.waveform = opciones.waveform || 'pulse';
+
+    // Suavizado de los mandos, muestra a muestra: Firefox da los AudioParam de
+    // un worklet por bloques, y girar un mando haría escalones.
     this._smoothAlpha = this._computeOnePoleAlpha(5, sampleRate);
-    this._smoothedFreq = options?.processorOptions?.frequency ?? 440;
-    this._smoothedGain = 1.0;
+    this._smoothedFreq = opciones.frequency ?? 440;
+    this._smoothedGain = 1;
     this._smoothedPulseWidth = 0.5;
     this._smoothedSymmetry = 0.5;
     this._smoothedSineLevel = 0;
     this._smoothedSawLevel = 0;
     this._smoothedTriLevel = 0;
     this._smoothedPulseLevel = 0;
-
-    // Los valores de arriba son solo un punto de partida provisional. En el
-    // primer process() se igualan al valor real de cada AudioParam (ver
-    // _initSmoothedFromParams): si no, el primer ~τ×5 (≈150 ms) sería un
-    // barrido audible desde 440 Hz / 0.5 / 1.0 hacia el valor que pidió el
-    // hilo principal. La app pasa `frequency` por processorOptions y lo
-    // disimula; cualquier otro consumidor (harness de tests, uso directo) no.
+    this._smoothedDetune = 0;
+    this._minFrequency = -1;
+    this._maxFrequency = 22050;
+    // El primer process() los iguala a lo que valgan los parámetros: si no, el
+    // arranque sería un barrido hacia ellos.
     this._smoothInitialized = false;
 
-    // Tipo de onda para modo single: 'pulse', 'sine', 'triangle', 'sawtooth'
-    this.waveform = options?.processorOptions?.waveform || 'pulse';
-    
-    // Atenuación histórica del Sine Shape:
-    // Factor de reducción de amplitud en extremos del control Shape.
-    // Según manual Synthi 100: seno = 4V p-p, cuspoide = 0.5V p-p → ratio 8:1
-    // 0.0 = sin atenuación (amplitud constante)
-    // 1.0 = atenuación completa según hardware (8:1 en extremos)
-    // Por defecto 1.0 para emular comportamiento histórico.
-    this.sineShapeAttenuation = options?.processorOptions?.sineShapeAttenuation ?? 1.0;
-    
-    // Pureza del seno en el centro (Symmetry = 0.5):
-    // Controla cuánto seno digital puro se mezcla en el centro.
-    // 1.0 = seno puro perfecto en el centro (sin armónicos)
-    // 0.0 = 100% componente analógica incluso en el centro (conserva carácter del circuito)
-    // Valores intermedios permiten mantener algo de "coloración" analógica.
-    // Por defecto 0.7 para conservar algo del carácter electrónico.
-    this.sinePurity = options?.processorOptions?.sinePurity ?? 0.7;
-    
-    // Coeficiente de saturación k para tanh waveshaper:
-    // Controla la "dureza" de la saturación.
-    // 1.0 = saturación muy suave, 1.55 = default calibrado, 2.0 = más pronunciada
-    this.saturationK = options?.processorOptions?.saturationK ?? 1.55;
-    
-    // Offset máximo de asimetría:
-    // Define cuánto offset DC se aplica a la triangular antes del tanh.
-    // 0.5 = deformación moderada, 0.85 = default, 1.0 = máxima
-    this.maxOffset = options?.processorOptions?.maxOffset ?? 0.85;
+    this._detuneAlpha = this._computeOnePoleAlpha(CORTE_FRECUENCIA_HZ, sampleRate);
+    this._pulseAlpha = this._computeOnePoleAlpha(CORTE_PULSO_HZ, sampleRate);
+    this._sineAlpha = this._computeOnePoleAlpha(SENO_CORTE_HZ, sampleRate);
+    this._sineOut = null;
 
-    // Escuchar mensajes del hilo principal
-    this.port.onmessage = (event) => {
-      if (event.data.type === 'stop') {
+    // Últimos valores del sincronismo ya recortado: dos ventanas y la muestra de ahora
+    this._syncWindow = Math.max(1, Math.round(SINC_VENTANA_S * sampleRate));
+    this._syncHistory = new Float32Array(2 * this._syncWindow + 1);
+    this._syncPos = 0;
+    this._syncFired = 0;
+
+    this.port.onmessage = ({ data }) => {
+      if (data.type === 'stop') {
         this.isRunning = false;
-      } else if (event.data.type === 'resetPhase') {
+      } else if (data.type === 'resetPhase') {
         this.phase = 0;
-      } else if (event.data.type === 'setWaveform') {
-        this.waveform = event.data.waveform;
-      } else if (event.data.type === 'setMode') {
-        this.mode = event.data.mode;
-      } else if (event.data.type === 'setDormant') {
+      } else if (data.type === 'setWaveform') {
+        this.waveform = data.waveform;
+      } else if (data.type === 'setMode') {
+        this.mode = data.mode;
+      } else if (data.type === 'setDormant') {
         // Dormido no se suavizan los parámetros: al despertar se parte de lo
         // que valen ahora, sin barrer desde la frecuencia que tenía antes.
-        if (this.dormant && !event.data.dormant) this._smoothInitialized = false;
-        this.dormant = event.data.dormant;
-        // Log en consola del worklet (visible en DevTools > Sources > Threads)
-        console.log(`[Worklet] Oscillator dormant: ${this.dormant}`);
-      } else if (event.data.type === 'setSineShapeAttenuation') {
-        this.sineShapeAttenuation = event.data.value;
-      } else if (event.data.type === 'setSinePurity') {
-        this.sinePurity = event.data.value;
-      } else if (event.data.type === 'setSaturationK') {
-        this.saturationK = event.data.value;
-      } else if (event.data.type === 'setMaxOffset') {
-        this.maxOffset = event.data.value;
-      } else if (event.data.type === 'setModuleSlewCutoff') {
-        // Actualizar frecuencia de corte del slew inherente
-        this.moduleSlewCutoff = event.data.value;
-        this.slewAlpha = this._computeOnePoleAlpha(this.moduleSlewCutoff, sampleRate);
-      } else if (event.data.type === 'setModuleSlewEnabled') {
-        // Habilitar/deshabilitar suavizado (para A/B testing)
-        this.moduleSlewEnabled = event.data.enabled;
+        if (this.dormant && !data.dormant) this._smoothInitialized = false;
+        this.dormant = data.dormant;
       }
     };
   }
 
-  /**
-   * Calcula el coeficiente alpha de un filtro one-pole lowpass.
-   * 
-   * α = 1 - e^(-2π × fc / fs)
-   * 
-   * @param {number} cutoffHz - Frecuencia de corte en Hz
-   * @param {number} sr - Sample rate en Hz
-   * @returns {number} Coeficiente alpha (0-1)
-   * @private
-   */
+  /** Coeficiente de un filtro de un polo: 1 − e^(−2π·fc/fs). */
   _computeOnePoleAlpha(cutoffHz, sr) {
-    if (cutoffHz >= sr / 2) return 1.0;  // Bypass
+    if (cutoffHz >= sr / 2) return 1.0;
     if (cutoffHz <= 0) return 0;
     return 1 - Math.exp(-2 * Math.PI * cutoffHz / sr);
-  }
-
-  /**
-   * Aplica filtro one-pole para suavizar transiciones bruscas.
-   * 
-   * y[n] = α × x[n] + (1 - α) × y[n-1]
-   * 
-   * Este filtro emula el slew rate finito del CA3140 del Synthi 100.
-   * 
-   * @param {number} sample - Valor actual
-   * @param {number} prevSample - Valor anterior filtrado
-   * @param {number} alpha - Coeficiente del filtro (0-1)
-   * @returns {number} Valor filtrado
-   * @private
-   */
-  _applyOnePoleFilter(sample, prevSample, alpha) {
-    return alpha * sample + (1 - alpha) * prevSample;
   }
 
   /**
@@ -302,100 +168,161 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
   }
 
   /**
-   * Genera onda sine con simetría variable (Estilo Synthi 100)
-   * 
-   * HYBRID APPROACH (Implementado Enero 2026):
-   * Basado en análisis de diagramas de circuito del Synthi 100 y manual del GME Cuenca.
-   * 
-   * 1. Centro (Symmetry 0.5): 
-   *    Generación digital pura (Math.cos). Garantiza ausencia total de armónicos.
-   * 
-   * 2. Extremos (Symmetry -> 0 o 1):
-   *    Emulación analógica mediante Waveshaper (Tanh) aplicado a un núcleo triangular.
-   *    Produce la característica deformación de "Vientre Redondo / Punta Aguda" 
-   *    con saturación suave y cruce por cero lineal.
-   * 
-   * 3. Transición:
-   *    Crossfade suave basado en la distancia al centro.
-   * 
-   * @param {number} phase - Fase actual (0 a 1)
-   * @param {number} symmetry - Valor de simetría (0 a 1)
-   * @param {number|null} precomputedTri - Optimización: triángulo estándar (-1 a 1) pre-calculado.
+   * El seno, tal como lo hace el circuito: el triángulo del chip sobreexcita un
+   * OTA, que responde como una tangente hiperbólica. Sine Shape desplaza la otra
+   * entrada: a la derecha quedan picos estrechos arriba, a la izquierda abajo
+   * (Handbook, PDF 22, fig. 3), cada vez más pequeños y con más continua. En los
+   * topes no queda casi nada que oír.
+   *
+   * @param {number} tri - triángulo de la salida B, a ±1 (del revés que el del chip)
+   * @param {number} symmetry - mando, 0 a 1; 0,5 es el seno
+   * @returns {number} en unidades digitales, con su continua
    */
-  generateAsymmetricSine(phase, symmetry, precomputedTri = null) {
-    // === 1. Componente ANALÓGICA (Triángulo + Tanh) ===
-    
-    let tri;
-    
-    // Optimización: Si ya tenemos el triángulo alineado (Standard: Phase 0 = Peak +1),
-    // lo usamos directamente. Ya NO necesitamos invertirlo.
-    if (precomputedTri !== null) {
-      tri = precomputedTri;
-    } else {
-      // Cálculo manual si no se provee (ej. modo single)
-      // Debe coincidir con el generateTriangle actualizado:
-      // Phase 0 -> +1 (Peak), Phase 0.5 -> -1 (Valley)
-      const triPhase = phase % 1; // Ya no necesitamos offset +0.5
-      if (triPhase < 0.5) {
-        tri = 1 - 4 * triPhase;
-      } else {
-        tri = 4 * triPhase - 3;
+  generateSine(tri, symmetry) {
+    return SENO_TOPE * Math.tanh(-SENO_K * tri - (symmetry - 0.5) * 2 * SENO_DESPLAZA);
+  }
+
+  /** El pulso: arriba, centrado en el valle del triángulo de su misma salida. */
+  generatePulseFromPhase(phase, width, dt) {
+    const w = Math.max(0, Math.min(1, width));
+    return this.generatePulse((phase + 0.5 + w / 2) % 1, w, dt);
+  }
+
+  /**
+   * Sincronismo. El chip no pone la onda a cero: le da la vuelta al triángulo.
+   * Un flanco que baja en la entrada (IC 2 lo invierte) lo hace solo mientras el
+   * triángulo del chip sube; uno que sube, solo mientras baja. En fase, eso es
+   * pasar de p a 1 − p.
+   */
+  _sync(entrada) {
+    const v = Math.max(-SINC_RECORTE, Math.min(SINC_RECORTE, -entrada * SINC_GANANCIA));
+    const h = this._syncHistory;
+    const n = h.length;
+    const w = this._syncWindow;
+    const pos = this._syncPos;
+    h[pos] = v;
+    const antes = h[(pos - w + n) % n];
+    const salto = v - antes;
+    const saltoAnterior = antes - h[(pos - 2 * w + n) % n];
+    this._syncPos = (pos + 1) % n;
+
+    const alto = Math.abs(salto);
+    const flanco = alto >= SINC_MINIMO &&
+      (alto >= 1.6 * SINC_RECORTE || alto >= 4 * Math.abs(saltoAnterior));
+    if (!flanco) {
+      if (alto < SINC_MINIMO / 2) this._syncFired = 0;
+      return;
+    }
+    const signo = Math.sign(salto);
+    if (signo === this._syncFired) return;   // el mismo flanco, visto otra vez
+    this._syncFired = signo;
+    const sube = this.phase < 0.5;
+    if (signo > 0 ? sube : !sube) {
+      this.phase = 1 - this.phase;
+      if (this.phase >= 1) this.phase -= 1;
+    }
+  }
+
+  /** Frecuencia de esta muestra: lo que piden mando y matriz, sin salirse de lo que da el chip. */
+  _frequencyAt(freqParam, detuneParam, i) {
+    const pedida = freqParam.length > 1 ? freqParam[i] : freqParam[0];
+    this._smoothedFreq += this._smoothAlpha * (pedida - this._smoothedFreq);
+    const cents = detuneParam.length > 1 ? detuneParam[i] : detuneParam[0];
+    this._smoothedDetune += this._detuneAlpha * (cents - this._smoothedDetune);
+    const hz = this._smoothedFreq * Math.pow(2, this._smoothedDetune / 1200);
+    return Math.max(this._minFrequency, Math.min(this._maxFrequency, hz));
+  }
+
+  /** Un paso del suavizado de un mando. */
+  _smooth(campo, param, i, alpha = this._smoothAlpha) {
+    const valor = param.length > 1 ? param[i] : param[0];
+    return (this[campo] += alpha * (valor - this[campo]));
+  }
+
+  /** Una onda sola, a ±1. Solo para pruebas y medidas. */
+  processSingle(outputs, inputs, parameters, numSamples) {
+    const output = outputs[0];
+    const syncInput = inputs[0]?.[0];
+    for (let i = 0; i < numSamples; i++) {
+      const freq = this._frequencyAt(parameters.frequency, parameters.detune, i);
+      const width = this._smooth('_smoothedPulseWidth', parameters.pulseWidth, i, this._pulseAlpha);
+      const symmetry = this._smooth('_smoothedSymmetry', parameters.symmetry, i);
+      const gain = this._smooth('_smoothedGain', parameters.gain, i);
+      if (syncInput && syncInput.length > i) this._sync(syncInput[i]);
+
+      const dt = this._phaseIncrement(freq);
+      let sample;
+      switch (this.waveform) {
+        case 'sine':
+          sample = this.generateSine(this.generateTriangle(this.phase), symmetry) / (SENO_TOPE * Math.tanh(SENO_K));
+          break;
+        case 'triangle': sample = this.generateTriangle(this.phase); break;
+        case 'sawtooth': sample = this.generateSawtooth(this.phase, dt); break;
+        default: sample = this.generatePulseFromPhase(this.phase, width, dt);
       }
-    }
-    
-    // Offset para asimetría (configurable via panel3.config.js)
-    const offset = (0.5 - symmetry) * 2.0 * this.maxOffset;
-    
-    // Waveshaping (Tanh) - k configurable via panel3.config.js
-    // Default k=1.55 basado en ajuste visual "poco más de 1/4 de recorrido"
-    const k = this.saturationK;
-    const analogRaw = Math.tanh(k * (tri + offset));
-    
-    // Corrección DC y Normalización
-    const maxVal = Math.tanh(k * (1 + offset));
-    const minVal = Math.tanh(k * (-1 + offset));
-    const scale = 2.0 / (maxVal - minVal);
-    const dcCorrection = (maxVal + minVal) * 0.5;
-    
-    const analogSine = (analogRaw - dcCorrection) * scale;
+      sample *= gain;
+      for (let channel = 0; channel < output.length; channel++) output[channel][i] = sample;
 
-    // === 2. Componente DIGITAL (Seno Puro) ===
-    // Solo se calcula si estamos cerca del centro para eficiencia, 
-    // pero siempre necesitamos alinearla: Math.cos(2PI*phase) empieza en 1 (Peak)
-    const pureSine = Math.cos(phase * 2 * Math.PI);
-
-    // === 3. MEZCLA (Crossfade) ===
-    // Distancia al centro normalizada (0.0 en centro, 1.0 en extremos)
-    const dist = Math.abs(symmetry - 0.5) * 2.0;
-    
-    // Curva de mezcla:
-    // Queremos que el seno puro domine en el centro y desaparezca rápido
-    // para dejar paso al carácter analógico.
-    // Usamos una potencia para que la "zona pura" sea estrecha pero suave.
-    const analogMix = Math.pow(dist, 0.5); // Raíz cuadrada hace que el carácter entre rápido
-    
-    // Aplicar sinePurity: limita cuánto seno puro se usa en el centro.
-    // Si sinePurity=1, en el centro (dist=0) se usa 100% seno puro.
-    // Si sinePurity=0.7, en el centro se usa 70% puro + 30% analógico.
-    const pureMix = (1 - analogMix) * this.sinePurity;
-    const analogFinal = 1 - pureMix; // El resto es analógico
-    
-    // Interpolación: pureMix de digital + analogFinal de analógico
-    const mixedSine = pureSine * pureMix + analogSine * analogFinal;
-    
-    // === 4. ATENUACIÓN HISTÓRICA ===
-    // Emula la reducción de amplitud del hardware original.
-    // Manual Synthi 100: seno 4V p-p → cuspoide 0.5V p-p (ratio 8:1)
-    // Curva cuadrática: suave en centro, pronunciada en extremos.
-    // dist=0 → attenuation=1.0, dist=1 → attenuation=0.125
-    if (this.sineShapeAttenuation > 0) {
-      const minAmp = 0.125; // 1/8 = 0.5V/4V del manual
-      // Interpolación: 1.0 - dist² * (1 - minAmp) * attenuationFactor
-      const attenuation = 1.0 - (dist * dist) * (1.0 - minAmp) * this.sineShapeAttenuation;
-      return mixedSine * attenuation;
+      this.phase += dt;
+      if (this.phase >= 1) this.phase -= 1;
     }
-    
-    return mixedSine;
+  }
+
+  /** Las cuatro ondas y las dos salidas: A = seno + sierra, B = triángulo + pulso. */
+  processMulti(outputs, inputs, parameters, numSamples) {
+    const salidaA = outputs[0]?.[0];
+    const salidaB = outputs[1]?.[0];
+    const syncInput = inputs[0]?.[0];
+
+    for (let i = 0; i < numSamples; i++) {
+      const freq = this._frequencyAt(parameters.frequency, parameters.detune, i);
+      const width = this._smooth('_smoothedPulseWidth', parameters.pulseWidth, i, this._pulseAlpha);
+      const symmetry = this._smooth('_smoothedSymmetry', parameters.symmetry, i);
+      const sineLevel = this._smooth('_smoothedSineLevel', parameters.sineLevel, i);
+      const sawLevel = this._smooth('_smoothedSawLevel', parameters.sawLevel, i);
+      const triLevel = this._smooth('_smoothedTriLevel', parameters.triLevel, i);
+      const pulseLevel = this._smooth('_smoothedPulseLevel', parameters.pulseLevel, i);
+      if (syncInput && syncInput.length > i) this._sync(syncInput[i]);
+
+      const dt = this._phaseIncrement(freq);
+      const tri = this.generateTriangle(this.phase);
+
+      const seno = this.generateSine(tri, symmetry);
+      this._sineOut = this._sineOut === null
+        ? seno
+        : this._sineOut + this._sineAlpha * (seno - this._sineOut);
+
+      if (salidaA) {
+        salidaA[i] = this._sineOut * sineLevel
+          + this.generateSawtooth(this.phase, dt) * SIERRA * sawLevel;
+      }
+      if (salidaB) {
+        salidaB[i] = tri * TRIANGULO * triLevel
+          + this.generatePulseFromPhase(this.phase, width, dt) * PULSO * pulseLevel;
+      }
+
+      this.phase += dt;
+      if (this.phase >= 1) this.phase -= 1;
+    }
+  }
+
+  /**
+   * Iguala cada _smoothed* al valor actual de su AudioParam: en el primer
+   * process() y al despertar. A partir de ahí solo se suavizan los cambios.
+   */
+  _initSmoothedFromParams(parameters) {
+    const first = (param, fallback) =>
+      (param && param.length > 0) ? param[0] : fallback;
+    this._smoothedFreq = first(parameters.frequency, this._smoothedFreq);
+    this._smoothedDetune = first(parameters.detune, this._smoothedDetune);
+    this._smoothedGain = first(parameters.gain, this._smoothedGain);
+    this._smoothedPulseWidth = first(parameters.pulseWidth, this._smoothedPulseWidth);
+    this._smoothedSymmetry = first(parameters.symmetry, this._smoothedSymmetry);
+    this._smoothedSineLevel = first(parameters.sineLevel, this._smoothedSineLevel);
+    this._smoothedSawLevel = first(parameters.sawLevel, this._smoothedSawLevel);
+    this._smoothedTriLevel = first(parameters.triLevel, this._smoothedTriLevel);
+    this._smoothedPulseLevel = first(parameters.pulseLevel, this._smoothedPulseLevel);
+    this._smoothInitialized = true;
   }
 
   /**
@@ -418,7 +345,7 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
    * Phase 0.5 -> -1 (Valley)
    * Esto la alinea con el pico positivo del Sine y el reinicio del Sawtooth.
    */
-  generateTriangle(phase, dt) {
+  generateTriangle(phase) {
     let sample;
     if (phase < 0.5) {
       // Downward slope: 1 -> -1 (Phase 0 to 0.5)
@@ -434,215 +361,6 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     return sample;
   }
 
-  /**
-   * Procesa modo single: una forma de onda, una salida
-   */
-  processSingle(outputs, inputs, parameters, numSamples) {
-    const output = outputs[0];
-    const syncInput = inputs[0]?.[0];
-    
-    const freqParam = parameters.frequency;
-    const detuneParam = parameters.detune;
-    const widthParam = parameters.pulseWidth;
-    const symmetryParam = parameters.symmetry;
-    const gainParam = parameters.gain;
-
-    const alpha = this._smoothAlpha;
-
-    for (let i = 0; i < numSamples; i++) {
-      // One-pole IIR per-sample en todos los params: curva exponencial sin esquinas
-      const paramFreq = freqParam.length > 1 ? freqParam[i] : freqParam[0];
-      this._smoothedFreq += alpha * (paramFreq - this._smoothedFreq);
-      const detuneCents = detuneParam.length > 1 ? detuneParam[i] : detuneParam[0];
-      const freq = this._smoothedFreq * Math.pow(2, detuneCents / 1200);
-      const rawWidth = widthParam.length > 1 ? widthParam[i] : widthParam[0];
-      this._smoothedPulseWidth += alpha * (rawWidth - this._smoothedPulseWidth);
-      const width = this._smoothedPulseWidth;
-      const rawSym = symmetryParam.length > 1 ? symmetryParam[i] : symmetryParam[0];
-      this._smoothedSymmetry += alpha * (rawSym - this._smoothedSymmetry);
-      const symmetry = this._smoothedSymmetry;
-      const rawGain = gainParam.length > 1 ? gainParam[i] : gainParam[0];
-      this._smoothedGain += alpha * (rawGain - this._smoothedGain);
-      const gain = this._smoothedGain;
-
-      // Hard sync
-      if (syncInput && syncInput.length > i) {
-        const syncSample = syncInput[i];
-        if (syncSample > 0 && this.lastSyncSample <= 0) {
-          this.phase = 0;
-        }
-        this.lastSyncSample = syncSample;
-      }
-
-      const dt = this._phaseIncrement(freq);
-
-      let sample;
-      switch (this.waveform) {
-        case 'sine':
-          sample = this.generateAsymmetricSine(this.phase, symmetry);
-          break;
-        case 'triangle':
-          sample = this.generateTriangle(this.phase, dt);
-          break;
-        case 'sawtooth':
-          sample = this.generateSawtooth(this.phase, dt);
-          // Aplicar slew inherente del módulo (suaviza el reset de la sierra)
-          if (this.moduleSlewEnabled) {
-            sample = this._applyOnePoleFilter(sample, this.prevSawSample, this.slewAlpha);
-            this.prevSawSample = sample;
-          }
-          break;
-        default:  // pulse
-          sample = this.generatePulse(this.phase, width, dt);
-          // Aplicar slew inherente del módulo (suaviza los edges del pulso)
-          if (this.moduleSlewEnabled) {
-            sample = this._applyOnePoleFilter(sample, this.prevPulseSample, this.slewAlpha);
-            this.prevPulseSample = sample;
-          }
-      }
-
-      sample *= gain;
-
-      for (let channel = 0; channel < output.length; channel++) {
-        output[channel][i] = sample;
-      }
-
-      this.phase += dt;
-      if (this.phase >= 1) this.phase -= 1;
-    }
-  }
-
-  /**
-   * Procesa modo multi: 4 formas de onda desde fase maestra, 2 salidas
-   * - Output 0: sine + sawtooth (mezcla en main thread)
-   * - Output 1: triangle + pulse (mezcla en main thread)
-   * 
-   * ARQUITECTURA DE FASE MAESTRA:
-   * La fase (0→1) es una rampa lineal = sawtooth normalizado.
-   * Todas las formas de onda derivan de esta fase:
-   * - Sawtooth: 2*phase - 1 (la fase misma, escalada)
-   * - Sine: sin(transformPhase(phase) * 2π)
-   * - Triangle: |2*phase - 1| escalado
-   * - Pulse: phase < width ? 1 : -1
-   * 
-   * Esto garantiza coherencia perfecta entre formas de onda.
-   */
-  processMulti(outputs, inputs, parameters, numSamples) {
-    const output0 = outputs[0]; // sine + saw
-    const output1 = outputs[1]; // tri + pulse
-    const syncInput = inputs[0]?.[0];
-    
-    const freqParam = parameters.frequency;
-    const detuneParam = parameters.detune;
-    const widthParam = parameters.pulseWidth;
-    const symmetryParam = parameters.symmetry;
-    const sineLevelParam = parameters.sineLevel;
-    const sawLevelParam = parameters.sawLevel;
-    const triLevelParam = parameters.triLevel;
-    const pulseLevelParam = parameters.pulseLevel;
-
-    const alpha = this._smoothAlpha;
-
-    for (let i = 0; i < numSamples; i++) {
-      // One-pole IIR per-sample en todos los params: curva exponencial sin esquinas
-      const paramFreq = freqParam.length > 1 ? freqParam[i] : freqParam[0];
-      this._smoothedFreq += alpha * (paramFreq - this._smoothedFreq);
-      const detuneCents = detuneParam.length > 1 ? detuneParam[i] : detuneParam[0];
-      const freq = this._smoothedFreq * Math.pow(2, detuneCents / 1200);
-      const rawWidth = widthParam.length > 1 ? widthParam[i] : widthParam[0];
-      this._smoothedPulseWidth += alpha * (rawWidth - this._smoothedPulseWidth);
-      const width = this._smoothedPulseWidth;
-      const rawSym = symmetryParam.length > 1 ? symmetryParam[i] : symmetryParam[0];
-      this._smoothedSymmetry += alpha * (rawSym - this._smoothedSymmetry);
-      const symmetry = this._smoothedSymmetry;
-      const rawSine = sineLevelParam.length > 1 ? sineLevelParam[i] : sineLevelParam[0];
-      this._smoothedSineLevel += alpha * (rawSine - this._smoothedSineLevel);
-      const sineLevel = this._smoothedSineLevel;
-      const rawSaw = sawLevelParam.length > 1 ? sawLevelParam[i] : sawLevelParam[0];
-      this._smoothedSawLevel += alpha * (rawSaw - this._smoothedSawLevel);
-      const sawLevel = this._smoothedSawLevel;
-      const rawTriLvl = triLevelParam.length > 1 ? triLevelParam[i] : triLevelParam[0];
-      this._smoothedTriLevel += alpha * (rawTriLvl - this._smoothedTriLevel);
-      const triLevel = this._smoothedTriLevel;
-      const rawPulse = pulseLevelParam.length > 1 ? pulseLevelParam[i] : pulseLevelParam[0];
-      this._smoothedPulseLevel += alpha * (rawPulse - this._smoothedPulseLevel);
-      const pulseLevel = this._smoothedPulseLevel;
-
-      // Hard sync: flanco positivo resetea fase
-      if (syncInput && syncInput.length > i) {
-        const syncSample = syncInput[i];
-        if (syncSample > 0 && this.lastSyncSample <= 0) {
-          this.phase = 0;
-        }
-        this.lastSyncSample = syncSample;
-      }
-
-      const dt = this._phaseIncrement(freq);
-
-      // Generar formas de onda
-      // Optimización: Reutilizamos el cálculo de triángulo para el seno
-      const rawTri = this.generateTriangle(this.phase, dt);
-      
-      // Sine: no necesita slew (ya es inherentemente suave)
-      const sine = this.generateAsymmetricSine(this.phase, symmetry, rawTri) * sineLevel;
-      
-      // Sawtooth: aplicar slew inherente del módulo (suaviza el reset)
-      let sawRaw = this.generateSawtooth(this.phase, dt);
-      if (this.moduleSlewEnabled) {
-        sawRaw = this._applyOnePoleFilter(sawRaw, this.prevSawSample, this.slewAlpha);
-        this.prevSawSample = sawRaw;
-      }
-      const saw = sawRaw * sawLevel;
-      
-      // Triangle: no necesita slew (no tiene discontinuidades)
-      const tri = rawTri * triLevel;
-      
-      // Pulse: aplicar slew inherente del módulo (suaviza los edges)
-      // ALINEACIÓN: Shift Phase by +0.25 (90 degrees)
-      // Centra el estado HIGH del pulso alrededor del ciclo positivo del Seno.
-      const pulsePhase = (this.phase + 0.25) % 1;
-      let pulseRaw = this.generatePulse(pulsePhase, width, dt);
-      if (this.moduleSlewEnabled) {
-        pulseRaw = this._applyOnePoleFilter(pulseRaw, this.prevPulseSample, this.slewAlpha);
-        this.prevPulseSample = pulseRaw;
-      }
-      const pulse = pulseRaw * pulseLevel;
-
-      // Output 0: sine + saw
-      if (output0 && output0[0]) {
-        output0[0][i] = sine + saw;
-      }
-      
-      // Output 1: tri + pulse
-      if (output1 && output1[0]) {
-        output1[0][i] = tri + pulse;
-      }
-
-      // Avanzar fase maestra
-      this.phase += dt;
-      if (this.phase >= 1) this.phase -= 1;
-    }
-  }
-
-  /**
-   * Iguala cada _smoothed* al valor actual de su AudioParam.
-   * Se llama una sola vez, en el primer process(): a partir de ahí el one-pole
-   * solo suaviza cambios, nunca el arranque.
-   */
-  _initSmoothedFromParams(parameters) {
-    const first = (param, fallback) =>
-      (param && param.length > 0) ? param[0] : fallback;
-    this._smoothedFreq = first(parameters.frequency, this._smoothedFreq);
-    this._smoothedGain = first(parameters.gain, this._smoothedGain);
-    this._smoothedPulseWidth = first(parameters.pulseWidth, this._smoothedPulseWidth);
-    this._smoothedSymmetry = first(parameters.symmetry, this._smoothedSymmetry);
-    this._smoothedSineLevel = first(parameters.sineLevel, this._smoothedSineLevel);
-    this._smoothedSawLevel = first(parameters.sawLevel, this._smoothedSawLevel);
-    this._smoothedTriLevel = first(parameters.triLevel, this._smoothedTriLevel);
-    this._smoothedPulseLevel = first(parameters.pulseLevel, this._smoothedPulseLevel);
-    this._smoothInitialized = true;
-  }
-
   process(inputs, outputs, parameters) {
     if (!this.isRunning) return false;
 
@@ -651,6 +369,15 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     if (!this._smoothInitialized) {
       this._initSmoothedFromParams(parameters);
     }
+
+    // Cambiar de margen cambia el suelo, y es un conmutador: la frecuencia salta,
+    // no se desliza de una a otra.
+    const suelo = parameters.minFrequency?.[0] ?? 0;
+    if (suelo !== this._minFrequency) {
+      if (this._minFrequency >= 0) this._smoothedFreq = parameters.frequency[0];
+      this._minFrequency = suelo;
+    }
+    this._maxFrequency = parameters.maxFrequency?.[0] ?? 22050;
 
     // ─────────────────────────────────────────────────────────────────────────
     // DORMANCY: Early exit - no procesar formas de onda, solo silencio

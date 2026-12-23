@@ -62,9 +62,10 @@ Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restau
    recoge «detalles de uso» y manda el tiempo de sesión, la resolución de pantalla, el idioma y la
    frecuencia de muestreo, con un identificador fijo; y no dice que va a un servicio de Google con
    avisos por Telegram. Tampoco sale ya la casilla de Ajustes.
-2. **Nadie explica cómo empezar.** Se ve el mueble entero, un clic no hace nada, y el Synthi nace
-   mudo: hay que subir un oscilador, poner un pin, encender un canal y subir su fader. Propuesta:
-   un aviso corto la primera vez («doble clic para acercarte») y dos o tres patches de ejemplo.
+2. **Nadie explica cómo empezar — hecho (23-dic-2026).** Una nota al entrar ofrece hacer sonar el Synthi en tres minutos,
+   y los tutoriales están lo primero en ☰ (`TUTORIALES.md`, `design/menu-rapido/LEEME.md`). Cómo estaba: se ve el mueble entero, un clic no hace nada, y el Synthi nace
+   mudo: hay que subir un oscilador, poner un pin, encender un canal y subir su fader. De lo propuesto
+   entonces quedan sin hacer dos o tres patches de ejemplo.
 3. **Sala — hecho.** El diálogo dice, antes de entrar, que los servidores públicos ven la dirección
    IP y una clave sacada del nombre, y que quien sepa el nombre puede entrar.
 4. **Dar la opinión — hecho.** Exigía cuenta de GitHub o de Telegram: ahora hay un botón de correo

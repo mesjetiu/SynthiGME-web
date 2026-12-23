@@ -20,7 +20,7 @@ También hay una aplicación de escritorio para Windows y Linux, con menú compl
 1. Abre el enlace. El sonido se activa con el primer clic o toque (lo exige el navegador). En el móvil, gíralo en horizontal.
 2. **Doble clic** (o doble toque) sobre un panel para acercarte; repítelo para volver. También valen la rueda con `Ctrl`, el pellizco y las teclas `1`-`7`.
 3. Como en el Synthi 100 original, **nada suena hasta que se conecta**: sube el nivel de una onda de un oscilador (panel 3), pon en la matriz de audio (panel 5) un pin entre esa onda y un canal de salida, enciende el interruptor de ese canal y sube su fader (panel 7).
-4. El botón ☰ de arriba a la derecha abre las acciones: patches, teclados, grabar, ajustes…
+4. ¿Mejor paso a paso? En ☰, arriba a la derecha, **Aprender** abre los tutoriales. Ahí están también los patches, los teclados, grabar, los ajustes…
 
 Lo que hagas se guarda solo en tu navegador, y al volver se te ofrece recuperarlo.
 

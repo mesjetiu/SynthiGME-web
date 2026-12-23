@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (23-dic-2026): la tanda 1, hecha, publicada y a la vista de todos en el botón «Aprender»; falta que Carlos la pruebe.** Hay seis tutoriales: el primero,
+**Estado (23-dic-2026): la tanda 1, hecha, publicada y a la vista de todos en ☰ → «Aprender» y en la invitación de la primera visita; falta que Carlos la pruebe.** Hay seis tutoriales: el primero,
 «Haz sonar un oscilador», ya aprobado, y cinco nuevos (1.1, 2.1, 3.4, 4.1 y 6.2 del «Catálogo»), con su menú. Están en
 `src/assets/js/tutoriales/`, solo en español (abajo, «Lo que hay hecho»). La
 tanda 2 («Por dónde empezar») no se empieza hasta que Carlos dé por buena esta.
@@ -13,11 +13,12 @@ explica en una frase, la persona lo hace, y se le dice qué está oyendo y por q
 
 ## Cómo se ve
 
-- **Botón «Aprender»** en la barra rápida (☰, arriba a la derecha) y, en el menú de escritorio, Ayuda → Tutoriales. Abre un menú por
+- **«Aprender»**, lo primero y en naranja en el menú rápido (☰, arriba a la derecha), y, en el menú de escritorio, Ayuda → Tutoriales. Abre un menú por
   categorías; cada tutorial, con su duración y su estado: sin empezar, a medias
   («paso 4 de 7, continuar») o hecho.
-- **Primera visita:** una invitación discreta, «¿Primera vez? Haz sonar el Synthi»,
-  que se puede cerrar y no vuelve.
+- **Primera visita (hecho, 23-dic-2026):** una nota que cuelga de ☰, «¿Primera vez aquí? Haz sonar el Synthi en tres
+  minutos», que abre el primer tutorial. Se cierra y no vuelve; espera a la pregunta de recuperar la sesión y no sale con
+  `?tutorial` (`tutoriales/invitacion.js`; su aspecto y sus razones, en `design/menu-rapido/LEEME.md`).
 - **La portada**, en el centro y a lo grande: de qué va y los pasos que vienen.
 - **Una tarjeta** que se vea a la primera, con cabecera de color (naranja lo que hay que hacer, verde lo hecho) y
   barra de avance: qué hacer, y al lograrlo, qué se oye. Con **la lista de pasos**: los hechos (al pulsar uno se
@@ -395,7 +396,7 @@ Lo pide Carlos (23-dic-2026):
 2. *(Hecha, 23-dic-2026; pendiente de Carlos.)* **Tanda 1, la que enseña si el formato aguanta:** del motor, 1, 2, 3, 5, 6, 9, 10 y 11; y cinco tutoriales, uno de
    cada clase: 1.1 (mirar), 3.4 (teoría con dibujos), 4.1 (filtro), 6.2 (de manual, citado) y 2.1 (historia).
    **Carlos los prueba** antes de seguir en serie.
-3. **Tanda 2:** lo que queda de 1 y 3, y la invitación de la primera visita. **Aquí ya hay algo que se podría publicar**, con sus siete idiomas.
+3. **Tanda 2:** lo que queda de 1 y 3 (la invitación de la primera visita ya está). **Aquí ya hay algo que se podría publicar**, con sus siete idiomas.
 4. **Tanda 3:** 4 y 5. **Tanda 4:** 6 y 8. **Tanda 5:** 7. **Tanda 6:** 9 y 10. **Tanda 7:** lo que quede de 2, recetas y retos.
 
 **Cada tanda, una conversación, y de una en una.** Al acabarla: tests verdes, web de prueba al día, y a escuchar. Los

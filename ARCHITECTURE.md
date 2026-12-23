@@ -72,7 +72,7 @@ src/
         ├── navigation/     # Sistema de navegación del viewport
         ├── sala/           # Varios aparatos, un Synthi (ver SALA-DISTRIBUIDA.md)
         ├── state/          # Gestión de estado, patches, sesión
-        ├── tutoriales/     # Tutoriales guiados sobre el propio instrumento (ver TUTORIALES.md)
+        ├── tutoriales/     # Tutoriales guiados sobre el propio instrumento (ver TUTORIALES.md); la invitación de la primera visita, en invitacion.js
         ├── i18n/           # Sistema de internacionalización
         ├── utils/          # Utilidades (logging, audio, canvas, etc.)
         ├── worklets/       # AudioWorklet processors (síntesis en hilo de audio)
@@ -932,7 +932,7 @@ Componentes de interfaz reutilizables:
 | `keyboardShortcuts.js` | `KeyboardShortcutsManager` | Gestor centralizado de atajos de teclado (singleton): acciones configurables (mute, record, patches, settings, fullscreen, reset, toggle PiP por panel y toggle global), persistencia en localStorage, hints visuales y teclas reservadas (Tab, Enter, Escape) |
 | `keyboardWindow.js` | `KeyboardWindow` | Ventana emergente SVG para los teclados del Synthi 100 (Panel 4). Cerrada, el mismo SVG vive en el mueble (`ponerSitioDelTeclado()`). Renderiza 5 octavas con teclas interactivas (pointer events), feedback visual, glissando, y 3 modos de toque: **Normal** (press/release), **Latch** (toggle, teclas se quedan pulsadas), **Legato** (una tecla a la vez). Menú contextual con radio buttons para selección de modo. Persistencia del modo en localStorage |
 | `patchBrowser.js` | `PatchBrowser` | Modal para gestionar patches: guardar, cargar, eliminar, renombrar, exportar/importar archivos `.sgme.json`, búsqueda por nombre |
-| `quickbar.js` | — | Barra de acciones rápidas para móvil: mute, undo/redo, patches, ajustes, pantalla completa, menú PiP y bloqueos aplicados a la **PiP enfocada** |
+| `quickbar.js` | `setupMobileQuickActionsBar()` | El menú rápido: silencio y ☰ siempre a la vista, deshacer y rehacer cuando hay qué, y un panel con lo demás, con nombres y en grupos. El panel se apila en `dialogos.js` con el nombre `menu` (Escape y «atrás» lo cierran; los atajos siguen valiendo). Razones e inventario: `design/menu-rapido/LEEME.md` |
 | `pipManager.js` | `initPipManager()`, `openPip()`, `closePip()`, `togglePip()` | Sistema PiP principal de la UI. Reparenta paneles del overview a ventanas flotantes frameless, recuerda geometría detached, expone foco y locks de la PiP activa (`getFocusedPipLockState()`), y centraliza `openAllPips()`, `closeAllPips()`, `toggleRememberedPip()`, `toggleAllRememberedPips()` e `isPipped()` |
 | `signalFlowHighlighter.js` | `SignalFlowHighlighter` | Resaltado visual de flujo de señal: al hacer hover/tap sobre un módulo o pin, resalta módulos conectados con glow cyan (fuente) y magenta (destino). Modo sin modificador (por defecto) o con tecla configurable. Ver [sección 20](#20-resaltado-de-flujo-de-señal) |
 | `electronMenuBridge.js` | `initElectronMenuBridge({ ajustes })` | Puente con el menú nativo de Electron: hace lo que se pulsa por el mismo camino que la web (los ajustes, moviendo su control con `SettingsModal.ponerAjuste`) y, con cada cambio, manda el estado entero si es distinto. Ver 13.1 |
@@ -957,7 +957,7 @@ Sistema de navegación del viewport:
 
 #### Sistema de Bloqueos
 
-El canvas principal permanece bloqueado en el modelo PiP-first. Los bloqueos visibles de la quickbar y del menú Electron actúan sobre la **PiP enfocada**:
+El canvas principal permanece bloqueado en el modelo PiP-first. Los bloqueos del menú rápido («Fijar la ventana») y del menú Electron actúan sobre la **PiP enfocada**:
 
 | Bloqueo | Efecto |
 |---------|--------|
@@ -1173,7 +1173,8 @@ Las claves siguen el patrón `componente.seccion.elemento`:
 |---------|-----|
 | `settings.*` | Modal de ajustes generales |
 | `audio.*` | Modal de configuración de audio |
-| `quickbar.*` | Barra de acciones rápidas |
+| `quickbar.*` | Menú rápido |
+| `invite.*` | Invitación de la primera visita |
 | `toast.*` | Mensajes toast temporales |
 | `error.*` | Mensajes de error |
 

@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Una invitación al llegar por primera vez**: hacer sonar el Synthi en tres minutos, paso a paso. Se cierra y no vuelve.
 - **El teclado doble, en su sitio**: está delante del mueble, bajo el reposabrazos y con sus patas, como en el Synthi 100 del GME de Cuenca.
   Se ve en perspectiva y se aplana al ampliar, a la vez que el pupitre. De lejos, un toque lo acerca; de cerca suena, también con acordes.
   Se puede sacar a su ventana, y al cerrarla vuelve a su sitio. Las teclas pulsadas se ven hundirse también de lejos.
@@ -15,6 +16,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   de conectores, donde las lleva el de verdad.
 
 ### Cambiado
+- **El menú rápido (☰), ordenado**: en vez de una fila de catorce iconos, un panel con nombres y en grupos, con los tutoriales lo primero.
+  A la vista quedan solo el silencio y ☰, y deshacer y rehacer cuando hay algo que deshacer.
 - **Se abre con todo a la vista**: el mueble hasta el suelo, con el teclado delante y un altavoz a cada lado. Antes se abría más cerca, cortado por
   el reposabrazos. El doble clic y el doble toque, estando ampliado, vuelven a esta vista. Con el móvil de pie, el mueble llena el ancho. En el modo
   Ventanas se ve como antes.

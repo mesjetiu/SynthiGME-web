@@ -31,7 +31,7 @@ const navegador = await chromium.launch(TARJETA ? { args: ['--ignore-gpu-blockli
 const ctx = await navegador.newContext({ viewport: { width: 764, height: 324 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await ctx.addInitScript((modo) => {
   localStorage.setItem('synthigme-efectos-forzados', modo);
-  localStorage.setItem('synthigme-telemetry-enabled', 'false');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
   for (const t of ['pointerover', 'pointerenter', 'pointermove', 'mouseover', 'mouseenter', 'mousemove']) {

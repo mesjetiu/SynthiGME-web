@@ -64,7 +64,7 @@ async function abrir(modo) {
   await ctx.addInitScript((modo) => {
     try {
       localStorage.clear();
-      localStorage.setItem('synthigme-telemetry-enabled', 'false');
+      localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
       localStorage.setItem('synthigme-language', 'es');
       localStorage.setItem('synthigme-vista-general', 'mueble');
       localStorage.setItem('synthigme-efectos-forzados', 'quality');

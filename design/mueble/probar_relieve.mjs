@@ -70,7 +70,7 @@ for (const { nombre, ...opciones } of VENTANAS) {
   const ctx = await navegador.newContext({ ...opciones, serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
     // Solo los mandos en relieve y el teclado (que tiene su uForma) se dibujan con triángulos sueltos: los
     // mandos se cuentan, y se pueden quitar

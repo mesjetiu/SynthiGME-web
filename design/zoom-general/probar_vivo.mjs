@@ -38,7 +38,7 @@ for (const hibrida of [true, false]) {
   const ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
   await ctx.addInitScript((conHibrida) => {
     localStorage.setItem('synthigme-efectos-forzados', 'quality');
-    localStorage.setItem('synthigme-telemetry-enabled', 'false');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
     localStorage.setItem('synthigme-modo-trabajo', 'zoom');
     if (!conHibrida) localStorage.setItem('synthigme-vista-hibrida', '0');

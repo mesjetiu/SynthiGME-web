@@ -75,7 +75,7 @@ async function medirVista(navegador, nombreVista) {
   const ctx = await navegador.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
   await ctx.addInitScript(([v, m]) => {
     try {
-      localStorage.setItem('synthigme-telemetry-enabled', 'false');
+      localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
       localStorage.setItem('synthigme-vista-general', v);
       localStorage.setItem('synthigme-modo-trabajo', m);
     } catch {}

@@ -68,7 +68,7 @@ async function abrir(v, inclinacion) {
   await ctx.addInitScript((inc) => {
     try {
       localStorage.clear();
-      localStorage.setItem('synthigme-telemetry-enabled', 'false');
+      localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
       localStorage.setItem('synthigme-language', 'es');
       if (inc !== null) localStorage.setItem('synthigme-inclinacion-pupitre', String(inc));
     } catch {}

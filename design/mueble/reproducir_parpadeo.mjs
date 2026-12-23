@@ -16,7 +16,7 @@ const b = await (nav === 'firefox' ? firefox.launch() : chromium.launch({ execut
 const p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
 const avisos = [];
 p.on('pageerror', e => avisos.push('ERROR ' + e.message));
-await p.addInitScript(v => { localStorage.setItem('synthigme-vista-general', v); localStorage.setItem('synthigme-telemetry-enabled', 'false'); }, vista);
+await p.addInitScript(v => { localStorage.setItem('synthigme-vista-general', v); localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true'); }, vista);
 await p.goto(`http://127.0.0.1:${srv.address().port}/`);
 await p.waitForFunction(() => document.querySelectorAll('.panel').length >= 7, null, { timeout: 30000 });
 await p.waitForTimeout(4000);

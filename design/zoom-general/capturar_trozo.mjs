@@ -27,7 +27,7 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const navegador = await chromium.launch();
 const ctx = await navegador.newContext({ viewport: { width: 764, height: 324 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await ctx.addInitScript(() => {
-  localStorage.setItem('synthigme-telemetry-enabled', 'false');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
 });

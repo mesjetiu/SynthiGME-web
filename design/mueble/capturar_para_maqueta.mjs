@@ -30,7 +30,7 @@ async function abrir(width, height, deviceScaleFactor, movil) {
   const ctx = await navegador.newContext({ viewport: { width, height }, deviceScaleFactor, hasTouch: movil, isMobile: movil, serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
   });
   const page = await ctx.newPage();

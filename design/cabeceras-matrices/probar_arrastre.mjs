@@ -39,7 +39,7 @@ const [ANCHO, ALTO] = [1280, 800];
 const ctx = await navegador.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await ctx.addInitScript(() => {
   localStorage.setItem('synthigme-efectos-forzados', 'quality');
-  localStorage.setItem('synthigme-telemetry-enabled', 'false');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
   localStorage.setItem('synthigme-cabeceras-fijas', 'true');

@@ -407,7 +407,7 @@ async function ronda(nav, repeticiones, filas) {
   // El perfil es nuevo cada vez: sin esto sale el diálogo de consentimiento de los informes, que
   // queda encima de todo y falsea la medida. Se contesta que no y se recarga.
   await nav.ir(URL_WEB);
-  await nav.evaluar(`(() => { localStorage.setItem('synthigme-telemetry-enabled', 'false');${VISTA ? ` localStorage.setItem('synthigme-vista-general', ${JSON.stringify(VISTA)});` : ''} return 'ok'; })()`);
+  await nav.evaluar(`(() => { localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');${VISTA ? ` localStorage.setItem('synthigme-vista-general', ${JSON.stringify(VISTA)});` : ''} return 'ok'; })()`);
   await nav.ir(URL_WEB);
   await nav.esperarA('window.__synthPerf && window.__synthPipDebug && !document.getElementById("splash")');
   await nav.evaluar(JS_MEDIR);

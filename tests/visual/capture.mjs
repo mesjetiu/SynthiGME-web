@@ -83,7 +83,7 @@ await page.addInitScript(() => {
   Math.random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   try {
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false');  // sin diálogo de consentimiento
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');  // sin diálogo de consentimiento
     localStorage.setItem('synthigme-language', 'es');
     localStorage.setItem('synthigme-vista-general', 'plana');   // los paneles, de frente
   } catch {}

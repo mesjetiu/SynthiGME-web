@@ -23,7 +23,7 @@ const navegador = await chromium.launch();
 for (const modo of ['quality', 'performance']) {
   const ctx = await navegador.newContext({ viewport: { width: 764, height: 324 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
   await ctx.addInitScript((m) => {
-    localStorage.setItem('synthigme-telemetry-enabled', 'false');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-modo-trabajo', 'zoom');
     localStorage.setItem('synthigme-efectos-forzados', m);
   }, modo);

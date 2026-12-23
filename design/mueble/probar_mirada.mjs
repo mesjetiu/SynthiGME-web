@@ -45,7 +45,7 @@ async function abrir({ modo = 'zoom', busqueda = '' } = {}) {
       window.addEventListener(t, e => { if (e.pointerType !== 'touch' && !e.clientX && !e.clientY) e.stopImmediatePropagation(); }, true);
     }
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
     localStorage.setItem('synthigme-modo-trabajo', m);
     // Lo gordo, apuntado con su momento: instantáneas (se serializa un panel) y texturas

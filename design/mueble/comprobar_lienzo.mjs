@@ -12,7 +12,7 @@ await new Promise(r => srv.listen(0,'127.0.0.1',r));
 const nav = process.argv[2] || 'chromium';
 const b = await (nav === 'firefox' ? firefox.launch() : chromium.launch({ executablePath: '/usr/bin/chromium' }));
 const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-language', 'es'); } catch {} });
+await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true'); localStorage.setItem('synthigme-language', 'es'); } catch {} });
 const p = await ctx.newPage();
 const errores = [];
 p.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });

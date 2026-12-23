@@ -25,8 +25,8 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
   await ctx.addInitScript((mio) => {
     if (sessionStorage.getItem('preparado')) return;
     sessionStorage.setItem('preparado', '1');
-    const base = { 'synthigme-efectos-forzados': 'quality', 'synthigme-telemetry-enabled': 'false', 'synthigme-language': 'es', 'synthigme-modo-trabajo': 'zoom' };
-    for (const [k, v] of Object.entries({ ...base, ...mio })) localStorage.setItem(k, v);
+    const base = { 'synthigme-efectos-forzados': 'quality', 'synthigme-telemetry-enabled': 'false', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es', 'synthigme-modo-trabajo': 'zoom' };
+    for (const [k, v] of Object.entries({ ...base, ...mio })) if (v !== null) localStorage.setItem(k, v);
   }, almacen);
   const page = await ctx.newPage();
   const errores = [];

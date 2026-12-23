@@ -58,7 +58,7 @@ const ctx = await navegador.newContext({
 // Sin tarjeta gráfica la aplicación se pone en modo rendimiento; un móvil va en calidad
 if (process.env.CALIDAD) await ctx.addInitScript(() => localStorage.setItem('synthigme-efectos-forzados', 'quality'));
 await ctx.addInitScript(() => {
-  localStorage.setItem('synthigme-telemetry-enabled', 'false');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
   // Con la página parada más de medio segundo tras el toque, se abre el menú de la pulsación

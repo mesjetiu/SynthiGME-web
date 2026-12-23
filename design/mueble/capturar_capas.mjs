@@ -34,7 +34,7 @@ for (const { nombre, ...opciones } of VENTANAS) {
   const ctx = await navegador.newContext({ ...opciones, serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
   });
   const page = await ctx.newPage();

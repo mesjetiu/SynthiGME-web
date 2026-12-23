@@ -1,0 +1,48 @@
+// Lo común de las pruebas en navegador de los tutoriales: sirve src/ y abre el Synthi ya montado.
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
+
+export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tactil = false, dpr = 1, almacen = {}, busqueda = '' } = {}) {
+  const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), web);
+  const srv = createServer(async (req, res) => {
+    const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const fich = path.join(raiz, url === '/' ? 'index.html' : url);
+    try {
+      const cuerpo = await readFile(fich);
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(fich)] || 'application/octet-stream' });
+      res.end(cuerpo);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const navegador = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: dpr, hasTouch: tactil, isMobile: tactil, serviceWorkers: 'block' });
+  await ctx.addInitScript((mio) => {
+    if (sessionStorage.getItem('preparado')) return;
+    sessionStorage.setItem('preparado', '1');
+    const base = { 'synthigme-efectos-forzados': 'quality', 'synthigme-telemetry-enabled': 'false', 'synthigme-language': 'es', 'synthigme-modo-trabajo': 'zoom' };
+    for (const [k, v] of Object.entries({ ...base, ...mio })) localStorage.setItem(k, v);
+  }, almacen);
+  const page = await ctx.newPage();
+  const errores = [];
+  page.on('pageerror', e => errores.push(e.stack || e.message));
+  page.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
+  const espera = (ms) => new Promise(r => setTimeout(r, ms));
+  /** La vista híbrida, parada y al día. */
+  const parada = () => page.waitForFunction(() => {
+    const e = window.__synthVistaHibrida?.estado();
+    return !e?.activa || (e.fondosListos && e.alDia === 7 && !e.moviendo && !e.enseñando && !e.porPintar.length);
+  }, null, { timeout: 120000 });
+  const montada = async () => {
+    await page.waitForFunction(() => window._synthApp && !document.querySelector('.splash, #splash'), null, { timeout: 120000 });
+    await parada();
+  };
+  await page.goto(`http://127.0.0.1:${srv.address().port}/index.html${busqueda}`);
+  await montada();
+  return { page, ctx, errores, espera, parada, montada, cerrar: async () => { await navegador.close(); srv.close(); } };
+}

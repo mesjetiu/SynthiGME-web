@@ -1,0 +1,79 @@
+/**
+ * Dónde se ve en la ventana algo de un panel, para señalarlo.
+ *
+ * En la vista general del modo zoom los paneles van en un lienzo WebGL (ui/vistaHibrida.js): de lejos,
+ * en perspectiva y con los mandos del panel 7 en relieve; de cerca, planos. La caja del elemento no
+ * dice dónde se ve hasta que la vista se para. Lo dice la cuenta del propio lienzo
+ * (escenaMueble.enVentana), que vale parado y en marcha, y no obliga al navegador a medir nada.
+ *
+ * En los demás casos (una ventana flotante, el modo Ventanas, la vista plana, sin WebGL), el elemento
+ * se ve donde está su caja.
+ *
+ * @module tutoriales/sitio
+ */
+
+import { enVentana, planosDe } from '../utils/escenaMueble.js';
+import { PANELES_PUPITRE } from '../utils/muebleGeometry.js';
+import { PANEL_EN_RELIEVE } from '../utils/relievePanel7.js';
+
+/** El lado de un panel, en sus px. */
+export const LADO = 760;
+
+/**
+ * Las cuatro esquinas de una caja de un panel, como las pinta el lienzo, en px de la ventana.
+ * @param {ReturnType<import('../utils/muebleGeometry.js').calcularMueble>} g el mueble de ahora
+ * @param {string} panelId
+ * @param {{x:number, y:number, w:number, h:number}} caja px del panel
+ * @param {{s:number, x:number, y:number}} vista
+ * @param {number} [alto] lo que sobresale de la chapa (px del panel)
+ * @returns {{x:number, y:number}[]} arriba a la izquierda, arriba a la derecha, abajo a la derecha, abajo a la izquierda
+ */
+export function esquinasEnElLienzo(g, panelId, caja, vista, alto = 0) {
+  const hueco = g.huecos[panelId];
+  const k = hueco.ancho / LADO;
+  const planos = planosDe(g);
+  const plano = PANELES_PUPITRE.includes(panelId) ? 'pupitre' : 'frente';
+  const punto = (x, y) => enVentana(planos, plano, hueco.x + x * k, hueco.y + y * k, vista, alto * k);
+  const [x1, y1] = [caja.x + caja.w, caja.y + caja.h];
+  return [punto(caja.x, caja.y), punto(x1, caja.y), punto(x1, y1), punto(caja.x, y1)];
+}
+
+/** La caja recta que cubre unos puntos. */
+export function cajaDe(puntos) {
+  const xs = puntos.map(p => p.x);
+  const ys = puntos.map(p => p.y);
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+/**
+ * Lo que ocupa en la ventana algo del panel 7 que sobresale: su base y su tapa, que en perspectiva
+ * se ve más arriba. Plano, las dos coinciden.
+ * @param {number} aplanado 0 = perspectiva, 1 = plano
+ */
+export function conSuRelieve(g, panelId, caja, vista, { alto = 0, aplanado = 0 } = {}) {
+  const base = esquinasEnElLienzo(g, panelId, caja, vista);
+  if (panelId !== PANEL_EN_RELIEVE || !alto || aplanado >= 1) return base;
+  return [...base, ...esquinasEnElLienzo(g, panelId, caja, vista, alto * (1 - aplanado))];
+}
+
+/**
+ * La caja de un elemento en los px de su panel. Los del pupitre van inclinados: se mide sin su postura,
+ * que se le devuelve en el acto, sin que llegue a verse.
+ * @returns {{x:number, y:number, w:number, h:number}|null} null si no se puede medir
+ */
+export function cajaEnPanel(panel, el) {
+  const { style } = panel;
+  const antes = style.transform;
+  const inclinado = PANELES_PUPITRE.includes(panel.id);
+  if (inclinado) style.transform = 'none';
+  try {
+    const de = panel.getBoundingClientRect();
+    const c = el.getBoundingClientRect();
+    if (!(de.width > 0) || !(c.width || c.height)) return null;
+    const k = LADO / de.width;
+    return { x: (c.left - de.left) * k, y: (c.top - de.top) * k, w: c.width * k, h: c.height * k };
+  } finally {
+    if (inclinado) style.transform = antes;
+  }
+}

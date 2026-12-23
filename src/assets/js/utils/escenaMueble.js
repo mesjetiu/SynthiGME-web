@@ -106,6 +106,20 @@ function piezasDeLaSala(g, tapa) {
   return salida;
 }
 
+/** Los planos del mueble de ahora: lo que hace falta para saber dónde cae un punto suyo (enVentana). */
+export function planosDe(g) {
+  const a = (g.inclinacion * Math.PI) / 180;
+  return {
+    origen: { ...g.origen },
+    planos: {
+      frente: [0, 1, 1, 0],
+      pupitre: [0, Math.cos(a), 1, Math.sin(a) / g.perspectiva],
+      suelo: [g.suelo, 0, cajasDeLaSala(g).w, 1 / g.perspectiva]
+    },
+    alzado: [Math.sin(a), Math.cos(a) / g.perspectiva]
+  };
+}
+
 /**
  * @param {ReturnType<import('./muebleGeometry.js').calcularMueble>} g el mueble de ahora
  * @param {Object} o
@@ -121,7 +135,6 @@ function piezasDeLaSala(g, tapa) {
  *   `volumen`, lo que le hace falta a ui/pintorTeclado.js, que es quien pinta esa pieza
  */
 export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true, teclado = {} } = {}) {
-  const a = (g.inclinacion * Math.PI) / 180;
   const luz = 1 - velo;
   const piezas = [];
   const poner = (id, r, { plano = 'frente', luz: l = 1, alfa = 1, trozo, relieve } = {}) => {
@@ -139,16 +152,7 @@ export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true, tecl
   if (hay('teclado')) piezas.push({ id: 'teclado', plano: 'frente', ...enCaja(g.piezas.teclado), luz: 1, alfa: 1, volumen: volumenDelTeclado(g, teclado) });
   // El reposabrazos cuelga del borde de delante: solo se agranda (transformReposabrazosPlano)
   poner('reposabrazos', cajaColgada(g, 'reposabrazos'));
-  return {
-    origen: { ...g.origen },
-    planos: {
-      frente: [0, 1, 1, 0],
-      pupitre: [0, Math.cos(a), 1, Math.sin(a) / g.perspectiva],
-      suelo: [g.suelo, 0, cajasDeLaSala(g).w, 1 / g.perspectiva]
-    },
-    alzado: [Math.sin(a), Math.cos(a) / g.perspectiva],
-    piezas
-  };
+  return { ...planosDe(g), piezas };
 }
 
 const enCaja = ({ x, y, ancho, alto }) => ({ x, y, w: ancho, h: alto });

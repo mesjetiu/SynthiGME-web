@@ -284,7 +284,6 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       casilla('filterBypassEnabledCheckbox', 'menu.advanced.filterBypass'),
       casilla('filterBypassDebugCheckbox', 'menu.advanced.filterBypassDebug'),
       raya,
-      casilla('voltageSoftClipCheckbox', 'menu.advanced.softClip'),
       casilla('voltagePinToleranceCheckbox', 'menu.advanced.pinTolerance'),
       // Sin adónde enviar los reportes, Ajustes no trae esta casilla
       ...('telemetryEnabledCheckbox' in ajustes

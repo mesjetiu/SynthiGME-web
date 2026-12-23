@@ -1444,34 +1444,7 @@ sumar la tensión de la matriz (`minFrequency`, `maxFrequency`). Recortar antes 
 
 De mandos a parámetros de audio hay un solo camino, `core/oscillatorState.js` (`estadoDesdeMandos`): arranque, patch, sala, OSC y ratón pasan por él.
 
-### 3.8.6 Soft Clipping (Saturación)
-
-Cuando el voltaje de entrada supera el límite de un módulo, se aplica saturación suave con `tanh()`:
-
-```javascript
-import { applySoftClip } from './utils/voltageConstants.js';
-
-applySoftClip(10.0, 8.0);  // → ~7.6V (saturado suavemente)
-applySoftClip(4.0, 8.0);   // → ~4.0V (sin cambio notable)
-```
-
-#### Curva para WaveShaperNode
-
-Para aplicar soft clipping en tiempo real a señales de audio o CV, se usa `createSoftClipCurve()` con un `WaveShaperNode`:
-
-```javascript
-import { createSoftClipCurve, VOLTAGE_DEFAULTS } from './utils/voltageConstants.js';
-
-// Crear curva de saturación para límite de ±2 unidades digitales (8V)
-const curve = createSoftClipCurve(256, 2.0, 1.0);
-
-// Aplicar a un WaveShaperNode
-const waveshaper = audioCtx.createWaveShaper();
-waveshaper.curve = curve;
-waveshaper.oversample = 'none';  // CV no necesita oversampling
-```
-
-#### La tensión de control de los osciladores
+### 3.8.6 La tensión de control de los osciladores
 
 ```
 [pines] → [freqCVInput, GainNode ×4800] → [detune del worklet]
@@ -1566,19 +1539,6 @@ audio: {
 
 > **Nota**: Para worklets custom con AudioParam que el usuario pueda mover, el suavizado one-pole IIR per-sample dentro del worklet es imprescindible en Firefox. Aplicar solo `setTargetAtTime()` desde el engine no es suficiente porque Firefox entrega el valor resultante como un único escalar por bloque.
 
-### 3.8.8 Clase Module (core/engine.js)
-
-La clase base `Module` incluye métodos para aplicar soft clipping a las entradas. Todos los módulos heredan estos métodos:
-
-| Propiedad/Método | Descripción |
-|------------------|-------------|
-| `_inputVoltageLimit` | Límite de entrada en voltios (8V por defecto) |
-| `_softClipEnabled` | Activa/desactiva saturación (true por defecto) |
-| `setInputVoltageLimit(v)` | Configura límite de voltaje personalizado |
-| `setSoftClipEnabled(bool)` | Activa/desactiva soft clipping |
-| `applyInputClipping(digital)` | Aplica clip a valor digital (convierte ↔ voltaje) |
-| `applyVoltageClipping(volts)` | Aplica clip a valor en voltios directamente |
-
 ### 3.8.9 Ganancia de Pines de Matriz
 
 La función `calculateMatrixPinGain()` combina tipo de pin, resistencia de realimentación y tolerancia para calcular la ganancia de cada conexión:
@@ -1620,29 +1580,15 @@ Con los pines grises, un teclado llevado a doce osciladores abre entre 3 y 7 cen
 
 La casilla de Ajustes actúa sobre los pines ya puestos (`refrescarGananciaDePines()`).
 
-### 3.8.10 Configuración en Settings
+### 3.8.10 bis Configuración en Settings
 
 Los parámetros de emulación de voltajes se pueden ajustar en **Ajustes → Avanzado → Emulación de Voltajes**:
 
 | Opción | Clave localStorage | Por defecto | Descripción |
 |--------|-------------------|-------------|-------------|
-| **Saturación suave** | `sgme-voltage-soft-clip-enabled` | ✓ | Aplica `tanh()` cuando las señales superan los límites de entrada |
 | **Tolerancia de pines** | `sgme-voltage-pin-tolerance-enabled` | ✓ | Variación realista según tipo de pin (gris ±0.5%, blanco ±10%) |
 
-Los valores se leen dinámicamente desde `localStorage` a través de `VOLTAGE_DEFAULTS`:
-
-```javascript
-import { VOLTAGE_DEFAULTS } from './utils/voltageConstants.js';
-
-// Lee el valor actual desde localStorage (o default si no existe)
-if (VOLTAGE_DEFAULTS.softClipEnabled) {
-  // Aplicar saturación...
-}
-```
-
-Los eventos de cambio se emiten cuando el usuario modifica las opciones:
-- `synth:voltageSoftClipChange`
-- `synth:voltagePinToleranceChange`
+Se lee de `localStorage` a través de `VOLTAGE_DEFAULTS.applyPinTolerance`, y al cambiarla se emite `synth:voltagePinToleranceChange`. Un interruptor que no cambia nada no se queda: lo vigila `tests/ui/ajustesConEfecto.test.js`.
 
 ### 3.8.11 El pin es una resistencia, y nada más
 

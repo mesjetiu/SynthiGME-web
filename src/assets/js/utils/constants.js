@@ -164,9 +164,6 @@ export const STORAGE_KEYS = {
   // Emulación de voltajes (Synthi 100 Cuenca/Datanomics 1982)
   // ─────────────────────────────────────────────────────────────────────────
   
-  /** Soft clipping: saturación suave con tanh() cuando se exceden límites de entrada */
-  VOLTAGE_SOFT_CLIP_ENABLED: `${STORAGE_PREFIX}voltage-soft-clip-enabled`,
-  
   /** Pin tolerance: aplicar variación de ±0.5%/±10% según tipo de pin */
   VOLTAGE_PIN_TOLERANCE_ENABLED: `${STORAGE_PREFIX}voltage-pin-tolerance-enabled`,
   

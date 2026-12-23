@@ -30,7 +30,6 @@ import {
   STANDARD_FEEDBACK_RESISTANCE,
   
   // Límites
-  DEFAULT_INPUT_VOLTAGE_LIMIT,
   DEFAULT_OUTPUT_LEVEL,
   
   // Funciones
@@ -40,9 +39,6 @@ import {
   calculateMatrixPinGain,
   applyResistanceTolerance,
   semillaDePin,
-  applySoftClip,
-  calculateVirtualEarthSum,
-  createSoftClipCurve,
   createHybridClipCurve,
   
   // Funciones VCA
@@ -336,97 +332,6 @@ describe('voltageConstants - applyResistanceTolerance()', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Soft Clipping
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('voltageConstants - applySoftClip()', () => {
-  
-  it('no afecta significativamente voltajes dentro del límite', () => {
-    const result = applySoftClip(2.0, 8.0);
-    assert.ok(Math.abs(result - 2.0) < 0.5);
-  });
-  
-  it('satura suavemente voltajes que superan el límite', () => {
-    const result = applySoftClip(10.0, 8.0);
-    assert.ok(result < 10.0, 'Debe reducir voltaje de entrada');
-    assert.ok(result > 0, 'Debe ser positivo');
-  });
-  
-  it('converge hacia el límite con voltajes muy altos', () => {
-    const result = applySoftClip(100.0, 8.0);
-    assert.ok(result < 5.0); // tanh → ~1.0, escalado a halfMax
-  });
-  
-  it('funciona simétricamente con voltajes negativos', () => {
-    const positive = applySoftClip(10.0, 8.0);
-    const negative = applySoftClip(-10.0, 8.0);
-    assert.ok(Math.abs(Math.abs(positive) - Math.abs(negative)) < 0.0001);
-  });
-  
-  it('respeta parámetro de suavidad', () => {
-    const soft = applySoftClip(6.0, 8.0, 0.5);
-    const hard = applySoftClip(6.0, 8.0, 2.0);
-    // Ambos deben ser valores válidos saturados
-    assert.ok(soft > 0 && soft < 10);
-    assert.ok(hard > 0 && hard < 10);
-    // Diferentes valores de softness producen resultados diferentes
-    assert.notEqual(soft, hard);
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Suma de Tierra Virtual
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('voltageConstants - calculateVirtualEarthSum()', () => {
-  
-  it('suma dos fuentes iguales correctamente', () => {
-    const sources = [
-      { voltage: 4, resistance: 100000 },
-      { voltage: 4, resistance: 100000 }
-    ];
-    const result = calculateVirtualEarthSum(sources, 100000);
-    assert.equal(result, 8.0);
-  });
-  
-  it('aplica ganancia según resistencia de pin', () => {
-    const sources = [{ voltage: 1, resistance: 2700 }];
-    const result = calculateVirtualEarthSum(sources, 100000);
-    assert.ok(Math.abs(result - 37.037) < 0.01);
-  });
-  
-  it('suma múltiples fuentes con diferentes resistencias', () => {
-    const sources = [
-      { voltage: 4, resistance: 100000 },
-      { voltage: 2, resistance: 100000 }
-    ];
-    const result = calculateVirtualEarthSum(sources, 100000);
-    assert.ok(Math.abs(result - 6.0) < 0.0001, `Esperado ~6.0, obtenido ${result}`);
-  });
-  
-  it('aplica soft clipping si se especifica límite', () => {
-    const sources = [
-      { voltage: 4, resistance: 100000 },
-      { voltage: 4, resistance: 100000 },
-      { voltage: 4, resistance: 100000 }
-    ];
-    const result = calculateVirtualEarthSum(sources, 100000, 8.0);
-    // Sin clipping sería 12V, con clipping debe ser menor
-    assert.ok(result < 12.0, 'Debe aplicar saturación');
-    assert.ok(result > 0, 'Debe ser positivo');
-  });
-  
-  it('ignora fuentes con resistencia 0', () => {
-    const sources = [
-      { voltage: 4, resistance: 100000 },
-      { voltage: 100, resistance: 0 }
-    ];
-    const result = calculateVirtualEarthSum(sources, 100000);
-    assert.equal(result, 4.0);
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
 // oscillator.config.js - Configuración de Voltaje de Osciladores
 // ─────────────────────────────────────────────────────────────────────────────
 //
@@ -445,77 +350,6 @@ describe('VOLTAGE_DEFAULTS - Configuración por defecto', () => {
   
   it('tiene tolerancia de pin activada por defecto', () => {
     assert.equal(VOLTAGE_DEFAULTS.applyPinTolerance, true);
-  });
-  
-  it('tiene soft clipping activado por defecto', () => {
-    assert.equal(VOLTAGE_DEFAULTS.softClipEnabled, true);
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// createSoftClipCurve - Curva para WaveShaperNode
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('voltageConstants - createSoftClipCurve()', () => {
-  
-  it('devuelve Float32Array con el número de muestras especificado', () => {
-    const curve = createSoftClipCurve(256);
-    assert.ok(curve instanceof Float32Array);
-    assert.equal(curve.length, 256);
-  });
-  
-  it('genera curva simétrica (punto medio = 0)', () => {
-    const curve = createSoftClipCurve(256);
-    // El punto medio (índice 128) debe ser ~0
-    assert.ok(Math.abs(curve[128]) < 0.01);
-  });
-  
-  it('genera curva antisimétrica (f(-x) = -f(x))', () => {
-    const curve = createSoftClipCurve(256);
-    // Comparar puntos simétricos alrededor del centro
-    for (let i = 1; i < 128; i++) {
-      const left = curve[128 - i];
-      const right = curve[128 + i];
-      assert.ok(Math.abs(left + right) < 0.01, `Índices ${128-i} y ${128+i} no son antisimétricos`);
-    }
-  });
-  
-  it('satura hacia inputLimit con valores extremos', () => {
-    const inputLimit = 2.0;
-    const curve = createSoftClipCurve(256, inputLimit);
-    
-    // El valor máximo debe estar cerca pero por debajo del inputLimit
-    const maxValue = curve[255];
-    const minValue = curve[0];
-    
-    assert.ok(maxValue > 0 && maxValue <= inputLimit);
-    assert.ok(minValue < 0 && minValue >= -inputLimit);
-  });
-  
-  it('con inputLimit=1, los extremos se acercan a ±1', () => {
-    const curve = createSoftClipCurve(256, 1.0);
-    
-    // tanh(1) ≈ 0.76, así que con inputLimit=1 el máximo será ~0.76
-    assert.ok(Math.abs(curve[255]) > 0.5);
-    assert.ok(Math.abs(curve[255]) < 1.0);
-  });
-  
-  it('softness afecta la pendiente de saturación', () => {
-    const curveSoft = createSoftClipCurve(256, 1.0, 0.5);  // Más agresivo
-    const curveNormal = createSoftClipCurve(256, 1.0, 1.0);
-    
-    // Con menor softness, el valor en un punto intermedio será mayor
-    // (satura más rápido hacia el límite)
-    const midPoint = 192; // ~0.5 en el rango de entrada
-    assert.ok(Math.abs(curveSoft[midPoint]) >= Math.abs(curveNormal[midPoint]) * 0.9);
-  });
-  
-  it('es válida para uso en WaveShaperNode (sin NaN ni Infinity)', () => {
-    const curve = createSoftClipCurve(512, 2.0, 0.5);
-    
-    for (let i = 0; i < curve.length; i++) {
-      assert.ok(Number.isFinite(curve[i]), `Índice ${i} tiene valor no finito: ${curve[i]}`);
-    }
   });
 });
 

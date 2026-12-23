@@ -291,29 +291,6 @@ export const PIN_RESISTANCES = {
 export const STANDARD_FEEDBACK_RESISTANCE = 100000;  // 100k Ω
 
 // =============================================================================
-// LÍMITES DE VOLTAJE DE ENTRADA (Soft Clipping)
-// =============================================================================
-
-/**
- * Límite de voltaje de entrada por defecto.
- * Superar este límite causa saturación (soft clipping).
- *
- * Límites específicos por módulo se definen en sus respectivos configs:
- * - Osciladores: panel3.config.js
- * - Filtros, Ring Mod, Reverb: cuando se implementen
- *
- * Referencia de límites del hardware (para futura implementación):
- * - Input Amplifier: 20V (±10V DC)
- * - Ring Modulator: 8V p-p
- * - VCF / Octave Filter: 8V p-p
- * - Reverb: 2V p-p
- * - Envelope VCA: 3V p-p
- *
- * @constant {number}
- */
-export const DEFAULT_INPUT_VOLTAGE_LIMIT = 8.0;  // 8V p-p
-
-// =============================================================================
 // NIVELES DE SALIDA POR DEFECTO
 // =============================================================================
 
@@ -428,68 +405,6 @@ export function semillaDePin(matriz, rowSynth, colSynth, pinType) {
   return (((matriz === 'control' ? 1 : 0) * 16 + color) * 256 + rowSynth) * 256 + colSynth;
 }
 
-/**
- * Aplica soft clipping (saturación suave) usando función tanh.
- * Emula el comportamiento de saturación de los amplificadores operacionales.
- *
- * @param {number} voltage - Voltaje de entrada
- * @param {number} maxVoltage - Límite de voltaje donde comienza la saturación
- * @param {number} [softness=1.0] - Suavidad de la curva (1.0 = estándar)
- * @returns {number} Voltaje saturado
- *
- * @example
- * applySoftClip(4.0, 8.0)   // → ~4.0 (dentro del límite, sin cambio notable)
- * applySoftClip(10.0, 8.0)  // → ~7.6 (saturado suavemente)
- * applySoftClip(20.0, 8.0)  // → ~8.0 (casi límite)
- */
-export function applySoftClip(voltage, maxVoltage, softness = 1.0) {
-  // Normalizar al rango del límite
-  const halfMax = maxVoltage / 2;
-  const normalized = voltage / halfMax;
-
-  // Aplicar tanh para saturación suave
-  const clipped = Math.tanh(normalized * softness);
-
-  // Escalar de vuelta al rango de voltaje
-  return clipped * halfMax;
-}
-
-/**
- * Calcula el voltaje resultante en un nodo de suma de tierra virtual.
- * Implementa la fórmula: V_dest = Σ(V_fuente / R_pin) × Rf
- *
- * @param {Array<{voltage: number, resistance: number}>} sources - Fuentes conectadas
- * @param {number} rf - Resistencia de realimentación del módulo destino
- * @param {number} [inputLimit] - Límite de voltaje de entrada (aplica soft clip)
- * @returns {number} Voltaje resultante en el nodo
- *
- * @example
- * // Dos osciladores (4V cada uno) con pines blancos (100k) a módulo con Rf=100k
- * calculateVirtualEarthSum(
- *   [{voltage: 4, resistance: 100000}, {voltage: 4, resistance: 100000}],
- *   100000
- * )  // → 8V (suma lineal)
- */
-export function calculateVirtualEarthSum(sources, rf, inputLimit = null) {
-  // Sumar corrientes: I = V/R para cada fuente
-  let totalCurrent = 0;
-  for (const source of sources) {
-    if (source.resistance > 0) {
-      totalCurrent += source.voltage / source.resistance;
-    }
-  }
-
-  // Convertir corriente a voltaje: V = I × Rf
-  let resultVoltage = totalCurrent * rf;
-
-  // Aplicar soft clipping si hay límite definido
-  if (inputLimit !== null && Math.abs(resultVoltage) > inputLimit / 2) {
-    resultVoltage = applySoftClip(resultVoltage, inputLimit);
-  }
-
-  return resultVoltage;
-}
-
 // =============================================================================
 // EXPORTACIÓN DE CONFIGURACIÓN POR DEFECTO
 // =============================================================================
@@ -519,11 +434,6 @@ export const VOLTAGE_DEFAULTS = {
   /** Aplicar error de tolerancia en pines (lee de Settings) */
   get applyPinTolerance() {
     return _readVoltageSetting('voltage-pin-tolerance-enabled', true);
-  },
-
-  /** Soft clipping habilitado (lee de Settings) */
-  get softClipEnabled() {
-    return _readVoltageSetting('voltage-soft-clip-enabled', true);
   }
 };
 
@@ -574,42 +484,6 @@ export function calculateMatrixPinGain(pinType, rf = STANDARD_FEEDBACK_RESISTANC
   }
   
   return calculatePinGain(rf, resistance);
-}
-
-/**
- * Crea una curva de saturación tanh para WaveShaperNode.
- * 
- * Emula el comportamiento de soft clipping de los amplificadores operacionales
- * del Synthi 100 cuando la señal supera los límites de entrada.
- * 
- * La curva mapea entrada [-1, +1] a salida saturada, donde valores cercanos
- * a ±inputLimit se comprimen suavemente hacia el límite.
- * 
- * @param {number} [samples=256] - Número de muestras de la curva (potencia de 2 recomendado)
- * @param {number} [inputLimit=1.0] - Límite de entrada normalizado
- *        (1.0 = señal ±1 se satura a ±1, 2.0 = señal ±2 se satura a ±2)
- * @param {number} [softness=1.0] - Factor de suavidad (menor = más agresivo)
- * @returns {Float32Array} Curva de saturación para WaveShaperNode.curve
- * 
- * @example
- * // Crear curva para limitar CV a ±2 unidades digitales (8V)
- * const curve = createSoftClipCurve(256, 2.0, 1.0);
- * waveShaperNode.curve = curve;
- */
-export function createSoftClipCurve(samples = 256, inputLimit = 1.0, softness = 1.0) {
-  const curve = new Float32Array(samples);
-  const halfSamples = samples / 2;
-  
-  for (let i = 0; i < samples; i++) {
-    // Mapear índice a rango -1 a +1
-    const x = (i - halfSamples) / halfSamples;
-    
-    // Normalizar por límite de entrada y aplicar tanh
-    const normalized = x / (inputLimit * softness);
-    curve[i] = Math.tanh(normalized) * inputLimit;
-  }
-  
-  return curve;
 }
 
 /**

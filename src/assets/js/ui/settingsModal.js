@@ -123,10 +123,6 @@ export class SettingsModal {
     // Emulación de voltajes (Synthi 100 Cuenca/Datanomics 1982)
     // ─────────────────────────────────────────────────────────────────────
     
-    // Soft clipping: activado por defecto
-    const savedSoftClip = localStorage.getItem(STORAGE_KEYS.VOLTAGE_SOFT_CLIP_ENABLED);
-    this.voltageSoftClipEnabled = savedSoftClip === null ? true : savedSoftClip === 'true';
-    
     // Pin tolerance: activado por defecto
     const savedPinTolerance = localStorage.getItem(STORAGE_KEYS.VOLTAGE_PIN_TOLERANCE_ENABLED);
     this.voltagePinToleranceEnabled = savedPinTolerance === null ? true : savedPinTolerance === 'true';
@@ -288,10 +284,6 @@ export class SettingsModal {
     }
     
     // Avanzado - Emulación de voltaje
-    if (this.voltageSoftClipCheckbox) {
-      this.voltageSoftClipEnabled = readBool(STORAGE_KEYS.VOLTAGE_SOFT_CLIP_ENABLED, true);
-      this.voltageSoftClipCheckbox.checked = this.voltageSoftClipEnabled;
-    }
     if (this.voltagePinToleranceCheckbox) {
       this.voltagePinToleranceEnabled = readBool(STORAGE_KEYS.VOLTAGE_PIN_TOLERANCE_ENABLED, true);
       this.voltagePinToleranceCheckbox.checked = this.voltagePinToleranceEnabled;
@@ -3470,7 +3462,7 @@ export class SettingsModal {
   
   /**
    * Crea la sección de emulación de voltajes.
-   * Permite configurar soft clipping, tolerancia de pines y deriva térmica.
+   * Permite configurar la tolerancia de los pines.
    * @returns {HTMLElement}
    */
   _createVoltageEmulationSection() {
@@ -3488,38 +3480,6 @@ export class SettingsModal {
     this.voltageEmulationDescElement.className = 'settings-section__description';
     rotular(this.voltageEmulationDescElement, 'settings.voltageEmulation.description');
     section.appendChild(this.voltageEmulationDescElement);
-    
-    // ─────────────────────────────────────────────────────────────────────
-    // Checkbox: Soft Clipping
-    // ─────────────────────────────────────────────────────────────────────
-    const softClipRow = document.createElement('div');
-    softClipRow.className = 'settings-row settings-row--checkbox';
-    
-    this.voltageSoftClipCheckbox = document.createElement('input');
-    this.voltageSoftClipCheckbox.type = 'checkbox';
-    this.voltageSoftClipCheckbox.id = 'voltageSoftClipCheckbox';
-    this.voltageSoftClipCheckbox.className = 'settings-checkbox';
-    this.voltageSoftClipCheckbox.checked = this.voltageSoftClipEnabled;
-    
-    this.voltageSoftClipLabelElement = document.createElement('label');
-    this.voltageSoftClipLabelElement.className = 'settings-checkbox-label';
-    this.voltageSoftClipLabelElement.htmlFor = 'voltageSoftClipCheckbox';
-    rotular(this.voltageSoftClipLabelElement, 'settings.voltageEmulation.softClip');
-    
-    this.voltageSoftClipCheckbox.addEventListener('change', () => {
-      this._setVoltageSoftClipEnabled(this.voltageSoftClipCheckbox.checked);
-    });
-    
-    softClipRow.appendChild(this.voltageSoftClipCheckbox);
-    softClipRow.appendChild(this.voltageSoftClipLabelElement);
-    section.appendChild(softClipRow);
-    
-    // Descripción de soft clip (indentada)
-    const softClipDesc = document.createElement('p');
-    softClipDesc.className = 'settings-row--indent settings-checkbox-description';
-    rotular(softClipDesc, 'settings.voltageEmulation.softClip.description');
-    this.voltageSoftClipDescElement = softClipDesc;
-    section.appendChild(softClipDesc);
     
     // ─────────────────────────────────────────────────────────────────────
     // Checkbox: Pin Tolerance
@@ -3554,20 +3514,6 @@ export class SettingsModal {
     section.appendChild(pinToleranceDesc);
     
     return section;
-  }
-  
-  /**
-   * Establece si el soft clipping de voltajes está habilitado
-   * @param {boolean} enabled
-   */
-  _setVoltageSoftClipEnabled(enabled) {
-    this.voltageSoftClipEnabled = enabled;
-    localStorage.setItem(STORAGE_KEYS.VOLTAGE_SOFT_CLIP_ENABLED, String(enabled));
-    
-    // Notificar mediante evento
-    document.dispatchEvent(new CustomEvent('synth:voltageSoftClipChange', { 
-      detail: { enabled } 
-    }));
   }
   
   /**

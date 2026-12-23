@@ -3328,31 +3328,13 @@ settings.voltageEmulation:
   cs: Emulace napětí
 
 settings.voltageEmulation.description:
-  en: Emulates the electrical behavior of the Synthi 100 Cuenca/Datanomics (1982) version. These options affect the analog accuracy of signals.
-  es: Emula el comportamiento eléctrico del Synthi 100 versión Cuenca/Datanomics (1982). Estas opciones afectan la precisión analógica de las señales.
-  fr: Émule le comportement électrique de la version Synthi 100 Cuenca/Datanomics (1982). Ces options affectent la précision analogique des signaux.
-  de: Emuliert das elektrische Verhalten der Synthi 100 Cuenca/Datanomics (1982)-Version. Diese Optionen beeinflussen die analoge Genauigkeit von Signalen.
-  it: Emula il comportamento elettrico della versione Synthi 100 Cuenca/Datanomics (1982). Queste opzioni influenzano l'accuratezza analogica dei segnali.
-  pt: Emula o comportamento elétrico da versão Synthi 100 Cuenca/Datanomics (1982). Essas opções afetam a precisão analógica dos sinais.
-  cs: Emuluje elektrické chování verze Synthi 100 Cuenca/Datanomics (1982). Tyto možnosti ovlivňují přesnost analogových signálů.
-
-settings.voltageEmulation.softClip:
-  en: Soft Clipping
-  es: Saturación suave (soft clip)
-  fr: Écrêtage doux
-  de: Sanftes Clipping
-  it: Soft Clipping
-  pt: Clipping suave
-  cs: Měkké oříznutí
-
-settings.voltageEmulation.softClip.description:
-  en: Softly saturates with tanh() signals that exceed input limits of each module (typically 8V p-p).
-  es: Satura suavemente con tanh() las señales que superan los límites de entrada de cada módulo (8V p-p típico).
-  fr: Sature doucement avec tanh() les signaux qui dépassent les limites d'entrée de chaque module (8V p-p typique).
-  de: Sättigt sanft mit tanh() Signale, die die Eingangsgrenzen jedes Moduls überschreiten (typischerweise 8V p-p).
-  it: Satura dolcemente con tanh() i segnali che superano i limiti di ingresso di ogni modulo (tipicamente 8V p-p).
-  pt: Satura suavemente com tanh() sinais que excedem os limites de entrada de cada módulo (tipicamente 8V p-p).
-  cs: Měkce nasycuje signály tanh(), které překročují vstupní limity každého modulu (typicky 8V p-p).
+  en: Emulates the electrical behavior of the Synthi 100 Cuenca/Datanomics (1982) version.
+  es: Emula el comportamiento eléctrico del Synthi 100 versión Cuenca/Datanomics (1982).
+  fr: Émule le comportement électrique de la version Synthi 100 Cuenca/Datanomics (1982).
+  de: Emuliert das elektrische Verhalten der Synthi 100 Cuenca/Datanomics (1982)-Version.
+  it: Emula il comportamento elettrico della versione Synthi 100 Cuenca/Datanomics (1982).
+  pt: Emula o comportamento elétrico da versão Synthi 100 Cuenca/Datanomics (1982).
+  cs: Emuluje elektrické chování verze Synthi 100 Cuenca/Datanomics (1982).
 
 settings.voltageEmulation.pinTolerance:
   en: Pin Tolerance
@@ -3887,15 +3869,6 @@ menu.advanced.filterBypassDebug:
   it: Debug bypass filtro
   pt: Depurar bypass de filtro
   cs: Ladění obejití filtru
-
-menu.advanced.softClip:
-  en: Soft Clipping
-  es: Saturación suave
-  fr: Écrêtage doux
-  de: Sanftes Clipping
-  it: Soft Clipping
-  pt: Clipping suave
-  cs: Měkké oříznutí
 
 menu.advanced.pinTolerance:
   en: Pin Tolerance

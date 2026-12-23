@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (23-dic-2026): la tanda 1, hecha y sin publicar; falta que Carlos la pruebe.** Hay seis tutoriales: el primero,
+**Estado (23-dic-2026): la tanda 1, hecha y publicada, solo para quien abre la web con `?tutorial`; falta que Carlos la pruebe.** Hay seis tutoriales: el primero,
 «Haz sonar un oscilador», ya aprobado, y cinco nuevos (1.1, 2.1, 3.4, 4.1 y 6.2 del «Catálogo»), con su menú. Están en
 `src/assets/js/tutoriales/`, solo en español y solo para quien lo pide en la dirección (abajo, «Lo que hay hecho»). La
 tanda 2 («Por dónde empezar») no se empieza hasta que Carlos dé por buena esta.

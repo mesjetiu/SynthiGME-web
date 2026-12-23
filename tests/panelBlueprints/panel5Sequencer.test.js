@@ -2,7 +2,7 @@
  * Tests para Panel 5 (Audio) Blueprint — Entradas del Secuenciador
  *
  * Verifica las adiciones del secuenciador a la matriz de audio:
- * - Sources: Sequencer DAC 1 (fila 87) y DAC 2 (fila 88)
+ * - Sources: Key 4 (fila 87) y Clock (fila 88)
  * - Destinations: Control inputs (cols 51-55: clock, reset, fwd, rev, stop)
  * - Coherencia con la estructura existente del blueprint
  *
@@ -20,17 +20,18 @@ import blueprint from '../../src/assets/js/panelBlueprints/panel5.audio.blueprin
 
 describe('Panel 5 Blueprint — Sequencer sources', () => {
 
-  it('tiene 2 fuentes sequencer (DAC 1, Clock)', () => {
+  it('tiene 2 fuentes sequencer (Key 4, Clock)', () => {
     const seqSources = blueprint.sources.filter(s => s.source.kind === 'sequencer');
     assert.strictEqual(seqSources.length, 2);
   });
 
-  it('DAC 1 está en fila 87', () => {
-    const dac1 = blueprint.sources.find(
-      s => s.source.kind === 'sequencer' && s.source.output === 'dac1'
+  // Lo que pone la serigrafía. Es la que cierra el bucle: Key 4 → Reset Sequence
+  it('Key 4 está en fila 87', () => {
+    const key4 = blueprint.sources.find(
+      s => s.source.kind === 'sequencer' && s.source.output === 'key4'
     );
-    assert.ok(dac1, 'DAC 1 (output dac1) debe existir');
-    assert.strictEqual(dac1.rowSynth, 87);
+    assert.ok(key4, 'Key 4 debe existir');
+    assert.strictEqual(key4.rowSynth, 87);
   });
 
   it('Clock está en fila 88', () => {

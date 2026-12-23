@@ -169,3 +169,22 @@ describe('las salidas cambian en su muestra', () => {
     for (let p = 0; p <= max; p++) assert.ok(seen.has(p), `falta el paso ${p}`);
   });
 });
+
+describe('la fila 110 del panel 6: la tensión del mando Clock Rate', () => {
+  const FILA_110 = 0;
+
+  it('va de 0 V a −12 V al girar a la derecha, como en el plano D100-23 C1', () => {
+    for (const [dial, volts] of [[0, 0], [5, -6], [10, -12]]) {
+      send({ type: 'setClockRate', value: dial });
+      near(block()[FILA_110][0], volts, 1e-5, `mando a ${dial}`);
+    }
+  });
+
+  it('no depende del reloj ni del Master Reset ni de Test O/P', () => {
+    send({ type: 'setClockRate', value: 3 });
+    press('testOP');
+    near(block()[FILA_110][0], -3.6, 1e-5);
+    press('masterReset');
+    near(block()[FILA_110][0], -3.6, 1e-5);
+  });
+});

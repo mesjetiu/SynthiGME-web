@@ -5,7 +5,7 @@
  *   Lo que sale (filas)
  *     las dos      entrada/<1-8>   salida/<1-8>   osc/<n>/<sineSaw|triPulse>   env/<1-3>
  *     audio (5)    retorno/<1-4>   ruido/<1-2>   octava   lp|hp/<1-4>   anillo/<1-3>   reverb   eco
- *                  secuenciador/<dac1|clock>
+ *                  secuenciador/<key4|clock>
  *     control (6)  azar/<key|voltage1|voltage2>   seguidor/<1-2>   slew/<1-3>   pvc
  *                  teclado/<upper|lower>/<pitch|velocity|gate>   joystick/<left|right>/<x|y>
  *                  secuenciador/<voltageA-F|key1-4|clockRate>

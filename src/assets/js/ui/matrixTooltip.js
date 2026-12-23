@@ -130,13 +130,8 @@ export function getLabelForSource(source) {
     case 'envelopeShaper':
       return t('matrix.source.envelopeShaper', { index: (source.index ?? 0) + 1 });
 
-    case 'sequencer': {
-      // Panel 5: channel 0/1 (DAC), Panel 6: output name (voltageA, key1, etc.)
-      if (source.channel !== undefined) {
-        return t('matrix.source.sequencerDAC', { channel: source.channel + 1 });
-      }
-      return t(`matrix.source.sequencer.${source.output || 'voltageA'}`);
-    }
+    case 'sequencer':
+      return t(`matrix.source.sequencer.${source.output}`);
 
     case 'pitchToVoltageConverter':
       return t('matrix.source.pitchToVoltageConverter');

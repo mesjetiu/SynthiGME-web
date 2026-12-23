@@ -5529,14 +5529,14 @@ matrix.dest.envelopeShaperReleaseCV:
 
 # ─── Digital Sequencer 1000 ───────────────────────────────────────────────────
 
-matrix.source.sequencerDAC:
-  en: "Seq DAC {channel}"
-  es: "Seq DAC {channel}"
-  fr: "Seq DAC {channel}"
-  de: "Seq DAC {channel}"
-  it: "Seq DAC {channel}"
-  pt: "Seq DAC {channel}"
-  cs: "Seq DAC {channel}"
+matrix.source.sequencer.clock:
+  en: "Seq Clock"
+  es: "Seq Clock"
+  fr: "Seq Clock"
+  de: "Seq Clock"
+  it: "Seq Clock"
+  pt: "Seq Clock"
+  cs: "Seq Clock"
 
 matrix.source.sequencer.voltageA:
   en: "Seq Voltage A"
@@ -5629,13 +5629,13 @@ matrix.source.sequencer.key4:
   cs: "Seq Key 4"
 
 matrix.source.sequencer.clockRate:
-  en: "Seq Clock"
-  es: "Seq Clock"
-  fr: "Seq Clock"
-  de: "Seq Clock"
-  it: "Seq Clock"
-  pt: "Seq Clock"
-  cs: "Seq Clock"
+  en: "Seq Clock Rate"
+  es: "Seq Clock Rate"
+  fr: "Seq Clock Rate"
+  de: "Seq Clock Rate"
+  it: "Seq Clock Rate"
+  pt: "Seq Clock Rate"
+  cs: "Seq Clock Rate"
 
 matrix.dest.sequencerControl.clock:
   en: "Seq Clock In"

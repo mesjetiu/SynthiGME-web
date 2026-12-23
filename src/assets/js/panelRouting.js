@@ -994,8 +994,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       if (seqModule && !seqModule.isStarted) {
         seqModule.start();
       }
-      const outputId = source.output || (source.channel === 0 ? 'dac1' : 'dac2');
-      outNode = seqModule?.getOutputNode?.(outputId) ?? null;
+      outNode = seqModule?.getOutputNode?.(source.output) ?? null;
     } else if (source.kind === 'octaveFilterBank') {
       const ofbModule = app.octaveFilterBank;
       if (ofbModule && !ofbModule.isStarted) {

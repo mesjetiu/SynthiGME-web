@@ -24,8 +24,7 @@ const CLOCK_PULSE_WIDTH = 0.005;   // 5 ms
 const SAMPLE_RATE = 48000;
 
 // Canales de salida del worklet
-const CH_DAC1 = 0;
-const CH_DAC2 = 1;
+const CH_LIBRE = 1;
 const CH_VOLTAGE_A = 2;
 const CH_CLOCK = 12;              // Último canal: clock pulse
 const KEY_ON_VOLTAGE = 5;         // Amplitud TTL del pulso clock (5V)
@@ -809,7 +808,7 @@ describe('Sequencer Worklet — Import real (clock)', () => {
 
   describe('Canales no-clock en silencio (stub Fase 2)', () => {
 
-    test('canales DAC (0-1) en silencio', () => {
+    test('el canal 1, libre, en silencio', () => {
       const proc = new SequencerProcessor();
       proc.port.onmessage({ data: { type: 'setClockRate', value: 10 } });
       proc.port.onmessage({ data: { type: 'setRunClock', value: true } });
@@ -819,11 +818,7 @@ describe('Sequencer Worklet — Import real (clock)', () => {
         const outputs = createOutputs(TOTAL_OUTPUT_CHANNELS, 128);
         proc.process(inputs, outputs, {});
 
-        for (let ch = CH_DAC1; ch <= CH_DAC2; ch++) {
-          for (const sample of outputs[0][ch]) {
-            assert.strictEqual(sample, 0.0, `DAC canal ${ch} debe estar en silencio`);
-          }
-        }
+        assert.ok(outputs[0][CH_LIBRE].every(s => s === 0));
       }
     });
 

@@ -13,8 +13,8 @@
  *
  *   8 inputs (GainNodes) ──→ (8 entradas) SequencerProcessor ──→ splitter(13)
  *                                            (13 canales out)        │
- *                                                                    ├── [0] dac1
- *                                                                    ├── [1] dac2
+ *                                                                    ├── [0] clockRate (la tensión del mando)
+ *                                                                    ├── [1] (libre)
  *                                                                    ├── [2] voltageA
  *                                                                    ├── [3] voltageB
  *                                                                    ├── [4] key1
@@ -55,7 +55,7 @@ const TOTAL_OUTPUT_CHANNELS = 13;
 const TOTAL_INPUT_CHANNELS  = 8;
 
 const OUTPUT_IDS = [
-  'dac1', 'dac2',
+  'clockRate', 'libre',
   'voltageA', 'voltageB', 'key1',
   'voltageC', 'voltageD', 'key2',
   'voltageE', 'voltageF', 'key3',
@@ -154,7 +154,8 @@ export class SequencerModule extends Module {
           extClockBlankingTime: sequencerConfig.audio?.extClockBlankingTime,
           analogVoltageRange:  sequencerConfig.audio?.analogVoltageRange,
           keyOnVoltage:        sequencerConfig.audio?.keyOnVoltage,
-          keyThreshold:        sequencerConfig.audio?.keyThreshold
+          keyThreshold:        sequencerConfig.audio?.keyThreshold,
+          clockRateKnobVoltage: sequencerConfig.audio?.clockRateKnobVoltage
         }
       });
       attachProcessorErrorHandler(this.workletNode, 'sequencer');

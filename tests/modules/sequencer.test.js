@@ -33,7 +33,7 @@ const { SequencerModule } = await import('../../src/assets/js/modules/sequencerM
 const { sequencerConfig } = await import('../../src/assets/js/configs/index.js');
 
 const OUTPUT_IDS = [
-  'dac1', 'dac2',
+  'clockRate', 'libre',
   'voltageA', 'voltageB', 'key1',
   'voltageC', 'voltageD', 'key2',
   'voltageE', 'voltageF', 'key3',
@@ -137,7 +137,7 @@ describe('SequencerModule', () => {
     });
 
     it('getOutputNode devuelve el nodo de cada ID y null si no existe', () => {
-      assert.strictEqual(mod.getOutputNode('dac1'), mod.outputs[0].node);
+      assert.strictEqual(mod.getOutputNode('clockRate'), mod.outputs[0].node);
       assert.strictEqual(mod.getOutputNode('clock'), mod.outputs[12].node);
       assert.equal(mod.getOutputNode('noExiste'), null);
     });

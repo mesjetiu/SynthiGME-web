@@ -39,8 +39,8 @@ export default {
 
   // Filas de salida en Panel 5 (audio)
   audioMatrixRow: {
-    dac1: 87,           // DAC 1 — audio output (shared, all channels)
-    clock: 88           // Clock pulse output (~5ms, 1V)
+    key4: 87,           // Key 4 — con un pin a la col 52 (Reset) la secuencia se repite
+    clock: 88           // Reloj interno — con un pin a la col 51 hace avanzar el contador
   },
 
   // Columnas de entrada de control en Panel 5 (audio)
@@ -84,6 +84,10 @@ export default {
     analogVoltageRange: 7,       // 0-7V DC por canal analógico
     keyOnVoltage: 5,             // +5V cuando key está activa
     keyThreshold: 0.6,           // Umbral Schmitt trigger para grabar key (V)
+    // Lo que da el mando Clock Rate a tope por la fila 110. En el plano D100-23 C1
+    // su cursor va de 0 a −12 V; el del panel (D100-23 W1) dibuja un extremo a
+    // +12 V. Manda el C1, que es el de la placa.
+    clockRateKnobVoltage: -12,
     clockMinFreq: 0.1,           // Frecuencia mínima del clock interno (Hz)
     clockMaxFreq: 500,           // Frecuencia máxima del clock interno (Hz) — compatible Z80
     clockPulseWidth: 0.005,      // 5ms de ancho de pulso del clock

@@ -140,9 +140,10 @@ export default {
     // ─────────────────────────────────────────────────────────────────────────
     // SEQUENCER OUTPUTS (filas 87-88)
     // ─────────────────────────────────────────────────────────────────────────
-    // Fila 87: DAC compartido del Digital Sequencer 1000.
-    // Fila 88: Clock pulse (~5ms, 1V) — parchear a col 51 para avanzar el counter.
-    { rowSynth: 87, source: { kind: 'sequencer', output: 'dac1' } },
+    // Fila 87: Key 4, la misma de la fila 109 del panel 6. Aquí está para el bucle:
+    //          con un pin a la col 52 (Reset), la secuencia vuelve al principio.
+    // Fila 88: reloj interno — con un pin a la col 51 hace avanzar el contador.
+    { rowSynth: 87, source: { kind: 'sequencer', output: 'key4' } },
     { rowSynth: 88, source: { kind: 'sequencer', output: 'clock' } },
 
     // ─────────────────────────────────────────────────────────────────────────

@@ -47,13 +47,13 @@ describe('Sequencer Config — Estructura', () => {
 
 describe('Sequencer Config — Audio matrix rows (Panel 5)', () => {
 
-  it('tiene audioMatrixRow con DAC1 y Clock', () => {
+  it('tiene audioMatrixRow con Key 4 y Clock', () => {
     assert.ok(sequencerConfig.audioMatrixRow);
     assert.strictEqual(Object.keys(sequencerConfig.audioMatrixRow).length, 2);
   });
 
-  it('DAC 1 en fila 87', () => {
-    assert.strictEqual(sequencerConfig.audioMatrixRow.dac1, 87);
+  it('Key 4 en fila 87', () => {
+    assert.strictEqual(sequencerConfig.audioMatrixRow.key4, 87);
   });
 
   it('Clock en fila 88', () => {

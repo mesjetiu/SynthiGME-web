@@ -10,6 +10,7 @@
  */
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 // ─── JSDOM setup ─────────────────────────────────────────────────────────────
@@ -36,6 +37,9 @@ global.localStorage = {
 // ─── Imports ─────────────────────────────────────────────────────────────────
 const { SignalFlowHighlighter } = await import('../../src/assets/js/ui/signalFlowHighlighter.js');
 const { getLabelForSource, getLabelForDest } = await import('../../src/assets/js/ui/matrixTooltip.js');
+
+const { default: panel5 } = await import('../../src/assets/js/panelBlueprints/panel5.audio.blueprint.js');
+const { default: panel6 } = await import('../../src/assets/js/panelBlueprints/panel6.control.blueprint.js');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function createModuleElement(id, className) {
@@ -151,17 +155,20 @@ describe('Matrix Tooltips — Sequencer labels', () => {
 
   // ─── Sources ─────────────────────────────────────────────────────────────
 
-  it('getLabelForSource: sequencer DAC (Panel 5, channel 0) genera label', () => {
-    const label = getLabelForSource({ kind: 'sequencer', channel: 0 });
-    assert.ok(label, 'Debería devolver un label');
-    assert.ok(typeof label === 'string');
-    assert.ok(label.length > 0);
+  const filas = [...panel5.sources, ...panel6.sources].filter(s => s.source.kind === 'sequencer');
+
+  it('cada fila del secuenciador tiene su texto en la traducción, y ninguno repetido', () => {
+    const textos = readFileSync(new URL('../../src/assets/js/i18n/translations.yaml', import.meta.url), 'utf8');
+    const salidas = [...new Set(filas.map(f => f.source.output))];
+    assert.equal(filas.length, 13);
+    const enEspanol = salidas.map(s => textos.match(new RegExp(`^matrix\\.source\\.sequencer\\.${s}:\\n(?:  .*\\n)*?  es: "(.*)"`, 'm'))?.[1]);
+    assert.ok(enEspanol.every(Boolean), salidas.filter((_, i) => !enEspanol[i]).join());
+    assert.equal(new Set(enEspanol).size, salidas.length, enEspanol.join());
   });
 
-  it('getLabelForSource: sequencer DAC (Panel 5, channel 1) genera label', () => {
-    const label = getLabelForSource({ kind: 'sequencer', channel: 1 });
-    assert.ok(label);
-    assert.ok(label.length > 0);
+  it('cada fila del secuenciador tiene su salida en el módulo', () => {
+    const ids = readFileSync(new URL('../../src/assets/js/modules/sequencerModule.js', import.meta.url), 'utf8').match(/const OUTPUT_IDS = \[([^\]]*)\]/)[1];
+    for (const { rowSynth, source } of filas) assert.ok(ids.includes(`'${source.output}'`), `fila ${rowSynth}: ${source.output}`);
   });
 
   it('getLabelForSource: sequencer CV output (Panel 6) genera label', () => {

@@ -6,15 +6,15 @@
  * Emulación del secuenciador digital del Synthi 100 (modelo Cuenca 1982).
  *
  * Genera 13 canales de salida simultáneos:
- *   Canal 0:    Audio DAC 1 (Panel 5, fila 87)
- *   Canal 1:    (reservado — DAC 2)
+ *   Canal 0:    Tensión del mando Clock Rate (Panel 6, fila 110)
+ *   Canal 1:    (libre)
  *   Canal 2-3:  Voltage A, Voltage B
  *   Canal 4:    Key 1
  *   Canal 5-6:  Voltage C, Voltage D
  *   Canal 7:    Key 2
  *   Canal 8-9:  Voltage E, Voltage F
  *   Canal 10:   Key 3
- *   Canal 11:   Key 4
+ *   Canal 11:   Key 4 (Panel 6, fila 109, y Panel 5, fila 87)
  *   Canal 12:   Clock pulse (Panel 5, fila 88)
  *
  * Acepta 8 entradas:
@@ -49,7 +49,8 @@ const DEFAULTS = {
   extClockBlankingTime: 0.0005,  // 0.5 ms — blanking anti-ringing
   analogVoltageRange:  7,        // 0-7V DC por canal analógico
   keyOnVoltage:        5,        // +5V cuando key activa
-  keyThreshold:        0.6       // V — umbral del Schmitt trigger para grabar key
+  keyThreshold:        0.6,      // V — umbral del Schmitt trigger para grabar key
+  clockRateKnobVoltage: -12      // V — lo que da el mando Clock Rate a tope (fila 110)
 };
 
 // Aquí dentro todo va en voltios. Al entrar y al salir se pasa a la escala del
@@ -63,8 +64,7 @@ const CH_CLOCK = 12;
 const TOTAL_CHANNELS = 13;
 
 // ─── Canales de salida individuales ───────────────────────────────────────
-const CH_DAC1 = 0;
-const CH_DAC2 = 1;
+const CH_CLOCK_RATE = 0;
 const CH_VOLTAGE_A = 2;
 const CH_VOLTAGE_B = 3;
 const CH_KEY1 = 4;
@@ -141,9 +141,11 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._analogVoltageRange = opts.analogVoltageRange   ?? DEFAULTS.analogVoltageRange;
     this._keyOnVoltage       = opts.keyOnVoltage         ?? DEFAULTS.keyOnVoltage;
     this._keyThreshold       = opts.keyThreshold         ?? DEFAULTS.keyThreshold;
+    this._clockRateKnobVoltage = opts.clockRateKnobVoltage ?? DEFAULTS.clockRateKnobVoltage;
 
     // ─── Estado del reloj interno ──────────────────────────────────────
-    this._clockFreq = this._clockRateDialToFreq(5); // dial inicial = 5
+    this._clockRate = 5;          // el mando, de 0 a 10
+    this._clockFreq = this._clockRateDialToFreq(this._clockRate);
     this._clockSamplesUntilNext = 0;
     this._clockIntervalLength = 0;
     this._clockPulseSamples = 0;  // calculado al primer process()
@@ -289,6 +291,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     // ─── Canales 0-11: playback DC (sample & hold) ───────────────────
     this._writeOutputs(output, this._currentOutputs, from, blockSize);
+    output[CH_CLOCK_RATE].fill(this._clockRateKnobVoltage * this._clockRate / 10 / DIGITAL_TO_VOLTAGE);
 
     return true;
   }
@@ -764,10 +767,6 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._currentOutputs[CH_KEY2] = (keys & 0x02) ? this._knobKey2 : 0;
     this._currentOutputs[CH_KEY3] = (keys & 0x04) ? this._knobKey3 : 0;
     this._currentOutputs[CH_KEY4] = (keys & 0x08) ? this._knobKey4 : 0;
-
-    // DAC channels (stub — sin audio recording por ahora)
-    this._currentOutputs[CH_DAC1] = 0;
-    this._currentOutputs[CH_DAC2] = 0;
   }
 
   /**
@@ -828,6 +827,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
     switch (data.type) {
       case 'setClockRate': {
         const oldFreq = this._clockFreq;
+        this._clockRate = data.value;
         this._clockFreq = this._clockRateDialToFreq(data.value);
 
         // Recálculo proporcional mid-cycle

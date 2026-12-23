@@ -16,7 +16,12 @@
  *
  * - Prioridad de nota más alta (High-note priority)
  * - Memoria (Sample & Hold): pitch y velocity se mantienen al soltar
- * - Nota pivote: F#3 (MIDI 66) = 0V. El spread se expande desde este centro
+ * - La nota más grave (do, MIDI 36) da 0 V y la más aguda (MIDI 96), 5 V, con
+ *   el Pitch a 9: manual técnico de 1982, secc. 23 («Press the lowest note on
+ *   each keyboard, and set […] exactly 0V») y secc. 8. El spread se abre desde
+ *   ahí. El Handbook habla de un fa sostenido central y de un voltaje bipolar:
+ *   no puede ser el de Cuenca, porque el secuenciador graba de 0 a 7 V y media
+ *   extensión del teclado se grabaría como cero.
  * - Retrigger (selector rotativo del Panel 4, ON / KBD):
  *     Mode 0 «Kbd» (Retrigger Key Release): la envolvente solo se
  *         redispara si TODAS las teclas se sueltan primero. Si tocas
@@ -31,9 +36,9 @@
  * CONVERSIONES
  * ─────────────────────────────────────────────────────────────────────────
  *
- * Pitch:    ((midiNote - 66) / 12 * pitchSpread/9 + offset) / DIGITAL_TO_VOLTAGE
- *           → a spread=9: 1V/Oct exacto (0.25 digital/Oct), centrado en F#3
- *           → a spread=0: todas las notas dan ~0V
+ * Pitch:    ((midiNote - 36) / 12 * pitchSpread/9 + offset) / DIGITAL_TO_VOLTAGE
+ *           → a spread=9: 1V/Oct exacto (0.25 digital/Oct), desde 0 V en la nota más grave
+ *           → a spread=0: todas las notas dan 0V
  *           → a spread=10: ~1.11V/Oct (intervalo expandido)
  *
  * Velocity: (midiVelocity / 127) * velocityLevel / DIGITAL_TO_VOLTAGE
@@ -54,7 +59,7 @@
 // ─── Defaults (overridable via processorOptions from keyboard.config.js) ─────
 
 const DEFAULTS = {
-  pivotNote:          66,    // F#3 — 0V
+  pivotNote:          36,    // do más grave — 0V
   spreadUnity:        9,     // dial value for 1V/Oct
   semitonesPerOctave: 12,
   retriggerGapMs:     2      // ∼2ms retrigger gap
@@ -304,8 +309,8 @@ class KeyboardProcessor extends AudioWorkletProcessor {
    * Fórmula: ((note - PIVOT) / 12) * (spread / SPREAD_UNITY) + offset
    *          Todo dividido por DIGITAL_TO_VOLTAGE para convertir V → digital.
    *
-   * Ejemplo con spread=9, F#4 (nota 78):
-   *   v = (78-66)/12 * 9/9 = 1.0V → /4.0 = 0.25 digital
+   * Ejemplo con spread=9, el segundo do (nota 48):
+   *   v = (48-36)/12 * 9/9 = 1.0V → /4.0 = 0.25 digital
    *   → freqCVInput(×4800) = 1200 cents = 1 octava ✓
    */
   _recalcPitch() {

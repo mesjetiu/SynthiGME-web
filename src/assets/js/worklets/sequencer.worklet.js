@@ -245,6 +245,13 @@ class SequencerProcessor extends AudioWorkletProcessor {
       this._extClockBlankingSamples = Math.round(this._extClockBlankingTime * sampleRate);
     }
 
+    // Lo que se graba, muestreado antes de avanzar. Sin nada conectado la entrada
+    // viene vacía: 0 V, no lo último que hubo
+    const lastSample = blockSize - 1;
+    this._lastInputACE = (inputs[INPUT_VOLTAGE_ACE]?.[0]?.[lastSample] ?? 0) * DIGITAL_TO_VOLTAGE;
+    this._lastInputBDF = (inputs[INPUT_VOLTAGE_BDF]?.[0]?.[lastSample] ?? 0) * DIGITAL_TO_VOLTAGE;
+    this._lastInputKey = (inputs[INPUT_KEY]?.[0]?.[lastSample] ?? 0) * DIGITAL_TO_VOLTAGE;
+
     // ─── Dormancy: silencio pero el clock sigue corriendo ─────────────
     if (this._dormant) {
       for (let i = 0; i < blockSize; i++) this._avanzar(i, inputs);
@@ -257,13 +264,6 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     // ─── Generación sample a sample ──────────────────────────────────
     const clockChannel = output[CH_CLOCK];
-
-    // Muestrear inputs analógicos antes del loop (disponible para grabación)
-    const lastSample = blockSize - 1;
-    // Sin nada conectado la entrada viene vacía: 0 V, no lo último que hubo
-    this._lastInputACE = (inputs[INPUT_VOLTAGE_ACE]?.[0]?.[lastSample] ?? 0) * DIGITAL_TO_VOLTAGE;
-    this._lastInputBDF = (inputs[INPUT_VOLTAGE_BDF]?.[0]?.[lastSample] ?? 0) * DIGITAL_TO_VOLTAGE;
-    this._lastInputKey = (inputs[INPUT_KEY]?.[0]?.[lastSample] ?? 0) * DIGITAL_TO_VOLTAGE;
 
     // Cada cambio de paso se escribe desde su muestra: con el reloj rápido caben
     // varios en un bloque
@@ -379,14 +379,10 @@ class SequencerProcessor extends AudioWorkletProcessor {
     // Avanzar counter según FSM
     switch (this._transportState) {
       case STATE_RUNNING_FORWARD:
-        this._stepCounter(1);
-        this._recordCurrentInputs();
-        this._updateOutputsFromEvent(this._counter);
+        this._darPaso(1);
         break;
       case STATE_RUNNING_REVERSE:
-        this._stepCounter(-1);
-        this._recordCurrentInputs();
-        this._updateOutputsFromEvent(this._counter);
+        this._darPaso(-1);
         break;
       // STOPPED y TEST_MODE: no avanza
     }
@@ -394,38 +390,34 @@ class SequencerProcessor extends AudioWorkletProcessor {
   }
 
   /**
-   * Avanza o retrocede el counter un paso y notifica al main thread.
-   * No actualiza salidas — el caller es responsable de llamar
-   * _updateOutputsFromEvent() después de grabar (si aplica).
+   * Un paso: cuenta, graba lo que haya que grabar y saca lo que queda en él.
+   * Sin memoria por delante no se mueve ni graba.
    * @param {number} direction +1 para avanzar, -1 para retroceder
-   * @returns {boolean} true si el counter se movió, false si overflow/límite
+   * @private
+   */
+  _darPaso(direction) {
+    if (!this._stepCounter(direction)) return;
+    this._recordCurrentInputs();
+    this._updateOutputsFromEvent(this._counter);
+  }
+
+  /**
+   * Mueve el contador un paso, si hay memoria en ese sentido, y lo cuenta al
+   * hilo principal. Handbook: si no la hay, el visor pone «ofof» y solo se sale
+   * con un reset o cambiando de sentido. Vale para los dos extremos.
+   * @param {number} direction +1 para avanzar, -1 para retroceder
+   * @returns {boolean} si se ha movido
    * @private
    */
   _stepCounter(direction) {
-    if (direction > 0) {
-      if (this._overflow) {
-        this._vista = VISTA_DESBORDE;
-        this.port.postMessage({ type: 'overflow', value: true });
-        return false;
-      }
-      if (this._counter >= MAX_EVENTS - 1) {
-        // Counter ya está en 1023, siguiente step → overflow
-        this._overflow = true;
-        this._vista = VISTA_DESBORDE;
-        this.port.postMessage({ type: 'overflow', value: true });
-        return false;
-      }
-      this._counter++;
-    } else {
-      // Handbook: tras «ofof», cambiar el sentido vuelve a poner en marcha
-      this._overflow = false;
-      if (this._counter <= 0) {
-        this._counter = 0;
-      } else {
-        this._counter--;
-      }
+    const siguiente = this._counter + direction;
+    this._overflow = siguiente < 0 || siguiente >= MAX_EVENTS;
+    if (this._overflow) {
+      this._vista = VISTA_DESBORDE;
+      this.port.postMessage({ type: 'overflow', value: true });
+      return false;
     }
-
+    this._counter = siguiente;
     this._vista = VISTA_PASO;
     this.port.postMessage({
       type: 'counter',
@@ -948,17 +940,11 @@ class SequencerProcessor extends AudioWorkletProcessor {
         break;
 
       case 'stepForward':
-        if (this._stepCounter(1)) {
-          this._recordCurrentInputs();
-          this._updateOutputsFromEvent(this._counter);
-        }
+        this._darPaso(1);
         break;
 
       case 'stepReverse':
-        if (this._stepCounter(-1)) {
-          this._recordCurrentInputs();
-          this._updateOutputsFromEvent(this._counter);
-        }
+        this._darPaso(-1);
         break;
 
       case 'testOP':

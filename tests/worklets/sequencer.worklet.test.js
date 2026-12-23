@@ -1242,9 +1242,9 @@ describe('Sequencer Worklet — FSM Counter + Transporte (Fase 3)', () => {
       // En posición 0
       proc.port.onmessage({ data: { type: 'button', value: 'stepReverse' } });
 
-      const counterMsg = msgs.find(m => m.type === 'counter');
-      assert.ok(counterMsg, 'stepReverse desde 0 debe enviar counter');
-      assert.strictEqual(counterMsg.value, 0, 'stepReverse desde 0 → 0');
+      assert.ok(!msgs.some(m => m.type === 'counter'));
+      assert.ok(msgs.some(m => m.type === 'overflow'), 'sin memoria por ese lado: «ofof»');
+      assert.strictEqual(proc._counter, 0);
     });
 
     test('múltiples steps incrementan correctamente', () => {

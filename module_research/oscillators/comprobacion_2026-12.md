@@ -51,8 +51,12 @@ La cuenta: `f = 3·I / (2·Vcc·C)`, con `I_REF` = 12 V / 1M5 = 8 µA y C = 1 nF
 | Qué | De dónde | El nuestro | Veredicto |
 |---|---|---|---|
 | El triángulo sobreexcita un CA3080, que lo redondea: un seno con 1,35 % de distorsión | C1, IC 11 | sí | ***arreglado***: mezclaba un coseno puro y una curva a ojo |
-| A los lados se deforma y se apaga; en los topes queda casi nada, y continua (±4 V) | C1; HB 22, fig. 3 | 9 mVpp en los topes; a 2,5 y 7,5, 1,15 Vpp | ***arreglado***: dejaba 0,5 Vpp |
+| A los lados se deforma y se apaga; en los topes queda casi nada, y continua (±4 V) | C1; HB 22, fig. 3 | 6 mVpp en los topes; a 2,5 y 7,5, 0,8 Vpp | ***arreglado***: dejaba 0,5 Vpp |
 | A la derecha, picos estrechos hacia arriba | HB 22, fig. 3 | sí | bien |
+
+Comprobado por otro camino, porque la solución de antes nunca convenció: `node design/osciladores/seno.mjs` resuelve el circuito pieza a pieza, sin nada del código de la aplicación,
+y lo compara con lo que suena. Es la misma curva en todo el recorrido; lo que se separan, 0,28 V como mucho, lo pone R42, que está borrosa y corre el centro
+de 4,8 a 5,1. En el de verdad el seno más limpio tampoco cae justo en 5: el manual manda buscarlo de oído. **Lo que los papeles no pueden decir** es si el de Cuenca se calla tanto en los topes.
 
 ## Ancho del pulso
 

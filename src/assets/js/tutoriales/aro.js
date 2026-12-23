@@ -1,11 +1,11 @@
 /**
- * El aro de luz sobre lo que hay que tocar y, si es un pin, su fila y su columna, con un rótulo cada una
- * por si las cabeceras de la matriz no se ven.
+ * El aro de luz sobre lo que hay que tocar, con ondas que salen de él, y, si es un pin, su fila y su
+ * columna, con un rótulo cada una por si las cabeceras de la matriz no se ven.
  *
  * Va encima de todo el Synthi, sin estorbar al ratón ni al dedo. En la vista del mueble se coloca con la
  * cuenta del lienzo (tutoriales/sitio.js), en el mismo fotograma en que se pinta; en una ventana flotante
- * o en la vista plana, por la caja del panel. Solo se mueve con transform y el latido es solo de opacidad:
- * lo hace la tarjeta gráfica.
+ * o en la vista plana, por la caja del panel. Todo se mueve solo con transform y opacity: lo hace la
+ * tarjeta gráfica. Mientras se toca el Synthi, las ondas se quitan: tapan lo que se está moviendo.
  *
  * @module tutoriales/aro
  */
@@ -20,15 +20,23 @@ import { LADO, cajaDe, cajaEnPanel, conSuRelieve, esquinasEnElLienzo } from './s
 /** Lo menos que mide el aro, y lo que se separa de lo que señala (px). */
 const MINIMO = 26;
 const AIRE = 5;
+/** Las esquinas del aro si lo que señala es alargado. */
+const RADIO = 12;
+/** Cuántas ondas hay a la vez, y lo que se alejan del aro: una parte del lado corto de la ventana, en px. */
+const ONDAS = 3;
+const ALCANCE = { parte: 0.1, min: 44, max: 96 };
 /** El lado de las tiras de luz antes de estirarlas. */
 const TIRA = 100;
 /** Por debajo de esta escala del panel, los números de las cabeceras no se leen. */
 const LEGIBLE = 0.75;
+/** Y por debajo de esta, con el Synthi entero a la vista, los rótulos solo estorban. */
+const DE_LEJOS = 0.3;
 
 const alturaDe = (perfil) => PERFILES_MANDOS[perfil].at(-1).h;
 /** Lo que sobresale cada clase de mando del panel 7 (px del panel). */
 const ALTO = { level: alturaDe('asa'), power: alturaDe('interruptor'), filter: alturaDe('perilla'), pan: alturaDe('perilla') };
 
+const TOQUES = ['pointerdown', 'pointerup', 'pointercancel'];
 const CABECERAS = geometriaCabeceras();
 
 function crear(clase, padre) {
@@ -37,6 +45,9 @@ function crear(clase, padre) {
   padre.append(el);
   return el;
 }
+
+/** Lo que se alejan las ondas en una ventana de `w` por `h`. */
+export const alcanceDe = (w, h) => Math.round(Math.max(ALCANCE.min, Math.min(ALCANCE.max, Math.min(w, h) * ALCANCE.parte)));
 
 /** Lleva un cuadrado de lado TIRA a las esquinas dadas (una tira es tan fina que basta un paralelogramo). */
 function estirar(el, [a, b, , d]) {
@@ -49,8 +60,10 @@ export class Aro {
     this.el = document.createElement('div');
     this.el.className = 'tutorial-luz';
     this.el.setAttribute('aria-hidden', 'true');
-    this._fila = crear('tutorial-luz__tira', this.el);
-    this._columna = crear('tutorial-luz__tira', this.el);
+    this._fila = crear('tutorial-luz__tira tutorial-luz__tira--fila', this.el);
+    this._columna = crear('tutorial-luz__tira tutorial-luz__tira--columna', this.el);
+    this._ondas = crear('tutorial-luz__ondas', this.el);
+    for (let i = 0; i < ONDAS; i++) crear('tutorial-luz__onda', this._ondas);
     this._aro = crear('tutorial-luz__aro', this.el);
     this._rotuloFila = crear('tutorial-luz__rotulo', this.el);
     this._rotuloColumna = crear('tutorial-luz__rotulo', this.el);
@@ -63,6 +76,10 @@ export class Aro {
     this._dejar = getVistaHibrida()?.escuchar('cambio', () => this.colocar()) ?? null;
     this._alCambiarDeTamano = () => this.colocar();
     window.addEventListener('resize', this._alCambiarDeTamano);
+    this._alTocar = (e) => {
+      this.el.classList.toggle('esta-tocando', e.type === 'pointerdown' && !e.target?.closest?.('.tutorial-tarjeta'));
+    };
+    for (const que of TOQUES) window.addEventListener(que, this._alTocar, { capture: true, passive: true });
   }
 
   /**
@@ -108,6 +125,7 @@ export class Aro {
     cancelAnimationFrame(this._raf);
     this._dejar?.();
     window.removeEventListener('resize', this._alCambiarDeTamano);
+    for (const que of TOQUES) window.removeEventListener(que, this._alTocar, { capture: true });
     this.el.remove();
   }
 
@@ -156,9 +174,26 @@ export class Aro {
     const { style } = this._aro;
     style.width = `${w.toFixed(1)}px`;
     style.height = `${h.toFixed(1)}px`;
-    style.borderRadius = Math.abs(w - h) < 0.25 * Math.max(w, h) ? '50%' : '10px';
+    const redondo = Math.abs(w - h) < 0.25 * Math.max(w, h);
+    style.borderRadius = redondo ? '50%' : `${RADIO}px`;
     style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+    this._ondear(x, y, w, h, redondo);
     if (this._que.celda) this._cruz(p, zona);
+  }
+
+  /**
+   * Las ondas miden lo que al acabar y nacen encogidas hasta el aro: así se ven nítidas, y la de un mando
+   * alargado se aleja lo mismo por los cuatro lados.
+   */
+  _ondear(x, y, w, h, redondo) {
+    const lejos = alcanceDe(window.innerWidth, window.innerHeight);
+    const [ancho, alto] = [w + 2 * lejos, h + 2 * lejos];
+    const { style } = this._ondas;
+    style.width = `${ancho.toFixed(1)}px`;
+    style.height = `${alto.toFixed(1)}px`;
+    style.transform = `translate(${(x - lejos).toFixed(2)}px, ${(y - lejos).toFixed(2)}px)`;
+    style.setProperty('--radio', redondo ? '50%' : `${RADIO + lejos / 2}px`);
+    style.setProperty('--nace', `${(w / ancho).toFixed(3)}, ${(h / alto).toFixed(3)}`);
   }
 
   /** La fila, desde el borde del panel hasta el pin, y la columna, desde arriba. */
@@ -171,11 +206,12 @@ export class Aro {
     const libre = this._libre ?? { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
     const cabecera = p.de({ x: 0, y: 0, w: CABECERAS.esquina.w, h: CABECERAS.esquina.h });
     const pequeña = p.escala < LEGIBLE;
+    const lejos = p.escala < DE_LEJOS;
     const M = 6;
     const izquierda = Math.max(fila[0].x, libre.x + M);
     const arriba = Math.max(columna[0].y, libre.y + M);
-    this._rotulo(this._rotuloFila, pequeña || cabecera[2].x < libre.x + M, izquierda, fila[0].y - 4, 'translateY(-100%)');
-    this._rotulo(this._rotuloColumna, pequeña || cabecera[2].y < libre.y + M, columna[1].x + 4, arriba, '');
+    this._rotulo(this._rotuloFila, !lejos && (pequeña || cabecera[2].x < libre.x + M), izquierda, fila[0].y - 4, 'translateY(-100%)');
+    this._rotulo(this._rotuloColumna, !lejos && (pequeña || cabecera[2].y < libre.y + M), columna[1].x + 4, arriba, '');
   }
 
   _rotulo(el, si, x, y, suyo) {

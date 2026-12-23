@@ -80,7 +80,7 @@ describe('Tutoriales: el catálogo', () => {
       for (const k of ['titulo', 'texto', 'dato']) assert.ok(x.fin[k], `${t.id}: fin.${k}`);
       assert.deepEqual(Object.keys(x.pasos), t.pasos.map(p => p.id));
       for (const { id, meta } of t.pasos) {
-        for (const k of ['titulo', 'nombre', 'raton', 'dedo', 'hecho']) assert.ok(x.pasos[id][k], `${t.id}/${id}: ${k}`);
+        for (const k of ['titulo', 'nombre', 'donde', 'raton', 'dedo', 'hecho']) assert.ok(x.pasos[id][k], `${t.id}/${id}: ${k}`);
         // Los números de un pin los pone la matriz: ni escritos a mano, ni huecos donde no hay pin
         const huecos = Object.values(x.pasos[id]).join(' ').match(/\{\w+\}/g) ?? [];
         assert.deepEqual([...new Set(huecos)].sort(), meta.pin ? ['{columna}', '{fila}'] : [], `${t.id}/${id}`);

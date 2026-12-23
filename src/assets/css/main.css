@@ -9093,23 +9093,30 @@ body.render-performance .panel-inline-bg {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   TUTORIALES (tutoriales/): el aro de luz sobre lo que hay que tocar y la tarjeta
-   del paso. La luz, por encima de las ventanas flotantes; las dos, por debajo de la
-   barra rápida y de los diálogos.
+   TUTORIALES (tutoriales/): el aro de luz con sus ondas sobre lo que hay que tocar
+   y la tarjeta del paso. La luz, por encima de las ventanas flotantes; las dos, por
+   debajo de la barra rápida y de los diálogos.
+   Naranja lo que hay que hacer y verde lo hecho: se ven sobre el crema de los paneles
+   y sobre el negro, y ningún mando es naranja.
    ═══════════════════════════════════════════════════════════════════════════ */
+.tutorial-luz,
+.tutorial-tarjeta {
+  --tutorial-color: 255, 98, 20;
+}
+.tutorial-luz.esta-hecho,
+.tutorial-tarjeta.esta-hecho {
+  --tutorial-color: 52, 199, 89;
+}
 .tutorial-luz {
-  --tutorial-color: 255, 213, 79;
   position: fixed;
   inset: 0;
   z-index: 1400;
   overflow: hidden;
   pointer-events: none;
 }
-.tutorial-luz.esta-hecho {
-  --tutorial-color: 118, 226, 130;
-}
 .tutorial-luz[hidden],
-.tutorial-luz [hidden] {
+.tutorial-luz [hidden],
+.tutorial-tarjeta [hidden] {
   display: none;
 }
 .tutorial-luz__aro {
@@ -9117,16 +9124,48 @@ body.render-performance .panel-inline-bg {
   top: 0;
   left: 0;
   box-sizing: border-box;
-  border: 3px solid rgb(var(--tutorial-color));
-  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px rgba(0, 0, 0, 0.45), 0 0 14px 4px rgba(var(--tutorial-color), 0.75);
-  will-change: transform, opacity;
-  animation: tutorial-latido 1.5s ease-in-out infinite;
+  border: 4px solid rgb(var(--tutorial-color));
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.6), inset 0 0 0 1.5px rgba(0, 0, 0, 0.45), 0 0 20px 6px rgba(var(--tutorial-color), 0.8);
+  will-change: transform;
 }
-.tutorial-luz.esta-hecho .tutorial-luz__aro {
+/* Miden lo que al acabar y nacen encogidas (--nace, de aro.js) */
+.tutorial-luz__ondas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+.tutorial-luz__onda {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 6px solid rgb(var(--tutorial-color));
+  border-radius: var(--radio, 50%);
+  background: rgba(var(--tutorial-color), 0.22);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: tutorial-onda 2.4s cubic-bezier(0.2, 0.6, 0.45, 1) infinite;
+}
+.tutorial-luz__onda:nth-child(2) { animation-delay: 0.8s; }
+.tutorial-luz__onda:nth-child(3) { animation-delay: 1.6s; }
+@keyframes tutorial-onda {
+  0% { transform: scale(var(--nace, 0.4)); opacity: 0; }
+  12% { opacity: 0.95; }
+  100% { transform: scale(1); opacity: 0; }
+}
+.tutorial-luz.esta-tocando:not(.esta-hecho) .tutorial-luz__ondas {
+  visibility: hidden;
+}
+/* Hecho: un solo golpe de luz, y quieto */
+.tutorial-luz.esta-hecho .tutorial-luz__onda {
   animation: none;
 }
-@keyframes tutorial-latido {
-  50% { opacity: 0.35; }
+.tutorial-luz.esta-hecho .tutorial-luz__onda:first-child {
+  animation: tutorial-logro 0.9s ease-out 1;
+}
+@keyframes tutorial-logro {
+  0% { transform: scale(var(--nace, 0.4)); opacity: 1; }
+  100% { transform: scale(1.25); opacity: 0; }
 }
 .tutorial-luz__tira {
   display: none;
@@ -9135,21 +9174,48 @@ body.render-performance .panel-inline-bg {
   left: 0;
   width: 100px;
   height: 100px;
+  overflow: hidden;
   transform-origin: 0 0;
-  background: rgba(var(--tutorial-color), 0.45);
+  background: rgba(var(--tutorial-color), 0.5);
 }
 .tutorial-luz.es-pin .tutorial-luz__tira {
   display: block;
+}
+/* Una luz que corre por la fila y la columna hasta donde se cruzan */
+.tutorial-luz__tira::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.85;
+  animation: tutorial-corre 1.6s linear infinite;
+}
+.tutorial-luz__tira--fila::after {
+  --desde: -100%, 0;
+  --hasta: 100%, 0;
+  background: linear-gradient(90deg, transparent 55%, #fff);
+}
+.tutorial-luz__tira--columna::after {
+  --desde: 0, -100%;
+  --hasta: 0, 100%;
+  background: linear-gradient(180deg, transparent 55%, #fff);
+}
+@keyframes tutorial-corre {
+  from { transform: translate(var(--desde)); }
+  to { transform: translate(var(--hasta)); }
+}
+.tutorial-luz.esta-hecho .tutorial-luz__tira::after {
+  display: none;
 }
 .tutorial-luz__rotulo {
   position: absolute;
   top: 0;
   left: 0;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(20, 20, 20, 0.92);
-  color: rgb(var(--tutorial-color));
-  font: 600 12px/1.35 var(--font-ui);
+  padding: 3px 9px;
+  border: 1.5px solid rgba(0, 0, 0, 0.7);
+  border-radius: 7px;
+  background: rgb(var(--tutorial-color));
+  color: #140600;
+  font: 700 13px/1.35 var(--font-ui);
   white-space: nowrap;
 }
 .tutorial-luz:not(.es-pin) .tutorial-luz__rotulo {
@@ -9157,110 +9223,302 @@ body.render-performance .panel-inline-bg {
 }
 
 .tutorial-tarjeta {
+  --tinta: #180700;
   position: fixed;
   z-index: 1450;
   top: 50%;
-  left: calc(10px + env(safe-area-inset-left, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  width: min(290px, 30vw);
+  width: min(350px, 30vw);
   max-height: calc(100% - 16px);
   box-sizing: border-box;
-  padding: 14px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-top: 4px solid #ffd54f;
-  border-radius: 14px;
-  background: rgb(28, 28, 30);
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
-  color: #ececec;
-  font: 15px/1.45 var(--font-ui);
+  overflow: hidden;
+  border: 2px solid rgb(var(--tutorial-color));
+  border-radius: 18px;
+  /* No opaca del todo, ni la cabecera: con la ventana de pie, Chrome da por tapado un trozo del mueble que
+     no lo está y lo deja en negro (design/tutoriales/otras.mjs lo mira) */
+  background: rgba(25, 24, 28, 0.99);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 16px 46px 4px rgba(0, 0, 0, 0.6);
+  color: #f1f0ee;
+  font: 15.5px/1.45 var(--font-ui);
   user-select: none;
   -webkit-user-select: none;
+  animation: tutorial-entra 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
-.tutorial-tarjeta.esta-hecho {
-  border-top-color: #76e282;
-  background: rgb(24, 38, 28);
+@keyframes tutorial-entra {
+  from { opacity: 0; transform: translate(-60px, -50%); }
 }
+
+/* La cabecera: de color, para que la tarjeta se vea a la primera */
 .tutorial-tarjeta__cabecera {
-  display: flex;
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template: 'ante salir' auto 'nombre nombre' auto 'avance avance' auto 'paso quedan' auto / 1fr auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: #b5b5b5;
-  font-size: 0.82em;
+  column-gap: 10px;
+  padding: 10px 14px 8px 16px;
+  /* No opaca del todo: de pie, Chrome daba por tapado lo que no era y dejaba un hueco negro en el lienzo */
+  background: rgba(var(--tutorial-color), 0.99);
+  color: var(--tinta);
+  transition: background-color 0.3s;
 }
-.tutorial-tarjeta__cuerpo {
+.tutorial-tarjeta__ante {
+  grid-area: ante;
+  font: 500 10.5px/1.3 var(--font-synthi);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tutorial-tarjeta__nombre {
+  grid-area: nombre;
+  margin: 1px 0 9px;
+  font: 750 1.22em/1.2 var(--font-ui);
+}
+.tutorial-tarjeta__salida {
+  grid-area: salir;
+  justify-self: end;
+}
+.tutorial-tarjeta__avance {
+  grid-area: avance;
+  display: flex;
+  gap: 4px;
+}
+.tutorial-tarjeta__tramo {
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.24);
+}
+.tutorial-tarjeta__tramo.esta-hecho { background: var(--tinta); }
+.tutorial-tarjeta__tramo.es-ahora { background: #fff; }
+.tutorial-tarjeta__paso {
+  grid-area: paso;
+  justify-self: start;
+  min-height: 32px;
+  margin-left: -8px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: 700 0.92em/1.2 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tutorial-tarjeta__paso::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 3px 9px;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+.tutorial-tarjeta.ve-pasos .tutorial-tarjeta__paso::after {
+  margin-bottom: -2px;
+  transform: rotate(225deg);
+}
+.tutorial-tarjeta__quedan {
+  grid-area: quedan;
+  justify-self: end;
+  font-size: 0.88em;
+  font-weight: 600;
+}
+
+/* Lo de en medio: los pasos hechos, el de ahora y los que quedan */
+.tutorial-tarjeta__medio {
   flex: 1 1 auto;
   min-height: 0;
+  padding: 10px 14px 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.tutorial-tarjeta__titulo {
-  margin: 4px 0 6px;
-  color: #ffe9a3;
-  font: 600 1.2em/1.25 var(--font-ui);
+.tutorial-tarjeta__pasos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.tutorial-tarjeta.esta-hecho .tutorial-tarjeta__titulo {
-  color: #b9f5c1;
+.tutorial-tarjeta:not(.ve-pasos) .tutorial-tarjeta__pasos,
+.tutorial-tarjeta:not(.ve-pasos) .tutorial-tarjeta__rotulo {
+  display: none;
+}
+.tutorial-tarjeta__punto {
+  color: #a9a7a3;
+  font-size: 0.94em;
+}
+.tutorial-tarjeta__luego .tutorial-tarjeta__punto,
+.tutorial-tarjeta__releer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 2px 6px 2px 4px;
+}
+.tutorial-tarjeta__releer {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #dff5e3;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tutorial-tarjeta__releer:hover { background: rgba(255, 255, 255, 0.08); }
+.tutorial-tarjeta__numero,
+.tutorial-tarjeta__titulo[data-n]::before {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 700 12.5px/1 var(--font-ui);
+}
+.tutorial-tarjeta__punto.esta-hecho .tutorial-tarjeta__numero {
+  border-color: transparent;
+  background: #34c759;
+  color: #04210b;
+}
+.tutorial-tarjeta__punto.esta-roto .tutorial-tarjeta__numero {
+  border-color: transparent;
+  background: #ffb03a;
+  color: #2b1700;
+}
+.tutorial-tarjeta__aprendido {
+  margin: 0 6px 8px 38px;
+  color: #cfcdc9;
+  font-size: 0.95em;
+}
+.tutorial-tarjeta__rotulo {
+  margin: 12px 0 4px 4px;
+  color: #a9a7a3;
+  font: 500 10.5px/1.3 var(--font-synthi);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tutorial-tarjeta__cuerpo {
+  margin: 4px 0;
+}
+/* El paso de ahora, en su propio recuadro */
+.tutorial-tarjeta:not(.es-portada) .tutorial-tarjeta__cuerpo {
+  margin: 5px -4px 7px;
+  padding: 10px 12px 3px 8px;
+  border-radius: 12px;
+  background: rgba(var(--tutorial-color), 0.17);
+  box-shadow: inset 0 0 0 1.5px rgba(var(--tutorial-color), 0.6);
+}
+.tutorial-tarjeta__titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 7px;
+  color: #fff;
+  font: 700 1.2em/1.25 var(--font-ui);
+}
+.tutorial-tarjeta__titulo[data-n]::before {
+  content: attr(data-n) / '';
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: rgb(var(--tutorial-color));
+  color: var(--tinta);
+  font-size: 15px;
+}
+.tutorial-tarjeta.esta-hecho .tutorial-tarjeta__titulo[data-n]::before {
+  animation: tutorial-visto 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.6);
+}
+@keyframes tutorial-visto {
+  from { transform: scale(0.2); }
 }
 .tutorial-tarjeta__texto {
-  margin: 0 0 8px;
+  margin: 0 0 9px 4px;
 }
 .tutorial-tarjeta__texto--dato {
-  padding-left: 9px;
-  border-left: 2px solid rgba(255, 255, 255, 0.25);
-  color: #bdbdbd;
-  font-size: 0.9em;
+  padding-left: 10px;
+  border-left: 3px solid rgba(var(--tutorial-color), 0.7);
+  color: #cfcdc9;
+  font-size: 0.91em;
+}
+/* Cómo acercarse, con su lupa */
+.tutorial-tarjeta__texto--acercate {
+  display: flex;
+  gap: 9px;
+  color: #ffd9c4;
+  font-weight: 600;
+}
+.tutorial-tarjeta__texto--acercate::before {
+  content: '';
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23ff6214' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='8.500' cy='8.500' r='6.300'/%3E%3Cpath d='M13.300 13.300 18.300 18.300M8.500 5.800v5.400M5.800 8.500h5.400'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .tutorial-tarjeta__texto--aviso {
-  padding: 7px 9px;
-  border-radius: 8px;
-  background: rgba(255, 152, 60, 0.18);
-  color: #ffd2a1;
-  font-size: 0.93em;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #ffb03a;
+  color: #2b1700;
+  font-size: 0.94em;
+  font-weight: 550;
+}
+
+.tutorial-tarjeta__pie {
+  flex: none;
+  padding: 4px 14px 12px;
 }
 .tutorial-tarjeta__fila {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
+.tutorial-tarjeta__fila:empty { display: none; }
 .tutorial-tarjeta__boton {
   flex: 1 1 auto;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.07);
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.08);
   color: inherit;
-  font: 500 0.95em/1.2 var(--font-ui);
+  font: 600 0.97em/1.2 var(--font-ui);
   cursor: pointer;
   touch-action: manipulation;
 }
 .tutorial-tarjeta__boton:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.17);
 }
 .tutorial-tarjeta__boton:disabled {
-  opacity: 0.38;
+  opacity: 0.36;
   cursor: default;
 }
-.tutorial-tarjeta__boton:focus-visible {
-  outline: 2px solid #ffd54f;
+.tutorial-tarjeta__boton:focus-visible,
+.tutorial-tarjeta__releer:focus-visible {
+  outline: 2.5px solid #fff;
   outline-offset: 2px;
 }
-.tutorial-tarjeta__boton--principal {
+.tutorial-tarjeta__paso:focus-visible,
+.tutorial-tarjeta__boton--salir:focus-visible {
+  outline: 2.5px solid var(--tinta);
+  outline-offset: 1px;
+}
+.tutorial-tarjeta__boton--principal,
+.tutorial-tarjeta__boton--principal:hover:not(:disabled) {
   border-color: transparent;
-  background: #ffd54f;
-  color: #211a00;
-  font-weight: 650;
+  background: rgb(var(--tutorial-color));
+  color: var(--tinta);
+  font-weight: 750;
 }
 .tutorial-tarjeta__boton--principal:hover:not(:disabled) {
-  background: #ffe082;
-}
-.tutorial-tarjeta.esta-hecho .tutorial-tarjeta__boton--principal {
-  background: #76e282;
-  color: #07210c;
+  filter: brightness(1.12);
 }
 .tutorial-tarjeta__fila--menor .tutorial-tarjeta__boton,
 .tutorial-tarjeta__boton--salir {
@@ -9269,35 +9527,123 @@ body.render-performance .panel-inline-bg {
   padding: 4px 9px;
   border-color: transparent;
   background: none;
-  color: #c9c9c9;
-  font-size: 0.87em;
+  color: #cfcdc9;
+  font-size: 0.89em;
 }
 .tutorial-tarjeta__boton--salir {
-  margin: -6px -8px -4px 0;
+  margin-right: -8px;
+  color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.tutorial-tarjeta__boton--salir:hover:not(:disabled) { background: rgba(0, 0, 0, 0.12); }
 .tutorial-tarjeta__boton--enlace {
-  min-height: 32px;
-  padding: 3px 10px;
+  min-height: 34px;
+  padding: 3px 11px;
+  border-color: currentColor;
 }
 
-/* Móvil apaisado: poco alto. Más estrecha y con la letra algo menor, sin bajar de 13 px */
+/* La portada: en el centro, a lo grande y con lo de detrás apagado (sin bloquearlo) */
+.tutorial-tarjeta.es-portada {
+  left: 50%;
+  width: min(480px, 92vw);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 20px 60px 10px rgba(0, 0, 0, 0.6), 0 0 0 200vmax rgba(0, 0, 0, 0.5);
+  animation-name: tutorial-portada;
+}
+@keyframes tutorial-portada {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+}
+.tutorial-tarjeta.es-portada .tutorial-tarjeta__nombre {
+  margin: 4px 0 8px;
+  font-size: 1.75em;
+}
+.tutorial-tarjeta.es-portada .tutorial-tarjeta__avance { display: none; }
+.tutorial-tarjeta.es-portada .tutorial-tarjeta__medio { padding: 14px 20px 4px; }
+.tutorial-tarjeta.es-portada .tutorial-tarjeta__pie { padding: 4px 20px 18px; }
+.tutorial-tarjeta.es-portada .tutorial-tarjeta__boton--principal { min-height: 50px; font-size: 1.1em; }
+/* Un seno que corre, en la portada y al acabar */
+.tutorial-tarjeta.es-portada .tutorial-tarjeta__cabecera,
+.tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera {
+  overflow: hidden;
+  padding-bottom: 50px;
+}
+.tutorial-tarjeta.es-portada .tutorial-tarjeta__cabecera::after,
+.tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: -120px;
+  bottom: 8px;
+  height: 40px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M-10 28.7C-6.700 25.500-3.300 22.500 0 20 20-5 40-5 60 20S100 45 120 20C123.300 15.800 126.700 12.500 130 9.500' fill='none' stroke='%23180700' stroke-width='4'/%3E%3C/svg%3E") repeat-x;
+  animation: tutorial-seno 2.2s linear infinite;
+}
+@keyframes tutorial-seno {
+  to { transform: translateX(-120px); }
+}
+
+/* Móvil apaisado: poco alto. Más estrecha, la letra algo menor (sin bajar de 13 px) y la lista de pasos en
+   el sitio del texto. La misma condición que CORTA en tarjeta.js */
+@media (max-height: 480px) and (orientation: landscape), (orientation: portrait) {
+  .tutorial-tarjeta.ve-pasos:not(.es-portada) .tutorial-tarjeta__texto,
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__paso {
+    display: none;
+  }
+}
 @media (max-height: 480px) and (orientation: landscape) {
   .tutorial-tarjeta {
-    width: min(232px, 32vw);
-    padding: 8px 10px;
+    width: min(246px, 33vw);
+    border-radius: 14px;
     font-size: 13px;
     line-height: 1.35;
   }
-  .tutorial-tarjeta__fila { gap: 5px; margin-top: 5px; }
-  .tutorial-tarjeta__fila--menor { margin-top: 1px; }
+  .tutorial-tarjeta:not(.es-portada) .tutorial-tarjeta__cabecera {
+    grid-template: 'paso salir' auto 'avance avance' auto / 1fr auto;
+    padding: 1px 10px 7px 12px;
+  }
+  .tutorial-tarjeta:not(.es-portada) :is(.tutorial-tarjeta__ante, .tutorial-tarjeta__nombre, .tutorial-tarjeta__quedan) {
+    display: none;
+  }
+  .tutorial-tarjeta__tramo { height: 5px; }
+  .tutorial-tarjeta__paso { font-size: 13.5px; }
+  .tutorial-tarjeta__medio { padding: 5px 9px 0; }
+  .tutorial-tarjeta:not(.es-portada) .tutorial-tarjeta__cuerpo { margin: 2px 0 3px; padding: 6px 6px 1px 5px; }
+  .tutorial-tarjeta__titulo { gap: 7px; margin-bottom: 4px; font-size: 15px; }
+  .tutorial-tarjeta__titulo[data-n]::before { width: 23px; height: 23px; font-size: 13px; }
   .tutorial-tarjeta__texto { margin-bottom: 5px; }
+  .tutorial-tarjeta__pie { padding: 0 9px 5px; }
+  .tutorial-tarjeta__fila { gap: 5px; margin-top: 4px; }
+  .tutorial-tarjeta__fila--menor { margin-top: 0; }
   .tutorial-tarjeta__boton { min-height: 38px; padding: 4px 8px; }
+  .tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera { padding-bottom: 7px; }
+  .tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera::after { display: none; }
+  .tutorial-tarjeta.es-fin { width: min(330px, 44vw); }
+  /* La portada, en dos columnas: el texto y los pasos */
+  .tutorial-tarjeta.es-portada { width: min(600px, 80vw); }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__cabecera { padding: 2px 14px 27px 16px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__cabecera::after { bottom: 3px; height: 20px; background-size: 60px 20px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__nombre { margin: 0; font-size: 20px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__medio {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    column-gap: 18px;
+    padding: 8px 16px 0;
+    font-size: 13.5px;
+  }
+  .tutorial-tarjeta.es-portada :is(.tutorial-tarjeta__pasos:not(:empty), .tutorial-tarjeta__rotulo) { display: block; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__cuerpo { grid-area: 1 / 1 / 3 / 2; }
+  .tutorial-tarjeta.es-portada :is(.tutorial-tarjeta__medio > .tutorial-tarjeta__pasos, .tutorial-tarjeta__luego) { grid-column: 2; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__rotulo { margin-top: 4px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__punto,
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__releer { min-height: 25px; padding-block: 0; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__numero { width: 20px; height: 20px; font-size: 11px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__pie { padding: 0 16px 10px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__boton--principal { min-height: 42px; }
 }
 /* De pie: abajo, a lo ancho */
 @media (orientation: portrait) {
-  .tutorial-tarjeta {
+  .tutorial-tarjeta:not(.es-portada) {
     top: auto;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     left: 8px;
@@ -9307,8 +9653,20 @@ body.render-performance .panel-inline-bg {
     max-height: 48%;
     margin: 0 auto;
     transform: none;
+    animation-name: tutorial-sube;
   }
 }
+@keyframes tutorial-sube {
+  from { opacity: 0; transform: translateY(60px); }
+}
+/* Sin movimiento: una onda quieta alrededor, que también llama la atención */
 @media (prefers-reduced-motion: reduce) {
-  .tutorial-luz__aro { animation: none; }
+  .tutorial-tarjeta,
+  .tutorial-tarjeta *,
+  .tutorial-tarjeta__cabecera::after,
+  .tutorial-tarjeta__titulo[data-n]::before,
+  .tutorial-luz .tutorial-luz__onda,
+  .tutorial-luz.esta-hecho .tutorial-luz__onda:first-child,
+  .tutorial-luz__tira::after { animation: none !important; }
+  .tutorial-luz:not(.esta-hecho) .tutorial-luz__onda:first-child { opacity: 0.5; transform: scale(0.75); }
 }

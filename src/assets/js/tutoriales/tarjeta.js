@@ -1,46 +1,101 @@
 /**
- * La tarjeta de un tutorial: qué hacer y, al lograrlo, qué ha pasado. Solo pinta lo que le dan (`pintar`)
- * y avisa de los botones.
+ * La tarjeta de un tutorial: qué hacer y, al lograrlo, qué ha pasado; por dónde se va, los pasos hechos (al
+ * pulsar uno, lo que se aprendió en él) y los que quedan. Solo pinta lo que le dan (`pintar`) y avisa de
+ * los botones.
  *
- * Va a la izquierda de la ventana o, con ella de pie, abajo; la vista se lleva a lo que queda libre
- * (navigation/detalle.js).
+ * La portada va en el centro. Durante los pasos, a la izquierda de la ventana o, con ella de pie, abajo; la
+ * vista se lleva a lo que queda libre (navigation/detalle.js). Donde no hay alto para todo (`CORTA`), la
+ * lista de pasos está plegada y, al abrirla, se pone en el sitio del texto.
  *
  * @module tutoriales/tarjeta
  */
 
+/** La misma condición que en main.css. */
+const CORTA = '(max-height: 480px) and (orientation: landscape), (orientation: portrait)';
+
+function crear(etiqueta, clase, texto = '') {
+  const el = document.createElement(etiqueta);
+  el.className = clase.split(' ').map(c => (c.startsWith('es') ? c : `tutorial-tarjeta__${c}`)).join(' ');
+  if (texto) el.textContent = texto;
+  return el;
+}
+
 function boton(texto, clase, alPulsar) {
-  const b = document.createElement('button');
+  const b = crear('button', 'boton', texto);
+  if (clase) b.classList.add(clase);
   b.type = 'button';
-  b.className = `tutorial-tarjeta__boton ${clase}`;
-  b.textContent = texto;
   b.addEventListener('click', alPulsar);
   return b;
 }
 
 export class Tarjeta {
-  /** @param {string} nombre para los lectores de pantalla */
-  constructor(nombre) {
-    const el = document.createElement('section');
+  /** @param {{tarjeta:string, verPasos:string}} textos */
+  constructor(textos) {
+    const el = this.el = document.createElement('section');
     el.className = 'tutorial-tarjeta';
     el.setAttribute('role', 'region');
-    el.setAttribute('aria-label', nombre);
+    el.setAttribute('aria-label', textos.tarjeta);
     el.dataset.preventPan = 'true';
-    el.innerHTML = `<header class="tutorial-tarjeta__cabecera"><span class="tutorial-tarjeta__paso"></span></header>
-      <div class="tutorial-tarjeta__cuerpo" aria-live="polite"></div>
-      <footer class="tutorial-tarjeta__pie"><div class="tutorial-tarjeta__fila"></div><div class="tutorial-tarjeta__fila tutorial-tarjeta__fila--menor"></div></footer>`;
-    this.el = el;
-    this._cabecera = el.querySelector('header');
-    this._paso = el.querySelector('.tutorial-tarjeta__paso');
-    this._cuerpo = el.querySelector('.tutorial-tarjeta__cuerpo');
-    [this._fila, this._menores] = el.querySelectorAll('.tutorial-tarjeta__fila');
+
+    this._cabecera = crear('header', 'cabecera');
+    this._ante = crear('span', 'ante');
+    this._nombre = crear('span', 'nombre');
+    this._salir = crear('span', 'salida');
+    this._avance = crear('span', 'avance');
+    this._avance.setAttribute('aria-hidden', 'true');
+    this._paso = crear('button', 'paso');
+    this._paso.type = 'button';
+    this._paso.title = textos.verPasos;
+    this._paso.addEventListener('click', () => this._plegar(!this._abierta));
+    this._quedan = crear('span', 'quedan');
+    this._cabecera.append(this._ante, this._nombre, this._salir, this._avance, this._paso, this._quedan);
+
+    this._medio = crear('div', 'medio');
+    this._antes = crear('ol', 'pasos');
+    this._cuerpo = crear('div', 'cuerpo');
+    this._cuerpo.setAttribute('aria-live', 'polite');
+    this._rotulo = crear('p', 'rotulo');
+    this._despues = crear('ol', 'pasos');
+    const luego = crear('div', 'luego');
+    luego.append(this._rotulo, this._despues);
+    this._medio.append(this._antes, this._cuerpo, luego);
+
+    this._pie = crear('footer', 'pie');
+    this._fila = crear('div', 'fila');
+    this._menores = crear('div', 'fila fila--menor');
+    this._pie.append(this._fila, this._menores);
+
+    el.append(this._cabecera, this._medio, this._pie);
     this._pintado = null;
+    /** El paso hecho que se está releyendo. */
+    this._releido = null;
+    this._corta = window.matchMedia?.(CORTA) ?? null;
+    this._alCambiar = () => this._plegar(!this._corta?.matches);
+    this._corta?.addEventListener('change', this._alCambiar);
+    this._alCambiar();
     document.body.append(el);
+  }
+
+  /** Enseña la lista de pasos, o solo el de ahora. */
+  _plegar(abierta) {
+    this._abierta = abierta;
+    this.el.classList.toggle('ve-pasos', abierta);
+    this._paso.setAttribute('aria-expanded', String(abierta));
   }
 
   /**
    * @param {object} que
-   * @param {string} que.paso «Paso 2 de 5»
-   * @param {string} que.titulo
+   * @param {boolean} [que.portada] en el centro
+   * @param {boolean} [que.fin]
+   * @param {string} que.ante lo pequeño, encima del nombre
+   * @param {string} que.nombre el del tutorial
+   * @param {string} [que.paso] «Paso 2 de 5»
+   * @param {number} [que.n] su número
+   * @param {string} [que.quedan]
+   * @param {{hechos:number, de:number, ahora:number|null}} que.avance
+   * @param {{id:string, titulo:string, texto:string, roto?:boolean}[]} que.antes los pasos hechos
+   * @param {{titulo:string}[]} que.despues los que quedan, y `rotulo`, lo que va encima
+   * @param {string} [que.titulo]
    * @param {boolean} [que.hecho] en verde
    * @param {{texto:string, clase?:string, boton?:{texto:string, hacer:Function}}[]} que.parrafos
    * @param {{texto:string, hacer:Function, principal?:boolean, menor?:boolean, apagado?:boolean}[]} que.botones
@@ -52,23 +107,51 @@ export class Tarjeta {
     if (clave === this._pintado) return;
     this._pintado = clave;
     const enfocado = this.el.contains(document.activeElement) ? document.activeElement.textContent : null;
+    const { classList } = this.el;
+    classList.toggle('es-portada', !!que.portada);
+    classList.toggle('es-fin', !!que.fin);
+    classList.toggle('esta-hecho', !!que.hecho);
 
-    this.el.classList.toggle('esta-hecho', !!que.hecho);
+    // Paso nuevo: con poco sitio, a la vista lo que hay que hacer y no la lista
+    const donde = [que.paso, que.titulo].join();
+    if (donde !== this._donde) {
+      this._donde = donde;
+      this._releido = null;
+      if (this._corta?.matches) this._plegar(false);
+    }
+
+    this._ante.textContent = que.ante;
+    this._nombre.textContent = que.nombre;
     this._paso.textContent = que.paso ?? '';
-    this._cabecera.querySelector('button')?.remove();
-    if (que.salir) this._cabecera.append(boton(que.salir.texto, 'tutorial-tarjeta__boton--salir', que.salir.hacer));
+    this._paso.hidden = !que.paso;
+    this._quedan.textContent = que.quedan ?? '';
+    this._salir.replaceChildren(...(que.salir ? [boton(que.salir.texto, 'tutorial-tarjeta__boton--salir', que.salir.hacer)] : []));
+    const { hechos, de, ahora } = que.avance;
+    this._avance.replaceChildren(...Array.from({ length: de }, (_, i) =>
+      crear('i', `tramo${i < hechos ? ' esta-hecho' : i === ahora ? ' es-ahora' : ''}`)));
 
-    const titulo = document.createElement('h2');
-    titulo.className = 'tutorial-tarjeta__titulo';
-    titulo.textContent = que.titulo;
-    this._cuerpo.replaceChildren(titulo, ...que.parrafos.map((p) => {
-      const el = document.createElement('p');
-      el.className = `tutorial-tarjeta__texto ${p.clase ? `tutorial-tarjeta__texto--${p.clase}` : ''}`;
-      el.textContent = p.texto;
+    this._antes.replaceChildren(...que.antes.map((p, i) => this._pasoHecho(p, i + 1)));
+    this._rotulo.textContent = que.rotulo ?? '';
+    this._rotulo.hidden = !que.rotulo;
+    const primero = de - que.despues.length + 1;
+    this._despues.replaceChildren(...que.despues.map((p, i) => {
+      const li = crear('li', 'punto');
+      li.append(crear('span', 'numero', String(primero + i)), crear('span', 'que', p.titulo));
+      return li;
+    }));
+
+    const cuerpo = que.parrafos.map((p) => {
+      const el = crear('p', `texto${p.clase ? ` texto--${p.clase}` : ''}`, p.texto);
       if (p.boton) el.append(' ', boton(p.boton.texto, 'tutorial-tarjeta__boton--enlace', p.boton.hacer));
       return el;
-    }));
-    this._cuerpo.scrollTop = 0;
+    });
+    if (que.titulo) {
+      const titulo = crear('h2', 'titulo', que.titulo);
+      // El número lo pinta el CSS: quien oye la página ya lo tiene en «Paso 2 de 5»
+      if (que.n) titulo.dataset.n = que.hecho ? '✓' : que.n;
+      cuerpo.unshift(titulo);
+    }
+    this._cuerpo.replaceChildren(...cuerpo);
 
     const poner = (fila, botones) => fila.replaceChildren(...botones.map((b) => {
       const el = boton(b.texto, b.principal ? 'tutorial-tarjeta__boton--principal' : '', b.hacer);
@@ -78,17 +161,55 @@ export class Tarjeta {
     poner(this._fila, que.botones.filter(b => !b.menor));
     poner(this._menores, que.botones.filter(b => b.menor));
     if (enfocado) [...this.el.querySelectorAll('button:not(:disabled)')].find(b => b.textContent === enfocado)?.focus({ preventScroll: true });
+    this._aLaVista();
   }
 
-  /** Lo que queda libre de la ventana con la tarjeta puesta. */
+  /** Un paso hecho: al pulsarlo se vuelve a leer lo que se aprendió en él. */
+  _pasoHecho({ id, titulo, texto, roto }, n) {
+    const li = crear('li', `punto ${roto ? 'esta-roto' : 'esta-hecho'}`);
+    const b = crear('button', 'releer');
+    b.type = 'button';
+    b.append(crear('span', 'numero', roto ? '!' : '✓'), crear('span', 'que', titulo));
+    b.setAttribute('aria-label', `${n}. ${titulo}`);
+    const p = crear('p', 'aprendido', texto);
+    li.append(b, p);
+    li.dataset.paso = id;
+    const abrir = () => {
+      for (const otro of this._antes.children) {
+        const abierto = otro.dataset.paso === this._releido;
+        otro.lastChild.hidden = !abierto;
+        otro.firstChild.setAttribute('aria-expanded', String(abierto));
+      }
+    };
+    p.hidden = this._releido !== id;
+    b.setAttribute('aria-expanded', String(!p.hidden));
+    b.addEventListener('click', () => {
+      this._releido = this._releido === id ? null : id;
+      abrir();
+    });
+    return li;
+  }
+
+  /** Si no cabe todo, que se vea el paso de ahora desde su título. */
+  _aLaVista() {
+    const { _medio: m, _cuerpo: c } = this;
+    if (m.scrollHeight <= m.clientHeight) return;
+    const arriba = c.offsetTop - m.offsetTop;
+    if (arriba + c.offsetHeight > m.clientHeight) m.scrollTop = arriba;
+    else m.scrollTop = 0;
+  }
+
+  /** Lo que queda libre de la ventana con la tarjeta puesta. Sin contar la animación con la que entra. */
   libre() {
     const [w, h] = [window.innerWidth, window.innerHeight];
-    const r = this.el.getBoundingClientRect();
-    if (h > w) return { x: 0, y: 0, w, h: Math.max(80, r.top) };
-    return { x: r.right, y: 0, w: w - r.right, h };
+    const { offsetLeft, offsetTop, offsetWidth } = this.el;
+    if (h > w) return { x: 0, y: 0, w, h: Math.max(80, offsetTop) };
+    const x = offsetLeft + offsetWidth;
+    return { x, y: 0, w: w - x, h };
   }
 
   quitar() {
+    this._corta?.removeEventListener('change', this._alCambiar);
     this.el.remove();
   }
 }

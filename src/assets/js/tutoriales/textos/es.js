@@ -6,6 +6,7 @@
  * - Sin pines no suena nada: P. Grogono, «Educational Handbook», EMS, abril de 1972.
  * - Más de cien pines: «Handbook for Synthi 100», PDF 11.
  *
+ * `donde`: en qué parte del Synthi está, para cuando aún se ve de lejos.
  * `raton` y `dedo`: lo mismo, dicho para lo último que se ha usado. Con el dedo, un mando se enciende con el
  * primer toque y se mueve con el segundo (utils/mandosAlTacto.js), y un pin se señala antes de ponerlo.
  *
@@ -25,9 +26,23 @@ export default {
     hazlo: 'Hazlo por mí',
     siguiente: 'Siguiente',
     salir: 'Salir',
-    llevame: 'Llévame',
+    dondeEsta: '¿Dónde está?',
+    acercate: {
+      raton: 'Acércate: haz doble clic donde brilla.',
+      dedo: 'Acércate: da un doble toque donde brilla.'
+    },
+    acercateMas: {
+      raton: 'Acércate más: con Ctrl pulsado, gira la rueda del ratón donde brilla.',
+      dedo: 'Acércate más: separa dos dedos donde brilla.'
+    },
     paso: 'Paso {n} de {de}',
-    minutos: '{n} minutos',
+    minutos: 'Tutorial · {n} minutos',
+    quedan: 'Quedan {n}',
+    quedaUno: 'Queda 1',
+    ultimo: 'Es el último',
+    verPasos: 'Ver u ocultar los pasos',
+    vasAHacer: 'Lo que vas a hacer',
+    todos: 'Los {de} pasos, hechos',
     aMedias: 'Lo dejaste en el paso {n} de {de}.',
     reponer: 'Reponerlo',
     roto: 'Ha cambiado algo de antes: {que}.',
@@ -65,6 +80,7 @@ export default {
         'subir-seno': {
           titulo: 'Sube la onda seno',
           nombre: 'el seno del oscilador 1',
+          donde: 'Mira dónde brilla: es el oscilador 1, en el panel de los osciladores.',
           raton: 'Es el mando iluminado, en el oscilador 1. Arrástralo hacia arriba y, sin soltar, vete hacia la derecha: así gira más deprisa. Con llegar a 3 basta.',
           dedo: 'Es el mando iluminado, en el oscilador 1. Tócalo para encenderlo. Luego arrástralo hacia arriba y, sin soltar, vete hacia la derecha: así gira más deprisa. Con llegar a 3 basta.',
           hecho: 'El oscilador 1 ya da un seno, la onda más sencilla: una sola frecuencia, sin nada más. Aún no se oye, porque no va a ninguna parte.',
@@ -73,6 +89,7 @@ export default {
         'pin-salida': {
           titulo: 'Pon un pin',
           nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Ahora brilla en el pupitre, a la izquierda. Es la matriz de audio: ahí se decide adónde va cada sonido.',
           raton: 'Esto es la matriz de audio. A la izquierda, lo que suena; arriba, adónde puede ir. Haz clic donde se cruzan la fila {fila} (oscilador 1, seno y sierra) y la columna {columna} (canal de salida 1).',
           dedo: 'Esto es la matriz de audio. A la izquierda, lo que suena; arriba, adónde puede ir. Toca donde se cruzan la fila {fila} (oscilador 1) y la columna {columna} (canal 1): el primer toque lo señala y el segundo pone el pin.',
           hecho: 'El oscilador 1 ya llega al canal de salida 1. Así se conecta todo en el Synthi: sin cables, con pines.',
@@ -81,6 +98,7 @@ export default {
         encender: {
           titulo: 'Enciende el canal 1',
           nombre: 'el interruptor del canal 1',
+          donde: 'Ahora brilla en el pupitre, a la derecha. Son los canales de salida, y el primero es el 1.',
           raton: 'Cada canal de salida tiene su interruptor. Haz clic en el del canal 1.',
           dedo: 'Cada canal de salida tiene su interruptor. Toca el del canal 1.',
           hecho: 'El canal 1 está encendido. Solo falta darle volumen.'
@@ -88,6 +106,7 @@ export default {
         'subir-fader': {
           titulo: 'Sube el volumen',
           nombre: 'el volumen del canal 1',
+          donde: 'Sigue en el canal 1, a la derecha del pupitre. Ahora brilla su deslizador, el del volumen.',
           raton: 'Coge el deslizador del canal 1 y súbelo despacio, hasta la mitad o un poco más.',
           dedo: 'Toca el deslizador del canal 1 para encenderlo. Luego súbelo despacio con el dedo, hasta la mitad o un poco más.',
           hecho: 'Eso es: el seno del oscilador 1. Con la frecuencia en 5 da 261 hercios, el do central de un piano. ¿No oyes nada? Mira el volumen de tu aparato.'
@@ -95,6 +114,7 @@ export default {
         jugar: {
           titulo: 'Cambia la altura',
           nombre: 'la frecuencia del oscilador 1',
+          donde: 'Vuelve al oscilador 1. Ahora brilla otro de sus mandos: el negro, el de la frecuencia.',
           raton: 'El mando iluminado es la frecuencia. Muévelo como el de antes: hacia arriba y, para ir más deprisa, hacia la derecha.',
           dedo: 'El mando iluminado es la frecuencia. Muévelo como el de antes: un toque para encenderlo, luego hacia arriba y, para ir más deprisa, hacia la derecha.',
           hecho: 'Hacia arriba, más agudo; hacia abajo, más grave. El mando da diez vueltas enteras: por eso afina tan fino. Juega todo lo que quieras.'

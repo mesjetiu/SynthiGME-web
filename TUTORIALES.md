@@ -3,7 +3,8 @@
 **Estado (23-dic-2026): hecho el primer paso, sin publicar.** El motor y un tutorial entero, «Haz
 sonar un oscilador» (B1), en `src/assets/js/tutoriales/`, solo en español y solo para quien lo pide
 en la dirección (abajo, «Lo que hay hecho»). Falta que Carlos lo pruebe en el PC y en el móvil antes de
-escribir más. El menú, la primera visita y los demás tutoriales están sin empezar.
+escribir más. Ese mismo día lo probó: funciona todo, y pidió una tarjeta más vistosa e informativa, señales más
+llamativas y que cada paso empiece con el Synthi entero (hecho). El menú, la primera visita y los demás tutoriales están sin empezar.
 
 Quien abre la web no tiene por qué saber usar un Synthi 100. Nace mudo: para oír
 algo hay que subir una onda, poner un pin, encender un canal y subir su fader, y nada
@@ -18,11 +19,16 @@ explica en una frase, la persona lo hace, y se le dice qué está oyendo y por q
   («paso 4 de 7, continuar») o hecho.
 - **Primera visita:** una invitación discreta, «¿Primera vez? Haz sonar el Synthi»,
   que se puede cerrar y no vuelve.
-- **Una tarjeta** pequeña con el paso: qué hacer, y al lograrlo, qué se oye. Botones:
-  *Atrás*, *Repetir el paso*, *Hazlo por mí*, *Siguiente*, *Salir*. En el móvil va en el borde
+- **La portada**, en el centro y a lo grande: de qué va y los pasos que vienen.
+- **Una tarjeta** que se vea a la primera, con cabecera de color (naranja lo que hay que hacer, verde lo hecho) y
+  barra de avance: qué hacer, y al lograrlo, qué se oye. Con **la lista de pasos**: los hechos (al pulsar uno se
+  relee lo que se aprendió), el de ahora desplegado y los que quedan. En el móvil no cabe todo: la lista está
+  plegada y se abre tocando «Paso 2 de 5». Botones: *Atrás*, *Repetir el paso*, *Hazlo por mí*, *Siguiente*, *Salir*. En el móvil va en el borde
   que no tape lo que hay que tocar.
-- **Lo que hay que tocar, iluminado**, con un aro que late hasta que se hace, y la vista va
-  sola hasta allí al empezar el paso (después se puede mover libremente; «Llévame» vuelve).
+- **Cada paso empieza con el Synthi entero** y lo que hay que tocar brillando en su sitio, con un aro del que
+  salen ondas: así se aprende dónde está cada cosa. **Se acerca quien aprende**; la tarjeta dice cómo y, ya de
+  cerca, qué hacer. Solo *Hazlo por mí* acerca la vista (Carlos, 23-dic-2026). Si lo que brilla se pierde de
+  vista, «¿Dónde está?» vuelve al Synthi entero.
   En los pines, además, se marcan la fila y la columna: aprender a leer la matriz es media
   lección.
 - **Nada se bloquea.** Si se toca otra cosa se puede: experimentar es parte de aprender. Si lo
@@ -106,7 +112,8 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 2. **Al tacto, encender con un toque y mover con el segundo**: lo cuentan los textos (`dedo` / `raton`), según lo
    último que se haya usado. Los pines, igual: el primer toque señala y el segundo pone.
 3. **Los paneles en ventana**: el aro sigue al mando y el paso trae su ventana delante.
-4. **60 fps en el móvil de referencia: sin medir.** El aro solo se mueve con `transform` y `opacity`.
+4. **60 fps en el móvil de referencia: sin medir.** El aro y sus ondas solo se mueven con `transform` y `opacity`,
+   y las ondas se quitan mientras se toca el Synthi.
 
 ### Lo que hay hecho
 
@@ -125,8 +132,10 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 - **Mientras dura:** el autoguardado está en pausa (`sessionManager.pausar`), el resaltado del flujo de señal
   también (sus halos compiten con el aro) y no se puede entrar en una sala.
 - **Deshacer empieza de cero** al empezar un tutorial y al salir de él: deshacer hasta antes mezclaría lo de cada uno.
-- **La vista** va al panel entero si lo que hay que tocar se ve ya bastante grande; si no (el móvil), se acerca más,
-  y siempre a lo que deja libre la tarjeta (`navigation/detalle.js`).
+- **La vista** se pone siempre en lo que deja libre la tarjeta (`navigation/detalle.js`, `ponerLibre`): el Synthi
+  entero, con el mismo zoom de abrir, y el panel al que se va con el doble toque. *Hazlo por mí* va al panel entero
+  si lo que hay que tocar se ve ya bastante grande; si no (el móvil), más cerca.
+- **En el modo Ventanas** no hay a qué acercarse: el paso abre la ventana de su panel, como antes.
 - **Si se cierra la página a mitad**, al volver se pregunta: continuar en ese paso o recuperar lo que se tenía.
 - **No se carga aparte:** esbuild empaqueta sin trocear, así que va dentro de `app.js`; solo se ejecuta al pedirlo.
   Con muchos tutoriales en siete idiomas habrá que mirarlo.

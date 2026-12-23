@@ -17,6 +17,8 @@ import { ConfirmDialog } from '../ui/confirmDialog.js';
 import { hibridaEnMovimiento } from '../ui/vistaHibrida.js';
 import { isPipped, focusPip, openPip, closePip } from '../ui/pipManager.js';
 import { isModoZoom, isAplanadoEnTransicion } from '../utils/muebleState.js';
+import { APLANADO } from '../utils/muebleGeometry.js';
+import { ponerLibre } from '../navigation/detalle.js';
 import { TUTORIALES, tutorialDe } from './catalogo.js';
 import { Metas, celdaDe } from './metas.js';
 import { Guia } from './guia.js';
@@ -36,6 +38,10 @@ const GIRO_MS = 700;
 const JUEGO_MS = 1800;
 /** Lo menos que ha de medir lo que hay que tocar, de cerca: con ratón y con el dedo (px). */
 const LADO = { mando: { raton: 28, dedo: 40 }, pin: { raton: 7, dedo: 20 } };
+/** Con la vista ampliada, por debajo de esta parte de `LADO` aún hay que acercarse más. */
+const PEQUENO = 0.6;
+/** Lo más que se espera a que la vista llegue (ms). */
+const LLEGAR_MS = 6000;
 
 const poner = (texto, datos) => texto.replace(/\{(\w+)\}/g, (_, k) => datos[k] ?? `{${k}}`);
 const fotograma = () => new Promise(r => requestAnimationFrame(r));
@@ -101,7 +107,7 @@ class Sesion {
   // ─── Portada, empezar y acabar ─────────────────────────────────────────
 
   portada() {
-    this.tarjeta ??= new Tarjeta(ui.tarjeta);
+    this.tarjeta ??= new Tarjeta(ui);
     const { textos, tutorial } = this;
     const enSala = (this.app.sala?.estado ?? 'fuera') !== 'fuera';
     const progreso = progresoDe(tutorial.id);
@@ -117,7 +123,8 @@ class Sesion {
       { texto: ui.continuar, principal: true, hacer: () => this._arrancar(progreso) }
     ] : [{ texto: ui.empezar, principal: true, hacer: () => this._arrancar(null) }];
     this.tarjeta.pintar({
-      paso: poner(ui.minutos, { n: tutorial.minutos }), titulo: textos.titulo, parrafos, botones,
+      portada: true, ante: poner(ui.minutos, { n: tutorial.minutos }), nombre: textos.titulo, parrafos, botones,
+      ...this._pasos(Math.max(0, n - 1), { conActual: false }), rotulo: ui.vasAHacer,
       salir: { texto: ui.ahoraNo, hacer: () => this.quitar() }
     });
   }
@@ -140,8 +147,9 @@ class Sesion {
     // Sus halos de color competirían con el aro
     this.app._signalFlowHighlighter?.pausar(true);
     this._soltar.push(() => this.app._signalFlowHighlighter?.pausar(false));
-    this.tarjeta ??= new Tarjeta(ui.tarjeta);
+    this.tarjeta ??= new Tarjeta(ui);
     this.aro = new Aro();
+    this._soltar.push(() => ponerLibre(null));
     this.guia = new Guia({
       tutorial: this.tutorial,
       metas: this.metas,
@@ -171,7 +179,7 @@ class Sesion {
       this._dedo = dedo;
       this.pintar();
     }, { capture: true, passive: true });
-    oir(window, 'resize', () => this.aro?.libre(this.tarjeta.libre()));
+    oir(window, 'resize', () => this._libre());
     oir(document, 'visibilitychange', () => { if (document.visibilityState === 'hidden') this._recordar(); });
     oir(window, 'pagehide', () => this._recordar());
     // Entrar en una sala compartiría lo del tutorial. En captura: antes que quien abre el diálogo
@@ -300,11 +308,35 @@ class Sesion {
       this.aro.senalar({ panel: el.closest('.panel').id, el, clave });
     }
     this.pintar();
-    this.llevar();
+    this.orientar();
   }
 
-  /** Lleva la vista a lo que hay que tocar. */
-  async llevar() {
+  /**
+   * El Synthi entero, con lo que hay que tocar brillando en su sitio: así se aprende dónde está cada cosa, y
+   * acercarse es cosa de quien aprende (Carlos, 23-dic-2026). En el modo Ventanas no hay a qué acercarse: su
+   * ventana, delante.
+   */
+  orientar() {
+    const { panel } = this.aro;
+    if (!panel) return;
+    if (isPipped(panel) || !isModoZoom()) {
+      this.acercar();
+      return;
+    }
+    this._libre();
+    window.__synthAnimateToPanel(null, VIAJE_MS);
+  }
+
+  /** Dice lo que deja libre la tarjeta a la vista y a los rótulos del aro. */
+  _libre() {
+    const libre = this.tarjeta.libre();
+    ponerLibre(libre);
+    this.aro?.libre(libre);
+    return libre;
+  }
+
+  /** Lleva la vista a lo que hay que tocar: solo para «Hazlo por mí». */
+  async acercar() {
     const { paso } = this.guia;
     const { panel } = this.aro;
     if (!panel) return;
@@ -322,30 +354,51 @@ class Sesion {
     if (paso !== this.guia?.paso || !this.enMarcha) return;
     const zona = this.aro.zona();
     if (!zona) return;
-    const libre = this.tarjeta.libre();
-    this.aro.libre(libre);
+    const libre = this._libre();
     const lado = LADO[paso.meta.pin ? 'pin' : 'mando'][this._dedo ? 'dedo' : 'raton'];
     window.__synthAnimateToPanel(panel, VIAJE_MS, { zona, lado, libre });
+    // Y a que llegue: lo que se haga se ha de ver
+    const tope = performance.now() + LLEGAR_MS;
+    const llega = performance.now() + VIAJE_MS;
+    do await fotograma();
+    while (performance.now() < llega || (performance.now() < tope && (hibridaEnMovimiento() || isAplanadoEnTransicion())));
   }
 
-  /** ¿Se ha ido de la vista, o está tan lejos que no se puede tocar? */
+  /** ¿Se ha ido de la vista, o lo tapa la tarjeta? */
   _perdido() {
     const caja = this.aro?.caja;
     if (!caja || isPipped(this.aro.panel)) return false;
     const l = this.tarjeta.libre();
     const [x, y] = [caja.x + caja.w / 2, caja.y + caja.h / 2];
-    const minimo = this.guia.paso.meta.pin ? 5 : 12;
-    return x < l.x || y < l.y || x > l.x + l.w || y > l.y + l.h || Math.max(caja.w, caja.h) < minimo;
+    return x < l.x || y < l.y || x > l.x + l.w || y > l.y + l.h;
   }
 
-  /** «Hazlo por mí»: los mandos, girando a la vista; lo demás, de golpe. */
+  /**
+   * ¿Hay que acercarse para tocarlo?
+   * @returns {'acercate'|'acercateMas'|null} con el Synthi entero a la vista, o ya con la vista ampliada
+   */
+  _lejos() {
+    const caja = this.aro?.caja;
+    if (!caja || isPipped(this.aro.panel) || !isModoZoom()) return null;
+    // Lo mismo con lo que el doble toque decide si acerca o si vuelve
+    const nav = window.__synthNavState;
+    if (nav.scale / nav.escalaDeEncaje() <= APLANADO.volver) return 'acercate';
+    const lado = LADO[this.guia.paso.meta.pin ? 'pin' : 'mando'][this._dedo ? 'dedo' : 'raton'];
+    // Por su tamaño y no por su lado corto: un deslizador es estrecho, pero se coge bien, y más cerca no cabría
+    return Math.sqrt(caja.w * caja.h) < PEQUENO * lado ? 'acercateMas' : null;
+  }
+
+  /** «Hazlo por mí»: se acerca y lo hace; los mandos, girando a la vista; lo demás, de golpe. */
   async hazlo() {
     const { meta } = this.guia.paso;
-    this._pararGiro();
+    const giro = this._moviendo = {};
+    this.pintar();
+    if (this._lejos() || this._perdido()) {
+      await this.acercar();
+      if (this._moviendo !== giro) return;
+    }
     const hasta = this.metas.destino(meta);
     if (typeof hasta === 'number') {
-      const giro = this._moviendo = {};
-      this.pintar();
       const mando = this.metas.mando(meta);
       const desde = mando.leer();
       const dura = meta.mover ? JUEGO_MS : GIRO_MS;
@@ -358,6 +411,7 @@ class Sesion {
       }
       this._moviendo = null;
     } else {
+      this._moviendo = null;
       this.metas.hacer(meta);
     }
     document.dispatchEvent(new CustomEvent('synth:userInteraction'));
@@ -392,6 +446,20 @@ class Sesion {
     return avisos;
   }
 
+  /**
+   * Los pasos de antes del `i`, con lo que se aprendió en cada uno, y los de después.
+   * @param {boolean} [opciones.conActual] el paso `i` se cuenta aparte; si no, va con los de después
+   */
+  _pasos(i, { conActual = true, hecho = false, rotos = [] } = {}) {
+    const { pasos } = this.tutorial;
+    const de = ({ id }) => this.textos.pasos[id];
+    return {
+      antes: pasos.slice(0, i).map(p => ({ id: p.id, titulo: de(p).titulo, texto: de(p).hecho, roto: rotos.includes(p) })),
+      despues: pasos.slice(conActual ? i + 1 : i).map(p => ({ titulo: de(p).titulo })),
+      avance: { hechos: i + (hecho ? 1 : 0), de: pasos.length, ahora: conActual && !hecho ? i : null }
+    };
+  }
+
   /** Los números de la fila y la columna los pone la matriz, no el texto. */
   _conNumeros(texto, meta) {
     return meta.pin ? poner(texto, celdaDe(meta.pin)) : texto;
@@ -402,12 +470,14 @@ class Sesion {
     if (!guia || !tarjeta) return;
     const salir = { texto: ui.salir, hacer: () => this.salir().catch(e => this._fallo(e)) };
     const ir = (que) => () => this._ir(que).catch(e => this._fallo(e));
+    const cabeza = { ante: ui.tarjeta, nombre: this.textos.titulo };
     if (guia.fin) {
       const { fin } = this.textos;
       const nada = this.eraDeFabrica();
       const acabar = (quedarse) => () => this.acabar(quedarse).catch(e => this._fallo(e));
       tarjeta.pintar({
-        paso: this.textos.titulo, titulo: fin.titulo, hecho: true,
+        ...cabeza, ...this._pasos(guia.pasos, { conActual: false }), fin: true,
+        paso: poner(ui.todos, { de: guia.pasos }), titulo: fin.titulo, hecho: true,
         parrafos: [...this._avisos(), { texto: fin.texto }, { texto: fin.dato, clase: 'dato' }],
         botones: [
           { texto: nada ? ui.seguir : ui.quedarme, hacer: acabar(true), principal: nada },
@@ -422,19 +492,27 @@ class Sesion {
     const hecho = guia.cumplido;
     const parado = guia.ocupada || !!this._moviendo;
     aro?.poner(hecho ? 'hecho' : 'pide');
-    const parrafos = hecho ? [{ texto: t.hecho, clase: 'hecho' }] : [{ texto: this._conNumeros(t[this._dedo ? 'dedo' : 'raton'], paso.meta) }];
+    const como = this._dedo ? 'dedo' : 'raton';
+    const lejos = this._lejos();
+    const parrafos = hecho ? [{ texto: t.hecho, clase: 'hecho' }]
+      // De lejos, dónde está y cómo acercarse; lo que hay que hacer, cuando ya se ve
+      : lejos ? [{ texto: t.donde }, { texto: ui[lejos][como], clase: 'acercate' }]
+        : [{ texto: this._conNumeros(t[como], paso.meta) }];
     // Lo que hay que arreglar va delante, y sin el dato: en un móvil apaisado no cabe todo
     const avisos = this._avisos();
     if (hecho && t.dato && !avisos.length) parrafos.push({ texto: t.dato, clase: 'dato' });
+    const quedan = guia.pasos - guia.i - 1;
     tarjeta.pintar({
-      paso: poner(ui.paso, { n: guia.i + 1, de: guia.pasos }), titulo: t.titulo, hecho, salir,
+      ...cabeza, ...this._pasos(guia.i, { hecho, rotos: guia.rotos }),
+      paso: poner(ui.paso, { n: guia.i + 1, de: guia.pasos }), n: guia.i + 1, titulo: t.titulo, hecho, salir,
+      quedan: quedan > 1 ? poner(ui.quedan, { n: quedan }) : quedan ? ui.quedaUno : ui.ultimo,
       parrafos: [...avisos, ...parrafos],
       botones: [
         { texto: ui.hazlo, hacer: () => this.hazlo().catch(e => this._fallo(e)), apagado: parado || (hecho && !paso.meta.mover) },
         { texto: ui.siguiente, principal: true, hacer: ir('siguiente'), apagado: parado || !hecho },
         { texto: ui.atras, menor: true, hacer: ir('atras'), apagado: parado || guia.i === 0 },
         { texto: ui.repetir, menor: true, hacer: ir('repetir'), apagado: parado },
-        ...(this._perdido() ? [{ texto: ui.llevame, menor: true, hacer: () => this.llevar() }] : [])
+        ...(this._perdido() ? [{ texto: ui.dondeEsta, menor: true, hacer: () => this.orientar() }] : [])
       ]
     });
   }

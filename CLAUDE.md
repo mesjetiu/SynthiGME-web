@@ -23,6 +23,7 @@ La documentación está escrita y es buena. Leerla, no deducirla:
 | `REVISION-PRIMERA-VISITA-2026-12.md` | Qué se encuentra quien abre la web por primera vez, y lo que queda por decidir |
 | `QUE-FALTA.md` | Qué le falta al **instrumento** (módulos ausentes, huecos de matriz, fidelidad contra los manuales) |
 | `TUTORIALES.md` | Tutoriales guiados sobre el propio instrumento: diseño, lo hecho (el motor y el primero, sin publicar) y catálogo |
+| `CADENA-2026-12.md` | Lo que se está haciendo ahora, en conversaciones encadenadas: menú rápido, secuenciador, teclados y sus tutoriales |
 | `ESTRATEGIA-PLATAFORMAS.md` | **Estudio, sin decidir**: motor único (C++ → WebAssembly y nativo), plugin, tablets en red y qué hacer con el quark de SuperCollider |
 | `SALA-DISTRIBUIDA.md` | Varios aparatos en la Wi-Fi compartiendo un mismo Synthi: diseño, fases y lo medido |
 | `OSC.md`, `MULTICHANNEL.md` | OSC y el audio multicanal (12 salidas + 8 entradas) |

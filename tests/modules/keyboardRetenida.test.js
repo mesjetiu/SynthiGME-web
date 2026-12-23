@@ -59,17 +59,17 @@ describe('KeyboardModule: la nota retenida', () => {
   it('al soltar queda la nota, y sin haber tocado nada no hay ninguna', () => {
     const kb = teclado();
     assert.equal(kb.retenida, '-');
-    kb.noteOn(78, 127);
-    kb.noteOff(78);
-    assert.equal(kb.retenida, '78/127');
+    kb.noteOn(48, 127);
+    kb.noteOff(48);
+    assert.equal(kb.retenida, '48/127');
     assert.deepEqual(suena(kb), [0.25, 1.25, 0]);
   });
 
   it('la que fija otro aparato cambia la altura sin atacar; volver a «ninguna», también', () => {
     const kb = teclado();
-    kb.noteOn(60, 10);
-    kb.noteOff(60);
-    kb.ponerRetenida('78/127');
+    kb.noteOn(40, 10);
+    kb.noteOff(40);
+    kb.ponerRetenida('48/127');
     assert.deepEqual(suena(kb), [0.25, 1.25, 0]);
     kb.ponerRetenida('-');
     assert.deepEqual(suena(kb), [0, 0, 0]);
@@ -77,10 +77,10 @@ describe('KeyboardModule: la nota retenida', () => {
 
   it('con una tecla pulsada no se nota: espera a que se suelte todo', () => {
     const kb = teclado();
-    kb.noteOn(78, 127, { ajena: true });
-    kb.ponerRetenida('66/0');
+    kb.noteOn(48, 127, { ajena: true });
+    kb.ponerRetenida('36/0');
     assert.deepEqual(suena(kb), [0.25, 1.25, 1.25]);
-    kb.noteOff(78, { ajena: true });
+    kb.noteOff(48, { ajena: true });
     assert.deepEqual(suena(kb), [0, 0, 0]);
   });
 
@@ -94,12 +94,12 @@ describe('KeyboardModule: la nota retenida', () => {
 
   it('si el audio arranca después, sale con la nota y las teclas que ya había', () => {
     const kb = teclado({ audio: false });
-    kb.noteOn(78, 127);
-    assert.equal(kb.retenida, '78/127');
+    kb.noteOn(48, 127);
+    assert.equal(kb.retenida, '48/127');
     kb.engine.audioCtx = createMockAudioContext();
     kb.start();
     assert.deepEqual(suena(kb), [0.25, 1.25, 1.25]);
-    kb.noteOff(78);
+    kb.noteOff(48);
     assert.deepEqual(suena(kb), [0.25, 1.25, 0]);
   });
 });

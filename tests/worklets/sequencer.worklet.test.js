@@ -1,13 +1,7 @@
 /**
- * Tests para sequencer.worklet.js — AudioWorkletProcessor del Digital Sequencer 1000
- * 
- * Fase 2: Clock — Verifica el oscilador interno del secuenciador:
- * 
- * 1. MATEMÁTICA OFFLINE: clockRateDialToFreq() exponencial (0.1–500 Hz)
- * 2. IMPORT REAL: process() genera pulsos, RUN/STOP CLOCK, dormancy
- * 
- * Referencia: Synthi 100, reloj interno 0.1–500 Hz,
- *             pulso clock 5ms, switch Run/Stop Clock
+ * Tests de sequencer.worklet.js: el reloj, el transporte, la grabación y la
+ * reproducción, con process() de verdad. Qué graba cada palanca está en
+ * sequencerGrabar, y la forma del reloj y Stop Clock, en sequencerReloj.
  */
 
 import { describe, test, it, beforeEach } from 'node:test';
@@ -17,10 +11,6 @@ import assert from 'node:assert/strict';
 // CONSTANTES (deben coincidir con sequencer.worklet.js)
 // ═══════════════════════════════════════════════════════════════════════════
 
-const CLOCK_MIN_FREQ = 0.1;        // Hz — un pulso cada 10 segundos
-const CLOCK_MAX_FREQ = 500;        // Hz — máx. compatible con Z80
-const CLOCK_FREQ_RATIO = CLOCK_MAX_FREQ / CLOCK_MIN_FREQ; // 5000
-const CLOCK_PULSE_WIDTH = 0.005;   // 5 ms
 const SAMPLE_RATE = 48000;
 
 // Canales de salida del worklet
@@ -33,117 +23,7 @@ const KEY_ON_VOLTAGE = 5;         // Amplitud TTL del pulso clock (5V)
 const TOTAL_OUTPUT_CHANNELS = 13;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// FUNCIONES REPLICADAS DEL WORKLET (tests offline)
-// ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * Convierte dial Clock Rate (0-10) a frecuencia (Hz).
- * Mapeo exponencial: dial 0 → 0.1 Hz, dial 10 → 500 Hz
- */
-function clockRateDialToFreq(dialValue) {
-  const normalized = dialValue / 10; // 0..1
-  return CLOCK_MIN_FREQ * Math.pow(CLOCK_FREQ_RATIO, normalized);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// PARTE 1: CONVERSIÓN CLOCK RATE DIAL → FRECUENCIA
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('Sequencer Worklet — clockRateDialToFreq (exponencial)', () => {
-
-  test('dial 0 → 0.1 Hz (mínima frecuencia)', () => {
-    const freq = clockRateDialToFreq(0);
-    assert.ok(Math.abs(freq - 0.1) < 1e-10, `Esperado 0.1, obtenido ${freq}`);
-  });
-
-  test('dial 10 → 500 Hz (máxima frecuencia)', () => {
-    const freq = clockRateDialToFreq(10);
-    assert.ok(Math.abs(freq - 500) < 1e-6, `Esperado 500, obtenido ${freq}`);
-  });
-
-  test('dial 5 → centro geométrico (~7.07 Hz)', () => {
-    const freq = clockRateDialToFreq(5);
-    // 0.1 × 5000^0.5 = 0.1 × 70.71 ≈ 7.071
-    const expected = 0.1 * Math.pow(5000, 0.5);
-    assert.ok(Math.abs(freq - expected) < 1e-6, `Esperado ${expected}, obtenido ${freq}`);
-  });
-
-  test('monotonía: mayor dial → mayor frecuencia', () => {
-    let prevFreq = 0;
-    for (let dial = 0; dial <= 10; dial += 0.5) {
-      const freq = clockRateDialToFreq(dial);
-      assert.ok(freq > prevFreq,
-        `Frecuencia en dial ${dial} (${freq.toFixed(4)}) debe ser > dial ${dial - 0.5} (${prevFreq.toFixed(4)})`);
-      prevFreq = freq;
-    }
-  });
-
-  test('rango total ≈ 12.3 octavas (5000:1)', () => {
-    const fMin = clockRateDialToFreq(0);
-    const fMax = clockRateDialToFreq(10);
-    const octaves = Math.log2(fMax / fMin);
-    // log2(5000) ≈ 12.29
-    assert.ok(Math.abs(octaves - Math.log2(CLOCK_FREQ_RATIO)) < 0.01,
-      `Octavas: ${octaves.toFixed(3)}, esperado ~${Math.log2(CLOCK_FREQ_RATIO).toFixed(3)}`);
-  });
-
-  test('cada incremento de 1 → mismo ratio de octavas', () => {
-    const expectedOctPerUnit = Math.log2(CLOCK_FREQ_RATIO) / 10;
-    for (let dial = 1; dial <= 10; dial++) {
-      const f1 = clockRateDialToFreq(dial - 1);
-      const f2 = clockRateDialToFreq(dial);
-      const octaves = Math.log2(f2 / f1);
-      assert.ok(Math.abs(octaves - expectedOctPerUnit) < 0.01,
-        `dial ${dial - 1}→${dial}: ${octaves.toFixed(4)} octavas, esperado ~${expectedOctPerUnit.toFixed(4)}`);
-    }
-  });
-
-  test('cuadrante bajo (0-3): sub-hercio a ~1 Hz', () => {
-    assert.ok(clockRateDialToFreq(0) < 1, 'dial 0 debe ser sub-hercio');
-    assert.ok(clockRateDialToFreq(2) < 1, 'dial 2 debe ser sub-hercio');
-    assert.ok(clockRateDialToFreq(3) > 0.5, 'dial 3 debe estar por encima de 0.5 Hz');
-  });
-
-  test('cuadrante alto (7-10): decenas a centenas de Hz', () => {
-    assert.ok(clockRateDialToFreq(7) > 10, 'dial 7 debe superar 10 Hz');
-    assert.ok(clockRateDialToFreq(10) <= 500 + 1e-6, 'dial 10 no debe superar 500 Hz');
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// PARTE 2: CONSTANTES DEL WORKLET
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('Sequencer Worklet — Constantes', () => {
-
-  test('CLOCK_PULSE_WIDTH = 5 ms', () => {
-    assert.strictEqual(CLOCK_PULSE_WIDTH, 0.005);
-  });
-
-  test('ancho de pulso en samples a 48 kHz = 240', () => {
-    const samples = Math.round(CLOCK_PULSE_WIDTH * SAMPLE_RATE);
-    assert.strictEqual(samples, 240);
-  });
-
-  test('CLOCK_MIN_FREQ = 0.1 Hz', () => {
-    assert.strictEqual(CLOCK_MIN_FREQ, 0.1);
-  });
-
-  test('CLOCK_MAX_FREQ = 500 Hz', () => {
-    assert.strictEqual(CLOCK_MAX_FREQ, 500);
-  });
-
-  test('CLOCK_FREQ_RATIO = 5000', () => {
-    assert.strictEqual(CLOCK_FREQ_RATIO, 5000);
-  });
-
-  test('total de canales de salida = 13', () => {
-    assert.strictEqual(TOTAL_OUTPUT_CHANNELS, 13);
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// PARTE 3: IMPORT REAL DEL WORKLET — clock, process() y mensajes
+// IMPORT REAL DEL WORKLET — clock, process() y mensajes
 // ═══════════════════════════════════════════════════════════════════════════
 
 function createWorkletEnvironment() {
@@ -241,53 +121,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
 
   describe('Clock pulse generation', () => {
 
-    test('clock en canal 12, amplitud 5V (TTL) durante ~5ms', () => {
-      const proc = new SequencerProcessor();
-      // Usar dial 7 (~50 Hz, periodo ~960 samples > pulse 240 samples)
-      proc.port.onmessage({ data: { type: 'setClockRate', value: 7 } });
-      // Asegurar que el clock está corriendo
-      proc.port.onmessage({ data: { type: 'setRunClock', value: true } });
-
-      const expectedPulseSamples = Math.round(CLOCK_PULSE_WIDTH * SAMPLE_RATE);
-
-      // Recoger samples del canal clock
-      const allClock = [];
-      for (let block = 0; block < 20; block++) {
-        const inputs = createInputs(8, 128);
-        const outputs = createOutputs(TOTAL_OUTPUT_CHANNELS, 128);
-        proc.process(inputs, outputs, {});
-        allClock.push(...outputs[0][CH_CLOCK]);
-      }
-
-      // Buscar el primer flanco de subida
-      let pulseStart = -1;
-      for (let i = 1; i < allClock.length; i++) {
-        if (allClock[i] === KEY_ON_VOLTAGE && allClock[i - 1] === 0.0) {
-          pulseStart = i;
-          break;
-        }
-      }
-      // Si empieza en sample 0, el pulso comienza ahí
-      if (pulseStart === -1 && allClock[0] === KEY_ON_VOLTAGE) {
-        pulseStart = 0;
-      }
-
-      assert.ok(pulseStart >= 0, 'Debe haber al menos un pulso clock');
-
-      // Medir ancho del pulso
-      let pulseWidth = 0;
-      for (let i = pulseStart; i < allClock.length; i++) {
-        if (allClock[i] === KEY_ON_VOLTAGE) {
-          pulseWidth++;
-        } else {
-          break;
-        }
-      }
-
-      assert.strictEqual(pulseWidth, expectedPulseSamples,
-        `Pulso clock debe tener ${expectedPulseSamples} samples, tiene ${pulseWidth}`);
-    });
-
     test('clock pulse valores solo {0.0, 5.0}', () => {
       const proc = new SequencerProcessor();
       proc.port.onmessage({ data: { type: 'setClockRate', value: 8 } });
@@ -308,7 +141,7 @@ describe('Sequencer Worklet — Import real (clock)', () => {
     test('setClockRate cambia la frecuencia del reloj (vía tick postMessage)', () => {
       const proc = new SequencerProcessor();
       proc.port.onmessage({ data: { type: 'setRunClock', value: true } });
-      // Clock rate a máx (500 Hz)
+      // Clock rate a máx (50 Hz)
       proc.port.onmessage({ data: { type: 'setClockRate', value: 10 } });
 
       let tickCount = 0;
@@ -325,9 +158,7 @@ describe('Sequencer Worklet — Import real (clock)', () => {
         proc.process(inputs, outputs, {});
         prevClock = new Float32Array(outputs[0][CH_CLOCK]);
       }
-      // A 500 Hz durante 1s esperamos ~500 ticks (tolerancia ±5%)
-      assert.ok(tickCount >= 450, `Solo ${tickCount} ticks en 1s a 500 Hz`);
-      assert.ok(tickCount <= 550, `Demasiados ticks (${tickCount}) a 500 Hz`);
+      assert.ok(tickCount >= 48 && tickCount <= 52, `${tickCount} ticks en 1 s a 50 Hz`);
     });
 
     test('clock rate lento (dial 0 ≈ 0.1Hz): no más de 1 flanco en 1s', () => {
@@ -384,24 +215,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
         prevClock = new Float32Array(outputs[0][CH_CLOCK]);
       }
       assert.ok(tickCount > 0, 'Clock debe generar ticks por defecto');
-    });
-
-    test('setRunClock false: silencia el clock', () => {
-      const proc = new SequencerProcessor();
-      proc.port.onmessage({ data: { type: 'setClockRate', value: 10 } });
-      proc.port.onmessage({ data: { type: 'setRunClock', value: false } });
-
-      // Procesar bloques: no debe haber flancos
-      for (let block = 0; block < 50; block++) {
-        const inputs = createInputs(8, 128);
-        const outputs = createOutputs(TOTAL_OUTPUT_CHANNELS, 128);
-        proc.process(inputs, outputs, {});
-        const clock = outputs[0][CH_CLOCK];
-        for (const sample of clock) {
-          assert.strictEqual(sample, 0.0,
-            'Clock debe ser 0 cuando runClock está desactivado');
-        }
-      }
     });
 
     test('toggle: stop → run reanuda los pulsos', () => {
@@ -464,15 +277,15 @@ describe('Sequencer Worklet — Import real (clock)', () => {
       };
 
       let prevClock = new Float32Array(128);
-      for (let block = 0; block < 50; block++) {
+      for (let block = 0; block < 375; block++) {
         const inputs = createInputs(8, 128);
         inputs[0][0].set(prevClock); // Loopback: clock output → clock input
         const outputs = createOutputs(TOTAL_OUTPUT_CHANNELS, 128);
         proc.process(inputs, outputs, {});
         prevClock = new Float32Array(outputs[0][CH_CLOCK]);
       }
-      // A 500 Hz en 50 bloques = ~133ms → ~66 ticks esperados
-      assert.ok(tickCount > 20, `Solo ${tickCount} ticks tras cambiar a 500 Hz`);
+      // 1 s a 50 Hz
+      assert.ok(tickCount >= 48, `Solo ${tickCount} ticks tras cambiar a 50 Hz`);
     });
   });
 
@@ -589,8 +402,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
 
     test('flanco externo > umbral en input 0 genera tick', () => {
       const proc = new SequencerProcessor();
-      // Desactivar clock interno para aislar externos
-      proc.port.onmessage({ data: { type: 'setRunClock', value: false } });
 
       let ticks = 0;
       proc.port.postMessage = (msg) => {
@@ -613,7 +424,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
 
     test('señal debajo del umbral (< 1V) no genera tick', () => {
       const proc = new SequencerProcessor();
-      proc.port.onmessage({ data: { type: 'setRunClock', value: false } });
 
       let ticks = 0;
       proc.port.postMessage = (msg) => {
@@ -634,7 +444,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
 
     test('múltiples flancos en un bloque generan múltiples ticks', () => {
       const proc = new SequencerProcessor();
-      proc.port.onmessage({ data: { type: 'setRunClock', value: false } });
 
       let ticks = 0;
       proc.port.postMessage = (msg) => {
@@ -655,7 +464,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
 
     test('señal sostenida (sin flanco) no genera tick adicional', () => {
       const proc = new SequencerProcessor();
-      proc.port.onmessage({ data: { type: 'setRunClock', value: false } });
 
       let ticks = 0;
       proc.port.postMessage = (msg) => {
@@ -685,7 +493,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
       // del Output Channel introduce ringing (Gibbs) al caer de HIGH a LOW.
       // Con VCA gain=10, el ringing se amplifica y cruza el umbral múltiples veces.
       const proc = new SequencerProcessor();
-      proc.port.onmessage({ data: { type: 'setRunClock', value: false } });
       proc.port.onmessage({ data: { type: 'button', value: 'runForward' } });
 
       let ticks = 0;
@@ -724,7 +531,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
       // Señal que sube sobre el umbral y luego oscila con ringing amortiguado
       // alrededor de 1.0V (transición entre regiones del WaveShaper + amplificación VCA)
       const proc = new SequencerProcessor();
-      proc.port.onmessage({ data: { type: 'setRunClock', value: false } });
       proc.port.onmessage({ data: { type: 'button', value: 'runForward' } });
 
       let ticks = 0;
@@ -753,7 +559,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
       // Verifica que la histéresis NO impide re-triggers legítimos:
       // señal sube (tick 1), baja a 0V, sube de nuevo (tick 2)
       const proc = new SequencerProcessor();
-      proc.port.onmessage({ data: { type: 'setRunClock', value: false } });
       proc.port.onmessage({ data: { type: 'button', value: 'runForward' } });
 
       let ticks = 0;
@@ -777,7 +582,6 @@ describe('Sequencer Worklet — Import real (clock)', () => {
 
     test('ringing en entrada de transporte (ej. Reset) no genera eventos múltiples', () => {
       const proc = new SequencerProcessor();
-      proc.port.onmessage({ data: { type: 'setRunClock', value: false } });
       proc.port.onmessage({ data: { type: 'button', value: 'runForward' } });
 
       let resets = 0;
@@ -1004,7 +808,7 @@ describe('Sequencer Worklet — FSM Counter + Transporte (Fase 3)', () => {
       const msgs = collectMessages(proc);
 
       // Primero avanzar a posición 10
-      proc.port.onmessage({ data: { type: 'setClockRate', value: 7 } });
+      proc.port.onmessage({ data: { type: 'setClockRate', value: 10 } });
       proc.port.onmessage({ data: { type: 'button', value: 'runForward' } });
       processBlocks(proc, 100);
 

@@ -33,10 +33,13 @@ export function secuenciador({ audio = true } = {}) {
   const entradas = [Array.from({ length: 8 }, () => new Float32Array(128))];
   const salidas = [Array.from({ length: 13 }, () => new Float32Array(128))];
   let alto = false;
+  let muestra = 0;
   const s = {
     sec,
     /** El pin de la fila 88 a la columna 51: el reloj interno lo hace avanzar */
     cable: false,
+    /** Un oscilador de fuera en la entrada de reloj, en Hz; 0, ninguno */
+    oscilador: 0,
     /** Pulsos que han salido por la fila 88 */
     pulsos: 0,
     arrancar() { sec.engine.audioCtx ??= createMockAudioContext(); sec.start(); },
@@ -45,6 +48,7 @@ export function secuenciador({ audio = true } = {}) {
     bloques(n = 1) {
       for (let i = 0; i < n; i++) {
         if (s.cable) entradas[0][ENTRADA.reloj].set(salidas[0][12]);
+        if (s.oscilador) entradas[0][ENTRADA.reloj].forEach((_, m, e) => { e[m] = (muestra++ * s.oscilador / sampleRate) % 1 < 0.5 ? 1.25 : 0; });
         sec.workletNode?.procesador.process(entradas.flatMap(e => e.map(c => [c])), salidas);
         for (const v of salidas[0][12]) { if (v > 0.25 && !alto) s.pulsos++; alto = v > 0.25; }
       }

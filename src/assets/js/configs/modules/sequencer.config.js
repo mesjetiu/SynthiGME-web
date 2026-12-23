@@ -10,8 +10,10 @@
 //   - 6 pistas analógicas (A-F, 0-7V DC, resolución 8-bit = 256 niveles)
 //   - 4 pistas digitales (Keys 1-4, on/off, empaquetadas en 1 byte)
 //
-// Clock interno: VCO IC17 (4046 PLL/VCO), rango sub-Hz a varios kHz.
-// Clock externo: máximo 500 Hz, pulso >1V, detección Schmitt trigger (0.6V).
+// Clock interno: VCO IC17 (4046), cuadrada de 0 a 5 V. Su tope no está escrito; con
+// las piezas del plano D100-23 C1 sale entre 25 y 45 Hz, y el Handbook pide que un
+// reloj de fuera no pase de 50 («below 5ØC/S», no 500). De ahí los 50 Hz.
+// Clock externo: responde a más de 1 V. Aquí se aceptan también más rápidos.
 //
 // Conversores A/D:
 //   - Converter 1 (IC 6): canales A, C, E (comparten fuente)
@@ -89,8 +91,7 @@ export default {
     // +12 V. Manda el C1, que es el de la placa.
     clockRateKnobVoltage: -12,
     clockMinFreq: 0.1,           // Frecuencia mínima del clock interno (Hz)
-    clockMaxFreq: 500,           // Frecuencia máxima del clock interno (Hz) — compatible Z80
-    clockPulseWidth: 0.005,      // 5ms de ancho de pulso del clock
+    clockMaxFreq: 50,            // Frecuencia máxima del clock interno (Hz)
     extClockThreshold: 1.0,      // Umbral ALTO Schmitt trigger (V)
     extClockLowThreshold: 0.5,   // Umbral BAJO Schmitt trigger (histéresis, V)
     extClockBlankingTime: 0.0005 // 0.5ms — protección contra ringing (s)

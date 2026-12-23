@@ -148,7 +148,6 @@ export class SequencerModule extends Module {
         processorOptions: {
           clockMinFreq:        sequencerConfig.audio?.clockMinFreq,
           clockMaxFreq:        sequencerConfig.audio?.clockMaxFreq,
-          clockPulseWidth:     sequencerConfig.audio?.clockPulseWidth,
           extClockThreshold:   sequencerConfig.audio?.extClockThreshold,
           extClockLowThreshold: sequencerConfig.audio?.extClockLowThreshold,
           extClockBlankingTime: sequencerConfig.audio?.extClockBlankingTime,

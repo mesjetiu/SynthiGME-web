@@ -15,7 +15,7 @@
  *   Canal 8-9:  Voltage E, Voltage F
  *   Canal 10:   Key 3
  *   Canal 11:   Key 4 (Panel 6, fila 109, y Panel 5, fila 87)
- *   Canal 12:   Clock pulse (Panel 5, fila 88)
+ *   Canal 12:   Reloj interno, cuadrada de 0 a 5 V (Panel 5, fila 88)
  *
  * Acepta 8 entradas:
  *   Input 0: Clock externo (Panel 5, col 51)
@@ -42,8 +42,7 @@
 
 const DEFAULTS = {
   clockMinFreq:        0.1,      // Hz — frecuencia mínima del reloj interno
-  clockMaxFreq:        500,      // Hz — frecuencia máxima (compatible Z80)
-  clockPulseWidth:     0.005,    // 5 ms — ancho del pulso clock
+  clockMaxFreq:        50,       // Hz — frecuencia máxima (Handbook: «below 50 C/S»)
   extClockThreshold:   1.0,      // V — «voltage greater than 1 volt will activate» (Handbook)
   extClockLowThreshold: 0.5,     // V — umbral bajo del Schmitt trigger (histéresis)
   extClockBlankingTime: 0.0005,  // 0.5 ms — blanking anti-ringing
@@ -59,6 +58,9 @@ const DIGITAL_TO_VOLTAGE = 4;
 
 /** Índice del canal de salida del clock */
 const CH_CLOCK = 12;
+
+/** Lo que mete la palanca Stop Clock en la entrada de reloj */
+const STOP_CLOCK_VOLTAGE = 12;
 
 /** Total de canales de salida */
 const TOTAL_CHANNELS = 13;
@@ -134,7 +136,6 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._clockMinFreq       = opts.clockMinFreq       ?? DEFAULTS.clockMinFreq;
     this._clockMaxFreq       = opts.clockMaxFreq       ?? DEFAULTS.clockMaxFreq;
     this._clockFreqRatio     = this._clockMaxFreq / this._clockMinFreq;
-    this._clockPulseWidth    = opts.clockPulseWidth     ?? DEFAULTS.clockPulseWidth;
     this._extClockThreshold  = opts.extClockThreshold   ?? DEFAULTS.extClockThreshold;
     this._extClockLowThreshold = opts.extClockLowThreshold ?? DEFAULTS.extClockLowThreshold;
     this._extClockBlankingTime = opts.extClockBlankingTime ?? DEFAULTS.extClockBlankingTime;
@@ -146,10 +147,13 @@ class SequencerProcessor extends AudioWorkletProcessor {
     // ─── Estado del reloj interno ──────────────────────────────────────
     this._clockRate = 5;          // el mando, de 0 a 10
     this._clockFreq = this._clockRateDialToFreq(this._clockRate);
-    this._clockSamplesUntilNext = 0;
-    this._clockIntervalLength = 0;
-    this._clockPulseSamples = 0;  // calculado al primer process()
-    this._clockPulseRemaining = 0;
+    // Un 4046: cuadrada, alta la primera mitad de cada vuelta. En negativo espera, baja
+    this._clockPhase = 0;
+    // Al seguir a otro, un pulso por paso: lo que queda de él, si está alto, y lo
+    // que ha de estar bajo antes
+    this._pulsoCola = 0;
+    this._altoCola = false;
+    this._huecoCola = 0;
     this._runClock = true;        // switch initial = true
 
     // ─── Estado del clock externo (Schmitt trigger con histéresis + blanking) ─
@@ -239,9 +243,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     const blockSize = output[0].length;
 
-    // Calcular ancho de pulso clock en samples (una sola vez)
-    if (this._clockPulseSamples === 0) {
-      this._clockPulseSamples = Math.round(this._clockPulseWidth * sampleRate);
+    if (this._extClockBlankingSamples === 0) {
       this._extClockBlankingSamples = Math.round(this._extClockBlankingTime * sampleRate);
     }
 
@@ -280,13 +282,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
         from = i;
       }
 
-      // Clock pulse output
-      if (this._clockPulseRemaining > 0) {
-        clockChannel[i] = this._keyOnVoltage / DIGITAL_TO_VOLTAGE;
-        this._clockPulseRemaining--;
-      } else {
-        clockChannel[i] = 0.0;
-      }
+      clockChannel[i] = this._relojAlto() ? this._keyOnVoltage / DIGITAL_TO_VOLTAGE : 0;
     }
 
     // ─── Canales 0-11: playback DC (sample & hold) ───────────────────
@@ -294,6 +290,21 @@ class SequencerProcessor extends AudioWorkletProcessor {
     output[CH_CLOCK_RATE].fill(this._clockRateKnobVoltage * this._clockRate / 10 / DIGITAL_TO_VOLTAGE);
 
     return true;
+  }
+
+  /** ¿Está alta la salida de reloj? Aquí no corre el de quien sigue a otro: un pulso por paso. */
+  _relojAlto() {
+    if (this._papel === 'seguidor') {
+      if (this._huecoCola > 0) {
+        this._huecoCola--;
+        this._altoCola = false;
+      } else {
+        this._altoCola = this._pulsoCola > 0;
+        if (this._altoCola) this._pulsoCola--;
+      }
+      return this._altoCola;
+    }
+    return this._clockPhase >= 0 && this._clockPhase < 0.5;
   }
 
   /** Escribe los 12 canales de playback en un tramo del bloque. */
@@ -315,54 +326,36 @@ class SequencerProcessor extends AudioWorkletProcessor {
   }
 
   /**
-   * Avanza el reloj un sample.
-   * El clock interno SOLO genera el pulso de salida (ch 12, fila 88).
-   * El counter avanza SOLO por señal en la entrada de clock (ch 0, col 51).
-   * El usuario debe parchear fila 88 → col 51 para que el clock interno
-   * avance el secuenciador, tal como en el hardware real.
+   * Un sample de reloj: el de dentro, que corre siempre y solo sale por la
+   * fila 88, y la entrada (col 51), que es la única que hace contar. Hay que
+   * unirlas con un pin, como en el instrumento.
+   *
+   * Stop Clock no para el de dentro: mete +12 V en la entrada y la deja alta, y
+   * así no hay flanco que contar venga de donde venga (D100-23 W1). Si estaba
+   * baja, ese es el último.
    * @param {number} sampleIndex - Índice del sample en el bloque actual
    * @param {Float32Array[][]} inputs - Entradas del worklet
    * @private
    */
   _advanceClock(sampleIndex, inputs) {
-    // ── Clock interno: solo genera pulso de salida ───────────────────
-    if (this._runClock) {
-      if (this._clockSamplesUntilNext <= 0) {
-        const interval = this._calculateClockInterval();
-        this._clockSamplesUntilNext = interval;
-        this._clockIntervalLength = interval;
-        // Limitar ancho de pulso a ≤50% del periodo para garantizar
-        // flanco de caída entre pulsos (necesario para detección vía matriz)
-        this._clockPulseRemaining = Math.min(
-          this._clockPulseSamples,
-          Math.max(1, Math.floor(interval / 2))
-        );
-      }
-      this._clockSamplesUntilNext--;
-    }
+    this._clockPhase += this._clockFreq / sampleRate;
+    if (this._clockPhase >= 1) this._clockPhase -= 1;
 
-    // ── Entrada de clock (input 0, col 51): Schmitt trigger + blanking ───
-    // Histéresis: el trigger se dispara al cruzar EXT_CLOCK_THRESHOLD (HIGH)
-    // y se re-arma solo cuando la señal cae bajo EXT_CLOCK_LOW_THRESHOLD (LOW)
-    // DESPUÉS del período de blanking. El blanking se activa tanto al disparar
-    // como al re-armar, protegiendo contra ringing en ambos flancos.
-    const extInput = inputs[0];
-    if (extInput && extInput[0]) {
-      const extSample = extInput[0][sampleIndex] * DIGITAL_TO_VOLTAGE;
-      if (this._extClockBlanking > 0) {
-        this._extClockBlanking--;
-      } else if (this._extClockArmed) {
-        if (extSample >= this._extClockThreshold) {
-          this._extClockArmed = false;
-          this._extClockBlanking = this._extClockBlankingSamples;
-          this._onTick();
-        }
-      } else {
-        if (extSample < this._extClockLowThreshold) {
-          this._extClockArmed = true;
-          this._extClockBlanking = this._extClockBlankingSamples;
-        }
+    // Schmitt trigger: dispara al pasar del umbral alto y se rearma por debajo
+    // del bajo. Tras cada cambio no mira durante el blanking, por si hay ringing.
+    // Sin pin, 0 V.
+    const extSample = this._runClock ? (inputs[0]?.[0]?.[sampleIndex] ?? 0) * DIGITAL_TO_VOLTAGE : STOP_CLOCK_VOLTAGE;
+    if (this._extClockBlanking > 0) {
+      this._extClockBlanking--;
+    } else if (this._extClockArmed) {
+      if (extSample >= this._extClockThreshold) {
+        this._extClockArmed = false;
+        this._extClockBlanking = this._extClockBlankingSamples;
+        this._onTick();
       }
+    } else if (extSample < this._extClockLowThreshold) {
+      this._extClockArmed = true;
+      this._extClockBlanking = this._extClockBlankingSamples;
     }
   }
 
@@ -446,10 +439,8 @@ class SequencerProcessor extends AudioWorkletProcessor {
    */
   _checkExternalTransport(sampleIndex, inputs) {
     for (let inp = INPUT_RESET; inp <= INPUT_STOP; inp++) {
-      const inputData = inputs[inp];
-      if (!inputData || !inputData[0]) continue;
-
-      const sample = inputData[0][sampleIndex] * DIGITAL_TO_VOLTAGE;
+      // Sin pin, 0 V: si se quitó estando alta, al volver a ponerlo cuenta
+      const sample = (inputs[inp]?.[0]?.[sampleIndex] ?? 0) * DIGITAL_TO_VOLTAGE;
 
       if (this._extTransportBlanking[inp] > 0) {
         this._extTransportBlanking[inp]--;
@@ -549,13 +540,13 @@ class SequencerProcessor extends AudioWorkletProcessor {
     }
     if (this._papel === 'seguidor' && papel !== 'seguidor') {
       if (this._cola.length) this._colocar(this._cola.at(-1), this._salidaFinal);
-      this._clockSamplesUntilNext = this._clockIntervalLength = this._calculateClockInterval();
+      this._clockPhase = -1;
       this._extClockArmed = false;
       this._extTransportArmed.fill(false);
     }
     this._cola.length = 0;
     this._hastaPaso = 0;
-    this._clockPulseRemaining = 0;
+    this._pulsoCola = this._huecoCola = 0;
     this._papel = papel;
     this._contada = '';
     this._contarMarcha();
@@ -590,8 +581,10 @@ class SequencerProcessor extends AudioWorkletProcessor {
     if (!this._cola.length) return;
     const paso = this._cola.shift();
     // Aquí no corre el reloj: en su salida (fila 88) hay un pulso por paso
-    if (paso !== this._counter && this._runClock) {
-      this._clockPulseRemaining = this._cadaPaso ? Math.min(this._clockPulseSamples, Math.ceil(this._cadaPaso / 2)) : this._clockPulseSamples;
+    if (paso !== this._counter) {
+      this._pulsoCola = Math.ceil((this._cadaPaso || sampleRate / this._clockMaxFreq) / 2);
+      // Si aún está alto el de antes, 1 ms abajo: si no, dos pulsos se harían uno
+      if (this._altoCola) this._huecoCola = Math.round(sampleRate / 1000);
     }
     this._colocar(paso, this._cola.length ? SALIDA_MEMORIA : this._salidaFinal);
     this._hastaPaso = this._cadaPaso;
@@ -783,22 +776,14 @@ class SequencerProcessor extends AudioWorkletProcessor {
   }
 
   /**
-   * Calcula el intervalo en samples hasta el próximo tick del clock interno.
-   * @returns {number} Samples hasta el próximo tick
-   * @private
-   */
-  _calculateClockInterval() {
-    const period = 1 / this._clockFreq;
-    return Math.max(1, Math.round(period * sampleRate));
-  }
-
-  /**
    * Convierte el valor del dial Clock Rate (0-10) a frecuencia del reloj.
    *
-   * Mapeo exponencial: dial 0 → 0.1 Hz, dial 5 → ~7.07 Hz, dial 10 → 500 Hz
+   * Mapeo exponencial: dial 0 → 0.1 Hz, dial 5 → 2.2 Hz, dial 8 → 14 Hz, dial 10 → 50 Hz
+   * Es una aproximación: la ley del de verdad no consta (ver la comprobación en
+   * module_research/sequencer/)
    *
    *   freq = CLOCK_MIN_FREQ × CLOCK_FREQ_RATIO^(dial / 10)
-   *        = 0.1 × 5000^(dial / 10)
+   *        = 0.1 × 500^(dial / 10)
    *
    * @param {number} dialValue - Valor del dial Clock Rate (0-10)
    * @returns {number} Frecuencia en Hz
@@ -816,32 +801,13 @@ class SequencerProcessor extends AudioWorkletProcessor {
    */
   _handleMessage(data) {
     switch (data.type) {
-      case 'setClockRate': {
-        const oldFreq = this._clockFreq;
+      case 'setClockRate':
         this._clockRate = data.value;
         this._clockFreq = this._clockRateDialToFreq(data.value);
-
-        // Recálculo proporcional mid-cycle
-        if (this._clockIntervalLength > 0 && oldFreq > 0) {
-          const elapsed = this._clockIntervalLength - this._clockSamplesUntilNext;
-          const fraction = elapsed / this._clockIntervalLength;
-          const newBasePeriod = Math.max(
-            Math.round(sampleRate / this._clockFreq),
-            1
-          );
-          const newRemaining = Math.round(newBasePeriod * (1 - fraction));
-          this._clockSamplesUntilNext = Math.max(0, newRemaining);
-          this._clockIntervalLength = elapsed + this._clockSamplesUntilNext;
-        }
         break;
-      }
 
       case 'setRunClock':
         this._runClock = !!data.value;
-        if (!this._runClock) {
-          // Al parar el clock, limpiar pulso residual
-          this._clockPulseRemaining = 0;
-        }
         break;
 
       case 'button':
@@ -872,10 +838,8 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
       case 'setDormant':
         this._dormant = !!data.value;
-        if (!this._dormant) {
-          // Limpiar pulso residual de eventos fantasma durante dormancy
-          this._clockPulseRemaining = 0;
-        }
+        // Sin restos de los pasos dados mientras dormía
+        if (!this._dormant) this._pulsoCola = this._huecoCola = 0;
         break;
 
       case 'stop':

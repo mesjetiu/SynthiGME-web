@@ -220,8 +220,8 @@ describe('Sequencer Config — Audio params', () => {
     assert.strictEqual(sequencerConfig.audio.keyThreshold, 0.6);
   });
 
-  it('máx. frecuencia clock externo 500 Hz', () => {
-    assert.strictEqual(sequencerConfig.audio.clockMaxFreq, 500);
+  it('el reloj interno llega a 50 Hz («below 5ØC/S», en el Handbook; no 500)', () => {
+    assert.strictEqual(sequencerConfig.audio.clockMaxFreq, 50);
   });
 
   it('umbral de detección clock externo 1V (Schmitt trigger Z80)', () => {

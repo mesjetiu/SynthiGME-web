@@ -32,6 +32,7 @@ afterEach(() => { for (const a of as) a.enlace.detener(); mock.timers.reset(); m
 function aparato(id, { audio = true, cable = true } = {}) {
   const s = secuenciador({ audio });
   for (const [k, v] of Object.entries(TODAS)) s.sec.setKnob(k, v);
+  s.sec.setClockRate(7); // unos 8 pasos por segundo
   const visor = [];
   s.sec.onCounterChange = (paso) => visor.push(paso);
   s.sec.onReset = (paso) => visor.push(paso);
@@ -117,7 +118,7 @@ describe('Sala: un solo secuenciador', () => {
 
   it('lo que graba el máster lo tienen todos, al llegar a ese paso', () => {
     const [a, b] = dos();
-    a.s.sec.setClockRate(7);
+    a.s.sec.setClockRate(9.6);
     b.s.sec.setSwitch('abKey1', true);
     pasar(100);
     b.toque('runForward');
@@ -132,9 +133,9 @@ describe('Sala: un solo secuenciador', () => {
     assert.deepEqual(b.memoria(), a.memoria());
   });
 
-  it('a 500 pasos por segundo: pocos mensajes, y acaban en el mismo', () => {
-    const [a, b] = dos();
-    a.s.sec.setClockRate(10);
+  it('con un oscilador de fuera a 500 pasos por segundo: pocos mensajes, y acaban en el mismo', () => {
+    const [a, b] = dos({ cable: false }, { cable: false });
+    a.s.oscilador = 500;
     rampa(a);
     pasar(200);
     const antes = red.enviados;
@@ -151,7 +152,7 @@ describe('Sala: un solo secuenciador', () => {
 
   it('los pasos que llegan juntos se dan repartidos, con su pulso en la fila 88', () => {
     const [a, b] = dos();
-    a.s.sec.setClockRate(7.5); // unos 60 por segundo
+    a.s.sec.setClockRate(10); // 50 por segundo
     pasar(200);
     a.toque('runForward');
     pasar(500);
@@ -280,7 +281,7 @@ describe('Sala: un solo secuenciador', () => {
       const grupo = ['a', 'b', 'c'].map(id => { const x = aparato(id); pasar(2400); return x; });
       pasar(MS_HOLA * 2);
       Object.assign(red, { perdida: 0.3, repeticion: 0.2 });
-      grupo[0].s.sec.setClockRate(8);
+      grupo[0].s.sec.setClockRate(10);
       grupo[0].s.sec.setSwitch('cdKey2', true);
       for (let i = 0; i < 40; i++) {
         const x = grupo[Math.floor(azar() * 3)];

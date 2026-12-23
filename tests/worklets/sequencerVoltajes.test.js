@@ -54,7 +54,6 @@ const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''}
 
 beforeEach(() => {
   seq = new Sequencer();
-  send({ type: 'setRunClock', value: false });
 });
 
 describe('escala de voltajes', () => {

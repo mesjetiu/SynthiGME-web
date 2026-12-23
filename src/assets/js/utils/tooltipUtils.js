@@ -12,6 +12,7 @@
 import { STORAGE_KEYS } from './constants.js';
 import { clamp } from './math.js';
 import { t } from '../i18n/index.js';
+import sequencerConfig from '../configs/modules/sequencer.config.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS DE PREFERENCIAS
@@ -978,15 +979,14 @@ export function getEnvelopeShaperModeTooltipInfo(modeNames) {
 // DIGITAL SEQUENCER 1000
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SEQ_CLOCK_MIN_FREQ = 0.1;
-const SEQ_CLOCK_MAX_FREQ = 500;
+const { clockMinFreq: SEQ_CLOCK_MIN_FREQ, clockMaxFreq: SEQ_CLOCK_MAX_FREQ } = sequencerConfig.audio;
 const SEQ_CLOCK_FREQ_RATIO = SEQ_CLOCK_MAX_FREQ / SEQ_CLOCK_MIN_FREQ;
 
 /**
  * Genera tooltip para el knob Clock Rate del secuenciador.
  * Muestra frecuencia Hz y período (para frecuencias bajas).
  *
- * Curva exponencial: f = 0.1 × 5000^(dial/10)
+ * Curva exponencial: f = 0.1 × 500^(dial/10)
  *
  * @returns {function(number): string|null}
  */
@@ -1016,7 +1016,8 @@ export function getSequencerClockRateTooltipInfo() {
     }
 
     if (showVoltageTooltip()) {
-      parts.push(`${dial.toFixed(1)} V`);
+      // Lo que da por la fila 110 del panel 6
+      parts.push(`${(sequencerConfig.audio.clockRateKnobVoltage * normalized).toFixed(1)} V`);
     }
 
     return parts.length > 0 ? parts.join(' · ') : null;

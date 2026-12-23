@@ -63,20 +63,19 @@ describe('getSequencerClockRateTooltipInfo', () => {
       assert.ok(result.includes('Hz'), `Resultado: "${result}"`);
     });
 
-    it('dial 10: frecuencia máxima ~500 Hz', () => {
+    it('dial 10: frecuencia máxima, 50 Hz, y lo que da la fila 110', () => {
       const result = tooltipFn(1, 10);
-      assert.ok(result.includes('500'), `Resultado: "${result}"`);
-      assert.ok(result.includes('Hz'), `Resultado: "${result}"`);
+      assert.equal(result, '50 Hz · -12.0 V');
     });
 
-    it('dial 5: frecuencia intermedia (~7 Hz)', () => {
+    it('dial 5: frecuencia intermedia (~2 Hz)', () => {
       const result = tooltipFn(0.5, 5);
       assert.ok(result.includes('Hz'), `Resultado: "${result}"`);
-      // 0.1 * 5000^0.5 ≈ 7.07 Hz
+      // 0.1 * 500^0.5 ≈ 2.2 Hz
       const match = result.match(/([\d.]+)\s*Hz/);
       assert.ok(match, `Debe contener valor en Hz: "${result}"`);
       const freq = parseFloat(match[1]);
-      assert.ok(freq > 5 && freq < 10, `Frecuencia debe estar entre 5-10 Hz, got ${freq}`);
+      assert.ok(freq > 2 && freq < 2.5, `Frecuencia debe estar entre 2 y 2.5 Hz, got ${freq}`);
     });
 
     it('incluye período para frecuencias bajas', () => {

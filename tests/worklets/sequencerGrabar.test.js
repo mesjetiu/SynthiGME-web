@@ -48,7 +48,6 @@ function grabado(paso) {
 
 beforeEach(() => {
   seq = new Sequencer();
-  send({ type: 'setRunClock', value: false });
 });
 
 describe('cada palanca graba lo que dice su rótulo', () => {

@@ -1648,99 +1648,19 @@ Los eventos de cambio se emiten cuando el usuario modifica las opciones:
 - `synth:voltageSoftClipChange`
 - `synth:voltagePinToleranceChange`
 
-### 3.8.11 Suavizado de Formas de Onda (Waveform Smoothing)
+### 3.8.11 El pin es una resistencia, y nada más
 
-El sistema de suavizado emula dos características eléctricas del Synthi 100 real que impiden transiciones verticales instantáneas:
-
-1. **Slew inherente del módulo**: Los amplificadores operacionales (CA3140) tienen un slew rate finito
-2. **Integración por resistencia de pin**: La resistencia del pin + capacitancia parásita del bus (~100pF) crean un filtro RC natural
-
-#### Referencias técnicas (Manual Datanomics 1982)
-
-> "La verticalidad de la onda cuadrada está limitada por el slew rate de los CA3140"
->
-> "Con pines de 100kΩ se produce integración o redondeo de los transitorios rápidos. Por ello se usa el pin rojo de 2.7kΩ para el osciloscopio"
->
-> "El módulo Slew Limiter tiene un ajuste rápido de 1 V/ms"
-
-#### Frecuencias de corte por tipo de pin
-
-La frecuencia de corte se calcula como: $f_c = \frac{1}{2\pi \cdot R_{pin} \cdot C_{bus}}$
-
-Donde $C_{bus} \approx 100pF$ (capacitancia parásita estimada de la matriz).
-
-| Pin | Resistencia | Frecuencia de corte | Efecto audible |
-|-----|-------------|---------------------|----------------|
-| **WHITE** | 100kΩ | ~15.9 kHz | Suavizado notable en alta frecuencia |
-| **GREY** | 100kΩ | ~15.9 kHz | Igual que blanco |
-| **GREEN** | 68kΩ | ~23.4 kHz | Suavizado leve |
-| **RED** | 2.7kΩ | ~589 kHz | Prácticamente transparente (bypass) |
-| **BLUE** | 10kΩ | ~159 kHz | Casi transparente |
-| **YELLOW** | 22kΩ | ~72 kHz | Transparente en rango audible |
-| **CYAN** | 250kΩ | ~6.4 kHz | Suavizado fuerte (filtra brillo) |
-| **PURPLE** | 1MΩ | ~1.6 kHz | Suavizado muy fuerte |
-
-#### Frecuencia de corte combinada
-
-El suavizado total combina el slew del módulo (~20 kHz) con el filtrado del pin. Se usa el mínimo de ambas frecuencias:
-
-```javascript
-const combinedCutoff = Math.min(MODULE_INHERENT_CUTOFF, pinCutoffFrequency);
-```
-
-Para el pin WHITE, el pin domina (15.9 kHz < 20 kHz). Para el pin RED, el módulo domina (20 kHz < 589 kHz).
-
-#### Implementación
-
-El suavizado se implementa en dos niveles:
-
-**1. Slew inherente del módulo (worklet)**
-
-Filtro one-pole dentro del AudioWorklet aplicado a pulse y sawtooth:
-
-$$y[n] = \alpha \cdot x[n] + (1 - \alpha) \cdot y[n-1]$$
-
-Donde $\alpha = 1 - e^{-2\pi \cdot f_c / f_s}$
-
-**2. Filtrado RC por pin (matriz)**
-
-Cada conexión de matriz incluye un `BiquadFilterNode` (tipo lowpass) en serie:
+Cada pin es **un solo `GainNode`** entre la fuente y su destino:
 
 ```
-source → BiquadFilter (pin RC) → GainNode (Rf/Rpin) → destination
+source → GainNode (Rf/Rpin) → destination
 ```
 
-- El filtro usa Q=0.5 para aproximar respuesta de primer orden
-- La frecuencia de corte se configura según `PIN_CUTOFF_FREQUENCIES[pinType]`
-- Al cambiar el color del pin, se actualiza la frecuencia con `setValueAtTime()`
+Hasta diciembre de 2026 llevaba además un `BiquadFilterNode` que hacía de «capacidad del bus» (100 pF): cortaba a 6,4 kHz con el pin de 250 kΩ y a 1,6 kHz con el de 1 MΩ. No existe. Todas las columnas acaban en una tierra virtual, que está siempre a 0 V: la capacidad del cableado no se carga y no forma ningún paso bajo con el pin. Lo único que limita es el condensador de realimentación del operacional (10 pF con 100 kΩ, 159 kHz).
 
-**API de filtrado (voltageConstants.js):**
+La «integración» de los transitorios que cuenta el Handbook (p. 77) es sólo la del osciloscopio, que es de alta impedancia, y por eso su pin es el rojo de 2,7 kΩ.
 
-```javascript
-// Crear filtro para nueva conexión
-const pinFilter = createPinFilter(audioCtx, 'WHITE');
-
-// Actualizar filtro existente (cambio de pin en tiempo real)
-updatePinFilter(pinFilter, 'CYAN', audioCtx.currentTime);
-```
-
-> **Optimización pendiente:** Para pines con frecuencia de corte muy superior a Nyquist
-> (RED, BLUE, YELLOW), el BiquadFilter es efectivamente transparente pero consume CPU.
-> Una optimización futura podría omitir el filtro cuando `fc > sampleRate/2`.
-> Ver `TODO.md` → "Bypass de filtro RC para pines de alta frecuencia".
-
-#### Tests y helpers de análisis
-
-El módulo `tests/audio/spectralAnalysis.js` incluye funciones para verificar el suavizado:
-
-| Función | Propósito |
-|---------|-----------|
-| `measureRiseTime(samples, sampleRate)` | Mide el tiempo de subida 10%-90% de transiciones |
-| `measureFallTime(samples, sampleRate)` | Mide el tiempo de bajada |
-| `measureHighFrequencyEnergy(spectrum, cutoffHz)` | Cuantifica energía en banda alta |
-| `compareSpectraAttenuation(before, after)` | Compara atenuación por banda |
-| `calculateRCCutoffFrequency(R, C)` | Calcula fc teórica |
-| `PIN_CUTOFF_FREQUENCIES` | Constantes pre-calculadas por tipo de pin |
+El corte de los osciladores es suyo y va en su worklet. Las cuentas, en `module_research/matrices/comprobacion_2026-12.md`.
 
 ### 3.8.13 Hybrid Clipping (Saturación de Raíles ±12V)
 
@@ -3496,7 +3416,6 @@ Los tests de audio se ejecutan en navegador (Chromium headless) con Web Audio re
     - `outputChannelDCOffset.audio.test.js`: DC offset y crossfade residual en re-entry
     - `reEntryGain.audio.test.js`: ganancia unitaria de re-entrada a matriz
   - `matrix/`: routing de pines y ganancias (valores típicos, linealidad, preservación de señal)
-  - `pinFiltering.test.js`, `pinFilteringStress.test.js`: filtrado RC por tipo de pin
   - `sanity.audio.test.js`: tests de cordura del entorno de audio
   - `harness.html`: página que carga worklets y expone helpers al entorno de test. Funciones nuevas:
     - `testWorkletToAudioParam()` — Verifica propagación desde worklet a AudioParam

@@ -41,7 +41,6 @@ import { sessionManager } from './state/sessionManager.js';
 import { undoRedoManager } from './state/undoRedoManager.js';
 import { safeDisconnect, attachProcessorErrorHandler } from './utils/audio.js';
 import { createLogger } from './utils/logger.js';
-import { VOLTAGE_DEFAULTS, DIGITAL_TO_VOLTAGE, KNOB_POT_MAX_VOLTAGE, digitalToVoltage, voltageToDigital, createSoftClipCurve, createHybridClipCurve, calculateMatrixPinGain, PIN_RESISTANCES, STANDARD_FEEDBACK_RESISTANCE, createPinFilter, updatePinFilter, PIN_CUTOFF_FREQUENCIES } from './utils/voltageConstants.js';
 import { frecuenciaPedida, limitesDeFrecuencia, cicloDelPulso } from './utils/osciladorD100.js';
 
 const log = createLogger('App');

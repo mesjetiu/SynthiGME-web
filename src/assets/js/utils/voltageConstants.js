@@ -120,8 +120,19 @@ export const VOLTS_PER_OCTAVE = 1.0;
 export const KEYBOARD_MAX_VOLTAGE = 5.0;
 
 // =============================================================================
-// RESISTENCIAS DE PIN (Interconexión de Matriz)
+// EL PIN (Interconexión de Matriz)
 // =============================================================================
+//
+// Un pin es una resistencia, y nada más. Todas las columnas (menos las dos del
+// osciloscopio) acaban en la entrada inversora de un operacional: una tierra
+// virtual, a 0 V pase lo que pase. Con la barra a tensión fija, la capacidad del
+// cableado no se carga ni se descarga y no forma ningún paso bajo con el pin.
+// Lo único que limita ahí es el condensador de realimentación, 10 pF con 100 kΩ
+// en los de audio: 159 kHz.
+//
+// La «integración» de los transitorios que cuenta el Handbook (p. 77) es sólo la
+// del osciloscopio, que es de alta impedancia, y por eso su pin es el rojo.
+// module_research/matrices/comprobacion_2026-12.md
 
 /**
  * Configuración de los diferentes tipos de pines de la matriz.
@@ -678,243 +689,6 @@ export function createHybridClipCurve(
   }
   
   return curve;
-}
-
-// =============================================================================
-// SUAVIZADO DE FORMAS DE ONDA (Waveform Smoothing)
-// =============================================================================
-//
-// El sistema de suavizado emula dos características eléctricas del Synthi 100:
-//
-// 1. SLEW INHERENTE DEL MÓDULO
-//    Los amplificadores operacionales (CA3140) tienen un slew rate finito que
-//    impide transiciones de voltaje instantáneas. Esto afecta principalmente
-//    a los edges de pulse y el reset de sawtooth.
-//    Referencia: Manual Datanomics 1982 - "la verticalidad está limitada por
-//    el slew rate de los CA3140"
-//
-// 2. INTEGRACIÓN POR RESISTENCIA DE PIN
-//    La resistencia del pin combinada con la capacitancia parásita del bus
-//    de la matriz (~100pF) crea un filtro RC natural que suaviza transitorios.
-//    Referencia: Manual Datanomics 1982 - "con pines de 100k se produce
-//    integración de transitorios rápidos"
-//
-// =============================================================================
-
-/**
- * Capacitancia parásita estimada del bus de la matriz.
- * 
- * Esta capacitancia, combinada con la resistencia de cada pin,
- * forma un filtro RC natural que suaviza los transitorios rápidos.
- * Valor estimado según análisis del PCB del Synthi 100.
- * 
- * @constant {number} Faradios (100pF = 100e-12)
- */
-export const MATRIX_BUS_CAPACITANCE = 100e-12;  // 100 pF
-
-/**
- * Frecuencia de corte del slew inherente del módulo oscilador.
- * 
- * Representa el límite de slew rate de los amplificadores CA3140
- * independiente del tipo de pin usado.
- * 
- * Con fc ≈ 20 kHz, el rise time 10%-90% es aproximadamente:
- * t_rise ≈ 2.2 / (2π × fc) ≈ 17.5 µs
- * 
- * @constant {number} Hz
- */
-export const MODULE_INHERENT_CUTOFF = 20000;  // ~20 kHz
-
-/**
- * Slew rate máximo del módulo Slew Limiter (control voluntario).
- * 
- * Este valor es para referencia - el slew limiter del sintetizador
- * es un módulo separado, no el suavizado inherente del oscilador.
- * 
- * Referencia: Manual Datanomics 1982 - "1 V/ms en ajuste rápido"
- * 
- * @constant {number} V/ms
- */
-export const MAX_SLEW_RATE_V_PER_MS = 1.0;
-
-/**
- * Calcula la frecuencia de corte RC de un pin dado.
- * 
- * Fórmula: fc = 1 / (2π × R × C)
- * 
- * Esta frecuencia determina el punto donde el filtro RC natural
- * comienza a atenuar los armónicos de la señal.
- * 
- * @param {number} resistance - Resistencia del pin en ohmios
- * @param {number} [capacitance=MATRIX_BUS_CAPACITANCE] - Capacitancia del bus en faradios
- * @returns {number} Frecuencia de corte en Hz
- * 
- * @example
- * // Pin WHITE (100kΩ) → ~15.9 kHz
- * computePinCutoff(100000)  // → 15915.49...
- * 
- * // Pin RED (2.7kΩ) → ~589 kHz (bypass efectivo)
- * computePinCutoff(2700)    // → 589463.05...
- */
-export function computePinCutoff(resistance, capacitance = MATRIX_BUS_CAPACITANCE) {
-  if (resistance <= 0) {
-    console.warn('Resistencia ≤ 0 no válida para cálculo de cutoff');
-    return Infinity;  // Bypass
-  }
-  return 1 / (2 * Math.PI * resistance * capacitance);
-}
-
-/**
- * Calcula la frecuencia de corte combinada (módulo + pin).
- * 
- * El suavizado total es el efecto combinado del slew inherente del módulo
- * y el filtro RC del pin. Usamos el mínimo de ambas frecuencias como
- * aproximación conservadora (el filtro más restrictivo domina).
- * 
- * @param {number} moduleCutoff - Frecuencia de corte del módulo en Hz
- * @param {number} pinCutoff - Frecuencia de corte del pin en Hz
- * @returns {number} Frecuencia de corte combinada en Hz
- * 
- * @example
- * // Módulo (20 kHz) + Pin WHITE (15.9 kHz) → 15.9 kHz (pin domina)
- * computeCombinedCutoff(20000, 15915)  // → 15915
- * 
- * // Módulo (20 kHz) + Pin RED (589 kHz) → 20 kHz (módulo domina)
- * computeCombinedCutoff(20000, 589000)  // → 20000
- */
-export function computeCombinedCutoff(moduleCutoff, pinCutoff) {
-  return Math.min(moduleCutoff, pinCutoff);
-}
-
-/**
- * Calcula el coeficiente alpha de un filtro one-pole lowpass.
- * 
- * El filtro one-pole es: y[n] = α × x[n] + (1 - α) × y[n-1]
- * 
- * Donde α = 1 - e^(-2π × fc / fs)
- * 
- * Propiedades del coeficiente:
- * - α = 1: bypass total (salida = entrada)
- * - α = 0: DC puro (sample & hold)
- * - α cercano a 1: suavizado leve
- * - α cercano a 0: suavizado fuerte
- * 
- * @param {number} cutoffHz - Frecuencia de corte en Hz
- * @param {number} sampleRate - Frecuencia de muestreo en Hz
- * @returns {number} Coeficiente alpha (0-1)
- * 
- * @example
- * // Filtro a 20 kHz con 44.1 kHz sample rate
- * computeOnePoleAlpha(20000, 44100)  // → ~0.94 (suavizado leve)
- * 
- * // Filtro a 1 kHz (suavizado fuerte)
- * computeOnePoleAlpha(1000, 44100)   // → ~0.13
- */
-export function computeOnePoleAlpha(cutoffHz, sampleRate) {
-  if (cutoffHz >= sampleRate / 2) return 1.0;  // Bypass (Nyquist o superior)
-  if (cutoffHz <= 0) return 0;  // DC only
-  return 1 - Math.exp(-2 * Math.PI * cutoffHz / sampleRate);
-}
-
-/**
- * Frecuencias de corte pre-calculadas para cada tipo de pin.
- * 
- * Estas constantes permiten evitar cálculos repetidos cuando se conoce
- * el tipo de pin. Basadas en MATRIX_BUS_CAPACITANCE = 100pF.
- * 
- * @constant {Object.<string, number>}
- */
-export const PIN_CUTOFF_FREQUENCIES = {
-  WHITE:  computePinCutoff(PIN_RESISTANCES.WHITE.value),   // ~15.9 kHz
-  GREY:   computePinCutoff(PIN_RESISTANCES.GREY.value),    // ~15.9 kHz
-  GREEN:  computePinCutoff(PIN_RESISTANCES.GREEN.value),   // ~23.4 kHz
-  RED:    computePinCutoff(PIN_RESISTANCES.RED.value),     // ~589 kHz (bypass)
-  BLUE:   computePinCutoff(PIN_RESISTANCES.BLUE.value),    // ~159 kHz
-  YELLOW: computePinCutoff(PIN_RESISTANCES.YELLOW.value),  // ~72 kHz
-  CYAN:   computePinCutoff(PIN_RESISTANCES.CYAN.value),    // ~6.4 kHz
-  PURPLE: computePinCutoff(PIN_RESISTANCES.PURPLE.value),  // ~1.6 kHz
-  // ORANGE no incluido (resistencia 0, no tiene sentido calcular cutoff)
-};
-
-/**
- * Crea un BiquadFilterNode configurado para emular el filtro RC del pin.
- * 
- * Emula el comportamiento del circuito RC formado por la resistencia del pin
- * y la capacitancia parásita del bus de la matriz (~100pF).
- * 
- * El filtro usa tipo 'lowpass' con Q bajo (0.5) para aproximar la respuesta
- * de un filtro RC pasivo de primer orden (pendiente de -6dB/octava, aunque
- * BiquadFilter tiene -12dB/octava, el Q bajo suaviza la transición).
- * 
- * NOTAS DE IMPLEMENTACIÓN:
- * - BiquadFilter es más eficiente que IIRFilter para este caso simple
- * - Q bajo evita resonancia y suaviza la curva de respuesta
- * - Para pines con fc > Nyquist (RED, BLUE, YELLOW), el filtro es transparente
- * 
- * @param {AudioContext} audioContext - Contexto de audio para crear el nodo
- * @param {string} [pinType='WHITE'] - Tipo de pin (WHITE, GREY, GREEN, RED, etc.)
- * @param {number} [filterQ=0.5] - Factor Q del filtro (desde audioMatrix.config.js pinFiltering.filterQ)
- * @returns {BiquadFilterNode} Nodo de filtro configurado
- * 
- * @example
- * // Crear filtro para pin blanco con Q por defecto (0.5)
- * const filter = createPinFilter(audioCtx, 'WHITE');
- * source.connect(filter).connect(destination);
- * 
- * // Crear filtro con Q customizado desde config
- * const filter = createPinFilter(audioCtx, 'WHITE', audioMatrixConfig.pinFiltering.filterQ);
- * 
- * // Cambiar tipo de pin dinámicamente
- * filter.frequency.value = PIN_CUTOFF_FREQUENCIES.CYAN;  // 6.4kHz
- */
-export function createPinFilter(audioContext, pinType = 'WHITE', filterQ = 0.5) {
-  const filter = audioContext.createBiquadFilter();
-  filter.type = 'lowpass';
-  
-  // Q configurable para aproximar respuesta de primer orden
-  // Q=0.5 da una curva sin resonancia, más cercana a RC pasivo
-  // Valores válidos: 0.25 (muy suave) a 1.0 (ligera resonancia)
-  filter.Q.value = filterQ;
-  
-  // Obtener frecuencia de corte del pin, con fallback a WHITE
-  const cutoff = PIN_CUTOFF_FREQUENCIES[pinType] ?? PIN_CUTOFF_FREQUENCIES.WHITE;
-  
-  // Clampear a 24000 Hz (rango nominal de BiquadFilter.frequency).
-  // Frecuencias superiores (RED ~589kHz, BLUE ~159kHz) actúan como bypass de facto,
-  // pero valores >24000 generan warnings en consola aunque funcionen.
-  // El clamp no afecta el comportamiento: cualquier fc > Nyquist/2 es transparente.
-  const maxFreq = 24000;
-  filter.frequency.value = Math.min(cutoff, maxFreq);
-  
-  return filter;
-}
-
-/**
- * Actualiza la frecuencia de corte de un filtro de pin existente.
- * 
- * Útil cuando el usuario cambia el color del pin en tiempo real.
- * Usa setValueAtTime para evitar glitches de audio.
- * 
- * @param {BiquadFilterNode} filter - Filtro a actualizar
- * @param {string} pinType - Nuevo tipo de pin
- * @param {number} [time] - Tiempo de AudioContext para el cambio (default: currentTime)
- * 
- * @example
- * // Cambiar pin de WHITE a CYAN en tiempo real
- * updatePinFilter(filter, 'CYAN', audioCtx.currentTime);
- */
-export function updatePinFilter(filter, pinType, time = null) {
-  const cutoff = PIN_CUTOFF_FREQUENCIES[pinType] ?? PIN_CUTOFF_FREQUENCIES.WHITE;
-  
-  // Clampear a 24000 Hz (rango nominal de BiquadFilter.frequency)
-  const maxFreq = 24000;
-  const clampedCutoff = Math.min(cutoff, maxFreq);
-  
-  if (time !== null) {
-    filter.frequency.setValueAtTime(clampedCutoff, time);
-  } else {
-    filter.frequency.value = clampedCutoff;
-  }
 }
 
 // =============================================================================

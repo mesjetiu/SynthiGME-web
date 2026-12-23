@@ -799,38 +799,3 @@ export function compareSpectraAttenuation(spectrumBefore, spectrumAfter, options
   
   return bands;
 }
-
-/**
- * Calcula la frecuencia de corte RC teórica para un pin dado.
- * 
- * Fórmula: fc = 1 / (2π × R × C)
- * 
- * Basado en el modelo de la matriz del Synthi 100 donde cada pin
- * forma un filtro RC con la capacitancia parásita del bus.
- * 
- * @param {number} resistance - Resistencia del pin en ohmios
- * @param {number} [capacitance=100e-12] - Capacitancia del bus en faradios (100pF por defecto)
- * @returns {number} Frecuencia de corte en Hz
- */
-export function calculateRCCutoffFrequency(resistance, capacitance = 100e-12) {
-  return 1 / (2 * Math.PI * resistance * capacitance);
-}
-
-/**
- * Constantes de frecuencia de corte pre-calculadas para los pines estándar.
- * Basado en capacitancia de bus estimada de 100pF.
- * 
- * Referencia Synthi 100 (Manual Datanomics 1982):
- * - El manual advierte que pines de 100kΩ producen "integración" visible
- * - El pin rojo de 2.7kΩ se usa para osciloscopio sin integración
- */
-export const PIN_CUTOFF_FREQUENCIES = {
-  WHITE: calculateRCCutoffFrequency(100000),     // ~15.9 kHz
-  GREY: calculateRCCutoffFrequency(100000),      // ~15.9 kHz
-  GREEN: calculateRCCutoffFrequency(68000),      // ~23.4 kHz
-  RED: calculateRCCutoffFrequency(2700),         // ~589 kHz (bypass)
-  BLUE: calculateRCCutoffFrequency(10000),       // ~159 kHz
-  YELLOW: calculateRCCutoffFrequency(22000),     // ~72 kHz
-  CYAN: calculateRCCutoffFrequency(250000),      // ~6.4 kHz
-  PURPLE: calculateRCCutoffFrequency(1000000)    // ~1.6 kHz
-};

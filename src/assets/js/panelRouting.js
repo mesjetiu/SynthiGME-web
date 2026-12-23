@@ -12,7 +12,7 @@ import { applyOscStateImmediate, getOrCreateOscState, nivelDeMando } from './cor
 import { safeDisconnect } from './utils/audio.js';
 import { createLogger } from './utils/logger.js';
 import { t } from './i18n/index.js';
-import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, STANDARD_FEEDBACK_RESISTANCE, createPinFilter, updatePinFilter, PIN_CUTOFF_FREQUENCIES, DIGITAL_TO_VOLTAGE } from './utils/voltageConstants.js';
+import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, STANDARD_FEEDBACK_RESISTANCE, DIGITAL_TO_VOLTAGE } from './utils/voltageConstants.js';
 import { dialToFrequency } from './state/conversions.js';
 import {
   limitesDeFrecuencia, cicloDelPulso, VPP_SENO, VPP_SIERRA, VPP_TRIANGULO, VPP_PULSO
@@ -571,15 +571,14 @@ export function syncScopeLoad(app) {
 
 /**
  * Suelta la conexión de un pin, también de su fuente: si no, la fuente seguiría
- * alimentando un filtro que ya no va a ninguna parte, uno más por cada vez que
- * se quita un pin o se carga un patch.
+ * alimentando un nodo que ya no va a ninguna parte, uno más por cada vez que se
+ * quita un pin o se carga un patch.
  * @returns {boolean} si había algo conectado
  */
 function soltarConexion(routing, key) {
   const conn = routing?.connections?.[key];
   if (!conn) return false;
-  try { conn.source?.disconnect(conn.filter); } catch { /* ya estaba suelta */ }
-  safeDisconnect(conn.filter);
+  try { conn.source?.disconnect(conn.gain); } catch { /* ya estaba suelta */ }
   safeDisconnect(conn.gain);
   // Entrada de CV del nivel de salida: también sale del VCA
   conn.disconnect?.();
@@ -598,7 +597,7 @@ async function esperarWorklets(app) {
 }
 
 /**
- * Cambia el color de un pin ya puesto: el corte de su filtro y su ganancia.
+ * Cambia el color de un pin ya puesto, o sea, su ganancia.
  *
  * @param {'audio'|'control'} matriz
  * @param {number} row - Índice de fila (0-based)
@@ -616,12 +615,11 @@ export function cambiarColorPin(matriz, row, col, color, app) {
   if (conn) {
     const dest = routing.destMap?.get(col);
     const ahora = app.engine.audioCtx.currentTime;
-    updatePinFilter(conn.filter, color, ahora);
     conn.pinColor = color;
     const pinGain = esAudio ? app._getPanel5PinGain(row, col, dest, color) : app._getPanel6PinGain(row, col, dest, color);
     conn.gain.gain.setValueAtTime(pinGain, ahora);
     if (dest?.kind === 'oscilloscope') syncScopeLoad(app);
-    log.info(` ${esAudio ? 'Panel 5' : 'Panel 6'}: Pin color changed [${row}:${col}] → ${color} (gain: ${pinGain.toFixed(3)}, fc: ${PIN_CUTOFF_FREQUENCIES[color]?.toFixed(0)} Hz)`);
+    log.info(` ${esAudio ? 'Panel 5' : 'Panel 6'}: Pin color changed [${row}:${col}] → ${color} (gain: ${pinGain.toFixed(3)})`);
   }
 
   if (!matrixOSCSync.shouldIgnoreOSC()) {
@@ -859,24 +857,17 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       log.info(` PWM → Osc ${oscIndex + 1}`);
 
       // ─── Crear cadena de audio PWM ───────────────────────────────────
-      const pinFilterQ = audioMatrixConfig?.pinFiltering?.filterQ ?? 0.5;
-      const pinFilter = createPinFilter(ctx, pinColor || 'GREY', pinFilterQ);
-
-      // GainNode del pin (ganancia de la matriz)
       const gain = ctx.createGain();
       const pinGainValue = app._getPanel5PinGain(rowIndex, colIndex, dest, pinColor);
 
       gain.gain.value = pinGainValue;
 
-      // Conectar: source → pinFilter → gain → pulseWidth AudioParam
-      outNode.connect(pinFilter);
-      pinFilter.connect(gain);
+      outNode.connect(gain);
       gain.connect(pwParam);
 
       soltarConexion(app._panel3Routing, key);
       app._panel3Routing.connections[key] = {
         source: outNode,
-        filter: pinFilter,
         gain: gain,
         pinColor: pinColor || 'GREY'
       };
@@ -967,22 +958,12 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       return false;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CADENA DE AUDIO CON FILTRO RC
-    // ─────────────────────────────────────────────────────────────────────────
-
-    // Crear filtro RC del pin (BiquadFilter lowpass)
-    const pinFilterQ = audioMatrixConfig?.pinFiltering?.filterQ ?? 0.5;
-    const pinFilter = createPinFilter(ctx, pinColor || 'GREY', pinFilterQ);
-
-    // Crear nodo de ganancia
+    // Un pin es una resistencia, y nada más: ver «El pin» en voltageConstants.js
     const gain = ctx.createGain();
     const pinGainValue = app._getPanel5PinGain(rowIndex, colIndex, dest, pinColor);
     gain.gain.value = pinGainValue;
 
-    // Conectar cadena: source → pinFilter → gain → dest
-    outNode.connect(pinFilter);
-    pinFilter.connect(gain);
+    outNode.connect(gain);
 
     // Para hard sync, conectar explícitamente al input 0 del AudioWorkletNode
     if (dest.kind === 'oscSync') {
@@ -996,7 +977,6 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
     soltarConexion(app._panel3Routing, key);
     app._panel3Routing.connections[key] = {
       source: outNode,
-      filter: pinFilter,
       gain: gain,
       pinColor: pinColor || 'GREY'
     };
@@ -1391,28 +1371,17 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
       return false;
     }
 
-    // ─────────────────────────────────────────────────────────────────────
-    // CREAR CONEXIÓN CON FILTRO RC + GAINNODE
-    // ─────────────────────────────────────────────────────────────────────
-
-    // Crear filtro RC del pin
-    const pinFilterQ = audioMatrixConfig?.pinFiltering?.filterQ ?? 0.5;
-    const pinFilter = createPinFilter(ctx, pinColor || 'GREY', pinFilterQ);
-
-    // Crear nodo de ganancia
+    // Un pin es una resistencia, y nada más: ver «El pin» en voltageConstants.js
     const gain = ctx.createGain();
     const pinGainValue = app._getPanel6PinGain(rowIndex, colIndex, dest, pinColor);
     gain.gain.value = pinGainValue;
 
-    // Conectar cadena: source → pinFilter → gain → dest
-    outNode.connect(pinFilter);
-    pinFilter.connect(gain);
+    outNode.connect(gain);
     gain.connect(destNode);
 
-    // Guardar referencia completa (filtro + gain + pinColor)
+    // Guardar referencia completa (gain + pinColor)
     const connectionData = {
       source: outNode,
-      filter: pinFilter,
       gain: gain,
       pinColor: pinColor || 'GREY',
       // Fusionar datos de outputLevelCV si existen
@@ -1424,7 +1393,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     app._panel6Routing.connections[key] = connectionData;
     if (dest.kind === 'oscilloscope') syncScopeLoad(app);
 
-    log.info(` Panel 6: Connected ${source.kind}[${source.oscIndex ?? source.channel ?? ''}] → ${dest.kind}[${dest.oscIndex ?? dest.busIndex ?? ''}] (gain: ${pinGainValue}, fc: ${PIN_CUTOFF_FREQUENCIES[pinColor || 'GREY']?.toFixed(0)} Hz)`);
+    log.info(` Panel 6: Connected ${source.kind}[${source.oscIndex ?? source.channel ?? ''}] → ${dest.kind}[${dest.oscIndex ?? dest.busIndex ?? ''}] (gain: ${pinGainValue})`);
 
     // Notificar al DormancyManager del cambio de conexiones
     app.dormancyManager?.onConnectionChange();

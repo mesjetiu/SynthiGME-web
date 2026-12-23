@@ -61,7 +61,22 @@ const CASOS = [
 
 for (const [matriz, routing, salida, poner] of CASOS) {
   describe(`Conexión de un pin de ${matriz}`, () => {
-    it('al quitarlo, su fuente deja de alimentar el filtro del pin', async () => {
+    it('es una resistencia: un solo nodo de ganancia entre la fuente y su destino, sin filtro', async () => {
+      const creados = [];
+      const { audioCtx } = app.engine;
+      for (const fabrica of ['createGain', 'createBiquadFilter']) {
+        const real = audioCtx[fabrica].bind(audioCtx);
+        audioCtx[fabrica] = () => { creados.push(fabrica); return real(); };
+      }
+      for (const color of ['WHITE', 'PURPLE']) {
+        creados.length = 0;
+        await poner(0, 0, true, color);
+        assert.deepEqual(creados, ['createGain']);
+        assert.deepEqual([...salida().destinos], [routing().connections['0:0'].gain]);
+      }
+    });
+
+    it('al quitarlo, su fuente deja de alimentar el nodo del pin', async () => {
       for (let i = 0; i < 3; i++) {
         await poner(0, 0, true, 'GREY');
         assert.equal(salida().destinos.size, 1);

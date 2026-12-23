@@ -495,6 +495,18 @@ function _setupKeyFeedback() {
   resizeObserver.observe(container);
 
   /**
+   * La fuerza de un dedo o del ratón, que no la tienen: según dónde se toca la
+   * tecla. Arriba del todo, lo más flojo; en el borde de delante, lo más fuerte.
+   * Solo se nota con Key Velocity fuera del centro.
+   */
+  function fuerzaEn(key, clientY) {
+    const { top, bottom } = [...blackKeyRects, ...whiteKeyRects].find((kr) => kr.el === key);
+    const t = (clientY - top) / (bottom - top || 1);
+    // Con un margen en las puntas, para que los extremos se puedan dar
+    return Math.round(1 + 126 * _clamp((t - 0.08) / 0.84, 0, 1));
+  }
+
+  /**
    * Hit-test con cache de rects — pura aritmética, sin tocar el DOM.
    * Negras primero (prioridad visual, están encima).
    */
@@ -533,9 +545,10 @@ function _setupKeyFeedback() {
 
   /**
    * @param {Element} key — Elemento SVG de la tecla
+   * @param {number} clientY — a qué altura se toca: es la fuerza
    * @param {string} [mano] — el dedo, o RETENIDA en Latch y Legato
    */
-  const pressKey = (key, mano = RETENIDA) => mover('noteon', key, mano, 100);
+  const pressKey = (key, clientY, mano = RETENIDA) => mover('noteon', key, mano, fuerzaEn(key, clientY));
   const releaseKey = (key, mano = RETENIDA) => mover('noteoff', key, mano);
   const dedo = (pointerId) => `dedo/${pointerId}`;
 
@@ -544,10 +557,10 @@ function _setupKeyFeedback() {
    * revés, el disparo caería siempre y el selector Retrigger no pintaría nada.
    * La misma tecla otra vez sí se suelta y se repite.
    */
-  function ligar(key) {
+  function ligar(key, clientY) {
     if (latchedKeys.delete(key)) releaseKey(key);
     const viejas = [...latchedKeys];
-    pressKey(key);
+    pressKey(key, clientY);
     viejas.forEach((k) => releaseKey(k));
     latchedKeys.clear();
     latchedKeys.add(key);
@@ -569,16 +582,16 @@ function _setupKeyFeedback() {
       if (touchMode === 'latch') {
         // En glissando-latch: no liberar la anterior, acumular
         if (newKey && !latchedKeys.has(newKey)) {
-          pressKey(newKey);
+          pressKey(newKey, clientY);
           latchedKeys.add(newKey);
         }
       } else if (touchMode === 'legato') {
-        if (newKey) ligar(newKey);
+        if (newKey) ligar(newKey, clientY);
         else if (prevKey && latchedKeys.delete(prevKey)) releaseKey(prevKey);
       } else {
         // Normal
         if (prevKey) releaseKey(prevKey, dedo(pointerId));
-        if (newKey) pressKey(newKey, dedo(pointerId));
+        if (newKey) pressKey(newKey, clientY, dedo(pointerId));
       }
     }
     return newKey;
@@ -640,7 +653,7 @@ function _setupKeyFeedback() {
         // No iniciar glissando tras un unlatch
         return;
       } else {
-        pressKey(key);
+        pressKey(key, e.clientY);
         latchedKeys.add(key);
       }
       // Registrar para posible glissando (acumular teclas al arrastrar)
@@ -649,14 +662,14 @@ function _setupKeyFeedback() {
     }
 
     if (touchMode === 'legato') {
-      ligar(key);
+      ligar(key, e.clientY);
       activePointers.set(e.pointerId, { key, x: e.clientX, y: e.clientY });
       return;
     }
 
     // Normal
     activePointers.set(e.pointerId, { key, x: e.clientX, y: e.clientY });
-    pressKey(key, dedo(e.pointerId));
+    pressKey(key, e.clientY, dedo(e.pointerId));
   });
 
   // ── pointermove en document: glissando con interpolación ──

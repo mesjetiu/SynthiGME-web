@@ -18,9 +18,9 @@ const $ = (q) => document.querySelector(q);
 const dormir = (ms) => new Promise(r => setTimeout(r, ms));
 
 /** Un toque entero sobre el elemento. `t`, cuándo (el timeStamp del navegador). */
-function tocar(el, t) {
+function tocar(el, t, y = 50) {
   for (const tipo of ['pointerdown', 'pointerup']) {
-    const e = new dom.window.MouseEvent(tipo, { bubbles: true, clientX: 50, clientY: 50, button: 0 });
+    const e = new dom.window.MouseEvent(tipo, { bubbles: true, clientX: 50, clientY: y, button: 0 });
     Object.defineProperty(e, 'pointerId', { value: 1 });
     Object.defineProperty(e, 'timeStamp', { value: t });
     el.dispatchEvent(e);
@@ -144,6 +144,17 @@ describe('El teclado en el mueble: de quién es el toque', () => {
     tocar(teclado.caja, 3000);
     assert.equal(ventana.isKeyboardOpen(), false);
     assert.deepEqual(idas, []);
+  });
+});
+
+describe('La fuerza de un dedo', () => {
+  it('sale de la altura a la que toca la tecla: arriba flojo, en el borde fuerte', () => {
+    const fuerzas = [];
+    const oir = ({ detail: { type, velocity } }) => { if (type === 'noteon') fuerzas.push(velocity); };
+    document.addEventListener('synth:keyboardMIDI', oir);
+    for (const y of [0, 50, 100]) tocar($('#upper-C4'), 1000 * (y + 1), y);
+    document.removeEventListener('synth:keyboardMIDI', oir);
+    assert.deepEqual(fuerzas, [1, 64, 127]);
   });
 });
 

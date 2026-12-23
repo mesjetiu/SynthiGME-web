@@ -47,7 +47,7 @@ describe('Tutoriales: la guía', () => {
     s.mandos.get('osc/1/sineLevel').poner(0.1);
     assert.equal(guia.comprobar(), false);
     assert.equal(avisos, 0);
-    s.mandos.get('osc/1/sineLevel').poner(0.5);
+    s.mandos.get('osc/1/sineLevel').poner(0.8);
     assert.equal(guia.comprobar(), true);
     assert.equal(avisos, 1);
   });
@@ -59,7 +59,7 @@ describe('Tutoriales: la guía', () => {
     assert.equal(pines(), 1);
     await guia.atras();
     assert.deepEqual([guia.i, guia.cumplido, pines(), valor('salida/1/power')], [1, false, 0, false]);
-    assert.equal(valor('osc/1/sineLevel'), 0.6, 'lo del primero sigue');
+    assert.equal(valor('osc/1/sineLevel'), 0.9, 'lo del primero sigue');
     await guia.atras();
     await guia.atras();
     assert.deepEqual([guia.i, valor('osc/1/sineLevel')], [0, 0]);
@@ -73,7 +73,7 @@ describe('Tutoriales: la guía', () => {
     await guia.repetir();
     assert.deepEqual([guia.i, guia.cumplido, pines()], [1, false, 0]);
     assert.deepEqual(s.leer().modules.noise, s.fabrica.modules.noise);
-    assert.equal(valor('osc/1/sineLevel'), 0.6);
+    assert.equal(valor('osc/1/sineLevel'), 0.9);
   });
 
   it('en el último, Siguiente acaba, y Atrás vuelve a él sin tocar nada', async () => {
@@ -247,14 +247,14 @@ describe('Tutoriales: la guía', () => {
       assert.equal(guia.paso.id, 'subir-fader');
       assert.equal(valor('ruido/1/level'), 7);
       await guia.atras();
-      assert.deepEqual([guia.i, valor('osc/1/sineLevel'), pines(), valor('salida/1/power')], [2, 0.6, 1, false]);
+      assert.deepEqual([guia.i, valor('osc/1/sineLevel'), pines(), valor('salida/1/power')], [2, 0.9, 1, false]);
     });
 
     it('si el tutorial ha cambiado de versión, se rehace desde fábrica', async () => {
       await guia.empezar({ ...apunte, version: 0 });
       assert.equal(guia.paso.id, 'subir-fader');
       assert.notEqual(valor('ruido/1/level'), 7);
-      assert.deepEqual([valor('osc/1/sineLevel'), pines(), valor('salida/1/power')], [0.6, 1, true]);
+      assert.deepEqual([valor('osc/1/sineLevel'), pines(), valor('salida/1/power')], [0.9, 1, true]);
     });
 
     it('si el paso ya no existe, desde el principio', async () => {

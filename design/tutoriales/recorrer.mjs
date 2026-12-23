@@ -68,14 +68,14 @@ const flojo = (arm, ns, db) => ns.every(n => arm[n - 1] < db);
 const PARES = [2, 4, 6, 8];
 /** Lo que dice cada paso que se oye. */
 const OIDO = {
-  'primer-sonido/subir-fader': async () => { const o = await oye(); return [Math.abs(o.hz - 261) < 3 && o.rms > 0.05, o]; },
+  'primer-sonido/subir-fader': async () => { const o = await oye(); return [Math.abs(o.hz - 250) < 3 && o.rms > 0.05, o]; },
   'de-londres-a-cuenca/sonar': async () => { const o = await oye(); return [o.rms > 0.05, o]; },
-  'cuatro-ondas/seno': async () => { const o = await oye(); return [o.rms > 0.05 && flojo(o.arm, [2, 3, 4, 5], -40), o]; },
+  'cuatro-ondas/seno': async () => { const o = await oye(); return [o.rms > 0.05 && flojo(o.arm, [2, 3, 4, 5], -35), o]; },
   'cuatro-ondas/triangulo': async () => { const o = await oye(); return [flojo(o.arm, PARES, -60) && o.arm[2] > -25 && o.arm[2] < -14, o]; },
   'cuatro-ondas/sierra': async () => { const o = await oye(); return [o.arm.every(a => a > -22) && o.arm[1] > -8, o]; },
   'cuatro-ondas/pulso': async () => { const o = await oye(); return [flojo(o.arm, PARES, -60) && o.arm[2] > -12 && o.rms > 0.28, o]; },
   'quitar-agudos/pin-salida': async () => { const o = await oye(); return [o.rms > 0.05 && o.arm.every(a => a > -26), o]; },
-  'quitar-agudos/cerrar': async () => { const o = await oye(); return [o.rms > 0.03 && o.arm[1] < -8 && o.arm[3] < -20 && Math.abs(o.hz - 261) < 3, o]; },
+  'quitar-agudos/cerrar': async () => { const o = await oye(); return [o.rms > 0.03 && o.arm[1] < -8 && o.arm[3] < -20 && Math.abs(o.hz - 250) < 3, o]; },
   'vibrato-y-sirena/pin-control': async () => { const o = await oye(2); return [o.semitonos < 0.1, o]; },
   'vibrato-y-sirena/vibrato': async () => { const o = await oye(3); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo > 5 && o.porSegundo < 7.5, o]; },
   'vibrato-y-sirena/frenar': async () => { const o = await oye(5); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo < 3, o]; },

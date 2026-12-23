@@ -11,7 +11,8 @@
  *   { mover, cuanto, de, a }              jugar con un mando: basta con moverlo `cuanto`
  *   { mira }                              solo mirar: un aparato, varios juntos o un panel (tutoriales/modulos.js)
  *
- * Los valores son los que guarda el patch, no siempre los del dial: el nivel de una onda va de 0 a 1.
+ * Los valores son los que guarda el patch, no siempre los del dial: el nivel de una onda va de 0 a 1, y es
+ * logarítmico (a 0,5 suena la onceava parte). En la frecuencia de un oscilador, una octava es 0,625.
  *
  * `log` cambia lo que diga para quien tenga puesta la respuesta logarítmica de los faders, la de los VCA
  * de verdad, con la que por debajo de 8 casi no se oye nada.
@@ -68,14 +69,14 @@ export const TUTORIALES = Object.freeze([
   {
     id: 'primer-sonido',
     curso: 'conocer',
-    version: 1,
+    version: 2,
     minutos: 3,
     pasos: [
-      { id: 'subir-seno', meta: { mando: 'osc/1/sineLevel', entre: [0.3, 1], poner: 0.6 } },
+      { id: 'subir-seno', meta: { mando: 'osc/1/sineLevel', entre: [0.7, 1], poner: 0.9 } },
       { id: 'pin-salida', meta: { pin: ['audio', 'osc/1/sineSaw', 'salida/1'] } },
       { id: 'encender', meta: { mando: 'salida/1/power', es: true } },
       { id: 'subir-fader', meta: { mando: 'salida/1/level', entre: [4, 10], poner: 6, log: { entre: [8, 10], poner: 9 } } },
-      { id: 'jugar', meta: { mover: 'osc/1/frequency', cuanto: 0.1, de: 5, a: 7 } }
+      { id: 'jugar', meta: { mover: 'osc/1/frequency', cuanto: 0.06, de: 6, a: 7.3 } }
     ]
   },
   {
@@ -91,11 +92,12 @@ export const TUTORIALES = Object.freeze([
     ],
     // Un do, su sol y el do de arriba
     monta: [
-      { mando: 'osc/1/triangleLevel', poner: 0.4 },
-      { mando: 'osc/2/triangleLevel', poner: 0.4 },
-      { mando: 'osc/3/triangleLevel', poner: 0.4 },
-      { mando: 'osc/2/frequency', poner: 5.556 },
-      { mando: 'osc/3/frequency', poner: 5.95 },
+      { mando: 'osc/1/triangleLevel', poner: 0.76 },
+      { mando: 'osc/2/triangleLevel', poner: 0.76 },
+      { mando: 'osc/3/triangleLevel', poner: 0.76 },
+      { mando: 'osc/1/frequency', poner: 6.041 },
+      { mando: 'osc/2/frequency', poner: 6.406 },
+      { mando: 'osc/3/frequency', poner: 6.666 },
       { pin: ['audio', 'osc/1/triPulse', 'salida/1'] },
       { pin: ['audio', 'osc/2/triPulse', 'salida/1'] },
       { pin: ['audio', 'osc/3/triPulse', 'salida/1'] },
@@ -114,11 +116,11 @@ export const TUTORIALES = Object.freeze([
   {
     id: 'cuatro-ondas',
     curso: 'ondas',
-    version: 1,
+    version: 2,
     minutos: 4,
     antes: 'primer-sonido',
     monta: [
-      { mando: 'osc/1/sineLevel', poner: 0.6 },
+      { mando: 'osc/1/sineLevel', poner: 0.9 },
       ...['osc/1/sineSaw', 'osc/1/triPulse'].flatMap(fila => [
         { pin: ['audio', fila, 'salida/1'] },
         { pin: ['audio', fila, 'osciloscopio/Y'] }
@@ -131,25 +133,25 @@ export const TUTORIALES = Object.freeze([
       {
         id: 'triangulo',
         monta: [{ mando: 'osc/1/sineLevel', poner: 0 }],
-        meta: { mando: 'osc/1/triangleLevel', entre: [0.3, 1], poner: 0.6 },
-        compara: [{ mando: 'osc/1/triangleLevel', poner: 0 }, { mando: 'osc/1/sineLevel', poner: 0.6 }],
+        meta: { mando: 'osc/1/triangleLevel', entre: [0.7, 1], poner: 0.85 },
+        compara: [{ mando: 'osc/1/triangleLevel', poner: 0 }, { mando: 'osc/1/sineLevel', poner: 0.9 }],
         dibujo: { onda: 'triangulo' }
       },
       {
         id: 'sierra',
         monta: [{ mando: 'osc/1/triangleLevel', poner: 0 }],
-        meta: { mando: 'osc/1/sawtoothLevel', entre: [0.3, 1], poner: 0.6 },
-        compara: [{ mando: 'osc/1/sawtoothLevel', poner: 0 }, { mando: 'osc/1/triangleLevel', poner: 0.6 }],
+        meta: { mando: 'osc/1/sawtoothLevel', entre: [0.7, 1], poner: 0.9 },
+        compara: [{ mando: 'osc/1/sawtoothLevel', poner: 0 }, { mando: 'osc/1/triangleLevel', poner: 0.85 }],
         dibujo: { onda: 'sierra' }
       },
       {
         id: 'pulso',
         monta: [{ mando: 'osc/1/sawtoothLevel', poner: 0 }],
-        meta: { mando: 'osc/1/pulseLevel', entre: [0.3, 1], poner: 0.6 },
-        compara: [{ mando: 'osc/1/pulseLevel', poner: 0 }, { mando: 'osc/1/sawtoothLevel', poner: 0.6 }],
+        meta: { mando: 'osc/1/pulseLevel', entre: [0.7, 1], poner: 0.9 },
+        compara: [{ mando: 'osc/1/pulseLevel', poner: 0 }, { mando: 'osc/1/sawtoothLevel', poner: 0.9 }],
         dibujo: { onda: 'pulso' }
       },
-      { id: 'jugar', meta: { mover: 'osc/1/frequency', cuanto: 0.3, de: 4, a: 6 } }
+      { id: 'jugar', meta: { mover: 'osc/1/frequency', cuanto: 0.18, de: 5.4, a: 6.7 } }
     ]
   },
   {
@@ -160,7 +162,7 @@ export const TUTORIALES = Object.freeze([
     antes: 'primer-sonido',
     fuentes: [{ libro: 'd100', paginas: [5], datos: true }],
     monta: [
-      { mando: 'osc/1/sawtoothLevel', poner: 0.6 },
+      { mando: 'osc/1/sawtoothLevel', poner: 0.9 },
       { mando: 'lp/1/frequency', poner: 10 },
       { mando: 'lp/1/level', poner: 9 },
       { pin: ['audio', 'lp/1', 'osciloscopio/Y'] },
@@ -183,7 +185,7 @@ export const TUTORIALES = Object.freeze([
   {
     id: 'vibrato-y-sirena',
     curso: 'control',
-    version: 1,
+    version: 2,
     minutos: 5,
     antes: 'primer-sonido',
     fuentes: [
@@ -191,26 +193,26 @@ export const TUTORIALES = Object.freeze([
       { libro: 'handbook', paginas: [53], datos: true }
     ],
     monta: [
-      { mando: 'osc/1/sineLevel', poner: 0.6 },
+      { mando: 'osc/1/sineLevel', poner: 0.9 },
       { pin: ['audio', 'osc/1/sineSaw', 'salida/1'] },
       ...CANAL_1,
       { mando: 'osc/10/range', es: 'lo' },
-      { mando: 'osc/10/frequency', poner: 3 }
+      { mando: 'osc/10/frequency', poner: 8 }
     ],
     pasos: [
       { id: 'lento', meta: { mira: 'osc/10' } },
       { id: 'pin-control', meta: { pin: ['control', 'osc/10/sineSaw', 'osc/1/frequency'] } },
       {
         id: 'vibrato',
-        meta: { mando: 'osc/10/sineLevel', entre: [0.01, 0.06], poner: 0.02 },
+        meta: { mando: 'osc/10/sineLevel', entre: [0.16, 0.44], poner: 0.25 },
         compara: [{ mando: 'osc/10/sineLevel', poner: 0 }],
         dibujo: { altura: 0.16, vueltas: 8 }
       },
-      { id: 'frenar', meta: { mando: 'osc/10/frequency', entre: [0, 1.6], poner: 0.5 } },
+      { id: 'frenar', meta: { mando: 'osc/10/frequency', entre: [5.5, 7.1], poner: 6.4 } },
       {
         id: 'sirena',
-        meta: { mando: 'osc/10/sineLevel', entre: [0.13, 0.4], poner: 0.2 },
-        compara: [{ mando: 'osc/10/sineLevel', poner: 0.02 }, { mando: 'osc/10/frequency', poner: 3 }],
+        meta: { mando: 'osc/10/sineLevel', entre: [0.6, 0.83], poner: 0.68 },
+        compara: [{ mando: 'osc/10/sineLevel', poner: 0.25 }, { mando: 'osc/10/frequency', poner: 8 }],
         dibujo: { altura: 0.95, vueltas: 2 }
       }
     ]

@@ -9860,3 +9860,88 @@ body.render-performance .panel-inline-bg {
   .tutorial-luz__tira::after { animation: none !important; }
   .tutorial-luz:not(.esta-hecho) .tutorial-luz__onda:first-child { opacity: 0.5; transform: scale(0.75); }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LA INVITACIÓN de la primera visita (tutoriales/invitacion.js): cuelga de ☰, para
+   que se vea de dónde salen luego los tutoriales. Por debajo de la barra y su panel.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.invitacion {
+  position: fixed;
+  z-index: 1440;
+  top: calc(env(safe-area-inset-top, 0px) + 0.4rem + 40px + 12px);
+  right: calc(env(safe-area-inset-right, 0px) + 0.4rem);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: min(226px, 100vw - 0.8rem);
+  box-sizing: border-box;
+  padding: 6px 6px 11px 14px;
+  border: 2px solid rgb(255, 98, 20);
+  border-radius: 14px;
+  background: rgba(25, 24, 28, 0.97);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+  color: #f1f0ee;
+  font: 13.5px/1.35 var(--font-ui);
+  animation: invitacion-entra 0.4s 0.6s ease-out backwards;
+}
+/* Con el panel abierto encima, que no asome */
+.mobile-quickbar--expanded ~ .invitacion { visibility: hidden; }
+@keyframes invitacion-entra {
+  from { opacity: 0; transform: translateY(-10px); }
+}
+/* El pico, debajo de ☰ */
+.invitacion::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  right: 11px;
+  width: 14px;
+  height: 14px;
+  border: solid rgb(255, 98, 20);
+  border-width: 2px 0 0 2px;
+  background: rgb(25, 24, 28);
+  transform: rotate(45deg);
+}
+.invitacion__titulo {
+  margin: 0;
+  font: 750 1.08em/1.25 var(--font-ui);
+}
+.invitacion__cerrar {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #cfcdc9;
+  font: 500 16px/1 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.invitacion__cerrar:hover { background: rgba(255, 255, 255, 0.12); }
+.invitacion__texto,
+.invitacion__empezar,
+.invitacion__luego {
+  grid-column: 1 / -1;
+  margin: 0 8px 0 0;
+}
+.invitacion__empezar {
+  min-height: 42px;
+  margin-top: 9px;
+  border: 0;
+  border-radius: 11px;
+  background: rgb(255, 98, 20);
+  color: #180700;
+  font: 750 1.04em/1.2 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.invitacion__empezar:hover { background: rgb(255, 122, 52); }
+.invitacion :is(.invitacion__cerrar, .invitacion__empezar):focus-visible {
+  outline: 2.5px solid #fff;
+  outline-offset: 2px;
+}
+.invitacion__luego {
+  margin-top: 7px;
+  color: #b9b7b3;
+  font-size: 0.84em;
+}

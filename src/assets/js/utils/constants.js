@@ -94,6 +94,8 @@ export const STORAGE_KEYS = {
   // Tutoriales: la copia de lo que había antes de empezar uno, y por dónde se va en cada uno (tutoriales/)
   TUTORIAL_COPIA: `${STORAGE_PREFIX}tutorial-copia`,
   TUTORIAL_PROGRESO: `${STORAGE_PREFIX}tutorial-progreso`,
+  /** Ya se ha respondido a la invitación de la primera visita (tutoriales/invitacion.js) */
+  INVITACION_VISTA: `${STORAGE_PREFIX}invitacion-vista`,
   
   // Sala distribuida: última sala, nombre de este aparato y relés propios (separados por comas)
   SALA_NOMBRE: `${STORAGE_PREFIX}sala-nombre`,

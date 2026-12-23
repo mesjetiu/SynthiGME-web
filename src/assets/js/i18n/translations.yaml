@@ -2430,6 +2430,51 @@ quickbar.sala.name:
   pt: "Sala"
   cs: "Místnost"
 
+invite.title:
+  en: "First time here?"
+  es: "¿Primera vez aquí?"
+  fr: "Première visite ?"
+  de: "Zum ersten Mal hier?"
+  it: "Prima volta qui?"
+  pt: "Primeira vez aqui?"
+  cs: "Poprvé tady?"
+
+invite.text:
+  en: "Make the Synthi sound in three minutes (in Spanish)."
+  es: "Haz sonar el Synthi en tres minutos."
+  fr: "Faites sonner le Synthi en trois minutes (en espagnol)."
+  de: "Den Synthi in drei Minuten zum Klingen bringen (auf Spanisch)."
+  it: "Fai suonare il Synthi in tre minuti (in spagnolo)."
+  pt: "Faça o Synthi soar em três minutos (em espanhol)."
+  cs: "Rozezněte Synthi za tři minuty (ve španělštině)."
+
+invite.start:
+  en: "Start"
+  es: "Empezar"
+  fr: "Commencer"
+  de: "Los geht’s"
+  it: "Inizia"
+  pt: "Começar"
+  cs: "Začít"
+
+invite.later:
+  en: "Later, always in ☰ › Learn"
+  es: "Después, siempre en ☰ › Aprender"
+  fr: "Plus tard, toujours dans ☰ › Apprendre"
+  de: "Später immer unter ☰ › Lernen"
+  it: "Poi, sempre in ☰ › Imparare"
+  pt: "Depois, sempre em ☰ › Aprender"
+  cs: "Později vždy v ☰ › Učit se"
+
+invite.close:
+  en: "Close and don’t show again"
+  es: "Cerrar y no volver a mostrar"
+  fr: "Fermer et ne plus afficher"
+  de: "Schließen und nicht mehr anzeigen"
+  it: "Chiudi e non mostrare più"
+  pt: "Fechar e não mostrar mais"
+  cs: "Zavřít a už nezobrazovat"
+
 tutorials.spanishOnly:
   en: "For now, the tutorials are only in Spanish."
   es: "De momento, los tutoriales están solo en español."

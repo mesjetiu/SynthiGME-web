@@ -1,6 +1,6 @@
 /**
- * La entrada a los tutoriales: el botón «Aprender» de la barra rápida, el menú Ayuda del escritorio, y la
- * dirección: `?tutorial` abre el menú y `?tutorial=<nombre>`, ese. Lo demás se carga al abrir uno.
+ * La entrada a los tutoriales: «Aprender» en ☰, el menú Ayuda del escritorio, la invitación de la primera
+ * visita y la dirección: `?tutorial` abre el menú y `?tutorial=<nombre>`, ese. Lo demás se carga al abrir uno.
  *
  * @module tutoriales/entrada
  */
@@ -34,8 +34,18 @@ export async function alAbrir(app) {
   return (await cargar()).retomar(app);
 }
 
-/** Lo que pide la dirección: un tutorial o, con ?tutorial a secas, el menú. */
+/**
+ * Lo que pide la dirección: un tutorial o, con ?tutorial a secas, el menú.
+ * @returns {boolean} si se pedía algo
+ */
 export function abrirElPedido() {
   const id = pedido();
-  if (id !== null) document.dispatchEvent(new CustomEvent('synth:aprender', { detail: { id } }));
+  if (id === null) return false;
+  document.dispatchEvent(new CustomEvent('synth:aprender', { detail: { id } }));
+  return true;
+}
+
+/** A quien llega por primera vez, sin nada más en pantalla: la invitación al primer tutorial. */
+export function invitarAlPrimero() {
+  return import('./invitacion.js').then(m => m.invitar()).catch(err => log.error('No se ha podido invitar:', err));
 }

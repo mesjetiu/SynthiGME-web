@@ -144,7 +144,7 @@ import {
 } from './navigation/viewportNavigation.js';
 import { setupMobileQuickActionsBar, ensureOrientationHint } from './ui/quickbar.js';
 import { initSala } from './ui/salaControl.js';
-import { iniciarTutoriales, alAbrir as retomarTutorial, abrirElPedido } from './tutoriales/entrada.js';
+import { iniciarTutoriales, alAbrir as retomarTutorial, abrirElPedido, invitarAlPrimero } from './tutoriales/entrada.js';
 import { AudioSettingsModal } from './ui/audioSettingsModal.js';
 import { RecordingSettingsModal } from './ui/recordingSettingsModal.js';
 import { RecordingOverlay } from './ui/recordingOverlay.js';
@@ -939,7 +939,7 @@ class App {
       if (this.engine.dspEnabled) await this.engine.ensureWorkletReady();
       
       if (this.settingsModal.getRestoreOnStart()) {
-        sessionManager.maybeRestoreLastState({
+        await sessionManager.maybeRestoreLastState({
           getAskBeforeRestore: () => this.settingsModal.getAskBeforeRestore(),
           setAskBeforeRestore: (v) => this.settingsModal.setAskBeforeRestore(v),
           getRememberedChoice: (key) => ConfirmDialog.getRememberedChoice(key),
@@ -1740,9 +1740,12 @@ class App {
 async function alVerseLaEscena() {
   const app = window._synthApp;
   const aMedias = app && await retomarTutorial(app).catch(err => log.error('No se ha podido retomar el tutorial:', err));
-  if (!aMedias) app?.triggerRestoreLastState?.();
-  showTelemetryConsentIfNeeded();
-  abrirElPedido();
+  const preguntado = aMedias ? null : app?.triggerRestoreLastState?.();
+  const permiso = showTelemetryConsentIfNeeded();
+  if (abrirElPedido()) return;
+  // La invitación espera a que no quede ninguna pregunta en pantalla
+  await Promise.all([preguntado, permiso]);
+  if (!aMedias) invitarAlPrimero();
 }
 
 /**

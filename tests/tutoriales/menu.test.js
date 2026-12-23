@@ -43,6 +43,12 @@ describe('Tutoriales: el menú', () => {
     assert.equal(pulsado.at(-1), 'borrar');
   });
 
+  it('lo que hay que saber antes va lo primero, y sin nada que decir no sale', () => {
+    assert.equal(abrir().el.querySelector('.tutorial-tarjeta__texto--aviso'), null);
+    const { el } = abrir({ aviso: 'Only in Spanish' });
+    assert.equal(el.querySelector('.tutorial-tarjeta__medio').firstChild.textContent, 'Only in Spanish');
+  });
+
   it('Escape lo cierra, y quitado ya no escucha', () => {
     const menu = abrir();
     const escape = () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }));

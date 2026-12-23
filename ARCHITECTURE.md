@@ -3101,7 +3101,7 @@ El proceso principal implementa:
 | **Avanzado** | Reposo de módulos, atajo del filtro, emulación de voltajes, telemetría |
 | **MIDI** | Encender, cuántas asignaciones y aparatos, borrar, exportar, importar |
 | **OSC** | Encender, SuperCollider, modo, registro |
-| **Ayuda** | Acerca de, repositorio, avisar de un fallo, versiones |
+| **Ayuda** | Tutoriales, acerca de, repositorio, avisar de un fallo, versiones |
 
 **El menú no tiene lógica propia.** Una opción que está en Ajustes lleva el `id` de
 su control en el diálogo (el `name`, si son radios), y al pulsarla el puente mueve

@@ -29,6 +29,7 @@ import { Aro } from './aro.js';
 import { Tarjeta } from './tarjeta.js';
 import { Menu } from './menu.js';
 import { leerCopia, guardarCopia, borrarCopia, progresoDe, guardarProgreso, borrarProgreso } from './memoria.js';
+import { t, getLocale } from '../i18n/index.js';
 import es from './textos/es.js';
 
 const log = createLogger('Tutoriales');
@@ -51,6 +52,8 @@ const LLEGAR_MS = 6000;
 const poner = (texto, datos) => texto.replace(/\{(\w+)\}/g, (_, k) => datos[k] ?? `{${k}}`);
 /** 16, 17 y 25 */
 const enLista = (cosas) => new Intl.ListFormat(es.idioma, { type: 'conjunction' }).format(cosas.map(String));
+/** Con la aplicación en otro idioma, que se sepa de antemano que los tutoriales no lo están. */
+const otroIdioma = () => (getLocale() === es.idioma ? '' : t('tutorials.spanishOnly'));
 const fotograma = () => new Promise(r => requestAnimationFrame(r));
 
 let sesion = null;
@@ -91,7 +94,7 @@ export function abrirMenu(app) {
     return { titulo: es.cursos[curso], cuantos: poner(ui.hechosDe, { hechos, de: suyos.length }), completo: hechos === suyos.length, tutoriales: lista };
   });
   menu = new Menu(ui, {
-    cursos, cerrar,
+    cursos, cerrar, aviso: otroIdioma(),
     // Con uno en marcha no se borra: se volvería a apuntar enseguida
     ...(!sesion?.enMarcha && TUTORIALES.some(t => estadoDe(t).estado !== 'nuevo') && { borrar: async () => {
       const { confirmed } = await ConfirmDialog.show({ title: ui.borrar, message: ui.borrarMensaje, confirmText: ui.borrarSi, cancelText: ui.borrarNo });
@@ -169,6 +172,7 @@ class Sesion {
     const progreso = progresoDe(tutorial.id);
     const { n } = estadoDe(tutorial);
     const parrafos = enSala ? [{ texto: ui.enSala, clase: 'aviso' }] : [{ texto: textos.portada }];
+    if (otroIdioma()) parrafos.unshift({ texto: otroIdioma(), clase: 'aviso' });
     if (!enSala) {
       if (n) parrafos.push({ texto: poner(ui.aMedias, { n, de: tutorial.pasos.length }) });
       if (textos.montado) parrafos.push({ texto: textos.montado });

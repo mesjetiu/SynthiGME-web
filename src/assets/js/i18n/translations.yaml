@@ -2331,6 +2331,24 @@ quickbar.close:
   pt: Fechar ações rápidas
   cs: Zavřít rychlé akce
 
+quickbar.learn:
+  en: "Learn: step-by-step tutorials (in Spanish)"
+  es: "Aprender: tutoriales paso a paso"
+  fr: "Apprendre : tutoriels pas à pas (en espagnol)"
+  de: "Lernen: Anleitungen Schritt für Schritt (auf Spanisch)"
+  it: "Imparare: tutorial passo passo (in spagnolo)"
+  pt: "Aprender: tutoriais passo a passo (em espanhol)"
+  cs: "Učit se: návody krok za krokem (ve španělštině)"
+
+tutorials.spanishOnly:
+  en: "For now, the tutorials are only in Spanish."
+  es: "De momento, los tutoriales están solo en español."
+  fr: "Pour l'instant, les tutoriels ne sont disponibles qu'en espagnol."
+  de: "Die Anleitungen gibt es vorerst nur auf Spanisch."
+  it: "Per ora i tutorial sono solo in spagnolo."
+  pt: "Por enquanto, os tutoriais estão apenas em espanhol."
+  cs: "Návody jsou zatím jen ve španělštině."
+
 quickbar.pan.lock:
   en: Lock panning
   es: Bloquear paneo
@@ -3944,6 +3962,15 @@ menu.help:
   it: Aiuto
   pt: Ajuda
   cs: Nápověda
+
+menu.help.tutorials:
+  en: "Tutorials (in Spanish)…"
+  es: "Tutoriales…"
+  fr: "Tutoriels (en espagnol)…"
+  de: "Anleitungen (auf Spanisch)…"
+  it: "Tutorial (in spagnolo)…"
+  pt: "Tutoriais (em espanhol)…"
+  cs: "Návody (ve španělštině)…"
 
 menu.help.about:
   en: About Synthi GME…

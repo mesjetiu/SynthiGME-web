@@ -1,8 +1,8 @@
 # Tutoriales guiados: diseño
 
-**Estado (23-dic-2026): la tanda 1, hecha y publicada, solo para quien abre la web con `?tutorial`; falta que Carlos la pruebe.** Hay seis tutoriales: el primero,
+**Estado (23-dic-2026): la tanda 1, hecha, publicada y a la vista de todos en el botón «Aprender»; falta que Carlos la pruebe.** Hay seis tutoriales: el primero,
 «Haz sonar un oscilador», ya aprobado, y cinco nuevos (1.1, 2.1, 3.4, 4.1 y 6.2 del «Catálogo»), con su menú. Están en
-`src/assets/js/tutoriales/`, solo en español y solo para quien lo pide en la dirección (abajo, «Lo que hay hecho»). La
+`src/assets/js/tutoriales/`, solo en español (abajo, «Lo que hay hecho»). La
 tanda 2 («Por dónde empezar») no se empieza hasta que Carlos dé por buena esta.
 
 Quien abre la web no tiene por qué saber usar un Synthi 100. Nace mudo: para oír
@@ -13,7 +13,7 @@ explica en una frase, la persona lo hace, y se le dice qué está oyendo y por q
 
 ## Cómo se ve
 
-- **Botón «Aprender»** en la barra rápida (y en el menú de escritorio). Abre un menú por
+- **Botón «Aprender»** en la barra rápida (☰, arriba a la derecha) y, en el menú de escritorio, Ayuda → Tutoriales. Abre un menú por
   categorías; cada tutorial, con su duración y su estado: sin empezar, a medias
   («paso 4 de 7, continuar») o hecho.
 - **Primera visita:** una invitación discreta, «¿Primera vez? Haz sonar el Synthi»,
@@ -133,10 +133,11 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 | `memoria.js` | La copia de lo que había y el progreso, en `localStorage` |
 | `sitio.js`, `aro.js` | Dónde se ve lo señalado; el aro, la fila y la columna |
 | `tarjeta.js`, `menu.js`, `index.js` | La tarjeta, el menú, y todo junto |
-| `entrada.js` | La puerta provisional |
+| `entrada.js` | Abrir el menú o un tutorial: el botón, el menú de escritorio y la dirección |
 
-- **La puerta provisional:** `?tutorial` en la dirección enseña el botón «Aprender» en la barra rápida (se
-  recuerda en ese navegador) y abre el menú; `?tutorial=primer-sonido` abre ese tutorial, y `?tutorial=0` lo olvida. Sin eso, nadie ve nada.
+- **Sin puerta** desde el 23-dic-2026 (Carlos: «No quiero que esté oculto»). `?tutorial` en la dirección abre el menú, y
+  `?tutorial=primer-sonido`, ese tutorial.
+- **Con la aplicación en otro idioma**, el botón, el menú y la portada dicen, en ese idioma, que los tutoriales están en español.
 - **Mientras dura:** el autoguardado está en pausa (`sessionManager.pausar`), el resaltado del flujo de señal
   también (sus halos compiten con el aro) y no se puede entrar en una sala.
 - **Deshacer empieza de cero** al empezar un tutorial y al salir de él: deshacer hasta antes mezclaría lo de cada uno.
@@ -405,6 +406,6 @@ textos se traducen cuando estén aprobados en español, por tandas.
 1. Al paso siguiente se pasa **a mano**, no solo.
 2. Los textos, **de tú y en frases cortas**, con alguna frase suelta de historia del Synthi o del Gabinete. Solo datos
    que estén en la documentación; nada inventado, y con la fuente apuntada en `textos/es.js`.
-3. De momento, los textos en español. **No se publica hasta tener los siete idiomas.**
+3. De momento, los textos en español. Se publican sin esperar a los otros seis.
 4. El primero, dado por bueno; ahora, el curso entero, con lo sencillo y lo difícil, y **diciendo de qué manual y de qué
    año sale** lo que venga de uno.

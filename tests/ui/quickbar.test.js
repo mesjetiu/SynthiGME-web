@@ -49,3 +49,20 @@ it('Escape cierra el menú de paneles', () => {
   document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
   assert.equal(boton.getAttribute('aria-expanded'), 'false');
 });
+
+it('«Aprender» está a la vista de todos, sin pedirlo en la dirección, y abre los tutoriales', () => {
+  const boton = document.querySelector('#mobileQuickbar .mobile-quickbar__group #btnAprender');
+  assert.equal(boton.hidden, false);
+  let pedidos = 0;
+  document.addEventListener('synth:aprender', () => pedidos++, { once: true });
+  boton.click();
+  assert.equal(pedidos, 1);
+});
+
+it('en otro idioma, el botón avisa de que los tutoriales están en español', async () => {
+  const boton = document.getElementById('btnAprender');
+  assert.equal(boton.getAttribute('aria-label'), 'Aprender: tutoriales paso a paso');
+  await i18n.setLocale('en', false);
+  assert.match(boton.getAttribute('aria-label'), /Learn.*in Spanish/);
+  await i18n.setLocale('es', false);
+});

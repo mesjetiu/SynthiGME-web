@@ -334,6 +334,8 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     id: 'ayuda',
     label: t('menu.help'),
     submenu: [
+      orden('aprender', t('menu.help.tutorials'), 'aprender'),
+      raya,
       ajustesDe('acercaDe', 'menu.help.about', 'about'),
       raya,
       { id: 'repositorio', label: t('menu.help.repository'), click: () => sistema.abrirUrl(REPOSITORIO) },

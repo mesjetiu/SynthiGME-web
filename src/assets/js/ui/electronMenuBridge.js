@@ -85,7 +85,9 @@ function crearAcciones(ajustes, repintar) {
     midiExport: () => emitir('midi:export'),
     midiImport: () => emitir('midi:import'),
 
-    toggleOsc: () => emitir('osc:toggle')
+    toggleOsc: () => emitir('osc:toggle'),
+
+    aprender: () => emitir('synth:aprender')
   };
 }
 

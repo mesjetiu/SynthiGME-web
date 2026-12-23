@@ -17,7 +17,6 @@ import {
 import { oscBridge } from '../osc/oscBridge.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { toggleKeyboard, isKeyboardOpen } from './keyboardWindow.js';
-import { tutorialesALaVista } from '../tutoriales/entrada.js';
 
 const log = createLogger('Quickbar');
 
@@ -669,20 +668,19 @@ export function setupMobileQuickActionsBar() {
     updateKeyboardButton();
   });
 
-  // Tutoriales: provisional, y en español, hasta que estén en todos los idiomas (tutoriales/entrada.js)
-  if (tutorialesALaVista()) {
-    const btnAprender = document.createElement('button');
-    btnAprender.type = 'button';
-    btnAprender.className = 'mobile-quickbar__btn';
-    btnAprender.id = 'btnAprender';
-    setButtonTooltip(btnAprender, 'Aprender');
-    btnAprender.innerHTML = iconSvg('ti-school');
-    btnAprender.addEventListener('click', () => {
-      setExpanded(false);
-      document.dispatchEvent(new CustomEvent('synth:aprender'));
-    });
-    group.appendChild(btnAprender);
-  }
+  // Los tutoriales (tutoriales/entrada.js)
+  const btnAprender = document.createElement('button');
+  btnAprender.type = 'button';
+  btnAprender.className = 'mobile-quickbar__btn';
+  btnAprender.id = 'btnAprender';
+  setButtonTooltip(btnAprender, t('quickbar.learn'));
+  btnAprender.innerHTML = iconSvg('ti-school');
+  btnAprender.addEventListener('click', () => {
+    setExpanded(false);
+    document.dispatchEvent(new CustomEvent('synth:aprender'));
+  });
+
+  group.appendChild(btnAprender);
   group.appendChild(btnPan);
   group.appendChild(btnZoom);
   group.appendChild(btnUndo);
@@ -709,7 +707,7 @@ export function setupMobileQuickActionsBar() {
   
   // Configurar long-press para tooltips en móvil
   setupAllLongPressTooltips([
-    btnMute, tab, btnPan, btnZoom, btnUndo, btnRedo, btnPatches, btnPip,
+    btnMute, tab, btnAprender, btnPan, btnZoom, btnUndo, btnRedo, btnPatches, btnPip,
     btnKeyboard, btnRecord, btnReset, btnSala, btnOsc, btnFs, btnSettings
   ]);
 
@@ -717,6 +715,7 @@ export function setupMobileQuickActionsBar() {
   onLocaleChange(() => {
     setButtonTooltip(btnMute, t(isMuted ? 'quickbar.unmute' : 'quickbar.mute'));
     setButtonTooltip(tab, t(expanded ? 'quickbar.close' : 'quickbar.open'));
+    setButtonTooltip(btnAprender, t('quickbar.learn'));
     setButtonTooltip(btnUndo, t('quickbar.undo'));
     setButtonTooltip(btnRedo, t('quickbar.redo'));
     setButtonTooltip(btnPatches, t('quickbar.patches'));

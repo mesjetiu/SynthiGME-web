@@ -1,11 +1,11 @@
-/** Lo que un tutorial deja escrito, y la puerta provisional (?tutorial). */
+/** Lo que un tutorial deja escrito, y lo que se pide en la dirección (?tutorial). */
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import '../mocks/localStorage.mock.js';
 
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
 const { leerCopia, guardarCopia, borrarCopia, progresoDe, guardarProgreso, borrarProgreso } = await import('../../src/assets/js/tutoriales/memoria.js');
-const { tutorialesALaVista, alAbrir, abrirElPedido } = await import('../../src/assets/js/tutoriales/entrada.js');
+const { alAbrir, abrirElPedido } = await import('../../src/assets/js/tutoriales/entrada.js');
 const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
 
 describe('Tutoriales: la memoria', () => {
@@ -57,27 +57,13 @@ describe('Tutoriales: la memoria', () => {
 
 describe('Tutoriales: la entrada', () => {
   beforeEach(() => localStorage.clear());
-  const vista = (busqueda) => tutorialesALaVista({ busqueda });
-
-  it('sin pedirlos no se ven; pedidos, se recuerda, hasta que se olvida', () => {
-    assert.equal(vista(''), false);
-    assert.equal(vista('?tutorial'), true);
-    assert.equal(vista(''), true);
-    assert.equal(vista('?tutorial=0'), false);
-    assert.equal(vista('?otra=1'), false);
-    assert.equal(vista('?tutorial=primer-sonido'), true);
-  });
-
-  it('sin poder escribir en el navegador, no se rompe', () => {
-    assert.equal(tutorialesALaVista({ busqueda: '?tutorial', almacen: { setItem() { throw new Error('no'); } } }), false);
-  });
 
   it('la dirección pide un tutorial o, con ?tutorial a secas, el menú', () => {
     const pedidos = [];
     const antes = [globalThis.document, globalThis.location];
     globalThis.document = { dispatchEvent: (e) => pedidos.push([e.type, e.detail.id]) };
     try {
-      for (const search of ['', '?tutorial', '?tutorial=primer-sonido', '?tutorial=0']) {
+      for (const search of ['', '?tutorial', '?tutorial=primer-sonido']) {
         globalThis.location = { search };
         abrirElPedido();
       }

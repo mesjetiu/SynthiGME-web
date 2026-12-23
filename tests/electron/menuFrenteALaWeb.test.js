@@ -13,6 +13,7 @@ import { montar, opcion, opcionesDelMenu } from './menuDePrueba.js';
 
 /** Botón de la barra rápida → opción del menú */
 const BARRA_RAPIDA = {
+  btnAprender: 'aprender',
   btnLockPan: 'bloqueoPan',
   btnLockZoom: 'bloqueoZoom',
   btnUndo: 'deshacer',

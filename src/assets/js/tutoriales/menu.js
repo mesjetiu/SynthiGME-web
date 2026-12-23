@@ -16,9 +16,10 @@ export class Menu {
    * @param {{titulo:string, cuantos:string, completo:boolean, tutoriales:{id:string, titulo:string, dato:string,
    *   estado:'nuevo'|'medias'|'ahora'|'hecho', avance:number, hacer:Function}[]}[]} que.cursos
    * @param {Function} que.cerrar
+   * @param {string} [que.aviso] lo que hay que saber antes de elegir
    * @param {Function} [que.borrar] si hay algo que olvidar
    */
-  constructor(ui, { cursos, cerrar, borrar }) {
+  constructor(ui, { cursos, cerrar, aviso, borrar }) {
     const el = this.el = document.createElement('section');
     el.className = 'tutorial-tarjeta es-portada es-menu';
     el.setAttribute('role', 'dialog');
@@ -31,6 +32,7 @@ export class Menu {
     cabecera.append(crear('span', 'ante', ui.eligeUno), crear('span', 'nombre', ui.aprender), salida);
 
     const medio = crear('div', 'medio');
+    if (aviso) medio.append(crear('p', 'texto texto--aviso', aviso));
     for (const curso of cursos) {
       const titulo = crear('h3', 'curso', curso.titulo);
       titulo.append(crear('span', `cuantos${curso.completo ? ' esta-hecho' : ''}`, curso.cuantos));

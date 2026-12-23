@@ -134,6 +134,12 @@ describe('Menú de escritorio: lo que está en la barra rápida', () => {
     }
   });
 
+  it('los tutoriales, en Ayuda', async () => {
+    const pedidos = oir('synth:aprender');
+    await pulsar('aprender');
+    assert.equal(pedidos.length, 1);
+  });
+
   it('reiniciar pregunta antes, como la barra rápida, y «no volver a preguntar» se ve en el menú', async () => {
     const reinicios = oir('synth:resetToDefaults');
     await pulsar('reiniciar');

@@ -1,7 +1,6 @@
 /**
- * La puerta de los tutoriales, provisional mientras no estén en los siete idiomas: solo los ve quien los
- * pide con `?tutorial` en la dirección (se recuerda; `?tutorial=0` lo olvida), que además abre el menú o,
- * si es el nombre de uno, ese. Lo demás se carga al abrir uno.
+ * La entrada a los tutoriales: el botón «Aprender» de la barra rápida, el menú Ayuda del escritorio, y la
+ * dirección: `?tutorial` abre el menú y `?tutorial=<nombre>`, ese. Lo demás se carga al abrir uno.
  *
  * @module tutoriales/entrada
  */
@@ -17,19 +16,7 @@ function pedido(busqueda = globalThis.location?.search ?? '') {
   return new URLSearchParams(busqueda).get('tutorial');
 }
 
-/** ¿Se enseña el botón? */
-export function tutorialesALaVista({ busqueda, almacen = globalThis.localStorage } = {}) {
-  try {
-    const cual = pedido(busqueda);
-    if (cual === '0') almacen.removeItem(STORAGE_KEYS.TUTORIALES);
-    else if (cual !== null) almacen.setItem(STORAGE_KEYS.TUTORIALES, '1');
-    return almacen.getItem(STORAGE_KEYS.TUTORIALES) === '1';
-  } catch {
-    return false;
-  }
-}
-
-/** El botón de la barra pide el menú con synth:aprender y, con un nombre, se pide ese tutorial. */
+/** El menú se pide con synth:aprender y, con un nombre, se pide ese tutorial. */
 export function iniciarTutoriales(app) {
   document.addEventListener('synth:aprender', (e) => {
     cargar().then(m => (e.detail?.id ? m.abrir(app, e.detail.id) : m.abrirMenu(app)))
@@ -50,5 +37,5 @@ export async function alAbrir(app) {
 /** Lo que pide la dirección: un tutorial o, con ?tutorial a secas, el menú. */
 export function abrirElPedido() {
   const id = pedido();
-  if (id !== null && id !== '0') document.dispatchEvent(new CustomEvent('synth:aprender', { detail: { id } }));
+  if (id !== null) document.dispatchEvent(new CustomEvent('synth:aprender', { detail: { id } }));
 }

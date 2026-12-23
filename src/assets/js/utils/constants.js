@@ -91,9 +91,7 @@ export const STORAGE_KEYS = {
   RESTORE_ON_START: `${STORAGE_PREFIX}restore-on-start`,
   ASK_BEFORE_RESTORE: `${STORAGE_PREFIX}ask-before-restore`,
   
-  // Tutoriales: si se enseñan (de momento, solo a quien los pide), la copia de lo que había
-  // antes de empezar uno, y por dónde se va en cada uno (tutoriales/)
-  TUTORIALES: `${STORAGE_PREFIX}tutoriales`,
+  // Tutoriales: la copia de lo que había antes de empezar uno, y por dónde se va en cada uno (tutoriales/)
   TUTORIAL_COPIA: `${STORAGE_PREFIX}tutorial-copia`,
   TUTORIAL_PROGRESO: `${STORAGE_PREFIX}tutorial-progreso`,
   

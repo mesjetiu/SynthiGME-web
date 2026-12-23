@@ -43,6 +43,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - Soltar y pulsar muy deprisa, o deslizar el dedo, ya no se come ataques.
   - Se acabaron las notas colgadas: al desenchufar un teclado MIDI, borrar o cambiar su asignación, o mandar All Notes Off. Y dos dedos en la
     misma tecla son una sola: suena hasta que se levanta el último.
+  - El modo Legato de los dedos liga de verdad: con el selector en Key Release, la envolvente no vuelve a empezar.
   - Al redisparar, el disparo cae 20 ms y no 2, como en la única máquina de la que consta: el corte entre notas se nota más.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.

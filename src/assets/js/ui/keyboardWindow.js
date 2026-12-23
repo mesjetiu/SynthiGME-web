@@ -186,7 +186,7 @@ function _releaseAllLatched() {
  * libera todas las teclas retenidas.
  * @param {'normal'|'latch'|'legato'} mode
  */
-function _setTouchMode(mode) {
+export function ponerModoDeToque(mode) {
   if (mode === touchMode) return;
   _releaseAllLatched();
   touchMode = mode;
@@ -539,6 +539,20 @@ function _setupKeyFeedback() {
   const releaseKey = (key, mano = RETENIDA) => mover('noteoff', key, mano);
   const dedo = (pointerId) => `dedo/${pointerId}`;
 
+  /**
+   * Legato: la nueva baja antes de que suba la vieja, que es lo que es ligar. Al
+   * revés, el disparo caería siempre y el selector Retrigger no pintaría nada.
+   * La misma tecla otra vez sí se suelta y se repite.
+   */
+  function ligar(key) {
+    if (latchedKeys.delete(key)) releaseKey(key);
+    const viejas = [...latchedKeys];
+    pressKey(key);
+    viejas.forEach((k) => releaseKey(k));
+    latchedKeys.clear();
+    latchedKeys.add(key);
+  }
+
   // Exponer releaseKey para que _releaseAllLatched pueda usarla
   _releaseKeyFn = releaseKey;
 
@@ -559,15 +573,8 @@ function _setupKeyFeedback() {
           latchedKeys.add(newKey);
         }
       } else if (touchMode === 'legato') {
-        // En legato: liberar la tecla anterior latched, pulsar la nueva
-        if (prevKey && latchedKeys.has(prevKey)) {
-          releaseKey(prevKey);
-          latchedKeys.delete(prevKey);
-        }
-        if (newKey) {
-          pressKey(newKey);
-          latchedKeys.add(newKey);
-        }
+        if (newKey) ligar(newKey);
+        else if (prevKey && latchedKeys.delete(prevKey)) releaseKey(prevKey);
       } else {
         // Normal
         if (prevKey) releaseKey(prevKey, dedo(pointerId));
@@ -642,13 +649,7 @@ function _setupKeyFeedback() {
     }
 
     if (touchMode === 'legato') {
-      // Liberar todas las teclas retenidas antes de pulsar la nueva
-      for (const k of latchedKeys) {
-        releaseKey(k);
-      }
-      latchedKeys.clear();
-      pressKey(key);
-      latchedKeys.add(key);
+      ligar(key);
       activePointers.set(e.pointerId, { key, x: e.clientX, y: e.clientY });
       return;
     }
@@ -822,7 +823,7 @@ function _showContextMenu(x, y, keyboardSide) {
       if (touchMode === mode.id) item.classList.add('keyboard-context-menu__radio--active');
       item.innerHTML = `<span class="keyboard-context-menu__radio-dot"></span><span>${mode.label}</span>`;
       item.addEventListener('click', () => {
-        _setTouchMode(mode.id);
+        ponerModoDeToque(mode.id);
         _hideContextMenu();
       });
       contextMenu.appendChild(item);

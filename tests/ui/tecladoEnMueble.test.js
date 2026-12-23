@@ -146,3 +146,24 @@ describe('El teclado en el mueble: de quién es el toque', () => {
     assert.deepEqual(idas, []);
   });
 });
+
+describe('El teclado en Legato', () => {
+  it('la tecla nueva baja antes de que suba la vieja; la misma se suelta y se repite', () => {
+    const dicho = [];
+    const oir = ({ detail: { type, note, mano } }) => { if (mano === 'retenida') dicho.push(`${type} ${note}`); };
+    document.addEventListener('synth:keyboardMIDI', oir);
+    ventana.ponerModoDeToque('legato');
+    // Las dos teclas de mentira miden lo mismo: la negra está encima, y gana
+    const rect = dom.window.Element.prototype.getBoundingClientRect;
+    const en = (id) => { $('#lower-Fs3').getBoundingClientRect = () => ({ ...rect.call(null), ...(id === 'lower-Fs3' ? {} : { top: 900, bottom: 901 }) }); };
+    en('upper-C4');
+    tocar($('#upper-C4'), 1000);
+    en('lower-Fs3');
+    tocar($('#lower-Fs3'), 2000);
+    tocar($('#lower-Fs3'), 3000);
+    ventana.ponerModoDeToque('normal');
+    document.removeEventListener('synth:keyboardMIDI', oir);
+    delete $('#lower-Fs3').getBoundingClientRect;
+    assert.deepEqual(dicho, ['noteon 60', 'noteon 54', 'noteoff 60', 'noteoff 54', 'noteon 54', 'noteoff 54']);
+  });
+});

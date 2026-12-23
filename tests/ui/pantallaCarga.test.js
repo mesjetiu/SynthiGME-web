@@ -106,6 +106,7 @@ describe('pantalla de carga', () => {
   it('la pregunta de restaurar la sesión sale al quitarse, también si el arranque falla', () => {
     const app = readFileSync('src/assets/js/app.js', 'utf8');
     assert.match(app, /\(arrancada \? carga\.quitarCuandoEste\(\) : carga\.quitar\('error'\)\)\.then\(alVerseLaEscena\)/);
-    assert.match(app, /function alVerseLaEscena\(\) \{\s*window\._synthApp\?\.triggerRestoreLastState\?\.\(\)/);
+    assert.match(app, /function alVerseLaEscena\(\) \{[^}]*retomarTutorial\(app\)\.catch\([^}]*if \(!aMedias\) app\?\.triggerRestoreLastState\?\.\(\)/,
+      'salvo que haya un tutorial a medias, que ya pregunta él');
   });
 });

@@ -17,6 +17,7 @@ import {
 import { oscBridge } from '../osc/oscBridge.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { toggleKeyboard, isKeyboardOpen } from './keyboardWindow.js';
+import { tutorialesALaVista } from '../tutoriales/entrada.js';
 
 const log = createLogger('Quickbar');
 
@@ -668,6 +669,20 @@ export function setupMobileQuickActionsBar() {
     updateKeyboardButton();
   });
 
+  // Tutoriales: provisional, y en español, hasta que estén en todos los idiomas (tutoriales/entrada.js)
+  if (tutorialesALaVista()) {
+    const btnAprender = document.createElement('button');
+    btnAprender.type = 'button';
+    btnAprender.className = 'mobile-quickbar__btn';
+    btnAprender.id = 'btnAprender';
+    setButtonTooltip(btnAprender, 'Aprender');
+    btnAprender.innerHTML = iconSvg('ti-school');
+    btnAprender.addEventListener('click', () => {
+      setExpanded(false);
+      document.dispatchEvent(new CustomEvent('synth:aprender'));
+    });
+    group.appendChild(btnAprender);
+  }
   group.appendChild(btnPan);
   group.appendChild(btnZoom);
   group.appendChild(btnUndo);

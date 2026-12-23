@@ -9091,3 +9091,224 @@ body.render-performance .panel-inline-bg {
 .panel4-controls .rotary-switch__label {
   display: none;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TUTORIALES (tutoriales/): el aro de luz sobre lo que hay que tocar y la tarjeta
+   del paso. La luz, por encima de las ventanas flotantes; las dos, por debajo de la
+   barra rápida y de los diálogos.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.tutorial-luz {
+  --tutorial-color: 255, 213, 79;
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tutorial-luz.esta-hecho {
+  --tutorial-color: 118, 226, 130;
+}
+.tutorial-luz[hidden],
+.tutorial-luz [hidden] {
+  display: none;
+}
+.tutorial-luz__aro {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 3px solid rgb(var(--tutorial-color));
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px rgba(0, 0, 0, 0.45), 0 0 14px 4px rgba(var(--tutorial-color), 0.75);
+  will-change: transform, opacity;
+  animation: tutorial-latido 1.5s ease-in-out infinite;
+}
+.tutorial-luz.esta-hecho .tutorial-luz__aro {
+  animation: none;
+}
+@keyframes tutorial-latido {
+  50% { opacity: 0.35; }
+}
+.tutorial-luz__tira {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100px;
+  height: 100px;
+  transform-origin: 0 0;
+  background: rgba(var(--tutorial-color), 0.45);
+}
+.tutorial-luz.es-pin .tutorial-luz__tira {
+  display: block;
+}
+.tutorial-luz__rotulo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(20, 20, 20, 0.92);
+  color: rgb(var(--tutorial-color));
+  font: 600 12px/1.35 var(--font-ui);
+  white-space: nowrap;
+}
+.tutorial-luz:not(.es-pin) .tutorial-luz__rotulo {
+  display: none;
+}
+
+.tutorial-tarjeta {
+  position: fixed;
+  z-index: 1450;
+  top: 50%;
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  width: min(290px, 30vw);
+  max-height: calc(100% - 16px);
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 4px solid #ffd54f;
+  border-radius: 14px;
+  background: rgb(28, 28, 30);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+  color: #ececec;
+  font: 15px/1.45 var(--font-ui);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tutorial-tarjeta.esta-hecho {
+  border-top-color: #76e282;
+  background: rgb(24, 38, 28);
+}
+.tutorial-tarjeta__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #b5b5b5;
+  font-size: 0.82em;
+}
+.tutorial-tarjeta__cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tutorial-tarjeta__titulo {
+  margin: 4px 0 6px;
+  color: #ffe9a3;
+  font: 600 1.2em/1.25 var(--font-ui);
+}
+.tutorial-tarjeta.esta-hecho .tutorial-tarjeta__titulo {
+  color: #b9f5c1;
+}
+.tutorial-tarjeta__texto {
+  margin: 0 0 8px;
+}
+.tutorial-tarjeta__texto--dato {
+  padding-left: 9px;
+  border-left: 2px solid rgba(255, 255, 255, 0.25);
+  color: #bdbdbd;
+  font-size: 0.9em;
+}
+.tutorial-tarjeta__texto--aviso {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(255, 152, 60, 0.18);
+  color: #ffd2a1;
+  font-size: 0.93em;
+}
+.tutorial-tarjeta__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.tutorial-tarjeta__boton {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  font: 500 0.95em/1.2 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tutorial-tarjeta__boton:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.15);
+}
+.tutorial-tarjeta__boton:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.tutorial-tarjeta__boton:focus-visible {
+  outline: 2px solid #ffd54f;
+  outline-offset: 2px;
+}
+.tutorial-tarjeta__boton--principal {
+  border-color: transparent;
+  background: #ffd54f;
+  color: #211a00;
+  font-weight: 650;
+}
+.tutorial-tarjeta__boton--principal:hover:not(:disabled) {
+  background: #ffe082;
+}
+.tutorial-tarjeta.esta-hecho .tutorial-tarjeta__boton--principal {
+  background: #76e282;
+  color: #07210c;
+}
+.tutorial-tarjeta__fila--menor .tutorial-tarjeta__boton,
+.tutorial-tarjeta__boton--salir {
+  flex: 0 1 auto;
+  min-height: 34px;
+  padding: 4px 9px;
+  border-color: transparent;
+  background: none;
+  color: #c9c9c9;
+  font-size: 0.87em;
+}
+.tutorial-tarjeta__boton--salir {
+  margin: -6px -8px -4px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tutorial-tarjeta__boton--enlace {
+  min-height: 32px;
+  padding: 3px 10px;
+}
+
+/* Móvil apaisado: poco alto. Más estrecha y con la letra algo menor, sin bajar de 13 px */
+@media (max-height: 480px) and (orientation: landscape) {
+  .tutorial-tarjeta {
+    width: min(232px, 32vw);
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .tutorial-tarjeta__fila { gap: 5px; margin-top: 5px; }
+  .tutorial-tarjeta__fila--menor { margin-top: 1px; }
+  .tutorial-tarjeta__texto { margin-bottom: 5px; }
+  .tutorial-tarjeta__boton { min-height: 38px; padding: 4px 8px; }
+}
+/* De pie: abajo, a lo ancho */
+@media (orientation: portrait) {
+  .tutorial-tarjeta {
+    top: auto;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: 560px;
+    max-height: 48%;
+    margin: 0 auto;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-luz__aro { animation: none; }
+}

@@ -144,6 +144,7 @@ import {
 } from './navigation/viewportNavigation.js';
 import { setupMobileQuickActionsBar, ensureOrientationHint } from './ui/quickbar.js';
 import { initSala } from './ui/salaControl.js';
+import { iniciarTutoriales, alAbrir as retomarTutorial, abrirElPedido } from './tutoriales/entrada.js';
 import { AudioSettingsModal } from './ui/audioSettingsModal.js';
 import { RecordingSettingsModal } from './ui/recordingSettingsModal.js';
 import { RecordingOverlay } from './ui/recordingOverlay.js';
@@ -1736,9 +1737,12 @@ class App {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Con la escena ya a la vista: lo que haya que preguntar al entrar. */
-function alVerseLaEscena() {
-  window._synthApp?.triggerRestoreLastState?.();
+async function alVerseLaEscena() {
+  const app = window._synthApp;
+  const aMedias = app && await retomarTutorial(app).catch(err => log.error('No se ha podido retomar el tutorial:', err));
+  if (!aMedias) app?.triggerRestoreLastState?.();
   showTelemetryConsentIfNeeded();
+  abrirElPedido();
 }
 
 /**
@@ -1876,7 +1880,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       showToast(t('toast.backAgain'), { duration: 3000 });
     });
     // Sala: hasta que no se entra en una, ni carga nada ni contacta con nadie
-    initSala(window._synthApp);
+    window._synthApp.sala = initSala(window._synthApp);
+    iniciarTutoriales(window._synthApp);
     setupPanelShortcutBadges();
     setupPanelDoubleTapZoom();
 

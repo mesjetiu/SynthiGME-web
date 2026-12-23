@@ -1,0 +1,117 @@
+/**
+ * Los dibujos de la tarjeta: hechos aquí, en SVG, con números y sin palabras, para que valgan en todos los
+ * idiomas (el pie va en los textos). Sin DOM: dan el SVG como texto.
+ *
+ *   { onda: 'seno'|'triangulo'|'sierra'|'pulso' }   la onda y, al lado, sus armónicos
+ *   { filtro: 'lp'|'hp', corte: 0-1 }               los armónicos de una sierra y lo que deja pasar
+ *   { altura: hondo 0-1, vueltas }                  una nota que sube y baja con el tiempo
+ *   { mapa: 'panel-3' }                             los siete paneles, con uno encendido
+ *   { anyos: 1971 }                                 de 1969 a 1982, con uno encendido
+ *
+ * @module tutoriales/dibujos
+ */
+
+const [ANCHO, ALTO] = [300, 84];
+const ARMONICOS = 10;
+
+const f = (v) => +v.toFixed(1);
+const camino = (puntos) => `M${puntos.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}`;
+const linea = (puntos, clase = 'trazo') => `<path class="${clase}" d="${camino(puntos)}"/>`;
+const barra = (x, y, w, h, clase = 'raya') => `<rect class="${clase}" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="1.5"/>`;
+
+/** Una vuelta de cada onda, de -1 a 1; `t`, de 0 a 1. */
+export const ONDAS = Object.freeze({
+  seno: (t) => Math.sin(2 * Math.PI * t),
+  triangulo: (t) => 1 - 4 * Math.abs(((t + 0.25) % 1) - 0.5),
+  sierra: (t) => 2 * ((t + 0.5) % 1) - 1,
+  pulso: (t) => (t % 1 < 0.5 ? 1 : -1)
+});
+
+/** Lo fuerte que suena cada armónico, con el primero en 1. */
+const FUERZA = {
+  seno: (n) => (n === 1 ? 1 : 0),
+  triangulo: (n) => (n % 2 ? 1 / n ** 2 : 0),
+  sierra: (n) => 1 / n,
+  pulso: (n) => (n % 2 ? 1 / n : 0)
+};
+export const armonicosDe = (forma) => Array.from({ length: ARMONICOS }, (_, i) => FUERZA[forma](i + 1));
+
+/** Rayas de abajo arriba, una por armónico. En raíz: de otro modo los últimos no se verían. */
+function rayas(fuerzas, x, w, clase = () => 'raya') {
+  const paso = w / fuerzas.length;
+  return fuerzas.map((v, i) => {
+    const h = Math.max(1.5, Math.sqrt(v) * (ALTO - 16));
+    return barra(x + i * paso + paso * 0.2, ALTO - 6 - h, paso * 0.6, h, v ? clase(i) : 'raya raya--nada');
+  }).join('');
+}
+
+function onda({ onda: forma }) {
+  const [w, medio, alto, vueltas, N] = [160, ALTO / 2, ALTO / 2 - 8, 2, 240];
+  const puntos = Array.from({ length: N + 1 }, (_, i) => [4 + i / N * w, medio - alto * ONDAS[forma](i / N * vueltas * 0.9999)]);
+  return linea([[4, medio], [4 + w, medio]], 'eje') + linea(puntos) + rayas(armonicosDe(forma), 184, 112);
+}
+
+/** Lo que deja pasar un filtro de 24 dB por octava, de 0 a 1; `x` y `corte`, a lo ancho del dibujo. */
+const pasa = (tipo, x, corte) => {
+  const octavas = (x - corte) * 6 * (tipo === 'lp' ? 1 : -1);
+  return 1 / Math.sqrt(1 + 2 ** (8 * octavas));
+};
+
+function filtro({ filtro: tipo, corte }) {
+  const [x, w] = [6, ANCHO - 12];
+  const sitio = (i) => (i + 0.5) / ARMONICOS;
+  const sierra = armonicosDe('sierra');
+  const curva = Array.from({ length: 101 }, (_, i) => [x + i / 100 * w, ALTO - 6 - (ALTO - 14) * pasa(tipo, i / 100, corte)]);
+  const antes = rayas(sierra, x, w, () => 'raya raya--antes');
+  const ahora = rayas(sierra.map((v, i) => v * pasa(tipo, sitio(i), corte)), x, w);
+  return antes + ahora + linea(curva, 'trazo trazo--curva');
+}
+
+function altura({ altura: hondo, vueltas }) {
+  const [w, medio, alto, recto] = [ANCHO - 12, ALTO / 2, ALTO / 2 - 7, 0.18];
+  const puntos = Array.from({ length: 301 }, (_, i) => {
+    const t = i / 300;
+    const v = t < recto ? 0 : Math.sin(2 * Math.PI * vueltas * (t - recto) / (1 - recto));
+    return [6 + t * w, medio - alto * hondo * v];
+  });
+  return linea([[6, medio], [6 + w, medio]], 'eje') + linea(puntos);
+}
+
+/** Arriba el armario, abajo el pupitre, con el cuero entre las matrices. */
+const MAPA = { 'panel-1': [0, 0, 1], 'panel-2': [1, 0, 2], 'panel-3': [2, 0, 3], 'panel-4': [3, 0, 4], 'panel-5': [0, 1, 5], 'panel-6': [2, 1, 6], 'panel-output': [3, 1, 7] };
+
+function mapa({ mapa: panel }) {
+  const [lado, aire] = [38, 4];
+  const x0 = (ANCHO - 4 * lado - 3 * aire) / 2;
+  return Object.entries(MAPA).map(([id, [c, r, n]]) => {
+    const [x, y] = [x0 + c * (lado + aire), 2 + r * (lado + aire)];
+    const si = id === panel ? ' cuadro--este' : '';
+    return `<rect class="cuadro${si}" x="${x}" y="${y}" width="${lado}" height="${lado}" rx="3"/>`
+      + `<text class="cifra${si && ' cifra--este'}" x="${x + lado / 2}" y="${y + lado / 2 + 5}">${n}</text>`;
+  }).join('');
+}
+
+/** Los años que se cuentan. */
+export const ANYOS = Object.freeze([1969, 1971, 1979, 1982]);
+
+function anyos({ anyos: este }) {
+  const [x0, w, y] = [30, ANCHO - 60, 50];
+  const sitio = (a) => x0 + (a - ANYOS[0]) / (ANYOS.at(-1) - ANYOS[0]) * w;
+  return linea([[x0 - 18, y], [x0 + w + 18, y]], 'eje') + linea([[x0, y], [sitio(este), y]])
+    + ANYOS.map((a) => {
+      const si = a === este;
+      const cerca = a === 1971 || a === 1982;
+      return `<circle class="punto${si ? ' punto--este' : a < este ? ' punto--hecho' : ''}" cx="${f(sitio(a))}" cy="${y}" r="${si ? 8 : 5}"/>`
+        + `<text class="cifra${si ? ' cifra--este' : ''}" x="${f(sitio(a))}" y="${cerca ? y - 16 : y + 26}">${a}</text>`;
+    }).join('');
+}
+
+const CLASES = { onda, filtro, altura, mapa, anyos };
+const claseDe = (que) => Object.keys(CLASES).find(k => k in que);
+
+/** @returns {string} el SVG; vacío si no se sabe dibujar */
+export function dibujar(que) {
+  const clase = claseDe(que);
+  if (!clase) return '';
+  return `<svg class="tutorial-dibujo tutorial-dibujo--${clase}" viewBox="0 0 ${ANCHO} ${ALTO}" aria-hidden="true">${CLASES[clase](que)}</svg>`;
+}

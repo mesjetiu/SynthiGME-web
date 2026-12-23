@@ -42,6 +42,13 @@ const CANAL_1 = [
   { mando: 'salida/1/level', entre: [2, 10], poner: 6, log: { entre: [7, 10], poner: 9 } }
 ];
 
+/** El osciloscopio, con el canal 2 (la entrada Y) a lo grande y la línea del 1 apartada abajo. */
+const PANTALLA = [
+  { mando: 'osciloscopio/voltsCh2', poner: 3 },
+  { mando: 'osciloscopio/positionCh2', poner: 1.2 },
+  { mando: 'osciloscopio/positionCh1', poner: -3 }
+];
+
 export const TUTORIALES = Object.freeze([
   {
     id: 'una-vuelta',
@@ -115,6 +122,7 @@ export const TUTORIALES = Object.freeze([
         { pin: ['audio', fila, 'salida/1'] },
         { pin: ['audio', fila, 'osciloscopio/Y'] }
       ]),
+      ...PANTALLA,
       ...CANAL_1
     ],
     pasos: [
@@ -155,6 +163,7 @@ export const TUTORIALES = Object.freeze([
       { mando: 'lp/1/frequency', poner: 10 },
       { mando: 'lp/1/level', poner: 9 },
       { pin: ['audio', 'lp/1', 'osciloscopio/Y'] },
+      ...PANTALLA,
       ...CANAL_1
     ],
     pasos: [

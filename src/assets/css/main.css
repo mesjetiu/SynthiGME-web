@@ -9731,11 +9731,15 @@ body.render-performance .panel-inline-bg {
   .tutorial-tarjeta__texto { margin-bottom: 5px; }
   .tutorial-tarjeta__pie { padding: 0 9px 5px; }
   .tutorial-tarjeta__fila { gap: 5px; margin-top: 4px; }
-  .tutorial-tarjeta__fila--menor { margin-top: 0; }
+  .tutorial-tarjeta__fila--menor { margin-top: 0; gap: 0; }
+  .tutorial-tarjeta__fila--menor .tutorial-tarjeta__boton { min-height: 32px; padding-inline: 6px; }
+  /* Aquí la tarjeta tapa menos y el panel se ve encendido al lado: el mapa sobra */
+  .tutorial-tarjeta__dibujo:has(.tutorial-dibujo--mapa) { display: none; }
   .tutorial-tarjeta__boton { min-height: 38px; padding: 4px 8px; }
   .tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera { padding-bottom: 7px; }
   .tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera::after { display: none; }
   .tutorial-tarjeta.es-fin { width: min(330px, 44vw); }
+  .tutorial-tarjeta.es-fin .tutorial-tarjeta__fila:not(.tutorial-tarjeta__fila--menor) .tutorial-tarjeta__boton { flex: 1 1 0; }
   /* La portada, en dos columnas: el texto y los pasos */
   .tutorial-tarjeta.es-portada { width: min(600px, 80vw); }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__cabecera { padding: 2px 14px 27px 16px; }
@@ -9755,7 +9759,10 @@ body.render-performance .panel-inline-bg {
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__punto,
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__releer { min-height: 25px; padding-block: 0; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__numero { width: 20px; height: 20px; font-size: 11px; }
-  .tutorial-tarjeta.es-portada .tutorial-tarjeta__pie { padding: 0 16px 10px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__pie { display: flex; flex-direction: row-reverse; gap: 8px; padding: 0 16px 10px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__fila:not(.tutorial-tarjeta__fila--menor) { flex: 1; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__fila--menor { flex: none; align-items: center; margin-top: 4px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__texto--fuente { display: none; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__boton--principal { min-height: 42px; }
   .tutorial-tarjeta__dibujo { margin-bottom: 5px; padding: 5px 6px 4px; }
   .tutorial-tarjeta__pie-de-dibujo { margin-top: 3px; font-size: 12px; }

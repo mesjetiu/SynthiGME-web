@@ -62,7 +62,7 @@ export function synthi() {
   const canales = [...Array(8)].map(canal);
   const niveles = () => { const knobs = [...Array(8)].map((_, i) => knob(i)); return { knobs, serialize: () => ({ levels: knobs.map(k => k.value) }) }; };
   const gould = { value: 1, setValue(v) { this.value = v; }, getValue() { return this.value; }, rootEl: {} };
-  const tubo = { focus: knob(5), storage: gould };
+  const tubo = { focus: knob(5), storage: gould, voltsCh2: knob(2, 0, 11), positionCh1: knob(-2, -10, 10), positionCh2: knob(2, -10, 10) };
   const palancaRetrigger = { setState(s) { this.s = s; } };
   return {
     palancaRetrigger,
@@ -78,7 +78,7 @@ export function synthi() {
     _panel1RingModUIs: serie(3, n => `ringModulator${n}`, () => ui('level')),
     _panel1ReverbUI: ui('mix', 'level'),
     _panel1EchoUI: ui('delay', 'mix', 'feedback', 'level'),
-    _oscilloscopeUI: { controls: tubo, serialize: () => ({ focus: tubo.focus.value, storage: gould.value }) },
+    _oscilloscopeUI: { controls: tubo, serialize: () => Object.fromEntries(Object.entries(tubo).map(([k, x]) => [k, x.value])) },
     _frequencyMeterUI: ui('function', 'range'),
     _octaveFilterBankUI: niveles(),
     _inputAmplifierUIs: { 'input-amplifiers': niveles() },

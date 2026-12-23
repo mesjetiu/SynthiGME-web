@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// En mitad de un tutorial: ¿se puede guardar un patch, y guarda lo que suena? ¿Y qué pasa al cargar otro?
+// En mitad de un tutorial: guardar un patch desde su ventana y desde la tarjeta, y que lleve lo que suena; y al
+// cargar otro, que pregunte: si no, se sigue; si sí, se carga y el tutorial queda a medias, para otro día.
 // Uso: node design/tutoriales/guardar.mjs <carpeta> [movil]
 import { mkdirSync } from 'node:fs';
 import { abrir } from './servir.mjs';
@@ -43,19 +44,64 @@ try {
   comprobar('el tutorial sigue en su paso', await paso() === antes, String(await paso()));
   await page.screenshot({ path: `${SALIDA}/${QUE}-guardado.png` });
 
-  const guardado = await page.evaluate(async () => {
+  const nivelGuardado = (cual) => page.evaluate(async (cual) => {
     const dbs = await indexedDB.databases();
     for (const { name } of dbs) {
       const db = await new Promise((si, no) => { const r = indexedDB.open(name); r.onsuccess = () => si(r.result); r.onerror = no; });
       for (const s of db.objectStoreNames) {
         const todo = await new Promise(si => { const r = db.transaction(s).objectStore(s).getAll(); r.onsuccess = () => si(r.result); });
-        const p = todo.find(x => x?.name === 'En mitad del tutorial');
+        const p = todo.find(x => x?.name === cual);
         if (p) return (p.modules ?? p.data?.modules ?? p.state?.modules)?.oscillators?.['panel3-osc-1']?.knobs?.[2];
       }
     }
     return null;
-  });
+  }, cual);
+  const guardado = await nivelGuardado('En mitad del tutorial');
   comprobar('y lleva el Synthi del tutorial', Math.abs(guardado - 0.6) < 0.01, String(guardado));
+
+  // Desde la tarjeta, con otro nivel, y con el nombre ya propuesto
+  const cerrarVentana = () => page.evaluate(() => window._synthApp.patchBrowser.close());
+  const pon = (v) => page.evaluate((v) => {
+    window._synthApp._oscillatorUIs['panel3-osc-1'].knobs[2].setValue(v);
+    document.dispatchEvent(new CustomEvent('synth:userInteraction'));
+  }, v);
+  await cerrarVentana(); await pon(0.8); await espera(600);
+  await boton('Guardar este sonido');
+  await espera(500);
+  const propuesto = await page.locator('.input-dialog__input').inputValue();
+  comprobar('la tarjeta propone un nombre', propuesto === 'Haz sonar un oscilador, paso 1', propuesto);
+  await page.screenshot({ path: `${SALIDA}/${QUE}-guardar-en-la-tarjeta.png` });
+  await page.locator('.input-dialog__btn--confirm').click();
+  await espera(900);
+  comprobar('y lo guarda', Math.abs(await nivelGuardado(propuesto) - 0.8) < 0.01);
+  comprobar('sin salir del paso', await paso() === antes);
+
+  // Cargar otro sonido
+  const cargar = async () => {
+    await page.evaluate(async (n) => {
+      const b = window._synthApp.patchBrowser;
+      await b.open();
+      const p = b.patches.find(x => x.name === n);
+      b._loadPatchById(p.id, p.name);
+    }, 'En mitad del tutorial');
+    await page.waitForSelector('.confirm-dialog-overlay--visible', { timeout: 5000 });
+    await espera(400);
+  };
+  await cargar();
+  await page.screenshot({ path: `${SALIDA}/${QUE}-cargar.png` });
+  await page.locator('.confirm-dialog__btn--cancel').click(); await espera(700);
+  comprobar('si se dice que no, el tutorial sigue y no se carga nada', await paso() === antes && Math.abs(await nivel() - 0.8) < 0.01, String(await nivel()));
+  await cargar();
+  await page.locator('.confirm-dialog__btn--confirm').click(); await espera(1500);
+  const queda = await page.evaluate(() => ({ tarjeta: !!document.querySelector('.tutorial-tarjeta, .tutorial-luz'), copia: localStorage.getItem('synthigme-tutorial-copia'),
+    paso: JSON.parse(localStorage.getItem('synthigme-tutorial-progreso'))?.['primer-sonido']?.paso }));
+  comprobar('si se dice que sí, se carga', Math.abs(await nivel() - 0.6) < 0.01, String(await nivel()));
+  comprobar('el tutorial se cierra y queda a medias', !queda.tarjeta && queda.copia === null && queda.paso === 'subir-seno', JSON.stringify(queda));
+  await cerrarVentana();
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('synth:aprender')));
+  await page.waitForSelector('.es-menu'); await espera(600);
+  comprobar('y el menú lo dice', /Vas por el paso 1 de 5/.test(await page.locator('.es-menu [data-tutorial="primer-sonido"]').innerText()));
+  await page.screenshot({ path: `${SALIDA}/${QUE}-menu-a-medias.png` });
 } catch (e) { comprobar('la prueba ha llegado al final', false, e.message.split('\n')[0]); await page.screenshot({ path: `${SALIDA}/${QUE}-fallo.png` }); }
 // El service worker va bloqueado a propósito (servir.mjs) y se queja; lo demás, no
 const propios = errores.filter(e => !/ServiceWorker|404/.test(e));

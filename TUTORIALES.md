@@ -1,9 +1,9 @@
 # Tutoriales guiados: diseño
 
-**Estado (23-dic-2026): el motor y el primer tutorial, hechos y aprobados por Carlos; sin publicar.** El motor y «Haz
-sonar un oscilador» están en `src/assets/js/tutoriales/`, solo en español y solo para quien lo pide en la dirección
-(abajo, «Lo que hay hecho»). **Está proyectado el curso entero** («Catálogo») y lo que le falta al motor; lo siguiente es la
-tanda 1 («Por dónde empezar»).
+**Estado (23-dic-2026): la tanda 1, hecha y sin publicar; falta que Carlos la pruebe.** Hay seis tutoriales: el primero,
+«Haz sonar un oscilador», ya aprobado, y cinco nuevos (1.1, 2.1, 3.4, 4.1 y 6.2 del «Catálogo»), con su menú. Están en
+`src/assets/js/tutoriales/`, solo en español y solo para quien lo pide en la dirección (abajo, «Lo que hay hecho»). La
+tanda 2 («Por dónde empezar») no se empieza hasta que Carlos dé por buena esta.
 
 Quien abre la web no tiene por qué saber usar un Synthi 100. Nace mudo: para oír
 algo hay que subir una onda, poner un pin, encender un canal y subir su fader, y nada
@@ -22,7 +22,7 @@ explica en una frase, la persona lo hace, y se le dice qué está oyendo y por q
 - **Una tarjeta** que se vea a la primera, con cabecera de color (naranja lo que hay que hacer, verde lo hecho) y
   barra de avance: qué hacer, y al lograrlo, qué se oye. Con **la lista de pasos**: los hechos (al pulsar uno se
   relee lo que se aprendió), el de ahora desplegado y los que quedan. En el móvil no cabe todo: la lista está
-  plegada y se abre tocando «Paso 2 de 5». Botones: *Atrás*, *Repetir el paso*, *Hazlo por mí*, *Siguiente*, *Salir*. En el móvil va en el borde
+  plegada y se abre tocando «Paso 2 de 5». Botones: *Atrás*, *Repetir*, *Hazlo por mí*, *Siguiente*, *Guardar este sonido*, *Salir*. En el móvil va en el borde
   que no tape lo que hay que tocar.
 - **Cada paso empieza con el Synthi entero** y lo que hay que tocar brillando en su sitio, con un aro del que
   salen ondas: así se aprende dónde está cada cosa. **Se acerca quien aprende**; la tarjeta dice cómo y, ya de
@@ -69,16 +69,23 @@ Como **datos**, sin código, para poder hacer muchos:
 
 ```js
 {
-  id: 'primer-sonido', categoria: 'primeros-sonidos', version: 1,
+  id: 'quitar-agudos', curso: 'filtros', version: 1, minutos: 4,
+  antes: 'primer-sonido',                                          // conviene haberlo hecho; se dice, no se exige
+  fuentes: [{ libro: 'd100', paginas: [5], datos: true }],
+  monta: [{ mando: 'osc/1/sawtoothLevel', poner: 0.6 }],           // lo que ya viene puesto
   pasos: [
-    { id: 'subir-seno',  meta: { mando: 'osc/1/sineLevel', entre: [0.3, 1], poner: 0.6 } },
-    { id: 'pin-salida',  meta: { pin: ['audio', { osc: 1, salida: 'sineSaw' }, { canal: 1 }] } },
-    { id: 'encender',    meta: { mando: 'salida/1/power', es: true } },
-    { id: 'subir-fader', meta: { mando: 'salida/1/level', entre: [4, 10], poner: 6, log: { entre: [8, 10], poner: 9 } } },
-    { id: 'jugar',       meta: { mover: 'osc/1/frequency', cuanto: 0.1, de: 5, a: 7 } }
+    { id: 'filtro',     meta: { mira: 'lp/1' }, dibujo: { filtro: 'lp', corte: 0.95 } },        // solo mirar
+    { id: 'pin-salida', meta: { pin: ['audio', 'lp/1', 'salida/1'] } },
+    { id: 'cerrar',     meta: { mando: 'lp/1/frequency', entre: [4.8, 6.4], poner: 5.6 },
+      compara: [{ mando: 'lp/1/frequency', poner: 10 }] },                                      // ir y venir
+    { id: 'jugar',      meta: { mover: 'lp/1/frequency', cuanto: 1, de: 4.8, a: 9 } }
   ]
 }
 ```
+
+El detalle de cada campo está al principio de `catalogo.js`. **De lo montado solo se vigila lo que lleva `entre`, `es` o `pin`**:
+lo que quien aprende puede mover sin estropear nada va solo con `poner`. Un paso puede llevar su propio `monta` (en «Las cuatro
+ondas», bajar la onda anterior), y entonces **lo dice el texto**.
 
 **Los valores son los que guarda el patch, no siempre los del dial**: el nivel de una onda va de 0 a 1 (0,6 es
 el 6 del dial); la frecuencia y los faders, de 0 a 10. `log` es para quien tenga los faders en respuesta
@@ -120,14 +127,16 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 |---|---|
 | `catalogo.js`, `textos/es.js` | Los tutoriales, como datos, y sus textos con la fuente de cada dato histórico |
 | `metas.js` | Una meta sobre el Synthi: qué es, si está hecha, hacerla |
-| `guia.js` | Por qué paso se va, las fotos, atrás, repetir, reponer, seguir otro día |
+| `filas.js`, `modulos.js` | El nombre de cada fila y columna de las dos matrices, y la caja de cada aparato, sacados de los blueprints |
+| `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos, filtro, altura, mapa de paneles, años |
+| `guia.js` | Por qué paso se va, las fotos, atrás, repetir, reponer, lo montado, comparar, seguir otro día |
 | `memoria.js` | La copia de lo que había y el progreso, en `localStorage` |
 | `sitio.js`, `aro.js` | Dónde se ve lo señalado; el aro, la fila y la columna |
-| `tarjeta.js`, `index.js` | La tarjeta, y todo junto |
+| `tarjeta.js`, `menu.js`, `index.js` | La tarjeta, el menú, y todo junto |
 | `entrada.js` | La puerta provisional |
 
 - **La puerta provisional:** `?tutorial` en la dirección enseña el botón «Aprender» en la barra rápida (se
-  recuerda en ese navegador), `?tutorial=primer-sonido` además lo abre, y `?tutorial=0` lo olvida. Sin eso, nadie ve nada.
+  recuerda en ese navegador) y abre el menú; `?tutorial=primer-sonido` abre ese tutorial, y `?tutorial=0` lo olvida. Sin eso, nadie ve nada.
 - **Mientras dura:** el autoguardado está en pausa (`sessionManager.pausar`), el resaltado del flujo de señal
   también (sus halos compiten con el aro) y no se puede entrar en una sala.
 - **Deshacer empieza de cero** al empezar un tutorial y al salir de él: deshacer hasta antes mezclaría lo de cada uno.
@@ -136,20 +145,27 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
   si lo que hay que tocar se ve ya bastante grande; si no (el móvil), más cerca.
 - **En el modo Ventanas** no hay a qué acercarse: el paso abre la ventana de su panel, como antes.
 - **Si se cierra la página a mitad**, al volver se pregunta: continuar en ese paso o recuperar lo que se tenía.
+- **Cargar otro sonido a mitad** cambiaba el Synthi entero sin preguntar, y la tarjeta daba todo por estropeado. Ahora pregunta
+  (`antesDeCargar`, en `ui/patchBrowser.js`): seguir el tutorial, o cargarlo y dejar el tutorial a medias para otro día.
+- **El primer clic de ratón después de usar el dedo se perdía**: la tarjeta se repintaba al cambiar de uno a otro y se llevaba
+  el botón que se estaba pulsando. Con un botón apretado, ahora espera. Era un fallo de verdad, no de la prueba.
+- **En un móvil apaisado** el mapa de paneles no sale (el panel ya se ve encendido al lado), y el dato y el pie del dibujo
+  pueden quedar debajo, deslizando.
 - **No se carga aparte:** esbuild empaqueta sin trocear, así que va dentro de `app.js`; solo se ejecuta al pedirlo.
   Con muchos tutoriales en siete idiomas habrá que mirarlo.
 
 **Para probarlo en navegador** (arrancan su propio servidor sobre `src/`):
 
     node design/tutoriales/ver.mjs <carpeta> pc       # o movil: el tutorial entero, tocando de verdad, y que haya señal
+    node design/tutoriales/recorrer.mjs <carpeta> pc  # o movil, o pie: todos (o los que se digan), que la tarjeta quepa y que suene lo que dicen
     node design/tutoriales/otras.mjs <carpeta>        # modo Ventanas, sin vista híbrida, ventana de pie
-    node design/tutoriales/guardar.mjs <carpeta> pc   # o movil: guardar un patch a mitad del tutorial
+    node design/tutoriales/guardar.mjs <carpeta> pc   # o movil: guardar un patch a mitad del tutorial, y cargar otro
     node design/tutoriales/probar_sitio.mjs           # que el aro caiga donde se ve el mando
 
 ### Tests
 
 `tests/tutoriales/`. Una prueba (`catalogo.test.js`) recorre **todos** los tutoriales: aplica cada `meta` y comprueba que el paso se da por
-hecho, que antes no lo estaba, que mandos y pines existen, que *Atrás* deja todo igual y que hay textos en
+hecho, que antes no lo estaba, que lo montado está, que comparar va y vuelve, que las fuentes están completas, que mandos y pines existen, que *Atrás* deja todo igual y que hay textos en
 todos los idiomas. En navegador, además, que al acabar **suena algo**. Así un cambio en el
 instrumento no rompe un tutorial sin que nadie se entere.
 
@@ -179,7 +195,7 @@ de los que no son mandos (teclas, botones del secuenciador) se habla en «Lo que
 
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
-| 1.1 | Una vuelta por el Synthi | Qué hay en cada uno de los siete paneles, solo mirando | ● |
+| 1.1 | **Una vuelta por el Synthi** *(hecho)* | Qué hay en cada uno de los siete paneles, solo mirando | ● |
 | 1.2 | **Haz sonar un oscilador** *(hecho)* | El camino del sonido: oscilador, pin, canal | ● |
 | 1.3 | Moverte | Acercarse, volver, desplazarse. Dos versiones: ratón y dedos | ● |
 | 1.4 | Los mandos | Deprisa y fino, devolverlos a su sitio, deshacer | ● |
@@ -194,7 +210,7 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
-| 2.1 | De Londres a Cuenca | EMS, el VCS3 de 1969, el Synthi 100 de 1971; el cierre de EMS en 1979 y el de Cuenca, hecho por Datanomics y muy cambiado | ● M |
+| 2.1 | **De Londres a Cuenca** *(hecho)* | EMS, el VCS3 de 1969, el Synthi 100 de 1971; el cierre de EMS en 1979 y el de Cuenca, hecho por Datanomics y muy cambiado | ● M |
 | 2.2 | Por qué pines y no cables | 7.200 cruces entre las dos matrices, y qué se gana y qué se pierde | ● M |
 | 2.3 | Qué lleva dentro | Lo analógico y lo digital conviviendo: muelles, una línea de retardo por cubos, una memoria | ●● M |
 | 2.4 | Lo que cambió en 1982 | El de Cuenca no es el de 1971: qué se rehizo | ●● M |
@@ -207,7 +223,7 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 | 3.1 | Qué es un sonido | Vibrar: altura y volumen, vistos en el osciloscopio | ● |
 | 3.2 | Hasta dónde oyes | Bajar hasta que el tono se vuelve golpes, y subir hasta que desaparece | ● M |
 | 3.3 | Fuerte y flojo | Por qué el oído no mide como un voltímetro | ● M |
-| 3.4 | Las cuatro ondas | Seno, triángulo, sierra y pulso: verlas y oírlas | ● |
+| 3.4 | **Las cuatro ondas** *(hecho)* | Seno, triángulo, sierra y pulso: verlas y oírlas | ● |
 | 3.5 | El timbre: los armónicos | Por qué una sierra suena más rica que un seno | ●● M |
 | 3.6 | Torcer la onda | Simetría del seno y anchura del pulso | ●● M |
 | 3.7 | Dos osciladores | Unísono, batidos, octava, quinta | ● |
@@ -217,7 +233,7 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
-| 4.1 | Quitar agudos | El pasa bajos sobre una sierra | ● |
+| 4.1 | **Quitar agudos** *(hecho)* | El pasa bajos sobre una sierra | ● |
 | 4.2 | Quitar graves | El pasa altos; los dos juntos dejan una banda | ● |
 | 4.3 | La resonancia | Una joroba en el corte, hasta que el filtro canta solo | ●● M |
 | 4.4 | Buscar los armónicos | Un filtro estrecho recorre el sonido y los va sacando de uno en uno | ●● M |
@@ -240,7 +256,7 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
 | 6.1 | Un mando que se mueve solo | Qué es el control por voltaje, con el osciloscopio delante | ● M |
-| 6.2 | Vibrato y sirena | Un oscilador lento a la altura de otro | ● M |
+| 6.2 | **Vibrato y sirena** *(hecho)* | Un oscilador lento a la altura de otro | ● M |
 | 6.3 | Trémolo | El mismo, al volumen del canal | ● M |
 | 6.4 | El joystick | Dos cosas con una mano: altura y filtro | ● |
 | 6.5 | El teclado | Altura, disparo y pulsación: tres voltajes distintos | ●● M |
@@ -312,7 +328,7 @@ piden. Es la manera de saber si se ha aprendido. Van al final, cuando haya de d�
 ## Lo que viene en los manuales, dicho en la tarjeta
 
 Los marcados con M llevan su **procedencia a la vista**, en la portada y al acabar: «Sale del experimento 9 del
-*Educational Handbook* de Peter Grogono (EMS, abril de 1972)». Es un campo del tutorial (`fuente`: libro, año, página), no una
+*Educational Handbook* de Peter Grogono (EMS, abril de 1972)». Es un campo del tutorial (`fuentes`: libro y páginas; el año va en el nombre del libro), no una
 frase suelta, y un test exige que esté completo.
 
 | Fuente (repo de investigación) | Para |
@@ -340,21 +356,21 @@ frase suelta, y un test exige que esté completo.
 
 ## Lo que le falta al motor
 
-Hoy un paso solo sabe pedir que se toque **una** cosa. Para enseñar, además de guiar, hace falta:
+Los puntos 1, 2, 3, 5, 6, 9, 10 y 11 están **hechos** (tanda 1). Quedan el 4, el 7 y el 8.
 
 | | Qué | Para |
 |---|---|---|
-| 1 | **Pasos de mirar** (`mira`): brilla algo, se explica, y se pasa con *Siguiente*. Un mando, un módulo entero o un panel | Cursos 1 y 2, y presentar cada aparato |
-| 2 | **Empezar con lo ya sabido puesto** (`monta`): un tutorial de filtros no puede repetir los cinco pasos del primero. La portada dice qué viene montado | Todos desde el 3 |
-| 3 | **Todas las filas y columnas** por su nombre: hoy, solo osciladores y canales | Todos |
+| ✓ 1 | **Pasos de mirar** (`mira`): brilla algo, se explica, y se pasa con *Siguiente*. Un mando, un módulo entero o un panel | Cursos 1 y 2, y presentar cada aparato |
+| ✓ 2 | **Empezar con lo ya sabido puesto** (`monta`): un tutorial de filtros no puede repetir los cinco pasos del primero. La portada dice qué viene montado | Todos desde el 3 |
+| ✓ 3 | **Todas las filas y columnas** por su nombre | Todos |
 | 4 | **Varias cosas en un paso**, y quitar un pin | 3.7, 5.2, 7.2 |
-| 5 | **Comparar**: un botón que va y viene entre antes y ahora | 3.4, 4.1, 1.6 |
-| 6 | **Dibujos** en la tarjeta, propios y en SVG: una onda, sus armónicos, lo que quita un filtro, la forma de una envolvente | Cursos 3, 4, 5 y 7 |
+| ✓ 5 | **Comparar**: un botón que va y viene entre antes y ahora | 3.4, 4.1, 1.6 |
+| ✓ 6 | **Dibujos** en la tarjeta, propios y en SVG: una onda, sus armónicos, lo que quita un filtro, la forma de una envolvente | Cursos 3, 4, 5 y 7 |
 | 7 | **Lo que no es un mando**: tocar una tecla, los pulsadores de las envolventes, los botones del secuenciador, la vista | 1.3, 5.1, 6.5 y todo el 9 |
 | 8 | **Metas que se miden, no que se leen**: «la octava está afinada», con holgura en cents, valga lo que valga el mando | Todo el 10, y 3.7 |
-| 9 | **La procedencia** (`fuente`) y **«conviene antes»** (`antes`) | Todos |
-| 10 | **El menú**: los cursos, con lo hecho, lo que está a medias y la duración | Con la primera tanda |
-| 11 | **«Guardar este sonido»** en la tarjeta (abajo) | Todos |
+| ✓ 9 | **La procedencia** (`fuente`) y **«conviene antes»** (`antes`) | Todos |
+| ✓ 10 | **El menú**: los cursos, con lo hecho, lo que está a medias y la duración | Con la primera tanda |
+| ✓ 11 | **«Guardar este sonido»** en la tarjeta (abajo) | Todos |
 
 El sonido se comprueba solo en lo que se puede medir: que haya señal, qué frecuencia y que un cambio se note en el espectro.
 Si es bonito o si se entiende, lo dice Carlos.
@@ -363,20 +379,17 @@ Si es bonito o si se entiende, lo dice Carlos.
 
 Lo pide Carlos (23-dic-2026):
 
-- **Guardar un patch a mitad de un tutorial ya se puede**, comprobado en ordenador y en pantalla de móvil
-  (`design/tutoriales/guardar.mjs`): guarda lo que hay puesto en ese momento y el tutorial sigue en su paso. Pero está en
-  el menú ☰ y nadie lo dice: hace falta el botón **en la propia tarjeta**, con un nombre ya propuesto («Las cuatro
-  ondas, paso 3»).
-- **Sin mirar aún: cargar otro patch a mitad.** Los pasos de antes saldrán como estropeados; lo suyo es preguntar si se deja el tutorial.
+- **Guardar un patch a mitad**: desde el menú ☰ y desde la propia tarjeta, con un nombre ya propuesto («Las cuatro ondas,
+  paso 3»). El tutorial sigue en su paso. Comprobado con `design/tutoriales/guardar.mjs`.
 - **Por dónde se va, siempre a la vista:** en el menú, cada curso con sus hechos de cuántos, y cada tutorial con su estado y
-  «seguir en el paso 4». El progreso se guarda ya por tutorial (`memoria.js`); falta enseñarlo. **Se puede dejar uno a medias y
-  empezar otro**: cada uno recuerda su sitio.
+  «Vas por el paso 4 de 5». Se puede dejar uno a medias y empezar otro: cada uno recuerda su sitio. El menú se abre también a
+  mitad de un tutorial.
 - El progreso vive en ese navegador. Llevarlo a otro aparato, con exportar e importar, si alguien lo echa en falta.
 
 ## Por dónde empezar
 
 1. *(Hecho y aprobado, 23-dic-2026.)* **El motor con un solo tutorial**, 1.2.
-2. **Tanda 1, la que enseña si el formato aguanta:** del motor, 1, 2, 3, 5, 6, 9, 10 y 11; y cinco tutoriales, uno de
+2. *(Hecha, 23-dic-2026; pendiente de Carlos.)* **Tanda 1, la que enseña si el formato aguanta:** del motor, 1, 2, 3, 5, 6, 9, 10 y 11; y cinco tutoriales, uno de
    cada clase: 1.1 (mirar), 3.4 (teoría con dibujos), 4.1 (filtro), 6.2 (de manual, citado) y 2.1 (historia).
    **Carlos los prueba** antes de seguir en serie.
 3. **Tanda 2:** lo que queda de 1 y 3, y la invitación de la primera visita. **Aquí ya hay algo que se podría publicar**, con sus siete idiomas.

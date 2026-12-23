@@ -232,13 +232,13 @@ export default {
       pasos: {
         vcs3: {
           titulo: '1969: tres osciladores',
-          texto: 'Peter Zinovieff tenía en su casa de Londres un estudio de música electrónica carísimo. Para pagarlo nació EMS, que vendía sintetizadores. El primero, el VCS3, era portátil y tenía tres osciladores.',
-          pie: 'Los tres que brillan son como los de un VCS3, a lo grande.'
+          texto: 'Peter Zinovieff tenía en su casa de Londres un estudio de música electrónica carísimo. Para pagarlo nació EMS, que vendía sintetizadores. El primero fue el VCS3, portátil.',
+          pie: 'El VCS3 tenía tres osciladores, como los tres que brillan.'
         },
         'synthi-100': {
           titulo: '1971: doce',
-          texto: 'La misma idea, a lo grande: el Synthi 100, con doce osciladores. Se hacía por encargo, casi siempre para estudios de instituciones. Hasta 1979 salieron unos treinta.',
-          pie: 'De 1971 a 1979, unos treinta.'
+          texto: 'Llega el grande: el Synthi 100, con doce osciladores. Se hacía por encargo, casi siempre para estudios de instituciones.',
+          pie: 'Hasta 1979 se hicieron unos treinta.'
         },
         pines: {
           titulo: 'Los pines',

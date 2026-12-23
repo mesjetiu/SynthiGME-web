@@ -6,6 +6,8 @@ import { mkdirSync } from 'node:fs';
 import { abrir } from './servir.mjs';
 
 const [SALIDA = '/tmp/tutoriales', QUE = 'pc', ...cuales] = process.argv.slice(2);
+// Con SOLO_TARJETA=1 no mide el sonido ni compara: solo mira que quepa
+const corto = !!process.env.SOLO_TARJETA;
 mkdirSync(SALIDA, { recursive: true });
 const TAMANO = { pc: { ancho: 1440, alto: 810 }, movil: { ancho: 764, alto: 324, tactil: true, dpr: 2 }, pie: { ancho: 390, alto: 780, tactil: true, dpr: 2 } };
 const { page, espera, parada, errores, cerrar } = await abrir({ ...TAMANO[QUE], busqueda: '?tutorial' });
@@ -84,7 +86,10 @@ const OIDO = {
 const tarjeta = () => page.evaluate(() => {
   const el = document.querySelector('.tutorial-tarjeta');
   const [m, r] = [el.querySelector('.tutorial-tarjeta__medio'), el.getBoundingClientRect()];
-  const c = el.querySelector('.tutorial-tarjeta__cuerpo')?.getBoundingClientRect();
+  // Lo que hay que ver sin mover la tarjeta: el texto y el dibujo. El dato, el pie y la fuente pueden quedar debajo
+  const cajas = [...el.querySelectorAll('.tutorial-tarjeta__cuerpo :is(h2, svg, .tutorial-tarjeta__texto:not(.tutorial-tarjeta__texto--dato, .tutorial-tarjeta__texto--fuente))')]
+    .map(e => e.getBoundingClientRect()).filter(r => r.height);
+  const c = cajas.length && { top: Math.min(...cajas.map(r => r.top)), bottom: Math.max(...cajas.map(r => r.bottom)) };
   const visto = m.getBoundingClientRect();
   return {
     paso: el.querySelector('.tutorial-tarjeta__paso')?.textContent, hecho: el.classList.contains('esta-hecho'),
@@ -129,8 +134,8 @@ for (const t of TUTORIALES.filter(t => !cuales.length || cuales.includes(t.id)))
       comprobar(`${p.id}: hecho`, (await cabe(`${p.id}, hecho`)).hecho);
     }
     const oido = OIDO[`${t.id}/${p.id}`];
-    if (oido) { const [ok, o] = await oido(); comprobar(`${p.id}: suena como dice`, ok, JSON.stringify(o)); }
-    if (p.compara) {
+    if (oido && !corto) { const [ok, o] = await oido(); comprobar(`${p.id}: suena como dice`, ok, JSON.stringify(o)); }
+    if (p.compara && !corto) {
       const ahora = await estado();
       const comparar = page.locator('.tutorial-tarjeta__fila button').first();
       const ir = () => (QUE === 'pc' ? comparar.click() : comparar.tap());

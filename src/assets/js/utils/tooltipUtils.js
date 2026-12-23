@@ -507,7 +507,8 @@ export function getKeyboardPitchSpreadTooltipInfo(spreadUnity = 9, octaves = 5) 
 /**
  * Tooltip para el knob Key Velocity del teclado.
  *
- * Muestra el voltaje máximo (vel=127): directo del dial.
+ * Muestra los dos extremos, de la tecla más lenta a la más rápida: la
+ * pulsación es bipolar (manual técnico de 1982, plano D100-07 C1).
  * A dial=0 muestra "Sin efecto".
  *
  * @returns {function(number, number): string|null}
@@ -523,13 +524,13 @@ export function getKeyboardVelocityTooltipInfo() {
     const parts = [];
 
     if (showVoltageTooltip()) {
-      const sign = scaleValue > 0 ? '+' : '';
-      parts.push(`Vmax ${sign}${scaleValue.toFixed(1)}V`);
+      const conSigno = (v) => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`;
+      parts.push(`${conSigno(-scaleValue)}…${conSigno(scaleValue)}V`);
     }
 
     if (showAudioTooltip()) {
-      const digital = scaleValue / 4; // DIGITAL_TO_VOLTAGE
-      parts.push(`${digital.toFixed(2)} dig`);
+      const digital = Math.abs(scaleValue) / 4; // DIGITAL_TO_VOLTAGE
+      parts.push(`±${digital.toFixed(2)} dig`);
     }
 
     return parts.length > 0 ? parts.join(' · ') : null;

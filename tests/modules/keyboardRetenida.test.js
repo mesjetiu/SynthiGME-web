@@ -81,7 +81,7 @@ describe('KeyboardModule: la nota retenida', () => {
     kb.ponerRetenida('36/0');
     assert.deepEqual(suena(kb), [0.25, 1.25, 1.25]);
     kb.noteOff(48, { ajena: true });
-    assert.deepEqual(suena(kb), [0, 0, 0]);
+    assert.deepEqual(suena(kb), [0, -1.25, 0]);
   });
 
   it('lo que toca otro no cuenta como dicho aquí', () => {

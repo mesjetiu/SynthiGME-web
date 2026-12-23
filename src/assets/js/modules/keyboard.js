@@ -7,7 +7,7 @@
  * Cada instancia representa un teclado (Upper o Lower) con 3 salidas DC:
  *
  *   - Pitch:    Voltaje proporcional a la nota (1V/Oct; 0 V en la nota más grave)
- *   - Velocity: Voltaje proporcional a la velocidad de pulsación
+ *   - Velocity: Voltaje bipolar: negativo la tecla lenta, positivo la rápida
  *   - Gate:     Señal de puerta (envelope trigger)
  *
  * ─────────────────────────────────────────────────────────────────────────

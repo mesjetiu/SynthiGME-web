@@ -37,6 +37,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - Al acabarse la memoria deja de grabar, y Reiniciar lo devuelve al 0 de verdad.
 - **Los teclados dan de 0 a 5 V, con el 0 en la nota más grave**, como manda el manual de 1982. Antes la mitad grave era voltaje
   negativo y el secuenciador no podía grabarla. **Con los mismos mandos suena dos octavas y media más agudo.**
+- **Los teclados, comprobados cosa por cosa contra el manual de 1982 y sus planos** (`module_research/keyboards/comprobacion_2026-12.md`):
+  - La pulsación es bipolar: con Key Velocity a 5, de −5 V la tecla más lenta a +5 V la más rápida. Antes iba de 0 a +5.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.
 

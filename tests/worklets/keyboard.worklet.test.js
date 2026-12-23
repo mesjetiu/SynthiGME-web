@@ -94,6 +94,9 @@ function render(proc, length = BLOCK) {
   return { pitch, velocity, gate, keepAlive };
 }
 
+/** Lo que da la pulsación con el mando a +5: de -5 a +5 V, en digital. */
+const pulsacion = (velocity) => (2 * velocity / 127 - 1) * 5 / DIGITAL_TO_VOLTAGE;
+
 function assertClose(actual, expected, tolerance = 1e-6) {
   // Las salidas son Float32: la tolerancia va acorde
   assert.ok(Math.abs(actual - expected) < tolerance, `esperado ${expected}, obtenido ${actual}`);
@@ -192,10 +195,10 @@ describe('Keyboard Worklet — Velocity', () => {
     assertClose(render(proc).velocity, 5 / DIGITAL_TO_VOLTAGE);
   });
 
-  test('velocity 0 con level +5 → 0', () => {
+  test('la tecla más lenta con level +5 → -5V: es bipolar (manual de 1982, plano D100-07 C1)', () => {
     const proc = createProcessor();
     noteOn(proc, 60, 0);
-    assert.equal(render(proc).velocity, 0);
+    assertClose(render(proc).velocity, -5 / DIGITAL_TO_VOLTAGE);
   });
 
   test('velocity 127 con level -5 → -1.25 digital (inversión)', () => {
@@ -212,10 +215,15 @@ describe('Keyboard Worklet — Velocity', () => {
     assert.equal(render(proc).velocity, 0);
   });
 
-  test('velocity media (64) con level +5 → (64/127)·5/4', () => {
+  test('una pulsación media con level +5 → casi 0 V', () => {
     const proc = createProcessor();
     noteOn(proc, 60, 64);
-    assertClose(render(proc).velocity, (64 / 127) * 5 / DIGITAL_TO_VOLTAGE);
+    assertClose(render(proc).velocity, pulsacion(64));
+    assert.ok(Math.abs(render(proc).velocity) < 0.01);
+  });
+
+  test('antes de la primera tecla, 0 V, y no -5', () => {
+    assert.equal(render(createProcessor()).velocity, 0);
   });
 
   test('cambiar el level con la velocity retenida recalcula la salida', () => {
@@ -297,12 +305,12 @@ describe('Keyboard Worklet — High-note priority y Sample & Hold', () => {
     const proc = createProcessor();
     noteOn(proc, 72, 100);
     noteOn(proc, 60, 50);
-    assertClose(render(proc).velocity, (100 / 127) * 5 / DIGITAL_TO_VOLTAGE);
+    assertClose(render(proc).velocity, pulsacion(100));
 
     const proc2 = createProcessor();
     noteOn(proc2, 60, 50);
     noteOn(proc2, 72, 100);
-    assertClose(render(proc2).velocity, (100 / 127) * 5 / DIGITAL_TO_VOLTAGE);
+    assertClose(render(proc2).velocity, pulsacion(100));
   });
 
   test('soltar la nota alta con la baja retenida → pitch baja, gate sigue ON', () => {
@@ -331,7 +339,7 @@ describe('Keyboard Worklet — High-note priority y Sample & Hold', () => {
     noteOn(proc, 72, 100);
     noteOff(proc, 72);
     noteOn(proc, 60, 30); // primera tecla de un grupo nuevo
-    assertClose(render(proc).velocity, (30 / 127) * 5 / DIGITAL_TO_VOLTAGE);
+    assertClose(render(proc).velocity, pulsacion(30));
   });
 });
 
@@ -395,7 +403,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assert.equal(gap1.gate, 0);
     // Durante el gap pitch y velocity siguen saliendo (ya con la nota nueva)
     assertClose(gap1.pitch, (72 - 36) / 12 / DIGITAL_TO_VOLTAGE);
-    assertClose(gap1.velocity, (100 / 127) * 5 / DIGITAL_TO_VOLTAGE);
+    assertClose(gap1.velocity, pulsacion(100));
     assert.equal(render(proc, 64).gate, 0);
     assertClose(render(proc, 64).gate, GATE_ON);
   });

@@ -7,7 +7,7 @@
  * Cada teclado genera 3 señales de control (DC) simultáneas:
  *
  *   Canal 0: Pitch    — voltaje proporcional a la nota (1V/Oct @ spread=9)
- *   Canal 1: Velocity — voltaje proporcional a la velocidad de pulsación
+ *   Canal 1: Velocity — voltaje bipolar según la velocidad de pulsación
  *   Canal 2: Gate     — señal de puerta (+V mientras hay tecla pulsada)
  *
  * ─────────────────────────────────────────────────────────────────────────
@@ -41,10 +41,12 @@
  *           → a spread=0: todas las notas dan 0V
  *           → a spread=10: ~1.11V/Oct (intervalo expandido)
  *
- * Velocity: (midiVelocity / 127) * velocityLevel / DIGITAL_TO_VOLTAGE
- *           → dial +5: hasta +5V = 1.25 digital (el estándar)
+ * Velocity: (2 * midiVelocity / 127 - 1) * velocityLevel / DIGITAL_TO_VOLTAGE
+ *           Bipolar: manual técnico de 1982, plano D100-07 C1.
+ *           → dial +5: de -5V la tecla más lenta a +5V la más rápida
  *           → dial  0: sin efecto (0V siempre)
- *           → dial -5: inversión, pulsación rápida → -5V = -1.25 digital
+ *           → dial -5: al revés, la más rápida da -5V
+ *           Antes de la primera tecla, 0V (no consta qué da el de verdad)
  *           Memoria: sample & hold hasta la siguiente pulsación
  *
  * Gate:     key pulsada → +gateLevel/DTV, key soltada → 0
@@ -327,13 +329,13 @@ class KeyboardProcessor extends AudioWorkletProcessor {
 
   /**
    * Recalcula el voltaje de velocity en unidades digitales.
-   *   output = (midiVelocity / 127) * velocityLevel / DIGITAL_TO_VOLTAGE
+   *   output = (2 * midiVelocity / 127 - 1) * velocityLevel / DIGITAL_TO_VOLTAGE
    *
-   * Ejemplo: vel=127, dial=+5 → 5V → /4.0 = 1.25 digital
-   * Dial +5 → hasta +5V (1.25 digital), dial 0 → 0V, dial -5 → -5V (-1.25 digital)
+   * Con el dial a +5: vel=127 → +5V (1.25 digital), vel=1 → casi -5V.
    */
   _recalcVelocity() {
-    this._outVelocity = (this._currentVelocity / 127) * this._velocityLevel / DIGITAL_TO_VOLTAGE;
+    const pulsacion = this._currentPitch === null ? 0 : 2 * this._currentVelocity / 127 - 1;
+    this._outVelocity = pulsacion * this._velocityLevel / DIGITAL_TO_VOLTAGE;
   }
 
   /**

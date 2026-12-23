@@ -3,7 +3,7 @@
  * 
  * Verifica las 3 funciones tooltip:
  * - getKeyboardPitchSpreadTooltipInfo: V/Oct, span, cents/st
- * - getKeyboardVelocityTooltipInfo: Vmax, digital
+ * - getKeyboardVelocityTooltipInfo: los dos extremos, digital
  * - getKeyboardGateTooltipInfo: gate voltage, digital
  * 
  * Los tooltips dependen de localStorage para las preferencias de visualización.
@@ -178,9 +178,9 @@ describe('getKeyboardVelocityTooltipInfo', () => {
 
   describe('con todos los tooltips habilitados', () => {
 
-    it('dial +5: muestra Vmax +5.0V', () => {
+    it('dial +5: de −5 V la tecla más lenta a +5 V la más rápida', () => {
       const result = tooltipFn(1, 5);
-      assert.ok(result.includes('Vmax +5.0V'), `Resultado: "${result}"`);
+      assert.ok(result.includes('−5.0…+5.0V'), `Resultado: "${result}"`);
     });
 
     it('dial +5: muestra 1.25 dig', () => {
@@ -188,14 +188,14 @@ describe('getKeyboardVelocityTooltipInfo', () => {
       assert.ok(result.includes('1.25 dig'), `Resultado: "${result}"`);
     });
 
-    it('dial -5: muestra Vmax -5.0V', () => {
+    it('dial -5: al revés, la rápida da −5 V', () => {
       const result = tooltipFn(0, -5);
-      assert.ok(result.includes('Vmax -5.0V'), `Resultado: "${result}"`);
+      assert.ok(result.includes('+5.0…−5.0V'), `Resultado: "${result}"`);
     });
 
-    it('dial -5: muestra -1.25 dig', () => {
+    it('dial -5: muestra ±1.25 dig', () => {
       const result = tooltipFn(0, -5);
-      assert.ok(result.includes('-1.25 dig'), `Resultado: "${result}"`);
+      assert.ok(result.includes('±1.25 dig'), `Resultado: "${result}"`);
     });
 
     it('dial 0: muestra Sin efecto', () => {
@@ -203,9 +203,9 @@ describe('getKeyboardVelocityTooltipInfo', () => {
       assert.ok(result.includes('Sin efecto'), `Resultado: "${result}"`);
     });
 
-    it('dial +2.5: muestra Vmax +2.5V', () => {
+    it('dial +2.5: muestra −2.5…+2.5V', () => {
       const result = tooltipFn(0.75, 2.5);
-      assert.ok(result.includes('Vmax +2.5V'), `Resultado: "${result}"`);
+      assert.ok(result.includes('−2.5…+2.5V'), `Resultado: "${result}"`);
     });
   });
 
@@ -218,7 +218,7 @@ describe('getKeyboardVelocityTooltipInfo', () => {
 
     it('muestra voltaje pero no dig', () => {
       const result = tooltipFn(1, 5);
-      assert.ok(result.includes('Vmax'), `Resultado: "${result}"`);
+      assert.ok(result.includes('…+5.0V'), `Resultado: "${result}"`);
       assert.ok(!result.includes('dig'), `No debe tener dig: "${result}"`);
     });
   });
@@ -230,9 +230,9 @@ describe('getKeyboardVelocityTooltipInfo', () => {
       tooltipFn = getKeyboardVelocityTooltipInfo();
     });
 
-    it('muestra dig pero no Vmax', () => {
+    it('muestra dig pero no voltios', () => {
       const result = tooltipFn(1, 5);
-      assert.ok(!result.includes('Vmax'), `No debe tener Vmax: "${result}"`);
+      assert.ok(!result.includes('…'), `No debe tener voltios: "${result}"`);
       assert.ok(result.includes('dig'), `Resultado: "${result}"`);
     });
   });

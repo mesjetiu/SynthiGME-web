@@ -489,8 +489,8 @@ export default {
 > switches: {
 >   retrigger: {
 >     initial: 0,
->     labelA: 'On',     // posición izquierda en hardware
->     labelB: 'Kbd'     // posición derecha en hardware
+>     labelA: 'Key Release or New Pitch',   // abajo en el panel
+>     labelB: 'Key Release'                 // arriba en el panel
 >   }
 > }
 > ```

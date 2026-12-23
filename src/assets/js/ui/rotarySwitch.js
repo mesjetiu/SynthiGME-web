@@ -2,12 +2,13 @@
 // RotarySwitch - Selector rotativo de 2 posiciones (imágenes PNG)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Selector de dos estados con aspecto de interruptor rotativo pequeño.
-// Basado en el hardware original EMS Synthi 100 (ej: Retrigger Key Release).
-// Usa imágenes PNG pre-rasterizadas en vez de SVG inline.
+// El selector Retrigger de los teclados (panel 4). En el Synthi 100 de Cuenca el
+// interruptor está en el propio teclado, por detrás, y su sitio en el panel lo
+// tapa un botón ciego: eso dice «ON KBD» a los lados. Aquí se deja en el panel,
+// a la vista, y apunta a la leyenda que manda, como los dos triángulos:
 //
-// Estado 'a' → knob rotado a -45° (apunta hacia label izquierdo) — rotary-a.png
-// Estado 'b' → knob rotado a +45° (apunta hacia label derecho) — rotary-b.png
+// Estado 'a' → apunta abajo — rotary-a.png
+// Estado 'b' → apunta arriba — rotary-b.png
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -22,8 +23,8 @@ export class RotarySwitch {
   /**
    * @param {Object} options
    * @param {string} options.id - ID único
-   * @param {string} options.labelA - Label del estado A (izquierda)
-   * @param {string} options.labelB - Label del estado B (derecha)
+   * @param {string} options.labelA - Label del estado A (abajo)
+   * @param {string} options.labelB - Label del estado B (arriba)
    * @param {string} [options.initial='a'] - Estado inicial ('a' o 'b')
    * @param {Function} [options.onChange] - Callback cuando cambia el estado
    */

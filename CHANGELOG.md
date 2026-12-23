@@ -48,6 +48,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
     fuera del centro.
   - Las notas de fuera del teclado (61 teclas, del do 36 al 96) ya no suenan por MIDI ni por OSC: daban voltajes que el de verdad no puede dar.
   - Las notas que llegan por OSC bajan la tecla en la pantalla.
+  - El selector Retrigger apunta arriba (Key Release) o abajo (Key Release or New Pitch), como dice la leyenda del panel; ni se veía a cuál. Los
+    patches guardados no cambian.
   - Al redisparar, el disparo cae 20 ms y no 2, como en la única máquina de la que consta: el corte entre notas se nota más.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.

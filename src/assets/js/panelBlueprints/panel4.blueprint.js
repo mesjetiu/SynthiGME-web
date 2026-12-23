@@ -40,9 +40,9 @@
 //            Envelope Follower 1 (knob blanco: Range)
 //            Envelope Follower 2 (knob blanco: Range)
 //     Col 2: Upper Keyboard — Pitch (vernier), Key Velocity (amarillo),
-//            Env. Control (blanco), Retrigger Key Release (selector rotativo ON/KBD)
+//            Env. Control (blanco), Retrigger (selector arriba/abajo)
 //     Col 3: Lower Keyboard — Pitch (vernier), Key Velocity (amarillo),
-//            Env. Control (blanco), Retrigger Key Release (selector rotativo ON/KBD)
+//            Env. Control (blanco), Retrigger (selector arriba/abajo)
 //     Col 4: Sequencer Output Range Layer 1 (Voltage A vernier, Voltage B, Key 1)
 //     Col 5: Sequencer Output Range Layer 2 (Voltage C vernier, Voltage D, Key 2)
 //     Col 6: Sequencer Output Range Layer 3 (Voltage E vernier, Voltage F, Key 3)
@@ -242,23 +242,22 @@ export default {
     //   │  Key Velocity (knob amarillo)   │ Sensibilidad a velocidad
     //   │  Env. Control (knob blanco)     │ CV de envelope (−/+)
     //   │                                 │
-    //   │  ▼ RETRIGGER KEY RELEASE        │ ← texto serigrafía
-    //   │  ON ◉ KBD                       │ ← selector rotativo
-    //   │  KEY RELEASE or NEW PITCH       │ ← texto serigrafía
+    //   │  RETRIGGER KEY RELEASE  ▲       │ ← texto serigrafía
+    //   │  ON ◉ KBD                       │ ← selector, o su hueco tapado
+    //   │  KEY RELEASE or NEW PITCH  ▼    │ ← texto serigrafía
     //   └─────────────────────────────────┘
     //
-    // El selector rotativo "Retrigger Key Release" controla cuándo
-    // el envelope se redispara al tocar notas:
+    // El selector dice cuándo se redispara la envolvente:
     //
-    //   ON  → Retrigger activo (Key Release or New Pitch):
-    //         re-disparo automático al cambiar de pitch, aunque
-    //         mantengas la tecla anterior.  Ejecución legato.
-    //   KBD → Solo Key Release: debes soltar todas las teclas
-    //         antes de que un nuevo ataque dispare la envolvente.
-    //         Ejecución staccato clásica.
+    //   ▲ Retrigger Key Release: hay que soltar todas las teclas antes de
+    //     que otra vuelva a disparar.
+    //   ▼ Key Release or New Pitch: también al cambiar de nota, aunque se
+    //     mantenga la anterior.
     //
-    // En el hardware es un interruptor rotativo pequeño (no toggle
-    // de palanca). Se implementa con el componente RotarySwitch.
+    // «ON KBD» no son dos posiciones: en el de Cuenca el interruptor está en
+    // el teclado, por detrás (manual de 1982, secc. 23), y el hueco del panel
+    // lleva un botón ciego. Aquí se deja en el panel (RotarySwitch), apuntando
+    // a la leyenda que manda.
     // Los textos "RETRIGGER KEY RELEASE" y "KEY RELEASE or NEW PITCH"
     // son parte de la imagen de fondo del panel (serigrafía), no DOM.
     //
@@ -273,7 +272,7 @@ export default {
         { name: 'Env. Control', type: 'bipolar', color: 'white', x: 47, y: 226.25 }
       ],
       switches: [
-        { name: 'Retrigger Key Release', type: 'rotarySwitch', labelA: 'On', labelB: 'Kbd', x: 47, y: 307.25 }
+        { name: 'Retrigger', type: 'rotarySwitch', labelA: 'Key Release or New Pitch', labelB: 'Key Release', x: 47, y: 307.25 }
       ]
     },
     lowerKeyboard: {
@@ -284,7 +283,7 @@ export default {
         { name: 'Env. Control', type: 'bipolar', color: 'white', x: 47, y: 226.25 }
       ],
       switches: [
-        { name: 'Retrigger Key Release', type: 'rotarySwitch', labelA: 'On', labelB: 'Kbd', x: 47, y: 307.25 }
+        { name: 'Retrigger', type: 'rotarySwitch', labelA: 'Key Release or New Pitch', labelB: 'Key Release', x: 47, y: 307.25 }
       ]
     },
 

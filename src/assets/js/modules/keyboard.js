@@ -47,8 +47,8 @@
  *   ramps: { level: 0.06 }
  * });
  * kb.start();
- * kb.noteOn(66, 100);   // F#3, velocity 100
- * kb.noteOff(66);
+ * kb.noteOn(48, 100);   // el segundo do: 1 V
+ * kb.noteOff(48);
  * kb.setPitchSpread(9);  // 1V/Oct
  *
  * @module modules/keyboard
@@ -108,7 +108,7 @@ export class KeyboardModule extends Module {
       invert: false,       // inverting buffer
       velocityLevel: 0,    // -5..+5, centro
       gateLevel: 0,        // -5..+5, centro
-      retrigger: 0         // 0 = Kbd (key release only), 1 = On (retrigger on new pitch)
+      retrigger: 0         // 0 = Key Release, 1 = Key Release or New Pitch
     };
 
     // Lo que el worklet lleva por dentro: teclas pulsadas y la nota que suena,
@@ -319,7 +319,7 @@ export class KeyboardModule extends Module {
 
   /**
    * Establece el modo de retrigger.
-   * @param {number} mode - 0 = Kbd (key release only), 1 = On (retrigger on new pitch)
+   * @param {number} mode - 0 = Key Release, 1 = Key Release or New Pitch
    */
   setRetrigger(mode) {
     this.values.retrigger = mode === 1 ? 1 : 0;

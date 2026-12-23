@@ -9114,8 +9114,7 @@ body.render-performance .panel-inline-bg {
 }
 
 /* ─── Panel 4: mandos colocados por su centro (ver buildPanel4) ─────────── */
-/* El selector rotativo se coloca por el centro de su cuerpo (32 px); las
-   etiquetas On/Kbd van a los lados sin mover el cuerpo. */
+/* El selector rotativo se coloca por el centro de su cuerpo (32 px). */
 .panel4-controls .rotary-switch {
   position: relative;
   display: block;
@@ -9144,7 +9143,7 @@ body.render-performance .panel-inline-bg {
   box-sizing: border-box;
 }
 
-/* Las etiquetas On/Kbd del selector ya están serigrafiadas en la foto */
+/* Las dos leyendas del selector ya están serigrafiadas en el panel */
 .panel4-controls .rotary-switch__label {
   display: none;
 }

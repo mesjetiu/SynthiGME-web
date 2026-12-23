@@ -454,11 +454,11 @@ Módulo único: los mandos del Gould OS300 del panel 2. Cada dirección mueve su
 
 ```
 /keyboard/{side}/pitchSpread    # 0 - 10  (rango de afinación)
-/keyboard/{side}/velocityLevel  # -5 - 5  (sensibilidad velocity)
+/keyboard/{side}/velocityLevel  # -5 - 5  (pulsación, bipolar: de -5 V lenta a +5 V rápida)
 /keyboard/{side}/gateLevel      # -5 - 5  (nivel de envelope trigger)
-/keyboard/{side}/retrigger      # 0 o 1   (0=Kbd key release, 1=On retrigger)
-/keyboard/{side}/noteOn         # [nota, velocity] (Int array, nota MIDI 0-127)
-/keyboard/{side}/noteOff        # nota            (Int, nota MIDI 0-127)
+/keyboard/{side}/retrigger      # 0 o 1   (0 = Key Release, arriba; 1 = Key Release or New Pitch, abajo)
+/keyboard/{side}/noteOn         # [nota, velocity] (Int array, nota MIDI 36-96: las 61 teclas)
+/keyboard/{side}/noteOff        # nota            (Int, nota MIDI 36-96)
 ```
 
 **Ejemplo:** `/SynthiGME/keyboard/upper/pitchSpread 5.0`

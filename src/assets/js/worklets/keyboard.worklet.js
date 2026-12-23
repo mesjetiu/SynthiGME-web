@@ -22,15 +22,11 @@
  *   ahí. El Handbook habla de un fa sostenido central y de un voltaje bipolar:
  *   no puede ser el de Cuenca, porque el secuenciador graba de 0 a 7 V y media
  *   extensión del teclado se grabaría como cero.
- * - Retrigger (selector rotativo del Panel 4, ON / KBD):
- *     Mode 0 «Kbd» (Retrigger Key Release): la envolvente solo se
- *         redispara si TODAS las teclas se sueltan primero. Si tocas
- *         legato (nueva nota sin soltar la anterior), el pitch cambia
- *         pero el gate NO hace retrigger.  Modo staccato clásico.
- *     Mode 1 «On» (Key Release or New Pitch): la envolvente se
- *         redispara siempre que hay un cambio de pitch, tanto al
- *         pulsar una nota más aguda como al soltar la más aguda.
- *         Permite ejecución legato con re-ataque automático.
+ * - Retrigger (manual de 1982, secc. 23; Handbook, fig. 22):
+ *     0 «Key Release», arriba: hay que soltar TODAS las teclas para que
+ *         vuelva a disparar. Ligando cambia la altura y nada más.
+ *     1 «Key Release or New Pitch», abajo: también dispara cada vez que
+ *         cambia la altura, al pulsar una más aguda o al soltar la más aguda.
  *
  * ─────────────────────────────────────────────────────────────────────────
  * CONVERSIONES
@@ -116,7 +112,7 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     this._velocityLevel = 5;
     /** Gate/Envelope Trigger Level: -5..+5, normalmente +5V */
     this._gateLevel = 5;
-    /** Retrigger mode: 0 = Kbd (key release only), 1 = On (retrigger on new pitch) */
+    /** Retrigger mode: 0 = Key Release, 1 = Key Release or New Pitch */
     this._retrigger = 0;
 
     // ── Disparo (ver _atacar) ──
@@ -245,13 +241,9 @@ class KeyboardProcessor extends AudioWorkletProcessor {
       this._gateOn = true;
       this._atacar();
     } else if (this._retrigger === 1 && maxNote !== lastPitch) {
-      // Mode 1 «On» (Key Release or New Pitch):
-      // El pitch ha cambiado → retrigger (gap + re-gate)
+      // Key Release or New Pitch: la altura ha cambiado
       this._atacar();
     }
-    // Mode 0 «Kbd» (Retrigger Key Release):
-    // NO retrigger mientras hay teclas pulsadas — solo al pasar
-    // de 0 teclas a 1+ (condición !this._gateOn, arriba).
   }
 
   /**
@@ -273,7 +265,7 @@ class KeyboardProcessor extends AudioWorkletProcessor {
         const oldPitch = this._currentPitch;
         this._currentPitch = maxNote;
         this._recalcPitch();
-        // Mode 1 «On»: el pitch ha cambiado al soltar → retrigger
+        // Key Release or New Pitch: la altura ha cambiado al soltar
         // Sin pulso mínimo: si se está soltando un acorde, no hay que atacar
         if (this._retrigger === 1 && oldPitch !== null && this._disparoAlto) {
           this._hueco = this._retriggerGapSamples;

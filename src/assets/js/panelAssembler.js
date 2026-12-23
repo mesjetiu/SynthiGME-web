@@ -2652,8 +2652,8 @@ export function buildPanel4(app) {
       }
 
       // Switch 0: Retrigger (rotarySwitch)
-      //   State A (On)  = mode 1 (Key Release or New Pitch)
-      //   State B (Kbd)  = mode 0 (Retrigger Key Release)
+      //   'a', abajo  = 1 (Key Release or New Pitch)
+      //   'b', arriba = 0 (Retrigger Key Release)
       if (kbResult.switchElements[0]?.type === 'rotarySwitch') {
         const rsInst = kbResult.switchElements[0].instance;
         const rtrInitial = kbSwitches.retrigger?.initial ?? 0;

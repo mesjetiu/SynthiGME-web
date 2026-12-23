@@ -201,7 +201,7 @@ pendientes de verse en un navegador.
     color de la foto asoman por debajo de los nuestros; se pueden tapar
     bajando los mandos ~5 px, a costa de descuadrar la escala; (b) en la
     foto **Offset** del Invertor/Buffer tiene capuchón **azul** y el
-    blueprint lo tiene blanco; (c) las etiquetas On/Kbd del selector se
+    blueprint lo tiene blanco; (c) las etiquetas del selector se
     han ocultado porque están serigrafiadas.
   - **Al recibir el ok:** `git checkout panel4-cuadrar && git rebase
     main`, `npm run visual:capture` y copiar `panel-4.png` y

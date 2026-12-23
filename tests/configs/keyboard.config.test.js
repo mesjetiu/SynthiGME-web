@@ -18,6 +18,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { keyboardConfig } from '../../src/assets/js/configs/index.js';
+import panel4 from '../../src/assets/js/panelBlueprints/panel4.blueprint.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ESTRUCTURA BÁSICA
@@ -212,13 +213,17 @@ describe('Keyboard Config — Switches', () => {
     assert.ok(keyboardConfig.switches.retrigger);
   });
   
-  it('retrigger initial es 0 (Retrigger Key Release / Kbd)', () => {
+  it('retrigger initial es 0 (Retrigger Key Release)', () => {
     assert.strictEqual(keyboardConfig.switches.retrigger.initial, 0);
   });
   
-  it('retrigger labels son On (izq) y Kbd (der), como en el panel', () => {
-    assert.strictEqual(keyboardConfig.switches.retrigger.labelA, 'On');
-    assert.strictEqual(keyboardConfig.switches.retrigger.labelB, 'Kbd');
+  it('las dos leyendas del panel: abajo New Pitch, arriba Key Release; y las mismas en el dibujo', () => {
+    const { labelA, labelB } = keyboardConfig.switches.retrigger;
+    assert.deepEqual([labelA, labelB], ['Key Release or New Pitch', 'Key Release']);
+    for (const lado of ['upperKeyboard', 'lowerKeyboard']) {
+      const s = panel4.layout[lado].switches[0];
+      assert.deepEqual([s.labelA, s.labelB], [labelA, labelB]);
+    }
   });
 });
 

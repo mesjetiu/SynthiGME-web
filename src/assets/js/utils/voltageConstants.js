@@ -113,7 +113,8 @@ export const VCA_CUTOFF_VOLTAGE = -12;  // -12V → silencio total
 export const VOLTS_PER_OCTAVE = 1.0;
 
 /**
- * Voltaje máximo del teclado (nota más alta = C5).
+ * Voltaje de la nota más aguda del teclado (el do de la quinta octava, MIDI 96)
+ * con el Pitch a 9. La más grave (MIDI 36) da 0 V.
  * @constant {number}
  */
 export const KEYBOARD_MAX_VOLTAGE = 5.0;

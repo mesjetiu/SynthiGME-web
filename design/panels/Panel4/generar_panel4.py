@@ -19,7 +19,7 @@
 # de ser la referencia y no hay que volver a ejecutarlo encima.
 #
 # Qué va en el fondo: lo serigrafiado y la placa de arriba. Todos los mandos
-# del panel tienen widget en la web (verniers, mandos, selector On/Kbd,
+# del panel tienen widget en la web (verniers, mandos, selector Retrigger,
 # palancas y agujas de los voltímetros, el display del Event Time), así que
 # aquí no hay mandos inertes.
 #
@@ -62,7 +62,7 @@ def tornillo(cx, cy, r):
 VOLTIMETROS_X = [45.75, 128.5, 211.25, 294.25, 377, 459, 542.25, 625.75]
 
 OPTION1 = (660.25, 703.0)
-SELECTORES = [(189.75, 686.5), (283.75, 686.5)]         # Retrigger On/Kbd
+SELECTORES = [(189.75, 686.5), (283.75, 686.5)]         # Retrigger
 
 # Rótulos de la mitad de abajo: Microgramma Medium engordada (como el 2).
 G = 0.32
@@ -515,7 +515,7 @@ def adornos():
                                 -51.7, 7.9, (2.2, 2.35), 0.33))
     # PVC: ← sobre 1V/oct
     a.append(flecha_grabada((103.5, 471.55), (93.35, 473.05), (86.0, 471.35), 187.8, 6.85, (1.6, 2.1), 0.19))
-    # Selector On/Kbd: ▲ y ▽ huecos, y la raya bajo Env. Control
+    # Selector Retrigger: ▲ y ▽ huecos, y la raya bajo Env. Control
     for cx, cy in SELECTORES:
         a.append(f'<path d="M {f(cx - 2.4)},{f(cy - 12.2)} L {f(cx)},{f(cy - 17.6)} '
                  f'L {f(cx + 2.4)},{f(cy - 12.2)} Z M {f(cx)},{f(cy - 12.2)} V {f(cy - 9.0)} '

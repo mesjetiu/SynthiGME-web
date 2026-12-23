@@ -5,8 +5,7 @@
  *
  * Configuración de parámetros para los teclados duales del Synthi 100.
  * Cada teclado tiene 3 knobs (Pitch Spread, Velocity Level, Gate Level),
- * un Pitch Offset (vernier), un toggle de Inverting Buffer, y un selector
- * rotativo de Retrigger mode.
+ * y el selector Retrigger. (`pitchOffset` no es suyo: ver modules/keyboard.js.)
  *
  * Los knobs están en el Panel 4 (Keyboard Output Range, columnas 2 y 3).
  *
@@ -111,9 +110,9 @@ export default {
   // ─────────────────────────────────────────────────────────────────────────
   switches: {
     retrigger: {
-      initial: 0,        // 0 = Retrigger Key Release (Kbd), 1 = Key Release or New Pitch (On)
-      labelA: 'On',      // izquierda (← hardware panel)
-      labelB: 'Kbd'      // derecha (← hardware panel)
+      initial: 0,        // 0 = ▲ Retrigger Key Release, 1 = ▼ Key Release or New Pitch
+      labelA: 'Key Release or New Pitch',   // abajo, 1
+      labelB: 'Key Release'                 // arriba, 0
     }
   }
 };

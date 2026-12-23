@@ -4,8 +4,8 @@ Genera rotary-a.png y rotary-b.png desde rotary-switch.svg.
 
 El SVG tiene un grupo #rotary-switch-knob cuya posición por defecto
 tiene el indicador apuntando hacia arriba (0°).
-  - Estado A: rotado a -45° (apunta izquierda)
-  - Estado B: rotado a +45° (apunta derecha)
+  - Estado A: girado 180° (apunta abajo, a «Key Release or New Pitch»)
+  - Estado B: sin girar (apunta arriba, a «Retrigger Key Release»)
 
 Fuente SVG preferida: design/knobs/rotary-switch.svg
 Salida:     src/assets/knobs/rotary-{a,b}.png
@@ -43,8 +43,8 @@ OUT_H = VB_H * SCALE
 CX, CY = 100, 100
 
 # Ángulos de estado
-ANGLE_A = -45   # apunta izquierda
-ANGLE_B =  45   # apunta derecha
+ANGLE_A = 180   # apunta abajo
+ANGLE_B =   0   # apunta arriba
 
 
 def render(svg_file, png_file):

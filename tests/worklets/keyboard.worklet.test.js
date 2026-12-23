@@ -12,7 +12,7 @@
  * - Pitch: 0 V en la nota más grave (do, MIDI 36), 1V/Oct a spread=9, offset, invert, spread 0 y 10
  * - Velocity y gate: escala del dial ±5 → ±1.25 digital (±5V)
  * - Prioridad de nota más alta y sample & hold al soltar
- * - Retrigger: modo Kbd (solo tras soltar todo) y modo On (cambio de pitch),
+ * - Retrigger: Key Release (solo tras soltar todo) y New Pitch (cambio de altura),
  *   con los 20 ms en los que el gate cae a 0
  * - Dormancy y stop
  * - Que los processorOptions de keyboard.config.js llegan al worklet
@@ -386,13 +386,13 @@ describe('Keyboard Worklet — Retrigger', () => {
     assert.equal(proc._retriggerGapSamples, 960);
   });
 
-  test('modo Kbd (0): primera nota enciende el gate sin gap', () => {
+  test('Key Release (0): primera nota enciende el gate sin gap', () => {
     const proc = createProcessor();
     noteOn(proc, 60);
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo Kbd (0): legato hacia arriba NO redispara', () => {
+  test('Key Release (0): legato hacia arriba NO redispara', () => {
     const proc = createProcessor();
     noteOn(proc, 60);
     render(proc);
@@ -400,7 +400,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo Kbd (0): soltar la alta con la baja retenida NO redispara', () => {
+  test('Key Release (0): soltar la alta con la baja retenida NO redispara', () => {
     const proc = createProcessor();
     noteOn(proc, 60);
     noteOn(proc, 72);
@@ -409,7 +409,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo Kbd (0): soltar todo y volver a pulsar enciende el gate de nuevo', () => {
+  test('Key Release (0): soltar todo y volver a pulsar enciende el gate de nuevo', () => {
     const proc = createProcessor();
     noteOn(proc, 60);
     reposar(proc);
@@ -419,14 +419,14 @@ describe('Keyboard Worklet — Retrigger', () => {
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo On (1): primera nota enciende el gate sin gap', () => {
+  test('Key Release or New Pitch (1): primera nota enciende el gate sin gap', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo On (1): al ligar hacia arriba cae 20 ms y vuelve, ya con la nota nueva', () => {
+  test('Key Release or New Pitch (1): al ligar hacia arriba cae 20 ms y vuelve, ya con la nota nueva', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
@@ -439,7 +439,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assert.deepEqual(tramos(proc), [['bajo', 959], ['alto', 16 * BLOCK - 959]]);
   });
 
-  test('modo On (1): una nota más baja NO redispara (el pitch no cambia)', () => {
+  test('Key Release or New Pitch (1): una nota más baja NO redispara (el pitch no cambia)', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 72);
@@ -448,7 +448,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo On (1): soltar la alta con la baja retenida SÍ redispara', () => {
+  test('Key Release or New Pitch (1): soltar la alta con la baja retenida SÍ redispara', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
@@ -462,7 +462,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assertClose(after.pitch, (60 - 36) / 12 / DIGITAL_TO_VOLTAGE);
   });
 
-  test('modo On (1): la misma nota dos veces NO redispara', () => {
+  test('Key Release or New Pitch (1): la misma nota dos veces NO redispara', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
@@ -471,7 +471,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo On (1): soltar una nota que no era la más alta NO redispara', () => {
+  test('Key Release or New Pitch (1): soltar una nota que no era la más alta NO redispara', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
@@ -481,7 +481,7 @@ describe('Keyboard Worklet — Retrigger', () => {
     assertClose(render(proc).gate, GATE_ON);
   });
 
-  test('modo On (1): el gap respeta el gateLevel vigente al terminar', () => {
+  test('Key Release or New Pitch (1): el gap respeta el gateLevel vigente al terminar', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);
@@ -495,7 +495,7 @@ describe('Keyboard Worklet — Retrigger', () => {
 describe('Keyboard Worklet — soltar varias teclas a la vez', () => {
   beforeEach(loadProcessor);
 
-  test('en modo On, si todo se suelta durante el hueco del retrigger, el gate no se queda puesto', () => {
+  test('en New Pitch, si todo se suelta durante el hueco del retrigger, el gate no se queda puesto', () => {
     const proc = createProcessor();
     send(proc, { type: 'setRetrigger', value: 1 });
     noteOn(proc, 60);

@@ -45,15 +45,6 @@
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
 
-    <!-- ===== GRADIENTE PARA EL INDICADOR / MUESCA ===== -->
-
-    <!-- Gradiente lineal para la línea indicadora -->
-    <linearGradient id="rsIndicatorGradient" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#e0e0e0"/>
-      <stop offset="40%" stop-color="#cccccc"/>
-      <stop offset="100%" stop-color="#999999"/>
-    </linearGradient>
-
     <!-- ===== FILTROS ===== -->
 
     <!-- Sombra suave general -->
@@ -123,9 +114,8 @@
   <!-- ============================================= -->
   <!-- GRUPO MÓVIL: CUERPO DEL SELECTOR              -->
   <!-- (rotary-switch-knob)                           -->
-  <!-- Posición por defecto: indicador apuntando      -->
-  <!-- hacia la izquierda (-45°) = estado 'a'         -->
-  <!-- Estado 'b': rotado a +45°                      -->
+  <!-- El indicador apunta arriba = estado 'b';       -->
+  <!-- girado 180°, abajo = estado 'a'                -->
   <!-- ============================================= -->
   <g id="rotary-switch-knob" filter="url(#rsBodyShadow)">
 
@@ -157,18 +147,15 @@
             stroke-dasharray="2 6"/>
 
     <!-- ── INDICADOR DE POSICIÓN (línea / muesca blanca) ── -->
-    <!-- Línea desde el centro hacia el borde, indicando la posición -->
+    <!-- Línea desde el centro hacia el borde, indicando la posición. De color liso: una recta
+         vertical no tiene anchura, y con un degradado no se pinta -->
     <line id="rotary-switch-indicator"
           x1="100" y1="100"
-          x2="100" y2="65"
-          stroke="url(#rsIndicatorGradient)"
-          stroke-width="3.5"
+          x2="100" y2="66"
+          stroke="#e8e8e8"
+          stroke-width="9"
           stroke-linecap="round"
           opacity="0.9"/>
-
-    <!-- Muesca en el borde del cuerpo (marca táctil) -->
-    <circle cx="100" cy="67" r="2.5"
-            fill="#cccccc" opacity="0.5"/>
 
   </g>
 

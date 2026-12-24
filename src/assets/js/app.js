@@ -2,6 +2,7 @@
 import { serializeCurrentState, completarConFabrica, applyPatch as applyPatchFromSerializer } from './stateSerializer.js';
 import { findModuleById, getModulesForPanel, resetModule, resetToDefaults } from './moduleManager.js';
 import { perillaDe } from './utils/perillas.js';
+import { interruptorDe } from './ui/interruptores.js';
 import {
   handlePanel5AudioToggle, handlePanel6ControlToggle,
   ensurePanelNodes, getPanelKnobOptions,
@@ -735,6 +736,14 @@ class App {
     
     const { type, ui } = found;
     const { controlType, controlKey } = extra;
+
+    if (controlType === 'switch') {
+      const interruptor = interruptorDe(this, found, moduleId, controlKey);
+      if (interruptor) {
+        interruptor.poner(interruptor.inicial);
+        return;
+      }
+    }
     
     // Output channel individual: manejar slider, knobs y switch
     if (type === 'outputChannel') {
@@ -746,8 +755,6 @@ class App {
       } else if (controlType === 'knob' && controlKey) {
         // filter o pan
         ui.deserialize({ [controlKey]: chDefaults[controlKey] });
-      } else if (controlType === 'switch') {
-        ui.deserialize({ power: chDefaults.power });
       }
       return;
     }
@@ -791,10 +798,6 @@ class App {
     if (type === 'sequencer') {
       if (controlType === 'knob' && controlKey && this._sequencerKnobs[controlKey]) {
         this._sequencerKnobs[controlKey].resetToDefault();
-      } else if (controlType === 'switch' && controlKey) {
-        const defaultState = controlKey === 'runClock';
-        this._sequencerSwitchUIs?.[controlKey]?.setState(defaultState);
-        this._sequencerModule?.setSwitch(controlKey, defaultState);
       }
       return;
     }

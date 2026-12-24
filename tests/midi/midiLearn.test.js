@@ -78,17 +78,19 @@ function fakeKnob(min, max) {
  * Devuelve la app y los controles para poder inspeccionarlos.
  */
 function createFakeApp() {
-  const osc = { knobs: [fakeKnob(0, 10), fakeKnob(0, 10), fakeKnob(-5, 5)] };
+  const osc = { knobs: [fakeKnob(0, 10), fakeKnob(0, 10), fakeKnob(-5, 5)], rangeEl: fakeEl(), rango: 'hi', ponerRango(r) { this.rango = r; } };
+  const voltmeter = { toggleEl: fakeEl(), mode: 'signal', deserialize({ mode }) { this.mode = mode; } };
+  const retrigger = { element: fakeEl(), estado: 'b', avisos: [], getState() { return this.estado; }, setState(e) { this.estado = e; }, onChange(e) { this.avisos.push(e); } };
+  const pulsadores = Object.fromEntries(['gate/1', 'boton/start'].map(k => [k, { element: fakeEl(), toques: [], tocar(si, mano) { this.toques.push([si, mano]); } }]));
   const noise = { knobs: { colour: fakeKnob(0, 10), level: fakeKnob(0, 10) } };
   const output = {
     slider: { min: '0', max: '10' },
     _sliderWrapEl: fakeEl(),
     level: null,
-    power: false,
-    deserialize(state) {
-      if ('level' in state) output.level = state.level;
-      if ('power' in state) output.power = state.power;
-    },
+    values: { power: false },
+    get power() { return output.values.power; },
+    deserialize(state) { if ('level' in state) output.level = state.level; },
+    ponerEncendido(si) { output.values.power = si; },
     filterKnobUI: fakeKnob(-5, 5),
     panKnobUI: fakeKnob(-1, 1),
     powerSwitch: fakeEl() // el botón del DOM: no sabe de estados
@@ -102,6 +104,8 @@ function createFakeApp() {
   const modules = {
     'panel1-osc-1': { type: 'oscillator', ui: osc },
     'noise-1': { type: 'noise', ui: noise },
+    'voltmeter1-module': { type: 'voltmeter', ui: voltmeter },
+    'envelopeShaper1-module': { type: 'envelopeShaper', ui: {} },
     'output-1': { type: 'outputChannel', ui: output },
     'joystick-left': { type: 'joystick', ui: joystick },
     'keyboard-upper': { type: 'keyboard', ui: null },
@@ -115,9 +119,9 @@ function createFakeApp() {
   const sequencer = {
     module: {},
     knobs: { voltageA: fakeKnob(0, 1) },
-    switches: { runClock: { el: fakeEl(), on: true, setState(v) { this.on = v; } } }
+    switches: { runClock: { el: fakeEl(), on: true, getState() { return this.on; }, setState(v) { this.on = v; } } }
   };
-  const teclado = { upper: { gateLevel: fakeKnob(0, 1) } };
+  const teclado = { upper: { gateLevel: fakeKnob(0, 1), retrigger } };
   const pvc = { range: fakeKnob(0, 1) };
 
   return {
@@ -126,9 +130,11 @@ function createFakeApp() {
       _sequencerKnobs: sequencer.knobs,
       _sequencerSwitchUIs: sequencer.switches,
       _keyboardKnobs: teclado,
-      _pvcKnobs: pvc
+      _pvcKnobs: pvc,
+      _pulsadores: pulsadores
     },
     modules, sequencer, teclado, pvc,
+    voltmeter, retrigger, pulsadores,
     osc, noise, output, joystickModule, joystick, scope
   };
 }
@@ -746,6 +752,29 @@ describe('midiLearnManager', () => {
       feed(cc(7, 64));
       assert.ok(Math.abs(fake.output.level - 5.04) < 0.01);
       feed(bend(16383));
+    });
+
+    it('HI/LO, el voltímetro y Retrigger se encienden y se apagan', async () => {
+      await learn({ moduleId: 'panel1-osc-1', controlType: 'switch', controlKey: 'range' }, cc(50, 0));
+      feed(cc(50, 0)); assert.equal(fake.osc.rango, 'lo');
+      feed(cc(50, 127)); assert.equal(fake.osc.rango, 'hi');
+      await learn({ moduleId: 'voltmeter1-module', controlType: 'switch', controlKey: 'mode' }, cc(51, 0));
+      feed(cc(51, 127)); assert.equal(fake.voltmeter.mode, 'control');
+      feed(cc(51, 0)); assert.equal(fake.voltmeter.mode, 'signal');
+      await learn({ moduleId: 'upperKeyboard-module', controlType: 'switch', controlKey: 'retrigger' }, cc(52, 0));
+      feed(cc(52, 127)); feed(cc(52, 127)); feed(cc(52, 0));
+      assert.deepEqual(fake.retrigger.avisos, ['a', 'b']);
+    });
+
+    it('GATE suena mientras se tiene la nota, y se suelta si se le quita la asignación', async () => {
+      const gate = { moduleId: 'envelopeShaper1-module', controlType: 'pulsador', controlKey: 'gate/1' };
+      const { toques } = fake.pulsadores['gate/1'];
+      await learn(gate, noteOn(60, 1));
+      feed(noteOn(60, 90)); feed(noteOff(60));
+      assert.deepEqual(toques.splice(0), [[true, 'midi'], [false, 'midi']]);
+      feed(noteOn(60, 90));
+      midiLearnManager.removeMappingForControl(gate);
+      assert.deepEqual(toques, [[true, 'midi'], [false, 'midi']]);
     });
 
     it('slider sin elemento asume 0..10', async () => {

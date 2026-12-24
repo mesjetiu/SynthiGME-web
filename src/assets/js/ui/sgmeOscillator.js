@@ -138,6 +138,7 @@ export class SGME_Oscillator {
     
     range.title = '';
     this._rangeEl = range;
+    rangeWrap.dataset.switchName = 'range';
     this._rangeTooltip = attachControlTooltip(range, 'Range: HI');
     range.addEventListener('click', () => {
       this.rangeState = this.rangeState === 'hi' ? 'lo' : 'hi';
@@ -253,6 +254,9 @@ export class SGME_Oscillator {
     rangeEl.setAttribute('data-state', isHi ? 'hi' : 'lo');
     this._updateRangeLever();
   }
+
+  /** La palanca HI/LO. */
+  get rangeEl() { return this._rangeEl; }
 
   /**
    * Pone el rango desde fuera (otro aparato de la sala): palanca, rótulo y

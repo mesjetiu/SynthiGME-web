@@ -122,6 +122,12 @@ const ICON_MIDI_UNLEARN = `<svg viewBox="0 0 24 24" width="16" height="16" fill=
 // DETECCIÓN DE CONTEXTO (módulo y control bajo el cursor)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** De una clave a un rótulo: «envelopeShaper1» → «Envelope Shaper 1». */
+const nombreDe = (clave) => clave
+  .replace(/([a-z])([A-Z])/g, '$1 $2')
+  .replace(/([a-z])(\d)/gi, '$1 $2')
+  .replace(/^./, c => c.toUpperCase());
+
 /**
  * Detecta el módulo bajo el elemento clicado.
  * Busca el ancestro más cercano que sea un módulo reconocido.
@@ -144,7 +150,7 @@ function detectModule(target) {
   const header = moduleEl.querySelector(
     '.sgme-osc__header, .synth-module__header, .noise-generator__header, .random-voltage__header, .input-amplifiers__header'
   );
-  const name = moduleEl.dataset.moduleName || header?.textContent?.trim() || id;
+  const name = moduleEl.dataset.moduleName || header?.textContent?.trim() || nombreDe(id.replace(/-module$/, ''));
   
   return { id, name, element: moduleEl };
 }
@@ -203,24 +209,25 @@ function detectControl(target, moduleInfo) {
   if (genericKnob && moduleEl.contains(genericKnob)) {
     const controlKey = genericKnob.dataset.knob;
     const knobIndex = Number(genericKnob.dataset.knobIndex ?? -1);
-    const label = genericKnob.dataset.knobLabel ?? controlKey
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/([a-z])(\d)/g, '$1 $2')
-      .replace(/^./, c => c.toUpperCase())
-      .trim();
+    const label = genericKnob.dataset.knobLabel ?? nombreDe(controlKey);
     return { label, knobIndex, controlType: 'knob', controlKey, moduleId: moduleInfo.id };
   }
 
-  // ── Generic: switches con data-switch-name (Panel 7 secuenciador) ──
+  // ── Generic: interruptores con data-switch-name (ui/interruptores.js) ──
   const switchBtn = target.closest('[data-switch-name]');
   if (switchBtn && moduleEl.contains(switchBtn)) {
     const controlKey = switchBtn.dataset.switchName;
-    const label = controlKey
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/([a-z])(\d)/g, '$1 $2')
-      .replace(/^./, c => c.toUpperCase())
-      .trim();
+    const label = nombreDe(controlKey);
     return { label, knobIndex: -1, controlType: 'switch', controlKey, moduleId: moduleInfo.id };
+  }
+
+  // ── Pulsadores: GATE y los botones del secuenciador ──
+  const pulsador = target.closest('[data-pulsa]');
+  if (pulsador && moduleEl.contains(pulsador)) {
+    return {
+      label: pulsador.getAttribute('aria-label'), knobIndex: -1, controlType: 'pulsador',
+      controlKey: pulsador.dataset.pulsa, moduleId: moduleInfo.id
+    };
   }
 
   // ── Osciladores: knobs en array por índice ──
@@ -436,8 +443,8 @@ export function showContextMenu({ x, y, panelId, isPipped, target, onDetach, onA
     ));
   }
   
-  // ── Opción 4: Reiniciar control (solo si se detectó) ──
-  if (controlInfo && controlInfo.label) {
+  // ── Opción 4: Reiniciar control (solo si se detectó; un pulsador no tiene de qué) ──
+  if (controlInfo?.label && controlInfo.controlType !== 'pulsador') {
     menu.appendChild(createMenuItem(
       ICON_RESET,
       t('contextMenu.resetControl', { name: controlInfo.label }),

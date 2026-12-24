@@ -449,10 +449,13 @@ export function buildPanel1(app) {
           esModule.setGate(false);
         }
       };
-      let gateActive = false;
-      const setGateActive = (active) => {
-        if (active === gateActive) return;
-        gateActive = active;
+      // El dedo, la tecla y MIDI: se suelta con el último
+      const manos = new Set();
+      const setGateActive = (active, mano = 'dedo') => {
+        const estaba = manos.size > 0;
+        if (active) manos.add(mano);
+        else manos.delete(mano);
+        if (estaba === manos.size > 0) return;
         if (active) pulsados.pulsar(`gate/${i}`);
         else pulsados.soltar(`gate/${i}`);
         if (!envelopeShaperOSCSync.shouldIgnoreOSC()) {
@@ -463,6 +466,7 @@ export function buildPanel1(app) {
       gateBtn.addEventListener('pointerup', () => setGateActive(false));
       gateBtn.addEventListener('pointercancel', () => setGateActive(false));
       gateBtn.addEventListener('pointerleave', () => setGateActive(false));
+      (app._pulsadores ??= {})[`gate/${i}`] = { element: gateBtn, tocar: setGateActive };
 
       knobsContainer.appendChild(gateBtn);
 
@@ -1359,6 +1363,7 @@ export function setupOutputFaders(app) {
       if (!app._sequencerSwitchUIs) app._sequencerSwitchUIs = {};
       app._sequencerSwitchUIs[switchName] = {
         el: btn,
+        getState: () => switchState,
         setState: (newState) => {
           switchState = newState;
           btn.classList.toggle('is-on', switchState);
@@ -1392,10 +1397,16 @@ export function setupOutputFaders(app) {
       attachControlTooltip(btn, label);
       // Wire button click → sequencer module
       const buttonName = seqButtonNames[idx];
-      btn.addEventListener('click', () => {
+      const apretar = () => {
         pulsados.toque(`boton/${buttonName}`);
         sequencerOSCSync.sendButtonPress(buttonName);
-      });
+      };
+      btn.addEventListener('click', apretar);
+      btn.setAttribute('aria-label', label);
+      (app._pulsadores ??= {})[`boton/${buttonName}`] = {
+        element: btn,
+        tocar: (si) => { if (si) { apretar(); flashGlow(btn); } }
+      };
       btn.dataset.buttonName = buttonName;
       btn.dataset.pulsa = `boton/${buttonName}`;
       seqButtons[buttonName] = btn;
@@ -2643,6 +2654,7 @@ export function buildPanel4(app) {
           }
         };
         knobRefs.retrigger = rsInst;
+        if (rsInst.element) rsInst.element.dataset.switchName = 'retrigger';
       }
 
       app._keyboardKnobs[side] = knobRefs;

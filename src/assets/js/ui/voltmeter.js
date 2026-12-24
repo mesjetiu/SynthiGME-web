@@ -117,6 +117,7 @@ export class Voltmeter {
     });
     const toggleEl = this._toggle.createElement();
     this._updateToggleTitle();
+    toggleEl.dataset.switchName = 'mode';
     this._applyToggleLayout(toggleEl);
     root.appendChild(toggleEl);
 
@@ -128,6 +129,9 @@ export class Voltmeter {
     this.element = root;
     return root;
   }
+
+  /** El interruptor que elige qué mide. */
+  get toggleEl() { return this._toggle?.element ?? null; }
 
   _applyWindowLayout(windowEl) {
     const win = BP.window || {};

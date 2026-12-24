@@ -22,6 +22,7 @@ import { midiAccess } from './midiAccess.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { flashGlow } from '../ui/glowManager.js';
 import { perillaDe } from '../utils/perillas.js';
+import { interruptorDe } from '../ui/interruptores.js';
 
 const log = createLogger('MIDILearn');
 
@@ -619,11 +620,14 @@ class MIDILearnManagerClass {
   }
 
   /**
-   * Suelta las teclas que tenga bajadas un teclado MIDI: su asignación se va, y
-   * lo que toque a partir de ahora ya no llegará, ni para soltarlas.
+   * Suelta lo que tenga pulsado una asignación (las teclas de un teclado MIDI, o
+   * un pulsador): se va, y lo que venga después ya no llegará, ni para soltarlo.
    * @param {MIDIMapping} [mapping] - sin él, las de todos
    */
   _soltarTeclas(mapping) {
+    for (const { target } of mapping ? [mapping] : this._mappings.values()) {
+      if (target?.controlType === 'pulsador') this._resolveControl(target)?.control.tocar(false, 'midi');
+    }
     if (mapping && mapping.type !== 'keyboard') return;
     const mano = mapping ? manoDe(mapping) : 'midi';
     document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', { detail: { type: 'soltartodo', mano } }));
@@ -672,10 +676,16 @@ class MIDILearnManagerClass {
     }
   }
 
+  /** Un mensaje, para lo que solo tiene dos posiciones. */
+  _encendido(msg) {
+    if (msg.type === 'noteon' || msg.type === 'noteoff') return msg.type === 'noteon' && (msg.velocity || 0) > 0;
+    return msg.value > (msg.type === 'cc' ? 63 : 8191);
+  }
+
   /**
    * Aplica un valor MIDI a un control concreto.
    * @param {Object} control - Instancia del knob, toggle, o channel
-   * @param {string} controlType - 'knob'|'vernierKnob'|'slider'|'switch'|'pad'|'toggle'
+   * @param {string} controlType - 'knob'|'vernierKnob'|'slider'|'switch'|'pad'|'toggle'|'pulsador'
    * @param {import('./midiAccess.js').ParsedMIDIMessage} msg
    */
   _applyValueToControl(control, controlType, msg) {
@@ -718,18 +728,16 @@ class MIDILearnManagerClass {
         break;
       }
 
+      case 'pulsador':
+        // Suena mientras se tiene: la nota, o el botón que manda 127 y luego 0
+        control.tocar(this._encendido(msg), 'midi');
+        break;
+
       case 'switch':
       case 'toggle': {
         // Toggle: Note On = 'b' (on), Note Off = 'a' (off)
         // CC: valor > 63 = 'b', ≤ 63 = 'a'
-        let state;
-        if (msg.type === 'noteon' || msg.type === 'noteoff') {
-          state = (msg.type === 'noteon' && (msg.velocity || 0) > 0) ? 'b' : 'a';
-        } else if (msg.type === 'cc') {
-          state = msg.value > 63 ? 'b' : 'a';
-        } else {
-          state = msg.value > 8191 ? 'b' : 'a';
-        }
+        const state = this._encendido(msg) ? 'b' : 'a';
         if (control.setState) {
           control.setState(state);
         } else if (control.toggle) {
@@ -803,6 +811,19 @@ class MIDILearnManagerClass {
 
     const { type, ui } = found;
 
+    if (target.controlType === 'pulsador') {
+      const control = this._app._pulsadores?.[target.controlKey];
+      return control ? { control, controlType: 'pulsador' } : null;
+    }
+    // Los del osciloscopio llevan los suyos, como las perillas
+    if (target.controlType === 'switch' && type !== 'oscilloscope') {
+      const interruptor = interruptorDe(this._app, found, target.moduleId, target.controlKey);
+      return interruptor && {
+        control: { element: interruptor.element, setState: (state) => interruptor.poner(state === 'b') },
+        controlType: 'switch'
+      };
+    }
+
     switch (type) {
       case 'oscillator': {
         const knob = ui.knobs?.[target.knobIndex];
@@ -821,17 +842,6 @@ class MIDILearnManagerClass {
         if (target.controlType === 'knob' && target.controlKey === 'pan') {
           return ui.panKnobUI ? { control: ui.panKnobUI, controlType: 'knob' } : null;
         }
-        if (target.controlType === 'switch') {
-          // powerSwitch es el botón del DOM: quien enciende y apaga es el canal
-          if (!ui.powerSwitch) return null;
-          return {
-            control: {
-              element: ui.powerSwitch,
-              setState: (state) => ui.deserialize({ power: state === 'b' })
-            },
-            controlType: 'switch'
-          };
-        }
         return null;
       }
 
@@ -849,20 +859,6 @@ class MIDILearnManagerClass {
       }
 
       case 'sequencer': {
-        if (target.controlType === 'switch') {
-          const boton = this._app._sequencerSwitchUIs?.[target.controlKey];
-          if (!boton) return null;
-          return {
-            control: {
-              element: boton.el,
-              setState: (state) => {
-                boton.setState(state === 'b');
-                ui.setSwitch(target.controlKey, state === 'b');
-              }
-            },
-            controlType: 'switch'
-          };
-        }
         const knob = this._app._sequencerKnobs?.[target.controlKey];
         return knob ? { control: knob, controlType: 'knob' } : null;
       }
@@ -921,7 +917,7 @@ class MIDILearnManagerClass {
     }
 
     // Switch/Toggle: el toggle element
-    if (controlType === 'switch' || controlType === 'toggle') {
+    if (controlType === 'switch' || controlType === 'toggle' || controlType === 'pulsador') {
       return control.element || control.rootEl || null;
     }
 

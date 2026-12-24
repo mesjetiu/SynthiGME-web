@@ -7,6 +7,7 @@
 
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { onLocaleChange, rotular, t } from '../i18n/index.js';
+import { textoDe } from './catalogo.js';
 
 const LIBROS = { handbook: 'Handbook for Synthi 100', educational: 'Synthi Educational Handbook' };
 /** De dónde sale, dicho para leerlo. */
@@ -28,7 +29,7 @@ export function ponerTarjeta(sonido, { escuchar, volver, vale } = {}) {
     return el;
   };
   const boton = (clase, clave, hacer) => { const b = crear('button', clase, clave); b.addEventListener('click', hacer); return b; };
-  const clave = (que) => `sounds.${sonido.id}.${que}`;
+  const clave = (que) => textoDe(sonido.id, que);
 
   const el = crear('aside', 'invitacion invitacion--sonido');
   el.dataset.preventPan = 'true';

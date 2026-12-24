@@ -7,7 +7,7 @@
 
 import { rotular, t } from '../i18n/index.js';
 import { showToast } from '../ui/toast.js';
-import { SONIDOS, PARA } from './catalogo.js';
+import { SONIDOS, PARA, textoDe } from './catalogo.js';
 
 const PUBLICADO = 'https://mesjetiu.github.io/SynthiGME-web/';
 
@@ -44,7 +44,7 @@ export function crearLista() {
       const li = crear('li', 'sonidos__uno');
       const abrir = crear('button', 'sonidos__abrir');
       abrir.dataset.sonido = id;
-      abrir.append(crear('span', 'sonidos__nombre', `sounds.${id}.name`), crear('span', 'sonidos__oye', `sounds.${id}.hear`));
+      abrir.append(crear('span', 'sonidos__nombre', textoDe(id, 'name')), crear('span', 'sonidos__oye', textoDe(id, 'hear')));
       abrir.addEventListener('click', () => document.dispatchEvent(new CustomEvent('synth:sonidos', { detail: { id } })));
       const enlace = crear('button', 'sonidos__enlace');
       enlace.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="./assets/icons/ui-sprite.svg#ti-link"></use></svg>';

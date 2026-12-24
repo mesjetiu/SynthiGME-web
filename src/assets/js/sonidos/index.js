@@ -8,7 +8,7 @@
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { openKeyboard } from '../ui/keyboardWindow.js';
 import { t } from '../i18n/index.js';
-import { sonidoDe } from './catalogo.js';
+import { sonidoDe, textoDe } from './catalogo.js';
 import { patchDe } from './montar.js';
 import { ponerLoGrabado } from './loGrabado.js';
 import { ponerTarjeta } from './tarjeta.js';
@@ -21,7 +21,7 @@ export async function abrir(app, id) {
   if (!sonido) return false;
   // Con un tutorial en marcha, pregunta
   const { antesDeCargar } = app.patchBrowser;
-  if (antesDeCargar && !(await antesDeCargar(t(`sounds.${id}.name`)))) return false;
+  if (antesDeCargar && !(await antesDeCargar(t(textoDe(id, 'name'))))) return false;
 
   app.patchBrowser.close();
   const patch = patchDe(sonido, app);

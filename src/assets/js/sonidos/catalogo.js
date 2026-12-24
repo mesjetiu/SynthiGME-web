@@ -1,7 +1,7 @@
 /**
  * Los sonidos de ejemplo: montajes enteros, listos para abrir y tocar. Salen de los montajes de los manuales
  * (Handbook for Synthi 100 y Synthi Educational Handbook), puestos por el nombre de cada cosa y con los valores
- * de este instrumento, que no es el de los libros. Los textos, en i18n (`sounds.<id>.*`).
+ * de este instrumento, que no es el de los libros. Los textos, en i18n (ver `textoDe`).
  *
  * Cada uno:
  *   id         el de la dirección (?sonido=<id>): no se cambia
@@ -184,7 +184,7 @@ export const SONIDOS = Object.freeze([
     // Seis senos, cada uno en su armónico y enganchados al primero
     id: 'organo',
     para: 'teclado',
-    fuente: { libro: 'handbook', paginas: [20, 21] },
+    fuente: { libro: 'handbook', paginas: [21] },
     mandos: {
       ...Object.assign({}, ...[1, 2, 3, 4, 6, 8].map((armonico, i) => de(`osc/${i + 1}`, { frequency: hz(DO * armonico * (i ? 0.995 : 1)), sineLevel: [0.75, 0.68, 0.6, 0.58, 0.5, 0.5][i] }))),
       'osc/1/pulseLevel': 1, ...de('env/1', { mode: 2, delay: 0, attack: 4, decay: 3, sustain: 9, release: 4.5, signalLevel: 7.5 }),
@@ -310,3 +310,6 @@ export const SONIDOS = Object.freeze([
 ]);
 
 export const sonidoDe = (id) => SONIDOS.find(s => s.id === id) ?? null;
+
+/** La clave del texto de un sonido. Las claves de i18n no llevan guiones: `dos-voces` → `sounds.dosVoces.name`. */
+export const textoDe = (id, que) => `sounds.${id.replace(/-(.)/g, (_, letra) => letra.toUpperCase())}.${que}`;

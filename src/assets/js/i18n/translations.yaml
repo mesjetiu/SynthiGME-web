@@ -4367,7 +4367,7 @@ sounds.pizzicato.touch:
   pt: "Mean e Variance, no gerador aleatório (painel 3): quão seguidas chegam e quão irregulares."
   cs: "Mean a Variance na generátoru náhody (panel 3): jak hustě přicházejí a jak nepravidelně."
 
-sounds.tres-anillos.name:
+sounds.tresAnillos.name:
   en: "Three rings"
   es: "Tres anillos"
   fr: "Trois anneaux"
@@ -4376,7 +4376,7 @@ sounds.tres-anillos.name:
   pt: "Três anéis"
   cs: "Tři kruhy"
 
-sounds.tres-anillos.hear:
+sounds.tresAnillos.hear:
   en: "Two plain tones multiplied three times over: a metal chord that is in neither of them."
   es: "Dos tonos sencillos multiplicados tres veces: un acorde de metal que no está en ninguno."
   fr: "Deux sons simples multipliés trois fois : un accord de métal qui n'est dans aucun des deux."
@@ -4385,7 +4385,7 @@ sounds.tres-anillos.hear:
   pt: "Dois tons simples multiplicados três vezes: um acorde de metal que não está em nenhum."
   cs: "Dva prosté tóny třikrát vynásobené: kovový akord, který není v žádném z nich."
 
-sounds.tres-anillos.touch:
+sounds.tresAnillos.touch:
   en: "The frequency of oscillator 2 (panel 3): a slight turn changes the whole chord."
   es: "La frecuencia del oscilador 2 (panel 3): un poco de giro cambia el acorde entero."
   fr: "La fréquence de l'oscillateur 2 (panneau 3) : un léger tour change tout l'accord."
@@ -4556,7 +4556,7 @@ sounds.organo.touch:
   pt: "O teclado de cima. E o seno dos osciladores 1 a 6 (painel 3): cada um é um registo."
   cs: "Horní klávesnice. A sinus oscilátorů 1 až 6 (panel 3): každý je jeden rejstřík."
 
-sounds.dos-voces.name:
+sounds.dosVoces.name:
   en: "Two voices"
   es: "Dos voces"
   fr: "Deux voix"
@@ -4565,7 +4565,7 @@ sounds.dos-voces.name:
   pt: "Duas vozes"
   cs: "Dva hlasy"
 
-sounds.dos-voces.hear:
+sounds.dosVoces.hear:
   en: "One voice for each keyboard, and louder the harder you play."
   es: "Una voz para cada teclado, y más fuerte cuanto más fuerte se toca."
   fr: "Une voix pour chaque clavier, d'autant plus forte qu'on joue fort."
@@ -4574,7 +4574,7 @@ sounds.dos-voces.hear:
   pt: "Uma voz para cada teclado, e mais forte quanto mais forte se toca."
   cs: "Pro každou klávesnici jeden hlas, tím silnější, čím silněji hrajete."
 
-sounds.dos-voces.touch:
+sounds.dosVoces.touch:
   en: "Both keyboards. On screen, near the edge of the key it plays loud; higher up, soft."
   es: "Los dos teclados. En la pantalla, cerca del borde de la tecla suena fuerte; más arriba, flojo."
   fr: "Les deux claviers. À l'écran, près du bord de la touche le son est fort ; plus haut, il est doux."
@@ -4583,7 +4583,7 @@ sounds.dos-voces.touch:
   pt: "Os dois teclados. No ecrã, perto da borda da tecla soa forte; mais acima, fraco."
   cs: "Obě klávesnice. Na obrazovce zní u okraje klávesy silně, výš slabě."
 
-sounds.gongs-y-soplos.name:
+sounds.gongsYSoplos.name:
   en: "Gongs and breaths"
   es: "Gongs y soplos"
   fr: "Gongs et souffles"
@@ -4592,7 +4592,7 @@ sounds.gongs-y-soplos.name:
   pt: "Gongos e sopros"
   cs: "Gongy a vzdechy"
 
-sounds.gongs-y-soplos.hear:
+sounds.gongsYSoplos.hear:
   en: "Above, gongs that change with the strength of the hand; below, breaths of air."
   es: "Arriba, gongs que cambian con la fuerza de la mano; abajo, soplos de aire."
   fr: "En haut, des gongs qui changent selon la force de la main ; en bas, des souffles d'air."
@@ -4601,7 +4601,7 @@ sounds.gongs-y-soplos.hear:
   pt: "Em cima, gongos que mudam com a força da mão; em baixo, sopros de ar."
   cs: "Nahoře gongy, které se mění podle síly ruky; dole závany vzduchu."
 
-sounds.gongs-y-soplos.touch:
+sounds.gongsYSoplos.touch:
   en: "The upper keyboard, the same key soft and hard. And the lower one, holding the key down."
   es: "El teclado de arriba, la misma tecla floja y fuerte. Y el de abajo, sin soltar la tecla."
   fr: "Le clavier du haut, la même touche doucement puis fort. Et celui du bas, sans lâcher la touche."

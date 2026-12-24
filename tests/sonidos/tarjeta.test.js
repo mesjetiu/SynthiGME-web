@@ -2,7 +2,7 @@
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { SONIDOS } from '../../src/assets/js/sonidos/catalogo.js';
+import { SONIDOS, textoDe } from '../../src/assets/js/sonidos/catalogo.js';
 import { undoRedoManager } from '../../src/assets/js/state/undoRedoManager.js';
 
 const IDIOMAS = ['en', 'es', 'fr', 'de', 'it', 'pt', 'cs'];
@@ -19,7 +19,7 @@ describe('Sonidos de ejemplo: lista y tarjeta', () => {
   it('cada sonido tiene nombre, qué se oye y qué tocar en los siete idiomas', async () => {
     for (const idioma of IDIOMAS) {
       const { default: textos } = await import(`../../src/assets/js/i18n/locales/${idioma}.js`);
-      for (const { id } of SONIDOS) for (const que of ['name', 'hear', 'touch']) assert.ok(textos[`sounds.${id}.${que}`], `${idioma} ${id} ${que}`);
+      for (const { id } of SONIDOS) for (const que of ['name', 'hear', 'touch']) assert.ok(textos[textoDe(id, que)], `${idioma} ${id} ${que}`);
     }
   });
 

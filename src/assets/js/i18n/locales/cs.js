@@ -157,6 +157,7 @@ export default {
   "settings.shortcuts": "Klávesové zkratky",
   "settings.shortcuts.description": "Klepněte na zkratku a stiskněte nové klávesy",
   "settings.shortcuts.knobModifiers": "Otočné knoflíky: podržte Ctrl/Cmd pro 10x rychlejší pohyb, Shift pro 10x jemnější ovládání.",
+  "settings.shortcuts.knobKeys": "Klávesnicí: Tab na knoflík a šipky na otáčení (se Shift jemněji, s Page Up a Page Down rychleji). Přepínače klávesou Enter.",
   "settings.shortcuts.undo": "Zpět",
   "settings.shortcuts.redo": "Znovu",
   "settings.shortcuts.mute": "Ztlumit/Zrušit ztlumení",

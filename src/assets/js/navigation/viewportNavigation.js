@@ -1424,6 +1424,22 @@ export function initViewportNavigation({ outer, inner } = {}) {
     }
   });
 
+  // Con Tab, el navegador desplaza la caja para enseñar el mando que coge el foco,
+  // y se descuadraría todo: ese desplazamiento se lo queda la vista
+  outer.addEventListener('scroll', () => {
+    const { scrollLeft, scrollTop } = outer;
+    if (!scrollLeft && !scrollTop) return;
+    outer.scrollLeft = 0;
+    outer.scrollTop = 0;
+    if (isModoZoom() && navLocks.panLocked) return;
+    cancelRasterize();
+    offsetX -= scrollLeft;
+    offsetY -= scrollTop;
+    requestRender();
+    markUserAdjusted();
+    scheduleRasterize();
+  });
+
   window.addEventListener('keyup', ev => {
     const zoomDirection = getKeyboardZoomDirection(ev.key);
     if (zoomDirection && ACTIVE_ZOOM_KEYS.has(zoomDirection)) {

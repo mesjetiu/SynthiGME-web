@@ -200,6 +200,13 @@ body {
   -webkit-user-select: none;
 }
 
+/* Dónde está el foco del teclado, en los mandos de los paneles. Con ratón o dedo no sale. */
+.panel :is(.knob, .synth-toggle, .rotary-switch, .panel7-joystick-pad, .panel7-seq-button,
+  .envelope-shaper__gate-btn, .output-channel__switch, .output-channel__slider):focus-visible {
+  outline: 2px solid #ffd780;
+  outline-offset: 2px;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    FULLSCREEN STYLES
    ═══════════════════════════════════════════════════════════════════════════
@@ -3329,11 +3336,6 @@ body.render-performance .panel-inline-bg {
   -webkit-tap-highlight-color: transparent;
 }
 
-.synth-toggle:focus,
-.synth-toggle:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
 
 .synth-toggle__label {
   text-transform: uppercase;
@@ -3431,11 +3433,6 @@ body.render-performance .panel-inline-bg {
   -webkit-tap-highlight-color: transparent;
 }
 
-.rotary-switch:focus,
-.rotary-switch:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
 
 .rotary-switch__label {
   text-transform: uppercase;

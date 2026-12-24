@@ -258,7 +258,6 @@ Cada módulo representa un componente de audio del Synthi 100:
 
 | Archivo | Módulo | Descripción |
 |---------|--------|-------------|
-| `pulse.js` | `PulseModule` | Oscilador de onda cuadrada/pulso con ancho variable |
 | `noise.js` | `NoiseModule` | Crea el worklet con `circuito` y le lleva los dos mandos: colour 0-10 → −1 a +1; level 0-10 → fracción del cursor (LOG). El circuito entero está en el worklet |
 | `inputAmplifier.js` | `InputAmplifierModule` | 8 canales de entrada (D100-12 C1). Por canal: `GainNode` (LEVEL 10K LOG y su ×3,55) → `WaveShaper` con el tope de ±10,5 V (`utils/topeD100.js`). El 1,0 de la tarjeta son 6,9 V |
 | `oscilloscope.js` | `OscilloscopeModule` | Osciloscopio Gould OS300 (panel 2): guarda los mandos, se los da al worklet y pone las líneas en reposo (§5) |
@@ -1750,6 +1749,13 @@ Las siguientes teclas no pueden asignarse a acciones:
 - `Escape` — Cancelación/cierre
 - `Space` — Interacción con controles
 
+### Los mandos con el teclado
+
+`ui/porTeclado.js`: Tab llega a cada mando y las flechas lo mueven; los interruptores, con Enter o espacio. Un mando solo se queda con las teclas si el foco le llegó con el teclado
+(`:focus-visible`): tras un clic, las flechas siguen moviendo la vista. Mantener una flecha es un solo paso de deshacer. El nombre para los lectores de pantalla sale de donde el del menú contextual
+(`ui/nombresDeMandos.js`), así que un mando nuevo con su `data-knob` ya lo tiene. Lo que el navegador desplace para enseñar el foco se lo queda la vista (`viewportNavigation.js`).
+En la vista general los paneles son una foto y no hay a qué llegar: antes, con 1 a 7 se saca el panel a su ventana.
+
 ### Eventos Disparados
 
 Las acciones emiten eventos personalizados en `document`:
@@ -2818,7 +2824,6 @@ tests/
 │   ├── oscilloscope.test.js     # Módulo del osciloscopio: nodos, mandos, reposo, carga de los pines
 │   ├── oscilloscopeModel.test.js # De los mandos del Gould OS300 a sus magnitudes
 │   ├── outputChannel.test.js    # OutputChannel y OutputChannelsPanel reales: serialize, CV externo, fader lineal/log
-│   ├── pulse.test.js            # PulseModule real (sin uso en los paneles): nodos, onda de pulso, start/stop
 │   ├── randomCV.test.js         # Tests del random CV (gain LOG, key bipolar, clamping)
 │   ├── ringModulator.test.js    # Tests del ring modulator (soft-clip, gain, dormancy)
 │   ├── springReverb.test.js     # Tests del spring reverb (mix, level, dormancy)

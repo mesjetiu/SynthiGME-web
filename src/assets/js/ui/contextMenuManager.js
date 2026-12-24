@@ -135,7 +135,7 @@ const nombreDe = (clave) => clave
  * @param {HTMLElement} target - Elemento DOM clicado
  * @returns {{ id: string, name: string, element: HTMLElement } | null}
  */
-function detectModule(target) {
+export function detectModule(target) {
   // Selectores de módulos conocidos (más específico primero)
   // output-channel-module y panel7-joystick antes de synth-module para capturar el módulo específico
   const moduleEl = target.closest(
@@ -162,7 +162,7 @@ function detectModule(target) {
  * @param {{ id: string, name: string, element: HTMLElement } | null} moduleInfo - Info del módulo
  * @returns {{ label: string, knobIndex: number, moduleId: string } | null}
  */
-function detectControl(target, moduleInfo) {
+export function detectControl(target, moduleInfo) {
   if (!moduleInfo) return null;
   
   const moduleEl = moduleInfo.element;
@@ -225,7 +225,7 @@ function detectControl(target, moduleInfo) {
   const pulsador = target.closest('[data-pulsa]');
   if (pulsador && moduleEl.contains(pulsador)) {
     return {
-      label: pulsador.getAttribute('aria-label'), knobIndex: -1, controlType: 'pulsador',
+      label: pulsador.dataset.rotulo ?? pulsador.getAttribute('aria-label'), knobIndex: -1, controlType: 'pulsador',
       controlKey: pulsador.dataset.pulsa, moduleId: moduleInfo.id
     };
   }

@@ -4,6 +4,7 @@ import { registerTooltipHideCallback, hideOtherTooltips } from './tooltipManager
 import { flashGlow } from './glowManager.js';
 import { iluminar } from './brilloMando.js';
 import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
+import { conTeclas, valorTrasTecla } from './porTeclado.js';
 
 // Detectar si el dispositivo tiene capacidad táctil (puede tener ambos: táctil y ratón)
 const hasTouchCapability = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -121,6 +122,34 @@ export class Knob {
     
     this._attach();
     this._updateVisual();
+    this._ponerTeclado();
+  }
+  
+  /** Para el teclado y los lectores de pantalla. El nombre se lo pone ui/nombresDeMandos.js. */
+  _ponerTeclado() {
+    const el = this.rootEl;
+    el.setAttribute('role', 'slider');
+    el.tabIndex = 0;
+    el.setAttribute('aria-valuemin', String(this.scaleMin));
+    el.setAttribute('aria-valuemax', String(this.scaleMax));
+    this._anunciar();
+    conTeclas(el, (ev) => {
+      const valor = valorTrasTecla(ev, this);
+      if (valor === null) return false;
+      window._synthApp?.ensureAudio?.();
+      this.setValue(valor, { avisar: false });
+      this._showTooltipWithAutoHide();
+      return true;
+    }, () => document.dispatchEvent(new CustomEvent('synth:userInteraction')));
+  }
+  
+  /** Lo que marca, para quien no lo ve. Mientras se arrastra no: al soltar. */
+  _anunciar() {
+    const marca = this._formatScaleValue();
+    if (marca === this._anunciado) return;
+    this._anunciado = marca;
+    this.rootEl.setAttribute('aria-valuenow', this.stepLabels ? String(Math.round(this._getScaleValue())) : marca);
+    if (this.stepLabels) this.rootEl.setAttribute('aria-valuetext', marca);
   }
   
   /**
@@ -603,6 +632,7 @@ export class Knob {
         if (newValue !== this.value) {
           this.value = newValue;
           this._updateVisual();
+          this._anunciar();
           if (this.onChange) this.onChange(this.value);
           flashGlow(this.rootEl);
           document.dispatchEvent(new CustomEvent('synth:userInteraction'));
@@ -773,6 +803,7 @@ export class Knob {
         if (this.onChange) this.onChange(this.value);
       }
       
+      this._anunciar();
       // Notificar interacción al soltar (no durante drag)
       document.dispatchEvent(new CustomEvent('synth:userInteraction'));
       
@@ -841,6 +872,7 @@ export class Knob {
     
     this.value = newValue;
     this._updateVisual();
+    this._anunciar();
     if (this.onChange) this.onChange(this.value);
     if (!avisar) {
       this._updateTooltip();

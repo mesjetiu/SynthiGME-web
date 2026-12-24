@@ -157,6 +157,7 @@ export default {
   "settings.shortcuts": "Keyboard shortcuts",
   "settings.shortcuts.description": "Touch a shortcut and press the new keys",
   "settings.shortcuts.knobModifiers": "Knobs: hold Ctrl/Cmd for 10× faster movement, Shift for 10× finer control.",
+  "settings.shortcuts.knobKeys": "With the keyboard: Tab to reach a knob and the arrows to turn it (Shift, finer; Page Up and Page Down, faster). Switches, with Enter.",
   "settings.shortcuts.undo": "Undo",
   "settings.shortcuts.redo": "Redo",
   "settings.shortcuts.mute": "Mute/Unmute",

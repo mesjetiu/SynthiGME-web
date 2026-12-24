@@ -383,11 +383,10 @@ export class Voltmeter {
    * Actualiza el title del toggle para mostrar el modo actual.
    */
   _updateToggleTitle() {
-    if (this._toggle?._tooltip) {
-      this._toggle._tooltip.update(
-        this._mode === 'control' ? 'Mode: CV' : 'Mode: Signal'
-      );
-    }
+    if (!this._toggle?._tooltip) return;
+    const texto = this._mode === 'control' ? 'Mode: CV' : 'Mode: Signal';
+    this._toggle._tooltip.update(texto);
+    this._toggle.element.setAttribute('aria-label', `Voltmeter ${this.channelIndex + 1}: ${texto}`);
   }
 
   /**

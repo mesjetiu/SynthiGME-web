@@ -13,6 +13,7 @@
  * @module modules/outputChannel
  */
 
+import { conTeclas, valorTrasTecla } from '../ui/porTeclado.js';
 import { Module } from '../core/engine.js';
 import { ModuleFrame } from '../ui/moduleFrame.js';
 import { Knob } from '../ui/knob.js';
@@ -599,6 +600,19 @@ export class OutputChannel extends Module {
       this._updateSliderTooltip(getTooltipInfo, pendingValue);
     };
     slider.addEventListener('input', alMoverlo);
+    // Con el teclado, como las perillas (sin él, las flechas mueven la vista)
+    conTeclas(slider, (ev) => {
+      const nivel = valorTrasTecla(ev, { value: this.values.level, min: Number(slider.min), max: Number(slider.max) });
+      if (nivel === null) return false;
+      window._synthApp?.ensureAudio?.();
+      slider.value = String(nivel);
+      pendingValue = nivel;
+      flushValue();
+      this._showSliderTooltip(wrap, getTooltipInfo);
+      this._updateSliderTooltip(getTooltipInfo, nivel);
+      this._scheduleTooltipAutoHide();
+      return true;
+    }, () => document.dispatchEvent(new CustomEvent('synth:userInteraction')));
     
     shell.appendChild(slider);
     wrap.appendChild(shell);

@@ -1377,6 +1377,15 @@ settings.shortcuts.knobModifiers:
   pt: Botões: mantenha Ctrl/Cmd pressionado para movimento 10x mais rápido, Shift para controle 10x mais fino.
   cs: Otočné knoflíky: podržte Ctrl/Cmd pro 10x rychlejší pohyb, Shift pro 10x jemnější ovládání.
 
+settings.shortcuts.knobKeys:
+  en: "With the keyboard: Tab to reach a knob and the arrows to turn it (Shift, finer; Page Up and Page Down, faster). Switches, with Enter."
+  es: "Con el teclado: Tab para llegar a un mando y las flechas para girarlo (con Shift, más fino; con Re Pág y Av Pág, más deprisa). Los interruptores, con Intro."
+  fr: "Au clavier : Tab pour atteindre un bouton et les flèches pour le tourner (Maj, plus fin ; Page préc. et Page suiv., plus vite). Les interrupteurs, avec Entrée."
+  de: "Mit der Tastatur: Tab, um einen Regler zu erreichen, und die Pfeiltasten, um ihn zu drehen (Umschalt: feiner; Bild auf/ab: schneller). Schalter mit Enter."
+  it: "Con la tastiera: Tab per raggiungere una manopola e le frecce per girarla (Maiusc, più fine; Pag su e Pag giù, più veloce). Gli interruttori, con Invio."
+  pt: "Com o teclado: Tab para chegar a um botão e as setas para o rodar (Shift, mais fino; Page Up e Page Down, mais depressa). Os interruptores, com Enter."
+  cs: "Klávesnicí: Tab na knoflík a šipky na otáčení (se Shift jemněji, s Page Up a Page Down rychleji). Přepínače klávesou Enter."
+
 settings.shortcuts.undo:
   en: "Undo"
   es: "Deshacer"

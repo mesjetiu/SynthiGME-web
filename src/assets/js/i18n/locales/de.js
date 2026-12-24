@@ -157,6 +157,7 @@ export default {
   "settings.shortcuts": "Tastenkürzel",
   "settings.shortcuts.description": "Kürzel antippen und die neuen Tasten drücken",
   "settings.shortcuts.knobModifiers": "Knöpfe: Halten Sie Strg/Befehl für 10x schnellere Bewegung, Umschalt für 10x feinere Kontrolle.",
+  "settings.shortcuts.knobKeys": "Mit der Tastatur: Tab, um einen Regler zu erreichen, und die Pfeiltasten, um ihn zu drehen (Umschalt: feiner; Bild auf/ab: schneller). Schalter mit Enter.",
   "settings.shortcuts.undo": "Rückgängig",
   "settings.shortcuts.redo": "Wiederholen",
   "settings.shortcuts.mute": "Stummschalten/Aktivieren",

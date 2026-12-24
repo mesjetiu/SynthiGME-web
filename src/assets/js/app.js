@@ -40,6 +40,7 @@ import { getOrCreateOscState, applyOscStateImmediate, estadoDesdeMandos, nivelDe
 import { DormancyManager } from './core/dormancyManager.js';
 import { sessionManager } from './state/sessionManager.js';
 import { undoRedoManager } from './state/undoRedoManager.js';
+import { nombrarMandos } from './ui/nombresDeMandos.js';
 import { safeDisconnect, attachProcessorErrorHandler } from './utils/audio.js';
 import { createLogger } from './utils/logger.js';
 import { frecuenciaPedida, limitesDeFrecuencia, cicloDelPulso } from './utils/osciladorD100.js';
@@ -354,6 +355,7 @@ class App {
     this._initSignalFlowHighlighter();
     this._setupUI();
     this._schedulePanelSync();
+    nombrarMandos();
     
     // Inicializar sincronización OSC para osciladores (Panel 3)
     oscillatorOSCSync.init(this);

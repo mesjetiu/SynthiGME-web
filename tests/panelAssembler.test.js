@@ -309,7 +309,7 @@ describe('buildPanel1 — DOM', () => {
     assert.strictEqual(gate.style.top, '78.5px');
     assert.strictEqual(gate.style.width, '19px');
     assert.strictEqual(gate.textContent, '');
-    assert.strictEqual(gate.getAttribute('aria-label'), 'Gate');
+    assert.strictEqual(gate.getAttribute('aria-label'), 'Envelope Shaper 1: Gate');
   });
 });
 

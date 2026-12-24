@@ -157,6 +157,7 @@ export default {
   "settings.shortcuts": "Atalhos de teclado",
   "settings.shortcuts.description": "Toque num atalho e prima as novas teclas",
   "settings.shortcuts.knobModifiers": "Botões: mantenha Ctrl/Cmd pressionado para movimento 10x mais rápido, Shift para controle 10x mais fino.",
+  "settings.shortcuts.knobKeys": "Com o teclado: Tab para chegar a um botão e as setas para o rodar (Shift, mais fino; Page Up e Page Down, mais depressa). Os interruptores, com Enter.",
   "settings.shortcuts.undo": "Desfazer",
   "settings.shortcuts.redo": "Refazer",
   "settings.shortcuts.mute": "Mutar/Desmutar",

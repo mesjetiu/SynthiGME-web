@@ -14,6 +14,7 @@
 
 import { flashGlow } from './glowManager.js';
 import { attachControlTooltip } from './tooltipManager.js';
+import { comoBoton } from './porTeclado.js';
 
 /** Imágenes raster del selector en sus dos estados */
 const ROTARY_IMG_A = 'assets/knobs/rotary-a.png';
@@ -33,6 +34,8 @@ export class RotarySwitch {
     this.labelA = options.labelA || 'A';
     this.labelB = options.labelB || 'B';
     this.name = options.name || '';
+    /** De qué módulo es, para los lectores de pantalla */
+    this.modulo = options.modulo || '';
     this.state = options.initial || 'a';
     this.onChange = options.onChange || null;
     this.element = null;
@@ -60,6 +63,7 @@ export class RotarySwitch {
     `;
 
     root.addEventListener('click', () => this.toggle());
+    comoBoton(root, () => this.toggle());
 
     this.element = root;
 
@@ -134,6 +138,7 @@ export class RotarySwitch {
     const tooltipText = this.name
       ? `${this.name}: ${currentLabel}`
       : currentLabel;
+    this.element.setAttribute('aria-label', this.modulo ? `${this.modulo}: ${tooltipText}` : tooltipText);
     if (this._tooltip) {
       this._tooltip.update(tooltipText);
     } else {

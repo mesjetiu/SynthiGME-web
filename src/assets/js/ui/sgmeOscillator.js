@@ -149,6 +149,7 @@ export class SGME_Oscillator {
         this.onRangeChange(this.rangeState);
       }
       flashGlow(range);
+      document.dispatchEvent(new CustomEvent('synth:userInteraction'));
     });
     rangeWrap.appendChild(range);
     top.appendChild(rangeWrap);

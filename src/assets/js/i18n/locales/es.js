@@ -157,6 +157,7 @@ export default {
   "settings.shortcuts": "Atajos de teclado",
   "settings.shortcuts.description": "Toca un atajo y pulsa las teclas nuevas",
   "settings.shortcuts.knobModifiers": "Knobs: mantén Ctrl/Cmd para mover 10× más rápido y Shift para 10× más preciso.",
+  "settings.shortcuts.knobKeys": "Con el teclado: Tab para llegar a un mando y las flechas para girarlo (con Shift, más fino; con Re Pág y Av Pág, más deprisa). Los interruptores, con Intro.",
   "settings.shortcuts.undo": "Deshacer",
   "settings.shortcuts.redo": "Rehacer",
   "settings.shortcuts.mute": "Silenciar/Activar",

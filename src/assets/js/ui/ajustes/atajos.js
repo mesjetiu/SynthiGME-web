@@ -129,6 +129,7 @@ export function crearAtajos() {
     parrafo('settings.shortcuts.description'),
     filas,
     texto('p', 'settings-note', 'settings.shortcuts.knobModifiers'),
+    texto('p', 'settings-note', 'settings.shortcuts.knobKeys'),
     el('div', 'settings-actions', restaurar)
   ];
 }

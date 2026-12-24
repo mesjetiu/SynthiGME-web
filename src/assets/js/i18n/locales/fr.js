@@ -157,6 +157,7 @@ export default {
   "settings.shortcuts": "Raccourcis clavier",
   "settings.shortcuts.description": "Touchez un raccourci et tapez les nouvelles touches",
   "settings.shortcuts.knobModifiers": "Boutons : maintenez Ctrl/Cmd pour un mouvement 10× plus rapide, Shift pour un contrôle 10× plus fin.",
+  "settings.shortcuts.knobKeys": "Au clavier : Tab pour atteindre un bouton et les flèches pour le tourner (Maj, plus fin ; Page préc. et Page suiv., plus vite). Les interrupteurs, avec Entrée.",
   "settings.shortcuts.undo": "Annuler",
   "settings.shortcuts.redo": "Rétablir",
   "settings.shortcuts.mute": "Sourdine/Activer",

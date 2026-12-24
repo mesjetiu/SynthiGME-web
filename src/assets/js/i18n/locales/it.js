@@ -157,6 +157,7 @@ export default {
   "settings.shortcuts": "Scorciatoie da tastiera",
   "settings.shortcuts.description": "Tocca una scorciatoia e premi i nuovi tasti",
   "settings.shortcuts.knobModifiers": "Manopole: tieni premuto Ctrl/Cmd per movimento 10x più veloce, Maiusc per controllo 10x più fine.",
+  "settings.shortcuts.knobKeys": "Con la tastiera: Tab per raggiungere una manopola e le frecce per girarla (Maiusc, più fine; Pag su e Pag giù, più veloce). Gli interruttori, con Invio.",
   "settings.shortcuts.undo": "Annulla",
   "settings.shortcuts.redo": "Ripeti",
   "settings.shortcuts.mute": "Silenzioso/Non silenzioso",

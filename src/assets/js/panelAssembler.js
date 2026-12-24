@@ -151,6 +151,7 @@ import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from '
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 import { flashGlow } from './ui/glowManager.js';
 import { pulsados, AQUI, OSC } from './core/pulsados.js';
+import { conTeclas } from './ui/porTeclado.js';
 import { alCambiarTecla } from './core/teclasDeAqui.js';
 import { sessionManager } from './state/sessionManager.js';
 
@@ -291,6 +292,7 @@ export function buildPanel1(app) {
 
         const el = ui.createElement();
         applyBox(el, boxOf(filtersLayout, filterId));
+        el.dataset.moduleName = `${bank.mode === 'lowpass' ? 'Low' : 'High'} Pass Filter ${moduleIndex}`;
 
         applyModuleVisibility(el, blueprint, filterId);
         host.appendChild(el);
@@ -442,7 +444,8 @@ export function buildPanel1(app) {
       gateBtn.type = 'button';
       gateBtn.className = 'envelope-shaper__gate-btn';
       // Sin rótulo: en el panel, «GATE» está serigrafiado al lado del pulsador
-      gateBtn.setAttribute('aria-label', 'Gate');
+      gateBtn.setAttribute('aria-label', `Envelope Shaper ${i}: Gate`);
+      gateBtn.dataset.rotulo = 'Gate';
       gateBtn.dataset.pulsa = `gate/${i}`;
       placeAtCenter(gateBtn, envCenters.gate, gateSz, `${envId} gate`);
 
@@ -477,6 +480,12 @@ export function buildPanel1(app) {
       gateBtn.addEventListener('pointerup', () => setGateActive(false));
       gateBtn.addEventListener('pointercancel', () => setGateActive(false));
       gateBtn.addEventListener('pointerleave', () => setGateActive(false));
+      // Con el teclado suena mientras se tiene la tecla
+      conTeclas(gateBtn, (ev) => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return false;
+        setGateActive(true, 'tecla');
+        return true;
+      }, () => setGateActive(false, 'tecla'));
       (app._pulsadores ??= {})[`gate/${i}`] = { element: gateBtn, tocar: setGateActive };
 
       knobsContainer.appendChild(gateBtn);
@@ -1359,12 +1368,17 @@ export function setupOutputFaders(app) {
       const updateLever = () => switchGraphic.setLeverUp(leverUp());
       btn.title = '';
       const switchTooltip = attachControlTooltip(btn, getSwitchTitle());
+      const rotularSwitch = () => {
+        switchTooltip.update(getSwitchTitle());
+        btn.setAttribute('aria-label', `Sequencer: ${getSwitchTitle()}`);
+      };
+      rotularSwitch();
       if (switchState) btn.classList.add('is-on');
       btn.addEventListener('click', () => {
         switchState = !switchState;
         btn.classList.toggle('is-on', switchState);
         updateLever();
-        switchTooltip.update(getSwitchTitle());
+        rotularSwitch();
         flashGlow(btn);
         app._sequencerModule?.setSwitch(switchName, switchState);
         sequencerOSCSync.sendSwitchChange(switchName, switchState);
@@ -1380,7 +1394,7 @@ export function setupOutputFaders(app) {
           switchState = newState;
           btn.classList.toggle('is-on', switchState);
           updateLever();
-          switchTooltip.update(getSwitchTitle());
+          rotularSwitch();
         }
       };
       sw.appendChild(btn);
@@ -1835,6 +1849,25 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
       }
     };
 
+    // Con el teclado: las flechas lo llevan (con mayúsculas, despacio) e Inicio lo centra
+    padEl.tabIndex = 0;
+    padEl.setAttribute('role', 'slider');
+    const anunciarPad = () => padEl.setAttribute('aria-valuetext', `X ${module.getX().toFixed(2)}, Y ${module.getY().toFixed(2)}`);
+    anunciarPad();
+    conTeclas(padEl, (ev) => {
+      const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key] ?? [];
+      if (dx === undefined && ev.key !== 'Home') return false;
+      app.ensureAudio();
+      if (!module.isStarted) module.start();
+      const paso = ev.shiftKey ? 0.01 : 0.05;
+      const donde = dx === undefined ? [0, 0] : [module.getX() + dx * paso, module.getY() + dy * paso];
+      applyPosition(donde[0] * handleScale, donde[1] * handleScale);
+      showPadTooltip();
+      scheduleTooltipAutoHide();
+      anunciarPad();
+      return true;
+    }, () => document.dispatchEvent(new CustomEvent('synth:userInteraction')));
+
     // ─────────────────────────────────────────────────────────────────────
     // Protección pinch: rastrear pointers activos en el pad. Si se detecta
     // un segundo dedo, cancelar drag y liberar captura del primero para
@@ -2283,6 +2316,7 @@ export function buildPanel4(app) {
         labelA: switchDef.labelA || 'A',
         labelB: switchDef.labelB || 'B',
         name: switchDef.name || '',
+        modulo: moduleId === 'upperKeyboard' ? 'Upper Keyboard' : 'Lower Keyboard',
         initial: 'a'
       });
     };

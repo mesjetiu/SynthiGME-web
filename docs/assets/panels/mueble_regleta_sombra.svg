@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Mueble del Synthi 100 (la sombra de la regleta). Generado por design/mueble/generar_mueble.py: no editar a mano. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="3280" height="176" viewBox="0 0 3280 176">
+<defs><linearGradient id="sombra-regleta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000000" stop-opacity="0.62"/><stop offset="1" stop-color="#000000" stop-opacity="0.4"/></linearGradient></defs>
+<rect width="3280" height="176" fill="url(#sombra-regleta)"/>
+</svg>

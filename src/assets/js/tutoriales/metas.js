@@ -12,7 +12,7 @@ import { pulsados } from '../core/pulsados.js';
 import { pulsarTecla, soltarTecla } from '../core/teclasDeAqui.js';
 import { celdaDe, numerosDe } from './filas.js';
 import { moduloDe } from './modulos.js';
-import { estaGrabado, grabar, porEscribir } from './grabado.js';
+import { estaGrabado, grabar, marcaDe, marcar, porEscribir, PISTAS } from './grabado.js';
 import { isFaderLinearResponseEnabled } from '../utils/voltageConstants.js';
 
 /** Holgura al comparar valores de mandos, que vienen de sumar arrastres. */
@@ -35,16 +35,22 @@ export const metasDe = ({ meta }) => [meta].flat();
 export const pinDe = (meta) => meta.pin ?? meta.sinPin;
 
 /** ¿Hay que avisar si deja de estar como pide? Mirar, jugar y tocar, no; lo montado sin `entre`, tampoco. */
-export const seVigila = (meta) => !!(pinDe(meta) || meta.entre || 'es' in meta);
+export const seVigila = (meta) => !!(pinDe(meta) || meta.entre || 'es' in meta || meta.marca);
 
 /** ¿Deja algo puesto? Lo que se mira, se toca o se ve de cerca se hace y ya está; el secuenciador, al rehacer, parado. */
 export const dejaAlgo = (meta) => !(meta.mira || meta.pulsa || meta.vista || meta.marcha);
 
 /** ¿Es de lo que se graba en el secuenciador? */
-export const esGrabar = (meta) => !!(meta.graba || meta.escribe);
+const esGrabar = (meta) => !!(meta.graba || meta.escribe || meta.marca);
+
+/** ¿Se hace a base de tocar varias cosas, una detrás de otra, hasta que esté: grabar, o llegar a un paso? */
+export const seHaceTocando = (meta) => esGrabar(meta) || 'paso' in meta;
 
 /** ¿Es de manejar el secuenciador: grabar, sus botones o cómo queda? */
-export const esDelSecuenciador = (meta) => esGrabar(meta) || !!meta.marcha || /^boton\//.test(meta.pulsa || '');
+export const esDelSecuenciador = (meta) => seHaceTocando(meta) || !!meta.marcha || /^boton\//.test(meta.pulsa || '');
+
+/** Más lejos que esto del paso al que se va, se llega antes desde el principio. */
+const LEJOS = 8;
 
 /** Cómo va el secuenciador, por su número (modules/sequencerModule.js), y el botón que lo deja así. */
 const MARCHAS = { stop: { transporte: 0, boton: 'stop' }, forward: { transporte: 1, boton: 'runForward' }, reverse: { transporte: 2, boton: 'runReverse' } };
@@ -104,7 +110,9 @@ export class Metas {
       const p = celdaDe(pinDe(meta));
       return `pin/${p?.matriz}/${p?.r}:${p?.c}`;
     }
-    if (esGrabar(meta)) return `graba/${meta.desde ?? 1}`;
+    if (meta.marca) return `marca/${meta.marca}`;
+    if (esGrabar(meta)) return `graba/${meta.pista ?? 'A'}/${meta.desde ?? 1}`;
+    if ('paso' in meta) return 'paso';
     if (meta.marcha) return 'marcha';
     return dejaAlgo(meta) ? meta.mando ?? meta.mover : `${meta.mira ? 'mira' : meta.pulsa ? 'pulsa' : 'vista'}/${meta.mira ?? meta.pulsa ?? meta.vista}`;
   }
@@ -115,7 +123,9 @@ export class Metas {
     if (meta.vista) return true;
     if (meta.pulsa) return this._hayQuePulsar(meta.pulsa);
     if (meta.marcha) return Object.hasOwn(MARCHAS, meta.marcha);
-    if (esGrabar(meta)) return !!meta.escribe?.length || (GRABA.includes(meta.graba) && (!meta.con || !!this._mandos.get(meta.con)));
+    if ('paso' in meta) return Number.isInteger(meta.paso) && meta.paso >= 0;
+    if (meta.marca) return [1, 2, 3, 4].includes(meta.marca) && meta.en > 0;
+    if (esGrabar(meta)) return !!meta.escribe?.length || (GRABA.includes(meta.graba) && PISTAS.includes(meta.pista ?? 'A') && (!meta.con || !!this._mandos.get(meta.con)));
     if (!pinDe(meta)) return !!this.mando(meta);
     return !!celdaDe(pinDe(meta)) && !!this.matriz(pinDe(meta)[0]);
   }
@@ -127,7 +137,7 @@ export class Metas {
   /** Cómo está ahora, para saber luego si se ha hecho en el paso: el valor de un mando, o cuánto se ha pulsado. */
   leer(meta) {
     if (meta.pulsa) return this._toques.length;
-    return pinDe(meta) || !dejaAlgo(meta) || esGrabar(meta) ? null : this.mando(meta).leer();
+    return pinDe(meta) || !dejaAlgo(meta) || seHaceTocando(meta) ? null : this.mando(meta).leer();
   }
 
   /** @param {*} [base] en las de mover y de pulsar, lo que daba `leer` cuando empezó el paso */
@@ -137,6 +147,8 @@ export class Metas {
     if (m.vista) return this._vista.esta(m.vista);
     if (m.pulsa) return this._pulsado(m, base ?? 0);
     if (m.marcha) return this._sec.marcha.transporte === MARCHAS[m.marcha].transporte;
+    if ('paso' in m) return !this._sec.marcha.transporte && this._sec.marcha.paso === m.paso;
+    if (m.marca) return marcaDe(this._sec, m.marca) === m.en;
     if (m.escribe) return !porEscribir(this._sec, m, this._pitch);
     if (m.graba) return estaGrabado(this._sec, m);
     if (pinDe(m)) {
@@ -164,10 +176,13 @@ export class Metas {
 
   /**
    * Lo que hay que tocar ahora mismo para una meta, como otra meta más simple. Es ella misma, salvo en las del
-   * secuenciador: para parar, su botón; para grabar, lo que se graba, si está en marcha; para escribir, la tecla o Step.
+   * secuenciador: para parar, su botón; para grabar, lo que se graba, si está en marcha; para escribir, la tecla o Step;
+   * para llegar a un paso o marcarlo, el botón que acerca.
    */
   ahora(meta) {
     if (meta.marcha) return { pulsa: `boton/${MARCHAS[meta.marcha].boton}` };
+    if ('paso' in meta) return this._hacia(meta.paso);
+    if (meta.marca) return this._sec.marcha.paso === meta.en - 1 ? { pulsa: 'boton/stepForward' } : this._hacia(meta.en - 1);
     if (meta.escribe) {
       const { nota } = porEscribir(this._sec, meta, this._pitch) ?? { nota: meta.escribe.at(-1) };
       return Number(this._mandos.get('teclado/upper/retenida').leer().split('/')[0]) === nota ? { pulsa: 'boton/stepForward' } : { pulsa: `tecla/upper/${nota}` };
@@ -177,6 +192,23 @@ export class Metas {
     if (meta.con) return { mover: meta.con };
     return meta.toca ? { pulsa: 'tecla/upper', toca: meta.toca, veces: meta.toca.length } : { mira: 'secuenciador/visor' };
   }
+
+  /** El botón que lleva el contador hacia un paso. */
+  _hacia(paso) {
+    const { transporte, paso: va } = this._sec.marcha;
+    if (transporte) return { pulsa: 'boton/stop' };
+    if (va - paso > LEJOS) return { pulsa: 'boton/resetSequence' };
+    return { pulsa: va > paso ? 'boton/stepReverse' : 'boton/stepForward' };
+  }
+
+  /** Buscando dónde marcar una llave, ¿ha quedado marcado un paso de antes? */
+  marcaDeMas(meta) {
+    const puesta = meta.marca ? marcaDe(this._sec, meta.marca) : -1;
+    return puesta >= 0 && puesta < meta.en;
+  }
+
+  /** ¿Está parado el secuenciador? */
+  get parado() { return !this._sec?.marcha.transporte; }
 
   /** Escribiendo nota a nota, ¿se ha pasado de largo con otra? El contador no deja volver a escribirla sin más. */
   otraNota(meta) {
@@ -193,7 +225,7 @@ export class Metas {
   /** El valor en que «Hazlo por mí» deja el mando (nada, si no lo es). */
   destino(meta) {
     const m = this._afinar(meta);
-    if (pinDe(m) || !dejaAlgo(m) || esGrabar(m)) return undefined;
+    if (pinDe(m) || !dejaAlgo(m) || seHaceTocando(m)) return undefined;
     if (!m.mover) return m.poner ?? m.es;
     const lejos = (v) => Math.abs(v - this.leer(m));
     return lejos(m.a) >= lejos(m.de) ? m.a : m.de;
@@ -246,6 +278,14 @@ export class Metas {
     }
     if (meta.marcha) {
       this.bajar({ clave: this.ahora(meta).pulsa });
+      return;
+    }
+    if ('paso' in meta) {
+      this._sec.ponerMarcha({ paso: meta.paso, transporte: 0, desborde: false, salida: 0, vista: 0 });
+      return;
+    }
+    if (meta.marca) {
+      marcar(this._sec, meta);
       return;
     }
     if (esGrabar(meta)) {

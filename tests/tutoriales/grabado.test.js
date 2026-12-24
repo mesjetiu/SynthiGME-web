@@ -5,7 +5,7 @@ import { synthiDeFabrica } from './comun.js';
 import { Metas, esDelSecuenciador, metasDe } from '../../src/assets/js/tutoriales/metas.js';
 import { tutorialDe } from '../../src/assets/js/tutoriales/catalogo.js';
 import { Guia } from '../../src/assets/js/tutoriales/guia.js';
-import { grabar, pistaA } from '../../src/assets/js/tutoriales/grabado.js';
+import { grabar, pistaDe } from '../../src/assets/js/tutoriales/grabado.js';
 import { pulsados } from '../../src/assets/js/core/pulsados.js';
 
 let s, sec, metas;
@@ -38,9 +38,9 @@ describe('Tutoriales: el transporte del secuenciador', () => {
     guia.comprobar();
     assert.equal(guia.cumplido, true);
     await guia.repetir();
-    assert.deepEqual([sec.marcha.transporte, pistaA(sec).length > 0, guia.cumplido], [0, true, false]);
+    assert.deepEqual([sec.marcha.transporte, pistaDe(sec).length > 0, guia.cumplido], [0, true, false]);
     await guia.atras();
-    assert.equal(pistaA(sec).length, 0);
+    assert.equal(pistaDe(sec).length, 0);
   });
 
   it('un paso de arrancar, grabar y parar no se da por hecho a medias, aunque se empiece parado', async () => {

@@ -22,11 +22,13 @@
  *                                           con      una tecla del otro teclado: solo cuenta con alguna de él bajada
  *                                           toca     las notas de «Hazlo por mí», si no valen las de siempre
  *   { marcha: 'stop' }                    dejar el secuenciador parado, 'forward' o 'reverse', se haga como se haga
- *   { graba: 'gesto', cuanto, pasos }     grabar en la pista A algo que varíe `cuanto` voltios y dure `pasos`; brilla `con`,
- *                                         el mando con que se hace, o, sin él, el visor
+ *   { graba: 'gesto', cuanto, pasos }     grabar en la pista A (o en `pista`) algo que varíe `cuanto` voltios y dure `pasos`;
+ *                                         brilla `con`, el mando con que se hace, o, sin él, el visor
  *   { graba: 'notas', n, toca }           grabar `n` notas en la pista A y la llave 1; `toca`, las de «Hazlo por mí»
  *   { escribe: [60, 62], desde }          escribir esas notas en la pista A con Step Forward, una por paso, desde el 1 o el
  *                                         que se diga: brillan por turno cada tecla y el botón
+ *   { paso: 6 }                           el secuenciador, parado en ese paso: brilla el botón que acerca
+ *   { marca: 4, en: 8 }                   la llave 4 grabada en ese paso, y en ninguno de antes, llegando con Step Forward
  *   { vista }                             verlo de cerca: 'teclados', un panel, o 'entero' para volver al Synthi entero
  *
  * Un paso puede pedir varias cosas, en una lista (menos `mira`): se hacen en cualquier orden, está hecho cuando lo están
@@ -50,6 +52,7 @@
  * Y de un paso, además de `id` y `meta`:
  *   monta      lo que el tutorial cambia él solo al llegar al paso, y lo dice el texto
  *   compara    cómo estaba antes: da un botón que va y viene entre eso y lo de ahora
+ *   corre      el paso solo se oye con el secuenciador en marcha: si está parado, se dice
  *   dibujo     de tutoriales/dibujos.js; sale al hacerlo, con el `pie` de los textos
  *   enlaces    como los del tutorial; salen al hacerlo
  *

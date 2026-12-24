@@ -10,11 +10,11 @@ const solo = process.argv[2];
 
 await ponerOido(page);
 await page.evaluate(async () => {
-  const { pistaA } = await import('./assets/js/tutoriales/grabado.js');
+  const { pistaDe } = await import('./assets/js/tutoriales/grabado.js');
   const sec = S.app._sequencerModule;
   Object.assign(S, {
     sec,
-    pista: () => pistaA(sec),
+    pista: (letra) => pistaDe(sec, letra),
     reloj() { S.pin('audio', 'secuenciador/clock', 'secuenciador/clock'); },
     async hasta(cond, ms = 20000) { for (const t = performance.now(); !cond() && performance.now() - t < ms;) await S.espera(10); }
   });
@@ -46,7 +46,7 @@ await mide('gesto', async () => {
     const x = (await S.graba(async () => { for (let t = 0; t < 3000; t += 20) { S.m('joystick/left/y', Math.sin(Math.PI * t / 3000)); await S.espera(20); } S.m('joystick/left/y', -0.5); await S.espera(400); })).x;
     S.boton('stop'); await S.espera(100);
     const p = S.pista();
-    r[`rango ${rango}: V máximos, pasos`] = [Math.max(...p.map(q => q.a)).toFixed(2), p.length];
+    r[`rango ${rango}: V máximos, pasos`] = [Math.max(...p.map(q => q.v)).toFixed(2), p.length];
     r[`rango ${rango}: oyéndose al grabar`] = S.curva(x, 0.15).join(' ');
     S.m('secuenciador/palanca/abKey1', false); S.boton('resetSequence'); S.boton('runForward');
     const y = (await S.graba(() => S.espera(3400))).x;
@@ -161,12 +161,150 @@ await mide('azar', async () => {
     S.sec.setMemoria(''); S.sec.ponerMarcha(); S.m('secuenciador/palanca/abKey1', true); await S.espera(300);
     S.boton('runForward'); const x = (await S.graba(() => S.espera(6000))).x; S.boton('stop'); await S.espera(100);
     S.m('secuenciador/palanca/abKey1', false);
-    const p = S.pista().map(q => q.a);
+    const p = S.pista().map(q => q.v);
     const cambios = p.filter((v, i) => Math.abs(v - (p[i - 1] ?? 0)) > 0.05).length;
     r[`mean ${mean} nivel ${nivel} joystick ${rango}·${y}`] = `V ${Math.min(...p.slice(2)).toFixed(2)} a ${Math.max(...p).toFixed(2)}, ${cambios} saltos en ${p.length} pasos, ceros ${p.filter(v => !v).length}`;
     r.oido = S.tramos(x).map(Math.round).join(' ');
     for (const vez of [1, 2]) { S.boton('resetSequence'); S.boton('runForward'); r['vez ' + vez] = S.tramos((await S.graba(() => S.espera(6000))).x).map(Math.round).join(' '); S.boton('stop'); }
     r[`· ${mean}/${nivel}/${rango}`] = r.oido + ' | ' + r['vez 1'] + ' | ' + r['vez 2'];
+  }
+  return r;
+});
+
+// Lo de la segunda parte: corregir, otra capa, que se repita, relojes de fuera y afinar
+const melodia = async (notas, desde = 1) => {
+  const { grabar } = await import('./assets/js/tutoriales/grabado.js');
+  grabar(S.sec, { escribe: notas, desde }, 8.89);
+  S.m('teclado/upper/pitchSpread', 8.89); S.m('secuenciador/voltageA', 9.11);
+  S.pin('audio', 'osc/1/triPulse', 'salida/1'); S.m('osc/1/triangleLevel', 0.85); S.m('osc/1/frequency', 5.425); S.m('salida/1/level', 6); S.m('salida/1/power', true);
+  S.pin('control', 'secuenciador/voltageA', 'osc/1/frequency');
+};
+await page.evaluate(`S.melodia = ${melodia}`);
+
+await mide('corregir', async () => {
+  const mal = [60, 62, 64, 60, 60, 62, 66, 60, 64, 65, 67, 67, 64, 65, 67, 67];
+  await S.melodia(mal);
+  S.pin('control', 'teclado/upper/pitch', 'secuenciador/voltageACE'); S.reloj(); S.m('secuenciador/clockRate', 5.5);
+  const oir = async () => { S.boton('resetSequence'); S.boton('runForward'); const { x } = await S.graba(() => S.espera(6000)); S.boton('stop'); return S.tramos(x).map(Math.round).join(' '); };
+  const r = { antes: await oir() };
+  const v = S.pista().map(p => p.v);
+  S.boton('resetSequence'); for (let i = 0; i < 6; i++) { S.boton('stepForward'); await S.espera(60); }
+  await S.nota('upper', 64, { ms: 200 });
+  S.m('secuenciador/palanca/abKey1', true); await S.espera(200);
+  r['bajar la palanca no escribe'] = S.pista().every((p, i) => p.v === v[i]);
+  S.boton('stepForward'); await S.espera(150); S.m('secuenciador/palanca/abKey1', false);
+  r['pasos que cambian'] = S.pista().flatMap((p, i) => (p.v === v[i] ? [] : [i]));
+  r.despues = await oir();
+  return r;
+});
+
+await mide('capa', async () => {
+  const { grabar } = await import('./assets/js/tutoriales/grabado.js');
+  const r = {};
+  const notas = [48, 55, 60, 63, 67, 63, 60, 55];
+  grabar(S.sec, { graba: 'notas', n: 8, toca: Array.from({ length: 160 }, (_, i) => notas[i % 8]) }, 8.89);
+  S.m('secuenciador/voltageA', 9.11); S.m('secuenciador/voltageB', 9); S.m('secuenciador/key1', 5);
+  S.m('osc/1/sawtoothLevel', 0.85); S.m('osc/1/frequency', 5.425); S.m('lp/1/level', 7); S.m('env/1/signalLevel', 7); S.m('salida/1/level', 6); S.m('salida/1/power', true);
+  S.pin('audio', 'osc/1/sineSaw', 'lp/1'); S.pin('audio', 'lp/1', 'env/1'); S.pin('audio', 'env/1', 'salida/1');
+  S.pin('control', 'secuenciador/voltageA', 'osc/1/frequency'); S.pin('control', 'secuenciador/key1', 'env/1/key'); S.reloj(); S.m('secuenciador/clockRate', 8);
+  S.m('joystick/left/rangeY', 5);
+  for (const [corte, q] of [[3.5, 0], [4, 0], [4, 4]]) {
+    S.m('lp/1/frequency', corte); S.m('lp/1/response', q);
+    S.boton('resetSequence'); S.boton('runForward');
+    const { x } = await S.graba(() => S.espera(3300)); S.boton('stop');
+    r[`cerrado a ${corte}, resonancia ${q}: notas`] = S.tramos(x).map(Math.round).join(' '); r[`${corte}/${q}: niveles`] = S.niveles(x, 0.2).join(' ');
+    r[`${corte}/${q}: armónicos de la 1ª`] = S.arm(x, 132, 6, 0.1, 0.3);
+  }
+  S.pin('control', 'joystick/left/y', 'secuenciador/voltageBDF'); S.pin('control', 'secuenciador/voltageB', 'lp/1/frequency');
+  const antes = JSON.stringify(S.pista('A'));
+  S.m('secuenciador/palanca/b', true); S.boton('resetSequence'); await S.espera(100); S.boton('runForward');
+  const brillo = (x) => S.niveles(x, 0.41).join(' ') + ' | sexto armónico de cada do grave: ' + [0, 3.29, 6.58].map(t => S.arm(x, 132, 6, t + 0.1, t + 0.3)[5]).join('/');
+  const g = await S.graba(async () => { for (let t = 0; t < 6500; t += 20) { S.m('joystick/left/y', Math.sin(Math.PI * t / 6500)); await S.espera(20); } });
+  S.boton('stop'); await S.espera(100); S.m('secuenciador/palanca/b', false);
+  r['al grabar'] = brillo(g.x); r['la pista A, igual'] = JSON.stringify(S.pista('A')) === antes; r['B, voltios'] = Math.max(...S.pista('B').map(p => p.v)).toFixed(2);
+  for (const d of [8, 7]) {
+    S.m('secuenciador/clockRate', d); S.boton('resetSequence'); S.boton('runForward');
+    const { x } = await S.graba(() => S.espera(7000)); S.boton('stop');
+    r[`a ${d}`] = brillo(x); r[`a ${d}, notas`] = S.tramos(x).map(Math.round).join(' ');
+  }
+  return r;
+});
+
+await mide('vuelta', async () => {
+  const r = {};
+  await S.melodia([60, 62, 64, 60, 64, 65, 67, 67], 0);
+  S.reloj(); S.m('secuenciador/clockRate', 6); S.pin('audio', 'secuenciador/key4', 'secuenciador/reset'); S.m('secuenciador/key4', 5);
+  S.m('joystick/left/rangeY', 5); S.m('joystick/left/y', 1); S.pin('control', 'joystick/left/y', 'secuenciador/key');
+  S.boton('resetSequence'); S.boton('runForward');
+  r['sin marca'] = S.tramos((await S.graba(() => S.espera(4000))).x).map(Math.round).join(' '); S.boton('stop'); S.boton('resetSequence');
+  for (let i = 0; i < 7; i++) { S.boton('stepForward'); await S.espera(60); }
+  r['en el'] = S.sec.marcha.paso; S.m('secuenciador/palanca/key4', true); await S.espera(100);
+  S.boton('stepForward'); await S.espera(200);
+  r['al marcar, salta al'] = S.sec.marcha.paso; r.suena = S.hz((await S.graba(() => S.espera(300))).x);
+  S.m('secuenciador/palanca/key4', false); await S.espera(100);
+  for (const d of [6, 7, 8]) {
+    S.m('secuenciador/clockRate', d); S.boton('runForward'); await S.espera(100);
+    const { x } = await S.graba(() => S.espera(5000));
+    r[`en bucle a ${d}`] = S.tramos(x).map(Math.round).join(' ');
+    r[`a ${d}, cada tramo (s)`] = S.curva(x, 0.05).reduce((t, h) => { const u = t.at(-1); if (u && Math.abs(u[0] - h) < 6) u[1]++; else t.push([h, 1]); return t; }, []).map(([h, n]) => `${h}·${n}`).join(' ');
+    S.boton('stop');
+  }
+  // Con la palanca aún abajo, ¿qué pasa si se arranca?
+  S.boton('resetSequence'); S.m('secuenciador/palanca/key4', true); S.boton('runForward'); await S.espera(1500); r['con la palanca abajo, paso'] = S.sec.marcha.paso;
+  return r;
+});
+
+await mide('relojes', async () => {
+  const r = {};
+  const escala = [48, 50, 52, 53, 55, 57, 59, 60];
+  await S.melodia(Array.from({ length: 1023 }, (_, i) => escala[i % 8]));
+  S.m('secuenciador/clockRate', 6); S.reloj(); S.boton('runForward'); await S.espera(1000);
+  S.quita('audio', 'secuenciador/clock', 'secuenciador/clock'); await S.espera(100);
+  const a = S.sec.marcha.paso; await S.espera(700); r['sin pin'] = [a, S.sec.marcha.paso];
+  const ritmo = async (ms = 5000) => {
+    const p = [], t0 = performance.now();
+    let u = S.sec.marcha.paso; const de = u;
+    while (performance.now() - t0 < ms) { await S.espera(4); if (S.sec.marcha.paso !== u) { u = S.sec.marcha.paso; p.push(performance.now()); } }
+    const d = p.slice(1).map((t, i) => Math.round(t - p[i]));
+    return `${((u - de) / ms * 1000).toFixed(2)} por segundo; entre uno y otro (ms): ${d.slice(0, 24).join(' ')}`;
+  };
+  S.m('osc/10/range', 'lo'); S.pin('audio', 'osc/10/triPulse', 'secuenciador/clock');
+  for (const nivel of [0.4, 0.6, 0.85]) { S.m('osc/10/pulseLevel', nivel); S.m('osc/10/frequency', 7); await S.espera(400); r[`osc 10 a 7, pulso ${nivel}`] = await ritmo(3000); }
+  for (const f of [5.5, 6, 6.5, 7.5, 8]) { S.m('osc/10/frequency', f); await S.espera(500); r[`osc 10 a ${f}`] = await ritmo(4000); }
+  S.m('secuenciador/clockRate', 9); r['y Clock Rate a 9'] = await ritmo(2000);
+  // Dos a la vez
+  S.m('osc/11/range', 'lo'); S.pin('audio', 'osc/11/triPulse', 'secuenciador/clock');
+  for (const [x, y, n] of [[6, 6.36, 0.85], [6.5, 6.86, 0.85], [6.5, 6.86, 0.7]]) {
+    S.m('osc/10/frequency', x); S.m('osc/11/frequency', y); S.m('osc/10/pulseLevel', n); S.m('osc/11/pulseLevel', n); await S.espera(500); r[`dos: ${x} y ${y}, a ${n}`] = await ritmo(6000);
+  }
+  S.quita('audio', 'osc/11/triPulse', 'secuenciador/clock'); S.quita('audio', 'osc/10/triPulse', 'secuenciador/clock');
+  // El azar: su disparo sale por la matriz de control, y el reloj entra por la de sonido; en medio, el canal 2
+  S.pin('control', 'azar/key', 'salida/2'); S.pin('audio', 'salida/2', 'secuenciador/clock');
+  for (const [nivel, encendido, mean, varianza, tecla] of [[10, true, 0, 5, 5], [10, false, 0, 5, 5], [6, true, 0, 5, 5], [8, true, 0, 5, 5], [10, true, 1, 5, 5], [10, true, 1, 3, 5], [10, true, 2, 4, 5]]) {
+    S.m('salida/2/level', nivel); S.m('salida/2/power', encendido); S.m('azar/mean', mean); S.m('azar/variance', varianza); S.m('azar/key', tecla); await S.espera(500);
+    r[`azar: canal ${nivel} ${encendido}, mean ${mean}, variance ${varianza}`] = await ritmo(5000);
+  }
+  return r;
+});
+
+await mide('afinar', async () => {
+  const r = {};
+  S.pin('audio', 'osc/1/triPulse', 'salida/1'); S.m('osc/1/triangleLevel', 0.85); S.m('osc/1/frequency', 5.425); S.m('salida/1/level', 6); S.m('salida/1/power', true);
+  S.pin('control', 'teclado/upper/pitch', 'secuenciador/voltageACE'); S.pin('control', 'secuenciador/voltageA', 'osc/1/frequency'); S.reloj();
+  S.m('secuenciador/clockRate', 7.5); S.m('secuenciador/palanca/abKey1', true); S.boton('runForward');
+  const suena = async (n) => {
+    S.on('upper', n); await S.espera(250); const { x } = await S.graba(() => S.espera(1600)); S.off('upper', n);
+    const h = S.curva(x, 0.05).map((_, i) => S.hz(x, i * 0.05, (i + 1) * 0.05)); const [a, b] = [Math.min(...h), Math.max(...h)];
+    const saltos = h.slice(1).filter((v, i) => Math.abs(S.cents(v, h[i])) > 8).length;
+    return { hz: S.hz(x), baila: S.cents(b, a), saltos };
+  };
+  for (const [pitch, nivel] of [[9, 8.5], [9, 9], [8.95, 9], [8.92, 9], [8.91, 9], [8.89, 8.5], [8.88, 9], [8.89, 9.09], [8.89, 9.11], [8.89, 9.125]]) {
+    if (S.sec.marcha.paso > 700) S.boton('resetSequence');
+    S.m('teclado/upper/pitchSpread', pitch); S.m('secuenciador/voltageA', nivel); await S.espera(100);
+    const o = {};
+    for (const n of [36, 50, 60, 72, 78, 84, 96]) o[n] = await suena(n);
+    r[`Pitch ${pitch}, nivel ${nivel}: bailan (cents/saltos)`] = Object.entries(o).map(([n, s]) => `${n}:${s.baila}/${s.saltos}`).join('  ');
+    r['   octavas, cents de más sobre el do grave'] = [60, 72, 84, 96].map(n => S.cents(o[n].hz, o[36].hz) - (n - 36) * 100).map(c => c.toFixed(1)).join(' ');
   }
   return r;
 });

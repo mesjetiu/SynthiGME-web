@@ -21,7 +21,7 @@ import { APLANADO } from '../utils/muebleGeometry.js';
 import { ponerLibre } from '../navigation/detalle.js';
 import { InputDialog } from '../ui/inputDialog.js';
 import { TUTORIALES, CURSOS, ENLACES, tutorialDe } from './catalogo.js';
-import { Metas, esDelSecuenciador, esGrabar, metasDe, pinDe, teclaDe } from './metas.js';
+import { Metas, esDelSecuenciador, seHaceTocando, metasDe, pinDe, teclaDe } from './metas.js';
 import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
 import { Guia } from './guia.js';
@@ -660,7 +660,7 @@ class Sesion {
   async _hacer(meta, sigue) {
     if (meta.pulsa) return this._tocar(this.metas.toques(meta), sigue);
     if (meta.marcha) return await this._tocar(this.metas.toques(this.metas.ahora(meta)), sigue) && this._hasta(() => this.metas.hecho(meta), sigue);
-    if (esGrabar(meta)) return this._grabar(meta, sigue);
+    if (seHaceTocando(meta)) return this._grabar(meta, sigue);
     // Al acercarse ya se ha hecho
     if (meta.vista && this.metas.hecho(meta)) return true;
     const hasta = this.metas.destino(meta);
@@ -773,6 +773,8 @@ class Sesion {
       aviso(poner(deAhora ? ui.pasado : ui.roto, { que }), { texto: ui.reponer, hacer: () => this.reponer() });
     }
     if (this.metas.sinMemoria) aviso(ui.ofof, { texto: ui.alPrincipio, hacer: () => this.metas.bajar({ clave: 'boton/resetSequence' }) });
+    else if (!guia.fin && guia.paso.corre && this.metas.parado) aviso(ui.parado, { texto: ui.arrancar, hacer: () => this.metas.bajar({ clave: 'boton/runForward' }) });
+    if (!guia.fin && !guia.cumplido && this.metas.marcaDeMas(guia.meta)) aviso(ui.otraMarca, { texto: ui.repetir, hacer: () => this._ir('repetir').catch(e => this._fallo(e)) });
     if (!guia.fin && !guia.cumplido && this.metas.otraNota(guia.meta)) aviso(ui.otraNota, { texto: ui.repetir, hacer: () => this._ir('repetir').catch(e => this._fallo(e)) });
     const otro = guia.pinPerdido();
     if (otro) aviso(poner(ui.otroPin, otro));

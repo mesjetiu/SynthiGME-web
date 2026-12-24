@@ -1424,3 +1424,39 @@ describe('Output bus setDormant (con AudioContext mock)', () => {
     assert.equal(enchufado(otro.outputBuses[0]), 1);
   });
 });
+
+describe('Canales que se le piden al navegador', () => {
+  const arranca = async (maxChannelCount) => {
+    const engine = new AudioEngine({ outputChannels: 8 });
+    const ctx = createMockAudioContext({ maxChannelCount });
+    engine.start({ audioContext: ctx });
+    await engine._workletLoadPromise;
+    return { engine, destino: ctx.destination, ctx };
+  };
+
+  it('con una tarjeta de ocho se piden los ocho, cada uno a su toma', async () => {
+    const { destino } = await arranca(8);
+    assert.equal(destino.channelCount, 8);
+    assert.equal(destino.channelInterpretation, 'discrete');
+  });
+
+  it('en estéreo, y con una sola salida, sigue la mezcla de siempre', async () => {
+    const estereo = await arranca(2);
+    assert.deepEqual([estereo.destino.channelCount, estereo.destino.channelInterpretation], [2, 'speakers']);
+    const mono = await arranca(1);
+    assert.equal(mono.engine.masterGains.length, 2);
+    assert.deepEqual([mono.destino.channelCount, mono.destino.channelInterpretation], [1, 'speakers']);
+  });
+
+  it('al cambiar de tarjeta se vuelven a pedir', async () => {
+    const { engine, destino, ctx } = await arranca(2);
+    ctx.setSinkId = async (id) => { destino.maxChannelCount = id === 'interfaz' ? 8 : 2; destino.channelCount = 2; };
+    await engine.setOutputDevice('interfaz');
+    assert.equal(destino.channelCount, 8);
+    // Otra con los mismos canales: el navegador puede haberlos devuelto a dos
+    await engine.setOutputDevice('interfaz');
+    assert.equal(destino.channelCount, 8);
+    await engine.setOutputDevice('default');
+    assert.deepEqual([destino.channelCount, destino.channelInterpretation], [2, 'speakers']);
+  });
+});

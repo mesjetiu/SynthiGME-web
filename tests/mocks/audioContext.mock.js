@@ -397,7 +397,8 @@ export function createMockAudioContext(options = {}) {
       maxChannelCount,
       numberOfInputs: 1,
       numberOfOutputs: 0,
-      channelCount: maxChannelCount
+      channelCount: 2, // el de serie, tenga la tarjeta los que tenga
+      channelInterpretation: 'speakers'
     },
     _createdNodes: {
       gain: [],

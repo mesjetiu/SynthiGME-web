@@ -177,12 +177,10 @@ export class AudioEngine {
     // ─────────────────────────────────────────────────────────────────────────
     // INICIALIZACIÓN MULTICANAL
     // ─────────────────────────────────────────────────────────────────────────
-    // Detectar canales físicos disponibles en el dispositivo por defecto.
-    // Por defecto asumimos estéreo (2 canales) hasta que se detecte el hardware.
-    // NOTA: Chromium limita destination.maxChannelCount a 2 en la mayoría de
-    // configuraciones, incluso si el hardware soporta más canales.
+    // Tantas salidas como canales da la tarjeta. En Linux el navegador dice los del formato por
+    // defecto del servidor de sonido, no los de la tarjeta: de fábrica, 2 (MULTICANAL-WEB.md).
     // ─────────────────────────────────────────────────────────────────────────
-    const initialChannels = ctx.destination.maxChannelCount || 2;
+    const initialChannels = this._canalesDeLaTarjeta();
     this.physicalChannels = initialChannels;
     this.physicalChannelLabels = this._generateChannelLabels(initialChannels);
     log.info(`Initial physical channels: ${initialChannels}`);
@@ -258,12 +256,39 @@ export class AudioEngine {
     this.masterGains.forEach((gain, ch) => {
       gain.connect(this.merger, 0, ch);
     });
-    this.merger.connect(ctx.destination);
+    this._conectarAlDestino();
 
     for (const m of this.modules) {
       if (m.start) m.start();
     }
     this.isRunning = true;
+  }
+
+  /**
+   * Canales de la tarjeta de ahora. Con una sola salida (unos auriculares en modo llamada) se
+   * montan dos igual, y el navegador los junta.
+   * @returns {number}
+   * @private
+   */
+  _canalesDeLaTarjeta() {
+    return Math.max(2, this.audioCtx.destination.maxChannelCount || 2);
+  }
+
+  /**
+   * Conecta la salida al destino y le pide tantos canales como se han montado. De serie el
+   * destino vale 2, y el navegador mezclaba en estéreo todo lo demás.
+   * @private
+   */
+  _conectarAlDestino() {
+    const { destination } = this.audioCtx;
+    try {
+      destination.channelCount = Math.min(this.physicalChannels, destination.maxChannelCount || 2);
+      // Cada canal a su toma, sin las mezclas de cine; en estéreo, la de siempre
+      destination.channelInterpretation = this.physicalChannels > 2 ? 'discrete' : 'speakers';
+    } catch (e) {
+      log.warn(`La tarjeta no admite ${this.physicalChannels} canales:`, e);
+    }
+    this.merger.connect(destination);
   }
 
   /**
@@ -856,18 +881,12 @@ export class AudioEngine {
    * Detecta el número máximo de canales físicos del dispositivo de salida actual.
    * Usa destination.maxChannelCount para obtener la capacidad real del hardware.
    * 
-   * NOTAS DE COMPATIBILIDAD:
-   * - Chrome/Edge: Soporte completo, puede devolver >2 canales con hardware multicanal
-   * - Firefox: Generalmente devuelve 2 (limitación del navegador)
-   * - Safari: Generalmente devuelve 2 (limitación del navegador)
-   * 
    * @returns {Promise<number>} - Número de canales físicos detectados
    */
   async _detectPhysicalChannels() {
     if (!this.audioCtx) return 2;
     
-    // destination.maxChannelCount indica la capacidad máxima del dispositivo
-    const maxChannels = this.audioCtx.destination.maxChannelCount || 2;
+    const maxChannels = this._canalesDeLaTarjeta();
     const oldChannels = this.physicalChannels;
     
     // Actualizar contador de canales físicos
@@ -885,6 +904,9 @@ export class AudioEngine {
       if (this._onPhysicalChannelsChange) {
         this._onPhysicalChannelsChange(maxChannels, this.physicalChannelLabels);
       }
+    } else if (this.isRunning && !this._skipDestinationConnect) {
+      // La tarjeta es otra aunque tenga los mismos canales
+      this._conectarAlDestino();
     }
     
     return maxChannels;
@@ -953,7 +975,7 @@ export class AudioEngine {
     
     // Conectar merger al destino (a menos que se indique lo contrario)
     if (!this._skipDestinationConnect) {
-      this.merger.connect(ctx.destination);
+      this._conectarAlDestino();
     } else {
       log.debug('Skipping destination connection (external routing)');
     }

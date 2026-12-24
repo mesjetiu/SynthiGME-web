@@ -1,7 +1,9 @@
 # SynthiGME-web — Arquitectura del Proyecto
 
 > Emulador web del sintetizador EMS Synthi 100 usando Web Audio API.  
-> Última actualización: 21 de septiembre de 2026 (refactor R7 de `app.js`, Octave Filter Bank, batería de tests sin espejos)
+> Repasado entero contra el código el 24 de diciembre de 2026. `tests/tools/documentos.test.js` falla si cita un fichero que ya no está.
+>
+> El circuito de cada módulo, con su plano, está en `module_research/<módulo>/`; aquí, solo cómo encaja en el programa.
 
 ---
 
@@ -27,7 +29,6 @@ SynthiGME-web es una aplicación **vanilla JavaScript** (ES Modules) que reprodu
 /                           # Raíz del proyecto
 ├── src/                    # Código fuente de la aplicación web
 ├── electron/               # Código del wrapper Electron
-│   ├── native/             # Addon C++ para audio multicanal (PipeWire)
 │   └── *.cjs               # Main process, preload, menú nativo, OSC server, audio multicanal
 ├── tests/                  # Tests automatizados
 │   ├── audio/              # Tests de audio con Playwright
@@ -43,7 +44,7 @@ SynthiGME-web es una aplicación **vanilla JavaScript** (ES Modules) que reprodu
 │   └── tools/              # Herramientas (optimización SVG, generadores SVG→PNG, etc.)
 ├── docs/                   # ⚠️ GENERADO - PWA para GitHub Pages
 ├── dist-app/               # ⚠️ GENERADO - App compilada para Electron
-└── dist-electron/          # ⚠️ GENERADO - Instaladores (AppImage, exe)
+└── dist-electron/          # ⚠️ GENERADO - Instaladores (AppImage, .deb, exe)
 
 src/
 ├── index.html              # Punto de entrada HTML
@@ -52,7 +53,7 @@ src/
 └── assets/
     ├── css/
     │   └── main.css        # Estilos globales
-    ├── fonts/              # Fuentes tipográficas (Microgramma, Eurostile, Univers)
+    ├── fonts/              # Microgramma, la de los rótulos del panel
     ├── icons/              # Iconos Tabler
     ├── knobs/              # PNGs runtime de knobs/switches + SVGs runtime mínimos (toggle-switch, vernier-dial)
     ├── panels/             # SVGs de paneles del sintetizador
@@ -98,7 +99,7 @@ src/
 
 Hasta el refactor **R7** `app.js` tenía más de 7.500 líneas y contenía todo el
 montaje de paneles, el ruteo de las matrices y la serialización. R7 lo partió
-en siete módulos de nivel raíz. `app.js` (≈1.900 líneas) conserva la clase
+en siete módulos de nivel raíz. `app.js` (≈1.850 líneas) conserva la clase
 `App`, que es el **estado compartido** (referencias a `engine`, paneles,
 módulos, mapas de ruteo, `_panelNAudio`) y el punto de entrada
 (`DOMContentLoaded`); casi todos sus métodos son *wrappers* de una línea que
@@ -123,6 +124,8 @@ Orden de arranque (`App` constructor → `DOMContentLoaded` en `app.js`):
 `setupUI` y demás `setup*` → restauración de la última sesión
 (`triggerRestoreLastState`) → `ensureAudio` cuando el usuario toca algo.
 
+`arranque.js` va aparte, antes que `app.js`: si `app.js` o la hoja de estilos no llegan, o el navegador es demasiado antiguo para leerlos, lo dice en la pantalla de carga en vez de dejarla puesta.
+
 Tests: `tests/panelRouting.test.js`, `tests/stateSerializer.test.js`,
 `tests/moduleManager.test.js`, `tests/uiInitializer.test.js`,
 `tests/routingSetup.test.js` y `tests/electron/multichannelActivation.test.js`
@@ -134,8 +137,7 @@ Tests: `tests/panelRouting.test.js`, `tests/stateSerializer.test.js`,
 |---------|-----------|
 | `engine.js` | `AudioEngine` gestiona el `AudioContext`, buses de salida (8 lógicos → N físicos), registro de módulos, carga de AudioWorklets, y clase base `Module`. Métodos clave: `setOutputLevel()`, `setOutputPan()`, `setOutputFilter()`, `setOutputRouting()` (ruteo multicanal). Cada canal de salida es un solo worklet, `channelNode` (`_initChannelNodes()`, tras cargar los módulos), entre tres enchufes que existen desde el principio: `input`, `postVcaNode` (lo que vuelve a la matriz) y `outputNode` (la salida). Exporta `AUDIO_CONSTANTS` (tiempos de rampa) y `setParamSmooth()` (helper para cambios suaves de AudioParam). Ver «Los ocho canales de salida» |
 | `blueprintMapper.js` | `compilePanelBlueprintMappings()` extrae filas/columnas ocultas de blueprints de paneles para configurar las matrices |
-| `matrix.js` | Lógica de conexión de pines para matrices pequeñas |
-| `oscillatorState.js` | Estado de osciladores: `getOrCreateOscState()`, `applyOscStateToNode()`. Centraliza valores (freq, niveles, pulseWidth, sineSymmetry) y aplicación a nodos worklet/nativos |
+| `oscillatorState.js` | Estado de osciladores: `getOrCreateOscState()`. Centraliza valores (freq, niveles, pulseWidth, sineSymmetry) y aplicación a nodos worklet/nativos |
 | `recordingEngine.js` | `RecordingEngine` gestiona grabación de audio multitrack. Captura samples de buses de salida configurables, ruteo mediante matriz outputs→tracks, exportación a WAV 16-bit PCM. Persistencia de configuración en localStorage |
 | `dormancyManager.js` | `DormancyManager` orquesta el sistema de dormancy para optimización de rendimiento. Detecta módulos sin conexiones activas en **ambas matrices (Panel 5 audio y Panel 6 control)** y **suspende su procesamiento DSP** (no solo los silencia). Para osciladores y noise, envía mensaje `setDormant` al worklet que hace early exit en `process()`. Para Output Bus, desconecta el grafo si no tiene entrada de audio NI de Voltage Input. Para InputAmplifier, silencia GainNodes. Para Joystick, silencia GainNodes de rango cuando ningún eje tiene salida en Panel 6. Los números, en `design/coste/LEEME.md`. Configurable con opción de debug (toasts) |
 
@@ -202,31 +204,16 @@ El sistema de modo de renderizado en [src/assets/js/utils/gpuDetect.js](src/asse
 
 **Debug:** `window.__synthGpuTier`, `window.__synthRenderMode`, integrado en `perfMonitor.captureSnapshot()`.
 
-### 3.1.3 Hallazgos iniciales de marzo de 2026
+### 3.1.3 Qué limita el dibujo
 
-Primera línea base automatizada en Linux Chromium headless:
+En marzo de 2026 la vista general iba a 33 FPS sin tocarla: 45.000 nodos y 8.442 pines, y al moverla había que volver a pintarlo todo. Se resolvió por la estructura, no con ajustes:
 
-- escena base: ~45k nodos DOM, ~25,9k nodos SVG, 191 knobs, 15 verniers, 8.442 pines
-- `idle`: ~33,5 FPS
-- `pan` principal: ~31,8 FPS
-- `zoom` principal: ~34,7 FPS
-- `idle` tras `sharp rasterize`: ~56,3 FPS
-- `pan` en PiP: ~20,6 FPS
-- `zoom` en PiP: ~13,6 FPS
+- Los pines vacíos no están en el DOM: `largeMatrix.js` los dibuja en el fondo y decide cuál se toca por coordenadas.
+- Mientras la vista se mueve solo se ve un lienzo WebGL con el mueble como texturas (`vistaHibrida.js`); al parar, vuelven los paneles vivos que se ven.
+- Al abrir, las fotos de los paneles entran primero a media resolución y las buenas después (`ESCALA_BORRADOR` en `vistaHibrida.js`).
+- Lo que se mueve solo (agujas, cifras, luces) va aparte, en `capasVivas.js`, y el mando que se agarra, en su propia capa (`utils/capaDeMando.js`), para no repintar el panel.
 
-Interpretación provisional:
-
-1. El coste del viewport principal parece dominado por tamaño de escena + raster/compositor + paint.
-2. El coste del PiP incluye además relayout/recalc significativo durante zoom (`LayoutDuration` y `LayoutCount` ya visibles en la primera batería).
-3. El `sharp rasterize` ayuda más en el estado estable tras la interacción que durante el gesto continuo.
-4. La arquitectura actual de zoom global sigue siendo útil como referencia, pero ya no debe considerarse incuestionable para el futuro de la UI.
-
-Dirección de investigación abierta:
-
-- degradación visual automática según escala/FPS
-- mover el detalle a PiP o paneles focalizados
-- reducir o eliminar dependencias de zoom global continuo
-- simplificar el árbol DOM/SVG por panel y por control
+Lo medido en cada paso, con el móvil de verdad y con un Chromium frenado, en `design/zoom-general/ESTUDIO.md`.
 
 > **Nota sobre dispositivos móviles:** El procesamiento de audio del sistema (Dolby Atmos, Audio Espacial, ecualizadores) puede interferir con la síntesis en tiempo real, causando cambios de volumen inesperados o distorsión. Ver sección "Solución de problemas" en README.md.
 
@@ -250,6 +237,10 @@ Procesadores de audio que corren en el hilo de audio para síntesis de alta prec
 | `springReverb.worklet.js` | Reverberación de muelle del Synthi 100 (D100-16 C1): el circuito entero. Entrada ×0,68, directa y muelles por sendos CA3080, suma, Level y ×4,3 con tope de 10,5 V. Dos muelles en paralelo (35 y 40 ms), guías de onda dispersivas de 2×100 pasa-todos calculadas a ~12 kHz. AudioParams `mixControl` (a-rate, V/4: mando más matriz) y `level`. Los números llegan en `processorOptions.circuito`. Mensajes: `setDormant`, `stop`. Papel y banco: `design/reverb/` |
 | `envelopeShaper.worklet.js` | Una envolvente entera (planos D100-17 y D100-08, CEM 3310 y su VCA): detector de puerta, los dos biestables, Delay en línea recta, Attack/Decay/Release en curva de condensador, Sustain, los detectores de los modos que se cierran solos, IC 17 y el VCA en dB. 8 entradas mono (señal, disparo, puerta, Delay, Attack, Decay, Sustain, Release) y 2 salidas mono (envolvente, hasta ±10,5 V; señal). Lo que ocurre a mitad de muestra se hace en su sitio. Los números, en `envelopeShaper.config.js`, `circuito`. Sin dormancy, porque el piloto y el botón van sin pines; parada y sin nada que entre (a ceros), no hace cuentas. Mensajes: `setMode`, `setDelay`, `setAttack`, `setDecay`, `setSustain`, `setRelease`, `setEnvelopeLevel`, `setSignalLevel`, `gate`, `stop`; emite `active` (el piloto) |
 | `pitchToVoltageConverter.worklet.js` | El convertidor de altura a tensión entero (D100-25 C1): amplificador logarítmico, filtro en escalera de diodos cuyo corte mueve un lazo hasta quedarse con la fundamental, un disparo por ciclo y rampa logarítmica: 1 V por octava desde 320 Hz. Sin señal, retiene la nota. AudioParam `spread` (Pitch Spread, 0 a 1). `processorOptions.circuito`, del config. 1 entrada mono, 1 salida mono (CV). Mensajes: `setDormant`, `stop` |
+| `echoADL.worklet.js` | El eco A.D.L. entero (D100-09 C1): la línea de 4096 celdas con su reloj, los filtros, la realimentación, la mezcla y Level |
+| `envelopeFollower.worklet.js` | Un seguidor de envolvente (D100-14 C1): rectificador logarítmico y dos polos |
+| `slewLimiter.worklet.js` | Un limitador de pendiente (D100-06 C1): rampa recta hacia la entrada, con su CV |
+| `frequencyMeter.worklet.js` | El frecuencímetro (D100-18 C1, ICM7216): cuenta los pasos por el umbral y manda la lectura |
 | `sequencer.worklet.js` | Digital Sequencer 1000 del Synthi 100 (basado en Z80). FSM de 4 estados (STOPPED, RUNNING_FORWARD, RUNNING_REVERSE, TEST_MODE) con counter 0-1023 (hex 4 dígitos). 13 canales de salida (clockRate, uno libre, voltageA-F, key1-4, clock) y 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key). Memoria de eventos de 8KB (1024 posiciones × 8 bytes: 6 voltajes + 1 byte keys + 1 padding). DAC 8-bit (0-255 ↔ 0-7V lineal). Reloj interno exponencial 0.1-50 Hz, cuadrada de 0 a 5 V. Clock externo vía entrada con Schmitt trigger (umbral 1V, histéresis, blanking 0.5ms). Grabación: A/D muestrea inputs analógicos, el counter avanza **antes** de grabar (orden Z80: advance → record → D/A read). 7 switches selectivos de grabación (abKey1, b, cdKey2, d, efKey3, f, key4). 8 botones de transporte. Overdubbing selectivo (grabar pistas individuales sin afectar las demás). Las 4 entradas de transporte externo (reset, forward, reverse, stop) usan Schmitt trigger con blanking. **Dormancy**: soporta `setDormant` para early exit en `process()`, el clock sigue activo |
 
 ### 3.3 Modules (`src/assets/js/modules/`)
@@ -272,7 +263,12 @@ Cada módulo representa un componente de audio del Synthi 100:
 | `envelopeShaper.js` | `EnvelopeShaperModule` | Envolvente del Synthi 100. 3 instancias en Panel 1 (filas 2–4). Cadena: `8× GainNode (una por toma de la matriz) → AudioWorkletNode(envelope-shaper, 8in/2out) → envGain + audioGain`. Keepalive GainNode (gain=0) al destination para que `process()` siempre se ejecute. Sin dormancy. 8 knobs: mode (selector 0–4), delay/attack/decay/sustain/release (0–10), envelopeLevel (−5..+5), signalLevel (0–10, LOG). Botón GATE y piloto, que enciende solo el worklet. Entradas Panel 5 (cols 9–11 señal, 12–14 disparo), salidas filas 118–120. Panel 6: salidas filas 97–99, entradas cols 4–21 (KEY, DELAY, ATTACK, DECAY, SUSTAIN, RELEASE × 3) |
 | `pitchToVoltageConverter.js` | `PitchToVoltageConverterModule` | Convertidor de altura a tensión (panel 4). Un `AudioWorkletNode`, que es la entrada y la salida. 1 knob: range (Pitch Spread, vernier, 0-10, lineal: a 10, una octava por octava). Entrada audio Panel 5 col 50, salida CV Panel 6 fila 121. Lazy start al primer pin. Dormancy: envía `setDormant` al worklet |
 | `invertorBuffer.js` | `InvertorBufferModule` | Invertor/Buffer (panel 4), con nodos nativos: entrada + Offset (±12 V) → tope de 10,5 V → Gain (de −1 a +1). Panel 6: entrada en la columna 65, salida en la fila 122. |
-| `sequencer.js` | `SequencerModule` | Digital Sequencer 1000 del Synthi 100. Cadena: `8× GainNode → AudioWorkletNode(sequencer, 8in/13out) → ChannelSplitter(13) → 13× GainNode`. 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key) y 13 salidas (clockRate, una libre, voltageA-F, key1-4, clock). 11 knobs: clockRate (0-10, vernier, exponencial 0.1-50 Hz), voltageA-F (0-10, lineal, escala de salida: a 9 devuelve lo grabado), key1-4 (-5..+5, bipolar). 8 switches de grabación: abKey1, b, cdKey2, d, efKey3, f, key4, runClock. 8 botones de transporte: masterReset, runForward, runReverse, stop, resetSequence, stepForward, stepReverse, testOP. Callbacks worklet→UI: counter (hex), overflow ("ofof"), reset, testMode ("CAll"). Display hex retro de 4 dígitos rojos en Panel 4. Keepalive GainNode (gain=0→destination). Panel 5: salidas audio filas 87-88 (key4, clock), entradas cols 51-55 (clock, reset, forward, reverse, stop). Panel 6: salidas CV filas 100-110 (voltageA-F, key1-4, clockRate), entradas cols 60-62 (voltageACE, voltageBDF, key). Dormancy automático |
+| `echoADL.js` | `EchoADLModule` | Eco A.D.L. (panel 1). `inputGain` → worklet, que lleva también el Level. CV de Mix y de Delay |
+| `envelopeFollower.js` | `EnvelopeFollowerModule` | Los dos seguidores de envolvente (panel 4): audio de entrada, tensión de salida |
+| `slewLimiter.js` | `SlewLimiterModule` | Los tres limitadores de pendiente (panel 4), con entrada y CV de velocidad |
+| `frequencyMeter.js` | `FrequencyMeterModule` | El frecuencímetro (panel 2); las cifras las pinta `ui/frequencyMeterDisplay.js` |
+| `treatment.js` | `TreatmentSendModule`, `TreatmentReturnModule` | Los cuatro envíos y los cuatro retornos para equipo externo (panel 2) |
+| `sequencerModule.js` | `SequencerModule` | Digital Sequencer 1000 del Synthi 100. Cadena: `8× GainNode → AudioWorkletNode(sequencer, 8in/13out) → ChannelSplitter(13) → 13× GainNode`. 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key) y 13 salidas (clockRate, una libre, voltageA-F, key1-4, clock). 11 knobs: clockRate (0-10, vernier, exponencial 0.1-50 Hz), voltageA-F (0-10, lineal, escala de salida: a 9 devuelve lo grabado), key1-4 (-5..+5, bipolar). 8 switches de grabación: abKey1, b, cdKey2, d, efKey3, f, key4, runClock. 8 botones de transporte: masterReset, runForward, runReverse, stop, resetSequence, stepForward, stepReverse, testOP. Callbacks worklet→UI: counter (hex), overflow ("ofof"), reset, testMode ("CAll"). Display hex retro de 4 dígitos rojos en Panel 4. Keepalive GainNode (gain=0→destination). Panel 5: salidas audio filas 87-88 (key4, clock), entradas cols 51-55 (clock, reset, forward, reverse, stop). Panel 6: salidas CV filas 100-110 (voltageA-F, key1-4, clockRate), entradas cols 60-62 (voltageACE, voltageBDF, key). Dormancy automático |
 
 #### Envelope Shaper — Modos de operación
 
@@ -423,7 +419,7 @@ En un patch va en `modules.sequencer.memoria`, un texto: los 1024 pasos columna 
 El paso y el transporte no se guardan: al abrir, parado en 0.
 
 **Clock:**
-- Interno: 0.1–500 Hz, mapeo exponencial del dial (`CLOCK_MIN × RATIO^(dial/10)`). Pulso de 5ms a 5V (TTL). Ancho limitado a ≤50% del periodo a frecuencias altas.
+- Interno: de 0,1 a 50 Hz, exponencial con el mando (`clockMinFreq` y `clockMaxFreq` en `sequencer.config.js`). Pulso de 5ms a 5V (TTL). Ancho limitado a ≤50% del periodo a frecuencias altas.
 - Externo: entrada por canal 0 (col 51 en Panel 5). El usuario debe parchear la salida de clock (fila 88) a la entrada de clock (col 51) para que el reloj interno avance el counter — igual que en el hardware real.
 - Detección: Schmitt trigger con histéresis (>1V arma, <0.5V rearma) y blanking de 0.5ms tras cada flanco para rechazar ringing de WaveShaper.
 
@@ -624,7 +620,6 @@ Componentes de interfaz reutilizables:
 | `glowManager.js` | `flashGlow()`, `flashPinGlow()` | Sistema centralizado de halo brillante pulsante en controles. 4 presets configurables (performance/standard/subtle/off), CSS variables dinámicas, persistencia en localStorage. Ver [sección 19](#19-sistema-de-efecto-glow) |
 | `toast.js` | `showToast()` | Notificaciones toast temporales con animación fade-out |
 | `layoutHelpers.js` | `labelPanelSlot()`, `getOscillatorUIDefaults()`, `resolveOscillatorUI()`, `getNoiseUIDefaults()`, `getRandomCVUIDefaults()`, `resolveModuleUI()` | Posición de los paneles en la cuadrícula y defaults de UI interior de los módulos del panel 3 (con overrides por módulo) |
-| `portraitBlocker.js` | `initPortraitBlocker()` | Bloquea la app en modo portrait, muestra hint para rotar dispositivo |
 | `moduleFrame.js` | `ModuleFrame` | Contenedor visual para módulos con título y controles |
 | `moduleUI.js` | `ModuleUI` | Clase base para módulos UI con knobs. Centraliza creación de controles, headers y gestión de valores |
 | `oscilloscopeDisplay.js` | `OscilloscopeDisplay` | El tubo del osciloscopio: persistencia, halo, INTENSITY y FOCUS. Solo pide fotogramas con luz que apagar |
@@ -643,10 +638,10 @@ Componentes de interfaz reutilizables:
 | `pinColorMenu.js` | `PinColorMenu` | Menú contextual singleton para selección de color de pin. Gestiona memoria de último color por contexto, colores CSS desde variables `:root`, integración con `PIN_RESISTANCES` |
 | `matrixTooltip.js` | `MatrixTooltip`, `getLabelForSource()`, `getLabelForDest()` | Sistema de tooltips para pines de matriz: muestra "Source → Destination" en hover (desktop) o tap (móvil). Usa `sourceMap`/`destMap` de blueprints compilados |
 | `panelManager.js` | `PanelManager` | Gestión de paneles, carga de SVG, posicionamiento |
-| `sgmeOscillator.js` | `SgmeOscillator` | UI compuesta de oscilador (knobs + display) |
+| `sgmeOscillator.js` | `SGME_Oscillator` | UI compuesta de oscilador (knobs + display) |
 | `contextMenuManager.js` | `ContextMenuManager` | Menú contextual jerárquico: clic derecho/long press en módulos, knobs, pines, paneles. Opciones de reinicio (panel, módulo, control individual), extraer/devolver PiP. Valores por defecto leídos de configs |
 | `easterEgg.js` | `EasterEgg` | Desintegración visual del Synthi + pieza electroacústica al completar secuencia de taps en joystick. Animación CSS con backdrop, overlay, countdown |
-| `oscLogWindow.js` | `OscLogWindow` | Ventana flotante de debug OSC: log de mensajes en tiempo real, filtrado, scroll automático |
+| `oscLogWindow.js` | `OSCLogWindow` | Ventana flotante de debug OSC: log de mensajes en tiempo real, filtrado, scroll automático |
 | `panelNotes.js` | `PanelNotes` | Notas post-it arrastrables en paneles y viewport. Texto enriquecido, resize, colores, copiar/pegar, persistencia en localStorage y patches |
 | `recordingOverlay.js` | `RecordingOverlay` | Overlay visual de grabación activa con contador de tiempo |
 | `tooltipManager.js` | `TooltipManager` | Gestor centralizado de tooltips: exclusión mutua en táctil, calibración V/oct, duty cycle, voltaje. Auto-hide configurable |
@@ -666,13 +661,30 @@ Componentes de interfaz reutilizables:
 | `candado.js` | `getCandado()` | A qué mandan los dos candados (barra rápida y menú de Electron): la ventana flotante con el foco o, sin ella, la vista general |
 | `pedirReinicio.js` | `pedirReinicio()` | Reiniciar el Synthi, preguntando si así está en Ajustes. Barra rápida, atajo y menú de Electron |
 
+Los demás, por grupos:
+
+| Archivos | Qué hacen |
+|---|---|
+| `pintorMueble.js`, `pintorTeclado.js`, `pintorRelieve.js`, `instantaneasPaneles.js` | El lienzo WebGL de la vista general: el mueble, el teclado doble, los mandos del panel 7 en relieve y las fotos de los paneles que le sirven de textura |
+| `armarioLienzo.js`, `pupitreLienzo.js`, `posturaViva.js`, `pupitreHalo.js` | Lo mismo sin WebGL, en lienzos 2D; lo del pupitre que sigue en HTML durante el gesto; y el resaltado de señal encima |
+| `cabecerasMatriz.js`, `brilloMando.js` | Las cabeceras fijas de las matrices (`design/cabeceras-matrices/ESTUDIO.md`) y el brillo del mando tocado |
+| `vernierKnob.js`, `slowMotionDial.js`, `rotarySwitch.js`, `toggleSwitchGraphic.js`, `svgInlineLoader.js` | Mandos que no son la perilla común: el vernier, el Clock Rate, los selectores y las palancas |
+| `interruptores.js`, `porTeclado.js`, `nombresDeMandos.js` | Los interruptores en el menú contextual y por MIDI; los mandos con el teclado; y el nombre de cada uno para los lectores de pantalla |
+| `panel1Filter.js`, `panel1RingMod.js`, `panel1Reverb.js`, `panel1Echo.js`, `frequencyMeterDisplay.js`, `voltmeter.js` | Los módulos de los paneles 1, 2 y 4 |
+| `pinRechazado.js` | Un pin que no se ha podido conectar: lo quita del historial y dice por qué |
+| `dialogos.js` | La pila de lo que hay abierto encima: Escape y «atrás» cierran lo último |
+| `salaControl.js`, `salaDialog.js` | La sala en la pantalla: el botón, el diálogo y los avisos |
+
 ### 3.5 Navigation (`src/assets/js/navigation/`)
 
 Sistema de navegación del viewport:
 
 | Archivo | Propósito |
 |---------|-----------|
-| `viewportNavigation.js` | Navegación del overview principal: el canvas arranca bloqueado en vista general, redirige pan/zoom al PiP enfocado cuando existe, y gestiona detach/return por doble clic o doble tap |
+| `viewportNavigation.js` | La vista general. En el modo zoom, que viene puesto, se mueve y se amplía, y el doble toque acerca a un panel. En el modo de ventanas se queda quieta, y pan y zoom van a la ventana flotante con el foco |
+| `detalle.js` | Adónde llevar la vista para que un mando o un pin se vea bien y no quede debajo de otra cosa |
+| `bloqueoVista.js` | El candado de la vista general |
+| `atras.js` | El gesto «atrás» de Android en la aplicación instalada: el primero cierra lo que haya abierto y avisa; el siguiente sale |
 
 #### Gestos Táctiles Soportados
 
@@ -684,12 +696,7 @@ Sistema de navegación del viewport:
 
 #### Sistema de Bloqueos
 
-El canvas principal permanece bloqueado en el modelo PiP-first. Los bloqueos del menú rápido («Fijar la ventana») y del menú Electron actúan sobre la **PiP enfocada**:
-
-| Bloqueo | Efecto |
-|---------|--------|
-| `zoomLocked` | Ignora zoom por pinch, rueda o atajos sobre la PiP enfocada |
-| `panLocked` | Impide mover o redimensionar la PiP enfocada |
+Los dos candados, del menú rápido y del escritorio, mandan en la ventana flotante con el foco o, si no hay ninguna, en la vista general (`ui/candado.js`): uno para el zoom y otro para el desplazamiento.
 
 ### 3.6 Utils (`src/assets/js/utils/`)
 
@@ -709,6 +716,12 @@ Utilidades compartidas:
 | `objects.js` | Utilidades de objetos: `deepMerge()` para combinar configuraciones |
 | `wakeLock.js` | `WakeLockManager` para mantener pantalla encendida (Screen Wake Lock API) |
 | `errorHandler.js` | Captura global de errores (`window.onerror`, `unhandledrejection`), ring buffer con deduplicación, listeners para telemetría |
+| `*D100.js` | Las cuentas de un circuito que hacen falta fuera de su worklet (rótulos, medidas): `osciladorD100.js`, `filtroD100.js`, `reverbD100.js`, `envolventeD100.js`, `aleatorioD100.js` y `topeD100.js`, el tope de ±10,5 V de los operacionales |
+| `voltageConstants.js`, `audioConversions.js`, `volumenTeclado.js` | De mandos a voltios y de voltios a números de Web Audio; y el volumen (la forma) del teclado del mueble |
+| `escenaMueble.js`, `muebleGeometry.js`, `muebleState.js`, `muebleProporciones.js`, `relievePanel7.js`, `perfilesMandos.js`, `programaWebGL.js` | La vista general sin DOM: qué hay en la escena, dónde y con qué forma. `muebleProporciones.js` y `perfilesMandos.js` los genera `design/mueble/` |
+| `instantaneaPanel.js`, `bandasPanel.js`, `capaDeMando.js`, `fotogramas.js` | La foto de un panel, lo nítido por bandas, el mando agarrado en su capa y el contador de fotogramas |
+| `mandosAlTacto.js`, `toqueSimple.js`, `pulsacionLarga.js`, `pellizco.js` | Qué ha querido hacer el dedo |
+| `panelBox.js`, `panel7Geometry.js`, `perillas.js`, `tooltipUtils.js`, `math.js` | Colocar por cajas, encontrar la perilla de un módulo, los cartelitos y las cuentas sueltas |
 | `telemetry.js` | Telemetría anónima opt-in: cola de eventos, flush periódico, offline queue, sendBeacon, rate limiting. Ver [Sección 17](#17-manejo-de-errores-y-telemetría) |
 
 #### Constantes globales (`constants.js`)
@@ -725,21 +738,7 @@ Centraliza valores que se reutilizan en múltiples archivos:
 | `DEFAULT_AUTOSAVE_INTERVAL` | `'30s'` | Intervalo de autoguardado por defecto |
 | `isMobileDevice()` | función | Detecta dispositivo móvil via user agent y touch |
 
-**Claves de `STORAGE_KEYS` por categoría:**
-
-| Categoría | Claves |
-|-----------|--------|
-| Idioma | `LANGUAGE` |
-| Audio | `AUDIO_ROUTING`, `INPUT_ROUTING`, `STEREO_BUS_ROUTING`, `OUTPUT_DEVICE`, `INPUT_DEVICE`, `MIC_PERMISSION_DENIED` |
-| Grabación | `RECORDING_TRACKS`, `RECORDING_ROUTING` |
-| Sesión | `LAST_STATE`, `SAVE_ON_EXIT`, `RESTORE_ON_START`, `ASK_BEFORE_RESTORE` |
-| Ajustes | `AUTOSAVE_INTERVAL`, `KEYBOARD_SHORTCUTS` |
-| Pantalla | `WAKE_LOCK_ENABLED`, `SHOW_INACTIVE_PINS` |
-| PiP/Viewport | `PIP_STATE`, `VIEWPORT_STATE`, `REMEMBER_VISUAL_LAYOUT` |
-| Renderizado | `RENDER_MODE`, `SHARP_RASTERIZE_ENABLED`, `KNOB_STYLE` |
-| Optimizaciones | `DORMANCY_ENABLED`, `DORMANCY_DEBUG`, `LATENCY_MODE` |
-| Emulación voltajes | `VOLTAGE_SOFT_CLIP_ENABLED`, `VOLTAGE_PIN_TOLERANCE_ENABLED` |
-| Telemetría | `TELEMETRY_ENABLED`, `TELEMETRY_ID`, `TELEMETRY_QUEUE` |
+Las claves de `localStorage` están todas en `STORAGE_KEYS`, por grupos y comentadas. Una nueva va ahí; si es un ajuste, además es una entrada de `ui/ajustes/catalogo.js`.
 
 **Uso:**
 ```javascript
@@ -781,6 +780,22 @@ log.error('Error crítico');      // Siempre visible (excepto NONE)
 window.__LOG_LEVEL__ = 4;  // Activar DEBUG temporalmente
 // Recargar página para aplicar
 ```
+
+### 3.6.1 Las teclas y los gates: quién los tiene pulsados (`src/assets/js/core/`)
+
+Un mando tiene una posición; una tecla suena mientras alguien la pisa. `teclasDeAqui.js` lleva las «manos» de este aparato (el ratón, cada dedo, cada teclado MIDI, OSC, la retención de Latch y Legato): la tecla baja con la primera y sube con la última. `pulsados.js` hace lo mismo con los gates y los botones del secuenciador. **Lo que toque notas ha de ser una mano más, y soltarlas todas al irse.**
+
+### 3.6.2 La sala (`src/assets/js/sala/`)
+
+Varios aparatos con un mismo Synthi. `documento.js` es un mapa de claves a valores, cada una con su versión: gana la última, y todos acaban igual. `mandos.js` da el nombre de cada mando (`osc/10/sineSaw`), que usan también los tutoriales y los sonidos de ejemplo; `enlaceSynthi.js` lo ata al Synthi de aquí; `sesion.js` es el protocolo; `transporteWebrtc.js`, el transporte (Trystero); `sala.js` lo junta. Diseño y medidas: `SALA-DISTRIBUIDA.md`.
+
+### 3.6.3 Los tutoriales (`src/assets/js/tutoriales/`)
+
+Un tutorial son datos en `catalogo.js`: pasos con una `meta` (un mando en un margen, un pin, algo grabado), y sus textos en `translations.yaml`. `metas.js` dice sobre el Synthi de verdad si está hecha y cómo se hace; `guia.js` lleva por dónde se va; `memoria.js` guarda lo que había antes y el progreso. Pintan `menu.js`, `tarjeta.js`, `dibujos.js` y `aro.js`, y `sitio.js`, `modulos.js`, `filas.js` y `aparte.js` encuentran en la pantalla lo que se señala; `grabado.js` mira el secuenciador. Se entra por ☰, por el menú Ayuda o con `?tutorial=<nombre>` (`entrada.js`); la primera visita, por `invitacion.js`. Formato y catálogo: `TUTORIALES.md`.
+
+### 3.6.4 Los sonidos de ejemplo (`src/assets/js/sonidos/`)
+
+Montajes enteros, también como datos (`catalogo.js`), con los mandos por su nombre. `montar.js` parte de lo de fábrica, les pone encima lo suyo y los abre como cualquier patch; `memoria.js` escribe lo del secuenciador y `loGrabado.js` lo guarda para deshacer. `lista.js` y `tarjeta.js` los enseñan. Se entra por ☰, por Patches o con `?sonido=<id>` (`entrada.js`). Añadir uno y medirlo: `design/sonidos/LEEME.md`.
 
 ### 3.7 Internacionalización (`src/assets/js/i18n/`)
 
@@ -971,7 +986,7 @@ import { oscillatorConfig, noiseConfig } from './configs/index.js';
 
 ---
 
-### 3.8 Panel Blueprints (`src/assets/js/panelBlueprints/`)
+### 3.7.2 Panel Blueprints (`src/assets/js/panelBlueprints/`)
 
 Configuración declarativa de **estructura visual** de paneles (slots, layout, mapeo a matriz).
 
@@ -1306,7 +1321,7 @@ Los parámetros de emulación de voltajes están en **Ajustes → Avanzado → F
 
 | Opción | Clave localStorage | Por defecto | Descripción |
 |--------|-------------------|-------------|-------------|
-| **Pines desiguales** | `sgme-voltage-pin-tolerance-enabled` | ✓ | Variación realista según tipo de pin (gris ±0.5%, blanco ±10%) |
+| **Pines desiguales** | `synthigme-voltage-pin-tolerance-enabled` | ✓ | Variación realista según tipo de pin (gris ±0.5%, blanco ±10%) |
 
 Se lee de `localStorage` a través de `VOLTAGE_DEFAULTS.applyPinTolerance`, y al cambiarla se emite `synth:voltagePinToleranceChange`. Un interruptor que no cambia nada no se queda: lo vigila `tests/ui/ajustesConEfecto.test.js`.
 
@@ -1403,7 +1418,7 @@ await sessionManager.maybeRestoreLastState({ dialogOptions });
 | **Último estado** | localStorage `synthigme-last-state` | Autoguardado periódico y al cerrar, para recuperación |
 | **Configuración** | localStorage `synthigme-autosave-interval` | Intervalo de autoguardado seleccionado |
 
-### 4.3 Formato de Patch (v2)
+### 4.3 Formato de Patch (v3)
 
 Los patches guardan **valores de UI (0-1)**, no valores de audio.
 
@@ -1520,7 +1535,7 @@ if (!result.valid) {
 | `NoiseGenerator` | `ui/noiseGenerator.js` | `KnobModuleState` | `{ colour, level }` |
 | `RandomVoltage` | `ui/randomVoltage.js` | `KnobModuleState` | `{ mean, variance, voltage1, voltage2, key }` |
 | `InputAmplifierUI` | `ui/inputAmplifierUI.js` | `LevelsState` | `{ levels: number[8] }` |
-| `OutputChannelsPanel` | `modules/outputChannel.js` | `OutputChannelsState` | `{ channels: [{level, filter, pan, power}] }` |
+| `OutputChannelsPanel` | `modules/outputChannel.js` | los ocho canales | `{ channels: [{level, filter, pan, power}] }` |
 | `LargeMatrix` | `ui/largeMatrix.js` | `MatrixState` | `{ connections: [row, col][] }` |
 
 ### 4.7 PatchBrowser UI
@@ -1815,8 +1830,8 @@ keyboardShortcuts.onChange(shortcuts => console.log(shortcuts));
 
 1. **Módulos** producen señales de audio y las exponen como `AudioNode`
 2. **Matriz de Audio** (Panel 5) determina qué módulos se conectan a qué buses
-3. **Buses Lógicos** (8) suman señales y aplican nivel (faders)
-4. **Router Maestro** mezcla los 8 buses en salida estéreo (L/R)
+3. **Buses Lógicos** (8), uno por canal de salida, con su circuito entero: VCA, filtro, interruptor y panorama
+4. **Router Maestro** los lleva a las salidas de la tarjeta, o a las 16 tomas del multicanal
 5. **AudioContext.destination** emite el audio final
 
 ---
@@ -1947,9 +1962,7 @@ El procesador implementa mitigación de aliasing para las formas de onda con alt
     *   **Seno:** es el triángulo pasado por `Math.tanh`, y las esquinas caen donde la curva ya es casi plana. Detrás lleva el paso bajo del circuito (15,4 kHz).
     *   **Triangle:** Al ser una integral del pulso, sus armónicos decaen cuadráticamente ($1/n^2$). No requiere PolyBLEP agresivo en rangos de frecuencia media/baja.
 
-### SynthOscillatorProcessor
-
-**Modos de operación:**
+### Dónde vive cada cosa
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -2059,23 +2072,9 @@ slave.connectSync(master);  // output 0 del master → input 0 del slave
 multiOsc.stop();
 ```
 
-### Comparativa de Eficiencia
+### Si el navegador no puede
 
-| Aspecto | Antes (4 nodos) | Ahora (1 worklet multi) |
-|---------|-----------------|-------------------------|
-| Nodos AudioContext | 10 por oscilador | 3 por oscilador |
-| GainNodes intermedios | 4 | 0 |
-| Context switches | Alto | Bajo |
-| Coherencia de fase | ❌ Imposible | ✅ Perfecta |
-| Hard sync | ❌ No disponible | ✅ Preparado |
-| Overhead | Alto | Bajo |
-
-### Fallback
-
-Si el navegador no soporta AudioWorklet o falla la carga:
-- `engine.workletReady` será `false`
-- El Panel 3 no funcionará (requiere worklet)
-- Los osciladores del Panel 2 (básicos) usan `OscillatorNode` nativo como fallback
+No hay sustituto con nodos nativos. Sin AudioWorklet, o si falla la carga, `engine.workletReady` se queda en `false` y no suena nada; `ensurePanelNodes()` lo vuelve a intentar cuando el motor se recupera, y a quien pone un pin se le dice.
 
 ---
 
@@ -2086,8 +2085,8 @@ Si el navegador no soporta AudioWorklet o falla la carga:
 El Synthi 100 original tiene 8 salidas independientes. SynthiGME-web implementa:
 
 - **8 buses lógicos** con `GainNode` independiente cada uno
-- **Mezcla a 2 canales físicos** (L/R) — el navegador limita a estéreo
-- **Modulación CV** — `OutputRouterModule` expone los niveles como `AudioParam` para que otros módulos (LFO, envolvente) puedan modularlos
+- **Mezcla a los canales de la tarjeta**: dos, casi siempre; con más, cada salida va por la suya
+- **Tensión de control** — el nivel de cada canal se mueve también desde la matriz de control, dentro de su worklet (3.3, «Los ocho canales de salida»)
 
 ### API de Buses
 
@@ -2276,7 +2275,7 @@ matrix.tooltip.format:
 | `npm run build:web` | Genera bundle de producción en `docs/` (sin tests) |
 | `npm run build:web:test` | Genera bundle en `docs/` (con tests) |
 | `npm run build:electron` | Build a `dist-app/` + instaladores Electron |
-| `npm run build:electron:linux` | Instaladores Linux (AppImage) |
+| `npm run build:electron:linux` | Instaladores Linux (AppImage y `.deb`) |
 | `npm run build:electron:win` | Instaladores Windows (exe/NSIS) |
 | `npm run build:all` | Tests + web + instaladores Electron (Linux/Win) |
 | `npm run build:i18n` | Genera locales JS desde `translations.yaml` |
@@ -2341,6 +2340,7 @@ electron/
 ├── electronMenu.cjs            # Lo monta con el estado y los textos que manda la web
 ├── rutaLocal.cjs               # Qué fichero de dist-app/ toca a cada petición (y nada de fuera)
 ├── preload.cjs                 # Script de preload para APIs nativas
+├── reabrir.cjs                 # Volver a abrir un AppImage al salir (al pedir el multicanal)
 ├── oscServer.cjs               # Servidor OSC UDP multicast
 ├── multicanal.cjs             # El servidor de sonido propio, con las tarjetas del Synthi (Linux)
 └── entradas.cjs               # Lee las entradas del multicanal, en un proceso aparte
@@ -2353,13 +2353,13 @@ El proceso principal implementa:
 | Componente | Descripción |
 |------------|-------------|
 | **Servidor HTTP local** | Sirve `dist-app/` desde `http://127.0.0.1:49371` (puerto fijo para persistencia de datos). Cabecera CSP con permisos mínimos |
-| **BrowserWindow** | Ventana 1280×720 (mínimo 1024×600) con `nodeIntegration: false` y `contextIsolation: false` (el preload cuelga sus API de `window` y por ellas pasa los puertos de las entradas). Una sola copia: la segunda trae al frente la primera |
+| **BrowserWindow** | Ventana 1280×720 (mínimo 1024×600) con `sandbox: true`, `nodeIntegration: false` y `contextIsolation: false` (el preload cuelga sus API de `window` y por ellas pasa los puertos de las entradas). Una sola copia: la segunda trae al frente la primera |
 | **Cierre** | Pregunta, y cierra con `close()`, no con `destroy()`: la página guarda la sesión en `beforeunload`. Si está grabando vuelve a preguntar; si no contesta en 5 s, se cierra igual |
 | **Enlaces** | Los de fuera, al navegador del sistema; la ventana no sale nunca de la aplicación |
 | **Menú nativo** | 10 menús con los textos de la web en sus 7 idiomas, al día con ella en los dos sentidos. Ver abajo |
 | **Título localizado** | Título de ventana traducido a 7 idiomas, se actualiza al cambiar idioma |
 | **Autoplay de audio** | `autoplayPolicy: 'no-user-gesture-required'` para síntesis sin interacción |
-| **Nombre en audio** | `app.setName('SynthiGME')` + flag `AudioServiceOutOfProcess` deshabilitado para mostrar nombre correcto en PipeWire/PulseAudio |
+| **Nombre en audio** | Con `AudioServiceOutOfProcess` quitado, en PipeWire y PulseAudio sale el del ejecutable, `synthigme`, y no «Chromium» |
 | **Botón de mute flotante** | Cuando la quickbar está oculta, un botón de mute permanece visible como control de emergencia |
 
 #### Menú nativo (`menuTemplate.cjs`, `electronMenu.cjs`)
@@ -2406,27 +2406,22 @@ aplicación de verdad: `design/electron/probar_escritorio.mjs`.
 
 ### Por qué servidor HTTP en lugar de `file://`
 
-El protocolo `file://` puede causar `ERR_FAILED` en ciertas configuraciones de Linux debido a:
-- Políticas de seguridad del sandbox de Chromium
-- Restricciones CORS para recursos locales
-- Incompatibilidades con módulos ES (`type="module"`)
+Con `file://` no van los módulos ES ni se conserva lo guardado, y Chromium pone pegas a los recursos locales.
 
 El servidor HTTP integrado:
 - Escucha solo en `127.0.0.1` (no accesible desde red)
 - **Puerto fijo 49371** (rango dinámico/privado 49152-65535) para que localStorage e IndexedDB persistan entre sesiones
 - Tipos MIME correctos para lo que hay en `dist-app/` (si aparece uno nuevo, va en `mimeTypes`)
 - Cabecera CSP: lo que la web pida con `fetch` a un origen nuevo hay que dejarlo pasar en `connect-src` de `main.cjs`. En el navegador no hay CSP, así que el fallo solo se ve en el escritorio (pasó con `blob:`, que necesita la vista WebGL para pintar las matrices)
-- Overhead despreciable (~0.1ms por request)
 - Manejo de error `EADDRINUSE` si hay otra instancia ejecutándose
 
 ### Script de Preload (`electron/preload.cjs`)
 
-Expone APIs al renderer de forma segura:
+La página corre en el sandbox de Chromium, así que el preload solo puede pedir `electron`: lo que necesite de Node se lo pide al proceso principal. Cuelga sus API de `window`:
 ```javascript
-contextBridge.exposeInMainWorld('electronAPI', {
-  isElectron: true,
-  platform: process.platform  // 'linux', 'win32', 'darwin'
-});
+window.electronAPI = { isElectron: true, platform: process.platform };
+window.oscAPI = { start, stop, send, getStatus, onMessage, addTarget, removeTarget, getTargets };
+window.powerAPI = { preventSleep, allowSleep };
 
 // Multicanal (Linux con PipeWire)
 window.multicanalAPI = {
@@ -2453,61 +2448,14 @@ En Linux con PipeWire, 16 salidas y 12 entradas, cada una con su toma. La aplica
 conecte al sonido; si no se puede, estéreo. Uso y piezas, en [MULTICHANNEL.md](MULTICHANNEL.md); lo medido, en
 [MULTICANAL-WEB.md](MULTICANAL-WEB.md).
 
-### Scripts de npm
+### Los paquetes
 
-| Script | Comando | Descripción |
-|--------|---------|-------------|
-| `dev` | `npm run dev` | Ejecuta build a `dist-app/` y lanza Electron |
-| `dev:web` | `npm run dev:web` | Build web rápido y muestra instrucciones |
-| `build:electron` | `npm run build:electron` | Build fresh + instaladores (plataforma actual) |
-| `build:electron:linux` | `npm run build:electron:linux` | AppImage (ej: `SynthiGME-0.5.0-20260208.095833-x86_64.AppImage`) |
-| `build:electron:win` | `npm run build:electron:win` | Instalador NSIS + portable |
-| `build:all` | `npm run build:all` | Tests + build web + instaladores Linux/Win |
+La configuración está en `package.json` → `build`, y los nombres llevan la fecha de la compilación (`electron-build.mjs` da `BUILD_VERSION`). Al lado sale `REQUIREMENTS.md`, con los requisitos y los tamaños. Cómo se compilan y se prueban: `DEVELOPMENT.md`.
 
-> **Nota**: Los nombres de archivo incluyen fecha/hora del build en lugar de contador secuencial.
-
-### Informe de requisitos
-
-Tras cada compilación se genera `dist-electron/REQUIREMENTS.md` con:
-- Sistemas operativos soportados (Linux Ubuntu 18.04+, Windows 10+, macOS 12+)
-- Requisitos de hardware (RAM, CPU, disco)
-- Tamaño de cada binario generado
-- Instrucciones de instalación por plataforma
-
-El script `scripts/release/generate-requirements.mjs` también genera `requirements.json` para consumo programático.
-
-### Configuración de electron-builder (`package.json` → `build`)
-
-```json
-{
-  "appId": "com.synthigme.app",
-  "productName": "SynthiGME",
-  "directories": { "output": "dist-electron" },
-  "files": ["dist-app/**/*", "electron/**/*"],
-  "linux": {
-    "target": ["AppImage"],
-    "category": "Audio",
-    "icon": "resources/icons/icon.png",
-    "artifactName": "${productName}-${env.BUILD_VERSION}-${arch}.${ext}"
-  },
-  "win": {
-    "target": ["nsis", "portable"],
-    "icon": "resources/icons/icon.ico",
-    "artifactName": "${productName}-${env.BUILD_VERSION}-${arch}.${ext}"
-  },
-  "mac": {
-    "target": ["dmg"],
-    "category": "public.app-category.music",
-    "icon": "resources/icons/icon.png",
-    "artifactName": "${productName}-${env.BUILD_VERSION}-${arch}.${ext}"
-  },
-  "nsis": {
-    "artifactName": "${productName}-Setup-${env.BUILD_VERSION}-${arch}.${ext}"
-  }
-}
-```
-
-> **Nota**: `${env.BUILD_VERSION}` es inyectado por `electron-build.mjs` con formato `X.Y.Z-YYYYMMDD.HHmmss`.
+- **AppImage**: con el arranque nuevo (`toolsets.appimage`), que no pide `libfuse2`. Si el sistema no deja a la página encerrarse (Ubuntu, desde la 23.10), su lanzador la abre sin sandbox.
+- **`.deb`**: instala su perfil de AppArmor, y ahí el sandbox va siempre. `executableName` y `desktopName` han de coincidir: es como el escritorio sabe que la ventana es la de ese icono.
+- **Windows**: instalador NSIS y portátil, sin firmar (`design/electron/FIRMA-WINDOWS.md`).
+- **macOS**: configurado (`dmg`), y nunca compilado ni probado.
 
 ### Compilación multiplataforma
 
@@ -2517,16 +2465,13 @@ El script `scripts/release/generate-requirements.mjs` también genera `requireme
 | **Windows** | ❌ | ✅ Nativo | ❌ |
 | **macOS** | ❌ | ❌ | ✅ Nativo + firma |
 
-Para builds firmados de macOS, usar CI/CD con GitHub Actions (ver README.md).
-
 ### Diferencias con versión web
 
 | Aspecto | Web/PWA | Electron |
 |---------|---------|----------|
 | Distribución | URL, sin instalación | Instalador nativo |
-| Tamaño | ~2MB (cacheado) | ~150-200MB |
-| Actualizaciones | Automáticas (SW) | Manual o electron-updater |
-| Acceso a archivos | API limitada | Completo (futuro) |
+| Tamaño | unos MB | 105 a 125 MB; instalada, unos 290 |
+| Actualizaciones | Automáticas (SW) | A mano |
 | MIDI | Web MIDI API (MIDI Learn) | Web MIDI API (MIDI Learn) |
 | Audio | Depende del navegador | Chromium fijo |
 | **Audio multicanal** | Los canales de la tarjeta, si el sistema los da | 16 salidas + 12 entradas (Linux con PipeWire) |
@@ -2610,7 +2555,13 @@ src/assets/js/osc/
 | Ring Modulators (3) | level | ✅ Implementado |
 | Random CV | mean, variance, voltage1, voltage2, key | ✅ Implementado |
 | Reverb | mix, level | ✅ Implementado |
+| Eco, banco de octavas, voltímetros, osciloscopio y frecuencímetro | sus mandos | ✅ Implementado |
+| Seguidores de envolvente, limitadores de pendiente, convertidor de altura, Invertor/Buffer | sus mandos | ✅ Implementado |
+| Envíos y retornos | level | ✅ Implementado |
+| Secuenciador | mandos y botones | ✅ Implementado |
 | Keyboards (2) | noteOn, noteOff, pitchSpread, velocityLevel, gateLevel, retrigger | ✅ Implementado |
+
+Cada módulo tiene su `osc/osc<Módulo>Sync.js`; los que son solo mandos comparten `oscMandosSync.js`, y lo que llega pasa por `oscEntrada.js`. Las direcciones, en `OSC.md`.
 
 ### Configuración en UI
 
@@ -2765,7 +2716,7 @@ hay, y borra, exporta e importa las asignaciones por el mismo camino que Ajustes
 
 ### Módulos de Audio
 - Extienden clase base `Module` de `engine.js`
-- Implementan `start()`, `stop()`, `createUI()`
+- Implementan `start()` y `stop()`; su interfaz va aparte, en `ui/`
 - Registran `inputs` y `outputs` para la matriz
 
 ### Configuración Declarativa
@@ -2780,20 +2731,9 @@ hay, y borra, exporta e importa las asignaciones por el mismo camino que Ajustes
 
 ---
 
-## 15. Consideraciones Futuras
+## 15. Lo que falta
 
-- [x] **Hard sync**: Entrada de sincronización implementada en worklet y expuesta en matriz de audio (Panel 5, columnas 24-35). Conexión directa sin GainNode intermedio.
-- [x] **PWM CV desde matriz**: Modulación del ancho de pulso de osciladores 1-6 desde la matriz de audio (Panel 5, columnas 59-64). Señal → filtro RC → Gain(×0.49) → pulseWidth AudioParam.
-- [ ] **Paneo por bus**: Añadir control de panorama a cada bus lógico
-- [x] **Presets**: Sistema de guardado/carga de patches → Ver [Sección 4](#4-sistema-de-patchesestados)
-- [x] **Grabación**: Sistema de grabación multitrack WAV → Ver [Sección 6](#6-sistema-de-grabación-de-audio)
-- [x] **Atajos de teclado**: Sistema de shortcuts personalizables → Ver [Sección 7](#7-sistema-de-atajos-de-teclado)
-- [x] **Multicanal**: 16 salidas y 12 entradas en Linux con PipeWire. Ver [MULTICHANNEL.md](MULTICHANNEL.md)
-- [x] **Menú nativo Electron**: 10 menús con los textos de la web, al día con ella en los dos sentidos
-- [x] **Manejo de errores**: Error handler global, protección de worklets y bootstrap, toast unificado con niveles → Ver [Sección 17](#17-manejo-de-errores-y-telemetría)
-- [x] **Telemetría anónima**: Sistema opt-in con consentimiento, Google Sheets + alertas Telegram → Ver [Sección 17](#17-manejo-de-errores-y-telemetría)
-- [x] **MIDI**: Soporte para controladores externos → Ver [Sección 13.3](#133-midi-learn)
-- [ ] **CV para faders**: Validar estabilidad antes de exponer todos los faders como AudioParam
+En `QUE-FALTA.md` (el instrumento), `TODO.md` (lo suelto) y `CADENA-2.md` (lo que se está haciendo).
 
 ---
 
@@ -2804,138 +2744,17 @@ El proyecto utiliza dos suites complementarias:
 - Playwright para tests de audio reales en navegador (Chromium headless) con Web Audio API y AudioWorklets
 
 ### Estructura
-```
-tests/
-├── blueprintMapper.test.js      # Regresiones del sistema de mapeo Synthi → índice físico
-├── panelRouting.test.js         # Ruteo de paneles 5/6 y dormancy real de osciladores (entry.setDormant: niveles a 0 / restaurados, aviso al worklet)
-├── testSuiteHygiene.test.js     # Higiene de la batería: ningún test espejo (todos cargan src/) y ninguno fuera del glob de npm test
-├── mocks/
-│   └── audioContext.mock.js     # Mock de AudioContext y AudioWorklet para tests unitarios
-├── core/
-│   ├── dormancyManager.test.js  # DormancyManager real: qué conexión despierta a cada módulo
-│   ├── engine.test.js           # Tests de AudioEngine con mocks (routing, mute, niveles, multicanal, dormancy de output buses)
-│   ├── oscillatorState.test.js  # Tests de estado de osciladores
-│   └── recordingEngine.test.js  # Tests de grabación multitrack
-├── modules/
-│   ├── joystick.test.js         # JoystickModule real: nodos, rango, posición, dormancy
-│   ├── keyboard.test.js         # Tests del módulo teclado (noteOn/Off, knobs, retrigger switch)
-│   ├── noise.test.js            # Tests del generador de ruido
-│   ├── oscillator.test.js       # Tests del oscilador
-│   ├── oscilloscope.test.js     # Módulo del osciloscopio: nodos, mandos, reposo, carga de los pines
-│   ├── oscilloscopeModel.test.js # De los mandos del Gould OS300 a sus magnitudes
-│   ├── outputChannel.test.js    # OutputChannel y OutputChannelsPanel reales: serialize, CV externo, fader lineal/log
-│   ├── randomCV.test.js         # Tests del random CV (gain LOG, key bipolar, clamping)
-│   ├── ringModulator.test.js    # Tests del ring modulator (soft-clip, gain, dormancy)
-│   ├── springReverb.test.js     # Tests del spring reverb (mix, level, dormancy)
-│   └── synthiFilter.test.js     # Tests del filtro CEM3320 (LP/HP, cutoff, resonance)
-├── configs/
-│   ├── filter.config.test.js        # Tests de config de filtros CEM3320
-│   ├── keyboard.config.test.js      # Tests de config de teclados (knobs, retrigger, filas matriz)
-│   ├── knobColors.test.js           # Tests de colores de centro de knobs
-│   ├── matrix.config.test.js        # Tests de configs de matrices (audio/control)
-│   ├── oscillator.config.test.js    # Tests de config de osciladores
-│   ├── outputChannel.config.test.js # Tests de config de canales de salida
-│   ├── randomVoltage.config.test.js # Tests de config de random CV (knobs, rangos, coherencia)
-│   ├── reverberation.config.test.js # Tests de config de reverb (mix, level, DSP params)
-│   └── ringModulator.config.test.js # Tests de config de ring modulator (level, matrix rows)
-├── state/
-│   ├── conversions.test.js      # Tests de conversiones knob ↔ valores
-│   ├── index.test.js            # Tests del índice de estado
-│   ├── migrations.test.js       # Tests de migraciones de formato
-│   ├── schema.test.js           # Tests de esquema de patches
-│   └── storage.test.js          # Tests de persistencia IndexedDB/localStorage
-├── i18n/
-│   └── locales.test.js          # Tests de paridad de traducciones
-├── ui/
-│   ├── audioSettingsModal.test.js    # Tests del modal de audio
-│   ├── contextMenuManager.test.js   # Tests del menú contextual jerárquico
-│   ├── doubleTapZoom.test.js        # Tests de detach/return por doble clic o doble tap
-│   ├── easterEgg.test.js            # Tests del easter egg
-│   ├── glowManager.test.js          # Tests del sistema de glow
-│   ├── inputAmplifierUI.test.js     # Tests de input amplifier UI
-│   ├── knob.test.js                 # Tests del knob rotativo
-│   ├── knobFactory.test.js          # Tests de la factoría de knobs
-│   ├── largeMatrix.test.js          # Tests de la matriz grande
-│   ├── layoutHelpers.test.js        # Tests de helpers de layout
-│   ├── matrixTooltip.test.js        # Tests del sistema de tooltips
-│   ├── moduleFrame.test.js          # Tests del frame de módulos
-│   ├── moduleUI.test.js             # Tests de la clase base ModuleUI
-│   ├── oscilloscopeDisplay.test.js  # El tubo con canvas 2D falso: coordenadas, persistencia, enfoque, fotogramas
-│   ├── oscilloscopeUI.test.js   # Mandos del Gould: botones, deslizantes, patches
-│   ├── panelNotes.test.js           # Tests de notas post-it
-│   ├── patchBrowser.test.js         # Tests del navegador de patches
-│   ├── pinColorMenu.test.js         # Tests del menú de colores de pin
-│   ├── pipAutoLock.test.js          # Tests del contrato de foco y locks PiP-first
-│   ├── pipContainFit.test.js        # Tests del escalado frameless + cover de PiP
-│   ├── pipManager.test.js           # Tests del contrato público actual de PiP
-│   ├── pipRuntime.test.js           # Tests funcionales JSDOM de detach/return, locks, restore y atajos PiP
-│   ├── recordingOverlay.test.js     # RecordingOverlay real en JSDOM: evento, cronómetro MM:SS, idioma
-│   ├── rotarySwitch.test.js         # Tests del selector rotativo rasterizado
-│   ├── sgmeOscillator.test.js       # Tests del oscilador Synthi
-│   ├── signalFlowHighlighter.test.js  # Tests del resaltado de flujo de señal
-│   ├── svgInlineLoader.test.js      # Tests de carga inline/raster y uniquify de SVGs
-│   ├── telemetryConsent.test.js     # Tests de consentimiento de telemetría
-│   ├── toast.test.js                # Tests de notificaciones toast
-│   ├── toggle.test.js               # Tests del interruptor Toggle
-│   ├── tooltipManager.test.js       # Tests del gestor de tooltips
-│   └── vernierKnob.test.js          # Tests del VernierKnob rasterizado
-├── worklets/
-│   ├── osciladorD100.test.js    # El oscilador contra los planos: mandos, niveles, ondas y sincronismo
-│   ├── keyboard.worklet.test.js # Tests del worklet de teclado (noteOn/Off, retrigger modes, polifonía)
-│   ├── cruce.worklet.test.js    # El paso entre las dos tarjetas: a la muestra, llegue quien llegue antes
-│   ├── entradasMulticanal.worklet.test.js # Las entradas: seguidas, en su canal y sin retraso de más
-│   ├── noiseGenerator.worklet.test.js # El worklet contra el circuito: Colour, control de ganancia, nivel y topes
-│   ├── outputChannel.worklet.test.js # El canal de salida contra el circuito: VCA, topes, filtro, silencio, panorama y medidor
-│   ├── pitchToVoltageConverter.worklet.test.js # Convertidor de altura a tensión: el papel cuadra, retiene la nota, tarda lo suyo, spread, dormancia
-│   ├── randomCV.worklet.test.js # El worklet contra el circuito: tempo, Variance, V1, V2 y Key
-│   ├── recordingCapture.worklet.test.js # Worklet recording-capture real: start/stop, un samples por bloque con copia transferida, silencio en canales ausentes
-│   ├── ringModulator.worklet.test.js # Tests del worklet de ring modulator (multiplicación, soft-clip)
-│   ├── scopeCapture.worklet.test.js # Worklet scope-capture real: cadencia por bufferSize, ring Y/X, trigger Schmitt, validLength en ciclos, AUTO, dormancy
-│   ├── springReverb.worklet.test.js # Tests del worklet de spring reverb (allpass, feedback, mix)
-│   └── synthiFilter.worklet.test.js # Tests del worklet de filtro CEM3320 (TPT, LP/HP, resonancia)
-├── panelBlueprints/             # Tests de blueprints de paneles
-│   ├── panel1Blueprint.test.js      # Tests de Panel 1 blueprint (filtros, ring mod, reverb)
-│   ├── panel2Blueprint.test.js      # Tests de Panel 2 blueprint (osciloscopio)
-│   ├── panel3Blueprint.test.js      # Tests de Panel 3 blueprint (osciladores, noise, random CV)
-│   ├── panel5Blueprint.test.js      # Tests de Panel 5 blueprint (matriz audio)
-│   ├── panel5Filters.test.js        # Tests de entradas/salidas de filtros en Panel 5
-│   ├── panel6Blueprint.test.js      # Tests de Panel 6 blueprint (matriz control)
-│   ├── panel6Filters.test.js        # Tests de entradas CV de filtros en Panel 6
-│   ├── panel6Keyboard.test.js       # Tests de salidas CV de teclados en Panel 6
-│   ├── panel6RandomCV.test.js       # Tests de salidas CV de random CV en Panel 6
-│   └── panel7Blueprint.test.js      # Tests de Panel 7 blueprint (output channels)
-├── midi/
-│   └── midiLearn.test.js             # midiAccess y midiLearnManager reales (parsing, learn, mappings, anti-feedback)
-├── osc/
-│   ├── oscAddressMap.test.js        # Tests del mapa de direcciones OSC
-│   ├── oscControlSync.test.js       # Tests de sincronización de control
-│   ├── oscMatrixSync.test.js        # Tests de sincronización de matrices (audio+control+PWM)
-│   ├── oscOscillatorSync.test.js    # OscillatorOSCSync real sobre oscBridge: envío, dedupe, recepción, anti-loop
-│   ├── oscKeyboardSync.test.js      # Tests de sincronización de teclados (upper/lower)
-│   ├── oscRandomCVSync.test.js      # Tests de sincronización de random CV
-│   ├── oscRingModSync.test.js       # Tests de sincronización de ring modulator
-│   ├── oscReverbSync.test.js        # Tests de sincronización de reverb
-│   └── oscServer.test.js            # Tests del servidor OSC
-├── integration/
-│   └── knobOscillator.test.js       # Tests de integración knob-oscilador
-├── electron/
-│   ├── menuDePrueba.js          # El menú con un Electron de mentira y la web de verdad en jsdom
-│   ├── menuElectron.test.js     # Cada opción, pulsada, en los dos sentidos y en los 7 idiomas
-│   ├── menuFrenteALaWeb.test.js # Falla si la web gana algo que el menú no tiene
-│   ├── multicanal.test.js       # El servidor de sonido propio: cuándo arranca, qué pone y cómo acaba
-│   └── multichannelActivation.test.js # audioSetup.js real: activar/desactivar el multicanal, fallback, ensureAudio y el callback onOutputModeChange
-└── utils/
-    ├── constants.test.js        # Tests de constantes globales
-    ├── errorHandler.test.js     # Tests del error handler global
-    ├── logger.test.js           # Tests del sistema de logging
-    ├── objects.test.js          # Tests de utilidades de objetos
-    ├── telemetry.test.js        # Tests del módulo de telemetría
-    ├── telemetryEvents.test.js  # Tests de eventos instrumentados
-    ├── tooltipFilter.test.js    # Tests de tooltips de filtros
-    ├── tooltipKeyboard.test.js  # Tests de tooltips de teclados
-    ├── tooltipRandomCV.test.js  # Tests de tooltips de random CV
-    └── voltageConstants.test.js # Tests del sistema de voltajes
-```
+
+Una carpeta por carpeta de `src/assets/js/` (`core`, `modules`, `ui`, `worklets`, `osc`, `sala`, `tutoriales`…), y además:
+
+| Dónde | Qué |
+|---|---|
+| `tests/*.test.js` | Los módulos de la raíz (`panelRouting`, `stateSerializer`…), el mapa de las matrices y la higiene de la batería |
+| `tests/integration/` | Varios módulos juntos. `cadenaDelSonido.test.js` sigue la señal en voltios de punta a punta |
+| `tests/electron/` | La aplicación de escritorio, con un Electron de mentira; `menuFrenteALaWeb.test.js` compara su menú con la web |
+| `tests/mocks/` | `audioContext.mock.js`, el `AudioContext` de mentira, y `motorDeAudio.js`, el Synthi entero sonando en Node |
+| `tests/audio/` | Playwright, en Chromium de verdad |
+| `tests/visual/` | Capturas de los paneles contra su referencia: `npm run visual:compare` |
 
 ### Ejecutar
 ```bash
@@ -2979,38 +2798,9 @@ Opciones útiles:
 - `npm run test:audio:headed` ejecuta con navegador visible
 - `npm run test:audio:debug` activa modo debug del runner
 
-### Cobertura actual (~4.900 casos unitarios)
+### Cobertura actual (unos 5.700 casos unitarios)
 
-Desde la auditoría de septiembre de 2026 ningún test unitario es un «espejo»
-(reescribir la lógica dentro del test y probarla contra sí misma): todos
-importan código real de `src/assets/` o `electron/`, y
-`tests/testSuiteHygiene.test.js` falla si vuelve a aparecer uno o si un
-fichero de test queda fuera del glob de `npm test`. Estado detallado en
-`AUDITORIA-2026-09.md`.
-
-
-| Área | Tests | Verificaciones principales |
-|------|-------|---------------------------|
-| `blueprintMapper` | Regresiones de matrices | Mapeo Synthi→físico, huecos, posiciones críticas |
-| `core/engine` | AudioEngine con mocks | Inicialización, niveles, panning, routing, CV |
-| `core/oscillatorState` | Estado de osciladores | `getOrCreateOscState()`, valores por defecto |
-| `core/recordingEngine` | Grabación multitrack | Configuración 1-12 pistas, matriz de ruteo |
-| `core/dormancyManager` | Sistema de dormancy | Detección de conexiones, estados dormant/active |
-| `modules/*` | Módulos de síntesis | Inicialización con mocks de AudioContext |
-| `panelBlueprints` | Blueprints y configs | Consistencia, proporciones, parámetros válidos |
-| `state/*` | Sistema de patches | Conversiones, migraciones, validación de esquema, persistencia |
-| `i18n/locales` | Internacionalización | Paridad en/es, claves esenciales, metadatos |
-| **`audio/*`** | **13 ficheros, Playwright** | **Ondas y sincronismo, CV, saturación, ruteo** |
-| `ui/audioSettingsModal` | Modal de audio | Lógica de latencia |
-| `ui/*` | Componentes de interfaz | Matriz grande, tooltips, PiP, menú de colores, flujo de señal |
-| `worklets/*` | Procesadores DSP reales (`registerProcessor` capturado) | Oscilador, filtro de salida, DC blocker, osciloscopio (acoplos, disparo, barrido, Dual, X-Y), captura de grabación |
-| `panelRouting`, `stateSerializer`, `moduleManager`, `uiInitializer`, `routingSetup` | Módulos R7 con un `app` mínimo | Toggle de pines, dormancy real de osciladores, patch v2, reinicios contextuales |
-| `utils/*` | Utilidades | Constantes, logging por niveles, `deepMerge()`, voltajes |
-| `utils/errorHandler` | Error handler global | Ring buffer, deduplicación, listeners, cooldown |
-| `utils/telemetry*` | Telemetría | Cola, flush, offline, rate limiting, eventos instrumentados, consentimiento |
-| `ui/telemetryConsent` | Consentimiento telemetría | setEnabled/isEnabled, persistencia, toggle |
-| `midi/*` | MIDI Learn | Parsing, claves, conversión, rangos slider, anti-feedback, toggles, mappings |
-| `electron/*` | Contratos Electron-menú | IPC, claves i18n, sync bidireccional, canales |
+Ningún test es un «espejo» (reescribir la lógica dentro del test y probarla contra sí misma): todos cargan código real, y `tests/testSuiteHygiene.test.js` falla si aparece uno o si un fichero queda fuera del glob de `npm test`.
 
 ### Mock de AudioContext
 
@@ -3149,39 +2939,13 @@ Desde la reestructuración PiP-first de marzo de 2026, este reparenting se integ
 - El código es simple: ~1700 líneas frente a las ~2700 de la alternativa.
 - Permite reutilizar la última geometría detached de cada panel y unificar double click/tap, quickbar, teclado y menú Electron en un único contrato PiP.
 
-### 18.2 Rama `pip-refactor-wip`: modelo de clones (descartado)
+### 18.2 Por qué no clones
 
-En febrero de 2026 se exploró un modelo alternativo basado en **clones del DOM** (`cloneNode(true)`) con el objetivo de soportar múltiples ventanas PiP del mismo panel simultáneamente. La rama `pip-refactor-wip` (HEAD: `2ca28bc`) preserva este trabajo.
+En febrero de 2026 se probó a **copiar** el panel (`cloneNode`) en vez de moverlo, para tener varias ventanas del mismo (rama `pip-refactor-wip`, `2ca28bc`). Se descartó:
 
-#### Qué hacía diferente
-
-| Aspecto | Reparenting (actual) | Clones (descartado) |
-|---------|---------------------|---------------------|
-| Panel en PiP | El mismo elemento DOM | Copia profunda (`cloneNode`) |
-| Event listeners | Sobreviven | No existen en el clon |
-| Audio bindings | Intactos | Solo en el source |
-| Sincronización | Innecesaria | `MutationObserver` + `syncCloneVisuals()` continuo |
-| Eventos de usuario | Nativos | Event forwarding: captura → cálculo de coords → dispatch sintético |
-| Multi-instancia | ❌ 1 PiP por panel | ✅ N PiPs del mismo panel |
-| Líneas de código | ~1700 | ~2700 |
-
-#### Por qué fue problemático
-
-1. **Event forwarding por tipo de control**: Cada tipo de control (knob, slider, switch, pin, joystick) necesitaba su propio pipeline. Los sliders `<input type="range">` fueron los peores: el browser mueve el thumb nativamente al recibir eventos de puntero, obligando a calcular valores por delta (`computeSliderValueFromDelta`) y aplicarlos programáticamente al source (`applySliderValue`).
-
-2. **WebKit tablet y `<input type="range">`**: En iPad/tablets WebKit, ni `pointer-events: none`, ni `disabled`, ni `preventDefault()` impiden que el browser mueva el thumb nativo del slider al tocarlo. Se probaron 5 enfoques (6 commits), incluyendo un overlay CSS `::after` sobre los shells. El problema opera a nivel de compositor, por debajo de CSS/HTML.
-
-3. **Sincronización bidireccional**: El clon debía reflejar en tiempo real los cambios del source (rotaciones de knobs, valores de sliders, estados de switches, píxeles de canvas). Esto requirió `SYNC_TARGETS`, `SYNC_CLASS_TARGETS`, loops de `requestAnimationFrame` para canvas, y un `MutationObserver` cuyo `refreshClone()` reemplazaba el DOM completo — perdiendo las CSS transitions cada vez.
-
-4. **Tooltips en el clon**: Los tooltips del source no son visibles en el clon. Se creó un sistema paralelo con flags (`__synthFromPip`, `_sliderFromPip`, `_sliderPipInstanceId`), bypass de `hasTouchCapability()` para eventos sintéticos, y `mouseenter`/`mouseleave` sintéticos.
-
-5. **Cascada de efectos secundarios**: Cada fix generaba un nuevo bug. CSS `pointer-events: none` en sliders rompía switches. `disabled` en sliders alteraba la apariencia. Tooltip por `pointerdown` movía el slider a su valor máximo. Cada iteración requería modificar archivos fuera de `pipManager.js` (outputChannel, knob, tooltipManager, main.css…).
-
-#### Lecciones
-
-- **DOM reparenting >> cloning** para paneles interactivos con bindings de audio. La clonación solo merece la pena si los controles son puramente de lectura.
-- **Multi-instancia PiP del mismo panel** requiere una arquitectura fundamentalmente diferente (posiblemente Web Components con shadow DOM, o virtualización del state con render múltiple). No es viable como refactorización incremental del sistema actual.
-- **`<input type="range">` en WebKit tablet** es indomable con CSS/JS estándar para bloquear interacción nativa. Solo un overlay DOM (elemento físico encima) funciona, y aun así introduce complejidad en el forwarding de eventos.
+- Hay que reenviar cada gesto al original, y cada clase de mando pide su manera; hay que copiar de vuelta giros, valores y lienzos; y los cartelitos quedan en el original. Cada arreglo traía otro fallo.
+- En las tabletas con WebKit no hay manera de impedir que un `<input type="range">` mueva su propio tirador: ni `pointer-events: none`, ni `disabled`, ni `preventDefault()`. Solo un elemento encima.
+- Copiar vale para lo que solo se mira. Varias ventanas del mismo panel pedirían pintar varias veces un estado, que es otra arquitectura.
 
 ---
 

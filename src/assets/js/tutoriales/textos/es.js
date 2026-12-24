@@ -1163,8 +1163,8 @@ export default {
     },
     'corregir-un-paso': {
       titulo: 'Corregir un paso',
-      portada: 'Has escrito una melodía entera y una nota está mal. No hay que empezar de nuevo: se busca el paso, se cambia, y las demás ni se enteran.',
-      montado: 'En la memoria está el «Campanero», con una nota equivocada. La pista A manda en el oscilador 1, y el teclado de arriba ya está conectado a la entrada. Lo que tengas puesto se guarda y vuelve al salir.',
+      portada: 'Una nota de la melodía está mal. No hay que empezar de nuevo: se busca su paso, se cambia, y las demás ni se enteran.',
+      montado: 'En la memoria está el «Campanero», con una nota equivocada. El teclado de arriba ya está conectado para grabar. Lo que tengas puesto se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Una nota, y solo una',
@@ -1219,8 +1219,8 @@ export default {
     },
     'otra-capa': {
       titulo: 'Otra capa encima',
-      portada: 'El secuenciador tiene seis pistas. Puedes grabar una melodía en la primera y, mientras suena, grabar otra cosa en la segunda. Aquí, la mano que abre y cierra un filtro.',
-      montado: 'En la pista A hay un bajo que da vueltas. Suena con el oscilador 1, por un filtro casi cerrado. Lo que tengas puesto se guarda y vuelve al salir.',
+      portada: 'El secuenciador tiene seis pistas. Mientras suena lo grabado en una, puedes grabar otra cosa en otra. Aquí, la mano que abre un filtro.',
+      montado: 'En la pista A hay un bajo que da vueltas, por un filtro casi cerrado. Lo que tengas puesto se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Dos manos que no tienes',
@@ -1281,8 +1281,8 @@ export default {
     },
     'que-se-repita-sola': {
       titulo: 'Que se repita sola',
-      portada: 'Hasta ahora, para volver a oír algo había que pulsar Reset Sequence. Se puede poner una marca al final, para que el secuenciador lo pulse él.',
-      montado: 'En la memoria hay ocho notas, de la 0 a la 7. El joystick de la izquierda está arriba del todo: da los voltios con que se pone la marca. Lo que tengas puesto se guarda y vuelve al salir.',
+      portada: 'Para volver a oír algo hay que pulsar Reset Sequence. Pero se puede poner una marca al final, y que lo pulse él solo.',
+      montado: 'En la memoria hay ocho notas. El joystick de la izquierda, arriba del todo, da los voltios para poner la marca. Lo que tengas puesto se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Una vuelta sin fin',
@@ -1344,8 +1344,8 @@ export default {
     },
     'relojes-raros': {
       titulo: 'Relojes raros',
-      portada: 'El reloj del secuenciador entra por la matriz, así que cualquier cosa que dé pulsos puede llevar el compás: un oscilador, dos a la vez o el azar.',
-      montado: 'En la memoria hay una escala que se repite. Los osciladores 2 y 3 van en gama baja, tan lentos que no se oyen, y todavía no están conectados. Lo que tengas puesto se guarda y vuelve al salir.',
+      portada: 'El reloj entra por la matriz. Por eso, cualquier cosa que dé pulsos puede llevar el compás: un oscilador, dos a la vez o el azar.',
+      montado: 'En la memoria hay una escala que se repite. Los osciladores 2 y 3 van muy lentos, y aún no están conectados. Lo que tengas puesto se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'El compás es un cable más',
@@ -1505,9 +1505,9 @@ export default {
     },
     'secuenciador-afinado': {
       titulo: 'Afinar el secuenciador',
-      portada: 'El secuenciador no guarda notas: guarda números, y solo tiene 256 alturas para todo. Hay que ponerlo de acuerdo con el teclado, en dos pasos: que la nota no baile y que los intervalos sean los que son.',
-      montado: 'El teclado de arriba entra en la pista A, y la pista A manda en el oscilador 1. Está grabando todo el rato: así se oye lo que hace la memoria. Lo que tengas puesto se guarda y vuelve al salir.',
-      aviso: 'Ten el volumen de tu aparato a media altura. Con auriculares se oye mejor.',
+      portada: 'El secuenciador guarda números, y solo tiene 256. Para que se entienda con el teclado hay que afinarlo: que la nota no baile, y que las octavas sean octavas.',
+      montado: 'El teclado de arriba pasa por la pista A, que está grabando: así se oye lo que hace la memoria. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Afinado para grabar',
         texto: 'Primero Pitch, hasta que ninguna nota baile. Después Voltage A, hasta que las octavas sean octavas. En ese orden: si vuelves a tocar Pitch, hay que repetir lo otro. Cada pista tiene su mando, y se afina igual.',

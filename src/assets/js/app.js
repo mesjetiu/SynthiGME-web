@@ -192,6 +192,7 @@ import { envelopeFollowerOSCSync } from './osc/oscEnvelopeFollowerSync.js';
 import { invertorBufferOSCSync } from './osc/oscInvertorBufferSync.js';
 import { treatmentOSCSync } from './osc/oscTreatmentSync.js';
 import { frequencyMeterOSCSync } from './osc/oscFrequencyMeterSync.js';
+import { filterOSCSync, filterBankOSCSync, voltmeterOSCSync } from './osc/oscMandosSync.js';
 import { oscilloscopeOSCSync } from './osc/oscOscilloscopeSync.js';
 import { ringModOSCSync } from './osc/oscRingModSync.js';
 import { envelopeShaperOSCSync } from './osc/oscEnvelopeShaperSync.js';
@@ -370,6 +371,9 @@ class App {
     invertorBufferOSCSync.init(this);
     treatmentOSCSync.init(this);
     frequencyMeterOSCSync.init(this);
+    filterOSCSync.init(this);
+    filterBankOSCSync.init(this);
+    voltmeterOSCSync.init(this);
     oscilloscopeOSCSync.init(this);
     ringModOSCSync.init(this);
     envelopeShaperOSCSync.init(this);

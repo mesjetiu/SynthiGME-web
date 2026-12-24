@@ -189,8 +189,8 @@ describe('oscAddressMap', () => {
       assert.strictEqual(MODULE_PARAMETERS.reverb.count, undefined);
     });
 
-    it('filtros deben tener 3 instancias', () => {
-      assert.strictEqual(MODULE_PARAMETERS.filter.count, 3);
+    it('hay ocho filtros: cuatro paso bajo y cuatro paso alto', () => {
+      assert.strictEqual(MODULE_PARAMETERS.filter.count, 8);
     });
 
     it('joysticks deben tener 2 instancias con 4 parámetros', () => {

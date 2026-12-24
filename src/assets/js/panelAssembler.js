@@ -62,6 +62,7 @@ import { echoOSCSync }                  from './osc/oscEchoSync.js';
 import { ringModOSCSync }               from './osc/oscRingModSync.js';
 import { treatmentOSCSync }             from './osc/oscTreatmentSync.js';
 import { frequencyMeterOSCSync }        from './osc/oscFrequencyMeterSync.js';
+import { filterOSCSync, filterBankOSCSync, voltmeterOSCSync, FILTROS, BANDAS } from './osc/oscMandosSync.js';
 import { oscilloscopeOSCSync }          from './osc/oscOscilloscopeSync.js';
 import { treatmentConfig, frequencyMeterConfig } from './configs/index.js';
 
@@ -237,6 +238,7 @@ export function buildPanel1(app) {
     for (const bank of filterBanks) {
       bank.ids.forEach((filterId, bankIndex) => {
         const moduleIndex = bankIndex + 1;
+        const numeroOSC = FILTROS.indexOf(filterId);
         const filterModuleUI = blueprint.modules?.[filterId]?.ui || {};
         const filterModule = new SynthiFilterModule(app.engine, `${bank.modulePrefix}-${moduleIndex}`, {
           mode: bank.mode,
@@ -262,17 +264,26 @@ export function buildPanel1(app) {
           knobOptions: {
             frequency: {
               ...filterConfig.knobs.frequency,
-              onChange: (value) => filterModule.setFrequency(value),
+              onChange: (value) => {
+                filterModule.setFrequency(value);
+                filterOSCSync.sendChange('frequency', value, numeroOSC);
+              },
               getTooltipInfo: getFilterFrequencyTooltipInfo(bank)
             },
             response: {
               ...filterConfig.knobs.response,
-              onChange: (value) => filterModule.setResponse(value),
+              onChange: (value) => {
+                filterModule.setResponse(value);
+                filterOSCSync.sendChange('response', value, numeroOSC);
+              },
               getTooltipInfo: getFilterResponseTooltipInfo(bank)
             },
             level: {
               ...filterConfig.knobs.level,
-              onChange: (value) => filterModule.setLevel(value),
+              onChange: (value) => {
+                filterModule.setLevel(value);
+                filterOSCSync.sendChange('level', value, numeroOSC);
+              },
               getTooltipInfo: filterLevelTooltip
             }
           }
@@ -919,6 +930,7 @@ export function buildPanel2(app) {
       },
       onLevelChange: (bandIndex, value) => {
         ofbModule.setBandLevel(bandIndex, value);
+        filterBankOSCSync.sendChange(BANDAS[bandIndex], value);
       }
     });
 
@@ -2081,7 +2093,8 @@ export function buildPanel4(app) {
       // Crear voltímetro funcional dentro del frame
       const vm = new Voltmeter({
         id: vmId,
-        channelIndex: i - 1
+        channelIndex: i - 1,
+        onChange: (modo) => voltmeterOSCSync.sendChange('mode', modo === 'control' ? 1 : 0, i - 1)
       });
       frame.appendToContent(vm.createElement());
 

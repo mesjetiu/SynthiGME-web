@@ -79,7 +79,7 @@ function fakeKnob(min, max) {
  */
 function createFakeApp() {
   const osc = { knobs: [fakeKnob(0, 10), fakeKnob(0, 10), fakeKnob(-5, 5)], rangeEl: fakeEl(), rango: 'hi', ponerRango(r) { this.rango = r; } };
-  const voltmeter = { toggleEl: fakeEl(), mode: 'signal', deserialize({ mode }) { this.mode = mode; } };
+  const voltmeter = { toggleEl: fakeEl(), mode: 'signal', serialize() { return { mode: this.mode }; }, deserialize({ mode }) { this.mode = mode; } };
   const retrigger = { element: fakeEl(), estado: 'b', avisos: [], getState() { return this.estado; }, setState(e) { this.estado = e; }, onChange(e) { this.avisos.push(e); } };
   const pulsadores = Object.fromEntries(['gate/1', 'boton/start'].map(k => [k, { element: fakeEl(), toques: [], tocar(si, mano) { this.toques.push([si, mano]); } }]));
   const noise = { knobs: { colour: fakeKnob(0, 10), level: fakeKnob(0, 10) } };

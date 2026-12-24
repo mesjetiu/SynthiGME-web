@@ -365,9 +365,10 @@ mando; el CV de la columna SLEW CONTROL suma: positivo frena, negativo acelera.
 
 **Ejemplo:** `/SynthiGME/slew/1/rate 4.5`
 
-### 12. Filtros (`/filter/{1-3}/...`)
+### 12. Filtros (`/filter/{1-8}/...`)
 
-> **Nota:** El mapa OSC define 3 filtros genéricos como placeholder del diseño original del Synthi 100. La implementación actual tiene 8 filtros CEM3320 en el Panel 1 (4 LP + 4 HP), pero la sincronización OSC de estos módulos aún no está implementada.
+Los ocho del panel 1, en el orden de la matriz de audio: **1 a 4, paso bajo; 5 a 8,
+paso alto**.
 
 ```
 /filter/{n}/frequency   # 0 - 10
@@ -620,6 +621,18 @@ La lectura no se envía por OSC.
 
 **Ejemplo:** `/SynthiGME/freqMeter/range 2`
 
+### 24. Voltímetros (`/voltmeter/{1-8}/...`)
+
+El interruptor de cada uno de los ocho del panel 4: qué mide.
+
+```
+/voltmeter/{n}/mode     # 0 nivel de señal, 1 tensión de control
+```
+
+Lo que marca la aguja no se envía por OSC.
+
+**Ejemplo:** `/SynthiGME/voltmeter/3/mode 1`
+
 ---
 
 ## Mecanismo Anti-Loop
@@ -833,6 +846,7 @@ src/assets/js/
     ├── oscRandomCVSync.js       # Sincronización de random CV generator (Panel 3)
     ├── oscRingModSync.js        # Sincronización de ring modulators (Panel 1)
     ├── oscReverbSync.js         # Sincronización de spring reverb (Panel 1)
+    ├── oscMandosSync.js         # Filtros (Panel 1), banco de octavas (Panel 2) y voltímetros (Panel 4)
     └── oscMatrixSync.js         # Sincronización de matrices audio/control + PWM
 
 tests/
@@ -840,6 +854,7 @@ tests/
     ├── oscAddressMap.test.js
     ├── oscControlSync.test.js
     ├── oscKeyboardSync.test.js
+    ├── oscMandosSync.test.js
     ├── oscMatrixSync.test.js
     ├── oscOscillatorSync.test.js
     ├── oscRandomCVSync.test.js

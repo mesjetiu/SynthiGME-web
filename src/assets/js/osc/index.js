@@ -71,6 +71,9 @@ export { slewLimiterOSCSync } from './oscSlewLimiterSync.js';
 export { envelopeFollowerOSCSync } from './oscEnvelopeFollowerSync.js';
 export { invertorBufferOSCSync } from './oscInvertorBufferSync.js';
 
+// Sincronización de los filtros, el banco de octavas y los voltímetros
+export { filterOSCSync, filterBankOSCSync, voltmeterOSCSync } from './oscMandosSync.js';
+
 // Sincronización de los envíos y retornos para equipo externo (panel 2)
 export { treatmentOSCSync } from './oscTreatmentSync.js';
 

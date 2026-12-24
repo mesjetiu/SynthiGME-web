@@ -29,7 +29,16 @@ export function interruptorDe(app, { type, ui }, moduleId, clave) {
         : null;
 
     case 'voltmeter':
-      return { element: ui.toggleEl, inicial: false, poner: (si) => ui.deserialize({ mode: si ? 'control' : 'signal' }) };
+      return {
+        element: ui.toggleEl,
+        inicial: false,
+        poner: (si) => {
+          const mode = si ? 'control' : 'signal';
+          if (ui.serialize().mode === mode) return;
+          ui.deserialize({ mode });
+          ui.onChange?.(mode);
+        }
+      };
 
     case 'keyboard': {
       const lado = moduleId.includes('upper') ? 'upper' : 'lower';

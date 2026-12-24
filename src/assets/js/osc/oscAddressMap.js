@@ -224,10 +224,10 @@ export const MODULE_PARAMETERS = {
     }
   },
 
-  // Filtros (3 instancias)
+  // Filtros del panel 1: 1-4 paso bajo, 5-8 paso alto
   filter: {
     indexed: true,
-    count: 3,
+    count: 8,
     parameters: {
       frequency: { type: 'float', min: 0, max: 10 },
       response: { type: 'float', min: 0, max: 10 },
@@ -247,6 +247,15 @@ export const MODULE_PARAMETERS = {
       '2000': { type: 'float', min: 0, max: 10 },
       '4000': { type: 'float', min: 0, max: 10 },
       '8000': { type: 'float', min: 0, max: 10 }
+    }
+  },
+
+  // Voltímetros del panel 4: 0 señal, 1 tensión de control
+  voltmeter: {
+    indexed: true,
+    count: 8,
+    parameters: {
+      mode: { type: 'int', min: 0, max: 1 }
     }
   },
 

@@ -381,7 +381,8 @@ Fijado como `QUIRK` en `tests/electron/multichannelActivation.test.js`:
   no existe: el rango llega por mensaje `setRange`. Corregido.
 
 **RESUELTO el 22-dic-2026** (`design/caza-bugs-2026-12/sonido.md`): interpola el
-cruce y promedia periodos enteros. Queda como estaba lo de la nota fuera de rango.
+cruce y promedia periodos enteros. **Y rehecho entero el 24-dic-2026** desde su plano
+(`module_research/pitch_to_voltage_converter/comprobacion_2026-12.md`): nada de lo de arriba vale ya.
 
 ### Hallazgo al probar el VCA real (pendiente de decisión)
 

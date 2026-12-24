@@ -111,6 +111,12 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - Mean llega a 53 cambios por segundo, y antes a 20. Con Variance, los hay mucho más largos y mucho más cortos.
   - Voltage 1 y 2 no saltan: resbalan unas milésimas.
   - El pulso de Key es más corto y más alto, y entre pulsos no descansa en 0, sino un poco del otro lado. Dispara las envolventes como dice el Handbook.
+- **El convertidor de altura a tensión, rehecho sobre el plano de 1982** (`module_research/pitch_to_voltage_converter/comprobacion_2026-12.md`):
+  - Se queda con la nota de abajo aunque el sonido tenga muchos armónicos, y sigue desde 100 Hz.
+  - Range va de nada a una octava por octava, a 10, que es donde viene puesto. Ya no invierte ni dobla: el uno por uno estaba en 7.
+  - 0 V son 320 Hz, y antes 440. En un salto resbala unas centésimas.
+- **Las entradas, los envíos y los retornos ganan lo que dice su plano**, con tope en ±10,5 V (`module_research/treatment_sends/NOTAS.md`): con el mismo mando, un micrófono o un retorno
+  entran 16 dB más fuertes, y un envío sale 3 dB más.
 - Se quita de Ajustes la deriva térmica, que no hacía nada: los osciladores de esta máquina van compensados.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.

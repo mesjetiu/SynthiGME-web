@@ -47,7 +47,7 @@ nativo, 181 a 187.
 
 ### Continua
 
-Los envíos sacan tensión continua, exacta, como en el aparato. El tope es ±1: lo que pase, se recorta.
+Los envíos sacan tensión continua, exacta, como en el aparato. El tope de la tarjeta, ±1, son los ±10,5 V de su amplificador: lo que pase, se recorta. En las entradas y los retornos, ±1 son 6,9 V.
 
 ## Cómo está hecho
 

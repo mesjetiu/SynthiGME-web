@@ -108,9 +108,9 @@ y pegándolas en rejilla.
 | `noise/` | Implementado. **Con el esquema D100-01 C1** |
 | `octave_filter_bank/` | Implementado |
 | `output_channels/` | Implementado |
-| `pitch_to_voltage_converter/` | Implementado |
+| `pitch_to_voltage_converter/` | Implementado. **Con el esquema D100-25 C1**; el extracto de NotebookLM es del Handbook, de una máquina anterior: el mando de Cuenca no invierte |
 | `random_voltage/` | Implementado. **Con el esquema D100-21 C1** |
 | `sequencer/` | Implementado |
 | `slew_limiters/` | Implementado (18-dic-2026). **Con el esquema D100-06 C1** |
 | `spring_reverb/` | Implementado (la máquina de Cuenca tiene una sola unidad). **Con el esquema D100-16 C1** |
-| `treatment_sends/` | Envíos y retornos externos, implementados (18-dic-2026): mandos, matriz y el «equipo externo» como canales físicos de Ajustes de Audio. **Con los esquemas D100-10 C1 y D100-12 C1** |
+| `treatment_sends/` | Envíos y retornos externos, amplificadores de entrada y joysticks (es la misma placa), implementados: mandos, matriz y el «equipo externo» como canales físicos de Ajustes de Audio. **Con los esquemas D100-10 C1 y D100-12 C1** |

@@ -206,13 +206,9 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
 #### ✅ COMPLETADO
 
 - [x] **PVC completo**
-  - Detección de frecuencia por cruce por cero de medio ciclo
-  - Conversión logarítmica 1V/Oct (ref A4=440Hz)
-  - Track & Hold: mantiene último voltaje cuando señal cae bajo umbral
-  - Knob Range vernier con curva piecewise de 3 segmentos
+  - El circuito de 1982 entero (D100-25 C1): `module_research/pitch_to_voltage_converter/comprobacion_2026-12.md`
   - Entrada audio Panel 5 col 50, salida CV Panel 6 fila 121
-  - Keepalive GainNode, lazy start, dormancy automática
-  - Sincronización OSC (/pvc/range), 95 tests
+  - Dormancy automática y sincronización OSC (/pvc/range)
 
 #### ⏳ PENDIENTES
 
@@ -417,7 +413,7 @@ Nota: `detune` NO está suavizado (correcto: la FM por matriz vía detune no se 
 
 - [x] Colocar todos los módulos aunque no estén funcionando.
 - [ ] OSC: probar entre dispositivos y perfeccionarlo.
-- [ ] Revisar input amplifier levels según manuales técnicos.
+- [x] Revisar input amplifier levels según manuales técnicos.
 
 ## Objetivo v0.8.0 (optimización y publicación tester)
 

@@ -4,7 +4,7 @@
 D100-10 C1 (esquema de los envíos, PDF 39), D100-10 W1 (su cableado, PDF 90),
 D100-12 C1 (el amplificador de entrada, que es también el retorno, PDF 41),
 D100-12 W1/1 (cableado de las entradas, PDF 91) y D100-12 W1/2 (cableado de
-los retornos, PDF 92)**, leídos a vista el 18-dic-2026; la transcripción
+los retornos, PDF 92)**, y D100-12 W1/3 (cableado de los joysticks, PDF 93), leídos a vista el 18 y el 24-dic-2026; la transcripción
 afinada está en el repo privado (`transcripciones/manual_tecnico_1982.md`).
 Ver `../README.md` para dónde está el manual.
 
@@ -79,7 +79,7 @@ electrónicamente, con un máximo de +16 dBm sobre 600 Ω.
    muy por encima de 100 kHz.
 5. **Recorte.** Los 5534 a ±12 V se quedan en unos ±10,5 V por pata: con el
    mando al tope, recorta un nodo por encima de ~3 V de pico (≈ 0,74 en la
-   escala digital de la web, 1 = 4 V). No se modela (ver abajo).
+   escala digital de la web, 1 = 4 V).
 
 ## El retorno, componente a componente (D100-12 C1)
 
@@ -103,19 +103,26 @@ BUFFERS. (4 PER P.C.B.)».
 ## Lo que se implementó
 
 Sin worklet: son operacionales en continua con los polos lejos, y queda una
-ganancia por mando. **Dos `GainNode` por módulo**: la entrada (el nodo de la
-matriz o la Cannon) a ganancia 1 y el LEVEL.
+ganancia por mando y un tope. **Un `GainNode`** (el LEVEL con su ×3,55) y **un
+`WaveShaper`** con una recta de dos puntos, que es el tope (`utils/topeD100.js`).
 
 1. **LEVEL 10K LOG** con la curva de todos los Level de la web
-   (`dialToLogGain`, base 100): a 10, ×1; a 5, −21 dB; a 0, silencio. Empieza
+   (`dialToLogGain`, base 100): a 5, 21 dB menos que a 10; a 0, silencio. Empieza
    cerrado, como los Input Amplifiers.
-2. **Normalización.** Con el mando al tope, el envío y el retorno dan
-   **ganancia 1** en la web, como el resto de la máquina (el eco, la reverb,
-   los Input Amplifiers). Las ×3,55 del plano quedan en
-   `treatment.config.js` (`sendGainV`, `returnGainV`) y en estas notas. En la
-   máquina real un bucle envío → aparato a ×1 → retorno, con los dos al tope,
-   ganaría ×25 (+28 dB entre patas balanceadas): los niveles de estudio se
-   ajustaban para no llegar ahí.
+2. **La ganancia y el tope del plano** (24-dic-2026; antes, ganancia 1 al tope y
+   sin límite): ×3,55 detrás del mando y ±10,5 V. Los números, en `placas`, de
+   `treatment.config.js`, y en `placa`, de `inputAmplifier.config.js`.
+   Con los dos LEVEL a tope, un bucle envío → aparato a ×1 → retorno gana ×8,3
+   y se queda en los topes.
+
+   **Cuánto vale el 1,0 de la tarjeta**, que no lo dice ningún plano: lo más que
+   el manual da a cada conector.
+
+   | | El 1,0 de la tarjeta | De la tarjeta a la matriz, o al revés, con LEVEL a 10 |
+   |---|---|---|
+   | Entradas y retornos | +16 dBu, 6,9 V de pico | ×6,1 (+15,7 dB sobre lo de antes) |
+   | Envíos | ±10,5 V, el tope de cada pata | ×1,35 (+2,6 dB): un oscilador a tope recorta desde 9,3 |
+
 3. **El nodo nace con el valor del mando**: sin rampa desde otro valor, la
    lección del eco y los slews.
 4. **Reposo**: un envío duerme si no tiene ningún pin en su columna; un
@@ -128,9 +135,8 @@ matriz o la Cannon) a ganancia 1 y el LEVEL.
 
 ### Lo que no se modela
 
-- **El recorte** de los operacionales (±10,5 V). Con la normalización a 1,
-  la tarjeta de sonido recorta en 1,0, que es antes que el plano en el envío
-  (≈ 0,74 × 4 V × 3,55 = 10,5 V).
+- **El tope del primer amplificador**, antes del LEVEL: con lo que da una
+  tarjeta no se llega.
 - **La salida balanceada como tal**: la web saca una señal, la de la pata 2.
 
 ## Qué es el «equipo externo» en la web
@@ -171,12 +177,26 @@ comprobación en Chromium con el worklet de verdad:
 
 El cableado de las entradas (D100-12 W1/1) dice que los ocho LEVEL son
 también **10K LOG**, y la placa la misma: entrada diferencial ×1 y ×3,55
-detrás. En la web tenían un mando lineal de 0 a 1; desde el 18-dic-2026 es el
-mismo que el de los retornos: dial de 0 a 10, curva logarítmica y ganancia 1
-al tope (`modules/inputAmplifier.js`).
+detrás. En la web son los mismos números que los retornos
+(`modules/inputAmplifier.js`), desde el 24-dic-2026 también en ganancia y tope.
+
+## Los joysticks: la misma placa, y ya estaban bien
+
+El tercer uso de la placa (D100-12 W1/3, PDF 93; comprobado el 24-dic-2026). El
+palo son dos potenciómetros de 10K LIN entre +12 y −12 V; con la pata − al aire
+la entrada queda en ×0,5; detrás, el Range, **10K LIN**, y el ×3,55.
+
+- Con todo el giro del potenciómetro saldrían ±21 V, recortados en 10,5. El
+  Handbook (PDF 64 y 65) dice **±8 V**: cuadra con un palo que solo mueve el
+  37 % del giro, que es lo normal en un joystick.
+- Lo que hay en la web es eso mismo: ±8 V con el Range a 10, recto en los dos
+  mandos y 0 V en el centro. **No se ha cambiado nada.**
+- En el plano los rótulos ↕ y ↔ del palo y de los niveles están cruzados. Se ha
+  dejado como en el panel.
 
 ## Pendiente de confirmar en la máquina
 
 - Que la pata 2 de las Cannon de envío vaya en fase con el nodo (por el
   plano, sí).
 - El nivel de recorte del envío con el mando al tope.
+- Los ±8 V de los joysticks: con el voltímetro del panel, en un momento.

@@ -57,7 +57,7 @@ El motor de audio es exigente. Si notas cortes o "glitches" en el sonido:
 | **Spring Reverb** | Reverberación de muelle con allpass + feedback loop (RT60=2.4s). Mix wet/dry con control CV. |
 | **Octave Filter Bank** | 8 filtros paso-banda en paralelo (59–7924 Hz, 12 dB/oct, Q≈2), con los centros y la ganancia de sus condensadores y resistencias. Potenciómetros 10K log por banda. |
 | **Secuenciador Digital** | Digital Sequencer 1000: memoria de 1024 eventos, 6 pistas de voltaje (0-7V, DAC 8-bit), 4 pistas de key/gate. Grabación selectiva con overdubbing. Clock interno 0.1-500 Hz. Display hex. |
-| **Pitch to Voltage** | Convertidor de frecuencia a voltaje 1V/Oct con track & hold. Detecta el pitch de señales de audio y genera CV proporcional. |
+| **Pitch to Voltage** | Convertidor de altura a tensión, 1 V por octava. Sigue la fundamental de lo que entra y guarda la última nota. |
 | **Teclados duales** | Upper y Lower keyboard con Pitch (1V/Oct), Gate y Velocity. Modos Normal/Latch/Legato. MIDI Learn. Ventana flotante PiP. |
 | **Random CV Generator** | Generador de voltaje aleatorio con reloj 0.2-20 Hz y jitter configurable. 2 salidas DC ±2.5V + pulso Key. |
 | **Joysticks** | 2 joysticks XY con voltaje DC bipolar (±8V), knobs Range X/Y independientes. Control en tiempo real para modulación de parámetros vía matriz de control. |

@@ -562,13 +562,10 @@ Convertidor Pitch-a-Voltaje (placa PC-25). Detecta la frecuencia fundamental de 
 **Knobs (float, continuo):**
 
 ```
-/pvc/range              # 0 - 10 (rango de frecuencia, piecewise 3 segmentos)
+/pvc/range              # 0 - 10 (Pitch Spread)
 ```
 
-El dial Range usa una curva piecewise de 3 segmentos:
-- `[0, 3.5]` → octavas `[-2, 0]` (rango grave)
-- `[3.5, 7]` → octavas `[0, 1]` (rango medio)
-- `[7, 10]` → octavas `[1, 2]` (rango agudo)
+A 0 no sale nada, a 5 media octava por octava y a 10 una por una. 0 V son 320 Hz.
 
 **Routing en matrices:**
 

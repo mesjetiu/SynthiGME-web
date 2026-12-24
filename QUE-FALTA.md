@@ -119,7 +119,8 @@ D100-12). Los ocho mandos del panel 2 ya suenan: envíos en las columnas 44-47
 de audio y retornos en las filas 83-86. El «equipo externo» son los canales
 físicos, elegidos en Ajustes de Audio (filas Send 1-4 en la salida, columnas
 Ret1-4 en las entradas); sin ruteo, el envío no sale y el retorno está en
-silencio. Detalle en `module_research/treatment_sends/NOTAS.md`.
+silencio. Desde el 24-dic-2026, con la ganancia y el tope del plano, y lo mismo
+los ocho amplificadores de entrada. Detalle en `module_research/treatment_sends/NOTAS.md`.
 
 Queda abierto lo que se apuntaba aquí: que el «equipo externo» pueda ser
 también un `AudioWorklet` del usuario u otra pestaña. Es el punto por donde la
@@ -235,7 +236,10 @@ esta máquina: son **preguntas para el manual de 1982**, no conclusiones.
   fábrica de la frecuencia.
 - ~~**Rango de los joysticks**~~: el folleto de 1971 dice ±2 V, pero el Handbook
   del Synthi 100 dice ±8 V por eje, que es lo que damos (desde el 22-dic-2026 de
-  verdad: antes salía la mitad).
+  verdad: antes salía la mitad). Cotejado con su plano el 24-dic-2026: cuadra.
+- ~~**El convertidor de altura a tensión**~~: rehecho sobre su plano (24-dic-2026),
+  `module_research/pitch_to_voltage_converter/comprobacion_2026-12.md`. Dos ajustes
+  de la placa están hallados por ordenador, y el plano tiene una errata.
 - ~~**El secuenciador**~~: comprobado entero contra el manual de 1982 y el
   Handbook (23-dic-2026), `module_research/sequencer/comprobacion_2026-12.md`.
   Queda sin saber, porque no lo dicen los papeles, el tope exacto del reloj y si

@@ -45,7 +45,7 @@ Cosas que estaban bien y ahora tienen respaldo documental:
   `maxReverbTimeS: 2.4`). Detalle en `../spring_reverb/NOTAS.md`.
 - **Control de tono de los canales de salida**: «Filter: A single knob providing
   continuous transition between first order low pass and first order high pass».
-  Primer orden y transición continua: es lo que hace `outputFilter.worklet.js`.
+  El de la máquina de 1982 está en su plano (`../output_channels/comprobacion_2026-12.md`).
 - **Switch Off de los canales de salida**: «Totally disconnect output from the pan
   control, allowing the amplifier to be used earlier in the signal chain». O sea
   que la re-entrada a matriz es un uso previsto de fábrica, no un añadido nuestro.

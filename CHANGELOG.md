@@ -66,6 +66,14 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - Varias señales a tope ya no salen rotas de un canal: el recorte está detrás del fader, y se limpia al bajarlo. **Todo suena unos 6,7 dB más bajo.**
   - Cada pin tiene su propio error de resistencia: con pines blancos los acordes de tres osciladores desafinan, y con grises no. La casilla de Ajustes actúa al momento.
   - Se quita de Ajustes la saturación suave, que no hacía nada.
+- **Los canales de salida, rehechos sobre los planos de 1982** (`module_research/output_channels/comprobacion_2026-12.md`):
+  - El filtro es el de verdad: a la izquierda quita agudos y a la derecha quita graves. Antes, a la derecha los subía, sin quitar nada.
+  - Con el fader abajo, una tensión de control abre el canal: una envolvente puede llevar el volumen ella sola.
+  - Con un oscilador en la columna de nivel hay modulación de amplitud.
+  - El panorama sigue la ley de su placa: en el centro suena algo más fuerte que antes.
+  - Los voltímetros marcan como los del aparato: Signal, a fondo con 2,7 V p-p, y sin moverse con la continua; Control, ±2,5 V a fondo.
+  - Cambiar en Ajustes la respuesta de los faders se nota al momento.
+  - Gasta menos: un solo procesador por canal.
 - Se quita de Ajustes la deriva térmica, que no hacía nada: los osciladores de esta máquina van compensados.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.

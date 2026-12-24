@@ -36,7 +36,7 @@ Sistema completo de manejo de errores y telemetría anónima mínima implementad
 
 | Componente | Archivo | Descripción |
 |-----------|---------|-------------|
-| Worklet try/catch | `synthOscillator.worklet.js`, `vcaProcessor.worklet.js`, `noiseGenerator.worklet.js` | `process()` protegido: silencio limpio + `port.postMessage` error (1 vez) |
+| Worklet try/catch | `synthOscillator.worklet.js`, `noiseGenerator.worklet.js` | `process()` protegido: silencio limpio + `port.postMessage` error (1 vez) |
 | Session restore | `sessionManager.js` | Try/catch en restore callback — estado corrupto no rompe inicio |
 | Toast unificado | `toast.js` | Niveles info/success/warning/error, CSS por nivel. Reemplaza 3 implementaciones duplicadas |
 

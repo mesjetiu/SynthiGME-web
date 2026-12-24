@@ -391,7 +391,7 @@ en línea con ARCHITECTURE.md §3.1.3.
 - [x] Asimetría DC en señales grabadas (corridas hacia el negativo, distorsión al subir volumen).
   Medido el 22-dic-2026: un pulso estrecho por Out 1 se grababa con una continua de −0,53 en
   la pista individual y −0,001 en la estéreo. La toma de las pistas individuales pasa a
-  `dcBlockerOut`, lo mismo que sale por los altavoces; la re-entry sigue saliendo de
+  `outputNode`, lo mismo que sale por los altavoces; la re-entry sigue saliendo de
   `postVcaNode` y conserva la continua para CV.
 
 ## Tests de audio

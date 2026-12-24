@@ -55,7 +55,7 @@ La documentación del proyecto va en la **raíz**:
 - Calcular métricas (peak, RMS, FFT…) **dentro** de un `AudioWorkletProcessor` que ya exista en la cadena
 - Enviar resultados al hilo principal vía `port.postMessage()` (asíncrono, sin locks)
 - Activar el metering con `port.postMessage({ type: 'enableMeter' })` desde el main thread
-- Ejemplo real: el metering de los voltímetros está integrado en `outputFilter.worklet.js`
+- Ejemplo real: el metering de los voltímetros está integrado en `outputChannel.worklet.js`
 
 Esto se aplica también a futuros módulos con visualización (visor de frecuencia, osciloscopio, etc.).
 

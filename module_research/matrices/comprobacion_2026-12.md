@@ -29,11 +29,12 @@ El osciloscopio es el único sitio donde el pin «integra»: tiene 1 MΩ y 28 pF
 
 La señal entra en la célula del CEM 3330, y lo primero que puede topar está **detrás del fader**:
 
-1. **IC 5** (3140 a ±12 V, unos ±10,5 V): 18,1 V de suma, 4,53 unidades. Es lo que vuelve a la matriz.
-2. **IC 6** (5534, unos ±10 V), detrás del filtro y con ganancia 2: 8,6 V de suma, 2,16 unidades. Es lo que va a los altavoces, y aquí el 0 dBFS.
+1. **IC 5** (3140 a ±12 V, unos ±10,5 V). Es lo que vuelve a la matriz.
+2. **IC 6** (5534, unos ±10 V), detrás del filtro y con ganancia 2. Es lo que va a los altavoces, y aquí el 0 dBFS.
 
-La célula no manda: a tope de fader admite unos 28 V de suma. Los topes de los integrados son los típicos de sus hojas de datos, no medidas de la máquina. La
-cuenta: `node design/matrices/techos.mjs`; los números, en `techos`, `configs/modules/outputChannel.config.js`.
+La célula no manda: a tope de fader admite unos 28 V de suma. Los topes de los integrados son los típicos de sus hojas de datos, no medidas de la máquina. Los
+números, en `circuito`, `configs/modules/outputChannel.config.js`. **R4 ha rehecho la cuenta**: aquí se tomó una ganancia de 0,58 hasta IC 5, y es 0,9
+(`../output_channels/comprobacion_2026-12.md`).
 
 El recorte es duro, como el de un operacional, y con las esquinas suavizadas para que no meta notas ajenas. Nada de sobremuestreo.
 
@@ -47,8 +48,8 @@ El recorte es duro, como el de un operacional, y con las esquinas suavizadas par
 
 - **El banco de octavas sobre sí mismo**, con pin verde: antes dejaba el canal mudo hasta recargar la página, también con otros patches. ***Arreglado***: tope de su
   sumador, y los worklets de salida no se quedan con un valor imposible.
-- **Un canal de salida sobre sí mismo**, con pin verde: ahora se clava en continua y **la salida se queda en silencio**; antes sonaba. En el de verdad no pasaría: de la
-  matriz a IC 5 la ganancia es 0,58, que con el pin verde no llega a 1, y aquí es 1. Va con el VCA, en R4. *Pendiente.*
+- **Un canal de salida sobre sí mismo**, con pin verde: ahora se clava en continua y **la salida se queda en silencio**; antes sonaba. *Visto en R4*: con el
+  fader a tope, el de verdad hace lo mismo.
 
 ## Lo que cuesta
 
@@ -57,6 +58,6 @@ han contado nodos; **no se ha medido el consumo en un móvil**.
 
 ## Con qué se ha comprobado
 
-`tests/conexionesDePines`, `tests/ui/ajustesConEfecto` (una casilla de Ajustes que avise y que nadie escuche sale en rojo), `tests/worklets/outputFilter.worklet`,
-`dcBlocker.worklet`, `tests/octaveFilterBank`, y los de audio en Chromium. Las medidas, con la aplicación entera: `node design/matrices/medir.mjs docs`. La
+`tests/conexionesDePines`, `tests/ui/ajustesConEfecto` (una casilla de Ajustes que avise y que nadie escuche sale en rojo), `tests/worklets/outputChannel.worklet`,
+`tests/octaveFilterBank`, y los de audio en Chromium. Las medidas, con la aplicación entera: `node design/matrices/medir.mjs docs`. La
 tolerancia: `node design/matrices/tolerancia.mjs`.

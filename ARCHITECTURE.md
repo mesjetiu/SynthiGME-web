@@ -131,7 +131,7 @@ Tests: `tests/panelRouting.test.js`, `tests/stateSerializer.test.js`,
 
 | Archivo | Propósito |
 |---------|-----------|
-| `engine.js` | `AudioEngine` gestiona el `AudioContext`, buses de salida (8 lógicos → N físicos), registro de módulos, carga de AudioWorklets, y clase base `Module`. Métodos clave: `setOutputLevel()`, `setOutputPan()`, `setOutputFilter()`, `setOutputRouting()` (ruteo multicanal). Incluye sistema de **Filter Bypass** que desconecta el filtro RC cuando está en posición neutral (|v|<0.02) para ahorrar CPU. **Cadena de bus (Cuenca 1982)**: `busInput → [clipper] → VCA → postVcaNode → filtros → muteNode → [dcBlocker] → dcBlockerOut → channelGains → out`. El filtro RC (6 dB/oct, fc≈677Hz) y el DC blocker (fc=1Hz) se crean de forma diferida tras carga de worklets (`_initFilterNodes()`, `_initDCBlockerNodes()`). El nodo `postVcaNode` es el punto de split para re-entrada a matriz (POST-fader, PRE-filtro, PRE-mute, sin DC blocker). Exporta `AUDIO_CONSTANTS` (tiempos de rampa, threshold de bypass) y `setParamSmooth()` (helper para cambios suaves de AudioParam). Ver sección "Output Channel Signal Chain" para diagrama Mermaid detallado |
+| `engine.js` | `AudioEngine` gestiona el `AudioContext`, buses de salida (8 lógicos → N físicos), registro de módulos, carga de AudioWorklets, y clase base `Module`. Métodos clave: `setOutputLevel()`, `setOutputPan()`, `setOutputFilter()`, `setOutputRouting()` (ruteo multicanal). Cada canal de salida es un solo worklet, `channelNode` (`_initChannelNodes()`, tras cargar los módulos), entre tres enchufes que existen desde el principio: `input`, `postVcaNode` (lo que vuelve a la matriz) y `outputNode` (la salida). Exporta `AUDIO_CONSTANTS` (tiempos de rampa) y `setParamSmooth()` (helper para cambios suaves de AudioParam). Ver «Los ocho canales de salida» |
 | `blueprintMapper.js` | `compilePanelBlueprintMappings()` extrae filas/columnas ocultas de blueprints de paneles para configurar las matrices |
 | `matrix.js` | Lógica de conexión de pines para matrices pequeñas |
 | `oscillatorState.js` | Estado de osciladores: `getOrCreateOscState()`, `applyOscStateToNode()`. Centraliza valores (freq, niveles, pulseWidth, sineSymmetry) y aplicación a nodos worklet/nativos |
@@ -236,13 +236,12 @@ Procesadores de audio que corren en el hilo de audio para síntesis de alta prec
 | Archivo | Propósito |
 |---------|----------|
 | `synthOscillator.worklet.js` | El oscilador del Synthi de 1982 (CEM 3340), según sus planos: una sola fase para las cuatro ondas, dos salidas en voltios (seno + sierra, triángulo + pulso), suelo y techo del chip, sincronismo por flancos que da la vuelta al triángulo. Modo `single` (una onda a ±1) solo para pruebas. PolyBLEP en sierra y pulso. Ver §9. **Dormancy**: `setDormant` lo para |
-| `noiseGenerator.worklet.js` | Generador de ruido blanco con filtro COLOUR IIR de 1er orden (6 dB/oct), misma topología que `outputFilter.worklet.js`. Fuente: white noise (emulación del transistor BC169C). Filtro RC con pot 10K LIN + C 33nF, τ = 3.3×10⁻⁴ s, fc ≈ 965 Hz. AudioParam `colourPosition` (a-rate, -1..+1): -1 = LP dark/pink (atenúa HF), 0 = flat white, +1 = HP bright/blue (+6dB shelf). Coeficientes optimizados: a1 y Kinv constantes, solo δ = p·Kinv varía per-sample. DC-coupled (fmin ≈ 2-3 Hz) para uso dual audio/CV. **Dormancy**: soporta `setDormant` para early exit |
+| `noiseGenerator.worklet.js` | Generador de ruido blanco con filtro COLOUR IIR de 1er orden (6 dB/oct), Fuente: white noise (emulación del transistor BC169C). Filtro RC con pot 10K LIN + C 33nF, τ = 3.3×10⁻⁴ s, fc ≈ 965 Hz. AudioParam `colourPosition` (a-rate, -1..+1): -1 = LP dark/pink (atenúa HF), 0 = flat white, +1 = HP bright/blue (+6dB shelf). Coeficientes optimizados: a1 y Kinv constantes, solo δ = p·Kinv varía per-sample. DC-coupled (fmin ≈ 2-3 Hz) para uso dual audio/CV. **Dormancy**: soporta `setDormant` para early exit |
 | `scopeCapture.worklet.js` | La electrónica del osciloscopio Gould OS300: acoplos, disparo, base de tiempos y reparto del haz. Manda los trazos ya en centímetros de pantalla (§5). **Dormancy**: `setDormant` lo para |
 | `recordingCapture.worklet.js` | Captura de samples de audio multicanal para grabación WAV. Recibe N canales y envía bloques Float32 al hilo principal para acumulación |
 | `multichannelCapture.worklet.js` | Captura de 12 canales para salida multicanal nativa. Usa **SharedArrayBuffer** para transferencia lock-free al addon C++ de PipeWire. Ring buffer con índices atómicos, soporta prebuffer configurable |
 | `multichannelPlayback.worklet.js` | Reproducción de 8 canales desde entrada multicanal nativa. Lee audio desde **SharedArrayBuffer** donde C++ escribe samples de PipeWire. Flujo inverso a capture: PipeWire → C++ → SAB → worklet → Web Audio. Detecta underflow y rellena con silencio |
-| `vcaProcessor.worklet.js` | Emulación del VCA CEM 3330 para canales de salida. Aplica curva 10 dB/V, corte mecánico en dial=0, saturación suave para CV positivo y filtro anti-click de 1 polo (τ=5ms) **después** de la suma fader+CV. La entrada de CV se procesa a sample-rate. **Handler de mensajes**: recibe `{ type: 'resync', dialVoltage }` desde el motor para sincronizar instantáneamente `_voltageSmoothed` al despertar de dormancy, eliminando transitorio DC |
-| `outputFilter.worklet.js` | Filtro RC pasivo de 1er orden (6 dB/oct) para Output Channels. Modela el circuito real del plano D100-08 C1: pot 10K LIN + 2× 0.047µF + buffer CA3140 (ganancia 2×). Transición continua LP→plano→HP con un único AudioParam `filterPosition` (k-rate). **Audio**: LP fc(-3dB) ≈ 677 Hz, pendiente -6 dB/oct; HP shelving +6 dB en HF; zona de transición 339-677 Hz (medios-bajos). Coeficientes IIR via transformada bilineal. Carácter musical suave (un solo polo), no corte brusco |
+| `outputChannel.worklet.js` | Un canal de salida entero, según D100-08 y D100-20 de 1982: VCA CEM 3330 (9 dB/V, control muestra a muestra), filtro, interruptor, topes de los operacionales, acoplo y panorama; y las cuentas del medidor (D100-13). Ver «Los ocho canales de salida». Sin entrada no calcula |
 | `randomCV.worklet.js` | Generador de voltaje de control aleatorio (placa PC-21, D100-21 C1). Reloj interno 0.2–20 Hz con mapeo exponencial (`freq = 0.2 × 100^(norm)`), jitter temporal multiplicativo configurable (varianza 0–100%). 3 canales: V1 (DC aleatorio ±1), V2 (DC aleatorio ±1), Key (pulso 5ms, amplitud 1.0). **Dormancy**: el reloj sigue corriendo internamente durante dormancy (eventos fantasma actualizan V1/V2), la salida se silencia. Al despertar, la fase del ritmo se preserva y `_keySamplesRemaining` se resetea para evitar pulsos key espurios |
 | `keyboard.worklet.js` | Procesador de un teclado del Synthi 100, de una voz (manda la nota más aguda) (Panel 4). Gestiona lista de notas activas, cálculo de pitch (V/Oct), gate y velocity como señales de audio. 3 salidas: pitchSpread (0-10), gateLevel (-5..+5), velocityLevel (-5..+5). 2 modos de retrigger: **Key Release** (0, arriba: hay que soltarlas todas) y **Key Release or New Pitch** (1, abajo: también al cambiar la altura). Mensajes: `noteOn [nota, vel]`, `noteOff nota`, `setDormant`, `stop`. Cada instancia upper/lower es independiente. **Dormancy**: soporta `setDormant` para early exit en `process()` |
 | `synthiFilter.worklet.js` | Filtro ladder CEM3320 de 4 polos (24 dB/oct) con integrador TPT (Topology-Preserving Transform, Zavalishin): `g = tan(π·fc/fs)`, `G = g/(1+g)`. Saturación `tanh` por etapa modela los pares diferenciales OTA. 2× oversampling para reducir delay de feedback. Modo LP directo de la salida de la 4ª etapa; modo HP por sustracción binomial `[1,−4,6,−4,1]` sobre las 4 etapas. AudioParams: `cutoffControl` (V/Oct), `response` (resonancia, autooscilación ≥ 5.5). Ruido blanco inaudible (0.001) como semilla de autooscilación. Curva de realimentación: 3.95 + t·1.05 (máx 5.0). **Dormancy**: soporta `setDormant` para early exit en `process()` |
@@ -263,8 +262,7 @@ Cada módulo representa un componente de audio del Synthi 100:
 | `inputAmplifier.js` | `InputAmplifierModule` | 8 canales de entrada con control de ganancia individual |
 | `oscilloscope.js` | `OscilloscopeModule` | Osciloscopio Gould OS300 (panel 2): guarda los mandos, se los da al worklet y pone las líneas en reposo (§5) |
 | `joystick.js` | `JoystickModule` | Control XY bipolar (±8V DC) que emula los joysticks del Synthi 100. Usa `ConstantSourceNode` + `GainNode` por eje (X, Y) sin worklet para máxima eficiencia en señales DC. Knobs Range X/Y independientes (pot 10K LIN, dial 0-10 → gain 0-2, porque 1 digital = 4 V). Dormancy: silencia gains cuando ningún eje está conectado en Panel 6, restaura al reconectar. Filas 117-120 en matriz de control. Serialización completa de posición y rangos |
-| `outputChannel.js` | `OutputChannel` | Canal de salida individual con VCA CEM 3330 y filtro RC pasivo de corrección tonal (1er orden, 6 dB/oct, fc ≈ 677 Hz). Control tonal bipolar: LP (atenúa agudos) ↔ plano (0 dB) ↔ HP shelving (+6 dB en HF). Pan, nivel y switch on/off. El VCA emula la curva logarítmica 10 dB/V con corte mecánico en posición 0 y saturación suave para CV > 0V. 8 instancias forman el panel de salida. La sincronización del estado on/off se realiza en `engine.start()` para garantizar que los buses de audio existan |
-| `outputRouter.js` | `OutputRouterModule` | Expone niveles de bus como entradas CV para modulación |
+| `outputChannel.js` | `OutputChannel` | Los mandos de un canal de salida: filtro, panorama, interruptor y fader (con la respuesta elegida en Ajustes, `faderToGain`). El sonido, en `outputChannel.worklet.js`. 8 instancias forman el panel de salida. La sincronización del estado on/off se realiza en `engine.start()` para garantizar que los buses de audio existan |
 | `octaveFilterBank.js` | `OctaveFilterBankModule` | Eight-Octave Filter Bank del Synthi 100 (placa PC-22). 1 instancia en Panel 2 (`app.octaveFilterBank`, id `panel2-octave-filter-bank`). Manipulador de formantes **sin control por voltaje**: sólo nodos nativos, sin worklet. Cadena: `inputGain(1) → 8× BiquadFilter(bandpass, Q=√2) → 8× bandGain → sumNode(+10 dB makeup) → outputGain (recta con tope a ±10 V, el del 5534 de su placa)`. Centros 63·2ⁿ Hz (63…8000); con los 8 mandos al máximo la suma es aproximadamente plana, y bajar una banda crea un notch (acción sustractiva). No hay bypass por banda: un bypass `inputGain→bandGain` metería señal de banda ancha y anularía el resto de mandos. Matriz de audio: fila 109 (salida) y columna 23 (entrada); dormancy cuando no está en ninguna de las dos (`sumNode.gain → 0`). Config en `configs/modules/octaveFilterBank.config.js`; tests en `tests/octaveFilterBank.test.js` |
 | `randomCV.js` | `RandomCVModule` | Generador de voltaje de control aleatorio. Cadena: `AudioWorkletNode(random-cv, 3ch)` → `ChannelSplitter(3)` → 3× `GainNode` (voltage1, voltage2, key). Niveles V1/V2 con curva LOG (base 100, pot 10K audio taper), nivel Key lineal bipolar (±5V). Lazy start al primer pin en Panel 6. Dormancy: rampea ganancias y envía `setDormant` al worklet. Filas Panel 6: 89 (Key), 90 (V1), 91 (V2) |
 | `keyboard.js` | `KeyboardModule` | Un teclado del Synthi 100, de una voz (Panel 4). Cadena: `AudioWorkletNode(keyboard, 3ch)` → `ChannelSplitter(3)` → 3× `GainNode` (pitchSpread, gateLevel, velocityLevel). Knobs: pitchSpread (0-10), velocityLevel (-5..+5), gateLevel (-5..+5). Selector retrigger (RotarySwitch): arriba Key Release (0) / abajo Key Release or New Pitch (1). Lazy start al primer `noteOn()`. 2 instancias: upper y lower. Filas Panel 6: 111-116 (upper: pitch 111, vel 112, gate 113; lower: 114, 115, 116) |
@@ -704,184 +702,39 @@ Cuando el módulo entra en modo dormant:
 
 Esto permite que el secuenciador mantenga su estado interno sin contribuir audio. Al despertar, las salidas reflejan inmediatamente la posición actual del counter.
 
-#### Output Channel Signal Chain (Cuenca/Datanomics 1982)
+#### Los ocho canales de salida
 
-La cadena de señal de los Output Channels sigue el diagrama técnico de la versión Cuenca/Datanomics 1982 del Synthi 100. El VCA se posiciona **antes** de los filtros, permitiendo re-entrada POST-fader a la matriz.
+Placas de Datanomics de 1982: D100-08 (VCA, filtro y salida), D100-20 (panorama) y D100-13 (medidores). La comprobación, pieza a pieza: `module_research/output_channels/comprobacion_2026-12.md`. El circuito, resuelto aparte y comparado con el worklet: `node design/salidas/circuito.mjs`. Con la aplicación entera: `node design/salidas/medir.mjs docs`.
 
-```mermaid
-%%{ init: { 'theme': 'base', 'themeVariables': { 'fontSize': '12px' } } }%%
-flowchart LR
-    %% ═══════════════════════════════════════════════════════
-    %% ENTRADA
-    %% ═══════════════════════════════════════════════════════
-    MATRIX["🔲 Matriz de Audio<br/><i>columnas 42-49</i>"]
-    MATRIX --> busInput
-
-    subgraph BUS["Output Channel Bus (×8)"]
-        direction LR
-
-        busInput["busInput<br/><small>GainNode</small>"]
-        levelNode["levelNode<br/><small>GainNode</small><br/><i>VCA CEM 3330</i>"]
-        postVcaNode["postVcaNode<br/><small>WaveShaperNode</small><br/><i>SPLIT POINT, techo de IC5</i>"]
-
-        busInput --> levelNode --> postVcaNode
-    end
-
-    %% ═══════════════════════════════════════════════════════
-    %% CROSSFADE DE FILTROS (post-VCA)
-    %% ═══════════════════════════════════════════════════════
-    subgraph FILTROS["Crossfade de Filtros"]
-        direction LR
-        filterGain["filterGain<br/><small>GainNode</small><br/><i>crossfade</i>"]
-        filterNode["filterNode<br/><small>AudioWorkletNode</small><br/><i>RC 1er orden</i><br/><i>fc≈677Hz, 6dB/oct</i>"]
-        bypassGain["bypassGain<br/><small>GainNode</small><br/><i>crossfade</i>"]
-        
-        filterGain --> filterNode
-    end
-
-    postVcaNode --> filterGain
-    postVcaNode --> bypassGain
-
-    %% ═══════════════════════════════════════════════════════
-    %% MUTE + DC BLOCKER (solo ruta de salida)
-    %% ═══════════════════════════════════════════════════════
-    muteNode["muteNode<br/><small>GainNode</small><br/><i>On/Off</i>"]
-    filterNode --> muteNode
-    bypassGain --> muteNode
-
-    subgraph DCBLOCK["DC Blocker (protección altavoces)"]
-        direction LR
-        dcBlockerWorklet["dcBlockerWorklet<br/><small>AudioWorkletNode</small><br/><i>HPF 1er orden</i><br/><i>fc=1Hz</i>"]
-        dcBlockerOut["dcBlockerOut<br/><small>GainNode</small>"]
-        dcBlockerWorklet --> dcBlockerOut
-    end
-
-    muteNode --> dcBlockerWorklet
-
-    %% ═══════════════════════════════════════════════════════
-    %% SALIDA A ALTAVOCES
-    %% ═══════════════════════════════════════════════════════
-    subgraph SALIDA["Salida a Altavoces 🔊"]
-        direction LR
-        channelGains["channelGains[]<br/><small>GainNode[]</small><br/><i>ruteo multicanal</i>"]
-        stereoPanL["stereoPanL<br/><small>GainNode</small>"]
-        stereoPanR["stereoPanR<br/><small>GainNode</small>"]
-    end
-
-    dcBlockerOut --> channelGains
-    dcBlockerOut --> stereoPanL
-    dcBlockerOut --> stereoPanR
-
-    channelGains --> masterGains["masterGains[]<br/><small>→ audioCtx.destination</small><br/>🔊"]
-    stereoPanL --> stereoBusL["stereoBus.sumL"]
-    stereoPanR --> stereoBusR["stereoBus.sumR"]
-
-    %% ═══════════════════════════════════════════════════════
-    %% RE-ENTRY (sin DC blocker — DC pasa para CV)
-    %% ═══════════════════════════════════════════════════════
-    postVcaNode -->|"RE-ENTRY<br/><i>sin DC blocker</i><br/><i>DC pasa para CV</i>"| REENTRY["🔲 Matriz de Audio<br/><i>filas 75-82</i>"]
-
-    %% ═══════════════════════════════════════════════════════
-    %% CV EXTERNO
-    %% ═══════════════════════════════════════════════════════
-    CVIN["CV externo<br/><i>desde matriz</i>"] -.->|"suma con fader"| levelNode
-
-    %% ═══════════════════════════════════════════════════════
-    %% ESTILOS
-    %% ═══════════════════════════════════════════════════════
-    classDef worklet fill:#4a9eff,stroke:#2a6cb8,color:#fff
-    classDef gain fill:#f5f5f5,stroke:#999,color:#333
-    classDef matrix fill:#ffd700,stroke:#b8960a,color:#333
-    classDef split fill:#ff6b6b,stroke:#c44,color:#fff
-    classDef output fill:#51cf66,stroke:#2b9e3e,color:#fff
-
-    class filterNode,dcBlockerWorklet worklet
-    class busInput,levelNode,muteNode,filterGain,bypassGain,dcBlockerOut,channelGains,stereoPanL,stereoPanR gain
-    class MATRIX,REENTRY,CVIN matrix
-    class postVcaNode split
-    class masterGains output
-```
-
-> **Nota**: El diagrama Mermaid se renderiza automáticamente en GitHub.
-> Para verlo localmente, usar la extensión "Markdown Preview Mermaid Support" de VS Code.
-
-**Resumen de la cadena:**
+Todo el circuito va en un worklet por canal:
 
 ```
-busInput → [clipper] → VCA → postVcaNode ──→ filterGain → filterNode ─┬→ muteNode → [dcBlocker] → dcBlockerOut → channelGains → 🔊
-                                    │         bypassGain ──────────────┘                              └→ stereoPan → stereoBus
-                                    └──→ RE-ENTRY a matriz (filas 75-82) — DC pasa sin filtrar
+columna de la matriz ─→ input ─→ ┌─────────── channelNode (output-channel) ───────────┐
+                                 │ VCA → tope IC5 ┬→ C10 → filtro → on/off → ×2, tope │
+columna de control ─── entrada 1 → (fader + CV)   │                     IC6 ─┬─ C14   │
+                                 └────── 0 ───────┴── 1 ─────────────── 2 y 3 ────────┘
+                                         │            │                   │
+                           postVcaNode ←─┘   outputNode → channelGains    └→ panorama: outputL / outputR
+                      (filas 75-82, medidor)         → masterGains            de su grupo (1-4, 5-8)
 ```
 
-**Nodos clave:**
+| Parámetro (k-rate) | Unidad |
+|---|---|
+| `fader` | V, de −12 (abajo) a 0 (tope) |
+| `filtro` | de −1 (paso bajo) a +1 (paso alto) |
+| `abierto` | 0 o 1, el interruptor |
+| `pan` | de −1 a +1 |
 
-| Nodo | Tipo | Función |
-|------|------|---------|
-| `busInput` | GainNode | Punto de entrada al bus desde la matriz de audio. Lleva la escala que deshace `postVcaNode` |
-| `levelNode` | GainNode | VCA CEM 3330 emulado. Control de nivel del canal |
-| `postVcaNode` | WaveShaperNode | **Split point** para re-entrada a matriz. POST-VCA, PRE-filtro, PRE-mute. Las señales DC pasan sin filtrar. Lleva el techo del operacional que sigue al VCA (ver 3.8.12) |
-| `filterGain` | GainNode | Crossfade: ganancia de la ruta con filtro (0=bypass, 1=activo) |
-| `bypassGain` | GainNode | Crossfade: ganancia de la ruta directa (1=bypass, 0=filtro activo) |
-| `filterNode` | AudioWorkletNode | Filtro RC pasivo 1er orden (plano D100-08 C1). LP fc≈677Hz / plano 0dB / HP shelf +6dB. 6 dB/oct |
-| `muteNode` | GainNode | Switch On/Off del canal. Solo afecta salida externa |
-| `dcBlockerWorklet` | AudioWorkletNode | DC blocker 1er orden (fc=1Hz). Protege altavoces. Solo ruta de salida, NO re-entry |
-| `dcBlockerOut` | GainNode | Passthrough post-DC-blocker. Alimenta channelGains y stereoPan |
-| `channelGains` | GainNode[] | Routing a salidas físicas (multicanal) |
-| `stereoPanL/R` | GainNode | Pan estéreo (ley de igual potencia) hacia stereo buses |
+- **VCA**: 9 dB por voltio, sin codo ni corte: con el fader abajo son −108 dB, y una tensión positiva por la matriz lo abre. El control no se suaviza (4,8 kHz): con uno de audio hay modulación de amplitud. La respuesta «lineal» de Ajustes solo cambia qué tensión pone el fader de la pantalla (`faderToGain`), no el circuito.
+- **Lo que vuelve a la matriz** sale de detrás del VCA: con su continua, delante del filtro y del interruptor.
+- **Topes**: IC5, ±10,5 V; IC6 y los sumadores del panorama, ±10 V, que son el 0 dBFS. En la entrada no hay ninguno: por eso **bajar el fader quita el recorte**. Van con las esquinas suavizadas (polyBLAMP) para no dar aliasing, y el de IC5 impide que una realimentación crezca sin fin.
+- **Panorama**: 1,1 en el lado al que se lleva y 0,825 en los dos en el centro.
+- **Números**: `circuito`, en `configs/modules/outputChannel.config.js`.
+- El worklet se crea cuando llegan los módulos, con los mandos como estén; hasta entonces `channelNode` es `null`. Sin entrada no calcula (dormancy: `input` se desenchufa).
 
-**VCA CEM 3330:**
-- Sensibilidad logarítmica: 10 dB/V
-- Posición 0 del fader: corte mecánico (ignora CV externo)
-- Saturación suave para CV > 0V
-- Filtro anti-click de 1 polo (τ = 5ms) **después** de la suma fader+CV
-- Curva muy pronunciada: posición 5 ≈ -60dB
-- **Modo UI lineal (opcional)**: el slider puede mapearse a ganancia lineal mediante dial equivalente (slider 50% → ganancia 50%). El CV externo sigue aplicando la curva logarítmica 10 dB/V auténtica.
-- **Resincronización en dormancy**: cuando un Output Channel despierta de dormancy (modo suspensión para ahorrar CPU), el motor envía mensaje `{ type: 'resync', dialVoltage }` al AudioWorklet VCA para sincronizar instantáneamente el estado del filtro anti-click (`_voltageSmoothed`). Esto elimina el transitorio de ramping que causaba offset DC en la señal de re-entrada.
+**Los voltímetros del panel 4** leen de ahí mismo, sin nodos de más: `channelNode.port.postMessage({ type: 'enableMeter' })`, y cada 100 ms vuelve `{ type: 'meter', peak, rms, signal, dc }` en unidades digitales. `signal` es la media de la onda fijada por C1 y D2 de la placa del medidor (posición Signal: a fondo, 1,1 V, un seno de 2,7 V p-p) y `dc` la media con signo (posición Control: a fondo, ±2,5 V). La inercia de la aguja la pone `ui/voltmeter.js`.
 
-**Filtro RC pasivo (corrección tonal):**
-- Circuito del plano D100-08 C1: pot 10K LIN (RV1) + 2× condensadores 0.047µF (C11, C12) + buffer CA3140 (ganancia 2×)
-- **Tipo**: filtro IIR de 1er orden (un solo polo), pendiente de 6 dB/octava
-- **Constante de tiempo**: τ = R·C = 10kΩ × 47nF = 4.7×10⁻⁴ s
-- **Control bipolar** (dial -5 a +5 → interno -1 a +1):
-  - -5 (LP): fc(-3dB) ≈ 677 Hz, atenúa HF gradualmente. A 10 kHz ≈ -23 dB. Sonido oscuro.
-  - 0 (Plano): respuesta plana, 0 dB en todo el espectro (20 Hz – 20 kHz). Bypass total.
-  - +5 (HP shelf): shelving +6 dB por encima de ~677 Hz. Graves intactos (DC = 0 dB). Sonido brillante.
-- **Zona de transición**: 339-677 Hz (medios-bajos, región fundamental de voz e instrumentos)
-- **Carácter**: corrección tonal suave y musical, muy diferente de filtros resonantes o de 2º orden (12 dB/oct)
-- **Implementación**: AudioWorklet `output-filter` con coeficientes IIR via transformada bilineal. AudioParam `filterPosition` (k-rate). Creación diferida tras carga del worklet.
-- **Bypass automático**: cuando |valor| < 0.02, crossfade suave (50ms) a ruta directa para ahorrar CPU
-
-**Re-entrada a matriz:**
-- El nodo `postVcaNode` es la fuente para las filas 75-82 de la matriz de audio
-- **Sin DC blocker**: la re-entry NO pasa por el DC blocker. Las señales DC legítimas (joystick, voltajes de control) llegan intactas a la matriz para su uso como CV
-- El **DC blocker** (fc=1Hz) solo actúa en la ruta de **salida a altavoces** (entre `muteNode` y `channelGains`), protegiendo contra DC sin afectar la re-entry
-- Permite encadenar canales de salida (feedback, routing creativo)
-- La señal de re-entrada es POST-VCA pero PRE-filtro y PRE-mute, permitiendo silenciar la salida externa sin afectar el routing interno
-
-**Inicialización:**
-- Los switches On/Off se sincronizan con el engine en `app.js → engine.start()` wrapper
-- Esto garantiza que los `outputBuses[]` existan antes de aplicar el estado de mute
-
-#### Metering Zero-Node (Voltímetros)
-
-Los 8 voltímetros de Panel 4 obtienen datos de señal **sin añadir nodos al grafo de audio**. El metering se calcula dentro del `OutputFilterProcessor` (`outputFilter.worklet.js`) que ya existe en la cadena de cada bus, eliminando `AnalyserNode` y su lock contention con el hilo principal.
-
-**Protocolo:**
-1. El main thread activa la medición: `filterNode.port.postMessage({ type: 'enableMeter' })`
-2. El worklet acumula métricas per-sample sobre la señal **post-VCA** (pre-filtro, pre-mute) en ventanas de ~100 ms (`Math.round(sampleRate * 0.1)` samples)
-3. Al final de cada ventana envía `port.postMessage({ type: 'meter', peak, rms, meanAbs, meanDC })`
-4. El componente `Voltmeter` recibe los datos en `updateMeter()` y aplica balística de aguja (smoothing exponencial)
-
-**Campos enviados por ventana:**
-
-| Campo | Cálculo | Uso |
-|-------|---------|-----|
-| `peak` | Máximo valor absoluto | Vp-p en tooltip |
-| `rms` | `√(Σs²/N)` | Referencia dBFS |
-| `meanAbs` | `Σ|s|/N` (rectificado) | Modo Signal (AC): nivel 0-10 |
-| `meanDC` | `Σs/N` (con signo) | Modo Control (DC): voltaje ±5V |
-
-**Principio de diseño:** Nunca usar `AnalyserNode`, `getFloatTimeDomainData()` ni ninguna API que lea el buffer de audio síncronamente desde el hilo principal. Estas llamadas adquieren un mutex que causa cortes de audio bajo carga. El patrón `postMessage` es asíncrono y libre de locks. Este mismo patrón debe aplicarse a futuros módulos con visualización (osciloscopio, analizador de espectro, etc.).
+**Nunca usar `AnalyserNode`** ni otra API que lea el buffer de audio de forma síncrona desde el hilo principal: cogen un cerrojo que corta el sonido bajo carga. El patrón `postMessage` no.
 
 ### 3.4 UI (`src/assets/js/ui/`)
 
@@ -915,7 +768,6 @@ Componentes de interfaz reutilizables:
 | `matrixTooltip.js` | `MatrixTooltip`, `getLabelForSource()`, `getLabelForDest()` | Sistema de tooltips para pines de matriz: muestra "Source → Destination" en hover (desktop) o tap (móvil). Usa `sourceMap`/`destMap` de blueprints compilados |
 | `panelManager.js` | `PanelManager` | Gestión de paneles, carga de SVG, posicionamiento |
 | `sgmeOscillator.js` | `SgmeOscillator` | UI compuesta de oscilador (knobs + display) |
-| `outputRouter.js` | — | Helper para UI del router de salidas |
 | `contextMenuManager.js` | `ContextMenuManager` | Menú contextual jerárquico: clic derecho/long press en módulos, knobs, pines, paneles. Opciones de reinicio (panel, módulo, control individual), extraer/devolver PiP. Valores por defecto leídos de configs |
 | `easterEgg.js` | `EasterEgg` | Desintegración visual del Synthi + pieza electroacústica al completar secuencia de taps en joystick. Animación CSS con backdrop, overlay, countdown |
 | `oscLogWindow.js` | `OscLogWindow` | Ventana flotante de debug OSC: log de mensajes en tiempo real, filtrado, scroll automático |
@@ -1008,7 +860,7 @@ Centraliza valores que se reutilizan en múltiples archivos:
 | Pantalla | `WAKE_LOCK_ENABLED`, `SHOW_INACTIVE_PINS` |
 | PiP/Viewport | `PIP_STATE`, `VIEWPORT_STATE`, `REMEMBER_VISUAL_LAYOUT` |
 | Renderizado | `RENDER_MODE`, `SHARP_RASTERIZE_ENABLED`, `KNOB_STYLE` |
-| Optimizaciones | `OPTIMIZATIONS_DEBUG`, `DORMANCY_ENABLED`, `DORMANCY_DEBUG`, `FILTER_BYPASS_ENABLED`, `FILTER_BYPASS_DEBUG`, `LATENCY_MODE` |
+| Optimizaciones | `OPTIMIZATIONS_DEBUG`, `DORMANCY_ENABLED`, `DORMANCY_DEBUG`, `FILTER_BYPASS_ENABLED`, `LATENCY_MODE` |
 | Emulación voltajes | `VOLTAGE_SOFT_CLIP_ENABLED`, `VOLTAGE_PIN_TOLERANCE_ENABLED` |
 | Telemetría | `TELEMETRY_ENABLED`, `TELEMETRY_ID`, `TELEMETRY_QUEUE` |
 
@@ -1602,16 +1454,7 @@ El corte de los osciladores es suyo y va en su worklet. Las cuentas, en `module_
 
 ### 3.8.12 Los techos de los canales de salida
 
-En la entrada de un canal **no hay ningún techo**: la matriz llega directa a la entrada de corriente del VCA (plano D100-08 C1), que aguanta decenas de voltios. Lo que recorta son dos operacionales de detrás, y por eso **bajar el fader quita el recorte**:
-
-| Techo | Operacional | En la suma, con el fader a tope | Dónde está |
-|-------|-------------|----------------------------------|------------|
-| Re-entrada a la matriz | IC5, 3140 | ±18,1 V (4,5 unidades) | La curva de `postVcaNode`: dos puntos, una recta exacta hasta el borde |
-| Salida del aparato | IC6, 5534, tras el filtro | ±8,6 V (2,16 unidades) | `outputFilter.worklet.js`, con las esquinas redondeadas (polyBLAMP) para no dar aliasing |
-
-El de la salida es además el **0 dBFS** de la página: `dcBlockerOut` lleva la escala (−6,7 dB). Un oscilador de 8 V p-p con el fader a tope queda a −6,7 dBFS y hay sitio para sumar. El de la re-entrada es lo que impide que una realimentación por la matriz crezca sin fin.
-
-Los números están en `outputChannel.config.js` (`techos`), los convierte `techosDeSalida()` y salen de `design/matrices/techos.mjs`. Hasta diciembre de 2026 había en su lugar una «saturación híbrida» en la entrada de cada canal que recortaba a ±4 V, por debajo de un solo oscilador, y con cualquier fader.
+Los ponen los operacionales de detrás del VCA, dentro del worklet del canal: ver «Los ocho canales de salida», en 3.3.
 
 ---
 
@@ -1960,7 +1803,7 @@ El sistema usa una matriz configurable para determinar qué buses de salida van 
                    └────────────────────────────────────────┘
 ```
 
-Las pistas se toman de `dcBlockerOut` de cada salida: lo mismo que va a los altavoces, sin la
+Las pistas se toman de `outputNode` de cada salida: lo mismo que va a los altavoces, sin la
 continua. El número de pistas y el ruteo quedan fijados al empezar. Al parar se espera a las
 muestras que vienen de camino (1,5 s como mucho), y al llegar a los 4 GB del formato WAV se guarda.
 
@@ -2135,7 +1978,7 @@ El `DormancyManager` detecta módulos de audio sin conexiones activas en las mat
 - Módulos sin conexiones relevantes → marcados como dormant
 - **Osciladores dormant**: mensaje `setDormant` al worklet → `process()` hace early exit (llena buffers con ceros sin calcular ondas). Ahorra ~95% CPU del worklet. La fase se mantiene para coherencia al despertar.
 - **NoiseModule dormant**: mensaje `setDormant` al worklet noiseGenerator → early exit sin generar ruido. Silencia levelNode.
-- **Output Bus dormant**: desconecta `busInput` del grafo (de `filterGain` si filtros activos, o de `muteNode` si bypass). El filtro RC no recibe audio y no consume CPU. Un Output Bus está **activo** si tiene entrada desde Panel 5 (audio) **O** desde Panel 6 (Voltage Input en columnas 42-45).
+- **Output Bus dormant**: desconecta `input` de `channelNode`, que sin entrada no calcula. Un Output Bus está **activo** si tiene entrada desde Panel 5 (audio) **O** desde Panel 6 (Voltage Input en columnas 42-45).
 - **InputAmplifier dormant**: silencia los 8 GainNodes. Guarda y restaura niveles al despertar.
 - **Oscilloscope dormant**: mensaje `setDormant` al worklet scopeCapture → lo para; la pantalla se queda con las líneas en reposo.
 - **PitchToVoltageConverter dormant**: mensaje `setDormant` al worklet → early exit en `process()`. Detecta conexiones en Panel 5 col 50 (entrada) y Panel 6 fila 121 (salida).
@@ -2156,33 +1999,14 @@ app.js: entry.setDormant(dormant)
 ```
 DormancyManager → bus.setDormant(true)
        │
-       ├──▶ if (bypassed) bus.input.disconnect(bus.muteNode)
-       │    else bus.input.disconnect(bus.filterGain)
-       │
-       └──▶ Filtro RC no recibe audio → 0 CPU
+       └──▶ bus.input.disconnect(bus.channelNode) → sin entrada, el worklet no calcula
 ```
 
 **Configuración:** Ajustes → Avanzado → Optimizaciones → Dormancy
 
-### Filter Bypass (Desconexión de Filtros)
+### Filter Bypass
 
-Cada output bus tiene un filtro RC pasivo de 1er orden (AudioWorklet `outputFilter.worklet.js`). Cuando el knob Filter está en posición neutral (|valor| < 0.02), se usa un crossfade suave entre la ruta de filtro y la ruta bypass.
-
-```
-FILTROS ACTIVOS (valor ≠ 0):
-postVcaNode → filterGain(=1) → filterNode (RC worklet) → muteNode → ...
-              bypassGain(=0) ──────────────────────────┘
-
-BYPASS (valor ≈ 0):
-postVcaNode → filterGain(=0)          (silenciado)
-              bypassGain(=1) → muteNode → ...
-```
-
-**Beneficio:** El crossfade evita clicks y la ruta de filtro silenciada no consume CPU significativa.
-
-**Umbral:** `AUDIO_CONSTANTS.FILTER_BYPASS_THRESHOLD = 0.02`
-
-**Configuración:** Ajustes → Avanzado → Optimizaciones → Filter Bypass
+La casilla (Ajustes → Avanzado → Optimizaciones) solo cuenta para los generadores de ruido: con COLOUR en el centro, el worklet no calcula su filtro. Los canales de salida ya no la usan: su filtro no es plano en el centro.
 
 ### Modo de Latencia (latencyHint)
 
@@ -3137,7 +2961,6 @@ tests/
 ├── mocks/
 │   └── audioContext.mock.js     # Mock de AudioContext y AudioWorklet para tests unitarios
 ├── core/
-│   ├── dcBlockerRemoval.test.js  # Tests de eliminación de DC blocker
 │   ├── dormancyManager.test.js  # DormancyManager real: qué conexión despierta a cada módulo
 │   ├── engine.test.js           # Tests de AudioEngine con mocks (routing, mute, niveles, multicanal, dormancy de output buses)
 │   ├── oscillatorState.test.js  # Tests de estado de osciladores
@@ -3150,7 +2973,6 @@ tests/
 │   ├── oscilloscope.test.js     # Módulo del osciloscopio: nodos, mandos, reposo, carga de los pines
 │   ├── oscilloscopeModel.test.js # De los mandos del Gould OS300 a sus magnitudes
 │   ├── outputChannel.test.js    # OutputChannel y OutputChannelsPanel reales: serialize, CV externo, fader lineal/log
-│   ├── outputRouter.test.js     # Tests del router de salidas
 │   ├── pulse.test.js            # PulseModule real (sin uso en los paneles): nodos, onda de pulso, start/stop
 │   ├── randomCV.test.js         # Tests del random CV (gain LOG, key bipolar, clamping)
 │   ├── ringModulator.test.js    # Tests del ring modulator (soft-clip, gain, dormancy)
@@ -3209,20 +3031,18 @@ tests/
 │   └── vernierKnob.test.js          # Tests del VernierKnob rasterizado
 ├── worklets/
 │   ├── osciladorD100.test.js    # El oscilador contra los planos: mandos, niveles, ondas y sincronismo
-│   ├── dcBlocker.worklet.test.js # Worklet dc-blocker real: R del polo, escalón DC = x·Rⁿ, −3 dB en fc, transparente en audio
 │   ├── keyboard.worklet.test.js # Tests del worklet de teclado (noteOn/Off, retrigger modes, polifonía)
 │   ├── multichannelCapture.test.js # Worklet multichannel-capture real: SAB interleaved, writeIndex atómico, overflow, fallback por puerto
 │   ├── multichannelPlayback.test.js # Worklet multichannel-playback real: lectura del SAB, readIndex, underflow con relleno de silencio
 │   ├── noiseGenerator.worklet.test.js # Worklet real: filtro COLOUR medido con seno inyectado en Math.random, ruido blanco, bypass
-│   ├── outputFilter.worklet.test.js # Worklet output-filter real: coeficientes, respuesta medida LP/plano/shelf, metering
+│   ├── outputChannel.worklet.test.js # El canal de salida contra el circuito: VCA, topes, filtro, silencio, panorama y medidor
 │   ├── pitchToVoltageConverter.worklet.test.js # Worklet PVC real: senos → 1 V/oct dentro de la cuantización, track & hold, spread
 │   ├── randomCV.worklet.test.js # Tests del worklet de random CV (frecuencia, jitter, 3 canales)
 │   ├── recordingCapture.worklet.test.js # Worklet recording-capture real: start/stop, un samples por bloque con copia transferida, silencio en canales ausentes
 │   ├── ringModulator.worklet.test.js # Tests del worklet de ring modulator (multiplicación, soft-clip)
 │   ├── scopeCapture.worklet.test.js # Worklet scope-capture real: cadencia por bufferSize, ring Y/X, trigger Schmitt, validLength en ciclos, AUTO, dormancy
 │   ├── springReverb.worklet.test.js # Tests del worklet de spring reverb (allpass, feedback, mix)
-│   ├── synthiFilter.worklet.test.js # Tests del worklet de filtro CEM3320 (TPT, LP/HP, resonancia)
-│   └── vcaProcessor.test.js     # Worklet vca-processor real: curva 10 dB/V, saturación, slew medido, resync
+│   └── synthiFilter.worklet.test.js # Tests del worklet de filtro CEM3320 (TPT, LP/HP, resonancia)
 ├── panelBlueprints/             # Tests de blueprints de paneles
 │   ├── panel1Blueprint.test.js      # Tests de Panel 1 blueprint (filtros, ring mod, reverb)
 │   ├── panel2Blueprint.test.js      # Tests de Panel 2 blueprint (osciloscopio)
@@ -3286,13 +3106,10 @@ Los tests de audio se ejecutan en navegador (Chromium headless) con Web Audio re
   - `worklets/`: verificación de worklets de audio:
     - `synthOscillator.audio.test.js`: anti‑aliasing PolyBLEP, hard sync, multi‑waveform
     - `frequencyCV.audio.test.js`: modulación CV 1V/octava
-    - `vcaProcessor.audio.test.js`: VCA CEM 3330 (curva 10 dB/V, anti-click, resync dormancy)
     - `pwm.audio.test.js`: modulación PWM del CEM 3340 (LFO→pulseWidth, armónicos pares, AC RMS en extremos)
   - `integration/`: 
     - `oscillatorToOutput.audio.test.js`: recorridos end‑to‑end básicos
-    - `outputChannel.audio.test.js`: canal de salida completo
-    - `outputChannelDCOffset.audio.test.js`: DC offset y crossfade residual en re-entry
-    - `reEntryGain.audio.test.js`: ganancia unitaria de re-entrada a matriz
+    - `outputChannel.audio.test.js`: el worklet del canal en el grafo: sus salidas, el silencio, la modulación y la realimentación
   - `matrix/`: routing de pines y ganancias (valores típicos, linealidad, preservación de señal)
   - `sanity.audio.test.js`: tests de cordura del entorno de audio
   - `harness.html`: página que carga worklets y expone helpers al entorno de test. Funciones nuevas:
@@ -3386,7 +3203,7 @@ Módulo singleton que instala handlers globales al importarse:
 - **`processorerror`** handler en los 13 AudioWorkletNodes
 
 Protecciones adicionales:
-- Try/catch en `process()` de worklets críticos (oscillator, VCA, noise): silencio limpio + reporte único
+- Try/catch en `process()` de worklets críticos (oscillator, noise): silencio limpio + reporte único
 - Bootstrap DOMContentLoaded protegido: si falla, la pantalla de carga (`ui/pantallaCarga.js`) se quita igual
 - Session restore con limpieza automática de estado corrupto
 

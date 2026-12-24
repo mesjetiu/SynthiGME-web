@@ -14,6 +14,9 @@
 #   src/assets/panels/mueble_reposabrazos.svg el reposabrazos acolchado
 #   src/assets/panels/mueble_pie.svg          el pie, de frente: marco negro,
 #                                             madera, dos tiradores y ruedas
+#   src/assets/panels/regleta_{a,b,c,d}.svg   las cuatro placas de la regleta,
+#                                             que en la web son paneles (regleta.py)
+#   src/assets/panels/regleta_{llave,palanca}.svg   lo que se mueve del panel D
 #
 # y el módulo con las proporciones para la web:
 #
@@ -36,7 +39,6 @@
 
 import base64
 import json
-import math
 import os
 import random
 import re
@@ -45,7 +47,8 @@ import sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..'))
 sys.path.insert(0, os.path.join(AQUI, '..', 'panels'))
-from piezas_svg import MG_BOLD, f, trazos  # noqa: E402
+import regleta as placas  # noqa: E402
+from piezas_svg import f  # noqa: E402
 from PIL import Image  # noqa: E402
 
 TEXTURAS = os.path.join(AQUI, 'texturas')
@@ -103,9 +106,7 @@ MADERA_CLARA = '#7a4229'
 MADERA_OSCURA = '#3b1d13'
 NEGRO = '#1e1e20'  # neutro, como el de la foto (los negros de allí no tiran a marrón)
 HUECO = '#0b0a0a'
-CREMA = '#e9e4d8'
 PLACA = '#e8e4e0'  # la de los paneles (--synthi-bg-color)
-TINTA = '#222222'
 
 
 def col_x(col):
@@ -193,117 +194,6 @@ def hueco(x, y, w, h):
 
 # ─── Regleta de conectores ────────────────────────────────────────────────
 
-TOMA = 30          # ancho de un XLR
-TOMA_GAP = 9
-GRUPO_PAD = 8
-GRUPO_GAP = 16
-ROT_ALTO = 6.2     # altura de mayúscula de los rótulos de grupo
-ETIQUETA = 124      # ancho de la etiqueta del Gabinete, sobre MAINS
-NUM_ALTO = 4.6     # y de los números
-
-
-def ancho_rotulo(s, alto):
-    tam = alto / MG_BOLD.cap
-    a, b = MG_BOLD.tinta(s, tam)
-    return (b - a) if a is not None else 0
-
-
-def xlr(x, y, pines=3):
-    """Base XLR cuadrada, negra, con su toma redonda, la pestaña y dos tornillos."""
-    cx, cy = x + TOMA / 2, y + 17
-    s = [f'<rect x="{f(x)}" y="{f(y)}" width="{TOMA}" height="34" rx="2.5" fill="#1b1a1a" stroke="#000000" stroke-width="0.6"/>',
-         f'<circle cx="{f(cx)}" cy="{f(cy)}" r="10.5" fill="#0a0909" stroke="#2c2a29" stroke-width="0.8"/>',
-         f'<rect x="{f(cx - 3)}" y="{f(y + 3)}" width="6" height="3.2" rx="0.8" fill="#a5a5a5"/>',
-         f'<circle cx="{f(x + 4)}" cy="{f(y + 4)}" r="1.5" fill="#5a5856"/>',
-         f'<circle cx="{f(x + TOMA - 4)}" cy="{f(y + 30)}" r="1.5" fill="#5a5856"/>']
-    for k in range(pines):
-        ang = -math.pi / 2 + k * 2 * math.pi / pines
-        s.append(f'<circle cx="{f(cx + 5 * math.cos(ang))}" cy="{f(cy + 5 * math.sin(ang) + 1)}" r="1.7" fill="#3a3837"/>')
-    return s
-
-
-def peine(x, y, w=34, h=56):
-    """Conector de peine (CONTROL PATCHBOARD): rejilla de contactos."""
-    s = [f'<rect x="{f(x)}" y="{f(y)}" width="{w}" height="{h}" rx="1.5" fill="#0e0e0e" stroke="#000000" stroke-width="0.6"/>']
-    for fila in range(int((h - 6) / 5)):
-        for c in range(3):
-            s.append(f'<circle cx="{f(x + 9 + c * 8)}" cy="{f(y + 5 + fila * 5)}" r="1.1" fill="#6a6a6a"/>')
-    return s
-
-
-def caja_metal(x, y, w=44, h=46):
-    """Caja del conector del teclado doble (DOUBLE KEYBOARD)."""
-    return [f'<linearGradient id="metal-{int(x)}" x1="0" y1="0" x2="1" y2="0">'
-            '<stop offset="0" stop-color="#8c8c8c"/><stop offset="0.4" stop-color="#d6d6d6"/>'
-            f'<stop offset="1" stop-color="#7c7c7c"/></linearGradient>',
-            f'<rect x="{f(x)}" y="{f(y)}" width="{w}" height="{h}" rx="3" fill="url(#metal-{int(x)})" stroke="#555555" stroke-width="0.6"/>']
-
-
-def redondo(cx, cy, r, oscuro=False):
-    if oscuro:
-        return [f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}" fill="#141414" stroke="#000000" stroke-width="0.6"/>',
-                f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * 0.45)}" fill="#2a2a2a"/>']
-    return [f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}" fill="#bdbdbd" stroke="#555555" stroke-width="0.8"/>',
-            f'<rect x="{f(cx - 1.2)}" y="{f(cy - r * 0.7)}" width="2.4" height="{f(r * 1.4)}" fill="#555555"/>']
-
-
-class Grupo:
-    """Un recuadro de la placa: rótulo arriba, celdas numeradas y lo que va dentro."""
-
-    def __init__(self, rotulo, celdas, dibujar, ancho_celda=TOMA + TOMA_GAP, rotulo2=None):
-        self.rotulo = rotulo          # una o dos líneas (rotulo2)
-        self.rotulo2 = rotulo2
-        self.celdas = celdas          # textos de las celdas (o [] si no hay)
-        self.dibujar = dibujar        # fn(x, y, ancho) -> [svg], y = arriba de la zona de piezas
-        self.ancho_celda = ancho_celda
-        contenido = len(celdas) * ancho_celda if celdas else ancho_celda
-        rot = max(ancho_rotulo(rotulo, ROT_ALTO), ancho_rotulo(rotulo2 or '', ROT_ALTO))
-        self.ancho = max(contenido, rot + 14) + GRUPO_PAD * 2 - (TOMA_GAP if celdas else 0)
-
-
-def dibujar_grupo(g, x, y0, y1):
-    """y0: borde de arriba del recuadro; y1: borde de abajo."""
-    s = []
-    lineas = 2 if g.rotulo2 else 1
-    y_tit = y0 + 4 + ROT_ALTO
-    s.append(trazos(g.rotulo, y_tit, ROT_ALTO, MG_BOLD, cx=x + g.ancho / 2, relleno=TINTA))
-    if g.rotulo2:
-        s.append(trazos(g.rotulo2, y_tit + ROT_ALTO + 4, ROT_ALTO, MG_BOLD, cx=x + g.ancho / 2, relleno=TINTA))
-    y_linea = y0 + 4 + lineas * (ROT_ALTO + 4) + 1
-    s.append(f'<rect x="{f(x)}" y="{f(y0)}" width="{f(g.ancho)}" height="{f(y1 - y0)}" fill="none" stroke="{TINTA}" stroke-width="1.3"/>')
-    s.append(f'<line x1="{f(x)}" y1="{f(y_linea)}" x2="{f(x + g.ancho)}" y2="{f(y_linea)}" stroke="{TINTA}" stroke-width="1.1"/>')
-    y_piezas = y_linea + 6
-    if g.celdas:
-        n = len(g.celdas)
-        x_c = x + (g.ancho - n * g.ancho_celda) / 2
-        for i, txt in enumerate(g.celdas):
-            cx = x_c + (i + 0.5) * g.ancho_celda
-            if txt:
-                s.append(trazos(txt, y_linea + 4 + NUM_ALTO, NUM_ALTO, MG_BOLD, cx=cx, relleno=TINTA))
-            if i > 0:
-                xs = x_c + i * g.ancho_celda
-                s.append(f'<line x1="{f(xs)}" y1="{f(y_linea)}" x2="{f(xs)}" y2="{f(y_linea + 11)}" stroke="{TINTA}" stroke-width="0.9"/>')
-        y_piezas = y_linea + 14
-    s += g.dibujar(x, y_piezas, g.ancho)
-    return s
-
-
-def tomas(n, pines=3):
-    def dib(x, y, ancho):
-        x0 = x + (ancho - (n * TOMA + (n - 1) * TOMA_GAP)) / 2
-        out = []
-        for i in range(n):
-            out += xlr(x0 + i * (TOMA + TOMA_GAP), y, pines)
-        return out
-    return dib
-
-
-def centrado(fn_piezas, ancho_piezas):
-    def dib(x, y, ancho):
-        return fn_piezas(x + (ancho - ancho_piezas) / 2, y)
-    return dib
-
-
 def etiqueta_gabinete(x, y, ancho, sombra=True):
     """La etiqueta de papel del Gabinete, la que lleva el de Cuenca (trazar_etiqueta.py): (x, y) arriba a la izquierda."""
     with open(os.path.join(AQUI, 'etiqueta-gabinete', 'etiqueta.svg'), encoding='utf-8') as fh:
@@ -315,62 +205,12 @@ def etiqueta_gabinete(x, y, ancho, sombra=True):
     return papel + [f'<g transform="translate({f(x)} {f(y)}) scale({e:.5f})">{dentro}</g>']
 
 
-def bahias():
-    """Lo que hay bajo cada panel, como en el Synthi del GME (estudio, «Qué es el mueble»)."""
-    nums = lambda n: [str(i + 1) for i in range(n)]  # noqa: E731
-    mains = lambda x, y: (  # noqa: E731
-        redondo(x + 20, y + 16, 10) + redondo(x + 70, y + 16, 9, oscuro=True)
-        + [f'<rect x="{f(x + 106)}" y="{f(y)}" width="26" height="32" rx="2" fill="#141414" stroke="#000000" stroke-width="0.6"/>'])
-    return [
-        [Grupo('PAN OUTPUTS', ['1-4 L', 'R', '5-8 L', 'R'], tomas(4)),
-         Grupo('INDIVIDUAL CHANNEL OUTPUTS', nums(8), tomas(8))],
-        [Grupo('SEND TO DEVICE', nums(4), tomas(4)),
-         Grupo('RETURN FROM DEVICE', nums(4), tomas(4))],
-        [Grupo('INPUT AMPLIFIERS', nums(8), tomas(8)),
-         Grupo('MIC AMP', nums(2), tomas(2, pines=5))],
-        [Grupo('OPTION', nums(2), tomas(2)),
-         Grupo('CONTROL PATCHBOARD', ['INPUTS', 'OUTPUTS'], lambda x, y, a: (
-             peine(x + a / 2 - 52, y) + peine(x + a / 2 + 18, y)), ancho_celda=70),
-         Grupo('DOUBLE', [], centrado(lambda x, y: caja_metal(x, y), 44), rotulo2='KEYBOARD'),
-         Grupo('PANEL', [], centrado(lambda x, y: redondo(x + 6, y + 14, 4, oscuro=True), 12), rotulo2='LIGHTS'),
-         Grupo('MAINS', ['POWER', 'FUSE 5A.', 'SUPPLY'], centrado(mains, 132), ancho_celda=50)],
-    ]
-
-
-def regleta(sombra=True):
-    """La regleta, en su plano (hundido): fondo, placas y sus separadores.
-    Sin `sombra`, con la luz de los paneles (el armario plano del modo zoom)."""
-    s = [f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="#120f0e"/>',
-         '<linearGradient id="bahia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0908"/>'
-         '<stop offset="0.3" stop-color="#1e1a18"/><stop offset="1" stop-color="#1a1615"/></linearGradient>']
-    # Las placas suben hasta el riel, como las de verdad: lisas por arriba, con los recuadros abajo
-    placa_y = Y_REGLETA
-    placa_h = 140
-    for col, grupos in enumerate(bahias()):
-        x = col_x(col)
-        s.append(f'<rect x="{f(x)}" y="{Y_REGLETA}" width="{PANEL}" height="{REGLETA}" fill="url(#bahia)"/>')
-        px0, px1 = x + 26, x + PANEL - 26
-        s.append(f'<rect x="{f(px0 + 1)}" y="{f(placa_y + 2)}" width="{f(px1 - px0)}" height="{placa_h}" rx="2" fill="#000000" fill-opacity="0.55"/>')
-        s.append(f'<rect x="{f(px0)}" y="{f(placa_y)}" width="{f(px1 - px0)}" height="{placa_h}" rx="2" fill="{CREMA}"/>')
-        s.append(f'<line x1="{f(px0 + 1)}" y1="{f(placa_y + 0.6)}" x2="{f(px1 - 1)}" y2="{f(placa_y + 0.6)}" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1"/>')
-        total = sum(g.ancho for g in grupos) + GRUPO_GAP * (len(grupos) - 1)
-        gx = px0 + (px1 - px0 - total) / 2
-        y0, y1 = placa_y + 36, placa_y + placa_h - 12
-        if col == 1:
-            # Los dos grupos van bajo un rótulo común
-            s.append(trazos('EXTERNAL TREATMENT DEVICES', y0 - 3, ROT_ALTO, MG_BOLD, cx=gx + total / 2, relleno=TINTA))
-            y0 += 6
-        for g in grupos:
-            # Los de la luz y MAINS son más bajos (fotos/13): encima va la etiqueta del Gabinete
-            s += dibujar_grupo(g, gx, y0 + (22 if g.rotulo in ('PANEL', 'MAINS') else 0), y1)
-            gx += g.ancho + GRUPO_GAP
-        if col == 3:
-            s += etiqueta_gabinete(gx - GRUPO_GAP - ETIQUETA - 22, placa_y + 7, ETIQUETA)
-    # Sus separadores, que se meten con ella
+def regleta():
+    """El fondo de la regleta y sus separadores, en su plano. Las cuatro placas
+    no están aquí: son los paneles A, B, C y D (regleta.py), que la web pone encima."""
+    s = [f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="#120f0e"/>']
     for i in range(1, 4):
         s += separador(col_x(i) - SEP, Y_REGLETA, REGLETA, [Y_REGLETA + REGLETA / 2], 40 + i)
-    if sombra:
-        s.append(f'<rect x="{COSTADO}" y="{Y_REGLETA}" width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="url(#sombra-regleta)"/>')
     return s
 
 
@@ -430,7 +270,7 @@ def armario(plano=False):
     c.append(f'<rect x="{COSTADO}" y="{TAPA}" width="{ANCHO - 2 * COSTADO}" height="{FRANJA}" fill="url(#franja)"/>')
     for col in range(4):
         c.append(hueco(col_x(col), Y_PANELES, PANEL, PANEL))
-    c += regleta(sombra=False) if plano else hueco_de_la_regleta()
+    c += regleta() if plano else hueco_de_la_regleta()
     # Separadores: acaban en el riel, que pasa por delante de costado a costado
     for i in range(1, 4):
         x = col_x(i) - SEP
@@ -446,11 +286,6 @@ def armario(plano=False):
     defs = defs_madera() + [
         '<linearGradient id="franja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101011"/><stop offset="1" stop-color="#252527"/></linearGradient>',
         '<linearGradient id="riel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38383a"/><stop offset="1" stop-color="#1a1a1b"/></linearGradient>',
-        # La regleta, hundida bajo el riel, en sombra (en la foto sus placas están
-        # a la mitad de brillo que los paneles); más oscura arriba, bajo el riel
-        '<linearGradient id="sombra-regleta" x1="0" y1="0" x2="0" y2="1">'
-        '<stop offset="0" stop-color="#000000" stop-opacity="0.62"/>'
-        '<stop offset="1" stop-color="#000000" stop-opacity="0.4"/></linearGradient>',
         # Los lados de dentro de los costados: oscuros, más hacia el fondo
         '<linearGradient id="lado-izq" x1="0" y1="0" x2="1" y2="0">'
         '<stop offset="0" stop-color="#000000" stop-opacity="0.55"/>'
@@ -647,9 +482,22 @@ def modulo_js():
             f'export const PROPORCIONES_MUEBLE = Object.freeze({json.dumps(datos, indent=2, ensure_ascii=False)});\n')
 
 
+def medidas_js():
+    piezas = {k: dict(zip(('x', 'y', 'ancho', 'alto'), v)) for k, v in placas.PIEZAS_VIVAS.items()}
+    return ('// Generado por design/mueble/generar_mueble.py desde design/mueble/regleta.py: no editar a mano.\n'
+            '// Dónde está, en la placa del panel D (760 × 176), lo que se mueve o se toca.\n\n'
+            f'export const PIEZAS_REGLETA = Object.freeze({json.dumps(piezas, indent=2)});\n')
+
+
 def main():
     salida = os.path.join(RAIZ, 'src', 'assets', 'panels')
-    for nombre, svg in (('mueble_armario.svg', armario()), ('mueble_armario_plano.svg', armario(plano=True)),
+    assert (placas.ANCHO, placas.ALTO) == (PANEL, REGLETA), 'las placas no llenan la regleta'
+    sueltas = [(f'regleta_{letra}.svg', documento(f'regleta, panel {letra.upper()}', PANEL, REGLETA, placas.DEFS, cuerpo))
+               for letra, cuerpo in (('a', placas.placa_a()), ('b', placas.placa_b()), ('c', placas.placa_c()),
+                                     ('d', placas.placa_d(etiqueta_gabinete)))]
+    sueltas += [(f'regleta_{n}.svg', documento(f'regleta, {n}', w, h, placas.DEFS, cuerpo))
+                for n, (w, h, cuerpo) in (('llave', placas.llave()), ('palanca', placas.palanca()))]
+    for nombre, svg in (*sueltas, ('mueble_armario.svg', armario()), ('mueble_armario_plano.svg', armario(plano=True)),
                         ('mueble_pupitre.svg', pupitre()),
                         ('mueble_reposabrazos.svg', reposabrazos()), ('mueble_pie.svg', pie())):
         ruta = os.path.join(salida, nombre)
@@ -659,6 +507,10 @@ def main():
     ruta = os.path.join(RAIZ, 'src', 'assets', 'js', 'utils', 'muebleProporciones.js')
     with open(ruta, 'w', encoding='utf-8') as fh:
         fh.write(modulo_js())
+    print(os.path.relpath(ruta, RAIZ))
+    ruta = os.path.join(RAIZ, 'src', 'assets', 'js', 'utils', 'regletaMedidas.js')
+    with open(ruta, 'w', encoding='utf-8') as fh:
+        fh.write(medidas_js())
     print(os.path.relpath(ruta, RAIZ))
 
 

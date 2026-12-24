@@ -312,10 +312,11 @@ export function buildPanel1(app) {
 
     const envLayout = layout.envelopeShapers;
 
-    // Tooltips sin dependencia de modo (compartidos por las 3 instancias)
+    // Tooltips, compartidos por las 3 instancias
+    const esSustainTooltip = getEnvelopeShaperSustainTooltipInfo();
     const esEnvLevelTooltip = getEnvelopeShaperEnvLevelTooltipInfo();
     const esSignalLevelTooltip = getEnvelopeShaperSignalLevelTooltipInfo(
-      envelopeShaperConfig.audio.audioMaxVpp,
+      envelopeShaperConfig.circuito.vca.ganancia * envelopeShaperConfig.circuito.vca.trasElMando,
       envelopeShaperConfig.signalLevelCurve.logBase
     );
     const esModeTooltip = getEnvelopeShaperModeTooltipInfo(
@@ -331,40 +332,22 @@ export function buildPanel1(app) {
       const envId = `envelopeShaper${i}`;
       const envModuleUI = blueprint.modules?.[envId]?.ui || {};
 
-      // Knobs se acumulan aquí — el getter de modo los referencia lazy
       const esKnobs = {};
-      const getMode = () => esKnobs.mode?.getValue() ?? 2;
-
-      // Tooltips mode-aware (creados por instancia porque dependen del modo actual)
-      const esTimeTooltip = getEnvelopeShaperTimeTooltipInfo(
-        envelopeShaperConfig.audio.minTimeMs,
-        envelopeShaperConfig.audio.maxTimeMs
-      );
-      const esSustainTooltip = getEnvelopeShaperSustainTooltipInfo({
-        getMode, inactiveModes: [0, 1, 3]  // GATED_FR, FREE_RUN, TRIGGERED
-      });
-      const esReleaseTooltip = getEnvelopeShaperTimeTooltipInfo(
-        envelopeShaperConfig.audio.minTimeMs,
-        envelopeShaperConfig.audio.maxTimeMs,
-        { getMode, inactiveModes: [4] }     // HOLD: sustain indefinido, release nunca ejecuta
-      );
 
       // Definiciones de knobs del envelope shaper (orden horizontal)
       const esKnobDefs = [
         { key: 'mode',          label: 'Mode',       config: envelopeShaperConfig.knobs.mode,          tooltip: esModeTooltip,          type: 'selector' },
-        { key: 'delay',         label: 'Delay',      config: envelopeShaperConfig.knobs.delay,         tooltip: esTimeTooltip,          type: 'normal' },
-        { key: 'attack',        label: 'Attack',     config: envelopeShaperConfig.knobs.attack,        tooltip: esTimeTooltip,          type: 'normal' },
-        { key: 'decay',         label: 'Decay',      config: envelopeShaperConfig.knobs.decay,         tooltip: esTimeTooltip,          type: 'normal' },
+        { key: 'delay',         label: 'Delay',      config: envelopeShaperConfig.knobs.delay,         tooltip: getEnvelopeShaperTimeTooltipInfo('delay'), type: 'normal' },
+        { key: 'attack',        label: 'Attack',     config: envelopeShaperConfig.knobs.attack,        tooltip: getEnvelopeShaperTimeTooltipInfo('attack'), type: 'normal' },
+        { key: 'decay',         label: 'Decay',      config: envelopeShaperConfig.knobs.decay,         tooltip: getEnvelopeShaperTimeTooltipInfo('decay'), type: 'normal' },
         { key: 'sustain',       label: 'Sustain',    config: envelopeShaperConfig.knobs.sustain,       tooltip: esSustainTooltip,       type: 'normal' },
-        { key: 'release',       label: 'Release',    config: envelopeShaperConfig.knobs.release,       tooltip: esReleaseTooltip,       type: 'normal' },
+        { key: 'release',       label: 'Release',    config: envelopeShaperConfig.knobs.release,       tooltip: getEnvelopeShaperTimeTooltipInfo('release'), type: 'normal' },
         { key: 'envelopeLevel', label: 'Env. Level', config: envelopeShaperConfig.knobs.envelopeLevel, tooltip: esEnvLevelTooltip,      type: 'bipolar' },
         { key: 'signalLevel',   label: 'Sig. Level', config: envelopeShaperConfig.knobs.signalLevel,   tooltip: esSignalLevelTooltip,   type: 'normal' }
       ];
 
       // Crear módulo de audio
-      const esModule = new EnvelopeShaperModule(app.engine, `envelope-shaper-${i}`, {
-        ramps: envelopeShaperConfig.ramps
-      });
+      const esModule = new EnvelopeShaperModule(app.engine, `envelope-shaper-${i}`);
       app._envelopeShaperModules.push(esModule);
 
       // Crear frame con la misma estructura del layout calibrado
@@ -504,7 +487,7 @@ export function buildPanel1(app) {
       applyModuleVisibility(el, blueprint, envId);
       host.appendChild(el);
 
-      // Conectar LED al estado de actividad del worklet
+      // El piloto: lo enciende el worklet, mientras la puerta está abierta
       esModule.onActiveChange = (active) => {
         gateLed.classList.toggle('envelope-shaper__led--active', active);
       };
@@ -530,8 +513,7 @@ export function buildPanel1(app) {
           }
         },
         getValue(key) { return esKnobs[key]?.getValue() ?? 0; },
-        setValue(key, value) { esKnobs[key]?.setValue(value); },
-        setLedState(active) { gateLed.classList.toggle('envelope-shaper__led--active', active); }
+        setValue(key, value) { esKnobs[key]?.setValue(value); }
       };
     }
 

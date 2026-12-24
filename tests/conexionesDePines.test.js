@@ -170,3 +170,24 @@ describe('Pin a la entrada PWM de un oscilador', () => {
     assert.equal(gain.gain.value, alPoner);
   });
 });
+
+describe('Las seis columnas de cada envolvente en el panel 6', async () => {
+  const { default: blueprint } = await import('../src/assets/js/panelBlueprints/panel6.control.blueprint.js');
+  const columnas = blueprint.destinations.filter(({ dest }) => dest.kind.startsWith('envelopeShaper'));
+
+  it('cada una llega a su toma del módulo: la puerta, los cuatro tiempos y el sustain', async () => {
+    assert.equal(columnas.length, 18);
+    for (const { dest } of columnas) {
+      const pedidas = [];
+      app._envelopeShaperModules = [0, 1, 2].map((n) => ({
+        ...modulo(),
+        getInputNode(toma) { pedidas.push([n, toma]); return this.entrada; }
+      }));
+      app._panel6Routing.destMap = new Map([[0, dest]]);
+      assert.equal(await handlePanel6ControlToggle(0, 0, true, 'GREY', app), true, dest.kind);
+      const toma = dest.kind.replace(/^envelopeShaper|CV$/g, '').toLowerCase();
+      assert.deepEqual(pedidas, [[dest.index, toma]]);
+      await handlePanel6ControlToggle(0, 0, false, null, app);
+    }
+  });
+});

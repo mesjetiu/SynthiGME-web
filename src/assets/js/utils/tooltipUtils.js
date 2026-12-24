@@ -14,6 +14,9 @@ import { clamp } from './math.js';
 import { t } from '../i18n/index.js';
 import sequencerConfig from '../configs/modules/sequencer.config.js';
 import { vcaGainToVoltage } from './voltageConstants.js';
+import {
+  picoDeEnvolvente, tiempoDeAttack, tiempoDeCaida, tiempoDeDelay, voltiosDeDelay, voltiosDeMando, voltiosDeSustain
+} from './envolventeD100.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS DE PREFERENCIAS
@@ -830,111 +833,68 @@ export function getRingModLevelTooltipInfo(maxVpp = 8, logBase = 100) {
 // TOOLTIPS PARA ENVELOPE SHAPERS
 // ─────────────────────────────────────────────────────────────────────────────
 
+const enSegundos = (s) => (s >= 1 ? `${s.toFixed(s >= 10 ? 1 : 2)} s` : `${(s * 1000).toFixed(s >= 0.1 ? 0 : 1)} ms`);
+const conSigno = (v, cifras = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(cifras)} V`;
+
 /**
- * Genera tooltip para knobs de tiempo (Delay, Attack, Decay, Release)
- * del Envelope Shaper. Conversión exponencial dial 0-10 → 1ms-20s.
- *
- * @param {number} [minMs=1] - Tiempo mínimo en ms
- * @param {number} [maxMs=20000] - Tiempo máximo en ms
- * @param {Object} [options] - Opciones mode-aware
- * @param {function(): number} [options.getMode] - Getter del modo actual (0-4)
- * @param {number[]} [options.inactiveModes] - Modos en los que este parámetro no tiene efecto
+ * Rótulo de Delay, Attack, Decay o Release: los voltios del mando y lo que dura la fase.
+ * @param {'delay'|'attack'|'decay'|'release'} fase
  * @returns {function(number): string|null}
  */
-export function getEnvelopeShaperTimeTooltipInfo(minMs = 1, maxMs = 20000, { getMode, inactiveModes } = {}) {
-  const ratio = maxMs / minMs;
+export function getEnvelopeShaperTimeTooltipInfo(fase) {
+  const voltios = fase === 'delay' ? voltiosDeDelay : voltiosDeMando;
+  const tiempo = { delay: tiempoDeDelay, attack: tiempoDeAttack }[fase] ?? tiempoDeCaida;
   return (dialValue) => {
+    const dial = clamp(dialValue, 0, 10);
     const parts = [];
-    if (showVoltageTooltip()) {
-      parts.push(`ΣCV ${dialValue.toFixed(1)} V`);
-    }
-    if (showAudioTooltip()) {
-      const normalized = clamp(dialValue, 0, 10) / 10;
-      const timeMs = minMs * Math.pow(ratio, normalized);
-      parts.push(timeMs >= 1000 ? `${(timeMs / 1000).toFixed(2)} s` : `${timeMs.toFixed(1)} ms`);
-    }
-    if (getMode && inactiveModes?.includes(getMode())) {
-      parts.push('(inactivo)');
-    }
+    if (showVoltageTooltip()) parts.push(conSigno(voltios(dial)));
+    if (showAudioTooltip()) parts.push(enSegundos(tiempo(dial)));
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 }
 
 /**
- * Genera tooltip para el knob Sustain del Envelope Shaper.
- * Muestra voltaje ΣCV + porcentaje del nivel pico.
- * En modos que saltan la fase de sustain, indica inactividad.
- *
- * @param {Object} [options] - Opciones mode-aware
- * @param {function(): number} [options.getMode] - Getter del modo actual (0-4)
- * @param {number[]} [options.inactiveModes] - Modos en los que sustain se salta
+ * Rótulo de Sustain: los voltios de la envolvente mientras la puerta sigue abierta, y cuánto es del pico.
  * @returns {function(number): string|null}
  */
-export function getEnvelopeShaperSustainTooltipInfo({ getMode, inactiveModes } = {}) {
+export function getEnvelopeShaperSustainTooltipInfo() {
   return (dialValue) => {
+    const v = voltiosDeSustain(clamp(dialValue, 0, 10));
     const parts = [];
-    if (showVoltageTooltip()) {
-      parts.push(`ΣCV ${dialValue.toFixed(1)} V`);
-    }
-    if (showAudioTooltip()) {
-      const pct = clamp(dialValue, 0, 10) * 10;
-      parts.push(`${pct.toFixed(0)}% nivel`);
-    }
-    if (getMode && inactiveModes?.includes(getMode())) {
-      parts.push('(inactivo)');
-    }
+    if (showVoltageTooltip()) parts.push(conSigno(v));
+    if (showAudioTooltip()) parts.push(`${(100 * v / voltiosDeSustain(10)).toFixed(0)} %`);
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 }
 
 /**
- * Genera tooltip para el knob Envelope Level (bipolar ±5V).
- * Muestra voltaje ΣCV y polaridad de la envolvente.
- *
+ * Rótulo de Envelope Level: el pico de la envolvente que sale a la matriz.
  * @returns {function(number): string|null}
  */
 export function getEnvelopeShaperEnvLevelTooltipInfo() {
   return (dialValue) => {
     const parts = [];
-    if (showVoltageTooltip()) {
-      parts.push(`ΣCV ${dialValue >= 0 ? '+' : ''}${dialValue.toFixed(1)} V`);
-    }
+    if (showVoltageTooltip()) parts.push(conSigno(picoDeEnvolvente(dialValue)));
     if (showAudioTooltip()) {
-      if (Math.abs(dialValue) < 0.01) {
-        parts.push('off');
-      } else {
-        parts.push(dialValue > 0 ? 'normal' : 'inverted');
-      }
+      parts.push(Math.abs(dialValue) < 0.01 ? 'off' : (dialValue > 0 ? 'normal' : 'inverted'));
     }
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 }
 
 /**
- * Genera tooltip para el knob Signal Level del Envelope Shaper.
- * Potenciómetro LOG 10K: ganancia y dB.
- *
- * @param {number} [maxVpp=3] - Voltaje pico a pico máximo de la señal
- * @param {number} [logBase=100] - Base de la curva logarítmica
+ * Rótulo de Signal Level (10K LOG): la ganancia de la señal con la envolvente en su pico.
+ * @param {number} gananciaMaxima - con el mando a tope
+ * @param {number} logBase - Base de la curva logarítmica
  * @returns {function(number): string|null}
  */
-export function getEnvelopeShaperSignalLevelTooltipInfo(maxVpp = 3, logBase = 100) {
+export function getEnvelopeShaperSignalLevelTooltipInfo(gananciaMaxima, logBase) {
   return (dialValue) => {
+    const dial = clamp(dialValue, 0, 10);
+    const gain = gananciaMaxima * (Math.pow(logBase, dial / 10) - 1) / (logBase - 1);
     const parts = [];
-    let gain;
-    if (dialValue <= 0) {
-      gain = 0;
-    } else {
-      const normalized = clamp(dialValue, 0, 10) / 10;
-      gain = (Math.pow(logBase, normalized) - 1) / (logBase - 1);
-    }
-    if (showVoltageTooltip()) {
-      parts.push(`${(gain * maxVpp).toFixed(2)} Vp-p`);
-    }
-    if (showAudioTooltip()) {
-      parts.push(formatGain(gain));
-      parts.push(gainToDb(gain));
-    }
+    if (showVoltageTooltip()) parts.push(formatGain(gain));
+    if (showAudioTooltip()) parts.push(gainToDb(gain));
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 }

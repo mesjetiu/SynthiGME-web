@@ -1,497 +1,383 @@
 /**
- * ═══════════════════════════════════════════════════════════════════════════
- * ENVELOPE SHAPER — AudioWorklet Processor
- * ═══════════════════════════════════════════════════════════════════════════
+ * Un formador de envolvente del Synthi 100 de Cuenca, entero: planos D100-17 C1 (el generador,
+ * con un CEM 3310) y D100-08 C1 y W1/2 (su VCA, la misma placa que la de los canales de salida).
  *
- * Emulación del generador de envolvente ADSR+Delay del Synthi 100
- * (modelo Cuenca/Datanomics 1982, CEM 3310).
+ *   panel 5 ─ C1 ─ rectificador ─┐
+ *   panel 6 ─────────────────────┴→ IC3 ─→ línea ─→ biestable del Delay ─→ biestable de puerta ─┬─→ piloto
+ *                                    selector ┘                      botón GATE ────────────────┤
+ *                                                                                               ↓
+ *   Attack, Decay, Sustain, Release (mando + panel 6) ───────────────────────────────→ CEM 3310 ─→ IC17
+ *                                                          Envelope Level ─→ panel 6 ←──────────┤
+ *   señal ─→ CEM 3330 ─→ IC5 ─→ Signal Level ─→ IC6 ×2 ─→ panel 5                               │
+ *                ↑──────────────────────────────────────────────────────────────────────────────┘
  *
- * Genera dos señales:
- *   Canal 0: Envelope CV — envolvente ADSR+Delay escalada por Envelope Level
- *   Canal 1: Audio VCA  — señal de entrada × envolvente × Signal Level
+ * Entradas (mono): 0 señal, 1 disparo de señal, 2 puerta de control, 3 Delay, 4 Attack, 5 Decay,
+ * 6 Sustain, 7 Release. Salidas: 0 envolvente, 1 señal. En unidades de la página (1 = 4 V); por
+ * dentro, voltios.
  *
- * Entradas:
- *   Canal 0: Señal de audio (para VCA)
- *   Canal 1: Trigger/Gate externo (umbral >1V = 0.25 normalizado)
- *
- * FSM de 6 estados: IDLE → DELAY → ATTACK → DECAY → SUSTAIN → RELEASE
- * 5 modos de operación: GATED_FR, FREE_RUN, GATED, TRIGGERED, HOLD
- *
- * Tiempos exponenciales: 1ms–20s (ratio 20000:1)
- * Envelope CV: ±5V (±1.25 digital, bipolar)
- * Audio: <3V p-p (ganancia LOG 10K)
- *
- * @see envelopeShaper.config.js — Parámetros de configuración
- * @see modules/envelopeShaper.js — Módulo de audio (main thread)
+ * Los números y de dónde sale cada uno: configs/modules/envelopeShaper.config.js, y resueltos
+ * aparte en design/envolventes/circuito.mjs. module_research/envelope_shapers/comprobacion_2026-12.md
  */
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DEFAULTS (overridable via processorOptions from envelopeShaper.config.js)
-// ─────────────────────────────────────────────────────────────────────────────
+const V_UNIDAD = 4;
 
-const DEFAULTS = {
-  minTimeMs:        1,
-  maxTimeMs:        20000,
-  gateThreshold:    0.25,       // 1V / 4V digital
-  gateLowThreshold: 0.125,      // 0.5V / 4V digital
-  gateBlankingTime: 0.0005,     // 0.5ms
-  levelSmoothing:   0.01,       // τ de Signal Level (s), contra el chasquido
-  envelopeSmoothing: 0.005,     // τ de Envelope Level y Sustain (s)
-  logBase:          100         // Signal Level curve (10K LOG pot)
-};
+const [GATED_FR, FREE_RUN, GATED, TRIGGERED] = [0, 1, 2, 3];   // y 4, HOLD
 
-// Duración mínima de una pulsación del botón GATE (≈5 ms a 48 kHz)
-const MANUAL_GATE_MIN_SAMPLES = 256;
+/** Lo que dura como poco una pulsación del botón: pulsar y soltar pueden llegar juntos entre dos bloques. */
+const PULSACION_MINIMA = 256;
 
-// Modos de operación
-const MODE_GATED_FR  = 0;
-const MODE_FREE_RUN  = 1;
-const MODE_GATED     = 2;
-const MODE_TRIGGERED = 3;
-const MODE_HOLD      = 4;
-
-// Fases de la envolvente
-const PHASE_IDLE    = 0;
-const PHASE_DELAY   = 1;
-const PHASE_ATTACK  = 2;
-const PHASE_DECAY   = 3;
-const PHASE_SUSTAIN = 4;
-const PHASE_RELEASE = 5;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// PROCESSOR
-// ─────────────────────────────────────────────────────────────────────────────
-
-class EnvelopeShaperProcessor extends AudioWorkletProcessor {
-
-  constructor(options) {
-    super();
-
-    // ─── Config from processorOptions (envelopeShaper.config.js) ─────
-    const opts = options?.processorOptions ?? {};
-    this._minTimeMs        = opts.minTimeMs        ?? DEFAULTS.minTimeMs;
-    this._maxTimeMs        = opts.maxTimeMs        ?? DEFAULTS.maxTimeMs;
-    this._timeRatio        = this._maxTimeMs / this._minTimeMs;
-    this._gateThreshold    = opts.gateThreshold    ?? DEFAULTS.gateThreshold;
-    this._gateLowThreshold = opts.gateLowThreshold ?? DEFAULTS.gateLowThreshold;
-    this._gateBlankingTime = opts.gateBlankingTime ?? DEFAULTS.gateBlankingTime;
-    this._logBase          = opts.logBase          ?? DEFAULTS.logBase;
-    this._levelCoeff = 1 - Math.exp(-1 / ((opts.levelSmoothing ?? DEFAULTS.levelSmoothing) * sampleRate));
-    this._envelopeCoeff = 1 - Math.exp(-1 / ((opts.envelopeSmoothing ?? DEFAULTS.envelopeSmoothing) * sampleRate));
-
-    // ─── Estado de la envolvente ────────────────────────────────────────
-    this._phase = PHASE_IDLE;
-    this._mode = MODE_GATED;
-    this._level = 0;           // Nivel actual [0, 1]
-    this._counter = 0;         // Samples restantes en fase actual
-
-    // ─── Parámetros de tiempo (en samples) ─────────────────────────────
-    this._delaySamples = 0;
-    this._attackSamples = 0;
-    this._decaySamples = Math.round(this._timeDialToSamples(5));
-    this._releaseSamples = Math.round(this._timeDialToSamples(3));
-
-    // ─── Niveles ───────────────────────────────────────────────────────
-    this._sustainLevel = 0.7;  // dial 7 → 0.7
-    this._envelopeGain = 1.25; // dial +5 → +1.25
-    this._signalGain = 0;      // dial 0 → VCA cerrado
-    // Los mandos de nivel llegan a escalones: lo que se aplica va suavizado
-    this._sustainNow = this._sustainLevel;
-    this._envelopeGainNow = this._envelopeGain;
-    this._signalGainNow = this._signalGain;
-    this._attackBaseLevel = 0;  // Nivel desde el que comienza el ataque (retrigger CEM 3310)
-    this._releaseBaseLevel = 0; // Nivel desde el que comienza el release (CEM 3310)
-
-    // ─── Gate/trigger (Schmitt trigger con histéresis + blanking) ─────
-    this._prevGate = false;
-    this._manualGate = false;
-    // Lo mínimo que dura una pulsación del botón GATE. Pulsar y soltar pueden
-    // llegar juntos entre dos bloques (p. ej. con el audio suspendido): sin
-    // esto, esa pulsación no se vería.
-    this._manualGateMin = 0;
-    this._gateArmed = true;      // Armado para detectar gate ON
-    this._gateHigh = false;      // Estado actual del Schmitt trigger
-    this._gateBlanking = 0;      // Contador de blanking (samples)
-    this._gateBlankingSamples = 0; // Calculado al primer process()
-
-    // ─── Control ───────────────────────────────────────────────────────
-    this._stopped = false;
-    this._reportedActive = false; // Último estado de actividad reportado al hilo principal
-    this._reportCounter = 0;     // Throttle: solo reportar cada N bloques
-
-    this.port.onmessage = (e) => this._handleMessage(e.data);
+/** Un operacional que topa: recorte duro con las esquinas redondeadas (polyBLAMP), una muestra tarde. */
+class Tope {
+  constructor(techo) {
+    this.techo = techo;
+    this.crudo = 0;      // la última muestra, sin recortar
+    this.sale = 0;       // la misma, ya recortada, por salir
   }
 
+  pasar(x) {
+    const techo = this.techo;
+    const antes = this.crudo;
+    let sale = this.sale;
+    let y = x;
+    if (x > techo || x < -techo || antes > techo || antes < -techo) {
+      y = x > techo ? techo : (x < -techo ? -techo : x);
+      const pendiente = x - antes;
+      for (let borde = -techo; borde <= techo; borde += 2 * techo) {
+        const falta = (x - borde) / pendiente;     // muestras desde que se cruzó
+        if (!(falta >= 0 && falta < 1)) continue;
+        // La recta se dobla: entra en el techo (pierde la pendiente) o sale de él
+        const giro = (x > borde) === (borde > 0) ? -pendiente : pendiente;
+        const resto = 1 - falta;
+        sale += giro * falta * falta * falta / 6;
+        y += giro * resto * resto * resto / 6;
+      }
+    }
+    this.crudo = x;
+    this.sale = y;
+    return sale;
+  }
+
+  sanear() {
+    if (!Number.isFinite(this.crudo) || !Number.isFinite(this.sale)) this.crudo = this.sale = 0;
+  }
+}
+
+/** Fracción que avanza en una muestra un paso bajo de un polo. */
+const paso = (tau) => 1 - Math.exp(-1 / (tau * sampleRate));
+
+const entre = (x, min, max) => (x < min ? min : (x > max ? max : x));
+
+class EnvelopeShaperProcessor extends AudioWorkletProcessor {
+  constructor({ processorOptions }) {
+    super();
+    const { circuito: c, logBase, ramps } = processorOptions;
+    this.c = c;
+    this.logBase = logBase;
+
+    // Los mandos, en voltios de su cursor, y los niveles
+    this.modo = GATED;
+    this.vDelay = -c.vcc;
+    this.vAttack = 0;
+    this.vDecay = 0;
+    this.vSustain = 0;
+    this.vRelease = 0;
+    this.nivelEnv = 0;           // −1 a +1
+    this.nivelSenal = 0;         // 0 a 1, con su curva
+    this.nivelEnvYa = NaN;       // lo que se aplica, suavizado; NaN: por estrenar
+    this.nivelSenalYa = NaN;
+    this.aNivelEnv = paso(ramps.envelope);
+    this.aNivelSenal = paso(ramps.level);
+
+    // El detector de puerta
+    this.aAcoplo = paso(c.puerta.tauAcoplo);
+    this.aCarga = paso(c.puerta.tauCarga);
+    this.aDescarga = paso(c.puerta.tauDescarga);
+    this.c1 = 0;
+    this.c2 = 0;
+    this.externa = false;        // la salida de IC3
+
+    // Los biestables y la lógica del selector
+    this.enDelay = false;
+    this.q = false;
+    this.lineaAntes = false;
+    this.bajoAntes = false;      // IC18, tras su conmutador
+    this.boton = false;
+    this.botonMinimo = 0;
+    this.nudo = false;           // la puerta que ve el chip; de ahí cuelga el piloto
+    this.integrador = c.delay.reposo;
+    this.umbralDelay = 0;
+
+    // El chip: su condensador, y si está subiendo
+    this.v = 0;
+    this.subiendo = false;
+    this.meta = 0;               // el sustain, en voltios del condensador
+    this.v18 = 0;                // el umbral de IC18, en lo mismo
+    this.v19 = c.salida.reposo / c.salida.ganancia;
+    // Lo que avanza en una muestra cada fase, en constantes de tiempo; y la tensión de la que salió
+    this.fases = [{ v: NaN, x: 0, e: 1 }, { v: NaN, x: 0, e: 1 }, { v: NaN, x: 0, e: 1 }];
+
+    // El VCA
+    this.k = c.vca.dbPorVoltio * Math.LN10 / 20;
+    this.aControl = paso(c.vca.tauControl);
+    this.control = 0;
+    this.gDe = NaN;              // el control del que salió `g`
+    this.g = 0;
+    this.ic5 = new Tope(c.vca.ic5);
+    this.ic6 = new Tope(c.vca.ic6);
+
+    // El piloto
+    this.piloto = false;
+    this.encendidoAlgo = false;
+    this.bloques = 0;
+
+    this.parado = false;
+    this.port.onmessage = (e) => this.mensaje(e.data);
+  }
+
+  mensaje({ type, value }) {
+    const { vcc, delay } = this.c;
+    const dial = () => entre(value, 0, 10) / 10;
+    switch (type) {
+      case 'setMode':
+        if (value === this.modo) break;
+        this.modo = value;
+        // Entre dos posiciones el selector no toca nada: la línea cae y vuelve a subir
+        this.lineaAntes = false;
+        this.bajoAntes = false;
+        break;
+      case 'setDelay': this.vDelay = -vcc + delay.mando * dial(); break;
+      case 'setAttack': this.vAttack = vcc * dial(); break;
+      case 'setDecay': this.vDecay = vcc * dial(); break;
+      case 'setSustain': this.vSustain = vcc * dial(); break;
+      case 'setRelease': this.vRelease = vcc * dial(); break;
+      case 'setEnvelopeLevel': this.nivelEnv = entre(value, -5, 5) / 5; break;
+      case 'setSignalLevel':
+        this.nivelSenal = (Math.pow(this.logBase, dial()) - 1) / (this.logBase - 1);
+        break;
+      case 'gate':
+        if (value && !this.boton) {
+          if (!this.q) this.nudo = false;       // cada pulsación es un flanco nuevo
+          this.botonMinimo = PULSACION_MINIMA;
+        }
+        this.boton = !!value;
+        break;
+      case 'stop': this.parado = true; break;
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // LA PUERTA Y EL SELECTOR
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /** IC1 a IC3: la señal del panel 5, rectificada y alisada, más la tensión del panel 6. */
+  detectar(alterna, continua) {
+    const p = this.c.puerta;
+    this.c1 += this.aAcoplo * (alterna - this.c1);
+    const rectificada = this.c1 - alterna;       // IC1 da la mitad de abajo, del derecho
+    this.c2 += rectificada > this.c2
+      ? this.aCarga * (rectificada - this.c2)
+      : this.aDescarga * ((this.externa ? p.fondoAbierta : p.fondoCerrada) - this.c2);
+    if (this.c2 < 0) this.c2 = 0;
+    this.externa = continua + p.pesoAlterna * this.c2 > (this.externa ? p.cierra : p.abre);
+  }
+
+  /** Los dos biestables y los detectores automáticos, tal como los une el selector. */
+  logica() {
+    const { modo } = this;
+    const enReposo = this.v <= this.v19;
+    const linea = modo === FREE_RUN ? enReposo
+      : (modo === GATED_FR ? enReposo && this.externa : this.externa);
+
+    if (linea && !this.lineaAntes && this.integrador > this.umbralDelay) this.enDelay = true;
+    this.lineaAntes = linea;
+    if (modo === GATED && !linea) this.q = false;
+
+    // Los modos que se cierran solos: al bajar hasta cerca del sustain, IC18 suelta la puerta
+    const bajo = modo <= TRIGGERED && modo !== GATED && this.v <= this.v18;
+    if (bajo && !this.bajoAntes) this.q = false;
+    this.bajoAntes = bajo;
+
+    const nudo = this.q || this.boton || this.botonMinimo > 0;
+    if (nudo && !this.nudo) this.subiendo = true;
+    if (!nudo) this.subiendo = false;
+    this.nudo = nudo;
+    if (nudo) this.encendidoAlgo = true;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // LAS TENSIONES DE CONTROL
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /** Lo que avanza una fase en una muestra, con `v` voltios entre mando y matriz. */
+  ritmo(fase, v) {
+    const f = this.fases[fase];
+    if (v === f.v) return f;
+    const { rc, decadasPorVoltio, diodo } = this.c.tiempos;
+    f.v = v;
+    const control = entre(v, -diodo, this.c.tope.bajo);
+    f.x = Math.exp(-Math.LN10 * decadasPorVoltio * control) / (rc * sampleRate);
+    f.e = Math.exp(-f.x);
+    return f;
+  }
+
+  /** IC11: el sustain, y de él el umbral de IC18. Una tensión positiva por la matriz lo baja. */
+  ponerSustain(cv) {
+    const { sustain: s, salida, tope, chip, tiempos } = this.c;
+    const auto = this.modo <= TRIGGERED && this.modo !== GATED;
+    const pide = (auto ? s.gananciaAuto : s.ganancia) * (this.vSustain - cv) + (auto ? s.sumaAuto : 0);
+    const ic11 = entre(pide, -tiempos.diodo, tope.alto);
+    this.meta = entre(ic11 * s.divisor, 0, chip.pico);
+    const suelta = ic11 * salida.sueltaAuto;
+    this.v18 = suelta < tope.alto ? suelta / salida.ganancia : Infinity;
+  }
+
+  /** IC4: hasta dónde ha de bajar el integrador. */
+  ponerDelay(cv) {
+    const { delay: d, tope } = this.c;
+    const ic4 = entre(-(this.vDelay + cv), -tope.bajo, tope.alto);
+    this.umbralDelay = Math.min(ic4 * d.divisor, d.reposo - d.pendiente * d.minimo);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // UNA MUESTRA
+  // ─────────────────────────────────────────────────────────────────────────
+
   /**
-   * Procesa un bloque de 128 samples.
-   *
-   * inputs[0]:  [0] audio signal, [1] trigger/gate
-   * outputs[0]: [0] envelope CV,  [1] audio VCA
+   * Avanza una muestra. Lo que pasa a mitad de ella (llegar al pico, bajar del umbral de un detector,
+   * acabar el Delay) se hace en su sitio: en Free Run el ciclo es corto, y redondearlo desafina.
    */
+  avanzar(cvAttack, cvDecay, cvRelease) {
+    const { chip, delay, tiempos } = this.c;
+    let resta = 1;
+    for (let vueltas = 0; resta > 0 && vueltas < 8; vueltas++) {
+      const { nudo, subiendo, v } = this;
+      if (!this.enDelay && !nudo && v === 0) break;
+
+      const fase = subiendo ? 0 : (nudo ? 1 : 2);
+      const meta = subiendo ? chip.techo : (nudo ? this.meta : 0);
+      const f = this.ritmo(fase, fase === 0 ? this.vAttack - tiempos.menosEnAttack + cvAttack
+        : (fase === 1 ? this.vDecay + cvDecay : this.vRelease + cvRelease));
+      let nueva = meta + (v - meta) * (resta === 1 ? f.e : Math.exp(-f.x * resta));
+
+      // ¿Pasa algo antes de que acabe la muestra?
+      let dura = resta;
+      let hasta = 0;              // 1: llega a un umbral; 2: acaba el Delay
+      let umbral = 0;
+      if (subiendo) {
+        if (nueva >= chip.pico) umbral = chip.pico;
+      } else if (nueva < v) {
+        if (v > this.v18 && nueva <= this.v18 && this.q) umbral = this.v18;
+        else if (v > this.v19 && nueva <= this.v19) umbral = this.v19;
+      }
+      if (umbral > 0) {
+        dura = entre(Math.log((v - meta) / (umbral - meta)) / f.x, 0, resta);
+        hasta = 1;
+      }
+      if (this.enDelay) {
+        const baja = delay.pendiente / sampleRate;
+        const falta = Math.max(0, (this.integrador - this.umbralDelay) / baja);
+        if (falta <= dura) {
+          dura = falta;
+          hasta = 2;
+        }
+        this.integrador -= baja * dura;
+      }
+
+      if (hasta === 1) nueva = umbral;
+      else if (hasta === 2) nueva = meta + (v - meta) * Math.exp(-f.x * dura);
+      this.v = nueva < 1e-9 && !nudo ? 0 : nueva;
+      resta -= dura;
+      if (hasta === 0) break;
+
+      if (hasta === 2) {
+        this.enDelay = false;
+        this.q = this.lineaAntes;   // el biestable de puerta copia la línea: si el disparo se ha ido, nada
+      } else if (subiendo) {
+        this.subiendo = false;
+      }
+      this.logica();
+    }
+    if (!this.enDelay && this.integrador < delay.reposo) {
+      this.integrador = Math.min(delay.reposo, this.integrador + delay.vuelta / sampleRate);
+    }
+  }
+
   process(inputs, outputs) {
-    if (this._stopped) return false;
+    if (this.parado) return false;
+    const env = outputs[0]?.[0];
+    const sale = outputs[1]?.[0];
+    if (!env || !sale) return true;
+    const n = env.length;
+    const de = (i) => inputs[i]?.[0] ?? null;
+    const senal = de(0);
+    const alterna = de(1);
+    const puerta = de(2);
+    const cvDelay = de(3);
+    const cvAttack = de(4);
+    const cvDecay = de(5);
+    const cvSustain = de(6);
+    const cvRelease = de(7);
 
-    const output = outputs[0];
-    if (!output || output.length < 2) return true;
+    if (Number.isNaN(this.nivelEnvYa)) {
+      this.nivelEnvYa = this.nivelEnv;
+      this.nivelSenalYa = this.nivelSenal;
+    }
+    if (!Number.isFinite(this.c1 + this.c2) || !(alterna || this.c2 > 0)) this.c1 = this.c2 = 0;
+    this.ponerDelay(0);
+    this.ponerSustain(0);
 
-    const envChannel = output[0];
-    const audioChannel = output[1];
-    const blockSize = envChannel.length;
+    const { salida, tope, vca } = this.c;
+    const { ic5, ic6, aControl, k } = this;
+    const hayDetector = alterna || puerta || this.externa || this.c2 > 0;
 
-    // Calcular blanking samples (una sola vez)
-    if (this._gateBlankingSamples === 0) {
-      this._gateBlankingSamples = Math.round(this._gateBlankingTime * sampleRate);
+    for (let i = 0; i < n; i++) {
+      if (hayDetector) this.detectar(alterna ? alterna[i] * V_UNIDAD : 0, puerta ? puerta[i] * V_UNIDAD : 0);
+      if (cvDelay) this.ponerDelay(cvDelay[i] * V_UNIDAD);
+      if (cvSustain) this.ponerSustain(cvSustain[i] * V_UNIDAD);
+      this.logica();
+      if (this.botonMinimo > 0) this.botonMinimo--;
+      this.avanzar(
+        cvAttack ? cvAttack[i] * V_UNIDAD : 0,
+        cvDecay ? cvDecay[i] * V_UNIDAD : 0,
+        cvRelease ? cvRelease[i] * V_UNIDAD : 0
+      );
+
+      const e = Math.min(tope.alto, this.v * salida.ganancia);
+      this.nivelEnvYa += this.aNivelEnv * (this.nivelEnv - this.nivelEnvYa);
+      env[i] = e * this.nivelEnvYa / V_UNIDAD;
+
+      this.nivelSenalYa += this.aNivelSenal * (this.nivelSenal - this.nivelSenalYa);
+      this.control += aControl * (e - this.control);
+      if (Math.abs(this.control - e) < 1e-6) this.control = e;
+      if (senal) {
+        if (this.control !== this.gDe) {
+          this.gDe = this.control;
+          this.g = vca.ganancia * Math.exp(k * (this.control - tope.alto));
+        }
+        const v5 = ic5.pasar(senal[i] * V_UNIDAD * this.g);
+        sale[i] = ic6.pasar(v5 * this.nivelSenalYa * vca.trasElMando) / V_UNIDAD;
+      }
     }
 
-    // Entrada de audio y gate externo
-    const input = inputs[0];
-    const audioIn = input && input[0] ? input[0] : null;
-    const gateIn = input && input[1] ? input[1] : null;
-
-    if (this._phase === PHASE_IDLE) {
-      // En reposo no hay nada que suavizar: se arranca con lo que marca el panel
-      this._sustainNow = this._sustainLevel;
-      this._envelopeGainNow = this._envelopeGain;
-      this._signalGainNow = this._signalGain;
-    }
-
-    for (let i = 0; i < blockSize; i++) {
-      this._sustainNow += this._envelopeCoeff * (this._sustainLevel - this._sustainNow);
-      this._envelopeGainNow += this._envelopeCoeff * (this._envelopeGain - this._envelopeGainNow);
-      this._signalGainNow += this._levelCoeff * (this._signalGain - this._signalGainNow);
-
-      const gateActive = this._isGateActive(gateIn, i);
-      this._tick(gateActive);
-
-      // Salida de envolvente CV: nivel × envelopeGain (bipolar ±1.25)
-      envChannel[i] = this._level * this._envelopeGainNow;
-
-      // Salida de audio VCA: señal de entrada × nivel de envolvente × signalGain
-      const audioSample = audioIn ? audioIn[i] : 0;
-      audioChannel[i] = audioSample * this._level * this._signalGainNow;
-    }
-
-    this._reportActivity();
-
+    // Un NaN que llegue por la matriz no se queda dentro
+    if (!Number.isFinite(this.v)) this.v = 0;
+    if (!Number.isFinite(this.integrador)) this.integrador = this.c.delay.reposo;
+    if (!Number.isFinite(this.control)) this.control = 0;
+    ic5.sanear();
+    ic6.sanear();
+    this.avisarPiloto();
     return true;
   }
 
-  /**
-   * Reporta estado de actividad al hilo principal para el LED.
-   * Según plano D100-17 C1 del CEM 3310:
-   *   LED ON  durante ATTACK, DECAY, SUSTAIN, RELEASE
-   *   LED OFF durante IDLE y DELAY
-   * Throttle: cada 8 bloques (~23ms) para no saturar el MessagePort.
-   */
-  _reportActivity() {
-    if (++this._reportCounter >= 8) {
-      this._reportCounter = 0;
-      const isActive = this._phase >= PHASE_ATTACK; // ATTACK=2, DECAY=3, SUSTAIN=4, RELEASE=5
-      if (isActive !== this._reportedActive) {
-        this._reportedActive = isActive;
-        this.port.postMessage({ type: 'active', value: isActive });
-      }
-    }
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // FSM — Máquina de estados de la envolvente
-  // ─────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Avanza la envolvente un sample.
-   * @param {boolean} gateActive - Si hay gate/trigger activo
-   */
-  _tick(gateActive) {
-    const rising = gateActive && !this._prevGate;
-    this._prevGate = gateActive;
-    // En Gated manda el nivel del gate, no el flanco: el gate puede haberse ido
-    // durante el Delay, o en otro modo antes de girar el selector.
-    const released = this._mode === MODE_GATED && !gateActive;
-
-    switch (this._phase) {
-      case PHASE_IDLE:
-        this._level = 0;
-        if (this._shouldStart(rising)) {
-          this._startEnvelope();
-        }
-        break;
-
-      case PHASE_DELAY:
-        this._level = 0;
-        if (released) {
-          // Manual de 1982, sección 10: en Gated, quitar el gate aborta el ciclo
-          this._phase = PHASE_IDLE;
-          break;
-        }
-        this._counter--;
-        if (this._counter <= 0) {
-          this._phase = PHASE_ATTACK;
-          this._counter = this._attackSamples;
-        }
-        break;
-
-      case PHASE_ATTACK:
-        if (released) {
-          this._startRelease();
-          break;
-        }
-        this._counter--;
-        if (this._attackSamples > 0) {
-          const progress = 1 - (this._counter / this._attackSamples);
-          // Rampa desde _attackBaseLevel hasta 1.0 (CEM 3310: retrigger desde nivel actual)
-          this._level = Math.min(1, Math.max(0, this._attackBaseLevel + progress * (1 - this._attackBaseLevel)));
-        } else {
-          this._level = 1;
-        }
-        if (this._counter <= 0) {
-          this._level = 1;
-          this._phase = PHASE_DECAY;
-          this._counter = this._decaySamples;
-        }
-        break;
-
-      case PHASE_DECAY:
-        if (released) {
-          this._startRelease();
-          break;
-        }
-        this._counter--;
-        if (this._decaySamples > 0) {
-          const progress = 1 - (this._counter / this._decaySamples);
-          this._level = 1 - progress * (1 - this._sustainNow);
-        } else {
-          this._level = this._sustainNow;
-        }
-        if (this._counter <= 0) {
-          this._level = this._sustainNow;
-          // Modes that skip sustain → go directly to release
-          if (!this._modeSustains()) {
-            this._startRelease();
-          } else {
-            this._phase = PHASE_SUSTAIN;
-          }
-        }
-        break;
-
-      case PHASE_SUSTAIN:
-        this._level = this._sustainNow;
-        // GATED: release on gate off. HOLD: stay until the selector is moved
-        // (a mode without sustain phase lets the envelope go).
-        if (released || !this._modeSustains()) {
-          this._startRelease();
-        }
-        break;
-
-      case PHASE_RELEASE:
-        // CEM 3310: rising edge durante release → retrigger desde nivel actual
-        if (rising && this._mode !== MODE_FREE_RUN) {
-          this._startEnvelope(this._level);
-          break;
-        }
-        this._counter--;
-        if (this._releaseSamples > 0) {
-          const progress = 1 - (this._counter / this._releaseSamples);
-          this._level = this._releaseBaseLevel * (1 - progress);
-        }
-        if (this._counter <= 0) {
-          this._level = 0;
-          this._phase = PHASE_IDLE;
-          // Auto-retrigger for cycling modes
-          if (this._mode === MODE_FREE_RUN ||
-              (this._mode === MODE_GATED_FR && this._prevGate)) {
-            this._startEnvelope();
-          }
-        }
-        break;
-    }
-  }
-
-  /** @returns {boolean} Si el modo se queda en la fase de sustain (Gated, Hold) */
-  _modeSustains() {
-    return this._mode === MODE_GATED || this._mode === MODE_HOLD;
-  }
-
-  /** Pasa al release desde el nivel actual. */
-  _startRelease() {
-    this._releaseBaseLevel = this._level;
-    this._phase = PHASE_RELEASE;
-    this._counter = this._releaseSamples;
-  }
-
-  /**
-   * Cambia la duración de una fase. Si es la que está en marcha, lo que falta
-   * se reescala: el condensador conserva la carga que lleva y solo cambia la
-   * velocidad. Con el contador viejo y la duración nueva, el avance salía
-   * negativo y el nivel se multiplicaba por cientos.
-   */
-  _setPhaseSamples(key, phase, dialValue) {
-    const before = this[key];
-    this[key] = this._timeDialToSamples(dialValue);
-    if (this._phase === phase && before > 0) {
-      this._counter = this._counter * this[key] / before;
-    }
-  }
-
-  /**
-   * Determina si la envolvente debe arrancar.
-   * @param {boolean} rising - Flanco positivo del gate
-   * @returns {boolean}
-   */
-  _shouldStart(rising) {
-    if (this._mode === MODE_FREE_RUN) return true;
-    if (this._mode === MODE_GATED_FR) return this._prevGate;
-    return rising; // GATED, TRIGGERED, HOLD: need rising edge
-  }
-
-  /**
-   * Determina si hay gate activo con histéresis Schmitt trigger + blanking.
-   * Protege contra ringing de alta frecuencia (WaveShaper oversample=2x)
-   * que podría causar múltiples re-triggers espurios.
-   * @param {Float32Array|null} gateIn - Canal de trigger externo
-   * @param {number} i - Índice del sample
-   * @returns {boolean}
-   */
-  _isGateActive(gateIn, i) {
-    if (this._manualGateMin > 0) {
-      this._manualGateMin--;
-      return true;
-    }
-    if (this._manualGate) return true;
-    if (!gateIn) return false;
-
-    const sample = Math.abs(gateIn[i]);
-
-    if (this._gateBlanking > 0) {
-      this._gateBlanking--;
-      return this._gateHigh;
-    }
-
-    if (this._gateHigh) {
-      // Gate está HIGH: necesita caer bajo LOW threshold para apagar
-      if (sample < this._gateLowThreshold) {
-        this._gateHigh = false;
-        this._gateBlanking = this._gateBlankingSamples;
-      }
-    } else {
-      // Gate está LOW: necesita superar HIGH threshold para encender
-      if (sample > this._gateThreshold) {
-        this._gateHigh = true;
-        this._gateBlanking = this._gateBlankingSamples;
-      }
-    }
-
-    return this._gateHigh;
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // CONVERSIONES DE PARÁMETROS
-  // ─────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Convierte dial de tiempo (0-10) a samples.
-   * Mapeo exponencial: 0 → 1ms, 10 → 20s
-   */
-  _timeDialToSamples(dialValue) {
-    const d = dialValue <= 0 ? 0 : dialValue;
-    const normalized = d / 10;
-    const ms = this._minTimeMs * Math.pow(this._timeRatio, normalized);
-    return Math.round(ms * sampleRate / 1000);
-  }
-
-  /**
-   * Convierte dial Envelope Level (-5 a +5) a ganancia bipolar.
-   * ±5V / 4V = ±1.25
-   */
-  _envelopeLevelDialToGain(dialValue) {
-    return dialValue * 5.0 / (5 * 4.0);
-  }
-
-  /**
-   * Convierte dial Signal Level (0-10) a ganancia LOG.
-   * Audio max 3V p-p → 0.75V peak → 0.1875 digital.
-   */
-  _signalLevelDialToGain(dialValue) {
-    if (dialValue <= 0) return 0;
-    const normalized = dialValue / 10;
-    const logGain = (Math.pow(this._logBase, normalized) - 1) / (this._logBase - 1);
-    return logGain * 0.75 / 4.0;
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // MENSAJES
-  // ─────────────────────────────────────────────────────────────────────────
-
-  _handleMessage(data) {
-    switch (data.type) {
-      case 'setMode':
-        this._mode = data.value;
-        // If switching to FREE_RUN while idle, start immediately
-        if (this._mode === MODE_FREE_RUN && this._phase === PHASE_IDLE) {
-          this._startEnvelope();
-        }
-        break;
-
-      case 'setDelay':
-        this._setPhaseSamples('_delaySamples', PHASE_DELAY, data.value);
-        break;
-
-      case 'setAttack':
-        this._setPhaseSamples('_attackSamples', PHASE_ATTACK, data.value);
-        break;
-
-      case 'setDecay':
-        this._setPhaseSamples('_decaySamples', PHASE_DECAY, data.value);
-        break;
-
-      case 'setSustain':
-        this._sustainLevel = Math.max(0, Math.min(1, data.value / 10));
-        break;
-
-      case 'setRelease':
-        this._setPhaseSamples('_releaseSamples', PHASE_RELEASE, data.value);
-        break;
-
-      case 'setEnvelopeLevel':
-        this._envelopeGain = this._envelopeLevelDialToGain(data.value);
-        break;
-
-      case 'setSignalLevel':
-        this._signalGain = this._signalLevelDialToGain(data.value);
-        break;
-
-      case 'gate': {
-        const pressed = !!data.value;
-        if (pressed && !this._manualGate) {
-          this._manualGateMin = MANUAL_GATE_MIN_SAMPLES;
-          this._prevGate = false;  // cada pulsación es un flanco nuevo
-        }
-        this._manualGate = pressed;
-        break;
-      }
-
-      case 'stop':
-        this._stopped = true;
-        break;
-    }
-  }
-
-  /**
-   * Inicia la envolvente.
-   * CEM 3310: al retrigger, el ataque comienza desde el nivel actual
-   * del condensador, no desde cero.
-   * @param {number} [baseLevel=0] - Nivel desde el que iniciar el ataque
-   */
-  _startEnvelope(baseLevel = 0) {
-    this._attackBaseLevel = baseLevel;
-    if (this._delaySamples > 0 && baseLevel === 0) {
-      // Solo aplicar delay al iniciar desde cero (idle)
-      // Un retrigger (baseLevel > 0) salta el delay
-      this._phase = PHASE_DELAY;
-      this._counter = this._delaySamples;
-    } else {
-      this._phase = PHASE_ATTACK;
-      this._counter = this._attackSamples;
+  /** El piloto cuelga del nudo de puerta. Se avisa cada ocho bloques; un destello más corto, también se ve. */
+  avisarPiloto() {
+    if (++this.bloques < 8) return;
+    this.bloques = 0;
+    const encendido = this.nudo || this.encendidoAlgo;
+    this.encendidoAlgo = false;
+    if (encendido !== this.piloto) {
+      this.piloto = encendido;
+      this.port.postMessage({ type: 'active', value: encendido });
     }
   }
 }

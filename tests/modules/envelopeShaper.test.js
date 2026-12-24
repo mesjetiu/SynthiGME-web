@@ -52,6 +52,9 @@ const DEFAULTS = {
   signalLevel: 0
 };
 
+/** Las tomas de la matriz, en el orden de las entradas del worklet. */
+const TOMAS = ['signal', 'trigger', 'key', 'delay', 'attack', 'decay', 'sustain', 'release'];
+
 function messages(mod) {
   return mod.workletNode.port._messages;
 }
@@ -89,15 +92,6 @@ describe('EnvelopeShaperModule', () => {
       assert.deepEqual(mod.values, DEFAULTS);
     });
 
-    it('sin config usa las rampas por defecto (60 ms nivel, 10 ms envolvente)', () => {
-      assert.deepEqual(mod.config.ramps, { level: 0.06, envelope: 0.01 });
-    });
-
-    it('la config puede sobrescribir cada rampa por separado', () => {
-      const custom = new EnvelopeShaperModule({ audioCtx: ctx }, 'es', { ramps: { level: 0.2 } });
-      assert.deepEqual(custom.config.ramps, { level: 0.2, envelope: 0.01 });
-    });
-
     it('start() crea el worklet "envelope-shaper" y marca isStarted', () => {
       mod.start();
       assert.equal(mod.isStarted, true);
@@ -112,7 +106,7 @@ describe('EnvelopeShaperModule', () => {
       assert.strictEqual(mod.workletNode, first);
       assert.equal(ctx._createdNodes.gain.length, gainCount);
       assert.equal(mod.outputs.length, 2);
-      assert.equal(mod.inputs.length, 2);
+      assert.equal(mod.inputs.length, 8);
     });
 
     it('sin AudioContext, start() no hace nada y el módulo sigue parado', () => {
@@ -122,25 +116,19 @@ describe('EnvelopeShaperModule', () => {
       assert.equal(noCtx.workletNode, null);
     });
 
-    it('el worklet se crea con 1 entrada y 1 salida estéreo (audio+trigger / env+audio)', () => {
+    it('el worklet tiene ocho entradas y dos salidas mono, y recibe el circuito entero', () => {
       mod.start();
       const opts = mod.workletNode._options;
-      assert.equal(opts.numberOfInputs, 1);
-      assert.equal(opts.numberOfOutputs, 1);
-      assert.deepEqual(opts.outputChannelCount, [2]);
-      assert.equal(opts.channelCount, 2);
+      assert.equal(opts.numberOfInputs, 8);
+      assert.equal(opts.numberOfOutputs, 2);
+      assert.deepEqual(opts.outputChannelCount, [1, 1]);
+      assert.equal(opts.channelCount, 1);
       assert.equal(opts.channelCountMode, 'explicit');
-    });
-
-    it('pasa al worklet los parámetros de audio de envelopeShaper.config.js', () => {
-      mod.start();
-      const po = mod.workletNode._options.processorOptions;
-      const audio = envelopeShaperConfig.audio;
-      for (const key of ['minTimeMs', 'maxTimeMs', 'gateThreshold', 'gateLowThreshold',
-        'gateBlankingTime', 'logBase']) {
-        assert.equal(po[key], audio[key], key);
-        assert.notEqual(po[key], undefined, `${key} sin definir en la config`);
-      }
+      assert.deepEqual(opts.processorOptions, {
+        circuito: envelopeShaperConfig.circuito,
+        logBase: envelopeShaperConfig.signalLevelCurve.logBase,
+        ramps: envelopeShaperConfig.ramps
+      });
     });
   });
 
@@ -148,28 +136,22 @@ describe('EnvelopeShaperModule', () => {
   describe('Cableado de audio', () => {
     beforeEach(() => mod.start());
 
-    it('las dos entradas van al merger: señal al canal 0, trigger al canal 1', () => {
-      assert.equal(mod.merger.numberOfInputs, 2);
-      assert.deepEqual(mod.audioInputGain._connections, [
-        { destination: mod.merger, outputIndex: 0, inputIndex: 0 }
-      ]);
-      assert.deepEqual(mod.triggerInputGain._connections, [
-        { destination: mod.merger, outputIndex: 0, inputIndex: 1 }
-      ]);
-      assert.equal(mod.merger._calls.connect, 1); // merger → worklet
+    it('cada toma de la matriz llega a su entrada del worklet, sin tocar su nivel', () => {
+      TOMAS.forEach((id, i) => {
+        const nodo = mod.getInputNode(id);
+        assert.equal(nodo.gain.value, 1, id);
+        assert.deepEqual(nodo._connections, [
+          { destination: mod.workletNode, outputIndex: 0, inputIndex: i }
+        ], id);
+      });
     });
 
-    it('el worklet sale por un splitter de 2 canales hacia envGain y audioGain', () => {
-      assert.equal(mod.splitter.numberOfOutputs, 2);
-      assert.equal(mod.splitter._calls.connect, 2);
-      // worklet → splitter y worklet → keepalive
-      assert.equal(mod.workletNode._calls.connect, 2);
-    });
-
-    it('los gains de entrada y salida son puntos de conexión a ganancia 1', () => {
-      for (const node of [mod.audioInputGain, mod.triggerInputGain, mod.envGain, mod.audioGain]) {
-        assert.equal(node.gain.value, 1);
-      }
+    it('la envolvente sale por la 0 y la señal por la 1', () => {
+      const a = (nodo) => mod.workletNode._connections.find((c) => c.destination === nodo);
+      assert.equal(a(mod.envGain).outputIndex, 0);
+      assert.equal(a(mod.audioGain).outputIndex, 1);
+      assert.equal(mod.envGain.gain.value, 1);
+      assert.equal(mod.audioGain.gain.value, 1);
     });
 
     it('mantiene un keepalive a ganancia 0 hacia destination', () => {
@@ -190,19 +172,16 @@ describe('EnvelopeShaperModule', () => {
       assert.strictEqual(mod.outputs[1].node, mod.audioGain);
     });
 
-    it('registra las entradas signal y trigger', () => {
+    it('registra las ocho entradas', () => {
       mod.start();
-      assert.deepEqual(mod.inputs.map(i => i.id), ['signal', 'trigger']);
-      assert.strictEqual(mod.inputs[0].node, mod.audioInputGain);
-      assert.strictEqual(mod.inputs[1].node, mod.triggerInputGain);
+      assert.deepEqual(mod.inputs.map(i => i.id), TOMAS);
+      for (const { id, node } of mod.inputs) assert.strictEqual(node, mod.getInputNode(id));
     });
 
     it('getOutputNode/getInputNode devuelven el nodo correcto y null para ids desconocidos', () => {
       mod.start();
       assert.strictEqual(mod.getOutputNode('envelope'), mod.envGain);
       assert.strictEqual(mod.getOutputNode('audio'), mod.audioGain);
-      assert.strictEqual(mod.getInputNode('signal'), mod.audioInputGain);
-      assert.strictEqual(mod.getInputNode('trigger'), mod.triggerInputGain);
       assert.equal(mod.getOutputNode('nope'), null);
       assert.equal(mod.getInputNode('nope'), null);
     });
@@ -213,8 +192,7 @@ describe('EnvelopeShaperModule', () => {
       assert.ok(env);
       assert.ok(mod.workletNode);
       assert.strictEqual(mod.getAudioNode(), mod.audioGain);
-      assert.strictEqual(mod.getAudioInputNode(), mod.audioInputGain);
-      assert.strictEqual(mod.getTriggerInputNode(), mod.triggerInputGain);
+      assert.ok(mod.getInputNode('delay'));
       // Inicializa los nodos, pero no cuenta como start()
       assert.equal(mod.isStarted, false);
     });
@@ -340,7 +318,7 @@ describe('EnvelopeShaperModule', () => {
     it('setGate no toca las ganancias ni manda setDormant', () => {
       mod.start();
       mod.setGate(true);
-      for (const node of [mod.audioInputGain, mod.triggerInputGain, mod.envGain, mod.audioGain]) {
+      for (const node of [...Object.values(mod.entradas), mod.envGain, mod.audioGain]) {
         assert.equal(node.gain.value, 1);
         assert.equal(node.gain._calls.setTargetAtTime, 0);
       }
@@ -411,8 +389,7 @@ describe('EnvelopeShaperModule', () => {
     it('stop() manda stop, desconecta todo y vuelve al estado inicial', () => {
       mod.start();
       const worklet = mod.workletNode;
-      const nodes = [mod.merger, mod.splitter, mod.envGain, mod.audioGain,
-        mod.audioInputGain, mod.triggerInputGain, mod._keepaliveGain];
+      const nodes = [mod.envGain, mod.audioGain, ...Object.values(mod.entradas), mod._keepaliveGain];
       clearMessages(mod);
 
       mod.stop();
@@ -421,10 +398,10 @@ describe('EnvelopeShaperModule', () => {
       assert.equal(worklet._calls.disconnect, 1);
       for (const node of nodes) assert.equal(node._calls.disconnect, 1);
       assert.equal(mod.isStarted, false);
-      for (const key of ['workletNode', 'merger', 'splitter', 'envGain', 'audioGain',
-        'audioInputGain', 'triggerInputGain', '_keepaliveGain']) {
+      for (const key of ['workletNode', 'envGain', 'audioGain', '_keepaliveGain']) {
         assert.equal(mod[key], null, key);
       }
+      assert.deepEqual(mod.entradas, {});
       assert.equal(mod.outputs.length, 0);
       assert.equal(mod.inputs.length, 0);
     });

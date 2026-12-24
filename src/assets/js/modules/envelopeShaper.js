@@ -1,43 +1,11 @@
 /**
- * ═══════════════════════════════════════════════════════════════════════════
- * ENVELOPE SHAPER MODULE — Synthi 100 Cuenca (Datanomics 1982, CEM 3310)
- * ═══════════════════════════════════════════════════════════════════════════
+ * Un formador de envolvente del Synthi 100 de Cuenca (planos D100-17 y D100-08, de 1982): el módulo
+ * de audio. Todo el circuito está en worklets/envelopeShaper.worklet.js; aquí solo se le ponen las
+ * tomas de la matriz y se le mandan los mandos.
  *
- * Módulo de audio para el generador de envolvente ADSR+Delay.
- * Emula el CEM 3310 del EMS Synthi 100 versión Cuenca/GME.
- *
- * ─────────────────────────────────────────────────────────────────────────
- * CADENA DE AUDIO (Web Audio API)
- * ─────────────────────────────────────────────────────────────────────────
- *
- *   Audio Input ──→ merger[0] ──┐
- *                               ├──→ EnvelopeShaperProcessor ──→ splitter
- *   Trigger In ───→ merger[1] ──┘         (2 canales)              │
- *                                                                   ├── [0] envGain → [output CV]
- *                                                                   └── [1] audioGain → [output Audio]
- *
- * El worklet aplica internamente:
- *   - Canal 0: envolvente × envelopeLevel (±1.25 digital = ±5V)
- *   - Canal 1: audioIn × envolvente × signalLevel (LOG, max 0.1875)
- *
- * Los GainNodes de salida están a ganancia 1 — solo sirven como
- * puntos de conexión para la matriz de ruteo.
- *
- * ─────────────────────────────────────────────────────────────────────────
- * SALIDAS EN MATRIZ (Panel 6)
- * ─────────────────────────────────────────────────────────────────────────
- *
- *   Fila 97: Envelope 1 CV
- *   Fila 98: Envelope 2 CV
- *   Fila 99: Envelope 3 CV
- *
- * ─────────────────────────────────────────────────────────────────────────
- * PANEL DE AUDIO (Panel 5)
- * ─────────────────────────────────────────────────────────────────────────
- *
- *   Entradas  9-11: Señal de audio (VCA)
- *   Entradas 12-14: Trigger/Gate
- *   Salidas 118-120: Audio procesado
+ *   panel 5   señal (9 a 11), disparo de señal (12 a 14)              ─┐
+ *   panel 6   puerta y Delay, Attack, Decay, Sustain y Release (4-21) ─┴→ worklet ─┬→ envolvente (filas 97-99 del 6)
+ *                                                                                 └→ señal (118-120 del 5)
  *
  * @module modules/envelopeShaper
  */
@@ -49,37 +17,35 @@ import { envelopeShaperConfig } from '../configs/index.js';
 
 const log = createLogger('EnvelopeShaperModule');
 
+/** Las entradas del worklet, en su orden */
+const ENTRADAS = [
+  { id: 'signal', label: 'Signal In' },
+  { id: 'trigger', label: 'Trigger In' },
+  { id: 'key', label: 'Key CV' },
+  { id: 'delay', label: 'Delay CV' },
+  { id: 'attack', label: 'Attack CV' },
+  { id: 'decay', label: 'Decay CV' },
+  { id: 'sustain', label: 'Sustain CV' },
+  { id: 'release', label: 'Release CV' }
+];
+
 export class EnvelopeShaperModule extends Module {
 
   /**
    * @param {Object} engine - Instancia del AudioEngine
    * @param {string} id - Identificador único del módulo
-   * @param {Object} [config] - Configuración
-   * @param {Object} [config.ramps] - Tiempos de rampa
-   * @param {number} [config.ramps.level=0.06] - Rampa de Signal Level (s)
-   * @param {number} [config.ramps.envelope=0.01] - Rampa de Envelope Level (s)
    */
-  constructor(engine, id, config = {}) {
+  constructor(engine, id) {
     super(engine, id, 'Envelope Shaper');
-
-    this.config = {
-      ramps: {
-        level: config.ramps?.level ?? 0.06,
-        envelope: config.ramps?.envelope ?? 0.01
-      }
-    };
 
     // Nodos de audio
     this.workletNode = null;
-    this.merger = null;
-    this.splitter = null;
-    this.envGain = null;      // Salida de envolvente CV
-    this.audioGain = null;    // Salida de audio VCA
-    this.audioInputGain = null;   // Entrada de audio
-    this.triggerInputGain = null; // Entrada de trigger
+    this.entradas = {};           // un GainNode por toma de la matriz
+    this.envGain = null;          // Salida de envolvente
+    this.audioGain = null;        // Salida de señal
     this._keepaliveGain = null;   // Conexión silenciosa al destination (mantiene process() vivo)
 
-    // Callback para notificar actividad (LED)
+    // Lo llama el piloto: encendido mientras la puerta está abierta
     this.onActiveChange = null;
 
     // Gate manual (botón en panel)
@@ -109,20 +75,16 @@ export class EnvelopeShaperModule extends Module {
     if (!ctx || this.workletNode) return;
 
     try {
-      // WorkletNode: 1 input (2 canales: audio+trigger), 1 output (2 canales: env+audio)
       this.workletNode = new AudioWorkletNode(ctx, 'envelope-shaper', {
-        numberOfInputs: 1,
-        numberOfOutputs: 1,
-        outputChannelCount: [2],
-        channelCount: 2,
+        numberOfInputs: ENTRADAS.length,
+        numberOfOutputs: 2,
+        outputChannelCount: [1, 1],
+        channelCount: 1,
         channelCountMode: 'explicit',
         processorOptions: {
-          minTimeMs:        envelopeShaperConfig.audio?.minTimeMs,
-          maxTimeMs:        envelopeShaperConfig.audio?.maxTimeMs,
-          gateThreshold:    envelopeShaperConfig.audio?.gateThreshold,
-          gateLowThreshold: envelopeShaperConfig.audio?.gateLowThreshold,
-          gateBlankingTime: envelopeShaperConfig.audio?.gateBlankingTime,
-          logBase:          envelopeShaperConfig.audio?.logBase
+          circuito: envelopeShaperConfig.circuito,
+          logBase: envelopeShaperConfig.signalLevelCurve.logBase,
+          ramps: envelopeShaperConfig.ramps
         }
       });
       attachProcessorErrorHandler(this.workletNode, 'envelope-shaper');
@@ -135,32 +97,19 @@ export class EnvelopeShaperModule extends Module {
         }
       };
 
-      // ChannelMerger para las 2 entradas
-      this.merger = ctx.createChannelMerger(2);
-      this.merger.connect(this.workletNode);
-
-      // GainNodes de entrada (connect points para la matriz)
-      this.audioInputGain = ctx.createGain();
-      this.audioInputGain.gain.value = 1;
-      this.audioInputGain.connect(this.merger, 0, 0);
-
-      this.triggerInputGain = ctx.createGain();
-      this.triggerInputGain.gain.value = 1;
-      this.triggerInputGain.connect(this.merger, 0, 1);
-
-      // ChannelSplitter para separar las 2 salidas
-      this.splitter = ctx.createChannelSplitter(2);
-      this.workletNode.connect(this.splitter);
-
-      // GainNode de salida para envolvente CV (ganancia 1, point de conexión)
+      // Las tomas de la matriz
+      ENTRADAS.forEach(({ id }, i) => {
+        const nodo = ctx.createGain();
+        nodo.gain.value = 1;
+        nodo.connect(this.workletNode, 0, i);
+        this.entradas[id] = nodo;
+      });
       this.envGain = ctx.createGain();
       this.envGain.gain.value = 1;
-      this.splitter.connect(this.envGain, 0);
-
-      // GainNode de salida para audio VCA (ganancia 1, point de conexión)
+      this.workletNode.connect(this.envGain, 0);
       this.audioGain = ctx.createGain();
       this.audioGain.gain.value = 1;
-      this.splitter.connect(this.audioGain, 1);
+      this.workletNode.connect(this.audioGain, 1);
 
       // Keepalive: conectar worklet al destination con ganancia 0.
       // Sin esto, Chrome no ejecuta process() si no hay conexiones
@@ -177,10 +126,9 @@ export class EnvelopeShaperModule extends Module {
       );
 
       // Registrar entradas
-      this.inputs.push(
-        { id: 'signal',  kind: 'envelopeShaper', node: this.audioInputGain,   label: 'Signal In' },
-        { id: 'trigger', kind: 'envelopeShaper', node: this.triggerInputGain,  label: 'Trigger In' }
-      );
+      for (const { id, label } of ENTRADAS) {
+        this.inputs.push({ id, kind: 'envelopeShaper', node: this.entradas[id], label });
+      }
 
       // Aplicar valores actuales al worklet
       this._sendToWorklet('setMode', this.values.mode);
@@ -193,7 +141,7 @@ export class EnvelopeShaperModule extends Module {
       this._sendToWorklet('setSignalLevel', this.values.signalLevel);
       this._sendToWorklet('gate', this._manualGateActive);
 
-      log.info(`${this.id}] Audio nodes initialized (2 inputs, 2 outputs)`);
+      log.info(`${this.id}] Audio nodes initialized`);
 
     } catch (error) {
       log.error(`${this.id}] Error inicializando nodos:`, error);
@@ -263,16 +211,6 @@ export class EnvelopeShaperModule extends Module {
     return this.audioGain;
   }
 
-  getAudioInputNode() {
-    if (!this.audioInputGain) this._initAudioNodes();
-    return this.audioInputGain;
-  }
-
-  getTriggerInputNode() {
-    if (!this.triggerInputGain) this._initAudioNodes();
-    return this.triggerInputGain;
-  }
-
   getOutputNode(outputId) {
     switch (outputId) {
       case 'envelope': return this.getEnvelopeNode();
@@ -281,12 +219,10 @@ export class EnvelopeShaperModule extends Module {
     }
   }
 
+  /** @param {'signal'|'trigger'|'key'|'delay'|'attack'|'decay'|'sustain'|'release'} inputId */
   getInputNode(inputId) {
-    switch (inputId) {
-      case 'signal':  return this.getAudioInputNode();
-      case 'trigger': return this.getTriggerInputNode();
-      default:        return null;
-    }
+    if (!this.workletNode) this._initAudioNodes();
+    return this.entradas[inputId] ?? null;
   }
 
   getMode()          { return this.values.mode; }
@@ -314,15 +250,12 @@ export class EnvelopeShaperModule extends Module {
     if (!this.isStarted || !this.workletNode) return;
     try {
       sendWorkletMessage(this.workletNode, { type: 'stop' });
-      safeDisconnectAll(this.workletNode, this.merger, this.splitter, this.envGain, this.audioGain, this.audioInputGain, this.triggerInputGain, this._keepaliveGain);
+      safeDisconnectAll(this.workletNode, this.envGain, this.audioGain, ...Object.values(this.entradas), this._keepaliveGain);
 
       this.workletNode = null;
-      this.merger = null;
-      this.splitter = null;
       this.envGain = null;
       this.audioGain = null;
-      this.audioInputGain = null;
-      this.triggerInputGain = null;
+      this.entradas = {};
       this._keepaliveGain = null;
       this.outputs.length = 0;
       this.inputs.length = 0;

@@ -4,7 +4,7 @@
  * Verifica la configuración del Envelope Shaper del Synthi 100:
  * - Estructura y schema
  * - Filas/columnas de la matriz de control (Panel 6)
- * - Parámetros de audio (tiempos, voltajes)
+ * - Filas y columnas de audio (los números del circuito, en design/envolventes/circuito.mjs)
  * - Definición de knobs (rangos, valores iniciales)
  * - Coherencia entre modos y labels
  *
@@ -113,10 +113,10 @@ describe('EnvelopeShaper Config — Matrix Cols (Panel 6 Destinations)', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PARÁMETROS DE AUDIO
+// FILAS Y COLUMNAS DE AUDIO
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe('EnvelopeShaper Config — Parámetros de audio', () => {
+describe('EnvelopeShaper Config — Panel 5', () => {
 
   test('signal inputs: [9, 10, 11]', () => {
     assert.deepStrictEqual(config.audio.signalInputs, [9, 10, 11]);
@@ -128,38 +128,6 @@ describe('EnvelopeShaper Config — Parámetros de audio', () => {
 
   test('shaper outputs: [118, 119, 120]', () => {
     assert.deepStrictEqual(config.audio.shaperOutputs, [118, 119, 120]);
-  });
-
-  test('minTimeMs = 1 (1ms por sección)', () => {
-    assert.strictEqual(config.audio.minTimeMs, 1);
-  });
-
-  test('maxTimeMs = 20000 (20 segundos)', () => {
-    assert.strictEqual(config.audio.maxTimeMs, 20000);
-  });
-
-  test('timeRatio = 20000', () => {
-    assert.strictEqual(config.audio.timeRatio, 20000);
-  });
-
-  test('envelopeMaxVoltage = 5V', () => {
-    assert.strictEqual(config.audio.envelopeMaxVoltage, 5.0);
-  });
-
-  test('audioMaxVpp = 3V', () => {
-    assert.strictEqual(config.audio.audioMaxVpp, 3.0);
-  });
-
-  test('triggerThresholdV = 1V', () => {
-    assert.strictEqual(config.audio.triggerThresholdV, 1.0);
-  });
-
-  test('triggerMinPulseMs = 20ms', () => {
-    assert.strictEqual(config.audio.triggerMinPulseMs, 20);
-  });
-
-  test('dynamicRangeDb = 80', () => {
-    assert.strictEqual(config.audio.dynamicRangeDb, 80);
   });
 });
 
@@ -249,15 +217,10 @@ describe('EnvelopeShaper Config — Knobs', () => {
     assert.strictEqual(config.knobs.signalLevel.initial, 0);
   });
 
-  test('Time knobs use exponential curve', () => {
-    for (const key of ['delay', 'attack', 'decay', 'release']) {
-      assert.strictEqual(config.knobs[key].curve, 'exponential',
-        `${key} should have exponential curve`);
+  test('todos los mandos del generador son lineales (D100-17 W1)', () => {
+    for (const key of ['delay', 'attack', 'decay', 'sustain', 'release', 'envelopeLevel']) {
+      assert.strictEqual(config.knobs[key].curve, 'linear', key);
     }
-  });
-
-  test('sustain uses linear curve', () => {
-    assert.strictEqual(config.knobs.sustain.curve, 'linear');
   });
 
   test('signalLevel uses log curve', () => {
@@ -279,13 +242,5 @@ describe('EnvelopeShaper Config — Coherencia', () => {
   test('ramps definidas para level y envelope', () => {
     assert.ok(config.ramps.level > 0);
     assert.ok(config.ramps.envelope > 0);
-  });
-
-  test('frecuencia mínima del ciclo coincide con 250Hz', () => {
-    const minTimeS = config.audio.minTimeMs / 1000;
-    const minCycle = minTimeS * 4;
-    const maxFreq = 1 / minCycle;
-    assert.strictEqual(maxFreq, 250,
-      `Max frequency as LFO: ${maxFreq} Hz, expected 250 Hz`);
   });
 });

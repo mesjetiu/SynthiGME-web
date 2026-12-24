@@ -31,6 +31,16 @@ import { matrixOSCSync } from './osc/oscMatrixSync.js';
 
 const log = createLogger('App');
 
+/** Columnas del panel 6 que van a una envolvente, y su toma en modules/envelopeShaper.js */
+const ENTRADA_DE_ENVOLVENTE = {
+  envelopeShaperKeyCV: 'key',
+  envelopeShaperDelayCV: 'delay',
+  envelopeShaperAttackCV: 'attack',
+  envelopeShaperDecayCV: 'decay',
+  envelopeShaperSustainCV: 'sustain',
+  envelopeShaperReleaseCV: 'release'
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS DE COORDENADAS (originalmente métodos privados en app.js)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1352,30 +1362,13 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
       destNode = dest.kind === 'slewLimiterInput'
         ? slModule?.getInputNode?.() ?? null
         : slModule?.getSlewCVParam?.() ?? null;
-    } else if (dest.kind === 'envelopeShaperKeyCV') {
-      // Destino: KEY/Gate del Envelope Shaper (Panel 6)
-      const esIndex = dest.index ?? 0;
-      const esModule = app._envelopeShaperModules[esIndex];
+    } else if (dest.kind in ENTRADA_DE_ENVOLVENTE) {
+      // Destino: la puerta, un tiempo o el sustain de una envolvente
+      const esModule = app._envelopeShaperModules[dest.index ?? 0];
       if (esModule && !esModule.isStarted) {
         esModule.start();
       }
-      destNode = esModule?.getInputNode?.('trigger') ?? null;
-    } else if (
-      dest.kind === 'envelopeShaperDelayCV' ||
-      dest.kind === 'envelopeShaperAttackCV' ||
-      dest.kind === 'envelopeShaperDecayCV' ||
-      dest.kind === 'envelopeShaperSustainCV' ||
-      dest.kind === 'envelopeShaperReleaseCV'
-    ) {
-      // Destino: CV para parámetros ADSR del Envelope Shaper
-      const esIndex = dest.index ?? 0;
-      const esModule = app._envelopeShaperModules[esIndex];
-      if (esModule && !esModule.isStarted) {
-        esModule.start();
-      }
-      // Crear nodo sink para que la conexión de matriz se registre
-      destNode = ctx.createGain();
-      destNode.gain.value = 0;
+      destNode = esModule?.getInputNode?.(ENTRADA_DE_ENVOLVENTE[dest.kind]) ?? null;
     } else if (dest.kind === 'sequencerInput') {
       // Destino: Entrada de voltaje al secuenciador para grabación
       const seqModule = app._sequencerModule;

@@ -610,8 +610,8 @@ describe('Glow integración — Archivos que importan y usan flashGlow/flashPinG
 
   // ── settingsModal usa get/set preset ───────────────────────────────────
 
-  it('settingsModal.js importa getGlowPreset y setGlowPreset', () => {
-    const source = readFileSync(resolve(ROOT, 'src/assets/js/ui/settingsModal.js'), 'utf-8');
+  it('los Ajustes importan getGlowPreset y setGlowPreset', () => {
+    const source = readFileSync(resolve(ROOT, 'src/assets/js/ui/ajustes/catalogo.js'), 'utf-8');
     assert.ok(source.includes('getGlowPreset'), 'settingsModal debe importar getGlowPreset');
     assert.ok(source.includes('setGlowPreset'), 'settingsModal debe importar setGlowPreset');
     assert.ok(source.includes('getGlowPresetIds'), 'settingsModal debe importar getGlowPresetIds');

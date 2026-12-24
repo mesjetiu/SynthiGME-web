@@ -14,7 +14,8 @@ global.HTMLElement = dom.window.HTMLElement;
 global.CustomEvent = dom.window.CustomEvent;
 global.requestAnimationFrame = (cb) => setTimeout(cb, 0);
 
-const { AudioSettingsModal } = await import('../../src/assets/js/ui/audioSettingsModal.js');
+const { AudioSettingsModal, MEZCLAS } = await import('../../src/assets/js/ui/audioSettingsModal.js');
+const { tomas } = await import('../../src/assets/js/multicanal.js');
 const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
 
 const fila = (n, ...puestos) => Array.from({ length: n }, (_, i) => puestos.includes(i));
@@ -44,7 +45,7 @@ describe('modo de salida guardado', () => {
 
 describe('selector de latencia', () => {
   it('sin nada elegido enseña la que de verdad se usa', () => {
-    assert.equal(abrir().webAudioLatencySelect.value, 'interactive');
+    assert.equal(abrir().createEmbeddableContent().querySelector('#webAudioLatencySelect').value, 'interactive');
   });
 });
 
@@ -52,8 +53,8 @@ describe('ruteo de una interfaz con más canales', () => {
   it('Out 3 → canal 6 sigue ahí al volver a abrir y detectar la interfaz de 8', () => {
     let modal = abrir();
     modal.updatePhysicalChannels(8);
-    modal._toggleRouting(2, 5, document.createElement('button'));
-    modal._toggleStereoBusRouting(0, 7, document.createElement('button'));
+    modal._cambiar('outputRouting', 2, 5);
+    modal._cambiar('stereoBusRouting', 0, 7);
     assert.deepEqual(leer(STORAGE_KEYS.AUDIO_ROUTING)[2], fila(8, 5));
 
     modal = abrir();
@@ -66,9 +67,9 @@ describe('ruteo de una interfaz con más canales', () => {
   it('desenchufarla y volver a enchufarla sin cerrar, también', () => {
     const modal = abrir();
     modal.updatePhysicalChannels(8);
-    modal._toggleRouting(2, 5, document.createElement('button'));
+    modal._cambiar('outputRouting', 2, 5);
     modal.updatePhysicalChannels(2);
-    modal._toggleRouting(2, 0, document.createElement('button')); // y tocar algo mientras tanto
+    modal._cambiar('outputRouting', 2, 0); // y tocar algo mientras tanto
     modal.updatePhysicalChannels(8);
     assert.deepEqual(modal.outputRouting[2], fila(8, 0, 5));
   });
@@ -76,7 +77,7 @@ describe('ruteo de una interfaz con más canales', () => {
   it('volver a lo de serie sí lo borra', () => {
     const modal = abrir();
     modal.updatePhysicalChannels(8);
-    modal._toggleRouting(2, 5, document.createElement('button'));
+    modal._cambiar('outputRouting', 2, 5);
     modal.updatePhysicalChannels(2);
     const alMotor = [];
     modal.onRoutingChange = (bus, g) => alMotor.push([bus, g]);
@@ -89,9 +90,96 @@ describe('ruteo de una interfaz con más canales', () => {
   it('las entradas: pasar por un micro mono no se lleva el ruteo de las otras', () => {
     const modal = abrir();
     modal.updatePhysicalInputChannels(4);
-    modal._toggleInputRouting(3, 6, document.createElement('button'));
+    modal._cambiar('inputRouting', 3, 6);
     modal.updatePhysicalInputChannels(1);
     modal.updatePhysicalInputChannels(4);
     assert.deepEqual(modal.inputRouting[3], fila(8, 3, 6));
+  });
+});
+
+describe('conexiones de cada tarjeta', () => {
+  it('una mono y luego una estéreo: la derecha suena', () => {
+    const modal = abrir();
+    modal.updatePhysicalChannels(1);
+    modal._cambiar('outputRouting', 0, 0);
+    modal.updatePhysicalChannels(2);
+    assert.deepEqual(modal.stereoBusRouting, [fila(2, 0), fila(2, 1), fila(2, 0), fila(2, 1)]);
+  });
+
+  it('cada una guarda las suyas; la nueva parte de las que había, y al cambiar suenan', () => {
+    const alMotor = [];
+    const modal = abrir();
+    modal._cambiar('outputRouting', 0, 0);
+    modal.ponerTarjetaSalida('usb');
+    assert.deepEqual(modal.outputRouting[0], fila(2, 0), 'hereda');
+    modal._cambiar('outputRouting', 0, 1);
+    modal.onRoutingChange = (bus, ganancias) => { if (bus === 0) alMotor.push(ganancias); };
+    modal.ponerTarjetaSalida('default');
+    modal._cambiar('outputRouting', 0, 0);
+    modal.ponerTarjetaSalida('usb');
+    assert.deepEqual(alMotor, [[1, 0], [0, 0], [1, 1]]);
+    assert.deepEqual(leer(STORAGE_KEYS.AUDIO_ROUTING)[0], fila(2));
+  });
+
+  it('las de una tarjeta con más canales no se pierden al heredarlas', () => {
+    const modal = abrir();
+    modal.updatePhysicalChannels(8);
+    modal._cambiar('outputRouting', 2, 5);
+    modal.updatePhysicalChannels(2);
+    modal.ponerTarjetaSalida('usb');
+    modal.updatePhysicalChannels(8);
+    assert.deepEqual(modal.outputRouting[2], fila(8, 5));
+  });
+
+  it('las de entrada, igual, y las del multicanal no dependen de la tarjeta', () => {
+    const modal = abrir();
+    modal.ponerTarjetaEntrada('micro');
+    modal._cambiar('inputRouting', 0, 7);
+    modal.ponerTarjetaEntrada('default');
+    assert.deepEqual(modal.inputRouting[0], fila(8, 0));
+    modal.updatePhysicalChannels(16, undefined, true);
+    modal._cambiar('outputRouting', 0, 0);
+    modal.ponerTarjetaSalida('usb');
+    assert.equal(modal.outputRouting[0][0], true);
+  });
+
+  it('en multicanal, cambiar una entrada con menos tomas no borra las demás', () => {
+    localStorage.setItem(STORAGE_KEYS.INPUT_ROUTING_MULTICHANNEL, JSON.stringify(Array.from({ length: 12 }, () => fila(8, 2))));
+    const modal = abrir();
+    assert.equal(modal.inputMultichannelRouting.length, 8);
+    modal._cambiar('inputMultichannelRouting', 0, 0);
+    assert.deepEqual(leer(STORAGE_KEYS.INPUT_ROUTING_MULTICHANNEL).slice(8), Array(4).fill(fila(8, 2)));
+  });
+});
+
+describe('la matriz que se ve', () => {
+  it('16 salidas y 12 entradas: cada cruce hace lo que dice', () => {
+    window.multicanalAPI = { posible: true, activo: true };
+    try {
+      const modal = abrir();
+      const pagina = modal.createEmbeddableContent();
+      modal.updatePhysicalChannels(16, tomas().salidas, true);
+      const cruces = (n) => [...pagina.querySelectorAll('.settings-connections')][n].querySelectorAll('.connections__cross');
+      const vistas = (n, tablas) => [...cruces(n)].map(b => {
+        const antes = tablas.map(x => structuredClone(modal[x]));
+        b.click();
+        const cambios = tablas.flatMap((x, i) => modal[x].flatMap((f, j) => f.flatMap((v, c) => v !== antes[i][j][c] ? [[x, j, c, v]] : [])));
+        assert.equal(cambios.length, 1, b.title);
+        assert.equal(b.getAttribute('aria-pressed'), String(cambios[0][3]));
+        return [b.title, ...cambios[0].slice(0, 3)];
+      });
+      const deSalida = vistas(0, ['stereoBusRouting', 'outputRouting', 'treatmentSendRouting']);
+      assert.equal(deSalida.length, 16 * 16);
+      const s = tomas().salidas;
+      for (const [titulo, tabla, f, c] of deSalida) {
+        const nombre = { stereoBusRouting: MEZCLAS[f], outputRouting: `Out ${f + 1}`, treatmentSendRouting: `Send ${f + 1}` }[tabla];
+        assert.equal(titulo, `${nombre} → ${s[c]}`);
+      }
+      const deEntrada = vistas(1, ['inputMultichannelRouting', 'treatmentReturnMultichannelRouting']);
+      assert.equal(deEntrada.length, 12 * 12);
+      for (const [titulo, tabla, f, c] of deEntrada) {
+        assert.equal(titulo, `${tomas().entradas[f].replace(/_/g, ' ')} → ${tabla === 'inputMultichannelRouting' ? 'In' : 'Ret'} ${c + 1}`);
+      }
+    } finally { delete window.multicanalAPI; }
   });
 });

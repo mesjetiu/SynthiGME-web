@@ -112,6 +112,15 @@ settings.close:
   pt: Fechar configurações
   cs: Zavřít nastavení
 
+settings.back:
+  en: "Back"
+  es: "Volver"
+  fr: "Retour"
+  de: "Zurück"
+  it: "Indietro"
+  pt: "Voltar"
+  cs: "Zpět"
+
 # Pestañas
 settings.tab.general:
   en: General
@@ -167,70 +176,124 @@ settings.tab.about:
   pt: Sobre
   cs: O aplikaci
 
-settings.tab.select:
-  en: Select section
-  es: Seleccionar sección
-  fr: Sélectionner la section
-  de: Abschnitt auswählen
-  it: Seleziona sezione
-  pt: Selecionar seção
-  cs: Vybrat sekci
-
 settings.tab.interface:
-  en: Interface
-  es: Interfaz
-  fr: Interface
-  de: Oberfläche
-  it: Interfaccia
-  pt: Interface
-  cs: Rozhraní
+  en: "Display"
+  es: "Pantalla"
+  fr: "Affichage"
+  de: "Anzeige"
+  it: "Schermo"
+  pt: "Ecrã"
+  cs: "Zobrazení"
+
+settings.tab.controls:
+  en: "Handling"
+  es: "Manejo"
+  fr: "Maniement"
+  de: "Bedienung"
+  it: "Comandi"
+  pt: "Manuseio"
+  cs: "Ovládání"
+
+settings.group.app:
+  en: "Application"
+  es: "Aplicación"
+  fr: "Application"
+  de: "Anwendung"
+  it: "Applicazione"
+  pt: "Aplicação"
+  cs: "Aplikace"
+
+settings.group.instrument:
+  en: "Instrument"
+  es: "Instrumento"
+  fr: "Instrument"
+  de: "Instrument"
+  it: "Strumento"
+  pt: "Instrumento"
+  cs: "Nástroj"
+
+settings.group.panels:
+  en: "Panels"
+  es: "Paneles"
+  fr: "Panneaux"
+  de: "Paneele"
+  it: "Pannelli"
+  pt: "Painéis"
+  cs: "Panely"
+
+settings.group.hints:
+  en: "Hints"
+  es: "Ayudas"
+  fr: "Aides"
+  de: "Hilfen"
+  it: "Aiuti"
+  pt: "Ajudas"
+  cs: "Nápovědy"
+
+settings.group.knobs:
+  en: "Knobs and keys"
+  es: "Mandos y teclas"
+  fr: "Boutons et touches"
+  de: "Regler und Tasten"
+  it: "Manopole e tasti"
+  pt: "Botões e teclas"
+  cs: "Knoflíky a klávesy"
+
+settings.group.dev:
+  en: "Development"
+  es: "Desarrollo"
+  fr: "Développement"
+  de: "Entwicklung"
+  it: "Sviluppo"
+  pt: "Desenvolvimento"
+  cs: "Vývoj"
 
 # Sección: Visualización
-settings.display.inactivePins:
-  en: Inactive Pins
-  es: Pines inactivos
-  fr: Broches inactives
-  de: Inaktive Pins
-  it: Pin inattivi
-  pt: Pinos inativos
-  cs: Neaktivní kolíky
-
 settings.display.inactivePins.description:
-  en: Matrix pins that don't connect any source with any destination are considered inactive. By default they appear dimmed and cannot be clicked.
-  es: Los pines de la matriz que no conectan ninguna fuente con ningún destino se consideran inactivos. Por defecto aparecen atenuados y no se pueden pulsar.
-  fr: Les broches de matrice qui ne connectent aucune source à aucune destination sont considérées comme inactives. Par défaut, elles apparaissent atténuées et ne peuvent pas être cliquées.
-  de: Matrix-Pins, die keine Quelle mit einem Ziel verbinden, gelten als inaktiv. Standardmäßig werden sie gedimmt und können nicht angeklickt werden.
-  it: I pin della matrice che non collegano alcuna sorgente con alcuna destinazione sono considerati inattivi. Per impostazione predefinita, appaiono attenuati e non possono essere cliccati.
-  pt: Os pinos da matriz que não conectam nenhuma fonte com nenhum destino são considerados inativos. Por padrão, aparecem atenuados e não podem ser clicados.
-  cs: Kolíky matice, které nepropojují žádný zdroj s žádným cílem, jsou považovány za neaktivní. Ve výchozím nastavení se zobrazují ztlumené a nelze je klikat.
+  en: "Positions that lead nowhere are normally dimmed and cannot be pressed"
+  es: "Los que no llevan a ningún sitio salen atenuados y no se pueden pulsar"
+  fr: "Celles qui ne mènent nulle part sont grisées et inactives"
+  de: "Positionen ohne Ziel sind sonst abgedunkelt und nicht bedienbar"
+  it: "Quelli che non portano a nulla sono attenuati e non si possono premere"
+  pt: "Os que não levam a lado nenhum aparecem esbatidos e não se podem premir"
+  cs: "Pozice, které nikam nevedou, jsou jinak ztlumené a nejde na ně kliknout"
 
 settings.display.inactivePins.show:
-  en: Show inactive pins as active
-  es: Mostrar pines inactivos como activos
-  fr: Afficher les broches inactives comme actives
-  de: Inaktive Pins als aktiv anzeigen
-  it: Mostra pin inattivi come attivi
-  pt: Mostrar pinos inativos como ativos
-  cs: Zobrazit neaktivní kolíky jako aktivní
+  en: "Light up pins with no connection"
+  es: "Encender los pines sin conexión"
+  fr: "Allumer les broches sans connexion"
+  de: "Stifte ohne Verbindung hervorheben"
+  it: "Accendi i pin senza connessione"
+  pt: "Acender os pinos sem ligação"
+  cs: "Zvýraznit kolíky bez spojení"
+
+settings.display.matrixHeaders:
+  en: "Matrix labels in view"
+  es: "Rótulos de las matrices a la vista"
+  fr: "Étiquettes des matrices visibles"
+  de: "Matrix-Beschriftungen sichtbar"
+  it: "Etichette delle matrici in vista"
+  pt: "Rótulos das matrizes à vista"
+  cs: "Popisky matic stále na očích"
+
+settings.display.matrixHeaders.description:
+  en: "They stay at the edge when you zoom into a matrix"
+  es: "Se quedan en el borde al acercarse a una matriz"
+  fr: "Elles restent au bord quand on zoome sur une matrice"
+  de: "Bleiben beim Hineinzoomen in eine Matrix am Rand stehen"
+  it: "Restano sul bordo quando ci si avvicina a una matrice"
+  pt: "Ficam na margem ao aproximar uma matriz"
+  cs: "Při přiblížení matice zůstávají na okraji"
 
 # Sección: Formato del display del secuenciador
 settings.display.seqDisplayFormat:
-  en: Sequencer Display
-  es: Display del secuenciador
-  fr: Affichage du séquenceur
-  de: Sequencer-Anzeige
-  it: Display del sequencer
-  pt: Display do sequenciador
-  cs: Displej sekvenceru
-
-settings.display.seqDisplayFormat.description:
-  en: Choose whether the sequencer event timer shows the step position in decimal (0–1023) or hexadecimal (0000–03FF).
-  es: Elige si el display del secuenciador muestra la posición del paso en decimal (0–1023) o hexadecimal (0000–03FF).
-  fr: Choisissez si l'affichage du séquenceur montre la position du pas en décimal (0–1023) ou hexadécimal (0000–03FF).
-  de: Wählen Sie, ob die Sequencer-Anzeige die Schrittposition dezimal (0–1023) oder hexadezimal (0000–03FF) anzeigt.
-  it: Scegli se il display del sequencer mostra la posizione del passo in decimale (0–1023) o esadecimale (0000–03FF).
-  pt: Escolha se o display do sequenciador mostra a posição do passo em decimal (0–1023) ou hexadecimal (0000–03FF).
-  cs: Zvolte, zda displej sekvenceru zobrazuje pozici kroku v desítkové (0–1023) nebo šestnáctkové soustavě (0000–03FF).
+  en: "Sequencer display"
+  es: "Cifras del secuenciador"
+  fr: "Affichage du séquenceur"
+  de: "Sequencer-Anzeige"
+  it: "Display del sequencer"
+  pt: "Visor do sequenciador"
+  cs: "Displej sekvenceru"
 
 settings.display.seqDisplayFormat.decimal:
   en: Decimal (0–1023)
@@ -251,226 +314,190 @@ settings.display.seqDisplayFormat.hex:
   cs: Šestnáctkový (0000–03FF)
 
 # Sección: Disposición visual (paneles flotantes + vista del canvas)
-settings.display.pip:
-  en: Visual Layout
-  es: Disposición visual
-  fr: Disposition visuelle
-  de: Visuelles Layout
-  it: Disposizione visiva
-  pt: Disposição visual
-  cs: Vizuální rozložení
-
 settings.display.pip.description:
-  en: The visual layout includes the position and size of floating panels and the zoom and scroll position of the main canvas. When enabled, this layout is restored when you reopen the application.
-  es: La disposición visual incluye la posición y tamaño de los paneles flotantes y la posición de zoom y desplazamiento del canvas principal. Al activarse, esta disposición se restaura al reabrir la aplicación.
-  fr: La disposition visuelle comprend la position et la taille des panneaux flottants ainsi que la position de zoom et de défilement du canevas principal. Lorsqu'elle est activée, cette disposition est restaurée à la réouverture de l'application.
-  de: Das visuelle Layout umfasst Position und Größe der schwebenden Bedienfelder sowie die Zoom- und Scroll-Position der Hauptansicht. Bei Aktivierung wird dieses Layout beim erneuten Öffnen der Anwendung wiederhergestellt.
-  it: La disposizione visiva include la posizione e le dimensioni dei pannelli flottanti e la posizione di zoom e scorrimento del canvas principale. Quando attivata, questa disposizione viene ripristinata alla riapertura dell'applicazione.
-  pt: A disposição visual inclui a posição e o tamanho dos painéis flutuantes e a posição de zoom e rolagem do canvas principal. Quando ativada, esta disposição é restaurada ao reabrir o aplicativo.
-  cs: Vizuální rozložení zahrnuje polohu a velikost plovoucích panelů a polohu přiblížení a posunutí hlavního plátna. Při aktivaci je toto rozložení obnoveno při opětovném otevření aplikace.
+  en: "Next time, everything will be where you left it"
+  es: "La próxima vez, todo donde lo dejaste"
+  fr: "La prochaine fois, tout sera là où vous l'avez laissé"
+  de: "Beim nächsten Mal ist alles dort, wo es war"
+  it: "La prossima volta, tutto dove l'hai lasciato"
+  pt: "Da próxima vez, tudo onde o deixou"
+  cs: "Příště bude vše tam, kde jste to nechali"
 
 settings.display.pip.remember:
-  en: Remember visual layout between sessions
-  es: Recordar disposición visual entre sesiones
-  fr: Mémoriser la disposition visuelle entre les sessions
-  de: Visuelles Layout zwischen Sitzungen speichern
-  it: Ricorda la disposizione visiva tra le sessioni
-  pt: Lembrar disposição visual entre sessões
-  cs: Zapamatovat si vizuální rozložení mezi relacemi
+  en: "Remember windows and zoom"
+  es: "Recordar las ventanas y el zoom"
+  fr: "Mémoriser les fenêtres et le zoom"
+  de: "Fenster und Zoom merken"
+  it: "Ricorda finestre e zoom"
+  pt: "Lembrar janelas e zoom"
+  cs: "Pamatovat si okna a přiblížení"
 
 # Sección: Información de parámetros (tooltips)
-settings.display.paramInfo:
-  en: Parameter Information
-  es: Información de parámetros
-  fr: Informations sur les paramètres
-  de: Parameterinformationen
-  it: Informazioni sui parametri
-  pt: Informações de parâmetros
-  cs: Informace o parametrech
-
 settings.display.paramInfo.description:
-  en: Show extended technical information in control tooltips. These values would not be visible on the original Synthi hardware.
-  es: Mostrar información técnica extendida en los tooltips de controles. Estos valores no serían visibles en el Synthi original.
-  fr: Afficher les informations techniques étendues dans les info-bulles de contrôle. Ces valeurs ne seraient pas visibles sur le matériel Synthi original.
-  de: Erweiterte technische Informationen in Steuerelement-Tooltips anzeigen. Diese Werte wären auf der ursprünglichen Synthi-Hardware nicht sichtbar.
-  it: Mostra informazioni tecniche estese nei suggerimenti dei controlli. Questi valori non sarebbero visibili nell'hardware Synthi originale.
-  pt: Mostrar informações técnicas estendidas em dicas de ferramentas de controle. Esses valores não seriam visíveis no hardware Synthi original.
-  cs: Zobrazte rozšířené technické informace v tipech ovládacích prvků. Tyto hodnoty by nebyly viditelné v původním hardwaru Synthi.
+  en: "In the label that appears when you touch a control"
+  es: "En la etiqueta que sale al tocar un mando"
+  fr: "Dans l'étiquette qui s'affiche quand on touche une commande"
+  de: "Im Hinweis, der beim Berühren eines Reglers erscheint"
+  it: "Nell'etichetta che appare toccando un comando"
+  pt: "Na etiqueta que surge ao tocar num controlo"
+  cs: "Ve štítku, který se objeví při dotyku ovladače"
 
 settings.display.paramInfo.voltage:
-  en: Show electrical values (V, Vp-p, Ω)
-  es: Mostrar valores eléctricos (V, Vp-p, Ω)
-  fr: Afficher les valeurs électriques (V, Vp-p, Ω)
-  de: Elektrische Werte anzeigen (V, Vp-p, Ω)
-  it: Mostra valori elettrici (V, Vp-p, Ω)
-  pt: Mostrar valores elétricos (V, Vp-p, Ω)
-  cs: Zobrazit elektrické hodnoty (V, Vp-p, Ω)
+  en: "Voltages and resistances"
+  es: "Voltajes y resistencias"
+  fr: "Tensions et résistances"
+  de: "Spannungen und Widerstände"
+  it: "Tensioni e resistenze"
+  pt: "Tensões e resistências"
+  cs: "Napětí a odpory"
 
 settings.display.paramInfo.audio:
-  en: Show audio values (frequency, gain)
-  es: Mostrar valores de audio (frecuencia, ganancia)
-  fr: Afficher les valeurs audio (fréquence, gain)
-  de: Audiowerte anzeigen (Frequenz, Verstärkung)
-  it: Mostra valori audio (frequenza, guadagno)
-  pt: Mostrar valores de áudio (frequência, ganho)
-  cs: Zobrazit zvukové hodnoty (frekvence, zisk)
+  en: "Frequencies and gains"
+  es: "Frecuencias y ganancias"
+  fr: "Fréquences et gains"
+  de: "Frequenzen und Verstärkungen"
+  it: "Frequenze e guadagni"
+  pt: "Frequências e ganhos"
+  cs: "Frekvence a zesílení"
 
 # Sección: Respuesta de faders
-settings.display.faderResponse:
-  en: Output Fader Response
-  es: Respuesta de faders de salida
-  fr: Réponse des faders de sortie
-  de: Antwort der Ausgangsfader
-  it: Risposta dei fader di uscita
-  pt: Resposta dos faders de saída
-  cs: Odezva výstupních faderů
-
 settings.display.faderResponse.description:
-  en: The original Synthi has a logarithmic response where most volume change happens at the end of the fader travel. Enable linear response for easier control at the expense of authenticity.
-  es: El Synthi original tiene una respuesta logarítmica donde la mayor parte del cambio de volumen ocurre al final del recorrido del fader. Activa la respuesta lineal para un control más fácil a costa de la autenticidad.
-  fr: Le Synthi original a une réponse logarithmique où la plupart des changements de volume se produisent à la fin de la course du fader. Activez la réponse linéaire pour un contrôle plus facile au détriment de l'authenticité.
-  de: Das Original-Synthi hat eine logarithmische Reaktion, bei der die meisten Lautstärkeänderungen am Ende des Faderweges auftreten. Aktivieren Sie die lineare Reaktion für eine einfachere Steuerung auf Kosten der Authentizität.
-  it: Il Synthi originale ha una risposta logaritmica dove la maggior parte del cambiamento di volume avviene alla fine della corsa del fader. Abilita la risposta lineare per un controllo più facile a scapito dell'autenticità.
-  pt: O Synthi original tem uma resposta logarítmica onde a maior parte da mudança de volume acontece no final do curso do fader. Ative a resposta linear para um controle mais fácil em detrimento da autenticidade.
-  cs: Původní Synthi má logaritmickou odezvu, kde většina změn hlasitosti nastává na konci dráhy faderu. Povolte lineární odezvu pro snazší ovládání na úkor autenticity.
+  en: "On the real Synthi almost all the change is at the end of the travel"
+  es: "En el Synthi de verdad casi todo el cambio está al final del recorrido"
+  fr: "Sur le vrai Synthi, presque tout le changement est en fin de course"
+  de: "Beim echten Synthi liegt fast die ganze Änderung am Ende des Wegs"
+  it: "Nel vero Synthi quasi tutto il cambiamento è a fine corsa"
+  pt: "No Synthi verdadeiro quase toda a mudança está no fim do curso"
+  cs: "U skutečného Synthi je téměř celá změna až na konci dráhy"
 
 settings.display.faderResponse.linear:
-  en: Linear gain response (easier control)
-  es: Respuesta lineal de ganancia (control más fácil)
-  fr: Réponse linéaire de gain (contrôle plus facile)
-  de: Lineare Verstärkungsantwort (einfachere Steuerung)
-  it: Risposta lineare di guadagno (controllo più facile)
-  pt: Resposta linear de ganho (controle mais fácil)
-  cs: Lineární odezva zisku (snazší ovládání)
+  en: "Even output faders"
+  es: "Faders de salida uniformes"
+  fr: "Faders de sortie réguliers"
+  de: "Gleichmäßige Ausgangsfader"
+  it: "Fader d'uscita uniformi"
+  pt: "Faders de saída uniformes"
+  cs: "Rovnoměrné výstupní fadery"
 
 # Sección: Estilo visual de los knobs
 settings.display.knobStyle:
-  en: Knob Appearance
-  es: Apariencia de los knobs
-  fr: Apparence des boutons
-  de: Erscheinungsbild der Regler
-  it: Aspetto delle manopole
-  pt: Aparência dos botões
-  cs: Vzhled otočných knoflíků
-
-settings.display.knobStyle.description:
-  en: Choose between the authentic Synthi 100 knob design (SVG with coloured centres and scale ring) or a simplified CSS design.
-  es: Elige entre el diseño auténtico del Synthi 100 (SVG con centros de color y anillo de escala) o un diseño CSS simplificado.
-  fr: Choisissez entre le design authentique du Synthi 100 (SVG avec centres colorés et anneau de graduation) ou un design CSS simplifié.
-  de: Wählen Sie zwischen dem authentischen Synthi-100-Design (SVG mit farbigen Zentren und Skalenring) oder einem vereinfachten CSS-Design.
-  it: Scegli tra il design autentico del Synthi 100 (SVG con centri colorati e anello di scala) o un design CSS semplificato.
-  pt: Escolha entre o design autêntico do Synthi 100 (SVG com centros coloridos e anel de escala) ou um design CSS simplificado.
-  cs: Vyberte si mezi autentickým designem Synthi 100 (SVG s barevnými středy a stupnicovým kroužkem) nebo zjednodušeným CSS designem.
+  en: "Knobs"
+  es: "Mandos"
+  fr: "Boutons"
+  de: "Drehknöpfe"
+  it: "Manopole"
+  pt: "Botões"
+  cs: "Knoflíky"
 
 settings.display.knobStyle.svg:
-  en: Authentic Synthi 100 (SVG knobs with scale)
-  es: Synthi 100 auténtico (knobs SVG con escala)
-  fr: Synthi 100 authentique (boutons SVG avec échelle)
-  de: Authentisches Synthi 100 (SVG-Regler mit Skala)
-  it: Synthi 100 autentico (manopole SVG con scala)
-  pt: Synthi 100 autêntico (botões SVG com escala)
-  cs: Autentický Synthi 100 (SVG knoflíky se stupnicí)
+  en: "Synthi 100"
+  es: "Synthi 100"
+  fr: "Synthi 100"
+  de: "Synthi 100"
+  it: "Synthi 100"
+  pt: "Synthi 100"
+  cs: "Synthi 100"
 
 settings.display.knobStyle.css:
-  en: Simplified (CSS knobs)
-  es: Simplificado (knobs CSS)
-  fr: Simplifié (boutons CSS)
-  de: Vereinfacht (CSS-Regler)
-  it: Semplificato (manopole CSS)
-  pt: Simplificado (botões CSS)
-  cs: Zjednodušený (CSS knoflíky)
+  en: "Simple"
+  es: "Sencillos"
+  fr: "Simples"
+  de: "Einfach"
+  it: "Semplici"
+  pt: "Simples"
+  cs: "Jednoduché"
 
 # Sección: Efecto glow (halo brillante en controles)
 settings.display.glow:
-  en: Control Glow Effect
-  es: Efecto de brillo en controles
-  fr: Effet de luminosité des contrôles
-  de: Leuchteffekt der Bedienelemente
-  it: Effetto luminoso dei controlli
-  pt: Efeito de brilho nos controles
-  cs: Efekt záře ovládacích prvků
+  en: "Glow when something moves"
+  es: "Brillo al mover algo"
+  fr: "Lueur quand on bouge quelque chose"
+  de: "Leuchten bei Bewegung"
+  it: "Bagliore quando si muove qualcosa"
+  pt: "Brilho ao mover algo"
+  cs: "Záře při pohybu ovladače"
 
 settings.display.glow.description:
-  en: Pulsing halo around knobs, sliders, pads and pins when their value changes. Useful for live performances so the audience can see what's being adjusted. The glow activates on interaction, patch loading, OSC messages, and resets.
-  es: Halo pulsante alrededor de knobs, sliders, pads y pines cuando cambia su valor. Útil en actuaciones en directo para que el público vea qué se está ajustando. El brillo se activa con interacción, carga de patches, mensajes OSC y reinicios.
-  fr: Halo pulsant autour des boutons, curseurs, pads et broches lorsque leur valeur change. Utile pour les performances en direct afin que le public puisse voir ce qui est ajusté. La lueur s'active lors de l'interaction, du chargement de patches, des messages OSC et des réinitialisations.
-  de: Pulsierender Leuchteffekt um Regler, Schieberegler, Pads und Pins wenn sich ihr Wert ändert. Nützlich für Live-Auftritte, damit das Publikum sehen kann, was angepasst wird. Der Leuchteffekt aktiviert sich bei Interaktion, Patch-Laden, OSC-Nachrichten und Resets.
-  it: Alone pulsante attorno a manopole, cursori, pad e pin quando il loro valore cambia. Utile per esibizioni dal vivo in modo che il pubblico possa vedere cosa viene regolato. La luminosità si attiva con l'interazione, il caricamento di patch, messaggi OSC e reset.
-  pt: Halo pulsante ao redor de knobs, sliders, pads e pinos quando seu valor muda. Útil em performances ao vivo para que o público veja o que está sendo ajustado. O brilho se ativa com interação, carregamento de patches, mensagens OSC e resets.
-  cs: Pulzující záře kolem knoflíků, posuvníků, padů a pinů při změně jejich hodnoty. Užitečné pro živé výkony, aby publikum vidělo, co se upravuje. Záře se aktivuje při interakci, načítání patchů, OSC zprávách a resetech.
+  en: "So the audience can see what is being touched"
+  es: "Para que el público vea qué se está tocando"
+  fr: "Pour que le public voie ce que l'on touche"
+  de: "Damit das Publikum sieht, was bedient wird"
+  it: "Perché il pubblico veda cosa si sta toccando"
+  pt: "Para que o público veja o que se está a tocar"
+  cs: "Aby publikum vidělo, čeho se dotýkáte"
 
 settings.display.glow.performance:
-  en: "Performance: maximum visibility for live shows"
-  es: "Performance: máxima visibilidad para shows en directo"
-  fr: "Performance : visibilité maximale pour les spectacles en direct"
-  de: "Performance: maximale Sichtbarkeit für Live-Shows"
-  it: "Performance: massima visibilità per spettacoli dal vivo"
-  pt: "Performance: máxima visibilidade para shows ao vivo"
-  cs: "Performance: maximální viditelnost pro živé show"
+  en: "On stage"
+  es: "En escenario"
+  fr: "Sur scène"
+  de: "Auf der Bühne"
+  it: "In scena"
+  pt: "Em palco"
+  cs: "Na pódiu"
 
 settings.display.glow.standard:
-  en: "Standard: visible and balanced effect"
-  es: "Estándar: efecto visible y equilibrado"
-  fr: "Standard : effet visible et équilibré"
-  de: "Standard: sichtbarer und ausgewogener Effekt"
-  it: "Standard: effetto visibile e bilanciato"
-  pt: "Padrão: efeito visível e equilibrado"
-  cs: "Standardní: viditelný a vyvážený efekt"
+  en: "Normal"
+  es: "Normal"
+  fr: "Normale"
+  de: "Normal"
+  it: "Normale"
+  pt: "Normal"
+  cs: "Normální"
 
 settings.display.glow.subtle:
-  en: "Subtle: barely visible, for personal use"
-  es: "Sutil: apenas visible, para uso personal"
-  fr: "Subtil : à peine visible, pour un usage personnel"
-  de: "Dezent: kaum sichtbar, für den persönlichen Gebrauch"
-  it: "Sottile: appena visibile, per uso personale"
-  pt: "Sutil: quase invisível, para uso pessoal"
-  cs: "Jemný: sotva viditelný, pro osobní použití"
+  en: "Subtle"
+  es: "Sutil"
+  fr: "Discrète"
+  de: "Dezent"
+  it: "Discreto"
+  pt: "Subtil"
+  cs: "Jemná"
 
 settings.display.glow.off:
-  en: "Off: no glow effect"
-  es: "Apagado: sin efecto de brillo"
-  fr: "Désactivé : aucun effet de luminosité"
-  de: "Aus: kein Leuchteffekt"
-  it: "Spento: nessun effetto luminoso"
-  pt: "Desligado: sem efeito de brilho"
-  cs: "Vypnuto: žádný efekt záře"
+  en: "Off"
+  es: "Apagado"
+  fr: "Éteinte"
+  de: "Aus"
+  it: "Spento"
+  pt: "Desligado"
+  cs: "Vypnutá"
 
 # Sección: Modo de renderizado (GPU/CPU)
 settings.display.modoTrabajo:
-  en: Working mode
-  es: Modo de trabajo
-  fr: Mode de travail
-  de: Arbeitsmodus
-  it: Modalità di lavoro
-  pt: Modo de trabalho
-  cs: Režim práce
+  en: "How to work"
+  es: "Forma de trabajar"
+  fr: "Façon de travailler"
+  de: "Arbeitsweise"
+  it: "Modo di lavorare"
+  pt: "Forma de trabalhar"
+  cs: "Způsob práce"
 
 settings.display.modoTrabajo.description:
-  en: "Windows: the overview stays still and each panel opens in its own window to work on it. Overview with zoom: the whole instrument, flat, is zoomed and moved like a large picture, and its panels are operated right there; windows open only from the panel menu."
-  es: "Ventanas: la vista general queda quieta y cada panel se abre en su ventana para trabajar en él. General con zoom: el instrumento entero, plano, se amplía y se desplaza como una imagen grande, y sus paneles se manejan ahí mismo; las ventanas se abren solo desde el menú del panel."
-  fr: "Fenêtres : la vue d'ensemble reste fixe et chaque panneau s'ouvre dans sa fenêtre pour y travailler. Vue d'ensemble avec zoom : l'instrument entier, à plat, s'agrandit et se déplace comme une grande image, et ses panneaux s'utilisent directement ; les fenêtres ne s'ouvrent que depuis le menu du panneau."
-  de: "Fenster: Die Gesamtansicht bleibt stehen und jedes Panel öffnet sich in seinem eigenen Fenster. Gesamtansicht mit Zoom: Das ganze Instrument, flach, wird wie ein großes Bild vergrößert und verschoben, und seine Panels werden direkt dort bedient; Fenster öffnen sich nur über das Panel-Menü."
-  it: "Finestre: la vista generale resta ferma e ogni pannello si apre nella sua finestra per lavorarci. Generale con zoom: lo strumento intero, in piano, si ingrandisce e si sposta come un'immagine grande, e i suoi pannelli si usano lì stesso; le finestre si aprono solo dal menu del pannello."
-  pt: "Janelas: a vista geral fica parada e cada painel abre-se na sua janela para trabalhar nele. Geral com zoom: o instrumento inteiro, plano, amplia-se e desloca-se como uma imagem grande, e os seus painéis usam-se ali mesmo; as janelas abrem-se só a partir do menu do painel."
-  cs: "Okna: celkový pohled zůstává v klidu a každý panel se otevře ve vlastním okně, kde se s ním pracuje. Celkový pohled se zoomem: celý nástroj, naplocho, se zvětšuje a posouvá jako velký obrázek a panely se ovládají přímo v něm; okna se otevírají jen z nabídky panelu."
+  en: "Zoom in and play right there, or open each panel in its own window"
+  es: "Acercarse y tocar ahí mismo, o abrir cada panel en su ventana"
+  fr: "Zoomer et jouer sur place, ou ouvrir chaque panneau dans sa fenêtre"
+  de: "Heranzoomen und direkt spielen, oder jedes Paneel im eigenen Fenster öffnen"
+  it: "Avvicinarsi e suonare lì, o aprire ogni pannello nella sua finestra"
+  pt: "Aproximar e tocar ali mesmo, ou abrir cada painel na sua janela"
+  cs: "Přiblížit a hrát přímo tam, nebo otevřít každý panel v okně"
 
 settings.display.modoTrabajo.pip:
-  en: "Windows"
-  es: "Ventanas"
-  fr: "Fenêtres"
-  de: "Fenster"
-  it: "Finestre"
-  pt: "Janelas"
-  cs: "Okna"
+  en: "In windows"
+  es: "En ventanas"
+  fr: "En fenêtres"
+  de: "In Fenstern"
+  it: "In finestre"
+  pt: "Em janelas"
+  cs: "V oknech"
 
 settings.display.modoTrabajo.zoom:
-  en: "Overview with zoom (recommended)"
-  es: "General con zoom (recomendado)"
-  fr: "Vue d'ensemble avec zoom (recommandé)"
-  de: "Gesamtansicht mit Zoom (empfohlen)"
-  it: "Generale con zoom (consigliato)"
-  pt: "Geral com zoom (recomendado)"
-  cs: "Celkový pohled se zoomem (doporučeno)"
+  en: "With zoom"
+  es: "Con zoom"
+  fr: "Avec zoom"
+  de: "Mit Zoom"
+  it: "Con zoom"
+  pt: "Com zoom"
+  cs: "S přiblížením"
 
 settings.display.vistaGeneral:
   en: Overview
@@ -482,22 +509,22 @@ settings.display.vistaGeneral:
   cs: Celkový pohled
 
 settings.display.vistaGeneral.description:
-  en: "The whole Synthi 100 in its cabinet, with the desk in perspective, or just the panels, flat and side by side."
-  es: "El Synthi 100 entero en su mueble, con el pupitre en perspectiva, o solo los paneles, en plano y uno junto a otro."
-  fr: "Le Synthi 100 entier dans son meuble, avec le pupitre en perspective, ou seulement les panneaux, à plat et côte à côte."
-  de: "Der ganze Synthi 100 in seinem Gehäuse, mit dem Pult in Perspektive, oder nur die Panels, flach nebeneinander."
-  it: "L'intero Synthi 100 nel suo mobile, con il leggio in prospettiva, oppure solo i pannelli, in piano e affiancati."
-  pt: "O Synthi 100 inteiro no seu móvel, com a estante em perspetiva, ou só os painéis, em plano e lado a lado."
-  cs: "Celý Synthi 100 ve své skříni, s pultem v perspektivě, nebo jen panely, naplocho a vedle sebe."
+  en: "The whole Synthi in its cabinet, or just the panels"
+  es: "El Synthi entero en su mueble, o solo los paneles"
+  fr: "Le Synthi entier dans son meuble, ou seulement les panneaux"
+  de: "Der ganze Synthi im Gehäuse oder nur die Paneele"
+  it: "Il Synthi intero nel suo mobile, o solo i pannelli"
+  pt: "O Synthi inteiro no seu móvel, ou só os painéis"
+  cs: "Celý Synthi ve skříni, nebo jen panely"
 
 settings.display.vistaGeneral.mueble:
-  en: "Cabinet (recommended)"
-  es: "Mueble (recomendado)"
-  fr: "Meuble (recommandé)"
-  de: "Gehäuse (empfohlen)"
-  it: "Mobile (consigliato)"
-  pt: "Móvel (recomendado)"
-  cs: "Skříň (doporučeno)"
+  en: "Cabinet"
+  es: "Mueble"
+  fr: "Meuble"
+  de: "Gehäuse"
+  it: "Mobile"
+  pt: "Móvel"
+  cs: "Skříň"
 
 settings.display.vistaGeneral.plana:
   en: Flat panels
@@ -518,13 +545,13 @@ settings.display.inclinacionPupitre:
   cs: Sklon pultu
 
 settings.display.porDefecto:
-  en: "(default: {valor})"
-  es: "(por defecto, {valor})"
-  fr: "(par défaut : {valor})"
-  de: "(Standard: {valor})"
-  it: "(predefinito: {valor})"
-  pt: "(padrão: {valor})"
-  cs: "(výchozí: {valor})"
+  en: "Default: {valor}"
+  es: "Por defecto, {valor}"
+  fr: "Par défaut : {valor}"
+  de: "Standard: {valor}"
+  it: "Predefinito: {valor}"
+  pt: "Padrão: {valor}"
+  cs: "Výchozí: {valor}"
 
 settings.display.luzArmario:
   en: Light on the upper cabinet
@@ -537,105 +564,78 @@ settings.display.luzArmario:
 
 # Sección: Rasterización adaptativa (nitidez de zoom)
 settings.display.sharpRasterize:
-  en: Zoom Sharpness
-  es: Nitidez de zoom
-  fr: Netteté du zoom
-  de: Zoom-Schärfe
-  it: Nitidezza dello zoom
-  pt: Nitidez do zoom
-  cs: Ostrost zoomu
+  en: "Sharper zoom"
+  es: "Nitidez al ampliar"
+  fr: "Zoom plus net"
+  de: "Schärferer Zoom"
+  it: "Zoom più nitido"
+  pt: "Zoom mais nítido"
+  cs: "Ostřejší přiblížení"
 
 settings.display.sharpRasterize.description:
-  en: When zooming in, the browser stretches cached textures which look blurry. Adaptive rasterization re-renders the interface at full resolution after interaction stops, producing a sharp image. There may be a brief pause during re-rendering.
-  es: Al hacer zoom, el navegador escala texturas cacheadas que se ven borrosas. La rasterización adaptativa re-renderiza la interfaz a resolución completa cuando se deja de interactuar, produciendo una imagen nítida. Puede haber una breve pausa durante el re-renderizado.
-  fr: Lors du zoom, le navigateur étire les textures mises en cache qui paraissent floues. La rastérisation adaptative re-rend l'interface à pleine résolution après la fin de l'interaction, produisant une image nette. Il peut y avoir une brève pause pendant le re-rendu.
-  de: Beim Zoomen streckt der Browser zwischengespeicherte Texturen, die unscharf aussehen. Adaptive Rasterisierung rendert die Oberfläche nach Ende der Interaktion in voller Auflösung neu und erzeugt ein scharfes Bild. Während des Neurenderings kann es zu einer kurzen Pause kommen.
-  it: Durante lo zoom, il browser allunga le texture memorizzate che appaiono sfocate. La rasterizzazione adattiva ri-renderizza l'interfaccia a piena risoluzione dopo la fine dell'interazione, producendo un'immagine nitida. Potrebbe esserci una breve pausa durante il ri-rendering.
-  pt: Ao fazer zoom, o navegador estica texturas em cache que ficam desfocadas. A rasterização adaptativa re-renderiza a interface em resolução completa após o fim da interação, produzindo uma imagem nítida. Pode haver uma breve pausa durante a re-renderização.
-  cs: Při zvětšování prohlížeč natahuje mezipaměťové textury, které vypadají rozmazaně. Adaptivní rasterizace překreslí rozhraní v plném rozlišení po ukončení interakce, což vytvoří ostrý obraz. Během překreslení může dojít k krátké pauze.
-
-settings.display.sharpRasterize.enable:
-  en: Enable adaptive rasterization
-  es: Activar rasterización adaptativa
-  fr: Activer la rastérisation adaptative
-  de: Adaptive Rasterisierung aktivieren
-  it: Abilita rasterizzazione adattiva
-  pt: Ativar rasterização adaptativa
-  cs: Povolit adaptivní rasterizaci
+  en: "Redraws in full detail when you stop moving. There may be a short pause"
+  es: "Al parar de mover, se redibuja con todo el detalle. Puede haber una pausa breve"
+  fr: "Redessine en détail à l'arrêt du mouvement. Une courte pause est possible"
+  de: "Zeichnet nach der Bewegung in voller Schärfe neu. Eine kurze Pause ist möglich"
+  it: "Quando ci si ferma, ridisegna con tutti i dettagli. Può esserci una breve pausa"
+  pt: "Ao parar, redesenha com todo o detalhe. Pode haver uma breve pausa"
+  cs: "Po zastavení pohybu se překreslí v plném detailu. Může nastat krátká pauza"
 
 # Sección: Interacción táctil
 settings.display.touchInteraction:
-  en: Touch Interaction
-  es: Interacción táctil
-  fr: Interaction tactile
-  de: Touch-Interaktion
-  it: Interazione tattile
-  pt: Interação tátil
-  cs: Dotyková interakce
-
-settings.display.touchInteraction.description:
-  en: Options for touch gestures on mobile and tablet devices. Adjust panning and multi-finger control behavior according to your performance needs.
-  es: Opciones para gestos táctiles en dispositivos móviles y tablets. Ajusta el comportamiento del paneo y control con múltiples dedos según tus necesidades de interpretación.
-  fr: Options pour les gestes tactiles sur appareils mobiles et tablettes. Ajustez le comportement du panoramique et du contrôle multi-doigts selon vos besoins de performance.
-  de: Optionen für Touch-Gesten auf Mobilgeräten und Tablets. Passen Sie das Schwenk- und Mehrfinger-Steuerungsverhalten an Ihre Performance-Bedürfnisse an.
-  it: Opzioni per i gesti tattili su dispositivi mobili e tablet. Regola il comportamento della panoramica e del controllo multi-dito in base alle tue esigenze performative.
-  pt: Opções para gestos táteis em dispositivos móveis e tablets. Ajuste o comportamento de panorâmica e controle multi-dedo de acordo com suas necessidades de performance.
-  cs: Možnosti dotykových gest na mobilních zařízeních a tabletech. Upravte chování posunu a víceprstového ovládání podle svých potřeb.
+  en: "Touch"
+  es: "Con los dedos"
+  fr: "Au doigt"
+  de: "Mit den Fingern"
+  it: "Con le dita"
+  pt: "Com os dedos"
+  cs: "Dotyk"
 
 settings.display.touchInteraction.singleFingerPan:
-  en: Pan canvas with one finger
-  es: Mover canvas con un dedo
-  fr: Déplacer le canevas avec un doigt
-  de: Leinwand mit einem Finger verschieben
-  it: Sposta il canvas con un dito
-  pt: Mover canvas com um dedo
-  cs: Posouvat plátno jedním prstem
+  en: "Move the view with one finger"
+  es: "Mover la vista con un dedo"
+  fr: "Déplacer la vue d'un doigt"
+  de: "Ansicht mit einem Finger bewegen"
+  it: "Sposta la vista con un dito"
+  pt: "Mover a vista com um dedo"
+  cs: "Posouvat pohled jedním prstem"
 
 settings.display.touchInteraction.singleFingerPan.description:
-  en: Drag anywhere on the canvas background with one finger to pan. When disabled, use two-finger pinch to navigate.
-  es: Arrastra sobre el fondo del canvas con un dedo para hacer paneo. Al desactivar, usa pellizco con dos dedos para navegar.
-  fr: Faites glisser n'importe où sur le fond du canevas avec un doigt pour panoramiquer. Désactivé, utilisez le pincement à deux doigts pour naviguer.
-  de: Ziehen Sie mit einem Finger über den Canvas-Hintergrund, um zu schwenken. Deaktiviert, verwenden Sie die Zwei-Finger-Pinch-Geste zum Navigieren.
-  it: Trascina ovunque sullo sfondo del canvas con un dito per panoramicare. Disattivato, usa il pizzico a due dita per navigare.
-  pt: Arraste em qualquer lugar do fundo do canvas com um dedo para panorâmica. Desativado, use o pinçar com dois dedos para navegar.
-  cs: Přetažením na pozadí plátna jedním prstem posunete zobrazení. Při deaktivaci použijte gesto sevření dvěma prsty.
+  en: "Without this, two fingers are needed"
+  es: "Sin esto, hacen falta dos"
+  fr: "Sinon, il en faut deux"
+  de: "Sonst sind zwei nötig"
+  it: "Altrimenti ne servono due"
+  pt: "Sem isto, são precisos dois"
+  cs: "Jinak jsou potřeba dva"
 
 settings.display.touchInteraction.multitouch:
-  en: Multitouch controls
-  es: Controles multitáctil
-  fr: Contrôles multitouch
-  de: Multitouch-Steuerung
-  it: Controlli multitouch
-  pt: Controles multitoque
-  cs: Vícedotykové ovládání
+  en: "Several knobs at once"
+  es: "Varios mandos a la vez"
+  fr: "Plusieurs boutons à la fois"
+  de: "Mehrere Regler gleichzeitig"
+  it: "Più manopole insieme"
+  pt: "Vários botões ao mesmo tempo"
+  cs: "Více knoflíků najednou"
 
 settings.display.touchInteraction.multitouch.description:
-  en: Move multiple knobs and faders simultaneously with different fingers. When disabled, only one control responds to touch at a time, preventing accidental changes during zoom/pan gestures.
-  es: Mueve varios knobs y faders simultáneamente con diferentes dedos. Al desactivar, solo un control responde al toque a la vez, evitando cambios accidentales durante gestos de zoom/paneo.
-  fr: Déplacez plusieurs boutons et curseurs simultanément avec différents doigts. Désactivé, un seul contrôle répond au toucher à la fois, évitant les changements accidentels pendant les gestes de zoom/panoramique.
-  de: Bewegen Sie mehrere Regler und Schieberegler gleichzeitig mit verschiedenen Fingern. Deaktiviert reagiert nur ein Regler gleichzeitig auf Berührung, um versehentliche Änderungen während Zoom-/Schwenkgesten zu vermeiden.
-  it: Sposta più manopole e cursori contemporaneamente con dita diverse. Disattivato, solo un controllo risponde al tocco alla volta, prevenendo cambiamenti accidentali durante i gesti di zoom/panoramica.
-  pt: Mova vários knobs e faders simultaneamente com dedos diferentes. Desativado, apenas um controle responde ao toque por vez, prevenindo mudanças acidentais durante gestos de zoom/panorâmica.
-  cs: Ovládejte více knoflíků a posuvníků současně různými prsty. Při deaktivaci reaguje na dotek pouze jeden ovládací prvek, čímž se zabrání nechtěným změnám při gestech zoomu/posunu.
+  en: "One with each finger. Without this, only one answers, and zooming moves nothing by accident"
+  es: "Uno con cada dedo. Sin esto solo responde uno, y al ampliar no se mueve nada sin querer"
+  fr: "Un par doigt. Sinon un seul répond, et rien ne bouge par erreur en zoomant"
+  de: "Einer pro Finger. Sonst reagiert nur einer, und beim Zoomen bewegt sich nichts versehentlich"
+  it: "Una per dito. Altrimenti risponde solo una, e zoomando non si muove nulla per sbaglio"
+  pt: "Um com cada dedo. Sem isto só responde um, e ao ampliar nada se move sem querer"
+  cs: "Každý jedním prstem. Jinak reaguje jen jeden a při přibližování se nic nepohne omylem"
 
 # Sección: OSC (Open Sound Control)
-settings.osc.title:
-  en: OSC Communication
-  es: Comunicación OSC
-  fr: Communication OSC
-  de: OSC-Kommunikation
-  it: Comunicazione OSC
-  pt: Comunicação OSC
-  cs: OSC komunikace
-
 settings.osc.description:
-  en: OSC (Open Sound Control) allows multiple SynthiGME instances to synchronize in real-time over the local network. When a control is moved on one instance, all connected instances reflect the change.
-  es: OSC (Open Sound Control) permite sincronizar múltiples instancias de SynthiGME en tiempo real a través de la red local. Cuando se mueve un control en una instancia, todas las instancias conectadas reflejan el cambio.
-  fr: OSC (Open Sound Control) permet à plusieurs instances de SynthiGME de se synchroniser en temps réel sur le réseau local. Quand un contrôle est déplacé sur une instance, toutes les instances connectées reflètent le changement.
-  de: OSC (Open Sound Control) ermöglicht die Synchronisierung mehrerer SynthiGME-Instanzen in Echtzeit über das lokale Netzwerk. Wenn ein Regler auf einer Instanz bewegt wird, spiegeln alle verbundenen Instanzen die Änderung wider.
-  it: OSC (Open Sound Control) consente a più istanze di SynthiGME di sincronizzarsi in tempo reale sulla rete locale. Quando un controllo viene spostato su un'istanza, tutte le istanze connesse riflettono il cambiamento.
-  pt: OSC (Open Sound Control) permite que várias instâncias do SynthiGME se sincronizem em tempo real através da rede local. Quando um controle é movido em uma instância, todas as instâncias conectadas refletem a mudança.
-  cs: OSC (Open Sound Control) umožňuje více instancí SynthiGME synchronizovat se v reálném čase přes místní síť. Když se ovládací prvek na jedné instanci přesune, všechny připojené instance změnu zobrazí.
+  en: "OSC links several SynthiGME or other programs over the local network: what moves in one moves in all"
+  es: "OSC une varios SynthiGME, u otros programas, por la red local: lo que se mueve en uno se mueve en todos"
+  fr: "OSC relie plusieurs SynthiGME ou d'autres programmes par le réseau local : ce qui bouge dans l'un bouge dans tous"
+  de: "OSC verbindet mehrere SynthiGME oder andere Programme im lokalen Netz: Was sich in einem bewegt, bewegt sich in allen"
+  it: "OSC collega più SynthiGME o altri programmi nella rete locale: ciò che si muove in uno si muove in tutti"
+  pt: "OSC liga vários SynthiGME ou outros programas pela rede local: o que se move num move-se em todos"
+  cs: "OSC propojuje více SynthiGME nebo jiné programy v místní síti: co se pohne v jednom, pohne se ve všech"
 
 settings.osc.enable:
   en: Enable OSC
@@ -646,50 +646,41 @@ settings.osc.enable:
   pt: Ativar OSC
   cs: Povolit OSC
 
-settings.osc.electronOnly:
-  en: OSC is only available in the desktop application (Electron).
-  es: OSC solo está disponible en la aplicación de escritorio (Electron).
-  fr: OSC est uniquement disponible dans l'application de bureau (Electron).
-  de: OSC ist nur in der Desktop-Anwendung (Electron) verfügbar.
-  it: OSC è disponibile solo nell'applicazione desktop (Electron).
-  pt: OSC está disponível apenas no aplicativo de desktop (Electron).
-  cs: OSC je dostupné pouze v desktopové aplikaci (Electron).
-
 settings.osc.mode:
-  en: Communication Mode
-  es: Modo de comunicación
-  fr: Mode de communication
-  de: Kommunikationsmodus
-  it: Modalità di comunicazione
-  pt: Modo de comunicação
-  cs: Režim komunikace
+  en: "Direction"
+  es: "Sentido"
+  fr: "Sens"
+  de: "Richtung"
+  it: "Direzione"
+  pt: "Sentido"
+  cs: "Směr"
 
 settings.osc.mode.peer:
-  en: Peer-to-peer (send and receive)
-  es: Peer-to-peer (enviar y recibir)
-  fr: Pair-à-pair (envoyer et recevoir)
-  de: Peer-to-Peer (Senden und Empfangen)
-  it: Peer-to-peer (invia e ricevi)
-  pt: Peer-to-peer (enviar e receber)
-  cs: Peer-to-peer (posílat a přijímat)
+  en: "Send and receive"
+  es: "Enviar y recibir"
+  fr: "Envoyer et recevoir"
+  de: "Senden und empfangen"
+  it: "Inviare e ricevere"
+  pt: "Enviar e receber"
+  cs: "Odesílat i přijímat"
 
 settings.osc.mode.master:
-  en: Master (send only)
-  es: Master (solo enviar)
-  fr: Maître (envoi uniquement)
-  de: Master (nur Senden)
-  it: Master (solo invio)
-  pt: Mestre (apenas envio)
-  cs: Master (pouze posílání)
+  en: "Send only"
+  es: "Solo enviar"
+  fr: "Envoyer seulement"
+  de: "Nur senden"
+  it: "Solo inviare"
+  pt: "Só enviar"
+  cs: "Jen odesílat"
 
 settings.osc.mode.slave:
-  en: Slave (receive only)
-  es: Esclavo (solo recibir)
-  fr: Esclave (réception uniquement)
-  de: Slave (nur Empfangen)
-  it: Slave (solo ricezione)
-  pt: Escravo (apenas recepção)
-  cs: Slave (pouze přijímání)
+  en: "Receive only"
+  es: "Solo recibir"
+  fr: "Recevoir seulement"
+  de: "Nur empfangen"
+  it: "Solo ricevere"
+  pt: "Só receber"
+  cs: "Jen přijímat"
 
 settings.osc.prefix:
   en: Address Prefix
@@ -701,13 +692,13 @@ settings.osc.prefix:
   cs: Předpona adresy
 
 settings.osc.prefix.description:
-  en: All OSC messages use this prefix. Only instances with the same prefix will synchronize.
-  es: Todos los mensajes OSC usan este prefijo. Solo las instancias con el mismo prefijo se sincronizarán.
-  fr: Tous les messages OSC utilisent ce préfixe. Seules les instances avec le même préfixe se synchroniseront.
-  de: Alle OSC-Meldungen verwenden dieses Präfix. Nur Instanzen mit demselben Präfix werden synchronisiert.
-  it: Tutti i messaggi OSC utilizzano questo prefisso. Solo le istanze con lo stesso prefisso si sincronizzeranno.
-  pt: Todas as mensagens OSC usam este prefixo. Apenas instâncias com o mesmo prefixo serão sincronizadas.
-  cs: Všechny zprávy OSC používají tuto předponu. Budou se synchronizovat pouze instance se stejnou předponou.
+  en: "Only those with the same one hear each other"
+  es: "Solo se oyen los que llevan el mismo"
+  fr: "Seuls ceux qui ont le même s'entendent"
+  de: "Nur Programme mit demselben hören einander"
+  it: "Si sentono solo quelli con lo stesso"
+  pt: "Só se ouvem os que têm o mesmo"
+  cs: "Slyší se jen ty se stejnou"
 
 settings.osc.supercollider:
   en: SuperCollider
@@ -728,13 +719,13 @@ settings.osc.supercollider.send:
   cs: Poslat do SuperCollider
 
 settings.osc.supercollider.send.description:
-  en: Sends OSC messages to SuperCollider on localhost (127.0.0.1:57120).
-  es: Envía mensajes OSC a SuperCollider en localhost (127.0.0.1:57120).
-  fr: Envoie des messages OSC à SuperCollider sur localhost (127.0.0.1:57120).
-  de: Sendet OSC-Nachrichten an SuperCollider auf localhost (127.0.0.1:57120).
-  it: Invia messaggi OSC a SuperCollider su localhost (127.0.0.1:57120).
-  pt: Envia mensagens OSC para SuperCollider em localhost (127.0.0.1:57120).
-  cs: Posílá zprávy OSC do SuperCollider na localhost (127.0.0.1:57120).
+  en: "To this same computer"
+  es: "A este mismo ordenador"
+  fr: "Vers ce même ordinateur"
+  de: "An denselben Computer"
+  it: "A questo stesso computer"
+  pt: "Para este mesmo computador"
+  cs: "Do tohoto počítače"
 
 settings.osc.supercollider.receive:
   en: Receive from SuperCollider
@@ -746,22 +737,22 @@ settings.osc.supercollider.receive:
   cs: Přijímat ze SuperCollider
 
 settings.osc.supercollider.receive.description:
-  en: Receives OSC messages from SuperCollider to control SynthiGME.
-  es: Recibe mensajes OSC desde SuperCollider para controlar SynthiGME.
-  fr: Reçoit les messages OSC de SuperCollider pour contrôler SynthiGME.
-  de: Empfängt OSC-Nachrichten von SuperCollider, um SynthiGME zu steuern.
-  it: Riceve messaggi OSC da SuperCollider per controllare SynthiGME.
-  pt: Recebe mensagens OSC do SuperCollider para controlar o SynthiGME.
-  cs: Přijímá zprávy OSC z SuperCollider pro řízení SynthiGME.
+  en: "To play this Synthi from there"
+  es: "Para tocar este Synthi desde allí"
+  fr: "Pour jouer ce Synthi depuis là-bas"
+  de: "Um diesen Synthi von dort zu spielen"
+  it: "Per suonare questo Synthi da lì"
+  pt: "Para tocar este Synthi a partir de lá"
+  cs: "Aby se odtud dalo hrát na toto Synthi"
 
 settings.osc.supercollider.port:
-  en: SC Port
-  es: Puerto SC
-  fr: Port SC
-  de: SC-Port
-  it: Porta SC
-  pt: Porta SC
-  cs: SC port
+  en: "Port"
+  es: "Puerto"
+  fr: "Port"
+  de: "Port"
+  it: "Porta"
+  pt: "Porta"
+  cs: "Port"
 
 settings.osc.port:
   en: Listen port
@@ -773,49 +764,40 @@ settings.osc.port:
   cs: Port poslouchání
 
 settings.osc.port.description:
-  en: UDP port where SynthiGME receives OSC messages. Change if another program (e.g. SuperCollider) uses the default port.
-  es: Puerto UDP donde SynthiGME recibe mensajes OSC. Cambiar si otro programa (ej. SuperCollider) usa el puerto por defecto.
-  fr: Port UDP où SynthiGME reçoit les messages OSC. Changez si un autre programme (par ex. SuperCollider) utilise le port par défaut.
-  de: UDP-Port, auf dem SynthiGME OSC-Meldungen empfängt. Ändern Sie, wenn ein anderes Programm (z. B. SuperCollider) den Standardport verwendet.
-  it: Porta UDP dove SynthiGME riceve i messaggi OSC. Cambia se un altro programma (ad es. SuperCollider) utilizza la porta predefinita.
-  pt: Porta UDP onde SynthiGME recebe mensagens OSC. Altere se outro programa (por exemplo, SuperCollider) usar a porta padrão.
-  cs: UDP port, kde SynthiGME přijímá zprávy OSC. Změňte, pokud jiný program (např. SuperCollider) používá výchozí port.
-
-settings.osc.port.note:
-  en: (Requires OSC restart)
-  es: (Requiere reiniciar OSC)
-  fr: (Nécessite un redémarrage OSC)
-  de: (Erfordert Neustart von OSC)
-  it: (Richiede riavvio OSC)
-  pt: (Requer reinicialização de OSC)
-  cs: (Vyžaduje restart OSC)
+  en: "Changes when OSC is turned off and on again"
+  es: "Cambia al apagar y volver a encender OSC"
+  fr: "Change quand on éteint puis rallume OSC"
+  de: "Gilt nach Aus- und Wiedereinschalten von OSC"
+  it: "Cambia spegnendo e riaccendendo OSC"
+  pt: "Muda ao desligar e voltar a ligar o OSC"
+  cs: "Změní se po vypnutí a zapnutí OSC"
 
 settings.osc.targets:
-  en: Unicast Targets
-  es: Destinos unicast
-  fr: Cibles unicast
-  de: Unicast-Ziele
-  it: Destinazioni Unicast
-  pt: Destinos Unicast
-  cs: Cíle Unicast
+  en: "Other destinations"
+  es: "Otros destinos"
+  fr: "Autres destinations"
+  de: "Weitere Ziele"
+  it: "Altre destinazioni"
+  pt: "Outros destinos"
+  cs: "Další cíle"
 
 settings.osc.targets.description:
-  en: Add specific IP addresses for applications that don't support multicast (like SuperCollider).
-  es: Añade direcciones IP específicas para aplicaciones que no soportan multicast (como SuperCollider).
-  fr: Ajoutez des adresses IP spécifiques pour les applications qui ne supportent pas le multicast (comme SuperCollider).
-  de: Fügen Sie spezifische IP-Adressen für Anwendungen hinzu, die Multicast nicht unterstützen (wie SuperCollider).
-  it: Aggiungi indirizzi IP specifici per le applicazioni che non supportano il multicast (come SuperCollider).
-  pt: Adicione endereços IP específicos para aplicativos que não suportam multicast (como SuperCollider).
-  cs: Přidejte konkrétní IP adresy pro aplikace, které nepodporují multicast (jako SuperCollider).
+  en: "For programs that do not listen to the whole network"
+  es: "Para programas que no escuchan a toda la red"
+  fr: "Pour les programmes qui n'écoutent pas tout le réseau"
+  de: "Für Programme, die nicht auf das ganze Netz hören"
+  it: "Per i programmi che non ascoltano tutta la rete"
+  pt: "Para programas que não escutam toda a rede"
+  cs: "Pro programy, které neposlouchají celou síť"
 
 settings.osc.targets.add:
-  en: Add target
-  es: Añadir destino
-  fr: Ajouter une cible
-  de: Ziel hinzufügen
-  it: Aggiungi destinazione
-  pt: Adicionar destino
-  cs: Přidat cíl
+  en: "Add"
+  es: "Añadir"
+  fr: "Ajouter"
+  de: "Hinzufügen"
+  it: "Aggiungi"
+  pt: "Adicionar"
+  cs: "Přidat"
 
 settings.osc.targets.ip:
   en: IP Address
@@ -844,32 +826,14 @@ settings.osc.targets.remove:
   pt: Remover
   cs: Odstranit
 
-settings.osc.log:
-  en: Message Log
-  es: Registro de mensajes
-  fr: Journal des messages
-  de: Nachrichtenprotokoll
-  it: Registro messaggi
-  pt: Log de mensagens
-  cs: Protokol zpráv
-
 settings.osc.log.show:
-  en: Show floating log window
-  es: Mostrar ventana de log flotante
-  fr: Afficher la fenêtre de journal flottant
-  de: Schwebendes Protokollfenster anzeigen
-  it: Mostra finestra di registro mobile
-  pt: Mostrar janela de log flutuante
-  cs: Zobrazit plovoucí okno protokolu
-
-settings.osc.status:
-  en: Status
-  es: Estado
-  fr: État
-  de: Status
-  it: Stato
-  pt: Status
-  cs: Stav
+  en: "Message window"
+  es: "Ventana de mensajes"
+  fr: "Fenêtre des messages"
+  de: "Nachrichtenfenster"
+  it: "Finestra dei messaggi"
+  pt: "Janela de mensagens"
+  cs: "Okno zpráv"
 
 settings.osc.status.stopped:
   en: Stopped
@@ -1035,41 +999,14 @@ settings.about.feedback.button:
   pt: Escrever um e-mail
   cs: Napsat e-mail
 
-settings.about.info:
-  en: Information
-  es: Información
-  fr: Informations
-  de: Informationen
-  it: Informazioni
-  pt: Informações
-  cs: Informace
-
-settings.about.version:
-  en: "Version:"
-  es: "Versión:"
-  fr: Version :
-  de: Version:
-  it: Versione:
-  pt: Versão:
-  cs: Verze:
-
-settings.about.author:
-  en: "Author:"
-  es: "Autor:"
-  fr: Auteur :
-  de: Autor:
-  it: Autore:
-  pt: Autor:
-  cs: Autor:
-
 settings.about.license:
-  en: "License:"
-  es: "Licencia:"
-  fr: Licence :
-  de: Lizenz:
-  it: Licenza:
-  pt: Licença:
-  cs: Licence:
+  en: "License"
+  es: "Licencia"
+  fr: "Licence"
+  de: "Lizenz"
+  it: "Licenza"
+  pt: "Licença"
+  cs: "Licence"
 
 settings.about.links:
   en: Links
@@ -1126,40 +1063,40 @@ settings.about.credits:
   cs: Kredity
 
 settings.about.credits.development:
-  en: "Development & interface design: "
-  es: "Desarrollo y diseño de interfaz: "
-  fr: Développement et design de l’interface : 
-  de: Entwicklung und Interface-Design: 
-  it: Sviluppo e design dell'interfaccia: 
-  pt: Desenvolvimento e design da interface: 
-  cs: Vývoj a design rozhraní: 
+  en: "Development and design"
+  es: "Desarrollo y diseño"
+  fr: "Développement et design"
+  de: "Entwicklung und Gestaltung"
+  it: "Sviluppo e design"
+  pt: "Desenvolvimento e design"
+  cs: "Vývoj a design"
 
 settings.about.credits.appIcons:
-  en: "App icons: "
-  es: "Iconos de la app: "
-  fr: Icônes d'application : 
-  de: App-Symbole: 
-  it: Icone app: 
-  pt: Ícones do app: 
-  cs: Ikony aplikace: 
+  en: "Application icons"
+  es: "Iconos de la aplicación"
+  fr: "Icônes de l'application"
+  de: "Symbole der Anwendung"
+  it: "Icone dell'applicazione"
+  pt: "Ícones da aplicação"
+  cs: "Ikony aplikace"
 
 settings.about.credits.uiIcons:
-  en: "UI icons: "
-  es: "Iconos de UI: "
-  fr: Icônes d'interface : 
-  de: UI-Symbole: 
-  it: Icone UI: 
-  pt: Ícones da UI: 
-  cs: Ikony UI: 
+  en: "Button icons"
+  es: "Iconos de los botones"
+  fr: "Icônes des boutons"
+  de: "Symbole der Schaltflächen"
+  it: "Icone dei pulsanti"
+  pt: "Ícones dos botões"
+  cs: "Ikony tlačítek"
 
 settings.about.credits.inspiration:
-  en: "Inspired by: "
-  es: "Inspirado en: "
-  fr: Inspiré par : 
-  de: Inspiriert von: 
-  it: Ispirato da: 
-  pt: Inspirado por: 
-  cs: Inspirováno: 
+  en: "Based on"
+  es: "Inspirado en"
+  fr: "Inspiré de"
+  de: "Nach dem Vorbild von"
+  it: "Ispirato a"
+  pt: "Inspirado em"
+  cs: "Inspirováno"
 
 settings.about.funding:
   en: Public Funding
@@ -1190,60 +1127,15 @@ settings.language:
   cs: Jazyk
 
 # Sección: Escala de renderizado
-settings.scale:
-  en: Rendering scale
-  es: Escala de renderizado
-  fr: Échelle de rendu
-  de: Rendering-Skalierung
-  it: Scala di rendering
-  pt: Escala de renderização
-  cs: Měřítko vykreslování
-
-settings.scale.description:
-  en: Higher scale = sharper image, but more resource usage. Resets to 1× on restart unless "Remember" is enabled.
-  es: Mayor escala = mayor nitidez, pero más consumo de recursos. Se resetea a 1× al reiniciar salvo que actives "Recordar".
-  fr: Échelle plus élevée = image plus nette, mais utilisation plus importante des ressources. Se réinitialise à 1× au redémarrage sauf si "Mémoriser" est activé.
-  de: Höhere Skalierung = schärferes Bild, aber mehr Ressourcennutzung. Setzt sich beim Neustart auf 1× zurück, es sei denn, "Merken" ist aktiviert.
-  it: Scala più alta = immagine più nitida, ma più utilizzo di risorse. Si ripristina a 1× al riavvio a meno che "Ricorda" non sia abilitato.
-  pt: Escala mais alta = imagem mais nítida, mas mais uso de recursos. Redefine para 1× ao reiniciar, a menos que "Lembrar" esteja ativado.
-  cs: Vyšší měřítko = ostrější obraz, ale větší využití prostředků. Resetuje se na 1× při restartování, pokud není povolena možnost "Zapamatovat".
-
-settings.scale.current:
-  en: "Current scale:"
-  es: "Escala actual:"
-  fr: Échelle actuelle :
-  de: Aktuelle Skalierung:
-  it: Scala attuale:
-  pt: Escala atual:
-  cs: Aktuální měřítko:
-
-settings.scale.remember:
-  en: Remember on restart
-  es: Recordar al reiniciar
-  fr: Mémoriser au redémarrage
-  de: Beim Neustart merken
-  it: Ricorda al riavvio
-  pt: Lembrar ao reiniciar
-  cs: Zapamatovat si při restartování
-
 # Sección: Actualizaciones
-settings.updates:
-  en: Updates
-  es: Actualizaciones
-  fr: Mises à jour
-  de: Aktualisierungen
-  it: Aggiornamenti
-  pt: Atualizações
-  cs: Aktualizace
-
 settings.updates.version:
-  en: "Current version:"
-  es: "Versión actual:"
-  fr: Version actuelle :
-  de: Aktuelle Version:
-  it: Versione attuale:
-  pt: Versão atual:
-  cs: Aktuální verze:
+  en: "Version"
+  es: "Versión"
+  fr: "Version"
+  de: "Version"
+  it: "Versione"
+  pt: "Versão"
+  cs: "Verze"
 
 settings.updates.check:
   en: Check for updates
@@ -1263,15 +1155,6 @@ settings.updates.checking:
   pt: Verificando...
   cs: Kontrola...
 
-settings.updates.available:
-  en: New version available!
-  es: "¡Nueva versión disponible!"
-  fr: Nouvelle version disponible !
-  de: Neue Version verfügbar!
-  it: Nuova versione disponibile!
-  pt: Nova versão disponível!
-  cs: Dostupná nová verze!
-
 settings.updates.pendingInstall:
   en: A new version is ready to install
   es: Hay una nueva versión lista para instalar
@@ -1280,15 +1163,6 @@ settings.updates.pendingInstall:
   it: Una nuova versione è pronta per l'installazione
   pt: Uma nova versão está pronta para ser instalada
   cs: Nová verze je připravena k instalaci
-
-settings.updates.install:
-  en: Install update
-  es: Instalar actualización
-  fr: Installer la mise à jour
-  de: Aktualisierung installieren
-  it: Installa aggiornamento
-  pt: Instalar atualização
-  cs: Instalovat aktualizaci
 
 settings.updates.installAndReload:
   en: Install and reload
@@ -1337,22 +1211,22 @@ settings.autosave:
   cs: Automatické ukládání
 
 settings.autosave.description:
-  en: Automatically save the current state periodically
-  es: Guardar automáticamente el estado actual periódicamente
-  fr: Enregistrer automatiquement l'état actuel périodiquement
-  de: Aktuellen Status regelmäßig automatisch speichern
-  it: Salva automaticamente lo stato attuale periodicamente
-  pt: Salvar automaticamente o estado atual periodicamente
-  cs: Automaticky uložit aktuální stav periodicky
+  en: "Saves how the Synthi is, on its own"
+  es: "Guarda solo cómo está el Synthi"
+  fr: "Enregistre tout seul l'état du Synthi"
+  de: "Speichert den Zustand des Synthi von selbst"
+  it: "Salva da solo lo stato del Synthi"
+  pt: "Guarda sozinho o estado do Synthi"
+  cs: "Sám ukládá stav Synthi"
 
 settings.autosave.interval:
-  en: Save interval
-  es: Intervalo de guardado
-  fr: Intervalle de sauvegarde
-  de: Speicherintervall
-  it: Intervallo di salvataggio
-  pt: Intervalo de salvamento
-  cs: Interval ukládání
+  en: "How often"
+  es: "Cada cuánto"
+  fr: "Fréquence"
+  de: "Wie oft"
+  it: "Ogni quanto"
+  pt: "De quanto em quanto tempo"
+  cs: "Jak často"
 
 settings.autosave.interval.off:
   en: Disabled
@@ -1364,40 +1238,40 @@ settings.autosave.interval.off:
   cs: Deaktivováno
 
 settings.autosave.interval.30s:
-  en: Every 30 seconds
-  es: Cada 30 segundos
-  fr: Tous les 30 secondes
-  de: Alle 30 Sekunden
-  it: Ogni 30 secondi
-  pt: A cada 30 segundos
-  cs: Každých 30 sekund
+  en: "30 seconds"
+  es: "30 segundos"
+  fr: "30 secondes"
+  de: "30 Sekunden"
+  it: "30 secondi"
+  pt: "30 segundos"
+  cs: "30 sekund"
 
 settings.autosave.interval.1m:
-  en: Every 1 minute
-  es: Cada 1 minuto
-  fr: Chaque 1 minute
-  de: Jede 1 Minute
-  it: Ogni 1 minuto
-  pt: A cada 1 minuto
-  cs: Každou 1 minutu
+  en: "1 minute"
+  es: "1 minuto"
+  fr: "1 minute"
+  de: "1 Minute"
+  it: "1 minuto"
+  pt: "1 minuto"
+  cs: "1 minuta"
 
 settings.autosave.interval.5m:
-  en: Every 5 minutes
-  es: Cada 5 minutos
-  fr: Tous les 5 minutes
-  de: Alle 5 Minuten
-  it: Ogni 5 minuti
-  pt: A cada 5 minutos
-  cs: Každých 5 minut
+  en: "5 minutes"
+  es: "5 minutos"
+  fr: "5 minutes"
+  de: "5 Minuten"
+  it: "5 minuti"
+  pt: "5 minutos"
+  cs: "5 minut"
 
 settings.autosave.interval.10m:
-  en: Every 10 minutes
-  es: Cada 10 minutos
-  fr: Tous les 10 minutes
-  de: Alle 10 Minuten
-  it: Ogni 10 minuti
-  pt: A cada 10 minutos
-  cs: Každých 10 minut
+  en: "10 minutes"
+  es: "10 minutos"
+  fr: "10 minutes"
+  de: "10 Minuten"
+  it: "10 minuti"
+  pt: "10 minutos"
+  cs: "10 minut"
 
 settings.autosave.onExit:
   en: Save on exit
@@ -1408,78 +1282,51 @@ settings.autosave.onExit:
   pt: Salvar ao sair
   cs: Uložit při zavření
 
-settings.autosave.onExit.description:
-  en: Save the current state when closing the app
-  es: Guardar el estado actual al cerrar la aplicación
-  fr: Enregistrer l'état actuel lors de la fermeture de l'application
-  de: Aktuellen Status beim Schließen der App speichern
-  it: Salva lo stato attuale quando si chiude l'app
-  pt: Salvar o estado atual ao fechar o aplicativo
-  cs: Uložit aktuální stav při zavření aplikace
-
 settings.autosave.restoreOnStart:
-  en: Restore on start
-  es: Restaurar al iniciar
-  fr: Restaurer au démarrage
-  de: Bei Start wiederherstellen
-  it: Ripristina all'avvio
-  pt: Restaurar ao iniciar
-  cs: Obnovit při spuštění
+  en: "Carry on where I was"
+  es: "Seguir donde lo dejé"
+  fr: "Reprendre où j'en étais"
+  de: "Dort weitermachen, wo ich war"
+  it: "Riprendi da dove ero"
+  pt: "Continuar onde fiquei"
+  cs: "Navázat tam, kde se skončilo"
 
 settings.autosave.restoreOnStart.description:
-  en: Ask to restore the last saved state when opening the app
-  es: Preguntar si restaurar el último estado al abrir la aplicación
-  fr: Demander de restaurer le dernier état enregistré à l'ouverture de l'application
-  de: Beim Öffnen der App zum Wiederherstellen des letzten gespeicherten Status auffordern
-  it: Chiedi di ripristinare l'ultimo stato salvato quando si apre l'app
-  pt: Solicitar para restaurar o último estado salvo ao abrir o aplicativo
-  cs: Zeptat se na obnovení posledního uloženého stavu při otevření aplikace
+  en: "On opening, the last state comes back"
+  es: "Al abrir, vuelve lo último que había"
+  fr: "À l'ouverture, le dernier état revient"
+  de: "Beim Öffnen kehrt der letzte Zustand zurück"
+  it: "All'apertura torna l'ultimo stato"
+  pt: "Ao abrir, volta o último estado"
+  cs: "Při otevření se vrátí poslední stav"
 
 settings.autosave.askBeforeRestore:
-  en: Ask before restoring
-  es: Preguntar antes de restaurar
-  fr: Demander avant de restaurer
-  de: Vor dem Wiederherstellen fragen
-  it: Chiedi prima di ripristinare
-  pt: Perguntar antes de restaurar
-  cs: Zeptat se před obnovením
-
-settings.autosave.askBeforeRestore.description:
-  en: Show a confirmation dialog before restoring (can be changed from dialog)
-  es: Mostrar diálogo de confirmación antes de restaurar (se puede cambiar desde el diálogo)
-  fr: Afficher un dialogue de confirmation avant de restaurer (peut être modifié à partir du dialogue)
-  de: Bestätigungsdialog vor dem Wiederherstellen anzeigen (kann im Dialog geändert werden)
-  it: Mostra una finestra di dialogo di conferma prima di ripristinare (può essere modificata dalla finestra di dialogo)
-  pt: Mostrar uma caixa de diálogo de confirmação antes de restaurar (pode ser alterada na caixa de diálogo)
-  cs: Zobrazit potvrzovací dialog před obnovením (lze změnit z dialogu)
+  en: "Ask first"
+  es: "Preguntar antes"
+  fr: "Demander avant"
+  de: "Vorher fragen"
+  it: "Chiedi prima"
+  pt: "Perguntar antes"
+  cs: "Nejdřív se zeptat"
 
 # PANTALLA
 settings.wakelock:
-  en: Keep screen awake
-  es: Mantener pantalla encendida
-  fr: Garder l'écran allumé
-  de: Bildschirm aktiv halten
-  it: Mantieni lo schermo attivo
-  pt: Manter a tela acordada
-  cs: Udržet obrazovku v probuzení
-
-settings.wakelock.description:
-  en: Prevents the screen from turning off while the app is open
-  es: Evita que la pantalla se apague mientras la app está abierta
-  fr: Empêche l'écran de s'éteindre pendant que l'application est ouverte
-  de: Verhindert, dass sich der Bildschirm ausschaltet, während die App offen ist
-  it: Impedisce lo spegnimento dello schermo mentre l'app è aperta
-  pt: Evita que a tela se desligue enquanto o aplicativo está aberto
-  cs: Brání vypnutí obrazovky, když je aplikace otevřená
+  en: "Keep the screen on"
+  es: "Mantener la pantalla encendida"
+  fr: "Garder l'écran allumé"
+  de: "Bildschirm anlassen"
+  it: "Tieni acceso lo schermo"
+  pt: "Manter o ecrã ligado"
+  cs: "Nechat obrazovku zapnutou"
 
 settings.wakelock.unsupported:
-  en: Not supported in this browser
-  es: No soportado en este navegador
-  fr: Non supporté dans ce navigateur
-  de: In diesem Browser nicht unterstützt
-  it: Non supportato in questo browser
-  pt: Não suportado neste navegador
-  cs: Není v tomto prohlížeči podporováno
+  en: "This browser cannot"
+  es: "Este navegador no puede"
+  fr: "Ce navigateur ne peut pas"
+  de: "Dieser Browser kann das nicht"
+  it: "Questo browser non può"
+  pt: "Este navegador não consegue"
+  cs: "Tento prohlížeč to neumí"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # ATAJOS DE TECLADO
@@ -1495,13 +1342,13 @@ settings.shortcuts:
   cs: Klávesové zkratky
 
 settings.shortcuts.description:
-  en: Click on a shortcut to change it. Press the new key combination.
-  es: Haz clic en un atajo para cambiarlo. Pulsa la nueva combinación de teclas.
-  fr: Cliquez sur un raccourci pour le modifier. Appuyez sur la nouvelle combinaison de touches.
-  de: Klicken Sie auf einen Tastaturkurzbefehl, um ihn zu ändern. Drücken Sie die neue Tastenkombination.
-  it: Fai clic su una scorciatoia per modificarla. Premi la nuova combinazione di tasti.
-  pt: Clique em um atalho para alterá-lo. Pressione a nova combinação de teclas.
-  cs: Kliknutím na zkratku ji změňte. Stiskněte novou kombinaci kláves.
+  en: "Touch a shortcut and press the new keys"
+  es: "Toca un atajo y pulsa las teclas nuevas"
+  fr: "Touchez un raccourci et tapez les nouvelles touches"
+  de: "Kürzel antippen und die neuen Tasten drücken"
+  it: "Tocca una scorciatoia e premi i nuovi tasti"
+  pt: "Toque num atalho e prima as novas teclas"
+  cs: "Klepněte na zkratku a stiskněte nové klávesy"
 
 settings.shortcuts.knobModifiers:
   en: Knobs: hold Ctrl/Cmd for 10× faster movement, Shift for 10× finer control.
@@ -1746,41 +1593,32 @@ settings.shortcuts.resetDefaults:
   pt: Redefinir atalhos
   cs: Resetovat zkratky
 
-settings.signalFlow:
-  en: Signal flow
-  es: Flujo de señal
-  fr: Flux de signal
-  de: Signalfluss
-  it: Flusso del segnale
-  pt: Fluxo de sinal
-  cs: Tok signálu
-
 settings.signalFlow.description:
-  en: Visually highlights the source (cyan) and destination (magenta) of connections when hovering over modules or active pins. On desktop, requires holding the modifier key.
-  es: Resalta visualmente el origen (cyan) y destino (magenta) de las conexiones al pasar sobre módulos o pines activos. En desktop requiere mantener la tecla modificadora.
-  fr: Met en évidence visuellement l'origine (cyan) et la destination (magenta) des connexions au survol des modules ou pins actifs. Sur desktop, maintenir la touche modificatrice.
-  de: Hebt visuell den Ursprung (Cyan) und das Ziel (Magenta) von Verbindungen hervor, wenn Module oder aktive Pins überfahren werden. Auf Desktop muss die Modifizierertaste gehalten werden.
-  it: Evidenzia visivamente l'origine (ciano) e la destinazione (magenta) delle connessioni al passaggio su moduli o pin attivi. Su desktop richiede di tenere premuto il tasto modificatore.
-  pt: Destaca visualmente a origem (ciano) e o destino (magenta) das conexões ao passar sobre módulos ou pinos ativos. No desktop requer manter a tecla modificadora pressionada.
-  cs: Vizuálně zvýrazní zdroj (azurová) a cíl (purpurová) připojení při najetí na moduly nebo aktivní piny. Na desktopu vyžaduje podržení modifikační klávesy.
+  en: "Pointing at a module or a pin shows where the signal comes from (cyan) and where it goes (magenta)"
+  es: "Al señalar un módulo o un pin, se ve de dónde viene (cian) y a dónde va (magenta)"
+  fr: "En pointant un module ou une broche, on voit d'où vient le signal (cyan) et où il va (magenta)"
+  de: "Beim Zeigen auf Modul oder Stift sieht man, woher das Signal kommt (Cyan) und wohin es geht (Magenta)"
+  it: "Indicando un modulo o un pin si vede da dove viene (ciano) e dove va (magenta)"
+  pt: "Ao apontar um módulo ou um pino, vê-se de onde vem (ciano) e para onde vai (magenta)"
+  cs: "Při ukázání na modul nebo kolík je vidět, odkud signál jde (azurová) a kam (purpurová)"
 
 settings.signalFlow.noModifier:
-  en: Activate without modifier key (recommended on tablets)
-  es: Activar sin tecla modificadora (recomendado en tablets)
-  fr: Activer sans touche modificatrice (recommandé sur tablettes)
-  de: Ohne Modifizierertaste aktivieren (empfohlen auf Tablets)
-  it: Attiva senza tasto modificatore (consigliato su tablet)
-  pt: Ativar sem tecla modificadora (recomendado em tablets)
-  cs: Aktivovat bez modifikační klávesy (doporučeno na tabletech)
+  en: "Without holding a key"
+  es: "Sin mantener una tecla"
+  fr: "Sans maintenir de touche"
+  de: "Ohne Taste zu halten"
+  it: "Senza tenere premuto un tasto"
+  pt: "Sem manter uma tecla"
+  cs: "Bez držení klávesy"
 
 settings.signalFlow.enabled:
-  en: Show signal flow on hover
-  es: Mostrar flujo de señal al pasar el ratón
-  fr: Afficher le flux de signal au survol
-  de: Signalfluss beim Überfahren anzeigen
-  it: Mostra flusso del segnale al passaggio
-  pt: Mostrar fluxo de sinal ao passar o cursor
-  cs: Zobrazit tok signálu při najetí
+  en: "Signal flow"
+  es: "Flujo de la señal"
+  fr: "Trajet du signal"
+  de: "Signalfluss"
+  it: "Flusso del segnale"
+  pt: "Fluxo do sinal"
+  cs: "Tok signálu"
 
 toast.autosave:
   en: State auto-saved
@@ -1822,78 +1660,69 @@ toast.restoreError:
 # MODAL DE AUDIO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-audio.title:
-  en: Audio Settings
-  es: Configuración de Audio
-  fr: Paramètres audio
-  de: Audioeinstellungen
-  it: Impostazioni audio
-  pt: Configurações de áudio
-  cs: Nastavení zvuku
-
-audio.close:
-  en: Close settings
-  es: Cerrar configuración
-  fr: Fermer les paramètres
-  de: Einstellungen schließen
-  it: Chiudi impostazioni
-  pt: Fechar configurações
-  cs: Zavřít nastavení
-
 # Dispositivos
 audio.device.output:
-  en: "Output device:"
-  es: "Dispositivo de salida:"
-  fr: Appareil de sortie :
-  de: Ausgabegerät:
-  it: Dispositivo di uscita:
-  pt: Dispositivo de saída:
-  cs: Výstupní zařízení:
+  en: "Card"
+  es: "Tarjeta"
+  fr: "Carte"
+  de: "Karte"
+  it: "Scheda"
+  pt: "Placa"
+  cs: "Karta"
+
+audio.group.output:
+  en: "Output"
+  es: "Salida"
+  fr: "Sortie"
+  de: "Ausgang"
+  it: "Uscita"
+  pt: "Saída"
+  cs: "Výstup"
+
+audio.group.input:
+  en: "Input"
+  es: "Entrada"
+  fr: "Entrée"
+  de: "Eingang"
+  it: "Ingresso"
+  pt: "Entrada"
+  cs: "Vstup"
 
 audio.device.input:
-  en: "Input device:"
-  es: "Dispositivo de entrada:"
-  fr: Appareil d'entrée :
-  de: Eingabegerät:
-  it: Dispositivo di ingresso:
-  pt: Dispositivo de entrada:
-  cs: Vstupní zařízení:
+  en: "Card or microphone"
+  es: "Tarjeta o micrófono"
+  fr: "Carte ou micro"
+  de: "Karte oder Mikrofon"
+  it: "Scheda o microfono"
+  pt: "Placa ou microfone"
+  cs: "Karta nebo mikrofon"
 
 audio.device.default:
-  en: Default device
-  es: Dispositivo por defecto
-  fr: Appareil par défaut
-  de: Standardgerät
-  it: Dispositivo predefinito
-  pt: Dispositivo padrão
-  cs: Výchozí zařízení
+  en: "The system's"
+  es: "La del sistema"
+  fr: "Celle du système"
+  de: "Die des Systems"
+  it: "Quella del sistema"
+  pt: "A do sistema"
+  cs: "Systémová"
 
-audio.device.loading:
-  en: Loading devices...
-  es: Cargando dispositivos...
-  fr: Chargement des appareils...
-  de: Geräte werden geladen...
-  it: Caricamento dispositivi...
-  pt: Carregando dispositivos...
-  cs: Načítání zařízení...
+audio.device.missing:
+  en: "Not connected"
+  es: "No está conectada"
+  fr: "Non connectée"
+  de: "Nicht angeschlossen"
+  it: "Non collegata"
+  pt: "Não está ligada"
+  cs: "Není připojena"
 
-audio.device.showNames:
-  en: "🎤 Show device names"
-  es: "🎤 Ver los nombres de los dispositivos"
-  fr: "🎤 Afficher les noms des périphériques"
-  de: "🎤 Gerätenamen anzeigen"
-  it: "🎤 Mostra i nomi dei dispositivi"
-  pt: "🎤 Mostrar os nomes dos dispositivos"
-  cs: "🎤 Zobrazit názvy zařízení"
-
-audio.device.error:
-  en: Error loading devices
-  es: Error al cargar dispositivos
-  fr: Erreur au chargement des appareils
-  de: Fehler beim Laden der Geräte
-  it: Errore durante il caricamento dei dispositivi
-  pt: Erro ao carregar dispositivos
-  cs: Chyba při načítání zařízení
+audio.channels:
+  en: "Channels: {n}"
+  es: "Canales: {n}"
+  fr: "Canaux : {n}"
+  de: "Kanäle: {n}"
+  it: "Canali: {n}"
+  pt: "Canais: {n}"
+  cs: "Kanály: {n}"
 
 audio.device.system:
   en: System
@@ -1906,22 +1735,22 @@ audio.device.system:
 
 # Modo de salida (estéreo vs multicanal)
 audio.mode.title:
-  en: Output Mode
-  es: Modo de salida
-  fr: Mode de sortie
-  de: Ausgabemodus
-  it: Modalità di uscita
-  pt: Modo de saída
-  cs: Režim výstupu
+  en: "Mode"
+  es: "Modo"
+  fr: "Mode"
+  de: "Modus"
+  it: "Modalità"
+  pt: "Modo"
+  cs: "Režim"
 
 audio.mode.stereo:
-  en: Stereo
-  es: Estéreo
-  fr: Stéréo
-  de: Stereo
-  it: Stereo
-  pt: Estéreo
-  cs: Stereo
+  en: "Stereo, on one card"
+  es: "Estéreo, por una tarjeta"
+  fr: "Stéréo, par une carte"
+  de: "Stereo, über eine Karte"
+  it: "Stereo, da una scheda"
+  pt: "Estéreo, por uma placa"
+  cs: "Stereo, jednou kartou"
 
 audio.mode.multichannel:
   en: "Multichannel"
@@ -1933,159 +1762,150 @@ audio.mode.multichannel:
   cs: "Vícekanálový"
 
 audio.mode.multichannel.desc:
-  en: "Every output through its own port, via PipeWire. Route them in qpwgraph."
-  es: "Cada salida por su toma, vía PipeWire. Rutea en qpwgraph."
-  fr: "Chaque sortie par son propre port, via PipeWire. Routez dans qpwgraph."
-  de: "Jeder Ausgang über einen eigenen Port, per PipeWire. Routing in qpwgraph."
-  it: "Ogni uscita dalla sua porta, tramite PipeWire. Instrada in qpwgraph."
-  pt: "Cada saída pela sua própria porta, via PipeWire. Rotear no qpwgraph."
-  cs: "Každý výstup vlastním portem přes PipeWire. Směrování v qpwgraph."
+  en: "Each output on its own port; connect them with qpwgraph"
+  es: "Cada salida por su toma; se conectan con qpwgraph"
+  fr: "Chaque sortie sur son port ; on les relie avec qpwgraph"
+  de: "Jeder Ausgang an seinem Anschluss; verbunden wird mit qpwgraph"
+  it: "Ogni uscita sulla sua porta; si collegano con qpwgraph"
+  pt: "Cada saída na sua porta; ligam-se com o qpwgraph"
+  cs: "Každý výstup na svém portu; propojují se v qpwgraph"
 
 audio.mode.unavailable:
-  en: (Requires Electron + PipeWire)
-  es: (Requiere Electron + PipeWire)
-  fr: (Nécessite Electron + PipeWire)
-  de: (Erfordert Electron + PipeWire)
-  it: (Richiede Electron + PipeWire)
-  pt: (Requer Electron + PipeWire)
-  cs: (Vyžaduje Electron + PipeWire)
+  en: "Multichannel needs PipeWire"
+  es: "El multicanal necesita PipeWire"
+  fr: "Le multicanal nécessite PipeWire"
+  de: "Mehrkanal braucht PipeWire"
+  it: "Il multicanale richiede PipeWire"
+  pt: "O multicanal precisa do PipeWire"
+  cs: "Vícekanálový režim vyžaduje PipeWire"
 
 # Sección salidas
 audio.outputs.title:
-  en: Outputs → System
-  es: Salidas → Sistema
-  fr: Sorties → Système
-  de: Ausgänge → System
-  it: Uscite → Sistema
-  pt: Saídas → Sistema
-  cs: Výstupy → Systém
-
-audio.outputs.channels:
-  en: "Detected channels:"
-  es: "Canales detectados:"
-  fr: Canaux détectés :
-  de: Erkannte Kanäle:
-  it: Canali rilevati:
-  pt: Canais detectados:
-  cs: Zjištěné kanály:
+  en: "Output connections"
+  es: "Conexiones de salida"
+  fr: "Connexions de sortie"
+  de: "Ausgangsverbindungen"
+  it: "Connessioni d'uscita"
+  pt: "Ligações de saída"
+  cs: "Výstupní propojení"
 
 audio.outputs.description:
-  en: Route Synthi logical outputs to system physical outputs.
-  es: Rutea las salidas lógicas del Synthi a las salidas físicas del sistema.
-  fr: Routez les sorties logiques du Synthi vers les sorties physiques du système.
-  de: Leiten Sie die logischen Ausgänge des Synthi zu den physischen Ausgängen des Systems.
-  it: Instrada le uscite logiche di Synthi alle uscite fisiche del sistema.
-  pt: Rotear as saídas lógicas do Synthi para as saídas físicas do sistema.
-  cs: Směrovat logické výstupy Synthi na fyzické výstupy systému.
-
-audio.outputs.more:
-  en: "+{count} more rows (scroll to see)"
-  es: "+{count} filas más (scroll para ver)"
-  fr: +{count} autres lignes (scroll pour voir)
-  de: +{count} weitere Reihen (zum Sehen scrollen)
-  it: +{count} altre righe (scorri per vedere)
-  pt: +{count} mais linhas (rolar para ver)
-  cs: +{count} více řádků (procházejte a zobrazte)
+  en: "Which card channel each output of the Synthi goes to"
+  es: "A qué canal de la tarjeta va cada salida del Synthi"
+  fr: "Vers quel canal de la carte va chaque sortie du Synthi"
+  de: "Zu welchem Kartenkanal jeder Ausgang des Synthi geht"
+  it: "A quale canale della scheda va ogni uscita del Synthi"
+  pt: "Para que canal da placa vai cada saída do Synthi"
+  cs: "Na který kanál karty jde každý výstup Synthi"
 
 audio.outputs.reset:
-  en: "Reset to Defaults"
-  es: "Restablecer valores"
-  fr: Réinitialiser
-  de: Zurücksetzen
-  it: Ripristina predefiniti
-  pt: Restaurar padrões
-  cs: Obnovit výchozí
+  en: "Back to default"
+  es: "Dejar como de serie"
+  fr: "Rétablir l'origine"
+  de: "Auf Standard zurück"
+  it: "Torna al predefinito"
+  pt: "Repor o original"
+  cs: "Vrátit výchozí"
 
 # Sección entradas
 audio.inputs.title:
-  en: System → Input Amplifier Level
-  es: Sistema → Input Amplifier Level
-  fr: Système → Amplificateurs d'entrée
-  de: System → Eingangsverstärker
-  it: Sistema → Amplificatori di ingresso
-  pt: Sistema → Amplificadores de entrada
-  cs: Systém → Vstupní zesilovače
-
-audio.inputs.channels:
-  en: "Input channels:"
-  es: "Canales de entrada:"
-  fr: Canaux d'entrée :
-  de: Eingangskanäle:
-  it: Canali di ingresso:
-  pt: Canais de entrada:
-  cs: Vstupní kanály:
+  en: "Input connections"
+  es: "Conexiones de entrada"
+  fr: "Connexions d'entrée"
+  de: "Eingangsverbindungen"
+  it: "Connessioni d'ingresso"
+  pt: "Ligações de entrada"
+  cs: "Vstupní propojení"
 
 audio.inputs.description:
-  en: Route system physical inputs to Synthi Input Amplifier Level.
-  es: Rutea las entradas físicas del sistema al Input Amplifier Level del Synthi.
-  fr: Routez les entrées physiques du système vers les amplificateurs d'entrée du Synthi.
-  de: Leiten Sie die physischen Eingänge des Systems zu den Eingangsverstärkern des Synthi weiter.
-  it: Instrada gli ingressi fisici del sistema agli amplificatori di ingresso di Synthi.
-  pt: Rotear as entradas físicas do sistema para os amplificadores de entrada do Synthi.
-  cs: Směrovat fyzické vstupy systému na Vstupní zesilovače Synthi.
+  en: "Which input amplifier or return each incoming channel goes to"
+  es: "A qué amplificador de entrada o a qué retorno llega cada canal que entra"
+  fr: "Vers quel ampli d'entrée ou quel retour va chaque canal entrant"
+  de: "Zu welchem Eingangsverstärker oder Return jeder Kanal geht"
+  it: "A quale amplificatore d'ingresso o ritorno arriva ogni canale"
+  pt: "A que amplificador de entrada ou retorno chega cada canal"
+  cs: "Do kterého vstupního zesilovače nebo návratu jde každý kanál"
+
+audio.matrix.mixes:
+  en: "Stereo mixes"
+  es: "Mezclas estéreo"
+  fr: "Mixages stéréo"
+  de: "Stereomischungen"
+  it: "Mix stereo"
+  pt: "Misturas estéreo"
+  cs: "Stereo mixy"
+
+audio.matrix.outs:
+  en: "Output channels"
+  es: "Canales de salida"
+  fr: "Canaux de sortie"
+  de: "Ausgangskanäle"
+  it: "Canali d'uscita"
+  pt: "Canais de saída"
+  cs: "Výstupní kanály"
+
+audio.matrix.sends:
+  en: "Sends to external devices"
+  es: "Envíos a equipo externo"
+  fr: "Départs vers appareils externes"
+  de: "Sends zu externen Geräten"
+  it: "Mandate a dispositivi esterni"
+  pt: "Envios para equipamento externo"
+  cs: "Výstupy do externích přístrojů"
+
+audio.matrix.amps:
+  en: "Input amplifiers"
+  es: "Amplificadores de entrada"
+  fr: "Amplis d'entrée"
+  de: "Eingangsverstärker"
+  it: "Amplificatori d'ingresso"
+  pt: "Amplificadores de entrada"
+  cs: "Vstupní zesilovače"
+
+audio.matrix.returns:
+  en: "Returns"
+  es: "Retornos"
+  fr: "Retours"
+  de: "Returns"
+  it: "Ritorni"
+  pt: "Retornos"
+  cs: "Návraty"
 
 audio.inputs.enable:
-  en: Enable audio input
-  es: Habilitar entrada de audio
-  fr: Activer l'entrée audio
-  de: Audioeingabe aktivieren
-  it: Abilita ingresso audio
-  pt: Ativar entrada de áudio
-  cs: Povolit zvukový vstup
+  en: "Microphone and external inputs"
+  es: "Micrófono y entradas externas"
+  fr: "Micro et entrées externes"
+  de: "Mikrofon und externe Eingänge"
+  it: "Microfono e ingressi esterni"
+  pt: "Microfone e entradas externas"
+  cs: "Mikrofon a externí vstupy"
 
 audio.inputs.permission:
-  en: Requires microphone permission.
-  es: Requiere permiso de micrófono.
-  fr: Nécessite la permission du microphone.
-  de: Erfordert Mikrofonerlaubnis.
-  it: Richiede l'autorizzazione del microfono.
-  pt: Requer permissão de microfone.
-  cs: Vyžaduje povolení mikrofonu.
+  en: "The browser will ask for permission, and then the cards will show their names"
+  es: "El navegador pedirá permiso, y las tarjetas saldrán con su nombre"
+  fr: "Le navigateur demandera la permission, puis les cartes auront leur nom"
+  de: "Der Browser fragt um Erlaubnis; danach erscheinen die Karten mit Namen"
+  it: "Il browser chiederà il permesso, e le schede avranno il loro nome"
+  pt: "O navegador pedirá permissão, e as placas aparecerão com o nome"
+  cs: "Prohlížeč požádá o povolení a karty se pak zobrazí se jménem"
 
-audio.inputs.enabled:
-  en: ✓ Input enabled
-  es: ✓ Entrada habilitada
-  fr: ✓ Entrée activée
-  de: ✓ Eingabe aktiviert
-  it: ✓ Ingresso abilitato
-  pt: ✓ Entrada ativada
-  cs: ✓ Vstup povolen
-
-audio.inputs.multichannel.title:
-  en: PipeWire → Input Amplifier Level
-  es: PipeWire → Input Amplifier Level
-  fr: PipeWire → Amplificateurs d'entrée
-  de: PipeWire → Eingangsverstärker
-  it: PipeWire → Amplificatori di ingresso
-  pt: PipeWire → Amplificadores de entrada
-  cs: PipeWire → Vstupní zesilovače
-
-audio.inputs.multichannel.description:
-  en: "Which PipeWire input feeds each Input Amplifier and each treatment return."
-  es: "Qué entrada de PipeWire llega a cada Input Amplifier y a cada retorno."
-  fr: "Quelle entrée PipeWire alimente chaque amplificateur d'entrée et chaque retour."
-  de: "Welcher PipeWire-Eingang jeden Eingangsverstärker und jeden Return speist."
-  it: "Quale ingresso PipeWire arriva a ogni amplificatore di ingresso e a ogni ritorno."
-  pt: "Que entrada do PipeWire chega a cada amplificador de entrada e a cada retorno."
-  cs: "Který vstup PipeWire vede do každého vstupního zesilovače a každého návratu."
-
-audio.inputs.multichannel.labels:
-  en: "input_amp_{n}"
-  es: "input_amp_{n}"
-  fr: input_amp_{n}
-  de: input_amp_{n}
-  it: input_amp_{n}
-  pt: input_amp_{n}
-  cs: input_amp_{n}
+audio.inputs.allow:
+  en: "Allow"
+  es: "Permitir"
+  fr: "Autoriser"
+  de: "Erlauben"
+  it: "Consenti"
+  pt: "Permitir"
+  cs: "Povolit"
 
 audio.inputs.reset:
-  en: "Reset to Defaults"
-  es: "Restablecer valores"
-  fr: Réinitialiser
-  de: Zurücksetzen
-  it: Ripristina predefiniti
-  pt: Restaurar padrões
-  cs: Obnovit výchozí
+  en: "Back to default"
+  es: "Dejar como de serie"
+  fr: "Rétablir l'origine"
+  de: "Auf Standard zurück"
+  it: "Torna al predefinito"
+  pt: "Repor o original"
+  cs: "Vrátit výchozí"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Sección de latencia (unificada en audio settings)
@@ -2101,76 +1921,76 @@ audio.latency.title:
   cs: Latence
 
 audio.latency.description:
-  en: Adjust audio buffer. Lower = faster response but higher risk of clicks.
-  es: Ajusta el buffer de audio. Menor = respuesta más rápida pero más riesgo de clicks.
-  fr: Ajuste le tampon audio. Moins = réponse plus rapide mais plus de risque de clics.
-  de: Audiopuffer anpassen. Niedriger = schnellere Reaktion, aber höheres Risiko von Klicks.
-  it: Regola il buffer audio. Minore = risposta più veloce ma maggiore rischio di clic.
-  pt: Ajustar buffer de áudio. Menor = resposta mais rápida, mas maior risco de cliques.
-  cs: Upravte zvukový buffer. Nižší = rychlejší odezva, ale vyšší riziko praskání.
+  en: "Lower answers sooner; higher crackles less"
+  es: "Más baja responde antes; más alta da menos chasquidos"
+  fr: "Plus basse, elle répond plus vite ; plus haute, moins de craquements"
+  de: "Niedriger reagiert schneller, höher knackst weniger"
+  it: "Più bassa risponde prima; più alta fa meno scricchiolii"
+  pt: "Mais baixa responde antes; mais alta dá menos estalidos"
+  cs: "Nižší reaguje rychleji, vyšší méně praská"
 
 audio.latency.webAudio:
-  en: "Web Audio Buffer:"
-  es: "Buffer Web Audio:"
-  fr: Tampon Web Audio :
-  de: Web Audio Puffer:
-  it: Buffer Web Audio:
-  pt: Buffer Web Audio:
-  cs: Web Audio Buffer:
+  en: "Sound buffer"
+  es: "Colchón de sonido"
+  fr: "Tampon audio"
+  de: "Klangpuffer"
+  it: "Buffer audio"
+  pt: "Buffer de som"
+  cs: "Zvukový buffer"
 
 audio.latency.multichannel:
-  en: "Multichannel Buffer:"
-  es: "Buffer Multicanal:"
-  fr: Tampon Multicanal :
-  de: Mehrkanal-Puffer:
-  it: Buffer Multicanale:
-  pt: Buffer Multicanal:
-  cs: Vícekanálový buffer:
+  en: "Multichannel buffer"
+  es: "Colchón del multicanal"
+  fr: "Tampon multicanal"
+  de: "Mehrkanalpuffer"
+  it: "Buffer multicanale"
+  pt: "Buffer multicanal"
+  cs: "Vícekanálový buffer"
 
 audio.latency.interactive:
-  en: "~10ms (Interactive)"
-  es: "~10ms (Interactivo)"
-  fr: ~10ms (Interactif)
-  de: ~10ms (Interaktiv)
-  it: ~10ms (Interattivo)
-  pt: ~10ms (Interativo)
-  cs: ~10ms (Interaktivní)
+  en: "~10 ms (immediate)"
+  es: "~10 ms (inmediata)"
+  fr: "~10 ms (immédiate)"
+  de: "~10 ms (sofort)"
+  it: "~10 ms (immediata)"
+  pt: "~10 ms (imediata)"
+  cs: "~10 ms (okamžitá)"
 
 audio.latency.balanced:
-  en: "~25ms (Balanced)"
-  es: "~25ms (Equilibrado)"
-  fr: ~25ms (Équilibré)
-  de: ~25ms (Ausgewogen)
-  it: ~25ms (Bilanciato)
-  pt: ~25ms (Equilibrado)
-  cs: ~25ms (Vyvážený)
+  en: "~25 ms (balanced)"
+  es: "~25 ms (equilibrada)"
+  fr: "~25 ms (équilibrée)"
+  de: "~25 ms (ausgewogen)"
+  it: "~25 ms (equilibrata)"
+  pt: "~25 ms (equilibrada)"
+  cs: "~25 ms (vyvážená)"
 
 audio.latency.playback:
-  en: "~50ms (Playback)"
-  es: "~50ms (Reproducción)"
-  fr: ~50ms (Lecture)
-  de: ~50ms (Wiedergabe)
-  it: ~50ms (Riproduzione)
-  pt: ~50ms (Reprodução)
-  cs: ~50ms (Přehrávání)
+  en: "~50 ms (comfortable)"
+  es: "~50 ms (holgada)"
+  fr: "~50 ms (confortable)"
+  de: "~50 ms (bequem)"
+  it: "~50 ms (comoda)"
+  pt: "~50 ms (folgada)"
+  cs: "~50 ms (pohodlná)"
 
 audio.latency.safe:
-  en: "~100ms (Safe)"
-  es: "~100ms (Seguro)"
-  fr: ~100ms (Sûr)
-  de: ~100ms (Sicher)
-  it: ~100ms (Sicuro)
-  pt: ~100ms (Seguro)
-  cs: ~100ms (Bezpečný)
+  en: "~100 ms (safe)"
+  es: "~100 ms (segura)"
+  fr: "~100 ms (sûre)"
+  de: "~100 ms (sicher)"
+  it: "~100 ms (sicura)"
+  pt: "~100 ms (segura)"
+  cs: "~100 ms (bezpečná)"
 
 audio.latency.maximum:
-  en: "~200ms (Maximum)"
-  es: "~200ms (Máximo)"
-  fr: ~200ms (Maximum)
-  de: ~200ms (Maximum)
-  it: ~200ms (Massimo)
-  pt: ~200ms (Máximo)
-  cs: ~200ms (Maximum)
+  en: "~200 ms (maximum)"
+  es: "~200 ms (máxima)"
+  fr: "~200 ms (maximale)"
+  de: "~200 ms (maximal)"
+  it: "~200 ms (massima)"
+  pt: "~200 ms (máxima)"
+  cs: "~200 ms (maximální)"
 
 audio.latency.veryLow:
   en: "very low"
@@ -2218,42 +2038,33 @@ audio.latency.veryHigh:
   cs: velmi vysoká
 
 audio.latency.total:
-  en: "Estimated total latency:"
-  es: "Latencia total estimada:"
-  fr: Latence totale estimée :
-  de: Geschätzte Gesamtlatenz:
-  it: Latenza totale stimata:
-  pt: Latência total estimada:
-  cs: Odhadovaná celková latence:
+  en: "Estimated total"
+  es: "Total estimado"
+  fr: "Total estimé"
+  de: "Geschätzte Summe"
+  it: "Totale stimato"
+  pt: "Total estimado"
+  cs: "Odhadem celkem"
 
 audio.latency.restartRequired:
-  en: "⚠️ Restart app to apply changes"
-  es: "⚠️ Reinicia la app para aplicar cambios"
-  fr: ⚠️ Redémarrez l'app pour appliquer
-  de: ⚠️ App neu starten um Änderungen anzuwenden
-  it: ⚠️ Riavvia l'app per applicare
-  pt: ⚠️ Reinicie o app para aplicar
-  cs: ⚠️ Restartujte app pro provedení změn
+  en: "Changes when the application is opened again"
+  es: "Cambia al volver a abrir la aplicación"
+  fr: "Change à la prochaine ouverture de l'application"
+  de: "Gilt beim nächsten Öffnen der Anwendung"
+  it: "Cambia alla prossima apertura dell'applicazione"
+  pt: "Muda ao voltar a abrir a aplicação"
+  cs: "Změní se po novém otevření aplikace"
 
 audio.latency.reconnectRequired:
-  en: "⚠️ Disable and re-enable device to apply"
-  es: "⚠️ Desactiva y reactiva el dispositivo para aplicar"
-  fr: ⚠️ Désactivez et réactivez le périphérique
-  de: ⚠️ Gerät aus- und wieder einschalten
-  it: ⚠️ Disattiva e riattiva il dispositivo
-  pt: ⚠️ Desative e reative o dispositivo
-  cs: ⚠️ Vypněte a znovu zapněte zařízení
+  en: "Changes when multichannel is turned off and on again"
+  es: "Cambia al quitar y volver a poner el multicanal"
+  fr: "Change en quittant puis remettant le multicanal"
+  de: "Gilt nach Aus- und Wiedereinschalten des Mehrkanalmodus"
+  it: "Cambia togliendo e rimettendo il multicanale"
+  pt: "Muda ao tirar e voltar a pôr o multicanal"
+  cs: "Změní se po vypnutí a zapnutí vícekanálového režimu"
 
 # Permisos de micrófono denegados
-audio.permission.denied.title:
-  en: Microphone access denied
-  es: Acceso al micrófono denegado
-  fr: Accès au microphone refusé
-  de: Mikrofonzugriff verweigert
-  it: Accesso al microfono negato
-  pt: Acesso ao microfone negado
-  cs: Přístup k mikrofonu odepřen
-
 audio.permission.denied.message:
   en: Enable microphone in browser or system settings to use audio inputs.
   es: Habilita el micrófono desde los ajustes del navegador o del sistema para usar entradas de audio.
@@ -2263,52 +2074,7 @@ audio.permission.denied.message:
   pt: Ative o microfone nas configurações do navegador ou do sistema para usar entradas de áudio.
   cs: Povolte mikrofon v nastavení prohlížeče nebo systému, abyste mohli používat zvukové vstupy.
 
-audio.permission.retry:
-  en: Retry
-  es: Reintentar
-  fr: Réessayer
-  de: Erneut versuchen
-  it: Riprova
-  pt: Tentar novamente
-  cs: Zkusit znovu
-
 # Nombres de canales
-audio.channel.mono:
-  en: Mono
-  es: Mono
-  fr: Mono
-  de: Mono
-  it: Mono
-  pt: Mono
-  cs: Mono
-
-audio.channel.stereo:
-  en: Stereo
-  es: Estéreo
-  fr: Stéréo
-  de: Stereo
-  it: Stereo
-  pt: Estéreo
-  cs: Stereo
-
-audio.channel.quad:
-  en: Quadraphonic
-  es: Cuadrafónico
-  fr: Quadraphonique
-  de: Quadrafon
-  it: Quadrafonico
-  pt: Quadrafônico
-  cs: Kvadrafonní
-
-audio.channel.surround:
-  en: 5.1 Surround
-  es: 5.1 Surround
-  fr: 5.1 Surround
-  de: 5.1 Surround
-  it: 5.1 Surround
-  pt: 5.1 Surround
-  cs: 5.1 Surround
-
 # ═══════════════════════════════════════════════════════════════════════════════
 # QUICKBAR
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -2827,13 +2593,13 @@ common.dontAskAgain:
   cs: Znovu se neptat
 
 settings.synth.confirmReset:
-  en: Ask for confirmation when resetting synth
-  es: Pedir confirmación al reiniciar el sintetizador
-  fr: Demander confirmation lors de la réinitialisation du synthé
-  de: Bestätigung beim Zurücksetzen des Synthesizers verlangen
-  it: Chiedi conferma al ripristino del sintetizzatore
-  pt: Pedir confirmação ao redefinir o sintetizador
-  cs: Při resetování syntezátoru požádat o potvrzení
+  en: "Ask before starting from scratch"
+  es: "Preguntar antes de empezar de cero"
+  fr: "Demander avant de repartir de zéro"
+  de: "Vor dem Neuanfang fragen"
+  it: "Chiedi prima di ricominciare da zero"
+  pt: "Perguntar antes de começar do zero"
+  cs: "Zeptat se, než se začne od nuly"
 
 quickbar.oscOn:
   en: OSC enabled - Click to disable
@@ -2934,22 +2700,22 @@ quickbar.recordSettings:
   cs: Nastavení nahrávání
 
 recording.title:
-  en: Recording Settings
-  es: Configuración de grabación
-  fr: Paramètres d'enregistrement
-  de: Aufnahmeeinstellungen
-  it: Impostazioni di registrazione
-  pt: Configurações de gravação
-  cs: Nastavení nahrávání
+  en: "Recording"
+  es: "Grabación"
+  fr: "Enregistrement"
+  de: "Aufnahme"
+  it: "Registrazione"
+  pt: "Gravação"
+  cs: "Nahrávání"
 
 recording.tracks.label:
-  en: Number of tracks
-  es: Número de pistas
-  fr: Nombre de pistes
-  de: Anzahl der Spuren
-  it: Numero di tracce
-  pt: Número de faixas
-  cs: Počet stop
+  en: "Tracks"
+  es: "Pistas"
+  fr: "Pistes"
+  de: "Spuren"
+  it: "Tracce"
+  pt: "Pistas"
+  cs: "Stopy"
 
 recording.tracks.mono:
   en: 1 (Mono)
@@ -2969,41 +2735,23 @@ recording.tracks.stereo:
   pt: 2 (Estéreo)
   cs: 2 (Stereo)
 
-recording.tracks.tracks:
-  en: tracks
-  es: pistas
-  fr: pistes
-  de: Spuren
-  it: tracce
-  pt: faixas
-  cs: stopy
-
-recording.track:
-  en: Track
-  es: Pista
-  fr: Piste
-  de: Spur
-  it: Traccia
-  pt: Faixa
-  cs: Stopa
-
 recording.routing.title:
-  en: Recording track routing
-  es: Ruteo de pistas de grabación
-  fr: Routage des pistes d'enregistrement
-  de: Aufnahmespur-Routing
-  it: Instradamento tracce di registrazione
-  pt: Roteamento de faixas de gravação
-  cs: Směrování nahrávacích stop
+  en: "What goes on each track"
+  es: "Qué va en cada pista"
+  fr: "Ce qui va sur chaque piste"
+  de: "Was auf welche Spur kommt"
+  it: "Cosa va in ogni traccia"
+  pt: "O que vai em cada pista"
+  cs: "Co jde do které stopy"
 
 recording.routing.description:
-  en: Select which outputs are recorded to each track
-  es: Selecciona qué salidas se graban en cada pista
-  fr: Sélectionnez les sorties enregistrées sur chaque piste
-  de: Wählen Sie, welche Ausgänge auf jeder Spur aufgezeichnet werden
-  it: Seleziona quali uscite vengono registrate su ogni traccia
-  pt: Selecione quais saídas são gravadas em cada faixa
-  cs: Vyberte, které výstupy se nahrávají na každou stopu
+  en: "One track can carry several outputs"
+  es: "Una pista puede llevar varias salidas"
+  fr: "Une piste peut porter plusieurs sorties"
+  de: "Eine Spur kann mehrere Ausgänge aufnehmen"
+  it: "Una traccia può contenere più uscite"
+  pt: "Uma pista pode levar várias saídas"
+  cs: "Jedna stopa může nést více výstupů"
 
 recording.format.label:
   en: Format
@@ -3015,58 +2763,49 @@ recording.format.label:
   cs: Formát
 
 recording.format.wav:
-  en: WAV (lossless, multi-track)
-  es: WAV (sin pérdidas, multipista)
-  fr: WAV (sans perte, multipiste)
-  de: WAV (verlustfrei, Mehrspur)
-  it: WAV (lossless, multitraccia)
-  pt: WAV (sem perdas, multipista)
-  cs: WAV (bezeztrátový, vícestopý)
+  en: "WAV"
+  es: "WAV"
+  fr: "WAV"
+  de: "WAV"
+  it: "WAV"
+  pt: "WAV"
+  cs: "WAV"
 
 recording.format.webmOpus:
-  en: WebM/Opus (compressed, stereo)
-  es: WebM/Opus (comprimido, estéreo)
-  fr: WebM/Opus (compressé, stéréo)
-  de: WebM/Opus (komprimiert, Stereo)
-  it: WebM/Opus (compresso, stereo)
-  pt: WebM/Opus (comprimido, estéreo)
-  cs: WebM/Opus (komprimovaný, stereo)
+  en: "WebM/Opus"
+  es: "WebM/Opus"
+  fr: "WebM/Opus"
+  de: "WebM/Opus"
+  it: "WebM/Opus"
+  pt: "WebM/Opus"
+  cs: "WebM/Opus"
 
 recording.format.wavDesc:
-  en: Lossless 16-bit PCM. Supports up to 12 tracks with custom routing. Large file size.
-  es: Sin pérdidas 16-bit PCM. Soporta hasta 12 pistas con ruteo personalizado. Archivos grandes.
-  fr: Sans perte 16-bit PCM. Jusqu'à 12 pistes avec routage personnalisé. Fichiers volumineux.
-  de: Verlustfrei 16-Bit PCM. Bis zu 12 Spuren mit benutzerdefiniertem Routing. Große Dateien.
-  it: Lossless 16-bit PCM. Fino a 12 tracce con routing personalizzato. File di grandi dimensioni.
-  pt: Sem perdas 16-bit PCM. Suporta até 12 faixas com roteamento personalizado. Arquivos grandes.
-  cs: Bezeztrátový 16-bit PCM. Až 12 stop s vlastním směrováním. Velké soubory.
+  en: "No loss, up to 12 tracks. Large files"
+  es: "Sin pérdidas y hasta 12 pistas. Ficheros grandes"
+  fr: "Sans perte, jusqu'à 12 pistes. Gros fichiers"
+  de: "Verlustfrei, bis zu 12 Spuren. Große Dateien"
+  it: "Senza perdite, fino a 12 tracce. File grandi"
+  pt: "Sem perdas, até 12 pistas. Ficheiros grandes"
+  cs: "Bezeztrátově, až 12 stop. Velké soubory"
 
 recording.format.webmOpusDesc:
-  en: High-quality compressed audio. Stereo only. Much smaller files, ideal for sharing.
-  es: Audio comprimido de alta calidad. Solo estéreo. Archivos mucho más pequeños, ideal para compartir.
-  fr: Audio compressé haute qualité. Stéréo uniquement. Fichiers plus petits, idéal pour partager.
-  de: Hochwertig komprimiertes Audio. Nur Stereo. Viel kleinere Dateien, ideal zum Teilen.
-  it: Audio compresso di alta qualità. Solo stereo. File molto più piccoli, ideale per la condivisione.
-  pt: Áudio comprimido de alta qualidade. Apenas estéreo. Arquivos muito menores, ideal para compartilhar.
-  cs: Vysoce kvalitní komprimovaný zvuk. Pouze stereo. Mnohem menší soubory, ideální pro sdílení.
+  en: "Stereo and lightweight, to share"
+  es: "Estéreo y ligero, para compartir"
+  fr: "Stéréo et léger, pour partager"
+  de: "Stereo und klein, zum Teilen"
+  it: "Stereo e leggero, da condividere"
+  pt: "Estéreo e leve, para partilhar"
+  cs: "Stereo a malé, na sdílení"
 
 recording.bitrate.label:
-  en: Quality (bitrate)
-  es: Calidad (bitrate)
-  fr: Qualité (débit)
-  de: Qualität (Bitrate)
-  it: Qualità (bitrate)
-  pt: Qualidade (bitrate)
-  cs: Kvalita (bitrate)
-
-recording.bitrate.recommended:
-  en: recommended
-  es: recomendado
-  fr: recommandé
-  de: empfohlen
-  it: consigliato
-  pt: recomendado
-  cs: doporučeno
+  en: "Quality"
+  es: "Calidad"
+  fr: "Qualité"
+  de: "Qualität"
+  it: "Qualità"
+  pt: "Qualidade"
+  cs: "Kvalita"
 
 recording.overlay.recording:
   en: Recording in progress
@@ -3076,33 +2815,6 @@ recording.overlay.recording:
   it: Registrazione in corso
   pt: Gravação em andamento
   cs: Probíhá nahrávání
-
-settings.recording:
-  en: Audio recording
-  es: Grabación de audio
-  fr: Enregistrement audio
-  de: Audioaufnahme
-  it: Registrazione audio
-  pt: Gravação de áudio
-  cs: Zvukový záznam
-
-settings.recording.description:
-  en: Record audio output to WAV (lossless) or WebM/Opus (compressed)
-  es: Graba la salida de audio a WAV (sin pérdidas) o WebM/Opus (comprimido)
-  fr: Enregistrez la sortie audio en WAV (sans perte) ou WebM/Opus (compressé)
-  de: Audioausgang aufnehmen als WAV (verlustfrei) oder WebM/Opus (komprimiert)
-  it: Registra uscita audio in WAV (lossless) o WebM/Opus (compresso)
-  pt: Gravar saída de áudio em WAV (sem perdas) ou WebM/Opus (comprimido)
-  cs: Zaznamenat zvukový výstup do WAV (bezeztrátový) nebo WebM/Opus (komprimovaný)
-
-settings.recording.configure:
-  en: Configure recording
-  es: Configurar grabación
-  fr: Configurer l'enregistrement
-  de: Aufnahme konfigurieren
-  it: Configura registrazione
-  pt: Configurar gravação
-  cs: Konfigurovat nahrávání
 
 toast.recordingStarted:
   en: Recording started
@@ -3145,151 +2857,124 @@ toast.recordingError:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 settings.reset:
-  en: Restore default settings
-  es: Restaurar ajustes por defecto
-  fr: Restaurer les paramètres par défaut
-  de: Standardeinstellungen wiederherstellen
-  it: Ripristina impostazioni predefinite
-  pt: Restaurar configurações padrão
-  cs: Obnovit výchozí nastavení
+  en: "Back to the original settings"
+  es: "Volver a los de serie"
+  fr: "Revenir aux réglages d'origine"
+  de: "Ursprüngliche Einstellungen"
+  it: "Torna alle impostazioni iniziali"
+  pt: "Voltar aos originais"
+  cs: "Zpět na výchozí"
 
 settings.reset.description:
-  en: Remove all saved preferences and restore default values. The page will reload.
-  es: Elimina todas las preferencias guardadas y restaura los valores por defecto. La página se recargará.
-  fr: Supprime toutes les préférences enregistrées et restaure les valeurs par défaut. La page sera rechargée.
-  de: Entfernt alle gespeicherten Einstellungen und stellt die Standardwerte wieder her. Die Seite wird neu geladen.
-  it: Rimuove tutte le preferenze salvate e ripristina i valori predefiniti. La pagina verrà ricaricata.
-  pt: Remove todas as preferências salvas e restaura os valores padrão. A página será recarregada.
-  cs: Odstraní všechny uložené předvolby a obnoví výchozí hodnoty. Stránka se znovu načte.
+  en: "Also clears the last state, the MIDI assignments and the shortcuts. Saved patches are kept"
+  es: "Borra también lo último que había, las asignaciones MIDI y los atajos. Los patches guardados se quedan"
+  fr: "Efface aussi le dernier état, les assignations MIDI et les raccourcis. Les patches enregistrés restent"
+  de: "Löscht auch den letzten Zustand, die MIDI-Zuweisungen und die Kürzel. Gespeicherte Patches bleiben"
+  it: "Cancella anche l'ultimo stato, le assegnazioni MIDI e le scorciatoie. Le patch salvate restano"
+  pt: "Apaga também o último estado, as atribuições MIDI e os atalhos. Os patches guardados ficam"
+  cs: "Smaže i poslední stav, přiřazení MIDI a zkratky. Uložené patche zůstanou"
 
 settings.reset.button:
-  en: Restore defaults
-  es: Restaurar valores por defecto
-  fr: Restaurer les valeurs par défaut
-  de: Standardwerte wiederherstellen
-  it: Ripristina predefiniti
-  pt: Restaurar padrões
-  cs: Obnovit výchozí hodnoty
+  en: "Reset"
+  es: "Restaurar"
+  fr: "Réinitialiser"
+  de: "Zurücksetzen"
+  it: "Ripristina"
+  pt: "Repor"
+  cs: "Obnovit"
 
 settings.reset.confirm:
-  en: Are you sure you want to restore all settings to their default values? The page will reload.
-  es: ¿Seguro que quieres restaurar todos los ajustes a sus valores por defecto? La página se recargará.
-  fr: Êtes-vous sûr de vouloir restaurer tous les paramètres à leurs valeurs par défaut ? La page sera rechargée.
-  de: Möchten Sie wirklich alle Einstellungen auf ihre Standardwerte zurücksetzen? Die Seite wird neu geladen.
-  it: Sei sicuro di voler ripristinare tutte le impostazioni ai valori predefiniti? La pagina verrà ricaricata.
-  pt: Tem certeza de que deseja restaurar todas as configurações para seus valores padrão? A página será recarregada.
-  cs: Jste si jisti, že chcete obnovit všechna nastavení na výchozí hodnoty? Stránka se znovu načte.
+  en: "Go back to the original settings? The last state, the MIDI assignments and the shortcuts are also cleared, and the application reloads"
+  es: "¿Volver a los ajustes de serie? Se borran también lo último que había, las asignaciones MIDI y los atajos, y la aplicación se recarga"
+  fr: "Revenir aux réglages d'origine ? Le dernier état, les assignations MIDI et les raccourcis sont aussi effacés, et l'application se recharge"
+  de: "Zu den ursprünglichen Einstellungen zurück? Der letzte Zustand, die MIDI-Zuweisungen und die Kürzel werden auch gelöscht, und die Anwendung lädt neu"
+  it: "Tornare alle impostazioni iniziali? Si cancellano anche l'ultimo stato, le assegnazioni MIDI e le scorciatoie, e l'applicazione si ricarica"
+  pt: "Voltar às definições originais? Apagam-se também o último estado, as atribuições MIDI e os atalhos, e a aplicação recarrega"
+  cs: "Vrátit výchozí nastavení? Smaže se i poslední stav, přiřazení MIDI a zkratky a aplikace se načte znovu"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # OPTIMIZACIONES DE RENDIMIENTO
 # ═══════════════════════════════════════════════════════════════════════════════
 
 settings.optimizations:
-  en: Performance Optimizations
-  es: Optimizaciones de rendimiento
-  fr: Optimisations de performance
-  de: Leistungsoptimierungen
-  it: Ottimizzazioni delle prestazioni
-  pt: Otimizações de desempenho
-  cs: Optimalizace výkonu
-
-settings.optimizations.description:
-  en: These options reduce CPU load by disabling audio processing when not needed. Especially useful on mobile devices.
-  es: Estas opciones reducen la carga de CPU desactivando el procesamiento de audio cuando no es necesario. Especialmente útiles en dispositivos móviles.
-  fr: Ces options réduisent la charge du processeur en désactivant le traitement audio quand il n'est pas nécessaire. Particulièrement utile sur les appareils mobiles.
-  de: Diese Optionen reduzieren die CPU-Last, indem sie die Audioverarbeitung deaktivieren, wenn sie nicht benötigt wird. Besonders nützlich auf Mobilgeräten.
-  it: Queste opzioni riducono il carico della CPU disabilitando l'elaborazione audio quando non necessaria. Particolarmente utile su dispositivi mobili.
-  pt: Essas opções reduzem a carga da CPU desabilitando o processamento de áudio quando não necessário. Especialmente útil em dispositivos móveis.
-  cs: Tyto možnosti snižují zatížení CPU vypnutím zpracování zvuku, když není potřeba. Zvláště užitečné na mobilních zařízeních.
-
-settings.optimizations.debugGlobal:
-  en: Show debug toasts for all optimizations
-  es: Mostrar toasts de debug para todas las optimizaciones
-  fr: Afficher les toasts de debug pour toutes les optimisations
-  de: Debug-Toasts für alle Optimierungen anzeigen
-  it: Mostra toast di debug per tutte le ottimizzazioni
-  pt: Mostrar toasts de depuração para todas as otimizações
-  cs: Zobrazit debug upozornění pro všechny optimalizace
+  en: "Performance"
+  es: "Rendimiento"
+  fr: "Performances"
+  de: "Leistung"
+  it: "Prestazioni"
+  pt: "Desempenho"
+  cs: "Výkon"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # DSP (Motor de audio on/off)
 # ─────────────────────────────────────────────────────────────────────────────
 
 settings.dsp:
-  en: Audio Engine (DSP)
-  es: Motor de audio (DSP)
-  fr: Moteur audio (DSP)
-  de: Audio-Engine (DSP)
-  it: Motore audio (DSP)
-  pt: Motor de áudio (DSP)
-  cs: Zvukový engine (DSP)
+  en: "Sound"
+  es: "Sonido"
+  fr: "Son"
+  de: "Klang"
+  it: "Suono"
+  pt: "Som"
+  cs: "Syntéza"
 
 settings.dsp.description:
-  en: Enable or disable the audio engine. When disabled, the app works as an OSC controller without audio processing.
-  es: Activa o desactiva el motor de audio. Cuando está desactivado, la app funciona como controlador OSC sin procesamiento de audio.
-  fr: Active ou désactive le moteur audio. Lorsqu'il est désactivé, l'application fonctionne comme un contrôleur OSC sans traitement audio.
-  de: Aktivieren oder deaktivieren Sie die Audio-Engine. Wenn deaktiviert, arbeitet die App als OSC-Controller ohne Audioverarbeitung.
-  it: Abilita o disabilita il motore audio. Quando disabilitato, l'app funziona come controller OSC senza elaborazione audio.
-  pt: Ativa ou desativa o motor de áudio. Quando desativado, o app funciona como controlador OSC sem processamento de áudio.
-  cs: Povolí nebo zakáže zvukový engine. Při zakázání aplikace funguje jako OSC kontroler bez zpracování zvuku.
+  en: "Off, the Synthi does not sound, but it still works as a remote control"
+  es: "Apagado, el Synthi no suena, pero sirve de mando a distancia"
+  fr: "Éteint, le Synthi ne sonne pas mais sert de télécommande"
+  de: "Ausgeschaltet klingt der Synthi nicht, dient aber als Fernbedienung"
+  it: "Spento, il Synthi non suona ma serve da telecomando"
+  pt: "Desligado, o Synthi não soa, mas serve de comando à distância"
+  cs: "Vypnuté Synthi nezní, ale slouží jako dálkové ovládání"
 
 settings.dsp.enabled:
-  en: Audio engine enabled
-  es: Motor de audio activado
-  fr: Moteur audio activé
-  de: Audio-Engine aktiviert
-  it: Motore audio abilitato
-  pt: Motor de áudio ativado
-  cs: Zvukový engine povolen
+  en: "Sound engine"
+  es: "Motor de sonido"
+  fr: "Moteur sonore"
+  de: "Klangerzeugung"
+  it: "Motore sonoro"
+  pt: "Motor de som"
+  cs: "Zvukový motor"
 
 settings.dsp.startEnabled:
-  en: Enable audio on startup
-  es: Activar audio al iniciar
-  fr: Activer l'audio au démarrage
-  de: Audio beim Start aktivieren
-  it: Abilita audio all'avvio
-  pt: Ativar áudio ao iniciar
-  cs: Povolit zvuk při spuštění
+  en: "On when opening"
+  es: "Encendido al abrir"
+  fr: "Allumé à l'ouverture"
+  de: "Beim Öffnen an"
+  it: "Acceso all'apertura"
+  pt: "Ligado ao abrir"
+  cs: "Zapnutý při otevření"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Dormancy (silencia módulos sin conexiones)
 # ─────────────────────────────────────────────────────────────────────────────
 
-settings.dormancy:
-  en: Module Dormancy
-  es: Dormancy de módulos
-  fr: Dormance des modules
-  de: Moduldormanz
-  it: Dormienza del modulo
-  pt: Dormência do módulo
-  cs: Dormance modulu
-
 settings.dormancy.description:
-  en: Automatically mutes modules that are not connected in the matrix.
-  es: Silencia automáticamente los módulos que no están conectados en la matriz.
-  fr: Désactive automatiquement les modules qui ne sont pas connectés dans la matrice.
-  de: Stummschaltet Module automatisch, die in der Matrix nicht verbunden sind.
-  it: Silenzia automaticamente i moduli che non sono collegati nella matrice.
-  pt: Silencia automaticamente módulos que não estão conectados na matriz.
-  cs: Automaticky ztlumuje moduly, které nejsou propojeny v matici.
+  en: "Saves work, above all on the phone. It sounds the same"
+  es: "Ahorra trabajo, sobre todo en el móvil. Suena igual"
+  fr: "Allège le travail, surtout sur mobile. Le son est le même"
+  de: "Spart Rechenarbeit, vor allem am Handy. Klingt gleich"
+  it: "Risparmia lavoro, soprattutto sul telefono. Il suono è uguale"
+  pt: "Poupa trabalho, sobretudo no telemóvel. Soa igual"
+  cs: "Šetří výkon, hlavně na mobilu. Zní stejně"
 
 settings.dormancy.enabled:
-  en: Enable dormancy system
-  es: Activar sistema de dormancy
-  fr: Activer le système de dormance
-  de: Dormancy-System aktivieren
-  it: Abilita sistema di dormienza
-  pt: Ativar sistema de dormência
-  cs: Povolit systém dormance
+  en: "Rest unconnected modules"
+  es: "Dejar en reposo lo que no está conectado"
+  fr: "Mettre au repos ce qui n'est pas connecté"
+  de: "Nicht Verbundenes ruhen lassen"
+  it: "Metti a riposo ciò che non è collegato"
+  pt: "Deixar em repouso o que não está ligado"
+  cs: "Uspat nezapojené moduly"
 
 settings.dormancy.debug:
-  en: Debug dormancy only
-  es: Debug solo dormancy
-  fr: Debug uniquement la dormance
-  de: Nur Dormancy debuggen
-  it: Esegui solo il debug della dormienza
-  pt: Apenas depurar dormência
-  cs: Pouze ladění dormance
+  en: "Announce when a module rests or wakes"
+  es: "Avisar cuando un módulo se duerme o despierta"
+  fr: "Signaler quand un module s'endort ou se réveille"
+  de: "Melden, wenn ein Modul einschläft oder aufwacht"
+  it: "Avvisa quando un modulo si addormenta o si sveglia"
+  pt: "Avisar quando um módulo adormece ou acorda"
+  cs: "Oznámit, když se modul uspí nebo probudí"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Latency Mode (modo de latencia para rendimiento)
@@ -3306,40 +2991,31 @@ settings.latencyMode:
 
 # EMULACIÓN DE VOLTAJES
 settings.voltageEmulation:
-  en: Voltage Emulation
-  es: Emulación de voltajes
-  fr: Émulation de tension
-  de: Spannungssimulation
-  it: Emulazione tensione
-  pt: Emulação de tensão
-  cs: Emulace napětí
-
-settings.voltageEmulation.description:
-  en: Emulates the electrical behavior of the Synthi 100 Cuenca/Datanomics (1982) version.
-  es: Emula el comportamiento eléctrico del Synthi 100 versión Cuenca/Datanomics (1982).
-  fr: Émule le comportement électrique de la version Synthi 100 Cuenca/Datanomics (1982).
-  de: Emuliert das elektrische Verhalten der Synthi 100 Cuenca/Datanomics (1982)-Version.
-  it: Emula il comportamento elettrico della versione Synthi 100 Cuenca/Datanomics (1982).
-  pt: Emula o comportamento elétrico da versão Synthi 100 Cuenca/Datanomics (1982).
-  cs: Emuluje elektrické chování verze Synthi 100 Cuenca/Datanomics (1982).
+  en: "Fidelity"
+  es: "Fidelidad"
+  fr: "Fidélité"
+  de: "Originaltreue"
+  it: "Fedeltà"
+  pt: "Fidelidade"
+  cs: "Věrnost"
 
 settings.voltageEmulation.pinTolerance:
-  en: Pin Tolerance
-  es: Tolerancia de pines
-  fr: Tolérance des broches
-  de: Pin-Toleranz
-  it: Tolleranza pin
-  pt: Tolerância de pino
-  cs: Tolerance kolíku
+  en: "Uneven pins"
+  es: "Pines desiguales"
+  fr: "Broches inégales"
+  de: "Ungleiche Stifte"
+  it: "Pin disuguali"
+  pt: "Pinos desiguais"
+  cs: "Nestejné kolíky"
 
 settings.voltageEmulation.pinTolerance.description:
-  en: Applies realistic variation by pin type: grey ±0.5%, white ±10%. Each connection has its own reproducible tolerance.
-  es: Aplica variación realista según el tipo de pin: gris ±0.5%, blanco ±10%. Cada conexión tiene su propia tolerancia reproducible.
-  fr: Applique une variation réaliste par type de broche : gris ±0,5%, blanc ±10%. Chaque connexion a sa propre tolérance reproductible.
-  de: Wendet realistische Variation nach Pin-Typ an: grau ±0,5%, weiß ±10%. Jede Verbindung hat ihre eigene reproduzierbare Toleranz.
-  it: Applica variazione realistica per tipo di pin: grigio ±0,5%, bianco ±10%. Ogni connessione ha la propria tolleranza riproducibile.
-  pt: Aplica variação realista por tipo de pino: cinza ±0,5%, branco ±10%. Cada conexão tem sua própria tolerância reprodutível.
-  cs: Aplikuje realistickou variaci podle typu kolíku: šedá ±0,5%, bílá ±10%. Každé připojení má svou vlastní reprodukovatelnou toleranci.
+  en: "As in the real one, no two are quite the same: ±0.5% in grey, ±10% in white"
+  es: "Como en el de verdad, no hay dos iguales: ±0,5 % en los grises, ±10 % en los blancos"
+  fr: "Comme sur le vrai, il n'y en a pas deux pareilles : ±0,5 % pour les grises, ±10 % pour les blanches"
+  de: "Wie beim echten sind keine zwei gleich: ±0,5 % bei grauen, ±10 % bei weißen"
+  it: "Come in quello vero, non ce ne sono due uguali: ±0,5 % i grigi, ±10 % i bianchi"
+  pt: "Como no verdadeiro, não há dois iguais: ±0,5 % nos cinzentos, ±10 % nos brancos"
+  cs: "Jako u skutečného nejsou dva stejné: ±0,5 % šedé, ±10 % bílé"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # MENÚ NATIVO DE ELECTRON
@@ -3829,15 +3505,6 @@ menu.advanced:
   it: Avanzato
   pt: Avançado
   cs: Pokročilé
-
-menu.advanced.debugGlobal:
-  en: Debug toasts (all)
-  es: Toasts de debug (todos)
-  fr: Toasts de debug (tous)
-  de: Debug-Toasts (alle)
-  it: Toast di debug (tutti)
-  pt: Toasts de depuração (todos)
-  cs: Debug upozornění (vše)
 
 menu.advanced.dormancy:
   en: Module Dormancy
@@ -6003,15 +5670,6 @@ menu.advanced.telemetry:
   pt: Relatórios anônimos
   cs: Anonymní hlášení
 
-settings.telemetry:
-  en: Anonymous Reports
-  es: Reportes anónimos
-  fr: Rapports anonymes
-  de: Anonyme Berichte
-  it: Report anonimi
-  pt: Relatórios anônimos
-  cs: Anonymní hlášení
-
 settings.telemetry.label:
   en: Send anonymous reports
   es: Enviar reportes anónimos
@@ -6022,13 +5680,13 @@ settings.telemetry.label:
   cs: Zasílat anonymní hlášení
 
 settings.telemetry.description:
-  en: Sends anonymous error and session reports to help improve SynthiGME. No personal data, musical content, or usage details are collected. You can change this at any time.
-  es: Envía reportes anónimos de errores y sesiones para ayudar a mejorar SynthiGME. No se recopilan datos personales, contenido musical ni detalles de uso. Puedes cambiar esto en cualquier momento.
-  fr: Envoie des rapports anonymes d'erreurs et de sessions pour aider à améliorer SynthiGME. Aucune donnée personnelle, contenu musical ou détail d'utilisation n'est collecté. Vous pouvez modifier cela à tout moment.
-  de: Sendet anonyme Fehler- und Sitzungsberichte, um SynthiGME zu verbessern. Es werden keine persönlichen Daten, musikalische Inhalte oder Nutzungsdetails erfasst. Sie können dies jederzeit ändern.
-  it: Invia report anonimi di errori e sessioni per aiutare a migliorare SynthiGME. Non vengono raccolti dati personali, contenuti musicali o dettagli di utilizzo. Puoi modificarlo in qualsiasi momento.
-  pt: Envia relatórios anônimos de erros e sessões para ajudar a melhorar o SynthiGME. Nenhum dado pessoal, conteúdo musical ou detalhe de uso é coletado. Você pode alterar isso a qualquer momento.
-  cs: Zasílá anonymní hlášení o chybách a relacích pro zlepšení SynthiGME. Nejsou shromažďovány žádné osobní údaje, hudební obsah ani podrobnosti o používání. Toto můžete kdykoli změnit.
+  en: "Errors and sessions, with no personal data and nothing about your music"
+  es: "Fallos y sesiones, sin datos personales ni nada de tu música"
+  fr: "Erreurs et sessions, sans données personnelles ni rien de votre musique"
+  de: "Fehler und Sitzungen, ohne persönliche Daten und nichts über Ihre Musik"
+  it: "Errori e sessioni, senza dati personali né nulla della tua musica"
+  pt: "Falhas e sessões, sem dados pessoais nem nada da sua música"
+  cs: "Chyby a relace, bez osobních údajů a bez vaší hudby"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # MIDI LEARN
@@ -6062,13 +5720,22 @@ midi.notSupported:
   cs: Váš prohlížeč nepodporuje Web MIDI API
 
 settings.midi.description:
-  en: Map MIDI controllers (knobs, faders, wheels, pads) to synthesizer controls. Right-click any control and select MIDI Learn.
-  es: Mapea controladores MIDI (knobs, faders, ruedas, pads) a controles del sintetizador. Haz clic derecho en cualquier control y selecciona MIDI Learn.
-  fr: Mappez des contrôleurs MIDI (potentiomètres, faders, molettes, pads) aux commandes du synthétiseur. Cliquez droit sur un contrôle et sélectionnez MIDI Learn.
-  de: Ordnen Sie MIDI-Controller (Knöpfe, Fader, Räder, Pads) den Synthesizer-Reglern zu. Klicken Sie mit der rechten Maustaste auf ein Regler und wählen Sie MIDI Learn.
-  it: Mappa controller MIDI (manopole, fader, ruote, pad) ai controlli del sintetizzatore. Fai clic destro su un controllo e seleziona MIDI Learn.
-  pt: Mapeie controladores MIDI (knobs, faders, rodas, pads) para controles do sintetizador. Clique com o botão direito em um controle e selecione MIDI Learn.
-  cs: Namapujte MIDI ovladače (knoby, fadery, kolečka, pady) na ovládací prvky syntetizéru. Klikněte pravým tlačítkem na ovladač a vyberte MIDI Learn.
+  en: "To assign a control, hold it down or right-click it and choose MIDI Learn"
+  es: "Para asignar un mando, mantenlo pulsado o haz clic derecho y elige MIDI Learn"
+  fr: "Pour assigner une commande, maintenez-la ou faites un clic droit et choisissez MIDI Learn"
+  de: "Zum Zuweisen einen Regler gedrückt halten oder rechtsklicken und MIDI Learn wählen"
+  it: "Per assegnare un comando, tienilo premuto o fai clic destro e scegli MIDI Learn"
+  pt: "Para atribuir um controlo, mantenha-o premido ou clique com o botão direito e escolha MIDI Learn"
+  cs: "Ovladač přiřadíte podržením nebo pravým tlačítkem a volbou MIDI Learn"
+
+settings.midi.enabled:
+  en: "MIDI on"
+  es: "MIDI encendido"
+  fr: "MIDI activé"
+  de: "MIDI an"
+  it: "MIDI acceso"
+  pt: "MIDI ligado"
+  cs: "MIDI zapnuté"
 
 settings.midi.devices:
   en: Detected devices

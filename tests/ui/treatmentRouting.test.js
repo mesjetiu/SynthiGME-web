@@ -149,11 +149,10 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
 
   it('la matriz de salida lleva Send 1-4 detrás de Out 1-8, y el clic avisa al motor y guarda', () => {
     const { modal, calls } = makeModal();
-    modal.matrixContainer = document.createElement('div');
-    modal._buildMatrix();
-    const labels = [...modal.matrixContainer.querySelectorAll('.routing-matrix__row-label')].map(e => e.textContent);
+    modal.createEmbeddableContent();
+    const labels = [...modal.matrixContainer.querySelectorAll('.connections__row')].map(e => e.textContent);
     assert.deepEqual(labels.slice(-5), ['Out 8', 'Send 1', 'Send 2', 'Send 3', 'Send 4']);
-    const btn = modal.outputToggleButtons[4 + 8 + 1][1];    // Send 2 → R
+    const btn = modal.matrixContainer.querySelector('[title="Send 2 → R"]');
     btn.click();
     assert.equal(btn.getAttribute('aria-pressed'), 'true');
     assert.deepEqual(calls.send.at(-1), [1, [0, 1]]);
@@ -170,12 +169,11 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
 
   it('el ruteo de los envíos es independiente en estéreo y en multicanal', () => {
     const { modal } = makeModal();
-    modal.treatmentSendRouting[0][1] = true;
-    modal._saveTreatmentSendRouting();
+    modal._cambiar('treatmentSendRouting', 0, 1);
     modal.updatePhysicalChannels(12, undefined, true);
     assert.equal(modal.treatmentSendRouting[0].length, 12);
     assert.ok(modal.treatmentSendRouting.every(row => row.every(v => v === false)));
-    modal.treatmentSendRouting[2][7] = true;
+    modal._cambiar('treatmentSendRouting', 2, 7);
     modal.updatePhysicalChannels(2, ['L', 'R']);
     assert.deepEqual(modal.treatmentSendRouting[0], [false, true]);
     assert.deepEqual(modal.treatmentSendRouting[2], [false, false]);
@@ -195,8 +193,7 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
 
   it('una tarjeta de dieciséis canales en estéreo no se confunde con el multicanal', () => {
     const { modal } = makeModal();
-    modal.treatmentSendRouting[0][1] = true;
-    modal._saveTreatmentSendRouting();
+    modal._cambiar('treatmentSendRouting', 0, 1);
     modal.updatePhysicalChannels(16);
     assert.equal(modal.treatmentSendRouting[0][1], true);
     assert.equal(localStorage.getItem(STORAGE_KEYS.TREATMENT_SEND_ROUTING_MULTICHANNEL), null);
@@ -204,20 +201,18 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
 
   it('las matrices de entrada llevan Ret1-4 y el clic avisa con las ganancias de esa entrada', () => {
     const { modal, calls } = makeModal();
-    modal.inputMatrixContainer = document.createElement('div');
-    modal._buildInputMatrix();
-    const headers = [...modal.inputMatrixContainer.querySelectorAll('.routing-matrix__header-cell')].map(e => e.textContent);
-    assert.deepEqual(headers.slice(-5), ['Ch8', 'Ret1', 'Ret2', 'Ret3', 'Ret4']);
-    modal.inputToggleButtons[1][8 + 3].click();               // R → Ret4
+    modal.createEmbeddableContent();
+    const headers = [...modal.inputMatrixContainer.querySelectorAll('.connections__column')].map(e => e.textContent);
+    assert.deepEqual(headers.slice(-5), ['In 8', 'Ret 1', 'Ret 2', 'Ret 3', 'Ret 4']);
+    modal.inputMatrixContainer.querySelector('[title="R → Ret 4"]').click();
     assert.deepEqual(calls.ret.at(-1), [1, [0, 0, 0, 1]]);
     assert.equal(modal.isTreatmentReturnRouted(3, false), true);
     assert.equal(JSON.parse(localStorage.getItem(STORAGE_KEYS.TREATMENT_RETURN_ROUTING))[1][3], true);
     // El ruteo de los Input Amplifiers no se toca
     assert.deepEqual(modal.inputRouting[1], [false, true, false, false, false, false, false, false]);
 
-    modal.inputMultichannelMatrixContainer = document.createElement('div');
-    modal._buildInputMultichannelMatrix();
-    modal.inputMultichannelToggleButtons[5][8 + 0].click();   // input_amp_6 → Ret1
+    modal.updatePhysicalChannels(12, undefined, true);
+    modal.inputMatrixContainer.querySelector('[title="input amp 6 → Ret 1"]').click();
     assert.deepEqual(calls.retMc.at(-1), [5, [1, 0, 0, 0]]);
     assert.equal(modal.isTreatmentReturnRouted(0, true), true);
     assert.equal(modal.isTreatmentReturnRouted(0, false), false);

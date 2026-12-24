@@ -7,9 +7,9 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
-const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/' });
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
 const antes = {};
-for (const k of ['window', 'document', 'CustomEvent', 'Event', 'HTMLElement', 'Element', 'Node', 'localStorage']) {
+for (const k of ['window', 'document', 'CustomEvent', 'Event', 'HTMLElement', 'Element', 'Node', 'localStorage', 'requestAnimationFrame']) {
   antes[k] = Object.getOwnPropertyDescriptor(globalThis, k);
   Object.defineProperty(globalThis, k, { value: k === 'window' ? dom.window : dom.window[k], configurable: true, writable: true });
 }
@@ -26,17 +26,19 @@ describe('Ajustes: la inclinación del pupitre por defecto, a la vista', () => {
     for (const [k, d] of Object.entries(antes)) d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k];
   });
 
-  it('sale al lado del deslizador y no cambia al moverlo', () => {
-    const modal = Object.create(SettingsModal.prototype);
-    const fila = modal._createVistaGeneralSection().querySelector('#inclinacionPupitre').closest('.settings-row');
+  it('sale al lado del deslizador y no cambia al moverlo', async () => {
+    const modal = new SettingsModal();
+    modal.open('interface');
+    const fila = modal.modal.querySelector('#inclinacionPupitre').closest('.settings-row');
     const rango = fila.querySelector('input');
     const defecto = `${PROPORCIONES_MUEBLE.inclinacion.porDefecto}°`;
     assert.equal(rango.value, String(PROPORCIONES_MUEBLE.inclinacion.porDefecto));
-    assert.equal(fila.querySelector('.settings-row__defecto').textContent, `(por defecto, ${defecto})`);
+    assert.equal(fila.querySelector('.settings-row__detail').textContent, `Por defecto, ${defecto}`);
     rango.value = '62';
     rango.dispatchEvent(new dom.window.Event('input'));
     rango.dispatchEvent(new dom.window.Event('change'));
+    await new Promise(r => setTimeout(r, 0));
     assert.equal(fila.querySelector('output').textContent, '62°');
-    assert.equal(fila.querySelector('.settings-row__defecto').textContent, `(por defecto, ${defecto})`);
+    assert.equal(fila.querySelector('.settings-row__detail').textContent, `Por defecto, ${defecto}`);
   });
 });

@@ -11,7 +11,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '../..');
 const shortcutSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/keyboardShortcuts.js'), 'utf-8');
 const quickbarSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/quickbar.js'), 'utf-8');
-const settingsSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/settingsModal.js'), 'utf-8');
+const settingsSource = readFileSync(resolve(ROOT, 'src/assets/js/ui/ajustes/atajos.js'), 'utf-8');
 const translationsSource = readFileSync(resolve(ROOT, 'src/assets/js/i18n/translations.yaml'), 'utf-8');
 
 describe('Atajos numéricos de paneles', () => {

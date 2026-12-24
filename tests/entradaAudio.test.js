@@ -145,7 +145,7 @@ describe('permiso del micrófono', () => {
     let concedido = 0;
     app.audioSettingsModal.onMicrophoneGranted = () => concedido++;
     permiso = true;
-    app.audioSettingsModal.inputPermissionBtn.click();
+    [...app.audioSettingsModal.createEmbeddableContent().querySelectorAll('.settings-button')][0].click();
     await pausa();
     assert.equal(concedido, 1);
     assert.equal(app.audioSettingsModal.isMicrophonePermissionDenied(), false);

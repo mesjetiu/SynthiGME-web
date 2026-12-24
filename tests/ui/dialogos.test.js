@@ -53,6 +53,21 @@ describe('diálogos apilados', () => {
     assert.equal(dialogoEnPantalla(), null);
   });
 
+  it('Ajustes: Escape vuelve de la página de dentro a la suya, y luego cierra', () => {
+    const ajustes = new SettingsModal({});
+    ajustes.open('controls');
+    const pagina = ajustes.modal.querySelector('[data-tab="controls"].settings-tab-content');
+    pagina.querySelector('[data-abre="atajos"]').click();
+    assert.equal(ajustes.modal.dataset.nivel, 'subpagina');
+    assert.equal(pagina.querySelector('.settings-page').hidden, true);
+    tecla('Escape');
+    assert.equal(ajustes.isOpen, true);
+    assert.equal(pagina.querySelector('.settings-page').hidden, false);
+    assert.equal(pagina.querySelector('[data-subpagina="atajos"]').hidden, true);
+    tecla('Escape');
+    assert.equal(ajustes.isOpen, false);
+  });
+
   it('al cerrar, el foco vuelve a donde estaba', async () => {
     const fuera = document.getElementById('fuera');
     fuera.focus();
@@ -128,8 +143,8 @@ describe('atajos de teclado', () => {
   it('Escape y Enter no se pueden asignar, y Escape deja el atajo que había', () => {
     assert.equal(keyboardShortcuts.set('mute', { key: 'ENTER' }).success, false);
     const modal = new SettingsModal({});
-    modal.open('interface');
-    const campo = modal.shortcutInputs.mute;
+    modal.open('controls');
+    const campo = modal.modal.querySelector('[data-action-id="mute"]');
     campo.focus(); campo.click();
     tecla('Escape', {}, campo);
     assert.equal(campo.value, 'M');
@@ -139,12 +154,12 @@ describe('atajos de teclado', () => {
 
   it('al restaurar los de fábrica, los desplegables enseñan su tecla y se avisa del cambio', () => {
     const modal = new SettingsModal({});
-    modal.open('interface');
+    modal.open('controls');
     const flujo = contar('synth:signalFlowKeyChanged');
     keyboardShortcuts.set('signalFlow', { key: 'AltGraph', shift: false, ctrl: false, alt: false });
-    modal.resetShortcutsButton.click();
-    assert.equal(modal.shortcutInputs.signalFlow.value, 'Control');
-    assert.equal(modal.shortcutInputs.showPanelHints.value, 'Alt');
+    modal.modal.querySelector('.settings-shortcuts-reset').click();
+    assert.equal(modal.modal.querySelector('[data-action-id="signalFlow"]').value, 'Control');
+    assert.equal(modal.modal.querySelector('[data-action-id="showPanelHints"]').value, 'Alt');
     assert.equal(flujo.n, 1);
     modal.close();
   });

@@ -171,8 +171,6 @@ const PIP_PREVIEW_REMOVE_SELECTORS = [
   '.synth-toggle__label',
   '.rotary-switch__label',
   '.matrix-container',
-  '.routing-matrix-container',
-  '.recording-settings-matrix-container',
   '.pin-btn',
   '.pip-detach-btn',
   '.knob-tooltip',

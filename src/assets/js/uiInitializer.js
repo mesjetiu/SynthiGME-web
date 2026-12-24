@@ -302,6 +302,8 @@ export function setupAudioSettingsModal(app) {
         app._applyAllRoutingToEngine();
       });
     }
+    // Las conexiones se guardan por tarjeta: las de la que suena, aunque la elegida no esté
+    app.engine.onOutputDeviceChange?.((deviceId) => app.audioSettingsModal.ponerTarjetaSalida(deviceId));
     
     // ─────────────────────────────────────────────────────────────────────────
     // PONER EL ENGINE AL DÍA CUANDO ARRANCA
@@ -356,6 +358,7 @@ export function setupAudioSettingsModal(app) {
         app.engine.setOutputDevice(savedOutputDevice)?.then?.(({ success } = {}) => {
           if (success !== false || typeof ctx.setSinkId !== 'function') return;
           app._salidaPerdida = true;
+          app.audioSettingsModal.ponerTarjetaSalida('default');
           showToast(t('toast.outputDeviceMissing'), { level: 'warning', duration: 5000 });
         });
       }
@@ -367,11 +370,6 @@ export function setupAudioSettingsModal(app) {
     }
     navigator.mediaDevices?.addEventListener?.('devicechange', () => {
       atenderCambioDeDispositivos(app).catch(e => log.warn(' Device change:', e));
-    });
-    
-    // Escuchar evento del quickbar para abrir/cerrar modal
-    document.addEventListener('synth:toggleAudioSettings', () => {
-      app.audioSettingsModal.toggle();
     });
     
     // Listener para resetear el sintetizador a valores por defecto
@@ -547,9 +545,6 @@ export function setupSettingsModal(app) {
     });
     
     app.settingsModal = new SettingsModal({
-      onResolutionChange: (factor) => {
-        log.info(` Resolution changed: ${factor}×`);
-      },
       onAutoSaveIntervalChange: (intervalMs, intervalKey) => {
         sessionManager.configureAutoSave(intervalMs);
         log.info(` Autosave interval changed: ${intervalKey} (${intervalMs}ms)`);
@@ -724,14 +719,5 @@ export function setupDormancyManager(app) {
 
 export function setupOptimizationListeners(app) {
     document.addEventListener('synth:voltagePinToleranceChange', () => refrescarGananciaDePines(app));
-
-    // Escuchar cambio global de debug de optimizaciones
-    document.addEventListener('synth:optimizationsDebugChange', (e) => {
-      if (e.detail.enabled) {
-        app.dormancyManager.setDebugIndicators(true);
-        log.info('🔧 Global optimizations debug enabled');
-      }
-      // Nota: desactivar el global no desactiva el de dormancy; eso lo hace su casilla
-    });
   }
 

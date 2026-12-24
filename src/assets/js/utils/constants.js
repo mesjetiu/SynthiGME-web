@@ -84,8 +84,6 @@ export const STORAGE_KEYS = {
   LAST_STATE: `${STORAGE_PREFIX}last-state`,
   
   // Ajustes generales
-  RESOLUTION: `${STORAGE_PREFIX}resolution`,
-  REMEMBER_RESOLUTION: `${STORAGE_PREFIX}remember-resolution`,
   AUTOSAVE_INTERVAL: `${STORAGE_PREFIX}autosave-interval`,
   SAVE_ON_EXIT: `${STORAGE_PREFIX}save-on-exit`,
   RESTORE_ON_START: `${STORAGE_PREFIX}restore-on-start`,
@@ -145,9 +143,6 @@ export const STORAGE_KEYS = {
   // Optimización de rendimiento
   // Cada optimización tiene un toggle enabled + un toggle debug opcional
   // ─────────────────────────────────────────────────────────────────────────
-  
-  /** Debug global de optimizaciones (toasts para todas las optimizaciones) */
-  OPTIMIZATIONS_DEBUG: `${STORAGE_PREFIX}optimizations-debug`,
   
   /** Dormancy: silencia módulos sin conexiones activas */
   DORMANCY_ENABLED: `${STORAGE_PREFIX}dormancy-enabled`,
@@ -288,10 +283,10 @@ export const STORAGE_KEYS = {
 
 /** Opciones de intervalo de autoguardado (clave → milisegundos) */
 export const AUTOSAVE_INTERVALS = {
-  '15s': 15000,
   '30s': 30000,
   '1m': 60000,
   '5m': 300000,
+  '10m': 600000,
   'off': 0
 };
 

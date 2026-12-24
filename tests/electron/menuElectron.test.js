@@ -61,11 +61,12 @@ describe('Menú de escritorio: Ajustes, en los dos sentidos', () => {
       const antes = ajustes.leerAjustes()[id];
       assert.equal(opcion(id).checked, antes, `${id} no empieza como en Ajustes`);
       await pulsar(id);
-      // El motor de audio lo enciende la aplicación: aquí no está, y el menú no debe adelantarse
-      const esperado = id === 'dspEnabledCheckbox' ? antes : !antes;
+      // El motor de audio y el MIDI los enciende la aplicación: aquí no está, y el menú no debe adelantarse
+      const deLaAplicacion = ['dspEnabledCheckbox', 'midiEnabled'].includes(id);
+      const esperado = deLaAplicacion ? antes : !antes;
       assert.equal(ajustes.leerAjustes()[id], esperado, `${id} no llega a Ajustes`);
       assert.equal(opcion(id).checked, esperado, `${id} no vuelve al menú`);
-      if (id !== 'dspEnabledCheckbox') await pulsar(id);
+      if (!deLaAplicacion) await pulsar(id);
       assert.equal(opcion(id).checked, antes, `${id} no se deja como estaba`);
     }
   });
@@ -102,7 +103,7 @@ describe('Menú de escritorio: Ajustes, en los dos sentidos', () => {
 
   it('«Ajustes…» abre la pestaña pedida, también con el diálogo ya abierto', async () => {
     const pedidas = oir('synth:toggleSettings');
-    for (const [id, tab] of [['ajustes', 'interface'], ['ajustesAudio', 'audio'], ['ajustesAvanzados', 'advanced'],
+    for (const [id, tab] of [['ajustes', 'interface'], ['ajustesAudio', 'audio'], ['atajosDeTeclado', 'controls'], ['ajustesAvanzados', 'advanced'],
       ['ajustesMidi', 'midi'], ['ajustesOsc', 'osc'], ['acercaDe', 'about']]) {
       await pulsar(id);
       assert.equal(pedidas.at(-1).tabId, tab);

@@ -107,10 +107,9 @@ describe('Modo zoom: los Ajustes', () => {
   it('la inclinación del pupitre y la luz del armario se ajustan también en el modo zoom', () => {
     // En el modo zoom, con todo a la vista, el mueble lleva la perspectiva de Ajustes:
     // si no se puede cambiar, cada instalación se queda con la que tuviera guardada.
-    const ajustes = leer('src/assets/js/ui/settingsModal.js');
-    assert.match(ajustes, /const sinPerspectiva = \(\) => getVistaGeneral\(\) !== 'mueble';/);
-    assert.match(ajustes, /inclinacionRow\.hidden = sinPerspectiva\(\);/);
-    assert.match(ajustes, /luzRow\.hidden = sinPerspectiva\(\);/);
+    const ajustes = leer('src/assets/js/ui/ajustes/catalogo.js');
+    assert.match(ajustes, /const enMueble = \(\) => getVistaGeneral\(\) === 'mueble';/);
+    assert.equal(ajustes.match(/visible: enMueble,/g).length, 2);
     assert.match(nav, /addEventListener\('synth:inclinacionChange', reencajar\)/);
   });
 });

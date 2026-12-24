@@ -1,467 +1,99 @@
 /**
- * Configuración de grabación de audio, dentro de Ajustes → Audio.
- * Permite configurar formato, bitrate, número de pistas y matriz de ruteo.
+ * Ajustes → Audio: la grabadora. El formato, la calidad o las pistas, y qué se graba en cada una.
+ *
+ * El nombre viene de cuando era una ventana aparte. Lo que se ve lo coloca SettingsModal.
  */
 
-import { t, rotular, onLocaleChange } from '../i18n/index.js';
+import { t, onLocaleChange } from '../i18n/index.js';
 import { OUTPUT_CHANNELS, MAX_RECORDING_TRACKS } from '../utils/constants.js';
 import { RecordingEngine } from '../core/recordingEngine.js';
+import { MEZCLAS } from './audioSettingsModal.js';
+import { el, grupo, desplegable, filaSigue, subpagina, parrafo, detalleDe, escribir } from './ajustes/piezas.js';
+import { crearMatriz } from './ajustes/matrizConexiones.js';
 
-/**
- * Controles para configurar la grabación.
- * Muestra una matriz de ruteo similar a la de audio pero para outputs → tracks.
- */
+const NOMBRE_DE_FORMATO = { wav: 'wav', 'webm-opus': 'webmOpus' };
+const CALIDADES = [64000, 128000, 192000, 256000, 320000];
+
 export class RecordingSettingsModal {
   /**
    * @param {Object} options
-   * @param {import('../core/recordingEngine.js').RecordingEngine} options.recordingEngine
-   * @param {number} [options.outputCount] - Número de salidas del sintetizador
+   * @param {RecordingEngine} options.recordingEngine
+   * @param {number} [options.outputCount] - Canales de salida del Synthi
    */
-  constructor(options = {}) {
-    const { recordingEngine, outputCount = OUTPUT_CHANNELS } = options;
-    
+  constructor({ recordingEngine, outputCount = OUTPUT_CHANNELS } = {}) {
     this.recordingEngine = recordingEngine;
     this.outputCount = outputCount;
-    
-    // Fuentes de grabación: 4 stereo buses PRIMERO + 8 individuales DESPUÉS = 12
-    // ORDEN: stereo (0-3), individual (4-11)
-    this.stereoSourceLabels = [
-      'Pan1-4L',
-      'Pan1-4R',
-      'Pan5-8L',
-      'Pan5-8R'
-    ];
-    this.stereoSourceCount = this.stereoSourceLabels.length; // 4
-    this.totalSources = this.stereoSourceCount + this.outputCount; // 12
-    
-    // Contenedor de matriz embebido (para contenido integrado en pestañas)
-    this.embeddedMatrixContainer = null;
-    
-    // Escuchar cambios de idioma
-    this._unsubscribeLocale = onLocaleChange(() => this._updateTexts());
+    this._unsubscribeLocale = onLocaleChange(() => this._refrescar());
   }
 
-  /**
-   * Crea contenido embebible para usar en otro contenedor (sin overlay/header)
-   * @returns {HTMLElement}
-   */
   createEmbeddableContent() {
-    const container = document.createElement('div');
-    container.className = 'recording-settings-content';
+    const motor = this.recordingEngine;
+    const formato = desplegable({
+      id: 'recording-format',
+      nombre: 'recording.format.label',
+      opciones: Object.keys(RecordingEngine.FORMATS).map(f => [f, `recording.format.${NOMBRE_DE_FORMATO[f]}`])
+    });
+    const calidad = desplegable({
+      id: 'recording-bitrate',
+      nombre: 'recording.bitrate.label',
+      opciones: CALIDADES.map(bps => [String(bps), ''])
+    });
+    const pistas = desplegable({
+      id: 'recording-track-count',
+      nombre: 'recording.tracks.label',
+      opciones: Array.from({ length: MAX_RECORDING_TRACKS }, (_, i) => [String(i + 1), ''])
+    });
+    // El formato manda en las pistas: con pérdida, como mucho dos
+    formato.control.addEventListener('change', () => { motor.format = formato.control.value; this._refrescar(); });
+    calidad.control.addEventListener('change', () => { motor.bitrate = Number(calidad.control.value); });
+    pistas.control.addEventListener('change', () => { motor.trackCount = Number(pistas.control.value); this._refrescar(); });
 
-    const title = document.createElement('h3');
-    title.className = 'recording-settings-section__title';
-    rotular(title, 'recording.title');
-    container.appendChild(title);
-
-    // Format selector (WAV / WebM Opus)
-    const formatSection = this._createFormatSection();
-    container.appendChild(formatSection);
-
-    // Bitrate selector (solo para formatos lossy)
-    const bitrateSection = this._createBitrateSection();
-    container.appendChild(bitrateSection);
-    this._embeddedBitrateSection = bitrateSection;
-
-    // Track count selector (solo para WAV)
-    const trackSection = this._createTrackCountSection();
-    container.appendChild(trackSection);
-    this._embeddedTrackSection = trackSection;
-
-    // Routing matrix section (solo para WAV)
-    const matrixSection = document.createElement('div');
-    matrixSection.className = 'recording-settings-section';
-
-    const matrixTitle = document.createElement('h3');
-    matrixTitle.className = 'recording-settings-section__title';
-    rotular(matrixTitle, 'recording.routing.title');
-
-    const matrixDesc = document.createElement('p');
-    matrixDesc.className = 'recording-settings-section__description';
-    rotular(matrixDesc, 'recording.routing.description');
-
-    // Contenedor de matriz para este contenido embebido
-    const matrixContainer = document.createElement('div');
-    matrixContainer.className = 'recording-settings-matrix-container';
-    
-    // Guardar referencia al contenedor embebido
-    this.embeddedMatrixContainer = matrixContainer;
-
-    matrixSection.appendChild(matrixTitle);
-    matrixSection.appendChild(matrixDesc);
-    matrixSection.appendChild(matrixContainer);
-    container.appendChild(matrixSection);
-    this._embeddedMatrixSection = matrixSection;
-
-    // Construir matriz en este contenedor
-    this._buildMatrixInContainer(matrixContainer);
-
-    // Aplicar visibilidad según formato actual
-    this._updateFormatDependentUI();
-
-    return container;
+    const irPistas = filaSigue({ nombre: 'recording.routing.title', subpagina: 'pistas' });
+    this.matrixContainer = el('div', 'settings-connections');
+    this._vista = { formato, calidad, pistas, irPistas };
+    const contenido = el('div', 'recording-settings-content',
+      grupo('recording.title', formato.fila, calidad.fila, pistas.fila, irPistas),
+      subpagina('pistas', 'recording.routing.title', parrafo('recording.routing.description'), this.matrixContainer));
+    this._refrescar();
+    return contenido;
   }
 
-  /**
-   * Construye la matriz en un contenedor específico
-   * @param {HTMLElement} container
-   */
-  _buildMatrixInContainer(container) {
-    container.innerHTML = '';
-    const trackCount = this.recordingEngine.trackCount;
-
-    const matrix = document.createElement('div');
-    matrix.className = 'recording-routing-matrix';
-    matrix.style.setProperty('--track-count', trackCount);
-
-    // Header row
-    const headerRow = document.createElement('div');
-    headerRow.className = 'recording-routing-matrix__header';
-
-    const cornerCell = document.createElement('div');
-    cornerCell.className = 'recording-routing-matrix__corner';
-    headerRow.appendChild(cornerCell);
-
-    for (let track = 0; track < trackCount; track++) {
-      const headerCell = document.createElement('div');
-      headerCell.className = 'recording-routing-matrix__header-cell';
-      headerCell.textContent = `T${track + 1}`;
-      headerCell.title = `${t('recording.track')} ${track + 1}`;
-      headerRow.appendChild(headerCell);
+  _refrescar() {
+    const v = this._vista;
+    if (!v) return;
+    const motor = this.recordingEngine;
+    const { lossy, maxTracks } = motor.formatInfo;
+    v.formato.control.value = motor.format;
+    escribir(detalleDe(v.formato.fila), t(`recording.format.${NOMBRE_DE_FORMATO[motor.format]}Desc`));
+    for (const o of v.calidad.control.options) escribir(o, `${o.value / 1000} kbps`);
+    escribir(detalleDe(v.calidad.fila), t('settings.display.porDefecto', { valor: '192 kbps' }));
+    v.calidad.control.value = String(motor.bitrate);
+    v.calidad.fila.hidden = !lossy;
+    for (const o of v.pistas.control.options) {
+      const n = Number(o.value);
+      escribir(o, n === 1 ? t('recording.tracks.mono') : n === 2 ? t('recording.tracks.stereo') : String(n));
+      o.disabled = n > maxTracks;
     }
-    matrix.appendChild(headerRow);
+    v.pistas.control.value = String(motor.trackCount);
+    v.pistas.fila.hidden = lossy;
 
-    // Rows: 4 stereo bus outputs PRIMERO (Pan 1-4 L/R, Pan 5-8 L/R) - índices 0-3
-    for (let i = 0; i < this.stereoSourceCount; i++) {
-      const row = document.createElement('div');
-      row.className = 'recording-routing-matrix__row recording-routing-matrix__row--stereo';
-
-      const rowLabel = document.createElement('div');
-      rowLabel.className = 'recording-routing-matrix__row-label';
-      rowLabel.textContent = this.stereoSourceLabels[i];
-      row.appendChild(rowLabel);
-
-      for (let track = 0; track < trackCount; track++) {
-        const btn = this._createToggleButton(i, track);
-        row.appendChild(btn);
-      }
-      matrix.appendChild(row);
-    }
-
-    // Rows: 8 individual outputs DESPUÉS - índices 4-11
-    for (let bus = 0; bus < this.outputCount; bus++) {
-      const sourceIndex = this.stereoSourceCount + bus; // 4, 5, 6, 7, 8, 9, 10, 11
-      const row = document.createElement('div');
-      row.className = 'recording-routing-matrix__row';
-
-      const rowLabel = document.createElement('div');
-      rowLabel.className = 'recording-routing-matrix__row-label';
-      rowLabel.textContent = `Out ${bus + 1}`;
-      row.appendChild(rowLabel);
-
-      for (let track = 0; track < trackCount; track++) {
-        const btn = this._createToggleButton(sourceIndex, track);
-        row.appendChild(btn);
-      }
-      matrix.appendChild(row);
-    }
-
-    container.appendChild(matrix);
-  }
-
-  /**
-   * Creates format selector section (WAV / WebM Opus)
-   */
-  _createFormatSection() {
-    const section = document.createElement('div');
-    section.className = 'recording-settings-section';
-
-    const row = document.createElement('div');
-    row.className = 'recording-settings-row';
-
-    const label = document.createElement('label');
-    label.className = 'recording-settings-row__label';
-    rotular(label, 'recording.format.label');
-    label.htmlFor = 'recording-format';
-
-    const selectWrapper = document.createElement('div');
-    selectWrapper.className = 'recording-settings-select-wrapper';
-
-    this.formatSelect = document.createElement('select');
-    this.formatSelect.className = 'recording-settings-select';
-    this.formatSelect.id = 'recording-format';
-
-    const formats = RecordingEngine.FORMATS;
-    for (const [key, info] of Object.entries(formats)) {
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = key === 'wav' 
-        ? t('recording.format.wav')
-        : t('recording.format.webmOpus');
-      if (key === this.recordingEngine.format) opt.selected = true;
-      this.formatSelect.appendChild(opt);
-    }
-
-    this.formatSelect.addEventListener('change', () => {
-      this.recordingEngine.format = this.formatSelect.value;
-      this._updateFormatDependentUI();
-      this._updateTrackCountOptions();
-
-      // Sync track count selector with engine value (may have been clamped)
-      if (this.trackCountSelect) {
-        this.trackCountSelect.value = String(this.recordingEngine.trackCount);
-      }
-
-      // Rebuild routing matrix to reflect new track count
-      if (this.embeddedMatrixContainer) {
-        this._buildMatrixInContainer(this.embeddedMatrixContainer);
+    const { tabla } = crearMatriz({
+      filas: [
+        { titulo: 'audio.matrix.mixes', nombres: MEZCLAS },
+        { titulo: 'audio.matrix.outs', nombres: Array.from({ length: this.outputCount }, (_, i) => `Out ${i + 1}`) }
+      ],
+      columnas: [{ nombres: Array.from({ length: motor.trackCount }, (_, i) => `T${i + 1}`) }],
+      puesta: (fuente, pista) => motor.getRouting(fuente, pista) === 1,
+      alPulsar: (fuente, pista) => {
+        const queda = motor.getRouting(fuente, pista) !== 1;
+        motor.setRouting(fuente, pista, queda);
+        return queda;
       }
     });
-
-    selectWrapper.appendChild(this.formatSelect);
-    row.appendChild(label);
-    row.appendChild(selectWrapper);
-    section.appendChild(row);
-
-    // Descripción del formato
-    const desc = document.createElement('p');
-    desc.className = 'recording-settings-section__description recording-settings-format-desc';
-    this._formatDescElement = desc;
-    this._updateFormatDescription();
-    section.appendChild(desc);
-
-    return section;
+    this.matrixContainer.replaceChildren(tabla);
   }
 
-  /**
-   * Creates bitrate selector section (for lossy formats)
-   */
-  _createBitrateSection() {
-    const section = document.createElement('div');
-    section.className = 'recording-settings-section';
-
-    const row = document.createElement('div');
-    row.className = 'recording-settings-row';
-
-    const label = document.createElement('label');
-    label.className = 'recording-settings-row__label';
-    rotular(label, 'recording.bitrate.label');
-    label.htmlFor = 'recording-bitrate';
-
-    const selectWrapper = document.createElement('div');
-    selectWrapper.className = 'recording-settings-select-wrapper';
-
-    this.bitrateSelect = document.createElement('select');
-    this.bitrateSelect.className = 'recording-settings-select';
-    this.bitrateSelect.id = 'recording-bitrate';
-
-    const bitrates = [
-      { value: 64000, label: '64 kbps' },
-      { value: 128000, label: '128 kbps' },
-      { value: 192000, label: `192 kbps (${t('recording.bitrate.recommended')})` },
-      { value: 256000, label: '256 kbps' },
-      { value: 320000, label: '320 kbps' }
-    ];
-
-    for (const { value, label: text } of bitrates) {
-      const opt = document.createElement('option');
-      opt.value = String(value);
-      opt.textContent = text;
-      if (value === this.recordingEngine.bitrate) opt.selected = true;
-      this.bitrateSelect.appendChild(opt);
-    }
-
-    this.bitrateSelect.addEventListener('change', () => {
-      this.recordingEngine.bitrate = parseInt(this.bitrateSelect.value, 10);
-    });
-
-    selectWrapper.appendChild(this.bitrateSelect);
-    row.appendChild(label);
-    row.appendChild(selectWrapper);
-    section.appendChild(row);
-
-    return section;
-  }
-
-  /**
-   * Updates format description text
-   */
-  _updateFormatDescription() {
-    if (!this._formatDescElement) return;
-    const format = this.recordingEngine.format;
-    if (format === 'wav') {
-      this._formatDescElement.textContent = t('recording.format.wavDesc');
-    } else {
-      this._formatDescElement.textContent = t('recording.format.webmOpusDesc');
-    }
-  }
-
-  /**
-   * Show/hide sections based on current format
-   * - WAV: show tracks, routing matrix; hide bitrate
-   * - WebM/Opus: show bitrate; hide tracks, routing matrix
-   */
-  _updateFormatDependentUI() {
-    const isLossy = this.recordingEngine.formatInfo.lossy;
-    
-    // Bitrate: only for lossy
-    if (this._embeddedBitrateSection) {
-      this._embeddedBitrateSection.style.display = isLossy ? '' : 'none';
-    }
-
-    // Track count selector: hide for lossy (fixed at 2 stereo)
-    if (this._embeddedTrackSection) {
-      this._embeddedTrackSection.style.display = isLossy ? 'none' : '';
-    }
-
-    // Routing matrix: always visible (columns limited by trackCount)
-    // For lossy formats trackCount is already forced to 2
-
-    this._updateFormatDescription();
-  }
-
-  /**
-   * Updates track count options based on current format limits
-   */
-  _updateTrackCountOptions() {
-    if (!this.trackCountSelect) return;
-    const maxTracks = this.recordingEngine.formatInfo.maxTracks;
-    const currentCount = this.recordingEngine.trackCount;
-
-    Array.from(this.trackCountSelect.options).forEach((opt) => {
-      const val = parseInt(opt.value, 10);
-      opt.disabled = val > maxTracks;
-    });
-
-    // Si el valor actual excede el máximo, ajustar
-    if (currentCount > maxTracks) {
-      this.trackCountSelect.value = String(maxTracks);
-    }
-  }
-
-  /**
-   * Creates track count selector section
-   */
-  _createTrackCountSection() {
-    const section = document.createElement('div');
-    section.className = 'recording-settings-section';
-    
-    const row = document.createElement('div');
-    row.className = 'recording-settings-row';
-    
-    const label = document.createElement('label');
-    label.className = 'recording-settings-row__label';
-    rotular(label, 'recording.tracks.label');
-    label.htmlFor = 'recording-track-count';
-    
-    const selectWrapper = document.createElement('div');
-    selectWrapper.className = 'recording-settings-select-wrapper';
-    
-    this.trackCountSelect = document.createElement('select');
-    this.trackCountSelect.className = 'recording-settings-select';
-    this.trackCountSelect.id = 'recording-track-count';
-    
-    // Options 1-MAX_RECORDING_TRACKS
-    for (let i = 1; i <= MAX_RECORDING_TRACKS; i++) {
-      const opt = document.createElement('option');
-      opt.value = String(i);
-      opt.textContent = i === 1 ? t('recording.tracks.mono') : 
-                        i === 2 ? t('recording.tracks.stereo') : 
-                        `${i} ${t('recording.tracks.tracks')}`;
-      if (i === this.recordingEngine.trackCount) opt.selected = true;
-      this.trackCountSelect.appendChild(opt);
-    }
-    
-    this.trackCountSelect.addEventListener('change', () => {
-      const newCount = parseInt(this.trackCountSelect.value, 10);
-      this.recordingEngine.trackCount = newCount;
-      
-      // Reconstruir matrices 
-      if (this.embeddedMatrixContainer) {
-        this._buildMatrixInContainer(this.embeddedMatrixContainer);
-      }
-    });
-    
-    selectWrapper.appendChild(this.trackCountSelect);
-    row.appendChild(label);
-    row.appendChild(selectWrapper);
-    section.appendChild(row);
-    
-    return section;
-  }
-
-  /**
-   * Creates a toggle button for output → track routing
-   */
-  _createToggleButton(busIndex, trackIndex) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'recording-routing-matrix__toggle';
-    
-    const isActive = this.recordingEngine.getRouting(busIndex, trackIndex) === 1;
-    btn.setAttribute('aria-pressed', String(isActive));
-    btn.dataset.bus = busIndex;
-    btn.dataset.track = trackIndex;
-    
-    if (isActive) {
-      btn.classList.add('recording-routing-matrix__toggle--active');
-    }
-    
-    btn.addEventListener('click', () => {
-      const currentState = btn.classList.contains('recording-routing-matrix__toggle--active');
-      const newState = !currentState;
-      
-      this.recordingEngine.setRouting(busIndex, trackIndex, newState);
-      
-      btn.classList.toggle('recording-routing-matrix__toggle--active', newState);
-      btn.setAttribute('aria-pressed', String(newState));
-    });
-    
-    return btn;
-  }
-
-  /**
-   * Updates texts for i18n
-   */
-  _updateTexts() {
-    // Update format select options
-    if (this.formatSelect) {
-      Array.from(this.formatSelect.options).forEach((opt) => {
-        if (opt.value === 'wav') opt.textContent = t('recording.format.wav');
-        else if (opt.value === 'webm-opus') opt.textContent = t('recording.format.webmOpus');
-      });
-    }
-
-    // Update bitrate select (recommended label)
-    if (this.bitrateSelect) {
-      Array.from(this.bitrateSelect.options).forEach((opt) => {
-        const val = parseInt(opt.value, 10);
-        const kbps = val / 1000;
-        opt.textContent = val === 192000 
-          ? `${kbps} kbps (${t('recording.bitrate.recommended')})` 
-          : `${kbps} kbps`;
-      });
-    }
-
-    // Update format description
-    this._updateFormatDescription();
-    if (this.embeddedMatrixContainer) this._buildMatrixInContainer(this.embeddedMatrixContainer);
-
-    // Update track count select options
-    if (this.trackCountSelect) {
-      Array.from(this.trackCountSelect.options).forEach((opt, i) => {
-        const val = i + 1;
-        opt.textContent = val === 1 ? t('recording.tracks.mono') : 
-                          val === 2 ? t('recording.tracks.stereo') : 
-                          `${val} ${t('recording.tracks.tracks')}`;
-      });
-    }
-  }
-
-  /**
-   * Cleanup
-   */
   destroy() {
-    if (this._unsubscribeLocale) this._unsubscribeLocale();
+    this._unsubscribeLocale?.();
   }
 }

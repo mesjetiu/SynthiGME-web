@@ -63,7 +63,7 @@ export default {
     columna: 'columna {n}',
     silencio: 'El sonido está silenciado.',
     quitarSilencio: 'Quitar el silencio',
-    sinMotor: 'El motor de sonido está apagado (Ajustes, Sonido): no se oirá nada.',
+    sinMotor: 'El motor de sonido está apagado (Ajustes, Audio): no se oirá nada.',
     recuperar: 'Recuperar lo que tenía',
     quedarme: 'Quedarme con este sonido',
     dejarDeFabrica: 'Dejarlo como al abrir',

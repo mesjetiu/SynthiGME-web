@@ -617,7 +617,7 @@ async function activarEntradas(app) {
  */
 function conectarTomasDeEntrada(app, splitter, cuantas) {
   const ctx = app.engine.audioCtx;
-  const routing = app.audioSettingsModal?.getInputMultichannelRouting?.();
+  const routing = app.audioSettingsModal?.inputMultichannelRouting;
   app._inputMcRoutingGains = Array.from({ length: cuantas }, (_, port) =>
     Array.from({ length: 8 }, (_, ch) => {
       const gainNode = ctx.createGain();
@@ -903,6 +903,8 @@ async function conectarEntradaDelSistema(app, deviceId) {
     // Actualizar el modal con el número de canales detectados
     const labels = app._generateInputLabels(channelCount);
     if (app.audioSettingsModal) {
+      // Las conexiones se guardan por tarjeta: las de la que ha contestado, no las de la elegida
+      app.audioSettingsModal.ponerTarjetaEntrada?.(app._entradaPerdida ? 'default' : deviceId);
       app.audioSettingsModal.updatePhysicalInputChannels(channelCount, labels);
       // Aplicar el ruteo guardado
       app.audioSettingsModal.applyInputRoutingToEngine();

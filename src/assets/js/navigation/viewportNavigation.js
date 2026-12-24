@@ -64,42 +64,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
   const isFirefox = /Firefox\/\d+/.test(navigator.userAgent);
   window.__synthIsFirefox = isFirefox;
 
-  // Sistema de resolución base configurable (1x, 2x, 3x en desktop)
-  // - Firefox: siempre 1x (ya es nítido nativamente)
-  // - Escalas disponibles: 1x, 1.5x, 2x, 2.5x, 3x
-  // - Por defecto: 1x (seguro para todos los dispositivos)
-  const validFactors = [1, 1.5, 2, 2.5, 3];
-  const rememberResolution = localStorage.getItem(STORAGE_KEYS.REMEMBER_RESOLUTION) === 'true';
-  const savedFactor = parseFloat(localStorage.getItem(STORAGE_KEYS.RESOLUTION));
-  // Solo usar factor guardado si "recordar" está activo, si no siempre 1x
-  const initialFactor = (!isFirefox && rememberResolution && validFactors.includes(savedFactor)) ? savedFactor : 1;
-  let currentResolutionFactor = initialFactor;
-  window.__synthResolutionFactor = currentResolutionFactor;
-  
-  // Callback para cambiar el factor de resolución
-  // Siempre resetea a zoom general antes de aplicar nuevo factor
-  window.__synthSetResolutionFactor = (factor) => {
-    if (isFirefox) return; // Firefox no necesita esto
-    if (factor === currentResolutionFactor) return;
-    cancelRasterize();
-    clearActiveZoom(); // Limpiar zoom residual antes de aplicar resolución manual
-    
-    const animateFn = window.__synthAnimateToPanel;
-    if (typeof animateFn === 'function') {
-      // Ir a vista general primero
-      animateFn(null, 600);
-      setTimeout(() => {
-        currentResolutionFactor = factor;
-        window.__synthResolutionFactor = factor;
-        render();
-      }, 700);
-    } else {
-      currentResolutionFactor = factor;
-      window.__synthResolutionFactor = factor;
-      render();
-    }
-  };
-
   // ─── Rasterización adaptativa (sharp mode) ─────────────────────────────
   // En Chrome/Safari, transform:scale() escala texturas GPU ya rasterizadas
   // → resultado borroso al hacer zoom in. Solución: cuando el usuario deja
@@ -240,7 +204,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   function scheduleRasterize() {
     if (!sharpRasterizeEnabled) return;
-    if (currentResolutionFactor > 1) return; // resolución manual activa
     cancelRasterize();
     if (perfMonitor.isEnabled()) {
       perfMonitor.incrementCounter('viewport.rasterize.schedule');
@@ -257,7 +220,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
    */
   function enterSharpMode() {
     if (!sharpRasterizeEnabled) return;
-    if (currentResolutionFactor > 1) return;
     // Mientras el mueble se aplana, nada de re-rasterizar: se vuelve a intentar al rato
     if (isAplanadoEnTransicion()) {
       scheduleRasterize();
@@ -871,15 +833,12 @@ export function initViewportNavigation({ outer, inner } = {}) {
     if (!shouldUseCanvasBg() || canvasOk) {
       // Determinar zoom efectivo:
       // 1. Sharp mode activo → zoom del sharp mode (re-rasterización nueva)
-      // 2. Resolución manual fija → factor del usuario
-      // 3. Zoom residual → mantener CSS zoom existente para evitar
+      // 2. Zoom residual → mantener CSS zoom existente para evitar
       //    re-rasterización costosa al empezar a interactuar
       let effectiveZoom = 1;
       // En modo performance, desactivar sharp mode (no tiene sentido sin GPU compositing)
       if (!perfMode && sharpMode && sharpZoomFactor > 1) {
         effectiveZoom = sharpZoomFactor;
-      } else if (!perfMode && currentResolutionFactor > 1) {
-        effectiveZoom = currentResolutionFactor;
       } else if (!perfMode && activeZoom > 1) {
         effectiveZoom = activeZoom;
       }
@@ -1099,14 +1058,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
     offsetY = newOffsetY;
     
     // Forzar actualización del transform directamente (sin pasar por render que puede bloquear por canvas)
-    if (currentResolutionFactor > 1) {
-      const visualScale = scale / currentResolutionFactor;
-      inner.style.zoom = currentResolutionFactor;
-      inner.style.transform = `translate3d(${offsetX / currentResolutionFactor}px, ${offsetY / currentResolutionFactor}px, 0) scale(${visualScale})`;
-    } else {
-      inner.style.zoom = '';
-      inner.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
-    }
+    inner.style.zoom = '';
+    inner.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
     window.__synthViewTransform = { scale, offsetX, offsetY };
   }
   

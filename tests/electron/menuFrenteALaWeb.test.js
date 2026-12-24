@@ -82,9 +82,10 @@ const SOLO_EN_AJUSTES = {
     'los atajos se capturan en su casilla',
   '.settings-reset-btn--danger': 'borra todas las preferencias: no conviene a un clic en un menú',
   '.settings-update-btn': 'actualiza la web instalada; en el escritorio, Ayuda → Buscar actualizaciones',
-  '.audio-settings-content select:not(#webAudioLatencySelect), .audio-settings-content input, .audio-settings-content button':
-    'dispositivos y ruteo: son los que tenga cada ordenador, en una matriz (Audio → Configuración de audio)',
-  '.recording-settings-content select, .recording-settings-content button': 'la grabadora y su matriz de pistas (Audio → Configuración de audio)',
+  '[data-abre]': 'llevan a otra página de Ajustes',
+  '.audio-settings-content select:not(#webAudioLatencySelect), .audio-settings-content button, [data-tab="audio"] .settings-subpage button':
+    'dispositivos y conexiones: son los que tenga cada ordenador, en una matriz (Audio → Configuración de audio)',
+  '.recording-settings-content select': 'la grabadora (Audio → Configuración de audio)',
   '#osc-sc-port-input, #osc-port-input, #osc-prefix-input, .osc-targets-add__ip, .osc-targets-add__port': 'se escriben',
   '[data-tab="osc"] button': 'lista de destinos, que se escriben',
   '[data-tab="about"] a': 'créditos y enlaces (Ayuda → Acerca de)',
@@ -98,7 +99,7 @@ before(async () => {
   controles = [...Object.values(ajustes.tabContents)].flatMap(c => [...c.querySelectorAll('input, select, button, a, textarea')]);
 });
 
-const nombre = (el) => (el.type === 'radio' ? el.name : el.id) || `${el.tagName.toLowerCase()}.${el.className} «${el.textContent.trim().slice(0, 40)}»`;
+const nombre = (el) => el.id || `${el.tagName.toLowerCase()}.${el.className} «${el.textContent.trim().slice(0, 40)}»`;
 
 /** Comprueba una tabla contra lo que hay de verdad: ni falta nada ni sobra, y lo que apunta existe */
 function cuadra(tabla, hay, donde) {
@@ -146,13 +147,9 @@ describe('El menú de escritorio frente a la web', () => {
     }
   });
 
-  it('cada desplegable y grupo de radios tiene en el menú los mismos valores', () => {
+  it('cada desplegable y deslizador tiene en el menú los mismos valores', () => {
     const valoresDelMenu = (id) => opcion(id).submenu.filter(i => i.type === 'radio').map(i => i.id.slice(id.length + 1)).sort();
     let vistos = 0;
-    for (const name of new Set(controles.filter(el => el.type === 'radio' && opcion(el.name)).map(el => el.name))) {
-      vistos++;
-      assert.deepEqual(valoresDelMenu(name), controles.filter(el => el.name === name).map(el => el.value).sort(), name);
-    }
     for (const el of controles.filter(c => c.tagName === 'SELECT' && opcion(c.id === 'languageSelect' ? 'idioma' : c.id))) {
       vistos++;
       assert.deepEqual(valoresDelMenu(el.id === 'languageSelect' ? 'idioma' : el.id), [...el.options].map(o => o.value).sort(), el.id);

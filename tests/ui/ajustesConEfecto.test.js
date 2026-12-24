@@ -16,10 +16,11 @@ const SE_LEEN_AL_USARLOS = {
 };
 
 it('todo cambio que anuncia Ajustes lo atiende alguien', () => {
-  const ajustes = leer('ui/settingsModal.js');
-  const sucesos = [...new Set([...ajustes.matchAll(/new CustomEvent\('(synth:[^']+)'/g)].map((m) => m[1]))];
+  const esDeAjustes = (f) => f.endsWith('settingsModal.js') || /ui[/\\]ajustes[/\\]/.test(f);
+  const ajustes = ficheros.filter(esDeAjustes).map(leer).join('\n');
+  const sucesos = [...new Set([...ajustes.matchAll(/(?:new CustomEvent|avisar)\('(synth:[^']+)'/g)].map((m) => m[1]))];
   assert.ok(sucesos.length > 5, `sucesos encontrados: ${sucesos}`);
-  const resto = ficheros.filter((f) => !f.endsWith('settingsModal.js')).map(leer).join('\n');
+  const resto = ficheros.filter((f) => !esDeAjustes(f)).map(leer).join('\n');
   const sordos = sucesos.filter((s) => !(s in SE_LEEN_AL_USARLOS) && !new RegExp(`addEventListener\\(\\s*'${s}'`).test(resto));
   assert.deepEqual(sordos, []);
 });

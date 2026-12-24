@@ -209,6 +209,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       casilla('singleFingerPanCheckbox', 'menu.panels.singleFingerPan'),
       casilla('multitouchControlsCheckbox', 'menu.panels.multitouchControls'),
       raya,
+      ajustesDe('atajosDeTeclado', 'settings.shortcuts', 'controls'),
       orden('ajustes', t('menu.preferences.settings'), 'openSettings', { tab: 'interface' }, atajo('settings'))
     ]
   };
@@ -276,8 +277,6 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     id: 'avanzado',
     label: t('menu.advanced'),
     submenu: [
-      casilla('optimizationsDebugCheckbox', 'menu.advanced.debugGlobal'),
-      raya,
       casilla('dormancyEnabledCheckbox', 'menu.advanced.dormancy'),
       casilla('dormancyDebugCheckbox', 'menu.advanced.dormancyDebug'),
       raya,

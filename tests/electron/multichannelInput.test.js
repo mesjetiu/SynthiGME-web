@@ -110,10 +110,10 @@ describe('Entrada multicanal: puertos PipeWire → Input Amplifiers', () => {
     const app = await makeApp();
     await activateMultichannelInput(app);
     const modal = app.audioSettingsModal;
-    modal.inputMultichannelMatrixContainer = document.createElement('div');
-    modal._buildInputMultichannelMatrix();
-    modal.inputMultichannelToggleButtons[0][0].click();   // quita puerto 1 → Ch1
-    modal.inputMultichannelToggleButtons[2][5].click();   // pone puerto 3 → Ch6
+    modal.createEmbeddableContent();
+    modal.updatePhysicalChannels(12, undefined, true);
+    modal.inputMatrixContainer.querySelector('[title="input amp 1 → In 1"]').click(); // lo quita
+    modal.inputMatrixContainer.querySelector('[title="input amp 3 → In 6"]').click(); // lo pone
     assert.deepEqual(active(app), [[1, 1], [2, 2], [2, 5], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7]]);
     modal.resetInputMultichannelRoutingToDefaults();
     assert.deepEqual(active(app), [0, 1, 2, 3, 4, 5, 6, 7].map(i => [i, i]));

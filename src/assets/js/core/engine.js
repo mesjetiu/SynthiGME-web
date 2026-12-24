@@ -130,6 +130,7 @@ export class AudioEngine {
     
     // Callbacks para notificar cambios de configuración de canales
     this._onPhysicalChannelsChange = null;
+    this._onOutputDeviceChange = null;
 
     this.masterL = null;
     this.masterR = null;
@@ -862,6 +863,7 @@ export class AudioEngine {
       try {
         await this.audioCtx.setSinkId(deviceId === 'default' ? '' : deviceId);
         log.info('Output device changed to:', deviceId);
+        this._onOutputDeviceChange?.(deviceId);
         
         // Detectar canales disponibles en el nuevo dispositivo
         const detectedChannels = await this._detectPhysicalChannels();
@@ -1104,6 +1106,14 @@ export class AudioEngine {
    */
   onPhysicalChannelsChange(callback) {
     this._onPhysicalChannelsChange = callback;
+  }
+
+  /**
+   * Avisa de la tarjeta por la que suena de verdad, antes de contar sus canales.
+   * @param {(deviceId: string) => void} callback
+   */
+  onOutputDeviceChange(callback) {
+    this._onOutputDeviceChange = callback;
   }
 
   /**

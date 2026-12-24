@@ -1485,9 +1485,6 @@ describe('SignalFlowHighlighter — CSS estático (main.css)', () => {
     assert.ok(bothMatch, '.signal-flow-both no referencia signal-flow-alternate');
   });
 
-  it('tiene regla .settings-row--indent para opción subordinada', () => {
-    assert.ok(css.includes('.settings-row--indent'), 'falta .settings-row--indent');
-  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

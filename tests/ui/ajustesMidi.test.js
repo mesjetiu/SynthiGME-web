@@ -14,14 +14,14 @@ const espera = () => new Promise(r => setTimeout(r, 0));
 describe('Ajustes → MIDI: borrar todas las asignaciones', () => {
   let seccion, gestor, i18n, borrado = 0, borrar;
   before(async () => {
-    const { SettingsModal } = await import('../../src/assets/js/ui/settingsModal.js');
+    const { crearAccionesMidi } = await import('../../src/assets/js/ui/ajustes/paginaMidi.js');
     ({ midiLearnManager: gestor } = await import('../../src/assets/js/midi/midiLearnManager.js'));
     i18n = await import('../../src/assets/js/i18n/index.js');
     await i18n.loadLocale('es');
     Object.defineProperty(gestor, 'mappingCount', { get: () => 2, configurable: true });
     borrar = gestor.clearAllMappings;
     gestor.clearAllMappings = () => { borrado++; };
-    seccion = Object.create(SettingsModal.prototype)._createMIDIActionsSection();
+    seccion = crearAccionesMidi();
     document.body.appendChild(seccion);
   });
   after(() => {

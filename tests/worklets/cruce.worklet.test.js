@@ -25,7 +25,7 @@ after(() => mock.timers.reset());
  * Los dos contextos en marcha: una rampa por los dieciséis canales y tirones de `bloques`.
  * `tarde`: en qué tirones el Synthi no llega, y hace dos en el siguiente.
  */
-function enMarcha({ bloques, tirones, primeroEntra = () => false, tarde = () => false }) {
+function enMarcha({ bloques, tirones, primeroEntra = () => false, tarde = () => false, apagado = () => false }) {
   const opciones = { processorOptions: { memoria: new SharedArrayBuffer(MEMORIA), orden: ORDEN } };
   const sale = new registrados['cruce-sale'](opciones);
   const entra = new registrados['cruce-entra'](opciones);
@@ -44,6 +44,7 @@ function enMarcha({ bloques, tirones, primeroEntra = () => false, tarde = () => 
     const pideEntra = () => {
       for (let b = 0; b < bloques; b++) { const s = canales(); entra.process([], [s]); otra.push(s); }
     };
+    if (apagado(t)) { pideEntra(); mock.timers.tick(11); continue; }
     if (tarde(t)) { pideEntra(); mock.timers.tick(11); continue; }
     if (t && tarde(t - 1)) { pideEntra(); pideSale(); pideSale(); mock.timers.tick(11); continue; }
     const orden = primeroEntra(t) ? [pideEntra, pideSale] : [pideSale, pideEntra];
@@ -85,6 +86,15 @@ describe('El cruce de las dos tarjetas', () => {
     assert.equal(largo.estado.faltas, corto.estado.faltas);
     assert.equal(largo.estado.retraso, 9 * BLOQUE);
     const [una, otra] = largo.pares.at(-1);
+    assert.equal(Math.floor(otra[0][0]), Math.floor(una[0][0]));
+  });
+
+  it('apagar el Synthi un rato no cuenta como llegar tarde', () => {
+    const apagado = (t) => t % 300 > 200;
+    const { pares, estado } = enMarcha({ bloques: 4, tirones: 1000, apagado });
+    assert.ok(estado.faltas > 0);
+    assert.equal(estado.retraso, 5 * BLOQUE);
+    const [una, otra] = pares.at(-1);
     assert.equal(Math.floor(otra[0][0]), Math.floor(una[0][0]));
   });
 

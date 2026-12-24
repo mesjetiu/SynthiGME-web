@@ -18,6 +18,7 @@ function enMarcha() {
   nodo.port.onmessage({ data: { puerto } });
   let n = 0;
   const sale = [[], []];
+  globalThis.currentFrame = 0;
   return {
     sale,
     llega(veces = 1) {
@@ -27,10 +28,13 @@ function enMarcha() {
         puerto.onmessage({ data: trozo });
       }
     },
+    /** Nadie usa las entradas: el contexto sigue, pero no pasa por aquí. */
+    sinPin(veces) { globalThis.currentFrame += 512 * veces; },
     pide(veces = 1) {
       for (let b = 0; b < 4 * veces; b++) {
         const salida = [new Float32Array(128), new Float32Array(128)];
         nodo.process([], [salida]);
+        globalThis.currentFrame += 128;
         salida.forEach((s, c) => sale[c].push(...s));
       }
     },
@@ -54,6 +58,16 @@ describe('Entradas del multicanal', () => {
     const antes = e.estado().hay;
     e.llega(15);
     for (let i = 0; i < 300; i++) { e.llega(); e.pide(); }
+    assert.ok(e.estado().hay <= antes + 512, `${antes} → ${e.estado().hay}`);
+  });
+
+  it('al poner un pin tras un rato sin ninguno, empieza sin retraso', () => {
+    const e = enMarcha();
+    for (let i = 0; i < 20; i++) { e.llega(); e.pide(); }
+    const antes = e.estado().hay;
+    e.llega(15);
+    e.sinPin(15);
+    e.pide();
     assert.ok(e.estado().hay <= antes + 512, `${antes} → ${e.estado().hay}`);
   });
 

@@ -85,7 +85,8 @@ class CruceEntra extends AudioWorkletProcessor {
     this.sospecha = 0;
     this.faltas = 0;       // bloques que no estaban a tiempo
     this.recolocadas = 0;
-    this.tropiezos = 0;    // ratos con faltas desde que se fijó el retraso
+    this.seguidas = 0;     // faltas en el rato que va
+    this.tropiezos = 0;    // ratos cortos con faltas desde que se fijó el retraso
     this.tropiezo = 0;     // hora del último
     this.antes = 0;        // hora del bloque anterior
     this.tiron = 0;        // muestras del tirón que va
@@ -113,12 +114,23 @@ class CruceEntra extends AudioWorkletProcessor {
       const quedan = (escritas - this.leida) | 0;
       if (quedan < BLOQUE || quedan > ANILLO - BLOQUE) {
         this.faltas++;
-        if (ahora - this.tropiezo > APARTE) this.tropiezos++;
-        this.tropiezo = ahora;
-      } else for (let c = 0; c < salida.length; c++) leer(this.anillo, c, this.leida, salida[c]);
+        this.seguidas++;
+      } else {
+        if (this.seguidas) this.tropezar(ahora);
+        for (let c = 0; c < salida.length; c++) leer(this.anillo, c, this.leida, salida[c]);
+      }
     }
     this.leida = (this.leida + BLOQUE) | 0;
     return true;
+  }
+
+  /** Se acaba un rato con faltas. Si ha sido largo, es que el Synthi estaba parado: no cuenta. */
+  tropezar(ahora) {
+    const corto = this.seguidas * BLOQUE <= 2 * Atomics.load(this.cuenta, 1);
+    this.seguidas = 0;
+    if (!corto) return;
+    if (ahora - this.tropiezo > APARTE) this.tropiezos++;
+    this.tropiezo = ahora;
   }
 
   empezarTiron(escritas, ahora) {

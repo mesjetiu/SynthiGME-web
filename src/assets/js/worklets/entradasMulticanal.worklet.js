@@ -12,7 +12,7 @@ const RESERVA = 256;
 const RESERVA_MAXIMA = 4096;
 const ATASCO = 9600; // lo más que se guarda de más con el contexto parado
 const REPASO = 375;  // bloques entre una mirada y otra a lo que sobra: un segundo
-const HOLGURA = 512; // lo que puede sobrar sin tocarlo
+const HOLGURA = 384; // lo que puede sobrar sin tocarlo: menos de un trozo, o unas entradas irían por detrás de otras
 
 class EntradasMulticanal extends AudioWorkletProcessor {
   /** `tiron`: muestras que pide el contexto de una vez. */
@@ -29,6 +29,7 @@ class EntradasMulticanal extends AudioWorkletProcessor {
     this.faltas = 0;
     this.minimo = Infinity; // lo menos que ha quedado en espera desde el último repaso
     this.bloques = 0;
+    this.toca = 0;    // por dónde ha de ir el contexto en el próximo bloque
     this.vive = true;
     this.port.onmessage = ({ data }) => {
       if (data === 'parar') {
@@ -74,8 +75,14 @@ class EntradasMulticanal extends AudioWorkletProcessor {
 
   process(_entradas, [salida]) {
     if (!this.vive) return false;
-    if (!this.suena) this.suena = this.hay >= this.suficiente;
-    if (!this.suena) return true;
+    // Sin un pin que use las entradas nadie llama aquí, y lo que llega mientras tanto es viejo
+    if (currentFrame !== this.toca) this.suena = false;
+    this.toca = currentFrame + BLOQUE;
+    if (!this.suena) {
+      if (this.hay < this.suficiente) return true;
+      this.tirar(this.hay - this.suficiente);
+      this.suena = true;
+    }
     if (this.hay < BLOQUE) {
       this.suena = false;
       this.faltas++;

@@ -16,7 +16,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | **hecho** (24-dic-2026): `design/zoom-general/ESTUDIO.md`, al final |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | **hecho** (24-dic-2026): `DEVELOPMENT.md`, «Los dos paquetes de Linux» |
 | A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | **hecho** (24-dic-2026): `TUTORIALES.md`, cursos 9 y 10 |
-| **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **el siguiente, tras A6; la noche del 24-dic-2026** |
+| **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **en curso** (24-dic-2026) |
 | **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | tras P1 y antes de A7 |
 | **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | tras R1 |
 | A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |

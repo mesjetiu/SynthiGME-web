@@ -35,9 +35,10 @@ describe('Pruebas de techo: la escena es el mueble de la aplicación', () => {
       'regenerar con: node design/zoom-general/techo/generar.mjs');
   });
 
-  it('lleva el armario, el pupitre, el reposabrazos y los siete paneles, en el orden de pintado', () => {
+  it('lleva el armario, el pupitre, el reposabrazos y los once paneles, en el orden de pintado', () => {
     assert.deepEqual(escena.piezas.map(p => p.id), [
       'armario', 'panel-1', 'panel-2', 'panel-3', 'panel-4',
+      'panel-a', 'panel-b', 'panel-c', 'panel-d',
       'pupitre', 'panel-5', 'panel-6', 'panel-output', 'reposabrazos'
     ]);
     assert.deepEqual(escena.piezas.filter(p => p.plano === 'pupitre').map(p => p.id),

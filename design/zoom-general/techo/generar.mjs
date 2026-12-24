@@ -4,7 +4,7 @@
 // mapas de bits, una sola vez y fuera del navegador del móvil.
 //
 //   1. Abre la aplicación (src/) en Chromium, en la vista plana, y fotografía
-//      cada uno de los siete paneles de frente, con su aspecto real (fondo,
+//      cada uno de los once paneles de frente, con su aspecto real (fondo,
 //      mandos, pines), a 2048 px de lado.
 //   2. Pasa a píxeles las tres piezas del mueble (armario, pupitre desplegado y
 //      reposabrazos) desde sus SVG, a 4096 px de ancho.
@@ -23,6 +23,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { IDS_DE_PANEL, panelDe } from '../../../src/assets/js/utils/paneles.js';
 import { describirEscena, NIVELES_PANEL, NIVELES_MUEBLE } from './escena.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -32,7 +33,7 @@ const DESTINO = path.join(WEB, 'pruebas/techo');
 const TRABAJO = process.env.TRABAJO || path.join(os.homedir(), 'trabajo/SynthiGME-web/techo');
 const LADO_PANEL = Math.max(...NIVELES_PANEL);
 const ANCHO_MUEBLE = Math.max(...NIVELES_MUEBLE);
-const PANELES = ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'];
+const PANELES = IDS_DE_PANEL;
 const PIEZAS = { armario: 'mueble_armario.svg', pupitre: 'mueble_pupitre.svg', reposabrazos: 'mueble_reposabrazos.svg' };
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
@@ -55,7 +56,7 @@ await mkdir(path.join(DESTINO, 'img'), { recursive: true });
 
 const navegador = await chromium.launch();
 try {
-  // ── Los siete paneles, de frente ──
+  // ── Los paneles, de frente ──
   {
     const ctx = await navegador.newContext({
       viewport: { width: 1800, height: 1000 }, deviceScaleFactor: LADO_PANEL / 760, serviceWorkers: 'block'
@@ -73,7 +74,7 @@ try {
     const errores = [];
     page.on('pageerror', e => errores.push(e.message));
     await page.goto(`${base}/index.html`);
-    await page.waitForFunction(() => document.querySelectorAll('.panel').length >= 7, null, { timeout: 30000 });
+    await page.waitForFunction(() => document.querySelectorAll('.panel').length >= 11, null, { timeout: 30000 });
     await page.waitForTimeout(5000);
     await page.evaluate(() => document.querySelectorAll('.toast, .splash, #splash').forEach(e => e.remove()));
     if (await page.evaluate(() => document.body.classList.contains('render-performance'))) throw new Error('la página está en el modo ligero');
@@ -85,14 +86,19 @@ try {
     await page.evaluate(() => document.body.classList.remove('is-low-zoom'));
     await page.waitForTimeout(1500);
     for (const id of PANELES) {
+      // La página no se desplaza: cada panel se lleva a la esquina
+      await page.evaluate((pid) => {
+        const p = document.getElementById(pid);
+        document.getElementById('viewportInner').style.setProperty('transform', `translate(${-p.offsetLeft}px, ${-p.offsetTop}px)`, 'important');
+      }, id);
+      await page.waitForTimeout(300);
       const caja = await page.locator(`#${id}`).boundingBox();
-      if (!caja || Math.abs(caja.width - 760) > 1 || Math.abs(caja.height - 760) > 1) {
-        throw new Error(`${id}: se esperaba un panel de 760 × 760 y mide ${caja?.width} × ${caja?.height}`);
+      if (!caja || Math.abs(caja.width - 760) > 1 || Math.abs(caja.height - panelDe(id).alto) > 1) {
+        throw new Error(`${id}: se esperaba un panel de 760 × ${panelDe(id).alto} y mide ${caja?.width} × ${caja?.height}`);
       }
       // Nada encima del panel (un aviso, un velo): lo de arriba en su centro tiene que ser suyo
       const limpio = await page.evaluate((pid) => {
         const p = document.getElementById(pid);
-        p.scrollIntoView({ block: 'center', inline: 'center' });
         const r = p.getBoundingClientRect();
         return p.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
       }, id);

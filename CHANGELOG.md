@@ -8,6 +8,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Los enchufes son paneles**: las cuatro placas de conectores de debajo del armario son ahora los paneles A, B, C y D, y se tratan como los demás. Doble toque para acercarlos, su ventana, su
+  tecla (de la A a la D), sus notas, los menús y la aplicación de escritorio. «Reiniciar enchufes» deja sus conexiones con la tarjeta como de serie. Y están redibujados contra las fotos del
+  Synthi de Cuenca, con las cajas, los conectores y los rótulos en su sitio.
 - **El Invertor/Buffer del panel 4** (planos D100-15 de 1982): suma un voltaje fijo (Offset) al que entra y lo saca igual, atenuado o del revés (Gain). Entrada en la
   columna 65 de la matriz de control y salida en la fila 122. Para tocar el teclado con la escala al revés, o corrida. Con OSC (`/invertor/gain`, `/invertor/offset`), patches y sala.
 - **Sonidos de ejemplo** (☰ → Sonidos de ejemplo, o la ventana de Patches): catorce montajes de los dos manuales del Synthi 100, listos para abrir y tocar. Siete suenan solos, cinco

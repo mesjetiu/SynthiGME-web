@@ -14,11 +14,11 @@ Puedes usar el sintetizador ahora mismo entrando en el siguiente enlace:
 *Funciona en Chrome, Edge, Firefox y Safari (versiones recientes).*
 
 ### 🖥️ Versión de Escritorio
-También hay una aplicación de escritorio para Windows y Linux, con menú completo, OSC y audio multicanal (16 salidas y 12 entradas en Linux). **Todavía no hay descargas publicadas**: de momento hay que compilarla ([DEVELOPMENT.md](DEVELOPMENT.md)).
+También hay una aplicación de escritorio para Windows y Linux, con menú completo, OSC y audio multicanal (16 salidas y 12 entradas en Linux). **Todavía no hay descargas publicadas**: de momento hay que compilarla ([DEVELOPMENT.md](DEVELOPMENT.md)). En Linux salen un `.deb` (el que conviene en Ubuntu y Debian) y un AppImage, que no se instala.
 
 ### ▶️ Primeros pasos
 1. Abre el enlace. El sonido se activa con el primer clic o toque (lo exige el navegador). En el móvil, gíralo en horizontal.
-2. **Doble clic** (o doble toque) sobre un panel para acercarte; repítelo para volver. También valen la rueda con `Ctrl`, el pellizco y las teclas `1`-`7`.
+2. **Doble clic** (o doble toque) sobre un panel para acercarte; repítelo para volver. También valen la rueda con `Ctrl` y el pellizco. Las teclas `1`-`7` sacan cada panel a una ventana.
 3. Como en el Synthi 100 original, **nada suena hasta que se conecta**: sube el nivel de una onda de un oscilador (panel 3), pon en la matriz de audio (panel 5) un pin entre esa onda y un canal de salida, enciende el interruptor de ese canal y sube su fader (panel 7).
 4. ¿Mejor paso a paso? En ☰, arriba a la derecha, **Aprender** abre los tutoriales. Y **Sonidos de ejemplo**, catorce montajes listos para abrir y tocar. Ahí están también los patches, los teclados, grabar, los ajustes…
 
@@ -39,43 +39,57 @@ Asegúrate de que el interruptor físico de silencio de tu iPhone/iPad no está 
 **Rendimiento en móviles:**
 El motor de audio es exigente. Si notas cortes o "glitches" en el sonido:
 1. Cierra otras pestañas del navegador.
-2. Usa el modo "Dormancy" (activado por defecto) que apaga los módulos que no estés usando.
+2. Comprueba que en Ajustes › Avanzado sigue puesto «Dejar en reposo lo que no está conectado» (viene así).
 
 ---
 
 ## 🎹 Manual de Usuario
 
-### Características Principales
+### El instrumento
 
-| Módulo | Descripción |
-|--------|-------------|
-| **12 Osciladores** | Formas de onda: pulso, seno, triángulo, diente de sierra. Rango 1Hz–10kHz. Incluye *Hard Sync* y *PWM CV desde matriz*. |
-| **Generadores de Ruido** | 2 Generadores con filtro COLOUR auténtico IIR 6dB/oct (circuito Synthi 100 Cuenca). Transición continua LP↔white↔HP. |
-| **Filtros CEM3320** | 8 filtros del Panel 1 (4 LP + 4 HP), 4 polos, 24 dB/oct, según los planos de 1982. 1 V por octava. Oscilan solos: el paso bajo desde 3 de Response y el paso alto desde 6,4. Entradas de audio y CV de cutoff en matrices. |
-| **3 Envelope Shapers** | Generador de envolvente ADSR+Delay con 5 modos (Gated F/R, Free Run, Gated, Triggered, Hold). Tiempos de 1 ms a 20 s, gobernables por tensión. Salida de ±10,5 V para modulación vía matrices, y VCA propio. |
-| **3 Ring Modulators** | Multiplicador de señales de precisión (chip 4214AP). Soft-clip tanh, breakthrough −64dB. |
-| **Spring Reverb** | Reverberación de muelle con allpass + feedback loop (RT60=2.4s). Mix wet/dry con control CV. |
-| **Octave Filter Bank** | 8 filtros paso-banda en paralelo (59–7924 Hz, 12 dB/oct, Q≈2), con los centros y la ganancia de sus condensadores y resistencias. Potenciómetros 10K log por banda. |
-| **Secuenciador Digital** | Digital Sequencer 1000: memoria de 1024 eventos, 6 pistas de voltaje (0-7V, DAC 8-bit), 4 pistas de key/gate. Grabación selectiva con overdubbing. Clock interno 0.1-500 Hz. Display hex. |
-| **Pitch to Voltage** | Convertidor de altura a tensión, 1 V por octava. Sigue la fundamental de lo que entra y guarda la última nota. |
+Cada módulo sale de los planos de la máquina de Cuenca (Datanomics, 1982), y se ha comprobado contra ellos.
+
+| Módulo | Qué hace |
+|--------|----------|
+| **12 osciladores** | Seno, sierra, pulso y triángulo a la vez, con la forma y el ancho regulables. De un ciclo cada 12 segundos a más de 20 kHz, en dos márgenes (HI y LO). Se sincronizan unos con otros por la matriz. |
+| **2 generadores de ruido** | Con *Colour*, del grave al agudo pasando por el blanco. |
+| **8 filtros** | 4 paso bajo y 4 paso alto, de 24 dB por octava, gobernables por tensión (1 V por octava). Oscilan solos: el paso bajo desde 3 de *Response* y el paso alto desde 6,4. |
+| **Banco de octavas** | 8 filtros fijos, de 59 a 7924 Hz, cada uno con su nivel. |
+| **3 envolventes** | Delay, Attack, Decay, Sustain y Release, con cinco modos, y su propio amplificador. |
+| **3 moduladores de anillo** | Multiplican dos señales. |
+| **Reverberación de muelle** | Con la mezcla gobernable por tensión. |
+| **Eco A.D.L.** | De unos 28 a 571 ms. La realimentación oscila sola cerca del tope. |
+| **3 limitadores de pendiente** (*slew limiters*) | Convierten los saltos en rampas: portamento y deslizamientos. |
+| **2 seguidores de envolvente** | El volumen de lo que entra, convertido en tensión. |
+| **Convertidor de altura a tensión** | Sigue la nota de lo que entra y guarda la última. |
 | **Invertor/Buffer** | Suma un voltaje fijo al que entra y lo saca igual, atenuado o del revés. |
-| **Teclados duales** | Upper y Lower keyboard con Pitch (1V/Oct), Gate y Velocity. Modos Normal/Latch/Legato. MIDI Learn. Ventana flotante PiP. |
-| **Random CV Generator** | Generador de voltaje aleatorio con reloj 0.2-20 Hz y jitter configurable. 2 salidas DC ±2.5V + pulso Key. |
-| **Joysticks** | 2 joysticks XY con voltaje DC bipolar (±8V), knobs Range X/Y independientes. Control en tiempo real para modulación de parámetros vía matriz de control. |
-| **Filtros de salida** | Filtro RC pasivo de 1er orden (6 dB/oct, fc ≈ 677 Hz) en cada canal de salida. Corrección tonal suave y musical. |
-| **VCA de salida** | Curva CEM 3330 (10 dB/V), saturación suave y filtro anti-click de 1 polo (τ=5ms) tras la suma fader+CV. |
-| **Matrices 60x60** | Dos matrices de conexión: Audio (Panel 5) y Control (Panel 6). Usa los pines para conectar módulos. |
+| **Voltaje aleatorio** | Dos tensiones al azar y un disparo, de uno cada 5 segundos a unos 50 por segundo. |
+| **Secuenciador digital 1000** | 1024 pasos, 6 pistas de tensión (de 0 a 7 V) y 4 de llave, que se graban por separado. Reloj de 0,1 a 50 Hz, o el de fuera. |
+| **2 teclados** | Altura, velocidad y disparo. Se tocan con el ratón, con el dedo o por MIDI. |
+| **2 joysticks** | ±8 V por eje, con un mando de alcance en cada uno. |
+| **8 entradas, 4 envíos y 4 retornos** | Micrófono, línea y aparatos de fuera. |
+| **8 canales de salida** | Fader, filtro, panorama, interruptor y voltímetro, con el nivel gobernable por tensión. |
 | **Osciloscopio** | El Gould OS300 del panel 2, con sus mandos: dos canales, VOLTS/CM, TIME/CM, disparo y X-Y. |
-| **Grabación** | Exporta tu sesión directamente a archivos de audio WAV multitrack (hasta 12 pistas). |
-| **Patches** | Guarda y carga tus configuraciones. Incluye autoguardado para no perder trabajo, y catorce sonidos de ejemplo sacados de los manuales. |
-| **Undo/Redo** | Deshaz/rehaz cambios con Ctrl+Z / Ctrl+U (hasta 50 estados). |
-| **Knobs SVG** | Controles rotativos auténticos del Synthi 100 original con colores reales. Estilo CSS alternativo disponible en Ajustes. |
-| **Notas post-it** | Notas arrastrables sobre paneles y viewport. Texto enriquecido, colores, copiar/pegar. |
-| **Flujo de señal** | Hover/tap sobre módulo o pin muestra orígenes (cyan) y destinos (magenta) con glow animado. |
-| **Menú contextual** | Clic derecho/long press para reiniciar panel, módulo o control individual. |
-| **MIDI Learn** | Conecta cualquier controlador MIDI externo a los controles del sintetizador. CC, Pitch Bend y Notes. Menú contextual → "MIDI Learn". Mappings persistentes y exportables. |
-| **Easter egg** | Secuencia secreta en joysticks desencadena animación y pieza electroacústica. |
-| **Audio Multicanal** | 16 salidas y 12 entradas independientes en Linux (PipeWire). [Más info](MULTICHANNEL.md). |
+| **Frecuencímetro** | Cuenta de verdad lo que le llega. |
+| **Las dos matrices** | Audio (panel 5) y control (panel 6): con sus pines se une todo lo demás. |
+
+### Lo que no tenía el de verdad
+
+| | |
+|--------|----------|
+| **Aprender** | Tutoriales guiados sobre el propio instrumento. |
+| **Sonidos de ejemplo** | Catorce montajes sacados de los manuales, listos para abrir y tocar. |
+| **Patches** | Guarda y carga tus configuraciones, con autoguardado. |
+| **Deshacer y rehacer** | Hasta 50 pasos. |
+| **Tocar juntos** | Varios aparatos en la misma Wi-Fi mueven un solo Synthi (☰ › Sala). |
+| **Grabación** | WebM en estéreo, o WAV de hasta 12 pistas. |
+| **MIDI** | Pulsación larga o clic derecho sobre un mando, *MIDI Learn*, y se mueve con tu controlador. Se guarda, se exporta y se importa. |
+| **Flujo de señal** | Al pasar por un módulo o un pin se ilumina de dónde viene la señal y a dónde va. |
+| **Menú de cada mando** | Con clic derecho o pulsación larga: reiniciar el mando, el módulo o el panel, y lo que toque en cada sitio. |
+| **Notas** | Papeles de colores para dejar encima de los paneles. |
+| **Audio multicanal** | 16 salidas y 12 entradas en la aplicación de Linux. [Más información](MULTICHANNEL.md). |
+
+Y una sorpresa escondida en los joysticks.
 
 ### Navegación visual
 
@@ -83,7 +97,7 @@ El motor de audio es exigente. Si notas cortes o "glitches" en el sonido:
 - **Ventanas (PiP)** (Ajustes › Pantalla › Forma de trabajar): el mismo gesto saca el panel a una ventana flotante, que recuerda su sitio y su tamaño. Repite el gesto para devolverlo.
 
 ### Atajos de Teclado
-Usar el teclado hace la experiencia mucho más fluida:
+Casi todos se pueden cambiar en Ajustes › Manejo › Atajos de teclado.
 
 | Tecla | Acción |
 |-------|--------|
@@ -95,37 +109,31 @@ Usar el teclado hace la experiencia mucho más fluida:
 | `Shift+I` | Reinicializar (Panic) |
 | `Ctrl+Z` | Deshacer |
 | `Ctrl+U` | Rehacer |
-| `1`-`7` | Extraer/devolver rápidamente cada panel usando su última geometría PiP |
-| `0` | Extraer/devolver todos los paneles; si una PiP está enfocada, ajustarla a formato cuadrado |
-| `←↑→↓` | Panear la PiP enfocada o, si no hay ninguna, el canvas principal |
-| `Ctrl+`/`Ctrl-` | Zoom in/out del contenido de la PiP enfocada o del canvas |
-| `Ctrl+0` | Restablecer el zoom del contenido de la PiP enfocada o del canvas |
-| `+` / `-` / `0` | Con una PiP enfocada: maximizar, restaurar tamaño o ajustar a cuadrado |
-| `Esc` (doble) | Cerrar todas las PiP abiertas |
-| `Ctrl` + Click | Mover knobs 10 veces más rápido |
-| `Shift` + Click | Mover knobs con precisión fina |
+| `1`-`7` | Sacar cada panel a una ventana, donde se dejó la última vez, y devolverlo |
+| `8` | Mostrar u ocultar los teclados |
+| `9` / `0` | Sacar todos los paneles / devolverlos todos |
+| `Alt` / `Ctrl` (mantener) | Ver los números de los paneles / resaltar el flujo de señal |
+| `←↑→↓` | Mover la ventana enfocada o, si no hay ninguna, la vista |
+| `Ctrl` `+` / `Ctrl` `-` | Acercar y alejar la ventana enfocada o la vista |
+| `Ctrl+0` | Volver al zoom de partida |
+| `+` / `-` / `0` | Con una ventana enfocada: agrandarla del todo, devolverla a su tamaño o dejarla cuadrada |
+| `Esc` (doble) | Cerrar todas las ventanas |
+| `Ctrl` / `Shift` al girar un mando | Diez veces más rápido / más fino |
+| `Tab` y las flechas | Llegar a un mando y girarlo; los interruptores, con `Intro` |
 
 > **Versión de escritorio:** todo lo de la barra rápida, los atajos y Ajustes está también en el menú de la aplicación, en el mismo idioma y siempre al día.
 
 ### Ajustes
 
-En ☰ › Ajustes, o con la tecla `S`:
-- **Idioma**: Cambia el idioma de la interfaz. Actualmente soportamos:
-  - 🇪🇸 Español
-  - 🇬🇧 English
-  - 🇫🇷 Français
-  - 🇩🇪 Deutsch
-  - 🇮🇹 Italiano
-  - 🇵🇹 Português
-  - 🇨🇿 Čeština
-- **Pantalla**: el mueble entero o solo los paneles, la inclinación del pupitre, el brillo de lo que se mueve y las ayudas.
-- **Manejo**: con el dedo, los faders y los atajos de teclado.
+En ☰ › Ajustes, o con la tecla `S`. En siete idiomas: español, inglés, francés, alemán, italiano, portugués y checo.
+
+- **General**: el idioma, el autoguardado y que la pantalla no se apague.
+- **Pantalla**: el mueble entero o solo los paneles, la inclinación del pupitre, el estilo de los mandos, el brillo de lo que se mueve y las ayudas.
+- **Manejo**: con el dedo, los pines con un solo toque, los faders y los atajos de teclado.
 - **Audio**: la tarjeta, la latencia, la grabación y a dónde va cada salida y cada entrada, que se recuerda para cada tarjeta.
-- **Mandos**: Alterna entre knobs SVG auténticos del Synthi 100 (por defecto) y knobs CSS simplificados.
-- **Efecto glow**: Elige entre 4 presets de halo en controles: performance, standard, subtle u off.
-- **Flujo de señal**: Activa/desactiva el resaltado visual de conexiones al pasar sobre módulos.
-- **MIDI**: Dispositivos detectados, tabla de mappings activos, exportar/importar configuración.
-- **Emulación de voltajes**: Activa el comportamiento "analógico" (saturación, imprecisión de componentes) para un sonido más auténtico.
+- **MIDI**: los aparatos que hay y lo que mueve cada uno.
+- **OSC** (solo en el escritorio): para hablar con SuperCollider y otros programas.
+- **Avanzado**: lo que imita de los circuitos (saturación, tolerancia de las piezas) y lo que gasta.
 
 ---
 
@@ -138,7 +146,7 @@ SynthiGME incluye un sistema de **reportes anónimos** completamente opcional:
 - **Anónimo**: un UUID aleatorio identifica la instalación, sin nombre, email ni IP.
 - **Mínimo**: solo se reportan errores técnicos y arranques de sesión.
 - **Sin datos musicales**: nunca se envían configuraciones de knobs, patches ni contenido.
-- **Configurable**: puedes activar/desactivar en cualquier momento desde Ajustes > Avanzado.
+- **Configurable**: puedes activar/desactivar en cualquier momento desde Ajustes › General.
 
 Los reportes ayudan a detectar errores en distintas plataformas y mejorar la estabilidad de la aplicación.
 
@@ -161,7 +169,8 @@ Este es un proyecto Open Source. Si quieres ver el código, compilarlo tú mismo
 1. **[Guía de Desarrollo (DEVELOPMENT.md)](DEVELOPMENT.md)**: Instrucciones para instalar, compilar y ejecutar tests.
 2. **[Arquitectura (ARCHITECTURE.md)](ARCHITECTURE.md)**: Explicación profunda de cómo funciona el motor de audio y la UI.
 3. **[Protocolo OSC (OSC.md)](OSC.md)**: Documentación para controlar el sintetizador externamente.
-4. **[Audio Multicanal (MULTICHANNEL.md)](MULTICHANNEL.md)**: Guía de configuración de salida/entrada multicanal (Linux + PipeWire).
+4. **[Hoja de ruta (HOJA-DE-RUTA.md)](HOJA-DE-RUTA.md)**: dónde está el proyecto, qué sigue y qué documento mirar para cada cosa.
+5. **[Audio Multicanal (MULTICHANNEL.md)](MULTICHANNEL.md)**: Guía de configuración de salida/entrada multicanal (Linux + PipeWire).
 
 > **Nota:** La carpeta `docs/` se genera automáticamente. No edites archivos allí.
 

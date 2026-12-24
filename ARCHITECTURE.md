@@ -2353,7 +2353,7 @@ El proceso principal implementa:
 | **BrowserWindow** | Ventana 1280×720 (mínimo 1024×600) con `nodeIntegration: false` y `contextIsolation: false` (lo pide el `SharedArrayBuffer` del audio). Una sola copia: la segunda trae al frente la primera |
 | **Cierre** | Pregunta, y cierra con `close()`, no con `destroy()`: la página guarda la sesión en `beforeunload`. Si está grabando vuelve a preguntar; si no contesta en 5 s, se cierra igual |
 | **Enlaces** | Los de fuera, al navegador del sistema; la ventana no sale nunca de la aplicación |
-| **Menú nativo** | 11 menús con los textos de la web en sus 7 idiomas, al día con ella en los dos sentidos. Ver abajo |
+| **Menú nativo** | 10 menús con los textos de la web en sus 7 idiomas, al día con ella en los dos sentidos. Ver abajo |
 | **Título localizado** | Título de ventana traducido a 7 idiomas, se actualiza al cambiar idioma |
 | **Autoplay de audio** | `autoplayPolicy: 'no-user-gesture-required'` para síntesis sin interacción |
 | **Nombre en audio** | `app.setName('SynthiGME')` + flag `AudioServiceOutOfProcess` deshabilitado para mostrar nombre correcto en PipeWire/PulseAudio |
@@ -2363,17 +2363,20 @@ El proceso principal implementa:
 
 | Menú | Contenido |
 |------|-----------|
-| **Archivo** | Patches, autoguardado y sesión anterior, recargar, salir |
-| **Edición** | Deshacer, rehacer, reiniciar el sintetizador y si se pregunta antes |
-| **Ver** | Modo de trabajo, vista general (mueble o plana), inclinación del pupitre, luz del armario, los dos candados, cabeceras fijas de las matrices, zoom, barra rápida, pantalla completa |
-| **Preferencias** | Idioma, pines inactivos, cartelitos, flujo de señal, resplandor, mandos, formato del secuenciador, faders, nitidez, táctil |
-| **Audio** | Motor encendido, latencia, silencio, grabar, impedir la suspensión |
-| **Paneles** | Cada panel en su ventana flotante, todos a la vez, teclados, recordar la disposición |
-| **Sala** | En qué sala se está, entrar, salir, ser el máster y su candado |
-| **Avanzado** | Reposo de módulos, atajo del filtro, emulación de voltajes, telemetría |
-| **MIDI** | Encender, cuántas asignaciones y aparatos, borrar, exportar, importar |
+| **Archivo** | Patches, grabar, empezar de cero, recargar, salir |
+| **Edición** | Deshacer, rehacer |
+| **Ver** | Los dos candados, zoom, barra rápida, pantalla completa (F, y también F11) |
+| **Paneles** | Cada panel en su ventana flotante, todos a la vez, teclados |
+| **Audio** | Lo de Ajustes → Audio, y el silencio |
+| **MIDI** | Encender, cuántas asignaciones y aparatos, exportar, importar, borrar |
 | **OSC** | Encender, SuperCollider, modo, registro |
+| **Sala** | En qué sala se está, entrar, salir, ser el máster y su candado |
+| **Ajustes** | Abrir la ventana, y un submenú por sección: General, Pantalla, Manejo y Avanzado |
 | **Ayuda** | Tutoriales, acerca de, repositorio, avisar de un fallo, versiones |
+
+**Una cosa se llama igual en los dos sitios.** Cada opción usa la clave de texto de la web, y las
+de Ajustes van en el menú de su sección y en el orden de la ventana. Las claves `menu.*` son solo
+para lo que la web no tiene.
 
 **El menú no tiene lógica propia.** Una opción que está en Ajustes lleva el `id` de
 su control en el diálogo, y al pulsarla el puente mueve
@@ -2385,13 +2388,17 @@ lo manda si es distinto. Al pulsar una casilla Electron le da la vuelta sola; el
 la deja como estaba hasta que la web cuente que ha cambiado, y así no miente si no
 llega a hacerse (OSC con el puerto ocupado, la sala que no deja).
 
+**Pulsar el menú cuenta como un gesto del usuario**, porque se lo dice `enviar`. Para Chromium no lo
+es, y sin gesto no abre el selector de ficheros: «Importar» no hacía nada.
+
 **Los atajos se enseñan, pero los atiende la web** (`registerAccelerator: false`): ahí
 se pueden cambiar, y se callan al escribir en un campo.
 
 **Para que no se quede atrás:** `tests/electron/menuFrenteALaWeb.test.js` hace el
 inventario de la barra rápida, los controles de Ajustes, los atajos y el menú
 contextual, y falla con lo nuevo que ni esté en el menú ni figure en su tabla con el
-motivo. También si el menú mueve un ajuste que ya no existe. Para verlo en la
+motivo. También si el menú mueve un ajuste que ya no existe, o si cambian el nombre (en los siete
+idiomas), el atajo, la sección o el orden. Para verlo en la
 aplicación de verdad: `design/electron/probar_escritorio.mjs`.
 
 ### Por qué servidor HTTP en lugar de `file://`
@@ -2538,7 +2545,7 @@ Para builds firmados de macOS, usar CI/CD con GitHub Actions (ver README.md).
 | MIDI | Web MIDI API (MIDI Learn) | Web MIDI API (MIDI Learn) |
 | Audio | Depende del navegador | Chromium fijo |
 | **Audio multicanal** | Los canales de la tarjeta, si el sistema los da | 16 salidas + 12 entradas (Linux con PipeWire) |
-| **Menú nativo** | No | 11 menús, al día con la web en los dos sentidos |
+| **Menú nativo** | No | 10 menús, al día con la web en los dos sentidos |
 | **OSC** | No disponible | UDP multicast + SuperCollider |
 
 ---
@@ -2745,8 +2752,8 @@ Sigue el mismo patrón que el módulo OSC:
 ### Menú Electron
 
 En Electron, el menú **MIDI** enciende y apaga, dice cuántas asignaciones y aparatos
-hay, y borra, exporta e importa las asignaciones con los mismos eventos que Ajustes
-(ver 13.1).
+hay, y borra, exporta e importa las asignaciones por el mismo camino que Ajustes
+(`accionesMidi`, en `ui/ajustes/paginaMidi.js`): con sus avisos, y preguntando antes de borrar.
 
 ### Tests
 
@@ -2797,7 +2804,7 @@ hay, y borra, exporta e importa las asignaciones con los mismos eventos que Ajus
 - [x] **Grabación**: Sistema de grabación multitrack WAV → Ver [Sección 6](#6-sistema-de-grabación-de-audio)
 - [x] **Atajos de teclado**: Sistema de shortcuts personalizables → Ver [Sección 7](#7-sistema-de-atajos-de-teclado)
 - [x] **Multicanal**: 16 salidas y 12 entradas en Linux con PipeWire. Ver [MULTICHANNEL.md](MULTICHANNEL.md)
-- [x] **Menú nativo Electron**: 11 menús con los textos de la web, al día con ella en los dos sentidos
+- [x] **Menú nativo Electron**: 10 menús con los textos de la web, al día con ella en los dos sentidos
 - [x] **Manejo de errores**: Error handler global, protección de worklets y bootstrap, toast unificado con niveles → Ver [Sección 17](#17-manejo-de-errores-y-telemetría)
 - [x] **Telemetría anónima**: Sistema opt-in con consentimiento, Google Sheets + alertas Telegram → Ver [Sección 17](#17-manejo-de-errores-y-telemetría)
 - [x] **MIDI**: Soporte para controladores externos → Ver [Sección 13.3](#133-midi-learn)

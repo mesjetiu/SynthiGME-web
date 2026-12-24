@@ -30,6 +30,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - A mano, lo que solo estaba en otro menú: encender el MIDI y los rótulos fijos de las matrices.
   - Fuera lo que no hacía nada: el aviso de «todas las optimizaciones», la escala de renderizado y, en la web, OSC, que necesita la aplicación de escritorio.
   - El autoguardado de cada 10 minutos guarda; antes, con ese valor, no guardaba nunca.
+- **El menú de la aplicación de escritorio, con el orden y los nombres de la web**: un menú Ajustes con las secciones de su ventana, y grabar y empezar de cero en Archivo.
+  Cada cosa se llama igual en los dos sitios, en los siete idiomas. Pantalla completa, también con F11.
+- **Electron 45** (era el 40), con el Chromium de diciembre. En Windows ya no hay versión de 32 bits, y en Mac hace falta macOS 13.
 - **El menú rápido (☰), ordenado**: en vez de una fila de catorce iconos, un panel con nombres y en grupos, con los tutoriales lo primero.
   A la vista quedan solo el silencio y ☰, y deshacer y rehacer cuando hay algo que deshacer.
 - **Se abre con todo a la vista**: el mueble hasta el suelo, con el teclado delante y un altavoz a cada lado. Antes se abría más cerca, cortado por
@@ -157,6 +160,7 @@ Una caza de fallos por todo el instrumento, cada uno con su test (`design/caza-b
 **Patches, mandos y OSC**
 - Importar un patch funciona siempre, también en el móvil, y avisa si el archivo no vale. Cargar uno antiguo no deja restos del anterior.
 - Deshacer ya no corta el sonido, y tras recuperar la última sesión no la borra.
+- Recuperar la última sesión deja los osciladores como estaban; les cambiaba los niveles y las formas cada vez.
 - Reiniciar y MIDI Learn funcionan en todos los módulos, y reiniciar se puede deshacer. «Borrar todas» las asignaciones MIDI las borra.
 - OSC: no se pierden mensajes seguidos, los mandos de la pantalla siguen a lo que llega, los pines se quitan siempre, se entienden los
   bundles de SuperCollider y se aplican el prefijo y el modo elegidos en Ajustes. Con el DSP apagado también se mandan los pines.
@@ -172,6 +176,7 @@ Una caza de fallos por todo el instrumento, cada uno con su test (`design/caza-b
 
 **Escritorio**
 - Cerrar con la X guarda la sesión; abrirla dos veces trae la ventana que ya estaba; los enlaces van al navegador; si algo falla, lo dice.
+- «Importar» las asignaciones MIDI desde el menú no hacía nada, y borrarlas todas no preguntaba.
 
 ---
 

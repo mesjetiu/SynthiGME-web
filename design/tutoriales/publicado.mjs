@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Lo publicado, no src/: hace tutoriales enteros en la web de Pages entrando por el menú Aprender, y mide si suena el canal 1
 // al acabar cada paso. No usa los módulos sueltos, que en lo compilado no están. Sale con 1 si algo no va.
-// Uso: node design/tutoriales/publicado.mjs <carpeta> [pc|movil|pie] tutorial…   (WEB=otra dirección)
+// Uso: node design/tutoriales/publicado.mjs <carpeta> [pc|movil|pie] tutorial…   (WEB=otra dirección; NAVEGADOR=webkit o firefox)
 import { mkdirSync } from 'node:fs';
-import { chromium } from 'playwright';
+import * as playwright from 'playwright';
 
 const [SALIDA = '/tmp/publicado', QUE = 'pc', ...cuales] = process.argv.slice(2);
 const WEB = process.env.WEB ?? 'https://mesjetiu.github.io/SynthiGME-web/';
@@ -14,8 +14,10 @@ let mal = 0;
 const comprobar = (que, ok, detalle = '') => { if (!ok) mal++; console.log(`${ok ? 'BIEN' : 'MAL '} ${que} ${detalle}`); };
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
-const navegador = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-const ctx = await navegador.newContext({ viewport: { width, height }, hasTouch: tactil, isMobile: tactil, deviceScaleFactor: tactil ? 2 : 1 });
+// WEBKIT=<ruta>: el instalado, si no es el de esta versión de Playwright
+const cual = process.env.NAVEGADOR ?? 'chromium';
+const navegador = await playwright[cual].launch(cual === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : { executablePath: process.env.WEBKIT });
+const ctx = await navegador.newContext({ viewport: { width, height }, hasTouch: tactil, ...(cual !== 'firefox' && { isMobile: tactil }), deviceScaleFactor: tactil ? 2 : 1 });
 await ctx.addInitScript(() => {
   for (const [k, v] of Object.entries({ 'synthigme-telemetry-enabled': 'false', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es' })) localStorage.setItem(k, v);
 });

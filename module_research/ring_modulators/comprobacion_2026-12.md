@@ -29,4 +29,4 @@ Dos señales de 4 V dan su suma y su resta con 3,1 V cada una, y antes con menos
 
 ## Lo que cuesta
 
-Uno, en un PC: 0,4 % de un núcleo. **No se ha medido en un móvil.**
+Uno, en un PC: 0,4 % de un núcleo. Todos juntos, y con el procesador frenado, en `../../design/coste/LEEME.md`.

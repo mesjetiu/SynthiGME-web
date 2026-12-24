@@ -35,5 +35,5 @@ La entrada, la salida y la columna de control, probadas en la aplicación entera
 
 ## Lo que cuesta
 
-En un PC, 1,6 % de un núcleo, suene o no. **No se ha medido en un móvil.** Sin una pizca de continua en el lazo subía a 46 % en el silencio: la cola baja hasta números tan pequeños que el procesador
+En un PC, 1,6 % de un núcleo, suene o no. Todos juntos, y con el procesador frenado, en `../../design/coste/LEEME.md`. Sin una pizca de continua en el lazo subía a 46 % en el silencio: la cola baja hasta números tan pequeños que el procesador
 los calcula muy despacio. Un test lo vigila.

@@ -29,6 +29,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Con una tarjeta de más de dos canales, cada uno sale por el suyo**, también en la web. Antes el navegador los mezclaba en dos.
 
 ### Cambiado
+- **El sonido gasta la mitad de procesador**, y suena igual. Un patch normal cabe en un aparato seis veces más lento que un PC corriente, y con todo enchufado ya no hay cortes en el PC
+  (`design/coste/LEEME.md`).
 - **Los Ajustes, rehechos** (`design/ajustes/LEEME.md`): a pantalla completa en el móvil, de pie y tumbado, y sin perder el sitio al girarlo. Lo que ocupaba quince pantallas de bajar
   con el dedo son ahora dos. Secciones nuevas: Pantalla y Manejo. Lo que cada uno tenía puesto sigue igual.
   - **Las conexiones con la tarjeta**, cada una en su página, para las 16 salidas y las 12 entradas, y **se recuerdan para cada tarjeta**. Al pasar de una tarjeta mono a una estéreo, la
@@ -143,6 +145,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Cargar un patch o reiniciar daba un chasquido** más fuerte que lo que estaba sonando. Ahora el sonido baja unas centésimas mientras se cambia todo.
 - **Un botón pulsado con el ratón nada más acabar un zoom ya no pierde el clic**: hacía falta pulsarlo otra vez.
 Una caza de fallos por todo el instrumento, cada uno con su test (`design/caza-bugs-2026-12/`).
 

@@ -36,7 +36,7 @@ Las ocho columnas de audio, las ocho de control y las ocho filas de salida, prob
 
 ## Lo que cuesta
 
-Un filtro, en un PC: 0,9 % de un núcleo sin resonancia (antes 2,7), de 3 a 4 con ella, y de 5 a 6 si además se le mueve la frecuencia con audio (antes 3,1). **No se ha medido en un móvil.**
+Un filtro, en un PC: 2,7 % de un núcleo resonando y con la frecuencia movida por audio (eran 6,5 hasta el 24-dic-2026). La tabla de todos, y con el procesador frenado, en `../../design/coste/LEEME.md`.
 
 ## Lo que no consta o no es exacto
 

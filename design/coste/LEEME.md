@@ -1,0 +1,82 @@
+# Lo que gasta el sonido
+
+Medido el 24-dic-2026 en un PC de seis núcleos (i5-9500T), con Chromium. **Todo es tanto por ciento de un núcleo**: el sonido va entero en un solo hilo, y si ese hilo pasa de 100, se oyen cortes.
+
+## La aplicación entera
+
+| Montaje | Antes | Ahora |
+|---|---|---|
+| Un audio vacío, sin el Synthi (lo que cobra el navegador) | 0,3 | 0,3 |
+| Recién abierto, sin un pin | 6,8 | 6,1 |
+| Uno normal: 4 osciladores, un filtro que se mueve, envolvente y reverberación | 27 | **14** |
+| A tope: todo enchufado y cada módulo haciendo lo que más le cuesta | 97, **con cortes** (el sonido, al 82 % de su velocidad) | **66**, sin cortes |
+
+Con el hilo del sonido frenado, para imitar un aparato más lento. Lo que se da es a qué velocidad va el sonido: 100 % es que llega, y por debajo se oye a trozos.
+
+| Montaje | 2 veces más lento | 4 veces | 6 veces |
+|---|---|---|---|
+| Recién abierto | 100 → 100 | 100 → 100 | 100 → 100 |
+| Normal | 99 → **100** | 91 → **100** | 60 → **100** |
+| A tope | 35 → 58 | 19 → 31 | 13 → 22 |
+
+O sea: un patch corriente cabe ahora en un aparato seis veces más lento que este PC, y antes no. El Synthi con *todo* enchufado sigue pidiendo un ordenador. **En un móvil de verdad no se ha medido.**
+
+## Cada módulo
+
+Uno solo, sin contar lo que pone el navegador. «Antes», donde ha cambiado.
+
+| Módulo | Antes | Ahora | |
+|---|---|---|---|
+| Filtro, resonando y con la frecuencia movida por audio | 6,5 | 2,7 | en el montaje normal, de 5,7 a 2,4 |
+| Oscilador, con las cuatro ondas y modulado | 2,5 | 0,6 | sin modular, 0,3 |
+| Eco | | 1,8 | |
+| Reverberación | | 1,7 | |
+| Convertidor de altura en tensión | | 1,7 | |
+| Envolvente, repitiendo con señal | 0,8 | 0,5 | parada y sin pines, 0,07 |
+| Modulador de anillo | | 0,4 | |
+| Secuenciador | | 0,3 | sin pines, 0,1 |
+| Canal de salida | | 0,3 | sin pines, 0,02 |
+| Seguidor de envolvente | | 0,3 | |
+| Ruido, azar, *slew* | | 0,1 cada uno | |
+| Frecuencímetro, teclado | | menos de 0,1 | |
+
+A tope, los módulos suman 41, y los otros 25 son del navegador: unos 280 nodos de ganancia (los pines y las tomas) y entrar y salir de 50 worklets en cada bloque de 128 muestras.
+
+## Qué se ha hecho
+
+- **Filtro y oscilador**: las curvas (la tangente hiperbólica, la frecuencia de cada tensión) salen de una tabla; el mando que está quieto no se recalcula; la onda con el nivel a cero no se hace;
+  y el lazo del filtro no repite la última vuelta.
+- **Lo parado no trabaja**: a un worklet, una toma de la matriz sin pin no le llega vacía sino **a ceros**. La envolvente y el secuenciador lo tomaban por señal. Los osciladores 10 a 12 no dormían nunca.
+- **No se ha tocado** nada más: lo que queda son décimas. Lo siguiente que rebajaría algo son los nodos del navegador, y solo se nota con todo enchufado.
+
+## ¿Suena igual?
+
+Cada worklet de ahora, al lado del de antes y con las mismas entradas, muestra a muestra:
+
+| | Diferencia, respecto a lo que suena |
+|---|---|
+| Oscilador | −159 dB: el último bit |
+| Filtro | −105 dB en el montaje normal; −84 dB en el de tope |
+| Envolvente, secuenciador y los demás | idénticos |
+
+En el Synthi entero la diferencia se agranda: −82 dB en el montaje normal y −55 con osciladores que se modulan entre sí con mucha profundidad. **No es el cambio, es el circuito**: moviendo un solo bit
+en la versión *de antes* sale lo mismo o más (−86 y −49).
+
+## Chasquidos
+
+Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del máximo. Sin tocar nada hay un 0,3.
+
+| Gesto | Escalón | |
+|---|---|---|
+| Interruptor de un canal, silenciar todo | 0,4 | limpio |
+| **Cargar un patch, reiniciar** | 33 → **0,6** | ***arreglado***: se quitaban y ponían todos los pines de golpe. Ahora el sonido baja unas centésimas mientras |
+| Poner o quitar un pin | 20 | la onda entra o se corta donde la pille, como al meter y sacar un pin en el aparato. Se queda |
+| Cambiar el color de un pin | 7 | igual |
+
+## Los guiones
+
+- `aplicacion.mjs`: la aplicación entera. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
+- `traza.mjs`: en qué se va, función a función.
+- `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.
+- `chasquidos.mjs`: los escalones.
+- `montajes.mjs`: los montajes.

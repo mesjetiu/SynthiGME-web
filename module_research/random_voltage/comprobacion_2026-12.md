@@ -31,4 +31,4 @@ Las tres filas, probadas en la aplicación entera. Key dispara las envolventes, 
 
 ## Lo que cuesta
 
-En un PC: 0,18 % de un núcleo; sin enchufar, nada. **No se ha medido en un móvil.**
+En un PC: 0,18 % de un núcleo; sin enchufar, nada. Todos juntos, y con el procesador frenado, en `../../design/coste/LEEME.md`.

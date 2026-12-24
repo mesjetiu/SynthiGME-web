@@ -10,7 +10,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 
 | | Eslabón | Estado |
 |---|---|---|
-| A1 | Lo que gasta el sonido, y la señal seguida de punta a punta | **en curso** (24-dic-2026) |
+| A1 | Lo que gasta el sonido, y la señal seguida de punta a punta | **hecho** (24-dic-2026): `design/coste/LEEME.md` |
 | A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | pendiente |
 | A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | pendiente |
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | pendiente |
@@ -55,6 +55,10 @@ un PC (un filtro, del 0,9 al 6 % de un núcleo; la reverb, 1,6; el convertidor d
 3. **La señal seguida de punta a punta** (lo pidió Carlos el 24-dic: «tienes que revisar toda la cadena del sonido, finalmente»): un seno de nivel conocido por oscilador, pin, bus, filtro, envolvente,
    canal, panorama y salida, con los voltios que tocan en cada sitio según las hojas de comprobación, como un test que se queda. Y lo mismo con una tensión de control hasta la altura de un oscilador.
 4. Chasquidos: poner y quitar un pin, silenciar, cargar un patch y despertar un módulo, midiendo el salto.
+
+**Hecho.** La tabla y todo lo medido, en `design/coste/LEEME.md`: un patch normal pasa del 27 al 14 % de un núcleo, y con todo enchufado ya no hay cortes en un PC (del 97 al 66 %). Suena igual.
+Cargar un patch o reiniciar ya no chasca. La señal, seguida en voltios contra las hojas, en `tests/integration/cadenaDelSonido.test.js`: cuadra en todos los sitios, no ha habido que tocar nada.
+`tests/mocks/motorDeAudio.js` corre el Synthi entero en Node (mandos y pines por su nombre) y vale para comprobar los sonidos de A2 sin navegador.
 
 ## A2. Sonidos de ejemplo
 
@@ -138,6 +142,11 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 
 *(Lo va llenando cada eslabón. Lo de la primera carrera sigue en su hoja.)*
 
+- **Poner y quitar un pin chasca** (A1), porque corta la onda donde la pille, como en el aparato. Se ha dejado. La otra opción: que entre y salga en unas milésimas; es poco trabajo.
+
 ## Para que Carlos lo escuche o lo pruebe
 
 *(Lo va llenando cada eslabón.)*
+
+- **En el móvil, un patch cargado** (A1): ¿va sin cortes? Antes, con tres osciladores, un filtro y la reverberación, un aparato lento no llegaba.
+- **Cargar un patch mientras suena otro** (A1): ya no ha de oírse un golpe, solo un hueco cortísimo.

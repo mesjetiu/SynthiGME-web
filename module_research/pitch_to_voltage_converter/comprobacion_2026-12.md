@@ -48,4 +48,4 @@ El mando del Handbook (0 invierte, 5 nada, 7 octava por octava, 10 dos por una) 
 
 ## Lo que cuesta
 
-En un PC: 1,8 % de un núcleo con señal, 0,15 % sin ella; sin enchufar, nada. **No se ha medido en un móvil.**
+En un PC: 1,8 % de un núcleo con señal, 0,15 % sin ella; sin enchufar, nada. Todos juntos, y con el procesador frenado, en `../../design/coste/LEEME.md`.

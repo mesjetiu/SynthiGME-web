@@ -30,4 +30,4 @@ La casilla «Filter bypass» de Ajustes se ha quitado: solo servía para no calc
 
 ## Lo que cuesta
 
-Uno, en un PC: 0,15 % de un núcleo; sin enchufar, nada. **No se ha medido en un móvil.**
+Uno, en un PC: 0,15 % de un núcleo; sin enchufar, nada. Todos juntos, y con el procesador frenado, en `../../design/coste/LEEME.md`.

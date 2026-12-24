@@ -49,7 +49,7 @@ verdad**. Bajándolo 2,4 dB (a 9,7 con la respuesta del aparato, a 7,5 con la li
 ## Lo que cuesta
 
 Por canal, un worklet donde había dos, o tres con control. En total, al arrancar: 13 worklets donde había 21, y 48 ganancias y 4 `WaveShaper` menos. En un PC, 2,6 µs por canal y bloque
-(hay 2.667), frente a 1,5 antes sin control y 12 con él. Un canal sin nada enchufado no calcula. **No se ha medido en un móvil.**
+(hay 2.667), frente a 1,5 antes sin control y 12 con él. Un canal sin nada enchufado no calcula. Todos juntos, y con el procesador frenado, en `../../design/coste/LEEME.md`.
 
 ## Lo que no consta o no se ha puesto
 

@@ -39,7 +39,7 @@ Free Run con todo al mínimo da 113 ciclos por segundo. El Handbook dice 250, pe
 
 ## Lo que cuesta
 
-En un PC, 4 µs por bloque en reposo y 13 repitiendo con señal; 31 con las ocho tomas enchufadas (hay 2.667). **No se ha medido en un móvil.**
+En un PC, 4 µs por bloque en reposo y 13 repitiendo con señal; 31 con las ocho tomas enchufadas (hay 2.667). Todos juntos, y con el procesador frenado, en `../../design/coste/LEEME.md`.
 
 ## Lo que no consta o no se ha puesto
 

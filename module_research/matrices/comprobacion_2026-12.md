@@ -54,7 +54,7 @@ El recorte es duro, como el de un operacional, y con las esquinas suavizadas par
 ## Lo que cuesta
 
 Con 30 pines puestos: antes, 36 ganancias y 30 filtros; ahora, 36 ganancias. Los WaveShaper al arrancar pasan de 8 con sobremuestreo a 9 sin él. En la prueba se
-han contado nodos; **no se ha medido el consumo en un móvil**.
+han contado nodos; el consumo de todo junto, en `../../design/coste/LEEME.md`.
 
 ## Con qué se ha comprobado
 

@@ -282,7 +282,6 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       casilla('dormancyDebugCheckbox', 'menu.advanced.dormancyDebug'),
       raya,
       casilla('filterBypassEnabledCheckbox', 'menu.advanced.filterBypass'),
-      casilla('filterBypassDebugCheckbox', 'menu.advanced.filterBypassDebug'),
       raya,
       casilla('voltagePinToleranceCheckbox', 'menu.advanced.pinTolerance'),
       // Sin adónde enviar los reportes, Ajustes no trae esta casilla

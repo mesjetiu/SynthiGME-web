@@ -111,7 +111,6 @@ export class SettingsModal {
     // Filter bypass
     const savedFilterBypassEnabled = localStorage.getItem(STORAGE_KEYS.FILTER_BYPASS_ENABLED);
     this.filterBypassEnabled = savedFilterBypassEnabled === null ? true : savedFilterBypassEnabled === 'true';
-    this.filterBypassDebug = localStorage.getItem(STORAGE_KEYS.FILTER_BYPASS_DEBUG) === 'true';
     
     // DSP (motor de audio)
     const savedDspEnabled = localStorage.getItem(STORAGE_KEYS.DSP_ENABLED);
@@ -277,10 +276,6 @@ export class SettingsModal {
     if (this.filterBypassEnabledCheckbox) {
       this.filterBypassEnabled = readBool(STORAGE_KEYS.FILTER_BYPASS_ENABLED, true);
       this.filterBypassEnabledCheckbox.checked = this.filterBypassEnabled;
-    }
-    if (this.filterBypassDebugCheckbox) {
-      this.filterBypassDebug = readBool(STORAGE_KEYS.FILTER_BYPASS_DEBUG, false);
-      this.filterBypassDebugCheckbox.checked = this.filterBypassDebug;
     }
     
     // Avanzado - Emulación de voltaje
@@ -3360,29 +3355,6 @@ export class SettingsModal {
     enabledRow.appendChild(this.filterBypassEnabledLabelElement);
     subsection.appendChild(enabledRow);
     
-    // Checkbox: debug individual (indentado)
-    const debugRow = document.createElement('div');
-    debugRow.className = 'settings-row settings-row--checkbox settings-row--indent';
-    
-    this.filterBypassDebugCheckbox = document.createElement('input');
-    this.filterBypassDebugCheckbox.type = 'checkbox';
-    this.filterBypassDebugCheckbox.id = 'filterBypassDebugCheckbox';
-    this.filterBypassDebugCheckbox.className = 'settings-checkbox';
-    this.filterBypassDebugCheckbox.checked = this.filterBypassDebug;
-    
-    this.filterBypassDebugLabelElement = document.createElement('label');
-    this.filterBypassDebugLabelElement.className = 'settings-checkbox-label';
-    this.filterBypassDebugLabelElement.htmlFor = 'filterBypassDebugCheckbox';
-    this.filterBypassDebugLabelElement.textContent = t('settings.filterBypass.debug');
-    
-    this.filterBypassDebugCheckbox.addEventListener('change', () => {
-      this._setFilterBypassDebug(this.filterBypassDebugCheckbox.checked);
-    });
-    
-    debugRow.appendChild(this.filterBypassDebugCheckbox);
-    debugRow.appendChild(this.filterBypassDebugLabelElement);
-    subsection.appendChild(debugRow);
-    
     return subsection;
   }
   
@@ -3438,20 +3410,6 @@ export class SettingsModal {
     
     // Notificar mediante evento
     document.dispatchEvent(new CustomEvent('synth:filterBypassEnabledChange', { 
-      detail: { enabled } 
-    }));
-  }
-  
-  /**
-   * Establece si se muestran los indicadores de debug de filter bypass
-   * @param {boolean} enabled
-   */
-  _setFilterBypassDebug(enabled) {
-    this.filterBypassDebug = enabled;
-    localStorage.setItem(STORAGE_KEYS.FILTER_BYPASS_DEBUG, String(enabled));
-    
-    // Notificar mediante evento
-    document.dispatchEvent(new CustomEvent('synth:filterBypassDebugChange', { 
       detail: { enabled } 
     }));
   }
@@ -4916,9 +4874,6 @@ export class SettingsModal {
     }
     if (this.filterBypassEnabledLabelElement) {
       this.filterBypassEnabledLabelElement.textContent = t('settings.filterBypass.enabled');
-    }
-    if (this.filterBypassDebugLabelElement) {
-      this.filterBypassDebugLabelElement.textContent = t('settings.filterBypass.debug');
     }
     
   }

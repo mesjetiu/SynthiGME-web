@@ -155,7 +155,6 @@ export const STORAGE_KEYS = {
   
   /** Filter Bypass: desconecta físicamente filtros LP/HP en posición neutral */
   FILTER_BYPASS_ENABLED: `${STORAGE_PREFIX}filter-bypass-enabled`,
-  FILTER_BYPASS_DEBUG: `${STORAGE_PREFIX}filter-bypass-debug`,
   
   /** Latency Mode: 'playback' para móviles (estable), 'interactive' para desktop (baja latencia) */
   LATENCY_MODE: `${STORAGE_PREFIX}latency-mode`,

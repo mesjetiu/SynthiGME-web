@@ -1,13 +1,15 @@
 /**
  * La aplicación de escritorio de verdad (la empaquetada o `electron .`): se pulsa su menú nativo
  * opción por opción, se mira que la vista WebGL tenga sus texturas y se guarda y se abre un patch
- * con secuenciador.
+ * con secuenciador. Además: pantalla completa, exportar e importar, un sonido grabado de punta a
+ * punta, un tutorial, los teclados y la sesión que se recupera al volver a abrir.
  *
  * Se abre aparte, con los dos puertos de depuración; si es en otro ordenador, por un túnel:
  *
  *   SynthiGME --inspect=9229 --remote-debugging-port=9222 --user-data-dir=<carpeta vacía>
  *   node design/electron/probar_escritorio.mjs [carpeta para las capturas]
  *
+ * Sin tarjeta gráfica (un servidor, con xvfb-run), --enable-unsafe-swiftshader le da WebGL por software.
  * INSPECTOR y CDP cambian los puertos. Deja los ajustes como estaban y borra el patch que guarda.
  * Para la sala entre el escritorio y la web: design/sala/probar_sala.mjs con ESCRITORIO=1.
  */
@@ -66,6 +68,8 @@ const exigir = async (id, que, ms) => assert.ok(await queda(id, que, ms), `${id}
 // ── La página ──
 const navegador = await chromium.connectOverCDP(CDP);
 const page = navegador.contexts()[0].pages()[0];
+// Playwright se queda con las descargas, y Electron ni se entera: se le devuelven
+await (await navegador.newBrowserCDPSession()).send('Browser.setDownloadBehavior', { behavior: 'default' });
 const quejas = [];
 page.on('console', m => { if (m.type() === 'error') quejas.push(m.text().slice(0, 220)); });
 page.on('pageerror', e => quejas.push(`excepción: ${e.message}`));
@@ -176,6 +180,56 @@ await paso('reiniciar pregunta antes', async () => {
   await dormir(400);
 });
 
+// ── Lo que Chromium solo deja con un gesto del usuario ──
+// Playwright da por hecho un gesto en cada evaluate(), y dura unos segundos: hay que esperar a que se
+// pase, o saldría bien lo que al pulsar el menú de verdad no va.
+const sinGesto = async () => {
+  const activo = () => principal(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('navigator.userActivation.isActive'));
+  while (await activo()) await dormir(500);
+};
+/** Lo próximo que se descargue, sin que pregunte dónde: { nombre, bytes en base64 } */
+const descarga = async (pedir) => {
+  await principal(({ session, app }) => {
+    const [fs, ruta] = ['fs', 'path'].map(process.mainModule.require);
+    globalThis.__descarga = new Promise((bien) => {
+      session.defaultSession.once('will-download', (_, item) => {
+        const destino = ruta.join(app.getPath('temp'), `synthigme-prueba-${Date.now()}`);
+        item.setSavePath(destino);
+        item.once('done', (_, estado) => {
+          const datos = estado === 'completed' ? fs.readFileSync(destino).toString('base64') : null;
+          fs.rmSync(destino, { force: true });
+          bien({ nombre: item.getFilename(), estado, datos });
+        });
+      });
+    });
+  });
+  await pedir();
+  const d = await principal(() => Promise.race([globalThis.__descarga, new Promise(r => setTimeout(r, 20000, { estado: 'no llega' }))]));
+  assert.equal(d.estado, 'completed', JSON.stringify(d).slice(0, 200));
+  return { nombre: d.nombre, datos: Buffer.from(d.datos, 'base64') };
+};
+await paso('pantalla completa, y el menú vuelve al salir', async () => {
+  const como = () => principal(({ BrowserWindow }) => { const [w] = BrowserWindow.getAllWindows(); return [w.isFullScreen(), w.isMenuBarVisible()]; });
+  await sinGesto();
+  await pulsar('pantallaCompleta', 2500);
+  assert.equal((await como())[0], true);
+  assert.ok(await pagina(() => !!document.fullscreenElement));
+  await foto('completa');
+  await pulsar('pantallaCompletaF11', 2500);
+  assert.deepEqual(await como(), [false, true]);
+});
+await paso('las asignaciones MIDI se exportan y se importan', async () => {
+  const { nombre, datos } = await descarga(async () => { await sinGesto(); await pulsar('midiExportar', 0); });
+  JSON.parse(datos);
+  const selector = page.waitForEvent('filechooser', { timeout: 20000 });
+  selector.catch(() => {});
+  await dormir(300);
+  await sinGesto();
+  await pulsar('midiImportar', 0);
+  await (await selector).setFiles({ name: nombre, mimeType: 'application/json', buffer: datos });
+  return nombre;
+});
+
 // ── Vista ──
 await paso('la vista general, con sus fondos y texturas', async () => {
   await pulsar('zoomReset', 2500);
@@ -208,6 +262,7 @@ await paso('un patch con secuenciador se guarda y se abre igual', async () => {
     const app = window._synthApp, sec = app._sequencerModule;
     sec._escribir(0, Uint8Array.from({ length: 8192 }, (_, i) => (i % 8 === 7 ? 0 : i % 8 === 6 ? (i >> 3) & 15 : (i * 37) >> 2)));
     sec.setMemoria(sec.getMemoria());
+    app._oscillatorUIs['panel3-osc-1'].knobs[2].setValue(0.42);
     app._oscillatorUIs['panel3-osc-1'].knobs[6].setValue(3.21);
     app.largeMatrixAudio.getPinElement(3, 4).click();
   });
@@ -236,6 +291,60 @@ await paso('un patch con secuenciador se guarda y se abre igual', async () => {
   if ((await opcion('patches')).checked) await pulsar('patches', 800);
   assert.equal(abierto, guardado);
   return `${memoria} caracteres de memoria de secuenciador`;
+});
+
+await paso('un oscilador suena y se graba', async () => {
+  await pagina(async () => {
+    const app = window._synthApp, { sourceMap, destMap } = app._panel3Routing;
+    await app.ensureAudio?.();
+    const fila = [...sourceMap].find(([, s]) => s.kind === 'panel3Osc' && s.oscIndex === 0 && s.channelId === 'sineSaw')[0];
+    const columna = [...destMap].find(([, d]) => d.kind === 'outputBus' && d.bus === 1)[0];
+    app.largeMatrixAudio.getPinElement(fila, columna).click();
+    app._oscillatorUIs['panel3-osc-1'].knobs[2].setValue(1);
+    app._oscillatorUIs['panel3-osc-1'].knobs[6].setValue(5);
+    app._outputChannelsPanel.channels[0].ponerEncendido(true);
+    app.engine.setOutputLevel(0, 1);
+  });
+  await dormir(1500);
+  const { nombre, datos } = await descarga(async () => {
+    await sinGesto();
+    await pulsar('grabar', 0);
+    await exigir('grabar', { label: 'Parar de grabar' });
+    await dormir(3000);
+    await sinGesto();
+    await pulsar('grabar', 0);
+  });
+  await pagina(() => document.dispatchEvent(new CustomEvent('synth:resetToDefaults')));
+  const r = await pagina(async (datos) => {
+    const audio = await window._synthApp.engine.audioCtx.decodeAudioData(Uint8Array.from(atob(datos), c => c.charCodeAt(0)).buffer);
+    return { canales: audio.numberOfChannels, segundos: audio.duration, pico: audio.getChannelData(0).reduce((m, v) => Math.max(m, Math.abs(v)), 0) };
+  }, datos.toString('base64'));
+  assert.ok(r.pico > 0.01 && r.segundos > 2, `${nombre}: ${JSON.stringify(r)}`);
+  return `${nombre}: ${JSON.stringify(r)}`;
+});
+await paso('los tutoriales y los teclados', async () => {
+  await pulsar('aprender', 1500);
+  const cuantos = await pagina(() => document.querySelectorAll('.tutorial-tarjeta.es-menu [data-tutorial]').length);
+  assert.ok(cuantos > 0, 'no sale la lista');
+  await foto('tutoriales');
+  await pagina(() => document.querySelector('.tutorial-tarjeta__boton--salir').click());
+  const antes = (await opcion('teclados')).checked;
+  await pulsar('teclados', 1200);
+  await exigir('teclados', { checked: !antes });
+  await foto('teclados');
+  await pulsar('teclados', 1200);
+  await exigir('teclados', { checked: antes });
+  return `${cuantos} tutoriales`;
+});
+await paso('la sesión se recupera al volver a abrir', async () => {
+  const mando = () => pagina(() => window._synthApp._oscillatorUIs['panel3-osc-2'].knobs[2].getValue());
+  await pagina(() => { window._synthApp._oscillatorUIs['panel3-osc-2'].knobs[2].setValue(0.42); document.dispatchEvent(new CustomEvent('synth:userInteraction')); });
+  await dormir(500);
+  await page.reload();
+  await page.waitForFunction(() => window._synthApp?.largeMatrixControl?.pinesPuestos && document.getElementById('btnSala'));
+  await page.locator('.confirm-dialog__btn--confirm').click({ timeout: 60000 });
+  await dormir(3000);
+  assert.ok(Math.abs(await mando() - 0.42) < 0.001, `quedó en ${await mando()}`);
 });
 
 await paso('el audio', async () => {

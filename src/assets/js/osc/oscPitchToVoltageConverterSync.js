@@ -5,7 +5,7 @@
  * pitch-a-voltaje del Panel 4. Módulo único (sin índice).
  *
  * Direcciones OSC:
- *   /pvc/range — 0 a 10 (spread del pitch, 7 = unity 1:1)
+ *   /pvc/range — 0 a 10 (Pitch Spread: a 10, una octava por octava)
  *
  * @module osc/oscPitchToVoltageConverterSync
  * @see /OSC.md — Documentación del protocolo

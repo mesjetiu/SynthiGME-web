@@ -13,6 +13,7 @@ import { hercios, tensionesDeKey } from './aleatorioD100.js';
 import { STORAGE_KEYS } from './constants.js';
 import { clamp } from './math.js';
 import { t } from '../i18n/index.js';
+import pitchToVoltageConverterConfig from '../configs/modules/pitchToVoltageConverter.config.js';
 import sequencerConfig from '../configs/modules/sequencer.config.js';
 import { dialToLogGain } from './audioConversions.js';
 import { vcaGainToVoltage } from './voltageConstants.js';
@@ -832,44 +833,15 @@ export function getSequencerKeyLevelTooltipInfo() {
 }
 
 /**
- * Tooltip para el knob RANGE del Pitch to Voltage Converter.
- *
- * Muestra el spread (octavas de rango) calculado con la misma fórmula
- * piecewise de 3 segmentos que usa el worklet:
- *   [0, 3.5] → [-2, 0]  (invertido)
- *   [3.5, 7] → [0, 1]   (normal, unity a dial 7)
- *   [7, 10]  → [1, 2]   (expandido)
- *
+ * Rótulo de Pitch Spread, el mando del convertidor de altura a tensión (10K LIN entre su salida y 0 V):
+ * cuánto sube la tensión por cada octava que sube la nota.
  * @returns {function(number, number): string|null}
  */
 export function getPVCRangeTooltipInfo() {
-  /** @param {number} dial */
-  function rangeDialToSpread(dial) {
-    if (dial <= 3.5) return -2 + (dial / 3.5) * 2;
-    if (dial <= 7) return (dial - 3.5) / 3.5;
-    return 1 + (dial - 7) / 3;
-  }
-
-  return (_rawValue, scaleValue) => {
-    if (!showVoltageTooltip() && !showAudioTooltip()) return null;
-    const dial = scaleValue;
-    const spread = rangeDialToSpread(dial);
+  return (_rawValue, dial) => {
     const parts = [];
-
-    if (showVoltageTooltip()) {
-      parts.push(`${spread >= 0 ? '+' : ''}${spread.toFixed(2)} oct`);
-    }
-
-    if (showAudioTooltip()) {
-      if (Math.abs(spread - 1) < 0.01) {
-        parts.push('1V/Oct (unity)');
-      } else if (spread < 0) {
-        parts.push('invertido');
-      } else if (Math.abs(spread) < 0.01) {
-        parts.push('sin tracking');
-      }
-    }
-
+    if (showAudioTooltip()) parts.push(`${(dial / 10).toFixed(2)} oct/oct`);
+    if (showVoltageTooltip()) parts.push(`${(dial / 10 * pitchToVoltageConverterConfig.circuito.voltiosPorOctava).toFixed(2)} V/oct`);
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 }

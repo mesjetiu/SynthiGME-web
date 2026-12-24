@@ -2480,18 +2480,11 @@ export function buildPanel4(app) {
     );
 
     // ── Crear módulo de audio del PVC ───────────────────────────────────
-    const pvcCfg = pitchToVoltageConverterConfig;
-    app._pvcModule = new PitchToVoltageConverterModule(
-      app.engine, 'panel4-pvc',
-      { ramps: { level: pvcCfg.ramps?.level || 0.06 } }
-    );
+    app._pvcModule = new PitchToVoltageConverterModule(app.engine, 'panel4-pvc');
 
     // ── Conectar vernier del PVC al módulo de audio ─────────────────────
     if (app._pvcVernierInstance) {
-      const pvcRangeCfg = pvcCfg.knobs?.range || {};
-      const rMin = pvcRangeCfg.min ?? 0;
-      const rMax = pvcRangeCfg.max ?? 10;
-      const rInitial = pvcRangeCfg.initial ?? 7;
+      const { min: rMin, max: rMax, initial: rInitial } = pitchToVoltageConverterConfig.knobs.range;
       const vernierInst = app._pvcVernierInstance;
       const toScale = (v, mn, mx) => mn + v * (mx - mn);
 

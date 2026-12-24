@@ -105,6 +105,12 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - Mix: hasta el 2, solo la directa; del 8 en adelante, solo los muelles. Una tensión de control la mueve bastante menos que antes.
   - Sale hasta casi seis veces más fuerte, con tope, e invertida, como en la placa.
 - **El eco sale con la ganancia de su plano**, hasta ×9,8, y recorta donde sus operacionales.
+- **Los ruidos, rehechos sobre el plano de 1982** (`module_research/noise/comprobacion_2026-12.md`): Colour a la derecha quita graves de verdad, y gire donde gire
+  sale igual de fuerte. Se quita de Ajustes la casilla «Filter bypass», que ya no servía.
+- **La tensión aleatoria, rehecha sobre el plano de 1982** (`module_research/random_voltage/comprobacion_2026-12.md`):
+  - Mean llega a 53 cambios por segundo, y antes a 20. Con Variance, los hay mucho más largos y mucho más cortos.
+  - Voltage 1 y 2 no saltan: resbalan unas milésimas.
+  - El pulso de Key es más corto y más alto, y entre pulsos no descansa en 0, sino un poco del otro lado. Dispara las envolventes como dice el Handbook.
 - Se quita de Ajustes la deriva térmica, que no hacía nada: los osciladores de esta máquina van compensados.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.

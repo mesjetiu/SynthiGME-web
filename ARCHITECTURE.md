@@ -113,7 +113,7 @@ lo que permite probarlas con un `app` mínimo construido en el test.
 | `moduleManager.js` | `findModuleById()`, `getModulesForPanel()`, `resetModule()`, `resetToDefaults()` | Localiza módulos por id (`panel1-filter-2`, `panel3-osc-1`…) y hace los reinicios contextuales del menú contextual: un control, un módulo, un panel o todo el patch. `resetToDefaults()` termina con `dormancyManager.flushPendingUpdate()` para que el estado dormido sea coherente en el mismo tick |
 | `stateSerializer.js` | `serializeCurrentState(app)`, `applyPatch(patchData, app, deps)` | Formato de patch v2 (sección 4): recorre los módulos que implementan `serialize()`/`deserialize()` y las dos matrices grandes. `deps` permite inyectar `sessionManager` y `flashGlow` en tests |
 | `audioSetup.js` | `ensureAudio()`, `restoreMultichannelIfSaved()`, `activateMultichannelOutput()` (+ `Fallback`), `deactivateMultichannelOutput()`, `activateMultichannelInput()`, `deactivateMultichannelInput()`, `ensureSystemAudioInput()` | Arranque del `AudioContext` y espera del worklet; activación del multicanal, por `multicanal.js` (16 salidas y 12 entradas, sin programa nativo) o por el programa nativo (12 y 8): MULTICHANNEL.md; y de la entrada de micrófono/línea del sistema |
-| `uiInitializer.js` | `setupUI()`, `setupAudioSettingsModal()`, `setupSettingsModal()`, `setupPatchBrowser()`, `setupUndoRedo()`, `setupRecording()`, `setupDormancyManager()`, `setupFilterBypass()` | Cablea los modales y managers globales con la instancia de `App` (listeners de eventos `synth:*`, preferencias de `localStorage`) |
+| `uiInitializer.js` | `setupUI()`, `setupAudioSettingsModal()`, `setupSettingsModal()`, `setupPatchBrowser()`, `setupUndoRedo()`, `setupRecording()`, `setupDormancyManager()`, `setupOptimizationListeners()` | Cablea los modales y managers globales con la instancia de `App` (listeners de eventos `synth:*`, preferencias de `localStorage`) |
 
 Orden de arranque (`App` constructor → `DOMContentLoaded` en `app.js`):
 `new AudioEngine()` → paneles vacíos (`PanelManager`) → `buildPanel1/2/4` y
@@ -236,7 +236,7 @@ Procesadores de audio que corren en el hilo de audio para síntesis de alta prec
 | Archivo | Propósito |
 |---------|----------|
 | `synthOscillator.worklet.js` | El oscilador del Synthi de 1982 (CEM 3340), según sus planos: una sola fase para las cuatro ondas, dos salidas en voltios (seno + sierra, triángulo + pulso), suelo y techo del chip, sincronismo por flancos que da la vuelta al triángulo. Modo `single` (una onda a ±1) solo para pruebas. PolyBLEP en sierra y pulso. Ver §9. **Dormancy**: `setDormant` lo para |
-| `noiseGenerator.worklet.js` | Generador de ruido blanco con filtro COLOUR IIR de 1er orden (6 dB/oct), Fuente: white noise (emulación del transistor BC169C). Filtro RC con pot 10K LIN + C 33nF, τ = 3.3×10⁻⁴ s, fc ≈ 965 Hz. AudioParam `colourPosition` (a-rate, -1..+1): -1 = LP dark/pink (atenúa HF), 0 = flat white, +1 = HP bright/blue (+6dB shelf). Coeficientes optimizados: a1 y Kinv constantes, solo δ = p·Kinv varía per-sample. DC-coupled (fmin ≈ 2-3 Hz) para uso dual audio/CV. **Dormancy**: soporta `setDormant` para early exit |
+| `noiseGenerator.worklet.js` | Un generador de ruido entero (D100-01 C1): ruido con forma de campana, los acoplos C3, C4 y C7, la red de COLOUR (la misma del canal de salida), el control automático de ganancia que mide detrás de ella, LEVEL y el ×4,3 con su tope. AudioParams `colour` (k-rate, −1 a +1) y `level` (a-rate, 0 a 1). Las piezas llegan por `processorOptions.circuito`; se comprueban en `design/ruido/circuito.mjs`. **Dormancy**: `setDormant`, sale enseguida |
 | `scopeCapture.worklet.js` | La electrónica del osciloscopio Gould OS300: acoplos, disparo, base de tiempos y reparto del haz. Manda los trazos ya en centímetros de pantalla (§5). **Dormancy**: `setDormant` lo para |
 | `recordingCapture.worklet.js` | Captura de samples de audio multicanal para grabación WAV. Recibe N canales y envía bloques Float32 al hilo principal para acumulación |
 | `cruce.worklet.js` | Lleva ocho canales del contexto del Synthi al de la segunda tarjeta, a la muestra, y aprende el retraso que hace falta (`MULTICANAL-WEB.md`) |
@@ -244,7 +244,7 @@ Procesadores de audio que corren en el hilo de audio para síntesis de alta prec
 | `multichannelCapture.worklet.js` | (Programa nativo, de respaldo.) Captura de 12 canales para salida multicanal nativa. Usa **SharedArrayBuffer** para transferencia lock-free al addon C++ de PipeWire. Ring buffer con índices atómicos, soporta prebuffer configurable |
 | `multichannelPlayback.worklet.js` | (Programa nativo, de respaldo.) Reproducción de 8 canales desde entrada multicanal nativa. Lee audio desde **SharedArrayBuffer** donde C++ escribe samples de PipeWire. Flujo inverso a capture: PipeWire → C++ → SAB → worklet → Web Audio. Detecta underflow y rellena con silencio |
 | `outputChannel.worklet.js` | Un canal de salida entero, según D100-08 y D100-20 de 1982: VCA CEM 3330 (9 dB/V, control muestra a muestra), filtro, interruptor, topes de los operacionales, acoplo y panorama; y las cuentas del medidor (D100-13). Ver «Los ocho canales de salida». Sin entrada no calcula |
-| `randomCV.worklet.js` | Generador de voltaje de control aleatorio (placa PC-21, D100-21 C1). Reloj interno 0.2–20 Hz con mapeo exponencial (`freq = 0.2 × 100^(norm)`), jitter temporal multiplicativo configurable (varianza 0–100%). 3 canales: V1 (DC aleatorio ±1), V2 (DC aleatorio ±1), Key (pulso 5ms, amplitud 1.0). **Dormancy**: el reloj sigue corriendo internamente durante dormancy (eventos fantasma actualizan V1/V2), la salida se silencia. Al despertar, la fase del ritmo se preserva y `_keySamplesRemaining` se resetea para evitar pulsos key espurios |
+| `randomCV.worklet.js` | El generador de tensión aleatoria entero (D100-21 C1): reloj de unijuntura con reparto exponencial (2 Hz con Mean a 0, de 0,2 a 53), Variance por octavas, y 3 salidas: V1 y V2 (±2,5 V, resbalan) y Key (0,36 ms, con su reposo negativo). AudioParams `mean`, `variance`, `voltage1`, `voltage2` y `key`. Se comprueba en `design/aleatorio/circuito.mjs`. **Dormancy**: `setDormant`, sale enseguida |
 | `keyboard.worklet.js` | Procesador de un teclado del Synthi 100, de una voz (manda la nota más aguda) (Panel 4). Gestiona lista de notas activas, cálculo de pitch (V/Oct), gate y velocity como señales de audio. 3 salidas: pitchSpread (0-10), gateLevel (-5..+5), velocityLevel (-5..+5). 2 modos de retrigger: **Key Release** (0, arriba: hay que soltarlas todas) y **Key Release or New Pitch** (1, abajo: también al cambiar la altura). Mensajes: `noteOn [nota, vel]`, `noteOff nota`, `setDormant`, `stop`. Cada instancia upper/lower es independiente. **Dormancy**: soporta `setDormant` para early exit en `process()` |
 | `synthiFilter.worklet.js` | Un filtro entero, según D100-03 y D100-04 de 1982 (CEM 3320): la tensión de control con sus topes, las cuatro etapas (paso bajo o paso alto de verdad), la resonancia por su amplificador de transconductancia, los acoplos, el nivel y el ×4,3 con su tope. A 2× con media banda, y el lazo resuelto por Newton sin retraso. AudioParams: `cutoffControl` (a-rate, 1 V por octava), `response` (k-rate) y `level` (a-rate). Los números, en `filter.config.js`, `circuito`; `design/filtros/circuito.mjs` lo resuelve aparte. Por encima de 8 kHz recoge un poco la resonancia, para no sacar notas falsas. **Dormancy**: soporta `setDormant` para early exit en `process()` |
 | `ringModulator.worklet.js` | Modulador de anillo del Synthi 100 (D100-05 C1, 4214AP): el circuito entero. Cada entrada, con su tope de ±10 V y su paso alto de 2,9 Hz; producto A·B/10 calculado a 2×; Level, y ×4,3 con tope de 10,5 V. 2 entradas mono, 1 salida. AudioParam `level` (a-rate, fracción del cursor). Los números llegan en `processorOptions.circuito`. Mensajes: `setDormant`, `stop`. Papel y banco: `design/anillo/` |
@@ -260,13 +260,13 @@ Cada módulo representa un componente de audio del Synthi 100:
 | Archivo | Módulo | Descripción |
 |---------|--------|-------------|
 | `pulse.js` | `PulseModule` | Oscilador de onda cuadrada/pulso con ancho variable |
-| `noise.js` | `NoiseModule` | Generador de ruido con filtro COLOUR (6 dB/oct) y nivel LOG. Dial colour 0-10 → bipolar -1..+1 → filtro IIR. Dial level 0-10 → ganancia LOG (audio taper 10kΩ). Pasa `processorOptions` (R, C) al worklet |
+| `noise.js` | `NoiseModule` | Crea el worklet con `circuito` y le lleva los dos mandos: colour 0-10 → −1 a +1; level 0-10 → fracción del cursor (LOG). El circuito entero está en el worklet |
 | `inputAmplifier.js` | `InputAmplifierModule` | 8 canales de entrada con control de ganancia individual |
 | `oscilloscope.js` | `OscilloscopeModule` | Osciloscopio Gould OS300 (panel 2): guarda los mandos, se los da al worklet y pone las líneas en reposo (§5) |
 | `joystick.js` | `JoystickModule` | Control XY bipolar (±8V DC) que emula los joysticks del Synthi 100. Usa `ConstantSourceNode` + `GainNode` por eje (X, Y) sin worklet para máxima eficiencia en señales DC. Knobs Range X/Y independientes (pot 10K LIN, dial 0-10 → gain 0-2, porque 1 digital = 4 V). Dormancy: silencia gains cuando ningún eje está conectado en Panel 6, restaura al reconectar. Filas 117-120 en matriz de control. Serialización completa de posición y rangos |
 | `outputChannel.js` | `OutputChannel` | Los mandos de un canal de salida: filtro, panorama, interruptor y fader (con la respuesta elegida en Ajustes, `faderToGain`). El sonido, en `outputChannel.worklet.js`. 8 instancias forman el panel de salida. La sincronización del estado on/off se realiza en `engine.start()` para garantizar que los buses de audio existan |
 | `octaveFilterBank.js` | `OctaveFilterBankModule` | Eight-Octave Filter Bank del Synthi 100 (placa PC-22). 1 instancia en Panel 2 (`app.octaveFilterBank`, id `panel2-octave-filter-bank`). Manipulador de formantes **sin control por voltaje**: sólo nodos nativos, sin worklet. Cadena: `inputGain → inputClip → 8× (BiquadFilter(bandpass) → filterGain (−4,17) → filterClip → bandGain) → sumNode → outputGain` (los topes, a 10 V, los de los operacionales de su placa). Centros, Q (2,04) y ganancia salen de las piezas de D100-22, no del rótulo: de 59 a 7924 Hz. Con los 8 mandos al máximo la suma ondula entre 8 y 14,5 dB, y sale invertida. Matriz de audio: fila 109 (salida) y columna 23 (entrada); dormancy cuando no está en ninguna de las dos (`sumNode.gain → 0`). Config en `configs/modules/octaveFilterBank.config.js`; tests en `tests/octaveFilterBank.test.js` |
-| `randomCV.js` | `RandomCVModule` | Generador de voltaje de control aleatorio. Cadena: `AudioWorkletNode(random-cv, 3ch)` → `ChannelSplitter(3)` → 3× `GainNode` (voltage1, voltage2, key). Niveles V1/V2 con curva LOG (base 100, pot 10K audio taper), nivel Key lineal bipolar (±5V). Lazy start al primer pin en Panel 6. Dormancy: rampea ganancias y envía `setDormant` al worklet. Filas Panel 6: 89 (Key), 90 (V1), 91 (V2) |
+| `randomCV.js` | `RandomCVModule` | Crea el worklet con `circuito` y le lleva los cinco mandos. Cadena: `AudioWorkletNode(random-cv)` con 3 salidas → 3 `GainNode` hacia la matriz. Arranca con el primer pin en el panel 6. Filas: 89 (Key), 90 (V1), 91 (V2) |
 | `keyboard.js` | `KeyboardModule` | Un teclado del Synthi 100, de una voz (Panel 4). Cadena: `AudioWorkletNode(keyboard, 3ch)` → `ChannelSplitter(3)` → 3× `GainNode` (pitchSpread, gateLevel, velocityLevel). Knobs: pitchSpread (0-10), velocityLevel (-5..+5), gateLevel (-5..+5). Selector retrigger (RotarySwitch): arriba Key Release (0) / abajo Key Release or New Pitch (1). Lazy start al primer `noteOn()`. 2 instancias: upper y lower. Filas Panel 6: 111-116 (upper: pitch 111, vel 112, gate 113; lower: 114, 115, 116) |
 | `synthiFilter.js` | `SynthiFilterModule` | Filtro CEM 3320 del Panel 1 (4 polos, 24 dB/oct). 8 instancias: 4 LP + 4 HP. Cadena: `inputGain(=1)` → `AudioWorkletNode(synthi-filter)`, que es también la salida: el nivel va dentro, entre el chip y su ×4,3. Knobs: frequency (0-10, 2,4 octavas por división, oscila a 1 kHz en 5), response (0-10, oscila desde 3,1 el LP y desde 6,4 el HP), level (0-10, curva LOG base 100). Las cuentas para los rótulos, en `utils/filtroD100.js`. Cutoff CV desde Panel 6 (LP cols 22-25, HP cols 26-29). Entradas/salidas audio en Panel 5 (LP in 15-18 / out 110-113, HP in 19-22 / out 114-117). Lazy start al primer pin o cambio de level. Dormancy: envía `setDormant` al worklet |
 | `ringModulator.js` | `RingModulatorModule` | Modulador de anillo del Synthi 100 (placa PC-05, chip 4214AP). 3 instancias en Panel 1, fila inferior. Cadena: `inputGainA + inputGainB → AudioWorkletNode(ring-modulator, 2in/1out)`, que es también la salida. Knob Level (0-10, curva LOG base 100), dentro del worklet. Entradas A/B en Panel 5 (cols 3-8), salidas en filas 121-123. Sin conexiones en Panel 6. Lazy start al primer pin o cambio de level. Dormancy: envía `setDormant` al worklet |
@@ -737,7 +737,7 @@ Centraliza valores que se reutilizan en múltiples archivos:
 | Pantalla | `WAKE_LOCK_ENABLED`, `SHOW_INACTIVE_PINS` |
 | PiP/Viewport | `PIP_STATE`, `VIEWPORT_STATE`, `REMEMBER_VISUAL_LAYOUT` |
 | Renderizado | `RENDER_MODE`, `SHARP_RASTERIZE_ENABLED`, `KNOB_STYLE` |
-| Optimizaciones | `OPTIMIZATIONS_DEBUG`, `DORMANCY_ENABLED`, `DORMANCY_DEBUG`, `FILTER_BYPASS_ENABLED`, `LATENCY_MODE` |
+| Optimizaciones | `OPTIMIZATIONS_DEBUG`, `DORMANCY_ENABLED`, `DORMANCY_DEBUG`, `LATENCY_MODE` |
 | Emulación voltajes | `VOLTAGE_SOFT_CLIP_ENABLED`, `VOLTAGE_PIN_TOLERANCE_ENABLED` |
 | Telemetría | `TELEMETRY_ENABLED`, `TELEMETRY_ID`, `TELEMETRY_QUEUE` |
 
@@ -951,8 +951,8 @@ src/assets/js/configs/
 | Archivo | Módulo | Contenido |
 |---------|--------|-----------|
 | `oscillator.config.js` | Osciladores | Solo los mandos: márgenes, valor inicial, recorrido del ratón y rampas. Los números del circuito están en `utils/osciladorD100.js` |
-| `noise.config.js` | Generadores de ruido | Circuito COLOUR (R=10kΩ, C=33nF, 6 dB/oct), curva LOG del level (base 10), rampas, rangos 0-10 |
-| `randomVoltage.config.js` | Random Voltage | Reloj 0.2–20 Hz (ratio 100, ~6.6 oct), pulso Key 5ms, voltaje ±2.5V (V1/V2) y ±5V (Key), curva LOG base 100, V/Oct 0.55, rampas level 60ms / mean 50ms, 5 knobs: mean/variance (-5..+5), voltage1/voltage2 (0..10), key (-5..+5) |
+| `noise.config.js` | Generadores de ruido | `circuito`: acoplos, red de COLOUR, control de ganancia y salida; curva LOG del level, rampas y rangos 0-10 |
+| `randomVoltage.config.js` | Random Voltage | `circuito`: reloj, tensiones y Key; curva LOG base 100, rampas y 5 knobs: mean/variance (-5..+5), voltage1/voltage2 (0..10), key (-5..+5) |
 | `joystick.config.js` | Joysticks (Left/Right) | Filas de matriz (117-120), rampas (posición 10ms, rango 50ms), knobs Range X/Y (0-10, initial 5), curva lineal (pot 10K LIN) |
 | `oscilloscope.config.js` | Osciloscopio | Gould OS300: escalas, recorridos de los mandos, valores del circuito, tubo |
 | `inputAmplifier.config.js` | Amplificadores de entrada | Ganancias, atenuaciones, límites |
@@ -1028,27 +1028,21 @@ export default {
 
 #### Ejemplo de Config (parámetros)
 ```javascript
-// configs/modules/noise.config.js — Synthi 100 Cuenca (Datanomics 1982)
+// configs/modules/noise.config.js (recortado)
 export default {
-  schemaVersion: 2,
-  defaults: {
-    colourSmoothingTime: 0.01,
-    levelSmoothingTime: 0.03,
-    ramps: { colour: 0.05, level: 0.06 }
-  },
-  colourFilter: {
-    potResistance: 10000,   // 10 kΩ pot lineal COLOUR
-    capacitance: 33e-9,     // 33 nF → τ = 3.3×10⁻⁴ s, fc ≈ 965 Hz
-    order: 1                // 6 dB/oct, un solo polo
-  },
-  levelCurve: {
-    type: 'log',            // Pot LOG 10kΩ (audio taper tipo A)
-    logBase: 100            // gain = (100^(dial/10) - 1) / 99
+  schemaVersion: 3,
+  ramps: { colour: 0.015, level: 0.02 },
+  levelLogBase: 100,        // LEVEL, 10K LOG
+  circuito: {               // lo que recibe el worklet: voltios, ohmios, faradios y segundos
+    acoplos: { c3: 33e-3, c4: 10e-6, c7: 47e-3 },
+    colour: { resistencia: 2700, condensador: 47e-9, mando: 10000 },
+    agc: { carga: 10e-3, descarga: 1, nivel: 0.86, arranque: 1.2 },
+    salida: { ganancia: 4.3, tope: 10.5 }
   },
   noise1: {
     knobs: {
-      colour: { min: 0, max: 10, initial: 5 },  // 0=LP dark, 5=white, 10=HP bright
-      level: { min: 0, max: 10, initial: 0 }     // 0=silencio, 10=~3V p-p
+      colour: { min: 0, max: 10, initial: 5 },   // 0 oscuro, 10 silbante
+      level: { min: 0, max: 10, initial: 0 }
     }
   }
 };
@@ -1854,7 +1848,7 @@ El `DormancyManager` detecta módulos de audio sin conexiones activas en las mat
 - Analiza **ambas matrices** (Panel 5 audio y Panel 6 control) en cada cambio
 - Módulos sin conexiones relevantes → marcados como dormant
 - **Osciladores dormant**: mensaje `setDormant` al worklet → `process()` hace early exit (llena buffers con ceros sin calcular ondas). Ahorra ~95% CPU del worklet. La fase se mantiene para coherencia al despertar.
-- **NoiseModule dormant**: mensaje `setDormant` al worklet noiseGenerator → early exit sin generar ruido. Silencia levelNode.
+- **NoiseModule dormant**: mensaje `setDormant` al worklet noiseGenerator → sale enseguida, sin generar ruido.
 - **Output Bus dormant**: desconecta `input` de `channelNode`, que sin entrada no calcula. Un Output Bus está **activo** si tiene entrada desde Panel 5 (audio) **O** desde Panel 6 (Voltage Input en columnas 42-45).
 - **InputAmplifier dormant**: silencia los 8 GainNodes. Guarda y restaura niveles al despertar.
 - **Oscilloscope dormant**: mensaje `setDormant` al worklet scopeCapture → lo para; la pantalla se queda con las líneas en reposo.
@@ -1880,10 +1874,6 @@ DormancyManager → bus.setDormant(true)
 ```
 
 **Configuración:** Ajustes → Avanzado → Optimizaciones → Dormancy
-
-### Filter Bypass
-
-La casilla (Ajustes → Avanzado → Optimizaciones) solo cuenta para los generadores de ruido: con COLOUR en el centro, el worklet no calcula su filtro. Los canales de salida ya no la usan: su filtro no es plano en el centro.
 
 ### Modo de Latencia (latencyHint)
 
@@ -2901,10 +2891,10 @@ tests/
 │   ├── entradasMulticanal.worklet.test.js # Las entradas: seguidas, en su canal y sin retraso de más
 │   ├── multichannelCapture.test.js # Worklet multichannel-capture real: SAB interleaved, writeIndex atómico, overflow, fallback por puerto
 │   ├── multichannelPlayback.test.js # Worklet multichannel-playback real: lectura del SAB, readIndex, underflow con relleno de silencio
-│   ├── noiseGenerator.worklet.test.js # Worklet real: filtro COLOUR medido con seno inyectado en Math.random, ruido blanco, bypass
+│   ├── noiseGenerator.worklet.test.js # El worklet contra el circuito: Colour, control de ganancia, nivel y topes
 │   ├── outputChannel.worklet.test.js # El canal de salida contra el circuito: VCA, topes, filtro, silencio, panorama y medidor
 │   ├── pitchToVoltageConverter.worklet.test.js # Worklet PVC real: senos → 1 V/oct dentro de la cuantización, track & hold, spread
-│   ├── randomCV.worklet.test.js # Tests del worklet de random CV (frecuencia, jitter, 3 canales)
+│   ├── randomCV.worklet.test.js # El worklet contra el circuito: tempo, Variance, V1, V2 y Key
 │   ├── recordingCapture.worklet.test.js # Worklet recording-capture real: start/stop, un samples por bloque con copia transferida, silencio en canales ausentes
 │   ├── ringModulator.worklet.test.js # Tests del worklet de ring modulator (multiplicación, soft-clip)
 │   ├── scopeCapture.worklet.test.js # Worklet scope-capture real: cadencia por bufferSize, ring Y/X, trigger Schmitt, validLength en ciclos, AUTO, dormancy

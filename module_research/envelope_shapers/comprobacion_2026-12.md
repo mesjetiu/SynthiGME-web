@@ -29,7 +29,7 @@ Las tres del panel 1, circuito por circuito. Las páginas son las del PDF, en el
 | **Hold** | Se queda hasta que se mueve el selector | C1; HB 39 | igual | igual |
 | **Piloto** | Cuelga de la puerta del chip: apagado en el Delay **y en el Release** | C1: TR2 | encendido en el Release | ***apagado*** |
 
-Free Run con todo al mínimo da 103 ciclos por segundo. El Handbook dice 250, pero es de la máquina anterior, con cuatro tramos de 1 ms.
+Free Run con todo al mínimo da 113 ciclos por segundo. El Handbook dice 250, pero es de la máquina anterior, con cuatro tramos de 1 ms.
 
 ## Lo que se ha quitado
 
@@ -43,7 +43,8 @@ En un PC, 4 µs por bloque en reposo y 13 repitiendo con señal; 31 con las ocho
 
 ## Lo que no consta o no se ha puesto
 
-- **El Delay mínimo.** En el plano es la resta de dos topes de operacional y no se puede saber. Se ha puesto 1 ms, lo que HB dice de cada tramo.
+- **El Delay mínimo.** En el plano es la resta de dos topes de operacional y no se puede saber. HB dice 1 ms de cada tramo, pero también que el pulso de Key del generador aleatorio las dispara,
+  y ese pulso dura 0,36 ms (`module_research/random_voltage/comprobacion_2026-12.md`). Se ha puesto 0,1 ms.
 - **Los tres ajustes de la placa** (VR1, el sustain de los modos que se cierran solos; VR2, los tiempos; VR3, cuándo se da el ciclo por acabado): se han tomado a la mitad. VR2 mueve los tiempos un 12 % a cada lado.
 - **El borne de R71**, que el plano no rotula. Se ha tomado 0 V: con otra cosa los modos que se cierran solos no se cerrarían.
 - El acoplo del disparo por señal se ha calculado con un pin de 100K; con otro cambia de frecuencia, y aquí no.

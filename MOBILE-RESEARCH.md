@@ -329,7 +329,6 @@ Los dispositivos móviles tienen CPUs menos potentes que escritorio. Los 7 Audio
 - Reducir número de osciladores activos simultáneos
 - Usar buffer size más grande (mayor latencia, menos CPU)
 - Desactivar worklets de scope/recording cuando no se usen
-- El bypass de filtros (`filterBypassEnabled`) ya existe y ayuda
 
 ---
 

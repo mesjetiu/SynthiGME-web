@@ -186,7 +186,7 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
     Q 2,04 y ×4,17 por banda, con sus topes
   - Potenciómetros 10K logarítmicos (base 100)
   - Entrada audio Panel 5 col 23, salida fila 109. Sin CV
-  - Dormancy automática (silencia sumNode), setting global FILTER_BYPASS_ENABLED compartido
+  - Dormancy automática (silencia sumNode)
   - Tooltips con frecuencia central y nivel en dB (patrón factory getOFBBandTooltipInfo)
   - 58 tests unitarios
 
@@ -200,7 +200,6 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
   - Hardware: control pasivo 1er orden (6 dB/oct) con potenciómetro lineal 10kΩ
   - Dial -5 a +5: LP ↔ Flat ↔ HP; re-entry se toma antes del filtro
   - Implementado como AudioWorklet con filtro RC pasivo (plano D100-08 C1)
-  - Bypass automático cuando |valor| < 0.02
 
 ## Pitch to Voltage Converter (placa PC-25)
 

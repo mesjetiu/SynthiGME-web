@@ -105,9 +105,11 @@ y pegándolas en rejilla.
 | `envelope_followers/` | Implementado (18-dic-2026). **Con el esquema D100-14 C1** |
 | `envelope_shapers/` | Implementado |
 | `manual_ems_1971/` | Transversal: folleto de 1971 y contraste con el código |
+| `noise/` | Implementado. **Con el esquema D100-01 C1** |
 | `octave_filter_bank/` | Implementado |
 | `output_channels/` | Implementado |
 | `pitch_to_voltage_converter/` | Implementado |
+| `random_voltage/` | Implementado. **Con el esquema D100-21 C1** |
 | `sequencer/` | Implementado |
 | `slew_limiters/` | Implementado (18-dic-2026). **Con el esquema D100-06 C1** |
 | `spring_reverb/` | Implementado (la máquina de Cuenca tiene una sola unidad). **Con el esquema D100-16 C1** |

@@ -98,6 +98,10 @@ devDependencies de `electron-builder`, y todos con fix dentro de semver
 solo afecta al servidor OSC de Electron). `electron` está en 40.0.0 con 40.10.x
 disponible en la misma major. Se hará cuando se toque Electron.
 
+**24-dic-2026:** Electron 45.8.2 y electron-builder 26.18, y pasado `npm audit fix`. Quedan 14 avisos: los de las
+herramientas de construir, sin arreglo publicado, y `osc → ws`, que no se usa: OSC va por
+UDP, y no se abre ningún WebSocket.
+
 ### 5. Sin integración continua
 
 Los tests solo corren si alguien los corre: el lock roto estuvo seis meses sin

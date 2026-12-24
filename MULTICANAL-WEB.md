@@ -50,7 +50,7 @@ El programa nativo de hoy da 12 salidas y 8 entradas, y los envíos y retornos c
 
 ## Cómo se ha hecho en la aplicación de escritorio
 
-Todo medido con Electron 40 y PipeWire 1.0.5, con un servidor de sonido de prueba, sin tarjeta de verdad.
+Todo medido con Electron 40 y PipeWire 1.0.5, con un servidor de sonido de prueba, sin tarjeta de verdad. Repetido con Electron 45: lo mismo.
 
 **Un servidor de sonido propio.** El cerrojo del sistema se salta sin tocar el sistema: la aplicación arranca otro `pipewire-pulse`, el mismo programa que ya lleva el sistema con
 otra configuración, que dice ocho canales y pone las tarjetas del Synthi. Es un cliente más del PipeWire del usuario. A Chromium se le apunta a él con `PULSE_SERVER`.

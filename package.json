@@ -114,8 +114,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
-    "electron": "^40.0.0",
-    "electron-builder": "^26.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.27.2",
     "fake-indexeddb": "^6.2.5",
     "http-server": "^14.1.1",

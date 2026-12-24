@@ -21,25 +21,25 @@ const pkg = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf-8'))
 // Obtener versión de Electron
 const electronVersion = pkg.devDependencies?.electron?.replace('^', '') || 'unknown';
 
-// Requisitos base de Electron 40.x (basado en Chromium 134)
+// Requisitos base de Electron 45 (Chromium 156)
 const ELECTRON_REQUIREMENTS = {
   // Basado en https://github.com/electron/electron/blob/main/README.md
   platforms: {
     linux: {
       name: 'Linux',
-      minVersion: 'Ubuntu 18.04+ / Fedora 32+ / Debian 10+',
+      minVersion: 'Las versiones de Ubuntu, Fedora o Debian que aún tengan soporte',
       arch: ['x64', 'arm64'],
       notes: 'Requiere GTK 3, libnotify, libnss3, libxss1, libxtst6'
     },
     win: {
       name: 'Windows',
       minVersion: 'Windows 10+',
-      arch: ['x64', 'ia32', 'arm64'],
-      notes: 'Windows 7/8/8.1 no soportados desde Electron 23'
+      arch: ['x64', 'arm64'],
+      notes: 'Sin 32 bits desde Electron 44'
     },
     mac: {
       name: 'macOS',
-      minVersion: 'macOS 12 (Monterey)+',
+      minVersion: 'macOS 13 (Ventura)+',
       arch: ['x64', 'arm64'],
       notes: 'Binarios Universal disponibles para Intel y Apple Silicon'
     }
@@ -255,7 +255,7 @@ console.log(`✅ JSON generado: ${jsonPath}`);
 
 // Mostrar resumen
 console.log('\n📋 Resumen de requisitos:');
-console.log(`   • SO: Linux (Ubuntu 18.04+), Windows 10+, macOS 12+`);
+console.log(`   • SO: Linux con soporte, Windows 10+, macOS 13+`);
 console.log(`   • RAM: 512 MB mín / 2 GB recomendado`);
 console.log(`   • Disco: ~120 MB`);
 console.log(`   • Audio: Requerido (ALSA/PulseAudio/PipeWire/WASAPI/CoreAudio)`);

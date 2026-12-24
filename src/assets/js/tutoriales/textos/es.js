@@ -1204,7 +1204,7 @@ export default {
           donde: ['Brilla en el pupitre, a la derecha del todo, entre los dos joysticks: es la primera palanca, A/B + Key 1.', 'Es un mi del teclado de arriba. Brillan por turno la tecla y el botón Step Forward.'],
           raton: ['Baja la primera palanca, A/B + Key 1: haz clic en ella.', 'Toca la tecla que brilla, un mi. Después, pulsa Step Forward una vez.'],
           dedo: ['Baja la primera palanca, A/B + Key 1: tócala.', 'Toca la tecla que brilla, un mi. Después, pulsa Step Forward una vez.'],
-          hecho: 'El paso 7 ya es un mi: lo nuevo se escribe encima de lo viejo. Los demás no se han tocado.',
+          hecho: 'El paso 7 ya es un mi, encima de lo que había. Los demás no se han tocado.',
           pie: 'La misma memoria: solo ha cambiado una barra.'
         },
         escuchar: {

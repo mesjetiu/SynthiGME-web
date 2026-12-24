@@ -2866,13 +2866,13 @@ settings.reset:
   cs: "Zpět na výchozí"
 
 settings.reset.description:
-  en: "Also clears the last state, the MIDI assignments and the shortcuts. Saved patches are kept"
-  es: "Borra también lo último que había, las asignaciones MIDI y los atajos. Los patches guardados se quedan"
-  fr: "Efface aussi le dernier état, les assignations MIDI et les raccourcis. Les patches enregistrés restent"
-  de: "Löscht auch den letzten Zustand, die MIDI-Zuweisungen und die Kürzel. Gespeicherte Patches bleiben"
-  it: "Cancella anche l'ultimo stato, le assegnazioni MIDI e le scorciatoie. Le patch salvate restano"
-  pt: "Apaga também o último estado, as atribuições MIDI e os atalhos. Os patches guardados ficam"
-  cs: "Smaže i poslední stav, přiřazení MIDI a zkratky. Uložené patche zůstanou"
+  en: "Also clears the last state. The MIDI assignments, the shortcuts and the saved patches are kept"
+  es: "Borra también lo último que había. Las asignaciones MIDI, los atajos y los patches guardados se quedan"
+  fr: "Efface aussi le dernier état. Les assignations MIDI, les raccourcis et les patches enregistrés restent"
+  de: "Löscht auch den letzten Zustand. MIDI-Zuweisungen, Kürzel und gespeicherte Patches bleiben"
+  it: "Cancella anche l'ultimo stato. Le assegnazioni MIDI, le scorciatoie e le patch salvate restano"
+  pt: "Apaga também o último estado. As atribuições MIDI, os atalhos e os patches guardados ficam"
+  cs: "Smaže i poslední stav. Přiřazení MIDI, zkratky a uložené patche zůstanou"
 
 settings.reset.button:
   en: "Reset"
@@ -2884,13 +2884,13 @@ settings.reset.button:
   cs: "Obnovit"
 
 settings.reset.confirm:
-  en: "Go back to the original settings? The last state, the MIDI assignments and the shortcuts are also cleared, and the application reloads"
-  es: "¿Volver a los ajustes de serie? Se borran también lo último que había, las asignaciones MIDI y los atajos, y la aplicación se recarga"
-  fr: "Revenir aux réglages d'origine ? Le dernier état, les assignations MIDI et les raccourcis sont aussi effacés, et l'application se recharge"
-  de: "Zu den ursprünglichen Einstellungen zurück? Der letzte Zustand, die MIDI-Zuweisungen und die Kürzel werden auch gelöscht, und die Anwendung lädt neu"
-  it: "Tornare alle impostazioni iniziali? Si cancellano anche l'ultimo stato, le assegnazioni MIDI e le scorciatoie, e l'applicazione si ricarica"
-  pt: "Voltar às definições originais? Apagam-se também o último estado, as atribuições MIDI e os atalhos, e a aplicação recarrega"
-  cs: "Vrátit výchozí nastavení? Smaže se i poslední stav, přiřazení MIDI a zkratky a aplikace se načte znovu"
+  en: "Go back to the original settings? The last state is also cleared, and the application reloads. The MIDI assignments and the shortcuts are kept"
+  es: "¿Volver a los ajustes de serie? Se borra también lo último que había, y la aplicación se recarga. Las asignaciones MIDI y los atajos se quedan"
+  fr: "Revenir aux réglages d'origine ? Le dernier état est aussi effacé, et l'application se recharge. Les assignations MIDI et les raccourcis restent"
+  de: "Zu den ursprünglichen Einstellungen zurück? Der letzte Zustand wird auch gelöscht, und die Anwendung lädt neu. MIDI-Zuweisungen und Kürzel bleiben"
+  it: "Tornare alle impostazioni iniziali? Si cancella anche l'ultimo stato, e l'applicazione si ricarica. Le assegnazioni MIDI e le scorciatoie restano"
+  pt: "Voltar às definições originais? Apaga-se também o último estado, e a aplicação recarrega. As atribuições MIDI e os atalhos ficam"
+  cs: "Vrátit výchozí nastavení? Smaže se i poslední stav a aplikace se načte znovu. Přiřazení MIDI a zkratky zůstanou"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # OPTIMIZACIONES DE RENDIMIENTO

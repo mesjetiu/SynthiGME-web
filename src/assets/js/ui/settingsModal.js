@@ -381,8 +381,10 @@ export class SettingsModal {
       cancelText: t('common.no')
     });
     if (!confirmed) return;
+    // Lo que se ha asignado a mano no es un ajuste: cuesta hacerlo, y cada cosa tiene su botón para borrarlo
+    const seQueda = [STORAGE_KEYS.MIDI_MAPPINGS, STORAGE_KEYS.KEYBOARD_SHORTCUTS];
     const claves = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
-    claves.filter(clave => clave.startsWith(STORAGE_PREFIX)).forEach(clave => localStorage.removeItem(clave));
+    claves.filter(clave => clave.startsWith(STORAGE_PREFIX) && !seQueda.includes(clave)).forEach(clave => localStorage.removeItem(clave));
     window.location.reload();
   }
 

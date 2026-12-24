@@ -168,6 +168,8 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **Firmar los ejecutables de Windows** (A5): sin firma, los Windows 11 nuevos no los abren. SignPath lo hace gratis, pero lo ha de pedir él y hoy faltan cosas: `design/electron/FIRMA-WINDOWS.md`.
 - **Las teclas `1`-`7`** (A5) sacan el panel a una ventana también en el modo zoom. La otra opción: que acerquen la vista a él.
 
+- **Los enchufes de la regleta y la llave de encendido** (pedido por él el 24-dic): la propuesta y tres preguntas, en `design/regleta/DISENO.md`. No se empieza hasta que conteste.
+
 ## Para que Carlos lo escuche o lo pruebe
 
 *(Lo va llenando cada eslabón.)*

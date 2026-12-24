@@ -11,7 +11,10 @@ diciembre de 2026: `module_research/<módulo>/comprobacion_2026-12.md` o `NOTAS.
 
 *(Los números 1.7 y 1.8 se conservan porque otros documentos los citan.)*
 
-### 1.7 Los enchufes y los cables — para más adelante
+### 1.7 Los enchufes y los cables
+
+**La regleta** (los enchufes entre los paneles de arriba y el pupitre) y la llave de encendido, pedidas por Carlos el 24-dic-2026: propuesta en `design/regleta/DISENO.md`.
+Lo que sigue es la idea de antes, que para el osciloscopio y el frecuencímetro sigue aplazada.
 
 El Synthi no se conecta solo con pines: tiene enchufes a la vista, y en la web son
 decorado. Idea de Carlos (20-dic-2026), **aplazada por él**: que se puedan enchufar y
@@ -38,11 +41,13 @@ Hecho: `module_research/invertor_buffer/NOTAS.md`.
 
 ### 1.9 «Option 1», del panel 4
 
-Un mando dibujado que no hace nada. No tiene fila ni columna en las matrices, y no se ha encontrado para qué servía.
+Un mando dibujado que no hace nada. No tiene fila ni columna en las matrices, y no se ha encontrado para qué servía. Una pista: en la regleta, el enchufe OPTION 1 lleva
+pegado «KEYBOARD B».
 
 ### 1.10 Los dos amplificadores de micrófono
 
-Podían alimentar dos cualesquiera de las ocho entradas (`module_research/manual_ems_1971/NOTAS.md`). Falta ver si la máquina de Cuenca los tiene.
+Podían alimentar dos cualesquiera de las ocho entradas (`module_research/manual_ems_1971/NOTAS.md`). La máquina de Cuenca los tiene: MIC AMP 1 y 2, en la regleta
+(`module_research/mueble/fotos/05_regleta_input_amplifiers.jpg`).
 
 ---
 

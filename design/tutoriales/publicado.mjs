@@ -2,6 +2,7 @@
 // Lo publicado, no src/: hace tutoriales enteros en la web de Pages entrando por el menú Aprender, y mide si suena el canal 1
 // al acabar cada paso. No usa los módulos sueltos, que en lo compilado no están. Sale con 1 si algo no va.
 // Uso: node design/tutoriales/publicado.mjs <carpeta> [pc|movil|pie] tutorial…   (WEB=otra dirección; NAVEGADOR=webkit o firefox)
+// CDP=http://127.0.0.1:<puerto>: en un navegador ya abierto, aunque sea en otro ordenador por un túnel (design/tarjetas/LEEME.md), y sin que apenas salga sonido.
 import { mkdirSync } from 'node:fs';
 import * as playwright from 'playwright';
 
@@ -16,7 +17,8 @@ const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
 // WEBKIT=<ruta>: el instalado, si no es el de esta versión de Playwright
 const cual = process.env.NAVEGADOR ?? 'chromium';
-const navegador = await playwright[cual].launch(cual === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : { executablePath: process.env.WEBKIT });
+const { CDP } = process.env;
+const navegador = CDP ? await playwright.chromium.connectOverCDP(CDP) : await playwright[cual].launch(cual === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : { executablePath: process.env.WEBKIT });
 const ctx = await navegador.newContext({ viewport: { width, height }, hasTouch: tactil, ...(cual !== 'firefox' && { isMobile: tactil }), deviceScaleFactor: tactil ? 2 : 1 });
 await ctx.addInitScript(() => {
   for (const [k, v] of Object.entries({ 'synthigme-telemetry-enabled': 'false', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es' })) localStorage.setItem(k, v);
@@ -26,6 +28,7 @@ const errores = [];
 page.on('pageerror', e => errores.push(e.message));
 await page.goto(`${WEB}?tutorial`);
 await page.waitForSelector('.es-menu [data-tutorial]', { timeout: 120000 });
+if (CDP) await page.evaluate(() => { const e = window._synthApp.engine; e.masterBaseGain = 0.0005; for (const g of e.masterGains ?? []) g.gain.value = 0.0005; });
 const boton = (texto) => page.locator('.tutorial-tarjeta button', { hasText: new RegExp(`^${texto}$`) });
 const pulsar = (texto) => (tactil ? boton(texto).tap({ timeout: 15000 }) : boton(texto).click({ timeout: 15000 }));
 
@@ -87,6 +90,7 @@ for (const id of cuales) {
   comprobar('queda hecho en el menú', await page.locator(`.es-menu [data-tutorial="${id}"].esta-hecho`).count() === 1);
 }
 comprobar('sin errores', !errores.length, errores.slice(0, 3).join(' | '));
+await ctx.close();
 await navegador.close();
 console.log(mal ? `\n${mal} mal` : '\ntodo bien');
 process.exit(mal ? 1 : 0);

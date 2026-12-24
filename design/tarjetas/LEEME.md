@@ -7,3 +7,17 @@ En un Windows con una tarjeta de 4 entradas y 4 salidas y un cable virtual de 16
 - **El cable de 16 canales** sirve para ver 16 salidas sin que suene nada: lo que entra por «CABLE In 16ch» sale por «CABLE Output».
 - **Antes de nada, mirar si alguien lo está usando**: si `picos.ps1` da señal en la salida, alguien está tocando, aunque los altavoces estén apagados (con cascos). Entonces, ni ventanas, ni carga, ni reiniciar.
   Lo que se lanza en el escritorio con una tarea programada abre una ventana un instante y le quita el teclado a lo que haya delante.
+
+## Con un navegador de allí
+
+Los guiones corren en el ordenador de trabajo y manejan, por un túnel de ssh, un navegador abierto allí sin ventana. Todo va con la salida general casi muda (se mide, no se escucha).
+
+1. **Abrirlo**: `abrir.ps1 edge|firefox <puerto>`, y por ssh `-L <puerto>:127.0.0.1:<puerto>`. Tiene su perfil, en `%TEMP%\p1`, y se cierra al aparecer `<perfil>.fin`.
+   **En la sesión del escritorio** (con una tarea programada y una por navegador), no en la de ssh: por ssh, Windows no deja usar el micrófono («Permission denied by system») y no hay entradas.
+2. **`salidas.mjs`**: por Ajustes › Audio, elige cada tarjeta y conecta las 16 salidas una a una; dónde llegan lo dice `picos.ps1`. Con `ENTRADA=`, las entradas.
+3. **`tutoriales.mjs`**: los tutoriales con «Hazlo por mí» en Firefox. En Edge, `design/tutoriales/publicado.mjs` con `CDP=`.
+4. **`rendimiento.mjs`**: lo que gasta el hilo de audio con los montajes de `design/coste`, y los cortes. El gasto lo da `hilos.ps1`.
+
+- **Lo que aún no está publicado**: servir `docs/` en casa y abrirlo allí por un túnel inverso (`-R`), con `WEB=http://127.0.0.1:<puerto>/`.
+- **Firefox se maneja por WebDriver BiDi**, que admite una sola sesión, y no hace sonar nada sin un clic de verdad antes.
+- **Medir cualquier cosa sin comprobar que está pasando no vale**: una medida de gasto con 0 pines puestos daba 4 % y parecía buena. `rendimiento.mjs` cuenta los pines.

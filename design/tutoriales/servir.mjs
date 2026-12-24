@@ -20,7 +20,7 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const navegador = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const navegador = await chromium.launch({ ignoreDefaultArgs: process.env.BARRAS ? ['--hide-scrollbars'] : [], args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: dpr, hasTouch: tactil, isMobile: tactil, serviceWorkers: 'block' });
   await ctx.addInitScript((mio) => {
     if (sessionStorage.getItem('preparado')) return;

@@ -128,9 +128,7 @@ const result = await page.evaluate(async () => {
   await new Promise(r => setTimeout(r, 200));
   out.sendRouting = { defaultL: rms(aL) };
   const modal = app.audioSettingsModal;
-  modal.matrixContainer ??= document.createElement('div');
-  modal._buildMatrix();
-  modal.outputToggleButtons[modal.stereoBusCount + modal.outputCount][0].click();
+  modal._cambiar('treatmentSendRouting', 0, 0);
   await new Promise(r => setTimeout(r, 300));
   out.sendRouting.routedLDb = 20 * Math.log10(rms(aL) / ref);
   out.sendRouting.routedR = rms(aR);
@@ -151,9 +149,7 @@ const result = await page.evaluate(async () => {
   await new Promise(r => setTimeout(r, 200));
   out.returnRouting = { silentByDefault: rms(aIn2) === 0, micBefore: !!app._systemAudioConnected };
   // Entrada L → Ret2: conecta la entrada del sistema y le llega señal
-  modal.inputMatrixContainer ??= document.createElement('div');
-  modal._buildInputMatrix();
-  modal.inputToggleButtons[0][modal.inputCount + 1].click();
+  modal._cambiar('treatmentReturnRouting', 0, 1);
   let peak = 0;
   for (let k = 0; k < 30 && peak === 0; k++) {
     await new Promise(r => setTimeout(r, 100));

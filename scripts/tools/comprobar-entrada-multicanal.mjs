@@ -4,7 +4,7 @@
  * con la app entera, su worklet de reproducción de verdad y la matriz de
  * Ajustes de Audio. Solo es falso el puente nativo: en vez de PipeWire, un
  * temporizador escribe en el SharedArrayBuffer un nivel continuo distinto por
- * puerto (0,1 el puerto 1, 0,2 el puerto 2…), así que lo que sale de cada
+ * puerto (0,01 el puerto 1, 0,02 el puerto 2…), así que lo que sale de cada
  * Input Amplifier dice qué puertos le llegan.
  *
  * Uso (desde la raíz del repo):
@@ -43,7 +43,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 
 await page.goto(`${base}/src/index.html`);
-await page.waitForFunction(() => window._synthApp?.audioSettingsModal?.inputMultichannelToggleButtons?.length === 8, null, { timeout: 60000 });
+await page.waitForFunction(() => window._synthApp?.audioSettingsModal?.inputMultichannelRouting?.length === 8, null, { timeout: 60000 });
 
 const result = await page.evaluate(async () => {
   const app = window._synthApp;
@@ -61,7 +61,7 @@ const result = await page.evaluate(async () => {
     attachSharedBuffer: (sab, frames) => {
       const control = new Int32Array(sab, 0, 2);
       const data = new Float32Array(sab, 8, frames * 8);
-      for (let f = 0; f < frames; f++) for (let p = 0; p < 8; p++) data[f * 8 + p] = (p + 1) / 10;
+      for (let f = 0; f < frames; f++) for (let p = 0; p < 8; p++) data[f * 8 + p] = (p + 1) / 100;
       timer = setInterval(() => {
         Atomics.store(control, 0, (Atomics.load(control, 1) + frames - 1) % frames);
       }, 10);
@@ -105,9 +105,9 @@ const result = await page.evaluate(async () => {
   };
 
   out.diagonal = await levels();
-  modal.inputMultichannelToggleButtons[0][0].click();   // puerto 1 fuera de Ch1
-  modal.inputMultichannelToggleButtons[7][0].click();   // puerto 8 → Ch1
-  modal.inputMultichannelToggleButtons[2][1].click();   // puerto 3 → Ch2, sumado al 2
+  modal._cambiar('inputMultichannelRouting', 0, 0);   // puerto 1 fuera de Ch1
+  modal._cambiar('inputMultichannelRouting', 7, 0);   // puerto 8 → Ch1
+  modal._cambiar('inputMultichannelRouting', 2, 1);   // puerto 3 → Ch2, sumado al 2
   out.rerouted = await levels();
   app._inputAmplifierUIs['input-amplifiers'].knobs[7].setValue(5);
   out.knobAt5 = (await levels())[7];
@@ -118,9 +118,11 @@ const result = await page.evaluate(async () => {
 await browser.close();
 
 console.log(JSON.stringify(result, null, 2));
-const near = (a, b) => Math.abs(a - b) < 0.005;
+// En decenas de la entrada del puerto 1, que con el mando a tope sale amplificada
+const k = result.diagonal[0] * 10;
+const near = (a, b) => Math.abs(a / k - b) < 0.005;
 const ok = result.isolated && result.activation.success && !result.mic
-  && result.diagonal.every((v, i) => near(v, (i + 1) / 10))
+  && k > 0.1 && result.diagonal.every((v, i) => near(v, (i + 1) / 10))
   && near(result.rerouted[0], 0.8) && near(result.rerouted[1], 0.5)
   && result.rerouted.slice(2).every((v, i) => near(v, (i + 3) / 10))
   && near(result.knobAt5, 0.8 * (10 - 1) / 99)

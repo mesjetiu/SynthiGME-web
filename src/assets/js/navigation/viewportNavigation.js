@@ -16,7 +16,7 @@ import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
 import { ID_TECLADO, esDeTeclaViva } from '../ui/tecladoEnMueble.js';
 import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe, tocadoPor } from '../utils/mandosAlTacto.js';
-import { vistaDeDetalle, vistaEnLoLibre, loLibre } from './detalle.js';
+import { vistaDeDetalle, vistaEnLoLibre, topesEnLoLibre, loLibre } from './detalle.js';
 import { bloquearVista, getBloqueoVista, vistaQuieta } from './bloqueoVista.js';
 
 /**
@@ -746,8 +746,9 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
       // El centro entra siempre: en una ventana de pie, con el mueble más bajo que media ventana,
       // los dos topes se cruzan
-      const minOffsetY = Math.min(centroY, cerrar(outerHeight - marginY - scaledHeight, centroY, cierreY));
-      const maxOffsetY = Math.max(centroY, cerrar(marginY, centroY, cierreY));
+      const topes = [Math.min(centroY, cerrar(outerHeight - marginY - scaledHeight, centroY, cierreY)),
+        Math.max(centroY, cerrar(marginY, centroY, cierreY))];
+      const [minOffsetY, maxOffsetY] = libre?.h < outerHeight ? topesEnLoLibre(topes, scaledHeight, libre, marginY) : topes;
       offsetY = Math.min(Math.max(offsetY, minOffsetY), maxOffsetY);
       return;
     }

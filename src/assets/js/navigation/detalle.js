@@ -60,6 +60,18 @@ export function vistaEnLoLibre({ scale: s, offsetX, offsetY }, mueble, libre, ve
 }
 
 /**
+ * Hasta dónde se puede subir y bajar el mueble. De pie, la tarjeta va abajo: lo último del mueble (el teclado)
+ * ha de poder subir por encima de ella, con el mismo margen que se da a la ventana.
+ *
+ * @param {[number, number]} topes los de la ventana, sin tarjeta
+ * @param {number} alto el del mueble, en px de la ventana
+ * @param {{y,h}} libre
+ * @param {number} margen
+ */
+export const topesEnLoLibre = ([min, max], alto, libre, margen) =>
+  [Math.min(min, libre.y + libre.h - margen - alto), Math.max(max, libre.y + margen)];
+
+/**
  * @param {object} de
  * @param {{x,y,w,h}} de.panel su sitio en el mueble plano
  * @param {number} de.escala la que encaja el panel entero en la ventana

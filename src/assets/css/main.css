@@ -8196,11 +8196,15 @@ label.settings-row,
     right: 8px;
     width: auto;
     max-width: 560px;
-    max-height: 48%;
+    max-height: 56%;
     margin: 0 auto;
     transform: none;
     animation-name: tutorial-sube;
   }
+  /* Al acabar no hay nada que tocar detrás: que quepa lo que se cuenta */
+  .tutorial-tarjeta.es-fin { max-height: 80%; }
+  .tutorial-tarjeta:not(.es-portada) .tutorial-tarjeta__ante { display: none; }
+  .tutorial-tarjeta .tutorial-dibujo { height: 45px; }
 }
 @keyframes tutorial-sube {
   from { opacity: 0; transform: translateY(60px); }

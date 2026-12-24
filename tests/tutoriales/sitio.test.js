@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { esquinasEnElLienzo, cajaDe, conSuRelieve, cajaEnPanel, LADO } from '../../src/assets/js/tutoriales/sitio.js';
-import { vistaDeDetalle, vistaEnLoLibre } from '../../src/assets/js/navigation/detalle.js';
+import { vistaDeDetalle, vistaEnLoLibre, topesEnLoLibre } from '../../src/assets/js/navigation/detalle.js';
 import { escenaMueble, planosDe, enVentana } from '../../src/assets/js/utils/escenaMueble.js';
 import { calcularMueble } from '../../src/assets/js/utils/muebleGeometry.js';
 
@@ -127,5 +127,13 @@ describe('Navegación: el Synthi entero al lado de lo que tape', () => {
     const v = vistaEnLoLibre(abierta, mueble, { x: 0, y: 0, w: 820, h: 600 }, { w: 820, h: 1180 });
     assert.equal(v.offsetX, 20);
     assert.equal(v.offsetY, (600 - 375) / 2);
+  });
+
+  it('de pie, el teclado (lo último del mueble) puede subir por encima de la tarjeta', () => {
+    // Medido en 390 × 780: sin esto quedaba en y = 306, con la tarjeta desde 368
+    const alto = 880;
+    const [min, max] = topesEnLoLibre([780 - 195 - alto, 195], alto, { y: 0, h: 368 }, 195);
+    assert.equal(min + alto, 368 - 195, 'su borde de abajo, hasta un margen por encima de la tarjeta');
+    assert.equal(max, 195, 'hacia abajo, como estaba');
   });
 });

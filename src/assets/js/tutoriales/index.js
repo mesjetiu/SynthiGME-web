@@ -501,13 +501,15 @@ class Sesion {
     const nav = window.__synthNavState;
     const deCerca = nav.scale / nav.escalaDeEncaje() > APLANADO.volver;
     if (!panel || !deCerca) return !panel && !deCerca;
-    // De cerca va todo plano: ¿cae en él el centro de lo que se ve?
+    // De cerca va todo plano: ¿se ve buena parte de él, y ocupa casi todo lo que deja libre la tarjeta?
     const { g } = geometriaVista({ aplanado: 1 });
     const caja = panel === ID_TECLADO ? g.piezas.teclado : g.huecos[panel];
     const { scale, offsetX, offsetY } = window.__synthViewTransform;
     const l = this.tarjeta.libre();
-    const [x, y] = [(l.x + l.w / 2 - offsetX) / scale, (l.y + l.h / 2 - offsetY) / scale];
-    return x >= caja.x && x <= caja.x + caja.ancho && y >= caja.y && y <= caja.y + caja.alto;
+    const seVe = (desde, largo, corrido, libre0, libre) =>
+      Math.max(0, Math.min(desde * scale + corrido + largo * scale, libre0 + libre) - Math.max(desde * scale + corrido, libre0));
+    const [w, h] = [seVe(caja.x, caja.ancho, offsetX, l.x, l.w), seVe(caja.y, caja.alto, offsetY, l.y, l.h)];
+    return Math.max(w / l.w, h / l.h) >= 0.7 && (w * h >= 0.4 * caja.ancho * caja.alto * scale * scale || w * h >= 0.5 * l.w * l.h);
   }
 
   /**

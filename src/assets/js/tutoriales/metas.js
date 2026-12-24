@@ -43,6 +43,9 @@ export const dejaAlgo = (meta) => !(meta.mira || meta.pulsa || meta.vista || met
 /** ¿Es de lo que se graba en el secuenciador? */
 export const esGrabar = (meta) => !!(meta.graba || meta.escribe);
 
+/** ¿Es de manejar el secuenciador: grabar, sus botones o cómo queda? */
+export const esDelSecuenciador = (meta) => esGrabar(meta) || !!meta.marcha || /^boton\//.test(meta.pulsa || '');
+
 /** Cómo va el secuenciador, por su número (modules/sequencerModule.js), y el botón que lo deja así. */
 const MARCHAS = { stop: { transporte: 0, boton: 'stop' }, forward: { transporte: 1, boton: 'runForward' }, reverse: { transporte: 2, boton: 'runReverse' } };
 const GRABA = ['gesto', 'notas'];

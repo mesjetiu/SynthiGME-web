@@ -2,7 +2,8 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { synthiDeFabrica } from './comun.js';
-import { Metas } from '../../src/assets/js/tutoriales/metas.js';
+import { Metas, esDelSecuenciador, metasDe } from '../../src/assets/js/tutoriales/metas.js';
+import { tutorialDe } from '../../src/assets/js/tutoriales/catalogo.js';
 import { Guia } from '../../src/assets/js/tutoriales/guia.js';
 import { grabar, pistaA } from '../../src/assets/js/tutoriales/grabado.js';
 import { pulsados } from '../../src/assets/js/core/pulsados.js';
@@ -130,4 +131,10 @@ describe('Tutoriales: escribir nota a nota', () => {
     metas.hacer({ escribe: [64], desde: 3 });
     assert.equal(metas.hecho({ escribe: [60, 62, 64] }), true);
   });
+});
+
+it('la vista va sola con la luz en los pasos de manejar el secuenciador, y en los demás no', () => {
+  const solos = (id) => tutorialDe(id).pasos.filter(p => metasDe(p).some(esDelSecuenciador)).map(p => p.id);
+  assert.deepEqual(solos('graba-una-melodia'), ['tocar', 'escuchar', 'despacio']);
+  assert.deepEqual(solos('teclado-altura'), []);
 });

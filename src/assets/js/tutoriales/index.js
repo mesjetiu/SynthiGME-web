@@ -21,7 +21,7 @@ import { APLANADO } from '../utils/muebleGeometry.js';
 import { ponerLibre } from '../navigation/detalle.js';
 import { InputDialog } from '../ui/inputDialog.js';
 import { TUTORIALES, CURSOS, tutorialDe } from './catalogo.js';
-import { Metas, esGrabar, metasDe, pinDe, teclaDe } from './metas.js';
+import { Metas, esDelSecuenciador, esGrabar, metasDe, pinDe, teclaDe } from './metas.js';
 import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
 import { Guia } from './guia.js';
@@ -465,11 +465,11 @@ class Sesion {
   }
 
   /**
-   * Grabando se va y se viene entre el teclado y el secuenciador, y sin tiempo que perder: con la vista ya ampliada, va
-   * sola con la luz. En los demás pasos la lleva quien aprende.
+   * Con el secuenciador se va y se viene entre el teclado, las palancas y los botones, y a veces sin tiempo que perder: con
+   * la vista ya ampliada, va sola con la luz. En los demás pasos la lleva quien aprende.
    */
   _acompanar() {
-    if (this.guia.cumplido || !metasDe(this.guia.paso).some(esGrabar)) return;
+    if (this.guia.cumplido || !metasDe(this.guia.paso).some(esDelSecuenciador)) return;
     const { panel } = this.aro;
     const lejos = this._lejos();
     if (porSacar(panel) || (lejos !== 'acercate' && (lejos || this._perdido()))) this.acercar().catch(e => this._fallo(e));

@@ -273,6 +273,8 @@ export function iniciarVistaHibrida({
     cuando: (id, e) => {
       if (!pintor.tiene(id)) return null;
       if (moviendo || punteros.size || porSubir.has(id)) return Infinity;
+      // Su foto nueva está hecha y aún no se ha apuntado para subir: el trozo sería a otra resolución
+      if (tomadas.get(id)?.deCuando !== e.deCuando) return Infinity;
       // Una aguja, cuando se asienta: si no para, como siempre (`cuando`)
       if (e.leve) return Math.max(0, Math.max(ultimaInteraccion, e.cambioLeve) + QUIETO_MS - ahora());
       // De cerca se ve el panel vivo: hasta que el cambio acabe no hay prisa

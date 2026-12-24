@@ -314,6 +314,26 @@ describe('Vista híbrida', () => {
     assert.deepEqual([hibrida.estado().alDia, vivos()], [7, []]);
   });
 
+  it('un mando girado justo cuando llega la foto buena espera a que esté en la tarjeta: a medias, el trozo no cabría', async () => {
+    hibrida.destruir();
+    montar({ cargando: true, lento: 40, trozo: async () => {} });
+    const p = document.getElementById('panel-1');
+    const mando = p.querySelector('.mando');
+    for (const k of ['offsetWidth', 'offsetHeight']) Object.defineProperty(p, k, { value: 760, configurable: true });
+    p.getBoundingClientRect = () => ({ left: 0, top: 0, right: 760, bottom: 760, width: 760, height: 760 });
+    mando.getBoundingClientRect = () => ({ left: 100, top: 50, right: 120, bottom: 70, width: 20, height: 20 });
+    hibrida.pintada(lejos);
+    await quieta();
+    window.synthEscenaLista = 'lista';
+    document.dispatchEvent(new window.CustomEvent('synth:escenaLista'));
+    const cuantas = (que) => gordo.filter(q => q === que).length;
+    // La del panel 1 ya está hecha, y no se sube hasta que estén todas
+    await hasta(() => cuantas('foto panel-2') === 2, 'la buena del panel 2');
+    mando.setAttribute('data-valor', '9');
+    await hasta(() => gordo.some(q => q.startsWith('poner panel-1')), 'el trozo');
+    assert.equal(gordo.slice(0, gordo.findIndex(q => q.startsWith('poner panel-1'))).filter(q => q === 'textura panel-1').length, 2, 'antes, su textura buena');
+  });
+
   it('una instantánea a medias se para al apoyar un dedo y sigue al parar', async () => {
     hibrida.destruir();
     montar({ lento: 60, porPasos: true });

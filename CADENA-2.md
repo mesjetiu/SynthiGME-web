@@ -15,7 +15,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | **hecho** (24-dic-2026) |
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | **hecho** (24-dic-2026): `design/zoom-general/ESTUDIO.md`, al final |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | **hecho** (24-dic-2026): `DEVELOPMENT.md`, «Los dos paquetes de Linux» |
-| A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | pendiente |
+| A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | en curso (24-dic-2026) |
 | A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |
 | A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |

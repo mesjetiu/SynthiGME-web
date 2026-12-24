@@ -1,7 +1,6 @@
 # Cabeceras fijas de las matrices 5 y 6 y luz de fila y columna
 
-Idea y decisiones de Carlos (13-dic-2026): TODO.md, «Matrices: cabeceras
-siempre visibles». Hecho el mismo día. Código: `src/assets/js/ui/cabecerasMatriz.js`.
+Idea y decisiones de Carlos (13-dic-2026), hecho el mismo día. Código: `src/assets/js/ui/cabecerasMatriz.js`.
 
 ## Qué hace
 

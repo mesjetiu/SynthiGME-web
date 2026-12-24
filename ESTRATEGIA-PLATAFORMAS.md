@@ -471,7 +471,7 @@ año y exige un Mac, y además choca con la GPL (ver «Decidido»).
    Chromium. En la web se puede recomendar Chromium con un aviso discreto en
    Firefox.
 3. **Bajar el techo de nodos**, que mejora todos los motores y es lo único que
-   abre el iPad (WebKit). Están en la auditoría de julio del `TODO.md`:
+   abre el iPad (WebKit). Salió en la auditoría de julio de 2026:
    - descartar del pintado los paneles fuera de pantalla a zoom alto
      (alrededor del 85 % de la escena con foco en un panel);
    - matrices de pines prerrasterizadas, como se hizo con los mandos

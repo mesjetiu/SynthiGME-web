@@ -273,7 +273,7 @@ describe('Menú de escritorio: el hilo entre los dos lados', () => {
 
   it('cada canal de preload.cjs tiene quien lo atienda en main.cjs, y al revés', () => {
     const canales = (texto, re) => new Set([...texto.matchAll(re)].map(m => m[1]));
-    const pide = canales(leer('electron/preload.cjs'), /ipcRenderer\.(?:send|invoke)\('([^']+)'/g);
+    const pide = canales(leer('electron/preload.cjs'), /ipcRenderer\.(?:send|sendSync|invoke)\('([^']+)'/g);
     const atiende = canales(leer('electron/main.cjs'), /ipcMain\.(?:on|handle)\('([^']+)'/g);
     assert.deepEqual([...pide].sort(), [...atiende].sort());
   });

@@ -1924,22 +1924,22 @@ audio.mode.stereo:
   cs: Stereo
 
 audio.mode.multichannel:
-  en: Multichannel (12ch)
-  es: Multicanal (12ch)
-  fr: Multicanal (12 canaux)
-  de: Mehrkanalig (12K)
-  it: Multicanale (12ch)
-  pt: Multicanal (12ch)
-  cs: Vícekanálový (12ch)
+  en: "Multichannel"
+  es: "Multicanal"
+  fr: "Multicanal"
+  de: "Mehrkanalig"
+  it: "Multicanale"
+  pt: "Multicanal"
+  cs: "Vícekanálový"
 
 audio.mode.multichannel.desc:
-  en: Outputs 12 independent channels via PipeWire. Route in qpwgraph.
-  es: 12 canales independientes vía PipeWire. Rutea en qpwgraph.
-  fr: 12 canaux indépendants via PipeWire. Routez dans qpwgraph.
-  de: 12 unabhängige Kanäle über PipeWire. Routing in qpwgraph.
-  it: 12 canali indipendenti tramite PipeWire. Instrada in qpwgraph.
-  pt: 12 canais independentes via PipeWire. Rotear no qpwgraph.
-  cs: 12 nezávislých kanálů přes PipeWire. Směrovat v qpwgraph.
+  en: "Every output through its own port, via PipeWire. Route them in qpwgraph."
+  es: "Cada salida por su toma, vía PipeWire. Rutea en qpwgraph."
+  fr: "Chaque sortie par son propre port, via PipeWire. Routez dans qpwgraph."
+  de: "Jeder Ausgang über einen eigenen Port, per PipeWire. Routing in qpwgraph."
+  it: "Ogni uscita dalla sua porta, tramite PipeWire. Instrada in qpwgraph."
+  pt: "Cada saída pela sua própria porta, via PipeWire. Rotear no qpwgraph."
+  cs: "Každý výstup vlastním portem přes PipeWire. Směrování v qpwgraph."
 
 audio.mode.unavailable:
   en: (Requires Electron + PipeWire)
@@ -2061,13 +2061,13 @@ audio.inputs.multichannel.title:
   cs: PipeWire → Vstupní zesilovače
 
 audio.inputs.multichannel.description:
-  en: Route 8 PipeWire input channels directly to Input Amplifier Level.
-  es: Rutea 8 canales de entrada de PipeWire al Input Amplifier Level.
-  fr: Routez 8 canaux d'entrée PipeWire vers les amplificateurs d'entrée.
-  de: Leiten Sie 8 PipeWire-Eingangskanäle zu den Eingangsverstärkern weiter.
-  it: Instrada 8 canali di ingresso PipeWire agli amplificatori di ingresso.
-  pt: Rotear 8 canais de entrada do PipeWire para os amplificadores de entrada.
-  cs: Směrovat 8 vstupních kanálů PipeWire na Vstupní zesilovače.
+  en: "Which PipeWire input feeds each Input Amplifier and each treatment return."
+  es: "Qué entrada de PipeWire llega a cada Input Amplifier y a cada retorno."
+  fr: "Quelle entrée PipeWire alimente chaque amplificateur d'entrée et chaque retour."
+  de: "Welcher PipeWire-Eingang jeden Eingangsverstärker und jeden Return speist."
+  it: "Quale ingresso PipeWire arriva a ogni amplificatore di ingresso e a ogni ritorno."
+  pt: "Que entrada do PipeWire chega a cada amplificador de entrada e a cada retorno."
+  cs: "Který vstup PipeWire vede do každého vstupního zesilovače a každého návratu."
 
 audio.inputs.multichannel.labels:
   en: "input_amp_{n}"
@@ -2663,6 +2663,33 @@ toast.outputDeviceMissing:
   it: "L'uscita audio scelta non è disponibile: il suono esce da quella predefinita."
   pt: "A saída de áudio escolhida não está disponível: o som sai pela predefinida."
   cs: "Zvolené výstupní zařízení není k dispozici: zvuk jde do výchozího."
+
+toast.multichannelFailed:
+  en: "Multichannel could not be started: the sound stays in stereo."
+  es: "No se ha podido poner el multicanal: se sigue en estéreo."
+  fr: "Le multicanal n'a pas pu démarrer : le son reste en stéréo."
+  de: "Mehrkanal konnte nicht gestartet werden: Der Ton bleibt in Stereo."
+  it: "Non è stato possibile avviare il multicanale: si resta in stereo."
+  pt: "Não foi possível iniciar o multicanal: o som continua em estéreo."
+  cs: "Vícekanálový režim se nepodařilo spustit: zvuk zůstává ve stereu."
+
+toast.multichannelInputFailed:
+  en: "The multichannel outputs are running, but the inputs could not be opened."
+  es: "Las salidas multicanal están en marcha, pero no se han podido abrir las entradas."
+  fr: "Les sorties multicanal fonctionnent, mais les entrées n'ont pas pu être ouvertes."
+  de: "Die Mehrkanal-Ausgänge laufen, aber die Eingänge konnten nicht geöffnet werden."
+  it: "Le uscite multicanale sono attive, ma non è stato possibile aprire gli ingressi."
+  pt: "As saídas multicanal estão ativas, mas não foi possível abrir as entradas."
+  cs: "Vícekanálové výstupy běží, ale vstupy se nepodařilo otevřít."
+
+toast.multichannelLost:
+  en: "The multichannel sound server has stopped. Restart the application to hear it again."
+  es: "Se ha parado el servidor de sonido del multicanal. Vuelve a abrir la aplicación para que suene."
+  fr: "Le serveur de son multicanal s'est arrêté. Redémarrez l'application pour retrouver le son."
+  de: "Der Mehrkanal-Soundserver wurde beendet. Starte die Anwendung neu, damit wieder Ton kommt."
+  it: "Il server audio multicanale si è fermato. Riavvia l'applicazione per risentire il suono."
+  pt: "O servidor de som multicanal parou. Reinicie o aplicativo para voltar a ouvir."
+  cs: "Vícekanálový zvukový server se zastavil. Pro obnovení zvuku spusť aplikaci znovu."
 
 toast.outputDeviceUnsupported:
   en: "This browser cannot choose the output device. Change it in the system settings."
@@ -3412,6 +3439,24 @@ menu.file.quit.confirm:
   it: Chiudere l'applicazione?
   pt: Sair do aplicativo?
   cs: Ukončit aplikaci?
+
+menu.multicanal.reiniciar:
+  en: "Restart"
+  es: "Reiniciar"
+  fr: "Redémarrer"
+  de: "Neu starten"
+  it: "Riavvia"
+  pt: "Reiniciar"
+  cs: "Restartovat"
+
+menu.multicanal.aviso:
+  en: "Multichannel needs the application to restart. Restart now?"
+  es: "Para poner el multicanal hay que volver a abrir la aplicación. ¿Reiniciar ahora?"
+  fr: "Le multicanal nécessite de redémarrer l'application. Redémarrer maintenant ?"
+  de: "Für Mehrkanal muss die Anwendung neu gestartet werden. Jetzt neu starten?"
+  it: "Per il multicanale bisogna riavviare l'applicazione. Riavviare ora?"
+  pt: "O multicanal exige reiniciar o aplicativo. Reiniciar agora?"
+  cs: "Vícekanálový režim vyžaduje restart aplikace. Restartovat teď?"
 
 menu.file.recordingLost:
   en: "A recording is in progress and will be lost. Continue anyway?"

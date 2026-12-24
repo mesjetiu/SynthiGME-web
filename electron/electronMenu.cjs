@@ -118,6 +118,7 @@ module.exports = {
     title: 'Synthi GME',
     message: t('menu.file.crashed', 'The application has stopped working. Reload it?')
   })).response === 0,
+  confirmarReinicio: () => confirmar('question', t('menu.multicanal.reiniciar', 'Restart'), t('menu.multicanal.aviso', 'Multichannel needs the application to restart. Restart now?')),
   confirmarSalida: () => confirmar('question', t('menu.file.quit', 'Quit'), t('menu.file.quit.confirm', 'Quit the application?')),
   isQuitConfirmed: () => _quitConfirmed,
   setQuitConfirmed: (si) => { _quitConfirmed = si; }

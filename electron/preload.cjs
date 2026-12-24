@@ -7,6 +7,7 @@
  * APIs expuestas:
  * - electronAPI: información de plataforma
  * - oscAPI: comunicación OSC peer-to-peer
+ * - multicanalAPI: multicanal con las tarjetas virtuales de multicanal.cjs (16 salidas, 12 entradas)
  * - multichannelAPI: audio multicanal 12ch OUTPUT via PipeWire con SharedArrayBuffer
  * - multichannelInputAPI: audio multicanal 8ch INPUT via PipeWire con SharedArrayBuffer
  * 
@@ -24,6 +25,30 @@ window.electronAPI = {
   isElectron: true,
   /** Plataforma: 'darwin', 'win32', 'linux' */
   platform: process.platform
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Multicanal sin programa nativo (multicanal.cjs)
+// ─────────────────────────────────────────────────────────────────────────────
+window.multicanalAPI = {
+  /** { posible, activo }: si aquí se puede y si las tarjetas del Synthi están puestas */
+  ...ipcRenderer.sendSync('multicanal:estado'),
+  /** Vuelve a abrir la aplicación con ellas. Contesta false si se dice que no. */
+  pedir: () => ipcRenderer.invoke('multicanal:pedir'),
+  /** Las entradas: [{ canales, puerto }], y por cada puerto llegan sus muestras entrelazadas */
+  abrirEntradas: () => new Promise(resolve => {
+    ipcRenderer.once('multicanal:entradas', ({ ports }, canales) => {
+      resolve(ports.map((puerto, i) => ({ puerto, canales: canales[i] })));
+    });
+    ipcRenderer.send('multicanal:abrirEntradas');
+  }),
+  cerrarEntradas: () => ipcRenderer.send('multicanal:cerrarEntradas'),
+  /** La próxima vez, sin ellas */
+  dejar: () => ipcRenderer.send('multicanal:dejar'),
+  /** Están puestas pero no sirven */
+  fallo: (motivo) => ipcRenderer.send('multicanal:fallo', motivo),
+  /** El servidor de sonido propio se ha parado con la aplicación abierta */
+  alCaer: (callback) => ipcRenderer.on('multicanal:caido', () => callback())
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

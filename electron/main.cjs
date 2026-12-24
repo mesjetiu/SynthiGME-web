@@ -6,13 +6,14 @@
  * de Web Audio API y AudioWorklet.
  */
 
-const { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, globalShortcut } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, globalShortcut, utilityProcess, MessageChannelMain } = require('electron');
 const path = require('path');
 const { createServer } = require('http');
 const { readFileSync } = require('fs');
 const { rutaLocal } = require('./rutaLocal.cjs');
 const { OSCServer } = require('./oscServer.cjs');
-const { initMenu, rebuildMenu, updateMenuState, updateTranslations, confirmarSalida, confirmarSinGrabacion, avisarCaida, abrirUrl, isQuitConfirmed, setQuitConfirmed } = require('./electronMenu.cjs');
+const { Multicanal } = require('./multicanal.cjs');
+const { initMenu, rebuildMenu, updateMenuState, updateTranslations, confirmarSalida, confirmarSinGrabacion, avisarCaida, confirmarReinicio, abrirUrl, isQuitConfirmed, setQuitConfirmed } = require('./electronMenu.cjs');
 
 // Establecer nombre de la aplicación (visible en PipeWire/PulseAudio)
 app.setName('SynthiGME');
@@ -24,9 +25,8 @@ app.setName('SynthiGME');
 // del proceso de la app, mostrando "SynthiGME" en PipeWire/PulseAudio en lugar
 // de "Chromium".
 //
-// NOTA SOBRE MULTICANAL: Chromium limita destination.maxChannelCount a 2
-// canales independientemente del hardware. Para salida multicanal (>2ch)
-// se necesitaría un addon nativo (PortAudio) o usar JACK directamente.
+// En Linux, Chromium saca los canales que diga el servidor de sonido, y el de
+// fábrica dice dos. Para sacarlos todos, multicanal.cjs pone uno propio.
 // ─────────────────────────────────────────────────────────────────────────────
 app.commandLine.appendSwitch('disable-features', 'AudioServiceOutOfProcess');
 
@@ -37,6 +37,20 @@ app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
 // otra vez trae al frente la que ya está.
 const esLaPrimera = app.requestSingleInstanceLock();
 if (!esLaPrimera) app.exit(0);
+
+// Antes de que Electron esté listo: Chromium se conecta al servidor de sonido una sola vez
+const multicanal = new Multicanal({
+  fichero: path.join(app.getPath('userData'), 'multicanal.json'),
+  version: app.getVersion(),
+  alCaer: () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('multicanal:caido');
+  }
+});
+if (esLaPrimera && multicanal.arrancar()) {
+  multicanal.enlazarConLaTarjeta().catch(err => console.error('[Multicanal] Sin enlazar con la tarjeta:', err.message));
+}
+let volverAAbrir = false;
+
 app.on('second-instance', () => {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -303,6 +317,7 @@ async function createWindow() {
       e.preventDefault(); // en este evento quiere decir «que se vaya»
     } else {
       setQuitConfirmed(false);
+      volverAAbrir = false;
     }
   });
 
@@ -472,7 +487,42 @@ ipcMain.handle('osc:getTargets', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Handlers IPC para Audio Multicanal (8 salidas independientes)
+// Multicanal con el servidor de sonido propio (multicanal.cjs)
+// ─────────────────────────────────────────────────────────────────────────────
+
+ipcMain.on('multicanal:estado', (event) => { event.returnValue = multicanal.estado(); });
+
+// Entrar en el modo pide volver a abrir la aplicación. Contesta si se va a hacer.
+ipcMain.handle('multicanal:pedir', async () => {
+  if (!await confirmarReinicio()) return false;
+  multicanal.pedir(true);
+  volverAAbrir = true;
+  setQuitConfirmed(true);
+  mainWindow.close();
+  return true;
+});
+
+// Las entradas las lee un proceso aparte, y van directas al hilo de audio de la página
+let lector = null;
+ipcMain.on('multicanal:abrirEntradas', (event) => {
+  lector?.kill();
+  lector = utilityProcess.fork(path.join(__dirname, 'entradas.cjs'), [], { serviceName: 'SynthiGME entradas' });
+  const tuberias = multicanal.tuberias();
+  const canales = tuberias.map(() => new MessageChannelMain());
+  lector.postMessage(tuberias, canales.map(c => c.port1));
+  event.sender.postMessage('multicanal:entradas', tuberias.map(t => t.canales), canales.map(c => c.port2));
+});
+ipcMain.on('multicanal:cerrarEntradas', () => {
+  lector?.kill();
+  lector = null;
+});
+
+ipcMain.on('multicanal:dejar', () => multicanal.pedir(false));
+ipcMain.on('multicanal:fallo', (event, motivo) => multicanal.fallo(motivo));
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Handlers IPC para el multicanal con programa nativo (12 salidas y 8 entradas),
+// para cuando el otro no se puede
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Usar addon nativo de PipeWire (baja latencia)
@@ -552,6 +602,12 @@ app.on('window-all-closed', () => {
 app.on('will-quit', async () => {
   // Liberar atajos globales
   globalShortcut.unregisterAll();
+
+  multicanal.parar();
+  if (volverAAbrir) {
+    // Dentro de un AppImage, el ejecutable de ahora desaparece al salir
+    app.relaunch({ args: process.argv.slice(1), execPath: process.env.APPIMAGE || process.execPath });
+  }
 
   // Desactivar bloqueo de suspensión
   if (powerBlockerId !== null && powerSaveBlocker.isStarted(powerBlockerId)) {

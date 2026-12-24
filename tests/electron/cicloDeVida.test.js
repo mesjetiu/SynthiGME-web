@@ -2,11 +2,11 @@
  * La ventana de escritorio de la primera a la última: main.cjs entero con un Electron de mentira.
  * Lo mismo, con el de verdad: design/caza-bugs-2026-12/escritorio.mjs.
  */
-import { describe, it, before, beforeEach, mock } from 'node:test';
+import { describe, it, before, after, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { rutaLocal } = require('../../electron/rutaLocal.cjs');
 const esperar = () => new Promise(r => setImmediate(r));
 
-const nativo = { ventanas: [], urls: [], dialogos: [], errores: [], salidas: [], respuesta: 0, respuestaGrabando: 1, primera: true, escuchas: 0, falloPuerto: null };
+const nativo = { atiende: {}, ventanas: [], urls: [], dialogos: [], errores: [], salidas: [], respuesta: 0, respuestaGrabando: 1, primera: true, escuchas: 0, falloPuerto: null };
 class Ventana extends EventEmitter {
   constructor(opciones) {
     super();
@@ -43,14 +43,17 @@ class Ventana extends EventEmitter {
   }
   static getAllWindows() { return nativo.ventanas.filter(v => v.viva); }
 }
+const datos = mkdtempSync(join(tmpdir(), 'synthi-datos-'));
+after(() => rmSync(datos, { recursive: true, force: true }));
 const app = Object.assign(new EventEmitter(), {
+  getPath: () => datos, getVersion: () => '0', relaunch: () => nativo.salidas.push('otra vez'),
   setName() {}, commandLine: { appendSwitch() {} }, whenReady: () => Promise.resolve(),
   requestSingleInstanceLock: () => nativo.primera,
   quit: () => nativo.salidas.push('quit'), exit: (n) => nativo.salidas.push(n)
 });
 const vacia = async () => {};
 const deMentira = {
-  app, BrowserWindow: Ventana, ipcMain: { on() {}, handle() {} },
+  app, BrowserWindow: Ventana, ipcMain: { on() {}, handle: (canal, f) => { nativo.atiende[canal] = f; } },
   powerSaveBlocker: { isStarted: () => false }, globalShortcut: { register() {}, unregisterAll() {} },
   session: { defaultSession: { setPermissionRequestHandler() {}, clearCache: vacia, clearCodeCaches: vacia, clearStorageData: vacia } },
   Menu: { buildFromTemplate: (p) => p, setApplicationMenu() {} },
@@ -119,6 +122,19 @@ describe('Escritorio: la ventana', () => {
     v.close(); await esperar();
     assert.equal(v.viva, false);
     assert.equal(nativo.dialogos.length, 4, 'la salida cancelada no cuenta como confirmada');
+  });
+
+  it('pedir el multicanal pregunta, cierra guardando y vuelve a abrirse; con «No», no toca nada', async () => {
+    nativo.respuesta = 1;
+    assert.equal(await nativo.atiende['multicanal:pedir'](), false);
+    assert.deepEqual([v.viva, existsSync(join(datos, 'multicanal.json'))], [true, false]);
+    nativo.respuesta = 0;
+    assert.equal(await nativo.atiende['multicanal:pedir'](), true);
+    assert.deepEqual([v.viva, v.cierres, nativo.dialogos.length], [false, 1, 2]);
+    assert.deepEqual(JSON.parse(readFileSync(join(datos, 'multicanal.json'))), { activo: true });
+    app.emit('will-quit');
+    assert.equal(nativo.salidas.at(-1), 'otra vez');
+    rmSync(join(datos, 'multicanal.json'));
   });
 
   it('si la página no contesta, se cierra igual', async () => {

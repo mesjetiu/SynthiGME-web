@@ -2,14 +2,29 @@
  * Los tutoriales, como datos (TUTORIALES.md, «Cómo se escribe un tutorial»).
  *
  * De la `meta` de cada paso sale todo: qué se ilumina, cuándo está hecho, qué hace «Hazlo por mí» y cómo
- * se prueba (tests/tutoriales/catalogo.test.js los recorre todos). Las hay de cinco clases:
+ * se prueba (tests/tutoriales/catalogo.test.js los recorre todos). Las hay de estas clases:
  *
  *   { mando, entre: [min, max], poner }   un mando entre dos valores (mandos: sala/mandos.js)
  *   { mando, es }                         un interruptor en una posición
  *   { pin: [matriz, origen, destino] }    un pin; matriz: 'audio' (panel 5) o 'control' (panel 6), y los
  *                                         nombres de tutoriales/filas.js
+ *   { sinPin: [matriz, origen, destino] } quitar un pin que estaba puesto
  *   { mover, cuanto, de, a }              jugar con un mando: basta con moverlo `cuanto`
  *   { mira }                              solo mirar: un aparato, varios juntos o un panel (tutoriales/modulos.js)
+ *   { pulsa: 'tecla/upper/60' }           pulsar algo que no es un mando, con el ratón, el dedo o un teclado MIDI: una
+ *                                         tecla (la nota, en MIDI: de 36 a 96), cualquiera de un teclado ('tecla/upper'),
+ *                                         el pulsador de una envolvente ('gate/1') o un botón del secuenciador
+ *                                         ('boton/runForward'; core/pulsados.js). Cuenta lo pulsado desde que empieza el
+ *                                         paso, y puede llevar:
+ *                                           veces    cuántas; de `tecla/upper`, teclas distintas
+ *                                           fuerza   [min, max], de 1 a 127: brilla la parte de la tecla que la da
+ *                                           juntas   con cuántas a la vez abajo: 2 es ligar
+ *                                           con      una tecla del otro teclado: solo cuenta con alguna de él bajada
+ *                                           toca     las notas de «Hazlo por mí», si no valen las de siempre
+ *   { vista }                             verlo de cerca: 'teclados', un panel, o 'entero' para volver al Synthi entero
+ *
+ * Un paso puede pedir varias cosas, en una lista (menos `mira`): se hacen en cualquier orden, está hecho cuando lo están
+ * todas, y se ilumina la primera que falta. Sus textos `nombre`, `donde`, `raton` y `dedo` son también listas.
  *
  * Los valores son los que guarda el patch, no siempre los del dial: el nivel de una onda va de 0 a 1, y es
  * logarítmico (a 0,5 suena la onceava parte). En la frecuencia de un oscilador, una octava es 0,625.
@@ -21,7 +36,9 @@
  *   curso      de CURSOS          minutos   lo que dura
  *   antes      el que conviene haber hecho antes; se dice, no se exige
  *   monta      metas que ya vienen puestas al empezar. Las que llevan `entre`, `es` o `pin` se vigilan: si se
- *              estropean, se avisa. Con solo `poner`, no
+ *              estropean, se avisa. Con solo `poner`, no. La nota que guarda un teclado es 'teclado/upper/retenida',
+ *              «nota/fuerza»
+ *   toque      cómo se quedan las teclas de la pantalla: 'legato' deja cada una puesta hasta la siguiente
  *   fuentes    de qué manual o libro sale: { libro (de textos.fuentes), paginas, experimento?, adaptado?, datos? }
  * Y de un paso, además de `id` y `meta`:
  *   monta      lo que el tutorial cambia él solo al llegar al paso, y lo dice el texto
@@ -35,7 +52,7 @@
  */
 
 /** Los cursos, en el orden del menú. */
-export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'control']);
+export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'control', 'teclados', 'afinar']);
 
 /** El canal 1, encendido y con volumen. */
 const CANAL_1 = [
@@ -49,6 +66,23 @@ const PANTALLA = [
   { mando: 'osciloscopio/positionCh2', poner: 1.2 },
   { mando: 'osciloscopio/positionCh1', poner: -3 }
 ];
+
+/** El oscilador 1, con el do más grave del teclado en 132 hercios: una octava por encima de lo que dicen las teclas. */
+const AGUDO = 5.425;
+const TRIANGULO = [{ mando: 'osc/1/triangleLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: AGUDO }];
+const ALTURA_1 = { pin: ['control', 'teclado/upper/pitch', 'osc/1/frequency'] };
+const DISPARO_1 = [
+  { pin: ['control', 'teclado/upper/gate', 'env/1/key'] },
+  { mando: 'teclado/upper/gateLevel', entre: [1.5, 5], poner: 5 }
+];
+/** La envolvente 1, entre el oscilador (o lo que sea) y el canal 1. */
+const ENVOLVENTE_1 = [
+  { pin: ['audio', 'env/1', 'salida/1'] },
+  { mando: 'env/1/signalLevel', poner: 7 }
+];
+const UN_DO = { mando: 'teclado/upper/retenida', poner: '60/100' };
+const FLOJA = { pulsa: 'tecla/upper', fuerza: [1, 50], toca: [60] };
+const FUERTE = { pulsa: 'tecla/upper', fuerza: [85, 127], toca: [60] };
 
 export const TUTORIALES = Object.freeze([
   {
@@ -215,6 +249,183 @@ export const TUTORIALES = Object.freeze([
         compara: [{ mando: 'osc/10/sineLevel', poner: 0.25 }, { mando: 'osc/10/frequency', poner: 8 }],
         dibujo: { altura: 0.95, vueltas: 2 }
       }
+    ]
+  },
+  {
+    id: 'teclado-altura',
+    curso: 'teclados',
+    version: 1,
+    minutos: 4,
+    antes: 'vibrato-y-sirena',
+    fuentes: [{ libro: 'handbook', paginas: [54, 56], datos: true }, { libro: 'd100', paginas: [14], datos: true }],
+    monta: [...TRIANGULO, { pin: ['audio', 'osc/1/triPulse', 'salida/1'] }, ...CANAL_1],
+    pasos: [
+      { id: 'ir', meta: { vista: 'teclados' } },
+      { id: 'nada', meta: { pulsa: 'tecla/upper', veces: 2 } },
+      { id: 'pin-altura', meta: ALTURA_1 },
+      { id: 'melodia', meta: { pulsa: 'tecla/upper', veces: 4 }, dibujo: { notas: [0, 4, 7, 12] } },
+      { id: 'transportar', meta: { mover: 'osc/1/frequency', cuanto: 0.25, de: 4.8, a: 6.05 } }
+    ]
+  },
+  {
+    id: 'teclado-disparo',
+    curso: 'teclados',
+    version: 1,
+    minutos: 5,
+    antes: 'teclado-altura',
+    fuentes: [{ libro: 'handbook', paginas: [54, 56], datos: true }],
+    monta: [...TRIANGULO, UN_DO, { pin: ['audio', 'osc/1/triPulse', 'env/1'] }, ...ENVOLVENTE_1, { mando: 'env/1/release', poner: 4 }, ALTURA_1, ...CANAL_1],
+    pasos: [
+      { id: 'a-mano', meta: { pulsa: 'gate/1', veces: 2 } },
+      { id: 'pin-disparo', meta: { pin: ['control', 'teclado/upper/gate', 'env/1/key'] } },
+      { id: 'cuanto', meta: { mando: 'teclado/upper/gateLevel', entre: [2, 5], poner: 5 } },
+      { id: 'tocar', meta: { pulsa: 'tecla/upper', veces: 3 }, dibujo: { notas: [0, 4, 7], puerta: 'sueltas' } },
+      {
+        id: 'cola',
+        meta: [{ mando: 'env/1/release', entre: [6, 7.2], poner: 6.6 }, { pulsa: 'tecla/upper', veces: 2 }],
+        dibujo: { notas: [0, 4, 7], puerta: 'sueltas', cola: 1 }
+      }
+    ]
+  },
+  {
+    id: 'teclado-pulsacion',
+    curso: 'teclados',
+    version: 1,
+    minutos: 6,
+    antes: 'teclado-disparo',
+    fuentes: [{ libro: 'handbook', paginas: [54, 56], datos: true }],
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: AGUDO }, UN_DO,
+      { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] }, { pin: ['audio', 'lp/1', 'env/1'] },
+      { mando: 'lp/1/frequency', poner: 8 }, { mando: 'lp/1/level', poner: 7 }, { mando: 'env/1/release', poner: 4 },
+      ...ENVOLVENTE_1, ALTURA_1, ...DISPARO_1,
+      { mando: 'salida/1/power', es: true },
+      { mando: 'salida/1/level', entre: [3, 7], poner: 5, log: { entre: [7, 9.7], poner: 9 } }
+    ],
+    pasos: [
+      { id: 'iguales', meta: [FLOJA, FUERTE] },
+      { id: 'pin-volumen', meta: { pin: ['control', 'teclado/upper/velocity', 'salida/1/level'] } },
+      { id: 'cuanto', meta: { mando: 'teclado/upper/velocityLevel', entre: [1.5, 2.6], poner: 2 } },
+      { id: 'distintas', meta: [FLOJA, FUERTE] },
+      { id: 'al-reves', meta: [{ mando: 'teclado/upper/velocityLevel', entre: [-2.6, -1.5], poner: -2 }, FLOJA, FUERTE] },
+      {
+        id: 'al-filtro',
+        monta: [{ mando: 'lp/1/frequency', poner: 5.6 }],
+        meta: [
+          { sinPin: ['control', 'teclado/upper/velocity', 'salida/1/level'] },
+          { pin: ['control', 'teclado/upper/velocity', 'lp/1/frequency'] },
+          { mando: 'teclado/upper/velocityLevel', entre: [1.5, 2.6], poner: 2 }
+        ]
+      },
+      { id: 'brillo', meta: [FLOJA, FUERTE] }
+    ]
+  },
+  {
+    id: 'teclado-ligar',
+    curso: 'teclados',
+    version: 1,
+    minutos: 3,
+    antes: 'teclado-disparo',
+    toque: 'legato',
+    fuentes: [{ libro: 'handbook', paginas: [58, 59], datos: true }, { libro: 'd100', paginas: [14], datos: true }],
+    monta: [
+      ...TRIANGULO, UN_DO, { pin: ['audio', 'osc/1/triPulse', 'env/1'] }, ...ENVOLVENTE_1, ALTURA_1, ...DISPARO_1,
+      { mando: 'env/1/decay', poner: 5 }, { mando: 'env/1/sustain', poner: 4.8 }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'ligar', meta: { pulsa: 'tecla/upper', veces: 3, juntas: 2, toca: [60, 64, 67, 72] }, dibujo: { notas: [0, 4, 7, 12], puerta: 'ligadas' } },
+      { id: 'palanca', meta: { mando: 'teclado/upper/retrigger', es: 1 } },
+      { id: 'atacar', meta: { pulsa: 'tecla/upper', veces: 3, juntas: 2, toca: [60, 64, 67, 72] }, dibujo: { notas: [0, 4, 7, 12], puerta: 'redispara' } }
+    ]
+  },
+  {
+    id: 'deslizar-notas',
+    curso: 'teclados',
+    version: 1,
+    minutos: 4,
+    antes: 'teclado-altura',
+    fuentes: [{ libro: 'handbook', paginas: [67, 68, 69], datos: true }],
+    monta: [...TRIANGULO, { mando: 'teclado/upper/retenida', poner: '48/100' }, { pin: ['audio', 'osc/1/triPulse', 'salida/1'] }, ALTURA_1, ...CANAL_1],
+    pasos: [
+      { id: 'saltar', meta: { pulsa: 'tecla/upper', veces: 2, toca: [48, 72] }, dibujo: { notas: [0, 12, 0] } },
+      {
+        id: 'en-medio',
+        meta: [
+          { sinPin: ALTURA_1.pin },
+          { pin: ['control', 'teclado/upper/pitch', 'slew/1'] },
+          { pin: ['control', 'slew/1', 'osc/1/frequency'] }
+        ]
+      },
+      { id: 'frenar', meta: { mando: 'slew/1/rate', entre: [9, 9.35], poner: 9.2 } },
+      { id: 'resbalar', meta: { pulsa: 'tecla/upper', veces: 2, toca: [48, 72, 48] }, dibujo: { notas: [0, 12, 0], desliza: 0.6 } }
+    ]
+  },
+  {
+    id: 'dos-teclados',
+    curso: 'teclados',
+    version: 1,
+    minutos: 5,
+    antes: 'teclado-disparo',
+    toque: 'legato',
+    fuentes: [{ libro: 'handbook', paginas: [57, 59], adaptado: true }, { libro: 'd100', paginas: [14], datos: true }],
+    monta: [
+      { mando: 'osc/1/sineLevel', poner: 0.9 }, { mando: 'osc/1/frequency', poner: AGUDO }, { pin: ['audio', 'osc/1/sineSaw', 'env/1'] },
+      ...ENVOLVENTE_1, ALTURA_1, ...DISPARO_1, ...CANAL_1,
+      { mando: 'osc/2/triangleLevel', poner: 0.85 }, { mando: 'osc/2/frequency', poner: AGUDO }, { pin: ['audio', 'osc/2/triPulse', 'env/2'] },
+      { pin: ['audio', 'env/2', 'salida/2'] }, { mando: 'env/2/signalLevel', poner: 7 },
+      { mando: 'salida/2/power', es: true }, { ...CANAL_1[1], mando: 'salida/2/level' }
+    ],
+    pasos: [
+      { id: 'arriba', meta: { pulsa: 'tecla/upper', veces: 2, toca: [72, 76] } },
+      {
+        id: 'pines',
+        meta: [{ pin: ['control', 'teclado/lower/pitch', 'osc/2/frequency'] }, { pin: ['control', 'teclado/lower/gate', 'env/2/key'] }]
+      },
+      { id: 'cuanto', meta: { mando: 'teclado/lower/gateLevel', entre: [2, 5], poner: 5 } },
+      { id: 'abajo', meta: { pulsa: 'tecla/lower', veces: 2, toca: [48, 55] } },
+      { id: 'juntos', meta: { pulsa: 'tecla/upper', veces: 3, con: 'tecla/lower/48', toca: [72, 76, 79] } }
+    ]
+  },
+  {
+    id: 'octava-afinada',
+    curso: 'afinar',
+    version: 1,
+    minutos: 5,
+    antes: 'teclado-altura',
+    fuentes: [{ libro: 'handbook', paginas: [57, 58], adaptado: true }, { libro: 'd100', paginas: [3, 14], datos: true }],
+    // El oscilador 2, quieto, da el do de en medio; el Pitch, casi un tono corto
+    monta: [
+      ...TRIANGULO, { mando: 'osc/2/triangleLevel', poner: 0.85 }, { mando: 'osc/2/frequency', poner: AGUDO + 1.25 },
+      { mando: 'teclado/upper/retenida', poner: '36/100' }, { mando: 'teclado/upper/pitchSpread', poner: 8.3 },
+      { pin: ['audio', 'osc/1/triPulse', 'salida/1'] }, { pin: ['audio', 'osc/2/triPulse', 'salida/1'] }, ALTURA_1, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'desafinado', meta: { pulsa: 'tecla/upper/60' } },
+      { id: 'afinar', meta: { mando: 'teclado/upper/pitchSpread', entre: [8.97, 9.03], poner: 9 } },
+      { id: 'comprobar', meta: [{ pulsa: 'tecla/upper/36' }, { pulsa: 'tecla/upper/84' }] },
+      { id: 'cuartos', monta: [{ mando: 'osc/2/triangleLevel', poner: 0 }], meta: [{ mando: 'teclado/upper/pitchSpread', entre: [4.4, 4.6], poner: 4.5 }, { pulsa: 'tecla/upper', veces: 3, toca: [60, 61, 62, 63, 64] }] }
+    ]
+  },
+  {
+    id: 'teclados-de-acuerdo',
+    curso: 'afinar',
+    version: 1,
+    minutos: 5,
+    antes: 'octava-afinada',
+    fuentes: [{ libro: 'handbook', paginas: [57, 58], adaptado: true }, { libro: 'd100', paginas: [4], datos: true }],
+    monta: [
+      ...TRIANGULO, { mando: 'osc/2/triangleLevel', poner: 0.85 }, { mando: 'osc/2/frequency', poner: 5.5 },
+      { mando: 'teclado/upper/retenida', poner: '48/100' }, { mando: 'teclado/lower/retenida', poner: '48/100' },
+      { mando: 'teclado/lower/pitchSpread', poner: 8.7 },
+      { pin: ['audio', 'osc/1/triPulse', 'salida/1'] }, { pin: ['audio', 'osc/2/triPulse', 'salida/1'] },
+      ALTURA_1, { pin: ['control', 'teclado/lower/pitch', 'osc/2/frequency'] }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'graves', meta: [{ pulsa: 'tecla/upper/36' }, { pulsa: 'tecla/lower/36' }] },
+      { id: 'unisono', meta: { mando: 'osc/2/frequency', entre: [5.415, 5.435], poner: 5.425 } },
+      { id: 'agudos', meta: [{ pulsa: 'tecla/upper/72' }, { pulsa: 'tecla/lower/72' }] },
+      { id: 'pitch', meta: { mando: 'teclado/lower/pitchSpread', entre: [8.965, 9.01], poner: 8.987 } },
+      { id: 'comprobar', meta: [{ pulsa: 'tecla/upper/60' }, { pulsa: 'tecla/lower/60' }] }
     ]
   }
 ]);

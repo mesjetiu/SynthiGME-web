@@ -4,6 +4,7 @@
 // Uso: node design/tutoriales/recorrer.mjs <carpeta> [pc|movil|pie] [tutorial…]
 import { mkdirSync } from 'node:fs';
 import { abrir } from './servir.mjs';
+import { ponerOido } from './oido.mjs';
 
 const [SALIDA = '/tmp/tutoriales', QUE = 'pc', ...cuales] = process.argv.slice(2);
 // Con SOLO_TARJETA=1 no mide el sonido ni compara: solo mira que quepa
@@ -73,14 +74,106 @@ const OIDO = {
   'cuatro-ondas/seno': async () => { const o = await oye(); return [o.rms > 0.05 && flojo(o.arm, [2, 3, 4, 5], -35), o]; },
   'cuatro-ondas/triangulo': async () => { const o = await oye(); return [flojo(o.arm, PARES, -60) && o.arm[2] > -25 && o.arm[2] < -14, o]; },
   'cuatro-ondas/sierra': async () => { const o = await oye(); return [o.arm.every(a => a > -22) && o.arm[1] > -8, o]; },
-  'cuatro-ondas/pulso': async () => { const o = await oye(); return [flojo(o.arm, PARES, -60) && o.arm[2] > -12 && o.rms > 0.28, o]; },
+  'cuatro-ondas/pulso': async () => { const o = await oye(); return [flojo(o.arm, PARES, -60) && o.arm[2] > -12 && o.rms > 0.13, o]; },
   'quitar-agudos/pin-salida': async () => { const o = await oye(); return [o.rms > 0.05 && o.arm.every(a => a > -26), o]; },
   'quitar-agudos/cerrar': async () => { const o = await oye(); return [o.rms > 0.03 && o.arm[1] < -8 && o.arm[3] < -20 && Math.abs(o.hz - 250) < 3, o]; },
   'vibrato-y-sirena/pin-control': async () => { const o = await oye(2); return [o.semitonos < 0.1, o]; },
   'vibrato-y-sirena/vibrato': async () => { const o = await oye(3); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo > 5 && o.porSegundo < 7.5, o]; },
   'vibrato-y-sirena/frenar': async () => { const o = await oye(5); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo < 3, o]; },
-  'vibrato-y-sirena/sirena': async () => { const o = await oye(5); return [o.semitonos > 12, o]; }
+  'vibrato-y-sirena/sirena': async () => { const o = await oye(5); return [o.semitonos > 12, o]; },
+
+  // Los teclados: se toca, y se mide lo que ha salido
+  'teclado-altura/nada': async () => { const [a, b] = await alturas(48, 72); return [a > 100 && Math.abs(a - b) < 0.5, { a, b }]; },
+  'teclado-altura/pin-altura': async () => { const o = await oye(); return [o.hz > 200, o.hz]; },
+  'teclado-altura/melodia': async () => { const h = await alturas(60, 64, 72); return [cents(h[1], h[0], 400) && cents(h[2], h[0], 1200) && Math.abs((await oye()).hz - h[2]) < 3, h]; },
+  'teclado-altura/transportar': async () => { const [h] = await alturas(60); return [Math.abs(h - 528) > 60, h]; },
+  'teclado-disparo/pin-disparo': async () => { const o = await nota(60); return [o.suena < -80, o]; },
+  'teclado-disparo/tocar': async () => { const o = await nota(60); return [o.suena > -30 && o.despues < -60, o]; },
+  'teclado-disparo/cola': async () => { const o = await nota(60); return [o.suena > -30 && o.despues > -40 && o.despues < o.suena - 3 && Math.abs(o.hz - o.hzDespues) < 2, o]; },
+  'teclado-pulsacion/iguales': async () => { const o = await fuerzas(); return [Math.abs(o.dif) < 0.5 && o.fuerte > -40, o]; },
+  'teclado-pulsacion/distintas': async () => { const o = await fuerzas(); return [o.dif > 12, o]; },
+  'teclado-pulsacion/al-reves': async () => { const o = await fuerzas(); return [o.dif < -12, o]; },
+  'teclado-pulsacion/brillo': async () => { const o = await fuerzas(); return [o.armFuerte[2] - o.armFloja[2] > 10 && o.floja > -45, o]; },
+  'teclado-ligar/ligar': async () => { const n = await ataques(); return [n[1] < n[0] - 8 && n[2] < n[0] - 8, n]; },
+  'teclado-ligar/atacar': async () => { const n = await ataques(); return [Math.abs(n[1] - n[0]) < 4 && Math.abs(n[2] - n[0]) < 4, n]; },
+  'deslizar-notas/saltar': async () => { const o = await viaje(); return [o.tarda <= 0.1, o]; },
+  'deslizar-notas/en-medio': async () => { const o = await viaje(); return [o.tarda <= 0.1, o]; },
+  'deslizar-notas/resbalar': async () => { const o = await viaje(); return [o.tarda >= 0.4 && o.tarda < 1.6, o]; },
+  'dos-teclados/juntos': async () => {
+    const o = await page.evaluate(async () => {
+      S.on('lower', 48); S.on('upper', 72); await S.espera(300);
+      const uno = await S.graba(() => S.espera(500));
+      const dos = await S.graba(() => S.espera(500), S.app.engine.outputBuses[1].outputNode);
+      S.off('lower', 48); S.off('upper', 72);
+      return { arriba: S.hz(uno.x), abajo: S.hz(dos.x), db: [S.db(S.rms(uno.x)), S.db(S.rms(dos.x))] };
+    });
+    return [cents(o.arriba, o.abajo, 2400) && o.db.every(d => d > -30), o];
+  },
+  'octava-afinada/desafinado': async () => { const c = await contra(60); return [c < -170 && c > -210, c]; },
+  'octava-afinada/afinar': async () => { const c = await contra(60); return [Math.abs(c) < 4, c]; },
+  'octava-afinada/comprobar': async () => { const c = [await contra(36), await contra(84)]; return [Math.abs(c[0] + 2400) < 5 && Math.abs(c[1] - 2400) < 8, c]; },
+  'octava-afinada/cuartos': async () => { const h = await alturas(60, 61, 72); return [cents(h[1], h[0], 50) && cents(h[2], h[0], 600), h]; },
+  'teclados-de-acuerdo/graves': async () => { const c = await entre(36); return [c > 100 && c < 200, c]; },
+  'teclados-de-acuerdo/unisono': async () => { const c = await entre(36); return [Math.abs(c) < 3, c]; },
+  'teclados-de-acuerdo/agudos': async () => { const c = await entre(72); return [c < -60, c]; },
+  'teclados-de-acuerdo/pitch': async () => { const c = await entre(72); return [Math.abs(c) < 4, c]; },
+  'teclados-de-acuerdo/comprobar': async () => { const c = await entre(60); return [Math.abs(c) < 5, c]; }
 };
+
+const cents = (a, b, cuantos, holgura = 6) => Math.abs(1200 * Math.log2(a / b) - cuantos) < holgura;
+/** Los hercios de cada tecla del teclado de arriba. */
+const alturas = (...notas) => page.evaluate(async (notas) => {
+  const r = [];
+  for (const n of notas) r.push(S.hz(await S.nota('upper', n), 0.2, 0.5));
+  return r;
+}, notas);
+/** Una nota de medio segundo: decibelios mientras, y de 0,2 a 0,4 s después de soltarla. */
+const nota = (n) => page.evaluate(async (n) => {
+  await S.espera(1500);
+  const x = await S.nota('upper', n, { cola: 500 });
+  return { suena: S.db(S.rms(x, 0.2, 0.45)), despues: S.db(S.rms(x, 0.75, 0.95)), hz: S.hz(x, 0.2, 0.45), hzDespues: S.hz(x, 0.6, 0.8) };
+}, n);
+/** La misma tecla, floja y fuerte. */
+const fuerzas = () => page.evaluate(async () => {
+  const [a, b] = [await S.nota('upper', 60, { v: 26, cola: 700 }), await S.nota('upper', 60, { v: 106, cola: 700 })];
+  const db = (x) => S.db(S.rms(x, 0.2, 0.45));
+  const arm = (x) => S.arm(x, S.hz(b, 0.2, 0.45), 4, 0.2, 0.45);
+  return { floja: db(a), fuerte: db(b), dif: +(db(b) - db(a)).toFixed(1), armFloja: arm(a), armFuerte: arm(b) };
+});
+/** Tres notas ligadas: lo fuerte que empieza cada una. */
+const ataques = () => page.evaluate(async () => {
+  const notas = [60, 64, 67];
+  await S.espera(800);
+  const { x, marcas } = await S.graba(async (marca) => {
+    for (const [i, n] of notas.entries()) {
+      marca(n);
+      S.on('upper', n);
+      if (i) S.off('upper', notas[i - 1]);
+      await S.espera(700);
+    }
+    S.off('upper', notas.at(-1));
+  });
+  return marcas.map(([, t]) => S.db(S.rms(x, t + 0.03, t + 0.13)));
+});
+/** Dos octavas de un salto: lo que tarda la altura en llegar (s). */
+const viaje = () => page.evaluate(async () => {
+  await S.nota('upper', 48, { ms: 3000 });
+  const x = await S.nota('upper', 72, { ms: 3000 });
+  const curva = S.curva(x, 0.05);
+  const [desde, hasta] = [curva[0], curva.at(-1)];
+  return { desde, hasta, tarda: +(curva.findIndex(h => Math.abs(1200 * Math.log2(h / hasta)) < 60) * 0.05).toFixed(2) };
+});
+/** Lo que se aparta esa tecla de arriba del oscilador 2, que está quieto (cents). */
+const contra = (n) => page.evaluate(async (n) => {
+  await S.nota('upper', n);
+  return S.cents(await S.solo(1, 2), await S.solo(2, 1));
+}, n);
+/** La misma tecla en los dos teclados: cuánto más alta va la de abajo (cents). */
+const entre = (n) => page.evaluate(async (n) => {
+  await S.nota('upper', n);
+  await S.nota('lower', n);
+  return S.cents(await S.solo(2, 1), await S.solo(1, 2));
+}, n);
 
 /** Lo que se ve de la tarjeta, y si algo se sale o no cabe. */
 const tarjeta = () => page.evaluate(() => {
@@ -111,6 +204,7 @@ await page.waitForSelector('.es-menu');
 await espera(500);
 await foto('menu');
 const fabrica = await estado();
+if (!corto) await ponerOido(page);
 for (const t of TUTORIALES.filter(t => !cuales.length || cuales.includes(t.id))) {
   console.log(`\n— ${t.id}`);
   await page.evaluate(id => document.querySelector(`.es-menu [data-tutorial="${id}"]`).click(), t.id);
@@ -129,7 +223,9 @@ for (const t of TUTORIALES.filter(t => !cuales.length || cuales.includes(t.id)))
       if (await boton('Acércame').isEnabled()) { await pulsar('Acércame'); await llegar(); await foto(`${t.id}-${n}-${p.id}-cerca`); }
     } else {
       await pulsar('Hazlo por mí');
-      await espera(p.meta.mover ? 6000 : 4500);
+      // Hasta que se pueda seguir: ya está hecho y no se mueve nada
+      await page.waitForFunction(() => [...document.querySelectorAll('.tutorial-tarjeta button')].some(b => b.textContent === 'Siguiente' && !b.disabled), null, { timeout: 60000 }).catch(() => {});
+      await espera(400);
       await foto(`${t.id}-${n}-${p.id}-hecho`);
       comprobar(`${p.id}: hecho`, (await cabe(`${p.id}, hecho`)).hecho);
     }

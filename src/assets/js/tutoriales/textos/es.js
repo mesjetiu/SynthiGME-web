@@ -10,9 +10,15 @@
  * - Las dos matrices de 60 por 60, y los osciladores lentos: «Handbook for Synthi 100», pp. 8 y 53. Es la edición de
  *   Datanomics, la que hizo el de Cuenca; sus números de pin no son los de Cuenca.
  * - Los chips de Curtis y los 24 dB por octava: manual D100, pp. 2, 5 y 6.
+ * - Las tres salidas de un teclado, su memoria, el disparo a más 5, la pulsación a un filtro y la afinación hacia el 9:
+ *   «Handbook for Synthi 100», pp. 54, 56, 57 y 58. Los voltios de la tecla más grave y la más aguda, y ajustar por
+ *   batidos en el taller: manual D100, pp. 3, 4 y 14.
+ * - Lo que se dice que se oye en los tutoriales de los teclados está medido: design/tutoriales/medir_teclados.mjs.
  *
  * Un paso de mirar lleva `texto` en vez de `donde`, `raton`, `dedo` y `hecho`. `antes` y `ahora` son los dos
  * nombres del botón de comparar; `pie`, lo que va bajo el dibujo.
+ *
+ * Un paso que pide varias cosas lleva en `nombre`, `donde`, `raton` y `dedo` una lista, con el texto de cada una.
  *
  * `donde`: en qué parte del Synthi está, para cuando aún se ve de lejos.
  * `raton` y `dedo`: lo mismo, dicho para lo último que se ha usado. Con el dedo, un mando se enciende con el
@@ -45,6 +51,7 @@ export default {
       dedo: 'Acércate más: separa dos dedos donde brilla.'
     },
     paso: 'Paso {n} de {de}',
+    parte: '{titulo} ({n} de {de})',
     minutos: '{curso} · {n} minutos',
     quedan: 'Quedan {n}',
     quedaUno: 'Queda 1',
@@ -116,7 +123,9 @@ export default {
     historia: 'La historia',
     ondas: 'Las ondas',
     filtros: 'Los filtros',
-    control: 'Unos mandan en otros'
+    control: 'Unos mandan en otros',
+    teclados: 'Los teclados',
+    afinar: 'Afinar'
   },
   fuentes: {
     grogono: 'del «Educational Handbook» de Peter Grogono (EMS, abril de 1972)',
@@ -438,6 +447,421 @@ export default {
           pie: 'La altura de la nota: más despacio y mucho más lejos.',
           antes: 'Oír el vibrato',
           ahora: 'Volver a la sirena'
+        }
+      }
+    },
+    'teclado-altura': {
+      titulo: 'El teclado manda la altura',
+      portada: 'Los teclados del Synthi no suenan: dan órdenes. La primera es la altura. Con un pin, cada tecla le dirá a un oscilador qué nota dar.',
+      montado: 'El oscilador 1 viene ya sonando por el canal 1, sin parar. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura. Si tienes un teclado MIDI, también vale.',
+      fin: {
+        titulo: 'Ya tocas el Synthi',
+        texto: 'Una tecla no hace un sonido: le dice a otro qué nota dar. Aquí la nota no para nunca, porque aún nadie la hace empezar y acabar. Eso es lo siguiente: «Que cada nota empiece y acabe».'
+      },
+      pasos: {
+        ir: {
+          titulo: 'Vete al teclado',
+          nombre: 'el teclado',
+          donde: 'Son los dos teclados que brillan delante del Synthi. Uno encima del otro, y cada uno va por su lado.',
+          raton: 'Haz doble clic en los teclados para verlos de cerca.',
+          dedo: 'Da un doble toque en los teclados para verlos de cerca.',
+          hecho: 'Dos teclados de cinco octavas, el de arriba y el de abajo. Vas a usar el de arriba.'
+        },
+        nada: {
+          titulo: 'Toca y no pasa nada',
+          nombre: 'el teclado de arriba',
+          donde: 'Brilla el teclado de arriba.',
+          raton: 'Toca dos teclas del teclado de arriba y escucha la nota que ya está sonando.',
+          dedo: 'Toca dos teclas del teclado de arriba y escucha la nota que ya está sonando.',
+          hecho: 'La nota ni se inmuta. El teclado ha dado su orden, pero no hay ningún pin que la lleve a nadie.'
+        },
+        'pin-altura': {
+          titulo: 'Conecta la altura',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en el pupitre, a la derecha: es la matriz de control, la de las órdenes.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (teclado de arriba, altura) y la columna {columna} (frecuencia del oscilador 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (teclado de arriba, altura) y la columna {columna} (frecuencia del 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'La nota ha saltado a la última tecla que tocaste: el teclado se acuerda de ella.',
+          dato: 'De cada teclado salen tres órdenes, y cada una tiene su fila en la matriz: la altura, la fuerza y el disparo.'
+        },
+        melodia: {
+          titulo: 'Toca una melodía',
+          nombre: 'el teclado de arriba',
+          donde: 'Brilla otra vez el teclado de arriba.',
+          raton: 'Toca cuatro teclas distintas, las que quieras.',
+          dedo: 'Toca cuatro teclas distintas, las que quieras.',
+          hecho: 'Cada tecla, su nota. Al soltarla, la nota se queda hasta la siguiente. Y si tocas dos a la vez, manda la más aguda.',
+          pie: 'La altura: un escalón por cada tecla.'
+        },
+        transportar: {
+          titulo: 'Todo más grave o más agudo',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Vuelve al oscilador 1, arriba. Brilla su mando negro, el de la frecuencia.',
+          raton: 'Mueve la frecuencia, arriba o abajo. Hacia la derecha va más deprisa. Luego vuelve al teclado y toca.',
+          dedo: 'Mueve la frecuencia: un toque para encender el mando y luego arriba o abajo. Hacia la derecha va más deprisa. Luego vuelve al teclado y toca.',
+          hecho: 'Se suman los dos: el mando pone el punto de partida y el teclado, los pasos. Así se lleva la misma melodía a otro tono.'
+        }
+      }
+    },
+    'teclado-disparo': {
+      titulo: 'Que cada nota empiece y acabe',
+      portada: 'Una nota no es solo su altura: también empieza y acaba. De eso se encarga una envolvente, y el teclado le dice cuándo.',
+      montado: 'El oscilador 1 ya obedece al teclado y pasa por la envolvente 1, que está cerrada: no se oye nada. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Altura y disparo',
+        texto: 'Dos órdenes distintas, cada una con su pin: una dice qué nota y la otra, cuándo. Puedes mandarlas a sitios distintos, o usar solo una. Falta la tercera: la fuerza.'
+      },
+      pasos: {
+        'a-mano': {
+          titulo: 'Dispárala a mano',
+          nombre: 'el pulsador de la envolvente 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es el pulsador de la envolvente 1.',
+          raton: 'Pulsa dos veces el botón de la envolvente 1. Mantenlo un momento cada vez.',
+          dedo: 'Pulsa dos veces el botón de la envolvente 1. Mantenlo un momento cada vez.',
+          hecho: 'La envolvente es una puerta: se abre mientras pulsas y se cierra al soltar. Ahora, que la abra el teclado.'
+        },
+        'pin-disparo': {
+          titulo: 'Conecta el disparo',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, a la derecha del pupitre.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (teclado de arriba, disparo) y la columna {columna} (disparo de la envolvente 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (teclado de arriba, disparo) y la columna {columna} (envolvente 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'Ya está el camino. Pero si tocas ahora una tecla, seguirá sin sonar: falta decir cuánto voltaje manda.'
+        },
+        cuanto: {
+          titulo: 'Dale fuerza al disparo',
+          nombre: 'Env. Control del teclado de arriba',
+          donde: 'Brilla en el panel 4, arriba a la derecha: son los mandos de los teclados.',
+          raton: 'Es Env. Control: el voltaje que da cada tecla mientras está bajada. Está a 0. Súbelo hasta 5: hacia arriba y hacia la derecha.',
+          dedo: 'Es Env. Control: el voltaje que da cada tecla mientras está bajada. Está a 0. Toca el mando y súbelo hasta 5: hacia arriba y hacia la derecha.',
+          hecho: 'A 5, el máximo. La envolvente solo distingue si llega o no: con 2 ya se dispara y suena igual.',
+          dato: 'El manual de uso del Synthi 100 pide lo mismo: para disparar una envolvente, a más 5.'
+        },
+        tocar: {
+          titulo: 'Ahora sí, toca',
+          nombre: 'el teclado de arriba',
+          donde: 'Brilla el teclado de arriba.',
+          raton: 'Toca tres teclas distintas. Mantén alguna un rato.',
+          dedo: 'Toca tres teclas distintas. Mantén alguna un rato.',
+          hecho: 'Cada nota empieza al bajar la tecla y acaba al soltarla. Dos pines: uno lleva la altura y el otro, el disparo.',
+          pie: 'Arriba, la altura. Debajo, lo que suena: se corta al soltar.'
+        },
+        cola: {
+          titulo: 'Déjales una cola',
+          nombre: ['Release de la envolvente 1', 'el teclado de arriba'],
+          donde: ['Brilla en la envolvente 1, en el panel 1: es Release, lo que tarda en cerrarse.', 'Brilla el teclado de arriba.'],
+          raton: ['Sube Release hasta 6 y medio: es lo que tarda en apagarse la nota al soltar la tecla.', 'Toca dos teclas, cortas, y escucha cómo acaban.'],
+          dedo: ['Sube Release hasta 6 y medio: es lo que tarda en apagarse la nota al soltar la tecla.', 'Toca dos teclas, cortas, y escucha cómo acaban.'],
+          hecho: 'Las notas se apagan poco a poco, y sin cambiar de altura. Para eso se acuerda el teclado de la última tecla: si no, la cola desafinaría.',
+          pie: 'Lo que suena ya no se corta: se va apagando.',
+          dato: 'El disparo, en cambio, no tiene memoria. El manual lo explica: con ella no se podrían tocar notas sueltas.'
+        }
+      }
+    },
+    'teclado-pulsacion': {
+      titulo: 'Flojo y fuerte',
+      portada: 'La tercera orden del teclado es la fuerza con que tocas. Puede ir al volumen, como en un piano, o a donde quieras: por ejemplo, a un filtro.',
+      montado: 'Una sierra ya obedece al teclado de arriba: altura y disparo. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura: habrá notas mucho más fuertes que otras.',
+      fin: {
+        titulo: 'Tres órdenes por tecla',
+        texto: 'Altura, disparo y fuerza: cada una sale por su fila y va adonde pongas su pin. Lo mismo que has hecho con el volumen y el filtro se hace con cualquier columna de la matriz de control.'
+      },
+      pasos: {
+        iguales: {
+          titulo: 'Da igual cómo toques',
+          nombre: ['una tecla, floja', 'una tecla, fuerte'],
+          donde: ['Brilla el teclado de arriba, por la parte de atrás de las teclas.', 'Brilla el teclado de arriba, por el borde de las teclas.'],
+          raton: ['En la pantalla, la fuerza depende de dónde toques la tecla: arriba, floja; abajo, fuerte. Toca una muy arriba, donde brilla.', 'Ahora fuerte: toca la misma tecla abajo, cerca del borde, donde brilla.'],
+          dedo: ['En la pantalla, la fuerza depende de dónde toques la tecla: arriba, floja; abajo, fuerte. Toca una muy arriba, donde brilla.', 'Ahora fuerte: toca la misma tecla abajo, cerca del borde, donde brilla.'],
+          hecho: 'Suenan igual de fuerte. El teclado sabe con qué fuerza has tocado, pero no se lo está diciendo a nadie.'
+        },
+        'pin-volumen': {
+          titulo: 'La fuerza, al volumen',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, a la derecha del pupitre.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (teclado de arriba, fuerza) y la columna {columna} (volumen del canal 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (teclado de arriba, fuerza) y la columna {columna} (volumen del canal 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'La fuerza ya llega al volumen del canal 1. Falta decir cuánto manda.'
+        },
+        cuanto: {
+          titulo: 'Cuánto manda',
+          nombre: 'Key Velocity del teclado de arriba',
+          donde: 'Brilla en el panel 4, arriba a la derecha, entre los mandos de los teclados.',
+          raton: 'Es Key Velocity: cuánto se nota la fuerza. En 0, nada. Súbelo hasta 2.',
+          dedo: 'Es Key Velocity: cuánto se nota la fuerza. En 0, nada. Toca el mando y súbelo hasta 2.',
+          hecho: 'Con más de 2 la diferencia sería aún mayor, y las notas flojas casi no se oirían.'
+        },
+        distintas: {
+          titulo: 'Ahora sí se nota',
+          nombre: ['una tecla, floja', 'una tecla, fuerte'],
+          donde: ['Brilla el teclado de arriba, por la parte de atrás de las teclas.', 'Brilla el teclado de arriba, por el borde de las teclas.'],
+          raton: ['Toca floja: una tecla muy arriba, donde brilla.', 'Y fuerte: la misma tecla, cerca del borde.'],
+          dedo: ['Toca floja: una tecla muy arriba, donde brilla.', 'Y fuerte: la misma tecla, cerca del borde.'],
+          hecho: 'Floja, casi un susurro; fuerte, llena. Prueba también a media altura de la tecla.'
+        },
+        'al-reves': {
+          titulo: 'Y al revés',
+          nombre: ['Key Velocity del teclado de arriba', 'una tecla, floja', 'una tecla, fuerte'],
+          donde: ['Vuelve a los mandos de los teclados, en el panel 4.', 'Brilla el teclado de arriba, por la parte de atrás de las teclas.', 'Brilla el teclado de arriba, por el borde de las teclas.'],
+          raton: ['Este mando también baja de 0. Llévalo hasta 2 por debajo de cero.', 'Toca floja: una tecla muy arriba.', 'Y fuerte: la misma tecla, cerca del borde.'],
+          dedo: ['Este mando también baja de 0. Llévalo hasta 2 por debajo de cero.', 'Toca floja: una tecla muy arriba.', 'Y fuerte: la misma tecla, cerca del borde.'],
+          hecho: 'Cuanto más flojo tocas, más suena. En un piano es imposible; aquí es girar un mando al otro lado.'
+        },
+        'al-filtro': {
+          titulo: 'Cámbiala de sitio',
+          nombre: ['quitar el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'Key Velocity del teclado de arriba'],
+          donde: ['Brilla en la matriz de control: es el pin que pusiste antes.', 'Brilla en la misma fila de la matriz de control, en otra columna.', 'Vuelve a los mandos de los teclados, en el panel 4.'],
+          raton: ['Quita el pin del volumen: haz clic en él, en la fila {fila}, columna {columna}.', 'Ponlo en el filtro: fila {fila} (fuerza) y columna {columna} (frecuencia del filtro paso bajo 1).', 'Vuelve a subir Key Velocity hasta 2, por encima de cero.'],
+          dedo: ['Quita el pin del volumen, en la fila {fila}, columna {columna}: un toque lo señala y otro lo quita.', 'Ponlo en el filtro: fila {fila} (fuerza) y columna {columna} (frecuencia del filtro paso bajo 1). Un toque lo señala y otro lo pone.', 'Vuelve a subir Key Velocity hasta 2, por encima de cero.'],
+          hecho: 'La misma orden, a otro sitio: ahora la fuerza mueve un filtro, que he cerrado un poco.',
+          dato: 'El manual de uso ya lo proponía: la fuerza sirve para mucho más que el volumen, como los filtros o la reverberación.'
+        },
+        brillo: {
+          titulo: 'Oscura y brillante',
+          nombre: ['una tecla, floja', 'una tecla, fuerte'],
+          donde: ['Brilla el teclado de arriba, por la parte de atrás de las teclas.', 'Brilla el teclado de arriba, por el borde de las teclas.'],
+          raton: ['Toca floja: una tecla muy arriba.', 'Y fuerte: la misma tecla, cerca del borde.'],
+          dedo: ['Toca floja: una tecla muy arriba.', 'Y fuerte: la misma tecla, cerca del borde.'],
+          hecho: 'Floja suena oscura; fuerte, brillante. Ya no cambia solo el volumen: cambia el timbre, como en muchos instrumentos de verdad.'
+        }
+      }
+    },
+    'teclado-ligar': {
+      titulo: 'Ligar o atacar',
+      portada: 'Si bajas una tecla sin soltar la anterior, ¿vuelve a empezar la nota o sigue la que había? En el Synthi lo decide una palanca.',
+      montado: 'El teclado de arriba ya manda la altura y el disparo. El sonido ataca fuerte y luego baja. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Mientras dure el tutorial, cada tecla de la pantalla se queda bajada hasta que toques la siguiente.',
+      fin: {
+        titulo: 'Tú eliges',
+        texto: 'Con la palanca arriba, las notas ligadas salen de un solo ataque; abajo, cada una tiene el suyo. Para tocar así en la pantalla fuera del tutorial, elige el modo Legato del teclado.'
+      },
+      pasos: {
+        ligar: {
+          titulo: 'Liga cuatro notas',
+          nombre: 'cuatro teclas ligadas',
+          donde: 'Brilla el teclado de arriba.',
+          raton: 'Toca cuatro teclas distintas, una detrás de otra. Cada una se queda bajada hasta la siguiente.',
+          dedo: 'Toca cuatro teclas distintas, una detrás de otra. Cada una se queda bajada hasta la siguiente.',
+          hecho: 'Solo la primera nota tiene ataque. Las demás cambian de altura, pero siguen dentro de la misma nota, más flojas.',
+          pie: 'Arriba, la altura. Debajo, lo que suena: un solo ataque.'
+        },
+        palanca: {
+          titulo: 'Baja la palanca',
+          nombre: 'la palanca del teclado de arriba',
+          donde: 'Brilla en el panel 4, arriba a la derecha: es la palanca del teclado de arriba.',
+          raton: 'Haz clic en la palanca para bajarla. Pasa de «Key Release» a «Key Release or New Pitch»: disparar también con cada nota nueva.',
+          dedo: 'Toca la palanca para bajarla. Pasa de «Key Release» a «Key Release or New Pitch»: disparar también con cada nota nueva.',
+          hecho: 'Ahora el teclado dispara cada vez que cambia la altura, aunque no hayas soltado la tecla de antes.'
+        },
+        atacar: {
+          titulo: 'Tócalas otra vez',
+          nombre: 'cuatro teclas ligadas',
+          donde: 'Brilla el teclado de arriba.',
+          raton: 'Toca otra vez cuatro teclas distintas, igual que antes.',
+          dedo: 'Toca otra vez cuatro teclas distintas, igual que antes.',
+          hecho: 'Las mismas teclas, y cada nota vuelve a atacar.',
+          pie: 'Un ataque por cada nota.'
+        }
+      }
+    },
+    'deslizar-notas': {
+      titulo: 'De una nota a otra, resbalando',
+      portada: 'Un teclado salta de una nota a la siguiente. Si pones algo que lo frene en medio, la altura resbala, como el dedo por la cuerda de un violín.',
+      montado: 'El oscilador 1 suena sin parar y obedece al teclado de arriba. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Órdenes que se pueden cambiar por el camino',
+        texto: 'La orden del teclado ha pasado por un aparato antes de llegar al oscilador. Hay tres como este en el panel 4, y frenan cualquier orden, no solo la altura.'
+      },
+      pasos: {
+        saltar: {
+          titulo: 'Un salto',
+          nombre: 'dos teclas lejanas',
+          donde: 'Brilla el teclado de arriba.',
+          raton: 'Toca dos teclas lejanas, una grave y una aguda.',
+          dedo: 'Toca dos teclas lejanas, una grave y una aguda.',
+          hecho: 'La nota salta de golpe. El oscilador hace lo que le dicen, en el momento.',
+          pie: 'La altura, a saltos.'
+        },
+        'en-medio': {
+          titulo: 'Pon el freno en medio',
+          nombre: ['quitar el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control: es el pin que une el teclado y el oscilador.', 'Brilla en la misma fila de la matriz de control, en otra columna.', 'Brilla más allá, en otra fila de la matriz de control.'],
+          raton: ['Quita el pin que une el teclado y el oscilador: haz clic en él, en la fila {fila}, columna {columna}.', 'El teclado, al limitador: haz clic en la fila {fila} (altura) y la columna {columna} (Slew Limiter 1).', 'Y el limitador, al oscilador: haz clic en la fila {fila} (Slew Limiter 1) y la columna {columna} (frecuencia del oscilador 1).'],
+          dedo: ['Quita el pin que une el teclado y el oscilador, en la fila {fila}, columna {columna}: un toque lo señala y otro lo quita.', 'El teclado, al limitador: fila {fila} (altura) y columna {columna} (Slew Limiter 1). Un toque lo señala y otro lo pone.', 'Y el limitador, al oscilador: fila {fila} (Slew Limiter 1) y columna {columna} (frecuencia del 1).'],
+          hecho: 'El mismo camino, con una parada: teclado, limitador y oscilador. Aún suena como antes, porque el freno está a 0.'
+        },
+        frenar: {
+          titulo: 'Frénalo',
+          nombre: 'el mando del Slew Limiter 1',
+          donde: 'Brilla en el panel 4, arriba a la derecha: es el Slew Limiter 1.',
+          raton: 'Súbelo hasta 9, o muy poco más. Por debajo de 8 apenas se nota, y pasado 9 y medio la nota casi no se mueve.',
+          dedo: 'Toca el mando y súbelo hasta 9, o muy poco más. Por debajo de 8 apenas se nota, y pasado 9 y medio la nota casi no se mueve.',
+          hecho: 'El limitador ya no deja que la orden cambie de golpe: tiene que ir por el camino.'
+        },
+        resbalar: {
+          titulo: 'Y ahora resbala',
+          nombre: 'dos teclas lejanas',
+          donde: 'Brilla el teclado de arriba.',
+          raton: 'Toca otra vez una tecla grave y una aguda.',
+          dedo: 'Toca otra vez una tecla grave y una aguda.',
+          hecho: 'La nota recorre todo lo que hay entre las dos. Con teclas vecinas se nota poco; cuanto más lejos, más largo es el viaje.',
+          pie: 'La altura, resbalando.'
+        }
+      }
+    },
+    'dos-teclados': {
+      titulo: 'Dos teclados, dos voces',
+      portada: 'Los dos teclados son independientes: cada uno puede llevar su propio sonido. Vas a montar el de abajo para tocar a dos voces.',
+      montado: 'El de arriba ya tiene su voz, un seno. Al de abajo le espera otra, con triángulo, a falta de sus pines. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Mientras dure el tutorial, cada tecla de la pantalla se queda bajada hasta que toques otra del mismo teclado: así suenan los dos a la vez.',
+      fin: {
+        titulo: 'Música a dos voces',
+        texto: 'Cada teclado, con su oscilador, su envolvente y su canal. Las teclas de la pantalla vuelven a soltarse solas al salir; para tocar así, elige el modo Legato del teclado.',
+        dato: 'Es el montaje que el manual de uso del Synthi 100 da para empezar con los teclados. Allí lleva también la fuerza al volumen.'
+      },
+      pasos: {
+        arriba: {
+          titulo: 'La voz de arriba',
+          nombre: 'el teclado de arriba',
+          donde: 'Brilla el teclado de arriba.',
+          raton: 'Toca dos teclas del teclado de arriba.',
+          dedo: 'Toca dos teclas del teclado de arriba.',
+          hecho: 'Un seno, suave. Sale del oscilador 1, por la envolvente 1 y el canal 1.'
+        },
+        pines: {
+          titulo: 'Conecta el de abajo',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control, a la derecha del pupitre.', 'Sigue en la matriz de control, en otra fila.'],
+          raton: ['La altura: haz clic en la fila {fila} (teclado de abajo, altura) y la columna {columna} (frecuencia del oscilador 2).', 'El disparo: haz clic en la fila {fila} (teclado de abajo, disparo) y la columna {columna} (disparo de la envolvente 2).'],
+          dedo: ['La altura: fila {fila} (teclado de abajo, altura) y columna {columna} (oscilador 2). Un toque lo señala y otro lo pone.', 'El disparo: fila {fila} (teclado de abajo, disparo) y columna {columna} (envolvente 2). Un toque lo señala y otro lo pone.'],
+          hecho: 'Altura y disparo, igual que arriba, pero al oscilador 2 y a la envolvente 2.'
+        },
+        cuanto: {
+          titulo: 'Dale fuerza al disparo',
+          nombre: 'Env. Control del teclado de abajo',
+          donde: 'Brilla en el panel 4, arriba a la derecha, entre los mandos del teclado de abajo.',
+          raton: 'Sube Env. Control del teclado de abajo hasta 5. Cada teclado tiene los suyos.',
+          dedo: 'Toca Env. Control del teclado de abajo y súbelo hasta 5. Cada teclado tiene los suyos.',
+          hecho: 'Ya puede disparar su envolvente.'
+        },
+        abajo: {
+          titulo: 'La voz de abajo',
+          nombre: 'el teclado de abajo',
+          donde: 'Ahora brilla el teclado de abajo.',
+          raton: 'Toca dos teclas del teclado de abajo.',
+          dedo: 'Toca dos teclas del teclado de abajo.',
+          hecho: 'Un triángulo, con un poco más de brillo. La tecla se queda bajada: así puedes ponerle otra voz encima.'
+        },
+        juntos: {
+          titulo: 'Los dos a la vez',
+          nombre: 'los dos teclados a la vez',
+          donde: 'Brilla el teclado de arriba.',
+          raton: 'Deja una tecla bajada en el teclado de abajo y toca tres distintas en el de arriba.',
+          dedo: 'Deja una tecla bajada en el teclado de abajo y toca tres distintas en el de arriba.',
+          hecho: 'Una nota larga abajo y una melodía encima. Cambia la de abajo cuando quieras: cada mano va por su lado.'
+        }
+      }
+    },
+    'octava-afinada': {
+      titulo: 'Afinar la octava',
+      portada: 'En el Synthi, una octava mide lo que tú digas. Hay un mando que estira o encoge el teclado entero, y se afina de oído, como un órgano: por batidos.',
+      montado: 'Suenan dos osciladores: el 1 sigue al teclado y el 2 se queda quieto en un do. El teclado viene desafinado. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura. Con auriculares se oye mejor.',
+      fin: {
+        titulo: 'Has afinado un teclado',
+        texto: 'Dos notas casi iguales baten: la mezcla sube y baja de volumen. Cuanto más despacio, más cerca estás; cuando para, están afinadas. Con dos teclados hay que ponerlos además de acuerdo: es el tutorial siguiente.'
+      },
+      pasos: {
+        desafinado: {
+          titulo: 'Algo no va',
+          nombre: 'el do del medio, en el teclado de arriba',
+          donde: 'Brilla una tecla del teclado de arriba: el do del medio.',
+          raton: 'Toca la tecla que brilla, el do del medio. Debería dar la misma nota que el oscilador que está quieto.',
+          dedo: 'Toca la tecla que brilla, el do del medio. Debería dar la misma nota que el oscilador que está quieto.',
+          hecho: 'Suenan dos notas, y no son la misma: la del teclado se queda casi un tono corta. A sus octavas les falta un poco.'
+        },
+        afinar: {
+          titulo: 'Afina con Pitch',
+          nombre: 'Pitch del teclado de arriba',
+          donde: 'Brilla en el panel 4, arriba a la derecha: es Pitch, el mando de diez vueltas del teclado de arriba.',
+          raton: 'Sube Pitch despacio, hacia 9. Al acercarte, el sonido ondulará cada vez más lento. Para cuando se quede quieto. Hacia la izquierda va más fino.',
+          dedo: 'Toca Pitch y súbelo despacio, hacia 9. Al acercarte, el sonido ondulará cada vez más lento. Para cuando se quede quieto. Hacia la izquierda va más fino.',
+          hecho: 'Se han fundido en una sola nota. Con Pitch en 9, cada octava del teclado es una octava de verdad.',
+          dato: 'El manual de uso lo dice igual: la afinación buena cae alrededor del 9.'
+        },
+        comprobar: {
+          titulo: 'Comprueba los do',
+          nombre: ['el do más grave', 'un do agudo'],
+          donde: ['Brilla la primera tecla del teclado de arriba.', 'Brilla otro do, hacia la derecha.'],
+          raton: ['Toca el do más grave, la primera tecla.', 'Y ahora el do que brilla, cuatro octavas más arriba.'],
+          dedo: ['Toca el do más grave, la primera tecla.', 'Y ahora el do que brilla, cuatro octavas más arriba.'],
+          hecho: 'Los dos encajan con el do que sigue sonando. Al mover Pitch, la tecla más grave no cambia: todo se estira desde ella.',
+          dato: 'Es que ahí el teclado da cero voltios, y en la tecla más aguda, cinco: uno por octava.'
+        },
+        cuartos: {
+          titulo: 'Y ahora, desafina a gusto',
+          nombre: ['Pitch del teclado de arriba', 'el teclado de arriba'],
+          donde: ['Vuelve a Pitch, en el panel 4.', 'Brilla el teclado de arriba.'],
+          raton: ['He callado el oscilador quieto. Baja Pitch a la mitad: 4 y medio.', 'Toca tres teclas vecinas, blancas y negras.'],
+          dedo: ['He callado el oscilador quieto. Baja Pitch a la mitad: 4 y medio.', 'Toca tres teclas vecinas, blancas y negras.'],
+          hecho: 'Entre tecla y tecla hay ahora un cuarto de tono, la mitad de lo normal. El teclado entero abarca dos octavas y media.'
+        }
+      }
+    },
+    'teclados-de-acuerdo': {
+      titulo: 'Los dos teclados, de acuerdo',
+      portada: 'Para tocar a dos voces, los dos teclados han de estar afinados entre sí. Son dos ajustes: que empiecen en la misma nota y que sus octavas midan lo mismo.',
+      montado: 'El teclado de arriba está afinado y manda en el oscilador 1. El de abajo manda en el 2, y no está bien. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura. Con auriculares se oye mejor.',
+      fin: {
+        titulo: 'De acuerdo de punta a punta',
+        texto: 'Primero, las teclas graves, con la frecuencia del oscilador; después, las agudas, con Pitch. En ese orden, porque Pitch no mueve la tecla más grave.'
+      },
+      pasos: {
+        graves: {
+          titulo: 'La misma tecla en los dos',
+          nombre: ['el do más grave de arriba', 'el do más grave de abajo'],
+          donde: ['Brilla la primera tecla del teclado de arriba.', 'Brilla la primera tecla del teclado de abajo.'],
+          raton: ['Toca la tecla más grave del teclado de arriba.', 'Toca la misma en el de abajo.'],
+          dedo: ['Toca la tecla más grave del teclado de arriba.', 'Toca la misma en el de abajo.'],
+          hecho: 'La misma tecla y dos notas distintas, a más de medio tono. Aquí el mando Pitch no puede hacer nada: se arregla en el oscilador.'
+        },
+        unisono: {
+          titulo: 'Iguala los graves',
+          nombre: 'la frecuencia del oscilador 2',
+          donde: 'Brilla en el panel 3: es el mando negro del oscilador 2, el de la frecuencia.',
+          raton: 'Baja un poquito la frecuencia del oscilador 2, hasta 5,42, y para cuando el sonido deje de ondular. Hacia la izquierda va más fino.',
+          dedo: 'Toca la frecuencia del oscilador 2 y bájala un poquito, hasta 5,42. Para cuando el sonido deje de ondular. Hacia la izquierda va más fino.',
+          hecho: 'Los dos graves son ya la misma nota.'
+        },
+        agudos: {
+          titulo: 'Ahora, los agudos',
+          nombre: ['un do agudo, arriba', 'el mismo do, abajo'],
+          donde: ['Brilla un do agudo del teclado de arriba.', 'Brilla el mismo do, en el teclado de abajo.'],
+          raton: ['Toca el do que brilla, tres octavas más arriba.', 'Toca el mismo en el teclado de abajo.'],
+          dedo: ['Toca el do que brilla, tres octavas más arriba.', 'Toca el mismo en el teclado de abajo.'],
+          hecho: 'Otra vez dos notas. Empiezan igual, pero las octavas de abajo se quedan cortas y el error crece al subir.'
+        },
+        pitch: {
+          titulo: 'Iguala las octavas',
+          nombre: 'Pitch del teclado de abajo',
+          donde: 'Brilla en el panel 4, arriba a la derecha: es Pitch, el del teclado de abajo.',
+          raton: 'Sube Pitch del teclado de abajo muy despacio, casi hasta 9, y para cuando deje de ondular. Hacia la izquierda va más fino.',
+          dedo: 'Toca Pitch del teclado de abajo y súbelo muy despacio, casi hasta 9. Para cuando deje de ondular. Hacia la izquierda va más fino.',
+          hecho: 'Los agudos también coinciden. No es el 9 justo: dos osciladores nunca son iguales del todo, y se afina de oído.',
+          dato: 'En el taller se hacía parecido: con el voltímetro se ajustaba un voltio por octava, y el final, por batidos.'
+        },
+        comprobar: {
+          titulo: 'Comprueba en medio',
+          nombre: ['el do del medio, arriba', 'el do del medio, abajo'],
+          donde: ['Brilla el do del medio del teclado de arriba.', 'Brilla el mismo do, en el teclado de abajo.'],
+          raton: ['Toca el do del medio en el teclado de arriba.', 'Y el mismo en el de abajo.'],
+          dedo: ['Toca el do del medio en el teclado de arriba.', 'Y el mismo en el de abajo.'],
+          hecho: 'Una sola nota. Afinados abajo y arriba, el medio cae solo. Ya puedes tocar a dos voces.'
         }
       }
     }

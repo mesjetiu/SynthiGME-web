@@ -6,7 +6,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { synthiDeFabrica } from './comun.js';
-import { Metas } from '../../src/assets/js/tutoriales/metas.js';
+import { Metas, metasDe, pinDe } from '../../src/assets/js/tutoriales/metas.js';
 import { celdaDe, numerosDe } from '../../src/assets/js/tutoriales/filas.js';
 import { dibujar } from '../../src/assets/js/tutoriales/dibujos.js';
 import { Guia } from '../../src/assets/js/tutoriales/guia.js';
@@ -33,30 +33,38 @@ describe('Tutoriales: el catálogo', () => {
     for (const tutorial of TUTORIALES) {
       it(`«${tutorial.id}» se recorre entero, con los faders ${lineal ? 'lineales' : 'logarítmicos'}`, async () => {
         localStorage.setItem(LOG, String(lineal));
-        const { app, leer, poner, fabrica } = synthiDeFabrica();
-        const metas = new Metas(app);
-        const guia = new Guia({ tutorial, metas, leer, poner, fabrica });
-        await guia.empezar();
-        for (const [i, paso] of tutorial.pasos.entries()) {
-          assert.equal(guia.paso, paso);
-          assert.ok(metas.existe(paso.meta), `${paso.id}: no hay lo que pide`);
-          guia.comprobar();
-          assert.deepEqual(guia.rotos, [], `${paso.id}: lo montado no está`);
-          // Mirar no pide nada
-          assert.equal(guia.cumplido, !!paso.meta.mira, `${paso.id} ya viene hecho`);
-          metas.hacer(paso.meta);
-          guia.comprobar();
-          assert.equal(guia.cumplido, true, `${paso.id}: «Hazlo por mí» no lo hace`);
-          assert.deepEqual(guia.rotos, [], `${paso.id} estropea uno de antes`);
-          if (paso.compara) {
-            const ahora = leer().modules;
-            guia.comparar();
-            assert.notDeepEqual(leer().modules, ahora, `${paso.id}: comparar no cambia nada`);
-            guia.comparar();
-            assert.deepEqual(leer().modules, ahora, `${paso.id}: no vuelve de comparar`);
+        const { app, leer, poner, vista, fabrica } = synthiDeFabrica();
+        const metas = new Metas(app, vista);
+        try {
+          const guia = new Guia({ tutorial, metas, leer, poner, fabrica });
+          await guia.empezar();
+          for (const [i, paso] of tutorial.pasos.entries()) {
+            assert.equal(guia.paso, paso);
+            for (const m of metasDe(paso)) assert.ok(metas.existe(m), `${paso.id}: no hay lo que pide`);
+            guia.comprobar();
+            assert.deepEqual(guia.rotos, [], `${paso.id}: lo montado no está`);
+            // Mirar no pide nada
+            assert.equal(guia.cumplido, !!paso.meta.mira, `${paso.id} ya viene hecho`);
+            for (const [n, meta] of metasDe(paso).entries()) {
+              assert.equal(guia.cumplido, !!meta.mira, `${paso.id}: hecho antes de acabar`);
+              if (!meta.mira) assert.equal(guia.parte, n, `${paso.id}: se señala lo primero que falta`);
+              metas.hacer(meta);
+              guia.comprobar();
+            }
+            assert.equal(guia.cumplido, true, `${paso.id}: «Hazlo por mí» no lo hace`);
+            assert.deepEqual(guia.rotos, [], `${paso.id} estropea uno de antes`);
+            if (paso.compara) {
+              const ahora = leer().modules;
+              guia.comparar();
+              assert.notDeepEqual(leer().modules, ahora, `${paso.id}: comparar no cambia nada`);
+              guia.comparar();
+              assert.deepEqual(leer().modules, ahora, `${paso.id}: no vuelve de comparar`);
+            }
+            await guia.siguiente();
+            assert.equal(guia.fin, i === tutorial.pasos.length - 1);
           }
-          await guia.siguiente();
-          assert.equal(guia.fin, i === tutorial.pasos.length - 1);
+        } finally {
+          metas.quitar();
         }
       });
     }
@@ -64,9 +72,9 @@ describe('Tutoriales: el catálogo', () => {
 
   it('lo que piden cabe en el recorrido del mando', () => {
     for (const t of TUTORIALES) {
-      const metas = [t, ...t.pasos].flatMap(p => [...(p.monta ?? []), ...(p.compara ?? []), ...(p.meta ? [p.meta] : [])]);
+      const metas = [t, ...t.pasos].flatMap(p => [...(p.monta ?? []), ...(p.compara ?? []), ...(p.meta ? metasDe(p) : [])]);
       for (const meta of metas) {
-        if (meta.pin || meta.mira || 'es' in meta) continue;
+        if (!(meta.mando || meta.mover) || 'es' in meta || typeof meta.poner === 'string') continue;
         const { mandos } = synthiDeFabrica();
         const clave = meta.mando ?? meta.mover;
         const mando = mandos.get(clave);
@@ -93,14 +101,17 @@ describe('Tutoriales: el catálogo', () => {
     assert.deepEqual(Object.keys(es.tutoriales), TUTORIALES.map(t => t.id));
     for (const t of TUTORIALES) {
       const x = es.tutoriales[t.id];
-      const suena = t.monta || t.pasos.some(p => !p.meta.mira);
+      const suena = t.monta || t.pasos.some(p => !metasDe(p)[0].mira);
       for (const k of ['titulo', 'portada']) assert.ok(x[k], `${t.id}: ${k}`);
       for (const k of ['titulo', 'texto']) assert.ok(x.fin[k], `${t.id}: fin.${k}`);
       assert.equal(!!x.montado, !!t.monta, `${t.id}: lo montado se dice en la portada`);
       // Lo que se tenía puesto se guarda: se dice siempre que algo vaya a cambiar
       if (suena) assert.match(`${x.portada} ${x.montado ?? ''}`, /se guarda y vuelve/, t.id);
       assert.deepEqual(Object.keys(x.pasos), t.pasos.map(p => p.id));
-      for (const { id, meta, compara, dibujo } of t.pasos) {
+      for (const paso of t.pasos) {
+        const { id, compara, dibujo } = paso;
+        const metas = metasDe(paso);
+        const [meta] = metas;
         const deEste = [
           'titulo', ...(meta.mira ? ['texto'] : ['nombre', 'donde', 'raton', 'dedo', 'hecho']),
           ...(compara ? ['antes', 'ahora'] : []), ...(dibujo ? ['pie'] : [])
@@ -109,8 +120,14 @@ describe('Tutoriales: el catálogo', () => {
         for (const k of Object.keys(x.pasos[id])) assert.ok(k === 'dato' || deEste.includes(k), `${t.id}/${id}: sobra ${k}`);
         if (dibujo) assert.match(dibujar(dibujo), /^<svg/, `${t.id}/${id}: dibujo`);
         // Los números de un pin los pone la matriz: ni escritos a mano, ni huecos donde no hay pin
-        const huecos = Object.values(x.pasos[id]).join(' ').match(/\{\w+\}/g) ?? [];
-        assert.deepEqual([...new Set(huecos)].sort(), meta.pin ? ['{columna}', '{fila}'] : [], `${t.id}/${id}`);
+        // De un paso con varias cosas, en lo que se dice de cada una
+        const deCada = ['nombre', 'donde', 'raton', 'dedo'];
+        for (const [n, m] of metas.entries()) {
+          if (metas.length > 1) for (const k of deCada) assert.equal(x.pasos[id][k].length, metas.length, `${t.id}/${id}: ${k}, uno por cosa`);
+          const suyo = Object.entries(x.pasos[id]).map(([k, v]) => (metas.length > 1 && deCada.includes(k) ? v[n] : v));
+          const huecos = suyo.join(' ').match(/\{\w+\}/g) ?? [];
+          assert.deepEqual([...new Set(huecos)].sort(), pinDe(m) ? ['{columna}', '{fila}'] : [], `${t.id}/${id}, ${n + 1}`);
+        }
       }
     }
   });

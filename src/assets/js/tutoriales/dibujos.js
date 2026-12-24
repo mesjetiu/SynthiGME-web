@@ -5,6 +5,9 @@
  *   { onda: 'seno'|'triangulo'|'sierra'|'pulso' }   la onda y, al lado, sus armónicos
  *   { filtro: 'lp'|'hp', corte: 0-1 }               los armónicos de una sierra y lo que deja pasar
  *   { altura: hondo 0-1, vueltas }                  una nota que sube y baja con el tiempo
+ *   { notas: [0, 4, 7], puerta?, cola?, desliza? }  lo que manda un teclado: la altura, en escalones (o resbalando, con
+ *                                                   `desliza`, de 0 a 1 de lo que dura cada nota) y, debajo, lo que suena:
+ *                                                   'sueltas', 'ligadas' (solo ataca la primera) o 'redispara'
  *   { mapa: 'panel-3' }                             los siete paneles, con uno encendido
  *   { anyos: 1971 }                                 de 1969 a 1982, con uno encendido
  *
@@ -77,6 +80,33 @@ function altura({ altura: hondo, vueltas }) {
   return linea([[6, medio], [6 + w, medio]], 'eje') + linea(puntos);
 }
 
+/** Lo que baja el sonido tras el ataque, y dónde se queda mientras hay tecla. */
+const QUEDA = 0.55;
+
+function notas({ notas: alturas, puerta, cola = 0, desliza = 0 }) {
+  const [x0, w, sube] = [6, ANCHO - 12, Math.max(...alturas) || 1];
+  const [alto, bajo] = puerta ? [7, 38] : [10, ALTO - 12];
+  const y = (v) => bajo - (bajo - alto) * v / sube;
+  const N = alturas.length;
+  const linea1 = Array.from({ length: 301 }, (_, i) => {
+    const t = i / 300 * N;
+    const n = Math.min(N - 1, Math.floor(t));
+    const p = desliza && n ? Math.min(1, (t - n) / desliza) : 1;
+    return [x0 + i / 300 * w, y(n ? alturas[n - 1] + (alturas[n] - alturas[n - 1]) * p : alturas[0])];
+  });
+  if (!puerta) return linea(linea1);
+  const [suelo, techo, sostiene] = [ALTO - 5, 47, puerta === 'sueltas' ? 0.6 : 1];
+  const suena = (t) => {
+    const n = Math.min(N - 1, Math.floor(t));
+    const s = t - n;
+    const desde = puerta === 'ligadas' ? t : s;
+    const conTecla = QUEDA + (1 - QUEDA) * Math.exp(-desde * 6);
+    return s <= sostiene ? conTecla : conTecla * Math.exp(-(s - sostiene) / (0.03 + cola * 0.3));
+  };
+  const forma = Array.from({ length: 301 }, (_, i) => [x0 + i / 300 * w, suelo - (suelo - techo) * suena(i / 300 * N * 0.9999)]);
+  return linea(linea1, 'trazo trazo--curva') + linea([[x0, suelo], [x0 + w, suelo]], 'eje') + linea([[x0, suelo], ...forma, [x0 + w, suelo]]);
+}
+
 /** Arriba el armario, abajo el pupitre, con el cuero entre las matrices. */
 const MAPA = { 'panel-1': [0, 0, 1], 'panel-2': [1, 0, 2], 'panel-3': [2, 0, 3], 'panel-4': [3, 0, 4], 'panel-5': [0, 1, 5], 'panel-6': [2, 1, 6], 'panel-output': [3, 1, 7] };
 
@@ -106,7 +136,7 @@ function anyos({ anyos: este }) {
     }).join('');
 }
 
-const CLASES = { onda, filtro, altura, mapa, anyos };
+const CLASES = { onda, filtro, altura, notas, mapa, anyos };
 const claseDe = (que) => Object.keys(CLASES).find(k => k in que);
 
 /** @returns {string} el SVG; vacío si no se sabe dibujar */

@@ -139,6 +139,21 @@ const OIDO = {
     const iguales = a.notas.slice(0, 6).filter((h, i) => Math.abs(1200 * Math.log2(h / b.notas[i])) < 10).length;
     return [a.notas.length >= 6 && iguales >= 5, `${a.notas.map(Math.round).join(' ')} | ${b.notas.map(Math.round).join(' ')}`];
   },
+  'corregir-un-paso/oir': async () => { const o = await secuencia(3600); return [salen(o.notas, [0, 2, 6, 0, 4, 5, 7]), redondas(o.notas)]; },
+  'corregir-un-paso/buscar': async () => { const o = await secuencia(400, { botones: [] }); return [cents(o.notas[0], 132, 3000), o.notas]; },
+  'corregir-un-paso/escuchar': async () => { const o = await secuencia(3600); return [salen(o.notas, [0, 2, 4, 0, 4, 5, 7]), redondas(o.notas)]; },
+  'otra-capa/oir': async () => { const o = await secuencia(3400); return [bajo(o.notas) && Math.max(...o.agudo) < 8, `${redondas(o.notas)} | ${o.agudo}`]; },
+  'otra-capa/pines': async () => { const o = await secuencia(3400); return [bajo(o.notas) && Math.max(...o.agudo) < 8, `${redondas(o.notas)} | ${o.agudo}`]; },
+  'otra-capa/juntas': async () => { const o = await secuencia(6800); return [bajo(o.notas) && Math.max(...o.agudo) > 3 * Math.min(...o.agudo), `${redondas(o.notas)} | ${o.agudo}`]; },
+  'otra-capa/despacio': async () => { const o = await secuencia(6800); return [bajo(o.notas), redondas(o.notas)]; },
+  'que-se-repita-sola/oir': async () => { const o = await secuencia(4000); return [cents(o.notas.at(-1), 132, 0), redondas(o.notas)]; },
+  'que-se-repita-sola/marcar': async () => { const o = await secuencia(400, { botones: [] }); return [cents(o.notas[0], 132, 2400), o.notas]; },
+  'que-se-repita-sola/girar': async () => { const o = await secuencia(6500, { botones: [] }); return [salen(o.notas, [0, 2, 4, 0, 4, 5, 7, 0, 2, 4]) && Math.min(...o.notas) > 500, redondas(o.notas)]; },
+  'relojes-raros/quitar': async () => { const o = await secuencia(1500, { botones: [] }); return [o.notas.length === 1 && o.db > -40, o.notas]; },
+  'relojes-raros/oscilador': async () => { const o = await pasos(5000); return [o.n > 14 && o.n < 22 && o.desigual < 1.3, o]; },
+  'relojes-raros/acelerar': async () => { const o = await pasos(4000); return [o.n > 24 && o.n < 42 && o.desigual < 1.5, o]; },
+  'relojes-raros/dos': async () => { const o = await pasos(6000); return [o.n > 20 && o.desigual > 1.35, o]; },
+  'relojes-raros/azar': async () => { const o = await pasos(8000); return [o.n > 8 && o.desigual > 2, o]; },
   'octava-afinada/desafinado': async () => { const c = await contra(60); return [c < -170 && c > -210, c]; },
   'octava-afinada/afinar': async () => { const c = await contra(60); return [Math.abs(c) < 4, c]; },
   'octava-afinada/comprobar': async () => { const c = [await contra(36), await contra(84)]; return [Math.abs(c[0] + 2400) < 5 && Math.abs(c[1] - 2400) < 8, c]; },
@@ -147,7 +162,14 @@ const OIDO = {
   'teclados-de-acuerdo/unisono': async () => { const c = await entre(36); return [Math.abs(c) < 3, c]; },
   'teclados-de-acuerdo/agudos': async () => { const c = await entre(72); return [c < -60, c]; },
   'teclados-de-acuerdo/pitch': async () => { const c = await entre(72); return [Math.abs(c) < 4, c]; },
-  'teclados-de-acuerdo/comprobar': async () => { const c = await entre(60); return [Math.abs(c) < 5, c]; }
+  'teclados-de-acuerdo/comprobar': async () => { const c = await entre(60); return [Math.abs(c) < 5, c]; },
+  'secuenciador-afinado/quieta': async () => { const c = await bailan(60); return [c[0] < 5, c]; },
+  'secuenciador-afinado/baila': async () => { const c = await bailan(50); return [c[0] > 25 && c[0] < 40, c]; },
+  'secuenciador-afinado/pitch': async () => { const c = await bailan(50); return [c[0] < 5, c]; },
+  'secuenciador-afinado/todo-el-teclado': async () => { const c = await bailan(36, 45, 57, 66, 78, 89, 96); return [Math.max(...c) < 5, c]; },
+  'secuenciador-afinado/corta': async () => { const c = await contra(60); return [c < -130 && c > -190, c]; },
+  'secuenciador-afinado/nivel': async () => { const c = await contra(60); return [Math.abs(c) < 6, c]; },
+  'secuenciador-afinado/comprobar': async () => { const c = [await contra(36), await contra(84)]; return [Math.abs(c[0] + 2400) < 6 && Math.abs(c[1] - 2400) < 8, c]; }
 };
 
 const cents = (a, b, cuantos, holgura = 6) => Math.abs(1200 * Math.log2(a / b) - cuantos) < holgura;
@@ -158,6 +180,11 @@ const secuencia = (ms, { botones = ['resetSequence', 'runForward'], f } = {}) =>
   const { x } = await S.graba(() => S.espera(ms));
   const trozos = Array.from({ length: Math.floor(ms / 400) }, (_, i) => [i * 0.4, (i + 1) * 0.4]);
   return { notas: S.tramos(x), curva: S.curva(x, 0.15), niveles: S.niveles(x, 0.1), db: S.db(S.rms(x)),
+    // Lo que hay de agudo, toque la nota que toque: lo que cambia la onda de una muestra a otra, por lo fuerte que es
+    agudo: trozos.map(([a, b]) => {
+      const t = x.slice(a * S.app.engine.audioCtx.sampleRate, b * S.app.engine.audioCtx.sampleRate);
+      return +(100 * S.rms(t.slice(1).map((v, i) => v - t[i])) / S.rms(t)).toFixed(1);
+    }),
     // El sexto armónico, en dB sobre el primero
     ...(f && { brillo: trozos.map(([a, b]) => S.arm(x, f, 6, a, b)[5]) }) };
 }, { ms, botones, f });
@@ -168,6 +195,38 @@ const escala = (notas) => salen(notas, [0, 2, 4, 5, 7, 9, 11, 12]);
 // En orden, aunque al cambiar de nota se cuele una medida a caballo entre dos
 const acorde = (notas) => { let i = 0; const de = [0, 4, 7, 12]; for (const h of notas) if (i < 4 && cents(h, notas[0], de[i] * 100, 5)) i++; return i === 4; };
 const campanero = (notas) => salen(notas, [0, 2, 4, 0, 4, 5, 7]);
+const bajo = (notas) => salen(notas, [0, 7, 12, 15, 19, 15, 12, 7]);
+const redondas = (notas) => notas.map(Math.round).join(' ');
+/** Los pasos que da el secuenciador en `ms`, y cuántas veces más largo es el largo que el corto (sin contar los extremos). */
+const pasos = (ms) => page.evaluate(async (ms) => {
+  // Por el sonido: el contador llega a la página a tirones
+  const { x } = await S.graba(() => S.espera(ms));
+  const t = [];
+  let antes = null;
+  S.curva(x, 0.02).forEach((h, i) => {
+    const n = [0, 2, 4, 5, 7, 9, 11, 12].findIndex(k => Math.abs(1200 * Math.log2(h / 264) - 100 * k) < 35);
+    if (n < 0 || n === antes) return;
+    if (antes !== null) t.push(i * 20);
+    antes = n;
+  });
+  const d = t.slice(1).map((v, i) => v - t[i]).sort((a, b) => a - b);
+  const q = (p) => d[Math.floor(p * (d.length - 1))];
+  return { n: t.length, desigual: +(q(0.85) / q(0.15)).toFixed(2) };
+}, ms);
+/** Lo que baila cada tecla mientras se graba (cents entre lo más grave y lo más agudo). */
+const bailan = (...notas) => page.evaluate(async (notas) => {
+  const r = [];
+  for (const n of notas) {
+    if (S.app._sequencerModule.marcha.paso > 850) S.boton('resetSequence');
+    S.on('upper', n);
+    await S.espera(300);
+    const { x } = await S.graba(() => S.espera(2500));
+    S.off('upper', n);
+    const h = Array.from({ length: 24 }, (_, i) => S.hz(x, i * 0.1, (i + 1) * 0.1));
+    r.push(S.cents(Math.max(...h), Math.min(...h)));
+  }
+  return r;
+}, notas);
 /** Los hercios de cada tecla del teclado de arriba. */
 const alturas = (...notas) => page.evaluate(async (notas) => {
   const r = [];

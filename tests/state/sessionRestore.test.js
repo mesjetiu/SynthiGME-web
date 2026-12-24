@@ -24,6 +24,8 @@ if (typeof globalThis.window === 'undefined') {
 
 // ─── Importar sessionManager ───
 import { sessionManager } from '../../src/assets/js/state/sessionManager.js';
+import { migratePatch } from '../../src/assets/js/state/migrations.js';
+import { FORMAT_VERSION } from '../../src/assets/js/state/schema.js';
 
 // ─── Helpers ───
 const STORAGE_KEY = 'synthigme-last-state';
@@ -73,6 +75,16 @@ describe('sessionManager.restoreLastState — protección de errores', () => {
     assert.ok(true, 'No lanzó excepción');
   });
   
+  it('devuelve los osciladores como estaban: guardado con la versión de ahora, no se convierte', async () => {
+    const modules = { oscillators: { 'panel3-osc-1': { knobs: [0, 0.5, 0.42, 0.5, 0, 0, 5], rangeState: 'hi' } } };
+    setStoredState({ formatVersion: FORMAT_VERSION, modules });
+    let llega;
+    sessionManager.setRestoreCallback(async (patch) => { llega = migratePatch(patch).patch; });
+    await sessionManager.restoreLastState();
+    await waitForRestore();
+    assert.deepEqual(llega.modules, modules);
+  });
+
   it('debe limpiar el estado tras error del callback', async () => {
     setStoredState({ modules: { osc: { freq: 440 } } });
     

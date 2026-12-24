@@ -196,7 +196,8 @@ class SessionManager {
     // Delay para que la UI esté lista
     setTimeout(async () => {
       try {
-        await this._restoreCallback({ modules: state.modules || state });
+        // Con su versión: sin ella se toma por uno de antes de la v3 y se le convierten los osciladores
+        await this._restoreCallback({ formatVersion: state.formatVersion, modules: state.modules || state });
         log.info(` Previous state restored (saved at ${new Date(timestamp).toLocaleString()})`);
       } catch (err) {
         log.error('Error restaurando estado previo:', err);

@@ -21,7 +21,12 @@ beforeEach(() => {
 afterEach(() => { for (const k of claves) antes[k] ? Object.defineProperty(globalThis, k, antes[k]) : delete globalThis[k]; });
 
 const tocar = () => document.dispatchEvent(new dom.window.Event('pointerup'));
-const atras = () => new Promise(r => { history.back(); setTimeout(r, 20); });
+/** Hasta que llegue el «atrás»; si no hay a dónde volver, no llega, y basta el tope. */
+const atras = () => new Promise(r => {
+  dom.window.addEventListener('popstate', () => setTimeout(r), { once: true });
+  setTimeout(r, 500);
+  history.back();
+});
 
 describe('gesto atrás', () => {
   it('recoge uno por toque: el siguiente, sin tocar, ya no', async () => {

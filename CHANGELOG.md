@@ -19,8 +19,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Tutoriales de los teclados** (☰ → Aprender, en español): ocho, en dos cursos nuevos. La altura, el disparo y la fuerza, cada una por su lado; ligar o atacar; resbalar de una
   nota a otra; los dos teclados a la vez; afinar la octava, y poner de acuerdo los dos. Se tocan con el ratón, los dedos o un teclado MIDI.
   - Con el móvil de pie, la tarjeta de un tutorial ya no sale recortada y lo de más abajo del Synthi (el teclado) puede subir por encima de ella.
-- **Tutoriales del secuenciador** (☰ → Aprender, en español): cinco. Grabar un gesto del joystick, manejar el reloj, grabar una melodía tocada en el teclado, escribirla nota a nota sin
-  tocar a tiempo, y atrapar una melodía que ha salido al azar.
+- **Tutoriales del secuenciador** (☰ → Aprender, en español): diez. Grabar un gesto del joystick, manejar el reloj, grabar una melodía tocada en el teclado, escribirla nota a nota sin
+  tocar a tiempo, atrapar una melodía que ha salido al azar, corregir una nota sin tocar las demás, grabar el filtro encima de la melodía, que se repita sola con la cuarta llave, llevar el
+  compás con un oscilador o con el azar, y afinar el secuenciador.
 - **El teclado doble, en su sitio**: está delante del mueble, bajo el reposabrazos y con sus patas, como en el Synthi 100 del GME de Cuenca.
   Se ve en perspectiva y se aplana al ampliar, a la vez que el pupitre. De lejos, un toque lo acerca; de cerca suena, también con acordes.
   Se puede sacar a su ventana, y al cerrarla vuelve a su sitio. Las teclas pulsadas se ven hundirse también de lejos.
@@ -40,6 +41,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **Una nota sostenida puede bailar al grabarla en el secuenciador**, como avisa el Handbook (p. 78): si su voltaje cae entre dos de los 256 valores de la memoria, salta de uno a otro. Se quita como
+  dice el libro, ajustando el Pitch del teclado (8,89). Antes se quedaba quieta siempre, y ese ajuste no se podía oír.
 - **La aplicación de escritorio corre encerrada en el *sandbox* de Chromium**, como un navegador. Se había quitado por el programa nativo del multicanal, que ya no está.
 - **El AppImage abre con doble clic en los Ubuntu nuevos**, sin instalar `libfuse2`.
 - **Los documentos, al día**: `ARCHITECTURE.md` contra el código, y la hoja de ruta, los pendientes y el README con lo que hay hoy.

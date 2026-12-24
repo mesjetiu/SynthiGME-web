@@ -1,9 +1,8 @@
 # Tutoriales guiados: diseño
 
-**Estado (23-dic-2026): la tanda 1, hecha, publicada y a la vista de todos en ☰ → «Aprender» y en la invitación de la primera visita; falta que Carlos la pruebe.** Hay seis tutoriales: el primero,
-«Haz sonar un oscilador», ya aprobado, y cinco nuevos (1.1, 2.1, 3.4, 4.1 y 6.2 del «Catálogo»), con su menú. Están en
-`src/assets/js/tutoriales/`, solo en español (abajo, «Lo que hay hecho»). La
-tanda 2 («Por dónde empezar») no se empieza hasta que Carlos dé por buena esta.
+**Estado (24-dic-2026): 24 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los ocho de los teclados, los nueve del secuenciador y el de afinarlo. Carlos aprobó el primero, «Haz sonar un
+oscilador»; de los demás aún no ha dicho nada. El curso se sigue entero sin esperar (`CADENA-2.md`, A7 a A12), y lo que él diga manda sobre los siguientes. Están en `src/assets/js/tutoriales/`, solo en
+español (abajo, «Lo que hay hecho»).
 
 Quien abre la web no tiene por qué saber usar un Synthi 100. Nace mudo: para oír
 algo hay que subir una onda, poner un pin, encender un canal y subir su fader, y nada
@@ -99,6 +98,8 @@ en un paso** van en una lista (`meta: [ …, … ]`), en cualquier orden: brilla
 **Las del secuenciador** (`grabado.js` lee y escribe su memoria): `{ marcha: 'stop' }` (o `forward`, `reverse`), cómo queda; `{ graba: 'gesto', cuanto, pasos, con }`, que en
 la pista A haya algo que se mueva tantos voltios durante tantos pasos; `{ graba: 'notas', n, toca }`, tantas notas distintas; y `{ escribe: [60, 62], desde: 2 }`, esas notas,
 una por paso. En un `monta`, `escribe` deja la secuencia ya puesta. En una lista donde se arranca, se graba y se para, brilla lo que toca ahora, y el orden cuenta.
+Además, `{ paso: 7 }`, parado en ese paso; `{ marca: 4, en: 8 }`, la llave 4 puesta ahí y en ninguno de antes; y `pista: 'B'` en `graba`, para no tocar la A.
+Un paso con `corre: true` solo se oye con la secuencia en marcha: si está parada, la tarjeta lo dice y ofrece arrancarla.
 Si se acaba la memoria (el visor dice `ofof`) o se escribe una nota que no era, la tarjeta lo dice, con su botón.
 
 Una sola `meta` sirve para cuatro cosas: **qué se ilumina, cuándo está hecho, qué hace
@@ -338,10 +339,10 @@ Es lo más difícil del instrumento: por eso va despacio y con un tutorial enter
 | 9.3 | **Graba una melodía** *(hecho)* | El «montaje típico» del Handbook, paso a paso | ●● M |
 | 9.4 | **Escribir sin tocar** *(hecho)* | Paso a paso, nota a nota, el «Campanero» | ●● M |
 | 9.4b | **Atrapa el azar** *(hecho)* | Grabar lo que nadie ha tocado, para que se repita igual | ●● M |
-| 9.5 | Corregir un paso | Encontrarlo, cambiarlo y no estropear los demás | ●● M |
-| 9.6 | Otra capa encima | Grabar el filtro mientras suena la melodía | ●●● M |
-| 9.7 | Que se repita sola | La cuarta llave devuelve la secuencia al principio | ●●● M |
-| 9.8 | Relojes raros | Otro oscilador, o el azar, llevando el compás | ●●● M |
+| 9.5 | **Corregir un paso** *(hecho)* | Encontrarlo, cambiarlo y no estropear los demás | ●● M |
+| 9.6 | **Otra capa encima** *(hecho)* | Grabar el filtro mientras suena la melodía | ●●● M |
+| 9.7 | **Que se repita sola** *(hecho)* | La cuarta llave devuelve la secuencia al principio | ●●● M |
+| 9.8 | **Relojes raros** *(hecho)* | Un oscilador, dos a la vez o el azar, llevando el compás | ●●● M |
 
 ### 10. Afinar y calibrar
 
@@ -356,7 +357,7 @@ y el tutorial empieza con el mando movido, para que haya algo que afinar.
 | 10.2 | **Afinar la octava** *(hecho)* | El *pitch spread* del teclado: se toca una octava y se ajusta hasta que lo es. La nota que no se mueve, que aquí es la más grave. Y al final, cuartos de tono | ●● M |
 | 10.3 | **Los dos teclados, de acuerdo** *(hecho)* | Los dos afinados entre sí, y comprobados de punta a punta | ●● M |
 | 10.4 | Octavas que no lo son | Lo mismo, a propósito: un teclado en cuartos de tono, o al revés | ●● M |
-| 10.5 | Afinar el secuenciador | Primero que la nota no baile; luego, que los intervalos sean los que son | ●●● M |
+| 10.5 | **Afinar el secuenciador** *(hecho)* | Primero que la nota no baile; luego, que los intervalos sean los que son | ●●● M |
 | 10.6 | Cómo se ajustaba por dentro | El procedimiento del taller en 1982: cinco voltios en la nota más alta y cero en la más baja, y los tornillos que aquí no hay | ●●● M |
 
 ### Recetas y retos

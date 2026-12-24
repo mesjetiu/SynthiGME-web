@@ -15,7 +15,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | **hecho** (24-dic-2026) |
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | **hecho** (24-dic-2026): `design/zoom-general/ESTUDIO.md`, al final |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | **hecho** (24-dic-2026): `DEVELOPMENT.md`, «Los dos paquetes de Linux» |
-| A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | en curso (24-dic-2026) |
+| A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | **hecho** (24-dic-2026): `TUTORIALES.md`, cursos 9 y 10 |
 | **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **el siguiente, tras A6; la noche del 24-dic-2026** |
 | **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | tras P1 y antes de A7 |
 | **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | tras R1 |
@@ -171,6 +171,10 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **A11**: 2.2 a 2.4 (el 2.5, El Gabinete de Cuenca, hecho el 24-dic-2026), 10.1, 10.4, 10.6 y el punto 8 del motor; tres recetas y los retos.
 - **A12**: los seis idiomas. Nombres de mandos y rótulos del panel, sin traducir. Un test que compare las claves de cada idioma con el español.
 
+**A6, hecho.** Los cinco, publicados: corregir un paso, otra capa encima, que se repita sola, relojes raros (un oscilador, dos a la vez, el azar) y afinar el secuenciador. Lo que se oye está medido. Para
+el de afinar faltaba algo en el módulo: el Handbook avisa de que una nota sostenida puede bailar al grabarla, y aquí no bailaba nunca. Ahora sí, y se quita como dice el libro. Quedan metas nuevas para los
+siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si la secuencia está parada.
+
 ## A13. Repaso, y la hoja de escucha
 
 1. Todo junto: los tutoriales enteros, los sonidos de ejemplo, el escritorio y las direcciones publicadas.
@@ -202,6 +206,7 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 
 - **Firmar los ejecutables de Windows** (A5): sin firma, los Windows 11 nuevos no los abren. SignPath lo hace gratis, pero lo ha de pedir él y hoy faltan cosas: `design/electron/FIRMA-WINDOWS.md`.
 - **Las teclas `1`-`7`** (A5) sacan el panel a una ventana también en el modo zoom. La otra opción: que acerquen la vista a él.
+- **Cuánto baila una nota al grabarla** (A6): una quinta parte de peldaño, puesto a ojo, porque el libro solo dice que baila. Se cambia en un número (`adcNoise`, en `sequencer.config.js`); a 0, no baila nunca.
 
 - **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, etiquetas de cinta, el orden), al final de `design/regleta/DISENO.md`.
 
@@ -221,3 +226,5 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **Un teclado o una pedalera MIDI** (A3): pulsación larga en GATE, en un HI/LO o en un botón del secuenciador, «MIDI Learn», y tocar una tecla. GATE dura lo que se tenga la tecla.
 - **El `.deb`, en un Ubuntu de verdad** (A5): `sudo apt install ./SynthiGME-….deb`. ¿Sale en el menú y abre? Es lo único que no se ha podido ver sin instalarlo: que el sistema acepte su perfil.
 - **El AppImage, con doble clic** (A5), y con una tarjeta de verdad, encender el multicanal: ha de cerrarse y volver a abrirse solo.
+- **Los cinco tutoriales nuevos del secuenciador** (A6): ☰ → Aprender. Sobre todo «Relojes raros» (¿gusta cómo cojea la escala con dos osciladores?) y «Afinar el secuenciador» (¿se oye bailar el re, y se
+  nota cuándo para?).

@@ -102,6 +102,9 @@ Entero, con los pines que dice, el reloj a 8 y los mandos a 9: `TI` con voltios 
 - Y se afina como dice: con el Pitch del teclado a 8,89 cada semitono ocupa tres peldaños justos, y el nivel a 9,11 devuelve la
   octava. Queda a menos de 2 cents en las cinco octavas.
 - En el navegador, las cinco notas suenan al reproducir como al grabarlas, a menos de 3 cents.
+- «There may be some fluctuation in pitch when a note is held down»: no pasaba, y ahora sí (24-dic-2026). El conversor tiembla una quinta parte de peldaño (`adcNoise`, en
+  `configs/modules/sequencer.config.js`), y solo bailan las notas que caen entre dos: con el Pitch a 9, el re de la segunda octava salta 33 cents. A 8,89, ninguna. **Cuánto tiembla el de Cuenca no lo dice
+  ningún papel**: se ha puesto lo justo para que se oiga lo que cuenta el libro.
 - **Para que esto fuera posible ha habido que tocar el teclado.** Daba 0 V en el fa sostenido de en medio, y la mitad grave, en voltaje
   negativo, se grababa entera como un cero. Ahora los 0 V están en la nota más grave y los 5 en la más aguda (MT, secc. 8 y 23).
 - Empezar «from first key down»: la puerta del teclado sale por el panel 6 y Run Forward entra por el 5; se llega por un canal de

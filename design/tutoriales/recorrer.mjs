@@ -129,8 +129,8 @@ const OIDO = {
     const o = await secuencia(3500, { botones: ['runReverse'] });
     return [o.notas.slice(1, 6).filter((h, i) => h < o.notas[i]).length >= 4 && await page.evaluate(() => window._synthApp._sequencerModule.marcha.desborde), o.notas.map(Math.round).join(' ')];
   },
-  'graba-una-melodia/escuchar': async () => { const o = await secuencia(3800); return [acorde(o.notas) && Math.min(...o.niveles) < -60, `${o.notas} | ${o.niveles}`]; },
-  'graba-una-melodia/despacio': async () => { const o = await secuencia(6500); return [acorde(o.notas), o.notas]; },
+  'graba-una-melodia/escuchar': async () => { const o = await secuencia(6500); return [acorde(o.notas) && Math.min(...o.niveles) < -60, `${o.notas} | ${o.niveles}`]; },
+  'graba-una-melodia/despacio': async () => { const o = await secuencia(12000); return [acorde(o.notas), o.notas]; },
   'escribir-sin-tocar/escuchar': async () => { const o = await secuencia(3600); return [campanero(o.notas), o.notas.map(Math.round).join(' ')]; },
   'escribir-sin-tocar/canon': async () => { const o = await secuencia(2000); return [campanero(o.notas), o.notas.map(Math.round).join(' ')]; },
   'atrapa-el-azar/pin-azar': async () => { const o = await secuencia(2500, { botones: [] }); return [o.notas.length === 1, o.notas]; },
@@ -165,7 +165,8 @@ const secuencia = (ms, { botones = ['resetSequence', 'runForward'], f } = {}) =>
 const salen = (notas, de) => notas.some((n, i) => notas.length >= i + de.length && de.every((s, k) => cents(notas[i + k], n, s * 100, 5)));
 const escala = (notas) => salen(notas, [0, 2, 4, 5, 7, 9, 11, 12]);
 /** Lo que toca «Hazlo por mí» al grabar, y lo que escribe. */
-const acorde = (notas) => salen(notas.filter((h, i) => Math.abs(1200 * Math.log2(h / (notas[i - 1] ?? 1))) > 30), [0, 4, 7, 12]);
+// En orden, aunque al cambiar de nota se cuele una medida a caballo entre dos
+const acorde = (notas) => { let i = 0; const de = [0, 4, 7, 12]; for (const h of notas) if (i < 4 && cents(h, notas[0], de[i] * 100, 5)) i++; return i === 4; };
 const campanero = (notas) => salen(notas, [0, 2, 4, 0, 4, 5, 7]);
 /** Los hercios de cada tecla del teclado de arriba. */
 const alturas = (...notas) => page.evaluate(async (notas) => {

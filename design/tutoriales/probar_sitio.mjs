@@ -18,7 +18,10 @@ const OBJETOS = {
   'pin 91-36': { pin: ['largeMatrixAudio', 24, 36], panel: 'panel-5' },
   'pin de abajo': { pin: ['largeMatrixControl', 57, 60], panel: 'panel-6' },
   'fader del 1': { mando: 'salida/1/level', panel: 'panel-output', a: 0, b: 10, alto: 14 },
-  'encendido del 1': { mando: 'salida/1/power', panel: 'panel-output', a: false, b: true, alto: 16 }
+  'encendido del 1': { mando: 'salida/1/power', panel: 'panel-output', a: false, b: true, alto: 16 },
+  'palanca del secuenciador': { mando: 'secuenciador/palanca/abKey1', panel: 'panel-output', a: false, b: true, alto: 16 },
+  'reloj del secuenciador': { mando: 'secuenciador/clockRate', panel: 'panel-output', a: 2, b: 7, alto: 38 },
+  'joystick': { mando: 'joystick/left/y', panel: 'panel-output', a: -1, b: 1, alto: 35 }
 };
 const VISTAS = {
   'de lejos': () => window.__synthAnimateToPanel(null, 0),

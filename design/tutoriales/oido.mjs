@@ -73,6 +73,8 @@ export const ponerOido = (page) => page.evaluate(async () => {
       const t = [];
       for (let i = 0; i * paso < x.length / ctx.sampleRate - paso; i++) {
         const hz = S.hz(x, i * paso, (i + 2) * paso);
+        // En silencio no hay nota
+        if (S.db(S.rms(x, i * paso, (i + 2) * paso)) < -60) continue;
         const u = t.at(-1);
         if (u && Math.abs(1200 * Math.log2(hz / u.hz)) < 25) u.n++; else t.push({ hz, n: 1, i });
       }

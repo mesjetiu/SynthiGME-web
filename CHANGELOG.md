@@ -14,6 +14,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Tutoriales de los teclados** (☰ → Aprender, en español): ocho, en dos cursos nuevos. La altura, el disparo y la fuerza, cada una por su lado; ligar o atacar; resbalar de una
   nota a otra; los dos teclados a la vez; afinar la octava, y poner de acuerdo los dos. Se tocan con el ratón, los dedos o un teclado MIDI.
   - Con el móvil de pie, la tarjeta de un tutorial ya no sale recortada y lo de más abajo del Synthi (el teclado) puede subir por encima de ella.
+- **Tutoriales del secuenciador** (☰ → Aprender, en español): cinco. Grabar un gesto del joystick, manejar el reloj, grabar una melodía tocada en el teclado, escribirla nota a nota sin
+  tocar a tiempo, y atrapar una melodía que ha salido al azar.
 - **El teclado doble, en su sitio**: está delante del mueble, bajo el reposabrazos y con sus patas, como en el Synthi 100 del GME de Cuenca.
   Se ve en perspectiva y se aplana al ampliar, a la vez que el pupitre. De lejos, un toque lo acerca; de cerca suena, también con acordes.
   Se puede sacar a su ventana, y al cerrarla vuelve a su sitio. Las teclas pulsadas se ven hundirse también de lejos.
@@ -141,6 +143,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Un botón pulsado con el ratón nada más acabar un zoom ya no pierde el clic**: hacía falta pulsarlo otra vez.
 Una caza de fallos por todo el instrumento, cada uno con su test (`design/caza-bugs-2026-12/`).
 
 **Sonido**

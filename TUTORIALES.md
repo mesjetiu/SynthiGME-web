@@ -95,6 +95,12 @@ logarítmica, con la que por debajo de 8 casi no se oye.
 **Lo que no es un mando** también es una meta: `{ pulsa: 'tecla/upper', veces: 3 }` (o una tecla suelta, `gate/1`, `boton/runForward`), con
 la fuerza, ligadas o con el otro teclado a la vez si hace falta; `{ vista: 'teclados' }`, acercarse; y `{ sinPin: [...] }`, quitar un pin. **Varias
 en un paso** van en una lista (`meta: [ …, … ]`), en cualquier orden: brilla la primera que falta, y sus textos son listas también.
+
+**Las del secuenciador** (`grabado.js` lee y escribe su memoria): `{ marcha: 'stop' }` (o `forward`, `reverse`), cómo queda; `{ graba: 'gesto', cuanto, pasos, con }`, que en
+la pista A haya algo que se mueva tantos voltios durante tantos pasos; `{ graba: 'notas', n, toca }`, tantas notas distintas; y `{ escribe: [60, 62], desde: 2 }`, esas notas,
+una por paso. En un `monta`, `escribe` deja la secuencia ya puesta. En una lista donde se arranca, se graba y se para, brilla lo que toca ahora, y el orden cuenta.
+Si se acaba la memoria (el visor dice `ofof`) o se escribe una nota que no era, la tarjeta lo dice, con su botón.
+
 Una sola `meta` sirve para cuatro cosas: **qué se ilumina, cuándo está hecho, qué hace
 «Hazlo por mí» y cómo se prueba**. Los textos van aparte, por idioma.
 
@@ -133,6 +139,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 |---|---|
 | `catalogo.js`, `textos/es.js` | Los tutoriales, como datos, y sus textos con la fuente de cada dato histórico |
 | `metas.js` | Una meta sobre el Synthi: qué es, si está hecha, hacerla |
+| `grabado.js` | Lo que hay grabado en el secuenciador: si está lo que se pide, y escribirlo |
 | `filas.js`, `modulos.js` | El nombre de cada fila y columna de las dos matrices, y la caja de cada aparato, sacados de los blueprints |
 | `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos, filtro, altura, notas de un teclado, mapa de paneles, años |
 | `guia.js` | Por qué paso se va, las fotos, atrás, repetir, reponer, lo montado, comparar, seguir otro día |
@@ -151,6 +158,9 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 - **La vista** se pone siempre en lo que deja libre la tarjeta (`navigation/detalle.js`, `ponerLibre`): el Synthi
   entero, con el mismo zoom de abrir, y el panel al que se va con el doble toque. *Hazlo por mí* va al panel entero
   si lo que hay que tocar se ve ya bastante grande; si no (el móvil), más cerca.
+- **Al manejar el secuenciador, la vista va sola con la luz** (24-dic-2026), si ya está ampliada: escribir nota a nota va de la tecla al botón y vuelta, y acercarse a mano cada vez era
+  pelearse con la vista. En los demás pasos la sigue llevando quien aprende.
+- **El secuenciador entra en la foto del paso**: lo grabado, por qué paso va y si corre. *Atrás* y *Repetir* lo dejan parado donde estaba.
 - **En el modo Ventanas** no hay a qué acercarse: el paso abre la ventana de su panel, como antes.
   La del teclado se quita de delante cuando el paso siguiente es en un panel.
 - **La nota que guarda cada teclado** va en la foto del paso: sin ella, *Atrás* sonaría a otra altura. Y un tutorial puede pedir cómo se quedan
@@ -173,8 +183,10 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
     node design/tutoriales/guardar.mjs <carpeta> pc   # o movil: guardar un patch a mitad del tutorial, y cargar otro
     node design/tutoriales/probar_sitio.mjs           # que el aro caiga donde se ve el mando
     node design/tutoriales/tocar_teclados.mjs <carpeta>  # o movil, pie, ventanas: teclas, pulsadores y la palanca, tocados de verdad
+    node design/tutoriales/tocar_secuenciador.mjs <carpeta>  # igual: palancas, botones, el joystick mientras graba, y escribir nota a nota
     node design/tutoriales/publicado.mjs <carpeta> pie teclado-altura  # lo mismo en la web publicada (pc, movil, pie; WEB=otra dirección)
     node design/tutoriales/medir_teclados.mjs         # los números de los que salen los textos de los teclados
+    node design/tutoriales/medir_secuenciador.mjs     # y los del secuenciador
 
 ### Tests
 
@@ -321,10 +333,11 @@ Es lo más difícil del instrumento: por eso va despacio y con un tutorial enter
 
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
-| 9.1 | Una grabadora de gestos | No graba sonido: graba voltajes, paso a paso. Seis capas y cuatro llaves | ●● M |
-| 9.2 | El reloj | Sin su pin no corre nada. Parar, avanzar, volver, al revés | ●● M |
-| 9.3 | Graba una melodía | El «montaje típico» del Handbook, paso a paso | ●● M |
-| 9.4 | Escribir sin tocar | Paso a paso, nota a nota | ●● M |
+| 9.1 | **Una grabadora de gestos** *(hecho)* | No graba sonido: graba voltajes, paso a paso. Lo mismo mueve la altura que un filtro | ●● M |
+| 9.2 | **El reloj** *(hecho)* | Sin su pin no corre nada. Parar, avanzar, volver, al revés | ●● M |
+| 9.3 | **Graba una melodía** *(hecho)* | El «montaje típico» del Handbook, paso a paso | ●● M |
+| 9.4 | **Escribir sin tocar** *(hecho)* | Paso a paso, nota a nota, el «Campanero» | ●● M |
+| 9.4b | **Atrapa el azar** *(hecho)* | Grabar lo que nadie ha tocado, para que se repita igual | ●● M |
 | 9.5 | Corregir un paso | Encontrarlo, cambiarlo y no estropear los demás | ●● M |
 | 9.6 | Otra capa encima | Grabar el filtro mientras suena la melodía | ●●● M |
 | 9.7 | Que se repita sola | La cuarta llave devuelve la secuencia al principio | ●●● M |
@@ -424,7 +437,7 @@ Lo pide Carlos (23-dic-2026):
    cada clase: 1.1 (mirar), 3.4 (teoría con dibujos), 4.1 (filtro), 6.2 (de manual, citado) y 2.1 (historia).
    **Carlos los prueba** antes de seguir en serie.
 3. **Tanda 2:** lo que queda de 1 y 3 (la invitación de la primera visita ya está). **Aquí ya hay algo que se podría publicar**, con sus siete idiomas.
-   *(Antes de la tanda 2, por encargo de Carlos: los teclados, hechos el 24-dic-2026, y el curso 9.)*
+   *(Antes de la tanda 2, por encargo de Carlos: los teclados y del 9.1 al 9.4, hechos el 24-dic-2026, y el resto del curso 9.)*
 4. **Tanda 3:** 4 y 5. **Tanda 4:** 6 y 8. **Tanda 5:** 7. **Tanda 6:** 9 y 10. **Tanda 7:** lo que quede de 2, recetas y retos.
 
 **Cada tanda, una conversación, y de una en una.** Al acabarla: tests verdes, web de prueba al día, y a escuchar. Los

@@ -431,6 +431,7 @@ export function buildPanel1(app) {
       gateBtn.className = 'envelope-shaper__gate-btn';
       // Sin rótulo: en el panel, «GATE» está serigrafiado al lado del pulsador
       gateBtn.setAttribute('aria-label', 'Gate');
+      gateBtn.dataset.pulsa = `gate/${i}`;
       placeAtCenter(gateBtn, envCenters.gate, gateSz, `${envId} gate`);
 
       gates[i] = {
@@ -1395,6 +1396,7 @@ export function setupOutputFaders(app) {
         sequencerOSCSync.sendButtonPress(buttonName);
       });
       btn.dataset.buttonName = buttonName;
+      btn.dataset.pulsa = `boton/${buttonName}`;
       seqButtons[buttonName] = btn;
       buttonRow.appendChild(btn);
     }

@@ -11,11 +11,11 @@
  */
 
 import { hibridaActiva, getVistaHibrida } from '../ui/vistaHibrida.js';
-import { isPipped } from '../ui/pipManager.js';
 import { geometriaVista, getAplanado, isVistaMueble } from '../utils/muebleState.js';
 import { geometriaCabeceras } from '../ui/cabecerasMatriz.js';
 import { PERFILES_MANDOS } from '../utils/perfilesMandos.js';
-import { LADO, cajaDe, cajaEnPanel, conSuRelieve, esquinasEnElLienzo } from './sitio.js';
+import { LADO, cajaDe, cajaEnPanel, conSuRelieve, esquinasDelTeclado, esquinasEnElLienzo } from './sitio.js';
+import { ID_TECLADO, anchoDe, cajaSuelta, suelto } from './aparte.js';
 
 /** Lo menos que mide el aro, y lo que se separa de lo que señala (px). */
 const MINIMO = 26;
@@ -87,11 +87,11 @@ export class Aro {
 
   /**
    * @param {object|null} que
-   * @param {string} que.panel
+   * @param {string} que.panel o el teclado doble (tutoriales/aparte.js)
    * @param {HTMLElement} [que.el] un mando
    * @param {string} [que.clave] su clave (sala/mandos.js), para saber lo que sobresale
    * @param {{x,y,w,h}} [que.celda] un pin, en px del panel
-   * @param {{x,y,w,h}} [que.zona] un aparato o un panel enteros, en px del panel
+   * @param {{x,y,w,h}} [que.zona] un aparato, un panel entero o unas teclas, en px del panel
    * @param {string} [que.fila] rótulo de su fila, y `columna`, de su columna
    */
   senalar(que) {
@@ -139,20 +139,24 @@ export class Aro {
     cancelAnimationFrame(this._raf);
     const mirar = () => {
       if (!this._que) return;
-      if (!hibridaActiva() || isPipped(this._que.panel)) this.colocar();
+      if (!hibridaActiva() || suelto(this._que.panel)) this.colocar();
       this._raf = requestAnimationFrame(mirar);
     };
-    if (this._que && (!hibridaActiva() || isPipped(this._que.panel))) this._raf = requestAnimationFrame(mirar);
+    if (this._que && (!hibridaActiva() || suelto(this._que.panel))) this._raf = requestAnimationFrame(mirar);
   }
 
   /** Cómo pasar de px del panel a esquinas en la ventana, según dónde esté el panel. */
   _proyeccion() {
     const { panel, clave } = this._que;
-    if (isVistaMueble() && !isPipped(panel)) {
+    if (isVistaMueble() && !suelto(panel)) {
       const t = window.__synthViewTransform;
       if (!t) return null;
       const vista = { s: t.scale, x: t.offsetX, y: t.offsetY };
       const { g } = geometriaVista();
+      if (panel === ID_TECLADO) {
+        const de = (caja) => esquinasDelTeclado(g, caja, vista);
+        return { escala: g.piezas.teclado.ancho * vista.s / anchoDe(panel), de, objeto: de };
+      }
       const alto = hibridaActiva() ? ALTO[clave?.split('/').at(-1)] ?? 0 : 0;
       return {
         escala: g.huecos[panel].ancho * vista.s / LADO,
@@ -160,9 +164,9 @@ export class Aro {
         objeto: (caja) => conSuRelieve(g, panel, caja, vista, { alto, aplanado: getAplanado() })
       };
     }
-    const r = document.getElementById(panel).getBoundingClientRect();
-    if (!(r.width > 0)) return null;
-    const k = r.width / LADO;
+    const r = cajaSuelta(panel);
+    if (!(r?.width > 0)) return null;
+    const k = r.width / anchoDe(panel);
     const de = (c) => [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]]
       .map(([x, y]) => ({ x: r.left + x * k, y: r.top + y * k }));
     return { escala: k, de, objeto: de };

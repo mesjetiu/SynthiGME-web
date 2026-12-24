@@ -403,7 +403,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
    * @param {string|null} panelId - ID del panel a enfocar, o null para vista general
    * @param {number} duration - Duración de la animación en ms (default 1000)
    * @param {object} [detalle] - algo del panel que ha de verse bien (los tutoriales): su caja en px del
-   *   panel (0-760), el tamaño mínimo que ha de tener su lado corto (px) y la parte libre de la ventana
+   *   panel (`ancho`: cuántos mide; si no se dice, 760), el tamaño mínimo que ha de tener su lado corto (px) y la
+   *   parte libre de la ventana
    * @param {{x:number, y:number, w:number, h:number}} detalle.zona
    * @param {number} detalle.lado
    * @param {{x:number, y:number, w:number, h:number}} detalle.libre

@@ -138,7 +138,7 @@ function* todos(app) {
       yield [`teclado/${lado}/retrigger`, palanca(() => modulo.values.retrigger, (v) => {
         modulo.setRetrigger(v);
         retrigger.setState(v === 1 ? 'a' : 'b');
-      }, (v) => v === 0 || v === 1, ['keyboards', lado, 'retrigger'])];
+      }, (v) => v === 0 || v === 1, ['keyboards', lado, 'retrigger'], () => retrigger.element ?? null)];
     }
     yield [`teclado/${lado}/retenida`, palanca(() => modulo.retenida, (v) => modulo.ponerRetenida(v), retenidaValida, null)];
   }

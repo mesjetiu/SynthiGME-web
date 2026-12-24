@@ -1,11 +1,15 @@
 /**
  * La `meta` de un paso, sobre el Synthi de verdad: qué hay que tocar, si está hecho y cómo se hace.
- * Sin DOM: se prueba en Node.
+ * Sin DOM: se prueba en Node. Las clases de metas, en tutoriales/catalogo.js.
+ *
+ * Un paso puede pedir varias: aquí se mira cada una por su lado, y la guía (tutoriales/guia.js) las junta.
  *
  * @module tutoriales/metas
  */
 
 import { mandosDe } from '../sala/mandos.js';
+import { pulsados } from '../core/pulsados.js';
+import { pulsarTecla, soltarTecla } from '../core/teclasDeAqui.js';
 import { celdaDe, numerosDe } from './filas.js';
 import { moduloDe } from './modulos.js';
 import { isFaderLinearResponseEnabled } from '../utils/voltageConstants.js';
@@ -17,14 +21,56 @@ const CUANTO = 0.5;
 /** De qué matriz de la app es cada una. */
 const MATRICES = { audio: (app) => app.largeMatrixAudio, control: (app) => app.largeMatrixControl };
 
-/** ¿Hay que avisar si deja de estar como pide? Mirar y jugar, no; lo montado sin `entre`, tampoco. */
-export const seVigila = (meta) => !!(meta.pin || meta.entre || 'es' in meta);
+/** Lo que tocan los tutoriales es de aquí, y se suelta solo lo suyo. */
+const MANO = 'tutorial';
+const FUERZA = 100;
+/** Lo que se toca si da igual qué teclas: un acorde de do. */
+const ACORDE = [60, 64, 67, 72];
+
+/** Las metas de un paso: una o varias. */
+export const metasDe = ({ meta }) => [meta].flat();
+
+/** El pin del que habla, se ponga o se quite. */
+export const pinDe = (meta) => meta.pin ?? meta.sinPin;
+
+/** ¿Hay que avisar si deja de estar como pide? Mirar, jugar y tocar, no; lo montado sin `entre`, tampoco. */
+export const seVigila = (meta) => !!(pinDe(meta) || meta.entre || 'es' in meta);
+
+/** ¿Deja algo puesto? Lo que se mira, se toca o se ve de cerca se hace y ya está. */
+export const dejaAlgo = (meta) => !(meta.mira || meta.pulsa || meta.vista);
+
+/** Una tecla: 'tecla/upper/60' → { lado, nota }; 'tecla/upper' vale para todas las de ese teclado. */
+export function teclaDe({ pulsa }) {
+  const [clase, lado, nota] = pulsa?.split('/') ?? [];
+  return clase === 'tecla' ? { lado, nota: nota ? Number(nota) : null } : null;
+}
 
 /** Las metas de los tutoriales, sobre este Synthi. */
 export class Metas {
-  constructor(app) {
+  /**
+   * @param {object} app
+   * @param {{ esta: (que: string) => boolean, ir: (que: string) => void }} [vista] la vista de ahora
+   */
+  constructor(app, vista = { esta: () => false, ir: () => {} }) {
     this._app = app;
     this._mandos = mandosDe(app);
+    this._vista = vista;
+    /** Lo que se ha pulsado aquí desde el principio: { clave, valor, juntas, bajadas }. */
+    this._toques = [];
+    this._bajadas = new Set();
+    this._dejar = pulsados.alGesto((clave, accion, valor) => {
+      if (accion === 'soltar') { this._bajadas.delete(clave); return; }
+      if (accion === 'pulsar') this._bajadas.add(clave);
+      const mismas = clave.slice(0, clave.lastIndexOf('/'));
+      // Un botón se aprieta y ya está: no se queda bajado
+      const juntas = Math.max(1, [...this._bajadas].filter(k => k.startsWith(`${mismas}/`)).length);
+      this._toques.push({ clave, valor, juntas, bajadas: [...this._bajadas] });
+    });
+  }
+
+  /** Deja de oír lo que se pulsa. */
+  quitar() {
+    this._dejar();
   }
 
   /** La meta tal como toca aquí y ahora (la respuesta de los faders). */
@@ -41,35 +87,43 @@ export class Metas {
     return MATRICES[nombre](this._app);
   }
 
-  /** De qué trata: dos pasos sobre lo mismo dan la misma clave. */
+  /** De qué trata: dos metas sobre lo mismo dan la misma clave. */
   clave(meta) {
-    if (meta.mira) return `mira/${meta.mira}`;
-    if (meta.pin) {
-      const p = celdaDe(meta.pin);
+    if (pinDe(meta)) {
+      const p = celdaDe(pinDe(meta));
       return `pin/${p?.matriz}/${p?.r}:${p?.c}`;
     }
-    return meta.mando ?? meta.mover;
+    return dejaAlgo(meta) ? meta.mando ?? meta.mover : `${meta.mira ? 'mira' : meta.pulsa ? 'pulsa' : 'vista'}/${meta.mira ?? meta.pulsa ?? meta.vista}`;
   }
 
   /** ¿Hay en este Synthi lo que pide? */
   existe(meta) {
     if (meta.mira) return !!moduloDe(meta.mira);
-    if (!meta.pin) return !!this.mando(meta);
-    return !!celdaDe(meta.pin) && !!this.matriz(meta.pin[0]);
+    if (meta.vista) return true;
+    if (meta.pulsa) return this._hayQuePulsar(meta.pulsa);
+    if (!pinDe(meta)) return !!this.mando(meta);
+    return !!celdaDe(pinDe(meta)) && !!this.matriz(pinDe(meta)[0]);
   }
 
-  /** Cómo está ahora el mando, para saber luego si se ha movido. */
+  _hayQuePulsar(pulsa) {
+    return /^(tecla\/(upper|lower)(\/(3[6-9]|[4-8]\d|9[0-6]))?|gate\/[1-3]|boton\/[a-zA-Z]+)$/.test(pulsa);
+  }
+
+  /** Cómo está ahora, para saber luego si se ha hecho en el paso: el valor de un mando, o cuánto se ha pulsado. */
   leer(meta) {
-    return meta.pin || meta.mira ? null : this.mando(meta).leer();
+    if (meta.pulsa) return this._toques.length;
+    return pinDe(meta) || !dejaAlgo(meta) ? null : this.mando(meta).leer();
   }
 
-  /** @param {*} [base] en las de mover, el valor de cuando empezó el paso */
+  /** @param {*} [base] en las de mover y de pulsar, lo que daba `leer` cuando empezó el paso */
   hecho(meta, base) {
     const m = this._afinar(meta);
     if (m.mira) return true;
-    if (m.pin) {
-      const { matriz, r, c } = celdaDe(m.pin);
-      return this.matriz(matriz).pinesPuestos().some(([x, y]) => x === r && y === c);
+    if (m.vista) return this._vista.esta(m.vista);
+    if (m.pulsa) return this._pulsado(m, base ?? 0);
+    if (pinDe(m)) {
+      const { matriz, r, c } = celdaDe(pinDe(m));
+      return this.matriz(matriz).pinesPuestos().some(([x, y]) => x === r && y === c) === !!m.pin;
     }
     const v = this.mando(m).leer();
     if (m.mover) return Math.abs(v - base) >= (m.cuanto ?? CUANTO) - HOLGURA;
@@ -77,21 +131,73 @@ export class Metas {
     return 'es' in m ? v === m.es : Math.abs(v - m.poner) <= HOLGURA;
   }
 
-  /** El valor en que «Hazlo por mí» deja el mando (nada, si es un pin). */
+  _pulsado({ pulsa, veces = 1, fuerza: [min, max] = [0, Infinity], juntas = 1, con }, desde) {
+    const otro = con && `tecla/${teclaDe({ pulsa: con }).lado}/`;
+    const suyos = this._toques.slice(desde).filter(({ clave, valor, juntas: n, bajadas }) =>
+      (clave === pulsa || clave.startsWith(`${pulsa}/`)) && n >= juntas && (!otro || bajadas.some(k => k.startsWith(otro))) && (valor === true || (valor >= min && valor <= max)));
+    // «Toca varias teclas» son teclas distintas; «pulsa tres veces», la misma
+    const cuantas = teclaDe({ pulsa })?.nota === null ? new Set(suyos.map(t => t.clave)).size : suyos.length;
+    return cuantas >= veces;
+  }
+
+  /** El valor en que «Hazlo por mí» deja el mando (nada, si no lo es). */
   destino(meta) {
     const m = this._afinar(meta);
-    if (m.pin) return undefined;
+    if (pinDe(m) || !dejaAlgo(m)) return undefined;
     if (!m.mover) return m.poner ?? m.es;
     const lejos = (v) => Math.abs(v - this.leer(m));
     return lejos(m.a) >= lejos(m.de) ? m.a : m.de;
   }
 
+  /**
+   * Lo que «Hazlo por mí» pulsa, por orden.
+   * @returns {{clave:string, valor:number|true, ligada:boolean, sigue?:boolean}[]} `ligada`: baja antes de que suba la
+   *   anterior; `sigue`: se queda bajada hasta el final
+   */
+  toques(meta) {
+    const { pulsa, veces = 1, juntas = 1, fuerza } = meta;
+    const tecla = teclaDe(meta);
+    if (!tecla) return Array.from({ length: veces }, () => ({ clave: pulsa, valor: true, ligada: false }));
+    const valor = fuerza ? Math.round((fuerza[0] + fuerza[1]) / 2) : FUERZA;
+    const notas = meta.toca ?? (tecla.nota ? Array(veces).fill(tecla.nota) : ACORDE.slice(0, Math.max(veces, juntas)));
+    return [
+      ...(meta.con ? [{ clave: meta.con, valor, ligada: false, sigue: true }] : []),
+      ...notas.map((nota, i) => ({ clave: `tecla/${tecla.lado}/${nota}`, valor, ligada: juntas > 1 && i > 0 }))
+    ];
+  }
+
+  /** Baja una tecla, un pulsador o un botón, como si lo hiciera una mano de aquí. */
+  bajar({ clave, valor }) {
+    if (clave.startsWith('tecla/')) pulsarTecla(clave, valor, MANO);
+    else if (clave.startsWith('boton/')) pulsados.toque(clave);
+    else pulsados.pulsar(clave, valor);
+  }
+
+  subir({ clave }) {
+    if (clave.startsWith('tecla/')) soltarTecla(clave, MANO);
+    else if (clave.startsWith('gate/')) pulsados.soltar(clave);
+  }
+
   /** Deja hecho el paso, de golpe. */
   hacer(meta) {
     if (meta.mira) return;
-    if (meta.pin) {
-      const { matriz, r, c } = celdaDe(meta.pin);
-      this.matriz(matriz).ponerPin(r, c);
+    if (meta.vista) {
+      this._vista.ir(meta.vista);
+      return;
+    }
+    if (meta.pulsa) {
+      const toques = this.toques(meta);
+      toques.forEach((t, i) => {
+        this.bajar(t);
+        if (!toques[i + 1]?.ligada) for (const u of toques.slice(0, i + 1)) if (!u.sigue) this.subir(u);
+      });
+      for (const u of toques) if (u.sigue) this.subir(u);
+      return;
+    }
+    if (pinDe(meta)) {
+      const { matriz, r, c } = celdaDe(pinDe(meta));
+      if (meta.pin) this.matriz(matriz).ponerPin(r, c);
+      else this.matriz(matriz).ponerPin(r, c, null);
       return;
     }
     this.mando(meta).poner(this.destino(meta));
@@ -99,6 +205,7 @@ export class Metas {
 
   /**
    * Un pin puesto donde no era, mientras no esté el bueno.
+   * @param {number[][]} antes los que ya había, y los demás que pide el paso
    * @returns {{fila:number, columna:number}|null}
    */
   pinPerdido(meta, antes = []) {

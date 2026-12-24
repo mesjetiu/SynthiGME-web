@@ -15,6 +15,7 @@
 import { enVentana, planosDe } from '../utils/escenaMueble.js';
 import { PANELES_PUPITRE } from '../utils/muebleGeometry.js';
 import { PANEL_EN_RELIEVE } from '../utils/relievePanel7.js';
+import { MM, TECLADO, puntoDelDibujo } from '../utils/volumenTeclado.js';
 
 /** El lado de un panel, en sus px. */
 export const LADO = 760;
@@ -34,6 +35,27 @@ export function esquinasEnElLienzo(g, panelId, caja, vista, alto = 0) {
   const planos = planosDe(g);
   const plano = PANELES_PUPITRE.includes(panelId) ? 'pupitre' : 'frente';
   const punto = (x, y) => enVentana(planos, plano, hueco.x + x * k, hueco.y + y * k, vista, alto * k);
+  const [x1, y1] = [caja.x + caja.w, caja.y + caja.h];
+  return [punto(caja.x, caja.y), punto(x1, caja.y), punto(x1, y1), punto(caja.x, y1)];
+}
+
+/**
+ * Lo mismo para algo del teclado doble, que no es un panel: va en volumen, delante del pie, y al acercarse es su
+ * dibujo (muebleGeometry.cajaDelTeclado).
+ * @param {{x,y,w,h}} caja px del dibujo del teclado (utils/volumenTeclado.js)
+ */
+export function esquinasDelTeclado(g, caja, vista) {
+  const { origen, perspectiva, suelo, teclado: { plano, arribaPlano } } = g;
+  const centro = g.margenX + g.ancho / 2;
+  const punto = (px, py) => {
+    const { x, alto, z, deArriba } = puntoDelDibujo(px, py);
+    const w = 1 - (TECLADO.z + z) * MM * (1 - plano) / perspectiva;
+    const enPlano = arribaPlano - deArriba;
+    return {
+      x: vista.x + vista.s * (origen.x + (centro + x * MM - origen.x) / w),
+      y: vista.y + vista.s * (origen.y + (suelo - (alto + (enPlano - alto) * plano) * MM) / w)
+    };
+  };
   const [x1, y1] = [caja.x + caja.w, caja.y + caja.h];
   return [punto(caja.x, caja.y), punto(x1, caja.y), punto(x1, y1), punto(caja.x, y1)];
 }

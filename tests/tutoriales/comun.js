@@ -4,6 +4,14 @@ import { synthi } from '../mocks/synthi.mock.js';
 
 const { mandosDe } = await import('../../src/assets/js/sala/mandos.js');
 const { serializeCurrentState } = await import('../../src/assets/js/stateSerializer.js');
+const { alCambiarTecla } = await import('../../src/assets/js/core/teclasDeAqui.js');
+const { pulsados } = await import('../../src/assets/js/core/pulsados.js');
+
+// Como en panelAssembler.js: las teclas de aquí son pulsaciones. Solo pide un `document` para oír las del MIDI
+const conDocument = 'document' in globalThis;
+if (!conDocument) globalThis.document = { addEventListener() {} };
+alCambiarTecla((clave, velocidad) => (velocidad ? pulsados.pulsar(clave, velocidad) : pulsados.soltar(clave)));
+if (!conDocument) delete globalThis.document;
 
 /** Una matriz: solo qué pines hay. */
 function matriz() {
@@ -27,11 +35,17 @@ export function synthiDeFabrica() {
     mandos.get(`salida/${n}/level`).poner(0);
     mandos.get(`salida/${n}/power`).poner(false);
   }
+  for (const lado of ['upper', 'lower']) {
+    for (const [k, v] of [['pitchSpread', 9], ['velocityLevel', 0], ['gateLevel', 0], ['retrigger', 0], ['retenida', '-']]) mandos.get(`teclado/${lado}/${k}`).poner(v);
+  }
   const leer = () => structuredClone(serializeCurrentState(app));
   const poner = async (estado) => {
     for (const m of mandos.values()) if (m.ruta) m.poner(m.ruta.reduce((o, k) => o[k], estado.modules));
     app.largeMatrixAudio.volver(estado.modules.matrixAudio);
     app.largeMatrixControl.volver(estado.modules.matrixControl);
   };
-  return { app, mandos, leer, poner, fabrica: leer() };
+  // Adonde se mira, sin pantalla: donde se haya ido la última vez
+  let donde = 'entero';
+  const vista = { esta: (que) => que === donde, ir: (que) => { donde = que; } };
+  return { app, mandos, leer, poner, vista, fabrica: leer() };
 }

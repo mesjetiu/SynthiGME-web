@@ -60,6 +60,42 @@ for (let i = 0; i < 36; i++) {
   if (i < 35 && corrida !== undefined) NEGRAS.push({ cx: -TECLAS + (i + 1) * BLANCA + corrida, id: `${nota}s${octava}` });
 }
 
+/** De lado, de atrás adelante, lo que se ve de la caja: y y z desde el canto de las teclas, y a qué altura del dibujo. */
+const DE_LADO = [
+  [77, -307, 0], [77, -265, 42], [52, -265, 67], [52, -115, 217], [39, -115, 230], [39, -150, 230], [0, -150, 269],
+  [0, 0, 419], [-12, 6, 431], [-62, 6, TECLADO.alto]
+];
+
+/**
+ * Dónde está en la escena un punto del dibujo (px de keyboards.svg, que son mm).
+ * @returns {{x:number, alto:number, z:number, deArriba:number}} como los vértices: x desde el centro, alto desde el
+ *   suelo, z hacia quien toca; y lo que baja de la tapa cuando está todo plano
+ */
+export function puntoDelDibujo(x, f) {
+  const cae = DE_LADO.findIndex(([, , hasta], n) => n && f <= hasta);
+  const i = cae < 0 ? DE_LADO.length - 1 : cae;
+  const [[y0, z0, f0], [y1, z1, f1]] = [DE_LADO[i - 1], DE_LADO[i]];
+  const p = f1 > f0 ? (f - f0) / (f1 - f0) : 0;
+  const z = z0 + (z1 - z0) * p;
+  return { x: x - FUERA, alto: altura(y0 + (y1 - y0) * p, z), z, deArriba: f };
+}
+
+/** La nota más grave (MIDI) y dónde empieza en el dibujo cada teclado. */
+const GRAVE = 36;
+const EN_EL_DIBUJO = { upper: 67, lower: 269 };
+const NOMBRES = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B'];
+
+/** La caja de una tecla, en px del dibujo. @returns {{x,y,w,h}|null} null si no hay tecla para esa nota */
+export function cajaDeTecla(lado, nota) {
+  const id = `${NOMBRES[nota % 12]}${Math.floor(nota / 12) - 1}`;
+  const y = EN_EL_DIBUJO[lado];
+  if (y === undefined || nota < GRAVE) return null;
+  const blanca = BLANCAS.find(b => b.id === id);
+  if (blanca) return { x: blanca.x + FUERA, y, w: BLANCA, h: 150 };
+  const negra = NEGRAS.find(b => b.id === id);
+  return negra ? { x: negra.cx + FUERA - 6.5, y, w: 13, h: 81 } : null;
+}
+
 /** Las esquinas de la caja, para saber qué sitio ocupa en pantalla: [x, alto, z, alto en plano]. */
 export function esquinasDelTeclado(arribaPlano) {
   return PERFIL.flatMap(([y, z, f]) => [-FUERA, FUERA].map(x => [x, altura(y, z), z, arribaPlano - f]));

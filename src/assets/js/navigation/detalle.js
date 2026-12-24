@@ -9,7 +9,8 @@
 /** Aire alrededor del detalle: en px de la ventana, y cuánto más grande que él ha de ser lo libre. */
 const MARGEN = 14;
 const HOLGURA = 1.25;
-const LADO_PANEL = 760;
+/** Lo que mide de ancho un panel en sus px. */
+const ANCHO_PANEL = 760;
 
 const sujetar = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -63,14 +64,15 @@ export function vistaEnLoLibre({ scale: s, offsetX, offsetY }, mueble, libre, ve
  * @param {{x,y,w,h}} de.panel su sitio en el mueble plano
  * @param {number} de.escala la que encaja el panel entero en la ventana
  * @param {number} de.maxima
- * @param {{x,y,w,h}} de.zona el detalle, en px del panel (0-760)
+ * @param {{x,y,w,h}} de.zona el detalle, en px del panel
+ * @param {number} [de.ancho] los que tiene de ancho (los paneles, 760)
  * @param {number} de.lado lo que ha de medir su lado corto en la ventana (px)
  * @param {{x,y,w,h}} de.libre lo que no tapa nada (px de la ventana)
  * @param {{w,h}} de.ventana
  * @returns {{s:number, x:number, y:number}}
  */
-export function vistaDeDetalle({ panel, escala, maxima, zona, lado, libre, ventana }) {
-  const k = panel.w / LADO_PANEL;
+export function vistaDeDetalle({ panel, escala, maxima, zona, ancho = ANCHO_PANEL, lado, libre, ventana }) {
+  const k = panel.w / ancho;
   const z = { x: panel.x + zona.x * k, y: panel.y + zona.y * k, w: zona.w * k, h: zona.h * k };
   const cabe = Math.min(libre.w / (z.w * HOLGURA), libre.h / (z.h * HOLGURA), maxima);
   const s = Math.max(escala, Math.min(lado / Math.min(z.w, z.h), cabe));

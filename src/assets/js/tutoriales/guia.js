@@ -5,10 +5,14 @@
  * De cada paso guarda una foto del Synthi al empezarlo: *Atrás* y *Repetir el paso* vuelven a ella. Si no
  * la hay (se sigue otro día por la mitad), se rehace: de fábrica, lo que venga montado y los pasos de antes hechos.
  *
+ * Un paso puede pedir varias cosas: está hecho cuando lo están todas a la vez, y mientras tanto manda la primera
+ * que falta (`meta`, `parte`). Lo que se toca o se mueve cuenta en cuanto se hace; un mando o un pin, mientras siga ahí.
+ *
  * @module tutoriales/guia
  */
 
-import { seVigila } from './metas.js';
+import { celdaDe } from './filas.js';
+import { dejaAlgo, metasDe, seVigila } from './metas.js';
 
 export class Guia {
   /**
@@ -29,19 +33,26 @@ export class Guia {
     this.cumplido = false;
     /** Todos los pasos dados. */
     this.fin = false;
-    /** Lo que ya no está como se dejó: pasos, o { id: null, meta } si venía montado. */
+    /** Lo que ya no está como se dejó: { id, meta, parte }, del paso `id` o, sin él, de lo que venía montado. */
     this.rotos = [];
     /** Cambiando el Synthi: mientras, ni se comprueba ni se puede pedir otra cosa. */
     this.ocupada = false;
     this._fotos = [];
-    this._base = null;
+    this._bases = [];
     this._pines = [];
+    /** De cada cosa que pide el paso, si se ha llegado a hacer. */
+    this._llegadas = [];
+    /** Cuál de ellas toca ahora. */
+    this.parte = 0;
     /** Comparando: cómo estaba cada mando antes de volver atrás. */
     this._ahora = null;
   }
 
   get paso() { return this.tutorial.pasos[this.i]; }
   get pasos() { return this.tutorial.pasos.length; }
+  /** Las cosas que pide el paso, y la que toca ahora. */
+  get metasDelPaso() { return metasDe(this.paso); }
+  get meta() { return this.metasDelPaso[this.parte]; }
 
   /**
    * Empieza, o sigue donde se dejó.
@@ -85,7 +96,7 @@ export class Guia {
 
   /** Vuelve a dejar como estaba lo que se ha estropeado. */
   reponer() {
-    for (const paso of this.rotos) this.metas.hacer(paso.meta);
+    for (const { meta } of this.rotos) this.metas.hacer(meta);
     this.comprobar();
   }
 
@@ -113,18 +124,27 @@ export class Guia {
   /** Mira el Synthi. @returns {boolean} si ha cambiado algo de lo que se cuenta */
   comprobar() {
     if (this.ocupada || this.fin || this.comparando) return false;
-    const antes = [this.cumplido, ...this.rotos.map(p => p.id)].join();
-    const hecho = this.metas.hecho(this.paso.meta, this._base);
-    if (hecho) this.cumplido = true;
-    this.rotos = this._rotos(hecho);
-    const cambia = antes !== [this.cumplido, ...this.rotos.map(p => p.id)].join();
+    const comoVa = () => [this.cumplido, this.parte, ...this.rotos.map(p => `${p.id}/${p.parte}`)].join();
+    const antes = comoVa();
+    const hechas = this.metasDelPaso.map((meta, i) => {
+      const hecho = this.metas.hecho(meta, this._bases[i]);
+      if (hecho) this._llegadas[i] = true;
+      return hecho || (this._llegadas[i] && !seVigila(meta));
+    });
+    const falta = hechas.indexOf(false);
+    if (falta < 0) this.cumplido = true;
+    else if (!this.cumplido) this.parte = falta;
+    this.rotos = this._rotos(hechas);
+    const cambia = antes !== comoVa();
     if (cambia) this.alCambiar();
     return cambia;
   }
 
   /** Un pin puesto en este paso donde no era. */
   pinPerdido() {
-    return this.ocupada || this.fin ? null : this.metas.pinPerdido(this.paso.meta, this._pines);
+    if (this.ocupada || this.fin) return null;
+    const delPaso = this.metasDelPaso.filter(m => m.pin).map(m => celdaDe(m.pin)).map(({ r, c }) => [r, c]);
+    return this.metas.pinPerdido(this.meta, [...this._pines[this.parte], ...delPaso]);
   }
 
   /** Lo que hay que recordar para seguir otro día. */
@@ -135,15 +155,20 @@ export class Guia {
 
   /** Lo que lleva hecho el Synthi hasta el paso `i`, por orden: lo que venía montado y los pasos de antes. */
   _hasta(i) {
-    const montado = (de) => (de.monta ?? []).map(meta => ({ id: null, meta }));
+    const montado = (de) => (de.monta ?? []).map(meta => ({ id: null, meta, parte: 0 }));
     const { pasos } = this.tutorial;
-    return [...montado(this.tutorial), ...pasos.slice(0, i).flatMap(p => [...montado(p), p]), ...montado(pasos[i])];
+    return [...montado(this.tutorial), ...pasos.slice(0, i).flatMap(p => [...montado(p), ...this._partes(p)]), ...montado(pasos[i])];
+  }
+
+  _partes(paso) {
+    return metasDe(paso).map((meta, parte) => ({ id: paso.id, meta, parte }));
   }
 
   /** De cada mando o pin solo cuenta lo último que lo toca. */
-  _rotos(hecho) {
-    const vistos = new Set([this.metas.clave(this.paso.meta)]);
-    const rotos = this.cumplido && !hecho && seVigila(this.paso.meta) ? [this.paso] : [];
+  _rotos(hechas) {
+    const deEste = this._partes(this.paso);
+    const vistos = new Set(deEste.map(({ meta }) => this.metas.clave(meta)));
+    const rotos = this.cumplido ? deEste.filter(({ meta }, i) => !hechas[i] && seVigila(meta)) : [];
     for (const que of this._hasta(this.i).reverse()) {
       const clave = this.metas.clave(que.meta);
       if (vistos.has(clave)) continue;
@@ -160,7 +185,7 @@ export class Guia {
     this.alCambiar();
     try {
       await this._poner(estado ?? this.fabrica);
-      if (!estado) for (const { meta } of this._hasta(i)) this.metas.hacer(meta);
+      if (!estado) for (const { meta } of this._hasta(i)) if (dejaAlgo(meta)) this.metas.hacer(meta);
     } finally {
       this.ocupada = false;
     }
@@ -173,11 +198,13 @@ export class Guia {
   _entrar(i) {
     this.i = i;
     this.fin = false;
-    const { meta } = this.paso;
+    const metas = this.metasDelPaso;
     // Mirar no pide nada: se puede seguir desde el principio
-    this.cumplido = !!meta.mira;
+    this.cumplido = !!metas[0].mira;
     this.rotos = [];
-    this._base = this.metas.leer(meta);
-    this._pines = this.metas.pines(meta);
+    this.parte = 0;
+    this._llegadas = metas.map(() => false);
+    this._bases = metas.map(meta => this.metas.leer(meta));
+    this._pines = metas.map(meta => this.metas.pines(meta));
   }
 }

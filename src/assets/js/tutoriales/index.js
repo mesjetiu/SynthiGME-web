@@ -15,17 +15,18 @@ import { completarConFabrica } from '../stateSerializer.js';
 import { showToast } from '../ui/toast.js';
 import { ConfirmDialog } from '../ui/confirmDialog.js';
 import { hibridaEnMovimiento } from '../ui/vistaHibrida.js';
-import { isPipped, focusPip, openPip, closePip } from '../ui/pipManager.js';
-import { isModoZoom, isAplanadoEnTransicion } from '../utils/muebleState.js';
+import { modoDeToque, ponerModoDeToque } from '../ui/keyboardWindow.js';
+import { geometriaVista, isModoZoom, isAplanadoEnTransicion } from '../utils/muebleState.js';
 import { APLANADO } from '../utils/muebleGeometry.js';
 import { ponerLibre } from '../navigation/detalle.js';
 import { InputDialog } from '../ui/inputDialog.js';
 import { TUTORIALES, CURSOS, tutorialDe } from './catalogo.js';
-import { Metas } from './metas.js';
+import { Metas, metasDe, pinDe, teclaDe } from './metas.js';
 import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
 import { Guia } from './guia.js';
 import { Aro } from './aro.js';
+import { ID_TECLADO, anchoDe, guardar, porSacar, sacar, sePuedeTocar, suelto, traer, zonaDeTeclas } from './aparte.js';
 import { Tarjeta } from './tarjeta.js';
 import { Menu } from './menu.js';
 import { leerCopia, guardarCopia, borrarCopia, progresoDe, guardarProgreso, borrarProgreso } from './memoria.js';
@@ -41,20 +42,39 @@ const MIRAR_MS = 200;
 const VIAJE_MS = 900;
 const GIRO_MS = 700;
 const JUEGO_MS = 1800;
+/** Cuánto dura cada tecla de «Hazlo por mí», y lo que hay entre una y otra (ms). */
+const TOQUE_MS = 420;
+const ENTRE_MS = 140;
 /** Lo menos que ha de medir lo que hay que tocar, de cerca: con ratón y con el dedo (px). */
-const LADO = { mando: { raton: 28, dedo: 40 }, pin: { raton: 7, dedo: 20 }, mira: { raton: 130, dedo: 130 } };
-const clase = (meta) => (meta.pin ? 'pin' : meta.mira ? 'mira' : 'mando');
+const LADO = { mando: { raton: 28, dedo: 40 }, pin: { raton: 7, dedo: 20 }, mira: { raton: 130, dedo: 130 },
+  tecla: { raton: 12, dedo: 24 }, teclas: { raton: 14, dedo: 24 }, vista: { raton: 40, dedo: 40 } };
+const clase = (meta) => {
+  if (pinDe(meta)) return 'pin';
+  if (meta.mira || meta.vista) return meta.mira ? 'mira' : 'vista';
+  const tecla = teclaDe(meta);
+  return tecla ? (tecla.nota ? 'tecla' : 'teclas') : 'mando';
+};
+/** De una tecla, dónde se toca con el ratón o el dedo para que suene tan fuerte. */
+const parteDe = ({ fuerza }) => (fuerza ? (fuerza[0] > 1 ? 'fuerte' : 'floja') : undefined);
+/** Adónde lleva cada `vista`: un panel, el teclado doble o el Synthi entero. */
+const VISTAS = { teclados: ID_TECLADO, entero: null };
+const panelDeVista = (que) => (que in VISTAS ? VISTAS[que] : que);
+/** En la foto de un paso, además del Synthi, la nota que guarda cada teclado: no va en los sonidos. */
+const LADOS = ['upper', 'lower'];
 /** Con la vista ampliada, por debajo de esta parte de `LADO` aún hay que acercarse más. */
 const PEQUENO = 0.6;
 /** Lo más que se espera a que la vista llegue (ms). */
 const LLEGAR_MS = 6000;
 
 const poner = (texto, datos) => texto.replace(/\{(\w+)\}/g, (_, k) => datos[k] ?? `{${k}}`);
+/** Un texto del paso, o el de la cosa que toca ahora si hay uno para cada una. */
+const deParte = (texto, parte) => (Array.isArray(texto) ? texto[parte] : texto);
 /** 16, 17 y 25 */
 const enLista = (cosas) => new Intl.ListFormat(es.idioma, { type: 'conjunction' }).format(cosas.map(String));
 /** Con la aplicación en otro idioma, que se sepa de antemano que los tutoriales no lo están. */
 const otroIdioma = () => (getLocale() === es.idioma ? '' : t('tutorials.spanishOnly'));
 const fotograma = () => new Promise(r => requestAnimationFrame(r));
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
 let sesion = null;
 let menu = null;
@@ -146,7 +166,7 @@ class Sesion {
     this.app = app;
     this.tutorial = tutorial;
     this.textos = es.tutoriales[tutorial.id];
-    this.metas = new Metas(app);
+    this.metas = new Metas(app, { esta: (que) => this._enVista(que), ir: (que) => window.__synthAnimateToPanel(panelDeVista(que), VIAJE_MS) });
     this.guia = null;
     this.copia = null;
     this.enMarcha = false;
@@ -158,6 +178,8 @@ class Sesion {
     this._soltar = [];
     /** Solo se mira y no viene nada montado: no hay sonido que guardar ni con el que quedarse. */
     this._soloMira = !tutorial.monta && tutorial.pasos.every(p => p.meta.mira);
+    /** Lo que se está tocando con «Hazlo por mí». */
+    this._tocando = new Set();
     // El Synthi de fábrica, también con el secuenciador en blanco
     const { modules } = app._estadoDeFabrica;
     this.fabrica = { ...app._estadoDeFabrica, modules: { ...modules, sequencer: { ...modules.sequencer, memoria: '' } } };
@@ -219,7 +241,7 @@ class Sesion {
     if (this.enMarcha) return;
     if ((this.app.sala?.estado ?? 'fuera') !== 'fuera') { this.portada(); return; }
     this.copia = {
-      tutorial: this.tutorial.id, estado: this.app._serializeCurrentState(), sucio: sessionManager.isDirty(), fecha: Date.now()
+      tutorial: this.tutorial.id, estado: this._leer(), toque: modoDeToque(), sucio: sessionManager.isDirty(), fecha: Date.now()
     };
     if (!guardarCopia(this.copia)) showToast(ui.sinCopia, { level: 'warning', duration: 7000 });
     this.empezar(progreso).catch(e => this._fallo(e));
@@ -235,11 +257,12 @@ class Sesion {
     this.tarjeta ??= new Tarjeta(ui);
     this.aro = new Aro();
     this._soltar.push(() => ponerLibre(null));
+    ponerModoDeToque(this.tutorial.toque ?? 'normal');
     this.guia = new Guia({
       tutorial: this.tutorial,
       metas: this.metas,
       fabrica: this.fabrica,
-      leer: () => this.app._serializeCurrentState(),
+      leer: () => this._leer(),
       poner: (estado) => this._aplicar(estado),
       alCambiar: () => this.pintar()
     });
@@ -276,8 +299,17 @@ class Sesion {
     }, { capture: true });
   }
 
+  /** El Synthi y la nota que guarda cada teclado. */
+  _leer() {
+    const { app } = this;
+    return { ...app._serializeCurrentState(), retenidas: LADOS.map(l => app._keyboardModules?.[l]?.retenida) };
+  }
+
   async _aplicar(estado) {
-    await this.app._applyPatch(completarConFabrica(estado, this.fabrica), { soloDiferencias: true });
+    const { retenidas = [], ...synthi } = estado;
+    // Sin ella, los dos teclados sin tocar: la última nota de antes desafinaría el tutorial
+    LADOS.forEach((l, i) => this.app._keyboardModules?.[l]?.ponerRetenida(retenidas[i] ?? '-'));
+    await this.app._applyPatch(completarConFabrica(synthi, this.fabrica), { soloDiferencias: true });
   }
 
   /** Vuelve a poner lo que había antes del tutorial y se cierra. */
@@ -361,10 +393,12 @@ class Sesion {
 
   quitar() {
     this._pararGiro();
+    this.metas.quitar();
     for (const f of this._soltar.splice(0)) f();
     this.tarjeta?.quitar();
     this.aro?.quitar();
-    for (const id of this._abiertos) if (isPipped(id)) closePip(id);
+    for (const id of this._abiertos) if (suelto(id)) guardar(id);
+    if (this.enMarcha && this.copia?.toque) ponerModoDeToque(this.copia.toque);
     this.enMarcha = false;
     if (sesion === this) sesion = null;
   }
@@ -394,9 +428,11 @@ class Sesion {
 
   _mirar() {
     if (!this.guia || this.guia.ocupada || hibridaEnMovimiento()) return;
-    const antes = this.guia.cumplido;
+    const { cumplido: antes, parte } = this.guia;
     this.guia.comprobar();
     if (this.guia.cumplido && !antes) this._recordar();
+    // Hecha una de las cosas del paso, la luz pasa a la siguiente; la vista, no: la lleva quien aprende
+    if (this.guia.parte !== parte && !this._moviendo) this._alumbrar();
     this.pintar();
   }
 
@@ -414,16 +450,30 @@ class Sesion {
 
   /** El aro en su sitio y la vista allí. */
   _enPaso() {
+    this._alumbrar();
+    this.pintar();
+    if (!this.guia.fin) this.orientar();
+  }
+
+  /** El aro, sobre lo que toca ahora. */
+  _alumbrar() {
     if (this.guia.fin) {
       this.aro.senalar(null);
-      this.pintar();
       return;
     }
-    const { meta } = this.guia.paso;
+    const { meta } = this.guia;
+    const tecla = teclaDe(meta);
     if (meta.mira) {
       this.aro.senalar(moduloDe(meta.mira));
-    } else if (meta.pin) {
-      const p = celdaDe(meta.pin);
+    } else if (tecla) {
+      this.aro.senalar({ panel: ID_TECLADO, zona: zonaDeTeclas(tecla.lado, tecla.nota, parteDe(meta)) });
+    } else if (meta.vista) {
+      this.aro.senalar(this._zonaDeVista(meta.vista));
+    } else if (meta.pulsa) {
+      const el = document.querySelector(`[data-pulsa="${meta.pulsa}"]`);
+      this.aro.senalar({ panel: el.closest('.panel').id, el });
+    } else if (pinDe(meta)) {
+      const p = celdaDe(pinDe(meta));
       this.aro.senalar({
         panel: p.panel, celda: this.metas.matriz(p.matriz).celdaEnPanel(p.r, p.c),
         fila: poner(ui.fila, { n: p.fila }), columna: poner(ui.columna, { n: p.columna })
@@ -433,8 +483,31 @@ class Sesion {
       const el = this.metas.mando(meta).el();
       this.aro.senalar({ panel: el.closest('.panel').id, el, clave });
     }
-    this.pintar();
-    this.orientar();
+  }
+
+  _zonaDeVista(que) {
+    const panel = panelDeVista(que);
+    if (!panel) return null;
+    if (panel !== ID_TECLADO) return moduloDe(panel);
+    const [a, b] = LADOS.map(l => zonaDeTeclas(l, null));
+    return { panel, zona: { ...a, h: b.y + b.h - a.y } };
+  }
+
+  /** ¿Se está viendo de cerca eso (o el Synthi entero)? */
+  _enVista(que) {
+    const panel = panelDeVista(que);
+    if (panel && suelto(panel)) return true;
+    if (!isModoZoom()) return !panel;
+    const nav = window.__synthNavState;
+    const deCerca = nav.scale / nav.escalaDeEncaje() > APLANADO.volver;
+    if (!panel || !deCerca) return !panel && !deCerca;
+    // De cerca va todo plano: ¿cae en él el centro de lo que se ve?
+    const { g } = geometriaVista({ aplanado: 1 });
+    const caja = panel === ID_TECLADO ? g.piezas.teclado : g.huecos[panel];
+    const { scale, offsetX, offsetY } = window.__synthViewTransform;
+    const l = this.tarjeta.libre();
+    const [x, y] = [(l.x + l.w / 2 - offsetX) / scale, (l.y + l.h / 2 - offsetY) / scale];
+    return x >= caja.x && x <= caja.x + caja.ancho && y >= caja.y && y <= caja.y + caja.alto;
   }
 
   /**
@@ -445,7 +518,7 @@ class Sesion {
   orientar() {
     const { panel } = this.aro;
     if (!panel) return;
-    if (isPipped(panel) || !isModoZoom()) {
+    if (suelto(panel) || porSacar(panel)) {
       this.acercar();
       return;
     }
@@ -463,16 +536,18 @@ class Sesion {
 
   /** Lleva la vista a lo que hay que tocar: solo para «Hazlo por mí». */
   async acercar() {
-    const { paso } = this.guia;
+    const { paso, meta } = this.guia;
     const { panel } = this.aro;
     if (!panel) return;
-    if (isPipped(panel) || !isModoZoom()) {
-      if (!isPipped(panel)) {
-        openPip(panel);
+    if (suelto(panel) || porSacar(panel)) {
+      // La ventana del teclado va siempre encima: si la ha abierto el tutorial, se quita de delante
+      if (panel !== ID_TECLADO && this._abiertos.delete(ID_TECLADO) && suelto(ID_TECLADO)) guardar(ID_TECLADO);
+      if (!suelto(panel)) {
+        sacar(panel);
         this._abiertos.add(panel);
         this.aro.seguir();
       }
-      focusPip(panel);
+      traer(panel);
       return;
     }
     // Aplanándose, el pupitre no se puede medir
@@ -481,8 +556,8 @@ class Sesion {
     const zona = this.aro.zona();
     if (!zona) return;
     const libre = this._libre();
-    const lado = LADO[clase(paso.meta)][this._dedo ? 'dedo' : 'raton'];
-    window.__synthAnimateToPanel(panel, VIAJE_MS, { zona, lado, libre });
+    const lado = LADO[clase(meta)][this._dedo ? 'dedo' : 'raton'];
+    window.__synthAnimateToPanel(panel, VIAJE_MS, { zona, ancho: anchoDe(panel), lado, libre });
     // Y a que llegue: lo que se haga se ha de ver
     const tope = performance.now() + LLEGAR_MS;
     const llega = performance.now() + VIAJE_MS;
@@ -493,7 +568,7 @@ class Sesion {
   /** ¿Se ha ido de la vista, o lo tapa la tarjeta? */
   _perdido() {
     const caja = this.aro?.caja;
-    if (!caja || isPipped(this.aro.panel)) return false;
+    if (!caja || suelto(this.aro.panel)) return false;
     const l = this.tarjeta.libre();
     const [x, y] = [caja.x + caja.w / 2, caja.y + caja.h / 2];
     return x < l.x || y < l.y || x > l.x + l.w || y > l.y + l.h;
@@ -505,46 +580,103 @@ class Sesion {
    */
   _lejos() {
     const caja = this.aro?.caja;
-    if (!caja || isPipped(this.aro.panel) || !isModoZoom()) return null;
+    if (!caja || suelto(this.aro.panel) || !isModoZoom()) return null;
     // Lo mismo con lo que el doble toque decide si acerca o si vuelve
     const nav = window.__synthNavState;
     if (nav.scale / nav.escalaDeEncaje() <= APLANADO.volver) return 'acercate';
-    const lado = LADO[clase(this.guia.paso.meta)][this._dedo ? 'dedo' : 'raton'];
+    const lado = LADO[clase(this.guia.meta)][this._dedo ? 'dedo' : 'raton'];
     // Por su tamaño y no por su lado corto: un deslizador es estrecho, pero se coge bien, y más cerca no cabría
-    return Math.sqrt(caja.w * caja.h) < PEQUENO * lado ? 'acercateMas' : null;
+    return Math.sqrt(caja.w * caja.h) < PEQUENO * lado || !sePuedeTocar(this.aro.panel) ? 'acercateMas' : null;
   }
 
-  /** «Hazlo por mí»: se acerca y lo hace; los mandos, girando a la vista; lo demás, de golpe. */
+  /** «Hazlo por mí»: se acerca y hace lo que falte; los mandos, girando a la vista; las teclas, a su ritmo. */
   async hazlo() {
-    const { meta } = this.guia.paso;
+    const { guia } = this;
+    const { paso } = guia;
     const giro = this._moviendo = {};
+    const sigue = () => this._moviendo === giro && guia.paso === paso && !guia.fin;
     this.pintar();
-    if (this._lejos() || this._perdido()) {
+    // Ya estaba todo hecho: otra vez lo que se toca, todo seguido, que para eso se ha pedido
+    const tocar = guia.cumplido ? metasDe(paso).filter(m => m.pulsa) : [];
+    if (tocar.length && (this._lejos() || this._perdido())) {
       await this.acercar();
-      if (this._moviendo !== giro) return;
+      if (!sigue()) return;
     }
-    const hasta = this.metas.destino(meta);
-    if (typeof hasta === 'number') {
-      const mando = this.metas.mando(meta);
-      const desde = mando.leer();
-      const dura = meta.mover ? JUEGO_MS : GIRO_MS;
-      const empieza = performance.now();
-      for (let p = 0; p < 1;) {
-        await fotograma();
-        if (this._moviendo !== giro) return;
-        p = Math.min(1, (performance.now() - empieza) / dura);
-        mando.poner(desde + (hasta - desde) * p * p * (3 - 2 * p));
+    for (const meta of tocar) if (!await this._hacer(meta, sigue)) return;
+    // Lo que falte, una por una
+    for (let n = tocar.length ? 0 : guia.cumplido ? 1 : metasDe(paso).length; n > 0; n--) {
+      const { parte } = guia;
+      if (this._lejos() || this._perdido()) {
+        await this.acercar();
+        if (!sigue()) return;
       }
-      this._moviendo = null;
-    } else {
-      this._moviendo = null;
-      this.metas.hacer(meta);
+      if (!await this._hacer(guia.meta, sigue)) return;
+      document.dispatchEvent(new CustomEvent('synth:userInteraction'));
+      guia.comprobar();
+      if (guia.parte === parte) break;
+      this._alumbrar();
+      this.pintar();
+      await espera(ENTRE_MS);
+      if (!sigue()) return;
     }
-    document.dispatchEvent(new CustomEvent('synth:userInteraction'));
+    this._moviendo = null;
+    this._mirar();
+  }
+
+  /** @returns {Promise<boolean>} false si se ha dejado a medias */
+  async _hacer(meta, sigue) {
+    if (meta.pulsa) return this._tocar(this.metas.toques(meta), sigue);
+    // Al acercarse ya se ha hecho
+    if (meta.vista && this.metas.hecho(meta)) return true;
+    const hasta = this.metas.destino(meta);
+    if (typeof hasta !== 'number') {
+      this.metas.hacer(meta);
+      return true;
+    }
+    const mando = this.metas.mando(meta);
+    const desde = mando.leer();
+    const dura = meta.mover ? JUEGO_MS : GIRO_MS;
+    const empieza = performance.now();
+    for (let p = 0; p < 1;) {
+      await fotograma();
+      if (!sigue()) return false;
+      p = Math.min(1, (performance.now() - empieza) / dura);
+      mando.poner(desde + (hasta - desde) * p * p * (3 - 2 * p));
+    }
+    return true;
+  }
+
+  async _tocar(toques, sigue) {
+    await this.app.ensureAudio();
+    for (const [i, toque] of toques.entries()) {
+      if (!sigue()) return false;
+      const antes = [...this._tocando].filter(t => !t.sigue);
+      if (!toque.ligada) await this._levantar(antes);
+      if (!sigue()) return false;
+      this.metas.bajar(toque);
+      this._tocando.add(toque);
+      if (toque.ligada) for (const t of antes) this._subir(t);
+      await espera(TOQUE_MS);
+      if (i === toques.length - 1) await this._levantar([...this._tocando]);
+    }
+    return sigue();
+  }
+
+  /** Suelta lo que se esté tocando, y un respiro para que se oiga que son dos. */
+  async _levantar(toques) {
+    if (!toques.length) return;
+    for (const t of toques) this._subir(t);
+    await espera(ENTRE_MS);
+  }
+
+  _subir(toque) {
+    this._tocando.delete(toque);
+    this.metas.subir(toque);
   }
 
   _pararGiro() {
     this._moviendo = null;
+    for (const t of [...this._tocando]) this._subir(t);
   }
 
   reponer() {
@@ -560,10 +692,10 @@ class Sesion {
     const avisos = [];
     const aviso = (texto, boton) => avisos.push({ texto, clase: 'aviso', boton });
     if (guia.rotos.length) {
-      const nombre = ({ id, meta }) => (id ? this._conNumeros(this.textos.pasos[id].nombre, meta) : ui.loMontado);
+      const nombre = ({ id, meta, parte }) => (id ? this._conNumeros(deParte(this.textos.pasos[id].nombre, parte), meta) : ui.loMontado);
       const que = [...new Set(guia.rotos.map(nombre))].join(', ');
       // Si solo es lo de este paso, es que se ha pasado de largo
-      const deAhora = !guia.fin && guia.rotos.every(p => p === guia.paso);
+      const deAhora = !guia.fin && guia.rotos.every(p => p.id === guia.paso.id);
       aviso(poner(deAhora ? ui.pasado : ui.roto, { que }), { texto: ui.reponer, hacer: () => this.reponer() });
     }
     const otro = guia.pinPerdido();
@@ -583,7 +715,7 @@ class Sesion {
     const { pasos } = this.tutorial;
     const de = ({ id }) => this.textos.pasos[id];
     return {
-      antes: pasos.slice(0, i).map(p => ({ id: p.id, titulo: de(p).titulo, texto: de(p).hecho ?? de(p).texto, roto: rotos.includes(p) })),
+      antes: pasos.slice(0, i).map(p => ({ id: p.id, titulo: de(p).titulo, texto: de(p).hecho ?? de(p).texto, roto: rotos.some(r => r.id === p.id) })),
       despues: pasos.slice(conActual ? i + 1 : i).map(p => ({ titulo: de(p).titulo })),
       avance: { hechos: i + (hecho ? 1 : 0), de: pasos.length, ahora: conActual && !hecho ? i : null }
     };
@@ -591,7 +723,7 @@ class Sesion {
 
   /** Los números de la fila y la columna los pone la matriz, no el texto. */
   _conNumeros(texto, meta) {
-    return meta.pin ? poner(texto, celdaDe(meta.pin)) : texto;
+    return pinDe(meta) ? poner(texto, celdaDe(pinDe(meta))) : texto;
   }
 
   pintar() {
@@ -620,8 +752,9 @@ class Sesion {
       });
       return;
     }
-    const { paso } = guia;
+    const { paso, meta, parte } = guia;
     const t = this.textos.pasos[paso.id];
+    const partes = guia.metasDelPaso.length;
     const hecho = guia.cumplido;
     const parado = guia.ocupada || !!this._moviendo;
     aro?.poner(hecho && !paso.meta.mira ? 'hecho' : 'pide');
@@ -632,8 +765,8 @@ class Sesion {
       : guia.comparando ? [{ texto: ui.oyesAntes }]
         : hecho ? [{ texto: t.hecho, clase: 'hecho' }]
           // De lejos, dónde está y cómo acercarse; lo que hay que hacer, cuando ya se ve
-          : lejos ? [{ texto: t.donde }, { texto: ui[lejos][como], clase: 'acercate' }]
-            : [{ texto: this._conNumeros(t[como], paso.meta) }];
+          : lejos ? [{ texto: deParte(t.donde, parte) }, { texto: ui[lejos][como], clase: 'acercate' }]
+            : [{ texto: this._conNumeros(deParte(t[como], parte), meta) }];
     // Lo que hay que arreglar va delante, y sin el dato: en un móvil apaisado no cabe todo
     const avisos = this._avisos();
     if (hecho && paso.dibujo && !guia.comparando) parrafos.push({ dibujo: paso.dibujo, pie: t.pie });
@@ -641,11 +774,12 @@ class Sesion {
     // «Hazlo por mí» no hace falta en lo que solo se mira, ni en lo hecho si se puede comparar
     const primero = mira ? { texto: ui.acercame, hacer: () => this.acercar(), apagado: parado || !lejos }
       : hecho && paso.compara ? { texto: guia.comparando ? t.ahora : t.antes, hacer: () => guia.comparar(), apagado: parado }
-        : { texto: ui.hazlo, hacer: () => this.hazlo().catch(e => this._fallo(e)), apagado: parado || (hecho && !paso.meta.mover) };
+        : { texto: ui.hazlo, hacer: () => this.hazlo().catch(e => this._fallo(e)), apagado: parado || (hecho && !(meta.mover || meta.pulsa)) };
     const quedan = guia.pasos - guia.i - 1;
     tarjeta.pintar({
       ...cabeza, ...this._pasos(guia.i, { hecho: hecho && !mira, rotos: guia.rotos }),
-      paso: poner(ui.paso, { n: guia.i + 1, de: guia.pasos }), n: guia.i + 1, titulo: t.titulo, hecho: hecho && !mira, salir,
+      paso: poner(ui.paso, { n: guia.i + 1, de: guia.pasos }), n: guia.i + 1, hecho: hecho && !mira, salir,
+      titulo: partes > 1 && !hecho ? poner(ui.parte, { titulo: t.titulo, n: parte + 1, de: partes }) : t.titulo,
       quedan: quedan > 1 ? poner(ui.quedan, { n: quedan }) : quedan ? ui.quedaUno : ui.ultimo,
       parrafos: [...avisos, ...parrafos],
       botones: [

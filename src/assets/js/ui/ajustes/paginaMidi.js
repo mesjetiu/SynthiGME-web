@@ -41,29 +41,36 @@ function filasDeAsignaciones() {
   });
 }
 
+/** Con sus avisos y su pregunta. Lo usa también el menú de escritorio (electronMenuBridge.js). */
+export const accionesMidi = {
+  exportar() {
+    midiLearnManager.downloadMappings();
+    showToast(t('settings.midi.exported'));
+  },
+  async importar() {
+    const { success, count } = await midiLearnManager.uploadMappings();
+    if (success) showToast(t('settings.midi.imported', { count }));
+    else showToast(t('settings.midi.importError'), { level: 'error', duration: 4000 });
+  },
+  async borrarTodas() {
+    if (midiLearnManager.mappingCount === 0) return;
+    const { confirmed } = await ConfirmDialog.show({
+      title: t('settings.midi.clearConfirm'),
+      confirmText: t('common.yes'),
+      cancelText: t('common.no')
+    });
+    if (!confirmed) return;
+    midiLearnManager.clearAllMappings();
+    showToast(t('settings.midi.cleared'));
+  }
+};
+
 /** Exportar, importar y borrar las asignaciones. */
 export function crearAccionesMidi() {
   return el('div', 'settings-actions',
-    boton('settings.midi.export', () => {
-      midiLearnManager.downloadMappings();
-      showToast(t('settings.midi.exported'));
-    }),
-    boton('settings.midi.import', async () => {
-      const { success, count } = await midiLearnManager.uploadMappings();
-      if (success) showToast(t('settings.midi.imported', { count }));
-      else showToast(t('settings.midi.importError'), { level: 'error', duration: 4000 });
-    }),
-    boton('settings.midi.clearAll', async () => {
-      if (midiLearnManager.mappingCount === 0) return;
-      const { confirmed } = await ConfirmDialog.show({
-        title: t('settings.midi.clearConfirm'),
-        confirmText: t('common.yes'),
-        cancelText: t('common.no')
-      });
-      if (!confirmed) return;
-      midiLearnManager.clearAllMappings();
-      showToast(t('settings.midi.cleared'));
-    }, 'settings-button--danger'));
+    boton('settings.midi.export', accionesMidi.exportar),
+    boton('settings.midi.import', accionesMidi.importar),
+    boton('settings.midi.clearAll', accionesMidi.borrarTodas, 'settings-button--danger'));
 }
 
 /** @returns {{nodos: HTMLElement[], alEnsenar: () => void}} */

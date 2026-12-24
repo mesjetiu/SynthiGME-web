@@ -8,10 +8,12 @@
  * - Una opción que está en Ajustes se hace con `casilla` u `opciones` y lleva el `id` (o el
  *   `name`, si son radios) de su control en el diálogo. El menú mueve ese mismo control
  *   (ui/electronMenuBridge.js): no hay una segunda versión de lo que hace cada ajuste.
- * - Los textos son los de la web (translations.yaml), sin copias aquí.
+ * - Lo que está en la web se llama igual que allí, con su misma clave de texto, y los ajustes van
+ *   por las secciones de la ventana, en su orden. Con `menu.*` solo va lo que es del escritorio.
  *
  * tests/electron/menuFrenteALaWeb.test.js falla si la web gana un botón, un ajuste, un
- * atajo o una opción del menú contextual que no esté aquí ni figure como excepción.
+ * atajo o una opción del menú contextual que no esté aquí ni figure como excepción, o si algo
+ * se llama de otra manera, lleva otro atajo o cae en otra sección.
  */
 
 /** Estado con el que se pinta el menú hasta que llega el de la aplicación. */
@@ -28,11 +30,9 @@ const ESTADO_INICIAL = {
   puedeRehacer: false,
   /** El candado de la barra rápida: de la ventana flotante con el foco o de la vista general */
   bloqueo: { posible: false, vista: false, pan: false, zoom: false },
-  cabecerasFijas: false,
   pipPanels: {},
   keyboardVisible: false,
   sala: { dentro: false, nombre: '', n: 1, maestro: false, candado: false, entrando: false },
-  midiEnabled: true,
   midiDeviceCount: 0,
   midiMappingCount: 0,
   oscEnabled: false
@@ -117,20 +117,19 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
 
   const ajustesDe = (id, clave, tab) => orden(id, t(clave), 'openSettings', { tab });
 
+  /** Lo que lleva a una ventana o a un diálogo acaba en puntos suspensivos. */
+  const conPuntos = (item) => ({ ...item, label: `${item.label}…` });
+
+  // ☰ → «Tu sonido»
   const archivo = {
     id: 'archivo',
     label: t('menu.file'),
     submenu: [
-      marca('patches', t('menu.file.patches'), estado.patchBrowserOpen, 'togglePatches', () => undefined, atajo('patches')),
-      raya,
-      opciones('autoSaveInterval', 'settings.autosave',
-        ['off', '30s', '1m', '5m', '10m'].map(v => [v, t(`settings.autosave.interval.${v}`)])),
-      casilla('saveOnExitCheckbox', 'settings.autosave.onExit'),
-      casilla('restoreOnStartCheckbox', 'settings.autosave.restoreOnStart'),
-      casilla('askBeforeRestoreCheckbox', 'settings.autosave.askBeforeRestore', { enabled: !!ajustes.restoreOnStartCheckbox }),
+      marca('patches', t('quickbar.patches'), estado.patchBrowserOpen, 'togglePatches', () => undefined, atajo('patches')),
+      orden('grabar', t(estado.recording ? 'quickbar.stopRecording' : 'quickbar.record'), 'toggleRecording', undefined, atajo('record')),
+      conPuntos(orden('reiniciar', t('quickbar.reset'), 'resetSynth', undefined, atajo('reset'))),
       raya,
       { id: 'recargar', label: t('menu.file.reload'), click: () => sistema.recargar() },
-      raya,
       { id: 'salir', label: t('menu.file.quit'), accelerator: mac ? 'Cmd+Q' : 'Alt+F4', click: () => sistema.salir() }
     ]
   };
@@ -140,48 +139,56 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     label: t('menu.edit'),
     submenu: [
       orden('deshacer', t('menu.edit.undo'), 'deshacer', undefined, { enabled: estado.puedeDeshacer, ...atajo('undo') }),
-      orden('rehacer', t('menu.edit.redo'), 'rehacer', undefined, { enabled: estado.puedeRehacer, ...atajo('redo') }),
-      raya,
-      orden('reiniciar', t('menu.advanced.resetSynth'), 'resetSynth', undefined, atajo('reset')),
-      casilla('confirmResetCheckbox', 'settings.synth.confirmReset')
+      orden('rehacer', t('menu.edit.redo'), 'rehacer', undefined, { enabled: estado.puedeRehacer, ...atajo('redo') })
     ]
   };
 
-  const textoBloqueo = bloqueo.vista ? 'quickbar.view' : 'quickbar';
-  const enMueble = ajustes.vistaGeneral !== 'plana';
+  // ☰ → «Fijar la vista» y lo de la pantalla que no son ventanas
   const ver = {
     id: 'ver',
     label: t('menu.view'),
     submenu: [
-      opciones('modoTrabajo', 'settings.display.modoTrabajo',
-        ['pip', 'zoom'].map(v => [v, t(`settings.display.modoTrabajo.${v}`)])),
-      opciones('vistaGeneral', 'settings.display.vistaGeneral',
-        ['mueble', 'plana'].map(v => [v, t(`settings.display.vistaGeneral.${v}`)])),
-      { ...pasos('inclinacionPupitre', 'settings.display.inclinacionPupitre', INCLINACIONES, '°'), enabled: enMueble },
-      { ...pasos('luzArmario', 'settings.display.luzArmario', LUCES, ' %'), enabled: enMueble },
-      raya,
-      marca('bloqueoPan', t(`${textoBloqueo}.pan.lock`), bloqueo.pan, 'setLockPan', (enabled) => ({ enabled }), { enabled: bloqueo.posible }),
-      marca('bloqueoZoom', t(`${textoBloqueo}.zoom.lock`), bloqueo.zoom, 'setLockZoom', (enabled) => ({ enabled }), { enabled: bloqueo.posible }),
-      marca('cabecerasFijas', t('menu.view.matrixHeaders'), estado.cabecerasFijas, 'setCabecerasFijas', (enabled) => ({ enabled })),
+      { id: 'bloqueo', label: t(bloqueo.vista ? 'quickbar.group.holdView' : 'quickbar.group.holdWindow'), enabled: false },
+      marca('bloqueoPan', t('quickbar.hold.pan'), bloqueo.pan, 'setLockPan', (enabled) => ({ enabled }), { enabled: bloqueo.posible }),
+      marca('bloqueoZoom', t('quickbar.hold.zoom'), bloqueo.zoom, 'setLockZoom', (enabled) => ({ enabled }), { enabled: bloqueo.posible }),
       raya,
       orden('zoomIn', t('menu.view.zoomIn'), 'zoomIn', undefined, { accelerator: 'CmdOrCtrl+Plus' }),
       orden('zoomOut', t('menu.view.zoomOut'), 'zoomOut', undefined, { accelerator: 'CmdOrCtrl+-' }),
       orden('zoomReset', t('menu.view.zoomReset'), 'zoomReset', undefined, { accelerator: 'CmdOrCtrl+0' }),
       raya,
       marca('quickbar', t('menu.view.quickbar'), estado.quickbarVisible, 'toggleQuickbar', (visible) => ({ visible })),
-      orden('pantallaCompleta', t('menu.view.fullscreen'), 'toggleFullscreen', undefined, { accelerator: 'F11' }),
+      orden('pantallaCompleta', t('quickbar.fullscreen'), 'toggleFullscreen', undefined, atajo('fullscreen')),
+      // La tecla de siempre en un programa de escritorio, además de la de la web
+      orden('pantallaCompletaF11', t('quickbar.fullscreen'), 'toggleFullscreen', undefined, { accelerator: 'F11', visible: false }),
       raya,
       { id: 'devTools', label: t('menu.view.devTools'), accelerator: 'CmdOrCtrl+Shift+I', click: () => sistema.devTools() }
     ]
   };
 
-  const preferencias = {
-    id: 'preferencias',
-    label: t('menu.preferences'),
+  const paneles = {
+    id: 'paneles',
+    label: t('menu.panels'),
+    submenu: [
+      { id: 'panelesFlotantes', label: t('quickbar.pip'), enabled: false },
+      ...PANELES.map(([panelId, label, tecla]) => marca(`pip-${panelId}`, label, estado.pipPanels[panelId], 'togglePip', () => ({ panelId }), atajo(tecla))),
+      raya,
+      orden('extraerTodos', t('pip.detachAll'), 'detachAllPips', undefined, atajo('openAllPips')),
+      orden('devolverTodos', t('pip.attachAll'), 'attachAllPips', undefined, atajo('closeAllPips')),
+      raya,
+      marca('teclados', t('quickbar.keyboard'), estado.keyboardVisible, 'setKeyboardVisible', (visible) => ({ visible }), atajo('toggleKeyboard'))
+    ]
+  };
+
+  // ─── Ajustes: una sección de la ventana, un menú, con lo mismo y en el mismo orden ───
+
+  const enMueble = ajustes.vistaGeneral !== 'plana';
+  const general = {
+    id: 'ajustesGeneral',
+    label: t('settings.tab.general'),
     submenu: [
       {
         id: 'idioma',
-        label: t('menu.file.language'),
+        label: t('settings.language'),
         submenu: idiomas.todos.map(codigo => ({
           id: `idioma:${codigo}`,
           label: t(`settings.language.${codigo}`),
@@ -191,71 +198,147 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
         }))
       },
       raya,
-      casilla('inactivePinsCheckbox', 'menu.view.inactivePins'),
-      casilla('tooltipVoltageCheckbox', 'menu.view.tooltipVoltage'),
-      casilla('tooltipAudioCheckbox', 'menu.view.tooltipAudioRate'),
+      { id: 'autoguardado', label: t('settings.autosave'), enabled: false },
+      opciones('autoSaveInterval', 'settings.autosave.interval',
+        ['off', '30s', '1m', '5m', '10m'].map(v => [v, t(`settings.autosave.interval.${v}`)])),
+      casilla('saveOnExitCheckbox', 'settings.autosave.onExit'),
+      casilla('restoreOnStartCheckbox', 'settings.autosave.restoreOnStart'),
+      casilla('askBeforeRestoreCheckbox', 'settings.autosave.askBeforeRestore', { enabled: !!ajustes.restoreOnStartCheckbox }),
       raya,
-      casilla('signalFlowEnabled', 'settings.signalFlow.enabled'),
-      casilla('signalFlowNoModifier', 'settings.signalFlow.noModifier', { enabled: ajustes.signalFlowEnabled !== false }),
-      opciones('glowPreset', 'settings.display.glow',
-        ['performance', 'standard', 'subtle', 'off'].map(v => [v, t(`settings.display.glow.${v}`)])),
-      opciones('knobStyle', 'settings.display.knobStyle',
-        ['svg', 'css'].map(v => [v, t(`settings.display.knobStyle.${v}`)])),
-      opciones('seqDisplayFormat', 'settings.display.seqDisplayFormat',
-        ['decimal', 'hex'].map(v => [v, t(`settings.display.seqDisplayFormat.${v}`)])),
-      casilla('faderLinearCheckbox', 'menu.view.linearFaders'),
-      casilla('sharpRasterizeCheckbox', 'menu.view.sharpRasterize'),
+      casilla('confirmResetCheckbox', 'settings.synth.confirmReset'),
+      casilla('wakeLockCheckbox', 'settings.wakelock'),
+      // Sin adónde enviar los reportes, Ajustes no trae esta casilla
+      ...('telemetryEnabledCheckbox' in ajustes ? [casilla('telemetryEnabledCheckbox', 'settings.telemetry.label')] : []),
       raya,
-      casilla('singleFingerPanCheckbox', 'menu.panels.singleFingerPan'),
-      casilla('multitouchControlsCheckbox', 'menu.panels.multitouchControls'),
-      raya,
-      ajustesDe('atajosDeTeclado', 'settings.shortcuts', 'controls'),
-      orden('ajustes', t('menu.preferences.settings'), 'openSettings', { tab: 'interface' }, atajo('settings'))
+      conPuntos(ajustesDe('abrirGeneral', 'menu.settings.openPage', 'general'))
     ]
   };
 
-  const latencia = opciones('webAudioLatencySelect', 'settings.latencyMode', [
+  const pantalla = {
+    id: 'ajustesPantalla',
+    label: t('settings.tab.interface'),
+    submenu: [
+      opciones('modoTrabajo', 'settings.display.modoTrabajo',
+        ['zoom', 'pip'].map(v => [v, t(`settings.display.modoTrabajo.${v}`)])),
+      opciones('vistaGeneral', 'settings.display.vistaGeneral',
+        ['mueble', 'plana'].map(v => [v, t(`settings.display.vistaGeneral.${v}`)])),
+      { ...pasos('inclinacionPupitre', 'settings.display.inclinacionPupitre', INCLINACIONES, '°'), enabled: enMueble },
+      { ...pasos('luzArmario', 'settings.display.luzArmario', LUCES, ' %'), enabled: enMueble },
+      casilla('pipRememberCheckbox', 'settings.display.pip.remember'),
+      raya,
+      opciones('knobStyle', 'settings.display.knobStyle',
+        ['svg', 'css'].map(v => [v, t(`settings.display.knobStyle.${v}`)])),
+      opciones('glowPreset', 'settings.display.glow',
+        ['performance', 'standard', 'subtle', 'off'].map(v => [v, t(`settings.display.glow.${v}`)])),
+      casilla('cabecerasFijas', 'settings.display.matrixHeaders'),
+      casilla('inactivePinsCheckbox', 'settings.display.inactivePins.show'),
+      opciones('seqDisplayFormat', 'settings.display.seqDisplayFormat',
+        ['decimal', 'hex'].map(v => [v, t(`settings.display.seqDisplayFormat.${v}`)])),
+      raya,
+      casilla('signalFlowEnabled', 'settings.signalFlow.enabled'),
+      casilla('signalFlowNoModifier', 'settings.signalFlow.noModifier', { enabled: ajustes.signalFlowEnabled !== false }),
+      casilla('tooltipVoltageCheckbox', 'settings.display.paramInfo.voltage'),
+      casilla('tooltipAudioCheckbox', 'settings.display.paramInfo.audio'),
+      raya,
+      conPuntos(ajustesDe('abrirPantalla', 'menu.settings.openPage', 'interface'))
+    ]
+  };
+
+  const manejo = {
+    id: 'ajustesManejo',
+    label: t('settings.tab.controls'),
+    submenu: [
+      casilla('singleFingerPanCheckbox', 'settings.display.touchInteraction.singleFingerPan'),
+      casilla('multitouchControlsCheckbox', 'settings.display.touchInteraction.multitouch'),
+      raya,
+      casilla('faderLinearCheckbox', 'settings.display.faderResponse.linear'),
+      conPuntos(ajustesDe('atajosDeTeclado', 'settings.shortcuts', 'controls'))
+    ]
+  };
+
+  const avanzado = {
+    id: 'ajustesAvanzado',
+    label: t('settings.tab.advanced'),
+    submenu: [
+      casilla('voltagePinToleranceCheckbox', 'settings.voltageEmulation.pinTolerance'),
+      raya,
+      casilla('dormancyEnabledCheckbox', 'settings.dormancy.enabled'),
+      casilla('sharpRasterizeCheckbox', 'settings.display.sharpRasterize'),
+      raya,
+      casilla('dormancyDebugCheckbox', 'settings.dormancy.debug'),
+      raya,
+      conPuntos(ajustesDe('abrirAvanzado', 'menu.settings.openPage', 'advanced'))
+    ]
+  };
+
+  const todosLosAjustes = {
+    id: 'menuAjustes',
+    label: t('settings.title'),
+    submenu: [
+      conPuntos(orden('ajustes', t('menu.settings.all'), 'openSettings', undefined, atajo('settings'))),
+      raya,
+      general, pantalla, manejo, avanzado
+    ]
+  };
+
+  // ─── Las otras tres secciones de Ajustes son menús por sí mismas: se usan tocando ───
+
+  const latencia = opciones('webAudioLatencySelect', 'audio.latency.webAudio', [
     ['interactive', 'interactive'], ['balanced', 'balanced'], ['playback', 'playback'], ['0.1', 'safe'], ['0.2', 'maximum']
   ].map(([v, clave]) => [v, t(`audio.latency.${clave}`)]));
   latencia.submenu.push(raya, { id: 'latenciaAviso', label: t('audio.latency.restartRequired'), enabled: false });
 
   const audio = {
     id: 'audio',
-    label: t('menu.audio'),
+    label: t('settings.tab.audio'),
     submenu: [
-      marca('dspEnabledCheckbox', t('menu.audio.dsp'), ajustes.dspEnabledCheckbox, 'toggleDSP', (enabled) => ({ enabled })),
+      orden('mute', t(estado.muted ? 'menu.audio.unmute' : 'menu.audio.mute'), 'toggleMute', undefined, atajo('mute')),
+      raya,
+      casilla('dspEnabledCheckbox', 'settings.dsp.enabled'),
       casilla('dspStartEnabledCheckbox', 'settings.dsp.startEnabled'),
       latencia,
       raya,
-      orden('mute', t(estado.muted ? 'menu.audio.unmute' : 'menu.audio.mute'), 'toggleMute', undefined, atajo('mute')),
-      orden('grabar', t(estado.recording ? 'menu.audio.stopRecording' : 'menu.audio.record'), 'toggleRecording', undefined, atajo('record')),
-      raya,
-      casilla('wakeLockCheckbox', 'menu.audio.preventSleep'),
-      raya,
-      ajustesDe('ajustesAudio', 'menu.audio.audioSettings', 'audio')
+      conPuntos(ajustesDe('ajustesAudio', 'menu.settings.audio', 'audio'))
     ]
   };
 
-  const paneles = {
-    id: 'paneles',
-    label: t('menu.panels'),
+  const hayMapas = estado.midiMappingCount > 0;
+  const midi = {
+    id: 'midi',
+    label: t('settings.tab.midi'),
     submenu: [
-      { id: 'separarPaneles', label: t('menu.panels.detachHeader'), enabled: false },
-      ...PANELES.map(([panelId, label, tecla]) => marca(`pip-${panelId}`, label, estado.pipPanels[panelId], 'togglePip', () => ({ panelId }), atajo(tecla))),
+      casilla('midiEnabled', 'settings.midi.enabled'),
       raya,
-      orden('extraerTodos', t('menu.panels.detachAll'), 'detachAllPips', undefined, atajo('openAllPips')),
-      orden('devolverTodos', t('menu.panels.attachAll'), 'attachAllPips', undefined, atajo('closeAllPips')),
+      { id: 'midiAparatos', label: `${t('settings.midi.devices')}: ${estado.midiDeviceCount}`, enabled: false },
+      { id: 'midiMapas', label: `${t('settings.midi.mappings')}: ${estado.midiMappingCount}`, enabled: false },
+      orden('midiExportar', t('settings.midi.export'), 'midiExport', undefined, { enabled: hayMapas }),
+      orden('midiImportar', t('settings.midi.import'), 'midiImport'),
+      orden('midiBorrar', t('settings.midi.clearAll'), 'midiClearAll', undefined, { enabled: hayMapas }),
       raya,
-      marca('teclados', t('menu.panels.keyboards'), estado.keyboardVisible, 'setKeyboardVisible', (visible) => ({ visible }), atajo('toggleKeyboard')),
+      conPuntos(ajustesDe('ajustesMidi', 'menu.settings.openPage', 'midi'))
+    ]
+  };
+
+  const osc = {
+    id: 'osc',
+    label: t('settings.tab.osc'),
+    submenu: [
+      marca('osc-enable-checkbox', t('settings.osc.enable'), estado.oscEnabled, 'toggleOsc', () => undefined),
+      opciones('osc-mode', 'settings.osc.mode',
+        ['peer', 'master', 'slave'].map(v => [v, t(`settings.osc.mode.${v}`)])),
+      casilla('osc-log-checkbox', 'settings.osc.log.show'),
       raya,
-      casilla('pipRememberCheckbox', 'menu.panels.rememberVisualLayout')
+      casilla('osc-sc-send-checkbox', 'settings.osc.supercollider.send', { enabled: estado.oscEnabled }),
+      casilla('osc-sc-receive-checkbox', 'settings.osc.supercollider.receive', { enabled: estado.oscEnabled }),
+      raya,
+      conPuntos(ajustesDe('ajustesOsc', 'menu.settings.openPage', 'osc'))
     ]
   };
 
   const enSala = sala.dentro && !sala.entrando;
   const tocarJuntos = {
     id: 'sala',
-    label: t('menu.sala'),
+    label: t('quickbar.sala.name'),
     submenu: [
       {
         id: 'salaEstado',
@@ -273,64 +356,13 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     ]
   };
 
-  const avanzado = {
-    id: 'avanzado',
-    label: t('menu.advanced'),
-    submenu: [
-      casilla('dormancyEnabledCheckbox', 'menu.advanced.dormancy'),
-      casilla('dormancyDebugCheckbox', 'menu.advanced.dormancyDebug'),
-      raya,
-      casilla('voltagePinToleranceCheckbox', 'menu.advanced.pinTolerance'),
-      // Sin adónde enviar los reportes, Ajustes no trae esta casilla
-      ...('telemetryEnabledCheckbox' in ajustes
-        ? [raya, casilla('telemetryEnabledCheckbox', 'menu.advanced.telemetry')] : []),
-      raya,
-      ajustesDe('ajustesAvanzados', 'menu.advanced.settings', 'advanced')
-    ]
-  };
-
-  const hayMapas = estado.midiMappingCount > 0;
-  const midi = {
-    id: 'midi',
-    label: t('menu.midi'),
-    submenu: [
-      marca('midiEnabled', t('menu.midi.enable'), estado.midiEnabled, 'toggleMidi', (enabled) => ({ enabled })),
-      raya,
-      { id: 'midiMapas', label: `${t('menu.midi.mappings')}: ${estado.midiMappingCount}`, enabled: false },
-      { id: 'midiAparatos', label: `${t('menu.midi.devices')}: ${estado.midiDeviceCount}`, enabled: false },
-      raya,
-      orden('midiBorrar', t('menu.midi.clearAll'), 'midiClearAll', undefined, { enabled: hayMapas }),
-      orden('midiExportar', t('menu.midi.export'), 'midiExport', undefined, { enabled: hayMapas }),
-      orden('midiImportar', t('menu.midi.import'), 'midiImport'),
-      raya,
-      ajustesDe('ajustesMidi', 'menu.midi.settings', 'midi')
-    ]
-  };
-
-  const osc = {
-    id: 'osc',
-    label: t('menu.osc'),
-    submenu: [
-      marca('osc-enable-checkbox', t('menu.osc.enable'), estado.oscEnabled, 'toggleOsc', () => undefined),
-      raya,
-      casilla('osc-sc-send-checkbox', 'menu.osc.sendToSC', { enabled: estado.oscEnabled }),
-      casilla('osc-sc-receive-checkbox', 'menu.osc.receiveFromSC', { enabled: estado.oscEnabled }),
-      opciones('osc-mode', 'settings.osc.mode',
-        ['peer', 'master', 'slave'].map(v => [v, t(`settings.osc.mode.${v}`)])),
-      raya,
-      casilla('osc-log-checkbox', 'menu.osc.showLog'),
-      raya,
-      ajustesDe('ajustesOsc', 'menu.osc.settings', 'osc')
-    ]
-  };
-
   const ayuda = {
     id: 'ayuda',
     label: t('menu.help'),
     submenu: [
-      orden('aprender', t('menu.help.tutorials'), 'aprender'),
+      orden('aprender', `${t('quickbar.learn')}: ${t('quickbar.learn.detail')}`, 'aprender'),
       raya,
-      ajustesDe('acercaDe', 'menu.help.about', 'about'),
+      conPuntos(ajustesDe('acercaDe', 'settings.tab.about', 'about')),
       raya,
       { id: 'repositorio', label: t('menu.help.repository'), click: () => sistema.abrirUrl(REPOSITORIO) },
       { id: 'fallo', label: t('menu.help.reportBug'), click: () => sistema.abrirUrl(`${REPOSITORIO}/issues`) },
@@ -344,7 +376,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     role: 'appMenu'
   }] : [];
 
-  return [...app, archivo, edicion, ver, preferencias, audio, paneles, tocarJuntos, avanzado, midi, osc, ayuda];
+  return [...app, archivo, edicion, ver, paneles, audio, midi, osc, tocarJuntos, todosLosAjustes, ayuda];
 }
 
 /**

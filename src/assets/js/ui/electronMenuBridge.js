@@ -16,10 +16,9 @@ import { openKeyboard, closeKeyboard, isKeyboardOpen } from './keyboardWindow.js
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
-import { getCabecerasFijas, setCabecerasFijas } from './cabecerasMatriz.js';
 import { getCandado } from './candado.js';
+import { accionesMidi } from './ajustes/paginaMidi.js';
 import { pedirReinicio } from './pedirReinicio.js';
-import { STORAGE_KEYS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('MenuBridge');
@@ -50,7 +49,7 @@ function crearAcciones(ajustes, repintar) {
       log.warn(`El menú pide ${control} = ${valor} y no se puede poner`);
       repintar(); // el nativo ya ha movido la marca de los radios
     },
-    openSettings: ({ tab }) => emitir('synth:toggleSettings', { tabId: tab }),
+    openSettings: ({ tab } = {}) => emitir('synth:toggleSettings', { tabId: tab }),
 
     togglePatches: () => emitir('synth:togglePatches'),
     deshacer: () => emitir('synth:undo'),
@@ -64,9 +63,7 @@ function crearAcciones(ajustes, repintar) {
     zoomReset: () => zoom('reset', 'synth:zoomReset'),
     setLockPan: ({ enabled }) => getCandado().setPan(enabled),
     setLockZoom: ({ enabled }) => getCandado().setZoom(enabled),
-    setCabecerasFijas: ({ enabled }) => setCabecerasFijas(enabled),
 
-    toggleDSP: ({ enabled }) => emitir('synth:toggleDSP', { enabled }),
     toggleMute: () => emitir('synth:toggleMute'),
     toggleRecording: () => emitir('synth:toggleRecording'),
 
@@ -80,10 +77,9 @@ function crearAcciones(ajustes, repintar) {
     salaMaestro: () => emitir('sala:maestro'),
     salaCandado: ({ candado }) => emitir('sala:candado', { candado }),
 
-    toggleMidi: ({ enabled }) => emitir('midi:toggleEnabled', { enabled }),
-    midiClearAll: () => emitir('midi:clearAll'),
-    midiExport: () => emitir('midi:export'),
-    midiImport: () => emitir('midi:import'),
+    midiClearAll: () => accionesMidi.borrarTodas(),
+    midiExport: () => accionesMidi.exportar(),
+    midiImport: () => accionesMidi.importar(),
 
     toggleOsc: () => emitir('osc:toggle'),
 
@@ -104,7 +100,6 @@ const oido = {
   recording: false,
   patchBrowserOpen: false,
   oscEnabled: false,
-  midiEnabled: true,
   midiDeviceCount: 0,
   sala: { dentro: false, nombre: '', n: 1, maestro: false, candado: false, entrando: false }
 };
@@ -122,7 +117,6 @@ function leerEstado(ajustes) {
     puedeDeshacer: undoRedoManager.canUndo,
     puedeRehacer: undoRedoManager.canRedo,
     bloqueo: { posible: enabled, vista, pan: panLocked, zoom: zoomLocked },
-    cabecerasFijas: getCabecerasFijas(),
     pipPanels: Object.fromEntries(abiertas.map(id => [id, true])),
     keyboardVisible: isKeyboardOpen(),
     midiMappingCount: midiLearnManager.mappingCount
@@ -135,7 +129,6 @@ const OIDOS = {
   'synth:recordingChanged': (d) => ({ recording: !!d.recording }),
   'synth:patchBrowserChanged': (d) => ({ patchBrowserOpen: !!d.open }),
   'osc:statusChanged': (d) => ({ oscEnabled: !!d.enabled }),
-  'midi:enabledChanged': (d) => ({ midiEnabled: d.enabled ?? true }),
   'midi:statusChanged': (d) => ({ midiDeviceCount: d.inputs?.length ?? 0 }),
   'midi:devicesChanged': (d) => ({ midiDeviceCount: d.count ?? 0 }),
   'sala:estado': (d) => ({
@@ -149,7 +142,7 @@ const OIDOS = {
 /** Eventos de document tras los que basta con volver a mirar */
 const AVISOS = ['synth:settingChanged', 'synth:dspChanged', 'synth:telemetryEnabledChange', 'synth:quickbarVisibilityChanged',
   'synth:bloqueoVistaChange', 'synth:cabecerasFijasChange', 'synth:modoTrabajoChange', 'synth:vistaChange',
-  'synth:inclinacionChange', 'synth:luzArmarioChange', 'synth:keyboardToggle', 'midi:mappingChanged'];
+  'synth:inclinacionChange', 'synth:luzArmarioChange', 'synth:keyboardToggle', 'midi:mappingChanged', 'midi:enabledChanged'];
 
 /** Los de las ventanas flotantes van por window */
 const AVISOS_VENTANAS = ['pip:open', 'pip:close', 'pip:focuschange', 'pip:lockchange'];
@@ -205,7 +198,6 @@ export function initElectronMenuBridge({ ajustes }) {
     acciones[action](data ?? {});
   });
 
-  oido.midiEnabled = localStorage.getItem(STORAGE_KEYS.MIDI_ENABLED) !== 'false';
   sincronizar();
   enviarTextos();
 }

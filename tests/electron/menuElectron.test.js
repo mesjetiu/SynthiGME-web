@@ -61,8 +61,8 @@ describe('Menú de escritorio: Ajustes, en los dos sentidos', () => {
       const antes = ajustes.leerAjustes()[id];
       assert.equal(opcion(id).checked, antes, `${id} no empieza como en Ajustes`);
       await pulsar(id);
-      // El motor de audio y el MIDI los enciende la aplicación: aquí no está, y el menú no debe adelantarse
-      const deLaAplicacion = ['dspEnabledCheckbox', 'midiEnabled'].includes(id);
+      // El motor de audio lo enciende la aplicación: aquí no está, y el menú no debe adelantarse
+      const deLaAplicacion = id === 'dspEnabledCheckbox';
       const esperado = deLaAplicacion ? antes : !antes;
       assert.equal(ajustes.leerAjustes()[id], esperado, `${id} no llega a Ajustes`);
       assert.equal(opcion(id).checked, esperado, `${id} no vuelve al menú`);
@@ -103,7 +103,7 @@ describe('Menú de escritorio: Ajustes, en los dos sentidos', () => {
 
   it('«Ajustes…» abre la pestaña pedida, también con el diálogo ya abierto', async () => {
     const pedidas = oir('synth:toggleSettings');
-    for (const [id, tab] of [['ajustes', 'interface'], ['ajustesAudio', 'audio'], ['atajosDeTeclado', 'controls'], ['ajustesAvanzados', 'advanced'],
+    for (const [id, tab] of [['abrirGeneral', 'general'], ['abrirPantalla', 'interface'], ['ajustesAudio', 'audio'], ['atajosDeTeclado', 'controls'], ['abrirAvanzado', 'advanced'],
       ['ajustesMidi', 'midi'], ['ajustesOsc', 'osc'], ['acercaDe', 'about']]) {
       await pulsar(id);
       assert.equal(pedidas.at(-1).tabId, tab);
@@ -111,6 +111,8 @@ describe('Menú de escritorio: Ajustes, en los dos sentidos', () => {
       assert.equal(ajustes.activeTab, tab);
       assert.ok(ajustes.tabButtons[tab]);
     }
+    await pulsar('ajustes');
+    assert.equal(pedidas.at(-1).tabId, undefined, 'como en la web: por donde se dejó');
     ajustes.close();
   });
 });
@@ -178,6 +180,22 @@ describe('Menú de escritorio: lo que está en la barra rápida', () => {
     closeKeyboard();
     await esperar();
     assert.equal(opcion('teclados').checked, false);
+  });
+
+  it('borrar todas las asignaciones MIDI pregunta antes, como en Ajustes', async () => {
+    const { midiLearnManager } = await import('../../src/assets/js/midi/midiLearnManager.js');
+    midiLearnManager._mappings.set('x', { midiKey: 'x', target: { moduleId: 'nada' } });
+    await contar('midi:mappingChanged');
+    const responde = async (boton) => {
+      await pulsar('midiBorrar');
+      document.querySelector(`.confirm-dialog .confirm-dialog__btn--${boton}`).click();
+      await esperar(400);
+    };
+    await responde('cancel');
+    assert.equal(midiLearnManager.mappingCount, 1);
+    await responde('confirm');
+    assert.equal(midiLearnManager.mappingCount, 0);
+    assert.equal(opcion('midiBorrar').enabled, false);
   });
 
   it('las cabeceras fijas van y vuelven', async () => {
@@ -249,7 +267,7 @@ describe('Menú de escritorio: el hilo entre los dos lados', () => {
     t.mock.method(console, 'error', (...a) => quejas.push(a.join(' ')));
     t.mock.method(console, 'warn', (...a) => quejas.push(a.join(' ')));
     // Las demás se pulsan una a una arriba; estas solo piden un evento
-    for (const id of ['deshacer', 'rehacer', 'zoomIn', 'zoomOut', 'zoomReset', 'midiBorrar', 'midiExportar', 'midiImportar', 'midiEnabled']) {
+    for (const id of ['deshacer', 'rehacer', 'zoomIn', 'zoomOut', 'zoomReset', 'midiImportar']) {
       opcion(id).click(opcion(id));
     }
     await esperar();

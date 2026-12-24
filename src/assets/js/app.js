@@ -398,20 +398,6 @@ class App {
     });
     initMIDILearnOverlay();
 
-    // Escuchar eventos MIDI desde menú Electron
-    document.addEventListener('midi:toggleEnabled', (e) => {
-      midiLearnManager.setEnabled(e.detail?.enabled ?? true);
-    });
-    document.addEventListener('midi:clearAll', () => {
-      midiLearnManager.clearAllMappings();
-    });
-    document.addEventListener('midi:export', () => {
-      midiLearnManager.downloadMappings();
-    });
-    document.addEventListener('midi:import', () => {
-      midiLearnManager.uploadMappings();
-    });
-
     // Resize handler con debounce
     let appResizeTimer = null;
     const runAppResizeWork = () => {

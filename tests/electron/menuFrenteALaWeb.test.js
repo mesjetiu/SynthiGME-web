@@ -5,11 +5,12 @@
  *
  * Si este test falla porque has añadido algo a la web: ponlo en el menú y apúntalo en su tabla,
  * o explica en la tabla por qué no va. Las dos cosas valen; lo que no vale es no enterarse.
+ * También falla si algo se llama de otra manera, enseña otro atajo o cae en otra sección.
  */
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { montar, opcion, opcionesDelMenu } from './menuDePrueba.js';
+import { montar, opcion, opcionesDelMenu, esperar } from './menuDePrueba.js';
 
 /** Botón de la barra rápida → opción del menú */
 const BARRA_RAPIDA = {
@@ -25,8 +26,8 @@ const BARRA_RAPIDA = {
   btnKeyboard: 'teclados',
   btnRecord: 'grabar',
   btnReset: 'reiniciar',
-  btnSala: 'salaAbrir',
-  btnOsc: 'osc-enable-checkbox',
+  btnSala: 'sala',
+  btnOsc: 'osc',
   btnFullscreen: 'pantallaCompleta',
   btnGeneralSettings: 'ajustes',
   btnGlobalMute: 'mute'
@@ -84,17 +85,30 @@ const SOLO_EN_AJUSTES = {
   '.settings-update-btn': 'actualiza la web instalada; en el escritorio, Ayuda → Buscar actualizaciones',
   '[data-abre]': 'llevan a otra página de Ajustes',
   '.audio-settings-content select:not(#webAudioLatencySelect), .audio-settings-content button, [data-tab="audio"] .settings-subpage button':
-    'dispositivos y conexiones: son los que tenga cada ordenador, en una matriz (Audio → Configuración de audio)',
-  '.recording-settings-content select': 'la grabadora (Audio → Configuración de audio)',
+    'dispositivos y conexiones: son los que tenga cada ordenador, en una matriz (Audio → Tarjetas, conexiones y grabación)',
+  '.recording-settings-content select': 'la grabadora (Audio → Tarjetas, conexiones y grabación)',
   '#osc-sc-port-input, #osc-port-input, #osc-prefix-input, .osc-targets-add__ip, .osc-targets-add__port': 'se escriben',
   '[data-tab="osc"] button': 'lista de destinos, que se escriben',
   '[data-tab="about"] a': 'créditos y enlaces (Ayuda → Acerca de)',
   '[data-tab="midi"] button': 'los mismos del menú MIDI: midiExportar, midiImportar, midiBorrar'
 };
 
-let ajustes, controles;
+/** Sección de Ajustes → menú donde van sus opciones */
+const SECCIONES = {
+  general: 'ajustesGeneral',
+  interface: 'ajustesPantalla',
+  controls: 'ajustesManejo',
+  audio: 'audio',
+  midi: 'midi',
+  osc: 'osc',
+  advanced: 'ajustesAvanzado',
+  about: 'ayuda'
+};
+
+let ajustes, controles, i18n, keyboardShortcuts;
 before(async () => {
-  ({ ajustes } = await montar('es'));
+  ({ ajustes, i18n } = await montar('es'));
+  ({ keyboardShortcuts } = await import('../../src/assets/js/ui/keyboardShortcuts.js'));
   for (const tab of Object.keys(ajustes.tabButtons)) ajustes._asegurarPestana(tab);
   controles = [...Object.values(ajustes.tabContents)].flatMap(c => [...c.querySelectorAll('input, select, button, a, textarea')]);
 });
@@ -122,9 +136,13 @@ describe('El menú de escritorio frente a la web', () => {
     cuadra(BARRA_RAPIDA, resto.map(b => b.id), 'Barra rápida');
   });
 
-  it('cada atajo de teclado', async () => {
-    const { keyboardShortcuts } = await import('../../src/assets/js/ui/keyboardShortcuts.js');
+  it('cada atajo de teclado, y el menú enseña el mismo', async () => {
     cuadra(ATAJOS, keyboardShortcuts.getActionIds(), 'Atajos');
+    const { acelerador } = await import('../../src/assets/js/ui/electronMenuBridge.js');
+    const enseña = ([atajo, id]) => [atajo, opcion(id).accelerator ?? null];
+    const van = Object.entries(ATAJOS).filter(([, id]) => !Array.isArray(id));
+    assert.deepEqual(Object.fromEntries(van.map(enseña)),
+      Object.fromEntries(van.map(([atajo]) => [atajo, acelerador(keyboardShortcuts.get(atajo))])));
   });
 
   it('cada opción del menú contextual', () => {
@@ -177,10 +195,53 @@ describe('El menú de escritorio frente a la web', () => {
     for (const p of pedidos) assert.ok(opcionesDelMenu().some(o => o.item.id === p), `${p} está escrito, pero no cuelga de ningún menú`);
   });
 
+  it('todo se llama igual que en la web, en todos los idiomas', async () => {
+    const limpio = (x) => x.replaceAll('&&', '&').replace(/…$/, '').trim();
+    const boton = (b) => (b.querySelector('.quick-panel__nombre') ?? b).textContent.trim() || b.getAttribute('aria-label');
+    const distintos = [];
+    // Los de solo icono llevan de más el atajo y alguna palabra: «Silenciar audio (M)»
+    const mira = (donde, web, menu, corto = false) => {
+      if (web !== limpio(menu) && !(corto && web.startsWith(limpio(menu)))) distintos.push(`${donde}: «${web}», y en el menú «${menu}»`);
+    };
+    for (const idioma of i18n.getSupportedLocales()) {
+      await i18n.setLocale(idioma);
+      await esperar();
+      for (const [id, donde] of Object.entries(BARRA_RAPIDA)) {
+        const b = document.getElementById(id);
+        // Aprender lleva detrás lo que es
+        if (id === 'btnAprender') assert.ok(opcion(donde).label.startsWith(boton(b)), idioma);
+        else if (id !== 'btnPip' && id !== 'btnGeneralSettings') mira(`${idioma} ${id}`, boton(b), opcion(donde).label, !b.textContent.trim());
+      }
+      mira(`${idioma} btnPip`, boton(document.getElementById('btnPip')), opcion('panelesFlotantes').label);
+      mira(`${idioma} btnGeneralSettings`, boton(document.getElementById('btnGeneralSettings')), opcion('menuAjustes').label);
+      for (const [tab, menu] of Object.entries(SECCIONES)) {
+        if (tab !== 'about') mira(`${idioma} ${tab}`, ajustes.tabButtons[tab].textContent.trim(), opcion(menu).label);
+      }
+      for (const el of controles) {
+        const item = el.id && opcion(el.id === 'languageSelect' ? 'idioma' : el.id);
+        if (!item) continue;
+        mira(`${idioma} ${el.id}`, el.closest('.settings-row').querySelector('.settings-row__label').textContent.trim(), item.label);
+        for (const o of el.options ?? []) mira(`${idioma} ${el.id}`, o.textContent.trim(), opcion(`${item.id}:${o.value}`).label);
+      }
+    }
+    await i18n.setLocale('es');
+    await esperar();
+    assert.deepEqual(distintos, []);
+  });
+
+  it('cada ajuste, en el menú de su sección y en el orden de la ventana', () => {
+    assert.deepEqual(Object.keys(SECCIONES).sort(), Object.keys(ajustes.tabButtons).sort(), 'sección nueva sin menú');
+    for (const [tab, menu] of Object.entries(SECCIONES)) {
+      const deLaVentana = controles.filter(el => ajustes.tabContents[tab].contains(el))
+        .map(el => (el.id === 'languageSelect' ? 'idioma' : el.id)).filter(id => id && opcion(id));
+      const delMenu = opcion(menu).submenu.map(i => i.id).filter(id => deLaVentana.includes(id));
+      assert.deepEqual(delMenu, deLaVentana, tab);
+    }
+  });
+
   it('cada pestaña de Ajustes se puede abrir desde el menú', () => {
     const fuente = readFileSync(new URL('../../electron/menuTemplate.cjs', import.meta.url), 'utf8');
-    // «General» está repartida entera por los menús Archivo, Edición y Preferencias
-    const abre = new Set([...fuente.matchAll(/ajustesDe\('\w+', '[^']+', '(\w+)'\)|\{ tab: '(\w+)' \}/g)].map(m => m[1] ?? m[2]));
-    assert.deepEqual(Object.keys(ajustes.tabButtons).filter(tab => !abre.has(tab) && tab !== 'general'), []);
+    const abre = new Set([...fuente.matchAll(/ajustesDe\('\w+', '[^']+', '(\w+)'\)/g)].map(m => m[1]));
+    assert.deepEqual(Object.keys(ajustes.tabButtons).filter(tab => !abre.has(tab)), []);
   });
 });

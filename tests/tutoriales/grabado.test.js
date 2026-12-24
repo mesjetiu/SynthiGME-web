@@ -5,7 +5,7 @@ import { synthiDeFabrica } from './comun.js';
 import { Metas, esDelSecuenciador, metasDe } from '../../src/assets/js/tutoriales/metas.js';
 import { tutorialDe } from '../../src/assets/js/tutoriales/catalogo.js';
 import { Guia } from '../../src/assets/js/tutoriales/guia.js';
-import { grabar, pistaDe } from '../../src/assets/js/tutoriales/grabado.js';
+import { grabar, marcaDe, pistaDe } from '../../src/assets/js/tutoriales/grabado.js';
 import { pulsados } from '../../src/assets/js/core/pulsados.js';
 
 let s, sec, metas;
@@ -137,4 +137,41 @@ it('la vista va sola con la luz en los pasos de manejar el secuenciador, y en lo
   const solos = (id) => tutorialDe(id).pasos.filter(p => metasDe(p).some(esDelSecuenciador)).map(p => p.id);
   assert.deepEqual(solos('graba-una-melodia'), ['tocar', 'escuchar', 'despacio']);
   assert.deepEqual(solos('teclado-altura'), []);
+});
+
+describe('Tutoriales: llegar a un paso, marcarlo y grabar otra pista', () => {
+  it('brilla el botón que acerca al paso, y solo cuenta parado', () => {
+    const meta = { paso: 7 };
+    toque('runForward');
+    assert.deepEqual(metas.ahora(meta), { pulsa: 'boton/stop' });
+    for (const [paso, boton] of [[3, 'stepForward'], [9, 'stepReverse'], [300, 'resetSequence']]) {
+      sec.ponerMarcha({ paso, transporte: 0, desborde: false });
+      assert.deepEqual(metas.ahora(meta), { pulsa: `boton/${boton}` });
+      assert.equal(metas.hecho(meta), false);
+    }
+    metas.hacer(meta);
+    assert.equal(metas.hecho(meta), true);
+  });
+
+  it('la marca de la llave 4, en su paso y en ninguno de antes, sin tocar las notas', () => {
+    const meta = { marca: 4, en: 8 };
+    grabar(sec, { escribe: [60, 62, 64] });
+    const antes = pistaDe(sec);
+    sec.ponerMarcha({ paso: 7, transporte: 0, desborde: false });
+    assert.deepEqual(metas.ahora(meta), { pulsa: 'boton/stepForward' });
+    metas.hacer({ marca: 4, en: 5 });
+    assert.deepEqual([metas.hecho(meta), metas.marcaDeMas(meta)], [false, true]);
+    metas.hacer(meta);
+    assert.deepEqual([metas.hecho(meta), metas.marcaDeMas(meta), marcaDe(sec, 4)], [true, false, 8]);
+    assert.deepEqual(pistaDe(sec), antes);
+  });
+
+  it('un gesto en la pista B no toca la A', () => {
+    grabar(sec, { graba: 'notas', toca: [60, 62] });
+    const antes = JSON.stringify(pistaDe(sec));
+    const meta = { graba: 'gesto', pista: 'B', cuanto: 1.5, pasos: 40, con: 'joystick/left/y' };
+    assert.equal(metas.hecho(meta), false);
+    metas.hacer(meta);
+    assert.deepEqual([metas.hecho(meta), JSON.stringify(pistaDe(sec))], [true, antes]);
+  });
 });

@@ -18,6 +18,10 @@ function knob(value, min = 0, max = 10, onChange = () => {}) {
     }
   };
 }
+const uiCon = (rangos) => {
+  const knobs = Object.fromEntries(Object.entries(rangos).map(([k, r]) => [k, knob(...r)]));
+  return { knobs, serialize: () => Object.fromEntries(Object.entries(knobs).map(([k, x]) => [k, x.value])) };
+};
 const ui = (...claves) => {
   const knobs = Object.fromEntries(claves.map((k, i) => [k, knob(i + 1)]));
   return { knobs, serialize: () => Object.fromEntries(Object.entries(knobs).map(([k, x]) => [k, x.value])) };
@@ -80,7 +84,7 @@ export function synthi() {
       return o;
     }),
     _noiseUIs: serie(2, n => `panel3-noise-${n}`, () => ui('colour', 'level')),
-    _randomVoltageUIs: { 'panel3-random-cv': ui('mean', 'variance', 'voltage1', 'voltage2', 'key') },
+    _randomVoltageUIs: { 'panel3-random-cv': uiCon({ mean: [1, -5, 5], variance: [2, -5, 5], voltage1: [3], voltage2: [4], key: [5, -5, 5] }) },
     _envelopeShaperUIs: serie(3, n => `envelopeShaper${n}`, () => ui('mode', 'delay', 'attack', 'decay', 'sustain', 'release', 'envelopeLevel', 'signalLevel')),
     _panel1FilterUIs: { ...serie(4, n => `flp${n}-module`, () => ui('frequency', 'response', 'level')), ...serie(4, n => `fhp${n}-module`, () => ui('frequency', 'response', 'level')) },
     _panel1RingModUIs: serie(3, n => `ringModulator${n}`, () => ui('level')),

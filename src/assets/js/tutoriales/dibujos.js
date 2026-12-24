@@ -9,7 +9,9 @@
  *                                                   `desliza`, de 0 a 1 de lo que dura cada nota) y, debajo, lo que suena:
  *                                                   'sueltas', 'ligadas' (solo ataca la primera) o 'redispara'
  *   { secuencia: [0, 4, 7], va?, curva? }          la memoria del secuenciador, una raya por paso; debajo, una flecha con el
- *                                                   sentido, 'adelante' o 'atras', y con `curva`, lo que se movió la mano
+ *                                                   sentido, 'adelante', 'atras' o 'vuelve' (llega al final y salta al principio);
+ *                                                   con `curva`, lo que se movió la mano; con `encima`, otra pista, de 0 a 1;
+ *                                                   `este`, el paso que hay que mirar
  *   { mapa: 'panel-3' }                             los siete paneles, con uno encendido
  *   { anyos: 1971, de? }                            unos años, con uno encendido: los del Synthi 100 o, con `de: 'gabinete'`, los suyos
  *
@@ -109,18 +111,22 @@ function notas({ notas: alturas, puerta, cola = 0, desliza = 0 }) {
   return linea(linea1, 'trazo trazo--curva') + linea([[x0, suelo], [x0 + w, suelo]], 'eje') + linea([[x0, suelo], ...forma, [x0 + w, suelo]]);
 }
 
-function secuencia({ secuencia: alturas, va, curva }) {
+function secuencia({ secuencia: alturas, va, curva, encima, este }) {
   const [x0, w, suelo, techo] = [6, ANCHO - 12, va ? ALTO - 18 : ALTO - 6, 8];
   const [ancho, tope] = [w / alturas.length, Math.max(...alturas)];
   // La altura más grave también se ve: grabado no es lo mismo que en blanco
   const alto = (v) => (0.12 + 0.88 * v / tope) * (suelo - techo);
-  const pasos = alturas.map((v, i) => barra(x0 + (i + 0.08) * ancho, suelo - alto(v), ancho * 0.84, alto(v))).join('');
+  const pasos = alturas.map((v, i) => barra(x0 + (i + 0.08) * ancho, suelo - alto(v), ancho * 0.84, alto(v), i === este ? 'raya raya--este' : 'raya')).join('');
   const mano = curva ? linea(alturas.map((v, i) => [x0 + (i + 0.5) * ancho, suelo - alto(v)]), 'trazo trazo--curva') : '';
-  if (!va) return pasos + mano;
+  const otra = encima ? linea(encima.map((v, i) => [x0 + (i + 0.5) * w / encima.length, suelo - 2 - v * (suelo - techo)]), 'trazo trazo--curva') : '';
+  if (!va) return pasos + mano + otra;
   const y = ALTO - 7;
   const [cola, punta] = va === 'adelante' ? [x0 + 4, x0 + w - 4] : [x0 + w - 4, x0 + 4];
   const atras = Math.sign(cola - punta) * 7;
-  return pasos + mano + linea([[cola, y], [punta, y]], 'trazo trazo--curva') + linea([[punta + atras, y - 5], [punta, y], [punta + atras, y + 5]], 'trazo trazo--curva');
+  // La que vuelve sale de debajo del último paso y sube al primero
+  const gancho = va === 'vuelve' ? [[cola, y - 8]] : [];
+  const flecha = va === 'vuelve' ? [[punta - 5, y - 3], [punta, y - 9], [punta + 5, y - 3]] : [[punta + atras, y - 5], [punta, y], [punta + atras, y + 5]];
+  return pasos + mano + otra + linea([...gancho, [cola, y], [punta, y], ...(va === 'vuelve' ? [[punta, y - 8]] : [])], 'trazo trazo--curva') + linea(flecha, 'trazo trazo--curva');
 }
 
 /** Arriba el armario, abajo el pupitre, con el cuero entre las matrices. */

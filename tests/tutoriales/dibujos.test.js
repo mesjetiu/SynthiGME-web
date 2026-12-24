@@ -26,7 +26,7 @@ describe('Tutoriales: los dibujos', () => {
   it('todos son un SVG sin números rotos, y lo que no se conoce no dibuja nada', () => {
     const todos = [...Object.keys(ONDAS).map(onda => ({ onda })), { filtro: 'lp', corte: 0.3 }, { filtro: 'hp', corte: 0.3 },
       { altura: 0.5, vueltas: 3 }, { mapa: 'panel-3' },
-      { secuencia: [0, 4, 7] }, { secuencia: [0, 0.5, 1, 0.5], va: 'atras', curva: true }, ...ANYOS.map(anyos => ({ anyos }))];
+      { secuencia: [0, 4, 7] }, { secuencia: [0, 0.5, 1, 0.5], va: 'atras', curva: true }, { secuencia: [0, 4, 7], va: 'vuelve', encima: [0, 1, 0], este: 1 }, ...ANYOS.map(anyos => ({ anyos }))];
     for (const que of todos) {
       const svg = dibujar(que);
       assert.match(svg, /^<svg [^>]*aria-hidden="true">.*<\/svg>$/);
@@ -41,6 +41,7 @@ describe('Tutoriales: los dibujos', () => {
     assert.ok([...svg().matchAll(/height="([\d.]+)"/g)].every(m => +m[1] > 4));
     const punta = (va) => +svg(va).match(/d="M[\d. ]+L([\d.]+) /)[1];
     assert.ok(punta('adelante') > 250 && punta('atras') < 50);
+    assert.equal(cuantas(dibujar({ secuencia: [0, 2, 4], este: 1 }), 'raya raya--este'), 1);
   });
 
   it('en el mapa y en los años, uno encendido', () => {

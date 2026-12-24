@@ -1,0 +1,47 @@
+/** Ajustes → Manejo → «Pines con un solo toque»: de serie, el primer toque solo dice qué une el pin. */
+import { it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!DOCTYPE html><body></body>', { pretendToBeVisual: true, url: 'http://localhost/' });
+for (const k of ['window', 'document', 'CustomEvent', 'HTMLElement', 'MutationObserver', 'localStorage', 'getComputedStyle']) global[k] = k === 'window' ? dom.window : dom.window[k];
+dom.window.matchMedia = () => ({ matches: false });
+const { MatrixTooltip } = await import('../../src/assets/js/ui/matrixTooltip.js');
+const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
+
+let pin, clics;
+beforeEach(() => {
+  localStorage.clear();
+  document.body.innerHTML = '<table><tr><td><button class="pin-btn" data-row="0" data-col="0"></button></td></tr></table>';
+  const table = document.querySelector('table');
+  new MatrixTooltip().attachToMatrix(table, { sourceMap: new Map([[0, { kind: 'echo' }]]), destMap: new Map([[0, { kind: 'reverbInput' }]]) });
+  pin = table.querySelector('button');
+  clics = 0;
+  table.addEventListener('click', () => clics++);
+});
+/** Lo que hace el navegador: tras el dedo, un clic, salvo que alguien lo haya impedido. */
+function toque() {
+  const dedo = { clientX: 5, clientY: 5 };
+  const suceso = (tipo, touches) => {
+    const ev = new window.Event(tipo, { bubbles: true, cancelable: true });
+    Object.defineProperties(ev, { touches: { value: touches }, changedTouches: { value: [dedo] } });
+    return pin.dispatchEvent(ev);
+  };
+  suceso('touchstart', [dedo]);
+  if (suceso('touchend', [])) pin.click();
+}
+
+it('de serie, el segundo toque es el que pone', () => {
+  toque();
+  assert.equal(clics, 0);
+  assert.ok(document.querySelector('.matrix-tooltip.is-visible'));
+  toque();
+  assert.equal(clics, 1);
+});
+
+it('con el ajuste, el primero ya lo pone, y también dice qué une', () => {
+  localStorage.setItem(STORAGE_KEYS.SINGLE_TAP_PINS, 'true');
+  toque();
+  assert.equal(clics, 1);
+  assert.ok(document.querySelector('.matrix-tooltip.is-visible'));
+});

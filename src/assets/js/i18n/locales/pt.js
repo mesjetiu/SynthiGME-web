@@ -75,6 +75,8 @@ export default {
   "settings.display.touchInteraction.singleFingerPan.description": "Sem isto, são precisos dois",
   "settings.display.touchInteraction.multitouch": "Vários botões ao mesmo tempo",
   "settings.display.touchInteraction.multitouch.description": "Um com cada dedo. Sem isto só responde um, e ao ampliar nada se move sem querer",
+  "settings.display.touchInteraction.singleTapPins": "Pinos com um só toque",
+  "settings.display.touchInteraction.singleTapPins.description": "Sem isto, o primeiro toque diz o que o pino liga e o segundo coloca-o",
   "settings.osc.description": "OSC liga vários SynthiGME ou outros programas pela rede local: o que se move num move-se em todos",
   "settings.osc.enable": "Ativar OSC",
   "settings.osc.mode": "Sentido",

@@ -289,7 +289,11 @@ const MANEJO = [
         (enabled) => avisar('synth:multitouchControlsChange', { enabled }), {
           nombre: 'settings.display.touchInteraction.multitouch',
           detalle: 'settings.display.touchInteraction.multitouch.description'
-        })
+        }),
+      siNo('singleTapPinsCheckbox', K.SINGLE_TAP_PINS, false, null, {
+        nombre: 'settings.display.touchInteraction.singleTapPins',
+        detalle: 'settings.display.touchInteraction.singleTapPins.description'
+      })
     ]
   },
   {

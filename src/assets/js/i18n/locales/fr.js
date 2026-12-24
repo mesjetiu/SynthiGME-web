@@ -75,6 +75,8 @@ export default {
   "settings.display.touchInteraction.singleFingerPan.description": "Sinon, il en faut deux",
   "settings.display.touchInteraction.multitouch": "Plusieurs boutons à la fois",
   "settings.display.touchInteraction.multitouch.description": "Un par doigt. Sinon un seul répond, et rien ne bouge par erreur en zoomant",
+  "settings.display.touchInteraction.singleTapPins": "Broches d'un seul toucher",
+  "settings.display.touchInteraction.singleTapPins.description": "Sinon, le premier toucher dit ce que la broche relie et le second la place",
   "settings.osc.description": "OSC relie plusieurs SynthiGME ou d'autres programmes par le réseau local : ce qui bouge dans l'un bouge dans tous",
   "settings.osc.enable": "Activer OSC",
   "settings.osc.mode": "Sens",

@@ -75,6 +75,8 @@ export default {
   "settings.display.touchInteraction.singleFingerPan.description": "Jinak jsou potřeba dva",
   "settings.display.touchInteraction.multitouch": "Více knoflíků najednou",
   "settings.display.touchInteraction.multitouch.description": "Každý jedním prstem. Jinak reaguje jen jeden a při přibližování se nic nepohne omylem",
+  "settings.display.touchInteraction.singleTapPins": "Kolíky jedním klepnutím",
+  "settings.display.touchInteraction.singleTapPins.description": "Jinak první klepnutí ukáže, co kolík spojuje, a druhé ho zasune",
   "settings.osc.description": "OSC propojuje více SynthiGME nebo jiné programy v místní síti: co se pohne v jednom, pohne se ve všech",
   "settings.osc.enable": "Povolit OSC",
   "settings.osc.mode": "Směr",

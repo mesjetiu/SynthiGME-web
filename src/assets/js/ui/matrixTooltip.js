@@ -23,6 +23,7 @@
  * 3. Event Integration:
  *    - Desktop: mouseenter/mouseleave on pins
  *    - Mobile: first tap shows tooltip + pulse, second tap (while visible) toggles pin
+ *      (Ajustes → Manejo → «Pines con un solo toque»: el primero ya lo pone)
  *    - Auto-hide: 5s timeout OR tap outside
  * 
  * ─────────────────────────────────────────────────────────────────────────────
@@ -42,6 +43,7 @@ import { getPinSublabel } from './pinColorMenu.js';
 import { registerTooltipHideCallback, hideOtherTooltips } from './tooltipManager.js';
 import { pinFromEvent } from './largeMatrix.js';
 import { iluminar } from './brilloMando.js';
+import { STORAGE_KEYS } from '../utils/constants.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // LABEL GENERATION
@@ -755,14 +757,17 @@ export class MatrixTooltip {
     }
     
     // First tap or different pin: show tooltip and prevent toggle
-    ev.preventDefault();
-    
-    // Block the synthetic click event that will follow this touchend
-    this._blockNextClick = true;
-    if (this._clickBlockTimeout) clearTimeout(this._clickBlockTimeout);
-    this._clickBlockTimeout = setTimeout(() => {
-      this._blockNextClick = false;
-    }, 500); // 500ms should be more than enough for synthetic click
+    // (con «Pines con un solo toque», el clic sigue adelante y lo pone)
+    if (localStorage.getItem(STORAGE_KEYS.SINGLE_TAP_PINS) !== 'true') {
+      ev.preventDefault();
+      
+      // Block the synthetic click event that will follow this touchend
+      this._blockNextClick = true;
+      if (this._clickBlockTimeout) clearTimeout(this._clickBlockTimeout);
+      this._clickBlockTimeout = setTimeout(() => {
+        this._blockNextClick = false;
+      }, 500); // 500ms should be more than enough for synthetic click
+    }
     
     const table = btn.closest('table');
     const maps = this._getMapsForTable(table);

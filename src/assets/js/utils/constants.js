@@ -184,6 +184,9 @@ export const STORAGE_KEYS = {
   /** Multitouch en controles: permite mover varios knobs/faders simultáneamente */
   MULTITOUCH_CONTROLS: `${STORAGE_PREFIX}multitouch-controls`,
   
+  /** Al tacto, el primer toque ya pone el pin (de serie, el primero solo dice qué une) */
+  SINGLE_TAP_PINS: `${STORAGE_PREFIX}single-tap-pins`,
+  
   /** Pan con un dedo: arrastrar el canvas con un dedo en dispositivos táctiles */
   SINGLE_FINGER_PAN: `${STORAGE_PREFIX}single-finger-pan`,
   

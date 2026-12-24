@@ -627,6 +627,24 @@ settings.display.touchInteraction.multitouch.description:
   pt: "Um com cada dedo. Sem isto só responde um, e ao ampliar nada se move sem querer"
   cs: "Každý jedním prstem. Jinak reaguje jen jeden a při přibližování se nic nepohne omylem"
 
+settings.display.touchInteraction.singleTapPins:
+  en: Pins with a single tap
+  es: Pines con un solo toque
+  fr: "Broches d'un seul toucher"
+  de: Stifte mit einem Tippen
+  it: Pin con un solo tocco
+  pt: Pinos com um só toque
+  cs: Kolíky jedním klepnutím
+
+settings.display.touchInteraction.singleTapPins.description:
+  en: Without this, the first tap says what the pin connects and the second one plugs it in
+  es: Sin esto, el primer toque dice qué une el pin y el segundo lo pone
+  fr: Sinon, le premier toucher dit ce que la broche relie et le second la place
+  de: Sonst zeigt das erste Tippen, was der Stift verbindet, und das zweite steckt ihn
+  it: Altrimenti il primo tocco dice cosa unisce il pin e il secondo lo inserisce
+  pt: Sem isto, o primeiro toque diz o que o pino liga e o segundo coloca-o
+  cs: Jinak první klepnutí ukáže, co kolík spojuje, a druhé ho zasune
+
 # Sección: OSC (Open Sound Control)
 settings.osc.description:
   en: "OSC links several SynthiGME or other programs over the local network: what moves in one moves in all"

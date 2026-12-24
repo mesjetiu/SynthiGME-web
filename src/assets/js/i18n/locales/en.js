@@ -75,6 +75,8 @@ export default {
   "settings.display.touchInteraction.singleFingerPan.description": "Without this, two fingers are needed",
   "settings.display.touchInteraction.multitouch": "Several knobs at once",
   "settings.display.touchInteraction.multitouch.description": "One with each finger. Without this, only one answers, and zooming moves nothing by accident",
+  "settings.display.touchInteraction.singleTapPins": "Pins with a single tap",
+  "settings.display.touchInteraction.singleTapPins.description": "Without this, the first tap says what the pin connects and the second one plugs it in",
   "settings.osc.description": "OSC links several SynthiGME or other programs over the local network: what moves in one moves in all",
   "settings.osc.enable": "Enable OSC",
   "settings.osc.mode": "Direction",

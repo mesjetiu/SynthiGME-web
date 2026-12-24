@@ -251,6 +251,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     submenu: [
       casilla('singleFingerPanCheckbox', 'settings.display.touchInteraction.singleFingerPan'),
       casilla('multitouchControlsCheckbox', 'settings.display.touchInteraction.multitouch'),
+      casilla('singleTapPinsCheckbox', 'settings.display.touchInteraction.singleTapPins'),
       raya,
       casilla('faderLinearCheckbox', 'settings.display.faderResponse.linear'),
       conPuntos(ajustesDe('atajosDeTeclado', 'settings.shortcuts', 'controls'))

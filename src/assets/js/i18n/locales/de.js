@@ -75,6 +75,8 @@ export default {
   "settings.display.touchInteraction.singleFingerPan.description": "Sonst sind zwei nötig",
   "settings.display.touchInteraction.multitouch": "Mehrere Regler gleichzeitig",
   "settings.display.touchInteraction.multitouch.description": "Einer pro Finger. Sonst reagiert nur einer, und beim Zoomen bewegt sich nichts versehentlich",
+  "settings.display.touchInteraction.singleTapPins": "Stifte mit einem Tippen",
+  "settings.display.touchInteraction.singleTapPins.description": "Sonst zeigt das erste Tippen, was der Stift verbindet, und das zweite steckt ihn",
   "settings.osc.description": "OSC verbindet mehrere SynthiGME oder andere Programme im lokalen Netz: Was sich in einem bewegt, bewegt sich in allen",
   "settings.osc.enable": "OSC aktivieren",
   "settings.osc.mode": "Richtung",

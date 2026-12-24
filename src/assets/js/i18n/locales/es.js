@@ -75,6 +75,8 @@ export default {
   "settings.display.touchInteraction.singleFingerPan.description": "Sin esto, hacen falta dos",
   "settings.display.touchInteraction.multitouch": "Varios mandos a la vez",
   "settings.display.touchInteraction.multitouch.description": "Uno con cada dedo. Sin esto solo responde uno, y al ampliar no se mueve nada sin querer",
+  "settings.display.touchInteraction.singleTapPins": "Pines con un solo toque",
+  "settings.display.touchInteraction.singleTapPins.description": "Sin esto, el primer toque dice qué une el pin y el segundo lo pone",
   "settings.osc.description": "OSC une varios SynthiGME, u otros programas, por la red local: lo que se mueve en uno se mueve en todos",
   "settings.osc.enable": "Activar OSC",
   "settings.osc.mode": "Sentido",

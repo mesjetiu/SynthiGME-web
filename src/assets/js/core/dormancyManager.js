@@ -228,12 +228,12 @@ export class DormancyManager {
     const panel6Connections = this._getPanel6Connections();
     
     // ─────────────────────────────────────────────────────────────────────────
-    // OSCILLATORS (Panel 3) - 9 osciladores con 2 salidas cada uno
+    // OSCILLATORS (Panel 3) - 12 osciladores con 2 salidas cada uno
     // ─────────────────────────────────────────────────────────────────────────
-    for (let oscIndex = 0; oscIndex < 9; oscIndex++) {
-      const hasOutput = panel5Connections.some(c => 
-        c.source?.kind === 'panel3Osc' && c.source?.oscIndex === oscIndex
-      );
+    // Los nueve primeros salen por el Panel 5; los tres últimos, por el 6.
+    for (let oscIndex = 0; oscIndex < 12; oscIndex++) {
+      const sale = c => c.source?.kind === 'panel3Osc' && c.source?.oscIndex === oscIndex;
+      const hasOutput = panel5Connections.some(sale) || panel6Connections.some(sale);
       
       // Solo actualizar si el módulo existe (ha sido inicializado)
       const module = this._findModule(`osc-${oscIndex}`);

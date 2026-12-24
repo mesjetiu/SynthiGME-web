@@ -100,6 +100,13 @@ describe('Escritorio: encerrado y empaquetado', () => {
     for (let i = 0; i < 100 && !existsSync(dicho); i++) await new Promise(r => setTimeout(r, 50));
     assert.equal(readFileSync(dicho, 'utf8'), 'con sus opciones\n');
   });
+
+  it('en Linux salen un AppImage que no pide libfuse2 y un .deb que el escritorio reconoce', () => {
+    const { build, desktopName } = JSON.parse(leer('package.json'));
+    assert.deepEqual(build.linux.target, ['AppImage', 'deb']);
+    assert.notEqual(build.toolsets.appimage, '0.0.0');
+    assert.equal(desktopName, `${build.linux.executableName}.desktop`);
+  });
 });
 
 describe('Escritorio: la ventana', () => {

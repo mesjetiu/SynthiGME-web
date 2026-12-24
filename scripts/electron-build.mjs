@@ -47,7 +47,11 @@ console.log(`Build version: ${buildVersion}`);
 
 // Ejecutar electron-builder con la variable de entorno
 try {
-  execSync(`npx electron-builder ${args}`, {
+  // La fecha va también en la versión del .deb: sin ella, el sistema toma por ya instalada cualquier
+  // compilación con el mismo número. Va repetida, porque esa opción solo la admite como lista
+  const revision = buildVersion.split('-')[1];
+  const deb = revision ? ` -c.deb.fpm=--iteration=${revision}`.repeat(2) : '';
+  execSync(`npx electron-builder ${args}${deb}`, {
     cwd: projectRoot,
     stdio: 'inherit',
     env: {

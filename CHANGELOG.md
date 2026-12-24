@@ -96,6 +96,15 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - El paso alto lo es de verdad: antes era una resta. Los que no tienen resonancia gastan un tercio.
 - **El banco de octavas, con los centros, la anchura y la ganancia de sus piezas** (`module_research/octave_filter_bank/comprobacion_2026-12.md`): bandas más
   estrechas, y con todo a tope ya no es plano.
+- **Los moduladores de anillo, rehechos sobre el plano de 1982** (`module_research/ring_modulators/comprobacion_2026-12.md`):
+  - Una tensión fija en una entrada ya no deja pasar la otra: solo cuenta lo que se mueve.
+  - Las entradas llegan a ±10 V sin deformarse, y antes a 4. Salen ×4,3, con tope en 10,5 V.
+  - Con notas agudas ya no aparecen notas ajenas.
+- **La reverberación, rehecha sobre el plano de 1982** (`module_research/spring_reverb/comprobacion_2026-12.md`):
+  - Los dos muelles van a la vez, y no uno detrás del otro, y suenan a muelle: lo agudo llega más tarde que lo grave.
+  - Mix: hasta el 2, solo la directa; del 8 en adelante, solo los muelles. Una tensión de control la mueve bastante menos que antes.
+  - Sale hasta casi seis veces más fuerte, con tope, e invertida, como en la placa.
+- **El eco sale con la ganancia de su plano**, hasta ×9,8, y recorta donde sus operacionales.
 - Se quita de Ajustes la deriva térmica, que no hacía nada: los osciladores de esta máquina van compensados.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.

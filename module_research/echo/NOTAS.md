@@ -1,5 +1,7 @@
 # Echo Circuit (plano D100-09)
 
+> La ganancia de salida y los topes se pusieron el 24-dic-2026: `comprobacion_2026-12.md`.
+
 **Fuente: `Synthi 100 Technical Manual`, sección 14, páginas 9-10.** Es la fuente
 buena —el manual técnico de la serie D100, la misma que cita el resto de los
 configs—, no el folleto de 1971. Ver `../README.md` para dónde está el manual.

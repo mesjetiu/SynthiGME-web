@@ -248,13 +248,10 @@ esta máquina: son **preguntas para el manual de 1982**, no conclusiones.
 - ~~Tres generadores de ruido~~. **Falso para esta máquina**: el manual técnico
   titula su sección 9 «**Dual** Noise Generators». Dos, como tenemos. Tercera
   recomendación errónea salida del folleto de 1971.
-- **Damping de la reverb**: **resuelto con el plano D100-16 C1**. La electrónica
-  corta en **12,4 kHz** (C8 330 pF ∥ R23 39 K), no en los 4.500 Hz que usamos
-  nosotros; nuestro valor modela la pérdida mecánica del muelle, que es otra
-  cosa y no está en el esquema. Sigue siendo decisión de oído, pero hay tres
-  veces más margen del que creíamos. Y **falta un paso alto**: el muelle se
-  excita a través de una red que corta hacia los 48 Hz. Detalle y esquema en
-  `module_research/spring_reverb/`.
+- **La reverb**: **resuelta con el plano D100-16 C1** (dic-2026). Los 48 Hz por
+  abajo, los 12,4 kHz por arriba y la mezcla son los del circuito. De los
+  muelles el plano no dice nada, y lo suyo es estimado:
+  `module_research/spring_reverb/comprobacion_2026-12.md`.
 - **Simetría del seno**: **resuelto con el plano D100-02 C1** (dic-2026). El seno se
   hace ahora como en el circuito, y al deformarlo salen los armónicos pares.
 

@@ -1,5 +1,9 @@
 # Reverberación de muelle (placa PC-16, D100-16 C1)
 
+> **Superado por `comprobacion_2026-12.md`** (24-dic-2026), con el plano resuelto pieza a pieza. De lo de
+> abajo no valen: los ±2 V de control (son de la hoja de 1971), los muelles en serie, lo de «crossfade
+> complementario exacto» (IC4 divide además entre 3,7) y la segunda unidad, que en Cuenca no está.
+
 Notas de investigación del 21-sep-2026, a partir de la **especificación original
 de EMS de 1971** (ver `../manual_ems_1971/NOTAS.md` y las páginas escaneadas; el
 dato está en `spec_pag04.jpg`, epígrafe «Two Voltage Controlled Reverberation

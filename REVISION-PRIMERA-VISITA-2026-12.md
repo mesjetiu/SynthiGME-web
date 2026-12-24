@@ -118,10 +118,22 @@ el PC, unos 2 s en el lento), repartido entre muchas cosas: no hay un culpable. 
 | Cada foto de una vez, no por franjas | 6,4 s | 21,9 s | 32,3 s |
 | Fotos a la mitad de resolución | 4,1 s | 13,2 s | 18,9 s |
 
-Ninguna de las tres se ha puesto. **Propuestas, por decidir:**
-1. Primera foto a la mitad de resolución y la buena después, en reposo: un 20-30 % menos de espera. De
-   lejos no debería notarse; al acercarse enseguida, algo borroso hasta tener la buena.
-2. Llevar ya hechas las fotos de los paneles como salen de fábrica, y hacer las de verdad después. Es
+**Puesto el 24-dic-2026: la primera foto a la mitad de resolución, y la buena después, en reposo.** Medido
+con `escena_lista.mjs`, dos vueltas, contra lo publicado antes:
+
+| | PC | PC lento | Móvil lento |
+|---|---|---|---|
+| Antes | 5,2 s | 18,0 s | 27,1 s |
+| Ahora | 3,9 s | 14,4 s | 21,6 s |
+| Las siete buenas, sin tocar nada | 8,0 s | 24,3 s | 35,9 s |
+
+De lejos no se nota: la primera foto da 760 px por panel, y en una pantalla 4K el más grande ocupa 744.
+Comparadas en un móvil, un PC y una 4K, no se distinguen. Solo si se acerca uno enseguida, y solo mientras la
+vista se mueve, se ve algo más blando; al parar se ve el panel de verdad, no la foto.
+
+No se ha puesto lo de no pintar los paneles de detrás mientras carga: ahorra en un aparato lento, pero en un
+PC se pierde. Y queda descartado, salvo que Carlos lo pida:
+- Llevar ya hechas las fotos de los paneles como salen de fábrica, y hacer las de verdad después. Es
    lo que quitaría casi toda la espera, pero es una obra: hay que generarlas al compilar, pesan en la
    descarga y no valen para quien tenga los paneles de otra manera.
 

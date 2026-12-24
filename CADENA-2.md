@@ -13,7 +13,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A1 | Lo que gasta el sonido, y la señal seguida de punta a punta | **hecho** (24-dic-2026): `design/coste/LEEME.md` |
 | A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | **hecho** (24-dic-2026): `design/sonidos/LEEME.md` |
 | A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | **hecho** (24-dic-2026) |
-| A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | en curso (24-dic-2026) |
+| A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | **hecho** (24-dic-2026): `design/zoom-general/ESTUDIO.md`, al final |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | pendiente |
 | A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | pendiente |
 | A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |
@@ -107,6 +107,10 @@ Lo medido y sin hacer, en `module_research/mueble/estudio.md` y `design/zoom-gen
 El criterio de Carlos: aligerar todo lo posible **con la máxima calidad**, y nada de quitar nitidez para siempre; las luces, agujas y trazo, siempre vivos. Los guiones de prueba de esa carpeta, en verde antes y
 después.
 
+**Hecho**, medido en Chromium frenado. Agarrar un mando se ve en 40 ms (eran 456) y soltarlo en 48 (552); con el telón puesto, en 32 a 40 (392 a 560), sin tirar lo ya pintado. Los interruptores y los pines
+oyen el toque desde que la vista deja de moverse. La espera al abrir, de 5,2 a 3,9 s en un PC y de 27 a 21,6 en un móvil lento: la primera foto, a media resolución, y las buenas después. Lo de
+llevarlas hechas de fábrica se descarta: pesa en la descarga y enseña otra cosa a quien tenga su sesión guardada. Suelto: `probar_vivo.mjs` falla a rachas en tres comparaciones, ya antes de esto.
+
 ## A5. El escritorio y los documentos
 
 - Devolverle a la ventana el «sandbox» de Chromium (`sandbox: false` en `electron/main.cjs`; ya no hace falta quitarlo). Probado con el AppImage.
@@ -168,4 +172,5 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
   - De teclado: [campana](https://mesjetiu.github.io/SynthiGME-web/?sonido=campana), [órgano](https://mesjetiu.github.io/SynthiGME-web/?sonido=organo), [dos voces](https://mesjetiu.github.io/SynthiGME-web/?sonido=dos-voces), [gongs y soplos](https://mesjetiu.github.io/SynthiGME-web/?sonido=gongs-y-soplos), [portamento](https://mesjetiu.github.io/SynthiGME-web/?sonido=portamento).
   - Del secuenciador: [secuencia](https://mesjetiu.github.io/SynthiGME-web/?sonido=secuencia), [ritmo](https://mesjetiu.github.io/SynthiGME-web/?sonido=ritmo).
 - **Pines con un solo toque, en el móvil** (A3): Ajustes → Manejo. ¿Se ponen donde se quiere, o se escapa alguno al mover la vista?
+- **En el móvil, girar mandos** (A4): acercarse a un panel, tocar uno y girarlo, también nada más acabar el zoom. ¿Se mueve al momento? Y al abrir, ¿se nota algo borroso en los primeros segundos?
 - **Un teclado o una pedalera MIDI** (A3): pulsación larga en GATE, en un HI/LO o en un botón del secuenciador, «MIDI Learn», y tocar una tecla. GATE dura lo que se tenga la tecla.

@@ -1466,7 +1466,9 @@ publicado, que vuelve a ×1,0, no le pasaba. Su pista: si tras acercarse tocaba 
     tocar otra cosa). Mientras, lo demás se ve con la textura, a 2 px por px de la web: tras un doble toque no
     se nota; con mucho zoom se vería algo blando hasta entonces. Si molesta, la salida es sacar las bandas a
     la vista, sin telón, empezando por la del mando.
-  - **Queda igual**: un interruptor o un pin tocados antes de que la vista se dé por parada. Van con `click`,
+  - **Hecho el 24-dic-2026** todo lo que aquí quedaba (agarrar y soltar, con el telón y sin él, y los interruptores y
+    pines): `design/zoom-general/ESTUDIO.md`, «El mando, en su capa». Falta medirlo en su móvil.
+  - Quedaba igual: un interruptor o un pin tocados antes de que la vista se dé por parada. Van con `click`,
     y el suceso se queda en el panel; el panel ya queda preparado, así que el segundo toque entra.
   - **Fijado**: `design/zoom-general/probar_toque.mjs` (zoom, toque a 30, 120, 450 y 1000 ms, giro, y que nada
     se pinte de golpe; con la web de antes fallan 11 comprobaciones, y avisa si ningún toque cae antes del

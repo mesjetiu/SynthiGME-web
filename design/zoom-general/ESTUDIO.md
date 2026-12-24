@@ -1879,3 +1879,47 @@ siguen despiertos hasta la primera conexión.
   una capa y girarla en el sombreador, como las agujas.
 - Un módulo nuevo con algo que se mueva solo tiene que entrar en `capasVivas.js`.
 - Sin medir en el móvil: mirarlo con `?contador=1` y una señal en el osciloscopio.
+
+## El mando, en su capa (24-dic-2026)
+
+En el móvil, con el panel ya vivo, agarrar un mando tardaba 520 ms en verse y soltarlo 576; con el telón
+de las bandas puesto, 560 (`module_research/mueble/estudio.md`).
+
+**Por qué.** Al agarrarla, la perilla pasaba a su propia capa de la tarjeta (`will-change`). Pero si algo que
+se pinta **después** la pisa, el navegador se lleva a otra capa nueva todo lo que viene detrás, y eso es
+repintar casi todo el panel. La pisaban la tapa de color de la propia perilla y la perilla de al lado, que
+girada 150° ocupa un cuadrado de 61 px en vez de 45. Al soltar, otra vez todo al revés.
+
+**Lo que se ha hecho** (`utils/capaDeMando.js`): va el mando entero, y se pinta el último de su panel, él y
+el módulo que lo contiene. No se nota, porque de verdad no se pisan. Y va desde que el toque lo enciende:
+cuando se agarra ya está hecho. Al apagarse deja la capa, pero no el sitio en el orden: devolverlo le
+parece al navegador que se han movido todos los de detrás, y repinta el panel. Vale para las perillas, los
+vernier, los deslizadores y los joysticks. No vale poner una copia del mando encima: el faldón de la perilla
+es translúcido y se vería doble.
+
+**Con el telón** se tiraban las bandas ya pintadas y se volvía a empezar. Ahora el telón se aparta: del panel
+se enseña solo el trozo del mando, los demás se esconden con opacidad, que conserva lo pintado, y al apagarse
+vuelve el telón y las bandas siguen donde estaban. De paso, el recorte del mando ya no cambia en cada
+fotograma mientras se gira.
+
+**Medido** con `medir_agarrar.mjs` (Chromium, densidad 3, procesador a un cuarto y una tarjeta gráfica imitada
+por software, que da casi los mismos números que el móvil):
+
+| | Antes | Ahora |
+|---|---|---|
+| Panel 3 vivo: azulejos al agarrar / al soltar | 10 / 5 o 6 | 0 / 0 o 1 |
+| Se ve al agarrar / al soltar | 456 / 552 ms | 40 / 48 ms |
+| Con el telón, se ve al agarrar | 392 a 560 ms | 32 a 40 ms |
+
+**Los toques que caen antes de que la vista se dé por parada.** Tras un zoom desde la vista general, la hoja
+del mueble y la tapa de «solo mirar» esperan a que pare. Un interruptor no se enteraba del toque; un pin, a
+veces se perdía y a veces se ponía sin enseñar antes qué une. Ahora se ponen al día al levantar el dedo, y solo
+si era un toque: un arrastre no lo paga.
+
+**Se comprueba** con `probar_capa_mando.mjs` (con cada mando levantado, los demás siguen oyendo; salió que la
+caja vacía de las perillas del oscilador tapaba el HI/LO de debajo), `probar_toque.mjs` y
+`probar_toque_boton.mjs` (interruptor y pin, a 30, 120, 450 y 1000 ms del zoom). En un móvil de verdad:
+`medir_toque_movil.mjs`.
+
+`probar_vivo.mjs` llevaba tiempo sin poder correr; arreglado, da a rachas alguna diferencia entre el trozo y
+la foto entera, igual con lo de antes. Sin mirar.

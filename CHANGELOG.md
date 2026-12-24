@@ -37,6 +37,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Los mandos, con el teclado**: Tab para llegar y las flechas para girarlos; la vista va detrás. Y con nombre para los lectores de pantalla.
 
 ### Cambiado
+- **Agarrar y soltar un mando en el móvil, al momento**: antes, medio segundo cada vez. También con lo nítido aún llegando tras un zoom, que ya no vuelve a empezar.
+- **Se abre antes**: una cuarta parte menos de espera en un PC y una quinta en un aparato lento. Las primeras fotos de los paneles van a media resolución, que de lejos no se nota, y las
+  buenas se hacen enseguida, sin estorbar.
 - **El sonido gasta la mitad de procesador**, y suena igual. Un patch normal cabe en un aparato seis veces más lento que un PC corriente, y con todo enchufado ya no hay cortes en el PC
   (`design/coste/LEEME.md`).
 - **Los Ajustes, rehechos** (`design/ajustes/LEEME.md`): a pantalla completa en el móvil, de pie y tumbado, y sin perder el sitio al girarlo. Lo que ocupaba quince pantallas de bajar
@@ -153,6 +156,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Un interruptor o un pin tocados justo después de un zoom** oyen el toque a la primera. A veces se perdía, y a veces ponía el pin sin enseñar antes qué une.
 - **Cargar un patch o reiniciar daba un chasquido** más fuerte que lo que estaba sonando. Ahora el sonido baja unas centésimas mientras se cambia todo.
 - **Un botón pulsado con el ratón nada más acabar un zoom ya no pierde el clic**: hacía falta pulsarlo otra vez.
 - **Un pin que no se puede conectar ya no se queda dibujado**, y se dice por qué.

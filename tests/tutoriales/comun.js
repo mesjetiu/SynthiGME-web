@@ -38,9 +38,13 @@ export function synthiDeFabrica() {
   for (const lado of ['upper', 'lower']) {
     for (const [k, v] of [['pitchSpread', 9], ['velocityLevel', 0], ['gateLevel', 0], ['retrigger', 0], ['retenida', '-']]) mandos.get(`teclado/${lado}/${k}`).poner(v);
   }
-  const leer = () => structuredClone(serializeCurrentState(app));
+  const sec = app._sequencerModule;
+  pulsados.registrar('boton', { pulsar: (b) => sec.pressButton(b) });
+  const leer = () => ({ ...structuredClone(serializeCurrentState(app)), marcha: sec.marcha });
   const poner = async (estado) => {
     for (const m of mandos.values()) if (m.ruta) m.poner(m.ruta.reduce((o, k) => o[k], estado.modules));
+    sec.setMemoria(estado.modules.sequencer.memoria);
+    sec.ponerMarcha(estado.marcha);
     app.largeMatrixAudio.volver(estado.modules.matrixAudio);
     app.largeMatrixControl.volver(estado.modules.matrixControl);
   };

@@ -8,6 +8,8 @@
  *   { notas: [0, 4, 7], puerta?, cola?, desliza? }  lo que manda un teclado: la altura, en escalones (o resbalando, con
  *                                                   `desliza`, de 0 a 1 de lo que dura cada nota) y, debajo, lo que suena:
  *                                                   'sueltas', 'ligadas' (solo ataca la primera) o 'redispara'
+ *   { secuencia: [0, 4, 7], va?, curva? }          la memoria del secuenciador, una raya por paso; debajo, una flecha con el
+ *                                                   sentido, 'adelante' o 'atras', y con `curva`, lo que se movió la mano
  *   { mapa: 'panel-3' }                             los siete paneles, con uno encendido
  *   { anyos: 1971 }                                 de 1969 a 1982, con uno encendido
  *
@@ -107,6 +109,20 @@ function notas({ notas: alturas, puerta, cola = 0, desliza = 0 }) {
   return linea(linea1, 'trazo trazo--curva') + linea([[x0, suelo], [x0 + w, suelo]], 'eje') + linea([[x0, suelo], ...forma, [x0 + w, suelo]]);
 }
 
+function secuencia({ secuencia: alturas, va, curva }) {
+  const [x0, w, suelo, techo] = [6, ANCHO - 12, va ? ALTO - 18 : ALTO - 6, 8];
+  const [ancho, tope] = [w / alturas.length, Math.max(...alturas)];
+  // La altura más grave también se ve: grabado no es lo mismo que en blanco
+  const alto = (v) => (0.12 + 0.88 * v / tope) * (suelo - techo);
+  const pasos = alturas.map((v, i) => barra(x0 + (i + 0.08) * ancho, suelo - alto(v), ancho * 0.84, alto(v))).join('');
+  const mano = curva ? linea(alturas.map((v, i) => [x0 + (i + 0.5) * ancho, suelo - alto(v)]), 'trazo trazo--curva') : '';
+  if (!va) return pasos + mano;
+  const y = ALTO - 7;
+  const [cola, punta] = va === 'adelante' ? [x0 + 4, x0 + w - 4] : [x0 + w - 4, x0 + 4];
+  const atras = Math.sign(cola - punta) * 7;
+  return pasos + mano + linea([[cola, y], [punta, y]], 'trazo trazo--curva') + linea([[punta + atras, y - 5], [punta, y], [punta + atras, y + 5]], 'trazo trazo--curva');
+}
+
 /** Arriba el armario, abajo el pupitre, con el cuero entre las matrices. */
 const MAPA = { 'panel-1': [0, 0, 1], 'panel-2': [1, 0, 2], 'panel-3': [2, 0, 3], 'panel-4': [3, 0, 4], 'panel-5': [0, 1, 5], 'panel-6': [2, 1, 6], 'panel-output': [3, 1, 7] };
 
@@ -136,7 +152,7 @@ function anyos({ anyos: este }) {
     }).join('');
 }
 
-const CLASES = { onda, filtro, altura, notas, mapa, anyos };
+const CLASES = { onda, filtro, altura, notas, secuencia, mapa, anyos };
 const claseDe = (que) => Object.keys(CLASES).find(k => k in que);
 
 /** @returns {string} el SVG; vacío si no se sabe dibujar */

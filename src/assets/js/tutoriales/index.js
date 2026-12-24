@@ -21,7 +21,7 @@ import { APLANADO } from '../utils/muebleGeometry.js';
 import { ponerLibre } from '../navigation/detalle.js';
 import { InputDialog } from '../ui/inputDialog.js';
 import { TUTORIALES, CURSOS, tutorialDe } from './catalogo.js';
-import { Metas, metasDe, pinDe, teclaDe } from './metas.js';
+import { Metas, esGrabar, metasDe, pinDe, teclaDe } from './metas.js';
 import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
 import { Guia } from './guia.js';
@@ -45,6 +45,8 @@ const JUEGO_MS = 1800;
 /** Cuánto dura cada tecla de «Hazlo por mí», y lo que hay entre una y otra (ms). */
 const TOQUE_MS = 420;
 const ENTRE_MS = 140;
+/** Grabando por quien aprende: lo menos que dura, lo que tarda el gesto en ir y volver, y lo más que se espera. */
+const GRABAR_MS = { dura: 3500, gesto: 2400, tope: 15000 };
 /** Lo menos que ha de medir lo que hay que tocar, de cerca: con ratón y con el dedo (px). */
 const LADO = { mando: { raton: 28, dedo: 40 }, pin: { raton: 7, dedo: 20 }, mira: { raton: 130, dedo: 130 },
   tecla: { raton: 12, dedo: 24 }, teclas: { raton: 14, dedo: 24 }, vista: { raton: 40, dedo: 40 } };
@@ -299,17 +301,21 @@ class Sesion {
     }, { capture: true });
   }
 
-  /** El Synthi y la nota que guarda cada teclado. */
+  /** El Synthi, la nota que guarda cada teclado y por dónde va el secuenciador: nada de eso va en los sonidos. */
   _leer() {
     const { app } = this;
-    return { ...app._serializeCurrentState(), retenidas: LADOS.map(l => app._keyboardModules?.[l]?.retenida) };
+    return { ...app._serializeCurrentState(), retenidas: LADOS.map(l => app._keyboardModules?.[l]?.retenida), marcha: app._sequencerModule?.marcha };
   }
 
   async _aplicar(estado) {
-    const { retenidas = [], ...synthi } = estado;
+    const { retenidas = [], marcha, ...synthi } = estado;
+    const sec = this.app._sequencerModule;
+    // Parado mientras tanto: en marcha y grabando, escribiría encima de lo que se le devuelve
+    sec?.ponerMarcha();
     // Sin ella, los dos teclados sin tocar: la última nota de antes desafinaría el tutorial
     LADOS.forEach((l, i) => this.app._keyboardModules?.[l]?.ponerRetenida(retenidas[i] ?? '-'));
     await this.app._applyPatch(completarConFabrica(synthi, this.fabrica), { soloDiferencias: true });
+    if (marcha) sec?.ponerMarcha(marcha);
   }
 
   /** Vuelve a poner lo que había antes del tutorial y se cierra. */
@@ -432,7 +438,7 @@ class Sesion {
     this.guia.comprobar();
     if (this.guia.cumplido && !antes) this._recordar();
     // Hecha una de las cosas del paso, la luz pasa a la siguiente; la vista, no: la lleva quien aprende
-    if (this.guia.parte !== parte && !this._moviendo) this._alumbrar();
+    if ((this.guia.parte !== parte || this._brilla !== this._queBrilla()) && !this._moviendo) this._alumbrar();
     this.pintar();
   }
 
@@ -455,13 +461,19 @@ class Sesion {
     if (!this.guia.fin) this.orientar();
   }
 
+  /** Lo que toca ahora mismo: grabando en el secuenciador, cambia sin que cambie el paso. */
+  get _ahora() { return this.metas.ahora(this.guia.meta); }
+
+  _queBrilla() { return this.guia.fin ? '' : this.metas.clave(this._ahora); }
+
   /** El aro, sobre lo que toca ahora. */
   _alumbrar() {
+    this._brilla = this._queBrilla();
     if (this.guia.fin) {
       this.aro.senalar(null);
       return;
     }
-    const { meta } = this.guia;
+    const meta = this._ahora;
     const tecla = teclaDe(meta);
     if (meta.mira) {
       this.aro.senalar(moduloDe(meta.mira));
@@ -538,7 +550,7 @@ class Sesion {
 
   /** Lleva la vista a lo que hay que tocar: solo para «Hazlo por mí». */
   async acercar() {
-    const { paso, meta } = this.guia;
+    const { paso } = this.guia;
     const { panel } = this.aro;
     if (!panel) return;
     if (suelto(panel) || porSacar(panel)) {
@@ -558,7 +570,7 @@ class Sesion {
     const zona = this.aro.zona();
     if (!zona) return;
     const libre = this._libre();
-    const lado = LADO[clase(meta)][this._dedo ? 'dedo' : 'raton'];
+    const lado = LADO[clase(this._ahora)][this._dedo ? 'dedo' : 'raton'];
     window.__synthAnimateToPanel(panel, VIAJE_MS, { zona, ancho: anchoDe(panel), lado, libre });
     // Y a que llegue: lo que se haga se ha de ver
     const tope = performance.now() + LLEGAR_MS;
@@ -586,7 +598,7 @@ class Sesion {
     // Lo mismo con lo que el doble toque decide si acerca o si vuelve
     const nav = window.__synthNavState;
     if (nav.scale / nav.escalaDeEncaje() <= APLANADO.volver) return 'acercate';
-    const lado = LADO[clase(this.guia.meta)][this._dedo ? 'dedo' : 'raton'];
+    const lado = LADO[clase(this._ahora)][this._dedo ? 'dedo' : 'raton'];
     // Por su tamaño y no por su lado corto: un deslizador es estrecho, pero se coge bien, y más cerca no cabría
     return Math.sqrt(caja.w * caja.h) < PEQUENO * lado || !sePuedeTocar(this.aro.panel) ? 'acercateMas' : null;
   }
@@ -628,6 +640,8 @@ class Sesion {
   /** @returns {Promise<boolean>} false si se ha dejado a medias */
   async _hacer(meta, sigue) {
     if (meta.pulsa) return this._tocar(this.metas.toques(meta), sigue);
+    if (meta.marcha) return await this._tocar(this.metas.toques(this.metas.ahora(meta)), sigue) && this._hasta(() => this.metas.hecho(meta), sigue);
+    if (esGrabar(meta)) return this._grabar(meta, sigue);
     // Al acercarse ya se ha hecho
     if (meta.vista && this.metas.hecho(meta)) return true;
     const hasta = this.metas.destino(meta);
@@ -646,6 +660,45 @@ class Sesion {
       mando.poner(desde + (hasta - desde) * p * p * (3 - 2 * p));
     }
     return true;
+  }
+
+  /** Graba o escribe en el secuenciador como lo haría quien aprende: con lo que vaya tocando, a la vista. */
+  async _grabar(meta, sigue) {
+    const { metas } = this;
+    const empieza = performance.now();
+    const quedaTiempo = () => performance.now() - empieza < GRABAR_MS.tope;
+    while (!metas.hecho(meta) && quedaTiempo()) {
+      this._alumbrar();
+      const ahora = metas.ahora(meta);
+      if (ahora.pulsa) {
+        if (!await this._tocar(metas.toques(ahora), sigue)) return false;
+      } else if (ahora.mover) {
+        if (!await this._gesto(metas.mando(ahora), sigue)) return false;
+      } else if (!await this._hasta(() => metas.hecho(meta), sigue, GRABAR_MS.tope)) return false;
+    }
+    return sigue();
+  }
+
+  /** Lleva un joystick arriba y lo devuelve al centro, las veces que quepan. */
+  async _gesto(mando, sigue) {
+    const empieza = performance.now();
+    for (let t = 0; t < GRABAR_MS.dura;) {
+      await fotograma();
+      if (!sigue()) return false;
+      t = performance.now() - empieza;
+      mando.poner(Math.sin(Math.PI * Math.min(t, GRABAR_MS.dura) / GRABAR_MS.dura * Math.round(GRABAR_MS.dura / GRABAR_MS.gesto)) ** 2);
+    }
+    mando.poner(0);
+    return true;
+  }
+
+  /** Espera a que se cumpla: lo del secuenciador lo cuenta el hilo del audio, y tarda un poco. */
+  async _hasta(cumple, sigue, tope = 2000) {
+    for (const fin = performance.now() + tope; !cumple() && performance.now() < fin;) {
+      await espera(MIRAR_MS / 4);
+      if (!sigue()) return false;
+    }
+    return sigue();
   }
 
   async _tocar(toques, sigue) {
@@ -700,6 +753,8 @@ class Sesion {
       const deAhora = !guia.fin && guia.rotos.every(p => p.id === guia.paso.id);
       aviso(poner(deAhora ? ui.pasado : ui.roto, { que }), { texto: ui.reponer, hacer: () => this.reponer() });
     }
+    if (this.metas.sinMemoria) aviso(ui.ofof, { texto: ui.alPrincipio, hacer: () => this.metas.bajar({ clave: 'boton/resetSequence' }) });
+    if (!guia.fin && !guia.cumplido && this.metas.otraNota(guia.meta)) aviso(ui.otraNota, { texto: ui.repetir, hacer: () => this._ir('repetir').catch(e => this._fallo(e)) });
     const otro = guia.pinPerdido();
     if (otro) aviso(poner(ui.otroPin, otro));
     if (!app.engine.dspEnabled) aviso(ui.sinMotor);

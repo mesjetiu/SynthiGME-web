@@ -129,7 +129,8 @@ export class Guia {
     const hechas = this.metasDelPaso.map((meta, i) => {
       const hecho = this.metas.hecho(meta, this._bases[i]);
       if (hecho) this._llegadas[i] = true;
-      return hecho || (this._llegadas[i] && !seVigila(meta));
+      // Que esté parado cuenta al final, no haberlo estado al empezar
+      return hecho || (this._llegadas[i] && !seVigila(meta) && !meta.marcha);
     });
     const falta = hechas.indexOf(false);
     if (falta < 0) this.cumplido = true;

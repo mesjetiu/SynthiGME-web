@@ -57,7 +57,15 @@ export function synthi() {
     values: Object.fromEntries(Object.entries(sequencerConfig.knobs).map(([k, c]) => [k, c.initial])),
     switches: Object.fromEntries(Object.entries(sequencerConfig.switches).map(([k, c]) => [k, c.initial])),
     setSwitch(k, v) { this.switches[k] = v; },
-    getMemoria: () => '', bloques: {}, getBloque(i) { return this.bloques[i] ?? ''; }, setBloque(i, v) { this.bloques[i] = v; }
+    marcha: { paso: 0, transporte: 0, desborde: false }, ponerMarcha(m = { paso: 0, transporte: 0, desborde: false }) { this.marcha = m; },
+    pressButton(b) {
+      const transporte = { stop: 0, runForward: 1, runReverse: 2 }[b];
+      const paso = { resetSequence: 0, stepForward: this.marcha.paso + 1, stepReverse: Math.max(0, this.marcha.paso - 1) }[b];
+      this.marcha = { ...this.marcha, ...(transporte !== undefined && { transporte }), ...(paso !== undefined && { paso }) };
+    },
+    getMemoria() { return Object.values(this.bloques).some(Boolean) ? JSON.stringify(this.bloques) : ''; },
+    setMemoria(t) { this.bloques = t ? JSON.parse(t) : {}; },
+    bloques: {}, getBloque(i) { return this.bloques[i] ?? ''; }, setBloque(i, v) { this.bloques[i] = v; }
   };
   const canales = [...Array(8)].map(canal);
   const niveles = () => { const knobs = [...Array(8)].map((_, i) => knob(i)); return { knobs, serialize: () => ({ levels: knobs.map(k => k.value) }) }; };

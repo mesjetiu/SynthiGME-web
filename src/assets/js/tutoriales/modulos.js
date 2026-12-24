@@ -41,6 +41,8 @@ function* todos() {
   for (const [nombre, id] of Object.entries(p4)) yield [nombre, 'panel-4', panel4.layout[id].box];
   for (const [i, box] of panel4.layout.voltmeters.boxes.entries()) yield [`voltimetro/${i + 1}`, 'panel-4', box];
 
+  yield ['secuenciador/visor', 'panel-4', panel4.layout.sequencerEventTime.box];
+
   yield ['joystick/left', 'panel-output', panel7.layout.joystickLeft.box];
   yield ['joystick/right', 'panel-output', panel7.layout.joystickRight.box];
   yield ['secuenciador', 'panel-output', panel7.layout.sequencer.box];

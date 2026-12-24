@@ -90,7 +90,7 @@ try {
     if (d) console.log(`diálogo abierto, apartado: «${d}»`);
   };
   await apartarDialogo();
-  await esperarA(`(() => { const e = window.__synthVistaHibrida?.estado(); return !!(e?.fondosListos && e.alDia === 7); })()`);
+  await esperarA(`(() => { const e = window.__synthVistaHibrida?.estado(); return !!(e?.fondosListos && e.alDia === 7 && !e.borradores); })()`);
   salida.ventana = await evaluar(`[innerWidth, innerHeight, devicePixelRatio].join(' ')`);
   salida.version = await evaluar(`document.querySelector('[data-version], .app-version')?.textContent || window.__SYNTH_VERSION__ || ''`).catch(() => '');
   console.log(`ventana ${salida.ventana} ${salida.version}`);

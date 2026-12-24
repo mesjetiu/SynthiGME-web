@@ -37,7 +37,7 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
   /** La vista híbrida, parada y al día. */
   const parada = () => page.waitForFunction(() => {
     const e = window.__synthVistaHibrida?.estado();
-    return !e?.activa || (e.fondosListos && e.alDia === 7 && !e.moviendo && !e.enseñando && !e.porPintar.length);
+    return !e?.activa || (e.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo && !e.enseñando && !e.porPintar.length);
   }, null, { timeout: 120000 });
   const montada = async () => {
     await page.waitForFunction(() => window._synthApp && !document.querySelector('.splash, #splash'), null, { timeout: 120000 });

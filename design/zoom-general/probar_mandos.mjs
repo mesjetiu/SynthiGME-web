@@ -58,7 +58,7 @@ async function abrir(modo) {
 const { ctx, page, errores, cdp } = await abrir('zoom');
 const lista = () => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida?.estado();
-  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7;
+  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores;
 }, null, { timeout: 60000 });
 await lista();
 await espera(1200);

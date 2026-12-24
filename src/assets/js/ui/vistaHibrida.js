@@ -112,6 +112,12 @@ export const LEVE_MS = 10000;
 export const VIVO_MIN_PX = 200;
 /** Píxeles de la textura de un panel por px de la web. */
 export const ESCALA_TEXTURA = 2;
+/**
+ * La de las primeras, con la pantalla de carga delante: hacerlas es casi toda la espera, y así son menos
+ * píxeles. En la vista general, que es lo que se ve entonces, un panel ocupa menos que esto. Las buenas,
+ * después y en reposo (REVISION-PRIMERA-VISITA-2026-12.md).
+ */
+export const ESCALA_BORRADOR = 1;
 
 /**
  * Píxeles de la textura de una pieza del mueble por px de la web; las que no están, 1. El pie va
@@ -336,6 +342,11 @@ export function iniciarVistaHibrida({
       if (soloTrozo.has(id)) dejarSoloLoCambiado(id);
     },
     esperar: esperarCalma,
+    borrador: {
+      escala: ESCALA_BORRADOR,
+      vale: () => !doc.defaultView?.synthEscenaLista,
+      cuando: () => (moviendo || punteros.size || !doc.defaultView?.synthEscenaLista ? Infinity : Math.max(0, ultimaInteraccion + QUIETO_MS - ahora()))
+    },
     cuando: (id, e) => {
       if (moviendo || punteros.size) return Infinity;
       // Sin textura no hay nada que enseñar en el lienzo: cuanto antes
@@ -1041,6 +1052,9 @@ export function iniciarVistaHibrida({
   // Un dedo cuyo final se perdió (cambio de aplicación) no puede dejarla sin parar nunca
   const alOcultar = () => { if (doc.hidden) { punteros.clear(); if (moviendo) esperarReposo(); else reanudarLoParado(); } };
   doc.addEventListener('visibilitychange', alOcultar);
+  // Ya se ve la escena: las primeras fotos, ahora a toda su resolución
+  const alVerse = () => { ultimaInteraccion = ahora(); inst.continuar(); };
+  doc.addEventListener('synth:escenaLista', alVerse, { once: true });
 
   /** La sala, que solo está en el lienzo: en cuanto llega cada imagen. */
   async function cargarSala() {
@@ -1192,7 +1206,7 @@ export function iniciarVistaHibrida({
     estado: () => ({
       activa: activa(), moviendo, enseñando, fondosListos,
       vivos: [...vivos], enPausa: [...enPausa], porPintar: [...porPintar], alToque: [...alToque.keys()], telon, apartado: apartado?.id || null, texturas: PANELES.filter(id => pintor.tiene(id)).length,
-      alDia: PANELES.filter(alDia).length, punteros: punteros.size,
+      alDia: PANELES.filter(alDia).length, borradores: PANELES.filter(id => inst.estado.get(id).borrador).length, punteros: punteros.size,
       haciendose: PANELES.filter(id => inst.estado.get(id).haciendose || porSubir.has(id))
     }),
     destruir() {
@@ -1207,6 +1221,7 @@ export function iniciarVistaHibrida({
       ventana.removeEventListener('pointerup', arriba, true);
       ventana.removeEventListener('pointercancel', arriba, true);
       doc.removeEventListener('visibilitychange', alOcultar);
+      doc.removeEventListener('synth:escenaLista', alVerse);
       pintor.destruir?.();
       lienzo.remove();
       actual = null;

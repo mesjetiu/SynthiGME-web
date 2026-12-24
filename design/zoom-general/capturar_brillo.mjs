@@ -29,7 +29,7 @@ for (const modo of ['quality', 'performance']) {
   }, modo);
   const page = await ctx.newPage();
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
-  const parada = () => page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.moviendo && !e.enseñando; }, null, { timeout: 60000 });
+  const parada = () => page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo && !e.enseñando; }, null, { timeout: 60000 });
   await parada();
   for (const [que, panel, sel] of [['perilla', 'panel-3', '.knob:has(> .knob-inner)'], ['deslizador', 'panel-output', '.output-channel__slider-wrap'], ['joystick', 'panel-output', '.panel7-joystick-pad'], ['pin', 'panel-5', null]]) {
     await page.evaluate((p) => window.__synthAnimateToPanel(p, 100), panel);

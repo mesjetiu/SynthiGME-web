@@ -43,7 +43,7 @@ await page.evaluate(() => window.__synthAnimateToPanel('panel-3', 200));
 const plano = () => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida?.estado();
   const r = document.getElementById('panel-output').getBoundingClientRect();
-  return e?.fondosListos && e.alDia === 7 && !e.moviendo && !e.enseñando && Math.abs(r.width / r.height - 1) < 0.001;
+  return e?.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo && !e.enseñando && Math.abs(r.width / r.height - 1) < 0.001;
 }, null, { timeout: 60000 });
 await page.waitForTimeout(1000);
 await plano();

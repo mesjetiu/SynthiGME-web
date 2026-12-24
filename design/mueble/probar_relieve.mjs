@@ -93,7 +93,7 @@ for (const { nombre, ...opciones } of VENTANAS) {
   await page.waitForFunction(() => document.querySelectorAll('.panel').length >= 7, null, { timeout: 30000 });
   const quieta = () => page.waitForFunction(() => {
     const e = window.__synthVistaHibrida?.estado();
-    return e && e.activa && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.haciendose.length;
+    return e && e.activa && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores && !e.haciendose.length;
   }, null, { timeout: 60000 });
   await quieta();
   await page.evaluate(() => {

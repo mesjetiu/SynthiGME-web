@@ -91,7 +91,7 @@ const estado = (page) => page.evaluate((ids) => {
 }, IDS);
 const quieta = (page) => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida?.estado();
-  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7;
+  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores;
 }, null, { timeout: 40000 }).then(() => true, () => false);
 /** El reloj, cuando no hay ninguna foto a medias: la de las agujas se hace sola cada 10 s y, si
  *  cae justo antes del gesto, no es suya. */

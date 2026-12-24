@@ -35,7 +35,7 @@ try {
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html?contador=1`);
   await page.waitForFunction(() => window.__synthContador && document.querySelectorAll('.panel').length >= 7, null, { timeout: 60000 });
   await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
-  await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7; }, null, { timeout: 90000 });
+  await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.borradores; }, null, { timeout: 90000 });
   await page.evaluate(() => document.querySelectorAll('.confirm-dialog-overlay--visible').forEach(o => { o.classList.remove('confirm-dialog-overlay--visible'); o.inert = true; }));
   if (Number(process.env.FRENO || 1) > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FRENO) });
   await page.waitForTimeout(2000);

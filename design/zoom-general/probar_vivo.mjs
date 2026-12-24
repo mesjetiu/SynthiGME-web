@@ -56,7 +56,7 @@ for (const hibrida of [true, false]) {
   page.on('pageerror', e => errores.push(e.message));
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
   if (hibrida) {
-    await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.moviendo; }, null, { timeout: 90000 });
+    await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo; }, null, { timeout: 90000 });
   } else {
     await page.waitForFunction(() => ['panel-1', 'panel-2', 'panel-4'].every(id => document.getElementById(id).classList.contains('en-lienzo')), null, { timeout: 90000 });
   }

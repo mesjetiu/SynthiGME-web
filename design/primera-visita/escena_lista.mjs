@@ -21,8 +21,10 @@ for (const [n, freno, op] of [['pc', 1, pc], ['pc lento', 4, pc], ['móvil lento
     const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: freno });
     await p.goto(s.url, { waitUntil: 'commit' });
     await p.waitForFunction(() => window.__lista, null, { timeout: 90000, polling: 200 });
+    // Las primeras fotos de los paneles van a media resolución: cuándo están las buenas
+    const buenas = await p.waitForFunction(() => !window.__synthVistaHibrida?.estado().borradores && Math.round(performance.now()), null, { timeout: 120000, polling: 100 }).then(h => h.jsonValue());
     const { lista, pasos } = await p.evaluate(() => ({ lista: window.__lista, pasos: window.__pasos }));
-    r.push(`${lista.join(' ')} (mayor espera ${Math.max(...pasos.map((x, j) => x[0] - (pasos[j - 1]?.[0] ?? 0)))})`);
+    r.push(`${lista.join(' ')} (mayor espera ${Math.max(...pasos.map((x, j) => x[0] - (pasos[j - 1]?.[0] ?? 0)))}; fotos buenas, ${buenas})`);
     await nav.close();
   }
   console.log(`${n}: ${r.join(' · ')}`);

@@ -77,7 +77,8 @@ describe('Postura de lo vivo, con la del lienzo', () => {
 describe('La vista del mueble, al parar', () => {
   it('pone la hoja al día si se mira desde otro sitio: de ella salen las cajas que reciben los toques', () => {
     const js = readFileSync(path.join(RAIZ, 'src/assets/js/ui/muebleView.js'), 'utf8');
-    assert.match(js, /function alParar\(\) \{[\s\S]{0,260}!mismaPostura\(geometria, geometriaVista\(\)\.g\)\) ponerHoja\(\);/);
+    assert.match(js, /const enSuPostura = \(\) => !aplazado && \(!geometria \|\| mismaPostura\(geometria, geometriaVista\(\)\.g\)\);/);
+    assert.match(js, /function alParar\(\) \{[\s\S]{0,260}!enSuPostura\(\)\) ponerHoja\(\);/);
     assert.match(js, /alPintar: \(g\) => posturaViva\.seguir\(g\)/);
     assert.match(js, /hojaEstilo\.textContent = cssDelMueble\([^;]+;\s*posturaViva\.soltar\(\);/);
   });

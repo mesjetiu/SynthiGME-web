@@ -31,7 +31,7 @@ const page = await ctx.newPage();
 page.on('pageerror', e => console.log('ERROR', e.message));
 await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
-const parada = () => page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.moviendo && !e.enseñando; }, null, { timeout: 60000 });
+const parada = () => page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo && !e.enseñando; }, null, { timeout: 60000 });
 await parada();
 await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
 await espera(1500);

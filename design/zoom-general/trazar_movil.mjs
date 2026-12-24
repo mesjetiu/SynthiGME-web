@@ -81,7 +81,7 @@ try {
     if (dialogo) console.log(`diálogo abierto, apartado: «${dialogo}»`);
   };
   await apartarDialogo();
-  await esperarA(`(() => { const e = window.__synthVistaHibrida?.estado(); return !!(e?.fondosListos && e.alDia === 7); })()`);
+  await esperarA(`(() => { const e = window.__synthVistaHibrida?.estado(); return !!(e?.fondosListos && e.alDia === 7 && !e.borradores); })()`);
   const tam = await evaluar(`[innerWidth, innerHeight, devicePixelRatio].join(' ')`);
   console.log(`ventana ${tam}`);
   await esperar(3000);

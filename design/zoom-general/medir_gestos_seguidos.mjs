@@ -40,7 +40,7 @@ await ctx.addInitScript(() => {
 });
 const page = await ctx.newPage();
 await page.goto(`http://127.0.0.1:${srv.address().port}/index.html?contador=1`);
-await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7; }, null, { timeout: 60000 });
+await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.borradores; }, null, { timeout: 60000 });
 await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
 const cdp = await ctx.newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: FRENO });

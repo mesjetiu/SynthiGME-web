@@ -44,7 +44,7 @@ await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, 
 const cdp = await ctx.newCDPSession(page);
 const quieta = () => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida.estado();
-  return !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.haciendose.length;
+  return !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores && !e.haciendose.length;
 }, null, { timeout: 60000 }).then(() => espera(500));
 const dedos = (tipo, pts) => cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: pts.map((p, id) => ({ ...p, id })) });
 const toque = async (p) => { await dedos('touchStart', [p]); await espera(60); await dedos('touchEnd', []); };

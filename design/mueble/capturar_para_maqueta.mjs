@@ -37,7 +37,7 @@ async function abrir(width, height, deviceScaleFactor, movil) {
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
   await page.waitForFunction(() => {
     const e = window.__synthVistaHibrida?.estado();
-    return !document.getElementById('splash') && e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7;
+    return !document.getElementById('splash') && e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores;
   }, null, { timeout: 60000 });
   await page.waitForTimeout(1500);
   await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint').forEach(e => e.remove()));

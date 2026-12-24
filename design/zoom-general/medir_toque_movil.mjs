@@ -121,7 +121,7 @@ try {
     while (Date.now() < fin) { siLoCogen(); if (await evaluar(expr).catch(() => false)) return; await esperar(300); }
     throw new Error(`no llega: ${expr}`);
   };
-  const REPOSADA = `(() => { const e = window.__synthVistaHibrida?.estado(); return !!(e?.fondosListos && e.alDia === 7 && !e.moviendo && !e.enseñando && !e.haciendose.length); })()`;
+  const REPOSADA = `(() => { const e = window.__synthVistaHibrida?.estado(); return !!(e?.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo && !e.enseñando && !e.haciendose.length); })()`;
   await esperarA(`document.querySelectorAll('.panel').length >= 7 && ${REPOSADA}`);
   const apartarDialogo = () => evaluar(`(() => { document.querySelectorAll('.toast, .orientation-hint').forEach(e => e.remove());
     const o = document.querySelector('.confirm-dialog-overlay--visible');

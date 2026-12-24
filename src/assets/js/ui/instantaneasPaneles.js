@@ -163,6 +163,10 @@ function limpiarClon(clon) {
  *   perspectiva con que esté puesto
  * @param {Object} [opciones.aparte] lo que no va en la foto, sino pintado encima (ui/capasVivas.js): sus
  *   cambios no la ensucian (`esSuyo`), se le cuentan (`cambio`), y de la copia se quita (`limpiar`)
+ * @param {Object} [opciones.borrador] la primera de cada panel, a menos resolución, para que se vea antes
+ * @param {number} opciones.borrador.escala
+ * @param {() => boolean} opciones.borrador.vale si la que se va a hacer puede serlo
+ * @param {(id: string) => number} opciones.borrador.cuando como `cuando`, para hacer la buena
  * @param {(id: string, e: Object) => number} [opciones.cuando] cuántos ms faltan para poder
  *   rehacer esa (0, ya; Infinity, no hasta que se llame a continuar())
  */
@@ -170,7 +174,7 @@ export function crearInstantaneas({
   ids, inner, activo, alPintar, alResaltado = () => {},
   escala = 1, fotografo = null, doc = document,
   paraTextura = false, esperar = null, esLeve = () => false, cuando = () => 0, alCambiar = () => {}, leer = () => null, trozos: porTrozo = null,
-  aparte = null
+  aparte = null, borrador = null
 }) {
   const foto = fotografo || crearFotografo({ doc });
   const limpiar = (clon) => { limpiarClon(clon); aparte?.limpiar(clon); };
@@ -180,6 +184,8 @@ export function crearInstantaneas({
   const estado = new Map(ids.map(id => [id, {
     imagen: null, sucio: true, leve: false, haciendose: false, ultimaLeve: false,
     cambio: -Infinity, ultima: -Infinity, fallos: 0,
+    /** Resolución de la que se enseña, y si es la primera, a medias: está al día, pero falta la buena */
+    escala, borrador: false,
     /** Qué ha cambiado y cuándo, desde la última que se enseña (null: no se sabe, o todo) */
     cambiado: new Map([[null, 0]]), deCuando: -Infinity, leido: null,
     /** Lo mismo, de lo que se mueve solo, y cuándo fue lo último */
@@ -279,7 +285,7 @@ export function crearInstantaneas({
       for (const trozo of lista) {
         // Se copia en el acto: lo leído es del mismo momento
         const leido = leer(id);
-        const f = await dePlano(id, () => foto.fotografiarTrozo(panel(id), escala, trozo, { limpiar, esperar: trozos.esperar }));
+        const f = await dePlano(id, () => foto.fotografiarTrozo(panel(id), e.escala, trozo, { limpiar, esperar: trozos.esperar }));
         await trozos.esperar();
         // La entera de ahora es otra, o ya no hay dónde ponerlo
         if (!activo() || !enSitio(id) || e.deCuando !== deCuando || trozos.cuando(id, e) === null) return;
@@ -320,25 +326,29 @@ export function crearInstantaneas({
     let espera = null;
     try {
       for (const [id, e] of estado) {
-        if (!e.sucio || !enSitio(id)) continue;
+        if (!(e.sucio || e.borrador) || !enSitio(id)) continue;
+        // Está al día: solo le falta resolución
+        const afina = !e.sucio;
         // Se pudo desactivar mientras se hacía la anterior: lo que queda, para luego
         if (!activo()) break;
         const ahora = performance.now();
-        const falta = Math.max(e.ultima + INTERVALO_MIN_MS - ahora, cuando(id, e));
+        const falta = Math.max(e.ultima + INTERVALO_MIN_MS - ahora, afina ? borrador.cuando(id) : cuando(id, e));
         // Sin fecha: la pedirá continuar()
         if (falta === Infinity) continue;
         if (falta > 0) { espera = Math.min(espera ?? falta, falta); continue; }
         // Va por trozos, que es otra cola. Salvo una aguja que no se está quieta: esa, en la entera
         if (porTrozos(id, e) && !(e.leve && trozos.cuando(id, e) > 0)) { programarTrozos(0); continue; }
-        // De un cambio leve: mientras se hace, la de antes sigue valiendo
-        e.ultimaLeve = e.leve;
+        // De un cambio leve, o a falta de resolución: mientras se hace, la de antes sigue valiendo
+        e.ultimaLeve = e.leve || afina;
         e.sucio = false;
         e.leve = false;
         e.ultima = ahora;
         e.haciendose = true;
         try {
           const leido = leer(id);
-          const nueva = await foto.fotografiar(panel(id), escala, { limpiar, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
+          const aMedias = !!borrador && e.deCuando === -Infinity && borrador.vale();
+          const suEscala = aMedias ? borrador.escala : escala;
+          const nueva = await foto.fotografiar(panel(id), suEscala, { limpiar, ...(paraTextura ? { paraTextura } : {}), ...(esperar ? { esperar } : {}) });
           if (e.parcheado > ahora) {
             // Mientras se hacía se le ha puesto un trozo a la de antes: esta ya es más vieja
             nueva.width = 0;
@@ -347,19 +357,22 @@ export function crearInstantaneas({
             e.imagen = nueva;
             e.deCuando = ahora;
             e.leido = leido;
+            e.escala = suEscala;
+            e.borrador = aMedias;
           }
           e.fallos = 0;
         } catch (err) {
           // Sin instantánea se ve el panel vivo: no se rompe nada, pero se dice.
           // Al arrancar, la página aborta algunas peticiones: se reintenta antes.
-          e.imagen = null;
+          if (!afina) e.imagen = null;
           e.fallos += 1;
           const msg = `No se pudo hacer la instantánea de ${id}: ${err?.message || err}`;
           if (e.fallos <= REINTENTOS) {
             log.warn(`${msg} (reintento ${e.fallos} de ${REINTENTOS})`);
-            e.sucio = true;
+            if (!afina) e.sucio = true;
             espera = Math.min(espera ?? REINTENTO_MS, REINTENTO_MS);
           } else {
+            e.borrador = false;
             log.error(msg);
           }
         }
@@ -371,7 +384,7 @@ export function crearInstantaneas({
     alPintar();
     if (espera !== null) programar(espera);
     // Lo que cambió mientras se procesaba (un panel fuera, en su PiP, espera a volver)
-    else if ([...estado].some(([id, e]) => e.sucio && enSitio(id) && cuando(id, e) < Infinity)) programar(DEMORA_MS);
+    else if ([...estado].some(([id, e]) => enSitio(id) && (e.sucio ? cuando(id, e) < Infinity : e.borrador && borrador.cuando(id) < Infinity))) programar(DEMORA_MS);
     else if (trozos && !preparados) {
       // Leer la hoja para escoger de ella, una vez y sin que moleste: el primer trozo ya la tiene
       preparados = true;
@@ -479,11 +492,11 @@ export function crearInstantaneas({
       // Lo que quedó pendiente al dejar de enseñarlas ya no vale: vivo hasta rehacerlo
       for (const e of estado.values()) if (e.sucio) e.imagen = null;
       alPintar();
-      if ([...estado.values()].some(e => e.sucio)) programar(0);
+      if ([...estado.values()].some(e => e.sucio || e.borrador)) programar(0);
     },
     /** Retomar lo que quedó sucio (lo que `cuando` dejó sin fecha). */
     continuar() {
-      if ([...estado.values()].some(e => e.sucio)) { programar(0); programarTrozos(0); }
+      if ([...estado.values()].some(e => e.sucio || e.borrador)) { programar(0); programarTrozos(0); }
     },
     /** La de ese instante ya se enseña: lo que cambió antes sale en ella. */
     yaSeEnsena(id, cuando) {

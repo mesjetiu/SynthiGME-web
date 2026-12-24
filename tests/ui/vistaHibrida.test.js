@@ -89,7 +89,10 @@ function ponerLuz(p) {
   medir(p.querySelector('.gould-screen'), 200, 200, 100);
 }
 
-function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = null, lamina = null } = {}) {
+/** A qué resolución se ha hecho cada foto. */
+let escalas = [];
+function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = null, lamina = null, cargando = false } = {}) {
+  window.synthEscenaLista = cargando ? undefined : 'lista';
   document.body.innerHTML = '<div id="viewportOuter"><div id="viewportInner"></div></div>';
   outer = document.getElementById('viewportOuter');
   inner = document.getElementById('viewportInner');
@@ -104,6 +107,7 @@ function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = 
   }
   // Lo que dejó a medias la vista de otra prueba no se apunta en esta
   const mio = gordo = [];
+  escalas = [];
   pintados = [];
   avisos = { parar: 0, cambiar: 0 };
   let n = 0;
@@ -121,6 +125,7 @@ function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = 
     fotografo: {
       async fotografiar(panel, escala, { esperar, limpiar }) {
         mio.push(`foto ${panel.id}`);
+        escalas.push([panel.id, escala]);
         const clon = panel.cloneNode(true);
         limpiar(clon);
         fotografiado.set(panel.id, clon);
@@ -292,6 +297,21 @@ describe('Vista híbrida', () => {
     puntero('pointerup');
     await quieta();
     assert.deepEqual(gordo.slice(antes), ['textura panel-1']);
+  });
+
+  it('con la pantalla de carga delante, las fotos van a media resolución; luego, en reposo y una vez, las buenas', async () => {
+    hibrida.destruir();
+    montar({ cargando: true, trozo: async () => {} });
+    hibrida.pintada(lejos);
+    await quieta();
+    const [medias, buenas] = [mod.ESCALA_BORRADOR, mod.ESCALA_TEXTURA].map(e => IDS.map(id => [id, e]).sort());
+    assert.deepEqual([...escalas].sort(), medias);
+    assert.deepEqual([hibrida.carga().entera, hibrida.estado().borradores], [true, 7], 'para la carga, ya están');
+    window.synthEscenaLista = 'lista';
+    document.dispatchEvent(new window.CustomEvent('synth:escenaLista'));
+    await hasta(() => !hibrida.estado().borradores, 'las buenas');
+    assert.deepEqual(escalas.slice(7).sort(), buenas);
+    assert.deepEqual([hibrida.estado().alDia, vivos()], [7, []]);
   });
 
   it('una instantánea a medias se para al apoyar un dedo y sigue al parar', async () => {

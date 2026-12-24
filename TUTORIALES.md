@@ -240,7 +240,7 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 | 2.2 | Por qué pines y no cables | 7.200 cruces entre las dos matrices, y qué se gana y qué se pierde | ● M |
 | 2.3 | Qué lleva dentro | Lo analógico y lo digital conviviendo: muelles, una línea de retardo por cubos, una memoria | ●● M |
 | 2.4 | Lo que cambió en 1982 | El de Cuenca no es el de 1971: qué se rehizo | ●● M |
-| 2.5 | El Gabinete de Cuenca | Quién lo usó y para qué. **Falta documentación**: en los dos repos no hay casi nada | ● |
+| 2.5 | **El Gabinete de Cuenca** *(hecho)* | Cómo empezó, quién pasó por él, el cierre, el rescate de la Universidad de Castilla-La Mancha y la restauración. Con enlaces. De `module_research/gabinete/NOTAS.md` | ● |
 
 ### 3. El sonido y las ondas
 
@@ -449,5 +449,7 @@ textos se traducen cuando estén aprobados en español, por tandas.
 2. Los textos, **de tú y en frases cortas**, con alguna frase suelta de historia del Synthi o del Gabinete. Solo datos
    que estén en la documentación; nada inventado, y con la fuente apuntada en `textos/es.js`.
 3. De momento, los textos en español. Se publican sin esperar a los otros seis.
-4. El primero, dado por bueno; ahora, el curso entero, con lo sencillo y lo difícil, y **diciendo de qué manual y de qué
+4. **De quién es este Synthi se dice desde el primero** (Carlos, 24-dic-2026): es el del Gabinete de Música Electroacústica de Cuenca, custodiado en la Universidad de Castilla-La Mancha y
+   recuperado por Fuzzy Gab. Siempre que se hable de historia, y con enlaces, que se abren en otra pestaña (`enlaces`, en `catalogo.js`). También, que los manuales son los que se conservan del Gabinete.
+5. El primero, dado por bueno; ahora, el curso entero, con lo sencillo y lo difícil, y **diciendo de qué manual y de qué
    año sale** lo que venga de uno.

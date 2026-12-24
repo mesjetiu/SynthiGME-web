@@ -114,7 +114,7 @@ export default {
   "osc.log.close": "Chiudi",
   "osc.log.noMessages": "Nessun messaggio ancora...",
   "osc.log.messageCount": "{count} messaggi",
-  "settings.about.description": "Versione web del sintetizzatore modulare Synthi GME, ispirato all'EMS Synthi 100 del Gabinete de Música Electroacústica (GME) a Cuenca. Nato come Progetto Finale del Master in Sound Art all'Universitat de Barcelona (2019/2020), questa versione web persegue lo stesso obiettivo pedagogico e sperimentale con distribuzione senza attriti.",
+  "settings.about.description": "Versione web del sintetizzatore modulare Synthi GME, ispirato all'EMS Synthi 100 del Gabinete de Música Electroacústica (GME) a Cuenca. Nato come Progetto Finale del Master in Sound Art all'Universitat de Barcelona (2019/2020), questa versione web persegue lo stesso obiettivo pedagogico e sperimentale con distribuzione senza attriti. Lo strumento originale è custodito presso l'Universidad de Castilla-La Mancha (UCLM), a Cuenca, recuperato e restaurato dal suo gruppo di ricerca Fuzzy Gab.",
   "settings.about.feedback": "La tua opinione",
   "settings.about.feedback.description": "Raccontami che cosa ne pensi o che cosa non ha funzionato. L'e-mail si apre con la versione e il browser già scritti.",
   "settings.about.feedback.button": "Scrivi un'e-mail",

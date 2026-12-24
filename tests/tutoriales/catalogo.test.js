@@ -10,7 +10,7 @@ import { Metas, metasDe, pinDe } from '../../src/assets/js/tutoriales/metas.js';
 import { celdaDe, numerosDe } from '../../src/assets/js/tutoriales/filas.js';
 import { dibujar } from '../../src/assets/js/tutoriales/dibujos.js';
 import { Guia } from '../../src/assets/js/tutoriales/guia.js';
-import { TUTORIALES, CURSOS } from '../../src/assets/js/tutoriales/catalogo.js';
+import { TUTORIALES, CURSOS, ENLACES } from '../../src/assets/js/tutoriales/catalogo.js';
 
 const { default: es } = await import('../../src/assets/js/tutoriales/textos/es.js');
 const { oscillatorConfig } = await import('../../src/assets/js/configs/index.js');
@@ -138,6 +138,24 @@ describe('Tutoriales: el catálogo', () => {
       assert.match(es.fuentes[libro] ?? '', /\b(19|20)\d\d\b|sin fecha/, `${t.id}: ${libro}`);
       assert.ok(paginas.length && paginas.every(Number.isInteger), `${t.id}: páginas`);
     }
+  });
+
+  it('las páginas de fuera tienen nombre y dirección segura, y ninguna sobra', () => {
+    const usadas = new Set(TUTORIALES.flatMap(t => [t, ...t.pasos]).flatMap(q => q.enlaces ?? []));
+    assert.deepEqual([...usadas].sort(), Object.keys(ENLACES).sort());
+    assert.deepEqual(Object.keys(es.enlaces), Object.keys(ENLACES));
+    for (const [id, url] of Object.entries(ENLACES)) assert.equal(new URL(url).protocol, 'https:', id);
+  });
+
+  it('desde el primero se dice de quién es este Synthi: el Gabinete de Cuenca y la Universidad que lo custodia', () => {
+    const [primero] = TUTORIALES;
+    assert.ok(primero.enlaces.includes('fuzzygab'));
+    for (const texto of [es.tutoriales[primero.id].portada, JSON.stringify(es.tutoriales['el-gabinete-de-cuenca'])]) {
+      for (const quien of [/Gabinete de Música Electroacústica de Cuenca/, /Universidad de Castilla-La Mancha/]) assert.match(texto, quien);
+    }
+    const historia = TUTORIALES.filter(t => t.curso === 'historia');
+    assert.ok(historia.some(t => t.id === 'el-gabinete-de-cuenca'));
+    for (const t of historia.slice(0, 2)) assert.match(JSON.stringify(es.tutoriales[t.id]), /Universidad de Castilla-La Mancha/, t.id);
   });
 
   it('los textos de la tarjeta no dejan huecos sin nombre', () => {

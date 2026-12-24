@@ -48,6 +48,13 @@ describe('Tutoriales: la tarjeta', () => {
     assert.equal(tramos.join(''), 'hha--');
   });
 
+  it('una página de fuera se abre en otra pestaña', () => {
+    const el = montar(false);
+    tarjeta.pintar(paso3({ parrafos: [{ texto: 'Más:', enlaces: [{ texto: 'La web', url: 'https://example.org/' }] }] }));
+    const [a] = de(el, 'a');
+    assert.deepEqual([a.textContent, a.href, a.target, a.rel], ['La web', 'https://example.org/', '_blank', 'noopener noreferrer']);
+  });
+
   it('un paso hecho se relee al pulsarlo, uno cada vez, y no se cierra al repintar', () => {
     const el = montar(false);
     tarjeta.pintar(paso3());

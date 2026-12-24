@@ -114,7 +114,7 @@ export default {
   "osc.log.close": "Zavřít",
   "osc.log.noMessages": "Zatím žádné zprávy...",
   "osc.log.messageCount": "{count} zpráv",
-  "settings.about.description": "Webová verze modulárního syntezátoru Synthi GME, inspirovaná EMS Synthi 100 z Gabinete de Música Electroacústica (GME) v Cuence. Narozena jako Finální projekt Mistra v Sound Art na Universitat de Barcelona (2019/2020), tato webová verze sleduje stejný pedagogický a experimentální cíl s bezproblémovou distribucí.",
+  "settings.about.description": "Webová verze modulárního syntezátoru Synthi GME, inspirovaná EMS Synthi 100 z Gabinete de Música Electroacústica (GME) v Cuence. Narozena jako Finální projekt Mistra v Sound Art na Universitat de Barcelona (2019/2020), tato webová verze sleduje stejný pedagogický a experimentální cíl s bezproblémovou distribucí. Původní nástroj je uložen na Universidad de Castilla-La Mancha (UCLM) v Cuence, kde ho zachránila a zrestaurovala její výzkumná skupina Fuzzy Gab.",
   "settings.about.feedback": "Váš názor",
   "settings.about.feedback.description": "Napište mi, jak se vám to líbilo nebo co nefungovalo. V e-mailu už bude uvedena verze a váš prohlížeč.",
   "settings.about.feedback.button": "Napsat e-mail",

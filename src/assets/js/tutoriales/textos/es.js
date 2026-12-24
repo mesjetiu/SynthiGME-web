@@ -7,6 +7,7 @@
  * - Más de cien pines: «Handbook for Synthi 100», PDF 11.
  * - La velocidad de un vibrato: Grogono, p. 33. Que hizo los programas del estudio de EMS: Morgan, p. 17.
  * - EMS, el VCS3, el Synthi 100 y el de Cuenca: tesis de F. Morgan, pp. 16, 17, 25, 26, 27, 114 y 143.
+ * - El Gabinete de Cuenca, de principio a fin: module_research/gabinete/NOTAS.md, con la página de cada cosa.
  * - Las dos matrices de 60 por 60, y los osciladores lentos: «Handbook for Synthi 100», pp. 8 y 53. Es la edición de
  *   Datanomics, la que hizo el de Cuenca; sus números de pin no son los de Cuenca.
  * - Los chips de Curtis y los 24 dB por octava: manual D100, pp. 2, 5 y 6.
@@ -104,6 +105,7 @@ export default {
     pagina: 'página {paginas}',
     paginas: 'páginas {paginas}',
     adaptado: 'Está adaptado al Synthi 100.',
+    saberMas: 'Para saber más:',
     guardar: 'Guardar este sonido',
     guardarSi: 'Guardar',
     guardarNo: 'Cancelar',
@@ -140,10 +142,19 @@ export default {
     handbook: 'del «Handbook for Synthi 100», el manual de uso que daba Datanomics (sin fecha)',
     d100: 'del manual técnico del Synthi 100 (Datanomics, 1982)'
   },
+  /** Las páginas de fuera (catalogo.js, ENLACES). */
+  enlaces: {
+    fuzzygab: 'La web de Fuzzy Gab',
+    trayectoria: 'Su trayectoria, año a año',
+    restauracion: 'La restauración',
+    charla: 'Sus protagonistas lo cuentan',
+    synthposium: 'El Synthposium',
+    uclm: 'La UCLM'
+  },
   tutoriales: {
     'una-vuelta': {
       titulo: 'Una vuelta por el Synthi',
-      portada: 'El Synthi 100 impone, pero son siete paneles y cada uno tiene su oficio. Vas a verlos en el orden que sigue el sonido. Aquí no hay que tocar nada.',
+      portada: 'Este es el Synthi 100 del Gabinete de Música Electroacústica de Cuenca, que hoy custodia la Universidad de Castilla-La Mancha. Impone, pero son siete paneles y cada uno tiene su oficio. Aquí no hay que tocar nada: solo mirar.',
       fin: {
         titulo: 'Ya sabes dónde está todo',
         texto: 'Los osciladores hacen el sonido, la matriz lo reparte, los filtros lo cambian y los canales lo sacan fuera. Lo siguiente es oírlo: «Haz sonar un oscilador».'
@@ -242,11 +253,11 @@ export default {
     },
     'de-londres-a-cuenca': {
       titulo: 'De Londres a Cuenca',
-      portada: 'El Synthi 100 que tienes delante es el último que se hizo, y lo hicieron para Cuenca. Esta es su historia, contada sobre él. Al final, suena.',
+      portada: 'El Synthi 100 que tienes delante es el último que se hizo, y lo hicieron para Cuenca. Esta es su historia, y al final suena.',
       montado: 'Tres osciladores vienen ya puestos, para el último paso. Lo que tengas puesto se guarda y vuelve al salir.',
       fin: {
         titulo: 'Y sigue sonando',
-        texto: 'De tres osciladores a doce, y de Londres a Cuenca. Lo que oyes es el Synthi del Gabinete de Música Electroacústica, reproducido aquí.'
+        texto: 'De tres osciladores a doce, y de Londres a Cuenca. El de verdad lo custodia hoy la Universidad de Castilla-La Mancha. Lo que vivió aquí se cuenta en el siguiente: «El Gabinete de Cuenca».'
       },
       pasos: {
         vcs3: {
@@ -285,6 +296,57 @@ export default {
           raton: 'Coge el deslizador del canal 1 y súbelo despacio, hasta la mitad o un poco más.',
           dedo: 'Toca el deslizador del canal 1 para encenderlo. Luego súbelo despacio con el dedo, hasta la mitad o un poco más.',
           hecho: 'Tres osciladores, los mismos que tenía un VCS3: un do, su sol y el do de arriba. Aún te quedan nueve.'
+        }
+      }
+    },
+    'el-gabinete-de-cuenca': {
+      titulo: 'El Gabinete de Cuenca',
+      portada: 'El Synthi que tienes delante es el del Gabinete de Música Electroacústica de Cuenca. Cómo empezó, cómo se apagó y quién lo ha devuelto a la vida.',
+      montado: 'La campana viene ya montada, para el último paso. Lo que tengas puesto se guarda y vuelve al salir.',
+      fin: {
+        titulo: 'Un instrumento vivo',
+        texto: 'El Synthi 100 de Cuenca está custodiado, restaurado y en uso en la Universidad de Castilla-La Mancha, gracias a Fuzzy Gab. Este es su retrato: tócalo cuanto quieras.'
+      },
+      pasos: {
+        abrir: {
+          titulo: '1983: abre el Gabinete',
+          texto: 'La idea fue del compositor Jesús Villa-Rojo. La hizo realidad Pablo López de Osaba, al frente del Conservatorio, con Leopoldo Amigo como técnico. Este Synthi era su gran instrumento.',
+          pie: 'El primer centro público de España dedicado a la música electroacústica.'
+        },
+        musicos: {
+          titulo: 'Quién pasó por aquí',
+          texto: 'Dieron cursos Luis de Pablo, Cristóbal Halffter, Tomás Marco u Horacio Vaggione. Gabriel Brnčić fue el alma de sus clases. Y Julio Sanz Vázquez, desde 1989, su técnico, profesor y compositor residente.'
+        },
+        cierre: {
+          titulo: '2006: se apaga',
+          texto: 'El Gabinete cerró en 2006, y el Synthi pasó diez años en un almacén. Músicos y vecinos lo defendieron con un gran concierto en la Hoz del Huécar, haciendo sonar las campanas de Cuenca.',
+          pie: 'Lo recuerda la etiqueta que lleva el teclado: 1983 – 2006.'
+        },
+        universidad: {
+          titulo: '2016: lo rescata la Universidad',
+          texto: 'Fuzzy Gab, el grupo de investigación que dirige Sylvia Molina en Bellas Artes, lo recuperó. Desde entonces lo custodia la Universidad de Castilla-La Mancha, en su campus de Cuenca.',
+          pie: 'Tiene sala propia en el ITCT, un instituto de investigación de la Universidad.'
+        },
+        restauracion: {
+          titulo: '2019: la restauración',
+          texto: 'Empezó en diciembre de 2019, con apoyo del Patronato Universitario Cardenal Gil de Albornoz. La hizo el técnico Daniel Araya, con Julio Sanz Vázquez y Fuzzy Gab.',
+          pie: 'En 2020 volvió a sonar.'
+        },
+        manuales: {
+          titulo: 'Los manuales, a salvo',
+          texto: 'Del Gabinete se conservan también los dos libros que daba Datanomics: el manual técnico de 1982, con todos sus circuitos, y el de uso. De esos planos sale, módulo a módulo, el Synthi de esta pantalla.'
+        },
+        hoy: {
+          titulo: 'Hoy, y el que estás tocando',
+          texto: 'El Gabinete vuelve a tener conciertos, talleres y un encuentro propio, el Synthposium. El Synthi de esta pantalla es parte de ese mismo proyecto: conservar el instrumento y que cualquiera lo pueda tocar.'
+        },
+        campana: {
+          titulo: 'Toca la campana',
+          nombre: 'el pulsador de la envolvente 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es el pulsador de la envolvente 1.',
+          raton: 'Pulsa el botón de la envolvente 1 y déjala sonar.',
+          dedo: 'Pulsa el botón de la envolvente 1 y déjala sonar.',
+          hecho: 'Una campana hecha con dos ondas seno y un modulador de anillo. Por las que sonaron en 2006 para que este Synthi volviera.'
         }
       }
     },

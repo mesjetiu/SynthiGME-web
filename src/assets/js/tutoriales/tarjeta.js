@@ -32,6 +32,15 @@ export function boton(texto, clase, alPulsar) {
   return b;
 }
 
+/** Páginas de fuera: en otra pestaña o, en el escritorio, en el navegador del sistema (electron/main.cjs). */
+function enlacesFuera({ texto, enlaces }) {
+  const el = crear('p', 'texto texto--enlaces', texto);
+  for (const { texto: que, url } of enlaces) {
+    el.append(' ', Object.assign(crear('a', 'enlace', que), { href: url, target: '_blank', rel: 'noopener noreferrer' }));
+  }
+  return el;
+}
+
 export class Tarjeta {
   /** @param {{tarjeta:string, verPasos:string}} textos */
   constructor(textos) {
@@ -105,6 +114,7 @@ export class Tarjeta {
    * @param {object} que
    * @param {boolean} [que.portada] en el centro
    * @param {boolean} [que.fin]
+   * @param {boolean} [que.lectura] solo se lee: en el móvil puede tapar más
    * @param {string} que.ante lo pequeño, encima del nombre
    * @param {string} que.nombre el del tutorial
    * @param {string} [que.paso] «Paso 2 de 5»
@@ -115,8 +125,8 @@ export class Tarjeta {
    * @param {{titulo:string}[]} que.despues los que quedan, y `rotulo`, lo que va encima
    * @param {string} [que.titulo]
    * @param {boolean} [que.hecho] en verde
-   * @param {{texto?:string, clase?:string, boton?:{texto:string, hacer:Function}, dibujo?:object, pie?:string}[]} que.parrafos
-   *   un párrafo o, con `dibujo` (tutoriales/dibujos.js), un dibujo con su pie
+   * @param {{texto?:string, clase?:string, boton?:{texto:string, hacer:Function}, dibujo?:object, pie?:string, enlaces?:{texto:string, url:string}[]}[]} que.parrafos
+   *   un párrafo; con `dibujo` (tutoriales/dibujos.js), un dibujo con su pie, y con `enlaces`, páginas de fuera
    * @param {{texto:string, hacer:Function, principal?:boolean, menor?:boolean, apagado?:boolean}[]} que.botones
    * @param {{texto:string, hacer:Function}} [que.salir]
    */
@@ -133,6 +143,7 @@ export class Tarjeta {
     const { classList } = this.el;
     classList.toggle('es-portada', !!que.portada);
     classList.toggle('es-fin', !!que.fin);
+    classList.toggle('es-lectura', !!que.lectura);
     classList.toggle('esta-hecho', !!que.hecho);
 
     // Paso nuevo: con poco sitio, a la vista lo que hay que hacer y no la lista
@@ -170,6 +181,7 @@ export class Tarjeta {
         figura.append(crear('figcaption', 'pie-de-dibujo', p.pie));
         return figura;
       }
+      if (p.enlaces) return enlacesFuera(p);
       const el = crear('p', `texto${p.clase ? ` texto--${p.clase}` : ''}`, p.texto);
       if (p.boton) el.append(' ', boton(p.boton.texto, 'tutorial-tarjeta__boton--enlace', p.boton.hacer));
       return el;

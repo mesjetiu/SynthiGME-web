@@ -20,7 +20,7 @@ import { geometriaVista, isModoZoom, isAplanadoEnTransicion } from '../utils/mue
 import { APLANADO } from '../utils/muebleGeometry.js';
 import { ponerLibre } from '../navigation/detalle.js';
 import { InputDialog } from '../ui/inputDialog.js';
-import { TUTORIALES, CURSOS, tutorialDe } from './catalogo.js';
+import { TUTORIALES, CURSOS, ENLACES, tutorialDe } from './catalogo.js';
 import { Metas, esDelSecuenciador, esGrabar, metasDe, pinDe, teclaDe } from './metas.js';
 import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
@@ -208,7 +208,7 @@ class Sesion {
         } } });
       }
       if (textos.aviso) parrafos.push({ texto: textos.aviso, clase: 'dato' });
-      parrafos.push(...this._fuentes());
+      parrafos.push(...this._fuentes(), ...this._enlaces(tutorial, ui.saberMas));
     }
     const botones = enSala ? [{ texto: ui.salirDeSala, principal: true, hacer: () => {
       document.dispatchEvent(new CustomEvent('sala:salir'));
@@ -236,6 +236,11 @@ class Sesion {
       ].join(' '),
       clase: 'fuente'
     }));
+  }
+
+  /** Páginas de fuera, del tutorial o de un paso. */
+  _enlaces({ enlaces }, texto = '') {
+    return enlaces ? [{ texto, enlaces: enlaces.map(id => ({ texto: es.enlaces[id], url: ENLACES[id] })) }] : [];
   }
 
   /** Guarda lo que hay y empieza. */
@@ -811,7 +816,7 @@ class Sesion {
       tarjeta.pintar({
         ...cabeza, ...this._pasos(guia.pasos, { conActual: false }), fin: true,
         paso: poner(ui.todos, { de: guia.pasos }), titulo: fin.titulo, hecho: true,
-        parrafos: [...this._avisos(), { texto: fin.texto }, ...(fin.dato ? [{ texto: fin.dato, clase: 'dato' }] : []), ...this._fuentes()],
+        parrafos: [...this._avisos(), { texto: fin.texto }, ...(fin.dato ? [{ texto: fin.dato, clase: 'dato' }] : []), ...this._fuentes(), ...this._enlaces(this.tutorial, ui.saberMas)],
         botones: this._soloMira ? [{ texto: ui.verTodos, hacer: () => this.otro().catch(e => this._fallo(e)), principal: true }, { texto: ui.acabar, hacer: acabar(false) },
           { texto: ui.atras, hacer: ir('atras'), menor: true }] : [
           { texto: nada ? ui.seguir : ui.quedarme, hacer: acabar(true), principal: nada },
@@ -842,12 +847,14 @@ class Sesion {
     const avisos = this._avisos();
     if (hecho && paso.dibujo && !guia.comparando) parrafos.push({ dibujo: paso.dibujo, pie: t.pie });
     if (hecho && t.dato && !avisos.length) parrafos.push({ texto: t.dato, clase: 'dato' });
+    if (hecho) parrafos.push(...this._enlaces(paso));
     // «Hazlo por mí» no hace falta en lo que solo se mira, ni en lo hecho si se puede comparar
     const primero = mira ? { texto: ui.acercame, hacer: () => this.acercar(), apagado: parado || !lejos }
       : hecho && paso.compara ? { texto: guia.comparando ? t.ahora : t.antes, hacer: () => guia.comparar(), apagado: parado }
         : { texto: ui.hazlo, hacer: () => this.hazlo().catch(e => this._fallo(e)), apagado: parado || (hecho && !(meta.mover || meta.pulsa)) };
     const quedan = guia.pasos - guia.i - 1;
     tarjeta.pintar({
+      lectura: !!mira && !!this.tutorial.enlaces && this.tutorial.curso === 'historia',
       ...cabeza, ...this._pasos(guia.i, { hecho: hecho && !mira, rotos: guia.rotos }),
       paso: poner(ui.paso, { n: guia.i + 1, de: guia.pasos }), n: guia.i + 1, hecho: hecho && !mira, salir,
       titulo: partes > 1 && !hecho ? poner(ui.parte, { titulo: t.titulo, n: parte + 1, de: partes }) : t.titulo,

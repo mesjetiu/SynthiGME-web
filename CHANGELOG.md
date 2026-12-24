@@ -14,6 +14,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   son para el teclado y dos los toca el secuenciador. Cada uno dice qué se oye, qué tocar en él y de qué página sale, y tiene su enlace (`?sonido=campana`). Abrir uno no pierde lo
   que se estaba haciendo: con deshacer vuelve todo, también lo grabado en el secuenciador.
 - **Una invitación al llegar por primera vez**: hacer sonar el Synthi en tres minutos, paso a paso. Se cierra y no vuelve.
+- **El Gabinete de Cuenca** (☰ → Aprender): un tutorial con la historia del Gabinete de Música Electroacústica, el cierre, el rescate de la Universidad de Castilla-La Mancha, que hoy custodia el
+  Synthi 100, y la restauración, con enlaces a la web de Fuzzy Gab. Acaba con una campana. También se dice en el primer tutorial, en «De Londres a Cuenca» y en Ajustes → Acerca de.
 - **Tutoriales de los teclados** (☰ → Aprender, en español): ocho, en dos cursos nuevos. La altura, el disparo y la fuerza, cada una por su lado; ligar o atacar; resbalar de una
   nota a otra; los dos teclados a la vez; afinar la octava, y poner de acuerdo los dos. Se tocan con el ratón, los dedos o un teclado MIDI.
   - Con el móvil de pie, la tarjeta de un tutorial ya no sale recortada y lo de más abajo del Synthi (el teclado) puede subir por encima de ella.

@@ -46,10 +46,12 @@
  *              «nota/fuerza»
  *   toque      cómo se quedan las teclas de la pantalla: 'legato' deja cada una puesta hasta la siguiente
  *   fuentes    de qué manual o libro sale: { libro (de textos.fuentes), paginas, experimento?, adaptado?, datos? }
+ *   enlaces    páginas de fuera, de ENLACES: salen en la portada y al acabar
  * Y de un paso, además de `id` y `meta`:
  *   monta      lo que el tutorial cambia él solo al llegar al paso, y lo dice el texto
  *   compara    cómo estaba antes: da un botón que va y viene entre eso y lo de ahora
  *   dibujo     de tutoriales/dibujos.js; sale al hacerlo, con el `pie` de los textos
+ *   enlaces    como los del tutorial; salen al hacerlo
  *
  * Los pasos se recuerdan por su `id`: no se cambia. Si cambia lo que piden, se sube `version`.
  * Los textos van aparte, en textos/. Lo que digan que se oye se ha medido: design/tutoriales/recorrer.mjs.
@@ -59,6 +61,16 @@
 
 /** Los cursos, en el orden del menú. */
 export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'control', 'teclados', 'secuenciador', 'afinar']);
+
+/** Las páginas de fuera a las que se manda. Sus nombres, en los textos. */
+export const ENLACES = Object.freeze({
+  fuzzygab: 'https://fuzzygab.uclm.es/',
+  trayectoria: 'https://fuzzygab.uclm.es/origen/',
+  restauracion: 'https://fuzzygab.uclm.es/restauracion-synthi-100/',
+  charla: 'https://sulponticello.com/iii-epoca/recuperacion-del-synthi-100-charla-entre-julio-sanz-vazquez-y-sylvia-molina/',
+  synthposium: 'https://fuzzygab.uclm.es/synthposium-2025/',
+  uclm: 'https://www.uclm.es/'
+});
 
 /** El canal 1, encendido y con volumen. */
 const CANAL_1 = [
@@ -111,6 +123,7 @@ export const TUTORIALES = Object.freeze([
     curso: 'conocer',
     version: 1,
     minutos: 3,
+    enlaces: ['fuzzygab', 'uclm'],
     pasos: [
       { id: 'osciladores', meta: { mira: 'panel-3' }, dibujo: { mapa: 'panel-3' } },
       { id: 'matriz-audio', meta: { mira: 'panel-5' }, dibujo: { mapa: 'panel-5' } },
@@ -166,6 +179,50 @@ export const TUTORIALES = Object.freeze([
       { id: 'cierre', meta: { mira: 'panel-4' }, dibujo: { anyos: 1979 } },
       { id: 'cuenca', meta: { mira: 'panel-1' }, dibujo: { anyos: 1982 } },
       { id: 'sonar', meta: { mando: 'salida/1/level', entre: [4, 10], poner: 6, log: { entre: [8, 10], poner: 9 } } }
+    ]
+  },
+  {
+    id: 'el-gabinete-de-cuenca',
+    curso: 'historia',
+    version: 1,
+    minutos: 4,
+    enlaces: ['fuzzygab', 'trayectoria', 'charla', 'uclm'],
+    // La campana de los sonidos de ejemplo (sonidos/catalogo.js), una octava más grave y sin teclado: por el concierto de 2006
+    monta: [
+      { mando: 'osc/1/frequency', poner: 6.041 },
+      { mando: 'osc/2/frequency', poner: 6.419 },
+      { mando: 'osc/1/sineLevel', poner: 1 },
+      { mando: 'osc/2/sineLevel', poner: 1 },
+      { mando: 'anillo/1/level', poner: 9 },
+      { mando: 'lp/1/frequency', poner: 5.2 },
+      { mando: 'lp/1/response', poner: 2 },
+      { mando: 'lp/1/level', poner: 8.5 },
+      { mando: 'env/1/mode', poner: 2 },
+      { mando: 'env/1/delay', poner: 0 },
+      { mando: 'env/1/attack', poner: 0 },
+      { mando: 'env/1/decay', poner: 8.2 },
+      { mando: 'env/1/sustain', poner: 0 },
+      { mando: 'env/1/release', poner: 8.2 },
+      { mando: 'env/1/signalLevel', poner: 8.5 },
+      { mando: 'reverb/mix', poner: 5 },
+      { mando: 'reverb/level', poner: 7.5 },
+      { pin: ['audio', 'osc/1/sineSaw', 'anillo/1/a'] },
+      { pin: ['audio', 'osc/2/sineSaw', 'anillo/1/b'] },
+      { pin: ['audio', 'anillo/1', 'lp/1'] },
+      { pin: ['audio', 'lp/1', 'env/1'] },
+      { pin: ['audio', 'env/1', 'reverb'] },
+      { pin: ['audio', 'reverb', 'salida/1'] },
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'abrir', meta: { mira: 'panel-4' }, dibujo: { anyos: 1983, de: 'gabinete' } },
+      { id: 'musicos', meta: { mira: 'panel-5' } },
+      { id: 'cierre', meta: { mira: 'panel-2' }, dibujo: { anyos: 2006, de: 'gabinete' } },
+      { id: 'universidad', meta: { mira: 'panel-3' }, dibujo: { anyos: 2016, de: 'gabinete' }, enlaces: ['fuzzygab'] },
+      { id: 'restauracion', meta: { mira: 'panel-1' }, dibujo: { anyos: 2019, de: 'gabinete' }, enlaces: ['restauracion', 'charla'] },
+      { id: 'manuales', meta: { mira: 'panel-6' } },
+      { id: 'hoy', meta: { mira: 'panel-output' }, enlaces: ['trayectoria', 'synthposium'] },
+      { id: 'campana', meta: { pulsa: 'gate/1' } }
     ]
   },
   {

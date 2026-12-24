@@ -2,6 +2,9 @@
 
 SynthiGME-web es una emulación del sintetizador modular **Synthi 100** del Gabinete de Música Electroacústica (GME) de Cuenca. Es una herramienta diseñada para la experimentación sonora, la pedagogía y la preservación digital de este instrumento histórico.
 
+El instrumento original, el último Synthi 100 que se construyó, está custodiado en la **[Universidad de Castilla-La Mancha](https://www.uclm.es/)**, en su campus de Cuenca. Lo rescató en 2016 y lo ha restaurado el
+grupo de investigación **[Fuzzy Gab](https://fuzzygab.uclm.es/)**, de la Facultad de Bellas Artes, y este proyecto forma parte de ese trabajo. Su historia, contada dentro de la propia aplicación: ☰ → Aprender → «El Gabinete de Cuenca».
+
 Esta versión web permite explorar el sintetizador directamente desde tu navegador, sin necesidad de instalar nada.
 
 ## 🚀 Acceso Rápido

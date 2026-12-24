@@ -11,7 +11,7 @@
  *   { secuencia: [0, 4, 7], va?, curva? }          la memoria del secuenciador, una raya por paso; debajo, una flecha con el
  *                                                   sentido, 'adelante' o 'atras', y con `curva`, lo que se movió la mano
  *   { mapa: 'panel-3' }                             los siete paneles, con uno encendido
- *   { anyos: 1971 }                                 de 1969 a 1982, con uno encendido
+ *   { anyos: 1971, de? }                            unos años, con uno encendido: los del Synthi 100 o, con `de: 'gabinete'`, los suyos
  *
  * @module tutoriales/dibujos
  */
@@ -137,16 +137,19 @@ function mapa({ mapa: panel }) {
   }).join('');
 }
 
-/** Los años que se cuentan. */
+/** Los años que se cuentan, del Synthi 100 y del Gabinete de Cuenca. */
 export const ANYOS = Object.freeze([1969, 1971, 1979, 1982]);
+export const ANYOS_DE = Object.freeze({ synthi: ANYOS, gabinete: Object.freeze([1983, 2006, 2016, 2019]) });
 
-function anyos({ anyos: este }) {
+function anyos({ anyos: este, de = 'synthi' }) {
+  const lista = ANYOS_DE[de];
   const [x0, w, y] = [30, ANCHO - 60, 50];
-  const sitio = (a) => x0 + (a - ANYOS[0]) / (ANYOS.at(-1) - ANYOS[0]) * w;
+  const sitio = (a) => x0 + (a - lista[0]) / (lista.at(-1) - lista[0]) * w;
   return linea([[x0 - 18, y], [x0 + w + 18, y]], 'eje') + linea([[x0, y], [sitio(este), y]])
-    + ANYOS.map((a) => {
+    + lista.map((a, i) => {
       const si = a === este;
-      const cerca = a === 1971 || a === 1982;
+      // Uno abajo y otro arriba: los hay muy juntos
+      const cerca = i % 2;
       return `<circle class="punto${si ? ' punto--este' : a < este ? ' punto--hecho' : ''}" cx="${f(sitio(a))}" cy="${y}" r="${si ? 8 : 5}"/>`
         + `<text class="cifra${si ? ' cifra--este' : ''}" x="${f(sitio(a))}" y="${cerca ? y - 16 : y + 26}">${a}</text>`;
     }).join('');

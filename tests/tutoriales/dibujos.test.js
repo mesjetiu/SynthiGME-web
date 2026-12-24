@@ -1,7 +1,7 @@
 /** Los dibujos de la tarjeta: que digan lo que dicen los textos. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { dibujar, ONDAS, armonicosDe, ANYOS } from '../../src/assets/js/tutoriales/dibujos.js';
+import { dibujar, ONDAS, armonicosDe, ANYOS, ANYOS_DE } from '../../src/assets/js/tutoriales/dibujos.js';
 
 const cuantas = (svg, clase) => svg.split(`class="${clase}"`).length - 1;
 
@@ -46,6 +46,8 @@ describe('Tutoriales: los dibujos', () => {
   it('en el mapa y en los años, uno encendido', () => {
     for (const n of [1, 2, 3, 4, 5, 6]) assert.equal(cuantas(dibujar({ mapa: `panel-${n}` }), 'cuadro cuadro--este'), 1);
     assert.equal(cuantas(dibujar({ mapa: 'panel-output' }), 'cuadro cuadro--este'), 1);
-    for (const anyos of ANYOS) assert.equal(cuantas(dibujar({ anyos }), 'punto punto--este'), 1);
+    for (const [de, lista] of Object.entries(ANYOS_DE)) {
+      for (const anyos of lista) assert.equal(cuantas(dibujar({ anyos, de }), 'punto punto--este'), 1, `${de}, ${anyos}`);
+    }
   });
 });

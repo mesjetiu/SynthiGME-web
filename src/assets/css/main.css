@@ -7967,6 +7967,15 @@ label.settings-row,
   color: #cfcdc9;
   font-size: 0.91em;
 }
+/* Páginas de fuera */
+.tutorial-tarjeta__texto--enlaces { line-height: 2; }
+.tutorial-tarjeta__enlace {
+  display: inline-block;
+  margin-right: 10px;
+  color: #ffd9c4;
+  text-underline-offset: 3px;
+}
+.tutorial-tarjeta__enlace::after { content: ' ↗'; }
 /* De qué manual o libro sale */
 .tutorial-tarjeta__texto--fuente {
   color: #a9a7a3;
@@ -8258,7 +8267,9 @@ label.settings-row,
   .tutorial-tarjeta__boton { min-height: 38px; padding: 4px 8px; }
   .tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera { padding-bottom: 7px; }
   .tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera::after { display: none; }
-  .tutorial-tarjeta.es-fin { width: min(330px, 44vw); }
+  .tutorial-tarjeta:is(.es-fin, .es-lectura) { width: min(330px, 44vw); }
+  .tutorial-tarjeta__texto--enlaces { line-height: 1.6; }
+  .tutorial-tarjeta.es-lectura:has(.tutorial-tarjeta__enlace) .tutorial-dibujo { display: none; }
   .tutorial-tarjeta.es-fin .tutorial-tarjeta__fila:not(.tutorial-tarjeta__fila--menor) .tutorial-tarjeta__boton { flex: 1 1 0; }
   /* La portada, en dos columnas: el texto y los pasos */
   .tutorial-tarjeta.es-portada { width: min(600px, 80vw); }
@@ -8282,9 +8293,10 @@ label.settings-row,
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__pie { display: flex; flex-direction: row-reverse; gap: 8px; padding: 0 16px 10px; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__fila:not(.tutorial-tarjeta__fila--menor) { flex: 1; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__fila--menor { flex: none; align-items: center; margin-top: 4px; }
-  .tutorial-tarjeta.es-portada .tutorial-tarjeta__texto--fuente { display: none; }
+  .tutorial-tarjeta.es-portada :is(.tutorial-tarjeta__texto--fuente, .tutorial-tarjeta__texto--enlaces) { display: none; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__boton--principal { min-height: 42px; }
   .tutorial-tarjeta__dibujo { margin-bottom: 5px; padding: 4px 6px 3px; }
+  .tutorial-tarjeta.es-lectura .tutorial-tarjeta__dibujo:has(~ .tutorial-tarjeta__texto--enlaces) { margin-bottom: 2px; padding: 0; background: none; }
   .tutorial-dibujo { height: 45px; }
   .tutorial-tarjeta__pie-de-dibujo { margin-top: 3px; font-size: 12px; }
   .tutorial-tarjeta.es-menu .tutorial-tarjeta__medio { display: block; padding-bottom: 10px; }
@@ -8308,6 +8320,7 @@ label.settings-row,
   }
   /* Al acabar no hay nada que tocar detrás: que quepa lo que se cuenta */
   .tutorial-tarjeta.es-fin { max-height: 80%; }
+  .tutorial-tarjeta.es-lectura { max-height: 72%; }
   .tutorial-tarjeta:not(.es-portada) .tutorial-tarjeta__ante { display: none; }
   .tutorial-tarjeta .tutorial-dibujo { height: 45px; }
 }

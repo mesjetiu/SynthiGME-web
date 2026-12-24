@@ -22,7 +22,7 @@ El texto de T cuenta otro principio (un monoestable y su relación marca-espacio
 | **0 V** | En **320 Hz** | C: «ADJUST FOR 0V… 320 HZ (SYNTHI 100)» | en 440 | ***en 320*** |
 | **Voltios por octava** | 1 | C: 0,95 a 25 °C y 1,00 a 40; HB | 1 | igual |
 | **Pitch Spread** | De nada, a 0, a una octava por octava, a 10. **No invierte ni pasa de una** | W: 10K LIN de diez vueltas entre la salida y 0 V | de −2 a +2, con el uno por uno en 7 | ***como el de verdad*** |
-| **Un salto de octava** | La mitad en 35 ms, casi todo en 52 | C: A10, C16, A11 | de golpe | ***igual que el de verdad*** |
+| **Un salto de octava** | La mitad en 38 ms, casi todo en 54 | C: A10, C16, A11 | de golpe | ***igual que el de verdad*** |
 | **Al apagarse la nota** | Se queda en ella | C: Q10, A11; HB | igual | igual, y sin guardar la nota falsa del final |
 | **Lo más flojo que oye** | Unos 20 mV | estimado | 80 mV | ***20 mV*** |
 
@@ -31,16 +31,16 @@ El mando del Handbook (0 invierte, 5 nada, 7 octava por octava, 10 dos por una) 
 ## Lo medido
 
 - De 150 a 8000 Hz, con seno, sierra y cuadrada, menos de un cent de error. A 100 Hz tiembla ±11 cents, y a 150, ±2.
-- **Con la fundamental floja**: con el 40 % de la energía va bien en todo el recorrido. Con el 20, desde 150 Hz. Con el 10 % o menos se va a la octava, o duda entre las dos. El Handbook avisa: «10 %».
+- **Con la fundamental floja**: con el 40 % de la energía va bien en todo el recorrido. Con el 20, desde 200 Hz. Con el 10 % se va a la octava hasta 250 Hz, y más arriba, a ratos. El Handbook avisa: «10 %».
 - Un vibrato de ±60 cents a 6 Hz sale entero.
-- **Una nota que se apaga** poco a poco se guarda exacta. **Una cortada en seco** la baja unas décimas (0,4 V desde una nota de 1 V), porque el circuito tarda un poco en notar que no hay nada.
-- Desde el silencio, la tensión baja un momento a −2,4 V antes de llegar a la nota, unos 60 ms después.
+- **Una nota que se apaga** poco a poco se guarda exacta. **Una cortada en seco** la baja unas décimas (0,3 V desde una nota de 1 V), porque el circuito tarda un poco en notar que no hay nada.
+- Desde el silencio, la tensión baja un momento a −2,5 V antes de llegar a la nota, unos 60 ms después.
 - En la aplicación entera, un sonido por la entrada 1, el convertidor y el Pitch de un oscilador: 160, 320, 640, 1280 y 2560 Hz dan −1, 0, 1, 2 y 3 V.
 
 ## Lo que no consta o es estimado
 
 - **Dos ajustes de la placa, hallados con el circuito resuelto.** El manual solo dice «set for widest range of tracking»: el ancho mayor sale con un 5 % de la señal en el primero (PR2) y 5,3 V en el segundo (PR4). Son
-  `filtro.entra` y `lazo.ajuste`, en `configs/modules/pitchToVoltageConverter.config.js`.
+  `filtro.entra` y `lazo.ajuste`, en `configs/modules/pitchToVoltageConverter.config.js`. Con el doble o la mitad, casi no cambia nada.
 - **PR4, donde lo cuelga el plano, no haría nada.** Para que haga lo que manda el manual tiene que ir a +12 V. Se ha tomado por errata.
 - **El umbral** (`entrada.minima`): depende de lo que se desvíen dos operacionales.
 - **1 V por octava justo**, y no los 0,95 que da la placa a 25 °C: dentro del mueble hace calor, y el manual dice que se ajusta a uno.

@@ -17,7 +17,7 @@ console.log(`${''.padEnd(58)} ${'papel'.padStart(9)} ${'código'.padStart(9)}`);
 const { entrada, filtro, lazo, rampa, diodo, a10, tauC16, tauSalida } = pitchToVoltageConverterConfig.circuito;
 
 // ─── La entrada ───
-mira('C1 y R6', 2.5 * uF * 10 * K * 1e3, entrada.acoplo * 1e3, 'ms');
+mira('C1 con R6 y el pin de 100K', 2.5 * uF * 110 * K * 1e3, entrada.acoplo * 1e3, 'ms');
 mira('A3: R15 entre R11 y R13', 220 / 7.8, entrada.ganancia, 'veces');
 mira('C3 con R11 y R12', 0.47 * uF * 7.8 * K * 1e3, entrada.tauC3 * 1e3, 'ms');
 mira('C4 con R15', 47 * nF * 220 * K * 1e3, entrada.tauC4 * 1e3, 'ms');

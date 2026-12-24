@@ -27,10 +27,10 @@ export default {
 
     // A2, A3 y el Schmitt
     entrada: {
-      /** R6 */
-      r: 10e3,
-      /** C1 2,5 µ × R6 10K: 6,4 Hz */
-      acoplo: 25e-3,
+      /** El pin de 100K y R6 10K: detrás está la tierra virtual */
+      r: 110e3,
+      /** C1 2,5 µ con las dos: 0,6 Hz */
+      acoplo: 0.275,
       /** R9 y R10 */
       carga: 1e3,
       /** A3: R15 220K contra R11 + R13 7K8 */

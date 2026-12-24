@@ -6,7 +6,7 @@ y sea lo primero que se hace al arrancar. Sustituye a lo aplazado en `QUE-FALTA.
 
 ## Qué hay en la de verdad
 
-Visto en las fotos de `module_research/mueble/fotos/` (05, 12, 13 y 18). La web ya lo tiene dibujado, pero no hace nada.
+Visto en las fotos de `module_research/mueble/fotos/` (05, 12, 13 y 18). La web lo tiene dibujado, simplificado, y no hace nada.
 
 | Placa | Qué es | Hoy en la web |
 |---|---|---|
@@ -15,7 +15,7 @@ Visto en las fotos de `module_research/mueble/fotos/` (05, 12, 13 y 18). La web 
 | SEND TO / RETURN FROM DEVICE, 4 y 4 | envíos y retornos | Ajustes › Audio |
 | INPUT AMPLIFIERS, 8 | las entradas | Ajustes › Audio |
 | MIC AMP, 2 | dos amplificadores de micrófono | nada |
-| DOUBLE KEYBOARD | una caja gris enchufada, con su cable, rotulada a mano en cinta adhesiva | dibujo del conector vacío |
+| DOUBLE KEYBOARD | una caja gris enchufada, con su cable, rotulada a mano en cinta adhesiva | un rectángulo metálico, sin cable |
 | MAINS · POWER | **una llave** | nada |
 | PANEL LIGHTS | una palanca: el alumbrado de los paneles | nada |
 | MAINS · SUPPLY | el cable de la corriente, siempre puesto | dibujo del conector vacío |
@@ -71,14 +71,41 @@ La tabla se queda para quien prefiera verlo todo junto.
 - **Los tutoriales y los sonidos de ejemplo empiezan por la llave** si está apagado; abrir un enlace a un sonido y girarla ya lo hace sonar.
 - En Ajustes: «Encenderlo al abrir», apagado de serie, para quien lo use a diario. El navegador pedirá igualmente un toque.
 
+## Antes de nada: el dibujo no es todavía el de las fotos
+
+Comparado el 24-dic-2026 `mueble_armario_plano.svg` con las fotos 05, 06, 08, 12, 13, 15, 17 y 18. Están todos los enchufes y en su orden, pero el dibujo es una
+simplificación. Se corrige en `design/mueble/generar_mueble.py` (`xlr`, `peine`, `caja_metal`, `bahias`, `regleta`), normalizado como un plano: ni la perspectiva ni los torcidos de la foto.
+
+| | En las fotos | En el dibujo |
+|---|---|---|
+| **Placas** | llegan de madera a madera | dejan una franja oscura a cada lado |
+| **Recuadros a lo ancho** | casi llenan la placa bajo los paneles 1, 3 y 4; en el 2 dejan más aire | más pequeños, juntos en el centro |
+| **Salidas** (PAN, INDIVIDUAL, SEND) | XLR **macho**: placa estrecha y alta, hueco con tres patillas plateadas, dos tornillos en el eje, arriba y abajo | la misma toma para todo, casi cuadrada y con agujeros |
+| **Entradas** (INPUT, RETURN) | XLR **hembra**: placa más ancha, anillo con tres agujeros (dos arriba y uno abajo), pestaña metálica, tornillos arriba a la izquierda y abajo a la derecha | los tornillos y la pestaña están; los agujeros, al revés (uno arriba y dos abajo) |
+| **Dentro del recuadro** | los enchufes lo llenan, con poco aire debajo | más pequeños, con mucho aire debajo |
+| **PAN OUTPUTS** | «CHANNELS 1-4» y «CHANNELS 5-8», y debajo, en pequeño, LEFT y RIGHT | «1-4 L», «R», «5-8 L», «R» |
+| **EXTERNAL TREATMENT DEVICES** | un solo recuadro, con el rótulo dentro y partido por una vertical | dos recuadros y el rótulo suelto encima |
+| **MIC AMP** | dentro del recuadro de INPUT AMPLIFIERS, a continuación del 8 | recuadro aparte |
+| **OPTION** | recuadro bajo. En el 1, una caja gris con su cable y una tira a máquina, «KEYBOARD B»; el 2, un conector negro de ocho contactos | recuadro alto y dos XLR |
+| **CONTROL PATCHBOARD** | el recuadro más alto. Dos peines largos con marco plateado y tornillos: agujeros en INPUTS, láminas de metal en OUTPUTS | dos rejillas de puntos iguales, más cortas |
+| **DOUBLE KEYBOARD** | la caja gris enchufada, con la cinta escrita a mano, abrazadera, cable hacia abajo y tornillos al lado | un rectángulo metálico, sin cinta ni cable |
+| **PANEL LIGHTS** | palanquita cromada, en el mismo recuadro que MAINS | un punto negro, en recuadro aparte |
+| **MAINS** | cerradura cromada, portafusibles negro, y la base de corriente con su clavija y su cable gris | un tornillo gris, un botón y un cuadrado negro vacío |
+| **Alturas, panel 4** | OPTION y MAINS bajos, DOUBLE KEYBOARD mediano, CONTROL PATCHBOARD alto | los tres primeros iguales; MAINS y PANEL LIGHTS, algo más bajos |
+| **Encima de MAINS** | la etiqueta del Gabinete y, debajo, una pegatina dorada de una empresa | solo la del Gabinete |
+
+La letra y los rótulos que coinciden están bien. La pegatina dorada lleva la dirección y el teléfono de una empresa: **no se dibuja sin que Carlos lo diga**. La caja de OPTION 1 es de
+un segundo teclado que la web no tiene: propuesto dibujarla, como en la foto, sin que haga nada.
+
 ## En qué orden
 
+0. **El dibujo, igual que las fotos**, en los dos armarios (el hundido y el de frente), con las fotos al lado para comparar.
 1. **La llave** (y el alumbrado), con la caja del teclado y el cable de la corriente siempre puestos. Es lo que ve todo el mundo.
 2. **Clavijas y etiquetas**: que la regleta diga la verdad de lo que hay en Ajustes. Tocar una lleva a su tabla.
 3. **La caja de conexiones**, con los canales de la tarjeta.
 4. **Los programas del sistema**, en Linux. Y MIC AMP.
 
-El 1 conviene **antes de escribir los tutoriales que quedan**: cambia cómo empiezan todos.
+El 0 y el 1 convienen **antes de escribir los tutoriales que quedan**: la llave cambia cómo empiezan todos.
 
 ## Por comprobar al empezar
 

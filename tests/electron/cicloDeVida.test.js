@@ -83,6 +83,13 @@ const cargar = () => {
 const montada = async () => { for (let i = 0; i < 20; i++) await esperar(); return nativo.ventanas.at(-1); };
 
 describe('Escritorio: encerrado y empaquetado', () => {
+  const leer = (ruta) => readFileSync(new URL(`../../${ruta}`, import.meta.url), 'utf8');
+
+  it('la página corre en el sandbox de Chromium, y el preload solo pide lo que ahí se puede', () => {
+    assert.match(leer('electron/main.cjs'), /^\s*sandbox: true,$/m);
+    assert.deepEqual([...leer('electron/preload.cjs').matchAll(/require\(([^)]*)\)/g)].map(m => m[1]), ["'electron'"]);
+  });
+
   it('un AppImage se vuelve a abrir cuando el de antes ha terminado, y no antes', { skip: process.platform === 'win32' }, async () => {
     const { abrirAlSalir } = require('../../electron/reabrir.cjs');
     const dicho = join(datos, 'reabierto');
@@ -93,7 +100,6 @@ describe('Escritorio: encerrado y empaquetado', () => {
     for (let i = 0; i < 100 && !existsSync(dicho); i++) await new Promise(r => setTimeout(r, 50));
     assert.equal(readFileSync(dicho, 'utf8'), 'con sus opciones\n');
   });
-
 });
 
 describe('Escritorio: la ventana', () => {

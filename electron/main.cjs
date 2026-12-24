@@ -23,8 +23,8 @@ app.setName('SynthiGME');
 // Flags de Chromium para audio
 // ─────────────────────────────────────────────────────────────────────────────
 // AudioServiceOutOfProcess deshabilitado hace que el audio se procese dentro
-// del proceso de la app, mostrando "SynthiGME" en PipeWire/PulseAudio en lugar
-// de "Chromium".
+// del proceso de la app: en PipeWire/PulseAudio sale con el nombre del ejecutable
+// («synthigme») en lugar de "Chromium".
 //
 // En Linux, Chromium saca los canales que diga el servidor de sonido, y el de
 // fábrica dice dos. Para sacarlos todos, multicanal.cjs pone uno propio.
@@ -198,9 +198,8 @@ async function createWindow() {
       // ellas pasan los puertos de las entradas multicanal
       // Seguro porque: cargamos desde localhost, nodeIntegration=false
       contextIsolation: false,
-      // Se quitó por el programa nativo del multicanal, que ya no está. Volver a ponerlo pide
-      // probarlo en los tres sistemas (TODO.md)
-      sandbox: false,
+      // La página corre encerrada, como en Chrome: por eso el preload solo puede pedir 'electron'
+      sandbox: true,
       // Preload script para exponer APIs seguras (OSC, etc.)
       preload: path.join(__dirname, 'preload.cjs'),
       // Permitir autoplay de audio (necesario para síntesis)

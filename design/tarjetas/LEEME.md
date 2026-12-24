@@ -16,8 +16,20 @@ Los guiones corren en el ordenador de trabajo y manejan, por un túnel de ssh, u
    **En la sesión del escritorio** (con una tarea programada y una por navegador), no en la de ssh: por ssh, Windows no deja usar el micrófono («Permission denied by system») y no hay entradas.
 2. **`salidas.mjs`**: por Ajustes › Audio, elige cada tarjeta y conecta las 16 salidas una a una; dónde llegan lo dice `picos.ps1`. Con `ENTRADA=`, las entradas.
 3. **`tutoriales.mjs`**: los tutoriales con «Hazlo por mí» en Firefox. En Edge, `design/tutoriales/publicado.mjs` con `CDP=`.
-4. **`rendimiento.mjs`**: lo que gasta el hilo de audio con los montajes de `design/coste`, y los cortes. El gasto lo da `hilos.ps1`.
+4. **`rendimiento.mjs`**: lo que gasta el hilo de audio con los montajes de `design/coste`, y los cortes. El gasto lo da `hilos.ps1`; en Linux, `hilos.sh`. Con `app`, la aplicación ya abierta.
 
 - **Lo que aún no está publicado**: servir `docs/` en casa y abrirlo allí por un túnel inverso (`-R`), con `WEB=http://127.0.0.1:<puerto>/`.
 - **Firefox se maneja por WebDriver BiDi**, que admite una sola sesión, y no hace sonar nada sin un clic de verdad antes.
 - **Medir cualquier cosa sin comprobar que está pasando no vale**: una medida de gasto con 0 pines puestos daba 4 % y parecía buena. `rendimiento.mjs` cuenta los pines.
+
+## La aplicación, en un Linux de allí
+
+**`aplicacion.mjs`** lo recorre entero: estéreo, multicanal por Ajustes, la reapertura, las 16 tomas, el desfase, la tarjeta y las 12 entradas. Lo medido, en `MULTICANAL-WEB.md`, «Con una tarjeta de verdad».
+
+- **Abrirla en la sesión gráfica**, que tiene el sonido y la pantalla: `systemd-run --user --machine=<usuario>@`, con `DISPLAY` y `XAUTHORITY`, y `-p ExitType=cgroup` para que siga viva al reabrirse.
+  Con `--remote-debugging-port` y `--inspect`, y los dos puertos por el túnel.
+- **Al reabrirse sola, el puerto del navegador se queda mudo**: lo hereda la copia que se cierra. No es un fallo de la aplicación. Se comprueba por el inspector y, para seguir, se abre otra.
+- **Tras 30 s de silencio exacto, Chromium suelta la tarjeta** y va con un reloj propio. Medir entonces, por ejemplo el tamaño del bloque, no dice nada: hace falta que algo suene.
+- **`pw-cat` 1.6 no graba coma flotante en `.wav`**: `--raw`. Y las salidas nacen en silencio: hay que abrirlas.
+- **MIDI**: la aplicación ve los aparatos del sistema, y con «MIDI Learn» una nota de prueba hunde y suelta la tecla. La primera nota, la que asigna, no suena.
+- **OSC**: salir, sale siempre. Lo que entra de otro aparato pide el puerto 57121/udp abierto en el cortafuegos, si lo hay; lo que responde por el mismo camino pasa igual.

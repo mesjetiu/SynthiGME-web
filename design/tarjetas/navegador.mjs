@@ -12,12 +12,18 @@ const PREPARAR = `(a) => { try {
   for (const [k, v] of Object.entries(a)) localStorage.setItem(k, v);
 } catch {} }`;
 
+/** La aplicación de escritorio, ya abierta: su ventana, tal como esté. */
+async function app(puerto) {
+  const n = await edge(puerto, null);
+  return { ...n, ir: async () => {}, cerrar: async () => {} };
+}
+
 async function edge(puerto, almacen) {
   const nav = await chromium.connectOverCDP(`http://127.0.0.1:${puerto}`);
   const ctx = nav.contexts()[0];
-  const page = await ctx.newPage();
-  await page.setViewportSize({ width: 1440, height: 810 });
-  await page.addInitScript(`(${PREPARAR})(${JSON.stringify(almacen)})`);
+  const page = almacen ? await ctx.newPage() : ctx.pages()[0];
+  if (almacen) await page.setViewportSize({ width: 1440, height: 810 });
+  if (almacen) await page.addInitScript(`(${PREPARAR})(${JSON.stringify(almacen)})`);
   const errores = [];
   page.on('pageerror', e => errores.push(e.message));
   page.on('console', m => m.type() === 'error' && errores.push(m.text()));
@@ -73,9 +79,9 @@ async function firefox(puerto, almacen) {
   };
 }
 
-/** @param {'edge'|'firefox'} cual */
+/** @param {'edge'|'firefox'|'app'} cual */
 export async function manejar(cual, puerto, almacen = {}) {
-  const n = await ({ edge, firefox })[cual](puerto, { ...ALMACEN, ...almacen });
+  const n = await ({ edge, firefox, app })[cual](puerto, { ...ALMACEN, ...almacen });
   const hasta = async (fn, arg, ms = 60000) => {
     for (const t = Date.now(); Date.now() - t < ms; await espera(150)) { const v = await n.evaluar(fn, arg).catch(() => null); if (v) return v; }
     throw new Error(`no llega: ${String(fn).slice(0, 120)}`);

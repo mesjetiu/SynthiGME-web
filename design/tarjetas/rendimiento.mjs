@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lo que gasta el sonido con una tarjeta de verdad y si hay cortes: abre la web publicada en otro ordenador, le carga los montajes de design/coste y lo mide.
-//   HILOS='orden que ejecuta hilos.ps1 allí' node rendimiento.mjs edge|firefox <puerto> [tarjeta] [montaje,montaje]     SEGUNDOS=30
+//   HILOS='orden que ejecuta hilos.ps1 (o hilos.sh) allí' node rendimiento.mjs edge|firefox|app <puerto> [tarjeta] [montaje,montaje]     SEGUNDOS=30
 import { execSync } from 'node:child_process';
 import { abrir } from '../tutoriales/servir.mjs';
 import { montar } from '../coste/aplicacion.mjs';

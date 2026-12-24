@@ -24,10 +24,15 @@ function t(clave, sinTextos = clave) {
   return textos?.[clave] || sinTextos;
 }
 
-function enviar(action, data) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('menu:action', { action, data });
-  }
+/**
+ * Pulsar el menú nativo no es, para Chromium, un gesto del usuario en la página, y sin gesto no deja
+ * abrir el selector de ficheros: «Importar» no hacía nada. El `true` se lo da por hecho.
+ */
+async function enviar(action, data) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const { webContents } = mainWindow;
+  await webContents.executeJavaScript('0', true).catch(() => {});
+  if (!webContents.isDestroyed()) webContents.send('menu:action', { action, data });
 }
 
 async function confirmar(tipo, boton, mensaje) {

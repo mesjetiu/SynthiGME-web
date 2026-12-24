@@ -182,6 +182,12 @@ describe('Menú de escritorio: lo que está en la barra rápida', () => {
     assert.equal(opcion('teclados').checked, false);
   });
 
+  it('lo que se pide desde el menú llega como un gesto del usuario: sin él no se abre el selector de ficheros', async () => {
+    nativo.gestos = 0;
+    await pulsar('midiImportar');
+    assert.equal(nativo.gestosAlLlegar.at(-1), 1);
+  });
+
   it('borrar todas las asignaciones MIDI pregunta antes, como en Ajustes', async () => {
     const { midiLearnManager } = await import('../../src/assets/js/midi/midiLearnManager.js');
     midiLearnManager._mappings.set('x', { midiKey: 'x', target: { moduleId: 'nada' } });

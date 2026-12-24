@@ -22,12 +22,20 @@ window.matchMedia = globalThis.matchMedia = () => ({ matches: false, addEventLis
 window.ResizeObserver = globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
 
 // ─── Al otro lado: Electron ───
-export const nativo = { plantilla: null, dialogos: [], urls: [], recargas: 0, salidas: 0, respuesta: 1, montajes: 0 };
+export const nativo = { plantilla: null, dialogos: [], urls: [], recargas: 0, salidas: 0, respuesta: 1, montajes: 0, gestos: 0, gestosAlLlegar: [] };
 let alRenderer = () => {};
 export const ventana = {
   isDestroyed: () => false,
   reload: () => { nativo.recargas++; },
-  webContents: { send: (canal, carga) => alRenderer(canal, structuredClone(carga)), toggleDevTools() {} }
+  webContents: {
+    isDestroyed: () => false,
+    executeJavaScript: async (_, gesto) => { if (gesto) nativo.gestos++; },
+    send: (canal, carga) => {
+      if (canal === 'menu:action') nativo.gestosAlLlegar.push(nativo.gestos);
+      alRenderer(canal, structuredClone(carga));
+    },
+    toggleDevTools() {}
+  }
 };
 const rutaElectron = require.resolve('electron');
 require.cache[rutaElectron] = {

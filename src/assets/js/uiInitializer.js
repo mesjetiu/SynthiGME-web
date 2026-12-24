@@ -2,7 +2,7 @@
  * Inicialización de UI y modales (R7).
  *
  * Extraído de app.js — configuración de modales, grabación, dormancy,
- * patch browser, undo/redo y filtros de bypass.
+ * patch browser, undo/redo y optimizaciones.
  *
  * @module uiInitializer
  */
@@ -424,9 +424,9 @@ export function setupAudioSettingsModal(app) {
     setupDormancyManager(app);
     
     // ─────────────────────────────────────────────────────────────────────────
-    // FILTER BYPASS (optimización de filtros en posición neutral)
+    // OPTIMIZACIONES (avisos de depuración y tolerancia de los pines)
     // ─────────────────────────────────────────────────────────────────────────
-    setupFilterBypass(app);
+    setupOptimizationListeners(app);
     
     // ─────────────────────────────────────────────────────────────────────────
     // PATCH BROWSER (guardar/cargar estados del sintetizador)
@@ -722,21 +722,9 @@ export function setupDormancyManager(app) {
   }
 
 
-export function setupFilterBypass(app) {
+export function setupOptimizationListeners(app) {
     document.addEventListener('synth:voltagePinToleranceChange', () => refrescarGananciaDePines(app));
 
-    // Escuchar cambios desde Settings
-    document.addEventListener('synth:filterBypassEnabledChange', (e) => {
-      const enabled = e.detail.enabled;
-      const noiseAudio = app._panel3LayoutData?.noiseAudioModules;
-      if (noiseAudio) {
-        noiseAudio.noise1.setFilterBypassEnabled(enabled);
-        noiseAudio.noise2.setFilterBypassEnabled(enabled);
-      }
-
-      log.info(`⚡ Filter bypass ${enabled ? 'enabled' : 'disabled'}`);
-    });
-    
     // Escuchar cambio global de debug de optimizaciones
     document.addEventListener('synth:optimizationsDebugChange', (e) => {
       if (e.detail.enabled) {

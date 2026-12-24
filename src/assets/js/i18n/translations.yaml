@@ -3292,37 +3292,6 @@ settings.dormancy.debug:
   cs: Pouze ladění dormance
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Filter Bypass (desconecta filtros en posición neutral)
-# ─────────────────────────────────────────────────────────────────────────────
-
-settings.filterBypass:
-  en: Filter Bypass
-  es: Bypass de filtros
-  fr: Contournement des filtres
-  de: Filter-Bypass
-  it: Bypass filtro
-  pt: Bypass de filtro
-  cs: Obejití filtru
-
-settings.filterBypass.description:
-  en: Skips the colour filter of the noise generators while it is in its neutral position, saving some CPU.
-  es: Se salta el filtro de color de los generadores de ruido mientras está en su posición neutra, y ahorra algo de CPU.
-  fr: Contourne le filtre de couleur des générateurs de bruit tant qu’il est en position neutre, ce qui économise un peu de processeur.
-  de: Überspringt das Klangfarbenfilter der Rauschgeneratoren in Neutralstellung und spart etwas CPU.
-  it: Salta il filtro di colore dei generatori di rumore quando è in posizione neutra, risparmiando un po’ di CPU.
-  pt: Ignora o filtro de cor dos geradores de ruído enquanto está na posição neutra, poupando algum CPU.
-  cs: Přeskočí barevný filtr šumových generátorů, když je v neutrální poloze, a ušetří trochu výkonu procesoru.
-
-settings.filterBypass.enabled:
-  en: Enable filter bypass
-  es: Activar bypass de filtros
-  fr: Activer le contournement des filtres
-  de: Filter-Bypass aktivieren
-  it: Abilita bypass filtro
-  pt: Ativar bypass de filtro
-  cs: Povolit obejití filtru
-
-# ─────────────────────────────────────────────────────────────────────────────
 # Latency Mode (modo de latencia para rendimiento)
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -3887,15 +3856,6 @@ menu.advanced.dormancyDebug:
   it: Debug dormienza
   pt: Depurar dormência
   cs: Ladění dormance
-
-menu.advanced.filterBypass:
-  en: Filter Bypass
-  es: Bypass de filtros
-  fr: Contournement des filtres
-  de: Filter-Bypass
-  it: Bypass filtro
-  pt: Bypass de filtro
-  cs: Obejití filtru
 
 menu.advanced.pinTolerance:
   en: Pin Tolerance

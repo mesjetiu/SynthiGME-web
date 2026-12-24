@@ -281,8 +281,6 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       casilla('dormancyEnabledCheckbox', 'menu.advanced.dormancy'),
       casilla('dormancyDebugCheckbox', 'menu.advanced.dormancyDebug'),
       raya,
-      casilla('filterBypassEnabledCheckbox', 'menu.advanced.filterBypass'),
-      raya,
       casilla('voltagePinToleranceCheckbox', 'menu.advanced.pinTolerance'),
       // Sin adónde enviar los reportes, Ajustes no trae esta casilla
       ...('telemetryEnabledCheckbox' in ajustes

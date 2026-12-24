@@ -116,8 +116,6 @@ function fakeEngine({ dspEnabled = true, hasCtx = true, ctxOptions = {}, worklet
     setStereoBusRouting: () => {},
     setTreatmentSendRouting: () => {},
     toggleMute: () => {},
-    setFilterBypassEnabled: () => {},
-    setFilterBypassDebug: () => {},
     async setOutputDevice(id) { this.outputDeviceCalls.push(id); return { success: true, channels: 2 }; },
     forcePhysicalChannels(count, labels, skip) {
       this.forceCalls.push([count, labels, skip]);

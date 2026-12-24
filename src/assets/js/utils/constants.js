@@ -153,9 +153,6 @@ export const STORAGE_KEYS = {
   DORMANCY_ENABLED: `${STORAGE_PREFIX}dormancy-enabled`,
   DORMANCY_DEBUG: `${STORAGE_PREFIX}dormancy-debug`,
   
-  /** Filter Bypass: desconecta físicamente filtros LP/HP en posición neutral */
-  FILTER_BYPASS_ENABLED: `${STORAGE_PREFIX}filter-bypass-enabled`,
-  
   /** Latency Mode: 'playback' para móviles (estable), 'interactive' para desktop (baja latencia) */
   LATENCY_MODE: `${STORAGE_PREFIX}latency-mode`,
   

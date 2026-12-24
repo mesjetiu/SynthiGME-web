@@ -108,10 +108,6 @@ export class SettingsModal {
     this.dormancyEnabled = savedDormancyEnabled === null ? true : savedDormancyEnabled === 'true';
     this.dormancyDebug = localStorage.getItem(STORAGE_KEYS.DORMANCY_DEBUG) === 'true';
     
-    // Filter bypass
-    const savedFilterBypassEnabled = localStorage.getItem(STORAGE_KEYS.FILTER_BYPASS_ENABLED);
-    this.filterBypassEnabled = savedFilterBypassEnabled === null ? true : savedFilterBypassEnabled === 'true';
-    
     // DSP (motor de audio)
     const savedDspEnabled = localStorage.getItem(STORAGE_KEYS.DSP_ENABLED);
     this.dspEnabled = savedDspEnabled === null ? true : savedDspEnabled === 'true';
@@ -272,10 +268,6 @@ export class SettingsModal {
     if (this.dormancyDebugCheckbox) {
       this.dormancyDebug = readBool(STORAGE_KEYS.DORMANCY_DEBUG, false);
       this.dormancyDebugCheckbox.checked = this.dormancyDebug;
-    }
-    if (this.filterBypassEnabledCheckbox) {
-      this.filterBypassEnabled = readBool(STORAGE_KEYS.FILTER_BYPASS_ENABLED, true);
-      this.filterBypassEnabledCheckbox.checked = this.filterBypassEnabled;
     }
     
     // Avanzado - Emulación de voltaje
@@ -891,7 +883,7 @@ export class SettingsModal {
     container.className = 'settings-tab-content';
     container.dataset.tab = 'advanced';
     
-    // Optimizaciones de rendimiento (agrupa dormancy + filter bypass + futuras)
+    // Optimizaciones de rendimiento (dormancy)
     container.appendChild(this._createOptimizationsSection());
     
     // Emulación de voltajes (Synthi 100 Cuenca/Datanomics 1982)
@@ -3185,7 +3177,7 @@ export class SettingsModal {
 
   /**
    * Crea la sección de optimizaciones de rendimiento.
-   * Agrupa todas las optimizaciones: dormancy, filter bypass, etc.
+   * Agrupa todas las optimizaciones.
    * @returns {HTMLElement}
    */
   _createOptimizationsSection() {
@@ -3234,11 +3226,6 @@ export class SettingsModal {
     // Subsección: Dormancy
     // ─────────────────────────────────────────────────────────────────────
     section.appendChild(this._createDormancySubsection());
-    
-    // ─────────────────────────────────────────────────────────────────────
-    // Subsección: Filter Bypass
-    // ─────────────────────────────────────────────────────────────────────
-    section.appendChild(this._createFilterBypassSubsection());
     
     return section;
   }
@@ -3313,52 +3300,6 @@ export class SettingsModal {
   }
   
   /**
-   * Crea la subsección de filter bypass dentro de optimizaciones.
-   * @returns {HTMLElement}
-   */
-  _createFilterBypassSubsection() {
-    const subsection = document.createElement('div');
-    subsection.className = 'settings-subsection';
-    
-    // Título de subsección
-    this.filterBypassTitleElement = document.createElement('h4');
-    this.filterBypassTitleElement.className = 'settings-subsection__title';
-    this.filterBypassTitleElement.textContent = t('settings.filterBypass');
-    subsection.appendChild(this.filterBypassTitleElement);
-    
-    // Descripción
-    this.filterBypassDescElement = document.createElement('p');
-    this.filterBypassDescElement.className = 'settings-subsection__description';
-    this.filterBypassDescElement.textContent = t('settings.filterBypass.description');
-    subsection.appendChild(this.filterBypassDescElement);
-    
-    // Checkbox: enabled
-    const enabledRow = document.createElement('div');
-    enabledRow.className = 'settings-row settings-row--checkbox';
-    
-    this.filterBypassEnabledCheckbox = document.createElement('input');
-    this.filterBypassEnabledCheckbox.type = 'checkbox';
-    this.filterBypassEnabledCheckbox.id = 'filterBypassEnabledCheckbox';
-    this.filterBypassEnabledCheckbox.className = 'settings-checkbox';
-    this.filterBypassEnabledCheckbox.checked = this.filterBypassEnabled;
-    
-    this.filterBypassEnabledLabelElement = document.createElement('label');
-    this.filterBypassEnabledLabelElement.className = 'settings-checkbox-label';
-    this.filterBypassEnabledLabelElement.htmlFor = 'filterBypassEnabledCheckbox';
-    this.filterBypassEnabledLabelElement.textContent = t('settings.filterBypass.enabled');
-    
-    this.filterBypassEnabledCheckbox.addEventListener('change', () => {
-      this._setFilterBypassEnabled(this.filterBypassEnabledCheckbox.checked);
-    });
-    
-    enabledRow.appendChild(this.filterBypassEnabledCheckbox);
-    enabledRow.appendChild(this.filterBypassEnabledLabelElement);
-    subsection.appendChild(enabledRow);
-    
-    return subsection;
-  }
-  
-  /**
    * Establece el debug global de optimizaciones
    * @param {boolean} enabled
    */
@@ -3396,20 +3337,6 @@ export class SettingsModal {
     
     // Notificar mediante evento
     document.dispatchEvent(new CustomEvent('synth:dormancyDebugChange', { 
-      detail: { enabled } 
-    }));
-  }
-  
-  /**
-   * Establece si el bypass de filtros está habilitado
-   * @param {boolean} enabled
-   */
-  _setFilterBypassEnabled(enabled) {
-    this.filterBypassEnabled = enabled;
-    localStorage.setItem(STORAGE_KEYS.FILTER_BYPASS_ENABLED, String(enabled));
-    
-    // Notificar mediante evento
-    document.dispatchEvent(new CustomEvent('synth:filterBypassEnabledChange', { 
       detail: { enabled } 
     }));
   }
@@ -4864,18 +4791,6 @@ export class SettingsModal {
     if (this.dormancyDebugLabelElement) {
       this.dormancyDebugLabelElement.textContent = t('settings.dormancy.debug');
     }
-    
-    // Subsección: Filter Bypass
-    if (this.filterBypassTitleElement) {
-      this.filterBypassTitleElement.textContent = t('settings.filterBypass');
-    }
-    if (this.filterBypassDescElement) {
-      this.filterBypassDescElement.textContent = t('settings.filterBypass.description');
-    }
-    if (this.filterBypassEnabledLabelElement) {
-      this.filterBypassEnabledLabelElement.textContent = t('settings.filterBypass.enabled');
-    }
-    
   }
   
   /**

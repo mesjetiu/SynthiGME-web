@@ -65,8 +65,6 @@ function buildMockEngine() {
     toggleMute: () => {},
     resumeDSP: async () => {},
     suspendDSP: async () => {},
-    setFilterBypassEnabled: () => {},
-    setFilterBypassDebug: () => {},
     onWorkletsReady: () => {},
     setStereoBusRouting: () => {},
     setTreatmentSendRouting: () => {},

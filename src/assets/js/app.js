@@ -29,7 +29,7 @@ import {
   setupRecording as setupRecordingFromInitializer,
   setupSettingsModal as setupSettingsModalFromInitializer,
   setupDormancyManager as setupDormancyManagerFromInitializer,
-  setupFilterBypass as setupFilterBypassFromInitializer,
+  setupOptimizationListeners as setupOptimizationListenersFromInitializer,
   setupPatchBrowser as setupPatchBrowserFromInitializer,
   setupUndoRedo as setupUndoRedoFromInitializer
 } from './uiInitializer.js';
@@ -916,11 +916,10 @@ class App {
   }
   
   /**
-   * Configura los listeners para el Filter Bypass optimization.
-   * Desconecta filtros cuando están en posición neutral para ahorrar CPU.
+   * Escucha la tolerancia de los pines y el debug global de optimizaciones.
    */
-  _setupFilterBypass() {
-    setupFilterBypassFromInitializer(this);
+  _setupOptimizationListeners() {
+    setupOptimizationListenersFromInitializer(this);
   }
   
   /**

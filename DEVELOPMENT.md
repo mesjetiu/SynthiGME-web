@@ -10,7 +10,7 @@ Este documento contiene toda la información necesaria para desarrolladores que 
 |---------|-----------|----------------------|
 | `docs/` | PWA para GitHub Pages | `npm run build:web` |
 | `dist-app/` | App compilada para Electron | `npm run build:electron:*` |
-| `dist-electron/` | Instaladores (AppImage, exe) | `npm run build:electron:*` |
+| `dist-electron/` | Instaladores (AppImage, `.deb`, exe) | `npm run build:electron:*` |
 
 **Importante**: Cada flujo de build es independiente:
 - `build:web` → `src/` → `docs/` (web/PWA)
@@ -28,8 +28,8 @@ de la caché, para que lo publicado sea siempre lo que se prueba).
 
 La carpeta `module_research/` agrupa notas, manuales, imágenes de referencia y materiales de investigación usados antes de implementar cada módulo.
 
-- `module_research/envelope_shapers/`: documentación técnica y material visual del Envelope Shaper
-- `module_research/sequencer/`: notas iniciales y material de investigación del secuenciador
+Hay una carpeta por módulo. `NOTAS.md` cuenta de dónde sale y `comprobacion_2026-12.md`, el repaso
+contra sus planos. Los manuales tienen derechos de autor y no están aquí.
 
 Convención de uso:
 
@@ -39,7 +39,7 @@ Convención de uso:
 
 ## Requisitos previos
 
-- **Node.js**: v18 o superior
+- **Node.js**: 22.12 o superior (lo pide Electron; para la web basta la 18)
 - **npm**: incluido con Node.js
 
 Para el audio multicanal en Linux basta con **PipeWire**: no hay nada que compilar.
@@ -55,6 +55,7 @@ npm -v
 Desde la raíz del repositorio:
 ```bash
 npm install
+npx install-electron   # solo para el escritorio: Electron ya no se baja solo al instalar
 ```
 
 ## Flujo de trabajo
@@ -70,6 +71,9 @@ npm run dev
 # Desarrollo PWA web (compila y muestra instrucciones)
 npm run dev:web
 ```
+
+En Ubuntu 23.10 o posterior, `npm run dev -- --no-sandbox`: el Electron de `node_modules` no tiene
+perfil de AppArmor y se niega a arrancar.
 
 ### Compilación Web (PWA)
 
@@ -91,7 +95,7 @@ Genera instaladores en `dist-electron/`:
 # Plataforma actual (detecta automáticamente)
 npm run build:electron
 
-# Linux específico (AppImage)
+# Linux específico (AppImage y .deb)
 npm run build:electron:linux
 
 # Windows específico (exe + instalador NSIS)
@@ -104,23 +108,49 @@ npm run build:electron:all
 npm run build:electron:test
 ```
 
-### Build completo (para releases)
-
 **El instalador de Windows desde Linux necesita Wine.** Sin instalarlo, con la
 imagen de electron-builder (4,8 GB):
 ```bash
 podman run --rm -v "$PWD":/project -w /project docker.io/electronuserland/builder:wine npm run build:electron:win
 ```
-`node_modules` tiene que ser una carpeta de verdad, no un enlace a otra.
 
-**Al abrir el AppImage:** pide `libfuse.so.2`, que Ubuntu ya no trae desde la 22.04
-(`sudo apt install libfuse2`, o `libfuse2t64` desde la 24.04). Sin ella arranca con
-`APPIMAGE_EXTRACT_AND_RUN=1`. Y desde la 23.10, `--no-sandbox` (ver `TODO.md`).
+Para empaquetar, `node_modules` tiene que ser una carpeta de verdad, no un enlace a otra.
+Los de Windows no van firmados: `design/electron/FIRMA-WINDOWS.md`.
 
-**Probar la aplicación de verdad**, con el menú nativo pulsado opción por opción, la
-vista WebGL y un patch con secuenciador: `design/electron/probar_escritorio.mjs`. Vale
-para la de otro ordenador, por un túnel. La sala entre el escritorio y la web:
-`design/sala/probar_sala.mjs` con `ESCRITORIO=1`.
+#### Los dos paquetes de Linux
+
+La página corre encerrada en el *sandbox* de Chromium. Desde la 23.10, Ubuntu solo deja
+montarlo a los programas que tienen un perfil de AppArmor, y eso decide cuál conviene:
+
+| | AppImage | `.deb` |
+|---|---|---|
+| Se instala | no: se hace ejecutable y se abre | `sudo apt install ./SynthiGME-….deb` |
+| Sandbox | donde el sistema deje; si no, abre sin él | siempre: instala su perfil |
+| Menú de aplicaciones | no | sí |
+
+El perfil del `.deb` lo escribe electron-builder; aquí solo se elige el nombre del ejecutable
+(`synthigme`). La fecha de la compilación va en la versión del paquete, para que uno nuevo
+actualice al anterior. El AppImage no necesita `libfuse2` (`toolsets.appimage` en `package.json`).
+
+#### Probar la aplicación de verdad
+
+`design/electron/probar_escritorio.mjs` pulsa el menú nativo opción por opción y mira la vista
+WebGL, un patch con secuenciador, la grabación y la sesión. Vale para la de otro ordenador, por un
+túnel. La sala entre el escritorio y la web: `design/sala/probar_sala.mjs` con `ESCRITORIO=1`.
+
+El `.deb`, sin tocar el sistema propio, en un contenedor:
+```bash
+podman run -d --name synthi --network host --security-opt seccomp=unconfined --shm-size 1g \
+  -v "$PWD/dist-electron":/paquetes:ro docker.io/library/ubuntu:24.04 sleep infinity
+podman exec synthi bash -c 'apt-get update && apt-get install -y xvfb xauth /paquetes/*.deb && useradd -m prueba'
+podman exec -u prueba synthi xvfb-run -a synthigme --inspect=9229 --remote-debugging-port=9222 \
+  --enable-unsafe-swiftshader --user-data-dir=/tmp/datos &
+node design/electron/probar_escritorio.mjs
+```
+Ahí se ve si se instala y si abre con el sandbox. El perfil de AppArmor no: lo carga el núcleo del
+ordenador, y solo se comprueba instalándolo en un Ubuntu de verdad.
+
+### Build completo (para releases)
 
 Compila todo (web + Electron) con tests:
 ```bash
@@ -163,7 +193,7 @@ npm run test:all
 
 ## Perfilado y medición de rendimiento UI
 
-Desde marzo de 2026 el proyecto incluye una primera infraestructura de perfilado reproducible para la interfaz web.
+Para el sonido, el banco es `design/coste/` (qué gasta cada módulo y el Synthi entero). Para la interfaz:
 
 ### Activación en runtime
 
@@ -224,42 +254,7 @@ Los mínimos se fijaron sin pantalla en una máquina sin GPU; en otra puede hace
 
 Archivo principal: [scripts/perf/measure-ui.mjs](scripts/perf/measure-ui.mjs)
 
-### Línea base inicial (Linux Chromium headless, 1600×1000)
-
-Informe de referencia: [test-results/perf/ui-perf-report-2026-03-06T11-44-59-229Z.json](test-results/perf/ui-perf-report-2026-03-06T11-44-59-229Z.json)
-
-Snapshot base:
-
-- ~45.057 nodos DOM
-- ~25.882 nodos SVG
-- 191 knobs
-- 15 `VernierKnob`
-- 8.442 pines
-
-Resultados resumidos:
-
-- `idle-3s`: ~33,5 FPS
-- `main-pan-wheel`: ~31,8 FPS
-- `main-zoom-wheel`: ~34,7 FPS
-- `main-zoom-idle-sharp`: ~56,3 FPS
-- `pip-pan-panel-1`: ~20,6 FPS
-- `pip-zoom-panel-1`: ~13,6 FPS
-
-Lectura inicial:
-
-- El árbol visual base ya es muy grande antes de interactuar.
-- El overview principal parece estar más limitado por raster/compositor/paint que por JS puro.
-- El PiP sigue mostrando coste real de `layout/recalc`, especialmente durante zoom y resize.
-- El modo `sharp rasterize` mejora claramente el estado en reposo tras el zoom, pero no resuelve el coste durante la interacción continua.
-
-### Objetivo de esta infraestructura
-
-No está pensada para telemetría de usuarios finales, sino para:
-
-- comparar A/B de cambios estructurales de UI
-- detectar regresiones de fluidez
-- validar regresiones del modelo actual de overview fijo + PiP como foco principal
-- medir el coste de previews, locks y redimensionado en paneles flotantes
+Lo que gasta cada paso del dibujo y cómo se midió en móviles: `design/zoom-general/ESTUDIO.md`.
 
 ## Referencia rápida de comandos
 
@@ -283,7 +278,7 @@ No está pensada para telemetría de usuarios finales, sino para:
 | Comando | Genera | Plataforma |
 |---------|--------|------------|
 | `npm run build:electron` | `dist-electron/` | Actual |
-| `npm run build:electron:linux` | `dist-electron/` | Linux (AppImage) |
+| `npm run build:electron:linux` | `dist-electron/` | Linux (AppImage y `.deb`) |
 | `npm run build:electron:win` | `dist-electron/` | Windows (exe/NSIS) |
 | `npm run build:electron:all` | `dist-electron/` | Linux + Windows |
 | `npm run build:electron:test` | `dist-electron/` | Actual + Tests |
@@ -374,15 +369,25 @@ npm run optimize:svg -- design/panels/Panel3/panel3_source.svg src/assets/panels
 npm run optimize:svg -- src/assets/panels/panel_3.svg --keep-images
 ```
 
+Lo que hace:
+- Eliminación de metadatos de Inkscape y atributos innecesarios
+- Eliminación de IDs no referenciados (preserva los usados por `url(#)`, `href`, `xlink:href`)
+- Compactación de colores (`#ffffff` → `#fff`)
+- Reducción de precisión en coordenadas
+- Deduplicación de estilos inline → clases CSS
+- Minificación de whitespace
+
 ### Pipeline de knobs rasterizados
 
-Desde marzo de 2026, los knobs y switches de la UI usan principalmente **PNGs rasterizados** en runtime para reducir nodos DOM y coste de render.
+Los mandos e interruptores son **PNG** sacados de su SVG, para no llenar la página de nodos.
 
 SVGs fuente editables:
 
 - `design/knobs/knob.svg`
 - `design/knobs/knob-0-center.svg`
 - `design/knobs/toggle-switch.svg`
+- `design/knobs/knob-selector.svg`
+- `design/knobs/generar_mandos_gould.py` (los del osciloscopio, que son SVG)
 - `design/knobs/rotary-switch.svg`
 - `design/knobs/knob multivuelta/spectrol-vernier-dial.svg`
 
@@ -403,19 +408,6 @@ Regeneración:
 ./scripts/tools/gen-all-knob-pngs.sh
 ```
 
-Notas:
-
-- En `src/assets/knobs/` solo permanecen como SVG runtime `toggle-switch.svg` y `vernier-dial.svg`, porque siguen cargándose inline en paths concretos.
-- `knob.svg`, `knob-0-center.svg` y `rotary-switch.svg` ya no se usan en runtime desde `src/`.
-
-El script realiza:
-- Eliminación de metadatos de Inkscape y atributos innecesarios
-- Eliminación de IDs no referenciados (preserva los usados por `url(#)`, `href`, `xlink:href`)
-- Compactación de colores (`#ffffff` → `#fff`)
-- Reducción de precisión en coordenadas
-- Deduplicación de estilos inline → clases CSS
-- Minificación de whitespace
-
 ## Estructura del Proyecto
 
 Para detalles sobre la arquitectura interna, módulos y flujo de audio, consulta **[ARCHITECTURE.md](ARCHITECTURE.md)**.
@@ -423,11 +415,13 @@ Para detalles sobre la arquitectura interna, módulos y flujo de audio, consulta
 La estructura básica de código fuente en `src/`:
 - `src/assets/js/`: Código fuente JS modular.
 - `src/assets/css/`: Estilos.
-- `src/assets/fonts/`: Fuentes tipográficas (Microgramma, Eurostile, Univers).
-- `src/assets/knobs/`: PNGs raster de knobs/switches y los SVG runtime que siguen activos (`toggle-switch.svg`, `vernier-dial.svg`).
+- `src/assets/fonts/`: Fuentes tipográficas (Microgramma).
+- `src/assets/knobs/`: los mandos e interruptores, en PNG y en SVG.
 - `src/assets/panels/`: SVG de paneles optimizados (producción).
 - `design/knobs/`: SVGs fuente editables de knobs y switches, usados para regenerar PNGs.
-- `design/panels/`: SVG de paneles fuente (Inkscape).
+- `design/panels/`: SVG de paneles fuente y los guiones que los generan (`generar_panelN.py`).
+- `design/`: además, los estudios y bancos de prueba (sala, zoom, escritorio, coste, sonidos…).
+- `electron/`: la aplicación de escritorio.
 - `scripts/`: Scripts de build y utilidades:
   - `build.mjs`: Build principal (esbuild, copia assets, inyecta versión). Lee `.env` automáticamente.
   - `build-i18n.mjs`: Genera locales JS desde `translations.yaml`.
@@ -436,6 +430,6 @@ La estructura básica de código fuente en `src/`:
   - `test-all.mjs`: Resumen estructurado de todos los tests.
   - `telemetry/`: Backend de telemetría (Apps Script + guía de despliegue).
   - `release/`: Scripts de versionado y generación de requisitos.
-   - `tools/`: Herramientas de desarrollo (optimización SVG, generadores SVG→PNG de knobs, etc.).
+  - `tools/`: Herramientas de desarrollo (optimización SVG, generadores SVG→PNG de knobs, etc.).
 - `.env.example`: Plantilla de variables de entorno (committed).
 - `.env`: Variables de entorno locales (gitignored).

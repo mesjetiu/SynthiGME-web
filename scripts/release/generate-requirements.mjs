@@ -29,7 +29,7 @@ const ELECTRON_REQUIREMENTS = {
       name: 'Linux',
       minVersion: 'Las versiones de Ubuntu, Fedora o Debian que aún tengan soporte',
       arch: ['x64', 'arm64'],
-      notes: 'Requiere GTK 3, libnotify, libnss3, libxss1, libxtst6'
+      notes: 'GTK 3, libnotify, libnss3, libxss1 y libxtst6: con el .deb se instalan solas; con el AppImage han de estar'
     },
     win: {
       name: 'Windows',
@@ -53,7 +53,7 @@ const ELECTRON_REQUIREMENTS = {
       notes: 'Más RAM permite más patches complejos y polifonía'
     },
     disk: {
-      appSize: '~120 MB',
+      appSize: '~300 MB instalada',
       notes: 'Espacio adicional para patches del usuario'
     },
     cpu: {

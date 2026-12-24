@@ -962,7 +962,7 @@ export default {
           donde: ['Brilla la primera palanca del secuenciador.', 'Brilla en la fila de botones del secuenciador: es Reset Sequence.', 'Brilla en la fila de botones del secuenciador: es Run Forward.'],
           raton: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
           dedo: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
-          hecho: 'Tu melodía, con las mismas notas y los mismos silencios, sin que toques nada.'
+          hecho: 'Tu melodía, con las mismas notas y los mismos silencios: también el del principio, si tardaste en empezar.'
         },
         despacio: {
           titulo: 'A otra velocidad',

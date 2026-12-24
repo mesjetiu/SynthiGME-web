@@ -438,7 +438,10 @@ class Sesion {
     this.guia.comprobar();
     if (this.guia.cumplido && !antes) this._recordar();
     // Hecha una de las cosas del paso, la luz pasa a la siguiente; la vista, no: la lleva quien aprende
-    if ((this.guia.parte !== parte || this._brilla !== this._queBrilla()) && !this._moviendo) this._alumbrar();
+    if ((this.guia.parte !== parte || this._brilla !== this._queBrilla()) && !this._moviendo) {
+      this._alumbrar();
+      this._acompanar();
+    }
     this.pintar();
   }
 
@@ -459,6 +462,17 @@ class Sesion {
     this._alumbrar();
     this.pintar();
     if (!this.guia.fin) this.orientar();
+  }
+
+  /**
+   * Grabando se va y se viene entre el teclado y el secuenciador, y sin tiempo que perder: con la vista ya ampliada, va
+   * sola con la luz. En los demás pasos la lleva quien aprende.
+   */
+  _acompanar() {
+    if (this.guia.cumplido || !metasDe(this.guia.paso).some(esGrabar)) return;
+    const { panel } = this.aro;
+    const lejos = this._lejos();
+    if (porSacar(panel) || (lejos !== 'acercate' && (lejos || this._perdido()))) this.acercar().catch(e => this._fallo(e));
   }
 
   /** Lo que toca ahora mismo: grabando en el secuenciador, cambia sin que cambie el paso. */
@@ -483,7 +497,7 @@ class Sesion {
       this.aro.senalar(this._zonaDeVista(meta.vista));
     } else if (meta.pulsa) {
       const el = document.querySelector(`[data-pulsa="${meta.pulsa}"]`);
-      this.aro.senalar({ panel: el.closest('.panel').id, el });
+      this.aro.senalar({ panel: el.closest('.panel').id, el, clave: meta.pulsa });
     } else if (pinDe(meta)) {
       const p = celdaDe(pinDe(meta));
       this.aro.senalar({

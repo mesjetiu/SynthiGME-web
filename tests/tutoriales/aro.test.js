@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import '../mocks/localStorage.mock.js';
 
-const { alcanceDe, esRedondo } = await import('../../src/assets/js/tutoriales/aro.js');
+const { alcanceDe, esRedondo, sobresale } = await import('../../src/assets/js/tutoriales/aro.js');
 const css = readFileSync(new URL('../../src/assets/css/main.css', import.meta.url), 'utf8');
 
 describe('Tutoriales: las ondas del aro', () => {
@@ -16,6 +16,12 @@ describe('Tutoriales: las ondas del aro', () => {
 
   it('un mando, en un círculo; un deslizador, un aparato o un panel cuadrado, en un marco', () => {
     assert.deepEqual([esRedondo(40, 42, false), esRedondo(20, 90, false), esRedondo(780, 780, true)], [true, false, false]);
+  });
+
+  it('lo del panel 7 que sobresale cuenta: también los botones, las palancas y el reloj del secuenciador', () => {
+    for (const clave of ['salida/3/level', 'joystick/left/y', 'joystick/right/rangeX', 'secuenciador/clockRate', 'secuenciador/palanca/abKey1', 'boton/runForward']) assert.ok(sobresale(clave) > 0, clave);
+    assert.ok(sobresale('boton/stop') > sobresale('secuenciador/palanca/b'), 'un botón, más que una palanca');
+    for (const clave of ['osc/1/frequency', 'lp/1/level', 'secuenciador/voltageA', undefined]) assert.equal(sobresale(clave), 0, String(clave));
   });
 
   it('las animaciones de la luz son solo de transform y opacity: van fluidas en un móvil', () => {

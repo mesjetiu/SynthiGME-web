@@ -34,7 +34,12 @@ const DE_LEJOS = 0.3;
 
 const alturaDe = (perfil) => PERFILES_MANDOS[perfil].at(-1).h;
 /** Lo que sobresale cada clase de mando del panel 7 (px del panel). */
-const ALTO = { level: alturaDe('asa'), power: alturaDe('interruptor'), filter: alturaDe('perilla'), pan: alturaDe('perilla') };
+const ALTO = [
+  [/^salida\/\d\/level$/, 'asa'], [/^(salida\/\d\/power|secuenciador\/palanca\/\w+)$/, 'interruptor'], [/^(salida\/\d\/(filter|pan)|joystick\/\w+\/range[XY])$/, 'perilla'],
+  [/^secuenciador\/clockRate$/, 'reloj'], [/^boton\//, 'tecla'], [/^joystick\/\w+\/[xy]$/, 'joystick']
+].map(([cual, perfil]) => [cual, alturaDe(perfil)]);
+/** Lo que sobresale un mando o un botón; en los demás paneles, nada. */
+export const sobresale = (clave = '') => ALTO.find(([cual]) => cual.test(clave))?.[1] ?? 0;
 
 const TOQUES = ['pointerdown', 'pointerup', 'pointercancel'];
 const CABECERAS = geometriaCabeceras();
@@ -157,7 +162,7 @@ export class Aro {
         const de = (caja) => esquinasDelTeclado(g, caja, vista);
         return { escala: g.piezas.teclado.ancho * vista.s / anchoDe(panel), de, objeto: de };
       }
-      const alto = hibridaActiva() ? ALTO[clave?.split('/').at(-1)] ?? 0 : 0;
+      const alto = hibridaActiva() ? sobresale(clave) : 0;
       return {
         escala: g.huecos[panel].ancho * vista.s / LADO,
         de: (caja) => esquinasEnElLienzo(g, panel, caja, vista),

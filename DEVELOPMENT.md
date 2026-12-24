@@ -42,8 +42,7 @@ Convención de uso:
 - **Node.js**: v18 o superior
 - **npm**: incluido con Node.js
 
-Para builds de Electron en Linux con audio multicanal:
-- **PipeWire**: Sistema de audio (requerido para 8 canales independientes)
+Para el audio multicanal en Linux basta con **PipeWire**. Para compilar además el programa nativo, que queda de respaldo:
 - **Dependencias de compilación**: `build-essential`, `libpipewire-0.3-dev`
 
 Verifica tus versiones:
@@ -122,7 +121,7 @@ podman run --rm -v "$PWD":/project -w /project docker.io/electronuserland/builde
 
 **El complemento de PipeWire** (`electron/native/build/Release/pipewire_audio.node`)
 se compila para el Electron del proyecto y se mete en el AppImage si está; si falta,
-el AppImage sale igual, pero sin audio multicanal.
+el AppImage sale igual, sin el respaldo del multicanal (`MULTICHANNEL.md`).
 
 **Al abrir el AppImage:** pide `libfuse.so.2`, que Ubuntu ya no trae desde la 22.04
 (`sudo apt install libfuse2`, o `libfuse2t64` desde la 24.04). Sin ella arranca con

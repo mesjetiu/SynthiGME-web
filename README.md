@@ -14,7 +14,7 @@ Puedes usar el sintetizador ahora mismo entrando en el siguiente enlace:
 *Funciona en Chrome, Edge, Firefox y Safari (versiones recientes).*
 
 ### 🖥️ Versión de Escritorio
-También hay una aplicación de escritorio para Windows y Linux, con menú completo, OSC y audio multicanal (12 canales de salida + 8 de entrada en Linux). **Todavía no hay descargas publicadas**: de momento hay que compilarla ([DEVELOPMENT.md](DEVELOPMENT.md)).
+También hay una aplicación de escritorio para Windows y Linux, con menú completo, OSC y audio multicanal (16 salidas y 12 entradas en Linux). **Todavía no hay descargas publicadas**: de momento hay que compilarla ([DEVELOPMENT.md](DEVELOPMENT.md)).
 
 ### ▶️ Primeros pasos
 1. Abre el enlace. El sonido se activa con el primer clic o toque (lo exige el navegador). En el móvil, gíralo en horizontal.
@@ -74,7 +74,7 @@ El motor de audio es exigente. Si notas cortes o "glitches" en el sonido:
 | **Menú contextual** | Clic derecho/long press para reiniciar panel, módulo o control individual. |
 | **MIDI Learn** | Conecta cualquier controlador MIDI externo a los controles del sintetizador. CC, Pitch Bend y Notes. Menú contextual → "MIDI Learn". Mappings persistentes y exportables. |
 | **Easter egg** | Secuencia secreta en joysticks desencadena animación y pieza electroacústica. |
-| **Audio Multicanal** | 12 canales de salida + 8 de entrada independientes en Linux (PipeWire). [Más info](MULTICHANNEL.md). |
+| **Audio Multicanal** | 16 salidas y 12 entradas independientes en Linux (PipeWire). [Más info](MULTICHANNEL.md). |
 
 ### Navegación visual
 

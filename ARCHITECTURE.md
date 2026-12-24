@@ -13,7 +13,7 @@ SynthiGME-web es una aplicación **vanilla JavaScript** (ES Modules) que reprodu
 | Capa | Tecnología |
 |------|------------|
 | Audio | Web Audio API + AudioWorklet |
-| Audio Multicanal | SharedArrayBuffer + Addon C++ (PipeWire, solo Linux) |
+| Audio Multicanal | Web Audio con un servidor de sonido propio (PipeWire, solo Linux); de respaldo, SharedArrayBuffer + Addon C++ |
 | UI | DOM nativo + SVG + assets raster (PNG/WebP) |
 | Build | esbuild (bundler), svgo (optimización SVG) |
 | PWA | Service Worker + Web App Manifest |
@@ -112,7 +112,7 @@ lo que permite probarlas con un `app` mínimo construido en el test.
 | `routingSetup.js` | `setupAudioRouting()`, `setupControlRouting()` | Compila los blueprints de los paneles 5 y 6 (`blueprintMapper`) en los mapas `rowMap`/`colMap`/`sourceMap`/`destMap` y registra el `onToggle` de cada `LargeMatrix` |
 | `moduleManager.js` | `findModuleById()`, `getModulesForPanel()`, `resetModule()`, `resetToDefaults()` | Localiza módulos por id (`panel1-filter-2`, `panel3-osc-1`…) y hace los reinicios contextuales del menú contextual: un control, un módulo, un panel o todo el patch. `resetToDefaults()` termina con `dormancyManager.flushPendingUpdate()` para que el estado dormido sea coherente en el mismo tick |
 | `stateSerializer.js` | `serializeCurrentState(app)`, `applyPatch(patchData, app, deps)` | Formato de patch v2 (sección 4): recorre los módulos que implementan `serialize()`/`deserialize()` y las dos matrices grandes. `deps` permite inyectar `sessionManager` y `flashGlow` en tests |
-| `audioSetup.js` | `ensureAudio()`, `restoreMultichannelIfSaved()`, `activateMultichannelOutput()` (+ `Fallback`), `deactivateMultichannelOutput()`, `activateMultichannelInput()`, `deactivateMultichannelInput()`, `ensureSystemAudioInput()` | Arranque del `AudioContext` y espera del worklet; activación de las 12 salidas / 8 entradas físicas (MULTICHANNEL.md) y de la entrada de micrófono/línea del sistema |
+| `audioSetup.js` | `ensureAudio()`, `restoreMultichannelIfSaved()`, `activateMultichannelOutput()` (+ `Fallback`), `deactivateMultichannelOutput()`, `activateMultichannelInput()`, `deactivateMultichannelInput()`, `ensureSystemAudioInput()` | Arranque del `AudioContext` y espera del worklet; activación del multicanal, por `multicanal.js` (16 salidas y 12 entradas, sin programa nativo) o por el programa nativo (12 y 8): MULTICHANNEL.md; y de la entrada de micrófono/línea del sistema |
 | `uiInitializer.js` | `setupUI()`, `setupAudioSettingsModal()`, `setupSettingsModal()`, `setupPatchBrowser()`, `setupUndoRedo()`, `setupRecording()`, `setupDormancyManager()`, `setupFilterBypass()` | Cablea los modales y managers globales con la instancia de `App` (listeners de eventos `synth:*`, preferencias de `localStorage`) |
 
 Orden de arranque (`App` constructor → `DOMContentLoaded` en `app.js`):
@@ -239,8 +239,10 @@ Procesadores de audio que corren en el hilo de audio para síntesis de alta prec
 | `noiseGenerator.worklet.js` | Generador de ruido blanco con filtro COLOUR IIR de 1er orden (6 dB/oct), Fuente: white noise (emulación del transistor BC169C). Filtro RC con pot 10K LIN + C 33nF, τ = 3.3×10⁻⁴ s, fc ≈ 965 Hz. AudioParam `colourPosition` (a-rate, -1..+1): -1 = LP dark/pink (atenúa HF), 0 = flat white, +1 = HP bright/blue (+6dB shelf). Coeficientes optimizados: a1 y Kinv constantes, solo δ = p·Kinv varía per-sample. DC-coupled (fmin ≈ 2-3 Hz) para uso dual audio/CV. **Dormancy**: soporta `setDormant` para early exit |
 | `scopeCapture.worklet.js` | La electrónica del osciloscopio Gould OS300: acoplos, disparo, base de tiempos y reparto del haz. Manda los trazos ya en centímetros de pantalla (§5). **Dormancy**: `setDormant` lo para |
 | `recordingCapture.worklet.js` | Captura de samples de audio multicanal para grabación WAV. Recibe N canales y envía bloques Float32 al hilo principal para acumulación |
-| `multichannelCapture.worklet.js` | Captura de 12 canales para salida multicanal nativa. Usa **SharedArrayBuffer** para transferencia lock-free al addon C++ de PipeWire. Ring buffer con índices atómicos, soporta prebuffer configurable |
-| `multichannelPlayback.worklet.js` | Reproducción de 8 canales desde entrada multicanal nativa. Lee audio desde **SharedArrayBuffer** donde C++ escribe samples de PipeWire. Flujo inverso a capture: PipeWire → C++ → SAB → worklet → Web Audio. Detecta underflow y rellena con silencio |
+| `cruce.worklet.js` | Lleva ocho canales del contexto del Synthi al de la segunda tarjeta, a la muestra, y aprende el retraso que hace falta (`MULTICANAL-WEB.md`) |
+| `entradasMulticanal.worklet.js` | Las entradas del multicanal: llegan a trozos por un `MessagePort` desde un proceso aparte y salen seguidas, con el menor retraso que aguante |
+| `multichannelCapture.worklet.js` | (Programa nativo, de respaldo.) Captura de 12 canales para salida multicanal nativa. Usa **SharedArrayBuffer** para transferencia lock-free al addon C++ de PipeWire. Ring buffer con índices atómicos, soporta prebuffer configurable |
+| `multichannelPlayback.worklet.js` | (Programa nativo, de respaldo.) Reproducción de 8 canales desde entrada multicanal nativa. Lee audio desde **SharedArrayBuffer** donde C++ escribe samples de PipeWire. Flujo inverso a capture: PipeWire → C++ → SAB → worklet → Web Audio. Detecta underflow y rellena con silencio |
 | `outputChannel.worklet.js` | Un canal de salida entero, según D100-08 y D100-20 de 1982: VCA CEM 3330 (9 dB/V, control muestra a muestra), filtro, interruptor, topes de los operacionales, acoplo y panorama; y las cuentas del medidor (D100-13). Ver «Los ocho canales de salida». Sin entrada no calcula |
 | `randomCV.worklet.js` | Generador de voltaje de control aleatorio (placa PC-21, D100-21 C1). Reloj interno 0.2–20 Hz con mapeo exponencial (`freq = 0.2 × 100^(norm)`), jitter temporal multiplicativo configurable (varianza 0–100%). 3 canales: V1 (DC aleatorio ±1), V2 (DC aleatorio ±1), Key (pulso 5ms, amplitud 1.0). **Dormancy**: el reloj sigue corriendo internamente durante dormancy (eventos fantasma actualizan V1/V2), la salida se silencia. Al despertar, la fase del ritmo se preserva y `_keySamplesRemaining` se resetea para evitar pulsos key espurios |
 | `keyboard.worklet.js` | Procesador de un teclado del Synthi 100, de una voz (manda la nota más aguda) (Panel 4). Gestiona lista de notas activas, cálculo de pitch (V/Oct), gate y velocity como señales de audio. 3 salidas: pitchSpread (0-10), gateLevel (-5..+5), velocityLevel (-5..+5). 2 modos de retrigger: **Key Release** (0, arriba: hay que soltarlas todas) y **Key Release or New Pitch** (1, abajo: también al cambiar la altura). Mensajes: `noteOn [nota, vel]`, `noteOff nota`, `setDormant`, `stop`. Cada instancia upper/lower es independiente. **Dormancy**: soporta `setDormant` para early exit en `process()` |
@@ -2223,8 +2225,9 @@ engine.setOutputLevel(busIndex, value)
 engine.connectSourceToOutput(busIndex, node)
 ```
 
-### Futuro: Salida Multicanal
-Si `audioCtx.destination.maxChannelCount > 2`, el router podrá asignar buses a canales físicos adicionales sin modificar los módulos.
+### Más de dos canales
+Con una tarjeta de más de dos canales, el motor pide al navegador todos los que dé (`destination.channelCount`, en `discrete`) y monta uno por salida física. Las 16 salidas separadas,
+en `MULTICHANNEL.md`.
 
 ---
 
@@ -2465,7 +2468,9 @@ electron/
 ├── rutaLocal.cjs               # Qué fichero de dist-app/ toca a cada petición (y nada de fuera)
 ├── preload.cjs                 # Script de preload para APIs nativas
 ├── oscServer.cjs               # Servidor OSC UDP multicast
-├── multichannelAudio.cjs       # Gestión de audio multicanal (detección, UI)
+├── multicanal.cjs             # El servidor de sonido propio, con las tarjetas del Synthi (Linux)
+├── entradas.cjs               # Lee las entradas del multicanal, en un proceso aparte
+├── multichannelAudio.cjs       # El multicanal con programa nativo, de respaldo (detección, UI)
 └── multichannelAudioNative.cjs # Integración con addon C++ de PipeWire
 ```
 
@@ -2544,7 +2549,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
   platform: process.platform  // 'linux', 'win32', 'darwin'
 });
 
-// API de audio multicanal - SALIDA (solo Linux con PipeWire)
+// Multicanal sin programa nativo (Linux con PipeWire)
+window.multicanalAPI = {
+  posible, activo,                    // ¿Se puede aquí? ¿Están puestas las tarjetas?
+  pedir: () => Promise,               // Entrar: pregunta, cierra y vuelve a abrir. Contesta si se hará
+  dejar: () => void,                  // La próxima vez, en estéreo
+  abrirEntradas: () => Promise,       // Un puerto por tubería, con sus canales
+  cerrarEntradas: () => void,
+  fallo: (motivo) => void,            // No ha servido: hasta otra versión, el programa nativo
+  alCaer: (callback) => void          // El servidor de sonido se ha parado
+};
+
+// Programa nativo, de respaldo - SALIDA
 window.multichannelAPI = {
   checkAvailability: () => Promise,   // Verifica si el addon está disponible
   open: (config) => Promise,          // Abre stream de 12 canales
@@ -2554,7 +2570,7 @@ window.multichannelAPI = {
   setLatency: (ms) => void            // Configura latencia (10-170ms)
 };
 
-// API de audio multicanal - ENTRADA (solo Linux con PipeWire)
+// Programa nativo, de respaldo - ENTRADA
 window.multichannelInputAPI = {
   open: (config) => Promise,          // Abre stream de captura de 8 canales
   close: () => Promise,               // Cierra stream
@@ -2570,37 +2586,11 @@ window.menuAPI = {
 };
 ```
 
-### Audio Multicanal (8 canales independientes)
+### Audio multicanal
 
-SynthiGME soporta salida de audio en 8 canales físicos independientes en **Linux con PipeWire**, permitiendo rutear cada bus de salida a un canal diferente (visible en qpwgraph como `SynthiGME AUX0-AUX7`).
-
-**Arquitectura:**
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Electron                                  │
-│  ┌──────────────────┐      ┌─────────────────────────────────┐  │
-│  │   Web Audio      │      │   Addon C++ (electron/native/)  │  │
-│  │   AudioWorklet   │ SAB  │   - SharedArrayBuffer lock-free │  │
-│  │   8ch capture    │─────▶│   - Ring buffer 8192 frames     │  │
-│  │                  │      │   - PipeWire stream             │  │
-│  └──────────────────┘      └─────────────────────────────────┘  │
-│                                       │                          │
-└───────────────────────────────────────┼──────────────────────────┘
-                                        ▼
-                              ┌──────────────────┐
-                              │ PipeWire (AUX0-7)│
-                              └──────────────────┘
-```
-
-**Disponibilidad:**
-| Plataforma | 12ch salida + 8ch entrada | Notas |
-|------------|--------------------------|-------|
-| Linux + PipeWire | ✅ | Addon nativo incluido en AppImage |
-| Linux sin PipeWire | ❌ | Fallback a estéreo Web Audio |
-| Windows/macOS | ❌ | Estéreo Web Audio (por ahora) |
-| Web (navegador) | ❌ | Limitación de Chromium (max 2ch) |
-
-**Documentación completa:** [MULTICHANNEL.md](MULTICHANNEL.md)
+En Linux con PipeWire, 16 salidas y 12 entradas, cada una con su toma. La aplicación arranca su propio `pipewire-pulse`, con las tarjetas virtuales del Synthi, antes de que Chromium se
+conecte al sonido; si no se puede, queda el programa nativo de antes (12 y 8). Uso, piezas y programa nativo, en [MULTICHANNEL.md](MULTICHANNEL.md); lo medido, en
+[MULTICANAL-WEB.md](MULTICANAL-WEB.md).
 
 ### Scripts de npm
 
@@ -2678,7 +2668,7 @@ Para builds firmados de macOS, usar CI/CD con GitHub Actions (ver README.md).
 | Acceso a archivos | API limitada | Completo (futuro) |
 | MIDI | Web MIDI API (MIDI Learn) | Web MIDI API (MIDI Learn) |
 | Audio | Depende del navegador | Chromium fijo |
-| **Audio multicanal** | No disponible (max 2ch) | 12ch salida + 8ch entrada (PipeWire) |
+| **Audio multicanal** | Los canales de la tarjeta, si el sistema los da | 16 salidas + 12 entradas (Linux con PipeWire) |
 | **Menú nativo** | No | 11 menús, al día con la web en los dos sentidos |
 | **OSC** | No disponible | UDP multicast + SuperCollider |
 
@@ -2937,7 +2927,7 @@ hay, y borra, exporta e importa las asignaciones con los mismos eventos que Ajus
 - [x] **Presets**: Sistema de guardado/carga de patches → Ver [Sección 4](#4-sistema-de-patchesestados)
 - [x] **Grabación**: Sistema de grabación multitrack WAV → Ver [Sección 6](#6-sistema-de-grabación-de-audio)
 - [x] **Atajos de teclado**: Sistema de shortcuts personalizables → Ver [Sección 7](#7-sistema-de-atajos-de-teclado)
-- [x] **Multicanal**: 12 canales de salida + 8 de entrada via PipeWire (Linux). Ver [Sección 13.1](#131-aplicación-de-escritorio-electron) y [MULTICHANNEL.md](MULTICHANNEL.md)
+- [x] **Multicanal**: 16 salidas y 12 entradas en Linux con PipeWire. Ver [MULTICHANNEL.md](MULTICHANNEL.md)
 - [x] **Menú nativo Electron**: 11 menús con los textos de la web, al día con ella en los dos sentidos
 - [x] **Manejo de errores**: Error handler global, protección de worklets y bootstrap, toast unificado con niveles → Ver [Sección 17](#17-manejo-de-errores-y-telemetría)
 - [x] **Telemetría anónima**: Sistema opt-in con consentimiento, Google Sheets + alertas Telegram → Ver [Sección 17](#17-manejo-de-errores-y-telemetría)
@@ -3032,6 +3022,8 @@ tests/
 ├── worklets/
 │   ├── osciladorD100.test.js    # El oscilador contra los planos: mandos, niveles, ondas y sincronismo
 │   ├── keyboard.worklet.test.js # Tests del worklet de teclado (noteOn/Off, retrigger modes, polifonía)
+│   ├── cruce.worklet.test.js    # El paso entre las dos tarjetas: a la muestra, llegue quien llegue antes
+│   ├── entradasMulticanal.worklet.test.js # Las entradas: seguidas, en su canal y sin retraso de más
 │   ├── multichannelCapture.test.js # Worklet multichannel-capture real: SAB interleaved, writeIndex atómico, overflow, fallback por puerto
 │   ├── multichannelPlayback.test.js # Worklet multichannel-playback real: lectura del SAB, readIndex, underflow con relleno de silencio
 │   ├── noiseGenerator.worklet.test.js # Worklet real: filtro COLOUR medido con seno inyectado en Math.random, ruido blanco, bypass
@@ -3072,7 +3064,8 @@ tests/
 │   ├── menuDePrueba.js          # El menú con un Electron de mentira y la web de verdad en jsdom
 │   ├── menuElectron.test.js     # Cada opción, pulsada, en los dos sentidos y en los 7 idiomas
 │   ├── menuFrenteALaWeb.test.js # Falla si la web gana algo que el menú no tiene
-│   └── multichannelActivation.test.js # audioSetup.js real: activar/desactivar 12ch, fallback, ensureAudio y el callback onOutputModeChange
+│   ├── multicanal.test.js       # El servidor de sonido propio: cuándo arranca, qué pone y cómo acaba
+│   └── multichannelActivation.test.js # audioSetup.js real: activar/desactivar el multicanal, fallback, ensureAudio y el callback onOutputModeChange
 └── utils/
     ├── constants.test.js        # Tests de constantes globales
     ├── errorHandler.test.js     # Tests del error handler global

@@ -16,8 +16,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | **hecho** (24-dic-2026): `design/zoom-general/ESTUDIO.md`, al final |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | **hecho** (24-dic-2026): `DEVELOPMENT.md`, «Los dos paquetes de Linux» |
 | A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | **hecho** (24-dic-2026): `TUTORIALES.md`, cursos 9 y 10 |
-| **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **en curso** (24-dic-2026, 21:30): segunda mitad, lo que pide la tarjeta |
-| **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | tras P1 y antes de A7 |
+| **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **hecho** (25-dic-2026): `design/tarjetas/LEEME.md` y `MULTICANAL-WEB.md` |
+| **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **la que sigue**, antes de A7 |
 | **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | tras R1 |
 | A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |
 | A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | pendiente |
@@ -144,9 +144,13 @@ no lo sé)». Aquí solo se prueba: lo que falle, si es corto se arregla y se pu
 
 Nada de instalar con permisos de administrador, y el bloqueo de Windows al programa sin firmar no se rodea.
 
-**Hecho hasta ahora** (24-dic-2026, 21:30): el punto 1 en Windows (una tarjeta de 4 entradas y 4 salidas, y un cable virtual de 16 canales; cómo se mide, en `design/tarjetas/LEEME.md`) y la parte
-del 3 que no pide tarjeta. Firefox sin salida de sonido se quedaba esperando para siempre, y no solo en los tutoriales: tampoco se cargaba ningún sonido ni la sesión anterior. Ahora el Synthi va
-mudo y lo dice (`reanudar`, en `utils/audio.js`). **Lo demás espera a que el ordenador quede libre**: esa noche alguien estaba tocando en él, con cascos.
+**Hecho** (25-dic-2026), con una tarjeta de 4 entradas y 4 salidas, en los dos sistemas:
+
+- **Funciona**: en Windows, Edge da los 4 canales y cada salida va al suyo, también al cambiar de tarjeta sonando. En Linux, la aplicación da las 16 y las 12, se cierra y se abre sola, y cada toma llega a la
+  tarjeta. MIDI entra. A tope, el sonido gasta de 48 a 57 % de un núcleo, y no hubo un corte (`design/coste/LEEME.md`). Los 19 tutoriales pasan en Edge, y los 22 en Firefox.
+- **Arreglado**: Firefox sin tarjeta se quedaba esperando para siempre. Firefox callaba cualquier círculo de pines, y con él el secuenciador y sus tutoriales (`core/lazos.js`). En multicanal, los Pan y los
+  envíos perdían medio segundo tras un silencio largo. Y el multicanal, apagado y encendido sin cerrar, no quedaba puesto para la próxima vez.
+- **Sin ver**: 16 canales por la web en Windows (Edge no da más de 2 en el cable virtual de 16) y Safari de verdad (solo su motor, WebKit, en Linux).
 
 ## R1 y R2. La regleta
 
@@ -212,6 +216,9 @@ siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si l
 - **Las teclas `1`-`7`** (A5) sacan el panel a una ventana también en el modo zoom. La otra opción: que acerquen la vista a él.
 - **Cuánto baila una nota al grabarla** (A6): una quinta parte de peldaño, puesto a ojo, porque el libro solo dice que baila. Se cambia en un número (`adcNoise`, en `sequencer.config.js`); a 0, no baila nunca.
 
+- **OSC en un Linux con cortafuegos** (P1): lo que mandan otros aparatos no entra si el puerto 57121/udp está cerrado, y en el ordenador de pruebas lo está. No se ha tocado. Se abre con `sudo ufw allow 57121/udp`.
+- **Safari de verdad** (P1): sin un Mac ni un iPhone, solo se prueba su motor. Se podría en los Mac de GitHub Actions, que gastan cuota, o con un iPhone prestado.
+
 - **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, etiquetas de cinta, el orden), al final de `design/regleta/DISENO.md`.
 
 ## Para que Carlos lo escuche o lo pruebe
@@ -229,6 +236,7 @@ siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si l
 - **En el móvil, girar mandos** (A4): acercarse a un panel, tocar uno y girarlo, también nada más acabar el zoom. ¿Se mueve al momento? Y al abrir, ¿se nota algo borroso en los primeros segundos?
 - **Un teclado o una pedalera MIDI** (A3): pulsación larga en GATE, en un HI/LO o en un botón del secuenciador, «MIDI Learn», y tocar una tecla. GATE dura lo que se tenga la tecla.
 - **El `.deb`, en un Ubuntu de verdad** (A5): `sudo apt install ./SynthiGME-….deb`. ¿Sale en el menú y abre? Es lo único que no se ha podido ver sin instalarlo: que el sistema acepte su perfil.
-- **El AppImage, con doble clic** (A5), y con una tarjeta de verdad, encender el multicanal: ha de cerrarse y volver a abrirse solo.
+- **El AppImage, con doble clic** (A5). Con una tarjeta de verdad está medido (P1), pero no oído: en multicanal, ¿suena limpio con varios canales a la vez?
+- **Realimentar con pines en Firefox** (P1): antes callaba y ahora suena. ¿Se parece a Chrome? El círculo lleva un retraso mínimo, unas milésimas.
 - **Los cinco tutoriales nuevos del secuenciador** (A6): ☰ → Aprender. Sobre todo «Relojes raros» (¿gusta cómo cojea la escala con dos osciladores?) y «Afinar el secuenciador» (¿se oye bailar el re, y se
   nota cuándo para?).

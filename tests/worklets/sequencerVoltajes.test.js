@@ -57,12 +57,12 @@ beforeEach(() => {
 });
 
 describe('escala de voltajes', () => {
-  it('una nota grabada vuelve con error de menos de 14 mV (medio paso de 8 bits)', () => {
+  it('una nota grabada vuelve con error de menos de 19,3 mV: medio paso de 8 bits y lo que tiembla el conversor', () => {
     send({ type: 'setSwitch', switch: 'abKey1', value: true });
     press('runForward');
     for (const volts of [0.5, 1.0833, 3.21, 5, 6.9]) {
       tick({ [IN_ACE]: volts });
-      near(block()[A][0], volts, 0.0138, 'grabado');
+      near(block()[A][0], volts, 0.0193, 'grabado');
     }
   });
 

@@ -121,8 +121,9 @@ class DCBlockerProcessor extends AudioWorkletProcessor {
       output[i] = y;
     }
 
-    this._x1 = x1;
-    this._y1 = y1;
+    // Un NaN se quedaría dando vueltas: el canal, mudo hasta recargar la página
+    this._x1 = Number.isFinite(x1) ? x1 : 0;
+    this._y1 = Number.isFinite(y1) ? y1 : 0;
 
     return true;
   }

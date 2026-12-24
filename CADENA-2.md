@@ -1,0 +1,143 @@
+# La segunda carrera de eslabones (desde el 24-dic-2026)
+
+Lo pide Carlos (24-dic-2026, 13:46): «Inicia una nueva carrera de eslabones para seguir mejorando dentro de la línea de todo lo que te pedí. Luego las cosas que tenga que decidir o
+probar ya lo haré después. Adelante y no pares.»
+
+La primera está en `CADENA-2026-12.md`: los módulos comprobados contra sus planos, los Ajustes, el escritorio y los tutoriales de los teclados y del secuenciador (primera parte). Lo que le
+quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
+
+## Estado
+
+| | Eslabón | Estado |
+|---|---|---|
+| A1 | Lo que gasta el sonido, y la señal seguida de punta a punta | pendiente |
+| A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | pendiente |
+| A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | pendiente |
+| A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | pendiente |
+| A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | pendiente |
+| A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | pendiente |
+| A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |
+| A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | pendiente |
+| A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
+| A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
+| A11 | Tutoriales: lo que queda de 2 y 10, recetas y retos | pendiente |
+| A12 | Los tutoriales, en los otros seis idiomas | pendiente |
+| A13 | Repaso de todo junto, y la hoja de escucha para Carlos | pendiente |
+
+**Por qué este orden.** Manda lo dicho por Carlos: «Lo primero son los módulos, el sonido y cosas importantes de implementación». Los sonidos de ejemplo van pronto porque montan instrumentos
+enteros y ahí se ve lo que falla entre módulos; los tutoriales, después, sobre algo que ya no cambia; los idiomas, cuando no queden textos por escribir.
+
+## Reglas
+
+Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. Lo que cambia o conviene repetir:
+
+- **De una en una.** La que acaba abre la siguiente (`create_session`, esfuerzo alto, sin `environment_id`), con el encargo entero, y solo cuando lo suyo está publicado, comprobado en la
+  dirección publicada, con esta tabla al día, el repo cerrado y su worktree quitado.
+- **Al empezar**, marcar aquí el eslabón «en curso», con commit y push. Quien lo encuentre en curso o hecho no lo repite: lo dice y se para.
+- **Si queda contexto** (menos de unos 150 k usados), la misma conversación sigue con el eslabón siguiente en vez de abrir otra: la puerta del repo solo admite ocho sin archivar, y archivar lo hace
+  Carlos. Antes de abrir una, mirar que haya hueco.
+- **Al llegar al tope** de conversaciones encadenadas (`get_session`, `lineage`), avisar con `send_message` a la que coordina (su identificador, en la memoria de la cadena), y ella abre la siguiente.
+- **Nadie espera a Carlos.** Lo dudoso: la opción más razonable y fácil de deshacer, y apuntarla en «Para que Carlos lo decida». Lo que haya que oír o probar con las manos, en «Para que Carlos lo
+  escuche o lo pruebe». Las dos, **cortas**: solo lo que de verdad cambia algo, y con cómo se deshace.
+- **El móvil de Carlos no se toca** sin que él lo diga para ese momento. Se mide en un Chromium frenado, y se deja el guion listo para el suyo.
+- **Pruebas de navegador, solo de lo nuevo.** El recorrido de todos los tutoriales pasa de una hora: se hace entero solo en A13. `npm test`, verde siempre antes de publicar.
+- **Lo que ya va bien no se rehace.** Si un eslabón descubre que algo de su lista ya está o no merece la pena, lo dice aquí en una línea y pasa a lo siguiente.
+
+## A1. Lo que gasta el sonido, y la señal de punta a punta
+
+**Por qué.** En dos noches casi todos los módulos pasaron a ser un worklet con su circuito entero, y las hojas de seis dicen lo mismo: «No se ha medido en un móvil». Cada uno por su lado gasta poco en
+un PC (un filtro, del 0,9 al 6 % de un núcleo; la reverb, 1,6; el convertidor de altura, 1,8), pero **nadie ha medido el Synthi entero sonando**, y si el hilo de audio no llega, se oyen cortes.
+
+1. Un banco que se quede (`design/coste/`): cada worklet por separado, en silencio y sonando, y tres montajes: el de fábrica, uno normal (3 osciladores, filtro, envolvente, reverb) y uno a tope (todo
+   enchufado). En Node o en Chromium, con el procesador frenado para imitar un móvil. Sale una tabla: cuánto del tiempo de un bloque se lleva cada uno.
+2. Rebajar a los que más gasten, **sin que cambie lo que suena**: comparar la salida de antes y la de ahora, muestra a muestra, y decir la diferencia en decibelios. Ideas: no recalcular lo que no se
+   mueve, tablas para las curvas, no reservar memoria en `process()`, dormir lo que no está enchufado, y mirar qué hace lo que está en silencio (la reverb llegó al 46 % por los números diminutos).
+3. **La señal seguida de punta a punta** (lo pidió Carlos el 24-dic: «tienes que revisar toda la cadena del sonido, finalmente»): un seno de nivel conocido por oscilador, pin, bus, filtro, envolvente,
+   canal, panorama y salida, con los voltios que tocan en cada sitio según las hojas de comprobación, como un test que se queda. Y lo mismo con una tensión de control hasta la altura de un oscilador.
+4. Chasquidos: poner y quitar un pin, silenciar, cargar un patch y despertar un módulo, midiendo el salto.
+
+## A2. Sonidos de ejemplo
+
+**Por qué.** Quien llega encuentra el Synthi mudo, y los tutoriales enseñan paso a paso, pero no hay nada que abrir y escuchar entero (`REVISION-PRIMERA-VISITA-2026-12.md`, «Por decidir», 2). El
+Handbook está lleno de montajes de instrumento entero.
+
+1. Entre 10 y 15 sonidos: los montajes del *Handbook for Synthi 100* (figuras de los anillos, filtros, envolventes, teclados, azar, limitador, secuenciador) y del *Educational Handbook* (campana, viento),
+   **traducidos por nombre** y no por número de pin, y con los valores del instrumento de ahora. Cada uno con su nombre, una frase de qué se oye, qué tocar en él, y de qué página sale. Variados: alguno que
+   suene solo, alguno para el teclado, alguno para el secuenciador.
+2. A la vista, en la ventana de Patches y desde ☰, en un grupo aparte que no se borra ni se pisa, y un enlace directo (`?sonido=…`). También en el escritorio, y con los rótulos en los siete idiomas.
+3. Abrir uno no pierde lo que se estaba haciendo: se puede deshacer.
+4. Cada uno, abierto en navegador y medido: que suena, que no recorta de más y que hace lo que dice. **Lo que falle entre módulos se arregla en el módulo**: es la mitad de la gracia de este eslabón.
+
+## A3. Cabos sueltos
+
+Lo que las cazas de fallos dejaron «visto y no tocado» y hoy sí se puede cerrar. Comprobar primero que sigue pasando.
+
+- **Un pin que no se puede conectar se queda dibujado** (`ui/largeMatrix.js`: compara la promesa con `false`). Se dejó por los módulos que aún no existían; ya existen todos, y los patches viejos no cuentan. Que no
+  se dibuje, y que se diga por qué.
+- **Pines con un solo toque**: un ajuste (de serie, como ahora), en Manejo y en el menú de escritorio.
+- **Interruptores sin menú**: HI/LO, voltímetros, Retrigger, botones del secuenciador y GATE: reiniciarlos y asignarlos por MIDI, como las perillas.
+- **OSC de lo que no lo tiene**: filtros, banco de octavas y, si es verdad que faltan, eco y voltímetros. Documentarlo en `OSC.md`.
+- **Lo que llega por OSC o MIDI llena el historial de deshacer**: agrupar una rampa entera en un solo paso.
+- El menú de colores de los pines no cambia de idioma en caliente, y 12 rótulos de las matrices están en inglés en todos los idiomas (`matrix.source.*`, `matrix.dest.*`).
+- Una interfaz de verdad de 12 canales o más se toma por el multicanal; grabar en WebM recorta a dos pistas sin decirlo.
+- **Accesibilidad**: nombres para los lectores de pantalla en los interruptores y en los mandos, y los mandos con el teclado. Sin cambiar cómo se ve nada.
+- Código muerto que salga al paso.
+
+## A4. La vista en el móvil
+
+Lo medido y sin hacer, en `module_research/mueble/estudio.md` y `design/zoom-general/ESTUDIO.md`, y en la primera visita:
+
+- Con el panel ya vivo, **agarrar un mando tarda unos 520 ms en verse, y soltarlo, 576**: el `will-change` del mando repinta la capa entera del panel. Es lo que más se nota.
+- Con el telón de las bandas puesto (de 0,7 a 2 s tras el zoom), 560 ms.
+- Un interruptor o un pin tocados antes de que la vista se pare no oyen el toque.
+- **La espera al abrir** en un equipo lento (17 s, y 26 en un móvil lento): primera foto a la mitad de resolución y la buena después, en reposo; o las de fábrica hechas al compilar. Elegir midiendo.
+
+El criterio de Carlos: aligerar todo lo posible **con la máxima calidad**, y nada de quitar nitidez para siempre; las luces, agujas y trazo, siempre vivos. Los guiones de prueba de esa carpeta, en verde antes y
+después.
+
+## A5. El escritorio y los documentos
+
+- Devolverle a la ventana el «sandbox» de Chromium (`sandbox: false` en `electron/main.cjs`; ya no hace falta quitarlo). Probado con el AppImage.
+- Un `.deb` además del AppImage, con su perfil de AppArmor, para que en Ubuntu 23.10 o posterior abra con doble clic. **No se publica ninguna release**: eso es de Carlos.
+- La firma de los ejecutables de Windows no se toca: cuesta dinero o una solicitud a su nombre. Dejarle escrito, en diez líneas, qué hay que hacer con SignPath.
+- Los documentos: `ARCHITECTURE.md` contra el código, que ha cambiado mucho; `HOJA-DE-RUTA.md`, que aún cuenta noviembre, reducida a dónde estamos y qué sigue; `TODO.md` y `QUE-FALTA.md`, sin lo ya
+  hecho; `README.md`. La historia que valga la pena, a su sitio; lo demás está en git.
+
+## A6 a A12. Los tutoriales
+
+Diseño, formato, catálogo y fuentes, en `TUTORIALES.md`; cómo se hicieron los últimos, en los eslabones 4 y 5 de `CADENA-2026-12.md`. El Handbook es la primera fuente; la página que se cite se afina antes a
+vista en el repo de los manuales. Cada tutorial, con su prueba de que suena lo que dice. Se publican al terminarlos.
+
+El curso se hace entero sin esperar a que Carlos pruebe cada tanda (24-dic-2026: «las cosas que tenga que decidir o probar ya lo haré después»). **Lo que él diga de los ya publicados manda sobre los
+siguientes**: mirar antes de cada tanda si ha dicho algo.
+
+- **A6**: 9.5 a 9.8, y 10.5 (afinar el secuenciador).
+- **A7**: 1.3 a 1.8; 3.1 a 3.3 y 3.5 a 3.8. Son 13: si salen largos, partir en dos eslabones.
+- **A8**: 4.2 a 4.6; 5.1 a 5.6.
+- **A9**: 6.1, 6.3, 6.4, 6.6; 8.1 a 8.7. Los que usan el micrófono, con un audio de prueba en vez de micrófono, y diciéndolo si no lo hay.
+- **A10**: 7.1 a 7.8.
+- **A11**: 2.2 a 2.4 (el 2.5, no: falta documentación y hay que preguntarle), 10.1, 10.4, 10.6 y el punto 8 del motor; tres recetas y los retos.
+- **A12**: los seis idiomas. Nombres de mandos y rótulos del panel, sin traducir. Un test que compare las claves de cada idioma con el español.
+
+## A13. Repaso, y la hoja de escucha
+
+1. Todo junto: los tutoriales enteros, los sonidos de ejemplo, el escritorio y las direcciones publicadas.
+2. **La hoja de escucha.** «Para que Carlos lo escuche» de la primera carrera pasa de ochenta puntos: así no lo va a mirar nadie. Una sola página, ordenada por importancia, agrupada en ratos de diez minutos,
+   donde cada punto se abre ya montado con un enlace (los sonidos de A2 sirven para eso), dice qué ha de oírse y qué contestar. Y lo que solo se puede ver en el Synthi de Cuenca, en una lista aparte, para llevarla un
+   día en el móvil.
+3. Lo por decidir, junto: cada cosa con lo que hay puesto, la otra opción y qué se recomienda.
+
+## Fuera de esta carrera, y por qué
+
+- **Los cables entre enchufes** (`QUE-FALTA.md`, 1.7): los aplazó Carlos; esperan a que él lo pida.
+- **Pines con diodos y condensadores**: son del manual de Belgrado, que es otra máquina, y tomar Belgrado por Cuenca ya costó errores en los osciladores.
+- **Motor único, plugin y SuperCollider** (`ESTRATEGIA-PLATAFORMAS.md`): sin decidir, y es otra obra.
+- **Volver a poner los reportes anónimos**, y las *releases* con número: son suyas.
+
+## Para que Carlos lo decida
+
+*(Lo va llenando cada eslabón. Lo de la primera carrera sigue en su hoja.)*
+
+## Para que Carlos lo escuche o lo pruebe
+
+*(Lo va llenando cada eslabón.)*

@@ -1,293 +1,191 @@
 /**
- * ═══════════════════════════════════════════════════════════════════════════
- * NOISE GENERATOR WORKLET — Synthi 100 Cuenca (Datanomics 1982)
- * ═══════════════════════════════════════════════════════════════════════════
- * 
- * AudioWorklet para generación de ruido con filtro COLOUR de 6 dB/oct.
- * Emula el circuito de los 2 generadores de ruido del EMS Synthi 100
- * versión Cuenca/GME.
- * 
- * ─────────────────────────────────────────────────────────────────────────────
- * CIRCUITO REAL
- * ─────────────────────────────────────────────────────────────────────────────
- * 
- * Fuente de ruido:
- *   Transistor BC169C con unión NP polarizada en inversa genera ruido
- *   impulsivo de espectro plano (white noise). Amplificado y bufferizado.
- *   Espectro plano ±3 dB de 100 Hz a 10 kHz.
- * 
- * Filtro COLOUR (6 dB/oct):
- *   Topología idéntica al filtro RC del Output Channel (plano D100-08 C1):
- *   White noise → C → [Pot 10K LIN] → C → GND, wiper → buffer
- * 
- *   Función de transferencia con buffer (ganancia 2×):
- *     H(s) = 2·(2 + (1+p)·sτ) / (2 + sτ)     donde τ = R·C
- * 
- *   Posiciones del dial COLOUR (0-10):
- *     Dial 0  (p=-1): LP — ruido oscuro/rosa, atenúa HF a -6 dB/oct
- *     Dial 5  (p= 0): Plano — ruido blanco, 0 dB en todo el espectro
- *     Dial 10 (p=+1): HP — ruido brillante/azul, +6 dB shelf en HF
- * 
- * DC-coupled: la señal se extiende hasta ~2-3 Hz (fmin del circuito),
- * permitiendo uso como fuente de CV aleatorio para modulación lenta.
- * 
- * ─────────────────────────────────────────────────────────────────────────────
- * COMPORTAMIENTO EN AUDIO
- * ─────────────────────────────────────────────────────────────────────────────
- * 
- * El filtro COLOUR moldea el espectro del ruido blanco de forma continua:
- * 
- * Posición LP (dial 0, p=-1):
- *   - Atenúa progresivamente por encima de fc ≈ 965 Hz
- *   - Resultado: ruido "oscuro" o "cálido", énfasis en graves
- *   - Uso musical: textura de fondo, "viento", padding atmosférico
- *   - Uso CV: voltaje aleatorio de baja frecuencia (vibrato lento)
- * 
- * Posición neutra (dial 5, p=0):
- *   - Espectro plano ±3 dB de 100 Hz a 10 kHz
- *   - Ruido blanco clásico: energía igual en todas las frecuencias
- *   - Uso musical: "soplido" o "siseo" puro, excitación de filtros
- * 
- * Posición HP (dial 10, p=+1):
- *   - Shelving: +6 dB en HF respecto a LF
- *   - Resultado: ruido "brillante" o "metálico", presencia en agudos
- *   - Uso musical: textura de lluvia, percusión sibilante, hi-hats
- *   - Uso CV: voltaje aleatorio de mayor variación instantánea
- * 
- * ─────────────────────────────────────────────────────────────────────────────
- * IMPLEMENTACIÓN DIGITAL
- * ─────────────────────────────────────────────────────────────────────────────
- * 
- * Transformada bilineal del filtro analógico:
- *   K = 2·fs·τ
- *   a1 = (2 - K) / (2 + K)          — constante (polo del filtro)
- *   Kinv = K / (2 + K)               — constante (factor de modulación)
- * 
- * Para cada sample con posición p (a-rate):
- *   δ = p · Kinv
- *   b0 = 1 + δ
- *   b1 = a1 - δ
- *   y[n] = b0·x[n] + b1·x[n-1] - a1·y[n-1]
- * 
- * Optimización: a1 y Kinv no dependen de p, solo se calculan una vez.
- * Per-sample: 1 mul (δ), 2 sumas (b0,b1), 3 mul + 2 add (filtro).
- * 
- * Verificación (p=0): δ=0, b0=1, b1=a1 → H(z) = (1+a1·z⁻¹)/(1+a1·z⁻¹) = 1 ✓
- * 
- * ─────────────────────────────────────────────────────────────────────────────
- * PARÁMETROS AudioParam
- * ─────────────────────────────────────────────────────────────────────────────
- * 
- * | Parámetro       | Rango     | Default | Rate   | Descripción            |
- * |-----------------|-----------|---------|--------|------------------------|
- * | colourPosition  | -1 a +1   | 0       | a-rate | Posición del filtro    |
- * 
- *   -1 = LP (dark/pink), 0 = flat (white), +1 = HP (bright/blue)
- *   a-rate permite modulación CV desde la matriz de control (Panel 6)
- * 
- * ═══════════════════════════════════════════════════════════════════════════
- * @module worklets/noiseGenerator
- * @version 2.0.0 — Reescrito con filtro COLOUR IIR (antes: Voss-McCartney)
- * ═══════════════════════════════════════════════════════════════════════════
+ * Un generador de ruido del Synthi 100 de Cuenca, entero: plano D100-01 C1, con los mandos de D100-01 W.
+ *
+ *   unión de Q2 ─→ Q3 ─ C3 ─→ A1 ×46 ─ C4 ─→ Colour ─┬─→ A2 ─→ Level ─ C7 ─→ A3 ×4,3 ─→ matriz
+ *        ↑                                           │
+ *        └── Q1 (FET) ←── C2 ←── D1, R9 ─────────────┘   control automático de ganancia
+ *
+ * El control de ganancia mide detrás de Colour: por eso el ruido oscuro y el silbante salen igual de
+ * fuertes. Aquí la ganancia se aplica a la salida del filtro, que es lo mismo, porque el filtro es lineal.
+ *
+ * Tensiones en voltios; a la matriz, en unidades de la página (1 = 4 V). Los números, con sus piezas:
+ * configs/modules/noise.config.js, y resueltos aparte en design/ruido/circuito.mjs.
+ * module_research/noise/comprobacion_2026-12.md
  */
 
-class NoiseGeneratorProcessor extends AudioWorkletProcessor {
+const V_UNIDAD = 4;
 
-  /**
-   * Definición de parámetros AudioParam.
-   * Un único parámetro controla la posición del filtro colour (-1..+1).
-   */
+/** Un operacional que topa: recorte duro con las esquinas redondeadas (polyBLAMP), una muestra tarde. */
+class Tope {
+  constructor(techo) {
+    this.techo = techo;
+    this.crudo = 0;      // la última muestra, sin recortar
+    this.sale = 0;       // la misma, ya recortada, por salir
+  }
+
+  pasar(x) {
+    const techo = this.techo;
+    const antes = this.crudo;
+    let sale = this.sale;
+    let y = x;
+    if (x > techo || x < -techo || antes > techo || antes < -techo) {
+      y = x > techo ? techo : (x < -techo ? -techo : x);
+      const pendiente = x - antes;
+      for (let borde = -techo; borde <= techo; borde += 2 * techo) {
+        const falta = (x - borde) / pendiente;     // muestras desde que se cruzó
+        if (!(falta >= 0 && falta < 1)) continue;
+        // La recta se dobla: entra en el techo (pierde la pendiente) o sale de él
+        const giro = (x > borde) === (borde > 0) ? -pendiente : pendiente;
+        const resto = 1 - falta;
+        sale += giro * falta * falta * falta / 6;
+        y += giro * resto * resto * resto / 6;
+      }
+    }
+    this.crudo = x;
+    this.sale = y;
+    return sale;
+  }
+
+  sanear() {
+    if (!Number.isFinite(this.crudo) || !Number.isFinite(this.sale)) this.crudo = this.sale = 0;
+  }
+}
+
+/**
+ * La red de Colour (R6-R8, C5, C6 y el mando de 10K con el cursor a masa), nudo a nudo y con
+ * los condensadores por trapecios. El estado son los condensadores: mover el mando no da chasquidos.
+ *
+ *   N ─ R6 ─ X ─ C5 ─ S         X y Y: los extremos del mando
+ *   N ─ R7 ─ Y ─ R8 ─ S         Y ─ C6 ─ 0V          S ─→ A2
+ */
+class Colour {
+  constructor({ resistencia, condensador, mando }) {
+    this.G = 1 / resistencia;
+    this.gc = 2 * condensador * sampleRate;
+    this.mando = mando;
+    this.j1 = 0;
+    this.j2 = 0;
+    this.poner(0);
+  }
+
+  /** @param {number} p - de −1 (paso bajo) a +1 (paso alto) */
+  poner(p) {
+    const { G, gc, mando } = this;
+    const giro = (Math.max(-1, Math.min(1, p)) + 1) / 2;
+    const gx = 1 / Math.max(1, mando * giro);
+    const gy = 1 / Math.max(1, mando * (1 - giro));
+    this.A = 1 / (G + gx + gc);
+    this.B = 1 / (2 * G + gy + gc);
+    const D = 1 / (gc + G - gc * gc * this.A - G * G * this.B);
+    this.su = D * G * (gc * this.A + G * this.B);
+    this.s1 = D * (gc * this.A - 1);
+    this.s2 = D * G * this.B;
+    this.posicion = p;
+  }
+
+  pasar(u) {
+    const { G, gc, j1, j2 } = this;
+    const S = this.su * u + this.s1 * j1 + this.s2 * j2;
+    const X = this.A * (G * u + j1 + gc * S);
+    const Y = this.B * (G * u + j2 + G * S);
+    this.j1 = 2 * gc * (X - S) - j1;
+    this.j2 = 2 * gc * Y - j2;
+    return S;
+  }
+
+  /** Lo que ve C4 en continua: los dos caminos a masa, cada uno con su trozo de mando. */
+  get entrada() {
+    const R = 1 / this.G;
+    const x = R + this.mando * (this.posicion + 1) / 2;
+    const y = R + this.mando * (1 - this.posicion) / 2;
+    return x * y / (x + y);
+  }
+}
+
+/** Fracción que avanza en una muestra un paso bajo de un polo. */
+const paso = (tau) => 1 - Math.exp(-1 / (tau * sampleRate));
+
+/** Ruido blanco: tres sorteos por muestra, que sumados ya son casi una campana de desviación 1. */
+class Union {
+  constructor() {
+    this.x = (Math.random() * 0x7fffffff) | 1;      // cada generador, el suyo
+  }
+
+  pasar() {
+    let { x } = this;
+    let suma = 0;
+    for (let i = 0; i < 3; i++) {
+      x ^= x << 13;
+      x ^= x >>> 17;
+      x ^= x << 5;
+      suma += x;
+    }
+    this.x = x;
+    return suma / 0x80000000;
+  }
+}
+
+class NoiseGeneratorProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
-      {
-        name: 'colourPosition',
-        defaultValue: 0,        // Centro = espectro plano (ruido blanco)
-        minValue: -1,           // LP máximo: ruido oscuro/rosa
-        maxValue: 1,            // HP shelving: ruido brillante/azul
-        automationRate: 'a-rate'  // CV-modulable desde matriz de control
-      }
+      // De −1 (paso bajo) a +1 (paso alto)
+      { name: 'colour', defaultValue: 0, minValue: -1, maxValue: 1, automationRate: 'k-rate' },
+      // Fracción del cursor de Level
+      { name: 'level', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'a-rate' }
     ];
   }
 
-  constructor(options) {
+  constructor({ processorOptions: { circuito: c } }) {
     super();
-
-    const opts = options?.processorOptions || {};
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Componentes del circuito COLOUR (valores del Synthi 100 Cuenca)
-    // ─────────────────────────────────────────────────────────────────────
-    const resistance = opts.potResistance || 10000;     // 10 kΩ pot lineal
-    const capacitance = opts.capacitance || 33e-9;      // 33 nF
-
-    // Constante de tiempo τ = R·C  (determina la frecuencia de corte)
-    const tau = resistance * capacitance;               // 3.3×10⁻⁴ s → fc ≈ 965 Hz
-
-    // Factor bilineal K = 2·fs·τ (constante para todo el proceso)
-    const K = 2 * sampleRate * tau;
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Coeficientes constantes del filtro IIR de 1er orden
-    // ─────────────────────────────────────────────────────────────────────
-    // a1 y Kinv NO dependen de la posición p del colour:
-    //   a1 = (2-K)/(2+K)  — define el polo (fc del filtro)
-    //   Kinv = K/(2+K)    — factor que modula b0,b1 con p
-    //
-    // Per-sample, los coeficientes variables se calculan como:
-    //   δ = p · Kinv
-    //   b0 = 1 + δ
-    //   b1 = a1 - δ
-    // ─────────────────────────────────────────────────────────────────────
-    /** @private */ this._a1 = (2 - K) / (2 + K);
-    /** @private */ this._Kinv = K / (2 + K);
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Estado del filtro (mono, un solo canal de generación)
-    // ─────────────────────────────────────────────────────────────────────
-    /** @private */ this._x1 = 0;   // x[n-1] — sample de ruido anterior
-    /** @private */ this._y1 = 0;   // y[n-1] — salida filtrada anterior
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Control de estado
-    // ─────────────────────────────────────────────────────────────────────
-    /** @private */ this.isRunning = true;
-    /** @private */ this.dormant = false;
-    /** @private */ this.filterBypassed = false;   // Fast path: skip IIR when flat
-
-    // Umbral para considerar p ≈ 0 (filtro plano, white noise puro)
-    /** @private */ this._bypassThreshold = 0.02;
-
-    // Escuchar mensajes del hilo principal
-    this.port.onmessage = (event) => {
-      if (event.data.type === 'stop') {
-        this.isRunning = false;
-      } else if (event.data.type === 'setDormant') {
-        this.dormant = event.data.dormant;
-      } else if (event.data.type === 'setFilterBypassed') {
-        this.filterBypassed = event.data.bypassed;
-      }
+    this.c = c;
+    this.union = new Union();
+    this.filtro = new Colour(c.colour);
+    this.tope = new Tope(c.salida.tope);
+    this.aC3 = paso(c.acoplos.c3);
+    this.aC7 = paso(c.acoplos.c7);
+    this.aCarga = paso(c.agc.carga);
+    this.aDescarga = paso(c.agc.descarga);
+    this.c3 = this.c4 = this.c7 = 0;
+    this.c2 = c.agc.arranque;           // lo que guarda la puerta del FET, medido antes de su ganancia
+    this.ponerColour(0);
+    this.dormido = false;
+    this.parado = false;
+    this.port.onmessage = ({ data }) => {
+      if (data.type === 'setDormant') this.dormido = !!data.dormant;
+      else if (data.type === 'stop') this.parado = true;
     };
   }
 
-  /**
-   * Procesa un bloque de audio: genera ruido blanco y aplica filtro COLOUR.
-   * 
-   * Cadena de señal por sample:
-   *   1. Genera ruido blanco: x[n] = Math.random() * 2 - 1
-   *   2. Calcula coeficientes b0, b1 según posición p del colour
-   *   3. Aplica filtro IIR: y[n] = b0·x[n] + b1·x[n-1] - a1·y[n-1]
-   *   4. Escribe resultado en buffer de salida
-   * 
-   * @param {Float32Array[][]} inputs - No usado (generador, sin entradas)
-   * @param {Float32Array[][]} outputs - Buffer de salida mono
-   * @param {Object} parameters - AudioParams: colourPosition [-1..+1]
-   * @returns {boolean} true para mantener el procesador activo
-   */
-  process(inputs, outputs, parameters) {
-    if (!this.isRunning) return false;
+  ponerColour(p) {
+    this.filtro.poner(p);
+    this.aC4 = paso(this.c.acoplos.c4 * this.filtro.entrada);
+  }
 
-    try {
-    const output = outputs[0];
-    if (!output || output.length === 0) return true;
+  process(_, outputs, parameters) {
+    if (this.parado) return false;
+    const sale = outputs[0]?.[0];
+    if (!sale || this.dormido) return true;
+    if (Math.abs(parameters.colour[0] - this.filtro.posicion) > 1e-5) this.ponerColour(parameters.colour[0]);
 
-    // ─────────────────────────────────────────────────────────────────────
-    // DORMANCY: silencio sin procesamiento (ahorra ~95% CPU)
-    // ─────────────────────────────────────────────────────────────────────
-    if (this.dormant) {
-      for (let ch = 0; ch < output.length; ch++) {
-        output[ch].fill(0);
-      }
-      return true;
+    const { union, filtro, tope, aC3, aC4, aC7, aCarga, aDescarga } = this;
+    const { agc, salida } = this.c;
+    const { level } = parameters;
+    let { c2, c3, c4, c7 } = this;
+    for (let i = 0; i < sale.length; i++) {
+      const q3 = union.pasar();
+      c3 += aC3 * (q3 - c3);
+      const a1 = q3 - c3;
+      c4 += aC4 * (a1 - c4);
+      const crudo = filtro.pasar(a1 - c4);
+
+      // D1 solo carga con los picos de un lado; C2 los suelta despacio
+      c2 += crudo > c2 ? aCarga * (crudo - c2) : -aDescarga * c2;
+      const cursor = crudo * agc.nivel / c2 * (level.length > 1 ? level[i] : level[0]);
+      c7 += aC7 * (cursor - c7);
+      sale[i] = tope.pasar((cursor - c7) * salida.ganancia) / V_UNIDAD;
     }
-
-    const channel = output[0];
-    const colourParam = parameters.colourPosition;
-    const isConstant = colourParam.length === 1;
-    const a1 = this._a1;
-    const Kinv = this._Kinv;
-    let x1 = this._x1;
-    let y1 = this._y1;
-
-    // ─────────────────────────────────────────────────────────────────────
-    // FILTER BYPASS: cuando p ≈ 0 y bypass habilitado, generar white noise
-    // directamente sin IIR (ahorra ~5 operaciones/sample)
-    // ─────────────────────────────────────────────────────────────────────
-    if (this.filterBypassed && isConstant &&
-        Math.abs(colourParam[0]) < this._bypassThreshold) {
-      for (let i = 0; i < channel.length; i++) {
-        channel[i] = Math.random() * 2 - 1;
-      }
-      // Reset estado del filtro para reactivación limpia
-      this._x1 = 0;
-      this._y1 = 0;
-
-      for (let ch = 1; ch < output.length; ch++) {
-        output[ch].set(channel);
-      }
-      return true;
-    }
-
-    if (isConstant) {
-      // ───────────────────────────────────────────────────────────────────
-      // K-RATE: posición constante → coeficientes constantes en el bloque
-      // Caso habitual cuando el colour no está siendo modulado por CV
-      // ───────────────────────────────────────────────────────────────────
-      const p = colourParam[0];
-      const delta = p * Kinv;
-      const b0 = 1 + delta;
-      const b1 = a1 - delta;
-
-      for (let i = 0; i < channel.length; i++) {
-        const x = Math.random() * 2 - 1;   // White noise
-        const y = b0 * x + b1 * x1 - a1 * y1;
-        channel[i] = y;
-        x1 = x;
-        y1 = y;
-      }
-    } else {
-      // ───────────────────────────────────────────────────────────────────
-      // A-RATE: posición varía per-sample (modulación CV activa)
-      // Solo 1 mul + 2 adds extra por sample respecto a k-rate
-      // ───────────────────────────────────────────────────────────────────
-      for (let i = 0; i < channel.length; i++) {
-        const p = colourParam[i];
-        const delta = p * Kinv;
-        const b0 = 1 + delta;
-        const b1 = a1 - delta;
-
-        const x = Math.random() * 2 - 1;   // White noise
-        const y = b0 * x + b1 * x1 - a1 * y1;
-        channel[i] = y;
-        x1 = x;
-        y1 = y;
-      }
-    }
-
-    // Guardar estado con protección contra denormals
-    this._x1 = x1;
-    this._y1 = (Math.abs(y1) < 1e-30) ? 0 : y1;
-
-    // Copiar a canales adicionales si hay (mono → stereo)
-    for (let ch = 1; ch < output.length; ch++) {
-      output[ch].set(channel);
-    }
-
+    Object.assign(this, { c2, c3, c4, c7 });
     return true;
-    } catch (err) {
-      // Silencio limpio en vez de basura de audio
-      const output = outputs[0];
-      if (output) {
-        for (let ch = 0; ch < output.length; ch++) {
-          output[ch].fill(0);
-        }
-      }
-      // Notificar al hilo principal (una sola vez)
-      if (!this._processErrorReported) {
-        this._processErrorReported = true;
-        this.port.postMessage({ type: 'process-error', message: err.message || String(err) });
-      }
-      return true;
-    }
   }
 }
 

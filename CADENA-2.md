@@ -144,6 +144,10 @@ no lo sé)». Aquí solo se prueba: lo que falle, si es corto se arregla y se pu
 
 Nada de instalar con permisos de administrador, y el bloqueo de Windows al programa sin firmar no se rodea.
 
+**Hecho hasta ahora** (24-dic-2026, 21:30): el punto 1 en Windows (una tarjeta de 4 entradas y 4 salidas, y un cable virtual de 16 canales; cómo se mide, en `design/tarjetas/LEEME.md`) y la parte
+del 3 que no pide tarjeta. Firefox sin salida de sonido se quedaba esperando para siempre, y no solo en los tutoriales: tampoco se cargaba ningún sonido ni la sesión anterior. Ahora el Synthi va
+mudo y lo dice (`reanudar`, en `utils/audio.js`). **Lo demás espera a que el ordenador quede libre**: esa noche alguien estaba tocando en él, con cascos.
+
 ## R1 y R2. La regleta
 
 Los pidió Carlos el 24-dic-2026, con A6 ya en marcha. El diseño entero, con lo que dijo y lo que se da por bueno, en `design/regleta/DISENO.md`: leerlo antes. Van delante de los tutoriales que

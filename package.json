@@ -5,7 +5,7 @@
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
-    "test": "node --test 'tests/*.test.js' 'tests/{configs,core,electron,i18n,integration,midi,mocks,modules,osc,panelBlueprints,sala,state,tools,tutoriales,ui,utils,worklets}/**/*.test.js'",
+    "test": "node --test 'tests/*.test.js' 'tests/{configs,core,electron,i18n,integration,midi,mocks,modules,osc,panelBlueprints,sala,sonidos,state,tools,tutoriales,ui,utils,worklets}/**/*.test.js'",
     "test:audio": "npx playwright test --config=tests/audio/playwright.config.js",
     "test:audio:ui": "npx playwright test --config=tests/audio/playwright.config.js --ui",
     "test:audio:headed": "npx playwright test --config=tests/audio/playwright.config.js --headed",

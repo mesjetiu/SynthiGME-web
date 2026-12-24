@@ -334,7 +334,7 @@ export async function synthiQueSuena(opciones = {}) {
   const modulos = (k, i) => ({
     lp: app._panel1FilterModules[`flp${i}`], hp: app._panel1FilterModules[`fhp${i}`], env: app._envelopeShaperModules[i - 1], anillo: app._panel1RingModModules[i - 1], reverb: app._panel1ReverbModule, eco: app._panel1EchoModule,
     ruido: app._panel3LayoutData.noiseAudioModules[`noise${i}`], azar: app._panel3LayoutData.randomCVAudio, slew: app._slewLimiterModules[i - 1], seguidor: app._envelopeFollowerModules[i - 1], invertor: app._invertorBufferModule,
-    pvc: app._pvcModule, teclado: app._keyboardModules[i]
+    pvc: app._pvcModule, teclado: app._keyboardModules[i], joystick: app._joystickModules[i]
   })[k];
   return {
     app, ctx, engine, reposo, modulos,
@@ -352,7 +352,8 @@ export async function synthiQueSuena(opciones = {}) {
         if (que === 'level') engine.setOutputLevel(i, vcaVoltageToGain(vcaDialToVoltage(v)));
         else if (que === 'power') engine.setOutputMute(i, !v); else engine[`setOutput${Que}`](i, v);
       } else if (p[0] === 'octava') app.octaveFilterBank.setBandLevel(p[1] - 1, v);
-      else if (p[0] === 'secuenciador') { if (p[1] === 'palanca') app._sequencerModule.setSwitch(que, v); else app._sequencerModule.setKnob(que, v); }
+      else if (p[0] === 'secuenciador') { if (p[1] === 'palanca') app._sequencerModule.setSwitch(que, v); else if (que === 'clockRate') app._sequencerModule.setClockRate(v); else app._sequencerModule.setKnob(que, v); }
+      else if (p[0] === 'joystick' && que.length === 1) { const m = modulos(p[0], p[1]); m.setPosition(que === 'x' ? v : m.getX(), que === 'y' ? v : m.getY()); }
       else { const m = modulos(p[0], p[1]); const pone = m[`set${Que}`] ?? m[`set${Que}Level`]; if (!pone) throw new Error(`no hay mando ${mando}`); pone.call(m, v); }
     },
     /** Pone un pin, o lo quita. */

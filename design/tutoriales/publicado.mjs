@@ -42,6 +42,21 @@ const oye = () => page.evaluate(async () => {
   return { rms: +Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length).toFixed(4), hz: Math.round(mx * engine.audioCtx.sampleRate / an.fftSize) };
 });
 
+/** Lo más fuerte que ha sonado desde la última vez que se preguntó: una nota puede haberse apagado cuando el paso acaba. */
+const tope = () => page.evaluate(() => {
+  if (!window.__tope) {
+    const { engine } = window._synthApp;
+    const an = new AnalyserNode(engine.audioCtx, { fftSize: 4096 });
+    engine.outputBuses[0].outputNode.connect(an);
+    const d = new Float32Array(an.fftSize);
+    window.__tope = { rms: 0 };
+    setInterval(() => { an.getFloatTimeDomainData(d); window.__tope.rms = Math.max(window.__tope.rms, Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length)); }, 60);
+  }
+  const { rms } = window.__tope;
+  window.__tope.rms = 0;
+  return +rms.toFixed(4);
+});
+
 for (const id of cuales) {
   console.log(`\n— ${id}`);
   await page.evaluate(que => document.querySelector(`.es-menu [data-tutorial="${que}"]`).click(), id);
@@ -51,10 +66,14 @@ for (const id of cuales) {
   const paso = () => page.locator('.tutorial-tarjeta__paso').innerText();
   const pasos = +(await paso()).match(/de (\d+)/)[1];
   for (let n = 1; n <= pasos; n++) {
+    await tope();
     comprobar(`paso ${n}`, (await paso()).startsWith(`Paso ${n} `), await paso());
     if (!await boton('Siguiente').isEnabled()) await pulsar(await boton('Acércame').count() ? 'Acércame' : 'Hazlo por mí');
     const hecho = await page.waitForFunction(() => [...document.querySelectorAll('.tutorial-tarjeta button')].some(b => b.textContent === 'Siguiente' && !b.disabled), null, { timeout: 60000 }).then(() => true, () => false);
-    comprobar('   hecho', hecho, JSON.stringify(await oye()));
+    const suena = { ...await oye(), tope: await tope() };
+    // Lo grabado puede empezar con unos segundos en blanco, los que tardó en llegar la primera nota
+    if (!suena.tope) { await espera(6000); suena.tope = await tope(); }
+    comprobar('   hecho', hecho, JSON.stringify(suena));
     await page.screenshot({ path: `${SALIDA}/${QUE}-${id}-${n}.png` });
     if (!hecho) break;
     await pulsar('Siguiente');

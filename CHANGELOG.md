@@ -167,6 +167,10 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ### Corregido
 - **En un ordenador sin tarjeta de sonido, con Firefox**, no se cargaba ningún sonido, ni la sesión anterior, ni empezaba ningún tutorial: todo esperaba a un audio que no iba a arrancar. Ahora
   el Synthi va, mudo, y dice que no encuentra por dónde sonar; al conectar unos altavoces o unos auriculares, avisa de que ya hay sonido.
+- **En Firefox, el secuenciador se quedaba callado al darle el paso**: el reloj, la memoria y el teclado se unían en círculo, y Firefox calla un círculo si nada lo retrasa. Lo mismo
+  pasaba con cualquier realimentación hecha con los pines. Los tutoriales del secuenciador ya se pueden terminar en Firefox.
+- **En multicanal, después de medio minuto en silencio** los dos Pan y los envíos perdían el primer medio segundo al volver a sonar.
+- **El multicanal, apagado y vuelto a encender sin cerrar**, no quedaba puesto para la próxima vez que se abriera la aplicación.
 - **El AppImage no volvía a abrirse** al activar el multicanal: se cerraba y ahí se quedaba.
 - **Un interruptor o un pin tocados justo después de un zoom** oyen el toque a la primera. A veces se perdía, y a veces ponía el pin sin enseñar antes qué une.
 - **Cargar un patch o reiniciar daba un chasquido** más fuerte que lo que estaba sonando. Ahora el sonido baja unas centésimas mientras se cambia todo.

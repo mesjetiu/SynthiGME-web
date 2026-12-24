@@ -800,6 +800,7 @@ fork {
 
 - **Puerto SC por defecto**: 57120 (sclang recibe aquí)
 - **Puerto SynthiGME**: 57121 (grupo multicast)
+- **Cortafuegos**: para que entre lo que mandan otros aparatos, ese puerto (UDP) ha de estar abierto. En Ubuntu con `ufw`: `sudo ufw allow 57121/udp`
 - Los valores OSC usan escala real (0-10, -5 a 5), no normalizada (0-1)
 - SC debe enviar al grupo multicast para que SynthiGME reciba
 

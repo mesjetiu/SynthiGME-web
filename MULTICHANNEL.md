@@ -9,7 +9,7 @@ entrada y los 4 retornos). Cómo se llegó hasta aquí y lo que se ha medido, en
 |------------|---------|----------|-------|
 | **Linux + PipeWire** (Electron) | 16 | 12 | La aplicación pone las tarjetas al abrirse y las quita al cerrarse |
 | **Linux sin PipeWire** (Electron) | 2 | 2 | Estéreo |
-| **Windows y macOS** (Electron) | las de la tarjeta elegida | 2 | No hay modo multicanal, ni lo había con el programa nativo, que era solo de Linux. Lo de la tarjeta, según el código de Chromium; **sin probar** |
+| **Windows y macOS** (Electron) | las de la tarjeta elegida | 2 | No hay modo multicanal, ni lo había con el programa nativo, que era solo de Linux. En Windows, probado con una tarjeta de 4 y el navegador Edge; en macOS, según el código de Chromium, **sin probar** |
 | **Web (navegador)** | las que dé el sistema | 2 | Con más de dos canales, cada uno va ya por el suyo |
 
 ## Uso en Linux con PipeWire

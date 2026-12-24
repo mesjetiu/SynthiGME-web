@@ -21,6 +21,16 @@ Con el hilo del sonido frenado, para imitar un aparato más lento. Lo que se da 
 
 O sea: un patch corriente cabe ahora en un aparato seis veces más lento que este PC, y antes no. El Synthi con *todo* enchufado sigue pidiendo un ordenador. **En un móvil de verdad no se ha medido.**
 
+**Con una tarjeta de sonido de verdad** (25-dic-2026): otro ordenador, más rápido, y una tarjeta USB. Treinta segundos con cada montaje, a 48 kHz; el sonido fue al 100 % y **sin un corte** en todos.
+
+| Montaje | Windows, web en Edge, 4 canales | Linux, aplicación, estéreo | Linux, aplicación, multicanal |
+|---|---|---|---|
+| Recién abierto | 5 | 6 | 11 |
+| Normal | 14 | 16 | 22 |
+| A tope | 48 | 55 | 57 |
+
+Las 16 salidas y las 12 entradas cuestan de 3 a 6 puntos más. En Firefox el reloj también fue al 100 %, pero no dice ni lo que gasta ni si hubo cortes.
+
 ## Cada módulo
 
 Uno solo, sin contar lo que pone el navegador. «Antes», donde ha cambiado.

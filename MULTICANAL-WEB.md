@@ -43,8 +43,8 @@ El programa nativo que había daba 12 salidas y 8 entradas, y los envíos y reto
 
 | | Según el código de Chromium | Probado |
 |---|---|---|
-| Linux | 8 por tarjeta, con el ajuste; varias tarjetas a la vez | sí, con tarjetas virtuales |
-| Windows | los canales que tenga puestos la tarjeta en Windows, y sí mira la elegida | no |
+| Linux | 8 por tarjeta, con el ajuste; varias tarjetas a la vez | sí, con tarjetas virtuales y con una de verdad |
+| Windows | los canales que tenga puestos la tarjeta en Windows, y sí mira la elegida | **sí**, con una tarjeta de 4: los 4 (abajo) |
 | Mac | todos los de la tarjeta, hasta 32 | no |
 | Android | estéreo | no |
 
@@ -96,12 +96,35 @@ Se ha quitado (24-dic-2026, decidido por Carlos): esto es el único camino. Era 
 
 Y uno que no se nota: el nativo podía ir con PipeWire aunque el sistema no llevara `pipewire-pulse`. Las distribuciones con PipeWire lo traen.
 
-Falta lo que aquí no se puede: probarlo con una tarjeta de verdad.
+## Con una tarjeta de verdad
+
+La noche del 24 al 25-dic-2026: una tarjeta USB de 4 entradas y 4 salidas, en un Ubuntu 26.04 con PipeWire 1.6.2 (guiones, en `design/tarjetas/`). El AppImage, sin instalar nada.
+
+| | Medido |
+|---|---|
+| En estéreo | sale por 1-2 de la tarjeta |
+| Encender el multicanal en Ajustes | se cierra y se vuelve a abrir sola en 0,8 s, con las 16 y las 12 |
+| Al cerrar | no queda nada: ni procesos ni tomas |
+| Las 16 salidas y las 12 entradas | cada una en su toma |
+| De serie | Pan 1-4 va a 1-2 de la tarjeta, y el micrófono 1 a input_amp_1 |
+| Out 1 a 4, enlazadas a mano | cada una por su canal de la tarjeta |
+| Desfase entre las dos tarjetas | 0 muestras en más de veinte aperturas |
+| Salir por Out 1 y volver por input_amp_1 | 83 ms, igual en las doce; 96 tras apagar y encender el motor. Son más que los 61 de arriba porque ese sistema tiene el bloque **forzado a 1024** |
+| Un rato largo | cinco saltos en los primeros ocho segundos, mientras el cruce aprende, y ninguno en los cinco minutos siguientes |
+
+**Lo que falló y se ha arreglado: el silencio largo.** Tras unos treinta segundos de silencio exacto, Chromium suelta la tarjeta y sigue con un reloj propio. La segunda tarjeta (Pan y envíos) solo se
+despertaba al llegarle sonido, y perdía de 0,3 a 0,6 s. Ahora el cruce deja pasar siempre una gota inaudible (1e-10, −200 dB) y ninguna se duerme: tras 40 s callado no falta nada y el desfase sigue en 0.
+
+En **Windows** (la web publicada):
+- **Edge**: la tarjeta de 4, elegida como «1-4», da sus **4 canales**, y las 16 salidas del Synthi llegan cada una al suyo. Cambiar de tarjeta sonando no corta. Windows la enseña también partida en 1-2 y 3-4.
+- Un cable virtual de 16 canales, en Edge, da solo 2 y no suena; con una página vacía pasa igual, así que no es del Synthi. **Los 16 canales por la web en Windows siguen sin ver.**
+- Entradas en Edge: dos por tarjeta, como mucho.
+- **Firefox**: no deja elegir la tarjeta (la aplicación lo avisa) y usa la del sistema. A cambio, da **4 entradas** de la misma tarjeta.
 
 ## La web
 
 El navegador no puede poner tarjetas ni cambiar el servidor de sonido, así que da lo que dé el sistema: hasta 8 canales por tarjeta en Chromium con Linux y el ajuste del formato por
-defecto, 16 en Firefox, y en Windows y Mac los de la tarjeta elegida, **sin probar**. Sacar 16 por dos tarjetas también se podría desde la web, y falta el cruce: la memoria compartida
+defecto, 16 en Firefox, y en Windows los de la tarjeta elegida (probado con 4; en Mac, **sin probar**). Sacar 16 por dos tarjetas también se podría desde la web, y falta el cruce: la memoria compartida
 pide cabeceras que GitHub Pages no pone. Las tendría que poner nuestro *service worker*. No se ha hecho.
 
 ## Los guiones

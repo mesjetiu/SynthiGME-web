@@ -27,14 +27,23 @@ describe('InputAmplifierModule — LEVEL 10K LOG', () => {
     assert.equal(inputAmplifierConfig.audio.levelLogBase, treatmentConfig.audio.levelLogBase);
   });
 
-  it('a 10, ganancia 1; a 5, −21 dB; a 0, silencio', async () => {
+  it('a 10, ×3,55 sobre los 6,9 V de la tarjeta; a 5, 21 dB menos; a 0, silencio', async () => {
     await amps.start();
     amps.setLevel(0, 10);
     amps.setLevel(1, 5);
     amps.setLevel(2, 0);
-    assert.equal(amps.gainNodes[0].gain.value, 1);
-    assert.ok(Math.abs(db(amps.gainNodes[1].gain.value) - (-20.9)) < 0.1);
+    const { tope } = inputAmplifierConfig.placa;
+    assert.ok(Math.abs(amps.gainNodes[0].gain.value * tope - 6.9 * 3.5532) < 0.001);
+    assert.ok(Math.abs(db(amps.gainNodes[1].gain.value / amps.gainNodes[0].gain.value) - (-20.9)) < 0.1);
     assert.equal(amps.gainNodes[2].gain.value, 0);
+  });
+
+  it('a la matriz sale lo que da la placa, que no pasa de 10,5 V', async () => {
+    await amps.start();
+    const sale = amps.getOutputNode(4);
+    assert.equal(amps.getInputNode(4)._connections[0].destination, sale);
+    assert.deepEqual([...sale.curve], [-2.625, 2.625]);
+    assert.equal(amps.outputs[4].node, sale);
   });
 
   it('getLevel devuelve la posición del mando, recortada a 0-10', () => {
@@ -55,7 +64,10 @@ describe('InputAmplifierModule — LEVEL 10K LOG', () => {
     amps.setLevel(0, 5);
     amps.setDormant(true);
     assert.equal(amps.gainNodes[0].gain.value, 0);
+    amps.setLevel(1, 7);                        // dormido: se guarda, no suena
+    assert.equal(amps.gainNodes[1].gain.value, 0);
     amps.setDormant(false);
+    assert.equal(amps.gainNodes[1].gain.value, amps.levelToGain(7));
     assert.equal(amps.gainNodes[0].gain.value, amps.levelToGain(5));
   });
 });

@@ -15,6 +15,7 @@ import { clamp } from '../utils/math.js';
 import { octaveFilterBankConfig } from '../configs/index.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
+import { crearTope } from '../utils/topeD100.js';
 
 const log = createLogger('OctaveFilterBankModule');
 
@@ -22,13 +23,6 @@ const { circuito, levelLogBase, ramps } = octaveFilterBankConfig;
 const BAND_COUNT = circuito.centros.length;
 /** El tope de los operacionales, en unidades digitales. Sin él, un banco realimentado por la matriz crece sin fin. */
 const TECHO = circuito.tope / DIGITAL_TO_VOLTAGE;
-
-/** Un operacional que topa: una recta de dos puntos. Lo que entra ha de venir dividido por TECHO. */
-function crearTope(ctx) {
-  const tope = ctx.createWaveShaper();
-  tope.curve = new Float32Array([-TECHO, TECHO]);
-  return tope;
-}
 
 export class OctaveFilterBankModule extends Module {
   constructor(engine, id, options = {}) {
@@ -71,7 +65,7 @@ export class OctaveFilterBankModule extends Module {
 
     // El amplificador de entrada y el de suma invierten los dos, y no se nota: el signo queda en los filtros
     this.inputGain = ganancia(1 / TECHO);
-    this.inputClip = crearTope(ctx);
+    this.inputClip = crearTope(ctx, TECHO);
     this.inputGain.connect(this.inputClip);
     this.sumNode = ganancia(1 / TECHO);
 
@@ -88,7 +82,7 @@ export class OctaveFilterBankModule extends Module {
       filter.Q.value = circuito.q * Math.sin(w) / w;
 
       const filterGain = ganancia(-circuito.ganancia / TECHO);
-      const clip = crearTope(ctx);
+      const clip = crearTope(ctx, TECHO);
       const bandGain = ganancia(this._bandDialToGain(this.values.bands[i]));
 
       this.inputClip.connect(filter);
@@ -103,7 +97,7 @@ export class OctaveFilterBankModule extends Module {
       this.bandGains.push(bandGain);
     }
 
-    this.outputGain = crearTope(ctx);
+    this.outputGain = crearTope(ctx, TECHO);
     this.sumNode.connect(this.outputGain);
 
     // Registrar salida para la matriz de routing (Panel 5)

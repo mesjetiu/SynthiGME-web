@@ -2,8 +2,8 @@
  * Tests para treatment.js — los envíos y retornos para equipo externo
  * (panel 2; planos D100-10 y D100-12)
  *
- * Verifica: la cadena de nodos, que el mando LEVEL sea 10K LOG con ganancia 1
- * al tope, que el nodo nazca con el valor del mando (sin rampa desde otro),
+ * Verifica: la cadena de nodos, que el mando LEVEL sea 10K LOG con la ganancia
+ * y el tope del plano, que el nodo nazca con el valor del mando (sin rampa desde otro),
  * los kinds e índices que usa el enrutado, la dormancia, la serialización y
  * start/stop.
  */
@@ -20,7 +20,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 });
 
 const { TreatmentSendModule, TreatmentReturnModule } = await import('../../src/assets/js/modules/treatment.js');
-const { treatmentConfig } = await import('../../src/assets/js/configs/index.js');
+const { treatmentConfig, inputAmplifierConfig } = await import('../../src/assets/js/configs/index.js');
 const { dialToLogGain } = await import('../../src/assets/js/utils/audioConversions.js');
 
 const makeEngine = () => ({ audioCtx: createMockAudioContext() });
@@ -46,16 +46,22 @@ describe('treatment.config — lo que dice el plano', () => {
     assert.equal(treatmentConfig.audio.levelLogBase, 100);
   });
 
-  it('las ganancias del plano: ×(1 + 12K/4K7) ≈ ×3,55 tras el mando', () => {
-    assert.ok(Math.abs(treatmentConfig.audio.sendGainV - 3.553) < 0.001);
-    assert.ok(Math.abs(treatmentConfig.audio.returnGainV - 3.553) < 0.001);
+  it('×(1 + 12K/4K7) ≈ ×3,55 tras el mando, con tope en ±10,5 V; el retorno, como las entradas', () => {
+    for (const placa of Object.values(treatmentConfig.placas)) {
+      assert.ok(Math.abs(placa.ganancia - 3.553) < 0.001);
+      assert.equal(placa.tope, 10.5);
+    }
+    assert.deepEqual(treatmentConfig.placas.retorno, inputAmplifierConfig.placa);
   });
 });
 
-for (const [name, ModuleClass, inKind, outKind] of [
-  ['TreatmentSendModule', TreatmentSendModule, 'treatmentSendInput', 'treatmentSendOut'],
-  ['TreatmentReturnModule', TreatmentReturnModule, 'treatmentReturnIn', 'treatmentReturn']
+// A tope, lo que entra y lo que sale: en el envío, los 4 V de la matriz y el 1,0 de la tarjeta (10,5 V); en el
+// retorno, el 1,0 de la tarjeta (6,9 V) y las unidades de la matriz
+for (const [name, ModuleClass, inKind, outKind, aTope, sale] of [
+  ['TreatmentSendModule', TreatmentSendModule, 'treatmentSendInput', 'treatmentSendOut', 4 * 3.5532 / 10.5, 1],
+  ['TreatmentReturnModule', TreatmentReturnModule, 'treatmentReturnIn', 'treatmentReturn', 6.9 * 3.5532 / 10.5, 2.625]
 ]) {
+  const cerca = (es, debe) => assert.ok(Math.abs(es - debe) < 1e-4, `${es}, y no ${debe}`);
   describe(name, () => {
     let module;
 
@@ -68,40 +74,40 @@ for (const [name, ModuleClass, inKind, outKind] of [
       assert.deepEqual(module.values, { level: 0 });
     });
 
-    it('cadena: entrada → LEVEL → salida, la entrada a ganancia 1', () => {
+    it('cadena: LEVEL → tope', () => {
       module.start();
       assert.equal(module.isStarted, true);
-      assert.equal(module.inputGain.gain.value, 1);
-      assert.strictEqual(module.inputGain._connections[0].destination, module.levelGain);
-      assert.strictEqual(module.getOutputNode(), module.levelGain);
-      assert.strictEqual(module.getInputNode(), module.inputGain);
+      assert.strictEqual(module.levelGain._connections[0].destination, module.tope);
+      assert.deepEqual([...module.tope.curve], [-sale, sale]);
+      assert.strictEqual(module.getOutputNode(), module.tope);
+      assert.strictEqual(module.getInputNode(), module.levelGain);
     });
 
     it('declara entrada y salida con su kind y su índice', () => {
       module.start();
       assert.equal(module.inputs[0].kind, inKind);
       assert.equal(module.inputs[0].index, 2);
-      assert.strictEqual(module.inputs[0].node, module.inputGain);
+      assert.strictEqual(module.inputs[0].node, module.levelGain);
       assert.equal(module.outputs[0].kind, outKind);
       assert.equal(module.outputs[0].index, 2);
-      assert.strictEqual(module.outputs[0].node, module.levelGain);
+      assert.strictEqual(module.outputs[0].node, module.tope);
     });
 
     it('el nodo nace con el valor del mando, sin rampa', () => {
       const m = new ModuleClass(makeEngine(), 'treatment-x-1', 0, { initialLevel: 7 });
       m.start();
-      assert.equal(m.levelGain.gain.value, dialToLogGain(7, 100));
+      cerca(m.levelGain.gain.value, dialToLogGain(7, 100) * aTope);
       assert.equal(m.levelGain.gain._calls.setTargetAtTime, 0);
     });
 
-    it('LEVEL al tope: ganancia 1; a 0: silencio; a 5: −21 dB (curva LOG)', () => {
+    it('LEVEL a 10, los voltios del plano; a 0, silencio; a 5, 21 dB menos (curva LOG)', () => {
       module.start();
       module.setLevel(10);
-      assert.equal(module.levelGain.gain.value, 1);
+      cerca(module.levelGain.gain.value, aTope);
       module.setLevel(0);
       assert.equal(module.levelGain.gain.value, 0);
       module.setLevel(5);
-      const db = 20 * Math.log10(module.levelGain.gain.value);
+      const db = 20 * Math.log10(module.levelGain.gain.value / aTope);
       assert.ok(Math.abs(db - (-20.9)) < 0.1, `a 5 da ${db.toFixed(1)} dB`);
     });
 
@@ -117,7 +123,7 @@ for (const [name, ModuleClass, inKind, outKind] of [
     it('setLevel antes de arrancar se guarda y se aplica al crear los nodos', () => {
       module.setLevel(10);
       module.start();
-      assert.equal(module.levelGain.gain.value, 1);
+      cerca(module.levelGain.gain.value, aTope);
     });
 
     it('dormido: salida a 0; al despertar, la del mando', () => {
@@ -128,7 +134,7 @@ for (const [name, ModuleClass, inKind, outKind] of [
       module.setLevel(8);                       // dormido: se guarda, no suena
       assert.equal(module.levelGain.gain.value, 0);
       module.setDormant(false);
-      assert.equal(module.levelGain.gain.value, dialToLogGain(8, 100));
+      cerca(module.levelGain.gain.value, dialToLogGain(8, 100) * aTope);
     });
 
     it('si nace dormido, nace en silencio', () => {
@@ -150,7 +156,7 @@ for (const [name, ModuleClass, inKind, outKind] of [
       module.start();
       module.stop();
       assert.equal(module.isStarted, false);
-      assert.equal(module.inputGain, null);
+      assert.equal(module.levelGain, null);
       assert.equal(module.inputs.length, 0);
       assert.equal(module.outputs.length, 0);
       module.start();

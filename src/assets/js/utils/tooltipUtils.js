@@ -589,16 +589,14 @@ export function getEchoFeedbackTooltipInfo() {
 export const getEchoLevelTooltipInfo = getEnvelopeShaperSignalLevelTooltipInfo;
 
 /**
- * Genera tooltip para el LEVEL de un envío o un retorno de tratamiento
- * externo (panel 2): potenciómetro 10K LOG, ganancia y dB. Con el mando al tope, ganancia 1 (en el plano, ×3,55).
- *
- * @param {number} [logBase=100] - Base logarítmica de la curva
+ * Rótulo del LEVEL de una entrada, un envío o un retorno (panel 2): el 10K LOG con el amplificador de detrás.
+ * @param {number} ganancia - La de ese amplificador
  * @returns {function(number): string|null}
  */
-export function getTreatmentLevelTooltipInfo(logBase = 100) {
+export function getTreatmentLevelTooltipInfo(ganancia) {
   return (dialValue) => {
     if (!showAudioTooltip()) return null;
-    const gain = dialToLogGain(clamp(dialValue, 0, 10), logBase);
+    const gain = dialToLogGain(clamp(dialValue, 0, 10), 100) * ganancia;
     return `${formatGain(gain)} · ${gainToDb(gain)}`;
   };
 }

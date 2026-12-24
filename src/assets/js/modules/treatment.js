@@ -3,17 +3,16 @@
  * («External Treatment Devices», panel 2; planos D100-10 y D100-12)
  *
  * TreatmentSendModule — uno de los cuatro envíos (D100-10 C1):
- *   inputGain (SEND NODE) → levelGain (LEVEL 10K LOG) → salida («Cannon plug»)
+ *   SEND NODE → LEVEL, 10K LOG, y su ×3,55 → tope → «Cannon plug»
  *
  * TreatmentReturnModule — uno de los cuatro retornos (D100-12 C1, la placa de
  * los Input Amplifiers):
- *   inputGain («Cannon socket») → levelGain (LEVEL 10K LOG) → salida (matriz)
+ *   «Cannon socket» → LEVEL, 10K LOG, y su ×3,55 → tope → matriz
  *
  * No hace falta worklet: en el plano son operacionales en continua con sus
- * polos por encima de 100 kHz; queda una ganancia por el mando. Con el mando
- * al tope, ganancia 1 (normalizada como el resto de la máquina; las cuentas
- * en voltios, en module_research/treatment_sends/NOTAS.md). Polaridad: la
- * pata 2 del Cannon va en fase con el nodo, en los envíos y en los retornos.
+ * polos por encima de 100 kHz. Las cuentas en voltios, en
+ * module_research/treatment_sends/NOTAS.md. Polaridad: la pata 2 del Cannon va
+ * en fase con el nodo, en los envíos y en los retornos.
  *
  * Matrices (panel 5): envíos en las columnas 44-47; retornos en las filas
  * 83-86.
@@ -22,15 +21,16 @@
  * sale por los canales que se le ruteen (engine.getTreatmentSendOutputNode) y
  * cada retorno recibe las entradas físicas que se le ruteen (audioSetup). Sin
  * ruteo, el envío no sale y el retorno queda en silencio, como sin cable.
- *
- * @version 1.0.0
  */
 
 import { Module, setParamSmooth } from '../core/engine.js';
+import { crearTope, gananciaDePlaca } from '../utils/topeD100.js';
 import { safeDisconnectAll } from '../utils/audio.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { treatmentConfig } from '../configs/index.js';
 import { clamp } from '../utils/math.js';
+
+const { audio, placas } = treatmentConfig;
 
 class TreatmentDeviceModule extends Module {
   /**
@@ -38,38 +38,35 @@ class TreatmentDeviceModule extends Module {
    * @param {string} id
    * @param {number} index - 0 a 3
    * @param {string} name
+   * @param {Object} placa - Sus voltios, de treatment.config.js
    * @param {Object} [options]
    * @param {number} [options.initialLevel] - Mando LEVEL de partida (0-10)
    */
-  constructor(engine, id, index, name, options = {}) {
+  constructor(engine, id, index, name, placa, options = {}) {
     super(engine, id, name);
     this.index = index;
-    this.audioConfig = {
-      ...(treatmentConfig.audio || {}),
-      ...(options.audio || {})
-    };
+    this.placa = placa;
     this.values = {
       level: clamp(options.initialLevel ?? 0, 0, 10)
     };
-    this.inputGain = null;
-    this.levelGain = null;
+    this.levelGain = null;   // GainNode, la entrada
+    this.tope = null;        // WaveShaperNode, la salida
     this.isStarted = false;
   }
 
-  /** Ganancia del mando LEVEL (10K LOG) para un valor del dial 0-10. */
+  /** Lo que gana el LEVEL con su ×3,55, contado en topes: a su salida, ±1 es lo más que da la placa. */
   levelToGain(dial) {
-    return dialToLogGain(dial, this.audioConfig.levelLogBase ?? 100);
+    return dialToLogGain(dial, audio.levelLogBase) * gananciaDePlaca(this.placa);
   }
 
   _initAudioNodes() {
     const ctx = this.getAudioCtx();
-    if (!ctx || this.inputGain) return;
-    this.inputGain = ctx.createGain();
-    this.inputGain.gain.value = 1;
+    if (!ctx || this.levelGain) return;
     this.levelGain = ctx.createGain();
     // Nace con el valor del mando: sin rampa desde un valor por defecto
     this.levelGain.gain.value = this._isDormant ? 0 : this.levelToGain(this.values.level);
-    this.inputGain.connect(this.levelGain);
+    this.tope = crearTope(ctx, this.placa.sale);
+    this.levelGain.connect(this.tope);
     this._registerPorts();
   }
 
@@ -79,14 +76,14 @@ class TreatmentDeviceModule extends Module {
   start() {
     if (this.isStarted) return;
     this._initAudioNodes();
-    this.isStarted = !!this.inputGain;
+    this.isStarted = !!this.levelGain;
   }
 
   stop() {
     if (!this.isStarted) return;
-    safeDisconnectAll(this.inputGain, this.levelGain);
-    this.inputGain = null;
+    safeDisconnectAll(this.levelGain, this.tope);
     this.levelGain = null;
+    this.tope = null;
     this.inputs.length = 0;
     this.outputs.length = 0;
     this.isStarted = false;
@@ -100,7 +97,7 @@ class TreatmentDeviceModule extends Module {
     if (this._isDormant || !this.levelGain) return;
     const ctx = this.getAudioCtx();
     setParamSmooth(this.levelGain.gain, this.levelToGain(this.values.level), ctx, {
-      ramp: this.audioConfig.levelSmoothingTime ?? 0.03
+      ramp: audio.levelSmoothingTime
     });
   }
 
@@ -109,13 +106,13 @@ class TreatmentDeviceModule extends Module {
   }
 
   getInputNode() {
-    if (!this.inputGain) this._initAudioNodes();
-    return this.inputGain;
+    if (!this.levelGain) this._initAudioNodes();
+    return this.levelGain;
   }
 
   getOutputNode() {
-    if (!this.levelGain) this._initAudioNodes();
-    return this.levelGain;
+    if (!this.tope) this._initAudioNodes();
+    return this.tope;
   }
 
   serialize() {
@@ -135,33 +132,33 @@ class TreatmentDeviceModule extends Module {
 
 export class TreatmentSendModule extends TreatmentDeviceModule {
   constructor(engine, id, index = 0, options = {}) {
-    super(engine, id, index, `Treatment Send ${index + 1}`, options);
+    super(engine, id, index, `Treatment Send ${index + 1}`, placas.envio, options);
   }
 
   _initAudioNodes() {
-    const fresh = !this.inputGain;
+    const fresh = !this.levelGain;
     super._initAudioNodes();
     // El «Cannon plug»: a la salida del motor que lo lleva a los canales
     // físicos elegidos en Ajustes de Audio (por defecto, a ninguno)
     if (fresh && this.levelGain) {
       const cannon = this.engine?.getTreatmentSendOutputNode?.(this.index);
-      if (cannon) this.levelGain.connect(cannon);
+      if (cannon) this.tope.connect(cannon);
     }
   }
 
   _registerPorts() {
-    this.inputs.push({ id: 'node', kind: 'treatmentSendInput', index: this.index, node: this.inputGain, label: `${this.name} In` });
-    this.outputs.push({ id: 'send', kind: 'treatmentSendOut', index: this.index, node: this.levelGain, label: `${this.name} Out` });
+    this.inputs.push({ id: 'node', kind: 'treatmentSendInput', index: this.index, node: this.levelGain, label: `${this.name} In` });
+    this.outputs.push({ id: 'send', kind: 'treatmentSendOut', index: this.index, node: this.tope, label: `${this.name} Out` });
   }
 }
 
 export class TreatmentReturnModule extends TreatmentDeviceModule {
   constructor(engine, id, index = 0, options = {}) {
-    super(engine, id, index, `Treatment Return ${index + 1}`, options);
+    super(engine, id, index, `Treatment Return ${index + 1}`, placas.retorno, options);
   }
 
   _registerPorts() {
-    this.inputs.push({ id: 'return', kind: 'treatmentReturnIn', index: this.index, node: this.inputGain, label: `${this.name} In` });
-    this.outputs.push({ id: 'out', kind: 'treatmentReturn', index: this.index, node: this.levelGain, label: `${this.name} Out` });
+    this.inputs.push({ id: 'return', kind: 'treatmentReturnIn', index: this.index, node: this.levelGain, label: `${this.name} In` });
+    this.outputs.push({ id: 'out', kind: 'treatmentReturn', index: this.index, node: this.tope, label: `${this.name} Out` });
   }
 }

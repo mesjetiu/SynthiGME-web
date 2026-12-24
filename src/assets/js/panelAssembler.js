@@ -954,19 +954,13 @@ export function buildPanel2(app) {
     inputAmpSection.style.cssText = boxCss(requireBox(inputAmpLayout.box, 'panel 2 inputAmplifierLevel'));
     host.appendChild(inputAmpSection);
     
-    // Crear módulo de audio (channels y parámetros desde config)
-    const inputAmpModule = new InputAmplifierModule(app.engine, 'input-amplifiers', {
-      channels: inputAmplifierConfig.count,
-      initialLevel: inputAmplifierConfig.knobs.level.initial,
-      levelLogBase: inputAmplifierConfig.audio.levelLogBase,
-      levelSmoothingTime: inputAmplifierConfig.audio.levelSmoothingTime
-    });
+    const inputAmpModule = new InputAmplifierModule(app.engine, 'input-amplifiers');
     app.engine.addModule(inputAmpModule);
     app.inputAmplifiers = inputAmpModule;
     
     // Crear UI (título e id hardcoded, no del blueprint). El mismo LEVEL que el
     // de los retornos externos: es la misma placa
-    const inputAmpTooltip = getTreatmentLevelTooltipInfo(inputAmplifierConfig.audio.levelLogBase);
+    const inputAmpTooltip = getTreatmentLevelTooltipInfo(inputAmplifierConfig.placa.ganancia);
     const inputAmpUI = new InputAmplifierUI({
       id: 'input-amplifiers',
       title: 'Input Amplifier Level',
@@ -1012,14 +1006,14 @@ export function buildPanel2(app) {
         kind: 'send', layoutKey: 'extTreatmentSend', frameId: 'ext-treatment-send',
         label: 'Send Level', moduleName: 'Treatment Send',
         ModuleClass: TreatmentSendModule, idPrefix: 'treatment-send',
-        cfg: treatmentConfig.knobs.sendLevel,
+        cfg: treatmentConfig.knobs.sendLevel, placa: treatmentConfig.placas.envio,
         modules: app._treatmentSendModules, uis: app._treatmentSendUIs
       },
       {
         kind: 'return', layoutKey: 'extTreatmentReturn', frameId: 'ext-treatment-return',
         label: 'Return Level', moduleName: 'Treatment Return',
         ModuleClass: TreatmentReturnModule, idPrefix: 'treatment-return',
-        cfg: treatmentConfig.knobs.returnLevel,
+        cfg: treatmentConfig.knobs.returnLevel, placa: treatmentConfig.placas.retorno,
         modules: app._treatmentReturnModules, uis: app._treatmentReturnUIs
       }
     ];
@@ -1047,7 +1041,7 @@ export function buildPanel2(app) {
           scaleMin: def.cfg.min,
           scaleMax: def.cfg.max,
           pixelsForFullRange: def.cfg.pixelsForFullRange,
-          getTooltipInfo: getTreatmentLevelTooltipInfo(treatmentConfig.audio.levelLogBase),
+          getTooltipInfo: getTreatmentLevelTooltipInfo(def.placa.ganancia),
           tooltipLabel: `${def.label} ${i + 1}`,
           onChange: (value) => {
             module.setLevel(value);

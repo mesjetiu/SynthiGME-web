@@ -21,8 +21,10 @@
 //   - Rango máximo: recorrido completo = ±8V
 //
 // Buffer:
-//   Las señales pasan por PC-12 (Joystick Buffer) en modo no balanceado.
-//   Baja impedancia + estabilidad antes de la matriz.
+//   La placa de los Input Amplifiers (D100-12 W1/3), con la pata − al aire:
+//   ×0,5, el Range y ×3,55. Los ±8 V son del Handbook; cuadran con un palo que
+//   mueve el 37 % del giro de su potenciómetro, que va de +12 a −12 V.
+//   module_research/treatment_sends/NOTAS.md
 //
 // Voltaje de salida:
 //   V_out = posición × rango_normalizado × 8V

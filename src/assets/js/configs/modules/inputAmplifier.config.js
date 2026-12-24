@@ -2,17 +2,14 @@
 // INPUT AMPLIFIER CONFIG
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Configuración de los 8 amplificadores de entrada del Synthi 100.
-//
-// Planos D100-12 C1 (esquema) y D100-12 W1/1 (cableado): entrada diferencial
-// ×1, LEVEL de 10K LOG y ×3,55 detrás. La misma placa que los retornos
-// externos, y la misma normalización: con el mando al tope, ganancia 1.
-// Análisis: module_research/treatment_sends/NOTAS.md
+// Los ocho amplificadores de entrada del Synthi 100 (D100-12 C1 y W1/1): entrada diferencial ×1, LEVEL de
+// 10K LOG y ×3,55 detrás. La misma placa que los retornos externos (treatment.config.js).
+// module_research/treatment_sends/NOTAS.md
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
 export default {
-  schemaVersion: 1,
+  schemaVersion: 2,
   
   // Número de canales de entrada
   count: 8,
@@ -38,5 +35,17 @@ export default {
   audio: {
     levelLogBase: 100,         // Curva del 10K LOG: a 5, −21 dB
     levelSmoothingTime: 0.03   // Tiempo de suavizado para evitar clicks
+  },
+
+  // De la tarjeta de sonido a la matriz, en voltios
+  placa: {
+    /** El 1,0 de la tarjeta es lo más que el manual pide a la entrada: +16 dBu, 6,9 V de pico */
+    entra: 6.9,
+    /** 1 + R 12K / 4K7 */
+    ganancia: 1 + 12 / 4.7,
+    /** Hasta donde llega un operacional a ±12 V */
+    tope: 10.5,
+    /** El tope, en unidades de la matriz (4 V) */
+    sale: 10.5 / 4
   }
 };

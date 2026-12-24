@@ -91,9 +91,9 @@ const result = await page.evaluate(async () => {
     return2: app._treatmentReturnModules[1].isStarted
   };
 
-  // Que pase la señal: un tono de 440 Hz a 0,5 a la entrada de cada uno; a
-  // la salida, el envío 1 (LEVEL 10) lo deja igual y el retorno 2 (LEVEL 5)
-  // lo baja ~21 dB
+  // Que pase la señal: un tono de 440 Hz a 0,5 a la entrada de cada uno. El
+  // envío 1 (LEVEL 10) da 2 V × 3,55 de los 10,5 que son el 1,0 de la tarjeta:
+  // +2,6 dB. El retorno 2 (LEVEL 5), 20,9 dB menos que su ×6,13: −5,2 dB
   const ctx = app.engine.audioCtx;
   const osc = new OscillatorNode(ctx, { frequency: 440 });
   const g = new GainNode(ctx, { gain: 0.5 });
@@ -134,6 +134,15 @@ const result = await page.evaluate(async () => {
   await new Promise(r => setTimeout(r, 300));
   out.sendRouting.routedLDb = 20 * Math.log10(rms(aL) / ref);
   out.sendRouting.routedR = rms(aR);
+  // Por fuerte que entre, ninguno pasa de sus 10,5 V
+  g.gain.value = 20;
+  await new Promise(r => setTimeout(r, 300));
+  const pico = (a) => {
+    const buf = new Float32Array(a.fftSize);
+    a.getFloatTimeDomainData(buf);
+    return buf.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  };
+  out.topes = { send1: pico(aSend), return2: pico(aRet) };
   osc.stop();
   g.disconnect();
 
@@ -172,11 +181,12 @@ const ok = result.modules.sends === 4 && result.modules.returns === 4
   && result.pins.osc1ToSend1 && result.pins.return2ToOut1
   && result.awake.send1 && result.awake.return2 && !result.awake.send2 && !result.awake.return1
   && result.started.send1 && result.started.return2
-  && Math.abs(result.gainDb.send1) < 0.2
-  && Math.abs(result.gainDb.return2 - (-20.9)) < 0.3
+  && Math.abs(result.gainDb.send1 - 2.63) < 0.2
+  && Math.abs(result.gainDb.return2 - (-5.15)) < 0.3
   && !!result.labels.send && !!result.labels.ret
   && result.sendRouting.defaultL === 0
-  && Math.abs(result.sendRouting.routedLDb) < 0.2 && result.sendRouting.routedR === 0
+  && Math.abs(result.sendRouting.routedLDb - 2.63) < 0.2
+  && Math.abs(result.topes.send1 - 1) < 1e-6 && Math.abs(result.topes.return2 - 2.625) < 1e-6 && result.sendRouting.routedR === 0
   && result.returnRouting.silentByDefault && !result.returnRouting.micBefore
   && result.returnRouting.micAfter && result.returnRouting.routedRms > 0
   && errors.length === 0;

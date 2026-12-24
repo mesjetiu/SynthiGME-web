@@ -102,14 +102,14 @@ describe('Módulo de envío → salida del motor', () => {
     engine._createTreatmentSendOutputs(engine.audioCtx, 2);
     const send = new TreatmentSendModule(engine, 'treatment-send-3', 2);
     send.start();
-    assert.ok(connectedTo(send.levelGain, engine.getTreatmentSendOutputNode(2)));
+    assert.ok(connectedTo(send.tope, engine.getTreatmentSendOutputNode(2)));
   });
 
   it('sin salida en el motor, arranca igual (no sale)', () => {
     const send = new TreatmentSendModule({ audioCtx: createMockAudioContext() }, 'treatment-send-1', 0);
     send.start();
     assert.equal(send.isStarted, true);
-    assert.equal(send.levelGain._connections.length, 0);
+    assert.equal(send.tope._connections.length, 0);
   });
 
   it('el retorno no conecta su salida a nada fuera de la matriz', () => {
@@ -117,7 +117,7 @@ describe('Módulo de envío → salida del motor', () => {
     engine._createTreatmentSendOutputs(engine.audioCtx, 2);
     const ret = new TreatmentReturnModule(engine, 'treatment-return-1', 0);
     ret.start();
-    assert.equal(ret.levelGain._connections.length, 0);
+    assert.equal(ret.tope._connections.length, 0);
   });
 });
 

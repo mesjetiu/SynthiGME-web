@@ -20,17 +20,18 @@
 //     inversora) → LEVEL 10K LOG → 3140 ×3,55 → matriz. También en continua.
 //   - Los polos de los operacionales (33p, 100p) caen por encima de 100 kHz.
 //
-// En la web, las ganancias se normalizan como en el resto de la máquina: con
-// el LEVEL al tope, el envío y el retorno dan ganancia 1 (las cuentas en
-// voltios están en las notas).
+// Con el LEVEL a tope, los 4 V que da un oscilador pasan de lo que puede el
+// operacional: a la salida del envío, como en el aparato, se recorta.
 //
 // Matrices (serigrafía del panel 5, «EXTERNAL TREATMENT SEND DEVICES» y
 // «EXTERNAL TREATMENT RETURNS»):
 //   Envíos: columnas 44-47
 //   Retornos: filas 83-86
 
+import inputAmplifier from './inputAmplifier.config.js';
+
 export default {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'treatment',
   title: 'External Treatment Devices',
   count: 4,
@@ -48,11 +49,18 @@ export default {
 
   audio: {
     levelLogBase: 100,         // LEVEL: 10K LOG, como los demás mandos de nivel
-    levelSmoothingTime: 0.03,  // s, para que el mando no haga clics
-    // Ganancias del plano, en voltios (documentación y tooltips; la web
-    // normaliza a 1 con el mando al tope)
-    sendGainV: 1 + 12 / 4.7,   // 5534: ×3,55 por pata
-    returnGainV: 1 + 12 / 4.7  // 3140: ×3,55
+    levelSmoothingTime: 0.03   // s, para que el mando no haga clics
+  },
+
+  // Voltios de la tarjeta y de la matriz
+  placas: {
+    envio: {
+      entra: 4,                  // el 1,0 de la matriz
+      ganancia: 1 + 12 / 4.7,    // 5534, por pata
+      tope: 10.5,                // operacional a ±12 V
+      sale: 1                    // su tope es el 1,0 de la tarjeta
+    },
+    retorno: inputAmplifier.placa
   },
 
   knobs: {

@@ -10,6 +10,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ### Añadido
 - **El Invertor/Buffer del panel 4** (planos D100-15 de 1982): suma un voltaje fijo (Offset) al que entra y lo saca igual, atenuado o del revés (Gain). Entrada en la
   columna 65 de la matriz de control y salida en la fila 122. Para tocar el teclado con la escala al revés, o corrida. Con OSC (`/invertor/gain`, `/invertor/offset`), patches y sala.
+- **Sonidos de ejemplo** (☰ → Sonidos de ejemplo, o la ventana de Patches): catorce montajes de los dos manuales del Synthi 100, listos para abrir y tocar. Siete suenan solos, cinco
+  son para el teclado y dos los toca el secuenciador. Cada uno dice qué se oye, qué tocar en él y de qué página sale, y tiene su enlace (`?sonido=campana`). Abrir uno no pierde lo
+  que se estaba haciendo: con deshacer vuelve todo, también lo grabado en el secuenciador.
 - **Una invitación al llegar por primera vez**: hacer sonar el Synthi en tres minutos, paso a paso. Se cierra y no vuelve.
 - **Tutoriales de los teclados** (☰ → Aprender, en español): ocho, en dos cursos nuevos. La altura, el disparo y la fuerza, cada una por su lado; ligar o atacar; resbalar de una
   nota a otra; los dos teclados a la vez; afinar la octava, y poner de acuerdo los dos. Se tocan con el ratón, los dedos o un teclado MIDI.

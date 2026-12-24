@@ -20,7 +20,7 @@ También hay una aplicación de escritorio para Windows y Linux, con menú compl
 1. Abre el enlace. El sonido se activa con el primer clic o toque (lo exige el navegador). En el móvil, gíralo en horizontal.
 2. **Doble clic** (o doble toque) sobre un panel para acercarte; repítelo para volver. También valen la rueda con `Ctrl`, el pellizco y las teclas `1`-`7`.
 3. Como en el Synthi 100 original, **nada suena hasta que se conecta**: sube el nivel de una onda de un oscilador (panel 3), pon en la matriz de audio (panel 5) un pin entre esa onda y un canal de salida, enciende el interruptor de ese canal y sube su fader (panel 7).
-4. ¿Mejor paso a paso? En ☰, arriba a la derecha, **Aprender** abre los tutoriales. Ahí están también los patches, los teclados, grabar, los ajustes…
+4. ¿Mejor paso a paso? En ☰, arriba a la derecha, **Aprender** abre los tutoriales. Y **Sonidos de ejemplo**, catorce montajes listos para abrir y tocar. Ahí están también los patches, los teclados, grabar, los ajustes…
 
 Lo que hagas se guarda solo en tu navegador, y al volver se te ofrece recuperarlo.
 
@@ -67,7 +67,7 @@ El motor de audio es exigente. Si notas cortes o "glitches" en el sonido:
 | **Matrices 60x60** | Dos matrices de conexión: Audio (Panel 5) y Control (Panel 6). Usa los pines para conectar módulos. |
 | **Osciloscopio** | El Gould OS300 del panel 2, con sus mandos: dos canales, VOLTS/CM, TIME/CM, disparo y X-Y. |
 | **Grabación** | Exporta tu sesión directamente a archivos de audio WAV multitrack (hasta 12 pistas). |
-| **Patches** | Guarda y carga tus configuraciones. Incluye autoguardado para no perder trabajo. |
+| **Patches** | Guarda y carga tus configuraciones. Incluye autoguardado para no perder trabajo, y catorce sonidos de ejemplo sacados de los manuales. |
 | **Undo/Redo** | Deshaz/rehaz cambios con Ctrl+Z / Ctrl+U (hasta 50 estados). |
 | **Knobs SVG** | Controles rotativos auténticos del Synthi 100 original con colores reales. Estilo CSS alternativo disponible en Ajustes. |
 | **Notas post-it** | Notas arrastrables sobre paneles y viewport. Texto enriquecido, colores, copiar/pegar. |

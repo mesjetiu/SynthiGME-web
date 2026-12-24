@@ -72,6 +72,7 @@ src/
         ├── navigation/     # Sistema de navegación del viewport
         ├── sala/           # Varios aparatos, un Synthi (ver SALA-DISTRIBUIDA.md)
         ├── state/          # Gestión de estado, patches, sesión
+        ├── sonidos/        # Sonidos de ejemplo: el catálogo, cómo se montan, la lista y la tarjeta (medirlos: design/sonidos/LEEME.md)
         ├── tutoriales/     # Tutoriales guiados sobre el propio instrumento (ver TUTORIALES.md); la invitación de la primera visita, en invitacion.js
         ├── i18n/           # Sistema de internacionalización
         ├── utils/          # Utilidades (logging, audio, canvas, etc.)

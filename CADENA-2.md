@@ -11,7 +11,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | | Eslabón | Estado |
 |---|---|---|
 | A1 | Lo que gasta el sonido, y la señal seguida de punta a punta | **hecho** (24-dic-2026): `design/coste/LEEME.md` |
-| A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | **en curso** (24-dic-2026) |
+| A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | **hecho** (24-dic-2026): `design/sonidos/LEEME.md` |
 | A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | pendiente |
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | pendiente |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | pendiente |
@@ -71,6 +71,10 @@ Handbook está lleno de montajes de instrumento entero.
 2. A la vista, en la ventana de Patches y desde ☰, en un grupo aparte que no se borra ni se pisa, y un enlace directo (`?sonido=…`). También en el escritorio, y con los rótulos en los siete idiomas.
 3. Abrir uno no pierde lo que se estaba haciendo: se puede deshacer.
 4. Cada uno, abierto en navegador y medido: que suena, que no recorta de más y que hace lo que dice. **Lo que falle entre módulos se arregla en el módulo**: es la mitad de la gracia de este eslabón.
+
+**Hecho.** Catorce, en `src/assets/js/sonidos/catalogo.js`: siete suenan solos (viento, pizzicato, tres anillos, grillos, motor, espejo, batalla), cinco son de teclado (campana, órgano, dos voces, gongs
+y soplos, portamento) y dos del secuenciador (secuencia, ritmo). Abiertos los catorce en el navegador y medidos; no ha habido que tocar ningún módulo. Deshacer devuelve también lo grabado en el
+secuenciador, que el historial no llevaba. Para añadir uno o medirlos: `design/sonidos/LEEME.md`. Los tutoriales pueden abrirlos con `?sonido=<id>`.
 
 ## A3. Cabos sueltos
 
@@ -144,9 +148,16 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 
 - **Poner y quitar un pin chasca** (A1), porque corta la onda donde la pille, como en el aparato. Se ha dejado. La otra opción: que entre y salga en unas milésimas; es poco trabajo.
 
+- **Dónde están los sonidos de ejemplo** (A2): en ☰, al lado de «Aprender», y en una pestaña de Patches. La invitación de la primera visita no los nombra; se le podría añadir un segundo botón.
+- **Al abrir uno de teclado sale la ventana de los teclados** (A2), para tocar enseguida. Quitarlo es una línea (`sonidos/index.js`).
+
 ## Para que Carlos lo escuche o lo pruebe
 
 *(Lo va llenando cada eslabón.)*
 
 - **En el móvil, un patch cargado** (A1): ¿va sin cortes? Antes, con tres osciladores, un filtro y la reverberación, un aparato lento no llegaba.
 - **Cargar un patch mientras suena otro** (A1): ya no ha de oírse un golpe, solo un hueco cortísimo.
+- **Los catorce sonidos de ejemplo** (A2): ¿suena cada uno a lo que dice, y alguno sobra? Están medidos, pero no oídos.
+  - Solos: [viento](https://mesjetiu.github.io/SynthiGME-web/?sonido=viento), [pizzicato](https://mesjetiu.github.io/SynthiGME-web/?sonido=pizzicato), [tres anillos](https://mesjetiu.github.io/SynthiGME-web/?sonido=tres-anillos), [grillos](https://mesjetiu.github.io/SynthiGME-web/?sonido=grillos), [motor](https://mesjetiu.github.io/SynthiGME-web/?sonido=motor), [espejo](https://mesjetiu.github.io/SynthiGME-web/?sonido=espejo), [batalla](https://mesjetiu.github.io/SynthiGME-web/?sonido=batalla).
+  - De teclado: [campana](https://mesjetiu.github.io/SynthiGME-web/?sonido=campana), [órgano](https://mesjetiu.github.io/SynthiGME-web/?sonido=organo), [dos voces](https://mesjetiu.github.io/SynthiGME-web/?sonido=dos-voces), [gongs y soplos](https://mesjetiu.github.io/SynthiGME-web/?sonido=gongs-y-soplos), [portamento](https://mesjetiu.github.io/SynthiGME-web/?sonido=portamento).
+  - Del secuenciador: [secuencia](https://mesjetiu.github.io/SynthiGME-web/?sonido=secuencia), [ritmo](https://mesjetiu.github.io/SynthiGME-web/?sonido=ritmo).

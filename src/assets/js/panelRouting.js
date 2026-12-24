@@ -10,6 +10,7 @@
 
 import { applyOscStateImmediate, getOrCreateOscState, nivelDeMando } from './core/oscillatorState.js';
 import { safeDisconnect } from './utils/audio.js';
+import { callaLosLazos, cierraLazo } from './core/lazos.js';
 import { createLogger } from './utils/logger.js';
 import { t } from './i18n/index.js';
 import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, semillaDePin, STANDARD_FEEDBACK_RESISTANCE, DIGITAL_TO_VOLTAGE } from './utils/voltageConstants.js';
@@ -588,6 +589,7 @@ function soltarConexion(routing, key) {
   if (!conn) return false;
   try { conn.source?.disconnect(conn.gain); } catch { /* ya estaba suelta */ }
   safeDisconnect(conn.gain);
+  if (conn.retardo) safeDisconnect(conn.retardo);
   // Entrada de CV del nivel de salida: también sale del VCA
   conn.disconnect?.();
   if (conn.cvPassthrough) safeDisconnect(conn.cvPassthrough);
@@ -602,6 +604,18 @@ function soltarConexion(routing, key) {
  */
 async function esperarWorklets(app) {
   if (!app.engine.workletReady) await app.engine.ensureWorkletReady?.();
+}
+
+/**
+ * El retardo que necesita un pin si cierra un lazo y el navegador los calla (core/lazos.js); si no, null.
+ * @param {boolean} callan - lo que ha dicho callaLosLazos(), preguntado antes: desde aquí hasta apuntar la conexión no se puede esperar a nada
+ */
+function retardoDelLazo(callan, gain, source, dest, app) {
+  if (!callan || !cierraLazo([app._panel3Routing, app._panel6Routing].filter(Boolean), source, dest)) return null;
+  const retardo = gain.context.createDelay(0.05);
+  retardo.delayTime.value = 0;
+  gain.connect(retardo);
+  return retardo;
 }
 
 /**
@@ -690,6 +704,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
     fallos.set(key, 'motor');
     if (!ctx) return false;
     await esperarWorklets(app);
+    const callan = await callaLosLazos();
     fallos.set(key, app.engine.workletReady ? 'origen' : 'motor');
 
     // Obtener nodo de salida según tipo de fuente
@@ -896,12 +911,14 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
       gain.gain.value = pinGainValue;
 
       outNode.connect(gain);
-      gain.connect(pwParam);
-
       soltarConexion(app._panel3Routing, key);
+      const retardo = retardoDelLazo(callan, gain, source, dest, app);
+      (retardo ?? gain).connect(pwParam);
+
       app._panel3Routing.connections[key] = {
         source: outNode,
         gain: gain,
+        retardo,
         pinColor: pinColor || 'WHITE'
       };
 
@@ -996,21 +1013,23 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
     const pinGainValue = app._getPanel5PinGain(rowIndex, colIndex, dest, pinColor);
     gain.gain.value = pinGainValue;
 
+    // Si ya había una conexión (un pin repetido en un patch), se suelta:
+    // quedaría sonando sin pin que la quite.
+    soltarConexion(app._panel3Routing, key);
     outNode.connect(gain);
+    const retardo = retardoDelLazo(callan, gain, source, dest, app);
 
     // Para hard sync, conectar explícitamente al input 0 del AudioWorkletNode
     if (dest.kind === 'oscSync') {
-      gain.connect(destNode, 0, 0); // output 0 del gain → input 0 del worklet
+      (retardo ?? gain).connect(destNode, 0, 0);
     } else {
-      gain.connect(destNode);
+      (retardo ?? gain).connect(destNode);
     }
 
-    // Guardar referencia a la conexión completa. Si ya había una (un pin
-    // repetido en un patch), se suelta: quedaría sonando sin pin que la quite.
-    soltarConexion(app._panel3Routing, key);
     app._panel3Routing.connections[key] = {
       source: outNode,
       gain: gain,
+      retardo,
       pinColor: pinColor || 'WHITE'
     };
     if (dest.kind === 'oscilloscope') syncScopeLoad(app);
@@ -1072,6 +1091,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     fallos.set(key, 'motor');
     if (!ctx) return false;
     await esperarWorklets(app);
+    const callan = await callaLosLazos();
     fallos.set(key, app.engine.workletReady ? 'origen' : 'motor');
 
     // ─────────────────────────────────────────────────────────────────────
@@ -1401,20 +1421,22 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     const pinGainValue = app._getPanel6PinGain(rowIndex, colIndex, dest, pinColor);
     gain.gain.value = pinGainValue;
 
+    soltarConexion(app._panel6Routing, key);  // un pin repetido en un patch
     outNode.connect(gain);
-    gain.connect(destNode);
+    const retardo = retardoDelLazo(callan, gain, source, dest, app);
+    (retardo ?? gain).connect(destNode);
 
     // Guardar referencia completa (gain + pinColor)
     const connectionData = {
       source: outNode,
       gain: gain,
+      retardo,
       pinColor: pinColor || 'GREY',
       // Fusionar datos de outputLevelCV si existen
       ...(app._outputLevelCVData || {})
     };
     delete app._outputLevelCVData;  // Limpiar temporal
 
-    soltarConexion(app._panel6Routing, key);  // un pin repetido en un patch
     app._panel6Routing.connections[key] = connectionData;
     if (dest.kind === 'oscilloscope') syncScopeLoad(app);
 

@@ -2789,6 +2789,15 @@ recording.format.webmOpusDesc:
   pt: "Estéreo e leve, para partilhar"
   cs: "Stereo a malé, na sdílení"
 
+recording.format.webmOpusTracks:
+  en: "Records tracks 1 and 2 only. The other {n} are kept for WAV"
+  es: "Solo graba las pistas 1 y 2. Las otras {n} se quedan guardadas para WAV"
+  fr: "N'enregistre que les pistes 1 et 2. Les {n} autres restent pour le WAV"
+  de: "Nimmt nur die Spuren 1 und 2 auf. Die anderen {n} bleiben für WAV"
+  it: "Registra solo le tracce 1 e 2. Le altre {n} restano per il WAV"
+  pt: "Só grava as pistas 1 e 2. As outras {n} ficam guardadas para WAV"
+  cs: "Nahrává jen stopy 1 a 2. Ostatní ({n}) zůstávají pro WAV"
+
 recording.bitrate.label:
   en: "Quality"
   es: "Calidad"
@@ -2815,6 +2824,15 @@ toast.recordingStarted:
   it: Registrazione iniziata
   pt: Gravação iniciada
   cs: Nahrávání zahájeno
+
+toast.recordingStartedTwoTracks:
+  en: "Recording tracks 1 and 2: WebM holds no more"
+  es: "Grabando las pistas 1 y 2: en WebM no caben más"
+  fr: "Enregistrement des pistes 1 et 2 : le WebM n'en contient pas plus"
+  de: "Aufnahme der Spuren 1 und 2: mehr fasst WebM nicht"
+  it: "Registrazione delle tracce 1 e 2: il WebM non ne contiene altre"
+  pt: "A gravar as pistas 1 e 2: o WebM não leva mais"
+  cs: "Nahrávají se stopy 1 a 2: víc se do WebM nevejde"
 
 toast.recordingSaved:
   en: "Recording saved: {filename}"

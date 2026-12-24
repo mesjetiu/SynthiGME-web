@@ -510,7 +510,8 @@ export function setupRecording(app) {
       document.dispatchEvent(new CustomEvent('synth:recordingChanged', {
         detail: { recording: true }
       }));
-      showToast(t('toast.recordingStarted'), { level: 'success' });
+      const cabe = !app._recordingEngine.pistasQueNoCaben;
+      showToast(t(cabe ? 'toast.recordingStarted' : 'toast.recordingStartedTwoTracks'), { level: 'success' });
     };
     
     app._recordingEngine.onRecordingStop = (filename) => {

@@ -131,6 +131,14 @@ describe('conexiones de cada tarjeta', () => {
     assert.deepEqual(modal.outputRouting[2], fila(8, 5));
   });
 
+  it('una tarjeta de verdad con dieciséis canales no es el multicanal', () => {
+    const modal = abrir();
+    modal.updatePhysicalChannels(16);
+    assert.equal(modal.outputMode, 'stereo');
+    modal._cambiar('outputRouting', 0, 15);
+    assert.equal(localStorage.getItem(STORAGE_KEYS.AUDIO_ROUTING_MULTICHANNEL), null);
+  });
+
   it('las de entrada, igual, y las del multicanal no dependen de la tarjeta', () => {
     const modal = abrir();
     modal.ponerTarjetaEntrada('micro');

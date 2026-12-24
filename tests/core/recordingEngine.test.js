@@ -738,6 +738,7 @@ describe('RecordingEngine (real) — localStorage: _loadTrackCount / _saveTrackC
 
   it('carga el valor guardado en localStorage al inicializarse', () => {
     localStorage.setItem(KEYS.RECORDING_TRACKS, '6');
+    localStorage.setItem(KEYS.RECORDING_FORMAT, 'wav');
     const engine = new RealRecordingEngine(null);
     assert.strictEqual(engine.trackCount, 6);
   });
@@ -755,6 +756,17 @@ describe('RecordingEngine (real) — localStorage: _loadTrackCount / _saveTrackC
     engine.trackCount = 4;
     const stored = localStorage.getItem(KEYS.RECORDING_TRACKS);
     assert.strictEqual(stored, '4');
+  });
+
+  it('pasar por WebM no se lleva las pistas de WAV: graba dos y dice cuántas no caben', () => {
+    const engine = new RealRecordingEngine(null);
+    engine.format = 'wav';
+    engine.trackCount = 6;
+    engine.setRouting(4, 5, true);
+    engine.format = 'webm-opus';
+    assert.deepEqual([engine.trackCount, engine.pistasQueNoCaben], [2, 4]);
+    engine.format = 'wav';
+    assert.deepEqual([engine.trackCount, engine.pistasQueNoCaben, engine.getRouting(4, 5)], [6, 0, 1]);
   });
 
   it('setter trackCount no escribe si el valor no cambia', () => {

@@ -64,7 +64,10 @@ export class RecordingSettingsModal {
     const motor = this.recordingEngine;
     const { lossy, maxTracks } = motor.formatInfo;
     v.formato.control.value = motor.format;
-    escribir(detalleDe(v.formato.fila), t(`recording.format.${NOMBRE_DE_FORMATO[motor.format]}Desc`));
+    const n = motor.pistasQueNoCaben;
+    escribir(detalleDe(v.formato.fila), n
+      ? t('recording.format.webmOpusTracks', { n })
+      : t(`recording.format.${NOMBRE_DE_FORMATO[motor.format]}Desc`));
     for (const o of v.calidad.control.options) escribir(o, `${o.value / 1000} kbps`);
     escribir(detalleDe(v.calidad.fila), t('settings.display.porDefecto', { valor: '192 kbps' }));
     v.calidad.control.value = String(motor.bitrate);

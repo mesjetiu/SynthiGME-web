@@ -137,12 +137,6 @@ export class RecordingEngine {
     if (!RECORDING_FORMATS[fmt]) return;
     this._format = fmt;
     this._saveFormat(fmt);
-    
-    // Si el formato es lossy y tiene más tracks del máximo, ajustar
-    const maxTracks = RECORDING_FORMATS[fmt].maxTracks;
-    if (this._trackCount > maxTracks) {
-      this.trackCount = maxTracks;
-    }
   }
 
   /**
@@ -217,19 +211,21 @@ export class RecordingEngine {
     saveRecordingRouting(this._routingMatrix);
   }
 
-  /**
-   * Get current track count
-   */
+  /** Las pistas que saldrán en el fichero: en WebM, como mucho dos. */
   get trackCount() {
-    return this._trackCount;
+    return Math.min(this._trackCount, this.formatInfo.maxTracks);
+  }
+
+  /** Las que hay puestas para WAV y este formato no graba. Se guardan, y vuelven con él. */
+  get pistasQueNoCaben() {
+    return this._trackCount - this.trackCount;
   }
 
   /**
    * Set track count and update routing matrix
    */
   set trackCount(count) {
-    const maxForFormat = this.formatInfo.maxTracks;
-    const newCount = Math.max(1, Math.min(Math.min(MAX_RECORDING_TRACKS, maxForFormat), count));
+    const newCount = Math.max(1, Math.min(this.formatInfo.maxTracks, count));
     if (newCount === this._trackCount) return;
     
     this._trackCount = newCount;
@@ -274,7 +270,7 @@ export class RecordingEngine {
    */
   setRouting(busIndex, trackIndex, value) {
     if (!this._routingMatrix[busIndex]) return;
-    if (trackIndex < 0 || trackIndex >= this._trackCount) return;
+    if (trackIndex < 0 || trackIndex >= this.trackCount) return;
     
     const gain = value ? 1 : 0;
     this._routingMatrix[busIndex][trackIndex] = gain;
@@ -340,11 +336,11 @@ export class RecordingEngine {
     this._cleanupRoutingGraph();
     
     // Create merger for all tracks
-    const merger = ctx.createChannelMerger(this._trackCount);
+    const merger = ctx.createChannelMerger(this.trackCount);
     
     // Create track mixers (one per track, sums all routed outputs)
     this._trackMixers = [];
-    for (let track = 0; track < this._trackCount; track++) {
+    for (let track = 0; track < this.trackCount; track++) {
       const mixer = ctx.createGain();
       mixer.gain.value = 1.0;
       mixer.connect(merger, 0, track);
@@ -369,7 +365,7 @@ export class RecordingEngine {
       
       if (!sourceNode) continue;
       
-      for (let track = 0; track < this._trackCount; track++) {
+      for (let track = 0; track < this.trackCount; track++) {
         const gain = ctx.createGain();
         const routingValue = this._routingMatrix[i]?.[track] ?? 0;
         gain.gain.value = routingValue;
@@ -387,7 +383,7 @@ export class RecordingEngine {
       const busNode = this.engine.outputBuses[bus]?.outputNode;
       if (!busNode) continue;
       
-      for (let track = 0; track < this._trackCount; track++) {
+      for (let track = 0; track < this.trackCount; track++) {
         const gain = ctx.createGain();
         const routingValue = this._routingMatrix[sourceIndex]?.[track] ?? 0;
         gain.gain.value = routingValue;
@@ -537,11 +533,11 @@ export class RecordingEngine {
     this.workletNode = new AudioWorkletNode(ctx, 'recording-capture-processor', {
       numberOfInputs: 1,
       numberOfOutputs: 0,
-      channelCount: this._trackCount,
+      channelCount: this.trackCount,
       channelCountMode: 'explicit',
       channelInterpretation: 'discrete',
       processorOptions: {
-        channelCount: this._trackCount
+        channelCount: this.trackCount
       }
     });
     attachProcessorErrorHandler(this.workletNode, 'recording-capture-processor');
@@ -563,7 +559,7 @@ export class RecordingEngine {
     };
     
     // Las pistas quedan fijadas aquí: cambiar los ajustes a media grabación vale para la siguiente
-    const canales = this._trackCount;
+    const canales = this.trackCount;
     this._wav = {
       canales, sampleRate: ctx.sampleRate, trozos: [], bytes: 0, pos: 0,
       trozo: new Int16Array(canales * 65536), maximo: 0xFFFFFFFF - 44 - canales * 65536 * 4

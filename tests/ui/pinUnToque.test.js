@@ -45,3 +45,16 @@ it('con el ajuste, el primero ya lo pone, y también dice qué une', () => {
   assert.equal(clics, 1);
   assert.ok(document.querySelector('.matrix-tooltip.is-visible'));
 });
+
+it('un toque que cayó cuando su panel aún no oía llega solo como clic, y cuenta igual: el primero no lo pone', () => {
+  const soloClic = () => {
+    const ev = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'pointerType', { value: 'touch' });
+    pin.dispatchEvent(ev);
+  };
+  soloClic();
+  assert.equal(clics, 0);
+  assert.ok(document.querySelector('.matrix-tooltip.is-visible'));
+  soloClic();
+  assert.equal(clics, 1);
+});

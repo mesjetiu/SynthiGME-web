@@ -294,6 +294,9 @@ export function getLabelForDest(dest) {
 // TOOLTIP COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════════
 
+/** Un clic de un dedo que no se apoyó en la matriz en este tiempo: cayó cuando su panel aún no oía. */
+const SIN_OIR_MS = 1000;
+
 /**
  * Floating tooltip component for matrix pins.
  * 
@@ -333,6 +336,7 @@ export class MatrixTooltip {
     this._touchStartPos = null;
     this._touchStartTarget = null;
     this._wasSingleFinger = false;
+    this._ultimoToque = -Infinity; // cuándo se apoyó el último dedo en una matriz
     
     // Click blocking state (prevents synthetic click after showing tooltip)
     this._blockNextClick = false;
@@ -678,6 +682,7 @@ export class MatrixTooltip {
    * This prevents tooltips from appearing during pinch-zoom or pan gestures.
    */
   _handleTouchStart(ev) {
+    this._ultimoToque = ev.timeStamp;
     // If multi-touch (pinch/pan), invalidate any pending tap
     if (ev.touches.length > 1) {
       this._wasSingleFinger = false;
@@ -734,31 +739,7 @@ export class MatrixTooltip {
       }
     }
     
-    // Valid tap detected - check if tooltip is already visible on this pin
-    const isTooltipVisibleOnThisPin = this._isVisible && this._currentPinBtn === btn;
-    
-    if (isTooltipVisibleOnThisPin) {
-      // Second tap on same pin while tooltip visible: allow toggle but keep tooltip open
-      // Restart the auto-hide timer to give user more time
-      this._clearHideTimeout();
-      this._hideTimeout = setTimeout(() => this.hide(), this.autoHideDelay);
-      
-      // IMPORTANT: Clear any pending click block to ensure this click goes through
-      this._blockNextClick = false;
-      if (this._clickBlockTimeout) {
-        clearTimeout(this._clickBlockTimeout);
-        this._clickBlockTimeout = null;
-      }
-      
-      this._resetTouchState();
-      // Don't preventDefault - let the click proceed to toggle the pin
-      // Tooltip stays visible with pulse effect
-      return;
-    }
-    
-    // First tap or different pin: show tooltip and prevent toggle
-    // (con «Pines con un solo toque», el clic sigue adelante y lo pone)
-    if (localStorage.getItem(STORAGE_KEYS.SINGLE_TAP_PINS) !== 'true') {
+    if (this._elegirPin(btn)) {
       ev.preventDefault();
       
       // Block the synthetic click event that will follow this touchend
@@ -767,24 +748,34 @@ export class MatrixTooltip {
       this._clickBlockTimeout = setTimeout(() => {
         this._blockNextClick = false;
       }, 500); // 500ms should be more than enough for synthetic click
-    }
-    
-    const table = btn.closest('table');
-    const maps = this._getMapsForTable(table);
-    if (!maps) {
-      this._resetTouchState();
-      return;
-    }
-    
-    const row = parseInt(btn.dataset.row, 10);
-    const col = parseInt(btn.dataset.col, 10);
-    
-    const content = this._getTooltipText(row, col, maps, btn);
-    if (content) {
-      this.show(btn, content);
+    } else {
+      // IMPORTANT: Clear any pending click block to ensure this click goes through
+      this._blockNextClick = false;
+      if (this._clickBlockTimeout) {
+        clearTimeout(this._clickBlockTimeout);
+        this._clickBlockTimeout = null;
+      }
     }
     
     this._resetTouchState();
+  }
+  
+  /**
+   * Un toque en un pin. El primero enseña su cartelito, y con «Pines con un solo toque» además lo pone;
+   * el segundo, con el cartelito a la vista, lo pone.
+   * @returns {boolean} true si el toque se queda en enseñarlo
+   */
+  _elegirPin(btn) {
+    if (this._isVisible && this._currentPinBtn === btn) {
+      // Restart the auto-hide timer to give user more time
+      this._clearHideTimeout();
+      this._hideTimeout = setTimeout(() => this.hide(), this.autoHideDelay);
+      return false;
+    }
+    const maps = this._getMapsForTable(btn.closest('table'));
+    const content = maps && this._getTooltipText(parseInt(btn.dataset.row, 10), parseInt(btn.dataset.col, 10), maps, btn);
+    if (content) this.show(btn, content);
+    return localStorage.getItem(STORAGE_KEYS.SINGLE_TAP_PINS) !== 'true';
   }
   
   /**
@@ -825,6 +816,12 @@ export class MatrixTooltip {
    * Must run in capture phase before largeMatrix's click handler.
    */
   _handleMatrixClick(ev) {
+    // Un toque que cayó cuando su panel aún no oía llega solo como clic (ui/vistaHibrida.js)
+    if (ev.pointerType === 'touch' && ev.timeStamp - this._ultimoToque > SIN_OIR_MS) {
+      const btn = pinFromEvent(ev);
+      if (btn && !btn.disabled && !btn.classList.contains('is-hidden-pin') && this._elegirPin(btn)) ev.stopImmediatePropagation();
+      return;
+    }
     if (this._blockNextClick) {
       // Solo se bloquea el clic que sigue a un toque: toda la celda cuenta.
       const btn = pinFromEvent(ev, { tactil: true });

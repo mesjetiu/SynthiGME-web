@@ -1600,16 +1600,34 @@ describe('Vista híbrida', () => {
       assert.deepEqual([vivos(), recorte()], [['panel-3'], '']);
     });
 
-    it('con el telón puesto, lo que cambia lo quita y se ve en su trozo; las bandas vuelven a empezar luego', async () => {
+    it('con el telón puesto, lo que cambia lo aparta y se ve en su trozo; las bandas esperan donde estaban', async () => {
       await ampliar();
       pintor.ocupada = true;
       await hasta(conTelon, 'el telón');
       mando.setAttribute('data-valor', '8');
       await espera(0);
-      assert.deepEqual(recortados(), []);
-      soloElTrozo(DEL_CAMBIO);
+      assert.deepEqual([hibrida.estado().apartado, conTelon(), recorte()], ['panel-3', false, DEL_CAMBIO]);
+      assert.ok(recortados().includes('panel-3') && vivos().includes('panel-3'), 'lo ya pintado no se tira');
       pintor.ocupada = false;
       await quieta();
+      assert.deepEqual([vivos(), recorte(), conTelon()], [['panel-3'], '', false]);
+    });
+
+    it('un mando que se agarra bajo el telón: se ve en su trozo sin tirar las bandas, y al apagarse vuelve el telón y siguen', async () => {
+      await ampliar();
+      pintor.ocupada = true;
+      await hasta(conTelon, 'el telón');
+      const bandas = p.firstElementChild.style.clipPath;
+      encendido = true;
+      suceso('pointerdown', mando);
+      assert.deepEqual([hibrida.estado().apartado, conTelon(), recorte()], ['panel-3', false, DEL_MANDO]);
+      assert.ok(vivos().includes('panel-3') && recortados().includes('panel-3') && bandas, 'lo ya pintado no se tira');
+      suceso('pointerup', mando);
+      encendido = false;
+      await hasta(conTelon, 'el telón otra vez');
+      assert.equal(recorte(), '');
+      pintor.ocupada = false;
+      await hasta(() => !recortados().length, 'todo descubierto');
       assert.deepEqual([vivos(), recorte(), conTelon()], [['panel-3'], '', false]);
     });
 
@@ -1746,9 +1764,9 @@ describe('Vista híbrida: los enganches', () => {
   });
 
   it('la hoja del mueble no se toca durante el gesto: se aplaza y se pone al parar', () => {
-    assert.match(vista, /if \(hibridaEnMovimiento\(\)\) \{ aplazado = true; return; \}/);
+    assert.match(vista, /if \(!ya && hibridaEnMovimiento\(\)\) \{ aplazado = true; return; \}/);
     const j = vista.indexOf('function alParar()');
-    assert.match(vista.slice(j, vista.indexOf('\n}\n', j)), /if \(aplazado\) aplicarAplanado\(\);/);
+    assert.match(vista.slice(j, vista.indexOf('\n}\n', j)), /if \(aplazado\) aplicarAplanado\(\{ ya: true \}\);/);
   });
 
   it('las instantáneas van por data: (una blob: ensucia el lienzo y WebGL la rechaza) y sin esquinas redondas', () => {

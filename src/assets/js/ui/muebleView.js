@@ -197,11 +197,11 @@ function animarAplanado(ev) {
  * fotograma del aplanado pasa por aquí: nada de instantáneas ni del lienzo.
  */
 let aplazado = false;
-function aplicarAplanado() {
+function aplicarAplanado({ ya = false } = {}) {
   if (!inner) return;
   // Con la híbrida moviéndose, la hoja y las clases esperan a que pare (las animaciones de lo
   // que siga vivo se quedan en su último fotograma hasta entonces)
-  if (hibridaEnMovimiento()) { aplazado = true; return; }
+  if (!ya && hibridaEnMovimiento()) { aplazado = true; return; }
   aplazado = false;
   const zoom = isModoZoom();
   ponerHoja();
@@ -233,11 +233,14 @@ function ponerHoja() {
   teclado?.colocar();
 }
 
-/** La vista híbrida ha parado: lo que se aplazó, antes de enseñar nada vivo. */
+/** ¿Están las cajas que reciben los toques donde se ven ahora los paneles, y sin la tapa de solo mirar? */
+const enSuPostura = () => !aplazado && (!geometria || mismaPostura(geometria, geometriaVista().g));
+
+/** La vista híbrida ha parado, o un toque no puede esperar a que pare: lo que se aplazó, antes de enseñar nada vivo. */
 function alParar() {
-  if (aplazado) aplicarAplanado();
+  if (aplazado) aplicarAplanado({ ya: true });
   // Se mira desde otro sitio: las cajas que reciben los toques, donde se ven ahora los paneles
-  else if (geometria && !mismaPostura(geometria, geometriaVista().g)) ponerHoja();
+  else if (!enSuPostura()) ponerHoja();
   actualizarCabeceras();
 }
 
@@ -451,6 +454,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
       },
       teclado: () => teclado.estado(),
       alParar,
+      enSuPostura,
       alPintar: (g) => posturaViva.seguir(g),
       alCambiar: () => aplicar()
     });

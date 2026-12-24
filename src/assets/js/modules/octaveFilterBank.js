@@ -1,122 +1,109 @@
 /**
- * OctaveFilterBankModule — Banco de Filtros de Ocho Octavas
+ * OctaveFilterBankModule — el banco de ocho octavas del Synthi 100 (D100-22 C1).
  *
- * Emula el Eight-Octave Filter Bank del Synthi 100 (placa PC-22, D100-22C1).
- * Manipulador de formantes — NO controlado por voltaje.
+ *   entrada (tope) → 8 × [paso banda ×−4,17 → tope → mando LOG] → suma (tope)
  *
- * Cadena de audio (fija, siempre):
- *   inputGain(1) → [8× BiquadFilter(bandpass)] → [8× bandGain] → sumNode → outputGain
- *
- * Cada banda es un filtro paso-banda de 2.º orden (12 dB/oct) con frecuencias
- * centrales: 63, 125, 250, 500, 1000, 2000, 4000, 8000 Hz.
- * Los 8 potenciómetros (10K log) controlan la amplitud de cada banda.
- *
- * Con todos los mandos al máximo (dial=10, gain=1.0), los 8 filtros paso-banda
- * se suman para dar una respuesta aproximadamente plana +10 dB (por diseño: Q=√2,
- * frecuencias a intervalos de octava → solapamiento en -3 dB entre bandas adyacentes).
- *
- * Acción esencialmente sustractiva: bajar una banda crea un notch/dip en ese rango.
- *
- * NOTA: No se implementa bypass per-banda del BiquadFilter. Una conexión directa
- * inputGain→bandGain (bypass) pasaría señal broadband, rompiendo la respuesta espectral:
- * las demás bandas seguirían contribuyendo su señal completa aunque se bajara la banda,
- * haciendo inefectivo cada knob individualmente.
- *
- * @version 2.0.0
+ * Cada paso banda es de segundo orden y da la vuelta a la señal, así que las bandas
+ * vecinas se suman con sus fases: con todos los mandos iguales hay un rizado entre
+ * octavas, no una línea plana. Los números y sus piezas: configs/modules/octaveFilterBank.config.js
  */
 
 import { Module, setParamSmooth } from '../core/engine.js';
 import { safeDisconnectAll } from '../utils/audio.js';
 import { createLogger } from '../utils/logger.js';
 import { clamp } from '../utils/math.js';
+import { octaveFilterBankConfig } from '../configs/index.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 
 const log = createLogger('OctaveFilterBankModule');
 
-const CENTER_FREQUENCIES = [63, 125, 250, 500, 1000, 2000, 4000, 8000];
-const BAND_COUNT = CENTER_FREQUENCIES.length;
-const FILTER_Q = 1.414;         // √2 → ancho de banda ≈ 1 octava a -3 dB
-const MAKEUP_GAIN_DB = 10;      // Compensación por filtrado sustractivo
-// Tope del sumador de salida: un 5534 a ±12 V (plano D100-22 C1), 10 V. Sin él, un
-// banco realimentado por la matriz crece hasta el infinito.
-const TECHO = 10 / DIGITAL_TO_VOLTAGE;
+const { circuito, levelLogBase, ramps } = octaveFilterBankConfig;
+const BAND_COUNT = circuito.centros.length;
+/** El tope de los operacionales, en unidades digitales. Sin él, un banco realimentado por la matriz crece sin fin. */
+const TECHO = circuito.tope / DIGITAL_TO_VOLTAGE;
+
+/** Un operacional que topa: una recta de dos puntos. Lo que entra ha de venir dividido por TECHO. */
+function crearTope(ctx) {
+  const tope = ctx.createWaveShaper();
+  tope.curve = new Float32Array([-TECHO, TECHO]);
+  return tope;
+}
 
 export class OctaveFilterBankModule extends Module {
   constructor(engine, id, options = {}) {
     super(engine, id, 'Octave Filter Bank');
 
     this.sourceKind = options.sourceKind || 'octaveFilterBank';
-    this.audioConfig = {
-      levelLogBase: options.audio?.levelLogBase ?? 100,
-      filterQ: options.audio?.filterQ ?? FILTER_Q,
-      makeupGainDb: options.audio?.makeupGainDb ?? MAKEUP_GAIN_DB
-    };
-    this.ramps = {
-      bandLevel: options.ramps?.bandLevel ?? 0.03
-    };
-
     // Valores de dial (0-10) para cada banda
     this.values = {
       bands: new Array(BAND_COUNT).fill(options.initialBandLevel ?? 0)
     };
 
-    // Nodos de audio (null hasta _initAudioNodes)
-    this.inputGain = null;
-    this.filters = null;       // BiquadFilterNode[8]
-    this.bandGains = null;     // GainNode[8]
-    this.sumNode = null;       // GainNode (sumador + makeup gain)
-    this.outputGain = null;    // WaveShaperNode (salida, con su techo)
+    this._sinNodos();
     this.isStarted = false;
   }
 
-  _bandDialToGain(dialValue) {
-    return dialToLogGain(dialValue, this.audioConfig.levelLogBase);
+  _sinNodos() {
+    this.inputGain = null;
+    this.inputClip = null;
+    this.filters = null;       // BiquadFilterNode[8]
+    this.filterGains = null;   // GainNode[8], la ganancia de cada filtro
+    this.filterClips = null;   // WaveShaperNode[8]
+    this.bandGains = null;     // GainNode[8], los mandos
+    this.sumNode = null;
+    this.outputGain = null;    // WaveShaperNode, la salida
   }
 
-  _gananciaDelSumador() {
-    return Math.pow(10, this.audioConfig.makeupGainDb / 20) / TECHO;
+  _bandDialToGain(dialValue) {
+    return dialToLogGain(dialValue, levelLogBase);
   }
 
   _initAudioNodes() {
     const ctx = this.getAudioCtx();
     if (!ctx || this.filters) return;
 
-    // Nodo de entrada
-    this.inputGain = ctx.createGain();
-    this.inputGain.gain.value = 1;
+    const ganancia = (valor) => {
+      const nodo = ctx.createGain();
+      nodo.gain.value = valor;
+      return nodo;
+    };
 
-    // 8 filtros bandpass en paralelo + gain por banda
-    this.filters = new Array(BAND_COUNT);
-    this.bandGains = new Array(BAND_COUNT);
+    // El amplificador de entrada y el de suma invierten los dos, y no se nota: el signo queda en los filtros
+    this.inputGain = ganancia(1 / TECHO);
+    this.inputClip = crearTope(ctx);
+    this.inputGain.connect(this.inputClip);
+    this.sumNode = ganancia(1 / TECHO);
 
-    // Nodo sumador con ganancia de compensación: 10 dB ≈ 3.162
-    this.sumNode = ctx.createGain();
-    this.sumNode.gain.value = this._gananciaDelSumador();
-
+    this.filters = [];
+    this.filterGains = [];
+    this.filterClips = [];
+    this.bandGains = [];
     for (let i = 0; i < BAND_COUNT; i++) {
-      // Filtro paso-banda de 2.º orden (siempre en la cadena)
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.value = CENTER_FREQUENCIES[i];
-      filter.Q.value = this.audioConfig.filterQ;
-      this.filters[i] = filter;
+      filter.frequency.value = circuito.centros[i];
+      // El biquad estrecha las bandas agudas; con esto conservan su ancho
+      const w = 2 * Math.PI * circuito.centros[i] / ctx.sampleRate;
+      filter.Q.value = circuito.q * Math.sin(w) / w;
 
-      // Gain por banda (controlado por el knob correspondiente)
-      const gain = ctx.createGain();
-      gain.gain.value = this._bandDialToGain(this.values.bands[i]);
-      this.bandGains[i] = gain;
+      const filterGain = ganancia(-circuito.ganancia / TECHO);
+      const clip = crearTope(ctx);
+      const bandGain = ganancia(this._bandDialToGain(this.values.bands[i]));
 
-      // Conexión fija: inputGain → filter → bandGain → sumNode
-      this.inputGain.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.sumNode);
+      this.inputClip.connect(filter);
+      filter.connect(filterGain);
+      filterGain.connect(clip);
+      clip.connect(bandGain);
+      bandGain.connect(this.sumNode);
+
+      this.filters.push(filter);
+      this.filterGains.push(filterGain);
+      this.filterClips.push(clip);
+      this.bandGains.push(bandGain);
     }
 
-    // Nodo de salida: una recta de dos puntos, que topa donde topa el sumador y
-    // devuelve la escala que le quita _gananciaDelSumador
-    this.outputGain = ctx.createWaveShaper();
-    this.outputGain.curve = new Float32Array([-TECHO, TECHO]);
+    this.outputGain = crearTope(ctx);
     this.sumNode.connect(this.outputGain);
 
     // Registrar salida para la matriz de routing (Panel 5)
@@ -128,7 +115,7 @@ export class OctaveFilterBankModule extends Module {
       label: this.name
     });
 
-    log.info(`Inicializado: ${BAND_COUNT} bandas, Q=${this.audioConfig.filterQ}, makeup=${this.audioConfig.makeupGainDb}dB`);
+    log.info(`Inicializado: ${BAND_COUNT} bandas`);
   }
 
   start() {
@@ -141,23 +128,16 @@ export class OctaveFilterBankModule extends Module {
     if (!this.isStarted) return;
 
     try {
-      const allNodes = [
-        this.inputGain,
-        ...(this.filters || []),
-        ...(this.bandGains || []),
-        this.sumNode,
-        this.outputGain
-      ].filter(Boolean);
-      safeDisconnectAll(...allNodes);
+      safeDisconnectAll(
+        this.inputGain, this.inputClip,
+        ...this.filters, ...this.filterGains, ...this.filterClips, ...this.bandGains,
+        this.sumNode, this.outputGain
+      );
     } catch (error) {
       log.warn(`[${this.id}] stop error`, error);
     }
 
-    this.inputGain = null;
-    this.filters = null;
-    this.bandGains = null;
-    this.sumNode = null;
-    this.outputGain = null;
+    this._sinNodos();
     this.outputs.length = 0;
     this.isStarted = false;
   }
@@ -181,7 +161,7 @@ export class OctaveFilterBankModule extends Module {
       this.bandGains[bandIndex].gain,
       this._bandDialToGain(this.values.bands[bandIndex]),
       ctx,
-      { ramp: this.ramps.bandLevel }
+      { ramp: ramps.bandLevel }
     );
   }
 
@@ -202,8 +182,7 @@ export class OctaveFilterBankModule extends Module {
     if (dormant) {
       setParamSmooth(this.sumNode.gain, 0, ctx, { ramp: 0.01 });
     } else {
-      // Restaurar makeup gain y niveles de banda
-      setParamSmooth(this.sumNode.gain, this._gananciaDelSumador(), ctx, { ramp: 0.01 });
+      setParamSmooth(this.sumNode.gain, 1 / TECHO, ctx, { ramp: 0.01 });
       for (let i = 0; i < BAND_COUNT; i++) {
         this._applyBandLevel(i);
       }

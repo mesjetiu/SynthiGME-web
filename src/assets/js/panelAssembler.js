@@ -215,28 +215,15 @@ export function buildPanel1(app) {
 
     const filterBanks = [
       {
-        ids: filterConfig.lowPass.ids,
-        mode: filterConfig.lowPass.mode,
-        minCutoffHz: filterConfig.lowPass.minCutoffHz,
-        sourceKind: filterConfig.lowPass.sourceKind,
+        ...filterConfig.lowPass,
         modulePrefix: 'filter-lp'
       },
       {
-        ids: filterConfig.highPass.ids,
-        mode: filterConfig.highPass.mode,
-        minCutoffHz: filterConfig.highPass.minCutoffHz,
-        sourceKind: filterConfig.highPass.sourceKind,
+        ...filterConfig.highPass,
         modulePrefix: 'filter-hp'
       }
     ];
-    const filterResponseTooltip = getFilterResponseTooltipInfo(
-      filterConfig.audio.maxQ,
-      filterConfig.audio.selfOscillationThresholdDial
-    );
-    const filterLevelTooltip = getFilterLevelTooltipInfo(
-      filterConfig.audio.maxSelfOscillationVoltsPP,
-      filterConfig.audio.levelLogBase
-    );
+    const filterLevelTooltip = getFilterLevelTooltipInfo(filterConfig.circuito.salida.ganancia, filterConfig.levelLogBase);
 
     app._panel1FilterUIs = {};
     app._panel1FilterModules = {};
@@ -249,11 +236,6 @@ export function buildPanel1(app) {
           mode: bank.mode,
           index: moduleIndex,
           sourceKind: bank.sourceKind,
-          audio: {
-            ...filterConfig.audio,
-            minCutoffHz: bank.minCutoffHz ?? filterConfig.audio.minCutoffHz
-          },
-          ramps: filterConfig.ramps,
           initialValues: {
             frequency: filterConfig.knobs.frequency.initial,
             response: filterConfig.knobs.response.initial,
@@ -275,19 +257,12 @@ export function buildPanel1(app) {
             frequency: {
               ...filterConfig.knobs.frequency,
               onChange: (value) => filterModule.setFrequency(value),
-              getTooltipInfo: getFilterFrequencyTooltipInfo({
-                referenceCutoffHz: filterConfig.audio.referenceCutoffHz,
-                referenceDial: filterConfig.audio.referenceDial,
-                octaveDialSpan: filterConfig.audio.octaveDialSpan,
-                voltsPerOctave: filterConfig.audio.voltsPerOctave,
-                minCutoffHz: bank.minCutoffHz ?? filterConfig.audio.minCutoffHz,
-                maxCutoffHz: filterConfig.audio.maxCutoffHz
-              })
+              getTooltipInfo: getFilterFrequencyTooltipInfo(bank)
             },
             response: {
               ...filterConfig.knobs.response,
               onChange: (value) => filterModule.setResponse(value),
-              getTooltipInfo: filterResponseTooltip
+              getTooltipInfo: getFilterResponseTooltipInfo(bank)
             },
             level: {
               ...filterConfig.knobs.level,
@@ -902,8 +877,6 @@ export function buildPanel2(app) {
     // Módulo de audio (8 BiquadFilter nativos en paralelo, sin worklet)
     const ofbModule = new OctaveFilterBankModule(app.engine, octaveFilterBankConfig.id, {
       sourceKind: octaveFilterBankConfig.sourceKind,
-      audio: octaveFilterBankConfig.audio,
-      ramps: octaveFilterBankConfig.ramps,
       initialBandLevel: octaveFilterBankConfig.knobs.bandLevel.initial
     });
     app.engine.addModule(ofbModule);
@@ -911,8 +884,9 @@ export function buildPanel2(app) {
 
     // UI con knobs (reutiliza InputAmplifierUI con labels personalizados)
     const ofbBandTooltip = getOFBBandTooltipInfo(
-      octaveFilterBankConfig.centerFrequencies,
-      octaveFilterBankConfig.audio.levelLogBase
+      octaveFilterBankConfig.circuito.centros,
+      octaveFilterBankConfig.levelLogBase,
+      octaveFilterBankConfig.circuito.ganancia
     );
     const ofbUI = new InputAmplifierUI({
       id: 'octave-filter-bank',

@@ -5,7 +5,7 @@
  * Sin worklet — usa BiquadFilterNode nativos de Web Audio API.
  *
  * DISEÑO CORRECTO:
- *   inputGain → filter[i] → bandGain[i] → sumNode  (SIEMPRE, para todas las bandas)
+ *   entrada → filter[i] → ganancia → tope → bandGain[i] → sumNode  (SIEMPRE, para todas las bandas)
  *   El gain del bandGain controla el nivel. El filtro siempre está en la cadena.
  *   NO hay bypass per-banda del BiquadFilter — eso rompería la respuesta espectral.
  */
@@ -34,20 +34,6 @@ describe('OctaveFilterBank — static source inspection', () => {
   it('no usa AudioWorkletNode (usa BiquadFilter nativos)', () => {
     assert.doesNotMatch(moduleSource, /AudioWorkletNode/);
     assert.match(moduleSource, /createBiquadFilter/);
-  });
-
-  it('crea 8 filtros bandpass', () => {
-    assert.match(moduleSource, /bandpass/);
-    assert.match(moduleSource, /BAND_COUNT/);
-    assert.match(moduleSource, /CENTER_FREQUENCIES.*=.*\[63.*125.*250.*500.*1000.*2000.*4000.*8000\]/);
-  });
-
-  it('usa Q ≈ √2 para ancho de banda de 1 octava', () => {
-    assert.match(moduleSource, /1\.414/);
-  });
-
-  it('tiene ganancia de compensación (makeup gain) de 10 dB', () => {
-    assert.match(moduleSource, /MAKEUP_GAIN_DB\s*=\s*10/);
   });
 
   it('implementa setBandLevel con clamp 0-10', () => {
@@ -92,7 +78,7 @@ describe('OctaveFilterBank — static source inspection', () => {
     assert.doesNotMatch(configSource, /panel6/);
   });
 
-  it('config tiene initial: 10 (estado neutro = señal plana)', () => {
+  it('config tiene initial: 10', () => {
     assert.match(configSource, /initial:\s*10/);
   });
 
@@ -141,6 +127,7 @@ function createMockBiquadFilter() {
 function createMockAudioCtx() {
   return {
     currentTime: 0,
+    sampleRate: 48000,
     createGain: mock.fn(() => createMockGainNode()),
     createBiquadFilter: mock.fn(() => createMockBiquadFilter()),
     createWaveShaper: mock.fn(() => createMockGainNode())
@@ -208,29 +195,27 @@ describe('OctaveFilterBankModule — unit tests', () => {
       assert.equal(ofb.isStarted, true);
     });
 
-    it('crea 8 filtros bandpass con las frecuencias correctas', () => {
+    it('cada banda, donde la ponen sus condensadores (D100-22 C1), no donde dice el rótulo', () => {
       ofb.start();
-      const expectedFreqs = [63, 125, 250, 500, 1000, 2000, 4000, 8000];
-      for (let i = 0; i < 8; i++) {
-        assert.equal(ofb.filters[i].type, 'bandpass');
-        assert.equal(ofb.filters[i].frequency.value, expectedFreqs[i]);
-      }
+      const centros = [59.1, 116, 241, 433, 955, 1969, 4332, 7924];
+      ofb.filters.forEach((f, i) => {
+        assert.equal(f.type, 'bandpass');
+        assert.ok(Math.abs(f.frequency.value / centros[i] - 1) < 0.002, `${f.frequency.value}`);
+      });
+      // Q 2,04; en las agudas, algo menos, para que el biquad dé el mismo ancho
+      assert.ok(Math.abs(ofb.filters[0].Q.value - 2.041) < 0.001);
+      assert.ok(ofb.filters[7].Q.value < 1.8);
     });
 
-    it('configura Q = √2 en cada filtro', () => {
+    it('cada banda gana ×4,17 y da la vuelta; los tres pasos topan en 10 V', () => {
       ofb.start();
-      for (let i = 0; i < 8; i++) {
-        assert.ok(Math.abs(ofb.filters[i].Q.value - 1.414) < 0.001);
+      for (const tope of [ofb.inputClip, ...ofb.filterClips, ofb.outputGain]) {
+        assert.deepEqual([...tope.curve], [-2.5, 2.5], 'una recta: exacta hasta el tope');
       }
-    });
-
-    it('del sumador a la salida hay 10 dB (3.162×), y la salida topa a 10 V', () => {
-      ofb.start();
-      const [abajo, arriba] = ofb.outputGain.curve;
-      assert.equal(ofb.outputGain.curve.length, 2, 'una recta: exacta hasta el tope');
-      assert.equal(arriba * 4, 10);
-      assert.equal(abajo, -arriba);
-      assert.ok(Math.abs(ofb.sumNode.gain.value * arriba - Math.pow(10, 10 / 20)) < 1e-6);
+      const escala = 2.5;
+      assert.ok(Math.abs(ofb.inputGain.gain.value * escala - 1) < 1e-9);
+      assert.ok(Math.abs(ofb.sumNode.gain.value * escala - 1) < 1e-9);
+      for (const g of ofb.filterGains) assert.ok(Math.abs(g.gain.value * escala + 1e6 / 240e3) < 1e-6);
     });
 
     it('registra una salida con kind octaveFilterBank', () => {
@@ -348,26 +333,6 @@ describe('OctaveFilterBankModule — unit tests', () => {
     });
   });
 
-  describe('spec: todos los mandos al máximo → señal inalterada + 10 dB', () => {
-    it('con todos los knobs a 10, cada bandGain = 1.0', () => {
-      ofb.start();
-      for (let i = 0; i < 8; i++) {
-        ofb.values.bands[i] = 10;
-        ofb.bandGains[i].gain.value = ofb._bandDialToGain(10);
-      }
-      for (let i = 0; i < 8; i++) {
-        assert.ok(Math.abs(ofb.bandGains[i].gain.value - 1.0) < 0.001,
-          `banda ${i} gain debe ser 1.0`);
-      }
-    });
-
-    it('sumNode mantiene makeup gain = 10 dB (3.162×)', () => {
-      ofb.start();
-      const expected = Math.pow(10, 10 / 20); // ~3.162
-      assert.ok(Math.abs(ofb.sumNode.gain.value * ofb.outputGain.curve[1] - expected) < 0.01);
-    });
-  });
-
   describe('spec: no controlado por voltaje', () => {
     it('no tiene getMixCVParam ni getFreqCVParam', () => {
       assert.equal(typeof ofb.getMixCVParam, 'undefined');
@@ -384,13 +349,11 @@ describe('OctaveFilterBankModule — unit tests', () => {
       assert.equal(calls[calls.length - 1].arguments[0], 0);
     });
 
-    it('_onDormancyChange(false) restaura makeup gain', () => {
+    it('_onDormancyChange(false) devuelve la suma a su sitio', () => {
       ofb.start();
       ofb._onDormancyChange(false);
-      const expected = Math.pow(10, 10 / 20);
       const calls = ofb.sumNode.gain.setTargetAtTime.mock.calls;
-      assert.ok(calls.length > 0);
-      assert.ok(Math.abs(calls[0].arguments[0] * ofb.outputGain.curve[1] - expected) < 0.01);
+      assert.equal(calls[0].arguments[0], 1 / 2.5);
     });
 
     it('_onDormancyChange(false) reaplica gain de todas las bandas', () => {
@@ -418,36 +381,15 @@ describe('OctaveFilterBankModule — unit tests', () => {
   });
 
   describe('conexiones de audio — filtro SIEMPRE en la cadena', () => {
-    it('inputGain se conecta a los 8 filtros (siempre, sin bypass)', () => {
+    it('de la entrada al mando de cada banda no hay más camino que su filtro', () => {
       ofb.start();
-      // inputGain debe conectarse exactamente a los 8 filtros
-      assert.equal(ofb.inputGain.connect.mock.calls.length, 8);
-    });
-
-    it('con initialBandLevel=10, inputGain sigue conectado a filtros (no bypass directo)', () => {
-      const ofb10 = new OctaveFilterBankModule(engine, 'ofb-10', {
-        sourceKind: 'octaveFilterBank',
-        initialBandLevel: 10
-      });
-      ofb10.start();
-      // Aunque las bandas empiecen a 10, el filtro siempre está en la cadena
-      assert.equal(ofb10.inputGain.connect.mock.calls.length, 8,
-        'inputGain debe conectarse solo a los 8 filtros, no directamente a bandGains');
-      // Verificar que conecta a los filtros, no a los gains directamente
-      const connectTargets = ofb10.inputGain.connect.mock.calls.map(c => c.arguments[0]);
+      const destinos = (nodo) => nodo.connect.mock.calls.map(c => c.arguments[0]);
+      assert.deepEqual(destinos(ofb.inputGain), [ofb.inputClip]);
+      assert.deepEqual(destinos(ofb.inputClip), ofb.filters);
       for (let i = 0; i < 8; i++) {
-        assert.ok(connectTargets.includes(ofb10.filters[i]),
-          `inputGain debe conectar a filter[${i}]`);
-        assert.ok(!connectTargets.includes(ofb10.bandGains[i]),
-          `inputGain NO debe conectar directamente a bandGain[${i}] (bypass eliminado)`);
-      }
-    });
-
-    it('cada filtro se conecta a su bandGain', () => {
-      ofb.start();
-      for (let i = 0; i < 8; i++) {
-        assert.equal(ofb.filters[i].connect.mock.calls.length, 1);
-        assert.equal(ofb.filters[i].connect.mock.calls[0].arguments[0], ofb.bandGains[i]);
+        assert.deepEqual(destinos(ofb.filters[i]), [ofb.filterGains[i]]);
+        assert.deepEqual(destinos(ofb.filterGains[i]), [ofb.filterClips[i]]);
+        assert.deepEqual(destinos(ofb.filterClips[i]), [ofb.bandGains[i]]);
       }
     });
 

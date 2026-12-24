@@ -17,6 +17,7 @@ import { vcaGainToVoltage } from './voltageConstants.js';
 import {
   picoDeEnvolvente, tiempoDeAttack, tiempoDeCaida, tiempoDeDelay, voltiosDeDelay, voltiosDeMando, voltiosDeSustain
 } from './envolventeD100.js';
+import { haciaLaOscilacion, polo, voltiosDeFrecuencia } from './filtroD100.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS DE PREFERENCIAS
@@ -127,92 +128,37 @@ export function getLevelTooltipInfo(maxVpp) {
 }
 
 /**
- * Genera tooltip técnico para cutoff de filtros 1982 (CEM3320).
- * @param {Object} options
- * @param {number} [options.referenceCutoffHz=320]
- * @param {number} [options.referenceDial=5]
- * @param {number} [options.octaveDialSpan=0.7]
- * @param {number} [options.minCutoffHz=5]
- * @param {number} [options.maxCutoffHz=20000]
+ * Rótulo de Frequency de un filtro: la frecuencia de sus polos y los voltios del mando.
+ * @param {Object} banco - filterConfig.lowPass o filterConfig.highPass
  * @returns {function(number): string|null}
  */
-export function getFilterFrequencyTooltipInfo({
-  referenceCutoffHz = 320,
-  referenceDial = 5,
-  octaveDialSpan = 0.7,
-  voltsPerOctave = 0.55,
-  minCutoffHz = 5,
-  maxCutoffHz = 20000
-} = {}) {
+export function getFilterFrequencyTooltipInfo(banco) {
   return (dialValue) => {
+    const dial = clamp(dialValue, 0, 10);
     const parts = [];
-    const octaves = (dialValue - referenceDial) / octaveDialSpan;
-    const cutoffHz = clamp(referenceCutoffHz * Math.pow(2, octaves), minCutoffHz, maxCutoffHz);
-    const controlVoltage = octaves * voltsPerOctave;
-
-    if (showAudioTooltip()) {
-      parts.push(`fc ≈ ${formatFrequencyHz(cutoffHz)}`);
-    }
-
-    if (showVoltageTooltip()) {
-      parts.push(`ΣCV ${formatVoltage(controlVoltage, 2)}`);
-    }
-
+    if (showAudioTooltip()) parts.push(`fc ≈ ${formatFrequencyHz(polo(banco, dial))}`);
+    if (showVoltageTooltip()) parts.push(formatVoltage(voltiosDeFrecuencia(dial), 1));
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 }
 
 /**
- * Genera tooltip técnico para resonancia/response de filtros 1982.
- * @param {number} [maxQ=20]
- * @param {number} [selfOscillationThreshold=5.5]
+ * Rótulo de Response de un filtro: cuánto le falta para oscilar (100 %), y desde ahí, que ya oscila.
+ * @param {Object} banco - filterConfig.lowPass o filterConfig.highPass
  * @returns {function(number): string|null}
  */
-export function getFilterResponseTooltipInfo(maxQ = 20, selfOscillationThreshold = 5.5) {
+export function getFilterResponseTooltipInfo(banco) {
   return (dialValue) => {
     if (!showAudioTooltip()) return null;
-
-    const q = 0.7 + (clamp(dialValue, 0, 10) / 10) * (maxQ - 0.7);
-    const parts = [`Q ≈ ${q.toFixed(q >= 10 ? 0 : 1)}`];
-    if (dialValue >= selfOscillationThreshold) {
-      parts.push('self-osc');
-    }
-    return parts.join(' · ');
+    const cuanto = haciaLaOscilacion(banco, clamp(dialValue, 0, 10));
+    return cuanto < 1 ? `Q ${Math.round(cuanto * 100)} %` : 'self-osc';
   };
 }
 
 /**
- * Genera tooltip técnico para el mando Signal Level de filtros.
- * Potenciómetro LOG 10k: muestra la ganancia efectiva y el techo equivalente
- * de oscilación (hasta 5 Vp-p a ganancia máxima).
- * @param {number} [maxVpp=5]
- * @param {number} [logBase=100]
- * @returns {function(number): string|null}
+ * Rótulo de Level de un filtro (10K LOG): la ganancia en la banda de paso, sin resonancia.
  */
-export function getFilterLevelTooltipInfo(maxVpp = 5, logBase = 100) {
-  return (dialValue) => {
-    const parts = [];
-
-    let gain;
-    if (dialValue <= 0) {
-      gain = 0;
-    } else {
-      const normalized = clamp(dialValue, 0, 10) / 10;
-      gain = (Math.pow(logBase, normalized) - 1) / (logBase - 1);
-    }
-
-    if (showVoltageTooltip()) {
-      parts.push(`${(gain * maxVpp).toFixed(2)} Vp-p max`);
-    }
-
-    if (showAudioTooltip()) {
-      parts.push(formatGain(gain));
-      parts.push(gainToDb(gain));
-    }
-
-    return parts.length > 0 ? parts.join(' · ') : null;
-  };
-}
+export const getFilterLevelTooltipInfo = getEnvelopeShaperSignalLevelTooltipInfo;
 
 /**
  * Lo que dice el rótulo de los faders de salida: la tensión que mandan, la ganancia y los dB.
@@ -1144,19 +1090,20 @@ export function getEnvelopeFollowerRangeTooltipInfo() {
 
 /**
  * Genera tooltip para una banda del Octave Filter Bank.
- * Muestra: frecuencia central, ganancia (dB).
+ * Muestra: frecuencia central y ganancia en ella (dB).
  *
  * @param {number[]} centerFrequencies - Frecuencias centrales por banda
  * @param {number} logBase - Base logarítmica de la curva del potenciómetro
+ * @param {number} gananciaMaxima - En el centro de la banda, con el mando a tope
  * @returns {function(number, number, number): string|null} (bandIndex, value, scaleValue) => info
  */
-export function getOFBBandTooltipInfo(centerFrequencies, logBase = 100) {
+export function getOFBBandTooltipInfo(centerFrequencies, logBase, gananciaMaxima) {
   return (bandIndex, value, scaleValue) => {
     const parts = [];
     const freq = centerFrequencies[bandIndex];
 
     const normalised = clamp(scaleValue, 0, 10) / 10;
-    const gain = normalised <= 0 ? 0 : (Math.pow(logBase, normalised) - 1) / (logBase - 1);
+    const gain = gananciaMaxima * (Math.pow(logBase, normalised) - 1) / (logBase - 1);
 
     if (showAudioTooltip()) {
       parts.push(formatFrequencyHz(freq));

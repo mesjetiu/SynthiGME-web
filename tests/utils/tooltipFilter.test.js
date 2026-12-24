@@ -6,8 +6,11 @@ import assert from 'node:assert/strict';
 import { STORAGE_KEYS } from '../../src/assets/js/utils/constants.js';
 import {
   getFilterFrequencyTooltipInfo,
-  getFilterLevelTooltipInfo
+  getFilterLevelTooltipInfo,
+  getFilterResponseTooltipInfo,
+  getOFBBandTooltipInfo
 } from '../../src/assets/js/utils/tooltipUtils.js';
+import { filterConfig, octaveFilterBankConfig } from '../../src/assets/js/configs/index.js';
 
 function enableAllTooltips() {
   localStorage.removeItem(STORAGE_KEYS.TOOLTIP_SHOW_AUDIO_VALUES);
@@ -19,33 +22,36 @@ describe('tooltipUtils filtros Panel 1', () => {
     enableAllTooltips();
   });
 
-  it('frequency tooltip refleja 0.55 V/oct y una octava por 0.7 divisiones', () => {
-    const tooltip = getFilterFrequencyTooltipInfo({
-      referenceCutoffHz: 320,
-      referenceDial: 5,
-      octaveDialSpan: 0.7,
-      voltsPerOctave: 0.55,
-      minCutoffHz: 3,
-      maxCutoffHz: 20000
-    });
-
-    assert.equal(tooltip(5.7), 'fc ≈ 640 Hz · ΣCV 0.55 V');
+  it('frecuencia: la de los polos, con el suelo y el techo del chip, y los voltios del mando', () => {
+    const bajo = getFilterFrequencyTooltipInfo(filterConfig.lowPass);
+    assert.equal(bajo(5), 'fc ≈ 1000 Hz · 0.0 V');
+    assert.equal(bajo(6), 'fc ≈ 5.28 kHz · 2.4 V');
+    assert.equal(bajo(0), 'fc ≈ 4 Hz · -12.0 V');
+    assert.equal(bajo(10), 'fc ≈ 19.5 kHz · 12.0 V');
+    // Resuena 2,41 veces más arriba: por eso sus polos están más abajo
+    assert.equal(getFilterFrequencyTooltipInfo(filterConfig.highPass)(5), 'fc ≈ 414 Hz · 0.0 V');
   });
 
-  it('level tooltip a máximo muestra 5 Vp-p y no 50 V', () => {
-    const tooltip = getFilterLevelTooltipInfo(5, 100);
-    const result = tooltip(10);
-
-    assert.ok(result.includes('5.00 Vp-p max'), `Resultado: "${result}"`);
-    assert.ok(!result.includes('50.00 Vp-p'), `Resultado: "${result}"`);
-    assert.ok(result.includes('×1.00'), `Resultado: "${result}"`);
-    assert.ok(result.includes('0.0 dB'), `Resultado: "${result}"`);
+  it('Response: lo que falta para oscilar, que en cada tipo está en un sitio', () => {
+    const bajo = getFilterResponseTooltipInfo(filterConfig.lowPass);
+    const alto = getFilterResponseTooltipInfo(filterConfig.highPass);
+    assert.equal(bajo(0), 'Q 0 %');
+    assert.equal(bajo(3.2), 'self-osc');
+    assert.match(alto(3.2), /^Q 5\d %$/);
+    assert.equal(alto(6.5), 'self-osc');
   });
 
-  it('level tooltip a cero muestra silencio efectivo', () => {
-    const tooltip = getFilterLevelTooltipInfo(5, 100);
-    const result = tooltip(0);
+  it('Level: hasta ×4,3', () => {
+    const { circuito, levelLogBase } = filterConfig;
+    const nivel = getFilterLevelTooltipInfo(circuito.salida.ganancia, levelLogBase);
+    assert.equal(nivel(10), '×4.30 · 12.7 dB');
+    assert.match(nivel(0), /-∞ dB/);
+  });
 
-    assert.equal(result, '0.00 Vp-p max · ×0.00 · -∞ dB');
+  it('banco de octavas: el centro de verdad y su ganancia', () => {
+    const { circuito, levelLogBase } = octaveFilterBankConfig;
+    const banda = getOFBBandTooltipInfo(circuito.centros, levelLogBase, circuito.ganancia);
+    assert.equal(banda(3, 10, 10), '433 Hz · 12.4 dB');
+    assert.equal(banda(3, 0, 0), '433 Hz · -∞ dB');
   });
 });

@@ -10,6 +10,8 @@
 
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { filterConfig } from '../../src/assets/js/configs/index.js';
+import { opcionesDelWorklet } from '../../src/assets/js/utils/filtroD100.js';
 
 const BLOCK = 128;
 const processors = {};
@@ -30,7 +32,7 @@ before(async () => {
 const PARAMS = {
   'spring-reverb': { mixControl: new Float32Array([0]) },
   'echo-adl': { delayCV: new Float32Array([0]), mixCV: new Float32Array([0]) },
-  'synthi-filter': { cutoffControl: new Float32Array([0]), response: new Float32Array([8]) }
+  'synthi-filter': { cutoffControl: new Float32Array([0]), response: new Float32Array([8]), level: new Float32Array([1]) }
 };
 
 const send = (p, data) => p.port.onmessage({ data });
@@ -71,7 +73,7 @@ describe('dormir vacía la cola', () => {
 
 describe('filtros dormidos', () => {
   it('no calculan nada y al despertar vuelven a autooscilar', () => {
-    const p = new processors['synthi-filter']();
+    const p = new processors['synthi-filter']({ processorOptions: opcionesDelWorklet(filterConfig.lowPass) });
     run('synthi-filter', p, 100);
     send(p, { type: 'setDormant', dormant: true });
     const tanh = Math.tanh;

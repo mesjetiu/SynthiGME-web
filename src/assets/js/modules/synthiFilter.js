@@ -3,10 +3,16 @@ import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } fr
 import { createLogger } from '../utils/logger.js';
 import { clamp } from '../utils/math.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
+import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
+import { opcionesDelWorklet, voltiosDeFrecuencia } from '../utils/filtroD100.js';
+import { filterConfig } from '../configs/index.js';
 
 const log = createLogger('SynthiFilterModule');
-const DIGITAL_TO_VOLTAGE = 4.0;
 
+/**
+ * Un filtro del panel 1. El circuito entero (chip, mando de nivel y salida) está en
+ * worklets/synthiFilter.worklet.js; aquí, los mandos y los enchufes.
+ */
 export class SynthiFilterModule extends Module {
   constructor(engine, id, options = {}) {
     const mode = options.mode === 'highpass' ? 'highpass' : 'lowpass';
@@ -16,22 +22,8 @@ export class SynthiFilterModule extends Module {
     this.mode = mode;
     this.index = index;
     this.sourceKind = options.sourceKind || (mode === 'lowpass' ? 'filterLP' : 'filterHP');
-    this.audioConfig = {
-      minCutoffHz: options.audio?.minCutoffHz ?? 3,
-      maxCutoffHz: options.audio?.maxCutoffHz ?? 20000,
-      referenceCutoffHz: options.audio?.referenceCutoffHz ?? 320,
-      octaveDialSpan: options.audio?.octaveDialSpan ?? 0.7,
-      voltsPerOctave: options.audio?.voltsPerOctave ?? 0.55,
-      levelLogBase: options.audio?.levelLogBase ?? 100,
-      selfOscillationThresholdDial: options.audio?.selfOscillationThresholdDial ?? 5.5,
-      inputDriveBoost: options.audio?.inputDriveBoost ?? 1.4,
-      lpDrive: options.audio?.lpDrive ?? 1.15
-    };
-    this.ramps = {
-      frequency: options.ramps?.frequency ?? 0.03,
-      response: options.ramps?.response ?? 0.04,
-      level: options.ramps?.level ?? 0.03
-    };
+    this.banco = mode === 'lowpass' ? filterConfig.lowPass : filterConfig.highPass;
+    this.ramps = filterConfig.ramps;
 
     this.values = {
       frequency: options.initialValues?.frequency ?? 5,
@@ -41,19 +33,16 @@ export class SynthiFilterModule extends Module {
 
     this.inputGain = null;
     this.workletNode = null;
-    this.outputGain = null;
     this.isStarted = false;
   }
 
+  /** Lo que suma el mando de frecuencia a lo que llega de la matriz (unidades digitales). */
   _frequencyDialToControl(dialValue) {
-    const clamped = clamp(dialValue, 0, 10);
-    const octaves = (clamped - 5) / this.audioConfig.octaveDialSpan;
-    const volts = octaves * this.audioConfig.voltsPerOctave;
-    return volts / DIGITAL_TO_VOLTAGE;
+    return voltiosDeFrecuencia(clamp(dialValue, 0, 10)) / DIGITAL_TO_VOLTAGE;
   }
 
   _levelDialToGain(dialValue) {
-    return dialToLogGain(dialValue, this.audioConfig.levelLogBase);
+    return dialToLogGain(dialValue, filterConfig.levelLogBase);
   }
 
   _initAudioNodes() {
@@ -71,32 +60,20 @@ export class SynthiFilterModule extends Module {
       outputChannelCount: [1],
       parameterData: {
         cutoffControl: this._frequencyDialToControl(this.values.frequency),
-        response: this.values.response
+        response: this.values.response,
+        level: this._levelDialToGain(this.values.level)
       },
-      processorOptions: {
-        mode: this.mode,
-        minCutoffHz: this.audioConfig.minCutoffHz,
-        maxCutoffHz: this.audioConfig.maxCutoffHz,
-        referenceCutoffHz: this.audioConfig.referenceCutoffHz,
-        voltsPerOctave: this.audioConfig.voltsPerOctave,
-        selfOscillationThresholdDial: this.audioConfig.selfOscillationThresholdDial,
-        inputDriveBoost: this.audioConfig.inputDriveBoost,
-        lpDrive: this.audioConfig.lpDrive
-      }
+      processorOptions: opcionesDelWorklet(this.banco)
     });
     attachProcessorErrorHandler(this.workletNode, `synthi-filter[${this.id}]`);
 
-    this.outputGain = ctx.createGain();
-    this.outputGain.gain.value = this._levelDialToGain(this.values.level);
-
     this.inputGain.connect(this.workletNode);
-    this.workletNode.connect(this.outputGain);
 
     this.outputs.push({
       id: 'audio',
       kind: this.sourceKind,
       index: this.index - 1,
-      node: this.outputGain,
+      node: this.workletNode,
       label: this.name
     });
   }
@@ -117,65 +94,38 @@ export class SynthiFilterModule extends Module {
 
     try {
       sendWorkletMessage(this.workletNode, { type: 'stop' });
-      safeDisconnectAll(this.inputGain, this.workletNode, this.outputGain);
+      safeDisconnectAll(this.inputGain, this.workletNode);
     } catch (error) {
       log.warn(`[${this.id}] stop error`, error);
     }
 
     this.inputGain = null;
     this.workletNode = null;
-    this.outputGain = null;
     this.outputs.length = 0;
     this.isStarted = false;
   }
 
   setFrequency(value) {
     this.values.frequency = clamp(value, 0, 10);
-    if (this._isDormant) {
-      return;
-    }
-
-    const param = this.workletNode?.parameters?.get('cutoffControl');
-    const ctx = this.getAudioCtx();
-    if (param && ctx) {
-      setParamSmooth(param, this._frequencyDialToControl(this.values.frequency), ctx, {
-        ramp: this.ramps.frequency
-      });
-    }
+    this._mover('cutoffControl', this._frequencyDialToControl(this.values.frequency), this.ramps.frequency);
   }
 
   setResponse(value) {
     this.values.response = clamp(value, 0, 10);
-    if (this._isDormant) {
-      return;
-    }
-
-    const param = this.workletNode?.parameters?.get('response');
-    const ctx = this.getAudioCtx();
-    if (param && ctx) {
-      setParamSmooth(param, this.values.response, ctx, {
-        ramp: this.ramps.response
-      });
-    }
+    this._mover('response', this.values.response, this.ramps.response);
   }
 
   setLevel(value) {
     this.values.level = clamp(value, 0, 10);
-    if (this._isDormant) {
-      return;
-    }
-    this._applyLevel();
+    this._mover('level', this._levelDialToGain(this.values.level), this.ramps.level);
   }
 
-  _applyLevel(targetValue = this.values.level) {
+  /** Lleva un mando al worklet. Dormido no hace falta: al despertar van los tres. */
+  _mover(parametro, valor, ramp) {
+    if (this._isDormant) return;
+    const param = this.workletNode?.parameters?.get(parametro);
     const ctx = this.getAudioCtx();
-    if (!ctx || !this.outputGain) {
-      return;
-    }
-
-    setParamSmooth(this.outputGain.gain, this._levelDialToGain(targetValue), ctx, {
-      ramp: this.ramps.level
-    });
+    if (param && ctx) setParamSmooth(param, valor, ctx, { ramp });
   }
 
   getInputNode() {
@@ -186,10 +136,10 @@ export class SynthiFilterModule extends Module {
   }
 
   getOutputNode() {
-    if (!this.outputGain) {
+    if (!this.workletNode) {
       this._initAudioNodes();
     }
-    return this.outputGain;
+    return this.workletNode;
   }
 
   getCutoffCVParam() {
@@ -201,31 +151,10 @@ export class SynthiFilterModule extends Module {
 
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
-
-    const ctx = this.getAudioCtx();
-    if (!ctx || !this.outputGain) {
-      return;
-    }
-
-    if (dormant) {
-      setParamSmooth(this.outputGain.gain, 0, ctx, { ramp: 0.01 });
-      return;
-    }
-
-    this._applyLevel(this.values.level);
-
-    const cutoffParam = this.workletNode?.parameters?.get('cutoffControl');
-    const responseParam = this.workletNode?.parameters?.get('response');
-    if (cutoffParam) {
-      setParamSmooth(cutoffParam, this._frequencyDialToControl(this.values.frequency), ctx, {
-        ramp: this.ramps.frequency
-      });
-    }
-    if (responseParam) {
-      setParamSmooth(responseParam, this.values.response, ctx, {
-        ramp: this.ramps.response
-      });
-    }
+    if (dormant) return;
+    this.setFrequency(this.values.frequency);
+    this.setResponse(this.values.response);
+    this.setLevel(this.values.level);
   }
 }
 

@@ -5,26 +5,11 @@
 // Banco de Filtros de Ocho Octavas (Eight-Octave Filter Bank).
 // Placa PC-22 (D100-22C1), Rack 1.
 //
-// Manipulador de formantes para coloraciones características del sonido.
-// NO está controlado por voltaje — sus parámetros son manuales.
-//
-// Arquitectura del hardware:
-//   - 8 filtros paso-banda individuales en paralelo
-//   - Frecuencias centrales a intervalos de una octava:
-//     63, 125, 250, 500, 1000, 2000, 4000, 8000 Hz
-//   - Tolerancia de afinación: ±10%
-//   - Pendiente: 12 dB/octava (2.º orden)
-//   - Nivel de entrada máximo: 8V p-p
-//   - Ganancia de compensación: hasta 10 dB (±1.5 dB)
-//   - Potenciómetros: 10K logarítmicos (nivel por banda)
-//   - Op-amps: NE5534, LF355
-//
-// Comportamiento:
-//   - Todos los mandos al máximo → señal prácticamente inalterada (+10 dB)
-//   - Ajustes intermedios → característica de "filtro de peine" (comb-like)
-//   - Acción esencialmente sustractiva
-//   - Ligera resonancia en ajustes altos
-//   - Con todos al máximo: respuesta 50 Hz – 12 kHz
+// Planos de Datanomics, 1982: D100-22 C1 (circuito) y D100-22 W1 (mandos).
+// Ocho filtros paso banda iguales, uno por octava, que solo cambian de
+// condensador. Sin ajustes de fábrica y sin control por voltaje.
+// El circuito, resuelto aparte: design/filtros/circuito.mjs
+// La comprobación: module_research/octave_filter_bank/comprobacion_2026-12.md
 //
 // Matrices:
 //   Panel 5 (audio)
@@ -32,11 +17,17 @@
 //     Output: fila 109
 //
 //   Panel 6 (control): sin conexiones
-//
-// Referencia: Manual Datanomics 1982, PC-22 Eight Octave Filter Bank
+
+/** Condensadores (los dos de cada filtro son iguales), de grave a agudo */
+const CONDENSADORES = [11e-9, 5.6e-9, 2.7e-9, 1.5e-9, 680e-12, 330e-12, 150e-12, 82e-12];
+
+/** 1M de la salida a la entrada; 120K en serie y otra de 120K a masa */
+const R_VUELTA = 1e6;
+const R_ENTRADA = 120e3;
+const R_VISTA = R_ENTRADA / 2;
 
 export default {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'panel2-octave-filter-bank',
   title: 'Octave Filter Bank',
 
@@ -52,16 +43,22 @@ export default {
   sourceKind: 'octaveFilterBank',
   inputKind: 'octaveFilterBankInput',
 
-  // Frecuencias centrales de cada banda (Hz)
+  // Lo que pone en el panel (Hz)
   centerFrequencies: [63, 125, 250, 500, 1000, 2000, 4000, 8000],
 
-  // Parámetros del DSP
-  audio: {
-    filterOrder: 2,             // 2.º orden → 12 dB/octava
-    filterQ: 1.414,             // √2 — ancho de banda ≈ 1 octava a -3 dB
-    makeupGainDb: 10,           // Ganancia de compensación máxima
-    levelLogBase: 100           // Base logarítmica para curva de potenciómetro
+  // El circuito
+  circuito: {
+    /** Centro de cada banda con esas piezas (Hz): un poco por debajo del rótulo (la de 500, un 13 %), menos la de 4000 */
+    centros: CONDENSADORES.map((c) => 1 / (2 * Math.PI * c * Math.sqrt(R_VUELTA * R_VISTA))),
+    q: Math.sqrt(R_VUELTA / R_VISTA) / 2,
+    /** En el centro de la banda: 12,4 dB */
+    ganancia: R_VUELTA / (2 * R_ENTRADA),
+    /** Hasta dónde llegan los operacionales (5534 y LF355) a ±12 V */
+    tope: 10
   },
+
+  // Mandos de banda, 10K LOG
+  levelLogBase: 100,
 
   // Tiempos de rampa (suavizado de parámetros)
   ramps: {

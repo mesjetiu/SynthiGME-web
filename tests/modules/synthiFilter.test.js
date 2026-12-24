@@ -47,13 +47,10 @@ describe('SynthiFilterModule', () => {
     });
   });
 
-  it('convierte dial 5 a control 0 (320 Hz de referencia)', () => {
+  it('el mando suma 24 V de punta a punta: a 5, nada; una división, 2,4 V', () => {
     assert.equal(module._frequencyDialToControl(5), 0);
-  });
-
-  it('cada 0.7 divisiones equivalen a 0.1375 unidades digitales (0.55 V/oct)', () => {
-    const step = module._frequencyDialToControl(5.7) - module._frequencyDialToControl(5);
-    assert.ok(Math.abs(step - 0.1375) < 1e-9);
+    assert.ok(Math.abs(module._frequencyDialToControl(6) * 4 - 2.4) < 1e-9);
+    assert.ok(Math.abs(module._frequencyDialToControl(0) * 4 + 12) < 1e-9);
   });
 
   it('dial de nivel 10 equivale a ganancia unitaria', () => {
@@ -64,14 +61,13 @@ describe('SynthiFilterModule', () => {
     assert.ok(module._levelDialToGain(5) < 0.1);
   });
 
-  it('start() crea input, worklet y output', () => {
+  it('start() crea la entrada y el worklet, que es la salida', () => {
     module.start();
     assert.ok(module.inputGain);
     assert.ok(module.workletNode);
-    assert.ok(module.outputGain);
     assert.equal(module.inputGain.gain.value, 1);
-    assert.equal(module.outputGain.gain.value, 0);
     assert.equal(module.outputs.length, 1);
+    assert.equal(module.outputs[0].node, module.workletNode);
   });
 
   it('expone AudioParam de cutoff CV', () => {
@@ -93,11 +89,13 @@ describe('SynthiFilterModule', () => {
     assert.equal(param.value, 7.5);
   });
 
-  it('setLevel actualiza la ganancia de salida', () => {
+  it('setLevel va al worklet con la curva del mando: el operacional que topa está detrás', () => {
     module.start();
+    const nivel = module.workletNode.parameters.get('level');
     module.setLevel(4);
-    assert.ok(module.outputGain.gain.value > 0);
-    assert.ok(module.outputGain.gain.value < 0.1);
+    assert.ok(nivel.value > 0 && nivel.value < 0.1);
+    module.setLevel(10);
+    assert.equal(nivel.value, 1);
   });
 
   it('getInputNode y getOutputNode hacen lazy init', () => {
@@ -105,32 +103,17 @@ describe('SynthiFilterModule', () => {
     assert.ok(module.getOutputNode());
   });
 
-  it('dormancy silencia la salida y al despertar restaura level', () => {
+  it('lo que se mueva dormido llega al despertar', () => {
     module.start();
-    module.setLevel(8);
     module.setDormant(true);
-    assert.equal(module.outputGain.gain.value, 0);
-    module.setDormant(false);
-    assert.ok(module.outputGain.gain.value > 0.3);
-  });
-
-  it('level controla outputGain, no inputGain (pot a la salida del filtro)', () => {
-    module.start();
-    module.setLevel(0);
-    assert.equal(module.inputGain.gain.value, 1, 'inputGain debe ser siempre 1');
-    assert.equal(module.outputGain.gain.value, 0, 'outputGain debe ser 0 con level=0');
-
     module.setLevel(10);
-    assert.equal(module.inputGain.gain.value, 1, 'inputGain sigue en 1 tras cambiar level');
-    assert.equal(module.outputGain.gain.value, 1, 'outputGain debe ser 1 con level=10');
-  });
-
-  it('inputGain permanece en 1 independientemente del level', () => {
-    module.start();
-    for (const level of [0, 2, 5, 8, 10]) {
-      module.setLevel(level);
-      assert.equal(module.inputGain.gain.value, 1,
-        `inputGain debe ser 1 con level=${level}`);
-    }
+    module.setFrequency(6);
+    module.setResponse(7);
+    const valor = (p) => module.workletNode.parameters.get(p).value;
+    assert.notEqual(valor('level'), 1);
+    module.setDormant(false);
+    assert.equal(valor('level'), 1);
+    assert.equal(valor('response'), 7);
+    assert.ok(Math.abs(valor('cutoffControl') - 0.6) < 1e-9);
   });
 });

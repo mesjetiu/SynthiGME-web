@@ -1,94 +1,57 @@
-// ═══════════════════════════════════════════════════════════════════════════
-// RING MODULATOR CONFIG — Synthi 100 Cuenca / Datanomics 1982
-// ═══════════════════════════════════════════════════════════════════════════
+// Los tres moduladores de anillo del Synthi 100 de Cuenca (Datanomics, 1982).
 //
-// Modulador de anillo de precisión (sin transformador).
-// Placa PC-05, plano D100-05 C1.
+// Placa PC-05: D100-05 C1 (esquema), L (placa) y W (cableado); PDF 34, 61 y 85 del manual técnico.
+// Handbook, PDF 42 a 50. Lo comprobado: module_research/ring_modulators/comprobacion_2026-12.md
+// Las cuentas, desde las piezas: node design/anillo/circuito.mjs
 //
-// El Synthi 100 original tiene 3 unidades idénticas en Panel 1.
-//
-// Arquitectura del hardware:
-//   - Tecnología: multiplicador activo sin transformador (transformerless)
-//   - Chip núcleo: 4214AP (multiplicador de propósito general)
-//   - Buffers de entrada: LF 355 N (bajo ruido, baja impedancia)
-//   - Buffer de salida: CA3140
-//   - Naturaleza matemática: multiplicador virtualmente perfecto
-//   - Salida = (Va × Vb) / k
-//
-// Comportamiento:
-//   - Entrada máxima sin distorsión: 8V p-p por nodo (A y B)
-//   - Breakthrough (fuga): 5mV p-p con 8V p-p en una entrada → -64dB
-//   - Respuesta en frecuencia: DC a audio (acoplamiento directo)
-//   - Con dos senoidales puras: salida = suma y diferencia (fa+fb, fa-fb)
-//   - Transparencia total: sin distorsión de diodos ni coloración
-//
-// Modos especiales:
-//   - Doblador de frecuencia: misma señal en A y B → 2f (octava superior)
-//   - Puerta de voltaje: si una entrada es 0V → salida es 0V
-//
-// Control:
-//   - Un único potenciómetro de nivel de salida (10K LOG)
-//   - Situado después del multiplicador y antes del buffer de salida
-//
-// Matrices:
-//   Panel 5 (audio)
-//     Inputs RM1:  columnas 3 (A), 4 (B)
-//     Inputs RM2:  columnas 5 (A), 6 (B)
-//     Inputs RM3:  columnas 7 (A), 8 (B)
-//     Output RM1:  fila 121
-//     Output RM2:  fila 122
-//     Output RM3:  fila 123
-//
-//   Panel 6 (control): sin conexiones
-//
-// Referencia: Manual Datanomics 1982, PC-05 Ring Modulator, D100-05 C1
+// Panel 5 (audio): A en las columnas 3, 5 y 7; B en las 4, 6 y 8; salidas en las filas 121 a 123.
+// En el panel 6 (control) no hay nada: «there is no relevant parameter to control in the modulators».
 
 export default {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'ringModulator',
   title: 'Ring Modulator',
 
-  // Número de instancias
   count: 3,
   ids: ['ringModulator1', 'ringModulator2', 'ringModulator3'],
 
-  // Posiciones en matrices del Synthi 100
   matrix: {
     panel5: {
-      // Entradas A y B por instancia (colSynth)
       inputsA: [3, 5, 7],
       inputsB: [4, 6, 8],
-      // Salida por instancia (rowSynth)
       outputs: [121, 122, 123]
     }
-    // Panel 6: sin conexiones
   },
 
-  // Kinds para blueprints y routing
   sourceKind: 'ringModulator',
   inputAKind: 'ringModInputA',
   inputBKind: 'ringModInputB',
 
-  // Parámetros del DSP
-  audio: {
-    maxInputVpp: 8,               // Voltaje máximo de entrada sin distorsión (V p-p)
-    breakthroughDb: -64,          // Rechazo de fuga (dB)
-    softClipThreshold: 0.8,       // Umbral de soft-clip normalizado (8V p-p / 10V p-p)
-    levelLogBase: 100             // Base logarítmica para curva de Level
+  circuito: {
+    entrada: {
+      tope: 10,                       // V: un LF355 a ±12 V (IC1, IC2)
+      tau: 23.5e-6 * 2320,            // s: C2 y C3, 47 µF en serie, contra R2 + R3. 2,9 Hz
+      divisor: 2200 / 2320            // R3 (2K2) y R2 (120R)
+    },
+    multiplicador: {
+      escala: 10,                     // 4214AP: A · B / 10
+      // Lo que se cuela con una sola entrada: 5 mV de 8 V a la salida del módulo (Handbook, PDF 42),
+      // contados antes del ×4,3
+      fuga: 5e-3 / 8 / 4.3 / (2200 / 2320)
+    },
+    salida: {
+      ganancia: 4.3,                  // 1 + R11 / R12 (330K / 100K), detrás del mando
+      tau: 0.47e-6 * 82e3,            // s: C7 contra R10. 4,1 Hz
+      tope: 10.5                      // V: un 3140 a ±12 V (IC4)
+    }
   },
 
-  // Curva del potenciómetro de Level (10K LOG del hardware)
-  levelCurve: {
-    type: 'log',
-    logBase: 100
-  },
+  levelLogBase: 100,                  // Level, 10K LOG (W)
 
-  // Tiempos de rampa (suavizado de parámetros)
   ramps: {
     level: 0.06
   },
 
-  // Knobs (rango del dial)
   knobs: {
     level: {
       min: 0,

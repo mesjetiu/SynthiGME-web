@@ -74,6 +74,7 @@ import {
   getEnvelopeShaperModeTooltipInfo,
   getOFBBandTooltipInfo, getTreatmentLevelTooltipInfo
 } from './utils/tooltipUtils.js';
+import { gananciaDeLaDirecta } from './utils/reverbD100.js';
 
 import panel3Blueprint from './panelBlueprints/panel3.blueprint.js';
 import panel4Blueprint from './panelBlueprints/panel4.blueprint.js';
@@ -502,8 +503,8 @@ export function buildPanel1(app) {
     const rmConfig = layout.ringModulators;
 
     const rmLevelTooltip = getRingModLevelTooltipInfo(
-      ringModulatorConfig.audio.maxInputVpp,
-      ringModulatorConfig.audio.levelLogBase
+      ringModulatorConfig.circuito.salida.ganancia,
+      ringModulatorConfig.levelLogBase
     );
 
     for (let i = 1; i <= 3; i++) {
@@ -514,7 +515,6 @@ export function buildPanel1(app) {
       const rmModule = new RingModulatorModule(app.engine, `ring-mod-${i}`, {
         index: i,
         sourceKind: ringModulatorConfig.sourceKind,
-        audio: ringModulatorConfig.audio,
         ramps: ringModulatorConfig.ramps,
         initialValues: {
           level: ringModulatorConfig.knobs.level.initial
@@ -560,7 +560,6 @@ export function buildPanel1(app) {
     const reverbModule = new SpringReverbModule(app.engine, 'reverb-1', {
       index: 1,
       sourceKind: reverberationConfig.sourceKind,
-      audio: reverberationConfig.audio,
       ramps: reverberationConfig.ramps,
       initialValues: {
         mix: reverberationConfig.knobs.mix.initial,
@@ -571,8 +570,8 @@ export function buildPanel1(app) {
 
     const reverbMixTooltip = getReverbMixTooltipInfo();
     const reverbLevelTooltip = getReverbLevelTooltipInfo(
-      reverberationConfig.audio.maxInputVpp,
-      reverberationConfig.audio.levelLogBase
+      gananciaDeLaDirecta(),
+      reverberationConfig.levelLogBase
     );
 
     const reverbUI = new Panel1ReverbUI({
@@ -635,7 +634,10 @@ export function buildPanel1(app) {
       delay: getEchoDelayTooltipInfo(),
       mix: getEchoMixTooltipInfo(),
       feedback: getEchoFeedbackTooltipInfo(),
-      level: getEchoLevelTooltipInfo(echoConfig.audio.levelLogBase)
+      level: getEchoLevelTooltipInfo(
+        echoConfig.audio.inputGain * echoConfig.audio.outputMixGain * echoConfig.audio.outputGain,
+        echoConfig.audio.levelLogBase
+      )
     };
     const echoSetters = { delay: 'setDelay', mix: 'setMix', feedback: 'setFeedback', level: 'setLevel' };
     const echoKnobOptions = {};

@@ -145,45 +145,9 @@ describe('Ring Modulator Config - Kinds', () => {
 // PARÁMETROS DE AUDIO
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe('Ring Modulator Config - Audio', () => {
-
-  it('maxInputVpp es 8 (V p-p)', () => {
-    assert.strictEqual(config.audio.maxInputVpp, 8);
-  });
-
-  it('breakthroughDb es <= -60 (rechazo de fuga)', () => {
-    assert.ok(config.audio.breakthroughDb <= -60,
-      `Breakthrough debe ser <= -60dB, got ${config.audio.breakthroughDb}`);
-  });
-
-  it('softClipThreshold está entre 0 y 1', () => {
-    assert.ok(config.audio.softClipThreshold > 0);
-    assert.ok(config.audio.softClipThreshold <= 1);
-  });
-
-  it('softClipThreshold es 0.8 (8V/10V)', () => {
-    assert.strictEqual(config.audio.softClipThreshold, 0.8);
-  });
-
-  it('levelLogBase es 100', () => {
-    assert.strictEqual(config.audio.levelLogBase, 100);
-  });
-});
-
 // ═══════════════════════════════════════════════════════════════════════════
 // CURVA DE NIVEL
 // ═══════════════════════════════════════════════════════════════════════════
-
-describe('Ring Modulator Config - Level Curve', () => {
-
-  it('tiene curva de tipo logarítmico', () => {
-    assert.strictEqual(config.levelCurve.type, 'log');
-  });
-
-  it('logBase coincide con audio.levelLogBase', () => {
-    assert.strictEqual(config.levelCurve.logBase, config.audio.levelLogBase);
-  });
-});
 
 // ═══════════════════════════════════════════════════════════════════════════
 // RAMPS

@@ -87,74 +87,9 @@ describe('Reverberation Config — Kinds', () => {
 // PARÁMETROS DE AUDIO (DSP del muelle)
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe('Reverberation Config — Parámetros de audio', () => {
-
-  const { audio } = reverberationConfig;
-
-  it('tiene sección audio definida', () => {
-    assert.ok(audio, 'debe tener sección audio');
-  });
-
-  it('muelle 1: retardo de 35 ms', () => {
-    assert.strictEqual(audio.spring1DelayMs, 35);
-  });
-
-  it('muelle 2: retardo de 40 ms', () => {
-    assert.strictEqual(audio.spring2DelayMs, 40);
-  });
-
-  it('delays son diferentes (dispersión tímbrica)', () => {
-    assert.notStrictEqual(audio.spring1DelayMs, audio.spring2DelayMs);
-  });
-
-  it('delay total (75 ms) divide RT60 en ciclos razonables', () => {
-    const totalDelayS = (audio.spring1DelayMs + audio.spring2DelayMs) / 1000;
-    const cycles = audio.maxReverbTimeS / totalDelayS;
-    assert.ok(cycles >= 20, `ciclos RT60 (${cycles}) deben ser >= 20`);
-    assert.ok(cycles <= 100, `ciclos RT60 (${cycles}) deben ser <= 100`);
-  });
-
-  it('RT60 máximo de 2.4 s (según manual)', () => {
-    assert.strictEqual(audio.maxReverbTimeS, 2.4);
-  });
-
-  it('frecuencia de damping ~4.5 kHz', () => {
-    assert.ok(audio.dampingFreqHz >= 3000, 'damping debe ser >= 3 kHz');
-    assert.ok(audio.dampingFreqHz <= 6000, 'damping debe ser <= 6 kHz');
-  });
-
-  it('coeficiente allpass entre 0.5 y 0.8', () => {
-    assert.ok(audio.allpassCoeff >= 0.5);
-    assert.ok(audio.allpassCoeff <= 0.8);
-  });
-
-  it('factor de saturación de entrada > 1 (soft clip activo)', () => {
-    assert.ok(audio.inputClipDrive > 1);
-  });
-
-  it('entrada máxima sin distorsión: 2 V p-p', () => {
-    assert.strictEqual(audio.maxInputVpp, 2.0);
-  });
-
-  it('base logarítmica de nivel = 100', () => {
-    assert.strictEqual(audio.levelLogBase, 100);
-  });
-});
-
 // ═══════════════════════════════════════════════════════════════════════════
 // CURVA DE LEVEL
 // ═══════════════════════════════════════════════════════════════════════════
-
-describe('Reverberation Config — Curva de Level', () => {
-
-  it('tiene curva logarítmica', () => {
-    assert.strictEqual(reverberationConfig.levelCurve.type, 'log');
-  });
-
-  it('base logarítmica = 100', () => {
-    assert.strictEqual(reverberationConfig.levelCurve.logBase, 100);
-  });
-});
 
 // ═══════════════════════════════════════════════════════════════════════════
 // RAMPS
@@ -197,7 +132,7 @@ describe('Reverberation Config — Knobs', () => {
     assert.strictEqual(knobs.level.initial, 0);
   });
 
-  it('mix es lineal (crossfader directo)', () => {
+  it('mix es lineal (10K LIN entre −12 y +12 V)', () => {
     assert.strictEqual(knobs.mix.curve, 'linear');
   });
 
@@ -211,13 +146,6 @@ describe('Reverberation Config — Knobs', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('Reverberation Config — Coherencia', () => {
-
-  it('levelLogBase en audio coincide con levelCurve.logBase', () => {
-    assert.strictEqual(
-      reverberationConfig.audio.levelLogBase,
-      reverberationConfig.levelCurve.logBase
-    );
-  });
 
   it('todos los knobs tienen pixelsForFullRange > 0', () => {
     for (const [key, knob] of Object.entries(reverberationConfig.knobs)) {

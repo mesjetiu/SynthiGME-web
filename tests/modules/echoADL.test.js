@@ -49,7 +49,8 @@ describe('EchoADLModule', () => {
     const opts = module.workletNode._options.processorOptions;
     assert.equal(opts.bbdStages, 4096);
     assert.equal(opts.vcoMinHz, echoConfig.audio.vcoMinHz);
-    assert.equal(opts.levelLogBase, undefined, 'el Level va en el GainNode, no en el worklet');
+    assert.equal(opts.levelLogBase, undefined, 'la curva del mando se resuelve aquí');
+    assert.equal(opts.outputGain, 11);
   });
 
   it('pasa los mandos de partida por processorOptions (sin esperar al puerto)', () => {
@@ -95,6 +96,10 @@ describe('EchoADLModule', () => {
     assert.equal(module._levelDialToGain(10), 1);
     assert.equal(module._levelDialToGain(0), 0);
     assert.ok(module._levelDialToGain(5) < 0.15);
+    module.start();
+    module.setLevel(10);
+    assert.equal(module.workletNode.parameters.get('level').value, 1);
+    assert.equal(module.getOutputNode(), module.workletNode);
   });
 
   it('dormido no manda mensajes; al despertar reenvía los mandos', () => {

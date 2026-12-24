@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 
 import { STORAGE_KEYS } from '../../src/assets/js/utils/constants.js';
 import {
+  getReverbMixTooltipInfo,
   echoDelayForDial,
   echoMixGainForDial,
   getEchoDelayTooltipInfo,
@@ -55,7 +56,16 @@ describe('Tooltips del Echo A.D.L.', () => {
     assert.equal(getEchoFeedbackTooltipInfo()(10), 'loop ×1.22');
   });
 
-  it('Level: ganancia unitaria al tope', () => {
-    assert.match(getEchoLevelTooltipInfo(100)(10), /0\.0 dB/);
+  it('Level: la ganancia de la directa, ×9,8 al tope', () => {
+    assert.equal(getEchoLevelTooltipInfo(0.27 * 3.3 * 11, 100)(10), '×9.80 · 19.8 dB');
+  });
+});
+
+describe('Tooltip del Mix de la reverberación', () => {
+  it('dice cuánto abre cada camino, y los voltios del mando', () => {
+    const mix = getReverbMixTooltipInfo();
+    assert.equal(mix(0), 'dry 0 dB · wet off · −12.0 V');
+    assert.equal(mix(5), 'dry -5 dB · wet -10 dB · +0.0 V');
+    assert.equal(mix(10), 'dry off · wet -1 dB · +12.0 V');
   });
 });

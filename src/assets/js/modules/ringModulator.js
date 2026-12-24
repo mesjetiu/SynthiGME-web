@@ -1,18 +1,6 @@
 /**
- * RingModulatorModule — Modulador de Anillo de Precisión
- *
- * Emula el modulador de anillo del Synthi 100 (placa PC-05, D100-05 C1).
- * Multiplicador activo sin transformador basado en chip 4214AP.
- *
- * Cadena de audio:
- *   inputGainA → ┐
- *                ├→ ring-modulator.worklet → outputGain(level)
- *   inputGainB → ┘
- *
- * Controles:
- *   - Level (0-10): ganancia de salida con curva logarítmica (base 100)
- *
- * @version 1.0.0
+ * Un modulador de anillo del Synthi 100 (D100-05 C1). El circuito entero, con su mando, está en
+ * worklets/ringModulator.worklet.js; aquí, las dos entradas, el mando y el enchufe con la matriz.
  */
 
 import { Module, setParamSmooth } from '../core/engine.js';
@@ -31,9 +19,6 @@ export class RingModulatorModule extends Module {
 
     this.index = index;
     this.sourceKind = options.sourceKind || 'ringModulator';
-    this.audioConfig = {
-      levelLogBase: options.audio?.levelLogBase ?? 100
-    };
     this.ramps = {
       level: options.ramps?.level ?? 0.06
     };
@@ -45,17 +30,12 @@ export class RingModulatorModule extends Module {
     this.inputGainA = null;
     this.inputGainB = null;
     this.workletNode = null;
-    this.outputGain = null;
     this.isStarted = false;
   }
 
-  /**
-   * Convierte el valor del dial (0-10) a ganancia con curva logarítmica.
-   * Dial 0 → gain 0 (silencio), Dial 10 → gain 1 (máximo).
-   * Emula el potenciómetro 10K LOG del hardware.
-   */
+  /** Fracción del cursor de Level, 10K LOG. */
   _levelDialToGain(dialValue) {
-    return dialToLogGain(dialValue, this.audioConfig.levelLogBase);
+    return dialToLogGain(dialValue, ringModulatorConfig.levelLogBase);
   }
 
   _initAudioNodes() {
@@ -76,27 +56,20 @@ export class RingModulatorModule extends Module {
       numberOfInputs: 2,
       numberOfOutputs: 1,
       outputChannelCount: [1],
-      processorOptions: {
-        softClipThreshold: ringModulatorConfig.audio?.softClipThreshold
-      }
+      parameterData: { level: this._levelDialToGain(this.values.level) },
+      processorOptions: { circuito: ringModulatorConfig.circuito }
     });
     attachProcessorErrorHandler(this.workletNode, `ring-modulator[${this.id}]`);
 
-    // Nodo de ganancia de salida (level)
-    this.outputGain = ctx.createGain();
-    this.outputGain.gain.value = this._levelDialToGain(this.values.level);
-
-    // Conectar cadena: inputA → worklet input 0, inputB → worklet input 1
     this.inputGainA.connect(this.workletNode, 0, 0);
     this.inputGainB.connect(this.workletNode, 0, 1);
-    this.workletNode.connect(this.outputGain);
 
     // Registrar salida
     this.outputs.push({
       id: 'audio',
       kind: this.sourceKind,
       index: this.index - 1,
-      node: this.outputGain,
+      node: this.workletNode,
       label: this.name
     });
   }
@@ -117,7 +90,7 @@ export class RingModulatorModule extends Module {
 
     try {
       sendWorkletMessage(this.workletNode, { type: 'stop' });
-      safeDisconnectAll(this.inputGainA, this.inputGainB, this.workletNode, this.outputGain);
+      safeDisconnectAll(this.inputGainA, this.inputGainB, this.workletNode);
     } catch (error) {
       log.warn(`[${this.id}] stop error`, error);
     }
@@ -125,27 +98,21 @@ export class RingModulatorModule extends Module {
     this.inputGainA = null;
     this.inputGainB = null;
     this.workletNode = null;
-    this.outputGain = null;
     this.outputs.length = 0;
     this.isStarted = false;
   }
 
   setLevel(value) {
     this.values.level = clamp(value, 0, 10);
-    if (this._isDormant) {
-      return;
-    }
-    this._applyLevel();
+    this._mover('level', this._levelDialToGain(this.values.level), this.ramps.level);
   }
 
-  _applyLevel(targetValue = this.values.level) {
+  /** Lleva un mando al worklet. Dormido no hace falta: al despertar van todos. */
+  _mover(parametro, valor, ramp) {
+    if (this._isDormant) return;
+    const param = this.workletNode?.parameters?.get(parametro);
     const ctx = this.getAudioCtx();
-    if (!ctx || !this.outputGain) {
-      return;
-    }
-    setParamSmooth(this.outputGain.gain, this._levelDialToGain(targetValue), ctx, {
-      ramp: this.ramps.level
-    });
+    if (param && ctx) setParamSmooth(param, valor, ctx, { ramp });
   }
 
   /**
@@ -163,27 +130,16 @@ export class RingModulatorModule extends Module {
   }
 
   getOutputNode() {
-    if (!this.outputGain) {
+    if (!this.workletNode) {
       this._initAudioNodes();
     }
-    return this.outputGain;
+    return this.workletNode;
   }
 
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
-
-    const ctx = this.getAudioCtx();
-    if (!ctx || !this.outputGain) {
-      return;
-    }
-
-    if (dormant) {
-      setParamSmooth(this.outputGain.gain, 0, ctx, { ramp: 0.01 });
-      return;
-    }
-
-    // Restaurar level al despertar
-    this._applyLevel(this.values.level);
+    if (dormant) return;
+    this.setLevel(this.values.level);
   }
 }
 

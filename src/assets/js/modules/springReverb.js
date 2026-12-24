@@ -1,16 +1,6 @@
 /**
- * SpringReverbModule — Módulo de Reverberación de Muelle
- *
- * Emula la reverberación de muelle del Synthi 100 (placa PC-16, D100-16 C1).
- *
- * Cadena de audio:
- *   inputGain(1) → springReverb.worklet → outputGain(level)
- *
- * Controles:
- *   - Mix (0-10): proporción dry/wet, controlable por CV (AudioParam mixControl)
- *   - Level (0-10): ganancia de salida con curva logarítmica (base 100)
- *
- * @version 1.0.0
+ * La reverberación de muelle del Synthi 100 (D100-16 C1). El circuito entero, con sus dos mandos, está en
+ * worklets/springReverb.worklet.js; aquí, los mandos y el enchufe con las matrices.
  */
 
 import { Module, setParamSmooth } from '../core/engine.js';
@@ -19,6 +9,8 @@ import { createLogger } from '../utils/logger.js';
 import { reverberationConfig } from '../configs/index.js';
 import { clamp } from '../utils/math.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
+import { voltiosDeMix } from '../utils/reverbD100.js';
+import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 
 const log = createLogger('SpringReverbModule');
 
@@ -29,9 +21,6 @@ export class SpringReverbModule extends Module {
 
     this.index = index;
     this.sourceKind = options.sourceKind || 'reverberation';
-    this.audioConfig = {
-      levelLogBase: options.audio?.levelLogBase ?? 100
-    };
     this.ramps = {
       level: options.ramps?.level ?? 0.06,
       mix: options.ramps?.mix ?? 0.05
@@ -44,12 +33,17 @@ export class SpringReverbModule extends Module {
 
     this.inputGain = null;
     this.workletNode = null;
-    this.outputGain = null;
     this.isStarted = false;
   }
 
+  /** Lo que suma el mando de mezcla a lo que llega de la matriz (unidades digitales). */
+  _mixDialToControl(dialValue) {
+    return voltiosDeMix(dialValue) / DIGITAL_TO_VOLTAGE;
+  }
+
+  /** Fracción del cursor de Level, 10K LOG. */
   _levelDialToGain(dialValue) {
-    return dialToLogGain(dialValue, this.audioConfig.levelLogBase);
+    return dialToLogGain(dialValue, reverberationConfig.levelLogBase);
   }
 
   _initAudioNodes() {
@@ -66,33 +60,20 @@ export class SpringReverbModule extends Module {
       numberOfOutputs: 1,
       outputChannelCount: [1],
       parameterData: {
-        mixControl: 0
+        mixControl: this._mixDialToControl(this.values.mix),
+        level: this._levelDialToGain(this.values.level)
       },
-      processorOptions: {
-        spring1DelayMs: reverberationConfig.audio?.spring1DelayMs,
-        spring2DelayMs: reverberationConfig.audio?.spring2DelayMs,
-        maxReverbTimeS: reverberationConfig.audio?.maxReverbTimeS,
-        dampingFreqHz:  reverberationConfig.audio?.dampingFreqHz,
-        allpassCoeff:   reverberationConfig.audio?.allpassCoeff,
-        inputClipDrive: reverberationConfig.audio?.inputClipDrive
-      }
+      processorOptions: { circuito: reverberationConfig.circuito }
     });
     attachProcessorErrorHandler(this.workletNode, `spring-reverb[${this.id}]`);
 
-    // Enviar mix inicial al worklet
-    sendWorkletMessage(this.workletNode, { type: 'setMix', value: this.values.mix });
-
-    this.outputGain = ctx.createGain();
-    this.outputGain.gain.value = this._levelDialToGain(this.values.level);
-
     this.inputGain.connect(this.workletNode);
-    this.workletNode.connect(this.outputGain);
 
     this.outputs.push({
       id: 'audio',
       kind: this.sourceKind,
       index: this.index - 1,
-      node: this.outputGain,
+      node: this.workletNode,
       label: this.name
     });
   }
@@ -113,42 +94,33 @@ export class SpringReverbModule extends Module {
 
     try {
       sendWorkletMessage(this.workletNode, { type: 'stop' });
-      safeDisconnectAll(this.inputGain, this.workletNode, this.outputGain);
+      safeDisconnectAll(this.inputGain, this.workletNode);
     } catch (error) {
       log.warn(`[${this.id}] stop error`, error);
     }
 
     this.inputGain = null;
     this.workletNode = null;
-    this.outputGain = null;
     this.outputs.length = 0;
     this.isStarted = false;
   }
 
   setMix(value) {
     this.values.mix = clamp(value, 0, 10);
-    if (this._isDormant) {
-      return;
-    }
-    sendWorkletMessage(this.workletNode, { type: 'setMix', value: this.values.mix });
+    this._mover('mixControl', this._mixDialToControl(this.values.mix), this.ramps.mix);
   }
 
   setLevel(value) {
     this.values.level = clamp(value, 0, 10);
-    if (this._isDormant) {
-      return;
-    }
-    this._applyLevel();
+    this._mover('level', this._levelDialToGain(this.values.level), this.ramps.level);
   }
 
-  _applyLevel(targetValue = this.values.level) {
+  /** Lleva un mando al worklet. Dormido no hace falta: al despertar van todos. */
+  _mover(parametro, valor, ramp) {
+    if (this._isDormant) return;
+    const param = this.workletNode?.parameters?.get(parametro);
     const ctx = this.getAudioCtx();
-    if (!ctx || !this.outputGain) {
-      return;
-    }
-    setParamSmooth(this.outputGain.gain, this._levelDialToGain(targetValue), ctx, {
-      ramp: this.ramps.level
-    });
+    if (param && ctx) setParamSmooth(param, valor, ctx, { ramp });
   }
 
   getInputNode() {
@@ -159,10 +131,10 @@ export class SpringReverbModule extends Module {
   }
 
   getOutputNode() {
-    if (!this.outputGain) {
+    if (!this.workletNode) {
       this._initAudioNodes();
     }
-    return this.outputGain;
+    return this.workletNode;
   }
 
   getMixCVParam() {
@@ -174,20 +146,9 @@ export class SpringReverbModule extends Module {
 
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
-
-    const ctx = this.getAudioCtx();
-    if (!ctx || !this.outputGain) {
-      return;
-    }
-
-    if (dormant) {
-      setParamSmooth(this.outputGain.gain, 0, ctx, { ramp: 0.01 });
-      return;
-    }
-
-    // Restaurar level y mix al despertar
-    this._applyLevel(this.values.level);
-    sendWorkletMessage(this.workletNode, { type: 'setMix', value: this.values.mix });
+    if (dormant) return;
+    this.setMix(this.values.mix);
+    this.setLevel(this.values.level);
   }
 }
 

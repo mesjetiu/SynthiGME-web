@@ -40,6 +40,8 @@ await import('../../src/assets/js/worklets/echoADL.worklet.js');
 const EchoADLProcessor = registered['echo-adl'];
 const M = globalThis.__echoADLMath;
 const O = M.DEFAULTS;
+/** Lo que gana la directa, de la matriz a la salida: IC1, IC7 e IC11. */
+const DIRECTA = 0.27 * 3.3 * 11;
 
 /** Crea un procesador con los mandos ya en su sitio (sin rampa). */
 function makeProcessor(knobs = {}) {
@@ -51,8 +53,8 @@ function makeProcessor(knobs = {}) {
   return p;
 }
 
-/** Corre n muestras; input(i) da la entrada, cv(i) los CV (digitales). */
-function run(p, n, input = () => 0, cv = {}) {
+/** Corre n muestras; input(i) da la entrada, cv(i) los CV (digitales). El Level, donde la directa sale a ×1. */
+function run(p, n, input = () => 0, cv = {}, level = 1 / DIRECTA) {
   const out = new Float32Array(n);
   const B = 128;
   for (let s = 0; s < n; s += B) {
@@ -65,7 +67,7 @@ function run(p, n, input = () => 0, cv = {}) {
       m[j] = cv.mix ? cv.mix(s + j) : 0;
     }
     const o = [[new Float32Array(B)]];
-    const alive = p.process([[inp]], o, { delayCV: d, mixCV: m });
+    const alive = p.process([[inp]], o, { delayCV: d, mixCV: m, level: [level] });
     assert.equal(alive, true);
     out.set(o[0][0].subarray(0, Math.min(B, n - s)), s);
   }
@@ -178,7 +180,15 @@ describe('Echo A.D.L. — Mix (RV5 LOG → IC5 → OTA 3080)', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('Echo A.D.L. — directa y eco', () => {
-  it('Mix a 0: la directa pasa a ganancia 1 en graves', () => {
+  it('Level a tope: la directa sale ×9,8, y topa en 10,5 V (IC7 e IC11)', () => {
+    const p = makeProcessor({ delay: 5, mix: 0, feedback: 0 });
+    const seno = (v) => (i) => v / 4 * Math.sin(2 * Math.PI * 440 * i / SR);
+    const a = toneAmplitude(run(p, SR, seno(0.5), {}, 1), 440, SR / 2, SR) * 4;
+    assert.ok(Math.abs(a - 0.5 * DIRECTA) < 0.05, `amplitud ${a} V`);
+    assert.ok(Math.abs(peak(run(p, SR / 2, seno(4), {}, 1)) * 4 - 10.5) < 0.1);
+  });
+
+  it('Mix a 0: la directa pasa sin perder graves', () => {
     const p = makeProcessor({ delay: 5, mix: 0, feedback: 0 });
     const y = run(p, SR, (i) => 0.25 * Math.sin(2 * Math.PI * 440 * i / SR));
     const a = toneAmplitude(y, 440, SR / 2, SR);
@@ -293,7 +303,7 @@ describe('Echo A.D.L. — ciclo de vida', () => {
   it('stop hace que process() devuelva false', () => {
     p.port.onmessage({ data: { type: 'stop' } });
     const o = [[new Float32Array(128)]];
-    assert.equal(p.process([[new Float32Array(128)]], o, { delayCV: [0], mixCV: [0] }), false);
+    assert.equal(p.process([[new Float32Array(128)]], o, { delayCV: [0], mixCV: [0], level: [1] }), false);
   });
 
   it('processorOptions.initial*: arranca con los mandos en su sitio, sin rampa', () => {
@@ -319,9 +329,9 @@ describe('Echo A.D.L. — ciclo de vida', () => {
     p.port.postMessage = (m) => messages.push(m);
     p._runBbd = () => { throw new Error('fallo'); };
     const o = [[new Float32Array(128).fill(1)]];
-    assert.equal(p.process([[new Float32Array(128)]], o, { delayCV: [0], mixCV: [0] }), true);
+    assert.equal(p.process([[new Float32Array(128)]], o, { delayCV: [0], mixCV: [0], level: [1] }), true);
     assert.equal(peak(o[0][0]), 0);
-    p.process([[new Float32Array(128)]], o, { delayCV: [0], mixCV: [0] });
+    p.process([[new Float32Array(128)]], o, { delayCV: [0], mixCV: [0], level: [1] });
     assert.deepEqual(messages.map(m => m.type), ['process-error']);
   });
 });

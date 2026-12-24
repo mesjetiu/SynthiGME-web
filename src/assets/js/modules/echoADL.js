@@ -2,7 +2,7 @@
  * EchoADLModule — Echo A.D.L. del Synthi 100 (plano D100-09 C1)
  *
  * Cadena de audio:
- *   inputGain(1) → echoADL.worklet → outputGain(level)
+ *   inputGain(1) → echoADL.worklet, que lleva el circuito entero, con su Level
  *
  * Controles:
  *   - Delay (0-10): reloj del BBD; hacia 10 el eco se alarga (~28 → ~571 ms).
@@ -48,7 +48,6 @@ export class EchoADLModule extends Module {
 
     this.inputGain = null;
     this.workletNode = null;
-    this.outputGain = null;
     this.isStarted = false;
   }
 
@@ -81,24 +80,20 @@ export class EchoADLModule extends Module {
       numberOfInputs: 1,
       numberOfOutputs: 1,
       outputChannelCount: [1],
-      parameterData: { delayCV: 0, mixCV: 0 },
+      parameterData: { delayCV: 0, mixCV: 0, level: this._levelDialToGain(this.values.level) },
       processorOptions
     });
     attachProcessorErrorHandler(this.workletNode, `echo-adl[${this.id}]`);
 
     this._sendAllKnobs();
 
-    this.outputGain = ctx.createGain();
-    this.outputGain.gain.value = this._levelDialToGain(this.values.level);
-
     this.inputGain.connect(this.workletNode);
-    this.workletNode.connect(this.outputGain);
 
     this.outputs.push({
       id: 'audio',
       kind: this.sourceKind,
       index: 0,
-      node: this.outputGain,
+      node: this.workletNode,
       label: this.name
     });
   }
@@ -123,13 +118,12 @@ export class EchoADLModule extends Module {
     }
     try {
       sendWorkletMessage(this.workletNode, { type: 'stop' });
-      safeDisconnectAll(this.inputGain, this.workletNode, this.outputGain);
+      safeDisconnectAll(this.inputGain, this.workletNode);
     } catch (error) {
       log.warn(`[${this.id}] stop error`, error);
     }
     this.inputGain = null;
     this.workletNode = null;
-    this.outputGain = null;
     this.outputs.length = 0;
     this.isStarted = false;
   }
@@ -156,20 +150,15 @@ export class EchoADLModule extends Module {
 
   setLevel(value) {
     this.values.level = clamp(value, 0, 10);
-    if (this._isDormant) {
-      return;
-    }
-    this._applyLevel();
+    this._mover('level', this._levelDialToGain(this.values.level), this.ramps.level);
   }
 
-  _applyLevel(targetValue = this.values.level) {
+  /** Lleva un mando al worklet. Dormido no hace falta: al despertar van todos. */
+  _mover(parametro, valor, ramp) {
+    if (this._isDormant) return;
+    const param = this.workletNode?.parameters?.get(parametro);
     const ctx = this.getAudioCtx();
-    if (!ctx || !this.outputGain) {
-      return;
-    }
-    setParamSmooth(this.outputGain.gain, this._levelDialToGain(targetValue), ctx, {
-      ramp: this.ramps.level
-    });
+    if (param && ctx) setParamSmooth(param, valor, ctx, { ramp });
   }
 
   getInputNode() {
@@ -180,10 +169,10 @@ export class EchoADLModule extends Module {
   }
 
   getOutputNode() {
-    if (!this.outputGain) {
+    if (!this.workletNode) {
       this._initAudioNodes();
     }
-    return this.outputGain;
+    return this.workletNode;
   }
 
   getDelayCVParam() {
@@ -202,18 +191,9 @@ export class EchoADLModule extends Module {
 
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
-
-    const ctx = this.getAudioCtx();
-    if (!ctx || !this.outputGain) {
-      return;
-    }
-    if (dormant) {
-      setParamSmooth(this.outputGain.gain, 0, ctx, { ramp: 0.01 });
-      return;
-    }
-    // Al despertar, los mandos que se movieron mientras dormía
-    this._applyLevel(this.values.level);
+    if (dormant) return;
     this._sendAllKnobs();
+    this.setLevel(this.values.level);
   }
 }
 

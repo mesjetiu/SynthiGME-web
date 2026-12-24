@@ -18,7 +18,8 @@
 //     del tope el lazo pasa de 1 y el eco autooscila (Handbook, p. 50)
 //   - Mix: RV5 10K LOG → IC5 → corriente de control del OTA 3080 (IC6),
 //     que solo dosifica el eco. La directa pasa siempre (R24).
-//   - Salida: IC7 suma directa y eco con 330K ‖ 100p (polo a 4,8 kHz)
+//   - Salida: IC7 suma directa y eco con 330K ‖ 100p (polo a 4,8 kHz), y
+//     detrás del mando Level, IC11 (×11). A tope, la directa sale ×9,8.
 //
 // Matrices (serigrafía de los paneles 5 y 6):
 //   Panel 5 (audio)
@@ -64,6 +65,9 @@ export default {
     ic7PoleHz: 4823,
     bbdClipV: 2.5,           // estimado: el plano ajusta el recorte, no da su nivel
     bbdNoiseV: 2e-4,
+    outputMixGain: 3.3,      // IC7: R26 330K contra R24 y R23, 100K
+    outputGain: 11,          // IC11: R33 33K en el plano; con los 100K de la placa anterior, 4,3
+    opampClipV: 10.5,        // IC7 e IC11, a ±12 V
     levelLogBase: 100        // Level: potenciómetro LOG, como los demás
   },
 

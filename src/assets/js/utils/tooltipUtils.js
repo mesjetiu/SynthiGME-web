@@ -13,10 +13,12 @@ import { STORAGE_KEYS } from './constants.js';
 import { clamp } from './math.js';
 import { t } from '../i18n/index.js';
 import sequencerConfig from '../configs/modules/sequencer.config.js';
+import { dialToLogGain } from './audioConversions.js';
 import { vcaGainToVoltage } from './voltageConstants.js';
 import {
   picoDeEnvolvente, tiempoDeAttack, tiempoDeCaida, tiempoDeDelay, voltiosDeDelay, voltiosDeMando, voltiosDeSustain
 } from './envolventeD100.js';
+import { gananciasDeMezcla, voltiosDeMix } from './reverbD100.js';
 import { haciaLaOscilacion, polo, voltiosDeFrecuencia } from './filtroD100.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -499,63 +501,26 @@ export function getKeyboardGateTooltipInfo() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Genera tooltip para el knob Mix de la reverb.
- * Muestra porcentaje wet y voltaje equivalente.
- *
+ * Rótulo de Mix de la reverb: cuánto abre la directa y cuánto los muelles, y los voltios del cursor.
  * @returns {function(number): string|null}
  */
 export function getReverbMixTooltipInfo() {
+  const plena = gananciasDeMezcla(voltiosDeMix(0)).directa;
+  const db = (ganancia) => (ganancia > 0 ? `${(20 * Math.log10(ganancia / plena)).toFixed(0)} dB` : 'off');
   return (dialValue) => {
+    const voltios = voltiosDeMix(clamp(dialValue, 0, 10));
     const parts = [];
-    const mixNorm = clamp(dialValue, 0, 10) / 10;
-
     if (showAudioTooltip()) {
-      const pct = (mixNorm * 100).toFixed(0);
-      parts.push(`${pct}% wet`);
+      const { directa, muelle } = gananciasDeMezcla(voltios);
+      parts.push(`dry ${db(directa)} · wet ${db(muelle)}`);
     }
-
-    if (showVoltageTooltip()) {
-      // ±2V cubre rango completo, dial 5 = 0V
-      const voltage = (dialValue - 5) * 0.4;
-      parts.push(`${voltage >= 0 ? '+' : ''}${voltage.toFixed(1)} V`);
-    }
-
+    if (showVoltageTooltip()) parts.push(conSigno(voltios));
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 }
 
-/**
- * Genera tooltip para el knob Level de la reverb.
- * Muestra ganancia y dB (curva log base 100).
- *
- * @param {number} [maxVpp=5] - Voltaje pico a pico máximo
- * @param {number} [logBase=100] - Base logarítmica de la curva
- * @returns {function(number): string|null}
- */
-export function getReverbLevelTooltipInfo(maxVpp = 5, logBase = 100) {
-  return (dialValue) => {
-    const parts = [];
-
-    let gain;
-    if (dialValue <= 0) {
-      gain = 0;
-    } else {
-      const normalized = clamp(dialValue, 0, 10) / 10;
-      gain = (Math.pow(logBase, normalized) - 1) / (logBase - 1);
-    }
-
-    if (showVoltageTooltip()) {
-      parts.push(`${(gain * maxVpp).toFixed(2)} Vp-p max`);
-    }
-
-    if (showAudioTooltip()) {
-      parts.push(formatGain(gain));
-      parts.push(gainToDb(gain));
-    }
-
-    return parts.length > 0 ? parts.join(' · ') : null;
-  };
-}
+/** Rótulo de Level de la reverb (10K LOG): la ganancia de la directa, plena, de la matriz a la salida. */
+export const getReverbLevelTooltipInfo = getEnvelopeShaperSignalLevelTooltipInfo;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ECHO A.D.L. TOOLTIPS
@@ -670,33 +635,22 @@ export function getEchoFeedbackTooltipInfo() {
   };
 }
 
-/**
- * Tooltip del Level del eco (LOG base 100).
- * @param {number} [logBase=100]
- * @returns {function(number): string|null}
- */
-export function getEchoLevelTooltipInfo(logBase = 100) {
-  return (dialValue) => {
-    if (!showAudioTooltip()) return null;
-    let gain = 0;
-    if (dialValue > 0) {
-      const normalized = clamp(dialValue, 0, 10) / 10;
-      gain = (Math.pow(logBase, normalized) - 1) / (logBase - 1);
-    }
-    return `${formatGain(gain)} · ${gainToDb(gain)}`;
-  };
-}
+/** Rótulo de Level del eco (10K LOG): la ganancia de la directa, de la matriz a la salida. */
+export const getEchoLevelTooltipInfo = getEnvelopeShaperSignalLevelTooltipInfo;
 
 /**
  * Genera tooltip para el LEVEL de un envío o un retorno de tratamiento
- * externo (panel 2): potenciómetro 10K LOG, ganancia y dB como el Level del
- * eco. Con el mando al tope, ganancia 1 (en el plano, ×3,55).
+ * externo (panel 2): potenciómetro 10K LOG, ganancia y dB. Con el mando al tope, ganancia 1 (en el plano, ×3,55).
  *
  * @param {number} [logBase=100] - Base logarítmica de la curva
  * @returns {function(number): string|null}
  */
 export function getTreatmentLevelTooltipInfo(logBase = 100) {
-  return getEchoLevelTooltipInfo(logBase);
+  return (dialValue) => {
+    if (!showAudioTooltip()) return null;
+    const gain = dialToLogGain(clamp(dialValue, 0, 10), logBase);
+    return `${formatGain(gain)} · ${gainToDb(gain)}`;
+  };
 }
 
 /**
@@ -741,39 +695,8 @@ export function getFrequencyMeterRangeTooltipInfo(getFunction) {
   };
 }
 
-/**
- * Genera tooltip para el knob Level del Ring Modulator.
- * Muestra ganancia y dB (curva log base 100).
- * Misma curva logarítmica que el Level de la reverb (10K LOG pot).
- *
- * @param {number} [maxVpp=8] - Voltaje pico a pico máximo de entrada
- * @param {number} [logBase=100] - Base logarítmica de la curva
- * @returns {function(number): string|null}
- */
-export function getRingModLevelTooltipInfo(maxVpp = 8, logBase = 100) {
-  return (dialValue) => {
-    const parts = [];
-
-    let gain;
-    if (dialValue <= 0) {
-      gain = 0;
-    } else {
-      const normalized = clamp(dialValue, 0, 10) / 10;
-      gain = (Math.pow(logBase, normalized) - 1) / (logBase - 1);
-    }
-
-    if (showVoltageTooltip()) {
-      parts.push(`${(gain * maxVpp).toFixed(2)} Vp-p max`);
-    }
-
-    if (showAudioTooltip()) {
-      parts.push(formatGain(gain));
-      parts.push(gainToDb(gain));
-    }
-
-    return parts.length > 0 ? parts.join(' · ') : null;
-  };
-}
+/** Rótulo de Level de un modulador de anillo (10K LOG): la ganancia detrás del multiplicador, que da A · B / 10. */
+export const getRingModLevelTooltipInfo = getEnvelopeShaperSignalLevelTooltipInfo;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TOOLTIPS PARA ENVELOPE SHAPERS

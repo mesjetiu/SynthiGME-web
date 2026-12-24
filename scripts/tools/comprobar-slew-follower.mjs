@@ -68,6 +68,8 @@ const result = await page.evaluate(async () => {
   out.pins = {
     follower1ToSlew2: click(app.largeMatrixControl, rowFollower1, colSlew2In)
   };
+  // El pin conecta cuando sus módulos han arrancado, unos milisegundos después
+  for (let i = 0; i < 100 && !p6.connections[`${rowFollower1}:${colSlew2In}`]; i++) await new Promise(r => setTimeout(r, 20));
   app.dormancyManager?.flushPendingUpdate?.();
   out.awake = {
     slew2: !app.dormancyManager.isDormant('slew-limiter-2'),

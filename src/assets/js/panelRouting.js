@@ -686,8 +686,11 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
     }
     app.ensureAudio();
     const ctx = app.engine.audioCtx;
+    const fallos = (app._panel3Routing.fallos ??= new Map());  // en qué estaba, por si no se puede conectar
+    fallos.set(key, 'motor');
     if (!ctx) return false;
     await esperarWorklets(app);
+    fallos.set(key, app.engine.workletReady ? 'origen' : 'motor');
 
     // Obtener nodo de salida según tipo de fuente
     let outNode = null;
@@ -833,6 +836,7 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
 
     // Determinar nodo de destino según tipo
     let destNode = null;
+    fallos.set(key, 'destino');
     if (dest.kind === 'outputBus') {
       const busIndex = dest.bus - 1;
       destNode = app.engine.getOutputBusNode(busIndex);
@@ -1064,8 +1068,11 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     }
     app.ensureAudio();
     const ctx = app.engine.audioCtx;
+    const fallos = (app._panel6Routing.fallos ??= new Map());  // en qué estaba, por si no se puede conectar
+    fallos.set(key, 'motor');
     if (!ctx) return false;
     await esperarWorklets(app);
+    fallos.set(key, app.engine.workletReady ? 'origen' : 'motor');
 
     // ─────────────────────────────────────────────────────────────────────
     // OBTENER NODO DE SALIDA DE LA FUENTE
@@ -1266,6 +1273,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     // OBTENER NODO DE ENTRADA DEL DESTINO
     // ─────────────────────────────────────────────────────────────────────
     let destNode = null;
+    fallos.set(key, 'destino');
 
     if (dest.kind === 'oscFreqCV') {
       // Destino: Entrada CV de frecuencia del oscilador
@@ -1295,9 +1303,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
       // Verificar que el engine esté disponible y los worklets cargados
       if (!app.engine || !app.engine.workletReady) {
         log.warn(' Engine or worklets not ready for audio-rate CV');
-        // Fallback a conexión dummy (el CV no tendrá efecto)
-        destNode = ctx.createGain();
-        destNode.gain.value = 0;
+        return false;
       } else {
         const cvPassthrough = ctx.createGain();
         cvPassthrough.gain.value = 1;
@@ -1320,8 +1326,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
           log.info(` Panel 6: Audio-rate CV connected to output level bus ${busIndex + 1}`);
         } else {
           log.warn(' Failed to connect CV to VCA worklet');
-          destNode = ctx.createGain();
-          destNode.gain.value = 0;
+          return false;
         }
       }
     } else if (dest.kind === 'outputBus') {

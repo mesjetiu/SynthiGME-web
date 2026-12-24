@@ -125,6 +125,28 @@ export class UndoRedoManager {
     };
     for (const pila of [this._undoStack, this._redoStack]) pila.forEach((paso) => { paso.foto = incorporar(paso.foto); });
     if (this._currentSnapshot) this._currentSnapshot = incorporar(this._currentSnapshot);
+    for (const pila of [this._undoStack, this._redoStack]) this._quitarPasosVacios(pila);
+  }
+  
+  /** Los pasos que ya no cambian nada: deshacerlos sería una pulsación que no hace nada. */
+  _quitarPasosVacios(pila) {
+    for (let i = pila.length - 1; i >= 0; i--) {
+      const despues = i === pila.length - 1 ? this._currentSnapshot : pila[i + 1].foto;
+      if (pila[i].aparte === undefined && pila[i].foto === despues) pila.splice(i, 1);
+    }
+  }
+  
+  /**
+   * Lo que al final no ha podido ser (un pin que no se conecta): se quita ya de
+   * todo el historial, con el paso que lo puso.
+   * @param {string} clave
+   * @param {(estado: object) => void} poner
+   */
+  corregir(clave, poner) {
+    this.registrarAjeno(clave, poner);
+    if (this._applying) return;
+    this._incorporarAjenos();
+    this._notifyListeners();
   }
   
   /**
@@ -201,6 +223,7 @@ export class UndoRedoManager {
    * @returns {boolean} true si se deshizo algo
    */
   undo() {
+    if (!this._applying) this._incorporarAjenos();
     if (!this.canUndo) return false;
     return this._mover(this._undoStack, this._redoStack, 'Undo');
   }
@@ -210,6 +233,7 @@ export class UndoRedoManager {
    * @returns {boolean} true si se rehizo algo
    */
   redo() {
+    if (!this._applying) this._incorporarAjenos();
     if (!this.canRedo) return false;
     return this._mover(this._redoStack, this._undoStack, 'Redo');
   }
@@ -217,7 +241,6 @@ export class UndoRedoManager {
   /** Pasa la foto actual a una pila y aplica la última de la otra. */
   _mover(desde, hacia, nombre) {
     if (!this._applyFn) return false;
-    this._incorporarAjenos();
     const { foto, aparte } = desde.pop();
     if (aparte === undefined) hacia.push({ foto: this._currentSnapshot });
     else {

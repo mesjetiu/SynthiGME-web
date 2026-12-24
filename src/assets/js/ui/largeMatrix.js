@@ -27,6 +27,9 @@ import { flashPinGlow } from './glowManager.js';
 import { applyBox, requireBox } from '../utils/panelBox.js';
 import { pulsacionLarga } from '../utils/pulsacionLarga.js';
 import { mandaLaVista, TOQUE_PX } from '../utils/mandosAlTacto.js';
+import { createLogger } from '../utils/logger.js';
+
+const log = createLogger('Matriz');
 
 /** Tiempo en ms para detectar pulsación larga (touch) */
 const LONG_PRESS_DURATION = 500;
@@ -271,6 +274,10 @@ export class LargeMatrix {
     this.onPinColorChange = null;
     /** Pines a medio conectar: 'fila:columna' → promesa (_enTurno) */
     this._turnos = new Map();
+    /** El último encargo de cada pin que aún no ha contestado (_avisarPin) */
+    this._encargos = new Map();
+    /** Un pin que no se ha podido conectar, ya quitado: (fila, columna) */
+    this.onPinRechazado = null;
 
     // Función para determinar el contexto de un pin (audio, control, oscilloscope)
     // Se configura desde app.js para detectar conexiones al osciloscopio
@@ -384,8 +391,7 @@ export class LargeMatrix {
         pinColor = this._getEffectivePinColor(rowIndex, colIndex);
       }
 
-      const allow = this._avisarPin(rowIndex, colIndex, nextActive, btn, pinColor) !== false;
-      if (!allow) return;
+      if (this._avisarPin(rowIndex, colIndex, nextActive, btn, pinColor) === false) return;
       btn.classList.toggle('active', nextActive);
 
       // Aplicar clase de color si se activa
@@ -906,8 +912,7 @@ export class LargeMatrix {
       document.dispatchEvent(new CustomEvent('synth:userInteraction'));
     } else if (shouldActivate) {
       // Pin inactivo: activarlo con el color seleccionado
-      const allow = this._avisarPin(row, col, true, btn, selectedColor) !== false;
-      if (allow) {
+      if (this._avisarPin(row, col, true, btn, selectedColor) !== false) {
         btn.classList.add('active');
         this._applyPinColorClass(btn, selectedColor);
         document.dispatchEvent(new CustomEvent('synth:userInteraction'));
@@ -1067,9 +1072,39 @@ export class LargeMatrix {
     return r;
   }
 
-  _avisarPin(row, col, activo, btn, color) {
+  /**
+   * Conecta o desconecta un pin. Si no se puede conectar, se quita: dibujado
+   * parecería que suena. La respuesta suele llegar más tarde (una promesa), y
+   * solo cuenta si entretanto no se le ha pedido otra cosa.
+   * @param {boolean} [ajeno] - lo ha puesto otro aparato de la sala: allí sí
+   *   puede sonar, y quitarlo aquí se lo quitaría a todos
+   */
+  _avisarPin(row, col, activo, btn, color, ajeno = false) {
     if (!this.onToggle) return true;
-    return this._enTurno(row, col, () => (activo ? this.onToggle(row, col, true, btn, color) : this.onToggle(row, col, false, btn)));
+    const key = `${row}:${col}`;
+    const encargo = {};
+    this._encargos.set(key, encargo);
+    const contestar = (ok) => {
+      if (this._encargos.get(key) !== encargo) return;
+      this._encargos.delete(key);
+      if (activo && !ajeno && ok === false) this._quitarRechazado(row, col);
+    };
+    const r = this._enTurno(row, col, () => (activo ? this.onToggle(row, col, true, btn, color) : this.onToggle(row, col, false, btn)));
+    if (typeof r?.then === 'function') r.then(contestar, (e) => { log.error(`Pin ${key}:`, e); contestar(false); });
+    else contestar(r);
+    return r;
+  }
+
+  /** @private */
+  _quitarRechazado(row, col) {
+    this._pinColors.delete(`${row}:${col}`);
+    const btn = this._pins.get(`${row}:${col}`);
+    if (btn) {
+      btn.classList.remove('active');
+      this._removePinColorClasses(btn);
+      this._programarBarrido();
+    }
+    this.onPinRechazado?.(row, col);
   }
 
   setToggleHandler(handler) {
@@ -1232,11 +1267,12 @@ export class LargeMatrix {
    * @param {number} row
    * @param {number} col
    * @param {string|null} [color] - null para quitarlo; sin decirlo, el que le toca de por sí
-   * @param {{ ejecutar?: (fn: () => *) => * }} [opciones] - quién lanza la
-   *   conexión de audio, por si hay que ponerlas en fila (son asíncronas)
+   * @param {{ ejecutar?: (fn: () => *) => *, ajeno?: boolean }} [opciones] - quién lanza la
+   *   conexión de audio, por si hay que ponerlas en fila (son asíncronas), y si el pin
+   *   lo ha puesto otro aparato (ver _avisarPin)
    * @returns {string|null} cómo ha quedado el pin
    */
-  ponerPin(row, col, color, { ejecutar = (fn) => fn() } = {}) {
+  ponerPin(row, col, color, { ejecutar = (fn) => fn(), ajeno = false } = {}) {
     if (!this._built) return null;
     const btn = this.getPinElement(row, col);
     if (!btn || btn.disabled || btn.classList.contains('is-hidden-pin')) return null;
@@ -1261,10 +1297,10 @@ export class LargeMatrix {
       this._applyPinColorClass(btn, color);
       ejecutar(() => (puesto
         ? this._enTurno(row, col, () => this.onPinColorChange?.(row, col, color, btn))
-        : this._avisarPin(row, col, true, btn, color)));
+        : this._avisarPin(row, col, true, btn, color, ajeno)));
       flashPinGlow(btn);
     }
-    return color;
+    return btn.classList.contains('active') ? color : null;
   }
 
   /**

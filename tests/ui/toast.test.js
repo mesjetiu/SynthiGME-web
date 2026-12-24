@@ -29,6 +29,7 @@ if (typeof globalThis.document === 'undefined') {
         className: '',
         textContent: '',
         _classes: new Set(),
+        setAttribute() {},
         classList: {
           add(...classes) { classes.forEach(c => el._classes.add(c)); },
           remove(...classes) { classes.forEach(c => el._classes.delete(c)); },

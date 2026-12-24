@@ -31,6 +31,7 @@ import { flashGlow } from '../ui/glowManager.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { sessionManager } from '../state/sessionManager.js';
 import { pulsados as losDeAqui, pulsacionValida } from '../core/pulsados.js';
+import { ponerPinEnEstado } from '../state/pinEnEstado.js';
 import { mandosDe, ponerEnRuta } from './mandos.js';
 
 const log = createLogger('Sala');
@@ -47,22 +48,11 @@ const MS_DESTELLO = 400;
 const MS_AVISO = 250;
 
 const COLORES = new Set(['WHITE', 'GREY', 'GREEN', 'RED', 'BLUE', 'YELLOW', 'CYAN', 'PURPLE']);
-/** Dónde guardan los patches cada matriz. */
-const MATRICES = { audio: 'matrixAudio', control: 'matrixControl' };
 
 /** Parte la clave de un pin; null si no lo es. */
 export function leerPin(clave) {
   const m = /^(audio|control)\/(\d{1,2})\/(\d{1,2})$/.exec(clave);
   return m ? { matriz: m[1], r: Number(m[2]), c: Number(m[3]) } : null;
-}
-
-/** Pone un pin en un patch (los del historial de deshacer). */
-export function ponerPinEnEstado(estado, { matriz: nombre, r, c }, valor) {
-  const matriz = estado.modules?.[MATRICES[nombre]];
-  if (!matriz) return;
-  matriz.connections = matriz.connections.filter(p => p[0] !== r || p[1] !== c);
-  if (valor !== null) matriz.connections.push([r, c, valor]);
-  matriz.connections.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
 
 export class EnlaceSynthi {
@@ -96,7 +86,7 @@ export class EnlaceSynthi {
       const valor = mando.leer();
       if (mando.vale(valor)) estado.set(clave, valor);
     }
-    for (const nombre of Object.keys(MATRICES)) {
+    for (const nombre of ['audio', 'control']) {
       for (const [r, c, color] of this._matriz(nombre)?.pinesPuestos() ?? []) estado.set(`${nombre}/${r}/${c}`, color);
     }
     return estado;
@@ -238,7 +228,7 @@ export class EnlaceSynthi {
     if (valor !== null && !COLORES.has(valor)) return false;
     const matriz = this._matriz(k.matriz);
     if (!matriz || k.r >= matriz.rows || k.c >= matriz.cols) return false;
-    const queda = matriz.ponerPin(k.r, k.c, valor, { ejecutar: (fn) => this._enFila(clave, matriz, k, fn) });
+    const queda = matriz.ponerPin(k.r, k.c, valor, { ajeno: true, ejecutar: (fn) => this._enFila(clave, matriz, k, fn) });
     return this._apuntar(clave, queda, k);
   }
 

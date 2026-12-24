@@ -46,6 +46,7 @@ export function showToast(message, optionsOrDuration = 2000) {
     toast = document.createElement('div');
     toast.id = 'appToast';
     toast.className = 'toast';
+    toast.setAttribute('role', 'status');
     document.body.appendChild(toast);
   }
   

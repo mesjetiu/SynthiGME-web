@@ -2493,6 +2493,42 @@ toast.dspRequired:
   pt: O motor de áudio está desativado. Ative-o nas configurações de áudio.
   cs: Zvukový engine je zakázán. Povolte jej v nastavení zvuku.
 
+toast.pinRejected:
+  en: "Could not connect {pin}: {reason}"
+  es: "No se ha podido conectar {pin}: {reason}"
+  fr: "Impossible de connecter {pin} : {reason}"
+  de: "{pin} konnte nicht verbunden werden: {reason}"
+  it: "Impossibile collegare {pin}: {reason}"
+  pt: "Não foi possível ligar {pin}: {reason}"
+  cs: "Nelze propojit {pin}: {reason}"
+
+toast.pinsRejected:
+  en: "{n} pins could not be connected: {reason}"
+  es: "No se han podido conectar {n} pines: {reason}"
+  fr: "Impossible de connecter {n} broches : {reason}"
+  de: "{n} Stifte konnten nicht verbunden werden: {reason}"
+  it: "Impossibile collegare {n} pin: {reason}"
+  pt: "Não foi possível ligar {n} pinos: {reason}"
+  cs: "Nelze propojit kolíky ({n}): {reason}"
+
+toast.pinReason.engine:
+  en: the browser has not started the audio engine
+  es: el navegador no ha arrancado el motor de audio
+  fr: "le navigateur n'a pas démarré le moteur audio"
+  de: der Browser hat die Audio-Engine nicht gestartet
+  it: il browser non ha avviato il motore audio
+  pt: o navegador não iniciou o motor de áudio
+  cs: prohlížeč nespustil zvukový engine
+
+toast.pinReason.module:
+  en: "{module} has not started"
+  es: "{module} no ha arrancado"
+  fr: "{module} n'a pas démarré"
+  de: "{module} ist nicht gestartet"
+  it: "{module} non è partito"
+  pt: "{module} não arrancou"
+  cs: "{module}: modul se nespustil"
+
 quickbar.fullscreen:
   en: "Full screen"
   es: "Pantalla completa"

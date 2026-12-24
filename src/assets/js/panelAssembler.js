@@ -43,6 +43,7 @@ import { FrequencyMeterDisplay }        from './ui/frequencyMeterDisplay.js';
 import { ModuleFrame }                  from './ui/moduleFrame.js';
 import { Toggle }                       from './ui/toggle.js';
 import { Knob }                         from './ui/knob.js';
+import { pinRechazado } from './ui/pinRechazado.js';
 import { iniciarCabecerasMatrices }     from './ui/cabecerasMatriz.js';
 import { t }                            from './i18n/index.js';
 import { createKnob }                   from './ui/knobFactory.js';
@@ -3270,6 +3271,8 @@ export function buildLargeMatrices(app) {
     //
     app.largeMatrixAudio.onPinColorChange = (row, col, color) => cambiarColorPin('audio', row, col, color, app);
     app.largeMatrixControl.onPinColorChange = (row, col, color) => cambiarColorPin('control', row, col, color, app);
+    app.largeMatrixAudio.onPinRechazado = (row, col) => pinRechazado('audio', app._panel3Routing, row, col);
+    app.largeMatrixControl.onPinRechazado = (row, col) => pinRechazado('control', app._panel6Routing, row, col);
 
     // ─────────────────────────────────────────────────────────────────────────
     // INACTIVE PINS VISIBILITY

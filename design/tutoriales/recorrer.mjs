@@ -109,6 +109,36 @@ const OIDO = {
     });
     return [cents(o.arriba, o.abajo, 2400) && o.db.every(d => d > -30), o];
   },
+
+  // El secuenciador: lo que suena desde el principio de lo grabado
+  'grabadora-de-gestos/repite': async () => { const o = await secuencia(3200); return [o.curva[0] < 90 && Math.max(...o.curva) > 500, o.curva.join(' ')]; },
+  'grabadora-de-gestos/al-filtro': async () => { const o = await secuencia(300); return [Math.max(...o.curva) < 70, o.curva]; },
+  'grabadora-de-gestos/otra-vez': async () => { const o = await secuencia(3200, { f: 66 }); return [Math.max(...o.brillo) - Math.min(...o.brillo) > 20 && Math.max(...o.curva) < 70, o.brillo.join(' ')]; },
+  'reloj-del-secuenciador/sin-reloj': async () => { const o = await secuencia(1500, { botones: [] }); return [o.notas.length === 1 && Math.abs(o.notas[0] - 132) < 2, o.notas]; },
+  'reloj-del-secuenciador/pin-reloj': async () => { const o = await secuencia(4000); return [escala(o.notas) && o.notas.length > 13 && o.notas.length < 20, o.notas.map(Math.round).join(' ')]; },
+  'reloj-del-secuenciador/velocidad': async () => { const o = await secuencia(4000); return [escala(o.notas) && o.notas.length > 35, o.notas.length]; },
+  'reloj-del-secuenciador/parar': async () => { const o = await secuencia(1000, { botones: [] }); return [o.notas.length === 1 && o.db > -40, o.notas]; },
+  'reloj-del-secuenciador/a-mano': async () => {
+    const h = [];
+    for (const b of [[], ['stepForward'], ['stepReverse']]) h.push((await secuencia(400, { botones: b })).notas[0]);
+    return [Math.abs(h[0] - h[2]) < 1 && Math.abs(h[0] - h[1]) > 5, h];
+  },
+  'reloj-del-secuenciador/al-reves': async () => {
+    // Adelante unos pasos, para que haya camino de vuelta
+    await secuencia(3000);
+    const o = await secuencia(3500, { botones: ['runReverse'] });
+    return [o.notas.slice(1, 6).filter((h, i) => h < o.notas[i]).length >= 4 && await page.evaluate(() => window._synthApp._sequencerModule.marcha.desborde), o.notas.map(Math.round).join(' ')];
+  },
+  'graba-una-melodia/escuchar': async () => { const o = await secuencia(3800); return [acorde(o.notas) && Math.min(...o.niveles) < -60, `${o.notas} | ${o.niveles}`]; },
+  'graba-una-melodia/despacio': async () => { const o = await secuencia(6500); return [acorde(o.notas), o.notas]; },
+  'escribir-sin-tocar/escuchar': async () => { const o = await secuencia(3600); return [campanero(o.notas), o.notas.map(Math.round).join(' ')]; },
+  'escribir-sin-tocar/canon': async () => { const o = await secuencia(2000); return [campanero(o.notas), o.notas.map(Math.round).join(' ')]; },
+  'atrapa-el-azar/pin-azar': async () => { const o = await secuencia(2500, { botones: [] }); return [o.notas.length === 1, o.notas]; },
+  'atrapa-el-azar/otra-vez': async () => {
+    const [a, b] = [await secuencia(3500), await secuencia(3500)];
+    const iguales = a.notas.slice(0, 6).filter((h, i) => Math.abs(1200 * Math.log2(h / b.notas[i])) < 10).length;
+    return [a.notas.length >= 6 && iguales >= 5, `${a.notas.map(Math.round).join(' ')} | ${b.notas.map(Math.round).join(' ')}`];
+  },
   'octava-afinada/desafinado': async () => { const c = await contra(60); return [c < -170 && c > -210, c]; },
   'octava-afinada/afinar': async () => { const c = await contra(60); return [Math.abs(c) < 4, c]; },
   'octava-afinada/comprobar': async () => { const c = [await contra(36), await contra(84)]; return [Math.abs(c[0] + 2400) < 5 && Math.abs(c[1] - 2400) < 8, c]; },
@@ -121,6 +151,22 @@ const OIDO = {
 };
 
 const cents = (a, b, cuantos, holgura = 6) => Math.abs(1200 * Math.log2(a / b) - cuantos) < holgura;
+/** Lo que suena por el canal 1 tras apretar unos botones del secuenciador: sus notas, su curva y lo fuerte. */
+const secuencia = (ms, { botones = ['resetSequence', 'runForward'], f } = {}) => page.evaluate(async ({ ms, botones, f }) => {
+  for (const b of botones) S.boton(b);
+  await S.espera(60);
+  const { x } = await S.graba(() => S.espera(ms));
+  const trozos = Array.from({ length: Math.floor(ms / 400) }, (_, i) => [i * 0.4, (i + 1) * 0.4]);
+  return { notas: S.tramos(x), curva: S.curva(x, 0.15), niveles: S.niveles(x, 0.1), db: S.db(S.rms(x)),
+    // El sexto armónico, en dB sobre el primero
+    ...(f && { brillo: trozos.map(([a, b]) => S.arm(x, f, 6, a, b)[5]) }) };
+}, { ms, botones, f });
+/** ¿Salen seguidas las notas de `de`, en semitonos sobre la primera, a menos de 5 cents? */
+const salen = (notas, de) => notas.some((n, i) => notas.length >= i + de.length && de.every((s, k) => cents(notas[i + k], n, s * 100, 5)));
+const escala = (notas) => salen(notas, [0, 2, 4, 5, 7, 9, 11, 12]);
+/** Lo que toca «Hazlo por mí» al grabar, y lo que escribe. */
+const acorde = (notas) => salen(notas.filter((h, i) => Math.abs(1200 * Math.log2(h / (notas[i - 1] ?? 1))) > 30), [0, 4, 7, 12]);
+const campanero = (notas) => salen(notas, [0, 2, 4, 0, 4, 5, 7]);
 /** Los hercios de cada tecla del teclado de arriba. */
 const alturas = (...notas) => page.evaluate(async (notas) => {
   const r = [];

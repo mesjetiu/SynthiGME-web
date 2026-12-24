@@ -68,6 +68,18 @@ export const ponerOido = (page) => page.evaluate(async () => {
       const uno = fuerza(f);
       return Array.from({ length: cuantos }, (_, n) => Math.round(20 * Math.log10(fuerza((n + 1) * f) / uno)));
     },
+    /** Los hercios de cada tramo en que no cambian: las notas, una detrás de otra. */
+    tramos(x, paso = 0.02) {
+      const t = [];
+      for (let i = 0; i * paso < x.length / ctx.sampleRate - paso; i++) {
+        const hz = S.hz(x, i * paso, (i + 2) * paso);
+        const u = t.at(-1);
+        if (u && Math.abs(1200 * Math.log2(hz / u.hz)) < 25) u.n++; else t.push({ hz, n: 1, i });
+      }
+      return t.filter(u => u.n > 2).map(u => S.hz(x, (u.i + 1) * paso, (u.i + u.n) * paso));
+    },
+    /** Un botón del secuenciador, el de verdad: vale también en la web compilada. */
+    boton(b) { document.querySelector(`[data-pulsa="boton/${b}"]`).click(); },
     /** Los hercios del oscilador `n` solo, que va directo al canal 1 por su triángulo con el otro. */
     async solo(n, otro) {
       S.quita('audio', `osc/${otro}/triPulse`, 'salida/1');

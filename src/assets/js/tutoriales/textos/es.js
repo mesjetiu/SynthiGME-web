@@ -14,6 +14,9 @@
  *   «Handbook for Synthi 100», pp. 54, 56, 57 y 58. Los voltios de la tecla más grave y la más aguda, y ajustar por
  *   batidos en el taller: manual D100, pp. 3, 4 y 14.
  * - Lo que se dice que se oye en los tutoriales de los teclados está medido: design/tutoriales/medir_teclados.mjs.
+ * - El secuenciador, comparado con un magnetófono de seis pistas, y que sin reloj no ocurre nada: «Handbook for Synthi
+ *   100», pp. 76 y 77. El montaje típico y «tiresome but unavoidable»: p. 78. Meter los datos sin tocar en directo: p. 9.
+ *   El azar «frozen» en la memoria: pp. 65 y 66. Lo que se dice que se oye: design/tutoriales/medir_secuenciador.mjs.
  *
  * Un paso de mirar lleva `texto` en vez de `donde`, `raton`, `dedo` y `hecho`. `antes` y `ahora` son los dos
  * nombres del botón de comparar; `pie`, lo que va bajo el dibujo.
@@ -66,6 +69,9 @@ export default {
     pasado: 'Se ha ido de su sitio: {que}.',
     loMontado: 'lo que venía montado',
     otroPin: 'Has puesto un pin en la fila {fila}, columna {columna}. Quítalo igual que lo has puesto y prueba donde se cruzan las dos luces.',
+    ofof: 'Se ha acabado la memoria: el panel 4 pone «ofof» y ya no graba ni avanza.',
+    alPrincipio: 'Volver al principio',
+    otraNota: 'Ese paso ya está escrito con otra nota. Lo más fácil es repetirlo desde aquí.',
     fila: 'fila {n}',
     columna: 'columna {n}',
     silencio: 'El sonido está silenciado.',
@@ -125,6 +131,7 @@ export default {
     filtros: 'Los filtros',
     control: 'Unos mandan en otros',
     teclados: 'Los teclados',
+    secuenciador: 'El secuenciador',
     afinar: 'Afinar'
   },
   fuentes: {
@@ -763,6 +770,327 @@ export default {
           raton: 'Deja una tecla bajada en el teclado de abajo y toca tres distintas en el de arriba.',
           dedo: 'Deja una tecla bajada en el teclado de abajo y toca tres distintas en el de arriba.',
           hecho: 'Una nota larga abajo y una melodía encima. Cambia la de abajo cuando quieras: cada mano va por su lado.'
+        }
+      }
+    },
+    'grabadora-de-gestos': {
+      titulo: 'Una grabadora de gestos',
+      portada: 'El secuenciador del Synthi parece una grabadora, pero no graba sonidos: graba movimientos. Vas a mover un joystick una vez, y el Synthi lo repetirá él solo.',
+      montado: 'Suena un zumbido grave, el oscilador 1. El joystick de la izquierda va a la entrada del secuenciador, y su pista A manda en la altura. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Grabó tu mano',
+        texto: 'No ha grabado ningún sonido, sino los voltios del joystick, paso a paso. Por eso lo mismo sirve para una altura que para un filtro. Tiene seis pistas como esta, de la A a la F, y cuatro llaves para dar órdenes de sí o no.',
+        dato: 'El manual de uso lo compara con un magnetófono de seis pistas, con memoria digital en vez de cinta.'
+      },
+      pasos: {
+        secuenciador: {
+          titulo: 'El secuenciador',
+          texto: 'Lo que brilla es el secuenciador. Arriba, una fila de palancas dice qué se graba; debajo, los botones lo ponen en marcha y lo paran. A sus lados están los dos joysticks.',
+          dato: 'Su memoria tiene 1024 pasos, del 0 al 1023.'
+        },
+        palanca: {
+          titulo: 'Prepárate para grabar',
+          nombre: 'la palanca A/B + Key 1',
+          donde: 'Brilla en el pupitre, a la derecha del todo, entre los dos joysticks: es la primera palanca, A/B + Key 1.',
+          raton: 'Baja la primera palanca, A/B + Key 1: haz clic en ella. Abajo graba; arriba protege lo grabado.',
+          dedo: 'Baja la primera palanca, A/B + Key 1: tócala. Abajo graba; arriba protege lo grabado.',
+          hecho: 'La pista A grabará en cuanto el secuenciador eche a andar.'
+        },
+        gesto: {
+          titulo: 'Graba un gesto',
+          nombre: ['Run Forward', 'el joystick de la izquierda', 'Stop'],
+          donde: ['Brilla en la fila de botones del secuenciador: es Run Forward.', 'Brilla el joystick de la izquierda, junto al secuenciador.', 'Brilla en la fila de botones del secuenciador: es Stop.'],
+          raton: ['Pulsa Run Forward: empieza a grabar.', 'Está grabando. Arrastra el joystick hacia arriba y hacia abajo, despacio, unos segundos. Solo cuenta de la mitad hacia arriba.', 'Para la grabación: pulsa Stop.'],
+          dedo: ['Pulsa Run Forward: empieza a grabar.', 'Está grabando. Arrastra el joystick con el dedo hacia arriba y hacia abajo, despacio, unos segundos. Solo cuenta de la mitad hacia arriba.', 'Para la grabación: pulsa Stop.'],
+          hecho: 'Has grabado cómo se movía tu mano. Lo que oías ya pasaba por el secuenciador, en escalones de unas catorce veces por segundo.',
+          pie: 'La línea es tu mano; las barras, lo que se queda en cada paso.'
+        },
+        repite: {
+          titulo: 'Que lo repita él',
+          nombre: ['la palanca A/B + Key 1', 'Reset Sequence', 'Run Forward'],
+          donde: ['Brilla la primera palanca del secuenciador.', 'Brilla en la fila de botones del secuenciador: es Reset Sequence.', 'Brilla en la fila de botones del secuenciador: es Run Forward.'],
+          raton: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
+          dedo: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
+          hecho: 'El joystick está quieto y el sonido se mueve: es tu gesto, igual que lo hiciste. Cuando se acaba lo grabado, vuelve al zumbido.',
+          pie: 'Los mismos pasos, sin tu mano.'
+        },
+        'al-filtro': {
+          titulo: 'Mándalo a otro sitio',
+          nombre: ['quitar el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control: es el pin de la pista A a la altura.', 'Brilla en la misma fila de la matriz de control, en otra columna.'],
+          raton: ['Quita el pin de la altura: haz clic en él, en la fila {fila}, columna {columna}.', 'Ponlo en el filtro: fila {fila} (pista A) y columna {columna} (frecuencia del filtro paso bajo 1).'],
+          dedo: ['Quita el pin de la altura, en la fila {fila}, columna {columna}: un toque lo señala y otro lo quita.', 'Ponlo en el filtro: fila {fila} (pista A) y columna {columna} (frecuencia del filtro paso bajo 1). Un toque lo señala y otro lo pone.'],
+          hecho: 'La grabación es la misma, pero ahora manda en un filtro, que he cerrado bastante.'
+        },
+        'otra-vez': {
+          titulo: 'El mismo gesto, otro sonido',
+          nombre: ['Reset Sequence', 'Run Forward'],
+          donde: ['Brilla en la fila de botones del secuenciador: es Reset Sequence.', 'Brilla en la fila de botones del secuenciador: es Run Forward.'],
+          raton: ['Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward.'],
+          dedo: ['Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward.'],
+          hecho: 'La nota ya no sube: se aclara y se oscurece, con el mismo movimiento de tu mano.'
+        }
+      }
+    },
+    'reloj-del-secuenciador': {
+      titulo: 'El reloj',
+      portada: 'El secuenciador no corre solo: necesita que alguien le marque los pasos. Ese alguien es un reloj, y hay que conectarlo como todo lo demás.',
+      montado: 'En la memoria hay grabada una escala, de do a do, una y otra vez. Manda en el oscilador 1. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Tú llevas el reloj',
+        texto: 'Un pulso del reloj, un paso. Lo grabado no cambia si vas deprisa, despacio, hacia atrás o a mano: solo cambia cuándo se lee. Y como el reloj entra por la matriz, podría ser otro: un oscilador, por ejemplo.'
+      },
+      pasos: {
+        'sin-reloj': {
+          titulo: 'No arranca',
+          nombre: 'Run Forward',
+          donde: 'Brilla en el pupitre, a la derecha del todo, entre los dos joysticks: es el botón Run Forward.',
+          raton: 'Pulsa Run Forward, para que corra hacia delante.',
+          dedo: 'Pulsa Run Forward, para que corra hacia delante.',
+          hecho: 'No pasa nada: la nota sigue igual. El secuenciador quiere correr, pero nadie le marca los pasos.',
+          dato: 'El manual de uso lo avisa: o se le conecta un reloj, o no ocurrirá nada.'
+        },
+        'pin-reloj': {
+          titulo: 'Conecta el reloj',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de sonido, en el pupitre, a la izquierda.',
+          raton: 'El secuenciador trae su propio reloj, sin conectar. Haz clic donde se cruzan la fila {fila} (salida del reloj) y la columna {columna} (entrada del reloj).',
+          dedo: 'El secuenciador trae su propio reloj, sin conectar. Toca donde se cruzan la fila {fila} (salida del reloj) y la columna {columna} (entrada del reloj): el primer toque lo señala y el segundo pone el pin.',
+          hecho: '¡Ya corre! Sube la escala a unas cuatro notas por segundo, y vuelve a empezar.',
+          pie: 'Cada barra es un paso de la memoria: cuanto más alta, más aguda la nota.'
+        },
+        velocidad: {
+          titulo: 'Más deprisa',
+          nombre: 'Clock Rate',
+          donde: 'Brilla en el pupitre, a la derecha del todo, entre los dos joysticks: es Clock Rate, el mando de abajo.',
+          raton: 'Sube Clock Rate, de 6 a 7 y medio.',
+          dedo: 'Toca Clock Rate y súbelo, de 6 a 7 y medio.',
+          hecho: 'Más del doble de rápido, y la escala no se ha vuelto más aguda. En una cinta, sí: lo que se acelera, sube.'
+        },
+        parar: {
+          titulo: 'Párala',
+          nombre: 'Stop',
+          donde: 'Brilla en la fila de botones del secuenciador: es Stop.',
+          raton: 'Pulsa Stop.',
+          dedo: 'Pulsa Stop.',
+          hecho: 'Se queda quieta en la nota por la que iba, y la nota sigue sonando. El número del panel 4 dice en qué paso está.'
+        },
+        'a-mano': {
+          titulo: 'Paso a paso',
+          nombre: ['Step Forward', 'Step Reverse'],
+          donde: ['Brilla en la fila de botones del secuenciador: es Step Forward.', 'Brilla en la fila de botones del secuenciador: es Step Reverse.'],
+          raton: ['Pulsa tres veces Step Forward.', 'Y dos veces Step Reverse.'],
+          dedo: ['Pulsa tres veces Step Forward.', 'Y dos veces Step Reverse.'],
+          hecho: 'Una nota adelante cada vez, o una atrás. Aquí el reloj no pinta nada: los pasos los das tú.'
+        },
+        'al-reves': {
+          titulo: 'Al revés',
+          nombre: 'Run Reverse',
+          donde: 'Brilla en la fila de botones del secuenciador: es Run Reverse.',
+          raton: 'Pulsa Run Reverse.',
+          dedo: 'Pulsa Run Reverse.',
+          hecho: 'La escala baja: lee la memoria hacia atrás. Al llegar al paso 0 se para, y en el panel 4 pone «ofof»: por ahí no hay más memoria.',
+          pie: 'La misma memoria, leída al revés.'
+        },
+        'al-principio': {
+          titulo: 'Vuelve a empezar',
+          nombre: ['Run Forward', 'Reset Sequence'],
+          donde: ['Brilla en la fila de botones del secuenciador: es Run Forward.', 'Brilla en la fila de botones del secuenciador: es Reset Sequence.'],
+          raton: ['Pulsa Run Forward: sale de ahí y vuelve a subir.', 'Pulsa dos veces Reset Sequence, sin pararla, cuando lleve unas notas.'],
+          dedo: ['Pulsa Run Forward: sale de ahí y vuelve a subir.', 'Pulsa dos veces Reset Sequence, sin pararla, cuando lleve unas notas.'],
+          hecho: 'Cada vez vuelve al paso 0 y sigue corriendo. Haciéndolo a compás, se repite siempre el mismo trozo.'
+        }
+      }
+    },
+    'graba-una-melodia': {
+      titulo: 'Graba una melodía',
+      portada: 'Tocas algo en el teclado y el Synthi lo repite. Es el montaje típico que explica el manual de uso, y lo vas a conectar tú: cuatro pines y una palanca.',
+      montado: 'El oscilador 1 pasa por la envolvente 1, y está todo afinado. El teclado no llega a ningún sitio: aún no suena nada. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Una melodía en la memoria',
+        texto: 'El teclado ya no manda en el oscilador: manda en el secuenciador, y el secuenciador en el oscilador. La pista A guarda la altura y la llave 1, cuándo se pulsa cada tecla. Si te equivocas al tocar, vuelve a bajar la palanca y graba encima.',
+        dato: 'Afinar esto era pesado, y el manual no lo esconde: «tedioso pero inevitable». Aquí te lo has encontrado hecho.'
+      },
+      pasos: {
+        entrar: {
+          titulo: 'Del teclado al secuenciador',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control, a la derecha del pupitre.', 'Brilla cerca, dos columnas a la derecha.'],
+          raton: ['La altura, a las pistas. Haz clic donde se cruzan la fila {fila} (teclado de arriba, altura) y la columna {columna} (entrada de las pistas A, C y E).', 'Y el disparo, a las llaves. Haz clic donde se cruzan la fila {fila} (teclado de arriba, disparo) y la columna {columna} (entrada de las llaves).'],
+          dedo: ['La altura, a las pistas. Toca donde se cruzan la fila {fila} (teclado de arriba, altura) y la columna {columna} (entrada de las pistas A, C y E): el primer toque lo señala y el segundo pone el pin.', 'Y el disparo, a las llaves. Toca donde se cruzan la fila {fila} (teclado de arriba, disparo) y la columna {columna} (entrada de las llaves): el primer toque lo señala y el segundo pone el pin.'],
+          hecho: 'El teclado ya le cuenta al secuenciador qué tecla tocas y cuánto rato.'
+        },
+        salir: {
+          titulo: 'Del secuenciador al sonido',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control, más arriba.', 'Brilla en la matriz de control, a la izquierda.'],
+          raton: ['La pista A dirá la nota. Haz clic donde se cruzan la fila {fila} (pista A) y la columna {columna} (frecuencia del oscilador 1).', 'La llave 1 dirá cuándo suena. Haz clic donde se cruzan la fila {fila} (llave 1) y la columna {columna} (disparo de la envolvente 1).'],
+          dedo: ['La pista A dirá la nota. Toca donde se cruzan la fila {fila} (pista A) y la columna {columna} (frecuencia del oscilador 1): el primer toque lo señala y el segundo pone el pin.', 'La llave 1 dirá cuándo suena. Toca donde se cruzan la fila {fila} (llave 1) y la columna {columna} (disparo de la envolvente 1): el primer toque lo señala y el segundo pone el pin.'],
+          hecho: 'El camino está completo: teclado, secuenciador, oscilador y envolvente.'
+        },
+        llave: {
+          titulo: 'Que la llave llegue',
+          nombre: 'Key 1, en el panel 4',
+          donde: 'Brilla en el panel 4: es Key 1, de las salidas del secuenciador.',
+          raton: 'Es lo fuerte que sale la llave 1. En 0 no abre la envolvente: súbelo hasta 5.',
+          dedo: 'Es lo fuerte que sale la llave 1. En 0 no abre la envolvente: toca el mando y súbelo hasta 5.',
+          hecho: 'Con 5 voltios, la envolvente se dará por enterada.'
+        },
+        palanca: {
+          titulo: 'Prepárate para grabar',
+          nombre: 'la palanca A/B + Key 1',
+          donde: 'Brilla en el pupitre, a la derecha del todo, entre los dos joysticks: es la primera palanca, A/B + Key 1.',
+          raton: 'Baja la primera palanca, A/B + Key 1: haz clic en ella. Graba a la vez la altura y la llave.',
+          dedo: 'Baja la primera palanca, A/B + Key 1: tócala. Graba a la vez la altura y la llave.',
+          hecho: 'Todo listo. En cuanto corra, grabará.'
+        },
+        tocar: {
+          titulo: 'Toca',
+          nombre: ['Run Forward', 'el teclado de arriba', 'Stop'],
+          donde: ['Brilla en la fila de botones del secuenciador: es Run Forward.', 'Brilla el teclado de arriba.', 'Brilla en la fila de botones del secuenciador: es Stop.'],
+          raton: ['Pulsa Run Forward: empieza a grabar.', 'Está grabando. Toca una melodía, al menos cuatro notas, sin prisa: hay para más de un minuto.', 'Cuando acabes, pulsa Stop.'],
+          dedo: ['Pulsa Run Forward: empieza a grabar.', 'Está grabando. Toca una melodía, al menos cuatro notas, sin prisa: hay para más de un minuto.', 'Cuando acabes, pulsa Stop.'],
+          hecho: 'Ya lo tienes. Lo que oías al tocar era el secuenciador, que repite cada nota en el acto.',
+          pie: 'Arriba, la pista A: la altura. Abajo, lo que suena mientras la llave 1 está cerrada.'
+        },
+        escuchar: {
+          titulo: 'Y ahora, él solo',
+          nombre: ['la palanca A/B + Key 1', 'Reset Sequence', 'Run Forward'],
+          donde: ['Brilla la primera palanca del secuenciador.', 'Brilla en la fila de botones del secuenciador: es Reset Sequence.', 'Brilla en la fila de botones del secuenciador: es Run Forward.'],
+          raton: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
+          dedo: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
+          hecho: 'Tu melodía, con las mismas notas y los mismos silencios, sin que toques nada.'
+        },
+        despacio: {
+          titulo: 'A otra velocidad',
+          nombre: ['Clock Rate', 'Reset Sequence', 'Run Forward'],
+          donde: ['Brilla en el pupitre, a la derecha del todo, entre los dos joysticks: es Clock Rate, el mando de abajo.', 'Brilla en la fila de botones del secuenciador: es Reset Sequence.', 'Brilla en la fila de botones del secuenciador: es Run Forward.'],
+          raton: ['Baja Clock Rate, de 8 a 7.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward.'],
+          dedo: ['Toca Clock Rate y bájalo, de 8 a 7.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward.'],
+          hecho: 'Casi la mitad de rápido, y afinada igual. Prueba también con Run Reverse: la melodía, del final al principio.'
+        }
+      }
+    },
+    'escribir-sin-tocar': {
+      titulo: 'Escribir sin tocar',
+      portada: 'No hace falta tocar bien para tener una melodía. Se puede escribir nota a nota, con toda la calma, y oírla después a compás. Vas a escribir el principio del «Campanero».',
+      montado: 'El teclado va a la pista A, y la pista A, al oscilador 1, que suena todo el rato. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Una melodía escrita',
+        texto: 'Tocar en directo y escribir paso a paso llenan la misma memoria: se pueden mezclar. Con el reloj ya corriendo o sin él, un paso es un paso.',
+        dato: 'El manual de uso lo presume: si no quieres tocar la secuencia en directo, puedes meterla tan despacio y con tanto cuidado como quieras.'
+      },
+      pasos: {
+        palanca: {
+          titulo: 'Prepárate para escribir',
+          nombre: 'la palanca A/B + Key 1',
+          donde: 'Brilla en el pupitre, a la derecha del todo, entre los dos joysticks: es la primera palanca, A/B + Key 1.',
+          raton: 'Baja la primera palanca, A/B + Key 1: haz clic en ella.',
+          dedo: 'Baja la primera palanca, A/B + Key 1: tócala.',
+          hecho: 'Con la palanca abajo, cada paso que des se graba. También los que des a mano.'
+        },
+        primera: {
+          titulo: 'La primera nota',
+          nombre: 'un do y Step Forward',
+          donde: 'Es un do del teclado de arriba. Brillan por turno la tecla y el botón Step Forward.',
+          raton: 'Toca la tecla que brilla, un do. Después, pulsa Step Forward.',
+          dedo: 'Toca la tecla que brilla, un do. Después, pulsa Step Forward.',
+          hecho: 'Escrita: el do está en el paso 1. Ya puedes tardar lo que quieras.'
+        },
+        'tres-mas': {
+          titulo: 'Re, mi, do',
+          nombre: 're, mi y do, con Step Forward',
+          donde: 'Sigue la luz. Brillan por turno la tecla y el botón Step Forward.',
+          raton: 'Igual con re, mi y do: la tecla que brilla y, después, Step Forward.',
+          dedo: 'Igual con re, mi y do: la tecla que brilla y, después, Step Forward.',
+          hecho: 'Do, re, mi, do. Cuatro notas, cuatro pasos.',
+          pie: 'Lo que hay en la memoria: una barra por paso.'
+        },
+        larga: {
+          titulo: 'Una nota larga',
+          nombre: 'mi, fa y sol, con Step Forward',
+          donde: 'Sigue la luz. Brillan por turno la tecla y el botón Step Forward.',
+          raton: 'Ahora mi, fa y sol, cada una con su Step Forward. En el sol, pulsa Step Forward dos veces, sin tocar otra tecla.',
+          dedo: 'Ahora mi, fa y sol, cada una con su Step Forward. En el sol, pulsa Step Forward dos veces, sin tocar otra tecla.',
+          hecho: 'El sol ocupa dos pasos: durará el doble. Así se escriben las notas largas.',
+          pie: 'Ocho pasos. Los dos últimos son la misma nota.'
+        },
+        escuchar: {
+          titulo: 'Óyela a compás',
+          nombre: ['la palanca A/B + Key 1', 'Reset Sequence', 'Run Forward'],
+          donde: ['Brilla la primera palanca del secuenciador.', 'Brilla en la fila de botones del secuenciador: es Reset Sequence.', 'Brilla en la fila de botones del secuenciador: es Run Forward.'],
+          raton: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
+          dedo: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
+          hecho: 'Lo que has escrito a ratos sale a compás, tres notas por segundo. Al acabarse cae a una nota grave: el resto de la memoria está en blanco.',
+          pie: 'Ocho pasos escritos; después, nada.'
+        },
+        canon: {
+          titulo: 'Dale aire',
+          nombre: 'Clock Rate',
+          donde: 'Brilla en el pupitre, a la derecha del todo, entre los dos joysticks: es Clock Rate, el mando de abajo.',
+          raton: 'Sube Clock Rate hasta 7 y vuelve a oírla con Reset Sequence.',
+          dedo: 'Toca Clock Rate, súbelo hasta 7 y vuelve a oírla con Reset Sequence.',
+          hecho: 'Casi ocho notas por segundo. Pocos la tocarían así de igual, y tú la has escrito sin prisa.'
+        }
+      }
+    },
+    'atrapa-el-azar': {
+      titulo: 'Atrapa el azar',
+      portada: 'El generador de azar nunca dice dos veces lo mismo. Pero si lo grabas, lo que salió por casualidad se queda, y se puede repetir las veces que quieras.',
+      montado: 'El secuenciador manda en el oscilador 1, con su reloj conectado. El joystick de la izquierda está arriba, para que el azar no baje de cero. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'El azar, congelado',
+        texto: 'Mientras grababas decidía el azar; al repetirlo, ya no decide nadie. Graba otra vez y saldrá otra cosa; quédate con la que te guste.',
+        dato: 'El manual de uso lo dice así: la secuencia hecha al azar se queda «congelada» en la memoria. Con eso, añade, cambia la filosofía del asunto.'
+      },
+      pasos: {
+        'pin-azar': {
+          titulo: 'El azar, a la entrada',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, a la derecha del pupitre.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (azar, voltaje 1) y la columna {columna} (entrada de las pistas A, C y E).',
+          dedo: 'Toca donde se cruzan la fila {fila} (azar, voltaje 1) y la columna {columna} (entrada de las pistas A, C y E): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'El azar ya llega al secuenciador, pero no se oye: aún no graba ni corre.'
+        },
+        atrapar: {
+          titulo: 'Atrápalo',
+          nombre: ['la palanca A/B + Key 1', 'Run Forward', 'unos segundos de azar', 'Stop'],
+          donde: ['Brilla en el pupitre, a la derecha del todo, entre los dos joysticks: es la primera palanca, A/B + Key 1.', 'Brilla en la fila de botones del secuenciador: es Run Forward.', 'Brilla el contador, en el panel 4.', 'Brilla en la fila de botones del secuenciador: es Stop.'],
+          raton: ['Baja la primera palanca, A/B + Key 1.', 'Pulsa Run Forward.', 'No toques nada: está grabando lo que sale. Espera unos segundos.', 'Ya hay bastante. Pulsa Stop.'],
+          dedo: ['Baja la primera palanca, A/B + Key 1.', 'Pulsa Run Forward.', 'No toques nada: está grabando lo que sale. Espera unos segundos.', 'Ya hay bastante. Pulsa Stop.'],
+          hecho: 'Unas tres notas nuevas por segundo, a saltos y sin orden. Quizá te haya gustado alguna.',
+          pie: 'Cada paso guarda lo que el azar decía en ese momento.'
+        },
+        repetir: {
+          titulo: '¿Otra vez lo mismo?',
+          nombre: ['la palanca A/B + Key 1', 'Reset Sequence', 'Run Forward'],
+          donde: ['Brilla la primera palanca del secuenciador.', 'Brilla en la fila de botones del secuenciador: es Reset Sequence.', 'Brilla en la fila de botones del secuenciador: es Run Forward.'],
+          raton: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
+          dedo: ['Sube la palanca A/B + Key 1: así lo grabado queda a salvo.', 'Pulsa Reset Sequence, para volver al principio.', 'Y Run Forward, para oírlo.'],
+          hecho: 'Suena algo que parece igual de casual. ¿Es lo mismo de antes? Fíjate en cómo empieza.'
+        },
+        'otra-vez': {
+          titulo: 'Compruébalo',
+          nombre: ['Reset Sequence', 'Run Forward'],
+          donde: ['Brilla en la fila de botones del secuenciador: es Reset Sequence.', 'Brilla en la fila de botones del secuenciador: es Run Forward.'],
+          raton: ['Pulsa Reset Sequence otra vez.', 'Y Run Forward.'],
+          dedo: ['Pulsa Reset Sequence otra vez.', 'Y Run Forward.'],
+          hecho: 'Nota por nota, lo mismo. Ya no es azar: es una melodía tuya, aunque no la haya escrito nadie.',
+          pie: 'La misma secuencia, cada vez que la pidas.'
+        },
+        'del-reves': {
+          titulo: 'Y del revés',
+          nombre: 'Run Reverse',
+          donde: 'Brilla en la fila de botones del secuenciador: es Run Reverse.',
+          raton: 'Pulsa Run Reverse mientras corre.',
+          dedo: 'Pulsa Run Reverse mientras corre.',
+          hecho: 'Ahora la oyes hacia atrás, por donde ha venido. Si se acaba, en el panel 4 pone «ofof»: vuelve con Run Forward.',
+          pie: 'De derecha a izquierda.'
         }
       }
     },

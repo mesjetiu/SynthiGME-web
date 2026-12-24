@@ -21,6 +21,12 @@
  *                                           juntas   con cuántas a la vez abajo: 2 es ligar
  *                                           con      una tecla del otro teclado: solo cuenta con alguna de él bajada
  *                                           toca     las notas de «Hazlo por mí», si no valen las de siempre
+ *   { marcha: 'stop' }                    dejar el secuenciador parado, 'forward' o 'reverse', se haga como se haga
+ *   { graba: 'gesto', cuanto, pasos }     grabar en la pista A algo que varíe `cuanto` voltios y dure `pasos`; brilla `con`,
+ *                                         el mando con que se hace, o, sin él, el visor
+ *   { graba: 'notas', n, toca }           grabar `n` notas en la pista A y la llave 1; `toca`, las de «Hazlo por mí»
+ *   { escribe: [60, 62], desde }          escribir esas notas en la pista A con Step Forward, una por paso, desde el 1 o el
+ *                                         que se diga: brillan por turno cada tecla y el botón
  *   { vista }                             verlo de cerca: 'teclados', un panel, o 'entero' para volver al Synthi entero
  *
  * Un paso puede pedir varias cosas, en una lista (menos `mira`): se hacen en cualquier orden, está hecho cuando lo están
@@ -52,7 +58,7 @@
  */
 
 /** Los cursos, en el orden del menú. */
-export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'control', 'teclados', 'afinar']);
+export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'control', 'teclados', 'secuenciador', 'afinar']);
 
 /** El canal 1, encendido y con volumen. */
 const CANAL_1 = [
@@ -81,6 +87,21 @@ const ENVOLVENTE_1 = [
   { mando: 'env/1/signalLevel', poner: 7 }
 ];
 const UN_DO = { mando: 'teclado/upper/retenida', poner: '60/100' };
+/** El pin que hace correr al secuenciador: la salida de su reloj a su propia entrada. */
+const RELOJ = { pin: ['audio', 'secuenciador/clock', 'secuenciador/clock'] };
+/**
+ * Con el Pitch del teclado aquí, un semitono son tres peldaños justos de los 256 que caben en 7 voltios, y con la pista A
+ * aquí vuelve a medir un semitono: se graba sin que la altura baile, como manda el Handbook, y sale a menos de 2 cents.
+ */
+const AFINADO = [{ mando: 'teclado/upper/pitchSpread', poner: 8.89 }, { mando: 'secuenciador/voltageA', poner: 9.11 }];
+const DE_LA_PISTA_A = [{ pin: ['control', 'secuenciador/voltageA', 'osc/1/frequency'] }, ...AFINADO];
+const GRABANDO = { mando: 'secuenciador/palanca/abKey1', es: true };
+const DESDE_EL_PRINCIPIO = [{ mando: 'secuenciador/palanca/abKey1', es: false }, { pulsa: 'boton/resetSequence' }, { pulsa: 'boton/runForward' }];
+/** De do a do, por las blancas. */
+const ESCALA = [48, 50, 52, 53, 55, 57, 59, 60];
+/** Para los dibujos: un gesto y unos saltos sin orden. */
+const GESTO = Array.from({ length: 24 }, (_, i) => Math.sin(Math.PI * i / 23) ** 2 * (i > 14 ? 0.8 : 1));
+const AZAR = [4, 4, 1, 1, 1, 8, 6, 6, 3, 3, 3, 9, 9, 2, 7, 7, 7, 5, 1, 1, 8, 8, 4, 6];
 const FLOJA = { pulsa: 'tecla/upper', fuerza: [1, 50], toca: [60] };
 const FUERTE = { pulsa: 'tecla/upper', fuerza: [85, 127], toca: [60] };
 
@@ -384,6 +405,132 @@ export const TUTORIALES = Object.freeze([
       { id: 'cuanto', meta: { mando: 'teclado/lower/gateLevel', entre: [2, 5], poner: 5 } },
       { id: 'abajo', meta: { pulsa: 'tecla/lower', veces: 2, toca: [48, 55] } },
       { id: 'juntos', meta: { pulsa: 'tecla/upper', veces: 3, con: 'tecla/lower/48', toca: [72, 76, 79] } }
+    ]
+  },
+  {
+    id: 'grabadora-de-gestos',
+    curso: 'secuenciador',
+    version: 1,
+    minutos: 5,
+    antes: 'vibrato-y-sirena',
+    fuentes: [{ libro: 'handbook', paginas: [76], adaptado: true }],
+    // Un zumbido grave. El joystick, a 5, llega a 4 voltios: cuatro octavas, o un filtro cerrado que se abre del todo
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: 4.8 }, { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] },
+      { mando: 'lp/1/frequency', poner: 9 }, { mando: 'lp/1/level', poner: 7 }, { pin: ['audio', 'lp/1', 'salida/1'] },
+      { mando: 'joystick/left/rangeY', poner: 5 }, { pin: ['control', 'joystick/left/y', 'secuenciador/voltageACE'] },
+      { pin: ['control', 'secuenciador/voltageA', 'osc/1/frequency'] }, { mando: 'secuenciador/voltageA', poner: 9 },
+      RELOJ, { mando: 'secuenciador/clockRate', poner: 8 }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'secuenciador', meta: { mira: 'secuenciador' } },
+      { id: 'palanca', meta: GRABANDO },
+      {
+        id: 'gesto',
+        meta: [{ pulsa: 'boton/runForward' }, { graba: 'gesto', cuanto: 1.5, pasos: 20, con: 'joystick/left/y' }, { marcha: 'stop' }],
+        dibujo: { secuencia: GESTO, va: 'adelante', curva: true }
+      },
+      { id: 'repite', meta: DESDE_EL_PRINCIPIO, dibujo: { secuencia: GESTO, va: 'adelante' } },
+      {
+        id: 'al-filtro',
+        monta: [{ mando: 'lp/1/frequency', poner: 3.5 }],
+        meta: [{ sinPin: ['control', 'secuenciador/voltageA', 'osc/1/frequency'] }, { pin: ['control', 'secuenciador/voltageA', 'lp/1/frequency'] }]
+      },
+      { id: 'otra-vez', meta: DESDE_EL_PRINCIPIO.slice(1) }
+    ]
+  },
+  {
+    id: 'reloj-del-secuenciador',
+    curso: 'secuenciador',
+    version: 1,
+    minutos: 5,
+    antes: 'grabadora-de-gestos',
+    fuentes: [{ libro: 'handbook', paginas: [76, 77], datos: true }],
+    monta: [
+      ...TRIANGULO, { pin: ['audio', 'osc/1/triPulse', 'salida/1'] }, ...DE_LA_PISTA_A, { mando: 'secuenciador/clockRate', poner: 6 },
+      { escribe: Array.from({ length: 1023 }, (_, i) => ESCALA[i % 8]) }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'sin-reloj', meta: { pulsa: 'boton/runForward' } },
+      { id: 'pin-reloj', meta: RELOJ, dibujo: { secuencia: [0, 2, 4, 5, 7, 9, 11, 12], va: 'adelante' } },
+      { id: 'velocidad', meta: { mando: 'secuenciador/clockRate', entre: [7, 8.5], poner: 7.5 } },
+      { id: 'parar', meta: { pulsa: 'boton/stop' } },
+      { id: 'a-mano', meta: [{ pulsa: 'boton/stepForward', veces: 3 }, { pulsa: 'boton/stepReverse', veces: 2 }] },
+      { id: 'al-reves', meta: { pulsa: 'boton/runReverse' }, dibujo: { secuencia: [0, 2, 4, 5, 7, 9, 11, 12], va: 'atras' } },
+      { id: 'al-principio', meta: [{ pulsa: 'boton/runForward' }, { pulsa: 'boton/resetSequence', veces: 2 }] }
+    ]
+  },
+  {
+    id: 'graba-una-melodia',
+    curso: 'secuenciador',
+    version: 1,
+    minutos: 7,
+    antes: 'grabadora-de-gestos',
+    fuentes: [{ libro: 'handbook', paginas: [78], adaptado: true }],
+    monta: [
+      ...TRIANGULO, UN_DO, { pin: ['audio', 'osc/1/triPulse', 'env/1'] }, ...ENVOLVENTE_1, { mando: 'teclado/upper/gateLevel', entre: [1.5, 5], poner: 5 },
+      RELOJ, { mando: 'secuenciador/clockRate', poner: 8 }, ...AFINADO, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'entrar', meta: [{ pin: ['control', 'teclado/upper/pitch', 'secuenciador/voltageACE'] }, { pin: ['control', 'teclado/upper/gate', 'secuenciador/key'] }] },
+      { id: 'salir', meta: [{ pin: ['control', 'secuenciador/voltageA', 'osc/1/frequency'] }, { pin: ['control', 'secuenciador/key1', 'env/1/key'] }] },
+      { id: 'llave', meta: { mando: 'secuenciador/key1', entre: [2, 5], poner: 5 } },
+      { id: 'palanca', meta: GRABANDO },
+      {
+        id: 'tocar',
+        meta: [{ pulsa: 'boton/runForward' }, { graba: 'notas', n: 4, toca: [60, 64, 67, 72] }, { marcha: 'stop' }],
+        dibujo: { notas: [0, 4, 7, 12], puerta: 'sueltas' }
+      },
+      { id: 'escuchar', meta: DESDE_EL_PRINCIPIO },
+      {
+        id: 'despacio',
+        meta: [{ mando: 'secuenciador/clockRate', entre: [6, 7.2], poner: 7 }, ...DESDE_EL_PRINCIPIO.slice(1)]
+      }
+    ]
+  },
+  {
+    id: 'escribir-sin-tocar',
+    curso: 'secuenciador',
+    version: 1,
+    minutos: 5,
+    antes: 'graba-una-melodia',
+    fuentes: [{ libro: 'handbook', paginas: [9, 77], datos: true }],
+    monta: [
+      ...TRIANGULO, { mando: 'teclado/upper/retenida', poner: '48/100' }, { pin: ['audio', 'osc/1/triPulse', 'salida/1'] },
+      { pin: ['control', 'teclado/upper/pitch', 'secuenciador/voltageACE'] }, ...DE_LA_PISTA_A, RELOJ, { mando: 'secuenciador/clockRate', poner: 5.5 }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'palanca', meta: GRABANDO },
+      { id: 'primera', meta: { escribe: [60] } },
+      { id: 'tres-mas', meta: { escribe: [62, 64, 60], desde: 2 }, dibujo: { secuencia: [0, 2, 4, 0] } },
+      { id: 'larga', meta: { escribe: [64, 65, 67, 67], desde: 5 }, dibujo: { secuencia: [0, 2, 4, 0, 4, 5, 7, 7] } },
+      { id: 'escuchar', meta: DESDE_EL_PRINCIPIO, dibujo: { secuencia: [0, 2, 4, 0, 4, 5, 7, 7], va: 'adelante' } },
+      { id: 'canon', meta: { mando: 'secuenciador/clockRate', entre: [6.2, 8], poner: 7 } }
+    ]
+  },
+  {
+    id: 'atrapa-el-azar',
+    curso: 'secuenciador',
+    version: 1,
+    minutos: 5,
+    antes: 'grabadora-de-gestos',
+    fuentes: [{ libro: 'handbook', paginas: [65, 66], adaptado: true }],
+    // El azar va de menos a más, y aquí solo se graba lo que pasa de cero: el joystick, arriba, lo sube 2 voltios
+    monta: [
+      ...TRIANGULO, { pin: ['audio', 'osc/1/triPulse', 'salida/1'] }, { mando: 'azar/mean', poner: 1 }, { mando: 'azar/voltage1', poner: 9 },
+      { mando: 'joystick/left/rangeY', poner: 2.5 }, { mando: 'joystick/left/y', poner: 1 }, { pin: ['control', 'joystick/left/y', 'secuenciador/voltageACE'] },
+      ...DE_LA_PISTA_A, RELOJ, { mando: 'secuenciador/clockRate', poner: 8 }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'pin-azar', meta: { pin: ['control', 'azar/voltage1', 'secuenciador/voltageACE'] } },
+      {
+        id: 'atrapar',
+        meta: [GRABANDO, { pulsa: 'boton/runForward' }, { graba: 'gesto', cuanto: 1, pasos: 70 }, { marcha: 'stop' }],
+        dibujo: { secuencia: AZAR, va: 'adelante' }
+      },
+      { id: 'repetir', meta: DESDE_EL_PRINCIPIO },
+      { id: 'otra-vez', meta: DESDE_EL_PRINCIPIO.slice(1), dibujo: { secuencia: AZAR, va: 'adelante' } },
+      { id: 'del-reves', meta: { marcha: 'reverse' }, dibujo: { secuencia: AZAR, va: 'atras' } }
     ]
   },
   {

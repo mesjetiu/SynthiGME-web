@@ -5,10 +5,16 @@
 import { t, rotular, onLocaleChange } from '../i18n/index.js';
 import { createLogger } from '../utils/logger.js';
 import { latenciaElegida } from '../utils/audio.js';
+import { esTarjetaNuestra, sinNativo, tomas } from '../multicanal.js';
 import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNELS } from '../utils/constants.js';
 
 /** Envíos y retornos para equipo externo del panel 2 (cuatro y cuatro) */
 const TREATMENT_DEVICE_COUNT = 4;
+
+// De serie, en multicanal, van a sus tomas, que son las últimas: detrás de las cuatro mezclas y las
+// ocho salidas, y de los ocho Input Amplifiers. El programa nativo no las tiene.
+const ENVIO_A_SU_TOMA = (envio, toma) => toma === 12 + envio;
+const RETORNO_A_SU_TOMA = (toma, retorno) => toma === 8 + retorno;
 
 const log = createLogger('AudioSettingsModal');
 
@@ -96,8 +102,8 @@ export class AudioSettingsModal {
     this.stereoBusRouting = loadedStereoBusRouting || this._getDefaultStereoBusRouting();
 
     // Envíos y retornos para equipo externo (panel 2, «Treatment Sends» y
-    // «Treatment Returns»): el equipo externo son los canales físicos. Por
-    // defecto, sin rutear: el envío no sale y el retorno queda en silencio.
+    // «Treatment Returns»): el equipo externo son los canales físicos. En
+    // estéreo nacen sin rutear: el envío no sale y el retorno queda en silencio.
     this.treatmentCount = TREATMENT_DEVICE_COUNT;
     this.treatmentSendLabels = Array.from({ length: this.treatmentCount }, (_, i) => `Send ${i + 1}`);
     this.treatmentReturnLabels = Array.from({ length: this.treatmentCount }, (_, i) => `Ret${i + 1}`);
@@ -147,8 +153,9 @@ export class AudioSettingsModal {
       log.info(' Using default input routing (no saved data)');
     }
     
-    // Estado de ruteo de ENTRADA MULTICANAL: 8 puertos PipeWire → 8 Input Amplifiers
+    // Estado de ruteo de ENTRADA MULTICANAL: tomas de PipeWire → 8 Input Amplifiers
     // inputMultichannelRouting[pipeWirePort][synthChannelIndex] = boolean
+    this.inputMultichannelLabels = tomas().entradas;
     const loadedInputMcRouting = this._loadInputMultichannelRouting();
     this.inputMultichannelRouting = loadedInputMcRouting || this._getDefaultInputMultichannelRouting();
 
@@ -157,9 +164,8 @@ export class AudioSettingsModal {
       STORAGE_KEYS.TREATMENT_RETURN_ROUTING, this.physicalInputChannels, this.treatmentCount
     ) || this._emptyRouting(this.physicalInputChannels, this.treatmentCount);
     this.treatmentReturnMultichannelRouting = this._loadTreatmentRouting(
-      STORAGE_KEYS.TREATMENT_RETURN_ROUTING_MULTICHANNEL, 8, this.treatmentCount
-    ) || this._emptyRouting(8, this.treatmentCount);
-    this.inputMultichannelLabels = Array.from({ length: 8 }, (_, i) => `input_amp_${i + 1}`);
+      STORAGE_KEYS.TREATMENT_RETURN_ROUTING_MULTICHANNEL, this.inputMultichannelLabels.length, this.treatmentCount, RETORNO_A_SU_TOMA
+    ) || this._defaultReturnMultichannelRouting();
     
     // Elementos DOM
     this.overlay = null;
@@ -410,17 +416,18 @@ export class AudioSettingsModal {
   }
 
   /**
-   * Lee una matriz de booleanos de localStorage adaptada a rows × cols.
+   * Lee una matriz de booleanos de localStorage adaptada a rows × cols. Las tomas que entonces
+   * no había nacen con lo que diga `porDefecto(fila, columna)`.
    * @returns {boolean[][]|null}
    */
-  _loadTreatmentRouting(storageKey, rows, cols) {
+  _loadTreatmentRouting(storageKey, rows, cols, porDefecto = () => false) {
     try {
       const saved = localStorage.getItem(storageKey);
       if (!saved) return null;
       const parsed = JSON.parse(saved);
       if (!Array.isArray(parsed)) return null;
       return Array.from({ length: rows }, (_, r) =>
-        Array.from({ length: cols }, (_, c) => Array.isArray(parsed[r]) && parsed[r][c] === true)
+        Array.from({ length: cols }, (_, c) => c < parsed[r]?.length ? parsed[r][c] === true : porDefecto(r, c))
       );
     } catch (e) {
       log.warn(' Error loading treatment routing:', e);
@@ -451,8 +458,23 @@ export class AudioSettingsModal {
 
   _loadTreatmentSendRouting() {
     return this._loadTreatmentRouting(
-      this._getTreatmentSendRoutingStorageKey(), this.treatmentCount, this.physicalChannels || 2
+      this._getTreatmentSendRoutingStorageKey(), this.treatmentCount, this.physicalChannels || 2, this._envioDeSerie()
     );
+  }
+
+  /** En multicanal, cada envío a su toma, si la tiene; en estéreo no salen. */
+  _envioDeSerie() {
+    return this.outputMode === 'multichannel' ? ENVIO_A_SU_TOMA : () => false;
+  }
+
+  _defaultTreatmentSendRouting(cols) {
+    return this._emptyRouting(this.treatmentCount, cols).map((row, r) => row.map((_, c) => this._envioDeSerie()(r, c)));
+  }
+
+  /** Cada retorno, de su toma, si la tiene. */
+  _defaultReturnMultichannelRouting() {
+    return this._emptyRouting(this.inputMultichannelLabels.length, this.treatmentCount)
+      .map((row, r) => row.map((_, c) => RETORNO_A_SU_TOMA(r, c)));
   }
 
   _saveTreatmentSendRouting() {
@@ -571,9 +593,9 @@ export class AudioSettingsModal {
     return buttons;
   }
 
-  /** Restablece los envíos (todos sin rutear) y avisa al engine. */
+  /** Restablece los envíos y avisa al engine. */
   resetTreatmentSendRouting() {
-    this.treatmentSendRouting = this._emptyRouting(this.treatmentCount, this.physicalChannels);
+    this.treatmentSendRouting = this._defaultTreatmentSendRouting(this.physicalChannels);
     localStorage.removeItem(this._getTreatmentSendRoutingStorageKey());
     this._saveTreatmentSendRouting();
     this.applyTreatmentSendRoutingToEngine();
@@ -698,7 +720,7 @@ export class AudioSettingsModal {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // RUTEO DE ENTRADA MULTICANAL (PipeWire 8ch → Input Amplifiers del Synthi)
+  // RUTEO DE ENTRADA MULTICANAL (PipeWire → Input Amplifiers y retornos del Synthi)
   // ═══════════════════════════════════════════════════════════════════════════
 
   /**
@@ -706,7 +728,7 @@ export class AudioSettingsModal {
    * input_amp_1 → Ch1, input_amp_2 → Ch2, etc.
    */
   _getDefaultInputMultichannelRouting() {
-    return Array.from({ length: 8 }, (_, pwIdx) => 
+    return this.inputMultichannelLabels.map((_, pwIdx) =>
       Array.from({ length: this.inputCount }, (_, chIdx) => pwIdx === chIdx)
     );
   }
@@ -723,8 +745,7 @@ export class AudioSettingsModal {
       const parsed = JSON.parse(saved);
       if (!Array.isArray(parsed)) return null;
       
-      // Adaptar a 8 puertos × inputCount canales
-      return Array.from({ length: 8 }, (_, pwIdx) => {
+      return this.inputMultichannelLabels.map((_, pwIdx) => {
         const savedRow = parsed[pwIdx];
         if (!Array.isArray(savedRow)) {
           return Array.from({ length: this.inputCount }, (_, chIdx) => pwIdx === chIdx);
@@ -765,10 +786,13 @@ export class AudioSettingsModal {
    * 
    * @param {number} channelCount - Nuevo número de canales físicos
    * @param {string[]} [labels] - Etiquetas para los canales
+   * @param {boolean} [isMultichannel] - Si son las tomas del multicanal. No se deduce del número:
+   *   hay tarjetas de dieciséis y más.
    */
-  updatePhysicalChannels(channelCount, labels) {
+  updatePhysicalChannels(channelCount, labels, isMultichannel = false) {
     const oldCount = this.physicalChannels;
-    const isMultichannel = channelCount >= 12;
+    const wasMultichannel = this._tomasMulticanal;
+    this._tomasMulticanal = isMultichannel;
     const newModeStr = isMultichannel ? 'multichannel' : 'stereo';
     
     // PRIMERA VEZ: Solo cargar el ruteo del modo correcto, no guardar nada
@@ -813,7 +837,6 @@ export class AudioSettingsModal {
     }
     
     // CAMBIO DE MODO: Guardar el ruteo actual, cargar el del nuevo modo
-    const wasMultichannel = oldCount >= 12;
     const modeChanged = wasMultichannel !== isMultichannel;
     const oldModeStr = wasMultichannel ? 'multichannel' : 'stereo';
     
@@ -852,7 +875,7 @@ export class AudioSettingsModal {
         this.stereoBusRouting = this._getDefaultStereoBusRouting();
       }
       this.treatmentSendRouting = this._loadTreatmentSendRouting()
-        || this._emptyRouting(this.treatmentCount, channelCount);
+        || this._defaultTreatmentSendRouting(channelCount);
     } else if (channelCount > oldCount) {
       // Vuelven canales que no estaban: con su ruteo guardado
       this.outputRouting = this._loadRouting() ?? this.outputRouting;
@@ -881,7 +904,7 @@ export class AudioSettingsModal {
    * @private
    */
   _resizeRoutingArrays(channelCount) {
-    const isMultichannel = channelCount >= 12;
+    const isMultichannel = this._tomasMulticanal;
     
     this.outputRouting = Array.from({ length: this.outputCount }, (_, busIdx) => {
       const existingBus = this.outputRouting?.[busIdx];
@@ -911,7 +934,7 @@ export class AudioSettingsModal {
    * @private
    */
   _resizeStereoBusRoutingArrays(channelCount) {
-    const isMultichannel = channelCount >= 12;
+    const isMultichannel = this._tomasMulticanal;
     
     this.stereoBusRouting = Array.from({ length: this.stereoBusCount }, (_, busIdx) => {
       const existingBus = this.stereoBusRouting?.[busIdx];
@@ -1042,8 +1065,10 @@ export class AudioSettingsModal {
       
       const devices = await navigator.mediaDevices.enumerateDevices();
       
-      this.availableOutputDevices = devices.filter(d => d.kind === 'audiooutput');
-      this.availableInputDevices = devices.filter(d => d.kind === 'audioinput');
+      // Las tarjetas del Synthi son para el multicanal: aquí no pintan nada
+      const ajenos = devices.filter(d => !esTarjetaNuestra(d.label));
+      this.availableOutputDevices = ajenos.filter(d => d.kind === 'audiooutput');
+      this.availableInputDevices = ajenos.filter(d => d.kind === 'audioinput');
       
       // En Electron + Linux: verificar si el multicanal nativo está disponible
       await this._checkMultichannelAvailability();
@@ -1059,15 +1084,15 @@ export class AudioSettingsModal {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // MULTICANAL NATIVO (12 canales via PipeWire) - SOLO ELECTRON + LINUX
+  // MULTICANAL (PipeWire) - SOLO ELECTRON + LINUX
   // ═══════════════════════════════════════════════════════════════════════════
-  // En Electron + Linux podemos usar nuestro addon nativo para 12 canales.
-  // Esto crea puertos de salida independientes ruteables en qpwgraph.
+  // Puertos de salida y de entrada independientes, ruteables en qpwgraph: con las
+  // tarjetas de multicanal.js (16 y 12) o, si no se puede, con el addon nativo (12 y 8).
   // El multicanal es un MODO de operación, no un dispositivo.
   // ═══════════════════════════════════════════════════════════════════════════
 
   /**
-   * Verifica si el audio multicanal nativo está disponible.
+   * Verifica si el audio multicanal está disponible.
    * Solo funciona en Electron + Linux con PipeWire.
    * Actualiza this.multichannelAvailable para habilitar/deshabilitar el toggle.
    */
@@ -1075,6 +1100,13 @@ export class AudioSettingsModal {
     // Resetear estado
     this.multichannelAvailable = false;
     
+    // Con las tarjetas que pone la aplicación, sin programa nativo
+    if (sinNativo()) {
+      this.multichannelAvailable = true;
+      this._updateOutputModeUI();
+      return;
+    }
+
     // Solo en Electron
     if (!window.multichannelAPI) {
       return;
@@ -1860,7 +1892,9 @@ export class AudioSettingsModal {
     
     const isMultichannel = this.outputMode === 'multichannel';
     const webAudioMs = this._webAudioLatencyMs || 25;
-    const multichannelMs = isMultichannel ? (this._multichannelLatencyMs || 42) : 0;
+    // Sin programa nativo, lo que se tarda en pasar de una tarjeta a la otra
+    const deMas = sinNativo() ? webAudioMs + 3 : this._multichannelLatencyMs || 42;
+    const multichannelMs = isMultichannel ? deMas : 0;
     
     const totalMs = webAudioMs + multichannelMs;
     
@@ -1889,7 +1923,7 @@ export class AudioSettingsModal {
     if (!this.multichannelLatencyRow) return;
     
     const isMultichannel = this.outputMode === 'multichannel';
-    this.multichannelLatencyRow.style.display = isMultichannel ? 'flex' : 'none';
+    this.multichannelLatencyRow.style.display = isMultichannel && !sinNativo() ? 'flex' : 'none';
     
     // Actualizar descripción de modo
     if (this._textElements.modeDesc) {
@@ -2485,7 +2519,7 @@ export class AudioSettingsModal {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // MATRIZ DE ENTRADA MULTICANAL (PipeWire 8ch → Input Amplifiers del Synthi)
+  // MATRIZ DE ENTRADA MULTICANAL (PipeWire → Input Amplifiers y retornos del Synthi)
   // ═══════════════════════════════════════════════════════════════════════════
 
   /**
@@ -2521,10 +2555,10 @@ export class AudioSettingsModal {
     
     matrix.appendChild(matrixHeader);
     
-    // Filas: una por cada puerto PipeWire (8 puertos)
+    // Filas: una por cada toma de PipeWire
     this.inputMultichannelToggleButtons = [];
     
-    for (let pwIdx = 0; pwIdx < 8; pwIdx++) {
+    for (let pwIdx = 0; pwIdx < this.inputMultichannelLabels.length; pwIdx++) {
       const row = document.createElement('div');
       row.className = 'routing-matrix__row';
       
@@ -2627,7 +2661,7 @@ export class AudioSettingsModal {
   applyInputMultichannelRoutingToEngine() {
     if (!this.onInputMultichannelRoutingChange) return;
     
-    for (let pwIdx = 0; pwIdx < 8; pwIdx++) {
+    for (let pwIdx = 0; pwIdx < this.inputMultichannelLabels.length; pwIdx++) {
       if (!this.inputMultichannelRouting[pwIdx]) continue;
       const channelGains = this.inputMultichannelRouting[pwIdx].map(active => active ? 1.0 : 0.0);
       this.onInputMultichannelRoutingChange(pwIdx, channelGains);
@@ -2755,7 +2789,6 @@ export class AudioSettingsModal {
     this.outputRouting = this._getDefaultRouting();
     this._saveRouting();
     
-    // Envíos externos: sin rutear
     this.resetTreatmentSendRouting();
     
     // Reconstruir UI
@@ -2813,7 +2846,7 @@ export class AudioSettingsModal {
   resetInputMultichannelRoutingToDefaults() {
     this.inputMultichannelRouting = this._getDefaultInputMultichannelRouting();
     this._saveInputMultichannelRouting();
-    this.treatmentReturnMultichannelRouting = this._emptyRouting(8, this.treatmentCount);
+    this.treatmentReturnMultichannelRouting = this._defaultReturnMultichannelRouting();
     this._saveTreatmentReturnMultichannelRouting();
     this.applyTreatmentReturnMultichannelRoutingToEngine();
     

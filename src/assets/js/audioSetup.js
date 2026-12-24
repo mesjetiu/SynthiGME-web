@@ -12,6 +12,7 @@ import { createLogger } from './utils/logger.js';
 import { attachProcessorErrorHandler, estaParado, latenciaElegida } from './utils/audio.js';
 import { STORAGE_KEYS } from './utils/constants.js';
 import { showToast } from './ui/toast.js';
+import { abrirEntradas, activarSalidas, pararEntradas, pararSalidas, sinNativo, tomas } from './multicanal.js';
 import { t } from './i18n/index.js';
 
 const log = createLogger('App');
@@ -134,30 +135,36 @@ export async function restoreMultichannelIfSaved(app) {
 
   const savedMode = app.audioSettingsModal?.savedOutputMode ?? app.audioSettingsModal?.outputMode;
 
-  if (savedMode === 'multichannel') {
-    log.info('🔊 Restoring multichannel output from saved mode...');
-    const outputResult = await activateMultichannelOutput(app);
-    if (outputResult.success) {
-      log.info('🔊 Multichannel output restored (12ch)');
-      app.audioSettingsModal.updatePhysicalChannels(12,
-        ['Pan 1-4 L', 'Pan 1-4 R', 'Pan 5-8 L', 'Pan 5-8 R', 'Out 1', 'Out 2', 'Out 3', 'Out 4', 'Out 5', 'Out 6', 'Out 7', 'Out 8']);
+  if (savedMode === 'multichannel') await ponerMulticanal(app);
+}
 
-      // Re-aplicar routing al engine tras reconstruir la arquitectura de salida
-      app._applyAllRoutingToEngine();
-
-      // También restaurar entrada multicanal
-      const inputResult = await activateMultichannelInput(app);
-      if (inputResult.success) {
-        log.info('🎤 Multichannel input restored (8ch)');
-      } else {
-        log.warn('🎤 Multichannel input failed (output still active):', inputResult.error);
-      }
-    } else {
-      log.error('🔊 Failed to restore multichannel:', outputResult.error);
-      // Revertir a estéreo si falla (notify=false para evitar callback loop)
-      app.audioSettingsModal.setOutputMode('stereo', false);
-    }
+/**
+ * Pone en marcha las salidas y las entradas multicanal. Si no se puede, vuelve a estéreo y lo dice.
+ *
+ * @param {object} app - Instancia de la aplicación
+ * @returns {Promise<boolean>} Si las salidas están en marcha
+ */
+export async function ponerMulticanal(app) {
+  const modal = app.audioSettingsModal;
+  const { success, error } = await activateMultichannelOutput(app);
+  if (!success) {
+    log.error('🔊 Failed to activate multichannel:', error);
+    // Sin avisar al que escucha: si no, daría vueltas
+    modal.setOutputMode('stereo', false);
+    await app.engine.setOutputDevice(modal.selectedOutputDevice);
+    showToast(t('toast.multichannelFailed'), { level: 'warning', duration: 6000 });
+    return false;
   }
+  modal.updatePhysicalChannels(tomas().salidas.length, tomas().salidas, true);
+  // La salida se ha montado de nuevo: sin esto se queda sin ruteo
+  app._applyAllRoutingToEngine();
+
+  const entrada = await activateMultichannelInput(app);
+  if (!entrada.success) {
+    log.warn('🎤 Multichannel input failed (output still active):', entrada.error);
+    if (sinNativo()) showToast(t('toast.multichannelInputFailed'), { level: 'warning', duration: 6000 });
+  }
+  return true;
 }
 
 /**
@@ -173,6 +180,8 @@ export async function activateMultichannelOutput(app) {
     log.info('🎛️ Multichannel output already active, skipping');
     return { success: true };
   }
+
+  if (sinNativo() && app.engine.audioCtx) return activarSalidas(app);
 
   // CRÍTICO: Verificar disponibilidad ANTES de tocar el engine
   // (en navegador web, window.multichannelAPI no existe)
@@ -406,8 +415,10 @@ export async function deactivateMultichannelOutput(app) {
 
   log.info('🎛️ Deactivating multichannel output...');
 
-  // Cerrar el stream nativo
-  if (window.multichannelAPI) {
+  // Cerrar lo que estuviera en marcha
+  if (app._multicanal) {
+    await pararSalidas(app);
+  } else if (window.multichannelAPI) {
     await window.multichannelAPI.close();
   }
 
@@ -442,7 +453,7 @@ export async function deactivateMultichannelOutput(app) {
   // Restaurar conexión normal al destination
   if (app.engine.merger && ctx) {
     app.engine._skipDestinationConnect = false;
-    app.engine.merger.connect(ctx.destination);
+    app.engine._conectarAlDestino();
   }
 
   app._multichannelActive = false;
@@ -462,6 +473,8 @@ export async function activateMultichannelInput(app) {
     log.info('🎤 Multichannel input already active, skipping');
     return { success: true };
   }
+
+  if (app._multicanal) return activarEntradas(app);
 
   // Verificar disponibilidad
   if (!window.multichannelInputAPI) {
@@ -571,13 +584,41 @@ export async function activateMultichannelInput(app) {
     }
   };
 
-  // Conectar worklet → ChannelSplitter → matriz 8×8 → Input Amplifiers. Cada
-  // ganancia nace con el ruteo guardado en Ajustes de Audio (1:1 por defecto)
   const splitter = ctx.createChannelSplitter(8);
   app._multichannelInputWorklet.connect(splitter);
+  conectarTomasDeEntrada(app, splitter, 8);
 
+  log.info('🎤 Multichannel input active - 8ch PipeWire → Input Amplifiers');
+  return { success: true };
+}
+
+/** Las doce entradas de las tarjetas propias. */
+async function activarEntradas(app) {
+  // Al abrir la aplicación aún no los ha arrancado nadie
+  if (!app.inputAmplifiers.isStarted) app.inputAmplifiers.start();
+  app._disconnectSystemAudioInput();
+  try {
+    const { splitter, nodos } = await abrirEntradas(app.engine.audioCtx);
+    app._multicanal.entradas = nodos;
+    conectarTomasDeEntrada(app, splitter, tomas().entradas.length);
+    return { success: true };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
+/**
+ * Tomas de entrada → matriz → Input Amplifiers y retornos. Cada ganancia nace con el ruteo de
+ * Ajustes de Audio.
+ *
+ * @param {object} app - Instancia de la aplicación
+ * @param {ChannelSplitterNode} splitter - Una salida por toma
+ * @param {number} cuantas - Tomas
+ */
+function conectarTomasDeEntrada(app, splitter, cuantas) {
+  const ctx = app.engine.audioCtx;
   const routing = app.audioSettingsModal?.getInputMultichannelRouting?.();
-  app._inputMcRoutingGains = Array.from({ length: 8 }, (_, port) =>
+  app._inputMcRoutingGains = Array.from({ length: cuantas }, (_, port) =>
     Array.from({ length: 8 }, (_, ch) => {
       const gainNode = ctx.createGain();
       const routed = routing ? routing[port]?.[ch] === true : port === ch;
@@ -589,15 +630,11 @@ export async function activateMultichannelInput(app) {
     })
   );
 
-  // Puertos PipeWire → retornos externos (por defecto, ninguno: silencio)
-  app._treatmentReturnMcGains = createTreatmentReturnGains(app, ctx, splitter, 8);
+  app._treatmentReturnMcGains = createTreatmentReturnGains(app, ctx, splitter, cuantas);
 
   app._multichannelInputSplitter = splitter;
   app._multichannelInputActive = true;
   app.audioSettingsModal?.applyTreatmentReturnMultichannelRoutingToEngine?.();
-
-  log.info('🎤 Multichannel input active - 8ch PipeWire → Input Amplifiers');
-  return { success: true };
 }
 
 /**
@@ -610,8 +647,10 @@ export async function deactivateMultichannelInput(app) {
 
   log.info('🎤 Deactivating multichannel input...');
 
-  // Cerrar el stream nativo
-  if (window.multichannelInputAPI) {
+  // Cerrar lo que estuviera en marcha
+  if (app._multicanal) {
+    pararEntradas(app);
+  } else if (window.multichannelInputAPI) {
     await window.multichannelInputAPI.close();
   }
 

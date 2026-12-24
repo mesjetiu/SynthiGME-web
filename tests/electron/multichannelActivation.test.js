@@ -125,6 +125,7 @@ function fakeEngine({ dspEnabled = true, hasCtx = true, ctxOptions = {}, worklet
       this.physicalChannelLabels = labels;
       this._skipDestinationConnect = skip;
     },
+    _conectarAlDestino() { this.merger.connect(this.audioCtx.destination); },
     onWorkletsReady() {},
     async resumeDSP() { this.dspEnabled = true; },
     async suspendDSP() { this.dspEnabled = false; },

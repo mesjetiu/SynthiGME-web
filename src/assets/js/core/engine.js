@@ -81,6 +81,7 @@ export class AudioEngine {
     this.outputChannels = outputChannels;
     this.physicalChannels = 2; // Por defecto estéreo, se actualiza al detectar dispositivo
     this.physicalChannelLabels = ['L', 'R']; // Etiquetas de canales físicos
+    this.topeDeCanales = Infinity; // Los que se le creen a la tarjeta
     this.outputLevels = Array.from({ length: this.outputChannels }, () => 0.0);
     this.outputPans = Array.from({ length: this.outputChannels }, () => 0.0);
     // Filtro, en la escala del dial: -5 paso bajo, +5 paso alto
@@ -271,7 +272,7 @@ export class AudioEngine {
    * @private
    */
   _canalesDeLaTarjeta() {
-    return Math.max(2, this.audioCtx.destination.maxChannelCount || 2);
+    return Math.max(2, Math.min(this.audioCtx.destination.maxChannelCount || 2, this.topeDeCanales));
   }
 
   /**

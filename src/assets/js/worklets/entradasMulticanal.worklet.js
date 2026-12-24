@@ -1,0 +1,99 @@
+/**
+ * Las entradas del multicanal: llegan por un puerto, a trozos, desde fuera de Chromium
+ * (electron/entradas.cjs), y salen seguidas.
+ *
+ * El reloj es el mismo que el de la salida, así que nunca sobran ni faltan: basta con guardar lo
+ * justo para que siempre haya. Es un trozo de los que llegan, un tirón de los que pide el contexto y
+ * una reserva, que crece si alguna vez se queda corta.
+ */
+
+const BLOQUE = 128;
+const RESERVA = 256;
+const RESERVA_MAXIMA = 4096;
+const ATASCO = 9600; // lo más que se guarda de más con el contexto parado
+const REPASO = 375;  // bloques entre una mirada y otra a lo que sobra: un segundo
+const HOLGURA = 512; // lo que puede sobrar sin tocarlo
+
+class EntradasMulticanal extends AudioWorkletProcessor {
+  /** `tiron`: muestras que pide el contexto de una vez. */
+  constructor({ processorOptions: { canales, tiron } }) {
+    super();
+    this.canales = canales;
+    this.tiron = tiron;
+    this.reserva = RESERVA;
+    this.trozos = [];
+    this.hay = 0;     // muestras por canal en espera
+    this.leida = 0;   // por dónde va el primer trozo
+    this.trozo = 0;   // el mayor que ha llegado
+    this.suena = false;
+    this.faltas = 0;
+    this.minimo = Infinity; // lo menos que ha quedado en espera desde el último repaso
+    this.bloques = 0;
+    this.vive = true;
+    this.port.onmessage = ({ data }) => {
+      if (data === 'parar') {
+        this.vive = false;
+        this.puerto?.close();
+      } else if (data === 'estado') {
+        const { suena, faltas, hay, reserva, trozo } = this;
+        this.port.postMessage({ suena, faltas, hay, reserva, trozo });
+      } else {
+        this.puerto = data.puerto;
+        this.puerto.onmessage = (e) => this.recibir(e.data);
+      }
+    };
+  }
+
+  get suficiente() { return this.trozo + this.tiron + this.reserva; }
+
+  recibir(muestras) {
+    const n = muestras.length / this.canales;
+    this.trozo = Math.max(this.trozo, Math.min(n, ATASCO / 4));
+    this.trozos.push(muestras);
+    this.hay += n;
+    // Con el contexto parado no lee nadie
+    if (this.hay > this.suficiente + ATASCO) this.tirar(this.hay - this.suficiente);
+  }
+
+  tirar(n) {
+    this.hay -= n;
+    this.leida += n;
+    while (this.trozos.length && this.leida >= this.trozos[0].length / this.canales) {
+      this.leida -= this.trozos.shift().length / this.canales;
+    }
+  }
+
+  /** Tras un parón del contexto queda sonido en cola, y con él un retraso que no se iría solo. */
+  repasar() {
+    this.minimo = Math.min(this.minimo, this.hay);
+    if (++this.bloques < REPASO) return;
+    if (this.minimo > this.reserva + HOLGURA) this.tirar(this.minimo - this.reserva);
+    this.bloques = 0;
+    this.minimo = Infinity;
+  }
+
+  process(_entradas, [salida]) {
+    if (!this.vive) return false;
+    if (!this.suena) this.suena = this.hay >= this.suficiente;
+    if (!this.suena) return true;
+    if (this.hay < BLOQUE) {
+      this.suena = false;
+      this.faltas++;
+      this.reserva = Math.min(this.reserva + BLOQUE, RESERVA_MAXIMA);
+      return true;
+    }
+    for (let i = 0; i < BLOQUE;) {
+      const [trozo] = this.trozos;
+      const n = Math.min(BLOQUE - i, trozo.length / this.canales - this.leida);
+      for (let c = 0; c < salida.length; c++) {
+        for (let k = 0; k < n; k++) salida[c][i + k] = trozo[(this.leida + k) * this.canales + c];
+      }
+      i += n;
+      this.tirar(n);
+    }
+    this.repasar();
+    return true;
+  }
+}
+
+registerProcessor('entradas-multicanal', EntradasMulticanal);

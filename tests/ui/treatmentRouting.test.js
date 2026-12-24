@@ -172,7 +172,7 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
     const { modal } = makeModal();
     modal.treatmentSendRouting[0][1] = true;
     modal._saveTreatmentSendRouting();
-    modal.updatePhysicalChannels(12);
+    modal.updatePhysicalChannels(12, undefined, true);
     assert.equal(modal.treatmentSendRouting[0].length, 12);
     assert.ok(modal.treatmentSendRouting.every(row => row.every(v => v === false)));
     modal.treatmentSendRouting[2][7] = true;
@@ -180,6 +180,26 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
     assert.deepEqual(modal.treatmentSendRouting[0], [false, true]);
     assert.deepEqual(modal.treatmentSendRouting[2], [false, false]);
     assert.equal(JSON.parse(localStorage.getItem(STORAGE_KEYS.TREATMENT_SEND_ROUTING_MULTICHANNEL))[2][7], true);
+  });
+
+  it('con las tarjetas de la aplicación, cada envío y cada retorno sale ya por su toma', () => {
+    window.multicanalAPI = { posible: true, activo: true };
+    try {
+      const { modal } = makeModal();
+      modal.updatePhysicalChannels(16, undefined, true);
+      const donde = (filas) => filas.map(fila => fila.flatMap((puesto, i) => puesto ? [i] : []));
+      assert.deepEqual(donde(modal.treatmentSendRouting), [[12], [13], [14], [15]]);
+      assert.deepEqual(donde(modal.treatmentReturnMultichannelRouting), [...Array(8).fill([]), [0], [1], [2], [3]]);
+    } finally { delete window.multicanalAPI; }
+  });
+
+  it('una tarjeta de dieciséis canales en estéreo no se confunde con el multicanal', () => {
+    const { modal } = makeModal();
+    modal.treatmentSendRouting[0][1] = true;
+    modal._saveTreatmentSendRouting();
+    modal.updatePhysicalChannels(16);
+    assert.equal(modal.treatmentSendRouting[0][1], true);
+    assert.equal(localStorage.getItem(STORAGE_KEYS.TREATMENT_SEND_ROUTING_MULTICHANNEL), null);
   });
 
   it('las matrices de entrada llevan Ret1-4 y el clic avisa con las ganancias de esa entrada', () => {

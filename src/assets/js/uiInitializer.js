@@ -19,7 +19,8 @@ import { RecordingOverlay } from './ui/recordingOverlay.js';
 import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { estaParado, latenciaElegida } from './utils/audio.js';
-import { atenderCambioDeDispositivos } from './audioSetup.js';
+import { atenderCambioDeDispositivos, ponerMulticanal } from './audioSetup.js';
+import { sinNativo } from './multicanal.js';
 import { refrescarGananciaDePines } from './panelRouting.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { STORAGE_KEYS } from './utils/constants.js';
@@ -183,10 +184,15 @@ export function setupAudioSettingsModal(app) {
       // CALLBACK DE CAMBIO DE MODO DE SALIDA (estéreo/multicanal)
       // ─────────────────────────────────────────────────────────────────────────
       // Alterna entre salida estéreo (dispositivo seleccionado) y multicanal
-      // nativo (PipeWire 12 canales salida + 8 canales entrada).
+      // nativo (PipeWire).
       // ─────────────────────────────────────────────────────────────────────────
       onOutputModeChange: async (mode) => {
         if (mode === 'multichannel') {
+          // Las tarjetas del Synthi se ponen al abrir la aplicación
+          if (sinNativo() && !window.multicanalAPI.activo) {
+            if (!await window.multicanalAPI.pedir()) app.audioSettingsModal.setOutputMode('stereo', false);
+            return;
+          }
           // Asegurar que el audio esté inicializado antes de activar multicanal.
           // Si DSP está deshabilitado (ej: "Activar audio al iniciar" desactivado),
           // lo re-habilitamos automáticamente — el usuario quiere multicanal, necesita audio.
@@ -213,30 +219,7 @@ export function setupAudioSettingsModal(app) {
               detail: { enabled: true }
             }));
           }
-          // Activar salida multicanal (12ch)
-          const outputResult = await app._activateMultichannelOutput();
-          if (outputResult.success) {
-            log.info('🔊 Multichannel output activated (12ch)');
-            // Forzar 12 canales en el modal con nombres descriptivos
-            app.audioSettingsModal.updatePhysicalChannels(12, 
-              ['Pan 1-4 L', 'Pan 1-4 R', 'Pan 5-8 L', 'Pan 5-8 R', 'Out 1', 'Out 2', 'Out 3', 'Out 4', 'Out 5', 'Out 6', 'Out 7', 'Out 8']);
-            
-            // Re-aplicar routing al engine tras reconstruir la arquitectura de salida
-            app._applyAllRoutingToEngine();
-            
-            // Activar entrada multicanal (8ch)
-            const inputResult = await app._activateMultichannelInput();
-            if (inputResult.success) {
-              log.info('🎤 Multichannel input activated (8ch)');
-            } else {
-              log.warn('🎤 Multichannel input failed (output still active):', inputResult.error);
-              // El input es opcional, no revertimos el output si falla
-            }
-          } else {
-            log.error('🔊 Failed to activate multichannel:', outputResult.error);
-            // Revertir a estéreo (notify=false para evitar callback loop)
-            app.audioSettingsModal.setOutputMode('stereo', false);
-          }
+          await ponerMulticanal(app);
         } else {
           // Modo estéreo: desactivar multicanal y restaurar dispositivo
           await app._deactivateMultichannelInput();
@@ -314,7 +297,7 @@ export function setupAudioSettingsModal(app) {
     if (app.engine.onPhysicalChannelsChange) {
       app.engine.onPhysicalChannelsChange((channelCount, labels) => {
         log.info(` Physical channels changed: ${channelCount}`, labels);
-        app.audioSettingsModal.updatePhysicalChannels(channelCount, labels);
+        app.audioSettingsModal.updatePhysicalChannels(channelCount, labels, app.engine._skipDestinationConnect);
         // Re-aplicar routing tras reconstruir la arquitectura
         app._applyAllRoutingToEngine();
       });
@@ -368,7 +351,7 @@ export function setupAudioSettingsModal(app) {
       const savedOutputDevice = app.audioSettingsModal.selectedOutputDevice;
       // (en multicanal no: detectaría los 2 canales de los altavoces y desharía los 12)
       const isMultichannel = app.audioSettingsModal.outputMode === 'multichannel'
-        || (app.audioSettingsModal.savedOutputMode === 'multichannel' && !!window.multichannelAPI);
+        || (app.audioSettingsModal.savedOutputMode === 'multichannel' && !!(sinNativo() ? window.multicanalAPI.activo : window.multichannelAPI));
       if (savedOutputDevice && savedOutputDevice !== 'default' && !isMultichannel) {
         app.engine.setOutputDevice(savedOutputDevice)?.then?.(({ success } = {}) => {
           if (success !== false || typeof ctx.setSinkId !== 'function') return;
@@ -377,6 +360,11 @@ export function setupAudioSettingsModal(app) {
         });
       }
     };
+    if (window.multicanalAPI?.activo) {
+      // Nuestro servidor de sonido dice ocho canales de cualquier tarjeta: en estéreo, los dos de siempre
+      app.engine.topeDeCanales = 2;
+      window.multicanalAPI.alCaer(() => showToast(t('toast.multichannelLost'), { level: 'error', duration: 10000 }));
+    }
     navigator.mediaDevices?.addEventListener?.('devicechange', () => {
       atenderCambioDeDispositivos(app).catch(e => log.warn(' Device change:', e));
     });

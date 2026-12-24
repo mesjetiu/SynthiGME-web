@@ -833,6 +833,21 @@ html:-webkit-full-screen #viewportOuter {
   z-index: 1;
 }
 
+/* Los de la regleta de enchufes (A, B, C y D): como los demás, pero anchos y bajos (utils/paneles.js) */
+.panel-regleta,
+.pip-placeholder--regleta {
+  height: calc(var(--panel-width) * 176 / 760);
+}
+.panel-regleta {
+  background-color: var(--synthi-bg-color);
+  padding: 0;
+  border-radius: 4px;
+}
+.panel-regleta > .panel-build-version {
+  display: none;
+}
+
+.panel-regleta > .panel-inline-bg,
 #panel-5 > .panel-inline-bg,
 #panel-6 > .panel-inline-bg,
 #panel-output > .panel-inline-bg {
@@ -843,6 +858,7 @@ html:-webkit-full-screen #viewportOuter {
   overflow: hidden;
 }
 
+.panel-regleta > .panel-inline-bg img,
 #panel-5 > .panel-inline-bg img,
 #panel-6 > .panel-inline-bg img,
 #panel-output > .panel-inline-bg svg {
@@ -851,6 +867,7 @@ html:-webkit-full-screen #viewportOuter {
   display: block;
 }
 
+.panel-regleta > .panel-inline-bg img,
 #panel-5 > .panel-inline-bg img,
 #panel-6 > .panel-inline-bg img {
   -webkit-user-drag: none;
@@ -2301,6 +2318,13 @@ body.vista-mueble #viewportOuter.con-hibrida > #viewportInner > .mueble-sala {
 body.vista-mueble #viewportInner > .mueble-luz {
   z-index: 2;
   background-color: #000;
+}
+
+/* La sombra de la regleta, hundida bajo el riel: encima de sus paneles, y se va al ponerlos de frente
+   (el mismo degradado que mueble_regleta_sombra.svg, la del lienzo) */
+body.vista-mueble #viewportInner > .mueble-regleta-sombra {
+  z-index: 2;
+  background: linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.4));
 }
 
 body.vista-mueble #viewportInner > .panel,

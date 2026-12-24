@@ -64,7 +64,7 @@
  */
 
 import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble, setPuntoDeVista } from '../utils/muebleState.js';
-import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO, PANELES_PUPITRE } from '../utils/muebleGeometry.js';
+import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO, PANELES_PUPITRE, PANELES_REGLETA } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, SALA, MOSAICOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
 import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo } from '../utils/relievePanel7.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
@@ -284,7 +284,7 @@ export function iniciarVistaHibrida({
     // Inclinado, un trozo del panel no es un rectángulo de la pantalla: se mide sin su postura. Ahí
     // nunca está pintado (pintor.tiene), así que no se ve ni cuesta
     dePlano: (id, hacer) => {
-      if (isMueblePlano() || !PANELES_PUPITRE.includes(id)) return hacer();
+      if (isMueblePlano() || PANELES_ARMARIO.includes(id)) return hacer();
       const { style } = panel(id);
       const antes = style.transform;
       style.transform = 'none';
@@ -716,7 +716,7 @@ export function iniciarVistaHibrida({
     inner.classList.toggle('solo-lienzo', !enHtml);
     // Sin el velo del armario (lo pinta el lienzo), un panel suyo que siga vivo lo lleva en su tapa
     const velo = enHtml ? '' : `rgba(0, 0, 0, ${veloDeLuz(getLuzEfectiva()).toFixed(4)})`;
-    for (const id of PANELES_ARMARIO) {
+    for (const id of [...PANELES_ARMARIO, ...PANELES_REGLETA]) {
       const tapa = panel(id)?.querySelector(':scope > .panel-solo-mirar');
       if (tapa && tapa.style.backgroundColor !== velo) tapa.style.backgroundColor = velo;
     }

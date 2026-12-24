@@ -56,6 +56,8 @@ const log = createLogger('MuebleView');
 const ARMARIO = './assets/panels/mueble_armario.svg';
 /** El del modo zoom: la regleta de frente, sin hundir ni sombra. */
 const ARMARIO_PLANO = './assets/panels/mueble_armario_plano.svg';
+/** Encima de los paneles de la regleta, mientras está hundida. */
+const SOMBRA_REGLETA = './assets/panels/mueble_regleta_sombra.svg';
 const REPOSABRAZOS = './assets/panels/mueble_reposabrazos.svg';
 const PIE = './assets/panels/mueble_pie.svg';
 /** En el orden en que se pintan: el pie, debajo de todo (el reposabrazos le tapa el borde de arriba). */
@@ -113,6 +115,7 @@ let pausaHasta = 0;
 let pupitre = null;
 let armarioLienzo = null;
 let velo = null;
+let sombraRegleta = null;
 let armario = null;
 let armarioPlano = null;
 let fondoPupitre = null;
@@ -188,6 +191,8 @@ function animarAplanado(ev) {
   if (armario) armario.style.visibility = '';
   if (armarioPlano) armarioPlano.style.visibility = '';
   animar(armarioPlano, claves.map(c => ({ offset: c.offset, opacity: c.aplanado })));
+  if (sombraRegleta) sombraRegleta.style.visibility = '';
+  animar(sombraRegleta, claves.map(c => ({ offset: c.offset, opacity: 1 - c.aplanado })));
   animar(velo, claves.map(c => ({ offset: c.offset, opacity: veloDeLuz(luz + (100 - luz) * c.aplanado) })));
 }
 
@@ -214,6 +219,10 @@ function aplicarAplanado({ ya = false } = {}) {
   if (armarioPlano) {
     armarioPlano.style.opacity = String(t);
     armarioPlano.style.visibility = t > 0 ? '' : 'hidden';
+  }
+  if (sombraRegleta) {
+    sombraRegleta.style.opacity = String(1 - t);
+    sombraRegleta.style.visibility = t < 1 ? '' : 'hidden';
   }
   if (armario) armario.style.visibility = t >= 1 ? 'hidden' : '';
   document.body.classList.toggle('mueble-en-perspectiva', zoom && isVistaMueble() && !isMueblePlano());
@@ -368,14 +377,19 @@ function crearPiezas() {
   frag.insertBefore(pupitre.lienzo, frag.lastChild);
   // El resaltado del flujo de señal, justo encima del pupitre (y debajo del reposabrazos)
   for (const h of pupitre.halos || []) frag.insertBefore(h, frag.lastChild);
+  // La sombra de la regleta, encima de sus paneles
+  sombraRegleta = document.createElement('div');
+  sombraRegleta.className = 'mueble-pieza mueble-regleta-sombra';
+  sombraRegleta.setAttribute('aria-hidden', 'true');
   // El armario como imagen (modo zoom, todo a la vista): encima de su SVG, que tapa
   armarioLienzo = crearLienzoArmario({
     inner,
     fondoUrl: ARMARIO,
+    sombraUrl: SOMBRA_REGLETA,
     getGeometria: () => geometria,
     activo: enImagen,
     resolucion: resolucionEnImagen,
-    tapar: [armario]
+    tapar: [armario, sombraRegleta]
   });
   frag.insertBefore(armarioLienzo.lienzo, armarioPlano.nextSibling);
   const antes = armarioLienzo.lienzo.nextSibling;
@@ -388,6 +402,7 @@ function crearPiezas() {
   frag.insertBefore(teclado.lienzo, frag.lastChild);
   frag.insertBefore(teclado.caja, frag.lastChild);
   inner.insertBefore(frag, inner.firstChild);
+  inner.appendChild(sombraRegleta);
   // El velo va después de los paneles: los oscurece sin tocar sus dibujos
   velo = document.createElement('div');
   velo.className = 'mueble-pieza mueble-luz';
@@ -450,7 +465,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
       outer: inner.parentElement,
       inner,
       fondos: {
-        armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, pupitre: FONDO_PUPITRE, reposabrazos: REPOSABRAZOS, pie: PIE, teclado: TECLADO, ...SALA
+        armario: ARMARIO, 'armario-plano': ARMARIO_PLANO, 'regleta-sombra': SOMBRA_REGLETA, pupitre: FONDO_PUPITRE, reposabrazos: REPOSABRAZOS, pie: PIE, teclado: TECLADO, ...SALA
       },
       teclado: () => teclado.estado(),
       alParar,

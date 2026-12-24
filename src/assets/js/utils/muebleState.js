@@ -215,7 +215,7 @@ export function geometriaVista({ aplanado: t = aplanado, mira: desde = mira } = 
   const margen = calcularMueble({ inclinacion: g0 }).margenX;
   const v = Math.min(1, Math.max(0, t));
   return {
-    g: calcularMueble({ inclinacion: g0 * (1 - v), margenMinimo: margen, mira: desde }),
+    g: calcularMueble({ inclinacion: g0 * (1 - v), margenMinimo: margen, mira: desde, deFrente: v }),
     alto: calcularMueble({ inclinacion: 0, margenMinimo: margen }).altoTotal
   };
 }

@@ -21,7 +21,7 @@
  *   (ui/pupitreHalo.js), como en el pupitre.
  */
 
-import { PANELES_ARMARIO } from '../utils/muebleGeometry.js';
+import { PANELES_ARMARIO, PANELES_REGLETA } from '../utils/muebleGeometry.js';
 import {
   CAPAS, formasDelPanel, formasDeCapa, pintarFormas, coloresDelResaltado
 } from './pupitreHalo.js';
@@ -33,6 +33,7 @@ import { crearFotografo } from '../utils/instantaneaPanel.js';
  * @param {Object} opciones
  * @param {HTMLElement} opciones.inner #viewportInner
  * @param {string} opciones.fondoUrl imagen del armario sin paneles
+ * @param {string} [opciones.sombraUrl] la sombra que lleva encima la regleta, hundida
  * @param {() => any} opciones.getGeometria la de muebleGeometry.calcularMueble
  * @param {() => boolean} opciones.activo
  * @param {() => number|null} [opciones.resolucion] píxeles del lienzo por px de la web
@@ -42,7 +43,7 @@ import { crearFotografo } from '../utils/instantaneaPanel.js';
  * @param {Document} [opciones.doc]
  */
 export function crearLienzoArmario({
-  inner, fondoUrl, getGeometria, activo, resolucion = () => null,
+  inner, fondoUrl, sombraUrl = null, getGeometria, activo, resolucion = () => null,
   tapar = [], fotografo = null, doc = document
 }) {
   const lienzo = doc.createElement('canvas');
@@ -65,6 +66,14 @@ export function crearLienzoArmario({
   fondo.src = fondoUrl;
   let fondoListo = false;
   fondo.addEventListener('load', () => { fondoListo = true; pintar(); });
+
+  const sombra = doc.createElement('img');
+  let sombraLista = false;
+  if (sombraUrl) {
+    sombra.decoding = 'async';
+    sombra.src = sombraUrl;
+    sombra.addEventListener('load', () => { sombraLista = true; pintar(); });
+  }
 
   /**
    * El fondo SVG ya pasado a píxeles a un tamaño: se rasteriza una vez y se
@@ -99,7 +108,7 @@ export function crearLienzoArmario({
   }) : null;
 
   const inst = crearInstantaneas({
-    ids: PANELES_ARMARIO, inner, activo, fotografo: foto, doc, aparte: capas,
+    ids: [...PANELES_ARMARIO, ...PANELES_REGLETA], inner, activo, fotografo: foto, doc, aparte: capas,
     alPintar: () => pintar(),
     alResaltado: () => programarHalo()
   });
@@ -144,6 +153,9 @@ export function crearLienzoArmario({
         ctx.drawImage(e.imagen, (hueco.x - ar.x) * r, (hueco.y - ar.y) * r, hueco.ancho * r, hueco.alto * r);
         pintados.add(id);
       }
+      // Encima de los de la regleta, su sombra: aquí el mueble está siempre en perspectiva
+      const so = g.piezas['regleta-sombra'];
+      if (so && sombraLista) ctx.drawImage(sombra, (so.x - ar.x) * r, (so.y - ar.y) * r, so.ancho * r, so.alto * r);
     }
     for (const id of estado.keys()) {
       if (!inst.enSitio(id)) continue;

@@ -7,11 +7,11 @@
 
 import { PANEL_EN_RELIEVE } from './relievePanel7.js';
 import { MM, TECLADO } from './volumenTeclado.js';
-import { PANELES_ARMARIO, PANELES_PUPITRE, cajaColgada, cajaDelRotulo, cajaProyectada, cajasDeLaSala, cajasDeLosGenelec, filaDelSuelo } from './muebleGeometry.js';
+import { PANELES_ARMARIO, PANELES_PUPITRE, PANELES_REGLETA, cajaColgada, cajaDelRotulo, cajaProyectada, cajasDeLaSala, cajasDeLosGenelec, filaDelSuelo } from './muebleGeometry.js';
 
-export const PANELES = [...PANELES_ARMARIO, ...PANELES_PUPITRE];
+export const PANELES = [...PANELES_ARMARIO, ...PANELES_REGLETA, ...PANELES_PUPITRE];
 /** Las piezas del mueble que son textura propia, en el orden en que se cargan (el de pintado lo pone escenaMueble). */
-export const FONDOS = ['armario', 'armario-plano', 'pupitre', 'reposabrazos', 'pie', 'teclado'];
+export const FONDOS = ['armario', 'armario-plano', 'regleta-sombra', 'pupitre', 'reposabrazos', 'pie', 'teclado'];
 /**
  * Las texturas de la sala, por orden de carga. Las de mosaico se repiten. Son pequeñas y van antes que
  * las del mueble: en el lienzo no hay otro fondo.
@@ -146,7 +146,9 @@ export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true, tecl
   poner('pie', cajaColgada(g, 'pie'));
   if (aplanado < 1) poner('armario', g.piezas.armario, { luz });
   poner('armario-plano', g.piezas.armario, { luz, alfa: aplanado });
-  for (const id of PANELES_ARMARIO) poner(id, g.huecos[id], { luz });
+  for (const id of [...PANELES_ARMARIO, ...PANELES_REGLETA]) poner(id, g.huecos[id], { luz });
+  // Hundida bajo el riel, la regleta está en sombra; de frente, no
+  poner('regleta-sombra', g.piezas['regleta-sombra'], { luz, alfa: 1 - aplanado });
   poner('pupitre', g.piezas.pupitre, { plano: 'pupitre' });
   for (const id of PANELES_PUPITRE) poner(id, g.huecos[id], { plano: 'pupitre', relieve: id === PANEL_EN_RELIEVE ? 1 - aplanado : 0 });
   if (hay('teclado')) piezas.push({ id: 'teclado', plano: 'frente', ...enCaja(g.piezas.teclado), luz: 1, alfa: 1, volumen: volumenDelTeclado(g, teclado) });

@@ -33,15 +33,19 @@
  * proyectado es más ancho que el armario. `margenX` es lo que sobresale por
  * cada lado; todo se desplaza eso a la derecha para que nada quede en x < 0.
  *
+ * La regleta de enchufes va hundida, un poco por detrás del armario: sus cuatro paneles (A a D) se ven algo
+ * más pequeños, encogidos hacia el centro del mueble, y al aplanar se vienen a su plano (`deFrente`). No
+ * dependen de desde dónde se mira: el hueco que los rodea es un dibujo.
+ *
  * Estudio: module_research/mueble/estudio.md
  */
 
 import { PROPORCIONES_MUEBLE } from './muebleProporciones.js';
+import { PANELES_ARMARIO, PANELES_PUPITRE, PANELES_REGLETA } from './paneles.js';
 import { MM, TECLADO, esquinasDelTeclado } from './volumenTeclado.js';
 
-/** Paneles del armario (de frente, por columna) y del pupitre (inclinados). */
-export const PANELES_ARMARIO = ['panel-1', 'panel-2', 'panel-3', 'panel-4'];
-export const PANELES_PUPITRE = ['panel-5', 'panel-6', 'panel-output'];
+/** Los del armario (de frente, por columna), los de la regleta (debajo, hundidos) y los del pupitre (inclinados). */
+export { PANELES_ARMARIO, PANELES_REGLETA, PANELES_PUPITRE };
 
 /**
  * Dónde va cada panel del pupitre, desde el borde de dentro del costado
@@ -107,9 +111,10 @@ function limitarInclinacion(grados, p) {
  *   (el aplanado del modo zoom)
  * @param {number|null} [opciones.mira] la x del mueble frente a la que está quien mira (por
  *   defecto, su centro)
+ * @param {number} [opciones.deFrente] cuánto se ha venido la regleta al plano del armario: 0, hundida; 1, de frente
  * @param {Object} [opciones.proporciones] tabla de proporciones (por defecto, la generada)
  */
-export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, proporciones = PROPORCIONES_MUEBLE } = {}) {
+export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, deFrente = 0, proporciones = PROPORCIONES_MUEBLE } = {}) {
   const p = proporciones;
   const a = limitarInclinacion(inclinacion ?? p.inclinacion.porDefecto, p) * RAD;
   const P = p.perspectiva;
@@ -151,6 +156,16 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
   PANELES_ARMARIO.forEach((id, col) => {
     huecos[id] = { x: columnaX(col), y: yPaneles, ancho: p.panel, alto: p.panel, pupitre: false };
   });
+  // La regleta, encogida hacia el centro del mueble y el borde de atrás del pupitre (`plano`: su sitio de frente)
+  const encoge = P / (P + p.regletaFondo * (1 - Math.min(1, Math.max(0, deFrente))));
+  const centro = { x: margenX + ancho / 2, y: yPupitre };
+  PANELES_REGLETA.forEach((id, col) => {
+    const plano = { x: columnaX(col), y: yRegleta };
+    huecos[id] = {
+      x: centro.x + (plano.x - centro.x) * encoge, y: centro.y + (plano.y - centro.y) * encoge,
+      ancho: p.panel * encoge, alto: p.regleta * encoge, pupitre: false, plano
+    };
+  });
   for (const [id, d] of Object.entries(distribucionPupitre(p))) {
     huecos[id] = {
       x: margenX + p.costado + d.x, y: yPupitre + p.pupitre.bordeFondo + d.y,
@@ -160,6 +175,10 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
 
   const piezas = {
     armario: { x: margenX, y: 0, ancho, alto: yPupitre },
+    'regleta-sombra': {
+      x: centro.x - (ancho / 2 - p.costado) * encoge, y: yPupitre - p.regleta * encoge,
+      ancho: (ancho - p.costado * 2) * encoge, alto: p.regleta * encoge
+    },
     pupitre: { x: margenX, y: yPupitre, ancho, alto: altoPupitre, pupitre: true },
     reposabrazos: { x: margenX, y: yPupitre + altoPupitre, ancho, alto: p.reposabrazos },
     // Desplegado como el reposabrazos, debajo de él, y de costado a costado por dentro
@@ -184,6 +203,8 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
     panel: p.panel,
     ancho, anchoTotal, altoTotal, margenX,
     yPupitre, altoPupitre, ensanche: k,
+    /** Lo que se encoge la regleta por estar hundida (1, de frente), y dónde empieza. */
+    encogeRegleta: encoge, yRegleta,
     /** Hasta el suelo: lo que ocupa el mueble con su pie y con el teclado que tiene delante. */
     altoConPie,
     /** Lo adelantado que está el plano del pie y cuánto se agranda, y el suelo: su altura bajo los ojos, sin proyectar. */
@@ -212,6 +233,14 @@ export function calcularMueble({ inclinacion, margenMinimo = 0, mira = null, pro
         partes.push(`translate(${fmt(-ox)}px, ${fmt(-oy)}px) scale(${fmt6(escala)}) translate(${fmt(ox)}px, ${fmt(oy)}px)`);
       }
       return { origin: `${fmt(ox)}px ${fmt(oy)}px`, transform: partes.join(' ') || 'none' };
+    },
+    /** Un panel de la regleta, desde su sitio de frente: se encoge hacia el centro del mueble. */
+    transformRegleta(id, { siempre = false } = {}) {
+      const { plano } = huecos[id];
+      return {
+        origin: `${fmt(centro.x - plano.x)}px ${fmt(centro.y - plano.y)}px`,
+        transform: encoge === 1 && !siempre ? 'none' : `scale(${fmt6(encoge)})`
+      };
     },
     /** El reposabrazos cuelga vertical del borde de delante del pupitre. */
     transformReposabrazos() {
@@ -467,8 +496,13 @@ export function proyectarPupitre(mueble, x, y) {
  */
 export function trasladarPunto(a, b, x, y) {
   const dx = b.margenX - a.margenX;
-  // El armario no se inclina: solo el margen
-  if (y <= a.yPupitre) return { x: x + dx, y };
+  if (y <= a.yPupitre) {
+    const c = a.margenX + a.ancho / 2;
+    // El armario no se inclina: solo el margen. Y la regleta, además, se viene a su plano
+    if (y < a.yPupitre + (a.yRegleta - a.yPupitre) * a.encogeRegleta) return { x: x + dx, y };
+    const k = b.encogeRegleta / a.encogeRegleta;
+    return { x: c + (x - c) * k + dx, y: a.yPupitre + (y - a.yPupitre) * k };
+  }
   // En el teclado (lo que no tapa el reposabrazos): el mismo sitio de su caja
   const ca = cajaDelTeclado(a);
   const borde = cajaColgada(a, 'reposabrazos');
@@ -574,13 +608,14 @@ export function aplanadoEnCurso(desde, hasta, p, pasos = APLANADO.pasos) {
 
 /**
  * Lo que se mueve al aplanar, en un mueble dado: la transformación de cada
- * panel del pupitre, de su fondo, del reposabrazos, del pie, del suelo de la sala y de los altavoces, siempre con la misma
+ * panel de la regleta y del pupitre, de su fondo, del reposabrazos, del pie, del suelo de la sala y de los altavoces, siempre con la misma
  * lista de funciones (también a 0°), para animarlas en el compositor. Lo demás
  * (cajas, orígenes, el armario) no cambia con el aplanado del modo zoom.
  */
 export function posturaAplanado(mueble) {
   const paneles = {};
   for (const [id, h] of Object.entries(mueble.huecos)) {
+    if (h.plano) paneles[id] = mueble.transformRegleta(id, { siempre: true }).transform;
     if (h.pupitre) paneles[id] = mueble.transformPupitre(h.x, h.y, h.ancho / mueble.panel, { siempre3d: true }).transform;
   }
   const pu = mueble.piezas.pupitre;
@@ -616,6 +651,12 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
     `${ambito} { width: ${fmt(mueble.anchoTotal)}px; height: ${fmt(Math.max(mueble.altoTotal, alto || 0))}px; }`
   ];
   for (const [id, h] of Object.entries(mueble.huecos)) {
+    if (h.plano) {
+      const t = mueble.transformRegleta(id);
+      reglas.push(`${ambito} > #${id}, ${ambito} > #pip-placeholder-${id} { left: ${fmt(h.plano.x)}px; top: ${fmt(h.plano.y)}px;`
+        + ` transform-origin: ${t.origin}; transform: ${t.transform}; }`);
+      continue;
+    }
     if (!h.pupitre) {
       reglas.push(`${ambito} > #${id}, ${ambito} > #pip-placeholder-${id} { left: ${fmt(h.x)}px; top: ${fmt(h.y)}px; }`);
       continue;
@@ -667,18 +708,21 @@ export function cssDelMueble(mueble, ambito = 'body.vista-mueble #viewportInner'
 
 /**
  * Tamaño y sitio de un panel desplegado desde el mueble: centrado, lo más
- * grande que quepa con su marco y un margen, sin pasar de `escalaMax`.
+ * grande que quepa con su marco y un margen, sin pasar de `escalaMax`, y con su
+ * forma (`alto`: los de la regleta son anchos y bajos).
  * @param {{ancho:number, alto:number}} ventana tamaño de la ventana (CSS px)
  * @param {{izq:number, der:number, arriba:number, abajo:number}} marco lo que ocupa el marco por fuera
  * @returns {{x:number, y:number, width:number, height:number, scale:number}}
  */
-export function tamanoDesplegado(ventana, marco, { panel = 760, margen = 16, escalaMax = 1.4, minimo = 150 } = {}) {
+export function tamanoDesplegado(ventana, marco, { panel = 760, alto: altoPanel = panel, margen = 16, escalaMax = 1.4, minimo = 150 } = {}) {
   const libreAncho = ventana.ancho - marco.izq - marco.der - margen * 2;
   const libreAlto = ventana.alto - marco.arriba - marco.abajo - margen * 2;
-  const lado = Math.max(minimo, Math.floor(Math.min(libreAncho, libreAlto, panel * escalaMax)));
-  const x = Math.round(marco.izq + (ventana.ancho - marco.izq - marco.der - lado) / 2);
-  const y = Math.round(marco.arriba + (ventana.alto - marco.arriba - marco.abajo - lado) / 2);
-  return { x, y, width: lado, height: lado, scale: lado / panel };
+  const forma = altoPanel / panel;
+  const width = Math.max(minimo, Math.floor(Math.min(libreAncho, libreAlto / forma, panel * escalaMax)));
+  const height = Math.round(width * forma);
+  const x = Math.round(marco.izq + (ventana.ancho - marco.izq - marco.der - width) / 2);
+  const y = Math.round(marco.arriba + (ventana.alto - marco.arriba - marco.abajo - height) / 2);
+  return { x, y, width, height, scale: width / panel };
 }
 
 function fmt6(v) {

@@ -297,6 +297,16 @@ def armario(plano=False):
     return documento('armario y regleta' + (' (plano)' if plano else ''), ANCHO, ALTO_ARMARIO, defs, c)
 
 
+def sombra_de_la_regleta():
+    """Hundida bajo el riel, en sombra (en la foto sus placas están a la mitad de brillo que los
+    paneles) y más oscura arriba. Va suelta, encima de los paneles A a D, y se va al ponerlos de frente."""
+    return documento('la sombra de la regleta', ANCHO - 2 * COSTADO, REGLETA, [
+        '<linearGradient id="sombra-regleta" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#000000" stop-opacity="0.62"/>'
+        '<stop offset="1" stop-color="#000000" stop-opacity="0.4"/></linearGradient>'],
+        [f'<rect width="{ANCHO - 2 * COSTADO}" height="{REGLETA}" fill="url(#sombra-regleta)"/>'])
+
+
 def pupitre():
     # Toda la superficie es cuero (de foto), algo más oscuro que la zona del medio
     c = [f'<rect x="0" y="0" width="{ANCHO}" height="{ALTO_PUPITRE}" fill="url(#foto-cuero0)"/>',
@@ -498,7 +508,7 @@ def main():
     sueltas += [(f'regleta_{n}.svg', documento(f'regleta, {n}', w, h, placas.DEFS, cuerpo))
                 for n, (w, h, cuerpo) in (('llave', placas.llave()), ('palanca', placas.palanca()))]
     for nombre, svg in (*sueltas, ('mueble_armario.svg', armario()), ('mueble_armario_plano.svg', armario(plano=True)),
-                        ('mueble_pupitre.svg', pupitre()),
+                        ('mueble_regleta_sombra.svg', sombra_de_la_regleta()), ('mueble_pupitre.svg', pupitre()),
                         ('mueble_reposabrazos.svg', reposabrazos()), ('mueble_pie.svg', pie())):
         ruta = os.path.join(salida, nombre)
         with open(ruta, 'w', encoding='utf-8') as fh:

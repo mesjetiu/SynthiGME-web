@@ -1,5 +1,5 @@
 /**
- * Lo del pupitre que sigue vivo en HTML mientras la vista se mueve (un panel sin su textura al día,
+ * Lo del pupitre y de la regleta que sigue vivo en HTML mientras la vista se mueve (un panel sin su textura al día,
  * o las piezas mientras se cargan las suyas), con la misma postura que el lienzo WebGL y en su mismo
  * fotograma: la inclinación cambia al aplanarse, y desde dónde se mira, con cada desplazamiento.
  *
@@ -8,10 +8,10 @@
  * «Desde donde se mira».
  */
 
-import { PANELES_PUPITRE } from '../utils/muebleGeometry.js';
+import { PANELES_PUPITRE, PANELES_REGLETA } from '../utils/muebleGeometry.js';
 
 /** ¿Se ven igual estos dos muebles? Plano, da igual desde dónde se mire. */
-export const mismaPostura = (a, b) => a.inclinacion === b.inclinacion
+export const mismaPostura = (a, b) => a.inclinacion === b.inclinacion && a.encogeRegleta === b.encogeRegleta
   && (a.inclinacion === 0 || Math.abs(a.origen.x - b.origen.x) < 0.5);
 
 /**
@@ -47,6 +47,11 @@ export function crearPosturaViva({ inner, deLaHoja, piezas, doc = document }) {
         // El que está en el lienzo se queda en la caja que le da la hoja: recibe los toques
         poner(el, el?.parentElement === inner && !el.classList.contains('en-lienzo'),
           () => g.transformPupitre(h.x, h.y, h.ancho / g.panel));
+      }
+      for (const id of PANELES_REGLETA) {
+        const el = doc.getElementById(id);
+        // El que está en el lienzo, también: su caja es la misma, vivo o no
+        poner(el, el?.parentElement === inner, () => g.transformRegleta(id));
       }
       const enHtml = !inner.classList.contains('solo-lienzo');
       const { pupitre, reposabrazos, pie } = piezas();

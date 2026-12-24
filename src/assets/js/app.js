@@ -173,6 +173,7 @@ import { WakeLockManager } from './utils/wakeLock.js';
 import { initErrorHandler } from './utils/errorHandler.js';
 import { init as initTelemetry, trackEvent as telemetryTrackEvent, setEnabled as telemetrySetEnabled, hayDireccion } from './utils/telemetry.js';
 import { perfMonitor } from './utils/perfMonitor.js';
+import { PANELES_REGLETA, panelDe } from './utils/paneles.js';
 import { STORAGE_KEYS, isMobileDevice } from './utils/constants.js';
 import { initRenderMode } from './utils/gpuDetect.js';
 import { getNoiseColourTooltipInfo, getNoiseLevelTooltipInfo, getRandomCVMeanTooltipInfo, getRandomCVVarianceTooltipInfo, getRandomCVVoltageLevelTooltipInfo, getRandomCVKeyTooltipInfo, getKeyboardPitchSpreadTooltipInfo, getKeyboardVelocityTooltipInfo, getKeyboardGateTooltipInfo, getFilterFrequencyTooltipInfo, getFilterResponseTooltipInfo, getFilterLevelTooltipInfo, getReverbMixTooltipInfo, getReverbLevelTooltipInfo, getRingModLevelTooltipInfo, getEnvelopeShaperTimeTooltipInfo, getEnvelopeShaperSustainTooltipInfo, getEnvelopeShaperEnvLevelTooltipInfo, getEnvelopeShaperSignalLevelTooltipInfo, getEnvelopeShaperModeTooltipInfo, getSequencerClockRateTooltipInfo, getSequencerVoltageLevelTooltipInfo, getSequencerKeyLevelTooltipInfo, getPVCRangeTooltipInfo, showVoltageTooltip, showAudioTooltip, formatGain, formatVoltage } from './utils/tooltipUtils.js';
@@ -267,13 +268,23 @@ class App {
     labelPanelSlot(this.panel4, null, { row: 1, col: 4 });
     this._panel4Audio = { nodes: [] };
 
+    // La regleta de enchufes, bajo ellos: los paneles A, B, C y D
+    this.regletaPanels = PANELES_REGLETA.map((id) => {
+      const { col, fondo } = panelDe(id);
+      const panel = this.panelManager.createPanel({ id });
+      panel.element.classList.add('panel-regleta');
+      labelPanelSlot(panel, null, { row: 2, col: col + 1 });
+      injectPanelSvgImageBackground(id, fondo);
+      return panel;
+    });
+
     // Panel 5: matriz de audio
     this.panel5 = this.panelManager.createPanel({ id: 'panel-5' });
-    labelPanelSlot(this.panel5, null, { row: 2, col: 1 });
+    labelPanelSlot(this.panel5, null, { row: 3, col: 1 });
 
     // Panel 6: matriz de control
     this.panel6 = this.panelManager.createPanel({ id: 'panel-6' });
-    labelPanelSlot(this.panel6, null, { row: 2, col: 3 });
+    labelPanelSlot(this.panel6, null, { row: 3, col: 3 });
 
     // Fondo SVG inline (runtime) para mejorar nitidez bajo zoom.
     // Panel 1: fondo vectorial (design/panels/Panel1/panel1_source.svg).
@@ -298,7 +309,7 @@ class App {
     // Panel 7: fondo vectorial (design/panels/Panel7/panel7_source.svg).
     injectInlinePanelSvgBackground('panel-output', './assets/panels/panel7_bg.svg');
 
-    labelPanelSlot(this.outputPanel, null, { row: 2, col: 4 });
+    labelPanelSlot(this.outputPanel, null, { row: 3, col: 4 });
 
     this._heightSyncScheduled = false;
     this.largeMatrixAudio = null;

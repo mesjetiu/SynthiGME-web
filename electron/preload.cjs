@@ -40,6 +40,8 @@ window.multicanalAPI = {
     ipcRenderer.send('multicanal:abrirEntradas');
   }),
   cerrarEntradas: () => ipcRenderer.send('multicanal:cerrarEntradas'),
+  /** La próxima vez, otra vez con ellas: se había dejado, y se ha vuelto sin cerrar */
+  seguir: () => ipcRenderer.send('multicanal:seguir'),
   /** La próxima vez, sin ellas */
   dejar: () => ipcRenderer.send('multicanal:dejar'),
   /** Están puestas pero no sirven */

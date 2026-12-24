@@ -516,6 +516,7 @@ ipcMain.on('multicanal:cerrarEntradas', () => {
   lector = null;
 });
 
+ipcMain.on('multicanal:seguir', () => multicanal.pedir(true));
 ipcMain.on('multicanal:dejar', () => multicanal.pedir(false));
 ipcMain.on('multicanal:fallo', (event, motivo) => multicanal.fallo(motivo));
 

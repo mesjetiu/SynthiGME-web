@@ -220,7 +220,8 @@ export function setupAudioSettingsModal(app) {
               detail: { enabled: true }
             }));
           }
-          await ponerMulticanal(app);
+          // Al pasar a estéreo se dejó dicho que la próxima vez, sin ellas
+          if (await ponerMulticanal(app)) window.multicanalAPI.seguir();
         } else {
           // Modo estéreo: desactivar multicanal y restaurar dispositivo
           await app._deactivateMultichannelInput();

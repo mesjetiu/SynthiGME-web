@@ -143,6 +143,7 @@ function fakeMulticanalAPI(extra = {}) {
     posible: true, activo: true, llamadas: [],
     fallo(motivo) { this.llamadas.push(['fallo', motivo]); },
     dejar() { this.llamadas.push(['dejar']); },
+    seguir() { this.llamadas.push(['seguir']); },
     async pedir() { this.llamadas.push(['pedir']); return false; },
     alCaer() {},
     ...extra
@@ -474,9 +475,18 @@ describe('Activación multicanal (audioSetup.js real)', () => {
       await requestMode(app, 'stereo');
       assert.equal(app._multichannelActive, false);
       assert.equal(app.inputDeactivated, 1);
-      assert.deepEqual(window.multicanalAPI.llamadas, [['dejar']]);
+      assert.deepEqual(window.multicanalAPI.llamadas.at(-1), ['dejar']);
       assert.deepEqual(app.engine.outputDeviceCalls, [app.audioSettingsModal.selectedOutputDevice]);
       assert.ok(app.engine.merger.connections.includes(app.engine.audioCtx.destination));
+    });
+
+    it('a estéreo y otra vez a multicanal, sin cerrar: queda apuntado para la próxima vez que se abra', async () => {
+      const app = wiredApp({ dspEnabled: true, hasCtx: true });
+      await requestMode(app, 'multichannel');
+      await requestMode(app, 'stereo');
+      await requestMode(app, 'multichannel');
+      assert.equal(app._multichannelActive, true);
+      assert.deepEqual(window.multicanalAPI.llamadas.at(-1), ['seguir']);
     });
 
     it('si las tarjetas no están puestas, pide volver a abrir la aplicación; con «No», sigue en estéreo', async () => {

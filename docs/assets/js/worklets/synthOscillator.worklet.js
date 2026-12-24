@@ -37,6 +37,9 @@ const CORTE_FRECUENCIA_HZ = 8740;
 /** Y la del ancho de pulso, C15 sobre R2 (10 nF, 100K). */
 const CORTE_PULSO_HZ = 159;
 
+/** Un mando a menos de esto de su sitio ha llegado. */
+const YA_ESTA = 1e-13;
+
 // Sincronismo: IC 2 recorta la señal y C3 (1 nF) solo deja pasar los flancos.
 /** Ganancia de IC 2 por debajo del recorte: R5/100K · (1 + R6/R7). */
 const SINC_GANANCIA = 0.47 * 4.3 * VOLTIOS;
@@ -46,6 +49,25 @@ const SINC_RECORTE = 2.6;
 const SINC_MINIMO = 1;
 /** Lo que se mira para decidir que es un flanco: dos muestras a 48 kHz. */
 const SINC_VENTANA_S = 41.7e-6;
+
+/**
+ * La tangente hiperbólica, de una tabla: Math.tanh cuesta unos 30 ns, y aquí hacen falta hasta doce por muestra.
+ * Entre punto y punto, una cúbica: se desvía menos de una cienmillonésima.
+ */
+const TANH_PUNTOS = 64;
+const TANH_HASTA = 10;
+const TANH = Float64Array.from({ length: TANH_PUNTOS * TANH_HASTA + 4 }, (_, i) => Math.tanh((i - 1) / TANH_PUNTOS));
+function tanh(x) {
+  const a = x < 0 ? -x : x;
+  if (!(a < TANH_HASTA)) return x > 0 ? 1 : (x < 0 ? -1 : x);
+  const p = a * TANH_PUNTOS + 1;
+  const k = p | 0;
+  const t = p - k;
+  const u = t - 1;
+  const v = t - 2;
+  const y = u * v * ((t + 1) * TANH[k] / 2 - t * TANH[k - 1] / 6) + t * (t + 1) * (u * TANH[k + 2] / 6 - v * TANH[k + 1] / 2);
+  return x < 0 ? -y : y;
+}
 
 class SynthOscillatorProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
@@ -94,6 +116,8 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     // El primer process() los iguala a lo que valgan los parámetros: si no, el
     // arranque sería un barrido hacia ellos.
     this._smoothInitialized = false;
+    this._blocks = {};                 // cada mando ya suavizado, las muestras de este bloque
+    this._hz = new Float64Array(128);
 
     this._detuneAlpha = this._computeOnePoleAlpha(CORTE_FRECUENCIA_HZ, sampleRate);
     this._pulseAlpha = this._computeOnePoleAlpha(CORTE_PULSO_HZ, sampleRate);
@@ -163,7 +187,8 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     let sample = phase < width ? 1 : -1;
     // Aplicar PolyBLEP en las transiciones
     sample += this.polyBlep(phase, dt);
-    sample -= this.polyBlep((phase + 1 - width) % 1, dt);
+    const baja = phase + 1 - width;    // un resto de dividir (%) sale mucho más caro
+    sample -= this.polyBlep(baja >= 1 ? baja - 1 : baja, dt);
     return sample;
   }
 
@@ -179,13 +204,14 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
    * @returns {number} en unidades digitales, con su continua
    */
   generateSine(tri, symmetry) {
-    return SENO_TOPE * Math.tanh(-SENO_K * tri - (symmetry - 0.5) * 2 * SENO_DESPLAZA);
+    return SENO_TOPE * tanh(-SENO_K * tri - (symmetry - 0.5) * 2 * SENO_DESPLAZA);
   }
 
   /** El pulso: arriba, centrado en el valle del triángulo de su misma salida. */
   generatePulseFromPhase(phase, width, dt) {
     const w = Math.max(0, Math.min(1, width));
-    return this.generatePulse((phase + 0.5 + w / 2) % 1, w, dt);
+    const p = phase + 0.5 + w / 2;
+    return this.generatePulse(p >= 1 ? p - 1 : p, w, dt);
   }
 
   /**
@@ -223,44 +249,70 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     }
   }
 
-  /** Frecuencia de esta muestra: lo que piden mando y matriz, sin salirse de lo que da el chip. */
-  _frequencyAt(freqParam, detuneParam, i) {
-    const pedida = freqParam.length > 1 ? freqParam[i] : freqParam[0];
-    this._smoothedFreq += this._smoothAlpha * (pedida - this._smoothedFreq);
-    const cents = detuneParam.length > 1 ? detuneParam[i] : detuneParam[0];
-    this._smoothedDetune += this._detuneAlpha * (cents - this._smoothedDetune);
-    const hz = this._smoothedFreq * Math.pow(2, this._smoothedDetune / 1200);
-    return Math.max(this._minFrequency, Math.min(this._maxFrequency, hz));
+  /**
+   * Un mando, suavizado, para las n muestras del bloque. Quieto, que es casi siempre, no se recalcula: son nueve por
+   * oscilador, y doce osciladores.
+   */
+  _smooth(campo, param, n, alpha = this._smoothAlpha) {
+    let sale = this._blocks[campo];
+    if (sale?.length !== n) sale = this._blocks[campo] = new Float64Array(n).fill(NaN);
+    let v = this[campo];
+    // Una toma de la matriz sin pin llega con sus 128 muestras, todas iguales
+    let seMueve = false;
+    for (let i = 1; i < param.length && !seMueve; i++) seMueve = param[i] !== param[0];
+    if (seMueve) {
+      for (let i = 0; i < n; i++) sale[i] = v += alpha * (param[i] - v);
+    } else {
+      const meta = param[0];
+      if (v === meta) {
+        if (sale[0] !== v || sale[n - 1] !== v) sale.fill(v);
+        return sale;
+      }
+      for (let i = 0; i < n; i++) sale[i] = v += alpha * (meta - v);
+      if (Math.abs(meta - v) < YA_ESTA) v = meta;
+    }
+    this[campo] = v;
+    return sale;
   }
 
-  /** Un paso del suavizado de un mando. */
-  _smooth(campo, param, i, alpha = this._smoothAlpha) {
-    const valor = param.length > 1 ? param[i] : param[0];
-    return (this[campo] += alpha * (valor - this[campo]));
+  /** Los hercios de cada muestra: lo que piden mando y matriz, sin salirse de lo que da el chip. */
+  _frequencies({ frequency, detune }, n) {
+    const mando = this._smooth('_smoothedFreq', frequency, n);
+    const cents = this._smooth('_smoothedDetune', detune, n, this._detuneAlpha);
+    if (this._hz.length !== n) this._hz = new Float64Array(n);
+    const { _hz: hz, _minFrequency: min, _maxFrequency: max } = this;
+    let antes = NaN;
+    let veces = 1;
+    for (let i = 0; i < n; i++) {
+      if (cents[i] !== antes) veces = Math.pow(2, (antes = cents[i]) / 1200);
+      const v = mando[i] * veces;
+      hz[i] = v > max ? Math.max(min, max) : (v < min ? min : v);
+    }
+    return hz;
   }
 
   /** Una onda sola, a ±1. Solo para pruebas y medidas. */
   processSingle(outputs, inputs, parameters, numSamples) {
     const output = outputs[0];
     const syncInput = inputs[0]?.[0];
+    const hz = this._frequencies(parameters, numSamples);
+    const width = this._smooth('_smoothedPulseWidth', parameters.pulseWidth, numSamples, this._pulseAlpha);
+    const symmetry = this._smooth('_smoothedSymmetry', parameters.symmetry, numSamples);
+    const gain = this._smooth('_smoothedGain', parameters.gain, numSamples);
     for (let i = 0; i < numSamples; i++) {
-      const freq = this._frequencyAt(parameters.frequency, parameters.detune, i);
-      const width = this._smooth('_smoothedPulseWidth', parameters.pulseWidth, i, this._pulseAlpha);
-      const symmetry = this._smooth('_smoothedSymmetry', parameters.symmetry, i);
-      const gain = this._smooth('_smoothedGain', parameters.gain, i);
       if (syncInput && syncInput.length > i) this._sync(syncInput[i]);
 
-      const dt = this._phaseIncrement(freq);
+      const dt = this._phaseIncrement(hz[i]);
       let sample;
       switch (this.waveform) {
         case 'sine':
-          sample = this.generateSine(this.generateTriangle(this.phase), symmetry) / (SENO_TOPE * Math.tanh(SENO_K));
+          sample = this.generateSine(this.generateTriangle(this.phase), symmetry[i]) / (SENO_TOPE * Math.tanh(SENO_K));
           break;
         case 'triangle': sample = this.generateTriangle(this.phase); break;
         case 'sawtooth': sample = this.generateSawtooth(this.phase, dt); break;
-        default: sample = this.generatePulseFromPhase(this.phase, width, dt);
+        default: sample = this.generatePulseFromPhase(this.phase, width[i], dt);
       }
-      sample *= gain;
+      sample *= gain[i];
       for (let channel = 0; channel < output.length; channel++) output[channel][i] = sample;
 
       this.phase += dt;
@@ -268,42 +320,57 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     }
   }
 
-  /** Las cuatro ondas y las dos salidas: A = seno + sierra, B = triángulo + pulso. */
+  /** Las cuatro ondas y las dos salidas: A = seno + sierra, B = triángulo + pulso. La que tiene el nivel a cero no se calcula. */
   processMulti(outputs, inputs, parameters, numSamples) {
+    const n = numSamples;
     const salidaA = outputs[0]?.[0];
     const salidaB = outputs[1]?.[0];
     const syncInput = inputs[0]?.[0];
+    const hz = this._frequencies(parameters, n);
+    const width = this._smooth('_smoothedPulseWidth', parameters.pulseWidth, n, this._pulseAlpha);
+    const symmetry = this._smooth('_smoothedSymmetry', parameters.symmetry, n);
+    const sineLevel = this._smooth('_smoothedSineLevel', parameters.sineLevel, n);
+    const sawLevel = this._smooth('_smoothedSawLevel', parameters.sawLevel, n);
+    const triLevel = this._smooth('_smoothedTriLevel', parameters.triLevel, n);
+    const pulseLevel = this._smooth('_smoothedPulseLevel', parameters.pulseLevel, n);
+    const suena = (nivel) => nivel[0] !== 0 || nivel[n - 1] !== 0;
+    const haySeno = salidaA && suena(sineLevel);
+    const haySierra = salidaA && suena(sawLevel);
+    const hayTriangulo = salidaB && suena(triLevel);
+    const hayPulso = salidaB && suena(pulseLevel);
+    const { _sineAlpha: aSeno } = this;
+    let sineOut = haySeno ? this._sineOut : null;
+    let phase = this.phase;
 
-    for (let i = 0; i < numSamples; i++) {
-      const freq = this._frequencyAt(parameters.frequency, parameters.detune, i);
-      const width = this._smooth('_smoothedPulseWidth', parameters.pulseWidth, i, this._pulseAlpha);
-      const symmetry = this._smooth('_smoothedSymmetry', parameters.symmetry, i);
-      const sineLevel = this._smooth('_smoothedSineLevel', parameters.sineLevel, i);
-      const sawLevel = this._smooth('_smoothedSawLevel', parameters.sawLevel, i);
-      const triLevel = this._smooth('_smoothedTriLevel', parameters.triLevel, i);
-      const pulseLevel = this._smooth('_smoothedPulseLevel', parameters.pulseLevel, i);
-      if (syncInput && syncInput.length > i) this._sync(syncInput[i]);
-
-      const dt = this._phaseIncrement(freq);
-      const tri = this.generateTriangle(this.phase);
-
-      const seno = this.generateSine(tri, symmetry);
-      this._sineOut = this._sineOut === null
-        ? seno
-        : this._sineOut + this._sineAlpha * (seno - this._sineOut);
-
-      if (salidaA) {
-        salidaA[i] = this._sineOut * sineLevel
-          + this.generateSawtooth(this.phase, dt) * SIERRA * sawLevel;
-      }
-      if (salidaB) {
-        salidaB[i] = tri * TRIANGULO * triLevel
-          + this.generatePulseFromPhase(this.phase, width, dt) * PULSO * pulseLevel;
+    for (let i = 0; i < n; i++) {
+      if (syncInput && syncInput.length > i) {
+        this.phase = phase;
+        this._sync(syncInput[i]);
+        phase = this.phase;
       }
 
-      this.phase += dt;
-      if (this.phase >= 1) this.phase -= 1;
+      const dt = this._phaseIncrement(hz[i]);
+      const tri = this.generateTriangle(phase);
+
+      let a = 0;
+      if (haySeno) {
+        const seno = this.generateSine(tri, symmetry[i]);
+        sineOut = sineOut === null ? seno : sineOut + aSeno * (seno - sineOut);
+        a = sineOut * sineLevel[i];
+      }
+      if (haySierra) a += this.generateSawtooth(phase, dt) * SIERRA * sawLevel[i];
+      if (salidaA) salidaA[i] = a;
+
+      let b = 0;
+      if (hayTriangulo) b = tri * TRIANGULO * triLevel[i];
+      if (hayPulso) b += this.generatePulseFromPhase(phase, width[i], dt) * PULSO * pulseLevel[i];
+      if (salidaB) salidaB[i] = b;
+
+      phase += dt;
+      if (phase >= 1) phase -= 1;
     }
+    this.phase = phase;
+    this._sineOut = sineOut;
   }
 
   /**

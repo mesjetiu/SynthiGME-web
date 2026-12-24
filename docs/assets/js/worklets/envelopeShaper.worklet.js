@@ -67,6 +67,12 @@ const paso = (tau) => 1 - Math.exp(-1 / (tau * sampleRate));
 
 const entre = (x, min, max) => (x < min ? min : (x > max ? max : x));
 
+/** Lo que llega por una entrada; o nada, si es silencio: una toma de la matriz sin pin llega así, a ceros. */
+const conAlgo = (x) => {
+  if (x) for (let i = 0; i < x.length; i++) if (x[i] !== 0) return x;
+  return null;
+};
+
 class EnvelopeShaperProcessor extends AudioWorkletProcessor {
   constructor({ processorOptions }) {
     super();
@@ -131,10 +137,12 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     this.bloques = 0;
 
     this.parado = false;
+    this.quieta = false;         // en reposo y sin nada enchufado: el bloque que viene sería igual que este
     this.port.onmessage = (e) => this.mensaje(e.data);
   }
 
   mensaje({ type, value }) {
+    this.quieta = false;
     const { vcc, delay } = this.c;
     const dial = () => entre(value, 0, 10) / 10;
     switch (type) {
@@ -308,7 +316,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     const sale = outputs[1]?.[0];
     if (!env || !sale) return true;
     const n = env.length;
-    const de = (i) => inputs[i]?.[0] ?? null;
+    const de = (i) => conAlgo(inputs[i]?.[0]);
     const senal = de(0);
     const alterna = de(1);
     const puerta = de(2);
@@ -317,6 +325,11 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     const cvDecay = de(5);
     const cvSustain = de(6);
     const cvRelease = de(7);
+    const suelta = !(senal || alterna || puerta || cvDelay || cvAttack || cvDecay || cvSustain || cvRelease);
+    if (suelta && this.quieta) {
+      this.avisarPiloto();
+      return true;
+    }
 
     if (Number.isNaN(this.nivelEnvYa)) {
       this.nivelEnvYa = this.nivelEnv;
@@ -365,8 +378,16 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     if (!Number.isFinite(this.control)) this.control = 0;
     ic5.sanear();
     ic6.sanear();
+    this.quieta = suelta && this.enReposo();
     this.avisarPiloto();
     return true;
+  }
+
+  /** ¿Está todo parado, sin nada a medias que otro bloque movería? */
+  enReposo() {
+    return this.v === 0 && this.control === 0 && this.c2 === 0 && !this.externa && !this.nudo && !this.enDelay
+      && this.integrador >= this.c.delay.reposo
+      && Math.abs(this.nivelEnvYa - this.nivelEnv) < 1e-6 && Math.abs(this.nivelSenalYa - this.nivelSenal) < 1e-6;
   }
 
   /** El piloto cuelga del nudo de puerta. Se avisa cada ocho bloques; un destello más corto, también se ve. */

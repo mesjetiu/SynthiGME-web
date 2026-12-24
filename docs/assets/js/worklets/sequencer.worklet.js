@@ -247,7 +247,8 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     // ─── Dormancy: silencio pero el clock sigue corriendo ─────────────
     if (this._dormant) {
-      for (let i = 0; i < blockSize; i++) this._avanzar(i, inputs);
+      if (this._nadaQueMirar(inputs)) this._clockPhase = (this._clockPhase + blockSize * this._clockFreq / sampleRate) % 1;
+      else for (let i = 0; i < blockSize; i++) this._avanzar(i, inputs);
       // Silenciar todas las salidas
       for (let ch = 0; ch < TOTAL_CHANNELS; ch++) {
         output[ch].fill(0);
@@ -280,6 +281,17 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._writeOutputs(output, this._currentOutputs, from, blockSize);
     output[CH_CLOCK_RATE].fill(this._clockRateKnobVoltage * this._clockRate / 10 / DIGITAL_TO_VOLTAGE);
 
+    return true;
+  }
+
+  /** ¿Sin nada que entre (una toma sin pin llega a ceros) y con las entradas ya asentadas? Entonces solo corre el reloj de dentro. */
+  _nadaQueMirar(inputs) {
+    if (this._papel === 'seguidor' || this._extClockBlanking > 0 || this._extClockArmed !== this._runClock) return false;
+    for (let i = 0; i <= INPUT_STOP; i++) {
+      const entra = inputs[i]?.[0];
+      if (entra) for (let k = 0; k < entra.length; k++) if (entra[k] !== 0) return false;
+      if (i >= INPUT_RESET && (this._extTransportBlanking[i] > 0 || !this._extTransportArmed[i])) return false;
+    }
     return true;
   }
 

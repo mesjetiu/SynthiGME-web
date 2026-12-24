@@ -66,7 +66,7 @@ await page.evaluate(async () => {
     /** Hercios que salen por el canal 1, por pasos por cero, y lo fuerte. */
     async oye() {
       const an = new AnalyserNode(ctx, { fftSize: 8192, smoothingTimeConstant: 0 });
-      app.engine.outputBuses[0].muteNode.connect(an);
+      app.engine.outputBuses[0].outputNode.connect(an);
       await espera(8192 / ctx.sampleRate * 1000 + 30);
       const d = new Float32Array(8192);
       an.getFloatTimeDomainData(d);
@@ -84,10 +84,10 @@ await page.evaluate(async () => {
     const g = new AudioWorkletNode(ctx, 'graba', { numberOfInputs: 2, numberOfOutputs: 0 });
     const trozos = [];
     g.port.onmessage = (m) => trozos.push(m.data);
-    app.engine.outputBuses[0].muteNode.connect(g, 0, 0);
+    app.engine.outputBuses[0].outputNode.connect(g, 0, 0);
     sec.getOutputNode('key1').connect(g, 0, 1);
     await fn();
-    app.engine.outputBuses[0].muteNode.disconnect(g);
+    app.engine.outputBuses[0].outputNode.disconnect(g);
     sec.getOutputNode('key1').disconnect(g);
     const hz = [];
     for (let i = 0; i < trozos.length;) {

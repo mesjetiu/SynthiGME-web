@@ -31,15 +31,9 @@ import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
 import { iluminar } from '../ui/brilloMando.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { outputChannelConfig } from '../configs/index.js';
-import { 
-  vcaCalculateGain, 
-  vcaDialToVoltage, 
-  vcaCalculateGainLinear,
-  sliderToDialLinear,
-  isFaderLinearResponseEnabled 
-} from '../utils/voltageConstants.js';
+import { faderToGain } from '../utils/voltageConstants.js';
 import { registerTooltipHideCallback, hideOtherTooltips } from '../ui/tooltipManager.js';
-import { getVCATooltipInfo } from '../utils/tooltipUtils.js';
+import { getFaderTooltipInfo } from '../utils/tooltipUtils.js';
 import { outputChannelOSCSync } from '../osc/oscOutputChannelSync.js';
 import { flashGlow } from '../ui/glowManager.js';
 import { createToggleSwitchGraphic } from '../ui/toggleSwitchGraphic.js';
@@ -110,15 +104,7 @@ export class OutputChannel extends Module {
       level: engine.getOutputLevel(channelIndex) ?? (levelCfg.initial ?? 0),
       filter: engine.getOutputFilter ? (engine.getOutputFilter(channelIndex) ?? (filterCfg.initial ?? 0)) : (filterCfg.initial ?? 0),
       pan: engine.outputPans?.[channelIndex] ?? (panCfg.initial ?? 0),
-      power: powerCfg.initial ?? true,
-      // ─────────────────────────────────────────────────────────────────────
-      // CV externo desde matriz de control (columnas 42-49 del Panel 6)
-      // ─────────────────────────────────────────────────────────────────────
-      // El CV externo se suma algebraicamente al voltaje del fader antes de
-      // convertir a ganancia. Valor en voltios (típicamente -4V a +4V).
-      // Si el fader está en posición 0, el CV se ignora (corte mecánico).
-      // ─────────────────────────────────────────────────────────────────────
-      externalCV: 0
+      power: powerCfg.initial ?? true
     };
   }
   
@@ -185,9 +171,9 @@ export class OutputChannel extends Module {
    * Crea el knob de Filter (funcional, control bipolar LP/HP).
    * 
    * Rango bipolar -1 a +1:
-   *   -1: Lowpass activo (solo graves)
-   *    0: Sin filtrado (centro)
-   *   +1: Highpass activo (solo agudos)
+   *   -1: paso bajo
+   *    0: el centro, casi plano
+   *   +1: paso alto
    * 
    * @returns {HTMLElement}
    */
@@ -226,7 +212,7 @@ export class OutputChannel extends Module {
    *    0: Centro
    *   +1: Full derecha
    * 
-   * Afecta tanto al routing legacy como a los stereo buses (Pan 1-4, Pan 5-8).
+   * Va a su grupo de panorama (Pan 1-4 o Pan 5-8).
    * 
    * @returns {HTMLElement}
    */
@@ -386,19 +372,9 @@ export class OutputChannel extends Module {
     this._aplicarNivel();
   }
 
-  /** Lleva al motor la ganancia que sale del dial y del CV externo. */
+  /** Lleva al motor la ganancia que pide el fader, con la respuesta elegida en Ajustes. */
   _aplicarNivel() {
-    // ─────────────────────────────────────────────────────────────────────
-    // Calcular ganancia según el modo activo (lineal o logarítmico)
-    // ─────────────────────────────────────────────────────────────────────
-    // Modo lineal: el slider controla ganancia directamente (más intuitivo)
-    // Modo logarítmico: curva auténtica del VCA CEM 3330 (10 dB/V)
-    // ─────────────────────────────────────────────────────────────────────
-    const gain = isFaderLinearResponseEnabled()
-      ? vcaCalculateGainLinear(this.values.level, this.values.externalCV)
-      : vcaCalculateGain(this.values.level, this.values.externalCV);
-    // Rampa desde config para suavizar los cambios
-    this.engine.setOutputLevel(this.channelIndex, gain, { ramp: rampsConfig.level ?? 0.06 });
+    this.engine.setOutputLevel(this.channelIndex, faderToGain(this.values.level), { ramp: rampsConfig.level ?? 0.06 });
   }
 
   /** ¿Hay un dedo o un ratón moviendo el asa del fader? */
@@ -455,23 +431,7 @@ export class OutputChannel extends Module {
     };
     this._unregisterTooltipHide = registerTooltipHideCallback(this._tooltipHideCallback);
     
-    // Función generadora de contenido del tooltip
-    // Usa funciones dinámicas que seleccionan el cálculo según el modo activo
-    // En modo lineal: slider 5 → dial equivalente ~9.5 → voltaje ~-0.6V → ganancia ~0.5
-    // En modo log: slider 5 → dial 5 → voltaje -6V → ganancia ~0.001
-    const getTooltipInfo = getVCATooltipInfo(
-      (sliderValue) => {
-        // Calcular el dial efectivo según el modo
-        const dialValue = isFaderLinearResponseEnabled() 
-          ? sliderToDialLinear(sliderValue) 
-          : sliderValue;
-        return vcaDialToVoltage(dialValue);
-      },
-      (sliderValue, cv) => isFaderLinearResponseEnabled() 
-        ? vcaCalculateGainLinear(sliderValue, cv) 
-        : vcaCalculateGain(sliderValue, cv),
-      () => this.values.externalCV
-    );
+    const getTooltipInfo = getFaderTooltipInfo(faderToGain);
     
     let rafId = null;
     let pendingValue = null;
@@ -857,58 +817,6 @@ export class OutputChannel extends Module {
       if (powerChanged && this.powerSwitch) flashGlow(this.powerSwitch);
     }
   }
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // CONTROL POR VOLTAJE EXTERNO (CV desde matriz Panel 6)
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  /**
-   * Establece el voltaje de control externo (CV) desde la matriz.
-   * 
-   * En el hardware Synthi 100 (Cuenca 1982), el CV de las columnas 42-49
-   * del Panel 6 se suma algebraicamente al voltaje del fader antes de
-   * alimentar el VCA CEM 3330.
-   * 
-   * COMPORTAMIENTO:
-   * - El CV se suma al voltaje del fader (-12V a 0V)
-   * - La ganancia se recalcula con vcaCalculateGain()
-   * - Si el fader está en posición 0, el CV se IGNORA (corte mecánico)
-   * - CV positivo puede aumentar ganancia más allá de 0dB (saturación)
-   * - CV negativo reduce la ganancia (atenuación adicional)
-   * 
-   * ESCALA DE VOLTAJE:
-   * - La matriz genera señales de -1 a +1 (normalizado)
-   * - El gain de la conexión escala esto a voltios reales
-   * - Típicamente el rango efectivo es ±4V a ±6V
-   * 
-   * @param {number} voltage - Voltaje de control en voltios (típico: -4V a +4V)
-   * @param {Object} [options] - Opciones de aplicación
-   * @param {number} [options.ramp=0.01] - Tiempo de rampa en segundos
-   */
-  setExternalCV(voltage, { ramp = 0.01 } = {}) {
-    // Almacenar el CV para uso posterior (cuando cambie el fader)
-    this.values.externalCV = voltage;
-    
-    // ─────────────────────────────────────────────────────────────────────
-    // Recalcular ganancia con el nuevo CV
-    // ─────────────────────────────────────────────────────────────────────
-    // Usa el modo de respuesta configurado (lineal o logarítmico)
-    // ─────────────────────────────────────────────────────────────────────
-    const gain = isFaderLinearResponseEnabled()
-      ? vcaCalculateGainLinear(this.values.level, voltage)
-      : vcaCalculateGain(this.values.level, voltage);
-    
-    // Aplicar la ganancia al engine con rampa suave
-    this.engine.setOutputLevel(this.channelIndex, gain, { ramp });
-  }
-  
-  /**
-   * Obtiene el voltaje de control externo actual.
-   * @returns {number} Voltaje en voltios
-   */
-  getExternalCV() {
-    return this.values.externalCV;
-  }
 }
 
 /**
@@ -940,6 +848,10 @@ export class OutputChannelsPanel {
       channel.createPanel(container, boxes[i]);
       this.channels.push(channel);
     }
+    // La casilla de Ajustes: lo que ya suena pasa a la otra respuesta sin tocar el fader
+    document.addEventListener('synth:faderResponseChanged', () => {
+      for (const canal of this.channels) canal._aplicarNivel();
+    });
   }
   
   /**

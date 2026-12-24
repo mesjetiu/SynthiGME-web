@@ -9,7 +9,7 @@
  * - Output mute: estado por canal
  */
 
-import { describe, it, afterEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import '../mocks/localStorage.mock.js';
 
@@ -548,81 +548,111 @@ describe('setParamSmooth (con AudioContext mock)', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// AudioEngine.setOutputMute - con nodos mock
+// Los mandos de un canal: van al worklet del canal (output-channel)
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe('AudioEngine.setOutputMute (con AudioContext mock)', () => {
-  
+describe('Mandos de los canales de salida (con AudioContext mock)', () => {
+
   let engine;
   let mockCtx;
-  
-  // Crear engine con mock antes de cada test
-  function setupEngine() {
+
+  beforeEach(async () => {
     mockCtx = createMockAudioContext({ maxChannelCount: 2 });
     engine = new AudioEngine({ outputChannels: 8 });
     engine.start({ audioContext: mockCtx });
-    return engine;
-  }
-
-  it('mute=true pone muteNode.gain a 0', () => {
-    setupEngine();
-    
-    engine.setOutputMute(0, true);
-    
-    // Verificar que el mute se aplicó al estado
-    assert.equal(engine.outputMutes[0], true);
-    
-    // El muteNode debería tener gain 0 (tras el ramp)
-    const muteNode = engine.outputBuses[0].muteNode;
-    assert.equal(muteNode.gain.value, 0);
+    await engine._workletLoadPromise;
   });
 
-  it('mute=false pone muteNode.gain a 1', () => {
-    setupEngine();
-    
-    // Primero mutear
+  const mando = (bus, nombre) => engine.outputBuses[bus].channelNode.parameters.get(nombre);
+  const cerca = (a, b, que) => assert.ok(Math.abs(a - b) < 1e-9, `${que}: ${a}, y no ${b}`);
+
+  it('el nivel llega en voltios de fader: 9 dB por voltio', () => {
+    engine.setOutputLevel(0, 1);
+    cerca(mando(0, 'fader').value, 0, 'a tope');
+    engine.setOutputLevel(0, 0.5);
+    cerca(mando(0, 'fader').value, 20 * Math.log10(0.5) / 9, 'a la mitad de amplitud');
+    engine.setOutputLevel(0, 0);
+    cerca(mando(0, 'fader').value, -12, 'abajo');
+  });
+
+  it('el filtro, en vueltas del dial, y sin pasarse de los topes', () => {
+    for (const [dial, giro] of [[-5, -1], [-2.5, -0.5], [0, 0], [2.5, 0.5], [5, 1], [10, 1], [-10, -1]]) {
+      engine.setOutputFilter(0, dial);
+      cerca(mando(0, 'filtro').value, giro, `dial ${dial}`);
+    }
+    assert.equal(engine.outputFilters[0], -5);
+  });
+
+  it('de un extremo a 0 de golpe (reinicio, patch, deshacer) el filtro queda en 0', () => {
+    for (const desde of [-5, 5, 2.5]) {
+      engine.setOutputFilter(0, desde);
+      engine.setOutputFilter(0, 0);
+      assert.equal(mando(0, 'filtro').value, 0);
+    }
+  });
+
+  it('el silencio cierra el interruptor, y el fader sigue contando para la matriz', () => {
     engine.setOutputMute(0, true);
-    assert.equal(engine.outputBuses[0].muteNode.gain.value, 0);
-    
-    // Luego desmutear
+    assert.equal(mando(0, 'abierto').value, 0);
+    assert.equal(engine.outputMutes[0], true);
+    engine.setOutputLevel(0, 1);
+    assert.equal(mando(0, 'fader').value, 0);
     engine.setOutputMute(0, false);
-    assert.equal(engine.outputMutes[0], false);
-    assert.equal(engine.outputBuses[0].muteNode.gain.value, 1);
+    assert.equal(mando(0, 'abierto').value, 1);
   });
 
-  it('usa setTargetAtTime para cambio suave', () => {
-    setupEngine();
-    
-    const muteNode = engine.outputBuses[0].muteNode;
-    const initialCalls = muteNode.gain._calls.setTargetAtTime;
-    
-    engine.setOutputMute(0, true);
-    
-    // Debe haber llamado a setTargetAtTime al menos una vez
-    assert.ok(muteNode.gain._calls.setTargetAtTime > initialCalls);
+  it('el panorama va tal cual: la ley la pone el worklet', () => {
+    engine.setOutputPan(3, -0.5);
+    assert.equal(mando(3, 'pan').value, -0.5);
+    assert.equal(engine.outputPans[3], -0.5);
   });
 
-  it('canales diferentes son independientes', () => {
-    setupEngine();
-    
-    engine.setOutputMute(0, true);
-    engine.setOutputMute(3, true);
-    
-    assert.equal(engine.outputMutes[0], true);
-    assert.equal(engine.outputMutes[1], false);
-    assert.equal(engine.outputMutes[2], false);
-    assert.equal(engine.outputMutes[3], true);
+  it('se llega con rampa, y cada canal con lo suyo', () => {
+    const antes = mando(0, 'fader')._calls.setTargetAtTime;
+    engine.setOutputLevel(0, 0.9);
+    engine.setOutputLevel(3, 0.4, { ramp: 0.1 });
+    assert.ok(mando(0, 'fader')._calls.setTargetAtTime > antes);
+    assert.deepEqual([0, 1, 3].map(i => engine.outputLevels[i]), [0.9, 0, 0.4]);
   });
 
-  it('ignora índices fuera de rango', () => {
-    setupEngine();
-    
-    // No debe lanzar error
-    engine.setOutputMute(100, true);
-    engine.setOutputMute(-1, true);
-    
-    // El estado no debe cambiar para índices válidos
-    assert.equal(engine.outputMutes[0], false);
+  it('un canal que no existe no hace nada', () => {
+    for (const i of [100, -1]) {
+      assert.doesNotThrow(() => {
+        engine.setOutputLevel(i, 0.5); engine.setOutputMute(i, true);
+        engine.setOutputFilter(i, 3); engine.setOutputPan(i, 0.5);
+      });
+    }
+  });
+
+  it('lo que se movió antes de llegar los worklets se aplica cuando nacen', async () => {
+    const nuevo = new AudioEngine({ outputChannels: 8 });
+    nuevo.start({ audioContext: mockCtx });
+    nuevo.setOutputLevel(2, 1); nuevo.setOutputFilter(2, -5);
+    nuevo.setOutputMute(2, true); nuevo.setOutputPan(2, 1);
+    assert.equal(nuevo.outputBuses[2].channelNode, null);
+    await nuevo._workletLoadPromise;
+    const canal = nuevo.outputBuses[2].channelNode;
+    assert.deepEqual({ ...canal._options.parameterData }, { fader: 0, filtro: -1, abierto: 0, pan: 1 });
+  });
+
+  it('cada canal es un solo worklet, y sale por sus cuatro sitios', () => {
+    engine.outputBuses.forEach((bus, i) => {
+      const grupo = engine.stereoBuses[i < 4 ? 'A' : 'B'];
+      const van = bus.channelNode._connections.map(c => [c.destination, c.outputIndex]);
+      assert.deepEqual(van.map(v => v[1]), [0, 1, 2, 3]);
+      [bus.postVcaNode, bus.outputNode, grupo.outputL, grupo.outputR]
+        .forEach((nodo, k) => assert.strictEqual(van[k][0], nodo));
+    });
+  });
+
+  it('la tensión de control entra por su sitio, no por el del audio, y se puede quitar', () => {
+    const cv = mockCtx.createGain();
+    assert.equal(engine.connectOutputLevelCV(4, cv), true);
+    const [c] = cv._connections;
+    assert.strictEqual(c.destination, engine.outputBuses[4].channelNode);
+    assert.equal(c.inputIndex, 1);
+    assert.equal(engine.disconnectOutputLevelCV(4, cv), true);
+    assert.equal(cv._connections.length, 0);
   });
 });
 
@@ -740,347 +770,6 @@ describe('AudioEngine.setOutputRouting (con AudioContext mock)', () => {
     // Los primeros 2 se aplican, los otros 2 se ignoran
     assert.deepEqual(result.applied, [0, 1]);
     assert.deepEqual(result.ignored, [2, 3]);
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// AudioEngine.setOutputLevel - con nodos mock
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('AudioEngine.setOutputLevel (con AudioContext mock)', () => {
-  
-  let engine;
-  let mockCtx;
-  
-  function setupEngine() {
-    mockCtx = createMockAudioContext({ maxChannelCount: 2 });
-    engine = new AudioEngine({ outputChannels: 8 });
-    engine.start({ audioContext: mockCtx });
-    return engine;
-  }
-
-  it('aplica nivel a levelNode.gain', () => {
-    setupEngine();
-    
-    engine.setOutputLevel(0, 0.75);
-    
-    const levelNode = engine.outputBuses[0].levelNode;
-    assert.equal(levelNode.gain.value, 0.75);
-  });
-
-  it('actualiza el array outputLevels', () => {
-    setupEngine();
-    
-    engine.setOutputLevel(2, 0.5);
-    
-    assert.equal(engine.outputLevels[2], 0.5);
-  });
-
-  it('usa setTargetAtTime para transición suave', () => {
-    setupEngine();
-    
-    const levelNode = engine.outputBuses[0].levelNode;
-    const initialCalls = levelNode.gain._calls.setTargetAtTime;
-    
-    engine.setOutputLevel(0, 0.8);
-    
-    assert.ok(levelNode.gain._calls.setTargetAtTime > initialCalls);
-  });
-
-  it('acepta opciones de ramp personalizadas', () => {
-    setupEngine();
-    
-    // No debe lanzar error con opciones
-    engine.setOutputLevel(0, 0.6, { ramp: 0.1 });
-    
-    assert.equal(engine.outputBuses[0].levelNode.gain.value, 0.6);
-  });
-
-  it('diferentes buses son independientes', () => {
-    setupEngine();
-    
-    engine.setOutputLevel(0, 0.9);
-    engine.setOutputLevel(3, 0.4);
-    
-    assert.equal(engine.outputLevels[0], 0.9);
-    assert.equal(engine.outputLevels[1], 0.0); // sin cambiar
-    assert.equal(engine.outputLevels[3], 0.4);
-  });
-
-  it('ignora índices fuera de rango', () => {
-    setupEngine();
-    
-    // No debe lanzar error
-    engine.setOutputLevel(100, 0.5);
-    engine.setOutputLevel(-1, 0.5);
-  });
-
-  it('aplica nivel al VCA incluso si el canal está muteado (re-entrada matriz)', () => {
-    setupEngine();
-    
-    // Mutear el canal
-    engine.setOutputMute(0, true);
-    
-    // El levelNode DEBE actualizarse aunque el canal esté muteado
-    // porque la re-entrada a la matriz (postVcaNode) está ANTES del mute
-    const levelNode = engine.outputBuses[0].levelNode;
-    const initialCalls = levelNode.gain._calls.setTargetAtTime;
-    
-    engine.setOutputLevel(0, 0.75);
-    
-    // El estado se guarda
-    assert.equal(engine.outputLevels[0], 0.75);
-    // El nodo SÍ recibe llamada setTargetAtTime (el VCA siempre se actualiza)
-    assert.equal(levelNode.gain._calls.setTargetAtTime, initialCalls + 1);
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// AudioEngine.setOutputFilter - con nodos mock
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('AudioEngine.setOutputFilter (con AudioContext mock)', () => {
-  
-  let engine;
-  let mockCtx;
-  
-  async function setupEngine() {
-    mockCtx = createMockAudioContext({ maxChannelCount: 2 });
-    engine = new AudioEngine({ outputChannels: 8 });
-    engine.start({ audioContext: mockCtx });
-    await engine._workletLoadPromise;  // Esperar a que se creen los filterNodes
-    return engine;
-  }
-
-  // Tests con escala dial -5 a 5: -5=LP máximo, 0=bypass, 5=HP máximo
-  // El filtro es un AudioWorklet RC de 1er orden con parámetro filterPosition (-1 a +1)
-  
-  it('value=-5 (dial) → filterPosition=-1 (LP máximo)', async () => {
-    await setupEngine();
-    
-    engine.setOutputFilter(0, -5);  // Dial -5 = bipolar -1
-    
-    const filterNode = engine.outputBuses[0].filterNode;
-    const param = filterNode.parameters.get('filterPosition');
-    assert.ok(Math.abs(param.value - (-1)) < 0.01, `filterPosition debe ser -1, es ${param.value}`);
-  });
-
-  it('value=0 (dial) → filterPosition=0 (plano)', async () => {
-    await setupEngine();
-    
-    engine.setOutputFilter(0, 0);  // Dial 0 = bipolar 0
-    
-    const filterNode = engine.outputBuses[0].filterNode;
-    const param = filterNode.parameters.get('filterPosition');
-    assert.ok(Math.abs(param.value) < 0.01, `filterPosition debe ser 0, es ${param.value}`);
-  });
-
-  it('value=5 (dial) → filterPosition=+1 (HP máximo)', async () => {
-    await setupEngine();
-    
-    engine.setOutputFilter(0, 5);  // Dial 5 = bipolar +1
-    
-    const filterNode = engine.outputBuses[0].filterNode;
-    const param = filterNode.parameters.get('filterPosition');
-    assert.ok(Math.abs(param.value - 1) < 0.01, `filterPosition debe ser +1, es ${param.value}`);
-  });
-
-  it('valores intermedios negativos → filterPosition proporcional', async () => {
-    await setupEngine();
-    
-    engine.setOutputFilter(0, -2.5);  // Dial -2.5 = bipolar -0.5
-    
-    const filterNode = engine.outputBuses[0].filterNode;
-    const param = filterNode.parameters.get('filterPosition');
-    assert.ok(Math.abs(param.value - (-0.5)) < 0.01, `filterPosition debe ser -0.5, es ${param.value}`);
-  });
-
-  it('valores intermedios positivos → filterPosition proporcional', async () => {
-    await setupEngine();
-    
-    engine.setOutputFilter(0, 2.5);  // Dial 2.5 = bipolar +0.5
-    
-    const filterNode = engine.outputBuses[0].filterNode;
-    const param = filterNode.parameters.get('filterPosition');
-    assert.ok(Math.abs(param.value - 0.5) < 0.01, `filterPosition debe ser +0.5, es ${param.value}`);
-  });
-
-  it('actualiza el array outputFilters (escala dial)', async () => {
-    await setupEngine();
-    
-    engine.setOutputFilter(2, -1.5);  // Valor arbitrario en escala dial
-    
-    assert.equal(engine.outputFilters[2], -1.5);
-  });
-
-  it('clampea valores fuera de rango [-5, 5]', async () => {
-    await setupEngine();
-    
-    engine.setOutputFilter(0, -10);
-    assert.equal(engine.outputFilters[0], -5);  // Clampeado a -5
-    
-    engine.setOutputFilter(0, 10);
-    assert.equal(engine.outputFilters[0], 5);  // Clampeado a 5
-  });
-
-  it('usa setTargetAtTime para transición suave', async () => {
-    await setupEngine();
-    
-    const filterNode = engine.outputBuses[0].filterNode;
-    const param = filterNode.parameters.get('filterPosition');
-    const initialCalls = param._calls.setTargetAtTime;
-    
-    engine.setOutputFilter(0, 2.5);  // Activa filtro
-    
-    assert.ok(param._calls.setTargetAtTime > initialCalls);
-  });
-
-  it('ignora índices fuera de rango', async () => {
-    await setupEngine();
-    
-    // No debe lanzar error
-    engine.setOutputFilter(100, 7.5);
-    engine.setOutputFilter(-1, 7.5);
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// AudioEngine.filterBypass - optimización de CPU
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('AudioEngine.filterBypass (optimización de CPU)', () => {
-  
-  let engine;
-  let mockCtx;
-  
-  function setupEngine() {
-    mockCtx = createMockAudioContext({ maxChannelCount: 2 });
-    engine = new AudioEngine({ outputChannels: 8 });
-    engine.start({ audioContext: mockCtx });
-    return engine;
-  }
-
-  it('_filterBypassEnabled es true por defecto', () => {
-    setupEngine();
-    assert.equal(engine._filterBypassEnabled, true);
-  });
-
-  it('_filterBypassState inicializa con todos los buses en bypass', () => {
-    setupEngine();
-    engine._filterBypassState.forEach(state => {
-      assert.equal(state, true);
-    });
-  });
-
-  it('setFilterBypassEnabled(false) reconecta todos los filtros', () => {
-    setupEngine();
-    
-    // Inicialmente todos en bypass
-    assert.equal(engine._filterBypassState[0], true);
-    
-    engine.setFilterBypassEnabled(false);
-    
-    // Ahora todos deben estar con filtros activos
-    engine._filterBypassState.forEach(state => {
-      assert.equal(state, false);
-    });
-  });
-
-  it('setFilterBypassEnabled(true) aplica bypass a filtros neutrales', () => {
-    setupEngine();
-    engine.setFilterBypassEnabled(false);
-    
-    // Todos tienen valor 0 (neutral), al habilitar bypass deben activarse
-    engine.setFilterBypassEnabled(true);
-    
-    engine._filterBypassState.forEach(state => {
-      assert.equal(state, true);
-    });
-  });
-
-  it('isFilterBypassed() retorna el estado correcto', () => {
-    setupEngine();
-    
-    assert.equal(engine.isFilterBypassed(0), true);
-    
-    engine.setOutputFilter(0, 2.5);  // Dial 2.5 = bipolar +0.5, activa HP
-    assert.equal(engine.isFilterBypassed(0), false);
-    
-    engine.setOutputFilter(0, 0);    // Dial 0 = bipolar 0, bypass
-    assert.equal(engine.isFilterBypassed(0), true);
-  });
-
-  it('setOutputFilter con valor no-neutral desactiva bypass', () => {
-    setupEngine();
-    
-    engine.setOutputFilter(0, 2.5);  // Dial 2.5 = no neutral
-    
-    assert.equal(engine._filterBypassState[0], false);
-  });
-
-  it('setOutputFilter con valor neutral activa bypass', () => {
-    setupEngine();
-    
-    // Primero aplicar valor no-neutral
-    engine.setOutputFilter(0, 2.5);
-    assert.equal(engine._filterBypassState[0], false);
-    
-    // Luego volver a neutral
-    engine.setOutputFilter(0, 0);    // Dial 0 = centro/neutral
-    assert.equal(engine._filterBypassState[0], true);
-  });
-
-  it('valores cercanos a 0 (|v| < 0.5) activan bypass', () => {
-    setupEngine();
-    
-    engine.setOutputFilter(0, 2.5);  // Lejos del centro
-    assert.equal(engine._filterBypassState[0], false);
-    
-    // Valor cercano a 0 (0.05 → bipolar 0.01)
-    engine.setOutputFilter(0, 0.05);
-    assert.equal(engine._filterBypassState[0], true);
-    
-    engine.setOutputFilter(0, 2.5);
-    
-    // Valor cercano a 0 por debajo (-0.05 → bipolar -0.01)
-    engine.setOutputFilter(0, -0.05);
-    assert.equal(engine._filterBypassState[0], true);
-  });
-
-  it('valores fuera del threshold no activan bypass', () => {
-    setupEngine();
-    
-    // Dial 0.15 → bipolar 0.03, claramente fuera del threshold (0.02)
-    engine.setOutputFilter(0, 0.15);
-    assert.equal(engine._filterBypassState[0], false);
-    
-    // Dial -0.15 → bipolar -0.03
-    engine.setOutputFilter(0, -0.15);
-    assert.equal(engine._filterBypassState[0], false);
-  });
-
-  it('setFilterBypassDebug actualiza el flag', () => {
-    setupEngine();
-    
-    assert.equal(engine._filterBypassDebug, false);
-    
-    engine.setFilterBypassDebug(true);
-    assert.equal(engine._filterBypassDebug, true);
-    
-    engine.setFilterBypassDebug(false);
-    assert.equal(engine._filterBypassDebug, false);
-  });
-
-  it('bypass deshabilitado no cambia el estado al cambiar filtro', () => {
-    setupEngine();
-    engine.setFilterBypassEnabled(false);
-    
-    // Con bypass deshabilitado, el estado siempre debe ser false
-    engine.setOutputFilter(0, 0);    // Dial 0 = neutral
-    assert.equal(engine._filterBypassState[0], false);
-    
-    engine.setOutputFilter(0, 2.5);  // Dial 2.5 = no neutral
-    assert.equal(engine._filterBypassState[0], false);
   });
 });
 
@@ -1276,103 +965,6 @@ describe('AudioEngine.setStereoBusRouting (con AudioContext mock)', () => {
   });
 });
 
-// ═══════════════════════════════════════════════════════════════════════════
-// AudioEngine.updateOutputPan (stereo bus panning) - con nodos mock
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('AudioEngine.updateOutputPan / setOutputPan (con AudioContext mock)', () => {
-  
-  let engine;
-  let mockCtx;
-  
-  function setupEngine() {
-    mockCtx = createMockAudioContext({ maxChannelCount: 2 });
-    engine = new AudioEngine({ outputChannels: 8 });
-    engine.start({ audioContext: mockCtx });
-    return engine;
-  }
-
-  it('pan=0 (centro) → ambos lados ≈ 0.707', () => {
-    setupEngine();
-    
-    engine.setOutputPan(0, 0);
-    
-    const bus = engine.outputBuses[0];
-    const expected = Math.cos(0.25 * Math.PI); // ≈ 0.707
-    
-    assert.ok(Math.abs(bus.stereoPanL.gain.value - expected) < 0.01);
-    assert.ok(Math.abs(bus.stereoPanR.gain.value - expected) < 0.01);
-  });
-
-  it('pan=-1 (full izquierda) → L=1, R=0', () => {
-    setupEngine();
-    
-    engine.setOutputPan(0, -1);
-    
-    const bus = engine.outputBuses[0];
-    // pan=-1 → angle=0 → cos(0)=1, sin(0)=0
-    assert.ok(Math.abs(bus.stereoPanL.gain.value - 1) < 0.01);
-    assert.ok(Math.abs(bus.stereoPanR.gain.value - 0) < 0.01);
-  });
-
-  it('pan=+1 (full derecha) → L=0, R=1', () => {
-    setupEngine();
-    
-    engine.setOutputPan(0, 1);
-    
-    const bus = engine.outputBuses[0];
-    // pan=+1 → angle=π/2 → cos(π/2)=0, sin(π/2)=1
-    assert.ok(Math.abs(bus.stereoPanL.gain.value - 0) < 0.01);
-    assert.ok(Math.abs(bus.stereoPanR.gain.value - 1) < 0.01);
-  });
-
-  it('actualiza el array outputPans', () => {
-    setupEngine();
-    
-    engine.setOutputPan(3, 0.5);
-    
-    assert.equal(engine.outputPans[3], 0.5);
-  });
-
-  it('usa setTargetAtTime para transición suave', () => {
-    setupEngine();
-    
-    const bus = engine.outputBuses[0];
-    const initialCalls = bus.stereoPanL.gain._calls.setTargetAtTime;
-    
-    engine.setOutputPan(0, 0.5);
-    
-    assert.ok(bus.stereoPanL.gain._calls.setTargetAtTime > initialCalls);
-  });
-
-  it('equal-power: L² + R² ≈ 1 para cualquier pan', () => {
-    setupEngine();
-    
-    const testPans = [-1, -0.5, 0, 0.5, 1];
-    
-    testPans.forEach(pan => {
-      engine.setOutputPan(0, pan);
-      
-      const bus = engine.outputBuses[0];
-      const L = bus.stereoPanL.gain.value;
-      const R = bus.stereoPanR.gain.value;
-      const power = L * L + R * R;
-      
-      assert.ok(Math.abs(power - 1) < 0.01, `Pan ${pan}: power = ${power}`);
-    });
-  });
-
-  it('ignora índices fuera de rango', () => {
-    setupEngine();
-    
-    // No debe lanzar error
-    engine.setOutputPan(100, 0.5);
-    engine.setOutputPan(-1, 0.5);
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// AudioEngine.forcePhysicalChannels - cambio de arquitectura de salida
 // ═══════════════════════════════════════════════════════════════════════════
 // Estos tests verifican que al cambiar el número de canales físicos
 // (ej: de 2 a 12 al activar multicanal), TODOS los componentes se
@@ -1773,148 +1365,62 @@ describe('Flujo multicanal completo: force + routing (integración)', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 // Output bus setDormant (con AudioContext mock)
 // ═══════════════════════════════════════════════════════════════════════════
-// Es lo que llama DormancyManager._setModuleDormant('output-channel-N') a
-// través de _findModule → engine.outputBuses[N-1]. Sin test hasta septiembre
-// de 2026: el espejo de dormancy probaba un setDormant inventado.
+// Output bus setDormant (con AudioContext mock): lo llama DormancyManager
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('Output bus setDormant (con AudioContext mock)', () => {
 
   let engine;
-  let mockCtx;
+  let bus;
   const realLog = console.log;
 
-  function setupEngine() {
-    mockCtx = createMockAudioContext({ maxChannelCount: 2 });
+  beforeEach(async () => {
     engine = new AudioEngine({ outputChannels: 8 });
-    engine.start({ audioContext: mockCtx });
+    engine.start({ audioContext: createMockAudioContext({ maxChannelCount: 2 }) });
+    await engine._workletLoadPromise;
     console.log = () => {};                          // '[Dormancy] Output Bus…'
-    return engine.outputBuses[0];
-  }
+    bus = engine.outputBuses[0];
+  });
 
   afterEach(() => { console.log = realLog; });
 
-  const headOf = bus => bus.levelNode;
-  const inputConnectedTo = (bus, node) => bus.input._connections.some(c => c.destination === node);
+  const enchufado = b => b.input._connections.filter(c => c.destination === b.channelNode).length;
 
-  it('cada bus arranca activo y con la entrada conectada a la cabeza de la cadena', () => {
-    setupEngine();
-    for (const bus of engine.outputBuses) {
-      assert.equal(typeof bus.setDormant, 'function');
-      assert.equal(bus._isDormant, false);
-      assert.equal(inputConnectedTo(bus, headOf(bus)), true);
+  it('cada canal arranca despierto, con la entrada en su worklet', () => {
+    for (const b of engine.outputBuses) {
+      assert.equal(b._isDormant, false);
+      assert.equal(enchufado(b), 1);
     }
   });
 
-  it('el techo está detrás del nivel, no en la entrada, y la escala queda como estaba', () => {
-    const bus = setupEngine();
-    const [abajo, arriba] = bus.postVcaNode.curve;
-    assert.equal(bus.postVcaNode.curve.length, 2, 'una recta: exacta hasta el borde');
-    assert.equal(abajo, -arriba);
-    assert.ok(arriba > 4 && arriba < 5, `re-entrada, ${arriba} unidades`);
-    assert.ok(Math.abs(bus.input.gain.value * arriba - 1) < 1e-6, 'la entrada y el techo se compensan');
-    // El tope del aparato es el del digital: un oscilador de 8 V p-p, 6,7 dB por debajo
-    assert.ok(Math.abs(20 * Math.log10(bus.dcBlockerOut.gain.value) + 6.7) < 0.1);
-  });
-
-  it('dormant desconecta la entrada de la cadena (VCA y filtros dejan de recibir señal)', () => {
-    const bus = setupEngine();
-    bus.setDormant(true);
-    assert.equal(bus._isDormant, true);
-    assert.equal(inputConnectedTo(bus, headOf(bus)), false);
-  });
-
-  it('dormant corta al principio de la cadena y no toca el mute ni el nivel', () => {
-    const bus = setupEngine();
-    engine.setOutputLevel(0, 0.6);
-    const levelBefore = bus.levelNode.gain.value;
-    const muteBefore = bus.muteNode.gain.value;
-    bus.setDormant(true);
-    assert.equal(bus.levelNode.gain.value, levelBefore);
-    assert.equal(bus.muteNode.gain.value, muteBefore);
-    assert.equal(bus._savedMuteValue, muteBefore);
-    // El resto del grafo sigue conectado: solo se ha cortado input → cabeza
-    assert.ok(bus.levelNode._connections.some(c => c.destination === bus.postVcaNode));
-  });
-
-  it('activar reconecta la entrada al mismo nodo', () => {
-    const bus = setupEngine();
-    bus.setDormant(true);
-    bus.setDormant(false);
-    assert.equal(bus._isDormant, false);
-    assert.equal(inputConnectedTo(bus, headOf(bus)), true);
-    assert.equal(bus.input._connections.length, 1, 'una sola conexión, no duplicadas');
-  });
-
-  it('activar resincroniza el VCA con el nivel del fader que cambió mientras dormía', () => {
-    const bus = setupEngine();
-    bus.setDormant(true);
-    // Mientras duerme, el estado cambia pero el nodo se queda atrás
-    engine.outputLevels[0] = 0.35;
-    bus.levelNode.gain.value = 0.1;
-    const calls = bus.levelNode.gain._calls.setValueAtTime;
-    bus.setDormant(false);
-    assert.equal(bus.levelNode.gain._calls.setValueAtTime, calls + 1);
-    assert.equal(bus.levelNode.gain.value, 0.35);
-  });
-
-  it('activar no reprograma el VCA si el nivel ya coincide', () => {
-    const bus = setupEngine();
-    engine.setOutputLevel(0, 0.5);
-    bus.setDormant(true);
-    bus.levelNode.gain.value = 0.5;
-    const calls = bus.levelNode.gain._calls.setValueAtTime;
-    bus.setDormant(false);
-    assert.equal(bus.levelNode.gain._calls.setValueAtTime, calls);
-  });
-
-  it('con VCA worklet activo, al despertar le manda resync con el voltaje del dial', () => {
-    const bus = setupEngine();
-    const posted = [];
-    bus.vcaWorklet = { port: { postMessage: m => posted.push(m) } };
-    engine.outputLevels[0] = 0.5;                 // 2·log10(0.5) ≈ −0,60 V (10 dB/V)
-    bus.setDormant(true);
-    assert.equal(posted.length, 0, 'al dormir no hay resync');
-    bus.setDormant(false);
-    assert.equal(posted.length, 1);
-    assert.equal(posted[0].type, 'resync');
-    assert.ok(Math.abs(posted[0].dialVoltage - 2 * Math.log10(0.5)) < 1e-9);
-  });
-
-  it('repetir el mismo estado es un no-op (sin desconexiones ni reconexiones extra)', () => {
-    const bus = setupEngine();
-    const before = { ...bus.input._calls };
-    bus.setDormant(false);
-    assert.deepEqual(bus.input._calls, before);
-    bus.setDormant(true);
-    const afterSleep = { ...bus.input._calls };
-    bus.setDormant(true);
-    assert.deepEqual(bus.input._calls, afterSleep);
-  });
-
-  it('los buses son independientes', () => {
-    setupEngine();
-    engine.outputBuses[2].setDormant(true);
-    assert.equal(engine.outputBuses[2]._isDormant, true);
-    assert.equal(inputConnectedTo(engine.outputBuses[2], headOf(engine.outputBuses[2])), false);
-    for (const i of [0, 1, 3, 7]) {
-      const bus = engine.outputBuses[i];
-      assert.equal(bus._isDormant, false);
-      assert.equal(inputConnectedTo(bus, headOf(bus)), true);
+  it('dormido se desenchufa él solo, y despierto vuelve, sin acumular conexiones', () => {
+    for (let i = 0; i < 5; i++) {
+      bus.setDormant(true);
+      bus.setDormant(true);
+      assert.equal(bus._isDormant, true);
+      assert.equal(enchufado(bus), 0);
+      assert.equal(enchufado(engine.outputBuses[1]), 1);
+      bus.setDormant(false);
+      bus.setDormant(false);
+      assert.equal(bus.input._connections.length, 1);
+      assert.equal(enchufado(bus), 1);
     }
   });
 
-  it('sobrevive a un ciclo dormir/despertar repetido sin acumular conexiones', () => {
-    const bus = setupEngine();
-    for (let i = 0; i < 5; i++) { bus.setDormant(true); bus.setDormant(false); }
-    assert.equal(bus.input._connections.length, 1);
-    assert.equal(inputConnectedTo(bus, headOf(bus)), true);
+  it('lo que se mueve mientras duerme queda puesto', () => {
+    bus.setDormant(true);
+    engine.setOutputLevel(0, 1);
+    bus.setDormant(false);
+    assert.equal(bus.channelNode.parameters.get('fader').value, 0);
   });
 
-  it('un disconnect que lanza no rompe el estado (queda dormant igualmente)', () => {
-    const bus = setupEngine();
-    bus.input.disconnect = () => { throw new Error('InvalidAccessError'); };
-    assert.doesNotThrow(() => bus.setDormant(true));
-    assert.equal(bus._isDormant, true);
+  it('si se durmió antes de tener el worklet, nace desenchufado', async () => {
+    const otro = new AudioEngine({ outputChannels: 8 });
+    otro.start({ audioContext: createMockAudioContext({ maxChannelCount: 2 }) });
+    otro.outputBuses[0].setDormant(true);
+    await otro._workletLoadPromise;
+    assert.equal(enchufado(otro.outputBuses[0]), 0);
+    otro.outputBuses[0].setDormant(false);
+    assert.equal(enchufado(otro.outputBuses[0]), 1);
   });
 });

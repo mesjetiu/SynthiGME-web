@@ -380,13 +380,11 @@ export class RecordingEngine {
     }
     
     // 8 individual outputs DESPUÉS (índices 4-11)
-    // Lo mismo que sale por los altavoces: tras el switch on/off y el bloqueador de continua
-    // Cadena: busInput → VCA → postVca → filters → muteNode → dcBlocker → dcBlockerOut → out
-    // (tomado antes del bloqueador, un pulso estrecho se grababa corrido -0,53)
+    // Lo mismo que sale por los altavoces: tras el switch on/off y los acoplos, sin continua
     for (let bus = 0; bus < this._individualOutputCount; bus++) {
       const sourceIndex = this._stereoSourceCount + bus; // 4, 5, 6, 7, 8, 9, 10, 11
       this._outputGains[sourceIndex] = [];
-      const busNode = this.engine.outputBuses[bus]?.dcBlockerOut;
+      const busNode = this.engine.outputBuses[bus]?.outputNode;
       if (!busNode) continue;
       
       for (let track = 0; track < this._trackCount; track++) {

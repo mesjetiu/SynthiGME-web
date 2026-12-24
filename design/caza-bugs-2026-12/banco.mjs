@@ -51,7 +51,7 @@ export const ponerTono = (p, { osc = 1, bus = 1, onda = 'sineSaw', knobs = [0, 0
 /** Pico y media (continua) de lo que sale por Out `bus`, tras el bloqueador de continua. */
 export const medirSalida = (p, bus = 1) => p.evaluate(async bus => {
   const { engine } = window._synthApp; const a = engine.audioCtx.createAnalyser(); a.fftSize = 32768;
-  engine.outputBuses[bus - 1].dcBlockerOut.connect(a); await new Promise(r => setTimeout(r, 1000));
+  engine.outputBuses[bus - 1].outputNode.connect(a); await new Promise(r => setTimeout(r, 1000));
   const d = new Float32Array(a.fftSize); a.getFloatTimeDomainData(d); a.disconnect();
   return { pico: +Math.max(...d.map(Math.abs)).toFixed(4), media: +(d.reduce((x, y) => x + y, 0) / d.length).toFixed(5) };
 }, bus);

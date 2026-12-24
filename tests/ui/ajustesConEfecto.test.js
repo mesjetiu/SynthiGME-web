@@ -12,7 +12,6 @@ const leer = (f) => readFileSync(new URL(f, RAIZ), 'utf8');
 
 // Estos no se atienden al cambiar, pero quien los necesita los lee al usarlos
 const SE_LEEN_AL_USARLOS = {
-  'synth:faderResponseChanged': 'modules/outputChannel.js',  // al mover el fader
   'synth:telemetryEnabledChange': 'utils/telemetry.js'       // al enviar
 };
 

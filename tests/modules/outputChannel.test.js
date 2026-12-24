@@ -1,25 +1,12 @@
 /**
- * Tests para modules/outputChannel.js — contra las clases reales.
+ * Tests para modules/outputChannel.js: estado inicial desde el engine y la config,
+ * serialize/deserialize y formatos de patch. El sonido del canal, en
+ * tests/worklets/outputChannel.worklet.test.js; cómo le llegan los mandos, en
+ * tests/core/engine.test.js.
  *
- * Hasta septiembre de 2026 este fichero replicaba en funciones locales el
- * filtro RC del worklet, el panning de igual potencia, el VCA CEM 3330 y un
- * `setExternalCV` de juguete. Nada de eso tocaba `src/`. Además, el
- * `setExternalCV` copiado usaba siempre la curva logarítmica, cuando el real
- * usa la lineal por defecto (`isFaderLinearResponseEnabled()`).
- *
- * Dónde vive ahora cada cosa:
- * - VCA CEM 3330 (dial→voltaje→ganancia, corte mecánico, saturación):
- *   tests/utils/voltageConstants.test.js, contra las funciones reales.
- * - Panning de igual potencia: tests/core/engine.test.js (`setOutputPan`).
- * - Filtro RC pasivo: tests/worklets/outputFilter.worklet.test.js, contra el
- *   worklet real.
- * - Aquí: `OutputChannel` (estado inicial desde el engine y la config,
- *   serialize/deserialize, CV externo en los dos modos de fader) y
- *   `OutputChannelsPanel` (número de canales, formatos de patch, getChannel).
- *
- * El módulo importa UI (ModuleFrame, Knob, tooltips), pero el constructor y
- * la lógica de estado no tocan el DOM: basta un `document` mínimo para
- * importarlo. `createPanel()` queda fuera (necesita DOM real).
+ * El módulo importa UI (ModuleFrame, Knob, tooltips), pero el constructor y la lógica de
+ * estado no tocan el DOM: basta un `document` mínimo para importarlo. `createPanel()` queda
+ * fuera (necesita DOM real).
  */
 
 import { describe, it, beforeEach } from 'node:test';
@@ -43,10 +30,7 @@ globalThis.window ??= {
 
 const { OutputChannel, OutputChannelsPanel } = await import('../../src/assets/js/modules/outputChannel.js');
 const { outputChannelConfig } = await import('../../src/assets/js/configs/index.js');
-const {
-  vcaCalculateGain,
-  vcaCalculateGainLinear
-} = await import('../../src/assets/js/utils/voltageConstants.js');
+const { faderToGain } = await import('../../src/assets/js/utils/voltageConstants.js');
 
 const FADER_MODE_KEY = 'synthigme-fader-linear-response';
 
@@ -101,8 +85,7 @@ describe('OutputChannel', () => {
         level: outputChannelConfig.faders.level.initial,
         filter: outputChannelConfig.knobs.filter.initial,
         pan: outputChannelConfig.knobs.pan.initial,
-        power: outputChannelConfig.switches.power.initial,
-        externalCV: 0
+        power: outputChannelConfig.switches.power.initial
       });
     });
 
@@ -133,31 +116,23 @@ describe('OutputChannel', () => {
 
   // ─────────────────────────────────────────────────────────────────────────
   describe('serialize / deserialize', () => {
-    it('serialize devuelve level, filter, pan y power (no el CV externo)', () => {
+    it('serialize devuelve level, filter, pan y power', () => {
       const ch = new OutputChannel(engine, 0);
       ch.values.level = 6;
       ch.values.filter = -2;
       ch.values.pan = 0.5;
       ch.values.power = true;
-      ch.values.externalCV = 3;
       assert.deepEqual(ch.serialize(), { level: 6, filter: -2, pan: 0.5, power: true });
     });
 
-    it('deserialize(level) guarda el valor y aplica la ganancia VCA con rampa de 60 ms', () => {
+    it('deserialize(level) guarda el valor y lo lleva al fader con rampa de 60 ms', () => {
       const ch = new OutputChannel(engine, 3);
       ch.deserialize({ level: 5 });
       assert.equal(ch.values.level, 5);
       const [call] = levelCalls(engine);
       assert.equal(call.i, 3);
-      assert.equal(call.gain, vcaCalculateGainLinear(5, 0));
+      assert.equal(call.gain, 0.5);
       assert.deepEqual(call.options, { ramp: 0.06 });
-    });
-
-    it('deserialize(level) tiene en cuenta el CV externo ya presente', () => {
-      const ch = new OutputChannel(engine, 0);
-      ch.values.externalCV = 2;
-      ch.deserialize({ level: 5 });
-      assert.equal(levelCalls(engine)[0].gain, vcaCalculateGainLinear(5, 2));
     });
 
     it('deserialize(filter) y deserialize(pan) van al engine sin transformar', () => {
@@ -208,95 +183,15 @@ describe('OutputChannel', () => {
     });
   });
 
-  // ─────────────────────────────────────────────────────────────────────────
-  describe('setExternalCV', () => {
-    it('almacena el voltaje y getExternalCV lo devuelve', () => {
-      const ch = new OutputChannel(engine, 0);
-      ch.setExternalCV(2.5);
-      assert.equal(ch.getExternalCV(), 2.5);
-      assert.equal(ch.values.externalCV, 2.5);
-    });
-
-    it('por defecto (fader lineal) aplica vcaCalculateGainLinear(level, cv) con rampa de 10 ms', () => {
-      const ch = new OutputChannel(engine, 2);
-      ch.values.level = 5;
-      ch.setExternalCV(3);
-      const [call] = levelCalls(engine);
-      assert.equal(call.i, 2);
-      assert.equal(call.gain, vcaCalculateGainLinear(5, 3));
-      assert.deepEqual(call.options, { ramp: 0.01 });
-    });
-
-    it('con el fader en modo logarítmico aplica vcaCalculateGain(level, cv)', () => {
-      setFaderLinear(false);
-      const ch = new OutputChannel(engine, 0);
-      ch.values.level = 5;
-      ch.setExternalCV(3);
-      const gain = levelCalls(engine)[0].gain;
-      assert.equal(gain, vcaCalculateGain(5, 3));
-      assert.notEqual(gain, vcaCalculateGainLinear(5, 3), 'los dos modos deben distinguirse');
-    });
-
-    it('el modo se lee de localStorage en cada llamada', () => {
-      const ch = new OutputChannel(engine, 0);
-      ch.values.level = 5;
-      ch.setExternalCV(1);
-      setFaderLinear(false);
-      ch.setExternalCV(1);
-      const [lin, log] = levelCalls(engine).map(c => c.gain);
-      assert.equal(lin, vcaCalculateGainLinear(5, 1));
-      assert.equal(log, vcaCalculateGain(5, 1));
-    });
-
-    it('acepta una rampa personalizada', () => {
-      const ch = new OutputChannel(engine, 0);
-      ch.setExternalCV(1, { ramp: 0.5 });
-      assert.deepEqual(levelCalls(engine)[0].options, { ramp: 0.5 });
-    });
-
-    for (const linear of [true, false]) {
-      it(`corte mecánico (fader en 0) ignora el CV — modo ${linear ? 'lineal' : 'logarítmico'}`, () => {
-        setFaderLinear(linear);
-        const ch = new OutputChannel(engine, 0);
-        ch.values.level = 0;
-        for (const cv of [0, 5, 12, -5]) ch.setExternalCV(cv);
-        assert.deepEqual(levelCalls(engine).map(c => c.gain), [0, 0, 0, 0]);
-      });
-    }
-
-    it('CV positivo sube la ganancia y CV negativo la baja (ambos modos)', () => {
-      for (const linear of [true, false]) {
-        setFaderLinear(linear);
-        const e = createFakeEngine();
-        const ch = new OutputChannel(e, 0);
-        ch.values.level = 5;
-        ch.setExternalCV(0);
-        ch.setExternalCV(2);
-        ch.setExternalCV(-2);
-        const [base, up, down] = levelCalls(e).map(c => c.gain);
-        assert.ok(up > base, `modo ${linear}: CV +2 debe subir (${up} > ${base})`);
-        assert.ok(down < base, `modo ${linear}: CV -2 debe bajar (${down} < ${base})`);
-      }
-    });
-
-    it('un cambio de fader posterior recalcula con el último CV', () => {
-      const ch = new OutputChannel(engine, 0);
-      ch.values.level = 5;
-      ch.setExternalCV(2);
-      ch.deserialize({ level: 8 });
-      const last = levelCalls(engine).at(-1);
-      assert.equal(last.gain, vcaCalculateGainLinear(8, 2));
-      assert.equal(ch.getExternalCV(), 2);
-    });
-
-    it('llamadas sucesivas aplican siempre el último valor', () => {
-      const ch = new OutputChannel(engine, 0);
-      ch.values.level = 5;
-      for (const cv of [1, 2, 3, -1]) ch.setExternalCV(cv);
-      assert.equal(levelCalls(engine).length, 4);
-      assert.equal(ch.getExternalCV(), -1);
-      assert.equal(levelCalls(engine).at(-1).gain, vcaCalculateGainLinear(5, -1));
-    });
+  it('la respuesta del fader es la de Ajustes en ese momento', () => {
+    const ch = new OutputChannel(engine, 0);
+    ch.deserialize({ level: 5 });
+    setFaderLinear(false);
+    ch._aplicarNivel();
+    const [lineal, real] = levelCalls(engine).map(c => c.gain);
+    assert.equal(lineal, 0.5);
+    assert.equal(real, faderToGain(5, false));
+    assert.ok(Math.abs(20 * Math.log10(real) + 54) < 1e-9, 'la del aparato: 6 V a 9 dB/V');
   });
 });
 

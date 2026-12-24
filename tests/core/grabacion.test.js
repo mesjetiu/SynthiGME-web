@@ -30,7 +30,7 @@ function preparar({ pistas = 2, addModule = async () => {} } = {}) {
   const ctx = createMockAudioContext(); ctx.state = 'running'; ctx.audioWorklet = { addModule };
   const nodo = () => ({ destinos: [], connect(d) { this.destinos.push(d); } });
   const engine = { audioCtx: ctx, outputChannels: 8, stereoBuses: {},
-    outputBuses: Array.from({ length: 8 }, () => ({ muteNode: nodo(), dcBlockerOut: nodo() })) };
+    outputBuses: Array.from({ length: 8 }, () => ({ postVcaNode: nodo(), outputNode: nodo() })) };
   const r = new RecordingEngine(engine);
   const avisos = []; let blob = null;
   r.onRecordingStop = f => avisos.push(f);
@@ -103,10 +103,10 @@ describe('grabación WAV', () => {
     assert.notEqual(urls[0], urls[1]);
   });
 
-  it('las pistas individuales se toman tras el bloqueador de continua, como los altavoces', async () => {
+  it('las pistas individuales se toman de la salida del canal, como los altavoces', async () => {
     const { r, engine } = preparar();
     await r.startRecording();
-    assert.ok(engine.outputBuses.every(b => b.dcBlockerOut.destinos.length === 2 && b.muteNode.destinos.length === 0));
+    assert.ok(engine.outputBuses.every(b => b.outputNode.destinos.length === 2 && b.postVcaNode.destinos.length === 0));
   });
 
   it('al acabar suelta el procesador: no se queda uno por grabación', async () => {

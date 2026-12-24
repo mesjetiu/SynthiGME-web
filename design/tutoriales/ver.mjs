@@ -80,7 +80,7 @@ const senal = () => page.evaluate(async () => {
   const { engine } = window._synthApp;
   const an = engine.audioCtx.createAnalyser();
   an.fftSize = 8192;
-  engine.outputBuses[0].muteNode.connect(an);
+  engine.outputBuses[0].outputNode.connect(an);
   await new Promise(r => setTimeout(r, 500));
   const d = new Float32Array(an.fftSize);
   an.getFloatTimeDomainData(d);

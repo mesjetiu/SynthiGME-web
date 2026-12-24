@@ -78,7 +78,7 @@ export default {
   //                               ↓
   //                         Buffer (output)
   //
-  // Modelo matemático (compartido con outputFilter.worklet.js):
+  // Modelo matemático:
   //   H(s) = 2·(2 + (1+p)·sτ) / (2 + sτ)    donde τ = R·C, p ∈ [-1, +1]
   //
   //   p = -1 → LP (dark/pink):  H = 2/(2+sτ) = 1/(1+sτ/2)

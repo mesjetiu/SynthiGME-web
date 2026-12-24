@@ -30,8 +30,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * 
  * AudioWorklet genera ruido blanco y aplica filtro IIR de 1er orden
- * (misma topología que outputFilter.worklet.js) controlado por
- * colourPosition.
+ * controlado por colourPosition.
  * 
  * Cadena de audio:
  *   [NoiseGeneratorProcessor (white noise + colour filter)]
@@ -167,7 +166,6 @@ export class NoiseModule extends Module {
     
     /**
      * Umbral para considerar el colour como neutral (bypass).
-     * Mismo valor que FILTER_BYPASS_THRESHOLD del Output Channel.
      * @type {number}
      */
     this._bypassThreshold = 0.02;

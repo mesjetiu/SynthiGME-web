@@ -24,7 +24,7 @@ const oye = (seg = 0) => page.evaluate(async (seg) => {
   const ctx = engine.audioCtx;
   await ctx.resume();
   const an = new AnalyserNode(ctx, { fftSize: 32768, smoothingTimeConstant: 0 });
-  engine.outputBuses[0].muteNode.connect(an);
+  engine.outputBuses[0].outputNode.connect(an);
   await new Promise(r => setTimeout(r, 1000));
   const d = new Float32Array(an.fftSize);
   const f = new Float32Array(an.frequencyBinCount);

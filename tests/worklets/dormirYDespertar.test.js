@@ -6,8 +6,6 @@
  * - Filtros: dormidos no calculan. Antes hacían la cuenta entera y ponían
  *   ceros al final: ocho filtros gastando procesador sin estar conectados.
  * - Mix de la reverb: gira sin escalones.
- * - Voltímetro (output-filter): sin entrada manda ceros. Antes callaba y la
- *   aguja se quedaba clavada en el último valor.
  */
 
 import { describe, it, before } from 'node:test';
@@ -24,7 +22,7 @@ before(async () => {
     }
   };
   globalThis.registerProcessor = (name, cls) => { processors[name] = cls; };
-  for (const f of ['springReverb', 'echoADL', 'synthiFilter', 'outputFilter']) {
+  for (const f of ['springReverb', 'echoADL', 'synthiFilter']) {
     await import(`../../src/assets/js/worklets/${f}.worklet.js?dormir`);
   }
 });
@@ -32,8 +30,7 @@ before(async () => {
 const PARAMS = {
   'spring-reverb': { mixControl: new Float32Array([0]) },
   'echo-adl': { delayCV: new Float32Array([0]), mixCV: new Float32Array([0]) },
-  'synthi-filter': { cutoffControl: new Float32Array([0]), response: new Float32Array([8]) },
-  'output-filter': { filterPosition: new Float32Array([0]) }
+  'synthi-filter': { cutoffControl: new Float32Array([0]), response: new Float32Array([8]) }
 };
 
 const send = (p, data) => p.port.onmessage({ data });
@@ -113,19 +110,5 @@ describe('Mix de la reverb', () => {
     const jump = Math.abs(after[0] - before[BLOCK - 1]);
     assert.ok(jump < 0.02, `escalón al girar el Mix: ${jump}`);
     assert.ok(run('spring-reverb', p, 60, 0.5) && Math.abs(p._mixSmooth - 10) < 0.01);
-  });
-});
-
-describe('voltímetro sin entrada', () => {
-  it('si el canal se queda sin entrada, la aguja recibe ceros', () => {
-    const p = new processors['output-filter']();
-    send(p, { type: 'enableMeter' });
-    run('output-filter', p, 80, 0.7);
-    assert.ok(p.port.sent.at(-1).meanAbs > 0.6);
-    p.port.sent.length = 0;
-    run('output-filter', p, 120);
-    assert.ok(p.port.sent.length >= 2, 'sin entrada deja de mandar lecturas');
-    assert.equal(p.port.sent.at(-1).meanAbs, 0);
-    assert.equal(p.port.sent.at(-1).peak, 0);
   });
 });

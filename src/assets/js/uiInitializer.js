@@ -96,22 +96,21 @@ export function setupUI(app) {
 
 /**
  * Conecta los voltímetros del panel 4 a la medida que hace el propio worklet del
- * filtro de salida (zero-node: no se añaden nodos ni conexiones). filterGain se
- * mantiene siempre en 1; con filterPosition=0 el worklet da H(z)=1.
+ * canal: no se añaden nodos ni conexiones.
  */
 function conectarVoltimetros(app) {
     const vms = app._panel4Data?.voltmeters;
     if (!vms) return;
     for (let i = 0; i < 8; i++) {
-      const filterNode = app.engine.outputBuses[i]?.filterNode;
+      const canal = app.engine.outputBuses[i]?.channelNode;
       const vm = vms[`voltmeter${i + 1}`];
-      if (!filterNode || !vm) continue;
-      filterNode.port.onmessage = (e) => {
+      if (!canal || !vm) continue;
+      canal.port.onmessage = (e) => {
         if (e.data?.type === 'meter') vm.updateMeter(e.data);
       };
-      filterNode.port.postMessage({ type: 'enableMeter' });
+      canal.port.postMessage({ type: 'enableMeter' });
     }
-    log.info(' Voltmeters connected via output-filter worklet metering (zero new nodes)');
+    log.info(' Voltmeters connected to the output channel worklets');
 }
 
 
@@ -741,9 +740,6 @@ export function setupFilterBypass(app) {
     // Escuchar cambios desde Settings
     document.addEventListener('synth:filterBypassEnabledChange', (e) => {
       const enabled = e.detail.enabled;
-      // Output channels (engine)
-      app.engine.setFilterBypassEnabled(enabled);
-      // Noise generators (worklet interno)
       const noiseAudio = app._panel3LayoutData?.noiseAudioModules;
       if (noiseAudio) {
         noiseAudio.noise1.setFilterBypassEnabled(enabled);
@@ -753,21 +749,13 @@ export function setupFilterBypass(app) {
       log.info(`⚡ Filter bypass ${enabled ? 'enabled' : 'disabled'}`);
     });
     
-    document.addEventListener('synth:filterBypassDebugChange', (e) => {
-      app.engine.setFilterBypassDebug(e.detail.enabled);
-      log.info(`🔧 Filter bypass debug ${e.detail.enabled ? 'enabled' : 'disabled'}`);
-    });
-    
     // Escuchar cambio global de debug de optimizaciones
     document.addEventListener('synth:optimizationsDebugChange', (e) => {
-      // El debug global afecta a ambos sistemas
       if (e.detail.enabled) {
-        // Al activar global, habilitar ambos debugs individuales
         app.dormancyManager.setDebugIndicators(true);
-        app.engine.setFilterBypassDebug(true);
         log.info('🔧 Global optimizations debug enabled');
       }
-      // Nota: desactivar global no desactiva individuales, sólo los checkboxes individuales lo hacen
+      // Nota: desactivar el global no desactiva el de dormancy; eso lo hace su casilla
     });
   }
 

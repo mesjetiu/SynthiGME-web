@@ -352,9 +352,15 @@ describe('Voltmeter - disconnect()', () => {
   });
 });
 
-describe('Voltmeter - updateMeter() modo Signal (AC)', () => {
+// Las lecturas llegan en unidades de la página: 1 = 4 V
+const lectura = (l) => ({ peak: 0, rms: 0, signal: 0, dc: 0, ...l });
+
+describe('Voltmeter - la aguja', () => {
 
   let vm;
+  /** Deja la aguja quieta con esta lectura y devuelve su ángulo. */
+  const marca = (l) => { for (let i = 0; i < 80; i++) vm.updateMeter(lectura(l)); return vm._currentAngle; };
+  const cerca = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a}°, y no ${b}°`);
 
   beforeEach(() => {
     document.body.innerHTML = '';
@@ -362,96 +368,41 @@ describe('Voltmeter - updateMeter() modo Signal (AC)', () => {
     vm.createElement();
   });
 
-  it('con señal silenciosa (todo ceros), valor suavizado tiende a 0', () => {
-    vm.updateMeter({ peak: 0, rms: 0, meanAbs: 0, meanDC: 0 });
-    assert.ok(vm._smoothedValue >= 0, 'valor debe ser no negativo en modo AC');
-    assert.ok(vm._smoothedValue < 0.01, 'valor debe tender a 0 en silencio');
+  it('Signal: cero a la izquierda y, a fondo, 1,1 V de media rectificada', () => {
+    cerca(marca({}), -50);
+    cerca(marca({ signal: 0.55 / 4 }), 0);
+    cerca(marca({ signal: 1.1 / 4 }), 50);
+    cerca(marca({ signal: 1 }), 50);
   });
 
-  it('con señal máxima, valor suavizado crece', () => {
-    for (let i = 0; i < 50; i++) {
-      vm.updateMeter({ peak: 1.0, rms: 1.0, meanAbs: 1.0, meanDC: 0 });
-    }
-    assert.ok(vm._smoothedValue > 0.5, `valor suavizado debe crecer con señal fuerte, got ${vm._smoothedValue}`);
+  it('Signal no se entera de la continua', () => {
+    cerca(marca({ dc: 1 }), -50);
   });
 
-  it('en modo AC, valor suavizado es siempre >= 0 (rectificado)', () => {
-    vm.updateMeter({ peak: 0.5, rms: 0.5, meanAbs: 0.5, meanDC: -0.5 });
-    assert.ok(vm._smoothedValue >= 0, 'rectificador debe producir valores positivos');
+  it('Control: cero en el centro y ±2,5 V a los lados, con tope', () => {
+    vm._toggle.toggle();
+    cerca(marca({}), 0);
+    cerca(marca({ dc: 2.5 / 4 }), 50);
+    cerca(marca({ dc: -1.25 / 4 }), -25);
+    cerca(marca({ dc: -3 }), -50);
   });
 
-  it('establece _rawPeak y _rawRms', () => {
-    vm.updateMeter({ peak: 0.8, rms: 0.6, meanAbs: 0.5, meanDC: 0 });
-    assert.strictEqual(vm._rawPeak, 0.8);
-    assert.strictEqual(vm._rawRms, 0.6);
-  });
-});
-
-describe('Voltmeter - updateMeter() modo Control (DC)', () => {
-
-  let vm;
-
-  beforeEach(() => {
-    document.body.innerHTML = '';
-    vm = createTestVoltmeter();
-    vm.createElement();
-    vm._toggle.toggle(); // → modo control
+  it('Control responde antes que Signal', () => {
+    const dc = createTestVoltmeter({ id: 'vm-dc' });
+    dc.createElement();
+    dc._toggle.toggle();
+    vm.updateMeter(lectura({ signal: 1, dc: 1 }));
+    dc.updateMeter(lectura({ signal: 1, dc: 1 }));
+    assert.ok(dc._smoothedValue > vm._smoothedValue);
   });
 
-  it('con voltaje DC positivo, valor suavizado es positivo', () => {
-    for (let i = 0; i < 50; i++) {
-      vm.updateMeter({ peak: 0.6, rms: 0.6, meanAbs: 0.6, meanDC: 0.6 });
-    }
-    assert.ok(vm._smoothedValue > 0, 'voltaje positivo debe dar valor positivo');
-  });
-
-  it('con voltaje DC negativo, valor suavizado es negativo', () => {
-    for (let i = 0; i < 50; i++) {
-      vm.updateMeter({ peak: 0.6, rms: 0.6, meanAbs: 0.6, meanDC: -0.6 });
-    }
-    assert.ok(vm._smoothedValue < 0, 'voltaje negativo debe dar valor negativo');
-  });
-
-  it('voltaje DC se clamp a rango ±1 normalizado', () => {
-    for (let i = 0; i < 100; i++) {
-      vm.updateMeter({ peak: 20, rms: 20, meanAbs: 20, meanDC: 20 });
-    }
-    assert.ok(vm._smoothedValue <= 1.0, `valor debe estar clampeado a 1, got ${vm._smoothedValue}`);
-  });
-
-  it('voltaje DC de 0V da valor suavizado cercano a 0 (centro)', () => {
-    for (let i = 0; i < 50; i++) {
-      vm.updateMeter({ peak: 0, rms: 0, meanAbs: 0, meanDC: 0 });
-    }
-    assert.ok(Math.abs(vm._smoothedValue) < 0.01, 'sin voltaje, centro-cero');
+  it('cambiar el conmutador empieza de cero, sin arrastrar la lectura del otro lado', () => {
+    marca({ peak: 1, rms: 0.7, signal: 1, dc: 1 });
+    vm._toggle.toggle();
+    assert.deepEqual([vm._smoothedValue, vm._rawValue, vm._rawPeak, vm._rawRms, vm._rawDC], [0, 0, 0, 0, 0]);
   });
 });
 
-describe('Voltmeter - Balística de la aguja (smoothing)', () => {
-
-  it('smoothing AC (0.85) es mayor que DC (0.75) → AC más lento', () => {
-    const vmAC = createTestVoltmeter({ id: 'vm-ac' });
-    vmAC.createElement();
-
-    const vmDC = createTestVoltmeter({ id: 'vm-dc' });
-    vmDC.createElement();
-    vmDC._toggle.toggle(); // → control
-
-    const data = { peak: 1.0, rms: 1.0, meanAbs: 1.0, meanDC: 1.0 };
-    vmAC.updateMeter(data);
-    vmDC.updateMeter(data);
-
-    // DC debe responder más rápido (smoothing menor → más peso al nuevo valor)
-    const acPctTarget = vmAC._smoothedValue / 1.0;
-    const dcPctTarget = vmDC._smoothedValue / 1.0;
-
-    assert.ok(dcPctTarget > acPctTarget,
-      `DC debe alcanzar mayor % del target que AC tras un paso: DC=${dcPctTarget.toFixed(3)}, AC=${acPctTarget.toFixed(3)}`);
-
-    vmAC.disconnect();
-    vmDC.disconnect();
-  });
-});
 
 describe('Voltmeter - Ángulo de la aguja', () => {
 
@@ -610,13 +561,11 @@ describe('Voltmeter - Múltiples instancias', () => {
   });
 });
 
-// ═══════════════════════════════════════════════════════════════════════════
-// EQUIVALENCIAS DE UNIDADES — Ref: D100-13 C1, D100-08 W1
-// ═══════════════════════════════════════════════════════════════════════════
 
-describe('Voltmeter - getReadingInfo() modo Signal (AC)', () => {
+describe('Voltmeter - lo que dice el tooltip', () => {
 
   let vm;
+  const dice = (l) => { vm.updateMeter(lectura(l)); return vm.getReadingInfo(); };
 
   beforeEach(() => {
     document.body.innerHTML = '';
@@ -625,142 +574,41 @@ describe('Voltmeter - getReadingInfo() modo Signal (AC)', () => {
     vm.createElement();
   });
 
-  it('con silencio: scaleValue=0, Vp-p=0', () => {
-    vm._rawValue = 0; vm._rawPeak = 0; vm._rawRms = 0;
-    const { scaleValue, parts } = vm.getReadingInfo();
-    assert.strictEqual(scaleValue, 0);
-    assert.ok(parts.some(p => p.includes('0.0 Vp-p')), `Vp-p incorrecto: ${parts}`);
+  it('Signal: la cifra de la escala, los V p-p del pico y los dBm en 600 Ω', () => {
+    // 1 V de pico = 0,707 V eficaces = −0,8 dBm
+    const { scaleValue, parts } = dice({ peak: 0.25, rms: 0.25 * Math.SQRT1_2, signal: 0.55 / 4 });
+    assert.ok(Math.abs(scaleValue - 5) < 1e-9);
+    assert.deepEqual(parts, ['2.0 Vp-p', '-0.8 dBm']);
   });
 
-  it('fondo de escala: scaleValue=10, 10.0 Vp-p', () => {
-    vm._rawValue = 1.0; vm._rawPeak = 1.0; vm._rawRms = 1.0;
-    const { scaleValue, parts } = vm.getReadingInfo();
-    assert.strictEqual(scaleValue, 10);
-    assert.ok(parts.some(p => p.includes('10.0 Vp-p')), `Vp-p debe ser 10.0: ${parts}`);
+  it('en silencio no hay dBm', () => {
+    assert.deepEqual(dice({}).parts, ['0.0 Vp-p']);
   });
 
-  it('medio de escala: scaleValue=5, 5.0 Vp-p', () => {
-    vm._rawValue = 0.5; vm._rawPeak = 0.5; vm._rawRms = 0.5;
-    const { scaleValue, parts } = vm.getReadingInfo();
-    assert.strictEqual(scaleValue, 5);
-    assert.ok(parts.some(p => p.includes('5.0 Vp-p')), `Vp-p debe ser 5.0: ${parts}`);
+  it('Control: medio voltio por división, y la tensión se dice aunque la aguja esté en el tope', () => {
+    vm._toggle.toggle();
+    const uno = dice({ dc: 1.5 / 4 });
+    assert.ok(Math.abs(uno.scaleValue - 3) < 1e-9);
+    assert.deepEqual(uno.parts, ['+1.50 V']);
+    const tope = dice({ dc: -1 });
+    assert.equal(tope.scaleValue, -5);
+    assert.deepEqual(tope.parts, ['-4.00 V']);
   });
 
-  it('fondo de escala (RMS=1.0): ~16.2 dBm (5Vrms @ 600Ω)', () => {
-    vm._rawValue = 1.0; vm._rawPeak = 1.0; vm._rawRms = 1.0;
-    const { parts } = vm.getReadingInfo();
-    const dBmP = parts.find(p => p.includes('dBm'));
-    const val = parseFloat(dBmP);
-    assert.ok(Math.abs(val - 16.2) < 0.2, `RMS 1.0 → ~16.2 dBm, got ${val}`);
+  it('es la lectura de ahora, no la de la aguja, que va detrás', () => {
+    assert.equal(dice({ signal: 1 }).scaleValue, 10);
+    assert.ok(vm._smoothedValue < 0.5);
   });
 
-  it('medio de escala (RMS=0.5): ~10.2 dBm', () => {
-    vm._rawValue = 0.5; vm._rawPeak = 0.5; vm._rawRms = 0.5;
-    const { parts } = vm.getReadingInfo();
-    // dBm = 10·log₁₀((0.5·5)²/(600·0.001)) = 10·log₁₀(6.25/0.6) ≈ 10.2
-    const dBmPart = parts.find(p => p.includes('dBm'));
-    assert.ok(dBmPart, 'debe incluir dBm');
-    const dBmVal = parseFloat(dBmPart);
-    assert.ok(Math.abs(dBmVal - 10.2) < 0.5, `dBm a mitad de escala ≈10.2, got ${dBmVal}`);
-  });
-
-  it('incluye ganancia digital (dBFS) cuando showAudioTooltip=true', () => {
-    vm._rawValue = 1.0;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(parts.some(p => p.includes('dB')), `debe incluir dB/dBFS: ${parts}`);
-  });
-
-  it('sin señal: no muestra dBm (evita -Infinity)', () => {
-    vm._rawValue = 0; vm._rawRms = 0;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(!parts.some(p => p.includes('dBm')), 'no debe incluir dBm en silencio');
-  });
-
-  it('Vp-p lineal: peak 0.2 → 2.0 Vp-p (escala 2)', () => {
-    vm._rawValue = 0.2; vm._rawPeak = 0.2; vm._rawRms = 0.2;
-    const { scaleValue, parts } = vm.getReadingInfo();
-    assert.ok(Math.abs(scaleValue - 2) < 0.01, `escala debe ser 2, got ${scaleValue}`);
-    assert.ok(parts.some(p => p.includes('2.0 Vp-p')), `Vp-p: peak 0.2×2×5=2.0, got ${parts}`);
-  });
-
-  it('respeta showVoltageTooltip=false: no muestra Vp-p ni dBm', () => {
+  it('cada parte se puede quitar en Ajustes', () => {
+    const l = { peak: 0.25, rms: 0.2, signal: 0.1 };
     localStorage.setItem('synthigme-tooltip-show-voltage', 'false');
-    vm._rawValue = 0.5; vm._rawPeak = 0.5; vm._rawRms = 0.5;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(!parts.some(p => p.includes('Vp-p')), 'no debe incluir Vp-p');
-    assert.ok(!parts.some(p => p.includes('dBm')), 'no debe incluir dBm');
-  });
-
-  it('respeta showAudioTooltip=false: no muestra dBFS', () => {
+    assert.ok(!dice(l).parts.some(p => p.includes('Vp-p')));
     localStorage.setItem('synthigme-tooltip-show-audio-values', 'false');
-    vm._rawValue = 0.5; vm._rawPeak = 0.5; vm._rawRms = 0.5;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(!parts.some(p => p.includes('dB') && !p.includes('dBm')), 'no debe incluir dBFS');
+    assert.deepEqual(dice(l).parts, []);
   });
 });
 
-describe('Voltmeter - getReadingInfo() modo Control (DC)', () => {
-
-  let vm;
-
-  beforeEach(() => {
-    document.body.innerHTML = '';
-    localStorage.clear();
-    vm = createTestVoltmeter();
-    vm.createElement();
-    vm._toggle.toggle(); // → modo control
-  });
-
-  it('centro-cero: scaleValue=0V', () => {
-    vm._rawValue = 0;
-    const { scaleValue, parts } = vm.getReadingInfo();
-    assert.strictEqual(scaleValue, 0);
-    assert.ok(parts.some(p => p.includes('+0.00 V')), `V debe ser +0.00: ${parts}`);
-  });
-
-  it('extremo positivo: +5.00V (rawValue=+1)', () => {
-    vm._rawValue = 1.0;
-    const { scaleValue, parts } = vm.getReadingInfo();
-    assert.strictEqual(scaleValue, 5);
-    assert.ok(parts.some(p => p.includes('+5.00 V')), `V debe ser +5.00: ${parts}`);
-  });
-
-  it('extremo negativo: -5.00V (rawValue=-1)', () => {
-    vm._rawValue = -1.0;
-    const { scaleValue, parts } = vm.getReadingInfo();
-    assert.strictEqual(scaleValue, -5);
-    assert.ok(parts.some(p => p.includes('-5.00 V')), `V debe ser -5.00: ${parts}`);
-  });
-
-  it('1 unidad de escala = 1V: escala +3 = +3.00V', () => {
-    vm._rawValue = 0.6; // 0.6 * 5 = 3V
-    const { scaleValue, parts } = vm.getReadingInfo();
-    assert.ok(Math.abs(scaleValue - 3) < 0.01, `escala debe ser 3, got ${scaleValue}`);
-    assert.ok(parts.some(p => p.includes('+3.00 V')), `V debe ser +3.00: ${parts}`);
-  });
-
-  it('escala -2 = -2.00V', () => {
-    vm._rawValue = -0.4; // -0.4 * 5 = -2V
-    const { scaleValue, parts } = vm.getReadingInfo();
-    assert.ok(Math.abs(scaleValue - (-2)) < 0.01, `escala debe ser -2, got ${scaleValue}`);
-    assert.ok(parts.some(p => p.includes('-2.00 V')), `V debe ser -2.00: ${parts}`);
-  });
-
-  it('respeta showVoltageTooltip=false: no muestra voltaje', () => {
-    localStorage.setItem('synthigme-tooltip-show-voltage', 'false');
-    vm._rawValue = 0.5;
-    const { parts } = vm.getReadingInfo();
-    assert.strictEqual(parts.length, 0, 'no debe incluir ninguna parte en modo DC sin voltage tooltip');
-  });
-
-  it('no incluye dB ni Vp-p en modo DC (no aplica)', () => {
-    vm._rawValue = 0.5;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(!parts.some(p => p.includes('Vp-p')), 'modo DC no tiene Vp-p');
-    assert.ok(!parts.some(p => p.includes('dBm')), 'modo DC no tiene dBm');
-    assert.ok(!parts.some(p => p.includes('dBFS')), 'modo DC no tiene dBFS');
-  });
-});
 
 describe('Voltmeter - _generateTooltipContent()', () => {
 
@@ -858,212 +706,5 @@ describe('Voltmeter - Tooltip DOM (_showTooltip / _hideTooltip)', () => {
     vm.dispose();
     const tooltips = document.querySelectorAll('.knob-tooltip');
     assert.strictEqual(tooltips.length, 0, 'dispose debe limpiar tooltip');
-  });
-});
-
-describe('Voltmeter - Equivalencia Vp-p correcta (ref: CEM 3330, D100-08 W1)', () => {
-
-  let vm;
-
-  beforeEach(() => {
-    document.body.innerHTML = '';
-    localStorage.clear();
-    vm = createTestVoltmeter();
-    vm.createElement();
-  });
-
-  it('peak 0.25 → 2.5 Vp-p (±1.25V)', () => {
-    vm._rawPeak = 0.25;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(parts.some(p => p === '2.5 Vp-p'), `peak 0.25 → 2.5 Vp-p, got ${parts}`);
-  });
-
-  it('peak 0.75 → 7.5 Vp-p (±3.75V)', () => {
-    vm._rawPeak = 0.75;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(parts.some(p => p === '7.5 Vp-p'), `peak 0.75 → 7.5 Vp-p, got ${parts}`);
-  });
-
-  it('peak 0.1 → 1.0 Vp-p (±0.5V)', () => {
-    vm._rawPeak = 0.1;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(parts.some(p => p === '1.0 Vp-p'), `peak 0.1 → 1.0 Vp-p, got ${parts}`);
-  });
-});
-
-describe('Voltmeter - Equivalencia dBm correcta (ref: D100-13 C1 calibración)', () => {
-
-  let vm;
-
-  beforeEach(() => {
-    document.body.innerHTML = '';
-    localStorage.clear();
-    vm = createTestVoltmeter();
-    vm.createElement();
-  });
-
-  it('RMS 1.0 → ~16.2 dBm (5Vrms @ 600Ω)', () => {
-    vm._rawRms = 1.0;
-    const { parts } = vm.getReadingInfo();
-    const dBmP = parts.find(p => p.includes('dBm'));
-    const val = parseFloat(dBmP);
-    assert.ok(Math.abs(val - 16.2) < 0.2, `RMS 1.0→16.2dBm, got ${val}`);
-  });
-
-  it('RMS 0.5 → ~10.2 dBm (2.5Vrms @ 600Ω)', () => {
-    vm._rawRms = 0.5;
-    const { parts } = vm.getReadingInfo();
-    const dBmP = parts.find(p => p.includes('dBm'));
-    const val = parseFloat(dBmP);
-    assert.ok(Math.abs(val - 10.2) < 0.2, `RMS 0.5→10.2dBm, got ${val}`);
-  });
-
-  it('RMS 0.1 → ~-3.8 dBm (0.5Vrms @ 600Ω)', () => {
-    vm._rawRms = 0.1;
-    const { parts } = vm.getReadingInfo();
-    const dBmP = parts.find(p => p.includes('dBm'));
-    const val = parseFloat(dBmP);
-    // dBm = 10·log₁₀((0.1·5)²/(600·0.001)) = 10·log₁₀(0.4167) ≈ -3.8
-    assert.ok(Math.abs(val - (-3.8)) < 0.2, `RMS 0.1→-3.8dBm, got ${val}`);
-  });
-
-  it('dBm es coherente: +16dBm ref 600Ω = ~4.88 Vrms', () => {
-    // Verificación de la calibración del manual:
-    // +16 dBm ref 600Ω → P = 10^(16/10) mW = 39.81 mW
-    // Vrms = sqrt(P * R) = sqrt(0.03981 * 600) = sqrt(23.886) ≈ 4.888 V
-    // 16 Vp-p ≈ 8V pico → Vrms (sinusoidal) = 8/√2 ≈ 5.66V (ligeramente por encima)
-    // La calibración del manual es una referencia, no una medida exacta
-    const P_mW = Math.pow(10, 16 / 10);
-    const Vrms = Math.sqrt(P_mW * 0.001 * 600);
-    assert.ok(Vrms > 4.5 && Vrms < 5.5, `Vrms a +16dBm@600Ω ≈ 4.88V, got ${Vrms.toFixed(2)}`);
-  });
-});
-
-describe('Voltmeter - Equivalencia DC correcta (ref: DVM sistema ±5V)', () => {
-
-  let vm;
-
-  beforeEach(() => {
-    document.body.innerHTML = '';
-    localStorage.clear();
-    vm = createTestVoltmeter();
-    vm.createElement();
-    vm._toggle.toggle(); // → control
-  });
-
-  it('1 unidad de escala DC = exactamente 1V', () => {
-    // rawValue 0.2 → 0.2 * 5V = 1.0V exacto → escala = 1
-    vm._rawValue = 0.2;
-    const { scaleValue } = vm.getReadingInfo();
-    assert.strictEqual(scaleValue, 1.0, '1 unidad = 1V');
-  });
-
-  it('float interno 0.2 mapea a 1V del hardware', () => {
-    vm._rawValue = 0.2;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(parts.some(p => p.includes('+1.00 V')), `0.2 float → +1V`);
-  });
-
-  it('float interno -0.6 mapea a -3V del hardware', () => {
-    vm._rawValue = -0.6;
-    const { parts } = vm.getReadingInfo();
-    assert.ok(parts.some(p => p.includes('-3.00 V')), `-0.6 float → -3V`);
-  });
-
-  it('rango completo ±5V cubre joystick, random, secuenciador', () => {
-    // Máximo positivo
-    vm._rawValue = 1.0;
-    const { scaleValue: maxV } = vm.getReadingInfo();
-    assert.strictEqual(maxV, 5.0, 'máximo = +5V');
-
-    // Máximo negativo
-    vm._rawValue = -1.0;
-    const { scaleValue: minV } = vm.getReadingInfo();
-    assert.strictEqual(minV, -5.0, 'mínimo = -5V');
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// VALORES RAW vs SMOOTHED — Separación inercia de aguja / tooltip
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('Voltmeter - Valores raw (instantáneos) vs smoothed (aguja)', () => {
-
-  let vm;
-
-  beforeEach(() => {
-    document.body.innerHTML = '';
-    vm = createTestVoltmeter();
-    vm.createElement();
-  });
-
-  it('constructor inicializa _rawValue, _rawPeak, _rawRms a 0', () => {
-    const v = createTestVoltmeter();
-    assert.strictEqual(v._rawValue, 0);
-    assert.strictEqual(v._rawPeak, 0);
-    assert.strictEqual(v._rawRms, 0);
-  });
-
-  it('updateMeter establece _rawPeak y _rawRms', () => {
-    vm.updateMeter({ peak: 0.8, rms: 0.8, meanAbs: 0.8, meanDC: 0 });
-    assert.strictEqual(vm._rawPeak, 0.8, 'rawPeak = 0.8');
-    assert.strictEqual(vm._rawRms, 0.8, 'rawRms = 0.8');
-  });
-
-  it('_rawValue refleja último updateMeter, _smoothedValue tiene inercia', () => {
-    vm.updateMeter({ peak: 1.0, rms: 1.0, meanAbs: 1.0, meanDC: 0 });
-    // En modo signal, rawValue = min(meanAbs / AC_MAX_LEVEL, 1)
-    // AC_MAX_LEVEL = 1.0, así que rawValue = 1.0
-    assert.ok(vm._rawValue > 0, 'rawValue > 0 tras updateMeter');
-    assert.ok(vm._smoothedValue < 0.5, `smoothedValue debe tener inercia: ${vm._smoothedValue}`);
-  });
-
-  it('disconnect() resetea valores raw a 0', () => {
-    vm.updateMeter({ peak: 0.7, rms: 0.7, meanAbs: 0.7, meanDC: 0 });
-    vm.disconnect();
-    assert.strictEqual(vm._rawValue, 0);
-    assert.strictEqual(vm._rawPeak, 0);
-    assert.strictEqual(vm._rawRms, 0);
-  });
-
-  it('toggle resetea valores raw a 0', () => {
-    vm._rawValue = 0.5;
-    vm._rawPeak = 0.8;
-    vm._rawRms = 0.6;
-    vm._toggle.toggle(); // signal → control
-    assert.strictEqual(vm._rawValue, 0);
-    assert.strictEqual(vm._rawPeak, 0);
-    assert.strictEqual(vm._rawRms, 0);
-  });
-
-  it('getReadingInfo usa _rawValue, no _smoothedValue', () => {
-    vm._rawValue = 0.9;
-    vm._rawPeak = 0.9;
-    vm._rawRms = 0.9;
-    vm._smoothedValue = 0.1; // valor diferente
-    const { scaleValue } = vm.getReadingInfo();
-    // scaleValue debe ser 0.9 * 10 = 9.0, no 0.1 * 10 = 1.0
-    assert.strictEqual(scaleValue, 9.0, 'tooltip usa rawValue, no smoothedValue');
-  });
-
-  it('DC mode: Web Audio ±1.0 mapea directamente sin dividir por 5', () => {
-    vm._toggle.toggle(); // → control
-    for (let i = 0; i < 100; i++) {
-      vm.updateMeter({ peak: 1.0, rms: 1.0, meanAbs: 1.0, meanDC: 1.0 });
-    }
-    // rawValue debe ser 1.0 (clamp a ±1)
-    assert.strictEqual(vm._rawValue, 1.0, 'DC sin dividir: rawValue=1.0');
-    // smoothed debe converger a 1.0
-    assert.ok(vm._smoothedValue > 0.95, `smoothed debe converger a ~1.0, got ${vm._smoothedValue}`);
-  });
-
-  it('Vp-p se calcula desde _rawPeak (pico real), no desde average', () => {
-    // Simular señal donde peak ≠ average (normal en señales reales)
-    vm._rawValue = 0.5;  // rectified average
-    vm._rawPeak = 1.0;   // peak amplitude
-    vm._rawRms = 0.707;  // RMS
-    const { parts } = vm.getReadingInfo();
-    // Vp-p = 1.0 * 2 * 5.0 = 10.0 Vp-p (basado en peak, no average)
-    assert.ok(parts.some(p => p === '10.0 Vp-p'), `Vp-p desde peak: 10.0, got ${parts}`);
   });
 });

@@ -1,11 +1,10 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
-import { showToast } from '../ui/toast.js';
 import { attachProcessorErrorHandler, estaParado } from '../utils/audio.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
 import { outputChannelConfig } from '../configs/index.js';
-import { techosDeSalida } from '../utils/voltageConstants.js';
+import { vcaGainToVoltage } from '../utils/voltageConstants.js';
 
 const log = createLogger('AudioEngine');
 
@@ -20,14 +19,7 @@ export const AUDIO_CONSTANTS = {
   /** Tiempo de rampa lento para faders y controles de volumen (60ms) */
   SLOW_RAMP_TIME: 0.06,
   /** Tiempo de rampa rápido para modulaciones (10ms) */
-  FAST_RAMP_TIME: 0.01,
-  /** Tiempo de crossfade para bypass de filtros (50ms, evita clicks) */
-  FILTER_BYPASS_CROSSFADE: 0.05,
-  /** 
-   * Umbral para activar el bypass de filtros.
-   * Si |filterValue| < este umbral, los filtros se desconectan.
-   */
-  FILTER_BYPASS_THRESHOLD: 0.02
+  FAST_RAMP_TIME: 0.01
 };
 
 /**
@@ -91,32 +83,12 @@ export class AudioEngine {
     this.physicalChannelLabels = ['L', 'R']; // Etiquetas de canales físicos
     this.outputLevels = Array.from({ length: this.outputChannels }, () => 0.0);
     this.outputPans = Array.from({ length: this.outputChannels }, () => 0.0);
-    // Filtro escala dial -5 a 5: -5=LP máximo, 0=sin filtro (bypass), +5=HP máximo
+    // Filtro, en la escala del dial: -5 paso bajo, +5 paso alto
     this.outputFilters = Array.from({ length: this.outputChannels }, () => 0.0);
     // Estado de mute por canal (false = activo, true = muteado)
     this.outputMutes = Array.from({ length: this.outputChannels }, () => false);
     this.outputBuses = [];
     
-    // ───────────────────────────────────────────────────────────────────────────
-    // FILTER BYPASS: Optimización para reducir carga de CPU
-    // ───────────────────────────────────────────────────────────────────────────
-    // Cuando el filtro está en posición neutral (|value| < threshold), los nodos
-    // BiquadFilter se desconectan completamente del grafo de audio, ahorrando CPU.
-    // ───────────────────────────────────────────────────────────────────────────
-    const hasLocalStorage = typeof localStorage !== 'undefined';
-    const savedFilterBypass = hasLocalStorage ? localStorage.getItem(STORAGE_KEYS.FILTER_BYPASS_ENABLED) : null;
-    this._filterBypassEnabled = savedFilterBypass === null ? true : savedFilterBypass === 'true';
-    this._filterBypassDebug = hasLocalStorage ? localStorage.getItem(STORAGE_KEYS.FILTER_BYPASS_DEBUG) === 'true' : false;
-    // Estado de bypass por bus (true = filtros bypaseados, false = filtros activos)
-    this._filterBypassState = Array.from({ length: this.outputChannels }, () => true);
-    // Acumulador de cambios para toast consolidado
-    this._filterBypassPendingChanges = null;
-    this._filterBypassToastTimeout = null;
-    
-    // DEBUG: Bypass total de la cadena de channel (filter, level, mute, pan)
-    // Cuando está activo, bus.input conecta directo a masterGains, saltando todo
-    this._channelBypassDebug = false;
-
     // ───────────────────────────────────────────────────────────────────────────
     // STEREO BUSES: Mezclas estéreo con panning
     // ───────────────────────────────────────────────────────────────────────────
@@ -125,8 +97,8 @@ export class AudioEngine {
     //   - Pan 5-8 (stereoBusB): Mezcla Out 5-8 con sus pans respectivos
     // 
     // Arquitectura por bus estéreo:
-    //   Out N levelNode → panGainL → stereoBus.sumL → outputL → channelGains → masterGains
-    //   Out N levelNode → panGainR → stereoBus.sumR → outputR → channelGains → masterGains
+    //   channelNode de Out N, salidas 2 y 3 → outputL / outputR → channelGains → masterGains
+    // El panorama lo hace el worklet del canal; outputL y outputR suman y topan.
     // 
     // Por defecto ambos buses van a salida física 0,1 (L/R), sumándose.
     // Total de canales disponibles para grabación: 12
@@ -134,8 +106,8 @@ export class AudioEngine {
     //   - 4 estéreo (Pan 1-4 L/R, Pan 5-8 L/R)
     // ───────────────────────────────────────────────────────────────────────────
     this.stereoBuses = {
-      A: { sumL: null, sumR: null, outputL: null, outputR: null, channels: [0, 1, 2, 3] },
-      B: { sumL: null, sumR: null, outputL: null, outputR: null, channels: [4, 5, 6, 7] }
+      A: { outputL: null, outputR: null, channels: [0, 1, 2, 3] },
+      B: { outputL: null, outputR: null, channels: [4, 5, 6, 7] }
     };
     // Array de 4 salidas de stereo bus, cada una con sus channelGains
     // [0]=Pan1-4L, [1]=Pan1-4R, [2]=Pan5-8L, [3]=Pan5-8R
@@ -158,22 +130,9 @@ export class AudioEngine {
     // Callbacks para notificar cambios de configuración de canales
     this._onPhysicalChannelsChange = null;
 
-    this.bus1 = null;
-    this.bus2 = null;
-    this.bus1Mod = null;
-    this.bus2Mod = null;
-    this.bus1L = null;
-    this.bus1R = null;
-    this.bus2L = null;
-    this.bus2R = null;
     this.masterL = null;
     this.masterR = null;
     this.merger = null;
-
-    this.bus1Level = this.outputLevels[0] ?? 0.0;
-    this.bus1Pan = this.outputPans[0] ?? 0.0;
-    this.bus2Level = this.outputLevels[1] ?? 0.0;
-    this.bus2Pan = this.outputPans[1] ?? 0.0;
   }
 
   /**
@@ -243,243 +202,46 @@ export class AudioEngine {
     // Inicializar matriz de ruteo si no existe
     this._initOutputRoutingMatrix(initialChannels);
 
-    const techos = techosDeSalida(outputChannelConfig.techos);
-
-    // Crear buses de salida lógicos
+    // Los ocho canales. El circuito entero de cada uno (VCA, filtro, silencio, topes, acoplo y
+    // panorama) va en un solo worklet, `channelNode`, que se pone cuando sus módulos han llegado
+    // (_initChannelNodes). Estos nodos son los enchufes, que existen desde el principio:
+    //
+    //   matriz → input → [channelNode] ─┬─ 0 → postVcaNode → de vuelta a la matriz
+    //            control (entrada 1) ───┘├─ 1 → outputNode → channelGains → masterGains
+    //                                    └─ 2 y 3 → el sumador de su grupo de panorama
     this.outputBuses = [];
     for (let i = 0; i < this.outputChannels; i += 1) {
-      const busInput = ctx.createGain();
-      // En la entrada no hay ningún techo: la matriz llega directa a la entrada de
-      // corriente del VCA. La escala la deshace el postVcaNode, que es quien recorta.
-      busInput.gain.value = 1 / techos.reentrada;
-      
-      // ─────────────────────────────────────────────────────────────────────
-      // VCA CEM 3330 (levelNode) - VA ANTES DEL FILTRO
-      // ─────────────────────────────────────────────────────────────────────
-      // En el Synthi 100 Cuenca/Datanomics 1982, el VCA procesa la señal
-      // ANTES del filtro. Esto significa que:
-      // 1. La re-entrada a la matriz es POST-VCA, PRE-filtro
-      // 2. El filtro solo afecta la salida externa, no la re-entrada
-      //
-      // Cadena correcta: Input → VCA → Split → Filtro → Mute → Out
-      //                              └─→ Re-entry (a matriz)
-      // ─────────────────────────────────────────────────────────────────────
-      const levelNode = ctx.createGain();
-      levelNode.gain.value = this.outputLevels[i];
-      
-      // ─────────────────────────────────────────────────────────────────────
-      // POST-VCA SPLIT: Punto de división para re-entrada a matriz
-      // ─────────────────────────────────────────────────────────────────────
-      // Este nodo permite tomar la señal procesada por el VCA pero ANTES
-      // del filtro, para enviarla de vuelta a la matriz de audio.
-      //
-      // Es también el techo del operacional que hay tras el VCA (IC5): una recta
-      // de dos puntos, exacta hasta el borde, que devuelve la señal a su escala.
-      // Está detrás del nivel: bajar el fader quita el recorte. Y es lo que
-      // impide que una realimentación por la matriz crezca sin fin.
-      // ─────────────────────────────────────────────────────────────────────
-      const postVcaNode = ctx.createWaveShaper();
-      postVcaNode.curve = new Float32Array([-techos.reentrada, techos.reentrada]);
-      
-      // ─────────────────────────────────────────────────────────────────────
-      // RE-ENTRY: postVcaNode es el punto de conexión para re-entrada
-      // ─────────────────────────────────────────────────────────────────────
-      // La señal post-VCA se envía directamente a la matriz de audio.
-      // No se interpone ningún filtro DC: las señales DC legítimas
-      // (joystick, voltajes de control) deben pasar sin modificación
-      // para que la re-entry funcione correctamente como fuente de CV.
-      // ─────────────────────────────────────────────────────────────────────
-      
-      // ─────────────────────────────────────────────────────────────────────
-      // FILTRO RC PASIVO: Corrección tonal auténtica (DESPUÉS del VCA)
-      // ─────────────────────────────────────────────────────────────────────
-      // Modelo del circuito real del plano D100-08 C1 (Cuenca 1982):
-      //   Pot 10K lineal + 2× condensadores 0.047µF + buffer CA3140
-      //
-      // Respuesta de audio (1er orden, 6 dB/oct, un solo polo):
-      //   -1: Lowpass  → fc(-3dB) ≈ 677 Hz, atenúa HF gradualmente
-      //    0: Plano    → 0 dB en todo el espectro (20 Hz – 20 kHz)
-      //   +1: Shelving → +6 dB en HF (por encima de ~677 Hz), LF intactas
-      //
-      // La pendiente suave de 6 dB/oct produce un coloreo musical,
-      // no un corte brusco. Zona de transición en medios-bajos (339-677 Hz).
-      //
-      // NOTA: Los filtros solo afectan la SALIDA EXTERNA.
-      // La señal de re-entrada a la matriz sale del postVcaNode,
-      // que es ANTES de los filtros (POST-VCA, PRE-filtro).
-      // ─────────────────────────────────────────────────────────────────────
-      // filterNode se crea de forma diferida en _initFilterNodes(),
-      // después de que _loadWorklet() haya cargado el módulo del worklet.
-      // Mientras tanto, filterGain conecta directamente a muteNode (passthrough).
-      let filterNode = null;
-      
-      // Nodo de mute separado - permite silenciar sin interferir con CV de matriz
-      const muteNode = ctx.createGain();
-      muteNode.gain.value = this.outputMutes[i] ? 0 : 1;
-      
-      // ─────────────────────────────────────────────────────────────────────
-      // CROSSFADE NODES para bypass suave de filtros (evita clicks)
-      // ─────────────────────────────────────────────────────────────────────
-      // En lugar de desconectar/reconectar nodos (causa clicks), mantenemos
-      // ambas rutas conectadas y hacemos crossfade entre ellas:
-      //   postVcaNode → filterGain → filterNode (worklet RC) → muteNode
-      //   postVcaNode → bypassGain ────────────────────────→ muteNode
-      // ─────────────────────────────────────────────────────────────────────
-      const filterGain = ctx.createGain();
-      const bypassGain = ctx.createGain();
-      
-      // ─────────────────────────────────────────────────────────────────────
-      // CADENA DE SEÑAL CORRECTA (Cuenca 1982) con crossfade
-      // ─────────────────────────────────────────────────────────────────────
-      // busInput → levelNode (VCA) → postVcaNode → ...
-      //                                                        │
-      //                                                        ├─→ filterGain → filterNode (RC worklet) ─┬─→ muteNode → [dcBlocker] → dcBlockerOut → channelGains → 🔊
-      //                                                        └─→ bypassGain ──────────────────────────┘
-      //                                                        └─→ (re-entry a matriz - señal directa, DC pasa)
-      //
-      // FILTER BYPASS: crossfade entre filterGain y bypassGain
-      // DC BLOCKER: solo en salida a altavoces, re-entry NO lo atraviesa
-      // ─────────────────────────────────────────────────────────────────────
-      const filterDialValue = this.outputFilters[i];
-      const filterBipolar = filterDialValue / 5;  // Convertir dial (-5 a 5) a bipolar (-1/+1)
-      const isNeutral = Math.abs(filterBipolar) < AUDIO_CONSTANTS.FILTER_BYPASS_THRESHOLD;
-      const shouldBypass = this._filterBypassEnabled && isNeutral;
-      
-      // filterGain SIEMPRE activo: el metering del voltímetro lee la
-      // entrada del output-filter worklet. Con filterPosition=0 el
-      // worklet da H(z)=1 (pass-through perfecto), así que no necesitamos
-      // crossfade externo — el "bypass" es matemático dentro del worklet.
-      filterGain.gain.value = 1;
-      bypassGain.gain.value = 0;
-      this._filterBypassState[i] = isNeutral;
-      
-      // PASO 1: Conectar entrada → levelNode (VCA)
-      busInput.connect(levelNode);
-      
-      // PASO 2: levelNode (VCA) → postVcaNode (split)
-      levelNode.connect(postVcaNode);
-      
-      // PASO 3: postVcaNode → rutas paralelas con crossfade → muteNode
-      // Ruta de filtros: postVcaNode → filterGain → [filterNode] → muteNode
-      // (filterNode se inserta después via _initFilterNodes, de momento passthrough)
-      postVcaNode.connect(filterGain);
-      filterGain.connect(muteNode);
-      
-      // Ruta de bypass: postVcaNode → bypassGain → muteNode
-      postVcaNode.connect(bypassGain);
-      bypassGain.connect(muteNode);
-
-      // ─────────────────────────────────────────────────────────────────────
-      // DC BLOCKER OUTPUT: Protección de altavoces (SOLO ruta de salida)
-      // ─────────────────────────────────────────────────────────────────────
-      // Nodo passthrough que será reemplazado por el AudioWorklet dcBlocker
-      // una vez cargado (_initDCBlockerNodes). Cadena final:
-      //   muteNode → dcBlockerWorklet → dcBlockerOut → channelGains → 🔊
-      //
-      // IMPORTANTE: La re-entry (postVcaNode → matriz) NO pasa por aquí.
-      // Las señales DC legítimas (CV, joystick) llegan intactas a la matriz.
-      // ─────────────────────────────────────────────────────────────────────
-      const dcBlockerOut = ctx.createGain();
-      // El tope del aparato (IC6, lo recorta el worklet del filtro) es el tope del digital
-      dcBlockerOut.gain.value = 1 / techos.salida;
-      muteNode.connect(dcBlockerOut);  // Passthrough temporal hasta _initDCBlockerNodes
-
-      // Crear nodos de ganancia para cada canal físico (ruteo multicanal)
+      const outputNode = ctx.createGain();
       const channelGains = [];
       for (let ch = 0; ch < initialChannels; ch++) {
         const gainNode = ctx.createGain();
-        // Usar valor de la matriz de ruteo
-        const routingValue = this._outputRoutingMatrix[i]?.[ch] ?? 0;
-        gainNode.gain.value = routingValue;
-        dcBlockerOut.connect(gainNode);
+        gainNode.gain.value = this._outputRoutingMatrix[i]?.[ch] ?? 0;
+        outputNode.connect(gainNode);
         gainNode.connect(this.masterGains[ch]);
         channelGains.push(gainNode);
       }
 
-      // Mantener panLeft/panRight para compatibilidad legacy (apuntan a canales 0 y 1)
       const busIndex = i;
       const bus = {
-        input: busInput,
-        levelNode,  // VCA - Nivel (para modulación CV de matriz) - ANTES del filtro
-        postVcaNode, // Punto de split POST-VCA y re-entry a matriz (sin DC blocker), con el techo de IC5
-        filterGain, // Ganancia para crossfade suave de filtros
-        bypassGain, // Ganancia para crossfade suave de bypass
-        filterNode, // Filtro RC pasivo (AudioWorklet, 1er orden 6 dB/oct, fc≈677Hz, LP↔plano↔HP shelf)
-        muteNode,   // Mute (para on/off del canal)
-        dcBlockerOut, // GainNode post-DC-blocker para salida a altavoces (passthrough hasta worklet init)
-        dcBlockerWorklet: null, // AudioWorkletNode DC blocker (se crea en _initDCBlockerNodes)
-        panLeft: channelGains[0] || null,
-        panRight: channelGains[1] || null,
-        channelGains, // Array completo de ganancias por canal
-        // Nodos de pan para stereo buses (se crean en _createStereoBuses)
-        stereoPanL: null,
-        stereoPanR: null,
-        // VCA Worklet para modulación CV a audio-rate (se crea bajo demanda)
-        vcaWorklet: null,
-        // Estado dormant - para desconectar buses sin conexiones entrantes
+        input: ctx.createGain(),
+        postVcaNode: ctx.createGain(),
+        outputNode,
+        channelNode: null,
+        channelGains,
         _isDormant: false,
-        _savedMuteValue: 1,
         /**
-         * Activa/desactiva el modo dormant del bus.
-         * Cuando dormant, desconecta busInput del grafo para que el VCA y filtros
-         * no procesen audio. Ahorra CPU al evitar procesamiento innecesario.
-         * 
-         * Cadena (Cuenca 1982): input → VCA → postVca → filtros → mute
-         * 
-         * @param {boolean} dormant - true para desconectar, false para reconectar
+         * Sin nada conectado, el canal se desenchufa de su worklet, que al quedarse sin
+         * entrada no calcula.
+         * @param {boolean} dormant
          */
         setDormant: (dormant) => {
           if (bus._isDormant === dormant) return;
           bus._isDormant = dormant;
-          
-          const engine = this;
-          
-          if (dormant) {
-            // DORMANT: Desconectar busInput del grafo (cortar al inicio de la cadena)
-            bus._savedMuteValue = bus.muteNode.gain.value;
-            try {
-              bus.input.disconnect(bus.levelNode);
-              console.log(`[Dormancy] Output Bus ${busIndex + 1}: DORMANT (disconnected)`);
-            } catch { /* Ya desconectado */ }
-          } else {
-            // ACTIVE: Reconectar busInput
-            try {
-              bus.input.connect(bus.levelNode);
-              
-              // ─────────────────────────────────────────────────────────────
-              // RESINCRONIZAR VCA: Aplicar nivel actual del fader
-              // ─────────────────────────────────────────────────────────────
-              // Mientras el bus estaba dormant, el levelNode.gain puede haberse
-              // quedado desactualizado. Reaplicamos el valor del array de niveles.
-              //
-              // IMPORTANTE: Si hay vcaWorklet activo, también debemos resincronizar
-              // su estado interno (_voltageSmoothed) para evitar el transitorio
-              // de ramping que genera offset DC. Ver vcaProcessor.worklet.js.
-              // ─────────────────────────────────────────────────────────────
-              const currentLevel = engine.outputLevels[busIndex];
-              if (typeof currentLevel === 'number') {
-                // Resincronizar GainNode (modo simple). Con vcaWorklet el
-                // levelNode se queda en 1: el nivel lo pone el worklet, y
-                // aquí se aplicaría por segunda vez.
-                if (!bus.vcaWorklet && currentLevel !== bus.levelNode.gain.value) {
-                  bus.levelNode.gain.setValueAtTime(currentLevel, engine.audioCtx.currentTime);
-                }
-                
-                // Resincronizar VCA worklet (modo audio-rate con CV)
-                // Enviar mensaje para que _voltageSmoothed salte al valor correcto
-                // sin hacer ramping, eliminando el transitorio DC
-                if (bus.vcaWorklet?.port) {
-                  const dialVoltage = engine._gainToDialVoltage(currentLevel);
-                  bus.vcaWorklet.port.postMessage({
-                    type: 'resync',
-                    dialVoltage
-                  });
-                }
-              }
-              
-              console.log(`[Dormancy] Output Bus ${busIndex + 1}: ACTIVE (reconnected)`);
-            } catch { /* Error de conexión */ }
+          if (bus.channelNode) {
+            if (dormant) bus.input.disconnect(bus.channelNode);
+            else bus.input.connect(bus.channelNode, 0, 0);
           }
+          console.log(`[Dormancy] Output Bus ${busIndex + 1}: ${dormant ? 'DORMANT (disconnected)' : 'ACTIVE (reconnected)'}`);
         }
       };
       this.outputBuses.push(bus);
@@ -491,16 +253,6 @@ export class AudioEngine {
     // Salidas de los envíos a equipo externo (Send 1-4)
     this._createTreatmentSendOutputs(ctx, initialChannels);
 
-    // Referencias legacy para compatibilidad
-    this.bus1 = this.outputBuses[0]?.input || null;
-    this.bus2 = this.outputBuses[1]?.input || null;
-    this.bus1Mod = this.outputBuses[0]?.levelNode || null;
-    this.bus2Mod = this.outputBuses[1]?.levelNode || null;
-    this.bus1L = this.outputBuses[0]?.channelGains?.[0] || null;
-    this.bus1R = this.outputBuses[0]?.channelGains?.[1] || null;
-    this.bus2L = this.outputBuses[1]?.channelGains?.[0] || null;
-    this.bus2R = this.outputBuses[1]?.channelGains?.[1] || null;
-
     // Crear merger multicanal y conectar masters
     this.merger = ctx.createChannelMerger(initialChannels);
     this.masterGains.forEach((gain, ch) => {
@@ -510,11 +262,6 @@ export class AudioEngine {
 
     for (const m of this.modules) {
       if (m.start) m.start();
-    }
-    // Nota: updateOutputPan está deprecated en modo multicanal, el ruteo se
-    // controla directamente con setOutputRouting(). Lo mantenemos para compatibilidad.
-    for (let i = 0; i < this.outputChannels; i += 1) {
-      this.updateOutputPan(i);
     }
     this.isRunning = true;
   }
@@ -536,224 +283,70 @@ export class AudioEngine {
     }
   }
 
-  updateOutputPan(busIndex, ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME) {
-    const ctx = this.audioCtx;
-    const bus = this.outputBuses[busIndex];
-    if (!ctx || !bus) return;
-    
-    // Actualizar panning en stereo buses (Pan 1-4, Pan 5-8)
-    // Nota: No modificar panLeft/panRight (channelGains) - esos contienen valores de routing
-    this._updateStereoBusPanning(busIndex, ramp);
-  }
-
+  /**
+   * Pone el fader de un canal.
+   * @param {number} busIndex - Índice del bus (0-7)
+   * @param {number} value - Ganancia respecto al fader a tope (0-1)
+   * @param {{ramp?: number}} [options] - Constante de tiempo con que llega (s)
+   */
   setOutputLevel(busIndex, value, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME } = {}) {
     if (busIndex < 0 || busIndex >= this.outputChannels) return;
     this.outputLevels[busIndex] = value;
-    const ctx = this.audioCtx;
-    const bus = this.outputBuses[busIndex];
-    
-    if (ctx && bus) {
-      // ─────────────────────────────────────────────────────────────────────
-      // SIEMPRE actualizar levelNode (VCA), independientemente del mute
-      // ─────────────────────────────────────────────────────────────────────
-      // El mute (muteNode) es un nodo SEPARADO que corta la salida externa.
-      // El VCA debe actualizarse siempre porque:
-      // 1. La re-entrada a la matriz sale de postVcaNode (después del VCA)
-      // 2. El mute solo afecta la salida externa, no la re-entrada
-      // ─────────────────────────────────────────────────────────────────────
-      
-      if (bus.vcaWorklet) {
-        // ─────────────────────────────────────────────────────────────────────
-        // MODO AUDIO-RATE: VCA worklet activo
-        // ─────────────────────────────────────────────────────────────────────
-        // El levelNode está en bypass (ganancia=1), el worklet controla todo.
-        // Actualizamos el parámetro dialVoltage del worklet.
-        // ─────────────────────────────────────────────────────────────────────
-        const dialVoltage = this._gainToDialVoltage(value);
-        const param = bus.vcaWorklet.parameters.get('dialVoltage');
-        if (param) {
-          if (ramp > 0.02) {
-            // Rampa larga (patch load, reset): usar scheduling formal
-            param.cancelScheduledValues(ctx.currentTime);
-            param.setValueAtTime(param.value, ctx.currentTime);
-            param.linearRampToValueAtTime(dialVoltage, ctx.currentTime + ramp);
-          } else {
-            // Drag continuo: asignación directa (evita cancel+schedule spam)
-            param.value = dialVoltage;
-          }
-        }
-        // Actualizar cutoffEnabled (corte mecánico cuando dial=0)
-        const cutoffParam = bus.vcaWorklet.parameters.get('cutoffEnabled');
-        if (cutoffParam) {
-          cutoffParam.setValueAtTime(value <= 0 ? 1 : 0, ctx.currentTime);
-        }
-      } else {
-        // ─────────────────────────────────────────────────────────────────────
-        // MODO SIMPLE: GainNode directo (sin CV de audio-rate)
-        // ─────────────────────────────────────────────────────────────────────
-        setParamSmooth(bus.levelNode.gain, value, ctx, { ramp });
-      }
-    }
-    if (busIndex === 0) this.bus1Level = value;
-    if (busIndex === 1) this.bus2Level = value;
+    this._ponerMando(busIndex, 'fader', vcaGainToVoltage(value), ramp);
+  }
+
+  /**
+   * Lleva un mando al worklet del canal. Si aún no está, lo recogerá al nacer.
+   * @param {number} busIndex
+   * @param {'fader'|'filtro'|'abierto'|'pan'} nombre
+   * @param {number} valor
+   * @param {number} ramp - s
+   * @private
+   */
+  _ponerMando(busIndex, nombre, valor, ramp) {
+    const param = this.outputBuses[busIndex]?.channelNode?.parameters.get(nombre);
+    if (param) setParamSmooth(param, valor, this.audioCtx, { ramp });
   }
 
   getOutputLevel(busIndex) {
     return this.outputLevels[busIndex] ?? 0.0;
   }
 
-  // ───────────────────────────────────────────────────────────────────────────
-  // AUDIO-RATE CV: Modulación de nivel a sample-rate
-  // ───────────────────────────────────────────────────────────────────────────
-  // 
-  // El VCA CEM 3330 usa una curva logarítmica de 10 dB/V:
-  //   gain = 10^(totalVoltage / 2)  donde totalVoltage = dialVoltage + cvVoltage
-  //
-  // El dialVoltage (fader) va de -12V (dial=0) a 0V (dial=10):
-  //   dial=0 → -12V → -120 dB (y además el hardware tiene corte mecánico)
-  //   dial=10 → 0V → gain=1.0
-  //
-  // Para AM de audio real, el CV debe procesarse a sample-rate, no a 60Hz.
-  // Esto se logra con un AudioWorklet que recibe el CV como entrada de audio.
-  // ───────────────────────────────────────────────────────────────────────────
-
   /**
-   * Conecta una fuente de CV al VCA del bus de salida para modulación AM a audio-rate.
-   * 
-   * Esto crea (o reutiliza) un VCA AudioWorklet que aplica la curva logarítmica
-   * 10 dB/V del CEM 3330 al CV entrante, permitiendo modulación de amplitud
-   * a frecuencias de audio (trémolo, ring modulation, etc.).
-   * 
-   * IMPORTANTE: Requiere que los worklets estén cargados (ensureWorkletReady()).
-   * 
+   * Conecta una fuente a la columna de control de un canal (CONTROL NODE, D100-08 C1): se suma a
+   * la tensión del fader muestra a muestra, así que con un control de audio hay AM.
+   *
    * @param {number} busIndex - Índice del bus (0-7)
-   * @param {AudioNode} sourceNode - Nodo de audio que proporciona el CV
-   * @returns {boolean} true si la conexión fue exitosa
-   * 
-   * @example
-   * // Conectar LFO como CV para trémolo
-   * engine.connectOutputLevelCV(0, lfoNode);
+   * @param {AudioNode} sourceNode
+   * @returns {boolean} false si el worklet del canal no está
    */
   connectOutputLevelCV(busIndex, sourceNode) {
-    if (busIndex < 0 || busIndex >= this.outputChannels) return false;
-    const ctx = this.audioCtx;
-    const bus = this.outputBuses[busIndex];
-    if (!ctx || !bus) return false;
-
-    // Verificar que los worklets estén cargados
-    if (!this.workletReady) {
+    const canal = this.outputBuses[busIndex]?.channelNode;
+    if (!canal) {
       log.warn('Worklets not ready for audio-rate CV. Call ensureWorkletReady() first.');
       return false;
     }
-
-    // Crear VCA worklet si no existe
-    if (!bus.vcaWorklet) {
-      try {
-        // Obtener slewTime del config (filtro anti-click τ=5ms por defecto)
-        const slewTime = outputChannelConfig?.vca?.antiClickFilter?.slewTime ?? 0.005;
-        
-        bus.vcaWorklet = new AudioWorkletNode(ctx, 'vca-processor', {
-          numberOfInputs: 2,  // 0: audio, 1: CV
-          numberOfOutputs: 1,
-          outputChannelCount: [1],
-          parameterData: {
-            dialVoltage: this._gainToDialVoltage(this.outputLevels[busIndex]),
-            cvScale: 4.0,  // CV normalizado (-1,+1) * 4 = ±4V
-            cutoffEnabled: this.outputLevels[busIndex] > 0 ? 0 : 1,
-            slewTime: slewTime  // Constante de tiempo del filtro anti-click
-          }
-        });
-        attachProcessorErrorHandler(bus.vcaWorklet, `vca-processor[bus ${busIndex}]`);
-
-        // ─────────────────────────────────────────────────────────────────────
-        // RECONECTAR CADENA DE SEÑAL
-        // ─────────────────────────────────────────────────────────────────────
-        // Cadena original: 
-        //   input → levelNode (GainNode) → postVcaNode
-        //
-        // Nueva cadena con VCA worklet:
-        //   levelNode → vcaWorklet (entrada 0) → postVcaNode
-        //                    ↑
-        //               cvSource (entrada 1)
-        //
-        // El levelNode se mantiene pero se bypasea (ganancia=1).
-        // Esto permite volver al modo sin worklet si se desconecta el CV.
-        // ─────────────────────────────────────────────────────────────────────
-        
-        // Desconectar levelNode → postVcaNode
-        try {
-          bus.levelNode.disconnect(bus.postVcaNode);
-        } catch { /* Ya desconectado */ }
-
-        // Conectar: levelNode → vcaWorklet (entrada 0) → postVcaNode
-        bus.levelNode.connect(bus.vcaWorklet, 0, 0);
-        bus.vcaWorklet.connect(bus.postVcaNode);
-
-        // Poner levelNode en bypass (ganancia=1), el VCA worklet controla la ganancia
-        bus.levelNode.gain.setValueAtTime(1, ctx.currentTime);
-
-        log.info(`Bus ${busIndex + 1}: VCA worklet created for audio-rate AM`);
-      } catch (err) {
-        log.error(`Failed to create VCA worklet for bus ${busIndex}:`, err);
-        return false;
-      }
-    }
-
-    // Conectar la fuente de CV a la entrada 1 del worklet
-    try {
-      sourceNode.connect(bus.vcaWorklet, 0, 1);
-      log.info(`Bus ${busIndex + 1}: CV source connected to VCA worklet`);
-      return true;
-    } catch (err) {
-      log.error(`Failed to connect CV source to bus ${busIndex}:`, err);
-      return false;
-    }
+    sourceNode.connect(canal, 0, 1);
+    return true;
   }
 
   /**
-   * Desconecta una fuente de CV del VCA del bus.
-   * 
+   * Desconecta una fuente de la columna de control de un canal.
+   *
    * @param {number} busIndex - Índice del bus (0-7)
-   * @param {AudioNode} [sourceNode] - Nodo a desconectar (opcional, desconecta todo si no se especifica)
-   * @returns {boolean} true si se desconectó correctamente
+   * @param {AudioNode} sourceNode
+   * @returns {boolean} true si estaba y se ha desconectado
    */
-  disconnectOutputLevelCV(busIndex, sourceNode = null) {
-    if (busIndex < 0 || busIndex >= this.outputChannels) return false;
-    const ctx = this.audioCtx;
-    const bus = this.outputBuses[busIndex];
-    if (!ctx || !bus?.vcaWorklet) return false;
-
+  disconnectOutputLevelCV(busIndex, sourceNode) {
+    const canal = this.outputBuses[busIndex]?.channelNode;
+    if (!canal || !sourceNode) return false;
     try {
-      if (sourceNode) {
-        // Desconectar solo este sourceNode
-        sourceNode.disconnect(bus.vcaWorklet);
-      } else {
-        // Nota: No podemos desconectar "solo entrada 1" sin saber qué nodos están conectados
-        // El llamador debe manejar la desconexión de fuentes específicas
-      }
-      log.info(`Bus ${busIndex + 1}: CV source disconnected`);
+      sourceNode.disconnect(canal);
       return true;
     } catch (err) {
       log.warn(`Disconnect CV failed for bus ${busIndex}:`, err);
       return false;
     }
-  }
-
-  /**
-   * Convierte ganancia lineal (0-1) a voltaje del dial (-12V a 0V).
-   * Inverso de la curva 10 dB/V del CEM 3330.
-   * 
-   * @param {number} gain - Ganancia lineal (0-1)
-   * @returns {number} Voltaje del dial (-12 a 0)
-   * @private
-   */
-  _gainToDialVoltage(gain) {
-    // gain = 10^(voltage × 10/20)  →  voltage = 2 × log10(gain)
-    // Tiene que ser la inversa exacta de lo que hace vcaProcessor.worklet.js:
-    // si no, el nivel salta al conectar un CV.
-    if (gain <= 0) return -12;  // Mínimo (corte mecánico)
-    if (gain >= 1) return 0;    // Máximo
-    return Math.max(-12, Math.min(0, 2 * Math.log10(gain)));
   }
 
   /**
@@ -768,14 +361,8 @@ export class AudioEngine {
     if (busIndex < 0 || busIndex >= this.outputChannels) return;
     this.outputMutes[busIndex] = muted;
     
-    const ctx = this.audioCtx;
-    const bus = this.outputBuses[busIndex];
-    if (!ctx || !bus?.muteNode) return;
-    
-    // Usar muteNode separado: 0 = silenciado, 1 = activo
-    // Esto permite que el CV de la matriz module levelNode sin afectar el mute
-    const targetGain = muted ? 0 : 1;
-    setParamSmooth(bus.muteNode.gain, targetGain, ctx, { ramp });
+    // El interruptor pone a masa el nudo de después del filtro: lo que vuelve a la matriz sigue
+    this._ponerMando(busIndex, 'abierto', muted ? 0 : 1, ramp);
   }
 
   /**
@@ -787,248 +374,23 @@ export class AudioEngine {
     return this.outputMutes[busIndex] ?? false;
   }
 
-  // ───────────────────────────────────────────────────────────────────────────
-  // FILTRO BIPOLAR RC: Corrección tonal Lowpass / Highpass (1er orden)
-  // ───────────────────────────────────────────────────────────────────────────
-  // 
-  // ARQUITECTURA:
-  //   AudioWorklet 'output-filter' con filtro IIR de 1er orden (6 dB/oct)
-  //   Modelo exacto del circuito RC pasivo del plano D100-08 C1 (Cuenca 1982)
-  //   Pot 10K LIN + 2× 0.047µF + buffer CA3140 (ganancia 2×)
-  // 
-  // CONTROL BIPOLAR (rango -1 a +1, desde dial -5 a +5):
-  //   value = -1: Lowpass, fc(-3dB) ≈ 677 Hz, pendiente -6 dB/oct
-  //              Atenúa agudos: -12 dB a 2.7 kHz, -23 dB a 10 kHz
-  //              Resultado: sonido oscuro, graves preservados
-  //   value =  0: Respuesta plana, 0 dB en todo el espectro (20 Hz – 20 kHz)
-  //   value = +1: Shelving HF, +6 dB por encima de ~677 Hz
-  //              NO atenúa graves (DC = 0 dB); realza agudos
-  //              Resultado: sonido brillante, presencia en HF
-  // 
-  // NOTA MUSICAL: la pendiente de 6 dB/oct (1 polo) produce un coloreo
-  // suave y musical, muy diferente de filtros resonantes o de 2º orden.
-  // La zona de transición (339-677 Hz) afecta a medios-bajos.
-  // 
-  // El AudioParam 'filterPosition' recibe directamente el valor bipolar.
-  // Los coeficientes IIR se recalculan en el worklet por bloque (k-rate).
-  // ───────────────────────────────────────────────────────────────────────────
-
   /**
-   * Aplica el valor del filtro al AudioWorklet RC del bus.
-   * Establece el parámetro filterPosition que controla los coeficientes IIR
-   * del filtro de 1er orden (6 dB/oct), determinando fc y respuesta en frecuencia.
-   * 
-   * @param {number} busIndex - Índice del bus (0-7)
-   * @param {number} value - Valor bipolar (-1=LP fc≈677Hz, 0=plano 0dB, +1=HP shelf +6dB)
-   * @param {number} [ramp] - Tiempo de rampa en segundos (suaviza cambio de tono)
-   */
-  _applyFilterValue(busIndex, value, ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME) {
-    const bus = this.outputBuses[busIndex];
-    const filterNode = bus?.filterNode;
-    const ctx = this.audioCtx;
-    
-    if (!filterNode) return;
-    
-    const param = filterNode.parameters.get('filterPosition');
-    if (!param) return;
-    
-    if (ctx) {
-      setParamSmooth(param, value, ctx, { ramp });
-    } else {
-      param.value = value;
-    }
-  }
-
-  /**
-   * Establece el filtro tonal de una salida lógica (corrección LP/HP).
-   * 
-   * Filtro RC pasivo de 1er orden (6 dB/octava) modelado según el circuito
-   * real del Synthi 100 Cuenca (plano D100-08 C1).
-   * 
+   * Pone el filtro de una salida.
+   *
    * @param {number} busIndex - Índice del bus (0-based)
-   * @param {number} value - Valor en escala dial Synthi 100 (-5 a 5):
-   *   -5 = Lowpass: fc(-3dB) ≈ 677 Hz, atenúa HF a -6 dB/oct (sonido oscuro)
-   *    0 = Respuesta plana: 0 dB en todo el espectro (sin coloración)
-   *   +5 = HP shelving: realce de +6 dB en HF, graves intactos (sonido brillante)
-   * @param {Object} [options] - Opciones
-   * @param {number} [options.ramp=0.03] - Tiempo de rampa (evita clicks en transiciones)
+   * @param {number} value - En la escala del dial: de -5 (paso bajo) a +5 (paso alto)
+   * @param {{ramp?: number}} [options]
    */
   setOutputFilter(busIndex, value, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME } = {}) {
     if (busIndex < 0 || busIndex >= this.outputChannels) return;
-    
-    // Convertir escala dial (-5 a 5) a bipolar interno (-1 a +1)
-    // -5→-1, 0→0, 5→+1
-    const dialClamped = Math.max(-5, Math.min(5, value));
-    const bipolarValue = dialClamped / 5;
-    
-    this.outputFilters[busIndex] = dialClamped;  // Guardar en escala dial
-    
-    // ─────────────────────────────────────────────────────────────────────
-    // FILTER BYPASS: Optimización de CPU
-    // ─────────────────────────────────────────────────────────────────────
-    if (this._filterBypassEnabled) {
-      this._updateFilterBypass(busIndex, bipolarValue);
-    }
-    
-    // El worklet del filtro está siempre en la cadena, también en «bypass»
-    // (posición 0 = plano): si el 0 no le llega, se queda filtrando en la
-    // última posición que tuvo.
-    this._applyFilterValue(busIndex, bipolarValue, ramp);
+    this.outputFilters[busIndex] = Math.max(-5, Math.min(5, value));
+    this._ponerMando(busIndex, 'filtro', this.outputFilters[busIndex] / 5, ramp);
   }
-  
-  /**
-   * Actualiza el estado de bypass del filtro para un bus específico.
-   * Usa crossfade suave entre la ruta de filtros y la ruta directa para evitar clicks.
-   * 
-   * CADENA CON CROSSFADE:
-   * postVcaNode → filterGain → filterNode (RC worklet) ─┬─→ muteNode
-   * postVcaNode → bypassGain ──────────────────────────┘
-   * 
-   * El bypass hace crossfade: filterGain→0, bypassGain→1 (y viceversa)
-   * 
-   * @param {number} busIndex - Índice del bus
-   * @param {number} value - Valor actual del filtro
-   * @private
-   */
-  _updateFilterBypass(busIndex, value) {
-    const bus = this.outputBuses[busIndex];
-    const ctx = this.audioCtx;
-    if (!bus || !ctx) return;
-    
-    const isNeutral = Math.abs(value) < AUDIO_CONSTANTS.FILTER_BYPASS_THRESHOLD;
-    const currentlyBypassed = this._filterBypassState[busIndex];
-    
-    const crossfadeTime = AUDIO_CONSTANTS.FILTER_BYPASS_CROSSFADE;
-    
-    // Tiempo de hard-set: 5τ después del inicio del crossfade.
-    // En ese punto setTargetAtTime ha alcanzado 99.3% del target;
-    // setValueAtTime fuerza el valor exacto y elimina el residuo
-    // asintótico de e^(-t/τ) que nunca llega a cero.
-    const hardSetDelay = 5 * crossfadeTime;
-    const now = ctx.currentTime;
-    
-    // El bypass ya no crossfadea filterGain/bypassGain.
-    // filterGain permanece SIEMPRE en 1 para que el output-filter worklet
-    // reciba señal y el metering integrado funcione correctamente.
-    // Con filterPosition=0, H(z)=1 → bypass matemático sin crossfade.
-    if (isNeutral && !currentlyBypassed) {
-      this._filterBypassState[busIndex] = true;
-      if (this._filterBypassDebug) {
-        this._logFilterBypassChange(busIndex, true);
-      }
-    } else if (!isNeutral && currentlyBypassed) {
-      this._filterBypassState[busIndex] = false;
-      if (this._filterBypassDebug) {
-        this._logFilterBypassChange(busIndex, false);
-      }
-    }
-  }
-  
-  /**
-   * Log de cambio de estado del filter bypass.
-   * Acumula cambios y muestra un toast consolidado después de un breve delay.
-   * @param {number} busIndex - Índice del bus
-   * @param {boolean} bypassed - true si ahora está bypaseado
-   * @private
-   */
-  _logFilterBypassChange(busIndex, bypassed) {
-    const state = bypassed ? 'BYPASS' : 'ACTIVE';
-    log.info(`[FilterBypass] Out ${busIndex + 1}: ${state}`);
-    
-    // Acumular cambios para toast consolidado
-    if (!this._filterBypassPendingChanges) {
-      this._filterBypassPendingChanges = { bypassed: [], active: [] };
-    }
-    
-    const outName = `Out ${busIndex + 1}`;
-    if (bypassed) {
-      this._filterBypassPendingChanges.bypassed.push(outName);
-    } else {
-      this._filterBypassPendingChanges.active.push(outName);
-    }
-    
-    // Debounce: mostrar toast después de 100ms de inactividad
-    if (this._filterBypassToastTimeout) {
-      clearTimeout(this._filterBypassToastTimeout);
-    }
-    this._filterBypassToastTimeout = setTimeout(() => {
-      this._showFilterBypassToast();
-    }, 100);
-  }
-  
-  /**
-   * Muestra un toast consolidado con los cambios de filter bypass.
-   * @private
-   */
-  _showFilterBypassToast() {
-    if (!this._filterBypassPendingChanges) return;
-    
-    const { bypassed, active } = this._filterBypassPendingChanges;
-    if (bypassed.length === 0 && active.length === 0) return;
-    
-    const parts = [];
-    if (active.length > 0) {
-      parts.push(`🔊 Filter: ${active.join(', ')}`);
-    }
-    if (bypassed.length > 0) {
-      parts.push(`⚡ Bypass: ${bypassed.join(', ')}`);
-    }
-    
-    showToast(parts.join(' | '), 2000);
-    this._filterBypassPendingChanges = null;
-    this._filterBypassToastTimeout = null;
-  }
-  
-  /**
-   * Habilita o deshabilita el sistema de filter bypass.
-   * @param {boolean} enabled - true para habilitar
-   */
-  setFilterBypassEnabled(enabled) {
-    this._filterBypassEnabled = enabled;
-    
-    const ctx = this.audioCtx;
-    if (!ctx) return;
-    
-    if (enabled) {
-      // Al habilitar, revisar todos los buses y aplicar bypass donde corresponda
-      for (let i = 0; i < this.outputChannels; i++) {
-        const bipolar = this.outputFilters[i] / 5;  // dial (-5 a 5) → bipolar (-1 a +1)
-        this._updateFilterBypass(i, bipolar);
-      }
-    } else {
-      // Al deshabilitar, marcar todos como no bypaseados
-      // filterGain permanece en 1 siempre (metering integrado)
-      for (let i = 0; i < this.outputChannels; i++) {
-        if (this._filterBypassState[i]) {
-          this._filterBypassState[i] = false;
-          const bipolar = this.outputFilters[i] / 5;
-          this._applyFilterValue(i, bipolar);
-        }
-      }
-    }
-  }
-  
-  /**
-   * Habilita o deshabilita los logs de debug del filter bypass.
-   * @param {boolean} enabled - true para habilitar logs
-   */
-  setFilterBypassDebug(enabled) {
-    this._filterBypassDebug = enabled;
-  }
-  
-  /**
-   * Obtiene el estado actual del filter bypass para un bus.
-   * @param {number} busIndex - Índice del bus
-   * @returns {boolean} true si está bypaseado
-   */
-  isFilterBypassed(busIndex) {
-    return this._filterBypassState[busIndex] ?? false;
-  }
-  
+
   /**
    * Obtiene el valor actual del filtro de una salida.
    * @param {number} busIndex - Índice del bus (0-based)
-   * @returns {number} Valor bipolar (-1 a +1), 0 = sin filtro
+   * @returns {number} Valor del dial (-5 a +5)
    */
   getOutputFilter(busIndex) {
     return this.outputFilters[busIndex] ?? 0.0;
@@ -1061,21 +423,12 @@ export class AudioEngine {
       const stereoBus = this.stereoBuses[busId];
       const rowOffset = busId === 'A' ? 0 : 2; // A: rows 0,1, B: rows 2,3
       
-      // Sumadores L/R (mezclan las contribuciones de cada canal)
-      stereoBus.sumL = ctx.createGain();
-      stereoBus.sumL.gain.value = 1.0;
-      stereoBus.sumR = ctx.createGain();
-      stereoBus.sumR.gain.value = 1.0;
-      
-      // Salidas L/R (para routing a canales físicos)
-      stereoBus.outputL = ctx.createGain();
-      stereoBus.outputL.gain.value = 1.0;
-      stereoBus.outputR = ctx.createGain();
-      stereoBus.outputR.gain.value = 1.0;
-      
-      // Conectar sumadores a salidas
-      stereoBus.sumL.connect(stereoBus.outputL);
-      stereoBus.sumR.connect(stereoBus.outputR);
+      // Los sumadores de la placa de panorama (D100-20 C1): suman los cuatro canales y topan a
+      // ±10 V, que es el 1 de la página: una recta de dos puntos hace las dos cosas
+      stereoBus.outputL = ctx.createWaveShaper();
+      stereoBus.outputL.curve = new Float32Array([-1, 1]);
+      stereoBus.outputR = ctx.createWaveShaper();
+      stereoBus.outputR.curve = new Float32Array([-1, 1]);
       
       // Crear channelGains para L (conecta outputL a masterGains)
       const channelGainsL = [];
@@ -1115,53 +468,6 @@ export class AudioEngine {
         side: 'R'
       });
     }
-    
-    // Crear nodos de pan para cada outputBus y conectar al stereo bus correspondiente
-    for (let i = 0; i < this.outputChannels; i++) {
-      const bus = this.outputBuses[i];
-      const stereoBusId = i < 4 ? 'A' : 'B';
-      const stereoBus = this.stereoBuses[stereoBusId];
-      
-      // Crear nodos de pan L/R para este canal
-      bus.stereoPanL = ctx.createGain();
-      bus.stereoPanR = ctx.createGain();
-      
-      // Conectar desde dcBlockerOut a los nodos de pan (después de DC blocker)
-      // La cadena es: muteNode → [dcBlocker] → dcBlockerOut → stereoPan
-      bus.dcBlockerOut.connect(bus.stereoPanL);
-      bus.dcBlockerOut.connect(bus.stereoPanR);
-      
-      // Conectar nodos de pan a los sumadores del stereo bus
-      bus.stereoPanL.connect(stereoBus.sumL);
-      bus.stereoPanR.connect(stereoBus.sumR);
-      
-      // Aplicar pan inicial (ley de igual potencia)
-      const pan = this.outputPans[i] ?? 0;
-      const angle = (pan + 1) * 0.25 * Math.PI;
-      bus.stereoPanL.gain.value = Math.cos(angle);
-      bus.stereoPanR.gain.value = Math.sin(angle);
-    }
-  }
-
-  /**
-   * Actualiza el panning de un canal en su stereo bus correspondiente.
-   * 
-   * @param {number} busIndex - Índice del bus (0-7)
-   * @private
-   */
-  _updateStereoBusPanning(busIndex, ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME) {
-    const ctx = this.audioCtx;
-    const bus = this.outputBuses[busIndex];
-    if (!ctx || !bus?.stereoPanL || !bus?.stereoPanR) return;
-    
-    const pan = this.outputPans[busIndex] ?? 0;
-    // Ley de igual potencia (equal-power panning)
-    const angle = (pan + 1) * 0.25 * Math.PI;
-    const left = Math.cos(angle);
-    const right = Math.sin(angle);
-    
-    setParamSmooth(bus.stereoPanL.gain, left, ctx, { ramp });
-    setParamSmooth(bus.stereoPanR.gain, right, ctx, { ramp });
   }
 
   /**
@@ -1308,16 +614,14 @@ export class AudioEngine {
         B: { L: this.stereoBuses.B?.outputL, R: this.stereoBuses.B?.outputR }
       },
       // 8 canales individuales, como salen: tras el switch on/off y el bloqueador de continua
-      individual: this.outputBuses.map(bus => bus.dcBlockerOut)
+      individual: this.outputBuses.map(bus => bus.outputNode)
     };
   }
 
   setOutputPan(busIndex, value, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME } = {}) {
     if (busIndex < 0 || busIndex >= this.outputChannels) return;
     this.outputPans[busIndex] = value;
-    this._updateStereoBusPanning(busIndex, ramp);
-    if (busIndex === 0) this.bus1Pan = value;
-    if (busIndex === 1) this.bus2Pan = value;
+    this._ponerMando(busIndex, 'pan', value, ramp);
   }
 
   /**
@@ -1687,25 +991,13 @@ export class AudioEngine {
         const routingValue = this._outputRoutingMatrix?.[busIndex]?.[ch] ?? 0;
         gainNode.gain.value = routingValue;
         
-        // Conectar: dcBlockerOut → channelGain → masterGain del canal
-        // La cadena completa es: input → VCA → postVca → filtros → muteNode → [dcBlocker] → dcBlockerOut
-        // Los channelGains van DESPUÉS del dcBlockerOut (final de la cadena)
-        bus.dcBlockerOut.connect(gainNode);
+        bus.outputNode.connect(gainNode);
         gainNode.connect(this.masterGains[ch]);
         
         bus.channelGains.push(gainNode);
       }
     });
     
-    // Actualizar referencias legacy para compatibilidad
-    if (this.outputBuses[0]) {
-      this.bus1L = this.outputBuses[0].channelGains?.[0] || null;
-      this.bus1R = this.outputBuses[0].channelGains?.[1] || null;
-    }
-    if (this.outputBuses[1]) {
-      this.bus2L = this.outputBuses[1].channelGains?.[0] || null;
-      this.bus2R = this.outputBuses[1].channelGains?.[1] || null;
-    }
   }
 
   /**
@@ -1813,16 +1105,6 @@ export class AudioEngine {
     return busNode;
   }
 
-  setBusLevel(bus, value) {
-    const targetIndex = bus - 1;
-    this.setOutputLevel(targetIndex, value);
-  }
-
-  setBusPan(bus, value) {
-    const targetIndex = bus - 1;
-    this.setOutputPan(targetIndex, value);
-  }
-
   addModule(module) {
     this.modules.push(module);
   }
@@ -1876,9 +1158,7 @@ export class AudioEngine {
           './assets/js/worklets/scopeCapture.worklet.js',
           './assets/js/worklets/noiseGenerator.worklet.js',
           './assets/js/worklets/synthiFilter.worklet.js',
-          './assets/js/worklets/vcaProcessor.worklet.js',
-          './assets/js/worklets/outputFilter.worklet.js',
-          './assets/js/worklets/dcBlocker.worklet.js',
+          './assets/js/worklets/outputChannel.worklet.js',
           './assets/js/worklets/randomCV.worklet.js',
           './assets/js/worklets/keyboard.worklet.js',
           './assets/js/worklets/springReverb.worklet.js',
@@ -1900,8 +1180,7 @@ export class AudioEngine {
         log.info('All worklets loaded:', worklets.length);
         
         // Crear nodos AudioWorklet ahora que los módulos están disponibles
-        this._initFilterNodes();
-        this._initDCBlockerNodes();
+        this._initChannelNodes();
         for (const cb of this._workletsReadyCallbacks) cb();
       } catch (err) {
         log.error('Failed to load worklet:', err);
@@ -1967,109 +1246,42 @@ export class AudioEngine {
   }
 
   /**
-   * Crea e inserta los AudioWorkletNode de filtro RC en todos los buses.
-   * Se llama automáticamente desde _loadWorklet() tras cargar el módulo,
-   * porque AudioWorkletNode requiere que addModule() haya completado.
-   * 
-   * Reemplaza la conexión temporal filterGain → muteNode (passthrough)
-   * por la cadena real: filterGain → filterNode (filtro RC 1er orden) → muteNode
-   * 
-   * El filterNode implementa un IIR de 1 polo (6 dB/oct) con parámetro
-   * filterPosition que controla la respuesta: LP (fc≈677Hz) → plano → HP shelf (+6dB).
-   * Los valores del circuito (C=47nF, R=10kΩ) se pasan via processorOptions.
-   * 
+   * Pone el worklet de cada canal entre sus enchufes, con los mandos como estén. Va después de
+   * cargar los módulos: hasta entonces no se puede crear.
    * @private
    */
-  _initFilterNodes() {
+  _initChannelNodes() {
     const ctx = this.audioCtx;
-    if (!ctx || !this.outputBuses.length) return;
-    
-    const filterConfig = outputChannelConfig.audio.filter;
-    
-    for (let i = 0; i < this.outputBuses.length; i++) {
-      const bus = this.outputBuses[i];
-      if (!bus || bus.filterNode) continue;  // Ya inicializado
-      
+    if (!ctx) return;
+    this.outputBuses.forEach((bus, i) => {
+      if (bus.channelNode) return;
       try {
-        const filterNode = new AudioWorkletNode(ctx, 'output-filter', {
-          channelCount: 1,
-          channelCountMode: 'explicit',
-          parameterData: { filterPosition: 0 },
-          processorOptions: {
-            capacitance: filterConfig.capacitance,
-            potResistance: filterConfig.potResistance,
-            techo: techosDeSalida(outputChannelConfig.techos).salida
-          }
-        });
-        attachProcessorErrorHandler(filterNode, `output-filter[bus ${i}]`);
-        
-        // Desconectar passthrough temporal: filterGain → muteNode
-        bus.filterGain.disconnect(bus.muteNode);
-        
-        // Insertar filterNode en la cadena: filterGain → filterNode → muteNode
-        bus.filterGain.connect(filterNode);
-        filterNode.connect(bus.muteNode);
-        
-        bus.filterNode = filterNode;
-        
-        // Aplicar valor actual del filtro si no es neutral
-        const bipolar = this.outputFilters[i] / 5;
-        if (Math.abs(bipolar) > 0.001) {
-          this._applyFilterValue(i, bipolar);
-        }
-      } catch (err) {
-        log.error(`Failed to create filter node for bus ${i}:`, err);
-      }
-    }
-  }
-
-  /**
-   * Crea e inserta los AudioWorkletNode de DC blocker en todos los buses.
-   * Se llama automáticamente desde _loadWorklet() tras cargar el módulo.
-   * 
-   * Reemplaza la conexión temporal muteNode → dcBlockerOut (passthrough)
-   * por la cadena real: muteNode → dcBlockerWorklet → dcBlockerOut
-   * 
-   * El dcBlocker implementa un filtro paso-alto de 1er orden que elimina
-   * componentes DC en la ruta hacia altavoces. La re-entry (postVcaNode)
-   * NO pasa por este filtro, preservando señales DC legítimas para CV.
-   * 
-   * fc se lee de outputChannel.config.js (audio.dcBlocker.cutoffFrequency).
-   * 
-   * @private
-   */
-  _initDCBlockerNodes() {
-    const ctx = this.audioCtx;
-    if (!ctx || !this.outputBuses.length) return;
-    
-    const dcBlockerConfig = outputChannelConfig.audio.dcBlocker;
-    
-    for (let i = 0; i < this.outputBuses.length; i++) {
-      const bus = this.outputBuses[i];
-      if (!bus || bus.dcBlockerWorklet) continue;  // Ya inicializado
-      
-      try {
-        const dcBlockerWorklet = new AudioWorkletNode(ctx, 'dc-blocker', {
+        const canal = new AudioWorkletNode(ctx, 'output-channel', {
+          numberOfInputs: 2,
+          numberOfOutputs: 4,
+          outputChannelCount: [1, 1, 1, 1],
           channelCount: 1,
           channelCountMode: 'explicit',
           parameterData: {
-            cutoffFrequency: dcBlockerConfig.cutoffFrequency
-          }
+            fader: vcaGainToVoltage(this.outputLevels[i]),
+            filtro: this.outputFilters[i] / 5,
+            abierto: this.outputMutes[i] ? 0 : 1,
+            pan: this.outputPans[i]
+          },
+          processorOptions: outputChannelConfig.circuito
         });
-        attachProcessorErrorHandler(dcBlockerWorklet, `dc-blocker[bus ${i}]`);
-        
-        // Desconectar passthrough temporal: muteNode → dcBlockerOut
-        bus.muteNode.disconnect(bus.dcBlockerOut);
-        
-        // Insertar dcBlockerWorklet en la cadena: muteNode → dcBlockerWorklet → dcBlockerOut
-        bus.muteNode.connect(dcBlockerWorklet);
-        dcBlockerWorklet.connect(bus.dcBlockerOut);
-        
-        bus.dcBlockerWorklet = dcBlockerWorklet;
+        attachProcessorErrorHandler(canal, `output-channel[bus ${i}]`);
+        if (!bus._isDormant) bus.input.connect(canal, 0, 0);
+        const grupo = this.stereoBuses[i < 4 ? 'A' : 'B'];
+        canal.connect(bus.postVcaNode, 0);
+        canal.connect(bus.outputNode, 1);
+        canal.connect(grupo.outputL, 2);
+        canal.connect(grupo.outputR, 3);
+        bus.channelNode = canal;
       } catch (err) {
-        log.error(`Failed to create DC blocker node for bus ${i}:`, err);
+        log.error(`Failed to create channel node for bus ${i}:`, err);
       }
-    }
+    });
   }
 
   /**

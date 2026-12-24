@@ -121,7 +121,7 @@ describe('Higiene de la batería de tests', () => {
     it('el parser entiende el script actual', () => {
       assert.ok(matchers.length >= 2, pkg.scripts.test);
       assert.equal(runByNpmTest('tests/testSuiteHygiene.test.js'), true);
-      assert.equal(runByNpmTest('tests/worklets/dcBlocker.worklet.test.js'), true);
+      assert.equal(runByNpmTest('tests/worklets/outputChannel.worklet.test.js'), true);
       assert.equal(runByNpmTest('tests/electron/multichannelActivation.test.js'), true);
       assert.equal(runByNpmTest('tests/audio/worklets/pwm.audio.test.js'), false);
       assert.equal(runByNpmTest('tests/nuevaCarpeta/algo.test.js'), false);

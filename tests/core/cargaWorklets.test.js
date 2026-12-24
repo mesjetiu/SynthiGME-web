@@ -1,5 +1,5 @@
 /**
- * La descarga de los worklets: con que falle uno de los veinte no suena nada, así que
+ * La descarga de los worklets: con que falle uno solo no suena nada, así que
  * se reintenta, se aprovecha lo ya bajado y un fallo no deja el motor mudo para siempre.
  */
 import { describe, it, beforeEach, afterEach } from 'node:test';
@@ -48,13 +48,13 @@ describe('carga de los worklets', () => {
     cortada = false;
     const antes = pedidas.length;
     assert.equal(await engine.ensureWorkletReady(), true);
-    assert.equal(pedidas.length, antes + 1, 'los otros diecinueve no se vuelven a pedir');
+    assert.equal(pedidas.length, antes + 1, 'los otros no se vuelven a pedir');
     assert.equal(avisos, 1);
-    assert.ok(engine.outputBuses.every(b => b.filterNode && b.dcBlockerWorklet));
+    assert.ok(engine.outputBuses.every(b => b.channelNode));
   });
 
   it('una descarga colgada no deja esperando para siempre', async () => {
-    const { ctx } = contextoConRed(u => u.endsWith('dcBlocker.worklet.js') ? new Promise(() => {}) : Promise.resolve());
+    const { ctx } = contextoConRed(u => u.endsWith('outputChannel.worklet.js') ? new Promise(() => {}) : Promise.resolve());
     const engine = new AudioEngine();
     engine.start({ audioContext: ctx });
     assert.equal(await engine.ensureWorkletReady(), true);
@@ -62,7 +62,7 @@ describe('carga de los worklets', () => {
 
   it('si la descarga lenta llega cuando ya se había pedido otra, vale la que llegue', async () => {
     const { ctx } = contextoConRed(u => {
-      if (!u.includes('dcBlocker')) return Promise.resolve();
+      if (!u.includes('outputChannel')) return Promise.resolve();
       // La segunda encuentra el procesador ya registrado, o se cae: no importa
       return u.includes('reintento') ? new Promise((_, no) => setTimeout(no, 30)) : new Promise(si => setTimeout(si, 60));
     });

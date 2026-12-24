@@ -34,7 +34,7 @@ const medir = (p, { oscs = [], pines, nivel = 10, bus = 1, espera = 1500, ajuste
     return { pico: +pico.toFixed(4), cresta: +(pico / Math.sqrt(cuad / d.length)).toFixed(3), sana: d.every(Number.isFinite) };
   };
   const b = engine.outputBuses[bus - 1];
-  return { salida: await leer(b.dcBlockerOut), reentrada: await leer(b.postVcaNode) };
+  return { salida: await leer(b.outputNode ?? b.dcBlockerOut), reentrada: await leer(b.postVcaNode) };
 }, { oscs, pines, nivel, bus, espera, ajuste });
 
 const seno = (n) => ({ kind: 'panel3Osc', oscIndex: n - 1, channelId: 'sineSaw' });

@@ -303,12 +303,15 @@ export function createMockAudioWorkletNode(name, options = {}) {
       connect: 0,
       disconnect: 0
     },
+    _connections: [],
     connect(destination, outputIndex, inputIndex) {
       this._calls.connect++;
+      this._connections.push({ destination, outputIndex, inputIndex });
       return destination;
     },
     disconnect(destination) {
       this._calls.disconnect++;
+      this._connections = destination ? this._connections.filter(c => c.destination !== destination) : [];
     }
   };
 }

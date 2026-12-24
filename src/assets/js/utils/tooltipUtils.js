@@ -13,6 +13,7 @@ import { STORAGE_KEYS } from './constants.js';
 import { clamp } from './math.js';
 import { t } from '../i18n/index.js';
 import sequencerConfig from '../configs/modules/sequencer.config.js';
+import { vcaGainToVoltage } from './voltageConstants.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS DE PREFERENCIAS
@@ -211,42 +212,17 @@ export function getFilterLevelTooltipInfo(maxVpp = 5, logBase = 100) {
 }
 
 /**
- * Genera la información técnica para tooltips de VCA (faders de salida).
- * Muestra voltaje de control (-12V a 0V), ganancia y dB.
- * 
- * @param {function(number, number): number} vcaDialToVoltage - Función de conversión dial→voltaje
- * @param {function(number, number): number} vcaCalculateGain - Función de cálculo de ganancia
- * @param {function(): number} [getExternalCV] - Función que devuelve el CV externo actual
- * @returns {function(number): string|null} Función que genera info del tooltip
- * 
- * @example
- * const getInfo = getVCATooltipInfo(vcaDialToVoltage, vcaCalculateGain, () => externalCV);
- * getInfo(5.0);  // "-6.0 V · ×0.001 · -60.0 dB"
+ * Lo que dice el rótulo de los faders de salida: la tensión que mandan, la ganancia y los dB.
+ *
+ * @param {function(number): number} faderToGain - De la posición (0-10) a la ganancia, según el modo
+ * @returns {function(number): string|null}
  */
-export function getVCATooltipInfo(vcaDialToVoltage, vcaCalculateGain, getExternalCV = () => 0) {
-  return (dialValue) => {
+export function getFaderTooltipInfo(faderToGain) {
+  return (posicion) => {
+    const gain = faderToGain(posicion);
     const parts = [];
-    const externalCV = getExternalCV();
-    
-    // Calcular voltaje de control del VCA
-    if (showVoltageTooltip()) {
-      const voltage = vcaDialToVoltage(dialValue);
-      const totalVoltage = voltage + externalCV;
-      // Mostrar voltaje base si no hay CV, o total si hay CV
-      if (externalCV !== 0) {
-        parts.push(`${formatVoltage(totalVoltage)} (${formatVoltage(voltage)}+CV)`);
-      } else {
-        parts.push(formatVoltage(totalVoltage));
-      }
-    }
-    
-    // Calcular ganancia y dB
-    if (showAudioTooltip()) {
-      const gain = vcaCalculateGain(dialValue, externalCV);
-      parts.push(formatGain(gain));
-      parts.push(gainToDb(gain));
-    }
-    
+    if (showVoltageTooltip()) parts.push(formatVoltage(vcaGainToVoltage(gain)));
+    if (showAudioTooltip()) parts.push(formatGain(gain), gainToDb(gain));
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 }

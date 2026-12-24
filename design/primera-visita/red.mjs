@@ -30,7 +30,7 @@ if (toca('sinred')) {
   await p.reload(); await p.waitForTimeout(6000); console.log('sin red tras UNA visita', JSON.stringify(await ver(p)), 'pedidas sin estar guardadas:', [...new Set(s.peticiones.slice(antes))].length, [...new Set(s.peticiones.slice(antes))].slice(0, 12));
   await nav.close(); await s.cerrar();
 }
-if (toca('cortes')) for (const [n, re] of [['app.js no llega', /app\.js$/], ['main.css no llega', /main\.css$/], ['un worklet no llega', /vcaProcessor/]]) for (const modo of ['falla', 'colgada']) {
+if (toca('cortes')) for (const [n, re] of [['app.js no llega', /app\.js$/], ['main.css no llega', /main\.css$/], ['un worklet no llega', /outputChannel/]]) for (const modo of ['falla', 'colgada']) {
   const s = await servir(carpeta); s[modo] = re; const { nav, p } = await nueva(); await p.goto(s.url, { waitUntil: 'commit' }); await p.waitForTimeout(9000);
   console.log(n, modo, JSON.stringify(await ver(p))); await nav.close(); await s.cerrar();
 }

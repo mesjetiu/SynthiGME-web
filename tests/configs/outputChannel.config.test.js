@@ -1,8 +1,6 @@
 /**
  * Tests para outputChannel.config.js
  * Verifican la estructura y valores de configuración de los Output Channels.
- * 
- * Incluye tests para el modelo VCA CEM 3330 (Cuenca/Datanomics 1982).
  */
 
 import { describe, it } from 'node:test';
@@ -61,119 +59,18 @@ describe('Output Channel Config', () => {
     });
   });
   
-  describe('audio', () => {
-    it('debe tener tiempos de suavizado', () => {
-      const audio = outputChannelConfig.audio;
-      assert.ok(audio);
-      assert.equal(audio.levelSmoothingTime, 0.06);
-      assert.equal(audio.panSmoothingTime, 0.03);
-      assert.equal(audio.filterSmoothingTime, 0.03);
-    });
-    
-    it('debe tener configuración de filtro RC pasivo', () => {
-      const filter = outputChannelConfig.audio.filter;
-      assert.ok(filter);
-      assert.equal(filter.capacitance, 47e-9, 'Capacitancia 0.047µF (C11, C12)');
-      assert.equal(filter.potResistance, 10000, 'Pot 10kΩ lineal');
-      assert.equal(filter.order, 1, 'Primer orden (6 dB/oct)');
-    });
+  it('los mandos llegan con rampa', () => {
+    assert.deepEqual(outputChannelConfig.audio.ramps, { level: 0.06, filter: 0.2, pan: 0.2 });
   });
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // Tests VCA CEM 3330 (Cuenca/Datanomics 1982)
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  describe('vca (CEM 3330)', () => {
-    
-    it('debe existir la sección vca', () => {
-      assert.ok(outputChannelConfig.vca, 'Debe existir configuración VCA');
-    });
-    
-    describe('sensibilidad', () => {
-      it('debe tener dbPerVolt = 10 (especificación CEM 3330)', () => {
-        assert.equal(outputChannelConfig.vca.dbPerVolt, 10);
-      });
-    });
-    
-    describe('rango de voltaje del slider', () => {
-      it('debe tener sliderVoltage.atMax = 0V (posición 10 del dial)', () => {
-        assert.equal(outputChannelConfig.vca.sliderVoltage.atMax, 0);
-      });
-      
-      it('debe tener sliderVoltage.atMin = -12V (posición 0 del dial)', () => {
-        assert.equal(outputChannelConfig.vca.sliderVoltage.atMin, -12);
-      });
-      
-      it('el rango de voltaje debe cubrir 120 dB (12V × 10 dB/V)', () => {
-        const range = outputChannelConfig.vca.sliderVoltage.atMax - 
-                     outputChannelConfig.vca.sliderVoltage.atMin;
-        const dbRange = range * outputChannelConfig.vca.dbPerVolt;
-        assert.equal(dbRange, 120, 'Rango dinámico debe ser 120 dB');
-      });
-    });
-    
-    describe('umbral de corte', () => {
-      it('debe tener cutoffVoltage = -12V', () => {
-        assert.equal(outputChannelConfig.vca.cutoffVoltage, -12);
-      });
-      
-      it('cutoffVoltage debe coincidir con sliderVoltage.atMin', () => {
-        assert.equal(
-          outputChannelConfig.vca.cutoffVoltage,
-          outputChannelConfig.vca.sliderVoltage.atMin,
-          'El corte total ocurre en el mínimo del slider'
-        );
-      });
-    });
-    
-    describe('saturación (CV positivo)', () => {
-      it('debe tener parámetros de saturación', () => {
-        const sat = outputChannelConfig.vca.saturation;
-        assert.ok(sat, 'Debe existir configuración de saturación');
-      });
-      
-      it('linearThreshold debe ser 0V (saturación empieza en CV positivo)', () => {
-        assert.equal(outputChannelConfig.vca.saturation.linearThreshold, 0);
-      });
-      
-      it('hardLimit debe ser 3V (raíl de alimentación efectivo)', () => {
-        assert.equal(outputChannelConfig.vca.saturation.hardLimit, 3);
-      });
-      
-      it('softness debe ser 2 (compresión moderada)', () => {
-        assert.equal(outputChannelConfig.vca.saturation.softness, 2);
-      });
-      
-      it('hardLimit debe ser mayor que linearThreshold', () => {
-        const sat = outputChannelConfig.vca.saturation;
-        assert.ok(
-          sat.hardLimit > sat.linearThreshold,
-          'El límite duro debe estar después del umbral lineal'
-        );
-      });
-    });
-    
-    describe('coherencia con constantes globales', () => {
-      // Importar constantes de voltageConstants.js para verificar coherencia
-      it('los valores deben ser coherentes con VCA_* en voltageConstants.js', async () => {
-        const { 
-          VCA_DB_PER_VOLT, 
-          VCA_SLIDER_VOLTAGE_AT_MAX,
-          VCA_SLIDER_VOLTAGE_AT_MIN,
-          VCA_CUTOFF_VOLTAGE 
-        } = await import('../../src/assets/js/utils/voltageConstants.js');
-        
-        const vca = outputChannelConfig.vca;
-        
-        assert.equal(vca.dbPerVolt, VCA_DB_PER_VOLT, 
-          'dbPerVolt debe coincidir con VCA_DB_PER_VOLT');
-        assert.equal(vca.sliderVoltage.atMax, VCA_SLIDER_VOLTAGE_AT_MAX,
-          'sliderVoltage.atMax debe coincidir con VCA_SLIDER_VOLTAGE_AT_MAX');
-        assert.equal(vca.sliderVoltage.atMin, VCA_SLIDER_VOLTAGE_AT_MIN,
-          'sliderVoltage.atMin debe coincidir con VCA_SLIDER_VOLTAGE_AT_MIN');
-        assert.equal(vca.cutoffVoltage, VCA_CUTOFF_VOLTAGE,
-          'cutoffVoltage debe coincidir con VCA_CUTOFF_VOLTAGE');
-      });
-    });
+
+  // Los valores de los planos D100-08 y D100-20: si cambian, que sea a propósito
+  it('el circuito es el de las placas', () => {
+    const { vca, topes, filtro, salida, pan } = outputChannelConfig.circuito;
+    assert.equal(vca.dbPorVoltio, 9);
+    assert.equal(vca.ganancia, 0.9);
+    assert.deepEqual(topes, { ic5: 10.5, ic6: 10 });
+    assert.deepEqual(filtro, { resistencia: 2700, condensador: 47e-9, mando: 10000 });
+    assert.deepEqual(salida, { c10: 10e-6, c14: 22e-6, carga: 3600 });
+    assert.deepEqual(pan, { rama: 10000, mando: 10000, realimentacion: 33000 });
   });
 });

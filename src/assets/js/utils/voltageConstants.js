@@ -17,6 +17,8 @@
  * @module utils/voltageConstants
  */
 
+import outputChannelConfig from '../configs/modules/outputChannel.config.js';
+
 // =============================================================================
 // CONSTANTES GLOBALES DEL SISTEMA
 // =============================================================================
@@ -51,60 +53,22 @@ export const KNOB_POT_MAX_VOLTAGE = 10;
 export const SUPPLY_VOLTAGE = 12.0;
 
 // =============================================================================
-// CONSTANTES DEL VCA CEM 3330 (Output Channels - Versión Cuenca 1982)
+// EL VCA DE LOS CANALES DE SALIDA (CEM 3330, plano D100-08 C1)
 // =============================================================================
 //
-// En el Synthi 100 versión Cuenca/Datanomics 1982, los canales de salida utilizan
-// el chip VCA CEM 3330 para control de ganancia por voltaje.
+// El fader no lleva audio: es un mando de 10K entre 0 V (arriba) y −12 V (abajo),
+// y su tensión se suma en IC9 con la de la columna de control. La ganancia la
+// hace el worklet del canal; aquí, la misma curva para la cifra del rótulo y para
+// el modo lineal del fader. Los números, en outputChannel.config.js.
 //
-// El fader NO procesa audio directamente. Genera un voltaje de control (CV) que
-// se suma con CV externos de la matriz antes de alimentar el VCA.
-//
-// Especificaciones del hardware:
-// - Fader: potenciómetro lineal 10kΩ, genera 0V (posición 10) a -12V (posición 0)
-// - VCA: respuesta logarítmica de 10 dB por cada voltio aplicado
-// - CV externo: se suma algebraicamente (entrada desde matriz columnas 42-49)
-// - Corte total: en posición 0, el fader desconecta mecánicamente (ignora CV)
-// - Raíles: ±12V (saturación suave con CV > 0V, hard clip en ±12V)
-//
-// Referencias: Manual Técnico Datanomics 1982, plano D100-08W1
-// =============================================================================
+// No hay corte abajo del todo: son −108 dB, y una tensión positiva por la matriz
+// abre el canal con el fader abajo.
 
-/**
- * Sensibilidad del VCA CEM 3330 en dB por Voltio.
- * El manual especifica: "una pendiente de control de 10 dB por cada 1V"
- * @constant {number}
- */
-export const VCA_DB_PER_VOLT = 10;
+/** dB por voltio: 27 mV/V tras el divisor 36K/1K, entre los 3 mV/dB del chip. */
+export const VCA_DB_PER_VOLT = outputChannelConfig.circuito.vca.dbPorVoltio;
 
-/**
- * Voltaje del slider en posición máxima (dial = 10).
- * En esta posición, el VCA tiene ganancia unidad (0 dB).
- * @constant {number}
- */
-export const VCA_SLIDER_VOLTAGE_AT_MAX = 0;  // 0V
-
-/**
- * Voltaje del slider en posición mínima (dial = 0).
- * Teóricamente -120 dB, pero el fader desconecta mecánicamente.
- * @constant {number}
- */
-export const VCA_SLIDER_VOLTAGE_AT_MIN = -12;  // -12V
-
-/**
- * Umbral de dB donde consideramos silencio absoluto.
- * 12V × 10 dB/V = 120 dB de atenuación máxima teórica.
- * En la práctica, el fader desconecta antes de llegar a este nivel.
- * @constant {number}
- */
-export const VCA_CUTOFF_DB = -120;
-
-/**
- * Umbral de voltaje para corte total (silencio absoluto).
- * Corresponde al extremo del recorrido del fader donde desconecta.
- * @constant {number}
- */
-export const VCA_CUTOFF_VOLTAGE = -12;  // -12V → silencio total
+/** Tensión del fader abajo del todo (V). */
+export const VCA_FADER_MIN = -12;
 
 /**
  * Estándar de control de voltaje: 1 Voltio por Octava.
@@ -487,282 +451,32 @@ export function calculateMatrixPinGain(pinType, rf = STANDARD_FEEDBACK_RESISTANC
 }
 
 /**
- * Techos de un canal de salida (plano D100-08 C1), en unidades de la suma de su
- * columna con el fader a tope. No hay ninguno antes del VCA: los dos son topes
- * de operacionales de después, y por eso bajar el fader quita el recorte.
- *
- * @param {Object} techos - outputChannel.config.js, techos
- * @returns {{reentrada: number, salida: number}}
+ * La tensión del fader (V) en una posición del dial.
+ * @param {number} dial - 0-10
  */
-export function techosDeSalida({ gananciaVca, gananciaSalida, topeReentrada, topeSalida }) {
-  const enUnidades = (tope, ganancia) => tope / ganancia / DIGITAL_TO_VOLTAGE;
-  return {
-    reentrada: enUnidades(topeReentrada, gananciaVca),
-    salida: enUnidades(topeSalida, gananciaVca * gananciaSalida)
-  };
+export function vcaDialToVoltage(dial) {
+  return VCA_FADER_MIN * (1 - Math.max(0, Math.min(10, dial)) / 10);
 }
 
-// =============================================================================
-// FUNCIONES DEL VCA CEM 3330 (Output Channels)
-// =============================================================================
+/** La ganancia del VCA respecto al fader a tope, con una tensión de control (V). */
+export function vcaVoltageToGain(voltage) {
+  return 10 ** (voltage * VCA_DB_PER_VOLT / 20);
+}
 
-/**
- * Convierte la posición del dial (0-10) a voltaje de control del slider.
- * 
- * El fader del Synthi 100 es un potenciómetro lineal de 10kΩ conectado
- * entre 0V y -12V. La relación es estrictamente lineal.
- * 
- * @param {number} dialPosition - Posición del dial (0 a 10)
- * @param {Object} [config] - Configuración de voltajes (desde outputChannel.config.js)
- * @param {number} [config.voltageAtMax=0] - Voltaje en posición 10
- * @param {number} [config.voltageAtMin=-12] - Voltaje en posición 0
- * @returns {number} Voltaje de control en voltios
- * 
- * @example
- * vcaDialToVoltage(10)  // → 0V (ganancia unidad)
- * vcaDialToVoltage(5)   // → -6V (-60 dB)
- * vcaDialToVoltage(0)   // → -12V (corte total)
- */
-export function vcaDialToVoltage(dialPosition, config = {}) {
-  const voltageAtMax = config.voltageAtMax ?? VCA_SLIDER_VOLTAGE_AT_MAX;
-  const voltageAtMin = config.voltageAtMin ?? VCA_SLIDER_VOLTAGE_AT_MIN;
-  
-  // Clampear posición al rango válido 0-10
-  const clampedPosition = Math.max(0, Math.min(10, dialPosition));
-  
-  // Interpolación lineal: pos=0 → voltageAtMin, pos=10 → voltageAtMax
-  // voltage = voltageAtMin + (voltageAtMax - voltageAtMin) * (position / 10)
-  const t = clampedPosition / 10;
-  return voltageAtMin + (voltageAtMax - voltageAtMin) * t;
+/** Al revés: qué tensión de fader da una ganancia. Por debajo de lo que da el fader, su tope. */
+export function vcaGainToVoltage(gain) {
+  if (!(gain > 0)) return VCA_FADER_MIN;
+  return Math.max(VCA_FADER_MIN, Math.min(0, 20 * Math.log10(gain) / VCA_DB_PER_VOLT));
 }
 
 /**
- * Convierte voltaje de control sumado a ganancia lineal del VCA.
- * 
- * El VCA CEM 3330 tiene respuesta logarítmica: 10 dB por cada voltio.
- * - 0V → 0 dB (ganancia 1.0)
- * - CV negativo → atenuación
- * - CV positivo → amplificación (con saturación)
- * 
- * Comportamiento especial:
- * - ≤ -12V: Corte total (ganancia = 0), emulando el corte mecánico del fader
- * - > 0V: Saturación suave tipo tanh, emulando los raíles de alimentación
- * 
- * @param {number} voltage - Voltaje sumado (slider + CV externo) en voltios
- * @param {Object} [config] - Configuración del VCA (desde outputChannel.config.js)
- * @param {number} [config.dbPerVolt=10] - Sensibilidad del VCA
- * @param {number} [config.cutoffVoltage=-12] - Voltaje de corte total
- * @param {Object} [config.saturation] - Parámetros de saturación para CV positivo
- * @param {number} [config.saturation.linearThreshold=0] - Inicio de zona lineal (V)
- * @param {number} [config.saturation.hardLimit=3] - Límite duro (V)
- * @param {number} [config.saturation.softness=2] - Factor de suavidad de saturación
- * @returns {number} Ganancia lineal (0 a ~3 con saturación)
- * 
- * @example
- * vcaVoltageToGain(0)     // → 1.0 (0 dB, ganancia unidad)
- * vcaVoltageToGain(-6)    // → ~0.001 (-60 dB)
- * vcaVoltageToGain(-12)   // → 0 (corte total)
- * vcaVoltageToGain(2)     // → ~1.5 (amplificación saturada)
+ * La ganancia que pide el fader de la pantalla, respecto a tope.
+ * @param {number} posicion - 0-10
+ * @param {boolean} [lineal] - Con la respuesta lineal de Ajustes, la mitad del recorrido es la
+ *   mitad de la amplitud; sin ella, la del aparato: 10,8 dB por cada unidad del dial
  */
-export function vcaVoltageToGain(voltage, config = {}) {
-  const dbPerVolt = config.dbPerVolt ?? VCA_DB_PER_VOLT;
-  const cutoffVoltage = config.cutoffVoltage ?? VCA_CUTOFF_VOLTAGE;
-  
-  // Parámetros de saturación con defaults
-  const saturation = config.saturation ?? {};
-  const linearThreshold = saturation.linearThreshold ?? 0;    // 0V: empieza zona positiva
-  const hardLimit = saturation.hardLimit ?? 3.0;              // +3V: hard clip
-  const softness = saturation.softness ?? 2.0;
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // ZONA DE CORTE: voltage ≤ cutoffVoltage → silencio absoluto
-  // Emula el interruptor mecánico del fader en posición 0
-  // ─────────────────────────────────────────────────────────────────────────
-  if (voltage <= cutoffVoltage) {
-    return 0;
-  }
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // ZONA NORMAL: cutoffVoltage < voltage ≤ linearThreshold
-  // Conversión logarítmica estándar: ganancia = 10^(voltage × dbPerVolt / 20)
-  // ─────────────────────────────────────────────────────────────────────────
-  if (voltage <= linearThreshold) {
-    // dB = voltage × dbPerVolt
-    // ganancia = 10^(dB / 20)
-    const dB = voltage * dbPerVolt;
-    return Math.pow(10, dB / 20);
-  }
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // ZONA DE SATURACIÓN: voltage > linearThreshold
-  // El manual advierte que a niveles altos de control positivo,
-  // "la intermodulación se vuelve notable y generalmente indeseable"
-  // 
-  // La saturación emula dos efectos:
-  // 1. Los raíles de alimentación ±12V que limitan el voltaje de control
-  // 2. La distorsión de intermodulación que aparece con ganancias altas
-  //
-  // Aplicamos compresión progresiva: cuanto más lejos esté el voltaje de
-  // linearThreshold, más se comprime hacia hardLimit.
-  //
-  // Usamos una fórmula que GARANTIZA compresión: el voltaje saturado siempre
-  // es menor que el voltaje original para todo voltage > linearThreshold.
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  // Exceso de voltaje sobre el umbral lineal
-  const excessVoltage = voltage - linearThreshold;
-  
-  // Ancho de la zona de saturación (máximo exceso permitido)
-  const softZoneWidth = hardLimit - linearThreshold;
-  
-  // Ratio de compresión: qué fracción del rango soft estamos usando
-  // Si voltage = hardLimit, ratio = 1
-  // Si voltage → ∞, ratio → ∞
-  const ratio = excessVoltage / softZoneWidth;
-  
-  // Aplicar compresión usando la fórmula: compressed = range × ratio / (1 + ratio × softness)
-  // Esta fórmula garantiza:
-  // - compressed < excessVoltage para todo ratio > 0 (siempre comprime)
-  // - compressed → softZoneWidth cuando ratio → ∞ (límite asintótico)
-  // - compressed ≈ excessVoltage cuando ratio es pequeño y softness ≈ 1
-  //
-  // Con softness = 2:
-  // - ratio = 0.5: compressed = range × 0.5 / (1 + 1) = range × 0.25
-  // - ratio = 1.0: compressed = range × 1 / (1 + 2) = range × 0.33
-  // - ratio = 2.0: compressed = range × 2 / (1 + 4) = range × 0.4
-  const compressedExcess = softZoneWidth * ratio / (1 + ratio * softness);
-  
-  // El voltaje saturado nunca supera hardLimit
-  const saturatedVoltage = linearThreshold + compressedExcess;
-  
-  // Convertir voltaje saturado a ganancia
-  const dB = saturatedVoltage * dbPerVolt;
-  return Math.pow(10, dB / 20);
-}
-
-/**
- * Calcula la ganancia final del VCA combinando posición del dial y CV externo.
- * 
- * Esta es la función de alto nivel que combina:
- * 1. Conversión dial → voltaje del slider
- * 2. Suma con CV externo
- * 3. Conversión voltaje sumado → ganancia
- * 4. Lógica especial de corte total en posición 0
- * 
- * @param {number} dialPosition - Posición del dial (0-10)
- * @param {number} [externalCV=0] - CV externo en voltios (desde matriz)
- * @param {Object} [config] - Configuración completa del VCA
- * @returns {number} Ganancia lineal final
- * 
- * @example
- * // Solo fader, sin CV externo
- * vcaCalculateGain(10)    // → 1.0 (ganancia unidad)
- * vcaCalculateGain(5)     // → ~0.001 (-60 dB)
- * vcaCalculateGain(0)     // → 0 (corte total)
- * 
- * // Fader a mitad + CV externo de +3V (boost)
- * vcaCalculateGain(5, 3)  // → ~0.03 (-30 dB en vez de -60 dB)
- * 
- * // Fader a 0 + CV externo positivo → sigue siendo 0 (corte mecánico)
- * vcaCalculateGain(0, 5)  // → 0 (el corte mecánico ignora CV)
- */
-export function vcaCalculateGain(dialPosition, externalCV = 0, config = {}) {
-  // ─────────────────────────────────────────────────────────────────────────
-  // CASO ESPECIAL: Posición 0 = corte mecánico total
-  // El fader físicamente desconecta la señal, ignorando cualquier CV externo
-  // ─────────────────────────────────────────────────────────────────────────
-  if (dialPosition <= 0) {
-    return 0;
-  }
-  
-  // Convertir posición del dial a voltaje del slider
-  const sliderVoltage = vcaDialToVoltage(dialPosition, config);
-  
-  // Sumar CV externo (ya debe venir en voltios desde la matriz)
-  const totalVoltage = sliderVoltage + externalCV;
-  
-  // Convertir voltaje sumado a ganancia
-  return vcaVoltageToGain(totalVoltage, config);
-}
-
-// =============================================================================
-// FUNCIONES DE RESPUESTA LINEAL DE FADERS (UI)
-// =============================================================================
-
-/**
- * Convierte la posición del slider UI a dial equivalente para respuesta lineal.
- * 
- * En modo lineal, queremos que el slider controle la ganancia de forma directa:
- * - Slider 50% (valor 5) → ganancia 50% → requiere dial ~9.5
- * - Slider 10% (valor 1) → ganancia 10% → requiere dial ~8.3
- * 
- * Esta función calcula el dial que produciría la ganancia deseada SIN CV externo.
- * El CV externo se sigue aplicando después con la curva logarítmica normal.
- * 
- * Matemática inversa:
- * - Ganancia deseada = slider/10
- * - ganancia = 10^(voltage × 10 / 20) = 10^(voltage / 2)
- * - voltage = 2 × log10(ganancia)
- * - dial = (voltage - (-12)) / 1.2 = (voltage + 12) / 1.2
- * 
- * @param {number} sliderValue - Posición del slider UI (0-10)
- * @returns {number} Dial equivalente (0-10) que produciría esa ganancia
- * 
- * @example
- * sliderToDialLinear(10)  // → 10 (ganancia 1.0)
- * sliderToDialLinear(5)   // → ~9.5 (ganancia 0.5)
- * sliderToDialLinear(1)   // → ~8.3 (ganancia 0.1)
- * sliderToDialLinear(0)   // → 0 (corte)
- */
-export function sliderToDialLinear(sliderValue) {
-  // Caso especial: corte total
-  if (sliderValue <= 0) return 0;
-  // Caso especial: máximo
-  if (sliderValue >= 10) return 10;
-  
-  // Ganancia deseada: slider/10
-  const gainDesired = sliderValue / 10;
-  
-  // Inversa de la curva 10 dB/V:
-  // voltage = 2 × log10(ganancia)
-  const voltage = 2 * Math.log10(gainDesired);
-  
-  // Convertir voltage a dial: dial = (voltage + 12) / 1.2
-  const dial = (voltage + 12) / 1.2;
-  
-  // Clampear a rango válido
-  return Math.max(0, Math.min(10, dial));
-}
-
-/**
- * Calcula la ganancia del VCA con respuesta lineal del slider UI.
- * 
- * Esta función es un wrapper que:
- * 1. Convierte el slider UI a un dial equivalente (para respuesta lineal)
- * 2. Aplica vcaCalculateGain() normalmente con ese dial
- * 
- * El CV externo sigue funcionando exactamente igual que en modo logarítmico,
- * con la curva 10 dB/V del VCA CEM 3330. Solo cambia cómo el slider UI
- * se traduce a posición del dial.
- * 
- * @param {number} sliderValue - Posición del slider UI (0-10)
- * @param {number} [externalCV=0] - CV externo en voltios (desde matriz)
- * @param {Object} [config] - Configuración del VCA
- * @returns {number} Ganancia lineal final
- * 
- * @example
- * vcaCalculateGainLinear(10)   // → 1.0
- * vcaCalculateGainLinear(5)    // → ~0.5 (en vez de ~0.001 del modo logarítmico)
- * vcaCalculateGainLinear(0)    // → 0 (corte total)
- * vcaCalculateGainLinear(5, 3) // → ~1.0 (CV aplica boost sobre ganancia 0.5)
- */
-export function vcaCalculateGainLinear(sliderValue, externalCV = 0, config = {}) {
-  // Convertir slider UI a dial equivalente
-  const dialEquivalent = sliderToDialLinear(sliderValue);
-  
-  // Usar vcaCalculateGain normal con el dial equivalente
-  // Esto mantiene el CV funcionando exactamente igual
-  return vcaCalculateGain(dialEquivalent, externalCV, config);
+export function faderToGain(posicion, lineal = isFaderLinearResponseEnabled()) {
+  return lineal ? Math.max(0, Math.min(10, posicion)) / 10 : vcaVoltageToGain(vcaDialToVoltage(posicion));
 }
 
 /**

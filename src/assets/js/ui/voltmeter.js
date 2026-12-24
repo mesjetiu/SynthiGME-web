@@ -2,47 +2,27 @@
 // Voltmeter — Voltímetro analógico de aguja para Output Channels
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Implementación digital del circuito Quad Meter Amplifier (PC-13) del
-// Synthi 100. Cada instancia monitoriza un bus de salida post-VCA,
-// pre-filtro, pre-mute.
+// El QUAD METER AMPLIFIER de los planos D100-13 C1 y W1: cada aparato cuelga de la
+// salida del VCA que vuelve a la matriz, delante del filtro y del silencio.
 //
-// Dos modos de operación seleccionables por Toggle:
+//   Signal Levels — escala 0..10, cero a la izquierda. Un condensador y un diodo
+//     suben la onda hasta que apoya en 0 V, y la aguja marca su media. Una
+//     tensión continua no la mueve, y por debajo de 0,2 V de pico no marca.
+//     A fondo de escala, un seno de 2,7 V p-p.
 //
-//   Signal Levels (AC) — Escala 0..10, cero a la izquierda.
-//     Rectifica la señal de audio (abs + LPF) para mostrar nivel RMS.
+//   Control Voltages — centro-cero, la tensión tal cual. A fondo, ±2,5 V: las
+//     cifras de la escala no son voltios, cada una son 0,5 V.
 //
-//   Control Voltages (DC) — Escala -5..+5, centro-cero.
-//     Muestra voltaje DC bipolar directo (sin rectificación).
-//
-// ── Equivalencia de unidades (ref: D100-13 C1, D100-08 W1) ────────────
-//
-// Conversión fundamental: 1.0 unidad Web Audio ≡ 5.0V del Synthi 100.
-// Osciladores, LFOs, envelopes y CVs operan en rango ±1.0 float = ±5V.
-//
-// MODO SIGNAL LEVELS (AC):
-//   La aguja muestra el valor absoluto medio rectificado (0..1 → 0..10).
-//   El tooltip muestra valores INSTANTÁNEOS (sin inercia de aguja):
-//     Vp-p = peak_medido × 2 × 5V    (pico real del buffer × factor)
-//     dBm  = 10·log₁₀(Vrms² / 0.6)   (RMS real ref 600Ω)
-//     dBFS = 20·log₁₀(amplitud)       (ref digital: 1.0 = 0 dBFS)
-//
-// MODO CONTROL VOLTAGES (DC):
-//   Escala      Web Audio (float)    Hardware (Synthi 100)
-//   ──────      ─────────────────    ─────────────────────
-//   -5          -1.000               -5.000 V
-//   0            0.000                0.000 V (centro-cero)
-//   +5          +1.000               +5.000 V
-//
-//   Web Audio ±1.0 ya representa ±5V. Sin factor de conversión adicional.
-//   Los CV del Synthi 100 operan en rango ±5V (joystick, random,
-//   secuenciador, envelope shapers).
+// La cuenta la hace el worklet del canal (outputChannel.worklet.js), en unidades
+// de la página (1 = 4 V).
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { Toggle } from './toggle.js';
 import { flashGlow } from './glowManager.js';
-import { showVoltageTooltip, showAudioTooltip, gainToDb } from '../utils/tooltipUtils.js';
+import { showVoltageTooltip, showAudioTooltip } from '../utils/tooltipUtils.js';
 import outputChannelConfig from '../configs/modules/outputChannel.config.js';
+import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import panel4Blueprint from '../panelBlueprints/panel4.blueprint.js';
 
 // ── Constantes desde config ────────────────────────────────────────────────
@@ -57,13 +37,11 @@ const NEEDLE_ANGLE_RANGE = NEEDLE_ANGLE_MAX - NEEDLE_ANGLE_MIN;
 const SMOOTHING_AC = VM.smoothingAC;
 const SMOOTHING_DC = VM.smoothingDC;
 
-const DC_MAX_VOLTAGE = VM.dcMaxVoltage;
-const AC_MAX_LEVEL = VM.acMaxLevel;
-const VOLTS_PER_UNIT = VM.voltsPerUnit;
+const DC_FULL_SCALE = VM.dcFullScale / DIGITAL_TO_VOLTAGE;
+const SIGNAL_FULL_SCALE = VM.signalFullScale / DIGITAL_TO_VOLTAGE;
 const DBM_REF_IMPEDANCE = VM.dbmRefImpedance;
 
 const TOOLTIP_AUTO_HIDE_MS = VM.tooltipAutoHideMs;
-const REFRESH_INTERVAL = VM.refreshInterval;
 
 export class Voltmeter {
   /**
@@ -79,10 +57,7 @@ export class Voltmeter {
 
     // Estado
     this._mode = 'signal';  // 'signal' (AC) o 'control' (DC)
-    this._smoothedValue = 0;
-    this._rawValue = 0;
-    this._rawPeak = 0;
-    this._rawRms = 0;
+    this._olvidarLectura();
     this._currentAngle = NEEDLE_ANGLE_MIN;
     this._animFrameId = null;
 
@@ -94,6 +69,15 @@ export class Voltmeter {
     this._scaleControl = null;
     this._tooltip = null;
     this._tooltipTimer = null;
+  }
+
+  /** @private */
+  _olvidarLectura() {
+    this._smoothedValue = 0;
+    this._rawValue = 0;
+    this._rawPeak = 0;
+    this._rawRms = 0;
+    this._rawDC = 0;
   }
 
   /**
@@ -126,10 +110,7 @@ export class Voltmeter {
       onChange: (state) => {
         this._mode = state === 'a' ? 'control' : 'signal';
         this._updateScaleVisibility();
-        this._smoothedValue = 0;
-        this._rawValue = 0;
-        this._rawPeak = 0;
-        this._rawRms = 0;
+        this._olvidarLectura();
         if (this.onChange) this.onChange(this._mode);
         this._updateToggleTitle();
       }
@@ -425,13 +406,11 @@ export class Voltmeter {
 
   /**
    * Conecta el voltímetro a un nodo de audio del engine.
-   * NOTA: La conexión real al grafo de audio la gestiona app.js
-   * con un único ChannelMerger + MeterProcessor compartido.
-   * Este método solo marca el voltímetro como activo.
+   * No hace nada: la lectura la manda el worklet del canal (uiInitializer.js,
+   * conectarVoltimetros).
    * @param {AudioNode} _sourceNode - No se usa (compatibilidad)
    */
   connect(_sourceNode) {
-    // No-op: la conexión al grafo la hace app.js con un merger compartido.
     // El voltímetro recibe datos vía updateMeter().
   }
 
@@ -439,28 +418,25 @@ export class Voltmeter {
    * Desconecta el voltímetro del audio.
    */
   disconnect() {
-    this._smoothedValue = 0;
-    this._rawValue = 0;
-    this._rawPeak = 0;
-    this._rawRms = 0;
+    this._olvidarLectura();
     this._setNeedleAngle(this._mode === 'signal' ? NEEDLE_ANGLE_MIN : 0);
   }
 
   /**
-   * Recibe datos de metering desde el MeterProcessor compartido.
-   * Llamado por app.js cuando llega un postMessage del worklet.
-   * @param {{ peak: number, rms: number, meanAbs: number, meanDC: number }} data
+   * Recibe la lectura del worklet del canal, en unidades de la página.
+   * @param {{ peak: number, rms: number, signal: number, dc: number }} data
    */
   updateMeter(data) {
-    const { peak, rms, meanAbs, meanDC } = data;
+    const { peak, rms, signal, dc } = data;
     this._rawPeak = peak;
     this._rawRms = rms;
+    this._rawDC = dc;
 
     let targetValue;
     if (this._mode === 'signal') {
-      targetValue = Math.min(meanAbs / AC_MAX_LEVEL, 1);
+      targetValue = Math.min(signal / SIGNAL_FULL_SCALE, 1);
     } else {
-      targetValue = Math.max(-1, Math.min(1, meanDC));
+      targetValue = Math.max(-1, Math.min(1, dc / DC_FULL_SCALE));
     }
     this._rawValue = targetValue;
 
@@ -482,7 +458,7 @@ export class Voltmeter {
   }
 
   // La aguja se actualiza directamente desde el callback de postMessage
-  // del MeterProcessor worklet. No se necesita rAF ni setInterval.
+  // del worklet del canal. No se necesita rAF ni setInterval.
 
   // ══════════════════════════════════════════════════════════════════════════
   // TOOLTIP CON EQUIVALENCIAS DE UNIDADES
@@ -495,15 +471,8 @@ export class Voltmeter {
    * suavizado de la aguja. La aguja tiene inercia (smoothing), pero el
    * tooltip muestra la medición real sin inercia.
    *
-   * Modo Signal (AC) — Referencia: Quad Meter Amplifier D100-13 C1
-   *   - Escala 0-10 del panel (lineal, rectificada)
-   *   - Vp-p: peak medido × 2 × VOLTS_PER_UNIT (pico real del buffer)
-   *   - dBm: 10·log₁₀(Vrms²/(600·0.001)) desde RMS real
-   *   - gain/dBFS: ganancia digital (0=silencio, 1=0 dBFS)
-   *
-   * Modo Control (DC) — Referencia: DVM sistema, rango ±5V
-   *   - Escala -5..+5 del panel (bipolar, centro-cero)
-   *   - V: voltaje real en la salida del bus (±5V)
+   * Signal: V p-p del pico medido, y dBm en 600 Ω. Control: la tensión, que sigue
+   * diciéndose cuando la aguja ya está en el tope.
    *
    * @returns {{ scaleValue: number, parts: string[] }}
    */
@@ -515,29 +484,21 @@ export class Voltmeter {
     if (this._mode === 'signal') {
       const scaleValue = raw * 10;
 
-      if (showAudioTooltip()) {
-        parts.push(gainToDb(raw));
-      }
-
       if (showVoltageTooltip()) {
-        // Vp-p desde pico medido: peak × 2 × 5V/unidad
-        const vpp = (this._rawPeak * 2 * VOLTS_PER_UNIT).toFixed(1);
-        parts.push(`${vpp} Vp-p`);
-        // dBm desde RMS real (ref 600Ω)
-        if (this._rawRms > 0.001) {
-          const vrms = this._rawRms * VOLTS_PER_UNIT;
-          const dBm = 10 * Math.log10(vrms * vrms / (DBM_REF_IMPEDANCE * 0.001));
-          parts.push(`${dBm.toFixed(1)} dBm`);
-        }
+        parts.push(`${(this._rawPeak * 2 * DIGITAL_TO_VOLTAGE).toFixed(1)} Vp-p`);
+      }
+      if (showAudioTooltip() && this._rawRms > 0.001) {
+        const vrms = this._rawRms * DIGITAL_TO_VOLTAGE;
+        parts.push(`${(10 * Math.log10(vrms * vrms / (DBM_REF_IMPEDANCE * 0.001))).toFixed(1)} dBm`);
       }
 
       return { scaleValue, parts };
     } else {
-      const scaleValue = raw * DC_MAX_VOLTAGE;
+      const scaleValue = raw * 5;
 
       if (showVoltageTooltip()) {
-        const sign = scaleValue >= 0 ? '+' : '';
-        parts.push(`${sign}${scaleValue.toFixed(2)} V`);
+        const v = this._rawDC * DIGITAL_TO_VOLTAGE;
+        parts.push(`${v >= 0 ? '+' : ''}${v.toFixed(2)} V`);
       }
 
       return { scaleValue, parts };

@@ -17,12 +17,7 @@
 import { oscBridge } from './oscBridge.js';
 import { escucharMando } from './oscEntrada.js';
 import { MODULE_PARAMETERS } from './oscAddressMap.js';
-import {
-  vcaCalculateGain,
-  vcaCalculateGainLinear,
-  sliderToDialLinear,
-  isFaderLinearResponseEnabled
-} from '../utils/voltageConstants.js';
+import { faderToGain } from '../utils/voltageConstants.js';
 import { flashGlow } from '../ui/glowManager.js';
 
 /**
@@ -237,12 +232,7 @@ class OutputChannelOSCSync {
    * @private
    */
   _applyLevel(outputChannel, dialValue) {
-    const cv = outputChannel.values.externalCV || 0;
-    const gain = isFaderLinearResponseEnabled()
-      ? vcaCalculateGainLinear(dialValue, cv)
-      : vcaCalculateGain(dialValue, cv);
-    const ramp = 0.06;
-    outputChannel.engine.setOutputLevel(outputChannel.channelIndex, gain, { ramp });
+    outputChannel.engine.setOutputLevel(outputChannel.channelIndex, faderToGain(dialValue), { ramp: 0.06 });
   }
 
   /**

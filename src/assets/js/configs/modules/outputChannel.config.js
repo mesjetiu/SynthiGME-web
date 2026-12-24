@@ -1,19 +1,11 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// OUTPUT CHANNEL CONFIG
+// LOS OCHO CANALES DE SALIDA
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Configuración de los 8 canales de salida del Synthi 100.
-//
-// El Synthi 100 versión Cuenca/Datanomics 1982 utiliza el chip VCA CEM 3330
-// para control de ganancia por voltaje en los canales de salida.
-//
-// Características del hardware:
-// - Fader: potenciómetro lineal 10kΩ, genera 0V (posición 10) a -12V (posición 0)
-// - VCA: respuesta logarítmica de 10 dB por voltio aplicado
-// - CV externo: se suma algebraicamente (entrada desde matriz columnas 42-49)
-// - Corte mecánico: en posición 0, el fader desconecta (ignora CV externo)
-//
-// Referencias: Manual Técnico Datanomics 1982, plano D100-08W1
+// Planos de Datanomics, 1982: D100-08 C1 y W1 (VCA doble CEM 3330, filtro y
+// salida), D100-20 C1 y W1 (panorama), D100-13 C1 y W1 (medidores).
+// El circuito, resuelto aparte: design/salidas/circuito.mjs
+// La comprobación entera: module_research/output_channels/comprobacion_2026-12.md
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -32,17 +24,14 @@ export default {
     // Knob FILTER - Control de filtro LP/HP (escala dial -5 a 5)
     // ───────────────────────────────────────────────────────────────────
     // Escala dial Synthi 100 (-5 a 5):
-    //   -5: Lowpass activo (fc ≈ 677 Hz, atenúa agudos a 6 dB/oct)
-    //    0: Respuesta plana (sin coloración, 0 dB en todo el espectro)
-    //   +5: Shelving HF (+6 dB por encima de ~677 Hz, graves intactos)
-    //
-    // El valor del dial se convierte internamente a bipolar (-1 a +1)
-    // y se envía al AudioParam filterPosition del worklet RC.
+    //   -5: paso bajo (−3 dB hacia 700 Hz)
+    //    0: el centro, casi plano: 1,5 dB más de graves, y −2 dB arriba del todo
+    //   +5: paso alto (−3 dB hacia 1 kHz)
     // ───────────────────────────────────────────────────────────────────
     filter: {
       min: -5,
       max: 5,
-      initial: 0,           // Respuesta plana por defecto (centro)
+      initial: 0,           // Centro
       curve: 'linear',
       pixelsForFullRange: 900  // Alta resolución (6× default)
     },
@@ -74,12 +63,8 @@ export default {
     // ───────────────────────────────────────────────────────────────────
     // Fader LEVEL - Control de nivel de salida (escala 0-10)
     // ───────────────────────────────────────────────────────────────────
-    // El fader usa escala 0-10 como el dial físico del Synthi 100:
-    //   0: Silencio total (corte mecánico, ignora CV externo)
-    //  10: Ganancia unidad (0 dB)
-    //
-    // El valor del fader se convierte internamente a voltaje de control
-    // mediante vcaDialToVoltage(), y luego a ganancia vía vcaVoltageToGain().
+    // El fader usa escala 0-10 como el dial físico del Synthi 100. No lleva
+    // audio: es la tensión de control del VCA, de −12 V (abajo) a 0 V (arriba).
     // ───────────────────────────────────────────────────────────────────
     level: {
       min: 0,
@@ -108,15 +93,6 @@ export default {
   // ─────────────────────────────────────────────────────────────────────────
   
   audio: {
-    // Tiempo de suavizado para cambios de nivel (evita clicks)
-    levelSmoothingTime: 0.06,
-    
-    // Tiempo de suavizado para cambios de pan
-    panSmoothingTime: 0.03,
-    
-    // Tiempo de suavizado para cambios de filtro
-    filterSmoothingTime: 0.03,
-    
     // ─────────────────────────────────────────────────────────────────────
     // RAMPAS PARA CONTROLES MANUALES (knobs/faders)
     // ─────────────────────────────────────────────────────────────────────
@@ -140,225 +116,58 @@ export default {
       
       // Rampa para el knob de pan
       pan: 0.2
-    },
-    
-    // ───────────────────────────────────────────────────────────────────
-    // CONFIGURACIÓN DEL FILTRO RC PASIVO (Cuenca 1982, plano D100-08 C1)
-    // ───────────────────────────────────────────────────────────────────
-    // Circuito real: Pot 10K LIN + 2× C 0.047µF + buffer CA3140 (ganancia 2×)
-    // Topología: Input → C11 → [Pot] → C12 → GND, wiper → buffer
-    //
-    // Respuesta de audio:
-    //   - Filtro IIR de 1er orden (un polo), pendiente 6 dB/octava
-    //   - τ = R·C = 10kΩ × 47nF = 4.7×10⁻⁴ s
-    //   - LP: fc(-3dB) = 1/(πτ) ≈ 677 Hz (atenúa agudos gradualmente)
-    //   - HP: shelving +6 dB por encima de ~677 Hz (realza agudos)
-    //   - Plano a posición central (0 dB en todo el espectro)
-    //   - Carácter musical: corrección tonal suave, no corte brusco
-    // ───────────────────────────────────────────────────────────────────
-    filter: {
-      capacitance: 47e-9,      // 0.047 µF (C11, C12) — define fc junto con R
-      potResistance: 10000,     // 10 kΩ pot lineal — rango completo del pot
-      order: 1                  // 1er orden → 6 dB/oct, un solo polo a ~339 Hz
-    },
-
-    // ───────────────────────────────────────────────────────────────────
-    // DC BLOCKER — Protección de altavoces en salida final
-    // ───────────────────────────────────────────────────────────────────
-    // Filtro paso-alto de 1er orden que elimina componentes DC y
-    // sub-graves peligrosos SOLO en la ruta hacia altavoces.
-    //
-    // POSICIÓN EN LA CADENA:
-    //   ... → muteNode → 🔵 DC BLOCKER → channelGains → masterGains → 🔊
-    //
-    // La re-entry a la matriz (postVcaNode) NO pasa por este filtro,
-    // preservando señales DC legítimas (joystick, CV) para la matriz.
-    //
-    // Algoritmo: y[n] = x[n] - x[n-1] + R·y[n-1]  (Julius O. Smith III)
-    // donde R = 1 - 2π·fc/fs
-    //
-    // Con fc = 1 Hz:
-    //   - -3 dB a 1 Hz, -0.04 dB a 10 Hz (totalmente inaudible)
-    //   - τ ≈ 159 ms: settling ~800 ms para 5τ
-    //   - Transparente para todo el rango audible (20 Hz – 20 kHz)
-    //   - Bloquea DC puro y sub-graves extremos (<1 Hz)
-    // ───────────────────────────────────────────────────────────────────
-    dcBlocker: {
-      cutoffFrequency: 1       // 1 Hz — protección de altavoces, transparente para audio
     }
   },
 
   // ─────────────────────────────────────────────────────────────────────────
-  // TECHOS DEL CANAL (plano D100-08 C1)
+  // EL CIRCUITO (lo que recibe worklets/outputChannel.worklet.js)
   // ─────────────────────────────────────────────────────────────────────────
-  // La matriz entra directa en la entrada de corriente del VCA, que aguanta mucho
-  // más que ella. Lo que recorta son los operacionales de detrás, a ±12 V, y por
-  // tanto DESPUÉS del fader:
-  //   IC5 (3140), que recoge la corriente del VCA y va a la re-entrada
-  //   IC6 (5534), ×2 tras el filtro, que va a la salida
-  // Las ganancias salen del ajuste del manual: 8 V p-p en la matriz y el fader a
-  // tope dan +16 dBm en 600 Ω (la cuenta, en design/matrices/techos.mjs).
-  //
-  // El techo de la salida es, además, el 0 dBFS de la página: un oscilador de
-  // 8 V p-p con el fader a tope queda 6,7 dB por debajo, y hay sitio para sumar.
-  // ─────────────────────────────────────────────────────────────────────────
-  techos: {
-    gananciaVca: 0.579,     // de la columna a la salida de IC5, fader a tope
-    gananciaSalida: 2,      // de IC5 a la salida de IC6
-    topeReentrada: 10.5,    // V, un 3140 a ±12 V por el lado que antes llega
-    topeSalida: 10          // V, un 5534 a ±12 V
+  circuito: {
+    // ── VCA: CEM 3330, IC9 e IC5 ─────────────────────────────────────────
+    vca: {
+      /**
+       * De la columna de la matriz a la salida de IC5, con el fader a tope. El chip se
+       * queda en lo que diga FADER CAL, y el manual lo ajusta con 8 V p-p en la matriz y
+       * +16 dBm en 600 Ω a la salida: a 50 Hz sale 0,9; a 1 kHz, por el filtro, 1,1.
+       */
+      ganancia: 0.9,
+      /** 36K/1K delante del chip, que da 3 mV por dB: 27 mV/V → 9 dB por voltio */
+      dbPorVoltio: 9,
+      /** R36 100K ‖ C20 330p: 4,8 kHz. No hay más suavizado: con un control de audio hay AM */
+      tauControl: 33e-6,
+      /** Hasta dónde llega IC9, contando lo que se come el ajuste (V, respecto al fader a tope) */
+      min: -12.8,
+      max: 9.1
+    },
+
+    /** Lo que da un operacional a ±12 V: un 3140 (IC5) y un 5534 (IC6, y los del panorama) */
+    topes: { ic5: 10.5, ic6: 10 },
+
+    // ── Filtro: R17-R19 2K7, C11 y C12 47n, mando de 10K con el cursor a masa ──
+    filtro: { resistencia: 2700, condensador: 47e-9, mando: 10000 },
+
+    // ── Salida: los acoplos, C10 delante del filtro y C14 a la salida ────
+    salida: { c10: 10e-6, c14: 22e-6, carga: 3600 },
+
+    // ── Panorama (D100-20 C1): 10K + 10K por lado, 33K en el sumador ─────
+    pan: { rama: 10000, mando: 10000, realimentacion: 33000 },
+
+    // ── Medidor, en SIG (D100-13 C1): C1 16 µ y D2 OA47 fijan la onda por abajo ──
+    // `carga` es R6 470R más el aparato, que el plano no dice cuál es: sale de la
+    // sensibilidad que da el libro de Belgrado para el mismo medidor.
+    medidor: { c1: 16e-6, carga: 1100, diodo: 0.2, cada: 0.1 }
   },
 
   // ─────────────────────────────────────────────────────────────────────────
-  // CONFIGURACIÓN DEL VCA CEM 3330 (Cuenca/Datanomics 1982)
-  // ─────────────────────────────────────────────────────────────────────────
-  //
-  // El VCA (Voltage Controlled Amplifier) del output channel convierte el
-  // voltaje de control (suma del fader + CV externo) a ganancia de audio.
-  //
-  // Cadena de señal:
-  //   Fader (0-10) → Voltaje (-12V a 0V) → + CV externo → VCA → Ganancia
-  //
-  // El fader NO procesa audio directamente. Genera un voltaje de control
-  // que alimenta el VCA junto con CV externos de la matriz.
-  //
-  // ─────────────────────────────────────────────────────────────────────────
-  
-  vca: {
-    // ───────────────────────────────────────────────────────────────────
-    // Sensibilidad del VCA
-    // ───────────────────────────────────────────────────────────────────
-    // El CEM 3330 tiene una pendiente de 10 dB por cada voltio aplicado.
-    // Esto significa que:
-    //   0V → 0 dB (ganancia 1.0)
-    //  -6V → -60 dB (ganancia 0.001)
-    // -12V → -120 dB (silencio absoluto)
-    // ───────────────────────────────────────────────────────────────────
-    dbPerVolt: 10,
-    
-    // ───────────────────────────────────────────────────────────────────
-    // Rango de voltaje del slider
-    // ───────────────────────────────────────────────────────────────────
-    // El fader es un potenciómetro lineal de 10kΩ conectado entre 0V y -12V.
-    // La relación dial→voltaje es estrictamente lineal.
-    // ───────────────────────────────────────────────────────────────────
-    sliderVoltage: {
-      atMax: 0,             // Voltaje en posición 10 del dial (0V = 0 dB)
-      atMin: -12            // Voltaje en posición 0 del dial (-12V = -120 dB)
-    },
-    
-    // ───────────────────────────────────────────────────────────────────
-    // Umbral de corte total
-    // ───────────────────────────────────────────────────────────────────
-    // Por debajo de este voltaje, el VCA produce silencio absoluto.
-    // En el hardware, esto corresponde al punto donde el fader desconecta
-    // mecánicamente el circuito.
-    // ───────────────────────────────────────────────────────────────────
-    cutoffVoltage: -12,     // -12V → ganancia = 0
-    
-    // ───────────────────────────────────────────────────────────────────
-    // Saturación para CV positivo
-    // ───────────────────────────────────────────────────────────────────
-    // Cuando el CV sumado (fader + externo) supera 0V, el VCA entra en
-    // zona de saturación. Los raíles de alimentación ±12V limitan el
-    // voltaje de control, produciendo compresión progresiva.
-    //
-    // El manual técnico advierte: "a niveles altos de control positivo,
-    // la intermodulación se vuelve notable y generalmente indeseable"
-    //
-    // Modelo de saturación:
-    //   compressed = softZoneWidth × ratio / (1 + ratio × softness)
-    // donde ratio = excessVoltage / softZoneWidth
-    // (cálculo del hilo principal, con el fader). Con un CV en el canal manda
-    // vcaProcessor.worklet.js, que sigue a 10 dB/V al pasar de 0 V y comprime
-    // hacia el mismo hardLimit con una tanh.
-    //
-    // Propiedades:
-    // - linearThreshold: voltaje donde empieza la saturación (típicamente 0V)
-    // - hardLimit: voltaje máximo efectivo (raíl de alimentación)
-    // - softness: controla qué tan agresiva es la compresión
-    //   - softness = 1: compresión suave, curva gradual
-    //   - softness = 2: compresión moderada (default)
-    //   - softness = 3+: compresión agresiva, satura rápido
-    // ───────────────────────────────────────────────────────────────────
-    saturation: {
-      linearThreshold: 0,   // Voltaje donde empieza la saturación
-      hardLimit: 3,         // Voltaje máximo (≈ +30 dB teórico, ~3.16× ganancia)
-      softness: 2           // Factor de suavidad de la compresión
-    },
-    
-    // ───────────────────────────────────────────────────────────────────
-    // FILTRO ANTI-CLICK (Slew Limiter)
-    // ───────────────────────────────────────────────────────────────────
-    // El circuito de control del VCA incluye un filtro paso-bajo de 1 polo
-    // para prevenir clicks audibles causados por cambios bruscos de voltaje.
-    //
-    // UBICACIÓN EN EL CIRCUITO (Manual Técnico Datanomics 1982):
-    //   El filtro está DESPUÉS de la suma de Fader + CV externo:
-    //
-    //   Fader (voltaje) ─┬─→ [SUMA] ─→ [LPF τ=5ms] ─→ VCA (ganancia)
-    //                    │
-    //   CV externo ──────┘
-    //
-    //   Por tanto, el filtro afecta TANTO al fader COMO al CV externo.
-    //   Cambios rápidos de cualquiera de los dos se suavizan igual.
-    //
-    // ESPECIFICACIONES DEL HARDWARE:
-    //   - Constante de tiempo: τ = 5 ms (R × C del filtro RC)
-    //   - Frecuencia de corte: fc = 1/(2πτ) ≈ 31.8 Hz
-    //   - Pendiente: -6 dB/octava (filtro de 1 polo)
-    //
-    // CONSECUENCIAS:
-    //   - Señales de control > 32 Hz se atenúan significativamente
-    //   - AM (modulación de amplitud) a frecuencias de audio NO es posible
-    //   - Solo responde a: envolventes suaves, LFOs lentos (<30 Hz), faders
-    //   - Movimientos rápidos del fader (incluso via OSC) se suavizan
-    //   - Este comportamiento es FIEL al hardware real de Cuenca
-    //
-    // NOTA HISTÓRICA:
-    //   Versiones anteriores del Synthi 100 tenían un selector "Fast Response"
-    //   (τ = 150 μs, fc ≈ 1060 Hz) en canales 5, 6 y 7. El modelo de Cuenca
-    //   de 1982 NO incluye esta opción - todos los canales usan 5 ms.
-    //
-    // PARÁMETROS:
-    //   - slewTime: Constante de tiempo τ en segundos (default: 0.005 = 5ms)
-    //   - Fórmula del filtro IIR: y[n] = y[n-1] + α × (x[n] - y[n-1])
-    //     donde α = 1 - e^(-1/(fs × τ))
-    // ───────────────────────────────────────────────────────────────────
-    antiClickFilter: {
-      slewTime: 0.005,      // 5 ms - constante de tiempo del hardware Cuenca
-      // Referencia: fc = 1/(2π × 0.005) ≈ 31.83 Hz
-      // Valores alternativos para experimentación:
-      // - 0.00015: Fast Response (150 μs, fc ≈ 1060 Hz) - NO disponible en Cuenca
-      // - 0.010:   Doble τ (10 ms, fc ≈ 16 Hz) - más suave aún
-      // - 0.001:   Más rápido (1 ms, fc ≈ 159 Hz) - para efectos AM suaves
-    }
-  },
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // VOLTÍMETRO — Parámetros del medidor de aguja (Panel 4)
-  // ─────────────────────────────────────────────────────────────────────────
-  //
-  // Implementación digital del Quad Meter Amplifier (PC-13, plano D100-13 C1).
-  // Cada output channel tiene un voltímetro analógico de aguja que lee
-  // la señal post-VCA (pre-filtro, pre-mute).
-  //
-  // Dos modos seleccionables por toggle:
-  //   Signal Levels (AC) — rectificador + LPF envolvente
-  //   Control Voltages (DC) — voltaje DC bipolar directo
-  //
-  // Conversión fundamental: 1.0 unidad Web Audio ≡ 5.0V del Synthi 100.
+  // VOLTÍMETRO — la aguja (Panel 4). Lee la salida del VCA, delante del filtro
+  // y del silencio.
   // ─────────────────────────────────────────────────────────────────────────
 
   voltmeter: {
-    // ── Parámetros de medición ─────────────────────────────────────────
-
-    /** Factor de conversión: 1.0 Web Audio = 5.0V hardware */
-    voltsPerUnit: 5.0,
-    /** Voltaje máximo en modo DC (±5V) — rango útil CV del Synthi 100 */
-    dcMaxVoltage: 5.0,
-    /** Nivel máximo en modo AC (escala 0-10, normalizado a 0-1) */
-    acMaxLevel: 1.0,
+    /** Fondo de escala en DC: ±2,5 V (R4 4K7 y un aparato de 1 mA) */
+    dcFullScale: 2.5,
+    /** Fondo de escala en SIG: media de la onda fijada, en V. Con un seno, 2,7 V p-p */
+    signalFullScale: 1.1,
     /** Impedancia de referencia para dBm (600Ω, estándar audio pro) */
     dbmRefImpedance: 600,
 
@@ -380,13 +189,6 @@ export default {
     needleAngleMin: -50,
     /** Ángulo máximo (fondo de escala o extremo positivo DC) */
     needleAngleMax: 50,
-
-    // ── Lectura y buffer ───────────────────────────────────────────────
-
-    /** Tamaño del buffer FFT del AnalyserNode (potencia de 2) */
-    fftSize: 256,
-    /** Intervalo de refresco del medidor (ms), ~30 FPS */
-    refreshInterval: 33,
 
     // ── Tooltip ────────────────────────────────────────────────────────
 

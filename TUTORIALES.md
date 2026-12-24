@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (24-dic-2026): 24 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los ocho de los teclados, los nueve del secuenciador y el de afinarlo. Carlos aprobó el primero, «Haz sonar un
+**Estado (24-dic-2026): 25 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los ocho de los teclados, los nueve del secuenciador, el de afinarlo y el del Gabinete de Cuenca. Carlos aprobó el primero, «Haz sonar un
 oscilador»; de los demás aún no ha dicho nada. El curso se sigue entero sin esperar (`CADENA-2.md`, A7 a A12), y lo que él diga manda sobre los siguientes. Están en `src/assets/js/tutoriales/`, solo en
 español (abajo, «Lo que hay hecho»).
 

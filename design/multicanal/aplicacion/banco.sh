@@ -20,6 +20,6 @@ arranca() {
 conapp() {
   echo '{"activo":true}' > "$DATOS/multicanal.json"
   export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
-  MAS=${1:+$(realpath "$1")} PATH=$AQUI/env:$PATH LD_LIBRARY_PATH=$LDP xvfb-run -a "$(command -v node)" "$AQUI/abre.mjs"
+  MAS=${1:+$(realpath "$1")} PATH=$AQUI/env:$P/usr/bin:$PATH LD_LIBRARY_PATH=$LDP xvfb-run -a "$(command -v node)" "$AQUI/abre.mjs"
 }
 para() { kill $(cat "$BANCO/pids"); }

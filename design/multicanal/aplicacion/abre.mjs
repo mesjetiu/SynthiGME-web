@@ -1,11 +1,13 @@
 import { createRequire } from 'node:module'; import { execSync, spawn } from 'node:child_process'; import fs from 'node:fs';
 const W = process.env.W; const require = createRequire(W + '/x.js'); const { _electron } = require('playwright');
 const pw = (c) => { try { return execSync(c, { env: { ...process.env, LD_LIBRARY_PATH: process.env.LDP } }).toString().trim(); } catch (e) { return 'ERR ' + e.stderr; } };
-const app = await _electron.launch({ args: [W, '--no-sandbox', `--user-data-dir=${process.env.DATOS}`], executablePath: W + '/node_modules/electron/dist/electron' });
+const app = await _electron.launch({ args: [W, '--no-sandbox', `--user-data-dir=${process.env.DATOS}`], executablePath: process.env.ELECTRON || W + '/node_modules/electron/dist/electron' }); // ELECTRON: con otra versión, para comparar
 let salio = false; app.process().on('exit', () => { salio = true; }); app.process().stderr.on('data', d => /ulticanal|pipewire/i.test(d) && process.stderr.write(d));
 const p = await app.firstWindow(); p.on('dialog', () => {});
 p.on('console', m => /multicanal|error|cruce|ultichannel/i.test(m.text()) && console.log('  >', m.text().slice(0, 250)));
 await p.waitForFunction(() => window._synthApp?.audioSettingsModal, null, { timeout: 60000 });
+// Con un perfil nuevo no hay modo guardado, y abriría en estéreo
+if (await p.evaluate(() => { const k = 'synthigme-output-mode', falta = localStorage[k] !== 'multichannel'; localStorage[k] = 'multichannel'; return falta; })) { await p.reload(); await p.waitForFunction(() => window._synthApp?.audioSettingsModal, null, { timeout: 60000 }); }
 const t0 = Date.now(); await p.evaluate(() => window._synthApp.ensureAudio()); console.log('ensureAudio', Date.now() - t0, 'ms');
 await p.waitForTimeout(3000);
 const estado = () => p.evaluate(async () => { const a = window._synthApp, m = a.audioSettingsModal, c = a._multicanal; const e = c && await new Promise(f => { c.entra.port.onmessage = x => f(x.data); c.entra.port.postMessage('estado'); });

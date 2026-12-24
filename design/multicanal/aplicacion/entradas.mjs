@@ -20,7 +20,7 @@ for o in json.JSONDecoder().raw_decode(sys.stdin.read())[0]:
       a._medidor.connect(Object.assign(c.createGain(), {})); const z = c.createGain(); z.gain.value = 0; a._medidor.connect(z).connect(e.merger, 0, 0);
       const buf = c.createBuffer(1, 96000, 48000); buf.getChannelData(0)[1000] = .5; const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(e.masterGains[4]); s.start(); s.connect(m, 0, 12);
       for (let i = 0; i < 8; i++) { a.inputAmplifiers.gainNodes[i].gain.value = 1; a.inputAmplifiers.getInputNode(i).connect(m, 0, i); }
-      a._treatmentReturnModules.forEach((r, i) => r.getInputNode().connect(m, 0, 8 + i));
+      a._treatmentReturnModules.forEach((r, i) => { const n = r.getInputNode(); n.gain.value = 1; n.connect(m, 0, 8 + i); });
       a._medidor.port.start?.();
     }
     const b = await new Promise(f => { let n = 0; a._medidor.port.onmessage = x => { if (n++) f(x.data); }; });

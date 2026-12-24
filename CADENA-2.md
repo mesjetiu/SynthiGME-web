@@ -11,7 +11,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | | Eslabón | Estado |
 |---|---|---|
 | A1 | Lo que gasta el sonido, y la señal seguida de punta a punta | **hecho** (24-dic-2026): `design/coste/LEEME.md` |
-| A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | pendiente |
+| A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | **en curso** (24-dic-2026) |
 | A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | pendiente |
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | pendiente |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | pendiente |

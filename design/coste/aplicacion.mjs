@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Lo que gasta el sonido con la aplicación entera: cuánto procesador se lleva el hilo de audio en cada montaje.
 //   node design/coste/aplicacion.mjs [web=../../src] [montaje,montaje…]
-//   FRENO=10 node …   deja a todo el navegador un tanto por ciento de un núcleo (cgroup), para imitar un móvil
-// 100 % es el hilo entero: por encima de unos 70, cortes.
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+//   FRENO=4 node …    deja al hilo de audio una cuarta parte de su núcleo, como si el procesador fuera cuatro veces más lento
+// 100 % es el hilo entero: por encima de unos 70, cortes. Con freno, lo que cuenta es si el reloj del audio sigue al 100 %.
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
 import { abrir } from '../tutoriales/servir.mjs';
 import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
@@ -81,9 +81,26 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   // Ocioso, el procesador baja de 3,5 GHz a 0,8 y todo parece gastar el triple: un hilo dando vueltas en otro núcleo lo mantiene arriba
   const marcha = spawn(process.execPath, ['-e', 'for(;;);'], { stdio: 'ignore' });
   process.on('exit', () => marcha.kill());
+  // El freno pide un grupo de procesos propio donde se pueda mandar: se vuelve a lanzar dentro de uno
+  const { FRENO, DENTRO } = process.env;
+  if (FRENO && !DENTRO) {
+    marcha.kill();
+    execFileSync('systemd-run', ['--user', '--scope', '-q', '-p', 'Delegate=yes', '--', process.execPath, ...process.argv.slice(1)],
+      { stdio: 'inherit', env: { XDG_RUNTIME_DIR: `/run/user/${process.getuid()}`, ...process.env, DENTRO: '1' } });
+    process.exit(0);
+  }
+  const grupo = FRENO && `/sys/fs/cgroup${readFileSync('/proc/self/cgroup', 'utf8').trim().split('::')[1]}`;
+  if (FRENO) {
+    mkdirSync(`${grupo}/audio`);
+    writeFileSync(`${grupo}/audio/cgroup.type`, 'threaded');
+    writeFileSync(`${grupo}/cgroup.subtree_control`, '+cpu');
+    writeFileSync(`${grupo}/audio/cpu.max`, `1000 ${Math.round(1000 * FRENO)}`);
+    console.log(`el hilo de audio, ${FRENO} veces más despacio`);
+  }
   for (const nombre of cuales ? cuales.split(',') : Object.keys(MONTAJES)) {
     const { page, errores, cerrar } = await abrir({ web, antes: APUNTAR });
     await montar(page, MONTAJES[nombre]);
+    if (FRENO) for (const [k, h] of hilos()) if (/Realtime Audio/.test(h.nombre)) writeFileSync(`${grupo}/audio/cgroup.threads`, k.split('/')[1]);
     await espera(4000);
     const reloj = () => page.evaluate(() => [window._synthApp.engine.audioCtx.currentTime, performance.now() / 1000]);
     const antes = hilos(), [a0, r0] = await reloj(), t0 = process.hrtime.bigint();

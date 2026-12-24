@@ -12,7 +12,7 @@ describe('en reposo', () => {
   it('los osciladores 10 a 12 duermen al quitarles el pin de control, y vuelven a sonar', async () => {
     const s = await synthiQueSuena();
     const pin = (poner) => s.pin('control', 'osc/10/triPulse', 'lp/1/frequency', { poner });
-    s.poner('osc/10/triangleLevel', 5);
+    s.poner('osc/10/triangleLevel', 1);
     await pin(true);
     s.reposo.flushPendingUpdate();
     const osc = s.app._panelAudios[3].nodes[9].multiOsc;

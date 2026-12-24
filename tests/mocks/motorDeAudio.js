@@ -338,11 +338,11 @@ export async function synthiQueSuena(opciones = {}) {
   })[k];
   return {
     app, ctx, engine, reposo, modulos,
-    /** Un mando, en su dial. */
+    /** Un mando, en su dial. Los del oscilador van de 0 a 1, menos la frecuencia, como en la aplicación. */
     poner(mando, v) {
       const p = mando.split('/'), que = p.at(-1), Que = que[0].toUpperCase() + que.slice(1);
       if (p[0] === 'osc') {
-        const i = p[1] - 1; diales[i][CLAVES.indexOf(que)] = v;
+        const i = p[1] - 1; diales[i][CLAVES.indexOf(que)] = que === 'range' ? v === 'lo' : v;
         const d = diales[i];
         Object.assign(getOrCreateOscState(app._panelAudios[3], i), estadoDesdeMandos(d.slice(0, 7), d[7]));
         const nodo = app._panelAudios[3].nodes[i];

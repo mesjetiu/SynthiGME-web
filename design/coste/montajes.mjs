@@ -1,7 +1,7 @@
 // Los montajes con que se mide lo que gasta el sonido. Mandos y pines, por su nombre (sala/mandos.js y tutoriales/filas.js).
 const N = (n) => Array.from({ length: n }, (_, i) => i + 1);
-const oscilador = (n, frecuencia, resto = {}) => ({ [`osc/${n}/frequency`]: frecuencia, [`osc/${n}/sineLevel`]: 5, [`osc/${n}/sawtoothLevel`]: 5, [`osc/${n}/triangleLevel`]: 5,
-  [`osc/${n}/pulseLevel`]: 5, ...Object.fromEntries(Object.entries(resto).map(([k, v]) => [`osc/${n}/${k}`, v])) });
+const oscilador = (n, frecuencia, resto = {}) => ({ [`osc/${n}/frequency`]: frecuencia, [`osc/${n}/sineLevel`]: 1, [`osc/${n}/sawtoothLevel`]: 1, [`osc/${n}/triangleLevel`]: 1,
+  [`osc/${n}/pulseLevel`]: 1, ...Object.fromEntries(Object.entries(resto).map(([k, v]) => [`osc/${n}/${k}`, v])) });
 
 /** Un audio sin nada dentro: lo que cobra el navegador por tenerlo encendido. */
 export const vacio = { vacio: true };
@@ -12,7 +12,7 @@ export const fabrica = { mandos: {}, pines: [] };
 /** Tres osciladores por un filtro que se mueve, una envolvente que se repite sola y la reverb. */
 export const normal = {
   mandos: {
-    ...oscilador(1, 4), ...oscilador(2, 4.02), ...oscilador(3, 3.4), ...oscilador(10, 4, { range: true }),
+    ...oscilador(1, 4), ...oscilador(2, 4.02), ...oscilador(3, 3.4), ...oscilador(10, 4, { range: 'lo' }),
     'lp/1/frequency': 6, 'lp/1/response': 5, 'lp/1/level': 8,
     'env/1/mode': 1, 'env/1/attack': 3, 'env/1/decay': 5, 'env/1/sustain': 5, 'env/1/release': 5, 'env/1/signalLevel': 8,
     'reverb/mix': 5, 'reverb/level': 7,

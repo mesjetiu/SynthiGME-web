@@ -14,7 +14,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | **hecho** (24-dic-2026): `design/sonidos/LEEME.md` |
 | A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | **hecho** (24-dic-2026) |
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | **hecho** (24-dic-2026): `design/zoom-general/ESTUDIO.md`, al final |
-| A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | **en curso** (24-dic-2026) |
+| A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | **hecho** (24-dic-2026): `DEVELOPMENT.md`, «Los dos paquetes de Linux» |
 | A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | pendiente |
 | A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |
 | A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | pendiente |
@@ -119,6 +119,10 @@ llevarlas hechas de fábrica se descarta: pesa en la descarga y enseña otra cos
 - Los documentos: `ARCHITECTURE.md` contra el código, que ha cambiado mucho; `HOJA-DE-RUTA.md`, que aún cuenta noviembre, reducida a dónde estamos y qué sigue; `TODO.md` y `QUE-FALTA.md`, sin lo ya
   hecho; `README.md`. La historia que valga la pena, a su sitio; lo demás está en git.
 
+**Hecho.** La ventana corre con el sandbox puesto. `npm run build:electron:linux` saca el AppImage y un `.deb` con su perfil de AppArmor, probado por dentro e instalado en un Ubuntu 24.04 de
+contenedor: abre con el sandbox, y el menú, los patches, la grabación, OSC y el multicanal funcionan. Lo que impedía abrir el AppImage con doble clic era `libfuse2`, y ya no la pide. De paso, un
+fallo: al pedir el multicanal, el AppImage se cerraba y no volvía. Los documentos dicen lo de hoy, y un test avisa si `ARCHITECTURE.md` cita un fichero que ya no está. No se ha tocado `src/`.
+
 ## A6 a A12. Los tutoriales
 
 Diseño, formato, catálogo y fuentes, en `TUTORIALES.md`; cómo se hicieron los últimos, en los eslabones 4 y 5 de `CADENA-2026-12.md`. El Handbook es la primera fuente; la página que se cite se afina antes a
@@ -161,6 +165,9 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **Pines con un solo toque** (A3): de serie, apagado. Si al probarlo va mejor, se puede dejar de serie al tacto (`ui/ajustes/catalogo.js`).
 - **Una rampa por OSC o MIDI se da por acabada a los 0,5 s de silencio** (A3), y ahí queda como un paso de deshacer.
 
+- **Firmar los ejecutables de Windows** (A5): sin firma, los Windows 11 nuevos no los abren. SignPath lo hace gratis, pero lo ha de pedir él y hoy faltan cosas: `design/electron/FIRMA-WINDOWS.md`.
+- **Las teclas `1`-`7`** (A5) sacan el panel a una ventana también en el modo zoom. La otra opción: que acerquen la vista a él.
+
 ## Para que Carlos lo escuche o lo pruebe
 
 *(Lo va llenando cada eslabón.)*
@@ -174,3 +181,5 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **Pines con un solo toque, en el móvil** (A3): Ajustes → Manejo. ¿Se ponen donde se quiere, o se escapa alguno al mover la vista?
 - **En el móvil, girar mandos** (A4): acercarse a un panel, tocar uno y girarlo, también nada más acabar el zoom. ¿Se mueve al momento? Y al abrir, ¿se nota algo borroso en los primeros segundos?
 - **Un teclado o una pedalera MIDI** (A3): pulsación larga en GATE, en un HI/LO o en un botón del secuenciador, «MIDI Learn», y tocar una tecla. GATE dura lo que se tenga la tecla.
+- **El `.deb`, en un Ubuntu de verdad** (A5): `sudo apt install ./SynthiGME-….deb`. ¿Sale en el menú y abre? Es lo único que no se ha podido ver sin instalarlo: que el sistema acepte su perfil.
+- **El AppImage, con doble clic** (A5), y con una tarjeta de verdad, encender el multicanal: ha de cerrarse y volver a abrirse solo.

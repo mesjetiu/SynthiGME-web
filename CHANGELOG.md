@@ -35,8 +35,12 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   derecho o una pulsación larga, como en las perillas.
 - **OSC en lo que no lo tenía**: los ocho filtros, el banco de octavas y los voltímetros (`OSC.md`).
 - **Los mandos, con el teclado**: Tab para llegar y las flechas para girarlos; la vista va detrás. Y con nombre para los lectores de pantalla.
+- **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **La aplicación de escritorio corre encerrada en el *sandbox* de Chromium**, como un navegador. Se había quitado por el programa nativo del multicanal, que ya no está.
+- **El AppImage abre con doble clic en los Ubuntu nuevos**, sin instalar `libfuse2`.
+- **Los documentos, al día**: `ARCHITECTURE.md` contra el código, y la hoja de ruta, los pendientes y el README con lo que hay hoy.
 - **Agarrar y soltar un mando en el móvil, al momento**: antes, medio segundo cada vez. También con lo nítido aún llegando tras un zoom, que ya no vuelve a empezar.
 - **Se abre antes**: una cuarta parte menos de espera en un PC y una quinta en un aparato lento. Las primeras fotos de los paneles van a media resolución, que de lejos no se nota, y las
   buenas se hacen enseguida, sin estorbar.
@@ -156,6 +160,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **El AppImage no volvía a abrirse** al activar el multicanal: se cerraba y ahí se quedaba.
 - **Un interruptor o un pin tocados justo después de un zoom** oyen el toque a la primera. A veces se perdía, y a veces ponía el pin sin enseñar antes qué une.
 - **Cargar un patch o reiniciar daba un chasquido** más fuerte que lo que estaba sonando. Ahora el sonido baja unas centésimas mientras se cambia todo.
 - **Un botón pulsado con el ratón nada más acabar un zoom ya no pierde el clic**: hacía falta pulsarlo otra vez.

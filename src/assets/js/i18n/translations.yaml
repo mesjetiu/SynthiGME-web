@@ -4169,6 +4169,528 @@ patches.lastSession.no:
   pt: Começar do zero
   cs: Začít znovu
 
+patches.tab.mine:
+  en: "Saved"
+  es: "Guardados"
+  fr: "Enregistrés"
+  de: "Gespeichert"
+  it: "Salvati"
+  pt: "Guardados"
+  cs: "Uložené"
+
+sounds.title:
+  en: "Example sounds"
+  es: "Sonidos de ejemplo"
+  fr: "Sons d'exemple"
+  de: "Beispielklänge"
+  it: "Suoni di esempio"
+  pt: "Sons de exemplo"
+  cs: "Ukázkové zvuky"
+
+sounds.detail:
+  en: "Open and play"
+  es: "Abrir y tocar"
+  fr: "Ouvrir et jouer"
+  de: "Öffnen und spielen"
+  it: "Apri e suona"
+  pt: "Abrir e tocar"
+  cs: "Otevřít a hrát"
+
+sounds.startHere:
+  en: "Or start with an example sound"
+  es: "O empieza por un sonido de ejemplo"
+  fr: "Ou commencez par un son d'exemple"
+  de: "Oder mit einem Beispielklang beginnen"
+  it: "Oppure comincia da un suono di esempio"
+  pt: "Ou começa por um som de exemplo"
+  cs: "Nebo začněte ukázkovým zvukem"
+
+sounds.undoHint:
+  en: "Opening one does not lose what you had: you can undo it."
+  es: "Abrir uno no pierde lo que tenías: se puede deshacer."
+  fr: "En ouvrir un ne perd pas ce que vous aviez : on peut annuler."
+  de: "Beim Öffnen geht nichts verloren: Es lässt sich rückgängig machen."
+  it: "Aprirne uno non fa perdere quello che avevi: si può annullare."
+  pt: "Abrir um não perde o que tinhas: pode-se desfazer."
+  cs: "Otevřením o nic nepřijdete: lze to vrátit zpět."
+
+sounds.for.solo:
+  en: "They play by themselves"
+  es: "Suenan solos"
+  fr: "Ils jouent tout seuls"
+  de: "Klingen von selbst"
+  it: "Suonano da soli"
+  pt: "Tocam sozinhos"
+  cs: "Hrají samy"
+
+sounds.for.teclado:
+  en: "For the keyboards"
+  es: "Para los teclados"
+  fr: "Pour les claviers"
+  de: "Für die Tastaturen"
+  it: "Per le tastiere"
+  pt: "Para os teclados"
+  cs: "Pro klávesnice"
+
+sounds.for.secuenciador:
+  en: "For the sequencer"
+  es: "Para el secuenciador"
+  fr: "Pour le séquenceur"
+  de: "Für den Sequenzer"
+  it: "Per il sequencer"
+  pt: "Para o sequenciador"
+  cs: "Pro sekvencer"
+
+sounds.link:
+  en: "Copy its link"
+  es: "Copiar su enlace"
+  fr: "Copier son lien"
+  de: "Link kopieren"
+  it: "Copia il suo link"
+  pt: "Copiar a ligação"
+  cs: "Kopírovat odkaz"
+
+sounds.linkCopied:
+  en: "Link copied"
+  es: "Enlace copiado"
+  fr: "Lien copié"
+  de: "Link kopiert"
+  it: "Link copiato"
+  pt: "Ligação copiada"
+  cs: "Odkaz zkopírován"
+
+sounds.touch:
+  en: "Try:"
+  es: "Para tocar:"
+  fr: "À essayer :"
+  de: "Zum Ausprobieren:"
+  it: "Da provare:"
+  pt: "Para experimentar:"
+  cs: "Vyzkoušejte:"
+
+sounds.source:
+  en: "From the {libro}, p. {paginas}"
+  es: "Del {libro}, p. {paginas}"
+  fr: "Tiré du {libro}, p. {paginas}"
+  de: "Aus dem {libro}, S. {paginas}"
+  it: "Dal {libro}, p. {paginas}"
+  pt: "Do {libro}, p. {paginas}"
+  cs: "Z knihy {libro}, s. {paginas}"
+
+sounds.listen:
+  en: "Listen"
+  es: "Escuchar"
+  fr: "Écouter"
+  de: "Anhören"
+  it: "Ascolta"
+  pt: "Ouvir"
+  cs: "Poslechnout"
+
+sounds.back:
+  en: "Back to what I had"
+  es: "Volver a lo que había"
+  fr: "Revenir à ce que j'avais"
+  de: "Zurück zu vorher"
+  it: "Torna a quello di prima"
+  pt: "Voltar ao que havia"
+  cs: "Zpět k původnímu"
+
+sounds.others:
+  en: "Other sounds"
+  es: "Otros sonidos"
+  fr: "Autres sons"
+  de: "Andere Klänge"
+  it: "Altri suoni"
+  pt: "Outros sons"
+  cs: "Další zvuky"
+
+sounds.close:
+  en: "Close the card"
+  es: "Cerrar la tarjeta"
+  fr: "Fermer la fiche"
+  de: "Karte schließen"
+  it: "Chiudi la scheda"
+  pt: "Fechar o cartão"
+  cs: "Zavřít kartu"
+
+sounds.viento.name:
+  en: "Wind"
+  es: "Viento"
+  fr: "Vent"
+  de: "Wind"
+  it: "Vento"
+  pt: "Vento"
+  cs: "Vítr"
+
+sounds.viento.hear:
+  en: "Two gusts that whistle and drop on their own, one on each side."
+  es: "Dos ráfagas que silban y bajan solas, una a cada lado."
+  fr: "Deux rafales qui sifflent et retombent toutes seules, une de chaque côté."
+  de: "Zwei Böen, die von selbst pfeifen und abflauen, auf jeder Seite eine."
+  it: "Due raffiche che fischiano e calano da sole, una per lato."
+  pt: "Duas rajadas que assobiam e descem sozinhas, uma de cada lado."
+  cs: "Dva poryvy, které samy hvízdají a slábnou, každý z jedné strany."
+
+sounds.viento.touch:
+  en: "Response on low pass filters 1 and 2 (panel 1): with more it whistles, with less it blows."
+  es: "Response, en los filtros de paso bajo 1 y 2 (panel 1): con más silba, con menos sopla."
+  fr: "Response, sur les filtres passe-bas 1 et 2 (panneau 1) : plus haut, ça siffle ; plus bas, ça souffle."
+  de: "Response an den Tiefpassfiltern 1 und 2 (Panel 1): mehr pfeift, weniger weht."
+  it: "Response, nei filtri passa-basso 1 e 2 (pannello 1): di più fischia, di meno soffia."
+  pt: "Response, nos filtros passa-baixo 1 e 2 (painel 1): com mais assobia, com menos sopra."
+  cs: "Response na dolních propustech 1 a 2 (panel 1): víc hvízdá, míň fouká."
+
+sounds.pizzicato.name:
+  en: "Pizzicato"
+  es: "Pizzicato"
+  fr: "Pizzicato"
+  de: "Pizzicato"
+  it: "Pizzicato"
+  pt: "Pizzicato"
+  cs: "Pizzicato"
+
+sounds.pizzicato.hear:
+  en: "Chance plucks notes, never the same and never when you expect them."
+  es: "El azar pellizca notas, nunca las mismas ni cuando se esperan."
+  fr: "Le hasard pince des notes, jamais les mêmes ni quand on les attend."
+  de: "Der Zufall zupft Töne, nie dieselben und nie, wenn man sie erwartet."
+  it: "Il caso pizzica note, mai le stesse e mai quando te le aspetti."
+  pt: "O acaso belisca notas, nunca as mesmas nem quando se esperam."
+  cs: "Náhoda drnká tóny, nikdy stejné a nikdy, když je čekáte."
+
+sounds.pizzicato.touch:
+  en: "Mean and Variance on the random generator (panel 3): how close together they come, and how uneven."
+  es: "Mean y Variance, en el generador de azar (panel 3): lo seguidas que llegan y lo irregulares."
+  fr: "Mean et Variance, sur le générateur aléatoire (panneau 3) : leur rythme, et son irrégularité."
+  de: "Mean und Variance am Zufallsgenerator (Panel 3): wie dicht sie kommen und wie unregelmäßig."
+  it: "Mean e Variance, nel generatore casuale (pannello 3): quanto sono fitte e quanto irregolari."
+  pt: "Mean e Variance, no gerador aleatório (painel 3): quão seguidas chegam e quão irregulares."
+  cs: "Mean a Variance na generátoru náhody (panel 3): jak hustě přicházejí a jak nepravidelně."
+
+sounds.tres-anillos.name:
+  en: "Three rings"
+  es: "Tres anillos"
+  fr: "Trois anneaux"
+  de: "Drei Ringe"
+  it: "Tre anelli"
+  pt: "Três anéis"
+  cs: "Tři kruhy"
+
+sounds.tres-anillos.hear:
+  en: "Two plain tones multiplied three times over: a metal chord that is in neither of them."
+  es: "Dos tonos sencillos multiplicados tres veces: un acorde de metal que no está en ninguno."
+  fr: "Deux sons simples multipliés trois fois : un accord de métal qui n'est dans aucun des deux."
+  de: "Zwei einfache Töne, dreimal multipliziert: ein metallischer Akkord, der in keinem von beiden steckt."
+  it: "Due suoni semplici moltiplicati tre volte: un accordo di metallo che non sta in nessuno dei due."
+  pt: "Dois tons simples multiplicados três vezes: um acorde de metal que não está em nenhum."
+  cs: "Dva prosté tóny třikrát vynásobené: kovový akord, který není v žádném z nich."
+
+sounds.tres-anillos.touch:
+  en: "The frequency of oscillator 2 (panel 3): a slight turn changes the whole chord."
+  es: "La frecuencia del oscilador 2 (panel 3): un poco de giro cambia el acorde entero."
+  fr: "La fréquence de l'oscillateur 2 (panneau 3) : un léger tour change tout l'accord."
+  de: "Die Frequenz von Oszillator 2 (Panel 3): Eine kleine Drehung ändert den ganzen Akkord."
+  it: "La frequenza dell'oscillatore 2 (pannello 3): un piccolo giro cambia tutto l'accordo."
+  pt: "A frequência do oscilador 2 (painel 3): um pequeno giro muda o acorde inteiro."
+  cs: "Frekvence oscilátoru 2 (panel 3): malé pootočení změní celý akord."
+
+sounds.grillos.name:
+  en: "Crickets"
+  es: "Grillos"
+  fr: "Grillons"
+  de: "Grillen"
+  it: "Grilli"
+  pt: "Grilos"
+  cs: "Cvrčci"
+
+sounds.grillos.hear:
+  en: "Two crickets, one on each side, that sing in bursts and fall silent."
+  es: "Dos grillos, uno a cada lado, que cantan a ratos y se callan."
+  fr: "Deux grillons, un de chaque côté, qui chantent par moments et se taisent."
+  de: "Zwei Grillen, auf jeder Seite eine, die zeitweise zirpen und verstummen."
+  it: "Due grilli, uno per lato, che cantano a tratti e tacciono."
+  pt: "Dois grilos, um de cada lado, que cantam aos poucos e se calam."
+  cs: "Dva cvrčci, každý z jedné strany, chvílemi cvrkají a chvílemi mlčí."
+
+sounds.grillos.touch:
+  en: "Decay on envelopes 1 and 2 (panel 1): how fast they sing."
+  es: "Decay, en las envolventes 1 y 2 (panel 1): lo deprisa que cantan."
+  fr: "Decay, sur les enveloppes 1 et 2 (panneau 1) : la vitesse de leur chant."
+  de: "Decay an den Hüllkurven 1 und 2 (Panel 1): wie schnell sie zirpen."
+  it: "Decay, negli inviluppi 1 e 2 (pannello 1): quanto cantano veloci."
+  pt: "Decay, nas envolventes 1 e 2 (painel 1): quão depressa cantam."
+  cs: "Decay na obálkách 1 a 2 (panel 1): jak rychle cvrkají."
+
+sounds.motor.name:
+  en: "Engine"
+  es: "Motor"
+  fr: "Moteur"
+  de: "Motor"
+  it: "Motore"
+  pt: "Motor"
+  cs: "Motor"
+
+sounds.motor.hear:
+  en: "An envelope repeating so fast that it can be heard: an engine that revs up and slows down."
+  es: "Una envolvente que se repite tan deprisa que se oye: un motor que acelera y afloja."
+  fr: "Une enveloppe qui se répète si vite qu'on l'entend : un moteur qui accélère et ralentit."
+  de: "Eine Hüllkurve, die sich so schnell wiederholt, dass man sie hört: ein Motor, der hochdreht und nachlässt."
+  it: "Un inviluppo che si ripete così in fretta che si sente: un motore che accelera e rallenta."
+  pt: "Uma envolvente que se repete tão depressa que se ouve: um motor que acelera e abranda."
+  cs: "Obálka, která se opakuje tak rychle, že je slyšet: motor, který přidává a zpomaluje."
+
+sounds.motor.touch:
+  en: "The left joystick: down speeds up, up slows down."
+  es: "El joystick de la izquierda: hacia abajo acelera, hacia arriba afloja."
+  fr: "Le joystick de gauche : vers le bas il accélère, vers le haut il ralentit."
+  de: "Der linke Joystick: nach unten schneller, nach oben langsamer."
+  it: "Il joystick di sinistra: in basso accelera, in alto rallenta."
+  pt: "O joystick da esquerda: para baixo acelera, para cima abranda."
+  cs: "Levý joystick: dolů přidává, nahoru ubírá."
+
+sounds.espejo.name:
+  en: "Mirror"
+  es: "Espejo"
+  fr: "Miroir"
+  de: "Spiegel"
+  it: "Specchio"
+  pt: "Espelho"
+  cs: "Zrcadlo"
+
+sounds.espejo.hear:
+  en: "One note rises while the other falls: the Synthi listens to the first and answers with the second."
+  es: "Una nota sube mientras la otra baja: el Synthi escucha la primera y contesta con la segunda."
+  fr: "Une note monte pendant que l'autre descend : le Synthi écoute la première et répond avec la seconde."
+  de: "Ein Ton steigt, während der andere fällt: Der Synthi hört dem ersten zu und antwortet mit dem zweiten."
+  it: "Una nota sale mentre l'altra scende: il Synthi ascolta la prima e risponde con la seconda."
+  pt: "Uma nota sobe enquanto a outra desce: o Synthi escuta a primeira e responde com a segunda."
+  cs: "Jeden tón stoupá, zatímco druhý klesá: Synthi poslouchá první a odpovídá druhým."
+
+sounds.espejo.touch:
+  en: "The frequency of oscillator 1 (panel 3): number 2 goes the opposite way."
+  es: "La frecuencia del oscilador 1 (panel 3): el 2 se va al lado contrario."
+  fr: "La fréquence de l'oscillateur 1 (panneau 3) : le 2 part dans l'autre sens."
+  de: "Die Frequenz von Oszillator 1 (Panel 3): Nummer 2 geht in die Gegenrichtung."
+  it: "La frequenza dell'oscillatore 1 (pannello 3): il 2 va dalla parte opposta."
+  pt: "A frequência do oscilador 1 (painel 3): o 2 vai para o lado contrário."
+  cs: "Frekvence oscilátoru 1 (panel 3): dvojka jde opačným směrem."
+
+sounds.batalla.name:
+  en: "Battle"
+  es: "Batalla"
+  fr: "Bataille"
+  de: "Schlacht"
+  it: "Battaglia"
+  pt: "Batalha"
+  cs: "Bitva"
+
+sounds.batalla.hear:
+  en: "Shots and cannon fire in the distance, each one different from the last."
+  es: "Disparos y cañonazos a lo lejos, cada uno distinto del anterior."
+  fr: "Des tirs et des coups de canon au loin, chacun différent du précédent."
+  de: "Schüsse und Kanonendonner in der Ferne, jeder anders als der vorige."
+  it: "Spari e cannonate in lontananza, ognuno diverso dal precedente."
+  pt: "Disparos e canhões ao longe, cada um diferente do anterior."
+  cs: "Výstřely a dělostřelba v dálce, každá rána jiná než ta předchozí."
+
+sounds.batalla.touch:
+  en: "The left joystick: sideways, how often they fire; up and down, how deep they sound."
+  es: "El joystick de la izquierda: a los lados, cada cuánto disparan; arriba y abajo, lo graves que suenan."
+  fr: "Le joystick de gauche : sur les côtés, la cadence des tirs ; de haut en bas, leur gravité."
+  de: "Der linke Joystick: seitlich, wie oft geschossen wird; auf und ab, wie tief es klingt."
+  it: "Il joystick di sinistra: ai lati, ogni quanto sparano; su e giù, quanto suonano gravi."
+  pt: "O joystick da esquerda: para os lados, de quanto em quanto disparam; para cima e para baixo, quão graves soam."
+  cs: "Levý joystick: do stran, jak často se střílí; nahoru a dolů, jak hluboce to zní."
+
+sounds.campana.name:
+  en: "Bell"
+  es: "Campana"
+  fr: "Cloche"
+  de: "Glocke"
+  it: "Campana"
+  pt: "Sino"
+  cs: "Zvon"
+
+sounds.campana.hear:
+  en: "A bell on every key, made from two tones that do not match."
+  es: "Una campana en cada tecla, hecha con dos tonos que no casan."
+  fr: "Une cloche sur chaque touche, faite de deux sons qui ne s'accordent pas."
+  de: "Auf jeder Taste eine Glocke, aus zwei Tönen, die nicht zusammenpassen."
+  it: "Una campana su ogni tasto, fatta di due suoni che non si accordano."
+  pt: "Um sino em cada tecla, feito com dois tons que não combinam."
+  cs: "Na každé klávese zvon ze dvou tónů, které k sobě neladí."
+
+sounds.campana.touch:
+  en: "The upper keyboard. And the frequency of oscillator 2 (panel 3): a different bell."
+  es: "El teclado de arriba. Y la frecuencia del oscilador 2 (panel 3): otra campana."
+  fr: "Le clavier du haut. Et la fréquence de l'oscillateur 2 (panneau 3) : une autre cloche."
+  de: "Die obere Tastatur. Und die Frequenz von Oszillator 2 (Panel 3): eine andere Glocke."
+  it: "La tastiera superiore. E la frequenza dell'oscillatore 2 (pannello 3): un'altra campana."
+  pt: "O teclado de cima. E a frequência do oscilador 2 (painel 3): outro sino."
+  cs: "Horní klávesnice. A frekvence oscilátoru 2 (panel 3): jiný zvon."
+
+sounds.organo.name:
+  en: "Organ"
+  es: "Órgano"
+  fr: "Orgue"
+  de: "Orgel"
+  it: "Organo"
+  pt: "Órgão"
+  cs: "Varhany"
+
+sounds.organo.hear:
+  en: "Six sines in a row, each on its own harmonic: an organ made of separate waves."
+  es: "Seis senos en fila, cada uno en su armónico: un órgano hecho de ondas sueltas."
+  fr: "Six sinus en rang, chacun sur son harmonique : un orgue fait d'ondes séparées."
+  de: "Sechs Sinustöne in einer Reihe, jeder auf seinem Oberton: eine Orgel aus einzelnen Wellen."
+  it: "Sei sinusoidi in fila, ognuna sul suo armonico: un organo fatto di onde separate."
+  pt: "Seis senos em fila, cada um no seu harmónico: um órgão feito de ondas soltas."
+  cs: "Šest sinusovek v řadě, každá na své harmonické: varhany z jednotlivých vln."
+
+sounds.organo.touch:
+  en: "The upper keyboard. And the sine of oscillators 1 to 6 (panel 3): each one is a stop."
+  es: "El teclado de arriba. Y el seno de los osciladores 1 a 6 (panel 3): cada uno es un registro."
+  fr: "Le clavier du haut. Et le sinus des oscillateurs 1 à 6 (panneau 3) : chacun est un jeu."
+  de: "Die obere Tastatur. Und der Sinus der Oszillatoren 1 bis 6 (Panel 3): Jeder ist ein Register."
+  it: "La tastiera superiore. E la sinusoide degli oscillatori da 1 a 6 (pannello 3): ognuna è un registro."
+  pt: "O teclado de cima. E o seno dos osciladores 1 a 6 (painel 3): cada um é um registo."
+  cs: "Horní klávesnice. A sinus oscilátorů 1 až 6 (panel 3): každý je jeden rejstřík."
+
+sounds.dos-voces.name:
+  en: "Two voices"
+  es: "Dos voces"
+  fr: "Deux voix"
+  de: "Zwei Stimmen"
+  it: "Due voci"
+  pt: "Duas vozes"
+  cs: "Dva hlasy"
+
+sounds.dos-voces.hear:
+  en: "One voice for each keyboard, and louder the harder you play."
+  es: "Una voz para cada teclado, y más fuerte cuanto más fuerte se toca."
+  fr: "Une voix pour chaque clavier, d'autant plus forte qu'on joue fort."
+  de: "Eine Stimme für jede Tastatur, und lauter, je stärker man anschlägt."
+  it: "Una voce per ogni tastiera, tanto più forte quanto più forte si suona."
+  pt: "Uma voz para cada teclado, e mais forte quanto mais forte se toca."
+  cs: "Pro každou klávesnici jeden hlas, tím silnější, čím silněji hrajete."
+
+sounds.dos-voces.touch:
+  en: "Both keyboards. On screen, near the edge of the key it plays loud; higher up, soft."
+  es: "Los dos teclados. En la pantalla, cerca del borde de la tecla suena fuerte; más arriba, flojo."
+  fr: "Les deux claviers. À l'écran, près du bord de la touche le son est fort ; plus haut, il est doux."
+  de: "Beide Tastaturen. Am Bildschirm klingt es nahe der Tastenkante laut, weiter oben leise."
+  it: "Le due tastiere. Sullo schermo, vicino al bordo del tasto suona forte; più in alto, piano."
+  pt: "Os dois teclados. No ecrã, perto da borda da tecla soa forte; mais acima, fraco."
+  cs: "Obě klávesnice. Na obrazovce zní u okraje klávesy silně, výš slabě."
+
+sounds.gongs-y-soplos.name:
+  en: "Gongs and breaths"
+  es: "Gongs y soplos"
+  fr: "Gongs et souffles"
+  de: "Gongs und Hauch"
+  it: "Gong e soffi"
+  pt: "Gongos e sopros"
+  cs: "Gongy a vzdechy"
+
+sounds.gongs-y-soplos.hear:
+  en: "Above, gongs that change with the strength of the hand; below, breaths of air."
+  es: "Arriba, gongs que cambian con la fuerza de la mano; abajo, soplos de aire."
+  fr: "En haut, des gongs qui changent selon la force de la main ; en bas, des souffles d'air."
+  de: "Oben Gongs, die sich mit der Kraft der Hand ändern; unten Luftstöße."
+  it: "Sopra, gong che cambiano con la forza della mano; sotto, soffi d'aria."
+  pt: "Em cima, gongos que mudam com a força da mão; em baixo, sopros de ar."
+  cs: "Nahoře gongy, které se mění podle síly ruky; dole závany vzduchu."
+
+sounds.gongs-y-soplos.touch:
+  en: "The upper keyboard, the same key soft and hard. And the lower one, holding the key down."
+  es: "El teclado de arriba, la misma tecla floja y fuerte. Y el de abajo, sin soltar la tecla."
+  fr: "Le clavier du haut, la même touche doucement puis fort. Et celui du bas, sans lâcher la touche."
+  de: "Die obere Tastatur, dieselbe Taste leise und laut. Und die untere, mit gehaltener Taste."
+  it: "La tastiera superiore, lo stesso tasto piano e forte. E quella inferiore, tenendo premuto il tasto."
+  pt: "O teclado de cima, a mesma tecla fraco e forte. E o de baixo, sem soltar a tecla."
+  cs: "Horní klávesnice, tatáž klávesa slabě a silně. A dolní, s klávesou drženou."
+
+sounds.portamento.name:
+  en: "Portamento"
+  es: "Portamento"
+  fr: "Portamento"
+  de: "Portamento"
+  it: "Portamento"
+  pt: "Portamento"
+  cs: "Portamento"
+
+sounds.portamento.hear:
+  en: "The notes do not jump: they slide from one to the next."
+  es: "Las notas no saltan: resbalan de una a otra."
+  fr: "Les notes ne sautent pas : elles glissent de l'une à l'autre."
+  de: "Die Töne springen nicht: Sie gleiten von einem zum anderen."
+  it: "Le note non saltano: scivolano dall'una all'altra."
+  pt: "As notas não saltam: deslizam de uma para outra."
+  cs: "Tóny neskáčou: kloužou z jednoho na druhý."
+
+sounds.portamento.touch:
+  en: "The upper keyboard, with notes far apart. And Slew Limiter 1 (panel 4): higher, slower."
+  es: "El teclado de arriba, con notas alejadas. Y el Slew Limiter 1 (panel 4): más alto, más despacio."
+  fr: "Le clavier du haut, avec des notes éloignées. Et le Slew Limiter 1 (panneau 4) : plus haut, plus lent."
+  de: "Die obere Tastatur, mit weit entfernten Tönen. Und der Slew Limiter 1 (Panel 4): höher, langsamer."
+  it: "La tastiera superiore, con note lontane. E lo Slew Limiter 1 (pannello 4): più alto, più lento."
+  pt: "O teclado de cima, com notas afastadas. E o Slew Limiter 1 (painel 4): mais alto, mais devagar."
+  cs: "Horní klávesnice, se vzdálenými tóny. A Slew Limiter 1 (panel 4): výš znamená pomaleji."
+
+sounds.secuencia.name:
+  en: "Sequence"
+  es: "Secuencia"
+  fr: "Séquence"
+  de: "Sequenz"
+  it: "Sequenza"
+  pt: "Sequência"
+  cs: "Sekvence"
+
+sounds.secuencia.hear:
+  en: "A melody with echo and a bass, played by the sequencer over and over."
+  es: "Una melodía con eco y un bajo, que el secuenciador toca una y otra vez."
+  fr: "Une mélodie avec écho et une basse, que le séquenceur joue sans fin."
+  de: "Eine Melodie mit Echo und ein Bass, vom Sequenzer immer wieder gespielt."
+  it: "Una melodia con eco e un basso, che il sequencer suona di continuo."
+  pt: "Uma melodia com eco e um baixo, que o sequenciador toca vez após vez."
+  cs: "Melodie s ozvěnou a bas, které sekvencer hraje stále dokola."
+
+sounds.secuencia.touch:
+  en: "Clock Rate (sequencer), the speed. And the frequency of low pass filter 1 (panel 1): it brightens the bass."
+  es: "Clock Rate (secuenciador), la velocidad. Y la frecuencia del filtro de paso bajo 1 (panel 1): aclara el bajo."
+  fr: "Clock Rate (séquenceur), la vitesse. Et la fréquence du filtre passe-bas 1 (panneau 1) : elle éclaircit la basse."
+  de: "Clock Rate (Sequenzer), das Tempo. Und die Frequenz von Tiefpassfilter 1 (Panel 1): Sie macht den Bass heller."
+  it: "Clock Rate (sequencer), la velocità. E la frequenza del filtro passa-basso 1 (pannello 1): schiarisce il basso."
+  pt: "Clock Rate (sequenciador), a velocidade. E a frequência do filtro passa-baixo 1 (painel 1): aclara o baixo."
+  cs: "Clock Rate (sekvencer), rychlost. A frekvence dolní propusti 1 (panel 1): zjasní bas."
+
+sounds.ritmo.name:
+  en: "Rhythm"
+  es: "Ritmo"
+  fr: "Rythme"
+  de: "Rhythmus"
+  it: "Ritmo"
+  pt: "Ritmo"
+  cs: "Rytmus"
+
+sounds.ritmo.hear:
+  en: "Bass drum, snare and cymbal: three sequencer keys and three envelopes."
+  es: "Bombo, caja y platillo: tres llaves del secuenciador y tres envolventes."
+  fr: "Grosse caisse, caisse claire et cymbale : trois clés du séquenceur et trois enveloppes."
+  de: "Große Trommel, kleine Trommel und Becken: drei Keys des Sequenzers und drei Hüllkurven."
+  it: "Grancassa, rullante e piatto: tre key del sequencer e tre inviluppi."
+  pt: "Bombo, caixa e prato: três chaves do sequenciador e três envolventes."
+  cs: "Velký buben, malý buben a činel: tři klíče sekvenceru a tři obálky."
+
+sounds.ritmo.touch:
+  en: "Clock Rate (sequencer), the speed. And Decay on envelope 2 (panel 1): a short snare or a long one."
+  es: "Clock Rate (secuenciador), la velocidad. Y Decay, en la envolvente 2 (panel 1): caja corta o larga."
+  fr: "Clock Rate (séquenceur), la vitesse. Et Decay, sur l'enveloppe 2 (panneau 1) : caisse claire courte ou longue."
+  de: "Clock Rate (Sequenzer), das Tempo. Und Decay an Hüllkurve 2 (Panel 1): kurze oder lange kleine Trommel."
+  it: "Clock Rate (sequencer), la velocità. E Decay, nell'inviluppo 2 (pannello 1): rullante corto o lungo."
+  pt: "Clock Rate (sequenciador), a velocidade. E Decay, na envolvente 2 (painel 1): caixa curta ou longa."
+  cs: "Clock Rate (sekvencer), rychlost. A Decay na obálce 2 (panel 1): krátký, nebo dlouhý malý buben."
+
 patches.lastSession.remember:
   en: Remember my choice
   es: Recordar mi elección

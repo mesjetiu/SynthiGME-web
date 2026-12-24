@@ -12,6 +12,8 @@
  *   ┌──────────────────────────────┐
  *   │  PATCHES                 ✕  │  ← Header arrastrable
  *   ├──────────────────────────────┤
+ *   │  Guardados │ Sonidos de ejemplo │  ← Los segundos, de sonidos/lista.js
+ *   ├──────────────────────────────┤
  *   │  [nombre_patch__________]   │  ← Input editable (copy/paste)
  *   │  [💾 Nuevo] [💾 Sobrescribir]│  ← Guardar / sobrescribir
  *   ├──────────────────────────────┤
@@ -28,7 +30,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-import { t, onLocaleChange } from '../i18n/index.js';
+import { t, onLocaleChange, rotular } from '../i18n/index.js';
 import { ConfirmDialog } from './confirmDialog.js';
 import { InputDialog } from './inputDialog.js';
 import { showToast } from './toast.js';
@@ -123,10 +125,12 @@ export class PatchBrowser {
   
   /**
    * Abre el modal y carga la lista de patches.
+   * @param {{ ejemplos?: boolean }} [opciones] - por los sonidos de ejemplo en vez de por los guardados
    */
-  async open() {
-    if (this.isOpen) return;
+  async open({ ejemplos = false } = {}) {
+    if (this.isOpen) return this._verEjemplos(ejemplos);
     this.isOpen = true;
+    await this._verEjemplos(ejemplos);
     
     await this._loadPatches();
     this._render();
@@ -141,7 +145,7 @@ export class PatchBrowser {
     }));
     
     // Focus en el input de nombre
-    requestAnimationFrame(() => {
+    if (!ejemplos) requestAnimationFrame(() => {
       this.nameInput?.focus();
       this.nameInput?.select();
     });
@@ -162,6 +166,20 @@ export class PatchBrowser {
     document.dispatchEvent(new CustomEvent('synth:patchBrowserChanged', {
       detail: { open: false }
     }));
+  }
+  
+  /**
+   * Enseña una de las dos pestañas: lo guardado o los sonidos de ejemplo, que ni se borran ni se pisan.
+   * @param {boolean} ejemplos
+   */
+  async _verEjemplos(ejemplos) {
+    if (ejemplos && !this.ejemplos.childElementCount) {
+      const { crearLista } = await import('../sonidos/lista.js');
+      this.ejemplos.replaceChildren(crearLista());
+    }
+    this.modal.classList.toggle('patch-browser-modal--ejemplos', ejemplos);
+    this.pestanas.forEach((p, i) => p.setAttribute('aria-selected', String(!!i === ejemplos)));
+    if (this.isOpen) this._subirSiNoCabe();
   }
   
   /**
@@ -219,6 +237,24 @@ export class PatchBrowser {
     
     header.appendChild(this.titleElement);
     header.appendChild(closeBtn);
+    
+    // ─── Pestañas: lo guardado y los sonidos de ejemplo ───
+    const pestanas = document.createElement('div');
+    pestanas.className = 'patch-browser__pestanas';
+    pestanas.setAttribute('role', 'tablist');
+    this.pestanas = ['patches.tab.mine', 'sounds.title'].map((clave, i) => {
+      const p = document.createElement('button');
+      p.type = 'button';
+      p.className = 'patch-browser__pestana';
+      p.setAttribute('role', 'tab');
+      p.setAttribute('aria-selected', String(!i));
+      rotular(p, clave);
+      p.addEventListener('click', () => this._verEjemplos(!!i));
+      return p;
+    });
+    pestanas.append(...this.pestanas);
+    this.ejemplos = document.createElement('div');
+    this.ejemplos.className = 'patch-browser__ejemplos';
     
     // ─── Save zone: name input + save buttons ───
     const saveZone = document.createElement('div');
@@ -367,6 +403,7 @@ export class PatchBrowser {
     
     // ─── Ensamblar ───
     this.modal.appendChild(header);
+    this.modal.append(pestanas, this.ejemplos);
     this.modal.appendChild(saveZone);
     this.modal.appendChild(controlsZone);
     this.modal.appendChild(this.patchList);
@@ -478,6 +515,14 @@ export class PatchBrowser {
         ? t('patches.search') + ': ' + this.searchQuery 
         : t('patches.empty');
       this.patchList.appendChild(empty);
+      if (!this.searchQuery) {
+        const ver = document.createElement('button');
+        ver.type = 'button';
+        ver.className = 'patch-browser__btn patch-browser__ver-ejemplos';
+        ver.textContent = t('sounds.startHere');
+        ver.addEventListener('click', () => this._verEjemplos(true));
+        this.patchList.appendChild(ver);
+      }
       return;
     }
     

@@ -144,6 +144,7 @@ import {
 import { setupMobileQuickActionsBar } from './ui/quickbar.js';
 import { initSala } from './ui/salaControl.js';
 import { iniciarTutoriales, alAbrir as retomarTutorial, abrirElPedido, invitarAlPrimero } from './tutoriales/entrada.js';
+import { elSonidoPedido } from './sonidos/entrada.js';
 import { AudioSettingsModal } from './ui/audioSettingsModal.js';
 import { RecordingSettingsModal } from './ui/recordingSettingsModal.js';
 import { RecordingOverlay } from './ui/recordingOverlay.js';
@@ -1653,6 +1654,7 @@ async function alVerseLaEscena() {
   if (abrirElPedido()) return;
   // La invitación espera a que no quede ninguna pregunta en pantalla
   await Promise.all([preguntado, permiso]);
+  if (await elSonidoPedido(app)) return;
   if (!aMedias) invitarAlPrimero();
 }
 

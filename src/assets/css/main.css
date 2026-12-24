@@ -315,12 +315,13 @@ html:-webkit-full-screen #viewportOuter {
 .quick-panel__inicio {
   display: grid;
   grid-template:
-    'aprender aprender ajustes' auto
+    'aprender sonidos ajustes' auto
     'sonido pantalla fijar' auto
     'sonido pantalla conectar' 1fr / auto auto auto;
   gap: 6px 8px;
 }
 #btnAprender { grid-area: aprender; }
+#btnSonidos { grid-area: sonidos; }
 #btnGeneralSettings { grid-area: ajustes; }
 .quick-panel__grupo--sonido { grid-area: sonido; }
 .quick-panel__grupo--pantalla { grid-area: pantalla; }
@@ -440,7 +441,7 @@ html:-webkit-full-screen #viewportOuter {
   .quick-panel { width: 100vw; }
   .quick-panel__inicio {
     grid-template:
-      'aprender aprender' auto
+      'aprender sonidos' auto
       'sonido pantalla' auto
       'fijar conectar' auto
       'ajustes ajustes' auto / 1fr 1fr;
@@ -4838,6 +4839,95 @@ label.settings-row,
   color: #fff;
 }
 
+/* Las dos pestañas: lo guardado y los sonidos de ejemplo (sonidos/lista.js) */
+.patch-browser__pestanas {
+  display: flex;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.patch-browser__pestana {
+  flex: 1;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #aaa;
+  font: 500 0.95rem/1.2 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.patch-browser__pestana[aria-selected="true"] {
+  border-bottom-color: #ffb43c;
+  color: #ffd54f;
+}
+.patch-browser__pestana:focus-visible,
+.sonidos__uno button:focus-visible {
+  outline: 2px solid #ffd54f;
+  outline-offset: -3px;
+}
+.patch-browser__ejemplos {
+  display: none;
+  flex: 1;
+  min-height: 80px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 14px 14px;
+}
+.patch-browser-modal--ejemplos .patch-browser__ejemplos { display: block; }
+.patch-browser-modal--ejemplos :is(.patch-browser__save-zone, .patch-browser__controls, .patch-browser__list, .patch-browser__footer) { display: none; }
+.patch-browser__ver-ejemplos { margin: -20px auto 20px; }
+
+.sonidos__aviso {
+  margin: 0 4px;
+  color: #a5a29d;
+  font-size: 0.85rem;
+}
+.sonidos__clase {
+  margin: 14px 4px 6px;
+  color: #ffb43c;
+  font: 600 0.88rem/1.2 var(--font-ui);
+}
+.sonidos__lista {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sonidos__uno {
+  display: flex;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.sonidos__uno:hover { background: rgba(255, 255, 255, 0.1); }
+.sonidos__uno button {
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #e4e2de;
+  font: 0.86rem/1.35 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sonidos__abrir {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 4px 10px 13px;
+  text-align: left;
+}
+.sonidos__nombre {
+  display: block;
+  font-size: 1.12em;
+  font-weight: 650;
+}
+.sonidos__oye { color: #b9b7b3; }
+.sonidos__uno .sonidos__enlace {
+  flex: 0 0 44px;
+  color: #a5a29d;
+}
+.sonidos__uno .sonidos__enlace:hover { color: #ffd54f; }
+
 /* Save zone (name input + save buttons) */
 .patch-browser__save-zone {
   padding: 12px 20px;
@@ -5118,7 +5208,7 @@ label.settings-row,
 @media (max-height: 480px) and (min-width: 600px) {
   .patch-browser-modal {
     display: grid;
-    grid-template: auto auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    grid-template: auto auto auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
     max-width: 680px;
     max-height: 94vh;
     max-height: 94dvh;
@@ -5128,6 +5218,11 @@ label.settings-row,
     grid-column: 1 / 3;
     padding: 4px 20px;
   }
+
+  .patch-browser__pestanas { grid-column: 1 / 3; }
+  .patch-browser__pestana { min-height: 38px; }
+  .patch-browser-modal--ejemplos { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .patch-browser-modal--ejemplos > * { grid-column: 1; }
 
   .patch-browser__save-zone,
   .patch-browser__controls,
@@ -5149,7 +5244,7 @@ label.settings-row,
   }
 
   .patch-browser__list {
-    grid-area: 2 / 2 / 5 / 3;
+    grid-area: 3 / 2 / 6 / 3;
     min-height: 0;
     border-left: 1px solid rgba(255, 255, 255, 0.08);
   }
@@ -8304,4 +8399,60 @@ label.settings-row,
   margin-top: 7px;
   color: #b9b7b3;
   font-size: 0.84em;
+}
+/* La del sonido de ejemplo que está puesto (sonidos/tarjeta.js): la misma nota, sin pico y con más texto */
+.invitacion--sonido {
+  width: min(290px, 100vw - 0.8rem);
+  max-height: calc(100dvh - 0.8rem - 60px);
+  overflow-y: auto;
+  animation-delay: 0s;
+}
+.invitacion--sonido::before { content: none; }
+.invitacion__tocar { margin-top: 6px; }
+.invitacion__botones {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 9px 8px 0 0;
+}
+.invitacion__botones .invitacion__empezar {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.invitacion__otro {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: 600 0.95em/1.2 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.invitacion__otro:hover { background: rgba(255, 255, 255, 0.12); }
+.invitacion__otro:focus-visible {
+  outline: 2.5px solid #fff;
+  outline-offset: 2px;
+}
+/* Tumbado, en una franja a la izquierda de la barra: debajo están las teclas */
+@media (max-height: 480px) and (min-width: 600px) {
+  .invitacion--sonido {
+    top: calc(env(safe-area-inset-top, 0px) + 0.4rem);
+    left: calc(env(safe-area-inset-left, 0px) + 0.4rem);
+    right: calc(env(safe-area-inset-right, 0px) + 0.4rem + 190px);
+    grid-template-columns: 1fr auto auto;
+    width: auto;
+    padding: 2px 4px 7px 12px;
+    font-size: 12.5px;
+  }
+  .invitacion--sonido .invitacion__titulo { grid-row: 1; }
+  .invitacion--sonido .invitacion__cerrar { grid-area: 1 / 3; }
+  .invitacion--sonido .invitacion__botones { grid-area: 1 / 2; flex-wrap: nowrap; margin-top: 4px; }
+  .invitacion--sonido .invitacion__empezar { flex: 1 0 auto; padding: 4px 14px; min-height: 36px; }
+  .invitacion--sonido .invitacion__otro { min-height: 36px; white-space: nowrap; }
+  .invitacion--sonido .invitacion__tocar { margin-top: 2px; }
+  .invitacion--sonido .invitacion__luego { display: none; }
 }

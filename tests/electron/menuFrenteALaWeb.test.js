@@ -19,6 +19,7 @@ const BARRA_RAPIDA = {
   btnLockZoom: 'bloqueoZoom',
   btnUndo: 'deshacer',
   btnRedo: 'rehacer',
+  btnSonidos: 'sonidos',
   btnPatches: 'patches',
   btnPip: 'paneles',
   btnDetachAllPips: 'extraerTodos',

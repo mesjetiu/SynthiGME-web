@@ -52,6 +52,7 @@ function crearAcciones(ajustes, repintar) {
     openSettings: ({ tab } = {}) => emitir('synth:toggleSettings', { tabId: tab }),
 
     togglePatches: () => emitir('synth:togglePatches'),
+    sonidos: () => emitir('synth:sonidos'),
     deshacer: () => emitir('synth:undo'),
     rehacer: () => emitir('synth:redo'),
     resetSynth: () => pedirReinicio(),

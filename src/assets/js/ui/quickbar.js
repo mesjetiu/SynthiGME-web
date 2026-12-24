@@ -296,6 +296,13 @@ export function setupMobileQuickActionsBar() {
     document.dispatchEvent(new CustomEvent('synth:togglePatches'));
   });
   
+  // Los sonidos de ejemplo (sonidos/entrada.js)
+  const btnSonidos = opcion('btnSonidos', 'ti-wave-sine', 'sounds.title', { detalle: 'sounds.detail' });
+  btnSonidos.addEventListener('click', () => {
+    setExpanded(false);
+    document.dispatchEvent(new CustomEvent('synth:sonidos'));
+  });
+  
   document.addEventListener('synth:patchBrowserChanged', (e) => {
     updatePatchesButton(e.detail?.open ?? false);
   });
@@ -676,7 +683,7 @@ export function setupMobileQuickActionsBar() {
   const inicio = document.createElement('div');
   inicio.className = 'quick-panel__inicio';
   inicio.append(
-    btnAprender, btnSettings,
+    btnAprender, btnSonidos, btnSettings,
     grupo('sonido', 'quickbar.group.sound', [btnPatches, btnRecord, btnReset]),
     grupo('pantalla', 'quickbar.group.screen', [btnKeyboard, btnPip, btnFs]),
     fijar,

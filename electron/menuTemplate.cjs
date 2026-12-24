@@ -125,6 +125,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     id: 'archivo',
     label: t('menu.file'),
     submenu: [
+      conPuntos(orden('sonidos', t('sounds.title'), 'sonidos')),
       marca('patches', t('quickbar.patches'), estado.patchBrowserOpen, 'togglePatches', () => undefined, atajo('patches')),
       orden('grabar', t(estado.recording ? 'quickbar.stopRecording' : 'quickbar.record'), 'toggleRecording', undefined, atajo('record')),
       conPuntos(orden('reiniciar', t('quickbar.reset'), 'resetSynth', undefined, atajo('reset'))),

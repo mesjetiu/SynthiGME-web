@@ -11,6 +11,8 @@ import { createLogger } from './utils/logger.js';
 import { sessionManager } from './state/sessionManager.js';
 import { undoRedoManager } from './state/undoRedoManager.js';
 import { completarConFabrica } from './stateSerializer.js';
+import { leerLoGrabado, ponerLoGrabado } from './sonidos/loGrabado.js';
+import { iniciarSonidos } from './sonidos/entrada.js';
 import { DormancyManager } from './core/dormancyManager.js';
 import { RecordingEngine } from './core/recordingEngine.js';
 import { AudioSettingsModal } from './ui/audioSettingsModal.js';
@@ -463,14 +465,20 @@ export function setupPatchBrowser(app) {
     document.addEventListener('synth:togglePatches', () => {
       app.patchBrowser.toggle();
     });
+    iniciarSonidos(app);
   }
 
 
 export function setupUndoRedo(app) {
     undoRedoManager.init(
       () => app._serializeCurrentState({ grabacion: false }),
-      // Deshacer un mando no ha de cortar el sonido quitando y poniendo los pines
-      (state) => app._applyPatch(state, { soloDiferencias: true })
+      // Deshacer un mando no ha de cortar el sonido quitando y poniendo los pines. Deshacer un sonido entero, sí:
+      // se baja como al abrirlo, y vuelve lo que hubiera en el secuenciador
+      async (state, aparte) => {
+        await app._applyPatch(state, aparte ? {} : { soloDiferencias: true });
+        if (aparte) ponerLoGrabado(app, aparte);
+      },
+      () => leerLoGrabado(app)
     );
     // Recién abierto, antes de restaurar nada: así sale de fábrica
     app._estadoDeFabrica = app._serializeCurrentState({ grabacion: false });

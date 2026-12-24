@@ -66,7 +66,7 @@ export const SONIDOS = Object.freeze([
     para: 'solo',
     fuente: { libro: 'handbook', paginas: [66] },
     mandos: {
-      ...de('azar', { mean: 1, variance: 1.5, voltage1: 9, voltage2: 6, key: 5 }),
+      ...de('azar', { mean: 3, variance: 1.5, voltage1: 9, voltage2: 6, key: 5 }),
       ...de('osc/1', { frequency: hz(330), triangleLevel: 1 }), 'anillo/1/level': 8,
       ...de('env/1', { mode: 3, delay: 0, attack: 0.5, decay: 5, sustain: 0, release: 5, envelopeLevel: 2.5 }), ...de('salida/3', { level: 9 }), ...de('reverb', { mix: 4, level: 8 }),
       ...canal(1, 6)
@@ -118,7 +118,7 @@ export const SONIDOS = Object.freeze([
     para: 'solo',
     fuente: { libro: 'handbook', paginas: [32, 33] },
     mandos: {
-      ...de('env/1', { mode: 1, delay: 0, attack: 0.3, decay: 0.5, sustain: 3, release: 0.3, envelopeLevel: 4 }),
+      ...de('env/1', { mode: 1, delay: 0, attack: 0.5, decay: 0.9, sustain: 3, release: 0.5, envelopeLevel: 4 }),
       ...de('osc/10', { range: 'lo', frequency: lento(0.09), sineLevel: 0.72 }),
       ...de('joystick/left', { rangeX: 4, rangeY: 4 }),
       ...canal(1, 5)
@@ -159,7 +159,7 @@ export const SONIDOS = Object.freeze([
     pines: [
       ['audio', 'ruido/1', 'lp/1'], ['audio', 'lp/1', 'env/1'], ['audio', 'env/1', 'salida/1'], ['audio', 'env/1', 'reverb'], ['audio', 'reverb', 'salida/2'],
       ['control', 'osc/10/sineSaw', 'env/1/decay'], ['control', 'osc/11/sineSaw', 'env/1/decay'], ['control', 'osc/11/sineSaw', 'lp/1/frequency'],
-      ['control', 'osc/12/triPulse', 'reverb/mix'], ['control', 'joystick/left/y', 'lp/1/frequency'], ['control', 'joystick/left/x', 'osc/11/frequency']
+      ['control', 'osc/12/triPulse', 'reverb/mix'], ['control', 'joystick/left/y', 'lp/1/frequency'], ['control', 'joystick/left/x', 'env/1/decay']
     ]
   },
   {

@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 // Lo que no es un mando, tocado de verdad con el ratón o el dedo en los tutoriales de los teclados: ir al teclado con un
 // doble clic, teclas flojas y fuertes donde brilla, el pulsador de una envolvente, ligar y la palanca. Sale con 1 si algo no va.
-// Uso: node design/tutoriales/tocar_teclados.mjs <carpeta> [movil|ventanas] [web compilada]
+// Uso: node design/tutoriales/tocar_teclados.mjs <carpeta> [pc|movil|pie|ventanas] [web compilada]
 import { mkdirSync } from 'node:fs';
 import { abrir } from './servir.mjs';
 
 const [SALIDA = '/tmp/tocar', QUE = 'pc', web] = process.argv.slice(2);
 mkdirSync(SALIDA, { recursive: true });
-const movil = QUE === 'movil';
+const pie = QUE === 'pie';
+const movil = pie || QUE === 'movil';
 const ventanas = QUE === 'ventanas';
 const { page, ctx, espera, parada, errores, cerrar } = await abrir({
-  ...(web && { web }), ...(movil ? { ancho: 764, alto: 324, tactil: true, dpr: 2 } : { ancho: 1440, alto: 810 }),
+  ...(web && { web }), ...(movil ? { ancho: pie ? 390 : 764, alto: pie ? 780 : 324, tactil: true, dpr: 2 } : { ancho: 1440, alto: 810 }),
   ...(ventanas && { almacen: { 'synthigme-modo-trabajo': 'pip' } })
 });
 let mal = 0;
@@ -46,8 +47,11 @@ const acercarse = async () => {
   for (let n = 0; n < 5 && await pide(); n++) {
     const a = await aro();
     if (movil) {
-      await dedo('touchStart', [a.cx - 20, a.cy], [a.cx + 20, a.cy]);
-      for (let i = 1; i <= 12; i++) { await dedo('touchMove', [a.cx - 20 - i * 2.5, a.cy], [a.cx + 20 + i * 2.5, a.cy]); await espera(30); }
+      // Con los dedos fuera de lo que brilla: encima, un pulsador se dispara al posarlos
+      const lejos = Math.min(a.height / 2 + 12, 60);
+      const [de, desde] = [Math.min(30, a.cx - 5), pie && a.cy > 200 ? -lejos : lejos];
+      await dedo('touchStart', [a.cx - de, a.cy + desde], [a.cx + 30, a.cy + desde]);
+      for (let i = 1; i <= 12; i++) { await dedo('touchMove', [a.cx - de - i * 2.5, a.cy + desde], [a.cx + 30 + i * 2.5, a.cy + desde]); await espera(30); }
       await dedo('touchEnd');
     } else {
       await page.mouse.move(a.cx, a.cy); await page.keyboard.down('Control'); await page.mouse.wheel(0, -240); await page.keyboard.up('Control');
@@ -87,8 +91,10 @@ comprobar('ir al teclado con un doble toque', await hecho());
 await siguiente();
 await acercarse();
 let a = await aro();
-const izquierda = Math.max(a.x, (await page.locator('.tutorial-tarjeta').boundingBox()).x + (await page.locator('.tutorial-tarjeta').boundingBox()).width);
-const derecha = Math.min(a.x + a.width, movil ? 764 : 1440);
+// Lo que no tapa la tarjeta, que de pie va abajo
+const tarjeta = await page.locator('.tutorial-tarjeta').boundingBox();
+const izquierda = Math.max(a.x, pie ? 0 : tarjeta.x + tarjeta.width);
+const derecha = Math.min(a.x + a.width, pie ? 390 : movil ? 764 : 1440);
 await tocar(izquierda + (derecha - izquierda) * 0.4, a.y + a.height * 0.85);
 comprobar('con una tecla no basta', !await hecho(), await retenida());
 await tocar(izquierda + (derecha - izquierda) * 0.7, a.y + a.height * 0.85);
@@ -152,7 +158,7 @@ await tocar(i2 + (d2 - i2) * 0.4, a.y + a.height * 0.85);
 const abajo = await page.evaluate(async () => (await import('./assets/js/core/teclasDeAqui.js')).teclasBajadas().filter(k => k.includes('lower')).length);
 await foto('juntos-antes');
 const alto = a.height;
-await tocar(i2 + (d2 - i2) * 0.4, Math.min(a.y + alto * 2.1, (movil ? 324 : 810) - 6));
+await tocar(i2 + (d2 - i2) * 0.4, Math.min(a.y + alto * 1.9, (pie ? 780 : movil ? 324 : 810) - 6));
 const abajo2 = await page.evaluate(async () => (await import('./assets/js/core/teclasDeAqui.js')).teclasBajadas().filter(k => k.includes('lower')).length);
 for (const p of [0.5, 0.6, 0.72]) await tocar(i2 + (d2 - i2) * p, a.y + a.height * 0.85);
 await foto('juntos');

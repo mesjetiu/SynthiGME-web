@@ -118,7 +118,7 @@ const lista = async () => {
   if (movil) { await paso.tap(); await espera(200); comprobar('la lista se pliega', !(await ver()).hechos.length); }
 };
 const PASOS = {
-  'subir-seno': () => arrastrar(movil ? 110 : 160, movil ? -130 : -110),
+  'subir-seno': () => arrastrar(movil ? 170 : 160, movil ? -150 : -200),
   'pin-salida': async () => { await tocar(); if (movil) await tocar(); },
   encender: tocar,
   'subir-fader': async () => {

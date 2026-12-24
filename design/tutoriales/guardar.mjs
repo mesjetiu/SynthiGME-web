@@ -22,7 +22,7 @@ try {
   await boton('Empezar');
   await espera(1500); await parada(); await espera(800);
   await boton('Hazlo por mí'); await page.waitForSelector('.tutorial-tarjeta.esta-hecho', { timeout: 30000 }); await espera(800); await parada();
-  comprobar('el seno del oscilador 1 está subido', Math.abs(await nivel() - 0.6) < 0.01, String(await nivel()));
+  comprobar('el seno del oscilador 1 está subido', Math.abs(await nivel() - 0.9) < 0.01, String(await nivel()));
   const antes = await paso();
 
   const aLaVista = await page.evaluate(() => {
@@ -57,7 +57,7 @@ try {
     return null;
   }, cual);
   const guardado = await nivelGuardado('En mitad del tutorial');
-  comprobar('y lleva el Synthi del tutorial', Math.abs(guardado - 0.6) < 0.01, String(guardado));
+  comprobar('y lleva el Synthi del tutorial', Math.abs(guardado - 0.9) < 0.01, String(guardado));
 
   // Desde la tarjeta, con otro nivel, y con el nombre ya propuesto
   const cerrarVentana = () => page.evaluate(() => window._synthApp.patchBrowser.close());
@@ -95,7 +95,7 @@ try {
   await page.locator('.confirm-dialog__btn--confirm').click(); await espera(1500);
   const queda = await page.evaluate(() => ({ tarjeta: !!document.querySelector('.tutorial-tarjeta, .tutorial-luz'), copia: localStorage.getItem('synthigme-tutorial-copia'),
     paso: JSON.parse(localStorage.getItem('synthigme-tutorial-progreso'))?.['primer-sonido']?.paso }));
-  comprobar('si se dice que sí, se carga', Math.abs(await nivel() - 0.6) < 0.01, String(await nivel()));
+  comprobar('si se dice que sí, se carga', Math.abs(await nivel() - 0.9) < 0.01, String(await nivel()));
   comprobar('el tutorial se cierra y queda a medias', !queda.tarjeta && queda.copia === null && queda.paso === 'subir-seno', JSON.stringify(queda));
   await cerrarVentana();
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('synth:aprender')));

@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// Lo publicado, no src/: hace tutoriales enteros en la web de Pages entrando por el menú Aprender, y mide si suena el canal 1
+// al acabar cada paso. No usa los módulos sueltos, que en lo compilado no están. Sale con 1 si algo no va.
+// Uso: node design/tutoriales/publicado.mjs <carpeta> [pc|movil|pie] tutorial…   (WEB=otra dirección)
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const [SALIDA = '/tmp/publicado', QUE = 'pc', ...cuales] = process.argv.slice(2);
+const WEB = process.env.WEB ?? 'https://mesjetiu.github.io/SynthiGME-web/';
+mkdirSync(SALIDA, { recursive: true });
+const [width, height] = { pc: [1440, 810], movil: [764, 324], pie: [390, 780] }[QUE];
+const tactil = QUE !== 'pc';
+let mal = 0;
+const comprobar = (que, ok, detalle = '') => { if (!ok) mal++; console.log(`${ok ? 'BIEN' : 'MAL '} ${que} ${detalle}`); };
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+
+const navegador = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const ctx = await navegador.newContext({ viewport: { width, height }, hasTouch: tactil, isMobile: tactil, deviceScaleFactor: tactil ? 2 : 1 });
+await ctx.addInitScript(() => {
+  for (const [k, v] of Object.entries({ 'synthigme-telemetry-enabled': 'false', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es' })) localStorage.setItem(k, v);
+});
+const page = await ctx.newPage();
+const errores = [];
+page.on('pageerror', e => errores.push(e.message));
+await page.goto(`${WEB}?tutorial`);
+await page.waitForSelector('.es-menu [data-tutorial]', { timeout: 120000 });
+const boton = (texto) => page.locator('.tutorial-tarjeta button', { hasText: new RegExp(`^${texto}$`) });
+const pulsar = (texto) => (tactil ? boton(texto).tap({ timeout: 15000 }) : boton(texto).click({ timeout: 15000 }));
+
+/** El canal 1: cuánto suena (rms) y su frecuencia más fuerte. */
+const oye = () => page.evaluate(async () => {
+  const { engine } = window._synthApp;
+  const an = new AnalyserNode(engine.audioCtx, { fftSize: 32768, smoothingTimeConstant: 0 });
+  engine.outputBuses[0].outputNode.connect(an);
+  await new Promise(r => setTimeout(r, 1000));
+  const d = new Float32Array(an.fftSize);
+  const f = new Float32Array(an.frequencyBinCount);
+  an.getFloatTimeDomainData(d);
+  an.getFloatFrequencyData(f);
+  an.disconnect();
+  const mx = f.reduce((m, v, i) => (i > 20 && v > f[m] ? i : m), 21);
+  return { rms: +Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length).toFixed(4), hz: Math.round(mx * engine.audioCtx.sampleRate / an.fftSize) };
+});
+
+for (const id of cuales) {
+  console.log(`\n— ${id}`);
+  await page.evaluate(que => document.querySelector(`.es-menu [data-tutorial="${que}"]`).click(), id);
+  await espera(800);
+  await pulsar('Empezar');
+  await espera(2000);
+  const paso = () => page.locator('.tutorial-tarjeta__paso').innerText();
+  const pasos = +(await paso()).match(/de (\d+)/)[1];
+  for (let n = 1; n <= pasos; n++) {
+    comprobar(`paso ${n}`, (await paso()).startsWith(`Paso ${n} `), await paso());
+    if (!await boton('Siguiente').isEnabled()) await pulsar(await boton('Acércame').count() ? 'Acércame' : 'Hazlo por mí');
+    const hecho = await page.waitForFunction(() => [...document.querySelectorAll('.tutorial-tarjeta button')].some(b => b.textContent === 'Siguiente' && !b.disabled), null, { timeout: 60000 }).then(() => true, () => false);
+    comprobar('   hecho', hecho, JSON.stringify(await oye()));
+    await page.screenshot({ path: `${SALIDA}/${QUE}-${id}-${n}.png` });
+    if (!hecho) break;
+    await pulsar('Siguiente');
+    await espera(1500);
+  }
+  await pulsar('Ver todos los tutoriales');
+  await page.waitForSelector('.es-menu');
+  await espera(700);
+  comprobar('queda hecho en el menú', await page.locator(`.es-menu [data-tutorial="${id}"].esta-hecho`).count() === 1);
+}
+comprobar('sin errores', !errores.length, errores.slice(0, 3).join(' | '));
+await navegador.close();
+console.log(mal ? `\n${mal} mal` : '\ntodo bien');
+process.exit(mal ? 1 : 0);

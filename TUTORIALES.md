@@ -173,6 +173,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
     node design/tutoriales/guardar.mjs <carpeta> pc   # o movil: guardar un patch a mitad del tutorial, y cargar otro
     node design/tutoriales/probar_sitio.mjs           # que el aro caiga donde se ve el mando
     node design/tutoriales/tocar_teclados.mjs <carpeta>  # o movil, pie, ventanas: teclas, pulsadores y la palanca, tocados de verdad
+    node design/tutoriales/publicado.mjs <carpeta> pie teclado-altura  # lo mismo en la web publicada (pc, movil, pie; WEB=otra dirección)
     node design/tutoriales/medir_teclados.mjs         # los números de los que salen los textos de los teclados
 
 ### Tests

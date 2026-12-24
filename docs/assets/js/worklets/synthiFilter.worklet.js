@@ -1,38 +1,24 @@
-const DIGITAL_TO_VOLTAGE = 4.0;
-const MIN_CUTOFF_HZ = 3;
-const MAX_CUTOFF_HZ = 20000;
-const REFERENCE_CUTOFF_HZ = 320;
-const VOLTS_PER_OCTAVE = 0.55;
-const RESPONSE_SELF_OSC_THRESHOLD = 5.5;
-const DEFAULT_INPUT_DRIVE_BOOST = 1.4;
-const DEFAULT_LP_DRIVE = 1.15;
+/**
+ * Un filtro del Synthi 100 de 1982: cuatro etapas de un CEM 3320, de 24 dB por octava.
+ *
+ * Paso bajo (D100-03 C1): cada etapa invierte y su condensador va a masa.
+ * Paso alto (D100-04 C1): el condensador de cada etapa cuelga de la anterior.
+ * En los dos, la resonancia vuelve a la primera etapa por un amplificador de
+ * transconductancia: por eso el paso alto oscila 2,41 veces por encima de sus polos.
+ *
+ * Entra la señal; `cutoffControl` es la suma del mando de frecuencia y de la matriz
+ * (unidades de 4 V, cero con el mando a 5), `response` el dial y `level` la ganancia
+ * del mando de nivel. Los números y de dónde sale cada uno:
+ * configs/modules/filter.config.js, y resueltos aparte en design/filtros/circuito.mjs.
+ * module_research/filters/comprobacion_2026-12.md
+ */
 
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function controlToCutoffHz(controlDigital, config) {
-  const controlVolts = controlDigital * DIGITAL_TO_VOLTAGE;
-  const cutoff = config.referenceCutoffHz * Math.pow(2, controlVolts / config.voltsPerOctave);
-  return clamp(cutoff, config.minCutoffHz, config.maxCutoffHz);
-}
-
-function responseDialToFeedback(dial, threshold = RESPONSE_SELF_OSC_THRESHOLD) {
-  const value = clamp(dial, 0, 10);
-
-  if (value <= threshold) {
-    return (value / threshold) * 3.95;
-  }
-
-  const t = (value - threshold) / (10 - threshold);
-  return 3.95 + t * 1.05;
-}
+const V_UNIDAD = 4;
 
 // ─── Paso de 1x a 2x y vuelta ──────────────────────────────────────────────
-// La saturación del filtro crea armónicos por encima de lo que cabe a la
-// frecuencia de muestreo. Se calculan al doble, pero hay que quitarlos antes de
-// quedarse con una muestra de cada dos: si no, se pliegan y suenan como notas
-// ajenas (aliasing), más cuanto más agudo y resonante.
+// Lo que topa crea armónicos por encima de lo que cabe a la frecuencia de
+// muestreo. Se calculan al doble, pero hay que quitarlos antes de quedarse con
+// una muestra de cada dos: si no, se pliegan y suenan como notas ajenas.
 // Media banda de dos ramas de pasa-todos (6 coeficientes, ~80 dB de rechazo):
 // retrasa menos de dos muestras, así que la señal filtrada se puede seguir
 // sumando a la directa sin que hagan peine.
@@ -50,167 +36,254 @@ function allpassChain(coefficients, z, x) {
   return x;
 }
 
+/**
+ * Oscilando muy agudo, la onda choca con los topes del chip y sus armónicos no caben ni a 2x:
+ * se doblarían en notas falsas. No se oirían de todos modos, así que de 8 a 12 kHz la resonancia se
+ * recoge hasta aquí (veces lo justo para oscilar), donde la onda aún no choca. Baja unos 3 dB.
+ */
+const EXCESO_EN_LO_AGUDO = 1.2;
+
+/** Fracción del tope de cada etapa desde la que empieza a frenar. Un tope en seco mete más notas falsas. */
+const CODO = 0.85;
+
+const entre = (x, min, max) => (x < min ? min : (x > max ? max : x));
+
+/** Un operacional que topa: recorte duro con las esquinas redondeadas (polyBLAMP), una muestra tarde. */
+class Tope {
+  constructor(techo) {
+    this.techo = techo;
+    this.crudo = 0;      // la última muestra, sin recortar
+    this.sale = 0;       // la misma, ya recortada, por salir
+  }
+
+  pasar(x) {
+    const techo = this.techo;
+    const antes = this.crudo;
+    let sale = this.sale;
+    let y = x;
+    if (x > techo || x < -techo || antes > techo || antes < -techo) {
+      y = entre(x, -techo, techo);
+      const pendiente = x - antes;
+      for (let borde = -techo; borde <= techo; borde += 2 * techo) {
+        const falta = (x - borde) / pendiente;     // muestras desde que se cruzó
+        if (!(falta >= 0 && falta < 1)) continue;
+        // La recta se dobla: entra en el techo (pierde la pendiente) o sale de él
+        const giro = (x > borde) === (borde > 0) ? -pendiente : pendiente;
+        const resto = 1 - falta;
+        sale += giro * falta * falta * falta / 6;
+        y += giro * resto * resto * resto / 6;
+      }
+    }
+    this.crudo = x;
+    this.sale = y;
+    return sale;
+  }
+}
+
 class SynthiFilterProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
-      {
-        name: 'cutoffControl',
-        defaultValue: 0,
-        minValue: -8,
-        maxValue: 8,
-        automationRate: 'a-rate'
-      },
-      {
-        name: 'response',
-        defaultValue: 0,
-        minValue: 0,
-        maxValue: 10,
-        automationRate: 'k-rate'
-      }
+      { name: 'cutoffControl', defaultValue: 0, minValue: -8, maxValue: 8, automationRate: 'a-rate' },
+      { name: 'response', defaultValue: 0, minValue: 0, maxValue: 10, automationRate: 'k-rate' },
+      { name: 'level', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'a-rate' }
     ];
   }
 
-  constructor(options = {}) {
+  constructor({ processorOptions }) {
     super();
+    const { circuito, mode, resistenciaDeResponse, entradaDeEtapa, oscila, realimentacionCritica, reposo } = processorOptions;
+    this.c = circuito;
+    this.pasoAlto = mode === 'highpass';
+    this.resistenciaDeResponse = resistenciaDeResponse;
+    this.r = entradaDeEtapa;
+    this.oscila = oscila;
+    this.reposo = reposo;
+    // La corriente de resonancia con la que oscila holgado y sin tocar los topes
+    const { pendiente, divisor, resistencia, codo } = circuito.resonancia;
+    const pedida = EXCESO_EN_LO_AGUDO * realimentacionCritica;
+    this.corrienteEnLoAgudo = pedida / (pendiente * divisor * resistencia - pedida / codo);
 
-    const processorOptions = options.processorOptions || {};
-
-    this._config = {
-      mode: processorOptions.mode === 'highpass' ? 'highpass' : 'lowpass',
-      minCutoffHz: processorOptions.minCutoffHz ?? MIN_CUTOFF_HZ,
-      maxCutoffHz: processorOptions.maxCutoffHz ?? MAX_CUTOFF_HZ,
-      referenceCutoffHz: processorOptions.referenceCutoffHz ?? REFERENCE_CUTOFF_HZ,
-      voltsPerOctave: processorOptions.voltsPerOctave ?? VOLTS_PER_OCTAVE,
-      selfOscillationThresholdDial: processorOptions.selfOscillationThresholdDial ?? RESPONSE_SELF_OSC_THRESHOLD,
-      inputDriveBoost: processorOptions.inputDriveBoost ?? DEFAULT_INPUT_DRIVE_BOOST,
-      lpDrive: processorOptions.lpDrive ?? DEFAULT_LP_DRIVE
-    };
+    this.tope = new Tope(circuito.tope.alto);
+    this.kChip = 1 - Math.exp(-1 / (circuito.salida.tauChip * sampleRate * 2));
+    this.kNivel = 1 - Math.exp(-1 / (circuito.salida.tauNivel * sampleRate));
+    this._vaciar();
 
     this._dormant = false;
     this._stopped = false;
-    this._states = [];
-
-    this.port.onmessage = (event) => {
-      const data = event.data || {};
-      switch (data.type) {
-        case 'setDormant':
-          this._dormant = !!data.dormant;
-          if (this._dormant) this._states.length = 0;
-          break;
-        case 'stop':
-          this._stopped = true;
-          break;
+    this.port.onmessage = ({ data = {} }) => {
+      if (data.type === 'setDormant') {
+        this._dormant = !!data.dormant;
+        if (this._dormant) this._vaciar();
+      } else if (data.type === 'stop') {
+        this._stopped = true;
       }
     };
   }
 
-  _ensureState(index) {
-    if (!this._states[index]) {
-      this._states[index] = {
-        s1: 0, s2: 0, s3: 0, s4: 0,   // TPT integrator states
-        y4: 0,                          // stage-4 output for feedback
-        upA: new Float64Array(6), upB: new Float64Array(6),     // entrada, 1x → 2x
-        downA: new Float64Array(6), downB: new Float64Array(6)  // salida, 2x → 1x
-      };
+  /** Condensadores a cero. */
+  _vaciar() {
+    this.s = new Float64Array(4);     // los cuatro de las etapas
+    this.sigue = 0;
+    this.y4 = 0;                      // salida del chip (patilla 10)
+    this.c11 = 0;
+    this.c5 = 0;
+    this.upA = new Float64Array(6);   // entrada, 1x → 2x
+    this.upB = new Float64Array(6);
+    this.downA = new Float64Array(6); // salida, 2x → 1x
+    this.downB = new Float64Array(6);
+    this.tope.crudo = this.tope.sale = 0;
+  }
+
+  /**
+   * Lo que depende de la frecuencia y de la resonancia.
+   * @param {number} voltios los que manda el control (mando a 5 y sin matriz: 0)
+   * @param {number} corriente la de la patilla 9, que pone la transconductancia y también su tope
+   */
+  _ajustar(voltios, corriente) {
+    const { frecuencia: f, resonancia, tope } = this.c;
+    // IC2 invierte: cuanto más bajo, más agudo
+    const ic2 = entre(this.reposo - voltios, -tope.bajo, tope.alto);
+    const celda = f.gananciaEnCero * Math.pow(2, -ic2 / f.voltiosPorOctava);
+    const hz = f.poloUnidad * celda / Math.pow(1 + Math.pow(celda / f.gananciaMaxima, f.codo), 1 / f.codo);
+    // La corrección de la bilineal se hace donde oscila, que es donde se oye la afinación;
+    // por encima de 20 kHz ya no se oye, y se sigue en línea recta
+    const suena = Math.min(hz * this.oscila, 20000);
+    const g = this.g = Math.tan(Math.PI * suena / (2 * sampleRate)) * hz / suena;
+
+    if (suena > 8000 && corriente > this.corrienteEnLoAgudo) {
+      corriente += (this.corrienteEnLoAgudo - corriente) * Math.min(1, (suena - 8000) / 4000);
     }
-    return this._states[index];
+    this.vuelta = corriente * resonancia.resistencia;            // lo más que vuelve a la entrada (V)
+    this.sensible = resonancia.pendiente / (1 + corriente / resonancia.codo) * resonancia.divisor; // por voltio de salida
+    // Lo que da la vuelta entera al lazo en un paso, para Newton
+    const etapas = this.pasoAlto ? g / (1 + g) ** 4 : -(this.r ** 3) * (g / (1 + g)) ** 4;
+    this.lazo = etapas * this.vuelta * this.sensible;
+  }
+
+  /**
+   * Las cuatro etapas, suponiendo que lo que vuelve por la resonancia vale `e` voltios.
+   * Con `guardar`, además, mueve los condensadores.
+   */
+  _pasoBajo(x, e, g, guardar) {
+    const { s, r } = this;
+    const { etapa } = this.c.chip;
+    let entra = r * x + e;
+    let y = 0;
+    for (let k = 0; k < 4; k++) {
+      y = this._etapa(s[k], -(s[k] + entra) / (1 + g), g);
+      if (guardar) s[k] = entre(y + this.sigue, -etapa, etapa);
+      entra = r * y;
+    }
+    return y;
+  }
+
+  _pasoAlto(x, e, g, guardar) {
+    const { s } = this;
+    let y = 0;
+    for (let k = 0; k < 4; k++) {
+      const esta = x + s[k];
+      y = this._etapa(esta, -(esta + e) / (1 + g), g);
+      if (guardar) s[k] = y + this.sigue - x;
+      x = y;
+      e = 0;
+    }
+    return y;
+  }
+
+  /**
+   * Medio paso de una etapa: dónde queda su salida, y en `this.sigue`, lo que le falta para el paso entero.
+   * La celda no puede dar menos de cero corriente: por un lado carga su condensador hasta `celda`
+   * y por el otro, lo que haga falta. De ahí los armónicos pares.
+   * @param {number} esta salida de la etapa si no se moviera el condensador
+   * @param {number} pide voltios a la entrada de la celda
+   */
+  _etapa(esta, pide, g) {
+    const { celda, etapa } = this.c.chip;
+    const paso = g * (pide > celda ? celda : pide);
+    const va = esta + paso;
+    const lejos = va < 0 ? -va : va;
+    const codo = CODO * etapa;
+    this.sigue = paso;
+    if (lejos <= codo || paso * va <= 0) return va;
+
+    // Hacia fuera y cerca del tope: frena según el hueco que le quede
+    const desde = Math.max(codo, esta < 0 ? -esta : esta);
+    const mas = lejos - desde;
+    const hueco = Math.max(0, etapa - desde);
+    if (mas <= 0) return va;
+    const freno = hueco / (hueco + mas);
+    const llega = desde + mas * freno;
+    const y = va < 0 ? -llega : llega;
+    this.sigue = (y - esta) * freno;
+    return y;
   }
 
   process(inputs, outputs, parameters) {
-    if (this._stopped) {
-      return false;
-    }
+    if (this._stopped) return false;
 
-    const output = outputs[0];
-    if (!output || output.length === 0) {
-      return true;
-    }
+    const sale = outputs[0]?.[0];
+    if (!sale) return true;
 
     // Dormido no calcula: son ocho filtros y casi nunca se usan todos
     if (this._dormant) {
-      for (let ch = 0; ch < output.length; ch++) output[ch].fill(0);
+      sale.fill(0);
       return true;
     }
 
-    const highpass = this._config.mode === 'highpass';
-    const input = inputs[0] || [];
-    const responseValues = parameters.response;
-    const cutoffValues = parameters.cutoffControl;
-    const responseDial = responseValues.length > 0 ? responseValues[0] : 0;
-    const feedbackBase = responseDialToFeedback(
-      responseDial,
-      this._config.selfOscillationThresholdDial
-    );
+    const { resonancia, salida, chip, tope } = this.c;
+    const entra = inputs[0]?.[0];
+    const control = parameters.cutoffControl;
+    const nivel = parameters.level;
+    const { pasoAlto, kChip, kNivel } = this;
 
-    for (let channelIndex = 0; channelIndex < output.length; channelIndex++) {
-      const outChannel = output[channelIndex];
-      const inChannel = input[channelIndex];
-      const state = this._ensureState(channelIndex);
+    const corriente = resonancia.mando * parameters.response[0] / 10 / this.resistenciaDeResponse;
+    this._ajustar(control[0] * V_UNIDAD, corriente);
 
-      for (let i = 0; i < outChannel.length; i++) {
-        const cutoffControl = cutoffValues.length > 1 ? cutoffValues[i] : (cutoffValues[0] ?? 0);
-        const cutoffHz = controlToCutoffHz(cutoffControl, this._config);
-
-        // TPT (Topology-Preserving Transform) ladder filter.
-        // Uses tan() pre-warping (bilinear transform) so that each
-        // integrator's −45° phase occurs exactly at the cutoff
-        // frequency — unlike the exponential integrator, which loses
-        // phase alignment above ~3 kHz and cannot self-oscillate.
-        // 2× oversampling halves the feedback delay, keeping the
-        // oscillation frequency within ~10% of the cutoff.
-        const g = Math.tan(Math.PI * cutoffHz / (sampleRate * 2));
-        const G = g / (1.0 + g);
-
-        const rawInput = inChannel ? inChannel[i] || 0 : 0;
-
-        // Inaudible white noise at the input (~-60 dBFS).
-        // At high Q the ladder's resonance amplifies the cutoff
-        // frequency naturally, producing stable self-oscillation
-        // without any special-case logic.
-        const inputSample = rawInput + (Math.random() * 2 - 1) * 0.001;
-
-        const resonanceDrive = 1 + (feedbackBase / 5.0) * this._config.inputDriveBoost;
-
-        // 4-stage OTA ladder with 2× oversampling.
-        // Per-stage tanh models CEM3320 differential-pair saturation.
-        // TPT state update: v = G·(tanh(in) − tanh(s)), y = v + s, s′ = y + v.
-        let x, y1, y2, y3, y4;
-        let down = 0;
-        for (let os = 0; os < 2; os++) {
-          const u = os === 0
-            ? allpassChain(HALF_BAND_A, state.upA, inputSample)
-            : allpassChain(HALF_BAND_B, state.upB, inputSample);
-          x = Math.tanh(u * resonanceDrive - feedbackBase * state.y4);
-
-          const v1 = G * (x                  - Math.tanh(state.s1));
-          y1 = v1 + state.s1;  state.s1 = y1 + v1;
-
-          const v2 = G * (Math.tanh(y1) - Math.tanh(state.s2));
-          y2 = v2 + state.s2;  state.s2 = y2 + v2;
-
-          const v3 = G * (Math.tanh(y2) - Math.tanh(state.s3));
-          y3 = v3 + state.s3;  state.s3 = y3 + v3;
-
-          const v4 = G * (Math.tanh(y3) - Math.tanh(state.s4));
-          y4 = v4 + state.s4;  state.s4 = y4 + v4;
-
-          state.y4 = y4;
-
-          // 4-pole HP from generalized ladder (binomial subtraction).
-          // Uses stage OUTPUTS (y1-y4), not states, for correct
-          // complementary response.  Coefficients [1, -4, 6, -4, 1].
-          const y = highpass
-            ? Math.tanh(x - 4 * y1 + 6 * y2 - 4 * y3 + y4)
-            : Math.tanh(y4 * this._config.lpDrive);
-          down += os === 0
-            ? allpassChain(HALF_BAND_B, state.downB, y)
-            : allpassChain(HALF_BAND_A, state.downA, y);
-        }
-
-        outChannel[i] = down / 2;
+    for (let i = 0; i < sale.length; i++) {
+      if (i > 0 && control.length > 1 && control[i] !== control[i - 1]) {
+        this._ajustar(control[i] * V_UNIDAD, corriente);
       }
+      const { g, vuelta, sensible, lazo } = this;
+      // IC1 invierte, y topa como los demás
+      const x1 = entre(entra ? -entra[i] * V_UNIDAD : 0, -tope.alto, tope.alto)
+        + (Math.random() * 2 - 1) * chip.ruido;
+
+      let down = 0;
+      for (let os = 0; os < 2; os++) {
+        const x = os === 0
+          ? allpassChain(HALF_BAND_A, this.upA, x1)
+          : allpassChain(HALF_BAND_B, this.upB, x1);
+
+        // Lo que sale vuelve a la entrada en el mismo instante: se resuelve por Newton
+        let v = this.y4;
+        let e = 0;
+        if (vuelta > 0) {
+          for (let n = 0; n < 4; n++) {
+            const th = Math.tanh(sensible * (v - this.c11));
+            e = -vuelta * th;
+            const falta = (pasoAlto ? this._pasoAlto(x, e, g, false) : this._pasoBajo(x, e, g, false)) - v;
+            if (falta < 1e-5 && falta > -1e-5) break;
+            v += falta / (1 - lazo * (1 - th * th));
+          }
+          e = -vuelta * Math.tanh(sensible * (v - this.c11));
+        }
+        this.y4 = pasoAlto ? this._pasoAlto(x, e, g, true) : this._pasoBajo(x, e, g, true);
+        const y = this.y4 - this.c11;
+        this.c11 += y * kChip;
+
+        down += os === 0
+          ? allpassChain(HALF_BAND_B, this.downB, y)
+          : allpassChain(HALF_BAND_A, this.downA, y);
+      }
+
+      const cursor = down / 2 * (nivel.length > 1 ? nivel[i] : nivel[0]);
+      const ic4 = cursor - this.c5;
+      this.c5 += ic4 * kNivel;
+      sale[i] = this.tope.pasar(ic4 * salida.ganancia) / V_UNIDAD;
     }
 
+    // Una muestra rota de otro módulo no puede dejarlo mudo para siempre
+    if (!Number.isFinite(this.y4 + this.c5 + this.tope.crudo)) this._vaciar();
     return true;
   }
 }

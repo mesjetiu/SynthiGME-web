@@ -57,7 +57,6 @@ describe('Dial de cámara lenta - DOM', () => {
     assert.equal(escala.style.transform, 'rotate(360deg)');
     assert.equal(knobEl.querySelector('.slow-motion-dial__faldon').style.transform, '');
     assert.equal(knobEl.querySelector('.slow-motion-dial__capuchon').style.transform, '');
-    assert.equal(dial._getRotatingEl(), escala);
   });
 });
 

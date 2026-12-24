@@ -125,8 +125,4 @@ export class SlowMotionDial extends Knob {
   _updateVisual() {
     this._updateVisualFast();
   }
-
-  _getRotatingEl() {
-    return this._scaleImg;
-  }
 }

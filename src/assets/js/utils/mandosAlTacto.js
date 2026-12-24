@@ -27,6 +27,8 @@
  * el dedo (ponerOido), y con eso se reparte: el toque que elige un mando no se pierde.
  */
 
+import { aSuCapa } from './capaDeMando.js';
+
 /** Cuánto sigue encendido un mando sin usarlo: lo mismo que un pin. */
 export const ENCENDIDO_MS = 5000;
 /** Lo que se mueve un dedo sin dejar de ser un toque (px): lo mismo que en ui/knob.js. */
@@ -173,6 +175,7 @@ export function levantarDedo(ev) {
   if (ev.timeStamp - d.t >= TOQUE_MS) return false;
   mando.encender();
   ultimoEncendido = mando;
+  aSuCapa(elementoDeMando(tocado));
   alEncender(elementoDeMando(tocado));
   return true;
 }

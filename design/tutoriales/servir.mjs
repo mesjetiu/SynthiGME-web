@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 
-export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tactil = false, dpr = 1, almacen = {}, busqueda = '', antes } = {}) {
+export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tactil = false, dpr = 1, almacen = {}, busqueda = '', antes, args = [] } = {}) {
   const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), web);
   const srv = createServer(async (req, res) => {
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -20,7 +20,7 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const navegador = await chromium.launch({ ignoreDefaultArgs: process.env.BARRAS ? ['--hide-scrollbars'] : [], args: ['--autoplay-policy=no-user-gesture-required'] });
+  const navegador = await chromium.launch({ ignoreDefaultArgs: process.env.BARRAS ? ['--hide-scrollbars'] : [], args: ['--autoplay-policy=no-user-gesture-required', ...args] });
   const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: dpr, hasTouch: tactil, isMobile: tactil, serviceWorkers: 'block' });
   await ctx.addInitScript((mio) => {
     if (sessionStorage.getItem('preparado')) return;

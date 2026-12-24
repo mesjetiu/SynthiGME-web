@@ -147,6 +147,7 @@ import {
 
 import { STORAGE_KEYS } from './utils/constants.js';
 import { iluminar } from './ui/brilloMando.js';
+import { aSuCapa, deSuCapa } from './utils/capaDeMando.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from './utils/mandosAlTacto.js';
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 import { flashGlow } from './ui/glowManager.js';
@@ -1769,7 +1770,9 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
     const refreshPadGlow = () => {
       // tooltipAutoHideTimer: tras un tap táctil, el glow debe persistir durante
       // el periodo de auto-hide (3s) aunque otro handler limpie pointerActive.
-      iluminar(padEl, 'is-tooltip-active', pointerActive || hoverMouse || !!tooltipAutoHideTimer);
+      const encendido = pointerActive || hoverMouse || !!tooltipAutoHideTimer;
+      iluminar(padEl, 'is-tooltip-active', encendido);
+      if (!encendido) deSuCapa(padEl);
     };
 
     // Callback de ocultación para tooltipManager (exclusión mutua con otros tooltips)
@@ -1922,6 +1925,7 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
       // (encendido en la vista general, se coge desde cualquier punto del joystick)
       handleGrabbed = isPointerOnHandle(ev) || (ev.pointerType === 'touch' && mandaLaVista(padEl));
       if (handleGrabbed) {
+        aSuCapa(padEl);
         padEl.setPointerCapture(ev.pointerId);
         capturedPointerId = ev.pointerId;
         // Guardar offset para tracking relativo (en espacio visual con handleScale)

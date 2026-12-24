@@ -73,7 +73,6 @@ describe('VernierKnob', () => {
     assert.ok(root.querySelector('.vernier-rotor'), 'debe crear rotor raster');
     assert.ok(root.querySelector('.vernier-ring'), 'debe crear anillo raster');
     assert.ok(root.querySelector('.vernier-counter'), 'debe crear contador');
-    assert.equal(knob._getRotatingEl(), root.querySelector('.vernier-rotor'));
   });
 
   it('actualiza la rotación del rotor y el contador según el valor', () => {

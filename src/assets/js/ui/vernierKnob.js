@@ -255,12 +255,4 @@ export class VernierKnob extends Knob {
   _updateVisual() {
     this._updateVisualFast();
   }
-
-  /**
-   * Override: el elemento que rota en VernierKnob es la imagen del rotor.
-   * @returns {HTMLImageElement|null}
-   */
-  _getRotatingEl() {
-    return this._rotorImg;
-  }
 }

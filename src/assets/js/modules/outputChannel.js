@@ -30,6 +30,7 @@ const COLOR_MAP = {
 };
 import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
 import { iluminar } from '../ui/brilloMando.js';
+import { aSuCapa, deSuCapa } from '../utils/capaDeMando.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { outputChannelConfig } from '../configs/index.js';
 import { faderToGain } from '../utils/voltageConstants.js';
@@ -516,7 +517,10 @@ export class OutputChannel extends Module {
         arrastre = { id: ev.pointerId, y: pointerY, valor: currentVal, porPx: recorrido > 0 ? (maxVal - minVal) / recorrido : 0 };
         thumbGrabbed = true;
       }
-      if (thumbGrabbed) this._cogerAsa(ev.pointerId);
+      if (thumbGrabbed) {
+        this._cogerAsa(ev.pointerId);
+        aSuCapa(slider);
+      }
       if (window._synthApp && window._synthApp.ensureAudio) {
         window._synthApp.ensureAudio();
       }
@@ -748,6 +752,7 @@ export class OutputChannel extends Module {
       this._sliderTooltipAutoHideTimer = null;
     }
     
+    deSuCapa(this.slider);
     if (!this._sliderTooltip) return;
     
     this._sliderTooltip.classList.remove('is-visible');

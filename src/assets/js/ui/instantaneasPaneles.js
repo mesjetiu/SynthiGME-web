@@ -26,6 +26,7 @@ import { esSoloResaltado, quitarResaltado } from './pupitreHalo.js';
 import { esPinDePaso } from './largeMatrix.js';
 import { cabecerasEnSuSitio } from './cabecerasMatriz.js';
 import { destaparPanel, esSoloRecorte } from '../utils/bandasPanel.js';
+import { EN_SU_CAPA, esSoloOrden } from '../utils/capaDeMando.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('InstantaneasPaneles');
@@ -71,7 +72,7 @@ export function esDeLaVista(m) {
 }
 
 /** Lo que se enciende un momento en un mando (el cartelito, el destello): ni es su estado ni sale en la foto. */
-const CLASES_DE_PASO = ['is-tooltip-active', 'is-tooltip-target', 'brillo-aparte', 'tooltip-visible', 'glow-flash', 'glow-flash-pin'];
+const CLASES_DE_PASO = ['is-tooltip-active', 'is-tooltip-target', 'brillo-aparte', 'tooltip-visible', 'glow-flash', 'glow-flash-pin', EN_SU_CAPA];
 const clasesDe = (texto) => (texto || '').split(/\s+/).filter(c => c && !CLASES_DE_PASO.includes(c)).sort().join(' ');
 
 /**
@@ -421,7 +422,7 @@ export function crearInstantaneas({
       const o = new MutationObserver((cambios) => {
         // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro.
         // El resaltado no entra en la instantánea: solo se avisa.
-        const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c) && !esDePaso(c) && !esSoloRecorte(c));
+        const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c) && !esDePaso(c) && !esSoloRecorte(c) && !esSoloOrden(c));
         const deAparte = aparte ? dentro.filter(aparte.esSuyo) : [];
         if (deAparte.length) aparte.cambio(id, deAparte);
         const suyos = dentro.filter(c => !esSoloResaltado(c) && !deAparte.includes(c));

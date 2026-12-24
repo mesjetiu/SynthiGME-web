@@ -5,6 +5,7 @@ import { flashGlow } from './glowManager.js';
 import { iluminar } from './brilloMando.js';
 import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { conTeclas, valorTrasTecla } from './porTeclado.js';
+import { aSuCapa, deSuCapa } from '../utils/capaDeMando.js';
 
 // Detectar si el dispositivo tiene capacidad táctil (puede tener ambos: táctil y ratón)
 const hasTouchCapability = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -303,6 +304,8 @@ export class Knob {
       clearTimeout(this._touchTooltipTimer);
       this._touchTooltipTimer = null;
     }
+    // Solo la que se agarra o se enciende está ahí, y no más de lo que dura encendida
+    deSuCapa(this.rootEl);
     
     if (!this.tooltip) return;
     
@@ -657,9 +660,8 @@ export class Knob {
       this._cachedRect = this.rootEl.getBoundingClientRect();
       this.rootEl.setPointerCapture(ev.pointerId);
       escucharFinFuera(ev.pointerId);
-      // Promover capa GPU solo durante drag (evita exceder presupuesto will-change en Firefox)
-      const rotEl = this._getRotatingEl();
-      if (rotEl) rotEl.style.willChange = 'transform';
+      // Si no lo estaba ya: al tacto, desde que se enciende. Hasta que se apague (_hideTooltip)
+      aSuCapa(this.rootEl);
       lastPointerType = ev.pointerType;
       
       // Mostrar tooltip durante drag
@@ -791,9 +793,6 @@ export class Knob {
       this._cachedRect = null;
       this._pendingModState = undefined;
       this._setModifierVisual('none');
-      // Liberar capa GPU al terminar drag
-      const rotEl = this._getRotatingEl();
-      if (rotEl) rotEl.style.willChange = '';
       
       // Aplicar valor final si hay pendiente
       if (this._pendingValue !== null) {
@@ -905,14 +904,5 @@ export class Knob {
     const t = (value - this.min) / (this.max - this.min);
     const step = Math.round(t * (this.steps - 1));
     return this.min + step * (this.max - this.min) / (this.steps - 1);
-  }
-
-  /**
-   * Retorna el elemento DOM que rota durante drag.
-   * Subclases (VernierKnob) pueden override para devolver su propio rotor.
-   * @returns {HTMLElement|null}
-   */
-  _getRotatingEl() {
-    return this.innerEl;
   }
 }

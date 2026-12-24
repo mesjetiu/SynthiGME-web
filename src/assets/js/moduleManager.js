@@ -451,17 +451,21 @@ export function resetModule(type, ui, app) {
 export async function resetToDefaults(app) {
     log.info(' Resetting to defaults...');
     
-    // Deshabilitar tracking de cambios durante el reset
-    sessionManager.applyingPatch(true);
-    try {
-      ponerDeFabrica(app);
-    } finally {
-      // Rehabilitar tracking de cambios, aunque un módulo falle
-      sessionManager.applyingPatch(false);
-    }
-    
-    // Forzar actualización síncrona de dormancy (misma razón que en _applyPatch)
-    app.dormancyManager?.flushPendingUpdate();
+    const poner = () => {
+      // Deshabilitar tracking de cambios durante el reset
+      sessionManager.applyingPatch(true);
+      try {
+        ponerDeFabrica(app);
+      } finally {
+        // Rehabilitar tracking de cambios, aunque un módulo falle
+        sessionManager.applyingPatch(false);
+      }
+
+      // Forzar actualización síncrona de dormancy (misma razón que en _applyPatch)
+      app.dormancyManager?.flushPendingUpdate();
+    };
+    if (app.engine?.conElSonidoBajado) await app.engine.conElSonidoBajado(poner);
+    else poner();
     
     // Limpiar estado guardado (no preguntar al reiniciar si no hay cambios)
     sessionManager.clearLastState();

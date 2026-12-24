@@ -37,6 +37,7 @@ const REAL_SUBJECT_MARKERS = [
   /readFile/,
   /import\(/,
   /require\(/,
+  /motorDeAudio/,   // la aplicación entera: worklets, módulos y encaminado de verdad
 ];
 
 /**

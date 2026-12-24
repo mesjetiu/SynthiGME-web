@@ -257,20 +257,27 @@ export async function applyPatch(patchData, app, deps = {}) {
 
   log.info('Modules to restore:', Object.keys(patchData.modules));
 
-  // Deshabilitar tracking de cambios durante la aplicación del patch. Aunque un
-  // módulo falle hay que rehabilitarlo, o se acaba el autoguardado
-  sm.applyingPatch(true);
-  try {
-    restaurarModulos(patchData.modules, app, doFlashGlow, { soloDiferencias: deps.soloDiferencias === true });
-  } finally {
-    sm.applyingPatch(false);
-  }
+  const soloDiferencias = deps.soloDiferencias === true;
+  const restaurar = () => {
+    // Deshabilitar tracking de cambios durante la aplicación del patch. Aunque un
+    // módulo falle hay que rehabilitarlo, o se acaba el autoguardado
+    sm.applyingPatch(true);
+    try {
+      restaurarModulos(patchData.modules, app, doFlashGlow, { soloDiferencias });
+    } finally {
+      sm.applyingPatch(false);
+    }
 
-  // Forzar actualización síncrona de dormancy para que los módulos se
-  // resincronicen inmediatamente (fix: noise level no se restauraba porque
-  // setLevel() durante dormancy salta el AudioParam y el wake-up dependía
-  // de un requestAnimationFrame que podía deduplicarse o retrasarse)
-  app.dormancyManager?.flushPendingUpdate();
+    // Forzar actualización síncrona de dormancy para que los módulos se
+    // resincronicen inmediatamente (fix: noise level no se restauraba porque
+    // setLevel() durante dormancy salta el AudioParam y el wake-up dependía
+    // de un requestAnimationFrame que podía deduplicarse o retrasarse)
+    app.dormancyManager?.flushPendingUpdate();
+  };
+
+  // Deshacer un gesto, o un paso de un tutorial, no corta el sonido: solo toca lo que cambia
+  if (soloDiferencias || !app.engine?.conElSonidoBajado) restaurar();
+  else await app.engine.conElSonidoBajado(restaurar);
 
   log.info('Patch applied successfully');
 }

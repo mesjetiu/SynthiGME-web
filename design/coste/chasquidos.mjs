@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+// Los chasquidos: el mayor escalón que sale por los altavoces en cada gesto, con un seno de 250 Hz sonando.
+//   node design/coste/chasquidos.mjs [web=../../src]
+// Un escalón es la segunda diferencia (x[n+1] − 2x[n] + x[n−1]): un seno limpio casi no tiene, y un corte da el corte entero.
+import { abrir } from '../tutoriales/servir.mjs';
+import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
+
+const { page, cerrar } = await abrir({ web: process.argv[2] ?? '../../src' });
+const celda = (m, de, a) => { const c = celdaDe([m, de, a]); return [m, c.r, c.c]; };
+await page.evaluate(async () => {
+  window.__color = (await import('./assets/js/panelRouting.js')).cambiarColorPin;
+  const app = window._synthApp, { mandosDe } = await import('./assets/js/sala/mandos.js');
+  await app.ensureAudio(); await app.engine.audioCtx.resume(); await app.engine.ensureWorkletReady();
+  const mandos = mandosDe(app), ctx = app.engine.audioCtx;
+  const codigo = `registerProcessor('graba', class extends AudioWorkletProcessor {
+    constructor() { super(); this.x = []; this.port.onmessage = () => { this.port.postMessage(this.x); this.x = []; }; }
+    process([e]) { this.x.push(...(e[0] ?? new Float32Array(128))); return true; } });`;
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' })));
+  const graba = new AudioWorkletNode(ctx, 'graba');
+  app.engine.merger.connect(graba);
+  const espera = (ms) => new Promise(r => setTimeout(r, ms));
+  const soltar = () => new Promise(r => { graba.port.onmessage = (e) => r(e.data); graba.port.postMessage(0); });
+  window.__c = {
+    app, espera,
+    poner: (o) => { for (const [k, v] of Object.entries(o)) mandos.get(k).poner(v); },
+    pin: ([m, r, c], si = true, color = 'GREY') => app[m === 'audio' ? 'largeMatrixAudio' : 'largeMatrixControl'].ponerPin(r, c, si ? color : null),
+    /** Hace algo y mide: el escalón más grande y el pico, en tanto por uno del máximo. */
+    async medir(f) {
+      let peor = 0, pico = 0;
+      for (let v = 0; v < 6; v++) {          // cae en distinto punto de la onda cada vez
+        const [si, no] = f;
+        await no(); await espera(350); await soltar();
+        await si(); await espera(350 + 7 * v);
+        const x = await soltar();
+        for (let i = 1; i < x.length - 1; i++) { peor = Math.max(peor, Math.abs(x[i + 1] - 2 * x[i] + x[i - 1])); pico = Math.max(pico, Math.abs(x[i])); }
+      }
+      return [peor, pico];
+    }
+  };
+  window.__c.poner({ 'osc/1/frequency': 6, 'osc/1/sineLevel': 1, 'osc/2/frequency': 6, 'osc/2/sineLevel': 1, 'lp/1/frequency': 9, 'lp/1/level': 5, 'reverb/mix': 0, 'reverb/level': 6, 'salida/1/level': 9, 'salida/2/level': 9, 'salida/3/level': 9, 'salida/1/power': true, 'salida/2/power': true, 'salida/3/power': true });
+});
+const P = { directo: celda('audio', 'osc/1/sineSaw', 'salida/1'), otro: celda('audio', 'osc/2/sineSaw', 'salida/2'), aFiltro: celda('audio', 'osc/1/sineSaw', 'lp/1'), deFiltro: celda('audio', 'lp/1', 'salida/2'),
+  aReverb: celda('audio', 'osc/1/sineSaw', 'reverb'), deReverb: celda('audio', 'reverb', 'salida/3') };
+const fila = async (que, si, no) => {
+  const [peor, pico] = await page.evaluate(`((P) => __c.medir([async () => { ${si} }, async () => { ${no} }]))(${JSON.stringify(P)})`);
+  console.log(`${que.padEnd(52)} escalón ${(100 * peor).toFixed(1).padStart(5)} %   pico ${(100 * pico).toFixed(0).padStart(3)} %`);
+};
+await page.evaluate((P) => __c.pin(P.directo), P);
+await fila('un oscilador sonando, sin tocar nada', '', '');
+await fila('poner un pin (el oscilador dormía)', '__c.pin(P.otro)', '__c.pin(P.otro, false)');
+await fila('quitar un pin (y duerme)', '__c.pin(P.otro, false)', '__c.pin(P.otro)');
+await fila('poner el primer pin del canal, el oscilador despierto', '__c.pin(P.directo)', '__c.pin(P.aFiltro); __c.pin(P.directo, false)');
+await fila('quitarlo', '__c.pin(P.directo, false)', '__c.pin(P.directo)');
+await page.evaluate((P) => { __c.pin(P.directo); __c.pin(P.aFiltro, false); }, P);
+await fila('cambiar el color de un pin, de gris a verde', 'window.__color(...P.directo, "GREEN", __c.app)', 'window.__color(...P.directo, "GREY", __c.app)');
+await fila('apagar un canal con su interruptor', "__c.poner({ 'salida/1/power': false })", "__c.poner({ 'salida/1/power': true })");
+await fila('encenderlo', "__c.poner({ 'salida/1/power': true })", "__c.poner({ 'salida/1/power': false })");
+await page.evaluate(() => __c.poner({ 'salida/1/power': true }));
+await fila('silenciar todo', '__c.app.engine.setMute(true)', '__c.app.engine.setMute(false)');
+await fila('volver a oír', '__c.app.engine.setMute(false)', '__c.app.engine.setMute(true)');
+await fila('despertar un filtro', '__c.pin(P.aFiltro); __c.pin(P.deFiltro)', '__c.pin(P.aFiltro, false); __c.pin(P.deFiltro, false)');
+await fila('dormirlo', '__c.pin(P.aFiltro, false); __c.pin(P.deFiltro, false)', '__c.pin(P.aFiltro); __c.pin(P.deFiltro)');
+await fila('despertar la reverberación', '__c.pin(P.aReverb); __c.pin(P.deReverb)', '__c.pin(P.aReverb, false); __c.pin(P.deReverb, false)');
+await page.evaluate(async (P) => { __c.pin(P.aFiltro, false); __c.pin(P.deFiltro, false); __c.pin(P.aReverb, false); __c.pin(P.deReverb, false); await __c.espera(300);
+  const s = () => JSON.parse(JSON.stringify(__c.app._serializeCurrentState())); __c.uno = s(); __c.pin(P.otro); __c.poner({ 'osc/1/frequency': 6.5, 'salida/1/level': 7 }); await __c.espera(300); __c.dos = s(); }, P);
+await fila('cargar un patch', '__c.app._applyPatch(__c.dos)', 'await __c.app._applyPatch(__c.uno)');
+await fila('cargar un patch con un pin menos', '__c.app._applyPatch(__c.uno)', 'await __c.app._applyPatch(__c.dos)');
+await fila('reiniciar', '__c.app._resetToDefaults()', 'await __c.app._applyPatch(__c.dos)');
+await fila('cargar el mismo que hay', '__c.app._applyPatch(__c.uno)', 'await __c.app._applyPatch(__c.uno)');
+await cerrar(); process.exit(0);

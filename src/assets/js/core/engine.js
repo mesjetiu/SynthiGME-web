@@ -1175,6 +1175,28 @@ export class AudioEngine {
   }
 
   /**
+   * Hace un cambio grande (cargar un patch, reiniciar) con el sonido bajado un momento. Quitar y poner todos los pines de
+   * golpe es un gesto que el Synthi no tiene, y sonaba un chasquido más fuerte que la propia señal.
+   * @param {Function} cambiar
+   * @returns {Promise<*>} lo que devuelva `cambiar`; el sonido vuelve poco después
+   */
+  async conElSonidoBajado(cambiar) {
+    const { audioCtx: ctx, masterGains } = this;
+    if (ctx?.state !== 'running' || this.muted || !masterGains?.length) return cambiar();
+    const llevar = (valor, ramp) => { for (const g of this.masterGains) setParamSmooth(g.gain, valor, ctx, { ramp }); };
+    const espera = (ms) => new Promise((r) => { setTimeout(r, ms); });
+    const vez = this._vezBajado = (this._vezBajado ?? 0) + 1;
+    llevar(0, 0.003);
+    await espera(25);
+    try {
+      return await cambiar();
+    } finally {
+      // Los pines acaban de conectarse un poco después. Si entretanto empieza otro cambio, sube el último
+      espera(60).then(() => { if (vez === this._vezBajado) llevar(this.muted ? 0 : this.masterBaseGain, 0.01); });
+    }
+  }
+
+  /**
    * Carga los AudioWorklets del sistema.
    * Se llama automáticamente en start(), pero puede llamarse antes si se necesita.
    * @returns {Promise<void>}

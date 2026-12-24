@@ -9,6 +9,7 @@
 >
 > **Estado: hecho el 20-dic-2026**, como dice «Diseño». Lo que quedó fuera, al
 > final.
+> Repasado el código contra estas notas el 24-dic-2026: cuadra, sin cambios.
 
 Valores: **(M)** lo dice el manual, **(C)** calculado con el esquema y sus
 valores, **(E)** estimado.

@@ -4,6 +4,7 @@
 > 2, recuadro «FREQUENCY - COUNTER - TIMER». Investigado e implementado el
 > 18-dic-2026. Planos **D100-18 C1** (convertidor lineal/TTL) y **D100-23 W1**
 > (cableado), afinados a vista en el repo privado `SynthiGME-investigacion`.
+> Repasado contra los dos planos el 24-dic-2026: cuadra, sin cambios.
 
 ---
 

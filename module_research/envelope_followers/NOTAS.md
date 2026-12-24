@@ -11,6 +11,10 @@ el manual.
 Tests: `tests/worklets/envelopeFollower.worklet.test.js` (las cuentas),
 `tests/audio/worklets/slewFollower.audio.test.js` (en Chromium).
 
+**Repasado el 24-dic-2026 contra los dos planos**: cuadra, sin cambios. Un matiz: la entrada
+lleva 10K detrás de la resistencia del pin, y la web cuenta con un pin de 100K. Con uno rojo entra
+unas cuatro veces más de lo debido, pero a ese nivel el rectificador ya está en su tope.
+
 ## Lo que dice el manual
 
 > The Envelope Follower produces a D.C. output proportional to the Log of the

@@ -11,6 +11,8 @@ el manual. El diseño lleva el sello de Tim Orr.
 `tests/worklets/slewLimiter.worklet.test.js` (las cuentas),
 `tests/audio/worklets/slewFollower.audio.test.js` (en Chromium).
 
+**Repasado el 24-dic-2026 contra los dos planos**: cuadra, sin cambios.
+
 ## Lo que dice el manual
 
 > This circuit consists of a summing buffer driving an integrator, whose time

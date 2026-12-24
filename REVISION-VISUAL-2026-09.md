@@ -28,6 +28,10 @@ Antes de tocar nada se tomó una referencia del estado actual:
   Si en una máquina nueva `visual:compare` da geometría idéntica y solo fallan
   imágenes, se recapturan las PNG de referencia sobre `main` limpio, en su
   propio commit, antes de tocar nada. Las actuales son de `casa`.
+- **Si un panel sale distinto casi entero** sin haberlo tocado, el fondo no llegó a
+  tiempo: recapturar antes de mirar. Y los prefijos `kN_` de los SVG en línea se numeran
+  por orden de llegada: si la geometría solo difiere en la ruta, comparar normalizando
+  `#k\d+_`.
 
 **Regla para el refactor:** cada paso tiene que dejar `visual:compare` en
 verde. Si un paso cambia algo visible a propósito (arreglar un panel que no

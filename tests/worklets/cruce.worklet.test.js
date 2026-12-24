@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 
 const BLOQUE = 128;
 const MEMORIA = 8 + 256 * 8 + 8 * 32768 * 4;
+// Las entradas pares, por la primera tarjeta; las impares, por la segunda
+const ORDEN = [0, 2, 4, 6, 8, 10, 12, 14, 1, 3, 5, 7, 9, 11, 13, 15];
 const registrados = {};
 
 before(async () => {
@@ -19,9 +21,12 @@ before(async () => {
 });
 after(() => mock.timers.reset());
 
-/** Los dos contextos en marcha: una rampa por los dieciséis canales y tirones de `bloques`. */
-function enMarcha({ bloques, tirones, primeroEntra = () => false }) {
-  const opciones = { processorOptions: { memoria: new SharedArrayBuffer(MEMORIA) } };
+/**
+ * Los dos contextos en marcha: una rampa por los dieciséis canales y tirones de `bloques`.
+ * `tarde`: en qué tirones el Synthi no llega, y hace dos en el siguiente.
+ */
+function enMarcha({ bloques, tirones, primeroEntra = () => false, tarde = () => false }) {
+  const opciones = { processorOptions: { memoria: new SharedArrayBuffer(MEMORIA), orden: ORDEN } };
   const sale = new registrados['cruce-sale'](opciones);
   const entra = new registrados['cruce-entra'](opciones);
   const canales = () => Array.from({ length: 8 }, () => new Float32Array(BLOQUE));
@@ -39,6 +44,8 @@ function enMarcha({ bloques, tirones, primeroEntra = () => false }) {
     const pideEntra = () => {
       for (let b = 0; b < bloques; b++) { const s = canales(); entra.process([], [s]); otra.push(s); }
     };
+    if (tarde(t)) { pideEntra(); mock.timers.tick(11); continue; }
+    if (t && tarde(t - 1)) { pideEntra(); pideSale(); pideSale(); mock.timers.tick(11); continue; }
     const orden = primeroEntra(t) ? [pideEntra, pideSale] : [pideSale, pideEntra];
     orden[0]();
     mock.timers.tick(1);
@@ -63,12 +70,23 @@ describe('El cruce de las dos tarjetas', () => {
       for (let c = 0; c < 8; c++) {
         for (const i of [0, BLOQUE - 1]) {
           assert.equal(Math.floor(otra[c][i]), Math.floor(una[c][i]));
-          assert.ok(Math.abs(otra[c][i] - una[c][i] - 0.5) < 0.01, 'cada canal, el suyo');
+          assert.ok(Math.abs(otra[c][i] - una[c][i] - 1 / 16) < 0.01, 'cada canal, el suyo');
         }
       }
       assert.deepEqual(estado, { colocado: true, faltas: 0, recolocadas: 0, retraso: 5 * BLOQUE });
     });
   }
+
+  it('si el Synthi llega tarde una y otra vez, se retrasan los dos y deja de faltar', () => {
+    const tarde = (t) => t > 60 && t % 200 === 0;
+    const corto = enMarcha({ bloques: 4, tirones: 1000, tarde });
+    const largo = enMarcha({ bloques: 4, tirones: 3000, tarde });
+    assert.ok(corto.estado.faltas > 0);
+    assert.equal(largo.estado.faltas, corto.estado.faltas);
+    assert.equal(largo.estado.retraso, 9 * BLOQUE);
+    const [una, otra] = largo.pares.at(-1);
+    assert.equal(Math.floor(otra[0][0]), Math.floor(una[0][0]));
+  });
 
   it('hasta colocarse calla: nada de sonido a destiempo', () => {
     const { pares } = enMarcha({ bloques: 4, tirones: 5 });

@@ -10,6 +10,7 @@
  * entra es copia de lo que sale. Los dos contextos piden el sonido a tirones, a la vez pero sin
  * orden fijo entre ellos, así que el segundo lee un tirón (y un bloque) por detrás: siempre
  * encuentra lo suyo, aunque el Synthi vaya cargado. Y el primero retrasa sus ocho canales lo mismo.
+ * Si aun así falta sonido más de una vez, los dos se retrasan otro tirón, con tope.
  *
  * Lo que hay que saber es por dónde iba uno cuando el otro iba por aquí. «cruce-sale» apunta la hora
  * de cada bloque; «cruce-entra», al empezar un tirón, busca el que va a la par y mira cuánto había
@@ -26,6 +27,9 @@ const SONIDO = 8 + HORAS * 8;
 const CANALES = 8;    // por tarjeta
 const PAUSA = 3;      // ms sin pedir nada: lo que separa dos tirones
 const TIRONES = 12;   // los que se miran antes de colocarse
+const TROPIEZOS = 2;  // los que se aguantan antes de retrasarse más; uno suelto le pasa a cualquiera
+const APARTE = 1000;  // ms entre dos tropiezos para que sean dos
+const TOPE = 4;       // tirones de retraso, como mucho
 
 /** Copia un bloque de un anillo, que puede dar la vuelta. */
 function leer(anillo, canal, desde, salida) {
@@ -37,11 +41,13 @@ function leer(anillo, canal, desde, salida) {
 }
 
 class CruceSale extends AudioWorkletProcessor {
-  constructor({ processorOptions: { memoria } }) {
+  /** `orden`: qué entrada va a cada toma; las ocho primeras, las de esta tarjeta. */
+  constructor({ processorOptions: { memoria, orden } }) {
     super();
     this.cuenta = new Int32Array(memoria, 0, 2);
     this.horas = new Float64Array(memoria, 8, HORAS);
     this.anillo = new Float32Array(memoria, SONIDO);
+    this.orden = orden;
     this.propio = new Float32Array(CANALES * ANILLO);
     this.n = 0;
     this.vive = true;
@@ -54,7 +60,8 @@ class CruceSale extends AudioWorkletProcessor {
     for (let c = 0; c < 2 * CANALES; c++) {
       const anillo = c < CANALES ? this.propio : this.anillo;
       const s = (c % CANALES) * ANILLO + i;
-      if (entrada[c]) anillo.set(entrada[c], s);
+      const canal = entrada[this.orden[c]];
+      if (canal) anillo.set(canal, s);
       else anillo.fill(0, s, s + BLOQUE);
     }
     const desde = this.n - Atomics.load(this.cuenta, 1);
@@ -78,9 +85,11 @@ class CruceEntra extends AudioWorkletProcessor {
     this.sospecha = 0;
     this.faltas = 0;       // bloques que no estaban a tiempo
     this.recolocadas = 0;
+    this.tropiezos = 0;    // ratos con faltas desde que se fijó el retraso
+    this.tropiezo = 0;     // hora del último
     this.antes = 0;        // hora del bloque anterior
     this.tiron = 0;        // muestras del tirón que va
-    this.mayor = 0;
+    this.tirones = [];
     this.vistos = [];
     this.vive = true;
     this.port.onmessage = ({ data }) => {
@@ -102,15 +111,18 @@ class CruceEntra extends AudioWorkletProcessor {
 
     if (this.colocado) {
       const quedan = (escritas - this.leida) | 0;
-      if (quedan < BLOQUE || quedan > ANILLO - BLOQUE) this.faltas++;
-      else for (let c = 0; c < salida.length; c++) leer(this.anillo, c, this.leida, salida[c]);
+      if (quedan < BLOQUE || quedan > ANILLO - BLOQUE) {
+        this.faltas++;
+        if (ahora - this.tropiezo > APARTE) this.tropiezos++;
+        this.tropiezo = ahora;
+      } else for (let c = 0; c < salida.length; c++) leer(this.anillo, c, this.leida, salida[c]);
     }
     this.leida = (this.leida + BLOQUE) | 0;
     return true;
   }
 
   empezarTiron(escritas, ahora) {
-    this.mayor = Math.max(this.mayor, this.tiron);
+    this.tirones.push(this.tiron);
     this.tiron = 0;
     const parado = this.antesDelTiron(escritas, ahora);
     this.vistos.push((parado - this.leida) | 0);
@@ -119,8 +131,11 @@ class CruceEntra extends AudioWorkletProcessor {
     const veces = new Map();
     for (const v of this.vistos) veces.set(v, (veces.get(v) ?? 0) + 1);
     const [detras, cuantas] = [...veces].sort((a, b) => b[1] - a[1])[0];
+    // Uno doble suelto, al arrancar o tras un tropiezo, no obliga a retrasarlo todo para siempre
+    const mayor = Math.max(...this.tirones.filter((t, i, todos) => todos.indexOf(t) !== i));
     this.vistos = [];
-    if (cuantas > TIRONES / 2 && this.escribe(escritas)) this.colocar(detras);
+    this.tirones = [];
+    if (cuantas > TIRONES / 2 && this.escribe(escritas)) this.colocar(detras, mayor);
   }
 
   /** Lo que había escrito «cruce-sale» antes de empezar el tirón que va a la par de este. */
@@ -147,9 +162,13 @@ class CruceEntra extends AudioWorkletProcessor {
     return sigue;
   }
 
-  /** @param {number} detras - Muestras que va por detrás de «cruce-sale» */
-  colocar(detras) {
-    const retraso = Math.max(Atomics.load(this.cuenta, 1), this.mayor + BLOQUE);
+  /**
+   * @param {number} detras - Muestras que va por detrás de «cruce-sale»
+   * @param {number} mayor - Las del mayor tirón
+   */
+  colocar(detras, mayor) {
+    let retraso = Math.max(Atomics.load(this.cuenta, 1), mayor + BLOQUE);
+    if (this.tropiezos >= TROPIEZOS && retraso < TOPE * mayor) retraso += mayor;
     const aparte = detras - retraso;
     // Ya colocado, una medida sola no basta para dar un salto
     if (this.colocado && aparte !== this.sospecha) {
@@ -160,6 +179,7 @@ class CruceEntra extends AudioWorkletProcessor {
     Atomics.store(this.cuenta, 1, retraso);
     this.leida = (this.leida + aparte) | 0;
     this.sospecha = 0;
+    if (aparte) this.tropiezos = 0;
     this.colocado = true;
   }
 }

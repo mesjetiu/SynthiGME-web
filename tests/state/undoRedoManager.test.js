@@ -521,4 +521,23 @@ describe('UndoRedoManager', () => {
       assert.ok(secondCalled, 'el segundo listener debe ejecutarse');
     });
   });
+
+  describe('registrar: un cambio grande, con lo que no va en las fotos', () => {
+    it('al cruzarlo vuelve lo grabado, y al deshacer lo de después no se toca', async () => {
+      let cinta = 'mia';
+      mgr.init(() => structuredClone(synthState), (s, aparte) => { synthState = structuredClone(s); if (aparte) cinta = aparte; }, () => cinta);
+      const paso = await mgr.registrar(async () => { synthState.osc1.freq = 100; cinta = 'del sonido'; });
+      assert.equal(mgr.undoCount, 1);
+      synthState.osc2.freq = 1;
+      mgr.commitInteraction();
+      cinta = 'grabada encima';
+      mgr.undo();
+      assert.deepEqual([synthState.osc2.freq, cinta], [880, 'grabada encima']);
+      mgr.redo();
+      assert.equal(mgr.volverA(paso), true);
+      assert.deepEqual([synthState.osc1.freq, cinta, mgr.sigue(paso)], [440, 'mia', false]);
+      mgr.redo();
+      assert.deepEqual([synthState.osc1.freq, cinta], [100, 'grabada encima']);
+    });
+  });
 });

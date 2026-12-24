@@ -13,6 +13,10 @@
 //   - Undo restaura el snapshot anterior y mueve el actual a redo
 //   - Redo restaura el snapshot siguiente y mueve el actual a undo
 //
+// Las fotos no llevan la grabación del secuenciador: deshacer un mando no ha de
+// borrar lo grabado después. Los pasos que sí la cambian (abrir un sonido de
+// ejemplo, con `registrar`) la guardan aparte, y solo se repone al cruzarlos.
+//
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { createLogger } from '../utils/logger.js';
@@ -34,10 +38,10 @@ function snapshotsEqual(a, b) {
 
 export class UndoRedoManager {
   constructor() {
-    /** @type {Array<string>} Pila de undo (JSON strings para eficiencia) */
+    /** @type {Array<{foto: string, aparte?: *}>} Pila de undo (la foto, en JSON para eficiencia) */
     this._undoStack = [];
     
-    /** @type {Array<string>} Pila de redo (JSON strings) */
+    /** @type {Array<{foto: string, aparte?: *}>} Pila de redo */
     this._redoStack = [];
     
     /** @type {string|null} Snapshot actual (JSON) - estado base de referencia */
@@ -49,11 +53,17 @@ export class UndoRedoManager {
     /** @type {Function|null} Callback para aplicar un estado completo */
     this._applyFn = null;
     
+    /** @type {Function|null} Lo que no va en las fotos y sí en los pasos de registrar() */
+    this._leerAparte = null;
+    
     /** @type {boolean} True mientras se aplica un undo/redo (evita re-captura) */
     this._applying = false;
     
     /** @type {string|null} Foto que se aplicará al acabar la que está en marcha */
     this._porAplicar = null;
+    
+    /** Lo de aparte que se repondrá con ella */
+    this._aparte = undefined;
     
     /** @type {Map<string, (estado: object) => void>} Cambios de otros aparatos por incorporar */
     this._ajenos = new Map();
@@ -65,11 +75,13 @@ export class UndoRedoManager {
   /**
    * Configura las funciones de serialización y aplicación.
    * @param {Function} serializeFn - () => Object (estado actual del synth)
-   * @param {Function} applyFn - (Object) => void (aplica un estado)
+   * @param {Function} applyFn - (Object, aparte?) => void (aplica un estado)
+   * @param {Function} [leerAparte] - () => * (lo que solo guardan los pasos de registrar)
    */
-  init(serializeFn, applyFn) {
+  init(serializeFn, applyFn, leerAparte = null) {
     this._serializeFn = serializeFn;
     this._applyFn = applyFn;
+    this._leerAparte = leerAparte;
     
     // Capturar estado inicial como referencia
     this._captureCurrentAsBase();
@@ -111,7 +123,7 @@ export class UndoRedoManager {
       for (const poner of cambios) poner(estado);
       return JSON.stringify(estado);
     };
-    for (const pila of [this._undoStack, this._redoStack]) pila.forEach((foto, i) => { pila[i] = incorporar(foto); });
+    for (const pila of [this._undoStack, this._redoStack]) pila.forEach((paso) => { paso.foto = incorporar(paso.foto); });
     if (this._currentSnapshot) this._currentSnapshot = incorporar(this._currentSnapshot);
   }
   
@@ -129,17 +141,7 @@ export class UndoRedoManager {
       
       // Solo registrar si hubo cambio real
       if (this._currentSnapshot && this._currentSnapshot !== newSnapshot) {
-        // Empujar el estado previo a undo
-        this._undoStack.push(this._currentSnapshot);
-        
-        // Limitar tamaño de la pila
-        if (this._undoStack.length > MAX_HISTORY) {
-          this._undoStack.shift();
-        }
-        
-        // Limpiar redo (nueva rama de cambios)
-        this._redoStack.length = 0;
-        
+        this._empujar({ foto: this._currentSnapshot });
         log.info(`Cambio registrado (undo: ${this._undoStack.length})`);
       }
       
@@ -149,6 +151,49 @@ export class UndoRedoManager {
     } catch (e) {
       log.error('Error registrando interacción:', e);
     }
+  }
+  
+  /** El estado previo, a undo; y lo que se podía rehacer se pierde: es otra rama. */
+  _empujar(paso) {
+    this._undoStack.push(paso);
+    if (this._undoStack.length > MAX_HISTORY) this._undoStack.shift();
+    this._redoStack.length = 0;
+  }
+  
+  /**
+   * Un cambio grande que se hace de una vez, y que toca también lo que no va en las fotos. Es un solo paso.
+   * @param {() => Promise<void>} cambio
+   * @returns {Promise<object|null>} el paso, para volverA(); null si no se ha podido apuntar
+   */
+  async registrar(cambio) {
+    if (this._applying || !this._serializeFn) {
+      await cambio();
+      return null;
+    }
+    this.commitInteraction();
+    const paso = { foto: this._currentSnapshot, aparte: this._leerAparte?.() };
+    this._applying = true;
+    try {
+      await cambio();
+    } finally {
+      this._applying = false;
+      this._empujar(paso);
+      this._captureCurrentAsBase();
+      this._notifyListeners();
+    }
+    return paso;
+  }
+  
+  /** ¿Se puede volver todavía a lo de antes de ese paso? */
+  sigue(paso) {
+    return this._undoStack.includes(paso);
+  }
+  
+  /** Deshace hasta dejarlo como antes de ese paso. */
+  volverA(paso) {
+    let algo = false;
+    while (this.sigue(paso)) algo = this.undo() || algo;
+    return algo;
   }
   
   /**
@@ -173,8 +218,13 @@ export class UndoRedoManager {
   _mover(desde, hacia, nombre) {
     if (!this._applyFn) return false;
     this._incorporarAjenos();
-    hacia.push(this._currentSnapshot);
-    this._currentSnapshot = desde.pop();
+    const { foto, aparte } = desde.pop();
+    if (aparte === undefined) hacia.push({ foto: this._currentSnapshot });
+    else {
+      hacia.push({ foto: this._currentSnapshot, aparte: this._leerAparte?.() });
+      this._aparte = aparte;
+    }
+    this._currentSnapshot = foto;
     const ok = this._aplicar(this._currentSnapshot);
     if (ok) log.info(`${nombre} aplicado (undo: ${this._undoStack.length}, redo: ${this._redoStack.length})`);
     this._notifyListeners();
@@ -195,8 +245,10 @@ export class UndoRedoManager {
     const seguir = () => {
       while (this._porAplicar !== null) {
         const estado = JSON.parse(this._porAplicar);
+        const aparte = this._aparte;
         this._porAplicar = null;
-        const r = this._applyFn(estado);
+        this._aparte = undefined;
+        const r = this._applyFn(estado, aparte);
         if (typeof r?.then === 'function') {
           r.then(null, fallo).then(seguir).catch((e) => { fallo(e); this._applying = false; });
           return;

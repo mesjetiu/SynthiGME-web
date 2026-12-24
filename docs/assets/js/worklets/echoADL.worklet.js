@@ -19,7 +19,8 @@
  *         BBD: recorte simétrico, 2048 muestras a f_reloj        │
  *                       │                                        │
  *         IC4: filtro de 3 polos igual ─── e ─ OTA 3080 (Mix) ── IC7 (×3,3,
- *                                                  polo 4,8 kHz) → salida
+ *                                                  polo 4,8 kHz) → mando
+ *                                                  Level → IC11 (×11) → salida
  *
  * - Reloj: VCO 4046 de ~3,6 kHz a ~74 kHz; retardo = 4096 / (2·f) ≈ 28–571 ms.
  *   El ancho de banda del BBD (f/2) baja con el retardo: a partir de ~200 ms
@@ -82,6 +83,8 @@ const DEFAULTS = {
   mixOpampMaxV: 10.5,
   // Salida: IC7, R26 330K / R24 = R23 = 100K
   outputMixGain: 3.3,
+  opampClipV: 10.5,            // IC7 e IC11, a ±12 V
+  outputGain: 11,              // IC11: 1 + 330K / R33 33K (la placa anterior, 100K)
   // Acoplos en serie (paso alto de 1 polo)
   feedbackCouplingHz: 19.4,    // C4 0,1µ · R4 82K
   bbdCouplingHz: 15.9,         // C8 0,1µ · R9 100K
@@ -199,6 +202,40 @@ class ThreePole {
   }
 }
 
+const entre = (x, min, max) => (x < min ? min : (x > max ? max : x));
+
+/** Un operacional que topa: recorte duro con las esquinas redondeadas (polyBLAMP), una muestra tarde. */
+class Tope {
+  constructor(techo) {
+    this.techo = techo;
+    this.crudo = 0;      // la última muestra, sin recortar
+    this.sale = 0;       // la misma, ya recortada, por salir
+  }
+
+  pasar(x) {
+    const techo = this.techo;
+    const antes = this.crudo;
+    let sale = this.sale;
+    let y = x;
+    if (x > techo || x < -techo || antes > techo || antes < -techo) {
+      y = entre(x, -techo, techo);
+      const pendiente = x - antes;
+      for (let borde = -techo; borde <= techo; borde += 2 * techo) {
+        const falta = (x - borde) / pendiente;     // muestras desde que se cruzó
+        if (!(falta >= 0 && falta < 1)) continue;
+        // La recta se dobla: entra en el techo (pierde la pendiente) o sale de él
+        const giro = (x > borde) === (borde > 0) ? -pendiente : pendiente;
+        const resto = 1 - falta;
+        sale += giro * falta * falta * falta / 6;
+        y += giro * resto * resto * resto / 6;
+      }
+    }
+    this.crudo = x;
+    this.sale = y;
+    return sale;
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // PROCESSOR
 // ═══════════════════════════════════════════════════════════════════════════
@@ -208,7 +245,8 @@ class EchoADLProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
       { name: 'delayCV', defaultValue: 0, minValue: -10, maxValue: 10, automationRate: 'a-rate' },
-      { name: 'mixCV', defaultValue: 0, minValue: -10, maxValue: 10, automationRate: 'a-rate' }
+      { name: 'mixCV', defaultValue: 0, minValue: -10, maxValue: 10, automationRate: 'a-rate' },
+      { name: 'level', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'a-rate' }
     ];
   }
 
@@ -246,6 +284,9 @@ class EchoADLProcessor extends AudioWorkletProcessor {
     this._bbdCoupling = new OnePole(highpass1(o.bbdCouplingHz, fs), true);
     this._wetCoupling = new OnePole(highpass1(o.wetCouplingHz, fs), true);
     this._outCoupling = new OnePole(highpass1(o.outputCouplingHz, fs), true);
+
+    this._clip7 = new Tope(o.opampClipV);
+    this._clip11 = new Tope(o.opampClipV);
 
     // BBD: N/2 muestras que avanzan una por ciclo de reloj
     this._bbd = new Float32Array(Math.max(2, Math.round(o.bbdStages / 2)));
@@ -358,7 +399,7 @@ class EchoADLProcessor extends AudioWorkletProcessor {
       const sc = this._smoothCoeff;
       const target = this._target;
       const sm = this._smooth;
-      const normalize = 1 / (o.outputMixGain * o.inputGain * DIGITAL_TO_VOLTAGE);
+      const level = parameters.level;
 
       for (let i = 0; i < blockSize; i++) {
         sm.delay += sc * (target.delay - sm.delay);
@@ -388,9 +429,11 @@ class EchoADLProcessor extends AudioWorkletProcessor {
 
         // OTA del Mix y suma de salida en IC7 (invierte, polo 4,8 kHz)
         const wet = this._wetCoupling.process(this._otaProcess(e, otaControlCurrent(sm.mix, mCV, o)));
-        const v7 = this._ic7.process(-o.outputMixGain * (v1 + wet));
+        const v7 = this._clip7.pasar(this._ic7.process(-o.outputMixGain * (v1 + wet)));
 
-        let y = this._outCoupling.process(v7 * normalize);
+        // Mando de nivel, C24 e IC11
+        const wiper = v7 * (level.length > 1 ? level[i] : level[0]);
+        const y = this._clip11.pasar(this._outCoupling.process(wiper) * o.outputGain) / DIGITAL_TO_VOLTAGE;
         if (!Number.isFinite(y)) {
           throw new Error('echo-adl: estado no finito');
         }
@@ -420,6 +463,8 @@ class EchoADLProcessor extends AudioWorkletProcessor {
     this._bbdCoupling = new OnePole(highpass1(o.bbdCouplingHz, fs), true);
     this._wetCoupling = new OnePole(highpass1(o.wetCouplingHz, fs), true);
     this._outCoupling = new OnePole(highpass1(o.outputCouplingHz, fs), true);
+    this._clip7 = new Tope(o.opampClipV);
+    this._clip11 = new Tope(o.opampClipV);
     this._bbd.fill(0);
     this._bbdHeld = 0;
     this._prevBbdIn = 0;

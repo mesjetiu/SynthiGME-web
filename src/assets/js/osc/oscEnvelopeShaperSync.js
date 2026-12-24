@@ -223,19 +223,10 @@ class EnvelopeShaperOSCSync {
 
     try {
       const audioModule = this._app._envelopeShaperModules?.[index - 1];
-      const esId = `envelopeShaper${index}`;
-      const esUI = this._app._envelopeShaperUIs?.[esId];
 
-      const active = value > 0;
-
-      // Aplicar gate al módulo de audio
+      // El piloto lo enciende el worklet, que es quien sabe si la puerta se ha abierto
       if (audioModule && typeof audioModule.setGate === 'function') {
-        audioModule.setGate(active);
-      }
-
-      // Actualizar LED en la UI
-      if (esUI && typeof esUI.setLedState === 'function') {
-        esUI.setLedState(active);
+        audioModule.setGate(value > 0);
       }
     } finally {
       this._ignoreOSCUpdates = false;

@@ -1,6 +1,6 @@
 # La regleta: los enchufes y la llave de encendido
 
-**Propuesta, sin empezar.** Encargo de Carlos (24-dic-2026): que los enchufes que hay entre los paneles de arriba y el pupitre sirvan, que se vea a dónde va cada
+**Por hacer**, en la cadena (`CADENA-2.md`, R1 y R2). Encargo de Carlos (24-dic-2026): que los enchufes que hay entre los paneles de arriba y el pupitre sirvan, que se vea a dónde va cada
 cosa y se pueda cambiar ahí mismo, sobre todo en el escritorio; que el del teclado esté siempre ocupado por su cable; y que el interruptor encienda y apague el Synthi,
 y sea lo primero que se hace al arrancar. Sustituye a lo aplazado en `QUE-FALTA.md`, 1.7, en lo que toca a la regleta.
 
@@ -23,6 +23,34 @@ Visto en las fotos de `module_research/mueble/fotos/` (05, 12, 13 y 18). La web 
 
 Las cuentas cuadran solas: 8 + 4 + 4 salidas y 8 + 4 entradas son **las 16 y 12 tomas** que la aplicación de Linux ya da al sistema. Cada enchufe es una toma.
 
+## Cuatro paneles más: A, B, C y D
+
+Carlos (24-dic-2026): «esos paneles también tienen que ser ampliables del mismo modo que el resto de paneles, que se les puede hacer zoom, que se puedan sacar fuera como PIP, todo
+igual, ha de tratarse igual». Cada placa deja de ser parte del fondo y pasa a ser un panel: **A** bajo el 1 (salidas), **B** bajo el 2 (tratamiento externo), **C** bajo el 3 (entradas) y
+**D** bajo el 4 (teclado, llave y corriente). La letra sale en los menús y en los avisos; en el dibujo no, porque la máquina no la lleva.
+
+**Todo igual quiere decir todo esto:**
+
+- doble toque para acercar y para volver, y seguir ampliando con los dedos o la rueda, con la misma nitidez;
+- sacarlo a su ventana y devolverlo, con su hueco en el mueble mientras está fuera, y su sitio, tamaño y bloqueos recordados;
+- «abrir todos» y «cerrar todos», la barra rápida, el menú ☰, el menú de escritorio y el menú contextual del panel (sacar, notas, reiniciar);
+- una tecla para cada uno, configurable como las demás: `A`, `B`, `C` y `D`, que están libres;
+- la sesión que se recupera al abrir, la sala (que un aparato enseñe solo el C) y los tutoriales, que pueden mirar a ellos;
+- los dos modos, zoom y ventanas.
+
+**Lo que es distinto, y cómo se resuelve:**
+
+- **Son muy anchos y bajos.** En un móvil de pie, la placa entera deja cada enchufe en unos 25 píxeles: se toca su celda entera, no solo el dibujo, y se puede ampliar más. La ventana nace con su
+  forma; el mínimo de hoy (150 px de lado, `MIN_PIP_SIZE`) la haría de unos 750 de ancho, más que un móvil: para estas, otro.
+- **La caja de conexiones se abre dentro del panel**, debajo de la placa: en una ventana, la ventana crece hacia abajo. Así vale igual en el mueble y fuera.
+- **En la vista general van hundidos y en perspectiva**, y al acercarse, de frente, como ya hace el dibujo.
+- **Reiniciar el panel** deja las conexiones como de serie, tras preguntar. No entran en el patch: son de cada equipo, como hoy.
+- **Con el D fuera**, la llave se gira en su ventana.
+
+**En el código**, la lista de los siete paneles está escrita a mano en muchos sitios (`ui/pipManager.js`, `navigation/viewportNavigation.js`, `ui/keyboardShortcuts.js`, `utils/muebleGeometry.js`,
+`utils/escenaMueble.js`, `tutoriales/modulos.js`, `electron/menuTemplate.cjs`, el CSS…). Antes de añadir cuatro, **una sola lista** de la que lean todos, con su sitio, su letra o número y sus proporciones, y un
+test que falle si algún sitio se deja uno. El teclado ya hizo este camino, de dibujo del mueble a pieza con zoom y ventana (`ui/tecladoEnMueble.js`): mirar qué se aprovecha.
+
 ## Cómo se ve
 
 **Un enchufe usado lleva puesta su clavija**, negra, con un cable corto que cae por detrás del pupitre, como los de las fotos. No hay cables largos cruzando los
@@ -35,7 +63,7 @@ Así se sabe de un vistazo qué está conectado, también de lejos, y se lee al 
 
 ## Cómo se maneja
 
-1. **Tocar un enchufe** acerca la vista a la regleta y abre debajo la **caja de conexiones**: una caja de escenario con un enchufe por cada sitio del sistema al que se
+1. **Tocar un enchufe** acerca la vista a su panel y abre debajo la **caja de conexiones**: una caja de escenario con un enchufe por cada sitio del sistema al que se
    puede ir, agrupados por aparato. Los que ya usa se ven unidos por su cable, entero.
 2. **Unir**: tocar el enchufe del Synthi y luego el de la caja, o arrastrar el cable de uno a otro. Con el dedo valen los dos. Un enchufe puede ir a varios.
 3. **Quitar**: tocar el cable, o tirar de la clavija hacia fuera.
@@ -100,6 +128,7 @@ un segundo teclado que la web no tiene: propuesto dibujarla, como en la foto, si
 ## En qué orden
 
 0. **El dibujo, igual que las fotos**, en los dos armarios (el hundido y el de frente), con las fotos al lado para comparar.
+   Y las cuatro placas, **convertidas en los paneles A, B, C y D**, con todo lo de los otros.
 1. **La llave** (y el alumbrado), con la caja del teclado y el cable de la corriente siempre puestos. Es lo que ve todo el mundo.
 2. **Clavijas y etiquetas**: que la regleta diga la verdad de lo que hay en Ajustes. Tocar una lleva a su tabla.
 3. **La caja de conexiones**, con los canales de la tarjeta.
@@ -115,8 +144,12 @@ El 0 y el 1 convienen **antes de escribir los tutoriales que quedan**: la llave 
 - Que PipeWire diga los programas abiertos y avise de los cambios sin preguntarle cada poco (`electron/multicanal.cjs` ya usa `pw-link`).
 - El manual de uso habla de clavijas *Cannon* (XLR), y dice que algunos modelos llevaban jack. En Cuenca son XLR.
 
-## Lo que ha de decidir Carlos
+## Lo que puede cambiar Carlos
 
-1. **¿Siempre apagado al abrir?** Propuesto: sí. La pega: quien llega por primera vez tiene un paso más, aunque es muy claro y se entiende solo.
-2. **¿Etiquetas de cinta escritas a mano?** Propuesto: sí. La otra opción: rótulos como los del panel, más sobrios.
-3. **¿Cuándo?** Propuesto: en cuanto acaben los tutoriales del secuenciador (A6), y antes que los demás.
+Dijo que se haga («hay que hacer esto bien») sin entrar en estas; se hace lo propuesto, que es fácil de cambiar:
+
+1. **Siempre apagado al abrir.** La pega: quien llega por primera vez tiene un paso más, aunque se entiende solo.
+2. **Etiquetas de cinta escritas a mano.** La otra opción: rótulos como los del panel, más sobrios.
+3. **Antes que los tutoriales que quedan**, en cuanto acabe A6.
+4. **La pegatina dorada, sin dibujar**; la caja «KEYBOARD B» de OPTION, dibujada y sin función.
+5. **Los nombres A, B, C y D**: los propuso él, sin darle importancia.

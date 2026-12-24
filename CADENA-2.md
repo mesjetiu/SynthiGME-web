@@ -16,6 +16,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | **hecho** (24-dic-2026): `design/zoom-general/ESTUDIO.md`, al final |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | **hecho** (24-dic-2026): `DEVELOPMENT.md`, «Los dos paquetes de Linux» |
 | A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | en curso (24-dic-2026) |
+| **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **el siguiente, tras A6 y antes de A7** |
+| **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | tras R1 |
 | A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |
 | A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
@@ -123,6 +125,17 @@ llevarlas hechas de fábrica se descarta: pesa en la descarga y enseña otra cos
 contenedor: abre con el sandbox, y el menú, los patches, la grabación, OSC y el multicanal funcionan. Lo que impedía abrir el AppImage con doble clic era `libfuse2`, y ya no la pide. De paso, un
 fallo: al pedir el multicanal, el AppImage se cerraba y no volvía. Los documentos dicen lo de hoy, y un test avisa si `ARCHITECTURE.md` cita un fichero que ya no está. No se ha tocado `src/`.
 
+## R1 y R2. La regleta
+
+Los pidió Carlos el 24-dic-2026, con A6 ya en marcha. El diseño entero, con lo que dijo y lo que se da por bueno, en `design/regleta/DISENO.md`: leerlo antes. Van delante de los tutoriales que
+quedan porque la llave cambia cómo empiezan todos.
+
+- **R1**: los pasos 0 y 1. Una sola lista de paneles; el dibujo corregido contra las fotos; los cuatro paneles nuevos con zoom, ventana y todo lo de los demás; la llave, el alumbrado, el teclado y la
+  corriente siempre enchufados. Los tutoriales y sonidos que ya hay han de seguir valiendo: empiezan por la llave si está apagado. Dejarle a Carlos, por enlace, el dibujo al lado de las fotos.
+- **R2**: los pasos 2, 3 y 4.
+
+Todo, también en el escritorio, y medido en el Chromium frenado: que el mueble no pierda fluidez.
+
 ## A6 a A12. Los tutoriales
 
 Diseño, formato, catálogo y fuentes, en `TUTORIALES.md`; cómo se hicieron los últimos, en los eslabones 4 y 5 de `CADENA-2026-12.md`. El Handbook es la primera fuente; la página que se cite se afina antes a
@@ -168,7 +181,7 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **Firmar los ejecutables de Windows** (A5): sin firma, los Windows 11 nuevos no los abren. SignPath lo hace gratis, pero lo ha de pedir él y hoy faltan cosas: `design/electron/FIRMA-WINDOWS.md`.
 - **Las teclas `1`-`7`** (A5) sacan el panel a una ventana también en el modo zoom. La otra opción: que acerquen la vista a él.
 
-- **Los enchufes de la regleta y la llave de encendido** (pedido por él el 24-dic): la propuesta y tres preguntas, en `design/regleta/DISENO.md`. No se empieza hasta que conteste.
+- **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, etiquetas de cinta, el orden), al final de `design/regleta/DISENO.md`.
 
 ## Para que Carlos lo escuche o lo pruebe
 

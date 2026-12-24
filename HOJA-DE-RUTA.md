@@ -20,7 +20,7 @@ ningún instalador para descargar.
 
 ## Qué sigue
 
-1. **Lo que está en marcha**, en `CADENA-2.md`: el resto de los tutoriales, los otros seis idiomas y un repaso final con una hoja de escucha.
+1. **Lo que está en marcha**, en `CADENA-2.md`: la regleta (los enchufes, como cuatro paneles más, y la llave de encendido), el resto de los tutoriales, los otros seis idiomas y un repaso final con una hoja de escucha.
 2. **Que se toque**: lo que salga de escuchar y probar manda sobre lo demás.
 3. **Las descargas del escritorio**, cuando se decida publicar una versión. Antes conviene decidir la firma de Windows
    (`design/electron/FIRMA-WINDOWS.md`).

@@ -58,9 +58,6 @@ for (const pantalla of [{ ancho: 1280, alto: 720, dpr: 2 }, { ancho: 764, alto: 
         else window._synthApp[o.pin[0]].ponerPin(o.pin[1], o.pin[2], v ? 'WHITE' : null);
       }, [o, v]);
       const foto = async () => { await espera(900); await parada(); await espera(1500); await parada(); return page.screenshot(); };
-      // Una ida y vuelta y un reposo antes: recién llegada la vista, entre las dos fotos cambian también las letras
-      await mover(true);
-      await espera(3000);
       await mover(false);
       const antes = await foto();
       const dicho = await page.evaluate((o) => {
@@ -77,7 +74,9 @@ for (const pantalla of [{ ancho: 1280, alto: 720, dpr: 2 }, { ancho: 764, alto: 
       await mover(true);
       const despues = await foto();
       await mover(false);
-      const visto = await page.evaluate(async ([a, b, dpr, UMBRAL]) => {
+      const vuelta = await foto();
+      // Solo cuenta lo que cambia y vuelve: a veces cambian también, una vez, las letras de alrededor
+      const visto = await page.evaluate(async ([a, b, c, dpr, UMBRAL]) => {
         const leer = async (b64) => {
           const img = new Image();
           img.src = `data:image/png;base64,${b64}`;
@@ -88,15 +87,16 @@ for (const pantalla of [{ ancho: 1280, alto: 720, dpr: 2 }, { ancho: 764, alto: 
           x.drawImage(img, 0, 0);
           return x.getImageData(0, 0, c.width, c.height);
         };
-        const [p, q] = [await leer(a), await leer(b)];
+        const [p, q, v] = [await leer(a), await leer(b), await leer(c)];
+        const otro = (p, q, i) => Math.abs(p.data[i] - q.data[i]) + Math.abs(p.data[i + 1] - q.data[i + 1]) + Math.abs(p.data[i + 2] - q.data[i + 2]) >= UMBRAL;
         let [x0, y0, x1, y1, n] = [1e9, 1e9, -1, -1, 0];
         for (let i = 0; i < p.data.length; i += 4) {
-          if (Math.abs(p.data[i] - q.data[i]) + Math.abs(p.data[i + 1] - q.data[i + 1]) + Math.abs(p.data[i + 2] - q.data[i + 2]) < UMBRAL) continue;
+          if (!otro(p, q, i) || !otro(v, q, i)) continue;
           const [x, y] = [(i / 4) % p.width, Math.floor(i / 4 / p.width)];
           x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); n++;
         }
         return n ? { x: x0 / dpr, y: y0 / dpr, w: (x1 - x0) / dpr, h: (y1 - y0) / dpr, n } : null;
-      }, [antes.toString('base64'), despues.toString('base64'), pantalla.dpr || 1, 14]);
+      }, [antes.toString('base64'), despues.toString('base64'), vuelta.toString('base64'), pantalla.dpr || 1, 14]);
       // Lo que cambia tiene que caer dentro de lo señalado, con algo de tolerancia
       // El pin asoma de su celda, y de cerca más; el asa del fader, un poco por la derecha. El aro da más aire
       const M = o.pin ? 2.8 : o.alto ? 2.5 : 1.5;

@@ -137,6 +137,11 @@ export function serializeCurrentState(app, { grabacion = true } = {}) {
     state.modules.frequencyMeter = app._frequencyMeterUI.serialize();
   }
 
+  // Serializar el Invertor/Buffer (panel 4)
+  if (app._invertorBufferUI) {
+    state.modules.invertorBuffer = app._invertorBufferUI.serialize();
+  }
+
   // Serializar slew limiters y envelope followers (panel 4)
   if (app._slewLimiterUIs && Object.keys(app._slewLimiterUIs).length > 0) {
     state.modules.slewLimiters = {};
@@ -416,6 +421,11 @@ function restaurarModulos(modules, app, doFlashGlow, opcionesMatriz) {
   // Restaurar el frecuencímetro
   if (modules.frequencyMeter && app._frequencyMeterUI) {
     app._frequencyMeterUI.deserialize(modules.frequencyMeter);
+  }
+
+  // Restaurar el Invertor/Buffer
+  if (modules.invertorBuffer && app._invertorBufferUI) {
+    app._invertorBufferUI.deserialize(modules.invertorBuffer);
   }
 
   // Restaurar slew limiters y envelope followers

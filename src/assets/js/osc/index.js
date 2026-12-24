@@ -66,9 +66,10 @@ export { reverbOSCSync } from './oscReverbSync.js';
 // Sincronización del Echo A.D.L.
 export { echoOSCSync } from './oscEchoSync.js';
 
-// Sincronización de los slew limiters y los envelope followers (panel 4)
+// Sincronización de los slew limiters, los envelope followers y el Invertor/Buffer (panel 4)
 export { slewLimiterOSCSync } from './oscSlewLimiterSync.js';
 export { envelopeFollowerOSCSync } from './oscEnvelopeFollowerSync.js';
+export { invertorBufferOSCSync } from './oscInvertorBufferSync.js';
 
 // Sincronización de los envíos y retornos para equipo externo (panel 2)
 export { treatmentOSCSync } from './oscTreatmentSync.js';

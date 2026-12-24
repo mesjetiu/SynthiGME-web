@@ -618,6 +618,8 @@ export default {
   "matrix.dest.sequencerInput.key": "Seq Key In",
   "matrix.source.pitchToVoltageConverter": "PVC Tensão",
   "matrix.dest.pitchToVoltageConverterInput": "PVC Audio In",
+  "matrix.source.invertorBuffer": "Invertor/Buffer",
+  "matrix.dest.invertorBufferInput": "Invertor/Buffer In",
   "matrix.source.slewLimiter": "Slew Limiter {index}",
   "matrix.dest.slewLimiterInput": "Slew Limiter {index} In",
   "matrix.dest.slewLimiterControl": "Slew Limiter {index} Control",

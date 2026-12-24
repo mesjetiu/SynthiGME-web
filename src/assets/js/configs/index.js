@@ -24,6 +24,7 @@ export { default as envelopeShaperConfig } from './modules/envelopeShaper.config
 export { default as octaveFilterBankConfig } from './modules/octaveFilterBank.config.js';
 export { default as slewLimiterConfig } from './modules/slewLimiter.config.js';
 export { default as envelopeFollowerConfig } from './modules/envelopeFollower.config.js';
+export { default as invertorBufferConfig } from './modules/invertorBuffer.config.js';
 export { default as treatmentConfig } from './modules/treatment.config.js';
 export { default as frequencyMeterConfig } from './modules/frequencyMeter.config.js';
 
@@ -73,6 +74,7 @@ import sequencerConfig from './modules/sequencer.config.js';
 import pitchToVoltageConverterConfig from './modules/pitchToVoltageConverter.config.js';
 import slewLimiterConfig from './modules/slewLimiter.config.js';
 import envelopeFollowerConfig from './modules/envelopeFollower.config.js';
+import invertorBufferConfig from './modules/invertorBuffer.config.js';
 import treatmentConfig from './modules/treatment.config.js';
 import frequencyMeterConfig from './modules/frequencyMeter.config.js';
 
@@ -96,6 +98,7 @@ export default {
   pitchToVoltageConverter: pitchToVoltageConverterConfig,
   slewLimiter: slewLimiterConfig,
   envelopeFollower: envelopeFollowerConfig,
+  invertorBuffer: invertorBufferConfig,
   treatment: treatmentConfig,
   frequencyMeter: frequencyMeterConfig
 };

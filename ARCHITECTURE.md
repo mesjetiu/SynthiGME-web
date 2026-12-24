@@ -273,6 +273,7 @@ Cada módulo representa un componente de audio del Synthi 100:
 | `springReverb.js` | `SpringReverbModule` | Reverberación de muelle del Synthi 100 (placa PC-16). 1 instancia en Panel 1, fila 5. Cadena: `inputGain(=1) → AudioWorkletNode(spring-reverb)`, que es también la salida. Knobs: Mix (0-10, de −12 a +12 V, en el mismo AudioParam `mixControl` que la matriz), Level (0-10, curva LOG base 100, dentro del worklet). Las cuentas para los rótulos, en `utils/reverbD100.js`. Entrada/salida audio en Panel 5 (col 1 / fila 124), entrada CV de mix en Panel 6 (col 1). Lazy start al primer pin o cambio de level. Dormancy: envía `setDormant` al worklet |
 | `envelopeShaper.js` | `EnvelopeShaperModule` | Envolvente del Synthi 100. 3 instancias en Panel 1 (filas 2–4). Cadena: `8× GainNode (una por toma de la matriz) → AudioWorkletNode(envelope-shaper, 8in/2out) → envGain + audioGain`. Keepalive GainNode (gain=0) al destination para que `process()` siempre se ejecute. Sin dormancy. 8 knobs: mode (selector 0–4), delay/attack/decay/sustain/release (0–10), envelopeLevel (−5..+5), signalLevel (0–10, LOG). Botón GATE y piloto, que enciende solo el worklet. Entradas Panel 5 (cols 9–11 señal, 12–14 disparo), salidas filas 118–120. Panel 6: salidas filas 97–99, entradas cols 4–21 (KEY, DELAY, ATTACK, DECAY, SUSTAIN, RELEASE × 3) |
 | `pitchToVoltageConverter.js` | `PitchToVoltageConverterModule` | Convertidor de altura a tensión (panel 4). Un `AudioWorkletNode`, que es la entrada y la salida. 1 knob: range (Pitch Spread, vernier, 0-10, lineal: a 10, una octava por octava). Entrada audio Panel 5 col 50, salida CV Panel 6 fila 121. Lazy start al primer pin. Dormancy: envía `setDormant` al worklet |
+| `invertorBuffer.js` | `InvertorBufferModule` | Invertor/Buffer (panel 4), con nodos nativos: entrada + Offset (±12 V) → tope de 10,5 V → Gain (de −1 a +1). Panel 6: entrada en la columna 65, salida en la fila 122. |
 | `sequencer.js` | `SequencerModule` | Digital Sequencer 1000 del Synthi 100. Cadena: `8× GainNode → AudioWorkletNode(sequencer, 8in/13out) → ChannelSplitter(13) → 13× GainNode`. 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key) y 13 salidas (clockRate, una libre, voltageA-F, key1-4, clock). 11 knobs: clockRate (0-10, vernier, exponencial 0.1-50 Hz), voltageA-F (0-10, lineal, escala de salida: a 9 devuelve lo grabado), key1-4 (-5..+5, bipolar). 8 switches de grabación: abKey1, b, cdKey2, d, efKey3, f, key4, runClock. 8 botones de transporte: masterReset, runForward, runReverse, stop, resetSequence, stepForward, stepReverse, testOP. Callbacks worklet→UI: counter (hex), overflow ("ofof"), reset, testMode ("CAll"). Display hex retro de 4 dígitos rojos en Panel 4. Keepalive GainNode (gain=0→destination). Panel 5: salidas audio filas 87-88 (key4, clock), entradas cols 51-55 (clock, reset, forward, reverse, stop). Panel 6: salidas CV filas 100-110 (voltageA-F, key1-4, clockRate), entradas cols 60-62 (voltageACE, voltageBDF, key). Dormancy automático |
 
 #### Envelope Shaper — Modos de operación
@@ -961,6 +962,7 @@ src/assets/js/configs/
 | `controlMatrix.config.js` | Matriz de control (Panel 6) | Ganancias CV, tipos de pin |
 | `keyboard.config.js` | Teclados (Upper/Lower) | 3 knobs (pitchSpread 0-10, velocityLevel -5..+5, gateLevel -5..+5), selector Retrigger (arriba/abajo), rampas (10ms), filas de matriz Panel 6 (upper 111-113, lower 114-116) |
 | `pitchToVoltageConverter.config.js` | Pitch to Voltage Converter | `circuito` (las piezas del plano, para el worklet) y 1 knob range (vernier, 0-10). Panel 5 col 50 (entrada audio), Panel 6 fila 121 (salida CV) |
+| `invertorBuffer.config.js` | Invertor/Buffer | `circuito` (las piezas del plano) y 2 knobs (gain y offset, −5 a 5) |
 | `envelopeShaper.config.js` | Envelope Shapers | 3 instancias, 8 knobs (mode selector 0–4, delay/attack/decay/sustain/release 0–10, envelopeLevel −5..+5, signalLevel 0–10). `circuito`: los números del circuito, cada uno con sus piezas. Filas Panel 6: 97–99, cols 4–21 (KEY/DELAY/ATTACK/DECAY/SUSTAIN/RELEASE × 3). Panel 5: entradas 9–11 (señal), 12–14 (disparo), salidas 118–120 |
 
 **Importación centralizada:**
@@ -2120,6 +2122,7 @@ en `MULTICHANNEL.md`.
 - Rutea señales de control (CV) entre módulos
 - Permite modulaciones complejas (ej: LFO → frecuencia de oscilador)
 - **Pitch to Voltage Converter** (fila 121): salida CV 1V/Oct desde detección de frecuencia en Panel 5 col 50
+- **Invertor/Buffer** (fila 122): lo que entra por la columna 65, más el Offset, por el Gain
 - **Sistema V/Oct** para modulación de frecuencia de osciladores:
   - Escala exponencial: 1 voltio = 1 octava
   - Parámetro `detune` en AudioWorklet para modulación suave

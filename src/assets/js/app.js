@@ -187,6 +187,7 @@ import { reverbOSCSync } from './osc/oscReverbSync.js';
 import { echoOSCSync } from './osc/oscEchoSync.js';
 import { slewLimiterOSCSync } from './osc/oscSlewLimiterSync.js';
 import { envelopeFollowerOSCSync } from './osc/oscEnvelopeFollowerSync.js';
+import { invertorBufferOSCSync } from './osc/oscInvertorBufferSync.js';
 import { treatmentOSCSync } from './osc/oscTreatmentSync.js';
 import { frequencyMeterOSCSync } from './osc/oscFrequencyMeterSync.js';
 import { oscilloscopeOSCSync } from './osc/oscOscilloscopeSync.js';
@@ -320,6 +321,8 @@ class App {
     this._sequencerDisplayUpdate = null; // 7-segment display update function
     this._keyboardModules = {};    // { upper: KeyboardModule, lower: KeyboardModule }
     this._keyboardKnobs = {};      // { upper: { pitchSpread, velocityLevel, gateLevel }, lower: ... }
+    this._invertorBufferModule = null; // InvertorBufferModule (panel 4)
+    this._invertorBufferUI = null;     // { knobs: { gain, offset }, serialize, deserialize }
     this._pvcModule = null;        // PitchToVoltageConverterModule instance
     this._pvcKnobs = {};           // { range: knobInstance }
     this._slewLimiterModules = [];   // SlewLimiterModule × 3 (panel 4)
@@ -362,6 +365,7 @@ class App {
     echoOSCSync.init(this);
     slewLimiterOSCSync.init(this);
     envelopeFollowerOSCSync.init(this);
+    invertorBufferOSCSync.init(this);
     treatmentOSCSync.init(this);
     frequencyMeterOSCSync.init(this);
     oscilloscopeOSCSync.init(this);

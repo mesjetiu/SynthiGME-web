@@ -93,6 +93,7 @@ import { SequencerModule }               from './modules/sequencerModule.js';
 import { PitchToVoltageConverterModule } from './modules/pitchToVoltageConverter.js';
 import { SlewLimiterModule }             from './modules/slewLimiter.js';
 import { EnvelopeFollowerModule }        from './modules/envelopeFollower.js';
+import { InvertorBufferModule, invertorGain, invertorOffset } from './modules/invertorBuffer.js';
 
 import { SGME_Oscillator }               from './ui/sgmeOscillator.js';
 import { NoiseGenerator }                from './ui/noiseGenerator.js';
@@ -118,11 +119,13 @@ import { sequencerOSCSync }              from './osc/oscSequencerSync.js';
 import pvcOSCSync                        from './osc/oscPitchToVoltageConverterSync.js';
 import { slewLimiterOSCSync }            from './osc/oscSlewLimiterSync.js';
 import { envelopeFollowerOSCSync }       from './osc/oscEnvelopeFollowerSync.js';
+import { invertorBufferOSCSync }         from './osc/oscInvertorBufferSync.js';
 
 import {
   joystickConfig, keyboardConfig, noiseConfig, randomVoltageConfig,
   sequencerConfig as sequencerModuleConfig, pitchToVoltageConverterConfig,
-  oscillatorConfig, slewLimiterConfig, envelopeFollowerConfig
+  oscillatorConfig, slewLimiterConfig, envelopeFollowerConfig,
+  invertorBufferConfig
 } from './configs/index.js';
 
 import { getOscillatorUIDefaults, resolveOscillatorUI, getNoiseUIDefaults, getRandomCVUIDefaults, resolveModuleUI } from './ui/layoutHelpers.js';
@@ -136,6 +139,7 @@ import {
   getSequencerVoltageLevelTooltipInfo, getSequencerKeyLevelTooltipInfo,
   getPVCRangeTooltipInfo, showVoltageTooltip, showAudioTooltip,
   getSlewRateTooltipInfo, getEnvelopeFollowerRangeTooltipInfo,
+  getInvertorGainTooltipInfo, getInvertorOffsetTooltipInfo,
   formatGain, formatVoltage
 } from './utils/tooltipUtils.js';
 
@@ -2298,6 +2302,31 @@ export function buildPanel4(app) {
       };
     }
 
+    // ── Invertor/Buffer: dos mandos, con el mismo trato ──
+    const invertor = app._invertorBufferModule = new InvertorBufferModule(app.engine);
+    const mandosDelInvertor = {
+      Gain: {
+        key: 'gain', aplicar: (v) => invertor.setGain(v), cfg: invertorBufferConfig.knobs.gain,
+        tooltip: getInvertorGainTooltipInfo(invertorGain)
+      },
+      Offset: {
+        key: 'offset', aplicar: (v) => invertor.setOffset(v), cfg: invertorBufferConfig.knobs.offset,
+        tooltip: getInvertorOffsetTooltipInfo(invertorOffset)
+      }
+    };
+    app._invertorBufferUI = {
+      knobs: {},
+      module: invertor,
+      serialize() {
+        return Object.fromEntries(Object.entries(this.knobs).map(([k, knob]) => [k, knob.getValue()]));
+      },
+      deserialize(data) {
+        for (const [k, knob] of Object.entries(this.knobs)) {
+          if (typeof data?.[k] === 'number') knob.setValue(data[k]);
+        }
+      }
+    };
+
     // ── Helper: mando de un módulo con audio (el resto sigue de adorno) ──
     const createWiredPanel4Knob = (knobDef, moduleId, w) => {
       const { cfg, module, osc, key, index } = w;
@@ -2673,6 +2702,7 @@ export function buildPanel4(app) {
       });
       const el = frame.createElement();
       if (colDef.knobs.some(k => seqKnobNameMap[k.name])) el.dataset.moduleName = 'Sequencer';
+      if (colId === 'invertorBuffer') el.dataset.moduleName = 'Invertor/Buffer';
       applyBox(el, boxOf(colId));
 
       const knobsContainer = createControlsLayer('panel4-controls');
@@ -2696,6 +2726,7 @@ export function buildPanel4(app) {
           knobsContainer.appendChild(wrapper);
         } else {
           const isBipolar = knobDef.type === 'bipolar';
+          const delInvertor = colId === 'invertorBuffer' ? mandosDelInvertor[knobDef.name] : null;
           const knob = createKnob({
             size: '',
             showValue: false,
@@ -2712,8 +2743,24 @@ export function buildPanel4(app) {
               const dial = isBipolar ? (v - 0.5) * 10 : v * 10;
               app._sequencerModule?.setKnob(paramName, dial);
               sequencerOSCSync.sendKnobChange(paramName, dial);
-            } : undefined
+            } : undefined,
+            ...(delInvertor && {
+              min: delInvertor.cfg.min,
+              max: delInvertor.cfg.max,
+              initial: delInvertor.cfg.initial,
+              pixelsForFullRange: delInvertor.cfg.pixelsForFullRange,
+              getTooltipInfo: delInvertor.tooltip,
+              tooltipLabel: knobDef.name,
+              onChange: (v) => {
+                delInvertor.aplicar(v);
+                if (!invertorBufferOSCSync.shouldIgnoreOSC()) invertorBufferOSCSync.sendChange(delInvertor.key, v);
+              }
+            })
           });
+          if (delInvertor) {
+            app._invertorBufferUI.knobs[delInvertor.key] = knob.knobInstance;
+            knob.wrapper.dataset.knob = delInvertor.key;
+          }
           if (paramName && knob.knobInstance) {
             app._sequencerKnobs[paramName] = knob.knobInstance;
             knob.knobInstance.tooltipLabel = knobDef.name;

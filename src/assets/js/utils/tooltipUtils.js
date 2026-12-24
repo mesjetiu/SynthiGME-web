@@ -927,6 +927,34 @@ export function getEnvelopeFollowerRangeTooltipInfo() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// INVERTOR/BUFFER (planos D100-15 W1/2 y C1/2; cuentas de modules/invertorBuffer.js)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Tooltip del Gain: por cuánto multiplica, y con qué signo.
+ * @param {function(number): number} ganancia - del dial, −5 a 5
+ */
+export function getInvertorGainTooltipInfo(ganancia) {
+  return (_value, scaleValue) => {
+    if (!showVoltageTooltip() && !showAudioTooltip()) return null;
+    const g = ganancia(scaleValue);
+    return Math.abs(g) < 0.005 ? '×0' : `×${g > 0 ? '+' : '−'}${Math.abs(g).toFixed(2)}`;
+  };
+}
+
+/**
+ * Tooltip del Offset: los voltios que suma a la entrada.
+ * @param {function(number): number} voltios - del dial, −5 a 5
+ */
+export function getInvertorOffsetTooltipInfo(voltios) {
+  return (_value, scaleValue) => {
+    if (!showVoltageTooltip()) return null;
+    const v = voltios(scaleValue);
+    return Math.abs(v) < 0.005 ? '0 V' : `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(2)} V`;
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // OCTAVE FILTER BANK
 // ─────────────────────────────────────────────────────────────────────────────
 

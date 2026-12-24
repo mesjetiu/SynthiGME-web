@@ -5621,6 +5621,25 @@ matrix.dest.pitchToVoltageConverterInput:
   pt: "PVC Audio In"
   cs: "PVC Audio In"
 
+# Invertor/Buffer (panel 4)
+matrix.source.invertorBuffer:
+  en: "Invertor/Buffer"
+  es: "Invertor/Buffer"
+  fr: "Invertor/Buffer"
+  de: "Invertor/Buffer"
+  it: "Invertor/Buffer"
+  pt: "Invertor/Buffer"
+  cs: "Invertor/Buffer"
+
+matrix.dest.invertorBufferInput:
+  en: "Invertor/Buffer In"
+  es: "Invertor/Buffer In"
+  fr: "Invertor/Buffer In"
+  de: "Invertor/Buffer In"
+  it: "Invertor/Buffer In"
+  pt: "Invertor/Buffer In"
+  cs: "Invertor/Buffer In"
+
 # Slew Limiters y Envelope Followers (panel 4)
 matrix.source.slewLimiter:
   en: "Slew Limiter {index}"

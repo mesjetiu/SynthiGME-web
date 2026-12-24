@@ -463,6 +463,11 @@ export class DormancyManager {
       this._setModuleDormant(`envelope-follower-${i + 1}`, !hasFollowerUsage);
     }
     
+    // Invertor/Buffer: sin entrada también trabaja, que Offset es una tensión fija
+    this._setModuleDormant('invertor-buffer', !panel6Connections.some(c =>
+      c.source?.kind === 'invertorBuffer' || c.dest?.kind === 'invertorBufferInput'
+    ));
+
     // Mostrar toast consolidado si debug está activo
     this._showConsolidatedToast();
   }
@@ -679,7 +684,10 @@ export class DormancyManager {
       return this.app._frequencyMeterModule ?? null;
     }
 
-    // Panel 4: slew limiters y envelope followers
+    // Panel 4: Invertor/Buffer, slew limiters y envelope followers
+    if (moduleId === 'invertor-buffer') {
+      return this.app._invertorBufferModule ?? null;
+    }
     if (moduleId.startsWith('slew-limiter-')) {
       const index = parseInt(moduleId.split('-').pop(), 10) - 1;
       return this.app._slewLimiterModules?.[index] ?? null;

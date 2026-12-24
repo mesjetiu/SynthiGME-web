@@ -6,7 +6,7 @@
  *     las dos      entrada/<1-8>   salida/<1-8>   osc/<n>/<sineSaw|triPulse>   env/<1-3>
  *     audio (5)    retorno/<1-4>   ruido/<1-2>   octava   lp|hp/<1-4>   anillo/<1-3>   reverb   eco
  *                  secuenciador/<key4|clock>
- *     control (6)  azar/<key|voltage1|voltage2>   seguidor/<1-2>   slew/<1-3>   pvc
+ *     control (6)  azar/<key|voltage1|voltage2>   seguidor/<1-2>   slew/<1-3>   pvc   invertor
  *                  teclado/<upper|lower>/<pitch|velocity|gate>   joystick/<left|right>/<x|y>
  *                  secuenciador/<voltageA-F|key1-4|clockRate>
  *   Adonde entra (columnas)
@@ -48,6 +48,7 @@ const FILAS = {
   randomCV: x => `azar/${x.output}`,
   envelopeFollower: x => `seguidor/${n(x)}`,
   slewLimiter: x => `slew/${n(x)}`,
+  invertorBuffer: () => 'invertor',
   keyboardUpper: deTeclado('upper'),
   keyboardLower: deTeclado('lower'),
   joystick: x => `joystick/${x.side}/${x.axis}`,
@@ -91,6 +92,7 @@ const COLUMNAS = {
   outputLevelCV: x => `salida/${x.busIndex + 1}/level`,
   slewLimiterInput: x => `slew/${n(x)}`,
   slewLimiterControl: x => `slew/${n(x)}/rate`,
+  invertorBufferInput: () => 'invertor',
   sequencerInput: x => `secuenciador/${x.inputType}`
 };
 

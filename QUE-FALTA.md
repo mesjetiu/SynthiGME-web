@@ -158,14 +158,11 @@ patch. **Un solo sistema para todos los enchufes**, no un menú para cada uno. P
 antes: qué enchufes hay de verdad en cada panel (manuales y fotos), qué une cada cable en
 el motor de audio y cómo se dibuja en el lienzo de la vista general.
 
-### 1.8 El Invertor/Buffer — falta
+### 1.8 El Invertor/Buffer — **hecho** (24-dic-2026)
 
-En el panel 4, encima de Key 4: dos mandos dibujados, **Gain** (de −5 a +5) y **Offset**, que
-no hacen nada. En el de verdad es un módulo aparte, con su entrada y su salida en la matriz
-de control (plano D100-15 W1/2 del manual de 1982): da la vuelta a un voltaje, lo atenúa y le
-suma otro fijo. El Handbook lo presenta con los teclados (PDF 60) porque es lo que se usa para
-invertir la altura o correrla. El código del teclado llevaba un `pitchOffset` y un `invert`
-que eran suyos; se quitaron el 23-dic-2026. Es el eslabón R10 de `CADENA-2026-12.md`.
+En el panel 4, encima de Key 4: **Gain** y **Offset**. Suma un voltaje fijo al que entra y lo saca igual, atenuado o
+del revés. Entrada en la columna 65 de la matriz de control («BUFFER / INVERTOR») y salida en la fila 122. Todo, con los
+planos: `module_research/invertor_buffer/NOTAS.md`.
 
 ---
 

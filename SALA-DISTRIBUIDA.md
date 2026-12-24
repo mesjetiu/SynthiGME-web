@@ -220,14 +220,14 @@ Entre dos ordenadores de la misma red (Linux y Windows), con la web publicada:
 Con el valor que guardan los patches: osciladores, ruidos, voltaje aleatorio,
 envolventes, filtros, anillos, reverberación, eco, osciloscopio, frecuencímetro,
 banco de octavas, amplificadores de entrada, envíos y retornos, voltímetros, slew
-limiters, seguidores, PVC, teclados, mandos y palancas del secuenciador,
-joysticks, canales de salida y los pines. Son 294 valores, más los pines.
+limiters, seguidores, PVC, Invertor/Buffer, teclados, mandos y palancas del secuenciador,
+joysticks, canales de salida y los pines. Son 296 valores, más los pines.
 
 Como gesto: las teclas (en pantalla y por MIDI), los tres Gate y los botones del
 secuenciador.
 
 No viaja: el silencio general, la vista, ni los mandos que aún son decorado
-(Invertor/Buffer, Option 1).
+(Option 1).
 
 ### Decisiones
 

@@ -168,7 +168,8 @@ function createMockApp() {
     [117, { kind: 'envelopeFollower', index: 1 }],
     [118, { kind: 'slewLimiter', index: 0 }],
     [119, { kind: 'slewLimiter', index: 1 }],
-    [120, { kind: 'slewLimiter', index: 2 }]
+    [120, { kind: 'slewLimiter', index: 2 }],
+    [121, { kind: 'invertorBuffer' }]
   ]);
 
   const panel6DestMap = new Map([
@@ -199,7 +200,8 @@ function createMockApp() {
     [65, { kind: 'slewLimiterInput', index: 2 }],
     [66, { kind: 'slewLimiterControl', index: 0 }],
     [67, { kind: 'slewLimiterControl', index: 1 }],
-    [68, { kind: 'slewLimiterControl', index: 2 }]
+    [68, { kind: 'slewLimiterControl', index: 2 }],
+    [69, { kind: 'invertorBufferInput' }]
   ]);
 
   const octaveFilterBank = createMockModule('panel2-octave-filter-bank');
@@ -229,6 +231,7 @@ function createMockApp() {
     _treatmentSendModules: [1, 2, 3, 4].map(n => createMockModule(`treatment-send-${n}`)),
     _treatmentReturnModules: [1, 2, 3, 4].map(n => createMockModule(`treatment-return-${n}`)),
     _frequencyMeterModule: createMockModule('frequency-meter'),
+    _invertorBufferModule: createMockModule('invertor-buffer'),
     _panel1RingModModules: [createMockModule('ring-mod-1'), createMockModule('ring-mod-2'), createMockModule('ring-mod-3')],
     _joystickModules: { left: createMockModule('joystick-left'), right: createMockModule('joystick-right') },
     _sequencerModule: createMockModule('sequencer'),
@@ -253,9 +256,9 @@ function activeModules(manager) {
 
 /** Módulos con estado registrado: 3 osc + 2 noise + RCV + 2 teclados + 8 filtros
  *  + reverb + eco + OFB + 3 ring mod + input amps + scope + 8 salidas + 2 joysticks
- *  + sequencer + PVC + 3 slew limiters + 2 envelope followers
+ *  + sequencer + PVC + 3 slew limiters + 2 envelope followers + Invertor/Buffer
  *  + 4 envíos y 4 retornos externos. */
-const TOTAL_TRACKED = 50;
+const TOTAL_TRACKED = 51;
 
 function freshManager() {
   localStorage.clear();
@@ -396,6 +399,8 @@ describe('DormancyManager — qué conexión despierta a cada módulo', () => {
     ['slew-limiter-3', 6, '120:30', 'salida del slew 3'],
     ['slew-limiter-2', 6, '89:64', 'entrada del slew 2'],
     ['slew-limiter-3', 6, '90:68', 'SLEW CONTROL del slew 3'],
+    ['invertor-buffer', 6, '89:69', 'entrada del Invertor/Buffer'],
+    ['invertor-buffer', 6, '121:30', 'salida del Invertor/Buffer: con Offset, sin entrada también da tensión'],
     ['envelope-follower-1', 5, '24:48', 'entrada del follower 1'],
     ['envelope-follower-2', 6, '117:30', 'salida del follower 2'],
     ['treatment-send-1', 5, '24:44', 'columna 44: envío 1'],
@@ -672,6 +677,7 @@ describe('DormancyManager — _findModule', () => {
       'treatment-send-1': app._treatmentSendModules[0],
       'treatment-return-4': app._treatmentReturnModules[3],
       'frequency-meter': app._frequencyMeterModule,
+      'invertor-buffer': app._invertorBufferModule,
       'ring-mod-1': app._panel1RingModModules[0],
       'ring-mod-3': app._panel1RingModModules[2],
       'oscilloscope': app.oscilloscope,

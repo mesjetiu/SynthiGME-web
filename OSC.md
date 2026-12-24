@@ -466,11 +466,11 @@ Módulo único: los mandos del Gould OS300 del panel 2. Cada dirección mueve su
 
 ### 18. Inversor (`/invertor/...`)
 
-Módulo único.
+Módulo único: el Invertor/Buffer del panel 4.
 
 ```
-/invertor/gain          # -5 - 5
-/invertor/offset        # -5 - 5
+/invertor/gain          # -5 - 5   (-5, del revés; 0, nada; 5, igual que entra)
+/invertor/offset        # -5 - 5   (de -12 a +12 V, sumados a la entrada)
 ```
 
 **Ejemplo:** `/SynthiGME/invertor/gain 2.0`

@@ -8,6 +8,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **El Invertor/Buffer del panel 4** (planos D100-15 de 1982): suma un voltaje fijo (Offset) al que entra y lo saca igual, atenuado o del revés (Gain). Entrada en la
+  columna 65 de la matriz de control y salida en la fila 122. Para tocar el teclado con la escala al revés, o corrida. Con OSC (`/invertor/gain`, `/invertor/offset`), patches y sala.
 - **Una invitación al llegar por primera vez**: hacer sonar el Synthi en tres minutos, paso a paso. Se cierra y no vuelve.
 - **El teclado doble, en su sitio**: está delante del mueble, bajo el reposabrazos y con sus patas, como en el Synthi 100 del GME de Cuenca.
   Se ve en perspectiva y se aplana al ampliar, a la vez que el pupitre. De lejos, un toque lo acerca; de cerca suena, también con acordes.

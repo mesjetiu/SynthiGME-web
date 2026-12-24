@@ -1233,6 +1233,10 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
         log.warn(` PVC output not available for: ${source.output}`);
         return false;
       }
+    } else if (source.kind === 'invertorBuffer') {
+      // Fuente: Invertor/Buffer del panel 4
+      app._invertorBufferModule?.start();
+      outNode = app._invertorBufferModule?.getOutputNode() ?? null;
     } else if (source.kind === 'slewLimiter' || source.kind === 'envelopeFollower') {
       // Fuente: Slew Limiter (PC-06) o Envelope Follower (PC-14) del panel 4
       const modules = source.kind === 'slewLimiter'
@@ -1362,6 +1366,10 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
       destNode = dest.kind === 'slewLimiterInput'
         ? slModule?.getInputNode?.() ?? null
         : slModule?.getSlewCVParam?.() ?? null;
+    } else if (dest.kind === 'invertorBufferInput') {
+      // Destino: la entrada del Invertor/Buffer (panel 4)
+      app._invertorBufferModule?.start();
+      destNode = app._invertorBufferModule?.getInputNode() ?? null;
     } else if (dest.kind in ENTRADA_DE_ENVOLVENTE) {
       // Destino: la puerta, un tiempo o el sustain de una envolvente
       const esModule = app._envelopeShaperModules[dest.index ?? 0];

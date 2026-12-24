@@ -18,6 +18,7 @@ import {
   reverberationConfig,
   echoConfig,
   ringModulatorConfig,
+  invertorBufferConfig,
   joystickConfig,
   sequencerConfig as sequencerModuleConfig,
 } from './configs/index.js';
@@ -31,6 +32,7 @@ const FABRICA = {
   reverberation: iniciales(reverberationConfig.knobs),
   echo: iniciales(echoConfig.knobs),
   ringModulator: iniciales(ringModulatorConfig.knobs),
+  invertorBuffer: iniciales(invertorBufferConfig.knobs),
   voltmeter: { mode: 'signal' }
 };
 
@@ -127,6 +129,9 @@ export function findModuleById(moduleId, app) {
     }
     if (app._envelopeFollowerUIs?.[moduleId]) {
       return { type: 'envelopeFollower', ui: app._envelopeFollowerUIs[moduleId] };
+    }
+    if (moduleId === 'invertorBuffer-module' && app._invertorBufferUI) {
+      return { type: 'invertorBuffer', ui: app._invertorBufferUI };
     }
     // Panel 2: envíos y retornos externos (un marco con cuatro mandos cada uno)
     if (moduleId === 'ext-treatment-send' && app._treatmentSendUIs) {
@@ -288,6 +293,9 @@ export function getModulesForPanel(panelId, app) {
         for (const [id, ui] of Object.entries(app._slewLimiterUIs || {})) {
           modules.push({ type: 'slewLimiter', id, ui });
         }
+        if (app._invertorBufferUI) {
+          modules.push({ type: 'invertorBuffer', id: 'invertorBuffer-module', ui: app._invertorBufferUI });
+        }
         // Voltímetros (modo signal/control)
         for (const [id, ui] of Object.entries(app._panel4Data?.voltmeters || {})) {
           modules.push({ type: 'voltmeter', id, ui });
@@ -392,6 +400,7 @@ export function resetModule(type, ui, app) {
       case 'echo':
       case 'ringModulator':
       case 'voltmeter':
+      case 'invertorBuffer':
         ui.deserialize(FABRICA[type]);
         break;
       case 'slewLimiter':
@@ -565,6 +574,9 @@ function ponerDeFabrica(app) {
     for (const ui of Object.values(app._envelopeFollowerUIs || {})) {
       ui.deserialize(defaults.envelopeFollower);
     }
+
+    // Resetear el Invertor/Buffer
+    app._invertorBufferUI?.deserialize(FABRICA.invertorBuffer);
 
     // Resetear PVC
     if (app._pvcModule && typeof app._pvcModule.deserialize === 'function') {

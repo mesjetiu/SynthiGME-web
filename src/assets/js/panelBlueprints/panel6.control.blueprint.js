@@ -269,6 +269,9 @@ export default {
     // 1V/Octava, referencia 440 Hz. Placa PC-25 (D100-25 C1).
     { rowSynth: 121, source: { kind: 'pitchToVoltageConverter', output: 'voltage' } },
 
+    // INVERTOR/BUFFER (fila 122; su entrada, la columna 65). Planos D100-15 W1/2 y C1/2
+    { rowSynth: 122, source: { kind: 'invertorBuffer' } },
+
     // ─────────────────────────────────────────────────────────────────────────
     // DIGITAL SEQUENCER 1000 (filas 100-110)
     // ─────────────────────────────────────────────────────────────────────────
@@ -439,6 +442,9 @@ export default {
     { colSynth: 57, dest: { kind: 'slewLimiterControl', index: 0 } },
     { colSynth: 58, dest: { kind: 'slewLimiterControl', index: 1 } },
     { colSynth: 59, dest: { kind: 'slewLimiterControl', index: 2 } },
+
+    // INVERTOR/BUFFER (columna 65: «BUFFER / INVERTOR» en la serigrafía)
+    { colSynth: 65, dest: { kind: 'invertorBufferInput' } },
 
     // ─────────────────────────────────────────────────────────────────────────
     // OSCILLOSCOPE (columnas 63-64) - Visualización de señales de control

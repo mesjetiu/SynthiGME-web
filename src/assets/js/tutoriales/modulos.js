@@ -35,7 +35,8 @@ function* todos() {
 
   const p4 = {
     pvc: 'pitchVoltageConverter', 'seguidor/1': 'envelopeFollower1', 'seguidor/2': 'envelopeFollower2', 'teclado/upper': 'upperKeyboard',
-    'teclado/lower': 'lowerKeyboard', 'slew/1': 'slewLimiter1', 'slew/2': 'slewLimiter2', 'slew/3': 'slewLimiter3'
+    'teclado/lower': 'lowerKeyboard', 'slew/1': 'slewLimiter1', 'slew/2': 'slewLimiter2', 'slew/3': 'slewLimiter3',
+    invertor: 'invertorBuffer'
   };
   for (const [nombre, id] of Object.entries(p4)) yield [nombre, 'panel-4', panel4.layout[id].box];
   for (const [i, box] of panel4.layout.voltmeters.boxes.entries()) yield [`voltimetro/${i + 1}`, 'panel-4', box];

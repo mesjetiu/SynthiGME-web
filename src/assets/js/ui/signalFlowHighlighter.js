@@ -158,6 +158,10 @@ function getModuleElementIds(descriptor) {
     case 'slewLimiterControl':
       return [`slewLimiter${(descriptor.index ?? 0) + 1}-module`];
 
+    case 'invertorBuffer':
+    case 'invertorBufferInput':
+      return ['invertorBuffer-module'];
+
     case 'envelopeFollower':
     case 'envelopeFollowerInput':
       return [`envelopeFollower${(descriptor.index ?? 0) + 1}-module`];

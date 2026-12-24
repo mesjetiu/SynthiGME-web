@@ -87,6 +87,7 @@ export function synthi() {
     _panel4Data: { voltmeters: serie(8, n => `voltmeter${n}`, () => ({ m: 'signal', serialize() { return { mode: this.m }; }, deserialize({ mode }) { this.m = mode; } })) },
     _slewLimiterUIs: serie(3, n => `slewLimiter${n}-module`, () => ui('rate')),
     _envelopeFollowerUIs: serie(2, n => `envelopeFollower${n}-module`, () => ui('level')),
+    _invertorBufferUI: ui('gain', 'offset'),
     _pvcModule: { values: pvc, serialize: () => ({ ...pvc }) },
     _pvcKnobs: conEscala({ range: pitchToVoltageConverterConfig.knobs.range }, pvc),
     _keyboardModules: keyboards,

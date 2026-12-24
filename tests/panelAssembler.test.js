@@ -683,7 +683,8 @@ describe('buildPanel4 — módulos', () => {
     const key4 = app.panel4.element.querySelector('#key4-module');
     assert.strictEqual(key4.dataset.moduleName, 'Sequencer');
     const inv = app.panel4.element.querySelector('#invertorBuffer-module');
-    assert.strictEqual(inv.dataset.moduleName, undefined, 'Invertor/Buffer no es del secuenciador');
+    assert.strictEqual(inv.dataset.moduleName, 'Invertor/Buffer', 'no es del secuenciador');
+    assert.deepStrictEqual(app._invertorBufferUI.serialize(), { gain: 0, offset: 0 });
   });
 
   it('enlaza los mandos de los dos teclados y el Range del PVC', () => {

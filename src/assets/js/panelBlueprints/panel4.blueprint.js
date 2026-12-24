@@ -4,8 +4,8 @@
 //
 // Este archivo define la ESTRUCTURA VISUAL del Panel 4 del Synthi 100.
 // Funcionan los voltímetros, el PVC, los dos teclados, el secuenciador, los
-// dos envelope followers y los tres slew limiters; el inversor y Option 1
-// son, por ahora, solo los mandos dibujados.
+// dos envelope followers, los tres slew limiters y el Invertor/Buffer; Option 1
+// es, por ahora, solo un mando dibujado.
 //
 // ─────────────────────────────────────────────────────────────────────────────
 // SEPARACIÓN BLUEPRINT vs CONFIG
@@ -428,6 +428,6 @@ export default {
   //     (columnas 48-49) y del PVC (50)
   //   - panel6.control.blueprint.js: salidas de los followers (filas 92-93)
   //     y de los slews (94-96); VOLTAGE I/P de los slews (columnas 54-56) y
-  //     SLEW CONTROL (57-59)
+  //     SLEW CONTROL (57-59); y el Invertor/Buffer (fila 122, columna 65)
   //
 };

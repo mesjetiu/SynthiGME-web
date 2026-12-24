@@ -19,11 +19,11 @@ detalle vive en los documentos que se citan; aquí solo el mapa.
   audio en navegador real, sin tests «espejo». Ver `AUDITORIA-2026-09.md`.
 - **Sonido.** Funcionan: 12 osciladores, 8 filtros, 3 moduladores de anillo,
   3 envolventes, 2 ruidos, voltaje aleatorio, reverb, eco A.D.L., banco de octavas,
-  convertidor de altura a voltaje, 2 envelope followers, 3 slew limiters,
+  convertidor de altura a voltaje, 2 envelope followers, 3 slew limiters, el Invertor/Buffer,
   2 teclados, 2 joysticks, secuenciador, 8 entradas, 8 salidas con voltímetros,
   4 envíos y 4 retornos externos (por los canales físicos de Ajustes de Audio),
   osciloscopio, frecuencímetro y las dos matrices.
-- **Sin sonido** (dibujados o ni eso): inversor/buffer y «Option 1» del panel 4.
+- **Sin sonido** (dibujado): «Option 1», del panel 4.
   Ver `QUE-FALTA.md`.
   (Segunda reverb, no: la máquina de Cuenca no la tiene.)
 
@@ -66,7 +66,7 @@ pendientes de verse en un navegador.
 3. **Módulos que faltan.** ~~Eco~~ (hecho, 18-dic); ~~slew limiters y envelope
    followers~~ (hechos, 18-dic); ~~segunda reverb~~ (descartada: la máquina de
    Cuenca no la tiene); ~~envíos externos~~ (hechos, 18-dic); ~~frecuencímetro~~
-   (hecho, 18-dic). **No queda ninguno con nombre en las matrices.**
+   (hecho, 18-dic); ~~Invertor/Buffer~~ (hecho, 24-dic). **No queda ninguno con nombre en las matrices.**
 4. **Plataforma.** Micrófono e importar patches en Android, rendimiento,
    dependencias. Iba a ser la release 0.9; la 0.9.0 salió antes (20-dic) y lo
    que quede de esto va a la siguiente.

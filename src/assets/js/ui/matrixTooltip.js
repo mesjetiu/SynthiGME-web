@@ -142,6 +142,9 @@ export function getLabelForSource(source) {
     case 'envelopeFollower':
       return t('matrix.source.envelopeFollower', { index: (source.index ?? 0) + 1 });
 
+    case 'invertorBuffer':
+      return t('matrix.source.invertorBuffer');
+
     case 'treatmentReturn':
       return t('matrix.source.treatmentReturn', { index: (source.index ?? 0) + 1 });
     
@@ -264,6 +267,9 @@ export function getLabelForDest(dest) {
 
     case 'slewLimiterControl':
       return t('matrix.dest.slewLimiterControl', { index: (dest.index ?? 0) + 1 });
+
+    case 'invertorBufferInput':
+      return t('matrix.dest.invertorBufferInput');
 
     case 'envelopeFollowerInput':
       return t('matrix.dest.envelopeFollowerInput', { index: (dest.index ?? 0) + 1 });

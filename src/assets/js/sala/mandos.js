@@ -9,6 +9,7 @@
  *   entrada/<1-8>                 envio|retorno/<1-4>/level
  *   osciloscopio/<mando>          frecuencimetro/<mando>  pvc/range
  *   voltimetro/<1-8>              slew/<1-3>/rate         seguidor/<1-2>/level
+ *   invertor/<gain|offset>
  *   teclado/<upper|lower>/<mando> teclado/<upper|lower>/retenida
  *   secuenciador/<mando>          secuenciador/palanca/<nombre>
  *   secuenciador/memoria/<0-63>   lo grabado, de 16 en 16 pasos
@@ -123,6 +124,7 @@ function* todos(app) {
   });
   yield* serie(3, (n) => deModulo(`slew/${n}`, app._slewLimiterUIs?.[`slewLimiter${n}-module`], ['slewLimiters', `slewLimiter${n}-module`]));
   yield* serie(2, (n) => deModulo(`seguidor/${n}`, app._envelopeFollowerUIs?.[`envelopeFollower${n}-module`], ['envelopeFollowers', `envelopeFollower${n}-module`]));
+  yield* deModulo('invertor', app._invertorBufferUI, ['invertorBuffer']);
   if (app._pvcModule && app._pvcKnobs?.range) {
     yield ['pvc/range', perillaConEscala(app._pvcKnobs.range, () => app._pvcModule.values.range,
       pitchToVoltageConverterConfig.knobs.range, ['pitchToVoltageConverter', 'range'])];

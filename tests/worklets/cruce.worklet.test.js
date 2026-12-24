@@ -1,0 +1,77 @@
+/**
+ * El cruce entre las dos tarjetas de ocho canales: lo que sale por la segunda va clavado con lo
+ * que sale por la primera, llegue quien llegue antes en cada tirón.
+ */
+import { describe, it, before, after, mock } from 'node:test';
+import assert from 'node:assert/strict';
+
+const BLOQUE = 128;
+const MEMORIA = 8 + 256 * 8 + 8 * 32768 * 4;
+const registrados = {};
+
+before(async () => {
+  globalThis.AudioWorkletProcessor = class {
+    constructor() { this.port = { onmessage: null, dichos: [], postMessage(m) { this.dichos.push(m); } }; }
+  };
+  globalThis.registerProcessor = (nombre, clase) => { registrados[nombre] = clase; };
+  await import('../../src/assets/js/worklets/cruce.worklet.js');
+  mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+});
+after(() => mock.timers.reset());
+
+/** Los dos contextos en marcha: una rampa por los dieciséis canales y tirones de `bloques`. */
+function enMarcha({ bloques, tirones, primeroEntra = () => false }) {
+  const opciones = { processorOptions: { memoria: new SharedArrayBuffer(MEMORIA) } };
+  const sale = new registrados['cruce-sale'](opciones);
+  const entra = new registrados['cruce-entra'](opciones);
+  const canales = () => Array.from({ length: 8 }, () => new Float32Array(BLOQUE));
+  let n = 0;
+  const pares = [];
+  for (let t = 0; t < tirones; t++) {
+    const una = [], otra = [];
+    const pideSale = () => {
+      for (let b = 0; b < bloques; b++, n += BLOQUE) {
+        const s = canales();
+        sale.process([Array.from({ length: 16 }, (_, c) => Float32Array.from({ length: BLOQUE }, (_, i) => n + i + 1 + c / 16))], [s]);
+        una.push(s);
+      }
+    };
+    const pideEntra = () => {
+      for (let b = 0; b < bloques; b++) { const s = canales(); entra.process([], [s]); otra.push(s); }
+    };
+    const orden = primeroEntra(t) ? [pideEntra, pideSale] : [pideSale, pideEntra];
+    orden[0]();
+    mock.timers.tick(1);
+    orden[1]();
+    mock.timers.tick(10);
+    for (let b = 0; b < bloques; b++) pares.push([una[b], otra[b]]);
+  }
+  entra.port.onmessage({ data: 'estado' });
+  return { pares, estado: entra.port.dichos.at(-1) };
+}
+
+describe('El cruce de las dos tarjetas', () => {
+  const casos = {
+    'el Synthi, siempre antes': () => false,
+    'la segunda tarjeta, siempre antes': () => true,
+    'unas veces uno y otras el otro': (t) => t % 3 === 0,
+  };
+  for (const [nombre, primeroEntra] of Object.entries(casos)) {
+    it(`${nombre}: la misma muestra a la vez en los dieciséis canales`, () => {
+      const { pares, estado } = enMarcha({ bloques: 4, tirones: 60, primeroEntra });
+      const [una, otra] = pares.at(-1);
+      for (let c = 0; c < 8; c++) {
+        for (const i of [0, BLOQUE - 1]) {
+          assert.equal(Math.floor(otra[c][i]), Math.floor(una[c][i]));
+          assert.ok(Math.abs(otra[c][i] - una[c][i] - 0.5) < 0.01, 'cada canal, el suyo');
+        }
+      }
+      assert.deepEqual(estado, { colocado: true, faltas: 0, recolocadas: 0, retraso: 5 * BLOQUE });
+    });
+  }
+
+  it('hasta colocarse calla: nada de sonido a destiempo', () => {
+    const { pares } = enMarcha({ bloques: 4, tirones: 5 });
+    assert.ok(pares.every(([, otra]) => otra.every(c => c.every(x => x === 0))));
+  });
+});

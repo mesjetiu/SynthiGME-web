@@ -1,0 +1,168 @@
+/**
+ * El cruce: dieciséis canales por dos tarjetas de ocho, sin que se separen ni una muestra.
+ *
+ * La salida de Chromium en Linux no pasa de ocho canales por tarjeta y el Synthi saca dieciséis:
+ * hacen falta dos tarjetas y, con ellas, dos AudioContext. «cruce-sale» va en el del Synthi:
+ * recibe los dieciséis, saca los ocho primeros y deja los otros ocho en memoria compartida.
+ * «cruce-entra», en el otro contexto, los recoge.
+ *
+ * Las dos tarjetas son virtuales, del mismo grupo de PipeWire, y llevan el mismo reloj: lo que
+ * entra es copia de lo que sale. Los dos contextos piden el sonido a tirones, a la vez pero sin
+ * orden fijo entre ellos, así que el segundo lee un tirón (y un bloque) por detrás: siempre
+ * encuentra lo suyo, aunque el Synthi vaya cargado. Y el primero retrasa sus ocho canales lo mismo.
+ *
+ * Lo que hay que saber es por dónde iba uno cuando el otro iba por aquí. «cruce-sale» apunta la hora
+ * de cada bloque; «cruce-entra», al empezar un tirón, busca el que va a la par y mira cuánto había
+ * escrito antes de él. Son muestras contadas, no una estimación.
+ *
+ * Memoria: [0] Int32, muestras escritas; [4] Int32, el retraso acordado; a los 8 bytes, la hora de
+ * los últimos bloques, y detrás un anillo por canal.
+ */
+
+const BLOQUE = 128;
+const ANILLO = 32768; // muestras por canal; potencia de dos
+const HORAS = ANILLO / BLOQUE;
+const SONIDO = 8 + HORAS * 8;
+const CANALES = 8;    // por tarjeta
+const PAUSA = 3;      // ms sin pedir nada: lo que separa dos tirones
+const TIRONES = 12;   // los que se miran antes de colocarse
+
+/** Copia un bloque de un anillo, que puede dar la vuelta. */
+function leer(anillo, canal, desde, salida) {
+  const i = desde & (ANILLO - 1);
+  const s = canal * ANILLO;
+  const cabe = Math.min(BLOQUE, ANILLO - i);
+  salida.set(anillo.subarray(s + i, s + i + cabe));
+  if (cabe < BLOQUE) salida.set(anillo.subarray(s, s + BLOQUE - cabe), cabe);
+}
+
+class CruceSale extends AudioWorkletProcessor {
+  constructor({ processorOptions: { memoria } }) {
+    super();
+    this.cuenta = new Int32Array(memoria, 0, 2);
+    this.horas = new Float64Array(memoria, 8, HORAS);
+    this.anillo = new Float32Array(memoria, SONIDO);
+    this.propio = new Float32Array(CANALES * ANILLO);
+    this.n = 0;
+    this.vive = true;
+    this.port.onmessage = ({ data }) => { if (data === 'parar') this.vive = false; };
+  }
+
+  process([entrada], [salida]) {
+    if (!this.vive) return false;
+    const i = this.n & (ANILLO - 1);
+    for (let c = 0; c < 2 * CANALES; c++) {
+      const anillo = c < CANALES ? this.propio : this.anillo;
+      const s = (c % CANALES) * ANILLO + i;
+      if (entrada[c]) anillo.set(entrada[c], s);
+      else anillo.fill(0, s, s + BLOQUE);
+    }
+    const desde = this.n - Atomics.load(this.cuenta, 1);
+    for (let c = 0; c < salida.length; c++) leer(this.propio, c, desde, salida[c]);
+    this.horas[i / BLOQUE] = Date.now();
+    // Da la vuelta a las doce horas y pico: todas las cuentas, en 32 bits
+    this.n = (this.n + BLOQUE) | 0;
+    Atomics.store(this.cuenta, 0, this.n);
+    return true;
+  }
+}
+
+class CruceEntra extends AudioWorkletProcessor {
+  constructor({ processorOptions: { memoria } }) {
+    super();
+    this.cuenta = new Int32Array(memoria, 0, 2);
+    this.horas = new Float64Array(memoria, 8, HORAS);
+    this.anillo = new Float32Array(memoria, SONIDO);
+    this.leida = 0;
+    this.colocado = false; // hasta entonces, silencio
+    this.sospecha = 0;
+    this.faltas = 0;       // bloques que no estaban a tiempo
+    this.recolocadas = 0;
+    this.antes = 0;        // hora del bloque anterior
+    this.tiron = 0;        // muestras del tirón que va
+    this.mayor = 0;
+    this.vistos = [];
+    this.vive = true;
+    this.port.onmessage = ({ data }) => {
+      if (data === 'parar') this.vive = false;
+      else if (data === 'estado') {
+        const { colocado, faltas, recolocadas } = this;
+        this.port.postMessage({ colocado, faltas, recolocadas, retraso: Atomics.load(this.cuenta, 1) });
+      }
+    };
+  }
+
+  process(_entradas, [salida]) {
+    if (!this.vive) return false;
+    const escritas = Atomics.load(this.cuenta, 0);
+    const ahora = Date.now();
+    if (ahora - this.antes >= PAUSA) this.empezarTiron(escritas, ahora);
+    this.antes = ahora;
+    this.tiron += BLOQUE;
+
+    if (this.colocado) {
+      const quedan = (escritas - this.leida) | 0;
+      if (quedan < BLOQUE || quedan > ANILLO - BLOQUE) this.faltas++;
+      else for (let c = 0; c < salida.length; c++) leer(this.anillo, c, this.leida, salida[c]);
+    }
+    this.leida = (this.leida + BLOQUE) | 0;
+    return true;
+  }
+
+  empezarTiron(escritas, ahora) {
+    this.mayor = Math.max(this.mayor, this.tiron);
+    this.tiron = 0;
+    const parado = this.antesDelTiron(escritas, ahora);
+    this.vistos.push((parado - this.leida) | 0);
+    if (this.vistos.length < TIRONES) return;
+    // El que más se repite: si un tirón llega tarde, ese no cuenta
+    const veces = new Map();
+    for (const v of this.vistos) veces.set(v, (veces.get(v) ?? 0) + 1);
+    const [detras, cuantas] = [...veces].sort((a, b) => b[1] - a[1])[0];
+    this.vistos = [];
+    if (cuantas > TIRONES / 2 && this.escribe(escritas)) this.colocar(detras);
+  }
+
+  /** Lo que había escrito «cruce-sale» antes de empezar el tirón que va a la par de este. */
+  antesDelTiron(escritas, ahora) {
+    const hora = (n) => this.horas[((n - BLOQUE) & (ANILLO - 1)) / BLOQUE];
+    const principio = (n) => {
+      for (let k = 1; k < HORAS / 2; k++) {
+        if (hora(n) - hora((n - BLOQUE) | 0) >= PAUSA) break;
+        n = (n - BLOQUE) | 0;
+      }
+      return n;
+    };
+    const ultimo = principio(escritas);
+    const anterior = principio((ultimo - BLOQUE) | 0);
+    // ¿Es el de ahora, que ya ha empezado, o el de antes, y el de ahora está por empezar?
+    const esEste = ahora - hora(ultimo) < (hora(ultimo) - hora(anterior)) / 2;
+    return esEste ? (ultimo - BLOQUE) | 0 : escritas;
+  }
+
+  /** ¿Sigue llegando sonido del otro contexto? */
+  escribe(escritas) {
+    const sigue = escritas !== this.ultimas;
+    this.ultimas = escritas;
+    return sigue;
+  }
+
+  /** @param {number} detras - Muestras que va por detrás de «cruce-sale» */
+  colocar(detras) {
+    const retraso = Math.max(Atomics.load(this.cuenta, 1), this.mayor + BLOQUE);
+    const aparte = detras - retraso;
+    // Ya colocado, una medida sola no basta para dar un salto
+    if (this.colocado && aparte !== this.sospecha) {
+      this.sospecha = aparte;
+      return;
+    }
+    if (aparte && this.colocado) this.recolocadas++;
+    Atomics.store(this.cuenta, 1, retraso);
+    this.leida = (this.leida + aparte) | 0;
+    this.sospecha = 0;
+    this.colocado = true;
+  }
+}
+
+registerProcessor('cruce-sale', CruceSale);
+registerProcessor('cruce-entra', CruceEntra);

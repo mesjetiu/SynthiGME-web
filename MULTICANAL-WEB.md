@@ -1,4 +1,7 @@
-# Más de dos canales desde el navegador (diciembre de 2026)
+# Más de dos canales, sin programa nativo (diciembre de 2026)
+
+> **Hecho en la aplicación de escritorio para Linux** (24-dic-2026): 16 salidas y 12 entradas, cada una con su toma. Cómo se usa, en `MULTICHANNEL.md`; aquí, lo medido y
+> el porqué. En la web, lo que salió gratis: donde el sistema dé más de dos canales, cada uno va ya por el suyo.
 
 Se daba por imposible («Chromium limita a 2, por privacidad»). **No lo es.** Medido con un servidor de sonido de prueba y tarjetas virtuales, un tono distinto por
 canal y grabando lo que llega a cada toma:
@@ -11,7 +14,7 @@ canal y grabando lo que llega a cada toma:
 | Chromium, **dos contextos, cada uno con su tarjeta de 8** | **16, cada uno en su toma**; 12 s sin un salto |
 | Chromium, tarjeta y servidor a 12 | silencio: su salida por PulseAudio no pasa de 8 por tarjeta |
 | Firefox 144, tarjeta de 8, sin tocar nada | **8** |
-| Firefox, tarjeta de 12 o 16 | se cierra (el Firefox de pruebas) |
+| Firefox 144, tarjeta de 16 | 16 canales. La primera vez se cerraba; repetido, no. Sin mirar canal a canal |
 | Entrada en Chromium, un dispositivo de 8 | 2 |
 | Entrada en Chromium, **seis dispositivos estéreo a la vez** | **12, cada una en su sitio** |
 | Entrada en Firefox, un dispositivo de 8 | **8** |
@@ -26,9 +29,8 @@ canal y grabando lo que llega a cada toma:
 
    Comprobado con PipeWire 1.0.5: `maxChannelCount` pasa de 2 a 8. En PulseAudio, `default-sample-channels = 8` en `daemon.conf`. Es un ajuste de todo el sistema: falta ver si
    molesta a otros programas. La tarjeta ha de llevar el mapa 7.1; con otro, el servidor mezcla canales.
-2. **El nuestro, en todas partes.** El motor crea tantas salidas como dice `maxChannelCount`, pero **nunca pone `destination.channelCount`**, que de serie vale 2. Con 8 canales
-   delante, el Synthi publicado ve 8, monta 8 y le pide 2 al navegador, que los mezcla. O sea que **tampoco habría funcionado con una tarjeta multicanal en Windows o en Mac**.
-   Falta `channelCount = N` y `channelInterpretation = 'discrete'`, y volver a ponerlo al cambiar de tarjeta.
+2. **El nuestro, en todas partes. Arreglado.** El motor creaba tantas salidas como dice `maxChannelCount`, pero **nunca ponía `destination.channelCount`**, que de serie vale 2: el
+   navegador lo mezclaba todo en dos. Tampoco habría funcionado con una tarjeta multicanal en Windows o en Mac. Ahora lo pide, en `discrete`, y otra vez al cambiar de tarjeta.
 
 ## Lo que saca y mete el Synthi
 
@@ -46,27 +48,61 @@ El programa nativo de hoy da 12 salidas y 8 entradas, y los envíos y retornos c
 | Mac | todos los de la tarjeta, hasta 32 | no |
 | Android | estéreo | no |
 
-## Primero, la aplicación de escritorio (Electron)
+## Cómo se ha hecho en la aplicación de escritorio
 
-Carlos (24-dic-2026): se conforma con que funcione en Electron, «que lo tenemos más controlado»; la web es menos crítica. Lo que se gana es **no necesitar un programa
-nativo aparte**. Electron lleva Chromium dentro, así que vale lo medido, pero **en Electron no se ha probado todavía**: es lo primero que hay que hacer.
+Todo medido con Electron 40 y PipeWire 1.0.5, con un servidor de sonido de prueba, sin tarjeta de verdad.
 
-Lo que allí es más fácil: la aplicación puede crear ella las tarjetas virtuales al arrancar y quitarlas al salir, y las cabeceras de la memoria compartida las ponemos
-nosotros. Queda el ajuste del formato por defecto. Dos ideas sin probar, para no tocar el sistema de nadie: arrancar un `pipewire-pulse` propio con su configuración y apuntar
-Electron a él (`PULSE_SERVER`), o cambiar el ajuste solo mientras se abre.
+**Un servidor de sonido propio.** El cerrojo del sistema se salta sin tocar el sistema: la aplicación arranca otro `pipewire-pulse`, el mismo programa que ya lleva el sistema con
+otra configuración, que dice ocho canales y pone las tarjetas del Synthi. Es un cliente más del PipeWire del usuario. A Chromium se le apunta a él con `PULSE_SERVER`.
+- Chromium se conecta **una sola vez**, al arrancar. Por eso entrar en el modo pide volver a abrir la aplicación, y volver a estéreo no.
+- Al cerrar, desaparece todo. Si a la aplicación la matan, también: el servidor vive colgado de una tubería suya.
+- Si no arranca o no sirve, se sigue en estéreo con un aviso, y la próxima vez se usa el programa nativo hasta que salga otra versión.
 
-Cuando iguale al programa nativo (puertos con su nombre, latencia, continua en los envíos), se retira éste. La web se queda con lo que salga gratis: 8 canales donde el
-sistema los dé.
+**Las salidas, dos tarjetas de ocho.** Chromium no pasa de ocho por tarjeta. Van en dos contextos, y `cruce.worklet.js` lleva los canales del uno al otro por memoria compartida.
 
-## Lo que hay que resolver al hacerlo
+| | Medido |
+|---|---|
+| Un tono distinto en cada una de las 16, por el camino entero | cada uno en su toma, sin nada en las demás |
+| Desfase entre las dos tarjetas | **0 muestras, 8 de 8 veces**, con el bloque de serie. Con el del sistema forzado a 128 o 256, alguna vez se van un bloque (2 de 8 y 1 de 8) |
+| Lo que añade el cruce | 640 muestras, 13 ms, en «Interactiva»; las dos tarjetas lo llevan. Si la máquina no llega, más (abajo) |
+| Continua en los envíos | exacta (0,25 y 0,5). **Recorta en ±1**: un 2 sale 1. El programa nativo no recortaba |
 
-- **Dos tarjetas de verdad tienen dos relojes** y se separan poco a poco: hace falta un colchón que corrija. Dos virtuales del mismo servidor comparten reloj (la
-  prueba es de 12 segundos; hay que verlo en horas).
-- El paso de un contexto a otro se ha hecho con memoria compartida, que pide cabeceras que GitHub Pages no pone. O las pone nuestro *service worker*, o se pasa por mensajes.
-- La continua de los envíos, que con el programa nativo sale: comprobarla por este camino.
-- **El programa nativo no se quita** hasta que esto lo iguale: crea sus puertos él solo, con su nombre, sin tocar el sistema.
+Las dos tarjetas son del mismo grupo (`node.group`) y llevan el mismo reloj, así que no se separan con el tiempo.
+
+**Las entradas no pasan por Chromium.** Captura como mucho dos canales por tarjeta, a 16 bits, y con seis pares a la vez no los cuadra: bailan de 1024 a 2048 muestras unos con otros,
+con cortes, y tardan de 141 a 184 ms. Se descartó. En su lugar, PipeWire las deja en una tubería (`module-pipe-tunnel`), un proceso aparte las lee y van directas a un worklet.
+
+| | Medido |
+|---|---|
+| Las 12 a la vez | la misma muestra en todas, nivel exacto, sin faltas |
+| Apagar y encender el motor, o ir a estéreo y volver | sigue igual |
+| **Salir por Out 1 y volver por input_amp_1** | **61 ms**, constante; 72 si el cruce ha subido un tirón. El programa nativo: 181 a 187 ms, a saltos |
+
+Son dos tuberías, de ocho y de cuatro canales, a propósito: cuando una se llena se corta por un múltiplo de 4096 bytes, y con esos anchos nunca parte una muestra ni cambia los canales de
+sitio. `module-protocol-simple` no vale: en esa versión solo escucha por la red.
+
+**Un rato largo**, con una onda continua por Out 1 y de vuelta por input_amp_1, en una máquina sin prioridad de tiempo real y trabajando en otras cosas a la vez:
+- La primera vez, doce minutos con el margen justo: a la segunda tarjeta le faltaba sonido de 3 a 18 bloques por minuto, cuando el contexto del Synthi se retrasaba un poco. De ahí que el cruce **aprenda**: si pasa
+  más de una vez, los dos se retrasan otro tirón (11 ms), hasta cuatro. Un parón largo, como apagar el motor, no cuenta.
+- Con eso, ocho minutos: dos tropiezos en el primer minuto, sube a 1152 muestras (24 ms) y **no vuelve a faltar nada**. En la onda, ni un salto después del primer medio segundo.
+
+**Empaquetada**, en el AppImage: al activar el modo se cierra, se vuelve a abrir sola y da las 16 y las 12.
+
+## Frente al programa nativo
+
+Iguala o mejora todo menos dos cosas, y por eso **se quedan los dos**, el nativo solo de respaldo:
+- **La continua se recorta en ±1.** El nativo pasa lo que le echen.
+- **Si se cambia de tarjeta por defecto con la aplicación abierta**, los cables no se mudan solos.
+
+Y falta lo que aquí no se puede: probarlo con una tarjeta de verdad. Retirarlo lo decide Carlos después de usarlo (`CADENA-2026-12.md`).
+
+## La web
+
+El navegador no puede poner tarjetas ni cambiar el servidor de sonido, así que da lo que dé el sistema: hasta 8 canales por tarjeta en Chromium con Linux y el ajuste del formato por
+defecto, 16 en Firefox, y en Windows y Mac los de la tarjeta elegida, **sin probar**. Sacar 16 por dos tarjetas también se podría desde la web, y falta el cruce: la memoria compartida
+pide cabeceras que GitHub Pages no pone. Las tendría que poner nuestro *service worker*. No se ha hecho.
 
 ## Los guiones
 
-En `design/multicanal/`, para un PulseAudio o PipeWire en marcha con las tarjetas ya creadas (`module-null-sink`; entradas con `module-remap-source`): `salidas.mjs`,
-`dos-tarjetas.mjs`, `entradas.mjs` y `entradas-por-pares.mjs`.
+En `design/multicanal/`. Los de la investigación, para un PulseAudio o PipeWire en marcha con las tarjetas ya creadas (`module-null-sink`; entradas con `module-remap-source`):
+`salidas.mjs`, `dos-tarjetas.mjs`, `entradas.mjs` y `entradas-por-pares.mjs`. Para la aplicación de verdad, `aplicacion/LEEME.md`.

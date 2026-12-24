@@ -42,7 +42,7 @@ retornos callan hasta que se les pone una casilla.
 
 ### Retardo
 
-El de Web Audio que se elija en Ajustes, y unos milisegundos más. Medido con la latencia «Interactiva», saliendo por una toma y volviendo a entrar por otra: **61 ms**. Con el programa
+El de Web Audio que se elija en Ajustes, y unos milisegundos más. Medido con la latencia «Interactiva», saliendo por una toma y volviendo a entrar por otra: **61 ms** (72 si la máquina va justa). Con el programa
 nativo, 181 a 187.
 
 ### Continua

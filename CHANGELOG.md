@@ -17,7 +17,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 - **Todas las tomas del Synthi, sin programa nativo** (aplicación de escritorio, Linux con PipeWire): 16 salidas (los 8 canales, las 2 mezclas y los 4 envíos) y
   12 entradas (los 8 amplificadores y los 4 retornos), cada una con su nombre en qpwgraph. Eran 12 y 8, y los envíos y retornos compartían toma. Entrar y volver a salir tarda
-  61 ms, y tardaba 185. Al activarlo, la aplicación se cierra y se vuelve a abrir.
+  de 61 a 72 ms, y tardaba 185. Al activarlo, la aplicación se cierra y se vuelve a abrir.
 - **Con una tarjeta de más de dos canales, cada uno sale por el suyo**, también en la web. Antes el navegador los mezclaba en dos.
 
 ### Cambiado

@@ -119,7 +119,14 @@ for (const panel of (process.env.PANELES || 'panel-1,panel-2,panel-3,panel-4,pan
     }, p);
     if (!yaElegido) { await dedos('touchStart', [p]); await espera(60); await dedos('touchEnd', []); await espera(matriz ? 700 : 350); }
     await dedos('touchStart', [p]);
-    if (!matriz) for (let i = 1; i <= 12; i++) { await dedos('touchMove', [{ x: p.x, y: p.y + (p.y > 150 ? -3 : 3) * i }]); await espera(16); }
+    // Hacia donde haya sitio: la que está en un tope no se movería hacia ese lado
+    const tope = await page.evaluate(({ x, y }) => {
+      const mando = document.elementFromPoint(x, y)?.closest('[aria-valuenow]');
+      const de = (cual) => Number(mando?.getAttribute(`aria-value${cual}`));
+      return !mando ? '' : de('now') <= de('min') ? 'abajo' : de('now') >= de('max') ? 'arriba' : '';
+    }, p);
+    const arriba = tope === 'abajo' || (p.y > 150 && tope !== 'arriba');
+    if (!matriz) for (let i = 1; i <= 12; i++) { await dedos('touchMove', [{ x: p.x, y: p.y + (arriba ? -3 : 3) * i }]); await espera(16); }
     await page.evaluate(() => {
       window.__tarda = new Promise((listo) => window.addEventListener('pointerup', () => {
         const t = performance.now();

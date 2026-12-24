@@ -78,7 +78,7 @@ for (const hibrida of [true, false]) {
     const a = window._synthApp;
     Object.values(a._panel4Data.voltmeters).forEach((v, i) => v._setNeedleAngle(-45 + ((i * 12 + k * 20) % 90)));
     a._sequencerDisplayUpdate(k ? 1023 : 487, k ? '03ff' : '01e7');
-    Object.values(a._envelopeShaperUIs).forEach((u, i) => u.setLedState((i + k) % 2 === 0));
+    Object.values(a._envelopeShaperUIs).forEach((u, i) => u.gateLed.classList.toggle('envelope-shaper__led--active', (i + k) % 2 === 0));
     const cifras = [...document.querySelectorAll('.freq-meter-display > g')];
     const S = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
     cifras.forEach((g, i) => { const on = S[(i + k) % 10] + (i === 5 ? '.' : ''); [...g.querySelectorAll('.freq-meter-display__seg')].forEach((s, j) => s.classList.toggle('is-on', on.includes('abcdefg.'[j]))); });

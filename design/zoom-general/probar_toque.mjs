@@ -5,7 +5,7 @@
 //   1. el toque la enciende siempre, también si cae antes de que la vista se dé por parada
 //      (su panel aún estaba en el lienzo y no oía: ese toque se perdía);
 //   2. encendida, se ve: su panel va vivo en ese rectángulo, sin telón encima (con el telón de las
-//      bandas ya puesto basta el halo, que va por encima; el telón se quita al agarrarla);
+//      bandas ya puesto basta el halo, que va por encima; el telón se aparta enseguida);
 //   3. no se pinta de golpe lo demás: ni al encenderla ni al girarla (el panel sigue por pintar
 //      y las piezas del mueble, en el lienzo); la vista no se mueve y el valor cambia;
 //   4. al soltarla y apagarse, lo nítido llega entero y sin recortes.

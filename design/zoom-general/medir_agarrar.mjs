@@ -43,6 +43,7 @@ const dedos = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchP
 const navegador = page.context().browser();
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(FRENO) });
 
+// Un dedo de verdad se levanta aunque la página esté parada: no se espera al acuse para soltar, o deja de ser un toque
 /** Hace el gesto por partes, en una sola traza, y dice qué se ha pintado en cada una. */
 async function mide(partes) {
   await navegador.startTracing(page, { categories: ['cc', 'benchmark', 'blink.user_timing', 'devtools.timeline', 'disabled-by-default-devtools.timeline'] });
@@ -81,7 +82,7 @@ for (let v = 1; v <= Number(VECES); v++) {
     (function mirar() { if (window.__synthVistaHibrida.estado().telon || performance.now() - t > 15000) si(); else requestAnimationFrame(mirar); })();
   }), PANEL);
   await mide([
-    ['encenderlo', async () => { await dedos('touchStart', [q]); await espera(60); await dedos('touchEnd', []); await espera(TELON ? 340 : 800); if (TELON) enciende = await dicho('pointerup'); await page.evaluate(() => { window.__sucesos.length = 0; }); }],
+    ['encenderlo', async () => { const baja = dedos('touchStart', [q]); await espera(60); await Promise.all([baja, dedos('touchEnd', [])]); await espera(TELON ? 340 : 800); if (TELON) enciende = await dicho('pointerup'); await page.evaluate(() => { window.__sucesos.length = 0; }); }],
     ['agarrarlo', async () => { if (TELON) cuando.push(await como()); await dedos('touchStart', [q]); await espera(150); }],
     ['girarlo', async () => { for (let i = 1; i <= 20; i++) { await dedos('touchMove', [{ x: q.x, y: q.y - (v % 2 ? 1 : -1) * (18 + 2 * i) }]); await espera(33); } await espera(200); }],
     ['soltarlo', async () => { await dedos('touchEnd', []); await espera(1000); }],

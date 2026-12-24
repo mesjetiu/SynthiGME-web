@@ -1562,6 +1562,27 @@ describe('Vista híbrida', () => {
       await quieta();
     });
 
+    it('un botón apretado cuando su panel aún no oye recibe el clic, una vez; soltado fuera, no', async () => {
+      await ampliar();
+      let clics = 0;
+      mando.addEventListener('click', () => { clics++; });
+      // El navegador da el clic a lo común entre donde se apretó y donde se soltó: el panel
+      const pulsar = (suelta) => {
+        document.elementFromPoint = () => mando;
+        suceso('pointerdown', p, { tactil: false });
+        suceso('pointerup', suelta, { tactil: false });
+        document.elementFromPoint = () => suelta;
+        suceso('click', p, { tactil: false });
+      };
+      pulsar(mando);
+      assert.equal(clics, 1);
+      pulsar(p);
+      assert.equal(clics, 1, 'soltado fuera');
+      suceso('click', p, { tactil: false });
+      assert.equal(clics, 1, 'y lo apretado no se guarda para otro clic');
+      await quieta();
+    });
+
     it('el mando que un toque enciende se pinta ya, en su trozo, y lo nítido espera a que se apague', async () => {
       await ampliar();
       const abajo = suceso('pointerdown', mando);

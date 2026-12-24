@@ -910,12 +910,16 @@ export function iniciarVistaHibrida({
   }
 
   // ── Dedos y ratón: con alguno puesto no se da la vista por parada ──
+  let porPulsar = null;                // lo que había debajo al apretar donde aún no se oía
   const abajo = (ev) => {
     punteros.add(ev.pointerId);
     ultimaInteraccion = ahora();
+    porPulsar = null;
     if (!activa()) return;
+    const debajo = oir(ev);
+    porPulsar = debajo;
     // El mando que se agarra (con el ratón, o con el dedo si ya está encendido): su trozo, vivo ya
-    const el = elementoDeMando(oir(ev) || ev.target);
+    const el = elementoDeMando(debajo || ev.target);
     const id = el?.closest('.panel')?.id;
     if (el && PANELES.includes(id) && esDelMando(ev, el)) enseñarTrozo(id, el);
   };
@@ -931,8 +935,23 @@ export function iniciarVistaHibrida({
     reanudarLoParado();
     inst.continuar();
   };
+  /**
+   * Un botón se pulsa con el clic, y el navegador se lo da a lo que hay en común entre donde se apretó
+   * y donde se soltó: si al apretar su panel aún no oía, al panel, y el botón no se entera. Se le da a él.
+   */
+  const alClic = (ev) => {
+    const el = porPulsar;
+    porPulsar = null;
+    if (!el || el === ev.target || !ev.target?.contains?.(el)) return;
+    const suelta = doc.elementFromPoint?.(ev.clientX, ev.clientY);
+    if (!suelta || !(el.contains(suelta) || suelta.contains(el)) || suelta.contains(ev.target)) return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    el.dispatchEvent(new ventana.MouseEvent('click', { bubbles: true, cancelable: true, view: ventana, clientX: ev.clientX, clientY: ev.clientY, button: ev.button }));
+  };
   const ventana = doc.defaultView;
   ventana.addEventListener('pointerdown', abajo, true);
+  ventana.addEventListener('click', alClic, true);
   ventana.addEventListener('pointerup', arriba, true);
   ventana.addEventListener('pointercancel', arriba, true);
   // Un dedo cuyo final se perdió (cambio de aplicación) no puede dejarla sin parar nunca
@@ -1100,6 +1119,7 @@ export function iniciarVistaHibrida({
       ponerOido(null);
       avisarAlEncender(null);
       ventana.removeEventListener('pointerdown', abajo, true);
+      ventana.removeEventListener('click', alClic, true);
       ventana.removeEventListener('pointerup', arriba, true);
       ventana.removeEventListener('pointercancel', arriba, true);
       doc.removeEventListener('visibilitychange', alOcultar);

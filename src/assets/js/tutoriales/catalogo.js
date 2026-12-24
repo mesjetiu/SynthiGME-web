@@ -157,14 +157,14 @@ export const TUTORIALES = Object.freeze([
   {
     id: 'quitar-agudos',
     curso: 'filtros',
-    version: 1,
+    version: 2,
     minutos: 4,
     antes: 'primer-sonido',
     fuentes: [{ libro: 'd100', paginas: [5], datos: true }],
     monta: [
       { mando: 'osc/1/sawtoothLevel', poner: 0.9 },
       { mando: 'lp/1/frequency', poner: 10 },
-      { mando: 'lp/1/level', poner: 9 },
+      { mando: 'lp/1/level', poner: 6 },
       { pin: ['audio', 'lp/1', 'osciloscopio/Y'] },
       ...PANTALLA,
       ...CANAL_1
@@ -175,11 +175,11 @@ export const TUTORIALES = Object.freeze([
       { id: 'pin-salida', meta: { pin: ['audio', 'lp/1', 'salida/1'] } },
       {
         id: 'cerrar',
-        meta: { mando: 'lp/1/frequency', entre: [4.8, 6.4], poner: 5.6 },
+        meta: { mando: 'lp/1/frequency', entre: [4.2, 5.2], poner: 4.7 },
         compara: [{ mando: 'lp/1/frequency', poner: 10 }],
         dibujo: { filtro: 'lp', corte: 0.3 }
       },
-      { id: 'jugar', meta: { mover: 'lp/1/frequency', cuanto: 1, de: 4.8, a: 9 } }
+      { id: 'jugar', meta: { mover: 'lp/1/frequency', cuanto: 1, de: 4.2, a: 7 } }
     ]
   },
   {

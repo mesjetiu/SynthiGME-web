@@ -2245,7 +2245,7 @@ matrix.tooltip.format:
   en: "{source} → {dest}"
 ```
 
-> **Nota**: Actualmente solo hay traducciones en inglés. El sistema usa `defaultLocale: en` para que las claves sin traducción en otros idiomas usen el fallback en inglés automáticamente.
+> Los nombres grabados en el panel (Ring Mod, Slew Limiter…) no se traducen; lo demás, en los siete idiomas (`tests/i18n/locales.test.js` no deja que falte ninguna clave).
 
 ### Blueprint Schema
 ```javascript

@@ -15,7 +15,7 @@
  * @module ui/pinColorMenu
  */
 
-import { t } from '../i18n/index.js';
+import { t, onLocaleChange } from '../i18n/index.js';
 import { PIN_RESISTANCES, STANDARD_FEEDBACK_RESISTANCE } from '../utils/voltageConstants.js';
 
 // =============================================================================
@@ -164,6 +164,8 @@ export class PinColorMenu {
     
     this._onDocumentClick = this._handleDocumentClick.bind(this);
     this._onKeydown = this._handleKeydown.bind(this);
+    // Se hace una vez y con los textos puestos: en otro idioma, otro nuevo
+    onLocaleChange(() => this.destroy());
   }
 
   /**

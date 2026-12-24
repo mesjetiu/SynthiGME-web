@@ -9,7 +9,7 @@ import { JSDOM } from 'jsdom';
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/' });
 const antes = {};
 const nuevos = { matchMedia: () => ({ matches: false, addEventListener() {} }) };
-for (const k of ['window', 'document', 'CustomEvent', 'Event', 'HTMLElement', 'Element', 'Node', 'localStorage', 'matchMedia']) {
+for (const k of ['window', 'document', 'CustomEvent', 'Event', 'HTMLElement', 'Element', 'Node', 'localStorage', 'matchMedia', 'getComputedStyle']) {
   antes[k] = Object.getOwnPropertyDescriptor(globalThis, k);
   const value = k === 'window' ? dom.window : nuevos[k] ?? dom.window[k];
   if (nuevos[k]) dom.window[k] = nuevos[k];
@@ -69,5 +69,15 @@ describe('Cambiar de idioma en caliente', () => {
     await i18n.setLocale('de');
     assert.equal(boton.getAttribute('aria-label'), i18n.t('settings.close'));
     assert.equal(boton.textContent, '');
+  });
+
+  it('el menú de colores de los pines, que se hace una sola vez', async () => {
+    const { getPinColorMenu } = await import('../../src/assets/js/ui/pinColorMenu.js');
+    const titulo = () => getPinColorMenu().element.querySelector('.pin-color-menu__title').textContent;
+    await i18n.setLocale('es');
+    assert.equal(titulo(), i18n.t('pinColor.title'));
+    await i18n.setLocale('de');
+    assert.equal(titulo(), i18n.t('pinColor.title'));
+    assert.equal(document.querySelectorAll('.pin-color-menu').length, 1);
   });
 });

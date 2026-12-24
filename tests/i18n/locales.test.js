@@ -123,6 +123,17 @@ describe('Paridad entre en y es', () => {
     );
   });
 
+  it('ninguna clave se queda en inglés por faltar su línea', () => {
+    // En los ficheros generados no se ve: el generador pone la inglesa
+    const yaml = readFileSync(new URL('../../src/assets/js/i18n/translations.yaml', import.meta.url), 'utf8');
+    const faltan = [];
+    for (const [, clave, lineas] of yaml.matchAll(/^([\w.]+):\n((?: {2}\S.*\n)+)/gm)) {
+      if (!/^ {2}en:/m.test(lineas)) continue;
+      for (const l of SUPPORTED_LOCALES) if (!new RegExp(`^ {2}${l}:`, 'm').test(lineas)) faltan.push(`${clave} (${l})`);
+    }
+    assert.deepEqual(faltan, []);
+  });
+
   it('ninguna traducción está vacía', () => {
     for (const [key, value] of Object.entries(en)) {
       assert.ok(value.length > 0, `en.${key} está vacía`);

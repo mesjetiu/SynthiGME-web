@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { synthiDeFabrica } from './comun.js';
 import { MATRICES, celdaDe, numerosDe } from '../../src/assets/js/tutoriales/filas.js';
 import { PANELES, moduloDe } from '../../src/assets/js/tutoriales/modulos.js';
+import { panelDe } from '../../src/assets/js/utils/paneles.js';
 
 const { default: audio } = await import('../../src/assets/js/panelBlueprints/panel5.audio.blueprint.js');
 const { default: control } = await import('../../src/assets/js/panelBlueprints/panel6.control.blueprint.js');
@@ -41,7 +42,7 @@ describe('Tutoriales: las filas y las columnas', () => {
 
 describe('Tutoriales: los aparatos', () => {
   it('cada panel entero, y las cajas dentro del suyo', () => {
-    for (const p of PANELES) assert.deepEqual(moduloDe(p), { panel: p, zona: { x: 0, y: 0, w: 760, h: 760 } });
+    for (const p of PANELES) assert.deepEqual(moduloDe(p), { panel: p, zona: { x: 0, y: 0, w: 760, h: panelDe(p).alto } });
     for (const que of ['osc/1', 'osc/12', 'lp/1', 'hp/4', 'env/3', 'osciloscopio', 'secuenciador', 'salida/8', 'voltimetro/1', 'eco']) {
       const { zona } = moduloDe(que);
       assert.ok(zona.w > 0 && zona.h > 0 && zona.x >= 0 && zona.y >= 0 && zona.x + zona.w <= 761 && zona.y + zona.h <= 761, `${que}: ${JSON.stringify(zona)}`);

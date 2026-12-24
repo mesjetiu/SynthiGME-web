@@ -1,5 +1,6 @@
 import { createLogger } from './logger.js';
 import { isPerformanceMode } from './gpuDetect.js';
+import { PANELES_ARMARIO } from './paneles.js';
 
 const log = createLogger('CanvasBackground');
 
@@ -15,7 +16,7 @@ const CANVAS_BG_LOAD_TIMEOUT_MS = 1500;
 
 // Resolución fija en el canvas: N píxeles de bitmap por cada CSS px.
 const CANVAS_BG_PX_PER_CSS_PX = 2;
-const CANVAS_BG_PANELS = ['panel-1', 'panel-2', 'panel-3', 'panel-4'];
+const CANVAS_BG_PANELS = PANELES_ARMARIO;
 const CANVAS_BG_SVG_BY_PANEL = {
   // SVG ocultos temporalmente: paneles 1, 2, 3 y 4 (dejar URLs comentadas para revertir rápido).
   // Se usan JPGs de desarrollo; descomentar cuando los SVGs estén listos.

@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { PANELES, FONDOS, MOSAICOS, SALA, enVentana, escenaMueble, panelesALaVista } from '../../src/assets/js/utils/escenaMueble.js';
 import { POR_VERTICE, mallaTeclado } from '../../src/assets/js/utils/volumenTeclado.js';
 import { cajaColgada, cajaDelRotulo, cajaDelTeclado, cajaEntera, cajasDeLaSala, cajasDeLosGenelec, calcularMueble, esquinasProyectadas, filaDelSuelo, cssDelMueble, posturaAplanado, proyectarPupitre } from '../../src/assets/js/utils/muebleGeometry.js';
+import { PANELES_ARMARIO, PANELES_REGLETA } from '../../src/assets/js/utils/paneles.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const cerca = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
@@ -110,13 +111,14 @@ describe('Escena del mueble: cada cosa en su sitio', () => {
 describe('Escena del mueble: orden, luz y lo que falta', () => {
   const g = calcularMueble({ inclinacion: 30 });
 
-  it('en el orden de la hoja: la sala, el pie, el armario, sus paneles, el pupitre, los suyos, el teclado y el reposabrazos', () => {
+  it('en el orden de la hoja: la sala, el pie, el armario, sus paneles, la regleta y su sombra, el pupitre, los suyos, el teclado y el reposabrazos', () => {
     assert.deepEqual([...new Set(escenaMueble(g, { aplanado: 0.5 }).piezas.map(p => p.id))], [
       'sala-pared', 'sala-luz', 'sala-moqueta', 'sala-suelo', 'sala-sombra', 'sala-genelec', 'sala-rotulo-izq', 'sala-rotulo-der',
       'pie', 'armario', 'armario-plano', 'panel-1', 'panel-2', 'panel-3', 'panel-4',
+      'panel-a', 'panel-b', 'panel-c', 'panel-d', 'regleta-sombra',
       'pupitre', 'panel-5', 'panel-6', 'panel-output', 'teclado', 'reposabrazos'
     ]);
-    assert.deepEqual([...PANELES, ...FONDOS].length, 13);
+    assert.deepEqual([...PANELES, ...FONDOS].length, 18);
     // Los últimos en cargarse, los que menos falta hacen al abrir
     assert.deepEqual(FONDOS.slice(-2), ['pie', 'teclado']);
   });
@@ -130,7 +132,7 @@ describe('Escena del mueble: orden, luz y lo que falta', () => {
 
   it('el velo oscurece el armario y sus paneles, nunca el pupitre', () => {
     for (const p of escenaMueble(g, { velo: 0.4 }).piezas) {
-      const delArmario = p.id === 'armario' || ['panel-1', 'panel-2', 'panel-3', 'panel-4'].includes(p.id);
+      const delArmario = ['armario', 'regleta-sombra', ...PANELES_ARMARIO, ...PANELES_REGLETA].includes(p.id);
       assert.ok(cerca(p.luz, delArmario ? 0.6 : 1, 1e-9), p.id);
     }
   });

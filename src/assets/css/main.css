@@ -835,7 +835,7 @@ html:-webkit-full-screen #viewportOuter {
 
 /* Los de la regleta de enchufes (A, B, C y D): como los demás, pero anchos y bajos (utils/paneles.js) */
 .panel-regleta,
-.pip-placeholder--regleta {
+.pip-placeholder.pip-placeholder--regleta {
   height: calc(var(--panel-width) * 176 / 760);
 }
 .panel-regleta {

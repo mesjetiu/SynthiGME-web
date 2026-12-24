@@ -12,6 +12,7 @@ import { isPerformanceMode } from '../utils/gpuDetect.js';
 import { pulsacionLarga } from '../utils/pulsacionLarga.js';
 import { isVistaMueble, inclinacionDePanel } from '../utils/muebleState.js';
 import { tamanoDesplegado } from '../utils/muebleGeometry.js';
+import { LADO, TODOS_LOS_PANELES, esDeLaRegleta, nombreDePanel, panelDe } from '../utils/paneles.js';
 import { actualizarCabeceras } from './cabecerasMatriz.js';
 
 const log = createLogger('PipManager');
@@ -59,6 +60,15 @@ const MAX_SCALE_DESPLEGADO = 1.4;
 
 /** Dimensiones mínimas del PiP */
 const MIN_PIP_SIZE = 150;
+/** Lo mismo de ancho para los de la regleta, que son anchos y bajos: el alto, el que les toque. */
+const MIN_PIP_ANCHO_REGLETA = 300;
+
+/** Lo más pequeña que puede ser la ventana de un panel, con su forma. */
+function minimoDe(panelId) {
+  const p = panelDe(panelId);
+  if (!esDeLaRegleta(panelId)) return { ancho: MIN_PIP_SIZE, alto: MIN_PIP_SIZE };
+  return { ancho: MIN_PIP_ANCHO_REGLETA, alto: Math.round(MIN_PIP_ANCHO_REGLETA * p.alto / p.ancho) };
+}
 // MAX_PIP_SIZE es dinámico: se calcula según el tamaño de la ventana
 
 /** Parte mínima visible de una PiP fuera del canvas principal */
@@ -847,8 +857,9 @@ function commitPendingPinchZoom(panelId) {
   let newH = state.height * vs;
 
   // Clamp mínimo
-  if (newW < MIN_PIP_SIZE) { newW = MIN_PIP_SIZE; newH = newW / ar; }
-  if (newH < MIN_PIP_SIZE) { newH = MIN_PIP_SIZE; newW = newH * ar; }
+  const minimo = minimoDe(panelId);
+  if (newW < minimo.ancho) { newW = minimo.ancho; newH = newW / ar; }
+  if (newH < minimo.alto) { newH = minimo.alto; newW = newH * ar; }
 
   // Escala derivada del contenedor, clampeada
   let newScale = Math.max(newW / panelWidth, newH / panelHeight);
@@ -913,26 +924,25 @@ function dismissPipTransientUi() {
 
 /**
  * Calcula las dimensiones iniciales del PiP para que el panel se vea
- * como en el canvas principal a zoom mínimo.
+ * como en el canvas principal a zoom mínimo, y con su forma.
+ * @param {string} panelId
  * @returns {{width: number, height: number, scale: number}}
  */
-function getInitialPipDimensions() {
+function getInitialPipDimensions(panelId) {
   // La del encaje, no la mínima: en la vista de mueble se puede alejar más, hasta ver el pie
   const nav = window.__synthNavState;
   const mainMinScale = nav?.escalaDeAjuste?.() || nav?.getMinScale?.() || 0.4;
-  const panelSize = 760; // Tamaño estándar de los paneles
-  
-  // Tamaño del panel a zoom mínimo del canvas
-  let contentSize = Math.round(panelSize * mainMinScale);
-  
-  // Acotar: al menos MIN_PIP_SIZE, como máximo 50% de la pantalla
-  const maxDim = Math.min(window.innerWidth * 0.5, (window.innerHeight - PIP_HEADER_HEIGHT) * 0.5);
-  contentSize = Math.max(MIN_PIP_SIZE, Math.min(maxDim, contentSize));
-  
+  const { ancho, alto } = panelDe(panelId) || { ancho: LADO, alto: LADO };
+  const forma = alto / ancho;
+
+  // Acotar: al menos su mínimo, como máximo 50% de la pantalla
+  const maxDim = Math.min(window.innerWidth * 0.5, (window.innerHeight - PIP_HEADER_HEIGHT) * 0.5 / forma);
+  const contentWidth = Math.max(minimoDe(panelId).ancho, Math.min(maxDim, Math.round(ancho * mainMinScale)));
+
   return {
-    width: contentSize + PIP_BORDER_SIZE,
-    height: contentSize + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE,
-    scale: contentSize / panelSize
+    width: contentWidth + PIP_BORDER_SIZE,
+    height: contentWidth * forma + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE,
+    scale: contentWidth / ancho
   };
 }
 
@@ -1359,7 +1369,7 @@ function getDefaultPipScale(state) {
   // Calcular dimensiones por defecto ACTUALES (basadas en el tamaño de
   // ventana vigente), no las cacheadas en state.defaultWidth/defaultHeight.
   // Así, si el usuario reduce la pestaña, el mínimo de zoom se adapta.
-  const currentDefaults = getInitialPipDimensions();
+  const currentDefaults = getInitialPipDimensions(state.panelId);
   const defaultViewportWidth = Math.max(1, currentDefaults.width - PIP_BORDER_SIZE);
   const defaultViewportHeight = Math.max(1, currentDefaults.height - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE);
 
@@ -1381,11 +1391,12 @@ function getMinScale(panelId) {
   if (!state) return MIN_SCALE_ABSOLUTE;
 
   const { panelWidth, panelHeight } = ensurePanelMetrics(state);
+  const minimo = minimoDe(panelId);
   return Math.max(
     MIN_SCALE_ABSOLUTE,
     getDefaultPipScale(state),
-    MIN_PIP_SIZE / Math.max(panelWidth, 1),
-    MIN_PIP_SIZE / Math.max(panelHeight, 1)
+    minimo.ancho / Math.max(panelWidth, 1),
+    minimo.alto / Math.max(panelHeight, 1)
   );
 }
 
@@ -1418,8 +1429,9 @@ function applyPipWheelZoom(panelId, targetScale, clientX = null, clientY = null)
     }
   }
   const finalScale = Math.max(getMinScale(panelId), requestedScale);
-  const newWidth = Math.max(MIN_PIP_SIZE, Math.round(panelWidth * finalScale) + PIP_BORDER_SIZE);
-  const newHeight = Math.max(MIN_PIP_SIZE, Math.round(panelHeight * finalScale) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
+  const minimo = minimoDe(panelId);
+  const newWidth = Math.max(minimo.ancho, Math.round(panelWidth * finalScale) + PIP_BORDER_SIZE);
+  const newHeight = Math.max(minimo.alto, Math.round(panelHeight * finalScale) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
 
   // Guardar dimensiones antiguas para detectar cambio
   const prevWidth = state.width;
@@ -1593,8 +1605,9 @@ function commitPendingWheelZoom(panelId) {
 
   const { panelWidth, panelHeight } = ensurePanelMetrics(state);
   const finalScale = Math.max(getMinScale(panelId), Math.min(MAX_SCALE, state.scale * vs));
-  const newWidth = Math.max(MIN_PIP_SIZE, Math.round(panelWidth * finalScale) + PIP_BORDER_SIZE);
-  const newHeight = Math.max(MIN_PIP_SIZE, Math.round(panelHeight * finalScale) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
+  const minimo = minimoDe(panelId);
+  const newWidth = Math.max(minimo.ancho, Math.round(panelWidth * finalScale) + PIP_BORDER_SIZE);
+  const newHeight = Math.max(minimo.alto, Math.round(panelHeight * finalScale) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
 
   // Posición desde geometría del preview
   const visualX = state.x + ox * (1 - vs);
@@ -1922,31 +1935,11 @@ let panPointerId = null;
 /** Flag para indicar que hay un gesto táctil activo (evita ciclos de layout en Samsung) */
 let gestureInProgress = false;
 
-/** Posiciones aproximadas de cada panel en el layout del Synthi (relativas a la ventana) */
-const PANEL_POSITIONS = {
-  'panel-1': { col: 0, row: 0 },
-  'panel-2': { col: 1, row: 0 },
-  'panel-3': { col: 2, row: 0 },
-  'panel-4': { col: 3, row: 0 },
-  'panel-5': { col: 0, row: 1 },
-  'panel-6': { col: 2, row: 1 },
-  'panel-output': { col: 3, row: 1 },
-  'panel-7': { col: 3, row: 1 } // alias
-};
-
-/** Orden correcto de paneles en el grid (para restaurar posición al cerrar PiP) */
-const PANEL_ORDER = ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'];
+/** Los paneles, en el orden en que están en la página: por filas, y en cada una de izquierda a derecha. */
+const PANEL_ORDER = [...TODOS_LOS_PANELES].sort((a, b) => a.fila - b.fila || a.col - b.col).map(p => p.id);
 
 /** Lista de todos los paneles disponibles */
-export const ALL_PANELS = [
-  { id: 'panel-1', name: () => 'Panel 1' },
-  { id: 'panel-2', name: () => 'Panel 2' },
-  { id: 'panel-3', name: () => 'Panel 3' },
-  { id: 'panel-4', name: () => 'Panel 4' },
-  { id: 'panel-5', name: () => 'Panel 5' },
-  { id: 'panel-6', name: () => 'Panel 6' },
-  { id: 'panel-output', name: () => 'Panel 7' }
-];
+export const ALL_PANELS = TODOS_LOS_PANELES.map(({ id }) => ({ id, name: () => nombreDePanel(id) }));
 
 /** Duración del long press en ms para activar menú contextual (iOS Safari) */
 const LONG_PRESS_DURATION = 500;
@@ -2267,9 +2260,9 @@ function setupPanelContextMenus() {
  * @returns {{x: number, y: number}} Posición inicial
  */
 function getInitialPipPosition(panelId, pipWidth, pipHeight) {
-  const pos = PANEL_POSITIONS[panelId] || { col: 0, row: 0 };
+  const { col, fila } = panelDe(panelId) || { col: 0, fila: 0 };
   const cols = 4;
-  const rows = 2;
+  const rows = 3;
   
   // Calcular posición proporcional en la ventana
   // Dejamos margen para la quickbar (derecha) y bordes
@@ -2285,8 +2278,8 @@ function getInitialPipPosition(panelId, pipWidth, pipHeight) {
   const cellHeight = availableHeight / rows;
   
   // Centro de la celda menos la mitad del tamaño del PiP
-  const x = marginLeft + (pos.col * cellWidth) + (cellWidth - pipWidth) / 2;
-  const y = marginTop + (pos.row * cellHeight) + (cellHeight - pipHeight) / 2;
+  const x = marginLeft + (col * cellWidth) + (cellWidth - pipWidth) / 2;
+  const y = marginTop + (fila * cellHeight) + (cellHeight - pipHeight) / 2;
   
   return {
     x: Math.max(marginLeft, Math.min(x, window.innerWidth - pipWidth - marginRight)),
@@ -2363,7 +2356,7 @@ export function openPip(panelId, restoredConfig = null) {
   
   // Crear placeholder que ocupa el lugar del panel en el grid
   const placeholder = document.createElement('div');
-  placeholder.className = 'pip-placeholder';
+  placeholder.className = `pip-placeholder${esDeLaRegleta(panelId) ? ' pip-placeholder--regleta' : ''}`;
   placeholder.id = `pip-placeholder-${panelId}`;
   
   // Copiar la posición de grid del panel original
@@ -2374,7 +2367,7 @@ export function openPip(panelId, restoredConfig = null) {
   
   placeholder.innerHTML = `
     <div class="pip-placeholder__content">
-      <span class="pip-placeholder__title">${getPanelTitle(panelId)}</span>
+      <span class="pip-placeholder__title">${nombreDePanel(panelId)}</span>
       <span class="pip-placeholder__hint">${t('pip.placeholderHint', 'Mantener pulsado para opciones')}</span>
     </div>
   `;
@@ -2450,7 +2443,8 @@ export function openPip(panelId, restoredConfig = null) {
   const pipContainer = document.createElement('div');
   pipContainer.className = 'pip-container pip-container--frameless';
   pipContainer.dataset.panelId = panelId;
-  const defaultPipDims = getInitialPipDimensions();
+  const defaultPipDims = getInitialPipDimensions(panelId);
+  const minimo = minimoDe(panelId);
   
   // ── Dimensiones y posición: usar config restaurada o calcular iniciales ──
   let initX, initY, initW, initH, initScale;
@@ -2463,14 +2457,14 @@ export function openPip(panelId, restoredConfig = null) {
     const maxH = window.innerHeight - Math.max(0, pipConfig.y);
     initX = Math.max(0, Math.min(maxX, pipConfig.x));
     initY = Math.max(0, Math.min(maxY, pipConfig.y));
-    initW = Math.max(MIN_PIP_SIZE, Math.min(maxW, pipConfig.width));
-    initH = Math.max(MIN_PIP_SIZE, Math.min(maxH, pipConfig.height));
+    initW = Math.max(minimo.ancho, Math.min(maxW, pipConfig.width));
+    initH = Math.max(minimo.alto, Math.min(maxH, pipConfig.height));
     initScale = pipConfig.scale; // Se clampeará después del reflow
     pipContainer.style.zIndex = pipConfig.zIndex || PIP_Z_INDEX_BASE + activePips.size;
   } else if (isVistaMueble()) {
     // Desde el mueble: delante, centrado y ya a buen tamaño, con su marco
     const d = tamanoDesplegado({ ancho: window.innerWidth, alto: window.innerHeight }, PIP_MARCO,
-      { panel: naturalW, minimo: MIN_PIP_SIZE, escalaMax: MAX_SCALE_DESPLEGADO });
+      { panel: naturalW, alto: naturalH, minimo: minimo.ancho, escalaMax: MAX_SCALE_DESPLEGADO });
     initX = d.x;
     initY = d.y;
     initW = d.width;
@@ -2498,7 +2492,7 @@ export function openPip(panelId, restoredConfig = null) {
   const header = document.createElement('div');
   header.className = 'pip-header';
   header.innerHTML = `
-    <span class="pip-title">${getPanelTitle(panelId)}</span>
+    <span class="pip-title">${nombreDePanel(panelId)}</span>
     <div class="pip-controls">
       <button type="button" class="pip-minimize" aria-label="${t('pip.minimize', 'Minimizar')}" data-tooltip="${t('pip.minimize', 'Minimizar')}">−</button>
       <button type="button" class="pip-maximize" aria-label="${t('pip.maximize', 'Maximizar')}" data-tooltip="${t('pip.maximize', 'Maximizar')}">+</button>
@@ -2529,7 +2523,7 @@ export function openPip(panelId, restoredConfig = null) {
     <div class="pip-marco__costado pip-marco__costado--izq"></div>
     <div class="pip-marco__canal pip-marco__canal--izq"></div>
     <div class="pip-marco__barra">
-      <span class="pip-marco__titulo">${getPanelTitle(panelId)}</span>
+      <span class="pip-marco__titulo">${nombreDePanel(panelId)}</span>
       <button type="button" class="pip-marco__cerrar" aria-label="${t('pip.close', 'Cerrar')}" data-tooltip="${t('pip.close', 'Cerrar')}">&times;</button>
     </div>
     <div class="pip-marco__canal pip-marco__canal--der"></div>
@@ -3125,10 +3119,11 @@ function setupPipEvents(pipContainer, panelId) {
         state.pipContainer.style.transformOrigin =
           `${state.pinchPreviewOriginX}px ${state.pinchPreviewOriginY}px`;
         // Límites de escala visual para el preview CSS transform.
-        // Mínimo: el contenedor no puede ser menor que MIN_PIP_SIZE.
+        // Mínimo: el contenedor no puede ser menor que el de su panel.
+        const minimo = minimoDe(panelId);
         state._pinchVisMinScale = Math.max(
-          MIN_PIP_SIZE / Math.max(state.width, 1),
-          MIN_PIP_SIZE / Math.max(state.height, 1)
+          minimo.ancho / Math.max(state.width, 1),
+          minimo.alto / Math.max(state.height, 1)
         );
         // Máximo: la escala interna del panel no puede superar MAX_SCALE
         state._pinchVisMaxScale = MAX_SCALE / Math.max(state.scale, 0.01);
@@ -3359,8 +3354,9 @@ function handlePointerMove(e) {
     // igual que con Ctrl+rueda / Ctrl+-. Así el fondo nunca se recorta.
     const { panelWidth: rPW, panelHeight: rPH } = ensurePanelMetrics(state);
     const minScale = getMinScale(resizingPip);
-    const minW = Math.max(MIN_PIP_SIZE, Math.round(rPW * minScale) + PIP_BORDER_SIZE);
-    const minH = Math.max(MIN_PIP_SIZE, Math.round(rPH * minScale) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
+    const minimo = minimoDe(resizingPip);
+    const minW = Math.max(minimo.ancho, Math.round(rPW * minScale) + PIP_BORDER_SIZE);
+    const minH = Math.max(minimo.alto, Math.round(rPH * minScale) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
 
     if (newW < minW) {
       newW = minW;
@@ -3544,7 +3540,8 @@ function restorePipSize(panelId) {
   const vpRatio = vpW / vpH; // 1.0 si es cuadrado
   
   // Dimensiones por defecto del viewport (basadas en el tamaño actual de ventana)
-  const currentDefaults = getInitialPipDimensions();
+  const currentDefaults = getInitialPipDimensions(panelId);
+  const minimo = minimoDe(panelId);
   const defVpW = currentDefaults.width - PIP_BORDER_SIZE;
   const defVpH = currentDefaults.height - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE;
   const defVpRatio = defVpW / defVpH;
@@ -3554,15 +3551,15 @@ function restorePipSize(panelId) {
   if (vpRatio >= defVpRatio) {
     newVpW = defVpW;
     newVpH = Math.round(newVpW / vpRatio);
-    if (newVpH < MIN_PIP_SIZE - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE) {
-      newVpH = MIN_PIP_SIZE - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE;
+    if (newVpH < minimo.alto - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE) {
+      newVpH = minimo.alto - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE;
       newVpW = Math.round(newVpH * vpRatio);
     }
   } else {
     newVpH = defVpH;
     newVpW = Math.round(newVpH * vpRatio);
-    if (newVpW < MIN_PIP_SIZE - PIP_BORDER_SIZE) {
-      newVpW = MIN_PIP_SIZE - PIP_BORDER_SIZE;
+    if (newVpW < minimo.ancho - PIP_BORDER_SIZE) {
+      newVpW = minimo.ancho - PIP_BORDER_SIZE;
       newVpH = Math.round(newVpW / vpRatio);
     }
   }
@@ -3616,8 +3613,8 @@ function restorePipSize(panelId) {
 }
 
 /**
- * Ajusta la ventana PiP a un cuadrado que muestre el panel completo,
- * usando el eje más pequeño actual como referencia para caber en pantalla.
+ * Ajusta la ventana PiP a la forma del panel (casi todos, cuadrados), para que se vea entero,
+ * usando el eje que menos sitio da como referencia para caber en pantalla.
  * @param {string} panelId - ID del panel
  */
 function fitPanelToSquare(panelId) {
@@ -3625,22 +3622,20 @@ function fitPanelToSquare(panelId) {
   if (!state || isPipPanLocked(state)) return;
   
   const panelEl = document.getElementById(panelId);
-  const panelWidth = panelEl?.offsetWidth || 760;
-  const panelHeight = panelEl?.offsetHeight || 760;
+  const { ancho, alto } = panelDe(panelId) ?? { ancho: LADO, alto: LADO };
+  const panelWidth = panelEl?.offsetWidth || ancho;
+  const panelHeight = panelWidth * alto / ancho;
   
-  // Usar el eje más pequeño actual como referencia
+  // El eje que menos sitio da
   const viewportW = state.width - PIP_BORDER_SIZE;
   const viewportH = state.height - PIP_HEADER_HEIGHT - PIP_BORDER_SIZE;
-  const smallestAxis = Math.min(viewportW, viewportH);
-  
-  // El cuadrado usa el eje menor actual como referencia y el panel cubre completamente.
-  const coverScale = getPipCoverScale(smallestAxis, smallestAxis, panelWidth, panelHeight);
-  
-  // Tamaño de la ventana PiP: cuadrado basado en el panel escalado
-  const scaledSize = Math.max(panelWidth, panelHeight) * coverScale;
-  const newW = Math.max(MIN_PIP_SIZE, Math.round(scaledSize) + PIP_BORDER_SIZE);
-  const newH = Math.max(MIN_PIP_SIZE, Math.round(scaledSize) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
-  
+  const containScale = Math.min(viewportW / panelWidth, viewportH / panelHeight);
+
+  // Tamaño de la ventana PiP: la forma del panel, a esa escala
+  const minimo = minimoDe(panelId);
+  const newW = Math.max(minimo.ancho, Math.round(panelWidth * containScale) + PIP_BORDER_SIZE);
+  const newH = Math.max(minimo.alto, Math.round(panelHeight * containScale) + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE);
+
   // Centrar en la posición actual
   let newX = state.x + (state.width - newW) / 2;
   let newY = state.y + (state.height - newH) / 2;
@@ -3675,7 +3670,7 @@ function fitPanelToSquare(panelId) {
   }
   
   savePipState();
-  log.debug(`PiP ${panelId} ajustado a cuadrado ${newW}x${newH} (escala ${oldScale.toFixed(2)} → ${fitScale.toFixed(2)})`);
+  log.debug(`PiP ${panelId} ajustado a su forma ${newW}x${newH} (escala ${oldScale.toFixed(2)} → ${fitScale.toFixed(2)})`);
 }
 
 /**
@@ -3752,25 +3747,6 @@ function updatePipScale(panelId, newScale, persist = true) {
       persist
     });
   }
-}
-
-/**
- * Obtiene un título legible para el panel.
- * @param {string} panelId - ID del panel
- * @returns {string} Título
- */
-function getPanelTitle(panelId) {
-  const titles = {
-    'panel-1': 'Panel 1',
-    'panel-2': 'Panel 2',
-    'panel-3': 'Panel 3',
-    'panel-4': 'Panel 4',
-    'panel-5': 'Panel 5',
-    'panel-6': 'Panel 6',
-    'panel-7': 'Panel 7',
-    'panel-output': 'Panel 7'
-  };
-  return titles[panelId] || panelId;
 }
 
 /**

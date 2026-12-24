@@ -17,6 +17,7 @@ import {
 
 import en from '../../src/assets/js/i18n/locales/en.js';
 import es from '../../src/assets/js/i18n/locales/es.js';
+import { TODOS_LOS_PANELES } from '../../src/assets/js/utils/paneles.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // _meta.js
@@ -218,7 +219,9 @@ describe('Textos que el código pide', () => {
 
   it('cada atajo de Ajustes tiene su nombre', async () => {
     const codigo = fuentes.find(([f]) => f.endsWith('keyboardShortcuts.js'))[1];
-    const atajos = [...codigo.match(/DEFAULT_SHORTCUTS = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s*(\w+): \{ key/gm)].map(m => m[1]);
+    // Los de los paneles salen de la lista única
+    const atajos = [...codigo.match(/DEFAULT_SHORTCUTS = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s*(\w+): \{ key/gm)].map(m => m[1])
+      .concat(TODOS_LOS_PANELES.map(p => p.accion));
     assert.ok(atajos.length > 15);
     assert.deepEqual(atajos.filter(a => !(`settings.shortcuts.${a}` in es)), []);
   });

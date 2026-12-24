@@ -162,13 +162,14 @@ describe('Modo zoom: el mueble', () => {
     assert.match(css, /body\.vista-mueble #viewportInner > \.mueble-pieza\.tapado \{\s*visibility: hidden;/);
   });
 
-  it('el armario plano lleva la regleta de frente: sin hueco en fuga ni sombra', () => {
+  it('el hueco de la regleta va en fuga en el armario hundido y no en el plano; las placas y su sombra, aparte', () => {
     const plano = leer('src/assets/panels/mueble_armario_plano.svg');
     const hundido = leer('src/assets/panels/mueble_armario.svg');
     assert.match(hundido, /url\(#lado-izq\)/);
-    assert.match(hundido, /url\(#sombra-regleta\)/);
-    assert.doesNotMatch(plano, /url\(#lado-izq\)|url\(#lado-der\)|url\(#sombra-regleta\)/);
-    assert.match(plano, /INPUT AMPLIFIERS|<path/);
+    assert.doesNotMatch(plano, /url\(#lado-izq\)|url\(#lado-der\)/);
+    // La sombra se funde sola al venirse de frente: es una pieza, no parte del armario
+    for (const svg of [plano, hundido]) assert.doesNotMatch(svg, /url\(#sombra-regleta\)/);
+    assert.match(leer('src/assets/panels/mueble_regleta_sombra.svg'), /Gradient/);
     // Mismo tamaño: se cambia una imagen por la otra sin tocar la geometría
     const caja = (svg) => svg.match(/viewBox="([^"]+)"/)[1];
     assert.equal(caja(plano), caja(hundido));

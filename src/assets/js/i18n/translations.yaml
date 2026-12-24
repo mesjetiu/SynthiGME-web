@@ -1539,6 +1539,42 @@ settings.shortcuts.panelOutput:
   pt: Painel de saída
   cs: Výstupní panel
 
+settings.shortcuts.panelA:
+  en: "Panel A: outputs"
+  es: "Panel A: salidas"
+  fr: "Panneau A: sorties"
+  de: "Bedienfeld A: Ausgänge"
+  it: "Pannello A: uscite"
+  pt: "Painel A: saídas"
+  cs: "Panel A: výstupy"
+
+settings.shortcuts.panelB:
+  en: "Panel B: external treatment"
+  es: "Panel B: tratamiento externo"
+  fr: "Panneau B: traitement externe"
+  de: "Bedienfeld B: externe Bearbeitung"
+  it: "Pannello B: trattamento esterno"
+  pt: "Painel B: tratamento externo"
+  cs: "Panel B: externí zpracování"
+
+settings.shortcuts.panelC:
+  en: "Panel C: inputs"
+  es: "Panel C: entradas"
+  fr: "Panneau C: entrées"
+  de: "Bedienfeld C: Eingänge"
+  it: "Pannello C: ingressi"
+  pt: "Painel C: entradas"
+  cs: "Panel C: vstupy"
+
+settings.shortcuts.panelD:
+  en: "Panel D: keyboard, key switch and mains"
+  es: "Panel D: teclado, llave y corriente"
+  fr: "Panneau D: clavier, clé et secteur"
+  de: "Bedienfeld D: Tastatur, Schlüssel und Netz"
+  it: "Pannello D: tastiera, chiave e corrente"
+  pt: "Painel D: teclado, chave e corrente"
+  cs: "Panel D: klaviatura, klíč a napájení"
+
 settings.shortcuts.closeAllPips:
   en: Close all floating panels
   es: Cerrar todos los paneles flotantes
@@ -3612,6 +3648,24 @@ matrix.headers.unfix:
   it: Sblocca le intestazioni della matrice
   pt: Soltar cabeçalhos da matriz
   cs: Uvolnit záhlaví matice
+
+contextMenu.resetSockets:
+  en: "Put the sockets of {panel} back the way they came?"
+  es: "¿Dejar los enchufes del {panel} como venían de serie?"
+  fr: "Remettre les prises du {panel} comme à l’origine ?"
+  de: "Die Buchsen von {panel} auf den Lieferzustand zurücksetzen?"
+  it: "Riportare le prese del {panel} come in origine?"
+  pt: "Repor as tomadas do {panel} como vinham de origem?"
+  cs: "Vrátit zdířky panelu {panel} do původního zapojení?"
+
+contextMenu.resetSockets.message:
+  en: "The connections with your sound card will go back to the defaults. This cannot be undone."
+  es: "Sus conexiones con la tarjeta de sonido vuelven a las de fábrica. Esto no se puede deshacer."
+  fr: "Leurs connexions avec la carte son reviennent à celles d’origine. Cette action est irréversible."
+  de: "Ihre Verbindungen mit der Soundkarte werden auf die Werkseinstellung zurückgesetzt. Das lässt sich nicht rückgängig machen."
+  it: "I collegamenti con la scheda audio tornano quelli di fabbrica. L’operazione non si può annullare."
+  pt: "As ligações com a placa de som voltam às de fábrica. Isto não se pode anular."
+  cs: "Zapojení se zvukovou kartou se vrátí do výchozího stavu. Tuto akci nelze vzít zpět."
 
 contextMenu.resetPanel:
   en: "Reset panel"

@@ -12,11 +12,13 @@
  *                                                   sentido, 'adelante', 'atras' o 'vuelve' (llega al final y salta al principio);
  *                                                   con `curva`, lo que se movió la mano; con `encima`, otra pista, de 0 a 1;
  *                                                   `este`, el paso que hay que mirar
- *   { mapa: 'panel-3' }                             los siete paneles, con uno encendido
+ *   { mapa: 'panel-3' }                             los paneles, con uno encendido
  *   { anyos: 1971, de? }                            unos años, con uno encendido: los del Synthi 100 o, con `de: 'gabinete'`, los suyos
  *
  * @module tutoriales/dibujos
  */
+
+import { TODOS_LOS_PANELES } from '../utils/paneles.js';
 
 const [ANCHO, ALTO] = [300, 84];
 const ARMONICOS = 10;
@@ -129,17 +131,16 @@ function secuencia({ secuencia: alturas, va, curva, encima, este }) {
   return pasos + mano + otra + linea([...gancho, [cola, y], [punta, y], ...(va === 'vuelve' ? [[punta, y - 8]] : [])], 'trazo trazo--curva') + linea(flecha, 'trazo trazo--curva');
 }
 
-/** Arriba el armario, abajo el pupitre, con el cuero entre las matrices. */
-const MAPA = { 'panel-1': [0, 0, 1], 'panel-2': [1, 0, 2], 'panel-3': [2, 0, 3], 'panel-4': [3, 0, 4], 'panel-5': [0, 1, 5], 'panel-6': [2, 1, 6], 'panel-output': [3, 1, 7] };
-
+/** Arriba el armario, abajo el pupitre, con el cuero entre las matrices, y en medio la regleta de enchufes. */
 function mapa({ mapa: panel }) {
-  const [lado, aire] = [38, 4];
+  const [lado, franja, aire] = [34, 7, 3];
   const x0 = (ANCHO - 4 * lado - 3 * aire) / 2;
-  return Object.entries(MAPA).map(([id, [c, r, n]]) => {
-    const [x, y] = [x0 + c * (lado + aire), 2 + r * (lado + aire)];
+  const [y1, y2] = [2 + lado + aire, 2 + lado + franja + 2 * aire];
+  return TODOS_LOS_PANELES.map(({ id, rotulo, col, zona }) => {
+    const [x, y, alto] = [x0 + col * (lado + aire), { armario: 2, regleta: y1, pupitre: y2 }[zona], zona === 'regleta' ? franja : lado];
     const si = id === panel ? ' cuadro--este' : '';
-    return `<rect class="cuadro${si}" x="${x}" y="${y}" width="${lado}" height="${lado}" rx="3"/>`
-      + `<text class="cifra${si && ' cifra--este'}" x="${x + lado / 2}" y="${y + lado / 2 + 5}">${n}</text>`;
+    return `<rect class="cuadro${si}" x="${x}" y="${y}" width="${lado}" height="${alto}" rx="${zona === 'regleta' ? 1.5 : 3}"/>`
+      + (zona === 'regleta' ? '' : `<text class="cifra${si && ' cifra--este'}" x="${x + lado / 2}" y="${y + lado / 2 + 5}">${rotulo}</text>`);
   }).join('');
 }
 

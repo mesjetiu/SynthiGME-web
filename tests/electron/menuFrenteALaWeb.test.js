@@ -53,6 +53,10 @@ const ATAJOS = {
   panel5: 'pip-panel-5',
   panel6: 'pip-panel-6',
   panelOutput: 'pip-panel-output',
+  panelA: 'pip-panel-a',
+  panelB: 'pip-panel-b',
+  panelC: 'pip-panel-c',
+  panelD: 'pip-panel-d',
   closeAllPips: 'devolverTodos',
   openAllPips: 'extraerTodos',
   toggleKeyboard: 'teclados'

@@ -6,6 +6,7 @@
 import { pedirReinicio } from './pedirReinicio.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
+import { TODOS_LOS_PANELES } from '../utils/paneles.js';
 import { focusPip, getFocusedPipLockState, isPipped, toggleRememberedPip, closeAllPips, openAllPips } from './pipManager.js';
 import { toggleKeyboard } from './keyboardWindow.js';
 import { dialogoEnPantalla } from './dialogos.js';
@@ -65,14 +66,8 @@ const DEFAULT_SHORTCUTS = {
   showPanelHints: { key: 'Alt', shift: false, ctrl: false, alt: false },
   // Tecla modificadora para activar el resaltado de flujo de señal
   signalFlow: { key: 'Control', shift: false, ctrl: false, alt: false },
-  // Navegación de paneles
-  panel1: { key: '1', shift: false, ctrl: false, alt: false },
-  panel2: { key: '2', shift: false, ctrl: false, alt: false },
-  panel3: { key: '3', shift: false, ctrl: false, alt: false },
-  panel4: { key: '4', shift: false, ctrl: false, alt: false },
-  panel5: { key: '5', shift: false, ctrl: false, alt: false },
-  panel6: { key: '6', shift: false, ctrl: false, alt: false },
-  panelOutput: { key: '7', shift: false, ctrl: false, alt: false },
+  // Los paneles: cada uno, su número o su letra
+  ...Object.fromEntries(TODOS_LOS_PANELES.map(({ accion, rotulo }) => [accion, { key: rotulo.toLowerCase(), shift: false, ctrl: false, alt: false }])),
   closeAllPips: { key: '0', shift: false, ctrl: false, alt: false },
   toggleKeyboard: { key: '8', shift: false, ctrl: false, alt: false },
   openAllPips: { key: '9', shift: false, ctrl: false, alt: false }
@@ -124,13 +119,7 @@ const SHORTCUT_ACTIONS = {
   },
   reset: () => pedirReinicio(),
   // Navegación de paneles (toggle canvas ↔ PiP con estado recordado)
-  panel1: () => panelShortcutAction('panel-1'),
-  panel2: () => panelShortcutAction('panel-2'),
-  panel3: () => panelShortcutAction('panel-3'),
-  panel4: () => panelShortcutAction('panel-4'),
-  panel5: () => panelShortcutAction('panel-5'),
-  panel6: () => panelShortcutAction('panel-6'),
-  panelOutput: () => panelShortcutAction('panel-output'),
+  ...Object.fromEntries(TODOS_LOS_PANELES.map(({ accion, id }) => [accion, () => panelShortcutAction(id)])),
   closeAllPips: () => closeAllPips(),
   toggleKeyboard: () => toggleKeyboard(),
   openAllPips: () => openAllPips()

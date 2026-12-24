@@ -237,6 +237,8 @@ export class AudioSettingsModal {
   resetRoutingToDefaults() { this._restablecer(...DE_SALIDA); }
   resetInputRoutingToDefaults() { this._restablecer(...DE_ENTRADA); }
   resetInputMultichannelRoutingToDefaults() { this._restablecer(...DE_TOMAS); }
+  /** Las conexiones de los enchufes de un panel de la regleta (A, B o C). */
+  resetPanelRoutingToDefaults(panelId) { this._restablecer(...DE_PLACA[panelId]); }
 
   // ─── Lo que cambia por fuera: canales, modo y tarjeta ───
 
@@ -601,3 +603,9 @@ export class AudioSettingsModal {
 const DE_SALIDA = ['outputRouting', 'stereoBusRouting', 'treatmentSendRouting'];
 const DE_ENTRADA = ['inputRouting', 'treatmentReturnRouting'];
 const DE_TOMAS = ['inputMultichannelRouting', 'treatmentReturnMultichannelRouting'];
+/** Las de los enchufes de cada panel de la regleta: las salidas, el tratamiento externo y las entradas. */
+const DE_PLACA = {
+  'panel-a': ['outputRouting', 'stereoBusRouting'],
+  'panel-b': ['treatmentSendRouting', 'treatmentReturnRouting', 'treatmentReturnMultichannelRouting'],
+  'panel-c': ['inputRouting', 'inputMultichannelRouting']
+};

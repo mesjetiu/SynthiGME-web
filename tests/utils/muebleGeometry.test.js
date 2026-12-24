@@ -12,7 +12,7 @@ import path from 'node:path';
 import {
   calcularMueble, proyectarPupitre, esquinasProyectadas, cssDelMueble,
   filaDelPupitre, escalaDeFila, cajaProyectada, cajaColgada,
-  normalizarInclinacion, tamanoDesplegado, PANELES_ARMARIO, PANELES_PUPITRE,
+  normalizarInclinacion, tamanoDesplegado, PANELES_ARMARIO, PANELES_PUPITRE, PANELES_REGLETA,
   veloDeLuz, normalizarLuzArmario, trasladarPunto,
   APLANADO, planoSegunEscala, suavizarAplanado, clavesAplanado, aplanadoEnCurso, posturaAplanado, desplazamientoAnclado, miraDeLaVista
 } from '../../src/assets/js/utils/muebleGeometry.js';
@@ -386,6 +386,54 @@ describe('muebleGeometry — hoja de estilos, inclinación y despliegue', () => 
   });
 });
 
+describe('muebleGeometry — la regleta de enchufes', () => {
+  const p = PROPORCIONES_MUEBLE;
+  const hundida = calcularMueble({ inclinacion: 67 });
+  const deFrente = calcularMueble({ inclinacion: 67, deFrente: 1 });
+
+  it('de frente, cada placa cae justo debajo de su panel, y llega hasta el pupitre', () => {
+    PANELES_REGLETA.forEach((id, i) => {
+      const [h, arriba] = [deFrente.huecos[id], deFrente.huecos[PANELES_ARMARIO[i]]];
+      cerca(h.x, arriba.x);
+      cerca(h.ancho, p.panel);
+      cerca(h.y, arriba.y + p.panel + p.riel);
+      cerca(h.y + h.alto, deFrente.yPupitre);
+      assert.equal(deFrente.transformRegleta(id).transform, 'none');
+    });
+  });
+
+  it('hundida, todas se encogen lo mismo hacia el centro, sin despegarse del pupitre ni torcerse', () => {
+    const e = hundida.encogeRegleta;
+    assert.ok(e > 0.9 && e < 1);
+    const centro = hundida.margenX + hundida.ancho / 2;
+    for (const id of PANELES_REGLETA) {
+      const [h, f] = [hundida.huecos[id], deFrente.huecos[id]];
+      cerca(h.x - centro, (f.x - centro) * e);
+      cerca(h.alto / h.ancho, p.regleta / p.panel);
+      cerca(h.y + h.alto, hundida.yPupitre);
+    }
+    // La sombra, el hueco entero entre costado y costado
+    const s = hundida.piezas['regleta-sombra'];
+    cerca(s.x, hundida.huecos['panel-a'].x);
+    const d = hundida.huecos['panel-d'];
+    cerca(s.x + s.ancho, d.x + d.ancho);
+  });
+
+  it('lo que se toca en una placa hundida sigue bajo el dedo al venirse de frente', () => {
+    const [h, f] = [hundida.huecos['panel-d'], deFrente.huecos['panel-d']];
+    const q = trasladarPunto(hundida, deFrente, h.x + h.ancho * 0.25, h.y + h.alto * 0.5);
+    cerca(q.x, f.x + f.ancho * 0.25, 1e-6);
+    cerca(q.y, f.y + f.alto * 0.5, 1e-6);
+  });
+
+  it('desplegada en su ventana guarda su forma', () => {
+    const marco = { izq: 28, der: 28, arriba: 30, abajo: 18 };
+    const t = tamanoDesplegado({ ancho: 915, alto: 412 }, marco, { alto: p.regleta });
+    cerca(t.height / t.width, p.regleta / p.panel, 0.01);
+    assert.ok(t.x - marco.izq >= 0 && t.x + t.width + marco.der <= 915);
+  });
+});
+
 describe('muebleGeometry — el aplanado del modo zoom', () => {
   const margen = calcularMueble({ inclinacion: 40 }).margenX;
   const a40 = calcularMueble({ inclinacion: 40, margenMinimo: margen });
@@ -484,7 +532,8 @@ describe('muebleGeometry — el aplanado del modo zoom', () => {
     const p40 = posturaAplanado(calcularMueble({ inclinacion: 40, margenMinimo: margen }));
     const p0 = posturaAplanado(calcularMueble({ inclinacion: 0, margenMinimo: margen }));
     const funciones = (t) => t.match(/[a-zA-Z0-9]+\(/g).join(' ');
-    assert.deepEqual(Object.keys(p0.paneles).sort(), [...PANELES_PUPITRE].sort());
+    assert.deepEqual(Object.keys(p0.paneles).sort(), [...PANELES_PUPITRE, ...PANELES_REGLETA].sort());
+    for (const id of PANELES_REGLETA) assert.equal(funciones(p0.paneles[id]), funciones(p40.paneles[id]), id);
     for (const id of PANELES_PUPITRE) {
       assert.equal(funciones(p0.paneles[id]), funciones(p40.paneles[id]), id);
       assert.match(p0.paneles[id], /rotateX\(0deg\)/);

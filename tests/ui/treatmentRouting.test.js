@@ -243,6 +243,28 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
   });
 });
 
+describe('Reiniciar un panel de la regleta', () => {
+  it('devuelve a su sitio lo de sus enchufes, y nada de lo de los otros', () => {
+    const { modal } = makeModal();
+    const poner = () => {
+      modal.stereoBusRouting[0] = [false, true];
+      modal.treatmentSendRouting[1][0] = true;
+      modal.treatmentReturnRouting[0][2] = true;
+      modal.inputRouting[0][5] = true;
+    };
+    const comoEsta = () => [modal.stereoBusRouting[0][1], modal.treatmentSendRouting[1][0], modal.treatmentReturnRouting[0][2], modal.inputRouting[0][5]];
+    poner();
+    modal.resetPanelRoutingToDefaults('panel-a');
+    assert.deepEqual(comoEsta(), [false, true, true, true]);
+    poner();
+    modal.resetPanelRoutingToDefaults('panel-b');
+    assert.deepEqual(comoEsta(), [true, false, false, true]);
+    poner();
+    modal.resetPanelRoutingToDefaults('panel-c');
+    assert.deepEqual(comoEsta(), [true, true, true, false]);
+  });
+});
+
 describe('audioSetup: entradas físicas → retornos', () => {
   it('una fila de cuatro ganancias por entrada, a 0, del canal del splitter al «Cannon socket»', () => {
     const ctx = createMockAudioContext();

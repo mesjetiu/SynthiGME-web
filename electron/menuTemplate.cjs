@@ -38,6 +38,7 @@ const ESTADO_INICIAL = {
   oscEnabled: false
 };
 
+/** Los de src/assets/js/utils/paneles.js, que desde aquí no se puede leer: tests/utils/paneles.test.js los compara. */
 const PANELES = [
   ['panel-1', 'Panel 1', 'panel1'],
   ['panel-2', 'Panel 2', 'panel2'],
@@ -45,7 +46,11 @@ const PANELES = [
   ['panel-4', 'Panel 4', 'panel4'],
   ['panel-5', 'Panel 5', 'panel5'],
   ['panel-6', 'Panel 6', 'panel6'],
-  ['panel-output', 'Panel 7', 'panelOutput']
+  ['panel-output', 'Panel 7', 'panelOutput'],
+  ['panel-a', 'Panel A', 'panelA'],
+  ['panel-b', 'Panel B', 'panelB'],
+  ['panel-c', 'Panel C', 'panelC'],
+  ['panel-d', 'Panel D', 'panelD']
 ];
 
 /** Los deslizadores de Ajustes, en pasos: en un menú no caben. El valor de ahora se añade si no es uno de ellos. */

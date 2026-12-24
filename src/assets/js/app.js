@@ -153,6 +153,7 @@ import { RecordingOverlay } from './ui/recordingOverlay.js';
 import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { ConfirmDialog } from './ui/confirmDialog.js';
+import { reiniciarRegleta } from './ui/reiniciarRegleta.js';
 import { cerrarElDeEncima } from './ui/dialogos.js';
 import { recogerAtras } from './navigation/atras.js';
 import { triggerEasterEgg, initEasterEggTrigger } from './ui/easterEgg.js';
@@ -173,7 +174,7 @@ import { WakeLockManager } from './utils/wakeLock.js';
 import { initErrorHandler } from './utils/errorHandler.js';
 import { init as initTelemetry, trackEvent as telemetryTrackEvent, setEnabled as telemetrySetEnabled, hayDireccion } from './utils/telemetry.js';
 import { perfMonitor } from './utils/perfMonitor.js';
-import { PANELES_REGLETA, panelDe } from './utils/paneles.js';
+import { PANELES_REGLETA, esDeLaRegleta, panelDe } from './utils/paneles.js';
 import { STORAGE_KEYS, isMobileDevice } from './utils/constants.js';
 import { initRenderMode } from './utils/gpuDetect.js';
 import { getNoiseColourTooltipInfo, getNoiseLevelTooltipInfo, getRandomCVMeanTooltipInfo, getRandomCVVarianceTooltipInfo, getRandomCVVoltageLevelTooltipInfo, getRandomCVKeyTooltipInfo, getKeyboardPitchSpreadTooltipInfo, getKeyboardVelocityTooltipInfo, getKeyboardGateTooltipInfo, getFilterFrequencyTooltipInfo, getFilterResponseTooltipInfo, getFilterLevelTooltipInfo, getReverbMixTooltipInfo, getReverbLevelTooltipInfo, getRingModLevelTooltipInfo, getEnvelopeShaperTimeTooltipInfo, getEnvelopeShaperSustainTooltipInfo, getEnvelopeShaperEnvLevelTooltipInfo, getEnvelopeShaperSignalLevelTooltipInfo, getEnvelopeShaperModeTooltipInfo, getSequencerClockRateTooltipInfo, getSequencerVoltageLevelTooltipInfo, getSequencerKeyLevelTooltipInfo, getPVCRangeTooltipInfo, showVoltageTooltip, showAudioTooltip, formatGain, formatVoltage } from './utils/tooltipUtils.js';
@@ -856,6 +857,11 @@ class App {
    */
   _handleContextReset(detail) {
     const { level, panelId, moduleId, knobIndex, controlType, controlKey } = detail;
+    // Los enchufes no son del patch: ni lo ensucian ni van en el historial
+    if (level === 'panel' && esDeLaRegleta(panelId)) {
+      reiniciarRegleta(panelId, this).catch(err => log.error('Error al reiniciar las conexiones:', err));
+      return;
+    }
     
     log.info(`Context reset: level=${level}, panel=${panelId}, module=${moduleId}, knob=${knobIndex}, controlType=${controlType}`);
     

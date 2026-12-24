@@ -51,15 +51,15 @@ describe('Lógica cover para escalar paneles', () => {
   });
 
   it('getMinScale ya no depende del viewport actual sino del tamaño mínimo permitido', () => {
-    assert.match(pipSource, /function getMinScale\(panelId\)[\s\S]*?MIN_PIP_SIZE \/ Math\.max\(panelWidth, 1\)/);
-    assert.match(pipSource, /function getMinScale\(panelId\)[\s\S]*?MIN_PIP_SIZE \/ Math\.max\(panelHeight, 1\)/);
+    assert.match(pipSource, /function getMinScale\(panelId\)[\s\S]*?minimo\.ancho \/ Math\.max\(panelWidth, 1\)/);
+    assert.match(pipSource, /function getMinScale\(panelId\)[\s\S]*?minimo\.alto \/ Math\.max\(panelHeight, 1\)/);
     assert.doesNotMatch(pipSource, /Math\.min\(minScaleX,\s*minScaleY\)/);
   });
 
   it('aplica coverScale en maximizePip, restorePipSize y fitPanelToSquare', () => {
     assert.match(pipSource, /function maximizePip\([\s\S]*?const coverScale = getPipCoverScale\(/);
     assert.match(pipSource, /function restorePipSize\([\s\S]*?const coverScale = getPipCoverScale\(/);
-    assert.match(pipSource, /function fitPanelToSquare\([\s\S]*?const coverScale = getPipCoverScale\(/);
+    assert.match(pipSource, /function fitPanelToSquare\([\s\S]*?const containScale = Math\.min\(viewportW \/ panelWidth, viewportH \/ panelHeight\);/);
     assert.match(pipSource, /function fitPanelToSquare\([\s\S]*?const fitScale = getPipCoverScale\(/);
   });
 });

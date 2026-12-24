@@ -10,13 +10,16 @@ import panel2 from '../panelBlueprints/panel2.blueprint.js';
 import panel3 from '../panelBlueprints/panel3.blueprint.js';
 import panel4 from '../panelBlueprints/panel4.blueprint.js';
 import panel7 from '../panelBlueprints/panel7.blueprint.js';
+import { IDS_DE_PANEL, TODOS_LOS_PANELES } from '../utils/paneles.js';
+import { PIEZAS_REGLETA } from '../utils/regletaMedidas.js';
 
-/** Los siete paneles, por el número que llevan en el Synthi. */
-export const PANELES = Object.freeze(['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output']);
-const ENTERO = Object.freeze({ x: 0, y: 0, w: 760, h: 760 });
+/** Los siete paneles, por el número que llevan en el Synthi, y los cuatro de la regleta. */
+export const PANELES = IDS_DE_PANEL;
 
 function* todos() {
-  for (const p of PANELES) yield [p, p, ENTERO];
+  for (const { id, ancho, alto } of TODOS_LOS_PANELES) yield [id, id, { x: 0, y: 0, w: ancho, h: alto }];
+  // Lo que se toca de la regleta: 'llave', 'palanca' (PANEL LIGHTS) y 'caja', la del teclado
+  for (const [nombre, { x, y, ancho, alto }] of Object.entries(PIEZAS_REGLETA)) yield [nombre, 'panel-d', { x, y, w: ancho, h: alto }];
 
   const { filters, envelopeShapers, ringModulators, reverberation, echo } = panel1.layout;
   for (const [id, { box }] of Object.entries(filters.modules)) yield [id.replace(/^f(lp|hp)(\d)$/, '$1/$2'), 'panel-1', box];

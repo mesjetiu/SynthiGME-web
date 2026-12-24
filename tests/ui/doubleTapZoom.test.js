@@ -135,12 +135,7 @@ describe('Doble tap táctil en el canvas principal', () => {
 });
 
 describe('Cobertura de paneles soportados', () => {
-  it('incluye los 7 paneles del sistema', () => {
-    const panelIds = doubleTapSection.match(/PANEL_IDS\s*=\s*\[([\s\S]*?)\]/);
-    assert.ok(panelIds, 'Debe definir PANEL_IDS');
-
-    ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'].forEach(id => {
-      assert.ok(panelIds[1].includes(`'${id}'`), `Falta ${id} en PANEL_IDS`);
-    });
+  it('recorre la lista única de paneles', () => {
+    assert.match(doubleTapSection, /IDS_DE_PANEL\.forEach\(panelId =>/);
   });
 });

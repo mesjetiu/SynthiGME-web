@@ -3,6 +3,7 @@
 
 import { renderCanvasBgViewport, shouldUseCanvasBg, renderCanvasBgPanels } from '../utils/canvasBackground.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
+import { IDS_DE_PANEL, TODOS_LOS_PANELES } from '../utils/paneles.js';
 import { keyboardShortcuts } from '../ui/keyboardShortcuts.js';
 import { perfMonitor } from '../utils/perfMonitor.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
@@ -2156,15 +2157,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
 // }
 
 /** Mapeo de actionId → panelId para los badges de shortcut */
-const PANEL_SHORTCUT_MAP = [
-  { actionId: 'panel1', panelId: 'panel-1' },
-  { actionId: 'panel2', panelId: 'panel-2' },
-  { actionId: 'panel3', panelId: 'panel-3' },
-  { actionId: 'panel4', panelId: 'panel-4' },
-  { actionId: 'panel5', panelId: 'panel-5' },
-  { actionId: 'panel6', panelId: 'panel-6' },
-  { actionId: 'panelOutput', panelId: 'panel-output' }
-];
+const PANEL_SHORTCUT_MAP = TODOS_LOS_PANELES.map(({ id, accion }) => ({ actionId: accion, panelId: id }));
 
 /**
  * Obtiene el texto corto del shortcut para mostrar en el badge.
@@ -2237,7 +2230,6 @@ export function setupPanelShortcutBadges() {
  * Configura doble tap/click en paneles para alternar detach/return vía PiP.
  */
 export function setupPanelDoubleTapZoom() {
-  const PANEL_IDS = ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'];
   const DOUBLE_TAP_DELAY = 300;
   /** Distancia máxima (px en pantalla) entre los dos clics/taps para considerarlos doble clic */
   const MAX_DBLCLICK_DISTANCE = 50;
@@ -2258,7 +2250,7 @@ export function setupPanelDoubleTapZoom() {
     '[data-prevent-pan="true"]'
   ].join(',');
 
-  PANEL_IDS.forEach(panelId => {
+  IDS_DE_PANEL.forEach(panelId => {
     const panel = document.getElementById(panelId);
     if (!panel) return;
 

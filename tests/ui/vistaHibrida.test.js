@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { IDS_DE_PANEL } from '../../src/assets/js/utils/paneles.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const leer = (r) => readFileSync(path.join(RAIZ, r), 'utf8');
@@ -30,7 +31,7 @@ global.getComputedStyle = dom.window.getComputedStyle;
 dom.window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
 
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
-async function hasta(cond, que, ms = 3000) {
+async function hasta(cond, que, ms = 5000) {
   const fin = performance.now() + ms;
   while (!cond()) {
     if (performance.now() > fin) assert.fail(`no llegó: ${que}`);
@@ -45,7 +46,7 @@ before(async () => {
   ({ panelesALaVista } = await import('../../src/assets/js/utils/escenaMueble.js'));
 });
 
-const IDS = ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'];
+const IDS = IDS_DE_PANEL;
 const W = 764;
 const H = 268;
 /** Lo que mide la textura de cada pieza del mueble al subirla. */
@@ -113,7 +114,7 @@ function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = 
   let n = 0;
   hibrida = mod.iniciarVistaHibrida({
     outer, inner,
-    fondos: { armario: 'a', 'armario-plano': 'b', pupitre: 'c', reposabrazos: 'd', pie: 'e', teclado: 't', ...IMAGENES_SALA },
+    fondos: { armario: 'a', 'armario-plano': 'b', 'regleta-sombra': 'sombra-regleta', pupitre: 'c', reposabrazos: 'd', pie: 'e', teclado: 't', ...IMAGENES_SALA },
     alParar: () => avisos.parar++,
     alPintar: (g) => { avisos.pintado = g; },
     alCambiar: () => { avisos.cambiar++; hibrida.actualizar(); },
@@ -152,7 +153,7 @@ const vivos = () => IDS.filter(id => !con('en-lienzo').includes(id) && !con('en-
 const piezasEnHtml = () => !inner.classList.contains('solo-lienzo');
 const quieta = () => hasta(() => {
   const e = hibrida.estado();
-  return !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7;
+  return !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === IDS.length;
 }, 'parada y con todo al día');
 
 const lejos = { s: 0.1, x: 0, y: 0, w: W, h: H };
@@ -186,12 +187,12 @@ describe('Vista híbrida', () => {
   });
   afterEach(() => hibrida?.destruir());
 
-  it('lejos: solo el lienzo, con las siete texturas, los fondos y la sala', () => {
+  it('lejos: solo el lienzo, con las texturas de los once paneles, los fondos y la sala', () => {
     assert.deepEqual(vivos(), []);
     assert.equal(piezasEnHtml(), false);
     assert.ok(outer.classList.contains('con-hibrida'));
     assert.equal(outer.firstChild.id, 'vistaHibrida');
-    assert.equal(pintor.texturas.size, 21);
+    assert.equal(pintor.texturas.size, 26);
     const ultima = pintados.at(-1).ids;
     for (const id of IDS) assert.ok(ultima.includes(id), id);
     assert.ok(mod.hibridaActiva());
@@ -210,14 +211,14 @@ describe('Vista híbrida', () => {
     montar({ sinSala: true });
     hibrida.pintada(lejos);
     await quieta();
-    assert.equal(pintor.texturas.size, 13);
+    assert.equal(pintor.texturas.size, 18);
     assert.equal(piezasEnHtml(), false);
   });
 
   describe('lo que lleva cargado, para la pantalla de carga', () => {
     const entera = () => hasta(() => hibrida.carga().entera, 'entera');
 
-    it('entera: los siete paneles, los fondos, la sala y los mandos en relieve, y nada por colocar', async () => {
+    it('entera: los once paneles, los fondos, la sala y los mandos en relieve, y nada por colocar', async () => {
       hibrida.destruir();
       montar({ lento: 30 });
       hibrida.pintada(lejos);
@@ -228,7 +229,7 @@ describe('Vista híbrida', () => {
         antes = hechas;
         if (ya) {
           assert.equal(hechas, total);
-          assert.equal(pintor.texturas.size, 21);
+          assert.equal(pintor.texturas.size, 26);
           assert.ok(pintor.mandos !== undefined);
           assert.deepEqual(vivos(), []);
           assert.equal(piezasEnHtml(), false);
@@ -306,12 +307,12 @@ describe('Vista híbrida', () => {
     await quieta();
     const [medias, buenas] = [mod.ESCALA_BORRADOR, mod.ESCALA_TEXTURA].map(e => IDS.map(id => [id, e]).sort());
     assert.deepEqual([...escalas].sort(), medias);
-    assert.deepEqual([hibrida.carga().entera, hibrida.estado().borradores], [true, 7], 'para la carga, ya están');
+    assert.deepEqual([hibrida.carga().entera, hibrida.estado().borradores], [true, IDS.length], 'para la carga, ya están');
     window.synthEscenaLista = 'lista';
     document.dispatchEvent(new window.CustomEvent('synth:escenaLista'));
     await hasta(() => !hibrida.estado().borradores, 'las buenas');
-    assert.deepEqual(escalas.slice(7).sort(), buenas);
-    assert.deepEqual([hibrida.estado().alDia, vivos()], [7, []]);
+    assert.deepEqual(escalas.slice(IDS.length).sort(), buenas);
+    assert.deepEqual([hibrida.estado().alDia, vivos()], [IDS.length, []]);
   });
 
   it('un mando girado justo cuando llega la foto buena espera a que esté en la tarjeta: a medias, el trozo no cabría', async () => {
@@ -729,7 +730,7 @@ describe('Vista híbrida', () => {
       await hasta(() => suyo().length === 1, 'el trozo empezado');
       mando.setAttribute('data-valor', '10');
       await hasta(() => suyo().includes('poner panel-3 188,88'), 'puesto');
-      assert.equal(hibrida.estado().alDia, 6, 'sigue vivo: falta lo último');
+      assert.equal(hibrida.estado().alDia, IDS.length - 1, 'sigue vivo: falta lo último');
       await puesta();
       assert.equal(suyo().filter(q => q === TROZO).length, 2);
     });
@@ -1061,7 +1062,7 @@ describe('Vista híbrida', () => {
     capa.dataset.preventPan = 'true';
     capa.appendChild(pin);
     await espera(20);
-    assert.equal(hibrida.estado().alDia, 7);
+    assert.equal(hibrida.estado().alDia, IDS.length);
     mando.classList.remove('is-tooltip-active');
     delete capa.dataset.preventPan;
     pin.remove();
@@ -1099,7 +1100,7 @@ describe('Vista híbrida', () => {
       assert.match(brillos()[0].style.transform, /translate\(100px, 50px\) scale\(10\)/);
       assert.ok(mando.classList.contains('is-tooltip-active') && mando.classList.contains('brillo-aparte'));
       await espera(20);
-      assert.equal(hibrida.estado().alDia, 7);
+      assert.equal(hibrida.estado().alDia, IDS.length);
       iluminar(mando, 'is-tooltip-active', false);
       assert.equal(brillos().length, 0);
       assert.equal(mando.className, 'mando');
@@ -1318,7 +1319,7 @@ describe('Vista híbrida', () => {
     assert.equal(mod.hibridaActiva(), true);
     await quieta();
     assert.deepEqual(vivos(), []);
-    assert.equal(gordo.slice(antes).filter(g => g.startsWith('foto')).length, 7);
+    assert.equal(gordo.slice(antes).filter(g => g.startsWith('foto')).length, IDS.length);
   });
 
   it('una instantánea que acaba en el modo Ventanas se sube al volver, aunque la vista no se mueva', async () => {

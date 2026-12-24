@@ -44,11 +44,8 @@ describe('API pública de PipManager', () => {
 });
 
 describe('ALL_PANELS', () => {
-  it('declara los 7 paneles visibles y panel-output como Panel 7', () => {
-    ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'panel-6', 'panel-output'].forEach(id => {
-      assert.match(pipSource, new RegExp(`id: '${id}'`), `Falta ${id} en ALL_PANELS`);
-    });
-    assert.match(pipSource, /\{ id: 'panel-output', name: \(\) => 'Panel 7' \}/);
+  it('sale de la lista única de paneles', () => {
+    assert.match(pipSource, /ALL_PANELS = TODOS_LOS_PANELES\.map\(/);
   });
 });
 
@@ -65,7 +62,7 @@ describe('Toggle y memoria de geometría PiP', () => {
   });
 
   it('preserva un tamaño por defecto separado de la geometría restaurada', () => {
-    assert.match(pipSource, /const defaultPipDims = getInitialPipDimensions\(\);/);
+    assert.match(pipSource, /const defaultPipDims = getInitialPipDimensions\(panelId\);/);
     assert.match(pipSource, /defaultWidth: pipConfig\?\.defaultWidth \|\| defaultPipDims\.width,/);
     assert.match(pipSource, /defaultHeight: pipConfig\?\.defaultHeight \|\| defaultPipDims\.height,/);
   });
@@ -75,15 +72,15 @@ describe('Límite inferior de zoom PiP', () => {
   it('usa la escala por defecto del PiP como mínimo para el zoom negativo', () => {
     assert.match(pipSource, /function getDefaultPipScale\(state\)/);
     assert.match(pipSource, /return getPipCoverScale\(defaultViewportWidth, defaultViewportHeight, panelWidth, panelHeight\);/);
-    assert.match(pipSource, /return Math\.max\([\s\S]*?getDefaultPipScale\(state\),[\s\S]*?MIN_PIP_SIZE \/ Math\.max\(panelWidth, 1\),/);
+    assert.match(pipSource, /return Math\.max\([\s\S]*?getDefaultPipScale\(state\),[\s\S]*?minimo\.ancho \/ Math\.max\(panelWidth, 1\),/);
   });
 
   it('el resize por arrastre aplica el mismo límite mínimo que Ctrl+rueda', () => {
     // El handler de resize debe computar minW/minH desde getMinScale(),
     // no solo clampar a MIN_PIP_SIZE. Así el fondo nunca se recorta.
     assert.match(pipSource, /const minScale = getMinScale\(resizingPip\);/);
-    assert.match(pipSource, /const minW = Math\.max\(MIN_PIP_SIZE, Math\.round\(rPW \* minScale\) \+ PIP_BORDER_SIZE\);/);
-    assert.match(pipSource, /const minH = Math\.max\(MIN_PIP_SIZE, Math\.round\(rPH \* minScale\) \+ PIP_HEADER_HEIGHT \+ PIP_BORDER_SIZE\);/);
+    assert.match(pipSource, /const minW = Math\.max\(minimo\.ancho, Math\.round\(rPW \* minScale\) \+ PIP_BORDER_SIZE\);/);
+    assert.match(pipSource, /const minH = Math\.max\(minimo\.alto, Math\.round\(rPH \* minScale\) \+ PIP_HEADER_HEIGHT \+ PIP_BORDER_SIZE\);/);
     assert.match(pipSource, /if \(newW < minW\)/);
     assert.match(pipSource, /if \(newH < minH\)/);
   });

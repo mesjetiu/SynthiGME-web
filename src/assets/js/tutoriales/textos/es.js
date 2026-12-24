@@ -775,8 +775,8 @@ export default {
     },
     'grabadora-de-gestos': {
       titulo: 'Una grabadora de gestos',
-      portada: 'El secuenciador del Synthi parece una grabadora, pero no graba sonidos: graba movimientos. Vas a mover un joystick una vez, y el Synthi lo repetirá él solo.',
-      montado: 'Suena un zumbido grave, el oscilador 1. El joystick de la izquierda va a la entrada del secuenciador, y su pista A manda en la altura. Lo que tengas puesto se guarda y vuelve al salir.',
+      portada: 'El secuenciador parece una grabadora, pero no graba sonidos: graba movimientos. Mueve un joystick, y él lo repetirá solo.',
+      montado: 'El joystick izquierdo va al secuenciador, y su pista A, a la altura. Lo que tengas puesto se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Grabó tu mano',
@@ -1040,7 +1040,7 @@ export default {
     },
     'atrapa-el-azar': {
       titulo: 'Atrapa el azar',
-      portada: 'El generador de azar nunca dice dos veces lo mismo. Pero si lo grabas, lo que salió por casualidad se queda, y se puede repetir las veces que quieras.',
+      portada: 'El azar nunca dice dos veces lo mismo. Pero si lo grabas, lo que salió por casualidad se queda, y se repite cuanto quieras.',
       montado: 'El secuenciador manda en el oscilador 1, con su reloj conectado. El joystick de la izquierda está arriba, para que el azar no baje de cero. Lo que tengas puesto se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {

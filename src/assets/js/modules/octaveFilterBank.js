@@ -29,6 +29,7 @@ import { Module, setParamSmooth } from '../core/engine.js';
 import { safeDisconnectAll } from '../utils/audio.js';
 import { createLogger } from '../utils/logger.js';
 import { clamp } from '../utils/math.js';
+import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 
 const log = createLogger('OctaveFilterBankModule');
@@ -37,6 +38,9 @@ const CENTER_FREQUENCIES = [63, 125, 250, 500, 1000, 2000, 4000, 8000];
 const BAND_COUNT = CENTER_FREQUENCIES.length;
 const FILTER_Q = 1.414;         // √2 → ancho de banda ≈ 1 octava a -3 dB
 const MAKEUP_GAIN_DB = 10;      // Compensación por filtrado sustractivo
+// Tope del sumador de salida: un 5534 a ±12 V (plano D100-22 C1), 10 V. Sin él, un
+// banco realimentado por la matriz crece hasta el infinito.
+const TECHO = 10 / DIGITAL_TO_VOLTAGE;
 
 export class OctaveFilterBankModule extends Module {
   constructor(engine, id, options = {}) {
@@ -62,12 +66,16 @@ export class OctaveFilterBankModule extends Module {
     this.filters = null;       // BiquadFilterNode[8]
     this.bandGains = null;     // GainNode[8]
     this.sumNode = null;       // GainNode (sumador + makeup gain)
-    this.outputGain = null;    // GainNode (salida)
+    this.outputGain = null;    // WaveShaperNode (salida, con su techo)
     this.isStarted = false;
   }
 
   _bandDialToGain(dialValue) {
     return dialToLogGain(dialValue, this.audioConfig.levelLogBase);
+  }
+
+  _gananciaDelSumador() {
+    return Math.pow(10, this.audioConfig.makeupGainDb / 20) / TECHO;
   }
 
   _initAudioNodes() {
@@ -84,8 +92,7 @@ export class OctaveFilterBankModule extends Module {
 
     // Nodo sumador con ganancia de compensación: 10 dB ≈ 3.162
     this.sumNode = ctx.createGain();
-    const makeupLinear = Math.pow(10, this.audioConfig.makeupGainDb / 20);
-    this.sumNode.gain.value = makeupLinear;
+    this.sumNode.gain.value = this._gananciaDelSumador();
 
     for (let i = 0; i < BAND_COUNT; i++) {
       // Filtro paso-banda de 2.º orden (siempre en la cadena)
@@ -106,9 +113,10 @@ export class OctaveFilterBankModule extends Module {
       gain.connect(this.sumNode);
     }
 
-    // Nodo de salida
-    this.outputGain = ctx.createGain();
-    this.outputGain.gain.value = 1;
+    // Nodo de salida: una recta de dos puntos, que topa donde topa el sumador y
+    // devuelve la escala que le quita _gananciaDelSumador
+    this.outputGain = ctx.createWaveShaper();
+    this.outputGain.curve = new Float32Array([-TECHO, TECHO]);
     this.sumNode.connect(this.outputGain);
 
     // Registrar salida para la matriz de routing (Panel 5)
@@ -195,8 +203,7 @@ export class OctaveFilterBankModule extends Module {
       setParamSmooth(this.sumNode.gain, 0, ctx, { ramp: 0.01 });
     } else {
       // Restaurar makeup gain y niveles de banda
-      const makeupLinear = Math.pow(10, this.audioConfig.makeupGainDb / 20);
-      setParamSmooth(this.sumNode.gain, makeupLinear, ctx, { ramp: 0.01 });
+      setParamSmooth(this.sumNode.gain, this._gananciaDelSumador(), ctx, { ramp: 0.01 });
       for (let i = 0; i < BAND_COUNT; i++) {
         this._applyBandLevel(i);
       }

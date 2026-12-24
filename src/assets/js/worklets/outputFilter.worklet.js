@@ -269,8 +269,8 @@ class OutputFilterProcessor extends AudioWorkletProcessor {
       sale = y;
       antes = x;
     }
-    this._crudo[ch] = antes;
-    this._pendiente[ch] = sale;
+    this._crudo[ch] = Number.isFinite(antes) ? antes : 0;
+    this._pendiente[ch] = Number.isFinite(sale) ? sale : 0;
   }
 
   /**
@@ -331,9 +331,10 @@ class OutputFilterProcessor extends AudioWorkletProcessor {
         y1 = y;
       }
       
-      // Guardar estado con protección contra denormals
-      this._x1[ch] = x1;
-      this._y1[ch] = (Math.abs(y1) < 1e-30) ? 0 : y1;
+      // Guardar estado con protección contra denormals, y contra un NaN: se
+      // quedaría dando vueltas y el canal, mudo hasta recargar la página
+      this._x1[ch] = Number.isFinite(x1) ? x1 : 0;
+      this._y1[ch] = (Math.abs(y1) < 1e-30 || !Number.isFinite(y1)) ? 0 : y1;
 
       if (this._techo < Infinity) this._recortar(out, ch);
     }

@@ -427,3 +427,15 @@ describe('output-filter: techo de la salida', () => {
     assert.ok(nivel(blando, espejo) < nivel(seco, espejo) / 3, `${nivel(blando, espejo)} frente a ${nivel(seco, espejo)}`);
   });
 });
+
+describe('output-filter: un NaN no lo deja mudo', () => {
+  beforeEach(loadProcessor);
+  it('tras un bloque estropeado, el canal vuelve a sonar', () => {
+    const proc = createProcessor({ techo: 2 });
+    processBlock(proc, [new Float32Array(BLOCK).fill(NaN)], 0.5);
+    processBlock(proc, [new Float32Array(BLOCK).fill(Infinity)], 0.5);
+    const out = run(proc, () => 0.5, 0.5, BLOCK * 4);
+    assert.ok(out.every(Number.isFinite));
+    assert.ok(Math.abs(out[out.length - 1] - 0.5) < 0.05);
+  });
+});

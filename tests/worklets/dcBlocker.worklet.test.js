@@ -304,3 +304,14 @@ describe('dc-blocker worklet', () => {
     });
   });
 });
+
+describe('dc-blocker: un NaN no lo deja mudo', () => {
+  it('tras un bloque estropeado, el canal vuelve a sonar', async () => {
+    await loadProcessor();
+    const proc = new DCBlockerProcessor();
+    processBlock(proc, new Float32Array(BLOCK).fill(NaN));
+    const out = run(proc, sine(1000), BLOCK * 8);
+    assert.ok(out.every(Number.isFinite));
+    assert.ok(rms(out, BLOCK * 4) > 0.3);
+  });
+});

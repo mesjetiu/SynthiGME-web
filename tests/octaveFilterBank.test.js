@@ -142,7 +142,8 @@ function createMockAudioCtx() {
   return {
     currentTime: 0,
     createGain: mock.fn(() => createMockGainNode()),
-    createBiquadFilter: mock.fn(() => createMockBiquadFilter())
+    createBiquadFilter: mock.fn(() => createMockBiquadFilter()),
+    createWaveShaper: mock.fn(() => createMockGainNode())
   };
 }
 
@@ -223,10 +224,13 @@ describe('OctaveFilterBankModule — unit tests', () => {
       }
     });
 
-    it('crea sumNode con makeup gain (10 dB ≈ 3.162)', () => {
+    it('del sumador a la salida hay 10 dB (3.162×), y la salida topa a 10 V', () => {
       ofb.start();
-      const expectedGain = Math.pow(10, 10 / 20);
-      assert.ok(Math.abs(ofb.sumNode.gain.value - expectedGain) < 0.01);
+      const [abajo, arriba] = ofb.outputGain.curve;
+      assert.equal(ofb.outputGain.curve.length, 2, 'una recta: exacta hasta el tope');
+      assert.equal(arriba * 4, 10);
+      assert.equal(abajo, -arriba);
+      assert.ok(Math.abs(ofb.sumNode.gain.value * arriba - Math.pow(10, 10 / 20)) < 1e-6);
     });
 
     it('registra una salida con kind octaveFilterBank', () => {
@@ -360,7 +364,7 @@ describe('OctaveFilterBankModule — unit tests', () => {
     it('sumNode mantiene makeup gain = 10 dB (3.162×)', () => {
       ofb.start();
       const expected = Math.pow(10, 10 / 20); // ~3.162
-      assert.ok(Math.abs(ofb.sumNode.gain.value - expected) < 0.01);
+      assert.ok(Math.abs(ofb.sumNode.gain.value * ofb.outputGain.curve[1] - expected) < 0.01);
     });
   });
 
@@ -386,7 +390,7 @@ describe('OctaveFilterBankModule — unit tests', () => {
       const expected = Math.pow(10, 10 / 20);
       const calls = ofb.sumNode.gain.setTargetAtTime.mock.calls;
       assert.ok(calls.length > 0);
-      assert.ok(Math.abs(calls[0].arguments[0] - expected) < 0.01);
+      assert.ok(Math.abs(calls[0].arguments[0] * ofb.outputGain.curve[1] - expected) < 0.01);
     });
 
     it('_onDormancyChange(false) reaplica gain de todas las bandas', () => {

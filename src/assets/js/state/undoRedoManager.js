@@ -13,6 +13,9 @@
 //   - Undo restaura el snapshot anterior y mueve el actual a redo
 //   - Redo restaura el snapshot siguiente y mueve el actual a undo
 //
+// Lo que llega por OSC o MIDI viene en rampas de cientos de mensajes, y no hay un
+// «soltar» que diga dónde acaban: se apunta un solo paso, al callarse.
+//
 // Las fotos no llevan la grabación del secuenciador: deshacer un mando no ha de
 // borrar lo grabado después. Los pasos que sí la cambian (abrir un sonido de
 // ejemplo, con `registrar`) la guardan aparte, y solo se repone al cruzarlos.
@@ -25,6 +28,9 @@ const log = createLogger('UndoRedo');
 
 /** Máximo de estados en el historial (evita consumo excesivo de memoria) */
 const MAX_HISTORY = 50;
+
+/** Silencio con el que se da por acabado lo que llega por OSC o MIDI */
+const CALMA_MS = 500;
 
 /**
  * Comparación rápida de dos snapshots serializados.
@@ -67,6 +73,18 @@ export class UndoRedoManager {
     
     /** @type {Map<string, (estado: object) => void>} Cambios de otros aparatos por incorporar */
     this._ajenos = new Map();
+    
+    /** True mientras se aplica un mensaje de OSC o MIDI */
+    this._deFuera = false;
+    
+    /** Espera a que se callen; null si no hay nada de fuera por apuntar */
+    this._espera = null;
+    
+    /** @type {string|null} Cómo estaba todo al empezar el gesto de aquí que ha caído en medio */
+    this._antesDelGesto = null;
+    
+    /** @type {Function|null} Se llama al apuntar un cambio llegado de fuera */
+    this.alCambiarDeFuera = null;
     
     /** @type {Set<Function>} Listeners de cambio de estado */
     this._listeners = new Set();
@@ -125,6 +143,7 @@ export class UndoRedoManager {
     };
     for (const pila of [this._undoStack, this._redoStack]) pila.forEach((paso) => { paso.foto = incorporar(paso.foto); });
     if (this._currentSnapshot) this._currentSnapshot = incorporar(this._currentSnapshot);
+    if (this._antesDelGesto) this._antesDelGesto = incorporar(this._antesDelGesto);
     for (const pila of [this._undoStack, this._redoStack]) this._quitarPasosVacios(pila);
   }
   
@@ -154,25 +173,68 @@ export class UndoRedoManager {
    * Compara con el snapshot base y, si hay cambio, empuja a undo.
    */
   commitInteraction() {
-    if (this._applying) return;
+    // El aviso de un mando que ha movido un mensaje: lo apunta deFuera()
+    if (this._applying || this._deFuera) return;
     if (!this._serializeFn) return;
     
     try {
       this._incorporarAjenos();
-      const newSnapshot = JSON.stringify(this._serializeFn());
-      
-      // Solo registrar si hubo cambio real
-      if (this._currentSnapshot && this._currentSnapshot !== newSnapshot) {
-        this._empujar({ foto: this._currentSnapshot });
-        log.info(`Cambio registrado (undo: ${this._undoStack.length})`);
-      }
-      
-      // Actualizar referencia al estado actual
-      this._currentSnapshot = newSnapshot;
+      // Lo que llegó de fuera antes de este gesto es un paso, y el gesto otro
+      if (this._antesDelGesto) this._apuntar(this._antesDelGesto);
+      this._apuntar(JSON.stringify(this._serializeFn()));
+      this._yaEstaApuntado();
       this._notifyListeners();
     } catch (e) {
       log.error('Error registrando interacción:', e);
     }
+  }
+  
+  /** Un paso, si es que algo ha cambiado. */
+  _apuntar(foto) {
+    if (this._currentSnapshot && this._currentSnapshot !== foto) {
+      this._empujar({ foto: this._currentSnapshot });
+      log.info(`Cambio registrado (undo: ${this._undoStack.length})`);
+    }
+    this._currentSnapshot = foto;
+  }
+  
+  /**
+   * Aplica un mensaje de OSC o MIDI. Los que vienen seguidos son un solo paso,
+   * que se apunta cuando se callan.
+   * @param {() => void} aplicar
+   */
+  deFuera(aplicar) {
+    this._deFuera = true;
+    try {
+      aplicar();
+    } finally {
+      this._deFuera = false;
+      if (this._serializeFn && !this._applying) {
+        clearTimeout(this._espera);
+        this._espera = setTimeout(() => this._cerrarLoDeFuera(), CALMA_MS);
+      }
+    }
+  }
+  
+  _cerrarLoDeFuera() {
+    if (this._espera === null) return;
+    this._yaEstaApuntado();
+    if (this._applying) return;
+    const antes = this._currentSnapshot;
+    this.commitInteraction();
+    if (this._currentSnapshot !== antes) this.alCambiarDeFuera?.();
+  }
+  
+  _yaEstaApuntado() {
+    clearTimeout(this._espera);
+    this._espera = null;
+    this._antesDelGesto = null;
+  }
+  
+  /** Aquí se pone la mano en algo (puntero o tecla), con mensajes todavía llegando. */
+  empiezaGesto() {
+    if (this._espera === null || this._applying) return;
+    this._antesDelGesto = JSON.stringify(this._serializeFn());
   }
   
   /** El estado previo, a undo; y lo que se podía rehacer se pierde: es otra rama. */
@@ -223,6 +285,7 @@ export class UndoRedoManager {
    * @returns {boolean} true si se deshizo algo
    */
   undo() {
+    this._cerrarLoDeFuera();
     if (!this._applying) this._incorporarAjenos();
     if (!this.canUndo) return false;
     return this._mover(this._undoStack, this._redoStack, 'Undo');
@@ -233,6 +296,7 @@ export class UndoRedoManager {
    * @returns {boolean} true si se rehizo algo
    */
   redo() {
+    this._cerrarLoDeFuera();
     if (!this._applying) this._incorporarAjenos();
     if (!this.canRedo) return false;
     return this._mover(this._redoStack, this._undoStack, 'Redo');
@@ -316,6 +380,7 @@ export class UndoRedoManager {
     this._undoStack.length = 0;
     this._redoStack.length = 0;
     this._ajenos.clear();
+    this._yaEstaApuntado();
     this._captureCurrentAsBase();
     this._notifyListeners();
     log.info('Historial limpiado');

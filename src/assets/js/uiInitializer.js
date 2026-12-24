@@ -395,6 +395,12 @@ export function setupAudioSettingsModal(app) {
       }
     });
     
+    // Con OSC o MIDI llegando, lo que se haga aquí es otro paso del historial
+    undoRedoManager.alCambiarDeFuera = () => sessionManager.markDirty();
+    for (const gesto of ['pointerdown', 'keydown']) {
+      document.addEventListener(gesto, () => undoRedoManager.empiezaGesto(), { capture: true, passive: true });
+    }
+    
     // Listeners de undo/redo (disparados desde quickbar o atajos de teclado)
     document.addEventListener('synth:undo', () => {
       if (undoRedoManager.undo()) sessionManager.markDirty();

@@ -12,7 +12,7 @@
  * @module tests/state/undoRedoManager.test
  */
 
-import { describe, it, beforeEach, mock } from 'node:test';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { UndoRedoManager } from '../../src/assets/js/state/undoRedoManager.js';
@@ -538,6 +538,53 @@ describe('UndoRedoManager', () => {
       assert.deepEqual([synthState.osc1.freq, cinta, mgr.sigue(paso)], [440, 'mia', false]);
       mgr.redo();
       assert.deepEqual([synthState.osc1.freq, cinta], [100, 'grabada encima']);
+    });
+  });
+
+  describe('deFuera: lo que llega por OSC o MIDI', () => {
+    // Un mando movido por un mensaje avisa como si lo girara alguien
+    const llega = (freq) => mgr.deFuera(() => { synthState.osc1.freq = freq; mgr.commitInteraction(); });
+
+    beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
+    afterEach(() => mock.timers.reset());
+
+    it('una rampa entera es un solo paso, y deja la sesión por guardar', () => {
+      mgr.alCambiarDeFuera = mock.fn();
+      for (let f = 441; f <= 640; f++) { llega(f); mock.timers.tick(20); }
+      assert.equal(mgr.undoCount, 0, 'no se apunta mientras sigue llegando');
+      mock.timers.tick(500);
+      assert.equal(mgr.undoCount, 1);
+      assert.equal(mgr.alCambiarDeFuera.mock.callCount(), 1);
+      mgr.undo();
+      assert.equal(synthState.osc1.freq, 440);
+    });
+
+    it('un gesto de aquí en medio es otro paso', () => {
+      llega(500);
+      mgr.empiezaGesto();
+      synthState.osc2.freq = 1;
+      mgr.commitInteraction();
+      assert.equal(mgr.undoCount, 2);
+      mgr.undo();
+      assert.deepEqual(synthState, { osc1: { freq: 500 }, osc2: { freq: 880 } });
+      mgr.undo();
+      assert.equal(synthState.osc1.freq, 440);
+    });
+
+    it('deshacer a media rampa la quita entera', () => {
+      llega(500);
+      llega(600);
+      mgr.undo();
+      assert.equal(synthState.osc1.freq, 440);
+      mock.timers.tick(1000);
+      assert.equal(mgr.undoCount, 0);
+    });
+
+    it('un mensaje que no cambia nada no deja paso', () => {
+      mgr.alCambiarDeFuera = mock.fn();
+      mgr.deFuera(() => {});
+      mock.timers.tick(1000);
+      assert.equal(mgr.undoCount + mgr.alCambiarDeFuera.mock.callCount(), 0);
     });
   });
 });

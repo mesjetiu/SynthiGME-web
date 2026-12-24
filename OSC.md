@@ -664,6 +664,13 @@ onOscMessage(address, value) {
 
 ---
 
+## Historial de deshacer
+
+Lo que llega se puede deshacer, igual que lo que se toca aquí. Una rampa es un solo paso: se apunta cuando pasa
+medio segundo sin mensajes. Lo que se toque aquí entretanto es otro paso. Con el MIDI pasa lo mismo.
+
+---
+
 ## Sincronización Inicial
 
 ### Fase 1 (Implementación actual)

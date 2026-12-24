@@ -16,6 +16,7 @@
  */
 
 import { STORAGE_KEYS } from '../utils/constants.js';
+import { undoRedoManager } from '../state/undoRedoManager.js';
 
 /**
  * Configuración por defecto del bridge OSC
@@ -317,7 +318,7 @@ class OSCBridge {
       const value = args.length === 1 ? args[0] : args;
 
       // Notificar a listeners específicos
-      this._notifyListeners(address, value, from);
+      undoRedoManager.deFuera(() => this._notifyListeners(address, value, from));
       
       // Notificar a listeners wildcard (*)
       const wildcardListeners = this._listeners.get('*');
@@ -355,7 +356,7 @@ class OSCBridge {
 
     // Listeners con wildcard (patrón simple)
     this._listeners.forEach((listeners, pattern) => {
-      if (pattern === '*' || pattern === address) return;
+      if (pattern === '*' || !pattern.includes('*')) return;
       
       // Convertir patrón a regex simple (* -> .*); el resto, literal
       const regex = new RegExp('^' + pattern.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*/g, '.*') + '$');

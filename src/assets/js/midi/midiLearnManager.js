@@ -23,6 +23,7 @@ import { STORAGE_KEYS } from '../utils/constants.js';
 import { flashGlow } from '../ui/glowManager.js';
 import { perillaDe } from '../utils/perillas.js';
 import { interruptorDe } from '../ui/interruptores.js';
+import { undoRedoManager } from '../state/undoRedoManager.js';
 
 const log = createLogger('MIDILearn');
 
@@ -668,7 +669,10 @@ class MIDILearnManagerClass {
     this._ignoreMIDIUpdates = true;
     clearTimeout(this._antiFeedbackTimer);
     try {
-      this._applyValueToControl(control, controlType, msg);
+      const aplicar = () => this._applyValueToControl(control, controlType, msg);
+      // Las notas y el GATE no dejan nada cambiado que deshacer
+      if (controlType === 'keyboard' || controlType === 'pulsador') aplicar();
+      else undoRedoManager.deFuera(aplicar);
     } finally {
       this._antiFeedbackTimer = setTimeout(() => {
         this._ignoreMIDIUpdates = false;

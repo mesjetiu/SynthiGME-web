@@ -10,7 +10,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 
 | | Eslabón | Estado |
 |---|---|---|
-| A1 | Lo que gasta el sonido, y la señal seguida de punta a punta | pendiente |
+| A1 | Lo que gasta el sonido, y la señal seguida de punta a punta | **en curso** (24-dic-2026) |
 | A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | pendiente |
 | A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | pendiente |
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | pendiente |

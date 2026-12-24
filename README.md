@@ -52,7 +52,7 @@ El motor de audio es exigente. Si notas cortes o "glitches" en el sonido:
 | **12 Osciladores** | Formas de onda: pulso, seno, triángulo, diente de sierra. Rango 1Hz–10kHz. Incluye *Hard Sync* y *PWM CV desde matriz*. |
 | **Generadores de Ruido** | 2 Generadores con filtro COLOUR auténtico IIR 6dB/oct (circuito Synthi 100 Cuenca). Transición continua LP↔white↔HP. |
 | **Filtros CEM3320** | 8 filtros del Panel 1 (4 LP + 4 HP), 4 polos, 24 dB/oct. Integrador TPT con saturación OTA por etapa. Autooscilación real. Entradas de audio y CV de cutoff en matrices. |
-| **3 Envelope Shapers** | Generador de envolvente ADSR+Delay con 5 modos (Gated F/R, Free Run, Gated, Triggered, Hold). Tiempos 1ms–20s. Salida CV ±5V para modulación vía matrices. |
+| **3 Envelope Shapers** | Generador de envolvente ADSR+Delay con 5 modos (Gated F/R, Free Run, Gated, Triggered, Hold). Tiempos de 1 ms a 20 s, gobernables por tensión. Salida de ±10,5 V para modulación vía matrices, y VCA propio. |
 | **3 Ring Modulators** | Multiplicador de señales de precisión (chip 4214AP). Soft-clip tanh, breakthrough −64dB. |
 | **Spring Reverb** | Reverberación de muelle con allpass + feedback loop (RT60=2.4s). Mix wet/dry con control CV. |
 | **Octave Filter Bank** | 8 filtros paso-banda en paralelo (63–8000 Hz, 12 dB/oct, Q=√2). Potenciómetros 10K log por banda. Bypass automático por banda cuando está al máximo (respuesta plana +10 dB). |

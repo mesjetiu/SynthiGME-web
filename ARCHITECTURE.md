@@ -249,7 +249,7 @@ Procesadores de audio que corren en el hilo de audio para síntesis de alta prec
 | `synthiFilter.worklet.js` | Filtro ladder CEM3320 de 4 polos (24 dB/oct) con integrador TPT (Topology-Preserving Transform, Zavalishin): `g = tan(π·fc/fs)`, `G = g/(1+g)`. Saturación `tanh` por etapa modela los pares diferenciales OTA. 2× oversampling para reducir delay de feedback. Modo LP directo de la salida de la 4ª etapa; modo HP por sustracción binomial `[1,−4,6,−4,1]` sobre las 4 etapas. AudioParams: `cutoffControl` (V/Oct), `response` (resonancia, autooscilación ≥ 5.5). Ruido blanco inaudible (0.001) como semilla de autooscilación. Curva de realimentación: 3.95 + t·1.05 (máx 5.0). **Dormancy**: soporta `setDormant` para early exit en `process()` |
 | `ringModulator.worklet.js` | Modulador de anillo de precisión del Synthi 100 (placa PC-05, D100-05 C1, chip 4214AP). Multiplicador activo sin transformador: `out = softClip(A) × softClip(B)`. Soft-clip `tanh` transparente bajo umbral ±0.8 (~8V p-p), satura por encima emulando op-amp. 2 entradas mono (Signal A, Signal B), 1 salida mono (producto). Breakthrough −64 dB. Sin AudioParams propios — level externo vía GainNode. Mensajes: `setDormant`, `stop`. **Dormancy**: soporta `setDormant` para early exit en `process()` |
 | `springReverb.worklet.js` | Reverberación de muelle del Synthi 100 (placa PC-16, D100-16 C1). DSP: `input → softClip(drive=1.5) → allpass1(35ms) → allpass2(40ms) → dampingLPF(4500Hz, 1-polo) → feedback(gain≈0.805, RT60=2.4s)`. Crossfader mix lineal: `out = (1−mix)·dry + mix·wet`. AudioParam `mixControl` (a-rate, −10..+10, MIX_CV_SCALE=5). Coeficiente allpass 0.65. Mensajes: `setMix`, `setDormant`, `stop`. **Dormancy**: soporta `setDormant` para early exit en `process()` |
-| `envelopeShaper.worklet.js` | Generador de envolvente ADSR+Delay del Synthi 100 (CEM 3310). FSM de 6 estados (IDLE, DELAY, ATTACK, DECAY, SUSTAIN, RELEASE) con 5 modos (GATED_FR, FREE_RUN, GATED, TRIGGERED, HOLD). 2 entradas (audio + trigger/gate) y 2 salidas (envelope CV ±5V, audio VCA <3V p-p). Tiempos exponenciales 1ms–20s (ratio 20000:1, `Math.pow(TIME_RATIO, normalized)`). Trigger >1V (0.25 normalizado). Sustain lineal 0–100%. Signal Level LOG base 100 (pot 10K). Envelope Level bipolar ±1.25 digital (±5V). LED: activo durante fases ATTACK+ (reportado cada 8 bloques). Auto-retrigger en FREE_RUN y GATED_FR. Sin dormancy — siempre activo vía keepalive GainNode. Mensajes: `setMode`, `setDelay`, `setAttack`, `setDecay`, `setSustain`, `setRelease`, `setEnvelopeLevel`, `setSignalLevel`, `gate`, `stop` |
+| `envelopeShaper.worklet.js` | Una envolvente entera (planos D100-17 y D100-08, CEM 3310 y su VCA): detector de puerta, los dos biestables, Delay en línea recta, Attack/Decay/Release en curva de condensador, Sustain, los detectores de los modos que se cierran solos, IC 17 y el VCA en dB. 8 entradas mono (señal, disparo, puerta, Delay, Attack, Decay, Sustain, Release) y 2 salidas mono (envolvente, hasta ±10,5 V; señal). Lo que ocurre a mitad de muestra se hace en su sitio. Los números, en `envelopeShaper.config.js`, `circuito`. Sin dormancy. Mensajes: `setMode`, `setDelay`, `setAttack`, `setDecay`, `setSustain`, `setRelease`, `setEnvelopeLevel`, `setSignalLevel`, `gate`, `stop`; emite `active` (el piloto) |
 | `pitchToVoltageConverter.worklet.js` | Convertidor Pitch-a-Voltaje del Synthi 100 (placa PC-25). Detección de frecuencia por cruce por cero de medio ciclo con conversión logarítmica 1V/Oct (ref A4=440Hz). Track & Hold: mantiene último voltaje válido cuando la señal cae bajo el umbral de amplitud. Sin AudioParams: el dial Range llega por mensaje `setRange` (dial 0-10 → spread −2..+2, codos en 3,5 y 7). Sin interpolación de cruces: la lectura se cuantiza a muestras enteras de semiperiodo (±32 cents a 440 Hz, ±74 a 1 kHz). Rango 250-8000 Hz. 1 entrada mono (audio), 1 salida mono (voltage CV). Mensajes: `setRange`, `setDormant`, `stop`. **Dormancy**: soporta `setDormant` para early exit en `process()` |
 | `sequencer.worklet.js` | Digital Sequencer 1000 del Synthi 100 (basado en Z80). FSM de 4 estados (STOPPED, RUNNING_FORWARD, RUNNING_REVERSE, TEST_MODE) con counter 0-1023 (hex 4 dígitos). 13 canales de salida (clockRate, uno libre, voltageA-F, key1-4, clock) y 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key). Memoria de eventos de 8KB (1024 posiciones × 8 bytes: 6 voltajes + 1 byte keys + 1 padding). DAC 8-bit (0-255 ↔ 0-7V lineal). Reloj interno exponencial 0.1-50 Hz, cuadrada de 0 a 5 V. Clock externo vía entrada con Schmitt trigger (umbral 1V, histéresis, blanking 0.5ms). Grabación: A/D muestrea inputs analógicos, el counter avanza **antes** de grabar (orden Z80: advance → record → D/A read). 7 switches selectivos de grabación (abKey1, b, cdKey2, d, efKey3, f, key4). 8 botones de transporte. Overdubbing selectivo (grabar pistas individuales sin afectar las demás). Las 4 entradas de transporte externo (reset, forward, reverse, stop) usan Schmitt trigger con blanking. **Dormancy**: soporta `setDormant` para early exit en `process()`, el clock sigue activo |
 
@@ -271,154 +271,29 @@ Cada módulo representa un componente de audio del Synthi 100:
 | `synthiFilter.js` | `SynthiFilterModule` | Filtro CEM3320 del Panel 1 (4 polos, 24 dB/oct). 8 instancias: 4 LP + 4 HP. Cadena: `inputGain(=1)` → `AudioWorkletNode(synthi-filter)` → `outputGain(=level)`. Knobs: frequency (0-10, centro 320 Hz), response (0-10, autooscilación ≥ 5.5), level (0-10, curva LOG base 100). Cutoff CV desde Panel 6 (LP cols 22-25, HP cols 26-29). Entradas/salidas audio en Panel 5 (LP in 15-18 / out 110-113, HP in 19-22 / out 114-117). Lazy start al primer pin o cambio de level. Dormancy: rampea outputGain y envía `setDormant` al worklet |
 | `ringModulator.js` | `RingModulatorModule` | Modulador de anillo del Synthi 100 (placa PC-05, chip 4214AP). 3 instancias en Panel 1, fila inferior. Cadena: `inputGainA + inputGainB → AudioWorkletNode(ring-modulator, 2in/1out) → outputGain(=level)`. Knob Level (0-10, curva LOG base 100). Entradas A/B en Panel 5 (cols 3-8), salidas en filas 121-123. Sin conexiones en Panel 6. Lazy start al primer pin o cambio de level. Dormancy: rampea outputGain y envía `setDormant` al worklet |
 | `springReverb.js` | `SpringReverbModule` | Reverberación de muelle del Synthi 100 (placa PC-16). 1 instancia en Panel 1, fila 5. Cadena: `inputGain(=1) → AudioWorkletNode(spring-reverb) → outputGain(=level)`. Knobs: Mix (0-10, dry/wet, CV-controllable via AudioParam `mixControl`), Level (0-10, curva LOG base 100). Entrada/salida audio en Panel 5 (col 1 / fila 124), entrada CV de mix en Panel 6 (col 1). Lazy start al primer pin o cambio de level. Dormancy: rampea outputGain y envía `setDormant` al worklet |
-| `envelopeShaper.js` | `EnvelopeShaperModule` | Generador de envolvente del Synthi 100 (CEM 3310). 3 instancias en Panel 1 (filas 2–4). Cadena: `audioInputGain + triggerInputGain → ChannelMerger(2) → AudioWorkletNode(envelope-shaper, 2in/2out) → ChannelSplitter(2) → envGain + audioGain`. Keepalive GainNode (gain=0) al destination para que `process()` siempre se ejecute. Sin dormancy. 8 knobs: mode (selector 0–4), delay/attack/decay/sustain/release (0–10, tiempos exponenciales), envelopeLevel (−5..+5, bipolar), signalLevel (0–10, LOG). Botón GATE momentáneo + LED indicador de ciclo. Entradas audio Panel 5 (cols 9–14: signal + trigger), salidas audio filas 118–120. Salidas CV Panel 6 filas 97–99, destinos CV cols 4–21 (KEY, DELAY, ATTACK, DECAY, SUSTAIN, RELEASE × 3 ES) |
+| `envelopeShaper.js` | `EnvelopeShaperModule` | Envolvente del Synthi 100. 3 instancias en Panel 1 (filas 2–4). Cadena: `8× GainNode (una por toma de la matriz) → AudioWorkletNode(envelope-shaper, 8in/2out) → envGain + audioGain`. Keepalive GainNode (gain=0) al destination para que `process()` siempre se ejecute. Sin dormancy. 8 knobs: mode (selector 0–4), delay/attack/decay/sustain/release (0–10), envelopeLevel (−5..+5), signalLevel (0–10, LOG). Botón GATE y piloto, que enciende solo el worklet. Entradas Panel 5 (cols 9–11 señal, 12–14 disparo), salidas filas 118–120. Panel 6: salidas filas 97–99, entradas cols 4–21 (KEY, DELAY, ATTACK, DECAY, SUSTAIN, RELEASE × 3) |
 | `pitchToVoltageConverter.js` | `PitchToVoltageConverterModule` | Convertidor Pitch-a-Voltaje del Synthi 100 (placa PC-25). 1 instancia en Panel 4. Cadena: `inputGain(=1) → AudioWorkletNode(pitch-to-voltage-converter, 1in/1out) → outputGain(=1)`. Keepalive GainNode (gain=0→destination). 1 knob: range (vernier, 0-10, piecewise 3 segmentos). Entrada audio Panel 5 col 50, salida CV Panel 6 fila 121. Lazy start al primer pin. Dormancy: envía `setDormant` al worklet |
 | `sequencer.js` | `SequencerModule` | Digital Sequencer 1000 del Synthi 100. Cadena: `8× GainNode → AudioWorkletNode(sequencer, 8in/13out) → ChannelSplitter(13) → 13× GainNode`. 8 entradas (clock, reset, forward, reverse, stop, voltageACE, voltageBDF, key) y 13 salidas (clockRate, una libre, voltageA-F, key1-4, clock). 11 knobs: clockRate (0-10, vernier, exponencial 0.1-50 Hz), voltageA-F (0-10, lineal, escala de salida: a 9 devuelve lo grabado), key1-4 (-5..+5, bipolar). 8 switches de grabación: abKey1, b, cdKey2, d, efKey3, f, key4, runClock. 8 botones de transporte: masterReset, runForward, runReverse, stop, resetSequence, stepForward, stepReverse, testOP. Callbacks worklet→UI: counter (hex), overflow ("ofof"), reset, testMode ("CAll"). Display hex retro de 4 dígitos rojos en Panel 4. Keepalive GainNode (gain=0→destination). Panel 5: salidas audio filas 87-88 (key4, clock), entradas cols 51-55 (clock, reset, forward, reverse, stop). Panel 6: salidas CV filas 100-110 (voltageA-F, key1-4, clockRate), entradas cols 60-62 (voltageACE, voltageBDF, key). Dormancy automático |
 
 #### Envelope Shaper — Modos de operación
 
-El selector MODE del Envelope Shaper tiene 5 posiciones (0–4). Cada modo define qué fases de la envolvente se ejecutan, cuáles se omiten, y cómo responde el módulo al gate (tecla, CV, o botón manual).
+Como en el plano D100-17. Todo pasa por tres cosas: la **línea** (la puerta de la matriz, o el propio ciclo cuando ha acabado), el **Delay**, que
+arranca con cada subida de la línea, y la **puerta del chip**, que al acabar el Delay copia la línea. Con la puerta abierta van Attack, Decay y
+Sustain; al cerrarse, Release desde donde esté. El piloto cuelga de la puerta.
 
-**Fases de la envolvente (FSM):**
+| | Modo | Qué lo arranca | Qué cierra la puerta |
+|---|---|---|---|
+| 0 | Gated F/R | el fin del ciclo, mientras haya puerta | bajar a 1,65 veces el Sustain |
+| 1 | Free Run | el fin del ciclo | lo mismo |
+| 2 | Gated | la puerta | soltarla, también durante el Delay |
+| 3 | Triggered | la puerta | bajar a 1,65 veces el Sustain |
+| 4 | Hold | la puerta | mover el selector |
 
-```
-IDLE → DELAY → ATTACK → DECAY → SUSTAIN → RELEASE → IDLE
-                                    ↑           ↑
-                                    │           │
-                           (puede omitirse) (puede omitirse)
-```
+- En Triggered y en Hold, el disparo ha de durar más que el Delay; si no, no hay ciclo.
+- Un disparo durante el Release vuelve a pasar por el Delay y ataca desde donde esté la envolvente.
+- El botón GATE va directo al chip: ni Delay ni selector.
 
-##### Modo 0 — Gated F/R (Gated Free-Run)
-
-Ciclo continuo mientras el gate esté activo. **Sustain omitido**. Al terminar release, si el gate sigue presente, el ciclo reinicia automáticamente.
-
-```
-Gate ON ─────────────────────────────────────────── Gate OFF
-        ┌─╲      ╱╲      ╱╲      ╱╲               │
-        │D ╲A  D╱  ╲R  D╱A ╲D  ╱  ╲R              │
-  0V ───┘   ╲  ╱    ╲──╱    ╲╱    ╲──── 0V ────────
-             ╲╱      ╲╱            end→IDLE
-        └──── ciclo ──┘└── ciclo ──┘
-              repite mientras gate ON
-```
-
-- **Trigger**: flanco positivo (rising edge)
-- **Sustain**: omitido → Decay pasa directo a Release
-- **Release**: se ejecuta siempre
-- **Auto-retrigger**: sí, si gate sigue ON al terminar release
-- **Gate OFF**: completa el release actual, luego para
-
-##### Modo 1 — Free Run
-
-Ciclo continuo autónomo, sin necesidad de gate externo. **Sustain omitido**. Funciona como LFO cuando los tiempos son cortos.
-
-```
-  (automático, sin gate necesario)
-        ┌─╲      ╱╲      ╱╲      ╱╲      ╱─ ...
-        │D ╲A  D╱  ╲R  D╱A ╲D  ╱  ╲R  D╱A
-  0V ───┘   ╲  ╱    ╲──╱    ╲╱    ╲──╱
-             ╲╱      ╲╱            ╲╱
-        └──── ciclo ──┘└── ciclo ──┘└── ciclo ──
-              repite indefinidamente
-```
-
-- **Trigger**: automático (se auto-dispara al llegar a IDLE)
-- **Sustain**: omitido → Decay pasa directo a Release
-- **Release**: se ejecuta siempre
-- **Auto-retrigger**: sí, siempre
-- **Gate**: ignorado (el ciclo es autónomo)
-
-##### Modo 2 — Gated (estándar de teclado)
-
-Modo clásico ADSR. El sustain se mantiene mientras la tecla esté pulsada. Al soltar la tecla, se inicia el release desde el nivel actual.
-
-```
-Gate ON ──────────────────────── Gate OFF
-        ┌─╲                      │
-        │D ╲A                    │
-        │   ╲  D╲                │
-        │    ╲    ╲___SUSTAIN____╱╲R
-  0V ───┘     ╲                    ╲──── 0V
-               peak               release
-                                   al soltar
-```
-
-Si el gate se suelta **durante Attack o Decay**, salta directamente a Release:
-
-```
-Gate ON ──── Gate OFF (temprano)
-        ┌─╲    │
-        │D ╲A  │
-        │   ╲  ╱╲R
-  0V ───┘    ╲╱   ╲──── 0V
-           salta a Release
-```
-
-- **Trigger**: flanco positivo
-- **Sustain**: se mantiene mientras gate ON (nivel configurable 0–100%)
-- **Release**: solo al soltar gate (desde Attack, Decay o Sustain)
-- **Auto-retrigger**: no
-- **Gate OFF durante A/D**: aborta → salta a Release inmediatamente
-
-##### Modo 3 — Triggered (one-shot)
-
-Un pulso dispara el ciclo completo A→D→R. **Sustain omitido**. El gate se ignora una vez iniciado el ciclo.
-
-```
-Pulso ─┐
-       │
-       ┌─╲
-       │D ╲A
-       │   ╲  D╲
-       │    ╲    ╲
-  0V ──┘     ╲    ╲R
-              ╲    ╲──── 0V
-               peak
-        ciclo completo independiente del gate
-```
-
-- **Trigger**: flanco positivo (solo para iniciar)
-- **Sustain**: omitido → Decay pasa directo a Release
-- **Release**: se ejecuta siempre (ciclo completo)
-- **Auto-retrigger**: no
-- **Gate**: ignorado después del disparo inicial
-
-##### Modo 4 — Hold
-
-Una vez disparado, la envolvente sube hasta el nivel de sustain y se **congela indefinidamente**. **Release nunca se ejecuta**. Solo un cambio de modo puede liberar la envolvente.
-
-```
-Pulso ─┐
-       │
-       ┌─╲
-       │D ╲A
-       │   ╲  D╲
-       │    ╲    ╲_____SUSTAIN_____________ ∞
-  0V ──┘     ╲
-              peak    nivel sostenido para siempre
-                      (release no se ejecuta)
-```
-
-- **Trigger**: flanco positivo (solo para iniciar)
-- **Sustain**: se mantiene indefinidamente
-- **Release**: nunca se ejecuta
-- **Auto-retrigger**: no
-- **Gate OFF**: ignorado
-- **LED**: queda encendido permanentemente
-
-##### Tabla resumen de modos
-
-| Aspecto | Modo 0 (Gated F/R) | Modo 1 (Free Run) | Modo 2 (Gated) | Modo 3 (Triggered) | Modo 4 (Hold) |
-|---|---|---|---|---|---|
-| **Trigger** | Rising edge | Automático | Rising edge | Rising edge | Rising edge |
-| **Delay** | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Attack** | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Decay** | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Sustain** | ❌ omitido | ❌ omitido | ✅ mientras gate | ❌ omitido | ✅ indefinido |
-| **Release** | ✅ tras Decay | ✅ tras Decay | ✅ al soltar gate | ✅ tras Decay | ❌ nunca |
-| **Gate OFF** | Para al fin del ciclo | Ignorado | → Release | Ignorado | Ignorado |
-| **Auto-repite** | Sí, si gate ON | Sí, siempre | No | No | No |
-| **Uso típico** | Trémolo gated | LFO / trémolo | Teclado ADSR | Percusión, SFX | Drones, órgano |
+La comprobación entera: `module_research/envelope_shapers/comprobacion_2026-12.md`.
 
 **Patrón de módulo:**
 ```javascript
@@ -1086,7 +961,7 @@ src/assets/js/configs/
 | `controlMatrix.config.js` | Matriz de control (Panel 6) | Ganancias CV, tipos de pin |
 | `keyboard.config.js` | Teclados (Upper/Lower) | 3 knobs (pitchSpread 0-10, velocityLevel -5..+5, gateLevel -5..+5), selector Retrigger (arriba/abajo), rampas (10ms), filas de matriz Panel 6 (upper 111-113, lower 114-116) |
 | `pitchToVoltageConverter.config.js` | Pitch to Voltage Converter | 1 instancia, 1 knob range (vernier, 0-10, piecewise 3 segmentos). Rango frecuencia 250-8000 Hz, umbral amplitud 0.02, 1V/Oct. Panel 5 col 50 (entrada audio), Panel 6 fila 121 (salida CV) |
-| `envelopeShaper.config.js` | Envelope Shapers | 3 instancias, 8 knobs (mode selector 0–4, delay/attack/decay/sustain/release 0–10, envelopeLevel −5..+5, signalLevel 0–10). Tiempos 1ms–20s (ratio 20000:1). Voltajes: ±5V CV, <3V p-p audio, trigger >1V. Filas Panel 6: 97–99 (fuentes CV), cols 4–21 (destinos CV: KEY/DELAY/ATTACK/DECAY/SUSTAIN/RELEASE × 3). Panel 5 audio: inputs 9–11 (signal), 12–14 (trigger), outputs 118–120 |
+| `envelopeShaper.config.js` | Envelope Shapers | 3 instancias, 8 knobs (mode selector 0–4, delay/attack/decay/sustain/release 0–10, envelopeLevel −5..+5, signalLevel 0–10). `circuito`: los números del circuito, cada uno con sus piezas. Filas Panel 6: 97–99, cols 4–21 (KEY/DELAY/ATTACK/DECAY/SUSTAIN/RELEASE × 3). Panel 5: entradas 9–11 (señal), 12–14 (disparo), salidas 118–120 |
 
 **Importación centralizada:**
 ```javascript

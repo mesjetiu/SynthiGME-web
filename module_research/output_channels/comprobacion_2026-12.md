@@ -62,7 +62,7 @@ Por canal, un worklet donde había dos, o tres con control. En total, al arranca
 ## Para los siguientes
 
 - **R2, los formadores**: el VCA es esta misma placa. Lo que vale: 9 dB por voltio sin codo, el control a 4,8 kHz, sin inversión de polaridad e IC 5 a ±10,5 V. Lo que no: el nivel es
-  LOG, y no lleva filtro, C10 ni IC 6. `Tope` y la cuenta del control, en `outputChannel.worklet.js`, sirven tal cual.
+  LOG, y no lleva filtro ni C10; IC 6 sí, con su ×2. `Tope` y la cuenta del control, en `outputChannel.worklet.js`, sirven tal cual.
 - **R4b, los canales sin programa nativo**: cada canal da `outputNode` (la salida individual, acoplada, ±1) y `postVcaNode` (con su continua); los grupos, `stereoBuses.A` y `.B`, `outputL` y `outputR`, ya
   recortados. Son las 8 + 4 salidas del aparato. `forcePhysicalChannels` solo rehace `channelGains`: el worklet del canal no se toca.
 - **R9, los voltímetros**: hechos aquí, con su placa. Queda el resto de R9.

@@ -79,6 +79,15 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - Los voltímetros marcan como los del aparato: Signal, a fondo con 2,7 V p-p, y sin moverse con la continua; Control, ±2,5 V a fondo.
   - Cambiar en Ajustes la respuesta de los faders se nota al momento.
   - Gasta menos: un solo procesador por canal.
+- **Las envolventes, rehechas sobre los planos de 1982** (`module_research/envelope_shapers/comprobacion_2026-12.md`):
+  - **Las entradas de tensión de Delay, Attack, Decay, Sustain y Release funcionan**: los pines se ponían y no hacían nada.
+  - Las fases son curvas, como las de un condensador, y no rectas; y el sonido sube y baja en decibelios.
+  - Los tiempos y el Sustain son los del circuito; el Delay va en línea recta, 1,66 s por división.
+  - La envolvente que sale a la matriz llega a ±10,5 V, y antes a ±5.
+  - El botón GATE va directo, sin Delay; el piloto se apaga al cerrarse la puerta; y un disparo más corto que el Delay no arranca en Triggered ni en Hold.
+  - Se pueden disparar con un sonido sin que cada vuelta de la onda las redispare. Una tensión negativa ya no dispara.
+  - En Free Run, Gated F/R y Triggered, el Sustain decide dónde empieza el Release.
+  - Los rótulos de los mandos dicen los voltios y los tiempos que de verdad salen.
 - Se quita de Ajustes la deriva térmica, que no hacía nada: los osciladores de esta máquina van compensados.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.

@@ -30,6 +30,11 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   de 61 a 72 ms, y tardaba 185. Al activarlo, la aplicación se cierra y se vuelve a abrir. **Se quita el programa nativo** que daba las de antes, y con él su compilación
   y la fila «Buffer multicanal» de Ajustes.
 - **Con una tarjeta de más de dos canales, cada uno sale por el suyo**, también en la web. Antes el navegador los mezclaba en dos.
+- **Pines con un solo toque** (Ajustes → Manejo, y en el menú de escritorio): el dedo pone o quita el pin a la primera. De serie, como hasta ahora: el primer toque dice cuál es.
+- **Los interruptores también se reinician y se asignan por MIDI**: HI/LO, voltímetros, Retrigger y las palancas del secuenciador. GATE y los botones del secuenciador, por MIDI. Con el botón
+  derecho o una pulsación larga, como en las perillas.
+- **OSC en lo que no lo tenía**: los ocho filtros, el banco de octavas y los voltímetros (`OSC.md`).
+- **Los mandos, con el teclado**: Tab para llegar y las flechas para girarlos; la vista va detrás. Y con nombre para los lectores de pantalla.
 
 ### Cambiado
 - **El sonido gasta la mitad de procesador**, y suena igual. Un patch normal cabe en un aparato seis veces más lento que un PC corriente, y con todo enchufado ya no hay cortes en el PC
@@ -150,6 +155,10 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ### Corregido
 - **Cargar un patch o reiniciar daba un chasquido** más fuerte que lo que estaba sonando. Ahora el sonido baja unas centésimas mientras se cambia todo.
 - **Un botón pulsado con el ratón nada más acabar un zoom ya no pierde el clic**: hacía falta pulsarlo otra vez.
+- **Un pin que no se puede conectar ya no se queda dibujado**, y se dice por qué.
+- **Una rampa que llega por OSC o MIDI es un solo paso de deshacer**: cada mensaje era uno, y en dos segundos se perdía el historial. Los interruptores movidos por MIDI y el HI/LO también se deshacen.
+- **Grabar en WebM no se lleva las pistas de WAV**: se guardan para cuando se vuelva, y avisa de que solo graba dos.
+- El menú de colores de los pines cambia de idioma con lo demás, y las matrices dicen en español las doce filas y columnas que salían en inglés.
 Una caza de fallos por todo el instrumento, cada uno con su test (`design/caza-bugs-2026-12/`).
 
 **Sonido**

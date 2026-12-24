@@ -27,10 +27,8 @@ Eran anteriores a la sala.
   Stop por la matriz.** En el navegador solo le llegaba la entrada de reloj.
 - [x] **El gate del teclado se quedaba abierto** si se soltaban todas las teclas en el
   corte entre dos notas, en modo retrigger.
-- [ ] **Un pin que no se puede conectar se queda dibujado.** `onToggle` es
-  asíncrono y la matriz compara con `false` la promesa, no su resultado. No se ha
-  cambiado: también quitaría los pines de módulos que aún no existen, que hoy se
-  pueden poner y se guardan en los patches.
+- [x] **Un pin que no se puede conectar se queda dibujado** (hecho, dic-2026): se quita, se
+  dice por qué y no deja paso de deshacer (`ui/pinRechazado.js`).
 - [x] **Si falla la descarga de un módulo de audio al abrir, medio Synthi se queda
   mudo sin decirlo** (hecho, dic-2026). Se reintenta tres veces con pausas; si aun así
   no se puede, se avisa y se vuelve a probar con cada toque o al volver la red, y
@@ -129,7 +127,7 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
 
 #### Por decidir
 
-- [ ] **Dos toques por pin al tacto.** Es el diseño (7ae855fc): el primero
+- [x] **Dos toques por pin al tacto** (dic-2026: hay un ajuste, «Pines con un solo toque»; de serie siguen siendo dos). Es el diseño (7ae855fc): el primero
   enseña el tooltip y el segundo, en la misma celda, conecta. Con la PiP del
   panel 5 a su tamaño, la celda mide unos 8 px en pantalla y en la vista plana
   3 px: un segundo toque que se desvía 2 px cae en la celda de al lado y

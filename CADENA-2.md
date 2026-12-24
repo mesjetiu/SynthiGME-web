@@ -12,7 +12,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 |---|---|---|
 | A1 | Lo que gasta el sonido, y la señal seguida de punta a punta | **hecho** (24-dic-2026): `design/coste/LEEME.md` |
 | A2 | Sonidos de ejemplo, sacados del Handbook y listos para abrir | **hecho** (24-dic-2026): `design/sonidos/LEEME.md` |
-| A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | **en curso** (24-dic-2026) |
+| A3 | Cabos sueltos: pines, interruptores, OSC, deshacer, accesibilidad | **hecho** (24-dic-2026) |
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | pendiente |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | pendiente |
 | A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | pendiente |
@@ -91,6 +91,10 @@ Lo que las cazas de fallos dejaron «visto y no tocado» y hoy sí se puede cerr
 - **Accesibilidad**: nombres para los lectores de pantalla en los interruptores y en los mandos, y los mandos con el teclado. Sin cambiar cómo se ve nada.
 - Código muerto que salga al paso.
 
+**Hecho.** Todo, menos lo que ya no pasaba: el eco tenía OSC, y la tarjeta de doce canales no se confunde desde que se quitó el programa nativo (un test lo fija). Los rótulos de matrices en inglés
+faltaban solo en español; los nombres grabados en el panel siguen como están en él. Los filtros van por OSC como en el quark: `/filter/1` a `4`, paso bajo, y `5` a `8`, paso alto. Los mandos con el teclado,
+en `ARCHITECTURE.md`, apartado 7. De paso: HI/LO no se podía deshacer. Fuera `modules/pulse.js` y `osc/index.js`, que no usaba nadie.
+
 ## A4. La vista en el móvil
 
 Lo medido y sin hacer, en `module_research/mueble/estudio.md` y `design/zoom-general/ESTUDIO.md`, y en la primera visita:
@@ -150,6 +154,8 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 
 - **Dónde están los sonidos de ejemplo** (A2): en ☰, al lado de «Aprender», y en una pestaña de Patches. La invitación de la primera visita no los nombra; se le podría añadir un segundo botón.
 - **Al abrir uno de teclado sale la ventana de los teclados** (A2), para tocar enseguida. Quitarlo es una línea (`sonidos/index.js`).
+- **Pines con un solo toque** (A3): de serie, apagado. Si al probarlo va mejor, se puede dejar de serie al tacto (`ui/ajustes/catalogo.js`).
+- **Una rampa por OSC o MIDI se da por acabada a los 0,5 s de silencio** (A3), y ahí queda como un paso de deshacer.
 
 ## Para que Carlos lo escuche o lo pruebe
 
@@ -161,3 +167,5 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
   - Solos: [viento](https://mesjetiu.github.io/SynthiGME-web/?sonido=viento), [pizzicato](https://mesjetiu.github.io/SynthiGME-web/?sonido=pizzicato), [tres anillos](https://mesjetiu.github.io/SynthiGME-web/?sonido=tres-anillos), [grillos](https://mesjetiu.github.io/SynthiGME-web/?sonido=grillos), [motor](https://mesjetiu.github.io/SynthiGME-web/?sonido=motor), [espejo](https://mesjetiu.github.io/SynthiGME-web/?sonido=espejo), [batalla](https://mesjetiu.github.io/SynthiGME-web/?sonido=batalla).
   - De teclado: [campana](https://mesjetiu.github.io/SynthiGME-web/?sonido=campana), [órgano](https://mesjetiu.github.io/SynthiGME-web/?sonido=organo), [dos voces](https://mesjetiu.github.io/SynthiGME-web/?sonido=dos-voces), [gongs y soplos](https://mesjetiu.github.io/SynthiGME-web/?sonido=gongs-y-soplos), [portamento](https://mesjetiu.github.io/SynthiGME-web/?sonido=portamento).
   - Del secuenciador: [secuencia](https://mesjetiu.github.io/SynthiGME-web/?sonido=secuencia), [ritmo](https://mesjetiu.github.io/SynthiGME-web/?sonido=ritmo).
+- **Pines con un solo toque, en el móvil** (A3): Ajustes → Manejo. ¿Se ponen donde se quiere, o se escapa alguno al mover la vista?
+- **Un teclado o una pedalera MIDI** (A3): pulsación larga en GATE, en un HI/LO o en un botón del secuenciador, «MIDI Learn», y tocar una tecla. GATE dura lo que se tenga la tecla.

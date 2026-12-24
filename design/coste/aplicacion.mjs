@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+// Lo que gasta el sonido con la aplicación entera: cuánto procesador se lleva el hilo de audio en cada montaje.
+//   node design/coste/aplicacion.mjs [web=../../src] [montaje,montaje…]
+//   FRENO=10 node …   deja a todo el navegador un tanto por ciento de un núcleo (cgroup), para imitar un móvil
+// 100 % es el hilo entero: por encima de unos 70, cortes.
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { abrir } from '../tutoriales/servir.mjs';
+import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
+import { MONTAJES } from './montajes.mjs';
+
+const [web = '../../src', cuales] = process.argv.slice(2);
+const SEGUNDOS = Number(process.env.SEGUNDOS || 8);
+
+/** Apunta cada nodo y cada cable, para contar los que el navegador calcula: los que llegan a la salida. */
+const APUNTAR = () => {
+  const nodos = new Map(), g = window.__grafo = { nodos };
+  const de = (n) => { if (!nodos.has(n)) nodos.set(n, new Set()); return nodos.get(n); };
+  const dueño = new WeakMap(), P = AudioNode.prototype, { connect, disconnect } = P;
+  const Real = window.AudioWorkletNode;
+  window.AudioWorkletNode = class AudioWorkletNode extends Real {
+    constructor(c, nombre, o) { super(c, nombre, o); this.__nombre = nombre; for (const p of this.parameters.values()) dueño.set(p, this); }
+  };
+  P.connect = function (a, ...r) { de(this).add(a); const v = connect.call(this, a, ...r); return v; };
+  P.disconnect = function (a, ...r) { if (a instanceof AudioNode || a instanceof AudioParam) de(this).delete(a); else de(this).clear(); return a === undefined ? disconnect.call(this) : disconnect.call(this, a, ...r); };
+  g.contar = () => {
+    const alReves = new Map();
+    for (const [n, van] of nodos) for (let a of van) { a = a instanceof AudioParam ? dueño.get(a) ?? a : a; if (!alReves.has(a)) alReves.set(a, []); alReves.get(a).push(n); }
+    const vivos = new Set(), cola = [...alReves.keys()].filter(n => n instanceof AudioDestinationNode || n instanceof AnalyserNode || n instanceof AudioParam);
+    while (cola.length) { const n = cola.pop(); if (vivos.has(n)) continue; vivos.add(n); cola.push(...alReves.get(n) ?? []); }
+    const cuenta = {};
+    for (const n of vivos) { const k = n.__nombre ?? n.constructor.name.replace('Node', ''); cuenta[k] = (cuenta[k] ?? 0) + 1; }
+    return Object.entries(cuenta).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ');
+  };
+};
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+
+/** Lo que lleva gastado cada hilo de los navegadores que cuelgan de este proceso, en ns. */
+export function hilos() {
+  const de = new Map(execFileSync('ps', ['-eo', 'pid=,ppid=']).toString().trim().split('\n').map(l => l.trim().split(/\s+/).map(Number)));
+  const mio = (p) => { for (; p > 1; p = de.get(p) ?? 0) if (p === process.pid) return true; return false; };
+  const r = new Map();
+  for (const pid of [...de.keys()].filter(mio)) {
+    try {
+      for (const t of readdirSync(`/proc/${pid}/task`)) {
+        r.set(`${pid}/${t}`, { nombre: readFileSync(`/proc/${pid}/task/${t}/comm`, 'utf8').trim(), ns: Number(readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ')[0]) });
+      }
+    } catch { /* se ha ido */ }
+  }
+  return r;
+}
+
+export async function montar(page, { mandos, pines, vacio }) {
+  if (vacio) {
+    await page.goto(new URL('assets/js/app.js', page.url()).href);   // cualquier página del servidor que no sea la aplicación
+    await page.evaluate(async () => {
+      const audioCtx = new AudioContext({ latencyHint: 'interactive' });
+      const nada = 'registerProcessor("nada", class extends AudioWorkletProcessor { process() { return true; } })';
+      await audioCtx.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(nada)}`);
+      new AudioWorkletNode(audioCtx, 'nada').connect(audioCtx.destination);
+      await audioCtx.resume();
+      window._synthApp = { engine: { audioCtx } };
+    });
+    return;
+  }
+  const celdas = pines.map(([m, de, a, color]) => { const c = celdaDe([m, de, a]); if (!c) throw new Error(`no hay pin ${m} ${de} → ${a}`); return [m, c.r, c.c, color]; });
+  await page.evaluate(async ({ mandos, celdas }) => {
+    const app = window._synthApp;
+    app._mandosDeCoste ??= (window.__mandosDe ?? (await import('./assets/js/sala/mandos.js')).mandosDe)(app);
+    await app.ensureAudio(); await app.engine.audioCtx.resume(); await app.engine.ensureWorkletReady();
+    for (const [m, r, c, color] of celdas) await (m === 'audio' ? app._handlePanel5AudioToggle : app._handlePanel6ControlToggle).call(app, r, c, true, color);
+    for (const [k, v] of Object.entries(mandos)) {
+      const mando = app._mandosDeCoste.get(k);
+      if (!mando) throw new Error(`no hay mando ${k}`);
+      mando.poner(v);
+    }
+  }, { mandos, celdas });
+}
+
+if (process.argv[1] === new URL(import.meta.url).pathname) {
+  // Ocioso, el procesador baja de 3,5 GHz a 0,8 y todo parece gastar el triple: un hilo dando vueltas en otro núcleo lo mantiene arriba
+  const marcha = spawn(process.execPath, ['-e', 'for(;;);'], { stdio: 'ignore' });
+  process.on('exit', () => marcha.kill());
+  for (const nombre of cuales ? cuales.split(',') : Object.keys(MONTAJES)) {
+    const { page, errores, cerrar } = await abrir({ web, antes: APUNTAR });
+    await montar(page, MONTAJES[nombre]);
+    await espera(4000);
+    const reloj = () => page.evaluate(() => [window._synthApp.engine.audioCtx.currentTime, performance.now() / 1000]);
+    const antes = hilos(), [a0, r0] = await reloj(), t0 = process.hrtime.bigint();
+    await espera(SEGUNDOS * 1000);
+    const luego = hilos(), pasa = Number(process.hrtime.bigint() - t0), [a1, r1] = await reloj();
+    const gasto = [...luego].map(([k, h]) => ({ ...h, pct: 100 * (h.ns - (antes.get(k)?.ns ?? 0)) / pasa })).sort((a, b) => b.pct - a.pct);
+    console.log(`${nombre.padEnd(9)} ${gasto.filter(h => /Audio/.test(h.nombre) && h.pct > 0.05).map(h => `${h.nombre} ${h.pct.toFixed(1)} %`).join(' · ')} · el reloj del audio va al ${(100 * (a1 - a0) / (r1 - r0)).toFixed(1)} %`);
+    if (process.env.GRAFO) console.log('  nodos que se calculan:', await page.evaluate(() => window.__grafo.contar()));
+    if (process.env.ERRORES && errores.length) console.log('  errores:', [...new Set(errores)].slice(0, 4).join(' | ').slice(0, 400));
+    await cerrar();
+  }
+  process.exit(0);
+}

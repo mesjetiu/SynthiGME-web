@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 
-export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tactil = false, dpr = 1, almacen = {}, busqueda = '' } = {}) {
+export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tactil = false, dpr = 1, almacen = {}, busqueda = '', antes } = {}) {
   const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), web);
   const srv = createServer(async (req, res) => {
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -28,6 +28,7 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
     const base = { 'synthigme-efectos-forzados': 'quality', 'synthigme-telemetry-enabled': 'false', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es', 'synthigme-modo-trabajo': 'zoom' };
     for (const [k, v] of Object.entries({ ...base, ...mio })) if (v !== null) localStorage.setItem(k, v);
   }, almacen);
+  if (antes) await ctx.addInitScript(antes);
   const page = await ctx.newPage();
   const errores = [];
   page.on('pageerror', e => errores.push(e.stack || e.message));

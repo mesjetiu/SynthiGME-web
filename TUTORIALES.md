@@ -90,7 +90,12 @@ ondas», bajar la onda anterior), y entonces **lo dice el texto**.
 
 **Los valores son los que guarda el patch, no siempre los del dial**: el nivel de una onda va de 0 a 1 (0,6 es
 el 6 del dial); la frecuencia y los faders, de 0 a 10. `log` es para quien tenga los faders en respuesta
-logarítmica, con la que por debajo de 8 casi no se oye. Una sola `meta` sirve para cuatro cosas: **qué se ilumina, cuándo está hecho, qué hace
+logarítmica, con la que por debajo de 8 casi no se oye.
+
+**Lo que no es un mando** también es una meta: `{ pulsa: 'tecla/upper', veces: 3 }` (o una tecla suelta, `gate/1`, `boton/runForward`), con
+la fuerza, ligadas o con el otro teclado a la vez si hace falta; `{ vista: 'teclados' }`, acercarse; y `{ sinPin: [...] }`, quitar un pin. **Varias
+en un paso** van en una lista (`meta: [ …, … ]`), en cualquier orden: brilla la primera que falta, y sus textos son listas también.
+Una sola `meta` sirve para cuatro cosas: **qué se ilumina, cuándo está hecho, qué hace
 «Hazlo por mí» y cómo se prueba**. Los textos van aparte, por idioma.
 
 ### Lo que ya existe y se aprovecha
@@ -129,10 +134,11 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 | `catalogo.js`, `textos/es.js` | Los tutoriales, como datos, y sus textos con la fuente de cada dato histórico |
 | `metas.js` | Una meta sobre el Synthi: qué es, si está hecha, hacerla |
 | `filas.js`, `modulos.js` | El nombre de cada fila y columna de las dos matrices, y la caja de cada aparato, sacados de los blueprints |
-| `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos, filtro, altura, mapa de paneles, años |
+| `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos, filtro, altura, notas de un teclado, mapa de paneles, años |
 | `guia.js` | Por qué paso se va, las fotos, atrás, repetir, reponer, lo montado, comparar, seguir otro día |
 | `memoria.js` | La copia de lo que había y el progreso, en `localStorage` |
 | `sitio.js`, `aro.js` | Dónde se ve lo señalado; el aro, la fila y la columna |
+| `aparte.js` | Lo que cambia entre un panel y el teclado doble, que va delante del mueble y tiene su propia ventana |
 | `tarjeta.js`, `menu.js`, `index.js` | La tarjeta, el menú, y todo junto |
 | `entrada.js` | Abrir el menú o un tutorial: el botón, el menú de escritorio y la dirección |
 
@@ -146,6 +152,9 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
   entero, con el mismo zoom de abrir, y el panel al que se va con el doble toque. *Hazlo por mí* va al panel entero
   si lo que hay que tocar se ve ya bastante grande; si no (el móvil), más cerca.
 - **En el modo Ventanas** no hay a qué acercarse: el paso abre la ventana de su panel, como antes.
+  La del teclado se quita de delante cuando el paso siguiente es en un panel.
+- **La nota que guarda cada teclado** va en la foto del paso: sin ella, *Atrás* sonaría a otra altura. Y un tutorial puede pedir cómo se quedan
+  las teclas de la pantalla (`toque: 'legato'`); al salir vuelve lo que cada uno tuviera.
 - **Si se cierra la página a mitad**, al volver se pregunta: continuar en ese paso o recuperar lo que se tenía.
 - **Cargar otro sonido a mitad** cambiaba el Synthi entero sin preguntar, y la tarjeta daba todo por estropeado. Ahora pregunta
   (`antesDeCargar`, en `ui/patchBrowser.js`): seguir el tutorial, o cargarlo y dejar el tutorial a medias para otro día.
@@ -163,6 +172,8 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
     node design/tutoriales/otras.mjs <carpeta>        # modo Ventanas, sin vista híbrida, ventana de pie
     node design/tutoriales/guardar.mjs <carpeta> pc   # o movil: guardar un patch a mitad del tutorial, y cargar otro
     node design/tutoriales/probar_sitio.mjs           # que el aro caiga donde se ve el mando
+    node design/tutoriales/tocar_teclados.mjs <carpeta>  # o movil, pie, ventanas: teclas, pulsadores y la palanca, tocados de verdad
+    node design/tutoriales/medir_teclados.mjs         # los números de los que salen los textos de los teclados
 
 ### Tests
 
@@ -185,12 +196,12 @@ instrumento no rompe un tutorial sin que nadie se entere.
 
 Carlos dio por bueno el primero el 23-dic-2026 y pidió el curso entero: manejar el Synthi, conocerlo como objeto
 histórico, la teoría básica (ondas, filtros, síntesis), lo que viene en los manuales, diciéndolo, y lo difícil
-(envolventes, secuenciador). Son **diez cursos y 69 tutoriales**, más las recetas y los retos. Cada curso va de menos a más y se puede
+(envolventes, secuenciador). Son **diez cursos y 73 tutoriales**, más las recetas y los retos. Cada curso va de menos a más y se puede
 entrar por cualquiera; dentro, cada tutorial dice cuál conviene haber hecho antes, sin obligar.
 
 Nivel: ● para cualquiera, ●● con lo básico hecho, ●●● para quien quiere más. **M** = sale de un manual (abajo).
 Todas las filas, columnas y mandos que hacen falta existen ya, comprobado con los blueprints y `sala/mandos.js`;
-de los que no son mandos (teclas, botones del secuenciador) se habla en «Lo que le falta al motor».
+y los que no son mandos (teclas, pulsadores, botones del secuenciador) también se pueden pedir.
 **Lo que cada uno prometa que se oye hay que medirlo antes de escribirlo, y Carlos lo escucha antes de publicarlo.**
 
 ### 1. Conocer el Synthi
@@ -261,9 +272,22 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 | 6.2 | **Vibrato y sirena** *(hecho)* | Un oscilador lento a la altura de otro | ● M |
 | 6.3 | Trémolo | El mismo, al volumen del canal | ● M |
 | 6.4 | El joystick | Dos cosas con una mano: altura y filtro | ● |
-| 6.5 | El teclado | Altura, disparo y pulsación: tres voltajes distintos | ●● M |
+| 6.5 | Los teclados *(hechos, en su propio curso, abajo)* | Altura, disparo y pulsación: tres voltajes distintos | ●● M |
 | 6.6 | El azar | Voltajes al azar, y ruido muy lento | ●● M |
-| 6.7 | Deslizar notas | El *slew limiter*: portamento, y según lo fuerte que se toque | ●● M |
+| 6.7 | **De una nota a otra, resbalando** *(hecho, en «Los teclados»)* | El *slew limiter*: portamento. Falta que dependa de lo fuerte que se toque: medido, se nota muy poco | ●● M |
+
+**Los teclados** (curso propio en el menú, 24-dic-2026). En vez de un solo 6.5, uno por orden:
+
+| | Tutorial | Qué se aprende | |
+|---|---|---|---|
+| T.1 | **El teclado manda la altura** *(hecho)* | Un teclado no suena: da órdenes. La altura se queda al soltar | ● M |
+| T.2 | **Que cada nota empiece y acabe** *(hecho)* | El disparo y la envolvente, y por qué uno tiene memoria y el otro no | ●● M |
+| T.3 | **Flojo y fuerte** *(hecho)* | La fuerza, al volumen, al revés y a un filtro | ●● M |
+| T.4 | **Ligar o atacar** *(hecho)* | La palanca de cada teclado | ●● M |
+| T.5 | **De una nota a otra, resbalando** *(hecho)* | 6.7 | ●● M |
+| T.6 | **Dos teclados, dos voces** *(hecho)* | El montaje del Handbook para empezar (fig. 21), sin la fuerza | ●● M |
+
+Lo de los teclados que es del curso 9, grabar lo que se toca (9.3), se queda allí: sin el secuenciador no hay nada que enseñar.
 
 ### 7. Maneras de hacer síntesis
 
@@ -315,8 +339,8 @@ y el tutorial empieza con el mando movido, para que haya algo que afinar.
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
 | 10.1 | Afinar un oscilador | Con el frecuencímetro y de oído, hasta que los batidos se paran | ● |
-| 10.2 | Que la octava sea una octava | El *pitch spread* del teclado: se toca una octava y se ajusta hasta que lo es. La nota que apenas se mueve y hace de eje | ●● M |
-| 10.3 | Dos teclados de acuerdo | Los dos afinados entre sí, y comprobados de punta a punta | ●● M |
+| 10.2 | **Afinar la octava** *(hecho)* | El *pitch spread* del teclado: se toca una octava y se ajusta hasta que lo es. La nota que no se mueve, que aquí es la más grave. Y al final, cuartos de tono | ●● M |
+| 10.3 | **Los dos teclados, de acuerdo** *(hecho)* | Los dos afinados entre sí, y comprobados de punta a punta | ●● M |
 | 10.4 | Octavas que no lo son | Lo mismo, a propósito: un teclado en cuartos de tono, o al revés | ●● M |
 | 10.5 | Afinar el secuenciador | Primero que la nota no baile; luego, que los intervalos sean los que son | ●●● M |
 | 10.6 | Cómo se ajustaba por dentro | El procedimiento del taller en 1982: cinco voltios en la nota más alta y cero en la más baja, y los tornillos que aquí no hay | ●●● M |
@@ -360,17 +384,19 @@ frase suelta, y un test exige que esté completo.
 
 ## Lo que le falta al motor
 
-Los puntos 1, 2, 3, 5, 6, 9, 10 y 11 están **hechos** (tanda 1). Quedan el 4, el 7 y el 8.
+Los puntos 1, 2, 3, 5, 6, 9, 10 y 11 están **hechos** (tanda 1), y el 4 y el 7, con los teclados. Queda el 8, que para afinar los teclados no
+ha hecho falta: aquí el mismo mando da siempre los mismos cents, así que se mira el mando, con una holgura de unos pocos. Hará falta para afinar
+algo que se pueda conseguir de varias maneras (10.1, 3.7).
 
 | | Qué | Para |
 |---|---|---|
 | ✓ 1 | **Pasos de mirar** (`mira`): brilla algo, se explica, y se pasa con *Siguiente*. Un mando, un módulo entero o un panel | Cursos 1 y 2, y presentar cada aparato |
 | ✓ 2 | **Empezar con lo ya sabido puesto** (`monta`): un tutorial de filtros no puede repetir los cinco pasos del primero. La portada dice qué viene montado | Todos desde el 3 |
 | ✓ 3 | **Todas las filas y columnas** por su nombre | Todos |
-| 4 | **Varias cosas en un paso**, y quitar un pin | 3.7, 5.2, 7.2 |
+| ✓ 4 | **Varias cosas en un paso**, y quitar un pin | 3.7, 5.2, 7.2 |
 | ✓ 5 | **Comparar**: un botón que va y viene entre antes y ahora | 3.4, 4.1, 1.6 |
 | ✓ 6 | **Dibujos** en la tarjeta, propios y en SVG: una onda, sus armónicos, lo que quita un filtro, la forma de una envolvente | Cursos 3, 4, 5 y 7 |
-| 7 | **Lo que no es un mando**: tocar una tecla, los pulsadores de las envolventes, los botones del secuenciador, la vista | 1.3, 5.1, 6.5 y todo el 9 |
+| ✓ 7 | **Lo que no es un mando**: tocar una tecla, los pulsadores de las envolventes, los botones del secuenciador, la vista | 1.3, 5.1, 6.5 y todo el 9 |
 | 8 | **Metas que se miden, no que se leen**: «la octava está afinada», con holgura en cents, valga lo que valga el mando | Todo el 10, y 3.7 |
 | ✓ 9 | **La procedencia** (`fuente`) y **«conviene antes»** (`antes`) | Todos |
 | ✓ 10 | **El menú**: los cursos, con lo hecho, lo que está a medias y la duración | Con la primera tanda |
@@ -397,6 +423,7 @@ Lo pide Carlos (23-dic-2026):
    cada clase: 1.1 (mirar), 3.4 (teoría con dibujos), 4.1 (filtro), 6.2 (de manual, citado) y 2.1 (historia).
    **Carlos los prueba** antes de seguir en serie.
 3. **Tanda 2:** lo que queda de 1 y 3 (la invitación de la primera visita ya está). **Aquí ya hay algo que se podría publicar**, con sus siete idiomas.
+   *(Antes de la tanda 2, por encargo de Carlos: los teclados, hechos el 24-dic-2026, y el curso 9.)*
 4. **Tanda 3:** 4 y 5. **Tanda 4:** 6 y 8. **Tanda 5:** 7. **Tanda 6:** 9 y 10. **Tanda 7:** lo que quede de 2, recetas y retos.
 
 **Cada tanda, una conversación, y de una en una.** Al acabarla: tests verdes, web de prueba al día, y a escuchar. Los

@@ -11,6 +11,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **El Invertor/Buffer del panel 4** (planos D100-15 de 1982): suma un voltaje fijo (Offset) al que entra y lo saca igual, atenuado o del revés (Gain). Entrada en la
   columna 65 de la matriz de control y salida en la fila 122. Para tocar el teclado con la escala al revés, o corrida. Con OSC (`/invertor/gain`, `/invertor/offset`), patches y sala.
 - **Una invitación al llegar por primera vez**: hacer sonar el Synthi en tres minutos, paso a paso. Se cierra y no vuelve.
+- **Tutoriales de los teclados** (☰ → Aprender, en español): ocho, en dos cursos nuevos. La altura, el disparo y la fuerza, cada una por su lado; ligar o atacar; resbalar de una
+  nota a otra; los dos teclados a la vez; afinar la octava, y poner de acuerdo los dos. Se tocan con el ratón, los dedos o un teclado MIDI.
+  - Con el móvil de pie, la tarjeta de un tutorial ya no sale recortada y lo de más abajo del Synthi (el teclado) puede subir por encima de ella.
 - **El teclado doble, en su sitio**: está delante del mueble, bajo el reposabrazos y con sus patas, como en el Synthi 100 del GME de Cuenca.
   Se ve en perspectiva y se aplana al ampliar, a la vez que el pupitre. De lejos, un toque lo acerca; de cerca suena, también con acordes.
   Se puede sacar a su ventana, y al cerrarla vuelve a su sitio. Las teclas pulsadas se ven hundirse también de lejos.
@@ -65,6 +68,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - Se acabaron las notas colgadas: al desenchufar un teclado MIDI, borrar o cambiar su asignación, o mandar All Notes Off. Y dos dedos en la
     misma tecla son una sola: suena hasta que se levanta el último.
   - El modo Legato de los dedos liga de verdad: con el selector en Key Release, la envolvente no vuelve a empezar.
+  - Y liga cada teclado por su lado: antes, tocar en uno soltaba la tecla del otro, y con el ratón no se podía tocar a dos voces.
+  - Un clic en la rendija entre dos teclas blancas ya no se pierde.
   - Con el dedo o el ratón, la fuerza es dónde se toca la tecla: arriba, flojo; en el borde de delante, fuerte. Se nota con Key Velocity
     fuera del centro.
   - Las notas de fuera del teclado (61 teclas, del do 36 al 96) ya no suenan por MIDI ni por OSC: daban voltajes que el de verdad no puede dar.

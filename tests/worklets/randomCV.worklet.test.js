@@ -21,13 +21,14 @@ describe('generador aleatorio: lo que sale del worklet es lo que dan las piezas'
   });
 
   it('con Variance al mínimo es un reloj, y los tiempos se abren por igual hacia lo corto y lo largo', () => {
-    const huecos = (variance) => {
-      const d = disparos(nuevoAleatorio().pasar(300, { variance }).key);
+    const huecos = (variance, segundos) => {
+      const d = disparos(nuevoAleatorio().pasar(segundos, { variance }).key);
       return d.slice(1).map((x, i) => (x - d[i]) / FS);
     };
-    const fijos = huecos(-5);
+    const fijos = huecos(-5, 60);
     assert.ok(maximo(fijos) - minimo(fijos) < 0.001);
-    const sueltos = huecos(5).sort((a, b) => a - b);
+    // Veinte minutos: con cinco, la mediana se sale de la media octava una de cada veinte veces
+    const sueltos = huecos(5, 1200).sort((a, b) => a - b);
     const [corto, medio, largo] = [0.1, 0.5, 0.9].map((q) => sueltos[Math.floor(q * sueltos.length)]);
     assert.ok(Math.abs(Math.log2(medio / 0.5)) < 0.5, `el de en medio, ${medio} s`);
     assert.ok(medio / corto > 5 && largo / medio > 5, `${corto}, ${medio} y ${largo} s`);

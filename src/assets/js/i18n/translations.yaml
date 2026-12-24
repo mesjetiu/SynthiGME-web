@@ -1771,13 +1771,13 @@ audio.mode.multichannel.desc:
   cs: "Každý výstup na svém portu; propojují se v qpwgraph"
 
 audio.mode.unavailable:
-  en: "Multichannel needs PipeWire"
-  es: "El multicanal necesita PipeWire"
-  fr: "Le multicanal nécessite PipeWire"
-  de: "Mehrkanal braucht PipeWire"
-  it: "Il multicanale richiede PipeWire"
-  pt: "O multicanal precisa do PipeWire"
-  cs: "Vícekanálový režim vyžaduje PipeWire"
+  en: "Multichannel works only on Linux, with PipeWire"
+  es: "El multicanal solo funciona en Linux, con PipeWire"
+  fr: "Le multicanal ne fonctionne que sous Linux, avec PipeWire"
+  de: "Mehrkanal funktioniert nur unter Linux, mit PipeWire"
+  it: "Il multicanale funziona solo su Linux, con PipeWire"
+  pt: "O multicanal só funciona no Linux, com PipeWire"
+  cs: "Vícekanálový režim funguje jen v Linuxu, s PipeWire"
 
 # Sección salidas
 audio.outputs.title:
@@ -1938,15 +1938,6 @@ audio.latency.webAudio:
   pt: "Buffer de som"
   cs: "Zvukový buffer"
 
-audio.latency.multichannel:
-  en: "Multichannel buffer"
-  es: "Colchón del multicanal"
-  fr: "Tampon multicanal"
-  de: "Mehrkanalpuffer"
-  it: "Buffer multicanale"
-  pt: "Buffer multicanal"
-  cs: "Vícekanálový buffer"
-
 audio.latency.interactive:
   en: "~10 ms (immediate)"
   es: "~10 ms (inmediata)"
@@ -1992,51 +1983,6 @@ audio.latency.maximum:
   pt: "~200 ms (máxima)"
   cs: "~200 ms (maximální)"
 
-audio.latency.veryLow:
-  en: "very low"
-  es: "muy baja"
-  fr: très basse
-  de: sehr niedrig
-  it: molto bassa
-  pt: muito baixa
-  cs: velmi nízká
-
-audio.latency.low:
-  en: "low"
-  es: "baja"
-  fr: basse
-  de: niedrig
-  it: bassa
-  pt: baixa
-  cs: nízká
-
-audio.latency.normal:
-  en: "normal"
-  es: "normal"
-  fr: normale
-  de: normal
-  it: normale
-  pt: normal
-  cs: normální
-
-audio.latency.high:
-  en: "high"
-  es: "alta"
-  fr: haute
-  de: hoch
-  it: alta
-  pt: alta
-  cs: vysoká
-
-audio.latency.veryHigh:
-  en: "very high"
-  es: "muy alta"
-  fr: très haute
-  de: sehr hoch
-  it: molto alta
-  pt: muito alta
-  cs: velmi vysoká
-
 audio.latency.total:
   en: "Estimated total"
   es: "Total estimado"
@@ -2054,15 +2000,6 @@ audio.latency.restartRequired:
   it: "Cambia alla prossima apertura dell'applicazione"
   pt: "Muda ao voltar a abrir a aplicação"
   cs: "Změní se po novém otevření aplikace"
-
-audio.latency.reconnectRequired:
-  en: "Changes when multichannel is turned off and on again"
-  es: "Cambia al quitar y volver a poner el multicanal"
-  fr: "Change en quittant puis remettant le multicanal"
-  de: "Gilt nach Aus- und Wiedereinschalten des Mehrkanalmodus"
-  it: "Cambia togliendo e rimettendo il multicanale"
-  pt: "Muda ao tirar e voltar a pôr o multicanal"
-  cs: "Změní se po vypnutí a zapnutí vícekanálového režimu"
 
 # Permisos de micrófono denegados
 audio.permission.denied.message:

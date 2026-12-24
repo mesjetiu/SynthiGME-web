@@ -15,7 +15,7 @@ global.CustomEvent = dom.window.CustomEvent;
 global.requestAnimationFrame = (cb) => setTimeout(cb, 0);
 
 const { AudioSettingsModal, MEZCLAS } = await import('../../src/assets/js/ui/audioSettingsModal.js');
-const { tomas } = await import('../../src/assets/js/multicanal.js');
+const { TOMAS } = await import('../../src/assets/js/multicanal.js');
 const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
 
 const fila = (n, ...puestos) => Array.from({ length: n }, (_, i) => puestos.includes(i));
@@ -143,12 +143,15 @@ describe('conexiones de cada tarjeta', () => {
     assert.equal(modal.outputRouting[0][0], true);
   });
 
-  it('en multicanal, cambiar una entrada con menos tomas no borra las demás', () => {
-    localStorage.setItem(STORAGE_KEYS.INPUT_ROUTING_MULTICHANNEL, JSON.stringify(Array.from({ length: 12 }, () => fila(8, 2))));
+  it('las conexiones de cuando había doce salidas y ocho entradas siguen valiendo; las tomas nuevas, como de serie', () => {
+    localStorage.setItem(STORAGE_KEYS.INPUT_ROUTING_MULTICHANNEL, JSON.stringify(Array.from({ length: 8 }, () => fila(8, 2))));
+    localStorage.setItem(STORAGE_KEYS.TREATMENT_RETURN_ROUTING_MULTICHANNEL, JSON.stringify(Array.from({ length: 8 }, () => fila(4, 1))));
+    localStorage.setItem(STORAGE_KEYS.AUDIO_ROUTING_MULTICHANNEL, JSON.stringify(Array.from({ length: 8 }, () => fila(12, 3))));
     const modal = abrir();
-    assert.equal(modal.inputMultichannelRouting.length, 8);
-    modal._cambiar('inputMultichannelRouting', 0, 0);
-    assert.deepEqual(leer(STORAGE_KEYS.INPUT_ROUTING_MULTICHANNEL).slice(8), Array(4).fill(fila(8, 2)));
+    modal.updatePhysicalChannels(16, TOMAS.salidas, true);
+    assert.deepEqual(modal.inputMultichannelRouting.map(f => f.indexOf(true)), [...Array(8).fill(2), -1, -1, -1, -1]);
+    assert.deepEqual(modal.treatmentReturnMultichannelRouting.map(f => f.indexOf(true)), [...Array(8).fill(1), 0, 1, 2, 3]);
+    assert.deepEqual(modal.outputRouting, Array.from({ length: 8 }, () => fila(16, 3)));
   });
 });
 
@@ -158,7 +161,7 @@ describe('la matriz que se ve', () => {
     try {
       const modal = abrir();
       const pagina = modal.createEmbeddableContent();
-      modal.updatePhysicalChannels(16, tomas().salidas, true);
+      modal.updatePhysicalChannels(16, TOMAS.salidas, true);
       const cruces = (n) => [...pagina.querySelectorAll('.settings-connections')][n].querySelectorAll('.connections__cross');
       const vistas = (n, tablas) => [...cruces(n)].map(b => {
         const antes = tablas.map(x => structuredClone(modal[x]));
@@ -170,7 +173,7 @@ describe('la matriz que se ve', () => {
       });
       const deSalida = vistas(0, ['stereoBusRouting', 'outputRouting', 'treatmentSendRouting']);
       assert.equal(deSalida.length, 16 * 16);
-      const s = tomas().salidas;
+      const s = TOMAS.salidas;
       for (const [titulo, tabla, f, c] of deSalida) {
         const nombre = { stereoBusRouting: MEZCLAS[f], outputRouting: `Out ${f + 1}`, treatmentSendRouting: `Send ${f + 1}` }[tabla];
         assert.equal(titulo, `${nombre} → ${s[c]}`);
@@ -178,7 +181,7 @@ describe('la matriz que se ve', () => {
       const deEntrada = vistas(1, ['inputMultichannelRouting', 'treatmentReturnMultichannelRouting']);
       assert.equal(deEntrada.length, 12 * 12);
       for (const [titulo, tabla, f, c] of deEntrada) {
-        assert.equal(titulo, `${tomas().entradas[f].replace(/_/g, ' ')} → ${tabla === 'inputMultichannelRouting' ? 'In' : 'Ret'} ${c + 1}`);
+        assert.equal(titulo, `${TOMAS.entradas[f].replace(/_/g, ' ')} → ${tabla === 'inputMultichannelRouting' ? 'In' : 'Ret'} ${c + 1}`);
       }
     } finally { delete window.multicanalAPI; }
   });

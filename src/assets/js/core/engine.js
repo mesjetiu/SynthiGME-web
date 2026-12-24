@@ -799,8 +799,8 @@ export class AudioEngine {
 
   /**
    * Fuerza la arquitectura de salida a N canales.
-   * Útil para multicanal nativo (Electron) donde no podemos detectar canales
-   * via destination.maxChannelCount pero necesitamos 8 canales lógicos.
+   * La usa el multicanal de escritorio, que reparte los canales entre dos tarjetas:
+   * destination.maxChannelCount solo cuenta los de una.
    * 
    * @param {number} channelCount - Número de canales a forzar
    * @param {string[]} [labels] - Etiquetas opcionales para los canales
@@ -818,7 +818,7 @@ export class AudioEngine {
     // Guardar flag para _rebuildOutputArchitecture
     this._skipDestinationConnect = skipDestinationConnect;
     
-    // Para multicanal nativo, configurar ruteo 1:1 (bus N → canal N)
+    // Para el multicanal, configurar ruteo 1:1 (bus N → canal N)
     // Esto asegura que cada bus vaya a su canal correspondiente
     if (skipDestinationConnect) {
       this._outputRoutingMatrix = [];

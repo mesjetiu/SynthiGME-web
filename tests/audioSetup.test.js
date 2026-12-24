@@ -120,7 +120,7 @@ describe('ensureAudio — dsp habilitado', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('activateMultichannelOutput', () => {
-  it('devuelve success:false si no hay multichannelAPI (browser mode)', async () => {
+  it('devuelve success:false si no hay audio en marcha', async () => {
     const app = buildMockApp({
       engine: buildMockEngine({ audioCtx: null }),
     });
@@ -135,7 +135,7 @@ describe('activateMultichannelOutput', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('activateMultichannelInput', () => {
-  it('devuelve success:false si no hay multichannelAPI (browser mode)', async () => {
+  it('devuelve success:false si las salidas no están en marcha', async () => {
     const app = buildMockApp({
       engine: buildMockEngine({ audioCtx: null }),
     });

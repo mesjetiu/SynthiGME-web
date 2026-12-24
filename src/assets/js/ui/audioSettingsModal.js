@@ -18,7 +18,7 @@
 import { t, onLocaleChange } from '../i18n/index.js';
 import { createLogger } from '../utils/logger.js';
 import { latenciaElegida } from '../utils/audio.js';
-import { esTarjetaNuestra, sinNativo, tomas } from '../multicanal.js';
+import { TOMAS, esTarjetaNuestra, hayMulticanal } from '../multicanal.js';
 import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNELS } from '../utils/constants.js';
 import { el, grupo, fila, desplegable, filaBoton, filaSigue, subpagina, boton, parrafo, detalleDe, escribir } from './ajustes/piezas.js';
 import { crearMatriz } from './ajustes/matrizConexiones.js';
@@ -33,8 +33,6 @@ const numeradas = (nombre, n) => Array.from({ length: n }, (_, i) => `${nombre} 
 /** latencyHint → milisegundos aproximados */
 const LATENCIAS = { interactive: 10, balanced: 25, playback: 50, '0.1': 100, '0.2': 200 };
 const TEXTO_LATENCIA = { '0.1': 'safe', '0.2': 'maximum' };
-/** Colchón del multicanal con programa nativo: ms → texto */
-const COLCHONES = { 10: 'veryLow', 21: 'low', 42: 'normal', 85: 'high', 170: 'veryHigh' };
 
 const nunca = () => false;
 
@@ -81,9 +79,8 @@ export class AudioSettingsModal {
     this._micDenegado = false;
     localStorage.removeItem(STORAGE_KEYS.MIC_PERMISSION_DENIED);
 
-    this.inputMultichannelLabels = tomas().entradas;
+    this.inputMultichannelLabels = TOMAS.entradas;
     this._latenciaAlArrancar = latenciaElegida();
-    this._multichannelLatencyMs = parseInt(localStorage.getItem(STORAGE_KEYS.AUDIO_LATENCY) || '42', 10);
 
     // Las de salida, al saber qué canales hay (updatePhysicalChannels)
     this.outputRouting = null;
@@ -330,11 +327,6 @@ export class AudioSettingsModal {
     return tabla.some(f => f?.[index] === true);
   }
 
-  /** Colchón del multicanal con programa nativo, en ms. */
-  getConfiguredLatencyMs() {
-    return this._multichannelLatencyMs || 42;
-  }
-
   // ═══════════════════════════════════════════════════════════════════════════
   // MODO Y TARJETAS
   // ═══════════════════════════════════════════════════════════════════════════
@@ -391,23 +383,11 @@ export class AudioSettingsModal {
       this.availableOutputDevices = elegibles.filter(d => d.kind === 'audiooutput');
       this.availableInputDevices = elegibles.filter(d => d.kind === 'audioinput');
       this._hasMediaPermission = todas.some(d => d.label);
-      await this._mirarMulticanal();
+      this.multichannelAvailable = hayMulticanal();
     } catch (e) {
       log.warn(' Error enumerating devices:', e);
     }
     this._refrescar();
-  }
-
-  async _mirarMulticanal() {
-    this.multichannelAvailable = sinNativo();
-    if (this.multichannelAvailable || !window.multichannelAPI) return;
-    try {
-      const { available, reason } = await window.multichannelAPI.checkAvailability();
-      this.multichannelAvailable = available;
-      if (!available) log.info(' Multichannel not available:', reason);
-    } catch (e) {
-      log.warn(' Error checking multichannel availability:', e);
-    }
   }
 
   /**
@@ -479,19 +459,6 @@ export class AudioSettingsModal {
       localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, latencia.control.value);
       this._refrescar();
     });
-    const colchon = desplegable({
-      id: 'multichannel-latency',
-      nombre: 'audio.latency.multichannel',
-      detalle: 'audio.latency.reconnectRequired',
-      opciones: Object.keys(COLCHONES).map(ms => [ms, ''])
-    });
-    colchon.control.value = String(this._multichannelLatencyMs);
-    colchon.control.addEventListener('change', () => {
-      this._multichannelLatencyMs = parseInt(colchon.control.value, 10);
-      localStorage.setItem(STORAGE_KEYS.AUDIO_LATENCY, colchon.control.value);
-      window.multichannelAPI?.setLatency?.(this._multichannelLatencyMs);
-      this._refrescar();
-    });
     const total = el('span', 'settings-row__value');
 
     const irSalida = filaSigue({ nombre: 'audio.outputs.title', subpagina: 'conexiones-salida' });
@@ -502,7 +469,7 @@ export class AudioSettingsModal {
     this.inputMatrixContainer = el('div', 'settings-connections');
 
     this._vista = {
-      modo, salida, entrada, permiso, latencia, colchon, total,
+      modo, salida, entrada, permiso, latencia, total,
       totalFila: fila({ nombre: 'audio.latency.total', control: [total] }),
       irSalida, irEntrada, tarjetaSalida, tarjetaEntrada
     };
@@ -510,7 +477,7 @@ export class AudioSettingsModal {
     const contenido = el('div', 'audio-settings-content',
       grupo('audio.group.output', modo.fila, salida.fila, irSalida),
       grupo('audio.group.input', permiso.fila, entrada.fila, irEntrada),
-      grupo('audio.latency.title', latencia.fila, colchon.fila, v.totalFila),
+      grupo('audio.latency.title', latencia.fila, v.totalFila),
       subpagina('conexiones-salida', 'audio.outputs.title',
         tarjetaSalida, parrafo('audio.outputs.description'), this.matrixContainer,
         el('div', 'settings-actions', boton('audio.outputs.reset', () => this.resetRoutingToDefaults()))),
@@ -532,7 +499,7 @@ export class AudioSettingsModal {
     const multi = this.outputMode === 'multichannel';
 
     // En la web no hay multicanal que ofrecer; en el escritorio sale aunque falte algo, y lo dice
-    v.modo.fila.hidden = !multi && !window.multichannelAPI && !sinNativo();
+    v.modo.fila.hidden = !multi && !window.multicanalAPI;
     v.modo.control.value = this.outputMode;
     v.modo.control.options[1].disabled = !this.multichannelAvailable && !multi;
     escribir(detalleDe(v.modo.fila), multi ? t('audio.mode.multichannel.desc') : this.multichannelAvailable ? '' : t('audio.mode.unavailable'));
@@ -549,15 +516,9 @@ export class AudioSettingsModal {
     const pendiente = v.latencia.control.value !== this._latenciaAlArrancar;
     escribir(detalleDe(v.latencia.fila), t(pendiente ? 'audio.latency.restartRequired' : 'audio.latency.description'));
     detalleDe(v.latencia.fila).classList.toggle('settings-row__detail--warning', pendiente);
-    for (const o of v.colchon.control.options) {
-      const nivel = COLCHONES[o.value];
-      escribir(o, `~${o.value} ms (${t(`audio.latency.${nivel}`)})`);
-    }
-    v.colchon.fila.hidden = !multi || sinNativo();
     v.totalFila.hidden = !multi;
-    // Sin programa nativo, lo que se tarda en pasar de una tarjeta a la otra
-    const deMas = sinNativo() ? ms + 3 : this.getConfiguredLatencyMs();
-    v.total.textContent = `~${ms + deMas} ms`;
+    // Lo que se tarda en pasar de una tarjeta a la otra
+    v.total.textContent = `~${2 * ms + 3} ms`;
 
     const salida = `${this._nombreDeTarjeta(this.availableOutputDevices, this._tarjetaSalida)} · ${t('audio.channels', { n: this.physicalChannels })}`;
     const entrada = `${this._nombreDeTarjeta(this.availableInputDevices, this._tarjetaEntrada)} · ${t('audio.channels', { n: multi ? this.inputMultichannelLabels.length : this.physicalInputChannels })}`;

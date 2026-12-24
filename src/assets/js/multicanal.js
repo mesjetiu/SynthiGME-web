@@ -1,5 +1,5 @@
 /**
- * Multicanal sin programa nativo: dieciséis salidas y doce entradas, cada una con su toma.
+ * Multicanal: dieciséis salidas y doce entradas, cada una con su toma.
  *
  * En Linux, la aplicación de escritorio pone las tarjetas virtuales del Synthi
  * (electron/multicanal.cjs) y aquí se usan como cualquier otra: Out 1-8 por la primera, y las
@@ -18,10 +18,10 @@ const log = createLogger('Multicanal');
 const PANORAMICAS = ['Pan 1-4 L', 'Pan 1-4 R', 'Pan 5-8 L', 'Pan 5-8 R'];
 const numeradas = (nombre, n) => Array.from({ length: n }, (_, i) => `${nombre}${i + 1}`);
 
-const NATIVO = { salidas: [...PANORAMICAS, ...numeradas('Out ', 8)], entradas: numeradas('input_amp_', 8) };
-const PROPIO = {
-  salidas: [...NATIVO.salidas, ...numeradas('Send ', 4)],
-  entradas: [...NATIVO.entradas, ...numeradas('Return_', 4)]
+/** Los nombres de las tomas. */
+export const TOMAS = {
+  salidas: [...PANORAMICAS, ...numeradas('Out ', 8), ...numeradas('Send ', 4)],
+  entradas: [...numeradas('input_amp_', 8), ...numeradas('Return_', 4)]
 };
 
 // Los mismos nombres que en electron/multicanal.cjs
@@ -31,11 +31,8 @@ const MEZCLAS = 'SynthiGME Pan+Send';
 const ORDEN = [4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 12, 13, 14, 15];
 const MEMORIA = 8 + 256 * 8 + 8 * 32768 * 4; // la de cruce.worklet.js
 
-/** ¿Las tarjetas las pone la aplicación, sin programa nativo? */
-export const sinNativo = () => !!window.multicanalAPI?.posible;
-
-/** Los nombres de las tomas, según quién las ponga. */
-export const tomas = () => sinNativo() ? PROPIO : NATIVO;
+/** ¿Aquí se puede? Solo en la aplicación de escritorio, y en Linux con PipeWire. */
+export const hayMulticanal = () => !!window.multicanalAPI?.posible;
 
 export const esTarjetaNuestra = (etiqueta) => [CANALES, MEZCLAS, 'SynthiGME Input', 'SynthiGME Return'].includes(etiqueta);
 
@@ -60,7 +57,7 @@ function abrirDestino({ destination }) {
 /** @returns {Promise<{success: boolean, error?: string}>} */
 export async function activarSalidas(app) {
   // Elegido en otra sesión y sin poner al abrir esta
-  if (!window.multicanalAPI.activo) return { success: false, error: 'las tarjetas no están puestas' };
+  if (!window.multicanalAPI?.activo) return { success: false, error: 'las tarjetas no están puestas' };
   const { engine } = app;
   const ctx = engine.audioCtx;
   let otro = null;
@@ -81,7 +78,7 @@ export async function activarSalidas(app) {
     attachProcessorErrorHandler(sale, 'cruce-sale');
     attachProcessorErrorHandler(entra, 'cruce-entra');
 
-    engine.forcePhysicalChannels(16, PROPIO.salidas, true);
+    engine.forcePhysicalChannels(16, TOMAS.salidas, true);
     engine.merger.connect(sale);
     sale.connect(ctx.destination);
     entra.connect(otro.destination);
@@ -93,9 +90,9 @@ export async function activarSalidas(app) {
     log.error('No se han podido abrir las salidas:', e);
     await otro?.close().catch(() => {});
     engine.forcePhysicalChannels(2, ['L', 'R'], false);
-    // Que la próxima vez no se intente así
+    // Para volver a intentarlo, abriendo otra vez la aplicación
     window.multicanalAPI.fallo(e.message);
-    window.multicanalAPI.posible = false;
+    window.multicanalAPI.activo = false;
     return { success: false, error: e.message };
   }
 }

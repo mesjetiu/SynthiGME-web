@@ -6,7 +6,9 @@
 > 
 > Para documentación actualizada del sistema multicanal, ver:
 > - **[MULTICHANNEL.md](MULTICHANNEL.md)** - Guía de uso y configuración
-> - **[electron/native/README.md](electron/native/README.md)** - Detalles del addon nativo
+>
+> El programa nativo al que llevó esta investigación, y los experimentos de `experiments/portaudio-multichannel/`, se quitaron en
+> diciembre de 2026. Están en la historia de git, hasta el commit `6b8e519b`.
 
 ---
 

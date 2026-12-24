@@ -62,16 +62,7 @@
       "dist-app/**/*",
       "electron/**/*"
     ],
-    "extraResources": [
-      {
-        "from": "electron/native/build/Release/pipewire_audio.node",
-        "to": "native/pipewire_audio.node"
-      }
-    ],
     "asar": true,
-    "asarUnpack": [
-      "electron/native/**/*"
-    ],
     "linux": {
       "target": [
         "AppImage"

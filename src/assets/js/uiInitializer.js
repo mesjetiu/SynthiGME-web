@@ -20,7 +20,7 @@ import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { estaParado, latenciaElegida } from './utils/audio.js';
 import { atenderCambioDeDispositivos, ponerMulticanal } from './audioSetup.js';
-import { sinNativo } from './multicanal.js';
+import { hayMulticanal } from './multicanal.js';
 import { refrescarGananciaDePines } from './panelRouting.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { STORAGE_KEYS } from './utils/constants.js';
@@ -183,13 +183,12 @@ export function setupAudioSettingsModal(app) {
       // ─────────────────────────────────────────────────────────────────────────
       // CALLBACK DE CAMBIO DE MODO DE SALIDA (estéreo/multicanal)
       // ─────────────────────────────────────────────────────────────────────────
-      // Alterna entre salida estéreo (dispositivo seleccionado) y multicanal
-      // nativo (PipeWire).
+      // Alterna entre salida estéreo (dispositivo seleccionado) y multicanal.
       // ─────────────────────────────────────────────────────────────────────────
       onOutputModeChange: async (mode) => {
         if (mode === 'multichannel') {
           // Las tarjetas del Synthi se ponen al abrir la aplicación
-          if (sinNativo() && !window.multicanalAPI.activo) {
+          if (hayMulticanal() && !window.multicanalAPI.activo) {
             if (!await window.multicanalAPI.pedir()) app.audioSettingsModal.setOutputMode('stereo', false);
             return;
           }
@@ -351,9 +350,9 @@ export function setupAudioSettingsModal(app) {
       
       // Aplicar dispositivo de salida guardado (solo en modo estéreo)
       const savedOutputDevice = app.audioSettingsModal.selectedOutputDevice;
-      // (en multicanal no: detectaría los 2 canales de los altavoces y desharía los 12)
+      // (en multicanal no: detectaría los 2 canales de los altavoces y desharía los 16)
       const isMultichannel = app.audioSettingsModal.outputMode === 'multichannel'
-        || (app.audioSettingsModal.savedOutputMode === 'multichannel' && !!(sinNativo() ? window.multicanalAPI.activo : window.multichannelAPI));
+        || (app.audioSettingsModal.savedOutputMode === 'multichannel' && !!window.multicanalAPI?.activo);
       if (savedOutputDevice && savedOutputDevice !== 'default' && !isMultichannel) {
         app.engine.setOutputDevice(savedOutputDevice)?.then?.(({ success } = {}) => {
           if (success !== false || typeof ctx.setSinkId !== 'function') return;

@@ -14,8 +14,8 @@ const pestanas = cuales?.split(',') ?? await page.evaluate(() => [...document.qu
 if (process.env.MULTI) {
   await page.evaluate(async () => {
     window.multicanalAPI = { posible: true, activo: true };
-    const { tomas } = await import('/assets/js/multicanal.js');
-    const { salidas, entradas } = tomas();
+    const { TOMAS } = await import('/assets/js/multicanal.js');
+    const { salidas, entradas } = TOMAS;
     const m = window._synthApp.audioSettingsModal;
     m.updatePhysicalChannels(salidas.length, salidas, true);
     m.inputMultichannelLabels = entradas;

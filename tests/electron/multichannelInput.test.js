@@ -1,10 +1,10 @@
 /**
- * Tests de la entrada multicanal (PipeWire, 8 puertos) de audioSetup.js.
+ * Tests de la entrada multicanal (doce tomas) de audioSetup.js.
  *
- * El puente nativo (`window.multichannelInputAPI`) y el AudioWorklet son
+ * El puente de Electron (`window.multicanalAPI`) y el AudioWorklet son
  * dobles; el módulo de Input Amplifiers y el modal de Ajustes de Audio son
  * los de verdad. Fijan dos arreglos de diciembre de 2026: que la matriz
- * puerto → Input Amplifier llegue al motor (antes iban 1:1 siempre) y que en
+ * toma → Input Amplifier llegue al motor (antes iban 1:1 siempre) y que en
  * multicanal no se sume el micrófono del sistema.
  */
 
@@ -44,16 +44,16 @@ beforeEach(() => {
     configurable: true,
     value: { mediaDevices: { getUserMedia: async () => { mediaRequests++; throw new Error('sin micrófono en el test'); } } }
   });
-  window.multichannelInputAPI = {
-    open: async () => ({ success: true, info: '8ch' }),
-    close: async () => {},
-    attachSharedBuffer: () => true
+  window.multicanalAPI = {
+    posible: true, activo: true,
+    abrirEntradas: async () => [{ canales: 8, puerto: {} }, { canales: 4, puerto: {} }],
+    cerrarEntradas() {}
   };
 });
 
 afterEach(() => {
   if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator);
-  delete window.multichannelInputAPI;
+  delete window.multicanalAPI;
 });
 
 async function makeApp() {
@@ -63,6 +63,7 @@ async function makeApp() {
   ctx.createChannelSplitter = () => ctx.createGain();
   const app = {
     engine: { audioCtx: ctx },
+    _multicanal: { entradas: [] },
     _treatmentReturnModules: [],
     _disconnectSystemAudioInput() {}
   };
@@ -82,7 +83,7 @@ async function makeApp() {
 const active = (app) => app._inputMcRoutingGains.flatMap((row, port) =>
   row.flatMap((g, ch) => (g.gain.value === 1 ? [[port, ch]] : [])));
 
-describe('Entrada multicanal: puertos PipeWire → Input Amplifiers', () => {
+describe('Entrada multicanal: tomas → Input Amplifiers', () => {
   it('por defecto, 1:1; y cada ganancia va de su puerto a su Input Amplifier', async () => {
     const app = await makeApp();
     assert.deepEqual(await activateMultichannelInput(app), { success: true });
@@ -94,6 +95,15 @@ describe('Entrada multicanal: puertos PipeWire → Input Amplifiers', () => {
     }));
     // Nada directo del splitter a un Input Amplifier, saltándose la matriz
     assert.ok(!splitter._connections.some(c => app.inputAmplifiers.gainNodes.includes(c.destination)));
+  });
+
+  it('son doce tomas, y sin las salidas en marcha no se abren', async () => {
+    const app = await makeApp();
+    await activateMultichannelInput(app);
+    assert.equal(app._inputMcRoutingGains.length, 12);
+    const otra = await makeApp();
+    otra._multicanal = null;
+    assert.equal((await activateMultichannelInput(otra)).success, false);
   });
 
   it('al activar, nace con el ruteo guardado', async () => {
@@ -111,7 +121,7 @@ describe('Entrada multicanal: puertos PipeWire → Input Amplifiers', () => {
     await activateMultichannelInput(app);
     const modal = app.audioSettingsModal;
     modal.createEmbeddableContent();
-    modal.updatePhysicalChannels(12, undefined, true);
+    modal.updatePhysicalChannels(16, undefined, true);
     modal.inputMatrixContainer.querySelector('[title="input amp 1 → In 1"]').click(); // lo quita
     modal.inputMatrixContainer.querySelector('[title="input amp 3 → In 6"]').click(); // lo pone
     assert.deepEqual(active(app), [[1, 1], [2, 2], [2, 5], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7]]);

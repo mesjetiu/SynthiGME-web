@@ -37,7 +37,7 @@ canal y grabando lo que llega a cada toma:
 - **Salidas, 16**: los 8 canales del panel 7, los 4 envíos y las 2 mezclas estéreo. En Linux, justo dos tarjetas virtuales de 8.
 - **Entradas, 12**: los 8 amplificadores de entrada y los 4 retornos. En Chromium, seis pares estéreo.
 
-El programa nativo de hoy da 12 salidas y 8 entradas, y los envíos y retornos comparten puertos con los demás.
+El programa nativo que había daba 12 salidas y 8 entradas, y los envíos y retornos compartían puertos con los demás.
 
 ## Por sistemas
 
@@ -56,7 +56,7 @@ Todo medido con Electron 40 y PipeWire 1.0.5, con un servidor de sonido de prueb
 otra configuración, que dice ocho canales y pone las tarjetas del Synthi. Es un cliente más del PipeWire del usuario. A Chromium se le apunta a él con `PULSE_SERVER`.
 - Chromium se conecta **una sola vez**, al arrancar. Por eso entrar en el modo pide volver a abrir la aplicación, y volver a estéreo no.
 - Al cerrar, desaparece todo. Si a la aplicación la matan, también: el servidor vive colgado de una tubería suya.
-- Si no arranca o no sirve, se sigue en estéreo con un aviso, y la próxima vez se usa el programa nativo hasta que salga otra versión.
+- Si no arranca o no sirve, se sigue en estéreo con un aviso, y se puede volver a pedir.
 
 **Las salidas, dos tarjetas de ocho.** Chromium no pasa de ocho por tarjeta. Van en dos contextos, y `cruce.worklet.js` lleva los canales del uno al otro por memoria compartida.
 
@@ -90,11 +90,13 @@ sitio. `module-protocol-simple` no vale: en esa versión solo escucha por la red
 
 ## Frente al programa nativo
 
-Iguala o mejora todo menos dos cosas, y por eso **se quedan los dos**, el nativo solo de respaldo:
-- **La continua se recorta en ±1.** El nativo pasa lo que le echen.
+Se ha quitado (24-dic-2026, decidido por Carlos): esto es el único camino. Era solo de Linux, así que en Windows y en Mac no se pierde nada. Lo iguala o mejora todo menos dos cosas:
+- **La continua se recorta en ±1.** El nativo pasaba lo que le echaran.
 - **Si se cambia de tarjeta por defecto con la aplicación abierta**, los cables no se mudan solos.
 
-Y falta lo que aquí no se puede: probarlo con una tarjeta de verdad. Retirarlo lo decide Carlos después de usarlo (`CADENA-2026-12.md`).
+Y uno que no se nota: el nativo podía ir con PipeWire aunque el sistema no llevara `pipewire-pulse`. Las distribuciones con PipeWire lo traen.
+
+Falta lo que aquí no se puede: probarlo con una tarjeta de verdad.
 
 ## La web
 

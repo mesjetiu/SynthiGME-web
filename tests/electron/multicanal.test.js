@@ -1,5 +1,5 @@
 /**
- * El multicanal sin programa nativo: el servidor de sonido que arranca la aplicación
+ * El multicanal: el servidor de sonido que arranca la aplicación
  * (electron/multicanal.cjs), con un pipewire-pulse de mentira, y las tomas que ve la página.
  */
 import { describe, it, beforeEach, afterEach } from 'node:test';
@@ -15,7 +15,7 @@ const hasta = async (f) => { for (let i = 0; i < 100; i++) { if (f()) return tru
 describe('El servidor de sonido del multicanal', { skip: process.platform !== 'linux' }, () => {
   let sitio, viejo, errores;
   const aqui = () => readdirSync(sitio).filter(n => n.startsWith('synthigme-'));
-  const nuevo = (opciones) => new Multicanal({ fichero: join(sitio, 'multicanal.json'), version: '1', ...opciones });
+  const nuevo = (opciones) => new Multicanal({ fichero: join(sitio, 'multicanal.json'), ...opciones });
   /** Un programa que hace de pipewire-pulse: `cuerpo` recibe la carpeta en $D. */
   const programa = (cuerpo) => writeFileSync(join(sitio, 'pipewire-pulse'), `#!/bin/sh\nD=$(dirname "$2")\n${cuerpo}\n`, { mode: 0o755 });
 
@@ -63,12 +63,11 @@ describe('El servidor de sonido del multicanal', { skip: process.platform !== 'l
     assert.equal(m.estado().activo, false);
   });
 
-  it('si no sirve, no se vuelve a intentar hasta la próxima versión', () => {
+  it('si no sirve, la próxima vez abre en estéreo, y se puede volver a pedir', () => {
     const m = nuevo();
     m.pedir(true);
     m.fallo('no aparecen las tarjetas');
-    assert.deepEqual([nuevo().estado().posible, nuevo().arrancar()], [false, false]);
-    assert.equal(nuevo({ version: '2' }).estado().posible, true);
+    assert.deepEqual([nuevo().estado().posible, nuevo().arrancar()], [true, false]);
   });
 
   it('sin PipeWire no se ofrece', () => {

@@ -30,7 +30,7 @@ app.setName('SynthiGME');
 // ─────────────────────────────────────────────────────────────────────────────
 app.commandLine.appendSwitch('disable-features', 'AudioServiceOutOfProcess');
 
-// Habilitar SharedArrayBuffer para comunicación lock-free entre AudioWorklet y native
+// Habilitar SharedArrayBuffer: por él se pasa el multicanal de una tarjeta a la otra
 app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
 
 // Una sola copia: el puerto del servidor local es fijo y la segunda no podría usarlo. Abrirla
@@ -41,7 +41,6 @@ if (!esLaPrimera) app.exit(0);
 // Antes de que Electron esté listo: Chromium se conecta al servidor de sonido una sola vez
 const multicanal = new Multicanal({
   fichero: path.join(app.getPath('userData'), 'multicanal.json'),
-  version: app.getVersion(),
   alCaer: () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('multicanal:caido');
   }
@@ -194,12 +193,12 @@ async function createWindow() {
     webPreferences: {
       // Seguridad: deshabilitar integración con Node.js en el renderer
       nodeIntegration: false,
-      // NOTA: contextIsolation deshabilitado para permitir SharedArrayBuffer
-      // entre renderer y preload (necesario para audio lock-free sin clicks)
+      // NOTA: contextIsolation deshabilitado: el preload cuelga sus API de window, y por
+      // ellas pasan los puertos de las entradas multicanal
       // Seguro porque: cargamos desde localhost, nodeIntegration=false
       contextIsolation: false,
-      // Deshabilitar sandbox para permitir módulos Node.js en preload
-      // Necesario para cargar addon nativo de PipeWire
+      // Se quitó por el programa nativo del multicanal, que ya no está. Volver a ponerlo pide
+      // probarlo en los tres sistemas (TODO.md)
       sandbox: false,
       // Preload script para exponer APIs seguras (OSC, etc.)
       preload: path.join(__dirname, 'preload.cjs'),
@@ -520,49 +519,6 @@ ipcMain.on('multicanal:cerrarEntradas', () => {
 ipcMain.on('multicanal:dejar', () => multicanal.pedir(false));
 ipcMain.on('multicanal:fallo', (event, motivo) => multicanal.fallo(motivo));
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Handlers IPC para el multicanal con programa nativo (12 salidas y 8 entradas),
-// para cuando el otro no se puede
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Usar addon nativo de PipeWire (baja latencia)
-const MultichannelAudio = require('./multichannelAudioNative.cjs');
-const multichannelAudio = new MultichannelAudio();
-
-// Verificar disponibilidad de audio multicanal
-ipcMain.handle('multichannel:check', () => {
-  return multichannelAudio.checkAvailability();
-});
-
-// Abrir stream de 8 canales
-ipcMain.handle('multichannel:open', async (event, config) => {
-  return await multichannelAudio.open(config);
-});
-
-// Escribir audio al stream (fire-and-forget, sin respuesta para no bloquear)
-let writeCount = 0;
-ipcMain.on('multichannel:write', (event, buffer) => {
-  // El buffer viene como ArrayBuffer desde el renderer, convertir a Float32Array
-  const float32Buffer = new Float32Array(buffer);
-  writeCount++;
-  if (writeCount % 100 === 1) {
-    console.log(`[Multichannel] write #${writeCount}, frames: ${float32Buffer.length / 8}`);
-  }
-  multichannelAudio.write(float32Buffer);
-  // No responder - fire and forget
-});
-
-// Cerrar stream
-ipcMain.handle('multichannel:close', async () => {
-  await multichannelAudio.close();
-  return { success: true };
-});
-
-// Obtener info del stream
-ipcMain.handle('multichannel:info', () => {
-  return multichannelAudio.getStatus();
-});
-
 // Cuando Electron esté listo, crear ventana
 app.whenReady().then(() => {
   if (!esLaPrimera) return;
@@ -615,11 +571,6 @@ app.on('will-quit', async () => {
     powerBlockerId = null;
   }
 
-  // Cerrar multicanal (elimina el sink de PulseAudio)
-  if (multichannelAudio) {
-    await multichannelAudio.close();
-  }
-  
   if (oscServer && oscServer.running) {
     await oscServer.stop();
   }

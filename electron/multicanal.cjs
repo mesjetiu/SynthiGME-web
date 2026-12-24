@@ -1,5 +1,5 @@
 /**
- * Multicanal sin programa nativo: las tarjetas virtuales del Synthi, en Linux con PipeWire.
+ * Multicanal: las tarjetas virtuales del Synthi, en Linux con PipeWire.
  *
  * Chromium saca los canales que diga el servidor de sonido, y el de fábrica dice dos. Así que la
  * aplicación arranca el suyo: otro `pipewire-pulse` (el mismo programa que ya lleva el sistema, con
@@ -19,8 +19,7 @@ const path = require('path');
 const OCHO = 'front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right';
 const numeradas = (prefijo, n) => Array.from({ length: n }, (_, i) => `${prefijo}${i + 1}`);
 
-// El nombre es el que ve el usuario y por el que la página las encuentra; las tomas, las del
-// programa nativo más los envíos y los retornos, que allí no tenían.
+// El nombre es el que ve el usuario y por el que la página las encuentra.
 const SALIDAS = [
   { nombre: 'SynthiGME Out 1-8', tomas: numeradas('Out_', 8) },
   { nombre: 'SynthiGME Pan+Send', tomas: ['Pan_1-4_L', 'Pan_1-4_R', 'Pan_5-8_L', 'Pan_5-8_R', ...numeradas('Send_', 4)] }
@@ -28,7 +27,7 @@ const SALIDAS = [
 // Chromium captura de dos en dos, a 16 bits y sin cuadrar unos pares con otros. Estas las deja
 // PipeWire en una tubería. Van en dos, de ocho y de cuatro: si se llena, la tubería se corta por un
 // múltiplo de 4096 bytes, y así nunca parte una muestra por la mitad ni baila los canales.
-// Como en el programa nativo, el micrófono entra solo por los primeros amplificadores.
+// El micrófono entra solo por los primeros amplificadores.
 const ENTRADAS = [
   { nombre: 'SynthiGME Input', tomas: numeradas('input_amp_', 8), tuberia: 'entradas' },
   { nombre: 'SynthiGME Return', tomas: numeradas('Return_', 4), tuberia: 'retornos', suelta: true }
@@ -112,12 +111,10 @@ class Multicanal {
   /**
    * @param {Object} opciones
    * @param {string} opciones.fichero - Donde se apunta si se quiere este modo
-   * @param {string} opciones.version - La de la aplicación
    * @param {Function} [opciones.alCaer] - Si el servidor se para antes de tiempo
    */
-  constructor({ fichero, version, alCaer = () => {} }) {
+  constructor({ fichero, alCaer = () => {} }) {
     this.fichero = fichero;
-    this.version = version;
     this.alCaer = alCaer;
     this.servidor = null;
     this.programa = this._buscarPrograma();
@@ -141,23 +138,19 @@ class Multicanal {
     }
   }
 
-  _apuntar(datos) {
-    fs.writeFileSync(this.fichero, JSON.stringify(datos));
-  }
-
-  /** `posible`: aquí se puede y no ha fallado con esta versión. `activo`: en marcha. */
+  /** `posible`: aquí se puede. `activo`: en marcha. */
   estado() {
-    return { posible: !!this.programa && this._leer().fallo !== this.version, activo: !!this.servidor };
+    return { posible: !!this.programa, activo: !!this.servidor };
   }
 
   pedir(activo) {
-    this._apuntar({ activo });
+    fs.writeFileSync(this.fichero, JSON.stringify({ activo }));
   }
 
-  /** Arrancó y no sirvió: que no se vuelva a intentar hasta la próxima versión. */
+  /** Arrancó y no sirvió: la próxima vez, en estéreo, hasta que se vuelva a pedir. */
   fallo(motivo) {
     console.error('[Multicanal]', motivo);
-    this._apuntar({ activo: false, fallo: this.version });
+    this.pedir(false);
   }
 
   /**
@@ -165,7 +158,7 @@ class Multicanal {
    * que Electron esté listo, y por eso espera parado: suele ser menos de una décima.
    */
   arrancar() {
-    if (!this._leer().activo || !this.estado().posible) return false;
+    if (!this._leer().activo || !this.programa) return false;
     try {
       const carpeta = fs.mkdtempSync(path.join(this.sitio, 'synthigme-'));
       const enchufe = path.join(carpeta, 'pulse');

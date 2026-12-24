@@ -17,9 +17,10 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **El nombre del Gabinete**: el logo de Fuzzy Gab en los cajones de los altavoces, y la etiqueta del Gabinete en el teclado y en la regleta
   de conectores, donde las lleva el de verdad.
 
-- **Todas las tomas del Synthi, sin programa nativo** (aplicación de escritorio, Linux con PipeWire): 16 salidas (los 8 canales, las 2 mezclas y los 4 envíos) y
+- **Todas las tomas del Synthi** (aplicación de escritorio, Linux con PipeWire): 16 salidas (los 8 canales, las 2 mezclas y los 4 envíos) y
   12 entradas (los 8 amplificadores y los 4 retornos), cada una con su nombre en qpwgraph. Eran 12 y 8, y los envíos y retornos compartían toma. Entrar y volver a salir tarda
-  de 61 a 72 ms, y tardaba 185. Al activarlo, la aplicación se cierra y se vuelve a abrir.
+  de 61 a 72 ms, y tardaba 185. Al activarlo, la aplicación se cierra y se vuelve a abrir. **Se quita el programa nativo** que daba las de antes, y con él su compilación
+  y la fila «Buffer multicanal» de Ajustes.
 - **Con una tarjeta de más de dos canales, cada uno sale por el suyo**, también en la web. Antes el navegador los mezclaba en dos.
 
 ### Cambiado
@@ -29,6 +30,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
     derecha ya no se queda muda.
   - A mano, lo que solo estaba en otro menú: encender el MIDI y los rótulos fijos de las matrices.
   - Fuera lo que no hacía nada: el aviso de «todas las optimizaciones», la escala de renderizado y, en la web, OSC, que necesita la aplicación de escritorio.
+  - «Volver a los de serie» respeta las asignaciones MIDI y los atajos.
   - El autoguardado de cada 10 minutos guarda; antes, con ese valor, no guardaba nunca.
 - **El menú de la aplicación de escritorio, con el orden y los nombres de la web**: un menú Ajustes con las secciones de su ventana, y grabar y empezar de cero en Archivo.
   Cada cosa se llama igual en los dos sitios, en los siete idiomas. Pantalla completa, también con F11.

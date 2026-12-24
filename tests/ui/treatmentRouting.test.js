@@ -140,11 +140,7 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
     const { modal } = makeModal();
     assert.deepEqual(modal.treatmentSendRouting, [[false, false], [false, false], [false, false], [false, false]]);
     assert.ok(modal.treatmentReturnRouting.every(row => row.length === 4 && row.every(v => v === false)));
-    assert.equal(modal.treatmentReturnMultichannelRouting.length, 8);
-    for (let i = 0; i < 4; i++) {
-      assert.equal(modal.isTreatmentReturnRouted(i, false), false);
-      assert.equal(modal.isTreatmentReturnRouted(i, true), false);
-    }
+    for (let i = 0; i < 4; i++) assert.equal(modal.isTreatmentReturnRouted(i, false), false);
   });
 
   it('la matriz de salida lleva Send 1-4 detrás de Out 1-8, y el clic avisa al motor y guarda', () => {
@@ -230,7 +226,7 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
     assert.deepEqual(modal.treatmentReturnRouting[0], [true, false, false, false]);
   });
 
-  it('restablecer deja los envíos y los retornos sin rutear y lo aplica', () => {
+  it('restablecer deja los envíos y los retornos sin rutear, y en multicanal cada retorno por su toma', () => {
     const { modal, calls } = makeModal();
     modal.treatmentSendRouting[1][0] = true;
     modal.treatmentReturnRouting[0][2] = true;
@@ -240,10 +236,10 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
     modal.resetInputMultichannelRoutingToDefaults();
     assert.ok(modal.treatmentSendRouting.every(r => r.every(v => !v)));
     assert.equal(modal.isTreatmentReturnRouted(2, false), false);
-    assert.equal(modal.isTreatmentReturnRouted(1, true), false);
+    assert.deepEqual(modal.treatmentReturnMultichannelRouting.map(f => f.indexOf(true)), [...Array(8).fill(-1), 0, 1, 2, 3]);
     assert.deepEqual(calls.send.at(-1), [3, [0, 0]]);
     assert.deepEqual(calls.ret.at(-1)[1], [0, 0, 0, 0]);
-    assert.equal(calls.retMc.length, 8);
+    assert.equal(calls.retMc.length, 12);
   });
 });
 

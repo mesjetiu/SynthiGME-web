@@ -44,9 +44,9 @@ El objetivo es llevar la app a **Android** e **iOS** con estas prioridades:
 | **SVG** (paneles del sintetizador) | ✅ | ✅ |
 | **Touch events** (pinch/pan/zoom) | ✅ | ✅ |
 
-> **AudioWorklet** es la dependencia crítica. Tiene soporte global >95% según CanIUse (Baseline: Widely available). Los 7 procesadores de SynthiGME (osciladores PolyBLEP, ruido, VCA, filtros, scope, recording, multichannel capture) funcionarán sin cambios.
+> **AudioWorklet** es la dependencia crítica. Tiene soporte global >95% según CanIUse (Baseline: Widely available). Los 7 procesadores de SynthiGME (osciladores PolyBLEP, ruido, VCA, filtros, scope, recording) funcionarán sin cambios.
 
-> **SharedArrayBuffer** solo se usa para el bridge PipeWire (multicanal Linux). En móvil no aplica — el core de síntesis no lo necesita.
+> **SharedArrayBuffer** solo se usa para el multicanal de escritorio (Linux). En móvil no aplica — el core de síntesis no lo necesita.
 
 ---
 

@@ -83,34 +83,6 @@ describe('Lógica de latencia de audio', () => {
     });
   });
 
-  describe('Cálculo de latencia total', () => {
-    // Replica la lógica de _updateTotalLatency
-    const calculateTotalLatency = (webAudioMs, multichannelMs, isMultichannel) => {
-      return webAudioMs + (isMultichannel ? multichannelMs : 0);
-    };
-
-    it('sin multicanal, solo cuenta Web Audio', () => {
-      assert.strictEqual(calculateTotalLatency(25, 42, false), 25);
-      assert.strictEqual(calculateTotalLatency(50, 85, false), 50);
-    });
-
-    it('con multicanal, suma ambas latencias', () => {
-      assert.strictEqual(calculateTotalLatency(25, 42, true), 67);
-      assert.strictEqual(calculateTotalLatency(10, 10, true), 20);
-      assert.strictEqual(calculateTotalLatency(50, 85, true), 135);
-    });
-
-    it('latencia mínima posible con multicanal es ~20ms', () => {
-      const minTotal = calculateTotalLatency(10, 10, true);
-      assert.strictEqual(minTotal, 20);
-    });
-
-    it('latencia máxima posible con multicanal es ~370ms', () => {
-      const maxTotal = calculateTotalLatency(200, 170, true);
-      assert.strictEqual(maxTotal, 370);
-    });
-  });
-
   describe('Clasificación de latencia por colores', () => {
     // Replica la lógica de clasificación
     const getLatencyClass = (totalMs) => {
@@ -144,42 +116,6 @@ describe('Lógica de latencia de audio', () => {
       assert.strictEqual(
         localStorage.getItem(STORAGE_KEYS.LATENCY_MODE),
         'interactive'
-      );
-    });
-
-    it('AUDIO_LATENCY se guarda en localStorage', () => {
-      localStorage.setItem(STORAGE_KEYS.AUDIO_LATENCY, '85');
-      assert.strictEqual(
-        localStorage.getItem(STORAGE_KEYS.AUDIO_LATENCY),
-        '85'
-      );
-    });
-
-    it('valor por defecto de Multicanal es 42ms', () => {
-      const saved = localStorage.getItem(STORAGE_KEYS.AUDIO_LATENCY);
-      const latency = saved ? parseInt(saved, 10) : 42;
-      assert.strictEqual(latency, 42);
-    });
-  });
-
-  describe('Visibilidad de multicanal', () => {
-    // Replica la lógica de _updateLatencyVisibility
-    const shouldShowMultichannel = (deviceId) => {
-      return deviceId === 'multichannel-12ch';
-    };
-
-    it('visible con multichannel-12ch', () => {
-      assert.strictEqual(shouldShowMultichannel('multichannel-12ch'), true);
-    });
-
-    it('oculto con default', () => {
-      assert.strictEqual(shouldShowMultichannel('default'), false);
-    });
-
-    it('oculto con dispositivo específico', () => {
-      assert.strictEqual(
-        shouldShowMultichannel('some-audio-device-id'),
-        false
       );
     });
   });
@@ -218,46 +154,6 @@ describe('Opciones de latencia', () => {
       assert.strictEqual(interactive.ms, min);
     });
   });
-
-  describe('Opciones de Multicanal', () => {
-    const multichannelOptions = [
-      { value: 10, label: 'muy baja' },
-      { value: 21, label: 'baja' },
-      { value: 42, label: 'normal' },
-      { value: 85, label: 'alta' },
-      { value: 170, label: 'muy alta' }
-    ];
-
-    it('hay 5 opciones de Multicanal', () => {
-      assert.strictEqual(multichannelOptions.length, 5);
-    });
-
-    it('las opciones están ordenadas de menor a mayor', () => {
-      for (let i = 1; i < multichannelOptions.length; i++) {
-        assert.ok(
-          multichannelOptions[i].value > multichannelOptions[i - 1].value,
-          'Las opciones deberían estar ordenadas'
-        );
-      }
-    });
-
-    it('42ms es el valor recomendado (normal)', () => {
-      const normal = multichannelOptions.find(o => o.label === 'normal');
-      assert.strictEqual(normal.value, 42);
-    });
-
-    it('valores corresponden a frames de audio a 48kHz', () => {
-      const sampleRate = 48000;
-      // 10ms ≈ 480 frames, 21ms ≈ 1008 frames, 42ms ≈ 2016 frames
-      multichannelOptions.forEach(opt => {
-        const frames = Math.round(opt.value * sampleRate / 1000);
-        assert.ok(
-          frames > 0 && frames < sampleRate,
-          `${opt.value}ms debería corresponder a frames válidos`
-        );
-      });
-    });
-  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -269,23 +165,8 @@ describe('STORAGE_KEYS de latencia', () => {
     assert.ok('LATENCY_MODE' in STORAGE_KEYS);
   });
 
-  it('AUDIO_LATENCY está definido', () => {
-    assert.ok('AUDIO_LATENCY' in STORAGE_KEYS);
-  });
-
   it('LATENCY_MODE usa el prefijo correcto', () => {
     assert.ok(STORAGE_KEYS.LATENCY_MODE.startsWith('synthigme-'));
-  });
-
-  it('AUDIO_LATENCY usa el prefijo correcto', () => {
-    assert.ok(STORAGE_KEYS.AUDIO_LATENCY.startsWith('synthigme-'));
-  });
-
-  it('LATENCY_MODE y AUDIO_LATENCY son diferentes', () => {
-    assert.notStrictEqual(
-      STORAGE_KEYS.LATENCY_MODE,
-      STORAGE_KEYS.AUDIO_LATENCY
-    );
   });
 });
 // ═══════════════════════════════════════════════════════════════════════════

@@ -79,7 +79,7 @@ describe('forcePhysicalChannels', () => {
     const antes = engine.merger;
     engine.forcePhysicalChannels(12, null, true);
     assert.notStrictEqual(engine.merger, antes);
-    assert.equal(engine.merger._calls.connect, 0, 'el multicanal nativo no va además a los altavoces');
+    assert.equal(engine.merger._calls.connect, 0, 'el multicanal no va además a los altavoces');
     engine.forcePhysicalChannels(12, null, false);
     assert.equal(engine.merger._calls.connect, 1);
   });

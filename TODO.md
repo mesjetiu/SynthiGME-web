@@ -53,9 +53,11 @@ Eran anteriores al menú.
 - [ ] **El instalador de Windows (`Setup`) no pasa con el «Control inteligente de
   aplicaciones» activado** (Windows 11, instalaciones limpias): «Una directiva de
   Control de aplicaciones bloqueó este archivo» (CodeIntegrity 3033 y 3077), sin botón
-  para seguir. Es porque no va firmado. El portátil abrió en esa misma máquina, pero no
-  hay que contar con ello: el sistema decide fichero a fichero. Lo arregla firmar los
+  para seguir. Es porque no va firmado. El portátil abrió una vez en esa misma máquina, y
+  el del 24-dic-2026 ya no (3077 y 3118): el sistema decide fichero a fichero. Lo arregla firmar los
   ejecutables. Visto lanzándolo desde una consola, sin doble clic.
+- [ ] **Devolverle a la ventana el «sandbox» de Chromium** (`sandbox: false` en `electron/main.cjs`): se quitó
+  para cargar el programa nativo del multicanal, que ya no está. Pide probarlo en los tres sistemas.
 - [ ] **El cortafuegos de Windows pregunta al encender OSC** la primera vez. Sin permiso no
   hay OSC con otros aparatos, pero la sala funciona igual (no usa ese puerto).
 - [x] `_createLatencyModeSubsection` y lo que cuelga de ella en `settingsModal.js` ya no

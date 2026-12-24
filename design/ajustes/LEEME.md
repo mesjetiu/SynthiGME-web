@@ -44,7 +44,7 @@ Seguido cada ajuste hasta donde se usa. Lo guardado en el navegador conserva su 
 ## Lo que se ha arreglado de paso
 
 - Cada 10 minutos, el autoguardado no guardaba nunca: faltaba en la tabla de `constants.js`.
-- «Volver a los de serie» borra también el último estado, las asignaciones MIDI y los atajos. Ya lo hacía; ahora lo dice.
+- «Volver a los de serie» borra también el último estado. Las asignaciones MIDI y los atajos se quedan (Carlos, 24-dic-2026): se han hecho a mano, y tienen su propio botón.
 - Las barras de desplazamiento salían blancas en toda la aplicación.
 
 ## Medido
@@ -64,7 +64,7 @@ Los pocos que quedan por debajo son botones de 36 px en filas más altas.
 ## Cómo se comprueba
 
 - `node design/ajustes/ver.mjs <carpeta> movil|pie|pc [idioma]`: capturas y medidas. Con `GIRA=1`, girándolo con la ventana abierta; con `MULTI=1`, con las 16 salidas y las 12 entradas.
-- Los cruces, uno a uno, y lo guardado por tarjeta: `tests/ui/audioSettingsModalDispositivos.test.js`. Con sonido de verdad: `scripts/tools/comprobar-envios.mjs` y `comprobar-entrada-multicanal.mjs`.
+- Los cruces, uno a uno, y lo guardado por tarjeta: `tests/ui/audioSettingsModalDispositivos.test.js`. Con sonido de verdad: `scripts/tools/comprobar-envios.mjs`, y `design/multicanal/aplicacion/` para el multicanal.
 - En el escritorio: `design/electron/probar_escritorio.mjs`, que pulsa el menú nativo opción por opción.
 
 ## Cómo se deshace

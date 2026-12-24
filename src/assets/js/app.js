@@ -10,7 +10,7 @@ import {
 import {
   ensureAudio,
   vigilarWorklets,
-  activateMultichannelOutput, activateMultichannelOutputFallback,
+  activateMultichannelOutput,
   deactivateMultichannelOutput,
   activateMultichannelInput, deactivateMultichannelInput,
   ensureSystemAudioInput, restoreMultichannelIfSaved,
@@ -980,10 +980,9 @@ class App {
   async _ensureSystemAudioInput(deviceId = null) { return ensureSystemAudioInput(this, deviceId); }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // MULTICANAL NATIVO (8 canales via PipeWire) - SOLO ELECTRON + LINUX
+  // MULTICANAL (dieciséis salidas y doce entradas) - SOLO ELECTRON + LINUX
   // ═══════════════════════════════════════════════════════════════════════════
-  // Usa PipeWire nativo para salida de 8 canales independientes.
-  // Comunicación lock-free via SharedArrayBuffer cuando está disponible.
+  // Ver multicanal.js y electron/multicanal.cjs.
   // ═══════════════════════════════════════════════════════════════════════════
 
   /**
@@ -1012,39 +1011,24 @@ class App {
   }
 
   /**
-   * Activa la salida multicanal nativa de 8 canales.
-   * Usa SharedArrayBuffer para comunicación lock-free con AudioWorklet.
+   * Activa la salida multicanal.
    * @returns {Promise<{success: boolean, error?: string}>}
    */
   async _activateMultichannelOutput() { return activateMultichannelOutput(this); }
   
   /**
-   * Fallback a ScriptProcessor si AudioWorklet no está disponible.
-   * @private
-   */
-  async _activateMultichannelOutputFallback() { return activateMultichannelOutputFallback(this); }
-
-  /**
    * Desactiva la salida multicanal y restaura la salida normal.
    */
   async _deactivateMultichannelOutput() { return deactivateMultichannelOutput(this); }
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // MULTICANAL INPUT (8 canales via PipeWire) - SOLO ELECTRON + LINUX
-  // ═══════════════════════════════════════════════════════════════════════════
-  // Usa PipeWire nativo para captura de 8 canales independientes.
-  // Comunicación lock-free via SharedArrayBuffer: C++ escribe, worklet lee.
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /**
-   * Activa la entrada multicanal nativa de 8 canales.
-   * Usa SharedArrayBuffer para comunicación lock-free con AudioWorklet.
+   * Activa la entrada multicanal.
    * @returns {Promise<{success: boolean, error?: string}>}
    */
   async _activateMultichannelInput() { return activateMultichannelInput(this); }
 
   /**
-   * Desactiva la entrada multicanal nativa.
+   * Desactiva la entrada multicanal.
    */
   async _deactivateMultichannelInput() { return deactivateMultichannelInput(this); }
 
@@ -1113,14 +1097,14 @@ class App {
   }
 
   /**
-   * Aplica el ruteo de un puerto PipeWire hacia los Input Amplifiers.
+   * Aplica el ruteo de una toma de entrada hacia los Input Amplifiers.
    * Llamado por el callback onInputMultichannelRoutingChange del modal. Con la
    * entrada multicanal apagada no hace nada: al activarla se lee el guardado.
-   * @param {number} pipeWirePort - 0 a 7
+   * @param {number} toma - 0 a 11
    * @param {number[]} channelGains - Ganancia hacia cada Input Amplifier (8)
    */
-  _applyInputMultichannelRouting(pipeWirePort, channelGains) {
-    const row = this._inputMcRoutingGains?.[pipeWirePort];
+  _applyInputMultichannelRouting(toma, channelGains) {
+    const row = this._inputMcRoutingGains?.[toma];
     if (row) setRoutingRowGains(this.engine.audioCtx, row, channelGains);
   }
 
@@ -1143,12 +1127,12 @@ class App {
   }
 
   /**
-   * Ruteo puerto PipeWire → retornos externos (callback del modal).
-   * @param {number} pipeWirePort - 0 a 7
+   * Ruteo de una toma de entrada → retornos externos (callback del modal).
+   * @param {number} toma - 0 a 11
    * @param {number[]} returnGains - Ganancia hacia cada retorno (4)
    */
-  _applyTreatmentReturnMultichannelRouting(pipeWirePort, returnGains) {
-    const row = this._treatmentReturnMcGains?.[pipeWirePort];
+  _applyTreatmentReturnMultichannelRouting(toma, returnGains) {
+    const row = this._treatmentReturnMcGains?.[toma];
     if (row) setRoutingRowGains(this.engine.audioCtx, row, returnGains);
   }
 

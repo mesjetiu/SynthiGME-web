@@ -12,7 +12,7 @@ import { createLogger } from './utils/logger.js';
 import { attachProcessorErrorHandler, estaParado, latenciaElegida } from './utils/audio.js';
 import { STORAGE_KEYS } from './utils/constants.js';
 import { showToast } from './ui/toast.js';
-import { abrirEntradas, activarSalidas, pararEntradas, pararSalidas, sinNativo, tomas } from './multicanal.js';
+import { TOMAS, abrirEntradas, activarSalidas, pararEntradas, pararSalidas } from './multicanal.js';
 import { t } from './i18n/index.js';
 
 const log = createLogger('App');
@@ -155,254 +155,28 @@ export async function ponerMulticanal(app) {
     showToast(t('toast.multichannelFailed'), { level: 'warning', duration: 6000 });
     return false;
   }
-  modal.updatePhysicalChannels(tomas().salidas.length, tomas().salidas, true);
+  modal.updatePhysicalChannels(TOMAS.salidas.length, TOMAS.salidas, true);
   // La salida se ha montado de nuevo: sin esto se queda sin ruteo
   app._applyAllRoutingToEngine();
 
   const entrada = await activateMultichannelInput(app);
   if (!entrada.success) {
     log.warn('🎤 Multichannel input failed (output still active):', entrada.error);
-    if (sinNativo()) showToast(t('toast.multichannelInputFailed'), { level: 'warning', duration: 6000 });
+    showToast(t('toast.multichannelInputFailed'), { level: 'warning', duration: 6000 });
   }
   return true;
 }
 
 /**
- * Activa la salida multicanal nativa de 8 canales.
- * Usa SharedArrayBuffer para comunicación lock-free con AudioWorklet.
+ * Pone cada salida del Synthi en su toma. Solo en la aplicación de escritorio, en Linux.
  *
  * @param {object} app - Instancia de la aplicación
  * @returns {Promise<{success: boolean, error?: string}>}
  */
 export async function activateMultichannelOutput(app) {
-  // Evitar re-activación si ya está activo
-  if (app._multichannelActive) {
-    log.info('🎛️ Multichannel output already active, skipping');
-    return { success: true };
-  }
-
-  if (sinNativo() && app.engine.audioCtx) return activarSalidas(app);
-
-  // CRÍTICO: Verificar disponibilidad ANTES de tocar el engine
-  // (en navegador web, window.multichannelAPI no existe)
-  if (!window.multichannelAPI) {
-    log.info('🎛️ multichannelAPI not available (browser mode)');
-    return { success: false, error: 'multichannelAPI no disponible' };
-  }
-
-  // CRÍTICO: AudioContext debe existir para crear nodos de audio
-  if (!app.engine.audioCtx) {
-    log.error('🎛️ Cannot activate multichannel: AudioContext is null');
-    return { success: false, error: 'AudioContext no inicializado' };
-  }
-
-  // Primero forzar 12 canales en el engine
-  const channelLabels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
-  app.engine.forcePhysicalChannels(12, channelLabels, true);
-
-  // Obtener latencia configurada del modal de ajustes
-  const configuredLatencyMs = app.audioSettingsModal?.getConfiguredLatencyMs?.() || 42;
-  log.info('🎛️ Using configured latency:', configuredLatencyMs, 'ms');
-
-  // Configurar latencia ANTES de abrir el stream
-  if (window.multichannelAPI.setLatency) {
-    window.multichannelAPI.setLatency(configuredLatencyMs);
-  }
-
-  // Abrir el stream multicanal
-  const sampleRate = app.engine.audioCtx?.sampleRate || 48000;
-  const result = await window.multichannelAPI.open({ sampleRate, channels: 12 });
-
-  if (!result.success) {
-    app.engine.forcePhysicalChannels(2, ['L', 'R'], false);
-    return { success: false, error: result.error };
-  }
-
-  log.info('🎛️ Multichannel stream opened:', result.info);
-
-  const ctx = app.engine.audioCtx;
-
-  // Crear SharedArrayBuffer en el renderer si está disponible
-  // Layout: [writeIndex(4), readIndex(4), audioData(frames * 12ch * 4bytes)]
-  const SHARED_BUFFER_FRAMES = 8192;  // ~170ms @ 48kHz
-  const channels = 12;
-  let sharedBuffer = null;
-
-  // DEBUG: Verificar disponibilidad de SharedArrayBuffer
-  console.warn('[SAB Debug] typeof SharedArrayBuffer:', typeof SharedArrayBuffer);
-  console.warn('[SAB Debug] crossOriginIsolated:', window.crossOriginIsolated);
-
-  if (typeof SharedArrayBuffer !== 'undefined') {
-    console.warn('[SAB Debug] SharedArrayBuffer disponible, intentando crear...');
-    try {
-      const byteLength = 8 + (SHARED_BUFFER_FRAMES * channels * 4);
-      sharedBuffer = new SharedArrayBuffer(byteLength);
-      console.warn('[SAB Debug] SharedArrayBuffer creado:', byteLength, 'bytes');
-
-      // Inicializar índices a 0
-      const control = new Int32Array(sharedBuffer, 0, 2);
-      control[0] = 0;  // writeIndex (worklet escribe)
-      control[1] = 0;  // readIndex (C++ escribe)
-
-      // Adjuntar al native stream via preload
-      console.warn('[SAB Debug] Llamando attachSharedBuffer...');
-      const attached = window.multichannelAPI.attachSharedBuffer(sharedBuffer, SHARED_BUFFER_FRAMES);
-      console.warn('[SAB Debug] attachSharedBuffer resultado:', attached);
-      if (attached) {
-        app._sharedAudioBuffer = sharedBuffer;
-        app._sharedBufferFrames = SHARED_BUFFER_FRAMES;
-        log.info('🎛️ SharedArrayBuffer creado y adjuntado:', SHARED_BUFFER_FRAMES, 'frames - LOCK-FREE MODE!');
-      } else {
-        log.warn('🎛️ No se pudo adjuntar SharedArrayBuffer, usando fallback');
-        sharedBuffer = null;
-      }
-    } catch (e) {
-      log.warn('🎛️ Error creando SharedArrayBuffer:', e.message);
-      sharedBuffer = null;
-    }
-  } else {
-    log.warn('🎛️ SharedArrayBuffer no disponible (requiere COOP/COEP headers)');
-  }
-
-  // Cargar el AudioWorklet
-  try {
-    await ctx.audioWorklet.addModule('./assets/js/worklets/multichannelCapture.worklet.js');
-    log.info('🎛️ MultichannelCapture worklet loaded');
-  } catch (e) {
-    log.error('🎛️ Failed to load worklet:', e);
-    try {
-      return await activateMultichannelOutputFallback(app);
-    } catch (fallbackError) {
-      // Si también falla el fallback, limpiar estado y cerrar stream
-      log.error('🎛️ Fallback also failed:', fallbackError);
-      await window.multichannelAPI.close();
-      app.engine.forcePhysicalChannels(2, ['L', 'R'], false);
-      return { success: false, error: 'Worklet y fallback fallaron' };
-    }
-  }
-
-  // Crear el AudioWorkletNode
-  const chunkSize = 2048; // Fallback chunk size
-  app._multichannelWorklet = new AudioWorkletNode(ctx, 'multichannel-capture', {
-    numberOfInputs: 1,
-    numberOfOutputs: 1,
-    channelCount: 12,
-    channelCountMode: 'explicit',
-    channelInterpretation: 'discrete',
-    processorOptions: {
-      channels: 12,
-      chunkSize: chunkSize
-    }
-  });
-  attachProcessorErrorHandler(app._multichannelWorklet, 'multichannel-capture');
-
-  app._mcWorkletChunks = 0;
-
-  // Configurar comunicación con el worklet
-  app._multichannelWorklet.port.onmessage = (event) => {
-    const { type } = event.data;
-
-    if (type === 'ready') {
-      // Worklet listo - enviar SharedArrayBuffer si tenemos uno
-      if (app._sharedAudioBuffer) {
-        app._multichannelWorklet.port.postMessage({
-          type: 'init',
-          sharedBuffer: app._sharedAudioBuffer,
-          bufferFrames: app._sharedBufferFrames
-        });
-        log.info('🎛️ SharedArrayBuffer enviado al worklet');
-      }
-    } else if (type === 'initialized') {
-      log.info('🎛️ Worklet inicializado con SharedArrayBuffer - LOCK-FREE activo!');
-    } else if (type === 'audioData') {
-      // Fallback: recibir datos via MessagePort
-      const { buffer, frames } = event.data;
-      const audioData = new Float32Array(buffer);
-      window.multichannelAPI.write(audioData);
-
-      app._mcWorkletChunks++;
-      if (app._mcWorkletChunks % 200 === 1) {
-        log.info(`🎛️ [Fallback] Chunk #${app._mcWorkletChunks}, ${frames} frames`);
-      }
-    }
-  };
-
-  // Crear GainNode silenciador
-  app._multichannelSilencer = ctx.createGain();
-  app._multichannelSilencer.gain.value = 0;
-
-  app._multichannelActive = true;
-
-  try {
-    app.engine.merger.disconnect();
-    log.info('🎛️ Merger disconnected');
-  } catch (e) {
-    log.warn('🎛️ Merger disconnect failed:', e.message);
-  }
-
-  // Conectar: merger → worklet → silencer → destination
-  app.engine.merger.connect(app._multichannelWorklet);
-  app._multichannelWorklet.connect(app._multichannelSilencer);
-  app._multichannelSilencer.connect(ctx.destination);
-
-  const mode = app._sharedAudioBuffer ? 'LOCK-FREE (SharedArrayBuffer)' : 'FALLBACK (MessagePort)';
-  log.info(`🎛️ Multichannel active - ${mode}`);
-
-  return { success: true };
-}
-
-/**
- * Fallback a ScriptProcessor si AudioWorklet no está disponible.
- *
- * @param {object} app - Instancia de la aplicación
- * @returns {Promise<{success: boolean, error?: string}>}
- */
-export async function activateMultichannelOutputFallback(app) {
-  log.warn('🎛️ Using ScriptProcessor fallback (may have UI-related audio glitches)');
-
-  const ctx = app.engine.audioCtx;
-  if (!ctx) {
-    throw new Error('AudioContext is null - cannot create ScriptProcessor fallback');
-  }
-  const bufferSize = 512;
-  const inputChannels = 12;
-  const outputChannels = 2;
-
-  app._multichannelProcessor = ctx.createScriptProcessor(bufferSize, inputChannels, outputChannels);
-  app._multichannelSilencer = ctx.createGain();
-  app._multichannelSilencer.gain.value = 0;
-
-  app._multichannelProcessor.onaudioprocess = (event) => {
-    const inputBuffer = event.inputBuffer;
-    const outputBuffer = event.outputBuffer;
-    const frameCount = inputBuffer.length;
-    const channelCount = inputBuffer.numberOfChannels;
-
-    // Silencio en salida
-    for (let ch = 0; ch < outputBuffer.numberOfChannels; ch++) {
-      const out = outputBuffer.getChannelData(ch);
-      for (let i = 0; i < out.length; i++) out[i] = 0;
-    }
-
-    // Interleave y enviar
-    const interleavedBuffer = new Float32Array(frameCount * channelCount);
-    for (let frame = 0; frame < frameCount; frame++) {
-      for (let ch = 0; ch < channelCount; ch++) {
-        interleavedBuffer[frame * channelCount + ch] = inputBuffer.getChannelData(ch)[frame];
-      }
-    }
-    window.multichannelAPI.write(interleavedBuffer.buffer);
-  };
-
-  app._multichannelActive = true;
-
-  try { app.engine.merger.disconnect(); } catch (e) {}
-
-  app.engine.merger.connect(app._multichannelProcessor);
-  app._multichannelProcessor.connect(app._multichannelSilencer);
-  app._multichannelSilencer.connect(ctx.destination);
-
-  return { success: true };
+  if (app._multichannelActive) return { success: true };
+  if (!app.engine.audioCtx) return { success: false, error: 'el audio no está en marcha' };
+  return activarSalidas(app);
 }
 
 /**
@@ -414,44 +188,10 @@ export async function deactivateMultichannelOutput(app) {
   if (!app._multichannelActive) return;
 
   log.info('🎛️ Deactivating multichannel output...');
-
-  // Cerrar lo que estuviera en marcha
-  if (app._multicanal) {
-    await pararSalidas(app);
-  } else if (window.multichannelAPI) {
-    await window.multichannelAPI.close();
-  }
-
-  const ctx = app.engine.audioCtx;
-
-  // Desconectar worklet o processor
-  if (app._multichannelWorklet) {
-    try {
-      // Enviar señal de stop al worklet para que deje de procesar
-      app._multichannelWorklet.port.postMessage({ type: 'stop' });
-      app.engine.merger.disconnect(app._multichannelWorklet);
-      app._multichannelWorklet.disconnect();
-      app._multichannelWorklet.port.close();
-    } catch (e) {}
-    app._multichannelWorklet = null;
-  }
-
-  if (app._multichannelProcessor) {
-    try {
-      app.engine.merger.disconnect(app._multichannelProcessor);
-      app._multichannelProcessor.disconnect();
-      app._multichannelProcessor.onaudioprocess = null;
-    } catch (e) {}
-    app._multichannelProcessor = null;
-  }
-
-  if (app._multichannelSilencer) {
-    try { app._multichannelSilencer.disconnect(); } catch (e) {}
-    app._multichannelSilencer = null;
-  }
+  await pararSalidas(app);
 
   // Restaurar conexión normal al destination
-  if (app.engine.merger && ctx) {
+  if (app.engine.merger && app.engine.audioCtx) {
     app.engine._skipDestinationConnect = false;
     app.engine._conectarAlDestino();
   }
@@ -461,146 +201,22 @@ export async function deactivateMultichannelOutput(app) {
 }
 
 /**
- * Activa la entrada multicanal nativa de 8 canales.
- * Usa SharedArrayBuffer para comunicación lock-free con AudioWorklet.
+ * Abre las doce entradas. Van con las salidas: sin ellas no hay tarjetas de donde leer.
  *
  * @param {object} app - Instancia de la aplicación
  * @returns {Promise<{success: boolean, error?: string}>}
  */
 export async function activateMultichannelInput(app) {
-  // Evitar re-activación si ya está activo
-  if (app._multichannelInputActive) {
-    log.info('🎤 Multichannel input already active, skipping');
-    return { success: true };
-  }
+  if (app._multichannelInputActive) return { success: true };
+  if (!app._multicanal) return { success: false, error: 'las salidas no están en marcha' };
 
-  if (app._multicanal) return activarEntradas(app);
-
-  // Verificar disponibilidad
-  if (!window.multichannelInputAPI) {
-    log.info('🎤 multichannelInputAPI not available (browser mode)');
-    return { success: false, error: 'multichannelInputAPI no disponible' };
-  }
-
-  if (!app.inputAmplifiers?.isStarted) {
-    log.warn('🎤 Input amplifiers not ready for multichannel input');
-    return { success: false, error: 'Input amplifiers not ready' };
-  }
-
-  // Desconectar el input estéreo del sistema si está activo
-  // (en modo multicanal usamos PipeWire directamente, no getUserMedia)
-  app._disconnectSystemAudioInput();
-
-  const ctx = app.engine.audioCtx;
-  const sampleRate = ctx?.sampleRate || 48000;
-
-  // Abrir el stream de captura PipeWire
-  const result = await window.multichannelInputAPI.open({ sampleRate, channels: 8 });
-
-  if (!result.success) {
-    return { success: false, error: result.error };
-  }
-
-  log.info('🎤 Multichannel input stream opened:', result.info);
-
-  // Crear SharedArrayBuffer para recibir audio capturado
-  // Layout: [writeIndex(4), readIndex(4), audioData(frames * 8ch * 4bytes)]
-  const SHARED_BUFFER_FRAMES = 8192;  // ~170ms @ 48kHz
-  const channels = 8;
-  let sharedBuffer = null;
-
-  if (typeof SharedArrayBuffer !== 'undefined') {
-    try {
-      const byteLength = 8 + (SHARED_BUFFER_FRAMES * channels * 4);
-      sharedBuffer = new SharedArrayBuffer(byteLength);
-
-      // Inicializar índices a 0
-      const control = new Int32Array(sharedBuffer, 0, 2);
-      control[0] = 0;  // writeIndex (C++ escribe)
-      control[1] = 0;  // readIndex (worklet escribe)
-
-      // Adjuntar al native stream
-      const attached = window.multichannelInputAPI.attachSharedBuffer(sharedBuffer, SHARED_BUFFER_FRAMES);
-      if (attached) {
-        app._sharedInputBuffer = sharedBuffer;
-        app._sharedInputBufferFrames = SHARED_BUFFER_FRAMES;
-        log.info('🎤 Input SharedArrayBuffer creado y adjuntado:', SHARED_BUFFER_FRAMES, 'frames');
-      } else {
-        log.warn('🎤 No se pudo adjuntar SharedArrayBuffer de input');
-        sharedBuffer = null;
-      }
-    } catch (e) {
-      log.warn('🎤 Error creando Input SharedArrayBuffer:', e.message);
-      sharedBuffer = null;
-    }
-  }
-
-  if (!sharedBuffer) {
-    // Sin SharedArrayBuffer no podemos continuar
-    await window.multichannelInputAPI.close();
-    return { success: false, error: 'SharedArrayBuffer no disponible' };
-  }
-
-  // Cargar el AudioWorklet de playback (lee del SAB y produce audio)
-  try {
-    await ctx.audioWorklet.addModule('./assets/js/worklets/multichannelPlayback.worklet.js');
-    log.info('🎤 MultichannelPlayback worklet loaded');
-  } catch (e) {
-    log.error('🎤 Failed to load playback worklet:', e);
-    await window.multichannelInputAPI.close();
-    return { success: false, error: 'Failed to load worklet' };
-  }
-
-  // Crear el AudioWorkletNode
-  app._multichannelInputWorklet = new AudioWorkletNode(ctx, 'multichannel-playback', {
-    numberOfInputs: 0,
-    numberOfOutputs: 1,
-    outputChannelCount: [8],
-    channelCount: 8,
-    channelCountMode: 'explicit',
-    channelInterpretation: 'discrete',
-    processorOptions: {
-      channels: 8
-    }
-  });
-  attachProcessorErrorHandler(app._multichannelInputWorklet, 'multichannel-playback');
-
-  // Configurar comunicación con el worklet
-  app._multichannelInputWorklet.port.onmessage = (event) => {
-    const { type } = event.data;
-
-    if (type === 'ready') {
-      // Worklet listo - enviar SharedArrayBuffer
-      if (app._sharedInputBuffer) {
-        app._multichannelInputWorklet.port.postMessage({
-          type: 'init',
-          sharedBuffer: app._sharedInputBuffer,
-          bufferFrames: app._sharedInputBufferFrames
-        });
-        log.info('🎤 Input SharedArrayBuffer enviado al worklet');
-      }
-    } else if (type === 'initialized') {
-      log.info('🎤 Input worklet inicializado con SharedArrayBuffer');
-    }
-  };
-
-  const splitter = ctx.createChannelSplitter(8);
-  app._multichannelInputWorklet.connect(splitter);
-  conectarTomasDeEntrada(app, splitter, 8);
-
-  log.info('🎤 Multichannel input active - 8ch PipeWire → Input Amplifiers');
-  return { success: true };
-}
-
-/** Las doce entradas de las tarjetas propias. */
-async function activarEntradas(app) {
   // Al abrir la aplicación aún no los ha arrancado nadie
   if (!app.inputAmplifiers.isStarted) app.inputAmplifiers.start();
   app._disconnectSystemAudioInput();
   try {
     const { splitter, nodos } = await abrirEntradas(app.engine.audioCtx);
     app._multicanal.entradas = nodos;
-    conectarTomasDeEntrada(app, splitter, tomas().entradas.length);
+    conectarTomasDeEntrada(app, splitter);
     return { success: true };
   } catch (e) {
     return { success: false, error: e.message };
@@ -613,9 +229,9 @@ async function activarEntradas(app) {
  *
  * @param {object} app - Instancia de la aplicación
  * @param {ChannelSplitterNode} splitter - Una salida por toma
- * @param {number} cuantas - Tomas
  */
-function conectarTomasDeEntrada(app, splitter, cuantas) {
+function conectarTomasDeEntrada(app, splitter) {
+  const cuantas = TOMAS.entradas.length;
   const ctx = app.engine.audioCtx;
   const routing = app.audioSettingsModal?.inputMultichannelRouting;
   app._inputMcRoutingGains = Array.from({ length: cuantas }, (_, port) =>
@@ -638,7 +254,7 @@ function conectarTomasDeEntrada(app, splitter, cuantas) {
 }
 
 /**
- * Desactiva la entrada multicanal nativa.
+ * Desactiva la entrada multicanal.
  *
  * @param {object} app - Instancia de la aplicación
  */
@@ -647,24 +263,7 @@ export async function deactivateMultichannelInput(app) {
 
   log.info('🎤 Deactivating multichannel input...');
 
-  // Cerrar lo que estuviera en marcha
-  if (app._multicanal) {
-    pararEntradas(app);
-  } else if (window.multichannelInputAPI) {
-    await window.multichannelInputAPI.close();
-  }
-
-  // Desconectar worklet y splitter
-  if (app._multichannelInputWorklet) {
-    try {
-      // Enviar señal de stop al worklet para que deje de procesar
-      app._multichannelInputWorklet.port.postMessage({ type: 'stop' });
-      app._multichannelInputWorklet.disconnect();
-      app._multichannelInputWorklet.port.close();
-    } catch (e) {}
-    app._multichannelInputWorklet = null;
-  }
-
+  pararEntradas(app);
   if (app._multichannelInputSplitter) {
     try { app._multichannelInputSplitter.disconnect(); } catch (e) {}
     app._multichannelInputSplitter = null;
@@ -672,7 +271,6 @@ export async function deactivateMultichannelInput(app) {
   disconnectRoutingGains(app, '_inputMcRoutingGains');
   disconnectRoutingGains(app, '_treatmentReturnMcGains');
 
-  app._sharedInputBuffer = null;
   app._multichannelInputActive = false;
 
   log.info('🎤 Multichannel input deactivated');
@@ -795,7 +393,7 @@ export async function atenderCambioDeDispositivos(app) {
 }
 
 async function conectarEntradaDelSistema(app, deviceId) {
-  // En multicanal las entradas llegan por PipeWire: sin esto, pinchar un Input
+  // En multicanal las entradas tienen sus tomas: sin esto, pinchar un Input
   // Amplifier le sumaba además el micrófono del sistema
   if (app._multichannelInputActive) return;
 

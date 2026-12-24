@@ -8,9 +8,8 @@ entrada y los 4 retornos). Cómo se llegó hasta aquí y lo que se ha medido, en
 | Plataforma | Salidas | Entradas | Notas |
 |------------|---------|----------|-------|
 | **Linux + PipeWire** (Electron) | 16 | 12 | La aplicación pone las tarjetas al abrirse y las quita al cerrarse |
-| **Linux + PipeWire**, si lo anterior falla | 12 | 8 | El programa nativo de antes, si está compilado (viene en el AppImage) |
 | **Linux sin PipeWire** (Electron) | 2 | 2 | Estéreo |
-| **Windows y macOS** (Electron) | las de la tarjeta elegida | 2 | Según el código de Chromium; **sin probar** |
+| **Windows y macOS** (Electron) | las de la tarjeta elegida | 2 | No hay modo multicanal, ni lo había con el programa nativo, que era solo de Linux. Lo de la tarjeta, según el código de Chromium; **sin probar** |
 | **Web (navegador)** | las que dé el sistema | 2 | Con más de dos canales, cada uno va ya por el suyo |
 
 ## Uso en Linux con PipeWire
@@ -23,7 +22,7 @@ Hace falta que el sonido lo lleve **PipeWire** (viene de serie en las distribuci
 2. La aplicación pregunta si se puede cerrar y volver a abrir: el canal con el sistema de sonido se elige al arrancar.
 3. Al abrirse ya están las tomas. Se queda así para las demás veces, hasta volver a Estéreo, que es al momento.
 
-Si algo falla, avisa y sigue en estéreo; la próxima vez que se pida, se usa el programa nativo.
+Si algo falla, avisa y sigue en estéreo; se puede volver a pedir cuando se quiera.
 
 ### Las tomas
 
@@ -42,8 +41,7 @@ retornos callan hasta que se les pone una casilla.
 
 ### Retardo
 
-El de Web Audio que se elija en Ajustes, y unos milisegundos más. Medido con la latencia más baja, saliendo por una toma y volviendo a entrar por otra: **61 ms** (72 si la máquina va justa). Con el programa
-nativo, 181 a 187.
+El de Web Audio que se elija en Ajustes, y unos milisegundos más. Medido con la latencia más baja, saliendo por una toma y volviendo a entrar por otra: **61 ms** (72 si la máquina va justa).
 
 ### Continua
 
@@ -61,128 +59,15 @@ Los envíos sacan tensión continua, exacta, como en el aparato. El tope de la t
 
 El porqué de cada pieza, en `MULTICANAL-WEB.md`.
 
-## El programa nativo, el de respaldo
-
-Todo lo que sigue es del programa nativo (*addon* de PipeWire): 12 salidas y 8 entradas, con los envíos y los retornos repartidos entre ellas desde Ajustes. Lleva su propio ajuste de
-latencia («Buffer multicanal»), que solo se ve cuando es él quien está en marcha.
-
-### Flujo de Audio - Salida (Linux + PipeWire)
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Electron                                  │
-│  ┌──────────────────┐      ┌─────────────────────────────────┐  │
-│  │   Web Audio      │      │   Addon Nativo (C++)            │  │
-│  │   (renderer)     │      │                                 │  │
-│  │                  │ SAB  │   SharedArrayBuffer (lock-free) │  │
-│  │  AudioWorklet    │─────▶│   Ring buffer (8192 frames)     │  │
-│  │  12ch capture    │      │   PipeWire playback stream      │  │
-│  └──────────────────┘      └─────────────────────────────────┘  │
-│                                       │                          │
-└───────────────────────────────────────┼──────────────────────────┘
-                                        ▼
-                              ┌──────────────────┐
-                              │    PipeWire      │
-                              │  12 puertos OUT  │
-                              │  Pan_1-4_L/R...  │
-                              │  Out_1 - Out_8   │
-                              └──────────────────┘
-```
-
-### Flujo de Audio - Entrada (Linux + PipeWire)
-
-```
-                              ┌──────────────────┐
-                              │    PipeWire      │
-                              │   8 puertos IN   │
-                              │  input_amp_1..8  │
-                              └──────────────────┘
-                                        │
-┌───────────────────────────────────────┼──────────────────────────┐
-│                        Electron       ▼                          │
-│  ┌──────────────────┐      ┌─────────────────────────────────┐  │
-│  │   Web Audio      │      │   Addon Nativo (C++)            │  │
-│  │   (renderer)     │      │                                 │  │
-│  │                  │ SAB  │   SharedArrayBuffer (lock-free) │  │
-│  │  AudioWorklet    │◀─────│   Ring buffer (8192 frames)     │  │
-│  │  8ch playback    │      │   PipeWire capture stream       │  │
-│  └──────────────────┘      └─────────────────────────────────┘  │
-│          │                                                       │
-│          ▼                                                       │
-│  ┌──────────────────┐                                            │
-│  │   Matriz 8×8     │  (Ajustes de Audio)                        │
-│  └──────────────────┘                                            │
-│          │                                                       │
-│          ▼                                                       │
-│  ┌──────────────────┐                                            │
-│  │ Input Amplifiers │                                            │
-│  │    (Ch1..Ch8)    │                                            │
-│  └──────────────────┘                                            │
-└──────────────────────────────────────────────────────────────────┘
-```
-
-### Componentes Clave
-
-| Componente | Archivo | Descripción |
-|------------|---------|-------------|
-| AudioWorklet (salida) | `src/assets/js/worklets/multichannelCapture.worklet.js` | Captura 12 canales desde Web Audio, escribe a SAB |
-| AudioWorklet (entrada) | `src/assets/js/worklets/multichannelPlayback.worklet.js` | Lee 8 canales desde SAB, produce audio para Input Amplifiers |
-| Addon nativo | `electron/native/src/` | PwStream bidireccional (playback + capture) |
-| Gestión audio multicanal | `electron/multichannelAudio.cjs` | Detección de PipeWire, gestión del ciclo de vida |
-| Integración nativa | `electron/multichannelAudioNative.cjs` | Puente entre Electron y addon C++ |
-| Preload API | `electron/preload.cjs` | Expone `window.multichannelAPI` y `window.multichannelInputAPI` |
-| UI ruteo | `src/assets/js/ui/audioSettingsModal.js` | Matrices de ruteo salida (12×N) y entrada (8×8), radio buttons estéreo/multicanal |
-
-### SharedArrayBuffer
-
-La comunicación entre AudioWorklet y el addon nativo usa SharedArrayBuffer para transferencia **lock-free** (sin bloqueos):
-
-```
-┌─────────────────────────────────────────────────────────┐
-│              SharedArrayBuffer (262KB)                  │
-├─────────────────────────────────────────────────────────┤
-│ Bytes 0-3: writeIndex (Int32, Atomics)                 │
-│ Bytes 4-7: readIndex (Int32, Atomics)                  │
-│ Bytes 8+:  Audio data (Float32 × 12ch × 8192 frames)   │
-└─────────────────────────────────────────────────────────┘
-```
-
-## Compilar el Addon Nativo (Desarrollo)
-
-Si necesitas compilar el addon manualmente (no viene en AppImage):
-
-### Requisitos
-
-```bash
-# Ubuntu/Debian
-sudo apt install build-essential libpipewire-0.3-dev pkg-config
-
-# Arch/Manjaro
-sudo pacman -S base-devel pipewire
-```
-
-### Compilación
-
-```bash
-cd electron/native
-npm install   # Compila automáticamente con node-gyp
-```
-
-### Test Standalone
-
-```bash
-cd electron/native
-node test.js
-# Genera tonos en 8 canales durante 5 segundos
-# Abrir qpwgraph para verificar
-```
+Hasta diciembre de 2026 había además un programa nativo (un *addon* de PipeWire, con 12 salidas y 8 entradas). Se quitó porque esto lo iguala o lo mejora; está en la historia de git,
+en `electron/native/`, hasta el commit `6b8e519b`.
 
 ## Solución de problemas
 
 - **No aparece el modo multicanal**: ha de ser la aplicación de escritorio, en Linux, y con PipeWire (`systemctl --user status pipewire`).
 - **Se oyen cortes**: subir la latencia en Ajustes → Audio.
 - **No suena nada**: mirar en qpwgraph que las tomas estén conectadas, y que no esté puesto el silencio (tecla `M`).
-- **Falló una vez y ya solo sale el nativo**: se vuelve a intentar con la versión siguiente. Para hacerlo antes, borrar `multicanal.json` de la carpeta de datos de la aplicación.
+- **Avisa de que no se ha podido poner**: el porqué sale en el terminal, si se abre desde él, en una línea que empieza por `[Multicanal]`.
 
 ## Referencias
 

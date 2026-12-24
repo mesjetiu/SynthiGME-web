@@ -55,7 +55,7 @@ carcasas**, y SuperCollider como *cliente* del instrumento, no como motor.
   navegador, `oscBridge.isAvailable()` devuelve `false`. La sincronización
   inicial («Fase 2» de `OSC.md`: pedir el estado completo a otra instancia)
   está planificada y sin hacer.
-- Electron ya tiene audio multicanal nativo (addon de PipeWire, `naudiodon`).
+- Electron ya tiene audio multicanal en Linux, sin programa nativo (`MULTICHANNEL.md`).
 
 ### Versión de SuperCollider (repo `SynthiGME`, el quark original)
 

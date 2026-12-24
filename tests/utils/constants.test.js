@@ -112,7 +112,6 @@ describe('STORAGE_KEYS', () => {
       'OUTPUT_DEVICE',
       'LAST_STATE',
       'LATENCY_MODE',
-      'AUDIO_LATENCY',
       'CONFIRM_SYNTH_RESET',
       'GLOW_PRESET',
       'KNOB_STYLE'

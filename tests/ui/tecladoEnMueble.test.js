@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg"><g id="front-panel"><rect/></g>
-  <g id="keyboard-upper"><path id="upper-C4" class="white-key"/></g><g id="keyboard-lower"><path id="lower-Fs3" class="black-key"/></g></svg>`;
+  <g id="keyboard-upper"><path id="upper-C4" class="white-key"/><path id="upper-D4" class="white-key"/></g><g id="keyboard-lower"><path id="lower-Fs3" class="black-key"/></g></svg>`;
 let dom, ventana, mueble, estado, teclado, idas, pulsos;
 let ancho = 600;
 const antes = {};
@@ -159,22 +159,42 @@ describe('La fuerza de un dedo', () => {
 });
 
 describe('El teclado en Legato', () => {
-  it('la tecla nueva baja antes de que suba la vieja; la misma se suelta y se repite', () => {
+  it('la tecla nueva baja antes de que suba la vieja; la misma se suelta y se repite; y cada teclado, lo suyo', () => {
     const dicho = [];
     const oir = ({ detail: { type, note, mano } }) => { if (mano === 'retenida') dicho.push(`${type} ${note}`); };
     document.addEventListener('synth:keyboardMIDI', oir);
     ventana.ponerModoDeToque('legato');
-    // Las dos teclas de mentira miden lo mismo: la negra está encima, y gana
+    // Las teclas de mentira miden lo mismo: se aparta a las que no se tocan
     const rect = dom.window.Element.prototype.getBoundingClientRect;
-    const en = (id) => { $('#lower-Fs3').getBoundingClientRect = () => ({ ...rect.call(null), ...(id === 'lower-Fs3' ? {} : { top: 900, bottom: 901 }) }); };
-    en('upper-C4');
-    tocar($('#upper-C4'), 1000);
-    en('lower-Fs3');
-    tocar($('#lower-Fs3'), 2000);
-    tocar($('#lower-Fs3'), 3000);
+    const teclas = ['upper-C4', 'upper-D4', 'lower-Fs3'].map(id => $(`#${id}`));
+    let reloj = 0;
+    for (const id of ['upper-C4', 'upper-D4', 'upper-D4', 'lower-Fs3', 'upper-C4']) {
+      for (const k of teclas) k.getBoundingClientRect = () => ({ ...rect.call(null), ...(k.id === id ? {} : { top: 900, bottom: 901 }) });
+      tocar($(`#${id}`), reloj += 1000);
+    }
     ventana.ponerModoDeToque('normal');
     document.removeEventListener('synth:keyboardMIDI', oir);
-    delete $('#lower-Fs3').getBoundingClientRect;
-    assert.deepEqual(dicho, ['noteon 60', 'noteon 54', 'noteoff 60', 'noteoff 54', 'noteon 54', 'noteoff 54']);
+    for (const k of teclas) delete k.getBoundingClientRect;
+    assert.deepEqual(dicho, [
+      'noteon 60', 'noteon 62', 'noteoff 60', 'noteoff 62', 'noteon 62',
+      // Una abajo: la de arriba se queda
+      'noteon 54', 'noteon 60', 'noteoff 62', 'noteoff 54', 'noteoff 60'
+    ]);
+  });
+});
+
+describe('La rendija entre dos teclas blancas', () => {
+  it('toca la de la izquierda: ningún clic se pierde', () => {
+    const notas = [];
+    const oir = ({ detail: { type, note } }) => { if (type === 'noteon') notas.push(note); };
+    document.addEventListener('synth:keyboardMIDI', oir);
+    const poner = (id, left, right, top = 0) => { $(`#${id}`).getBoundingClientRect = () => ({ left, right, top, bottom: top + 100, width: right - left, height: 100 }); };
+    poner('upper-C4', 27, 49.5);
+    poner('upper-D4', 50.5, 73);
+    poner('lower-Fs3', 27, 73, 900);
+    tocar($('#front-panel rect'), 9000, 50);
+    document.removeEventListener('synth:keyboardMIDI', oir);
+    for (const id of ['upper-C4', 'upper-D4', 'lower-Fs3']) delete $(`#${id}`).getBoundingClientRect;
+    assert.deepEqual(notas, [60]);
   });
 });

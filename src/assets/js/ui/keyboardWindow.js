@@ -148,7 +148,7 @@ let _isRestoring = false;
  * Modo de toque para interacción SVG (no afecta a MIDI externo).
  * - 'normal': tecla pulsada mientras se mantiene el botón/dedo
  * - 'latch':  toggle — cada clic alterna on/off, se pueden acumular varias
- * - 'legato': una sola tecla activa — al pulsar otra se libera la anterior
+ * - 'legato': una sola tecla activa en cada teclado — al pulsar otra se libera la anterior
  * @type {'normal'|'latch'|'legato'}
  */
 let touchMode = 'normal';
@@ -192,6 +192,9 @@ export function ponerModoDeToque(mode) {
   touchMode = mode;
   _saveTouchMode();
 }
+
+/** @returns {'normal'|'latch'|'legato'} */
+export const modoDeToque = () => touchMode;
 
 function _saveTouchMode() {
   try {
@@ -487,6 +490,11 @@ function _setupKeyFeedback() {
     // Ordenar por x para poder hacer early-exit
     blackKeyRects.sort((a, b) => a.left - b.left);
     whiteKeyRects.sort((a, b) => a.left - b.left);
+    // La rendija entre dos blancas es de la de la izquierda: un clic ahí también toca
+    for (const kr of whiteKeyRects) {
+      const alLado = whiteKeyRects.find(o => o.left > kr.left && o.top < kr.bottom && o.bottom > kr.top);
+      if (alLado && alLado.left - kr.right < (kr.right - kr.left) / 4) kr.right = Math.max(kr.right, alLado.left);
+    }
   }
 
   // Construir cache al inicio y en cada resize de la ventana
@@ -555,14 +563,18 @@ function _setupKeyFeedback() {
   /**
    * Legato: la nueva baja antes de que suba la vieja, que es lo que es ligar. Al
    * revés, el disparo caería siempre y el selector Retrigger no pintaría nada.
-   * La misma tecla otra vez sí se suelta y se repite.
+   * La misma tecla otra vez sí se suelta y se repite. Cada teclado liga lo suyo: con una
+   * tecla puesta en uno se puede tocar en el otro.
    */
   function ligar(key, clientY) {
     if (latchedKeys.delete(key)) releaseKey(key);
-    const viejas = [...latchedKeys];
+    const lado = (k) => k.id.split('-')[0];
+    const viejas = [...latchedKeys].filter((k) => lado(k) === lado(key));
     pressKey(key, clientY);
-    viejas.forEach((k) => releaseKey(k));
-    latchedKeys.clear();
+    for (const k of viejas) {
+      releaseKey(k);
+      latchedKeys.delete(k);
+    }
     latchedKeys.add(key);
   }
 

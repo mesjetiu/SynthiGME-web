@@ -652,9 +652,10 @@ Componentes de interfaz reutilizables:
 | `panelNotes.js` | `PanelNotes` | Notas post-it arrastrables en paneles y viewport. Texto enriquecido, resize, colores, copiar/pegar, persistencia en localStorage y patches |
 | `recordingOverlay.js` | `RecordingOverlay` | Overlay visual de grabación activa con contador de tiempo |
 | `tooltipManager.js` | `TooltipManager` | Gestor centralizado de tooltips: exclusión mutua en táctil, calibración V/oct, duty cycle, voltaje. Auto-hide configurable |
-| `audioSettingsModal.js` | `AudioSettingsModal` | Modal de configuración de audio: matriz de salida (8 buses → N canales físicos), matriz de entrada (N entradas sistema → 8 Input Amplifiers), selección de dispositivos, detección automática de canales, persistencia en localStorage |
-| `settingsModal.js` | `SettingsModal` | Modal de ajustes generales: idioma, autoguardado, wake lock, atajos. Pestaña "Visualización" con escala de renderizado, toggle de pines inactivos y opción de respuesta lineal de faders de salida. Persistencia en localStorage |
-| `recordingSettingsModal.js` | `RecordingSettingsModal` | Modal de configuración de grabación: selector de número de pistas (1-12), matriz de ruteo outputs→tracks adaptativa, configuración de qué buses del sintetizador van a qué pistas del archivo WAV |
+| `audioSettingsModal.js` | `AudioSettingsModal` | Ajustes → Audio: tarjetas, latencia y las conexiones entre el Synthi y el sistema (siete tablas de sí o no, descritas en `_tabla()`). Las de estéreo se guardan por tarjeta (`clave@id`); si la tarjeta tiene menos canales, lo de los que faltan no se pierde |
+| `settingsModal.js` | `SettingsModal` | La ventana de Ajustes: índice, secciones y páginas de dentro (`data-nivel`), a pantalla completa en el móvil. Pinta lo que dice `ajustes/catalogo.js` y mueve sus controles por `id` para el menú de Electron (`ponerAjuste`). Razones, inventario y medidas: `design/ajustes/LEEME.md` |
+| `ajustes/` | `catalogo.js`, `piezas.js`, `matrizConexiones.js`, `atajos.js`, `paginaMidi.js`, `paginaOsc.js`, `acercaDe.js` | Las partes de Ajustes. **Un ajuste nuevo es una entrada de `catalogo.js`**: dónde se guarda, cuánto vale de serie, a quién se avisa y cómo se llama |
+| `recordingSettingsModal.js` | `RecordingSettingsModal` | Grabación, dentro de Ajustes → Audio: formato, calidad, número de pistas (1-12) y qué va a cada pista |
 | `confirmDialog.js` | `ConfirmDialog` | Modal de confirmación reutilizable (singleton): título, mensaje, botones personalizables, opción "no volver a preguntar" con persistencia localStorage. Métodos estáticos `show()`, `getRememberedChoice()`, `clearRememberedChoice()` |
 | `inputDialog.js` | `InputDialog` | Diálogo de entrada de texto personalizado (singleton): reemplaza `prompt()` nativo, título/placeholder/valor por defecto configurables, soporte i18n |
 | `keyboardShortcuts.js` | `KeyboardShortcutsManager` | Gestor centralizado de atajos de teclado (singleton): acciones configurables (mute, record, patches, settings, fullscreen, reset, toggle PiP por panel y toggle global), persistencia en localStorage, hints visuales y teclas reservadas (Tab, Enter, Escape) |
@@ -722,7 +723,7 @@ Centraliza valores que se reutilizan en múltiples archivos:
 | `INPUT_CHANNELS` | 8 | Canales de entrada (input amplifiers) |
 | `MAX_RECORDING_TRACKS` | 12 | Pistas máximas de grabación WAV |
 | `STORAGE_KEYS` | objeto | Claves de localStorage agrupadas por categoría (ver tabla abajo) |
-| `AUTOSAVE_INTERVALS` | objeto | Intervalos de autoguardado: `15s`, `30s`, `1m`, `5m`, `off` |
+| `AUTOSAVE_INTERVALS` | objeto | Intervalos de autoguardado: `30s`, `1m`, `5m`, `10m`, `off` |
 | `DEFAULT_AUTOSAVE_INTERVAL` | `'30s'` | Intervalo de autoguardado por defecto |
 | `isMobileDevice()` | función | Detecta dispositivo móvil via user agent y touch |
 
@@ -734,11 +735,11 @@ Centraliza valores que se reutilizan en múltiples archivos:
 | Audio | `AUDIO_ROUTING`, `INPUT_ROUTING`, `STEREO_BUS_ROUTING`, `OUTPUT_DEVICE`, `INPUT_DEVICE`, `MIC_PERMISSION_DENIED` |
 | Grabación | `RECORDING_TRACKS`, `RECORDING_ROUTING` |
 | Sesión | `LAST_STATE`, `SAVE_ON_EXIT`, `RESTORE_ON_START`, `ASK_BEFORE_RESTORE` |
-| Ajustes | `RESOLUTION`, `REMEMBER_RESOLUTION`, `AUTOSAVE_INTERVAL`, `KEYBOARD_SHORTCUTS` |
+| Ajustes | `AUTOSAVE_INTERVAL`, `KEYBOARD_SHORTCUTS` |
 | Pantalla | `WAKE_LOCK_ENABLED`, `SHOW_INACTIVE_PINS` |
 | PiP/Viewport | `PIP_STATE`, `VIEWPORT_STATE`, `REMEMBER_VISUAL_LAYOUT` |
 | Renderizado | `RENDER_MODE`, `SHARP_RASTERIZE_ENABLED`, `KNOB_STYLE` |
-| Optimizaciones | `OPTIMIZATIONS_DEBUG`, `DORMANCY_ENABLED`, `DORMANCY_DEBUG`, `LATENCY_MODE` |
+| Optimizaciones | `DORMANCY_ENABLED`, `DORMANCY_DEBUG`, `LATENCY_MODE` |
 | Emulación voltajes | `VOLTAGE_SOFT_CLIP_ENABLED`, `VOLTAGE_PIN_TOLERANCE_ENABLED` |
 | Telemetría | `TELEMETRY_ENABLED`, `TELEMETRY_ID`, `TELEMETRY_QUEUE` |
 
@@ -1303,11 +1304,11 @@ La casilla de Ajustes actúa sobre los pines ya puestos (`refrescarGananciaDePin
 
 ### 3.8.10 bis Configuración en Settings
 
-Los parámetros de emulación de voltajes se pueden ajustar en **Ajustes → Avanzado → Emulación de Voltajes**:
+Los parámetros de emulación de voltajes están en **Ajustes → Avanzado → Fidelidad**:
 
 | Opción | Clave localStorage | Por defecto | Descripción |
 |--------|-------------------|-------------|-------------|
-| **Tolerancia de pines** | `sgme-voltage-pin-tolerance-enabled` | ✓ | Variación realista según tipo de pin (gris ±0.5%, blanco ±10%) |
+| **Pines desiguales** | `sgme-voltage-pin-tolerance-enabled` | ✓ | Variación realista según tipo de pin (gris ±0.5%, blanco ±10%) |
 
 Se lee de `localStorage` a través de `VOLTAGE_DEFAULTS.applyPinTolerance`, y al cambiarla se emite `synth:voltagePinToleranceChange`. Un interruptor que no cambia nada no se queda: lo vigila `tests/ui/ajustesConEfecto.test.js`.
 
@@ -1875,7 +1876,7 @@ DormancyManager → bus.setDormant(true)
        └──▶ bus.input.disconnect(bus.channelNode) → sin entrada, el worklet no calcula
 ```
 
-**Configuración:** Ajustes → Avanzado → Optimizaciones → Dormancy
+**Configuración:** Ajustes → Avanzado → Dejar en reposo lo que no está conectado
 
 ### Modo de Latencia (latencyHint)
 
@@ -1892,7 +1893,7 @@ El `AudioContext` se crea con un `latencyHint` que determina el tamaño del buff
 
 **Cambio de latencia:** Requiere reiniciar la aplicación para aplicar los cambios.
 
-**Configuración:** Ajustes → Avanzado → Optimizaciones → Modo de latencia
+**Configuración:** Ajustes → Audio → Latencia
 
 **Nota sobre navegadores móviles:** Firefox para Android utiliza el motor de audio cubeb, que maneja mejor la prioridad del thread de audio en dispositivos móviles. Chrome Android puede presentar crepitaciones incluso con buffers altos debido a cómo gestiona la prioridad del audio. Si experimentas problemas de audio en Chrome Android, se recomienda usar Firefox.
 
@@ -2375,7 +2376,7 @@ El proceso principal implementa:
 | **Ayuda** | Tutoriales, acerca de, repositorio, avisar de un fallo, versiones |
 
 **El menú no tiene lógica propia.** Una opción que está en Ajustes lleva el `id` de
-su control en el diálogo (el `name`, si son radios), y al pulsarla el puente mueve
+su control en el diálogo, y al pulsarla el puente mueve
 ese mismo control (`SettingsModal.ponerAjuste`). Las demás lanzan los eventos de la
 barra rápida. Los textos son los de `translations.yaml`, que se mandan enteros.
 
@@ -2621,7 +2622,7 @@ src/assets/js/osc/
 
 ### Configuración en UI
 
-Pestaña **Ajustes → OSC**:
+Sección **Ajustes → OSC**, solo en la aplicación de escritorio (en la web no hay OSC):
 
 | Opción | Descripción |
 |--------|-------------|
@@ -3263,7 +3264,7 @@ Presets disponibles:
 | **subtle** | 0.8 | 8px | 400ms | 0.55 | Uso personal, efecto mínimo |
 | **off** | 0 | 0 | 0 | 0 | Sin efecto glow |
 
-El usuario selecciona el preset desde **Ajustes > Interfaz**. Se persiste en `localStorage` con la clave `synthigme-glow-preset`.
+El usuario selecciona el preset desde **Ajustes → Pantalla**. Se persiste en `localStorage` con la clave `synthigme-glow-preset`.
 
 ### 19.3 Mecanismo CSS
 
@@ -3402,10 +3403,10 @@ Sistema visual que permite rastrear las conexiones activas entre módulos del si
 ┌────────────────┐               ┌─────────────────────────┐
 │   main.css     │               │   settingsModal.js      │
 │                │               │                         │
-│ .signal-flow-  │               │ Checkbox "Mostrar flujo"│
-│   source       │               │ Checkbox "Sin tecla"    │
-│   dest         │               │   (indentado,           │
-│   both         │               │    subordinado)         │
+│ .signal-flow-  │               │ ajustes/catalogo.js:    │
+│   source       │               │  signalFlowEnabled      │
+│   dest         │               │  signalFlowNoModifier   │
+│   both         │               │                         │
 │   active       │               │                         │
 │   pin-source   │               │ CustomEvent dispatch    │
 │   pin-dest     │               │ → app.js listener       │
@@ -3436,9 +3437,7 @@ Los colores cyan y magenta se eligieron para evitar confusión con los colores d
 | **Sin modificador** (defecto) | Hover en desktop, tap en móvil | `requireModifier = false` |
 | **Con tecla modificadora** | Mantener Ctrl/Alt + hover | `requireModifier = true` |
 
-El modo se configura en **Ajustes > Interfaz > Resaltado de flujo de señal**:
-- Checkbox principal: activa/desactiva el resaltado globalmente (encendido por defecto)
-- Checkbox subordinado (indentado): "Activar sin tecla modificadora" (encendido por defecto, deshabilitado si el principal está apagado)
+El modo se configura en **Ajustes → Pantalla → Ayudas**: el resaltado entero, y si hace falta la tecla (apagado, o sin tecla, se eligen aparte; los dos vienen encendidos).
 
 ### 20.4 Mapeo de descriptores a módulos DOM
 

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // La ventana de Ajustes en un navegador de verdad: capturas de cada pestaña, lo que mide y lo que no cabe.
 // Uso: node design/ajustes/ver.mjs <carpeta> [movil|pie|pc] [idioma] [web: ../../src (o ../../docs)] [pestañas, con comas]
+// Una página de dentro: audio/conexiones-salida. La lista de secciones: indice.
+// BARRAS=1 enseña las barras de desplazamiento, que Playwright esconde. LISTA=1 dice cada control; GIRA=1 gira el aparato con la ventana abierta; MULTI=1, con las 16 salidas y 12 entradas.
 import { mkdirSync } from 'node:fs';
 import { abrir } from '../tutoriales/servir.mjs';
 
@@ -9,10 +11,35 @@ mkdirSync(SALIDA, { recursive: true });
 const TAMANO = { pc: { ancho: 1440, alto: 810 }, movil: { ancho: 852, alto: 393, tactil: true, dpr: 2 }, pie: { ancho: 393, alto: 780, tactil: true, dpr: 2 } };
 const { page, errores, espera, cerrar } = await abrir({ ...TAMANO[QUE], web, almacen: { 'synthigme-language': idioma, 'synthigme-invitacion-vista': 'true' } });
 const pestanas = cuales?.split(',') ?? await page.evaluate(() => [...document.querySelectorAll('.settings-modal__tab')].map(b => b.dataset.tab));
-for (const t of pestanas) {
-  await page.evaluate((t) => window._synthApp.settingsModal.open(t), t);
+if (process.env.MULTI) {
+  await page.evaluate(async () => {
+    window.multicanalAPI = { posible: true, activo: true };
+    const { tomas } = await import('/assets/js/multicanal.js');
+    const { salidas, entradas } = tomas();
+    const m = window._synthApp.audioSettingsModal;
+    m.updatePhysicalChannels(salidas.length, salidas, true);
+    m.inputMultichannelLabels = entradas;
+    m.resetInputMultichannelRoutingToDefaults();
+  });
+}
+for (const pedida of pestanas) {
+  const [t, dentro] = pedida.split('/');
+  await page.evaluate(([t, dentro]) => {
+    const v = window._synthApp.settingsModal;
+    if (t === 'indice') v.close();
+    v.open(t);
+    if (dentro) v.tabContents[t].querySelector(`[data-abre="${dentro}"]`).click();
+  }, [t, dentro]);
   await espera(400);
-  await page.screenshot({ path: `${SALIDA}/${QUE}-${idioma}-${t}.png` });
+  const nombre = `${SALIDA}/${QUE}-${idioma}-${pedida.replace('/', '-')}`;
+  await page.screenshot({ path: `${nombre}.png` });
+  if (process.env.GIRA) {
+    await page.setViewportSize({ width: TAMANO[QUE].alto, height: TAMANO[QUE].ancho });
+    await espera(600);
+    await page.screenshot({ path: `${nombre}-girado.png` });
+    await page.setViewportSize({ width: TAMANO[QUE].ancho, height: TAMANO[QUE].alto });
+    await espera(600);
+  }
   const r = await page.evaluate((t) => {
     const hoja = document.querySelector(`.settings-tab-content[data-tab="${t}"]`) ?? document.querySelector('.settings-tab-content.active, .settings-tab-content--active');
     if (!hoja) return null;

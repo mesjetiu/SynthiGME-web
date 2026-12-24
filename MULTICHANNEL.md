@@ -37,12 +37,12 @@ Si algo falla, avisa y sigue en estéreo; la próxima vez que se pida, se usa el
 Al abrir, las primeras salidas se enlazan solas con la tarjeta por defecto (en estéreo, la mezcla Pan 1-4) y el micrófono con las primeras entradas. Lo demás se conecta a mano. Si se
 cambia de tarjeta por defecto con la aplicación abierta, hay que mover los cables.
 
-Qué sale o entra por cada toma se cambia en las matrices de **Ajustes → Audio**. De serie, cada cosa por la suya, también los envíos y los retornos. En estéreo, los envíos no salen y los
+Qué sale o entra por cada toma se cambia en **Ajustes → Audio**, en «Conexiones de salida» y «Conexiones de entrada». De serie, cada cosa por la suya, también los envíos y los retornos. En estéreo, los envíos no salen y los
 retornos callan hasta que se les pone una casilla.
 
 ### Retardo
 
-El de Web Audio que se elija en Ajustes, y unos milisegundos más. Medido con la latencia «Interactiva», saliendo por una toma y volviendo a entrar por otra: **61 ms** (72 si la máquina va justa). Con el programa
+El de Web Audio que se elija en Ajustes, y unos milisegundos más. Medido con la latencia más baja, saliendo por una toma y volviendo a entrar por otra: **61 ms** (72 si la máquina va justa). Con el programa
 nativo, 181 a 187.
 
 ### Continua

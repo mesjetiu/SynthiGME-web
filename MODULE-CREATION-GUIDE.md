@@ -1664,15 +1664,16 @@ export const STORAGE_KEYS = {
   SEQUENCER_DISPLAY_FORMAT: `${STORAGE_PREFIX}sequencer-display-format`,
 };
 
-// 2. settingsModal.js — crear sección en la tab correspondiente
-_createSeqDisplayFormatSection() {
-  // Radio buttons: decimal / hex
-  // onChange → localStorage.setItem() + dispatchEvent()
-}
-
-_setSeqDisplayFormat(format) {
-  localStorage.setItem(STORAGE_KEYS.SEQUENCER_DISPLAY_FORMAT, format);
-  document.dispatchEvent(new CustomEvent('synth:seqDisplayFormatChange', { detail: { format } }));
+// 2. ui/ajustes/catalogo.js — una entrada en su sección (la ventana la pinta sola)
+{
+  id: 'seqDisplayFormat', tipo: 'desplegable',
+  nombre: 'settings.display.seqDisplayFormat',
+  opciones: () => lista('settings.display.seqDisplayFormat', ['decimal', 'hex']),
+  leer: () => localStorage.getItem(K.SEQUENCER_DISPLAY_FORMAT) || 'decimal',
+  poner: (format) => {
+    localStorage.setItem(K.SEQUENCER_DISPLAY_FORMAT, format);
+    avisar('synth:seqDisplayFormatChange', { format });
+  }
 }
 
 // 3. app.js — escuchar el evento y actualizar
@@ -1686,7 +1687,8 @@ document.addEventListener('synth:seqDisplayFormatChange', (e) => {
 - Se persiste en `localStorage` via `STORAGE_KEYS`
 - Se comunica via `CustomEvent` (no via callback directo, para desacoplar settings de app)
 - Se necesitan traducciones i18n para los textos del setting
-- La pestaña "Interfaz" del modal de settings es la ubicación típica para opciones de visualización
+- La sección «Pantalla» es el sitio de lo que se ve; «Manejo», el de lo que se hace con los dedos y las teclas
+- Hay que ponerlo también en el menú de escritorio (`electron/menuTemplate.cjs`): si falta, un test lo dice
 
 ### 19.7 Gotchas del Sequencer
 

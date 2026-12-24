@@ -80,7 +80,7 @@ El motor de audio es exigente. Si notas cortes o "glitches" en el sonido:
 ### Navegación visual
 
 - **General con zoom (por defecto)**: se ve el mueble entero, y el **doble clic** o **doble toque** sobre un panel acerca la vista a él.
-- **Ventanas (PiP)** (Ajustes › Interfaz › Modo de trabajo): el mismo gesto saca el panel a una ventana flotante, que recuerda su sitio y su tamaño. Repite el gesto para devolverlo.
+- **Ventanas (PiP)** (Ajustes › Pantalla › Forma de trabajar): el mismo gesto saca el panel a una ventana flotante, que recuerda su sitio y su tamaño. Repite el gesto para devolverlo.
 
 ### Atajos de Teclado
 Usar el teclado hace la experiencia mucho más fluida:
@@ -109,7 +109,7 @@ Usar el teclado hace la experiencia mucho más fluida:
 
 ### Ajustes
 
-Pulsa el icono de engranaje (o la tecla `S`) para configurar:
+En ☰ › Ajustes, o con la tecla `S`:
 - **Idioma**: Cambia el idioma de la interfaz. Actualmente soportamos:
   - 🇪🇸 Español
   - 🇬🇧 English
@@ -118,8 +118,10 @@ Pulsa el icono de engranaje (o la tecla `S`) para configurar:
   - 🇮🇹 Italiano
   - 🇵🇹 Português
   - 🇨🇿 Čeština
-- **Escalado**: Aumenta el tamaño de la interfaz (1x - 4x).
-- **Estilo de knobs**: Alterna entre knobs SVG auténticos del Synthi 100 (por defecto) y knobs CSS simplificados.
+- **Pantalla**: el mueble entero o solo los paneles, la inclinación del pupitre, el brillo de lo que se mueve y las ayudas.
+- **Manejo**: con el dedo, los faders y los atajos de teclado.
+- **Audio**: la tarjeta, la latencia, la grabación y a dónde va cada salida y cada entrada, que se recuerda para cada tarjeta.
+- **Mandos**: Alterna entre knobs SVG auténticos del Synthi 100 (por defecto) y knobs CSS simplificados.
 - **Efecto glow**: Elige entre 4 presets de halo en controles: performance, standard, subtle u off.
 - **Flujo de señal**: Activa/desactiva el resaltado visual de conexiones al pasar sobre módulos.
 - **MIDI**: Dispositivos detectados, tabla de mappings activos, exportar/importar configuración.

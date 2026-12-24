@@ -23,6 +23,13 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Con una tarjeta de más de dos canales, cada uno sale por el suyo**, también en la web. Antes el navegador los mezclaba en dos.
 
 ### Cambiado
+- **Los Ajustes, rehechos** (`design/ajustes/LEEME.md`): a pantalla completa en el móvil, de pie y tumbado, y sin perder el sitio al girarlo. Lo que ocupaba quince pantallas de bajar
+  con el dedo son ahora dos. Secciones nuevas: Pantalla y Manejo. Lo que cada uno tenía puesto sigue igual.
+  - **Las conexiones con la tarjeta**, cada una en su página, para las 16 salidas y las 12 entradas, y **se recuerdan para cada tarjeta**. Al pasar de una tarjeta mono a una estéreo, la
+    derecha ya no se queda muda.
+  - A mano, lo que solo estaba en otro menú: encender el MIDI y los rótulos fijos de las matrices.
+  - Fuera lo que no hacía nada: el aviso de «todas las optimizaciones», la escala de renderizado y, en la web, OSC, que necesita la aplicación de escritorio.
+  - El autoguardado de cada 10 minutos guarda; antes, con ese valor, no guardaba nunca.
 - **El menú rápido (☰), ordenado**: en vez de una fila de catorce iconos, un panel con nombres y en grupos, con los tutoriales lo primero.
   A la vista quedan solo el silencio y ☰, y deshacer y rehacer cuando hay algo que deshacer.
 - **Se abre con todo a la vista**: el mueble hasta el suelo, con el teclado delante y un altavoz a cada lado. Antes se abría más cerca, cortado por

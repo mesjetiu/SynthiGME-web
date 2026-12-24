@@ -238,7 +238,7 @@ Enviar `0` (entero o float) como valor desconecta el pin:
 
 #### Formato alternativo: ganancia + tolerancia (2 floats)
 
-Configurable en Ajustes > OSC. En lugar de enviar el nombre del color, se envían
+Configurable en Ajustes → OSC. En lugar de enviar el nombre del color, se envían
 dos valores numéricos: ganancia y tolerancia.
 
 ```
@@ -669,7 +669,7 @@ onOscMessage(address, value) {
 ### Configuración en SynthiGME
 
 1. Abrir **Ajustes → OSC**
-2. Activar **OSC habilitado**
+2. Encender **Activar OSC**
 3. En la sección SuperCollider:
    - **Enviar a SuperCollider**: Activa el envío de mensajes a SC (127.0.0.1:57120)
    - **Recibir desde SuperCollider**: Permite que SC controle SynthiGME

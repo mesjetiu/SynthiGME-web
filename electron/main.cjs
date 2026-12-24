@@ -13,6 +13,7 @@ const { readFileSync } = require('fs');
 const { rutaLocal } = require('./rutaLocal.cjs');
 const { OSCServer } = require('./oscServer.cjs');
 const { Multicanal } = require('./multicanal.cjs');
+const { abrirAlSalir } = require('./reabrir.cjs');
 const { initMenu, rebuildMenu, updateMenuState, updateTranslations, confirmarSalida, confirmarSinGrabacion, avisarCaida, confirmarReinicio, abrirUrl, isQuitConfirmed, setQuitConfirmed } = require('./electronMenu.cjs');
 
 // Establecer nombre de la aplicación (visible en PipeWire/PulseAudio)
@@ -561,8 +562,9 @@ app.on('will-quit', async () => {
 
   multicanal.parar();
   if (volverAAbrir) {
-    // Dentro de un AppImage, el ejecutable de ahora desaparece al salir
-    app.relaunch({ args: process.argv.slice(1), execPath: process.env.APPIMAGE || process.execPath });
+    const args = process.argv.slice(1);
+    if (process.env.APPIMAGE) abrirAlSalir(process.env.APPIMAGE, args);
+    else app.relaunch({ args });
   }
 
   // Desactivar bloqueo de suspensión

@@ -5,6 +5,7 @@
 import { describe, it, before, after, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -80,6 +81,20 @@ const cargar = () => {
   require('../../electron/main.cjs');
 };
 const montada = async () => { for (let i = 0; i < 20; i++) await esperar(); return nativo.ventanas.at(-1); };
+
+describe('Escritorio: encerrado y empaquetado', () => {
+  it('un AppImage se vuelve a abrir cuando el de antes ha terminado, y no antes', { skip: process.platform === 'win32' }, async () => {
+    const { abrirAlSalir } = require('../../electron/reabrir.cjs');
+    const dicho = join(datos, 'reabierto');
+    const antes = spawn('sleep', ['0.5']);
+    abrirAlSalir('/bin/sh', ['-c', 'echo "$1" > "$0"', dicho, 'con sus opciones'], antes.pid);
+    const seguia = new Promise(r => antes.on('exit', () => r(!existsSync(dicho))));
+    assert.equal(await seguia, true);
+    for (let i = 0; i < 100 && !existsSync(dicho); i++) await new Promise(r => setTimeout(r, 50));
+    assert.equal(readFileSync(dicho, 'utf8'), 'con sus opciones\n');
+  });
+
+});
 
 describe('Escritorio: la ventana', () => {
   let v;

@@ -1,7 +1,7 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
-import { attachProcessorErrorHandler, estaParado } from '../utils/audio.js';
+import { attachProcessorErrorHandler, estaParado, reanudar } from '../utils/audio.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
 import { outputChannelConfig } from '../configs/index.js';
 import { vcaGainToVoltage } from '../utils/voltageConstants.js';
@@ -1630,12 +1630,7 @@ export class AudioEngine {
       localStorage.setItem(STORAGE_KEYS.DSP_ENABLED, 'true');
     }
     if (estaParado(this.audioCtx)) {
-      try {
-        await this.audioCtx.resume();
-        log.info('DSP resumed (AudioContext running)');
-      } catch (e) {
-        log.warn('Error resuming AudioContext:', e);
-      }
+      if (await reanudar(this.audioCtx)) log.info('DSP resumed (AudioContext running)');
     }
   }
 

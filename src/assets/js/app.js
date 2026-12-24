@@ -1734,6 +1734,8 @@ window.addEventListener('DOMContentLoaded', async () => {
         alFallar: avisarSinAudio,
         alRecuperar: () => showToast(t('toast.audioRecovered'), { level: 'success', duration: 4000 })
       });
+      document.addEventListener('synth:sinSalida', () => showToast(t('toast.audioNoOutput'), { level: 'warning', duration: 10000 }));
+      document.addEventListener('synth:conSalida', () => showToast(t('toast.audioRecovered'), { level: 'success', duration: 4000 }));
       window._synthApp.ensureAudio().catch((err) => {
         log.error('Error al inicializar audio:', err);
         avisarSinAudio();

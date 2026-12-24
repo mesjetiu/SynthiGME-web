@@ -165,6 +165,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **En un ordenador sin tarjeta de sonido, con Firefox**, no se cargaba ningún sonido, ni la sesión anterior, ni empezaba ningún tutorial: todo esperaba a un audio que no iba a arrancar. Ahora
+  el Synthi va, mudo, y dice que no encuentra por dónde sonar; al conectar unos altavoces o unos auriculares, avisa de que ya hay sonido.
 - **El AppImage no volvía a abrirse** al activar el multicanal: se cerraba y ahí se quedaba.
 - **Un interruptor o un pin tocados justo después de un zoom** oyen el toque a la primera. A veces se perdía, y a veces ponía el pin sin enseñar antes qué une.
 - **Cargar un patch o reiniciar daba un chasquido** más fuerte que lo que estaba sonando. Ahora el sonido baja unas centésimas mientras se cambia todo.

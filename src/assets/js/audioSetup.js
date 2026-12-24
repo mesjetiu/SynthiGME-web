@@ -9,7 +9,7 @@
  */
 
 import { createLogger } from './utils/logger.js';
-import { attachProcessorErrorHandler, estaParado, latenciaElegida } from './utils/audio.js';
+import { attachProcessorErrorHandler, estaParado, latenciaElegida, reanudar } from './utils/audio.js';
 import { STORAGE_KEYS } from './utils/constants.js';
 import { showToast } from './ui/toast.js';
 import { TOMAS, abrirEntradas, activarSalidas, pararEntradas, pararSalidas } from './multicanal.js';
@@ -49,9 +49,7 @@ export async function ensureAudio(app) {
       // Reanudar AudioContext si está suspendido (política autoplay de Chrome)
       // Requiere gesto del usuario para tener efecto
       if (estaParado(app.engine.audioCtx)) {
-        try {
-          await app.engine.audioCtx.resume();
-        } catch (e) { /* ignore — resume sin gesto no tiene efecto */ }
+        await reanudar(app.engine.audioCtx);
       }
 
       // Prevenir suspensión del sistema mientras hay audio activo (Electron)

@@ -266,6 +266,7 @@ export default {
   "quickbar.mute": "Audio stummschalten (M)",
   "quickbar.unmute": "Audio aktivieren (M)",
   "toast.audioInitError": "Der Ton konnte nicht gestartet werden. Lade die Seite neu; falls es weiterhin nicht klappt, aktualisiere den Browser.",
+  "toast.audioNoOutput": "Der Browser findet keine Tonausgabe. Schließe Lautsprecher oder Kopfhörer an; bis dahin läuft der Synthi, aber stumm.",
   "toast.audioRecovered": "Der Ton ist bereit",
   "toast.outputDeviceMissing": "Das gewählte Ausgabegerät ist nicht verfügbar: Der Ton läuft über das Standardgerät.",
   "toast.multichannelFailed": "Mehrkanal konnte nicht gestartet werden: Der Ton bleibt in Stereo.",

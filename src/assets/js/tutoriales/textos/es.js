@@ -83,6 +83,7 @@ export default {
     silencio: 'El sonido está silenciado.',
     quitarSilencio: 'Quitar el silencio',
     sinMotor: 'El motor de sonido está apagado (Ajustes, Audio): no se oirá nada.',
+    sinSalida: 'Este ordenador no tiene por dónde sonar: conecta unos altavoces o unos auriculares. Sin ellos se puede seguir, pero el secuenciador no anda.',
     recuperar: 'Recuperar lo que tenía',
     quedarme: 'Quedarme con este sonido',
     dejarDeFabrica: 'Dejarlo como al abrir',

@@ -90,6 +90,47 @@ export function estaParado(ctx) {
   return ctx?.state === 'suspended' || ctx?.state === 'interrupted';
 }
 
+/** Lo que se le da al sonido para arrancar tras el primer gesto: a un altavoz Bluetooth dormido le cuesta. */
+const ARRANCAR_MS = 4000;
+const sinSalida = new WeakSet();
+
+/** ¿Se ha intentado que suene, con gesto y todo, y no ha arrancado? */
+export function noHayPorDonde(ctx) {
+  return estaParado(ctx) && sinSalida.has(ctx);
+}
+
+/**
+ * Reanuda el sonido sin quedarse esperando para siempre. Antes del primer gesto se espera, que el navegador no
+ * deja sonar; pero en un ordenador sin tarjeta, `resume()` en Firefox ni se cumple ni falla, y todo lo que
+ * esperaba detrás (cargar un sonido, empezar un tutorial) no llegaba nunca. Avisa con `synth:sinSalida` y, si
+ * después arranca, con `synth:conSalida`.
+ * @param {AudioContext} ctx
+ * @returns {Promise<boolean>} si ha arrancado
+ */
+export async function reanudar(ctx) {
+  let acabado = false;
+  const reanudado = Promise.resolve(ctx.resume()).catch(() => {}).finally(() => { acabado = true; });
+  if (sinSalida.has(ctx)) return !estaParado(ctx);
+  const rendirse = (async () => {
+    for (let queda = ARRANCAR_MS; queda > 0 && !acabado;) {
+      await new Promise(r => setTimeout(r, 100));
+      if (globalThis.navigator?.userActivation?.hasBeenActive) queda -= 100;
+    }
+  })();
+  await Promise.race([reanudado, rendirse]);
+  if (acabado || ctx.state !== 'suspended' || sinSalida.has(ctx)) return !estaParado(ctx);
+  sinSalida.add(ctx);
+  log.warn('El sonido no arranca: no hay por dónde sacarlo');
+  document.dispatchEvent(new CustomEvent('synth:sinSalida'));
+  ctx.addEventListener('statechange', function alArrancar() {
+    if (ctx.state !== 'running') return;
+    ctx.removeEventListener('statechange', alArrancar);
+    sinSalida.delete(ctx);
+    document.dispatchEvent(new CustomEvent('synth:conSalida'));
+  });
+  return false;
+}
+
 /**
  * Latencia con la que se crea el AudioContext: la guardada en Ajustes o, si no se ha
  * elegido ninguna, la que toca al aparato (los móviles necesitan más colchón).

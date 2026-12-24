@@ -1,6 +1,6 @@
 import { createLogger } from '../utils/logger.js';
 import { MAX_RECORDING_TRACKS } from '../utils/constants.js';
-import { attachProcessorErrorHandler } from '../utils/audio.js';
+import { attachProcessorErrorHandler, reanudar } from '../utils/audio.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
 import {
   loadRecordingTracks, saveRecordingTracks,
@@ -504,12 +504,7 @@ export class RecordingEngine {
     // Wait for AudioContext to be running
     if (ctx.state !== 'running') {
       log.info(' Waiting for AudioContext to start...');
-      try {
-        await ctx.resume();
-      } catch (e) {
-        log.error(' Could not resume AudioContext:', e);
-        return;
-      }
+      if (!await reanudar(ctx)) throw new Error('El sonido no arranca: no hay qué grabar');
     }
     
     if (this._format === 'webm-opus') {

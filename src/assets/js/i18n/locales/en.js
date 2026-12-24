@@ -266,6 +266,7 @@ export default {
   "quickbar.mute": "Mute audio (M)",
   "quickbar.unmute": "Unmute audio (M)",
   "toast.audioInitError": "The sound could not start. Reload the page; if it still fails, update your browser.",
+  "toast.audioNoOutput": "The browser finds nowhere to play the sound. Connect speakers or headphones; meanwhile the Synthi works, but silently.",
   "toast.audioRecovered": "The sound is ready",
   "toast.outputDeviceMissing": "The chosen output device is not available: the sound goes through the default one.",
   "toast.multichannelFailed": "Multichannel could not be started: the sound stays in stereo.",

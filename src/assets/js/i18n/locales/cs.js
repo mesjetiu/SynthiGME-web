@@ -266,6 +266,7 @@ export default {
   "quickbar.mute": "Ztlumit zvuk (M)",
   "quickbar.unmute": "Zrušit ztlumení zvuku (M)",
   "toast.audioInitError": "Zvuk se nepodařilo spustit. Načtěte stránku znovu; pokud to nepomůže, aktualizujte prohlížeč.",
+  "toast.audioNoOutput": "Prohlížeč nenachází žádný zvukový výstup. Připojte reproduktory nebo sluchátka; Synthi zatím funguje, ale potichu.",
   "toast.audioRecovered": "Zvuk je připraven",
   "toast.outputDeviceMissing": "Zvolené výstupní zařízení není k dispozici: zvuk jde do výchozího.",
   "toast.multichannelFailed": "Vícekanálový režim se nepodařilo spustit: zvuk zůstává ve stereu.",

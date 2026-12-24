@@ -266,6 +266,7 @@ export default {
   "quickbar.mute": "Sourdine audio (M)",
   "quickbar.unmute": "Activer l'audio (M)",
   "toast.audioInitError": "Le son n'a pas pu démarrer. Rechargez la page ; si cela persiste, mettez à jour votre navigateur.",
+  "toast.audioNoOutput": "Le navigateur ne trouve aucune sortie de son. Branchez des haut-parleurs ou un casque ; en attendant, le Synthi marche, mais muet.",
   "toast.audioRecovered": "Le son est prêt",
   "toast.outputDeviceMissing": "La sortie audio choisie n'est pas disponible : le son passe par celle par défaut.",
   "toast.multichannelFailed": "Le multicanal n'a pas pu démarrer : le son reste en stéréo.",

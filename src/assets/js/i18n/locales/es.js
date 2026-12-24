@@ -266,6 +266,7 @@ export default {
   "quickbar.mute": "Silenciar audio (M)",
   "quickbar.unmute": "Activar audio (M)",
   "toast.audioInitError": "No se ha podido poner en marcha el sonido. Recarga la página; si sigue igual, actualiza el navegador.",
+  "toast.audioNoOutput": "El navegador no encuentra por dónde sonar. Conecta unos altavoces o unos auriculares; mientras, el Synthi va, pero mudo.",
   "toast.audioRecovered": "Ya hay sonido",
   "toast.outputDeviceMissing": "La salida de audio elegida no está disponible: suena por la de por defecto.",
   "toast.multichannelFailed": "No se ha podido poner el multicanal: se sigue en estéreo.",

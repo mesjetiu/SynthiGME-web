@@ -2376,6 +2376,15 @@ toast.audioInitError:
   pt: "Não foi possível iniciar o som. Recarregue a página; se continuar, atualize o navegador."
   cs: "Zvuk se nepodařilo spustit. Načtěte stránku znovu; pokud to nepomůže, aktualizujte prohlížeč."
 
+toast.audioNoOutput:
+  en: "The browser finds nowhere to play the sound. Connect speakers or headphones; meanwhile the Synthi works, but silently."
+  es: "El navegador no encuentra por dónde sonar. Conecta unos altavoces o unos auriculares; mientras, el Synthi va, pero mudo."
+  fr: "Le navigateur ne trouve aucune sortie de son. Branchez des haut-parleurs ou un casque ; en attendant, le Synthi marche, mais muet."
+  de: "Der Browser findet keine Tonausgabe. Schließe Lautsprecher oder Kopfhörer an; bis dahin läuft der Synthi, aber stumm."
+  it: "Il browser non trova un'uscita audio. Collega altoparlanti o cuffie; intanto il Synthi funziona, ma muto."
+  pt: "O navegador não encontra saída de som. Ligue altifalantes ou auscultadores; entretanto o Synthi funciona, mas mudo."
+  cs: "Prohlížeč nenachází žádný zvukový výstup. Připojte reproduktory nebo sluchátka; Synthi zatím funguje, ale potichu."
+
 toast.audioRecovered:
   en: "The sound is ready"
   es: "Ya hay sonido"

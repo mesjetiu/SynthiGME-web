@@ -9,6 +9,7 @@
  */
 
 import { createLogger } from '../utils/logger.js';
+import { noHayPorDonde } from '../utils/audio.js';
 import { sessionManager } from '../state/sessionManager.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { completarConFabrica } from '../stateSerializer.js';
@@ -779,6 +780,10 @@ class Sesion {
     const otro = guia.pinPerdido();
     if (otro) aviso(poner(ui.otroPin, otro));
     if (!app.engine.dspEnabled) aviso(ui.sinMotor);
+    else if (noHayPorDonde(app.engine.audioCtx)) {
+      // Lo que solo se lee se lee igual: el aviso, donde haya algo que oír
+      if (!guia.fin && !guia.paso.meta.mira) aviso(ui.sinSalida);
+    }
     else if (app.engine.muted) {
       aviso(ui.silencio, { texto: ui.quitarSilencio, hacer: () => document.dispatchEvent(new CustomEvent('synth:toggleMute')) });
     }

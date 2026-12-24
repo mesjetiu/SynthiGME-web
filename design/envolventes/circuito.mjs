@@ -124,9 +124,9 @@ function cicloDeFreeRun(sustainDial) {
   const suelta = ic11 * alComparador * 11 / ic17;
   const tA = tau(-0.5), tD = tau(0), tR = tau(0);
   const dt = 2e-8;
-  let v = 0.118 / ic17, t = 1e-3;                          // el Delay mínimo (supuesto)
+  let v = 0.118 / ic17, t = c.delay.minimo;                // el Delay mínimo (supuesto)
   let w = v;                                               // y mientras, sigue cayendo
-  for (let s = 0; s < 1e-3; s += dt) w -= w * dt / tR;
+  for (let s = 0; s < c.delay.minimo; s += dt) w -= w * dt / tR;
   v = w;
   while (v < 5) { v += (6.5 - v) * dt / tA; t += dt; }
   while (v > suelta) { v += (meta - v) * dt / tD; t += dt; }

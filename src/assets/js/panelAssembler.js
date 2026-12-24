@@ -2902,7 +2902,6 @@ export function buildOscillatorPanel(panelIndex, panel, panelAudio, app) {
       };
       
       // Leer configuración de módulos desde los configs de módulos
-      const noiseDefaults = noiseConfig.defaults || {};
       const noise1Cfg = noiseConfig.noise1 || {};
       const noise2Cfg = noiseConfig.noise2 || {};
       const randomCVCfg = randomVoltageConfig || {};
@@ -2912,49 +2911,26 @@ export function buildOscillatorPanel(panelIndex, panel, panelAudio, app) {
       // Los módulos se inicializan bajo demanda cuando el usuario interactúa
       // con la matriz (después del user gesture que activa el AudioContext)
       // ─────────────────────────────────────────────────────────────────────
-      const noise1Audio = new NoiseModule(app.engine, noise1Cfg.id || 'noise-1', {
-        initialColour: noise1Cfg.knobs?.colour?.initial ?? 5,
-        initialLevel: noise1Cfg.knobs?.level?.initial ?? 0,
-        levelSmoothingTime: noise1Cfg.audio?.levelSmoothingTime ?? noiseDefaults.levelSmoothingTime ?? 0.03,
-        colourSmoothingTime: noise1Cfg.audio?.colourSmoothingTime ?? noiseDefaults.colourSmoothingTime ?? 0.01,
-        colourFilter: noiseConfig.colourFilter,
-        levelCurve: noiseConfig.levelCurve,
-        ramps: noiseDefaults.ramps
+      const nuevoRuido = ({ id, knobs }) => new NoiseModule(app.engine, id, {
+        initialColour: knobs.colour.initial,
+        initialLevel: knobs.level.initial
       });
-      
-      const noise2Audio = new NoiseModule(app.engine, noise2Cfg.id || 'noise-2', {
-        initialColour: noise2Cfg.knobs?.colour?.initial ?? 5,
-        initialLevel: noise2Cfg.knobs?.level?.initial ?? 0,
-        levelSmoothingTime: noise2Cfg.audio?.levelSmoothingTime ?? noiseDefaults.levelSmoothingTime ?? 0.03,
-        colourSmoothingTime: noise2Cfg.audio?.colourSmoothingTime ?? noiseDefaults.colourSmoothingTime ?? 0.01,
-        colourFilter: noiseConfig.colourFilter,
-        levelCurve: noiseConfig.levelCurve,
-        ramps: noiseDefaults.ramps
-      });
+      const noise1Audio = nuevoRuido(noise1Cfg);
+      const noise2Audio = nuevoRuido(noise2Cfg);
       
       // NO llamar start() aquí - se hace lazy en _handlePanel5AudioToggle
       // cuando el usuario hace click en la matriz (después del user gesture)
       
       noiseAudioModules = { noise1: noise1Audio, noise2: noise2Audio };
       
-      // Aplicar estado inicial de filter bypass (mismo setting que output channels).
-      // Leemos de localStorage porque settingsModal aún no se ha creado en este punto.
-      const savedBypass = localStorage.getItem(STORAGE_KEYS.FILTER_BYPASS_ENABLED);
-      const bypassEnabled = savedBypass === null ? true : savedBypass === 'true';
-      noise1Audio.setFilterBypassEnabled(bypassEnabled);
-      noise2Audio.setFilterBypassEnabled(bypassEnabled);
-      
       // ─────────────────────────────────────────────────────────────────────
       // Crear UI con callbacks vinculados a audio
       // ─────────────────────────────────────────────────────────────────────
       
       // Tooltips para knobs del noise generator
-      const cf = noiseConfig.colourFilter || {};
-      const noiseTau = (cf.potResistance || 10000) * (cf.capacitance || 33e-9);
-      const noiseFc = 1 / (Math.PI * noiseTau);  // LP fc(-3dB) ≈ 965 Hz
-      const noiseColourTooltip = getNoiseColourTooltipInfo(noiseFc);
-      const lc = noiseConfig.levelCurve || {};
-      const noiseLevelTooltip = getNoiseLevelTooltipInfo(3.0, lc.logBase || 100);
+      const noiseColourTooltip = getNoiseColourTooltipInfo();
+      const { agc, salida } = noiseConfig.circuito;
+      const noiseLevelTooltip = getNoiseLevelTooltipInfo(agc.nivel / 1.72 * 6 * salida.ganancia, noiseConfig.levelLogBase);
       
       // Resolver UI config del blueprint para noise generators
       const noiseUIDefaults = getNoiseUIDefaults();
@@ -3032,23 +3008,14 @@ export function buildOscillatorPanel(panelIndex, panel, panelAudio, app) {
       // ─────────────────────────────────────────────────────────────────────
       
       // Crear módulo de audio
-      const rvgAudioConfig = randomVoltageConfig.audio || {};
-      const rvgLevelCurve = randomVoltageConfig.levelCurve || {};
-      const rvgRamps = randomVoltageConfig.ramps || {};
-      randomCVAudio = new RandomCVModule(app.engine, 'panel3-random-cv', {
-        levelCurve: { logBase: rvgLevelCurve.logBase || 100 },
-        ramps: { level: rvgRamps.level || 0.06, mean: rvgRamps.mean || 0.05 }
-      });
+      randomCVAudio = new RandomCVModule(app.engine, 'panel3-random-cv');
       
       // Tooltips para knobs del Random CV
-      const rvgMeanTooltip = getRandomCVMeanTooltipInfo(rvgAudioConfig.voltsPerOctave || 0.55);
+      const { reloj, tensiones, key: circuitoKey } = randomVoltageConfig.circuito;
+      const rvgMeanTooltip = getRandomCVMeanTooltipInfo(reloj);
       const rvgVarianceTooltip = getRandomCVVarianceTooltipInfo();
-      const rvgVoltageLevelTooltip = getRandomCVVoltageLevelTooltipInfo(
-        rvgAudioConfig.maxVoltage || 2.5, rvgLevelCurve.logBase || 100
-      );
-      const rvgKeyTooltip = getRandomCVKeyTooltipInfo(
-        (rvgAudioConfig.keyPulseWidth || 0.005) * 1000
-      );
+      const rvgVoltageLevelTooltip = getRandomCVVoltageLevelTooltipInfo(tensiones.maxima, randomVoltageConfig.levelLogBase);
+      const rvgKeyTooltip = getRandomCVKeyTooltipInfo(circuitoKey);
       
       // Resolver UI config del blueprint para random CV
       const randomCVUIDefaults = getRandomCVUIDefaults();

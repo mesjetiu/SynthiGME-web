@@ -220,8 +220,8 @@ describe('Envolvente: los modos', () => {
     assert.equal(ciclos(e.pasar(0.5, { puerta: 0 }).env), 0);
   });
 
-  it('Free Run, todo al mínimo, da 103 ciclos por segundo', () => {
-    cerca(ciclos(nuevaEnvolvente({ mode: FREE_RUN }).pasar(4).env) / 4, 102.7, 0.5);
+  it('Free Run, todo al mínimo, da 113 ciclos por segundo', () => {
+    cerca(ciclos(nuevaEnvolvente({ mode: FREE_RUN }).pasar(4).env) / 4, 113, 0.7);
   });
 
   it('en los que se cierran solos, el Sustain dice de dónde sale el Release', () => {

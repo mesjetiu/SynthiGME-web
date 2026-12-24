@@ -26,6 +26,7 @@ import {
   getRandomCVVoltageLevelTooltipInfo,
   getRandomCVKeyTooltipInfo
 } from '../../src/assets/js/utils/tooltipUtils.js';
+import { randomVoltageConfig } from '../../src/assets/js/configs/index.js';
 import { loadLocale, setLocale } from '../../src/assets/js/i18n/index.js';
 
 // Las burbujas salen en el idioma elegido; aquí se comprueban en español
@@ -63,69 +64,20 @@ function enableVoltageOnly() {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('getRandomCVMeanTooltipInfo', () => {
-  
-  let tooltipFn;
-  
-  beforeEach(() => {
+  const mean = getRandomCVMeanTooltipInfo(randomVoltageConfig.circuito.reloj);
+
+  it('disparos por segundo, lo que dura cada uno y la tensión del cursor', () => {
     enableAllTooltips();
-    tooltipFn = getRandomCVMeanTooltipInfo(0.55);
+    assert.equal(mean(-5), '0.2 Hz · 5.0 s · -12.0V');
+    assert.equal(mean(0), '2.0 Hz · 499 ms · +0.0V');
+    assert.match(mean(5), /^53\.\d Hz · 19 ms · \+12\.0V$/);
   });
-  
-  it('devuelve una función', () => {
-    assert.strictEqual(typeof tooltipFn, 'function');
-  });
-  
-  describe('con todos los tooltips habilitados', () => {
-    
-    it('dial -5: muestra 0.2 Hz', () => {
-      const result = tooltipFn(-5);
-      assert.ok(result.includes('0.2 Hz'), `Resultado: "${result}"`);
-    });
-    
-    it('dial +5: muestra 20.0 Hz', () => {
-      const result = tooltipFn(5);
-      assert.ok(result.includes('20.0 Hz'), `Resultado: "${result}"`);
-    });
-    
-    it('dial 0: muestra ~2.0 Hz', () => {
-      const result = tooltipFn(0);
-      assert.ok(result.includes('2.0 Hz'), `Resultado: "${result}"`);
-    });
-    
-    it('incluye período en ms para frecuencias altas', () => {
-      const result = tooltipFn(5); // 20 Hz → 50 ms
-      assert.ok(result.includes('50 ms'), `Resultado: "${result}"`);
-    });
-    
-    it('incluye período en s para frecuencias bajas', () => {
-      const result = tooltipFn(-5); // 0.2 Hz → 5.0 s
-      assert.ok(result.includes('5.0 s'), `Resultado: "${result}"`);
-    });
-    
-    it('incluye voltaje con signo', () => {
-      const result = tooltipFn(3);
-      assert.ok(result.includes('V'), `Resultado: "${result}"`);
-    });
-  });
-  
-  describe('con solo audio habilitado', () => {
-    
-    it('muestra frecuencia y período', () => {
-      enableAudioOnly();
-      tooltipFn = getRandomCVMeanTooltipInfo(0.55);
-      const result = tooltipFn(0);
-      assert.ok(result.includes('Hz'), `Debe incluir Hz: "${result}"`);
-    });
-  });
-  
-  describe('con solo voltaje habilitado', () => {
-    
-    it('muestra voltaje', () => {
-      enableVoltageOnly();
-      tooltipFn = getRandomCVMeanTooltipInfo(0.55);
-      const result = tooltipFn(0);
-      assert.ok(result.includes('V'), `Debe incluir V: "${result}"`);
-    });
+
+  it('cada parte, según lo elegido en Ajustes', () => {
+    enableAudioOnly();
+    assert.equal(mean(0), '2.0 Hz · 499 ms');
+    enableVoltageOnly();
+    assert.equal(mean(0), '+0.0V');
   });
 });
 
@@ -257,61 +209,19 @@ describe('getRandomCVVoltageLevelTooltipInfo', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('getRandomCVKeyTooltipInfo', () => {
-  
-  let tooltipFn;
-  
-  beforeEach(() => {
+  const key = getRandomCVKeyTooltipInfo(randomVoltageConfig.circuito.key);
+
+  it('del reposo a la punta del pulso, y lo que dura', () => {
     enableAllTooltips();
-    tooltipFn = getRandomCVKeyTooltipInfo(5);
+    assert.equal(key(5), '-3.2V → +9.3V · 0.4 ms');
+    assert.equal(key(-5), '+1.3V → -9.3V · 0.4 ms');
   });
-  
-  it('devuelve una función', () => {
-    assert.strictEqual(typeof tooltipFn, 'function');
-  });
-  
-  it('dial 0: muestra "Sin pulso"', () => {
-    const result = tooltipFn(0);
-    assert.strictEqual(result, 'Sin pulso');
-  });
-  
-  it('dial +5: muestra +5.0V y 5 ms', () => {
-    const result = tooltipFn(5);
-    assert.ok(result.includes('+5.0V'), `Resultado: "${result}"`);
-    assert.ok(result.includes('5 ms'), `Resultado: "${result}"`);
-  });
-  
-  it('dial -5: muestra -5.0V y 5 ms', () => {
-    const result = tooltipFn(-5);
-    assert.ok(result.includes('-5.0V'), `Resultado: "${result}"`);
-    assert.ok(result.includes('5 ms'), `Resultado: "${result}"`);
-  });
-  
-  it('dial +2.5: muestra +2.5V', () => {
-    const result = tooltipFn(2.5);
-    assert.ok(result.includes('+2.5V'), `Resultado: "${result}"`);
-  });
-  
-  it('dial -1: muestra -1.0V', () => {
-    const result = tooltipFn(-1);
-    assert.ok(result.includes('-1.0V'), `Resultado: "${result}"`);
-  });
-  
-  it('dial ≈0 (0.01): muestra "Sin pulso" (umbral 0.05)', () => {
-    const result = tooltipFn(0.01);
-    assert.strictEqual(result, 'Sin pulso');
-  });
-  
-  it('devuelve null si ambos tooltips deshabilitados', () => {
+
+  it('en el centro no hay pulso, y sin burbujas no dice nada', () => {
+    enableAllTooltips();
+    assert.equal(key(0.01), 'Sin pulso');
     disableAllTooltips();
-    tooltipFn = getRandomCVKeyTooltipInfo(5);
-    const result = tooltipFn(3);
-    assert.strictEqual(result, null);
-  });
-  
-  it('acepta ancho de pulso personalizado', () => {
-    tooltipFn = getRandomCVKeyTooltipInfo(10);
-    const result = tooltipFn(5);
-    assert.ok(result.includes('10 ms'), `Resultado: "${result}"`);
+    assert.equal(key(3), null);
   });
 });
 

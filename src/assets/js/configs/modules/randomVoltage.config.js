@@ -1,98 +1,85 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// RANDOM CONTROL VOLTAGE GENERATOR CONFIG
+// RANDOM CONTROL VOLTAGE GENERATOR — Synthi 100 de Cuenca (Datanomics, 1982)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Configuración del generador de voltaje de control aleatorio del Synthi 100
-// (modelo Cuenca/Datanomics 1982, placa PC-21).
-//
-// Genera tres salidas simultáneas y sincronizadas:
-//   - Voltage 1 (V1): DC aleatorio ±2.5V, distribución uniforme
-//   - Voltage 2 (V2): DC aleatorio ±2.5V, distribución uniforme (independiente de V1)
-//   - Key Pulse: pulso de disparo de ~5ms, amplitud ajustable ±5V
-//
-// Reloj interno: 0.2 Hz – 20 Hz, con jitter temporal configurable.
-// Entrada CV de Mean Rate: 0.55V/octava (solo voltaje interno, sin entrada de matriz).
-//
-// Referencia: Planos D100-21 C1 (circuito), D100-21 W1 (cableado)
+// Planos D100-21 C1 (esquema), L1 (placa) y W1 (mandos), y D100-15 C1 (Key).
+// El circuito, resuelto aparte: design/aleatorio/circuito.mjs
+// La comprobación entera: module_research/random_voltage/comprobacion_2026-12.md
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+const deCincoACinco = { min: -5, max: 5, initial: 0, curve: 'linear', scaleMin: -5, scaleMax: 5 };
+const deCeroADiez = { min: 0, max: 10, initial: 0, curve: 'linear' };
+
 export default {
-  schemaVersion: 1,
-  
+  schemaVersion: 2,
+
   id: 'panel3-random-cv',
   title: 'Random Control Voltage',
-  
-  // Filas de la matriz de control (Panel 6) — placa de control derecha
+
+  // Filas del panel 6
   matrixRow: {
     key: 89,
     voltage1: 90,
     voltage2: 91
   },
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // PARÁMETROS DE AUDIO (worklet)
-  // ─────────────────────────────────────────────────────────────────────────
-  audio: {
-    minFreq: 0.2,           // Hz — un evento cada 5 segundos
-    maxFreq: 20,            // Hz — 50 ms por evento (zumbido bajo)
-    keyPulseWidth: 0.005,   // 5 ms — suficiente para disparar envolventes
-    maxVoltage: 2.5,        // ±2.5V por salida de voltaje (5V pico a pico)
-    keyMaxVoltage: 5.0,     // ±5V para pulso key
-    voltsPerOctave: 0.55    // Sensibilidad CV del Mean Rate
-  },
-  
-  // Curva logarítmica para potenciómetros de nivel (10K LOG, como D100-21 W1)
-  levelCurve: {
-    type: 'log',
-    logBase: 100
-  },
-  
-  // Tiempos de rampa para suavizado de parámetros
-  ramps: {
-    level: 0.06,    // Rampa de nivel (60ms)
-    mean: 0.05      // Rampa de mean rate (50ms)
-  },
-  
-  // ─────────────────────────────────────────────────────────────────────────
-  // KNOBS (rangos del dial, mapeados desde la escala del panel)
-  // ─────────────────────────────────────────────────────────────────────────
-  knobs: {
-    mean: {
-      min: -5,
-      max: 5,
-      initial: 0,
-      curve: 'linear',
-      scaleMin: -5,
-      scaleMax: 5
+
+  // Lo que recibe worklets/randomCV.worklet.js. Voltios y segundos.
+  circuito: {
+    reloj: {
+      /** Toda la corriente de R22 en C4: 0,518 mA / (1 µ × 6,9 V de la unijuntura) */
+      maximo: 75.1,
+      /** Con menos corriente, unos 1,4 µA, la unijuntura no llega a disparar. El Handbook da 5 s */
+      minimo: 0.2,
+      /** Lo que pone PR2 en la base de Q11: elegido para 2 Hz con Mean a la mitad */
+      centro: -0.0910,
+      /** De un voltio del cursor de Mean a la base: R20 39K contra R19 390 y las demás */
+      porMean: 0.00944,
+      /** De Variance a tope a la base: ±2,2 V de la rampa por R17 10K */
+      porVariance: 0.081,
+      vt: 0.0253
     },
-    variance: {
-      min: -5,
-      max: 5,
-      initial: 0,
-      curve: 'linear',
-      scaleMin: -5,
-      scaleMax: 5
-    },
-    voltage1: {
-      min: 0,
-      max: 10,
-      initial: 0,
-      curve: 'linear'
-    },
-    voltage2: {
-      min: 0,
-      max: 10,
-      initial: 0,
-      curve: 'linear'
+    /** V1 y V2 */
+    tensiones: {
+      /** PR4 y PR5 las centran; el tope es el del Handbook */
+      maxima: 2.5,
+      vcc: 12,
+      /** (R45 1K5 + R44 4K7) × 5 µ */
+      tauSube: 31e-3,
+      /** R44 4K7 × 5 µ */
+      tauBaja: 23.5e-3
     },
     key: {
-      min: -5,
-      max: 5,
-      initial: 0,
-      curve: 'linear',
-      scaleMin: -5,
-      scaleMax: 5
+      /** Lo que tarda C14 en dejar cerrarse a Q14, y hacia dónde va mientras el colector de Q15 */
+      dura: 0.36e-3,
+      tau: 0.28e-3,
+      /** 12 V menos la base-emisor de Q17 y D10 */
+      alto: 10.7,
+      /** R25 2K7 × la corriente con que empieza a cargarse C14 */
+      falta: 4.98,
+      /** En reposo: −12 V por 27K; mando de 10K más esos 27K; y los 4K7 de la pata −, según el giro */
+      reposo: { corriente: -12 / 27e3, fija: 1 / 27e3 + 1 / 10e3, r: 4700 },
+      tope: 10.5
     }
+  },
+
+  /** V1 y V2, 10K LOG */
+  levelLogBase: 100,
+
+  /** Suavizado de los mandos (s) */
+  ramps: {
+    mean: 0.015,
+    variance: 0.015,
+    voltage1: 0.02,
+    voltage2: 0.02,
+    key: 0.02
+  },
+
+  knobs: {
+    mean: { ...deCincoACinco },        // 10K LIN entre −12 y +12 V
+    variance: { ...deCincoACinco },    // 10K LIN: −5 es nada; +5, todo
+    voltage1: { ...deCeroADiez },
+    voltage2: { ...deCeroADiez },
+    key: { ...deCincoACinco }          // 10K LIN: amplitud y polaridad
   }
 };

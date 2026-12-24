@@ -117,8 +117,9 @@ export default {
       reposo: 5.7,
       /** Con lo que vuelve al reposo: 9,5 mA en C5 */
       vuelta: 6300,
-      /** Lo mínimo. En los planos es la diferencia de dos topes y no se puede saber; el Handbook da 1 ms por fase */
-      minimo: 1e-3
+      /** Lo mínimo. En los planos es la diferencia de dos topes y no se puede saber; pero el pulso Key del
+       *  generador aleatorio, que dura 0,36 ms, dispara las envolventes (Handbook, PDF 69), así que es menos */
+      minimo: 1e-4
     },
 
     // ── Attack, Decay y Release: IC8, IC9, IC10 y el CEM 3310 ────────────

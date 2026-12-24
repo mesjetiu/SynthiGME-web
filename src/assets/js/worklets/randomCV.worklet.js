@@ -1,315 +1,131 @@
 /**
- * ═══════════════════════════════════════════════════════════════════════════
- * RANDOM CONTROL VOLTAGE GENERATOR — AudioWorklet Processor
- * ═══════════════════════════════════════════════════════════════════════════
+ * El generador de tensión aleatoria del Synthi 100 de Cuenca: plano D100-21 C1, con los mandos de
+ * D100-21 W1 y la salida Key por la placa de operacionales (D100-15 C1).
  *
- * Emulación del generador de voltaje de control aleatorio del Synthi 100
- * (modelo Cuenca/Datanomics 1982, placa PC-21, plano D100-21 C1).
+ *   Mean, Variance ─→ par Q11/Q12 ─→ C4 ─→ unijuntura Q13 ─→ monoestable ─┬─→ Key Voltage ─→ salida 2
+ *                          ↑                                              │
+ *        rampa parada al azar (otro sorteo en cada disparo) ←─────────────┤
+ *        otras dos rampas paradas al azar ←───────────────────────────────┘
+ *              └─→ V1, V2 ─→ salidas de subida limitada ─→ salidas 0 y 1
  *
- * Genera tres señales simultáneas y sincronizadas:
- *   Canal 0: Voltage 1 — DC aleatorio, distribución uniforme [-1, +1]
- *   Canal 1: Voltage 2 — DC aleatorio, distribución uniforme [-1, +1]
- *   Canal 2: Key Pulse  — pulso de ~5ms (amplitud 1.0) en cada evento
+ * El par reparte su corriente en exponencial, así que Mean cambia el tempo por octavas y el azar de
+ * Variance se reparte por igual en octavas: el ritmo medio no se mueve.
  *
- * El reloj interno varía entre 0.2 Hz y 20 Hz (exponencial).
- * La varianza aplica jitter temporal al período del reloj.
- *
- * Las amplitudes de salida se controlan externamente con GainNodes:
- *   - Voltage 1/2: curva LOG (10K pot), ±2.5V pico (gain 0→0.625 digital)
- *   - Key: lineal bipolar, ±5V pico (gain -1.25→+1.25 digital)
- *
- * Fuente de aleatoriedad: Math.random() (distribución rectangular/uniforme),
- * equivalente funcional de la unión N-P del transistor Q1 en polarización inversa.
- *
- * @see randomVoltage.config.js — Parámetros de configuración
- * @see modules/randomCV.js — Módulo de audio (main thread)
+ * Tensiones en voltios; a la matriz, en unidades de la página (1 = 4 V). Los números, con sus piezas:
+ * configs/modules/randomVoltage.config.js, y resueltos aparte en design/aleatorio/circuito.mjs.
+ * module_research/random_voltage/comprobacion_2026-12.md
  */
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DEFAULTS (overridable via processorOptions from randomVoltage.config.js)
-// ─────────────────────────────────────────────────────────────────────────────
+const V_UNIDAD = 4;
 
-const DEFAULTS = {
-  minFreq:       0.2,     // Hz — un evento cada 5 segundos
-  maxFreq:       20,      // Hz — 50ms por evento
-  keyPulseWidth: 0.005    // 5 ms
-};
+/** Un sorteo entre −1 y +1, todos igual de probables. */
+const sorteo = () => 2 * Math.random() - 1;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PROCESSOR
-// ─────────────────────────────────────────────────────────────────────────────
+/** «SLEW LIMITED BUFFER»: no salta, resbala. Sube por R45 y R44 desde +12 V y baja por R44 hacia −12 V. */
+class Resbala {
+  constructor({ vcc, tauSube, tauBaja }) {
+    this.vcc = vcc;
+    this.sube = 1 / (tauSube * sampleRate);
+    this.baja = 1 / (tauBaja * sampleRate);
+    this.v = 0;
+  }
+
+  pasar(meta) {
+    const { v, vcc } = this;
+    if (v === meta) return v;
+    this.v = v < meta
+      ? Math.min(meta, v + (vcc - v) * this.sube)
+      : Math.max(meta, v - (vcc + v) * this.baja);
+    return this.v;
+  }
+}
 
 class RandomCVProcessor extends AudioWorkletProcessor {
-  
-  constructor(options) {
+  static get parameterDescriptors() {
+    const k = 'k-rate';
+    return [
+      // Los mandos, en voltios de su cursor o en fracción de su giro
+      { name: 'mean', defaultValue: 0, minValue: -12, maxValue: 12, automationRate: k },
+      { name: 'variance', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: k },
+      { name: 'voltage1', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: k },
+      { name: 'voltage2', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: k },
+      { name: 'key', defaultValue: 0, minValue: -1, maxValue: 1, automationRate: 'a-rate' }
+    ];
+  }
+
+  constructor({ processorOptions: { circuito: c } }) {
     super();
-    
-    // ─── Config from processorOptions (randomVoltage.config.js) ────────
-    const opts = options?.processorOptions ?? {};
-    this._minFreq       = opts.minFreq       ?? DEFAULTS.minFreq;
-    this._maxFreq       = opts.maxFreq       ?? DEFAULTS.maxFreq;
-    this._freqRatio     = this._maxFreq / this._minFreq;
-    this._keyPulseWidth = opts.keyPulseWidth  ?? DEFAULTS.keyPulseWidth;
-    this._minPeriod     = 1 / this._maxFreq;
-    
-    // ─── Estado del reloj ──────────────────────────────────────────────
-    
-    /** Frecuencia actual del reloj en Hz */
-    this._meanFreq = 2.0; // ~dial 0 → centro del rango exponencial
-    
-    /** Varianza normalizada (0 = constante, 1 = máxima irregularidad) */
-    this._variance = 0.5;
-    
-    /** Samples restantes hasta el próximo evento */
-    this._samplesUntilNext = 0;
-    
-    /** Duración total del intervalo actual (para recálculo proporcional) */
-    this._currentIntervalLength = 0;
-    
-    // ─── Estado de las salidas ─────────────────────────────────────────
-    
-    /** Valor DC actual de Voltage 1 (normalizado ±1) */
-    this._currentV1 = 0;
-    
-    /** Valor DC actual de Voltage 2 (normalizado ±1) */
-    this._currentV2 = 0;
-    
-    /** Samples restantes del pulso key activo */
-    this._keySamplesRemaining = 0;
-    
-    /** Ancho del pulso key en samples (calculado al primer process()) */
-    this._keyPulseSamples = 0;
-    
-    // ─── Control ──────────────────────────────────────────────────────
-    
-    /** Si true, el procesador está dormido (output = 0) */
-    this._dormant = false;
-    
-    /** Si true, el procesador debe detenerse */
-    this._stopped = false;
-    
-    // ─── Mensajes desde main thread ──────────────────────────────────
-    this.port.onmessage = (e) => this._handleMessage(e.data);
+    this.c = c;
+    this.fase = 0;               // la carga de C4, de 0 a 1
+    this.azar = sorteo();        // la rampa de Variance
+    this.v1 = sorteo();
+    this.v2 = sorteo();
+    this.sale1 = new Resbala(c.tensiones);
+    this.sale2 = new Resbala(c.tensiones);
+    this.pulso = 0;              // muestras que le quedan
+    this.falta = 0;              // lo que le falta al pulso para llegar arriba
+    this.muestras = Math.round(c.key.dura * sampleRate);
+    this.eFalta = Math.exp(-1 / (c.key.tau * sampleRate));
+    this.dormido = false;
+    this.parado = false;
+    this.port.onmessage = ({ data }) => {
+      if (data.type === 'setDormant') this.dormido = !!data.dormant;
+      else if (data.type === 'stop') this.parado = true;
+    };
   }
-  
-  /**
-   * Procesa un bloque de audio (128 samples).
-   * 
-   * Genera 3 canales de salida:
-   *   [0] Voltage 1: DC constante entre eventos, valor aleatorio uniforme ±1
-   *   [1] Voltage 2: DC constante entre eventos, valor aleatorio uniforme ±1
-   *   [2] Key Pulse: 1.0 durante 5ms tras cada evento, 0.0 el resto
-   */
-  process(inputs, outputs, parameters) {
-    if (this._stopped) return false;
-    
-    const output = outputs[0];
-    if (!output || output.length < 3) return true;
-    
-    const v1Channel = output[0];
-    const v2Channel = output[1];
-    const keyChannel = output[2];
-    const blockSize = v1Channel.length;
-    
-    // ─── Dormancy: silencio pero el reloj sigue corriendo ─────────
-    // El reloj interno no se detiene durante dormancy para preservar
-    // la fase del ritmo. Solo se silencia la salida. Así, al despertar,
-    // el RVG continúa exactamente donde estaba en el ciclo.
-    if (this._dormant) {
-      // Calcular ancho de pulso key en samples (una sola vez)
-      if (this._keyPulseSamples === 0) {
-        this._keyPulseSamples = Math.round(this._keyPulseWidth * sampleRate);
+
+  /** Lo que se carga C4 en una muestra. */
+  ritmo(mean, variance) {
+    const { maximo, minimo, centro, porMean, porVariance, vt } = this.c.reloj;
+    const v = centro + porMean * mean + porVariance * variance * this.azar;
+    return Math.max(minimo, maximo / (1 + Math.exp(-v / vt))) / sampleRate;
+  }
+
+  /** Lo que hay en la pata 26 en reposo: la de 27K a −12 V contra el mando y la entrada de IC1. */
+  reposo(key) {
+    const { corriente, fija, r } = this.c.key.reposo;
+    return corriente / (fija + (1 - key) / (2 * r));
+  }
+
+  process(_, outputs, parameters) {
+    if (this.parado) return false;
+    const [uno, dos, tres] = outputs;
+    if (!tres?.[0] || this.dormido) return true;
+    const { tensiones, key: k } = this.c;
+    const { key } = parameters;
+    const mean = parameters.mean[0];
+    const variance = parameters.variance[0];
+    const nivel1 = parameters.voltage1[0] * tensiones.maxima;
+    const nivel2 = parameters.voltage2[0] * tensiones.maxima;
+    const n = uno[0].length;
+    let avance = this.ritmo(mean, variance);
+
+    for (let i = 0; i < n; i++) {
+      this.fase += avance;
+      if (this.fase >= 1) {
+        this.fase %= 1;
+        this.azar = sorteo();
+        this.v1 = sorteo();
+        this.v2 = sorteo();
+        this.pulso = this.muestras;
+        this.falta = k.falta;
+        avance = this.ritmo(mean, variance);
       }
-      
-      // El reloj avanza internamente, generando eventos "fantasma"
-      for (let i = 0; i < blockSize; i++) {
-        if (this._samplesUntilNext <= 0) {
-          this._fireEvent();
-        }
-        this._samplesUntilNext--;
-      }
-      
-      // Pero la salida es silencio
-      v1Channel.fill(0);
-      v2Channel.fill(0);
-      keyChannel.fill(0);
-      return true;
-    }
-    
-    // Calcular ancho de pulso key en samples (una sola vez)
-    if (this._keyPulseSamples === 0) {
-      this._keyPulseSamples = Math.round(this._keyPulseWidth * sampleRate);
-    }
-    
-    // ─── Generación sample a sample ─────────────────────────────────
-    for (let i = 0; i < blockSize; i++) {
-      
-      // ¿Toca nuevo evento?
-      if (this._samplesUntilNext <= 0) {
-        this._fireEvent();
-      }
-      
-      // Escribir valores DC actuales
-      v1Channel[i] = this._currentV1;
-      v2Channel[i] = this._currentV2;
-      
-      // Pulso key: 1.0 mientras dure, 0.0 después
-      if (this._keySamplesRemaining > 0) {
-        keyChannel[i] = 1.0;
-        this._keySamplesRemaining--;
+      uno[0][i] = this.sale1.pasar(this.v1 * nivel1) / V_UNIDAD;
+      dos[0][i] = this.sale2.pasar(this.v2 * nivel2) / V_UNIDAD;
+
+      const giro = key.length > 1 ? key[i] : key[0];
+      let pata26;
+      if (this.pulso > 0) {
+        pata26 = k.alto - this.falta;
+        this.falta *= this.eFalta;
+        this.pulso--;
       } else {
-        keyChannel[i] = 0.0;
+        pata26 = this.reposo(giro);
       }
-      
-      this._samplesUntilNext--;
+      tres[0][i] = Math.max(-k.tope, Math.min(k.tope, giro * pata26)) / V_UNIDAD;
     }
-    
     return true;
-  }
-  
-  /**
-   * Genera un nuevo evento aleatorio:
-   * - Nuevos valores para V1 y V2 (distribución uniforme ±1)
-   * - Inicia el pulso key
-   * - Calcula el período hasta el próximo evento (con jitter)
-   * @private
-   */
-  _fireEvent() {
-    // Nuevos voltajes aleatorios independientes (distribución rectangular ±1)
-    this._currentV1 = Math.random() * 2 - 1;
-    this._currentV2 = Math.random() * 2 - 1;
-    
-    // Iniciar pulso key
-    this._keySamplesRemaining = this._keyPulseSamples;
-    
-    // Calcular próximo intervalo
-    const interval = this._calculateNextInterval();
-    this._samplesUntilNext = interval;
-    this._currentIntervalLength = interval;
-  }
-  
-  /**
-   * Calcula el intervalo en samples hasta el próximo evento.
-   * 
-   * El período base es 1/meanFreq. La varianza aplica un jitter
-   * multiplicativo: el período se multiplica por un factor aleatorio
-   * entre (1 - variance) y (1 + variance), lo que produce ráfagas
-   * y silencios mientras mantiene el ritmo promedio constante.
-   * 
-   * Con variance = 0: período exacto (metronómico)
-   * Con variance = 1: período entre 0× y 2× del base (máxima irregularidad)
-   * 
-   * @returns {number} Samples hasta el próximo evento (mínimo MIN_PERIOD)
-   * @private
-   */
-  _calculateNextInterval() {
-    const basePeriod = 1 / this._meanFreq;
-    
-    let jitteredPeriod;
-    if (this._variance <= 0) {
-      // Sin varianza: período exacto
-      jitteredPeriod = basePeriod;
-    } else {
-      // Jitter multiplicativo: factor entre (1 - v) y (1 + v)
-      const jitterFactor = 1 + this._variance * (Math.random() * 2 - 1);
-      jitteredPeriod = basePeriod * jitterFactor;
-    }
-    
-    // Clamp a período mínimo (protección contra períodos negativos)
-    if (jitteredPeriod < this._minPeriod) {
-      jitteredPeriod = this._minPeriod;
-    }
-    
-    return Math.round(jitteredPeriod * sampleRate);
-  }
-  
-  /**
-   * Convierte el valor del dial Mean (-5 a +5) a frecuencia del reloj.
-   * 
-   * Mapeo exponencial: dial -5 → 0.2 Hz, dial 0 → ~2 Hz, dial +5 → 20 Hz
-   * 
-   *   freq = MIN_FREQ × FREQ_RATIO^((dial + 5) / 10)
-   *        = 0.2 × 100^((dial + 5) / 10)
-   * 
-   * Esto da ~6.6 octavas de rango, coherente con el control CV
-   * de 0.55V/octava del circuito original.
-   * 
-   * @param {number} dialValue - Valor del dial Mean (-5 a +5)
-   * @returns {number} Frecuencia en Hz
-   * @private
-   */
-  _meanDialToFreq(dialValue) {
-    const normalized = (dialValue + 5) / 10; // 0..1
-    return this._minFreq * Math.pow(this._freqRatio, normalized);
-  }
-  
-  /**
-   * Convierte el valor del dial Variance (-5 a +5) a varianza normalizada.
-   * 
-   * Mapeo lineal: dial -5 → 0 (constante), dial +5 → 1 (máxima irregularidad)
-   * 
-   * @param {number} dialValue - Valor del dial Variance (-5 a +5)
-   * @returns {number} Varianza normalizada [0, 1]
-   * @private
-   */
-  _varianceDialToNorm(dialValue) {
-    return Math.max(0, Math.min(1, (dialValue + 5) / 10));
-  }
-  
-  /**
-   * Procesa mensajes desde el hilo principal.
-   * @param {Object} data - Mensaje recibido
-   * @private
-   */
-  _handleMessage(data) {
-    switch (data.type) {
-      case 'setMean': {
-        const oldFreq = this._meanFreq;
-        this._meanFreq = this._meanDialToFreq(data.value);
-        
-        // ── Recálculo proporcional (comportamiento analógico) ─────────
-        // En el Synthi 100, el control Mean Rate modifica la corriente
-        // de carga del condensador del UJT (Q13, placa PC-21).
-        // Al cambiar la corriente, la carga acumulada se conserva y
-        // el tiempo restante escala proporcionalmente con la nueva tasa.
-        // Ejemplo: si el condensador va al 50% y la frecuencia se
-        // multiplica por 10, el 50% restante se alcanza 10× más rápido.
-        if (this._currentIntervalLength > 0 && oldFreq > 0) {
-          const elapsed = this._currentIntervalLength - this._samplesUntilNext;
-          const fraction = elapsed / this._currentIntervalLength;
-          // Nuevo período base (sin jitter — el jitter de este ciclo
-          // ya fue decidido por el umbral de disparo del UJT)
-          const newBasePeriod = Math.max(
-            Math.round(sampleRate / this._meanFreq),
-            Math.round(this._minPeriod * sampleRate)
-          );
-          const newRemaining = Math.round(newBasePeriod * (1 - fraction));
-          this._samplesUntilNext = Math.max(0, newRemaining);
-          this._currentIntervalLength = elapsed + this._samplesUntilNext;
-        }
-        break;
-      }
-        
-      case 'setVariance':
-        this._variance = this._varianceDialToNorm(data.value);
-        break;
-        
-      case 'setDormant':
-        this._dormant = !!data.dormant;
-        // No reseteamos _samplesUntilNext: el reloj siguió contando
-        // durante dormancy, así que la fase se preserva al despertar.
-        if (!this._dormant) {
-          // Limpiar pulso key residual de eventos fantasma durante dormancy.
-          // Sin esto, al despertar habría un pulso key parcial sin evento
-          // asociado visible para el exterior.
-          this._keySamplesRemaining = 0;
-        }
-        break;
-        
-      case 'stop':
-        this._stopped = true;
-        break;
-    }
   }
 }
 

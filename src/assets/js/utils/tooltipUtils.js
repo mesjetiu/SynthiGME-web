@@ -9,6 +9,7 @@
  * @module utils/tooltipUtils
  */
 
+import { hercios, tensionesDeKey } from './aleatorioD100.js';
 import { STORAGE_KEYS } from './constants.js';
 import { clamp } from './math.js';
 import { t } from '../i18n/index.js';
@@ -183,33 +184,17 @@ export function getFaderTooltipInfo(faderToGain) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Genera información para tooltip del knob COLOUR del noise generator.
- * Muestra tipo de ruido y frecuencia de corte del filtro.
- * 
- * Dial 0  → "LP · fc ≈ 965 Hz" (ruido oscuro/rosa)
- * Dial 5  → "White noise" (espectro plano)
- * Dial 10 → "HP · +6 dB shelf" (ruido brillante/azul)
- * 
- * @param {number} fcHz - Frecuencia de corte del filtro en Hz (≈ 965 para el Synthi 100)
+ * Tooltip del mando COLOUR de los ruidos: la misma red que el filtro de los canales de salida, de
+ * paso bajo (−3 dB hacia 700 Hz) a paso alto (−3 dB hacia 1 kHz).
+ *
  * @returns {function(number, number): string|null} Función getTooltipInfo
  */
-export function getNoiseColourTooltipInfo(fcHz) {
-  return (dialValue, scaleValue) => {
+export function getNoiseColourTooltipInfo() {
+  return (dialValue) => {
     if (!showAudioTooltip()) return null;
-    
-    // Posición bipolar: 0→-1, 5→0, 10→+1
-    const p = (dialValue / 5) - 1;
-    const absp = Math.abs(p);
-    
-    if (absp < 0.02) {
-      return 'White noise';
-    } else if (p < 0) {
-      // LP — ruido oscuro
-      return `LP · fc ≈ ${Math.round(fcHz)} Hz`;
-    } else {
-      // HP — ruido brillante
-      return `HP · +6 dB shelf`;
-    }
+    const giro = dialValue / 5 - 1;
+    if (Math.abs(giro) < 0.02) return 'White noise';
+    return `${giro < 0 ? 'LP' : 'HP'} ${Math.round(Math.abs(giro) * 100)}%`;
   };
 }
 
@@ -220,7 +205,7 @@ export function getNoiseColourTooltipInfo(fcHz) {
  * La ganancia se calcula con la curva LOG del pot real:
  *   gain = (B^(dial/max) - 1) / (B - 1)
  * 
- * @param {number} maxVpp - Voltaje pico a pico máximo (~3V para el Synthi 100)
+ * @param {number} maxVpp - Voltaje pico a pico (±3σ) con el mando a tope
  * @param {number} logBase - Base de la curva logarítmica (100 para audio taper)
  * @returns {function(number, number): string|null} Función getTooltipInfo
  */
@@ -256,52 +241,24 @@ export function getNoiseLevelTooltipInfo(maxVpp, logBase) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Genera información para tooltip del knob MEAN del Random CV Generator.
- * Muestra la frecuencia del reloj (Hz), el período (ms/s) y el voltaje
- * interno equivalente (dato informativo, no hay entrada CV de matriz).
+ * Tooltip del mando MEAN: disparos por segundo, lo que dura cada uno y la tensión del cursor.
  *
- * Mapeo exponencial: dial -5 → 0.2 Hz, dial 0 → ~2 Hz, dial +5 → 20 Hz
- *   freq = 0.2 × 100^((dial + 5) / 10)
- *
- * El voltaje interno mostrado corresponde a la sensibilidad de 0.55V/octava
- * del circuito original (placa PC-21).
- *
- * @param {number} [voltsPerOctave=0.55] - Sensibilidad CV del Mean Rate
+ * @param {Object} reloj - randomVoltageConfig.circuito.reloj
  * @returns {function(number, number): string|null} Función getTooltipInfo
  */
-export function getRandomCVMeanTooltipInfo(voltsPerOctave = 0.55) {
-  const minFreq = 0.2;
-  const freqRatio = 100; // 20 / 0.2
-  
+export function getRandomCVMeanTooltipInfo(reloj) {
   return (dialValue) => {
     const parts = [];
-    
-    // Calcular frecuencia
-    const normalized = (dialValue + 5) / 10; // 0..1
-    const freq = minFreq * Math.pow(freqRatio, normalized);
-    
     if (showAudioTooltip()) {
-      // Frecuencia
-      parts.push(`${freq.toFixed(1)} Hz`);
-      
-      // Período en unidad legible
+      const freq = hercios(reloj, dialValue);
       const period = 1 / freq;
-      if (period >= 1) {
-        parts.push(`${period.toFixed(1)} s`);
-      } else {
-        parts.push(`${(period * 1000).toFixed(0)} ms`);
-      }
+      parts.push(`${freq.toFixed(1)} Hz`);
+      parts.push(period >= 1 ? `${period.toFixed(1)} s` : `${(period * 1000).toFixed(0)} ms`);
     }
-    
     if (showVoltageTooltip()) {
-      // Voltaje interno equivalente (informativo)
-      // Referencia: 0V = frecuencia central (~2 Hz)
-      // Cada 0.55V = 1 octava
-      const octavesFromCenter = (dialValue) / (10 / Math.log2(freqRatio));
-      const voltage = octavesFromCenter * voltsPerOctave;
-      parts.push(`${voltage >= 0 ? '+' : ''}${voltage.toFixed(2)}V`);
+      const voltage = dialValue * 2.4;
+      parts.push(`${voltage >= 0 ? '+' : ''}${voltage.toFixed(1)}V`);
     }
-    
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 }
@@ -371,26 +328,18 @@ export function getRandomCVVoltageLevelTooltipInfo(maxVoltage = 2.5, logBase = 1
 }
 
 /**
- * Genera información para tooltip del knob KEY del Random CV Generator.
- * Muestra el voltaje del pulso y su ancho (5ms fijo).
+ * Tooltip del mando KEY: de la tensión en reposo a la punta del pulso, y lo que dura.
  *
- * Mapeo lineal bipolar: dial -5 → -5V, dial 0 → sin pulso, dial +5 → +5V
- *
- * @param {number} [pulseWidthMs=5] - Ancho del pulso en ms
+ * @param {Object} key - randomVoltageConfig.circuito.key
  * @returns {function(number, number): string|null} Función getTooltipInfo
  */
-export function getRandomCVKeyTooltipInfo(pulseWidthMs = 5) {
+export function getRandomCVKeyTooltipInfo(key) {
   return (dialValue) => {
     if (!showVoltageTooltip() && !showAudioTooltip()) return null;
-    
-    const voltage = dialValue; // directo: dial = voltaje
-    
-    if (Math.abs(voltage) < 0.05) {
-      return t('knob.tooltip.noPulse');
-    }
-    
-    const sign = voltage > 0 ? '+' : '';
-    return `${sign}${voltage.toFixed(1)}V · ${pulseWidthMs} ms`;
+    if (Math.abs(dialValue) < 0.05) return t('knob.tooltip.noPulse');
+    const conSigno = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}V`;
+    const { reposo, pulso } = tensionesDeKey(key, dialValue);
+    return `${conSigno(reposo)} → ${conSigno(pulso)} · ${(key.dura * 1000).toFixed(1)} ms`;
   };
 }
 

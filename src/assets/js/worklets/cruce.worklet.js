@@ -16,6 +16,10 @@
  * de cada bloque; «cruce-entra», al empezar un tirón, busca el que va a la par y mira cuánto había
  * escrito antes de él. Son muestras contadas, no una estimación.
  *
+ * Tras medio minuto de silencio, Chromium suelta la tarjeta y sigue con un reloj suyo; al volver a
+ * sonar, el cruce tardaba medio segundo en colocarse otra vez, y la segunda tarjeta callaba. Por eso
+ * nunca sale silencio del todo: una gota que ninguna tarjeta llega a sacar.
+ *
  * Memoria: [0] Int32, muestras escritas; [4] Int32, el retraso acordado; a los 8 bytes, la hora de
  * los últimos bloques, y detrás un anillo por canal.
  */
@@ -30,6 +34,7 @@ const TIRONES = 12;   // los que se miran antes de colocarse
 const TROPIEZOS = 2;  // los que se aguantan antes de retrasarse más; uno suelto le pasa a cualquiera
 const APARTE = 1000;  // ms entre dos tropiezos para que sean dos
 const TOPE = 4;       // tirones de retraso, como mucho
+const GOTA = 1e-10;   // -200 dB: el paso más pequeño de una tarjeta de 24 bits es mil veces mayor
 
 /** Copia un bloque de un anillo, que puede dar la vuelta. */
 function leer(anillo, canal, desde, salida) {
@@ -66,6 +71,7 @@ class CruceSale extends AudioWorkletProcessor {
     }
     const desde = this.n - Atomics.load(this.cuenta, 1);
     for (let c = 0; c < salida.length; c++) leer(this.propio, c, desde, salida[c]);
+    salida[0][0] += GOTA;
     this.horas[i / BLOQUE] = Date.now();
     // Da la vuelta a las doce horas y pico: todas las cuentas, en 32 bits
     this.n = (this.n + BLOQUE) | 0;
@@ -120,6 +126,7 @@ class CruceEntra extends AudioWorkletProcessor {
         for (let c = 0; c < salida.length; c++) leer(this.anillo, c, this.leida, salida[c]);
       }
     }
+    salida[0][0] += GOTA;
     this.leida = (this.leida + BLOQUE) | 0;
     return true;
   }

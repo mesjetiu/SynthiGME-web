@@ -98,8 +98,18 @@ describe('El cruce de las dos tarjetas', () => {
     assert.equal(Math.floor(otra[0][0]), Math.floor(una[0][0]));
   });
 
+  it('nunca sale silencio del todo: Chromium soltaría la tarjeta, y al volver a sonar faltaría medio segundo', () => {
+    const opciones = { processorOptions: { memoria: new SharedArrayBuffer(MEMORIA), orden: ORDEN } };
+    for (const nombre of ['cruce-sale', 'cruce-entra']) {
+      const salida = Array.from({ length: 8 }, () => new Float32Array(BLOQUE));
+      new registrados[nombre](opciones).process([[]], [salida]);
+      const [gota] = salida[0];
+      assert.ok(gota > 0 && gota < 2 ** -24, 'por debajo de lo que saca una tarjeta de 24 bits');
+    }
+  });
+
   it('hasta colocarse calla: nada de sonido a destiempo', () => {
     const { pares } = enMarcha({ bloques: 4, tirones: 5 });
-    assert.ok(pares.every(([, otra]) => otra.every(c => c.every(x => x === 0))));
+    assert.ok(pares.every(([, otra]) => otra.every(c => c.every(x => Math.abs(x) < 1e-9))));
   });
 });

@@ -227,15 +227,12 @@ esta máquina: son **preguntas para el manual de 1982**, no conclusiones.
 > frecuencia base del banco de octavas. **Las dos propuestas eran erróneas**: el
 > material de 1982 que ya estaba en `module_research/` dice 1 V/oct (extracto
 > del convertidor de altura a voltaje) y 63 Hz con pendiente de 12 dB/oct y
-> ganancia de 10 dB (extracto del banco de octavas). O sea, lo que tenemos
-> implementado. Sirva de recordatorio de lo fácil que es equivocarse con la
+> ganancia de 10 dB (extracto del banco de octavas). Sirva de recordatorio de lo fácil que es equivocarse con la
 > fuente equivocada.
 
-- **Pendiente de los filtros**: «12 dB for first octave and 18 dB per octave
-  thereafter». No es una pendiente constante: arranca suave y se endurece.
-  Nosotros hacemos 24 dB/oct planos. Esto es carácter sonoro puro. **Pero los
-  filtros de Cuenca son CEM 3320**, así que la curva de 1971 puede no aplicar:
-  a verificar en el manual del 82.
+- ~~**Pendiente de los filtros**~~: 24 dB por octava, como dice el manual de 1982, con cuatro polos iguales. Comprobados enteros
+  contra sus planos (24-dic-2026), `module_research/filters/comprobacion_2026-12.md`. Queda sin saber dónde dejaron el ajuste de
+  fábrica de la frecuencia.
 - ~~**Rango de los joysticks**~~: el folleto de 1971 dice ±2 V, pero el Handbook
   del Synthi 100 dice ±8 V por eje, que es lo que damos (desde el 22-dic-2026 de
   verdad: antes salía la mitad).
@@ -246,11 +243,8 @@ esta máquina: son **preguntas para el manual de 1982**, no conclusiones.
 - ~~**Los teclados**~~: comprobados contra el manual de 1982 y sus planos
   (23-dic-2026), `module_research/keyboards/comprobacion_2026-12.md`. No consta
   cuánto cae el disparo al redisparar, que es cosa de su programa.
-- **Q del banco de filtros de octava**: el folleto de 1971 los llama
-  «resonating filters», y el extracto de 1982 habla de «característica de filtro
-  de peine» y de un «ligero efecto de resonancia» en ajustes altos. Las dos
-  fuentes apuntan a un Q mayor que el √2 que usamos. Es lo único de ese módulo
-  que sigue abierto; lo demás está confirmado correcto.
+- ~~**Q del banco de filtros de octava**~~: es 2,04, y los centros y la ganancia tampoco eran los de sus piezas (24-dic-2026),
+  `module_research/octave_filter_bank/comprobacion_2026-12.md`.
 - ~~Tres generadores de ruido~~. **Falso para esta máquina**: el manual técnico
   titula su sección 9 «**Dual** Noise Generators». Dos, como tenemos. Tercera
   recomendación errónea salida del folleto de 1971.
@@ -302,8 +296,7 @@ Mi lectura, sabiendo que la decisión no es mía:
    plan con coordenadas en vez de en una intuición. Es también la ocasión de
    resolver de una vez las preguntas del punto 3.
 4. ~~**Los slew limiters y los envelope followers.**~~ Hechos (18-dic-2026).
-5. **La fidelidad analógica**: pendiente real de los filtros,
-   pines con diodos. No es urgente para nadie, pero es lo que separa una
+5. **La fidelidad analógica**: pines con diodos. No es urgente para nadie, pero es lo que separa una
    emulación correcta de una emulación viva, y es donde este proyecto tiene algo
    que decir que no tienen otros.
 

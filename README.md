@@ -51,11 +51,11 @@ El motor de audio es exigente. Si notas cortes o "glitches" en el sonido:
 |--------|-------------|
 | **12 Osciladores** | Formas de onda: pulso, seno, triángulo, diente de sierra. Rango 1Hz–10kHz. Incluye *Hard Sync* y *PWM CV desde matriz*. |
 | **Generadores de Ruido** | 2 Generadores con filtro COLOUR auténtico IIR 6dB/oct (circuito Synthi 100 Cuenca). Transición continua LP↔white↔HP. |
-| **Filtros CEM3320** | 8 filtros del Panel 1 (4 LP + 4 HP), 4 polos, 24 dB/oct. Integrador TPT con saturación OTA por etapa. Autooscilación real. Entradas de audio y CV de cutoff en matrices. |
+| **Filtros CEM3320** | 8 filtros del Panel 1 (4 LP + 4 HP), 4 polos, 24 dB/oct, según los planos de 1982. 1 V por octava. Oscilan solos: el paso bajo desde 3 de Response y el paso alto desde 6,4. Entradas de audio y CV de cutoff en matrices. |
 | **3 Envelope Shapers** | Generador de envolvente ADSR+Delay con 5 modos (Gated F/R, Free Run, Gated, Triggered, Hold). Tiempos de 1 ms a 20 s, gobernables por tensión. Salida de ±10,5 V para modulación vía matrices, y VCA propio. |
 | **3 Ring Modulators** | Multiplicador de señales de precisión (chip 4214AP). Soft-clip tanh, breakthrough −64dB. |
 | **Spring Reverb** | Reverberación de muelle con allpass + feedback loop (RT60=2.4s). Mix wet/dry con control CV. |
-| **Octave Filter Bank** | 8 filtros paso-banda en paralelo (63–8000 Hz, 12 dB/oct, Q=√2). Potenciómetros 10K log por banda. Bypass automático por banda cuando está al máximo (respuesta plana +10 dB). |
+| **Octave Filter Bank** | 8 filtros paso-banda en paralelo (59–7924 Hz, 12 dB/oct, Q≈2), con los centros y la ganancia de sus condensadores y resistencias. Potenciómetros 10K log por banda. |
 | **Secuenciador Digital** | Digital Sequencer 1000: memoria de 1024 eventos, 6 pistas de voltaje (0-7V, DAC 8-bit), 4 pistas de key/gate. Grabación selectiva con overdubbing. Clock interno 0.1-500 Hz. Display hex. |
 | **Pitch to Voltage** | Convertidor de frecuencia a voltaje 1V/Oct con track & hold. Detecta el pitch de señales de audio y genera CV proporcional. |
 | **Teclados duales** | Upper y Lower keyboard con Pitch (1V/Oct), Gate y Velocity. Modos Normal/Latch/Legato. MIDI Learn. Ventana flotante PiP. |

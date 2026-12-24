@@ -88,6 +88,14 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - Se pueden disparar con un sonido sin que cada vuelta de la onda las redispare. Una tensión negativa ya no dispara.
   - En Free Run, Gated F/R y Triggered, el Sustain decide dónde empieza el Release.
   - Los rótulos de los mandos dicen los voltios y los tiempos que de verdad salen.
+- **Los filtros, rehechos sobre los planos de 1982** (`module_research/filters/comprobacion_2026-12.md`):
+  - El mando de frecuencia corre mucho más: 2,4 octavas por división, y antes 1,4. Trabaja del 2 al 7.
+  - Una tensión de control mueve 1 octava por voltio, y antes casi 2: con el teclado, **oscilan afinados**.
+  - El paso bajo oscila desde 3 de Response y el paso alto desde 6,4, los dos a 1 kHz con el mando a 5. Antes, los dos desde 5,5 y a 320 Hz.
+  - Salen ×4,3, y oscilando a unos 7 V, siete veces más que antes. No dejan pasar la continua, y la señal sale invertida, como en la placa.
+  - El paso alto lo es de verdad: antes era una resta. Los que no tienen resonancia gastan un tercio.
+- **El banco de octavas, con los centros, la anchura y la ganancia de sus piezas** (`module_research/octave_filter_bank/comprobacion_2026-12.md`): bandas más
+  estrechas, y con todo a tope ya no es plano.
 - Se quita de Ajustes la deriva térmica, que no hacía nada: los osciladores de esta máquina van compensados.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.

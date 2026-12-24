@@ -182,10 +182,9 @@ ya no crece al pulsar ni al destellar, solo brilla. Medido con ese CSS:
 
 - [x] **Octave Filter Bank completo**
   - 8 filtros paso-banda BiquadFilterNode nativos en paralelo (sin worklet)
-  - Frecuencias centrales: 63, 125, 250, 500, 1000, 2000, 4000, 8000 Hz
-  - 12 dB/oct (2.º orden), Q = √2, ganancia de compensación +10 dB
-  - Potenciómetros 10K logarítmicos (base 100), rango 0-10, valor inicial 10
-  - Bypass automático por banda (dial ≥ 9.98 → inputGain directo, sin filtro activo)
+  - Rehecho sobre el plano el 24-dic-2026 (`module_research/octave_filter_bank/comprobacion_2026-12.md`): centros de 59 a 7924 Hz,
+    Q 2,04 y ×4,17 por banda, con sus topes
+  - Potenciómetros 10K logarítmicos (base 100)
   - Entrada audio Panel 5 col 23, salida fila 109. Sin CV
   - Dormancy automática (silencia sumNode), setting global FILTER_BYPASS_ENABLED compartido
   - Tooltips con frecuencia central y nivel en dB (patrón factory getOFBBandTooltipInfo)

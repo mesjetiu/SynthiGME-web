@@ -58,7 +58,7 @@
  * IMPLEMENTACIÓN DIGITAL
  * ─────────────────────────────────────────────────────────────────────────────
  * 
- * Transformada bilineal del filtro analógico (misma que outputFilter):
+ * Transformada bilineal del filtro analógico:
  *   K = 2·fs·τ
  *   a1 = (2 - K) / (2 + K)          — constante (polo del filtro)
  *   Kinv = K / (2 + K)               — constante (factor de modulación)
@@ -155,7 +155,6 @@ class NoiseGeneratorProcessor extends AudioWorkletProcessor {
     /** @private */ this.filterBypassed = false;   // Fast path: skip IIR when flat
 
     // Umbral para considerar p ≈ 0 (filtro plano, white noise puro)
-    // Mismo concepto que FILTER_BYPASS_THRESHOLD del Output Channel
     /** @private */ this._bypassThreshold = 0.02;
 
     // Escuchar mensajes del hilo principal

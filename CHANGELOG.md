@@ -61,6 +61,11 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   - El sincronismo da la vuelta a la onda en vez de llevarla a cero, y suena distinto.
   - **Los patches guardados antes se convierten al abrirlos**, y conservan altura, niveles y forma. Los que usan sincronismo o modulan el ancho del pulso
     suenan distintos. Un patch guardado con esta versión no se abre bien en una anterior.
+- **Las matrices y los techos, según los planos de 1982** (`module_research/matrices/comprobacion_2026-12.md`):
+  - Los pines ya no quitan agudos: un pin es una resistencia. Los de resistencia alta (cian y morado) suenan mucho más brillantes que antes, y el blanco y el gris, algo.
+  - Varias señales a tope ya no salen rotas de un canal: el recorte está detrás del fader, y se limpia al bajarlo. **Todo suena unos 6,7 dB más bajo.**
+  - Cada pin tiene su propio error de resistencia: con pines blancos los acordes de tres osciladores desafinan, y con grises no. La casilla de Ajustes actúa al momento.
+  - Se quita de Ajustes la saturación suave, que no hacía nada.
 - Se quita de Ajustes la deriva térmica, que no hacía nada: los osciladores de esta máquina van compensados.
 - **Los joysticks dan los ±8 V del original.**
 - Los módulos sin conectar gastan menos procesador.
@@ -71,6 +76,7 @@ Una caza de fallos por todo el instrumento, cada uno con su test (`design/caza-b
 **Sonido**
 - Un voltaje de control en el nivel de un canal de salida ya no lo deja casi mudo, y sube 10 dB por voltio.
 - Los filtros con resonancia alta ya no sacan notas ajenas, y volver el tono de un canal a 0 lo deja plano.
+- Realimentar el banco de octavas ya no deja mudo un canal hasta recargar la página.
 - Los osciladores aguantan una modulación de frecuencia fuerte, y no hacen un barrido al volver a conectarlos.
 - Mover los tiempos de una envolvente en marcha ya no dispara el volumen.
 - El conversor de altura a voltaje sigue la nota sin temblar.

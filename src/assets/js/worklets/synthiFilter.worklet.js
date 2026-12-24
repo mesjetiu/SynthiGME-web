@@ -46,6 +46,28 @@ const EXCESO_EN_LO_AGUDO = 1.2;
 /** Fracción del tope de cada etapa desde la que empieza a frenar. Un tope en seco mete más notas falsas. */
 const CODO = 0.85;
 
+/** Puntos por voltio de la tabla de frecuencias: entre punto y punto, la cúbica se desvía menos de una millonésima. */
+const PUNTOS_POR_VOLTIO = 64;
+
+/**
+ * La tangente hiperbólica, de una tabla: Math.tanh cuesta unos 30 ns, y aquí hacen falta cinco o seis por muestra.
+ * Entre punto y punto, una cúbica: se desvía menos de una cienmillonésima.
+ */
+const TANH_PUNTOS = 64;
+const TANH_HASTA = 10;
+const TANH = Float64Array.from({ length: TANH_PUNTOS * TANH_HASTA + 4 }, (_, i) => Math.tanh((i - 1) / TANH_PUNTOS));
+function tanh(x) {
+  const a = x < 0 ? -x : x;
+  if (!(a < TANH_HASTA)) return x > 0 ? 1 : (x < 0 ? -1 : x);
+  const p = a * TANH_PUNTOS + 1;
+  const k = p | 0;
+  const t = p - k;
+  const u = t - 1;
+  const v = t - 2;
+  const y = u * v * ((t + 1) * TANH[k] / 2 - t * TANH[k - 1] / 6) + t * (t + 1) * (u * TANH[k + 2] / 6 - v * TANH[k + 1] / 2);
+  return x < 0 ? -y : y;
+}
+
 const entre = (x, min, max) => (x < min ? min : (x > max ? max : x));
 
 /** Un operacional que topa: recorte duro con las esquinas redondeadas (polyBLAMP), una muestra tarde. */
@@ -93,6 +115,8 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
     super();
     const { circuito, mode, resistenciaDeResponse, entradaDeEtapa, oscila, realimentacionCritica, reposo } = processorOptions;
     this.c = circuito;
+    this.celda = circuito.chip.celda;   // lo más que carga una celda, y hasta dónde llega la salida de una etapa
+    this.etapa = circuito.chip.etapa;
     this.pasoAlto = mode === 'highpass';
     this.resistenciaDeResponse = resistenciaDeResponse;
     this.r = entradaDeEtapa;
@@ -102,6 +126,8 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
     const { pendiente, divisor, resistencia, codo } = circuito.resonancia;
     const pedida = EXCESO_EN_LO_AGUDO * realimentacionCritica;
     this.corrienteEnLoAgudo = pedida / (pendiente * divisor * resistencia - pedida / codo);
+
+    this._tabular();
 
     this.tope = new Tope(circuito.tope.alto);
     this.kChip = 1 - Math.exp(-1 / (circuito.salida.tauChip * sampleRate * 2));
@@ -123,6 +149,7 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
   /** Condensadores a cero. */
   _vaciar() {
     this.s = new Float64Array(4);     // los cuatro de las etapas
+    this.luego = new Float64Array(4); // y cómo quedarían tras el medio paso que se está probando
     this.sigue = 0;
     this.y4 = 0;                      // salida del chip (patilla 10)
     this.c11 = 0;
@@ -135,82 +162,124 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
   }
 
   /**
+   * La frecuencia de cada tensión de control, hecha una vez: con una tensión que se mueve hace falta a cada muestra, y son
+   * varias potencias y una tangente. El primer punto y el último sobran por los lados: los pide la cúbica.
+   */
+  _tabular() {
+    const { frecuencia: f, tope } = this.c;
+    const puntos = Math.ceil((tope.alto + tope.bajo) * PUNTOS_POR_VOLTIO) + 4;
+    this.tablaG = new Float64Array(puntos);
+    this.tablaSuena = new Float64Array(puntos);
+    for (let i = 0; i < puntos; i++) {
+      const ic2 = (i - 1) / PUNTOS_POR_VOLTIO - tope.bajo;
+      const celda = f.gananciaEnCero * Math.pow(2, -ic2 / f.voltiosPorOctava);
+      const hz = f.poloUnidad * celda / Math.pow(1 + Math.pow(celda / f.gananciaMaxima, f.codo), 1 / f.codo);
+      // La corrección de la bilineal se hace donde oscila, que es donde se oye la afinación;
+      // por encima de 20 kHz ya no se oye, y se sigue en línea recta
+      const suena = Math.min(hz * this.oscila, 20000);
+      this.tablaSuena[i] = suena;
+      this.tablaG[i] = Math.tan(Math.PI * suena / (2 * sampleRate)) * hz / suena;
+    }
+  }
+
+  /**
    * Lo que depende de la frecuencia y de la resonancia.
    * @param {number} voltios los que manda el control (mando a 5 y sin matriz: 0)
    * @param {number} corriente la de la patilla 9, que pone la transconductancia y también su tope
    */
   _ajustar(voltios, corriente) {
-    const { frecuencia: f, resonancia, tope } = this.c;
+    const { resonancia, tope } = this.c;
     // IC2 invierte: cuanto más bajo, más agudo
-    const ic2 = entre(this.reposo - voltios, -tope.bajo, tope.alto);
-    const celda = f.gananciaEnCero * Math.pow(2, -ic2 / f.voltiosPorOctava);
-    const hz = f.poloUnidad * celda / Math.pow(1 + Math.pow(celda / f.gananciaMaxima, f.codo), 1 / f.codo);
-    // La corrección de la bilineal se hace donde oscila, que es donde se oye la afinación;
-    // por encima de 20 kHz ya no se oye, y se sigue en línea recta
-    const suena = Math.min(hz * this.oscila, 20000);
-    const g = this.g = Math.tan(Math.PI * suena / (2 * sampleRate)) * hz / suena;
+    const p = (entre(this.reposo - voltios, -tope.bajo, tope.alto) + tope.bajo) * PUNTOS_POR_VOLTIO + 1;
+    const k = Math.floor(p);
+    const t = p - k;
+    const a = -t * (t - 1) * (t - 2) / 6;
+    const b = (t + 1) * (t - 1) * (t - 2) / 2;
+    const c = -(t + 1) * t * (t - 2) / 2;
+    const d = (t + 1) * t * (t - 1) / 6;
+    const T = this.tablaG;
+    const g = this.g = a * T[k - 1] + b * T[k] + c * T[k + 1] + d * T[k + 2];
 
-    if (suena > 8000 && corriente > this.corrienteEnLoAgudo) {
-      corriente += (this.corrienteEnLoAgudo - corriente) * Math.min(1, (suena - 8000) / 4000);
+    if (corriente > this.corrienteEnLoAgudo) {
+      const S = this.tablaSuena;
+      const suena = a * S[k - 1] + b * S[k] + c * S[k + 1] + d * S[k + 2];
+      if (suena > 8000) corriente += (this.corrienteEnLoAgudo - corriente) * Math.min(1, (suena - 8000) / 4000);
     }
     this.vuelta = corriente * resonancia.resistencia;            // lo más que vuelve a la entrada (V)
     this.sensible = resonancia.pendiente / (1 + corriente / resonancia.codo) * resonancia.divisor; // por voltio de salida
     // Lo que da la vuelta entera al lazo en un paso, para Newton
-    const etapas = this.pasoAlto ? g / (1 + g) ** 4 : -(this.r ** 3) * (g / (1 + g)) ** 4;
+    const polo = this.polo = 1 / (1 + g);
+    const etapa = this.pasoAlto ? polo : this.r * g * polo;
+    const etapas = this.pasoAlto ? g * etapa * etapa * etapa * etapa : -etapa * etapa * etapa * etapa / this.r;
     this.lazo = etapas * this.vuelta * this.sensible;
   }
 
   /**
-   * Las cuatro etapas, suponiendo que lo que vuelve por la resonancia vale `e` voltios.
-   * Con `guardar`, además, mueve los condensadores.
+   * Las cuatro etapas, medio paso. La celda no puede dar menos de cero corriente: por un lado carga su condensador hasta
+   * `celda` y por el otro, lo que haga falta. De ahí los armónicos pares. Se hacen suponiendo que lo que vuelve por la resonancia vale `e` voltios. Deja en `luego` cómo
+   * quedarían los condensadores: si la suposición era buena, basta con darlos por hechos (`_guardar`).
    */
-  _pasoBajo(x, e, g, guardar) {
-    const { s, r } = this;
-    const { etapa } = this.c.chip;
+  _pasoBajo(x, e, g) {
+    const { s, luego, r, polo, celda, etapa } = this;
+    const codo = CODO * etapa;
     let entra = r * x + e;
     let y = 0;
     for (let k = 0; k < 4; k++) {
-      y = this._etapa(s[k], -(s[k] + entra) / (1 + g), g);
-      if (guardar) s[k] = entre(y + this.sigue, -etapa, etapa);
+      const esta = s[k];
+      const pide = -(esta + entra) * polo;
+      let sigue = g * (pide > celda ? celda : pide);
+      y = esta + sigue;
+      if ((y > codo && sigue > 0) || (y < -codo && sigue < 0)) {
+        y = this._frenar(esta, y);
+        sigue = this.sigue;
+      }
+      const queda = y + sigue;
+      luego[k] = queda > etapa ? etapa : (queda < -etapa ? -etapa : queda);
       entra = r * y;
     }
     return y;
   }
 
-  _pasoAlto(x, e, g, guardar) {
-    const { s } = this;
+  _pasoAlto(x, e, g) {
+    const { s, luego, polo, celda, etapa } = this;
+    const codo = CODO * etapa;
     let y = 0;
     for (let k = 0; k < 4; k++) {
       const esta = x + s[k];
-      y = this._etapa(esta, -(esta + e) / (1 + g), g);
-      if (guardar) s[k] = y + this.sigue - x;
+      const pide = -(esta + e) * polo;
+      let sigue = g * (pide > celda ? celda : pide);
+      y = esta + sigue;
+      if ((y > codo && sigue > 0) || (y < -codo && sigue < 0)) {
+        y = this._frenar(esta, y);
+        sigue = this.sigue;
+      }
+      luego[k] = y + sigue - x;
       x = y;
       e = 0;
     }
     return y;
   }
 
-  /**
-   * Medio paso de una etapa: dónde queda su salida, y en `this.sigue`, lo que le falta para el paso entero.
-   * La celda no puede dar menos de cero corriente: por un lado carga su condensador hasta `celda`
-   * y por el otro, lo que haga falta. De ahí los armónicos pares.
-   * @param {number} esta salida de la etapa si no se moviera el condensador
-   * @param {number} pide voltios a la entrada de la celda
-   */
-  _etapa(esta, pide, g) {
-    const { celda, etapa } = this.c.chip;
-    const paso = g * (pide > celda ? celda : pide);
-    const va = esta + paso;
-    const lejos = va < 0 ? -va : va;
-    const codo = CODO * etapa;
-    this.sigue = paso;
-    if (lejos <= codo || paso * va <= 0) return va;
+  _guardar() {
+    const { s } = this;
+    this.s = this.luego;
+    this.luego = s;
+  }
 
-    // Hacia fuera y cerca del tope: frena según el hueco que le quede
-    const desde = Math.max(codo, esta < 0 ? -esta : esta);
+  /**
+   * Una etapa que va hacia fuera y ya está cerca de su tope: frena según el hueco que le quede. Devuelve dónde se
+   * queda a medio paso, y en `this.sigue`, lo que le falta para el entero.
+   * @param {number} esta salida de la etapa si no se moviera el condensador
+   * @param {number} va adonde iría sin tope
+   */
+  _frenar(esta, va) {
+    const { etapa } = this;
+    const lejos = va < 0 ? -va : va;
+    const desde = Math.max(CODO * etapa, esta < 0 ? -esta : esta);
     const mas = lejos - desde;
-    const hueco = Math.max(0, etapa - desde);
+    this.sigue = va - esta;
     if (mas <= 0) return va;
+    const hueco = Math.max(0, etapa - desde);
     const freno = hueco / (hueco + mas);
     const llega = desde + mas * freno;
     const y = va < 0 ? -llega : llega;
@@ -256,18 +325,17 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
 
         // Lo que sale vuelve a la entrada en el mismo instante: se resuelve por Newton
         let v = this.y4;
-        let e = 0;
-        if (vuelta > 0) {
-          for (let n = 0; n < 4; n++) {
-            const th = Math.tanh(sensible * (v - this.c11));
-            e = -vuelta * th;
-            const falta = (pasoAlto ? this._pasoAlto(x, e, g, false) : this._pasoBajo(x, e, g, false)) - v;
-            if (falta < 1e-5 && falta > -1e-5) break;
-            v += falta / (1 - lazo * (1 - th * th));
-          }
-          e = -vuelta * Math.tanh(sensible * (v - this.c11));
+        let y4 = 0;
+        for (let n = 0; ; n++) {
+          const th = vuelta > 0 ? tanh(sensible * (v - this.c11)) : 0;
+          const e = -vuelta * th;
+          y4 = pasoAlto ? this._pasoAlto(x, e, g) : this._pasoBajo(x, e, g);
+          const falta = y4 - v;
+          if (n === 4 || !(vuelta > 0) || (falta < 1e-5 && falta > -1e-5)) break;
+          v += falta / (1 - lazo * (1 - th * th));
         }
-        this.y4 = pasoAlto ? this._pasoAlto(x, e, g, true) : this._pasoBajo(x, e, g, true);
+        this._guardar();
+        this.y4 = y4;
         const y = this.y4 - this.c11;
         this.c11 += y * kChip;
 

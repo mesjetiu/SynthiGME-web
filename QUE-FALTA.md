@@ -78,6 +78,19 @@ El detalle de cada una, en la carpeta del módulo.
 **Descartado:** la segunda reverberación y el tercer generador de ruido, que salen en papeles de otras versiones y esta máquina no tiene; y la intermodulación entre las
 ondas de un mismo oscilador, que con los valores del plano no ocurre.
 
+### Más adelante: ver por dentro cada módulo
+
+Idea de Carlos (24-dic-2026), **para cuando se quiera hacer algo nuevo; ahora no**. Con el botón derecho en un módulo, abrir su **panel de ayuda**:
+
+- **Un esquema de lo que hace, muy gráfico**, que cualquiera entienda sin saber electrónica: qué hace cada mando y por dónde pasa la señal.
+- **Vivo**: con los valores que tiene ese módulo en ese momento. Si el oscilador 1 está sonando, se ve la corriente que le llega, la onda que se forma, el cable que la lleva y lo que cambia al girar cada rueda.
+  Es un esquema de lo que pasa de verdad dentro del analógico.
+- **Los planos de 1982**, detrás, para quien los sepa leer. Son los del Gabinete, y están en los dos libros de Datanomics que se conservan. Ojo: tienen derechos de autor y este repo es público; o se
+  redibujan, o se pide permiso.
+
+De qué partir: las hojas de comprobación de cada módulo contra sus planos (`CADENA-2026-12.md`), que ya dicen qué hace cada pieza y con qué voltios; el resaltado del flujo de señal; y los dibujos de los tutoriales
+(`tutoriales/dibujos.js`). Empezar por uno, el oscilador.
+
 ---
 
 ## Fuentes

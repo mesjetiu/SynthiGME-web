@@ -16,7 +16,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A4 | La vista en el móvil: agarrar un mando, y la espera al abrir | **hecho** (24-dic-2026): `design/zoom-general/ESTUDIO.md`, al final |
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | **hecho** (24-dic-2026): `DEVELOPMENT.md`, «Los dos paquetes de Linux» |
 | A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | en curso (24-dic-2026) |
-| **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **el siguiente, tras A6 y antes de A7** |
+| **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **el siguiente, tras A6; la noche del 24-dic-2026** |
+| **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | tras P1 y antes de A7 |
 | **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | tras R1 |
 | A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |
 | A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | pendiente |
@@ -43,6 +44,8 @@ Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. L
   escuche o lo pruebe». Las dos, **cortas**: solo lo que de verdad cambia algo, y con cómo se deshace.
 - **El móvil de Carlos no se toca** sin que él lo diga para ese momento. Se mide en un Chromium frenado, y se deja el guion listo para el suyo.
 - **Pruebas de navegador, solo de lo nuevo.** El recorrido de todos los tutoriales pasa de una hora: se hace entero solo en A13. `npm test`, verde siempre antes de publicar.
+- **Probar en todo lo que hay** (Carlos, 24-dic-2026): «todas las pruebas que puedas hacer tú misma […] tienes Windows y tienes Linux a tu disposición […] De escritorio, de web, de Firefox, de Chrome, de todo». Cada
+  eslabón, lo suyo en Chromium, Firefox y WebKit, y en el escritorio si lo toca; una pasada corta con «Hazlo por mí», no un banco nuevo. La pasada entera, también en Edge sobre Windows, en A13.
 - **Lo que ya va bien no se rehace.** Si un eslabón descubre que algo de su lista ya está o no merece la pena, lo dice aquí en una línea y pasa a lo siguiente.
 
 ## A1. Lo que gasta el sonido, y la señal de punta a punta
@@ -125,6 +128,22 @@ llevarlas hechas de fábrica se descarta: pesa en la descarga y enseña otra cos
 contenedor: abre con el sandbox, y el menú, los patches, la grabación, OSC y el multicanal funcionan. Lo que impedía abrir el AppImage con doble clic era `libfuse2`, y ya no la pide. De paso, un
 fallo: al pedir el multicanal, el AppImage se cerraba y no volvía. Los documentos dicen lo de hoy, y un test avisa si `ARCHITECTURE.md` cita un fichero que ya no está. No se ha tocado `src/`.
 
+## P1. Pruebas con tarjetas de verdad
+
+Carlos (24-dic-2026): «ahora no hay clase, ni va a haber en toda la noche, con lo cual puedes trabajar si lo necesitas allí. Lo bueno es que allí tienes tarjetas de sonido real, incluso una con 4 salidas (o 4 entradas,
+no lo sé)». Aquí solo se prueba: lo que falle, si es corto se arregla y se publica; si no, se apunta. **De noche, sin que suene por los altavoces**: medir, no escuchar.
+
+1. **Ver qué hay**: tarjetas, entradas y salidas de cada una, en los dos sistemas. Apuntarlo aquí sin datos de la máquina.
+2. **Windows, la web publicada**, en Edge y, si está, en Firefox: que arranca con sonido, que en Ajustes › Audio salen las tarjetas con sus canales, y que cada salida del Synthi va al canal que se le dice (con 4 salidas, los
+   cuatro distintos). También cambiar de tarjeta con todo sonando, y las entradas.
+3. **Firefox con sonido**: en la máquina de desarrollo no arranca ningún audio, porque no hay tarjeta, y los tutoriales se quedan con «Siguiente» en gris, esperándolo. Con tarjeta ha de ir. Y pensar qué debe pasar
+   en un ordenador sin sonido: un tutorial que solo se lee no debería quedarse parado.
+4. **Los tutoriales con «Hazlo por mí»**, en Edge: los de los teclados, los del secuenciador y El Gabinete de Cuenca. Hasta ahora solo se han recorrido en navegadores sin tarjeta.
+5. **Linux, la aplicación**: el AppImage, con las 16 salidas y las 12 entradas; cerrar y volver a abrir solo al pasar a multicanal; que cada toma llega a la tarjeta de 4 canales; y OSC y MIDI, que en la otra máquina no hay con qué.
+6. **Rendimiento**: lo que gasta el sonido con un patch cargado, y si hay cortes, con la tarjeta de verdad y su búfer. Es lo que en un servidor no se puede medir (`design/coste/LEEME.md`).
+
+Nada de instalar con permisos de administrador, y el bloqueo de Windows al programa sin firmar no se rodea.
+
 ## R1 y R2. La regleta
 
 Los pidió Carlos el 24-dic-2026, con A6 ya en marcha. El diseño entero, con lo que dijo y lo que se da por bueno, en `design/regleta/DISENO.md`: leerlo antes. Van delante de los tutoriales que
@@ -149,12 +168,14 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **A8**: 4.2 a 4.6; 5.1 a 5.6.
 - **A9**: 6.1, 6.3, 6.4, 6.6; 8.1 a 8.7. Los que usan el micrófono, con un audio de prueba en vez de micrófono, y diciéndolo si no lo hay.
 - **A10**: 7.1 a 7.8.
-- **A11**: 2.2 a 2.4 (el 2.5, no: falta documentación y hay que preguntarle), 10.1, 10.4, 10.6 y el punto 8 del motor; tres recetas y los retos.
+- **A11**: 2.2 a 2.4 (el 2.5, El Gabinete de Cuenca, hecho el 24-dic-2026), 10.1, 10.4, 10.6 y el punto 8 del motor; tres recetas y los retos.
 - **A12**: los seis idiomas. Nombres de mandos y rótulos del panel, sin traducir. Un test que compare las claves de cada idioma con el español.
 
 ## A13. Repaso, y la hoja de escucha
 
 1. Todo junto: los tutoriales enteros, los sonidos de ejemplo, el escritorio y las direcciones publicadas.
+   En Chromium, Firefox y WebKit; en Edge y Firefox sobre Windows de verdad; en ordenador, móvil de pie y tumbado; y en la aplicación de Linux. Todos los tutoriales con «Hazlo por mí», midiendo que suena lo que
+   dicen. El programa de Windows, solo si para entonces está firmado: el sistema lo bloquea, y eso no se rodea.
 2. **La hoja de escucha.** «Para que Carlos lo escuche» de la primera carrera pasa de ochenta puntos: así no lo va a mirar nadie. Una sola página, ordenada por importancia, agrupada en ratos de diez minutos,
    donde cada punto se abre ya montado con un enlace (los sonidos de A2 sirven para eso), dice qué ha de oírse y qué contestar. Y lo que solo se puede ver en el Synthi de Cuenca, en una lista aparte, para llevarla un
    día en el móvil.
@@ -165,6 +186,7 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **Los cables entre enchufes** (`QUE-FALTA.md`, 1.7): los aplazó Carlos; esperan a que él lo pida.
 - **Pines con diodos y condensadores**: son del manual de Belgrado, que es otra máquina, y tomar Belgrado por Cuenca ya costó errores en los osciladores.
 - **Motor único, plugin y SuperCollider** (`ESTRATEGIA-PLATAFORMAS.md`): sin decidir, y es otra obra.
+- **El panel de ayuda vivo de cada módulo** (`QUE-FALTA.md`, 3): idea de Carlos para más adelante.
 - **Volver a poner los reportes anónimos**, y las *releases* con número: son suyas.
 
 ## Para que Carlos lo decida
@@ -194,6 +216,7 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
   - De teclado: [campana](https://mesjetiu.github.io/SynthiGME-web/?sonido=campana), [órgano](https://mesjetiu.github.io/SynthiGME-web/?sonido=organo), [dos voces](https://mesjetiu.github.io/SynthiGME-web/?sonido=dos-voces), [gongs y soplos](https://mesjetiu.github.io/SynthiGME-web/?sonido=gongs-y-soplos), [portamento](https://mesjetiu.github.io/SynthiGME-web/?sonido=portamento).
   - Del secuenciador: [secuencia](https://mesjetiu.github.io/SynthiGME-web/?sonido=secuencia), [ritmo](https://mesjetiu.github.io/SynthiGME-web/?sonido=ritmo).
 - **Pines con un solo toque, en el móvil** (A3): Ajustes → Manejo. ¿Se ponen donde se quiere, o se escapa alguno al mover la vista?
+- **El tutorial [El Gabinete de Cuenca](https://mesjetiu.github.io/SynthiGME-web/?tutorial=el-gabinete-de-cuenca)**: los nombres y las fechas, antes de que lo vean en la Universidad. ¿Falta alguien?
 - **En el móvil, girar mandos** (A4): acercarse a un panel, tocar uno y girarlo, también nada más acabar el zoom. ¿Se mueve al momento? Y al abrir, ¿se nota algo borroso en los primeros segundos?
 - **Un teclado o una pedalera MIDI** (A3): pulsación larga en GATE, en un HI/LO o en un botón del secuenciador, «MIDI Learn», y tocar una tecla. GATE dura lo que se tenga la tecla.
 - **El `.deb`, en un Ubuntu de verdad** (A5): `sudo apt install ./SynthiGME-….deb`. ¿Sale en el menú y abre? Es lo único que no se ha podido ver sin instalarlo: que el sistema acepte su perfil.

@@ -45,6 +45,5 @@ describe('Oscillator Config', () => {
   it('tiene los tiempos de suavizado que usa el motor', () => {
     assert.ok(audio.smoothingTime >= 0.005 && audio.smoothingTime <= 0.1);
     assert.ok(audio.frequencyRampTime > 0);
-    assert.ok(audio.pulseHarmonics >= 16);
   });
 });

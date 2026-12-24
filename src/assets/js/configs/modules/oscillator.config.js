@@ -45,7 +45,6 @@ export default {
     },
 
     audio: {
-      pulseHarmonics: 32,          // solo para modules/pulse.js
       smoothingTime: 0.01,         // s, al mover niveles, ancho y forma
       frequencyRampTime: 0.2       // s, al girar el mando de frecuencia
     }

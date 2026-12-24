@@ -841,7 +841,6 @@ electron/
 
 src/assets/js/
 └── osc/
-    ├── index.js                 # Re-exportaciones del módulo OSC
     ├── oscBridge.js             # API unificada para renderer
     ├── oscAddressMap.js         # Mapeo de direcciones OSC a controles
     ├── oscOscillatorSync.js     # Sincronización de osciladores (Panel 3)

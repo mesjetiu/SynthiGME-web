@@ -2,7 +2,7 @@
  * Utilidades de audio para síntesis de ondas
  * 
  * Funciones puras para crear formas de onda personalizadas usando PeriodicWave.
- * Centralizadas para evitar duplicación en app.js, pulse.js, etc.
+ * Centralizadas para evitar duplicación en app.js, etc.
  */
 
 /**

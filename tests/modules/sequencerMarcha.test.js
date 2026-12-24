@@ -1,6 +1,7 @@
 /** Por dónde va el secuenciador, y colocarlo: de ello dependen Atrás y Repetir en los tutoriales. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { SequencerModule } from '../../src/assets/js/modules/sequencerModule.js';
 import { secuenciador } from '../mocks/secuenciador.mock.js';
 
 const visto = (s) => { const v = []; s.sec.onCounterChange = (n) => v.push(n); s.sec.onOverflow = () => v.push('ofof'); return v; };
@@ -8,6 +9,7 @@ const visto = (s) => { const v = []; s.sec.onCounterChange = (n) => v.push(n); s
 describe('SequencerModule: por dónde va', () => {
   it('se sabe también fuera de una sala, sin avisar a nadie', () => {
     const s = secuenciador();
+    assert.ok(s.sec instanceof SequencerModule);
     s.sec.onMarcha = () => assert.fail('solo el que lo lleva en una sala');
     assert.deepEqual([s.sec.marcha.paso, s.sec.marcha.transporte], [0, 0]);
     s.sec.pressButton('runForward');

@@ -21,7 +21,7 @@ const OBJETOS = {
   'encendido del 1': { mando: 'salida/1/power', panel: 'panel-output', a: false, b: true, alto: 16 },
   'palanca del secuenciador': { mando: 'secuenciador/palanca/abKey1', panel: 'panel-output', a: false, b: true, alto: 16 },
   'reloj del secuenciador': { mando: 'secuenciador/clockRate', panel: 'panel-output', a: 2, b: 7, alto: 38 },
-  'joystick': { mando: 'joystick/left/y', panel: 'panel-output', a: -1, b: 1, alto: 35 }
+  'joystick': { mando: 'joystick/left/y', panel: 'panel-output', a: -0.7, b: 0.7, alto: 35 }
 };
 const VISTAS = {
   'de lejos': () => window.__synthAnimateToPanel(null, 0),
@@ -58,6 +58,9 @@ for (const pantalla of [{ ancho: 1280, alto: 720, dpr: 2 }, { ancho: 764, alto: 
         else window._synthApp[o.pin[0]].ponerPin(o.pin[1], o.pin[2], v ? 'WHITE' : null);
       }, [o, v]);
       const foto = async () => { await espera(900); await parada(); await espera(1500); await parada(); return page.screenshot(); };
+      // Una ida y vuelta y un reposo antes: recién llegada la vista, entre las dos fotos cambian también las letras
+      await mover(true);
+      await espera(3000);
       await mover(false);
       const antes = await foto();
       const dicho = await page.evaluate((o) => {

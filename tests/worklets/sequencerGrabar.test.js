@@ -101,7 +101,7 @@ describe('cada palanca graba lo que dice su rótulo', () => {
 });
 
 describe('el final de la memoria', () => {
-  const visor = () => seq.port.sent.filter(m => m.type !== 'grabado' && m.type !== 'tick').at(-1);
+  const visor = () => seq.port.sent.filter(m => !['grabado', 'tick', 'marcha'].includes(m.type)).at(-1);
 
   it('hacia delante: 1023, «ofof», y los pulsos siguientes ya no graban', () => {
     palanca('abKey1');

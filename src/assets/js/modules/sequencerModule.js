@@ -123,7 +123,7 @@ export class SequencerModule extends Module {
     // En una sala lo lleva un solo aparato (setPapel)
     this._papel = 'solo';
     this._marcha = PARADO;
-    /** Ha cambiado el paso, el transporte o el visor. Solo con papel de maestro */
+    /** Ha cambiado el paso, el transporte o el visor. Solo se avisa con papel de maestro */
     this.onMarcha = null;
 
     this.isStarted = false;
@@ -263,10 +263,9 @@ export class SequencerModule extends Module {
         if (this.onGrabado) this.onGrabado();
         break;
       case 'marcha': {
-        if (this._papel !== 'maestro') break;
         const { type, ...marcha } = msg;
         this._marcha = marcha;
-        if (this.onMarcha) this.onMarcha(marcha);
+        if (this._papel === 'maestro' && this.onMarcha) this.onMarcha(marcha);
         break;
       }
     }
@@ -320,12 +319,18 @@ export class SequencerModule extends Module {
     if (papel === this._papel) return;
     this._papel = papel;
     sendWorkletMessage(this.workletNode, { type: 'setPapel', papel });
-    if (this.workletNode) {
-      // Desde aquí lo sabe el worklet
-      if (papel === 'solo') this._marcha = PARADO;
-    } else if (papel === 'maestro' && this.onMarcha) {
-      this.onMarcha(this._marcha);
-    }
+    if (!this.workletNode && papel === 'maestro' && this.onMarcha) this.onMarcha(this._marcha);
+  }
+
+  /** Por dónde va: { paso, transporte: 0 parado | 1 adelante | 2 atrás | 3 test, desborde, salida, vista }. */
+  get marcha() { return this._marcha; }
+
+  /** Lo coloca en ese punto; sin decir cuál, como al encender. No toca la memoria. */
+  ponerMarcha(marcha = PARADO) {
+    if (this._papel === 'seguidor') return;
+    this._marcha = marcha;
+    sendWorkletMessage(this.workletNode, { type: 'setPapel', papel: this._papel, marcha });
+    this._ensenar(marcha);
   }
 
   /**
@@ -338,6 +343,11 @@ export class SequencerModule extends Module {
     const paso = pasos.at(-1);
     this._marcha = { paso, transporte, desborde, salida, vista };
     sendWorkletMessage(this.workletNode, { type: 'seguir', pasos, ms, transporte, desborde, salida, vista });
+    this._ensenar(this._marcha);
+  }
+
+  /** En el visor. */
+  _ensenar({ paso, vista }) {
     if (vista === VISTA.DESBORDE) this.onOverflow?.(true);
     else if (vista === VISTA.TEST) this.onTestMode?.(true);
     else this.onCounterChange?.(paso, paso.toString(16).padStart(4, '0'));
@@ -429,6 +439,7 @@ export class SequencerModule extends Module {
       this._inputGains.forEach(g => safeDisconnect(g));
 
       this.workletNode = null;
+      if (this._papel === 'solo') this._marcha = PARADO;
       this.splitter = null;
       this._outputGains = [];
       this._inputGains = [];

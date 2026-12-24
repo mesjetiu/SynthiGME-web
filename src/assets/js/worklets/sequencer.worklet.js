@@ -509,7 +509,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
    * @private
    */
   _contarMarcha() {
-    if (this._papel !== 'maestro') return;
+    if (this._papel === 'seguidor') return;
     const marcha = { paso: this._counter, transporte: this._transportState, desborde: this._overflow, salida: this._salida, vista: this._vista };
     const foto = Object.values(marcha).join();
     if (foto === this._contada) return;

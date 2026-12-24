@@ -84,6 +84,10 @@ export default {
     bytesPerEvent: 8,            // 6 analógicos + 1 keys + 1 padding
     analogResolutionBits: 8,     // 256 niveles por canal analógico
     analogVoltageRange: 7,       // 0-7V DC por canal analógico
+    // Lo que tiembla, a cada lado, lo que llega al conversor A/D, en peldaños (0,2 son
+    // unos 5 mV). El Handbook da por hecho que una nota sostenida puede bailar, y que
+    // se quita afinando el «pitch spread»; cuánto tiembla el de verdad no está escrito.
+    adcNoise: 0.2,
     keyOnVoltage: 5,             // +5V cuando key está activa
     keyThreshold: 0.6,           // Umbral Schmitt trigger para grabar key (V)
     // Dónde los mandos de nivel A-F devuelven lo mismo que se grabó, como el 9 del

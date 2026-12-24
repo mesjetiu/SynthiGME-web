@@ -94,12 +94,12 @@ beforeEach(() => {
 });
 
 describe('«A typical arrangement» del Handbook', () => {
-  it('con todo a 9 suena ya algo parecido: lo que entra sale, a medio peldaño', () => {
+  it('con todo a 9 suena ya algo parecido: lo que entra sale, a poco más de medio peldaño', () => {
     boton('masterReset');
     boton('runForward');
     for (const n of [GRAVE + 4, 60, 66, 79, AGUDA]) {
       const s = tecla(n, 0.2);
-      assert.ok(Math.abs(s.a - ((n - GRAVE) / 12)) <= 7 / 255 / 2 + 1e-6, `nota ${n}: ${s.a}`);
+      assert.ok(Math.abs(s.a - ((n - GRAVE) / 12)) <= 7 / 255 * (0.5 + sequencerConfig.audio.adcNoise), `nota ${n}: ${s.a}`);
       assert.equal(s.puerta, 5);
       assert.equal(sonar(0.2).puerta, 0, 'al soltar, la llave se apaga');
     }
@@ -108,6 +108,29 @@ describe('«A typical arrangement» del Handbook', () => {
   it('«almost certainly tuning will not be correct»: a 9 y 9 hay notas a un octavo de tono', () => {
     const d = peor(desafinacion());
     assert.ok(d > 15 && d < 35, `${d} cents`);
+  });
+
+  it('«some fluctuation in pitch when a note is held down»: a 9 bailan unas notas y otras no; a tres peldaños por semitono, ninguna', () => {
+    // Las notas que, sostenidas, no dan siempre lo mismo
+    const bailan = () => {
+      boton('masterReset');
+      boton('runForward');
+      const cuales = [];
+      for (let n = GRAVE; n <= AGUDA; n++) {
+        alTeclado({ type: 'noteOn', note: n, velocity: 100 });
+        const v = Array.from({ length: 10 }, () => sonar(0.08).a);
+        alTeclado({ type: 'noteOff', note: n });
+        const [min, max] = [Math.min(...v), Math.max(...v)];
+        assert.ok(max - min < 7 / 255 * 1.01, `nota ${n}: baila entre dos peldaños, no más`);
+        if (max > min) cuales.push(n);
+      }
+      return cuales;
+    };
+    const a9 = bailan();
+    assert.ok(a9.includes(50) && a9.includes(78), `las que caen entre dos peldaños: ${a9}`);
+    assert.ok(![GRAVE, 38, 60, 64, 72].some(n => a9.includes(n)), `y no las demás: ${a9}`);
+    alTeclado({ type: 'setPitchSpread', value: 9 * 3 * 12 * 7 / 255 });
+    assert.deepEqual(bailan(), []);
   });
 
   it('«then set the layer output control to give the correct musical intervals»: se puede, y queda a menos de 2 cents', () => {

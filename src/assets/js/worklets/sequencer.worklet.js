@@ -47,6 +47,7 @@ const DEFAULTS = {
   extClockLowThreshold: 0.5,     // V — umbral bajo del Schmitt trigger (histéresis)
   extClockBlankingTime: 0.0005,  // 0.5 ms — blanking anti-ringing
   analogVoltageRange:  7,        // 0-7V DC por canal analógico
+  adcNoise:            0.2,      // peldaños — lo que tiembla a cada lado lo que se convierte
   keyOnVoltage:        5,        // +5V cuando key activa
   keyThreshold:        0.6,      // V — umbral del Schmitt trigger para grabar key
   outputUnityDial:     9,        // mando de nivel A-F en que sale lo mismo que se grabó
@@ -135,6 +136,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._extClockLowThreshold = opts.extClockLowThreshold ?? DEFAULTS.extClockLowThreshold;
     this._extClockBlankingTime = opts.extClockBlankingTime ?? DEFAULTS.extClockBlankingTime;
     this._analogVoltageRange = opts.analogVoltageRange   ?? DEFAULTS.analogVoltageRange;
+    this._adcNoise           = opts.adcNoise             ?? DEFAULTS.adcNoise;
     this._keyOnVoltage       = opts.keyOnVoltage         ?? DEFAULTS.keyOnVoltage;
     this._keyThreshold       = opts.keyThreshold         ?? DEFAULTS.keyThreshold;
     this._outputUnityDial    = opts.outputUnityDial      ?? DEFAULTS.outputUnityDial;
@@ -627,8 +629,8 @@ class SequencerProcessor extends AudioWorkletProcessor {
     const keyV = this._lastInputKey;
 
     // Cuantizar voltajes a 8-bit
-    const aceByte = this._voltageToByte(aceV);
-    const bdfByte = this._voltageToByte(bdfV);
+    const aceByte = this._voltageToByte(this._temblar(aceV));
+    const bdfByte = this._voltageToByte(this._temblar(bdfV));
     const keyBits = (keyV > this._keyThreshold) ? 0x0F : 0x00; // 4 keys simultáneos
 
     // Cada palanca, lo que dice su rótulo en el panel: A/B+Key 1, B, C+Key 2, D,
@@ -693,6 +695,16 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._eventMemory.set(datos, paso * 8);
     this._tandas.fill(tanda, paso / PASOS_POR_BLOQUE, (paso + datos.length / 8) / PASOS_POR_BLOQUE);
     if (this._salida === SALIDA_MEMORIA) this._updateOutputsFromEvent(this._counter);
+  }
+
+  /**
+   * Lo que llega al conversor nunca está quieto del todo. Entre dos peldaños no se
+   * nota; una nota que cae justo en el borde sale unas veces en uno y otras en el
+   * otro, y sostenida, baila: es lo que el Handbook manda afinar primero (PDF 83).
+   * @private
+   */
+  _temblar(voltage) {
+    return voltage + (Math.random() * 2 - 1) * this._adcNoise * this._analogVoltageRange / 255;
   }
 
   /**

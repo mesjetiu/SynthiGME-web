@@ -152,6 +152,7 @@ export class SequencerModule extends Module {
           extClockLowThreshold: sequencerConfig.audio?.extClockLowThreshold,
           extClockBlankingTime: sequencerConfig.audio?.extClockBlankingTime,
           analogVoltageRange:  sequencerConfig.audio?.analogVoltageRange,
+          adcNoise:            sequencerConfig.audio?.adcNoise,
           keyOnVoltage:        sequencerConfig.audio?.keyOnVoltage,
           keyThreshold:        sequencerConfig.audio?.keyThreshold,
           outputUnityDial:     sequencerConfig.audio?.outputUnityDial,

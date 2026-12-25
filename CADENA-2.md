@@ -28,7 +28,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | L1c | El *Educational Handbook* de 1972: 67 páginas, en seis tandas | pendiente, detrás de L1b |
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
-| C1b | La aplicación de Android, segunda parte: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1 |
+| **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», con un APK nuevo** | pendiente, **lo primero que se abra** |
+| C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | **en curso** (25-dic-2026) |
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
@@ -222,7 +223,7 @@ la sala, 60 fotogramas). Le faltan los cientos de commits que ha avanzado `main`
 8. **Para repartirlo, Google va a pedir desarrolladores verificados**, también fuera de la Play Store: desde septiembre de 2026 en cuatro países, y en 2027 en los demás
    (<https://developer.android.com/developer-verification>). Mirar qué cuenta conviene (la limitada, gratuita, llega a 20 aparatos) y dejárselo dicho a Carlos: la ha de abrir él.
 
-**Hechos los puntos 1 a 4** (25-dic-2026); lo comprobado y lo que no, en `capacitor/LEEME.md`. Lo que C1b ha de saber:
+**Hechos los puntos 1 a 4** (25-dic-2026); lo comprobado y lo que no, en `capacitor/LEEME.md`. Lo que C1b y C1c han de saber:
 
 - El APK sale de `docs/`: primero se publica, y luego `capacitor/apk.sh`. Los ficheros, por `utils/ficheros.js`, y las sesiones ya van.
 - **El identificador** está escrito en cuatro sitios (los dice el LEEME). La prueba y la definitiva pueden convivir instaladas.

@@ -365,18 +365,19 @@ export class PinColorMenu {
     
     // Ajustar posición si se sale de la pantalla
     requestAnimationFrame(() => {
-      const rect = menu.getBoundingClientRect();
+      // Lo que mide de verdad: al abrirse sale encogido, y la última opción se quedaba fuera
+      const [width, height] = [menu.offsetWidth, menu.offsetHeight];
       const viewport = { width: window.innerWidth, height: window.innerHeight };
       const margin = 8;
       
       let adjustedX = x;
       let adjustedY = y;
       
-      if (rect.right > viewport.width - margin) {
-        adjustedX = viewport.width - rect.width - margin;
+      if (x + width > viewport.width - margin) {
+        adjustedX = viewport.width - width - margin;
       }
-      if (rect.bottom > viewport.height - margin) {
-        adjustedY = viewport.height - rect.height - margin;
+      if (y + height > viewport.height - margin) {
+        adjustedY = viewport.height - height - margin;
       }
       if (adjustedX < margin) adjustedX = margin;
       if (adjustedY < margin) adjustedY = margin;

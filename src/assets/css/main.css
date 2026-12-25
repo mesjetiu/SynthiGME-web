@@ -2453,6 +2453,27 @@ table.matrix {
   color: rgba(255, 182, 59, 0.7);
 }
 
+/* En un móvil tumbado no cabe la lista entera: en dos columnas, y si aun así falta sitio, se desliza */
+@media (max-height: 580px) {
+  .pin-color-menu {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  .pin-color-menu__sections {
+    display: block;
+    columns: 2;
+    column-gap: 0;
+  }
+  .pin-color-menu__section-header {
+    break-after: avoid;
+  }
+  .pin-color-menu__option {
+    break-inside: avoid;
+  }
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────
  * MATRIX PIN TOOLTIPS
  * ─────────────────────────────────────────────────────────────────────────────

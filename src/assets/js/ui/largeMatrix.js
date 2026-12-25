@@ -446,6 +446,8 @@ export class LargeMatrix {
     table.addEventListener('touchstart', this._onTouchStart, { passive: true });
 
     this._onTouchEnd = ev => {
+      // Tras una larga, el clic que se inventa el navegador cerraría el menú recién abierto
+      if (this._longPressTriggered && ev.cancelable) ev.preventDefault();
       this._cancelLongPress();
     };
     table.addEventListener('touchend', this._onTouchEnd);

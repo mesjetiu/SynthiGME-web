@@ -6,6 +6,7 @@ import { perfMonitor } from '../utils/perfMonitor.js';
 import { t, onLocaleChange } from '../i18n/index.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { showContextMenu, hideContextMenu } from './contextMenuManager.js';
+import { pinFromEvent } from './largeMatrix.js';
 import { uniquifySvgTree } from './svgInlineLoader.js';
 import { hideAllTooltips } from './tooltipManager.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
@@ -2189,6 +2190,9 @@ function setupPanelContextMenus() {
     // Long press para dispositivos táctiles (iOS Safari no dispara contextmenu)
     panelEl.addEventListener('touchstart', (e) => {
       if (activePips.has(panelEl.id)) return;
+      // En un pin sale su menú de colores: el del panel se abría también, por detrás
+      const pin = pinFromEvent(e);
+      if (pin && !pin.disabled && !pin.classList.contains('is-hidden-pin')) return;
       
       // Cancelar timer previo si existe
       if (longPressTimers.has(panelEl.id)) {

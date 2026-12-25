@@ -42,6 +42,7 @@ export class OscilloscopeDisplay {
     this.defocus = 0;
     this._pending = [];
     this._still = null;
+    this._apagado = false;
     this._raf = null;
     this._lastFrame = 0;
     this._litAt = 0;
@@ -59,6 +60,15 @@ export class OscilloscopeDisplay {
     if (this._still) this._drawStill();
   }
 
+  /** Con el Synthi apagado, el tubo está negro; al encenderlo vuelven las líneas en reposo que hubiera. */
+  setPower(encendido) {
+    if (this._apagado === !encendido) return;
+    this._apagado = !encendido;
+    if (this._apagado) this._clear();
+    else if (this._still) this._drawStill();
+    this.markChanged();
+  }
+
   /**
    * @param {{vertices: Float32Array, strokes: Int32Array}} traces
    * @param {boolean} [still] - líneas en reposo: se quedan como están
@@ -72,7 +82,7 @@ export class OscilloscopeDisplay {
       this.markChanged();
       return;
     }
-    if (this.intensity === 0) return;
+    if (this.intensity === 0 || this._apagado) return;
     if (this._still) {
       this._still = null;
       this._litAt = performance.now();
@@ -143,6 +153,7 @@ export class OscilloscopeDisplay {
   }
 
   _drawStill() {
+    if (this._apagado) return;
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     for (let i = 0; i < STILL_PASSES; i++) this._draw(this._still);
     this._drawn();

@@ -7,6 +7,7 @@
 
 import { oscilloscopeConfig } from '../configs/index.js';
 import { channelVoltsPerCm, sweepSecondsPerCm } from '../modules/oscilloscopeModel.js';
+import { lucenLosVisores } from '../utils/corriente.js';
 import { boxCss, createControlsLayer, placeAtCenter } from '../utils/panelBox.js';
 import { createKnob } from './knobFactory.js';
 import { GouldButton, GouldSlider } from './gouldControls.js';
@@ -39,6 +40,9 @@ const BUTTON_LABELS = {
 };
 const SLIDER_LABELS = { couplingCh1: 'CH1', couplingCh2: 'CH2' };
 const COUPLING_LABELS = { ac: 'AC', gnd: 'Gnd', dc: 'DC' };
+
+/** Lo que tarda en verse el haz tras encenderse el piloto (ms). */
+const TUBO_MS = 350;
 
 /** 0,0005 → «0.5 ms»; con los prefijos del aparato. */
 export function formatScale(value, unit) {
@@ -73,7 +77,7 @@ export function createOscilloscopeUI(layout, module, onControl = null) {
   const updateTube = () => {
     const { intensity, focus } = module.controls;
     const half = c.knobs.focus.max / 2;
-    led.classList.toggle('is-on', module.power);
+    led.classList.toggle('is-on', module.power && lucenLosVisores());
     display.setBeam((intensity / c.knobs.intensity.max) ** 0.6, (focus - half) / half);
   };
 
@@ -164,6 +168,17 @@ export function createOscilloscopeUI(layout, module, onControl = null) {
   module.onTraces = (traces, still) => display.show(traces, still);
   updateTube();
   module.showIdle();
+
+  // La llave del Synthi: el piloto, con los demás; el tubo, que se calienta, un momento después
+  let calentando = null;
+  const seguirLaLlave = () => {
+    updateTube();
+    clearTimeout(calentando);
+    if (lucenLosVisores()) calentando = setTimeout(() => display.setPower(true), TUBO_MS);
+    else display.setPower(false);
+  };
+  document.addEventListener('synth:visoresChange', seguirLaLlave);
+  display.setPower(lucenLosVisores());
 
   return {
     element: layer,

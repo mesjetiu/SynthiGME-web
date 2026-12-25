@@ -20,12 +20,13 @@ import { RecordingSettingsModal } from './ui/recordingSettingsModal.js';
 import { RecordingOverlay } from './ui/recordingOverlay.js';
 import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
-import { estaParado, latenciaElegida } from './utils/audio.js';
+import { latenciaElegida } from './utils/audio.js';
 import { atenderCambioDeDispositivos, ponerMulticanal } from './audioSetup.js';
 import { hayMulticanal } from './multicanal.js';
 import { refrescarGananciaDePines } from './panelRouting.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { STORAGE_KEYS } from './utils/constants.js';
+import { isEncendido } from './utils/corriente.js';
 import { showToast } from './ui/toast.js';
 import { t } from './i18n/index.js';
 import { initOSCLogWindow } from './ui/oscLogWindow.js';
@@ -77,9 +78,7 @@ export function setupUI(app) {
       if (!app.engine.dspEnabled) return;
       app.ensureAudio();
       // Resumir AudioContext (estamos en un gesto del usuario)
-      if (estaParado(app.engine.audioCtx)) {
-        app.engine.audioCtx.resume();
-      }
+      app.engine.despertar();
       app.engine.toggleMute();
       const muted = app.engine.muted;
       
@@ -109,7 +108,7 @@ function conectarVoltimetros(app) {
       const vm = vms[`voltmeter${i + 1}`];
       if (!canal || !vm) continue;
       canal.port.onmessage = (e) => {
-        if (e.data?.type === 'meter') vm.updateMeter(e.data);
+        if (e.data?.type === 'meter' && isEncendido()) vm.updateMeter(e.data);
       };
       canal.port.postMessage({ type: 'enableMeter' });
     }
@@ -390,10 +389,7 @@ export function setupAudioSettingsModal(app) {
       // Registrar cambio en el historial de undo/redo
       undoRedoManager.commitInteraction();
       // Resumir AudioContext si está suspendido (requiere gesto del usuario)
-      // NO reanudar si DSP está deshabilitado (modo controlador OSC)
-      if (app.engine.dspEnabled && estaParado(app.engine.audioCtx)) {
-        app.engine.audioCtx.resume();
-      }
+      app.engine.despertar();
     });
     
     // Con OSC o MIDI llegando, lo que se haga aquí es otro paso del historial
@@ -539,6 +535,10 @@ export function setupRecording(app) {
         showToast(t('toast.dspRequired'), { level: 'warning' });
         return;
       }
+      if (!isEncendido()) {
+        showToast(t('toast.apagado'), { level: 'warning' });
+        return;
+      }
       app.ensureAudio();
       try {
         await app._recordingEngine.toggle();
@@ -608,11 +608,7 @@ export function setupSettingsModal(app) {
 
     // El navegador no deja sonar hasta el primer gesto, sea donde sea: un toque en la
     // pared, en un diálogo o en un mando. Sin esto solo contaba mover un mando.
-    const despertarAudio = () => {
-      const ctx = app.engine.audioCtx;
-      if (!app.engine.dspEnabled) return;
-      if (estaParado(ctx)) ctx.resume().catch(() => {});
-    };
+    const despertarAudio = () => app.engine.despertar();
     // Al volver a la página, si el sistema lo paró mientras no se veía (una llamada, el
     // ahorro de batería), se intenta sin esperar a otro toque
     document.addEventListener('visibilitychange', () => {

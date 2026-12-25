@@ -63,12 +63,12 @@ export function esSinCambio(m) {
  * paso del zoom; con todo a la vista vuelven a su sitio, que es el de la
  * instantánea. Sin esto, cada ampliación rehacía las de las dos matrices.
  * Poner o quitar el modo sí cuenta: se ve en su botón (aria-pressed). Y la
- * tapa de mirar sin manejar, que lleva la luz del armario.
+ * tapa de mirar sin manejar, y el velo de la luz que hay (ui/velosPaneles.js).
  * @param {MutationRecord} m
  */
 export function esDeLaVista(m) {
   return m.type === 'attributes' && m.attributeName !== 'aria-pressed' && typeof m.target?.closest === 'function'
-    && !!m.target.closest('.matriz-cabeceras, .panel-solo-mirar');
+    && !!m.target.closest('.matriz-cabeceras, .panel-solo-mirar, .panel-velo');
 }
 
 /** Lo que se enciende un momento en un mando (el cartelito, el destello): ni es su estado ni sale en la foto. */
@@ -131,6 +131,7 @@ function alPanel(r, ancho, alto) {
 function limpiarClon(clon) {
   quitarResaltado(clon);
   destaparPanel(clon);
+  clon.querySelector(':scope > .panel-velo')?.remove();
   cabecerasEnSuSitio(clon);
   for (const el of clon.querySelectorAll(CLASES_DE_PASO.map(c => `.${c}`).join())) el.classList.remove(...CLASES_DE_PASO);
 }

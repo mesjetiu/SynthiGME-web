@@ -190,7 +190,7 @@ export function crearLienzoArmario({
       if (!panel(id)?.classList.contains('en-lienzo')) continue;
       const hueco = g.huecos[id];
       const tubo = capas.tubos(id)[0];
-      enUnLienzo(ctxVivo, capas.loDe(id), {
+      enUnLienzo(ctxVivo, capas.loDe(id).filter(c => !c.fondo), {
         x0: (hueco.x - ar.x) * r, y0: (hueco.y - ar.y) * r, k: hueco.ancho * r / LADO,
         fuente: (de) => (de === 'panel' ? estado.get(id).imagen : de === 'lamina' ? capas.lamina : tubo?.el)
       });
@@ -244,6 +244,8 @@ export function crearLienzoArmario({
     },
     /** Volver a pintar con lo que hay (al dejar de estar activo: todo vivo). */
     pintar,
+    /** Lo que luce, otra vez (al encender o apagar el Synthi). */
+    pintarLoVivo: programarLoVivo,
     /** Para las pruebas: cuántas instantáneas hay al día. */
     pintados: inst.pintados,
     destruir() { inst.destruir(); capas?.destruir(); }

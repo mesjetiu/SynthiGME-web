@@ -44,6 +44,7 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uTex;
+uniform float uLuzSala; // la que le llega
 uniform float uQueda;   // lo que queda de perspectiva
 varying vec2 vUV;
 varying vec3 vColor;
@@ -58,10 +59,10 @@ void main() {
   // Lo que no sale en el dibujo (los lados de las teclas) se va tiñendo de lo que hay en su sitio
   vec3 c = vColor;
   if (vComo.x < 0.999) c = mix(texture2D(uTex, vUV).rgb, vColor, vComo.x * uQueda);
-  gl_FragColor = vec4(c * vLuz, 1.0);
+  gl_FragColor = vec4(c * vLuz * uLuzSala, 1.0);
 }`;
 
-const UNIFORMES = ['uOrigen', 'uSitio', 'uForma', 'uVista', 'uTam', 'uTex', 'uQueda'];
+const UNIFORMES = ['uOrigen', 'uSitio', 'uForma', 'uVista', 'uTam', 'uTex', 'uQueda', 'uLuzSala'];
 /** De cuánto en cuánto (mm) se rehace la malla al moverse quien mira, o la puerta al aplanar: no se nota. */
 const PASO_OJO = 12;
 const PASO_PIE = 20;
@@ -83,7 +84,7 @@ export function crearPintorTeclado(gl) {
      * @param {{s:number, x:number, y:number, w:number, h:number}} vista
      * @param {ReturnType<import('../utils/escenaMueble.js').volumenDelTeclado>} volumen con la textura del teclado ya puesta
      */
-    pintar(escena, vista, volumen) {
+    pintar(escena, vista, volumen, luz = 1) {
       gl.useProgram(programa);
       gl.bindBuffer(gl.ARRAY_BUFFER, datos);
       const malla = { ...volumen.malla, ojo: aPasos(volumen.malla.ojo, PASO_OJO), zPie: aPasos(volumen.malla.zPie, PASO_PIE) };
@@ -106,6 +107,7 @@ export function crearPintorTeclado(gl) {
       gl.uniform3f(u.uVista, vista.x, vista.y, vista.s);
       gl.uniform2f(u.uTam, vista.w, vista.h);
       gl.uniform1f(u.uQueda, 1 - volumen.plano);
+      gl.uniform1f(u.uLuzSala, luz);
       gl.drawArrays(gl.TRIANGLES, 0, cuantos);
       for (let i = 1; i < CAMPOS.length; i++) gl.disableVertexAttribArray(i);
     }

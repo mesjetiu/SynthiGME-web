@@ -84,7 +84,7 @@ describe('Modo zoom: la navegación de la vista general', () => {
     // Nada que invalide los estilos de toda la página en cada cambio
     assert.doesNotMatch(vista, /setProperty\('--inclinacion-pupitre'/);
     // El velo de la luz, negro con opacidad (se anima en el compositor)
-    assert.match(vista, /velo\.style\.opacity = veloDeLuz\(getLuzEfectiva\(\)\)/);
+    assert.match(vista, /velo\.style\.opacity = opacidadDelVelo\(getLuzEfectiva\(\), l\)/);
     assert.match(css, /#viewportInner > \.mueble-luz \{[^}]*background-color: #000;/);
   });
 

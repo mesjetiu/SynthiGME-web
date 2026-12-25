@@ -51,6 +51,7 @@ precision mediump float;
 #endif
 uniform sampler2D uTex;
 uniform vec2 uQueda;    // del color de las paredes, y de lo que no está en el dibujo
+uniform float uLuz;
 varying vec2 vUV;
 varying vec3 vColor;
 varying vec3 vComo;
@@ -64,10 +65,10 @@ void main() {
     float d = max(0.0, 1.0 - dot(vUV, vUV));
     alfa *= vComo.z * d * d;
   }
-  gl_FragColor = vec4(c, 1.0) * alfa;
+  gl_FragColor = vec4(c * uLuz, 1.0) * alfa;
 }`;
 
-const UNIFORMES = ['uHueco', 'uOrigen', 'uPlano', 'uAlzado', 'uVista', 'uTam', 'uTex', 'uQueda'];
+const UNIFORMES = ['uHueco', 'uOrigen', 'uPlano', 'uAlzado', 'uVista', 'uTam', 'uTex', 'uQueda', 'uLuz'];
 const suave = (hasta, v) => { const t = Math.min(1, Math.max(0, v / hasta)); return t * t * (3 - 2 * t); };
 
 /** @param {WebGLRenderingContext} gl cambia el programa y el búfer puestos: quien llama repone los suyos */
@@ -116,6 +117,7 @@ export function crearPintorRelieve(gl) {
       gl.uniform3f(u.uVista, vista.x, vista.y, vista.s);
       gl.uniform2f(u.uTam, vista.w, vista.h);
       gl.uniform2f(u.uQueda, suave(SE_TINE, pieza.relieve), suave(APARECE, pieza.relieve));
+      gl.uniform1f(u.uLuz, pieza.luz ?? 1);
       gl.drawArrays(gl.TRIANGLES, 0, cuantos);
       for (let i = 1; i < CAMPOS.length; i++) gl.disableVertexAttribArray(i);
     }

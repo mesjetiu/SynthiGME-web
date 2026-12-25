@@ -49,6 +49,9 @@ import { iniciarVistaHibrida, hibridaActiva, hibridaEnMovimiento, hibridaPermiti
 import { crearTecladoEnMueble } from './tecladoEnMueble.js';
 import { actualizarCabeceras } from './cabecerasMatriz.js';
 import { crearPosturaViva, mismaPostura } from './posturaViva.js';
+import { luces } from '../utils/corriente.js';
+import { PANELES_ARMARIO, panelDe } from '../utils/paneles.js';
+import { agujerosDe, aplicarVelos, iniciarVelos } from './velosPaneles.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('MuebleView');
@@ -134,7 +137,46 @@ let animaciones = [];
  * negro con opacidad (no un color con alfa), para poder animarlo en el compositor.
  */
 function aplicarLuz() {
-  if (velo) velo.style.opacity = veloDeLuz(getLuzEfectiva()).toFixed(4);
+  if (!velo) return;
+  const l = luces();
+  velo.style.opacity = opacidadDelVelo(getLuzEfectiva(), l).toFixed(4);
+  // Con la híbrida va debajo de los paneles, que llevan el suyo; sin ella los tapa, y se abre donde algo luce
+  const recorte = hibridaActiva() ? '' : agujerosDelArmario();
+  if (velo.dataset.recorte !== recorte) {
+    velo.dataset.recorte = recorte;
+    velo.style.clipPath = recorte;
+  }
+  const oscurecer = (el, factor) => {
+    const filtro = factor < 1 ? `brightness(${factor.toFixed(3)})` : '';
+    if (el && el.style.filter !== filtro) el.style.filter = filtro;
+  };
+  for (const el of [pie, reposabrazos, teclado?.lienzo]) oscurecer(el, l.mueble);
+  for (const el of [fondoPupitre, pupitre?.lienzo]) oscurecer(el, l.pupitre);
+  for (const el of inner.querySelectorAll(':scope > .mueble-sala')) oscurecer(el, l.sala);
+  aplicarVelos();
+}
+
+/** El velo del armario: el de Ajustes, y encima lo que le falte de la luz de la sala y de los paneles. */
+const opacidadDelVelo = (luz, l = luces()) => 1 - (1 - veloDeLuz(luz)) * l.armario;
+
+/** Los agujeros del velo del armario entero, en sus px: los de cada panel, llevados a su sitio. */
+function agujerosDelArmario() {
+  if (!geometria || luces().armario >= 1) return '';
+  const { x, y, ancho, alto } = geometria.piezas.armario;
+  const trozos = PANELES_ARMARIO.map((id) => {
+    const p = document.getElementById(id);
+    const h = geometria.huecos[id];
+    return p?.parentElement === inner ? agujerosDe(p, { x: h.x - x, y: h.y - y }) : '';
+  }).join('');
+  return trozos && `path(evenodd, "M0 0H${ancho}V${alto}H0Z${trozos}")`;
+}
+
+/** Cuánto se ve de un panel en HTML: lo que no le tape ya el velo del armario. */
+function luzDeUnPanel(id, el) {
+  const l = luces();
+  const { zona } = panelDe(id);
+  if (el.parentElement !== inner || !isVistaMueble() || zona === 'pupitre') return l[zona];
+  return hibridaActiva() ? (1 - veloDeLuz(getLuzEfectiva())) * l[zona] : 1;
 }
 
 function cortarAnimaciones() {
@@ -193,7 +235,7 @@ function animarAplanado(ev) {
   animar(armarioPlano, claves.map(c => ({ offset: c.offset, opacity: c.aplanado })));
   if (sombraRegleta) sombraRegleta.style.visibility = '';
   animar(sombraRegleta, claves.map(c => ({ offset: c.offset, opacity: 1 - c.aplanado })));
-  animar(velo, claves.map(c => ({ offset: c.offset, opacity: veloDeLuz(luz + (100 - luz) * c.aplanado) })));
+  animar(velo, claves.map(c => ({ offset: c.offset, opacity: opacidadDelVelo(luz + (100 - luz) * c.aplanado) })));
 }
 
 /**
@@ -460,6 +502,7 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
   document.head.appendChild(hojaEstilo);
   crearPiezas();
   taparPaneles();
+  iniciarVelos(luzDeUnPanel);
   if (inner.parentElement && hibridaPermitida()) {
     iniciarVistaHibrida({
       outer: inner.parentElement,
@@ -480,6 +523,9 @@ export function initMuebleView({ viewportInner = document.getElementById('viewpo
   document.addEventListener('synth:modoTrabajoChange', () => aplicar(true));
   document.addEventListener('synth:inclinacionChange', () => aplicar(false));
   document.addEventListener('synth:luzArmarioChange', () => { aplicarLuz(); getVistaHibrida()?.repintar(); });
+  for (const que of ['synth:lucesChange', 'synth:encendidoChange']) {
+    document.addEventListener(que, () => { aplicarLuz(); getVistaHibrida()?.repintar(); armarioLienzo?.pintarLoVivo(); });
+  }
   document.addEventListener('synth:aplanadoChange', aplicarAplanado);
   document.addEventListener('synth:aplanadoTransicion', animarAplanado);
   log.info(`Vista ${isVistaMueble() ? 'mueble' : 'plana'}, modo ${isModoZoom() ? 'zoom' : 'PiP'}${hibridaActiva() ? ' (WebGL)' : ''}, pupitre a ${geometria.inclinacion}°`);

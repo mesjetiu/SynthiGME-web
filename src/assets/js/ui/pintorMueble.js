@@ -260,7 +260,7 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
         if (p.volumen) {
           if (!teclado) continue;
           gl.bindTexture(gl.TEXTURE_2D, de.t);
-          teclado.pintar(escena, vista, p.volumen);
+          teclado.pintar(escena, vista, p.volumen, p.luz);
           ponerRectangulos();
           continue;
         }

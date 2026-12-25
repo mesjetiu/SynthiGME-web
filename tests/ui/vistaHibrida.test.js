@@ -944,7 +944,7 @@ describe('Vista híbrida', () => {
       const k = suPanel.w / 760;
       // En el panel está en 200,100 y mide 12; alrededor, 14 de aire para el halo
       assert.ok(Math.abs(pieza.x - (suPanel.x + 186 * k)) < 1e-6 && Math.abs(pieza.w - 40 * k) < 1e-6, JSON.stringify(pieza));
-      assert.equal(pieza.luz, suPanel.luz, 'con la luz del armario');
+      assert.ok(suPanel.luz < 1 && pieza.luz === 1, 'con la suya: no se oscurece con el armario');
       luz.classList.remove(LED);
       await espera(60);
       assert.deepEqual(enLaUltima('lamina'), []);

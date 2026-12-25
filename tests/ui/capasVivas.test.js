@@ -11,12 +11,14 @@ const dom = new JSDOM('<!DOCTYPE html><body></body>');
 global.window = dom.window;
 global.document = dom.window.document;
 global.localStorage = { getItem: () => null, setItem() {} };
+const { setEncendido } = await import('../../src/assets/js/utils/corriente.js');
 const { crearCapasVivas, enLaEscena, esDeUnaCapa, quitarLoVivo, GIRO_MINIMO } = await import('../../src/assets/js/ui/capasVivas.js');
 
 const medir = (el, x, y, w, h) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }); };
 let p, capas, avisos, aguja, segmentos;
 
 beforeEach(async () => {
+  setEncendido(true, { alMomento: true });
   document.body.innerHTML = `<div id="panel-4">
     <div class="voltmeter__window"><svg viewBox="0 0 73 50"><g><line class="voltmeter__needle" x1="38" y1="44.75" x2="38" y2="6.75" transform="rotate(-50, 38, 44.75)"/></g></svg></div>
     <div class="seq-7seg">${[...'abcdefg'].map(s => `<div class="seq-7seg__seg --${s}"></div>`).join('')}</div></div>`;
@@ -37,7 +39,7 @@ const cambio = (target) => capas.cambio('panel-4', [{ target }]);
 
 describe('Capas vivas', () => {
   it('la aguja gira alrededor de su eje, y lo que asoma por debajo del cristal lo tapa el panel', () => {
-    const [sprite, tapa] = capas.loDe('panel-4');
+    const [sprite, tapa] = capas.loDe('panel-4').filter(q => !q.fondo);
     assert.deepEqual(sprite.giro, { grados: -50, x: 89, y: 228.75 });
     assert.equal(sprite.x + sprite.ancho / 2, 89, 'centrada en su eje');
     assert.equal(tapa.de, 'panel');
@@ -54,7 +56,7 @@ describe('Capas vivas', () => {
     aguja.setAttribute('transform', 'rotate(-49, 38, 44.75)');
     cambio(aguja);
     assert.equal(avisos, 1);
-    assert.equal(capas.loDe('panel-4')[0].giro.grados, -49);
+    assert.equal(capas.loDe('panel-4').find(q => q.giro).giro.grados, -49);
   });
 
   it('de una cifra se pintan los segmentos encendidos', () => {
@@ -84,5 +86,22 @@ describe('Capas vivas', () => {
     assert.deepEqual([q.x, q.y, q.w, q.h, q.plano, q.luz], [1020, 540, 60, 80, 'frente', 0.7]);
     assert.ok(Math.abs(q.giro[0]) < 1e-9 && q.giro[1] === 1);
     assert.deepEqual(q.giro.slice(2), [1030, 550]);
+  });
+
+  it('apagado, la aguja se ve a oscuras, y ni las cifras ni el dial lucen', () => {
+    segmentos[0].classList.add('--on');
+    cambio(segmentos[0]);
+    const conLuz = capas.loDe('panel-4');
+    assert.ok(conLuz.some(q => q.fondo && q.propia) && conLuz.find(q => q.giro).propia);
+    setEncendido(false, { alMomento: true });
+    const sin = capas.loDe('panel-4');
+    assert.deepEqual(sin.map(q => [q.de, !!q.giro, !!q.propia]), [['lamina', true, false], ['panel', false, false]]);
+  });
+
+  it('lo que luce solo no se oscurece con su panel; y con toda la luz, el fondo no se pinta otra vez', () => {
+    const p4 = { id: 'panel-4', x: 0, y: 0, w: 760, h: 760, plano: 'frente', luz: 0.3, alfa: 1 };
+    const lista = [{ de: 'panel', propia: true, fondo: true, x: 1, y: 1, ancho: 2, alto: 2 }, { de: 'lamina', x: 1, y: 1, ancho: 2, alto: 2 }];
+    assert.deepEqual(enLaEscena(p4, lista).map(q => q.luz), [1, 0.3]);
+    assert.equal(enLaEscena({ ...p4, luz: 1 }, lista).length, 1);
   });
 });

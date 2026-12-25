@@ -553,6 +553,51 @@ settings.display.porDefecto:
   pt: "Padrão: {valor}"
   cs: "Výchozí: {valor}"
 
+settings.group.lights:
+  en: Lights
+  es: Luces
+  fr: Lumières
+  de: Licht
+  it: Luci
+  pt: Luzes
+  cs: Světla
+
+settings.display.salaAOscuras:
+  en: Room in the dark
+  es: Sala a oscuras
+  fr: Salle dans le noir
+  de: Raum im Dunkeln
+  it: Sala al buio
+  pt: Sala às escuras
+  cs: Místnost potmě
+
+settings.display.salaAOscuras.description:
+  en: Only what glows by itself is seen: the pilot lights, the digits, the voltmeters and the oscilloscope. And the panels, if their lights are on.
+  es: Solo se ve lo que luce por sí mismo: los pilotos, las cifras, los voltímetros y el osciloscopio. Y los paneles, si tienen su luz.
+  fr: On ne voit que ce qui brille : voyants, chiffres, voltmètres et oscilloscope. Et les panneaux, s'ils sont éclairés.
+  de: Man sieht nur, was selbst leuchtet: Lämpchen, Ziffern, Voltmeter und Oszilloskop. Und die Bedienfelder, wenn ihr Licht an ist.
+  it: Si vede solo ciò che brilla: spie, cifre, voltmetri e oscilloscopio. E i pannelli, se hanno la loro luce.
+  pt: Só se vê o que brilha: luzes-piloto, dígitos, voltímetros e osciloscópio. E os painéis, se tiverem a sua luz.
+  cs: Vidět je jen to, co samo svítí: kontrolky, číslice, voltmetry a osciloskop. A panely, pokud mají rozsvíceno.
+
+settings.display.panelLights:
+  en: Panel lights
+  es: Luz de los paneles
+  fr: Éclairage des panneaux
+  de: Beleuchtung der Bedienfelder
+  it: Luce dei pannelli
+  pt: Luz dos painéis
+  cs: Osvětlení panelů
+
+settings.display.panelLights.description:
+  en: The PANEL LIGHTS switch, next to the key. The Synthi has to be on.
+  es: La palanca PANEL LIGHTS, junto a la llave. El Synthi ha de estar encendido.
+  fr: L'interrupteur PANEL LIGHTS, à côté de la clé. Le Synthi doit être allumé.
+  de: Der Schalter PANEL LIGHTS neben dem Schlüssel. Der Synthi muss eingeschaltet sein.
+  it: La levetta PANEL LIGHTS, accanto alla chiave. Il Synthi dev’essere acceso.
+  pt: A alavanca PANEL LIGHTS, ao lado da chave. O Synthi tem de estar ligado.
+  cs: Páčka PANEL LIGHTS vedle klíčku. Synthi musí být zapnutý.
+
 settings.display.luzArmario:
   en: Light on the upper cabinet
   es: Luz del armario
@@ -1584,6 +1629,33 @@ settings.shortcuts.closeAllPips:
   pt: Fechar todos os painéis flutuantes
   cs: Zavřít všechny plovoucí panely
 
+settings.shortcuts.encender:
+  en: Switch on/off
+  es: Encender/apagar
+  fr: Allumer/éteindre
+  de: Ein-/ausschalten
+  it: Accendi/spegni
+  pt: Ligar/desligar
+  cs: Zapnout/vypnout
+
+settings.shortcuts.salaAOscuras:
+  en: Room in the dark
+  es: Sala a oscuras
+  fr: Salle dans le noir
+  de: Raum im Dunkeln
+  it: Sala al buio
+  pt: Sala às escuras
+  cs: Místnost potmě
+
+settings.shortcuts.panelLights:
+  en: Panel lights
+  es: Luz de los paneles
+  fr: Éclairage des panneaux
+  de: Beleuchtung der Bedienfelder
+  it: Luce dei pannelli
+  pt: Luz dos painéis
+  cs: Osvětlení panelů
+
 settings.shortcuts.toggleKeyboard:
   en: Toggle keyboards
   es: Mostrar/ocultar teclados
@@ -2556,6 +2628,15 @@ toast.dspDisabled:
   pt: Motor de áudio desativado
   cs: Zvukový engine zakázán
 
+toast.apagado:
+  en: It is off: turn the key first (☰ → Switch on)
+  es: Está apagado: antes, gira la llave (☰ → Encender)
+  fr: Il est éteint : tournez d'abord la clé (☰ → Allumer)
+  de: Er ist aus: erst den Schlüssel drehen (☰ → Einschalten)
+  it: È spento: prima gira la chiave (☰ → Accendi)
+  pt: Está desligado: primeiro gire a chave (☰ → Ligar)
+  cs: Je vypnutý: nejdřív otočte klíčkem (☰ → Zapnout)
+
 toast.dspRequired:
   en: Audio engine is disabled. Enable it in Audio settings.
   es: El motor de audio está desactivado. Actívalo en Ajustes de audio.
@@ -2610,6 +2691,51 @@ quickbar.fullscreen:
   pt: "Tela cheia"
   cs: "Celá obrazovka"
 
+quickbar.turnOn:
+  en: Switch on
+  es: Encender
+  fr: Allumer
+  de: Einschalten
+  it: Accendi
+  pt: Ligar
+  cs: Zapnout
+
+quickbar.turnOff:
+  en: Switch off
+  es: Apagar
+  fr: Éteindre
+  de: Ausschalten
+  it: Spegni
+  pt: Desligar
+  cs: Vypnout
+
+llave.gira:
+  en: Turn the key to switch it on
+  es: Gira la llave para encenderlo
+  fr: Tournez la clé pour l'allumer
+  de: Drehe den Schlüssel, um ihn einzuschalten
+  it: Gira la chiave per accenderlo
+  pt: Gire a chave para o ligar
+  cs: Otočením klíčku ho zapnete
+
+llave.nombre:
+  en: Mains key
+  es: Llave de encendido
+  fr: Clé de contact
+  de: Netzschlüssel
+  it: Chiave di accensione
+  pt: Chave de ligação
+  cs: Síťový klíček
+
+llave.teclado:
+  en: Double keyboard: go to it
+  es: Teclado doble: ir a él
+  fr: Clavier double : y aller
+  de: Doppeltastatur: dorthin
+  it: Tastiera doppia: vai
+  pt: Teclado duplo: ir até ele
+  cs: Dvojitá klaviatura: přejít k ní
+
 quickbar.reset:
   en: "Start from scratch"
   es: "Empezar de cero"
@@ -2636,6 +2762,24 @@ common.dontAskAgain:
   it: Non chiedere più
   pt: Não perguntar novamente
   cs: Znovu se neptat
+
+settings.synth.encenderAlAbrir:
+  en: Switch on when opening
+  es: Encenderlo al abrir
+  fr: Allumer à l'ouverture
+  de: Beim Öffnen einschalten
+  it: Accendi all’apertura
+  pt: Ligar ao abrir
+  cs: Zapnout při otevření
+
+settings.synth.encenderAlAbrir.description:
+  en: Without having to turn the key. It sounds from the first touch.
+  es: Sin tener que girar la llave. Suena desde el primer toque.
+  fr: Sans avoir à tourner la clé. Il sonne dès le premier geste.
+  de: Ohne den Schlüssel zu drehen. Er klingt ab der ersten Berührung.
+  it: Senza dover girare la chiave. Suona dal primo tocco.
+  pt: Sem ter de girar a chave. Soa desde o primeiro toque.
+  cs: Bez otáčení klíčkem. Zní od prvního dotyku.
 
 settings.synth.confirmReset:
   en: "Ask before starting from scratch"
@@ -4420,6 +4564,15 @@ sounds.source:
   it: "Dal {libro}, p. {paginas}"
   pt: "Do {libro}, p. {paginas}"
   cs: "Z knihy {libro}, s. {paginas}"
+
+sounds.off:
+  en: The Synthi is off. Turn the key and it will sound.
+  es: El Synthi está apagado. Gira la llave y sonará.
+  fr: Le Synthi est éteint. Tournez la clé et il sonnera.
+  de: Der Synthi ist aus. Dreh den Schlüssel, und er klingt.
+  it: Il Synthi è spento. Gira la chiave e suonerà.
+  pt: O Synthi está desligado. Gire a chave e ele soará.
+  cs: Synthi je vypnutý. Otočte klíčkem a ozve se.
 
 sounds.listen:
   en: "Listen"

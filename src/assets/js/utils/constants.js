@@ -123,6 +123,10 @@ export const STORAGE_KEYS = {
   INCLINACION_PUPITRE: `${STORAGE_PREFIX}inclinacion-pupitre`,
   // Luz de la cara del armario frente a la del pupitre, en % (vista de mueble)
   LUZ_ARMARIO: `${STORAGE_PREFIX}luz-armario`,
+  // La corriente (utils/corriente.js): la palanca PANEL LIGHTS, la luz de la sala, y si se abre ya encendido
+  PANEL_LIGHTS: `${STORAGE_PREFIX}panel-lights`,
+  SALA_A_OSCURAS: `${STORAGE_PREFIX}sala-a-oscuras`,
+  ENCENDER_AL_ABRIR: `${STORAGE_PREFIX}encender-al-abrir`,
   
   // Patches: incluir configuración visual (paneles flotantes + vista)
   PATCH_INCLUDE_VISUAL: `${STORAGE_PREFIX}patch-include-visual`,

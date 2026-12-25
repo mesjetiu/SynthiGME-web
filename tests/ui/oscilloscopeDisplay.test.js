@@ -123,6 +123,19 @@ describe('OscilloscopeDisplay', () => {
     assert.equal(strokes().length, 0);
   });
 
+  it('con el Synthi apagado está negro, y al encenderlo vuelven las líneas en reposo', () => {
+    display.show(line(), true);
+    ops = [];
+    display.setPower(false);
+    assert.equal(ops.at(-1).op, 'clear');
+    display.show(line());
+    assert.equal(frames.length + strokes().length, 0);
+    display.show(line(1), true);
+    assert.equal(strokes().length, 0);
+    display.setPower(true);
+    assert.ok(strokes().length > 0);
+  });
+
   it('con la pestaña oculta los trazos no se amontonan', () => {
     for (let i = 0; i < 50; i++) display.show(line());
     assert.ok(display._pending.length <= 4);

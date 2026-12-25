@@ -2,6 +2,7 @@
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { attachProcessorErrorHandler, estaParado, reanudar } from '../utils/audio.js';
+import { isEncendido } from '../utils/corriente.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
 import { outputChannelConfig } from '../configs/index.js';
 import { vcaGainToVoltage } from '../utils/voltageConstants.js';
@@ -191,7 +192,7 @@ export class AudioEngine {
     this.masterGains = [];
     for (let ch = 0; ch < initialChannels; ch++) {
       const gain = ctx.createGain();
-      gain.gain.value = this.muted ? 0 : this.masterBaseGain;
+      gain.gain.value = this._nivelMaestro();
       this.masterGains.push(gain);
     }
     
@@ -960,7 +961,7 @@ export class AudioEngine {
     this.masterGains = [];
     for (let ch = 0; ch < newChannelCount; ch++) {
       const gain = ctx.createGain();
-      gain.gain.value = this.muted ? 0 : this.masterBaseGain;
+      gain.gain.value = this._nivelMaestro();
       this.masterGains.push(gain);
     }
     
@@ -1156,7 +1157,7 @@ export class AudioEngine {
     this.muted = flag;
     if (!this.audioCtx) return;
     
-    const value = this.muted ? 0 : this.masterBaseGain;
+    const value = this._nivelMaestro();
     
     // Mutear todos los canales físicos
     if (this.masterGains && this.masterGains.length > 0) {
@@ -1174,6 +1175,37 @@ export class AudioEngine {
     this.setMute(!this.muted);
   }
 
+  /** Lo que sale por cada canal físico: nada, si está en silencio o apagado. */
+  _nivelMaestro() {
+    return this.muted || !isEncendido() ? 0 : this.masterBaseGain;
+  }
+
+  /** ¿Puede sonar? Hacen falta el motor (Ajustes) y la llave. */
+  get puedeSonar() {
+    return this.dspEnabled && isEncendido();
+  }
+
+  /** Al girar la llave (encendido.js): el sonido entra en cosa de un segundo, y se va en un cuarto. */
+  seguirLaLlave() {
+    const ctx = this.audioCtx;
+    if (!ctx) return;
+    const valor = this._nivelMaestro();
+    const [cuando, constante] = isEncendido() ? [ctx.currentTime + 0.3, 0.25] : [ctx.currentTime, 0.05];
+    for (const { gain } of this.masterGains ?? []) {
+      gain.cancelScheduledValues(ctx.currentTime);
+      gain.setValueAtTime(gain.value, ctx.currentTime);
+      gain.setTargetAtTime(valor, cuando, constante);
+    }
+  }
+
+  /**
+   * Que siga sonando, si puede: el navegador no deja hasta el primer toque, y el sistema lo para cuando quiere. Con el
+   * Synthi apagado no hace nada.
+   */
+  despertar() {
+    if (this.puedeSonar && estaParado(this.audioCtx)) this.audioCtx.resume().catch(() => {});
+  }
+
   /**
    * Hace un cambio grande (cargar un patch, reiniciar) con el sonido bajado un momento. Quitar y poner todos los pines de
    * golpe es un gesto que el Synthi no tiene, y sonaba un chasquido más fuerte que la propia señal.
@@ -1182,7 +1214,7 @@ export class AudioEngine {
    */
   async conElSonidoBajado(cambiar) {
     const { audioCtx: ctx, masterGains } = this;
-    if (ctx?.state !== 'running' || this.muted || !masterGains?.length) return cambiar();
+    if (ctx?.state !== 'running' || !this._nivelMaestro() || !masterGains?.length) return cambiar();
     const llevar = (valor, ramp) => { for (const g of this.masterGains) setParamSmooth(g.gain, valor, ctx, { ramp }); };
     const espera = (ms) => new Promise((r) => { setTimeout(r, ms); });
     const vez = this._vezBajado = (this._vezBajado ?? 0) + 1;
@@ -1192,7 +1224,7 @@ export class AudioEngine {
       return await cambiar();
     } finally {
       // Los pines acaban de conectarse un poco después. Si entretanto empieza otro cambio, sube el último
-      espera(60).then(() => { if (vez === this._vezBajado) llevar(this.muted ? 0 : this.masterBaseGain, 0.01); });
+      espera(60).then(() => { if (vez === this._vezBajado) llevar(this._nivelMaestro(), 0.01); });
     }
   }
 
@@ -1629,7 +1661,7 @@ export class AudioEngine {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEYS.DSP_ENABLED, 'true');
     }
-    if (estaParado(this.audioCtx)) {
+    if (isEncendido() && estaParado(this.audioCtx)) {
       if (await reanudar(this.audioCtx)) log.info('DSP resumed (AudioContext running)');
     }
   }

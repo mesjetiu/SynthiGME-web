@@ -47,6 +47,16 @@ describe('Escena del mueble: los mandos del panel 7 sobresalen', () => {
   });
 });
 
+describe('Escena del mueble: las luces', () => {
+  it('cada sitio, con la luz que le llega; el velo del armario se suma a la suya', () => {
+    const luces = { armario: 0.8, regleta: 0.6, pupitre: 0.4, mueble: 0.3, sala: 0.2 };
+    const { piezas } = escenaMueble(calcularMueble({ inclinacion: 40 }), { luces, velo: 0.5 });
+    const de = (id) => Math.round(piezas.find(p => p.id === id).luz * 1000) / 1000;
+    assert.deepEqual(['armario', 'panel-1', 'panel-d', 'pupitre', 'panel-5', 'pie', 'teclado', 'reposabrazos'].map(de), [0.4, 0.4, 0.3, 0.4, 0.4, 0.3, 0.3, 0.3]);
+    assert.ok(piezas.filter(p => SALA.includes(p.id)).every(p => p.luz === 0.2));
+  });
+});
+
 describe('Escena del mueble: cada cosa en su sitio', () => {
   // Desde el centro, y desde los dos lados
   for (const [grados, mira] of [[0, null], [15, null], [40, null], [60, null], [40, 900], [40, 3100]]) {

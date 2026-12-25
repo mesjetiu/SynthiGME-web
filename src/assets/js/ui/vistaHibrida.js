@@ -64,7 +64,7 @@
  */
 
 import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble, setPuntoDeVista } from '../utils/muebleState.js';
-import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO, PANELES_PUPITRE, PANELES_REGLETA } from '../utils/muebleGeometry.js';
+import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO, PANELES_PUPITRE } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, SALA, MOSAICOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
 import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo } from '../utils/relievePanel7.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
@@ -73,6 +73,8 @@ import { crearPintorMueble } from './pintorMueble.js';
 import { getCabecerasFijas, franjasEnTextura } from './cabecerasMatriz.js';
 import { crearInstantaneas, INTERVALO_MIN_MS, REINTENTOS } from './instantaneasPaneles.js';
 import { crearCapasVivas, enLaEscena } from './capasVivas.js';
+import { luces } from '../utils/corriente.js';
+import { aplicarVelos } from './velosPaneles.js';
 import { crearFotografo } from '../utils/instantaneaPanel.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -462,6 +464,7 @@ export function iniciarVistaHibrida({
     const escena = escenaMueble(g, {
       aplanado: getAplanado(),
       velo: veloDeLuz(getLuzEfectiva()),
+      luces: luces(),
       teclado: teclado(),
       hay: (id) => pintor.tiene(id) && (FONDOS.includes(id) || SALA.includes(id) || inst.enSitio(id))
     });
@@ -714,12 +717,8 @@ export function iniciarVistaHibrida({
    */
   function ponerPiezas(enHtml) {
     inner.classList.toggle('solo-lienzo', !enHtml);
-    // Sin el velo del armario (lo pinta el lienzo), un panel suyo que siga vivo lo lleva en su tapa
-    const velo = enHtml ? '' : `rgba(0, 0, 0, ${veloDeLuz(getLuzEfectiva()).toFixed(4)})`;
-    for (const id of [...PANELES_ARMARIO, ...PANELES_REGLETA]) {
-      const tapa = panel(id)?.querySelector(':scope > .panel-solo-mirar');
-      if (tapa && tapa.style.backgroundColor !== velo) tapa.style.backgroundColor = velo;
-    }
+    // Los paneles que sigan vivos, con la luz que hay ahora
+    aplicarVelos();
   }
 
   let enseñando = false;

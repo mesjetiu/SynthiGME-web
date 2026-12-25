@@ -1,0 +1,74 @@
+/**
+ * La llave del Synthi (panel D, MAINS): encenderlo y apagarlo.
+ *
+ * Se abre siempre apagado, salvo que en Ajustes se pida otra cosa: todo se monta —la sesión, los pines, los mandos— y se
+ * puede mover, pero el motor está parado y no gasta. Encenderlo es un gesto de alguien, y el navegador lo acepta para
+ * dejar sonar. Al apagarlo no se pierde nada: al volver a girar la llave está todo como estaba.
+ *
+ * Solo lo encienden la llave, el menú y su tecla. Lo que llega de fuera (OSC, MIDI, la sala) mueve los mandos de un
+ * Synthi apagado, pero no lo enciende.
+ *
+ * El botón del altavoz es otra cosa: silencia un Synthi encendido. Y el motor de Ajustes, otra: con él quitado, el Synthi
+ * se enciende y hace de mando a distancia, sin sonar.
+ */
+
+import { isEncendido, setEncendido } from './utils/corriente.js';
+import { STORAGE_KEYS } from './utils/constants.js';
+import { createLogger } from './utils/logger.js';
+
+const log = createLogger('Encendido');
+
+/** Lo que tarda en irse el sonido antes de parar el motor (ms). */
+const BAJAR_MS = 260;
+
+let app = null;
+
+export const getEncenderAlAbrir = () => localStorage.getItem(STORAGE_KEYS.ENCENDER_AL_ABRIR) === 'true';
+export const setEncenderAlAbrir = (si) => localStorage.setItem(STORAGE_KEYS.ENCENDER_AL_ABRIR, String(!!si));
+
+/** Antes de crear la aplicación: que nada nazca con luz ni sonando. */
+export function abrirApagado() {
+  setEncendido(getEncenderAlAbrir(), { alMomento: true });
+}
+
+/** @param {object} laApp - con su motor y sus paneles ya montados */
+export function iniciarEncendido(laApp) {
+  app = laApp;
+  document.addEventListener('synth:alternarEncendido', (e) => {
+    const quiere = e.detail?.encendido ?? !isEncendido();
+    (quiere ? encender() : apagar()).catch(err => log.error('La llave:', err));
+  });
+}
+
+/** Gira la llave. Se llama dentro del toque que la gira: si no, el navegador no deja sonar. */
+export async function encender() {
+  if (!app || isEncendido()) return;
+  const { engine } = app;
+  setEncendido(true);
+  engine.despertar();
+  app._multicanal?.otro.resume().catch(() => {});
+  engine.seguirLaLlave();
+  // Puede quedar en marcha el arranque de cuando estaba apagado, que no pasa de montar
+  await app._ensureAudioPromise;
+  await app.ensureAudio();
+}
+
+export async function apagar() {
+  if (!app || !isEncendido()) return;
+  const { engine } = app;
+  if (app._recordingEngine?.isRecording) await app._recordingEngine.toggle();
+  setEncendido(false);
+  engine.seguirLaLlave();
+  for (const v of Object.values(app._panel4Data?.voltmeters ?? {})) v?.disconnect?.();
+  window.powerAPI?.allowSleep();
+  await new Promise(r => { setTimeout(r, BAJAR_MS); });
+  if (isEncendido()) return;
+  for (const ctx of [engine.audioCtx, app._multicanal?.otro]) {
+    if (ctx?.state === 'running') await ctx.suspend().catch(err => log.warn('No se para el motor:', err));
+  }
+  // La han vuelto a girar mientras se paraba
+  if (isEncendido()) {
+    engine.despertar();
+    app._multicanal?.otro.resume().catch(() => {});
+  }
+}

@@ -16,6 +16,8 @@ import { JSDOM } from 'jsdom';
 import './mocks/localStorage.mock.js';
 
 import { sessionManager } from '../src/assets/js/state/sessionManager.js';
+import { AudioEngine } from '../src/assets/js/core/engine.js';
+import { isEncendido, setEncendido } from '../src/assets/js/utils/corriente.js';
 
 // El autoguardado viene encendido: sin pararlo, su reloj no deja terminar el fichero
 after(() => sessionManager.configureAutoSave(0));
@@ -64,6 +66,8 @@ function buildMockEngine() {
     setInputRouting: () => {},
     toggleMute: () => {},
     resumeDSP: async () => {},
+    despertar: AudioEngine.prototype.despertar,
+    get puedeSonar() { return this.dspEnabled && isEncendido(); },
     suspendDSP: async () => {},
     onWorkletsReady: () => {},
     setStereoBusRouting: () => {},
@@ -203,7 +207,7 @@ describe('setupSettingsModal — autoguardado y primer gesto', () => {
     assert.ok(guardado());
   });
 
-  it('cualquier gesto despierta el audio, salvo con el motor apagado', () => {
+  it('cualquier gesto despierta el audio, salvo con el motor de Ajustes quitado o el Synthi apagado', () => {
     const app = montar();
     let veces = 0;
     app.engine.audioCtx = { state: 'suspended', resume: async () => { veces++; } };
@@ -211,6 +215,10 @@ describe('setupSettingsModal — autoguardado y primer gesto', () => {
     document.body.dispatchEvent(new dom.window.Event('pointerup', { bubbles: true }));
     assert.equal(veces, 0);
     app.engine.dspEnabled = true;
+    setEncendido(false, { alMomento: true });
+    document.body.dispatchEvent(new dom.window.Event('pointerup', { bubbles: true }));
+    assert.equal(veces, 0);
+    setEncendido(true, { alMomento: true });
     document.body.dispatchEvent(new dom.window.Event('pointerup', { bubbles: true }));
     assert.equal(veces, 1);
   });

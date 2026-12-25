@@ -12,10 +12,16 @@
  * Los cambios los cuenta quien mira el panel (ui/instantaneasPaneles.js, `cambio`); el tubo, que
  * no deja rastro en el DOM, con su suceso `dibujado`. Aquí no se mira nada mientras nada cambia.
  *
+ * Lo que tiene luz propia no se oscurece con la de los paneles ni con la de la sala (utils/corriente.js): el fondo de un
+ * visor o de un voltímetro es otra vez el trozo de su panel, encima y con toda la luz. Y con el Synthi apagado, ni eso ni
+ * las cifras ni los pilotos: solo las agujas, a oscuras.
+ *
  * Si la lámina no se puede hacer, `fallo` y las fotos vuelven a llevarlo todo, como antes.
  */
 
 import { createLogger } from '../utils/logger.js';
+import { isEncendido, lucenLosVisores } from '../utils/corriente.js';
+import { VENTANAS } from './velosPaneles.js';
 
 const log = createLogger('CapasVivas');
 
@@ -166,6 +172,14 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
     });
   }
 
+  /** Los fondos que lucen: el dial de un voltímetro, los visores y el cristal del osciloscopio. */
+  function buscarVentanas(id, p) {
+    return [...p.querySelectorAll(VENTANAS)].flatMap((el) => {
+      const caja = cajaEnPanel(p, el);
+      return caja.ancho ? [{ el, ventana: true, ...caja }] : [];
+    });
+  }
+
   function buscarTubos(id, p) {
     return [...p.querySelectorAll(TUBO)].flatMap((el) => {
       const caja = cajaEnPanel(p, el);
@@ -206,13 +220,19 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
   /** Lo que hay que pintar ahora de un panel, en px suyos: de la lámina, del tubo o del propio panel. */
   function loDe(id) {
     const salida = [];
+    const conLuz = isEncendido();
+    const visores = lucenLosVisores();
     for (const c of capas.get(id) || []) {
-      if (c.tubo) { salida.push({ de: c.id, x: c.x, y: c.y, ancho: c.ancho, alto: c.alto }); continue; }
+      if (c.ventana) {
+        if (conLuz) salida.push({ de: 'panel', propia: true, fondo: true, x: c.x, y: c.y, ancho: c.ancho, alto: c.alto, trozo: { x: c.x / LADO, y: c.y / LADO, w: c.ancho / LADO, h: c.alto / LADO } });
+        continue;
+      }
+      if (c.tubo) { if (conLuz) salida.push({ de: c.id, propia: true, x: c.x, y: c.y, ancho: c.ancho, alto: c.alto }); continue; }
       if (!lamina) continue;
       const poner = (nombre, giro) => {
         const { ancho, alto } = sitios.get(nombre);
         c.trozos ??= {};
-        salida.push({ de: 'lamina', x: c.x, y: c.y, ancho, alto, trozo: c.trozos[nombre] ??= trozoDe(nombre), ...(giro && { giro }) });
+        salida.push({ de: 'lamina', propia: conLuz, x: c.x, y: c.y, ancho, alto, trozo: c.trozos[nombre] ??= trozoDe(nombre), ...(giro && { giro }) });
       };
       if (c.aguja) {
         c.pintado = c.giro;
@@ -220,8 +240,8 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
         const t = c.tapa;
         salida.push({ de: 'panel', ...t, trozo: { x: t.x / LADO, y: t.y / LADO, w: t.ancho / LADO, h: t.alto / LADO } });
       } else if (c.luz) {
-        if (c.encendida) poner(c.pieza);
-      } else for (const nombre of c.encendidos) poner(nombre);
+        if (c.encendida && visores) poner(c.pieza);
+      } else if (visores) for (const nombre of c.encendidos) poner(nombre);
     }
     return salida;
   }
@@ -234,7 +254,7 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
           for (const id of ids) {
             const p = panel(id);
             if (!p) continue;
-            const suyas = [buscarTubos, buscarAgujas, buscarCifras, buscarLuces].flatMap(buscar => buscar(id, p));
+            const suyas = [buscarVentanas, buscarTubos, buscarAgujas, buscarCifras, buscarLuces].flatMap(buscar => buscar(id, p));
             if (suyas.length) capas.set(id, suyas);
           }
           if (piezas.length) await hacerLamina();
@@ -261,7 +281,7 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
     cambio(id, mutaciones) {
       let hay = false;
       for (const c of capas.get(id) || []) {
-        if (c.tubo || !mutaciones.some(m => c.el === m.target || c.el.contains(m.target))) continue;
+        if (c.tubo || c.ventana || !mutaciones.some(m => c.el === m.target || c.el.contains(m.target))) continue;
         if (c.aguja) {
           c.giro = giroDe(c.el);
           hay ||= !(Math.abs(c.giro - c.pintado) < GIRO_MINIMO);
@@ -292,10 +312,11 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
  */
 export function enLaEscena(p, lista) {
   const [kx, ky] = [p.w / LADO, p.h / LADO];
-  return lista.map(({ de, x, y, ancho, alto, trozo, giro }) => {
+  // Con toda la luz, los fondos ya están en la foto del panel
+  return lista.filter(c => !c.fondo || p.luz < 1).map(({ de, propia, x, y, ancho, alto, trozo, giro }) => {
     const rad = giro ? giro.grados * Math.PI / 180 : 0;
     return {
-      id: de === 'panel' ? p.id : de, plano: p.plano, luz: p.luz, alfa: p.alfa,
+      id: de === 'panel' ? p.id : de, plano: p.plano, luz: propia ? 1 : p.luz, alfa: p.alfa,
       x: p.x + x * kx, y: p.y + y * ky, w: ancho * kx, h: alto * ky,
       ...(trozo && { trozo }),
       ...(giro && { giro: [Math.cos(rad), Math.sin(rad), p.x + giro.x * kx, p.y + giro.y * ky] })

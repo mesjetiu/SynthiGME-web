@@ -204,6 +204,9 @@ import pvcOSCSync from './osc/oscPitchToVoltageConverterSync.js';
 import { midiAccess } from './midi/midiAccess.js';
 import { midiLearnManager } from './midi/midiLearnManager.js';
 import { initMIDILearnOverlay } from './midi/midiLearnOverlay.js';
+import { montarPanelD } from './ui/panelD.js';
+import { iniciarLlave } from './ui/llave.js';
+import { abrirApagado, iniciarEncendido } from './encendido.js';
 import { initGlowManager, flashGlow } from './ui/glowManager.js';
 import { loadSvgInline } from './ui/svgInlineLoader.js';
 import { SignalFlowHighlighter } from './ui/signalFlowHighlighter.js';
@@ -278,6 +281,7 @@ class App {
       injectPanelSvgImageBackground(id, fondo);
       return panel;
     });
+    montarPanelD(document.getElementById('panel-d'));
 
     // Panel 5: matriz de audio
     this.panel5 = this.panelManager.createPanel({ id: 'panel-5' });
@@ -1674,6 +1678,7 @@ class App {
 /** Con la escena ya a la vista: lo que haya que preguntar al entrar. */
 async function alVerseLaEscena() {
   const app = window._synthApp;
+  iniciarLlave();
   const aMedias = app && await retomarTutorial(app).catch(err => log.error('No se ha podido retomar el tutorial:', err));
   const preguntado = aMedias ? null : app?.triggerRestoreLastState?.();
   const permiso = showTelemetryConsentIfNeeded();
@@ -1743,7 +1748,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     // Detectar versión antes de crear la app (para que esté disponible en modales)
     await detectBuildVersion();
     
+    abrirApagado();
     window._synthApp = new App();
+    iniciarEncendido(window._synthApp);
     if (window._synthApp && window._synthApp.ensureAudio) {
       const avisarSinAudio = () => showToast(t('toast.audioInitError'), { level: 'error', duration: 10000 });
       // Los worklets que no cargan no lanzan error: sin mirarlo, el Synthi se queda mudo y nadie lo dice

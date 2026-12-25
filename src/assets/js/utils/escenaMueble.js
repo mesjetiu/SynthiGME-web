@@ -120,11 +120,14 @@ export function planosDe(g) {
   };
 }
 
+const CON_TODA_LA_LUZ = { armario: 1, regleta: 1, pupitre: 1, mueble: 1, sala: 1 };
+
 /**
  * @param {ReturnType<import('./muebleGeometry.js').calcularMueble>} g el mueble de ahora
  * @param {Object} o
  * @param {number} o.aplanado 0 = perspectiva, 1 = plano: cuánto tapa el armario plano al hundido
  * @param {number} o.velo el del armario (muebleGeometry.veloDeLuz), de 0 a 1
+ * @param {Object} [o.luces] cuánto se ve de cada sitio (utils/corriente.js)
  * @param {(id: string) => boolean} o.hay si esa pieza tiene textura
  * @param {{pulsadas?: string[], fuera?: boolean}} [o.teclado] las teclas pulsadas, y si está en su ventana
  * @returns {{origen:{x:number,y:number}, planos:Record<'frente'|'pupitre'|'suelo', number[]>, alzado:number[],
@@ -134,26 +137,28 @@ export function planosDe(g) {
  *   por px; `relieve`, cuánto sobresalen los mandos de ese panel (1 = lo que miden, 0 = plano);
  *   `volumen`, lo que le hace falta a ui/pintorTeclado.js, que es quien pinta esa pieza
  */
-export function escenaMueble(g, { aplanado = 0, velo = 0, hay = () => true, teclado = {} } = {}) {
-  const luz = 1 - velo;
+export function escenaMueble(g, { aplanado = 0, velo = 0, luces = CON_TODA_LA_LUZ, hay = () => true, teclado = {} } = {}) {
+  const luz = (1 - velo) * luces.armario;
+  const luzRegleta = (1 - velo) * luces.regleta;
   const piezas = [];
   const poner = (id, r, { plano = 'frente', luz: l = 1, alfa = 1, trozo, relieve } = {}) => {
     if (alfa > 0 && hay(id)) piezas.push({ id, plano, x: r.x, y: r.y, w: r.ancho, h: r.alto, luz: l, alfa, ...(trozo && { trozo }), ...(relieve && { relieve }) });
   };
   // La sala, debajo de todo, y solo lo que asoma por detrás del mueble
-  for (const p of piezasDeLaSala(g, hay('pie') && hay('armario') && hay('armario-plano'))) poner(p.id, p, p);
+  for (const p of piezasDeLaSala(g, hay('pie') && hay('armario') && hay('armario-plano'))) poner(p.id, p, { ...p, luz: luces.sala });
   // Del mueble, el pie, lo primero: el reposabrazos, que vuela por delante, le tapa el borde de arriba
-  poner('pie', cajaColgada(g, 'pie'));
+  poner('pie', cajaColgada(g, 'pie'), { luz: luces.mueble });
   if (aplanado < 1) poner('armario', g.piezas.armario, { luz });
   poner('armario-plano', g.piezas.armario, { luz, alfa: aplanado });
-  for (const id of [...PANELES_ARMARIO, ...PANELES_REGLETA]) poner(id, g.huecos[id], { luz });
+  for (const id of PANELES_ARMARIO) poner(id, g.huecos[id], { luz });
+  for (const id of PANELES_REGLETA) poner(id, g.huecos[id], { luz: luzRegleta });
   // Hundida bajo el riel, la regleta está en sombra; de frente, no
   poner('regleta-sombra', g.piezas['regleta-sombra'], { luz, alfa: 1 - aplanado });
-  poner('pupitre', g.piezas.pupitre, { plano: 'pupitre' });
-  for (const id of PANELES_PUPITRE) poner(id, g.huecos[id], { plano: 'pupitre', relieve: id === PANEL_EN_RELIEVE ? 1 - aplanado : 0 });
-  if (hay('teclado')) piezas.push({ id: 'teclado', plano: 'frente', ...enCaja(g.piezas.teclado), luz: 1, alfa: 1, volumen: volumenDelTeclado(g, teclado) });
+  poner('pupitre', g.piezas.pupitre, { plano: 'pupitre', luz: luces.pupitre });
+  for (const id of PANELES_PUPITRE) poner(id, g.huecos[id], { plano: 'pupitre', luz: luces.pupitre, relieve: id === PANEL_EN_RELIEVE ? 1 - aplanado : 0 });
+  if (hay('teclado')) piezas.push({ id: 'teclado', plano: 'frente', ...enCaja(g.piezas.teclado), luz: luces.mueble, alfa: 1, volumen: volumenDelTeclado(g, teclado) });
   // El reposabrazos cuelga del borde de delante: solo se agranda (transformReposabrazosPlano)
-  poner('reposabrazos', cajaColgada(g, 'reposabrazos'));
+  poner('reposabrazos', cajaColgada(g, 'reposabrazos'), { luz: luces.mueble });
   return { ...planosDe(g), piezas };
 }
 

@@ -11,6 +11,7 @@
 import { createLogger } from './utils/logger.js';
 import { attachProcessorErrorHandler, estaParado, latenciaElegida, reanudar } from './utils/audio.js';
 import { STORAGE_KEYS } from './utils/constants.js';
+import { isEncendido } from './utils/corriente.js';
 import { showToast } from './ui/toast.js';
 import { TOMAS, abrirEntradas, activarSalidas, pararEntradas, pararSalidas } from './multicanal.js';
 import { t } from './i18n/index.js';
@@ -46,16 +47,18 @@ export async function ensureAudio(app) {
       // Esperar a que el worklet esté listo (crucial para móviles)
       await app.engine.ensureWorkletReady();
 
-      // Reanudar AudioContext si está suspendido (política autoplay de Chrome)
-      // Requiere gesto del usuario para tener efecto
-      if (estaParado(app.engine.audioCtx)) {
+      // Con la llave quitada, todo se monta igual, pero parado (encendido.js). Con ella, se reanuda
+      // si el navegador lo tenía suspendido, y hace falta un gesto para que tenga efecto
+      if (!isEncendido()) {
+        if (app.engine.audioCtx?.state === 'running') await app.engine.audioCtx.suspend();
+      } else if (estaParado(app.engine.audioCtx)) {
         await reanudar(app.engine.audioCtx);
       }
 
       // Prevenir suspensión del sistema mientras hay audio activo (Electron)
       // Respeta la preferencia del usuario (misma que Wake Lock web)
       const sleepPref = localStorage.getItem(STORAGE_KEYS.WAKE_LOCK_ENABLED);
-      if (sleepPref === null || sleepPref === 'true') {
+      if (isEncendido() && (sleepPref === null || sleepPref === 'true')) {
         window.powerAPI?.preventSleep();
       }
 
@@ -64,7 +67,7 @@ export async function ensureAudio(app) {
       if (!app.engine.workletReady) return false;
 
       // Activar multicanal si estaba guardado (necesita AudioContext listo)
-      await restoreMultichannelIfSaved(app);
+      if (isEncendido()) await restoreMultichannelIfSaved(app);
 
       // Iniciar osciloscopio cuando haya audio
       app._ensurePanel2ScopeStarted();
@@ -153,6 +156,8 @@ export async function ponerMulticanal(app) {
     showToast(t('toast.multichannelFailed'), { level: 'warning', duration: 6000 });
     return false;
   }
+  // Elegido con el Synthi apagado: queda puesto, y suena al girar la llave
+  if (!isEncendido()) app._multicanal?.otro.suspend().catch(() => {});
   modal.updatePhysicalChannels(TOMAS.salidas.length, TOMAS.salidas, true);
   // La salida se ha montado de nuevo: sin esto se queda sin ruteo
   app._applyAllRoutingToEngine();

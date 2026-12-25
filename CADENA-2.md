@@ -50,6 +50,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | pendiente |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | E1b | Cómo está el Synthi, segunda parte: las últimas órdenes y los avisos, con el informe para copiar | pendiente, detrás de E1a |
+| **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **en curso** (25-dic-2026) |
+| V1b | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en Ajustes y en el menú, y el escritorio | pendiente, detrás de V1a |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -498,6 +500,15 @@ la primera vez que se pide (`estado:ventana`).
 - **Lo que gasta**: se mira una vez por segundo, unas décimas de milisegundo (0,2-0,35 en Chromium), y solo se pinta si algo ha cambiado. Cerrada, nada: ni reloj, ni ventana creada hasta que se pide. Lo mide `design/estado/probar.mjs`.
 - **E1b empieza** en `crearVentanaEstado`: `crearModulos` devuelve `{ el, mirar, repintar }`, y cada pestaña nueva, lo mismo; la barra de pestañas va entre la cabecera y el cuerpo, y el reloj llama solo a la que se
   ve. Lo que desplace lleva `data-no-arrastra`. Falta también ahí el mudo general (☰), que el resumen no mira.
+
+## V1. El minimapa
+
+Carlos, 25-dic-2026: «cuando se aumenta y entonces se aplanan ya los paneles […] debería haber una pequeña pantallita a un lado en la esquina que muestre el Synthi y la porción que está ocupando la pantalla. Esto es lo que utilizan
+algunos editores de texto […] muy útil para saber dónde estás y dónde te estás moviendo. Y que incluso haciendo clic allí en las diferentes partes se vaya allí la imagen.»
+
+- **V1a**: sale solo al acercarse, cuando los paneles se aplanan; el Synthi entero, reconocible, y un recuadro que sigue a la vista en el mismo fotograma; al pulsar en una parte, la vista va allí. En la esquina más libre.
+  En el móvil, más pequeño y solo mientras se mueve la vista, que si no tapa mandos. Sin estorbar a ventanas, tarjetas de los tutoriales ni barra rápida, y sin gastar fotogramas.
+- **V1b**: arrastrar el recuadro mueve la vista; una opción para quitarlo, en Ajustes y en el menú; y todo ello en el escritorio.
 
 ## A6 a A12. Los tutoriales
 

@@ -23,6 +23,7 @@ en `antes/`; cómo es, en `despues/`.
 | Deshacer, rehacer | a la vista, si hay qué | Ctrl+Z, Ctrl+U | |
 | Aprender | el primero, en naranja | | la invitación, `?tutorial` |
 | Ajustes | arriba | S | |
+| Encender o apagar, sala a oscuras, luz de los paneles | arriba, bajo Aprender | E, O, L | la llave y la palanca del panel D |
 | Patches, grabar, empezar de cero | Tu sonido | P, R, Shift+I | |
 | Teclados, paneles flotantes, pantalla completa | En pantalla | 8; 1 a 7, 9 y 0; F | menú contextual de cada panel |
 | Sin desplazar, sin zoom | Fijar la vista (o la ventana, si hay una con el foco) | | |
@@ -33,7 +34,7 @@ Todo está también en el menú de escritorio (`tests/electron/menuFrenteALaWeb.
 ## Por qué así
 
 - **Nombres, no más iconos.** En el móvil no hay ratón que los explique, y la mano, la lupa o las dos personas no se adivinan.
-- **Un panel, no una lista larga:** en 764 × 324 caben tres columnas sin desplazar nada; una lista de doce no.
+- **Un panel, no una lista larga:** en 764 × 324 caben cuatro columnas sin desplazar nada (tres, antes de la llave y las luces); una lista de doce no.
 - **Aprender, el primero y en el color de los tutoriales.** Es lo que necesita quien no conoce el instrumento.
 - **«Empezar de cero», no «Reiniciar synth»:** dice lo que pasa. Sigue preguntando antes.
 - **Los atajos se ven solo con ratón**, y son los que haya puestos en Ajustes, no los de fábrica.

@@ -109,7 +109,7 @@ for (const [que, [panel, sel]] of Object.entries(CLASES)) {
   ok(movida(a, b) && v0 === await valor(), `apagado, arrastrar desde él mueve la vista (${b.x - a.x}, ${b.y - a.y}) y no su valor`);
   ok(!await encendido(), 'y no se queda encendido');
   await reposo();
-  ok(await sucios() === 7, 'ni ensucia su panel');
+  ok(await sucios() === 11, 'ni ensucia su panel');
   p = await page.evaluate(() => { const r = window.__mando.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   a = await vista();
   await tocar(p);

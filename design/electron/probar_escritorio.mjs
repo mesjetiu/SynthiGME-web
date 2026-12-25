@@ -293,6 +293,20 @@ await paso('un patch con secuenciador se guarda y se abre igual', async () => {
   return `${memoria} caracteres de memoria de secuenciador`;
 });
 
+await paso('se abre apagado, y la llave lo enciende y lo apaga desde el menú', async () => {
+  const motor = () => pagina(() => window._synthApp.engine.audioCtx?.state);
+  if ((await opcion('llave')).label === 'Apagar') await pulsar('llave', 1500);
+  assert.equal(await motor(), 'suspended');
+  await sinGesto();
+  await pulsar('llave', 2500);
+  await exigir('llave', { label: 'Apagar' });
+  assert.equal(await motor(), 'running');
+  await pulsar('llave', 1500);
+  assert.equal(await motor(), 'suspended');
+  await foto('apagado');
+  await pulsar('llave', 2500);
+  assert.equal(await motor(), 'running');
+});
 await paso('un oscilador suena y se graba', async () => {
   await pagina(async () => {
     const app = window._synthApp, { sourceMap, destMap } = app._panel3Routing;

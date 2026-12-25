@@ -1,0 +1,236 @@
+panel,mando,x,y,dial_en_su_caja,punta_dx,punta_a_centro,rotulo_dx,punta_dx_antes,rotulo_dx_antes
+panel-1,Low Pass Filter 1: Frequency,53.00,122.25,0.00,0.00,32.61,0.93,0.06,0.93
+panel-1,Low Pass Filter 1: Response,52.50,208.00,0.00,0.00,32.61,1.33,0.21,1.33
+panel-1,Low Pass Filter 1: Level,52.25,293.50,0.00,0.00,32.51,1.04,0.15,1.04
+panel-1,Low Pass Filter 2: Frequency,146.00,122.50,0.00,0.00,32.61,1.53,0.41,1.53
+panel-1,Low Pass Filter 2: Response,145.75,208.50,0.00,0.00,32.61,1.47,0.41,1.47
+panel-1,Low Pass Filter 2: Level,145.75,294.25,0.00,0.00,32.51,1.52,0.35,1.52
+panel-1,Low Pass Filter 3: Frequency,239.50,122.75,0.00,0.00,32.61,1.83,0.86,1.83
+panel-1,Low Pass Filter 3: Response,239.25,208.50,0.00,-0.00,32.61,1.63,0.46,1.63
+panel-1,Low Pass Filter 3: Level,239.25,294.50,0.00,-0.00,32.51,1.51,0.40,1.51
+panel-1,Low Pass Filter 4: Frequency,333.50,122.75,0.00,-0.00,32.61,1.07,0.11,1.07
+panel-1,Low Pass Filter 4: Response,333.25,209.00,0.00,0.00,32.61,0.88,0.11,0.88
+panel-1,Low Pass Filter 4: Level,333.25,295.00,0.00,0.00,32.51,1.04,0.15,1.04
+panel-1,High Pass Filter 1: Frequency,427.00,123.25,0.00,0.00,32.61,1.07,0.06,1.07
+panel-1,High Pass Filter 1: Response,426.75,210.00,0.00,0.00,32.61,0.88,0.06,0.88
+panel-1,High Pass Filter 1: Level,426.50,295.75,0.00,-0.00,32.51,0.87,0.05,0.87
+panel-1,High Pass Filter 2: Frequency,521.00,123.50,0.00,0.00,32.61,0.78,-0.04,0.78
+panel-1,High Pass Filter 2: Response,520.50,210.00,0.00,0.00,32.61,0.75,0.06,0.75
+panel-1,High Pass Filter 2: Level,520.25,296.00,0.00,0.00,32.51,0.75,0.00,0.75
+panel-1,High Pass Filter 3: Frequency,613.50,124.25,0.00,0.00,32.61,0.48,-0.14,0.48
+panel-1,High Pass Filter 3: Response,613.25,210.75,0.00,0.00,32.61,0.75,-0.04,0.75
+panel-1,High Pass Filter 3: Level,613.50,296.00,0.00,0.00,32.51,0.45,-0.20,0.45
+panel-1,High Pass Filter 4: Frequency,707.25,125.25,0.00,0.00,32.61,0.48,-0.09,0.48
+panel-1,High Pass Filter 4: Response,707.00,211.50,0.00,0.00,32.61,0.75,0.06,0.75
+panel-1,High Pass Filter 4: Level,707.25,296.75,0.00,0.00,32.51,0.55,-0.05,0.55
+panel-1,Envelope Shaper 1: Mode,52.25,397.50,0.00,,,,,
+panel-1,Envelope Shaper 1: Delay,145.25,396.50,0.00,0.00,32.61,0.45,0.11,0.45
+panel-1,Envelope Shaper 1: Attack,239.75,397.25,0.00,0.00,32.61,-0.18,-0.09,-0.18
+panel-1,Envelope Shaper 1: Decay,333.00,397.75,0.00,0.00,32.61,-0.29,-0.14,-0.29
+panel-1,Envelope Shaper 1: Sustain,425.75,398.00,0.00,-0.00,32.61,1.04,0.16,1.04
+panel-1,Envelope Shaper 1: Release,519.25,398.50,0.00,0.00,32.61,0.22,-0.19,0.22
+panel-1,Envelope Shaper 1: Envelope Level,613.00,399.00,0.00,-0.00,32.61,0.73,0.16,0.73
+panel-1,Envelope Shaper 1: Signal Level,706.50,399.00,0.00,0.00,32.51,-0.18,0.00,-0.18
+panel-1,Envelope Shaper 2: Mode,51.75,500.25,0.00,,,,,
+panel-1,Envelope Shaper 2: Delay,144.50,499.00,0.00,0.00,32.61,0.74,0.16,0.74
+panel-1,Envelope Shaper 2: Attack,239.00,499.50,0.00,0.00,32.61,-0.33,-0.14,-0.33
+panel-1,Envelope Shaper 2: Decay,332.50,499.50,0.00,0.00,32.61,0.59,-0.04,0.59
+panel-1,Envelope Shaper 2: Sustain,425.50,499.75,0.00,0.00,32.61,1.22,-0.04,1.22
+panel-1,Envelope Shaper 2: Release,518.75,500.75,0.00,-0.00,32.61,1.07,0.01,1.07
+panel-1,Envelope Shaper 2: Envelope Level,612.75,501.25,0.00,0.00,32.61,1.02,0.16,1.02
+panel-1,Envelope Shaper 2: Signal Level,706.00,501.25,0.00,0.00,32.51,0.12,0.10,0.12
+panel-1,Envelope Shaper 3: Mode,51.25,603.25,0.00,,,,,
+panel-1,Envelope Shaper 3: Delay,144.25,601.75,0.00,0.00,32.61,0.56,0.01,0.56
+panel-1,Envelope Shaper 3: Attack,238.25,602.75,0.00,0.00,32.61,-0.18,-0.14,-0.18
+panel-1,Envelope Shaper 3: Decay,331.75,603.00,0.00,0.00,32.61,0.30,0.06,0.30
+panel-1,Envelope Shaper 3: Sustain,425.50,603.50,0.00,0.00,32.61,1.39,-0.14,1.39
+panel-1,Envelope Shaper 3: Release,519.00,604.50,0.00,0.00,32.61,0.81,-0.04,0.81
+panel-1,Envelope Shaper 3: Envelope Level,612.75,605.00,0.00,0.00,32.61,1.32,-0.04,1.32
+panel-1,Envelope Shaper 3: Signal Level,705.75,604.75,0.00,0.00,32.51,0.12,0.10,0.12
+panel-1,Ring Modulator 1: Level,59.25,705.25,0.00,0.00,32.51,1.04,0.05,1.04
+panel-1,Ring Modulator 2: Level,165.75,705.75,0.00,0.00,32.51,0.75,-0.15,0.75
+panel-1,Ring Modulator 3: Level,274.00,706.50,0.00,0.00,32.51,0.55,-0.05,0.55
+panel-1,Reverberation 1: Mix,367.25,706.50,0.00,0.00,32.61,-0.14,-0.19,-0.14
+panel-1,Reverberation 1: Level,435.25,706.50,0.00,0.00,32.51,0.75,0.00,0.75
+panel-1,Echo ADL: Delay,512.50,706.50,0.00,0.00,32.51,1.12,0.20,1.12
+panel-1,Echo ADL: Mix,580.75,707.25,0.00,0.00,32.61,-0.06,-0.09,-0.06
+panel-1,Echo ADL: Feedback,648.50,706.75,0.00,-0.00,32.51,0.94,-0.05,0.94
+panel-1,Echo ADL: Level,716.50,706.75,0.00,0.00,32.51,0.55,-0.05,0.55
+panel-2,Oscilloscope: Intensity,194.48,236.59,0.00,,,,,
+panel-2,Oscilloscope: Focus,301.98,236.59,0.00,,,,,
+panel-2,Oscilloscope: Position Ch 1,396.98,64.30,0.00,,,,,
+panel-2,Oscilloscope: Position Ch 2,483.39,64.30,0.00,,,,,
+panel-2,Oscilloscope: Var Sens Ch 1,396.98,121.59,0.00,,,,,
+panel-2,Oscilloscope: Var Sens Ch 2,484.48,121.59,0.00,,,,,
+panel-2,Oscilloscope: Trigger Level,529.98,121.59,0.00,,,,,
+panel-2,Oscilloscope: Var Sweep,569.80,121.59,0.00,,,,,
+panel-2,Oscilloscope: Position X,610.69,121.59,0.00,,,,,
+panel-2,Oscilloscope: Mode,437.59,119.19,0.00,,,,,
+panel-2,Oscilloscope: Volts Ch 1,398.30,178.59,0.00,,,,,
+panel-2,Oscilloscope: Volts Ch 2,477.09,178.59,0.00,,,,,
+panel-2,Oscilloscope: Timebase,566.50,178.59,0.00,,,,,
+panel-2,Frequency Meter: Function,197.39,434.50,0.00,,,1.02,,1.02
+panel-2,Frequency Meter: Range,376.30,434.19,0.00,,,0.22,,0.22
+panel-2,Octave Filter Bank: 63,52.75,525.50,0.00,-0.00,32.86,,-0.30,
+panel-2,Octave Filter Bank: 125,146.25,525.50,0.00,-0.00,32.86,,-0.35,
+panel-2,Octave Filter Bank: 250,239.75,525.50,0.00,-0.00,32.86,,-0.65,
+panel-2,Octave Filter Bank: 500,333.25,525.50,0.00,-0.00,32.86,,-0.70,
+panel-2,Octave Filter Bank: 1k,426.75,525.50,0.00,0.00,32.86,,-0.10,
+panel-2,Octave Filter Bank: 2k,520.25,525.50,0.00,0.00,32.86,,-0.15,
+panel-2,Octave Filter Bank: 4k,613.75,525.50,0.00,-0.00,32.86,,0.15,
+panel-2,Octave Filter Bank: 8k,707.25,525.50,0.00,0.00,32.86,,-0.50,
+panel-2,Input Amplifier Level: Channel 1,52.75,618.50,0.00,-0.00,33.97,,-0.18,
+panel-2,Input Amplifier Level: Channel 2,146.25,618.50,0.00,-0.00,33.97,,-0.43,
+panel-2,Input Amplifier Level: Channel 3,239.75,618.50,0.00,-0.00,33.97,,-1.08,
+panel-2,Input Amplifier Level: Channel 4,333.25,618.50,0.00,-0.00,33.97,,-1.03,
+panel-2,Input Amplifier Level: Channel 5,426.75,618.50,0.00,0.00,33.97,,0.12,
+panel-2,Input Amplifier Level: Channel 6,520.25,618.50,0.00,0.00,33.97,,0.02,
+panel-2,Input Amplifier Level: Channel 7,613.75,618.50,0.00,-0.00,33.97,,-0.08,
+panel-2,Input Amplifier Level: Channel 8,707.25,618.50,0.00,0.00,33.97,,-0.48,
+panel-2,Send Level: Level 1,52.75,711.50,0.00,-0.00,32.58,,-0.59,
+panel-2,Send Level: Level 2,146.25,711.50,0.00,-0.00,32.58,,-0.54,
+panel-2,Send Level: Level 3,239.75,711.50,0.00,-0.00,32.58,-30.81,-1.34,-30.81
+panel-2,Send Level: Level 4,333.25,711.50,0.00,-0.00,32.58,,-1.04,
+panel-2,Return Level: Level 1,426.75,711.50,0.00,0.00,32.58,,-0.34,
+panel-2,Return Level: Level 2,520.25,711.50,0.00,0.00,32.58,30.47,-0.39,30.47
+panel-2,Return Level: Level 3,613.75,711.50,0.00,-0.00,32.58,-26.89,-0.39,-26.89
+panel-2,Return Level: Level 4,707.25,711.50,0.00,0.00,32.58,,-0.64,
+panel-3,Osc 1: Pulse level,32.02,93.00,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 1: Pulse shape,86.31,93.00,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 1: Sine level,140.61,93.00,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 1: Sine symmetry,194.91,93.00,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 1: Triangle level,249.20,93.00,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 1: Sawtooth level,303.50,93.00,0.00,-0.00,21.88,,-1.35,
+panel-3,Osc 1: Frequency,349.00,69.00,0.00,,,,,
+panel-3,Osc 2: Pulse level,32.02,196.30,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 2: Pulse shape,86.31,196.30,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 2: Sine level,140.61,196.30,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 2: Sine symmetry,194.91,196.30,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 2: Triangle level,249.20,196.30,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 2: Sawtooth level,303.50,196.30,0.00,-0.00,21.88,,-1.35,
+panel-3,Osc 2: Frequency,349.00,172.30,0.00,,,,,
+panel-3,Osc 3: Pulse level,32.02,299.60,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 3: Pulse shape,86.31,299.60,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 3: Sine level,140.61,299.60,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 3: Sine symmetry,194.91,299.60,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 3: Triangle level,249.20,299.60,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 3: Sawtooth level,303.50,299.60,0.00,-0.00,21.88,,-1.35,
+panel-3,Osc 3: Frequency,349.00,275.60,0.00,,,,,
+panel-3,Osc 4: Pulse level,32.02,402.90,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 4: Pulse shape,86.31,402.90,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 4: Sine level,140.61,402.90,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 4: Sine symmetry,194.91,402.90,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 4: Triangle level,249.20,402.90,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 4: Sawtooth level,303.50,402.90,0.00,-0.00,21.88,,-1.35,
+panel-3,Osc 4: Frequency,349.00,378.90,0.00,,,,,
+panel-3,Osc 5: Pulse level,32.02,506.20,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 5: Pulse shape,86.31,506.20,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 5: Sine level,140.61,506.20,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 5: Sine symmetry,194.91,506.20,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 5: Triangle level,249.20,506.20,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 5: Sawtooth level,303.50,506.20,0.00,-0.00,21.88,,-1.35,
+panel-3,Osc 5: Frequency,349.00,482.20,0.00,,,,,
+panel-3,Osc 6: Pulse level,32.02,609.50,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 6: Pulse shape,86.31,609.50,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 6: Sine level,140.61,609.50,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 6: Sine symmetry,194.91,609.50,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 6: Triangle level,249.20,609.50,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 6: Sawtooth level,303.50,609.50,0.00,-0.00,21.88,,-1.35,
+panel-3,Osc 6: Frequency,349.00,585.50,0.00,,,,,
+panel-3,Osc 7: Pulse level,407.02,93.00,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 7: Pulse shape,461.31,93.00,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 7: Sine level,515.61,93.00,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 7: Sine symmetry,569.91,93.00,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 7: Triangle level,624.20,93.00,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 7: Sawtooth level,678.50,93.00,0.00,0.00,21.88,,-1.35,
+panel-3,Osc 7: Frequency,724.00,69.00,0.00,,,,,
+panel-3,Osc 8: Pulse level,407.02,196.30,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 8: Pulse shape,461.31,196.30,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 8: Sine level,515.61,196.30,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 8: Sine symmetry,569.91,196.30,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 8: Triangle level,624.20,196.30,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 8: Sawtooth level,678.50,196.30,0.00,0.00,21.88,,-1.35,
+panel-3,Osc 8: Frequency,724.00,172.30,0.00,,,,,
+panel-3,Osc 9: Pulse level,407.02,299.60,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 9: Pulse shape,461.31,299.60,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 9: Sine level,515.61,299.60,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 9: Sine symmetry,569.91,299.60,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 9: Triangle level,624.20,299.60,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 9: Sawtooth level,678.50,299.60,0.00,0.00,21.88,,-1.35,
+panel-3,Osc 9: Frequency,724.00,275.60,0.00,,,,,
+panel-3,Osc 10: Pulse level,407.02,402.90,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 10: Pulse shape,461.31,402.90,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 10: Sine level,515.61,402.90,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 10: Sine symmetry,569.91,402.90,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 10: Triangle level,624.20,402.90,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 10: Sawtooth level,678.50,402.90,0.00,0.00,21.88,,-1.35,
+panel-3,Osc 10: Frequency,724.00,378.90,0.00,,,,,
+panel-3,Osc 11: Pulse level,407.02,506.20,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 11: Pulse shape,461.31,506.20,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 11: Sine level,515.61,506.20,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 11: Sine symmetry,569.91,506.20,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 11: Triangle level,624.20,506.20,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 11: Sawtooth level,678.50,506.20,0.00,0.00,21.88,,-1.35,
+panel-3,Osc 11: Frequency,724.00,482.20,0.00,,,,,
+panel-3,Osc 12: Pulse level,407.02,609.50,0.00,0.00,21.88,,-0.46,
+panel-3,Osc 12: Pulse shape,461.31,609.50,0.00,0.01,21.88,,-0.63,
+panel-3,Osc 12: Sine level,515.61,609.50,0.00,0.00,21.88,,-0.82,
+panel-3,Osc 12: Sine symmetry,569.91,609.50,0.00,0.00,21.88,,-1.00,
+panel-3,Osc 12: Triangle level,624.20,609.50,0.00,-0.00,21.88,,-1.17,
+panel-3,Osc 12: Sawtooth level,678.50,609.50,0.00,0.00,21.88,,-1.35,
+panel-3,Osc 12: Frequency,724.00,585.50,0.00,,,,,
+panel-3,Noise 1: Colour,52.75,699.60,0.00,0.00,33.70,,-0.08,
+panel-3,Noise 1: Level,132.75,699.60,0.00,0.00,33.70,,-0.08,
+panel-3,Noise 2: Colour,222.25,699.60,0.00,0.00,33.70,,-0.08,
+panel-3,Noise 2: Level,302.25,699.60,0.00,0.00,33.70,,-0.08,
+panel-3,Random Control Voltage: Mean,394.72,699.60,0.00,0.00,33.70,,-0.08,
+panel-3,Random Control Voltage: Variance,472.61,699.60,0.00,0.00,33.70,,-0.08,
+panel-3,Random Control Voltage: Voltage 1,550.50,699.60,0.00,-0.00,33.70,,-0.08,
+panel-3,Random Control Voltage: Voltage 2,628.39,699.60,0.00,-0.00,33.70,,-0.08,
+panel-3,Random Control Voltage: Key,706.28,699.60,0.00,-0.00,33.70,,-0.08,
+panel-4,Pitch Voltage Converter: Range,95.50,437.50,0.00,,,0.42,,0.52
+panel-4,Envelope Follower 1: Level,95.50,562.00,0.00,0.00,33.51,0.34,0.75,0.80
+panel-4,Envelope Follower 2: Level,95.50,688.00,0.00,0.00,33.51,0.24,1.75,1.74
+panel-4,Upper Keyboard: Pitch Spread,189.75,437.75,0.00,,,-22.90,,-22.90
+panel-4,Upper Keyboard: Velocity Level,189.75,521.00,0.00,0.00,35.51,0.39,0.00,0.94
+panel-4,Upper Keyboard: Gate Level,189.75,605.50,0.00,0.00,35.51,0.42,0.75,1.82
+panel-4,Lower Keyboard: Pitch Spread,283.75,437.75,0.00,,,-22.00,,-22.00
+panel-4,Lower Keyboard: Velocity Level,283.75,521.00,0.00,0.00,35.51,0.36,-0.25,0.01
+panel-4,Lower Keyboard: Gate Level,283.75,605.50,0.00,0.00,35.51,0.40,0.25,0.80
+panel-4,Sequencer: Voltage A,378.25,437.75,0.00,,,-0.39,,-0.89
+panel-4,Sequencer: Voltage B,378.25,521.00,0.00,-0.00,32.77,-0.25,-0.25,-0.80
+panel-4,Sequencer: Key 1,378.25,605.50,0.00,-0.00,35.51,0.55,0.50,-1.15
+panel-4,Sequencer: Voltage C,472.50,437.75,0.00,,,-0.27,,-0.41
+panel-4,Sequencer: Voltage D,472.50,521.00,0.00,0.00,32.77,-0.30,1.00,0.05
+panel-4,Sequencer: Key 2,472.50,605.50,0.00,0.00,35.51,0.25,1.25,0.10
+panel-4,Sequencer: Voltage E,566.00,437.75,0.00,,,-0.51,,-0.76
+panel-4,Sequencer: Voltage F,566.00,521.00,0.00,-0.00,32.77,-0.31,0.75,-0.71
+panel-4,Sequencer: Key 3,566.00,605.50,0.00,-0.00,35.51,0.26,1.00,-0.83
+panel-4,Invertor/Buffer: Gain,660.25,434.00,0.00,0.00,35.51,0.53,1.00,0.78
+panel-4,Invertor/Buffer: Offset,660.25,521.00,0.00,0.00,35.51,0.23,0.00,0.53
+panel-4,Sequencer: Key 4,660.25,605.50,0.00,0.00,35.51,0.13,0.25,-0.92
+panel-4,Slew Limiter 1: Rate,378.25,703.00,0.00,-0.00,31.82,0.18,-0.30,-2.27
+panel-4,Slew Limiter 2: Rate,472.50,703.00,0.00,0.00,31.82,0.13,0.30,-2.52
+panel-4,Slew Limiter 3: Rate,566.00,703.00,0.00,-0.00,31.82,0.18,0.10,-1.82
+panel-4,Option 1,660.25,703.00,0.00,0.00,30.90,,-0.60,
+panel-output,Joystick L: Range Y,89.00,200.50,0.00,0.00,30.15,,-0.82,
+panel-output,Joystick L: Range X,89.00,283.50,0.00,0.00,30.15,,-0.82,
+panel-output,Sequencer: Clock Rate,380.00,289.50,0.00,,,,,
+panel-output,Joystick R: Range Y,671.00,200.50,0.00,-0.00,30.15,,-0.62,
+panel-output,Joystick R: Range X,671.00,283.50,0.00,-0.00,30.15,,-0.77,
+panel-output,Out 1: Filter,80.75,386.00,0.00,-0.00,30.33,,0.38,
+panel-output,Out 1: Pan,80.75,469.00,0.00,-0.00,30.33,,0.18,
+panel-output,Out 2: Filter,166.25,386.00,0.00,0.00,30.33,,1.58,
+panel-output,Out 2: Pan,166.25,469.00,0.00,0.00,30.33,,0.73,
+panel-output,Out 3: Filter,251.75,386.00,0.00,0.00,30.33,,0.98,
+panel-output,Out 3: Pan,251.75,469.00,0.00,0.00,30.33,,0.93,
+panel-output,Out 4: Filter,337.25,386.00,0.00,-0.00,30.33,,-0.32,
+panel-output,Out 4: Pan,337.25,469.00,0.00,-0.00,30.33,,-0.37,
+panel-output,Out 5: Filter,422.75,386.00,0.00,0.00,30.33,,-1.37,
+panel-output,Out 5: Pan,422.75,469.00,0.00,0.00,30.33,,-1.32,
+panel-output,Out 6: Filter,508.25,386.00,0.00,0.00,30.33,,-1.17,
+panel-output,Out 6: Pan,508.25,469.00,0.00,0.00,30.33,,-1.77,
+panel-output,Out 7: Filter,593.75,386.00,0.00,-0.00,30.33,,-1.32,
+panel-output,Out 7: Pan,593.75,469.00,0.00,-0.00,30.33,,-1.32,
+panel-output,Out 8: Filter,679.25,386.00,0.00,0.00,30.33,,-0.92,
+panel-output,Out 8: Pan,679.25,469.00,0.00,0.00,30.33,,-0.92,

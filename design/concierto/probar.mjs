@@ -94,7 +94,7 @@ async function concierto(donde, raiz, { matriz }) {
 
 // ── Bloqueado solo el desplazamiento, y luego también el zoom ──
 await bloquear(true, false);
-for (const id of ['panel-2', 'panel-5', 'panel-output']) { await bloquear(false, false); await irA(id); await bloquear(true, false); await concierto(`vista, ${id}`, `#${id}`, { matriz: id === 'panel-5' && id }); }
+for (const id of ['panel-2', 'panel-4', 'panel-5', 'panel-output']) { await bloquear(false, false); await irA(id); await bloquear(true, false); await concierto(`vista, ${id}`, `#${id}`, { matriz: id === 'panel-5' && id }); }
 {
   await bloquear(false, false); await irA('panel-2'); await bloquear(true, false);
   const e = await escala();
@@ -115,21 +115,14 @@ for (const id of ['panel-2', 'panel-5', 'panel-output']) { await bloquear(false,
     bien('vista: con los dos dedos en la chapa, pellizco', Math.abs(e - await escala()) > 5);
   } else console.log('---- sin dos sitios de chapa a la vista');
 }
-// El teclado: con una tecla sujeta, el Retrigger
-await bloquear(false, false); await irA('tecladoEnMueble'); await bloquear(true, false);
+// El teclado: un acorde de dos dedos, que suena mientras duran
+await bloquear(false, false); await irA('tecladoEnMueble'); await bloquear(true, false); await espera(500);
 {
-  const T = '#tecladoEnMueble';
-  const [r] = await sitios(`${T} .rotary-switch`), [k] = await sitios(`${T} #keyboard-upper [data-note], ${T} #keyboard-upper rect, ${T} #keyboard-upper path`);
-  bien('teclado: a la vista', !!(r && k));
-  if (r && k) {
-    const estado = () => page.evaluate((q) => document.querySelector(`[data-prueba="${q}"] img`).src, r[2]);
-    const bajadas = () => page.evaluate(async () => { const { teclasBajadas } = await import('/assets/js/core/teclasDeAqui.js'); return JSON.stringify(teclasBajadas()); });
-    const a = await estado(), n = await bajadas();
-    await poner(1, k); const n2 = await bajadas(); await toque(2, r); await espera(250);
-    bien('teclado: Retrigger, con una tecla sujeta', a !== await estado());
-    bien('teclado: y la tecla sigue bajada', n2 !== n && n2 === await bajadas(), `${n} ${n2}`);
-    await quitar(1);
-  }
+  const teclas = await page.evaluate(() => ['upper-C3', 'upper-G3'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.85]; }));
+  const bajadas = () => page.evaluate(async () => (await import('/assets/js/core/teclasDeAqui.js')).teclasBajadas().length);
+  await poner(1, teclas[0]); await poner(2, teclas[1]); await espera(900);
+  bien('teclado: dos teclas a la vez, y sin menú', await bajadas() === 2 && !await menus(), `${await bajadas()}`);
+  await quitar(2); await quitar(1); bien('teclado: y se sueltan', await bajadas() === 0);
 }
 await bloquear(false, false); await irA('panel-5');
 await bloquear(true, true);

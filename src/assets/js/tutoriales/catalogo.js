@@ -62,6 +62,8 @@
  * @module tutoriales/catalogo
  */
 
+import { sitioDelArmonico } from './dibujos.js';
+
 /** Los cursos, en el orden del menú. */
 export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'control', 'teclados', 'secuenciador', 'afinar']);
 
@@ -102,6 +104,12 @@ const ENVOLVENTE_1 = [
   { mando: 'env/1/signalLevel', poner: 7 }
 ];
 const UN_DO = { mando: 'teclado/upper/retenida', poner: '60/100' };
+/** El oscilador 1 a 125 hercios, una octava por debajo de su sitio: una nota grave, con los armónicos cerca unos de otros. */
+const GRAVE = 5.375;
+/** Dónde va la frecuencia de un filtro para dar con el armónico `n` de esa nota: a 5 está en 1 kHz, y va a 2,4 octavas por división. */
+const armonico = (n) => +(5 + Math.log2(n * 0.125) / 2.4).toFixed(2);
+/** Bajar a cero esos mandos del banco de octavas. */
+const bandas = (cuales) => cuales.map(n => ({ mando: `octava/${n}`, entre: [0, 1], poner: 0 }));
 /** El pin que hace correr al secuenciador: la salida de su reloj a su propia entrada. */
 const RELOJ = { pin: ['audio', 'secuenciador/clock', 'secuenciador/clock'] };
 /**
@@ -305,6 +313,187 @@ export const TUTORIALES = Object.freeze([
         dibujo: { filtro: 'lp', corte: 0.3 }
       },
       { id: 'jugar', meta: { mover: 'lp/1/frequency', cuanto: 1, de: 4.2, a: 7 } }
+    ]
+  },
+  {
+    id: 'quitar-graves',
+    curso: 'filtros',
+    version: 1,
+    minutos: 5,
+    antes: 'quitar-agudos',
+    fuentes: [{ libro: 'handbook', paginas: [25, 29, 30], datos: true }],
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.9 },
+      { mando: 'hp/1/frequency', poner: 2 },
+      { mando: 'hp/1/level', poner: 9 },
+      { mando: 'lp/1/frequency', poner: 10 },
+      { mando: 'lp/1/level', poner: 7 },
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'filtro', meta: { mira: 'hp/1' }, dibujo: { filtro: 'hp', corte: 0.1 } },
+      { id: 'pines', meta: [{ pin: ['audio', 'osc/1/sineSaw', 'hp/1'] }, { pin: ['audio', 'hp/1', 'salida/1'] }] },
+      {
+        id: 'subir',
+        meta: { mando: 'hp/1/frequency', entre: [5.1, 5.6], poner: 5.3 },
+        compara: [{ mando: 'hp/1/frequency', poner: 2 }],
+        dibujo: { filtro: 'hp', corte: 0.35 }
+      },
+      {
+        id: 'encadenar',
+        meta: [
+          { sinPin: ['audio', 'hp/1', 'salida/1'] },
+          { pin: ['audio', 'hp/1', 'lp/1'] },
+          { pin: ['audio', 'lp/1', 'salida/1'] }
+        ]
+      },
+      {
+        id: 'banda',
+        meta: { mando: 'lp/1/frequency', entre: [5.1, 5.7], poner: 5.4 },
+        compara: [{ mando: 'lp/1/frequency', poner: 10 }],
+        dibujo: { filtro: 'banda', corte: [0.35, 0.55] }
+      },
+      { id: 'jugar', meta: { mover: 'hp/1/frequency', cuanto: 0.5, de: 4.2, a: 5.8 } }
+    ]
+  },
+  {
+    id: 'resonancia',
+    curso: 'filtros',
+    version: 1,
+    minutos: 5,
+    antes: 'quitar-agudos',
+    fuentes: [{ libro: 'handbook', paginas: [25, 26, 29] }],
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.9 },
+      { mando: 'osc/1/frequency', poner: GRAVE },
+      { mando: 'lp/1/frequency', poner: 4.6 },
+      { mando: 'lp/1/level', poner: 6 },
+      UN_DO,
+      { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] },
+      { pin: ['audio', 'lp/1', 'salida/1'] },
+      ...CANAL_1
+    ],
+    pasos: [
+      {
+        id: 'realzar',
+        meta: { mando: 'lp/1/response', entre: [2.4, 3], poner: 2.8 },
+        compara: [{ mando: 'lp/1/response', poner: 0 }],
+        dibujo: { filtro: 'lp', corte: sitioDelArmonico(4), realza: 0.8 }
+      },
+      { id: 'barrer', meta: { mover: 'lp/1/frequency', cuanto: 0.8, de: 4, a: 5.6 } },
+      {
+        id: 'canta-solo',
+        monta: [{ mando: 'lp/1/frequency', poner: 4 }],
+        meta: [{ sinPin: ['audio', 'osc/1/sineSaw', 'lp/1'] }, { mando: 'lp/1/response', entre: [4.5, 7], poner: 5 }],
+        dibujo: { onda: 'seno' }
+      },
+      { id: 'pin-teclado', meta: { pin: ['control', 'teclado/upper/pitch', 'lp/1/frequency'] } },
+      { id: 'tocar', meta: { pulsa: 'tecla/upper', veces: 4 } }
+    ]
+  },
+  {
+    id: 'buscar-armonicos',
+    curso: 'filtros',
+    version: 1,
+    minutos: 5,
+    antes: 'resonancia',
+    fuentes: [{ libro: 'grogono', paginas: [21, 22], experimento: 5, adaptado: true }],
+    monta: [
+      // Poco volumen a la entrada, como pide el libro: así el filtro separa mejor
+      { mando: 'osc/1/sawtoothLevel', poner: 0.6 },
+      { mando: 'osc/1/frequency', poner: GRAVE },
+      { mando: 'lp/1/frequency', poner: armonico(1) },
+      { mando: 'lp/1/level', poner: 8 },
+      { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] },
+      { pin: ['audio', 'osc/1/triPulse', 'lp/1'] },
+      { pin: ['audio', 'lp/1', 'salida/1'] },
+      ...CANAL_1
+    ],
+    pasos: [
+      {
+        id: 'afilar',
+        meta: { mando: 'lp/1/response', entre: [2.8, 3.1], poner: 3 },
+        dibujo: { filtro: 'lp', corte: sitioDelArmonico(1), realza: 1 }
+      },
+      { id: 'barrer', meta: { mover: 'lp/1/frequency', cuanto: 1, de: armonico(1), a: armonico(8) } },
+      {
+        id: 'quinto',
+        meta: { mando: 'lp/1/frequency', entre: [4.69, 4.76], poner: armonico(5) },
+        compara: [{ mando: 'lp/1/response', poner: 0 }],
+        dibujo: { filtro: 'lp', corte: sitioDelArmonico(5), realza: 1 }
+      },
+      { id: 'pulso', meta: [{ mando: 'osc/1/sawtoothLevel', entre: [0, 0.02], poner: 0 }, { mando: 'osc/1/pulseLevel', entre: [0.5, 0.7], poner: 0.6 }] },
+      {
+        id: 'cuarto',
+        meta: { mando: 'lp/1/frequency', entre: [4.55, 4.61], poner: armonico(4) },
+        compara: [{ mando: 'lp/1/frequency', poner: armonico(5) }],
+        dibujo: { filtro: 'lp', corte: sitioDelArmonico(4), realza: 1, de: 'pulso' }
+      }
+    ]
+  },
+  {
+    id: 'ruido-afinado',
+    curso: 'filtros',
+    version: 1,
+    minutos: 5,
+    antes: 'resonancia',
+    fuentes: [{ libro: 'handbook', paginas: [27, 28] }, { libro: 'grogono', paginas: [25], datos: true }],
+    monta: [
+      { mando: 'ruido/1/level', poner: 7 },
+      { mando: 'lp/1/frequency', poner: 5 },
+      { mando: 'lp/1/level', poner: 9 },
+      UN_DO,
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'pines', meta: [{ pin: ['audio', 'ruido/1', 'lp/1'] }, { pin: ['audio', 'lp/1', 'salida/1'] }] },
+      { id: 'viento', meta: { mover: 'lp/1/frequency', cuanto: 0.8, de: 4.4, a: 5.8 }, dibujo: { filtro: 'lp', corte: 0.5, de: 'ruido' } },
+      {
+        id: 'silbar',
+        monta: [{ mando: 'lp/1/frequency', poner: 4 }],
+        meta: { mando: 'lp/1/response', entre: [3.1, 3.4], poner: 3.2 },
+        compara: [{ mando: 'lp/1/response', poner: 0 }],
+        dibujo: { filtro: 'lp', corte: 0.5, realza: 1, de: 'ruido' }
+      },
+      { id: 'pin-teclado', meta: { pin: ['control', 'teclado/upper/pitch', 'lp/1/frequency'] } },
+      { id: 'tocar', meta: { pulsa: 'tecla/upper', veces: 4 } },
+      { id: 'jugar', meta: { mover: 'lp/1/response', cuanto: 0.4, de: 2.6, a: 3.8 } }
+    ]
+  },
+  {
+    id: 'banco-de-octavas',
+    curso: 'filtros',
+    version: 1,
+    minutos: 5,
+    antes: 'quitar-graves',
+    fuentes: [{ libro: 'handbook', paginas: [47, 48], datos: true }],
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.8 },
+      { mando: 'osc/1/frequency', poner: GRAVE },
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'banco', meta: { mira: 'octava' }, dibujo: { octavas: Array(8).fill(10) } },
+      { id: 'pines', meta: [{ pin: ['audio', 'osc/1/sineSaw', 'octava'] }, { pin: ['audio', 'octava', 'salida/1'] }] },
+      {
+        id: 'sin-graves',
+        meta: bandas([1, 2, 3]),
+        compara: [1, 2, 3].map(n => ({ mando: `octava/${n}`, poner: 10 })),
+        dibujo: { octavas: [0, 0, 0, 10, 10, 10, 10, 10] }
+      },
+      {
+        id: 'una-sola',
+        meta: bandas([4, 6, 7, 8]),
+        compara: [4, 6, 7, 8].map(n => ({ mando: `octava/${n}`, poner: 10 })),
+        dibujo: { octavas: [0, 0, 0, 0, 10, 0, 0, 0] }
+      },
+      { id: 'mover-la-nota', meta: { mover: 'osc/1/frequency', cuanto: 0.4, de: 4.9, a: 6 } },
+      {
+        id: 'otra-vocal',
+        meta: [...bandas([5]), { mando: 'octava/3', entre: [8, 10], poner: 10 }],
+        compara: [{ mando: 'octava/5', poner: 10 }, { mando: 'octava/3', poner: 0 }],
+        dibujo: { octavas: [0, 0, 10, 0, 0, 0, 0, 0] }
+      }
     ]
   },
   {

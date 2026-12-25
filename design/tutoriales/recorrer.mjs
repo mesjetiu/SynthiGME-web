@@ -77,6 +77,27 @@ const OIDO = {
   'cuatro-ondas/pulso': async () => { const o = await oye(); return [flojo(o.arm, PARES, -60) && o.arm[2] > -12 && o.rms > 0.13, o]; },
   'quitar-agudos/pin-salida': async () => { const o = await oye(); return [o.rms > 0.05 && o.arm.every(a => a > -26), o]; },
   'quitar-agudos/cerrar': async () => { const o = await oye(); return [o.rms > 0.03 && o.arm[1] < -8 && o.arm[3] < -20 && Math.abs(o.hz - 250) < 3, o]; },
+  'quitar-graves/pines': async () => { const o = await oye(); return [o.rms > 0.05 && Math.abs(o.hz - 250) < 3, o]; },
+  // El primer armónico queda muy por debajo de los de más arriba, y los demás no se han movido de sitio
+  'quitar-graves/subir': async () => { const e = await espectro(250, 10); return [e[0] < Math.max(...e) - 10 && Math.max(...e) > -45, e.join(' ')]; },
+  'quitar-graves/encadenar': async () => { const e = await espectro(250, 10); return [e[0] < Math.max(...e) - 8 && e[9] > Math.max(...e) - 6, e.join(' ')]; },
+  'quitar-graves/banda': async () => { const e = await espectro(250, 10); return [e[0] < Math.max(...e) - 8 && e[9] < Math.max(...e) - 10 && Math.max(...e) > -45, e.join(' ')]; },
+  'resonancia/realzar': async () => { const e = await espectro(125, 8); return [e[3] > e[2] + 5 && e[3] > e[4] + 15, e.join(' ')]; },
+  'resonancia/canta-solo': async () => { const e = await espectro(190.5, 4); return [e[0] > -35 && flojo(e, [2, 3, 4], e[0] - 35), e.join(' ')]; },
+  'resonancia/tocar': async () => { const h = await alturas(60, 64, 72); return [cents(h[1], h[0], 400) && cents(h[2], h[0], 1200), h]; },
+  'buscar-armonicos/afilar': async () => { const e = await espectro(125, 8); return [e[0] > -35 && flojo(e, [2, 3, 4, 5], e[0] - 30), e.join(' ')]; },
+  // El que se busca, muy por encima de los demás
+  'buscar-armonicos/quinto': async () => { const e = await espectro(125, 8); return [e.every((v, i) => i === 4 || v < e[4] - 9), e.join(' ')]; },
+  'buscar-armonicos/pulso': async () => { const e = await espectro(125, 8); return [e.every((v, i) => i === 4 || v < e[4] - 7), e.join(' ')]; },
+  'buscar-armonicos/cuarto': async () => { const e = await espectro(125, 8); return [e[3] < -80 && Math.max(...e) === e[0], e.join(' ')]; },
+  'ruido-afinado/pines': async () => { const o = await oye(); return [o.rms > 0.005, o.rms]; },
+  'ruido-afinado/silbar': async () => { const o = await silbido(); return [Math.abs(o.hz / 190.5 - 1) < 0.06 && o.db > -45, o]; },
+  'ruido-afinado/tocar': async () => { const o = [await silbido(60), await silbido(72)]; return [cents(o[1].hz, o[0].hz, 1200, 60), o]; },
+  'banco-de-octavas/pines': async () => { const e = await espectro(125, 8); return [e[0] > -30 && Math.max(...e) < 0, e.join(' ')]; },
+  'banco-de-octavas/sin-graves': async () => { const e = await espectro(125, 8); return [e[0] < Math.max(...e) + 0.1 && e[0] < -18, e.join(' ')]; },
+  // Lo que más suena está en 955 Hz, y luego en 241
+  'banco-de-octavas/una-sola': async () => { const e = await espectro(125, 24); return [Math.max(...e.slice(5, 9)) >= Math.max(...e) - 1 && e[23] < Math.max(...e) - 14, e.join(' ')]; },
+  'banco-de-octavas/otra-vocal': async () => { const e = await espectro(await hzOsc1(), 16); return [Math.max(...e.slice(0, 3)) === Math.max(...e) && e[7] < e[1] - 20, e.join(' ')]; },
   'vibrato-y-sirena/pin-control': async () => { const o = await oye(2); return [o.semitonos < 0.1, o]; },
   'vibrato-y-sirena/vibrato': async () => { const o = await oye(3); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo > 5 && o.porSegundo < 7.5, o]; },
   'vibrato-y-sirena/frenar': async () => { const o = await oye(5); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo < 3, o]; },
@@ -173,6 +194,22 @@ const OIDO = {
 };
 
 const cents = (a, b, cuantos, holgura = 6) => Math.abs(1200 * Math.log2(a / b) - cuantos) < holgura;
+/** Lo que suena ahora, en dB de pico: los `n` primeros armónicos de `f`. */
+const espectro = (f, n) => page.evaluate(async ([f, n]) => { await S.espera(300); return S.armonicos(f, n); }, [f, n]);
+/** Los hercios que da el oscilador 1 según su mando. */
+const hzOsc1 = () => page.evaluate(async () => {
+  const { mandosDe } = await import('./assets/js/sala/mandos.js');
+  return 250 * 2 ** ((mandosDe(S.app).get('osc/1/frequency').leer() - 6) * 1.6);
+});
+/** La nota de algo que tiembla: la de en medio de muchos trozos cortos. Con `n`, con esa tecla pulsada. */
+const silbido = (n) => page.evaluate(async (n) => {
+  if (n) S.on('upper', n);
+  await S.espera(600);
+  const { x } = await S.graba(() => S.espera(2500));
+  if (n) S.off('upper', n);
+  const h = S.curva(x, 0.1).sort((a, b) => a - b);
+  return { hz: h[h.length >> 1], db: S.db(S.rms(x)) };
+}, n);
 /** Lo que suena por el canal 1 tras apretar unos botones del secuenciador: sus notas, su curva y lo fuerte. */
 const secuencia = (ms, { botones = ['resetSequence', 'runForward'], f } = {}) => page.evaluate(async ({ ms, botones, f }) => {
   for (const b of botones) S.boton(b);

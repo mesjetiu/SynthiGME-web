@@ -31,6 +31,8 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
   if (antes) await ctx.addInitScript(antes);
   const page = await ctx.newPage();
   const errores = [];
+  // Si se cae la página, lo que se le pida no contesta nunca: mejor acabar diciéndolo
+  page.on('crash', () => { console.error('LA PÁGINA SE HA CAÍDO'); process.exit(3); });
   page.on('pageerror', e => errores.push(e.stack || e.message));
   page.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
   const espera = (ms) => new Promise(r => setTimeout(r, ms));

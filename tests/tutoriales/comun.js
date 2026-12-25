@@ -35,6 +35,8 @@ export function synthiDeFabrica() {
     mandos.get(`salida/${n}/level`).poner(0);
     mandos.get(`salida/${n}/power`).poner(false);
   }
+  // El banco de octavas sale de fábrica abierto
+  for (let n = 1; n <= 8; n++) mandos.get(`octava/${n}`).poner(10);
   for (const lado of ['upper', 'lower']) {
     for (const [k, v] of [['pitchSpread', 9], ['velocityLevel', 0], ['gateLevel', 0], ['retrigger', 0], ['retenida', '-']]) mandos.get(`teclado/${lado}/${k}`).poner(v);
   }

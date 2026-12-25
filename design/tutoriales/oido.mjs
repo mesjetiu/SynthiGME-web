@@ -68,6 +68,24 @@ export const ponerOido = (page) => page.evaluate(async () => {
       const uno = fuerza(f);
       return Array.from({ length: cuantos }, (_, n) => Math.round(20 * Math.log10(fuerza((n + 1) * f) / uno)));
     },
+    /** Lo fuerte que hay en cada una de esas frecuencias (dB de pico), venga de donde venga. */
+    en(x, fs, a = 0, b = x.length / ctx.sampleRate) {
+      const y = x.subarray(Math.round(a * ctx.sampleRate), Math.round(b * ctx.sampleRate));
+      return fs.map((f) => {
+        let [re, im] = [0, 0];
+        for (let i = 0; i < y.length; i++) {
+          const v = y[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / y.length));
+          re += v * Math.cos(2 * Math.PI * f * i / ctx.sampleRate);
+          im += v * Math.sin(2 * Math.PI * f * i / ctx.sampleRate);
+        }
+        return S.db(4 * Math.hypot(re, im) / y.length);
+      });
+    },
+    /** Lo mismo, de `f` en `f`: los `cuantos` primeros armónicos de lo que suena ahora. */
+    async armonicos(f, cuantos = 8, ms = 600) {
+      const { x } = await S.graba(() => espera(ms));
+      return S.en(x, Array.from({ length: cuantos }, (_, i) => f * (i + 1))).map(Math.round);
+    },
     /** Los hercios de cada tramo en que no cambian: las notas, una detrás de otra. */
     tramos(x, paso = 0.02) {
       const t = [];

@@ -11,6 +11,10 @@
  * - Las dos matrices de 60 por 60, y los osciladores lentos: «Handbook for Synthi 100», pp. 8 y 53. Es la edición de
  *   Datanomics, la que hizo el de Cuenca; sus números de pin no son los de Cuenca.
  * - Los chips de Curtis y los 24 dB por octava: manual D100, pp. 2, 5 y 6.
+ * - Los filtros, con la página impresa: que si todo cae fuera no se oye nada, «Handbook for Synthi 100», p. 30; que cantan solos y su
+ *   seno, más puro que el de los osciladores 1 a 6, pp. 25 y 26; el ruido a punto de cantar, los silbidos, el vapor y el
+ *   portamento, pp. 27 y 28; el banco de octavas, lo que sube la señal y el zumbido, pp. 47 y 48. Buscar los armónicos con el
+ *   filtro, los intervalos entre ellos y Helmholtz: Grogono, pp. 21 y 22. Lo que se dice que se oye: medir_filtros.mjs.
  * - Las tres salidas de un teclado, su memoria, el disparo a más 5, la pulsación a un filtro y la afinación hacia el 9:
  *   «Handbook for Synthi 100», pp. 54, 56, 57 y 58. Los voltios de la tecla más grave y la más aguda, y ajustar por
  *   batidos en el taller: manual D100, pp. 3, 4 y 14.
@@ -473,6 +477,320 @@ export default {
           raton: 'Súbela y bájala sin parar, como quien abre y cierra la boca. Si bajas de 4, no quedará casi nada.',
           dedo: 'Súbela y bájala sin parar, como quien abre y cierra la boca. Si bajas de 4, no quedará casi nada.',
           hecho: 'Ese barrido es de los sonidos más conocidos de la música electrónica. Y es un solo mando.'
+        }
+      }
+    },
+    'quitar-graves': {
+      titulo: 'Quitar graves',
+      portada: 'El filtro paso alto se lleva lo grave y deja lo agudo. Y con uno de cada, seguidos, te quedas con lo de en medio.',
+      montado: 'El oscilador 1 viene ya con su sierra, y el canal 1, encendido. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Una rendija para el sonido',
+        texto: 'Uno quita por abajo y otro por arriba: lo que queda es una banda. Falta el otro mando de los filtros, Response, que hace algo muy distinto. Está en «La resonancia».'
+      },
+      pasos: {
+        filtro: {
+          titulo: 'El filtro paso alto',
+          texto: 'Hay cuatro, a la derecha de los paso bajo: este es el 1. Lo tengo con la frecuencia muy abajo, así que todavía lo deja pasar todo.',
+          pie: 'Las rayas, los armónicos de una sierra. La curva, lo que el filtro deja pasar.'
+        },
+        pines: {
+          titulo: 'Pasa la sierra por él',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de audio, a la izquierda del pupitre.', 'Brilla otra vez en la matriz de audio, más abajo: es la fila del filtro.'],
+          raton: ['Primero, la entrada. Haz clic donde se cruzan la fila {fila} (oscilador 1, seno y sierra) y la columna {columna} (filtro paso alto 1).', 'Y ahora, la salida: la fila {fila} (filtro paso alto 1) con la columna {columna} (canal de salida 1).'],
+          dedo: ['Primero, la entrada. Toca donde se cruzan la fila {fila} (oscilador 1) y la columna {columna} (paso alto 1): el primer toque lo señala y el segundo pone el pin.', 'Y ahora, la salida: la fila {fila} (paso alto 1) con la columna {columna} (canal 1).'],
+          hecho: 'La sierra, entera. El filtro está puesto, pero no quita nada todavía.'
+        },
+        subir: {
+          titulo: 'Llévate los graves',
+          nombre: 'la frecuencia del filtro paso alto 1',
+          donde: 'Brilla arriba, en el panel 1: es la frecuencia del paso alto 1, el quinto filtro de la fila.',
+          raton: 'Aquí, la frecuencia dice desde dónde deja pasar. Súbela despacio, de 2 a un poco más de 5: hasta el 4 no se nota.',
+          dedo: 'Aquí, la frecuencia dice desde dónde deja pasar. Toca el mando y súbelo despacio, de 2 a un poco más de 5: hasta el 4 no se nota.',
+          hecho: 'Se ha quedado delgado, como por un altavoz pequeño. Y fíjate: la nota es la misma, aunque el filtro casi se ha llevado su primer armónico, el que le da nombre.',
+          pie: 'La primera raya ya no está, y sigues oyendo la nota: el oído la deduce de las demás.',
+          antes: 'Oírlo entero',
+          ahora: 'Volver a quitarlos'
+        },
+        encadenar: {
+          titulo: 'Un filtro detrás de otro',
+          nombre: ['el pin que sobra, fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de audio: es el pin que va del filtro al canal.', 'Brilla en la misma fila, a la izquierda.', 'Brilla en la matriz de audio, en la fila del otro filtro.'],
+          raton: ['Primero suelta la salida: haz clic en el pin de la fila {fila}, columna {columna}, para quitarlo.', 'Ahora mete el paso alto en el paso bajo: fila {fila} (paso alto 1), columna {columna} (paso bajo 1).', 'Y saca el paso bajo al canal: fila {fila} (paso bajo 1), columna {columna} (canal de salida 1).'],
+          dedo: ['Primero suelta la salida: toca dos veces el pin de la fila {fila}, columna {columna}, para quitarlo.', 'Ahora mete el paso alto en el paso bajo: fila {fila} (paso alto 1), columna {columna} (paso bajo 1).', 'Y saca el paso bajo al canal: fila {fila} (paso bajo 1), columna {columna} (canal 1).'],
+          hecho: 'Suena igual que antes: el segundo filtro está abierto del todo. Pero ahora la sierra pasa por los dos.'
+        },
+        banda: {
+          titulo: 'Quédate con lo de en medio',
+          nombre: 'la frecuencia del filtro paso bajo 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es la frecuencia del paso bajo 1.',
+          raton: 'Baja la frecuencia del paso bajo, de 10 a un poco más de 5. Por debajo de 7 empieza a notarse.',
+          dedo: 'Toca el mando y baja la frecuencia del paso bajo, de 10 a un poco más de 5. Por debajo de 7 empieza a notarse.',
+          hecho: 'Ni graves ni agudos: solo una rendija. Suena lejos, y más flojo: queda menos sonido.',
+          pie: 'Un filtro recorta por la izquierda y el otro por la derecha.',
+          dato: 'El manual avisa: si todo el sonido cae donde el filtro no deja pasar, no oirás nada. Pasa a menudo, y no es una avería.',
+          antes: 'Oírlo abierto',
+          ahora: 'Volver a la rendija'
+        },
+        jugar: {
+          titulo: 'Abre la rendija',
+          nombre: 'la frecuencia del filtro paso alto 1',
+          donde: 'Es la frecuencia del paso alto 1, la de antes.',
+          raton: 'Mueve el borde de abajo: baja y sube la frecuencia del paso alto. Al bajar vuelve el cuerpo; al subir, la rendija se cierra.',
+          dedo: 'Mueve el borde de abajo: baja y sube la frecuencia del paso alto. Al bajar vuelve el cuerpo; al subir, la rendija se cierra.',
+          hecho: 'Con dos mandos eliges dónde empieza y dónde acaba lo que se oye.'
+        }
+      }
+    },
+    resonancia: {
+      titulo: 'La resonancia',
+      portada: 'Los filtros tienen otro mando, Response, que levanta lo que está justo en el corte. Y si te pasas, el filtro canta solo.',
+      montado: 'Una sierra grave pasa ya por el filtro 1 y sale por el canal 1. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Ocho osciladores más',
+        texto: 'Un filtro quita, realza y, si quieres, suena. Los ocho del Synthi saben hacerlo. Justo antes de que cante es cuando mejor separa un sonido: lo aprovecha «Buscar los armónicos».'
+      },
+      pasos: {
+        realzar: {
+          titulo: 'Sube Response',
+          nombre: 'Response del filtro 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es Response, debajo de la frecuencia del filtro 1.',
+          raton: 'Sube Response despacio, de 0 a casi 3, y escucha qué asoma. Para antes de llegar al 3.',
+          dedo: 'Toca el mando y sube Response despacio, de 0 a casi 3, y escucha qué asoma. Para antes de llegar al 3.',
+          hecho: 'Asoma un silbido por encima de la nota: es el armónico que cae justo en el corte. Lo demás ha bajado.',
+          pie: 'La curva ya no es una cuesta: tiene un pico en el corte, y a su lado todo queda más bajo.',
+          antes: 'Oírlo sin Response',
+          ahora: 'Volver a subirlo'
+        },
+        barrer: {
+          titulo: 'Pasea el pico',
+          nombre: 'la frecuencia del filtro 1',
+          donde: 'Brilla el mando de encima, la frecuencia del filtro 1.',
+          raton: 'Mueve la frecuencia arriba y abajo, entre 4 y 6. Ahora no solo abre y cierra: lleva el pico de un sitio a otro.',
+          dedo: 'Mueve la frecuencia arriba y abajo, entre 4 y 6. Ahora no solo abre y cierra: lleva el pico de un sitio a otro.',
+          hecho: 'Ese «uau» es el sonido de sintetizador por excelencia: un filtro que se mueve con la resonancia subida.'
+        },
+        'canta-solo': {
+          titulo: 'Quítale la sierra',
+          nombre: ['el pin que sobra, fila {fila}, columna {columna}', 'Response del filtro 1'],
+          donde: ['Brilla en la matriz de audio: es el pin que mete la sierra en el filtro.', 'Vuelve al filtro 1: brilla Response.'],
+          raton: ['He dejado la frecuencia del filtro en 4. Ahora quita el pin de la fila {fila}, columna {columna}, y al filtro no le entrará nada.', 'Silencio, claro. Ahora sube Response hasta el 5: pasado el 3, escucha.'],
+          dedo: ['He dejado la frecuencia del filtro en 4. Ahora toca dos veces el pin de la fila {fila}, columna {columna}, para quitarlo: al filtro no le entrará nada.', 'Silencio, claro. Ahora sube Response hasta el 5: pasado el 3, escucha.'],
+          hecho: 'No entra nada, y suena. El filtro se realimenta tanto que oscila solo.',
+          pie: 'Lo que canta es un seno: un solo armónico.',
+          dato: 'Según el manual, el seno de los filtros paso bajo es más puro que el de los osciladores 1 a 6.'
+        },
+        'pin-teclado': {
+          titulo: 'Dale el teclado',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en el pupitre, a la derecha: es la matriz de control.',
+          raton: 'La frecuencia del filtro es ahora su nota. Que la mande el teclado: haz clic donde se cruzan la fila {fila} (teclado de arriba, altura) y la columna {columna} (frecuencia del filtro paso bajo 1).',
+          dedo: 'La frecuencia del filtro es ahora su nota. Que la mande el teclado: toca donde se cruzan la fila {fila} (teclado de arriba, altura) y la columna {columna} (frecuencia del filtro 1). El primer toque lo señala y el segundo pone el pin.',
+          hecho: 'Ha saltado a la nota que guardaba el teclado: el filtro ya le hace caso.'
+        },
+        tocar: {
+          titulo: 'Toca el filtro',
+          nombre: 'el teclado de arriba',
+          donde: 'Brilla el teclado de arriba, delante del Synthi.',
+          raton: 'Toca cuatro teclas distintas, las que quieras.',
+          dedo: 'Toca cuatro teclas distintas, las que quieras.',
+          hecho: 'Una melodía sin ningún oscilador: la toca un filtro. Y afinada, octava por octava.'
+        }
+      }
+    },
+    'buscar-armonicos': {
+      titulo: 'Buscar los armónicos',
+      portada: 'Una nota lleva muchas dentro. Con la resonancia a punto, el filtro es una lupa: la vas a pasar por una sierra y a oír sus armónicos de uno en uno.',
+      montado: 'Una sierra grave, y floja, entra ya en el filtro 1, y del filtro sale al canal 1. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Si puedes, ponte auriculares: se oye mucho mejor.',
+      fin: {
+        titulo: 'Has abierto una nota',
+        texto: 'Todos los armónicos en la sierra; solo los impares en el pulso. Lo que en «Las cuatro ondas» eran rayas de un dibujo, ahora lo has oído. Prueba con cualquier otro sonido.',
+        dato: 'Hermann von Helmholtz ya lo hacía en el siglo XIX, sin electricidad: con recipientes huecos, cada uno afinado a una sola nota.'
+      },
+      pasos: {
+        afilar: {
+          titulo: 'Afila el filtro',
+          nombre: 'Response del filtro 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es Response, en el filtro 1.',
+          raton: 'Sube Response hasta el 3: lo más que se puede sin que el filtro cante solo.',
+          dedo: 'Toca el mando y sube Response hasta el 3: lo más que se puede sin que el filtro cante solo.',
+          hecho: 'El filtro está puesto en el primer armónico, el de la nota, y casi no deja oír otra cosa. La sierra ya parece un seno.',
+          pie: 'El filtro solo agranda una raya: ahora, la primera.'
+        },
+        barrer: {
+          titulo: 'Sube despacio',
+          nombre: 'la frecuencia del filtro 1',
+          donde: 'Brilla la frecuencia del filtro 1, el mando de encima.',
+          raton: 'Sube la frecuencia muy despacio, de 3,75 a 5, y escucha.',
+          dedo: 'Sube la frecuencia muy despacio, de 3,75 a 5, y escucha.',
+          hecho: 'No sube liso: van saliendo notas sueltas, una tras otra, como en una corneta. Son los armónicos.',
+          dato: 'De uno al siguiente hay una octava, una quinta, una cuarta, una tercera… Cada vez más juntos.'
+        },
+        quinto: {
+          titulo: 'Quédate en el quinto',
+          nombre: 'la frecuencia del filtro 1',
+          donde: 'Es el mismo mando, la frecuencia del filtro 1.',
+          raton: 'Busca el quinto: está en 4,72. Muévelo muy poco, hasta donde más suene.',
+          dedo: 'Busca el quinto: está en 4,72. Muévelo muy poco, hasta donde más suene.',
+          hecho: 'Ese es: dos octavas y una tercera por encima de la nota. Compáralo con la sierra sin afilar: el quinto está ahí, pero no lo distingues.',
+          pie: 'La quinta raya, por encima de todas las demás.',
+          antes: 'Oírlo sin afilar',
+          ahora: 'Volver al quinto'
+        },
+        pulso: {
+          titulo: 'Cambia de onda',
+          nombre: ['el nivel de la sierra del oscilador 1', 'el nivel del pulso del oscilador 1'],
+          donde: ['Brilla en el oscilador 1, en el panel 3: es la sierra.', 'Brilla otro mando del oscilador 1: el pulso.'],
+          raton: ['Baja la sierra hasta cero.', 'Y sube el pulso hasta 0,6.'],
+          dedo: ['Baja la sierra hasta cero.', 'Y sube el pulso hasta 0,6.'],
+          hecho: 'El quinto sigue sonando: el pulso también lo tiene. ¿Y el cuarto?'
+        },
+        cuarto: {
+          titulo: 'Busca el cuarto',
+          nombre: 'la frecuencia del filtro 1',
+          donde: 'Vuelve al filtro 1: brilla su frecuencia.',
+          raton: 'El cuarto está en 4,58. Baja hasta ahí, poco a poco.',
+          dedo: 'El cuarto está en 4,58. Baja hasta ahí, poco a poco.',
+          hecho: 'Ahí no hay nada: solo se oye de fondo la nota. A un pulso como este le faltan todos los pares.',
+          pie: 'El filtro señala un hueco: el pulso solo tiene la primera raya, la tercera, la quinta…',
+          antes: 'Oír el quinto',
+          ahora: 'Volver al hueco'
+        }
+      }
+    },
+    'ruido-afinado': {
+      titulo: 'Ruido afinado',
+      portada: 'El ruido no tiene nota. Pero un filtro a punto de cantar se la da: sale algo entre el viento y un silbido, y se puede tocar.',
+      montado: 'El ruido 1 y el filtro 1 vienen ya subidos, y el canal 1, encendido. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Entre el ruido y la nota',
+        texto: 'Con un solo mando has ido del viento al silbido. El manual habla de cantar entre dientes, de locomotoras de vapor y de vendavales: todos salen de aquí.',
+        dato: 'Y propone algo más: que las notas resbalen de una a otra. Lo tienes en «Deslizar las notas».'
+      },
+      pasos: {
+        pines: {
+          titulo: 'El ruido, al filtro',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de audio, a la izquierda del pupitre.', 'Brilla otra vez en la matriz de audio: es la fila del filtro.'],
+          raton: ['Haz clic donde se cruzan la fila {fila} (ruido 1) y la columna {columna} (filtro paso bajo 1).', 'Y del filtro al canal: fila {fila} (filtro paso bajo 1), columna {columna} (canal de salida 1).'],
+          dedo: ['Toca donde se cruzan la fila {fila} (ruido 1) y la columna {columna} (filtro 1): el primer toque lo señala y el segundo pone el pin.', 'Y del filtro al canal: fila {fila} (filtro 1), columna {columna} (canal 1).'],
+          hecho: 'Un ruido oscuro, sin nota: el filtro ya le ha quitado los agudos.'
+        },
+        viento: {
+          titulo: 'Haz viento',
+          nombre: 'la frecuencia del filtro 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es la frecuencia del filtro 1.',
+          raton: 'Sube y baja la frecuencia despacio, entre 4 y 6.',
+          dedo: 'Sube y baja la frecuencia despacio, entre 4 y 6.',
+          hecho: 'Viento, u olas. Se oye subir y bajar, pero no podrías cantarlo: no hay nota.',
+          pie: 'El ruido lo tiene todo, muy junto. El filtro solo le quita lo de arriba.'
+        },
+        silbar: {
+          titulo: 'Al borde de cantar',
+          nombre: 'Response del filtro 1',
+          donde: 'Brilla Response, debajo de la frecuencia del filtro 1.',
+          raton: 'He dejado la frecuencia en 4. Sube Response despacio hasta un poco más de 3, y párate en cuanto oigas asomar una nota.',
+          dedo: 'He dejado la frecuencia en 4. Toca Response y súbelo despacio hasta un poco más de 3. Párate en cuanto oigas asomar una nota.',
+          hecho: 'Ya hay nota, con aire alrededor, como quien silba flojo. Un poco más, y el filtro cantaría solo.',
+          pie: 'Del ruido solo queda lo que cae en el pico.',
+          antes: 'Oírlo sin Response',
+          ahora: 'Volver a silbar'
+        },
+        'pin-teclado': {
+          titulo: 'Que lo mande el teclado',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en el pupitre, a la derecha: es la matriz de control.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (teclado de arriba, altura) y la columna {columna} (frecuencia del filtro paso bajo 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (teclado de arriba, altura) y la columna {columna} (frecuencia del filtro 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'El silbido ha saltado a la nota que guardaba el teclado.'
+        },
+        tocar: {
+          titulo: 'Toca con aire',
+          nombre: 'el teclado de arriba',
+          donde: 'Brilla el teclado de arriba, delante del Synthi.',
+          raton: 'Toca cuatro teclas distintas, sin prisa.',
+          dedo: 'Toca cuatro teclas distintas, sin prisa.',
+          hecho: 'Una melodía hecha de ruido. Está afinada, pero tiembla un poco, como todo lo que se sopla.'
+        },
+        jugar: {
+          titulo: 'Más aire, más nota',
+          nombre: 'Response del filtro 1',
+          donde: 'Vuelve al filtro 1: brilla Response.',
+          raton: 'Mueve Response alrededor del 3. Por debajo, más aire; por encima, más nota.',
+          dedo: 'Mueve Response alrededor del 3. Por debajo, más aire; por encima, más nota.',
+          hecho: 'Entre un viento y un silbido hay menos de una división del mando. Ahí está todo el juego.'
+        }
+      }
+    },
+    'banco-de-octavas': {
+      titulo: 'El banco de octavas',
+      portada: 'Ocho filtros en uno, cada uno con su trozo del sonido y su mando. No barre como los otros: da color. Y con una sola banda, una sierra casi dice una vocal.',
+      montado: 'El oscilador 1 viene ya con una sierra grave, y el canal 1, encendido. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Un color que no se mueve',
+        texto: 'Los otros filtros los puede mover un teclado o un oscilador; este, solo tu mano. Por eso sirve para lo contrario: dar a todo lo que pasa un mismo color, como la caja de un violín.',
+        dato: 'El manual le ve otro uso: arreglar una mala señal. Un zumbido que no se mueve se quita bajando su octava.'
+      },
+      pasos: {
+        banco: {
+          titulo: 'Ocho mandos, ocho octavas',
+          texto: 'Está en el panel 2. Cada mando es una octava, de lo más grave a lo más agudo. Están los ocho a tope, así que ahora mismo pasa todo.',
+          pie: 'Una columna por mando: lo que deja pasar de cada octava.'
+        },
+        pines: {
+          titulo: 'Pasa la sierra por él',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de audio, a la izquierda del pupitre.', 'Brilla otra vez en la matriz de audio: es la fila del banco.'],
+          raton: ['Haz clic donde se cruzan la fila {fila} (oscilador 1, seno y sierra) y la columna {columna} (banco de octavas).', 'Y del banco al canal: fila {fila} (banco de octavas), columna {columna} (canal de salida 1).'],
+          dedo: ['Toca donde se cruzan la fila {fila} (oscilador 1) y la columna {columna} (banco de octavas): el primer toque lo señala y el segundo pone el pin.', 'Y del banco al canal: fila {fila} (banco de octavas), columna {columna} (canal 1).'],
+          hecho: 'La sierra, casi como es, y más fuerte: el banco la sube, porque luego se le va a quitar mucho.'
+        },
+        'sin-graves': {
+          titulo: 'Fuera las tres primeras',
+          nombre: ['el primer mando del banco', 'el segundo mando del banco', 'el tercer mando del banco'],
+          donde: ['Brilla en el panel 2, en el banco de octavas: es el primer mando.', 'El de al lado, el segundo.', 'Y el tercero.'],
+          raton: ['Baja a cero el primer mando. No notarás casi nada: por ahí no hay nota tan grave.', 'Ahora el segundo: ahí está la nota.', 'Y el tercero, su octava.'],
+          dedo: ['Toca el primer mando y bájalo a cero. No notarás casi nada: por ahí no hay nota tan grave.', 'Ahora el segundo: ahí está la nota.', 'Y el tercero, su octava.'],
+          hecho: 'La sierra ha perdido el cuerpo. La nota sigue siendo la misma.',
+          pie: 'Las tres octavas graves, cerradas.',
+          antes: 'Oírlo entero',
+          ahora: 'Volver a quitarlas'
+        },
+        'una-sola': {
+          titulo: 'Deja solo una',
+          nombre: ['el cuarto mando del banco', 'el sexto mando del banco', 'el séptimo mando del banco', 'el octavo mando del banco'],
+          donde: ['Brilla en el banco de octavas: es el cuarto.', 'Brilla el sexto: el quinto se queda como está.', 'Brilla el séptimo.', 'Y el último.'],
+          raton: ['Baja a cero el cuarto.', 'Sáltate el quinto y baja el sexto.', 'Baja el séptimo.', 'Y el octavo.'],
+          dedo: ['Baja a cero el cuarto.', 'Sáltate el quinto y baja el sexto.', 'Baja el séptimo.', 'Y el octavo.'],
+          hecho: 'Solo queda la quinta octava. ¿No suena casi a una «a»? Al hablar pasa algo así: la garganta hace una nota, y la boca deja pasar unos trozos más que otros.',
+          pie: 'Una sola octava abierta, la quinta.',
+          antes: 'Oírlo con más',
+          ahora: 'Volver a una sola'
+        },
+        'mover-la-nota': {
+          titulo: 'Cambia de nota',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla en el panel 3, en el oscilador 1: su mando negro, el de la frecuencia.',
+          raton: 'Mueve la frecuencia del oscilador arriba y abajo, y fíjate en qué cambia y qué no.',
+          dedo: 'Toca el mando y mueve la frecuencia del oscilador arriba y abajo. Fíjate en qué cambia y qué no.',
+          hecho: 'Cambia la nota, pero la «boca» es la misma: lo que el banco deja pasar no se mueve con ella.'
+        },
+        'otra-vocal': {
+          titulo: 'Otra vocal',
+          nombre: ['el quinto mando del banco', 'el tercer mando del banco'],
+          donde: ['Vuelve al banco de octavas, en el panel 2: brilla el quinto.', 'Y ahora, el tercero.'],
+          raton: ['Cierra la quinta octava.', 'Y abre la tercera hasta arriba.'],
+          dedo: ['Cierra la quinta octava.', 'Y abre la tercera hasta arriba.'],
+          hecho: 'Más cerrada y oscura: casi una «u». Compáralas, y prueba con otras octavas, o con dos a la vez.',
+          pie: 'Ahora, solo la tercera.',
+          antes: 'Oír la de antes',
+          ahora: 'Volver a esta'
         }
       }
     },

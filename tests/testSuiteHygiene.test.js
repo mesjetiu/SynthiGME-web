@@ -34,6 +34,7 @@ const REAL_SUBJECT_MARKERS = [
   /src\/assets/,
   /electron\//,
   /scripts\//,
+  /capacitor\/pruebas\//,   // los guiones que prueban la aplicación de Android
   /readFile/,
   /import\(/,
   /require\(/,

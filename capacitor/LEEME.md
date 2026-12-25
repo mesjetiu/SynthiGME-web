@@ -78,6 +78,13 @@ La prueba automática del contador, cuatro vueltas en cada uno, con la misma vis
 **Iguales.** Los dos van al tope de la pantalla, así que la prueba no distingue quién
 tiene más margen. El de 166 ms es de la primera vuelta, recién abierta.
 
+### Los cortes al tocar un mando (25-dic-2026)
+
+Hay dos clases, y `pruebas/cortes.mjs` las separa sin tocar nada en el aparato:
+
+- **La salida se cierra y se abre** (`setDisconnected` en logcat): lo hace Android al cambiar de ruta, por ejemplo cuando otra aplicación dicta o se va el Bluetooth. No es del Synthi.
+- **El hilo de audio no llega** (`PushPullFIFO underflow` sin cierre): los de tocar un mando. En reposo ya gasta un 34 % de un núcleo grande en el Oppo CPH2637. Sin arreglar: `CADENA-2.md`, F1.
+
 ### El ruido al arrancar no es del envoltorio
 
 Al abrir, y al cambiar de aplicación, se oye ruido varios segundos (lo oyó Carlos).

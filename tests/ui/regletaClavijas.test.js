@@ -146,6 +146,22 @@ describe('La caja de conexiones', () => {
     assert.equal(app.audioSettingsModal.micDestinos[1], 5);
   });
 
+  it('al desplazar la lista, o al cambiar algo con ella desplazada, no vuelve arriba', () => {
+    abrir('out-3');
+    const { caja, lista } = app.regleta.caja;
+    // Como un navegador: sin alto máximo cabe todo, y la lista se va arriba
+    let arriba = 40;
+    Object.defineProperty(lista, 'scrollTop', { configurable: true, get: () => arriba, set: (v) => { arriba = v; } });
+    const medir = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(caja.style), 'maxHeight');
+    let sueltas = 0;
+    Object.defineProperty(caja.style, 'maxHeight', { configurable: true, get: () => '', set: (v) => { if (v === '') { sueltas++; arriba = 0; } medir?.set?.call(caja.style, v); } });
+    lista.dispatchEvent(new window.Event('scroll'));
+    assert.deepEqual([sueltas, arriba], [0, 40], 'desplazarla no la vuelve a medir');
+    app.regleta.caja.pintar();
+    assert.ok(sueltas > 0);
+    assert.equal(arriba, 40, 'y al volver a medirla se queda donde estaba');
+  });
+
   it('Escape la cierra, y nada queda escuchando', async () => {
     abrir('out-3');
     window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }));

@@ -52,7 +52,9 @@ for (const motor of motores) {
       const largo = c.getTotalLength();
       for (let i = 1; i < 40; i++) {
         const q = c.getPointAtLength(largo * i / 40).matrixTransform(m);
-        if (document.elementFromPoint(q.x, q.y) === c) return { x: q.x, y: q.y };
+        // Por delante puede estar la lista, que lo busca detrás; un botón, no
+        const encima = document.elementsFromPoint(q.x, q.y);
+        if (encima[0] === c || (encima.includes(c) && encima[0].closest('.conexiones-caja__lista') && !encima[0].closest('button, label, select'))) return { x: q.x, y: q.y };
       }
       return null;
     }, String(sitio));

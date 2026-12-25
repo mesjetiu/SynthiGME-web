@@ -108,8 +108,7 @@ export class CajaDeConexiones {
     this.lista = el('div', 'conexiones-caja__lista');
     this.caja = el('div', 'conexiones-caja',
       this.cables,
-      el('div', 'conexiones-caja__cabecera', this.titulo, cerrar),
-      this.ayuda,
+      el('div', 'conexiones-caja__cabecera', this.titulo, this.ayuda, cerrar),
       this.lista,
       el('div', 'conexiones-caja__pie',
         boton('regleta.caja.desconectar', () => this.conexiones.desconectar(this.enchufe)),
@@ -119,17 +118,31 @@ export class CajaDeConexiones {
     this.caja.tabIndex = -1;
     this.capa.append(this.caja, this.agarre);
 
-    this.lista.addEventListener('scroll', () => this._medir(), { passive: true });
+    // Solo se mueven los sitios: volver a medir la caja suelta su alto un momento, y la lista se iría arriba
+    this.lista.addEventListener('scroll', () => { if (this.enchufe && this._s) { this._medirBocas(); this._pintarCables(); } }, { passive: true });
     this.lista.addEventListener('click', (e) => {
       const sitio = e.target.closest?.('[data-sitio]');
-      if (!sitio || this._acabaDeArrastrar) return;
-      this._cambiar(sitio.dataset.sitio);
+      if (this._acabaDeArrastrar) return;
+      if (sitio) this._cambiar(sitio.dataset.sitio);
+      else {
+        const cable = this._cableDebajo(e);
+        if (cable) this.conexiones.quitar(this.enchufe, cable.dataset.sitio);
+      }
+    });
+    this.lista.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') this.lista.classList.toggle('esta-sobre-cable', !!this._cableDebajo(e));
     });
     this.cables.addEventListener('click', (e) => {
       const { sitio } = e.target.dataset ?? {};
       if (sitio !== undefined) this.conexiones.quitar(this.enchufe, sitio);
     });
     for (const zona of [this.agarre, this.lista]) zona.addEventListener('pointerdown', (e) => this._cogerCable(e));
+  }
+
+  /** El cable que pasa por detrás de la lista donde no hay otra cosa que tocar: la lista ha de coger el dedo para desplazarse. */
+  _cableDebajo({ target, clientX, clientY }) {
+    if (target.closest?.('button, label, select')) return null;
+    return document.elementsFromPoint(clientX, clientY).find(x => x.classList.contains('conexiones-cable__toca')) ?? null;
   }
 
   _cambiar(id) {
@@ -264,11 +277,14 @@ export class CajaDeConexiones {
   /** Lo que cuesta medir se mide una vez, y no en cada fotograma. */
   _medir() {
     if (!this.enchufe) return;
+    const { scrollTop } = this.lista;
     this.caja.style.maxHeight = '';
     this.caja.style.width = '';
     this._medidas = { ancho: this.caja.offsetWidth, alto: this.caja.offsetHeight };
     this._puesta = null;
     this.colocar();
+    // Al soltar el alto para medir, la lista se ha ido arriba
+    if (this.lista.scrollTop !== scrollTop) this.lista.scrollTop = scrollTop;
   }
 
   _medirBocas() {
@@ -311,7 +327,10 @@ export class CajaDeConexiones {
     if (otraForma) {
       style.width = `${s.ancho}px`;
       style.maxHeight = `${Math.max(120, s.maximo)}px`;
+      // Más estrecha, los textos ocupan más líneas y es más alta de lo que se midió
+      this._alto = this.caja.offsetHeight;
     }
+    s.y = Math.max(BORDE, Math.min(s.y, window.innerHeight - BORDE - this._alto));
     style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
     const d = Math.max(44, 2 * e.r);
     this.agarre.style.cssText = `width:${d.toFixed(1)}px;height:${d.toFixed(1)}px;transform:translate(${(e.x - d / 2).toFixed(1)}px, ${(e.y - d / 2).toFixed(1)}px)`;

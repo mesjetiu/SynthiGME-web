@@ -1020,7 +1020,6 @@ html:-webkit-full-screen #viewportOuter {
 .conexiones-cable.esta-oculto,
 .conexiones-cable__sombra.esta-oculto { opacity: 0.35; }
 .conexiones-caja__cabecera,
-.conexiones-caja__ayuda,
 .conexiones-caja__lista,
 .conexiones-caja__pie {
   position: relative;
@@ -1032,6 +1031,7 @@ html:-webkit-full-screen #viewportOuter {
 .conexiones-caja select { pointer-events: auto; }
 .conexiones-caja__cabecera {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 8px 6px 0 14px;
@@ -1048,16 +1048,21 @@ html:-webkit-full-screen #viewportOuter {
   cursor: pointer;
 }
 .conexiones-caja .settings-select { color: inherit; background: #45434d; border: 1px solid #5d5b67; border-radius: 6px; padding: 5px 8px; font: inherit; max-width: 62%; }
-.conexiones-caja .settings-row { min-height: 0; }
+.conexiones-caja .settings-row { box-sizing: border-box; min-height: 0; }
 .conexiones-caja .settings-row__detail:empty { display: none; }
 .conexiones-caja__ayuda { margin: 0; padding: 0 14px 6px; color: #bdb9c4; font-size: 12.5px; }
+.conexiones-caja__cabecera .conexiones-caja__ayuda { order: 1; flex: 1 0 100%; padding: 0 8px 6px 0; box-sizing: border-box; }
 .conexiones-caja__lista {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px 10px 8px;
+  /* El dedo la desplaza desde cualquier sitio: los cables de detrás los busca ella (cajaDeConexiones.js) */
+  pointer-events: auto;
+  touch-action: pan-y;
 }
+.conexiones-caja__lista.esta-sobre-cable { cursor: pointer; }
 .conexiones-caja__pie {
   display: flex;
   flex-wrap: wrap;
@@ -1129,6 +1134,18 @@ html:-webkit-full-screen #viewportOuter {
   pointer-events: none;
 }
 .conexiones-sitio[aria-pressed='true'] .conexiones-boca { cursor: grab; }
+/* Un móvil tumbado: la ayuda, al lado del nombre, y todo más junto, para que quepa sin desplazarla */
+@media (max-height: 430px) {
+  .conexiones-caja__cabecera { flex-wrap: nowrap; gap: 12px; padding-top: 4px; }
+  .conexiones-caja__titulo { flex: none; }
+  .conexiones-caja__cabecera .conexiones-caja__ayuda { order: 0; flex: 1 1 0; padding: 0; line-height: 1.2; }
+  .conexiones-caja__cerrar { flex: none; }
+  .conexiones-caja__lista { padding: 2px 10px 4px; }
+  .conexiones-fila { padding: 2px 4px 4px; }
+  .conexiones-sitio { padding: 3px 2px; }
+  .conexiones-caja__pie { padding: 5px 10px 6px; }
+  .conexiones-caja__pie .settings-button { padding: 5px 10px; }
+}
 
 /* La llave de un Synthi apagado, desde la vista general (ui/llave.js): por debajo de los diálogos, como el aro de los tutoriales */
 .llave-luz .tutorial-luz__onda {

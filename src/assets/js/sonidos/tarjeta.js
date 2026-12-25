@@ -1,14 +1,15 @@
 /**
  * La tarjeta del sonido de ejemplo que está puesto: qué se oye, qué tocar en él, de dónde sale y cómo volver a lo que
- * había. Cuelga de la barra, no tapa el pupitre ni bloquea nada.
+ * había. También la que ofrece una demo (demos/index.js), que no lleva ni qué tocar ni de dónde sale. Cuelga de la barra, no tapa el pupitre ni bloquea nada.
  *
  * @module sonidos/tarjeta
  */
 
+import { encender } from '../encendido.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { onLocaleChange, rotular, t } from '../i18n/index.js';
 import { isEncendido } from '../utils/corriente.js';
-import { textoDe } from './catalogo.js';
+import { textoDe as textoDelSonido } from './catalogo.js';
 
 const LIBROS = { handbook: 'Handbook for Synthi 100', educational: 'Synthi Educational Handbook' };
 /** De dónde sale, dicho para leerlo. */
@@ -17,11 +18,12 @@ export const deDonde = ({ libro, paginas }) => t('sounds.source', { libro: LIBRO
 let quitar = null;
 
 /**
- * @param {object} sonido - del catálogo
- * @param {{ escuchar?: Function, volver?: Function, vale?: () => boolean, alQuitar?: Function }} acciones - `vale`: si aún
- *   se puede volver
+ * @param {object} sonido - del catálogo, o una demo
+ * @param {{ escuchar?: Function, volver?: Function, vale?: () => boolean, alQuitar?: Function, textoDe?: Function,
+ *   otros?: string|null }} acciones - `vale`: si aún se puede volver; `otros`: lo que se pide con el botón de otros, o null si no lo hay
+ * @returns {Function} para quitarla
  */
-export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar } = {}) {
+export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar, textoDe = textoDelSonido, otros = 'synth:sonidos' } = {}) {
   quitar?.();
   const crear = (etiqueta, clase, clave) => {
     const el = document.createElement(etiqueta);
@@ -41,13 +43,7 @@ export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar } = {}) 
   const cerrar = boton('invitacion__cerrar', null, () => quitar?.());
   cerrar.textContent = '✕';
   rotular(cerrar, 'sounds.close', 'aria-label');
-  const tocar = crear('p', 'invitacion__texto invitacion__tocar');
-  tocar.append(crear('strong', '', 'sounds.touch'), ' ', crear('span', '', clave('touch')));
-  const fuente = crear('p', 'invitacion__luego');
-  const alCambiarIdioma = () => { fuente.textContent = deDonde(sonido.fuente); };
-  alCambiarIdioma();
 
-  const otros = () => document.dispatchEvent(new CustomEvent('synth:sonidos'));
   const botones = crear('div', 'invitacion__botones');
   if (escuchar) botones.append(boton('invitacion__empezar', 'sounds.listen', escuchar));
   // Ya puesto, pero con el Synthi apagado: falta la llave
@@ -58,11 +54,20 @@ export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar } = {}) 
   alGirarLaLlave();
   botones.append(encender);
   if (volver) botones.append(boton('invitacion__otro', 'sounds.back', volver));
-  botones.append(boton('invitacion__otro', 'sounds.others', otros));
-  el.append(titulo, cerrar, apagado, crear('p', 'invitacion__texto', clave('hear')), tocar, botones, fuente);
+  if (otros) botones.append(boton('invitacion__otro', 'sounds.others', () => document.dispatchEvent(new CustomEvent(otros))));
+  el.append(titulo, cerrar, apagado, crear('p', 'invitacion__texto', clave('hear')));
+  if (sonido.para) {
+    const tocar = crear('p', 'invitacion__texto invitacion__tocar');
+    tocar.append(crear('strong', '', 'sounds.touch'), ' ', crear('span', '', clave('touch')));
+    el.append(tocar);
+  }
+  el.append(botones);
+  const fuente = crear('p', 'invitacion__luego');
+  const alCambiarIdioma = () => { fuente.textContent = deDonde(sonido.fuente); };
+  if (sonido.fuente) { alCambiarIdioma(); el.append(fuente); }
 
   const soltar = [
-    onLocaleChange(alCambiarIdioma),
+    sonido.fuente && onLocaleChange(alCambiarIdioma),
     () => document.removeEventListener('synth:encendidoChange', alGirarLaLlave),
     alQuitar,
     // Deshecho, o empezado otro historial: esta tarjeta ya no habla de lo que hay puesto
@@ -74,4 +79,24 @@ export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar } = {}) 
     soltar.forEach(s => s?.());
     el.remove();
   };
+  return quitar;
+}
+
+/**
+ * La tarjeta de algo que aún no suena, con su botón. Girar la llave ya es pedir que suene, y vale por él.
+ * @param {() => *} abrir - lo abre y lo hace sonar
+ * @returns {Function} para quitarla
+ */
+export function ofrecerTarjeta(sonido, abrir, opciones) {
+  const alEncender = () => { if (isEncendido()) escuchar(); };
+  const soltar = () => document.removeEventListener('synth:encendidoChange', alEncender);
+  const escuchar = () => {
+    soltar();
+    // Aquí mismo, y no después de cargar nada: el navegador solo deja con el toque reciente
+    encender().catch(() => {});
+    return abrir();
+  };
+  const quitar = ponerTarjeta(sonido, { ...opciones, escuchar, alQuitar: soltar });
+  document.addEventListener('synth:encendidoChange', alEncender);
+  return quitar;
 }

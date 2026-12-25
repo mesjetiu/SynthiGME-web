@@ -474,6 +474,12 @@ export class AudioEngine {
       stereoBus.outputL.curve = new Float32Array([-1, 1]);
       stereoBus.outputR = ctx.createWaveShaper();
       stereoBus.outputR.curve = new Float32Array([-1, 1]);
+      // Los canales entran por una ganancia y no en la recta: en Chromium, unir o separar uno de una
+      // curva hace saltar el sonido de los demás (un escalón de más del 30 %)
+      stereoBus.sumaL = ctx.createGain();
+      stereoBus.sumaL.connect(stereoBus.outputL);
+      stereoBus.sumaR = ctx.createGain();
+      stereoBus.sumaR.connect(stereoBus.outputR);
       
       // Crear channelGains para L (conecta outputL a masterGains)
       const channelGainsL = [];
@@ -1379,7 +1385,7 @@ export class AudioEngine {
         const grupo = this.stereoBuses[i < 4 ? 'A' : 'B'];
         // Lo que vuelve a la matriz no se quita nunca: sin pin, es el cable a ninguna parte
         canal.connect(bus.postVcaNode, 0);
-        const cables = [[bus.outputNode, 1], [grupo.outputL, 2], [grupo.outputR, 3]];
+        const cables = [[bus.outputNode, 1], [grupo.sumaL, 2], [grupo.sumaR, 3]];
         bus.latido = new Latido(canal, {
           poner: () => cables.forEach(([a, salida]) => canal.connect(a, salida)),
           quitar: () => cables.forEach(([a, salida]) => canal.disconnect(a, salida)),

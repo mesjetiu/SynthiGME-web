@@ -640,9 +640,29 @@ describe('Mandos de los canales de salida (con AudioContext mock)', () => {
       const grupo = engine.stereoBuses[i < 4 ? 'A' : 'B'];
       const van = bus.channelNode._connections.map(c => [c.destination, c.outputIndex]);
       assert.deepEqual(van.map(v => v[1]), [0, 1, 2, 3]);
-      [bus.postVcaNode, bus.outputNode, grupo.outputL, grupo.outputR]
+      [bus.postVcaNode, bus.outputNode, grupo.sumaL, grupo.sumaR]
         .forEach((nodo, k) => assert.strictEqual(van[k][0], nodo));
+      // Nunca directo a la curva: en Chromium, el canal que entra o sale hace saltar a los demás
+      assert.strictEqual(grupo.sumaL._connections[0].destination, grupo.outputL);
+      assert.strictEqual(grupo.sumaR._connections[0].destination, grupo.outputR);
     });
+  });
+
+  it('dormido y vacío, a un canal solo le queda la vuelta a la matriz; al despertar, como antes', () => {
+    const bus = engine.outputBuses[3];
+    const salidas = () => bus.channelNode._connections.map(c => c.outputIndex).sort();
+    let quitados = [];
+    bus.channelNode.disconnect = (a, salida) => quitados.push(salida);
+    bus.setDormant(true);
+    assert.equal(bus.latido.late, true, 'primero ha de vaciarse');
+    bus.latido._parar();
+    assert.deepEqual(quitados, [1, 2, 3]);
+    // Apartado, un mando se pone de golpe: la rampa se oiría al volver
+    engine.setOutputLevel(3, 0.5);
+    const antes = salidas().length;
+    bus.setDormant(false);
+    assert.equal(bus.latido.late, true);
+    assert.deepEqual(salidas().length - antes, 3);
   });
 
   it('la tensión de control entra por su sitio, no por el del audio, y se puede quitar', () => {

@@ -19,7 +19,7 @@ import { SESION, pulsacionValida, pulsados as losDeAqui } from '../core/pulsados
 import { oscBridge } from '../osc/oscBridge.js';
 import { completarConFabrica } from '../stateSerializer.js';
 import { PuenteSynthi } from '../sala/puenteSynthi.js';
-import { CLAVE_PATCH } from './fichero.js';
+import { CLAVE_PARTE, CLAVE_PATCH } from './fichero.js';
 
 const log = createLogger('Sesion');
 
@@ -67,6 +67,8 @@ export class Reproductor extends PuenteSynthi {
   _olvidar() {
     this._i = 0;
     this._pos = 0;
+    /** Por qué parte va una demo; 0, sin empezar */
+    this.parte = 0;
     this._valores = new Map();
     this._teclas = new Map();
     this._aplazadas.clear();
@@ -198,6 +200,7 @@ export class Reproductor extends PuenteSynthi {
     if (this.estado !== 'sonando' || this.poniendo) return;
     const ahora = this._ahora() - this._cero;
     const { eventos, claves } = this.sesion;
+    const { parte } = this;
     // Los mandos se ponen juntos, y antes que la tecla que viene detrás
     let movidas = new Set(this._aplazadas);
     const poner = () => { if (movidas.size) this._poner(movidas); movidas = new Set(); };
@@ -206,13 +209,15 @@ export class Reproductor extends PuenteSynthi {
         const [, k, valor] = eventos[this._i++];
         const clave = claves[k];
         if (clave === CLAVE_PATCH) { poner(); return valor; }
-        if (clave.startsWith('/')) { poner(); this._osc.recibir(clave.slice(1), valor); }
+        if (clave === CLAVE_PARTE) this.parte = valor;
+        else if (clave.startsWith('/')) { poner(); this._osc.recibir(clave.slice(1), valor); }
         else if (esPulsador(clave)) { poner(); this._pulsar(clave, valor); }
         else { this._valores.set(clave, valor); movidas.add(clave); }
       }
       poner();
       return null;
     });
+    if (this.parte !== parte) this._alCambiar();
     if (patch) { this._ponerPatch(patch).then(() => this._avanzar()); return; }
     if (this._i === eventos.length && ahora >= this._total) { this.parar(); return; }
     const falta = (this._cuando[this._i] ?? this._total) - ahora;

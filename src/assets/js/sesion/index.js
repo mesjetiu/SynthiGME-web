@@ -8,7 +8,8 @@
  *   sesion:espera      { ms }: lo más que se espera entre un gesto y el siguiente; null, lo que se tardó
  *   sesion:guardar, sesion:abrir
  *   sesion:ventana     enseñar la ventana (ui/sesionVentana.js); al grabar y al abrir sale sola
- * Y se cuenta con `sesion:estado`: { grabando, estado: 'parado'|'sonando'|'pausa', hay, guardada, nombre, espera }.
+ * Y se cuenta con `sesion:estado`: { grabando, estado: 'parado'|'sonando'|'pausa', hay, guardada, nombre, espera,
+ * demo, parte }: las dos últimas, en una demo (demos/): cuál es y por qué parte va.
  *
  * @module sesion/index
  */
@@ -85,10 +86,11 @@ export class Sesiones {
   }
 
   get estado() {
-    const { sesion, estado, espera } = this.reproductor;
+    const { sesion, estado, espera, parte } = this.reproductor;
     return {
       grabando: this.grabadora.grabando, estado, hay: !!sesion, guardada: this._guardada,
-      nombre: sesion?.nombre ?? '', espera: Number.isFinite(espera) ? espera : null
+      nombre: sesion?.nombre ?? '', espera: Number.isFinite(espera) ? espera : null,
+      demo: sesion?.demo ?? null, parte
     };
   }
 
@@ -160,14 +162,34 @@ export class Sesiones {
       showToast(t(`sesion.err.${e instanceof SesionInvalida ? e.codigo : 'ilegible'}`), { level: 'error', duration: 8000 });
       return;
     }
-    if (this.grabadora.grabando) this.pararDeGrabar();
-    if (!(await this._sePuedePerder())) return;
     const nombre = typeof sesion.nombre === 'string' && sesion.nombre.trim()
       ? sesion.nombre : fichero.name.replace(/(\.sesion)?\.(json|seq)$/i, '');
-    this.reproductor.cargar({ ...sesion, nombre });
+    await this._cargar({ ...sesion, nombre });
+  }
+
+  /** Pone una sesión que ya está en un fichero, y enseña la ventana. @returns {Promise<boolean>} si se ha puesto */
+  async _cargar(sesion) {
+    if (this.grabadora.grabando) this.pararDeGrabar();
+    if (!(await this._sePuedePerder())) return false;
+    this.reproductor.cargar(sesion);
     this._guardada = true;
     this._contar();
     this.ventana.abrir();
+    return true;
+  }
+
+  /**
+   * Abre una demo y la toca. Las esperas, enteras: en una demo son música. Si hay un tutorial en marcha y se
+   * prefiere seguir con él, queda abierta y parada.
+   * @param {object} sesion - ya comprobada
+   * @returns {Promise<boolean>} si se ha puesto
+   */
+  async ponerDemo(sesion) {
+    if (!(await this._cargar(sesion))) return false;
+    this.reproductor.ponerEspera(Infinity);
+    this._contar();
+    await this.tocar();
+    return true;
   }
 }
 

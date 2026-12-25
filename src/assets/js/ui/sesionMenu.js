@@ -17,7 +17,7 @@ export const OPCIONES_SESION = [
   ['btnSesionAbrir', 'abrir', () => 'sesion.open', () => true]
 ];
 
-export const SESION_EN_REPOSO = { grabando: false, estado: 'parado', hay: false, guardada: true, nombre: '', espera: null };
+export const SESION_EN_REPOSO = { grabando: false, estado: 'parado', hay: false, guardada: true, nombre: '', espera: null, demo: null, parte: 0 };
 
 /**
  * @param {HTMLElement} pagina - donde van las opciones

@@ -292,6 +292,25 @@ describe('sesión: parar, seguir y tocar encima', () => {
   });
 });
 
+describe('sesión: las partes de una demo', () => {
+  it('se avisa de cada una a su hora, sigue en la pausa, y al parar no hay ninguna', async () => {
+    const app = synthi();
+    const vistas = [];
+    app.reproductor._alCambiar = () => { if (app.reproductor.parte !== vistas.at(-1)?.[1]) vistas.push([reloj, app.reproductor.parte]); };
+    app.reproductor.cargar({ duracion: 900, inicio: null, claves: ['parte', 'osc/1/sineLevel'], eventos: [[0, 0, 1], [300, 0, 2], [300, 1, 0.5], [600, 0, 3]] });
+    const cero = reloj;
+    await app.reproductor.tocar();
+    await pasar(400);
+    app.reproductor.pausar();
+    assert.equal(app.reproductor.parte, 2);
+    assert.equal(app.knob(1).getValue(), 0.5);
+    await pasar(1000);
+    await app.reproductor.tocar();
+    await pasar(600);
+    assert.deepEqual(vistas.map(([ms, n]) => [Math.round((ms - cero) / 50) * 50, n]), [[0, 0], [0, 1], [300, 2], [1600, 3], [1900, 0]]);
+  });
+});
+
 describe('sesión: lo que no vale se rechaza diciendo por qué', () => {
   const buena = { nombre: 'x', duracion: 10, inicio: null, claves: ['gate/1'], eventos: [[1, 0, true]] };
   const codigo = (texto) => { try { leerSesion(texto); return null; } catch (e) { return e.codigo; } };

@@ -16,9 +16,11 @@
  *     un mando o un pin (sala/mandos.js, sala/puenteSynthi.js)   su valor; en un pin, su color o null
  *     tecla/…, gate/…, boton/… (core/pulsados.js)                el de pulsarla; null al soltarla
  *     patch                                                      { patch, marcha, retenidas }: se ha abierto otro
+ *     parte                                                      1, 2, 3…: por qué parte va, en una demo
  *     /osc/3/frequency (empieza por barra)                       un mensaje OSC con sus argumentos: lo que
  *                                                                sale de un .seq de SuperCollider (seq.js)
  * - `origen` es de dónde vino (core/origen.js); si no está, de la mano.
+ * - `demo`, solo en las demos (demos/catalogo.js): su id. De ahí sale el texto de cada parte.
  *
  * Una clave que no se conozca se salta: será de una versión más nueva. Si cambia lo que significa algo de
  * lo de arriba, sube `version`.
@@ -32,6 +34,7 @@ export const FORMATO = 'synthigme-sesion';
 export const VERSION = 1;
 export const EXTENSION = '.sesion.json';
 export const CLAVE_PATCH = 'patch';
+export const CLAVE_PARTE = 'parte';
 /** Diez minutos moviendo diez mandos a la vez son 180 000. */
 export const MAX_EVENTOS = 500000;
 /** Un día: más es un fichero estropeado (ms). */

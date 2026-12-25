@@ -26,6 +26,7 @@ Playwright y las fuentes de la web.
 | `centros.mjs` | centros de los mandos del blueprint del panel 1 → `centros.json` (adaptar para otro panel) |
 | `pagina.mjs [tabla.csv] [capturas] [umbral]` | en la página de verdad: cada mando contra la punta de su ▼ y el centro de su rótulo, en todos los paneles; imprime solo lo corrido. La última tabla, con el antes, en `mandos-2026-12-25.csv` |
 | `controles.mjs [tabla.csv] [umbral]` | lo mismo con todo lo que no es un mando (voltímetros, interruptores, botones, deslizadores, pilotos, joysticks, pines, regleta), contra su hueco o contra sus hermanos. La última tabla, `controles-2026-12-25.csv` |
+| `textos.py [tabla.csv] [umbral] [-v]` | sin navegador, sobre los fondos optimizados y por la tinta: cada rótulo contra su mando (a lo ancho y de alto) y cada título calado contra su barra. La última tabla, `textos-2026-12-26.csv` (los centros los toma de la de `pagina.mjs`; en los osciladores y los RANGE de los joysticks el rótulo no va centrado en el mando, y eso es del aparato o está por mirar) |
 | `ver_panel.mjs salida.png escala panel x y ancho alto […]` | recortes ampliados de los paneles de verdad, con sus controles puestos |
 | `hoja.py salida x0 y0 x1 y1 esc claves` | recortes alrededor de varios mandos, en fila |
 | `pl_grupo.py salida x0 y0 x1 y1 claves` | plantilla (mediana) alrededor de varios mandos alineados |

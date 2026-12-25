@@ -42,7 +42,7 @@ import sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
 from piezas_svg import (TINTA, TEXTO, f, escape, sin_derivas, texto, rect, capa, documento,  # noqa: E402
-                        triangulo)
+                        triangulo, MG_BOLD)
 
 SALIDA = os.path.join(AQUI, 'panel1_source.svg')
 
@@ -178,14 +178,20 @@ def barra(ident, x0, y0, x1, y1, etiqueta, piezas):
             f'mask="url(#{ident})" style="fill:{TINTA}" inkscape:label="{escape(etiqueta)}"/>')
 
 
-def _calado(s, base, alto, x0, x1=None):
-    return texto(s, base, alto, 'bold', x0=x0, x1=x1, relleno='#000000')
+def _titulo(x0, x1, base, alto, *palabras):
+    """Las palabras de un título, cada una (texto, x0[, x1]) como en la foto, y el conjunto, centrado en la barra."""
+    tinta = []
+    for s, a, *b in palabras:
+        izq, der = MG_BOLD.tinta(s, alto / MG_BOLD.cap)
+        tinta += [a, b[0] if b else a + der - izq]
+    dx = (x0 + x1) / 2 - (min(tinta) + max(tinta)) / 2
+    return [texto(s, base, alto, 'bold', x0=a + dx, x1=b[0] + dx if b else None, relleno='#000000')
+            for s, a, *b in palabras]
 
 
-# (x0, y0) de cada barra FILTER n; todas miden 54,4 × 6,0 y el rótulo va igual
-# en todas (medido en la 7 y la 8, las más limpias).
-BARRAS_FILTRO = [(25.66, 53.8), (119.54, 54.4), (213.38, 54.8), (307.09, 55.3),
-                 (400.6, 56.0), (494.24, 56.6), (586.79, 57.1), (680.0, 57.8)]
+# Las barras FILTER n: todas de 54,4 × 6,0, en el eje de su mando de Frequency y a la misma altura sobre él (la media
+# de la foto, donde se apartan hasta 1,1 px a la derecha y 0,8 de alto). El rótulo, medido en la 7 y la 8.
+BARRA_FILTRO = (54.4, 6.0, 67.6)     # ancho, alto, del canto de arriba al centro del mando
 BARRAS_ENV = [  # x0, y0, x1, y1, ENVELOPE, SHAPER, cifra (x0)
     (9.47, 341.0, 124.47, 346.9, (16.15, 65.56), (72.33, 109.98), 115.27),
     (9.47, 443.6, 124.76, 449.6, (16.15, 65.86), (72.62, 110.27), 115.27),
@@ -200,22 +206,24 @@ BARRAS_RM = [  # x0, y0, x1, y1, RING, MODULATOR, cifra (x0)
 
 def barras():
     b = []
-    for n, (x0, y0) in enumerate(BARRAS_FILTRO, start=1):
-        b.append(barra(f'p1-mask-filtro{n}', x0, y0, x0 + 54.4, y0 + 6.0, f'FILTER {n}', [
-            _calado('FILTER', y0 + 5.2, 4.4, x0 + 6.0, x0 + 38.35),
-            _calado(str(n), y0 + 5.2, 4.4, x0 + 43.3)]))
+    ancho, alto, altura = BARRA_FILTRO
+    for n, m in enumerate(FILTROS, start=1):
+        cx, cy = CENTROS[m + '.frequency']
+        x0, y0 = cx - ancho / 2, cy - altura
+        b.append(barra(f'p1-mask-filtro{n}', x0, y0, x0 + ancho, y0 + alto, f'FILTER {n}', _titulo(
+            x0, x0 + ancho, y0 + 5.2, 4.4, ('FILTER', x0 + 6.0, x0 + 38.35), (str(n), x0 + 43.3))))
     for n, (x0, y0, x1, y1, e, s, c) in enumerate(BARRAS_ENV, start=1):
-        base = y1 - 0.7
-        b.append(barra(f'p1-mask-env{n}', x0, y0, x1, y1, f'ENVELOPE SHAPER {n}', [
-            _calado('ENVELOPE', base, 4.4, *e), _calado('SHAPER', base, 4.4, *s), _calado(str(n), base, 4.4, c)]))
+        b.append(barra(f'p1-mask-env{n}', x0, y0, x1, y1, f'ENVELOPE SHAPER {n}', _titulo(
+            x0, x1, y1 - 0.7, 4.4, ('ENVELOPE', *e), ('SHAPER', *s), (str(n), c))))
     for n, (x0, y0, x1, y1, r, m, c) in enumerate(BARRAS_RM, start=1):
-        base = y1 - 0.8
-        b.append(barra(f'p1-mask-rm{n}', x0, y0, x1, y1, f'RING MODULATOR {n}', [
-            _calado('RING', base, 4.6, *r), _calado('MODULATOR', base, 4.6, *m), _calado(str(n), base, 4.6, c)]))
-    b.append(barra('p1-mask-reverb', 330.47, 649.8, 429.59, 655.9, 'REVERBERATION 1', [
-        _calado('REVERBERATION', 655.1, 4.4, 335.6, 411.8), _calado('1', 655.1, 4.4, 418.0)]))
+        b.append(barra(f'p1-mask-rm{n}', x0, y0, x1, y1, f'RING MODULATOR {n}', _titulo(
+            x0, x1, y1 - 0.8, 4.6, ('RING', *r), ('MODULATOR', *m), (str(n), c))))
+    b.append(barra('p1-mask-reverb', 330.47, 649.8, 429.59, 655.9, 'REVERBERATION 1', _titulo(
+        330.47, 429.59, 655.1, 4.4, ('REVERBERATION', 335.6, 411.8), ('1', 418.0))))
+    # ECHO A.D.L. va 3,9 px a la derecha del centro en el aparato: más de lo que engaña la foto. Se deja.
     b.append(barra('p1-mask-eco', 482.12, 650.9, 576.82, 656.8, 'ECHO A.D.L.', [
-        _calado('ECHO', 656.0, 4.6, 494.39, 526.15), _calado('A.D.L.', 656.0, 4.6, 536.15, 572.33)]))
+        texto(s, 656.0, 4.6, 'bold', x0=a, x1=z, relleno='#000000')
+        for s, a, z in (('ECHO', 494.39, 526.15), ('A.D.L.', 536.15, 572.33))]))
     return b
 
 
@@ -267,11 +275,44 @@ OSC = ('Osc.', 17.7, 27.8)
 LP_BASE, LP_ALTO = 30.8, 2.5
 
 
+# De la línea de base de un rótulo al centro de su mando (la mediana de los 54 de la foto)
+ALTURA = 40.95
+
+
+def centrados(rotulos):
+    """Cada renglón (una o varias palabras), centrado en el eje de su mando y a la misma altura sobre él; los que
+    dicen lo mismo, con el mismo ancho. Lo que en la foto se aparta uno de otro (hasta 1,3 px a lo ancho y 1,2 de
+    alto) es de la toma, como en los ▼: ver sin_derivas(). Salen en el orden de la tabla."""
+    renglones = {}
+    for i, r in enumerate(rotulos):
+        cerca = [m for m, (x, y) in CENTROS.items() if 38 < y - r[3] < 44]
+        mando = min(cerca, key=lambda m: abs(CENTROS[m][0] - (r[1] + r[2]) / 2))
+        renglones.setdefault(mando, []).append((i, r))
+    # Los iguales: el mismo texto y en el mismo tipo de módulo (el DELAY del eco es más ancho que los otros)
+    iguales = {}
+    for m, palabras in renglones.items():
+        clave = ('filtro' if m[:3] in ('flp', 'fhp') else m.split('.')[0].rstrip('0123456789'), ' '.join(r[0] for _, r in palabras))
+        iguales.setdefault(clave, []).append((m, palabras))
+    salen = {}
+    for grupo in iguales.values():
+        ini = [min(r[1] for _, r in ps) for _, ps in grupo]
+        n = len(grupo)
+        # Cada palabra, donde cae de media contando desde el principio de su renglón
+        medias = [(sum(ps[k][1][1] - a for (_, ps), a in zip(grupo, ini)) / n,
+                   sum(ps[k][1][2] - a for (_, ps), a in zip(grupo, ini)) / n) for k in range(len(grupo[0][1]))]
+        ancho = medias[-1][1]
+        for m, ps in grupo:
+            x, y = CENTROS[m]
+            for (i, r), (a, b) in zip(ps, medias):
+                salen[i] = (r[0], x - ancho / 2 + a, x - ancho / 2 + b, y - ALTURA)
+    return [salen[i] for i in range(len(rotulos))]
+
+
 def rotulos():
     # ENVELOPE LEVEL y el DELAY y el FEEDBACK del eco son más finos en la foto
     # que el resto: sin engordar.
     r = []
-    for i, (s, x0, x1, base) in enumerate(ROTULOS):
+    for i, (s, x0, x1, base) in enumerate(centrados(ROTULOS)):
         fino = (s in ('ENVELOPE', 'FEEDBACK') or (s == 'LEVEL' and ROTULOS[i - 1][0] == 'ENVELOPE')
                 or (s == 'DELAY' and x0 > 400))
         r.append(texto(s, base, ALTO, 'medium', x0=x0, x1=x1, grueso=0 if fino else G))
@@ -283,7 +324,9 @@ def rotulos_filtros():
     for m in FILTROS:
         bajo = m.startswith('flp')
         cx, cy = CENTROS[m + '.frequency']
-        for s, a, b in (SUB_PASO_BAJO if bajo else SUB_PASO_ALTO):
+        sub = SUB_PASO_BAJO if bajo else SUB_PASO_ALTO
+        cx -= (sub[0][1] + sub[-1][2]) / 2      # el renglón entero, en el eje del mando
+        for s, a, b in sub:
             r.append(texto(s, cy + SUB_BASE, SUB_ALTO, 'medium', x0=cx + a, x1=cx + b))
         cx, cy = CENTROS[m + '.response']
         for s, a, b in ((LP_PASO_BAJO if bajo else LP_PASO_ALTO), OSC):

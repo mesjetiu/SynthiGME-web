@@ -807,6 +807,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 *(Lo va llenando cada eslabón.)*
 
 - **Los cierres, con el dedo** (S2c): la «×» es la misma en todas las ventanas. ¿Se acierta a la primera? ¿Y la barra de los paneles sueltos, más alta para que quepa, está bien o quita sitio?
+- **En la tablet, el tacto** (I1): desplazar con un dedo, añadir otro, quitar uno y seguir; y tocar un interruptor y un voltímetro. ¿Da tiempo a leer el cartel?
 - **En el móvil, el primer tutorial tocando mandos, y maximizar un panel** (F1b): ¿se sigue cortando el sonido? Y al poner el primer pin de una salida, ¿entra limpio?
 - **En el móvil, un patch cargado** (A1): ¿va sin cortes? Antes, con tres osciladores, un filtro y la reverberación, un aparato lento no llegaba.
 - **Cargar un patch mientras suena otro** (A1): ya no ha de oírse un golpe, solo un hueco cortísimo.

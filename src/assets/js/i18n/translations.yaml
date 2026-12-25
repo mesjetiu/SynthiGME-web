@@ -2359,6 +2359,15 @@ quickbar.hold.pan:
   pt: "Sem deslocar"
   cs: "Bez posunu"
 
+quickbar.hold.pan.detail:
+  en: "With a finger, everything responds to the first touch"
+  es: "Con el dedo, todo al primer toque"
+  fr: "Au doigt, tout répond au premier toucher"
+  de: "Mit dem Finger reagiert alles auf die erste Berührung"
+  it: "Col dito, tutto risponde al primo tocco"
+  pt: "Com o dedo, tudo responde ao primeiro toque"
+  cs: "Prstem vše reaguje na první dotyk"
+
 quickbar.hold.zoom:
   en: "No zooming"
   es: "Sin zoom"

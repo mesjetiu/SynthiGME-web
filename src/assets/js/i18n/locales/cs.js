@@ -264,6 +264,7 @@ export default {
   "quickbar.group.holdWindow": "Zamknout okno",
   "quickbar.group.connect": "Propojit",
   "quickbar.hold.pan": "Bez posunu",
+  "quickbar.hold.pan.detail": "Prstem vše reaguje na první dotyk",
   "quickbar.hold.zoom": "Bez přiblížení",
   "quickbar.sala.name": "Místnost",
   "invite.title": "Poprvé tady?",

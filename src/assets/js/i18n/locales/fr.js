@@ -264,6 +264,7 @@ export default {
   "quickbar.group.holdWindow": "Figer la fenêtre",
   "quickbar.group.connect": "Connecter",
   "quickbar.hold.pan": "Sans déplacer",
+  "quickbar.hold.pan.detail": "Au doigt, tout répond au premier toucher",
   "quickbar.hold.zoom": "Sans zoom",
   "quickbar.sala.name": "Salle",
   "invite.title": "Première visite ?",

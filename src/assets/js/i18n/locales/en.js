@@ -264,6 +264,7 @@ export default {
   "quickbar.group.holdWindow": "Lock the window",
   "quickbar.group.connect": "Connect",
   "quickbar.hold.pan": "No moving",
+  "quickbar.hold.pan.detail": "With a finger, everything responds to the first touch",
   "quickbar.hold.zoom": "No zooming",
   "quickbar.sala.name": "Room",
   "invite.title": "First time here?",

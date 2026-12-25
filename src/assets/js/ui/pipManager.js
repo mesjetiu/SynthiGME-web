@@ -11,6 +11,7 @@ import { uniquifySvgTree } from './svgInlineLoader.js';
 import { hideAllTooltips } from './tooltipManager.js';
 import { isPerformanceMode } from '../utils/gpuDetect.js';
 import { pulsacionLarga } from '../utils/pulsacionLarga.js';
+import { SIN_DESPLAZAR, enConcierto, esMando, calladoEnConcierto } from '../utils/modoConcierto.js';
 import { isVistaMueble, inclinacionDePanel } from '../utils/muebleState.js';
 import { tamanoDesplegado } from '../utils/muebleGeometry.js';
 import { LADO, TODOS_LOS_PANELES, esDeLaRegleta, nombreDePanel, panelDe } from '../utils/paneles.js';
@@ -494,6 +495,7 @@ function updatePipLockUi(state, lockBtn = null) {
   const normalized = ensurePipLockFlags(state);
   if (!normalized) return;
   normalized.pipContainer?.classList.toggle('pip-container--locked', isPipAnyLocked(normalized));
+  normalized.pipContainer?.classList.toggle(SIN_DESPLAZAR, Boolean(isPipPanLocked(normalized)));
   const button = lockBtn || normalized.pipContainer?.querySelector('.pip-lock');
   if (!button) return;
   const label = isPipFullyLocked(normalized)
@@ -2176,6 +2178,7 @@ function setupPanelContextMenus() {
       }
       // Solo mostrar si el panel no está ya en PiP
       if (activePips.has(panelEl.id)) return;
+      if (calladoEnConcierto(e)) return;
       
       showContextMenu({
         x: e.clientX,
@@ -2189,7 +2192,7 @@ function setupPanelContextMenus() {
     
     // Long press para dispositivos táctiles (iOS Safari no dispara contextmenu)
     panelEl.addEventListener('touchstart', (e) => {
-      if (activePips.has(panelEl.id)) return;
+      if (activePips.has(panelEl.id) || enConcierto(e.target)) return;
       // En un pin sale su menú de colores: el del panel se abría también, por detrás
       const pin = pinFromEvent(e);
       if (pin && !pin.disabled && !pin.classList.contains('is-hidden-pin')) return;
@@ -2981,6 +2984,7 @@ function setupPipEvents(pipContainer, panelId) {
   pipContainer.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (calladoEnConcierto(e)) return;
     showContextMenu({
       x: e.clientX,
       y: e.clientY,
@@ -3000,7 +3004,7 @@ function setupPipEvents(pipContainer, panelId) {
   
   // dblclick y touch en fase de CAPTURA para interceptar antes que el viewport
   pipContainer.addEventListener('dblclick', (e) => {
-    if (!isInteractivePipTarget(e.target)) {
+    if (!isInteractivePipTarget(e.target) && !calladoEnConcierto(e)) {
       closePip(panelId);
     }
     e.preventDefault();
@@ -3028,7 +3032,7 @@ function setupPipEvents(pipContainer, panelId) {
     const tapX = touch?.clientX ?? 0;
     const tapY = touch?.clientY ?? 0;
     const dist = Math.hypot(tapX - lastTapX, tapY - lastTapY);
-    if (now - lastTapTime < 300 && dist < 50 && !isInteractivePipTarget(e.target)) {
+    if (now - lastTapTime < 300 && dist < 50 && !isInteractivePipTarget(e.target) && !enConcierto(content)) {
       closePip(panelId);
       e.preventDefault();
     }
@@ -3099,6 +3103,12 @@ function setupPipEvents(pipContainer, panelId) {
       // ── Pinch con 2 dedos: cancelar pan de 1 dedo si estaba activo ──
       touchPanId = null;
       const state = activePips.get(panelId);
+      // En concierto, dos dedos son dos dedos en los mandos, salvo que los dos estén en la chapa. Y que
+      // el navegador no los tome por un pellizco suyo: los cancelaría
+      if (enConcierto(content) && (isPipZoomLocked(state) || Array.from(e.touches).some(t => esMando(t.target) || !content.contains(t.target)))) {
+        e.preventDefault();
+        return;
+      }
       if (state && isPipZoomLocked(state)) return;
       e.preventDefault();
       gestureInProgress = true;

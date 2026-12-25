@@ -18,6 +18,7 @@ import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
 import { ID_TECLADO, esDeTeclaViva } from '../ui/tecladoEnMueble.js';
 import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe, tocadoPor } from '../utils/mandosAlTacto.js';
 import { vistaDeDetalle, vistaEnLoLibre, topesEnLoLibre, loLibre } from './detalle.js';
+import { enConcierto, esMando } from '../utils/modoConcierto.js';
 import { bloquearVista, getBloqueoVista, vistaQuieta } from './bloqueoVista.js';
 
 /**
@@ -568,6 +569,18 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   const activeTouchMap = new Map();
 
+  /**
+   * ¿Son esos dedos un gesto de la vista, y no de los mandos?
+   * - Sin multitouch, a partir de dos, siempre; con él, si al menos uno está fuera de los mandos.
+   * - Con la vista quieta (los dos candados), nunca: cada dedo, a su mando.
+   * - Con solo el desplazamiento bloqueado (utils/modoConcierto.js), si ninguno está en un mando.
+   */
+  function esGesto(cuantos, fuera) {
+    if (cuantos < 2 || vistaQuieta()) return false;
+    if (getBloqueoVista().panLocked) return fuera === cuantos;
+    return !multitouchControlsEnabled || fuera >= 1;
+  }
+
   function updateNavGestureFlagFromCapture() {
     let totalTouches = 0;
     let nonInteractiveTouches = 0;
@@ -575,12 +588,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       totalTouches++;
       if (!isInteractive) nonInteractiveTouches++;
     });
-    // Sin multitouch: cualquier toque con 2+ dedos activa navegación (bloquea controles)
-    // Con multitouch: solo si al menos un dedo está en zona no interactiva
-    // Con la vista quieta (el candado), ningún gesto: cada dedo, a su mando
-    const navActive = !vistaQuieta() && (multitouchControlsEnabled
-      ? (totalTouches >= 2 && nonInteractiveTouches >= 1)
-      : (totalTouches >= 2));
+    const navActive = esGesto(totalTouches, nonInteractiveTouches);
     const wasActive = window.__synthNavGestureActive;
     window.__synthNavGestureActive = navActive;
     outer.classList.toggle('is-gesturing', navActive);
@@ -1546,6 +1554,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   /** ¿Se queda el dedo (o el ratón) con lo que hay debajo? Un dedo de la vista, nunca. */
   function esInteractivo(ev) {
     if (ev.pointerType === 'touch' && esDedoDeLaVista(ev.pointerId)) return false;
+    if (ev.pointerType === 'touch' && enConcierto(ev.target) && esMando(ev.target)) return true;
     return isInteractiveTarget(ev.target);
   }
 
@@ -1635,11 +1644,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       }
     });
     activeTouchCount = touchCount;
-    // Sin multitouch: cualquier toque con 2+ dedos activa navegación (bloquea controles)
-    // Con multitouch: solo si al menos un dedo está en zona no interactiva
-    const next = !vistaQuieta() && (multitouchControlsEnabled
-      ? (touchCount >= 2 && nonInteractiveCount >= 1)
-      : (touchCount >= 2));
+    const next = esGesto(touchCount, nonInteractiveCount);
     if (next !== navGestureActive) {
       navGestureActive = next;
       window.__synthNavGestureActive = navGestureActive;

@@ -26,6 +26,7 @@ import { getPinColorMenu, PIN_CSS_COLORS } from './pinColorMenu.js';
 import { flashPinGlow } from './glowManager.js';
 import { applyBox, requireBox } from '../utils/panelBox.js';
 import { pulsacionLarga } from '../utils/pulsacionLarga.js';
+import { enConcierto, calladoEnConcierto } from '../utils/modoConcierto.js';
 import { mandaLaVista, TOQUE_PX } from '../utils/mandosAlTacto.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -419,6 +420,7 @@ export class LargeMatrix {
 
       ev.preventDefault();
       ev.stopPropagation();
+      if (calladoEnConcierto(ev)) return;
 
       this._showColorMenu(btn, ev.clientX, ev.clientY);
     };
@@ -426,7 +428,7 @@ export class LargeMatrix {
 
     // Long press para táctil
     this._onTouchStart = ev => {
-      if (ev.touches.length !== 1) return;
+      if (ev.touches.length !== 1 || enConcierto(table)) return;
 
       const btn = this._pinFromEvent(ev);
       if (!btn) return;

@@ -148,6 +148,7 @@ import {
 import { STORAGE_KEYS } from './utils/constants.js';
 import { iluminar } from './ui/brilloMando.js';
 import { aSuCapa, deSuCapa } from './utils/capaDeMando.js';
+import { enConcierto } from './utils/modoConcierto.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from './utils/mandosAlTacto.js';
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
 import { flashGlow } from './ui/glowManager.js';
@@ -1923,8 +1924,8 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
       // Iniciar módulo de audio si no lo está
       if (!module.isStarted) module.start();
       // Comprobar si el pointer está sobre el handle
-      // (encendido en la vista general, se coge desde cualquier punto del joystick)
-      handleGrabbed = isPointerOnHandle(ev) || (ev.pointerType === 'touch' && mandaLaVista(padEl));
+      // (encendido en la vista general, o en concierto, se coge desde cualquier punto del joystick)
+      handleGrabbed = isPointerOnHandle(ev) || (ev.pointerType === 'touch' && (mandaLaVista(padEl) || enConcierto(padEl)));
       if (handleGrabbed) {
         aSuCapa(padEl);
         padEl.setPointerCapture(ev.pointerId);

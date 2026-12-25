@@ -23,6 +23,7 @@ import { pulsados } from '../core/pulsados.js';
 import { alCambiarTecla, teclasBajadas } from '../core/teclasDeAqui.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
+import { calladoEnConcierto } from '../utils/modoConcierto.js';
 
 // ─── Constantes ─────────────────────────────────────────────────────────────
 
@@ -234,7 +235,7 @@ export function ponerSitioDelTeclado(el, { vivo }) {
     e.preventDefault();
     const which = _detectKeyboard(e.target);
     // Un dedo que mantiene una nota no está pidiendo el menú: ese, en la madera o en el cuero
-    if (which && e.pointerType === 'touch') return;
+    if ((which && e.pointerType === 'touch') || calladoEnConcierto(e)) return;
     _showContextMenu(e.clientX, e.clientY, which);
   });
 }
@@ -775,6 +776,7 @@ function _keyboardControlInfo(which) {
 function _setupContextMenu() {
   container.addEventListener('contextmenu', (e) => {
     e.preventDefault();
+    if (calladoEnConcierto(e)) return;
     const which = _detectKeyboard(e.target);
     _showContextMenu(e.clientX, e.clientY, which);
   });

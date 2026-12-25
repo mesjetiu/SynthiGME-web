@@ -44,6 +44,7 @@ import { registerTooltipHideCallback, hideOtherTooltips } from './tooltipManager
 import { pinFromEvent } from './largeMatrix.js';
 import { iluminar } from './brilloMando.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
+import { enConcierto } from '../utils/modoConcierto.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // LABEL GENERATION
@@ -728,7 +729,7 @@ export class MatrixTooltip {
     
     // Check duration - reject long presses (those might be drags)
     const duration = Date.now() - this._touchStartTime;
-    if (duration > this.tapMaxDuration) {
+    if (duration > this.tapMaxDuration && !enConcierto(btn)) {
       this._resetTouchState();
       return;
     }
@@ -765,8 +766,8 @@ export class MatrixTooltip {
   }
   
   /**
-   * Un toque en un pin. El primero enseña su cartelito, y con «Pines con un solo toque» además lo pone;
-   * el segundo, con el cartelito a la vista, lo pone.
+   * Un toque en un pin. El primero enseña su cartelito, y con «Pines con un solo toque» o en modo
+   * concierto (utils/modoConcierto.js) además lo pone; el segundo, con el cartelito a la vista, lo pone.
    * @returns {boolean} true si el toque se queda en enseñarlo
    */
   _elegirPin(btn) {
@@ -779,7 +780,7 @@ export class MatrixTooltip {
     const maps = this._getMapsForTable(btn.closest('table'));
     const content = maps && this._getTooltipText(parseInt(btn.dataset.row, 10), parseInt(btn.dataset.col, 10), maps, btn);
     if (content) this.show(btn, content);
-    return localStorage.getItem(STORAGE_KEYS.SINGLE_TAP_PINS) !== 'true';
+    return localStorage.getItem(STORAGE_KEYS.SINGLE_TAP_PINS) !== 'true' && !enConcierto(btn);
   }
   
   /**

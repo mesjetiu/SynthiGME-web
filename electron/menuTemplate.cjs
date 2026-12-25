@@ -185,7 +185,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     label: t('menu.view'),
     submenu: [
       { id: 'bloqueo', label: t(bloqueo.vista ? 'quickbar.group.holdView' : 'quickbar.group.holdWindow'), enabled: false },
-      marca('bloqueoPan', t('quickbar.hold.pan'), bloqueo.pan, 'setLockPan', (enabled) => ({ enabled }), { enabled: bloqueo.posible }),
+      marca('bloqueoPan', `${t('quickbar.hold.pan')} · ${t('quickbar.hold.pan.detail')}`, bloqueo.pan, 'setLockPan', (enabled) => ({ enabled }), { enabled: bloqueo.posible }),
       marca('bloqueoZoom', t('quickbar.hold.zoom'), bloqueo.zoom, 'setLockZoom', (enabled) => ({ enabled }), { enabled: bloqueo.posible }),
       raya,
       orden('zoomIn', t('menu.view.zoomIn'), 'zoomIn', undefined, { accelerator: 'CmdOrCtrl+Plus' }),

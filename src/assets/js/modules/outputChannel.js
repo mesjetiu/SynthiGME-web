@@ -31,6 +31,7 @@ const COLOR_MAP = {
 import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
 import { iluminar } from '../ui/brilloMando.js';
 import { aSuCapa, deSuCapa } from '../utils/capaDeMando.js';
+import { enConcierto } from '../utils/modoConcierto.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { outputChannelConfig } from '../configs/index.js';
 import { faderToGain } from '../utils/voltageConstants.js';
@@ -448,7 +449,7 @@ export class OutputChannel extends Module {
     
     // ─────────────────────────────────────────────────────────────────────
     // Al tacto, en la vista general del modo zoom (utils/mandosAlTacto.js): el
-    // primer toque solo enciende el deslizador. Encendido, el dedo lo mueve desde
+    // primer toque solo enciende el deslizador. Encendido, o en concierto, el dedo lo mueve desde
     // cualquier punto suyo, en relativo: si no, arrastrar fuera del asa no
     // movería ni el deslizador ni la vista.
     // ─────────────────────────────────────────────────────────────────────
@@ -494,7 +495,7 @@ export class OutputChannel extends Module {
     // ─────────────────────────────────────────────────────────────────────
     slider.addEventListener('pointerdown', (ev) => {
       arrastre = null;
-      sinNativo = ev.pointerType === 'touch' && mandaLaVista(slider);
+      sinNativo = ev.pointerType === 'touch' && (mandaLaVista(slider) || enConcierto(slider));
       if (shouldBlockInteraction(ev)) { thumbGrabbed = false; return; }
       // Thumb-only: comprobar si el pointer está sobre el thumb
       // El slider es vertical (writing-mode: vertical-lr, direction: rtl)

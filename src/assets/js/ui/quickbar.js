@@ -251,7 +251,7 @@ export function setupMobileQuickActionsBar() {
   function updateTabAviso() { tabAviso.hidden = updateBadge.hidden && !salaActual.aviso && !grabandoSesion; }
 
   // Mandan en la ventana flotante con el foco y, si no la hay, en la vista general (candado.js)
-  const btnPan = opcion('btnLockPan', 'ti-hand-stop', 'quickbar.hold.pan');
+  const btnPan = opcion('btnLockPan', 'ti-hand-stop', 'quickbar.hold.pan', { detalle: 'quickbar.hold.pan.detail' });
   const btnZoom = opcion('btnLockZoom', 'ti-zoom-cancel', 'quickbar.hold.zoom');
 
   const btnPatches = opcion('btnPatches', 'ti-files', 'quickbar.patches',

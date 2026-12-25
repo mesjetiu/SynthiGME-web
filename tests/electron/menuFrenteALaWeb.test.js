@@ -229,8 +229,8 @@ describe('El menú de escritorio frente a la web', () => {
       await esperar();
       for (const [id, donde] of Object.entries(BARRA_RAPIDA)) {
         const b = document.getElementById(id);
-        // Aprender lleva detrás lo que es
-        if (id === 'btnAprender') assert.ok(opcion(donde).label.startsWith(boton(b)), idioma);
+        // Aprender y el candado llevan detrás lo que es
+        if (id === 'btnAprender' || id === 'btnLockPan') assert.ok(opcion(donde).label.startsWith(boton(b)), idioma);
         else if (id !== 'btnPip' && id !== 'btnGeneralSettings') mira(`${idioma} ${id}`, boton(b), opcion(donde).label, !b.textContent.trim());
       }
       mira(`${idioma} btnPip`, boton(document.getElementById('btnPip')), opcion('panelesFlotantes').label);

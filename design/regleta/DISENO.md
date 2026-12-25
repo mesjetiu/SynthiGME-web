@@ -94,7 +94,7 @@ La tabla se queda para quien prefiera verlo todo junto.
 - **MIC AMP**: el plano es el D100-11 C1 (manual técnico, PDF 40): dos operacionales, de 44 a 70 dB, y no deja pasar la continua. Eso es para un micrófono a secas; el de un ordenador llega ya amplificado por la
   tarjeta, así que aquí sube 20 dB. De serie, a INPUT 1 y 2, como dice el *Handbook* (PDF 17).
 - **Lo elegido en Linux se recuerda por el nombre** del programa y vuelve al abrirlo. Una salida que se quedaría muda va mientras a la tarjeta por defecto.
-- Se comprueba con `probar_conexiones.mjs`, aquí al lado (`servir.mjs` lo sirve), y con `design/multicanal/aplicacion/cables.mjs` contra un PipeWire de verdad.
+- Se comprueba con `probar_conexiones.mjs`, aquí al lado (`servir.mjs` lo sirve); en un móvil tumbado, con `probar_caja_baja.mjs` (que quepa, y que se desplace con el dedo); y con `design/multicanal/aplicacion/cables.mjs` contra un PipeWire de verdad.
 
 ## La llave
 

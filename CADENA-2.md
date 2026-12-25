@@ -194,7 +194,7 @@ el de afinar faltaba algo en el módulo: el Handbook avisa de que una nota soste
 siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si la secuencia está parada.
 
 **A8, hecho.** Los cinco, publicados: quitar graves, la resonancia, buscar los armónicos, ruido afinado y el banco de octavas. Todo lo que dicen que se oye está medido, y los filtros han
-hecho lo que dicen los planos: no ha habido que tocar ningún módulo. **Para A8b**: el curso `envolventes` está por añadir a `CURSOS` y a los textos, y hace falta un dibujo de la envolvente
+hecho lo que dicen los planos: no ha habido que tocar ningún módulo. Recorridos en Chromium, Firefox, WebKit y el escritorio; en Firefox, sin sonido, porque sin tarjeta no arranca el audio. **Para A8b**: el curso `envolventes` está por añadir a `CURSOS` y a los textos, y hace falta un dibujo de la envolvente
 (`dibujos.js`); las páginas del Handbook (32 a 38) y las de Grogono (15 y 16, el experimento 2; 27 y 28, el 8) ya están afinadas en el repo de los manuales; lo comprobado del módulo, en
 `module_research/envelope_shapers/comprobacion_2026-12.md`. **Ojo con la memoria**: las dos conversaciones comparten un tope, y con varios navegadores abiertos el sistema mata una página.
 El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
@@ -265,3 +265,4 @@ El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
 - **La regleta con Ardour** (R2), en Linux y en multicanal: abrir Ardour, tocar un enchufe y unirlos. Cerrar los dos, volver a abrirlos: ¿sigue el cable? Está probado con programas de prueba, no con Ardour.
 - **Los cinco tutoriales nuevos de los filtros** (A8): [quitar graves](https://mesjetiu.github.io/SynthiGME-web/?tutorial=quitar-graves), [la resonancia](https://mesjetiu.github.io/SynthiGME-web/?tutorial=resonancia), [buscar los armónicos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=buscar-armonicos), [ruido afinado](https://mesjetiu.github.io/SynthiGME-web/?tutorial=ruido-afinado) y [el banco de octavas](https://mesjetiu.github.io/SynthiGME-web/?tutorial=banco-de-octavas).
   Dos cosas solo las puede decir el oído: si en el banco, la quinta octava sola suena casi a «a» y la tercera a «u», y si los armónicos se distinguen al subir el filtro despacio.
+- **La caja de conexiones, en el móvil tumbado** (A8; lo vio él el 25-dic-2026): ya cabe, y si no, se desplaza con el dedo desde cualquier sitio. ¿Va bien ahora, tocando MIC AMP 1?

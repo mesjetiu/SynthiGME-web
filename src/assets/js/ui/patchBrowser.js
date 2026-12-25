@@ -916,8 +916,7 @@ export class PatchBrowser {
       const patch = await loadPatch(this.selectedPatchId);
       log.info(' Loaded patch:', patch ? patch.name : 'null');
       if (patch) {
-        exportPatchToFile(patch);
-        showToast(t('patches.exported'), { level: 'success' });
+        if (await exportPatchToFile(patch)) showToast(t('patches.exported'), { level: 'success' });
       } else {
         log.warn(' Patch not found in IndexedDB');
         showToast(t('patches.errorExporting'), { level: 'error' });

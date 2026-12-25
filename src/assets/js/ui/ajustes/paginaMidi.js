@@ -43,13 +43,13 @@ function filasDeAsignaciones() {
 
 /** Con sus avisos y su pregunta. Lo usa también el menú de escritorio (electronMenuBridge.js). */
 export const accionesMidi = {
-  exportar() {
-    midiLearnManager.downloadMappings();
-    showToast(t('settings.midi.exported'));
+  async exportar() {
+    if (await midiLearnManager.downloadMappings()) showToast(t('settings.midi.exported'));
   },
   async importar() {
-    const { success, count } = await midiLearnManager.uploadMappings();
-    if (success) showToast(t('settings.midi.imported', { count }));
+    const leido = await midiLearnManager.uploadMappings();
+    if (!leido) return; // no se ha elegido ninguno
+    if (leido.success) showToast(t('settings.midi.imported', { count: leido.count }));
     else showToast(t('settings.midi.importError'), { level: 'error', duration: 4000 });
   },
   async borrarTodas() {

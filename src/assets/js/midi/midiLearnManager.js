@@ -24,6 +24,7 @@ import { flashGlow } from '../ui/glowManager.js';
 import { perillaDe } from '../utils/perillas.js';
 import { interruptorDe } from '../ui/interruptores.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
+import { guardarFichero, elegirFichero } from '../utils/ficheros.js';
 
 const log = createLogger('MIDILearn');
 
@@ -463,45 +464,25 @@ class MIDILearnManagerClass {
   }
 
   /**
-   * Descarga los mappings como archivo JSON.
+   * Guarda los mappings en un archivo JSON.
+   * @returns {Promise<boolean>} Si ha quedado guardado
    */
   downloadMappings() {
-    const data = this.exportMappings();
-    const json = JSON.stringify(data, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `synthigme-midi-mappings-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    return guardarFichero(`synthigme-midi-mappings-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(this.exportMappings(), null, 2));
   }
 
   /**
    * Abre un selector de archivo para importar mappings.
-   * @returns {Promise<{success: boolean, count: number, error?: string}>}
+   * @returns {Promise<{success: boolean, count: number, error?: string}|null>} null si no se elige ninguno
    */
   async uploadMappings() {
-    return new Promise((resolve) => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.json';
-      input.addEventListener('change', async () => {
-        const file = input.files[0];
-        if (!file) {
-          resolve({ success: false, count: 0, error: 'No file selected' });
-          return;
-        }
-        try {
-          const text = await file.text();
-          const data = JSON.parse(text);
-          resolve(this.importMappings(data));
-        } catch (err) {
-          resolve({ success: false, count: 0, error: `Error al leer: ${err.message}` });
-        }
-      });
-      input.click();
-    });
+    const file = await elegirFichero();
+    if (!file) return null;
+    try {
+      return this.importMappings(JSON.parse(await file.text()));
+    } catch (err) {
+      return { success: false, count: 0, error: `Error al leer: ${err.message}` };
+    }
   }
 
   // ── Limpieza ───────────────────────────────────────────────────────────

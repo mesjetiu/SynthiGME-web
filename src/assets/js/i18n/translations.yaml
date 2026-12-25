@@ -90,6 +90,61 @@ common.ok:
   pt: OK
   cs: OK
 
+common.close:
+  en: Close
+  es: Cerrar
+  fr: Fermer
+  de: Schließen
+  it: Chiudi
+  pt: Fechar
+  cs: Zavřít
+
+# Guardar ficheros (utils/ficheros.js)
+files.savedInDownloads:
+  en: "Saved in Downloads, SynthiGME folder"
+  es: "Guardado en Descargas, carpeta SynthiGME"
+  fr: "Enregistré dans Téléchargements, dossier SynthiGME"
+  de: "Gespeichert in Downloads, Ordner SynthiGME"
+  it: "Salvato in Download, cartella SynthiGME"
+  pt: "Guardado em Transferências, pasta SynthiGME"
+  cs: "Uloženo ve Stažených, složka SynthiGME"
+
+files.saved:
+  en: "Saved"
+  es: "Guardado"
+  fr: "Enregistré"
+  de: "Gespeichert"
+  it: "Salvato"
+  pt: "Guardado"
+  cs: "Uloženo"
+
+files.share:
+  en: "Share"
+  es: "Compartir"
+  fr: "Partager"
+  de: "Teilen"
+  it: "Condividi"
+  pt: "Partilhar"
+  cs: "Sdílet"
+
+files.saveError:
+  en: "“{name}” could not be saved"
+  es: "No se ha podido guardar «{name}»"
+  fr: "Impossible d'enregistrer « {name} »"
+  de: "„{name}“ konnte nicht gespeichert werden"
+  it: "Impossibile salvare «{name}»"
+  pt: "Não foi possível guardar «{name}»"
+  cs: "Soubor „{name}“ se nepodařilo uložit"
+
+files.shareError:
+  en: "It is saved, but it could not be shared"
+  es: "Está guardado, pero no se ha podido compartir"
+  fr: "Le fichier est enregistré, mais n'a pas pu être partagé"
+  de: "Die Datei ist gespeichert, konnte aber nicht geteilt werden"
+  it: "Il file è salvato, ma non è stato possibile condividerlo"
+  pt: "Está guardado, mas não foi possível partilhar"
+  cs: "Soubor je uložen, ale nepodařilo se ho sdílet"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # MODAL DE AJUSTES GENERALES
 # ═══════════════════════════════════════════════════════════════════════════════

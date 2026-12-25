@@ -8,6 +8,7 @@ import {
   loadRecordingBitrate, saveRecordingBitrate,
   loadRecordingRouting, saveRecordingRouting
 } from '../state/storage.js';
+import { guardarFichero } from '../utils/ficheros.js';
 
 const log = createLogger('RecordingEngine');
 
@@ -818,20 +819,8 @@ export class RecordingEngine {
     }
   }
 
-  /**
-   * Trigger file download
-   */
   _downloadBlob(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    // Con margen: en un móvil lento, o si pregunta dónde guardarlo, 1 s no bastaba
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return guardarFichero(filename, blob);
   }
 
   /**

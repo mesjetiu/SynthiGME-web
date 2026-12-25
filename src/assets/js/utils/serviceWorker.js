@@ -1,6 +1,7 @@
 // Módulo de registro del Service Worker
 // Gestiona actualizaciones y prompts al usuario
 
+import { enAndroid } from './entorno.js';
 import { t } from '../i18n/index.js';
 import { ConfirmDialog } from '../ui/confirmDialog.js';
 import { createLogger } from './logger.js';
@@ -68,8 +69,7 @@ export function registerServiceWorker() {
     return;
   }
   
-  // Lo pone Capacitor en la página antes de cargarla (capacitor/)
-  if (window.Capacitor?.isNativePlatform?.()) {
+  if (enAndroid()) {
     log.info('Envoltorio de Android detectado, saltando registro de Service Worker');
     return;
   }

@@ -254,6 +254,7 @@ export function hasLastState() {
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { STORAGE_KEYS } from '../utils/constants.js';
+import { guardarFichero, elegirFichero } from '../utils/ficheros.js';
 
 /** Número de pistas por defecto */
 const DEFAULT_RECORDING_TRACKS = 2;
@@ -358,31 +359,15 @@ export function saveRecordingRouting(matrix) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Exporta un patch a un archivo JSON descargable.
+ * Exporta un patch a un archivo JSON.
  * @param {Object} patch - Patch a exportar
  * @param {string} [filename] - Nombre del archivo (sin extensión)
+ * @returns {Promise<boolean>} Si ha quedado guardado
  */
 export function exportPatchToFile(patch, filename) {
-  const name = filename || patch.name || 'patch';
-  const safeName = name.replace(/[^a-z0-9_-]/gi, '_');
+  const safeName = (filename || patch.name || 'patch').replace(/[^a-z0-9_-]/gi, '_');
   const { id: _id, ...contenido } = patch; // el id solo vale en esta base de datos
-  const json = JSON.stringify(contenido, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${safeName}.sgme.json`;
-  link.style.display = 'none';
-  document.body.appendChild(link);
-  
-  // Usar setTimeout para asegurar que el DOM procese el link
-  // antes de hacer click (evita problemas con modales abiertos)
-  setTimeout(() => {
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, 0);
+  return guardarFichero(`${safeName}.sgme.json`, JSON.stringify(contenido, null, 2));
 }
 
 /**
@@ -407,37 +392,12 @@ export function leerPatch(texto, archivo = '') {
  * Importa un patch desde un archivo JSON.
  * @returns {Promise<Object|null>} Patch importado; null si no se elige ninguno
  */
-export function importPatchFromFile() {
-  return new Promise((resolve, reject) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    // En el móvil manda el tipo, y un .json recibido por mensajería o bajado de la
-    // nube llega como texto o como binario: sin esos dos no se puede ni elegir
-    input.accept = '.json,application/json,text/plain,application/octet-stream';
-    input.style.display = 'none';
-    
-    input.oncancel = () => {
-      input.remove();
-      resolve(null);
-    };
-    
-    input.onchange = async (event) => {
-      input.remove();
-      const file = event.target.files[0];
-      if (!file) {
-        resolve(null);
-        return;
-      }
-      
-      try {
-        resolve(leerPatch(await file.text(), file.name));
-      } catch (err) {
-        reject(new Error(`Failed to parse file: ${err.message}`));
-      }
-    };
-    
-    // Dentro del documento: hay navegadores móviles que, suelto, no avisan
-    document.body.appendChild(input);
-    input.click();
-  });
+export async function importPatchFromFile() {
+  const file = await elegirFichero();
+  if (!file) return null;
+  try {
+    return leerPatch(await file.text(), file.name);
+  } catch (err) {
+    throw new Error(`Failed to parse file: ${err.message}`);
+  }
 }

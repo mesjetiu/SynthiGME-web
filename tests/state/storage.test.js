@@ -165,14 +165,9 @@ describe('exportPatchToFile', () => {
     assert.ok(capturedLinks[0].href.startsWith('blob:'));
   });
 
-  it('revoca la URL del blob después de la descarga', async () => {
-    const patch = { name: 'Revoke Test', modules: {} };
-    
-    exportPatchToFile(patch);
-    await new Promise(resolve => setTimeout(resolve, 10));
-    
-    assert.equal(revokedUrls.length, 1);
-    assert.ok(revokedUrls[0].startsWith('blob:'));
+  it('no revoca la URL enseguida: en un móvil lento la descarga aún no ha empezado', async () => {
+    assert.equal(await exportPatchToFile({ name: 'Revoke Test', modules: {} }), true);
+    assert.equal(revokedUrls.length, 0);
   });
 
   it('serializa el patch con formato legible (indentación)', async () => {

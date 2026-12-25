@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (24-dic-2026): 25 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los ocho de los teclados, los nueve del secuenciador, el de afinarlo y el del Gabinete de Cuenca. Carlos aprobó el primero, «Haz sonar un
+**Estado (25-dic-2026): 30 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca y los cinco que faltaban de los filtros. Carlos aprobó el primero, «Haz sonar un
 oscilador»; de los demás aún no ha dicho nada. El curso se sigue entero sin esperar (`CADENA-2.md`, A7 a A12), y lo que él diga manda sobre los siguientes. Están en `src/assets/js/tutoriales/`, solo en
 español (abajo, «Lo que hay hecho»).
 
@@ -144,7 +144,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 | `metas.js` | Una meta sobre el Synthi: qué es, si está hecha, hacerla |
 | `grabado.js` | Lo que hay grabado en el secuenciador: si está lo que se pide, y escribirlo |
 | `filas.js`, `modulos.js` | El nombre de cada fila y columna de las dos matrices, y la caja de cada aparato, sacados de los blueprints |
-| `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos, filtro, altura, notas de un teclado, mapa de paneles, años |
+| `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos, filtro (también con su pico, una banda o ruido), banco de octavas, altura, notas de un teclado, mapa de paneles, años |
 | `guia.js` | Por qué paso se va, las fotos, atrás, repetir, reponer, lo montado, comparar, seguir otro día |
 | `memoria.js` | La copia de lo que había y el progreso, en `localStorage` |
 | `sitio.js`, `aro.js` | Dónde se ve lo señalado; el aro, la fila y la columna |
@@ -190,6 +190,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
     node design/tutoriales/publicado.mjs <carpeta> pie teclado-altura  # lo mismo en la web publicada (pc, movil, pie; WEB=otra dirección)
     node design/tutoriales/medir_teclados.mjs         # los números de los que salen los textos de los teclados
     node design/tutoriales/medir_secuenciador.mjs     # y los del secuenciador
+    node design/tutoriales/medir_filtros.mjs          # y los de los filtros; con un trozo del nombre, solo esa parte
 
 ### Tests
 
@@ -263,11 +264,11 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
 | 4.1 | **Quitar agudos** *(hecho)* | El pasa bajos sobre una sierra | ● |
-| 4.2 | Quitar graves | El pasa altos; los dos juntos dejan una banda | ● |
-| 4.3 | La resonancia | Una joroba en el corte, hasta que el filtro canta solo | ●● M |
-| 4.4 | Buscar los armónicos | Un filtro estrecho recorre el sonido y los va sacando de uno en uno | ●● M |
-| 4.5 | Ruido afinado | Viento y silbidos: tocar una melodía con ruido | ●● M |
-| 4.6 | El banco de octavas | Ocho bandas fijas, y para qué sirve si ya hay filtros | ●● M |
+| 4.2 | **Quitar graves** *(hecho)* | El pasa altos; los dos juntos dejan una banda | ● |
+| 4.3 | **La resonancia** *(hecho)* | Una joroba en el corte, hasta que el filtro canta solo | ●● M |
+| 4.4 | **Buscar los armónicos** *(hecho)* | Un filtro estrecho recorre el sonido y los va sacando de uno en uno | ●● M |
+| 4.5 | **Ruido afinado** *(hecho)* | Viento y silbidos: tocar una melodía con ruido | ●● M |
+| 4.6 | **El banco de octavas** *(hecho)* | Ocho bandas fijas, y para qué sirve si ya hay filtros | ●● M |
 
 ### 5. Las envolventes
 

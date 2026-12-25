@@ -33,6 +33,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Tutoriales de los teclados** (☰ → Aprender, en español): ocho, en dos cursos nuevos. La altura, el disparo y la fuerza, cada una por su lado; ligar o atacar; resbalar de una
   nota a otra; los dos teclados a la vez; afinar la octava, y poner de acuerdo los dos. Se tocan con el ratón, los dedos o un teclado MIDI.
   - Con el móvil de pie, la tarjeta de un tutorial ya no sale recortada y lo de más abajo del Synthi (el teclado) puede subir por encima de ella.
+- **Tutoriales de los filtros** (☰ → Aprender, en español): cinco más. Quitar graves y quedarse con una banda, la resonancia hasta que el filtro canta solo, buscar los armónicos de un sonido de uno en uno,
+  ruido que se toca como una melodía, y el banco de octavas.
 - **Tutoriales del secuenciador** (☰ → Aprender, en español): diez. Grabar un gesto del joystick, manejar el reloj, grabar una melodía tocada en el teclado, escribirla nota a nota sin
   tocar a tiempo, atrapar una melodía que ha salido al azar, corregir una nota sin tocar las demás, grabar el filtro encima de la melodía, que se repita sola con la cuarta llave, llevar el
   compás con un oscilador o con el azar, y afinar el secuenciador.

@@ -21,7 +21,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
 | A7 | Tutoriales: lo que queda del curso 1 (1.3 a 1.8) | **en curso** (25-dic-2026), en la rama `a7` |
 | A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | pendiente |
-| A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | **en curso** (25-dic-2026) |
+| A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
+| A8b | Tutoriales: las envolventes (5.1 a 5.6) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
 | A11 | Tutoriales: lo que queda de 2 y 10, recetas y retos | pendiente |
@@ -182,7 +183,7 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 
 - **A6**: 9.5 a 9.8, y 10.5 (afinar el secuenciador).
 - **A7**: 1.3 a 1.8. **A7b**: 3.1 a 3.3 y 3.5 a 3.8. Eran un solo eslabón, de 13 tutoriales.
-- **A8**: 4.2 a 4.6; 5.1 a 5.6.
+- **A8**: 4.2 a 4.6. **A8b**: 5.1 a 5.6. Eran un solo eslabón, de 11.
 - **A9**: 6.1, 6.3, 6.4, 6.6; 8.1 a 8.7. Los que usan el micrófono, con un audio de prueba en vez de micrófono, y diciéndolo si no lo hay.
 - **A10**: 7.1 a 7.8.
 - **A11**: 2.2 a 2.4 (el 2.5, El Gabinete de Cuenca, hecho el 24-dic-2026), 10.1, 10.4, 10.6 y el punto 8 del motor; tres recetas y los retos.
@@ -191,6 +192,12 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 **A6, hecho.** Los cinco, publicados: corregir un paso, otra capa encima, que se repita sola, relojes raros (un oscilador, dos a la vez, el azar) y afinar el secuenciador. Lo que se oye está medido. Para
 el de afinar faltaba algo en el módulo: el Handbook avisa de que una nota sostenida puede bailar al grabarla, y aquí no bailaba nunca. Ahora sí, y se quita como dice el libro. Quedan metas nuevas para los
 siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si la secuencia está parada.
+
+**A8, hecho.** Los cinco, publicados: quitar graves, la resonancia, buscar los armónicos, ruido afinado y el banco de octavas. Todo lo que dicen que se oye está medido, y los filtros han
+hecho lo que dicen los planos: no ha habido que tocar ningún módulo. **Para A8b**: el curso `envolventes` está por añadir a `CURSOS` y a los textos, y hace falta un dibujo de la envolvente
+(`dibujos.js`); las páginas del Handbook (32 a 38) y las de Grogono (15 y 16, el experimento 2; 27 y 28, el 8) ya están afinadas en el repo de los manuales; lo comprobado del módulo, en
+`module_research/envelope_shapers/comprobacion_2026-12.md`. **Ojo con la memoria**: las dos conversaciones comparten un tope, y con varios navegadores abiertos el sistema mata una página.
+El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
 
 ## A13. Repaso, y la hoja de escucha
 
@@ -256,3 +263,5 @@ siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si l
 - **MIC AMP** (R2), con un micrófono: tocar el enchufe del MIC AMP 1, unirlo, y subir INPUT 1. ¿Llega con fuerza bastante, o de más?
 - **La luz de las clavijas** (R2): ¿sigue bien al sonido, o distrae?
 - **La regleta con Ardour** (R2), en Linux y en multicanal: abrir Ardour, tocar un enchufe y unirlos. Cerrar los dos, volver a abrirlos: ¿sigue el cable? Está probado con programas de prueba, no con Ardour.
+- **Los cinco tutoriales nuevos de los filtros** (A8): [quitar graves](https://mesjetiu.github.io/SynthiGME-web/?tutorial=quitar-graves), [la resonancia](https://mesjetiu.github.io/SynthiGME-web/?tutorial=resonancia), [buscar los armónicos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=buscar-armonicos), [ruido afinado](https://mesjetiu.github.io/SynthiGME-web/?tutorial=ruido-afinado) y [el banco de octavas](https://mesjetiu.github.io/SynthiGME-web/?tutorial=banco-de-octavas).
+  Dos cosas solo las puede decir el oído: si en el banco, la quinta octava sola suena casi a «a» y la tercera a «u», y si los armónicos se distinguen al subir el filtro despacio.

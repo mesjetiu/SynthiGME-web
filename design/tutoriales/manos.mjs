@@ -104,7 +104,8 @@ export async function conManos(QUE, SALIDA, web) {
       const [w, h] = [Math.min(90, l.w / 4), Math.min(70, l.h / 4)];
       const falta = (v, de, a) => Math.max(de - v, 0) + Math.min(a - v, 0);
       const [dx, dy] = [falta(a.cx, l.x + w, l.x + l.w - w), falta(a.cy, l.y + h, l.y + l.h - h)];
-      if (Math.hypot(dx, dy) < 12) return;
+      // Menos de 15 px, para el móvil, es dejar el dedo quieto: saldría un menú
+      if (Math.hypot(dx, dy) < 20) return;
       const de = await vacio(l.x + l.w / 2 - dx / 2, l.y + l.h / 2 - dy / 2);
       await arrastra(de, [de[0] + dx, de[1] + dy]);
       await llegar();

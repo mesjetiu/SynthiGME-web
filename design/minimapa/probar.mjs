@@ -35,7 +35,9 @@ for (const [nombre, width, height] of TAMANOS) {
   await p.addInitScript(() => localStorage.setItem('synthigme-encender-al-abrir', 'true'));
   await p.goto(`http://127.0.0.1:${srv.address().port}/`);
   await p.waitForFunction(() => window.__synthAnimateToPanel && document.querySelector('.minimapa'), null, { timeout: 90000 });
-  await p.waitForTimeout(5000);
+  // La pantalla de carga, encima, se quedaría los toques (WebKit tarda más)
+  await p.waitForFunction(() => !document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[class*="splash"]'), null, { timeout: 60000 });
+  await p.waitForTimeout(2500);
   const di = (que, bien, dato = '') => { if (!bien) mal++; console.log(`${CUAL} ${nombre}: ${bien ? 'bien' : 'MAL '} ${que} ${dato}`); };
   const visible = () => p.evaluate(() => document.querySelector('.minimapa').classList.contains('es-visible'));
   const vista = () => p.evaluate(() => window.__synthViewTransform);
@@ -74,13 +76,22 @@ for (const [nombre, width, height] of TAMANOS) {
   await p.evaluate(() => {
     window.__tocado = 0;
     for (const q of ['pointerdown', 'click']) document.getElementById('viewportOuter').addEventListener(q, () => window.__tocado++, true);
+    window.__deSalida = window.__synthViewTransform.offsetX;
     window.__synthAnimateToPanel('panel-2', 0); // a otro: parada, en el móvil no saldría
   });
-  await p.waitForTimeout(400);
+  // Con la máquina cargada, el fotograma puede tardar: se pulsa cuando la vista ya está allí
+  await p.waitForFunction(() => window.__synthViewTransform.offsetX !== window.__deSalida && document.querySelector('.minimapa.es-visible'), null, { polling: 30 });
+  await p.waitForTimeout(100);
   const antes = await vista();
   const [px, py] = [caja.x + caja.w * 0.15, caja.y + caja.h * 0.5];
   if (movil && CUAL === 'chromium') await p.touchscreen.tap(px, py); else await p.mouse.click(px, py);
-  await p.waitForTimeout(800);
+  // WebKit, repintando lo recién ampliado, tarda en atender el toque: hasta que se mueva y se pare
+  await p.waitForFunction((x) => {
+    const v = window.__synthViewTransform.offsetX;
+    const parada = v !== x && v === window.__anterior;
+    window.__anterior = v;
+    return parada;
+  }, antes.offsetX, { polling: 200, timeout: 8000 }).catch(() => {});
   const despues = await vista();
   const enMedio = await p.evaluate(() => document.elementsFromPoint(innerWidth / 2, innerHeight / 2).map(e => e.closest('.panel')?.id).find(Boolean));
   di('al pulsar en el panel 5, va a él con el mismo zoom', enMedio === 'panel-5' && despues.scale === antes.scale, JSON.stringify([enMedio, antes, despues]));

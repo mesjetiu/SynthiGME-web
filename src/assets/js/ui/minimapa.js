@@ -59,6 +59,7 @@ export function crearMinimapa({ irA, escalaDeEncaje, doc = document, ventana = w
   let mapa = null;         // lo que mide en pantalla
   let medidoCon = '';      // la ventana con la que se midió
   let deCerca = false;
+  let cabeSacarlo = false; // de cerca y sin el candado: pintado, se vea o no
   let visible = false;
   let soloAlMoverse = false;
   let ultima = null;
@@ -154,7 +155,12 @@ export function crearMinimapa({ irA, escalaDeEncaje, doc = document, ventana = w
     ultima = vista;
     if (isModoZoom()) deCerca = isVistaMueble() ? getAplanadoObjetivo() === 1 : planoSegunEscala(vista.s / escalaDeEncaje(), deCerca);
     else deCerca = false;
-    if (!deCerca || getBloqueoVista().panLocked) {
+    const sale = deCerca && !getBloqueoVista().panLocked;
+    if (sale !== cabeSacarlo) {
+      cabeSacarlo = sale;
+      el.classList.toggle('esta-cerca', sale);
+    }
+    if (!sale) {
       if (visible) enseñar(false);
       return;
     }

@@ -495,7 +495,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   /** El viaje que manda: si empieza otro, el de antes se deja. */
   let viaje = 0;
 
-  /** Lleva la vista a otra, animada. */
+  /** Lleva la vista a otra, animada. El primer fotograma puede traer una hora anterior a la de salida: cuenta como el principio. */
   function viajar({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY }, duration) {
     const este = ++viaje;
     const startScale = scale;
@@ -510,7 +510,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
     function animateStep(currentTime) {
       if (este !== viaje) return;
       const elapsed = currentTime - startTime;
-      // El fotograma puede venir con una hora anterior a la de salida, y la duración ser 0: nunca antes del principio
       const progress = duration > 0 ? Math.min(Math.max(elapsed / duration, 0), 1) : 1;
       const eased = easeInOutCubic(progress);
       

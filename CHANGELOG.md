@@ -32,6 +32,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   Synthi de Cuenca, con las cajas, los conectores y los rótulos en su sitio.
 - **El Invertor/Buffer del panel 4** (planos D100-15 de 1982): suma un voltaje fijo (Offset) al que entra y lo saca igual, atenuado o del revés (Gain). Entrada en la
   columna 65 de la matriz de control y salida en la fila 122. Para tocar el teclado con la escala al revés, o corrida. Con OSC (`/invertor/gain`, `/invertor/offset`), patches y sala.
+- **Demos** (en marcha): patches que se tocan solos, con los mandos moviéndose a la vista. La primera, «Del pulso a la nota», se abre con el enlace `?demo=del-pulso-a-la-nota`: la ventana de la sesión
+  dice qué se está oyendo, se puede parar para seguir tocando desde ahí, y con deshacer vuelve lo que hubiera.
 - **Sonidos de ejemplo** (☰ → Sonidos de ejemplo, o la ventana de Patches): catorce montajes de los dos manuales del Synthi 100, listos para abrir y tocar. Siete suenan solos, cinco
   son para el teclado y dos los toca el secuenciador. Cada uno dice qué se oye, qué tocar en él y de qué página sale, y tiene su enlace (`?sonido=campana`). Abrir uno no pierde lo
   que se estaba haciendo: con deshacer vuelve todo, también lo grabado en el secuenciador.

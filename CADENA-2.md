@@ -39,9 +39,9 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
 | **G1c** | **Grabar la sesión, tercera parte: el escritorio abierto de verdad, y la prueba de diez minutos** | **hecho** (25-dic-2026), con un fallo arreglado |
 | **G1d** | **Arrastrar la ventana de la sesión con el dedo, y por qué se atrasa el reloj del sonido en una sesión larga** | **hecho** (25-dic-2026): con el dedo va, y el atraso es de la carga, a saltos; sin tocar código. Medirlo con tarjeta queda para cuando Carlos deje un ordenador |
-| D1a | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026), primera parte: la partitura y una demo escrita | **hecho** (25-dic-2026), en la rama `d1a`, sin publicar; ver «Lo hecho y lo que queda», en «D1» |
-| **D1a2** | **Las demos, segunda parte: que el programa la abra y la toque (puntos 1 y 2), y el enlace `?demo=`** | **en curso** (25-dic-2026) |
-| D1a3 | Las demos, tercera parte: la pestaña de Patches, ☰, el escritorio y los idiomas (lo que quede de los puntos 3 a 5) | pendiente, detrás de D1a2 |
+| D1a | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026), primera parte: la partitura y una demo escrita | **hecho** (25-dic-2026); ver «Lo hecho y lo que queda», en «D1» |
+| D1a2 | Las demos, segunda parte: que el programa la abra y la toque (puntos 1 y 2), y el enlace `?demo=` | **hecho y publicado** (25-dic-2026) |
+| **D1a3** | **Las demos, tercera parte: la pestaña de Patches, ☰ y el escritorio** | pendiente: lo siguiente |
 | D1b | Las demos: la que cambia sola, y las demás | pendiente, detrás de D1a3 |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
@@ -412,7 +412,7 @@ Salido de leer el código, para no volver a leerlo. En dos eslabones: primero D1
 
 ### Lo hecho y lo que queda (D1a, 25-dic-2026)
 
-**En la rama `d1a`, subida y sin publicar.** No se ve desde el programa.
+**Publicado con D1a2.**
 
 - `design/demos/`: `partitura.mjs` (`poner`, `pin`, `gesto`, `parte`), `del-pulso-a-la-nota.mjs`, `hacer.mjs` y `medir.mjs` (`--cada N`, `--wav fichero`). De `design/sonidos/medir.mjs` ha salido `tonos.mjs`, que usan los dos.
 - `src/assets/js/demos/catalogo.js` (`DEMOS`, `demoDe`, `textoDe`), `src/assets/demos/del-pulso-a-la-nota.sesion.json` (107 KB sin comprimir) y `tests/demos/demos.test.js`.
@@ -421,15 +421,19 @@ Salido de leer el código, para no volver a leerlo. En dos eslabones: primero D1
 **Medido, con el motor de prueba en Node y no en un navegador:** pico 0,50 y 0,47 (no topa); entre −22 y −31 dB eficaces hasta el segundo 100, y de ahí al final se apaga; el silencio más largo son los 1,8 s del final. Con el montaje entero en el ms 0
 suena desde el principio, pero en ese motor: que lo haga el reproductor en la aplicación está por ver. Cómo suena no lo ha oído nadie.
 
-**Queda**, por este orden:
+**D1a2 (25-dic-2026): se abre con `?demo=del-pulso-a-la-nota` y se toca.** `Sesiones.ponerDemo`, `demos/index.js` (`abrir`, `ofrecer`), `parte` en el reproductor y en `sesion:estado`, la línea en `ui/sesionVentana.js`, y los textos en los
+siete idiomas (`demos.delPulsoALaNota.…`: las claves no admiten guiones). Con el móvil tumbado la línea ocupa el sitio de la espera máxima, y la tarjeta se ve también con el Synthi apagado (la invitación, no: taparía la llave).
 
-1. `Sesiones.ponerDemo(sesion)` en `sesion/index.js`: lo del final de `abrir()` más `ponerEspera(Infinity)` y `tocar()`. `tocar()` pregunta por el tutorial después de cargar: si se dice que no, queda cargada y parada. Traducir los `salida/<n>/level` con
-   `posicionDelFader` al abrir. `parte` en `Reproductor` (`_avanzar` la guarda y avisa, `_olvidar` la pone a 0) y en `estado`; documentarla en `fichero.js`.
-2. Comprobar en la aplicación lo supuesto: el ms 0, la línea en la tira del móvil tumbado, y sin conexión.
-3. `demos/index.js`, `demos/lista.js`, `synth:demos` y `?demo=`; `ponerTarjeta` con `fuente` y `touch` que puedan faltar (y su botón «otros», que hoy pide `synth:sonidos`). En `patchBrowser.js`, `open({ ejemplos })` y `_verEjemplos` son de sí o no en
-   cuatro sitios, y la clase `patch-browser-modal--ejemplos` es la que cambia de pestaña.
-4. ☰ junto a `btnSonidos`, `menuTemplate.cjs` (línea 140), `electronMenuBridge.js` (58) y la tabla de `tests/electron/menuFrenteALaWeb.test.js` (25).
-5. Textos en los siete idiomas (`demos.del-pulso-a-la-nota.name`, `.hear`, `.1` a `.6`) y el test que los pide; el `LEEME.md` de `design/demos`; medir lo que gasta; probar en todo y publicar.
+**Comprobado sobre lo compilado**, con `design/demos/ver.mjs`, en Chromium, Firefox y WebKit, en ordenador, tumbado (764×324) y de pie: con todo el montaje en el ms 0 suena desde el principio, suena la nota de la tercera parte, la línea cabe,
+parar deja el Synthi como está y sonando, y un solo deshacer devuelve lo que había. Sin conexión, en Chromium: la que ya se ha abierto vuelve a abrirse y suena.
+En Firefox, todo menos el sonido, que en la máquina de las pruebas va mudo hasta en una página vacía. Los textos caben en la tira en los siete idiomas. No probado: en un móvil de verdad, ni en la aplicación de escritorio, ni lo que gasta.
+
+**Queda (D1a3):**
+
+1. `demos/lista.js` y `synth:demos`. En `patchBrowser.js`, `open({ ejemplos })` y `_verEjemplos` son de sí o no en cuatro sitios, y la clase `patch-browser-modal--ejemplos` es la que cambia de pestaña. En `demos/index.js`, `otros: null` pasa a `'synth:demos'`
+   (y el texto del botón, que hoy es «Otros sonidos»); y `?demo` a secas, o con una que no exista, a la lista: hoy se salta.
+2. ☰ junto a `btnSonidos`, `menuTemplate.cjs` (línea 140), `electronMenuBridge.js` (58) y la tabla de `tests/electron/menuFrenteALaWeb.test.js` (25).
+3. El `LEEME.md` de `design/demos`, medir lo que gasta, y probar en el escritorio.
 
 ## S2. La pantalla de carga y el diseño
 
@@ -599,6 +603,8 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 - **En el móvil, un patch cargado** (A1): ¿va sin cortes? Antes, con tres osciladores, un filtro y la reverberación, un aparato lento no llegaba.
 - **Cargar un patch mientras suena otro** (A1): ya no ha de oírse un golpe, solo un hueco cortísimo.
+- **La primera demo** (D1): [Del pulso a la nota](https://mesjetiu.github.io/SynthiGME-web/?demo=del-pulso-a-la-nota), un minuto y tres cuartos, con el botón «Escuchar». ¿Es esto lo que querías de una demo? ¿Se hace larga alguna parte, y
+  se entiende la línea que dice qué se oye? Está medida, pero no oída.
 - **Los catorce sonidos de ejemplo** (A2): ¿suena cada uno a lo que dice, y alguno sobra? Están medidos, pero no oídos.
   - Solos: [viento](https://mesjetiu.github.io/SynthiGME-web/?sonido=viento), [pizzicato](https://mesjetiu.github.io/SynthiGME-web/?sonido=pizzicato), [tres anillos](https://mesjetiu.github.io/SynthiGME-web/?sonido=tres-anillos), [grillos](https://mesjetiu.github.io/SynthiGME-web/?sonido=grillos), [motor](https://mesjetiu.github.io/SynthiGME-web/?sonido=motor), [espejo](https://mesjetiu.github.io/SynthiGME-web/?sonido=espejo), [batalla](https://mesjetiu.github.io/SynthiGME-web/?sonido=batalla).
   - De teclado: [campana](https://mesjetiu.github.io/SynthiGME-web/?sonido=campana), [órgano](https://mesjetiu.github.io/SynthiGME-web/?sonido=organo), [dos voces](https://mesjetiu.github.io/SynthiGME-web/?sonido=dos-voces), [gongs y soplos](https://mesjetiu.github.io/SynthiGME-web/?sonido=gongs-y-soplos), [portamento](https://mesjetiu.github.io/SynthiGME-web/?sonido=portamento).

@@ -4892,7 +4892,7 @@ label.settings-row,
 .esta-grabando .sesion-avance__como { color: #ff8a7f; }
 .sesion-avance__barra { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
 .sesion-avance__barra i { display: block; height: 100%; background: #ffd54f; transform: scaleX(0); transform-origin: left; }
-/* Dos líneas siempre, que la ventana no cambie de alto de una parte a otra */
+/* Dos líneas aunque sobre una, que la ventana no cambie de alto de una parte a otra */
 .sesion-parte { min-height: 2.6em; margin: 0; font-size: 0.85rem; line-height: 1.3; color: #ddd; }
 .sesion-parte[hidden] { display: none; }
 .sesion-espera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

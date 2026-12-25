@@ -40,10 +40,17 @@ export async function conManos(QUE, SALIDA, web) {
   const pide = () => page.evaluate(() => !!document.querySelector('.tutorial-tarjeta__texto--acercate'));
   const hecho = () => page.evaluate(() => !!document.querySelector('.tutorial-tarjeta.esta-hecho'));
   const titulo = () => page.evaluate(() => document.querySelector('.tutorial-tarjeta__cuerpo h2')?.innerText.trim());
+  const escala = () => page.evaluate(() => window.__synthNavState?.scale ?? 1);
   /** Como quien aprende: doble clic y, si aún es pequeño, separar los dedos o Ctrl y la rueda. */
   const acercarse = async () => {
-    if (await pide()) { const a = await aro(); await doble(a.cx, a.cy); await llegar(); }
-    for (let n = 0; n < 5 && await pide(); n++) {
+    // Si el primer doble toque no ha hecho nada (la máquina iba lenta y no lo ha visto doble), se repite
+    for (let vez = 0; vez < 2 && await pide(); vez++) {
+      const [a, antes] = [await aro(), await escala()];
+      await doble(a.cx, a.cy); await llegar();
+      if (await escala() !== antes) break;
+    }
+    for (let n = 0; n < 6 && await pide(); n++) {
+      await traer();
       const a = await aro();
       if (movil) {
         // Con los dedos fuera de lo que brilla: encima, un pulsador se dispara al posarlos
@@ -90,12 +97,8 @@ export async function conManos(QUE, SALIDA, web) {
       await page.mouse.up();
     }
   };
-  /** Acercarse y, si al separar los dedos se ha ido del todo a un borde, traerlo arrastrando. */
-  const aLaVista = async () => {
-    // Lo que brilla se ha quedado fuera de lo que se ve
-    const donde = page.locator('.tutorial-tarjeta button', { hasText: /^¿Dónde está\?$/ });
-    if (await donde.isVisible()) { await pulsar('¿Dónde está\\?'); await llegar(); }
-    await acercarse();
+  /** Traer lo que brilla a lo libre, arrastrando: con los dedos sobre la tarjeta, el Synthi no se mueve. */
+  const traer = async () => {
     for (let n = 0; n < 4; n++) {
       const [l, a] = [await libre(), await aro()];
       const [w, h] = [Math.min(90, l.w / 4), Math.min(70, l.h / 4)];
@@ -106,6 +109,14 @@ export async function conManos(QUE, SALIDA, web) {
       await arrastra(de, [de[0] + dx, de[1] + dy]);
       await llegar();
     }
+  };
+  /** Acercarse y, si al separar los dedos se ha ido del todo a un borde, traerlo arrastrando. */
+  const aLaVista = async () => {
+    // Lo que brilla se ha quedado fuera de lo que se ve
+    const donde = page.locator('.tutorial-tarjeta button', { hasText: /^¿Dónde está\?$/ });
+    if (await donde.isVisible()) { await pulsar('¿Dónde está\\?'); await llegar(); }
+    await acercarse();
+    await traer();
   };
   /** El valor de un mando, por su clave. */
   const valor = (clave) => page.evaluate(async (c) => (await import('./assets/js/sala/mandos.js')).mandosDe(window._synthApp).get(c).leer(), clave);

@@ -494,9 +494,16 @@ def modulo_js():
 
 def medidas_js():
     piezas = {k: dict(zip(('x', 'y', 'ancho', 'alto'), v)) for k, v in placas.PIEZAS_VIVAS.items()}
+    enchufes = ',\n'.join(
+        f'  "{panel}": {{\n' + ',\n'.join(f'    "{n}": {json.dumps(c)}' for n, c in suyos.items()) + '\n  }'
+        for panel, suyos in placas.ENCHUFES.items())
     return ('// Generado por design/mueble/generar_mueble.py desde design/mueble/regleta.py: no editar a mano.\n'
             '// Dónde está, en la placa del panel D (760 × 176), lo que se mueve o se toca.\n\n'
-            f'export const PIEZAS_REGLETA = Object.freeze({json.dumps(piezas, indent=2)});\n')
+            f'export const PIEZAS_REGLETA = Object.freeze({json.dumps(piezas, indent=2)});\n\n'
+            '// Los enchufes de A, B y C: la celda que se toca, y el centro del agujero, donde entra la clavija.\n\n'
+            f'export const ENCHUFES_REGLETA = Object.freeze({{\n{enchufes}\n}});\n\n'
+            '// Lo que mide regleta_clavija.svg; su centro va en el del enchufe.\n\n'
+            f'export const CLAVIJA = Object.freeze({{ ancho: {placas.CLAVIJA[0]}, alto: {placas.CLAVIJA[1]}, cx: 20, cy: 18 }});\n')
 
 
 def main():
@@ -506,7 +513,7 @@ def main():
                for letra, cuerpo in (('a', placas.placa_a()), ('b', placas.placa_b()), ('c', placas.placa_c()),
                                      ('d', placas.placa_d(etiqueta_gabinete)))]
     sueltas += [(f'regleta_{n}.svg', documento(f'regleta, {n}', w, h, placas.DEFS, cuerpo))
-                for n, (w, h, cuerpo) in (('llave', placas.llave()), ('palanca', placas.palanca()))]
+                for n, (w, h, cuerpo) in (('llave', placas.llave()), ('palanca', placas.palanca()), ('clavija', placas.clavija()))]
     for nombre, svg in (*sueltas, ('mueble_armario.svg', armario()), ('mueble_armario_plano.svg', armario(plano=True)),
                         ('mueble_regleta_sombra.svg', sombra_de_la_regleta()), ('mueble_pupitre.svg', pupitre()),
                         ('mueble_reposabrazos.svg', reposabrazos()), ('mueble_pie.svg', pie())):

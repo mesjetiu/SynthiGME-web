@@ -11,9 +11,10 @@ medidas, en design/regleta/DISENO.md, «El dibujo».
     D  regleta_d.svg   OPTION, CONTROL PATCHBOARD, DOUBLE KEYBOARD,
                        PANEL LIGHTS y MAINS                       (bajo el 4)
 
-La llave y la palanca, que se mueven, van sueltas (regleta_llave.svg y
-regleta_palanca.svg) y la web las pone encima: su sitio lo dice PIEZAS_VIVAS,
-que el generador escribe en src/assets/js/utils/regletaMedidas.js.
+La llave, la palanca y la clavija, que se mueven, se ponen o se quitan, van sueltas
+(regleta_llave.svg, regleta_palanca.svg y regleta_clavija.svg) y la web las pone
+encima: su sitio lo dicen PIEZAS_VIVAS y ENCHUFES, que el generador escribe en
+src/assets/js/utils/regletaMedidas.js.
 
 Los usa generar_mueble.py; no se ejecuta solo.
 """
@@ -34,6 +35,25 @@ PIEZAS_VIVAS = {
     'llave': (581, 103, 40, 40),      # la cerradura, con su llave
     'palanca': (533, 105, 24, 34),    # PANEL LIGHTS
     'caja': (384, 71, 62, 88),        # la caja del teclado doble
+}
+
+# ─── Los enchufes de A, B y C: su celda entera, que es lo que se toca (hasta el borde de abajo, donde cuelga la
+#     etiqueta), y el centro del agujero, donde entra la clavija. Los pinta cada placa en el mismo sitio.
+def _celdas(x0, paso, nombres, dy=0.0):
+    """`dy`: lo que baja el agujero en los XLR hembra."""
+    return {n: {'x': round(x0 + paso * i, 2), 'y': 78, 'ancho': round(paso, 2), 'alto': ALTO - 78,
+                'cx': round(x0 + paso * (i + 0.5), 2), 'cy': PIE - 35 + dy}
+            for i, n in enumerate(nombres)}
+
+
+def _numerados(nombre, n):
+    return [f'{nombre}-{i}' for i in range(1, n + 1)]
+
+
+ENCHUFES = {
+    'panel-a': _celdas(16, 59, _numerados('pan', 4)) | _celdas(272, 59, _numerados('out', 8)),
+    'panel-b': _celdas(152, 57, _numerados('send', 4)) | _celdas(380, 57, _numerados('return', 4), 1.5),
+    'panel-c': _celdas(85, 59, _numerados('in', 8) + _numerados('mic', 2), 1.5),
 }
 
 DEFS = [
@@ -418,3 +438,32 @@ def palanca():
         f'<circle cx="{f(cx)}" cy="{f(cy)}" r="3.4" fill="url(#rplata)" stroke="#474746" stroke-width="0.6"/>',
         f'<circle cx="{f(cx - 1)}" cy="{f(cy - 13.4)}" r="1.2" fill="#ffffff" fill-opacity="0.8"/>',
     ]
+
+
+# La clavija, de frente: su dibujo mide esto, con el centro del enchufe en (20, 18)
+CLAVIJA = (40, 67)
+
+
+def clavija():
+    """Un XLR negro metido en su enchufe, visto por detrás: el casquillo, la goma de la que sale el
+    cable y el cable, que cae y se pierde por detrás del pupitre. Arriba, el sitio de la luz del nivel."""
+    w, h = CLAVIJA
+    cx, cy = w / 2, 18
+    s = [f'<circle cx="{f(cx + 1)}" cy="{f(cy + 2)}" r="16" fill="#000000" fill-opacity="0.35"/>',
+         f'<circle cx="{f(cx)}" cy="{f(cy)}" r="15.6" fill="#101114" stroke="#000000" stroke-width="0.8"/>',
+         f'<circle cx="{f(cx)}" cy="{f(cy)}" r="13.2" fill="url(#rp)" stroke="#4c4f57" stroke-width="0.7"/>',
+         f'<path d="M{f(cx - 11)} {f(cy - 6.4)} A12.7 12.7 0 0 1 {f(cx + 11)} {f(cy - 6.4)}" fill="none" stroke="#8a8e98" stroke-width="0.9" stroke-opacity="0.8"/>']
+    # Las estrías del casquillo
+    for a in range(0, 360, 20):
+        c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
+        s.append(raya(cx + 13.6 * c, cy + 13.6 * d, cx + 15.2 * c, cy + 15.2 * d, 0.8, '#34373d'))
+    s += [f'<circle cx="{f(cx)}" cy="{f(cy)}" r="8" fill="#1b1c20" stroke="#060607" stroke-width="0.8"/>']
+    # El cable, negro, desde la goma hasta el borde de abajo
+    d = f'M{f(cx)} {f(cy)} C{f(cx)} {f(cy + 14)} {f(cx + 2.5)} {f(cy + 22)} {f(cx + 1.5)} {h + 1}'
+    s += [f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{f(g)}"{e}/>' for c, g, e in (
+        ('#000000', 7.4, ''), ('#222327', 6, ''), ('#6a6d75', 1.3, ' stroke-opacity="0.75"'))]
+    s += [f'<circle cx="{f(cx)}" cy="{f(cy)}" r="5" fill="#2a2c31" stroke="#0a0a0b" stroke-width="0.8"/>',
+          f'<circle cx="{f(cx - 1)}" cy="{f(cy - 1.4)}" r="1.6" fill="#5d616a" fill-opacity="0.8"/>',
+          # El piloto, apagado
+          f'<circle cx="{f(cx)}" cy="{f(cy - 10.6)}" r="2.1" fill="#26301f" stroke="#000000" stroke-width="0.6"/>']
+    return w, h, s

@@ -1,4 +1,5 @@
 // Los selectores en Firefox y WebKit, con el ratón, sobre una web servida (WEB=http://…/):
+// (src/, y no lo compilado, para mirar también una ventana)
 //   NAVEGADOR=firefox|webkit [WEBKIT=ruta] node design/selectores/otros.mjs
 import * as pw from 'playwright';
 import { probar } from './comun.mjs';

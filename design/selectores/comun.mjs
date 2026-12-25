@@ -52,7 +52,10 @@ export async function probar({ page, espera, parada, errores, toca, conDedo }) {
     }
     return malos;
   }, raiz);
-  const bloquear = (panLocked) => page.evaluate(async (c) => (await import('/assets/js/navigation/bloqueoVista.js')).bloquearVista(c), { panLocked, zoomLocked: false });
+  const bloquear = (panLocked) => page.evaluate(async (c) => {
+    // En la web compilada no hay módulos sueltos
+    try { (await import('/assets/js/navigation/bloqueoVista.js')).bloquearVista(c); } catch { window.__synthNavLocks.panLocked = c.panLocked; }
+  }, { panLocked, zoomLocked: false });
   const irA = async (id) => { await page.evaluate((id) => window.__synthAnimateToPanel(id, 300), id); await espera(1200); await parada(); await espera(300); };
 
   for (const id of ['panel-1', 'panel-2', 'panel-4']) {
@@ -75,8 +78,10 @@ export async function probar({ page, espera, parada, errores, toca, conDedo }) {
     bien('ni en el disco', await valor(marca) === String(a[0]), await valor(marca));
     await page.keyboard.press('Escape'); await page.mouse.click(5, 5); await espera(300);
   }
-  await page.evaluate(async () => (await import('/assets/js/ui/pipManager.js')).openPip('panel-1')); await espera(1500);
-  await recorrer('ventana, panel-1', '.pip-container', { aLaPrimera: true });
+  const conVentana = await page.evaluate(async () => { try { (await import('/assets/js/ui/pipManager.js')).openPip('panel-1'); return true; } catch { return false; } });
+  await espera(1500);
+  if (conVentana) await recorrer('ventana, panel-1', '.pip-container', { aLaPrimera: true });
+  else console.log('---- compilada: sin mirar la ventana');
   const suyos = errores.filter(e => !/404|ServiceWorker/.test(e));
   bien('sin errores', !suyos.length, suyos.slice(0, 3).join('\n').slice(0, 500));
   console.log(mal ? `${mal} MAL` : 'TODO BIEN');

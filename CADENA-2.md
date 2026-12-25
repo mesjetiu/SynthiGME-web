@@ -24,6 +24,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 5 |
 | **M1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
+| C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya») | pendiente, **de lo primero** |
 | S1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026) | pendiente |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
@@ -54,7 +55,7 @@ Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. L
     resumen dado y sus listas en este documento. Solo las que ha abierto ella. Después abre otra.
   - **El relevo**: cuando pese demasiado (unos 150 k), y mejor sin ninguna trabajando, abre a la siguiente directora con el estado entero, apunta su identificador en la memoria de la cadena y avisa
     a las que sigan trabajando. Así la profundidad solo crece con los relevos (`get_session`, `lineage`); cerca del tope, se le dice a Carlos con el mensaje de arranque para copiar.
-  - **Qué va junto**: lo que toque sitios distintos. S1 (mandos y paneles) y G1 (estado y sala) chocan poco; de tutoriales, mejor uno solo cada vez; M1 no toca `src/` y va con cualquiera.
+  - **Qué va junto**: lo que toque sitios distintos. C1 (Android), S1 (mandos y paneles) y G1 (estado y sala) chocan poco: son las tres primeras; de tutoriales, mejor uno solo cada vez; M1 no toca `src/` y va con cualquiera.
 - **Eslabones que quepan en una conversación corta**: acabar antes de unos 150 k. Medido el 25-dic-2026 en las de estos días: entre el 40 y el 60 % del gasto es releer lo anterior en cada paso, y llegaban a
   316 k. Lo que se vea grande se parte antes de abrirlo (G1, en dos: la grabadora y el fichero; la ventana y el escritorio).
 - **Agentes, sí, para leer y revisar** (permiso de Carlos del 25-dic-2026, para esta carrera): buscar en el código o en los manuales, mirar capturas, repasar textos. Dos a la vez como mucho **entre todas** las
@@ -194,6 +195,23 @@ quedan porque la llave cambia cómo empiezan todos.
   los programas abiertos; y MIC AMP funciona. Lo que se aparta del diseño, en `design/regleta/DISENO.md`.
 
 Todo, también en el escritorio, y medido en el Chromium frenado: que el mueble no pierda fluidez.
+
+## C1. La aplicación de Android
+
+Carlos, 25-dic-2026: «hay que ir ya sacando la versión para Android en Capacitor […] es mucho mejor eso que tener la versión de PWA». **Con esto queda decidido lo que estaba en prueba**: se queda.
+
+El envoltorio está hecho y medido en un móvil de verdad desde el 20-dic-2026, en la rama `capacitor-android`: `capacitor/LEEME.md` lo cuenta entero (apaisado, «atrás» minimiza, sigue sonando en segundo plano y en
+la sala, 60 fotogramas). Le faltan los cientos de commits que ha avanzado `main`, y al unirla solo chocan `TODO.md` y `tests/utils/serviceWorker.test.js`. En orden:
+
+1. **Traerla a `main`** con historia lineal, y que el APK salga de lo que se publica, con un test que avise si algo de la web no vale dentro.
+2. **Guardar y abrir ficheros**, que hoy falla sin avisar: patches, grabaciones, mapas MIDI y, cuando la haya, sesiones. Guardar y compartir como en cualquier aplicación. Es lo que de verdad impide repartirla.
+3. **Lo que ha entrado después del 20-dic**: regleta, caja de conexiones, tutoriales, sonidos de ejemplo y sus enlaces, la pantalla de carga sin salto con la del sistema (`synth:escenaLista`).
+4. **Lo que dentro no pinta nada**: buscar actualizaciones por el service worker, instalar, el botón de pantalla completa. Que diga su versión y avise si hay otra, sin instalar nada sola.
+5. **Nombre, identificador, icono y clave de firma definitivos.** El identificador y la clave no se pueden cambiar después sin que haya que desinstalar: la clave, fuera de git y con copia.
+6. **Micrófono, teclado MIDI, pantalla apagada y un rato largo de fondo**, que no se han probado.
+7. **El ruido al abrir en Android** (`TODO.md`): el reloj del audio corre de más tras una ráfaga de cortes. También pasa en Chrome. Acotarlo, aunque no se arregle aquí.
+
+Se entrega el APK a Carlos para que lo pruebe. Subirlo a una *release*, y ofrecerlo en la web a quien entre con un Android, cuando él lo diga. Antes de medir en su móvil, pedírselo. Compilar gasta mucha memoria: con el cerrojo.
 
 ## S1. Los selectores y los quesitos
 

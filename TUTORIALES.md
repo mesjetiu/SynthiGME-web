@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (25-dic-2026): 43 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los siete que faltaban de las ondas, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca y los cinco que faltaban de los filtros. Carlos aprobó el primero, «Haz sonar un
+**Estado (25-dic-2026): 49 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los siete que faltaban de las ondas, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca los cinco que faltaban de los filtros y los seis de las envolventes. Carlos aprobó el primero, «Haz sonar un
 oscilador»; de los demás aún no ha dicho nada. El curso se sigue entero sin esperar (`CADENA-2.md`, A7 a A12), y lo que él diga manda sobre los siguientes. Están en `src/assets/js/tutoriales/`, solo en
 español (abajo, «Lo que hay hecho»).
 
@@ -95,6 +95,8 @@ logarítmica, con la que por debajo de 8 casi no se oye.
 la fuerza, ligadas o con el otro teclado a la vez si hace falta; `{ vista: 'teclados' }`, acercarse; y `{ sinPin: [...] }`, quitar un pin. **Varias
 en un paso** van en una lista (`meta: [ …, … ]`), en cualquier orden: brilla la primera que falta, y sus textos son listas también.
 
+**Tenerlo pulsado**: `{ pulsa: 'gate/1', dura: 1 }` solo cuenta cuando lleva bajado ese segundo, y *Hazlo por mí* lo tiene ese rato. Hace falta para oír una envolvente entera.
+
 **Las del secuenciador** (`grabado.js` lee y escribe su memoria): `{ marcha: 'stop' }` (o `forward`, `reverse`), cómo queda; `{ graba: 'gesto', cuanto, pasos, con }`, que en
 la pista A haya algo que se mueva tantos voltios durante tantos pasos; `{ graba: 'notas', n, toca }`, tantas notas distintas; y `{ escribe: [60, 62], desde: 2 }`, esas notas,
 una por paso. En un `monta`, `escribe` deja la secuencia ya puesta. En una lista donde se arranca, se graba y se para, brilla lo que toca ahora, y el orden cuenta.
@@ -149,7 +151,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 | `grabado.js` | Lo que hay grabado en el secuenciador: si está lo que se pide, y escribirlo |
 | `ordenes.js` | Las órdenes al programa: qué avisa de cada una, qué botón la da y cómo se da sola |
 | `filas.js`, `modulos.js` | El nombre de cada fila y columna de las dos matrices, y la caja de cada aparato, sacados de los blueprints |
-| `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos (también torcidas, sumadas, una sobre otra o batiendo), hasta dónde se oye, lo que hace un mando de nivel, el ruido y su color, filtro (también con su pico, una banda o ruido), banco de octavas, altura, notas de un teclado, mapa de paneles, años |
+| `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos (también torcidas, sumadas, una sobre otra o batiendo), hasta dónde se oye, lo que hace un mando de nivel, el ruido y su color, filtro (también con su pico, una banda o ruido), banco de octavas, altura, notas de un teclado, envolventes con lo que se pulsa debajo (los cinco modos y el retardo), mapa de paneles, años |
 | `guia.js` | Por qué paso se va, las fotos, atrás, repetir, reponer, lo montado, comparar, seguir otro día |
 | `memoria.js` | La copia de lo que había y el progreso, en `localStorage` |
 | `sitio.js`, `aro.js` | Dónde se ve lo señalado; el aro, la fila y la columna |
@@ -197,11 +199,13 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
     node design/tutoriales/tocar_curso1.mjs <carpeta> pc  # o movil, pie: el curso 1 con las manos (rueda, pellizco, arrastres, menús, guardar y grabar)
     node design/tutoriales/tocar_teclados.mjs <carpeta>  # o movil, pie, ventanas: teclas, pulsadores y la palanca, tocados de verdad
     node design/tutoriales/tocar_secuenciador.mjs <carpeta>  # igual: palancas, botones, el joystick mientras graba, y escribir nota a nota
+    node design/tutoriales/tocar_envolventes.mjs <carpeta>  # o movil, pie: hace con las manos lo que pide cada paso; vale para otros, diciendo cuáles
     node design/tutoriales/publicado.mjs <carpeta> pie teclado-altura  # lo mismo en la web publicada (pc, movil, pie; WEB=otra dirección)
     node design/tutoriales/medir_teclados.mjs         # los números de los que salen los textos de los teclados
     node design/tutoriales/medir_secuenciador.mjs     # y los del secuenciador
     node design/tutoriales/medir_filtros.mjs          # y los de los filtros; con un trozo del nombre, solo esa parte
     node design/tutoriales/medir_ondas.mjs            # y los de las ondas, igual
+    node design/tutoriales/medir_envolventes.mjs      # y los de las envolventes; por partes, que entero gasta mucha memoria
 
 ### Tests
 
@@ -285,12 +289,12 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
-| 5.1 | De un pitido a una nota | Qué es una envolvente; el pulsador manual | ● M |
-| 5.2 | Ataque, caída, sostenido y extinción | Los cuatro mandos, uno a uno: percutido, soplado, frotado | ● |
-| 5.3 | El retardo | El tiempo de antes, y dos envolventes que entran por turnos | ●● |
-| 5.4 | La que se repite sola | Los modos del selector, uno a uno | ●● M |
-| 5.5 | Mover otra cosa con ella | La envolvente al filtro y a la altura: el trapecio como voltaje | ●● M |
-| 5.6 | Mandar en la envolvente | Que un voltaje cambie sus tiempos: notas graves más largas | ●●● M |
+| 5.1 | **De un pitido a una nota** *(hecho)* | Qué es una envolvente; el pulsador manual | ● M |
+| 5.2 | **Ataque, caída, sostenido y extinción** *(hecho)* | Los cuatro mandos, uno a uno: percutido, soplado, frotado | ● |
+| 5.3 | **El retardo** *(hecho)* | El tiempo de antes, y dos envolventes que entran por turnos | ●● |
+| 5.4 | **La que se repite sola** *(hecho)* | Los modos del selector, uno a uno | ●● M |
+| 5.5 | **Mover otra cosa con ella** *(hecho)* | La envolvente al filtro y a la altura: el trapecio como voltaje | ●● M |
+| 5.6 | **Mandar en la envolvente** *(hecho)* | Que un voltaje cambie sus tiempos: notas graves más largas | ●●● M |
 
 ### 6. Que el Synthi se mueva solo: el control por voltaje
 

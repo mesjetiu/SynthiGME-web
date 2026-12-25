@@ -22,9 +22,9 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A7 | Tutoriales: lo que queda del curso 1 (1.3 a 1.8) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 1 |
 | A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 3 |
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
-| A8b | Tutoriales: las envolventes (5.1 a 5.6) | **en curso** (25-dic-2026), en la rama `a8b` |
-| M1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
-| **L1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
+| A8b | Tutoriales: las envolventes (5.1 a 5.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 5 |
+| **M1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
+| S1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
 | A11 | Tutoriales: lo que queda de 2 y 10, recetas y retos | pendiente |
@@ -175,7 +175,7 @@ quedan porque la llave cambia cómo empiezan todos.
 
 Todo, también en el escritorio, y medido en el Chromium frenado: que el mueble no pierda fluidez.
 
-## M1. Los selectores y los quesitos
+## S1. Los selectores y los quesitos
 
 Lo pidió Carlos el 25-dic-2026, tras verlo en la interfaz:
 
@@ -223,7 +223,12 @@ hecho lo que dicen los planos: no ha habido que tocar ningún módulo. Recorrido
 `module_research/envelope_shapers/comprobacion_2026-12.md`. **Ojo con la memoria**: las dos conversaciones comparten un tope, y con varios navegadores abiertos el sistema mata una página.
 El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
 
-## L1. Los manuales, de una vez para siempre
+**A8b, hecho.** Los seis, publicados, y el curso 5 completo. El módulo ha hecho lo que dicen los planos: no ha habido que tocarlo. El motor aprende a pedir que algo se tenga pulsado un rato (`dura`) y a
+dibujar una envolvente en cualquiera de sus modos. **Lo que enseñó probarlo con las manos**: el selector de una envolvente no se arrastra, salta adonde se hace clic, y el pulsador GATE es negro (el
+*Handbook* lo dice rojo). El pulsador se salta el Delay y el selector, así que esos dos tutoriales se disparan con el oscilador 10 y con el teclado. **Para A9**: `tocar_envolventes.mjs` hace con las
+manos lo que pide cualquier paso de pines, mandos, teclas, pulsadores y joystick; basta con decirle qué tutoriales.
+
+## M1. Los manuales, de una vez para siempre
 
 **Por qué.** Lo pide Carlos (25-dic-2026): «debería estar transcrito todo, o al menos cuando se lee una vez que se quede para siempre transcrito […] tener una edición moderna y también la misma que sea buscable, que
 tenga el texto dentro». Va antes que A9 porque no toca `src/` y puede ir a la vez que un eslabón de tutoriales, que además se ahorran leerlos.
@@ -236,7 +241,7 @@ vista en `transcripciones/`. Falta:
 2. Una **edición moderna** de cada uno, compuesta desde la transcripción y no a mano: la misma obra y en su idioma, con índice, las figuras recortadas del escaneo y la página original al margen, para citar.
 3. El **facsímil** con el texto corregido dentro, en vez del OCR, y que `herramientas/buscar.sh` busque primero en lo corregido.
 
-Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás.
+Si no cabe en una conversación, se parte por libros (M1b, M1c), como los demás.
 
 ## A13. Repaso, y la hoja de escucha
 
@@ -319,3 +324,5 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Los siete tutoriales de las ondas** (A7b): [qué es un sonido](https://mesjetiu.github.io/SynthiGME-web/?tutorial=que-es-un-sonido), [hasta dónde oyes](https://mesjetiu.github.io/SynthiGME-web/?tutorial=hasta-donde-oyes), [fuerte y flojo](https://mesjetiu.github.io/SynthiGME-web/?tutorial=fuerte-y-flojo), [el timbre](https://mesjetiu.github.io/SynthiGME-web/?tutorial=el-timbre), [torcer la onda](https://mesjetiu.github.io/SynthiGME-web/?tutorial=torcer-la-onda), [dos osciladores](https://mesjetiu.github.io/SynthiGME-web/?tutorial=dos-osciladores) y [el ruido](https://mesjetiu.github.io/SynthiGME-web/?tutorial=el-ruido).
   Para el oído: en «El timbre», ¿se funden los cuatro senos en una nota, y se nota cuando el tercero se sale? En «Dos osciladores», ¿se oye pararse el batido de la quinta? Con auriculares, mejor.
 - **La caja de conexiones, en el móvil tumbado** (A8; lo vio él el 25-dic-2026): ya cabe, y si no, se desplaza con el dedo desde cualquier sitio. ¿Va bien ahora, tocando MIC AMP 1?
+- **Los seis tutoriales de las envolventes** (A8b): [de un pitido a una nota](https://mesjetiu.github.io/SynthiGME-web/?tutorial=de-un-pitido-a-una-nota), [los cuatro mandos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=los-cuatro-tiempos), [el retardo](https://mesjetiu.github.io/SynthiGME-web/?tutorial=el-retardo), [la que se repite sola](https://mesjetiu.github.io/SynthiGME-web/?tutorial=la-que-se-repite),
+  [mover otra cosa con ella](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mover-otra-cosa) y [mandar en la envolvente](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mandar-en-la-envolvente). ¿Suenan a golpe, a cuerda, a soplo y a arco, o alguno no convence? ¿Y el último, a piano?

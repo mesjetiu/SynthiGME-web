@@ -39,6 +39,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   sumando senos, torcer una onda, afinar dos osciladores escuchando los batidos, y el ruido y su color.
 - **Tutoriales de los filtros** (☰ → Aprender, en español): cinco más. Quitar graves y quedarse con una banda, la resonancia hasta que el filtro canta solo, buscar los armónicos de un sonido de uno en uno,
   ruido que se toca como una melodía, y el banco de octavas.
+- **Tutoriales de las envolventes** (☰ → Aprender, en español): seis, en un curso nuevo. De un pitido a una nota; un golpe, una cuerda, un soplo y un arco con el mismo oscilador; tres notas con un solo
+  disparo gracias al retardo; las cinco posiciones del selector; llevar la envolvente al filtro y a la altura; y que la altura cambie sus tiempos, para que las graves duren más, como en un piano.
 - **Tutoriales del secuenciador** (☰ → Aprender, en español): diez. Grabar un gesto del joystick, manejar el reloj, grabar una melodía tocada en el teclado, escribirla nota a nota sin
   tocar a tiempo, atrapar una melodía que ha salido al azar, corregir una nota sin tocar las demás, grabar el filtro encima de la melodía, que se repita sola con la cuarta llave, llevar el
   compás con un oscilador o con el azar, y afinar el secuenciador.

@@ -23,9 +23,9 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 3 |
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 5 |
-| **M1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
+| **L1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya») | pendiente, **de lo primero** |
-| S1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
+| M1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026) | pendiente |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | S2 | **La pantalla de carga, y un repaso del diseño entero** (lo pidió Carlos el 25-dic-2026) | pendiente |
@@ -55,7 +55,7 @@ Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. L
     resumen dado y sus listas en este documento. Solo las que ha abierto ella. Después abre otra.
   - **El relevo**: cuando pese demasiado (unos 150 k), y mejor sin ninguna trabajando, abre a la siguiente directora con el estado entero, apunta su identificador en la memoria de la cadena y avisa
     a las que sigan trabajando. Así la profundidad solo crece con los relevos (`get_session`, `lineage`); cerca del tope, se le dice a Carlos con el mensaje de arranque para copiar.
-  - **Qué va junto**: lo que toque sitios distintos. C1 (Android), S1 (mandos y paneles) y G1 (estado y sala) chocan poco: son las tres primeras; de tutoriales, mejor uno solo cada vez; M1 no toca `src/` y va con cualquiera.
+  - **Qué va junto**: lo que toque sitios distintos. C1 (Android), M1 (mandos y paneles) y G1 (estado y sala) chocan poco: son las tres primeras; de tutoriales, mejor uno solo cada vez; L1 no toca `src/` y va con cualquiera.
 - **Eslabones que quepan en una conversación corta**: acabar antes de unos 150 k. Medido el 25-dic-2026 en las de estos días: entre el 40 y el 60 % del gasto es releer lo anterior en cada paso, y llegaban a
   316 k. Lo que se vea grande se parte antes de abrirlo (G1, en dos: la grabadora y el fichero; la ventana y el escritorio).
 - **Agentes, sí, para leer y revisar** (permiso de Carlos del 25-dic-2026, para esta carrera): buscar en el código o en los manuales, mirar capturas, repasar textos. Dos a la vez como mucho **entre todas** las
@@ -219,7 +219,7 @@ el motor de sonido nativo de `ESTRATEGIA-PLATAFORMAS.md`, y ese iría dentro del
 
 Se entrega el APK a Carlos para que lo pruebe. Subirlo a una *release*, y ofrecerlo en la web a quien entre con un Android, cuando él lo diga. Antes de medir en su móvil, pedírselo. Compilar gasta mucha memoria: con el cerrojo.
 
-## S1. Los selectores y los quesitos
+## M1. Los selectores y los quesitos
 
 Lo pidió Carlos el 25-dic-2026, tras verlo en la interfaz:
 
@@ -332,7 +332,7 @@ dibujar una envolvente en cualquiera de sus modos. **Lo que enseñó probarlo co
 *Handbook* lo dice rojo). El pulsador se salta el Delay y el selector, así que esos dos tutoriales se disparan con el oscilador 10 y con el teclado. **Para A9**: `tocar_envolventes.mjs` hace con las
 manos lo que pide cualquier paso de pines, mandos, teclas, pulsadores y joystick; basta con decirle qué tutoriales.
 
-## M1. Los manuales, de una vez para siempre
+## L1. Los manuales, de una vez para siempre
 
 **Por qué.** Lo pide Carlos (25-dic-2026): «debería estar transcrito todo, o al menos cuando se lee una vez que se quede para siempre transcrito […] tener una edición moderna y también la misma que sea buscable, que
 tenga el texto dentro». Va antes que A9 porque no toca `src/` y puede ir a la vez que un eslabón de tutoriales, que además se ahorran leerlos.
@@ -345,7 +345,7 @@ vista en `transcripciones/`. Falta:
 2. Una **edición moderna** de cada uno, compuesta desde la transcripción y no a mano: la misma obra y en su idioma, con índice, las figuras recortadas del escaneo y la página original al margen, para citar.
 3. El **facsímil** con el texto corregido dentro, en vez del OCR, y que `herramientas/buscar.sh` busque primero en lo corregido.
 
-Si no cabe en una conversación, se parte por libros (M1b, M1c), como los demás.
+Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás.
 
 ## A13. Repaso, y la hoja de escucha
 

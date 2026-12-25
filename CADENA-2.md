@@ -32,7 +32,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **hecho** (25-dic-2026), salvo que el gesto de «atrás» no se ha visto funcionar en un móvil; qué está probado y dónde, al final de la sección «C1» |
 | **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **a medias** (25-dic-2026): se sabe qué lo corta, falta el arreglo (F1b, abajo) |
-| **F1b** | **El sonido que se corta en el móvil, segunda parte: que lo dormido salga del grafo (punto 2 de su lista), medido en el PC** | **en curso** (25-dic-2026) |
+| **F1b** | **El sonido que se corta en el móvil, segunda parte: que lo dormido salga del grafo (punto 2 de su lista), medido en el PC** | **hecho** (25-dic-2026): recién abierto, el hilo del sonido gasta en el PC lo mismo que un audio vacío |
 | F1c | El sonido que se corta en el móvil, tercera parte: medir con el Synthi delante (con el permiso de Carlos) y lo que hace la página al tocar y al maximizar (puntos 1 y 3) | pendiente, detrás de F1b |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
@@ -293,11 +293,16 @@ trabajo pediría alrededor del 100 %. Y no lo gastan los módulos: en la traza, 
 
 **Sin medir:** que al tocar o maximizar el dibujo ocupe los núcleos grandes y mande el sonido a uno pequeño. Es lo que cuadra con todo, pero la medida se hizo con el Synthi detrás de otra aplicación, y ahí no hubo ni un vacío.
 
-**F1b, lo que falta:**
-1. `capacitor/pruebas/cortes.mjs` con el Synthi delante, un minuto quieto y otro tocando mandos: si es lo dicho, el tanto por ciento en los núcleos de 350 sube al tocar. Con el permiso de Carlos para ese momento.
-2. **Que lo dormido salga del grafo**: hoy un módulo dormido sigue conectado, y el navegador entra en él en cada bloque. Desconectarlo al dormir y conectarlo al despertar, sin chasquido (`core/dormancyManager.js`). Se mide en un PC con
-   `design/coste/aplicacion.mjs` («recién abierto», 6,1 % de un núcleo; un audio vacío, 0,3), y luego en el móvil.
-3. Ver qué hace la página al tocar un mando y al maximizar, y aligerarlo si ocupa mucho.
+**F1b, hecho** (25-dic-2026). Lo dormido sale del grafo (`utils/latido.js`; los números, en `design/coste/LEEME.md`):
+- Pesaban, por este orden: los ocho canales de salida, las tres envolventes, el secuenciador y el osciloscopio. Las ganancias, casi nada: lo que cuesta es entrar en un worklet, aunque no haga nada.
+- **Y no dormían**: hasta el primer pin nadie se lo decía a lo que se crea al encender. Ahora duermen desde el principio, y las envolventes también.
+- El que puede tener algo a medias (un canal que se vacía, una envolvente en Free Run, el secuenciador) no sale hasta que dice que está quieto; si se le manda algo, vuelve.
+- Con mucho enchufado se gana poco: lo que está despierto sigue costando lo suyo.
+- **Sin comprobar**: en Firefox no se ha podido oír ni medir (sin tarjeta de sonido, aquí no arranca el audio). Allí los worklets sueltos pueden seguir corriendo: suena igual, pero quizá no se ahorre.
+
+**F1c, lo que falta:**
+1. `capacitor/pruebas/cortes.mjs` con el Synthi delante, un minuto quieto y otro tocando mandos, con lo de ahora. Antes, recién abierto, un 34-38 % de un núcleo grande. Con el permiso de Carlos para ese momento.
+2. Si aún hay vacíos, ver qué hace la página al tocar un mando y al maximizar, y aligerarlo si ocupa mucho.
 Hecho cuando: en el móvil, tocando y maximizando, cero vacíos «por falta de tiempo», y Carlos dice que no se corta.
 
 ## M1. Los selectores y los quesitos
@@ -728,6 +733,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **En el móvil, el primer tutorial tocando mandos, y maximizar un panel** (F1b): ¿se sigue cortando el sonido? Y al poner el primer pin de una salida, ¿entra limpio?
 - **En el móvil, un patch cargado** (A1): ¿va sin cortes? Antes, con tres osciladores, un filtro y la reverberación, un aparato lento no llegaba.
 - **Cargar un patch mientras suena otro** (A1): ya no ha de oírse un golpe, solo un hueco cortísimo.
 - **La primera demo** (D1): [Del pulso a la nota](https://mesjetiu.github.io/SynthiGME-web/?demo=del-pulso-a-la-nota), un minuto y tres cuartos, con el botón «Escuchar». ¿Es esto lo que querías de una demo? ¿Se hace larga alguna parte, y

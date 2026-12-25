@@ -19,6 +19,17 @@ Con el hilo del sonido frenado, para imitar un aparato más lento. Lo que se da 
 | Normal | 99 → **100** | 91 → **100** | 60 → **100** |
 | A tope | 35 → 58 | 19 → 31 | 13 → 22 |
 
+**Lo dormido, fuera del grafo** (25-dic-2026). Las dos versiones, seguidas y dos veces, con el mismo resultado:
+
+| Montaje | Antes | Ahora | Nodos que recorre el navegador |
+|---|---|---|---|
+| Recién abierto | 6,1 | **0,4** (un audio vacío, 0,3) | 115 → 56 |
+| Normal | 14,5 | **11,8** | 138 → 99 |
+| A tope | 68 | 67 | 372 → 373 |
+
+Quitándolo por partes, recién abierto y con otras cosas en marcha en el PC (8,7 en total): los ocho canales de salida, 4,3; las tres envolventes, 1,4; el secuenciador, 1,8; el osciloscopio, 0,6;
+y las ganancias, los sumadores y lo demás, 0,2 entre todos. Lo caro es entrar en un worklet, aunque no haga nada. **En el móvil está por medir.**
+
 O sea: un patch corriente cabe ahora en un aparato seis veces más lento que este PC, y antes no. El Synthi con *todo* enchufado sigue pidiendo un ordenador. **En un móvil de verdad no se ha medido.**
 
 **Con una tarjeta de sonido de verdad** (25-dic-2026): otro ordenador, más rápido, y una tarjeta USB. Treinta segundos con cada montaje, a 48 kHz; el sonido fue al 100 % y **sin un corte** en todos.
@@ -72,6 +83,10 @@ Cada worklet de ahora, al lado del de antes y con las mismas entradas, muestra a
 En el Synthi entero la diferencia se agranda: −82 dB en el montaje normal y −55 con osciladores que se modulan entre sí con mucha profundidad. **No es el cambio, es el circuito**: moviendo un solo bit
 en la versión *de antes* sale lo mismo o más (−86 y −49).
 
+**Al dormir y al despertar** (`despertar.mjs`), antes y ahora, en Chromium y WebKit: el nivel, el mismo; la entrada de la nota, dentro de lo que ya variaba de una vez a otra; el fader movido con el canal
+dormido no se oye llegar; y al quitar el pin no queda ningún escalón rezagado. El piloto de una envolvente en Free Run, o con el pulsador, se enciende las mismas veces sin un pin. En Firefox no
+se ha podido: sin tarjeta de sonido no arranca el audio.
+
 ## Chasquidos
 
 Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del máximo. Sin tocar nada hay un 0,3.
@@ -89,4 +104,6 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `traza.mjs`: en qué se va, función a función.
 - `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.
 - `chasquidos.mjs`: los escalones.
+- `despertar.mjs`: lo que duerme y vuelve. `NAVEGADOR=webkit` para el otro navegador.
+- `aplicacion.mjs` con `GRAFO=origen`: además, qué línea del Synthi crea cada nodo que el navegador recorre.
 - `montajes.mjs`: los montajes.

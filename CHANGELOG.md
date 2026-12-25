@@ -9,7 +9,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Añadido
 - **Sesiones**: graba lo que se toca, no el sonido (mandos, pines, teclas, joysticks, secuenciador, abrir un patch), y lo reproduce en el propio Synthi, que se mueve a la vista. En ☰ → Sesión: grabar, reproducir,
-  pausar, volver al principio, acortar las esperas, guardar y abrir. Abre también los `.seq` del SynthiGME de SuperCollider.
+  pausar, volver al principio, guardar y abrir, también desde una ventana pequeña que dice por dónde va y cuánto queda y deja elegir la espera máxima. Irse sin guardarla pregunta. Abre también los `.seq` del SynthiGME de SuperCollider.
 - **La aplicación de Android** (en pruebas, `capacitor/LEEME.md`): la web entera dentro de un APK, a pantalla completa y sin red. Los patches, las grabaciones y las asignaciones MIDI se
   guardan en Descargas y se comparten; «atrás» cierra lo que haya abierto y, si no, la minimiza sin que deje de sonar.
 - **La regleta, enchufada de verdad**: cada enchufe usado lleva su clavija y una etiqueta de cinta que dice a dónde va, con una luz que sigue al sonido. Tocar un enchufe abre su **caja de

@@ -34,11 +34,12 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | **en curso** (25-dic-2026) |
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
-| G1b | Grabar la sesión, segunda parte: la ventana, el escritorio con la aplicación de verdad, y la prueba de diez minutos | **en curso** (25-dic-2026) |
+| G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
+| G1c | Grabar la sesión, tercera parte: el escritorio con la aplicación abierta de verdad, y la prueba de diez minutos | pendiente |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **en curso** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | pendiente, detrás de M1b, M1c y G1b, que cambian ventanas y mandos |
-| E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente, detrás de G1b |
+| E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -315,8 +316,13 @@ pausas. En esta versión web **no existe**: solo se graba el audio, y se guardan
 - **No sale igual dos veces**: el ruido, el azar, la fase de los osciladores, las colas (reverberación, eco, una envolvente a medias), el micrófono, los programas de fuera, y el secuenciador si su reloj viene de un
   oscilador: se graban sus botones y dónde empezó, no cada paso.
 - **Los `.seq` de SuperCollider se abren** (`sesion/seq.js`): entran como mensajes OSC, sobre el Synthi como esté, porque no dicen cómo empezó. Probado uno de los de muestra.
-- **Para G1b**: la ventana (por dónde va, cuánto queda, el máximo de espera a elegir: hoy es sí o no, 2 s), la aplicación de escritorio abierta de verdad (el menú está hecho y probado con su test, pero no visto), la prueba de diez
-  minutos y la de Android. Una sesión sin guardar se pierde al cerrar la página, sin preguntar. Y grabar encima de una que suena no se puede.
+- **La ventana** (G1b, 25-dic-2026): `ui/sesionVentana.js`, en ☰ → Sesión → «Ventana de la sesión»; sale sola al grabar y al abrir una. Grabar, principio, reproducir o pausar, por dónde va, cuánto queda, abrir, guardar y la espera máxima (como se tocó, 1, 2,
+  5, 10 o 30 s; sustituye al sí o no de 2 s). Se arrastra; con el móvil tumbado es una tira. Irse con una sesión sin guardar pregunta, en la web y en el escritorio.
+  Probada con su test (`tests/sesion/ventana.test.js`) y con `probar.mjs` en Chromium, Firefox y WebKit, en los tres tamaños de pantalla, con el ratón.
+- **La pieza para otras ventanas (E1)**: `ui/ventanaFlotante.js`, `crearVentana({ id, titulo })`: arrastrar, no salirse, recordar el sitio y cerrar; el aspecto, `.ventana` en `main.css`.
+- **Para G1c**: la aplicación de escritorio abierta de verdad (el menú Sesión, con su submenú de esperas, y la pregunta al cerrar sin guardar, que solo están probados con tests o sin probar: la pregunta no tiene test); la prueba
+  de diez minutos (que el momento no se desvíe y que el fichero y la memoria no crezcan sin medida); y arrastrar la ventana con el dedo. La de Android, en C1b: allí casi nunca llega `beforeunload`, así que el aviso puede no salir.
+- **Sin hacer, y no sale barato**: grabar encima de una sesión que suena. Habría que apuntar la reproducción como si fuera otra mano, y los mandos se volverían a muestrear en cada pasada.
 
 ## D1. Demos
 
@@ -505,6 +511,6 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Los seis tutoriales de las envolventes** (A8b): [de un pitido a una nota](https://mesjetiu.github.io/SynthiGME-web/?tutorial=de-un-pitido-a-una-nota), [los cuatro mandos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=los-cuatro-tiempos), [el retardo](https://mesjetiu.github.io/SynthiGME-web/?tutorial=el-retardo), [la que se repite sola](https://mesjetiu.github.io/SynthiGME-web/?tutorial=la-que-se-repite),
   [mover otra cosa con ella](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mover-otra-cosa) y [mandar en la envolvente](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mandar-en-la-envolvente). ¿Suenan a golpe, a cuerda, a soplo y a arco, o alguno no convence? ¿Y el último, a piano?
 - **Los quesitos negros** (M1): señalar un oscilador del panel 3. El sector negro de cada dial ha de aclararse con él, sin asomar por su cuenta.
-- **Grabar una sesión** (G1): ☰ → Sesión → «Grabar lo que toco»; tocar un rato (mandos, pines, teclado, abrir un patch) y parar. Reproducirla: ¿pasa lo mismo, y a su hora? Guardarla y abrirla otro día. ¿Va suave en el móvil?
+- **Grabar una sesión** (G1): ☰ → Sesión → «Grabar lo que toco»; tocar un rato (mandos, pines, teclado, abrir un patch) y parar en la ventana que sale. ¿Estorba, o está bien ahí abajo? Reproducirla: ¿pasa lo mismo, y a su hora? Guardarla y abrirla otro día. ¿Va suave en el móvil?
 - **La aplicación de Android** (C1), instalando el APK encima de la de prueba. Exportar un patch y mandárselo a alguien por mensajería; grabar un minuto y buscarlo en Descargas; con el menú abierto, «atrás» (lo cierra) y otra vez
   «atrás» (se minimiza, sonando). Y al abrirla, ¿salta algo entre el icono del sistema y la pantalla de carga?

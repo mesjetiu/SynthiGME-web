@@ -310,6 +310,15 @@ describe('sesión: lo que no vale se rechaza diciendo por qué', () => {
 });
 
 describe('sesión: los .seq de SuperCollider', () => {
+  it('oscBridge.recibir los entrega a quien escucha esa dirección, con el prefijo que haya', async () => {
+    const { oscBridge } = await import('../../src/assets/js/osc/oscBridge.js');
+    const llega = [];
+    const baja = oscBridge.on('osc/2/trianglelevel', v => llega.push(v));
+    oscBridge.recibir('osc/2/trianglelevel', 0.5);
+    baja();
+    assert.deepEqual(llega, [0.5]);
+  });
+
   const seq = '0.0 /osc/2/triangle/level 0.5 \n0.25 /patchA/89/19 1.0 \n0.1 /keyboard/1/midiEvent [  ] \n0.5 /keyboard/1/midiEvent [ 48.0, 100.0, 1.0 ] \n1 /keyboard/1/midiEvent [ 48.0, 0.0, 0.0 ] \n';
   it('se convierten en mensajes OSC con los nombres de aquí', async () => {
     assert.ok(pareceSeq(seq) && !pareceSeq('{"a":1}'));
@@ -317,8 +326,8 @@ describe('sesión: los .seq de SuperCollider', () => {
     a.reproductor.cargar(idaYVuelta(leerSeq(seq)));
     a.reproductor.tocar();
     await pasar(2000);
-    assert.deepEqual(a.osc.map(([, ...m]) => m), [['/osc/2/trianglelevel', 0.5], ['/audio/89/19', 1],
-      ['/keyboard/upper/noteOn', [48, 100]], ['/keyboard/upper/noteOff', 48]]);
+    assert.deepEqual(a.osc.map(([, ...m]) => m), [['osc/2/trianglelevel', 0.5], ['audio/89/19', 1],
+      ['keyboard/upper/noteOn', [48, 100]], ['keyboard/upper/noteOff', 48]]);
     assert.throws(() => leerSeq('0.0 /a 1\nbasura'), { codigo: 'roto' });
   });
 });

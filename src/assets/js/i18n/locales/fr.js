@@ -753,7 +753,7 @@ export default {
   "sala.warn.nadie": "Personne n'est encore apparu. Vérifiez que l'autre appareil a saisi le même nom de salle et affiche le Synthi à l'écran.",
   "sala.warn.version": "Un autre appareil a une version différente de SynthiGME et rien n'est partagé avec lui. Rechargez la page sur les deux pour mettre à jour.",
   "sesion.title": "Session",
-  "sesion.detail": "Ce que vous jouez, à réécouter",
+  "sesion.detail": "Ce que vous jouez",
   "sesion.name": "Session",
   "sesion.record": "Enregistrer ce que je joue",
   "sesion.stop": "Arrêter d'enregistrer la session",

@@ -787,7 +787,7 @@ Un mando tiene una posición; una tecla suena mientras alguien la pisa. `teclasD
 
 ### 3.6.2 La sala (`src/assets/js/sala/`)
 
-Varios aparatos con un mismo Synthi. `documento.js` es un mapa de claves a valores, cada una con su versión: gana la última, y todos acaban igual. `mandos.js` da el nombre de cada mando (`osc/10/sineSaw`), que usan también los tutoriales y los sonidos de ejemplo; `enlaceSynthi.js` lo ata al Synthi de aquí; `sesion.js` es el protocolo; `transporteWebrtc.js`, el transporte (Trystero); `sala.js` lo junta. Diseño y medidas: `SALA-DISTRIBUIDA.md`.
+Varios aparatos con un mismo Synthi. `documento.js` es un mapa de claves a valores, cada una con su versión: gana la última, y todos acaban igual. `mandos.js` da el nombre de cada mando (`osc/10/sineSaw`), que usan también los tutoriales y los sonidos de ejemplo; `puenteSynthi.js` lee y mueve el Synthi por esos nombres (también al reproducir una sesión, `sesion/`); `enlaceSynthi.js` lo ata a la sala; `sesion.js` es el protocolo; `transporteWebrtc.js`, el transporte (Trystero); `sala.js` lo junta. Diseño y medidas: `SALA-DISTRIBUIDA.md`.
 
 ### 3.6.3 Los tutoriales (`src/assets/js/tutoriales/`)
 

@@ -753,7 +753,7 @@ export default {
   "sala.warn.nadie": "Non è ancora apparso nessuno. Controlla che l'altro dispositivo abbia scritto lo stesso nome di sala e abbia il Synthi aperto sullo schermo.",
   "sala.warn.version": "Un altro dispositivo ha una versione diversa di SynthiGME e con esso non si condivide nulla. Ricarica la pagina su entrambi per aggiornare.",
   "sesion.title": "Sessione",
-  "sesion.detail": "Quello che suoni, da riascoltare",
+  "sesion.detail": "Quello che suoni",
   "sesion.name": "Sessione",
   "sesion.record": "Registra quello che suono",
   "sesion.stop": "Ferma la registrazione della sessione",

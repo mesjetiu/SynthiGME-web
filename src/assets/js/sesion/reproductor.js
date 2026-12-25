@@ -206,7 +206,7 @@ export class Reproductor extends PuenteSynthi {
         const [, k, valor] = eventos[this._i++];
         const clave = claves[k];
         if (clave === CLAVE_PATCH) { poner(); return valor; }
-        if (clave.startsWith('/')) { poner(); this._osc.recibir(clave, valor); }
+        if (clave.startsWith('/')) { poner(); this._osc.recibir(clave.slice(1), valor); }
         else if (esPulsador(clave)) { poner(); this._pulsar(clave, valor); }
         else { this._valores.set(clave, valor); movidas.add(clave); }
       }

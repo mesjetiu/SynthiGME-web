@@ -753,7 +753,7 @@ export default {
   "sala.warn.nadie": "Aún no ha aparecido nadie. Comprueba que el otro aparato ha escrito el mismo nombre de sala y tiene el Synthi abierto en pantalla.",
   "sala.warn.version": "Otro aparato tiene una versión distinta de SynthiGME y con él no se comparte nada. Recarga la página en los dos para actualizar.",
   "sesion.title": "Sesión",
-  "sesion.detail": "Lo que tocas, para volver a oírlo",
+  "sesion.detail": "Lo que tocas",
   "sesion.name": "Sesión",
   "sesion.record": "Grabar lo que toco",
   "sesion.stop": "Parar de grabar la sesión",

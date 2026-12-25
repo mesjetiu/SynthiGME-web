@@ -29,8 +29,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | **en curso** (25-dic-2026) |
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
-| G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **en curso** (25-dic-2026) |
-| G1b | Grabar la sesión, segunda parte: la ventana, el escritorio, y la prueba de diez minutos | pendiente, detrás de G1 |
+| G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
+| G1b | Grabar la sesión, segunda parte: la ventana, el escritorio con la aplicación de verdad, y la prueba de diez minutos | pendiente |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | S2 | **La pantalla de carga, y un repaso del diseño entero** (lo pidió Carlos el 25-dic-2026) | pendiente |
 | E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente, detrás de G1b |
@@ -282,6 +282,21 @@ pausas. En esta versión web **no existe**: solo se graba el audio, y se guardan
 - ¿Abrir los `.seq` del de SuperCollider? Sus direcciones son las de OSC (`/env/2/signalLevel`): si sale barato, sí. Hay cinco de muestra en su carpeta `Events`.
 - En la web y en el escritorio, y probado con una sesión de diez minutos.
 
+**Hecho en la primera parte** (25-dic-2026), en `src/assets/js/sesion/` y ☰ → Sesión, con su test (`tests/sesion/`) y su guion de navegador (`design/sesion/probar.mjs`):
+
+- **Va por el camino de la sala**: `sala/puenteSynthi.js` lee y mueve el Synthi por claves, y lo usan las dos. La sala cubría mandos, interruptores, pines, joysticks, teclas, gates, botones, lo grabado en el
+  secuenciador y la nota retenida. No cubría de dónde viene cada cosa (`core/origen.js`: `mano`, `midi`, `osc`, `sala`, `sesion`; **E1 oye ahí**, con `alLlegar` y `pulsados.alSonar`), abrir un patch como una sola
+  cosa (evento `synth:patchPuesto`) ni por dónde va el secuenciador al empezar.
+- **El formato** está explicado en la cabecera de `sesion/fichero.js`: JSON, versión 1, `.sesion.json`; la foto del principio (`inicio`) y los eventos, con milisegundos enteros **desde el principio**. Para montar
+  una a mano (**D1**): `Apuntador` y `escribirSesion`. Se comprueba entera al abrirla. Ocupa unos 20 bytes por evento, y un mando que se arrastra da 30 eventos por segundo como mucho.
+- **Reproductor**: `app.sesiones.reproductor` (`cargar`, `tocar`, `pausar`, `alPrincipio`, `ponerEspera`, `posicion`, `duracion`). Parar deja el Synthi como esté, para seguir tocando. Un solo «deshacer» devuelve lo de antes.
+- **No se graba**: la llave, el mute, la regleta y sus cables, los ajustes, las luces ni la vista.
+- **No sale igual dos veces**: el ruido, el azar, la fase de los osciladores, las colas (reverberación, eco, una envolvente a medias), el micrófono, los programas de fuera, y el secuenciador si su reloj viene de un
+  oscilador: se graban sus botones y dónde empezó, no cada paso.
+- **Los `.seq` de SuperCollider se abren** (`sesion/seq.js`): entran como mensajes OSC, sobre el Synthi como esté, porque no dicen cómo empezó. Probado uno de los de muestra.
+- **Para G1b**: la ventana (por dónde va, cuánto queda, el máximo de espera a elegir: hoy es sí o no, 2 s), la aplicación de escritorio abierta de verdad (el menú está hecho y probado con su test, pero no visto), la prueba de diez
+  minutos y la de Android. Una sesión sin guardar se pierde al cerrar la página, sin preguntar. Y grabar encima de una que suena no se puede.
+
 ## D1. Demos
 
 Pedido por Carlos el 25-dic-2026: **patches muy interesantes, muy complejos y cambiantes**, que se abren y se escuchan sin tocar nada. Va detrás de G1, porque una demo es una sesión: el patch, y lo que le
@@ -425,6 +440,8 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Los selectores en el móvil, con el panel entero** (M1c): los rótulos de una envolvente quedan a unos 5 px, y el dedo no puede acertar. Propuesta, sin hacer: que ahí el toque saque las posiciones en grande y se
   elija una; de cerca, directo. La otra opción: solo el ángulo y el rótulo, y acercarse para acertar. Si no dice nada, se hace la segunda, que es lo que pidió.
 
+- **Tocar algo mientras suena una sesión** (G1) no la para: manda el dedo mientras se tiene el mando, y al soltarlo se pone donde la sesión lo haya llevado. La otra opción: que se ponga en pausa al tocar.
+
 ## Para que Carlos lo escuche o lo pruebe
 
 *(Lo va llenando cada eslabón.)*
@@ -464,3 +481,4 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Los seis tutoriales de las envolventes** (A8b): [de un pitido a una nota](https://mesjetiu.github.io/SynthiGME-web/?tutorial=de-un-pitido-a-una-nota), [los cuatro mandos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=los-cuatro-tiempos), [el retardo](https://mesjetiu.github.io/SynthiGME-web/?tutorial=el-retardo), [la que se repite sola](https://mesjetiu.github.io/SynthiGME-web/?tutorial=la-que-se-repite),
   [mover otra cosa con ella](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mover-otra-cosa) y [mandar en la envolvente](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mandar-en-la-envolvente). ¿Suenan a golpe, a cuerda, a soplo y a arco, o alguno no convence? ¿Y el último, a piano?
 - **Los quesitos negros** (M1): señalar un oscilador del panel 3. El sector negro de cada dial ha de aclararse con él, sin asomar por su cuenta.
+- **Grabar una sesión** (G1): ☰ → Sesión → «Grabar lo que toco»; tocar un rato (mandos, pines, teclado, abrir un patch) y parar. Reproducirla: ¿pasa lo mismo, y a su hora? Guardarla y abrirla otro día. ¿Va suave en el móvil?

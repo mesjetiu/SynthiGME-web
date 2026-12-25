@@ -8,6 +8,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Sesiones**: graba lo que se toca, no el sonido (mandos, pines, teclas, joysticks, secuenciador, abrir un patch), y lo reproduce en el propio Synthi, que se mueve a la vista. En ☰ → Sesión: grabar, reproducir,
+  pausar, volver al principio, acortar las esperas, guardar y abrir. Abre también los `.seq` del SynthiGME de SuperCollider.
 - **La regleta, enchufada de verdad**: cada enchufe usado lleva su clavija y una etiqueta de cinta que dice a dónde va, con una luz que sigue al sonido. Tocar un enchufe abre su **caja de
   conexiones**: se une tocando un sitio o arrastrando el cable, y se quita tocándolo; con el botón derecho, desconectar, dejar como de serie o verlo en Ajustes. Son las mismas conexiones de
   Ajustes → Audio, y ahora se pueden deshacer.

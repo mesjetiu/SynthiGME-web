@@ -122,7 +122,8 @@ desorden y retardo configurables, para las pruebas.
 |---|---|
 | `sala/documento.js` | claves con versión, resumen y comparación |
 | `sala/sesion.js` | el protocolo; no sabe de transporte ni de osciladores |
-| `sala/enlaceSynthi.js` | lee los mandos y los pines, y pone lo que llega |
+| `sala/puenteSynthi.js` | lee los mandos y los pines, y los mueve; lo usa también quien reproduce una sesión (`sesion/`) |
+| `sala/enlaceSynthi.js` | manda lo que cambia aquí y pone lo que llega |
 | `sala/transporteWebrtc.js` | Trystero; se compila aparte |
 | `sala/sala.js` | entrar, salir y los avisos |
 | `ui/salaControl.js`, `ui/salaDialog.js` | botón de la barra y diálogo |

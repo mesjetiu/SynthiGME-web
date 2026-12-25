@@ -753,7 +753,7 @@ export default {
   "sala.warn.nadie": "Zatím se nikdo neobjevil. Zkontrolujte, že druhé zařízení má stejný název místnosti a otevřený Synthi na obrazovce.",
   "sala.warn.version": "Jiné zařízení má odlišnou verzi SynthiGME a nic se s ním nesdílí. Pro aktualizaci načtěte stránku na obou znovu.",
   "sesion.title": "Relace",
-  "sesion.detail": "Co hraješ, k přehrání",
+  "sesion.detail": "Co hraješ",
   "sesion.name": "Relace",
   "sesion.record": "Nahrávat, co hraju",
   "sesion.stop": "Zastavit nahrávání relace",

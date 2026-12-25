@@ -274,7 +274,7 @@ export async function applyPatch(patchData, app, deps = {}) {
     // de un requestAnimationFrame que podía deduplicarse o retrasarse)
     app.dormancyManager?.flushPendingUpdate();
     // Con todo ya en su sitio: la grabadora de sesiones lo apunta como un patch, y no mando a mando
-    if (!soloDiferencias) document.dispatchEvent(new CustomEvent('synth:patchPuesto'));
+    if (!soloDiferencias) globalThis.document?.dispatchEvent?.(new CustomEvent('synth:patchPuesto'));
   };
 
   // Deshacer un gesto, o un paso de un tutorial, no corta el sonido: solo toca lo que cambia

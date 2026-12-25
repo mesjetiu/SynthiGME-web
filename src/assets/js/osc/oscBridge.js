@@ -340,11 +340,12 @@ class OSCBridge {
 
   /**
    * Aplica un mensaje: el que llega por la red, o el de una sesión de SuperCollider (sesion/seq.js).
-   * @param {string} address
+   * @param {string} address - sin barra delante, la de aquí sin el prefijo, como en `on`
    * @param {*} value - el argumento, o el array de varios
    */
   recibir(address, value, from) {
-    desde('osc', () => undoRedoManager.deFuera(() => this._notifyListeners(address, value, from)));
+    const entera = address.startsWith('/') ? address : this.getFormattedPrefix() + address;
+    desde('osc', () => undoRedoManager.deFuera(() => this._notifyListeners(entera, value, from)));
   }
 
   /**

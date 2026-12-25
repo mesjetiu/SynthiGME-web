@@ -6876,13 +6876,13 @@ sesion.title:
   cs: "Relace"
 
 sesion.detail:
-  en: "What you play, to play it back"
-  es: "Lo que tocas, para volver a oírlo"
-  fr: "Ce que vous jouez, à réécouter"
-  de: "Was du spielst, zum Wiedergeben"
-  it: "Quello che suoni, da riascoltare"
-  pt: "O que você toca, para ouvir de novo"
-  cs: "Co hraješ, k přehrání"
+  en: "What you play"
+  es: "Lo que tocas"
+  fr: "Ce que vous jouez"
+  de: "Was du spielst"
+  it: "Quello che suoni"
+  pt: "O que você toca"
+  cs: "Co hraješ"
 
 sesion.name:
   en: "Session"

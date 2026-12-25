@@ -18,6 +18,9 @@ async function abrir() {
   await p.goto(process.env.WEB, { waitUntil: 'load' });
   await p.waitForFunction(() => window._synthApp?.sesiones && !document.querySelector('#splash:not(.hidden)'), null, { timeout: 90000 }).catch(() => {});
   await p.waitForTimeout(3000);
+  // «¿Seguir con lo último?»: no
+  const no = p.locator('.confirm-dialog__btn--cancel');
+  if (await no.isVisible().catch(() => false)) await no.click();
 }
 async function pedir(id) {
   await p.click('.mobile-quickbar__tab');
@@ -65,7 +68,7 @@ const guardada = JSON.parse(readFileSync(fichero, 'utf8'));
 console.log(cual, descarga.suggestedFilename(), guardada.eventos.length, 'eventos', guardada.duracion, 'ms', readFileSync(fichero).length, 'bytes');
 
 await abrir();
-const elegir = async (cual_) => { const [e] = await Promise.all([p.waitForEvent('filechooser'), pedir('btnSesionAbrir')]); await e.setFiles(cual_); await p.waitForTimeout(500); };
+const elegir = async (cual_) => { const [e] = await Promise.all([p.waitForEvent('filechooser', { timeout: 15000 }), pedir('btnSesionAbrir')]).catch(async (err) => { await p.screenshot({ path: `${carpeta}/${cual}-atasco.png` }); throw err; }); await e.setFiles(cual_); await p.waitForTimeout(500); };
 await elegir({ name: 'patch.sgme.json', mimeType: 'application/json', buffer: Buffer.from('{"modules":{}}') });
 mal('un patch no se ha rechazado', !(await como()).estado.hay);
 await p.screenshot({ path: `${carpeta}/${cual}-rechazo.png` });

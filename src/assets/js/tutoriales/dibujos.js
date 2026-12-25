@@ -3,7 +3,11 @@
  * idiomas (el pie va en los textos). Sin DOM: dan el SVG como texto.
  *
  *   { onda: 'seno'|'triangulo'|'sierra'|'pulso' }   la onda y, al lado, sus armónicos
- *   { filtro: 'lp'|'hp', corte: 0-1 }               los armónicos de una sierra y lo que deja pasar
+ *   { filtro: 'lp'|'hp', corte: 0-1 }               los armónicos de una sierra y lo que deja pasar; con `realza`, de 0 a 1, lo
+ *                                                   que se levanta el corte (Response) y se hunde el resto; con `de: 'pulso'`, los
+ *                                                   armónicos de otra onda, o los del 'ruido', que están en todas partes
+ *   { filtro: 'banda', corte: [0-1, 0-1] }          un paso alto y un paso bajo, seguidos
+ *   { octavas: [0, 0, 10, 10, 0, 0, 0, 0] }         los ocho mandos del banco de octavas, de 0 a 10
  *   { altura: hondo 0-1, vueltas }                  una nota que sube y baja con el tiempo
  *   { notas: [0, 4, 7], puerta?, cola?, desliza? }  lo que manda un teclado: la altura, en escalones (o resbalando, con
  *                                                   `desliza`, de 0 a 1 de lo que dura cada nota) y, debajo, lo que suena:
@@ -61,19 +65,33 @@ function onda({ onda: forma }) {
 }
 
 /** Lo que deja pasar un filtro de 24 dB por octava, de 0 a 1; `x` y `corte`, a lo ancho del dibujo. */
-const pasa = (tipo, x, corte) => {
+const pasa = (tipo, x, corte, realza = 0) => {
+  if (tipo === 'banda') return pasa('hp', x, corte[0]) * pasa('lp', x, corte[1]);
   const octavas = (x - corte) * 6 * (tipo === 'lp' ? 1 : -1);
-  return 1 / Math.sqrt(1 + 2 ** (8 * octavas));
+  const recto = 1 / Math.sqrt(1 + 2 ** (8 * octavas));
+  return Math.max(recto * (1 - 0.85 * realza), realza * Math.exp(-(((x - corte) / 0.05) ** 2)));
 };
 
-function filtro({ filtro: tipo, corte }) {
+/** El ruido lo tiene todo: rayas muy juntas y desiguales, siempre las mismas. */
+const RUIDO = Array.from({ length: 48 }, (_, i) => 0.35 + 0.4 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1));
+
+/** En qué parte del dibujo cae el armónico `n`. */
+export const sitioDelArmonico = (n) => (n - 0.5) / ARMONICOS;
+
+function filtro({ filtro: tipo, corte, realza, de = 'sierra' }) {
   const [x, w] = [6, ANCHO - 12];
-  const sitio = (i) => (i + 0.5) / ARMONICOS;
-  const sierra = armonicosDe('sierra');
-  const curva = Array.from({ length: 101 }, (_, i) => [x + i / 100 * w, ALTO - 6 - (ALTO - 14) * pasa(tipo, i / 100, corte)]);
-  const antes = rayas(sierra, x, w, () => 'raya raya--antes');
-  const ahora = rayas(sierra.map((v, i) => v * pasa(tipo, sitio(i), corte)), x, w);
+  const fuerzas = de === 'ruido' ? RUIDO : armonicosDe(de);
+  const curva = Array.from({ length: 201 }, (_, i) => [x + i / 200 * w, ALTO - 6 - (ALTO - 14) * pasa(tipo, i / 200, corte, realza)]);
+  const antes = rayas(fuerzas, x, w, () => 'raya raya--antes');
+  const ahora = rayas(fuerzas.map((v, i) => v * pasa(tipo, (i + 0.5) / fuerzas.length, corte, realza)), x, w);
   return antes + ahora + linea(curva, 'trazo trazo--curva');
+}
+
+function octavas({ octavas: mandos }) {
+  const [x, w, alto] = [40, ANCHO - 80, ALTO - 16];
+  const paso = w / mandos.length;
+  const columna = (v, i, clase) => barra(x + (i + 0.2) * paso, ALTO - 6 - v * alto, paso * 0.6, v * alto, clase);
+  return mandos.map((v, i) => columna(1, i, 'raya raya--antes') + columna(Math.max(0.03, v / 10), i, v ? 'raya' : 'raya raya--nada')).join('');
 }
 
 function altura({ altura: hondo, vueltas }) {
@@ -162,7 +180,7 @@ function anyos({ anyos: este, de = 'synthi' }) {
     }).join('');
 }
 
-const CLASES = { onda, filtro, altura, notas, secuencia, mapa, anyos };
+const CLASES = { onda, filtro, octavas, altura, notas, secuencia, mapa, anyos };
 const claseDe = (que) => Object.keys(CLASES).find(k => k in que);
 
 /** @returns {string} el SVG; vacío si no se sabe dibujar */

@@ -1,7 +1,7 @@
 /** Los dibujos de la tarjeta: que digan lo que dicen los textos. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { dibujar, ONDAS, armonicosDe, ANYOS, ANYOS_DE } from '../../src/assets/js/tutoriales/dibujos.js';
+import { dibujar, ONDAS, armonicosDe, sitioDelArmonico, ANYOS, ANYOS_DE } from '../../src/assets/js/tutoriales/dibujos.js';
 
 const cuantas = (svg, clase) => svg.split(`class="${clase}"`).length - 1;
 
@@ -25,6 +25,7 @@ describe('Tutoriales: los dibujos', () => {
 
   it('todos son un SVG sin números rotos, y lo que no se conoce no dibuja nada', () => {
     const todos = [...Object.keys(ONDAS).map(onda => ({ onda })), { filtro: 'lp', corte: 0.3 }, { filtro: 'hp', corte: 0.3 },
+      { filtro: 'lp', corte: 0.45, realza: 0.8 }, { filtro: 'lp', corte: 0.45, realza: 1, de: 'pulso' }, { filtro: 'lp', corte: 0.45, de: 'ruido' }, { filtro: 'banda', corte: [0.3, 0.5] }, { octavas: [0, 0, 10, 10, 5, 0, 0, 0] },
       { altura: 0.5, vueltas: 3 }, { mapa: 'panel-3' },
       { secuencia: [0, 4, 7] }, { secuencia: [0, 0.5, 1, 0.5], va: 'atras', curva: true }, { secuencia: [0, 4, 7], va: 'vuelve', encima: [0, 1, 0], este: 1 }, ...ANYOS.map(anyos => ({ anyos }))];
     for (const que of todos) {
@@ -33,6 +34,26 @@ describe('Tutoriales: los dibujos', () => {
       assert.ok(!/NaN|undefined|Infinity/.test(svg), JSON.stringify(que));
     }
     assert.equal(dibujar({ nada: 1 }), '');
+  });
+
+  it('un filtro: el paso bajo se queda con las primeras rayas, el paso alto con las últimas, la banda con las de en medio, y realzar levanta la del corte', () => {
+    // Las alturas de las rayas que quedan, que van detrás de las de antes
+    const quedan = (que) => [...dibujar(que).matchAll(/class="raya" [^>]*height="([\d.]+)"/g)].map(m => +m[1]);
+    const lp = quedan({ filtro: 'lp', corte: 0.3 });
+    const hp = quedan({ filtro: 'hp', corte: 0.5 });
+    const banda = quedan({ filtro: 'banda', corte: [0.35, 0.55] });
+    assert.ok(lp[0] > 50 && lp[8] < 3);
+    assert.ok(hp[0] < 3 && hp[8] > 20);
+    assert.ok(banda[0] < banda[4] && banda[4] > banda[9] && banda[9] < 4);
+    const [plano, realzado] = [0, 1].map(realza => quedan({ filtro: 'lp', corte: sitioDelArmonico(5), realza }));
+    assert.ok(realzado[4] > plano[4] && realzado[0] < plano[0], 'sube la quinta y baja la primera');
+  });
+
+  it('en el banco de octavas, una columna por mando, y los que están a cero, sin nada', () => {
+    const svg = dibujar({ octavas: [0, 0, 0, 10, 10, 0, 0, 0] });
+    assert.equal(cuantas(svg, 'raya raya--antes'), 8);
+    assert.equal(cuantas(svg, 'raya'), 2);
+    assert.equal(cuantas(svg, 'raya raya--nada'), 6);
   });
 
   it('en la secuencia, una raya por paso, también la más grave, y la flecha en su sentido', () => {

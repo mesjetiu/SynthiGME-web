@@ -39,6 +39,10 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
 
 - [ ] **Dormir por formas de onda.** Hoy un oscilador duerme entero, cuando nada sale de él. Que no calcule las ondas que nadie usa.
 
+- **Las columnas del osciloscopio en el panel de audio, sin comprobar cuál manda** (25-dic-2026). La hoja de montaje del *Handbook* pone el frecuencímetro en la 55, el osciloscopio en la 56 (Y1), la 57 (Y2)
+  y la 58 (X), y otro Y1 en la 59 del panel de control. En `panel5.audio.blueprint.js` van en la 56, la 57 (Y) y la 58 (X), y un comentario del mismo fichero dice 58 y 59. El panel de Cuenca puede
+  ser distinto del que cuenta el libro: mirar las fotos antes de tocar nada, y entonces corregir lo que falle, aunque solo sea el comentario.
+
 ## La vista
 
 El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del modo de ventanas y de los equipos sin WebGL:

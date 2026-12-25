@@ -4,5 +4,5 @@
   "webDir": "www",
   "server": { "androidScheme": "https" },
   "android": { "backgroundColor": "#000000", "webContentsDebuggingEnabled": true },
-  "loggingBehavior": "production"
+  "loggingBehavior": "none"
 }

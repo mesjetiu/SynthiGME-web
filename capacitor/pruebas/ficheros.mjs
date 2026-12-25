@@ -17,6 +17,12 @@ for (let i = 0; i < 120 && !pid; i++) { await pausa(1000); try { pid = sh(`pidof
 adb('forward', 'tcp:9342', `localabstract:webview_devtools_remote_${pid}`);
 let p;
 for (let i = 0; !p; i++) { try { p = await conectar('http://127.0.0.1:9342', u => u.startsWith('https://localhost')); } catch (e) { if (i > 60) throw e; await pausa(2000); } }
+// La página puede estar aún cargando, y al cargar cambia de contexto
+for (let i = 0; ; i++) {
+  if (await p.evaluar(() => Boolean(window.Capacitor?.nativePromise)).catch(() => false)) break;
+  if (i > 60) throw new Error('la página no tiene el puente de Capacitor');
+  await pausa(2000);
+}
 
 const guardar = (nombre, trozos) => p.evaluar(async ({ nombre, trozos }) => {
   const pedir = (m, d) => window.Capacitor.nativePromise('Synthi', m, d);
@@ -39,7 +45,7 @@ await p.evaluar(async () => {
 assert.doesNotMatch(sh(`ls -a ${DONDE}`), /tirado/);
 await p.evaluar(id => window.Capacitor.nativePromise('Synthi', 'compartirFichero', { id }).then(() => true), uno.id);
 await pausa(6000);
-const delante = sh('dumpsys activity activities').match(/(?:topResumedActivity|mResumedActivity)=.*? (\S+\/\S+)/)?.[1];
+const delante = sh('dumpsys activity activities').match(/ResumedActivity[=:].*? (\S+\/\S+)/)?.[1];
 console.log('al compartir, delante:', delante);
 assert.match(delante, /Chooser|Resolver/);
 sh('input keyevent KEYCODE_BACK');

@@ -79,7 +79,23 @@ tiene más margen. El de 166 ms es de la primera vuelta, recién abierta.
 Al abrir, y al cambiar de aplicación, se oye ruido varios segundos (lo oyó Carlos).
 Está en `TODO.md`, porque en Chrome pasa igual.
 
+## Comprobado en un emulador (25-dic-2026)
+
+Android 11 (AOSP), con `pruebas/ficheros.mjs`: el APK se instala y abre; un fichero llega entero a Descargas/SynthiGME con su nombre
+(`.sgme.json`, `.wav`, `.webm` y una extensión que no conoce), el que se tira a medias no deja rastro, y compartir abre la ventana del sistema.
+Desde ella «atrás» vuelve al Synthi, y otro «atrás» lo minimiza, vivo. Su WebView (83) es demasiado viejo para correr el Synthi: la
+página, con el puente imitado, en `pruebas/dentro.mjs`.
+
+Sin KVM (el usuario ha de estar en el grupo `kvm`) tarda 5 minutos en arrancar, y se le ha de insistir. Ocupa unos 4 GB; se bajó y se borró:
+
+    sdkmanager --install emulator "system-images;android-30;aosp_atd;x86_64"
+    avdmanager create avd -n prueba -k "system-images;android-30;aosp_atd;x86_64"
+    ANDROID_I_WANT_MY_TCG=yes emulator -avd prueba -accel off -no-window -no-audio -no-snapshot -gpu swiftshader_indirect
+
 ## Encontrado al hacerlo
+
+- **Capacitor apunta en el registro todo lo que pasa por el puente**, también cada trozo de una grabación: por eso `loggingBehavior` va en
+  `none`. Lo que dice la página se ve con `chrome://inspect`.
 
 - **`startForegroundService` mataba la aplicación** al volver a ella nada más salir:
   el servicio se paraba antes de ponerse delante y Android lo castiga
@@ -98,7 +114,7 @@ Está en `TODO.md`, porque en Chrome pasa igual.
 
 ## Sin comprobar
 
-- En un móvil de verdad, todo lo del 25-dic-2026: guardar y compartir, «atrás» con algo abierto, la pantalla entera y el arranque.
+- En un móvil de verdad, lo del 25-dic-2026: guardar una grabación larga, «atrás» con algo abierto, la pantalla entera y el arranque.
 - La pantalla apagada, y más de 3 minutos de fondo.
 - Entradas de audio (micrófono) y un teclado MIDI de verdad: la interfaz MIDI
   responde, con 0 entradas conectadas.

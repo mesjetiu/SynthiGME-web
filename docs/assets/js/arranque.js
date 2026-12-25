@@ -6,13 +6,13 @@
  */
 (function () {
   var TEXTOS = {
-    en: ['Loading', 'It is taking longer than usual. The connection may be slow.', 'SynthiGME could not be loaded. Check the connection, or try an up-to-date browser.', 'Try again'],
-    es: ['Cargando', 'Está tardando más de lo normal. Puede que la conexión vaya lenta.', 'No se ha podido cargar SynthiGME. Comprueba la conexión o prueba con un navegador actualizado.', 'Reintentar'],
-    fr: ['Chargement', 'Le chargement est plus long que d’habitude. La connexion est peut-être lente.', 'Impossible de charger SynthiGME. Vérifiez la connexion ou essayez un navigateur à jour.', 'Réessayer'],
-    de: ['Laden', 'Es dauert länger als gewöhnlich. Vielleicht ist die Verbindung langsam.', 'SynthiGME konnte nicht geladen werden. Prüfe die Verbindung oder verwende einen aktuellen Browser.', 'Erneut versuchen'],
-    it: ['Caricamento', 'Ci sta mettendo più del solito. La connessione potrebbe essere lenta.', 'Impossibile caricare SynthiGME. Controlla la connessione o prova con un browser aggiornato.', 'Riprova'],
-    pt: ['A carregar', 'Está a demorar mais do que o normal. A ligação pode estar lenta.', 'Não foi possível carregar o SynthiGME. Verifique a ligação ou tente um navegador atualizado.', 'Tentar de novo'],
-    cs: ['Načítání', 'Trvá to déle než obvykle. Připojení je možná pomalé.', 'SynthiGME se nepodařilo načíst. Zkontrolujte připojení nebo zkuste aktuální prohlížeč.', 'Zkusit znovu']
+    en: ['Loading', 'It is taking longer than usual. The connection may be slow.', 'SynthiGME could not be loaded. Check the connection, or try an up-to-date browser.', 'Try again', 'Loading the program'],
+    es: ['Cargando', 'Está tardando más de lo normal. Puede que la conexión vaya lenta.', 'No se ha podido cargar SynthiGME. Comprueba la conexión o prueba con un navegador actualizado.', 'Reintentar', 'Cargando el programa'],
+    fr: ['Chargement', 'Le chargement est plus long que d’habitude. La connexion est peut-être lente.', 'Impossible de charger SynthiGME. Vérifiez la connexion ou essayez un navigateur à jour.', 'Réessayer', 'Chargement du programme'],
+    de: ['Laden', 'Es dauert länger als gewöhnlich. Vielleicht ist die Verbindung langsam.', 'SynthiGME konnte nicht geladen werden. Prüfe die Verbindung oder verwende einen aktuellen Browser.', 'Erneut versuchen', 'Programm wird geladen'],
+    it: ['Caricamento', 'Ci sta mettendo più del solito. La connessione potrebbe essere lenta.', 'Impossibile caricare SynthiGME. Controlla la connessione o prova con un browser aggiornato.', 'Riprova', 'Caricamento del programma'],
+    pt: ['A carregar', 'Está a demorar mais do que o normal. A ligação pode estar lenta.', 'Não foi possível carregar o SynthiGME. Verifique a ligação ou tente um navegador atualizado.', 'Tentar de novo', 'A carregar o programa'],
+    cs: ['Načítání', 'Trvá to déle než obvykle. Připojení je možná pomalé.', 'SynthiGME se nepodařilo načíst. Zkontrolujte připojení nebo zkuste aktuální prohlížeč.', 'Zkusit znovu', 'Načítá se program']
   };
   // En la aplicación de Android, el sistema tiene puesto el icono sobre negro hasta que se le diga: en cuanto está
   // el nuestro («interactive» llega antes de que empiece app.js), y main.css no lo hace esperar
@@ -31,10 +31,10 @@
 
   function arrancada() { return !!window._synthApp; }
 
-  // El aviso va abajo: el icono y la barra, por encima, que en un móvil apaisado se pisan
+  // El aviso va abajo: el dibujo y la barra, por encima, que en un móvil apaisado se pisan
   function hacerSitio(px) {
     var splash = document.getElementById('splash');
-    if (splash) { splash.style.boxSizing = 'border-box'; splash.style.paddingBottom = px; }
+    if (splash) { splash.style.boxSizing = 'border-box'; splash.style.paddingBottom = px; splash.style.setProperty('--aviso', px || '0px'); }
   }
 
   function avisar(texto, definitivo) {
@@ -71,9 +71,13 @@
     else document.addEventListener('DOMContentLoaded', function () { avisar(textos[2], true); });
   }, true);
 
-  document.addEventListener('DOMContentLoaded', function () {
+  // Con el HTML leído y sin esperar a app.js, que con la red lenta es lo que tarda (DOMContentLoaded sí lo espera)
+  document.addEventListener('readystatechange', function () {
+    if (document.readyState !== 'interactive') return;
     var barra = document.querySelector('.splash__barra');
     if (barra) barra.setAttribute('aria-label', textos[0]);
+    var paso = document.querySelector('.splash__paso');
+    if (paso && !paso.textContent) paso.textContent = textos[4];
   });
 
   setTimeout(function () { avisar(textos[1], false); }, ESPERA_MS);

@@ -27,7 +27,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **en curso** (25-dic-2026) |
 | C1b | La aplicación de Android, segunda parte: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1 |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
-| M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | pendiente |
+| M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | **en curso** (25-dic-2026) |
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **en curso** (25-dic-2026) |
 | G1b | Grabar la sesión, segunda parte: la ventana, el escritorio, y la prueba de diez minutos | pendiente, detrás de G1 |
@@ -422,6 +422,8 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Safari de verdad** (P1): sin un Mac ni un iPhone, solo se prueba su motor. Se podría en los Mac de GitHub Actions, que gastan cuota, o con un iPhone prestado.
 
 - **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, las teclas `E`, `O` y `L`, cada aparato de la sala con su llave, etiquetas de cinta, los 20 dB de MIC AMP), al final de `design/regleta/DISENO.md`.
+- **Los selectores en el móvil, con el panel entero** (M1c): los rótulos de una envolvente quedan a unos 5 px, y el dedo no puede acertar. Propuesta, sin hacer: que ahí el toque saque las posiciones en grande y se
+  elija una; de cerca, directo. La otra opción: solo el ángulo y el rótulo, y acercarse para acertar. Si no dice nada, se hace la segunda, que es lo que pidió.
 
 ## Para que Carlos lo escuche o lo pruebe
 

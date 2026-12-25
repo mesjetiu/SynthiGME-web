@@ -39,7 +39,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
 | **G1c** | **Grabar la sesión, tercera parte: el escritorio abierto de verdad, y la prueba de diez minutos** | **hecho** (25-dic-2026), con un fallo arreglado |
 | **G1d** | **Arrastrar la ventana de la sesión con el dedo, y por qué se atrasa el reloj del sonido en una sesión larga** | **hecho** (25-dic-2026): con el dedo va, y el atraso es de la carga, a saltos; sin tocar código. Medirlo con tarjeta queda para cuando Carlos deje un ordenador |
-| D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | **en curso** (25-dic-2026), primera parte |
+| D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | **diseñado, sin programar** (25-dic-2026): leer se llevó el presupuesto; sigue por «El diseño», en su sección |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **en curso** (25-dic-2026) |
 | E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente |
@@ -369,6 +369,38 @@ va pasando. Se diferencian de los sonidos de ejemplo (quietos, para tocar) y de 
 - Mientras suena se ven moverse los mandos, y se puede parar en cualquier punto y **quedarse con lo que hay** para seguir tocando.
 - Una línea que diga qué se está oyendo en cada parte.
 - Medidas como los tutoriales (que no saturen, que no se callen, lo que gastan en un móvil) y, lo que solo dice el oído, a la lista de escucha: Carlos las afina después.
+
+### El diseño (25-dic-2026; sin programar ni probar)
+
+Salido de leer el código, para no volver a leerlo. No hay nada hecho: ni ficheros, ni textos, ni sonido medido. En dos eslabones: primero D1a (por dónde se abren, con una demo) y luego D1b (las demás).
+
+**El fichero de una demo**: `src/assets/demos/<id>.sesion.json`, que `copyStaticAssets` del build copia solo. Se pide con `fetch` al abrirla, y `sw.js` lo guarda al usarlo, como los trozos de código que se cargan tarde: sin conexión irá la que ya se haya abierto.
+
+- `inicio.patch` sale de fábrica: `{ modules: { matrixAudio: { connections: [] }, matrixControl: { connections: [] } } }`, que `completarConFabrica` llena. El montaje entero son eventos en el ms 0 con las claves de `sala/mandos.js`; así el guion no
+  necesita la aplicación. Lo grabado en el secuenciador, por `secuenciador/memoria/<0-63>`, partiendo lo que da `memoriaDe` (`sonidos/memoria.js`).
+- `inicio.marcha` y `retenidas` (`'-'`) hay que darlas: el reproductor solo pone la marcha si viene, y el secuenciador que estuviera corriendo seguiría.
+- Los pines, por nombre: `celdaDe([matriz, origen, destino])` (`tutoriales/filas.js`) da `{ r, c }`, y la clave de la sesión es `<matriz>/<r>/<c>`, con su color o null.
+- El nivel de `salida/<n>/level` se traduce al abrir con `posicionDelFader` (`sonidos/montar.js`), o sonará distinto a quien tenga la otra respuesta.
+- **Qué se está oyendo**: un evento de clave `parte` y valor 1, 2, 3…; el reproductor lo guarda en `this.parte` y `_olvidar` lo pone a 0. Así vale también con las esperas recortadas, y una versión vieja lo salta. La sesión lleva `demo: '<id>'`; el texto,
+  `demos.<id>.<parte>`, y con 0, `demos.<id>.hear`. Documentarlo en la cabecera de `sesion/fichero.js`.
+
+**Por dónde se abre**, copiando `src/assets/js/sonidos/`:
+
+- `demos/catalogo.js` (los id), `demos/index.js` (`abrir`, `ofrecer`) y `demos/lista.js`; en `sonidos/entrada.js`, el evento `synth:demos` y `?demo=<id>` junto a `?sonido=`.
+- `abrir` pasa por `app.sesiones`: un método nuevo con lo del final de `Sesiones.abrir()` (parar de grabar, `_sePuedePerder`, `cargar`, ventana), más `ponerEspera(Infinity)` y `tocar()`, que ya enciende, pregunta si hay un tutorial y deja un solo paso
+  que deshacer. Parar y seguir tocando ya lo hace `pausar`.
+- Por el enlace no puede sonar sin un toque: la tarjeta de `sonidos/tarjeta.js`, con su botón de escuchar; hoy pide `fuente` y `touch`, y han de poder faltar.
+- La línea, en `ui/sesionVentana.js`, bajo el avance; con el móvil tumbado la ventana es una tira, y hay que ver si cabe.
+- En la ventana de Patches, una tercera pestaña: `_verEjemplos(ejemplos)` es hoy de sí o no. En ☰, una opción junto a `btnSonidos` (`ui/quickbar.js`). En el escritorio, `orden('demos', …)` en `menuTemplate.cjs` y su línea en `electronMenuBridge.js`.
+
+**Los guiones**, en `design/demos/`: uno por demo, `hacer.mjs`, que los escribe con `Apuntador` y `escribirSesion`, y `medir.mjs`, que recorre los eventos sobre `synthiQueSuena()` (`tests/mocks/motorDeAudio.js`: `poner`, `pin`, `ctx.pasar`), como
+`design/sonidos/sonar.mjs`. El motor de prueba usa siempre el mismo azar: para la que cambia sola, medir con varias semillas (`azarFijo`).
+
+**Las dos primeras, en idea**:
+
+1. *La que cambia sola*, unos 100 s. Entra una nota suelta que dispara el azar (`azar/key` a una envolvente, `azar/voltage1` a la altura); se le suma el secuenciador con otra voz, que el azar transporta y cuyo reloj acelera; un bajo lento por un filtro;
+   todo se espesa en el eco, y se va quitando hasta dejar la nota suelta del principio.
+2. *Del pulso a la nota*, unos 90 s, toda de gestos. Una envolvente que se repite sola late despacio, se acelera hasta que los golpes se funden en un tono (el montaje de «motor», del catálogo de sonidos), pasa por filtros y anillo, y vuelve al latido.
 
 ## S2. La pantalla de carga y el diseño
 

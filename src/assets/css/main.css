@@ -1639,6 +1639,19 @@ h1 {
 .knob-inner > img {
   -webkit-user-drag: none;
 }
+/* El «quesito» de los mandos del panel 3: el sector negro que se ve a través de su falda transparente. Es
+   de la chapa, pero va en el mando para que aparezcan, se aclaren y se vayan a la vez: dibujado en el
+   panel asomaba por su cuenta. No gira. La forma, medida en la foto (module_research/panel3/): los
+   osciladores, sobre 45 px; la fila de abajo, sobre 65. */
+.knob--svg.sgme-osc__knob {
+  --quesito: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45'%3E%3Cpath fill='%2328170b' d='M22.5 24.44 9.15 6.2A22.6 22.6 0 0 1 35.85 6.2Z'/%3E%3C/svg%3E");
+}
+.knob--svg:is(.noise-generator__knob, .random-voltage__knob) {
+  --quesito: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 65 65'%3E%3Cpath fill='%2328170b' d='M32.5 31.17 13.52 7.22A30.56 30.56 0 0 1 51.48 7.22Z'/%3E%3C/svg%3E");
+}
+.knob--svg:is(.sgme-osc__knob, .noise-generator__knob, .random-voltage__knob) {
+  background: var(--quesito) center / 100% 100% no-repeat;
+}
 /* Centro de color — NO gira (está fuera de .knob-inner) */
 .knob-center {
   position: absolute;

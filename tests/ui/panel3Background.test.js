@@ -12,7 +12,7 @@
  *   MISMO dibujo, puesto con <use> en el mando 1 de cada uno más un
  *   desplazamiento común; los adornos de los nueve mandos de abajo, con <use>
  *   en el centro de cada mando. Si se mueven los mandos sin el dibujo, falla;
- * - los ▼ y los quesitos, con la forma medida en la foto.
+ * - los ▼, con la forma medida en la foto; y los quesitos, en los mandos y no aquí.
  *
  * Los centros de los mandos salen del blueprint (caja del slot) más la
  * posición del mando dentro de la caja según la geometría de la web
@@ -31,6 +31,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const leer = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 
 const svg = leer('src/assets/panels/panel3_bg.svg');
+const css = leer('src/assets/css/main.css');
 const geom = JSON.parse(leer('tests/visual/baseline/panel-3.geom.json'));
 const { oscillatorSlots, layout, noiseUI, randomCVUI } = panel3Blueprint;
 
@@ -107,7 +108,6 @@ describe('Panel 3 - fondo vectorial', () => {
   });
 
   it('el CSS lo coloca debajo de los mandos, ocupando el panel', () => {
-    const css = leer('src/assets/css/main.css');
     assert.match(css, /#panel-3 > \.panel-inline-bg[^{]*\{[^}]*position: absolute;[^}]*inset: 0;[^}]*z-index: 0;/);
   });
 
@@ -167,7 +167,7 @@ describe('Panel 3 - fondo vectorial', () => {
     }
   });
 
-  it('el dibujo del oscilador: seis ▼ y seis quesitos con la forma medida', () => {
+  it('el dibujo del oscilador: seis ▼ con la forma medida', () => {
     const osc = svg.match(/<g id="p3-oscilador">(.*?)<\/g>/)[1];
     // (el optimizador quita el espacio delante de los negativos)
     const tris = [...osc.matchAll(/<path d="(M[^"A]*?Z)"/g)]
@@ -180,14 +180,11 @@ describe('Panel 3 - fondo vectorial', () => {
       // al paso de la serigrafía, 54,117 (los mandos de la web van a 54,296)
       assert.ok(Math.abs(xp - (-1.01 + 54.117 * k)) < 0.01, `▼ ${k + 1} en x=${xp}`);
     });
-    const quesos = [...osc.matchAll(/A22\.6 22\.6 0 0 1/g)];
-    assert.equal(quesos.length, 6);
   });
 
-  it('▼, quesito y rótulo en cada mando de abajo', () => {
+  it('▼ y rótulo en cada mando de abajo', () => {
     const todos = [N1_COLOUR, N1_LEVEL, N2_COLOUR, N2_LEVEL, MEAN, VARIANCE, V1, V2, KEY];
     emparejar('p3-tri-fila', todos);
-    emparejar('p3-quesito-fila', todos);
     emparejar('p3-rotulo-colour', [N1_COLOUR, N2_COLOUR]);
     emparejar('p3-rotulo-level', [N1_LEVEL, N2_LEVEL]);
     emparejar('p3-rotulo-mean', [MEAN]);
@@ -199,7 +196,18 @@ describe('Panel 3 - fondo vectorial', () => {
     assert.ok(tri, 'p3-tri-fila: no es un triángulo');
     const [x0, y0, x1, , , yp] = tri[1].match(/-?\d*\.?\d+/g).map(Number);
     assert.ok(Math.abs(x1 - x0 - 7.21) < 0.02 && Math.abs(yp - y0 - 6.46) < 0.02);
-    assert.match(svg, /<g id="p3-quesito-fila"><path d="[^"]*A30\.56 30\.56 0 0 1/);
+  });
+
+  it('los quesitos son de los mandos, no del panel: se aclaran y se van con ellos', () => {
+    assert.doesNotMatch(svg, /quesito/);
+    // Ni con otro nombre: un sector relleno con la punta en un mando
+    assert.doesNotMatch(svg, /A(22\.6|30\.56) /);
+    for (const [cual, r] of [['.knob--svg.sgme-osc__knob', '22.6'], ['.knob--svg:is(.noise-generator__knob, .random-voltage__knob)', '30.56']]) {
+      const regla = css.slice(css.indexOf(`${cual} {`)).split('}')[0];
+      assert.match(regla, /--quesito: url\("data:image\/svg\+xml,/, cual);
+      assert.ok(regla.includes(`A${r} ${r} 0 0 1 `), `${cual}: sin su forma medida`);
+    }
+    assert.match(css, /background: var\(--quesito\) center/);
   });
 
   it('flechas curvas: Low/High en los COLOUR, −/+ en MEAN y VARIANCE; KEY sin el «+» (no se ve en la foto)', () => {

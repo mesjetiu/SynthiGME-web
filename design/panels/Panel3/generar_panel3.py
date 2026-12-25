@@ -23,19 +23,20 @@
 #   - Los 12 osciladores llevan el MISMO dibujo: la plantilla de los 12
 #     (media alineada), medida, puesta en el mando 1 de cada oscilador más
 #     un desplazamiento común (la media de los 12).
-#   - La fila de abajo, igual: un ▼, un quesito y un rótulo por mando, a la
+#   - La fila de abajo, igual: un ▼ y un rótulo por mando, a la
 #     misma altura en toda la fila (en la foto la fila sube 1 px hacia la
 #     derecha) y centrados en su mando.
 #   - Los marcos, rectos (en la foto la junta del centro se tuerce 1,6 px).
 #
 # Qué va en el fondo: lo serigrafiado en la chapa (marcos, barras de título,
-# rótulos, ▼, símbolos, flechas y los «quesitos»: el sector negro de la escala
-# que se ve a través de la falda transparente de cada mando). Los mandos, el
-# conmutador HI/LO y el vernier los pinta la web.
+# rótulos, ▼, símbolos y flechas). Los mandos, el conmutador HI/LO y el vernier
+# los pinta la web, y con cada mando su «quesito», el sector negro que se ve a
+# través de su falda transparente: está en la chapa, pero dibujado aquí asomaba
+# por su cuenta cuando el mando se aclara (Carlos, 25-dic-2026). Lo pone la hoja
+# de estilos (`--quesito`), con la forma medida en la foto.
 #
 # Tipos de letra: Microgramma D Extended (la web la carga, va como <text>).
 
-import math
 import os
 import sys
 
@@ -81,20 +82,9 @@ COL = [-1.01 + 54.117 * k for k in range(6)]
 
 # ▼ (media de los seis ajustados)
 TRI_OSC = (-26.84, -21.83, 5.83)          # arriba, punta, ancho
-# Quesito: sector del centro del mando real (1,94 por debajo del de la web)
-QUESO_OSC = (1.94, 22.6, 36.2)            # centro y, radio, semiángulo (°)
 
 LETRA_FILA1 = (-29.31, 3.96)              # base y altura de mayúscula (LEVEL…)
 LETRA_FILA2 = (-37.27, 2.8)               # PULSE, SINE, TRIANGLE, SAWTOOTH
-
-
-def quesito(cx, cy, r, semi, relleno=TEXTO):
-    """Sector de la escala que asoma bajo el mando, con la punta en su centro."""
-    a = math.radians(semi)
-    xa, ya = cx - r * math.sin(a), cy - r * math.cos(a)
-    xb = cx + r * math.sin(a)
-    return (f'<path d="M {f(cx)},{f(cy)} L {f(xa)},{f(ya)} A {f(r)},{f(r)} 0 0 1 {f(xb)},{f(ya)} Z" '
-            f'style="fill:{relleno}"/>')
 
 
 def rotulo(s, base, alto, x0=None, x1=None, ancho=None, **kw):
@@ -111,9 +101,7 @@ def oscilador_defs():
     lleva el número de cada uno)."""
     o = []
     arriba, punta_y, ancho = TRI_OSC
-    cy, r, semi = QUESO_OSC
     for x in COL:
-        o.append(quesito(x, cy, r, semi))
         o.append(triangulo(x, arriba, punta_y, ancho, relleno=TEXTO))
     # Rótulos de los mandos (tinta medida en la plantilla)
     base, alto = LETRA_FILA1
@@ -207,7 +195,7 @@ def osciladores():
 
 
 # ─── Fila de abajo: Noise Generators y Random Control Voltage ─────────────
-# Relativo al centro de cada mando de la web. ▼ y quesito: plantilla de los
+# Relativo al centro de cada mando de la web. ▼: plantilla de los
 # nueve, puesta a la altura media de la fila (en la foto sube 1 px hacia la
 # derecha). Los rótulos, todos a la misma altura y apartados de su ▼ lo
 # medido para cada rótulo (COLOUR va +0,5 en los dos generadores de ruido:
@@ -215,7 +203,6 @@ def osciladores():
 
 FILA_DX = -0.08                           # serigrafía media de la fila respecto a los mandos
 TRI_FILA = (-40.16, -33.70, 7.21)
-QUESO_FILA = (-1.33, 30.56, 38.4)         # el centro del mando real, 1,33 por encima
 LETRA_FILA = (-42.42, 3.93)
 ROTULOS = {   # rótulo, anchura de tinta, centro respecto al ▼
     'n1.colour': ('COLOUR', 36.8, 0.55), 'n1.level': ('LEVEL', 27.5, 0.12),
@@ -241,9 +228,7 @@ SIGNOS = dict(y=30.5, menos_x=-20.84, menos_largo=5.85, mas_x=22.3, mas_largo=4.
 def fila_defs():
     d = []
     arriba, punta_y, ancho = TRI_FILA
-    cy, r, semi = QUESO_FILA
     d.append(f'<g id="p3-tri-fila">{triangulo(FILA_DX, arriba, punta_y, ancho, relleno=TEXTO)}</g>')
-    d.append(f'<g id="p3-quesito-fila">{quesito(FILA_DX, cy, r, semi)}</g>')
     base, alto = LETRA_FILA
     hechos = set()
     for clave, (s, ancho_r, dx) in ROTULOS.items():
@@ -291,7 +276,7 @@ def _usar(ident, clave, etiqueta):
             f'inkscape:label="{escape(etiqueta)}"/>')
 
 
-# Qué lleva cada mando de abajo, además de ▼, quesito y rótulo
+# Qué lleva cada mando de abajo, además de ▼ y rótulo
 EXTRAS = {
     'n1.colour': ['p3-flecha-ruido-izq', 'p3-flecha-ruido-der', 'p3-low', 'p3-high'],
     'n2.colour': ['p3-flecha-ruido-izq', 'p3-flecha-ruido-der', 'p3-low', 'p3-high'],
@@ -306,7 +291,6 @@ EXTRAS = {
 def fila():
     o = []
     for clave in FILA:
-        o.append(_usar('p3-quesito-fila', clave, f'{clave} quesito'))
         o.append(_usar('p3-tri-fila', clave, f'{clave} ▼'))
         o.append(_usar(f'p3-rotulo-{clave.split(".")[1]}', clave, f'{clave} rótulo'))
         for e in EXTRAS.get(clave, []):

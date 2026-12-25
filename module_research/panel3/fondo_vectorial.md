@@ -49,7 +49,13 @@ Render del SVG con las fuentes de la web, la foto y la mezcla de las dos
 - **Barras de título** (OSCILLATOR n, NOISE GENERATOR 1 y 2, RANDOM CONTROL
   VOLTAGE GENERATOR), negras con el rótulo calado.
 
-### Los «quesitos»: se quedan
+### Los «quesitos»: de la chapa, pero dibujados en el mando
+
+**Desde el 25-dic-2026 los pinta el mando** (`--quesito`, en `main.css`) y no este
+fondo: cuando el módulo se aclaraba al señalarlo, el quesito asomaba por debajo y se
+iba por su cuenta (lo vio Carlos). La forma es la medida aquí; en horizontal van
+centrados en su mando, y no en la columna de la serigrafía (se apartaba hasta 1,3 px).
+Lo que sigue es el porqué de entonces.
 
 El SVG dibuja bajo cada mando un sector negro (de la punta, en el centro
 del mando, al arco de arriba). **Es serigrafía de la chapa**: en la foto se

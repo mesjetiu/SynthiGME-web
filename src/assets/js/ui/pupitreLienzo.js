@@ -306,8 +306,8 @@ export function crearLienzoPupitre({
     if (!texto || typeof ctxPlano.fillText !== 'function') return;
     const familia = getComputedStyle(doc.body).getPropertyValue('--font-synthi').trim() || 'sans-serif';
     ctxPlano.save();
-    ctxPlano.font = `bold ${44 * escala}px ${familia}`;
-    if ('letterSpacing' in ctxPlano) ctxPlano.letterSpacing = `${0.12 * 44 * escala}px`;
+    ctxPlano.font = `bold ${28 * escala}px ${familia}`;
+    if ('letterSpacing' in ctxPlano) ctxPlano.letterSpacing = `${0.12 * 28 * escala}px`;
     ctxPlano.fillStyle = 'rgba(255, 255, 255, 0.16)';
     ctxPlano.textAlign = 'center';
     ctxPlano.textBaseline = 'middle';

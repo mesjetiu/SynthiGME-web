@@ -1648,104 +1648,106 @@ settings.shortcuts.signalFlow:
   pt: Destacar fluxo de sinal (manter pressionado)
   cs: Zvýraznit tok signálu (podržet)
 
+# Los once paneles: número y nombre. De aquí salen las ventanas, los menús (también el del escritorio),
+# los avisos y Ajustes; el número o la letra, siempre delante y el mismo en todos los idiomas (utils/paneles.js).
 settings.shortcuts.panel1:
-  en: Panel 1
-  es: Panel 1
-  fr: Panneau 1
-  de: Bedienfeld 1
-  it: Pannello 1
-  pt: Painel 1
-  cs: Panel 1
+  en: "1 · Filters and envelopes"
+  es: "1 · Filtros y envolventes"
+  fr: "1 · Filtres et enveloppes"
+  de: "1 · Filter und Hüllkurven"
+  it: "1 · Filtri e inviluppi"
+  pt: "1 · Filtros e envolventes"
+  cs: "1 · Filtry a obálky"
 
 settings.shortcuts.panel2:
-  en: Panel 2
-  es: Panel 2
-  fr: Panneau 2
-  de: Bedienfeld 2
-  it: Pannello 2
-  pt: Painel 2
-  cs: Panel 2
+  en: "2 · Oscilloscope and inputs"
+  es: "2 · Osciloscopio y entradas"
+  fr: "2 · Oscilloscope et entrées"
+  de: "2 · Oszilloskop und Eingänge"
+  it: "2 · Oscilloscopio e ingressi"
+  pt: "2 · Osciloscópio e entradas"
+  cs: "2 · Osciloskop a vstupy"
 
 settings.shortcuts.panel3:
-  en: Panel 3
-  es: Panel 3
-  fr: Panneau 3
-  de: Bedienfeld 3
-  it: Pannello 3
-  pt: Painel 3
-  cs: Panel 3
+  en: "3 · Oscillators"
+  es: "3 · Osciladores"
+  fr: "3 · Oscillateurs"
+  de: "3 · Oszillatoren"
+  it: "3 · Oscillatori"
+  pt: "3 · Osciladores"
+  cs: "3 · Oscilátory"
 
 settings.shortcuts.panel4:
-  en: Panel 4
-  es: Panel 4
-  fr: Panneau 4
-  de: Bedienfeld 4
-  it: Pannello 4
-  pt: Painel 4
-  cs: Panel 4
+  en: "4 · Keyboards and voltmeters"
+  es: "4 · Teclados y voltímetros"
+  fr: "4 · Claviers et voltmètres"
+  de: "4 · Tastaturen und Voltmeter"
+  it: "4 · Tastiere e voltmetri"
+  pt: "4 · Teclados e voltímetros"
+  cs: "4 · Klávesnice a voltmetry"
 
 settings.shortcuts.panel5:
-  en: Panel 5
-  es: Panel 5
-  fr: Panneau 5
-  de: Bedienfeld 5
-  it: Pannello 5
-  pt: Painel 5
-  cs: Panel 5
+  en: "5 · Audio matrix"
+  es: "5 · Matriz de audio"
+  fr: "5 · Matrice audio"
+  de: "5 · Audio-Matrix"
+  it: "5 · Matrice audio"
+  pt: "5 · Matriz de áudio"
+  cs: "5 · Zvuková matice"
 
 settings.shortcuts.panel6:
-  en: Panel 6
-  es: Panel 6
-  fr: Panneau 6
-  de: Bedienfeld 6
-  it: Pannello 6
-  pt: Painel 6
-  cs: Panel 6
+  en: "6 · Control matrix"
+  es: "6 · Matriz de control"
+  fr: "6 · Matrice de contrôle"
+  de: "6 · Steuer-Matrix"
+  it: "6 · Matrice di controllo"
+  pt: "6 · Matriz de controle"
+  cs: "6 · Řídicí matice"
 
 settings.shortcuts.panelOutput:
-  en: Output panel
-  es: Panel Output
-  fr: Panneau de sortie
-  de: Ausgabe-Bedienfeld
-  it: Pannello di uscita
-  pt: Painel de saída
-  cs: Výstupní panel
+  en: "7 · Outputs and joysticks"
+  es: "7 · Salidas y joysticks"
+  fr: "7 · Sorties et joysticks"
+  de: "7 · Ausgänge und Joysticks"
+  it: "7 · Uscite e joystick"
+  pt: "7 · Saídas e joysticks"
+  cs: "7 · Výstupy a joysticky"
 
 settings.shortcuts.panelA:
-  en: "Panel A: outputs"
-  es: "Panel A: salidas"
-  fr: "Panneau A: sorties"
-  de: "Bedienfeld A: Ausgänge"
-  it: "Pannello A: uscite"
-  pt: "Painel A: saídas"
-  cs: "Panel A: výstupy"
+  en: "A · Outputs"
+  es: "A · Salidas"
+  fr: "A · Sorties"
+  de: "A · Ausgänge"
+  it: "A · Uscite"
+  pt: "A · Saídas"
+  cs: "A · Výstupy"
 
 settings.shortcuts.panelB:
-  en: "Panel B: external treatment"
-  es: "Panel B: tratamiento externo"
-  fr: "Panneau B: traitement externe"
-  de: "Bedienfeld B: externe Bearbeitung"
-  it: "Pannello B: trattamento esterno"
-  pt: "Painel B: tratamento externo"
-  cs: "Panel B: externí zpracování"
+  en: "B · External treatment"
+  es: "B · Tratamiento externo"
+  fr: "B · Traitement externe"
+  de: "B · Externe Bearbeitung"
+  it: "B · Trattamento esterno"
+  pt: "B · Tratamento externo"
+  cs: "B · Externí zpracování"
 
 settings.shortcuts.panelC:
-  en: "Panel C: inputs"
-  es: "Panel C: entradas"
-  fr: "Panneau C: entrées"
-  de: "Bedienfeld C: Eingänge"
-  it: "Pannello C: ingressi"
-  pt: "Painel C: entradas"
-  cs: "Panel C: vstupy"
+  en: "C · Inputs"
+  es: "C · Entradas"
+  fr: "C · Entrées"
+  de: "C · Eingänge"
+  it: "C · Ingressi"
+  pt: "C · Entradas"
+  cs: "C · Vstupy"
 
 settings.shortcuts.panelD:
-  en: "Panel D: keyboard, key switch and mains"
-  es: "Panel D: teclado, llave y corriente"
-  fr: "Panneau D: clavier, clé et secteur"
-  de: "Bedienfeld D: Tastatur, Schlüssel und Netz"
-  it: "Pannello D: tastiera, chiave e corrente"
-  pt: "Painel D: teclado, chave e corrente"
-  cs: "Panel D: klaviatura, klíč a napájení"
+  en: "D · Keyboard, key switch and mains"
+  es: "D · Teclado, llave y corriente"
+  fr: "D · Clavier, clé et secteur"
+  de: "D · Tastatur, Schlüssel und Netz"
+  it: "D · Tastiera, chiave e corrente"
+  pt: "D · Teclado, chave e corrente"
+  cs: "D · Klávesnice, klíč a napájení"
 
 settings.shortcuts.closeAllPips:
   en: Close all floating panels
@@ -4087,69 +4089,6 @@ pip.placeholderHint:
   cs: Dlouhý stisk nebo pravé tlačítko pro možnosti
 
 # Títulos de paneles para PiP
-panel.oscillators1:
-  en: Oscillators 1-3
-  es: Osciladores 1-3
-  fr: Oscillateurs 1-3
-  de: Oszillatoren 1-3
-  it: Oscillatori 1-3
-  pt: Osciladores 1-3
-  cs: Oscilátory 1-3
-
-panel.oscilloscope:
-  en: Oscilloscope
-  es: Osciloscopio
-  fr: Oscilloscope
-  de: Oszilloskop
-  it: Oscilloscopio
-  pt: Osciloscópio
-  cs: Osciloskop
-
-panel.oscillators2:
-  en: Oscillators 4-6
-  es: Osciladores 4-6
-  fr: Oscillateurs 4-6
-  de: Oszillatoren 4-6
-  it: Oscillatori 4-6
-  pt: Osciladores 4-6
-  cs: Oscilátory 4-6
-
-panel.oscillators3:
-  en: Oscillators 7-9
-  es: Osciladores 7-9
-  fr: Oscillateurs 7-9
-  de: Oszillatoren 7-9
-  it: Oscillatori 7-9
-  pt: Osciladores 7-9
-  cs: Oscilátory 7-9
-
-panel.audioMatrix:
-  en: Audio Matrix
-  es: Matriz Audio
-  fr: Matrice Audio
-  de: Audio-Matrix
-  it: Matrice audio
-  pt: Matriz de áudio
-  cs: Zvuková matice
-
-panel.controlMatrix:
-  en: Control Matrix
-  es: Matriz Control
-  fr: Matrice Contrôle
-  de: Steuer-Matrix
-  it: Matrice di controllo
-  pt: Matriz de controle
-  cs: Řídící matice
-
-panel.output:
-  en: Output
-  es: Salida
-  fr: Sortie
-  de: Ausgabe
-  it: Uscita
-  pt: Saída
-  cs: Výstup
-
 # ═══════════════════════════════════════════════════════════════════════════════
 # MENÚ CONTEXTUAL - REINICIAR (RESET)
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -4174,12 +4113,12 @@ matrix.headers.unfix:
   cs: Uvolnit záhlaví matice
 
 contextMenu.resetSockets:
-  en: "Put the sockets of {panel} back the way they came?"
-  es: "¿Dejar los enchufes del {panel} como venían de serie?"
-  fr: "Remettre les prises du {panel} comme à l’origine ?"
-  de: "Die Buchsen von {panel} auf den Lieferzustand zurücksetzen?"
-  it: "Riportare le prese del {panel} come in origine?"
-  pt: "Repor as tomadas do {panel} como vinham de origem?"
+  en: "Put the sockets of panel {panel} back the way they came?"
+  es: "¿Dejar los enchufes del panel {panel} como venían de serie?"
+  fr: "Remettre les prises du panneau {panel} comme à l’origine ?"
+  de: "Die Buchsen von Bedienfeld {panel} auf den Lieferzustand zurücksetzen?"
+  it: "Riportare le prese del pannello {panel} come in origine?"
+  pt: "Repor as tomadas do painel {panel} como vinham de origem?"
   cs: "Vrátit zdířky panelu {panel} do původního zapojení?"
 
 contextMenu.resetSockets.message:

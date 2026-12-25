@@ -14,7 +14,8 @@ import { pulsacionLarga } from '../utils/pulsacionLarga.js';
 import { SIN_DESPLAZAR, enConcierto, esMando, calladoEnConcierto } from '../utils/modoConcierto.js';
 import { isVistaMueble, inclinacionDePanel } from '../utils/muebleState.js';
 import { tamanoDesplegado } from '../utils/muebleGeometry.js';
-import { LADO, TODOS_LOS_PANELES, esDeLaRegleta, nombreDePanel, panelDe } from '../utils/paneles.js';
+import { LADO, TODOS_LOS_PANELES, esDeLaRegleta, panelDe } from '../utils/paneles.js';
+import { rotularPanel } from './nombrePanel.js';
 import { actualizarCabeceras } from './cabecerasMatriz.js';
 import { dentroDeLoLibre, zonaLibre } from '../utils/zonaLibre.js';
 
@@ -1943,7 +1944,7 @@ let gestureInProgress = false;
 const PANEL_ORDER = [...TODOS_LOS_PANELES].sort((a, b) => a.fila - b.fila || a.col - b.col).map(p => p.id);
 
 /** Lista de todos los paneles disponibles */
-export const ALL_PANELS = TODOS_LOS_PANELES.map(({ id }) => ({ id, name: () => nombreDePanel(id) }));
+export const ALL_PANELS = TODOS_LOS_PANELES.map(({ id }) => ({ id }));
 
 /** Duración del long press en ms para activar menú contextual (iOS Safari) */
 const LONG_PRESS_DURATION = 500;
@@ -2375,10 +2376,12 @@ export function openPip(panelId, restoredConfig = null) {
   
   placeholder.innerHTML = `
     <div class="pip-placeholder__content">
-      <span class="pip-placeholder__title">${nombreDePanel(panelId)}</span>
+      <span class="pip-placeholder__title"></span>
       <span class="pip-placeholder__hint">${t('pip.placeholderHint', 'Mantener pulsado para opciones')}</span>
     </div>
   `;
+  
+  rotularPanel(placeholder.querySelector('.pip-placeholder__title'), panelId);
   
   // Insertar placeholder donde estaba el panel
   panelEl.parentElement.insertBefore(placeholder, panelEl);
@@ -2501,7 +2504,7 @@ export function openPip(panelId, restoredConfig = null) {
   const header = document.createElement('div');
   header.className = 'pip-header';
   header.innerHTML = `
-    <span class="pip-title">${nombreDePanel(panelId)}</span>
+    <span class="pip-title"></span>
     <div class="pip-controls">
       <button type="button" class="pip-minimize" aria-label="${t('pip.minimize', 'Minimizar')}" data-tooltip="${t('pip.minimize', 'Minimizar')}">−</button>
       <button type="button" class="pip-maximize" aria-label="${t('pip.maximize', 'Maximizar')}" data-tooltip="${t('pip.maximize', 'Maximizar')}">+</button>
@@ -2525,6 +2528,8 @@ export function openPip(panelId, restoredConfig = null) {
     </div>
   `;
   
+  rotularPanel(header.querySelector('.pip-title'), panelId);
+  
   // Marco: costados de madera, canal negro y barra con el título y la ×
   const marco = document.createElement('div');
   marco.className = 'pip-marco';
@@ -2532,12 +2537,14 @@ export function openPip(panelId, restoredConfig = null) {
     <div class="pip-marco__costado pip-marco__costado--izq"></div>
     <div class="pip-marco__canal pip-marco__canal--izq"></div>
     <div class="pip-marco__barra">
-      <span class="pip-marco__titulo">${nombreDePanel(panelId)}</span>
+      <span class="pip-marco__titulo"></span>
       <button type="button" class="pip-marco__cerrar" aria-label="${t('pip.close', 'Cerrar')}" data-tooltip="${t('pip.close', 'Cerrar')}">&times;</button>
     </div>
     <div class="pip-marco__canal pip-marco__canal--der"></div>
     <div class="pip-marco__costado pip-marco__costado--der"></div>
   `;
+
+  rotularPanel(marco.querySelector('.pip-marco__titulo'), panelId);
 
   // Contenedor del contenido con scroll/zoom
   const content = document.createElement('div');

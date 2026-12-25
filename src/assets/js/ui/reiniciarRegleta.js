@@ -6,7 +6,7 @@
 
 import { t } from '../i18n/index.js';
 import { setPanelLights } from '../utils/corriente.js';
-import { nombreDePanel } from '../utils/paneles.js';
+import { nombreDePanel } from './nombrePanel.js';
 import { ConfirmDialog } from './confirmDialog.js';
 
 const CON_CONEXIONES = ['panel-a', 'panel-b', 'panel-c'];

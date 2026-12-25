@@ -41,19 +41,20 @@ const ESTADO_INICIAL = {
   oscEnabled: false
 };
 
-/** Los de src/assets/js/utils/paneles.js, que desde aquí no se puede leer: tests/utils/paneles.test.js los compara. */
+/** Los de src/assets/js/utils/paneles.js, que desde aquí no se puede leer, con su acción, que da el atajo y el nombre:
+    tests/utils/paneles.test.js los compara. */
 const PANELES = [
-  ['panel-1', 'Panel 1', 'panel1'],
-  ['panel-2', 'Panel 2', 'panel2'],
-  ['panel-3', 'Panel 3', 'panel3'],
-  ['panel-4', 'Panel 4', 'panel4'],
-  ['panel-5', 'Panel 5', 'panel5'],
-  ['panel-6', 'Panel 6', 'panel6'],
-  ['panel-output', 'Panel 7', 'panelOutput'],
-  ['panel-a', 'Panel A', 'panelA'],
-  ['panel-b', 'Panel B', 'panelB'],
-  ['panel-c', 'Panel C', 'panelC'],
-  ['panel-d', 'Panel D', 'panelD']
+  ['panel-1', 'panel1'],
+  ['panel-2', 'panel2'],
+  ['panel-3', 'panel3'],
+  ['panel-4', 'panel4'],
+  ['panel-5', 'panel5'],
+  ['panel-6', 'panel6'],
+  ['panel-output', 'panelOutput'],
+  ['panel-a', 'panelA'],
+  ['panel-b', 'panelB'],
+  ['panel-c', 'panelC'],
+  ['panel-d', 'panelD']
 ];
 
 /** Los deslizadores de Ajustes, en pasos: en un menú no caben. El valor de ahora se añade si no es uno de ellos. */
@@ -206,7 +207,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     label: t('menu.panels'),
     submenu: [
       { id: 'panelesFlotantes', label: t('quickbar.pip'), enabled: false },
-      ...PANELES.map(([panelId, label, tecla]) => marca(`pip-${panelId}`, label, estado.pipPanels[panelId], 'togglePip', () => ({ panelId }), atajo(tecla))),
+      ...PANELES.map(([panelId, tecla]) => marca(`pip-${panelId}`, t(`settings.shortcuts.${tecla}`), estado.pipPanels[panelId], 'togglePip', () => ({ panelId }), atajo(tecla))),
       raya,
       orden('extraerTodos', t('pip.detachAll'), 'detachAllPips', undefined, atajo('openAllPips')),
       orden('devolverTodos', t('pip.attachAll'), 'attachAllPips', undefined, atajo('closeAllPips')),

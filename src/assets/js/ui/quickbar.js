@@ -13,6 +13,7 @@ import { getPanelLights, isEncendido, isSalaAOscuras, setPanelLights, setSalaAOs
 import { enAndroid } from '../utils/entorno.js';
 import { onUpdateAvailable, hasWaitingUpdate } from '../utils/serviceWorker.js';
 import { t, rotular, onLocaleChange } from '../i18n/index.js';
+import { rotularPanel } from './nombrePanel.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { pedirReinicio } from './pedirReinicio.js';
 import { getCandado } from './candado.js';
@@ -335,12 +336,12 @@ export function setupMobileQuickActionsBar() {
   pipMenu.appendChild(btnVolver);
 
   // Crear items del menú para cada panel
-  ALL_PANELS.forEach(({ id, name }) => {
+  ALL_PANELS.forEach(({ id }) => {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'pip-menu__item';
     item.dataset.panelId = id;
-    item.textContent = name();
+    rotularPanel(item, id);
     
     item.addEventListener('click', () => {
       toggleRememberedPip(id);
@@ -783,9 +784,6 @@ export function setupMobileQuickActionsBar() {
     setButtonTooltip(btnRedo, t('quickbar.redo'));
     updateSalaButton();
     applyPressedState(); // El título de «Fijar»
-    pipMenu.querySelectorAll('.pip-menu__item[data-panel-id]').forEach((item, i) => {
-      item.textContent = ALL_PANELS[i].name();
-    });
   });
 
   // ─── Visibilidad del quickbar (toggle desde menú nativo de Electron) ───

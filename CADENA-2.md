@@ -48,7 +48,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | D1b | Las demos: la que cambia sola, y las demás | pendiente, detrás de D1a3 |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
-| **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **en curso** (25-dic-2026) |
+| **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **hecho** (25-dic-2026) |
 | S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | pendiente |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | E1b | Cómo está el Synthi, segunda parte: las últimas órdenes y los avisos, con el informe para copiar | pendiente, detrás de E1a |
@@ -495,6 +495,10 @@ Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descripti
 A · Salidas, B · Tratamiento externo, C · Entradas, D · Teclado, llave y corriente.
 
 Entero en ventanas, menús (también los del escritorio) y Ajustes, en todos los idiomas; donde no quepa, el número. Los textos salen de `translations.yaml` (hoy «Panel 1», «Panel A: salidas»…).
+
+**Hecho el 25-dic-2026.** Un solo texto por panel, el de su atajo (`settings.shortcuts.panel1`…), y de él sale todo: `utils/paneles.js` (`claveDePanel`) y `ui/nombrePanel.js`, que lo escribe y lo cambia con el idioma.
+En una ventana estrecha queda el número solo, nunca un nombre a medias. Lo fijan `tests/ui/nombresDePaneles.test.js` y, midiendo cada título en cada tamaño e idioma, `design/repaso/nombres.mjs`.
+Tumbado en el móvil, las ventanas nacen pequeñas y del 2 y el 4 suele verse solo el número. Los tutoriales siguen diciendo «panel 3».
 
 ## E1. Cómo está el Synthi
 

@@ -19,7 +19,7 @@ export const LADO = PROPORCIONES_MUEBLE.panel;
 export const ALTO_REGLETA = PROPORCIONES_MUEBLE.regleta;
 
 /**
- * - `rotulo`: el número o la letra que se dice («Panel 7», «Panel A»), y la tecla de fábrica;
+ * - `rotulo`: el número o la letra que se dice («panel 7», «panel A») y va delante de su nombre, y la tecla de fábrica;
  * - `zona`: dónde está en el mueble, y `col` y `fila`, en la vista plana y al sacarlo;
  * - `accion`: su atajo (ui/keyboardShortcuts.js);
  * - `fondo`: su dibujo.
@@ -58,7 +58,10 @@ export const PANELES_PUPITRE = deZona('pupitre');
 /** Lo que se sabe de un panel, o undefined. */
 export const panelDe = (id) => porId.get(id);
 
-/** Cómo se llama en los menús y los avisos: «Panel 7», «Panel A». */
-export const nombreDePanel = (id) => (porId.has(id) ? `Panel ${porId.get(id).rotulo}` : id);
+/**
+ * La clave de su nombre entero, «3 · Osciladores», en i18n/translations.yaml: la única que hay, la misma de su atajo.
+ * Para escribirlo en la página, ui/nombrePanel.js.
+ */
+export const claveDePanel = (id) => (porId.has(id) ? `settings.shortcuts.${porId.get(id).accion}` : undefined);
 
 export const esDeLaRegleta = (id) => porId.get(id)?.zona === 'regleta';

@@ -3162,7 +3162,7 @@ body.vista-mueble .pip-placeholder__title,
 body.vista-mueble .pip-placeholder:hover .pip-placeholder__title {
   font-family: var(--font-synthi);
   font-weight: bold;
-  font-size: 44px;
+  font-size: 28px;
   letter-spacing: 0.12em;
   color: rgba(255, 255, 255, 0.16);
   margin: 0;
@@ -6890,9 +6890,26 @@ label.settings-row,
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #bbb;
-  white-space: nowrap;
+}
+
+/* «3 · Osciladores» en la barra de una ventana (ui/nombrePanel.js). Si el nombre no cabe entero baja a la línea de abajo,
+   que no se ve, y queda el número solo: nunca un nombre cortado por la mitad. */
+.pip-title,
+.pip-marco__titulo {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pip-title .nombre-panel,
+.pip-marco__titulo .nombre-panel {
+  display: flex;
+  flex-wrap: wrap;
+  height: 1.4em;
+  line-height: 1.4;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+.pip-title .nombre-panel__resto,
+.pip-marco__titulo .nombre-panel__resto {
+  white-space: pre;
 }
 
 .pip-marco__cerrar {
@@ -6951,9 +6968,6 @@ label.settings-row,
   font-size: 12px;
   font-weight: 500;
   color: #ddd;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   margin-right: 8px;
 }
 

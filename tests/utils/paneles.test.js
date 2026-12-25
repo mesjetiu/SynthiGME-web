@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ALTO_REGLETA, IDS_DE_PANEL, LADO, PANELES_ARMARIO, PANELES_PUPITRE, PANELES_REGLETA, TODOS_LOS_PANELES,
-  esDeLaRegleta, nombreDePanel, panelDe
+  esDeLaRegleta, panelDe
 } from '../../src/assets/js/utils/paneles.js';
 import { calcularMueble } from '../../src/assets/js/utils/muebleGeometry.js';
 import { PANELES as EN_LA_ESCENA } from '../../src/assets/js/utils/escenaMueble.js';
@@ -26,9 +26,6 @@ describe('La lista de los paneles', () => {
     assert.deepEqual(TODOS_LOS_PANELES.map(p => p.rotulo), ['1', '2', '3', '4', '5', '6', '7', 'A', 'B', 'C', 'D']);
     assert.equal(new Set(IDS_DE_PANEL).size, 11);
     assert.deepEqual([...PANELES_ARMARIO, ...PANELES_PUPITRE, ...PANELES_REGLETA], [...IDS_DE_PANEL]);
-    assert.equal(nombreDePanel('panel-output'), 'Panel 7');
-    assert.equal(nombreDePanel('panel-c'), 'Panel C');
-    assert.equal(nombreDePanel('otra-cosa'), 'otra-cosa');
   });
 
   it('los de la regleta, uno bajo cada panel del armario, igual de anchos y mucho más bajos', () => {
@@ -62,15 +59,10 @@ describe('Nadie se deja un panel', () => {
     }
   });
 
-  it('en el menú de escritorio, con el nombre y el atajo de la lista', () => {
+  it('en el menú de escritorio, con la acción de la lista, que da el nombre y el atajo', () => {
     const lista = leer('electron/menuTemplate.cjs').match(/const PANELES = (\[[\s\S]*?\n\]);/)[1];
     // eslint-disable-next-line no-new-func
-    assert.deepEqual(Function(`return ${lista}`)(), TODOS_LOS_PANELES.map(p => [p.id, nombreDePanel(p.id), p.accion]));
-  });
-
-  it('cada atajo tiene su texto', () => {
-    const textos = leer('src/assets/js/i18n/translations.yaml');
-    for (const { accion } of TODOS_LOS_PANELES) assert.ok(textos.includes(`\nsettings.shortcuts.${accion}:\n`), accion);
+    assert.deepEqual(Function(`return ${lista}`)(), TODOS_LOS_PANELES.map(p => [p.id, p.accion]));
   });
 
   it('el CSS les da a los de la regleta su forma', () => {

@@ -31,6 +31,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **hecho** (25-dic-2026), salvo que el gesto de «atrás» no se ha visto funcionar en un móvil; qué está probado y dónde, al final de la sección «C1» |
+| **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **en curso** (25-dic-2026) |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |
@@ -265,6 +266,12 @@ la sala, 60 fotogramas). Le faltan los cientos de commits que ha avanzado `main`
 el motor de sonido nativo de `ESTRATEGIA-PLATAFORMAS.md`, y ese iría dentro del mismo envoltorio.
 
 Se entrega el APK a Carlos para que lo pruebe. Subirlo a una *release*, y ofrecerlo en la web a quien entre con un Android, cuando él lo diga. Antes de medir en su móvil, pedírselo. Compilar gasta mucha memoria: con el cerrojo.
+
+### F1. El sonido se corta al tocar un mando
+
+Carlos, 25-dic-2026, con la aplicación de Android y el primer tutorial: «cada vez que toco un mando, como el volumen de salida o el volumen del seno […] o la frecuencia, hay una décima de segundo que no suena, siempre».
+Visto en el registro del móvil: la salida de audio **se da por desconectada, se cierra y se vuelve a abrir** (`AAudioStream … setDisconnected`), seis veces en un minuto, con unas décimas o menos cada una, y con Bluetooth en marcha.
+Sin demostrar: que cada corte coincida con un toque, y la causa. Hecho cuando: se sabe por qué, no se corta, y un test o un guion lo fija; y si la causa no es del Synthi, dicho con la prueba.
 
 ## M1. Los selectores y los quesitos
 

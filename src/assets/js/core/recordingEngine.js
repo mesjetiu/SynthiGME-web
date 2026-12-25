@@ -507,8 +507,10 @@ export class RecordingEngine {
       if (!await reanudar(ctx)) throw new Error('El sonido no arranca: no hay qué grabar');
     }
     
-    if (this._format === 'webm-opus') {
-      await this._startMediaRecording(ctx);
+    // Un navegador que no sabe comprimir graba en WAV: antes no grababa nada
+    const mimeType = this._format === 'webm-opus' ? this._getBestOpusMimeType() : null;
+    if (mimeType) {
+      await this._startMediaRecording(ctx, mimeType);
     } else {
       await this._startWavRecording(ctx);
     }
@@ -572,7 +574,7 @@ export class RecordingEngine {
   /**
    * Start WebM/Opus recording using native MediaRecorder
    */
-  async _startMediaRecording(ctx) {
+  async _startMediaRecording(ctx, mimeType) {
     log.info(' Starting MediaRecorder (WebM/Opus)...');
     
     // Build routing graph to get the stereo mix through the merger
@@ -581,14 +583,6 @@ export class RecordingEngine {
     // Create a MediaStreamDestination to capture the stereo output
     this._mediaStreamDest = ctx.createMediaStreamDestination();
     this._trackMerger.connect(this._mediaStreamDest);
-    
-    // Find best supported MIME type
-    const mimeType = this._getBestOpusMimeType();
-    if (!mimeType) {
-      log.error(' No supported WebM/Opus MIME type found');
-      this._cleanupMediaRecording();
-      throw new Error('WebM/Opus recording not supported in this browser');
-    }
     
     // Create MediaRecorder
     const options = { mimeType, audioBitsPerSecond: this._bitrate };
@@ -626,6 +620,7 @@ export class RecordingEngine {
    * @returns {string|null}
    */
   _getBestOpusMimeType() {
+    if (typeof MediaRecorder === 'undefined') return null;
     const candidates = [
       'audio/webm;codecs=opus',
       'audio/webm',

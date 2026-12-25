@@ -97,7 +97,7 @@ export default {
       raton: 'Gira la llave que brilla, abajo a la derecha del armario: basta con hacer clic en ella. Se encienden las luces, las cifras y el osciloscopio, y ya puede sonar.'
     },
     sinMotor: 'El motor de sonido está apagado (Ajustes, Audio): no se oirá nada.',
-    sinSalida: 'Este ordenador no tiene por dónde sonar: conecta unos altavoces o unos auriculares. Sin ellos se puede seguir, pero el secuenciador no anda.',
+    sinSalida: 'Este ordenador no tiene por dónde sonar: conecta unos altavoces o unos auriculares. Sin ellos se puede seguir, pero el secuenciador no anda y no se puede grabar.',
     recuperar: 'Recuperar lo que tenía',
     quedarme: 'Quedarme con este sonido',
     dejarDeFabrica: 'Dejarlo como al abrir',

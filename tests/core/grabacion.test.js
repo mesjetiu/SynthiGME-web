@@ -57,6 +57,25 @@ describe('grabación WAV', () => {
     assert.deepEqual([b.readInt16LE(44 + 512), b.readInt16LE(46 + 512)], [32767, -32768], 'recorta, no da la vuelta');
   });
 
+  it('si el navegador no sabe comprimir, se graba en WAV en vez de fallar', async () => {
+    const { MediaRecorder: deSerie } = globalThis;
+    for (const suyo of [undefined, class { static isTypeSupported = () => false; }]) {
+      globalThis.MediaRecorder = suyo;
+      try {
+        nodos = [];
+        const { r, avisos, fichero } = preparar();
+        r.format = 'webm-opus';
+        assert.equal(r.format, 'webm-opus');
+        await r.startRecording();
+        assert.equal(r.isRecording, true);
+        nodos[0].bloque(0.5, -0.5);
+        const parada = r.stopRecording(); nodos[0].confirmar(); await parada;
+        assert.equal((await fichero()).toString('latin1', 0, 4), 'RIFF');
+        assert.match(avisos[0], /\.wav$/);
+      } finally { globalThis.MediaRecorder = deSerie; }
+    }
+  });
+
   it('las muestras que venían de camino al parar no se pierden', async () => {
     const { r, fichero } = preparar();
     await r.startRecording();

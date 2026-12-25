@@ -6861,3 +6861,241 @@ sala.warn.version:
   it: Un altro dispositivo ha una versione diversa di SynthiGME e con esso non si condivide nulla. Ricarica la pagina su entrambi per aggiornare.
   pt: Outro dispositivo tem uma versão diferente do SynthiGME e com ele nada se partilha. Recarregue a página nos dois para atualizar.
   cs: Jiné zařízení má odlišnou verzi SynthiGME a nic se s ním nesdílí. Pro aktualizaci načtěte stránku na obou znovu.
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# GRABAR LA SESIÓN (sesion/)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+sesion.title:
+  en: "Session"
+  es: "Sesión"
+  fr: "Session"
+  de: "Sitzung"
+  it: "Sessione"
+  pt: "Sessão"
+  cs: "Relace"
+
+sesion.detail:
+  en: "What you play, to play it back"
+  es: "Lo que tocas, para volver a oírlo"
+  fr: "Ce que vous jouez, à réécouter"
+  de: "Was du spielst, zum Wiedergeben"
+  it: "Quello che suoni, da riascoltare"
+  pt: "O que você toca, para ouvir de novo"
+  cs: "Co hraješ, k přehrání"
+
+sesion.name:
+  en: "Session"
+  es: "Sesión"
+  fr: "Session"
+  de: "Sitzung"
+  it: "Sessione"
+  pt: "Sessão"
+  cs: "Relace"
+
+sesion.record:
+  en: "Record what I play"
+  es: "Grabar lo que toco"
+  fr: "Enregistrer ce que je joue"
+  de: "Aufnehmen, was ich spiele"
+  it: "Registra quello che suono"
+  pt: "Gravar o que eu toco"
+  cs: "Nahrávat, co hraju"
+
+sesion.stop:
+  en: "Stop recording the session"
+  es: "Parar de grabar la sesión"
+  fr: "Arrêter d'enregistrer la session"
+  de: "Sitzungsaufnahme stoppen"
+  it: "Ferma la registrazione della sessione"
+  pt: "Parar de gravar a sessão"
+  cs: "Zastavit nahrávání relace"
+
+sesion.play:
+  en: "Play the session"
+  es: "Reproducir la sesión"
+  fr: "Lire la session"
+  de: "Sitzung abspielen"
+  it: "Riproduci la sessione"
+  pt: "Reproduzir a sessão"
+  cs: "Přehrát relaci"
+
+sesion.pause:
+  en: "Pause the session"
+  es: "Pausar la sesión"
+  fr: "Mettre la session en pause"
+  de: "Sitzung anhalten"
+  it: "Metti in pausa la sessione"
+  pt: "Pausar a sessão"
+  cs: "Pozastavit relaci"
+
+sesion.resume:
+  en: "Continue the session"
+  es: "Seguir con la sesión"
+  fr: "Reprendre la session"
+  de: "Sitzung fortsetzen"
+  it: "Continua la sessione"
+  pt: "Continuar a sessão"
+  cs: "Pokračovat v relaci"
+
+sesion.rewind:
+  en: "Back to the beginning"
+  es: "Volver al principio"
+  fr: "Revenir au début"
+  de: "Zurück zum Anfang"
+  it: "Torna all'inizio"
+  pt: "Voltar ao início"
+  cs: "Zpět na začátek"
+
+sesion.skip:
+  en: "Shorten long waits (2 s at most)"
+  es: "Acortar las esperas (2 s como mucho)"
+  fr: "Raccourcir les attentes (2 s maximum)"
+  de: "Lange Pausen kürzen (höchstens 2 s)"
+  it: "Accorcia le attese (2 s al massimo)"
+  pt: "Encurtar as esperas (2 s no máximo)"
+  cs: "Zkrátit pauzy (nejvýš 2 s)"
+
+sesion.save:
+  en: "Save the session"
+  es: "Guardar la sesión"
+  fr: "Enregistrer la session dans un fichier"
+  de: "Sitzung speichern"
+  it: "Salva la sessione"
+  pt: "Salvar a sessão"
+  cs: "Uložit relaci"
+
+sesion.open:
+  en: "Open a session"
+  es: "Abrir una sesión"
+  fr: "Ouvrir une session"
+  de: "Sitzung öffnen"
+  it: "Apri una sessione"
+  pt: "Abrir uma sessão"
+  cs: "Otevřít relaci"
+
+sesion.lose.title:
+  en: "The recorded session has not been saved. Lose it?"
+  es: "La sesión grabada no está guardada. ¿Se pierde?"
+  fr: "La session enregistrée n'a pas été sauvegardée. La perdre ?"
+  de: "Die aufgenommene Sitzung ist nicht gespeichert. Verwerfen?"
+  it: "La sessione registrata non è salvata. Perderla?"
+  pt: "A sessão gravada não foi salva. Perdê-la?"
+  cs: "Nahraná relace není uložená. Zahodit ji?"
+
+sesion.lose.yes:
+  en: "Lose it"
+  es: "Que se pierda"
+  fr: "La perdre"
+  de: "Verwerfen"
+  it: "Perdila"
+  pt: "Perder"
+  cs: "Zahodit"
+
+sesion.lose.no:
+  en: "Keep it"
+  es: "Conservarla"
+  fr: "La garder"
+  de: "Behalten"
+  it: "Conservala"
+  pt: "Manter"
+  cs: "Ponechat"
+
+sesion.toast.recording:
+  en: "Recording what you play. To stop: ☰ → Session"
+  es: "Grabando lo que tocas. Para parar: ☰ → Sesión"
+  fr: "J'enregistre ce que vous jouez. Pour arrêter : ☰ → Session"
+  de: "Aufnahme läuft. Zum Stoppen: ☰ → Sitzung"
+  it: "Registro quello che suoni. Per fermare: ☰ → Sessione"
+  pt: "Gravando o que você toca. Para parar: ☰ → Sessão"
+  cs: "Nahrávám, co hraješ. Zastavit: ☰ → Relace"
+
+sesion.toast.recorded:
+  en: "Session recorded: {time}. In ☰ → Session you can play it and save it"
+  es: "Sesión grabada: {time}. En ☰ → Sesión se reproduce y se guarda"
+  fr: "Session enregistrée : {time}. Dans ☰ → Session, vous pouvez la lire et la sauvegarder"
+  de: "Sitzung aufgenommen: {time}. Unter ☰ → Sitzung abspielen und speichern"
+  it: "Sessione registrata: {time}. In ☰ → Sessione si riproduce e si salva"
+  pt: "Sessão gravada: {time}. Em ☰ → Sessão você a reproduz e salva"
+  cs: "Relace nahrána: {time}. V ☰ → Relace ji přehraješ a uložíš"
+
+sesion.toast.full:
+  en: "The session is full, and recording has stopped"
+  es: "La sesión está llena y se ha dejado de grabar"
+  fr: "La session est pleine : l'enregistrement s'est arrêté"
+  de: "Die Sitzung ist voll, die Aufnahme wurde gestoppt"
+  it: "La sessione è piena e la registrazione si è fermata"
+  pt: "A sessão está cheia e a gravação parou"
+  cs: "Relace je plná a nahrávání se zastavilo"
+
+sesion.toast.saved:
+  en: "Session saved"
+  es: "Sesión guardada"
+  fr: "Session sauvegardée"
+  de: "Sitzung gespeichert"
+  it: "Sessione salvata"
+  pt: "Sessão salva"
+  cs: "Relace uložena"
+
+sesion.toast.opened:
+  en: "{name}, {time}. To play it: ☰ → Session"
+  es: "{name}, {time}. Para reproducirla: ☰ → Sesión"
+  fr: "{name}, {time}. Pour la lire : ☰ → Session"
+  de: "{name}, {time}. Zum Abspielen: ☰ → Sitzung"
+  it: "{name}, {time}. Per riprodurla: ☰ → Sessione"
+  pt: "{name}, {time}. Para reproduzi-la: ☰ → Sessão"
+  cs: "{name}, {time}. Přehrát: ☰ → Relace"
+
+sesion.toast.failed:
+  en: "That could not be done with the session"
+  es: "No se ha podido hacer eso con la sesión"
+  fr: "Impossible de faire cela avec la session"
+  de: "Das ging mit der Sitzung nicht"
+  it: "Non è stato possibile farlo con la sessione"
+  pt: "Não foi possível fazer isso com a sessão"
+  cs: "S relací se to nepodařilo"
+
+sesion.err.ilegible:
+  en: "That file cannot be read as a session"
+  es: "Ese fichero no se puede leer como una sesión"
+  fr: "Ce fichier ne peut pas être lu comme une session"
+  de: "Diese Datei lässt sich nicht als Sitzung lesen"
+  it: "Quel file non si può leggere come sessione"
+  pt: "Esse arquivo não pode ser lido como sessão"
+  cs: "Tento soubor nelze přečíst jako relaci"
+
+sesion.err.patch:
+  en: "That is a patch, not a session: open it in Patches"
+  es: "Eso es un patch, no una sesión: se abre en Patches"
+  fr: "C'est un patch, pas une session : ouvrez-le dans Patches"
+  de: "Das ist ein Patch, keine Sitzung: unter Patches öffnen"
+  it: "È un patch, non una sessione: si apre in Patch"
+  pt: "Isso é um patch, não uma sessão: abra em Patches"
+  cs: "To je patch, ne relace: otevři ho v Patches"
+
+sesion.err.otro:
+  en: "That file is not a session"
+  es: "Ese fichero no es una sesión"
+  fr: "Ce fichier n'est pas une session"
+  de: "Diese Datei ist keine Sitzung"
+  it: "Quel file non è una sessione"
+  pt: "Esse arquivo não é uma sessão"
+  cs: "Tento soubor není relace"
+
+sesion.err.version:
+  en: "That session was made with a newer version: update to open it"
+  es: "Esa sesión es de una versión más nueva: hay que actualizar para abrirla"
+  fr: "Cette session vient d'une version plus récente : mettez à jour pour l'ouvrir"
+  de: "Diese Sitzung stammt aus einer neueren Version: bitte aktualisieren"
+  it: "Quella sessione è di una versione più recente: aggiorna per aprirla"
+  pt: "Essa sessão é de uma versão mais nova: atualize para abri-la"
+  cs: "Ta relace je z novější verze: k otevření aktualizuj"
+
+sesion.err.roto:
+  en: "That session is damaged and cannot be opened"
+  es: "Esa sesión está estropeada y no se puede abrir"
+  fr: "Cette session est abîmée et ne peut pas être ouverte"
+  de: "Diese Sitzung ist beschädigt und lässt sich nicht öffnen"
+  it: "Quella sessione è danneggiata e non si può aprire"
+  pt: "Essa sessão está danificada e não pode ser aberta"
+  cs: "Ta relace je poškozená a nejde otevřít"

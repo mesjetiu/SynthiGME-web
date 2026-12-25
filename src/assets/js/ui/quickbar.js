@@ -8,6 +8,7 @@
  * @module ui/quickbar
  */
 
+import { ponerSesion } from './sesionMenu.js';
 import { getPanelLights, isEncendido, isSalaAOscuras, setPanelLights, setSalaAOscuras } from '../utils/corriente.js';
 import { onUpdateAvailable, hasWaitingUpdate } from '../utils/serviceWorker.js';
 import { t, rotular, onLocaleChange } from '../i18n/index.js';
@@ -240,6 +241,13 @@ export function setupMobileQuickActionsBar() {
   tabAviso.className = 'quickbar-update-badge';
   tabAviso.hidden = true;
   tab.appendChild(tabAviso);
+  // Badge de actualización disponible, en Ajustes
+  const updateBadge = document.createElement('span');
+  updateBadge.className = 'quickbar-update-badge';
+  updateBadge.hidden = true;
+  let salaActual = { estado: 'fuera' };
+  // Y mientras se graba una sesión, que se sepa con el menú cerrado
+  function updateTabAviso() { tabAviso.hidden = updateBadge.hidden && !salaActual.aviso && !grabandoSesion; }
 
   // Mandan en la ventana flotante con el foco y, si no la hay, en la vista general (candado.js)
   const btnPan = opcion('btnLockPan', 'ti-hand-stop', 'quickbar.hold.pan');
@@ -389,6 +397,38 @@ export function setupMobileQuickActionsBar() {
     attachAllBtn.classList.toggle('is-disabled', noneExtracted);
   }
   
+  // La sesión, en otra página (ui/sesionMenu.js)
+  const btnSesion = opcion('btnSesion', 'ti-player-play', 'sesion.title', { detalle: 'sesion.detail' });
+  btnSesion.classList.add('quick-panel__opcion--sigue');
+  btnSesion.setAttribute('aria-expanded', 'false');
+  const sesionMenu = document.createElement('div');
+  sesionMenu.className = 'pip-menu pip-menu--sesion';
+  const btnVolverSesion = document.createElement('button');
+  btnVolverSesion.type = 'button';
+  btnVolverSesion.className = 'pip-menu__volver';
+  rotular(btnVolverSesion, 'sesion.title');
+  btnVolverSesion.addEventListener('click', () => {
+    toggleSesionMenu(false);
+    btnSesion.focus({ preventScroll: true });
+  });
+  sesionMenu.append(btnVolverSesion);
+  let grabandoSesion = false;
+  ponerSesion(sesionMenu, {
+    cerrar: () => setExpanded(false),
+    alCambiar: ({ grabando, estado }) => {
+      grabandoSesion = grabando;
+      btnSesion.classList.toggle('is-recording', grabando);
+      btnSesion.classList.toggle('is-active', estado === 'sonando');
+      updateTabAviso();
+    }
+  });
+  function toggleSesionMenu(show) {
+    panel.classList.toggle('ve-sesion', show);
+    btnSesion.setAttribute('aria-expanded', String(show));
+    if (show) btnVolverSesion.focus({ preventScroll: true });
+  }
+  btnSesion.addEventListener('click', () => toggleSesionMenu(true));
+
   function togglePipMenu(show) {
     panel.classList.toggle('ve-paneles', show);
     btnPip.setAttribute('aria-expanded', String(show));
@@ -407,13 +447,7 @@ export function setupMobileQuickActionsBar() {
 
   const btnSettings = opcion('btnGeneralSettings', 'ti-settings', 'quickbar.settings', { atajo: 'settings' });
 
-  // Badge de actualización disponible
-  const updateBadge = document.createElement('span');
-  updateBadge.className = 'quickbar-update-badge';
-  updateBadge.hidden = true;
   btnSettings.querySelector('.quick-panel__icono').appendChild(updateBadge);
-  let salaActual = { estado: 'fuera' };
-  const updateTabAviso = () => { tabAviso.hidden = updateBadge.hidden && !salaActual.aviso; };
   
   // Mostrar badge si ya hay actualización pendiente
   if (hasWaitingUpdate()) {
@@ -474,11 +508,13 @@ export function setupMobileQuickActionsBar() {
     tab.setAttribute('aria-expanded', String(expanded));
     setButtonTooltip(tab, t(expanded ? 'quickbar.close' : 'quickbar.open'));
     togglePipMenu(false);
+    toggleSesionMenu(false);
     if (expanded) {
       panel.scrollTop = 0;
       // Escape, y «atrás» en el móvil: primero vuelve de los paneles flotantes y luego cierra
       abrirDialogo('menu', bar, () => {
         if (panel.classList.contains('ve-paneles')) btnVolver.click();
+        else if (panel.classList.contains('ve-sesion')) btnVolverSesion.click();
         else setExpanded(false);
       });
     } else {
@@ -714,12 +750,12 @@ export function setupMobileQuickActionsBar() {
   inicio.append(
     btnAprender, btnSonidos, btnSettings,
     btnLlave, btnSalaAOscuras, btnPanelLights,
-    grupo('sonido', 'quickbar.group.sound', [btnPatches, btnRecord, btnReset]),
+    grupo('sonido', 'quickbar.group.sound', [btnPatches, btnRecord, btnSesion, btnReset]),
     grupo('pantalla', 'quickbar.group.screen', [btnKeyboard, btnPip, btnFs]),
     fijar,
     grupo('conectar', 'quickbar.group.connect', [btnSala, btnOsc])
   );
-  panel.append(inicio, pipMenu);
+  panel.append(inicio, pipMenu, sesionMenu);
 
   fixedGroup.append(btnUndo, btnRedo, btnMute, tab);
   bar.append(fixedGroup, panel);

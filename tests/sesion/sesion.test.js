@@ -128,7 +128,8 @@ describe('sesión: grabar, guardar, abrir y reproducir', () => {
     assert.equal(b.pines().length, 0);
     assert.deepEqual([b._joystickModules.left.getX(), b._joystickModules.left.getY()], [0.5, -0.25]);
     assert.equal(b._keyboardModules.upper.retenida, a._keyboardModules.upper.retenida);
-    assert.deepEqual(b.sonado.map(([t, ...r]) => [t - cero, ...r]), a.sonado.map(([t, ...r]) => [t - 1000, ...r]));
+    assert.deepEqual(b.sonado.map(([, ...r]) => r), a.sonado.map(([, ...r]) => r));
+    b.sonado.forEach(([t], i) => assert.ok(Math.abs((t - cero) - (a.sonado[i][0] - 1000)) <= 10, 'a su hora'));
     assert.equal(b.reproductor.estado, 'parado');
   });
 

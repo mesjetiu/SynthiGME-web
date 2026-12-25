@@ -32,6 +32,8 @@ const ESTADO_INICIAL = {
   /** El candado de la barra rápida: de la ventana flotante con el foco o de la vista general */
   bloqueo: { posible: false, vista: false, pan: false, zoom: false },
   pipPanels: {},
+  /** Lo que se graba y se reproduce: src/assets/js/ui/sesionMenu.js */
+  sesion: { grabando: false, estado: 'parado', hay: false, esperas: false },
   keyboardVisible: false,
   sala: { dentro: false, nombre: '', n: 1, maestro: false, candado: false, entrando: false },
   midiDeviceCount: 0,
@@ -75,7 +77,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
   const t = (clave, datos = {}) => traducir(clave)
     .replace(/\{(\w+)\}/g, (_, k) => datos[k] ?? '').replace(/&/g, '&&');
   const raya = { type: 'separator' };
-  const { ajustes, bloqueo, sala } = estado;
+  const { ajustes, bloqueo, sala, sesion } = estado;
 
   /** El atajo se enseña, pero lo atiende la web: ahí se puede cambiar y se calla al escribir. */
   const atajo = (id) => (!mac && estado.atajos[id]
@@ -136,6 +138,19 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       conPuntos(orden('sonidos', t('sounds.title'), 'sonidos')),
       marca('patches', t('quickbar.patches'), estado.patchBrowserOpen, 'togglePatches', () => undefined, atajo('patches')),
       orden('grabar', t(estado.recording ? 'quickbar.stopRecording' : 'quickbar.record'), 'toggleRecording', undefined, atajo('record')),
+      {
+        id: 'sesion',
+        label: t('sesion.title'),
+        submenu: [
+          orden('sesionGrabar', t(sesion.grabando ? 'sesion.stop' : 'sesion.record'), 'sesionGrabar'),
+          orden('sesionTocar', t({ sonando: 'sesion.pause', pausa: 'sesion.resume' }[sesion.estado] ?? 'sesion.play'), 'sesionTocar', undefined, { enabled: sesion.hay }),
+          orden('sesionPrincipio', t('sesion.rewind'), 'sesionPrincipio', undefined, { enabled: sesion.hay && sesion.estado !== 'parado' }),
+          marca('sesionEsperas', t('sesion.skip'), sesion.esperas, 'sesionEsperas', () => undefined, { enabled: sesion.hay }),
+          raya,
+          orden('sesionGuardar', t('sesion.save'), 'sesionGuardar', undefined, { enabled: sesion.hay }),
+          orden('sesionAbrir', t('sesion.open'), 'sesionAbrir')
+        ]
+      },
       conPuntos(orden('reiniciar', t('quickbar.reset'), 'resetSynth', undefined, atajo('reset'))),
       raya,
       { id: 'recargar', label: t('menu.file.reload'), click: () => sistema.recargar() },

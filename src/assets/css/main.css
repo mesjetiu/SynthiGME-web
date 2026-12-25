@@ -314,8 +314,9 @@ html:-webkit-full-screen #viewportOuter {
 }
 .mobile-quickbar--collapsed .quick-panel,
 .quick-panel [hidden],
-.quick-panel:not(.ve-paneles) .pip-menu,
-.quick-panel.ve-paneles .quick-panel__inicio {
+.quick-panel:not(.ve-paneles) .pip-menu:not(.pip-menu--sesion),
+.quick-panel:not(.ve-sesion) .pip-menu--sesion,
+.quick-panel:is(.ve-paneles, .ve-sesion) .quick-panel__inicio {
   display: none;
 }
 

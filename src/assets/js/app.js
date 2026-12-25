@@ -145,6 +145,7 @@ import {
 } from './navigation/viewportNavigation.js';
 import { setupMobileQuickActionsBar } from './ui/quickbar.js';
 import { initSala } from './ui/salaControl.js';
+import { initSesiones } from './sesion/index.js';
 import { iniciarTutoriales, alAbrir as retomarTutorial, abrirElPedido, invitarAlPrimero } from './tutoriales/entrada.js';
 import { elSonidoPedido } from './sonidos/entrada.js';
 import { AudioSettingsModal } from './ui/audioSettingsModal.js';
@@ -1836,6 +1837,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
     // Sala: hasta que no se entra en una, ni carga nada ni contacta con nadie
     window._synthApp.sala = initSala(window._synthApp);
+    window._synthApp.sesiones = initSesiones(window._synthApp);
     iniciarTutoriales(window._synthApp);
     setupPanelShortcutBadges();
     setupPanelDoubleTapZoom();

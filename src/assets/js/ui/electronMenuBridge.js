@@ -10,6 +10,7 @@
  * Solo se activa si window.menuAPI existe (la pone electron/preload.cjs).
  */
 
+import { SESION_EN_REPOSO } from './sesionMenu.js';
 import { getTextos, onLocaleChange, getLocale, getSupportedLocales } from '../i18n/index.js';
 import { getOpenPips, toggleRememberedPip, openAllPips, closeAllPips } from './pipManager.js';
 import { openKeyboard, closeKeyboard, isKeyboardOpen } from './keyboardWindow.js';
@@ -70,6 +71,13 @@ function crearAcciones(ajustes, repintar) {
     toggleMute: () => emitir('synth:toggleMute'),
     toggleRecording: () => emitir('synth:toggleRecording'),
 
+    sesionGrabar: () => emitir('sesion:grabar'),
+    sesionTocar: () => emitir('sesion:tocar'),
+    sesionPrincipio: () => emitir('sesion:principio'),
+    sesionEsperas: () => emitir('sesion:esperas'),
+    sesionGuardar: () => emitir('sesion:guardar'),
+    sesionAbrir: () => emitir('sesion:abrir'),
+
     togglePip: ({ panelId }) => toggleRememberedPip(panelId),
     detachAllPips: () => openAllPips(),
     attachAllPips: () => closeAllPips(),
@@ -104,6 +112,7 @@ const oido = {
   patchBrowserOpen: false,
   oscEnabled: false,
   midiDeviceCount: 0,
+  sesion: SESION_EN_REPOSO,
   sala: { dentro: false, nombre: '', n: 1, maestro: false, candado: false, entrando: false }
 };
 
@@ -135,6 +144,7 @@ const OIDOS = {
   'osc:statusChanged': (d) => ({ oscEnabled: !!d.enabled }),
   'midi:statusChanged': (d) => ({ midiDeviceCount: d.inputs?.length ?? 0 }),
   'midi:devicesChanged': (d) => ({ midiDeviceCount: d.count ?? 0 }),
+  'sesion:estado': (d) => ({ sesion: { ...d } }),
   'sala:estado': (d) => ({
     sala: {
       dentro: d.estado !== 'fuera', entrando: d.estado === 'entrando', nombre: d.sala, n: d.n,

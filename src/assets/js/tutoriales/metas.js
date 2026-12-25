@@ -12,8 +12,9 @@ import { pulsados } from '../core/pulsados.js';
 import { pulsarTecla, soltarTecla } from '../core/teclasDeAqui.js';
 import { celdaDe, numerosDe } from './filas.js';
 import { moduloDe } from './modulos.js';
+import { ORDENES, ordenDe } from './ordenes.js';
 import { estaGrabado, grabar, marcaDe, marcar, porEscribir, PISTAS } from './grabado.js';
-import { isFaderLinearResponseEnabled } from '../utils/voltageConstants.js';
+import { isFaderLinearResponseEnabled, PIN_RESISTANCES } from '../utils/voltageConstants.js';
 
 /** Holgura al comparar valores de mandos, que vienen de sumar arrastres. */
 const HOLGURA = 1e-6;
@@ -49,6 +50,12 @@ export const seHaceTocando = (meta) => esGrabar(meta) || 'paso' in meta;
 /** ¿Es de manejar el secuenciador: grabar, sus botones o cómo queda? */
 export const esDelSecuenciador = (meta) => seHaceTocando(meta) || !!meta.marcha || /^boton\//.test(meta.pulsa || '');
 
+/** ¿Se hace sin tocar el Synthi: una orden al programa, o señalar un aparato para ver su recorrido? */
+export const vaAparte = (meta) => /^(orden|flujo)\//.test(meta.pulsa ?? '');
+
+/** El aparato que hay que señalar: 'flujo/osc/1' → 'osc/1'. */
+export const flujoDe = ({ pulsa = '' }) => (pulsa.startsWith('flujo/') ? pulsa.slice('flujo/'.length) : null);
+
 /** Más lejos que esto del paso al que se va, se llega antes desde el principio. */
 const LEJOS = 8;
 
@@ -66,9 +73,10 @@ export function teclaDe({ pulsa }) {
 export class Metas {
   /**
    * @param {object} app
-   * @param {{ esta: (que: string) => boolean, ir: (que: string) => void }} [vista] la vista de ahora
+   * @param {{ esta: (que: string) => boolean, ir: (que: string) => void, hacer: (clave: string) => void }} [vista] la
+   *   vista de ahora, y cómo se hace lo que no es del Synthi (vaAparte)
    */
-  constructor(app, vista = { esta: () => false, ir: () => {} }) {
+  constructor(app, vista = { esta: () => false, ir: () => {}, hacer: () => {} }) {
     this._app = app;
     this._mandos = mandosDe(app);
     this._vista = vista;
@@ -83,6 +91,11 @@ export class Metas {
       const juntas = Math.max(1, [...this._bajadas].filter(k => k.startsWith(`${mismas}/`)).length);
       this._toques.push({ clave, valor, juntas, bajadas: [...this._bajadas] });
     });
+  }
+
+  /** Se ha dado una orden al programa, o se ha señalado un aparato: cuenta como algo pulsado. */
+  apuntar(clave) {
+    this._toques.push({ clave, valor: true, juntas: 1, bajadas: [] });
   }
 
   /** Deja de oír lo que se pulsa. */
@@ -120,17 +133,19 @@ export class Metas {
   /** ¿Hay en este Synthi lo que pide? */
   existe(meta) {
     if (meta.mira) return !!moduloDe(meta.mira);
-    if (meta.vista) return true;
+    if (meta.vista) return ['teclados', 'entero'].includes(meta.vista) || !!moduloDe(meta.vista);
     if (meta.pulsa) return this._hayQuePulsar(meta.pulsa);
     if (meta.marcha) return Object.hasOwn(MARCHAS, meta.marcha);
     if ('paso' in meta) return Number.isInteger(meta.paso) && meta.paso >= 0;
     if (meta.marca) return [1, 2, 3, 4].includes(meta.marca) && meta.en > 0;
     if (esGrabar(meta)) return !!meta.escribe?.length || (GRABA.includes(meta.graba) && PISTAS.includes(meta.pista ?? 'A') && (!meta.con || !!this._mandos.get(meta.con)));
     if (!pinDe(meta)) return !!this.mando(meta);
-    return !!celdaDe(pinDe(meta)) && !!this.matriz(pinDe(meta)[0]);
+    return !!celdaDe(pinDe(meta)) && !!this.matriz(pinDe(meta)[0]) && (!meta.color || Object.hasOwn(PIN_RESISTANCES, meta.color));
   }
 
   _hayQuePulsar(pulsa) {
+    if (ordenDe(pulsa)) return Object.hasOwn(ORDENES, ordenDe(pulsa));
+    if (flujoDe({ pulsa })) return !!moduloDe(flujoDe({ pulsa }));
     return /^(tecla\/(upper|lower)(\/(3[6-9]|[4-8]\d|9[0-6]))?|gate\/[1-3]|boton\/[a-zA-Z]+)$/.test(pulsa);
   }
 
@@ -152,13 +167,30 @@ export class Metas {
     if (m.escribe) return !porEscribir(this._sec, m, this._pitch);
     if (m.graba) return estaGrabado(this._sec, m);
     if (pinDe(m)) {
-      const { matriz, r, c } = celdaDe(pinDe(m));
-      return this.matriz(matriz).pinesPuestos().some(([x, y]) => x === r && y === c) === !!m.pin;
+      const color = this._color(m);
+      return m.pin ? !!color && (!m.color || color === m.color) : !color;
     }
     const v = this.mando(m).leer();
     if (m.mover) return Math.abs(v - base) >= (m.cuanto ?? CUANTO) - HOLGURA;
     if (m.entre) return v >= m.entre[0] - HOLGURA && v <= m.entre[1] + HOLGURA;
     return 'es' in m ? v === m.es : Math.abs(v - m.poner) <= HOLGURA;
+  }
+
+  /** El color del pin de una meta, o null si no está puesto. */
+  _color(meta) {
+    const { matriz, r, c } = celdaDe(pinDe(meta));
+    return this.matriz(matriz).pinesPuestos().find(([x, y]) => x === r && y === c)?.[2] ?? null;
+  }
+
+  /** Cómo está ahora lo de una meta, para volver a dejarlo igual. @returns {() => void} */
+  recordar(meta) {
+    if (pinDe(meta)) {
+      const { matriz, r, c } = celdaDe(pinDe(meta));
+      const color = this._color(meta);
+      return () => this.matriz(matriz).ponerPin(r, c, color);
+    }
+    const [mando, valor] = [this.mando(meta), this.leer(meta)];
+    return () => mando.poner(valor);
   }
 
   _pulsado({ pulsa, veces = 1, fuerza: [min, max] = [0, Infinity], juntas = 1, con }, desde) {
@@ -252,6 +284,7 @@ export class Metas {
   bajar({ clave, valor }) {
     if (clave.startsWith('tecla/')) pulsarTecla(clave, valor, MANO);
     else if (clave.startsWith('boton/')) pulsados.toque(clave);
+    else if (vaAparte({ pulsa: clave })) this._vista.hacer(clave);
     else pulsados.pulsar(clave, valor);
   }
 
@@ -294,7 +327,7 @@ export class Metas {
     }
     if (pinDe(meta)) {
       const { matriz, r, c } = celdaDe(pinDe(meta));
-      if (meta.pin) this.matriz(matriz).ponerPin(r, c);
+      if (meta.pin) this.matriz(matriz).ponerPin(r, c, meta.color);
       else this.matriz(matriz).ponerPin(r, c, null);
       return;
     }

@@ -15,6 +15,8 @@
  *   seno, más puro que el de los osciladores 1 a 6, pp. 25 y 26; el ruido a punto de cantar, los silbidos, el vapor y el
  *   portamento, pp. 27 y 28; el banco de octavas, lo que sube la señal y el zumbido, pp. 47 y 48. Buscar los armónicos con el
  *   filtro, los intervalos entre ellos y Helmholtz: Grogono, pp. 21 y 22. Lo que se dice que se oye: medir_filtros.mjs.
+ * - Los pines: el blanco, de 100K, para casi todo; el verde, de 68K; uno de 1M para cuando hace falta poco; el rojo, de
+ *   2K7, solo para el osciloscopio; y nunca un puente: «Handbook for Synthi 100», pp. 2, 84 y 85.
  * - Las tres salidas de un teclado, su memoria, el disparo a más 5, la pulsación a un filtro y la afinación hacia el 9:
  *   «Handbook for Synthi 100», pp. 54, 56, 57 y 58. Los voltios de la tecla más grave y la más aguda, y ajustar por
  *   batidos en el taller: manual D100, pp. 3, 4 y 14.
@@ -266,6 +268,345 @@ export default {
           raton: 'El mando iluminado es la frecuencia. Muévelo como el de antes: hacia arriba y, para ir más deprisa, hacia la derecha.',
           dedo: 'El mando iluminado es la frecuencia. Muévelo como el de antes: un toque para encenderlo, luego hacia arriba y, para ir más deprisa, hacia la derecha.',
           hecho: 'Hacia arriba, más agudo; hacia abajo, más grave. El mando da diez vueltas enteras: por eso afina tan fino. Juega todo lo que quieras.'
+        }
+      }
+    },
+    moverte: {
+      titulo: 'Moverte por el Synthi',
+      portada: 'El Synthi es grande y la pantalla, pequeña. Acércate, paséate y vuelve: son tres gestos, y ya no los olvidas. Lo que tengas puesto se guarda y vuelve al salir.',
+      fin: {
+        titulo: 'Ya vas adonde quieres',
+        texto: 'Doble toque para acercarte, arrastrar para pasear y doble toque para volver. Ningún mando se mueve mientras tanto: aquí no se rompe nada.'
+      },
+      pasos: {
+        acercarse: {
+          titulo: 'Acércate',
+          nombre: 'el panel 3 de cerca',
+          donde: 'Brilla arriba: es el panel 3, el de los osciladores.',
+          raton: 'Haz doble clic en el panel que brilla.',
+          dedo: 'Da un doble toque en el panel que brilla.',
+          hecho: 'Ya lo ves de cerca. Vale con cualquier panel, y con los teclados.'
+        },
+        'mas-cerca': {
+          titulo: 'Y más',
+          nombre: 'el oscilador 1 de cerca',
+          donde: 'Vuelve al panel 3, el que brilla.',
+          raton: 'Pon el ratón sobre el oscilador que brilla y, con la tecla Ctrl pulsada, gira la rueda hacia delante, hasta que lo veas bien grande.',
+          dedo: 'Pon dos dedos sobre el oscilador que brilla y sepáralos, hasta que lo veas bien grande.',
+          hecho: 'Así, hasta leer el rótulo más pequeño. Al revés, te alejas.'
+        },
+        pasear: {
+          titulo: 'Paséate',
+          nombre: 'el oscilador 12 de cerca',
+          donde: 'Vuelve al panel 3: ahora brilla el oscilador 12.',
+          raton: 'Falta el oscilador 12, que está abajo a la derecha. Coge el panel por un sitio sin mandos y arrástralo hacia arriba y hacia la izquierda.',
+          dedo: 'Falta el oscilador 12, que está abajo a la derecha. Arrastra el panel con un dedo hacia arriba y hacia la izquierda.',
+          hecho: 'Has cruzado el panel sin alejarte. Igual se pasa de un panel a otro.'
+        },
+        volver: {
+          titulo: 'Y vuelve',
+          nombre: 'el Synthi entero',
+          donde: 'Hay que ver el Synthi entero.',
+          raton: 'Otro doble clic, en cualquier sitio sin mandos, y vuelves a verlo entero.',
+          dedo: 'Otro doble toque, en cualquier sitio sin mandos, y vuelves a verlo entero.',
+          hecho: 'El Synthi entero otra vez. Si te pierdes, este es el gesto.'
+        }
+      }
+    },
+    'los-mandos': {
+      titulo: 'Los mandos',
+      portada: 'Deprisa, muy fino, de vuelta a su sitio y deshacer. Con eso ya no hay mando que se resista.',
+      montado: 'El oscilador 1 viene ya sonando. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Ya mandas tú',
+        texto: 'Todos los mandos redondos van igual. Prueba lo que quieras sin miedo: siempre puedes reiniciarlo o deshacer.'
+      },
+      pasos: {
+        girar: {
+          titulo: 'Gíralo',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla en el oscilador 1, arriba: es su mando negro, el de la frecuencia.',
+          raton: 'Coge el mando que brilla y arrastra hacia arriba: sube. Hacia abajo: baja.',
+          dedo: 'Toca el mando que brilla para encenderlo. Luego arrastra hacia arriba: sube. Hacia abajo: baja.',
+          hecho: 'No hay que dar vueltas con la mano: el mando gira solo, y al lado te dice por dónde va.'
+        },
+        deprisa: {
+          titulo: 'Deprisa',
+          nombre: 'la frecuencia del oscilador 1, cerca del 5',
+          donde: 'Sigue en el mando negro del oscilador 1.',
+          raton: 'Llévalo cerca del 5. Arrastra hacia abajo y, sin soltar, vete hacia la derecha: cuanto más a la derecha, más corre. Con la tecla Ctrl también.',
+          dedo: 'Llévalo cerca del 5. Arrastra hacia abajo y, sin soltar, vete hacia la derecha: cuanto más a la derecha, más corre.',
+          hecho: 'A la derecha corre hasta diez veces más. Este mando da diez vueltas enteras, así que se agradece.'
+        },
+        fino: {
+          titulo: 'Y muy fino',
+          nombre: 'la frecuencia del oscilador 1, en 5,5',
+          donde: 'Sigue en el mando negro del oscilador 1.',
+          raton: 'Ahora déjalo justo en 5,5. Sube y, cuando estés cerca, vete hacia la izquierda sin soltar: cuanto más a la izquierda, más fino. Con la tecla Mayúsculas también.',
+          dedo: 'Ahora déjalo justo en 5,5. Sube y, cuando estés cerca, vete hacia la izquierda sin soltar: cuanto más a la izquierda, más fino.',
+          hecho: 'A la izquierda va hasta diez veces más despacio. Así se afina.'
+        },
+        'a-su-sitio': {
+          titulo: 'De vuelta a su sitio',
+          nombre: 'la frecuencia del oscilador 1, en 6',
+          donde: 'Sigue en el mando negro del oscilador 1.',
+          raton: 'Haz clic derecho sobre el mando. En el menú que sale, elige «Reiniciar Frequency».',
+          dedo: 'Deja el dedo quieto sobre el mando hasta que salga un menú. Elige «Reiniciar Frequency».',
+          hecho: 'Ha vuelto al 6, como estaba al abrir el Synthi. El mismo menú reinicia el oscilador entero, o el panel.'
+        },
+        deshacer: {
+          titulo: 'Deshacer',
+          nombre: ['la frecuencia del oscilador 1', 'deshacer'],
+          donde: ['Sigue en el mando negro del oscilador 1.', 'Brilla arriba a la derecha.'],
+          raton: [
+            'Mueve otra vez el mando, adonde quieras.',
+            '¿Te gustaba más antes? Haz clic en la flecha que brilla arriba. O pulsa Ctrl y Z.'
+          ],
+          dedo: [
+            'Mueve otra vez el mando, adonde quieras.',
+            '¿Te gustaba más antes? Toca la flecha que brilla arriba.'
+          ],
+          hecho: 'El mando ha vuelto adonde estaba. Vale también para los pines, y se puede deshacer varias veces. La otra flecha lo rehace.'
+        }
+      }
+    },
+    'dos-matrices': {
+      titulo: 'Las dos matrices',
+      portada: 'Dos cuadrículas de agujeros, y todo el Synthi pasa por ellas. La de la izquierda lleva el sonido; la de la derecha, las órdenes.',
+      montado: 'Los osciladores vienen ya puestos: faltan los pines. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Ya sabes leerlas',
+        texto: 'De la fila a la columna: lo que sale y adonde va. A la izquierda, sonido; a la derecha, órdenes. Lo siguiente: por qué los pines son de colores.'
+      },
+      pasos: {
+        filas: {
+          titulo: 'Filas y columnas',
+          texto: 'La matriz de audio. Cada fila es algo que suena: su nombre está a la izquierda. Cada columna es un sitio adonde ir: su nombre está arriba. Al acercarte se leen.',
+          pie: 'El panel 5, abajo a la izquierda.'
+        },
+        sonido: {
+          titulo: 'Un sonido, a un sitio',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de la izquierda, la de audio.',
+          raton: 'Sigue la fila {fila} (oscilador 1, triángulo) hasta la columna {columna} (canal de salida 1). Haz clic donde se cruzan.',
+          dedo: 'Sigue la fila {fila} (oscilador 1) hasta la columna {columna} (canal de salida 1). Toca donde se cruzan: el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'Suena el oscilador 1. El pin une su fila con la columna del canal 1.'
+        },
+        sumar: {
+          titulo: 'Y otro, al mismo',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la misma matriz, un poco más abajo.',
+          raton: 'Pon otro pin en la misma columna: fila {fila} (oscilador 2), columna {columna}.',
+          dedo: 'Pon otro pin en la misma columna: fila {fila} (oscilador 2), columna {columna}.',
+          hecho: 'Los dos a la vez. En una columna caben todos los pines que quieras, y se suman. Y una fila puede ir a muchas columnas.'
+        },
+        ordenes: {
+          titulo: 'La otra matriz',
+          texto: 'La de control se lee igual, pero por ella no va sonido. Sus filas son lo que manda, como un oscilador lento o un teclado, y sus columnas, los mandos que se dejan mandar.',
+          pie: 'El panel 6, abajo.'
+        },
+        mandar: {
+          titulo: 'Una orden',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de la derecha, la de control.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (oscilador 10, que va muy lento) y la columna {columna} (frecuencia del oscilador 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (oscilador 10, que va muy lento) y la columna {columna} (frecuencia del oscilador 1).',
+          hecho: 'El oscilador 1 tiembla. No hay ningún sonido nuevo: el 10 le está moviendo el mando de la frecuencia.'
+        },
+        quitar: {
+          titulo: 'Quitar un pin',
+          nombre: 'el pin quitado de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de la izquierda: es el pin del oscilador 2.',
+          raton: 'Se quita igual que se pone. Haz clic en el pin de la fila {fila}, columna {columna}.',
+          dedo: 'Se quita igual que se pone. Toca dos veces el pin de la fila {fila}, columna {columna}.',
+          hecho: 'El oscilador 2 se ha callado. Sigue funcionando, pero ya no va a ninguna parte.'
+        }
+      }
+    },
+    'pines-y-colores': {
+      titulo: 'Los pines y sus colores',
+      portada: 'Dentro de cada pin hay una resistencia, y el color dice cuál. Cuanto mayor, menos deja pasar. Vas a oírlo.',
+      montado: 'Los osciladores vienen ya puestos: faltan los pines. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Un mando en cada pin',
+        texto: 'Con el color decides cuánto pasa por cada cruce, sin tocar nada más. Para casi todo, el blanco; los demás, cuando algo sobre o falte.',
+        dato: 'Nunca un pin sin resistencia, avisa el manual: se puede averiar la entrada. Aquí ni siquiera sale en el menú.'
+      },
+      pasos: {
+        blanco: {
+          titulo: 'El blanco, el de siempre',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en el pupitre, a la izquierda: la matriz de audio.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (oscilador 1) y la columna {columna} (canal de salida 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (oscilador 1) y la columna {columna} (canal de salida 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'Es un pin blanco: 100.000 ohmios. El sonido pasa tal como viene. Fíjate en lo fuerte que suena.'
+        },
+        verde: {
+          titulo: 'El verde, un poco más',
+          nombre: 'el pin verde de la fila {fila}, columna {columna}',
+          donde: 'Es el mismo pin, en la matriz de audio.',
+          raton: 'Haz clic derecho en el pin que acabas de poner (fila {fila}, columna {columna}) y elige el verde.',
+          dedo: 'Deja el dedo quieto en el pin que acabas de poner (fila {fila}, columna {columna}) hasta que salga el menú, y elige el verde.',
+          hecho: 'Suena algo más fuerte: 68.000 ohmios dejan pasar la mitad más que el blanco.',
+          antes: 'Oír el blanco',
+          ahora: 'Volver al verde'
+        },
+        morado: {
+          titulo: 'El morado, casi nada',
+          nombre: 'el pin morado de la fila {fila}, columna {columna}',
+          donde: 'Es el mismo pin, en la matriz de audio.',
+          raton: 'Otra vez clic derecho en el pin de la fila {fila}, columna {columna}. Ahora elige el morado.',
+          dedo: 'Otra vez el dedo quieto en el pin de la fila {fila}, columna {columna}. Ahora elige el morado.',
+          hecho: 'Un millón de ohmios: pasa la décima parte. Sirve para que un sonido se quede al fondo de una mezcla.',
+          antes: 'Oír el blanco',
+          ahora: 'Volver al morado'
+        },
+        ordenes: {
+          titulo: 'También en las órdenes',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la otra matriz, la de control.',
+          raton: 'He vuelto a poner el pin blanco. Ahora haz que el oscilador 10 mande en el 1: fila {fila}, columna {columna}.',
+          dedo: 'He vuelto a poner el pin blanco. Ahora haz que el oscilador 10 mande en el 1: fila {fila}, columna {columna}.',
+          hecho: 'Una sirena alocada: la nota sube y baja mucho, seis veces por segundo. El pin de aquí es gris: igual que el blanco, pero más exacto.',
+          pie: 'La altura de la nota, con el pin gris.'
+        },
+        vibrato: {
+          titulo: 'Y con uno morado',
+          nombre: 'el pin morado de la fila {fila}, columna {columna}',
+          donde: 'Es el pin de la matriz de control.',
+          raton: 'Cámbiale el color: clic derecho en el pin de la fila {fila}, columna {columna}, y elige el morado.',
+          dedo: 'Cámbiale el color: el dedo quieto en el pin de la fila {fila}, columna {columna}, y elige el morado.',
+          hecho: 'De sirena a vibrato, sin tocar ningún mando. El oscilador 10 manda lo mismo, pero llega diez veces menos.',
+          pie: 'La altura de la nota, con el pin morado.',
+          dato: 'El manual de uso lo recomienda: tener a mano algún pin de un millón, porque muchos mandos se mueven con muy poco.',
+          antes: 'Oír el gris',
+          ahora: 'Volver al morado'
+        },
+        rojo: {
+          titulo: 'El rojo, para mirar',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de audio, casi en la última columna: la del osciloscopio.',
+          raton: 'Lleva el oscilador 1 al osciloscopio: fila {fila}, columna {columna}. Y mira el panel 2, arriba.',
+          dedo: 'Lleva el oscilador 1 al osciloscopio: fila {fila}, columna {columna}. Y mira el panel 2, arriba.',
+          hecho: 'Ahí está la onda, en la pantalla del panel 2. El pin ha salido rojo él solo: 2.700 ohmios, solo para el osciloscopio.'
+        }
+      }
+    },
+    'seguir-la-senal': {
+      titulo: '¿Por qué no suena?',
+      portada: 'Todo parece puesto y no se oye nada. Pasa siempre, y siempre se arregla igual: siguiendo el camino del sonido. Este montaje tiene dos averías. Vamos a por ellas.',
+      montado: 'El montaje viene ya hecho, y estropeado. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Averías, resueltas',
+        texto: 'Empieza por lo que suena y ve de uno en uno: ¿le llega?, ¿sale?, ¿adónde va? Los colores, las agujas y el osciloscopio te lo dicen. Y si todo está bien, mira el volumen.'
+      },
+      pasos: {
+        oscilador: {
+          titulo: '¿Adónde va?',
+          nombre: 'el recorrido del oscilador 1',
+          donde: 'Empieza por lo que suena: brilla el oscilador 1, arriba.',
+          raton: 'Pon el ratón sobre el oscilador 1 y déjalo ahí.',
+          dedo: 'Toca el oscilador 1 en un sitio sin mandos.',
+          hecho: 'Al señalarlo se enciende en azul: de ahí sale la señal. Y de lejos se ve quien la recibe, en rojo: el filtro paso bajo 1. En la matriz brilla el pin que los une.'
+        },
+        filtro: {
+          titulo: '¿Y de ahí?',
+          nombre: 'el recorrido del filtro 1',
+          donde: 'Ahora brilla el filtro 1, arriba a la izquierda.',
+          raton: 'Haz lo mismo con el filtro 1: pon el ratón encima.',
+          dedo: 'Haz lo mismo con el filtro 1: tócalo en un sitio sin mandos.',
+          hecho: 'El oscilador, en azul: al filtro sí le llega. Pero el filtro está en rojo y no hay nadie más: de él no sale nada. Primera avería.'
+        },
+        pin: {
+          titulo: 'El pin que faltaba',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de audio, en el pupitre.',
+          raton: 'Lleva el filtro 1 al canal 1: haz clic donde se cruzan la fila {fila} y la columna {columna}.',
+          dedo: 'Lleva el filtro 1 al canal 1: toca donde se cruzan la fila {fila} y la columna {columna}.',
+          hecho: 'El camino ya está entero: oscilador, filtro y canal. Y sigue sin oírse.'
+        },
+        aguja: {
+          titulo: 'Mira la aguja',
+          texto: 'En el panel 4, cada canal de salida tiene un medidor. La aguja del 1 no se mueve: al canal no le llega nada. Entonces no es el volumen del canal: el problema está antes.'
+        },
+        nivel: {
+          titulo: 'Estaba cerrado',
+          nombre: 'el volumen del filtro 1',
+          donde: 'Vuelve al filtro 1, arriba a la izquierda. Ahora brilla su último mando.',
+          raton: 'El filtro tiene su propio volumen, y estaba a cero. Súbelo hasta 8.',
+          dedo: 'El filtro tiene su propio volumen, y estaba a cero. Toca el mando y súbelo hasta 8.',
+          hecho: 'Suena, y la aguja del canal 1 se ha levantado. Segunda avería, arreglada.'
+        },
+        pantalla: {
+          titulo: 'Mirar a mitad de camino',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'la frecuencia del filtro 1'],
+          donde: ['Brilla en la matriz de audio, casi en la última columna.', 'Brilla otra vez en el filtro 1: el mando de su frecuencia.'],
+          raton: [
+            'Lleva también el filtro al osciloscopio: fila {fila}, columna {columna}. Así ves lo que sale de él, vaya adonde vaya.',
+            'Mueve la frecuencia del filtro y mira la pantalla del panel 2.'
+          ],
+          dedo: [
+            'Lleva también el filtro al osciloscopio: fila {fila}, columna {columna}. Así ves lo que sale de él, vaya adonde vaya.',
+            'Mueve la frecuencia del filtro y mira la pantalla del panel 2.'
+          ],
+          hecho: 'La onda cambia con el filtro. Con un pin al osciloscopio puedes mirar en cualquier punto del camino.'
+        }
+      }
+    },
+    'guardar-y-grabar': {
+      titulo: 'Guardar y grabar',
+      portada: 'Dos cosas distintas. Guardar un sonido es apuntar cómo están los mandos y los pines, para volver a él. Grabar es quedarte con lo que se oye, en un fichero.',
+      montado: 'Un sonido con vibrato viene ya puesto. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      sonido: 'Mi primer sonido',
+      fin: {
+        titulo: 'Ya nada se pierde',
+        texto: 'Los sonidos que guardes están en el menú, en Patches: ahí también se cambian de nombre, se borran y se pasan a un fichero. Y en cualquier tutorial tienes «Guardar este sonido».'
+      },
+      pasos: {
+        guardar: {
+          titulo: 'Guarda el sonido',
+          nombre: 'el sonido guardado',
+          donde: 'Brilla arriba a la derecha, en el menú.',
+          raton: 'Abre el menú que brilla y elige Patches. Escribe un nombre arriba y haz clic en Guardar nuevo. Luego cierra la ventana.',
+          dedo: 'Abre el menú que brilla y elige Patches. Escribe un nombre arriba y toca Guardar nuevo. Luego cierra la ventana.',
+          hecho: 'Guardado: todos los mandos y todos los pines, tal como están ahora.'
+        },
+        cambiar: {
+          titulo: 'Ahora, estropéalo',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla en el oscilador 1, arriba.',
+          raton: 'Mueve la frecuencia del oscilador 1, o lo que quieras. Sin miedo.',
+          dedo: 'Mueve la frecuencia del oscilador 1, o lo que quieras. Sin miedo.',
+          hecho: 'Ya no es el mismo. Pero lo tienes guardado.'
+        },
+        cargar: {
+          titulo: 'Y vuelve a él',
+          nombre: 'el sonido cargado',
+          donde: 'Brilla arriba a la derecha, en el menú.',
+          raton: 'Abre otra vez Patches, en el menú. Haz doble clic en tu sonido. Luego cierra la ventana.',
+          dedo: 'Abre otra vez Patches, en el menú. Toca tu sonido y luego Cargar. Después cierra la ventana.',
+          hecho: 'Todo en su sitio, como cuando lo guardaste.'
+        },
+        grabar: {
+          titulo: 'Graba lo que suena',
+          nombre: ['empezar a grabar', 'la frecuencia del oscilador 1', 'dejar de grabar'],
+          donde: ['Brilla arriba a la derecha, en el menú.', 'Brilla en el oscilador 1, arriba.', 'Brilla arriba a la derecha, en el menú.'],
+          raton: [
+            'Abre el menú que brilla y elige Grabar.',
+            'Está grabando. Mueve la frecuencia del oscilador 1, para que pase algo.',
+            'Vuelve al menú y elige Parar de grabar.'
+          ],
+          dedo: [
+            'Abre el menú que brilla y elige Grabar.',
+            'Está grabando. Mueve la frecuencia del oscilador 1, para que pase algo.',
+            'Vuelve al menú y elige Parar de grabar.'
+          ],
+          hecho: 'El fichero está en tus descargas. Es sonido, como el de un disco: puedes mandarlo o abrirlo en otro programa.'
         }
       }
     },

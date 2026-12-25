@@ -165,6 +165,19 @@ describe('PinColorMenu', () => {
     });
   });
 
+  describe('cambiarElegidos', () => {
+    it('un tutorial empieza con los de siempre, y luego deja los de quien aprende', () => {
+      menu._lastSelectedByContext.audio = 'GREEN';
+      const suyos = menu.cambiarElegidos();
+      assert.equal(menu.getNextColor('audio'), 'WHITE');
+      menu._lastSelectedByContext.audio = 'PURPLE';
+      menu.cambiarElegidos(suyos);
+      assert.equal(menu.getNextColor('audio'), 'GREEN');
+      assert.equal(menu.cambiarElegidos().audio, 'GREEN');
+      assert.equal(menu.getNextColor('audio'), 'WHITE', 'cada vez se empieza de nuevo');
+    });
+  });
+
   describe('getNextColor', () => {
     it('devuelve default de audio si no hay selección previa', () => {
       assert.equal(menu.getNextColor('audio'), 'WHITE');

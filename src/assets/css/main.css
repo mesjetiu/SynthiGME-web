@@ -8097,6 +8097,10 @@ label.settings-row,
   overflow: hidden;
   pointer-events: none;
 }
+/* Un botón del programa: por encima de la barra rápida, que es quien lo lleva */
+.tutorial-luz.es-fuera {
+  z-index: 1510;
+}
 .tutorial-luz[hidden],
 .tutorial-luz [hidden],
 .tutorial-tarjeta [hidden] {

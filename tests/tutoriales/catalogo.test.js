@@ -35,6 +35,7 @@ describe('Tutoriales: el catálogo', () => {
         localStorage.setItem(LOG, String(lineal));
         const { app, leer, poner, vista, fabrica } = synthiDeFabrica();
         const metas = new Metas(app, vista);
+        vista.hacer = (clave) => metas.apuntar(clave);
         try {
           const guia = new Guia({ tutorial, metas, leer, poner, fabrica });
           await guia.empezar();

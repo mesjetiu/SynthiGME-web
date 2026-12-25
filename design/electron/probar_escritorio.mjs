@@ -2,7 +2,7 @@
  * La aplicación de escritorio de verdad (la empaquetada o `electron .`): se pulsa su menú nativo
  * opción por opción, se mira que la vista WebGL tenga sus texturas y se guarda y se abre un patch
  * con secuenciador. Además: pantalla completa, exportar e importar, un sonido grabado de punta a
- * punta, un tutorial, los teclados y la sesión que se recupera al volver a abrir.
+ * punta, un tutorial entero, los teclados y la sesión que se recupera al volver a abrir.
  *
  * Se abre aparte, con los dos puertos de depuración; si es en otro ordenador, por un túnel:
  *
@@ -369,6 +369,40 @@ await paso('los tutoriales y los teclados', async () => {
   await pulsar('teclados', 1200);
   await exigir('teclados', { checked: antes });
   return `${cuantos} tutoriales`;
+});
+await paso('el tutorial de guardar y grabar, entero: el sonido se guarda, se carga, y lo grabado acaba en un fichero', async () => {
+  const boton = (texto) => page.locator('.tutorial-tarjeta button', { hasText: new RegExp(`^${texto}$`) });
+  const suyos = () => pagina(() => window._synthApp.patchBrowser._loadPatches().then(() => window._synthApp.patchBrowser.patches.map(p => p.id)));
+  const antes = await suyos();
+  await pulsar('aprender', 1500);
+  await pagina(() => document.querySelector('.es-menu [data-tutorial="guardar-y-grabar"]').click());
+  await dormir(1000);
+  await boton('Empezar').click();
+  await dormir(2500);
+  const { nombre, datos } = await descarga(async () => {
+    while (await boton('Siguiente').count()) {
+      if (await boton('Siguiente').isDisabled()) {
+        await sinGesto();
+        await pagina(() => [...document.querySelectorAll('.tutorial-tarjeta button')].find(b => b.textContent === 'Hazlo por mí').click());
+        await page.waitForFunction(() => [...document.querySelectorAll('.tutorial-tarjeta button')].some(b => b.textContent === 'Siguiente' && !b.disabled), null, { timeout: 60000 });
+      }
+      await boton('Siguiente').click();
+      await dormir(1500);
+    }
+  });
+  await foto('guardar-y-grabar');
+  const nuevos = (await suyos()).filter(id => !antes.includes(id));
+  assert.equal(nuevos.length, 1, 'el sonido guardado');
+  await boton('Ver todos los tutoriales').click();
+  await dormir(1000);
+  await pagina(() => document.querySelector('.tutorial-tarjeta__boton--salir').click());
+  await pagina((id) => { const p = window._synthApp.patchBrowser; p.selectedPatchId = id; p._handleDelete(); }, nuevos[0]);
+  await dormir(600);
+  await pagina(() => document.querySelector('.confirm-dialog__btn--confirm').click());
+  await dormir(800);
+  assert.deepEqual(await suyos(), antes, 'el sonido de prueba, borrado');
+  assert.ok(datos.length > 5000, `${nombre}: ${datos.length} bytes`);
+  return `${nombre}, ${datos.length} bytes`;
 });
 await paso('la sesión se recupera al volver a abrir', async () => {
   const mando = () => pagina(() => window._synthApp._oscillatorUIs['panel3-osc-2'].knobs[2].getValue());

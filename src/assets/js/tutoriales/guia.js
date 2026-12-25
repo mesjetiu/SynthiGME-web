@@ -44,7 +44,7 @@ export class Guia {
     this._llegadas = [];
     /** Cuál de ellas toca ahora. */
     this.parte = 0;
-    /** Comparando: cómo estaba cada mando antes de volver atrás. */
+    /** Comparando: cómo dejar cada cosa igual que estaba antes de volver atrás. */
     this._ahora = null;
   }
 
@@ -107,7 +107,7 @@ export class Guia {
   comparar() {
     if (this.ocupada || !this.paso.compara) return;
     if (!this._volver()) {
-      this._ahora = this.paso.compara.map(meta => ({ mando: this.metas.mando(meta), valor: this.metas.leer(meta) }));
+      this._ahora = this.paso.compara.map(meta => this.metas.recordar(meta));
       for (const meta of this.paso.compara) this.metas.hacer(meta);
     }
     this.alCambiar();
@@ -116,7 +116,7 @@ export class Guia {
   /** Deja de comparar. @returns {boolean} si se estaba comparando */
   _volver() {
     if (!this._ahora) return false;
-    for (const { mando, valor } of this._ahora) mando.poner(valor);
+    for (const volver of this._ahora) volver();
     this._ahora = null;
     return true;
   }

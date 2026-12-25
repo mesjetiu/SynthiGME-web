@@ -16,6 +16,9 @@ import { undoRedoManager } from '../state/undoRedoManager.js';
 import { completarConFabrica } from '../stateSerializer.js';
 import { showToast } from '../ui/toast.js';
 import { ConfirmDialog } from '../ui/confirmDialog.js';
+import { getPinColorMenu } from '../ui/pinColorMenu.js';
+import { findModuleElement } from '../ui/signalFlowHighlighter.js';
+import { mandosDe } from '../sala/mandos.js';
 import { hibridaEnMovimiento } from '../ui/vistaHibrida.js';
 import { modoDeToque, ponerModoDeToque } from '../ui/keyboardWindow.js';
 import { geometriaVista, isModoZoom, isAplanadoEnTransicion } from '../utils/muebleState.js';
@@ -23,11 +26,13 @@ import { APLANADO } from '../utils/muebleGeometry.js';
 import { ponerLibre } from '../navigation/detalle.js';
 import { InputDialog } from '../ui/inputDialog.js';
 import { TUTORIALES, CURSOS, ENLACES, tutorialDe } from './catalogo.js';
-import { Metas, esDelSecuenciador, seHaceTocando, metasDe, pinDe, teclaDe } from './metas.js';
+import { Metas, esDelSecuenciador, flujoDe, seHaceTocando, metasDe, pinDe, teclaDe, vaAparte } from './metas.js';
+import { botonDe, darOrden, oirOrdenes, ordenDe } from './ordenes.js';
 import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
 import { Guia } from './guia.js';
 import { Aro } from './aro.js';
+import { LADO as LADO_PANEL, ladoDeCerca, seVeDeCerca } from './sitio.js';
 import { ID_TECLADO, anchoDe, guardar, porSacar, sacar, sePuedeTocar, suelto, traer, zonaDeTeclas } from './aparte.js';
 import { Tarjeta } from './tarjeta.js';
 import { Menu } from './menu.js';
@@ -51,9 +56,10 @@ const ENTRE_MS = 140;
 const GRABAR_MS = { dura: 3500, gesto: 2400, tope: 15000 };
 /** Lo menos que ha de medir lo que hay que tocar, de cerca: con ratón y con el dedo (px). */
 const LADO = { mando: { raton: 28, dedo: 40 }, pin: { raton: 7, dedo: 20 }, mira: { raton: 130, dedo: 130 },
-  tecla: { raton: 12, dedo: 24 }, teclas: { raton: 14, dedo: 24 }, vista: { raton: 40, dedo: 40 } };
+  tecla: { raton: 12, dedo: 24 }, teclas: { raton: 14, dedo: 24 }, vista: { raton: 40, dedo: 40 }, flujo: { raton: 60, dedo: 60 } };
 const clase = (meta) => {
   if (pinDe(meta)) return 'pin';
+  if (flujoDe(meta)) return 'flujo';
   if (meta.mira || meta.vista) return meta.mira ? 'mira' : 'vista';
   const tecla = teclaDe(meta);
   return tecla ? (tecla.nota ? 'tecla' : 'teclas') : 'mando';
@@ -67,6 +73,10 @@ const panelDeVista = (que) => (que in VISTAS ? VISTAS[que] : que);
 const LADOS = ['upper', 'lower'];
 /** Con la vista ampliada, por debajo de esta parte de `LADO` aún hay que acercarse más. */
 const PEQUENO = 0.6;
+/** Lo más que se espera a que se cumpla una orden: guardar, cargar y grabar tardan un poco (ms). */
+const ORDEN_MS = 8000;
+/** Lo que se deja ver de cerca un aparato encendido antes de alejarse: con el ratón ya encima, se enciende al llegar (ms). */
+const FLUJO_MS = 1500;
 /** Lo más que se espera a que la vista llegue (ms). */
 const LLEGAR_MS = 6000;
 
@@ -171,7 +181,7 @@ class Sesion {
     this.app = app;
     this.tutorial = tutorial;
     this.textos = es.tutoriales[tutorial.id];
-    this.metas = new Metas(app, { esta: (que) => this._enVista(que), ir: (que) => window.__synthAnimateToPanel(panelDeVista(que), VIAJE_MS) });
+    this.metas = new Metas(app, { esta: (que) => this._enVista(que), ir: (que) => this._irAVer(que), hacer: (clave) => this._aparte(clave) });
     this.guia = null;
     this.copia = null;
     this.enMarcha = false;
@@ -263,7 +273,14 @@ class Sesion {
     sessionManager.pausar(true);
     // Sus halos de color competirían con el aro
     this.app._signalFlowHighlighter?.pausar(true);
-    this._soltar.push(() => this.app._signalFlowHighlighter?.pausar(false));
+    this._soltar.push(() => {
+      this.app._signalFlowHighlighter?.forzar(false);
+      this.app._signalFlowHighlighter?.pausar(false);
+    });
+    // El color elegido para los pines es de quien aprende, no de sus tutoriales
+    const colores = getPinColorMenu().cambiarElegidos();
+    this._soltar.push(() => getPinColorMenu().cambiarElegidos(colores));
+    this._soltar.push(oirOrdenes((clave) => { this.metas.apuntar(clave); this._mirar(); }));
     this.tarjeta ??= new Tarjeta(ui);
     this.aro = new Aro();
     this._soltar.push(() => ponerLibre(null));
@@ -300,6 +317,12 @@ class Sesion {
       this._dedo = dedo;
       this.pintar();
     }, { capture: true, passive: true });
+    oir(document, 'synth:flujoResaltado', (e) => {
+      const que = flujoDe(this.guia?.meta ?? {});
+      if (!que || this._moduloDom(que)?.id !== e.detail.id) return;
+      this.metas.apuntar(`flujo/${que}`);
+      this._mirar();
+    });
     oir(window, 'resize', () => this._libre());
     oir(document, 'visibilitychange', () => { if (document.visibilityState === 'hidden') this._recordar(); });
     oir(window, 'pagehide', () => this._recordar());
@@ -368,6 +391,8 @@ class Sesion {
    * @returns {Promise<boolean>} si se carga (y el tutorial se deja, para seguirlo otro día)
    */
   async _antesDeCargar(nombre) {
+    // El propio tutorial lo pide: se carga y se sigue
+    if (metasDe(this.guia.paso).some(m => m.pulsa === 'orden/cargar') && !this.guia.fin) return true;
     const { confirmed } = await ConfirmDialog.show({
       title: ui.cargar,
       message: [poner(ui.cargarMensaje, { nombre, titulo: this.textos.titulo }), ...(this.eraDeFabrica() ? [] : [ui.cargarPierde])].join(' '),
@@ -445,7 +470,10 @@ class Sesion {
     if (!this.guia || this.guia.ocupada || hibridaEnMovimiento()) return;
     const { cumplido: antes, parte } = this.guia;
     this.guia.comprobar();
-    if (this.guia.cumplido && !antes) this._recordar();
+    if (this.guia.cumplido && !antes) {
+      this._recordar();
+      if (flujoDe(this.guia.meta)) this._verRecorrido(FLUJO_MS);
+    }
     // Hecha una de las cosas del paso, la luz pasa a la siguiente; la vista, no: la lleva quien aprende
     if ((this.guia.parte !== parte || this._brilla !== this._queBrilla()) && !this._moviendo) {
       this._alumbrar();
@@ -472,7 +500,10 @@ class Sesion {
     this.pintar();
     if (this.guia.fin) return;
     if (this._apagado) this._verLaLlave();
-    else this.orientar();
+    else if (!this.guia.paso.quieta) this.orientar();
+    else this._libre();
+    // El recorrido de la señal, solo donde se enseña: en los demás pasos, sus halos competirían con el aro
+    this.app._signalFlowHighlighter?.forzar(!this._apagado && metasDe(this.guia.paso).some(m => flujoDe(m)));
   }
 
   /**
@@ -510,6 +541,10 @@ class Sesion {
       this.aro.senalar({ panel: ID_TECLADO, zona: zonaDeTeclas(tecla.lado, tecla.nota, parteDe(meta)) });
     } else if (meta.vista) {
       this.aro.senalar(this._zonaDeVista(meta.vista));
+    } else if (flujoDe(meta)) {
+      this.aro.senalar(moduloDe(flujoDe(meta)));
+    } else if (ordenDe(meta.pulsa)) {
+      this.aro.senalar({ fuera: () => botonDe(ordenDe(meta.pulsa)) });
     } else if (meta.pulsa) {
       const el = document.querySelector(`[data-pulsa="${meta.pulsa}"]`);
       this.aro.senalar({ panel: el.closest('.panel').id, el, clave: meta.pulsa });
@@ -534,9 +569,34 @@ class Sesion {
     return { panel, zona: { ...a, h: b.y + b.h - a.y } };
   }
 
+  /** El elemento de un aparato, por su nombre: el que rodea a sus mandos. */
+  _moduloDom(que) {
+    for (const [clave, mando] of mandosDe(this.app)) if (clave.startsWith(`${que}/`)) return findModuleElement(mando.el());
+    return null;
+  }
+
+  /** Lo que no es del Synthi: señalar un aparato para ver su recorrido, o una orden al programa. */
+  _aparte(clave) {
+    const que = flujoDe({ pulsa: clave });
+    if (que) this.app._signalFlowHighlighter.resaltar(this._moduloDom(que));
+    else darOrden(this.app, ordenDe(clave), this.textos.sonido).catch(e => this._fallo(e));
+  }
+
+  /** Lleva la vista a un panel, a un aparato suyo o al Synthi entero. */
+  _irAVer(que) {
+    const { panel, zona } = moduloDe(que) ?? {};
+    if (!panel || panel === que) {
+      window.__synthAnimateToPanel(panelDeVista(que), VIAJE_MS);
+      return;
+    }
+    const libre = this._libre();
+    window.__synthAnimateToPanel(panel, VIAJE_MS, { zona, lado: ladoDeCerca(zona, libre), libre });
+  }
+
   /** ¿Se está viendo de cerca eso (o el Synthi entero)? */
   _enVista(que) {
-    const panel = panelDeVista(que);
+    const aparato = moduloDe(que);
+    const panel = aparato?.panel ?? panelDeVista(que);
     if (panel && suelto(panel)) return true;
     if (!isModoZoom()) return !panel;
     const nav = window.__synthNavState;
@@ -547,6 +607,13 @@ class Sesion {
     const caja = panel === ID_TECLADO ? g.piezas.teclado : g.huecos[panel];
     const { scale, offsetX, offsetY } = window.__synthViewTransform;
     const l = this.tarjeta.libre();
+    if (aparato && panel !== que) {
+      const { zona } = aparato;
+      const k = caja.ancho / LADO_PANEL * scale;
+      return seVeDeCerca({
+        x: caja.x * scale + offsetX + zona.x * k, y: caja.y * scale + offsetY + zona.y * k, w: zona.w * k, h: zona.h * k
+      }, l);
+    }
     const seVe = (desde, largo, corrido, libre0, libre) =>
       Math.max(0, Math.min(desde * scale + corrido + largo * scale, libre0 + libre) - Math.max(desde * scale + corrido, libre0));
     const [w, h] = [seVe(caja.x, caja.ancho, offsetX, l.x, l.w), seVe(caja.y, caja.alto, offsetY, l.y, l.h)];
@@ -559,20 +626,31 @@ class Sesion {
    * ventana, delante.
    */
   orientar() {
-    const { panel } = this.aro;
-    if (!panel) return;
-    if (suelto(panel) || porSacar(panel)) {
+    const { panel, fuera } = this.aro;
+    if (!panel && !fuera) return;
+    if (panel && (suelto(panel) || porSacar(panel))) {
       this.acercar();
       return;
     }
+    this._verEntero();
+  }
+
+  _verEntero() {
     this._libre();
-    window.__synthAnimateToPanel(null, VIAJE_MS);
+    if (isModoZoom()) window.__synthAnimateToPanel(null, VIAJE_MS);
+  }
+
+  /** Señalado un aparato: lo que se enciende está en paneles distintos y solo se ve de lejos, sin el aro encima. */
+  async _verRecorrido(tras = 0) {
+    const { paso } = this.guia;
+    this.aro.senalar(null);
+    if (tras) await espera(tras);
+    if (this.guia?.paso === paso && this.guia.cumplido) this._verEntero();
   }
 
   /** El Synthi entero, con la llave brillando. */
   _verLaLlave() {
-    this._libre();
-    if (isModoZoom()) window.__synthAnimateToPanel(null, VIAJE_MS);
+    this._verEntero();
   }
 
   /** Dice lo que deja libre la tarjeta a la vista y a los rótulos del aro. */
@@ -606,7 +684,8 @@ class Sesion {
     if (!zona) return;
     const libre = this._libre();
     const lado = LADO[clase(this._ahora)][this._dedo ? 'dedo' : 'raton'];
-    window.__synthAnimateToPanel(panel, VIAJE_MS, { zona, ancho: anchoDe(panel), lado, libre });
+    if (flujoDe(this._ahora)) this._verEntero();
+    else window.__synthAnimateToPanel(panel, VIAJE_MS, { zona, ancho: anchoDe(panel), lado, libre });
     // Y a que llegue: lo que se haga se ha de ver
     const tope = performance.now() + LLEGAR_MS;
     const llega = performance.now() + VIAJE_MS;
@@ -646,7 +725,7 @@ class Sesion {
     const sigue = () => this._moviendo === giro && guia.paso === paso && !guia.fin;
     this.pintar();
     // Ya estaba todo hecho: otra vez lo que se toca, todo seguido, que para eso se ha pedido
-    const tocar = guia.cumplido ? metasDe(paso).filter(m => m.pulsa) : [];
+    const tocar = guia.cumplido ? metasDe(paso).filter(m => m.pulsa && !vaAparte(m)) : [];
     if (tocar.length && (this._lejos() || this._perdido())) {
       await this.acercar();
       if (!sigue()) return;
@@ -669,11 +748,17 @@ class Sesion {
       if (!sigue()) return;
     }
     this._moviendo = null;
+    if (flujoDe(guia.meta)) this._verRecorrido();
     this._mirar();
   }
 
   /** @returns {Promise<boolean>} false si se ha dejado a medias */
   async _hacer(meta, sigue) {
+    if (vaAparte(meta)) {
+      const desde = this.metas.leer(meta);
+      this.metas.bajar({ clave: meta.pulsa });
+      return this._hasta(() => this.metas.hecho(meta, desde), sigue, ORDEN_MS);
+    }
     if (meta.pulsa) return this._tocar(this.metas.toques(meta), sigue);
     if (meta.marcha) return await this._tocar(this.metas.toques(this.metas.ahora(meta)), sigue) && this._hasta(() => this.metas.hecho(meta), sigue);
     if (seHaceTocando(meta)) return this._grabar(meta, sigue);
@@ -882,7 +967,7 @@ class Sesion {
     // «Hazlo por mí» no hace falta en lo que solo se mira, ni en lo hecho si se puede comparar
     const primero = mira ? { texto: ui.acercame, hacer: () => this.acercar(), apagado: parado || !lejos }
       : hecho && paso.compara ? { texto: guia.comparando ? t.ahora : t.antes, hacer: () => guia.comparar(), apagado: parado }
-        : { texto: ui.hazlo, hacer: () => this.hazlo().catch(e => this._fallo(e)), apagado: parado || (hecho && !(meta.mover || meta.pulsa)) };
+        : { texto: ui.hazlo, hacer: () => this.hazlo().catch(e => this._fallo(e)), apagado: parado || (hecho && !(meta.mover || (meta.pulsa && !vaAparte(meta)))) };
     const quedan = guia.pasos - guia.i - 1;
     tarjeta.pintar({
       lectura: !!mira && !!this.tutorial.enlaces && this.tutorial.curso === 'historia',

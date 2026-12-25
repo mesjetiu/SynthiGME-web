@@ -13,20 +13,23 @@ if (!conDocument) globalThis.document = { addEventListener() {} };
 alCambiarTecla((clave, velocidad) => (velocidad ? pulsados.pulsar(clave, velocidad) : pulsados.soltar(clave)));
 if (!conDocument) delete globalThis.document;
 
-/** Una matriz: solo qué pines hay. */
-function matriz() {
-  const pines = new Set();
+/** Una matriz: qué pines hay y de qué color; los que no dicen el suyo, del de siempre. */
+function matriz(color) {
+  const pines = new Map();
   return {
-    pinesPuestos: () => [...pines].map(p => [...p.split(':').map(Number), 'WHITE']),
-    ponerPin(r, c, color) { pines[color === null ? 'delete' : 'add'](`${r}:${c}`); },
+    pinesPuestos: () => [...pines].map(([p, suyo]) => [...p.split(':').map(Number), suyo]),
+    ponerPin(r, c, suyo = color) {
+      if (suyo === null) pines.delete(`${r}:${c}`);
+      else pines.set(`${r}:${c}`, suyo);
+    },
     serialize: () => [...pines],
-    volver(lista = []) { pines.clear(); for (const p of lista) pines.add(p); }
+    volver(lista = []) { pines.clear(); for (const [p, suyo] of lista) pines.set(p, suyo); }
   };
 }
 
 /** Un Synthi como al abrirlo: sin ondas, sin pines y con los canales apagados. */
 export function synthiDeFabrica() {
-  const app = Object.assign(synthi(), { largeMatrixAudio: matriz(), largeMatrixControl: matriz() });
+  const app = Object.assign(synthi(), { largeMatrixAudio: matriz('WHITE'), largeMatrixControl: matriz('GREY') });
   const mandos = mandosDe(app);
   for (let n = 1; n <= 12; n++) {
     for (const p of ['pulseLevel', 'sineLevel', 'triangleLevel', 'sawtoothLevel']) mandos.get(`osc/${n}/${p}`).poner(0);
@@ -52,6 +55,6 @@ export function synthiDeFabrica() {
   };
   // Adonde se mira, sin pantalla: donde se haya ido la última vez
   let donde = 'entero';
-  const vista = { esta: (que) => que === donde, ir: (que) => { donde = que; } };
+  const vista = { esta: (que) => que === donde, ir: (que) => { donde = que; }, hacer: () => {} };
   return { app, mandos, leer, poner, vista, fabrica: leer() };
 }

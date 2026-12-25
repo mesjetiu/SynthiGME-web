@@ -8,6 +8,7 @@
  *   { mando, es }                         un interruptor en una posición
  *   { pin: [matriz, origen, destino] }    un pin; matriz: 'audio' (panel 5) o 'control' (panel 6), y los
  *                                         nombres de tutoriales/filas.js
+ *                                         puede llevar `color`, de PIN_RESISTANCES: 'GREEN'. Sin él, vale cualquiera
  *   { sinPin: [matriz, origen, destino] } quitar un pin que estaba puesto
  *   { mover, cuanto, de, a }              jugar con un mando: basta con moverlo `cuanto`
  *   { mira }                              solo mirar: un aparato, varios juntos o un panel (tutoriales/modulos.js)
@@ -29,7 +30,11 @@
  *                                         que se diga: brillan por turno cada tecla y el botón
  *   { paso: 6 }                           el secuenciador, parado en ese paso: brilla el botón que acerca
  *   { marca: 4, en: 8 }                   la llave 4 grabada en ese paso, y en ninguno de antes, llegando con Step Forward
- *   { vista }                             verlo de cerca: 'teclados', un panel, o 'entero' para volver al Synthi entero
+ *   { vista }                             verlo de cerca: 'teclados', un panel, un aparato (tutoriales/modulos.js), o
+ *                                         'entero' para volver al Synthi entero
+ *   { pulsa: 'flujo/osc/1' }              señalar un aparato, con el ratón o el dedo, para ver adónde va su señal
+ *   { pulsa: 'orden/guardar' }            una orden al programa, se dé por donde se dé: deshacer, guardar, cargar, grabar o
+ *                                         parar (tutoriales/ordenes.js); brilla su botón o, si no se ve, el del menú
  *
  * Un paso puede pedir varias cosas, en una lista (menos `mira`): se hacen en cualquier orden, está hecho cuando lo están
  * todas, y se ilumina la primera que falta. Sus textos `nombre`, `donde`, `raton` y `dedo` son también listas.
@@ -51,7 +56,8 @@
  *   enlaces    páginas de fuera, de ENLACES: salen en la portada y al acabar
  * Y de un paso, además de `id` y `meta`:
  *   monta      lo que el tutorial cambia él solo al llegar al paso, y lo dice el texto
- *   compara    cómo estaba antes: da un botón que va y viene entre eso y lo de ahora
+ *   compara    cómo estaba antes (mandos, o el color de un pin): da un botón que va y viene entre eso y lo de ahora
+ *   quieta     la vista se queda donde esté, si se toca lo mismo que en el anterior: los demás empiezan con el Synthi entero
  *   corre      el paso solo se oye con el secuenciador en marcha: si está parado, se dice
  *   dibujo     de tutoriales/dibujos.js; sale al hacerlo, con el `pie` de los textos
  *   enlaces    como los del tutorial; salen al hacerlo
@@ -135,6 +141,11 @@ const BAJO = [48, 55, 60, 63, 67, 63, 60, 55];
 /** El oscilador 2, de reloj: su pulso, en la gama baja. */
 const RELOJ_2 = { pin: ['audio', 'osc/2/triPulse', 'secuenciador/clock'] };
 const RELOJ_3 = { pin: ['audio', 'osc/3/triPulse', 'secuenciador/clock'] };
+/** El oscilador 1, un triángulo de 250 hercios; el 10, lento, para mandar en él: en `cuanto` está lo que lo mueve. */
+const VOZ = [{ mando: 'osc/1/triangleLevel', poner: 0.85 }];
+const LENTO = (cuanto) => [{ mando: 'osc/10/range', es: 'lo' }, { mando: 'osc/10/frequency', poner: 8 }, { mando: 'osc/10/sineLevel', poner: cuanto }];
+const DE_LA_VOZ = { pin: ['audio', 'osc/1/triPulse', 'salida/1'] };
+const DEL_LENTO = { pin: ['control', 'osc/10/sineSaw', 'osc/1/frequency'] };
 const FLOJA = { pulsa: 'tecla/upper', fuerza: [1, 50], toca: [60] };
 const FUERTE = { pulsa: 'tecla/upper', fuerza: [85, 127], toca: [60] };
 
@@ -166,6 +177,106 @@ export const TUTORIALES = Object.freeze([
       { id: 'encender', meta: { mando: 'salida/1/power', es: true } },
       { id: 'subir-fader', meta: { mando: 'salida/1/level', entre: [4, 10], poner: 6, log: { entre: [8, 10], poner: 9 } } },
       { id: 'jugar', meta: { mover: 'osc/1/frequency', cuanto: 0.06, de: 6, a: 7.3 } }
+    ]
+  },
+  {
+    id: 'moverte',
+    curso: 'conocer',
+    version: 1,
+    minutos: 2,
+    pasos: [
+      { id: 'acercarse', meta: { vista: 'panel-3' } },
+      { id: 'mas-cerca', quieta: true, meta: { vista: 'osc/1' } },
+      { id: 'pasear', quieta: true, meta: { vista: 'osc/12' } },
+      { id: 'volver', quieta: true, meta: { vista: 'entero' } }
+    ]
+  },
+  {
+    id: 'los-mandos',
+    curso: 'conocer',
+    version: 1,
+    minutos: 4,
+    antes: 'primer-sonido',
+    monta: [...VOZ, DE_LA_VOZ, ...CANAL_1],
+    // De un píxel en un píxel, este mando va de milésima en milésima: de un número a otro, mil. Y el oscilador 1 está arriba: hay sitio para bajar
+    pasos: [
+      { id: 'girar', meta: { mover: 'osc/1/frequency', cuanto: 0.06, de: 6, a: 6.3 } },
+      { id: 'deprisa', quieta: true, meta: { mando: 'osc/1/frequency', entre: [4.7, 5.3], poner: 5 } },
+      { id: 'fino', quieta: true, meta: { mando: 'osc/1/frequency', entre: [5.48, 5.52], poner: 5.5 } },
+      // Su valor de serie, 6: el que pone «Reiniciar»
+      { id: 'a-su-sitio', quieta: true, meta: { mando: 'osc/1/frequency', entre: [6, 6], poner: 6 } },
+      { id: 'deshacer', quieta: true, meta: [{ mover: 'osc/1/frequency', cuanto: 0.06, de: 5, a: 7.5 }, { pulsa: 'orden/deshacer' }] }
+    ]
+  },
+  {
+    id: 'dos-matrices',
+    curso: 'conocer',
+    version: 1,
+    minutos: 4,
+    antes: 'primer-sonido',
+    // Un do y su sol
+    monta: [
+      { mando: 'osc/1/triangleLevel', poner: 0.76 }, { mando: 'osc/1/frequency', poner: 6.041 },
+      { mando: 'osc/2/triangleLevel', poner: 0.76 }, { mando: 'osc/2/frequency', poner: 6.406 }, ...LENTO(0.25), ...CANAL_1
+    ],
+    pasos: [
+      { id: 'filas', meta: { mira: 'panel-5' }, dibujo: { mapa: 'panel-5' } },
+      { id: 'sonido', meta: DE_LA_VOZ },
+      { id: 'sumar', meta: { pin: ['audio', 'osc/2/triPulse', 'salida/1'] } },
+      { id: 'ordenes', meta: { mira: 'panel-6' }, dibujo: { mapa: 'panel-6' } },
+      { id: 'mandar', meta: DEL_LENTO },
+      { id: 'quitar', meta: { sinPin: ['audio', 'osc/2/triPulse', 'salida/1'] } }
+    ]
+  },
+  {
+    id: 'pines-y-colores',
+    curso: 'conocer',
+    version: 1,
+    minutos: 5,
+    antes: 'dos-matrices',
+    fuentes: [{ libro: 'handbook', paginas: [2, 84, 85], datos: true }],
+    monta: [...VOZ, ...LENTO(0.68), ...CANAL_1, ...PANTALLA],
+    pasos: [
+      { id: 'blanco', meta: DE_LA_VOZ },
+      { id: 'verde', quieta: true, meta: { ...DE_LA_VOZ, color: 'GREEN' }, compara: [{ ...DE_LA_VOZ, color: 'WHITE' }] },
+      { id: 'morado', quieta: true, meta: { ...DE_LA_VOZ, color: 'PURPLE' }, compara: [{ ...DE_LA_VOZ, color: 'WHITE' }] },
+      { id: 'ordenes', monta: [{ ...DE_LA_VOZ, color: 'WHITE' }], meta: DEL_LENTO, dibujo: { altura: 0.95, vueltas: 8 } },
+      { id: 'vibrato', quieta: true, meta: { ...DEL_LENTO, color: 'PURPLE' }, compara: [{ ...DEL_LENTO, color: 'GREY' }], dibujo: { altura: 0.12, vueltas: 8 } },
+      { id: 'rojo', meta: { pin: ['audio', 'osc/1/triPulse', 'osciloscopio/Y'] } }
+    ]
+  },
+  {
+    id: 'seguir-la-senal',
+    curso: 'conocer',
+    version: 1,
+    minutos: 5,
+    antes: 'dos-matrices',
+    // Dos averías: del filtro no sale ningún pin, y tiene el volumen a cero
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] },
+      { mando: 'lp/1/frequency', poner: 7 }, { mando: 'lp/1/level', poner: 0 }, ...CANAL_1, ...PANTALLA
+    ],
+    pasos: [
+      { id: 'oscilador', meta: { pulsa: 'flujo/osc/1' } },
+      { id: 'filtro', meta: { pulsa: 'flujo/lp/1' } },
+      { id: 'pin', meta: { pin: ['audio', 'lp/1', 'salida/1'] } },
+      { id: 'aguja', meta: { mira: 'voltimetro/1' } },
+      { id: 'nivel', meta: { mando: 'lp/1/level', entre: [6, 10], poner: 8 } },
+      { id: 'pantalla', meta: [{ pin: ['audio', 'lp/1', 'osciloscopio/Y'] }, { mover: 'lp/1/frequency', cuanto: 1, de: 3.5, a: 9 }] }
+    ]
+  },
+  {
+    id: 'guardar-y-grabar',
+    curso: 'conocer',
+    version: 1,
+    minutos: 4,
+    antes: 'primer-sonido',
+    monta: [...VOZ, DE_LA_VOZ, ...LENTO(0.25), DEL_LENTO, ...CANAL_1],
+    pasos: [
+      { id: 'guardar', meta: { pulsa: 'orden/guardar' } },
+      { id: 'cambiar', meta: { mover: 'osc/1/frequency', cuanto: 0.1, de: 6, a: 7.5 } },
+      { id: 'cargar', meta: { pulsa: 'orden/cargar' } },
+      { id: 'grabar', meta: [{ pulsa: 'orden/grabar' }, { mover: 'osc/1/frequency', cuanto: 0.1, de: 5, a: 7 }, { pulsa: 'orden/parar' }] }
     ]
   },
   {

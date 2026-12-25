@@ -425,6 +425,17 @@ export class PinColorMenu {
   }
 
   /**
+   * Los últimos elegidos de cada contexto. Al ponerlos, devuelve los que había: un tutorial trabaja con los de
+   * siempre y luego deja los de quien aprende.
+   * @param {object} [elegidos] sin nada, los de siempre
+   */
+  cambiarElegidos(elegidos = { audio: null, control: null, oscilloscope: null }) {
+    const antes = this._lastSelectedByContext;
+    this._lastSelectedByContext = { ...elegidos };
+    return antes;
+  }
+
+  /**
    * Obtiene el próximo color que se usará para un contexto.
    * Es el último seleccionado o el default del contexto.
    * @param {string} context - Contexto: 'audio', 'control', 'oscilloscope'

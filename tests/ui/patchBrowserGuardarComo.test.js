@@ -47,4 +47,17 @@ describe('PatchBrowser: guardar y cargar desde fuera', () => {
     }
     assert.deepEqual(preguntado, ['Otro', 'Otro']);
   });
+
+  it('carga el último guardado, y avisa de cada cosa cuando ya está hecha', async () => {
+    const avisos = [];
+    for (const que of ['synth:patchGuardado', 'synth:patchCargado']) document.addEventListener(que, () => avisos.push([que, guardados, cargados.at(-1)]));
+    await browser.guardarComo('Penúltimo');
+    await new Promise(r => setTimeout(r, 5));
+    await browser.guardarComo('Último');
+    await browser.cargarElUltimo();
+    assert.deepEqual(avisos, [['synth:patchGuardado', 1, undefined], ['synth:patchGuardado', 2, undefined], ['synth:patchCargado', 2, 'Último']]);
+    browser.antesDeCargar = async () => false;
+    await browser.cargarElUltimo();
+    assert.equal(avisos.length, 3, 'si no se carga, no se avisa');
+  });
 });

@@ -99,3 +99,17 @@ export function cajaEnPanel(panel, el) {
     if (inclinado) style.transform = antes;
   }
 }
+
+/** Ver de cerca un aparato: que ocupe esta parte de lo libre, a lo ancho o a lo alto, y que se vea casi todo lo que cabe. */
+const DE_CERCA = { ocupa: 0.6, seVe: 0.7, al: 0.8 };
+
+/** ¿Se ve de cerca? Pasarse no molesta: solo cuenta lo que cabe. Las dos cajas, en px de la ventana. */
+export function seVeDeCerca(caja, libre) {
+  const visto = (desde, largo, libre0, cabe) =>
+    Math.min(desde + largo, libre0 + cabe) - Math.max(desde, libre0) >= DE_CERCA.seVe * Math.min(largo, cabe);
+  return Math.max(caja.w / libre.w, caja.h / libre.h) >= DE_CERCA.ocupa
+    && visto(caja.x, caja.w, libre.x, libre.w) && visto(caja.y, caja.h, libre.y, libre.h);
+}
+
+/** Lo que ha de medir el lado corto de un aparato para verlo de cerca y entero. */
+export const ladoDeCerca = (zona, libre) => Math.min(zona.w, zona.h) * DE_CERCA.al * Math.min(libre.w / zona.w, libre.h / zona.h);

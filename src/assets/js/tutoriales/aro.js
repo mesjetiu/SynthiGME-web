@@ -97,6 +97,7 @@ export class Aro {
    * @param {string} [que.clave] su clave (sala/mandos.js), para saber lo que sobresale
    * @param {{x,y,w,h}} [que.celda] un pin, en px del panel
    * @param {{x,y,w,h}} [que.zona] un aparato, un panel entero o unas teclas, en px del panel
+   * @param {() => HTMLElement|null} [que.fuera] un botón del programa: va en la ventana, no en un panel, y puede cambiar
    * @param {string} [que.fila] rótulo de su fila, y `columna`, de su columna
    */
   senalar(que) {
@@ -104,6 +105,7 @@ export class Aro {
     this._zona = null;
     this.el.classList.toggle('es-pin', !!que?.celda);
     this.el.classList.toggle('es-zona', !!que?.zona);
+    this.el.classList.toggle('es-fuera', !!que?.fuera);
     this._rotuloFila.textContent = que?.fila ?? '';
     this._rotuloColumna.textContent = que?.columna ?? '';
     this.colocar();
@@ -112,6 +114,12 @@ export class Aro {
 
   /** El panel en el que está lo señalado. */
   get panel() { return this._que?.panel ?? null; }
+
+  /** ¿Es un botón del programa? */
+  get fuera() { return !!this._que?.fuera; }
+
+  /** ¿Se mueve sin que el lienzo avise? */
+  get _aSuAire() { return !!this._que && (!hibridaActiva() || !!this._que.fuera || suelto(this._que.panel)); }
 
   /** @param {'pide'|'hecho'} estado */
   poner(estado) {
@@ -126,7 +134,7 @@ export class Aro {
 
   /** Lo que se señala, en px del panel. @returns {{x,y,w,h}|null} */
   zona() {
-    if (!this._que) return null;
+    if (!this._que || this._que.fuera) return null;
     this._zona ??= this._que.celda ?? this._que.zona ?? cajaEnPanel(document.getElementById(this._que.panel), this._que.el);
     return this._zona;
   }
@@ -144,18 +152,31 @@ export class Aro {
     cancelAnimationFrame(this._raf);
     const mirar = () => {
       if (!this._que) return;
-      if (!hibridaActiva() || suelto(this._que.panel)) this.colocar();
+      if (this._aSuAire) this.colocar();
       this._raf = requestAnimationFrame(mirar);
     };
-    if (this._que && (!hibridaActiva() || suelto(this._que.panel))) this._raf = requestAnimationFrame(mirar);
+    if (this._aSuAire) this._raf = requestAnimationFrame(mirar);
   }
 
   colocar() {
+    if (this._que?.fuera) {
+      const c = this._que.fuera()?.getBoundingClientRect();
+      this.el.hidden = !c;
+      this.caja = null;
+      if (c) this._rodear({ x: c.x, y: c.y, w: c.width, h: c.height });
+      return;
+    }
     const zona = this.zona();
     const p = zona && proyeccionDe(this._que.panel, sobresale(this._que.clave));
     this.el.hidden = !p;
     if (!p) { this.caja = null; return; }
-    const caja = this.caja = cajaDe(p.objeto(zona));
+    this.caja = cajaDe(p.objeto(zona));
+    this._rodear(this.caja);
+    if (this._que.celda) this._cruz(p, zona);
+  }
+
+  /** El aro y sus ondas alrededor de una caja de la ventana. */
+  _rodear(caja) {
     const [w, h] = [caja.w, caja.h].map(v => Math.max(MINIMO, v + 2 * AIRE));
     const [x, y] = [caja.x + caja.w / 2 - w / 2, caja.y + caja.h / 2 - h / 2];
     const { style } = this._aro;
@@ -165,7 +186,6 @@ export class Aro {
     style.borderRadius = redondo ? '50%' : `${RADIO}px`;
     style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
     this._ondear(x, y, w, h, redondo);
-    if (this._que.celda) this._cruz(p, zona);
   }
 
   /**

@@ -758,6 +758,7 @@ export class PatchBrowser {
       this._maybeAddVisualState(patch);
       await savePatch(patch);
       this.onSaved?.();
+      document.dispatchEvent(new CustomEvent('synth:patchGuardado'));
       if (this.isOpen) {
         await this._loadPatches();
         this._render();
@@ -888,6 +889,7 @@ export class PatchBrowser {
       // Restaurar configuración visual si la opción está activa
       this._maybeRestoreVisualState(fullPatch);
       
+      document.dispatchEvent(new CustomEvent('synth:patchCargado'));
       // La ventana permanece abierta para cambiar rápidamente de patch
       showToast(t('patches.loadedName', { name }));
     } catch (err) {
@@ -896,6 +898,13 @@ export class PatchBrowser {
     }
   }
   
+  /** Carga el último que se ha guardado, también con la ventana cerrada. */
+  async cargarElUltimo() {
+    await this._loadPatches();
+    const [ultimo] = this.patches;
+    if (ultimo) await this._loadPatchById(ultimo.id, ultimo.name);
+  }
+
   /**
    * Exporta el patch seleccionado a archivo.
    */

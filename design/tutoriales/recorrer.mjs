@@ -103,6 +103,25 @@ const OIDO = {
   'vibrato-y-sirena/frenar': async () => { const o = await oye(5); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo < 3, o]; },
   'vibrato-y-sirena/sirena': async () => { const o = await oye(5); return [o.semitonos > 12, o]; },
 
+  // Los de manejar el Synthi
+  'los-mandos/girar': async () => { const o = await oye(); return [o.rms > 0.05 && o.hz > 250, o]; },
+  'los-mandos/a-su-sitio': async () => { const o = await oye(); return [Math.abs(o.hz - 250) < 2, o.hz]; },
+  'los-mandos/deshacer': async () => { const o = await oye(); return [Math.abs(o.hz - 250) < 2, o.hz]; },
+  'dos-matrices/sonido': async () => { const o = await dos(); return [o.uno > -30 && o.otro < o.uno - 40, o]; },
+  'dos-matrices/sumar': async () => { const o = await dos(); return [Math.abs(o.uno - o.otro) < 2 && Math.abs(o.quinta - 7) < 0.1, o]; },
+  'dos-matrices/quitar': async () => { const o = await oye(3); return [o.rms > 0.03 && o.semitonos > 0.5 && o.semitonos < 3, o]; },
+  'pines-y-colores/blanco': async () => { const o = await oye(); blanco = o.rms; return [o.rms > 0.05, o]; },
+  'pines-y-colores/verde': async () => { const db = 20 * Math.log10((await oye()).rms / blanco); return [db > 1.5 && db < 5, db]; },
+  'pines-y-colores/morado': async () => { const db = 20 * Math.log10((await oye()).rms / blanco); return [db > -22 && db < -18, db]; },
+  'pines-y-colores/ordenes': async () => { const o = await oye(3); return [o.semitonos > 12 && o.porSegundo > 5 && o.porSegundo < 7.5, o]; },
+  'pines-y-colores/vibrato': async () => { const o = await oye(3); return [o.semitonos > 0.8 && o.semitonos < 3.5, o]; },
+  'pines-y-colores/rojo': async () => { const o = await onda(); return [o.pico > 0.15, o]; },
+  'seguir-la-senal/oscilador': async () => { const o = await oye(); reposo = await aguja(); return [o.rms < 1e-4, o.rms]; },
+  'seguir-la-senal/pin': async () => { const [o, a] = [await oye(), await aguja()]; return [o.rms < 1e-4 && Math.abs(a - reposo) < 0.5, { rms: o.rms, a }]; },
+  'seguir-la-senal/nivel': async () => { const [o, a] = [await oye(), await aguja()]; return [o.rms > 0.05 && a - reposo > 5, { rms: o.rms, a }]; },
+  'seguir-la-senal/pantalla': async () => { const o = await onda(); return [o.pico > 0.15, o]; },
+  'guardar-y-grabar/cargar': async () => { const o = await oye(3); return [o.rms > 0.05 && o.semitonos > 0.5 && o.semitonos < 3 && Math.abs(o.hz - 250) < 15, o]; },
+
   // Los teclados: se toca, y se mide lo que ha salido
   'teclado-altura/nada': async () => { const [a, b] = await alturas(48, 72); return [a > 100 && Math.abs(a - b) < 0.5, { a, b }]; },
   'teclado-altura/pin-altura': async () => { const o = await oye(); return [o.hz > 200, o.hz]; },
@@ -192,6 +211,47 @@ const OIDO = {
   'secuenciador-afinado/nivel': async () => { const c = await contra(60); return [Math.abs(c) < 6, c]; },
   'secuenciador-afinado/comprobar': async () => { const c = [await contra(36), await contra(84)]; return [Math.abs(c[0] + 2400) < 6 && Math.abs(c[1] - 2400) < 8, c]; }
 };
+
+/** Lo fuerte que suena el pin blanco, para comparar los demás. */
+let blanco = 0;
+/** Dónde está la aguja del canal 1 sin nada. */
+let reposo = 0;
+/** Los osciladores 1 y 2 de «Las dos matrices», por separado: sus dB y los semitonos que van del uno al otro. */
+const dos = () => page.evaluate(async () => {
+  const { x } = await S.graba(() => S.espera(1000));
+  const fuerza = (de, a) => {
+    let mejor = [-200, 0];
+    for (let f = de; f < a; f += 0.5) {
+      let [re, im] = [0, 0];
+      for (let i = 0; i < x.length; i++) {
+        const v = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / x.length));
+        re += v * Math.cos(2 * Math.PI * f * i / S.sr); im += v * Math.sin(2 * Math.PI * f * i / S.sr);
+      }
+      const db = S.db(4 * Math.hypot(re, im) / x.length);
+      if (db > mejor[0]) mejor = [db, f];
+    }
+    return mejor;
+  };
+  const [[uno, f1], [otro, f2]] = [fuerza(245, 285), fuerza(365, 425)];
+  return { uno, otro, f1, f2, quinta: +(12 * Math.log2(f2 / f1)).toFixed(2) };
+});
+/** El ángulo de la aguja del canal 1. */
+const aguja = () => page.evaluate(() => {
+  const a = document.querySelector('.voltmeter__needle').closest('svg').querySelector('.voltmeter__needle, .voltmeter__needle-group');
+  return Number(/rotate\((-?[\d.]+)/.exec([...a.closest('svg').querySelectorAll('.voltmeter__needle-group, .voltmeter__needle')].map(e => `${e.getAttribute('transform')} ${e.style.transform}`).join(' '))?.[1]);
+});
+/** Lo que se mueve el haz del osciloscopio de arriba abajo, en partes de la pantalla. */
+const onda = () => page.evaluate(async () => {
+  await new Promise(r => setTimeout(r, 1200));
+  const c = document.querySelector('.gould-screen');
+  const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  let [min, max] = [c.height, 0];
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    const i = 4 * (y * c.width + x);
+    if (data[i + 3] > 60 && data[i + 1] > 120) { min = Math.min(min, y); max = Math.max(max, y); }
+  }
+  return { pico: +((max - min) / c.height).toFixed(2) };
+});
 
 const cents = (a, b, cuantos, holgura = 6) => Math.abs(1200 * Math.log2(a / b) - cuantos) < holgura;
 /** Lo que suena ahora, en dB de pico: los `n` primeros armónicos de `f`. */

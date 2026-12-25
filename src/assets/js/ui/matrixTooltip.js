@@ -296,6 +296,8 @@ export function getLabelForDest(dest) {
 
 /** Un clic de un dedo que no se apoyó en la matriz en este tiempo: cayó cuando su panel aún no oía. */
 const SIN_OIR_MS = 1000;
+/** Más separados que esto, dos clics ya no son un doble clic (en los sistemas, lo más es 900). */
+const SEGUIDOS_MS = 1000;
 
 /**
  * Floating tooltip component for matrix pins.
@@ -341,6 +343,8 @@ export class MatrixTooltip {
     // Click blocking state (prevents synthetic click after showing tooltip)
     this._blockNextClick = false;
     this._clickBlockTimeout = null;
+    /** Los clics de un doble clic que han llegado a un pin: con el ratón, los dos; al tacto, a veces solo el segundo. */
+    this._seguidos = { btn: null, n: 0, t: -Infinity };
     
     // Bound handlers (for cleanup)
     this._onMouseEnter = this._handleMouseEnter.bind(this);
@@ -820,6 +824,7 @@ export class MatrixTooltip {
     if (ev.pointerType === 'touch' && ev.timeStamp - this._ultimoToque > SIN_OIR_MS) {
       const btn = pinFromEvent(ev);
       if (btn && !btn.disabled && !btn.classList.contains('is-hidden-pin') && this._elegirPin(btn)) ev.stopImmediatePropagation();
+      else this._contarClic(ev);
       return;
     }
     if (this._blockNextClick) {
@@ -834,13 +839,22 @@ export class MatrixTooltip {
           clearTimeout(this._clickBlockTimeout);
           this._clickBlockTimeout = null;
         }
+        return;
       }
     }
+    this._contarClic(ev);
+  }
+
+  /** Un clic que sí llega a la matriz y cambia su pin. */
+  _contarClic(ev) {
+    const btn = pinFromEvent(ev);
+    const { btn: antes, n, t } = this._seguidos;
+    this._seguidos = { btn, n: btn === antes && ev.detail !== 1 && ev.timeStamp - t < SEGUIDOS_MS ? n + 1 : 1, t: ev.timeStamp };
   }
   
   /**
-   * Intercepts dblclick events to treat them as single clicks.
-   * Prevents interference when user taps rapidly.
+   * Un doble clic cuenta como uno. Con el ratón, sus dos clics ponen y quitan el pin, y falta otro para dejarlo cambiado.
+   * Al tacto, el primer toque solo enseña el cartelito y no llega como clic: el pin ya está cambiado con el segundo.
    */
   _handleMatrixDblClick(ev) {
     const btn = pinFromEvent(ev);
@@ -850,8 +864,8 @@ export class MatrixTooltip {
       ev.stopPropagation();
       ev.stopImmediatePropagation();
       
-      // Trigger a single click instead
-      btn.click();
+      if (this._seguidos.btn === btn && this._seguidos.n % 2 === 0) btn.click();
+      this._seguidos = { btn: null, n: 0, t: -Infinity };
     }
   }
 }

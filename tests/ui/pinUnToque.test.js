@@ -58,3 +58,32 @@ it('un toque que cayó cuando su panel aún no oía llega solo como clic, y cuen
   soloClic();
   assert.equal(clics, 1);
 });
+
+/** Un clic del navegador, con su cuenta (1, el primero; 2, el segundo de uno doble). */
+const clic = (detail) => pin.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+const doble = () => pin.dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true, cancelable: true, detail: 2 }));
+
+it('los dos toques seguidos, que el navegador toma además por un doble clic, ponen el pin y no lo quitan', () => {
+  toque();
+  toque();
+  doble();
+  assert.equal(clics, 1);
+  // Y otra vez, ya puesto: los dos llegan como clic, y el doble cuenta como uno
+  clic(1);
+  clic(2);
+  doble();
+  assert.equal(clics % 2, 0, 'quitado');
+});
+
+it('con el ratón, un doble clic cambia el pin una vez, aunque acabe de haber otro clic', () => {
+  clic(1);
+  clic(2);
+  doble();
+  assert.equal(clics, 3);
+  clic(1);
+  assert.equal(clics, 4);
+  clic(1);
+  clic(2);
+  doble();
+  assert.equal(clics, 7);
+});

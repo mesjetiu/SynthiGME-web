@@ -41,6 +41,60 @@ splash.loading:
   pt: Carregando
   cs: Načítání
 
+splash.panels:
+  en: "Setting up the panels"
+  es: "Montando los paneles"
+  fr: "Montage des panneaux"
+  de: "Panels werden aufgebaut"
+  it: "Montaggio dei pannelli"
+  pt: "A montar os painéis"
+  cs: "Sestavují se panely"
+
+splash.room:
+  en: "Painting the room and the cabinet"
+  es: "Pintando la sala y el mueble"
+  fr: "Dessin de la salle et du meuble"
+  de: "Raum und Gehäuse werden gezeichnet"
+  it: "Disegno della sala e del mobile"
+  pt: "A pintar a sala e o móvel"
+  cs: "Kreslí se místnost a skříň"
+
+splash.photos:
+  en: "Painting the panels: {n} of {total}"
+  es: "Pintando los paneles: {n} de {total}"
+  fr: "Dessin des panneaux : {n} sur {total}"
+  de: "Panels werden gezeichnet: {n} von {total}"
+  it: "Disegno dei pannelli: {n} di {total}"
+  pt: "A pintar os painéis: {n} de {total}"
+  cs: "Kreslí se panely: {n} z {total}"
+
+splash.controls:
+  en: "Placing the controls"
+  es: "Colocando los mandos"
+  fr: "Mise en place des commandes"
+  de: "Regler werden platziert"
+  it: "Posizionamento dei comandi"
+  pt: "A colocar os comandos"
+  cs: "Umisťují se ovladače"
+
+splash.slow:
+  en: "It is taking longer than usual"
+  es: "Está tardando más de lo normal"
+  fr: "C’est plus long que d’habitude"
+  de: "Es dauert länger als gewöhnlich"
+  it: "Ci sta mettendo più del solito"
+  pt: "Está a demorar mais do que o normal"
+  cs: "Trvá to déle než obvykle"
+
+splash.lost:
+  en: "A panel could not be painted; carrying on"
+  es: "Un panel no se ha podido pintar; se sigue"
+  fr: "Un panneau n’a pas pu être dessiné ; on continue"
+  de: "Ein Panel konnte nicht gezeichnet werden; es geht weiter"
+  it: "Un pannello non è stato disegnato; si continua"
+  pt: "Não foi possível pintar um painel; continua-se"
+  cs: "Jeden panel se nepodařilo nakreslit; pokračuje se"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # TEXTOS COMUNES (botones genéricos, acciones repetidas)
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -2610,6 +2664,15 @@ toast.audioNoOutput:
   it: "Il browser non trova un'uscita audio. Collega altoparlanti o cuffie; intanto il Synthi funziona, ma muto."
   pt: "O navegador não encontra saída de som. Ligue altifalantes ou auscultadores; entretanto o Synthi funciona, mas mudo."
   cs: "Prohlížeč nenachází žádný zvukový výstup. Připojte reproduktory nebo sluchátka; Synthi zatím funguje, ale potichu."
+
+toast.sceneIncomplete:
+  en: "The Synthi has not finished drawing. If something is missing, reload the page"
+  es: "El Synthi no ha terminado de pintarse. Si falta algo, recarga la página"
+  fr: "Le Synthi n’est pas entièrement dessiné. S’il manque quelque chose, rechargez la page"
+  de: "Der Synthi ist nicht fertig gezeichnet. Falls etwas fehlt, lade die Seite neu"
+  it: "Il Synthi non è stato disegnato del tutto. Se manca qualcosa, ricarica la pagina"
+  pt: "O Synthi não acabou de ser desenhado. Se faltar algo, recarregue a página"
+  cs: "Synthi se nedokreslil celý. Pokud něco chybí, načtěte stránku znovu"
 
 toast.audioRecovered:
   en: "The sound is ready"

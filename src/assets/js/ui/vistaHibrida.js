@@ -1189,9 +1189,13 @@ export function iniciarVistaHibrida({
     carga() {
       const aqui = PANELES.filter(inst.enSitio);
       const perdida = (id) => inst.estado.get(id).fallos > REINTENTOS;
-      const hechas = [...SALA, ...FONDOS].filter(pintor.tiene).length
-        + aqui.filter(id => pintor.tiene(id) || inst.estado.get(id).imagen || perdida(id)).length * PESO_FOTO + (capasAcabadas ? 1 : 0);
+      const conFoto = aqui.filter(id => pintor.tiene(id) || inst.estado.get(id).imagen);
+      const perdidas = aqui.filter(id => !conFoto.includes(id) && perdida(id));
+      const fondosHechos = FONDOS.filter(pintor.tiene);
+      const hechas = SALA.filter(pintor.tiene).length + fondosHechos.length + (conFoto.length + perdidas.length) * PESO_FOTO + (capasAcabadas ? 1 : 0);
       return {
+        // Lo que ya se puede encender en el dibujo, y lo que no va a llegar
+        listas: [...fondosHechos, ...conFoto], perdidas, paneles: { n: conFoto.length + perdidas.length, total: aqui.length }, fondosAcabados,
         hechas, total: SALA.length + FONDOS.length + aqui.length * PESO_FOTO + 1,
         entera: fondosAcabados && capasAcabadas && !moviendo && !enseñando && !porPintarLoVivo && aqui.every(id => alDia(id) || perdida(id))
       };

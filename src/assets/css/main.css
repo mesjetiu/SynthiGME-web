@@ -102,6 +102,8 @@
   align-items: center;
   justify-content: center;
   background: #000;
+  /* Que cambiar la línea o encender un panel no haga recolocar la página de detrás */
+  contain: strict;
   /* Lo mismo que FUNDIDO_MS */
   transition: opacity 0.25s ease;
 }
@@ -111,29 +113,88 @@
   pointer-events: none;
 }
 
-/* Si todo está listo enseguida, el icono ni aparece: solo el negro de la página */
-.splash__content {
+/* El Synthi a línea, en el mismo sitio que el de la escena de detrás. Las medidas las pone index.html
+   (utils/dibujoCarga.js); --u es lo que mide aquí un px del mueble, y --aviso, lo que le quita el de arranque.js. Si todo está listo enseguida ni aparece */
+.splash__escena {
+  --alta: 100vh;
+  --u: min(100vw / var(--pieAncho), (var(--alta) - var(--aviso, 0px)) / var(--pieAlto));
+  --centro: var(--pieCentro);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  animation: splashAparece 0.3s ease 0.5s backwards;
+}
+
+@media (orientation: landscape) {
+  .splash__escena {
+    --u: min(100vw / var(--tumbadaAncho), (var(--alta) - var(--aviso, 0px)) / var(--tumbadaAlto));
+    --centro: var(--tumbadaCentro);
+  }
+}
+
+@supports (height: 100dvh) {
+  .splash__escena { --alta: 100dvh; }
+}
+
+.splash__dibujo,
+.splash__texto {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.splash__dibujo {
+  top: calc(50% - var(--u) * var(--centro));
+  width: calc(var(--u) * var(--ancho));
+  height: calc(var(--u) * var(--alto));
+  /* En su capa: que cambiar la línea de debajo no lo repinte */
+  will-change: transform;
+}
+
+/* Lo que falta, en línea; lo que ya está, con su color. Apagado: nada brilla */
+.splash__dibujo path {
+  fill: #0b0a09;
+  stroke: #7d7466;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.splash__dibujo .l { fill: none; stroke: #4f493f; }
+.splash__dibujo .m { fill: none; stroke: #4f493f; stroke-width: 34; stroke-linecap: round; vector-effect: none; }
+.splash__dibujo .lista path { fill: #2b1a14; stroke: #75503f; }
+.splash__dibujo [data-pieza='pie'].lista path,
+.splash__dibujo [data-pieza='reposabrazos'].lista path { fill: #17181a; stroke: #55585c; }
+.splash__dibujo .lista .c { fill: #1d1e20; }
+.splash__dibujo [data-pieza^='panel'].lista path { fill: #a9a8a4; stroke: #d6d4cd; }
+.splash__dibujo [data-pieza^='panel'].lista .l { fill: none; stroke: #6d6c69; }
+.splash__dibujo [data-pieza^='panel'].lista .m { fill: none; stroke: #4b4b4a; }
+.splash__dibujo :is([data-pieza='panel-a'], [data-pieza='panel-b'], [data-pieza='panel-c'], [data-pieza='panel-d']).lista path { fill: #4d4b48; stroke: #8b8983; }
+.splash__dibujo .perdida path { stroke: #d9705a; stroke-dasharray: 6 5; }
+
+.splash__texto {
+  top: calc(50% + var(--u) * (var(--texto) + 110 - var(--centro)));
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: calc(var(--u) * 3000);
   text-align: center;
-  padding: 2rem;
-  animation: splashAparece 0.3s ease 0.5s backwards;
 }
 
 @keyframes splashAparece {
   from { opacity: 0; }
 }
 
-/* Instalada en un móvil, el sistema ya ha puesto el icono sobre negro: aquí sigue, sin hueco */
+/* Instalada en un móvil, el sistema ya ha puesto el icono sobre negro: se sigue sin hueco */
 @media (display-mode: standalone) and (pointer: coarse), (display-mode: fullscreen) and (pointer: coarse) {
-  .splash__content {
+  .splash__escena {
     animation: none;
   }
 }
 
 /* Y en la aplicación de Android, que no se anuncia como instalada (arranque.js) */
-.en-android .splash__content {
+.en-android .splash__escena {
   animation: none;
 }
 
@@ -142,20 +203,23 @@
   visibility: hidden;
 }
 
-.splash__icon {
-  width: 96px;
-  height: 96px;
-  margin-bottom: 1.5rem;
-}
-
 .splash__title {
-  margin: 0 0 1.5rem 0;
-  font-size: 2rem;
+  margin: 0;
+  font-size: max(1.1rem, calc(var(--u) * 140));
+  line-height: 1.2;
   font-weight: 300;
   letter-spacing: 0.15em;
   color: #ffe9a3; /* Amarillo cálido característico del Synthi */
   text-transform: uppercase;
   font-family: var(--font-synthi);
+}
+
+.splash__paso {
+  min-height: 1.4em;
+  margin: 0.5em 0 0.7em;
+  font-size: max(0.8rem, calc(var(--u) * 66));
+  line-height: 1.4;
+  color: #c9c4b8;
 }
 
 .splash__barra {
@@ -175,13 +239,12 @@
   transition: transform 0.2s ease-out;
 }
 
-@media (max-width: 480px) {
-  .splash__icon {
-    width: 72px;
-    height: 72px;
-  }
-  .splash__title {
-    font-size: 1.5rem;
+@media (prefers-reduced-motion: reduce) {
+  .splash,
+  .splash__escena,
+  .splash__barra > span {
+    animation: none;
+    transition: none;
   }
 }
 

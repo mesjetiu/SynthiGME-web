@@ -1694,7 +1694,8 @@ class App {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Con la escena ya a la vista: lo que haya que preguntar al entrar. */
-async function alVerseLaEscena() {
+async function alVerseLaEscena(motivo) {
+  if (motivo === 'atasco') showToast(t('toast.sceneIncomplete'), { level: 'warning', duration: 10000 });
   const app = window._synthApp;
   iniciarLlave();
   const aMedias = app && await retomarTutorial(app).catch(err => log.error('No se ha podido retomar el tutorial:', err));
@@ -1747,7 +1748,7 @@ initTelemetry();
 
 window.addEventListener('DOMContentLoaded', async () => {
   const empieza = Date.now();
-  const carga = crearPantallaCarga({ escena: getVistaHibrida });
+  const carga = crearPantallaCarga({ escena: getVistaHibrida, t });
   let arrancada = false;
   const perfBootstrapId = perfMonitor.isEnabled()
     ? await perfMonitor.beginScenario('bootstrap', { phase: 'DOMContentLoaded' })
@@ -1758,7 +1759,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     await initI18n();
     
     document.querySelector('.splash__barra')?.setAttribute('aria-label', t('splash.loading'));
-    carga.arrancando(0.3);
+    carga.arrancando(0.3, 'splash.panels');
 
     // Inicializar sistema de glow (halo brillante en controles)
     initGlowManager();

@@ -19,7 +19,14 @@ describe('arranque.js', () => {
   it('app.js no llega: lo dice y ofrece reintentar', () => { const m = montar(); m.fallar('script', { src: './assets/js/app.js' }); assert.match(m.aviso(), /No se ha podido cargar.*Reintentar/); });
   it('sin hoja de estilos el aviso se queda aunque la aplicación arranque', () => { const m = montar(); m.fallar('link', { rel: 'stylesheet', href: 'main.css' }); m.window._synthApp = {}; m.vigilar(); assert.ok(m.aviso()); });
   it('si tarda, avisa, y el aviso se va cuando arranca', () => { const m = montar('en-GB'); m.pasarElTiempo(); assert.match(m.aviso(), /longer than usual/); m.window._synthApp = {}; m.vigilar(); assert.equal(m.aviso(), undefined); });
-  it('la barra se anuncia en su idioma desde el principio', () => { const m = montar('cs-CZ'); m.window.document.dispatchEvent(new m.window.Event('DOMContentLoaded')); assert.equal(m.window.document.querySelector('.splash__barra').getAttribute('aria-label'), 'Načítání'); });
+  it('en cuanto está el HTML, sin esperar a app.js, la barra se anuncia en su idioma y se dice qué se carga', () => {
+    const m = montar('cs-CZ'); const { document: d } = m.window;
+    d.querySelector('#splash').insertAdjacentHTML('beforeend', '<p class="splash__paso"></p>');
+    Object.defineProperty(d, 'readyState', { value: 'interactive', configurable: true });
+    d.dispatchEvent(new m.window.Event('readystatechange'));
+    assert.equal(d.querySelector('.splash__barra').getAttribute('aria-label'), 'Načítání');
+    assert.equal(d.querySelector('.splash__paso').textContent, 'Načítá se program');
+  });
   it('el aviso hace sitio al subir el icono y la barra, y al irse lo devuelve', () => {
     const m = montar(); const sitio = () => m.window.document.getElementById('splash').style.paddingBottom;
     m.pasarElTiempo(); assert.equal(sitio(), '0px'); m.window._synthApp = {}; m.vigilar(); assert.equal(sitio(), '');

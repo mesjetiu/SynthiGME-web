@@ -69,6 +69,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **La pantalla de carga enseña lo que carga**: el Synthi a línea, donde se enciende cada pieza y cada panel cuando ya está hecho, y debajo, lo que está haciendo en ese momento. Cae justo encima de la escena,
+  así que al quitarse no salta. Si algo tarda o no llega, lo dice. En los siete idiomas.
 - **Una nota sostenida puede bailar al grabarla en el secuenciador**, como avisa el Handbook (p. 78): si su voltaje cae entre dos de los 256 valores de la memoria, salta de uno a otro. Se quita como
   dice el libro, ajustando el Pitch del teclado (8,89). Antes se quedaba quieta siempre, y ese ajuste no se podía oír.
 - **La aplicación de escritorio corre encerrada en el *sandbox* de Chromium**, como un navegador. Se había quitado por el programa nativo del multicanal, que ya no está.

@@ -28,7 +28,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | L1c | El *Educational Handbook* de 1972: 67 páginas, igual | pendiente, detrás de L1b, con el mismo sí |
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
-| **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **en curso** (25-dic-2026) |
+| **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **a medias** (25-dic-2026): escrito en la rama `c1b`, sin publicar; lo que falta, al final de la sección «C1» |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |
@@ -239,6 +239,16 @@ la sala, 60 fotogramas). Le faltan los cientos de commits que ha avanzado `main`
   - `pruebas/movil.mjs` es de antes de la llave: `arranque` y `fluidez` han de girarla (`fluidez` falla con `__synthContador`), y lo que toca el guion se queda puesto en el Synthi: que lo quite al acabar.
   - **El nombre no cabe debajo del icono** (lo ha visto Carlos, 25-dic-2026: se lee «SynthiGME pr…»): que sea «SynthiGME» a secas (`appName`, en `capacitor/capacitor.config.json`). Va en C1b, en el mismo APK.
   - Sin probar en el móvil: guardar y compartir, una grabación larga, «atrás» con algo abierto.
+
+**C1b, escrito en la rama `c1b`** (25-dic-2026), con sus tests y sin publicar. Las causas, encontradas leyendo el código:
+
+- La franja la ponía Capacitor, por no llevar la página `viewport-fit=cover`; `apk.sh` se lo añade a la copia del APK, y la web no cambia.
+- El gesto no llegaba porque, con las barras escondidas en modo «transitorio», Android gasta el primer barrido en sacarlas.
+- «Atrás» cierra además la ventana de las sesiones, el tutorial (guarda por dónde iba), la caja de conexiones y los menús pequeños. El nombre, hecho.
+
+Falta, en orden: rebasarla sobre lo de S2 (`MainActivity.java`); probarla en el emulador, en los dos lados y con algo abierto; mirar con la zona de la cámara imitada (`Emulation.setSafeAreaInsetsOverride`, en Chromium)
+que no queden debajo la llave, los botones ni las ventanas (`ventanaFlotante.js` deja arrastrarlas hasta el borde, y `.ventana` no descuenta el margen en su ancho máximo); publicar, y el APK. El guion `pruebas/movil.mjs` no se ha tocado.
+El sistema para el emulador que vale es `system-images;android-37.2;default;x86_64`, que trae barras y gesto; el de Android 11 del LEEME no los trae. Sin probar aún si arranca sin KVM.
 
 ¿Y otra cosa mejor que Capacitor? Mirado el 25-dic-2026: no para esto. Tauri usa en el móvil el mismo WebView del sistema, con menos rodaje; Flutter y React Native piden rehacer la interfaz. Lo que daría un salto es
 el motor de sonido nativo de `ESTRATEGIA-PLATAFORMAS.md`, y ese iría dentro del mismo envoltorio.

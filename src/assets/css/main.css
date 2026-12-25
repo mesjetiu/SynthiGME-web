@@ -4883,6 +4883,61 @@ label.settings-row,
 }
 .ventana :is(button, select):focus-visible { outline: 2px solid var(--ventana-acento); outline-offset: 1px; }
 
+/* Cómo está el Synthi (estado/ventana.js) */
+.ventana--estado { width: 340px; }
+.estado-modulos { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.estado-resumen { margin: 0; line-height: 1.35; }
+.estado-lista {
+  max-height: min(460px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  cursor: default;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+.estado-lista button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.estado-lista .estado-panel__nombre { position: sticky; top: 0; z-index: 1; background: var(--ventana-caja); font-weight: 650; margin-top: 4px; }
+.estado-panel__nombre::before { content: '▸'; color: var(--ventana-suave); }
+.estado-panel__nombre[aria-expanded="true"]::before { content: '▾'; }
+.estado-panel__nombre > :first-child { flex: 1; }
+.estado-panel__cuantos, .estado-modulo__como, .estado-cables__que, .estado-cables__nada, .estado-detalle__llega { color: var(--ventana-suave); font-size: 0.78rem; font-weight: 400; }
+.estado-modulo--duerme .estado-modulo__nombre, .estado-modulo--suelto .estado-modulo__nombre { color: var(--ventana-suave); }
+.estado-modulo:is(.estado-modulo--sinSenal, .estado-modulo--cerrado) .estado-modulo__como { color: var(--ventana-acento); }
+.estado-modulo__nombre[aria-expanded="true"] { background: var(--ventana-caja); }
+.estado-detalle { padding: 4px 8px 8px 16px; }
+.estado-detalle__llega { margin: 6px 0 0; }
+.estado-cables { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.estado-cables__que { flex: 0 0 5em; }
+.estado-cables .estado-cable { width: auto; min-height: 26px; padding: 2px 6px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ventana-borde); }
+@media (hover: hover) {
+  .estado-lista button:hover { background: rgba(255, 255, 255, 0.1); }
+  .estado-lista .estado-panel__nombre:hover { background: #34323a; }
+}
+@media (pointer: coarse) {
+  .estado-lista button, .estado-cables .estado-cable { min-height: 40px; }
+}
+@media (max-width: 599px) { .estado-lista { max-height: 38vh; } }
+@media (max-height: 450px) and (min-width: 600px) {
+  .ventana--estado { width: 300px; }
+  .estado-lista { max-height: calc(100vh - 124px); }
+}
+
 .ventana--sesion { width: 340px; }
 .sesion-mandos { display: flex; gap: 6px; }
 .sesion-mandos [data-pide="abrir"] { margin-left: auto; }

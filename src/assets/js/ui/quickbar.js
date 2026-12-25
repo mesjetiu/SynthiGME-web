@@ -742,6 +742,13 @@ export function setupMobileQuickActionsBar() {
     document.dispatchEvent(new CustomEvent('synth:aprender'));
   });
 
+  // Qué está en marcha y a dónde va (estado/ventana.js)
+  const btnEstado = opcion('btnEstado', 'ti-search', 'estado.title');
+  btnEstado.addEventListener('click', () => {
+    setExpanded(false);
+    document.dispatchEvent(new CustomEvent('estado:ventana'));
+  });
+
   const fijar = grupo('fijar', 'quickbar.group.holdView', [btnPan, btnZoom]);
   const tituloFijar = fijar.querySelector('.quick-panel__titulo');
   const panel = document.createElement('div');
@@ -753,7 +760,7 @@ export function setupMobileQuickActionsBar() {
     btnAprender, btnSonidos, btnSettings,
     btnLlave, btnSalaAOscuras, btnPanelLights,
     grupo('sonido', 'quickbar.group.sound', [btnPatches, btnRecord, btnSesion, btnReset]),
-    grupo('pantalla', 'quickbar.group.screen', [btnKeyboard, btnPip, btnFs]),
+    grupo('pantalla', 'quickbar.group.screen', [btnKeyboard, btnPip, btnFs, btnEstado]),
     fijar,
     grupo('conectar', 'quickbar.group.connect', [btnSala, btnOsc])
   );

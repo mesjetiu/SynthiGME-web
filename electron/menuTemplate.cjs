@@ -402,6 +402,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     label: t('menu.help'),
     submenu: [
       orden('aprender', `${t('quickbar.learn')}: ${t('quickbar.learn.detail')}`, 'aprender'),
+      conPuntos(orden('estado', t('estado.title'), 'estadoVentana')),
       raya,
       conPuntos(ajustesDe('acercaDe', 'settings.tab.about', 'about')),
       raya,

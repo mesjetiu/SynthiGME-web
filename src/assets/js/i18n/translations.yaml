@@ -7328,3 +7328,267 @@ demos.delPulsoALaNota.6:
   it: "Il battito dell'inizio, che se ne va."
   pt: "O pulso do princípio, que se vai."
   cs: "Tep ze začátku, který odeznívá."
+
+# CÓMO ESTÁ EL SYNTHI (estado/)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+estado.title:
+  en: "How the Synthi is doing"
+  es: "Cómo está el Synthi"
+  fr: "L'état du Synthi"
+  de: "Wie es dem Synthi geht"
+  it: "Come sta il Synthi"
+  pt: "Como está o Synthi"
+  cs: "Jak je na tom Synthi"
+
+estado.panel:
+  en: "Panel {n}"
+  es: "Panel {n}"
+  fr: "Panneau {n}"
+  de: "Panel {n}"
+  it: "Pannello {n}"
+  pt: "Painel {n}"
+  cs: "Panel {n}"
+
+estado.active:
+  en: "{n} in use"
+  es: "{n} en uso"
+  fr: "{n} en service"
+  de: "{n} in Betrieb"
+  it: "{n} in uso"
+  pt: "{n} em uso"
+  cs: "v provozu: {n}"
+
+estado.in:
+  en: "In"
+  es: "Le entra"
+  fr: "Entrée"
+  de: "Eingang"
+  it: "Entra"
+  pt: "Entra"
+  cs: "Vstup"
+
+estado.out:
+  en: "Out"
+  es: "Sale a"
+  fr: "Sortie"
+  de: "Ausgang"
+  it: "Esce a"
+  pt: "Sai para"
+  cs: "Výstup"
+
+estado.nothing:
+  en: "nothing"
+  es: "nada"
+  fr: "rien"
+  de: "nichts"
+  it: "niente"
+  pt: "nada"
+  cs: "nic"
+
+estado.reaches:
+  en: "It reaches output channels: {n}"
+  es: "Llega a los canales de salida: {n}"
+  fr: "Atteint les canaux de sortie : {n}"
+  de: "Erreicht die Ausgangskanäle: {n}"
+  it: "Arriva ai canali di uscita: {n}"
+  pt: "Chega aos canais de saída: {n}"
+  cs: "Dostane se do výstupních kanálů: {n}"
+
+estado.is.duerme:
+  en: "asleep"
+  es: "duerme"
+  fr: "en veille"
+  de: "schläft"
+  it: "dorme"
+  pt: "dorme"
+  cs: "spí"
+
+estado.is.suelto:
+  en: "not connected"
+  es: "sin conectar"
+  fr: "non connecté"
+  de: "nicht verbunden"
+  it: "non collegato"
+  pt: "não conectado"
+  cs: "nezapojeno"
+
+estado.is.sinSenal:
+  en: "no signal coming in"
+  es: "no le entra señal"
+  fr: "aucun signal n'arrive"
+  de: "kein Signal am Eingang"
+  it: "non riceve segnale"
+  pt: "não recebe sinal"
+  cs: "nepřichází signál"
+
+estado.is.cerrado:
+  en: "off or at zero"
+  es: "apagado o a cero"
+  fr: "éteint ou à zéro"
+  de: "aus oder auf null"
+  it: "spento o a zero"
+  pt: "desligado ou em zero"
+  cs: "vypnuto nebo na nule"
+
+estado.is.marcha:
+  en: "running"
+  es: "en marcha"
+  fr: "en marche"
+  de: "läuft"
+  it: "attivo"
+  pt: "ativo"
+  cs: "běží"
+
+estado.sum.off:
+  en: "The Synthi is switched off."
+  es: "El Synthi está apagado."
+  fr: "Le Synthi est éteint."
+  de: "Der Synthi ist ausgeschaltet."
+  it: "Il Synthi è spento."
+  pt: "O Synthi está desligado."
+  cs: "Synthi je vypnutý."
+
+estado.sum.none:
+  en: "No signal reaches the output channels."
+  es: "No llega señal a ningún canal de salida."
+  fr: "Aucun signal n'atteint les canaux de sortie."
+  de: "Kein Signal erreicht die Ausgangskanäle."
+  it: "Nessun segnale arriva ai canali di uscita."
+  pt: "Nenhum sinal chega aos canais de saída."
+  cs: "Do výstupních kanálů nepřichází žádný signál."
+
+estado.sum.closed:
+  en: "Signal reaches these output channels, but they are off or at zero: {n}"
+  es: "Llega señal a estos canales de salida, pero están apagados o a cero: {n}"
+  fr: "Du signal atteint ces canaux de sortie, mais ils sont éteints ou à zéro : {n}"
+  de: "Signal erreicht diese Ausgangskanäle, aber sie sind aus oder auf null: {n}"
+  it: "Il segnale arriva a questi canali di uscita, ma sono spenti o a zero: {n}"
+  pt: "O sinal chega a estes canais de saída, mas estão desligados ou em zero: {n}"
+  cs: "Signál přichází do těchto výstupních kanálů, ale jsou vypnuté nebo na nule: {n}"
+
+estado.sum.on:
+  en: "Output channels open and connected: {n}"
+  es: "Canales de salida abiertos y con conexión: {n}"
+  fr: "Canaux de sortie ouverts et connectés : {n}"
+  de: "Offene und verbundene Ausgangskanäle: {n}"
+  it: "Canali di uscita aperti e collegati: {n}"
+  pt: "Canais de saída abertos e conectados: {n}"
+  cs: "Otevřené a zapojené výstupní kanály: {n}"
+
+estado.mod.osc:
+  en: "Oscillator {n}"
+  es: "Oscilador {n}"
+  fr: "Oscillateur {n}"
+  de: "Oszillator {n}"
+  it: "Oscillatore {n}"
+  pt: "Oscilador {n}"
+  cs: "Oscilátor {n}"
+
+estado.mod.scope:
+  en: "Oscilloscope"
+  es: "Osciloscopio"
+  fr: "Oscilloscope"
+  de: "Oszilloskop"
+  it: "Oscilloscopio"
+  pt: "Osciloscópio"
+  cs: "Osciloskop"
+
+estado.mod.freqMeter:
+  en: "Frequency meter"
+  es: "Frecuencímetro"
+  fr: "Fréquencemètre"
+  de: "Frequenzzähler"
+  it: "Frequenzimetro"
+  pt: "Frequencímetro"
+  cs: "Měřič frekvence"
+
+estado.mod.inputs:
+  en: "Input amplifiers"
+  es: "Amplificadores de entrada"
+  fr: "Amplificateurs d'entrée"
+  de: "Eingangsverstärker"
+  it: "Amplificatori d'ingresso"
+  pt: "Amplificadores de entrada"
+  cs: "Vstupní zesilovače"
+
+estado.mod.sends:
+  en: "External treatment sends"
+  es: "Envíos externos"
+  fr: "Envois externes"
+  de: "Externe Sends"
+  it: "Mandate esterne"
+  pt: "Envios externos"
+  cs: "Externí výstupy efektů"
+
+estado.mod.returns:
+  en: "External treatment returns"
+  es: "Retornos externos"
+  fr: "Retours externes"
+  de: "Externe Returns"
+  it: "Ritorni esterni"
+  pt: "Retornos externos"
+  cs: "Externí návraty efektů"
+
+estado.mod.random:
+  en: "Random voltage generator"
+  es: "Generador de tensión aleatoria"
+  fr: "Générateur de tension aléatoire"
+  de: "Zufallsspannungsgenerator"
+  it: "Generatore di tensione casuale"
+  pt: "Gerador de tensão aleatória"
+  cs: "Generátor náhodného napětí"
+
+estado.mod.kbUpper:
+  en: "Upper keyboard"
+  es: "Teclado superior"
+  fr: "Clavier supérieur"
+  de: "Oberes Manual"
+  it: "Tastiera superiore"
+  pt: "Teclado superior"
+  cs: "Horní klaviatura"
+
+estado.mod.kbLower:
+  en: "Lower keyboard"
+  es: "Teclado inferior"
+  fr: "Clavier inférieur"
+  de: "Unteres Manual"
+  it: "Tastiera inferiore"
+  pt: "Teclado inferior"
+  cs: "Dolní klaviatura"
+
+estado.mod.pvc:
+  en: "Pitch to voltage converter"
+  es: "Convertidor de altura a tensión"
+  fr: "Convertisseur hauteur-tension"
+  de: "Tonhöhen-Spannungs-Wandler"
+  it: "Convertitore altezza-tensione"
+  pt: "Conversor de altura em tensão"
+  cs: "Převodník výšky na napětí"
+
+estado.mod.joyLeft:
+  en: "Left joystick"
+  es: "Joystick izquierdo"
+  fr: "Joystick gauche"
+  de: "Linker Joystick"
+  it: "Joystick sinistro"
+  pt: "Joystick esquerdo"
+  cs: "Levý joystick"
+
+estado.mod.joyRight:
+  en: "Right joystick"
+  es: "Joystick derecho"
+  fr: "Joystick droit"
+  de: "Rechter Joystick"
+  it: "Joystick destro"
+  pt: "Joystick direito"
+  cs: "Pravý joystick"
+
+estado.mod.sequencer:
+  en: "Sequencer"
+  es: "Secuenciador"
+  fr: "Séquenceur"
+  de: "Sequenzer"
+  it: "Sequencer"
+  pt: "Sequenciador"
+  cs: "Sekvencer"

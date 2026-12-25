@@ -57,8 +57,8 @@ it('siempre a la vista, cuatro botones y no más; lo demás, en el panel y con s
   for (const o of opciones) assert.ok(o.querySelector('.quick-panel__nombre').textContent.trim(), `${o.id} sin nombre`);
   for (const g of document.querySelectorAll('.quick-panel__grupo')) {
     assert.ok(g.querySelector('.quick-panel__titulo').textContent.trim());
-    // «Tu sonido» ocupa la altura de otros dos grupos: ahí caben cuatro sin que el menú crezca
-    const tope = g.classList.contains('quick-panel__grupo--sonido') ? 4 : 3;
+    // «Tu sonido» y «En pantalla» ocupan la altura de otros dos grupos: ahí caben cuatro sin que el menú crezca
+    const tope = g.matches('.quick-panel__grupo--sonido, .quick-panel__grupo--pantalla') ? 4 : 3;
     assert.ok(g.querySelectorAll('button').length <= tope, 'demasiado en un grupo: ya no es rápido');
   }
 });

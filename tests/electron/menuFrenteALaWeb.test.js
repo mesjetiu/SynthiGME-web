@@ -15,6 +15,7 @@ import { montar, opcion, opcionesDelMenu, esperar } from './menuDePrueba.js';
 /** Botón de la barra rápida → opción del menú */
 const BARRA_RAPIDA = {
   btnAprender: 'aprender',
+  btnEstado: 'estado',
   btnLockPan: 'bloqueoPan',
   btnLockZoom: 'bloqueoZoom',
   btnUndo: 'deshacer',

@@ -95,7 +95,8 @@ function crearAcciones(ajustes, repintar) {
 
     toggleOsc: () => emitir('osc:toggle'),
 
-    aprender: () => emitir('synth:aprender')
+    aprender: () => emitir('synth:aprender'),
+    estadoVentana: () => emitir('estado:ventana')
   };
 }
 

@@ -8,6 +8,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Cómo está el Synthi**: en ☰ → En pantalla (y en Ayuda, en el escritorio), una ventana con todos los módulos por paneles. De cada uno dice si duerme, si está en marcha o si no le entra señal, qué le entra y a dónde
+  sale; al tocarlo, el Synthi va a él. Arriba, qué canales de salida están abiertos y conectados, o por qué no sale nada.
 - **Sesiones**: graba lo que se toca, no el sonido (mandos, pines, teclas, joysticks, secuenciador, abrir un patch), y lo reproduce en el propio Synthi, que se mueve a la vista. En ☰ → Sesión: grabar, reproducir,
   pausar, volver al principio, guardar y abrir, también desde una ventana pequeña que dice por dónde va y cuánto queda y deja elegir la espera máxima. Irse sin guardarla pregunta. Abre también los `.seq` del SynthiGME de SuperCollider.
 - **La aplicación de Android** (en pruebas, `capacitor/LEEME.md`): la web entera dentro de un APK, a pantalla completa y sin red. Los patches, las grabaciones y las asignaciones MIDI se

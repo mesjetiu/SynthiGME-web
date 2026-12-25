@@ -2029,6 +2029,52 @@ h1 {
   z-index: 5;
 }
 
+/* ── Lo mismo sobre los paneles que van en el lienzo (ui/haloLienzo.js) ── */
+
+.flujo-halos {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.flujo-halo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border: 1px solid rgba(var(--suyo), 0.7);
+  box-shadow: 0 0 var(--signal-flow-glow-blur) var(--signal-flow-glow-spread) rgba(var(--suyo), var(--signal-flow-glow-opacity));
+  animation: signal-flow-pulse 2s ease-in-out infinite;
+}
+
+.flujo-halo[hidden] {
+  display: none;
+}
+
+.flujo-halo.es-pin {
+  border-radius: 50%;
+  background: rgba(var(--suyo), 0.8);
+}
+
+.flujo-halo--fuente {
+  --suyo: var(--signal-flow-source-color);
+}
+
+.flujo-halo--destino {
+  --suyo: var(--signal-flow-dest-color);
+}
+
+.flujo-halo--ambos {
+  --suyo: var(--signal-flow-source-color);
+  animation: signal-flow-alternate 2s ease-in-out infinite;
+}
+
+body.render-performance .flujo-halo {
+  animation: none;
+}
+
 /* ── Animación pulsante sutil para el glow de módulos ──────────────────── */
 
 @keyframes signal-flow-pulse {

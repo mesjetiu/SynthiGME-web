@@ -791,7 +791,7 @@ Varios aparatos con un mismo Synthi. `documento.js` es un mapa de claves a valor
 
 ### 3.6.3 Los tutoriales (`src/assets/js/tutoriales/`)
 
-Un tutorial son datos en `catalogo.js`: pasos con una `meta` (un mando en un margen, un pin, algo grabado), y sus textos en `translations.yaml`. `metas.js` dice sobre el Synthi de verdad si está hecha y cómo se hace; `guia.js` lleva por dónde se va; `memoria.js` guarda lo que había antes y el progreso. Pintan `menu.js`, `tarjeta.js`, `dibujos.js` y `aro.js`, y `sitio.js`, `modulos.js`, `filas.js` y `aparte.js` encuentran en la pantalla lo que se señala; `grabado.js` mira el secuenciador. Se entra por ☰, por el menú Ayuda o con `?tutorial=<nombre>` (`entrada.js`); la primera visita, por `invitacion.js`. Formato y catálogo: `TUTORIALES.md`.
+Un tutorial son datos en `catalogo.js`: pasos con una `meta` (un mando en un margen, un pin, algo grabado), y sus textos en `translations.yaml`. `metas.js` dice sobre el Synthi de verdad si está hecha y cómo se hace; `guia.js` lleva por dónde se va; `memoria.js` guarda lo que había antes y el progreso. Pintan `menu.js`, `tarjeta.js`, `dibujos.js` y `aro.js`, y `sitio.js`, `modulos.js`, `filas.js` y `aparte.js` encuentran en la pantalla lo que se señala; `grabado.js` mira el secuenciador, y `ordenes.js`, lo que se le pide al programa (guardar, grabar, deshacer). Se entra por ☰, por el menú Ayuda o con `?tutorial=<nombre>` (`entrada.js`); la primera visita, por `invitacion.js`. Formato y catálogo: `TUTORIALES.md`.
 
 ### 3.6.4 Los sonidos de ejemplo (`src/assets/js/sonidos/`)
 
@@ -3241,7 +3241,11 @@ El highlighter consulta **Panel 5 (audio) y Panel 6 (control)** simultáneamente
 
 Los pines de la matriz muestran el flujo de señal al hacer hover o tap **independientemente de si están marcados como activos** (con o sin la clase `.active`). Esto permite al usuario explorar las conexiones potenciales de cualquier posición en la matriz.
 
-### 20.7 API pública
+### 20.7 Sobre el lienzo
+
+Los halos son sombras de CSS del panel vivo, y en la vista híbrida los paneles que no están vivos van en un lienzo. `ui/haloLienzo.js` pone por encima un halo por cada módulo o pin encendido, colocado con la cuenta del lienzo (`ui/proyeccionPanel.js`), y lo esconde cuando su panel se ve vivo.
+
+### 20.8 API pública
 
 ```javascript
 import { SignalFlowHighlighter } from './ui/signalFlowHighlighter.js';
@@ -3262,20 +3266,25 @@ highlighter.setModifierKey('Alt');      // cambiar tecla
 highlighter.getEnabled();               // → true
 highlighter.getRequireModifier();       // → false
 
+// Los tutoriales
+highlighter.pausar(true);               // callado por un rato, sin tocar la preferencia
+highlighter.forzar(true);               // atento por un rato, y lo encendido se queda al irse el ratón
+highlighter.resaltar(moduleEl);         // como si se señalara; avisa con synth:flujoResaltado
+
 // Limpieza
 highlighter.destroy();
 ```
 
-### 20.8 Persistencia
+### 20.9 Persistencia
 
 | Clave localStorage | Valor por defecto | Descripción |
 |--------------------|-------------------|-------------|
 | `synthigme-signal-flow-enabled` | `'true'` | Resaltado activado |
 | `synthigme-signal-flow-require-modifier` | `'false'` | Sin tecla modificadora |
 
-### 20.9 Tests
+### 20.10 Tests
 
-Cubierto en `tests/ui/signalFlowHighlighter.test.js` (86 tests):
+Cubierto en `tests/ui/signalFlowHighlighter.test.js` y, los halos del lienzo, en `tests/ui/haloLienzo.test.js`:
 
 - **Constructor**: valores por defecto, carga desde localStorage (enabled, requireModifier)
 - **API**: setEnabled/getEnabled, setRequireModifier/getRequireModifier, setModifierKey, persistencia localStorage

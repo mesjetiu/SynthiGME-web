@@ -1601,3 +1601,69 @@ describe('SignalFlowHighlighter — en PiP y en táctil (vista de mueble)', () =
     assert.ok(oscEl.classList.contains('signal-flow-source'), 'el click del toque sí, y se queda');
   });
 });
+
+describe('SignalFlowHighlighter — forzado por un tutorial', () => {
+  let h, osc, avisos, oir;
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.body.innerHTML = '';
+    osc = createModuleElement('panel1-osc-1', 'sgme-osc');
+    h = createHighlighter();
+    h.init();
+    avisos = [];
+    oir = (e) => avisos.push(e.detail.id);
+    document.addEventListener('synth:flujoResaltado', oir);
+  });
+  afterEach(() => { document.removeEventListener('synth:flujoResaltado', oir); h.destroy(); });
+
+  const raton = (el, que) => el.dispatchEvent(new window.MouseEvent(que, { bubbles: true }));
+  const encendido = () => osc.classList.contains('signal-flow-active') || osc.classList.contains('signal-flow-source');
+
+  it('atiende aunque esté apagado, en pausa o pidiendo una tecla; y al soltarlo, todo como estaba', () => {
+    h.setEnabled(false);
+    h.setRequireModifier(true);
+    h.pausar(true);
+    raton(osc, 'mouseover');
+    assert.deepEqual(avisos, []);
+    raton(osc, 'mouseout');
+    h.forzar(true);
+    raton(osc, 'mouseover');
+    assert.deepEqual(avisos, [osc.id]);
+    h.forzar(false);
+    assert.equal(encendido(), false);
+    raton(osc, 'mouseover');
+    assert.equal(avisos.length, 1);
+    assert.deepEqual([h.getEnabled(), h.getRequireModifier()], [false, true], 'las preferencias, sin tocar');
+  });
+
+  it('avisa aunque el aparato no esté conectado a nada, y resaltarlo desde fuera hace lo mismo', () => {
+    h.forzar(true);
+    h.resaltar(osc);
+    h.resaltar(null);
+    assert.deepEqual(avisos, [osc.id]);
+  });
+});
+
+describe('SignalFlowHighlighter — lo encendido al irse el ratón', () => {
+  it('se apaga; forzado, se queda hasta que se señale otra cosa', () => {
+    localStorage.clear();
+    document.body.innerHTML = '';
+    const [uno, otro] = [1, 2].map(n => createModuleElement(`panel1-osc-${n}`, 'sgme-osc'));
+    const h = createHighlighter({ panel5Routing: createRouting([1, 2].map(n => ({
+      row: n, col: n, source: { kind: 'panel3Osc', oscIndex: n - 1 }, dest: { kind: 'outputBus', bus: n }
+    }))) });
+    // Con lo que ya se sabe resaltar en estos tests: el aparato se marca a mano
+    const encender = (el) => { h._clearAllHighlights(); el.classList.add('signal-flow-source'); h._highlightedElements.add(el); h._hoveredElement = el; };
+    const fuera = (el) => h._handleMouseOut({ target: el, relatedTarget: document.body });
+    for (const [forzado, queda] of [[false, false], [true, true]]) {
+      h.forzar(forzado);
+      encender(uno);
+      fuera(uno);
+      assert.equal(uno.classList.contains('signal-flow-source'), queda, `forzado: ${forzado}`);
+    }
+    h.resaltar(otro);
+    assert.equal(uno.classList.contains('signal-flow-source'), false);
+    h.destroy();
+  });
+});

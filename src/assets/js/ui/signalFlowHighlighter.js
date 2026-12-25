@@ -26,6 +26,7 @@
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
 import { pinFromEvent } from './largeMatrix.js';
+import { HaloLienzo } from './haloLienzo.js';
 
 const log = createLogger('SignalFlowHighlighter');
 
@@ -223,11 +224,13 @@ export class SignalFlowHighlighter {
     this._highlightedElements = new Set();
     this._highlightedPins = new Set();
     this._hoveredElement = null; // Elemento actualmente bajo el cursor
+    this._halos = new HaloLienzo(); // Los de los paneles que se ven en el lienzo
     this._ultimoToque = -Infinity; // performance.now() del último toque (dedo o lápiz)
     
     // Configuración
     this._enabled = true; // Activado por defecto
     this._enPausa = false; // Callado por un rato, sin tocar la preferencia (pausar)
+    this._forzado = false; // Atento por un rato, diga lo que diga la preferencia (forzar)
     this._requireModifier = false; // Sin modificador por defecto (también en desktop)
     this._modifierKey = 'Control'; // Valor por defecto
     
@@ -349,8 +352,27 @@ export class SignalFlowHighlighter {
     }
   }
 
+  /**
+   * Atento por un rato, esté o no activado y sin pedir tecla (el tutorial que lo enseña), sin cambiar la preferencia. Y
+   * lo encendido se queda, aunque se vaya el ratón, hasta que se señale otra cosa: hay que alejarse para verlo.
+   * @param {boolean} forzado
+   */
+  forzar(forzado) {
+    this._forzado = forzado;
+    this._clearAllHighlights();
+  }
+
+  /** Resalta un módulo como si se señalara. @param {HTMLElement|null} moduleEl */
+  resaltar(moduleEl) {
+    if (moduleEl) this._highlightModule(moduleEl);
+  }
+
   _atiende() {
-    return this._enabled && !this._enPausa;
+    return this._forzado || (this._enabled && !this._enPausa);
+  }
+
+  _pideTecla() {
+    return this._requireModifier && !this._forzado;
   }
   
   // ─────────────────────────────────────────────────────────────────────────
@@ -358,7 +380,7 @@ export class SignalFlowHighlighter {
   // ─────────────────────────────────────────────────────────────────────────
   
   _handleKeyDown(e) {
-    if (!this._atiende() || !this._requireModifier) return;
+    if (!this._atiende() || !this._pideTecla()) return;
     if (e.key === this._modifierKey && !e.repeat) {
       this._modifierKeyPressed = true;
       // Si ya hay un elemento bajo el cursor, resaltar ahora
@@ -375,7 +397,7 @@ export class SignalFlowHighlighter {
   }
   
   _handleKeyUp(e) {
-    if (!this._atiende() || !this._requireModifier) return;
+    if (!this._atiende() || !this._pideTecla()) return;
     if (e.key === this._modifierKey) {
       this._modifierKeyPressed = false;
       this._clearAllHighlights();
@@ -399,7 +421,7 @@ export class SignalFlowHighlighter {
   _handlePointerDown(e) {
     if (e.pointerType === 'mouse') return;
     this._ultimoToque = performance.now();
-    if (!this._atiende() || this._requireModifier) return;
+    if (!this._atiende() || this._pideTecla()) return;
     // Sin hover en táctil: tocar o girar un control resalta su módulo (sin
     // alternar: girar una perilla no lo apaga). El fondo del módulo, en el click.
     if (!e.target?.closest?.(SELECTOR_CONTROLES)) return;
@@ -417,7 +439,7 @@ export class SignalFlowHighlighter {
     if (!this._atiende()) return;
     
     // Requiere modificador y no está pulsado → no resaltar, solo trackear
-    if (this._requireModifier && !this._modifierKeyPressed) return;
+    if (this._pideTecla() && !this._modifierKeyPressed) return;
     
     // ¿Es un pin de matriz?
     const pinBtn = pinFromEvent(e);
@@ -444,8 +466,8 @@ export class SignalFlowHighlighter {
     }
     
     if (this._esRatonDeUnToque()) return;
-    if (!this._atiende()) return;
-    if (this._requireModifier && !this._modifierKeyPressed) return;
+    if (!this._atiende() || this._forzado) return;
+    if (this._pideTecla() && !this._modifierKeyPressed) return;
     
     const pinBtn = e.target?.closest?.('button.pin-btn');
     const moduleEl = currentModule;
@@ -462,7 +484,7 @@ export class SignalFlowHighlighter {
   _handleClick(e) {
     if (!this._atiende()) return;
     // En modo sin modificador: click sobre módulo o pin activa highlight
-    if (this._requireModifier) return;
+    if (this._pideTecla()) return;
     
     // ¿Es un pin?
     const pinBtn = pinFromEvent(e);
@@ -538,6 +560,9 @@ export class SignalFlowHighlighter {
         moduleEl.classList.add(CSS_CLASSES.DEST_GLOW);
       }
     }
+    this._enseñar();
+    // Aunque no esté conectado a nada: que no se encienda también dice algo
+    document.dispatchEvent(new CustomEvent('synth:flujoResaltado', { detail: { id: moduleId } }));
   }
   
   /**
@@ -632,6 +657,11 @@ export class SignalFlowHighlighter {
     // Marcar el pin como activo
     pinBtn.classList.add(CSS_CLASSES.ACTIVE);
     this._highlightedPins.add(pinBtn);
+    this._enseñar();
+  }
+
+  _enseñar() {
+    this._halos.poner([...this._highlightedElements, ...this._highlightedPins]);
   }
   
   /**
@@ -681,6 +711,7 @@ export class SignalFlowHighlighter {
    * Limpia todos los resaltados activos.
    */
   _clearAllHighlights() {
+    this._halos.quitar();
     for (const el of this._highlightedElements) {
       el.classList.remove(
         CSS_CLASSES.SOURCE_GLOW,

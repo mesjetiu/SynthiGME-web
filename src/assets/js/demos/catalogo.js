@@ -1,0 +1,15 @@
+/**
+ * Las demos: patches que se abren y se escuchan solos. Cada una es una sesión (sesion/fichero.js) en
+ * assets/demos/<id>.sesion.json, que se pide al abrirla, y la hace un guion de design/demos.
+ *
+ * Los textos: demos.<id>.name, .hear (qué es) y .1, .2… (lo que se oye en cada parte).
+ *
+ * @module demos/catalogo
+ */
+
+export const DEMOS = Object.freeze([
+  { id: 'del-pulso-a-la-nota', partes: 6, segundos: 108 }
+]);
+
+export const demoDe = (id) => DEMOS.find(d => d.id === id) ?? null;
+export const textoDe = (id, que) => `demos.${id}.${que}`;

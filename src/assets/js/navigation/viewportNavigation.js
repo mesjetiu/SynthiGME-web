@@ -18,7 +18,7 @@ import { crearMinimapa } from '../ui/minimapa.js';
 import { vistaEnPunto } from '../utils/minimapaGeometria.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
 import { ID_TECLADO, esDeTeclaViva } from '../ui/tecladoEnMueble.js';
-import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe, tocadoPor } from '../utils/mandosAlTacto.js';
+import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe, tocadoPor, TOQUE_PX } from '../utils/mandosAlTacto.js';
 import { vistaDeDetalle, vistaEnLoLibre, topesEnLoLibre, loLibre } from './detalle.js';
 import { enConcierto, esMando } from '../utils/modoConcierto.js';
 import { bloquearVista, getBloqueoVista, vistaQuieta } from './bloqueoVista.js';
@@ -1552,7 +1552,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
   const handleTouchEndCapture = ev => {
     if (ev.pointerType !== 'touch') return;
     if (ev.type === 'pointerup') levantarDedo(ev);
-    if (panPointerId === ev.pointerId && panDesdeMando) finPanDesdeMando = ev.timeStamp;
     activeTouchMap.delete(ev.pointerId);
     updateNavGestureFlagFromCapture();
     // Limpiar pointers map para evitar pointers fantasma cuando
@@ -1651,6 +1650,10 @@ export function initViewportNavigation({ outer, inner } = {}) {
   let lastX = 0;
   let lastY = 0;
   let didMove = false;
+  // Tras un gesto de dos, el dedo que queda sigue con la vista. Pero al soltar un pellizco no se
+  // levantan a la vez: hasta pasado un momento, y moverse más que un toque, no la mueve
+  const RELEVO_MS = 50;
+  let relevo = null;                   // { x, y, t }: dónde estaba al quedarse solo
 
   // Pinch-zoom con dos dedos
   const pointers = new Map();
@@ -1686,6 +1689,35 @@ export function initViewportNavigation({ outer, inner } = {}) {
     }
   }
 
+  /**
+   * Se levanta un dedo (o se pierde). Llega por varios sitios: solo cuenta el primero. Si era un
+   * gesto de dos, el que queda sigue desplazando la vista.
+   */
+  function quitarPuntero(ev) {
+    if (!pointers.has(ev.pointerId)) return;
+    const eraGesto = navGestureActive;
+    pointers.delete(ev.pointerId);
+    recomputeNavGestureState();
+    // Lo medido era entre los dedos de antes
+    lastDist = null;
+    lastCentroid = null;
+    if (panPointerId === ev.pointerId) {
+      if (panDesdeMando) finPanDesdeMando = ev.timeStamp;
+      isPanning = false;
+      panPointerId = null;
+      didMove = false;
+    }
+    if (!eraGesto || pointers.size !== 1 || !singleFingerPanEnabled || navLocks.panLocked) return;
+    const [[id, queda]] = pointers;
+    if (queda.pointerType !== 'touch' || queda.isInteractive) return;
+    cancelRasterize();
+    isPanning = true;
+    panPointerId = id;
+    panEnEspera = false;
+    panDesdeMando = false;
+    relevo = { x: queda.x, y: queda.y, t: ev.timeStamp };
+  }
+
   outer.addEventListener('pointerdown', ev => {
     if (esDeTeclaViva(ev.target)) return;
     const isInteractive = esInteractivo(ev);
@@ -1699,6 +1731,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       cancelRasterize(); // Salir de sharp mode al iniciar pan
       isPanning = true;
       panPointerId = ev.pointerId;
+      relevo = null;
       lastX = ev.clientX;
       lastY = ev.clientY;
       // Desde un mando, un pin o un botón puede ser un toque: se espera a ver. Lo que toca no
@@ -1793,6 +1826,16 @@ export function initViewportNavigation({ outer, inner } = {}) {
         panPointerId = null;
         return;
       }
+      if (relevo) {
+        if (ev.timeStamp - relevo.t < RELEVO_MS || Math.hypot(ev.clientX - relevo.x, ev.clientY - relevo.y) <= TOQUE_PX) return;
+        relevo = null;
+        // Desde donde está ahora, sin salto. Y si cayó en un botón, que al soltar no lo pulse
+        panDesdeMando = true;
+        lastX = ev.clientX;
+        lastY = ev.clientY;
+        try { outer.setPointerCapture(ev.pointerId); } catch { /* ya no está en la pantalla */ }
+        return;
+      }
       if (panEnEspera) {
         const desde = dejaDeSerToque(ev);
         if (!desde) return;
@@ -1819,18 +1862,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   }, { passive: false });
 
   outer.addEventListener('pointerup', ev => {
-    pointers.delete(ev.pointerId);
-    recomputeNavGestureState();
-    
-    if (pointers.size < 2) {
-      lastDist = null;
-      lastCentroid = null;
-    }
-    if (panPointerId === ev.pointerId) {
-      isPanning = false;
-      panPointerId = null;
-      didMove = false;
-    }
+    quitarPuntero(ev);
 
     if (pointers.size === 0) {
       didPinchZoom = false;
@@ -1849,16 +1881,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   });
 
   outer.addEventListener('pointercancel', ev => {
-    pointers.delete(ev.pointerId);
-    recomputeNavGestureState();
-    if (pointers.size < 2) {
-      lastDist = null;
-      lastCentroid = null;
-    }
-    if (panPointerId === ev.pointerId) {
-      isPanning = false;
-      panPointerId = null;
-    }
+    quitarPuntero(ev);
 
     if (pointers.size === 0) {
       needsSnapOnEnd = false;
@@ -1914,14 +1937,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   // Fallback: pointerup/pointercancel a nivel document (capture) como red de seguridad
   // Si el pointer se perdió en outer, al menos lo limpiamos aquí
   document.addEventListener('pointerup', (ev) => {
-    if (pointers.has(ev.pointerId)) {
-      pointers.delete(ev.pointerId);
-      recomputeNavGestureState();
-      if (pointers.size < 2) {
-        lastDist = null;
-        lastCentroid = null;
-      }
-    }
+    quitarPuntero(ev);
     if (activeTouchMap.has(ev.pointerId)) {
       activeTouchMap.delete(ev.pointerId);
       updateNavGestureFlagFromCapture();
@@ -1929,14 +1945,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
   }, { capture: true });
   
   document.addEventListener('pointercancel', (ev) => {
-    if (pointers.has(ev.pointerId)) {
-      pointers.delete(ev.pointerId);
-      recomputeNavGestureState();
-      if (pointers.size < 2) {
-        lastDist = null;
-        lastCentroid = null;
-      }
-    }
+    quitarPuntero(ev);
     if (activeTouchMap.has(ev.pointerId)) {
       activeTouchMap.delete(ev.pointerId);
       updateNavGestureFlagFromCapture();

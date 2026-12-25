@@ -434,3 +434,60 @@ describe('El candado de la vista general', () => {
     assert.deepEqual(bloqueo.getBloqueoVista(), { sePuede: true, panLocked: true, zoomLocked: false });
   });
 });
+
+describe('De dos dedos a uno', () => {
+  let suelo;
+  before(() => { suelo = document.createElement('div'); inner.appendChild(suelo); });
+  beforeEach(() => bloqueo.bloquearVista({ panLocked: false, zoomLocked: false }));
+  const dos = (tipo, id, x, y, dt = 10) => puntero(tipo, suelo, x, y, { id, primero: id === 11, dt });
+  /** Uno, luego otro, y los dos se mueven */
+  async function gesto() {
+    dos('pointerdown', 11, 300, 200);
+    dos('pointermove', 11, 320, 200);
+    dos('pointerdown', 12, 500, 200);
+    dos('pointermove', 11, 310, 200);
+    dos('pointermove', 12, 510, 200);
+    await espera(30);
+  }
+
+  for (const [seVa, x] of [[11, 510], [12, 310]]) {
+    it(`al levantar el ${seVa === 11 ? 'primero' : 'segundo'}, el otro sigue con la vista, sin salto`, async () => {
+      await gesto();
+      const antes = vista();
+      dos('pointerup', seVa, seVa === 11 ? 310 : 510, 200);
+      const queda = seVa === 11 ? 12 : 11;
+      dos('pointermove', queda, x - 14, 200, 60);
+      await espera(30);
+      assert.deepEqual(vista(), antes, 'el primer paso solo dice por dónde sigue');
+      dos('pointermove', queda, x - 54, 220);
+      await espera(30);
+      const v = vista();
+      assert.equal(v.scale, antes.scale);
+      assert.ok(Math.abs(v.offsetX - antes.offsetX + 40) <= 1 && Math.abs(v.offsetY - antes.offsetY - 20) <= 1, `${v.offsetX - antes.offsetX}, ${v.offsetY - antes.offsetY}`);
+      dos('pointerup', queda, x - 54, 220);
+    });
+  }
+
+  it('al soltar un pellizco, lo que tarda en irse el segundo dedo no mueve la vista', async () => {
+    await gesto();
+    const antes = vista();
+    dos('pointerup', 11, 310, 200);
+    dos('pointermove', 12, 525, 206, 15);
+    dos('pointermove', 12, 518, 203, 60);
+    dos('pointerup', 12, 518, 203);
+    await espera(30);
+    assert.deepEqual([vista().offsetX, vista().offsetY], [antes.offsetX, antes.offsetY]);
+  });
+
+  it('con el desplazamiento bloqueado, no', async () => {
+    await gesto();
+    bloqueo.bloquearVista({ panLocked: true });
+    const antes = vista();
+    dos('pointerup', 11, 310, 200);
+    dos('pointermove', 12, 450, 200, 60);
+    dos('pointermove', 12, 400, 200);
+    await espera(30);
+    assert.equal(vista().offsetX, antes.offsetX);
+    dos('pointerup', 12, 400, 200);
+  });
+});

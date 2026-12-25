@@ -55,6 +55,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **hecho** (25-dic-2026) |
 | V1b | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en Ajustes y en el menú, y el escritorio | pendiente, detrás de V1a |
 | **M2** | **Las flechas de los diales, en su centro** (lo ha visto Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2: con el dial en 5, la flecha queda a la derecha; «revisa si pasa en más sitios»): medir todos los mandos de todos los paneles contra la punta de su flecha, y también lo demás (él mismo, después: «no solo mandos, también voltímetros, etc. Todo»), arreglar los que se desvíen y fijarlo con un test | **en curso** (25-dic-2026) |
+| **I1** | **Los carteles de los interruptores y de los voltímetros, que con el dedo se queden unos segundos; y los interruptores de los voltímetros, que van lentos; y, al pasar de dos dedos a uno, que la vista se siga desplazando** (lo ha visto Carlos en su tablet el 25-dic-2026) | pendiente, **la primera que se abra** |
+| **Z1** | **Los zooms automáticos, como el del doble toque, menos bruscos: analizar su movimiento y elegir velocidad, aceleración y frenada** (lo pidió Carlos el 25-dic-2026) | pendiente, detrás de I1 y con V1a ya publicado |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -522,6 +524,43 @@ la primera vez que se pide (`estado:ventana`).
 - **Lo que gasta**: se mira una vez por segundo, unas décimas de milisegundo (0,2-0,35 en Chromium), y solo se pinta si algo ha cambiado. Cerrada, nada: ni reloj, ni ventana creada hasta que se pide. Lo mide `design/estado/probar.mjs`.
 - **E1b empieza** en `crearVentanaEstado`: `crearModulos` devuelve `{ el, mirar, repintar }`, y cada pestaña nueva, lo mismo; la barra de pestañas va entre la cabecera y el cuerpo, y el reloj llama solo a la que se
   ve. Lo que desplace lleva `data-no-arrastra`. Falta también ahí el mudo general (☰), que el resumen no mira.
+
+## I1. Al tacto: los carteles, los interruptores de los voltímetros y de dos dedos a uno
+
+Carlos, 25-dic-2026, con su tablet: «Los interruptores al pulsarlos, aparece el hint y no permanece. Entonces no vale para nada. Un toque en el interruptor debe cambiarlo (ya lo hace) y mostrar su cartel unos segundos... Lo mismo al
+pulsar sobre los voltímetros. Han de mostrar su cartel unos segundos. Por cierto, los interruptores de los voltímetros reaccionan lentos comparados con otros.»
+
+**Leído en el código, sin reproducir todavía:**
+
+- `attachControlTooltip` (`ui/tooltipManager.js`) quita el cartel en `pointerleave`, y con el dedo ese aviso llega al levantarlo. Lo usan todos: los interruptores (`toggle.js`), HI/LO de los osciladores, el encendido de los canales,
+  los selectores (`rotarySwitch.js`), los botones del secuenciador y los del osciloscopio. Se arregla allí, una vez.
+- El voltímetro (`ui/voltmeter.js`) tiene cartel propio: pide que dure 4 segundos, pero su `pointerleave` lo quita igual. Además no está en `registerTooltipHideCallback`, y su interruptor va dentro de él: hay que ver que no salgan dos carteles a la vez.
+- Lo lento, sin saber por qué. Dos sospechas: a `.synth-toggle` le falta el `touch-action: manipulation` que sí tienen otros mandos (el navegador esperaría por si es un doble toque), o cuesta lo que hace al cambiar. **Medirlo** contra otro interruptor antes de tocar.
+
+**De dos dedos a uno**, también suyo, el mismo día: «Hago scroll con un dedo, luego añado otro dedo más, y sigue el scroll pero ahora reacciona al zoom según ambos dedos. Luego levanto un dedo y espero seguir haciendo scroll como antes, sin
+embargo el scroll se para. Arregla». En `navigation/viewportNavigation.js`: el `pointermove` con dos dedos pone `isPanning = false`, y los cuatro sitios donde se levanta un dedo solo limpian; ninguno le da el desplazamiento al que queda.
+Ha de seguir desde donde está ese dedo, sin salto, da igual cuál de los dos se levante, y poder volver a dos. Con el desplazamiento bloqueado, no. Al soltar un pellizco los dedos no se levantan a la vez: que ese instante no mueva la vista.
+
+**Hecho cuando:** de uno a dos dedos y vuelta a uno, la vista sigue sin pararse ni saltar; con el dedo, un toque cambia el interruptor y su cartel, ya con el valor nuevo, se queda unos segundos; igual al tocar la esfera del voltímetro, con la lectura al día; tocar otro mando, o mover la vista, lo quita; con ratón, como
+siempre; en la vista general, en un panel solo y en una ventana flotante; y el interruptor del voltímetro tarda lo que los demás. Con test, y con el dedo en los tres navegadores.
+
+## Z1. Los zooms automáticos
+
+Carlos, 25-dic-2026: «los zooms automáticos, como los de doble click, son demasiado bruscos. Puedes analizar su movimiento y velocidad y determinar lo ideal? También aceleración, curvas de aceleración y frenada, etc.»
+
+**Lo que hacen hoy** (`animateToPanel`, en `navigation/viewportNavigation.js`; leído y calculado, sin medir en pantalla):
+
+- El doble toque dura 600 ms, vaya cerca o lejos, con una cúbica de entrada y salida: tres cuartas partes del recorrido van en el tercio de en medio. Al acercarse 4 veces, el tamaño llega a crecer a 8,7 duplicaciones por segundo; 7,2 si son 3 veces, 10,4 si son 6.
+- El tamaño se interpola en línea recta, y el ojo lo ve en proporción (de 1 a 2 parece lo mismo que de 2 a 4). Interpolar su logaritmo lo iguala, pero con la misma curva y el mismo tiempo el pico sube: hay que cambiar las tres cosas a la vez.
+- A mitad de camino se suma otra animación, la de aplanar el mueble (360 ms, con su propia curva): dos movimientos que no van a una.
+- Nada la para: parece que un gesto, u otra animación, no cancela la que está en marcha.
+- Cada sitio pone su tiempo: 600 (doble toque, regleta, teclado), 700 («Cómo está el Synthi»), 900 (tutoriales), 200 (al girar o cambiar la ventana).
+
+**De dónde partir** (calculado; lo decide verlo): tamaño por su logaritmo, una curva de aceleración continua, sin tirón al arrancar ni al frenar (la de sacudida mínima, `10t³−15t⁴+6t⁵`), y el tiempo según lo lejos que se vaya, con un mínimo y un
+máximo. En 800 ms y 4 veces, el pico baja de 8,7 a 4,7; en un segundo, a 3,7. Comparar con el camino de van Wijk y Nuij para viajes largos entre paneles, y con una frenada más larga que la arrancada. Que no se haga pesada: es algo que se repite mucho.
+
+**Hecho cuando:** hay una medida de antes y después (tamaño y centro en cada fotograma, velocidad y aceleración, en gráfica); todos los viajes automáticos usan la misma regla, también el del minimapa; el aplanado va acompasado; apoyar un dedo, la rueda o
+el teclado la paran donde esté; con «reducir movimiento» en el sistema, casi sin viaje; y sin perder fotogramas en el móvil. Con dos o tres variantes que Carlos pueda probar en su tablet antes de fijar una, y un test.
 
 ## V1. El minimapa
 

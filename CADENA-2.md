@@ -39,7 +39,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
 | **G1c** | **Grabar la sesión, tercera parte: el escritorio abierto de verdad, y la prueba de diez minutos** | **hecho** (25-dic-2026), con un fallo arreglado |
 | **G1d** | **Arrastrar la ventana de la sesión con el dedo, y por qué se atrasa el reloj del sonido en una sesión larga** | **hecho** (25-dic-2026): con el dedo va, y el atraso es de la carga, a saltos; sin tocar código. Medirlo con tarjeta queda para cuando Carlos deje un ordenador |
-| D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
+| D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | **en curso** (25-dic-2026), primera parte |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **en curso** (25-dic-2026) |
 | E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente |

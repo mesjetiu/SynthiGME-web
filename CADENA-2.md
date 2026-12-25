@@ -34,7 +34,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |
-| M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | **en curso** (25-dic-2026) |
+| M1c | Los selectores de posiciones: se tocan por su rótulo | **hecho** (25-dic-2026) |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
 | **G1c** | **Grabar la sesión, tercera parte: el escritorio abierto de verdad, y la prueba de diez minutos** | **hecho** (25-dic-2026), con un fallo arreglado |
@@ -289,17 +289,14 @@ Con tests, y mirando que siga igual lo demás: la rueda, el teclado, el menú de
 - El candado lo dice en su segunda línea, y en el escritorio, detrás del nombre.
 - Se prueba con `design/concierto/probar.mjs movil|pie|pc` (dedos de verdad, varios a la vez) y `otros.mjs` (Firefox y WebKit; ahí el segundo dedo es simulado, que Playwright no da otro).
 
-**M1c, los selectores.** Son nueve, y todos pasan ya por el clic por ángulo de `ui/knob.js`, sin arrastre: los tres de las envolventes, FUNCTION y RANGE del frecuencímetro, y MODE, los dos VOLTS/CM y TIME/CM del
-osciloscopio. Aparte, el Retrigger de cada teclado (`ui/rotarySwitch.js`), de dos posiciones, que cambia con cualquier toque. Falta, y así se ha pensado:
-- **El rótulo**, como zonas transparentes **dentro** del `.knob`: así el ratón, el menú, MIDI Learn y el primer toque lo tratan como el mando. Dentro del círculo manda el ángulo; fuera, el rótulo. En px del panel
-  y desde el centro del mando (x0 y0 x1 y1), medidas en el dibujo y con aire hasta la de al lado:
-  - Envolventes: GATED F/R −45 −24 −25 −11 · FREE RUN −34 −38 −14 −24 · GATED −11 −43 11 −31 · TRIGGERED 14 −36 53 −23 · HOLD 26 −23 49 −10.
-  - FUNCTION, la tinta: FREQUENCY −77 −11 −36 −5 · PERIOD −54 −24 −30 −18 · RATIO −77 −31 −17 −25 · TIME INTERVAL 17 −31 66 −25 · UNIT COUNTER 30 −24 78 −18 · OSC FREQUENCY 37 −11 93 −5.
-  - RANGE, la tinta: 1 Hz −42 −24 −29 −13 · 10 Hz −32 −34 −17 −23 · 100 Hz 17 −34 38 −23 · 1 kHz 28 −24 45 −13.
-  - Retrigger: arriba −25 −36 30 −21, y abajo −32 18 30 34.
-  - VOLTS/CM y TIME/CM llevan las cifras alrededor: un círculo de radio 31, y el ángulo. MODE, por medir.
-- **El dedo.** Los rótulos de una envolvente están a 13 px del panel uno de otro: con el panel entero en el móvil tumbado, 5 px. El rótulo tampoco basta. **Sin sacar las posiciones en grande** (preguntado a
-  Carlos el 25-dic-2026): gira hacia donde se toca, y para acertar con una en concreto hay que acercarse.
+**M1c, los selectores, hecho** (25-dic-2026). Los nueve de `ui/knob.js` y el Retrigger de cada teclado (`ui/rotarySwitch.js`):
+- **El rótulo de cada posición se toca.** Son zonas transparentes dentro del mando (`ui/zonasDeRotulo.js`), así que el ratón, el menú, MIDI Learn y el primer toque las tratan como al mando. Dentro del círculo manda
+  el ángulo; fuera, el rótulo. Las medidas, en los blueprints (`modeRotulos` y `rotulos`), en px del panel desde el centro del mando.
+- VOLTS/CM y TIME/CM no llevan zonas: su círculo llega hasta las cifras (radio 31) y el ángulo acierta. En el Retrigger, el mando sigue cambiando a la otra, y ON y KBD no hacen nada, que no son posiciones.
+- El botón derecho sobre un selector lo giraba antes de abrir el menú; ya no.
+- **Sin sacar las posiciones en grande** (decidido con Carlos): en el móvil, con el panel entero, los rótulos quedan a 5 px uno de otro; para acertar con uno hay que acercarse. En una ventana tan pequeña, los de la
+  izquierda del panel 1 caen bajo el borde de cambiarla de tamaño.
+- Se prueba con `design/selectores/probar.mjs pc|movil|pie` y `otros.mjs` (Firefox y WebKit); `ver.mjs` saca las zonas pintadas.
 
 ## G1. Grabar la sesión
 
@@ -486,7 +483,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Safari de verdad** (P1): sin un Mac ni un iPhone, solo se prueba su motor. Se podría en los Mac de GitHub Actions, que gastan cuota, o con un iPhone prestado.
 
 - **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, las teclas `E`, `O` y `L`, cada aparato de la sala con su llave, etiquetas de cinta, los 20 dB de MIC AMP), al final de `design/regleta/DISENO.md`.
-- **Los selectores en el móvil, con el panel entero** (M1c): giran hacia donde se toca y se ve el rótulo, sin sacar las posiciones en grande; para acertar con una en concreto hay que acercarse. Así se hará
+- **Los selectores en el móvil, con el panel entero** (M1c): giran hacia donde se toca y se ve el rótulo, sin sacar las posiciones en grande; para acertar con una en concreto hay que acercarse. Así se ha hecho
   (preguntado el 25-dic-2026: «Todo adelante»). Si no convence, la otra opción: que ahí el toque las saque en grande.
 
 - **Tocar algo mientras suena una sesión** (G1) no la para: manda el dedo mientras se tiene el mando, y al soltarlo se pone donde la sesión lo haya llevado. La otra opción: que se ponga en pausa al tocar.
@@ -537,5 +534,6 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Grabar una sesión** (G1): ☰ → Sesión → «Grabar lo que toco»; tocar un rato (mandos, pines, teclado, abrir un patch) y parar en la ventana que sale. ¿Estorba, o está bien ahí abajo? Reproducirla: ¿pasa lo mismo, y a su hora? Guardarla y abrirla otro día. ¿Va suave en el móvil?
 - **La aplicación de Android** (C1), instalando el APK encima de la de prueba. Exportar un patch y mandárselo a alguien por mensajería; grabar un minuto y buscarlo en Descargas; con el menú abierto, «atrás» (lo cierra) y otra vez
   «atrás» (se minimiza, sonando). Y al abrirla, ¿salta algo entre el icono del sistema y la pantalla de carga?
+- **Los selectores por su rótulo** (M1c): tocar TRIGGERED, CH2, 100 HZ o la cifra de VOLTS/CM. ¿Va cada uno a donde se espera? En el móvil, ¿de cerca se acierta bien?
 - **El modo concierto** (M1b): ☰ → «Sin desplazar», y a tocar con varios dedos: una tecla o un mando sujeto, y con otro dedo pines, conmutadores y deslizadores. ¿Obedece todo a la primera?
 - **La pantalla de carga** (S2): ¿se entiende lo que va haciendo, y pasa bien a la escena? En el móvil es donde más se ve.

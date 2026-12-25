@@ -35,7 +35,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
 | G1b | Grabar la sesión, segunda parte: la ventana, el escritorio con la aplicación de verdad, y la prueba de diez minutos | pendiente |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
-| S2 | **La pantalla de carga, y un repaso del diseño entero** (lo pidió Carlos el 25-dic-2026) | pendiente |
+| **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **en curso** (25-dic-2026) |
+| S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | pendiente, detrás de M1b, M1c y G1b, que cambian ventanas y mandos |
 | E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente, detrás de G1b |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -326,7 +327,7 @@ Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descripti
    sigue siendo lo de siempre: icono, nombre y una raya sobre negro. **Que enseñe lo que carga de verdad**: por ejemplo, el mueble a línea y cada panel encendiéndose cuando su foto está lista, con una
    línea debajo que lo diga. Sin alargar la espera ni un poco (medido con `design/primera-visita/splash.mjs`), sin inventarse pasos, y que pase a la escena sin salto. En los siete idiomas, en el escritorio
    y donde no hay WebGL, que no hay escena que esperar. Con «reducir movimiento», quieto.
-2. **El repaso**: capturas de todo lo que se abre (menús, Ajustes, diálogos, ventanas, avisos, tutoriales, sala, regleta, caja de conexiones), en ordenador, móvil de pie y tumbado, y mirarlas **juntas**,
+2. **El repaso** (S2b): capturas de todo lo que se abre (menús, Ajustes, diálogos, ventanas, avisos, tutoriales, sala, regleta, caja de conexiones), en ordenador, móvil de pie y tumbado, y mirarlas **juntas**,
    que es como se ve lo que no pega: ventanas de épocas distintas, tipos de letra, botones, iconos, márgenes. Las capturas las puede mirar un agente; lo que se cambia, lo decide quien lleva el eslabón.
    Lista corta, por lo que más se nota, y se arregla. Los paneles del Synthi no entran: son los del aparato.
 

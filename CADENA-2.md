@@ -26,7 +26,9 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **L1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **en curso** (25-dic-2026) |
 | C1b | La aplicación de Android, segunda parte: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1 |
-| M1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **en curso** (25-dic-2026) |
+| M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
+| M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | pendiente |
+| M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **en curso** (25-dic-2026) |
 | G1b | Grabar la sesión, segunda parte: la ventana, el escritorio, y la prueba de diez minutos | pendiente, detrás de G1 |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
@@ -241,6 +243,30 @@ Con tests, y mirando que siga igual lo demás: la rueda, el teclado, el menú de
 - Medido con el dedo en el móvil tumbado (A8b, 25-dic-2026): de una posición a otra hay unos 6 px, y al tocar «Triggered» salió «Hold». Con el dedo hace falta más que el ángulo: los rótulos, y quizá
   exigir que se vea más grande antes de tocarlo.
 
+### Lo hecho y lo que queda (M1, 25-dic-2026)
+
+**2, hecho y publicado.** Eran los 81 diales del panel 3 (osciladores, ruido y Random); los demás paneles no llevan. Los pinta el mando (`--quesito`, en `main.css`).
+
+**M1b, el modo concierto. Empezado en la rama `m1b-concierto`, sin probar ni tests.** `utils/modoConcierto.js` dice si un sitio está con el desplazamiento bloqueado (`enConcierto`), en la vista o en la ventana
+de un panel, y ahí los pines van a un toque y el dedo quieto no abre menús; el botón derecho del ratón, sí. Falta:
+- **Varios dedos.** Leído en el código: con dos dedos, el navegador no da `click` al segundo, y de él viven los pines, los conmutadores y el Retrigger. En concierto habría que dárselo (un `PointerEvent('click')`
+  con sus coordenadas al levantar el dedo, y tragarse el del navegador si llega).
+- **Dos dedos con solo el desplazamiento bloqueado** siguen siendo un pellizco (`recomputeNavGestureState` pide los dos candados). En concierto, solo si ninguno de los dos cae en un mando. Y lo mismo en las ventanas.
+- **El rótulo del candado**: `opcion('btnLockPan', …)` admite un `detalle`; y en el escritorio, en `menuTemplate.cjs`, dentro del nombre, que ahí no hay segunda línea.
+- Probar con el dedo deslizadores, joysticks, pulsadores y teclados, y los tests.
+
+**M1c, los selectores.** Son nueve, y todos pasan ya por el clic por ángulo de `ui/knob.js`, sin arrastre: los tres de las envolventes, FUNCTION y RANGE del frecuencímetro, y MODE, los dos VOLTS/CM y TIME/CM del
+osciloscopio. Aparte, el Retrigger de cada teclado (`ui/rotarySwitch.js`), de dos posiciones, que cambia con cualquier toque. Falta, y así se ha pensado:
+- **El rótulo**, como zonas transparentes **dentro** del `.knob`: así el ratón, el menú, MIDI Learn y el primer toque lo tratan como el mando. Dentro del círculo manda el ángulo; fuera, el rótulo. En px del panel
+  y desde el centro del mando (x0 y0 x1 y1), medidas en el dibujo y con aire hasta la de al lado:
+  - Envolventes: GATED F/R −45 −24 −25 −11 · FREE RUN −34 −38 −14 −24 · GATED −11 −43 11 −31 · TRIGGERED 14 −36 53 −23 · HOLD 26 −23 49 −10.
+  - FUNCTION, la tinta: FREQUENCY −77 −11 −36 −5 · PERIOD −54 −24 −30 −18 · RATIO −77 −31 −17 −25 · TIME INTERVAL 17 −31 66 −25 · UNIT COUNTER 30 −24 78 −18 · OSC FREQUENCY 37 −11 93 −5.
+  - RANGE, la tinta: 1 Hz −42 −24 −29 −13 · 10 Hz −32 −34 −17 −23 · 100 Hz 17 −34 38 −23 · 1 kHz 28 −24 45 −13.
+  - Retrigger: arriba −25 −36 30 −21, y abajo −32 18 30 34.
+  - VOLTS/CM y TIME/CM llevan las cifras alrededor: un círculo de radio 31, y el ángulo. MODE, por medir.
+- **El dedo.** Los rótulos de una envolvente están a 13 px del panel uno de otro: con el panel entero en el móvil tumbado, 5 px. El rótulo tampoco basta. Cuando entre dos posiciones haya menos de 24 px de pantalla, el toque
+  no elegiría a ciegas: el cartelito del mando saldría con sus posiciones en grande, y se toca una. De cerca, directo. Al hacerlo, `design/tutoriales/manos.mjs` ha de aprenderlo.
+
 ## G1. Grabar la sesión
 
 Pedido por Carlos el 25-dic-2026: guardar **lo que se hace**, no el sonido. Qué mando, cuánto y cuándo, como quien guarda una ejecución MIDI de un teclado, y que después se reproduzca en el propio Synthi.
@@ -435,3 +461,4 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **La caja de conexiones, en el móvil tumbado** (A8; lo vio él el 25-dic-2026): ya cabe, y si no, se desplaza con el dedo desde cualquier sitio. ¿Va bien ahora, tocando MIC AMP 1?
 - **Los seis tutoriales de las envolventes** (A8b): [de un pitido a una nota](https://mesjetiu.github.io/SynthiGME-web/?tutorial=de-un-pitido-a-una-nota), [los cuatro mandos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=los-cuatro-tiempos), [el retardo](https://mesjetiu.github.io/SynthiGME-web/?tutorial=el-retardo), [la que se repite sola](https://mesjetiu.github.io/SynthiGME-web/?tutorial=la-que-se-repite),
   [mover otra cosa con ella](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mover-otra-cosa) y [mandar en la envolvente](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mandar-en-la-envolvente). ¿Suenan a golpe, a cuerda, a soplo y a arco, o alguno no convence? ¿Y el último, a piano?
+- **Los quesitos negros** (M1): señalar un oscilador del panel 3. El sector negro de cada dial ha de aclararse con él, sin asomar por su cuenta.

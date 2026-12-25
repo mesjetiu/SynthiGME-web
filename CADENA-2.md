@@ -19,8 +19,9 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **hecho** (25-dic-2026): `design/tarjetas/LEEME.md` y `MULTICANAL-WEB.md` |
 | **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
 | **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
-| A7 | Tutoriales: lo que queda de los cursos 1 y 3 | **en curso** (25-dic-2026) |
-| A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | pendiente |
+| A7 | Tutoriales: lo que queda del curso 1 (1.3 a 1.8) | **en curso** (25-dic-2026), en la rama `a7` |
+| A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | pendiente |
+| A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | **en curso** (25-dic-2026) |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
 | A11 | Tutoriales: lo que queda de 2 y 10, recetas y retos | pendiente |
@@ -34,8 +35,14 @@ enteros y ahí se ve lo que falla entre módulos; los tutoriales, después, sobr
 
 Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. Lo que cambia o conviene repetir:
 
-- **De una en una.** La que acaba abre la siguiente (`create_session`, esfuerzo alto, sin `environment_id`), con el encargo entero, y solo cuando lo suyo está publicado, comprobado en la
-  dirección publicada, con esta tabla al día, el repo cerrado y su worktree quitado.
+- **Hasta dos a la vez** (Carlos, 25-dic-2026: «acelerar el trabajo teniendo hasta 2 conversaciones en paralelo»; antes, de una en una). Nunca tres: **la que acaba abre una, y solo una**
+  (`create_session`, esfuerzo alto, sin `environment_id`), con el encargo entero, y solo cuando lo suyo está publicado, comprobado en la dirección publicada, con esta tabla al día, el repo
+  cerrado y su worktree quitado. Le da el primer eslabón «pendiente» de la tabla, y lo marca «en curso» **antes** de abrirla, para que la otra no coja el mismo.
+- **A12 y A13 van solas**: necesitan todo lo anterior acabado. Si la otra sigue trabajando, la que acaba no abre nada: las abre la última en terminar.
+- **Para no pisarse**: cada una, su worktree y su rama. Antes de publicar, `git fetch` y `git rebase origin/main`; los conflictos de `src/` se resuelven quedándose con lo de las dos (en `catalogo.js` y
+  `textos/es.js`, los tutoriales de una y de otra, en el mismo orden en los dos ficheros). Los de `docs/` **no se resuelven a mano**: el commit del build va siempre el último, así que se quita, se
+  rebasa y se vuelve a compilar. Si al subir se ha adelantado la otra, otra vez lo mismo, sin forzar nunca `main`. Y nada a medias en `main`: lo publicaría la otra al compilar.
+- **`npm test` y los recorridos de navegador de las dos a la vez** van más lentos y fallan por tiempo: ante un fallo raro, repetirlo solo antes de buscarle causa.
 - **Al empezar**, marcar aquí el eslabón «en curso», con commit y push. Quien lo encuentre en curso o hecho no lo repite: lo dice y se para.
 - **Si queda contexto** (menos de unos 150 k usados), la misma conversación sigue con el eslabón siguiente en vez de abrir otra: la puerta del repo solo admite ocho sin archivar, y archivar lo hace
   Carlos. Antes de abrir una, mirar que haya hueco.
@@ -174,7 +181,7 @@ El curso se hace entero sin esperar a que Carlos pruebe cada tanda (24-dic-2026:
 siguientes**: mirar antes de cada tanda si ha dicho algo.
 
 - **A6**: 9.5 a 9.8, y 10.5 (afinar el secuenciador).
-- **A7**: 1.3 a 1.8; 3.1 a 3.3 y 3.5 a 3.8. Son 13: si salen largos, partir en dos eslabones.
+- **A7**: 1.3 a 1.8. **A7b**: 3.1 a 3.3 y 3.5 a 3.8. Eran un solo eslabón, de 13 tutoriales.
 - **A8**: 4.2 a 4.6; 5.1 a 5.6.
 - **A9**: 6.1, 6.3, 6.4, 6.6; 8.1 a 8.7. Los que usan el micrófono, con un audio de prueba en vez de micrófono, y diciéndolo si no lo hay.
 - **A10**: 7.1 a 7.8.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import '../mocks/localStorage.mock.js';
 
-const { alcanceDe, esRedondo, sobresale } = await import('../../src/assets/js/tutoriales/aro.js');
+const { Aro, alcanceDe, esRedondo, sobresale } = await import('../../src/assets/js/tutoriales/aro.js');
 const css = readFileSync(new URL('../../src/assets/css/main.css', import.meta.url), 'utf8');
 
 describe('Tutoriales: las ondas del aro', () => {
@@ -37,5 +37,42 @@ describe('Tutoriales: las ondas del aro', () => {
   it('a quien pide menos movimiento, sin animación', () => {
     const bloque = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
     assert.match(bloque, /tutorial-luz__onda[\s\S]*animation: none !important/);
+  });
+});
+
+describe('Tutoriales: el aro sigue al mando', () => {
+  it('aunque el lienzo no avise de que la vista se ha movido, y al pararse vuelve a medir el mando', () => {
+    const antes = { window: globalThis.window, raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame };
+    let turno = null;
+    globalThis.requestAnimationFrame = (f) => { turno = f; return 1; };
+    globalThis.cancelAnimationFrame = () => {};
+    globalThis.window = { innerWidth: 1200, innerHeight: 750, __synthViewTransform: { scale: 1, offsetX: 0, offsetY: 0 } };
+    try {
+      let veces = 0;
+      const aro = Object.create(Aro.prototype, { _aSuAire: { value: false } });
+      Object.assign(aro, { _que: { panel: 'panel-3' }, _vista: null, _zona: {}, colocar() { veces++; this._zona ??= {}; } });
+      const fotograma = (t) => { const f = turno; turno = null; f(t); };
+      aro.seguir();
+      fotograma(16);
+      fotograma(1000);
+      assert.equal(veces, 2, 'al señalar, y al pararse');
+      fotograma(1016);
+      assert.equal(veces, 2, 'quieto, no hace nada');
+      window.__synthViewTransform = { scale: 1, offsetX: -15, offsetY: -4 };
+      fotograma(1032);
+      assert.equal(veces, 3, 'la vista se ha movido');
+      const zona = aro._zona;
+      fotograma(1048);
+      fotograma(1400);
+      assert.equal(veces, 4);
+      assert.notEqual(aro._zona, zona, 'medido otra vez');
+      aro._que = null;
+      fotograma(1416);
+      assert.equal(turno, null, 'sin nada que señalar, se para');
+    } finally {
+      globalThis.window = antes.window;
+      globalThis.requestAnimationFrame = antes.raf;
+      globalThis.cancelAnimationFrame = antes.caf;
+    }
   });
 });

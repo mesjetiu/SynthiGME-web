@@ -16,6 +16,7 @@ import { geometriaCabeceras } from '../ui/cabecerasMatriz.js';
 import { PERFILES_MANDOS } from '../utils/perfilesMandos.js';
 import { cajaDe, cajaEnPanel } from './sitio.js';
 import { suelto } from './aparte.js';
+import { getAplanado } from '../utils/muebleState.js';
 
 /** Lo menos que mide el aro, y lo que se separa de lo que señala (px). */
 const MINIMO = 26;
@@ -63,6 +64,9 @@ function estirar(el, [a, b, , d]) {
   el.style.transform = `matrix(${[...m, a.x, a.y].map(v => v.toFixed(5)).join(',')})`;
 }
 
+/** Parada la vista este rato, se vuelve a medir lo señalado. */
+const REPOSO_MS = 300;
+
 export class Aro {
   constructor() {
     this.el = document.createElement('div');
@@ -103,6 +107,7 @@ export class Aro {
   senalar(que) {
     this._que = que;
     this._zona = null;
+    this._vista = null;
     this.el.classList.toggle('es-pin', !!que?.celda);
     this.el.classList.toggle('es-zona', !!que?.zona);
     this.el.classList.toggle('es-fuera', !!que?.fuera);
@@ -147,15 +152,37 @@ export class Aro {
     this.el.remove();
   }
 
-  /** Fuera del lienzo nadie avisa de que algo se mueve: hay que mirar en cada fotograma. */
+  /**
+   * El lienzo avisa en el mismo fotograma en que se mueve, pero no se depende de él: puede perderse (la tarjeta de una tablet se lo
+   * quita a la página) o callarse, y el aro se quedaría donde estaba. En cada fotograma se mira si la vista es la de la última vez,
+   * sin medir nada; y al pararse, se vuelve a medir dónde está el mando.
+   */
   seguir() {
     cancelAnimationFrame(this._raf);
-    const mirar = () => {
+    if (!this._que) return;
+    const mirar = (ahora) => {
       if (!this._que) return;
-      if (this._aSuAire) this.colocar();
+      const firma = this._firma();
+      if (firma !== this._vista) {
+        this._vista = firma;
+        this._parada = ahora;
+        this.colocar();
+      } else if (this._aSuAire) {
+        this.colocar();
+      } else if (this._parada && ahora - this._parada > REPOSO_MS) {
+        this._parada = 0;
+        this._zona = null;
+        this.colocar();
+      }
       this._raf = requestAnimationFrame(mirar);
     };
-    if (this._aSuAire) this._raf = requestAnimationFrame(mirar);
+    this._raf = requestAnimationFrame(mirar);
+  }
+
+  /** De lo que depende dónde se ve algo de un panel. */
+  _firma() {
+    const { scale, offsetX, offsetY } = window.__synthViewTransform ?? {};
+    return `${scale} ${offsetX} ${offsetY} ${getAplanado()} ${hibridaActiva()} ${window.innerWidth}x${window.innerHeight}`;
   }
 
   colocar() {

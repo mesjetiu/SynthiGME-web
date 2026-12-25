@@ -14,6 +14,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   guardan en Descargas y se comparten; «atrás», con la tecla o con el gesto, cierra lo último que se haya abierto (también una ventana o un tutorial) y, si no hay nada, la minimiza sin que deje de sonar. Pinta también junto a la cámara.
 - **Modo concierto**: con el desplazamiento bloqueado («Sin desplazar»), en la vista o en la ventana de un panel, todo obedece al primer toque y con varios dedos a la vez. Los pines van a un toque, y
   el dedo quieto ya no abre menús.
+- **Los selectores, por su rótulo**: tocar el nombre de una posición lleva el mando a ella. En Mode de las envolventes, Function y Range del frecuencímetro, los cuatro del osciloscopio (en los de
+  escala, la cifra) y el Retrigger de los teclados. Y el botón derecho sobre un selector abre su menú sin girarlo.
 - **La regleta, enchufada de verdad**: cada enchufe usado lleva su clavija y una etiqueta de cinta que dice a dónde va, con una luz que sigue al sonido. Tocar un enchufe abre su **caja de
   conexiones**: se une tocando un sitio o arrastrando el cable, y se quita tocándolo; con el botón derecho, desconectar, dejar como de serie o verlo en Ajustes. Son las mismas conexiones de
   Ajustes → Audio, y ahora se pueden deshacer.

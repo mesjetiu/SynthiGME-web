@@ -56,6 +56,10 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Los rótulos del Retrigger, que también se tocan (ui/zonasDeRotulo.js), con su flecha: desde el centro
+// del selector, arriba KEY RELEASE y abajo KEY RELEASE or NEW PITCH
+const RETRIGGER_ROTULOS = { b: [-28, -36, 31, -16], a: [-34, 16, 30, 34] };
+
 export default {
   schemaVersion: 2,
   panelId: 'panel-4',
@@ -272,7 +276,7 @@ export default {
         { name: 'Env. Control', type: 'bipolar', color: 'white', x: 47, y: 226.25 }
       ],
       switches: [
-        { name: 'Retrigger', type: 'rotarySwitch', labelA: 'Key Release or New Pitch', labelB: 'Key Release', x: 47, y: 307.25 }
+        { name: 'Retrigger', type: 'rotarySwitch', labelA: 'Key Release or New Pitch', labelB: 'Key Release', x: 47, y: 307.25, rotulos: RETRIGGER_ROTULOS }
       ]
     },
     lowerKeyboard: {
@@ -283,7 +287,7 @@ export default {
         { name: 'Env. Control', type: 'bipolar', color: 'white', x: 47, y: 226.25 }
       ],
       switches: [
-        { name: 'Retrigger', type: 'rotarySwitch', labelA: 'Key Release or New Pitch', labelB: 'Key Release', x: 47, y: 307.25 }
+        { name: 'Retrigger', type: 'rotarySwitch', labelA: 'Key Release or New Pitch', labelB: 'Key Release', x: 47, y: 307.25, rotulos: RETRIGGER_ROTULOS }
       ]
     },
 

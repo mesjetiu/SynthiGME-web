@@ -204,6 +204,14 @@ export default {
       knobTypes: ['selector', 'normal', 'normal', 'normal', 'normal', 'normal', 'bipolar', 'normal'],
       knobSize: 65,
       knobInnerPct: 78,
+      // Los rótulos de Mode, que también se tocan (ui/zonasDeRotulo.js): desde el centro del mando
+      modeRotulos: [
+        [-45, -24, -25, -11],   // GATED F/R
+        [-34, -38, -14, -24],   // FREE RUN
+        [-11, -43, 11, -31],    // GATED
+        [14, -36, 53, -23],     // TRIGGERED
+        [26, -23, 49, -10]      // HOLD
+      ],
       // Botón de gate y LED piloto (diámetro en px; centro en centers). El
       // gate es el pulsador negro de la foto: cara de 16 y aro de metal,
       // 19 en total (medido a 3,4×; «GATE» va serigrafiado al lado).

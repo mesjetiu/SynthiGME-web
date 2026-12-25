@@ -1636,6 +1636,11 @@ h1 {
   touch-action: none;
   cursor: pointer;
 }
+/* El rótulo de una posición de un selector, que también se toca (ui/zonasDeRotulo.js) */
+.zona-de-rotulo {
+  position: absolute;
+}
+
 .knob-inner {
   width: 78%;
   height: 78%;
@@ -4218,7 +4223,7 @@ body.render-performance .panel-inline-bg {
   border-radius: 50%;
 }
 .gould-knob--mode .knob::before { inset: -3px -8px 0; }
-.gould-knob--range .knob::before { inset: -8.5px; }
+.gould-knob--range .knob::before { inset: -11.5px; }
 
 /* Botones: fuera sobresalen y se les ve el canto; dentro, hundidos y en sombra */
 .gould-button {

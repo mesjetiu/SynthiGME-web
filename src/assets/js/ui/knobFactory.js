@@ -154,6 +154,7 @@ export function createKnob(options = {}) {
     maxAngle,
     steps,
     stepLabels,
+    rotulos,
     angleOffset
   } = options;
 
@@ -179,6 +180,7 @@ export function createKnob(options = {}) {
   if (maxAngle != null) knobOptions.maxAngle = maxAngle;
   if (steps) knobOptions.steps = steps;
   if (stepLabels) knobOptions.stepLabels = stepLabels;
+  if (rotulos) knobOptions.rotulos = rotulos;
   if (angleOffset != null) knobOptions.angleOffset = angleOffset;
   if (tooltipLabel) knobOptions.tooltipLabel = tooltipLabel;
 

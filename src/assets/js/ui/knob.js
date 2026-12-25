@@ -6,6 +6,7 @@ import { iluminar } from './brilloMando.js';
 import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { conTeclas, valorTrasTecla } from './porTeclado.js';
 import { aSuCapa, deSuCapa } from '../utils/capaDeMando.js';
+import { ponerRotulos, rotuloTocado } from './zonasDeRotulo.js';
 
 // Detectar si el dispositivo tiene capacidad táctil (puede tener ambos: táctil y ratón)
 const hasTouchCapability = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -41,7 +42,9 @@ export class Knob {
       // Si se define, el knob «snap» entre N posiciones equidistantes.
       steps = 0,
       // Labels para cada posición (ej: ['Gated F/R', 'Free Run', ...])
-      stepLabels = null
+      stepLabels = null,
+      // Dónde está el rótulo de cada posición, que también se toca (ui/zonasDeRotulo.js)
+      rotulos = null
     } = options;
 
     this.valueEl = valueElement;
@@ -105,6 +108,7 @@ export class Knob {
     // Cuantización para selectores discretos
     this.steps = steps;
     this.stepLabels = stepLabels;
+    ponerRotulos(this.rootEl, rotulos);
     
     // Registrar callback de ocultación de tooltip para eventos globales (zoom/pan, tap fuera)
     this._tooltipHideCallback = () => {
@@ -607,28 +611,16 @@ export class Knob {
       // del disco y el knob gira a la posición discreta más cercana.
       // ─────────────────────────────────────────────────────────────────
       if (this.steps > 1) {
+        if (ev.button === 2) return;   // el botón derecho abre el menú, no gira
         const rect = this.rootEl.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         const dx = ev.clientX - cx;
         const dy = ev.clientY - cy;
         
-        // Ángulo CSS: 0° = 12 en punto, sentido horario
-        const clickAngle = ((Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360;
-        
-        // Mapear al arco del selector [minAngle, maxAngle]
-        const arcSpan = this.maxAngle - this.minAngle;
-        const minAngleNorm = ((this.minAngle % 360) + 360) % 360;
-        let relAngle = ((clickAngle - minAngleNorm) + 360) % 360;
-        
-        // Si fuera del arco, clampear al extremo más cercano
-        if (relAngle > arcSpan) {
-          const deadZone = 360 - arcSpan;
-          relAngle = (relAngle - arcSpan) <= deadZone / 2 ? arcSpan : 0;
-        }
-        
-        // Calcular t [0,1] → valor → cuantizar a step discreto
-        const t = relAngle / arcSpan;
+        // Fuera del círculo, el rótulo que se toca; dentro, y sin rótulo, el ángulo
+        const rotulo = Math.hypot(dx, dy) > rect.width / 2 ? rotuloTocado(ev) : null;
+        const t = rotulo !== null ? Number(rotulo) / (this.steps - 1) : this._tDelAngulo(dx, dy);
         const rawValue = this.min + t * (this.max - this.min);
         const newValue = this._quantize(rawValue);
         
@@ -829,6 +821,27 @@ export class Knob {
     // Perder la captura también termina el arrastre (otro elemento la toma,
     // el navegador se lleva el gesto).
     this.rootEl.addEventListener('lostpointercapture', end);
+  }
+
+  /**
+   * Selector: a qué parte de su arco (0-1) apunta un punto, desde el centro del mando.
+   * @private
+   */
+  _tDelAngulo(dx, dy) {
+    // Ángulo CSS: 0° = 12 en punto, sentido horario
+    const clickAngle = ((Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360;
+    
+    // Mapear al arco del selector [minAngle, maxAngle]
+    const arcSpan = this.maxAngle - this.minAngle;
+    const minAngleNorm = ((this.minAngle % 360) + 360) % 360;
+    let relAngle = ((clickAngle - minAngleNorm) + 360) % 360;
+    
+    // Si fuera del arco, clampear al extremo más cercano
+    if (relAngle > arcSpan) {
+      const deadZone = 360 - arcSpan;
+      relAngle = (relAngle - arcSpan) <= deadZone / 2 ? arcSpan : 0;
+    }
+    return relAngle / arcSpan;
   }
 
   /**

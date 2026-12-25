@@ -90,7 +90,11 @@ export default {
         positionX: { x: 490.7, y: 89.6 }
       },
       selectors: {
-        mode: { x: 317.6, y: 87.2, size: 29, svg: 'gould-mode', minAngle: 300, maxAngle: 420 },
+        mode: {
+          x: 317.6, y: 87.2, size: 29, svg: 'gould-mode', minAngle: 300, maxAngle: 420,
+          // Los rótulos, que también se tocan (ui/zonasDeRotulo.js): X-Y, CH1, Dual, CH2 y Add
+          rotulos: [[-26, -10.5, -11, -3], [-20, -17.5, -7, -10.5], [-7, -20, 6, -12], [6, -17.5, 20, -10.5], [11, -10.5, 26, -3]]
+        },
         voltsCh1: { x: 278.3, y: 146.6, size: 39, svg: 'gould-range', minAngle: 195, maxAngle: 525 },
         voltsCh2: { x: 357.1, y: 146.6, size: 39, svg: 'gould-range', minAngle: 195, maxAngle: 525 },
         timebase: { x: 446.5, y: 146.6, size: 39, svg: 'gould-range', minAngle: 232.5, maxAngle: 487.5 }
@@ -130,11 +134,17 @@ export default {
       selectors: {
         function: {
           x: 189.4, y: 112.5, minAngle: 286, maxAngle: 434,
-          labels: ['Frequency', 'Period', 'Frequency ratio', 'Time interval', 'Unit counter', 'Osc frequency']
+          labels: ['Frequency', 'Period', 'Frequency ratio', 'Time interval', 'Unit counter', 'Osc frequency'],
+          // Los rótulos, que también se tocan (ui/zonasDeRotulo.js): cada renglón, hasta el de al lado
+          rotulos: [
+            [-80, -14.5, -19, -1], [-58, -24.5, -20, -14.5], [-80, -35, -14, -24.5],
+            [14, -35, 69, -24.5], [20, -24.5, 81, -14.5], [19, -14.5, 96, -1]
+          ]
         },
         range: {
           x: 368.3, y: 112.2, minAngle: 317, maxAngle: 403,
-          labels: ['1 Hz · 0.01 s', '10 Hz · 0.1 s', '100 Hz · 1 s', '1 kHz · 10 s']
+          labels: ['1 Hz · 0.01 s', '10 Hz · 0.1 s', '100 Hz · 1 s', '1 kHz · 10 s'],
+          rotulos: [[-45, -23.5, -20, -10], [-35, -37, -14, -23.5], [14, -37, 41, -23.5], [20, -23.5, 48, -10]]
         }
       }
     },

@@ -15,6 +15,7 @@
 import { flashGlow } from './glowManager.js';
 import { attachControlTooltip } from './tooltipManager.js';
 import { comoBoton } from './porTeclado.js';
+import { ponerRotulos, rotuloTocado } from './zonasDeRotulo.js';
 
 /** Imágenes raster del selector en sus dos estados */
 const ROTARY_IMG_A = 'assets/knobs/rotary-a.png';
@@ -27,6 +28,7 @@ export class RotarySwitch {
    * @param {string} options.labelA - Label del estado A (abajo)
    * @param {string} options.labelB - Label del estado B (arriba)
    * @param {string} [options.initial='a'] - Estado inicial ('a' o 'b')
+   * @param {{a: number[], b: number[]}} [options.rotulos] - Dónde está el rótulo de cada estado (ui/zonasDeRotulo.js)
    * @param {Function} [options.onChange] - Callback cuando cambia el estado
    */
   constructor(options = {}) {
@@ -37,6 +39,7 @@ export class RotarySwitch {
     /** De qué módulo es, para los lectores de pantalla */
     this.modulo = options.modulo || '';
     this.state = options.initial || 'a';
+    this.rotulos = options.rotulos || null;
     this.onChange = options.onChange || null;
     this.element = null;
     /** @type {HTMLImageElement|null} @private */
@@ -62,7 +65,11 @@ export class RotarySwitch {
       <span class="rotary-switch__label rotary-switch__label-b">${this.labelB}</span>
     `;
 
-    root.addEventListener('click', () => this.toggle());
+    ponerRotulos(root, this.rotulos);
+    // En un rótulo, a su posición; en el mando, a la otra
+    root.addEventListener('click', (ev) => {
+      if (rotuloTocado(ev) !== this.state) this.toggle();
+    });
     comoBoton(root, () => this.toggle());
 
     this.element = root;

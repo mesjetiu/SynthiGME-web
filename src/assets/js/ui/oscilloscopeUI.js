@@ -137,7 +137,7 @@ export function createOscilloscopeUI(layout, module, onControl = null) {
       min: 0, max: labels.length - 1, initial: c.selectors[key].initial,
       scaleMin: 0, scaleMax: labels.length - 1, scaleDecimals: 0,
       minAngle: spec.minAngle, maxAngle: spec.maxAngle,
-      steps: labels.length, stepLabels: labels,
+      steps: labels.length, stepLabels: labels, rotulos: spec.rotulos,
       tooltipLabel: SELECTOR_LABELS[key],
       getTooltipInfo: info[key]
     });

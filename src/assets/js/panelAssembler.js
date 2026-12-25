@@ -380,7 +380,8 @@ export function buildPanel1(app) {
           scaleMax: def.config.max ?? 4,
           scaleDecimals: 0,
           steps: (def.config.max ?? 4) - (def.config.min ?? 0) + 1,
-          stepLabels: def.config.labels
+          stepLabels: def.config.labels,
+          rotulos: envLayout.modeRotulos
         } : {};
 
         const knob = createKnob({
@@ -837,7 +838,7 @@ export function buildPanel2(app) {
         min: spec.min, max: spec.max, initial: spec.initial,
         scaleMin: spec.min, scaleMax: spec.max, scaleDecimals: 0,
         minAngle: sel.minAngle, maxAngle: sel.maxAngle,
-        steps, stepLabels: sel.labels,
+        steps, stepLabels: sel.labels, rotulos: sel.rotulos,
         tooltipLabel: action.label,
         getTooltipInfo: action.getTooltipInfo,
         onChange: (value) => {
@@ -2324,6 +2325,7 @@ export function buildPanel4(app) {
         labelB: switchDef.labelB || 'B',
         name: switchDef.name || '',
         modulo: moduleId === 'upperKeyboard' ? 'Upper Keyboard' : 'Lower Keyboard',
+        rotulos: switchDef.rotulos,
         initial: 'a'
       });
     };

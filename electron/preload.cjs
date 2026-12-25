@@ -47,7 +47,14 @@ window.multicanalAPI = {
   /** Están puestas pero no sirven */
   fallo: (motivo) => ipcRenderer.send('multicanal:fallo', motivo),
   /** El servidor de sonido propio se ha parado con la aplicación abierta */
-  alCaer: (callback) => ipcRenderer.on('multicanal:caido', () => callback())
+  alCaer: (callback) => ipcRenderer.on('multicanal:caido', () => callback()),
+  /** A dónde va cada toma en el sistema, y con qué aparatos y programas se puede unir (patchbay.cjs) */
+  cables: {
+    estado: () => ipcRenderer.invoke('multicanal:cables'),
+    alCambiar: (callback) => ipcRenderer.on('multicanal:cables', (event, estado) => callback(estado)),
+    /** Lleva una toma a estos sitios y a ninguno más; con null, a donde va de serie */
+    poner: (toma, sitios) => ipcRenderer.invoke('multicanal:ponerCables', toma, sitios)
+  }
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

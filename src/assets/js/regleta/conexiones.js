@@ -35,12 +35,24 @@ export class Conexiones {
 
   get multi() { return this.modal.outputMode === 'multichannel'; }
 
-  /** ¿Se unen tomas con lo que hay abierto en el sistema? */
-  get porElSistema() { return this.multi && !!this.sistema?.vivo; }
+  /**
+   * ¿Se une su toma con lo que hay abierto en el sistema? Si en la tabla se le ha dado la toma de otro, lo que hay que
+   * enseñar es eso.
+   */
+  porElSistema(enchufe) {
+    if (!this.multi || !this.sistema?.vivo) return false;
+    const nombre = tablaDe(enchufe, true);
+    return this._canales(enchufe).every((_, c) => {
+      const cruce = cruceDe(enchufe, c);
+      return this._cruzado(nombre, cruce) === this.modal.esDeSerie(nombre, ...cruce);
+    });
+  }
+
+  _cruzado(nombre, [f, c]) { return this.modal[nombre]?.[f]?.[c] === true; }
 
   /** A dónde se puede llevar este enchufe. @returns {Grupo[]} */
   grupos(enchufe) {
-    if (this.porElSistema) return this.sistema.grupos(enchufe);
+    if (this.porElSistema(enchufe)) return this.sistema.grupos(enchufe);
     const { modal } = this;
     const nombre = modal.nombreDeLaTarjeta(enchufe.sale);
     const canales = this._canales(enchufe);
@@ -66,12 +78,9 @@ export class Conexiones {
 
   /** Los sitios a los que va. @returns {Sitio[]} */
   unidos(enchufe) {
-    if (this.porElSistema) return this.sistema.unidos(enchufe);
-    const tabla = this.modal[tablaDe(enchufe, this.multi)];
-    return this.grupos(enchufe)[0].sitios.filter(({ id }) => {
-      const [f, c] = cruceDe(enchufe, Number(id));
-      return tabla?.[f]?.[c] === true;
-    });
+    if (this.porElSistema(enchufe)) return this.sistema.unidos(enchufe);
+    const nombre = tablaDe(enchufe, this.multi);
+    return this.grupos(enchufe)[0].sitios.filter(({ id }) => this._cruzado(nombre, cruceDe(enchufe, Number(id))));
   }
 
   estaUnido(enchufe, id) { return this.unidos(enchufe).some(s => s.id === id); }
@@ -80,31 +89,33 @@ export class Conexiones {
   quitar(enchufe, id) { return this._poner(enchufe, id, false); }
 
   _poner(enchufe, id, puesto) {
-    if (this.porElSistema) return this.sistema.poner(enchufe, id, puesto);
+    if (this.porElSistema(enchufe)) return this.sistema.poner(enchufe, id, puesto);
     return this.modal.ponerCruce(tablaDe(enchufe, this.multi), ...cruceDe(enchufe, Number(id)), puesto);
   }
 
   /** Pasa el cable de un sitio a otro, en un solo paso. */
   llevar(enchufe, de, a) {
-    if (this.porElSistema) return this.sistema.ponerVarios(enchufe, [[a, true], [de, false]]);
+    if (this.porElSistema(enchufe)) return this.sistema.ponerVarios(enchufe, [[a, true], [de, false]]);
     return this.modal.conHistorial(() => { this.quitar(enchufe, de); this.unir(enchufe, a); });
   }
 
   desconectar(enchufe) {
+    if (this.porElSistema(enchufe)) return this.sistema.desconectar(enchufe);
     const suyos = this.unidos(enchufe);
-    if (this.porElSistema) return this.sistema.ponerVarios(enchufe, suyos.map(s => [s.id, false]));
     return this.modal.conHistorial(() => { for (const { id } of suyos) this.quitar(enchufe, id); });
   }
 
   /** Solo lo de este enchufe. En el sistema, lo de serie es ir a la tarjeta por defecto. */
   deSerie(enchufe) {
-    if (this.porElSistema) return this.sistema.deSerie(enchufe);
     const nombre = tablaDe(enchufe, this.multi);
+    const porElSistema = this.porElSistema(enchufe);
+    if (porElSistema) this.sistema.deSerie(enchufe);
     return this.modal.conHistorial(() => {
+      if (enchufe.clase === 'mic') this.modal.ponerDestinoDeMicro(enchufe.indice, enchufe.indice);
+      if (porElSistema) return;
       for (const { id } of this.grupos(enchufe)[0].sitios) {
         this._poner(enchufe, id, this.modal.esDeSerie(nombre, ...cruceDe(enchufe, Number(id))));
       }
-      if (enchufe.clase === 'mic') this.modal.ponerDestinoDeMicro(enchufe.indice, enchufe.indice);
     });
   }
 

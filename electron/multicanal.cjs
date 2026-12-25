@@ -9,12 +9,15 @@
  * Chromium se conecta una sola vez, al arrancar. Por eso entrar en este modo pide volver a abrir la
  * aplicación, y por eso se apunta en un fichero: lo que guarda la página no se puede leer tan pronto.
  *
+ * A dónde va cada toma lo lleva patchbay.cjs.
+ *
  * @see /MULTICANAL-WEB.md
  */
 
 const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { Patchbay } = require('./patchbay.cjs');
 
 const OCHO = 'front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right';
 const numeradas = (prefijo, n) => Array.from({ length: n }, (_, i) => `${prefijo}${i + 1}`);
@@ -27,7 +30,7 @@ const SALIDAS = [
 // Chromium captura de dos en dos, a 16 bits y sin cuadrar unos pares con otros. Estas las deja
 // PipeWire en una tubería. Van en tres, de ocho, de cuatro y de dos: si se llena, la tubería se corta por un
 // múltiplo de 4096 bytes, y así nunca parte una muestra por la mitad ni baila los canales.
-// El micrófono entra solo por los primeros amplificadores.
+// El micrófono entra solo por los primeros amplificadores: lo enlaza patchbay.cjs o, si no se puede, el sistema.
 const ENTRADAS = [
   { nombre: 'SynthiGME Input', tomas: numeradas('input_amp_', 8), tuberia: 'entradas' },
   { nombre: 'SynthiGME Return', tomas: numeradas('Return_', 4), tuberia: 'retornos', suelta: true },
@@ -50,21 +53,24 @@ function cargarSalida({ nombre, tomas }) {
   return `  { cmd = "load-module" args = ${JSON.stringify(args)} }`;
 }
 
-function cargarEntrada({ nombre, tomas, tuberia, suelta }, carpeta) {
+function cargarEntrada({ nombre, tomas, tuberia, suelta }, carpeta, sueltas) {
   return `  { name = libpipewire-module-pipe-tunnel args = {
       tunnel.mode = capture
       pipe.filename = ${JSON.stringify(path.join(carpeta, tuberia))}
       audio.format = F32LE audio.rate = 48000 audio.channels = ${tomas.length}
       audio.position = [ ${tomas.map((_, i) => `AUX${i}`).join(' ')} ]
       stream.props = {
-        node.name = ${nodo(nombre)} node.description = "${nombre}" node.group = synthigme${suelta ? ' node.autoconnect = false' : ''}
+        node.name = ${nodo(nombre)} node.description = "${nombre}" node.group = synthigme${suelta || sueltas ? ' node.autoconnect = false' : ''}
         node.channel-names = "[ ${tomas.join(', ')} ]"
       }
   } }`;
 }
 
-/** La configuración de nuestro servidor de sonido, que vive en `carpeta`. */
-function configuracion(carpeta) {
+/**
+ * La configuración de nuestro servidor de sonido, que vive en `carpeta`.
+ * @param {boolean} [sueltas] que el sistema no enlace ninguna entrada: ya se hará
+ */
+function configuracion(carpeta, sueltas = false) {
   return `context.properties = { }
 context.spa-libs = {
   audio.convert.* = audioconvert/libspa-audioconvert
@@ -77,7 +83,7 @@ context.modules = [
   { name = libpipewire-module-adapter }
   { name = libpipewire-module-metadata }
   { name = libpipewire-module-protocol-pulse args = { } }
-${ENTRADAS.map(e => cargarEntrada(e, carpeta)).join('\n')}
+${ENTRADAS.map(e => cargarEntrada(e, carpeta, sueltas)).join('\n')}
 ]
 pulse.cmd = [
 ${SALIDAS.map(cargarSalida).join('\n')}
@@ -94,6 +100,12 @@ pulse.rules = [ ]
 /** Las salidas, en el orden en que van a la tarjeta del sistema: mezclas, canales y envíos. */
 const [CANALES, MEZCLAS] = SALIDAS.map(({ nombre, tomas }) => tomas.map(toma => `${nodo(nombre)}:monitor_${toma}`));
 const POR_ORDEN = [...MEZCLAS.slice(0, 4), ...CANALES, ...MEZCLAS.slice(4)];
+
+/** Las tomas para patchbay.cjs, con el nombre de su puerto y su sitio de serie en la tarjeta por defecto. */
+const TOMAS = [
+  ...POR_ORDEN.map((puerto, orden) => ({ toma: puerto.split(':monitor_')[1], puerto, sale: true, orden })),
+  ...ENTRADAS.flatMap(({ nombre, tomas, suelta }) => tomas.map((toma, i) => ({ toma, puerto: `${nodo(nombre)}:input_${toma}`, sale: false, orden: suelta ? -1 : i })))
+];
 
 // Nuestro servidor vive lo que viva la aplicación, aunque a ella la maten: cuando se cierra la
 // tubería, se para y se limpia.
@@ -113,11 +125,14 @@ class Multicanal {
    * @param {Object} opciones
    * @param {string} opciones.fichero - Donde se apunta si se quiere este modo
    * @param {Function} [opciones.alCaer] - Si el servidor se para antes de tiempo
+   * @param {Function} [opciones.alCambiarCables] - Con el estado de los cables (patchbay.cjs)
+   * @param {Function} [opciones.esNuestro] - ¿Es de la aplicación este proceso?
    */
-  constructor({ fichero, alCaer = () => {} }) {
-    this.fichero = fichero;
-    this.alCaer = alCaer;
+  constructor({ fichero, alCaer = () => {}, alCambiarCables = () => {}, esNuestro }) {
+    Object.assign(this, { fichero, alCaer, alCambiarCables, esNuestro });
     this.servidor = null;
+    /** @type {Patchbay|null} */
+    this.cables = null;
     this.programa = this._buscarPrograma();
   }
 
@@ -126,9 +141,11 @@ class Multicanal {
     if (process.platform !== 'linux') return null;
     this.sitio = process.env.PIPEWIRE_RUNTIME_DIR || process.env.XDG_RUNTIME_DIR;
     if (!this.sitio || !fs.existsSync(path.join(this.sitio, 'pipewire-0'))) return null;
-    return [...(process.env.PATH || '').split(':'), '/usr/bin']
-      .map(dir => path.join(dir, 'pipewire-pulse'))
-      .find(ruta => fs.existsSync(ruta)) ?? null;
+    return this._programa('pipewire-pulse');
+  }
+
+  _programa(nombre) {
+    return [...(process.env.PATH || '').split(':'), '/usr/bin'].map(dir => path.join(dir, nombre)).find(ruta => fs.existsSync(ruta)) ?? null;
   }
 
   _leer() {
@@ -144,8 +161,13 @@ class Multicanal {
     return { posible: !!this.programa, activo: !!this.servidor };
   }
 
+  /** Sin perder lo demás: a dónde va cada toma se recuerda aunque se deje el modo. */
+  _apuntar(cambios) {
+    fs.writeFileSync(this.fichero, JSON.stringify({ ...this._leer(), ...cambios }));
+  }
+
   pedir(activo) {
-    fs.writeFileSync(this.fichero, JSON.stringify({ activo }));
+    this._apuntar({ activo });
   }
 
   /** Arrancó y no sirvió: la próxima vez, en estéreo, hasta que se vuelva a pedir. */
@@ -163,7 +185,8 @@ class Multicanal {
     try {
       const carpeta = fs.mkdtempSync(path.join(this.sitio, 'synthigme-'));
       const enchufe = path.join(carpeta, 'pulse');
-      fs.writeFileSync(path.join(carpeta, 'pulse.conf'), configuracion(carpeta));
+      const conCables = !!this._programa('pw-dump');
+      fs.writeFileSync(path.join(carpeta, 'pulse.conf'), configuracion(carpeta, conCables));
       // El AppImage pone por delante sus bibliotecas, y ese programa es del sistema
       const { LD_LIBRARY_PATH, ...env } = process.env;
       const servidor = spawn('/bin/sh', ['-c', VIGILANTE, 'sh', this.programa, carpeta],
@@ -179,11 +202,19 @@ class Multicanal {
       servidor.on('exit', () => {
         if (!this.servidor) return;
         this.servidor = null;
+        this._soltarCables();
         this.alCaer();
       });
       this.servidor = servidor;
       this.carpeta = carpeta;
       process.env.PULSE_SERVER = `unix:${enchufe}`;
+      if (conCables) {
+        this.cables = new Patchbay({
+          tomas: TOMAS, elegidos: this._leer().cables, esNuestro: this.esNuestro, alCambiar: this.alCambiarCables,
+          guardar: (cables) => this._apuntar({ cables })
+        });
+        this.cables.arrancar();
+      } else this.enlazarConLaTarjeta().catch(err => console.error('[Multicanal] Sin enlazar con la tarjeta:', err.message));
       return true;
     } catch (err) {
       this.fallo(err.message);
@@ -192,7 +223,7 @@ class Multicanal {
   }
 
   /**
-   * Enlaza las primeras salidas con las tomas que tenga la tarjeta por defecto, para que se oiga sin
+   * Sin `pw-dump` no hay cables que llevar. Enlaza las primeras salidas con las tomas que tenga la tarjeta por defecto, para que se oiga sin
    * más: en estéreo, Pan 1-4. A partir de ahí manda quien lo use, desde qpwgraph.
    */
   async enlazarConLaTarjeta() {
@@ -217,11 +248,18 @@ class Multicanal {
     return ENTRADAS.map(({ tomas, tuberia }) => ({ ruta: path.join(this.carpeta, tuberia), canales: tomas.length }));
   }
 
+  _soltarCables() {
+    this.cables?.parar();
+    this.cables = null;
+  }
+
   parar() {
     const { servidor } = this;
+    // Antes que el servidor: lo que se suelte al cerrarlo no es que alguien lo haya quitado
+    this._soltarCables();
     this.servidor = null;
     servidor?.stdin.end();
   }
 }
 
-module.exports = { Multicanal, configuracion };
+module.exports = { Multicanal, configuracion, TOMAS };

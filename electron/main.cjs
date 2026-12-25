@@ -44,11 +44,13 @@ const multicanal = new Multicanal({
   fichero: path.join(app.getPath('userData'), 'multicanal.json'),
   alCaer: () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('multicanal:caido');
-  }
+  },
+  alCambiarCables: (estado) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('multicanal:cables', estado);
+  },
+  esNuestro: (pid) => app.getAppMetrics().some(p => p.pid === pid)
 });
-if (esLaPrimera && multicanal.arrancar()) {
-  multicanal.enlazarConLaTarjeta().catch(err => console.error('[Multicanal] Sin enlazar con la tarjeta:', err.message));
-}
+if (esLaPrimera) multicanal.arrancar();
 let volverAAbrir = false;
 
 app.on('second-instance', () => {
@@ -519,6 +521,10 @@ ipcMain.on('multicanal:cerrarEntradas', () => {
 ipcMain.on('multicanal:seguir', () => multicanal.pedir(true));
 ipcMain.on('multicanal:dejar', () => multicanal.pedir(false));
 ipcMain.on('multicanal:fallo', (event, motivo) => multicanal.fallo(motivo));
+
+// Los cables con los programas y aparatos del sistema (patchbay.cjs)
+ipcMain.handle('multicanal:cables', () => multicanal.cables?.estado() ?? { vivo: false });
+ipcMain.handle('multicanal:ponerCables', (event, toma, sitios) => multicanal.cables?.poner(toma, sitios));
 
 // Cuando Electron esté listo, crear ventana
 app.whenReady().then(() => {

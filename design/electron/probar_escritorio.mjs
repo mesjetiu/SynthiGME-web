@@ -336,6 +336,26 @@ await paso('un oscilador suena y se graba', async () => {
   assert.ok(r.pico > 0.01 && r.segundos > 2, `${nombre}: ${JSON.stringify(r)}`);
   return `${nombre}: ${JSON.stringify(r)}`;
 });
+await paso('la regleta: la luz de la clavija sigue al sonido, y un enchufe se une y se quita en su caja', async () => {
+  const mira = () => pagina(() => {
+    const el = (id, q) => document.querySelector(`[data-enchufe="${id}"] ${q}`);
+    return { luz: el('pan-1', '.regleta-piloto').className, puesta: !el('out-3', '.regleta-clavija').hidden, unido: window._synthApp.audioSettingsModal.outputRouting[2][0] };
+  });
+  assert.match((await mira()).luz, /esta-viva/);
+  await pagina(() => window.__synthAnimateToPanel('panel-a', 100));
+  await dormir(1500);
+  await page.click('[data-enchufe="out-3"]');
+  for (const unido of [true, false]) {
+    await page.click('.conexiones-caja [data-sitio="0"]');
+    await dormir(300);
+    const { luz, ...hay } = await mira();
+    assert.deepEqual(hay, { puesta: unido, unido });
+    if (unido) await foto('regleta');
+  }
+  await page.keyboard.press('Escape');
+  await pagina(() => window.__synthAnimateToPanel(null, 100));
+  await dormir(1200);
+});
 await paso('los tutoriales y los teclados', async () => {
   await pulsar('aprender', 1500);
   const cuantos = await pagina(() => document.querySelectorAll('.tutorial-tarjeta.es-menu [data-tutorial]').length);

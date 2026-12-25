@@ -18,7 +18,7 @@ arranca() {
   tarjeta sink_name=interfaz channels=8 channel_map=aux0,aux1,aux2,aux3,aux4,aux5,aux6,aux7 sink_properties='priority.session=500 priority.driver=900'
 }
 conapp() {
-  echo '{"activo":true}' > "$DATOS/multicanal.json"
+  node -e 'const f=process.argv[1],fs=require("fs");let a={};try{a=JSON.parse(fs.readFileSync(f))}catch{}fs.writeFileSync(f,JSON.stringify({...a,activo:true}))' "$DATOS/multicanal.json"
   export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
   MAS=${1:+$(realpath "$1")} PATH=$AQUI/env:$P/usr/bin:$PATH LD_LIBRARY_PATH=$LDP xvfb-run -a "$(command -v node)" "$AQUI/abre.mjs"
 }

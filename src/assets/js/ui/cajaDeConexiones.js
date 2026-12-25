@@ -148,6 +148,7 @@ export class CajaDeConexiones {
     this._vuelve = vuelve;
     document.body.append(this.capa);
     this.pintar();
+    this._verLoUnido();
     const { modal } = this.conexiones;
     modal.refreshDevices();
     const alPulsar = (e) => {
@@ -216,6 +217,14 @@ export class CajaDeConexiones {
     this.lista.replaceChildren(...dentro);
     if (enfocado !== undefined) this.lista.querySelector(`[data-sitio="${CSS.escape(enfocado)}"]`)?.focus({ preventScroll: true });
     this._medir();
+  }
+
+  /** Con muchos sitios no caben todos: que se vea a dónde va el primer cable. */
+  _verLoUnido() {
+    const boca = this.lista.querySelector('.conexiones-sitio[aria-pressed="true"]')?.getBoundingClientRect();
+    if (!boca) return;
+    const lista = this.lista.getBoundingClientRect();
+    if (boca.bottom > lista.bottom) this.lista.scrollTop += boca.top - lista.top - (lista.height - boca.height) / 2;
   }
 
   _cabeceraDe(grupo) {

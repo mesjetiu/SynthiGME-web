@@ -52,7 +52,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | pendiente |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | E1b | Cómo está el Synthi, segunda parte: las últimas órdenes y los avisos, con el informe para copiar | pendiente, detrás de E1a |
-| **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **en curso** (25-dic-2026) |
+| **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **hecho** (25-dic-2026) |
 | V1b | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en Ajustes y en el menú, y el escritorio | pendiente, detrás de V1a |
 | **M2** | **Las flechas de los diales, en su centro** (lo ha visto Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2: con el dial en 5, la flecha queda a la derecha; «revisa si pasa en más sitios»): medir todos los mandos de todos los paneles contra la punta de su flecha, y también lo demás (él mismo, después: «no solo mandos, también voltímetros, etc. Todo»), arreglar los que se desvíen y fijarlo con un test | **en curso** (25-dic-2026) |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
@@ -532,6 +532,22 @@ algunos editores de texto […] muy útil para saber dónde estás y dónde te e
   En el móvil, más pequeño y solo mientras se mueve la vista, que si no tapa mandos. Sin estorbar a ventanas, tarjetas de los tutoriales ni barra rápida, y sin gastar fotogramas.
 - **V1b**: arrastrar el recuadro mueve la vista; una opción para quitarlo, en Ajustes y en el menú; y todo ello en el escritorio.
 
+### Lo hecho y lo que queda (V1a, 25-dic-2026)
+
+- `ui/minimapa.js` (lo que se ve) y `utils/minimapaGeometria.js` (las cuentas, con test). El dibujo es una foto del Synthi hecha de antemano, `assets/panels/minimapa.webp` (50 KB): `design/minimapa/dibujar.mjs` la rehace si
+  cambia el aspecto de los paneles. Sale con la señal que aplana los paneles, abajo a la derecha, por debajo de cualquier ventana; con la tarjeta de un tutorial abajo, encima de ella. Con «Sin desplazar» no sale.
+- La navegación llama a `minimapa.seguir()` en `render()`: el recuadro va en el mismo fotograma, solo con `transform`. Pulsar llama a `animarAPunto`. Los viajes de la vista comparten ahora `viajar()`: uno nuevo deja el anterior, y uno
+  de duración 0 ya no divide por cero.
+- Probado con `design/minimapa/probar.mjs` en Chromium, Firefox y WebKit, en los tres tamaños. En el escritorio no se ha abierto: es la misma página.
+- **Medido** (`medir_arrastre.mjs`, CPU frenada ×4, dos pasadas alternadas de cinco pausas): el hilo principal en los primeros 150 ms, 103 ms con minimapa y 88 sin él; arrastres con algún fotograma largo, 5 de 10 con él y 3 de 10 sin él.
+  Cuesta algo, poco, y las medidas bailan. Falta verlo en un móvil de verdad.
+- `probar_vivo.mjs` da «MAL» en el panel 4, un deslizador del 7 y a veces un pin del 5 también sin el minimapa. La perilla del panel 3 salió «MAL» las dos veces con él y bien la única sin él: es la foto del panel en la vista general,
+  donde el minimapa no está, y **no se ha averiguado por qué**.
+- **V1b** empieza en el `pointerdown` de `ui/minimapa.js`: capturar el puntero y, al moverlo, llevar la vista sin animar (hace falta un `irA` sin viaje). Y para quitarlo, la condición `sale` de `seguir()`.
+
+De paso, un fallo que vio Carlos en su tablet: el círculo de los tutoriales salía corrido (`tutoriales/aro.js`). Si la tarjeta gráfica le quita el lienzo a la página, nadie avisaba de que la vista se movía. Guiones:
+`design/tutoriales/aro_en_su_sitio.mjs` (diez pantallas) y `aro_sin_lienzo.mjs`.
+
 ## A6 a A12. Los tutoriales
 
 Diseño, formato, catálogo y fuentes, en `TUTORIALES.md`; cómo se hicieron los últimos, en los eslabones 4 y 5 de `CADENA-2026-12.md`. El Handbook es la primera fuente; la página que se cite se afina antes a
@@ -698,3 +714,5 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **El modo concierto** (M1b): ☰ → «Sin desplazar», y a tocar con varios dedos: una tecla o un mando sujeto, y con otro dedo pines, conmutadores y deslizadores. ¿Obedece todo a la primera?
 - **La pantalla de carga** (S2): ¿se entiende lo que va haciendo, y pasa bien a la escena? En el móvil es donde más se ve.
 - **Cómo está el Synthi** (E1a): ☰ → Cómo está el Synthi, con un patch puesto. ¿Se entiende por qué algo no suena? ¿Estorba la ventana en el móvil?
+- **El minimapa** (V1a): acercarse a un panel y moverse. En el ordenador, ¿estorba abajo a la derecha? En el móvil, ¿sale a tiempo, dura lo justo y sigue igual de fluido el arrastre?
+- **El círculo de los tutoriales, en la tablet**: en «Haz sonar un oscilador», moverse con el dedo y salir y volver a la aplicación. ¿Sigue encima del mando?

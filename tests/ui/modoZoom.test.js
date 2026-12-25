@@ -90,7 +90,7 @@ describe('Modo zoom: la navegación de la vista general', () => {
 
   it('el doble toque, en el modo zoom, acerca o aleja el panel y no abre PiP', () => {
     const i = nav.indexOf('function handleZoomToggle()');
-    const bloque = nav.slice(i, i + 700);
+    const bloque = nav.slice(i, nav.indexOf('\n    }\n', i));
     const zoom = bloque.indexOf('if (isModoZoom())');
     const pip = bloque.indexOf('__synthToggleRememberedPip');
     assert.ok(zoom > 0 && pip > zoom, 'el modo zoom se decide antes de tocar las PiP');

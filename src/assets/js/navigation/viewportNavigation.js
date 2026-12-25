@@ -2227,7 +2227,8 @@ export function setupPanelShortcutBadges() {
 // }
 
 /**
- * Configura doble tap/click en paneles para alternar detach/return vía PiP.
+ * Configura doble tap/click en paneles para alternar detach/return vía PiP. En el modo zoom, acerca el panel; y ya de
+ * cerca, vuelve al Synthi entero, también desde la madera y los huecos que hay entre panel y panel.
  */
 export function setupPanelDoubleTapZoom() {
   const DOUBLE_TAP_DELAY = 300;
@@ -2250,8 +2251,12 @@ export function setupPanelDoubleTapZoom() {
     '[data-prevent-pan="true"]'
   ].join(',');
 
-  IDS_DE_PANEL.forEach(panelId => {
-    const panel = document.getElementById(panelId);
+  // La madera y los huecos: lo que no es ni un panel ni el teclado, que tienen el suyo
+  const mueble = document.getElementById('viewportOuter');
+  const esMadera = (el) => !el.closest(`.panel, #${ID_TECLADO}`);
+
+  [...IDS_DE_PANEL, null].forEach(panelId => {
+    const panel = panelId ? document.getElementById(panelId) : mueble;
     if (!panel) return;
 
     // Estado separado para touch (táctil).
@@ -2264,6 +2269,7 @@ export function setupPanelDoubleTapZoom() {
     let lastTouchEndTime = 0;
 
     function isInteractiveElement(el) {
+      if (!panelId && !(isModoZoom() && esMadera(el))) return true;
       if (!el || el === panel) return false;
       return !!el.closest(INTERACTIVE_SELECTORS);
     }
@@ -2277,6 +2283,7 @@ export function setupPanelDoubleTapZoom() {
         if (candado.panLocked || candado.zoomLocked) return;
         const nav = window.__synthNavState;
         const ampliado = nav.scale / nav.escalaDeEncaje() > APLANADO.volver;
+        if (!ampliado && !panelId) return;
         window.__synthAnimateToPanel?.(ampliado ? null : panelId, 600);
         return;
       }

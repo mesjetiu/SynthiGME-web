@@ -136,6 +136,58 @@ describe('Doble tap táctil en el canvas principal', () => {
 
 describe('Cobertura de paneles soportados', () => {
   it('recorre la lista única de paneles', () => {
-    assert.match(doubleTapSection, /IDS_DE_PANEL\.forEach\(panelId =>/);
+    assert.match(doubleTapSection, /\[\.\.\.IDS_DE_PANEL, null\]\.forEach\(panelId =>/);
+  });
+});
+
+describe('Doble toque en la madera, entre panel y panel (modo zoom)', () => {
+  let idas, madera, enPanel, enTeclado;
+
+  before(async () => {
+    const { JSDOM } = await import('jsdom');
+    await import('../mocks/localStorage.mock.js');
+    const { window } = new JSDOM('<div id="viewportOuter"><div id="viewportInner"><div class="hueco"></div><div class="panel" id="panel-3"><i></i></div><div id="tecladoEnMueble"><b></b></div></div></div>', { url: 'http://localhost/' });
+    Object.assign(globalThis, { window, document: window.document });
+    globalThis.requestAnimationFrame ??= () => 0;
+    const { setupPanelDoubleTapZoom } = await import('../../src/assets/js/navigation/viewportNavigation.js');
+    const { setModoTrabajo } = await import('../../src/assets/js/utils/muebleState.js');
+    setModoTrabajo?.('zoom');
+    window.__synthAnimateToPanel = (que) => idas.push(que);
+    setupPanelDoubleTapZoom();
+    [madera, enPanel, enTeclado] = ['.hueco', '.panel i', '#tecladoEnMueble b'].map(q => document.querySelector(q));
+  });
+
+  const doble = (el, veces = 2) => {
+    for (let i = 0; i < veces; i++) {
+      const e = new window.Event('touchend', { bubbles: true, cancelable: true });
+      Object.assign(e, { touches: [], changedTouches: [{ clientX: 10, clientY: 10 }] });
+      el.dispatchEvent(e);
+    }
+  };
+  const con = (scale) => { idas = []; window.__synthNavState = { scale, escalaDeEncaje: () => 0.1 }; };
+
+  it('de cerca, vuelve al Synthi entero', () => {
+    con(0.8);
+    doble(madera, 1);
+    assert.deepEqual(idas, [], 'un toque solo, nada');
+    doble(madera, 1);
+    assert.deepEqual(idas, [null]);
+  });
+
+  it('un panel sigue siendo cosa suya, y se atiende una sola vez', () => {
+    con(0.8);
+    doble(enPanel);
+    assert.deepEqual(idas, [null]);
+    con(0.1);
+    doble(enPanel);
+    assert.deepEqual(idas, ['panel-3']);
+  });
+
+  it('con el Synthi entero no hace nada, ni en el teclado, que tiene su propio doble toque', () => {
+    con(0.1);
+    doble(madera);
+    con(0.8);
+    doble(enTeclado);
+    assert.deepEqual(idas, []);
   });
 });

@@ -21,6 +21,13 @@
  *   seno, más puro que el de los osciladores 1 a 6, pp. 25 y 26; el ruido a punto de cantar, los silbidos, el vapor y el
  *   portamento, pp. 27 y 28; el banco de octavas, lo que sube la señal y el zumbido, pp. 47 y 48. Buscar los armónicos con el
  *   filtro, los intervalos entre ellos y Helmholtz: Grogono, pp. 21 y 22. Lo que se dice que se oye: medir_filtros.mjs.
+ * - Las envolventes: que un sonido, además de fuerte o flojo, es largo o corto, y que casi toda la música son sonidos que empiezan y
+ *   acaban, Grogono, p. 14; imitar instrumentos con sus tiempos y oír la misma envolvente a otra altura, p. 15; mandar con ella en la
+ *   altura y en el filtro, pp. 27 y 28. El pulsador GATE, «Handbook for Synthi 100», p. 34 (allí es rojo; en
+ *   la máquina de Cuenca, negro); los modos, pp. 35 y 36; que el disparo ha
+ *   de durar más que el Delay, p. 36; varias envolventes con el mismo disparo, y un joystick a todos los tiempos, p. 38. Los del
+ *   selector y los tiempos de los mandos, los de la máquina de Cuenca: module_research/envelope_shapers/comprobacion_2026-12.md. Lo
+ *   que se dice que se oye: design/tutoriales/medir_envolventes.mjs.
  * - Los pines: el blanco, de 100K, para casi todo; el verde, de 68K; uno de 1M para cuando hace falta poco; el rojo, de
  *   2K7, solo para el osciloscopio; y nunca un puente: «Handbook for Synthi 100», pp. 2, 84 y 85.
  * - Las tres salidas de un teclado, su memoria, el disparo a más 5, la pulsación a un filtro y la afinación hacia el 9:
@@ -157,6 +164,7 @@ export default {
     historia: 'La historia',
     ondas: 'Las ondas',
     filtros: 'Los filtros',
+    envolventes: 'Las envolventes',
     control: 'Unos mandan en otros',
     teclados: 'Los teclados',
     secuenciador: 'El secuenciador',
@@ -1578,6 +1586,404 @@ export default {
           pie: 'Ahora, solo la tercera.',
           antes: 'Oír la de antes',
           ahora: 'Volver a esta'
+        }
+      }
+    },
+    'de-un-pitido-a-una-nota': {
+      titulo: 'De un pitido a una nota',
+      portada: 'Un oscilador encendido no toca notas: pita, y no para nunca. Una envolvente le da un principio y un final.',
+      montado: 'El oscilador 1 va directo al canal 1 y ya suena. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Eso es una envolvente',
+        texto: 'Es una mano en el volumen: lo abre cuando se lo mandas y lo cierra después. El Synthi 100 tiene tres. Cómo abre y cómo cierra lo deciden cuatro mandos: «Ataque, caída, sostenido y extinción».'
+      },
+      pasos: {
+        pitido: {
+          titulo: 'Un sonido sin final',
+          texto: 'Esto que suena es siempre igual: ni empieza ni acaba. Lo que brilla es la envolvente 1, y lo va a arreglar. El sonido pasa por dentro, y ella le sube y le baja el volumen.',
+          pie: 'Debajo, lo que se tiene pulsado. Encima, el volumen: sube, baja un poco, se queda y se apaga.',
+          dato: 'Peter Grogono lo contaba así en 1972: la música está hecha casi por completo de sonidos que empiezan y acaban.'
+        },
+        desviar: {
+          titulo: 'Que pase por la envolvente',
+          nombre: ['el pin que sobra, fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de audio, a la izquierda del pupitre.', 'Brilla otro agujero de la misma matriz.', 'Y queda uno, el de salida.'],
+          raton: [
+            'Quita el pin que lleva el oscilador al canal: haz clic en él (fila {fila}, columna {columna}).',
+            'Mete el oscilador en la envolvente: haz clic donde se cruzan la fila {fila} (oscilador 1) y la columna {columna} (envolvente 1).',
+            'Y sácala por el canal 1: fila {fila} (envolvente 1), columna {columna} (canal 1).'
+          ],
+          dedo: [
+            'Quita el pin que lleva el oscilador al canal: toca dos veces el de la fila {fila}, columna {columna}.',
+            'Mete el oscilador en la envolvente: toca donde se cruzan la fila {fila} (oscilador 1) y la columna {columna} (envolvente 1). El primer toque lo señala y el segundo pone el pin.',
+            'Y sácala por el canal 1: fila {fila} (envolvente 1), columna {columna} (canal 1).'
+          ],
+          hecho: 'Silencio. El oscilador sigue pitando, pero la envolvente está cerrada y no lo deja pasar.'
+        },
+        pulsar: {
+          titulo: 'Ábrela a mano',
+          nombre: 'el pulsador de la envolvente 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.',
+          raton: 'Pulsa tres veces el botón negro. Unas, un instante; otras, mantenlo.',
+          dedo: 'Pulsa tres veces el botón negro. Unas, un instante; otras, mantenlo.',
+          hecho: 'Ya son notas: duran lo que dura tu dedo. El piloto rojo se enciende mientras la envolvente está abierta.',
+          pie: 'Suena lo que pulsas, ni más ni menos.'
+        },
+        apagarse: {
+          titulo: 'Que no se corte',
+          nombre: ['Release de la envolvente 1', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla en la envolvente 1: es Release, lo que tarda en apagarse.', 'Brilla otra vez el pulsador negro.'],
+          raton: ['Sube Release de 4 a casi 7.', 'Pulsa el botón, suéltalo y escucha cómo acaba.'],
+          dedo: ['Toca el mando y sube Release de 4 a casi 7.', 'Pulsa el botón, suéltalo y escucha cómo acaba.'],
+          hecho: 'Ahora la nota se va apagando después de soltar, como una campana o como en una sala grande.',
+          pie: 'En blanco, lo que suena después de soltar.'
+        },
+        'otra-altura': {
+          titulo: 'La misma, en otra nota',
+          nombre: ['la frecuencia del oscilador 1', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla en el panel 3, arriba: es la frecuencia del oscilador 1.', 'Vuelve al panel 1, al pulsador negro.'],
+          raton: ['Cambia la nota: sube o baja un buen trozo la frecuencia. Aún no la oirás.', 'Y ahora pulsa dos veces.'],
+          dedo: ['Cambia la nota: toca el mando y sube o baja un buen trozo la frecuencia. Aún no la oirás.', 'Y ahora pulsa dos veces.'],
+          hecho: 'La envolvente no sabe de notas: hace lo mismo con cualquier sonido que pase por ella.'
+        }
+      }
+    },
+    'los-cuatro-tiempos': {
+      titulo: 'Ataque, caída, sostenido y extinción',
+      portada: 'Con el mismo sonido y cuatro mandos vas a hacer un golpe, una cuerda pulsada, un soplo y un arco. Lo que cambia es solo cómo empieza y cómo acaba.',
+      montado: 'Una sierra pasa por la envolvente 1 y sale por el canal 1. Está cerrada: no se oye nada hasta que pulses. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Cuatro instrumentos, un oscilador',
+        texto: 'Reconocemos un instrumento sobre todo por cómo empieza y cómo se apaga. Queda un quinto mando, Delay, el tiempo de antes: «El retardo».'
+      },
+      pasos: {
+        cuatro: {
+          titulo: 'Los cuatro mandos',
+          texto: 'Attack es lo que tarda en subir. Decay, lo que tarda en bajar después. Sustain, dónde se queda mientras pulsas. Release, lo que tarda en apagarse al soltar. Tres son tiempos; Sustain es un volumen.',
+          pie: 'Sube, cae, se queda mientras se pulsa y, al soltar, se apaga.'
+        },
+        golpe: {
+          titulo: 'Un golpe',
+          nombre: ['Sustain de la envolvente 1', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla en el panel 1, arriba a la izquierda: es Sustain, de la envolvente 1.', 'Brilla el pulsador negro de la envolvente 1, el que pone GATE.'],
+          raton: ['Está a 10: mientras pulsas, suena entero. Bájalo a 0, que no se quede en ningún sitio.', 'Mantén pulsado el botón negro un segundo entero.'],
+          dedo: ['Está a 10: mientras pulsas, suena entero. Toca el mando y bájalo a 0, que no se quede en ningún sitio.', 'Mantén pulsado el botón negro un segundo entero.'],
+          hecho: 'Un golpe corto, y silencio, aunque sigas pulsando. Sube de golpe, cae, y no tiene dónde quedarse.',
+          pie: 'En blanco, la caída. Se acaba mucho antes de soltar.'
+        },
+        cuerda: {
+          titulo: 'Una cuerda pulsada',
+          nombre: ['Decay de la envolvente 1', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla Decay, lo que tarda en caer.', 'Brilla otra vez el pulsador negro.'],
+          raton: ['Alarga la caída: sube Decay de 5 a 7.', 'Mantén pulsado el botón un segundo, o más.'],
+          dedo: ['Alarga la caída: toca Decay y súbelo de 5 a 7.', 'Mantén pulsado el botón un segundo, o más.'],
+          hecho: 'Una cuerda de guitarra o de clave: se ataca de golpe y se va apagando ella sola.',
+          pie: 'El mismo golpe, con la caída más larga.',
+          dato: 'De 5 a 7 parece poco, pero cada raya multiplica el tiempo casi por tres.'
+        },
+        sostener: {
+          titulo: 'Que se quede',
+          nombre: ['Sustain de la envolvente 1', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla otra vez Sustain.', 'Brilla el pulsador negro.'],
+          raton: ['He acortado un poco la caída. Sube ahora Sustain a casi 6, para que tenga dónde quedarse.', 'Mantén pulsado un segundo y medio, y suelta.'],
+          dedo: ['He acortado un poco la caída. Toca Sustain y súbelo a casi 6, para que tenga dónde quedarse.', 'Mantén pulsado un segundo y medio, y suelta.'],
+          hecho: 'Ataca fuerte, baja y se queda más flojo, hasta que sueltas. Eso ya no lo hace una cuerda pulsada: alguien sigue empujando.',
+          pie: 'En blanco, lo que se sostiene: dura lo que se pulse.',
+          dato: 'Casi todo el recorrido de Sustain está entre 4 y 6: por debajo apenas se oye, y desde poco más de 6 no baja nada.'
+        },
+        soplo: {
+          titulo: 'Un soplo',
+          nombre: ['Attack de la envolvente 1', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla Attack, lo que tarda en subir.', 'Brilla el pulsador negro.'],
+          raton: ['Hasta ahora todo empezaba de golpe. Sube Attack de 0 a 6.', 'Mantén pulsado un segundo.'],
+          dedo: ['Hasta ahora todo empezaba de golpe. Toca Attack y súbelo de 0 a 6.', 'Mantén pulsado un segundo.'],
+          hecho: 'Ya no hay golpe: el sonido llega, como cuando el aire tarda en llenar un tubo.',
+          pie: 'En blanco, el ataque: una cuesta donde antes había una pared.',
+          antes: 'Con el ataque de antes',
+          ahora: 'Volver al soplo'
+        },
+        arco: {
+          titulo: 'Un arco',
+          nombre: ['Attack de la envolvente 1', 'Release de la envolvente 1', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla otra vez Attack.', 'Brilla Release, lo que tarda en apagarse al soltar.', 'Brilla el pulsador negro.'],
+          raton: ['Un ataque más perezoso: sube Attack a 6 y medio, o un poco más.', 'Y que no se corte al soltar: sube Release de 3 a casi 7.', 'Mantén pulsado un segundo y medio, suelta y espera.'],
+          dedo: ['Un ataque más perezoso: toca Attack y súbelo a 6 y medio, o un poco más.', 'Y que no se corte al soltar: sube Release de 3 a casi 7.', 'Mantén pulsado un segundo y medio, suelta y espera.'],
+          hecho: 'Crece despacio y se va despacio, como un arco sobre la cuerda. Compáralo con la cuerda pulsada: es el mismo oscilador. Pulsa el botón en los dos.',
+          pie: 'En blanco, la extinción: lo que suena después de soltar.',
+          antes: 'Volver a la cuerda pulsada',
+          ahora: 'Volver al arco'
+        }
+      }
+    },
+    'el-retardo': {
+      titulo: 'El retardo',
+      portada: 'Una envolvente puede esperar antes de empezar. Con tres que esperan distinto, un solo disparo toca tres notas seguidas.',
+      montado: 'Tres osciladores (do, sol y do agudo) pasan cada uno por su envolvente. El oscilador 10, muy lento, dispara la primera cada dos segundos y pico. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Una orden, tres respuestas',
+        texto: 'Así se hacen los sonidos que entran por turnos: un golpe y detrás su cola, o un arpegio entero con un solo dedo. Las envolventes todavía saben otra cosa: «La que se repite sola».'
+      },
+      pasos: {
+        llamador: {
+          titulo: 'Quien llama a la puerta',
+          texto: 'Lo que se repite es la envolvente 1. No la pulsa nadie: la dispara el oscilador 10, tan lento que no se oye. Da un voltaje durante algo más de un segundo, lo quita otro tanto, y vuelta a empezar.'
+        },
+        'a-la-vez': {
+          titulo: 'Llama también a la segunda',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, a la derecha del pupitre.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (oscilador 10, pulso) y la columna {columna} (disparo de la envolvente 2).',
+          dedo: 'Toca donde se cruzan la fila {fila} (oscilador 10, pulso) y la columna {columna} (disparo de la envolvente 2): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'Do y sol a la vez: las dos envolventes reciben la misma orden y salen juntas.',
+          pie: 'Debajo, las llamadas del oscilador 10. Encima, las dos envolventes.'
+        },
+        detras: {
+          titulo: 'Que la segunda espere',
+          nombre: 'Delay de la envolvente 2',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es Delay, de la envolvente 2.',
+          raton: 'Sube Delay despacio hasta algo más de 0,8. Hasta 0,6 no notarás nada: el mando empieza ahí.',
+          dedo: 'Toca Delay y súbelo despacio hasta algo más de 0,8. Hasta 0,6 no notarás nada: el mando empieza ahí.',
+          hecho: 'Ahora el sol entra detrás del do. La orden les llega a la vez, pero la segunda cuenta antes de empezar.',
+          pie: 'La segunda sale más tarde, y por lo demás es igual.',
+          antes: 'Las dos a la vez',
+          ahora: 'Una detrás de otra',
+          dato: 'Cada raya de Delay es algo más de segundo y medio. A 10 esperaría quince segundos.'
+        },
+        'la-tercera': {
+          titulo: 'Y una tercera',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'Delay de la envolvente 3'],
+          donde: ['Brilla en la matriz de control.', 'Brilla en el panel 1: es Delay, de la envolvente 3.'],
+          raton: ['Dale la misma orden a la envolvente 3: fila {fila} (oscilador 10, pulso), columna {columna} (disparo de la 3).', 'Que espere el doble: sube su Delay hasta poco más de 1.'],
+          dedo: ['Dale la misma orden a la envolvente 3: toca donde se cruzan la fila {fila} (oscilador 10, pulso) y la columna {columna} (disparo de la 3).', 'Que espere el doble: toca su Delay y súbelo hasta poco más de 1.'],
+          hecho: 'Do, sol, do: un arpegio con un solo disparo.',
+          pie: 'Tres envolventes, tres esperas.'
+        },
+        demasiado: {
+          titulo: 'Si espera demasiado',
+          nombre: 'Delay de la envolvente 2',
+          donde: 'Brilla otra vez el Delay de la envolvente 2, la del sol.',
+          raton: 'Súbelo a 2 o más.',
+          dedo: 'Toca el mando y súbelo a 2 o más.',
+          hecho: 'El sol ha desaparecido. Cuando acaba de esperar, la orden ya se ha ido, y no empieza.',
+          pie: 'La segunda sigue esperando cuando se acaba la llamada.',
+          antes: 'Con la espera corta',
+          ahora: 'Volver a la larga',
+          dato: 'El manual de uso lo avisa: el disparo ha de durar más que el Delay.'
+        }
+      }
+    },
+    'la-que-se-repite': {
+      titulo: 'La que se repite sola',
+      portada: 'Cada envolvente tiene un selector con cinco maneras de obedecer. Una de ellas no espera a nadie.',
+      montado: 'El teclado de arriba manda ya la altura del oscilador 1 y dispara la envolvente 1. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Cinco maneras de obedecer',
+        texto: 'Gated hace caso a lo que dura la tecla; Triggered, solo a que la has bajado; Free Run, a nadie. Una envolvente que se repite sola es también un motor para mover otras cosas: «Mover otra cosa con ella».'
+      },
+      pasos: {
+        gated: {
+          titulo: 'Gated: lo que dure la tecla',
+          nombre: 'el teclado de arriba',
+          donde: 'Brilla el teclado de arriba, delante del Synthi.',
+          raton: 'El selector está en Gated, la de siempre. Mantén una tecla un segundo entero y suéltala.',
+          dedo: 'El selector está en Gated, la de siempre. Mantén una tecla un segundo entero y suéltala.',
+          hecho: 'La nota se sostiene mientras la tienes. Una tecla corta es una nota corta.',
+          pie: 'Una tecla corta y una larga: dos notas distintas.'
+        },
+        triggered: {
+          titulo: 'Triggered: siempre igual',
+          nombre: ['el selector de la envolvente 1', 'el teclado de arriba'],
+          donde: ['Brilla en el panel 1, arriba a la izquierda: es el selector de la envolvente 1.', 'Brilla el teclado de arriba.'],
+          raton: ['El selector no se arrastra: haz clic en él por el lado de Triggered y salta hasta ahí.', 'Vuelve al teclado y mantén otra vez una tecla un segundo.'],
+          dedo: ['El selector no se arrastra: tócalo por el lado de Triggered y salta hasta ahí.', 'Vuelve al teclado y mantén otra vez una tecla un segundo.'],
+          hecho: 'Se acaba enseguida, aunque sigas en la tecla. Solo cuenta que la has bajado: hace su recorrido entero, una vez.',
+          pie: 'Dure lo que dure la tecla, la nota es la misma.',
+          dato: 'El pulsador negro se salta el selector: con él siempre suena lo que tengas pulsado. Por eso aquí tocas teclas.'
+        },
+        libre: {
+          titulo: 'Free Run: no espera a nadie',
+          nombre: 'el selector de la envolvente 1',
+          donde: 'Brilla otra vez el selector.',
+          raton: 'Haz clic en él por el lado de Free Run, y no toques nada más.',
+          dedo: 'Tócalo por el lado de Free Run, y nada más.',
+          hecho: 'Se dispara ella sola: cuando acaba, vuelve a empezar.',
+          pie: 'Sin teclas: un recorrido detrás de otro.'
+        },
+        deprisa: {
+          titulo: 'Más deprisa',
+          nombre: ['Decay de la envolvente 1', 'Release de la envolvente 1'],
+          donde: ['Brilla Decay, en la misma envolvente.', 'Brilla Release, a su lado.'],
+          raton: ['El compás lo ponen sus tiempos. Baja Decay de 5 a 3.', 'Y Release, de 4 y medio a 3.'],
+          dedo: ['El compás lo ponen sus tiempos. Toca Decay y bájalo de 5 a 3.', 'Y Release, de 4 y medio a 3.'],
+          hecho: 'Un redoble, unas seis veces por segundo. Cuanto más cortos los tiempos, más corre.',
+          pie: 'Los mismos recorridos, apretados.',
+          antes: 'Oírla despacio',
+          ahora: 'Volver al redoble',
+          dato: 'Con los cuatro tiempos a cero da más de cien vueltas por segundo: el manual de uso la usa entonces como un oscilador más.'
+        },
+        rafagas: {
+          titulo: 'Gated F/R: a ráfagas',
+          nombre: ['el selector de la envolvente 1', 'el teclado de arriba'],
+          donde: ['Brilla el selector.', 'Brilla el teclado de arriba.'],
+          raton: ['Haz clic en él por el lado de Gated F/R, el primero: son las dos cosas a la vez.', 'En el teclado, mantén una tecla un segundo, y prueba otras.'],
+          dedo: ['Tócalo por el lado de Gated F/R, el primero: son las dos cosas a la vez.', 'En el teclado, mantén una tecla un segundo, y prueba otras.'],
+          hecho: 'Redobla mientras tienes la tecla, y al soltar se calla. Cada tecla es una ráfaga.',
+          pie: 'Se repite, pero solo mientras se pulsa.'
+        },
+        hold: {
+          titulo: 'Hold: se queda',
+          nombre: ['el selector de la envolvente 1', 'el teclado de arriba'],
+          donde: ['Brilla el selector.', 'Brilla el teclado de arriba.'],
+          raton: ['Haz clic en él por el lado de Hold, el último.', 'En el teclado, toca una tecla y suéltala.'],
+          dedo: ['Tócalo por el lado de Hold, el último.', 'En el teclado, toca una tecla y suéltala.'],
+          hecho: 'Has soltado y sigue sonando. Puedes tocar otras: cambia la nota, pero no se calla.',
+          pie: 'En blanco, lo que se queda sonando después de soltar.'
+        },
+        callarla: {
+          titulo: 'Y para callarla',
+          nombre: 'el selector de la envolvente 1',
+          donde: 'Brilla el selector.',
+          raton: 'Hold solo se apaga moviendo el selector. Vuelve a Gated, arriba del todo.',
+          dedo: 'Hold solo se apaga moviendo el selector. Tócalo arriba del todo, en Gated.',
+          hecho: 'Se apaga. Hold sirve para dejar un sonido puesto y tener las manos libres.'
+        }
+      }
+    },
+    'mover-otra-cosa': {
+      titulo: 'Mover otra cosa con ella',
+      portada: 'Una envolvente no solo abre y cierra el volumen. Su forma sale también como un voltaje, y con un pin puede mover lo que quieras.',
+      montado: 'Una sierra pasa por el filtro 1, casi cerrado, y sale por el canal 1. La envolvente 1 se repite sola, pero aún no está conectada a nada. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Un voltaje con forma',
+        texto: 'Sube, cae, se queda y se apaga: esa forma le sirve al volumen, al filtro, a la altura o a lo que tenga una columna en la matriz de control. Y al revés también: «Mandar en la envolvente».'
+      },
+      pasos: {
+        verla: {
+          titulo: 'Mírala',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'Envelope Level de la envolvente 1'],
+          donde: ['Brilla en la matriz de control, a la derecha del pupitre.', 'Brilla en el panel 1, arriba a la izquierda: es Envelope Level, de la envolvente 1.'],
+          raton: ['Llévala al osciloscopio: fila {fila} (envolvente 1), columna {columna} (osciloscopio).', 'Es cuánto voltaje da. Súbelo de 0 a 2 y medio.'],
+          dedo: ['Llévala al osciloscopio: toca donde se cruzan la fila {fila} (envolvente 1) y la columna {columna} (osciloscopio).', 'Es cuánto voltaje da. Toca el mando y súbelo de 0 a 2 y medio.'],
+          hecho: 'En el osciloscopio, en el panel 2, un punto cruza la pantalla despacio, y sube y baja. Es la envolvente. El sonido no ha cambiado: todavía no manda en nadie.',
+          pie: 'Lo que dibuja el punto: una vuelta detrás de otra.'
+        },
+        'al-filtro': {
+          titulo: 'Al filtro',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (envolvente 1) y la columna {columna} (frecuencia del filtro 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (envolvente 1) y la columna {columna} (frecuencia del filtro 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'El filtro se abre y se cierra solo: un «uau» cada vez que la envolvente da una vuelta.',
+          pie: 'La envolvente empuja el corte hacia la derecha, y luego lo suelta.',
+          antes: 'Sin la envolvente',
+          ahora: 'Con la envolvente'
+        },
+        'del-reves': {
+          titulo: 'Del revés',
+          nombre: 'Envelope Level de la envolvente 1',
+          donde: 'Brilla otra vez Envelope Level, en el panel 1.',
+          raton: 'He dejado el filtro más abierto. El mando tiene el cero en medio: bájalo al otro lado, a menos 2 y pico.',
+          dedo: 'He dejado el filtro más abierto. El mando tiene el cero en medio: tócalo y bájalo al otro lado, a menos 2 y pico.',
+          hecho: 'Ahora está abierto y la envolvente lo cierra. La misma forma, boca abajo.',
+          pie: 'Lo que antes subía, ahora baja.',
+          antes: 'Del derecho',
+          ahora: 'Del revés'
+        },
+        'a-la-altura': {
+          titulo: 'A la altura',
+          nombre: ['el pin que sobra, fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control: el pin del filtro.', 'Brilla otro agujero de la misma fila.'],
+          raton: ['He puesto Envelope Level a 1, del derecho. Quita el pin del filtro (fila {fila}, columna {columna}).', 'Y ponlo en la columna {columna}, la frecuencia del oscilador 1, en la misma fila {fila}.'],
+          dedo: ['He puesto Envelope Level a 1, del derecho. Toca dos veces el pin del filtro (fila {fila}, columna {columna}) para quitarlo.', 'Y ponlo en la columna {columna}, la frecuencia del oscilador 1, en la misma fila {fila}.'],
+          hecho: 'La nota salta dos octavas y se deja caer. Con el volumen, el filtro o la altura, el gesto es el mismo.',
+          pie: 'La altura sigue esta forma.'
+        },
+        jugar: {
+          titulo: 'Juega con la fuerza',
+          nombre: 'Envelope Level de la envolvente 1',
+          donde: 'Brilla Envelope Level.',
+          raton: 'Mueve el mando a un lado y a otro del cero, y escucha. Cerca del cero, la nota apenas tiembla; lejos, se dispara.',
+          dedo: 'Toca el mando y muévelo a un lado y a otro del cero, y escucha. Cerca del cero, la nota apenas tiembla; lejos, se dispara.',
+          hecho: 'Un poquito, a gran velocidad, es el golpe de un tambor; mucho y despacio, una sirena.'
+        }
+      }
+    },
+    'mandar-en-la-envolvente': {
+      titulo: 'Mandar en la envolvente',
+      portada: 'Los tiempos de la envolvente también se pueden mover con un voltaje. Vas a conseguir que las notas graves duren más que las agudas, como en un piano.',
+      montado: 'El teclado de arriba manda ya la altura del oscilador 1 y dispara la envolvente 1, que hace un golpe corto. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Cada nota, su envolvente',
+        texto: 'En casi todos los sintetizadores de entonces, un pasaje entero sonaba con la misma envolvente. Aquí la puede cambiar cada nota, tu mano o el azar.'
+      },
+      pasos: {
+        iguales: {
+          titulo: 'Todas igual de cortas',
+          nombre: ['la tecla más grave del teclado de arriba', 'un do agudo del mismo teclado'],
+          donde: ['Brilla una tecla del teclado de arriba, delante del Synthi.', 'Brilla otra, cuatro octavas más arriba.'],
+          raton: ['Toca la más grave y mantenla un segundo.', 'Y ahora el do agudo que brilla, también un segundo.'],
+          dedo: ['Toca la más grave y mantenla un segundo.', 'Y ahora el do agudo que brilla, también un segundo.'],
+          hecho: 'Las dos duran lo mismo. En un piano, la grave seguiría sonando mucho después de apagarse la aguda.',
+          pie: 'La grave y la aguda, idénticas.'
+        },
+        'mas-voltios': {
+          titulo: 'La altura, a la caída',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'la tecla más grave', 'el do agudo'],
+          donde: ['Brilla en la matriz de control, a la derecha del pupitre.', 'Brilla la tecla más grave del teclado de arriba.', 'Brilla el do agudo.'],
+          raton: ['Que la altura mande también en Decay: fila {fila} (teclado de arriba, altura), columna {columna} (Decay de la envolvente 1).', 'En el teclado, toca la grave, un segundo.', 'Y la aguda. Tenla dos segundos.'],
+          dedo: ['Que la altura mande también en Decay: toca donde se cruzan la fila {fila} (teclado de arriba, altura) y la columna {columna} (Decay de la envolvente 1).', 'En el teclado, toca la grave, un segundo.', 'Y la aguda. Tenla dos segundos.'],
+          hecho: 'Cambia, pero al revés que en un piano: la aguda dura muchísimo más. Cuanto más aguda, más voltios, y más voltios es más tiempo.',
+          pie: 'La grave, corta; la aguda, larga.'
+        },
+        invertor: {
+          titulo: 'Hay que darle la vuelta',
+          nombre: ['el pin que sobra, fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla el pin de antes, en la matriz de control.', 'Brilla otro agujero de la misma fila.', 'Brilla el último, en la fila del Invertor.'],
+          raton: [
+            'Quita ese pin: haz clic en él (fila {fila}, columna {columna}).',
+            'Lleva la altura al Invertor, que le da la vuelta a un voltaje: fila {fila}, columna {columna}.',
+            'Y del Invertor a Decay: fila {fila}, columna {columna}.'
+          ],
+          dedo: [
+            'Quita ese pin: toca dos veces el de la fila {fila}, columna {columna}.',
+            'Lleva la altura al Invertor, que le da la vuelta a un voltaje: fila {fila}, columna {columna}.',
+            'Y del Invertor a Decay: fila {fila}, columna {columna}.'
+          ],
+          hecho: 'El camino está hecho, pero el Invertor tiene su mando a 0: todavía no deja pasar nada.'
+        },
+        'como-un-piano': {
+          titulo: 'Como en un piano',
+          nombre: ['Gain del Invertor', 'la tecla más grave', 'el do agudo'],
+          donde: ['Brilla en el panel 4, arriba a la derecha: es Gain, del Invertor.', 'Brilla la tecla más grave del teclado de arriba.', 'Brilla el do agudo.'],
+          raton: ['He alargado Decay a 7 y medio. Baja Gain de 0 a menos 2: a este lado del cero da la vuelta.', 'En el teclado, toca la grave y tenla dos segundos.', 'Y la aguda.'],
+          dedo: ['He alargado Decay a 7 y medio. Toca Gain y bájalo de 0 a menos 2: a este lado del cero da la vuelta.', 'En el teclado, toca la grave y tenla dos segundos.', 'Y la aguda.'],
+          hecho: 'Ahora sí: la grave se queda resonando y la aguda se apaga enseguida. Prueba las de en medio: cada una, su tiempo.',
+          pie: 'La grave, larga; la aguda, corta.'
+        },
+        joystick: {
+          titulo: 'Con la mano',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el joystick de la izquierda'],
+          donde: ['Brilla en la matriz de control.', 'Brilla la columna de al lado.', 'Y otra más.', 'Brilla en el panel 7, abajo a la derecha: es el joystick de la izquierda.'],
+          raton: [
+            'He quitado el pin del Invertor y la envolvente se repite sola. Pon la fila {fila} (joystick izquierdo, vertical) en la columna {columna}: Attack.',
+            'La misma fila {fila}, en la columna {columna}: Decay.',
+            'Y en la {columna}: Release. Son tres tiempos con una sola mano (fila {fila}).',
+            'Arrastra la palanca arriba y abajo, despacio.'
+          ],
+          dedo: [
+            'He quitado el pin del Invertor y la envolvente se repite sola. Pon la fila {fila} (joystick izquierdo, vertical) en la columna {columna}: Attack.',
+            'La misma fila {fila}, en la columna {columna}: Decay.',
+            'Y en la {columna}: Release. Son tres tiempos con una sola mano (fila {fila}).',
+            'Lleva la palanca arriba y abajo, despacio.'
+          ],
+          hecho: 'Hacia abajo corre y hacia arriba se alarga: la envolvente entera, más deprisa o más despacio, sin perder su forma.',
+          dato: 'Es un experimento del manual de uso, que propone el joystick para mover todos los tiempos a la vez.'
         }
       }
     },

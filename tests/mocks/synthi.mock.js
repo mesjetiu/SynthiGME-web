@@ -74,7 +74,7 @@ export function synthi() {
   const canales = [...Array(8)].map(canal);
   const niveles = () => { const knobs = [...Array(8)].map((_, i) => knob(i)); return { knobs, serialize: () => ({ levels: knobs.map(k => k.value) }) }; };
   const gould = { value: 1, setValue(v) { this.value = v; }, getValue() { return this.value; }, rootEl: {} };
-  const tubo = { focus: knob(5), storage: gould, voltsCh2: knob(2, 0, 11), positionCh1: knob(-2, -10, 10), positionCh2: knob(2, -10, 10) };
+  const tubo = { focus: knob(5), storage: gould, mode: knob(0, 0, 4), timebase: knob(6, 0, 17), voltsCh2: knob(2, 0, 11), positionCh1: knob(-2, -10, 10), positionCh2: knob(2, -10, 10) };
   const palancaRetrigger = { element: {}, setState(s) { this.s = s; } };
   return {
     palancaRetrigger,
@@ -85,7 +85,7 @@ export function synthi() {
     }),
     _noiseUIs: serie(2, n => `panel3-noise-${n}`, () => ui('colour', 'level')),
     _randomVoltageUIs: { 'panel3-random-cv': uiCon({ mean: [1, -5, 5], variance: [2, -5, 5], voltage1: [3], voltage2: [4], key: [5, -5, 5] }) },
-    _envelopeShaperUIs: serie(3, n => `envelopeShaper${n}`, () => ui('mode', 'delay', 'attack', 'decay', 'sustain', 'release', 'envelopeLevel', 'signalLevel')),
+    _envelopeShaperUIs: serie(3, n => `envelopeShaper${n}`, () => uiCon({ mode: [1, 0, 4], delay: [2], attack: [3], decay: [4], sustain: [5], release: [6], envelopeLevel: [3, -5, 5], signalLevel: [8] })),
     _panel1FilterUIs: { ...serie(4, n => `flp${n}-module`, () => ui('frequency', 'response', 'level')), ...serie(4, n => `fhp${n}-module`, () => ui('frequency', 'response', 'level')) },
     _panel1RingModUIs: serie(3, n => `ringModulator${n}`, () => ui('level')),
     _panel1ReverbUI: ui('mix', 'level'),
@@ -99,7 +99,7 @@ export function synthi() {
     _panel4Data: { voltmeters: serie(8, n => `voltmeter${n}`, () => ({ m: 'signal', serialize() { return { mode: this.m }; }, deserialize({ mode }) { this.m = mode; } })) },
     _slewLimiterUIs: serie(3, n => `slewLimiter${n}-module`, () => ui('rate')),
     _envelopeFollowerUIs: serie(2, n => `envelopeFollower${n}-module`, () => ui('level')),
-    _invertorBufferUI: ui('gain', 'offset'),
+    _invertorBufferUI: uiCon({ gain: [1, -5, 5], offset: [2, -5, 5] }),
     _pvcModule: { values: pvc, serialize: () => ({ ...pvc }) },
     _pvcKnobs: conEscala({ range: pitchToVoltageConverterConfig.knobs.range }, pvc),
     _keyboardModules: keyboards,

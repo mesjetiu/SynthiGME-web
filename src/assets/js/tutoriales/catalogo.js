@@ -21,6 +21,7 @@
  *                                           fuerza   [min, max], de 1 a 127: brilla la parte de la tecla que la da
  *                                           juntas   con cuántas a la vez abajo: 2 es ligar
  *                                           con      una tecla del otro teclado: solo cuenta con alguna de él bajada
+ *                                           dura     los segundos que hay que tenerla pulsada
  *                                           toca     las notas de «Hazlo por mí», si no valen las de siempre
  *   { marcha: 'stop' }                    dejar el secuenciador parado, 'forward' o 'reverse', se haga como se haga
  *   { graba: 'gesto', cuanto, pasos }     grabar en la pista A (o en `pista`) algo que varíe `cuanto` voltios y dure `pasos`;
@@ -71,7 +72,7 @@
 import { sitioDelArmonico } from './dibujos.js';
 
 /** Los cursos, en el orden del menú. */
-export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'control', 'teclados', 'secuenciador', 'afinar']);
+export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'envolventes', 'control', 'teclados', 'secuenciador', 'afinar']);
 
 /** Las páginas de fuera a las que se manda. Sus nombres, en los textos. */
 export const ENLACES = Object.freeze({
@@ -120,6 +121,13 @@ const ENVOLVENTE_1 = [
   { pin: ['audio', 'env/1', 'salida/1'] },
   { mando: 'env/1/signalLevel', poner: 7 }
 ];
+/** El sonido `fila` por la envolvente `n`, y de ahí al canal 1. */
+const POR_LA_ENVOLVENTE = (fila, n = 1) => [{ pin: ['audio', fila, `env/${n}`] }, { pin: ['audio', `env/${n}`, 'salida/1'] }];
+/** Unos mandos de la envolvente `n`. En `mode`, las posiciones del selector: MODOS. */
+const env = (n, mandos) => Object.entries(mandos).map(([k, poner]) => (k === 'mode' ? { mando: `env/${n}/mode`, es: poner } : { mando: `env/${n}/${k}`, poner }));
+const MODOS = { rafagas: 0, libre: 1, gated: 2, triggered: 3, hold: 4 };
+const MANTENER = (dura) => ({ pulsa: 'gate/1', dura });
+const TECLA = (nota, dura = 1) => ({ pulsa: `tecla/upper/${nota}`, dura });
 const UN_DO = { mando: 'teclado/upper/retenida', poner: '60/100' };
 /** El oscilador 1 a 125 hercios, una octava por debajo de su sitio: una nota grave, con los armónicos cerca unos de otros. */
 const GRAVE = 5.375;
@@ -159,6 +167,18 @@ const DE_LA_VOZ = { pin: ['audio', 'osc/1/triPulse', 'salida/1'] };
 const DEL_LENTO = { pin: ['control', 'osc/10/sineSaw', 'osc/1/frequency'] };
 const FLOJA = { pulsa: 'tecla/upper', fuerza: [1, 50], toca: [60] };
 const FUERTE = { pulsa: 'tecla/upper', fuerza: [85, 127], toca: [60] };
+
+/** Los dibujos de las envolventes. Tres que esperan a la misma llamada, y los modos del selector con las mismas dos teclas. */
+const LLAMADAS = [[0.05, 0.3], [0.55, 0.8]];
+const PLUMAZO = (retardo) => ({ retardo, caida: 0.1, sostenido: 0, extincion: 0.02, modo: 'triggered' });
+const DOS_TECLAS = [[0.06, 0.14], [0.45, 0.8]];
+const EN_MODO = (modo) => ({ ataque: 0.02, caida: 0.1, sostenido: 0.4, extincion: 0.05, modo });
+const SOLA = (nivel) => ({ ataque: 0.08, caida: 0.12, sostenido: 0.3, extincion: 0.1, modo: 'libre', nivel });
+const GRAVE_Y_AGUDA = [[0.04, 0.48], [0.54, 0.96]];
+const DE_DOS = (...caida) => ({ caida, sostenido: 0 });
+const AL_FILTRO = { pin: ['control', 'env/1', 'lp/1/frequency'] };
+const LA_ALTURA_AL_DECAY = { pin: ['control', 'teclado/upper/pitch', 'env/1/decay'] };
+const DEL_INVERTOR = { pin: ['control', 'invertor', 'env/1/decay'] };
 
 export const TUTORIALES = Object.freeze([
   {
@@ -874,6 +894,210 @@ export const TUTORIALES = Object.freeze([
         meta: [...bandas([5]), { mando: 'octava/3', entre: [8, 10], poner: 10 }],
         compara: [{ mando: 'octava/5', poner: 10 }, { mando: 'octava/3', poner: 0 }],
         dibujo: { octavas: [0, 0, 10, 0, 0, 0, 0, 0] }
+      }
+    ]
+  },
+  {
+    id: 'de-un-pitido-a-una-nota',
+    curso: 'envolventes',
+    version: 1,
+    minutos: 4,
+    antes: 'primer-sonido',
+    fuentes: [{ libro: 'grogono', paginas: [14, 15], experimento: 2, adaptado: true }, { libro: 'handbook', paginas: [34], datos: true }],
+    monta: [
+      { mando: 'osc/1/triangleLevel', poner: 0.85 },
+      DE_LA_VOZ,
+      ...env(1, { signalLevel: 8, release: 4 }),
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'pitido', meta: { mira: 'env/1' }, dibujo: { envolvente: { ataque: 0.06, caida: 0.15, sostenido: 0.6, extincion: 0.2 }, pulsos: [[0.12, 0.6]] } },
+      { id: 'desviar', meta: [{ sinPin: DE_LA_VOZ.pin }, ...POR_LA_ENVOLVENTE('osc/1/triPulse')] },
+      { id: 'pulsar', meta: { pulsa: 'gate/1', veces: 3 }, dibujo: { envolvente: { sostenido: 1, extincion: 0.02 }, pulsos: [[0.06, 0.16], [0.28, 0.6], [0.74, 0.84]] } },
+      {
+        id: 'apagarse',
+        meta: [{ mando: 'env/1/release', entre: [6.2, 7.2], poner: 6.7 }, { pulsa: 'gate/1' }],
+        dibujo: { envolvente: { sostenido: 1, extincion: 0.45 }, pulsos: [[0.1, 0.3]], este: 'extincion' }
+      },
+      { id: 'otra-altura', meta: [{ mover: 'osc/1/frequency', cuanto: 0.4, de: 5, a: 7.2 }, { pulsa: 'gate/1', veces: 2 }] }
+    ]
+  },
+  {
+    id: 'los-cuatro-tiempos',
+    curso: 'envolventes',
+    version: 1,
+    minutos: 6,
+    antes: 'de-un-pitido-a-una-nota',
+    fuentes: [{ libro: 'grogono', paginas: [14, 15, 16], experimento: 2, adaptado: true }],
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.7 },
+      ...POR_LA_ENVOLVENTE('osc/1/sineSaw'),
+      ...env(1, { signalLevel: 8, attack: 0, decay: 5, sustain: 10, release: 3 }),
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'cuatro', meta: { mira: 'env/1' }, dibujo: { envolvente: { ataque: 0.12, caida: 0.2, sostenido: 0.5, extincion: 0.25 }, pulsos: [[0.05, 0.65]] } },
+      {
+        id: 'golpe',
+        meta: [{ mando: 'env/1/sustain', entre: [0, 0.6], poner: 0 }, MANTENER(1)],
+        dibujo: { envolvente: { caida: 0.12, sostenido: 0 }, pulsos: [[0.1, 0.75]], este: 'caida' }
+      },
+      {
+        id: 'cuerda',
+        meta: [{ mando: 'env/1/decay', entre: [6.6, 7.4], poner: 7 }, MANTENER(1)],
+        dibujo: { envolvente: { caida: 0.55, sostenido: 0 }, pulsos: [[0.1, 0.75]], este: 'caida' }
+      },
+      {
+        id: 'sostener',
+        monta: [{ mando: 'env/1/decay', poner: 5.5 }],
+        meta: [{ mando: 'env/1/sustain', entre: [5.4, 6.1], poner: 5.8 }, MANTENER(1.5)],
+        dibujo: { envolvente: { caida: 0.2, sostenido: 0.45, extincion: 0.02 }, pulsos: [[0.1, 0.8]], este: 'sostenido' }
+      },
+      {
+        id: 'soplo',
+        meta: [{ mando: 'env/1/attack', entre: [5.6, 6.4], poner: 6 }, MANTENER(1)],
+        compara: [{ mando: 'env/1/attack', poner: 0 }],
+        dibujo: { envolvente: { ataque: 0.25, caida: 0.2, sostenido: 0.6, extincion: 0.02 }, pulsos: [[0.1, 0.8]], este: 'ataque' }
+      },
+      {
+        id: 'arco',
+        meta: [{ mando: 'env/1/attack', entre: [6.45, 7.1], poner: 6.7 }, { mando: 'env/1/release', entre: [6.2, 7.2], poner: 6.7 }, MANTENER(1.5)],
+        compara: [{ mando: 'env/1/attack', poner: 0 }, { mando: 'env/1/decay', poner: 7 }, { mando: 'env/1/sustain', poner: 0 }, { mando: 'env/1/release', poner: 3 }],
+        dibujo: { envolvente: { ataque: 0.3, caida: 0.15, sostenido: 0.7, extincion: 0.35 }, pulsos: [[0.05, 0.6]], este: 'extincion' }
+      }
+    ]
+  },
+  {
+    id: 'el-retardo',
+    curso: 'envolventes',
+    version: 1,
+    minutos: 5,
+    antes: 'los-cuatro-tiempos',
+    fuentes: [{ libro: 'handbook', paginas: [34, 36, 38], datos: true }],
+    // El pulso del oscilador 10 da un golpe cada 2,3 segundos, y dura la mitad: 1,15. Do, sol y el do de arriba
+    monta: [
+      ...[AGUDO, AGUDO + 0.625 * 7 / 12, AGUDO + 0.625].flatMap((poner, i) => [
+        { mando: `osc/${i + 1}/triangleLevel`, poner: 0.85 }, { mando: `osc/${i + 1}/frequency`, poner },
+        ...POR_LA_ENVOLVENTE(`osc/${i + 1}/triPulse`, i + 1),
+        ...env(i + 1, { mode: MODOS.triggered, attack: 0, decay: 5.5, sustain: 0, release: 5.5, signalLevel: 7 })
+      ]),
+      { mando: 'osc/10/range', es: 'lo' }, { mando: 'osc/10/frequency', poner: 5.6 }, { mando: 'osc/10/pulseLevel', poner: 0.9 },
+      { pin: ['control', 'osc/10/triPulse', 'env/1/key'] },
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'llamador', meta: { mira: 'osc/10' } },
+      { id: 'a-la-vez', meta: { pin: ['control', 'osc/10/triPulse', 'env/2/key'] }, dibujo: { envolvente: [PLUMAZO(0), PLUMAZO(0)], pulsos: LLAMADAS } },
+      {
+        id: 'detras',
+        meta: { mando: 'env/2/delay', entre: [0.75, 0.9], poner: 0.82 },
+        compara: [{ mando: 'env/2/delay', poner: 0 }],
+        dibujo: { envolvente: [PLUMAZO(0), PLUMAZO(0.08)], pulsos: LLAMADAS }
+      },
+      {
+        id: 'la-tercera',
+        meta: [{ pin: ['control', 'osc/10/triPulse', 'env/3/key'] }, { mando: 'env/3/delay', entre: [0.98, 1.15], poner: 1.05 }],
+        dibujo: { envolvente: [PLUMAZO(0), PLUMAZO(0.08), PLUMAZO(0.16)], pulsos: LLAMADAS }
+      },
+      {
+        id: 'demasiado',
+        meta: { mando: 'env/2/delay', entre: [2, 10], poner: 3 },
+        compara: [{ mando: 'env/2/delay', poner: 0.82 }],
+        dibujo: { envolvente: [PLUMAZO(0), PLUMAZO(0.6), PLUMAZO(0.16)], pulsos: LLAMADAS }
+      }
+    ]
+  },
+  {
+    id: 'la-que-se-repite',
+    curso: 'envolventes',
+    version: 1,
+    minutos: 6,
+    antes: 'los-cuatro-tiempos',
+    fuentes: [{ libro: 'handbook', paginas: [34, 35, 36], datos: true }],
+    monta: [
+      ...TRIANGULO, ALTURA_1, ...DISPARO_1, UN_DO,
+      ...POR_LA_ENVOLVENTE('osc/1/triPulse'),
+      ...env(1, { signalLevel: 8, attack: 3, decay: 5, sustain: 5.5, release: 4.5 }),
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'gated', meta: { pulsa: 'tecla/upper', dura: 1 }, dibujo: { envolvente: EN_MODO('gated'), pulsos: DOS_TECLAS } },
+      { id: 'triggered', meta: [{ mando: 'env/1/mode', es: MODOS.triggered }, { pulsa: 'tecla/upper', dura: 1 }], dibujo: { envolvente: EN_MODO('triggered'), pulsos: DOS_TECLAS } },
+      { id: 'libre', meta: { mando: 'env/1/mode', es: MODOS.libre }, dibujo: { envolvente: EN_MODO('libre') } },
+      {
+        id: 'deprisa',
+        meta: [{ mando: 'env/1/decay', entre: [2.5, 3.5], poner: 3 }, { mando: 'env/1/release', entre: [2.5, 3.5], poner: 3 }],
+        compara: [{ mando: 'env/1/decay', poner: 5 }, { mando: 'env/1/release', poner: 4.5 }],
+        dibujo: { envolvente: { ...EN_MODO('libre'), ataque: 0.005, caida: 0.03, extincion: 0.02 } }
+      },
+      { id: 'rafagas', meta: [{ mando: 'env/1/mode', es: MODOS.rafagas }, { pulsa: 'tecla/upper', dura: 1 }], dibujo: { envolvente: { ...EN_MODO('rafagas'), ataque: 0.005, caida: 0.03, extincion: 0.02 }, pulsos: DOS_TECLAS } },
+      { id: 'hold', meta: [{ mando: 'env/1/mode', es: MODOS.hold }, { pulsa: 'tecla/upper' }], dibujo: { envolvente: EN_MODO('hold'), pulsos: [[0.1, 0.18]], este: 'sostenido' } },
+      { id: 'callarla', meta: { mando: 'env/1/mode', es: MODOS.gated } }
+    ]
+  },
+  {
+    id: 'mover-otra-cosa',
+    curso: 'envolventes',
+    version: 1,
+    minutos: 6,
+    antes: 'la-que-se-repite',
+    fuentes: [{ libro: 'grogono', paginas: [27, 28], experimento: 8, adaptado: true }],
+    // La envolvente se repite sola, cada segundo y medio largo; el osciloscopio, a su paso más lento y con un solo haz
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.9 }, { mando: 'osc/1/frequency', poner: GRAVE },
+      { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] }, { pin: ['audio', 'lp/1', 'salida/1'] },
+      { mando: 'lp/1/frequency', poner: 4 }, { mando: 'lp/1/response', poner: 2 }, { mando: 'lp/1/level', poner: 7 },
+      ...env(1, { mode: MODOS.libre, attack: 6, decay: 5.8, sustain: 4, release: 5.5, envelopeLevel: 0 }),
+      { mando: 'osciloscopio/mode', poner: 3 }, { mando: 'osciloscopio/timebase', poner: 0 }, { mando: 'osciloscopio/positionCh2', poner: -2 },
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'verla', meta: [{ pin: ['control', 'env/1', 'osciloscopio/Y'] }, { mando: 'env/1/envelopeLevel', entre: [2, 3], poner: 2.5 }], dibujo: { envolvente: SOLA(1) } },
+      { id: 'al-filtro', meta: AL_FILTRO, compara: [{ mando: 'env/1/envelopeLevel', poner: 0 }], dibujo: { filtro: 'lp', corte: 0.7, realza: 0.4 } },
+      {
+        id: 'del-reves',
+        monta: [{ mando: 'lp/1/frequency', poner: 6 }],
+        meta: { mando: 'env/1/envelopeLevel', entre: [-3, -1.5], poner: -2.3 },
+        compara: [{ mando: 'env/1/envelopeLevel', poner: 2.5 }, { mando: 'lp/1/frequency', poner: 4 }],
+        dibujo: { envolvente: SOLA(-1) }
+      },
+      {
+        id: 'a-la-altura',
+        monta: [{ mando: 'env/1/envelopeLevel', poner: 1 }],
+        meta: [{ sinPin: AL_FILTRO.pin }, { pin: ['control', 'env/1', 'osc/1/frequency'] }],
+        dibujo: { envolvente: SOLA(1) }
+      },
+      { id: 'jugar', meta: { mover: 'env/1/envelopeLevel', cuanto: 0.7, de: -1, a: 2 } }
+    ]
+  },
+  {
+    id: 'mandar-en-la-envolvente',
+    curso: 'envolventes',
+    version: 1,
+    minutos: 6,
+    antes: 'mover-otra-cosa',
+    fuentes: [{ libro: 'handbook', paginas: [38], datos: true }],
+    monta: [
+      ...TRIANGULO, ALTURA_1, ...DISPARO_1, UN_DO,
+      ...POR_LA_ENVOLVENTE('osc/1/triPulse'),
+      ...env(1, { signalLevel: 8, attack: 0, decay: 5.5, sustain: 0, release: 5 }),
+      { mando: 'joystick/left/rangeY', poner: 3 },
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'iguales', meta: [TECLA(36), TECLA(84)], dibujo: { envolvente: { caida: 0.18, sostenido: 0 }, pulsos: GRAVE_Y_AGUDA } },
+      { id: 'mas-voltios', meta: [LA_ALTURA_AL_DECAY, TECLA(36), TECLA(84, 2)], dibujo: { envolvente: DE_DOS(0.04, 0.4), pulsos: GRAVE_Y_AGUDA } },
+      { id: 'invertor', meta: [{ sinPin: LA_ALTURA_AL_DECAY.pin }, { pin: ['control', 'teclado/upper/pitch', 'invertor'] }, DEL_INVERTOR] },
+      {
+        id: 'como-un-piano',
+        monta: [{ mando: 'env/1/decay', poner: 7.5 }],
+        meta: [{ mando: 'invertor/gain', entre: [-2.6, -1.4], poner: -2 }, TECLA(36, 2), TECLA(84)],
+        dibujo: { envolvente: DE_DOS(0.4, 0.04), pulsos: GRAVE_Y_AGUDA }
+      },
+      {
+        id: 'joystick',
+        monta: [{ sinPin: DEL_INVERTOR.pin }, UN_DO, ...env(1, { mode: MODOS.libre, attack: 4, decay: 5, sustain: 4, release: 5 })],
+        meta: [...['attack', 'decay', 'release'].map(que => ({ pin: ['control', 'joystick/left/y', `env/1/${que}`] })), { mover: 'joystick/left/y', cuanto: 0.5, de: -1, a: 1 }]
       }
     ]
   },

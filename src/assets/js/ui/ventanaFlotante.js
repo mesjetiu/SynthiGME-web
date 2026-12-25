@@ -7,6 +7,7 @@
  */
 
 import { rotular, t } from '../i18n/index.js';
+import { apuntarAbierto } from './dialogos.js';
 import { STORAGE_PREFIX } from '../utils/constants.js';
 
 /** Lo que se toca, y no arrastra */
@@ -85,6 +86,7 @@ export function crearVentana({ id, titulo, alCambiar = () => {} }) {
     abrir() {
       if (!el.hidden) return;
       el.hidden = false;
+      apuntarAbierto(ventana, () => !el.hidden, ventana.cerrar);
       colocar();
       alCambiar(true);
     },

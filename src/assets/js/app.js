@@ -155,7 +155,7 @@ import { SettingsModal } from './ui/settingsModal.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { ConfirmDialog } from './ui/confirmDialog.js';
 import { reiniciarRegleta } from './ui/reiniciarRegleta.js';
-import { cerrarElDeEncima } from './ui/dialogos.js';
+import { cerrarLoAbierto } from './ui/dialogos.js';
 import { recogerAtras } from './navigation/atras.js';
 import { triggerEasterEgg, initEasterEggTrigger } from './ui/easterEgg.js';
 import { initPipManager, restorePipState, clearRememberedPipConfigs } from './ui/pipManager.js';
@@ -1833,15 +1833,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     // Configurar UI móvil y zoom de paneles
     setupMobileQuickActionsBar();
     // «Atrás» en la aplicación de Android (capacitor/nativo/MainActivity.java): si no cierra nada, se minimiza
-    window.synthCerrarElDeEncima = () => {
-      const patches = window._synthApp.patchBrowser;
-      if (cerrarElDeEncima()) return true;
-      if (!patches?.isOpen) return false;
-      patches.close();
-      return true;
-    };
+    window.synthCerrarElDeEncima = cerrarLoAbierto;
     recogerAtras(() => {
-      if (!cerrarElDeEncima()) window._synthApp.patchBrowser?.close();
+      cerrarLoAbierto();
       showToast(t('toast.backAgain'), { duration: 3000 });
     });
     // Sala: hasta que no se entra en una, ni carga nada ni contacta con nadie

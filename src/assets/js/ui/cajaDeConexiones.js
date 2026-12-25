@@ -15,6 +15,7 @@ import { nombreDeEnchufe } from '../regleta/conexiones.js';
 import { cajaDe } from '../tutoriales/sitio.js';
 import { crearDetectorToque } from '../utils/toqueSimple.js';
 import { boton, desplegable, el, texto } from './ajustes/piezas.js';
+import { apuntarAbierto } from './dialogos.js';
 import { proyeccionDe, seguirPanel } from './proyeccionPanel.js';
 import { DIBUJO_CLAVIJA } from './regletaClavijas.js';
 
@@ -159,6 +160,7 @@ export class CajaDeConexiones {
     this._soltarTodo();
     this.enchufe = enchufe;
     this._vuelve = vuelve;
+    apuntarAbierto(this, () => this.abierta, () => this.cerrar());
     document.body.append(this.capa);
     this.pintar();
     this._verLoUnido();

@@ -30,6 +30,7 @@
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
 import { t } from '../i18n/index.js';
+import { apuntarAbierto } from './dialogos.js';
 import { clamp } from '../utils/math.js';
 
 const log = createLogger('PanelNotes');
@@ -786,6 +787,7 @@ function positionContextMenu(menu, x, y) {
  * Configura cierre automático del menú contextual de nota.
  */
 function setupNoteCtxMenuClose(menu) {
+  apuntarAbierto(hideNoteContextMenu, () => menu.isConnected, () => { hideNoteContextMenu(); cleanup(); });
   const close = (e) => {
     if (menu.contains(e.target)) return;
     hideNoteContextMenu();

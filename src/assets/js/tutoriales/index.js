@@ -15,6 +15,7 @@ import { sessionManager } from '../state/sessionManager.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { completarConFabrica } from '../stateSerializer.js';
 import { showToast } from '../ui/toast.js';
+import { apuntarAbierto } from '../ui/dialogos.js';
 import { ConfirmDialog } from '../ui/confirmDialog.js';
 import { getPinColorMenu } from '../ui/pinColorMenu.js';
 import { findModuleElement } from '../ui/signalFlowHighlighter.js';
@@ -138,6 +139,7 @@ export function abrirMenu(app) {
       abrirMenu(app);
     } })
   });
+  apuntarAbierto(abrirMenu, () => !!menu, cerrar);
 }
 
 /** Abre un tutorial por su portada. Si ya hay uno en marcha, se queda ese. */
@@ -204,6 +206,7 @@ class Sesion {
 
   portada() {
     this.tarjeta ??= new Tarjeta(ui);
+    this._apuntar();
     const { textos, tutorial } = this;
     const enSala = (this.app.sala?.estado ?? 'fuera') !== 'fuera';
     const progreso = progresoDe(tutorial.id);
@@ -270,6 +273,7 @@ class Sesion {
   /** @param {object|null} progreso de otro día, para seguirlo */
   async empezar(progreso) {
     this.enMarcha = true;
+    this._apuntar();
     sessionManager.pausar(true);
     // Sus halos de color competirían con el aro
     this.app._signalFlowHighlighter?.pausar(true);
@@ -374,6 +378,14 @@ class Sesion {
     sessionManager.pausar(false);
     if (sucio) sessionManager.markDirty();
     else sessionManager.markClean();
+  }
+
+  /** «Atrás» en Android: dejarlo sin perder nada, por donde se quede. */
+  _apuntar() {
+    apuntarAbierto(this, () => sesion === this, () => {
+      if (!this.enMarcha) this.quitar();
+      else (this.guia?.fin ? this.acabar(this.eraDeFabrica()) : this.salir()).catch(e => this._fallo(e));
+    });
   }
 
   /** Se deja a mitad. */

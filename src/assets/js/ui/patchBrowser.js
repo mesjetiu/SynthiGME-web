@@ -31,6 +31,7 @@
  */
 
 import { t, onLocaleChange, rotular } from '../i18n/index.js';
+import { apuntarAbierto } from './dialogos.js';
 import { ConfirmDialog } from './confirmDialog.js';
 import { InputDialog } from './inputDialog.js';
 import { showToast } from './toast.js';
@@ -130,6 +131,7 @@ export class PatchBrowser {
   async open({ ejemplos = false } = {}) {
     if (this.isOpen) return this._verEjemplos(ejemplos);
     this.isOpen = true;
+    apuntarAbierto(this, () => this.isOpen, () => this.close());
     await this._verEjemplos(ejemplos);
     
     await this._loadPatches();

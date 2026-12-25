@@ -15,6 +15,7 @@
 
 import { createLogger } from '../utils/logger.js';
 import { t } from '../i18n/index.js';
+import { apuntarAbierto } from './dialogos.js';
 import { createNote, sitioDeNotaNueva, pasteNoteFromClipboard, hasNoteInClipboard } from './panelNotes.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
@@ -545,6 +546,8 @@ export function showContextMenu({ x, y, panelId, isPipped, target, onDetach, onA
     }
   });
   
+  apuntarAbierto(hideContextMenu, () => !!activeContextMenu, hideContextMenu);
+
   // Cerrar al hacer click fuera
   const closeHandler = (e) => {
     if (activeContextMenu && activeContextMenu.contains(e.target)) return;

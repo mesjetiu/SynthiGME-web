@@ -16,6 +16,7 @@
  */
 
 import { t, onLocaleChange } from '../i18n/index.js';
+import { apuntarAbierto } from './dialogos.js';
 import { PIN_RESISTANCES, STANDARD_FEEDBACK_RESISTANCE } from '../utils/voltageConstants.js';
 
 // =============================================================================
@@ -362,6 +363,7 @@ export class PinColorMenu {
     menu.classList.add('is-visible');
     menu.setAttribute('aria-hidden', 'false');
     this._isVisible = true;
+    apuntarAbierto(this, () => this._isVisible, () => this.hide());
     
     // Ajustar posición si se sale de la pantalla
     requestAnimationFrame(() => {

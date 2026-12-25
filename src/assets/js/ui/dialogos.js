@@ -75,6 +75,34 @@ export function cerrarElDeEncima() {
   return Boolean(dialogo);
 }
 
+/** Lo que se abre sin tapar la pantalla (ventanas, menús pequeños, tutoriales), en el orden en que se abrió. */
+const abiertos = [];
+
+/**
+ * Apunta algo recién abierto que «atrás» ha de cerrar. No hay que avisar al cerrarlo: se le pregunta.
+ * @param {object} quien - Siempre el mismo para lo mismo: al volver a abrirse pasa a ser lo último
+ * @param {() => boolean} sigue - Si aún está abierto
+ * @param {() => void} cerrar
+ */
+export function apuntarAbierto(quien, sigue, cerrar) {
+  const i = abiertos.findIndex(a => a.quien === quien);
+  if (i >= 0) abiertos.splice(i, 1);
+  abiertos.push({ quien, sigue, cerrar });
+}
+
+/**
+ * Lo que hace «atrás» en Android: el diálogo de encima y, si no lo hay, lo último que se abrió. Los teclados y los
+ * paneles sueltos no cuentan: son parte de cómo tiene puesto el Synthi quien lo toca, y se quedan entre una vez y otra.
+ * @returns {boolean} false si no había nada
+ */
+export function cerrarLoAbierto() {
+  if (cerrarElDeEncima()) return true;
+  while (abiertos.length && !abiertos.at(-1).sigue()) abiertos.pop();
+  const ultimo = abiertos.at(-1);
+  ultimo?.cerrar();
+  return Boolean(ultimo);
+}
+
 /** @returns {string|null} Nombre del diálogo de encima, si hay alguno */
 export function dialogoEnPantalla() {
   return pila.at(-1)?.nombre ?? null;

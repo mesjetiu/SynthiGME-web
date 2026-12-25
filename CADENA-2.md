@@ -57,6 +57,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **M2** | **Las flechas de los diales, en su centro** (lo ha visto Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2: con el dial en 5, la flecha queda a la derecha; «revisa si pasa en más sitios»): medir todos los mandos de todos los paneles contra la punta de su flecha, y también lo demás (él mismo, después: «no solo mandos, también voltímetros, etc. Todo»), arreglar los que se desvíen y fijarlo con un test | **en curso** (25-dic-2026) |
 | **I1** | **Los carteles de los interruptores y de los voltímetros, que con el dedo se queden unos segundos; y los interruptores de los voltímetros, que van lentos; y, al pasar de dos dedos a uno, que la vista se siga desplazando** (lo ha visto Carlos en su tablet el 25-dic-2026) | **en curso** (25-dic-2026) |
 | **Z1** | **Los zooms automáticos, como el del doble toque, menos bruscos: analizar su movimiento y elegir velocidad, aceleración y frenada** (lo pidió Carlos el 25-dic-2026) | pendiente, detrás de I1 y con V1a ya publicado |
+| **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | pendiente; no pisa a I1 ni a Z1 |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -489,6 +490,23 @@ Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descripti
    6. *Queda.* El menú de las notas no lleva iconos, y los otros contextuales sí.
    7. *Queda.* Tumbado, la sala no cabe entera y hay que desplazarla.
    **Sin mirar**: la caja de conexiones, el menú de colores de los pines y el submenú de la sesión, que el guion aún no abre bien en todos los tamaños.
+
+## S3. La pantalla de carga, que sorprenda
+
+Carlos, 25-dic-2026, viendo la de S2: «El Splash está mucho mejor. Pero aún puedes animar más cada panel según se forma, etc. Lo que se te ocurra. Piensa en lo que es este aparato, se imaginativo. Sorpréndeme».
+
+Tiene mano libre quien lo haga. Para arrancar, ideas; ni son todas ni hay que hacerlas todas: **una idea que lo una todo vale más que ocho efectos sueltos**.
+
+- Que el aparato se despierte: la llave gira, la tensión corre por el mueble a línea y cada panel, cuando su foto está lista de verdad, responde con lo que él es: los osciladores dibujan su onda, el osciloscopio traza una figura de
+  Lissajous, las agujas de los voltímetros saltan y se asientan con su inercia, las matrices se siembran de pines de colores, el secuenciador corre sus luces, los joysticks dan una vuelta.
+- Que lo que sale de un panel llegue al siguiente, como la señal: una sola línea que recorre el Synthi y va cambiando de forma, y al final se vuelve el Synthi.
+- Que no sea siempre idéntica: un patch distinto cada vez.
+
+**Lo que no se negocia**, de S2: no alarga la espera ni un poco (`design/primera-visita/splash.mjs`), no inventa pasos (el panel se forma cuando está), pasa a la escena sin salto, y vale en los siete idiomas, en el escritorio y sin WebGL. Con
+«reducir movimiento», quieta. Como la página está ocupada cargando, que se mueva sin el hilo principal (`transform`, `opacity`) o irá a tirones justo entonces: medirlo con el procesador frenado. Sin sonido. Si el Synthi está ya en caché y se
+abre en un suspiro, que lo corto también quede bien. Lo hecho en S2, en `ui/pantallaCarga.js` y en `REVISION-PRIMERA-VISITA-2026-12.md`, «El splash».
+
+**Hecho cuando:** publicada, y Carlos tiene un vídeo corto de la carga en ordenador y en móvil, además de verla en Pages.
 
 ## N1. Los nombres de las ventanas de los paneles
 

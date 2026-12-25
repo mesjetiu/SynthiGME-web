@@ -1,7 +1,7 @@
 /** Los dibujos de la tarjeta: que digan lo que dicen los textos. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { dibujar, ONDAS, armonicosDe, armonicosMedidos, senoTorcido, sitioDelArmonico, sitioEnElOido, ANYOS, ANYOS_DE } from '../../src/assets/js/tutoriales/dibujos.js';
+import { dibujar, ONDAS, armonicosDe, armonicosMedidos, senoTorcido, sitioDelArmonico, sitioEnElOido, recorrido, ANYOS, ANYOS_DE } from '../../src/assets/js/tutoriales/dibujos.js';
 
 const cuantas = (svg, clase) => svg.split(`class="${clase}"`).length - 1;
 
@@ -29,7 +29,8 @@ describe('Tutoriales: los dibujos', () => {
       { onda: 'seno', simetria: 0.6 }, { onda: 'pulso', ancho: 0.17 }, { ondas: [[3, 1], [3, 0.1]] }, { suma: 2 }, { suma: 4, fuera: 3.39 },
       { batidos: 4 }, { oido: 12.5 }, { oido: 15000 }, { nivel: 0.5 }, { ruido: 'blanco' }, { ruido: 'oscuro' }, { ruido: 'claro' },
       { altura: 0.5, vueltas: 3 }, { mapa: 'panel-3' },
-      { secuencia: [0, 4, 7] }, { secuencia: [0, 0.5, 1, 0.5], va: 'atras', curva: true }, { secuencia: [0, 4, 7], va: 'vuelve', encima: [0, 1, 0], este: 1 }, ...ANYOS.map(anyos => ({ anyos }))];
+      { secuencia: [0, 4, 7] }, { secuencia: [0, 0.5, 1, 0.5], va: 'atras', curva: true }, { secuencia: [0, 4, 7], va: 'vuelve', encima: [0, 1, 0], este: 1 },
+      { envolvente: {}, pulsos: [[0.1, 0.5]], este: 'extincion' }, { envolvente: [{ modo: 'libre', nivel: -1 }, { modo: 'hold', retardo: 0.2 }] }, ...ANYOS.map(anyos => ({ anyos }))];
     for (const que of todos) {
       const svg = dibujar(que);
       assert.match(svg, /^<svg [^>]*aria-hidden="true">.*<\/svg>$/);
@@ -97,6 +98,32 @@ describe('Tutoriales: los dibujos', () => {
     const punta = (va) => +svg(va).match(/d="M[\d. ]+L([\d.]+) /)[1];
     assert.ok(punta('adelante') > 250 && punta('atras') < 50);
     assert.equal(cuantas(dibujar({ secuencia: [0, 2, 4], este: 1 }), 'raya raya--este'), 1);
+  });
+
+  it('la envolvente hace lo que dice cada modo del selector', () => {
+    const pulsos = [[0.05, 0.15], [0.5, 0.9]];
+    const env = { ataque: 0.02, caida: 0.06, sostenido: 0.5, extincion: 0.04 };
+    const de = (modo, mas) => {
+      const v = recorrido({ ...env, modo, ...mas }, modo === 'libre' ? [] : pulsos).map(p => p.v);
+      const abre = v.filter((x, i) => i && x > 0 && v[i - 1] === 0).length;
+      return { en: (t) => v[Math.round(t * (v.length - 1))], abre };
+    };
+    const gated = de('gated');
+    assert.ok(gated.en(0.85) > 0.45 && gated.en(0.4) === 0 && gated.abre === 2, 'se queda mientras se pulsa');
+    const triggered = de('triggered');
+    assert.ok(triggered.en(0.85) === 0 && triggered.abre === 2, 'una vuelta, dure lo que dure');
+    assert.ok(de('libre').abre > 3, 'sin que nadie la pulse');
+    const rafagas = de('rafagas');
+    assert.ok(rafagas.abre > 2 && rafagas.en(0.45) === 0, 'se repite solo mientras se pulsa');
+    assert.ok(de('hold').en(0.4) > 0.45, 'se queda al soltar');
+    // El retardo: empieza después, y si dura más que el pulso no empieza
+    assert.equal(de('gated', { retardo: 0.2 }).abre, 1);
+    assert.equal(de('gated', { retardo: 0.2 }).en(0.65), 0);
+  });
+
+  it('con una caída por pulsación, cada nota se apaga a su paso', () => {
+    const v = recorrido({ caida: [0.4, 0.04], sostenido: 0 }, [[0.04, 0.48], [0.54, 0.96]]).map(p => p.v);
+    assert.ok(v[Math.round(0.2 * 600)] > 0.2 && v[Math.round(0.7 * 600)] < 0.05);
   });
 
   it('en el mapa y en los años, uno encendido', () => {

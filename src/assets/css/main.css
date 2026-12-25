@@ -8487,9 +8487,11 @@ label.settings-row,
 .tutorial-dibujo .trazo { fill: none; stroke: rgb(var(--tutorial-color)); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .tutorial-dibujo .trazo--curva { stroke: #fff; stroke-width: 2.2; }
 .tutorial-dibujo .trazo--fino { stroke-width: 1.6; }
+.tutorial-dibujo .trazo--este { stroke-width: 4; }
 .tutorial-dibujo .eje { fill: none; stroke: rgba(255, 255, 255, 0.28); stroke-width: 1.5; }
 .tutorial-dibujo .raya { fill: rgb(var(--tutorial-color)); }
 .tutorial-dibujo .raya--este { fill: #fff; }
+.tutorial-dibujo .raya--pulso { fill: rgba(255, 255, 255, 0.55); }
 .tutorial-dibujo .raya--antes { fill: rgba(255, 255, 255, 0.17); }
 .tutorial-dibujo .raya--nada { fill: rgba(255, 255, 255, 0.28); }
 .tutorial-dibujo .cuadro { fill: rgba(255, 255, 255, 0.1); stroke: rgba(255, 255, 255, 0.35); }

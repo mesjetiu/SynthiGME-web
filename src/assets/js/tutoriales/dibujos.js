@@ -25,6 +25,11 @@
  *                                                   sentido, 'adelante', 'atras' o 'vuelve' (llega al final y salta al principio);
  *                                                   con `curva`, lo que se movió la mano; con `encima`, otra pista, de 0 a 1;
  *                                                   `este`, el paso que hay que mirar
+ *   { envolvente: {…}, pulsos?, este? }             lo que da una envolvente mientras pasa el tiempo; debajo, lo que se tiene pulsado
+ *                                                   (`pulsos`: [[desde, hasta], …], de 0 a 1 de lo ancho). Los tiempos, también en
+ *                                                   anchos: { ataque, caida (o una por pulsación), sostenido (de 0 a 1), extincion, retardo?, modo?, nivel? };
+ *                                                   con `nivel: -1`, del revés. En una lista, una encima de otra. `este`, el tramo que
+ *                                                   hay que mirar: 'retardo', 'ataque', 'caida', 'sostenido' o 'extincion'
  *   { mapa: 'panel-3' }                             los paneles, con uno encendido
  *   { anyos: 1971, de? }                            unos años, con uno encendido: los del Synthi 100 o, con `de: 'gabinete'`, los suyos
  *
@@ -242,6 +247,59 @@ function secuencia({ secuencia: alturas, va, curva, encima, este }) {
   return pasos + mano + otra + linea([...gancho, [cola, y], [punta, y], ...(va === 'vuelve' ? [[punta, y - 8]] : [])], 'trazo trazo--curva') + linea(flecha, 'trazo trazo--curva');
 }
 
+/**
+ * Una envolvente a lo largo del dibujo, con los modos del selector: 'gated', 'triggered', 'libre' (free run), 'rafagas' (gated
+ * f/r) y 'hold'. @returns {{ v: number, tramo: string }[]} lo alto que va, de 0 a 1, y en qué tramo está
+ */
+export function recorrido({ ataque = 0.01, caida = 0.1, sostenido = 0.6, extincion = 0.05, retardo = 0, modo = 'gated' }, pulsos = [], N = 600) {
+  const paso = 1 / N;
+  const sola = modo === 'libre';
+  const seCierra = modo !== 'gated' && modo !== 'hold';
+  let [v, tramo, falta, antes] = [0, 'reposo', 0, false];
+  /** Con una lista, lo de cada pulsación. */
+  let vez = -1;
+  const deEsta = (x) => (Array.isArray(x) ? x[Math.max(0, vez) % x.length] : x);
+  return Array.from({ length: N + 1 }, (_, i) => {
+    const pulsada = pulsos.some(([de, a]) => i * paso >= de && i * paso < a);
+    const empieza = sola || modo === 'rafagas' ? tramo === 'reposo' && (sola || pulsada) : pulsada && !antes;
+    if (pulsada && !antes) vez++;
+    antes = pulsada;
+    if (empieza) [tramo, falta] = ['retardo', retardo];
+    if (modo === 'gated' && !pulsada && v > 0) tramo = 'extincion';
+    if (tramo === 'retardo' && (falta -= paso) < 0) tramo = pulsada || sola ? 'ataque' : 'reposo';
+    if (tramo === 'ataque') {
+      v = Math.min(1, v + paso / ataque);
+      if (v === 1) tramo = 'caida';
+    } else if (tramo === 'caida' || tramo === 'sostenido') {
+      v = sostenido + (v - sostenido) * Math.exp(-3 * paso / deEsta(caida));
+      if (v - sostenido < 0.04) tramo = seCierra ? 'extincion' : 'sostenido';
+    } else if (tramo === 'extincion') {
+      v *= Math.exp(-3 * paso / extincion);
+      if (v < 0.03) [v, tramo] = [0, 'reposo'];
+    }
+    return { v, tramo };
+  });
+}
+
+function envolvente({ envolvente: cuales, pulsos, este }) {
+  const lista = [cuales].flat();
+  const [x0, w, techo, suelo] = [6, ANCHO - 12, 7, pulsos ? ALTO - 20 : ALTO - 6];
+  const alto = (suelo - techo) / lista.length;
+  const filas = lista.map((una, fila) => {
+    const [arriba, abajo] = [techo + fila * alto + (fila ? 4 : 0), techo + (fila + 1) * alto];
+    const puntos = recorrido(una, pulsos);
+    const reves = una.nivel < 0;
+    const y = (v) => (reves ? arriba + v * (abajo - arriba) : abajo - v * (abajo - arriba));
+    const enSitio = puntos.map(({ v }, i) => [x0 + i / (puntos.length - 1) * w, y(v)]);
+    // El tramo que hay que mirar, encima y en blanco; la primera vez que sale
+    const de = puntos.findIndex(p => p.tramo === este);
+    const hasta = de < 0 ? -1 : puntos.findIndex((p, i) => i > de && p.tramo !== este);
+    const tramo = de < 0 ? '' : linea(enSitio.slice(Math.max(0, de - 1), hasta < 0 ? undefined : hasta), 'trazo trazo--curva trazo--este');
+    return linea([[x0, y(0)], [x0 + w, y(0)]], 'eje') + linea(enSitio) + tramo;
+  }).join('');
+  return filas + (pulsos ?? []).map(([de, a]) => barra(x0 + de * w, ALTO - 13, (a - de) * w, 9, 'raya raya--pulso')).join('');
+}
+
 /** Arriba el armario, abajo el pupitre, con el cuero entre las matrices, y en medio la regleta de enchufes. */
 function mapa({ mapa: panel }) {
   const [lado, franja, aire] = [34, 7, 3];
@@ -273,7 +331,7 @@ function anyos({ anyos: este, de = 'synthi' }) {
     }).join('');
 }
 
-const CLASES = { onda, ondas, suma, batidos, oido, nivel, ruido, filtro, octavas, altura, notas, secuencia, mapa, anyos };
+const CLASES = { onda, ondas, suma, batidos, oido, nivel, ruido, filtro, octavas, altura, notas, secuencia, envolvente, mapa, anyos };
 const claseDe = (que) => Object.keys(CLASES).find(k => k in que);
 
 /** @returns {string} el SVG; vacío si no se sabe dibujar */

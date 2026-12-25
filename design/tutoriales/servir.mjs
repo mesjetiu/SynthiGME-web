@@ -1,5 +1,5 @@
 // Lo común de las pruebas en navegador de los tutoriales: sirve src/ y abre el Synthi ya montado.
-import { chromium } from 'playwright';
+import * as playwright from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -20,7 +20,10 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const navegador = await chromium.launch({ ignoreDefaultArgs: process.env.BARRAS ? ['--hide-scrollbars'] : [], args: ['--autoplay-policy=no-user-gesture-required', ...args] });
+  // NAVEGADOR=firefox o webkit; para este, WEBKIT=<su pw_run.sh> si el sistema no trae sus bibliotecas
+  const { NAVEGADOR = 'chromium', WEBKIT } = process.env;
+  const navegador = NAVEGADOR !== 'chromium' ? await playwright[NAVEGADOR].launch({ executablePath: WEBKIT, firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } })
+    : await playwright.chromium.launch({ ignoreDefaultArgs: process.env.BARRAS ? ['--hide-scrollbars'] : [], args: ['--autoplay-policy=no-user-gesture-required', ...args] });
   const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: dpr, hasTouch: tactil, isMobile: tactil, serviceWorkers: 'block' });
   await ctx.addInitScript((mio) => {
     if (sessionStorage.getItem('preparado')) return;

@@ -2,6 +2,7 @@
 // Lo que gasta el sonido con la aplicación entera: cuánto procesador se lleva el hilo de audio en cada montaje.
 //   node design/coste/aplicacion.mjs [web=../../src] [montaje,montaje…]
 //   FRENO=4 node …    deja al hilo de audio una cuarta parte de su núcleo, como si el procesador fuera cuatro veces más lento
+//   GRAFO=1 node …    cuenta los nodos que el navegador recorre; con GRAFO=origen, dice además qué línea crea cada uno
 // 100 % es el hilo entero: por encima de unos 70, cortes. Con freno, lo que cuenta es si el reloj del audio sigue al 100 %.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
@@ -13,24 +14,32 @@ const [web = '../../src', cuales] = process.argv.slice(2);
 const SEGUNDOS = Number(process.env.SEGUNDOS || 8);
 
 /** Apunta cada nodo y cada cable, para contar los que el navegador calcula: los que llegan a la salida. */
-const APUNTAR = () => {
+export const APUNTAR = () => {
   const nodos = new Map(), g = window.__grafo = { nodos };
   const de = (n) => { if (!nodos.has(n)) nodos.set(n, new Set()); return nodos.get(n); };
+  // De dónde sale cada nodo: la primera línea del Synthi que lo crea
+  const deDonde = () => (new Error().stack.split('\n').slice(1).map(l => l.match(/assets\/js\/(.*?):(\d+):\d+/)).find(m => m && !/^utils\/audio/.test(m[1])) ?? []).slice(1, 3).join(':');
+  for (const k of Object.getOwnPropertyNames(BaseAudioContext.prototype).filter(k => /^create(?!Buffer$|PeriodicWave)/.test(k))) {
+    const crear = BaseAudioContext.prototype[k];
+    BaseAudioContext.prototype[k] = function (...a) { const n = crear.apply(this, a); try { n.__origen = deDonde(); } catch { /* da igual */ } return n; };
+  }
   const dueño = new WeakMap(), P = AudioNode.prototype, { connect, disconnect } = P;
   const Real = window.AudioWorkletNode;
   window.AudioWorkletNode = class AudioWorkletNode extends Real {
-    constructor(c, nombre, o) { super(c, nombre, o); this.__nombre = nombre; for (const p of this.parameters.values()) dueño.set(p, this); }
+    constructor(c, nombre, o) { super(c, nombre, o); this.__nombre = nombre; this.__origen = deDonde(); de(this); for (const p of this.parameters.values()) dueño.set(p, this); }
   };
   P.connect = function (a, ...r) { de(this).add(a); const v = connect.call(this, a, ...r); return v; };
   P.disconnect = function (a, ...r) { if (a instanceof AudioNode || a instanceof AudioParam) de(this).delete(a); else de(this).clear(); return a === undefined ? disconnect.call(this) : disconnect.call(this, a, ...r); };
-  g.contar = () => {
+  g.contar = (origen) => {
     const alReves = new Map();
     for (const [n, van] of nodos) for (let a of van) { a = a instanceof AudioParam ? dueño.get(a) ?? a : a; if (!alReves.has(a)) alReves.set(a, []); alReves.get(a).push(n); }
-    const vivos = new Set(), cola = [...alReves.keys()].filter(n => n instanceof AudioDestinationNode || n instanceof AnalyserNode || n instanceof AudioParam);
+    // Tira de ellos la salida; y el navegador, por su cuenta, de los worklets y analizadores que no van a ninguna parte
+    const suelto = (n) => (n instanceof AudioWorkletNode || n instanceof AnalyserNode) && !nodos.get(n)?.size;
+    const vivos = new Set(), cola = [...new Set([...alReves.keys(), ...nodos.keys()])].filter(n => n instanceof AudioDestinationNode || suelto(n));
     while (cola.length) { const n = cola.pop(); if (vivos.has(n)) continue; vivos.add(n); cola.push(...alReves.get(n) ?? []); }
     const cuenta = {};
-    for (const n of vivos) { const k = n.__nombre ?? n.constructor.name.replace('Node', ''); cuenta[k] = (cuenta[k] ?? 0) + 1; }
-    return Object.entries(cuenta).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ');
+    for (const n of vivos) { const k = (n.__nombre ?? n.constructor.name.replace('Node', '')) + (origen ? ` (${n.__origen}${suelto(n) ? ', suelto' : ''})` : ''); cuenta[k] = (cuenta[k] ?? 0) + 1; }
+    return Object.entries(cuenta).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(origen ? '\n    ' : ', ') + ` · en total ${vivos.size}`;
   };
 };
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
@@ -108,7 +117,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     const luego = hilos(), pasa = Number(process.hrtime.bigint() - t0), [a1, r1] = await reloj();
     const gasto = [...luego].map(([k, h]) => ({ ...h, pct: 100 * (h.ns - (antes.get(k)?.ns ?? 0)) / pasa })).sort((a, b) => b.pct - a.pct);
     console.log(`${nombre.padEnd(9)} ${gasto.filter(h => /Audio/.test(h.nombre) && h.pct > 0.05).map(h => `${h.nombre} ${h.pct.toFixed(1)} %`).join(' · ')} · el reloj del audio va al ${(100 * (a1 - a0) / (r1 - r0)).toFixed(1)} %`);
-    if (process.env.GRAFO) console.log('  nodos que se calculan:', await page.evaluate(() => window.__grafo.contar()));
+    if (process.env.GRAFO) console.log('  nodos que se calculan:', await page.evaluate((o) => window.__grafo.contar(o), process.env.GRAFO === 'origen'));
     if (process.env.ERRORES && errores.length) console.log('  errores:', [...new Set(errores)].slice(0, 4).join(' | ').slice(0, 400));
     await cerrar();
   }

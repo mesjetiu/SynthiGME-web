@@ -18,6 +18,7 @@ import { boton, desplegable, el, texto } from './ajustes/piezas.js';
 import { apuntarAbierto } from './dialogos.js';
 import { proyeccionDe, seguirPanel } from './proyeccionPanel.js';
 import { DIBUJO_CLAVIJA } from './regletaClavijas.js';
+import { alCambiarLoLibre, zonaLibre } from '../utils/zonaLibre.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** Los cables, cada uno de su color: así se siguen aunque se crucen. */
@@ -91,6 +92,8 @@ export class CajaDeConexiones {
     this.verEnAjustes = verEnAjustes;
     this.enchufe = null;
     this._montar();
+    // Al girar el móvil la caja se rehace: cambia lo que cabe y por dónde va la cámara
+    alCambiarLoLibre(() => { if (this.abierta) this._medir(); });
   }
 
   get abierta() { return !!this.enchufe; }
@@ -282,6 +285,7 @@ export class CajaDeConexiones {
     const { scrollTop } = this.lista;
     this.caja.style.maxHeight = '';
     this.caja.style.width = '';
+    this._libre = zonaLibre();
     this._medidas = { ancho: this.caja.offsetWidth, alto: this.caja.offsetHeight };
     this._puesta = null;
     this.colocar();
@@ -317,9 +321,11 @@ export class CajaDeConexiones {
     const e = this.enchufe && this._enLaVentana();
     if (!e) return;
     this._e = e;
+    const libre = this._libre;
     const clave = `${e.x.toFixed(1)} ${e.y.toFixed(1)} ${e.r.toFixed(1)} ${window.innerWidth} ${window.innerHeight}`;
     if (this._puesta === clave) return;
-    const s = sitioDeLaCaja(e, this._medidas, { ancho: window.innerWidth, alto: window.innerHeight });
+    const s = sitioDeLaCaja({ ...e, x: e.x - libre.x, y: e.y - libre.y, bajo: e.bajo - libre.y }, this._medidas, libre);
+    s.x += libre.x;
     const { style } = this.caja;
     const forma = `${Math.round(s.ancho)} ${Math.round(s.maximo)}`;
     const otraForma = this._forma !== forma || this._puesta === null;
@@ -332,7 +338,7 @@ export class CajaDeConexiones {
       // Más estrecha, los textos ocupan más líneas y es más alta de lo que se midió
       this._alto = this.caja.offsetHeight;
     }
-    s.y = Math.max(BORDE, Math.min(s.y, window.innerHeight - BORDE - this._alto));
+    s.y = libre.y + Math.max(BORDE, Math.min(s.y, libre.alto - BORDE - this._alto));
     style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
     const d = Math.max(44, 2 * e.r);
     this.agarre.style.cssText = `width:${d.toFixed(1)}px;height:${d.toFixed(1)}px;transform:translate(${(e.x - d / 2).toFixed(1)}px, ${(e.y - d / 2).toFixed(1)}px)`;

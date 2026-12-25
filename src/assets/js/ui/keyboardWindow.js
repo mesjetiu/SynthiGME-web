@@ -24,6 +24,7 @@ import { alCambiarTecla, teclasBajadas } from '../core/teclasDeAqui.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
 import { calladoEnConcierto } from '../utils/modoConcierto.js';
+import { dentroDeLoLibre, sitioDeMenu, zonaLibre } from '../utils/zonaLibre.js';
 
 // ─── Constantes ─────────────────────────────────────────────────────────────
 
@@ -440,8 +441,7 @@ function _setupDrag() {
 
   function onPointerMove(e) {
     if (!dragging) return;
-    state.x = _clamp(e.clientX - offsetX, 0, window.innerWidth - state.width);
-    state.y = _clamp(e.clientY - offsetY, 0, window.innerHeight - state.height);
+    Object.assign(state, dentroDeLoLibre(e.clientX - offsetX, e.clientY - offsetY, state.width, state.height));
     _applyPosition();
   }
 
@@ -883,8 +883,9 @@ function _showContextMenu(x, y, keyboardSide) {
   requestAnimationFrame(() => {
     const rect = contextMenu?.getBoundingClientRect();
     if (!rect) return;
-    if (rect.right > window.innerWidth) contextMenu.style.left = `${x - rect.width}px`;
-    if (rect.bottom > window.innerHeight) contextMenu.style.top = `${y - rect.height}px`;
+    const sitio = sitioDeMenu(x, y, rect.width, rect.height);
+    contextMenu.style.left = `${sitio.x}px`;
+    contextMenu.style.top = `${sitio.y}px`;
   });
 
   // Cerrar al hacer click fuera
@@ -970,8 +971,7 @@ function _setupResize() {
 
         state.width = newW;
         state.height = newH;
-        state.x = _clamp(newX, 0, window.innerWidth - newW);
-        state.y = _clamp(newY, 0, window.innerHeight - newH);
+        Object.assign(state, dentroDeLoLibre(newX, newY, newW, newH));
         _applyPosition();
       };
 
@@ -1002,18 +1002,21 @@ function _applyDefaults() {
 
   // Centrar horizontalmente, colocar cerca del borde inferior
   _encajar();
-  if (state.x < 0) state.x = Math.round((window.innerWidth - state.width) / 2);
-  if (state.y < 0) state.y = Math.max(0, window.innerHeight - state.height - 40);
+  const libre = zonaLibre();
+  if (state.x < 0) state.x = Math.round(libre.x + (libre.ancho - state.width) / 2);
+  if (state.y < 0) state.y = Math.max(libre.y, libre.y1 - state.height - 40);
 }
 
 /** Que quepa en la pantalla, que no es siempre la misma: es la mitad de alto que de ancho. */
 function _encajar() {
-  if (state.height > window.innerHeight) {
-    state.width = Math.max(MIN_WIDTH, Math.floor(window.innerHeight * ASPECT_RATIO));
+  const libre = zonaLibre();
+  if (state.height > libre.alto) {
+    state.width = Math.max(MIN_WIDTH, Math.floor(libre.alto * ASPECT_RATIO));
     state.height = Math.round(state.width / ASPECT_RATIO);
   }
-  if (state.x >= 0) state.x = _clamp(state.x, 0, Math.max(0, window.innerWidth - state.width));
-  if (state.y >= 0) state.y = _clamp(state.y, 0, Math.max(0, window.innerHeight - state.height));
+  const sitio = dentroDeLoLibre(state.x, state.y, state.width, state.height);
+  if (state.x >= 0) state.x = sitio.x;
+  if (state.y >= 0) state.y = sitio.y;
 }
 
 function _applyPosition() {

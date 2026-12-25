@@ -11,6 +11,7 @@ import { rotular } from '../i18n/index.js';
 import { Aro } from '../tutoriales/aro.js';
 import { isEncendido } from '../utils/corriente.js';
 import { DIBUJO_LLAVE } from './panelD.js';
+import { zonaLibre } from '../utils/zonaLibre.js';
 
 /** Lo menos que se puede tocar con el dedo (px), lo que se separa la línea y el borde de la ventana. */
 const DEDO = 44;
@@ -100,11 +101,12 @@ class Llave {
     const { linea } = this;
     const [lw, lh] = [linea.offsetWidth, linea.offsetHeight];
     if (!lw) return;
-    let [x, y] = [(ancho - lw) / 2, alto - lh - 3 * BORDE];
+    const libre = zonaLibre();
+    let [x, y] = [libre.x + (libre.ancho - lw) / 2, libre.y1 - lh - 3 * BORDE];
     if (seVe) {
-      x = Math.max(BORDE, Math.min(ancho - lw - BORDE, cx - lw / 2));
+      x = Math.max(libre.x + BORDE, Math.min(libre.x1 - lw - BORDE, cx - lw / 2));
       const debajo = cy + Math.max(DEDO, caja.h) / 2 + HUECO;
-      y = debajo + lh + BORDE < alto ? debajo : cy - Math.max(DEDO, caja.h) / 2 - HUECO - lh;
+      y = debajo + lh + BORDE < libre.y1 ? debajo : cy - Math.max(DEDO, caja.h) / 2 - HUECO - lh;
     }
     linea.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }

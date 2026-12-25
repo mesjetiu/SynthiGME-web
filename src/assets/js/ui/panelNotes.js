@@ -32,6 +32,7 @@ import { createLogger } from '../utils/logger.js';
 import { t } from '../i18n/index.js';
 import { apuntarAbierto } from './dialogos.js';
 import { clamp } from '../utils/math.js';
+import { sitioDeMenu } from '../utils/zonaLibre.js';
 
 const log = createLogger('PanelNotes');
 
@@ -774,12 +775,9 @@ function positionContextMenu(menu, x, y) {
   
   requestAnimationFrame(() => {
     const rect = menu.getBoundingClientRect();
-    if (rect.right > window.innerWidth) {
-      menu.style.left = `${x - rect.width}px`;
-    }
-    if (rect.bottom > window.innerHeight) {
-      menu.style.top = `${y - rect.height}px`;
-    }
+    const sitio = sitioDeMenu(x, y, rect.width, rect.height);
+    menu.style.left = `${sitio.x}px`;
+    menu.style.top = `${sitio.y}px`;
   });
 }
 

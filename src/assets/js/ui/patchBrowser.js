@@ -52,6 +52,7 @@ import {
   importPatchFromFile,
   createEmptyPatch
 } from '../state/index.js';
+import { dentroDeLoLibre, zonaLibre } from '../utils/zonaLibre.js';
 
 const ICON_SPRITE = './assets/icons/ui-sprite.svg';
 
@@ -447,11 +448,10 @@ export class PatchBrowser {
     header.addEventListener('pointermove', (e) => {
       if (!this._isDragging || e.pointerId !== this._dragPointerId) return;
       
-      const newX = Math.max(0, Math.min(window.innerWidth - 60, e.clientX - this._dragOffset.x));
-      const newY = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - this._dragOffset.y));
-      
-      this.modal.style.left = `${newX}px`;
-      this.modal.style.top = `${newY}px`;
+      // Basta con que asomen 60 × 40 px para volver a cogerla
+      const { x, y } = dentroDeLoLibre(e.clientX - this._dragOffset.x, e.clientY - this._dragOffset.y, 60, 40);
+      this.modal.style.left = `${x}px`;
+      this.modal.style.top = `${y}px`;
       this._arrastrada = true;
     });
     
@@ -481,12 +481,13 @@ export class PatchBrowser {
    */
   _colocar() {
     const rect = this.modal.getBoundingClientRect();
-    const { innerWidth: ancho, innerHeight: alto } = window;
-    const x = this._arrastrada ? Math.min(rect.left, ancho - 60) : (ancho - rect.width) / 2;
-    const y = this._arrastrada ? Math.min(rect.top, alto - 40) : (alto - rect.height) / 2;
+    const libre = zonaLibre();
+    const { x, y } = this._arrastrada
+      ? dentroDeLoLibre(rect.left, rect.top, 60, 40)
+      : dentroDeLoLibre(libre.x + (libre.ancho - rect.width) / 2, libre.y + (libre.alto - rect.height) / 2, rect.width, rect.height);
 
-    this.modal.style.left = `${Math.max(0, x)}px`;
-    this.modal.style.top = `${Math.max(0, y)}px`;
+    this.modal.style.left = `${x}px`;
+    this.modal.style.top = `${y}px`;
   }
 
   /**
@@ -496,8 +497,9 @@ export class PatchBrowser {
   _subirSiNoCabe() {
     if (!this.isOpen || this._arrastrada) return;
     const rect = this.modal.getBoundingClientRect();
-    const sobra = rect.bottom - window.innerHeight;
-    if (sobra > 0) this.modal.style.top = `${Math.max(0, rect.top - sobra)}px`;
+    const libre = zonaLibre();
+    const sobra = rect.bottom - libre.y1;
+    if (sobra > 0) this.modal.style.top = `${Math.max(libre.y, rect.top - sobra)}px`;
   }
   
   /**

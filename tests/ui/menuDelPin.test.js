@@ -64,6 +64,6 @@ describe('El menú de un pin, al tacto', () => {
     const css = readFileSync(new URL('../../src/assets/css/main.css', import.meta.url), 'utf8');
     const de = css.indexOf('@media (max-height: 580px) {\n  .pin-color-menu {');
     assert.ok(de > css.indexOf('\n.pin-color-menu__sections {'), 'después de lo que cambia');
-    assert.match(css.slice(de, de + 500), /max-height: calc\(100dvh - 16px\);\n\s+overflow-y: auto;[\s\S]*columns: 2;/);
+    assert.match(css.slice(de, de + 500), /max-height: calc\(100dvh - 16px - var\(--libre-top\) - var\(--libre-bottom\)\);\n\s+overflow-y: auto;[\s\S]*columns: 2;/);
   });
 });

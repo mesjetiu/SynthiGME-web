@@ -175,7 +175,7 @@ describe('ContextMenuManager - posición dentro de la ventana', () => {
     };
 
     const ctx = block('.pip-context-menu');
-    assert.match(ctx, new RegExp(`max-height: calc\\(100dvh - ${2 * VIEWPORT_MARGIN}px\\)`),
+    assert.match(ctx, new RegExp(`max-height: calc\\(100dvh - ${2 * VIEWPORT_MARGIN}px( - var\\(--libre-top\\) - var\\(--libre-bottom\\))?\\)`),
       'el margen del CSS y VIEWPORT_MARGIN tienen que ir a juego');
     assert.match(ctx, /max-height: calc\(100vh - /, 'fallback en vh para navegadores sin dvh');
     assert.match(ctx, /overflow-y: auto/);

@@ -16,6 +16,7 @@ import { isVistaMueble, inclinacionDePanel } from '../utils/muebleState.js';
 import { tamanoDesplegado } from '../utils/muebleGeometry.js';
 import { LADO, TODOS_LOS_PANELES, esDeLaRegleta, nombreDePanel, panelDe } from '../utils/paneles.js';
 import { actualizarCabeceras } from './cabecerasMatriz.js';
+import { dentroDeLoLibre, zonaLibre } from '../utils/zonaLibre.js';
 
 const log = createLogger('PipManager');
 
@@ -2470,10 +2471,11 @@ export function openPip(panelId, restoredConfig = null) {
     pipContainer.style.zIndex = pipConfig.zIndex || PIP_Z_INDEX_BASE + activePips.size;
   } else if (isVistaMueble()) {
     // Desde el mueble: delante, centrado y ya a buen tamaño, con su marco
-    const d = tamanoDesplegado({ ancho: window.innerWidth, alto: window.innerHeight }, PIP_MARCO,
+    const libre = zonaLibre();
+    const d = tamanoDesplegado(libre, PIP_MARCO,
       { panel: naturalW, alto: naturalH, minimo: minimo.ancho, escalaMax: MAX_SCALE_DESPLEGADO });
-    initX = d.x;
-    initY = d.y;
+    initX = libre.x + d.x;
+    initY = libre.y + d.y;
     initW = d.width;
     initH = d.height;
     initScale = d.scale;
@@ -3466,8 +3468,9 @@ function maximizePip(panelId) {
   if (!state || isPipPanLocked(state)) return;
   
   const margin = 20; // Margen en píxeles desde los bordes
-  const maxW = window.innerWidth - margin * 2;
-  const maxH = window.innerHeight - margin * 2;
+  const libre = zonaLibre();
+  const maxW = libre.ancho - margin * 2;
+  const maxH = libre.alto - margin * 2;
   
   // Proporción del VIEWPORT (sin header ni bordes) para preservar la forma real
   const vpW = state.width - PIP_BORDER_SIZE;
@@ -3493,12 +3496,7 @@ function maximizePip(panelId) {
   let newH = newVpH + PIP_HEADER_HEIGHT + PIP_BORDER_SIZE;
   
   // Mantener posición actual pero ajustar si se sale de pantalla
-  let newX = state.x;
-  let newY = state.y;
-  if (newX + newW > window.innerWidth) newX = Math.max(0, window.innerWidth - newW);
-  if (newY + newH > window.innerHeight) newY = Math.max(0, window.innerHeight - newH);
-  if (newX < 0) newX = 0;
-  if (newY < 0) newY = 0;
+  const { x: newX, y: newY } = dentroDeLoLibre(state.x, state.y, newW, newH);
   
   // Calcular nueva escala proporcional al cambio de tamaño
   // Para que se vea la misma porción de panel, la escala escala con el tamaño
@@ -3655,8 +3653,7 @@ function fitPanelToSquare(panelId) {
   let newY = state.y + (state.height - newH) / 2;
   
   // Asegurar que no se sale de pantalla
-  newX = Math.max(0, Math.min(newX, window.innerWidth - newW));
-  newY = Math.max(0, Math.min(newY, window.innerHeight - newH));
+  ({ x: newX, y: newY } = dentroDeLoLibre(newX, newY, newW, newH));
   
   // Aplicar nuevo tamaño
   const oldScale = state.scale;

@@ -9,6 +9,7 @@
 import { rotular, t } from '../i18n/index.js';
 import { apuntarAbierto } from './dialogos.js';
 import { STORAGE_PREFIX } from '../utils/constants.js';
+import { alCambiarLoLibre, dentroDeLoLibre } from '../utils/zonaLibre.js';
 
 /** Lo que se toca, y no arrastra */
 const SE_TOCA = 'button, select, input, a, [data-no-arrastra]';
@@ -51,8 +52,9 @@ export function crearVentana({ id, titulo, alCambiar = () => {} }) {
     if (!sitio || el.hidden) return;
     const { width, height } = el.getBoundingClientRect();
     el.classList.add('esta-movida');
-    el.style.left = `${Math.max(0, Math.min(window.innerWidth - width, sitio.x))}px`;
-    el.style.top = `${Math.max(0, Math.min(window.innerHeight - height, sitio.y))}px`;
+    const { x, y } = dentroDeLoLibre(sitio.x, sitio.y, width, height);
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
   }
 
   let agarre = null;
@@ -77,7 +79,7 @@ export function crearVentana({ id, titulo, alCambiar = () => {} }) {
   };
   el.addEventListener('pointerup', soltar);
   el.addEventListener('pointercancel', soltar);
-  window.addEventListener('resize', colocar);
+  alCambiarLoLibre(colocar);
 
   const ventana = {
     el,

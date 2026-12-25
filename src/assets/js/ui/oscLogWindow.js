@@ -8,6 +8,7 @@
 import { t } from '../i18n/index.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
+import { dentroDeLoLibre } from '../utils/zonaLibre.js';
 
 const log = createLogger('OSCLogWindow');
 
@@ -408,8 +409,7 @@ export class OSCLogWindow {
     
     // Limitar a los bordes de la ventana
     const rect = this.element.getBoundingClientRect();
-    x = Math.max(0, Math.min(window.innerWidth - rect.width, x));
-    y = Math.max(0, Math.min(window.innerHeight - rect.height, y));
+    ({ x, y } = dentroDeLoLibre(x, y, rect.width, rect.height));
     
     this.element.style.left = `${x}px`;
     this.element.style.top = `${y}px`;

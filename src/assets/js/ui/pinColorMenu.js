@@ -18,6 +18,7 @@
 import { t, onLocaleChange } from '../i18n/index.js';
 import { apuntarAbierto } from './dialogos.js';
 import { PIN_RESISTANCES, STANDARD_FEEDBACK_RESISTANCE } from '../utils/voltageConstants.js';
+import { dentroDeLoLibre } from '../utils/zonaLibre.js';
 
 // =============================================================================
 // CONFIGURACIÓN DE PINES
@@ -369,23 +370,9 @@ export class PinColorMenu {
     requestAnimationFrame(() => {
       // Lo que mide de verdad: al abrirse sale encogido, y la última opción se quedaba fuera
       const [width, height] = [menu.offsetWidth, menu.offsetHeight];
-      const viewport = { width: window.innerWidth, height: window.innerHeight };
-      const margin = 8;
-      
-      let adjustedX = x;
-      let adjustedY = y;
-      
-      if (x + width > viewport.width - margin) {
-        adjustedX = viewport.width - width - margin;
-      }
-      if (y + height > viewport.height - margin) {
-        adjustedY = viewport.height - height - margin;
-      }
-      if (adjustedX < margin) adjustedX = margin;
-      if (adjustedY < margin) adjustedY = margin;
-      
-      menu.style.left = `${adjustedX}px`;
-      menu.style.top = `${adjustedY}px`;
+      const sitio = dentroDeLoLibre(x, y, width, height, 8);
+      menu.style.left = `${sitio.x}px`;
+      menu.style.top = `${sitio.y}px`;
     });
     
     // Listeners para cerrar

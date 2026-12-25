@@ -20,6 +20,7 @@ import { createNote, sitioDeNotaNueva, pasteNoteFromClipboard, hasNoteInClipboar
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
 import { getCabecerasFijas, toggleCabecerasFijas } from './cabecerasMatriz.js';
+import { sitioDeMenu } from '../utils/zonaLibre.js';
 
 const log = createLogger('ContextMenu');
 
@@ -538,12 +539,9 @@ export function showContextMenu({ x, y, panelId, isPipped, target, onDetach, onA
   // manera de llegar a las primeras opciones.
   requestAnimationFrame(() => {
     const rect = menu.getBoundingClientRect();
-    if (rect.right > window.innerWidth) {
-      menu.style.left = `${Math.max(VIEWPORT_MARGIN, x - rect.width)}px`;
-    }
-    if (rect.bottom > window.innerHeight) {
-      menu.style.top = `${Math.max(VIEWPORT_MARGIN, y - rect.height)}px`;
-    }
+    const sitio = sitioDeMenu(x, y, rect.width, rect.height, VIEWPORT_MARGIN);
+    menu.style.left = `${sitio.x}px`;
+    menu.style.top = `${sitio.y}px`;
   });
   
   apuntarAbierto(hideContextMenu, () => !!activeContextMenu, hideContextMenu);

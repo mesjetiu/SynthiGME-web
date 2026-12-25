@@ -28,6 +28,24 @@
   font-display: swap;
 }
 
+/* La franja de la cámara, con nombre para que la lea también lo que se coloca por código (utils/zonaLibre.js) */
+:root {
+  --libre-top: env(safe-area-inset-top, 0px);
+  --libre-right: env(safe-area-inset-right, 0px);
+  --libre-bottom: env(safe-area-inset-bottom, 0px);
+  --libre-left: env(safe-area-inset-left, 0px);
+}
+/* Cambia de tamaño cuando la cámara cambia de lado, y así se nota */
+.testigo-de-la-camara {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--libre-left);
+  height: var(--libre-top);
+  visibility: hidden;
+  pointer-events: none;
+}
+
 :root {
   color: #eee;
   font-family: system-ui, -apple-system, sans-serif;
@@ -593,8 +611,8 @@ html:-webkit-full-screen #viewportOuter {
 /* Botón flotante de mute (visible cuando quickbar está oculto en Electron) */
 .floating-mute-btn {
   position: fixed;
-  bottom: 12px;
-  right: 12px;
+  bottom: calc(12px + var(--libre-bottom));
+  right: calc(12px + var(--libre-right));
   z-index: 2000;
   width: 44px;
   height: 44px;
@@ -1062,7 +1080,7 @@ html:-webkit-full-screen #viewportOuter {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: min(460px, calc(100vw - 16px));
+  width: min(460px, calc(100vw - 16px - var(--libre-left) - var(--libre-right)));
   color: #eeece8;
   font: 14px/1.35 system-ui, sans-serif;
   background: linear-gradient(#33323a, #232228);
@@ -2543,8 +2561,8 @@ table.matrix {
 /* En un móvil tumbado no cabe la lista entera: en dos columnas, y si aun así falta sitio, se desliza */
 @media (max-height: 580px) {
   .pin-color-menu {
-    max-height: calc(100vh - 16px);
-    max-height: calc(100dvh - 16px);
+    max-height: calc(100vh - 16px - var(--libre-top) - var(--libre-bottom));
+    max-height: calc(100dvh - 16px - var(--libre-top) - var(--libre-bottom));
     overflow-y: auto;
     touch-action: pan-y;
   }
@@ -4789,7 +4807,7 @@ label.settings-row,
   position: fixed;
   left: calc(12px + env(safe-area-inset-left, 0px));
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 24px - var(--libre-left) - var(--libre-right));
   box-sizing: border-box;
   background: rgba(20, 20, 20, 0.94);
   color: #ddd;
@@ -7667,8 +7685,8 @@ label.settings-row,
   /* En móvil el menú (con módulo, control y MIDI) es más alto que la pantalla:
      que quepa con 8px de margen y haga scroll, en vez de quedar cortado. El
      margen va a juego con el ajuste de posición de contextMenuManager. */
-  max-height: calc(100vh - 16px);
-  max-height: calc(100dvh - 16px);
+  max-height: calc(100vh - 16px - var(--libre-top) - var(--libre-bottom));
+  max-height: calc(100dvh - 16px - var(--libre-top) - var(--libre-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
   animation: pip-context-menu-fade-in 120ms ease-out;
@@ -8797,7 +8815,10 @@ label.settings-row,
 
 /* La portada: en el centro, a lo grande y con lo de detrás apagado (sin bloquearlo) */
 .tutorial-tarjeta.es-portada {
-  left: 50%;
+  /* En el centro de lo que deja libre la cámara */
+  top: calc(50% + (var(--libre-top) - var(--libre-bottom)) / 2);
+  left: calc(50% + (var(--libre-left) - var(--libre-right)) / 2);
+  max-height: calc(100% - 16px - var(--libre-top) - var(--libre-bottom));
   width: min(480px, 92vw);
   transform: translate(-50%, -50%);
   box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 20px 60px 10px rgba(0, 0, 0, 0.6), 0 0 0 200vmax rgba(0, 0, 0, 0.5);
@@ -8957,7 +8978,8 @@ label.settings-row,
   .tutorial-tarjeta.es-lectura:has(.tutorial-tarjeta__enlace) .tutorial-dibujo { display: none; }
   .tutorial-tarjeta.es-fin .tutorial-tarjeta__fila:not(.tutorial-tarjeta__fila--menor) .tutorial-tarjeta__boton { flex: 1 1 0; }
   /* La portada, en dos columnas: el texto y los pasos */
-  .tutorial-tarjeta.es-portada { width: min(600px, 80vw); }
+  /* Sin meterse debajo de los botones de la barra, que van por encima: taparían «Cerrar» */
+  .tutorial-tarjeta.es-portada { width: min(600px, 80vw, calc(100vw - 184px - var(--libre-left) - var(--libre-right))); }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__cabecera { padding: 2px 14px 7px 16px; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__nombre { margin: 0; font-size: 20px; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__medio {
@@ -9001,6 +9023,11 @@ label.settings-row,
     margin: 0 auto;
     transform: none;
     animation-name: tutorial-sube;
+  }
+  /* Debajo de los botones de la barra, que taparían «Cerrar» */
+  .tutorial-tarjeta.es-portada {
+    top: calc(50% + 22px + (var(--libre-top) - var(--libre-bottom)) / 2);
+    max-height: calc(100% - 60px - var(--libre-top) - var(--libre-bottom));
   }
   /* Al acabar no hay nada que tocar detrás: que quepa lo que se cuenta */
   .tutorial-tarjeta.es-fin { max-height: 80%; }

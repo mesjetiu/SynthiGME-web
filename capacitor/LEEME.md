@@ -7,6 +7,7 @@ iPhone sigue con la web. Se llama «SynthiGME» a secas, que es lo que cabe deba
     MOVIL=<ip:puerto> node capacitor/pruebas/movil.mjs <qué>    las medidas de abajo
     MOVIL=<ip:puerto> node capacitor/pruebas/ficheros.mjs       guardar y compartir, en un aparato
     WEB=http://127.0.0.1:8123/ node capacitor/pruebas/dentro.mjs    la web, con el puente imitado, sin móvil
+    node capacitor/pruebas/camara.mjs <carpeta>                     que nada quede debajo de la cámara, sin móvil
 
 **El APK sale de `docs/`, lo mismo que se publica, y lleva su versión**: primero `npm run build:web`. Para ensayar algo sin
 publicar, `WEB=../dist-app` (está en `apk.sh`).
@@ -125,8 +126,9 @@ Sin KVM (el usuario ha de estar en el grupo `kvm`) tarda 5 minutos en arrancar, 
 
 ## Sin comprobar
 
-- La franja de la cámara, el gesto de «atrás» y las barras que se van a los 3 segundos: solo compilado. En los dos lados, y mirando que ni la
-  llave ni los botones ni las ventanas queden debajo de la cámara.
+- La franja de la cámara, el gesto de «atrás» y las barras que se van a los 3 segundos: solo compilado, sin ver en ningún Android. Con la cámara
+  imitada en Chromium, a los dos lados y de pie, no queda debajo nada de lo que se toca (`pruebas/camara.mjs`). Un panel suelto sí se puede
+  arrastrar hasta allí, como fuera de la pantalla. Lo que se coloque por código, con `utils/zonaLibre.js`.
 - En un móvil de verdad, lo del 25-dic-2026: guardar una grabación larga, «atrás» con algo abierto, la pantalla entera y el arranque.
 - La pantalla apagada, y más de 3 minutos de fondo.
 - Entradas de audio (micrófono) y un teclado MIDI de verdad: la interfaz MIDI

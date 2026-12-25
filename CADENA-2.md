@@ -20,7 +20,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
 | **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
 | A7 | Tutoriales: lo que queda del curso 1 (1.3 a 1.8) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 1 |
-| A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | **en curso** (25-dic-2026), en la rama `a7b` |
+| A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 3 |
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **en curso** (25-dic-2026), en la rama `a8b` |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
@@ -198,6 +198,11 @@ grabar, deshacer): formato en `TUTORIALES.md`. Probados con las manos, no solo c
 el resaltado de la señal no se veía con el Synthi entero, el pin verde decía lo contrario de lo que hace, y en el móvil dos toques seguidos ponían un pin y lo quitaban, su menú de colores salía encima del
 del panel y cortado, y el doble toque en la madera no alejaba.
 
+**A7b, hecho.** Los siete, publicados: qué es un sonido, hasta dónde oyes, fuerte y flojo, de qué está hecho el timbre, torcer la onda, dos osciladores y el ruido. Todo lo que dicen que se oye está
+medido (`design/tutoriales/medir_ondas.mjs`), y los osciladores y el ruido han hecho lo que dicen los planos. Un fallo de la aplicación, arreglado y con su test: un tutorial que pidiera tocar un conmutador
+HI/LO se cerraba solo. Las páginas de Grogono de los experimentos 1, 3, 4 y 6, afinadas en el repo de los manuales. **Para los siguientes**: el color del ruido casi solo cambia en los topes; un oscilador
+en LO no suena, pero en el osciloscopio se le ve subir y bajar; y dos osciladores a la misma altura justa se quedan parados donde caiga, a veces casi en silencio.
+
 **A8, hecho.** Los cinco, publicados: quitar graves, la resonancia, buscar los armónicos, ruido afinado y el banco de octavas. Todo lo que dicen que se oye está medido, y los filtros han
 hecho lo que dicen los planos: no ha habido que tocar ningún módulo. Recorridos en Chromium, Firefox, WebKit y el escritorio; en Firefox, sin sonido, porque sin tarjeta no arranca el audio. **Para A8b**: el curso `envolventes` está por añadir a `CURSOS` y a los textos, y hace falta un dibujo de la envolvente
 (`dibujos.js`); las páginas del Handbook (32 a 38) y las de Grogono (15 y 16, el experimento 2; 27 y 28, el 8) ya están afinadas en el repo de los manuales; lo comprobado del módulo, en
@@ -282,4 +287,6 @@ El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
 - **Los pines, con el dedo** (A7): tocar dos veces seguidas un agujero ha de dejar el pin puesto, y con el dedo quieto, salir solo sus colores. ¿Va bien también deprisa?
 - **Los cinco tutoriales nuevos de los filtros** (A8): [quitar graves](https://mesjetiu.github.io/SynthiGME-web/?tutorial=quitar-graves), [la resonancia](https://mesjetiu.github.io/SynthiGME-web/?tutorial=resonancia), [buscar los armónicos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=buscar-armonicos), [ruido afinado](https://mesjetiu.github.io/SynthiGME-web/?tutorial=ruido-afinado) y [el banco de octavas](https://mesjetiu.github.io/SynthiGME-web/?tutorial=banco-de-octavas).
   Dos cosas solo las puede decir el oído: si en el banco, la quinta octava sola suena casi a «a» y la tercera a «u», y si los armónicos se distinguen al subir el filtro despacio.
+- **Los siete tutoriales de las ondas** (A7b): [qué es un sonido](https://mesjetiu.github.io/SynthiGME-web/?tutorial=que-es-un-sonido), [hasta dónde oyes](https://mesjetiu.github.io/SynthiGME-web/?tutorial=hasta-donde-oyes), [fuerte y flojo](https://mesjetiu.github.io/SynthiGME-web/?tutorial=fuerte-y-flojo), [el timbre](https://mesjetiu.github.io/SynthiGME-web/?tutorial=el-timbre), [torcer la onda](https://mesjetiu.github.io/SynthiGME-web/?tutorial=torcer-la-onda), [dos osciladores](https://mesjetiu.github.io/SynthiGME-web/?tutorial=dos-osciladores) y [el ruido](https://mesjetiu.github.io/SynthiGME-web/?tutorial=el-ruido).
+  Para el oído: en «El timbre», ¿se funden los cuatro senos en una nota, y se nota cuando el tercero se sale? En «Dos osciladores», ¿se oye pararse el batido de la quinta? Con auriculares, mejor.
 - **La caja de conexiones, en el móvil tumbado** (A8; lo vio él el 25-dic-2026): ya cabe, y si no, se desplaza con el dedo desde cualquier sitio. ¿Va bien ahora, tocando MIC AMP 1?

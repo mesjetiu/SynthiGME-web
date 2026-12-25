@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (25-dic-2026): 36 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca y los cinco que faltaban de los filtros. Carlos aprobó el primero, «Haz sonar un
+**Estado (25-dic-2026): 43 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los siete que faltaban de las ondas, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca y los cinco que faltaban de los filtros. Carlos aprobó el primero, «Haz sonar un
 oscilador»; de los demás aún no ha dicho nada. El curso se sigue entero sin esperar (`CADENA-2.md`, A7 a A12), y lo que él diga manda sobre los siguientes. Están en `src/assets/js/tutoriales/`, solo en
 español (abajo, «Lo que hay hecho»).
 
@@ -149,7 +149,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 | `grabado.js` | Lo que hay grabado en el secuenciador: si está lo que se pide, y escribirlo |
 | `ordenes.js` | Las órdenes al programa: qué avisa de cada una, qué botón la da y cómo se da sola |
 | `filas.js`, `modulos.js` | El nombre de cada fila y columna de las dos matrices, y la caja de cada aparato, sacados de los blueprints |
-| `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos, filtro (también con su pico, una banda o ruido), banco de octavas, altura, notas de un teclado, mapa de paneles, años |
+| `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos (también torcidas, sumadas, una sobre otra o batiendo), hasta dónde se oye, lo que hace un mando de nivel, el ruido y su color, filtro (también con su pico, una banda o ruido), banco de octavas, altura, notas de un teclado, mapa de paneles, años |
 | `guia.js` | Por qué paso se va, las fotos, atrás, repetir, reponer, lo montado, comparar, seguir otro día |
 | `memoria.js` | La copia de lo que había y el progreso, en `localStorage` |
 | `sitio.js`, `aro.js` | Dónde se ve lo señalado; el aro, la fila y la columna |
@@ -201,6 +201,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
     node design/tutoriales/medir_teclados.mjs         # los números de los que salen los textos de los teclados
     node design/tutoriales/medir_secuenciador.mjs     # y los del secuenciador
     node design/tutoriales/medir_filtros.mjs          # y los de los filtros; con un trozo del nombre, solo esa parte
+    node design/tutoriales/medir_ondas.mjs            # y los de las ondas, igual
 
 ### Tests
 
@@ -260,14 +261,14 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
-| 3.1 | Qué es un sonido | Vibrar: altura y volumen, vistos en el osciloscopio | ● |
-| 3.2 | Hasta dónde oyes | Bajar hasta que el tono se vuelve golpes, y subir hasta que desaparece | ● M |
-| 3.3 | Fuerte y flojo | Por qué el oído no mide como un voltímetro | ● M |
+| 3.1 | **Qué es un sonido** *(hecho)* | Vibrar: altura y volumen, vistos en el osciloscopio | ● |
+| 3.2 | **Hasta dónde oyes** *(hecho)* | Bajar hasta que el tono se vuelve golpes, y subir hasta que desaparece | ● M |
+| 3.3 | **Fuerte y flojo** *(hecho)* | Por qué el oído no mide como un voltímetro | ● M |
 | 3.4 | **Las cuatro ondas** *(hecho)* | Seno, triángulo, sierra y pulso: verlas y oírlas | ● |
-| 3.5 | El timbre: los armónicos | Por qué una sierra suena más rica que un seno | ●● M |
-| 3.6 | Torcer la onda | Simetría del seno y anchura del pulso | ●● M |
-| 3.7 | Dos osciladores | Unísono, batidos, octava, quinta | ● |
-| 3.8 | El ruido | Todas las frecuencias a la vez, y su color | ● M |
+| 3.5 | **De qué está hecho el timbre** *(hecho)* | Por qué una sierra suena más rica que un seno | ●● M |
+| 3.6 | **Torcer la onda** *(hecho)* | Simetría del seno y anchura del pulso | ●● M |
+| 3.7 | **Dos osciladores** *(hecho)* | Unísono, batidos, octava, quinta | ● |
+| 3.8 | **El ruido** *(hecho)* | Todas las frecuencias a la vez, y su color | ● M |
 
 ### 4. Los filtros
 
@@ -414,7 +415,7 @@ frase suelta, y un test exige que esté completo.
 
 Los puntos 1, 2, 3, 5, 6, 9, 10 y 11 están **hechos** (tanda 1), y el 4 y el 7, con los teclados. Queda el 8, que para afinar los teclados no
 ha hecho falta: aquí el mismo mando da siempre los mismos cents, así que se mira el mando, con una holgura de unos pocos. Hará falta para afinar
-algo que se pueda conseguir de varias maneras (10.1, 3.7).
+algo que se pueda conseguir de varias maneras (10.1). En «Dos osciladores» (3.7) tampoco: el primero se queda quieto y se vigila, así que basta con mirar el mando del segundo.
 
 | | Qué | Para |
 |---|---|---|
@@ -425,7 +426,7 @@ algo que se pueda conseguir de varias maneras (10.1, 3.7).
 | ✓ 5 | **Comparar**: un botón que va y viene entre antes y ahora | 3.4, 4.1, 1.6 |
 | ✓ 6 | **Dibujos** en la tarjeta, propios y en SVG: una onda, sus armónicos, lo que quita un filtro, la forma de una envolvente | Cursos 3, 4, 5 y 7 |
 | ✓ 7 | **Lo que no es un mando**: tocar una tecla, los pulsadores de las envolventes, los botones del secuenciador, la vista; y el color de un pin, el recorrido de una señal y las órdenes al programa | Curso 1, 5.1, 6.5 y todo el 9 |
-| 8 | **Metas que se miden, no que se leen**: «la octava está afinada», con holgura en cents, valga lo que valga el mando | Todo el 10, y 3.7 |
+| 8 | **Metas que se miden, no que se leen**: «la octava está afinada», con holgura en cents, valga lo que valga el mando | Lo que quede del 10 |
 | ✓ 9 | **La procedencia** (`fuente`) y **«conviene antes»** (`antes`) | Todos |
 | ✓ 10 | **El menú**: los cursos, con lo hecho, lo que está a medias y la duración | Con la primera tanda |
 | ✓ 11 | **«Guardar este sonido»** en la tarjeta (abajo) | Todos |

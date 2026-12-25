@@ -210,6 +210,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Corregido
 - **Las flechas de los diales, en su centro**: en los paneles 1, 2, 3, 4 y 7, el ▼ que señala el cero cae en el eje de su mando (126 de 198 estaban corridos, hasta 1,8 px), y las flechas de los lados son simétricas.
+- **Los fondos, a la medida de sus controles**: la esfera de los ocho voltímetros ocupa justo la ventana de su aguja (iba 0,35 px a la derecha); la regleta de botones del osciloscopio y las franjas del secuenciador
+  del panel 7, centradas y al mismo eje.
 - **☰ con el móvil tumbado, en todos los idiomas**: en inglés, francés, alemán, portugués y checo no cabía y había que desplazarlo. Ahora va algo más apretado y se ve entero en los siete.
 - **El círculo de los tutoriales** se quedaba apartado del mando si la tarjeta gráfica le quitaba el lienzo a la página (visto en una tablet).
 - **El sonido gastaba sin que sonara nada**, y en un móvil llegaba a cortarse al tocar un mando: los módulos dormidos seguían en el recorrido que el navegador hace en cada bloque, y recién encendido no

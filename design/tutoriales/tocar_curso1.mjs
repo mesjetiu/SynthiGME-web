@@ -5,56 +5,11 @@
 import { conManos } from './manos.mjs';
 
 const [SALIDA = '/tmp/tocar', QUE = 'pc', web] = process.argv.slice(2);
-const { page, espera, movil, comprobar, foto, dedo, llegar, aro, tocar, doble, hecho, titulo, acercarse: alAcercarse, empezar, siguiente, acabar } = await conManos(QUE, SALIDA, web);
+const { page, espera, movil, comprobar, foto, dedo, llegar, aro, tocar, doble, hecho, titulo, ANCHO, ALTO, libre, vacio, arrastra, aLaVista: acercarse, empezar, siguiente, acabar } = await conManos(QUE, SALIDA, web);
 
 const SOLO = process.env.SOLO?.split(',');
 const toca = (id) => !SOLO || SOLO.includes(id);
 const texto = () => page.locator('.tutorial-tarjeta').innerText();
-const { width: ANCHO, height: ALTO } = page.viewportSize();
-/** Lo que queda libre al lado de la tarjeta. */
-const libre = () => page.evaluate(() => {
-  const r = document.querySelector('.tutorial-tarjeta').getBoundingClientRect();
-  const lados = [{ x: 0, y: 0, w: innerWidth, h: r.top }, { x: 0, y: r.bottom, w: innerWidth, h: innerHeight - r.bottom },
-    { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight }, { x: 0, y: 0, w: r.left, h: innerHeight }];
-  return lados.sort((a, b) => b.w * b.h - a.w * a.h)[0];
-});
-/** Un sitio libre sin nada que se toque, cerca de (x, y). */
-const vacio = (x, y, aire = 16) => page.evaluate(([x, y, aire]) => {
-  const malo = (e) => !e || e.closest('.knob, .knob-wrapper, button, input, [data-pulsa], .tutorial-tarjeta, [class*="knob"], [class*="switch"], [class*="toggle"]');
-  for (let r = 0; r < 400; r += 6) for (let a = 0; a < 24; a++) {
-    const [px, py] = [x + r * Math.cos(a * Math.PI / 12), y + r * Math.sin(a * Math.PI / 12)];
-    if (px > 4 && py > 4 && px < innerWidth - 4 && py < innerHeight - 4 && 
-      // Con aire alrededor: el navegador lleva el dedo al mando que tenga más cerca
-      [[0, 0], [-aire, 0], [aire, 0], [0, -aire], [0, aire]].every(([dx, dy]) => !malo(document.elementFromPoint(px + dx, py + dy)))) return [px, py];
-  }
-  return [x, y];
-}, [x, y, aire]);
-const arrastra = async (de, a, { pasos = 12, ms = 25 } = {}) => {
-  const p = (i) => [de[0] + (a[0] - de[0]) * i / pasos, de[1] + (a[1] - de[1]) * i / pasos];
-  if (movil) {
-    await dedo('touchStart', de);
-    for (let i = 1; i <= pasos; i++) { await dedo('touchMove', p(i)); await espera(ms); }
-    await dedo('touchEnd');
-  } else {
-    await page.mouse.move(...de); await page.mouse.down();
-    for (let i = 1; i <= pasos; i++) { await page.mouse.move(...p(i)); await espera(ms); }
-    await page.mouse.up();
-  }
-};
-/** Acercarse y, si al separar los dedos se ha ido del todo a un borde, traerlo arrastrando. */
-const acercarse = async () => {
-  await alAcercarse();
-  for (let n = 0; n < 4; n++) {
-    const [l, a] = [await libre(), await aro()];
-    const [w, h] = [Math.min(90, l.w / 4), Math.min(70, l.h / 4)];
-    const falta = (v, de, a) => Math.max(de - v, 0) + Math.min(a - v, 0);
-    const [dx, dy] = [falta(a.cx, l.x + w, l.x + l.w - w), falta(a.cy, l.y + h, l.y + l.h - h)];
-    if (Math.hypot(dx, dy) < 12) return;
-    const de = await vacio(l.x + l.w / 2 - dx / 2, l.y + l.h / 2 - dy / 2);
-    await arrastra(de, [de[0] + dx, de[1] + dy]);
-    await llegar();
-  }
-};
 /** El menú de un mando o de un pin: clic derecho, o el dedo quieto. */
 const menu = async () => {
   const a = await aro();

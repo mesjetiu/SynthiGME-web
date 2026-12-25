@@ -128,6 +128,53 @@ const OIDO = {
   // Lo que más suena está en 955 Hz, y luego en 241
   'banco-de-octavas/una-sola': async () => { const e = await espectro(125, 24); return [Math.max(...e.slice(5, 9)) >= Math.max(...e) - 1 && e[23] < Math.max(...e) - 14, e.join(' ')]; },
   'banco-de-octavas/otra-vocal': async () => { const e = await espectro(await hzOsc1(), 16); return [Math.max(...e.slice(0, 3)) === Math.max(...e) && e[7] < e[1] - 20, e.join(' ')]; },
+  // Las envolventes: lo fuerte que suena, cada décima de segundo, con el pulsador GATE, con una tecla o sola
+  'de-un-pitido-a-una-nota/pitido': async () => { const o = await oye(); return [o.rms > 0.05, o.rms]; },
+  'de-un-pitido-a-una-nota/desviar': async () => { const n = await sola(500); return [Math.max(...n) < -90, n.join(' ')]; },
+  'de-un-pitido-a-una-nota/pulsar': async () => { const n = await gate(600, 900); return [n[3] > -20 && n[9] < -50, n.join(' ')]; },
+  'de-un-pitido-a-una-nota/apagarse': async () => { const n = await gate(600, 1900); return [n[3] > -20 && n[10] < n[3] - 8 && n[10] > -45 && n[23] < -60, n.join(' ')]; },
+  'de-un-pitido-a-una-nota/otra-altura': async () => {
+    const h = await page.evaluate(async () => { const { x } = await S.gate(500); return S.hz(x, 0.1, 0.4); });
+    return [Math.abs(12 * Math.log2(h / 132)) > 3, h];
+  },
+  'los-cuatro-tiempos/golpe': async () => { const n = await gate(1000, 300); return [n[0] > -32 && n[5] < -60, n.join(' ')]; },
+  'los-cuatro-tiempos/cuerda': async () => { const n = await gate(2000, 300); return [n[0] > -28 && n[5] > -45 && n[5] < n[0] - 8 && n[18] < -50, n.join(' ')]; },
+  'los-cuatro-tiempos/sostener': async () => { const n = await gate(1500, 500); return [n[13] > -36 && Math.abs(n[13] - n[9]) < 2 && n[13] < n[0] - 3 && n[18] < -60, n.join(' ')]; },
+  'los-cuatro-tiempos/soplo': async () => { const n = await gate(1500, 500); return [n[0] < Math.max(...n) - 8 && n[13] > -36, n.join(' ')]; },
+  'los-cuatro-tiempos/arco': async () => { const n = await gate(1500, 2000); return [n[1] < Math.max(...n) - 8 && n[13] > -36 && n[17] > -50 && n.at(-1) < -60, n.join(' ')]; },
+  // Cuándo entran el sol y el do agudo, en segundos detrás del do
+  'el-retardo/a-la-vez': async () => { const o = await turnos(); return [Math.abs(o.sol) < 0.08 && o.do2 === null, o]; },
+  'el-retardo/detras': async () => { const o = await turnos(); return [o.sol > 0.2 && o.sol < 0.55, o]; },
+  'el-retardo/la-tercera': async () => { const o = await turnos(); return [o.sol > 0.2 && o.sol < 0.55 && o.do2 > o.sol * 1.6 && o.do2 < o.sol * 2.6, o]; },
+  'el-retardo/demasiado': async () => { const o = await turnos(); return [o.sol === null && o.do2 > 0.5, o]; },
+  'la-que-se-repite/gated': async () => { const n = await tecla(60, 1500, 700); return [n[13] > -36 && n.at(-1) < -60, n.join(' ')]; },
+  'la-que-se-repite/triggered': async () => { const [a, b] = [await tecla(60, 200, 1300), await tecla(60, 1300, 200)]; return [a[0] > -30 && a[12] < -60 && b[12] < -60, `${a.join(' ')} | ${b.join(' ')}`]; },
+  'la-que-se-repite/libre': async () => { const n = await vueltas(6000); return [n >= 5 && n <= 11, n]; },
+  'la-que-se-repite/deprisa': async () => { const n = await vueltas(3000); return [n >= 18 && n <= 30, n]; },
+  'la-que-se-repite/rafagas': async () => { const [n, callada] = [await vueltas(2000, 60), await sola(500)]; return [n >= 10 && Math.max(...callada) < -60, [n, callada]]; },
+  'la-que-se-repite/hold': async () => { const n = await tecla(60, 300, 2000); return [n.at(-1) > -36, n.join(' ')]; },
+  'la-que-se-repite/callarla': async () => { const n = await sola(1000); return [Math.max(...n.slice(3)) < -60, n.join(' ')]; },
+  'mover-otra-cosa/verla': async () => { const n = await sola(4000); return [Math.max(...n) - Math.min(...n) < 2 && Math.max(...n) > -45, n.join(' ')]; },
+  'mover-otra-cosa/al-filtro': async () => { const n = await agudo(5000); return [Math.max(...n) > 3 * Math.min(...n), n.join(' ')]; },
+  'mover-otra-cosa/del-reves': async () => { const n = await agudo(5000); return [Math.max(...n) > 2 * Math.min(...n), n.join(' ')]; },
+  'mover-otra-cosa/a-la-altura': async () => { const h = await sube(5000); return [h > 20 && h < 28, h]; },
+  'mover-otra-cosa/jugar': async () => { const h = await sube(5000); return [h > 15, h]; },
+  // Lo que tardan en caer 30 dB la tecla más grave y el do agudo
+  'mandar-en-la-envolvente/iguales': async () => { const [g, a] = [await cae(36), await cae(84)]; return [Math.abs(g - a) < 0.1 && g < 0.6, [g, a]]; },
+  'mandar-en-la-envolvente/mas-voltios': async () => { const [g, a] = [await cae(36), await cae(84)]; return [a > 4 * g && a > 1.5, [g, a]]; },
+  'mandar-en-la-envolvente/invertor': async () => { const [g, a] = [await cae(36), await cae(84)]; return [Math.abs(g - a) < 0.1, [g, a]]; },
+  'mandar-en-la-envolvente/como-un-piano': async () => { const [g, a] = [await cae(36), await cae(84)]; return [g > 2.5 * a && a < 0.7, [g, a]]; },
+  'mandar-en-la-envolvente/joystick': async () => {
+    const poner = (y) => page.evaluate(async (y) => {
+      const m = (await import('./assets/js/sala/mandos.js')).mandosDe(S.app).get('joystick/left/y');
+      const antes = m.leer(); m.poner(y); return antes;
+    }, y);
+    const antes = await poner(-0.9); const abajo = await vueltas(4000);
+    await poner(0.6); const arriba = await vueltas(6000) / 1.5;
+    await poner(antes);
+    return [abajo > 2.5 * arriba && arriba > 0, [abajo, arriba]];
+  },
+
   'vibrato-y-sirena/pin-control': async () => { const o = await oye(2); return [o.semitonos < 0.1, o]; },
   'vibrato-y-sirena/vibrato': async () => { const o = await oye(3); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo > 5 && o.porSegundo < 7.5, o]; },
   'vibrato-y-sirena/frenar': async () => { const o = await oye(5); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo < 3, o]; },
@@ -281,6 +328,58 @@ const onda = () => page.evaluate(async () => {
     if (data[i + 3] > 60 && data[i + 1] > 120) { min = Math.min(min, y); max = Math.max(max, y); }
   }
   return { pico: +((max - min) / c.height).toFixed(2) };
+});
+
+/** Lo fuerte que suena cada décima: con el pulsador GATE de la envolvente 1, con una tecla, o sin tocar nada. */
+const gate = (ms, cola) => page.evaluate(async ([ms, cola]) => S.niveles((await S.gate(ms, cola)).x, 0.1), [ms, cola]);
+const tecla = (n, ms, cola) => page.evaluate(async ([n, ms, cola]) => { await S.espera(700); return S.niveles(await S.nota('upper', n, { ms, cola }), 0.1); }, [n, ms, cola]);
+const sola = (ms) => page.evaluate(async (ms) => { await S.espera(700); return S.niveles((await S.graba(() => S.espera(ms))).x, 0.1); }, ms);
+/** Cuántas veces vuelve a empezar en `ms`; con `n`, con esa tecla bajada. */
+const vueltas = (ms, n) => page.evaluate(async ([ms, n]) => {
+  await S.espera(700);
+  const x = n ? await S.nota('upper', n, { ms }) : (await S.graba(() => S.espera(ms))).x;
+  const v = S.niveles(x, 0.01).map(d => Math.max(d, -90));
+  const [techo, suelo] = [Math.max(...v), Math.min(...v)];
+  let [abajo, cuantas] = [true, 0];
+  for (const d of v) {
+    if (d < suelo + (techo - suelo) * 0.3) abajo = true;
+    else if (abajo && d > techo - (techo - suelo) * 0.2) { abajo = false; cuantas++; }
+  }
+  return cuantas;
+}, [ms, n]);
+/** Lo que hay de agudo cada décima, sin contar lo fuerte que suena. */
+const agudo = (ms) => page.evaluate(async (ms) => {
+  const { x } = await S.graba(() => S.espera(ms));
+  return Array.from({ length: Math.floor(ms / 100) }, (_, i) => {
+    const t = x.slice(i * 0.1 * S.sr, (i + 1) * 0.1 * S.sr);
+    return Math.round(1000 * S.rms(t.slice(1).map((v, k) => v - t[k])) / S.rms(t));
+  });
+}, ms);
+/** Los semitonos que hay de la nota más grave a la más aguda. */
+const sube = (ms) => page.evaluate(async (ms) => {
+  const h = S.curva((await S.graba(() => S.espera(ms))).x, 0.05).filter(Boolean);
+  return +(12 * Math.log2(Math.max(...h) / Math.min(...h))).toFixed(1);
+}, ms);
+/** Lo que tarda una tecla en caer 30 dB, en segundos. */
+const cae = (n) => page.evaluate(async (n) => {
+  await S.espera(700);
+  const v = S.niveles(await S.nota('upper', n, { ms: 5000 }), 0.05);
+  const alto = v.indexOf(Math.max(...v));
+  const i = v.findIndex((d, k) => k > alto && d < v[alto] - 30);
+  return i < 0 ? 5 : +((i - alto) * 0.05).toFixed(2);
+}, n);
+/** Cuándo entran las otras dos notas, contando desde el do; null si no entran. */
+const turnos = () => page.evaluate(async () => {
+  await S.espera(2500);
+  const { x } = await S.graba(() => S.espera(5500));
+  const paso = 0.04;
+  const [uno, sol, do2] = [132, 198, 264].map((h) => {
+    const v = Array.from({ length: Math.floor(5.5 / paso) }, (_, i) => S.en(x, [h], i * paso, (i + 1) * paso)[0]);
+    // Entra: bien por encima de como estaba, y venía del silencio
+    return v.flatMap((d, i) => (i > 1 && d > -32 && v[i - 1] <= -32 ? [i * paso] : []));
+  });
+  const detras = (lista) => { const t = lista.find(t => t >= uno[0] - 0.06); return t === undefined ? null : +(t - uno[0]).toFixed(2); };
+  return { do: uno, sol: detras(sol), do2: detras(do2) };
 });
 
 const cents = (a, b, cuantos, holgura = 6) => Math.abs(1200 * Math.log2(a / b) - cuantos) < holgura;
@@ -462,7 +561,13 @@ await page.waitForSelector('.es-menu');
 await espera(500);
 await foto('menu');
 const fabrica = await estado();
-if (!corto) await ponerOido(page);
+if (!corto) {
+  await ponerOido(page);
+  await page.evaluate(async () => {
+    const { pulsados } = await import('./assets/js/core/pulsados.js');
+    S.gate = (ms, cola = 0) => S.graba(async () => { pulsados.pulsar('gate/1', true); await S.espera(ms); pulsados.soltar('gate/1'); await S.espera(cola); });
+  });
+}
 for (const t of TUTORIALES.filter(t => !cuales.length || cuales.includes(t.id))) {
   console.log(`\n— ${t.id}`);
   await page.evaluate(id => document.querySelector(`.es-menu [data-tutorial="${id}"]`).click(), t.id);

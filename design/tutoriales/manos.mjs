@@ -1,5 +1,5 @@
 // Las manos de quien aprende, para probar los tutoriales tocando de verdad, con el ratón o el dedo: abrir la página,
-// acercarse a lo que brilla, tocarlo y pasar de paso. Lo usan tocar_teclados.mjs y tocar_secuenciador.mjs.
+// acercarse a lo que brilla, tocarlo y pasar de paso. Lo usan los tocar_*.mjs.
 import { mkdirSync } from 'node:fs';
 import { abrir } from './servir.mjs';
 
@@ -59,6 +59,105 @@ export async function conManos(QUE, SALIDA, web) {
     }
     comprobar(`   cerca: ${await titulo()}`, !await pide());
   };
+  const { width: ANCHO, height: ALTO } = page.viewportSize();
+  /** Lo que queda libre al lado de la tarjeta. */
+  const libre = () => page.evaluate(() => {
+    const r = document.querySelector('.tutorial-tarjeta').getBoundingClientRect();
+    const lados = [{ x: 0, y: 0, w: innerWidth, h: r.top }, { x: 0, y: r.bottom, w: innerWidth, h: innerHeight - r.bottom },
+      { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight }, { x: 0, y: 0, w: r.left, h: innerHeight }];
+    return lados.sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  });
+  /** Un sitio libre sin nada que se toque, cerca de (x, y). */
+  const vacio = (x, y, aire = 16) => page.evaluate(([x, y, aire]) => {
+    const malo = (e) => !e || e.closest('.knob, .knob-wrapper, button, input, [data-pulsa], .tutorial-tarjeta, [class*="knob"], [class*="switch"], [class*="toggle"]');
+    for (let r = 0; r < 400; r += 6) for (let a = 0; a < 24; a++) {
+      const [px, py] = [x + r * Math.cos(a * Math.PI / 12), y + r * Math.sin(a * Math.PI / 12)];
+      if (px > 4 && py > 4 && px < innerWidth - 4 && py < innerHeight - 4 && 
+        // Con aire alrededor: el navegador lleva el dedo al mando que tenga más cerca
+        [[0, 0], [-aire, 0], [aire, 0], [0, -aire], [0, aire]].every(([dx, dy]) => !malo(document.elementFromPoint(px + dx, py + dy)))) return [px, py];
+    }
+    return [x, y];
+  }, [x, y, aire]);
+  const arrastra = async (de, a, { pasos = 12, ms = 25 } = {}) => {
+    const p = (i) => [de[0] + (a[0] - de[0]) * i / pasos, de[1] + (a[1] - de[1]) * i / pasos];
+    if (movil) {
+      await dedo('touchStart', de);
+      for (let i = 1; i <= pasos; i++) { await dedo('touchMove', p(i)); await espera(ms); }
+      await dedo('touchEnd');
+    } else {
+      await page.mouse.move(...de); await page.mouse.down();
+      for (let i = 1; i <= pasos; i++) { await page.mouse.move(...p(i)); await espera(ms); }
+      await page.mouse.up();
+    }
+  };
+  /** Acercarse y, si al separar los dedos se ha ido del todo a un borde, traerlo arrastrando. */
+  const aLaVista = async () => {
+    // Lo que brilla se ha quedado fuera de lo que se ve
+    const donde = page.locator('.tutorial-tarjeta button', { hasText: /^¿Dónde está\?$/ });
+    if (await donde.isVisible()) { await pulsar('¿Dónde está\\?'); await llegar(); }
+    await acercarse();
+    for (let n = 0; n < 4; n++) {
+      const [l, a] = [await libre(), await aro()];
+      const [w, h] = [Math.min(90, l.w / 4), Math.min(70, l.h / 4)];
+      const falta = (v, de, a) => Math.max(de - v, 0) + Math.min(a - v, 0);
+      const [dx, dy] = [falta(a.cx, l.x + w, l.x + l.w - w), falta(a.cy, l.y + h, l.y + l.h - h)];
+      if (Math.hypot(dx, dy) < 12) return;
+      const de = await vacio(l.x + l.w / 2 - dx / 2, l.y + l.h / 2 - dy / 2);
+      await arrastra(de, [de[0] + dx, de[1] + dy]);
+      await llegar();
+    }
+  };
+  /** El valor de un mando, por su clave. */
+  const valor = (clave) => page.evaluate(async (c) => (await import('./assets/js/sala/mandos.js')).mandosDe(window._synthApp).get(c).leer(), clave);
+  /** Gira el mando que brilla hasta `a`, y se queda a menos de `cerca`: lejos, a la derecha, que corre más; y al llegar, a la izquierda. */
+  const girarHasta = async (clave, a, cerca = 0.06) => {
+    for (let vez = 0; vez < 5 && Math.abs(await valor(clave) - a) > cerca; vez++) {
+      await aLaVista();
+      const { cx, cy } = await aro();
+      // El primer toque lo coge, y el segundo ya lo mueve
+      if (movil) await tocar(cx, cy, 60);
+      let y = cy;
+      if (movil) await dedo('touchStart', [cx, y]); else { await page.mouse.move(cx, y); await page.mouse.down(); }
+      for (let i = 0; i < 400; i++) {
+        const falta = a - await valor(clave);
+        if (Math.abs(falta) <= cerca || y < 5 || y > ALTO - 5) break;
+        y -= 2 * Math.sign(falta);
+        const x = Math.max(5, Math.min(ANCHO - 5, cx + 90 * Math.max(-1, Math.min(1, Math.log10(Math.abs(falta) * 2)))));
+        if (movil) await dedo('touchMove', [x, y]); else await page.mouse.move(x, y);
+        await espera(16);
+      }
+      if (movil) await dedo('touchEnd'); else await page.mouse.up();
+      await espera(400);
+    }
+    return valor(clave);
+  };
+  /** Hace lo que pide una meta del catálogo, tocando lo que brilla. */
+  const haz = async (meta) => {
+    if (meta.mira) return;
+    const mando = meta.mando ?? meta.mover;
+    if (mando?.startsWith('joystick/')) {
+      await aLaVista();
+      const a = await aro();
+      await arrastra([a.cx, a.cy], [a.cx, a.cy + a.height * 0.35]);
+      return;
+    }
+    // Un selector de envolvente salta a la posición por donde se toca, de las 10 a las 2, con Gated arriba
+    if (mando?.endsWith('/mode')) {
+      await aLaVista();
+      const a = await aro();
+      const [angulo, r] = [(meta.es - 2) * Math.PI / 6, a.width * 0.32];
+      await tocar(a.cx + r * Math.sin(angulo), a.cy - r * Math.cos(angulo), 60);
+      return;
+    }
+    if (mando) { await girarHasta(mando, meta.mover ? meta.a : meta.poner ?? meta.es, 'es' in meta ? 0 : 0.06); return; }
+    await aLaVista();
+    const a = await aro();
+    // Con el dedo, un toque señala el pin y el otro lo pone o lo quita
+    if (meta.pin || meta.sinPin) { for (let i = 0; i < (movil ? 2 : 1); i++) await tocar(a.cx, a.cy, 60); return; }
+    // De una tecla, por abajo, que ahí no hay negras
+    const abajo = meta.pulsa.startsWith('tecla/') ? a.y + a.height * 0.8 : a.cy;
+    for (let i = 0; i < (meta.veces ?? 1); i++) await tocar(a.cx, abajo, (meta.dura ?? 0.2) * 1000 + 100);
+  };
   /** Lo último que ha sonado del teclado de arriba: «nota/fuerza». */
   const retenida = () => page.evaluate(() => window._synthApp._keyboardModules.upper.retenida);
   /** El centro de una tecla blanca de lo que brilla, contadas desde su izquierda; `alto`, de 0 a 1 dentro del aro. */
@@ -85,5 +184,5 @@ export async function conManos(QUE, SALIDA, web) {
     process.exit(mal ? 1 : 0);
   };
   await espera(500);
-  return { page, espera, pie, movil, ventanas, comprobar, foto, dedo, llegar, pulsar, aro, tocar, doble, pide, hecho, titulo, acercarse, retenida, enTecla, empezar, siguiente, hazlo, acabar };
+  return { page, espera, pie, movil, ventanas, comprobar, foto, dedo, llegar, pulsar, aro, tocar, doble, pide, hecho, titulo, acercarse, retenida, enTecla, ANCHO, ALTO, libre, vacio, arrastra, aLaVista, valor, girarHasta, haz, empezar, siguiente, hazlo, acabar };
 }

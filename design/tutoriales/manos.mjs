@@ -149,7 +149,9 @@ export async function conManos(QUE, SALIDA, web) {
     if (mando?.startsWith('joystick/')) {
       await aLaVista();
       const a = await aro();
-      await arrastra([a.cx, a.cy], [a.cx, a.cy + a.height * 0.35]);
+      // Como en los demás mandos, el primer toque lo coge; y moviéndolo menos de 15 px sería una pulsación larga
+      if (movil) await tocar(a.cx, a.cy, 60);
+      await arrastra([a.cx, a.cy], [a.cx, a.cy + Math.max(a.height * 0.35, movil ? 30 : 0)]);
       return;
     }
     // Un selector de envolvente salta a la posición por donde se toca, de las 10 a las 2, con Gated arriba

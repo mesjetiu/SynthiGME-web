@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (25-dic-2026): 30 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca y los cinco que faltaban de los filtros. Carlos aprobó el primero, «Haz sonar un
+**Estado (25-dic-2026): 36 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca y los cinco que faltaban de los filtros. Carlos aprobó el primero, «Haz sonar un
 oscilador»; de los demás aún no ha dicho nada. El curso se sigue entero sin esperar (`CADENA-2.md`, A7 a A12), y lo que él diga manda sobre los siguientes. Están en `src/assets/js/tutoriales/`, solo en
 español (abajo, «Lo que hay hecho»).
 
@@ -102,6 +102,10 @@ Además, `{ paso: 7 }`, parado en ese paso; `{ marca: 4, en: 8 }`, la llave 4 pu
 Un paso con `corre: true` solo se oye con la secuencia en marcha: si está parada, la tarjeta lo dice y ofrece arrancarla.
 Si se acaba la memoria (el visor dice `ofof`) o se escribe una nota que no era, la tarjeta lo dice, con su botón.
 
+**Las del curso 1**: `{ pin: [...], color: 'PURPLE' }`, un pin de ese color (sin `color`, vale cualquiera); `{ vista: 'osc/1' }`, ver de cerca un aparato; `{ pulsa: 'flujo/osc/1' }`, señalarlo para ver por
+dónde va su señal; y `{ pulsa: 'orden/guardar' }` (o `cargar`, `grabar`, `parar`, `deshacer`), una orden al programa, venga del botón, del atajo o del menú de escritorio: brilla su botón, en la ventana.
+Un paso con `quieta: true` deja la vista donde está: para cuando se toca lo mismo que en el anterior.
+
 **La llave** no se escribe en ningún tutorial: si el Synthi está apagado, la tarjeta pide girarla antes del paso que toque, y vuelve a pedirla si se apaga a medias. Los que solo se leen no la piden.
 
 Una sola `meta` sirve para cuatro cosas: **qué se ilumina, cuándo está hecho, qué hace
@@ -143,6 +147,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
 | `catalogo.js`, `textos/es.js` | Los tutoriales, como datos, y sus textos con la fuente de cada dato histórico |
 | `metas.js` | Una meta sobre el Synthi: qué es, si está hecha, hacerla |
 | `grabado.js` | Lo que hay grabado en el secuenciador: si está lo que se pide, y escribirlo |
+| `ordenes.js` | Las órdenes al programa: qué avisa de cada una, qué botón la da y cómo se da sola |
 | `filas.js`, `modulos.js` | El nombre de cada fila y columna de las dos matrices, y la caja de cada aparato, sacados de los blueprints |
 | `dibujos.js` | Los dibujos de la tarjeta, en SVG y sin palabras: ondas con sus armónicos, filtro (también con su pico, una banda o ruido), banco de octavas, altura, notas de un teclado, mapa de paneles, años |
 | `guia.js` | Por qué paso se va, las fotos, atrás, repetir, reponer, lo montado, comparar, seguir otro día |
@@ -156,7 +161,11 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
   `?tutorial=primer-sonido`, ese tutorial.
 - **Con la aplicación en otro idioma**, el botón, el menú y la portada dicen, en ese idioma, que los tutoriales están en español.
 - **Mientras dura:** el autoguardado está en pausa (`sessionManager.pausar`), el resaltado del flujo de señal
-  también (sus halos compiten con el aro) y no se puede entrar en una sala.
+  también (sus halos compiten con el aro) y no se puede entrar en una sala. Donde se enseña el resaltado, al revés: atiende aunque se tenga apagado, y lo encendido se queda al apartar el ratón
+  (`forzar`, en `ui/signalFlowHighlighter.js`).
+- **Señalar un aparato es de cerca; ver adónde va, de lejos.** De lejos los paneles son un lienzo y no oyen el ratón, así que el paso pide acercarse, y al encenderse se aleja solo para que se vean los
+  dos. Los halos no se veían de lejos en ningún sitio: ahora los pinta `ui/haloLienzo.js` por encima, también fuera de los tutoriales.
+- **El color elegido para los pines** es de cada uno: el tutorial empieza con los de siempre y al salir vuelve el suyo.
 - **Deshacer empieza de cero** al empezar un tutorial y al salir de él: deshacer hasta antes mezclaría lo de cada uno.
 - **La vista** se pone siempre en lo que deja libre la tarjeta (`navigation/detalle.js`, `ponerLibre`): el Synthi
   entero, con el mismo zoom de abrir, y el panel al que se va con el doble toque. *Hazlo por mí* va al panel entero
@@ -185,6 +194,7 @@ tutoriales se cargan al abrir el menú, para no retrasar el arranque.
     node design/tutoriales/otras.mjs <carpeta>        # modo Ventanas, sin vista híbrida, ventana de pie
     node design/tutoriales/guardar.mjs <carpeta> pc   # o movil: guardar un patch a mitad del tutorial, y cargar otro
     node design/tutoriales/probar_sitio.mjs           # que el aro caiga donde se ve el mando
+    node design/tutoriales/tocar_curso1.mjs <carpeta> pc  # o movil, pie: el curso 1 con las manos (rueda, pellizco, arrastres, menús, guardar y grabar)
     node design/tutoriales/tocar_teclados.mjs <carpeta>  # o movil, pie, ventanas: teclas, pulsadores y la palanca, tocados de verdad
     node design/tutoriales/tocar_secuenciador.mjs <carpeta>  # igual: palancas, botones, el joystick mientras graba, y escribir nota a nota
     node design/tutoriales/publicado.mjs <carpeta> pie teclado-altura  # lo mismo en la web publicada (pc, movil, pie; WEB=otra dirección)
@@ -227,12 +237,12 @@ y los que no son mandos (teclas, pulsadores, botones del secuenciador) también 
 |---|---|---|---|
 | 1.1 | **Una vuelta por el Synthi** *(hecho)* | Qué hay en cada uno de los siete paneles, solo mirando | ● |
 | 1.2 | **Haz sonar un oscilador** *(hecho)* | El camino del sonido: oscilador, pin, canal | ● |
-| 1.3 | Moverte | Acercarse, volver, desplazarse. Dos versiones: ratón y dedos | ● |
-| 1.4 | Los mandos | Deprisa y fino, devolverlos a su sitio, deshacer | ● |
-| 1.5 | Las dos matrices | A la izquierda lo que suena, a la derecha lo que manda. Leer una fila y una columna | ● |
-| 1.6 | Los pines y sus colores | Cada color es una resistencia: el mismo pin deja pasar más o menos | ●● M |
-| 1.7 | Seguir la señal | El resaltado del flujo, los voltímetros y el osciloscopio: por qué no suena | ● |
-| 1.8 | Guardar y grabar | Un sonido, para volver a él; y lo que suena, a un fichero | ● |
+| 1.3 | **Moverte** *(hecho)* | Acercarse, volver, desplazarse. Uno solo: los textos cambian según se use el ratón o los dedos | ● |
+| 1.4 | **Los mandos** *(hecho)* | Deprisa y fino, devolverlos a su sitio, deshacer | ● |
+| 1.5 | **Las dos matrices** *(hecho)* | A la izquierda lo que suena, a la derecha lo que manda. Leer una fila y una columna | ● |
+| 1.6 | **Los pines y sus colores** *(hecho)* | Cada color es una resistencia: el mismo pin deja pasar más o menos | ●● M |
+| 1.7 | **Seguir la señal: «¿Por qué no suena?»** *(hecho)* | El resaltado del flujo, los voltímetros y el osciloscopio: por qué no suena | ● |
+| 1.8 | **Guardar y grabar** *(hecho)* | Un sonido, para volver a él; y lo que suena, a un fichero | ● |
 
 ### 2. La máquina y su historia
 
@@ -414,7 +424,7 @@ algo que se pueda conseguir de varias maneras (10.1, 3.7).
 | ✓ 4 | **Varias cosas en un paso**, y quitar un pin | 3.7, 5.2, 7.2 |
 | ✓ 5 | **Comparar**: un botón que va y viene entre antes y ahora | 3.4, 4.1, 1.6 |
 | ✓ 6 | **Dibujos** en la tarjeta, propios y en SVG: una onda, sus armónicos, lo que quita un filtro, la forma de una envolvente | Cursos 3, 4, 5 y 7 |
-| ✓ 7 | **Lo que no es un mando**: tocar una tecla, los pulsadores de las envolventes, los botones del secuenciador, la vista | 1.3, 5.1, 6.5 y todo el 9 |
+| ✓ 7 | **Lo que no es un mando**: tocar una tecla, los pulsadores de las envolventes, los botones del secuenciador, la vista; y el color de un pin, el recorrido de una señal y las órdenes al programa | Curso 1, 5.1, 6.5 y todo el 9 |
 | 8 | **Metas que se miden, no que se leen**: «la octava está afinada», con holgura en cents, valga lo que valga el mando | Todo el 10, y 3.7 |
 | ✓ 9 | **La procedencia** (`fuente`) y **«conviene antes»** (`antes`) | Todos |
 | ✓ 10 | **El menú**: los cursos, con lo hecho, lo que está a medias y la duración | Con la primera tanda |

@@ -19,7 +19,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **hecho** (25-dic-2026): `design/tarjetas/LEEME.md` y `MULTICANAL-WEB.md` |
 | **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
 | **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
-| A7 | Tutoriales: lo que queda del curso 1 (1.3 a 1.8) | **en curso** (25-dic-2026), en la rama `a7` |
+| A7 | Tutoriales: lo que queda del curso 1 (1.3 a 1.8) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 1 |
 | A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | **en curso** (25-dic-2026), en la rama `a7b` |
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | pendiente |
@@ -193,6 +193,10 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 el de afinar faltaba algo en el módulo: el Handbook avisa de que una nota sostenida puede bailar al grabarla, y aquí no bailaba nunca. Ahora sí, y se quita como dice el libro. Quedan metas nuevas para los
 siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si la secuencia está parada.
 
+**A7, hecho.** Los seis, publicados, y el curso 1 completo. El motor aprende el color de un pin, ver de cerca un aparato, señalar uno para ver su recorrido y las órdenes al programa (guardar, cargar,
+grabar, deshacer): formato en `TUTORIALES.md`. Probados con las manos, no solo con «Hazlo por mí» (`design/tutoriales/tocar_curso1.mjs`). Salieron dos fallos de antes: el resaltado de la señal no se veía con
+el Synthi entero, y el pin verde decía lo contrario de lo que hace.
+
 **A8, hecho.** Los cinco, publicados: quitar graves, la resonancia, buscar los armónicos, ruido afinado y el banco de octavas. Todo lo que dicen que se oye está medido, y los filtros han
 hecho lo que dicen los planos: no ha habido que tocar ningún módulo. Recorridos en Chromium, Firefox, WebKit y el escritorio; en Firefox, sin sonido, porque sin tarjeta no arranca el audio. **Para A8b**: el curso `envolventes` está por añadir a `CURSOS` y a los textos, y hace falta un dibujo de la envolvente
 (`dibujos.js`); las páginas del Handbook (32 a 38) y las de Grogono (15 y 16, el experimento 2; 27 y 28, el 8) ya están afinadas en el repo de los manuales; lo comprobado del módulo, en
@@ -232,6 +236,9 @@ El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
 - **Las teclas `1`-`7`** (A5) sacan el panel a una ventana también en el modo zoom. La otra opción: que acerquen la vista a él.
 - **Cuánto baila una nota al grabarla** (A6): una quinta parte de peldaño, puesto a ojo, porque el libro solo dice que baila. Se cambia en un número (`adcNoise`, en `sequencer.config.js`); a 0, no baila nunca.
 
+- **Señalar un aparato con el Synthi entero** (A7) no enciende nada, porque de lejos los paneles no oyen el ratón: hay que acercarse, y luego sí se ve de lejos adónde va. Se podría hacer que oyeran, pero de lejos el toque sirve para
+  acercarse.
+
 - **OSC en un Linux con cortafuegos** (P1): lo que mandan otros aparatos no entra si el puerto 57121/udp está cerrado, y en el ordenador de pruebas lo está. No se ha tocado. Se abre con `sudo ufw allow 57121/udp`.
 - **Safari de verdad** (P1): sin un Mac ni un iPhone, solo se prueba su motor. Se podría en los Mac de GitHub Actions, que gastan cuota, o con un iPhone prestado.
 
@@ -263,6 +270,10 @@ El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
 - **MIC AMP** (R2), con un micrófono: tocar el enchufe del MIC AMP 1, unirlo, y subir INPUT 1. ¿Llega con fuerza bastante, o de más?
 - **La luz de las clavijas** (R2): ¿sigue bien al sonido, o distrae?
 - **La regleta con Ardour** (R2), en Linux y en multicanal: abrir Ardour, tocar un enchufe y unirlos. Cerrar los dos, volver a abrirlos: ¿sigue el cable? Está probado con programas de prueba, no con Ardour.
+- **Los seis tutoriales que acaban el primer curso** (A7), en ☰ → Aprender, mejor en el móvil: [Moverte](https://mesjetiu.github.io/SynthiGME-web/?tutorial=moverte),
+  [los mandos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=los-mandos), [las dos matrices](https://mesjetiu.github.io/SynthiGME-web/?tutorial=dos-matrices),
+  [los pines y sus colores](https://mesjetiu.github.io/SynthiGME-web/?tutorial=pines-y-colores), [¿por qué no suena?](https://mesjetiu.github.io/SynthiGME-web/?tutorial=seguir-la-senal) y
+  [guardar y grabar](https://mesjetiu.github.io/SynthiGME-web/?tutorial=guardar-y-grabar). ¿Cuesta dejar un mando «justo en 5,5»? ¿Se entienden las dos averías sin ayuda?
 - **Los cinco tutoriales nuevos de los filtros** (A8): [quitar graves](https://mesjetiu.github.io/SynthiGME-web/?tutorial=quitar-graves), [la resonancia](https://mesjetiu.github.io/SynthiGME-web/?tutorial=resonancia), [buscar los armónicos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=buscar-armonicos), [ruido afinado](https://mesjetiu.github.io/SynthiGME-web/?tutorial=ruido-afinado) y [el banco de octavas](https://mesjetiu.github.io/SynthiGME-web/?tutorial=banco-de-octavas).
   Dos cosas solo las puede decir el oído: si en el banco, la quinta octava sola suena casi a «a» y la tercera a «u», y si los armónicos se distinguen al subir el filtro despacio.
 - **La caja de conexiones, en el móvil tumbado** (A8; lo vio él el 25-dic-2026): ya cabe, y si no, se desplaza con el dedo desde cualquier sitio. ¿Va bien ahora, tocando MIC AMP 1?

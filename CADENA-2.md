@@ -38,7 +38,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
 | **G1c** | **Grabar la sesión, tercera parte: el escritorio abierto de verdad, y la prueba de diez minutos** | **hecho** (25-dic-2026), con un fallo arreglado |
-| **G1d** | **Arrastrar la ventana de la sesión con el dedo, y por qué se atrasa el reloj del sonido en una sesión larga** | **en curso** (25-dic-2026), antes de D1; medirlo con tarjeta queda para cuando Carlos deje un ordenador |
+| **G1d** | **Arrastrar la ventana de la sesión con el dedo, y por qué se atrasa el reloj del sonido en una sesión larga** | **hecho** (25-dic-2026): con el dedo va, y el atraso es de la carga, a saltos; sin tocar código. Medirlo con tarjeta queda para cuando Carlos deje un ordenador |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **en curso** (25-dic-2026) |
@@ -336,9 +336,28 @@ pausas. En esta versión web **no existe**: solo se graba el audio, y se guardan
   evento). Memoria de JavaScript, de 10,9 a 12,2 MB grabando y sin crecer reproduciendo (de 12,8 a 11,5). Queda igual que lo grabado.
   **El momento no se desvía**: la tecla que menos tarda de cada minuto lo hace entre 0 y 1,6 ms tarde, en el primero y en el último; la mediana del último, 4,9 ms. Hay picos sueltos, de hasta 264 ms al pulsar y 349 al soltar.
   El guion falló primero, porque miraba la pendiente de la media (1,5 a 2,5 ms por minuto), que mueven los picos; se cambió a lo que menos tarda **después** de ver los datos, y no se ha repetido entero.
-- **Sin aclarar**: el reloj del sonido se quedó 675 ms atrás del de la página en los diez minutos de reproducción (87 grabando). Puede ser la carga de la máquina, sin comprobar. Importa porque el secuenciador va con el del sonido y los gestos
-  con el de la página: hay que medirlo en un ordenador con tarjeta y sin otra cosa corriendo.
-- **Queda (G1d)**: eso, y arrastrar la ventana con el dedo (764×324 y 390×780, en los tres navegadores), sin empezar. La de Android, en C1b: allí casi nunca llega `beforeunload`, así que el aviso puede no salir.
+- **El reloj del sonido se atrasa cuando la máquina no da abasto, y a saltos** (G1d, 25-dic-2026; `design/sesion/reloj.mjs`). Era lo que quedaba sin aclarar: 675 ms atrás del de la página en diez minutos reproduciendo.
+  Medido en Chromium sin tarjeta gráfica ni de sonido, doce tandas de 45 s, dos de cada, alternadas; la carga añadida son ocho procesos en seis núcleos. Atraso al acabar cada tanda, en ms:
+
+  | Página | Sin carga añadida | Con ella |
+  |---|---|---|
+  | Un oscilador y nada más | 0 · 0 | 0,5 · 53 |
+  | El Synthi quieto | 0 · −10 | 29 · 80 |
+  | El Synthi reproduciendo una sesión | 10 · 41 | 67 · 21 |
+
+  - **Medido**: con la máquina desahogada los dos relojes van al mismo paso. Con carga, el atraso llega a saltos de unos 5 a 39 ms en unos pocos segundos sueltos, y pasa también con una página que no es el Synthi. Reproducir una sesión, que ya
+    ocupa lo suyo, da algún salto sin añadir nada.
+  - **Supuesto**: que cada salto sea un corte del sonido (cuadra con que el trozo de sonido mida 10 ms, pero no se ha oído ni contado), y que los 675 ms fueran esto (la proporción cuadra: de 21 a 80 ms por 45 s son de 280 a 1.070 en diez
+    minutos), porque aquellos diez minutos no se han repetido.
+  - **Sin medir**: con una tarjeta de sonido de verdad, donde además los dos relojes pueden ir a un paso algo distinto; ni en un móvil. Lo primero necesita el permiso de Carlos.
+  - **Qué se nota**: el secuenciador, las envolventes y lo demás que lleva el sonido se quedan atrás de los gestos lo que sumen los saltos. En una demo corta y con la máquina desahogada, nada o unas centésimas.
+  - **No se ha tocado nada**, porque ninguna salida es a la vez clara y pequeña. (1) Dejarlo: cuando pasa, seguramente el sonido ya se corta, y eso es lo que hay que arreglar. (2) Que la grabadora y el reproductor sigan el reloj del sonido:
+    los dos admiten ya otro `reloj`, pero hay que alisarlo (avanza a trozos), y seguir con el de la página si el sonido está parado, con la llave quitada o al rehacer el contexto. (3) Volver a poner la marcha del secuenciador cada tanto:
+    lo corrige de golpe, y se oiría. Si con tarjeta también se separan, la 2.
+- **La ventana con el dedo** (G1d, 25-dic-2026; `design/sesion/dedo.mjs`), en 764×324 y 390×780, con toques que da el navegador y no la página: en Chromium, Firefox y WebKit se arrastra por la cuenta, el rótulo de la espera y el
+  título, no se sale, recuerda el sitio, arrastrar desde un botón no la mueve, y lo de detrás se queda quieto (el mismo gesto fuera de ella sí lo mueve). No ha habido nada que arreglar. Tocar grabar, parar y la ×, en Chromium y
+  Firefox; **en WebKit, sin probar con el dedo** (el de Linux no hace un clic de un toque, ni en un botón corriente): con el ratón sí van. En un iPhone o un móvil de verdad no se ha visto. La de Android, en C1b: allí casi nunca llega
+  `beforeunload`, así que el aviso puede no salir.
 - **Sin hacer, y no sale barato**: grabar encima de una sesión que suena. Habría que apuntar la reproducción como si fuera otra mano, y los mandos se volverían a muestrear en cada pasada.
 
 ## D1. Demos

@@ -27,6 +27,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | S1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026) | pendiente |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
+| S2 | **La pantalla de carga, y un repaso del diseño entero** (lo pidió Carlos el 25-dic-2026) | pendiente |
+| E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente, detrás de G1 |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -232,6 +234,32 @@ va pasando. Se diferencian de los sonidos de ejemplo (quietos, para tocar) y de 
 - Una línea que diga qué se está oyendo en cada parte.
 - Medidas como los tutoriales (que no saturen, que no se callen, lo que gastan en un móvil) y, lo que solo dice el oído, a la lista de escucha: Carlos las afina después.
 
+## S2. La pantalla de carga y el diseño
+
+Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descriptivo incluso de lo que está pasando», y «no sé si hay más cosas que sean mejorables a nivel de diseño que quieras retocar».
+
+1. **La pantalla de carga.** Por dentro se rehizo el 20-dic-2026 y va bien: se quita cuando la escena está entera (`ui/pantallaCarga.js`, y en `REVISION-PRIMERA-VISITA-2026-12.md`, «El splash»). Lo que se ve
+   sigue siendo lo de siempre: icono, nombre y una raya sobre negro. **Que enseñe lo que carga de verdad**: por ejemplo, el mueble a línea y cada panel encendiéndose cuando su foto está lista, con una
+   línea debajo que lo diga. Sin alargar la espera ni un poco (medido con `design/primera-visita/splash.mjs`), sin inventarse pasos, y que pase a la escena sin salto. En los siete idiomas, en el escritorio
+   y donde no hay WebGL, que no hay escena que esperar. Con «reducir movimiento», quieto.
+2. **El repaso**: capturas de todo lo que se abre (menús, Ajustes, diálogos, ventanas, avisos, tutoriales, sala, regleta, caja de conexiones), en ordenador, móvil de pie y tumbado, y mirarlas **juntas**,
+   que es como se ve lo que no pega: ventanas de épocas distintas, tipos de letra, botones, iconos, márgenes. Las capturas las puede mirar un agente; lo que se cambia, lo decide quien lleva el eslabón.
+   Lista corta, por lo que más se nota, y se arregla. Los paneles del Synthi no entran: son los del aparato.
+
+## E1. Cómo está el Synthi
+
+Lo propuso Carlos el 25-dic-2026, dudando de si compensa: ver que todo está bien, las últimas órdenes y el estado de cada módulo. **Compensa si se hace con lo que ya hay y no pesa cuando está cerrada.**
+Una sola ventana, con tres pestañas:
+
+- **Módulos**: un árbol por paneles que se despliega. De cada módulo, si suena, si está en marcha sin señal o si duerme (los módulos ya lo saben: `setDormant`), y **qué le entra y a dónde sale**, por su nombre. Al
+  tocar uno, el Synthi va a él. Es lo que más vale de las tres: enseña cómo está montado un sonido y responde a «¿por qué no suena?».
+- **Órdenes**: lo último que se ha tocado, con su hora y de dónde vino (mano, MIDI, OSC, sala, tutorial). Lo que da la grabadora de sesiones (G1); por eso va detrás. Mirar si se queda dentro la ventana del registro
+  OSC (`ui/oscLogWindow.js`), para no tener dos.
+- **Avisos**: arriba, «Todo bien» o qué falla, en cristiano: el sonido parado, sin salida, una tarjeta con menos canales, errores del registro (`utils/errorHandler.js`). Y **copiar el informe**, sin nada personal, para
+  cuando alguien cuente un fallo.
+
+Se mira cada cierto tiempo y solo con la ventana abierta; medir que no gasta. En la web y en el escritorio.
+
 ## A6 a A12. Los tutoriales
 
 Diseño, formato, catálogo y fuentes, en `TUTORIALES.md`; cómo se hicieron los últimos, en los eslabones 4 y 5 de `CADENA-2026-12.md`. El Handbook es la primera fuente; la página que se cite se afina antes a
@@ -310,6 +338,9 @@ Si no cabe en una conversación, se parte por libros (M1b, M1c), como los demás
 - **Motor único, plugin y SuperCollider** (`ESTRATEGIA-PLATAFORMAS.md`): sin decidir, y es otra obra.
 - **El panel de ayuda vivo de cada módulo** (`QUE-FALTA.md`, 3): idea de Carlos para más adelante.
 - **Volver a poner los reportes anónimos**, y las *releases* con número: son suyas.
+- **Los otros aparatos de EMS: el VCS3, el Synthi AKS…** (Carlos, 25-dic-2026: «es un proyecto para después»). Se aprovecha casi todo lo de alrededor: el motor, la matriz de pines, los mandos, los patches, MIDI, OSC
+  y los tutoriales, que el *Handbook* está escrito para el AKS. Lo que no se copia es el sonido: el Synthi 100 de Cuenca es de 1982, con otros circuitos, y los osciladores, el filtro y la envolvente de aquellos
+  hay que hacerlos con sus propios esquemas. Y su panel, dibujarlo. Antes, separar lo que es del instrumento de lo que es de la aplicación.
 
 ## Para que Carlos lo decida
 

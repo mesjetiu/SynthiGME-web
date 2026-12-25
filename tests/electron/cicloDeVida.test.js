@@ -56,7 +56,7 @@ const vacia = async () => {};
 const deMentira = {
   app, BrowserWindow: Ventana, ipcMain: { on() {}, handle: (canal, f) => { nativo.atiende[canal] = f; } },
   powerSaveBlocker: { isStarted: () => false }, globalShortcut: { register() {}, unregisterAll() {} },
-  session: { defaultSession: { setPermissionRequestHandler() {}, clearCache: vacia, clearCodeCaches: vacia, clearStorageData: vacia } },
+  session: { defaultSession: { on: (que, f) => { nativo.atiende[que] = f; }, setPermissionRequestHandler() {}, clearCache: vacia, clearCodeCaches: vacia, clearStorageData: vacia } },
   Menu: { buildFromTemplate: (p) => p, setApplicationMenu() {} },
   shell: { openExternal: async (u) => { nativo.urls.push(u); } },
   dialog: {
@@ -150,6 +150,30 @@ describe('Escritorio: la ventana', () => {
     v.close(); await esperar();
     assert.equal(v.viva, false);
     assert.equal(nativo.dialogos.length, 4, 'la salida cancelada no cuenta como confirmada');
+  });
+
+  it('la pregunta dice qué se pierde: la sesión sin guardar o a medias, y si se graba el sonido, el sonido', async () => {
+    const menu = require('../../electron/electronMenu.cjs');
+    const { ESTADO_INICIAL } = require('../../electron/menuTemplate.cjs');
+    const conSesion = (s) => ({ sesion: { ...ESTADO_INICIAL.sesion, ...s } });
+    v.grabando = true;
+    try {
+      for (const [estado, dice] of [[conSesion({ hay: true, guardada: false }), /session/], [conSesion({ grabando: true }), /session/], [{ ...conSesion({ grabando: true }), recording: true }, /recording/]]) {
+        menu.updateMenuState({ recording: false, ...estado });
+        nativo.dialogos.length = 0;
+        v.close(); await esperar();
+        assert.equal(v.viva, true);
+        assert.match(nativo.dialogos[1], dice);
+      }
+    } finally { v.grabando = false; v.cierres = 0; menu.updateMenuState({ recording: false, sesion: ESTADO_INICIAL.sesion }); }
+  });
+
+  it('a la página se le dice cómo acaba cada descarga', () => {
+    const item = Object.assign(new EventEmitter(), { getURL: () => 'blob:x' });
+    const dichos = [];
+    nativo.atiende['will-download']({}, item, { isDestroyed: () => false, send: (...a) => dichos.push(a) });
+    item.emit('done', {}, 'cancelled');
+    assert.deepEqual(dichos, [['descarga:fin', { url: 'blob:x', estado: 'cancelled' }]]);
   });
 
   it('pedir el multicanal pregunta, cierra guardando y vuelve a abrirse; con «No», no toca nada', async () => {

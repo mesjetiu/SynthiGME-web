@@ -60,6 +60,15 @@ window.multicanalAPI = {
 // ─────────────────────────────────────────────────────────────────────────────
 // API de Menú nativo (comunicación bidireccional con el menú de Electron)
 // ─────────────────────────────────────────────────────────────────────────────
+window.descargasAPI = {
+  /** Una vez por descarga: callback({ url, estado }), con 'completed', 'cancelled' o 'interrupted' */
+  alAcabar: (callback) => {
+    const handler = (event, fin) => callback(fin);
+    ipcRenderer.on('descarga:fin', handler);
+    return () => ipcRenderer.removeListener('descarga:fin', handler);
+  }
+};
+
 window.menuAPI = {
   /**
    * Escucha acciones del menú nativo (main → renderer)

@@ -3,7 +3,7 @@
  * Android no atiende las descargas de una página, y sin esto se pierden sin decir nada. Lo vigila
  * tests/utils/ficheros.test.js.
  *
- * - En el navegador y en el escritorio, una descarga.
+ * - En el navegador, una descarga; en el escritorio también, y se espera a saber si se ha guardado o cancelado.
  * - En Android, a Descargas, y se ofrece compartirlo.
  *
  * @module utils/ficheros
@@ -56,11 +56,23 @@ async function descargar(nombre, blob) {
   document.body.appendChild(enlace);
   // Al turno siguiente: con un diálogo abierto, el clic inmediato no siempre llegaba
   await new Promise(r => setTimeout(r, 0));
+  const fin = window.descargasAPI ? alAcabar(url) : null;
   enlace.click();
   document.body.removeChild(enlace);
+  if (fin) {
+    const estado = await fin;
+    URL.revokeObjectURL(url);
+    if (estado !== 'completed' && estado !== 'cancelled') throw new Error(`descarga: ${estado}`);
+    return estado === 'completed';
+  }
   setTimeout(() => URL.revokeObjectURL(url), SOLTAR_MS).unref?.();
   return true;
 }
+
+/** En el escritorio se sabe cómo acaba: cancelar el diálogo no es haber guardado. */
+const alAcabar = (url) => new Promise((resolve) => {
+  const baja = window.descargasAPI.alAcabar((fin) => { if (fin.url === url) { baja(); resolve(fin.estado); } });
+});
 
 const enBase64 = (blob) => new Promise((resolve, reject) => {
   const lector = new FileReader();

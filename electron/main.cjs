@@ -150,6 +150,12 @@ async function createWindow() {
   // Esto asegura que siempre se cargue la versión actual del paquete
   const { session } = require('electron');
   const ses = session.defaultSession;
+
+  // La página no sabe si se ha cancelado el diálogo de guardar: se le dice cómo acaba cada descarga
+  ses.on('will-download', (e, item, webContents) => {
+    const url = item.getURL();
+    item.once('done', (_, estado) => { if (!webContents.isDestroyed()) webContents.send('descarga:fin', { url, estado }); });
+  });
   
   // Conceder acceso MIDI automáticamente (sin popup de permisos)
   ses.setPermissionRequestHandler((webContents, permission, callback) => {

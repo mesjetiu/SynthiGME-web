@@ -49,6 +49,24 @@ describe('guardarFichero', () => {
     assert.deepEqual(descargas, ['a.json']);
   });
 
+  it('en el escritorio espera a saber cómo acaba: cancelar no es guardar, y un fallo se dice', async () => {
+    let oyen = [];
+    dom.window.descargasAPI = { alAcabar: (f) => { oyen.push(f); return () => { oyen = oyen.filter(x => x !== f); }; } };
+    try {
+      for (const [estado, queda] of [['completed', true], ['cancelled', false], ['interrupted', false]]) {
+        let dicho;
+        const p = guardarFichero('a.json', '{}').then(r => { dicho = r; });
+        await esperar();
+        oyen.forEach(f => f({ url: 'blob:otra', estado: 'completed' }));
+        await esperar();
+        assert.equal(dicho, undefined, 'no ha esperado a la suya');
+        oyen.forEach(f => f({ url: 'blob:x', estado }));
+        await p;
+        assert.deepEqual([dicho, oyen.length], [queda, 0], estado);
+      }
+    } finally { delete dom.window.descargasAPI; }
+  });
+
   it('en Android no descarga: lo pasa entero, a trozos y en orden, y ofrece compartirlo', async () => {
     enElMovil();
     const bytes = Uint8Array.from({ length: TROZO * 2 + 5 }, (_, i) => i % 251);

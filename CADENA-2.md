@@ -48,7 +48,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **en curso** (25-dic-2026) |
 | S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | pendiente |
-| **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **en curso** (25-dic-2026) |
+| **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | E1b | Cómo está el Synthi, segunda parte: las últimas órdenes y los avisos, con el informe para copiar | pendiente, detrás de E1a |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -490,6 +490,15 @@ Una sola ventana, con tres pestañas:
 
 Se mira cada cierto tiempo y solo con la ventana abierta; medir que no gasta. En la web y en el escritorio.
 
+**E1a, hecho (25-dic-2026).** La ventana y los módulos. `estado/arbol.js` (puro, con sus tests) saca de las clavijas puestas el estado de cada módulo; `estado/ventana.js` lo dibuja; `estado/index.js` la crea
+la primera vez que se pide (`estado:ventana`).
+
+- **No dice «suena»**: saberlo pediría un analizador en cada módulo. Dice lo que se sabe: duerme, sin conectar, no le entra señal, en marcha y, los canales de salida, apagado o a cero. Un oscilador con su nivel a
+  cero figura «en marcha», y un filtro que oscile solo, «no le entra señal».
+- **Lo que gasta**: se mira una vez por segundo, unas décimas de milisegundo (0,2-0,35 en Chromium), y solo se pinta si algo ha cambiado. Cerrada, nada: ni reloj, ni ventana creada hasta que se pide. Lo mide `design/estado/probar.mjs`.
+- **E1b empieza** en `crearVentanaEstado`: `crearModulos` devuelve `{ el, mirar, repintar }`, y cada pestaña nueva, lo mismo; la barra de pestañas va entre la cabecera y el cuerpo, y el reloj llama solo a la que se
+  ve. Lo que desplace lleva `data-no-arrastra`. Falta también ahí el mudo general (☰), que el resumen no mira.
+
 ## A6 a A12. Los tutoriales
 
 Diseño, formato, catálogo y fuentes, en `TUTORIALES.md`; cómo se hicieron los últimos, en los eslabones 4 y 5 de `CADENA-2026-12.md`. El Handbook es la primera fuente; la página que se cite se afina antes a
@@ -604,6 +613,8 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **A pantalla entera siempre, en Android** (C1): la hora y la batería salen al arrastrar desde el borde. Se quita en `MainActivity.java`.
 - **La pantalla de carga ya no lleva el icono** (S2): el dibujo del Synthi ocupa su sitio, con el nombre debajo. Volver a ponerlo es poco trabajo.
 
+- **«Cómo está el Synthi»** (E1a) no dice si un módulo suena, sino si está conectado y le llega señal. Saberlo de verdad costaría procesador en cada módulo.
+
 ## Para que Carlos lo escuche o lo pruebe
 
 *(Lo va llenando cada eslabón.)*
@@ -652,3 +663,4 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Los selectores por su rótulo** (M1c): tocar TRIGGERED, CH2, 100 HZ o la cifra de VOLTS/CM. ¿Va cada uno a donde se espera? En el móvil, ¿de cerca se acierta bien?
 - **El modo concierto** (M1b): ☰ → «Sin desplazar», y a tocar con varios dedos: una tecla o un mando sujeto, y con otro dedo pines, conmutadores y deslizadores. ¿Obedece todo a la primera?
 - **La pantalla de carga** (S2): ¿se entiende lo que va haciendo, y pasa bien a la escena? En el móvil es donde más se ve.
+- **Cómo está el Synthi** (E1a): ☰ → Cómo está el Synthi, con un patch puesto. ¿Se entiende por qué algo no suena? ¿Estorba la ventana en el móvil?

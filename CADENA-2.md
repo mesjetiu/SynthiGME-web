@@ -30,7 +30,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | L1c3 | Del *Educational Handbook*, una de cada cinco páginas, a vista: unas once, las de más cifras | pendiente |
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
-| **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **en curso** (25-dic-2026), segunda parte: lo escrito en la rama `c1b`, rebasado, probado y publicado; lo que falta, al final de la sección «C1» |
+| **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **hecho** (25-dic-2026), salvo que el gesto de «atrás» no se ha visto funcionar en un móvil; qué está probado y dónde, al final de la sección «C1» |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |
@@ -247,15 +247,17 @@ la sala, 60 fotogramas). Le faltan los cientos de commits que ha avanzado `main`
   - **El nombre no cabe debajo del icono** (lo ha visto Carlos, 25-dic-2026: se lee «SynthiGME pr…»): que sea «SynthiGME» a secas (`appName`, en `capacitor/capacitor.config.json`). Va en C1b, en el mismo APK.
   - Sin probar en el móvil: guardar y compartir, una grabación larga, «atrás» con algo abierto.
 
-**C1b, escrito en la rama `c1b`** (25-dic-2026), con sus tests y sin publicar. Las causas, encontradas leyendo el código:
+**C1b, hecho el 25-dic-2026**: publicado, y con un APK nuevo.
 
 - La franja la ponía Capacitor, por no llevar la página `viewport-fit=cover`; `apk.sh` se lo añade a la copia del APK, y la web no cambia.
 - El gesto no llegaba porque, con las barras escondidas en modo «transitorio», Android gasta el primer barrido en sacarlas.
 - «Atrás» cierra además la ventana de las sesiones, el tutorial (guarda por dónde iba), la caja de conexiones y los menús pequeños. El nombre, hecho.
-
-Falta, en orden: rebasarla sobre lo de S2 (`MainActivity.java`); probarla en el emulador, en los dos lados y con algo abierto; mirar con la zona de la cámara imitada (`Emulation.setSafeAreaInsetsOverride`, en Chromium)
-que no queden debajo la llave, los botones ni las ventanas (`ventanaFlotante.js` deja arrastrarlas hasta el borde, y `.ventana` no descuenta el margen en su ancho máximo); publicar, y el APK. El guion `pruebas/movil.mjs` no se ha tocado.
-El sistema para el emulador que vale es `system-images;android-37.2;default;x86_64`, que trae barras y gesto; el de Android 11 del LEEME no los trae. Sin probar aún si arranca sin KVM.
+- Las ventanas y los menús que se colocan por código no se meten debajo de la cámara: preguntan a `utils/zonaLibre.js`. De paso, los botones de la barra tapaban «Cerrar» en la lista de los tutoriales, también en la web.
+- **Probado** con la cámara imitada en Chromium, tumbado a los dos lados y de pie (`capacitor/pruebas/camara.mjs`), y la página con el puente imitado (`dentro.mjs`, también con la pantalla de carga nueva). La caja de conexiones, solo por tests.
+- **En el móvil de Carlos** (Android 16, 25-dic-2026, dos minutos): se instala encima sin perder lo guardado; la franja ya no está, con la cámara a la izquierda (36 px, y la página de lado a lado); la pantalla de carga nueva sale bien.
+  **El gesto de «atrás», no**: barriendo desde los dos bordes con `input swipe` no se cerró nada ni se minimizó. No se sabe si es la aplicación o que ese móvil no toma por gesto un barrido simulado; falta con el dedo y con la tecla
+  (`capacitor/pruebas/atras.mjs`, que ya empieza por la tecla). Sin ver: la cámara a la derecha (el giro pedido por `adb` no le da la vuelta; hay que girarlo en la mano) y el nombre debajo del icono (en el APK pone «SynthiGME»).
+  **Si el gesto falla con el dedo, es lo primero de C1c**: por dónde mirar, `esconderBarras` en `MainActivity.java`.
 
 ¿Y otra cosa mejor que Capacitor? Mirado el 25-dic-2026: no para esto. Tauri usa en el móvil el mismo WebView del sistema, con menos rodaje; Flutter y React Native piden rehacer la interfaz. Lo que daría un salto es
 el motor de sonido nativo de `ESTRATEGIA-PLATAFORMAS.md`, y ese iría dentro del mismo envoltorio.
@@ -629,6 +631,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
   [mover otra cosa con ella](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mover-otra-cosa) y [mandar en la envolvente](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mandar-en-la-envolvente). ¿Suenan a golpe, a cuerda, a soplo y a arco, o alguno no convence? ¿Y el último, a piano?
 - **Los quesitos negros** (M1): señalar un oscilador del panel 3. El sector negro de cada dial ha de aclararse con él, sin asomar por su cuenta.
 - **Grabar una sesión** (G1): ☰ → Sesión → «Grabar lo que toco»; tocar un rato (mandos, pines, teclado, abrir un patch) y parar en la ventana que sale. ¿Estorba, o está bien ahí abajo? Reproducirla: ¿pasa lo mismo, y a su hora? Guardarla y abrirla otro día. ¿Va suave en el móvil?
+- **El gesto de «atrás» en Android** (C1b), con el APK del 25-dic-2026: ¿cierra Ajustes barriendo desde el borde, por los dos lados, y sin nada abierto se minimiza? Y al girar el móvil del otro lado, ¿queda algo debajo de la cámara?
 - **La aplicación de Android** (C1), instalando el APK encima de la de prueba. Exportar un patch y mandárselo a alguien por mensajería; grabar un minuto y buscarlo en Descargas; con el menú abierto, «atrás» (lo cierra) y otra vez
   «atrás» (se minimiza, sonando). Y al abrirla, ¿salta algo entre el icono del sistema y la pantalla de carga?
 - **Los selectores por su rótulo** (M1c): tocar TRIGGERED, CH2, 100 HZ o la cifra de VOLTS/CM. ¿Va cada uno a donde se espera? En el móvil, ¿de cerca se acierta bien?

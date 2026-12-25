@@ -126,9 +126,11 @@ Sin KVM (el usuario ha de estar en el grupo `kvm`) tarda 5 minutos en arrancar, 
 
 ## Sin comprobar
 
-- La franja de la cámara, el gesto de «atrás» y las barras que se van a los 3 segundos: solo compilado, sin ver en ningún Android. Con la cámara
-  imitada en Chromium, a los dos lados y de pie, no queda debajo nada de lo que se toca (`pruebas/camara.mjs`). Un panel suelto sí se puede
-  arrastrar hasta allí, como fuera de la pantalla. Lo que se coloque por código, con `utils/zonaLibre.js`.
+- **El gesto de «atrás» con las barras escondidas**: en un móvil con Android 16, un barrido simulado (`input swipe`) desde los dos bordes no cerró nada ni
+  minimizó. Falta con el dedo y con la tecla: `MOVIL=<ip:puerto> node capacitor/pruebas/atras.mjs <carpeta>`, un par de minutos.
+- La cámara a la derecha, en un aparato: a la izquierda está visto, sin franja y con 36 px de margen. Imitada en Chromium, a los dos lados y de pie, no
+  queda debajo nada de lo que se toca (`pruebas/camara.mjs`). Un panel suelto sí se puede arrastrar hasta allí, como fuera de la pantalla. Lo que se
+  coloque por código, con `utils/zonaLibre.js`.
 - En un móvil de verdad, lo del 25-dic-2026: guardar una grabación larga, «atrás» con algo abierto, la pantalla entera y el arranque.
 - La pantalla apagada, y más de 3 minutos de fondo.
 - Entradas de audio (micrófono) y un teclado MIDI de verdad: la interfaz MIDI

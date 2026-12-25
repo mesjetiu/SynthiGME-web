@@ -11,7 +11,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Sesiones**: graba lo que se toca, no el sonido (mandos, pines, teclas, joysticks, secuenciador, abrir un patch), y lo reproduce en el propio Synthi, que se mueve a la vista. En ☰ → Sesión: grabar, reproducir,
   pausar, volver al principio, guardar y abrir, también desde una ventana pequeña que dice por dónde va y cuánto queda y deja elegir la espera máxima. Irse sin guardarla pregunta. Abre también los `.seq` del SynthiGME de SuperCollider.
 - **La aplicación de Android** (en pruebas, `capacitor/LEEME.md`): la web entera dentro de un APK, a pantalla completa y sin red. Los patches, las grabaciones y las asignaciones MIDI se
-  guardan en Descargas y se comparten; «atrás», con la tecla o con el gesto, cierra lo último que se haya abierto (también una ventana o un tutorial) y, si no hay nada, la minimiza sin que deje de sonar. Pinta también junto a la cámara.
+  guardan en Descargas y se comparten; «atrás» cierra lo último que se haya abierto (también una ventana o un tutorial) y, si no hay nada, la minimiza sin que deje de sonar. Pinta también junto a la cámara.
 - **Modo concierto**: con el desplazamiento bloqueado («Sin desplazar»), en la vista o en la ventana de un panel, todo obedece al primer toque y con varios dedos a la vez. Los pines van a un toque, y
   el dedo quieto ya no abre menús.
 - **Los selectores, por su rótulo**: tocar el nombre de una posición lleva el mando a ella. En Mode de las envolventes, Function y Range del frecuencímetro, los cuatro del osciloscopio (en los de

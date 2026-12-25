@@ -8,6 +8,7 @@
  * @module ui/quickbar
  */
 
+import { getPanelLights, isEncendido, isSalaAOscuras, setPanelLights, setSalaAOscuras } from '../utils/corriente.js';
 import { onUpdateAvailable, hasWaitingUpdate } from '../utils/serviceWorker.js';
 import { t, rotular, onLocaleChange } from '../i18n/index.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
@@ -583,6 +584,34 @@ export function setupMobileQuickActionsBar() {
     updateRecordButton(e.detail?.recording ?? false);
   });
 
+  // La llave: encenderlo o apagarlo (encendido.js)
+  const btnLlave = opcion('btnLlave', 'ti-power', 'quickbar.turnOn', { atajo: 'encender' });
+  const actualizarLlave = () => {
+    rotular(btnLlave.querySelector('.quick-panel__nombre'), isEncendido() ? 'quickbar.turnOff' : 'quickbar.turnOn');
+    btnLlave.classList.toggle('is-active', isEncendido());
+  };
+  btnLlave.addEventListener('click', () => {
+    setExpanded(false);
+    document.dispatchEvent(new CustomEvent('synth:alternarEncendido'));
+  });
+  document.addEventListener('synth:encendidoChange', actualizarLlave);
+  actualizarLlave();
+
+  // Las luces (utils/corriente.js): la sala, a oscuras, y PANEL LIGHTS. Se queda abierto: se prueban
+  const luz = (id, icono, nombre, atajo, leer, poner) => {
+    const boton = opcion(id, icono, nombre, { atajo });
+    const actualizar = () => {
+      boton.setAttribute('aria-pressed', String(leer()));
+      boton.classList.toggle('is-active', leer());
+    };
+    boton.addEventListener('click', () => poner(!leer()));
+    document.addEventListener('synth:lucesPuestas', actualizar);
+    actualizar();
+    return boton;
+  };
+  const btnSalaAOscuras = luz('btnSalaAOscuras', 'ti-moon', 'settings.display.salaAOscuras', 'salaAOscuras', isSalaAOscuras, setSalaAOscuras);
+  const btnPanelLights = luz('btnPanelLights', 'ti-bulb', 'settings.display.panelLights', 'panelLights', getPanelLights, setPanelLights);
+
   // Botón de reset (Init)
   const btnReset = opcion('btnReset', 'ti-refresh', 'quickbar.reset', { atajo: 'reset' });
   btnReset.classList.add('quick-panel__opcion--danger');
@@ -684,6 +713,7 @@ export function setupMobileQuickActionsBar() {
   inicio.className = 'quick-panel__inicio';
   inicio.append(
     btnAprender, btnSonidos, btnSettings,
+    btnLlave, btnSalaAOscuras, btnPanelLights,
     grupo('sonido', 'quickbar.group.sound', [btnPatches, btnRecord, btnReset]),
     grupo('pantalla', 'quickbar.group.screen', [btnKeyboard, btnPip, btnFs]),
     fijar,

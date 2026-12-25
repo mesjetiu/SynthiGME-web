@@ -22,6 +22,7 @@ const ESTADO_INICIAL = {
   ajustes: {},
   /** atajos de teclado, ya en el formato de Electron: { mute: 'M', undo: 'Ctrl+Z' } */
   atajos: {},
+  encendido: false,
   muted: false,
   recording: false,
   quickbarVisible: true,
@@ -130,6 +131,8 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
     id: 'archivo',
     label: t('menu.file'),
     submenu: [
+      orden('llave', t(estado.encendido ? 'quickbar.turnOff' : 'quickbar.turnOn'), 'alternarEncendido', undefined, atajo('encender')),
+      raya,
       conPuntos(orden('sonidos', t('sounds.title'), 'sonidos')),
       marca('patches', t('quickbar.patches'), estado.patchBrowserOpen, 'togglePatches', () => undefined, atajo('patches')),
       orden('grabar', t(estado.recording ? 'quickbar.stopRecording' : 'quickbar.record'), 'toggleRecording', undefined, atajo('record')),
@@ -211,6 +214,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       casilla('restoreOnStartCheckbox', 'settings.autosave.restoreOnStart'),
       casilla('askBeforeRestoreCheckbox', 'settings.autosave.askBeforeRestore', { enabled: !!ajustes.restoreOnStartCheckbox }),
       raya,
+      casilla('encenderAlAbrir', 'settings.synth.encenderAlAbrir'),
       casilla('confirmResetCheckbox', 'settings.synth.confirmReset'),
       casilla('wakeLockCheckbox', 'settings.wakelock'),
       // Sin adónde enviar los reportes, Ajustes no trae esta casilla
@@ -229,8 +233,11 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       opciones('vistaGeneral', 'settings.display.vistaGeneral',
         ['mueble', 'plana'].map(v => [v, t(`settings.display.vistaGeneral.${v}`)])),
       { ...pasos('inclinacionPupitre', 'settings.display.inclinacionPupitre', INCLINACIONES, '°'), enabled: enMueble },
-      { ...pasos('luzArmario', 'settings.display.luzArmario', LUCES, ' %'), enabled: enMueble },
       casilla('pipRememberCheckbox', 'settings.display.pip.remember'),
+      raya,
+      casilla('salaAOscuras', 'settings.display.salaAOscuras', atajo('salaAOscuras')),
+      casilla('panelLights', 'settings.display.panelLights', atajo('panelLights')),
+      { ...pasos('luzArmario', 'settings.display.luzArmario', LUCES, ' %'), enabled: enMueble },
       raya,
       opciones('knobStyle', 'settings.display.knobStyle',
         ['svg', 'css'].map(v => [v, t(`settings.display.knobStyle.${v}`)])),

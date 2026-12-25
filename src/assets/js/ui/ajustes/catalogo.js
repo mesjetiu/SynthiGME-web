@@ -28,6 +28,8 @@ import {
   getVistaGeneral, setVistaGeneral, getInclinacionPupitre, setInclinacionPupitre,
   getLuzArmario, setLuzArmario, getModoTrabajo, setModoTrabajo, MODOS_TRABAJO, VISTAS
 } from '../../utils/muebleState.js';
+import { getEncenderAlAbrir, setEncenderAlAbrir } from '../../encendido.js';
+import { getPanelLights, isSalaAOscuras, setPanelLights, setSalaAOscuras } from '../../utils/corriente.js';
 import { PROPORCIONES_MUEBLE } from '../../utils/muebleProporciones.js';
 
 const K = STORAGE_KEYS;
@@ -110,6 +112,14 @@ const GENERAL = [
     titulo: 'settings.group.app',
     filas: [
       {
+        id: 'encenderAlAbrir',
+        tipo: 'interruptor',
+        nombre: 'settings.synth.encenderAlAbrir',
+        detalle: 'settings.synth.encenderAlAbrir.description',
+        leer: getEncenderAlAbrir,
+        poner: setEncenderAlAbrir
+      },
+      {
         id: 'confirmResetCheckbox',
         tipo: 'interruptor',
         nombre: 'settings.synth.confirmReset',
@@ -177,6 +187,35 @@ const PANTALLA = [
         leer: getInclinacionPupitre,
         poner: (grados) => setInclinacionPupitre(Number(grados))
       },
+      siNo('pipRememberCheckbox', K.REMEMBER_VISUAL_LAYOUT, false, (remember) => {
+        avisar('synth:settingChanged', { key: 'rememberVisualLayout', value: remember });
+        if (!remember) {
+          localStorage.removeItem(STORAGE_KEYS.PIP_STATE);
+          localStorage.removeItem(STORAGE_KEYS.VIEWPORT_STATE);
+          localStorage.removeItem(STORAGE_KEYS.KEYBOARD_STATE);
+        }
+      }, { nombre: 'settings.display.pip.remember', detalle: 'settings.display.pip.description' })
+    ]
+  },
+  {
+    titulo: 'settings.group.lights',
+    filas: [
+      {
+        id: 'salaAOscuras',
+        tipo: 'interruptor',
+        nombre: 'settings.display.salaAOscuras',
+        detalle: 'settings.display.salaAOscuras.description',
+        leer: isSalaAOscuras,
+        poner: setSalaAOscuras
+      },
+      {
+        id: 'panelLights',
+        tipo: 'interruptor',
+        nombre: 'settings.display.panelLights',
+        detalle: 'settings.display.panelLights.description',
+        leer: getPanelLights,
+        poner: setPanelLights
+      },
       {
         id: 'luzArmario',
         tipo: 'deslizador',
@@ -188,15 +227,7 @@ const PANTALLA = [
         visible: enMueble,
         leer: getLuzArmario,
         poner: (luz) => setLuzArmario(Number(luz))
-      },
-      siNo('pipRememberCheckbox', K.REMEMBER_VISUAL_LAYOUT, false, (remember) => {
-        avisar('synth:settingChanged', { key: 'rememberVisualLayout', value: remember });
-        if (!remember) {
-          localStorage.removeItem(STORAGE_KEYS.PIP_STATE);
-          localStorage.removeItem(STORAGE_KEYS.VIEWPORT_STATE);
-          localStorage.removeItem(STORAGE_KEYS.KEYBOARD_STATE);
-        }
-      }, { nombre: 'settings.display.pip.remember', detalle: 'settings.display.pip.description' })
+      }
     ]
   },
   {

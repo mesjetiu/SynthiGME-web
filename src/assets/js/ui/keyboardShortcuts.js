@@ -6,6 +6,7 @@
 import { pedirReinicio } from './pedirReinicio.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
+import { getPanelLights, isSalaAOscuras, setPanelLights, setSalaAOscuras } from '../utils/corriente.js';
 import { TODOS_LOS_PANELES } from '../utils/paneles.js';
 import { focusPip, getFocusedPipLockState, isPipped, toggleRememberedPip, closeAllPips, openAllPips } from './pipManager.js';
 import { toggleKeyboard } from './keyboardWindow.js';
@@ -62,6 +63,10 @@ const DEFAULT_SHORTCUTS = {
   settings: { key: 's', shift: false, ctrl: false, alt: false },
   fullscreen: { key: 'f', shift: false, ctrl: false, alt: false },
   reset: { key: 'i', shift: true, ctrl: false, alt: false },
+  // La llave y las luces
+  encender: { key: 'e', shift: false, ctrl: false, alt: false },
+  salaAOscuras: { key: 'o', shift: false, ctrl: false, alt: false },
+  panelLights: { key: 'l', shift: false, ctrl: false, alt: false },
   // Tecla modificadora para mostrar hints de navegación de paneles (Alt o Control)
   showPanelHints: { key: 'Alt', shift: false, ctrl: false, alt: false },
   // Tecla modificadora para activar el resaltado de flujo de señal
@@ -118,6 +123,9 @@ const SHORTCUT_ACTIONS = {
     }
   },
   reset: () => pedirReinicio(),
+  encender: () => document.dispatchEvent(new CustomEvent('synth:alternarEncendido')),
+  salaAOscuras: () => setSalaAOscuras(!isSalaAOscuras()),
+  panelLights: () => setPanelLights(!getPanelLights()),
   // Navegación de paneles (toggle canvas ↔ PiP con estado recordado)
   ...Object.fromEntries(TODOS_LOS_PANELES.map(({ accion, id }) => [accion, () => panelShortcutAction(id)])),
   closeAllPips: () => closeAllPips(),

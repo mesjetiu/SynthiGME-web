@@ -18,6 +18,7 @@ import { undoRedoManager } from '../state/undoRedoManager.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { getCandado } from './candado.js';
 import { accionesMidi } from './ajustes/paginaMidi.js';
+import { isEncendido } from '../utils/corriente.js';
 import { pedirReinicio } from './pedirReinicio.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -51,6 +52,7 @@ function crearAcciones(ajustes, repintar) {
     },
     openSettings: ({ tab } = {}) => emitir('synth:toggleSettings', { tabId: tab }),
 
+    alternarEncendido: () => emitir('synth:alternarEncendido'),
     togglePatches: () => emitir('synth:togglePatches'),
     sonidos: () => emitir('synth:sonidos'),
     deshacer: () => emitir('synth:undo'),
@@ -111,6 +113,7 @@ function leerEstado(ajustes) {
   const { enabled, vista, panLocked, zoomLocked } = getCandado();
   return {
     ...oido,
+    encendido: isEncendido(),
     ajustes: ajustes.leerAjustes(),
     atajos: Object.fromEntries(Object.entries(keyboardShortcuts.getAll())
       .map(([id, b]) => [id, acelerador(b)]).filter(([, a]) => a)),
@@ -143,7 +146,7 @@ const OIDOS = {
 /** Eventos de document tras los que basta con volver a mirar */
 const AVISOS = ['synth:settingChanged', 'synth:dspChanged', 'synth:telemetryEnabledChange', 'synth:quickbarVisibilityChanged',
   'synth:bloqueoVistaChange', 'synth:cabecerasFijasChange', 'synth:modoTrabajoChange', 'synth:vistaChange',
-  'synth:inclinacionChange', 'synth:luzArmarioChange', 'synth:keyboardToggle', 'midi:mappingChanged', 'midi:enabledChanged'];
+  'synth:inclinacionChange', 'synth:luzArmarioChange', 'synth:encendidoChange', 'synth:lucesPuestas', 'synth:keyboardToggle', 'midi:mappingChanged', 'midi:enabledChanged'];
 
 /** Los de las ventanas flotantes van por window */
 const AVISOS_VENTANAS = ['pip:open', 'pip:close', 'pip:focuschange', 'pip:lockchange'];

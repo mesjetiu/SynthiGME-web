@@ -17,7 +17,7 @@ export const PANELES = [
     modulos: [
       ...varios(4, n => ({ id: `lp/${n}`, nombre: 'matrix.source.filterLP', datos: { index: n }, duerme: [`filter-lp-${n}`] })),
       ...varios(4, n => ({ id: `hp/${n}`, nombre: 'matrix.source.filterHP', datos: { index: n }, duerme: [`filter-hp-${n}`] })),
-      ...varios(3, n => ({ id: `env/${n}`, nombre: 'matrix.source.envelopeShaper', datos: { index: n }, duerme: [] })),
+      ...varios(3, n => ({ id: `env/${n}`, nombre: 'matrix.source.envelopeShaper', datos: { index: n }, duerme: [`envelope-shaper-${n}`] })),
       ...varios(3, n => ({ id: `anillo/${n}`, nombre: 'matrix.source.ringModulator', datos: { index: n }, duerme: [`ring-mod-${n}`] })),
       { id: 'reverb', nombre: 'matrix.source.reverberation', duerme: ['spring-reverb'] },
       { id: 'eco', nombre: 'matrix.source.echo', duerme: ['echo-adl'] }

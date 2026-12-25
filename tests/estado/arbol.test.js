@@ -55,8 +55,8 @@ describe('cómo está cada uno', () => {
   it('sin clavijas: suelto, o dormido si lo está', () => {
     assert.equal(ver([]).de('osc/1').estado, 'suelto');
     assert.equal(ver([], { duerme: () => true }).de('osc/1').estado, 'duerme');
-    // Las envolventes no duermen
-    assert.equal(ver([], { duerme: () => true }).de('env/1').estado, 'suelto');
+    // Las envolventes también, desde que salen del grafo
+    assert.equal(ver([], { duerme: () => true }).de('env/1').estado, 'duerme');
   });
 
   it('un oscilador por un filtro a un canal: los tres en marcha, y se sabe a dónde llega', () => {

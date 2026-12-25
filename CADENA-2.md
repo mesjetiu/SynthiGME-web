@@ -25,7 +25,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 5 |
 | L1 | Los manuales, transcritos: la prueba de quién transcribe y el método | **hecho** (25-dic-2026): sin erratas en la prueba; método, cuentas y lo que falta, en el README de las transcripciones del repo de los manuales |
 | **L1b** | **Las 33 páginas que faltaban del *Handbook*, con la API de Claude** | **hecho** (25-dic-2026): el libro, entero; 0,40 dólares. Diez páginas miradas a vista y las otras 23 cotejadas con el OCR |
-| L1c | El *Educational Handbook* de 1972: 67 páginas, igual | pendiente, detrás de L1b, con el mismo sí |
+| **L1c** | **El *Educational Handbook* de 1972: las 67 páginas, por la API y cotejadas con el OCR; y antes, a vista, cinco del *Handbook* que solo están cotejadas** | **en curso** (25-dic-2026), con el mismo sí |
+| L1c2 | Del *Educational Handbook*, las figuras y una de cada cinco páginas, a vista | pendiente, detrás de L1c |
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **a medias** (25-dic-2026): escrito en la rama `c1b`, sin publicar; lo que falta, al final de la sección «C1» |

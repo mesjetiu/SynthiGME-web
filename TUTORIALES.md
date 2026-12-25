@@ -228,7 +228,7 @@ instrumento no rompe un tutorial sin que nadie se entere.
 
 Carlos dio por bueno el primero el 23-dic-2026 y pidió el curso entero: manejar el Synthi, conocerlo como objeto
 histórico, la teoría básica (ondas, filtros, síntesis), lo que viene en los manuales, diciéndolo, y lo difícil
-(envolventes, secuenciador). Son **diez cursos y 73 tutoriales**, más las recetas y los retos. Cada curso va de menos a más y se puede
+(envolventes, secuenciador). Son **diez cursos y 73 tutoriales**, más las obras y los retos. Cada curso va de menos a más y se puede
 entrar por cualquiera; dentro, cada tutorial dice cuál conviene haber hecho antes, sin obligar.
 
 Nivel: ● para cualquiera, ●● con lo básico hecho, ●●● para quien quiere más. **M** = sale de un manual (abajo).
@@ -378,11 +378,27 @@ y el tutorial empieza con el mando movido, para que haya algo que afinar.
 | 10.5 | **Afinar el secuenciador** *(hecho)* | Primero que la nota no baile; luego, que los intervalos sean los que son | ●●● M |
 | 10.6 | Cómo se ajustaba por dentro | El procedimiento del taller en 1982: cinco voltios en la nota más alta y cero en la más baja, y los tornillos que aquí no hay | ●●● M |
 
-### Recetas y retos
+### Obras
 
-Tres sonidos que juntan lo aprendido, con más pasos y menos explicación: **viento y mar**, **campana y gong** y **una
-máquina que toca sola**. Detrás, **los retos**: suena algo y hay que conseguirlo sin luces que ayuden, con pistas si se
-piden. Es la manera de saber si se ha aprendido. Van al final, cuando haya de dónde.
+Las pidió Carlos el 25-dic-2026: una sección propia en el menú, con **patches de interés musical creados para esto**, no ejercicios. Él los probará después, por si hay que afinarlos.
+
+- **De menos a más**: el primero, con pocas cosas; el último, uno complejo que llene la máquina. De seis a ocho.
+- **Se montan en el propio tutorial**, desde el Synthi vacío, y **suena algo que merece la pena cuanto antes**: cada paso se oye.
+- **Cada cosa que se pone dice para qué sirve en ese sonido y por qué va ahora y no antes**: el orden de quien lo inventa, no el del panel.
+- Al acabar, qué mover para hacerlo propio, y *Guardar este sonido*.
+- De partida, por si valen: **viento y mar**, **campana y gong**, un paisaje que cambia solo muy despacio, un bajo con eco que se contesta, un coro de osciladores que se desafina y se junta, un pulso
+  que se deforma, y **una máquina que toca sola**, con el azar y el secuenciador. No repetir los sonidos de ejemplo que ya hay (`sonidos/`).
+- Medidos como los demás y, lo que solo dice el oído, a la lista de escucha.
+
+### Retos
+
+También del 25-dic-2026: **pedir algo y comprobar si está bien**, sin luces que digan dónde, después de algunos tutoriales o cerrando un curso.
+
+- Primero, sencillos: «haz que suene un oscilador por el canal 2», «que la nota dure dos segundos y se apague sola», «quítale los agudos». Luego, montar un patch pequeño entero.
+- **Vale cualquier solución buena**, no solo una lista de mandos: se comprueba lo que el Synthi hace (qué llega a dónde, y si hace falta, midiendo lo que suena).
+- Si no está bien, **dice qué falta sin decir cómo se hace**. Pistas, solo si se piden, cada una algo más clara; y al final, la solución.
+- También al revés: suena algo y hay que conseguirlo igual.
+- No se puntúa ni se bloquea nada: se marca como hecho y se puede repetir.
 
 ## Lo que viene en los manuales, dicho en la tarjeta
 
@@ -395,11 +411,11 @@ frase suelta, y un test exige que esté completo.
 | *Educational Handbook* (1972), exp. 1 sonoridad, 3 percepción de la frecuencia, 4 timbre | 3.2, 3.3, 3.5, 3.6 |
 | — exp. 5 análisis de frecuencias, 6 y 7 ruido y ruido filtrado | 3.8, 4.3, 4.4, 4.5 |
 | — exp. 2 envolventes, 8 voltaje del trapecio, 9 control por voltaje | 5.1, 5.5, 6.1, 6.2, 6.3, 8.4 |
-| — exp. 10 campanas, 11 reverberación | receta de la campana, 8.2 |
+| — exp. 10 campanas, 11 reverberación | obra de la campana, 8.2 |
 | — exp. 12 teclado, 13 secuenciador, 14 los dos juntos, 16 sonido de fuera | 6.5, 9.3, 9.6, 8.5 |
 | *Handbook for Synthi 100*, secc. 1: pines y las 7.200 conexiones | 1.6, 2.2 |
 | — secc. 2: senos enganchados y armónicos (fig. 4), anillo (figs. 13 a 18), filtros (fig. 6), envolventes (fig. 11), banco | 7.2, 7.3, 7.4, 4.x, 5.x |
-| — secc. 3: ruido lento, teclado (figs. 21 a 23), azar (fig. 25), *slew* (fig. 26) | 6.5, 6.6, 6.7, receta de la campana |
+| — secc. 3: ruido lento, teclado (figs. 21 a 23), azar (fig. 25), *slew* (fig. 26) | 6.5, 6.6, 6.7, obra de la campana |
 | — secc. 4 (PDF 81 a 83): cómo funciona el secuenciador y «A Typical Arrangement» | 9.1 a 9.7 |
 | — secc. 3 (PDF 60 a 62): afinar los teclados (el libro lo hace desde el fa sostenido central; en Cuenca los 0 V están en la nota más grave, manual de 1982, secc. 23); secc. 4 (PDF 83): afinar el secuenciador | 10.2 a 10.5 |
 | — secc. 5: seguidores de envolvente y altura a voltaje | 8.6, 8.7 |
@@ -457,7 +473,7 @@ Lo pide Carlos (23-dic-2026):
    **Carlos los prueba** antes de seguir en serie.
 3. **Tanda 2:** lo que queda de 1 y 3 (la invitación de la primera visita ya está). **Aquí ya hay algo que se podría publicar**, con sus siete idiomas.
    *(Antes de la tanda 2, por encargo de Carlos: los teclados y del 9.1 al 9.4, hechos el 24-dic-2026, y el resto del curso 9.)*
-4. **Tanda 3:** 4 y 5. **Tanda 4:** 6 y 8. **Tanda 5:** 7. **Tanda 6:** 9 y 10. **Tanda 7:** lo que quede de 2, recetas y retos.
+4. **Tanda 3:** 4 y 5. **Tanda 4:** 6 y 8. **Tanda 5:** 7. **Tanda 6:** 9 y 10. **Tanda 7:** lo que quede de 2. Las obras y los retos, detrás de la 4.
 
 **Cada tanda, una conversación, y de una en una.** Al acabarla: tests verdes, web de prueba al día, y a escuchar. Los
 textos se traducen cuando estén aprobados en español, por tandas.

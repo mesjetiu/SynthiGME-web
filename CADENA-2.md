@@ -26,8 +26,10 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **M1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
 | S1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
+| O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
+| O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
-| A11 | Tutoriales: lo que queda de 2 y 10, recetas y retos | pendiente |
+| A11 | Tutoriales: lo que queda de 2 y 10 | pendiente |
 | A12 | Los tutoriales, en los otros seis idiomas | pendiente |
 | A13 | Repaso de todo junto, y la hoja de escucha para Carlos | pendiente |
 
@@ -200,7 +202,8 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **A8**: 4.2 a 4.6. **A8b**: 5.1 a 5.6. Eran un solo eslabón, de 11.
 - **A9**: 6.1, 6.3, 6.4, 6.6; 8.1 a 8.7. Los que usan el micrófono, con un audio de prueba en vez de micrófono, y diciéndolo si no lo hay.
 - **A10**: 7.1 a 7.8.
-- **A11**: 2.2 a 2.4 (el 2.5, El Gabinete de Cuenca, hecho el 24-dic-2026), 10.1, 10.4, 10.6 y el punto 8 del motor; tres recetas y los retos.
+- **A11**: 2.2 a 2.4 (el 2.5, El Gabinete de Cuenca, hecho el 24-dic-2026), 10.1, 10.4, 10.6 y el punto 8 del motor. Las recetas y los retos pasan a O1 y O2.
+- **O1 y O2**: las obras y los retos; qué ha de llevar cada cosa, en `TUTORIALES.md`, «Obras» y «Retos».
 - **A12**: los seis idiomas. Nombres de mandos y rótulos del panel, sin traducir. Un test que compare las claves de cada idioma con el español.
 
 **A6, hecho.** Los cinco, publicados: corregir un paso, otra capa encima, que se repita sola, relojes raros (un oscilador, dos a la vez, el azar) y afinar el secuenciador. Lo que se oye está medido. Para

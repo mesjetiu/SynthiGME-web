@@ -39,7 +39,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
 | **G1c** | **Grabar la sesión, tercera parte: el escritorio abierto de verdad, y la prueba de diez minutos** | **hecho** (25-dic-2026), con un fallo arreglado |
 | **G1d** | **Arrastrar la ventana de la sesión con el dedo, y por qué se atrasa el reloj del sonido en una sesión larga** | **hecho** (25-dic-2026): con el dedo va, y el atraso es de la carga, a saltos; sin tocar código. Medirlo con tarjeta queda para cuando Carlos deje un ordenador |
-| D1a | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026): el camino entero, con una demo | **en curso** (25-dic-2026); el diseño, en la sección «D1» |
+| D1a | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026): el camino entero, con una demo | **a medias** (25-dic-2026), en la rama `d1a`, sin publicar: la demo está escrita y medida, y falta por dónde se abre; ver «Lo hecho y lo que queda», en «D1» |
 | D1b | Las demos: la que cambia sola, y las demás | pendiente, detrás de D1a |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **en curso** (25-dic-2026) |
@@ -374,7 +374,7 @@ va pasando. Se diferencian de los sonidos de ejemplo (quietos, para tocar) y de 
 
 ### El diseño (25-dic-2026; sin programar ni probar)
 
-Salido de leer el código, para no volver a leerlo. No hay nada hecho: ni ficheros, ni textos, ni sonido medido. En dos eslabones: primero D1a (por dónde se abren, con una demo) y luego D1b (las demás).
+Salido de leer el código, para no volver a leerlo. En dos eslabones: primero D1a (por dónde se abren, con una demo) y luego D1b (las demás).
 
 **El fichero de una demo**: `src/assets/demos/<id>.sesion.json`, que `copyStaticAssets` del build copia solo. Se pide con `fetch` al abrirla, y `sw.js` lo guarda al usarlo, como los trozos de código que se cargan tarde: sin conexión irá la que ya se haya abierto.
 
@@ -403,6 +403,27 @@ Salido de leer el código, para no volver a leerlo. No hay nada hecho: ni ficher
 1. *La que cambia sola*, unos 100 s. Entra una nota suelta que dispara el azar (`azar/key` a una envolvente, `azar/voltage1` a la altura); se le suma el secuenciador con otra voz, que el azar transporta y cuyo reloj acelera; un bajo lento por un filtro;
    todo se espesa en el eco, y se va quitando hasta dejar la nota suelta del principio.
 2. *Del pulso a la nota*, unos 90 s, toda de gestos. Una envolvente que se repite sola late despacio, se acelera hasta que los golpes se funden en un tono (el montaje de «motor», del catálogo de sonidos), pasa por filtros y anillo, y vuelve al latido.
+
+### Lo hecho y lo que queda (D1a, 25-dic-2026)
+
+**En la rama `d1a`, subida y sin publicar.** No se ve desde el programa.
+
+- `design/demos/`: `partitura.mjs` (`poner`, `pin`, `gesto`, `parte`), `del-pulso-a-la-nota.mjs`, `hacer.mjs` y `medir.mjs` (`--cada N`, `--wav fichero`). De `design/sonidos/medir.mjs` ha salido `tonos.mjs`, que usan los dos.
+- `src/assets/js/demos/catalogo.js` (`DEMOS`, `demoDe`, `textoDe`), `src/assets/demos/del-pulso-a-la-nota.sesion.json` (107 KB sin comprimir) y `tests/demos/demos.test.js`.
+- La demo: 108 s, seis partes, en 0, 15, 34, 50, 73 y 92 s: el latido; se acelera; la nota, que afinan los mandos de la envolvente; el anillo y el eco; se deshace en golpes; el latido, que se va.
+
+**Medido, con el motor de prueba en Node y no en un navegador:** pico 0,50 y 0,47 (no topa); entre −22 y −31 dB eficaces hasta el segundo 100, y de ahí al final se apaga; el silencio más largo son los 1,8 s del final. Con el montaje entero en el ms 0
+suena desde el principio, pero en ese motor: que lo haga el reproductor en la aplicación está por ver. Cómo suena no lo ha oído nadie.
+
+**Queda**, por este orden:
+
+1. `Sesiones.ponerDemo(sesion)` en `sesion/index.js`: lo del final de `abrir()` más `ponerEspera(Infinity)` y `tocar()`. `tocar()` pregunta por el tutorial después de cargar: si se dice que no, queda cargada y parada. Traducir los `salida/<n>/level` con
+   `posicionDelFader` al abrir. `parte` en `Reproductor` (`_avanzar` la guarda y avisa, `_olvidar` la pone a 0) y en `estado`; documentarla en `fichero.js`.
+2. Comprobar en la aplicación lo supuesto: el ms 0, la línea en la tira del móvil tumbado, y sin conexión.
+3. `demos/index.js`, `demos/lista.js`, `synth:demos` y `?demo=`; `ponerTarjeta` con `fuente` y `touch` que puedan faltar (y su botón «otros», que hoy pide `synth:sonidos`). En `patchBrowser.js`, `open({ ejemplos })` y `_verEjemplos` son de sí o no en
+   cuatro sitios, y la clase `patch-browser-modal--ejemplos` es la que cambia de pestaña.
+4. ☰ junto a `btnSonidos`, `menuTemplate.cjs` (línea 140), `electronMenuBridge.js` (58) y la tabla de `tests/electron/menuFrenteALaWeb.test.js` (25).
+5. Textos en los siete idiomas (`demos.del-pulso-a-la-nota.name`, `.hear`, `.1` a `.6`) y el test que los pide; el `LEEME.md` de `design/demos`; medir lo que gasta; probar en todo y publicar.
 
 ## S2. La pantalla de carga y el diseño
 

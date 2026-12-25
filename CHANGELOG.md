@@ -12,6 +12,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   pausar, volver al principio, guardar y abrir, también desde una ventana pequeña que dice por dónde va y cuánto queda y deja elegir la espera máxima. Irse sin guardarla pregunta. Abre también los `.seq` del SynthiGME de SuperCollider.
 - **La aplicación de Android** (en pruebas, `capacitor/LEEME.md`): la web entera dentro de un APK, a pantalla completa y sin red. Los patches, las grabaciones y las asignaciones MIDI se
   guardan en Descargas y se comparten; «atrás» cierra lo que haya abierto y, si no, la minimiza sin que deje de sonar.
+- **Modo concierto**: con el desplazamiento bloqueado («Sin desplazar»), en la vista o en la ventana de un panel, todo obedece al primer toque y con varios dedos a la vez. Los pines van a un toque, y
+  el dedo quieto ya no abre menús.
 - **La regleta, enchufada de verdad**: cada enchufe usado lleva su clavija y una etiqueta de cinta que dice a dónde va, con una luz que sigue al sonido. Tocar un enchufe abre su **caja de
   conexiones**: se une tocando un sitio o arrastrando el cable, y se quita tocándolo; con el botón derecho, desconectar, dejar como de serie o verlo en Ajustes. Son las mismas conexiones de
   Ajustes → Audio, y ahora se pueden deshacer.

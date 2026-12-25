@@ -123,7 +123,7 @@ await bloquear(false, false); await irA('tecladoEnMueble'); await bloquear(true,
   bien('teclado: a la vista', !!(r && k));
   if (r && k) {
     const estado = () => page.evaluate((q) => document.querySelector(`[data-prueba="${q}"] img`).src, r[2]);
-    const bajadas = () => page.evaluate(async () => { const { teclasBajadas } = await import('/assets/js/core/teclasDeAqui.js'); return JSON.stringify(teclasBajadas('upper'), (c, v) => v instanceof Set || v instanceof Map ? [...v] : v); });
+    const bajadas = () => page.evaluate(async () => { const { teclasBajadas } = await import('/assets/js/core/teclasDeAqui.js'); return JSON.stringify(teclasBajadas()); });
     const a = await estado(), n = await bajadas();
     await poner(1, k); const n2 = await bajadas(); await toque(2, r); await espera(250);
     bien('teclado: Retrigger, con una tecla sujeta', a !== await estado());

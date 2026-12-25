@@ -31,7 +31,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **en curso** (25-dic-2026) |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
-| M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | **en curso** (25-dic-2026) |
+| M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
@@ -269,13 +269,12 @@ Con tests, y mirando que siga igual lo demás: la rueda, el teclado, el menú de
 
 **2, hecho y publicado.** Eran los 81 diales del panel 3 (osciladores, ruido y Random); los demás paneles no llevan. Los pinta el mando (`--quesito`, en `main.css`).
 
-**M1b, el modo concierto. Empezado en la rama `m1b-concierto`, sin probar ni tests.** `utils/modoConcierto.js` dice si un sitio está con el desplazamiento bloqueado (`enConcierto`), en la vista o en la ventana
-de un panel, y ahí los pines van a un toque y el dedo quieto no abre menús; el botón derecho del ratón, sí. Falta:
-- **Varios dedos.** Leído en el código: con dos dedos, el navegador no da `click` al segundo, y de él viven los pines, los conmutadores y el Retrigger. En concierto habría que dárselo (un `PointerEvent('click')`
-  con sus coordenadas al levantar el dedo, y tragarse el del navegador si llega).
-- **Dos dedos con solo el desplazamiento bloqueado** siguen siendo un pellizco (`recomputeNavGestureState` pide los dos candados). En concierto, solo si ninguno de los dos cae en un mando. Y lo mismo en las ventanas.
-- **El rótulo del candado**: `opcion('btnLockPan', …)` admite un `detalle`; y en el escritorio, en `menuTemplate.cjs`, dentro del nombre, que ahí no hay segunda línea.
-- Probar con el dedo deslizadores, joysticks, pulsadores y teclados, y los tests.
+**M1b, el modo concierto, hecho** (25-dic-2026). Con el desplazamiento bloqueado, en la vista o en la ventana de un panel (`utils/modoConcierto.js`):
+- Los pines van a un toque, y el dedo quieto no abre menús ni el doble toque cierra la ventana. Con el ratón, todo igual.
+- Cada dedo tiene su clic, aunque haya otro puesto o se quede un rato: el navegador no se lo da, y de él viven pines, conmutadores, pulsadores y Retrigger. Cuenta el sitio donde cayó.
+- Con solo ese candado, dos dedos son un pellizco si **ninguno** cae en un mando (`esMando`; una matriz entera lo es). Los deslizadores y los joysticks se cogen desde cualquier punto suyo.
+- El candado lo dice en su segunda línea, y en el escritorio, detrás del nombre.
+- Se prueba con `design/concierto/probar.mjs movil|pie|pc` (dedos de verdad, varios a la vez) y `otros.mjs` (Firefox y WebKit; ahí el segundo dedo es simulado, que Playwright no da otro).
 
 **M1c, los selectores.** Son nueve, y todos pasan ya por el clic por ángulo de `ui/knob.js`, sin arrastre: los tres de las envolventes, FUNCTION y RANGE del frecuencímetro, y MODE, los dos VOLTS/CM y TIME/CM del
 osciloscopio. Aparte, el Retrigger de cada teclado (`ui/rotarySwitch.js`), de dos posiciones, que cambia con cualquier toque. Falta, y así se ha pensado:
@@ -514,3 +513,4 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Grabar una sesión** (G1): ☰ → Sesión → «Grabar lo que toco»; tocar un rato (mandos, pines, teclado, abrir un patch) y parar en la ventana que sale. ¿Estorba, o está bien ahí abajo? Reproducirla: ¿pasa lo mismo, y a su hora? Guardarla y abrirla otro día. ¿Va suave en el móvil?
 - **La aplicación de Android** (C1), instalando el APK encima de la de prueba. Exportar un patch y mandárselo a alguien por mensajería; grabar un minuto y buscarlo en Descargas; con el menú abierto, «atrás» (lo cierra) y otra vez
   «atrás» (se minimiza, sonando). Y al abrirla, ¿salta algo entre el icono del sistema y la pantalla de carga?
+- **El modo concierto** (M1b): ☰ → «Sin desplazar», y a tocar con varios dedos: una tecla o un mando sujeto, y con otro dedo pines, conmutadores y deslizadores. ¿Obedece todo a la primera?

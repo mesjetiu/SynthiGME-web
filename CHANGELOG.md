@@ -212,6 +212,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Las flechas de los diales, en su centro**: en los paneles 1, 2, 3, 4 y 7, el ▼ que señala el cero cae en el eje de su mando (126 de 198 estaban corridos, hasta 1,8 px), y las flechas de los lados son simétricas.
 - **☰ con el móvil tumbado, en todos los idiomas**: en inglés, francés, alemán, portugués y checo no cabía y había que desplazarlo. Ahora va algo más apretado y se ve entero en los siete.
 - **El círculo de los tutoriales** se quedaba apartado del mando si la tarjeta gráfica le quitaba el lienzo a la página (visto en una tablet).
+- **El sonido gastaba sin que sonara nada**, y en un móvil llegaba a cortarse al tocar un mando: los módulos dormidos seguían en el recorrido que el navegador hace en cada bloque, y recién encendido no
+  dormía casi ninguno hasta el primer pin. Ahora salen de él y vuelven al enchufarlos.
 - **En el escritorio, cancelar el diálogo de guardar ya no cuenta como haber guardado**: una sesión cancelada se daba por guardada, y al cerrar se perdía sin preguntar.
 - **Los botones de la barra ya no tapan «Cerrar»** en la lista de los tutoriales, en el móvil. Y las ventanas y los menús que salen al tocar no se meten debajo de la cámara, donde la pantalla la lleva dentro.
 - **El sector negro de los diales del panel 3** es ahora parte del dial: al señalar un oscilador se aclara con él, y ya no asoma por debajo.

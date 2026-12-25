@@ -37,12 +37,12 @@ afterEach(() => { globalThis.AudioWorkletNode = originalNode; });
 const messages = (type) => created[0].port._messages.filter((m) => m.type === type);
 
 describe('OscilloscopeModule', () => {
-  it('arranca una sola vez: dos entradas a un worklet sin salidas', async () => {
+  it('arranca una sola vez: dos entradas, y una salida muda para poder apartarlo', async () => {
     await Promise.all([scope.start(), scope.start()]);
     assert.equal(created.length, 1);
     assert.equal(created[0]._name, 'scope-capture');
     assert.equal(created[0]._options.numberOfInputs, 2);
-    assert.equal(created[0]._options.numberOfOutputs, 0);
+    assert.equal(created[0]._options.numberOfOutputs, 1);
     assert.equal(scope.outputs.length, 0);
   });
 
@@ -50,8 +50,8 @@ describe('OscilloscopeModule', () => {
     const routes = {};
     ctx.createGain = ((create) => function () {
       const node = create.call(this);
-      node.connect = (dest, out, input) => { routes[node._name] = input; };
-      node._name = ctx._createdNodes.gain.length === 1 ? 'Y' : 'X';
+      node.connect = (dest, out, input) => { if (node._name) routes[node._name] = input; };
+      node._name = ['Y', 'X'][ctx._createdNodes.gain.length - 1];   // la tercera, su latido
       return node;
     })(ctx.createGain);
     await scope.start();

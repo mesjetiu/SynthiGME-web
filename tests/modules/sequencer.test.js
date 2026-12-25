@@ -358,7 +358,7 @@ describe('SequencerModule', () => {
     it('setDormant(true/false) manda setDormant al worklet', () => {
       mod.setDormant(true);
       mod.setDormant(false);
-      assert.deepEqual(messages(mod), [
+      assert.deepEqual(messages(mod).filter(m => m.type !== 'avisaQuieto'), [
         { type: 'setDormant', value: true },
         { type: 'setDormant', value: false }
       ]);

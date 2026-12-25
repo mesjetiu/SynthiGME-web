@@ -368,19 +368,19 @@ describe('EnvelopeShaperModule', () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────
-  describe('Dormancy (no aplica)', () => {
-    it('setDormant cambia la bandera pero no toca nodos ni manda nada al worklet', () => {
+  describe('Dormancy', () => {
+    it('setDormant cambia la bandera pero al worklet solo le pregunta si está quieto', () => {
       mod.start();
       clearMessages(mod);
       mod.setDormant(true);
       assert.equal(mod.isDormant, true);
-      assert.deepEqual(messages(mod), []);
+      assert.deepEqual(messages(mod).map(m => m.type), ['avisaQuieto']);
       assert.equal(mod._keepaliveGain.gain.value, 0);
       assert.equal(mod.envGain.gain.value, 1);
       assert.equal(mod.audioGain.gain.value, 1);
       mod.setDormant(false);
       assert.equal(mod.isDormant, false);
-      assert.deepEqual(messages(mod), []);
+      assert.equal(messages(mod).length, 1);
     });
   });
 

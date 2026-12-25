@@ -3,6 +3,7 @@
  * @module utils/audio
  */
 
+import { tocarLatido } from './latido.js';
 import { createLogger } from './logger.js';
 import { reportError } from './errorHandler.js';
 import { trackEvent as telemetryTrackEvent } from './telemetry.js';
@@ -48,7 +49,9 @@ export function safeDisconnectAll(...nodes) {
  * @param {object}                          message - Mensaje a enviar
  */
 export function sendWorkletMessage(node, message) {
-  node?.port?.postMessage(message);
+  if (!node?.port) return;
+  node.port.postMessage(message);
+  tocarLatido(node);
 }
 
 /**

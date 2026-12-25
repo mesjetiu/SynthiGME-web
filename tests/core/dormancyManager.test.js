@@ -227,6 +227,7 @@ function createMockApp() {
     _panel1ReverbModule: createMockModule('spring-reverb'),
     _panel1EchoModule: createMockModule('echo-adl'),
     _slewLimiterModules: [createMockModule('slew-limiter-1'), createMockModule('slew-limiter-2'), createMockModule('slew-limiter-3')],
+    _envelopeShaperModules: [1, 2, 3].map(n => createMockModule(`envelope-shaper-${n}`)),
     _envelopeFollowerModules: [createMockModule('envelope-follower-1'), createMockModule('envelope-follower-2')],
     _treatmentSendModules: [1, 2, 3, 4].map(n => createMockModule(`treatment-send-${n}`)),
     _treatmentReturnModules: [1, 2, 3, 4].map(n => createMockModule(`treatment-return-${n}`)),
@@ -258,7 +259,7 @@ function activeModules(manager) {
  *  + reverb + eco + OFB + 3 ring mod + input amps + scope + 8 salidas + 2 joysticks
  *  + sequencer + PVC + 3 slew limiters + 2 envelope followers + Invertor/Buffer
  *  + 4 envíos y 4 retornos externos. */
-const TOTAL_TRACKED = 51;
+const TOTAL_TRACKED = 54;
 
 function freshManager() {
   localStorage.clear();
@@ -674,6 +675,7 @@ describe('DormancyManager — _findModule', () => {
       'slew-limiter-1': app._slewLimiterModules[0],
       'slew-limiter-3': app._slewLimiterModules[2],
       'envelope-follower-2': app._envelopeFollowerModules[1],
+      'envelope-shaper-3': app._envelopeShaperModules[2],
       'treatment-send-1': app._treatmentSendModules[0],
       'treatment-return-4': app._treatmentReturnModules[3],
       'frequency-meter': app._frequencyMeterModule,
@@ -718,6 +720,19 @@ describe('DormancyManager — _findModule', () => {
     assert.equal(manager._findModule('treatment-return-1'), null);
     assert.equal(manager._findModule('frequency-meter'), null);
     assert.equal(manager._findModule('panel2-octave-filter-bank'), null);
+  });
+});
+
+describe('DormancyManager — lo que se crea después', () => {
+  it('duerme lo que ya constaba dormido y ha nacido despierto: los canales, al encender', () => {
+    const app = createMockApp();
+    const manager = new DormancyManager(app);
+    manager.updateAllStates();
+    const nuevo = app.engine.outputBuses[0] = createMockModule('output-channel-1');
+    manager.updateAllStates();
+    assert.deepEqual(nuevo.calls, [true]);
+    manager.updateAllStates();
+    assert.deepEqual(nuevo.calls, [true]);
   });
 });
 

@@ -111,13 +111,9 @@ export class EnvelopeShaperModule extends Module {
       this.audioGain.gain.value = 1;
       this.workletNode.connect(this.audioGain, 1);
 
-      // Keepalive: conectar worklet al destination con ganancia 0.
-      // Sin esto, Chrome no ejecuta process() si no hay conexiones
-      // downstream (ningún pin de matriz conectado).
-      this._keepaliveGain = ctx.createGain();
-      this._keepaliveGain.gain.value = 0;
-      this.workletNode.connect(this._keepaliveGain);
-      this._keepaliveGain.connect(ctx.destination);
+      // Sin pines también late, mientras tenga algo que hacer: el pulsador y Free Run encienden
+      // el piloto sin que nadie la escuche
+      this._keepaliveGain = this._mantenerVivo(this.workletNode, { pregunta: true });
 
       // Registrar salidas para el sistema de ruteo
       this.outputs.push(

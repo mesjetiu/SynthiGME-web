@@ -219,6 +219,9 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     // ─── Control ──────────────────────────────────────────────────────
     this._dormant = false;
+    this._turno = 0;              // la pregunta por contestar (utils/latido.js)
+    this._apartado = false;       // ya contestada: puede que no se entre aquí en un rato
+    this._hasta = 0;              // la muestra por la que va el reloj
     this._stopped = false;
 
     // ─── Mensajes desde main thread ──────────────────────────────────
@@ -235,6 +238,8 @@ class SequencerProcessor extends AudioWorkletProcessor {
     if (!output || output.length < TOTAL_CHANNELS) return true;
 
     const blockSize = output[0].length;
+    this._ponerseAlDia();
+    this._apartado = false;
 
     if (this._extClockBlankingSamples === 0) {
       this._extClockBlankingSamples = Math.round(this._extClockBlankingTime * sampleRate);
@@ -249,8 +254,15 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
     // ─── Dormancy: silencio pero el clock sigue corriendo ─────────────
     if (this._dormant) {
-      if (this._nadaQueMirar(inputs)) this._clockPhase = (this._clockPhase + blockSize * this._clockFreq / sampleRate) % 1;
-      else for (let i = 0; i < blockSize; i++) this._avanzar(i, inputs);
+      if (this._nadaQueMirar(inputs)) {
+        this._clockPhase = (this._clockPhase + blockSize * this._clockFreq / sampleRate) % 1;
+        if (this._turno) {
+          this.port.postMessage({ type: 'quieto', turno: this._turno });
+          this._turno = 0;
+          this._apartado = true;
+          this._hasta = currentFrame + blockSize;
+        }
+      } else for (let i = 0; i < blockSize; i++) this._avanzar(i, inputs);
       // Silenciar todas las salidas
       for (let ch = 0; ch < TOTAL_CHANNELS; ch++) {
         output[ch].fill(0);
@@ -284,6 +296,15 @@ class SequencerProcessor extends AudioWorkletProcessor {
     output[CH_CLOCK_RATE].fill(this._clockRateKnobVoltage * this._clockRate / 10 / DIGITAL_TO_VOLTAGE);
 
     return true;
+  }
+
+  /** Mientras estaba apartado el reloj no ha parado: se le suma lo que ha pasado. */
+  _ponerseAlDia() {
+    if (!this._apartado) return;
+    const falta = currentFrame - this._hasta;
+    if (falta <= 0) return;
+    this._clockPhase = (this._clockPhase + falta * this._clockFreq / sampleRate) % 1;
+    this._hasta = currentFrame;
   }
 
   /** ¿Sin nada que entre (una toma sin pin llega a ceros) y con las entradas ya asentadas? Entonces solo corre el reloj de dentro. */
@@ -797,6 +818,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
    * @private
    */
   _handleMessage(data) {
+    this._ponerseAlDia();     // con el reloj de antes, que esto puede cambiarlo
     switch (data.type) {
       case 'setClockRate':
         this._clockRate = data.value;
@@ -831,6 +853,10 @@ class SequencerProcessor extends AudioWorkletProcessor {
 
       case 'setKnob':
         this._handleKnob(data.knob, data.value);
+        break;
+
+      case 'avisaQuieto':
+        this._turno = data.turno;
         break;
 
       case 'setDormant':

@@ -23,6 +23,7 @@
  * - OutputChannel: No tiene entrada conectada → dormant
  * - Oscilloscope: No tiene entrada conectada → dormant
  * - InputAmplifier: Ningún canal tiene salida conectada → dormant
+ * - Envelope Shaper: Ningún pin, ni de entrada ni de salida → dormant
  * - Joystick: Ningún eje tiene salida conectada en Panel 6 → dormant
  * 
  * ─────────────────────────────────────────────────────────────────────────────
@@ -463,6 +464,14 @@ export class DormancyManager {
       this._setModuleDormant(`envelope-follower-${i + 1}`, !hasFollowerUsage);
     }
     
+    // Envolventes: sin un pin. La que esté en Free Run o con el pulsador puesto sigue corriendo hasta
+    // que se queda quieta, para su piloto (utils/latido.js)
+    for (let i = 0; i < 3; i++) {
+      const suyo = (n) => !!n?.kind?.startsWith('envelopeShaper') && (n.index ?? 0) === i;
+      const hayPin = [...panel5Connections, ...panel6Connections].some(c => suyo(c.source) || suyo(c.dest));
+      this._setModuleDormant(`envelope-shaper-${i + 1}`, !hayPin);
+    }
+
     // Invertor/Buffer: sin entrada también trabaja, que Offset es una tensión fija
     this._setModuleDormant('invertor-buffer', !panel6Connections.some(c =>
       c.source?.kind === 'invertorBuffer' || c.dest?.kind === 'invertorBufferInput'
@@ -532,12 +541,13 @@ export class DormancyManager {
    */
   _setModuleDormant(moduleId, dormant) {
     const currentState = this._moduleStates.get(moduleId);
-    if (currentState?.isDormant === dormant) return;
+    const module = this._findModule(moduleId);
+    // El que se haya creado después (los canales de salida, al encender) nace despierto, conste lo que conste
+    const alDia = module?._isDormant === undefined || module._isDormant === dormant;
+    if (currentState?.isDormant === dormant && alDia) return;
     
     this._moduleStates.set(moduleId, { isDormant: dormant });
     
-    // Buscar el módulo y cambiar su estado
-    const module = this._findModule(moduleId);
     if (module?.setDormant) {
       module.setDormant(dormant);
       
@@ -691,6 +701,10 @@ export class DormancyManager {
     if (moduleId.startsWith('slew-limiter-')) {
       const index = parseInt(moduleId.split('-').pop(), 10) - 1;
       return this.app._slewLimiterModules?.[index] ?? null;
+    }
+    if (moduleId.startsWith('envelope-shaper-')) {
+      const index = parseInt(moduleId.split('-').pop(), 10) - 1;
+      return this.app._envelopeShaperModules?.[index] ?? null;
     }
     if (moduleId.startsWith('envelope-follower-')) {
       const index = parseInt(moduleId.split('-').pop(), 10) - 1;

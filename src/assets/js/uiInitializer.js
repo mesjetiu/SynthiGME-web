@@ -728,6 +728,8 @@ export function setupSettingsModal(app) {
 export function setupDormancyManager(app) {
     app.dormancyManager = new DormancyManager(app);
     app.dormancyManager.updateOscilloscope();
+    // Al encender se crean los canales y se ponen los worklets: que duerman ya, sin esperar al primer pin
+    app.engine.onWorkletsReady(() => app.dormancyManager.onConnectionChange());
     
     // Escuchar cambios desde Settings
     document.addEventListener('synth:dormancyEnabledChange', (e) => {

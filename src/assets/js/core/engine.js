@@ -2,6 +2,7 @@
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { attachProcessorErrorHandler, estaParado, reanudar } from '../utils/audio.js';
+import { Latido, mantenerVivo } from '../utils/latido.js';
 import { isEncendido } from '../utils/corriente.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
 import { outputChannelConfig } from '../configs/index.js';
@@ -228,19 +229,26 @@ export class AudioEngine {
         postVcaNode: ctx.createGain(),
         outputNode,
         channelNode: null,
+        /** Lo que une el worklet con lo que tira de él; al dormir se separa (utils/latido.js) */
+        latido: null,
         channelGains,
         _isDormant: false,
         /**
-         * Sin nada conectado, el canal se desenchufa de su worklet, que al quedarse sin
-         * entrada no calcula.
+         * Sin nada conectado, el canal se desenchufa de su worklet; y cuando este ha soltado lo
+         * que guardaban sus condensadores, se aparta entero.
          * @param {boolean} dormant
          */
         setDormant: (dormant) => {
           if (bus._isDormant === dormant) return;
           bus._isDormant = dormant;
           if (bus.channelNode) {
-            if (dormant) bus.input.disconnect(bus.channelNode);
-            else bus.input.connect(bus.channelNode, 0, 0);
+            if (dormant) {
+              bus.input.disconnect(bus.channelNode);
+              bus.latido?.dormir();
+            } else {
+              bus.latido?.despertar();
+              bus.input.connect(bus.channelNode, 0, 0);
+            }
           }
           console.log(`[Dormancy] Output Bus ${busIndex + 1}: ${dormant ? 'DORMANT (disconnected)' : 'ACTIVE (reconnected)'}`);
         }
@@ -332,8 +340,17 @@ export class AudioEngine {
    * @private
    */
   _ponerMando(busIndex, nombre, valor, ramp) {
-    const param = this.outputBuses[busIndex]?.channelNode?.parameters.get(nombre);
-    if (param) setParamSmooth(param, valor, this.audioCtx, { ramp });
+    const bus = this.outputBuses[busIndex];
+    const param = bus?.channelNode?.parameters.get(nombre);
+    if (!param) return;
+    if (bus.latido && !bus.latido.late) {
+      // Apartado, el navegador no mueve la rampa: la haría al despertar, y se oiría
+      const ahora = this.audioCtx.currentTime;
+      param.cancelScheduledValues(ahora);
+      param.setValueAtTime(valor, ahora);
+      return;
+    }
+    setParamSmooth(param, valor, this.audioCtx, { ramp });
   }
 
   getOutputLevel(busIndex) {
@@ -1360,10 +1377,15 @@ export class AudioEngine {
         attachProcessorErrorHandler(canal, `output-channel[bus ${i}]`);
         if (!bus._isDormant) bus.input.connect(canal, 0, 0);
         const grupo = this.stereoBuses[i < 4 ? 'A' : 'B'];
+        // Lo que vuelve a la matriz no se quita nunca: sin pin, es el cable a ninguna parte
         canal.connect(bus.postVcaNode, 0);
-        canal.connect(bus.outputNode, 1);
-        canal.connect(grupo.outputL, 2);
-        canal.connect(grupo.outputR, 3);
+        const cables = [[bus.outputNode, 1], [grupo.outputL, 2], [grupo.outputR, 3]];
+        bus.latido = new Latido(canal, {
+          poner: () => cables.forEach(([a, salida]) => canal.connect(a, salida)),
+          quitar: () => cables.forEach(([a, salida]) => canal.disconnect(a, salida)),
+          pregunta: true
+        });
+        if (bus._isDormant) bus.latido.dormir();
         bus.channelNode = canal;
       } catch (err) {
         log.error(`Failed to create channel node for bus ${i}:`, err);
@@ -1754,8 +1776,25 @@ export class Module {
     if (this._isDormant === dormant) return;
     this._isDormant = dormant;
     this._onDormancyChange(dormant);
+    if (dormant) this._latido?.dormir();
+    else this._latido?.despertar();
   }
   
+  /**
+   * Para los worklets que han de correr aunque de su salida no tire nadie. Dormido el módulo,
+   * dejan de hacerlo (utils/latido.js).
+   * @param {AudioWorkletNode} nodo
+   * @param {{pregunta?: boolean}} [opciones] - `pregunta`: el worklet avisa de cuándo se queda quieto
+   * @returns {GainNode} La ganancia a cero que lo une a la salida
+   * @protected
+   */
+  _mantenerVivo(nodo, opciones) {
+    const { latido, ganancia } = mantenerVivo(this.getAudioCtx(), nodo, opciones);
+    this._latido = latido;
+    if (this._isDormant) latido.dormir();
+    return ganancia;
+  }
+
   /**
    * Hook para que las subclases implementen la lógica de dormancy.
    * @param {boolean} dormant - true si entrando en dormancy, false si saliendo

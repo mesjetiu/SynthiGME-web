@@ -88,10 +88,7 @@ export class FrequencyMeterModule extends Module {
       this.inputGain.connect(this.workletNode);
 
       // Keepalive: no tiene salida a ninguna parte; así process() no se para
-      this._keepaliveGain = ctx.createGain();
-      this._keepaliveGain.gain.value = 0;
-      this.workletNode.connect(this._keepaliveGain);
-      this._keepaliveGain.connect(ctx.destination);
+      this._keepaliveGain = this._mantenerVivo(this.workletNode);
 
       this.inputs.push({ id: 'audio', kind: 'frequencyMeterInput', node: this.inputGain, label: `${this.name} In` });
     } catch (error) {

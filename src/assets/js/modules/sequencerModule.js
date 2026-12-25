@@ -205,11 +205,8 @@ export class SequencerModule extends Module {
         });
       }
 
-      // Keepalive: ganancia 0 al destination (mantiene process() vivo)
-      this._keepaliveGain = ctx.createGain();
-      this._keepaliveGain.gain.value = 0;
-      this.workletNode.connect(this._keepaliveGain);
-      this._keepaliveGain.connect(ctx.destination);
+      // Sin pines también late, mientras algo lo mueva
+      this._keepaliveGain = this._mantenerVivo(this.workletNode, { pregunta: true });
 
       // Enviar estado inicial al worklet
       this._sendToWorklet('setClockRate', this.values.clockRate);

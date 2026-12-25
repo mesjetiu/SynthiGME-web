@@ -80,7 +80,8 @@ export class OscilloscopeModule extends Module {
     const { audio, timebase, trigger } = oscilloscopeConfig;
     this.captureNode = new AudioWorkletNode(ctx, 'scope-capture', {
       numberOfInputs: 2,
-      numberOfOutputs: 0,
+      numberOfOutputs: 1,     // no da nada: sin ninguna no habría de dónde apartarlo cuando duerme
+      outputChannelCount: [1],
       processorOptions: {
         acCouplingHz: audio.acCouplingHz,
         framesPerSecond: audio.framesPerSecond,
@@ -103,6 +104,7 @@ export class OscilloscopeModule extends Module {
       // pisaría las líneas en reposo y ya no llegaría otro que lo quitara
       if (data?.type === 'traces' && !this._idle) this.onTraces?.(data, false);
     };
+    this._mantenerVivo(this.captureNode);
     if (this._isDormant) sendWorkletMessage(this.captureNode, { type: 'setDormant', dormant: true });
   }
 

@@ -155,7 +155,13 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
     this.vaciarMedida();
     this.port.onmessage = (e) => {
       if (e.data?.type === 'enableMeter') this.mide = true;
+      if (e.data?.type === 'avisaQuieto') {
+        this.turno = e.data.turno;
+        this.enSilencio = 0;
+      }
     };
+    this.turno = 0;              // la pregunta por contestar (utils/latido.js)
+    this.enSilencio = 0;         // muestras que lleva vacío desde que se le preguntó
   }
 
   ponerFiltro(p) {
@@ -231,8 +237,14 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
       // Dormido y ya vaciado: nada que hacer, salvo dejar la aguja a cero
       this.control = this.fader = NaN;
       this.medir(null, n);
+      // Dos medidas enteras del medidor sin nada: la última ya ha dejado la aguja a cero
+      if (this.turno && (this.enSilencio += n) >= 2 * this.cadaCuanto) {
+        this.port.postMessage({ type: 'quieto', turno: this.turno });
+        this.turno = 0;
+      }
       return true;
     }
+    this.enSilencio = 0;
 
     const salida = outputs[1][0];
     const izq = outputs[2][0];

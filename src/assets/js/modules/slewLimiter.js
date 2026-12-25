@@ -75,10 +75,7 @@ export class SlewLimiterModule extends Module {
       this.workletNode.connect(this.outputGain);
 
       // Keepalive: la salida solo va a AudioParams; así process() no se para
-      this._keepaliveGain = ctx.createGain();
-      this._keepaliveGain.gain.value = 0;
-      this.workletNode.connect(this._keepaliveGain);
-      this._keepaliveGain.connect(ctx.destination);
+      this._keepaliveGain = this._mantenerVivo(this.workletNode);
 
       this.inputs.push({ id: 'voltage', kind: 'slewLimiterInput', index: this.index, node: this.inputGain, label: `${this.name} In` });
       this.outputs.push({ id: 'voltage', kind: 'slewLimiter', index: this.index, node: this.outputGain, label: `${this.name} Out` });

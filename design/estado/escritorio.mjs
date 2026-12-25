@@ -19,6 +19,16 @@ try {
   await p.waitForSelector('.ventana--estado:not([hidden])');
   const paneles = await p.locator('.estado-panel').count();
   assert.equal(paneles, 5);
+  // Los avisos, y el informe copiado de verdad
+  await p.click('[data-pestana="alerts"]');
+  await p.click('.estado-avisos__copiar');
+  await p.waitForTimeout(400);
+  const copiado = await app.evaluate(({ clipboard }) => clipboard.readText());
+  assert.equal(copiado, await p.textContent('.estado-avisos__informe'));
+  assert.match(copiado, /^SynthiGME .*\(escritorio\)\nNavegador: Electron \d+/);
+  assert.doesNotMatch(copiado, /home|file:/);
+  console.log(await p.textContent('.estado-avisos__lista'), '\n' + copiado);
+  await p.click('[data-pestana="modules"]');
   console.log('escritorio: bien,', await p.textContent('.estado-resumen'));
 } finally {
   await app.close();

@@ -31,7 +31,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **hecho** (25-dic-2026), salvo que el gesto de «atrás» no se ha visto funcionar en un móvil; qué está probado y dónde, al final de la sección «C1» |
-| **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **en curso** (25-dic-2026) |
+| **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **a medias** (25-dic-2026): se sabe qué lo corta, falta el arreglo (F1b, abajo) |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |
@@ -272,8 +272,24 @@ Se entrega el APK a Carlos para que lo pruebe. Subirlo a una *release*, y ofrece
 ### F1. El sonido se corta al tocar un mando
 
 Carlos, 25-dic-2026, con la aplicación de Android y el primer tutorial: «cada vez que toco un mando, como el volumen de salida o el volumen del seno […] o la frecuencia, hay una décima de segundo que no suena, siempre».
-Visto en el registro del móvil: la salida de audio **se da por desconectada, se cierra y se vuelve a abrir** (`AAudioStream … setDisconnected`), seis veces en un minuto, con unas décimas o menos cada una, y con Bluetooth en marcha.
-Sin demostrar: que cada corte coincida con un toque, y la causa. Hecho cuando: se sabe por qué, no se corta, y un test o un guion lo fija; y si la causa no es del Synthi, dicho con la prueba.
+Y después: también sin Bluetooth, y también al maximizar un panel.
+
+**Qué es: el hilo del sonido no llega a tiempo.** No es la salida, que se cierre y se vuelva a abrir, como se creyó. En el registro de su móvil hay 44 vacíos:
+- **7** van detrás de una salida cerrada por Android. Cuatro, entre 0,2 y 0,3 s después de que otra aplicación cogiera o soltara el micrófono para dictar, que cambia el modo de audio; dos más, medio segundo detrás de esos, parecen el mismo
+  cambio, que sigue; y el séptimo, al cerrarse la salida del Bluetooth. No son del Synthi ni de sus mandos.
+- **37** no tienen ningún cierre cerca; 28 de ellos, ya sin Bluetooth. Son estos: el navegador pide 8192 muestras (171 ms, el tope) y no están hechas. Según el navegador, 52 vacíos y 8,9 s de silencio en 199 s medidos: 171 ms cada uno.
+
+**Por qué va tan justo.** Recién abierto casi todo duerme (47 módulos de 49) y aun así el hilo gasta **un 34-38 % de un núcleo grande**. Ese móvil tiene dos grandes y seis pequeños, con un tercio de su fuerza (350 frente a 1024): en uno pequeño, el mismo
+trabajo pediría alrededor del 100 %. Y no lo gastan los módulos: en la traza, el código de los worklets es menos del 5 %, y lo demás es del navegador recorriendo el grafo en cada bloque (139 nodos, 41 de ellos ganancias, y entrar en 14 worklets).
+
+**Sin medir:** que al tocar o maximizar el dibujo ocupe los núcleos grandes y mande el sonido a uno pequeño. Es lo que cuadra con todo, pero la medida se hizo con el Synthi detrás de otra aplicación, y ahí no hubo ni un vacío.
+
+**F1b, lo que falta:**
+1. `capacitor/pruebas/cortes.mjs` con el Synthi delante, un minuto quieto y otro tocando mandos: si es lo dicho, el tanto por ciento en los núcleos de 350 sube al tocar. Con el permiso de Carlos para ese momento.
+2. **Que lo dormido salga del grafo**: hoy un módulo dormido sigue conectado, y el navegador entra en él en cada bloque. Desconectarlo al dormir y conectarlo al despertar, sin chasquido (`core/dormancyManager.js`). Se mide en un PC con
+   `design/coste/aplicacion.mjs` («recién abierto», 6,1 % de un núcleo; un audio vacío, 0,3), y luego en el móvil.
+3. Ver qué hace la página al tocar un mando y al maximizar, y aligerarlo si ocupa mucho.
+Hecho cuando: en el móvil, tocando y maximizando, cero vacíos «por falta de tiempo», y Carlos dice que no se corta.
 
 ## M1. Los selectores y los quesitos
 

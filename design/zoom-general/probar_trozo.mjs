@@ -32,7 +32,7 @@ const navegador = await chromium.launch();
 const ctx = await navegador.newContext({ viewport: { width: 764, height: 324 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await ctx.addInitScript(() => {
   localStorage.setItem('synthigme-efectos-forzados', 'quality');
-  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
   localStorage.setItem('synthigme-cabeceras-fijas', 'true');
@@ -64,7 +64,7 @@ await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 const parada = () => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida?.estado();
-  return e?.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo && !e.enseñando;
+  return e?.fondosListos && e.alDia === 11 && !e.borradores && !e.moviendo && !e.enseñando;
 }, null, { timeout: 60000 });
 await parada();
 await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
@@ -132,7 +132,7 @@ for (const panel of (process.env.PANELES || 'panel-1,panel-2,panel-3,panel-4,pan
         const t = performance.now();
         // El pin se pone con el click, después del pointerup
         let sucia = false;
-        (function mirar() { const s = window.__synthVistaHibrida.estado().alDia < 7; sucia ||= s; if (!s && (sucia || performance.now() - t > 1500)) listo({ ms: performance.now() - t, sucia }); else setTimeout(mirar, 5); })();
+        (function mirar() { const s = window.__synthVistaHibrida.estado().alDia < 11; sucia ||= s; if (!s && (sucia || performance.now() - t > 1500)) listo({ ms: performance.now() - t, sucia }); else setTimeout(mirar, 5); })();
       }, { once: true }));
     });
     await dedos('touchEnd', []);

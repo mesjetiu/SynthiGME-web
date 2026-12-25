@@ -12,7 +12,7 @@ await new Promise(r => srv.listen(0,'127.0.0.1',r));
 const [salida, dpr = '2.5', nav = 'chromium'] = process.argv.slice(2);
 const b = await (nav === 'firefox' ? firefox.launch() : chromium.launch({ executablePath: '/usr/bin/chromium' }));
 const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: Number(dpr) });
-await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true'); } catch {} });
+await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true'); } catch {} });
 const p = await ctx.newPage();
 await p.goto(`http://127.0.0.1:${srv.address().port}/`);
 await p.waitForFunction(() => document.querySelectorAll('.panel').length >= 7, null, { timeout: 30000 });

@@ -70,7 +70,7 @@ for (const { nombre, ...opciones } of VENTANAS) {
   const ctx = await navegador.newContext({ ...opciones, serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
     // Solo los mandos en relieve y el teclado (que tiene su uForma) se dibujan con triángulos sueltos: los
     // mandos se cuentan, y se pueden quitar
@@ -93,7 +93,7 @@ for (const { nombre, ...opciones } of VENTANAS) {
   await page.waitForFunction(() => document.querySelectorAll('.panel').length >= 7, null, { timeout: 30000 });
   const quieta = () => page.waitForFunction(() => {
     const e = window.__synthVistaHibrida?.estado();
-    return e && e.activa && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores && !e.haciendose.length;
+    return e && e.activa && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 11 && !e.borradores && !e.haciendose.length;
   }, null, { timeout: 60000 });
   await quieta();
   await page.evaluate(() => {

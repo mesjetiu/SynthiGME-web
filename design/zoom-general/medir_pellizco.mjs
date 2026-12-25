@@ -48,7 +48,7 @@ const ctx = await navegador.newContext({
 });
 await ctx.addInitScript((vista) => {
   localStorage.clear();
-  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
   localStorage.setItem('synthigme-vista-general', vista);

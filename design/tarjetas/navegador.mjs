@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
-const ALMACEN = { 'synthigme-telemetry-enabled': 'false', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es' };
+const ALMACEN = { 'synthigme-telemetry-enabled': 'false', 'synthigme-encender-al-abrir': 'true', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es' };
 const PASADA = Date.now();
 // Cada pasada empieza sin nada guardado: un tutorial que quedó a medias en la anterior se abre solo en vez del menú
 const PREPARAR = `(a) => { try {

@@ -28,7 +28,7 @@ let capas = [];
 pag.on('LayerTree.layerTreeDidChange', (p) => { if (p.layers) capas = p.layers; });
 try {
   const fin = Date.now() + 90000;
-  while (Date.now() < fin && !(await evaluar(`(() => { const e = window.__synthVistaHibrida?.estado(); return !!(e?.fondosListos && e.alDia === 7 && !e.borradores); })()`).catch(() => false))) await esperar(500);
+  while (Date.now() < fin && !(await evaluar(`(() => { const e = window.__synthVistaHibrida?.estado(); return !!(e?.fondosListos && e.alDia === 11 && !e.borradores); })()`).catch(() => false))) await esperar(500);
   await evaluar(`document.querySelectorAll('.toast, .orientation-hint').forEach(e => e.remove())`);
   await pag.send('DOM.enable');
   await pag.send('DOM.getDocument', { depth: -1 });

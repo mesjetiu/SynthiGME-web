@@ -22,7 +22,7 @@ const PASOS = 72;
 
 for (const { nombre, ...op } of VENTANAS) {
   const ctx = await navegador.newContext({ ...op, locale: 'es-ES', serviceWorkers: 'block' });
-  await ctx.addInitScript(() => { localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true'); });
+  await ctx.addInitScript(() => { localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true'); });
   const p = await ctx.newPage();
   await p.goto(s.url);
   await p.waitForFunction(() => !document.querySelector('.splash') && document.querySelector('#tecladoEnMueble svg'), null, { timeout: 90000 });

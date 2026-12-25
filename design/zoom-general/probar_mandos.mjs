@@ -42,7 +42,7 @@ async function abrir(modo) {
   });
   await ctx.addInitScript((m) => {
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
     localStorage.setItem('synthigme-modo-trabajo', m);
   }, modo);
@@ -58,7 +58,7 @@ async function abrir(modo) {
 const { ctx, page, errores, cdp } = await abrir('zoom');
 const lista = () => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida?.estado();
-  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores;
+  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 11 && !e.borradores;
 }, null, { timeout: 60000 });
 await lista();
 await espera(1200);

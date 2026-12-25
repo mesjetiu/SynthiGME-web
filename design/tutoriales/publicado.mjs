@@ -21,7 +21,7 @@ const { CDP } = process.env;
 const navegador = CDP ? await playwright.chromium.connectOverCDP(CDP) : await playwright[cual].launch(cual === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : { executablePath: process.env.WEBKIT });
 const ctx = await navegador.newContext({ viewport: { width, height }, hasTouch: tactil, ...(cual !== 'firefox' && { isMobile: tactil }), deviceScaleFactor: tactil ? 2 : 1 });
 await ctx.addInitScript(() => {
-  for (const [k, v] of Object.entries({ 'synthigme-telemetry-enabled': 'false', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es' })) localStorage.setItem(k, v);
+  for (const [k, v] of Object.entries({ 'synthigme-telemetry-enabled': 'false', 'synthigme-encender-al-abrir': 'true', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es' })) localStorage.setItem(k, v);
 });
 const page = await ctx.newPage();
 const errores = [];

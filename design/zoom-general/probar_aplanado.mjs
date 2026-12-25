@@ -31,7 +31,7 @@ const navegador = await NAV.launch();
 const ctx = await navegador.newContext({ viewport: { width: 1600, height: 1000 }, serviceWorkers: 'block' });
 await ctx.addInitScript(() => {
   localStorage.clear();
-  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
 });

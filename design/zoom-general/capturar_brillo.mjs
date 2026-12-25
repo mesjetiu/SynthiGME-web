@@ -23,13 +23,13 @@ const navegador = await chromium.launch();
 for (const modo of ['quality', 'performance']) {
   const ctx = await navegador.newContext({ viewport: { width: 764, height: 324 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
   await ctx.addInitScript((m) => {
-    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-modo-trabajo', 'zoom');
     localStorage.setItem('synthigme-efectos-forzados', m);
   }, modo);
   const page = await ctx.newPage();
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
-  const parada = () => page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo && !e.enseñando; }, null, { timeout: 60000 });
+  const parada = () => page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 11 && !e.borradores && !e.moviendo && !e.enseñando; }, null, { timeout: 60000 });
   await parada();
   for (const [que, panel, sel] of [['perilla', 'panel-3', '.knob:has(> .knob-inner)'], ['deslizador', 'panel-output', '.output-channel__slider-wrap'], ['joystick', 'panel-output', '.panel7-joystick-pad'], ['pin', 'panel-5', null]]) {
     await page.evaluate((p) => window.__synthAnimateToPanel(p, 100), panel);

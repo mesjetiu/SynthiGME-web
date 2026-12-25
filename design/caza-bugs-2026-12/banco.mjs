@@ -15,7 +15,7 @@ export async function abrir(carpeta, { guardado = {}, movil = false, preparar, a
   await ctx.addInitScript(g => {
     if (sessionStorage.getItem('puesto')) return; sessionStorage.setItem('puesto', '1');
     for (const [k, v] of Object.entries(g)) localStorage.setItem(k, v);
-  }, { 'synthigme-telemetry-enabled': 'false', 'synthigme-telemetry-asked': 'true', ...guardado });
+  }, { 'synthigme-telemetry-enabled': 'false', 'synthigme-encender-al-abrir': 'true', 'synthigme-telemetry-asked': 'true', ...guardado });
   if (antes) await ctx.addInitScript(antes);
   const p = await ctx.newPage();
   const consola = [];

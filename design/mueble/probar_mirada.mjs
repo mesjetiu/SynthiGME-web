@@ -45,7 +45,7 @@ async function abrir({ modo = 'zoom', busqueda = '' } = {}) {
       window.addEventListener(t, e => { if (e.pointerType !== 'touch' && !e.clientX && !e.clientY) e.stopImmediatePropagation(); }, true);
     }
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
     localStorage.setItem('synthigme-modo-trabajo', m);
     // Lo gordo, apuntado con su momento: instantáneas (se serializa un panel) y texturas
@@ -88,7 +88,7 @@ const estado = (page) => page.evaluate((ids) => {
 }, IDS);
 const quieta = (page) => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida?.estado();
-  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores;
+  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 11 && !e.borradores;
 }, null, { timeout: 40000 }).then(() => true, () => false);
 /** El reloj, cuando no hay ninguna foto a medias: la de las agujas se hace sola cada 10 s y, si
  *  cae justo antes del gesto, no es suya. */

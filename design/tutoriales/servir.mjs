@@ -25,7 +25,7 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
   await ctx.addInitScript((mio) => {
     if (sessionStorage.getItem('preparado')) return;
     sessionStorage.setItem('preparado', '1');
-    const base = { 'synthigme-efectos-forzados': 'quality', 'synthigme-telemetry-enabled': 'false', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es', 'synthigme-modo-trabajo': 'zoom' };
+    const base = { 'synthigme-efectos-forzados': 'quality', 'synthigme-telemetry-enabled': 'false', 'synthigme-encender-al-abrir': 'true', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es', 'synthigme-modo-trabajo': 'zoom' };
     for (const [k, v] of Object.entries({ ...base, ...mio })) if (v !== null) localStorage.setItem(k, v);
   }, almacen);
   if (antes) await ctx.addInitScript(antes);
@@ -37,7 +37,7 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
   /** La vista híbrida, parada y al día. */
   const parada = () => page.waitForFunction(() => {
     const e = window.__synthVistaHibrida?.estado();
-    return !e?.activa || (e.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo && !e.enseñando && !e.porPintar.length);
+    return !e?.activa || (e.fondosListos && e.alDia === 11 && !e.borradores && !e.moviendo && !e.enseñando && !e.porPintar.length);
   }, null, { timeout: 120000 });
   const montada = async () => {
     await page.waitForFunction(() => window._synthApp && !document.querySelector('.splash, #splash'), null, { timeout: 120000 });

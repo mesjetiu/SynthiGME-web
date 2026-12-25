@@ -27,7 +27,7 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const navegador = await chromium.launch();
 const ctx = await navegador.newContext({ viewport: { width: 764, height: 324 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await ctx.addInitScript(() => {
-  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
 });
@@ -36,7 +36,7 @@ await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 const parada = () => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida?.estado();
-  return e?.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo && !e.enseñando;
+  return e?.fondosListos && e.alDia === 11 && !e.borradores && !e.moviendo && !e.enseñando;
 }, null, { timeout: 60000 });
 await parada();
 await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));

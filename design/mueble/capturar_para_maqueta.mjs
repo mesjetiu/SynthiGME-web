@@ -30,14 +30,14 @@ async function abrir(width, height, deviceScaleFactor, movil) {
   const ctx = await navegador.newContext({ viewport: { width, height }, deviceScaleFactor, hasTouch: movil, isMobile: movil, serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
   });
   const page = await ctx.newPage();
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
   await page.waitForFunction(() => {
     const e = window.__synthVistaHibrida?.estado();
-    return !document.getElementById('splash') && e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores;
+    return !document.getElementById('splash') && e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 11 && !e.borradores;
   }, null, { timeout: 60000 });
   await page.waitForTimeout(1500);
   await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint').forEach(e => e.remove()));

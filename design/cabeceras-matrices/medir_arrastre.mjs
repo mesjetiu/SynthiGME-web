@@ -33,7 +33,7 @@ const navegador = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--en
 const ctx = await navegador.newContext({ viewport: { width: 764, height: 324 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await ctx.addInitScript(() => {
   localStorage.setItem('synthigme-efectos-forzados', 'quality');
-  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
 });
@@ -44,7 +44,7 @@ await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, 
 const cdp = await ctx.newCDPSession(page);
 const quieta = () => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida.estado();
-  return !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores && !e.haciendose.length;
+  return !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 11 && !e.borradores && !e.haciendose.length;
 }, null, { timeout: 60000 }).then(() => espera(500));
 const dedos = (tipo, pts) => cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: pts.map((p, id) => ({ ...p, id })) });
 const toque = async (p) => { await dedos('touchStart', [p]); await espera(60); await dedos('touchEnd', []); };

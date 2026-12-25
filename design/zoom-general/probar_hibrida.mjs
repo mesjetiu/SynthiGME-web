@@ -48,7 +48,7 @@ async function abrir({ modo = 'zoom', busqueda = '' } = {}) {
       window.addEventListener(t, e => { if (e.pointerType !== 'touch' && !e.clientX && !e.clientY) e.stopImmediatePropagation(); }, true);
     }
     localStorage.clear();
-    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
     localStorage.setItem('synthigme-modo-trabajo', m);
     // Lo gordo, apuntado con su momento: instantáneas (se serializa un panel) y texturas
@@ -91,7 +91,7 @@ const estado = (page) => page.evaluate((ids) => {
 }, IDS);
 const quieta = (page) => page.waitForFunction(() => {
   const e = window.__synthVistaHibrida?.estado();
-  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 7 && !e.borradores;
+  return e && !e.moviendo && !e.enseñando && e.fondosListos && e.alDia === 11 && !e.borradores;
 }, null, { timeout: 40000 }).then(() => true, () => false);
 /** El reloj, cuando no hay ninguna foto a medias: la de las agujas se hace sola cada 10 s y, si
  *  cae justo antes del gesto, no es suya. */
@@ -193,8 +193,8 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
     ok(!e.v.moviendo && e.vivos.includes('panel-3'), 'girando un mando: la vista no se mueve y sigue viva');
     await dedos(cdp, 'touchEnd', []);
     e = await estado(page);
-    const sucio = e.v.alDia < 7;
-    ok(sucio, `el mando ensucia la textura de su panel (${e.v.alDia} de 7 al día)`);
+    const sucio = e.v.alDia < 11;
+    ok(sucio, `el mando ensucia la textura de su panel (${e.v.alDia} de 11 al día)`);
     // Y en el acto, un arrastre: el panel 3 no puede enseñar la textura vieja. Su trozo puede haber
     // empezado ya (TROZO_MS después de soltar); lo que no puede es seguir con los dedos puestos
     await page.evaluate(() => window.addEventListener('touchstart', () => { window.__toque = performance.now(); }, { capture: true, once: true }));
@@ -202,7 +202,7 @@ const diferencia = (page, a, b) => page.evaluate(async ([x, y]) => {
     const otro = await gesto(cdp, pellizco(380, 130, 200), pellizco(380, 130, 260), { pasos: 20, mirar: () => estado(page) });
     // Con la máquina cargada, entre soltar y tocar pasan más de TROZO_MS y el trozo ya está rehecho:
     // entonces lo que toca es que se esconda, como los demás
-    const alDia = otro.v.alDia === 7;
+    const alDia = otro.v.alDia === 11;
     ok(otro.v.moviendo && otro.vivos.join() === (alDia ? '' : 'panel-3'),
       `gesto en el acto: su panel ${alDia ? 'se esconde, con la textura ya rehecha' : 'sigue vivo'} (${otro.vivos.join(' ') || 'ninguno'})`);
     void vacio;

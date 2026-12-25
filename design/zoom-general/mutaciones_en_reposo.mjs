@@ -25,7 +25,7 @@ const navegador = await chromium.launch({ args: ['--autoplay-policy=no-user-gest
 const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
 await ctx.addInitScript(() => {
   localStorage.clear();
-  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
 });
 const page = await ctx.newPage();

@@ -28,7 +28,7 @@ p.on('pageerror', e => avisos.push('ERROR ' + e.message));
 p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(`${m.type()}: ${m.text()}`); });
 await p.addInitScript(() => {
   localStorage.setItem('synthigme-vista-general', 'mueble');
-  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   // Sin pantalla, la detección de GPU pondría el modo rendimiento: aquí se prueba el normal
   localStorage.setItem('synthigme-efectos-forzados', 'quality');
   // Cuántas instantáneas se hacen (cada una serializa su panel)

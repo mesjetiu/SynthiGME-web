@@ -38,7 +38,7 @@ const ctx = await navegador.newContext({
   viewport: { width: 764, height: 324 }, deviceScaleFactor: Number(process.env.DPR || 2.5), hasTouch: true, isMobile: true, serviceWorkers: 'block'
 });
 await ctx.addInitScript(() => {
-  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+  localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');
   localStorage.setItem('synthigme-modo-trabajo', 'zoom');
 });
@@ -49,7 +49,7 @@ page.on('pageerror', e => errores.push(e.message));
 await page.goto(`http://127.0.0.1:${srv.address().port}/index.html?contador=1`);
 await page.waitForFunction(() => window.__synthContador && document.querySelectorAll('.panel').length >= 7, null, { timeout: 60000 });
 await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach(e => e.remove()));
-await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.borradores; }, null, { timeout: 90000 });
+await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 11 && !e.borradores; }, null, { timeout: 90000 });
 const cdp = await ctx.newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: FRENO });
 await page.waitForTimeout(2000);

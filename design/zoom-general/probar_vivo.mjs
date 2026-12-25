@@ -38,7 +38,7 @@ for (const hibrida of [true, false]) {
   const ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
   await ctx.addInitScript((conHibrida) => {
     localStorage.setItem('synthigme-efectos-forzados', 'quality');
-    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-invitacion-vista', 'true');
+    localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
     localStorage.setItem('synthigme-language', 'es');
     localStorage.setItem('synthigme-modo-trabajo', 'zoom');
     if (!conHibrida) localStorage.setItem('synthigme-vista-hibrida', '0');
@@ -56,7 +56,7 @@ for (const hibrida of [true, false]) {
   page.on('pageerror', e => errores.push(e.message));
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
   if (hibrida) {
-    await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 7 && !e.borradores && !e.moviendo; }, null, { timeout: 90000 });
+    await page.waitForFunction(() => { const e = window.__synthVistaHibrida?.estado(); return e?.fondosListos && e.alDia === 11 && !e.borradores && !e.moviendo; }, null, { timeout: 90000 });
   } else {
     await page.waitForFunction(() => ['panel-1', 'panel-2', 'panel-4'].every(id => document.getElementById(id).classList.contains('en-lienzo')), null, { timeout: 90000 });
   }
@@ -168,7 +168,7 @@ for (const hibrida of [true, false]) {
       else a.largeMatrixAudio.deserialize({ connections: [[20, 30, 'GREY']] });
       const h = window.__synthVistaHibrida;
       await new Promise(f => setTimeout(f, 30));
-      while (h.estado().alDia < 7) await new Promise(f => setTimeout(f, 5));
+      while (h.estado().alDia < 11) await new Promise(f => setTimeout(f, 5));
       const ms = performance.now() - t;
       if (!window.__trozo) return { ms };
       const { crearFotografo } = await import('/assets/js/utils/instantaneaPanel.js');

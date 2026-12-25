@@ -7,10 +7,10 @@ import { pathToFileURL } from 'node:url';
 import { synthiQueSuena, FS } from '../../tests/mocks/motorDeAudio.js';
 import { posicionDelFader } from '../../src/assets/js/sonidos/montar.js';
 import { leerSesion } from '../../src/assets/js/sesion/fichero.js';
-import { numerosDe, MATRICES } from '../../src/assets/js/tutoriales/filas.js';
+import { MATRICES } from '../../src/assets/js/tutoriales/filas.js';
 import { DEMOS } from '../../src/assets/js/demos/catalogo.js';
 
-const deMatriz = Object.fromEntries(Object.entries(MATRICES).map(([m, { filas, columnas }]) => [m, [filas, columnas].map(x => new Map([...x].map(([n, i]) => [i, n])))]));
+const deMatriz = Object.fromEntries(Object.entries(MATRICES).map(([m, { filas, columnas }]) => [m, [filas, columnas].map(x => new Map([...x].map(([n, { i }]) => [i, n])))]));
 
 export const leerDemo = async (id) => leerSesion(await readFile(new URL(`../../src/assets/demos/${id}.sesion.json`, import.meta.url), 'utf8'));
 

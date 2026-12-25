@@ -51,7 +51,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **hecho** (25-dic-2026) |
 | S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | pendiente |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
-| E1b | Cómo está el Synthi, segunda parte: las últimas órdenes y los avisos, con el informe para copiar | pendiente, detrás de E1a |
+| E1b | Cómo está el Synthi, segunda parte: las últimas órdenes y los avisos, con el informe para copiar | **en curso** (26-dic-2026) |
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **hecho** (25-dic-2026) |
 | V1b | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en Ajustes y en el menú, y el escritorio. Y antes, por qué `design/zoom-general/probar_vivo.mjs` dio mal dos veces la perilla del panel 3 con el minimapa y bien la única vez sin él | pendiente, detrás de Z1 |
 | **M2** | **Las flechas de los diales, en su centro** (lo vio Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2) | **hecho** (25-dic-2026): 126 de 198 ▼ corridos más de 0,3 px (hasta 1,77), ahora ninguno; el dibujo calcaba las derivas de la foto. Con test (`flechasEnElEje.test.js`, tolerancia 0,05 px) y medida en la página (`design/panels/medir/pagina.mjs`) |

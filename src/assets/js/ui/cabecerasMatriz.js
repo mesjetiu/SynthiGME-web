@@ -432,15 +432,16 @@ export class CabecerasMatriz {
 
 const instancias = [];
 let fijas = null;
+let apartadas = false;
 let rafPendiente = null;
 let escuchando = false;
 
-/** ¿Está puesto el modo de cabeceras fijas? (guardado entre sesiones) */
+/** ¿Está puesto el modo de cabeceras fijas? De serie, sí (Carlos, 25-dic-2026); si alguien lo quita, queda guardado. */
 export function getCabecerasFijas() {
   if (fijas === null) {
-    try { fijas = localStorage.getItem(STORAGE_KEYS.CABECERAS_FIJAS) === 'true'; } catch { fijas = false; }
+    try { fijas = localStorage.getItem(STORAGE_KEYS.CABECERAS_FIJAS) !== 'false'; } catch { fijas = true; }
   }
-  return fijas;
+  return fijas && !apartadas;
 }
 
 /** Pone o quita el modo en todas las matrices y lo guarda. */
@@ -448,13 +449,30 @@ export function setCabecerasFijas(valor) {
   const v = !!valor;
   const antes = getCabecerasFijas();
   fijas = v;
+  apartadas = false;
   try { localStorage.setItem(STORAGE_KEYS.CABECERAS_FIJAS, String(v)); } catch { /* sin almacenamiento */ }
-  for (const c of instancias) c.setFijas(v);
-  actualizarCabeceras();
-  if (antes !== v && typeof document !== 'undefined') {
-    document.dispatchEvent(new CustomEvent('synth:cabecerasFijasChange', { detail: { fijas: v } }));
-  }
+  aplicar(antes);
   return v;
+}
+
+/** Lleva a las matrices el modo que toca ahora, y avisa si ha cambiado. */
+function aplicar(antes) {
+  const ahora = getCabecerasFijas();
+  for (const c of instancias) c.setFijas(ahora);
+  actualizarCabeceras();
+  if (antes !== ahora && typeof document !== 'undefined') {
+    document.dispatchEvent(new CustomEvent('synth:cabecerasFijasChange', { detail: { fijas: ahora } }));
+  }
+}
+
+/**
+ * Las quita de en medio mientras algo las estorba, sin tocar lo guardado: un tutorial acerca la vista justo al pin que
+ * pide, y lo taparían; ya rotula él la fila y la columna. Si alguien las pone a mano entretanto, manda.
+ */
+export function apartarCabeceras(si) {
+  const antes = getCabecerasFijas();
+  apartadas = !!si;
+  aplicar(antes);
 }
 
 export function toggleCabecerasFijas() {
@@ -531,6 +549,7 @@ export function iniciarCabecerasMatrices(matrices, { textos = null } = {}) {
 export function _reiniciarCabecerasParaTests() {
   instancias.length = 0;
   fijas = null;
+  apartadas = false;
   if (rafPendiente !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafPendiente);
   rafPendiente = null;
 }

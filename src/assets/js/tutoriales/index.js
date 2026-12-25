@@ -33,6 +33,7 @@ import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
 import { Guia } from './guia.js';
 import { Aro } from './aro.js';
+import { apartarCabeceras } from '../ui/cabecerasMatriz.js';
 import { LADO as LADO_PANEL, ladoDeCerca, seVeDeCerca } from './sitio.js';
 import { ID_TECLADO, anchoDe, guardar, porSacar, sacar, sePuedeTocar, suelto, traer, zonaDeTeclas } from './aparte.js';
 import { Tarjeta } from './tarjeta.js';
@@ -272,6 +273,7 @@ class Sesion {
 
   /** @param {object|null} progreso de otro día, para seguirlo */
   async empezar(progreso) {
+    apartarCabeceras(true);
     this.enMarcha = true;
     this._apuntar();
     sessionManager.pausar(true);
@@ -444,6 +446,7 @@ class Sesion {
   }
 
   quitar() {
+    apartarCabeceras(false);
     this._pararGiro();
     this.metas.quitar();
     for (const f of this._soltar.splice(0)) f();

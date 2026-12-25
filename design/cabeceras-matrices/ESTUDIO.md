@@ -4,7 +4,7 @@ Idea y decisiones de Carlos (13-dic-2026), hecho el mismo día. Código: `src/as
 
 ## Qué hace
 
-- **Modo «cabeceras fijas»** (apagado por defecto, se guarda en
+- **Modo «cabeceras fijas»** (puesto de serie desde el 25-dic-2026; antes, apagado, se guarda en
   `synthigme-cabeceras-fijas`). Al ampliar o desplazar una matriz, cuando se
   sale de la pantalla por arriba o por la izquierda, los rótulos de las columnas
   (arriba) y de las filas (izquierda) se quedan pegados al borde visible, siempre

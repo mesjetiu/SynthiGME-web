@@ -38,7 +38,7 @@ const leer = (r) => readFileSync(path.join(RAIZ, r), 'utf8');
 
 const {
   BORDES_FONDO_MM, PANEL_PX, FONDO_MM, geometriaCabeceras, visibleEnPanel, desplazamientoCabeceras,
-  tamBoton, franjasEnTextura, cabecerasEnSuSitio, CabecerasMatriz, getCabecerasFijas, setCabecerasFijas, toggleCabecerasFijas,
+  tamBoton, franjasEnTextura, cabecerasEnSuSitio, CabecerasMatriz, apartarCabeceras, getCabecerasFijas, setCabecerasFijas, toggleCabecerasFijas,
   iniciarCabecerasMatrices, _reiniciarCabecerasParaTests
 } = await import('../../src/assets/js/ui/cabecerasMatriz.js');
 const { LargeMatrix } = await import('../../src/assets/js/ui/largeMatrix.js');
@@ -357,15 +357,36 @@ describe('Cabeceras: el modo, para todas las matrices', () => {
     document.body.innerHTML = '<div id="panel-5"></div><div id="panel-6"></div>';
   });
 
-  it('apagado por defecto; se guarda y avisa al cambiar', () => {
+  it('puesto de serie; quien lo quita lo sigue teniendo quitado', () => {
+    assert.equal(getCabecerasFijas(), true);
+    _reiniciarCabecerasParaTests();
+    localStorage.setItem(CLAVE, 'false');
     assert.equal(getCabecerasFijas(), false);
+  });
+
+  it('un tutorial las aparta y vuelven solas, sin tocar lo guardado', () => {
+    apartarCabeceras(true);
+    assert.equal(getCabecerasFijas(), false);
+    assert.equal(localStorage.getItem(CLAVE), null);
+    apartarCabeceras(false);
+    assert.equal(getCabecerasFijas(), true);
+    setCabecerasFijas(false);
+    apartarCabeceras(true);
+    apartarCabeceras(false);
+    assert.equal(getCabecerasFijas(), false, 'a quien las tiene quitadas no se le ponen');
+    const tutoriales = readFileSync(new URL('../../src/assets/js/tutoriales/index.js', import.meta.url), 'utf8');
+    assert.match(tutoriales, /async empezar\(progreso\) \{\n    apartarCabeceras\(true\)/);
+    assert.match(tutoriales, /\n  quitar\(\) \{\n    apartarCabeceras\(false\)/);
+  });
+
+  it('se guarda y avisa al cambiar', () => {
     const avisos = [];
     document.addEventListener('synth:cabecerasFijasChange', (e) => avisos.push(e.detail.fijas));
-    setCabecerasFijas(true);
-    assert.equal(localStorage.getItem(CLAVE), 'true');
-    toggleCabecerasFijas();
+    setCabecerasFijas(false);
     assert.equal(localStorage.getItem(CLAVE), 'false');
-    assert.deepEqual(avisos.slice(-2), [true, false]);
+    toggleCabecerasFijas();
+    assert.equal(localStorage.getItem(CLAVE), 'true');
+    assert.deepEqual(avisos.slice(-2), [false, true]);
   });
 
   it('al montar, las dos matrices toman el modo guardado y la luz sigue a la sonda', async () => {

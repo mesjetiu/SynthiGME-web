@@ -178,9 +178,10 @@ def escala_voltimetro():
     cx, cy = ESC_C
     e = []
     # Cristal: esfera clara con sombra a los lados
-    e.append(rect(50.6, 184.0, 124.6, 214.6, relleno=ESFERA))
-    e.append(rect(50.6, 184.0, 55.5, 214.6, relleno='url(#p4-sombra-izq)'))
-    e.append(rect(119.8, 184.0, 124.6, 214.6, relleno='url(#p4-sombra-der)'))
+    # Justo la ventana que recorta la aguja (voltmeter.window del blueprint)
+    e.append(rect(50.75, 184.0, 123.75, 214.5, relleno=ESFERA))
+    e.append(rect(50.75, 184.0, 55.6, 214.5, relleno='url(#p4-sombra-izq)'))
+    e.append(rect(118.9, 184.0, 123.75, 214.5, relleno='url(#p4-sombra-der)'))
     e.append(arco(cx, cy, ESC_RE, -ESC_ANG, ESC_ANG, 0.45, color=TEXTO))
     e.append(arco(cx, cy, ESC_RI, -ESC_ANG, ESC_ANG, 0.45, color=TEXTO))
     rayas = []

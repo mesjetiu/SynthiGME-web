@@ -249,11 +249,12 @@ def secuenciador():
     # Hueco del teclado: entre las teclas y bajo ellas se ve oscuro desde
     # y ≈ 215 hasta la regleta de abajo (en la foto, de 215 a 241 en los
     # siete huecos). Las teclas (panel7_tecla.svg) las pinta la web encima.
-    s.append('<rect x="255.0" y="214.2" width="250.5" height="27.0" '
+    # Las cuatro franjas, iguales de ancho y centradas en el eje del panel (380).
+    s.append('<rect x="254.8" y="214.2" width="250.4" height="27.0" '
              'style="fill:url(#p7-hueco-teclas)"/>')
     # Regletas de rótulos (tiras atornilladas sobre el panel)
     for y0, y1 in ((118.0, 137.5), (176.0, 196.0), (241.0, 261.0)):
-        s.append(f'<rect x="254.6" y="{f(y0)}" width="250.4" height="{f(y1 - y0)}" '
+        s.append(f'<rect x="254.8" y="{f(y0)}" width="250.4" height="{f(y1 - y0)}" '
                  f'style="fill:none;stroke:#6f6a66;stroke-width:0.7"/>')
     # Regleta de arriba: esquinas, RECORD WHEN DOWN ↓, RUN CLOCK
     s.append(f'<path d="M 268.4,132.0 V 128.6 H 271.6" style="fill:none;stroke:{TEXTO};stroke-width:0.75"/>')

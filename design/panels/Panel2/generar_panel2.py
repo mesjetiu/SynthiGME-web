@@ -244,7 +244,7 @@ def osciloscopio():
     o.append(linea(608.4, 65.4, 608.4, 75.2, 0.8, TINTA_G))
     o.append(linea(608.4, 94.8, 608.4, 101.4, 0.8, TINTA_G))
     botones = [517.2, 534.0, 551.0, 567.6, 584.4, 601.4, 618.4]
-    o.append(rect(509.4, 81.2, 626.8, 93.4, relleno='#3a2b19'))
+    o.append(rect(508.9, 81.2, 626.3, 93.4, relleno='#3a2b19'))
     for x, s in zip(botones, ('Off', 'CH1', 'CH2', 'AC', 'DC', '–', 'x10')):
         o.append(g_texto(s, 79.2, 3.7, cx=x))
     o.append(g_texto('On', 102.2, 3.7, cx=512.6))
@@ -288,9 +288,9 @@ def osciloscopio():
     o.append(g_texto('CH1 (X)', 215.3, 4.4, x0=365.4, x1=391.1, grueso=0.15))
     o.append(g_texto('CH2 (Y)', 215.3, 4.4, x0=445.4, x1=470.6, grueso=0.15))
     o.append(g_texto('Ext Trig', 215.7, 4.1, x0=535.7, x1=558.6))
-    for x0, x1 in ((401.6, 434.5), (481.1, 513.4)):
+    for x0, x1, marco in ((401.6, 434.5, 404.5), (481.1, 513.4, 483.9)):
         o.append(g_texto('AC Gnd DC', 220.4, 3.9, x0=x0, x1=x1))
-        o.append(g_marco_deslizante(x0 + 2.9, 223.6, x0 + 30.9, 236.0))
+        o.append(g_marco_deslizante(marco, 223.6, marco + 28, 236.0))
     o.append(g_texto('Cal 1V', 221.2, 3.3, x0=587.3, x1=601.1))
     for dx in (0.0, 79.5):
         # Univers no tiene Ω: la omega, de Eurostile

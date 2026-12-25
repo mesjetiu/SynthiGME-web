@@ -23,7 +23,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 3 |
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 5 |
-| **L1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
+| **L1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | **en curso** (25-dic-2026): primero, una prueba de quién transcribe sin erratas |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **en curso** (25-dic-2026) |
 | C1b | La aplicación de Android, segunda parte: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1 |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |

@@ -71,6 +71,13 @@ describe('Tutoriales: el catálogo', () => {
     }
   }
 
+  it('todo mando que pide un paso se puede iluminar', () => {
+    const { mandos } = synthiDeFabrica();
+    for (const t of TUTORIALES) for (const p of t.pasos) for (const { mando, mover } of metasDe(p)) {
+      if (mando ?? mover) assert.ok(mandos.get(mando ?? mover).el(), `${t.id}/${p.id}: ${mando ?? mover}`);
+    }
+  });
+
   it('lo que piden cabe en el recorrido del mando', () => {
     for (const t of TUTORIALES) {
       const metas = [t, ...t.pasos].flatMap(p => [...(p.monta ?? []), ...(p.compara ?? []), ...(p.meta ? metasDe(p) : [])]);

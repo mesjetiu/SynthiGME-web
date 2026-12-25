@@ -40,7 +40,7 @@ const entre = (v, min, max) => Math.max(min, Math.min(max, v));
  * @property {(valor: *) => void} poner - sin avisar de que se ha tocado algo
  * @property {(valor: *) => boolean} vale
  * @property {() => boolean} cogido - hay un dedo moviéndolo: no se le arranca
- * @property {() => Element|null} el - lo que destella; null si ya destella él
+ * @property {() => Element|null} el - lo que destella, y lo que ilumina un tutorial; null si ya destella él
  * @property {Array<string|number>|null} ruta - su sitio en el patch, dentro de «modules»; null si no se guarda
  */
 
@@ -86,7 +86,7 @@ function* todos(app) {
       if (ui.knobs[i]) yield [`osc/${n}/${p}`, perilla(ui.knobs[i], ['oscillators', id, 'knobs', i])];
     }
     yield [`osc/${n}/range`, palanca(() => ui.rangeState, (v) => ui.ponerRango(v),
-      (v) => v === 'hi' || v === 'lo', ['oscillators', id, 'rangeState'])];
+      (v) => v === 'hi' || v === 'lo', ['oscillators', id, 'rangeState'], () => ui.rangeEl ?? null)];
   });
   yield* serie(2, (n) => deModulo(`ruido/${n}`, app._noiseUIs?.[`panel3-noise-${n}`], ['noise', `panel3-noise-${n}`]));
   yield* deModulo('azar', app._randomVoltageUIs?.['panel3-random-cv'], ['randomVoltage', 'panel3-random-cv']);

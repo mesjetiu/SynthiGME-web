@@ -75,11 +75,11 @@ export function synthi() {
   const niveles = () => { const knobs = [...Array(8)].map((_, i) => knob(i)); return { knobs, serialize: () => ({ levels: knobs.map(k => k.value) }) }; };
   const gould = { value: 1, setValue(v) { this.value = v; }, getValue() { return this.value; }, rootEl: {} };
   const tubo = { focus: knob(5), storage: gould, voltsCh2: knob(2, 0, 11), positionCh1: knob(-2, -10, 10), positionCh2: knob(2, -10, 10) };
-  const palancaRetrigger = { setState(s) { this.s = s; } };
+  const palancaRetrigger = { element: {}, setState(s) { this.s = s; } };
   return {
     palancaRetrigger,
     _oscillatorUIs: serie(12, n => `panel3-osc-${n}`, () => {
-      const o = { knobs: PARAMETROS.map(p => (p === 'frequency' ? knob(5) : knob(0.5, 0, 1))), rangeState: 'hi', ponerRango(r) { this.rangeState = r; } };
+      const o = { knobs: PARAMETROS.map(p => (p === 'frequency' ? knob(5) : knob(0.5, 0, 1))), rangeState: 'hi', rangeEl: {}, ponerRango(r) { this.rangeState = r; } };
       o.serialize = () => ({ knobs: o.knobs.map(k => k.value), rangeState: o.rangeState });
       return o;
     }),
@@ -106,7 +106,7 @@ export function synthi() {
     _keyboardKnobs: Object.fromEntries(Object.entries(keyboards).map(([l, m]) => [l, { ...conEscala({ pitchSpread, velocityLevel, gateLevel }, m.values), retrigger: palancaRetrigger }])),
     _sequencerModule: sec,
     _sequencerKnobs: conEscala(sequencerConfig.knobs, sec.values),
-    _sequencerSwitchUIs: Object.fromEntries(Object.keys(sec.switches).map(k => [k, { setState(v) { this.s = v; } }])),
+    _sequencerSwitchUIs: Object.fromEntries(Object.keys(sec.switches).map(k => [k, { el: {}, setState(v) { this.s = v; } }])),
     _joystickModules: joysticks,
     _joystickUIs: { 'joystick-left': { padEl: { _joystickCogido: () => true } }, 'joystick-right': { padEl: {} } },
     _joystickKnobs: Object.fromEntries(Object.entries(joysticks).map(([l, m]) => [l, {

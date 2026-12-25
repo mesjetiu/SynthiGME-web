@@ -4924,7 +4924,7 @@ label.settings-row,
   .ventana--sesion .sesion-avance { width: 175px; }
   .ventana--sesion .sesion-espera > span { max-width: 4.2em; font-size: 0.75rem; line-height: 1.1; }
   /* En una demo, el sitio de la espera es de la línea que dice qué se oye */
-  .ventana--sesion .sesion-parte { width: 190px; min-height: 0; font-size: 0.75rem; line-height: 1.2; }
+  .ventana--sesion .sesion-parte { width: 222px; min-height: 0; font-size: 0.72rem; line-height: 1.2; }
   .ventana--sesion .sesion-parte:not([hidden]) + .sesion-espera { display: none; }
 }
 
@@ -9214,6 +9214,8 @@ label.settings-row,
     padding: 2px 4px 7px 12px;
     font-size: 12.5px;
   }
+  /* Aquí no tapa la llave: que se vea qué se va a abrir también con el Synthi apagado */
+  .synthi-apagado .mobile-quickbar:not(.mobile-quickbar--expanded) ~ .invitacion--sonido { visibility: visible; }
   .invitacion--sonido .invitacion__titulo { grid-row: 1; }
   .invitacion--sonido .invitacion__cerrar { grid-area: 1 / 3; }
   .invitacion--sonido .invitacion__botones { grid-area: 1 / 2; flex-wrap: nowrap; margin-top: 4px; }

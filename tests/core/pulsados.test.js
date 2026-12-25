@@ -4,14 +4,14 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { Pulsados, pulsacionValida, AQUI } from '../../src/assets/js/core/pulsados.js';
+import { Pulsados, pulsacionValida, AQUI, OSC, SESION } from '../../src/assets/js/core/pulsados.js';
 
 function nuevo() {
   const p = new Pulsados();
   const actos = [], gestos = [], pintado = [];
   p.registrar('tecla', { pulsar: (r, v, q) => actos.push(['on', r, v, q]), soltar: (r) => actos.push(['off', r]) });
   p.registrar('boton', { pulsar: (r, _, q) => actos.push(['boton', r, q]) });
-  p.alGesto((...g) => gestos.push(g));
+  p.alGesto((clave, accion, valor) => gestos.push([clave, accion, valor]));
   p.alCambiar((clave) => pintado.push([clave, p.deOtros(clave)]));
   return { p, actos, gestos, pintado };
 }
@@ -89,5 +89,32 @@ describe('Pulsados', () => {
       ['tecla/upper/60', true], ['gate/4', true], ['gate/1', 1], ['boton/', true], ['boton/a/b', true], [null, true], ['', true]]) {
       assert.equal(pulsacionValida(k, v), false, `${k} ${v}`);
     }
+  });
+});
+
+describe('Pulsados: lo que suena, venga de quien venga', () => {
+  it('con dos manos en una tecla, la primera que baja y la última que sube', () => {
+    const p = new Pulsados();
+    const suena = [];
+    p.alSonar((...g) => suena.push(g));
+    p.pulsar('tecla/upper/60', 90);
+    p.pulsar('tecla/upper/60', 50, OSC);
+    p.soltar('tecla/upper/60');
+    assert.deepEqual(p.bajadas(), [['tecla/upper/60', 50]]);
+    p.soltar('tecla/upper/60', OSC);
+    p.toque('boton/stop', 'sala:x');
+    assert.deepEqual(suena, [['tecla/upper/60', 90, 'aqui'], ['tecla/upper/60', null, 'osc'], ['boton/stop', true, 'sala:x']]);
+  });
+
+  it('lo de una sesión cuenta como gesto de aquí, para la sala, y se pinta', () => {
+    const p = new Pulsados();
+    const gestos = [];
+    const pintado = [];
+    p.alGesto((clave, accion, valor, quien) => gestos.push([accion, quien]));
+    p.alCambiar((clave) => pintado.push(p.deOtros(clave)));
+    p.pulsar('gate/1', true, SESION);
+    p.soltar('gate/1', SESION);
+    assert.deepEqual(gestos, [['pulsar', 'sesion'], ['soltar', 'sesion']]);
+    assert.deepEqual(pintado, [true, false]);
   });
 });

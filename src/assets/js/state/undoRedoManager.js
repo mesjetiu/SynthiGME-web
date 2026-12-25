@@ -129,9 +129,10 @@ export class UndoRedoManager {
    * y no lo que han tocado los demás entretanto.
    * @param {string} clave - qué mando es; solo cuenta su último cambio
    * @param {(estado: object) => void} poner - lo aplica a un estado serializado
+   * @param {object|null} [tras] - un paso de registrar(): lo de antes de él, y él, se quedan como están
    */
-  registrarAjeno(clave, poner) {
-    this._ajenos.set(clave, poner);
+  registrarAjeno(clave, poner, tras = null) {
+    this._ajenos.set(clave, { poner, tras });
   }
   
   /** Se hace al usar el historial, no con cada cambio: son hasta 100 fotos. */
@@ -139,12 +140,15 @@ export class UndoRedoManager {
     if (!this._ajenos.size) return;
     const cambios = [...this._ajenos.values()];
     this._ajenos.clear();
-    const incorporar = (json) => {
+    const incorporar = (json, i = Infinity) => {
+      const suyos = cambios.filter(({ tras }) => i > this._undoStack.indexOf(tras));
+      if (!suyos.length) return json;
       const estado = JSON.parse(json);
-      for (const poner of cambios) poner(estado);
+      for (const { poner } of suyos) poner(estado);
       return JSON.stringify(estado);
     };
-    for (const pila of [this._undoStack, this._redoStack]) pila.forEach((paso) => { paso.foto = incorporar(paso.foto); });
+    this._undoStack.forEach((paso, i) => { paso.foto = incorporar(paso.foto, i); });
+    this._redoStack.forEach((paso) => { paso.foto = incorporar(paso.foto); });
     if (this._currentSnapshot) this._currentSnapshot = incorporar(this._currentSnapshot);
     if (this._antesDelGesto) this._antesDelGesto = incorporar(this._antesDelGesto);
     for (const pila of [this._undoStack, this._redoStack]) this._quitarPasosVacios(pila);
@@ -269,6 +273,20 @@ export class UndoRedoManager {
       this._notifyListeners();
     }
     return paso;
+  }
+  
+  /**
+   * Un cambio que no es de quien está aquí, y que mueve los mandos como si los girara alguien: no se apunta nada.
+   * @param {() => Promise<void>} cambio
+   */
+  async sinApuntar(cambio) {
+    if (this._applying) return cambio();
+    this._applying = true;
+    try {
+      return await cambio();
+    } finally {
+      this._applying = false;
+    }
   }
   
   /**

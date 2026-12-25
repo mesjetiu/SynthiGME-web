@@ -17,6 +17,7 @@
 
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
+import { desde } from '../core/origen.js';
 
 /**
  * Configuración por defecto del bridge OSC
@@ -318,7 +319,7 @@ class OSCBridge {
       const value = args.length === 1 ? args[0] : args;
 
       // Notificar a listeners específicos
-      undoRedoManager.deFuera(() => this._notifyListeners(address, value, from));
+      this.recibir(address, value, from);
       
       // Notificar a listeners wildcard (*)
       const wildcardListeners = this._listeners.get('*');
@@ -335,6 +336,15 @@ class OSCBridge {
       // Emitir evento genérico
       this._emit('osc:message', { address, args, from, direction: 'in' });
     });
+  }
+
+  /**
+   * Aplica un mensaje: el que llega por la red, o el de una sesión de SuperCollider (sesion/seq.js).
+   * @param {string} address
+   * @param {*} value - el argumento, o el array de varios
+   */
+  recibir(address, value, from) {
+    desde('osc', () => undoRedoManager.deFuera(() => this._notifyListeners(address, value, from)));
   }
 
   /**

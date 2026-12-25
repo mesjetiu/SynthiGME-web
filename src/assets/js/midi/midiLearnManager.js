@@ -25,6 +25,7 @@ import { perillaDe } from '../utils/perillas.js';
 import { interruptorDe } from '../ui/interruptores.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { guardarFichero, elegirFichero } from '../utils/ficheros.js';
+import { desde } from '../core/origen.js';
 
 const log = createLogger('MIDILearn');
 
@@ -652,8 +653,8 @@ class MIDILearnManagerClass {
     try {
       const aplicar = () => this._applyValueToControl(control, controlType, msg);
       // Las notas y el GATE no dejan nada cambiado que deshacer
-      if (controlType === 'keyboard' || controlType === 'pulsador') aplicar();
-      else undoRedoManager.deFuera(aplicar);
+      if (controlType === 'keyboard' || controlType === 'pulsador') desde('midi', aplicar);
+      else desde('midi', () => undoRedoManager.deFuera(aplicar));
     } finally {
       this._antiFeedbackTimer = setTimeout(() => {
         this._ignoreMIDIUpdates = false;

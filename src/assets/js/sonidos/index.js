@@ -6,6 +6,7 @@
  */
 
 import { encender } from '../encendido.js';
+import { pulsados } from '../core/pulsados.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { openKeyboard } from '../ui/keyboardWindow.js';
 import { t } from '../i18n/index.js';
@@ -30,7 +31,7 @@ export async function abrir(app, id) {
   const paso = await undoRedoManager.registrar(async () => {
     ponerLoGrabado(app, { memoria: '', retenidas: { upper: SIN_NOTA, lower: SIN_NOTA } });
     await app._applyPatch(patch);
-    if (sonido.grabado) app._sequencerModule?.pressButton('runForward');
+    if (sonido.grabado) pulsados.toque('boton/runForward');
   });
   // Para el autoguardado, y para que el audio arranque si estaba parado
   document.dispatchEvent(new CustomEvent('synth:userInteraction'));

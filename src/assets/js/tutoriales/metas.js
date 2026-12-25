@@ -8,7 +8,7 @@
  */
 
 import { mandosDe } from '../sala/mandos.js';
-import { pulsados } from '../core/pulsados.js';
+import { pulsados, SESION } from '../core/pulsados.js';
 import { pulsarTecla, soltarTecla } from '../core/teclasDeAqui.js';
 import { celdaDe, numerosDe } from './filas.js';
 import { moduloDe } from './modulos.js';
@@ -83,7 +83,8 @@ export class Metas {
     /** Lo que se ha pulsado aquí desde el principio: { clave, valor, juntas, bajadas, desde, hasta }; `hasta`, en blanco si sigue bajado. */
     this._toques = [];
     this._bajadas = new Set();
-    this._dejar = pulsados.alGesto((clave, accion, valor) => {
+    this._dejar = pulsados.alGesto((clave, accion, valor, quien) => {
+      if (quien === SESION) return;
       if (accion === 'soltar') {
         this._bajadas.delete(clave);
         this._levantar(clave);

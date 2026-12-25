@@ -204,6 +204,8 @@ Lo pidió Carlos el 25-dic-2026, tras verlo en la interfaz:
    va por su cuenta, y queda feo. Ha de ser parte del dial, para que aparezca y desaparezca todo a la vez, y quitarse del panel.
 
 Con tests, y mirando que siga igual lo demás: la rueda, el teclado, el menú del mando, MIDI Learn, la sala, OSC y los tutoriales que hablan de un selector («La que se repite sola»). En la web y en el escritorio.
+- Medido con el dedo en el móvil tumbado (A8b, 25-dic-2026): de una posición a otra hay unos 6 px, y al tocar «Triggered» salió «Hold». Con el dedo hace falta más que el ángulo: los rótulos, y quizá
+  exigir que se vea más grande antes de tocarlo.
 
 ## G1. Grabar la sesión
 

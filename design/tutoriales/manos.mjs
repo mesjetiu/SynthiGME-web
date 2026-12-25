@@ -154,10 +154,16 @@ export async function conManos(QUE, SALIDA, web) {
     }
     // Un selector de envolvente salta a la posición por donde se toca, de las 10 a las 2, con Gated arriba
     if (mando?.endsWith('/mode')) {
-      await aLaVista();
-      const a = await aro();
-      const [angulo, r] = [(meta.es - 2) * Math.PI / 6, a.width * 0.32];
-      await tocar(a.cx + r * Math.sin(angulo), a.cy - r * Math.cos(angulo), 60);
+      let va = (meta.es - 2) * 30;
+      for (let vez = 0; vez < 5 && await valor(mando) !== meta.es; vez++) {
+        await aLaVista();
+        const a = await aro();
+        const [angulo, r] = [va * Math.PI / 180, a.width * 0.32];
+        await tocar(a.cx + r * Math.sin(angulo), a.cy - r * Math.cos(angulo), 60);
+        // En el móvil las posiciones están a unos píxeles: si ha caído en la de al lado, se corrige
+        const sobra = await valor(mando) - meta.es;
+        if (sobra) { console.log(`     a la ${vez + 1}ª, ${sobra} de más`); va -= 12 * sobra; }
+      }
       return;
     }
     if (mando) { await girarHasta(mando, meta.mover ? meta.a : meta.poner ?? meta.es, 'es' in meta ? 0 : 0.06); return; }

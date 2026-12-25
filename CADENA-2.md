@@ -23,8 +23,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 3 |
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **en curso** (25-dic-2026), en la rama `a8b` |
-| **M1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
 | M1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
+| **L1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
 | A11 | Tutoriales: lo que queda de 2 y 10, recetas y retos | pendiente |
@@ -223,7 +223,7 @@ hecho lo que dicen los planos: no ha habido que tocar ningún módulo. Recorrido
 `module_research/envelope_shapers/comprobacion_2026-12.md`. **Ojo con la memoria**: las dos conversaciones comparten un tope, y con varios navegadores abiertos el sistema mata una página.
 El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
 
-## M1. Los manuales, de una vez para siempre
+## L1. Los manuales, de una vez para siempre
 
 **Por qué.** Lo pide Carlos (25-dic-2026): «debería estar transcrito todo, o al menos cuando se lee una vez que se quede para siempre transcrito […] tener una edición moderna y también la misma que sea buscable, que
 tenga el texto dentro». Va antes que A9 porque no toca `src/` y puede ir a la vez que un eslabón de tutoriales, que además se ahorran leerlos.
@@ -236,7 +236,7 @@ vista en `transcripciones/`. Falta:
 2. Una **edición moderna** de cada uno, compuesta desde la transcripción y no a mano: la misma obra y en su idioma, con índice, las figuras recortadas del escaneo y la página original al margen, para citar.
 3. El **facsímil** con el texto corregido dentro, en vez del OCR, y que `herramientas/buscar.sh` busque primero en lo corregido.
 
-Si no cabe en una conversación, se parte por libros (M1b, M1c), como los demás.
+Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás.
 
 ## A13. Repaso, y la hoja de escucha
 

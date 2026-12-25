@@ -229,6 +229,12 @@ Lo pidió Carlos el 25-dic-2026, tras verlo en la interfaz:
 2. **Los quesitos negros**: algunos diales tienen debajo un sector de círculo negro que está dibujado en el panel, no en el dial. Cuando el dial parpadea con transparencia al señalarlo, el quesito asoma y se
    va por su cuenta, y queda feo. Ha de ser parte del dial, para que aparezca y desaparezca todo a la vez, y quitarse del panel.
 
+3. **Con el desplazamiento bloqueado, como en un concierto, todo obedece al primer toque** (Carlos, el mismo día: «tocas en cualquier parte, tienes un panel abierto o un medio panel y lo que quieres es que reaccione
+   inmediatamente»). Los mandos ya lo hacen (`ponerArbitro`, en `viewportNavigation.js`), y con la vista bloqueada un dial de verdad cambió al primer gesto. Falta:
+   - **Los pines**, que siguen pidiendo dos toques salvo con «Pines con un solo toque»: bloqueado, uno.
+   - **El menú de la pulsación larga** sale si el dedo se queda quieto un segundo en un mando, y tapa el panel en plena obra: bloqueado, que no salga.
+   - Comprobar con el dedo, bloqueado, deslizadores, joysticks, pulsadores, teclados y varios mandos a la vez, en la vista y en una ventana de panel; y decirlo en el rótulo del candado, que hoy no se sabe.
+
 Con tests, y mirando que siga igual lo demás: la rueda, el teclado, el menú del mando, MIDI Learn, la sala, OSC y los tutoriales que hablan de un selector («La que se repite sola»). En la web y en el escritorio.
 - Medido con el dedo en el móvil tumbado (A8b, 25-dic-2026): de una posición a otra hay unos 6 px, y al tocar «Triggered» salió «Hold». Con el dedo hace falta más que el ángulo: los rótulos, y quizá
   exigir que se vea más grande antes de tocarlo.

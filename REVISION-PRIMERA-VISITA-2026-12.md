@@ -73,6 +73,16 @@ Se repite con `design/primera-visita/` (`primera_visita.mjs`, `red.mjs`, `restau
 
 ## El splash — rehecho el 20-dic-2026
 
+**Lo que se ve, nuevo el 25-dic-2026** (lo de abajo, cuándo se quita, sigue igual). El Synthi a línea, en el mismo sitio y con la misma perspectiva que la escena de detrás: cada pieza y cada panel se
+encienden cuando su textura está hecha (`listas`, en `carga()`), y una línea dice qué está haciendo. No hay pasos inventados.
+- El dibujo sale de la geometría del mueble (`utils/dibujoCarga.js`) y va escrito en `index.html`, para que se vea antes de que llegue ningún módulo; lo pone `dibujo_carga.mjs` y lo vigila un test. El
+  encuadre es el de abrir, hecho en CSS. En el modo Ventanas y en la vista plana el sitio no es exacto.
+- «Cargando el programa» lo pone `arranque.js` al leerse el HTML. A los 6 s sin avanzar dice que tarda; un panel que no llega se marca en rojo; y si salta el tope, sale un aviso.
+- Sin WebGL todo se enciende al final: los paneles ya están montados en la página.
+- Lo que cuesta, con `escena_lista.mjs`, tres vueltas alternando antes y ahora: PC, 4,2-4,8 s antes y 4,2-4,3 s ahora; PC lento, 15,6-15,8 s y 15,8-16,1 s; móvil lento, 23,3-23,8 s y 23,8-23,9 s. En los
+  frenados sale alrededor de un 1 % más, unas dos décimas: es lo que cuesta pintarlo.
+- Mirado con `carga_momentos.mjs` en Chromium, Firefox (sin WebGL) y WebKit, y en el escritorio. En Android, sin probar.
+
 Era un temporizador: esperaba al arranque de `app.js` y como mínimo 2 s, sin mirar si la escena
 estaba pintada. Sobraba en un equipo rápido y faltaba en uno lento, y detrás se veía montarse todo.
 

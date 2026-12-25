@@ -38,7 +38,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
 | G1c | Grabar la sesión, tercera parte: el escritorio con la aplicación abierta de verdad, y la prueba de diez minutos | pendiente, antes de D1 y E1 |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
-| **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **en curso** (25-dic-2026) |
+| **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | pendiente, detrás de M1b, M1c y G1b, que cambian ventanas y mandos |
 | E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
@@ -352,6 +352,8 @@ Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descripti
    sigue siendo lo de siempre: icono, nombre y una raya sobre negro. **Que enseñe lo que carga de verdad**: por ejemplo, el mueble a línea y cada panel encendiéndose cuando su foto está lista, con una
    línea debajo que lo diga. Sin alargar la espera ni un poco (medido con `design/primera-visita/splash.mjs`), sin inventarse pasos, y que pase a la escena sin salto. En los siete idiomas, en el escritorio
    y donde no hay WebGL, que no hay escena que esperar. Con «reducir movimiento», quieto.
+   **Hecho el 25-dic-2026**: lo que se ve, lo medido y cómo está montado, en `REVISION-PRIMERA-VISITA-2026-12.md`, «El splash». Al compilar el APK (C1b): la pantalla del sistema ahora solo se funde, ya
+   no sube el icono (`MainActivity.java`), y eso está sin compilar ni probar.
 2. **El repaso** (S2b): capturas de todo lo que se abre (menús, Ajustes, diálogos, ventanas, avisos, tutoriales, sala, regleta, caja de conexiones), en ordenador, móvil de pie y tumbado, y mirarlas **juntas**,
    que es como se ve lo que no pega: ventanas de épocas distintas, tipos de letra, botones, iconos, márgenes. Las capturas las puede mirar un agente; lo que se cambia, lo decide quien lleva el eslabón.
    Lista corta, por lo que más se nota, y se arregla. Los paneles del Synthi no entran: son los del aparato.
@@ -481,6 +483,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 - **Dónde guarda la aplicación de Android** (C1): en Descargas, carpeta SynthiGME, sin preguntar, y después ofrece compartir. La otra opción: que pregunte dónde cada vez.
 - **A pantalla entera siempre, en Android** (C1): la hora y la batería salen al arrastrar desde el borde. Se quita en `MainActivity.java`.
+- **La pantalla de carga ya no lleva el icono** (S2): el dibujo del Synthi ocupa su sitio, con el nombre debajo. Volver a ponerlo es poco trabajo.
 
 ## Para que Carlos lo escuche o lo pruebe
 
@@ -525,3 +528,4 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **La aplicación de Android** (C1), instalando el APK encima de la de prueba. Exportar un patch y mandárselo a alguien por mensajería; grabar un minuto y buscarlo en Descargas; con el menú abierto, «atrás» (lo cierra) y otra vez
   «atrás» (se minimiza, sonando). Y al abrirla, ¿salta algo entre el icono del sistema y la pantalla de carga?
 - **El modo concierto** (M1b): ☰ → «Sin desplazar», y a tocar con varios dedos: una tecla o un mando sujeto, y con otro dedo pines, conmutadores y deslizadores. ¿Obedece todo a la primera?
+- **La pantalla de carga** (S2): ¿se entiende lo que va haciendo, y pasa bien a la escena? En el móvil es donde más se ve.

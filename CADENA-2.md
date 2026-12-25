@@ -24,6 +24,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **en curso** (25-dic-2026), en la rama `a8b` |
 | **M1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
+| M1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
 | A11 | Tutoriales: lo que queda de 2 y 10, recetas y retos | pendiente |
@@ -173,6 +174,18 @@ quedan porque la llave cambia cómo empiezan todos.
   los programas abiertos; y MIC AMP funciona. Lo que se aparta del diseño, en `design/regleta/DISENO.md`.
 
 Todo, también en el escritorio, y medido en el Chromium frenado: que el mueble no pierda fluidez.
+
+## M1. Los selectores y los quesitos
+
+Lo pidió Carlos el 25-dic-2026, tras verlo en la interfaz:
+
+1. **Los diales de posiciones** (el selector de cada envolvente, los del frecuencímetro y los demás que haya, también los del osciloscopio) **no se arrastran**: arriba y abajo no tiene sentido en ellos.
+   Se toca en el ángulo de la posición que se quiere. **Sin ángulos muertos**: cualquier sitio del dial lleva a la más cercana. Y **se puede tocar también el rótulo grabado** de cada posición en el panel
+   (`TRIGGERED`, `HOLD`…), con ratón y con el dedo. En `ui/knob.js`, el clic por ángulo ya existe para los de `steps`; hay que ver cuáles no pasan por ahí y qué hace el dedo.
+2. **Los quesitos negros**: algunos diales tienen debajo un sector de círculo negro que está dibujado en el panel, no en el dial. Cuando el dial parpadea con transparencia al señalarlo, el quesito asoma y se
+   va por su cuenta, y queda feo. Ha de ser parte del dial, para que aparezca y desaparezca todo a la vez, y quitarse del panel.
+
+Con tests, y mirando que siga igual lo demás: la rueda, el teclado, el menú del mando, MIDI Learn, la sala, OSC y los tutoriales que hablan de un selector («La que se repite sola»). En la web y en el escritorio.
 
 ## A6 a A12. Los tutoriales
 

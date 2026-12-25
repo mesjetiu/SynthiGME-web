@@ -54,6 +54,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | E1b | Cómo está el Synthi, segunda parte: las últimas órdenes y los avisos, con el informe para copiar | pendiente, detrás de E1a |
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **en curso** (25-dic-2026) |
 | V1b | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en Ajustes y en el menú, y el escritorio | pendiente, detrás de V1a |
+| **M2** | **Las flechas de los diales, en su centro** (lo ha visto Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2: con el dial en 5, la flecha queda a la derecha; «revisa si pasa en más sitios»): medir todos los mandos de todos los paneles contra la punta de su flecha, arreglar los que se desvíen y fijarlo con un test | pendiente: lo primero que se abra |
 | T1 | Tres tutoriales que fallan al tocarlos con las manos en el guion (`design/tutoriales/tocar_envolventes.mjs`): primer-sonido (subir-seno, en ordenador), pines-y-colores (verde, de pie) y mandar-en-la-envolvente (de pie, visto una vez y sin repetir): si es del guion o del tutorial, y arreglarlo; y si ☰ cabe con el móvil tumbado en los otros seis idiomas (medido solo en español, y va justo) | **en curso** (25-dic-2026) |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |

@@ -8763,15 +8763,14 @@ label.settings-row,
   .tutorial-tarjeta__dibujo:has(.tutorial-dibujo--mapa) { display: none; }
   .tutorial-tarjeta__boton { min-height: 38px; padding: 4px 8px; }
   .tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera { padding-bottom: 7px; }
-  .tutorial-tarjeta.es-fin .tutorial-tarjeta__cabecera::after { display: none; }
+  .tutorial-tarjeta:is(.es-portada, .es-fin) .tutorial-tarjeta__cabecera::after { display: none; }
   .tutorial-tarjeta:is(.es-fin, .es-lectura) { width: min(330px, 44vw); }
   .tutorial-tarjeta__texto--enlaces { line-height: 1.6; }
   .tutorial-tarjeta.es-lectura:has(.tutorial-tarjeta__enlace) .tutorial-dibujo { display: none; }
   .tutorial-tarjeta.es-fin .tutorial-tarjeta__fila:not(.tutorial-tarjeta__fila--menor) .tutorial-tarjeta__boton { flex: 1 1 0; }
   /* La portada, en dos columnas: el texto y los pasos */
   .tutorial-tarjeta.es-portada { width: min(600px, 80vw); }
-  .tutorial-tarjeta.es-portada .tutorial-tarjeta__cabecera { padding: 2px 14px 27px 16px; }
-  .tutorial-tarjeta.es-portada .tutorial-tarjeta__cabecera::after { bottom: 3px; height: 20px; background-size: 60px 20px; }
+  .tutorial-tarjeta.es-portada .tutorial-tarjeta__cabecera { padding: 2px 14px 7px 16px; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__nombre { margin: 0; font-size: 20px; }
   .tutorial-tarjeta.es-portada .tutorial-tarjeta__medio {
     display: grid;

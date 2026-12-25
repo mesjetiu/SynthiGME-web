@@ -1,7 +1,7 @@
 /** Los dibujos de la tarjeta: que digan lo que dicen los textos. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { dibujar, ONDAS, armonicosDe, sitioDelArmonico, ANYOS, ANYOS_DE } from '../../src/assets/js/tutoriales/dibujos.js';
+import { dibujar, ONDAS, armonicosDe, armonicosMedidos, senoTorcido, sitioDelArmonico, sitioEnElOido, ANYOS, ANYOS_DE } from '../../src/assets/js/tutoriales/dibujos.js';
 
 const cuantas = (svg, clase) => svg.split(`class="${clase}"`).length - 1;
 
@@ -26,6 +26,8 @@ describe('Tutoriales: los dibujos', () => {
   it('todos son un SVG sin números rotos, y lo que no se conoce no dibuja nada', () => {
     const todos = [...Object.keys(ONDAS).map(onda => ({ onda })), { filtro: 'lp', corte: 0.3 }, { filtro: 'hp', corte: 0.3 },
       { filtro: 'lp', corte: 0.45, realza: 0.8 }, { filtro: 'lp', corte: 0.45, realza: 1, de: 'pulso' }, { filtro: 'lp', corte: 0.45, de: 'ruido' }, { filtro: 'banda', corte: [0.3, 0.5] }, { octavas: [0, 0, 10, 10, 5, 0, 0, 0] },
+      { onda: 'seno', simetria: 0.6 }, { onda: 'pulso', ancho: 0.17 }, { ondas: [[3, 1], [3, 0.1]] }, { suma: 2 }, { suma: 4, fuera: 3.39 },
+      { batidos: 4 }, { oido: 12.5 }, { oido: 15000 }, { nivel: 0.5 }, { ruido: 'blanco' }, { ruido: 'oscuro' }, { ruido: 'claro' },
       { altura: 0.5, vueltas: 3 }, { mapa: 'panel-3' },
       { secuencia: [0, 4, 7] }, { secuencia: [0, 0.5, 1, 0.5], va: 'atras', curva: true }, { secuencia: [0, 4, 7], va: 'vuelve', encima: [0, 1, 0], este: 1 }, ...ANYOS.map(anyos => ({ anyos }))];
     for (const que of todos) {
@@ -34,6 +36,38 @@ describe('Tutoriales: los dibujos', () => {
       assert.ok(!/NaN|undefined|Infinity/.test(svg), JSON.stringify(que));
     }
     assert.equal(dibujar({ nada: 1 }), '');
+  });
+
+  it('torcer la onda saca los pares; del revés, los mismos armónicos; y un pulso muy estrecho los tiene todos casi iguales', () => {
+    const recto = armonicosMedidos(senoTorcido(0.5));
+    assert.ok(recto[1] < 0.01, 'sin torcer no hay segundo');
+    const [arriba, abajo] = [0.6, 0.4].map(s => armonicosMedidos(senoTorcido(s)));
+    assert.ok(arriba[1] > 0.2);
+    arriba.forEach((v, i) => assert.ok(Math.abs(v - abajo[i]) < 0.01, `armónico ${i + 1}`));
+    const pulso = (ancho) => armonicosMedidos((t) => (t < ancho ? 1 : -1));
+    assert.ok(pulso(0.5)[1] < 0.01 && pulso(0.17)[1] > 0.7);
+    assert.ok(Math.min(...pulso(0.04)) > 0.7);
+  });
+
+  it('en lo que se oye, cada octava ocupa lo mismo y lo que no se oye queda fuera', () => {
+    assert.ok(Math.abs((sitioEnElOido(200) - sitioEnElOido(100)) - (sitioEnElOido(8000) - sitioEnElOido(4000))) < 1e-9);
+    assert.ok(sitioEnElOido(12.5) < sitioEnElOido(20) && sitioEnElOido(15000) < sitioEnElOido(20000));
+  });
+
+  it('al sumar armónicos, una raya por cada uno, y el que se sale de su sitio, señalado', () => {
+    assert.equal(cuantas(dibujar({ suma: 4 }), 'raya'), 4);
+    const svg = dibujar({ suma: 4, fuera: 3.39 });
+    assert.equal(cuantas(svg, 'raya'), 3);
+    assert.equal(cuantas(svg, 'raya raya--este'), 1);
+  });
+
+  it('el ruido: el blanco, parejo; al oscuro le falta lo agudo, y al claro, lo grave', () => {
+    const [antes, despues] = [0, 1].map(mitad => (color) => {
+      const h = [...dibujar({ ruido: color }).matchAll(/class="raya" [^>]*height="([\d.]+)"/g)].map(m => +m[1]);
+      return h.slice(mitad ? -6 : 0, mitad ? undefined : 6).reduce((a, b) => a + b, 0) / 6;
+    });
+    assert.ok(Math.abs(antes('blanco') / despues('blanco') - 1) < 0.15);
+    assert.ok(antes('oscuro') > despues('oscuro') * 1.5 && despues('claro') > antes('claro') * 1.5);
   });
 
   it('un filtro: el paso bajo se queda con las primeras rayas, el paso alto con las últimas, la banda con las de en medio, y realzar levanta la del corte', () => {

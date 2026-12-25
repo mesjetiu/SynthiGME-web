@@ -8486,6 +8486,7 @@ label.settings-row,
 }
 .tutorial-dibujo .trazo { fill: none; stroke: rgb(var(--tutorial-color)); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .tutorial-dibujo .trazo--curva { stroke: #fff; stroke-width: 2.2; }
+.tutorial-dibujo .trazo--fino { stroke-width: 1.6; }
 .tutorial-dibujo .eje { fill: none; stroke: rgba(255, 255, 255, 0.28); stroke-width: 1.5; }
 .tutorial-dibujo .raya { fill: rgb(var(--tutorial-color)); }
 .tutorial-dibujo .raya--este { fill: #fff; }
@@ -8496,6 +8497,7 @@ label.settings-row,
 .tutorial-dibujo .punto--este,
 .tutorial-dibujo .punto--hecho { fill: rgb(var(--tutorial-color)); stroke: none; }
 .tutorial-dibujo .punto { fill: #6d6b70; }
+.tutorial-dibujo .punto--aqui { fill: #fff; }
 .tutorial-dibujo .cifra { fill: #cfcdc9; font: 600 14px var(--font-ui); text-anchor: middle; }
 .tutorial-dibujo .cifra--este { fill: #fff; font-weight: 800; }
 .tutorial-dibujo .cuadro--este + .cifra--este { fill: var(--tinta); }

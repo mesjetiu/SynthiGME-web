@@ -2,7 +2,16 @@
  * Los dibujos de la tarjeta: hechos aquí, en SVG, con números y sin palabras, para que valgan en todos los
  * idiomas (el pie va en los textos). Sin DOM: dan el SVG como texto.
  *
- *   { onda: 'seno'|'triangulo'|'sierra'|'pulso' }   la onda y, al lado, sus armónicos
+ *   { onda: 'seno'|'triangulo'|'sierra'|'pulso' }   la onda y, al lado, sus armónicos; un seno torcido, con `simetria` (el mando, de
+ *                                                   0 a 1), y un pulso, con `ancho`, la parte de la vuelta que está arriba
+ *   { ondas: [[3, 1], [3, 0.5]] }                   dos ondas, una sobre otra: las vueltas y lo alta que es cada una; en blanco, la
+ *                                                   primera
+ *   { suma: 4, fuera? }                             los primeros senos de una sierra, sumados, y sus rayas; con `fuera`, el tercero va
+ *                                                   ahí en vez de a 3
+ *   { batidos: 4 }                                  dos ondas casi iguales, sumadas: las veces que se hinchan
+ *   { oido: 12.5 }                                  hasta dónde se oye, de 20 a 20 000 hercios, y dónde cae esto
+ *   { nivel: 0.5 }                                  lo que mide la onda según el mando de nivel, y dónde está ahora
+ *   { ruido: 'blanco'|'oscuro'|'claro' }            el ruido y, al lado, lo que lleva de cada altura
  *   { filtro: 'lp'|'hp', corte: 0-1 }               los armónicos de una sierra y lo que deja pasar; con `realza`, de 0 a 1, lo
  *                                                   que se levanta el corte (Response) y se hunde el resto; con `de: 'pulso'`, los
  *                                                   armónicos de otra onda, o los del 'ruido', que están en todas partes
@@ -32,6 +41,9 @@ const camino = (puntos) => `M${puntos.map(([x, y]) => `${f(x)} ${f(y)}`).join('L
 const linea = (puntos, clase = 'trazo') => `<path class="${clase}" d="${camino(puntos)}"/>`;
 const barra = (x, y, w, h, clase = 'raya') => `<rect class="${clase}" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="1.5"/>`;
 
+/** Números sin orden, siempre los mismos. */
+const suerte = (i) => Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1);
+
 /** Una vuelta de cada onda, de -1 a 1; `t`, de 0 a 1. */
 export const ONDAS = Object.freeze({
   seno: (t) => Math.sin(2 * Math.PI * t),
@@ -58,10 +70,91 @@ function rayas(fuerzas, x, w, clase = () => 'raya') {
   }).join('');
 }
 
-function onda({ onda: forma }) {
-  const [w, medio, alto, vueltas, N] = [160, ALTO / 2, ALTO / 2 - 8, 2, 240];
-  const puntos = Array.from({ length: N + 1 }, (_, i) => [4 + i / N * w, medio - alto * ONDAS[forma](i / N * vueltas * 0.9999)]);
-  return linea([[4, medio], [4 + w, medio]], 'eje') + linea(puntos) + rayas(armonicosDe(forma), 184, 112);
+/** El seno que da el Synthi con el mando de simetría en `s` (worklets/synthOscillator.worklet.js), llevado de -1 a 1. */
+export function senoTorcido(s) {
+  const crudo = (t) => Math.tanh(1.4 * ONDAS.triangulo(t) - (s - 0.5) * 10);
+  const [bajo, alto] = [crudo(0.75), crudo(0.25)];
+  return (t) => 2 * (crudo(t) - bajo) / (alto - bajo) - 1;
+}
+
+/** Los armónicos de una onda cualquiera, con el más fuerte en 1. */
+export function armonicosMedidos(onda, N = 720) {
+  const v = Array.from({ length: N }, (_, i) => onda((i + 0.5) / N));
+  const fuerzas = Array.from({ length: ARMONICOS }, (_, k) => {
+    const suma = (g) => v.reduce((s, y, i) => s + y * g(2 * Math.PI * (k + 1) * (i + 0.5) / N), 0);
+    return Math.hypot(suma(Math.sin), suma(Math.cos));
+  });
+  const tope = Math.max(...fuerzas);
+  return fuerzas.map(x => (x < tope * 1e-3 ? 0 : x / tope));
+}
+
+/** Una onda a la izquierda, sobre su eje: `fn`, de 0 a `vueltas`. */
+function trazar(fn, { w = 160, vueltas = 2, N = 240, alto = ALTO / 2 - 8, clase } = {}) {
+  const medio = ALTO / 2;
+  const puntos = Array.from({ length: N + 1 }, (_, i) => [4 + i / N * w, medio - alto * fn(i / N * vueltas * 0.9999)]);
+  return linea(puntos, clase);
+}
+const eje = (w = 160) => linea([[4, ALTO / 2], [4 + w, ALTO / 2]], 'eje');
+
+function onda({ onda: forma, ancho, simetria }) {
+  const torcida = ancho ? (t) => (t % 1 < ancho ? 1 : -1) : simetria ? senoTorcido(simetria) : null;
+  return eje() + trazar(torcida ?? ONDAS[forma]) + rayas(torcida ? armonicosMedidos(torcida) : armonicosDe(forma), 184, 112);
+}
+
+function ondas({ ondas: cuales }) {
+  const w = ANCHO - 8;
+  return eje(w) + cuales.map(([vueltas, alto], i) =>
+    trazar(ONDAS.seno, { w, vueltas, alto: alto * (ALTO / 2 - 8), clase: i ? 'trazo' : 'trazo trazo--curva' })).join('');
+}
+
+function suma({ suma: cuantos, fuera }) {
+  const senos = Array.from({ length: cuantos }, (_, i) => ({ n: i === 2 && fuera ? fuera : i + 1, v: 1 / (i + 1) }));
+  const fn = (t) => senos.reduce((s, { n, v }) => s + v * Math.sin(2 * Math.PI * n * t), 0);
+  const tope = Math.max(...Array.from({ length: 480 }, (_, i) => Math.abs(fn(i / 240))));
+  const paso = 112 / 6;
+  return eje() + trazar((t) => fn(t) / tope) + senos.map(({ n, v }) => {
+    const h = Math.sqrt(v) * (ALTO - 16);
+    return barra(184 + (n - 0.8) * paso, ALTO - 6 - h, paso * 0.6, h, Number.isInteger(n) ? 'raya' : 'raya raya--este');
+  }).join('');
+}
+
+function batidos({ batidos: cuantos }) {
+  const w = ANCHO - 8;
+  const hincha = (t) => Math.abs(Math.sin(Math.PI * cuantos * t));
+  const borde = (signo) => trazar((t) => signo * hincha(t), { w, vueltas: 1, clase: 'trazo trazo--curva' });
+  return eje(w) + trazar((t) => hincha(t) * Math.sin(2 * Math.PI * 40 * t), { w, vueltas: 1, N: 800 }) + borde(1) + borde(-1);
+}
+
+/** Lo que oye una persona, en hercios, y dónde cae uno en el dibujo: cada octava ocupa lo mismo. */
+const OIDO = [20, 20000];
+export const sitioEnElOido = (hz) => 40 + 210 * Math.log(hz / OIDO[0]) / Math.log(OIDO[1] / OIDO[0]);
+
+function oido({ oido: hz }) {
+  const y = 34;
+  const [a, b] = OIDO.map(sitioEnElOido);
+  return linea([[8, y], [ANCHO - 8, y]], 'eje') + linea([[a, y], [b, y]])
+    + [20, 200, 2000, 20000].map(n => `<circle class="punto punto--hecho" cx="${f(sitioEnElOido(n))}" cy="${y}" r="4"/>`
+      + `<text class="cifra" x="${f(sitioEnElOido(n))}" y="${y + 32}">${n < 10000 ? n : '20 000'}</text>`).join('')
+    + `<circle class="punto punto--aqui" cx="${f(sitioEnElOido(hz))}" cy="${y}" r="9"/>`;
+}
+
+function nivel({ nivel: mando }) {
+  const [x0, w, suelo, alto] = [30, ANCHO - 60, ALTO - 8, ALTO - 18];
+  const mide = (k) => (100 ** k - 1) / 99;
+  const punto = (k) => [x0 + k * w, suelo - alto * mide(k)];
+  const [x, y] = punto(mando);
+  return linea([[x0, suelo], [x0 + w, suelo]], 'eje') + linea([[x, suelo], [x, y]], 'eje')
+    + linea(Array.from({ length: 101 }, (_, i) => punto(i / 100))) + `<circle class="punto punto--aqui" cx="${f(x)}" cy="${f(y)}" r="7"/>`;
+}
+
+function ruido({ ruido: color }) {
+  const crudo = Array.from({ length: 110 }, (_, i) => 2 * suerte(i + 1) - 1);
+  const v = crudo.map((y, i) => (color === 'oscuro' ? crudo.slice(i, i + 7).reduce((s, z) => s + z, 0) / 3.4 : color === 'claro' ? y * (i % 2 ? 1 : -1) * 0.5 + (i % 2 ? 0.45 : -0.45) : y));
+  const puntos = v.map((y, i) => [4 + i / (v.length - 1) * 160, ALTO / 2 - (ALTO / 2 - 8) * Math.max(-1, Math.min(1, y))]);
+  const cae = { blanco: () => 1, oscuro: (t) => 1 - 0.93 * t ** 2, claro: (t) => 1 - 0.93 * (1 - t) ** 2 }[color];
+  const N = 28;
+  const fuerzas = Array.from({ length: N }, (_, i) => cae(i / (N - 1)) * (0.62 + 0.3 * suerte(i + 7)));
+  return eje() + linea(puntos, 'trazo trazo--fino') + rayas(fuerzas, 184, 112);
 }
 
 /** Lo que deja pasar un filtro de 24 dB por octava, de 0 a 1; `x` y `corte`, a lo ancho del dibujo. */
@@ -73,7 +166,7 @@ const pasa = (tipo, x, corte, realza = 0) => {
 };
 
 /** El ruido lo tiene todo: rayas muy juntas y desiguales, siempre las mismas. */
-const RUIDO = Array.from({ length: 48 }, (_, i) => 0.35 + 0.4 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1));
+const RUIDO = Array.from({ length: 48 }, (_, i) => 0.35 + 0.4 * suerte(i));
 
 /** En qué parte del dibujo cae el armónico `n`. */
 export const sitioDelArmonico = (n) => (n - 0.5) / ARMONICOS;
@@ -180,7 +273,7 @@ function anyos({ anyos: este, de = 'synthi' }) {
     }).join('');
 }
 
-const CLASES = { onda, filtro, octavas, altura, notas, secuencia, mapa, anyos };
+const CLASES = { onda, ondas, suma, batidos, oido, nivel, ruido, filtro, octavas, altura, notas, secuencia, mapa, anyos };
 const claseDe = (que) => Object.keys(CLASES).find(k => k in que);
 
 /** @returns {string} el SVG; vacío si no se sabe dibujar */

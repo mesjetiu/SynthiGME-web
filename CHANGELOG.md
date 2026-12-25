@@ -83,6 +83,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **Los rótulos del panel 1, en su sitio**: cada uno centrado sobre su mando y todos a la misma altura (se iban hasta 1,3 px a la derecha), y los títulos, centrados en su barra negra. ECHO A.D.L. sigue a la
+  derecha, como en el aparato.
 - **Las ventanas, de una sola familia**: las preguntas, la sala, la sesión, el registro OSC, Patches y los menús contextuales llevan el fondo, el borde y la letra de Ajustes y del menú ☰. En el móvil, las preguntas ya no llegan de borde a borde ni los avisos largos salen en una columna; y en Safari se lee el desplegable de la sesión.
 - **La pantalla de carga enseña lo que carga**: el Synthi a línea, donde se enciende cada pieza y cada panel cuando ya está hecho, y debajo, lo que está haciendo en ese momento. Cae justo encima de la escena,
   así que al quitarse no salta. Si algo tarda o no llega, lo dice. En los siete idiomas.

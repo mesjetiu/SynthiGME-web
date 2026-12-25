@@ -47,7 +47,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **en curso** (25-dic-2026) |
 | S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | pendiente |
-| E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente |
+| **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **en curso** (25-dic-2026) |
+| E1b | Cómo está el Synthi, segunda parte: las últimas órdenes y los avisos, con el informe para copiar | pendiente, detrás de E1a |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |

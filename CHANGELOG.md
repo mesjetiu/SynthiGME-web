@@ -185,6 +185,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ### Corregido
 - **El recorrido de la señal, también de lejos**: al señalar un aparato o un pin se encienden en azul lo que le llega y en rojo adonde va, pero con el Synthi entero a la vista no se veía ninguno.
 - **El pin verde decía «Atenuado»**, y es el que deja pasar algo más que el blanco. Y en alemán, italiano, portugués y checo, el rojo hablaba de un ámbito en vez del osciloscopio.
+- **Poner un pin con dos toques seguidos lo ponía y lo quitaba**, en el móvil: el navegador contaba además un doble clic. Ahora los toques valen uno por uno.
+- **El menú de colores de un pin, en el móvil**: salía a la vez que el del panel, y con el móvil tumbado se cortaba por abajo. Ahora sale solo, y ahí en dos columnas.
+- **Un doble toque en la madera vuelve al Synthi entero**, como en un panel. Antes, de cerca, no hacía nada.
 - **La aplicación de escritorio se cerraba sola a veces**, con «la página se ha caído», al abrir un patch o al salir una pregunta: el contador de los mandos de vuelta usaba una medida de CSS que
   Chromium no puede calcular en un panel escondido. Se ve igual, y ya no la usa.
 - **En un ordenador sin tarjeta de sonido, con Firefox**, no se cargaba ningún sonido, ni la sesión anterior, ni empezaba ningún tutorial: todo esperaba a un audio que no iba a arrancar. Ahora

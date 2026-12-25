@@ -194,8 +194,9 @@ el de afinar faltaba algo en el módulo: el Handbook avisa de que una nota soste
 siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si la secuencia está parada.
 
 **A7, hecho.** Los seis, publicados, y el curso 1 completo. El motor aprende el color de un pin, ver de cerca un aparato, señalar uno para ver su recorrido y las órdenes al programa (guardar, cargar,
-grabar, deshacer): formato en `TUTORIALES.md`. Probados con las manos, no solo con «Hazlo por mí» (`design/tutoriales/tocar_curso1.mjs`). Salieron dos fallos de antes: el resaltado de la señal no se veía con
-el Synthi entero, y el pin verde decía lo contrario de lo que hace.
+grabar, deshacer): formato en `TUTORIALES.md`. Probados con las manos, no solo con «Hazlo por mí» (`design/tutoriales/tocar_curso1.mjs`). Salieron fallos de antes, ya arreglados:
+el resaltado de la señal no se veía con el Synthi entero, el pin verde decía lo contrario de lo que hace, y en el móvil dos toques seguidos ponían un pin y lo quitaban, su menú de colores salía encima del
+del panel y cortado, y el doble toque en la madera no alejaba.
 
 **A8, hecho.** Los cinco, publicados: quitar graves, la resonancia, buscar los armónicos, ruido afinado y el banco de octavas. Todo lo que dicen que se oye está medido, y los filtros han
 hecho lo que dicen los planos: no ha habido que tocar ningún módulo. Recorridos en Chromium, Firefox, WebKit y el escritorio; en Firefox, sin sonido, porque sin tarjeta no arranca el audio. **Para A8b**: el curso `envolventes` está por añadir a `CURSOS` y a los textos, y hace falta un dibujo de la envolvente
@@ -274,6 +275,7 @@ El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
   [los mandos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=los-mandos), [las dos matrices](https://mesjetiu.github.io/SynthiGME-web/?tutorial=dos-matrices),
   [los pines y sus colores](https://mesjetiu.github.io/SynthiGME-web/?tutorial=pines-y-colores), [¿por qué no suena?](https://mesjetiu.github.io/SynthiGME-web/?tutorial=seguir-la-senal) y
   [guardar y grabar](https://mesjetiu.github.io/SynthiGME-web/?tutorial=guardar-y-grabar). ¿Cuesta dejar un mando «justo en 5,5»? ¿Se entienden las dos averías sin ayuda?
+- **Los pines, con el dedo** (A7): tocar dos veces seguidas un agujero ha de dejar el pin puesto, y con el dedo quieto, salir solo sus colores. ¿Va bien también deprisa?
 - **Los cinco tutoriales nuevos de los filtros** (A8): [quitar graves](https://mesjetiu.github.io/SynthiGME-web/?tutorial=quitar-graves), [la resonancia](https://mesjetiu.github.io/SynthiGME-web/?tutorial=resonancia), [buscar los armónicos](https://mesjetiu.github.io/SynthiGME-web/?tutorial=buscar-armonicos), [ruido afinado](https://mesjetiu.github.io/SynthiGME-web/?tutorial=ruido-afinado) y [el banco de octavas](https://mesjetiu.github.io/SynthiGME-web/?tutorial=banco-de-octavas).
   Dos cosas solo las puede decir el oído: si en el banco, la quinta octava sola suena casi a «a» y la tercera a «u», y si los armónicos se distinguen al subir el filtro despacio.
 - **La caja de conexiones, en el móvil tumbado** (A8; lo vio él el 25-dic-2026): ya cabe, y si no, se desplaza con el dedo desde cualquier sitio. ¿Va bien ahora, tocando MIC AMP 1?

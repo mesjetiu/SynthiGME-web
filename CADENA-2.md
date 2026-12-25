@@ -44,7 +44,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **G1d** | **Arrastrar la ventana de la sesión con el dedo, y por qué se atrasa el reloj del sonido en una sesión larga** | **hecho** (25-dic-2026): con el dedo va, y el atraso es de la carga, a saltos; sin tocar código. Medirlo con tarjeta queda para cuando Carlos deje un ordenador |
 | D1a | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026), primera parte: la partitura y una demo escrita | **hecho** (25-dic-2026); ver «Lo hecho y lo que queda», en «D1» |
 | D1a2 | Las demos, segunda parte: que el programa la abra y la toque (puntos 1 y 2), y el enlace `?demo=` | **hecho y publicado** (25-dic-2026) |
-| **D1a3** | **Las demos, tercera parte: la pestaña de Patches, ☰ y el escritorio** | pendiente: lo siguiente |
+| **D1a3** | **Las demos, tercera parte: la pestaña de Patches, ☰ y el escritorio** | **en curso** (25-dic-2026) |
 | D1b | Las demos: la que cambia sola, y las demás | pendiente, detrás de D1a3 |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
@@ -54,6 +54,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | E1b | Cómo está el Synthi, segunda parte: las últimas órdenes y los avisos, con el informe para copiar | pendiente, detrás de E1a |
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **en curso** (25-dic-2026) |
 | V1b | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en Ajustes y en el menú, y el escritorio | pendiente, detrás de V1a |
+| T1 | Tres tutoriales que fallan al tocarlos con las manos en el guion (`design/tutoriales/tocar_envolventes.mjs`): primer-sonido (subir-seno, en ordenador), pines-y-colores (verde, de pie) y mandar-en-la-envolvente (de pie, visto una vez y sin repetir): si es del guion o del tutorial, y arreglarlo | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |

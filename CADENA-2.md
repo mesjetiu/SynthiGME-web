@@ -20,7 +20,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
 | **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
 | A7 | Tutoriales: lo que queda del curso 1 (1.3 a 1.8) | **en curso** (25-dic-2026), en la rama `a7` |
-| A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | pendiente |
+| A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | **en curso** (25-dic-2026), en la rama `a7b` |
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |

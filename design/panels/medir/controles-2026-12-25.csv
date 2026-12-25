@@ -1,0 +1,142 @@
+panel,control,x,y,ancho,alto,contra,dx,dy
+panel-1,"piloto de envolvente 1",192.00,365.50,12.00,12.00,"sus hermanos (paso 103.25)",0.83,0.17
+panel-1,"piloto de envolvente 2",191.00,468.25,12.00,12.00,"sus hermanos (paso 103.25)",-0.17,-0.33
+panel-1,"piloto de envolvente 3",190.50,572.00,12.00,12.00,"sus hermanos (paso 103.25)",-0.67,0.17
+panel-1,"pulsador GATE 1",95.00,427.00,19.00,19.00,"sus hermanos (paso 102.75)",0.50,0.00
+panel-1,"pulsador GATE 2",94.50,529.75,19.00,19.00,"sus hermanos (paso 102.75)",0.00,0.00
+panel-1,"pulsador GATE 3",94.00,632.50,19.00,19.00,"sus hermanos (paso 102.75)",-0.50,0.00
+panel-2,"pantalla del osciloscopio",249.00,132.00,178.00,142.00,"su hueco",0.00,0.00
+panel-2,"pantalla del osciloscopio",249.00,132.00,178.00,142.00,"la retícula",-2.00,0.20
+panel-2,"botón Inv",437.59,67.38,9.39,9.39,"su hueco (suelto; pulsado baja 1 px)",-0.01,-1.02
+panel-2,"los siete botones de disparo",567.59,86.29,110.19,9.39,"su regleta (sueltos; pulsados bajan 1 px)",-0.01,-1.01
+panel-2,"botón de disparo 1",517.20,86.29,9.39,9.39,"sus hermanos (paso 16.80)",0.00,0.00
+panel-2,"botón de disparo 2",533.99,86.29,9.39,9.39,"sus hermanos (paso 16.80)",0.00,0.00
+panel-2,"botón de disparo 3",550.79,86.29,9.39,9.39,"sus hermanos (paso 16.80)",0.00,0.00
+panel-2,"botón de disparo 4",567.59,86.29,9.39,9.39,"sus hermanos (paso 16.80)",0.00,0.00
+panel-2,"botón de disparo 5",584.38,86.29,9.39,9.39,"sus hermanos (paso 16.80)",-0.01,0.00
+panel-2,"botón de disparo 6",601.20,86.29,9.39,9.39,"sus hermanos (paso 16.80)",0.01,0.00
+panel-2,"botón de disparo 7",617.99,86.29,9.39,9.39,"sus hermanos (paso 16.80)",0.00,0.00
+panel-2,"deslizante AC/Gnd/DC 1",418.50,229.80,24.00,8.39,"su marco",0.00,0.00
+panel-2,"deslizante AC/Gnd/DC 2",497.90,229.80,24.00,8.39,"su marco",0.00,0.00
+panel-2,"frecuencímetro",243.40,363.10,316.80,48.59,"su ventana",0.00,0.00
+panel-3,"llave HI/LO 1",113.84,34.30,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 2",113.84,137.60,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 3",113.84,240.90,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 4",113.84,344.20,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 5",113.84,447.50,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 6",113.84,550.80,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 7",488.84,34.30,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 8",488.84,137.60,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 9",488.84,240.90,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 10",488.84,344.20,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 11",488.84,447.50,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-3,"llave HI/LO 12",488.84,550.80,15.30,25.50,"el dibujo de su oscilador, como el 1",0.00,0.00
+panel-4,"ventana del voltímetro 1",87.25,199.25,73.00,30.50,"su esfera",0.00,0.00
+panel-4,"ventana del voltímetro 1",87.25,199.25,73.00,30.50,"la barra negra de debajo",-0.20,
+panel-4,"ventana del voltímetro 2",170.00,199.25,73.00,30.50,"su esfera",0.00,0.00
+panel-4,"ventana del voltímetro 2",170.00,199.25,73.00,30.50,"la barra negra de debajo",-0.23,
+panel-4,"ventana del voltímetro 3",252.75,199.25,73.00,30.50,"su esfera",0.00,0.00
+panel-4,"ventana del voltímetro 3",252.75,199.25,73.00,30.50,"la barra negra de debajo",-0.26,
+panel-4,"ventana del voltímetro 4",335.75,199.25,73.00,30.50,"su esfera",0.00,0.00
+panel-4,"ventana del voltímetro 4",335.75,199.25,73.00,30.50,"la barra negra de debajo",-0.04,
+panel-4,"ventana del voltímetro 5",418.50,199.25,73.00,30.50,"su esfera",0.00,0.00
+panel-4,"ventana del voltímetro 5",418.50,199.25,73.00,30.50,"la barra negra de debajo",-0.07,
+panel-4,"ventana del voltímetro 6",500.50,199.25,73.00,30.50,"su esfera",0.00,0.00
+panel-4,"ventana del voltímetro 6",500.50,199.25,73.00,30.50,"la barra negra de debajo",-0.85,
+panel-4,"ventana del voltímetro 7",583.75,199.25,73.00,30.50,"su esfera",0.00,0.00
+panel-4,"ventana del voltímetro 7",583.75,199.25,73.00,30.50,"la barra negra de debajo",-0.38,
+panel-4,"ventana del voltímetro 8",667.25,199.25,73.00,30.50,"su esfera",0.00,0.00
+panel-4,"ventana del voltímetro 8",667.25,199.25,73.00,30.50,"la barra negra de debajo",0.34,
+panel-4,"interruptor del voltímetro 1",87.12,276.25,16.00,26.00,"la barra negra de encima",-0.32,
+panel-4,"interruptor del voltímetro 2",169.87,276.25,16.00,26.00,"la barra negra de encima",-0.35,
+panel-4,"interruptor del voltímetro 3",252.75,276.25,16.00,26.00,"la barra negra de encima",-0.26,
+panel-4,"interruptor del voltímetro 4",335.62,276.25,16.00,26.00,"la barra negra de encima",-0.17,
+panel-4,"interruptor del voltímetro 5",418.00,276.25,16.00,26.00,"la barra negra de encima",-0.57,
+panel-4,"interruptor del voltímetro 6",500.63,276.25,16.00,26.00,"la barra negra de encima",-0.72,
+panel-4,"interruptor del voltímetro 7",584.00,276.25,16.00,26.00,"la barra negra de encima",-0.13,
+panel-4,"interruptor del voltímetro 8",666.87,276.25,16.00,26.00,"la barra negra de encima",-0.03,
+panel-4,"selector RETRIGGER 1",189.75,686.50,32.00,32.00,"su raya",0.00,0.00
+panel-4,"selector RETRIGGER 2",283.75,686.50,32.00,32.00,"su raya",0.00,0.00
+panel-4,"visor SEQUENCER EVENT TIME",376.62,327.50,164.75,54.00,"el eje de los ocho voltímetros",-0.55,
+panel-output,"joystick 1",190.00,243.30,77.00,77.00,"el eje del panel, simétrico",0.00,0.00
+panel-output,"palanca del joystick 1",190.00,243.30,17.00,17.00,"su joystick",0.00,0.00
+panel-output,"joystick 2",570.00,243.30,77.00,77.00,"el eje del panel, simétrico",0.00,0.00
+panel-output,"palanca del joystick 2",570.00,243.30,17.00,17.00,"su joystick",0.00,0.00
+panel-output,"las ocho llaves del secuenciador",379.30,152.50,233.00,23.25,"su franja (solo a lo ancho)",-0.70,
+panel-output,"la franja de las llaves del secuenciador",380.00,127.75,250.40,19.50,"el eje del panel",0.00,
+panel-output,"llaves del secuenciador 1",269.30,152.50,13.00,23.25,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"llaves del secuenciador 2",300.72,152.50,13.00,23.25,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"llaves del secuenciador 3",332.16,152.50,13.00,23.25,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"llaves del secuenciador 4",363.58,152.50,13.00,23.25,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"llaves del secuenciador 5",395.02,152.50,13.00,23.25,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"llaves del secuenciador 6",426.44,152.50,13.00,23.25,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"llaves del secuenciador 7",457.87,152.50,13.00,23.25,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"llaves del secuenciador 8",489.30,152.50,13.00,23.25,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"las ocho teclas del secuenciador",379.30,223.55,247.50,27.50,"su franja (solo a lo ancho)",-0.70,
+panel-output,"la franja de las teclas del secuenciador",380.00,227.70,250.40,27.00,"el eje del panel",0.00,
+panel-output,"teclas del secuenciador 1",269.30,223.55,27.50,27.50,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"teclas del secuenciador 2",300.72,223.55,27.50,27.50,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"teclas del secuenciador 3",332.16,223.55,27.50,27.50,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"teclas del secuenciador 4",363.58,223.55,27.50,27.50,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"teclas del secuenciador 5",395.02,223.55,27.50,27.50,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"teclas del secuenciador 6",426.44,223.55,27.50,27.50,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"teclas del secuenciador 7",457.87,223.55,27.50,27.50,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"teclas del secuenciador 8",489.30,223.55,27.50,27.50,"sus hermanas (paso 31.43)",0.00,0.00
+panel-output,"llave OFF de canal 1",80.75,526.00,15.30,25.50,"sus hermanas (paso 85.50)",0.00,0.00
+panel-output,"llave OFF de canal 2",166.25,526.00,15.30,25.50,"sus hermanas (paso 85.50)",0.00,0.00
+panel-output,"llave OFF de canal 3",251.75,526.00,15.30,25.50,"sus hermanas (paso 85.50)",0.00,0.00
+panel-output,"llave OFF de canal 4",337.25,526.00,15.30,25.50,"sus hermanas (paso 85.50)",0.00,0.00
+panel-output,"llave OFF de canal 5",422.75,526.00,15.30,25.50,"sus hermanas (paso 85.50)",0.00,0.00
+panel-output,"llave OFF de canal 6",508.25,526.00,15.30,25.50,"sus hermanas (paso 85.50)",0.00,0.00
+panel-output,"llave OFF de canal 7",593.75,526.00,15.30,25.50,"sus hermanas (paso 85.50)",0.00,0.00
+panel-output,"llave OFF de canal 8",679.25,526.00,15.30,25.50,"sus hermanas (paso 85.50)",0.00,0.00
+panel-output,"deslizador de canal 1",80.75,655.48,36.00,143.59,"su ranura (solo a lo ancho)",0.00,
+panel-output,"deslizador de canal 1",80.75,655.48,36.00,143.59,"la raya del 10 (canto de arriba del asa)",,-0.13
+panel-output,"deslizador de canal 2",166.25,655.48,36.00,143.59,"su ranura (solo a lo ancho)",0.00,
+panel-output,"deslizador de canal 2",166.25,655.48,36.00,143.59,"la raya del 10 (canto de arriba del asa)",,-0.13
+panel-output,"deslizador de canal 3",251.75,655.48,36.00,143.59,"su ranura (solo a lo ancho)",0.00,
+panel-output,"deslizador de canal 3",251.75,655.48,36.00,143.59,"la raya del 10 (canto de arriba del asa)",,-0.13
+panel-output,"deslizador de canal 4",337.25,655.48,36.00,143.59,"su ranura (solo a lo ancho)",0.00,
+panel-output,"deslizador de canal 4",337.25,655.48,36.00,143.59,"la raya del 10 (canto de arriba del asa)",,-0.13
+panel-output,"deslizador de canal 5",422.75,655.48,36.00,143.59,"su ranura (solo a lo ancho)",0.00,
+panel-output,"deslizador de canal 5",422.75,655.48,36.00,143.59,"la raya del 10 (canto de arriba del asa)",,-0.13
+panel-output,"deslizador de canal 6",508.25,655.48,36.00,143.59,"su ranura (solo a lo ancho)",0.00,
+panel-output,"deslizador de canal 6",508.25,655.48,36.00,143.59,"la raya del 10 (canto de arriba del asa)",,-0.13
+panel-output,"deslizador de canal 7",593.75,655.48,36.00,143.59,"su ranura (solo a lo ancho)",0.00,
+panel-output,"deslizador de canal 7",593.75,655.48,36.00,143.59,"la raya del 10 (canto de arriba del asa)",,-0.13
+panel-output,"deslizador de canal 8",679.25,655.48,36.00,143.59,"su ranura (solo a lo ancho)",0.00,
+panel-output,"deslizador de canal 8",679.25,655.48,36.00,143.59,"la raya del 10 (canto de arriba del asa)",,-0.13
+panel-5,"capa de los pines",402.55,137.12,628.46,214.03,"la rejilla dibujada",0.00,0.00
+panel-5,"tabla que se toca",402.55,137.12,628.46,214.03,"la rejilla dibujada",0.00,0.00
+panel-6,"capa de los pines",393.77,153.04,610.42,238.30,"la rejilla dibujada",0.00,0.00
+panel-6,"tabla que se toca",393.77,153.04,610.42,238.30,"la rejilla dibujada",0.00,0.00
+panel-a,"enchufe, grupo 1, 1",45.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 1, 2",104.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 1, 3",163.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 1, 4",222.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 2, 1",301.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 2, 2",360.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 2, 3",419.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 2, 4",478.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 2, 5",537.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 2, 6",596.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 2, 7",655.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-a,"enchufe, grupo 2, 8",714.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-b,"enchufe, grupo 1, 1",180.50,127.00,57.00,98.00,"sus hermanos (paso 57.00)",0.00,0.00
+panel-b,"enchufe, grupo 1, 2",237.50,127.00,57.00,98.00,"sus hermanos (paso 57.00)",0.00,0.00
+panel-b,"enchufe, grupo 1, 3",294.50,127.00,57.00,98.00,"sus hermanos (paso 57.00)",0.00,0.00
+panel-b,"enchufe, grupo 1, 4",351.50,127.00,57.00,98.00,"sus hermanos (paso 57.00)",0.00,0.00
+panel-b,"enchufe, grupo 1, 5",408.50,127.00,57.00,98.00,"sus hermanos (paso 57.00)",0.00,0.00
+panel-b,"enchufe, grupo 1, 6",465.50,127.00,57.00,98.00,"sus hermanos (paso 57.00)",0.00,0.00
+panel-b,"enchufe, grupo 1, 7",522.50,127.00,57.00,98.00,"sus hermanos (paso 57.00)",0.00,0.00
+panel-b,"enchufe, grupo 1, 8",579.50,127.00,57.00,98.00,"sus hermanos (paso 57.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 1",114.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 2",173.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 3",232.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 4",291.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 5",350.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 6",409.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 7",468.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 8",527.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 9",586.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00
+panel-c,"enchufe, grupo 1, 10",645.50,127.00,59.00,98.00,"sus hermanos (paso 59.00)",0.00,0.00

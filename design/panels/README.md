@@ -50,3 +50,8 @@ Panel6/   → panel6_source.svg
 - Las piezas que comparten los generadores (fuentes con fontTools, rótulos en
   Microgramma como `<text>` y en otras fuentes a trazos, líneas, ▼, flechas,
   tornillos, barras con el título calado, capas) están en `piezas_svg.py`.
+
+Al optimizar, la salida ha de llamarse como el fondo (`src/assets/panels/panelN_bg.svg`): `optimize-svg.mjs` saca
+de ese nombre el prefijo de las clases, y con otro los estilos de un panel alcanzan a los demás.
+
+    node scripts/tools/optimize-svg.mjs design/panels/Panel4/panel4_source.svg src/assets/panels/panel4_bg.svg

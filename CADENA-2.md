@@ -26,7 +26,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | L1 | Los manuales, transcritos: la prueba de quién transcribe y el método | **hecho** (25-dic-2026): sin erratas en la prueba; método, cuentas y lo que falta, en el README de las transcripciones del repo de los manuales |
 | **L1b** | **Las 33 páginas que faltaban del *Handbook*, con la API de Claude** | **hecho** (25-dic-2026): el libro, entero; 0,40 dólares. Diez páginas miradas a vista y las otras 23 cotejadas con el OCR |
 | **L1c** | **El *Educational Handbook* de 1972: las 67 páginas, por la API y cotejadas con el OCR; y antes, a vista, cinco del *Handbook* que solo están cotejadas** | **hecho** (25-dic-2026): el libro, entero; 1,07 dólares (1,47 entre los dos). Las cinco del *Handbook*, sin una errata; del *Educational*, dos miradas enteras y las otras 65 cotejadas con el OCR |
-| L1c2 | Del *Educational Handbook*, las figuras y una de cada cinco páginas, a vista | pendiente, detrás de L1c |
+| L1c2 | Del *Educational Handbook*, las 14 figuras, a vista | pendiente |
+| L1c3 | Del *Educational Handbook*, una de cada cinco páginas, a vista: unas once, las de más cifras | pendiente |
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **a medias** (25-dic-2026): escrito en la rama `c1b`, sin publicar; lo que falta, al final de la sección «C1» |
@@ -36,7 +37,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | **en curso** (25-dic-2026) |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
-| G1c | Grabar la sesión, tercera parte: el escritorio con la aplicación abierta de verdad, y la prueba de diez minutos | pendiente, antes de D1 y E1 |
+| **G1c** | **Grabar la sesión, tercera parte: el escritorio con la aplicación abierta de verdad, y la prueba de diez minutos** | **en curso** (25-dic-2026), antes de D1 y E1 |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | pendiente, detrás de M1b, M1c y G1b, que cambian ventanas y mandos |

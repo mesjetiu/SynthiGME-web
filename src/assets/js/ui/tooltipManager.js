@@ -11,6 +11,22 @@
  * @module ui/tooltipManager
  */
 
+import { esperaDeApagado } from '../utils/mandosAlTacto.js';
+
+/** Lo que se queda un cartel tras levantar el dedo: lo mismo que el de una perilla (ui/knob.js). */
+const AL_TACTO_MS = 3000;
+
+// Lo que tiene cartel propio: tocarlo no es «tocar fuera»
+const _conCartel = new WeakSet();
+
+/** Ese elemento pone su cartel al tocarlo: que el toque en él no lo quite. */
+export function tieneCartel(element) {
+  _conCartel.add(element);
+}
+
+/** Cuánto se queda el cartel de un elemento tras levantar el dedo. */
+export const esperaDelCartel = (element) => esperaDeApagado(element, AL_TACTO_MS);
+
 // Conjunto de callbacks de ocultación de tooltips registrados
 const _hideCallbacks = new Set();
 
@@ -102,6 +118,8 @@ function _ensureInitialized() {
       return;
     }
     
+    for (let e = target; e; e = e.parentElement) if (_conCartel.has(e)) return;
+    
     // Cualquier otro toque oculta todos los tooltips
     hideAllTooltips();
   }, { passive: true, capture: true });
@@ -129,8 +147,14 @@ const _controlTooltipMap = new WeakMap();
  * @param {string} content - Texto del tooltip (se escapa como texto)
  */
 export function showControlTooltip(element, content) {
-  hideControlTooltip(element);
   hideOtherTooltips(_getControlHideCallback(element));
+  // Ya puesto, solo cambia lo que dice: quitarlo y poner otro parpadea
+  const puesto = _controlTooltipMap.get(element);
+  if (puesto) {
+    puesto.firstElementChild.textContent = content;
+    _positionControlTooltip(element, puesto);
+    return;
+  }
 
   const tip = document.createElement('div');
   tip.className = 'knob-tooltip';
@@ -183,7 +207,9 @@ function _getControlHideCallback(element) {
 }
 
 /**
- * Conecta hover tooltip estilizado a un elemento.
+ * Conecta hover tooltip estilizado a un elemento. Con el ratón está mientras se
+ * está encima. Con el dedo no hay «encima»: se queda unos segundos tras levantarlo,
+ * que si no, no da tiempo a leerlo; lo quitan antes tocar otra cosa o mover la vista.
  * Devuelve una función update(content) para actualizar el texto.
  * @param {HTMLElement} element - Elemento al que conectar
  * @param {string} initialContent - Texto inicial del tooltip
@@ -192,14 +218,28 @@ function _getControlHideCallback(element) {
 export function attachControlTooltip(element, initialContent) {
   let content = initialContent;
   let hovered = false;
+  let quitarlo = null;
+  tieneCartel(element);
+
+  const quedarse = () => {
+    clearTimeout(quitarlo);
+    quitarlo = setTimeout(() => {
+      quitarlo = null;
+      hideControlTooltip(element);
+    }, esperaDelCartel(element));
+  };
 
   element.addEventListener('pointerenter', () => {
+    clearTimeout(quitarlo);
+    quitarlo = null;
     hovered = true;
     showControlTooltip(element, content);
   });
-  element.addEventListener('pointerleave', () => {
+  element.addEventListener('pointerleave', (ev) => {
     hovered = false;
-    hideControlTooltip(element);
+    // El dedo se va al levantarse, y el clic que cambia el valor llega después
+    if (ev.pointerType === 'touch' && _controlTooltipMap.has(element)) quedarse();
+    else hideControlTooltip(element);
   });
 
   return {
@@ -207,6 +247,9 @@ export function attachControlTooltip(element, initialContent) {
       content = newContent;
       if (hovered) {
         showControlTooltip(element, content);
+      } else if (quitarlo && _controlTooltipMap.has(element)) {
+        showControlTooltip(element, content);
+        quedarse();
       }
     }
   };

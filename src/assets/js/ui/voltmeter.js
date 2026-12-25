@@ -20,6 +20,7 @@
 
 import { Toggle } from './toggle.js';
 import { flashGlow } from './glowManager.js';
+import { esperaDelCartel, hideOtherTooltips, registerTooltipHideCallback, tieneCartel } from './tooltipManager.js';
 import { showVoltageTooltip, showAudioTooltip } from '../utils/tooltipUtils.js';
 import outputChannelConfig from '../configs/modules/outputChannel.config.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
@@ -41,7 +42,6 @@ const DC_FULL_SCALE = VM.dcFullScale / DIGITAL_TO_VOLTAGE;
 const SIGNAL_FULL_SCALE = VM.signalFullScale / DIGITAL_TO_VOLTAGE;
 const DBM_REF_IMPEDANCE = VM.dbmRefImpedance;
 
-const TOOLTIP_AUTO_HIDE_MS = VM.tooltipAutoHideMs;
 
 export class Voltmeter {
   /**
@@ -122,9 +122,17 @@ export class Voltmeter {
     root.appendChild(toggleEl);
 
     // ── Eventos de tooltip ────────────────────────────────────────────
-    root.addEventListener('pointerenter', () => this._showTooltip());
-    root.addEventListener('pointerleave', () => this._hideTooltip());
-    root.addEventListener('pointerdown', () => this._showTooltipWithAutoHide());
+    // El interruptor va dentro y tiene el suyo: sobre él, el de la lectura no sale
+    const enLaEsfera = (ev) => !toggleEl.contains(ev.target);
+    tieneCartel(root);
+    this._quitarCartel = () => this._hideTooltip();
+    registerTooltipHideCallback(this._quitarCartel);
+    root.addEventListener('pointerover', (ev) => { if (enLaEsfera(ev)) this._showTooltip(); });
+    root.addEventListener('pointerleave', (ev) => {
+      // El dedo se va al levantarse: el cartel se queda lo que dure su espera
+      if (ev.pointerType !== 'touch') this._hideTooltip();
+    });
+    root.addEventListener('pointerdown', (ev) => { if (enLaEsfera(ev)) this._showTooltipWithAutoHide(); });
 
     this.element = root;
     return root;
@@ -539,6 +547,7 @@ export class Voltmeter {
    */
   _showTooltip() {
     if (this._tooltip) return;
+    hideOtherTooltips(this._quitarCartel);
     this._tooltip = document.createElement('div');
     this._tooltip.className = 'knob-tooltip';
     this._tooltip.innerHTML = this._generateTooltipContent();
@@ -594,7 +603,7 @@ export class Voltmeter {
   _showTooltipWithAutoHide() {
     this._showTooltip();
     if (this._tooltipTimer) clearTimeout(this._tooltipTimer);
-    this._tooltipTimer = setTimeout(() => this._hideTooltip(), TOOLTIP_AUTO_HIDE_MS);
+    this._tooltipTimer = setTimeout(() => this._hideTooltip(), esperaDelCartel(this.element));
   }
 
   // ══════════════════════════════════════════════════════════════════════════

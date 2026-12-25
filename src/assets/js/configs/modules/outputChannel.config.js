@@ -188,11 +188,6 @@ export default {
     /** Ángulo mínimo (cero de escala o extremo negativo DC) */
     needleAngleMin: -50,
     /** Ángulo máximo (fondo de escala o extremo positivo DC) */
-    needleAngleMax: 50,
-
-    // ── Tooltip ────────────────────────────────────────────────────────
-
-    /** Tiempo de auto-ocultado del tooltip (ms) */
-    tooltipAutoHideMs: 4000
+    needleAngleMax: 50
   }
 };

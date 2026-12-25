@@ -212,10 +212,10 @@ describe('Panel 7 - teclas del secuenciador', () => {
 
   it('el fondo tiene el hueco oscuro del teclado detrás de las teclas', () => {
     const bg = leer('src/assets/panels/panel7_bg.svg');
-    const m = bg.match(/<rect x="255" y="214\.2" width="250\.5" height="27"[^>]*fill="url\(#p7-hueco-teclas\)"/)
-      || bg.match(/<rect x="255" y="214\.2" width="250\.5" height="27"[^>]*class="(p7c\d+)"/);
+    const m = bg.match(/<rect x="254\.8" y="214\.2" width="250\.4" height="27"[^>]*fill="url\(#p7-hueco-teclas\)"/)
+      || bg.match(/<rect x="254\.8" y="214\.2" width="250\.4" height="27"[^>]*class="(p7c\d+)"/);
     assert.ok(m, 'falta el hueco del teclado en panel7_bg.svg');
     const primera = sitio.keys[0], ultima = sitio.keys[7];
-    assert.ok(255 <= primera.x && ultima.x + ultima.w <= 255 + 250.5, 'el hueco cubre las ocho teclas');
+    assert.ok(254.8 <= primera.x && ultima.x + ultima.w <= 254.8 + 250.4, 'el hueco cubre las ocho teclas');
   });
 });

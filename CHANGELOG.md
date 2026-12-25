@@ -216,6 +216,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **De dos dedos a uno**: al ampliar con dos dedos y levantar uno, la vista se sigue desplazando con el que queda.
+- **Los carteles, con el dedo**: el de un interruptor, un selector, un botón o un voltímetro se queda unos segundos tras tocarlo, ya con el valor nuevo. Antes se iba al levantar el dedo.
+- **Los interruptores de los voltímetros** mueven la palanca a la vez que los demás: antes cargaban su imagen en cada toque.
 - **Las flechas de los diales, en su centro**: en los paneles 1, 2, 3, 4 y 7, el ▼ que señala el cero cae en el eje de su mando (126 de 198 estaban corridos, hasta 1,8 px), y las flechas de los lados son simétricas.
 - **Los fondos, a la medida de sus controles**: la esfera de los ocho voltímetros ocupa justo la ventana de su aguja (iba 0,35 px a la derecha); la regleta de botones del osciloscopio y las franjas del secuenciador
   del panel 7, centradas y al mismo eje.

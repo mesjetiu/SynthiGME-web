@@ -209,6 +209,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Las flechas de los diales, en su centro**: en los paneles 1, 2, 3, 4 y 7, el ▼ que señala el cero cae en el eje de su mando (126 de 198 estaban corridos, hasta 1,8 px), y las flechas de los lados son simétricas.
 - **☰ con el móvil tumbado, en todos los idiomas**: en inglés, francés, alemán, portugués y checo no cabía y había que desplazarlo. Ahora va algo más apretado y se ve entero en los siete.
 - **El círculo de los tutoriales** se quedaba apartado del mando si la tarjeta gráfica le quitaba el lienzo a la página (visto en una tablet).
 - **En el escritorio, cancelar el diálogo de guardar ya no cuenta como haber guardado**: una sesión cancelada se daba por guardada, y al cerrar se perdía sin preguntar.

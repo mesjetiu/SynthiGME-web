@@ -25,6 +25,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 5 |
 | **M1** | **Los manuales, transcritos enteros, en edición moderna y con el texto bueno dentro del PDF** | pendiente |
 | S1 | Los selectores de posiciones, y los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | pendiente, **lo primero** |
+| G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026) | pendiente |
+| D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -188,6 +190,31 @@ Lo pidió Carlos el 25-dic-2026, tras verlo en la interfaz:
    va por su cuenta, y queda feo. Ha de ser parte del dial, para que aparezca y desaparezca todo a la vez, y quitarse del panel.
 
 Con tests, y mirando que siga igual lo demás: la rueda, el teclado, el menú del mando, MIDI Learn, la sala, OSC y los tutoriales que hablan de un selector («La que se repite sola»). En la web y en el escritorio.
+
+## G1. Grabar la sesión
+
+Pedido por Carlos el 25-dic-2026: guardar **lo que se hace**, no el sonido. Qué mando, cuánto y cuándo, como quien guarda una ejecución MIDI de un teclado, y que después se reproduzca en el propio Synthi.
+El SynthiGME de SuperCollider lo tenía (`classes/Utils/SGME_EventRecorder.sc`): una ventana con reproducir, grabar, abrir y guardar, y un máximo de espera entre un gesto y el siguiente para saltarse las
+pausas. En esta versión web **no existe**: solo se graba el audio, y se guardan patches quietos.
+
+- **Una sesión empieza por el patch entero** y sigue con los eventos. El de SuperCollider guardaba solo los eventos, y el resultado dependía de cómo estuviera la máquina al reproducir.
+- **Todo lo que se toca**: mandos, interruptores, pines (con su color), joysticks, pulsadores, teclados y secuenciador; y abrir un patch a mitad. Venga del ratón, del dedo, de MIDI o de OSC.
+- **Mirar antes la sala** (`src/assets/js/sala/`): ya manda de un aparato a otro cada cosa que se toca. Es casi seguro el mismo sitio donde escuchar y el mismo por donde reproducir. No hacer otro camino.
+- **Al reproducir, el Synthi se mueve a la vista**: los mandos giran y los pines aparecen. Parar, seguir, volver al principio, y un máximo de espera. Decidir qué pasa si se toca algo mientras suena.
+- **Fichero propio, con versión**, que se guarda, se abre y se comparte. Que no crezca sin medida con los arrastres, y que el momento no se vaya acumulando de error en una sesión larga.
+- **Lo que no se repite igual se dice**: el ruido, el azar, los osciladores que no arrancan en la misma fase, el micrófono y los programas de fuera.
+- ¿Abrir los `.seq` del de SuperCollider? Sus direcciones son las de OSC (`/env/2/signalLevel`): si sale barato, sí. Hay cinco de muestra en su carpeta `Events`.
+- En la web y en el escritorio, y probado con una sesión de diez minutos.
+
+## D1. Demos
+
+Pedido por Carlos el 25-dic-2026: **patches muy interesantes, muy complejos y cambiantes**, que se abren y se escuchan sin tocar nada. Va detrás de G1, porque una demo es una sesión: el patch, y lo que le
+va pasando. Se diferencian de los sonidos de ejemplo (quietos, para tocar) y de las obras de los tutoriales (se montan paso a paso, y enseñan).
+
+- De cuatro a seis, distintas entre sí, de uno a cinco minutos, con principio, desarrollo y final. Alguna que además cambie sola, con el azar y el secuenciador, y no suene dos veces igual.
+- Mientras suena se ven moverse los mandos, y se puede parar en cualquier punto y **quedarse con lo que hay** para seguir tocando.
+- Una línea que diga qué se está oyendo en cada parte.
+- Medidas como los tutoriales (que no saturen, que no se callen, lo que gastan en un móvil) y, lo que solo dice el oído, a la lista de escucha: Carlos las afina después.
 
 ## A6 a A12. Los tutoriales
 

@@ -346,7 +346,7 @@ await paso('la regleta: la luz de la clavija sigue al sonido, y un enchufe se un
   await dormir(1500);
   await page.click('[data-enchufe="out-3"]');
   for (const unido of [true, false]) {
-    await page.click('.conexiones-caja [data-sitio="0"]');
+    await page.click('.conexiones-caja button[data-sitio="0"]');
     await dormir(300);
     const { luz, ...hay } = await mira();
     assert.deepEqual(hay, { puesta: unido, unido });

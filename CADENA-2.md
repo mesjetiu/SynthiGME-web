@@ -618,6 +618,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón. Lo de la primera carrera sigue en su hoja.)*
 
+- **El primer mando del primer tutorial** (T1): haciendo lo que dice el texto (subir y, sin soltar, ir a la derecha) son dos o tres arrastres; quien solo suba necesita unos 7 en el ordenador, 11 con el móvil de pie y 13 tumbado. Si se quiere suavizar: que ese mando corra más, o que el tutorial lo deje más abajo en la pantalla.
 - **Los colores de los avisos** (S2b): verde, naranja y rojo enteros, los únicos así de vivos. Se propone el fondo oscuro de las demás ventanas con una raya del color. Se ha dejado como estaba.
 - **Poner y quitar un pin chasca** (A1), porque corta la onda donde la pille, como en el aparato. Se ha dejado. La otra opción: que entre y salga en unas milésimas; es poco trabajo.
 

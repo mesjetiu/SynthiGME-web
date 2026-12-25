@@ -71,6 +71,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **Las ventanas, de una sola familia**: las preguntas, la sala, la sesión, el registro OSC, Patches y los menús contextuales llevan el fondo, el borde y la letra de Ajustes y del menú ☰. En el móvil, las preguntas ya no llegan de borde a borde ni los avisos largos salen en una columna; y en Safari se lee el desplegable de la sesión.
 - **La pantalla de carga enseña lo que carga**: el Synthi a línea, donde se enciende cada pieza y cada panel cuando ya está hecho, y debajo, lo que está haciendo en ese momento. Cae justo encima de la escena,
   así que al quitarse no salta. Si algo tarda o no llega, lo dice. En los siete idiomas.
 - **Una nota sostenida puede bailar al grabarla en el secuenciador**, como avisa el Handbook (p. 78): si su voltaje cae entre dos de los 256 valores de la memoria, salta de uno a otro. Se quita como

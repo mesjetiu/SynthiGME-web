@@ -73,6 +73,17 @@
 
   /* Color de fondo del Synthi 100 — visble tras transparencias de SVG/JPG de panel */
   --synthi-bg-color: #e8e4e0;
+
+  /* Lo que se abre encima del Synthi: ventanas, diálogos y menús. Aquí, y no en cada uno
+     (tests/ui/ventanasUnaFamilia.test.js); los tutoriales van aparte, con su naranja */
+  --ventana-fondo: #1b1a1e;
+  --ventana-caja: #26252a;
+  --ventana-borde: rgba(255, 255, 255, 0.2);
+  --ventana-sombra: 0 10px 36px rgba(0, 0, 0, 0.6);
+  --ventana-letra: #eeece8;
+  --ventana-suave: #b4b1b8;
+  --ventana-acento: #ffb63b;
+  --ventana-velo: rgba(0, 0, 0, 0.6);
 }
 
 /* Clase utilitaria: tipografía Microgramma para títulos/etiquetas en mayúsculas.
@@ -817,6 +828,10 @@ html:-webkit-full-screen #viewportOuter {
   position: fixed;
   bottom: 100px;
   left: 50%;
+  /* Sin esto, a lo sumo media pantalla: en un móvil salía una columna que tapaba los botones */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(520px, 100vw - 32px - var(--libre-left) - var(--libre-right));
   transform: translateX(-50%) translateY(20px);
   background: rgba(0, 0, 0, 0.85);
   color: #fff;
@@ -4362,7 +4377,7 @@ body.render-performance .panel-inline-bg {
   z-index: 2000;
   display: grid;
   place-items: center;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--ventana-velo);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.14s ease-out, visibility 0.14s;
@@ -4375,8 +4390,6 @@ body.render-performance .panel-inline-bg {
 }
 
 .settings-modal {
-  --ajustes-fondo: #1b1a1e;
-  --ajustes-caja: #26252a;
   position: relative;
   display: grid;
   grid-template: minmax(0, 1fr) / 208px minmax(0, 1fr);
@@ -4384,11 +4397,11 @@ body.render-performance .panel-inline-bg {
   width: min(900px, 100vw - 48px);
   height: min(660px, 100vh - 48px);
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--ventana-borde);
   border-radius: 16px;
-  background: var(--ajustes-fondo);
-  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.6);
-  color: #eeece8;
+  background: var(--ventana-fondo);
+  box-shadow: var(--ventana-sombra);
+  color: var(--ventana-letra);
   font: 14.5px/1.3 var(--font-ui);
 }
 .settings-modal *,
@@ -4516,7 +4529,7 @@ body.render-performance .panel-inline-bg {
 .settings-group__box {
   overflow: hidden;
   border-radius: 12px;
-  background: var(--ajustes-caja);
+  background: var(--ventana-caja);
 }
 .settings-row {
   display: flex;
@@ -4691,14 +4704,14 @@ label.settings-row,
 .connections th { padding: 0; color: #aeaba5; font: 600 12px/1.15 var(--font-ui); text-align: center; }
 .connections td { padding: 0; }
 .connections thead { position: sticky; top: 0; z-index: 2; }
-.connections thead > tr > * { height: 30px; background: var(--ajustes-fondo); }
+.connections thead > tr > * { height: 30px; background: var(--ventana-fondo); }
 .connections .connections__row,
 .connections .connections__corner,
 .connections__row-group > span {
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--ajustes-fondo);
+  background: var(--ventana-fondo);
 }
 .connections .connections__row {
   font-size: 12.5px;
@@ -4814,11 +4827,11 @@ label.settings-row,
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   max-width: calc(100vw - 24px - var(--libre-left) - var(--libre-right));
   box-sizing: border-box;
-  background: rgba(20, 20, 20, 0.94);
-  color: #ddd;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  background: var(--ventana-fondo);
+  color: var(--ventana-letra);
+  border: 1px solid var(--ventana-borde);
+  border-radius: 12px;
+  box-shadow: var(--ventana-sombra);
   z-index: 1900; /* Por debajo de modales (2000) */
   font: 0.85rem var(--font-ui);
   cursor: move;
@@ -4835,7 +4848,7 @@ label.settings-row,
   justify-content: space-between;
   padding-left: 12px;
 }
-.ventana__titulo { font-weight: 600; color: #ffd54f; }
+.ventana__titulo { font-weight: 650; }
 .ventana__cerrar {
   width: 36px;
   height: 32px;
@@ -4868,7 +4881,7 @@ label.settings-row,
   .ventana__cerrar:hover { color: #fff; }
   .ventana__boton:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
 }
-.ventana :is(button, select):focus-visible { outline: 2px solid #ffd54f; outline-offset: 1px; }
+.ventana :is(button, select):focus-visible { outline: 2px solid var(--ventana-acento); outline-offset: 1px; }
 
 .ventana--sesion { width: 340px; }
 .sesion-mandos { display: flex; gap: 6px; }
@@ -4885,8 +4898,12 @@ label.settings-row,
   padding: 0 6px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 6px;
-  background: #2a2a2a;
-  color: #eee;
+  /* Safari pinta los suyos en claro, y la letra clara no se leía */
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 24px;
+  background: var(--ventana-caja) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%23eeece8' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 9px center / 9px 6px;
+  color: var(--ventana-letra);
   font: inherit;
 }
 @media (pointer: coarse) {
@@ -4917,10 +4934,10 @@ label.settings-row,
   max-width: calc(100vw - 100px);
   height: 300px;
   max-height: calc(100vh - 40px);
-  background: rgba(20, 20, 20, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  background: var(--ventana-fondo);
+  border: 1px solid var(--ventana-borde);
+  border-radius: 12px;
+  box-shadow: var(--ventana-sombra);
   display: flex;
   flex-direction: column;
   z-index: 1900; /* Por debajo de modales (2000) */
@@ -4928,6 +4945,7 @@ label.settings-row,
   font-size: 0.8rem;
   overflow: hidden;
   resize: both;
+  color: var(--ventana-letra);
 }
 
 /* IMPORTANTE: El atributo hidden no funciona con display:flex, hay que usar display:none explícitamente */
@@ -4945,14 +4963,14 @@ label.settings-row,
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  background: rgba(40, 40, 40, 0.9);
+  background: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   cursor: move;
 }
 
 .osc-log-window__title {
-  font-weight: 600;
-  color: #ffd54f;
+  font-weight: 650;
+  color: var(--ventana-letra);
   font-size: 0.85rem;
 }
 
@@ -4968,7 +4986,7 @@ label.settings-row,
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: #888;
+  color: var(--ventana-suave);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -4983,24 +5001,24 @@ label.settings-row,
 
 .osc-log-window__btn.is-active {
   background: rgba(255, 213, 79, 0.2);
-  color: #ffd54f;
+  color: var(--ventana-acento);
 }
 
 .osc-log-window__btn--close {
   font-size: 1.2rem;
-  font-weight: bold;
+  font-weight: 400;
 }
 
 .osc-log-window__btn--close:hover {
-  background: rgba(244, 67, 54, 0.3);
-  color: #ef9a9a;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
 .osc-log-window__filters {
   display: flex;
   gap: 4px;
   padding: 6px 12px;
-  background: rgba(30, 30, 30, 0.8);
+  background: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
@@ -5009,10 +5027,11 @@ label.settings-row,
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 4px;
   background: transparent;
-  color: #888;
+  color: var(--ventana-suave);
   font-size: 0.75rem;
   cursor: pointer;
   transition: all 0.15s;
+  font-family: inherit;
 }
 
 .osc-log-window__filter:hover {
@@ -5023,7 +5042,7 @@ label.settings-row,
 .osc-log-window__filter.is-active {
   background: rgba(255, 213, 79, 0.15);
   border-color: rgba(255, 213, 79, 0.4);
-  color: #ffd54f;
+  color: var(--ventana-acento);
 }
 
 .osc-log-window__log {
@@ -5115,8 +5134,7 @@ label.settings-row,
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(6px);
+  background: var(--ventana-velo);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s ease, visibility 0.2s ease;
@@ -5127,24 +5145,18 @@ label.settings-row,
   visibility: visible;
 }
 
-@media (hover: none) and (pointer: coarse) {
-  .confirm-dialog-overlay {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: rgba(0, 0, 0, 0.9);
-  }
-}
-
 .confirm-dialog {
-  width: 90%;
-  max-width: 360px;
+  width: min(360px, 100vw - 32px - var(--libre-left) - var(--libre-right));
   padding: 24px;
-  background: rgba(32, 32, 32, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--ventana-fondo);
+  border: 1px solid var(--ventana-borde);
   border-radius: 16px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--ventana-sombra);
   transform: translateY(20px) scale(0.95);
   transition: transform 0.25s ease;
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+  color: var(--ventana-letra);
 }
 
 .confirm-dialog-overlay--visible .confirm-dialog {
@@ -5153,16 +5165,16 @@ label.settings-row,
 
 .confirm-dialog__title {
   margin: 0 0 12px;
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: #ffe9a3;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--ventana-letra);
   text-align: center;
 }
 
 .confirm-dialog__message {
   margin: 0 0 20px;
   font-size: 0.9rem;
-  color: #aaa;
+  color: var(--ventana-suave);
   text-align: center;
   line-height: 1.5;
 }
@@ -5174,7 +5186,7 @@ label.settings-row,
   gap: 8px;
   margin-bottom: 20px;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--ventana-caja);
   border-radius: 8px;
 }
 
@@ -5182,12 +5194,12 @@ label.settings-row,
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: #ffd54f;
+  accent-color: var(--ventana-acento);
   cursor: pointer;
 }
 
 .confirm-dialog__remember-label {
-  color: #999;
+  color: var(--ventana-suave);
   font-size: 0.85rem;
   cursor: pointer;
   user-select: none;
@@ -5200,13 +5212,13 @@ label.settings-row,
 
 .confirm-dialog__btn {
   flex: 1;
-  padding: 12px 16px;
+  padding: 10px 8px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 10px;
-  font-size: 0.95rem;
-  font-weight: 500;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  font: 500 14.5px/1.3 var(--font-ui);
+  min-height: 44px;
 }
 
 .confirm-dialog__btn:active {
@@ -5214,8 +5226,8 @@ label.settings-row,
 }
 
 .confirm-dialog__btn--cancel {
-  background: rgba(60, 60, 60, 0.6);
-  color: #bbb;
+  background: var(--ventana-caja);
+  color: var(--ventana-letra);
 }
 
 .confirm-dialog__btn--cancel:hover {
@@ -5227,7 +5239,7 @@ label.settings-row,
 .confirm-dialog__btn--confirm {
   background: rgba(255, 180, 60, 0.2);
   border-color: rgba(255, 180, 60, 0.4);
-  color: #ffd54f;
+  color: var(--ventana-acento);
 }
 
 .confirm-dialog__btn--confirm:hover {
@@ -5252,8 +5264,7 @@ label.settings-row,
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(6px);
+  background: var(--ventana-velo);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s ease, visibility 0.2s ease;
@@ -5264,24 +5275,18 @@ label.settings-row,
   visibility: visible;
 }
 
-@media (hover: none) and (pointer: coarse) {
-  .input-dialog-overlay {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: rgba(0, 0, 0, 0.9);
-  }
-}
-
 .input-dialog {
-  width: 90%;
-  max-width: 360px;
+  width: min(360px, 100vw - 32px - var(--libre-left) - var(--libre-right));
   padding: 24px;
-  background: rgba(32, 32, 32, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--ventana-fondo);
+  border: 1px solid var(--ventana-borde);
   border-radius: 16px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--ventana-sombra);
   transform: translateY(20px) scale(0.95);
   transition: transform 0.25s ease;
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+  color: var(--ventana-letra);
 }
 
 .input-dialog-overlay--visible .input-dialog {
@@ -5290,9 +5295,9 @@ label.settings-row,
 
 .input-dialog__title {
   margin: 0 0 16px;
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: #ffe9a3;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--ventana-letra);
   text-align: center;
 }
 
@@ -5308,6 +5313,7 @@ label.settings-row,
   outline: none;
   box-sizing: border-box;
   transition: border-color 0.15s ease, background 0.15s ease;
+  font-family: inherit;
 }
 
 .input-dialog__input:focus {
@@ -5326,13 +5332,13 @@ label.settings-row,
 
 .input-dialog__btn {
   flex: 1;
-  padding: 12px 16px;
+  padding: 10px 8px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 10px;
-  font-size: 0.95rem;
-  font-weight: 500;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  font: 500 14.5px/1.3 var(--font-ui);
+  min-height: 44px;
 }
 
 .input-dialog__btn:active {
@@ -5340,8 +5346,8 @@ label.settings-row,
 }
 
 .input-dialog__btn--cancel {
-  background: rgba(60, 60, 60, 0.6);
-  color: #bbb;
+  background: var(--ventana-caja);
+  color: var(--ventana-letra);
 }
 
 .input-dialog__btn--cancel:hover {
@@ -5353,7 +5359,7 @@ label.settings-row,
 .input-dialog__btn--confirm {
   background: rgba(255, 180, 60, 0.2);
   border-color: rgba(255, 180, 60, 0.4);
-  color: #ffd54f;
+  color: var(--ventana-acento);
 }
 
 .input-dialog__btn--confirm:hover {
@@ -5369,13 +5375,13 @@ label.settings-row,
 
 /* Diálogo de la sala */
 .sala-dialog {
-  max-width: 420px;
   max-height: 92vh;
   max-height: 92dvh;
   overflow-y: auto;
   box-sizing: border-box;
   outline: none;
   padding-bottom: 0;
+  width: min(420px, 100vw - 32px - var(--libre-left) - var(--libre-right));
 }
 
 /* En un móvil apaisado no cabe entero: los botones se quedan a la vista */
@@ -5475,12 +5481,13 @@ label.settings-row,
   flex-direction: column;
   overflow: hidden;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(28, 28, 28, 0.97);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0,0,0,0.3);
+  border: 1px solid var(--ventana-borde);
+  background: var(--ventana-fondo);
+  box-shadow: var(--ventana-sombra);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s ease, visibility 0.2s ease;
+  color: var(--ventana-letra);
 }
 
 .patch-browser-modal--visible {
@@ -5519,9 +5526,9 @@ label.settings-row,
 
 .patch-browser__title {
   margin: 0;
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #eee;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--ventana-letra);
 }
 
 .patch-browser__close {
@@ -5533,7 +5540,7 @@ label.settings-row,
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: #999;
+  color: var(--ventana-letra);
   font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
@@ -5564,8 +5571,8 @@ label.settings-row,
   touch-action: manipulation;
 }
 .patch-browser__pestana[aria-selected="true"] {
-  border-bottom-color: #ffb43c;
-  color: #ffd54f;
+  border-bottom-color: var(--ventana-acento);
+  color: var(--ventana-acento);
 }
 .patch-browser__pestana:focus-visible,
 .sonidos__uno button:focus-visible {
@@ -5716,11 +5723,12 @@ label.settings-row,
   padding: 10px 12px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
-  background: rgba(40, 40, 40, 0.6);
-  color: #bbb;
+  background: var(--ventana-caja);
+  color: var(--ventana-letra);
   font-size: 0.85rem;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  font-family: inherit;
 }
 
 .patch-browser__btn:hover:not(:disabled) {
@@ -5737,7 +5745,7 @@ label.settings-row,
 .patch-browser__btn--primary {
   background: rgba(255, 180, 60, 0.15);
   border-color: rgba(255, 180, 60, 0.4);
-  color: #ffd54f;
+  color: var(--ventana-acento);
 }
 
 .patch-browser__btn--primary:hover:not(:disabled) {
@@ -7639,12 +7647,14 @@ label.settings-row,
   position: fixed;
   z-index: 10000;
   min-width: 130px;
-  background: #222;
-  border: 1px solid #444;
-  border-radius: 6px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  background: var(--ventana-fondo);
+  border: 1px solid var(--ventana-borde);
+  border-radius: 10px;
+  box-shadow: var(--ventana-sombra);
   padding: 4px 0;
   animation: pip-context-menu-fade-in 100ms ease-out;
+  font-family: var(--font-ui);
+  color: var(--ventana-letra);
 }
 
 .panel-note__ctx-item {
@@ -7653,8 +7663,8 @@ label.settings-row,
   padding: 6px 14px;
   border: none;
   background: transparent;
-  color: #e0e0e0;
-  font-size: 12px;
+  color: var(--ventana-letra);
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
@@ -7682,10 +7692,10 @@ label.settings-row,
   box-sizing: border-box;
   z-index: 9999;
   min-width: 150px;
-  background: #222;
-  border: 1px solid #444;
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  background: var(--ventana-fondo);
+  border: 1px solid var(--ventana-borde);
+  border-radius: 10px;
+  box-shadow: var(--ventana-sombra);
   padding: 4px 0;
   /* En móvil el menú (con módulo, control y MIDI) es más alto que la pantalla:
      que quepa con 8px de margen y haga scroll, en vez de quedar cortado. El
@@ -7695,6 +7705,8 @@ label.settings-row,
   overflow-y: auto;
   overscroll-behavior: contain;
   animation: pip-context-menu-fade-in 120ms ease-out;
+  font-family: var(--font-ui);
+  color: var(--ventana-letra);
 }
 
 @keyframes pip-context-menu-fade-in {
@@ -7716,11 +7728,12 @@ label.settings-row,
   padding: 8px 12px;
   border: none;
   background: transparent;
-  color: #ddd;
+  color: var(--ventana-letra);
   font-size: 13px;
   text-align: left;
   cursor: pointer;
   transition: background-color 100ms ease;
+  font-family: inherit;
 }
 
 .pip-context-menu__item:hover {
@@ -8067,24 +8080,27 @@ label.settings-row,
 .keyboard-context-menu {
   position: fixed;
   z-index: 10000;
-  background: #2a2a2a;
-  border: 1px solid #444;
-  border-radius: 6px;
+  background: var(--ventana-fondo);
+  border: 1px solid var(--ventana-borde);
+  border-radius: 10px;
   padding: 4px 0;
   min-width: 160px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-shadow: var(--ventana-sombra);
+  font-family: var(--font-ui);
   font-size: 13px;
+  color: var(--ventana-letra);
 }
 
 .keyboard-context-menu__item {
   padding: 8px 16px;
-  color: #ddd;
+  color: var(--ventana-letra);
   cursor: pointer;
   white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 8px;
+  font-size: 13px;
+  font-family: inherit;
 }
 
 .keyboard-context-menu__item svg {
@@ -8092,7 +8108,7 @@ label.settings-row,
 }
 
 .keyboard-context-menu__item:hover {
-  background: #3a3a3a;
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
 

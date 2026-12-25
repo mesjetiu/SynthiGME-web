@@ -42,18 +42,26 @@ enteros y ahí se ve lo que falla entre módulos; los tutoriales, después, sobr
 
 Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. Lo que cambia o conviene repetir:
 
-- **Hasta dos a la vez** (Carlos, 25-dic-2026: «acelerar el trabajo teniendo hasta 2 conversaciones en paralelo»; antes, de una en una). Nunca tres: **la que acaba abre una, y solo una**
-  (`create_session`, esfuerzo alto, sin `environment_id`), con el encargo entero, y solo cuando lo suyo está publicado, comprobado en la dirección publicada, con esta tabla al día, el repo
-  cerrado y su worktree quitado. Le da el primer eslabón «pendiente» de la tabla, y lo marca «en curso» **antes** de abrirla, para que la otra no coja el mismo.
-- **A12 y A13 van solas**: necesitan todo lo anterior acabado. Si la otra sigue trabajando, la que acaba no abre nada: las abre la última en terminar.
+- **Una directora y tres trabajando** (Carlos, 25-dic-2026: «una conversación directora que lo que hace es abrir esas 3 que trabajan. Cada una de esas, cuando termina, le devuelve el trabajo»; antes,
+  de dos en dos y cada una abría la siguiente). **Los eslabones ya no abren a nadie.**
+  - **La directora** no programa: elige eslabones «pendiente» de la tabla que no se pisen, los marca «en curso» con commit y push **antes** de abrirlos, y abre como mucho **tres** a la vez
+    (`create_session`, esfuerzo alto, sin `environment_id`), cada una con el encargo entero y el identificador de la directora. Mientras trabajan, espera sin sondear.
+  - **La que trabaja**, al acabar (publicado, comprobado en la dirección publicada, tabla al día, repo cerrado y worktree quitado), se lo cuenta a la directora con `send_message`: qué ha hecho, los
+    enlaces, lo que ha quedado para Carlos y lo que la siguiente deba saber. Si se atasca, también. Antes de escribir, mira en la memoria de la cadena quién dirige ahora.
+  - **La directora comprueba lo devuelto** (la tabla, la versión publicada, `git status`), pasa a Carlos un resumen corto con los enlaces, y **archiva** la conversación cuando ya no hace falta: con su
+    resumen dado y sus listas en este documento. Solo las que ha abierto ella. Después abre otra.
+  - **El relevo**: cuando pese demasiado (unos 150 k), y mejor sin ninguna trabajando, abre a la siguiente directora con el estado entero, apunta su identificador en la memoria de la cadena y avisa
+    a las que sigan trabajando. Así la profundidad solo crece con los relevos (`get_session`, `lineage`); cerca del tope, se le dice a Carlos con el mensaje de arranque para copiar.
+  - **Qué va junto**: lo que toque sitios distintos. S1 (mandos y paneles) y G1 (estado y sala) chocan poco; de tutoriales, mejor uno solo cada vez; M1 no toca `src/` y va con cualquiera.
+- **A12 y A13 van solas**: necesitan todo lo anterior acabado.
+- **Por turnos, con un cerrojo** (`flock`, uno para todas): los guiones de navegador, el escritorio y `npm test`. La memoria es de todas, y con varios navegadores el sistema mata páginas y parece que el
+  Synthi se cuelga. Otro cerrojo para publicar, desde el `git fetch` hasta comprobar la dirección publicada.
 - **Para no pisarse**: cada una, su worktree y su rama. Antes de publicar, `git fetch` y `git rebase origin/main`; los conflictos de `src/` se resuelven quedándose con lo de las dos (en `catalogo.js` y
   `textos/es.js`, los tutoriales de una y de otra, en el mismo orden en los dos ficheros). Los de `docs/` **no se resuelven a mano**: el commit del build va siempre el último, así que se quita, se
   rebasa y se vuelve a compilar. Si al subir se ha adelantado la otra, otra vez lo mismo, sin forzar nunca `main`. Y nada a medias en `main`: lo publicaría la otra al compilar.
-- **`npm test` y los recorridos de navegador de las dos a la vez** van más lentos y fallan por tiempo: ante un fallo raro, repetirlo solo antes de buscarle causa.
+- **Con otras trabajando a la vez** todo va más lento y puede fallar por tiempo: ante un fallo raro, repetirlo solo antes de buscarle causa.
 - **Al empezar**, marcar aquí el eslabón «en curso», con commit y push. Quien lo encuentre en curso o hecho no lo repite: lo dice y se para.
-- **Si queda contexto** (menos de unos 150 k usados), la misma conversación sigue con el eslabón siguiente en vez de abrir otra: la puerta del repo solo admite ocho sin archivar, y archivar lo hace
-  Carlos. Antes de abrir una, mirar que haya hueco.
-- **Al llegar al tope** de conversaciones encadenadas (`get_session`, `lineage`), avisar con `send_message` a la que coordina (su identificador, en la memoria de la cadena), y ella abre la siguiente.
+- **La puerta del repo admite ocho conversaciones sin archivar**: antes de abrir una, mirar que haya hueco.
 - **Nadie espera a Carlos.** Lo dudoso: la opción más razonable y fácil de deshacer, y apuntarla en «Para que Carlos lo decida». Lo que haya que oír o probar con las manos, en «Para que Carlos lo
   escuche o lo pruebe». Las dos, **cortas**: solo lo que de verdad cambia algo, y con cómo se deshace.
 - **El móvil de Carlos no se toca** sin que él lo diga para ese momento. Se mide en un Chromium frenado, y se deja el guion listo para el suyo.

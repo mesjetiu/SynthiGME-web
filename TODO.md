@@ -25,7 +25,6 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
 
 ## El instrumento
 
-- [ ] **Los dos amplificadores de micrófono** que en el aparato alimentan dos cualesquiera de las ocho entradas (`module_research/manual_ems_1971/NOTAS.md`).
 - [ ] **Dormir por formas de onda.** Hoy un oscilador duerme entero, cuando nada sale de él. Que no calcule las ondas que nadie usa.
 
 ## La vista

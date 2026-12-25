@@ -10,6 +10,9 @@ la raíz del repo `dist-app`, o un enlace de ese nombre a `src`.
     arranca                  # el PipeWire de prueba y dos tarjetas
     conapp                   # abre en multicanal, y dice modo, tomas y enlaces; al salir, lo que queda
     conapp design/multicanal/aplicacion/tonos.mjs      # un tono por salida y continua; se lee con tonos.py
-    conapp design/multicanal/aplicacion/entradas.mjs   # ida y vuelta por las doce entradas
+    conapp design/multicanal/aplicacion/entradas.mjs   # ida y vuelta por las doce entradas de INPUT y RETURN
+    conapp design/multicanal/aplicacion/cables.mjs     # la regleta: programas que se abren y se cierran, unir, quitar y recordar
     MIN=12 conapp design/multicanal/aplicacion/largo.mjs   # cortes en doce minutos
     para
+
+`cables.mjs` se pasa **dos veces seguidas**: la segunda comprueba que lo elegido vuelve al abrir. `env/pw-dump` es el del paquete, para que la aplicación lo encuentre.

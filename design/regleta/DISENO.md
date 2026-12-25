@@ -1,6 +1,6 @@
 # La regleta: los enchufes y la llave de encendido
 
-**Hechos los pasos 0 y 1** (25-dic-2026, R1): el dibujo, los paneles A, B, C y D, la llave y las luces. **Quedan el 2, el 3 y el 4** (R2 de `CADENA-2.md`). Encargo de Carlos (24-dic-2026): que los enchufes que hay entre los paneles de arriba y el pupitre sirvan, que se vea a dónde va cada
+**Hecha entera** (25-dic-2026): los pasos 0 y 1 en R1 y los pasos 2, 3 y 4 en R2 de `CADENA-2.md`. Cómo quedó lo segundo y en qué se aparta de lo de aquí, en «Los enchufes, cómo están hechos». Encargo de Carlos (24-dic-2026): que los enchufes que hay entre los paneles de arriba y el pupitre sirvan, que se vea a dónde va cada
 cosa y se pueda cambiar ahí mismo, sobre todo en el escritorio; que el del teclado esté siempre ocupado por su cable; y que el interruptor encienda y apague el Synthi,
 y sea lo primero que se hace al arrancar. Sustituye a lo aplazado en `QUE-FALTA.md`, 1.7, en lo que toca a la regleta.
 
@@ -19,9 +19,9 @@ Visto en las fotos de `module_research/mueble/fotos/` (05, 12, 13 y 18). La web 
 | MAINS · POWER | **una llave** | nada |
 | PANEL LIGHTS | una palanca: el alumbrado de los paneles | nada |
 | MAINS · SUPPLY | el cable de la corriente, siempre puesto | dibujo del conector vacío |
-| OPTION, CONTROL PATCHBOARD | un segundo teclado y dos peines de tensiones | nada; se quedan de adorno |
+| OPTION, CONTROL PATCHBOARD | un segundo teclado y dos peines de tensiones | nada; se quedan de adorno. Los de OPTION tampoco hacen nada en el de verdad: el *Handbook* (PDF 17) dice que «are not wired» |
 
-Las cuentas cuadran solas: 8 + 4 + 4 salidas y 8 + 4 entradas son **las 16 y 12 tomas** que la aplicación de Linux ya da al sistema. Cada enchufe es una toma.
+Las cuentas cuadran solas: 8 + 4 + 4 salidas y 8 + 4 entradas son **las 16 y 12 tomas** que la aplicación de Linux ya da al sistema. Cada enchufe es una toma. Con MIC AMP son 14 entradas.
 
 ## Cuatro paneles más: A, B, C y D
 
@@ -42,7 +42,7 @@ igual, ha de tratarse igual». Cada placa deja de ser parte del fondo y pasa a s
 
 - **Son muy anchos y bajos.** En un móvil de pie, la placa entera deja cada enchufe en unos 25 píxeles: se toca su celda entera, no solo el dibujo, y se puede ampliar más. La ventana nace con su
   forma; el mínimo de hoy (150 px de lado, `MIN_PIP_SIZE`) la haría de unos 750 de ancho, más que un móvil: para estas, otro.
-- **La caja de conexiones se abre dentro del panel**, debajo de la placa: en una ventana, la ventana crece hacia abajo. Así vale igual en el mueble y fuera.
+- **La caja de conexiones se abre junto al enchufe**, encima de todo y a tamaño de dedo, esté el panel en el mueble o en su ventana. Dentro del panel, en un móvil, no se podría leer.
 - **En la vista general van hundidos y en perspectiva**, y al acercarse, de frente, como ya hace el dibujo.
 - **Reiniciar el panel** deja las conexiones como de serie, tras preguntar. No entran en el patch: son de cada equipo, como hoy.
 - **Con el D fuera**, la llave se gira en su ventana.
@@ -82,7 +82,19 @@ La tabla se queda para quien prefiera verlo todo junto.
 
 **El teclado**: la caja gris, su cinta y su cable hasta el teclado de abajo. No se desenchufa. Tocarla lleva al teclado.
 
-**MIC AMP**: se enchufa un micrófono y se elige a qué entrada va. Es el pendiente de `QUE-FALTA.md`, 1.10.
+**MIC AMP**: se enchufa un micrófono y se elige a qué entrada va.
+
+### Los enchufes, cómo están hechos
+
+- **Una sola verdad**: `regleta/conexiones.js` cambia las tablas de Ajustes › Audio, no tiene las suyas. En el multicanal de Linux, los sitios son los programas y tarjetas abiertos (`electron/patchbay.cjs`).
+- **La clavija y la etiqueta van en la foto del panel**, así que de lejos no cuestan nada; solo se rehace la foto al cambiar una conexión. La letra a mano son trazos propios (`ui/letraDeCinta.js`), sin bajar ninguna
+  tipografía. La luz de la clavija va aparte, en `ui/capasVivas.js`, con cinco escalones de −60 a −8 dB.
+- **Tocar** un enchufe, de lejos o de cerca, acerca la vista a su panel, si no se ve ya grande, y abre la caja. Con la vista bloqueada, la abre sin moverla. El doble toque sigue siendo acercar y volver.
+- **Se deshace y se rehace** como los mandos y los pines, y no entra en los patches.
+- **MIC AMP**: el plano es el D100-11 C1 (manual técnico, PDF 40): dos operacionales, de 44 a 70 dB, y no deja pasar la continua. Eso es para un micrófono a secas; el de un ordenador llega ya amplificado por la
+  tarjeta, así que aquí sube 20 dB. De serie, a INPUT 1 y 2, como dice el *Handbook* (PDF 17).
+- **Lo elegido en Linux se recuerda por el nombre** del programa y vuelve al abrirlo. Una salida que se quedaría muda va mientras a la tarjeta por defecto.
+- Se comprueba con `probar_conexiones.mjs`, aquí al lado (`servir.mjs` lo sirve), y con `design/multicanal/aplicacion/cables.mjs` contra un PipeWire de verdad.
 
 ## La llave
 
@@ -163,13 +175,13 @@ un segundo teclado que la web no tiene: propuesto dibujarla, como en la foto, si
 0. *(Hecho.)* **El dibujo, igual que las fotos**, en los dos armarios (el hundido y el de frente), con las fotos al lado para comparar.
    Y las cuatro placas, **convertidas en los paneles A, B, C y D**, con todo lo de los otros.
 1. *(Hecho.)* **La llave** (y el alumbrado), con la caja del teclado y el cable de la corriente siempre puestos. Es lo que ve todo el mundo.
-2. **Clavijas y etiquetas**: que la regleta diga la verdad de lo que hay en Ajustes. Tocar una lleva a su tabla.
-3. **La caja de conexiones**, con los canales de la tarjeta.
-4. **Los programas del sistema**, en Linux. Y MIC AMP.
+2. *(Hecho.)* **Clavijas y etiquetas**: que la regleta diga la verdad de lo que hay en Ajustes. Tocar una lleva a su tabla.
+3. *(Hecho.)* **La caja de conexiones**, con los canales de la tarjeta.
+4. *(Hecho.)* **Los programas del sistema**, en Linux. Y MIC AMP.
 
 El 0 y el 1 convienen **antes de escribir los tutoriales que quedan**: la llave cambia cómo empiezan todos.
 
-## Por comprobar al empezar
+## Lo que había que comprobar
 
 - La regleta va hundida y en perspectiva en la vista general, y de frente al acercarse: clavijas y cables se pintan en el lienzo con lo demás, y las luces, aparte (`ui/capasVivas.js`). Que no
   baje de fluidez en el móvil.
@@ -189,3 +201,4 @@ Dijo que se haga («hay que hacer esto bien») sin entrar en estas; se hace lo p
 6. **Las teclas**: `E` para la llave, `O` para la sala a oscuras y `L` para PANEL LIGHTS. Se cambian en Ajustes.
 7. **En una sala compartida, cada aparato tiene su llave.** Si el que lleva el secuenciador está apagado, no corre.
 8. **Cuánto se ve a oscuras** (`REPARTO`): a ojo, sin una foto del Synthi con la sala apagada.
+9. **Los 20 dB de MIC AMP**, a ojo: `ganancia`, en `configs/modules/microphoneAmp.config.js`.

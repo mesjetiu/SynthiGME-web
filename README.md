@@ -17,7 +17,7 @@ Puedes usar el sintetizador ahora mismo entrando en el siguiente enlace:
 *Funciona en Chrome, Edge, Firefox y Safari (versiones recientes).*
 
 ### 🖥️ Versión de Escritorio
-También hay una aplicación de escritorio para Windows y Linux, con menú completo, OSC y audio multicanal (16 salidas y 12 entradas en Linux). **Todavía no hay descargas publicadas**: de momento hay que compilarla ([DEVELOPMENT.md](DEVELOPMENT.md)). En Linux salen un `.deb` (el que conviene en Ubuntu y Debian) y un AppImage, que no se instala.
+También hay una aplicación de escritorio para Windows y Linux, con menú completo, OSC y audio multicanal (16 salidas y 14 entradas en Linux). **Todavía no hay descargas publicadas**: de momento hay que compilarla ([DEVELOPMENT.md](DEVELOPMENT.md)). En Linux salen un `.deb` (el que conviene en Ubuntu y Debian) y un AppImage, que no se instala.
 
 ### ▶️ Primeros pasos
 1. Abre el enlace y **gira la llave**, que brilla abajo a la derecha del armario: el Synthi se abre apagado, y basta un clic o un toque en ella. En el móvil, ponlo en horizontal.
@@ -90,7 +90,8 @@ Cada módulo sale de los planos de la máquina de Cuenca (Datanomics, 1982), y s
 | **Flujo de señal** | Al pasar por un módulo o un pin se ilumina de dónde viene la señal y a dónde va. |
 | **Menú de cada mando** | Con clic derecho o pulsación larga: reiniciar el mando, el módulo o el panel, y lo que toque en cada sitio. |
 | **Notas** | Papeles de colores para dejar encima de los paneles. |
-| **Audio multicanal** | 16 salidas y 12 entradas en la aplicación de Linux. [Más información](MULTICHANNEL.md). |
+| **Los enchufes** | La regleta de debajo de los paneles dice a dónde va cada salida y de dónde viene cada entrada, en etiquetas de cinta. Tocar un enchufe abre su caja de conexiones: unir, quitar y dejar como de serie. En la aplicación de Linux, también con otros programas (Ardour, un navegador…). |
+| **Audio multicanal** | 16 salidas y 14 entradas en la aplicación de Linux. [Más información](MULTICHANNEL.md). |
 
 Y una sorpresa escondida en los joysticks.
 

@@ -1,6 +1,6 @@
 # Más de dos canales, sin programa nativo (diciembre de 2026)
 
-> **Hecho en la aplicación de escritorio para Linux** (24-dic-2026): 16 salidas y 12 entradas, cada una con su toma. Cómo se usa, en `MULTICHANNEL.md`; aquí, lo medido y
+> **Hecho en la aplicación de escritorio para Linux** (24-dic-2026): 16 salidas y 14 entradas (las 12 de lo medido aquí y las dos de MIC AMP), cada una con su toma. Cómo se usa, en `MULTICHANNEL.md`; aquí, lo medido y
 > el porqué. En la web, lo que salió gratis: donde el sistema dé más de dos canales, cada uno va ya por el suyo.
 
 Se daba por imposible («Chromium limita a 2, por privacidad»). **No lo es.** Medido con un servidor de sonido de prueba y tarjetas virtuales, un tono distinto por
@@ -35,7 +35,7 @@ canal y grabando lo que llega a cada toma:
 ## Lo que saca y mete el Synthi
 
 - **Salidas, 16**: los 8 canales del panel 7, los 4 envíos y las 2 mezclas estéreo. En Linux, justo dos tarjetas virtuales de 8.
-- **Entradas, 12**: los 8 amplificadores de entrada y los 4 retornos. En Chromium, seis pares estéreo.
+- **Entradas, 14**: los 8 amplificadores de entrada, los 4 retornos y los 2 de MIC AMP. Lo medido abajo es de cuando eran 12.
 
 El programa nativo que había daba 12 salidas y 8 entradas, y los envíos y retornos compartían puertos con los demás.
 

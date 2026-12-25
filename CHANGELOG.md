@@ -8,6 +8,11 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **La regleta, enchufada de verdad**: cada enchufe usado lleva su clavija y una etiqueta de cinta que dice a dónde va, con una luz que sigue al sonido. Tocar un enchufe abre su **caja de
+  conexiones**: se une tocando un sitio o arrastrando el cable, y se quita tocándolo; con el botón derecho, desconectar, dejar como de serie o verlo en Ajustes. Son las mismas conexiones de
+  Ajustes → Audio, y ahora se pueden deshacer.
+  - **Con otros programas**, en la aplicación de Linux en multicanal: las tarjetas y los programas abiertos (Ardour, un navegador…) salen en la caja, y lo elegido vuelve al abrirlos otra vez.
+- **MIC AMP**: los dos amplificadores de micrófono (plano D100-11 de 1982), cada uno a la entrada que se elija.
 - **La llave**: el Synthi se abre apagado, como el de verdad, y lo primero es girarla. Brilla abajo a la derecha del armario y vale tocarla sin acercarse. Se encienden la luz de los paneles, las cifras y el
   osciloscopio, y el sonido entra sin golpe. Apagado se puede montar igual, no suena y no gasta batería; y al apagarlo no se pierde nada. También en ☰, en el menú de escritorio y con la `E`. Los tutoriales
   y los sonidos de ejemplo empiezan por ella. Para saltársela: Ajustes → General → «Encenderlo al abrir».

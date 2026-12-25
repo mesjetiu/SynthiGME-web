@@ -63,7 +63,7 @@ Los pocos que quedan por debajo son botones de 36 px en filas más altas.
 
 ## Cómo se comprueba
 
-- `node design/ajustes/ver.mjs <carpeta> movil|pie|pc [idioma]`: capturas y medidas. Con `GIRA=1`, girándolo con la ventana abierta; con `MULTI=1`, con las 16 salidas y las 12 entradas.
+- `node design/ajustes/ver.mjs <carpeta> movil|pie|pc [idioma]`: capturas y medidas. Con `GIRA=1`, girándolo con la ventana abierta; con `MULTI=1`, con las 16 salidas y las 14 entradas.
 - Los cruces, uno a uno, y lo guardado por tarjeta: `tests/ui/audioSettingsModalDispositivos.test.js`. Con sonido de verdad: `scripts/tools/comprobar-envios.mjs`, y `design/multicanal/aplicacion/` para el multicanal.
 - En el escritorio: `design/electron/probar_escritorio.mjs`, que pulsa el menú nativo opción por opción.
 

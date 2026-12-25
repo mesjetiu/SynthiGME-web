@@ -165,7 +165,8 @@ el `Synthi 100 Technical Manual` y los extractos de 1982 que ya hay en
 
 - **Dos amplificadores de micrófono** que pueden alimentar dos cualesquiera de
   los ocho canales de entrada. Es justo lo que está apuntado en `TODO.md`
-  («Hay 2 entradas de micro tras input amplifiers»): ahora tiene fuente.
+  («Hay 2 entradas de micro tras input amplifiers»): ahora tiene fuente. Hechos en diciembre de 2026: MIC AMP,
+  en la regleta (`src/assets/js/modules/microphoneAmp.js`).
 - Entradas de línea: máximo 1,8 V AC rms o ±2,5 V DC, distorsión máxima 0,1 %.
 - Los ocho canales de salida comparten buses: «Pan... distributes the output
   to between the left and right bus, **these being common to four of the eight

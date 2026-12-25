@@ -13,8 +13,8 @@ diciembre de 2026: `module_research/<módulo>/comprobacion_2026-12.md` o `NOTAS.
 
 ### 1.7 Los enchufes y los cables
 
-**La regleta** (los enchufes entre los paneles de arriba y el pupitre) y la llave de encendido, pedidas por Carlos el 24-dic-2026: `design/regleta/DISENO.md`. Los paneles, la llave y las luces
-están hechos (25-dic-2026); quedan las clavijas, la caja de conexiones y MIC AMP (R2 de la cadena).
+**La regleta** (los enchufes entre los paneles de arriba y el pupitre) y la llave de encendido, pedidas por Carlos el 24-dic-2026: `design/regleta/DISENO.md`. **Hechas** (25-dic-2026):
+cada enchufe dice a dónde va y se cambia ahí, con los canales de la tarjeta y, en Linux, con otros programas.
 Lo que sigue es la idea de antes, que para el osciloscopio y el frecuencímetro sigue aplazada.
 
 El Synthi no se conecta solo con pines: tiene enchufes a la vista, y en la web son
@@ -27,8 +27,6 @@ Lo que hay, y lo que se ganaría:
   señal: hoy sus botones funcionan, pero sin cable el disparo espera), las entradas CH1 y
   CH2, y la salida Cal 1V (cuadrada de 1 V y ~1 kHz).
 - **Frecuencímetro**: RATIO INPUT, sin la que FREQUENCY RATIO y TIME INTERVAL no miden.
-- **Regleta de conectores**, bajo los paneles 1 a 4: entradas, salidas individuales, envíos
-  y retornos. Es la «regleta funcional» de `module_research/mueble/estudio.md`.
 
 Propuesta, sin decidir: tocar un enchufe, elegir con qué se une y que el cable quede
 dibujado encima del mueble, también de lejos; tocarlo otra vez lo quita; se guarda en el
@@ -42,13 +40,13 @@ Hecho: `module_research/invertor_buffer/NOTAS.md`.
 
 ### 1.9 «Option 1», del panel 4
 
-Un mando dibujado que no hace nada. No tiene fila ni columna en las matrices, y no se ha encontrado para qué servía. Una pista: en la regleta, el enchufe OPTION 1 lleva
-pegado «KEYBOARD B».
+Un mando dibujado que no hace nada, y así era: el *Handbook* (PDF 17) dice que el mando y los dos enchufes OPTION «are not wired», y que se ponen por si el estudio quiere añadir algo. En Cuenca
+se usó el enchufe 1 para un segundo teclado: lleva pegado «KEYBOARD B». **No hay nada que hacer.**
 
 ### 1.10 Los dos amplificadores de micrófono
 
-Podían alimentar dos cualesquiera de las ocho entradas (`module_research/manual_ems_1971/NOTAS.md`). La máquina de Cuenca los tiene: MIC AMP 1 y 2, en la regleta
-(`module_research/mueble/fotos/05_regleta_input_amplifiers.jpg`).
+Hechos (25-dic-2026): MIC AMP 1 y 2, en la regleta. Cada uno a la entrada que se elija; de serie, la 1 y la 2. El plano (D100-11 C1) da de 44 a 70 dB, para un micrófono a secas; aquí, +20 dB sobre lo
+que da la tarjeta. Falta oírlo con un micrófono de verdad.
 
 ---
 

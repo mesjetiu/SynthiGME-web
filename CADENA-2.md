@@ -160,7 +160,8 @@ quedan porque la llave cambia cómo empiezan todos.
 - **R1**: los pasos 0 y 1. Una sola lista de paneles; el dibujo corregido contra las fotos; los cuatro paneles nuevos con zoom, ventana y todo lo de los demás; la llave, el alumbrado, el teclado y la
   corriente siempre enchufados. Los tutoriales y sonidos que ya hay han de seguir valiendo: empiezan por la llave si está apagado. Dejarle a Carlos, por enlace, el dibujo al lado de las fotos.
   **Hecho el 25-dic-2026**, con lo que Carlos pidió esa noche: la sala a oscuras. Los guiones de `design/` abren ahora el Synthi encendido (`synthigme-encender-al-abrir`), y esperan once paneles.
-- **R2**: los pasos 2, 3 y 4. La cadena se paró al acabar R1, por el tope de conversaciones encadenadas: R2 la abre Carlos.
+- **R2**: los pasos 2, 3 y 4. **Hecho el 25-dic-2026.** Cada enchufe lleva su clavija y una etiqueta que dice a dónde va; tocarlo abre su caja de conexiones, y ahí se une y se quita. En la aplicación de Linux, con
+  los programas abiertos; y MIC AMP funciona. Lo que se aparta del diseño, en `design/regleta/DISENO.md`.
 
 Todo, también en el escritorio, y medido en el Chromium frenado: que el mueble no pierda fluidez.
 
@@ -220,7 +221,7 @@ siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si l
 - **OSC en un Linux con cortafuegos** (P1): lo que mandan otros aparatos no entra si el puerto 57121/udp está cerrado, y en el ordenador de pruebas lo está. No se ha tocado. Se abre con `sudo ufw allow 57121/udp`.
 - **Safari de verdad** (P1): sin un Mac ni un iPhone, solo se prueba su motor. Se podría en los Mac de GitHub Actions, que gastan cuota, o con un iPhone prestado.
 
-- **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, las teclas `E`, `O` y `L`, cada aparato de la sala con su llave, etiquetas de cinta), al final de `design/regleta/DISENO.md`.
+- **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, las teclas `E`, `O` y `L`, cada aparato de la sala con su llave, etiquetas de cinta, los 20 dB de MIC AMP), al final de `design/regleta/DISENO.md`.
 
 ## Para que Carlos lo escuche o lo pruebe
 
@@ -244,3 +245,7 @@ siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si l
 - **La llave** (R1): al abrir, ¿se entiende que hay que girarla? Al encender, ¿entra el sonido sin golpe, y tarda lo justo? Y al apagar con algo sonando, ¿se va limpio?
 - **La sala a oscuras** (R1): ☰ → Sala a oscuras, y luego bajar la luz de los paneles. ¿Se parece a tenerlo delante con la luz apagada, o ha de verse más o menos?
 - **En el móvil, con la sala a oscuras** (R1): acercarse y alejarse. ¿Va igual de suave? En el ordenador de pruebas, sí.
+- **La caja de conexiones** (R2): tocar un enchufe de los de debajo de los paneles, en el móvil y en el ordenador. ¿Se entiende sin explicarlo? ¿Se lee la letra de las etiquetas?
+- **MIC AMP** (R2), con un micrófono: tocar el enchufe del MIC AMP 1, unirlo, y subir INPUT 1. ¿Llega con fuerza bastante, o de más?
+- **La luz de las clavijas** (R2): ¿sigue bien al sonido, o distrae?
+- **La regleta con Ardour** (R2), en Linux y en multicanal: abrir Ardour, tocar un enchufe y unirlos. Cerrar los dos, volver a abrirlos: ¿sigue el cable? Está probado con programas de prueba, no con Ardour.

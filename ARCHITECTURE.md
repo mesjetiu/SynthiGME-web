@@ -114,7 +114,7 @@ lo que permite probarlas con un `app` mínimo construido en el test.
 | `routingSetup.js` | `setupAudioRouting()`, `setupControlRouting()` | Compila los blueprints de los paneles 5 y 6 (`blueprintMapper`) en los mapas `rowMap`/`colMap`/`sourceMap`/`destMap` y registra el `onToggle` de cada `LargeMatrix` |
 | `moduleManager.js` | `findModuleById()`, `getModulesForPanel()`, `resetModule()`, `resetToDefaults()` | Localiza módulos por id (`panel1-filter-2`, `panel3-osc-1`…) y hace los reinicios contextuales del menú contextual: un control, un módulo, un panel o todo el patch. `resetToDefaults()` y `applyPatch()` cambian todo con el sonido bajado unas centésimas (`engine.conElSonidoBajado`), para que no chasque. Termina con `dormancyManager.flushPendingUpdate()` para que el estado dormido sea coherente en el mismo tick |
 | `stateSerializer.js` | `serializeCurrentState(app)`, `applyPatch(patchData, app, deps)` | Formato de patch v2 (sección 4): recorre los módulos que implementan `serialize()`/`deserialize()` y las dos matrices grandes. `deps` permite inyectar `sessionManager` y `flashGlow` en tests |
-| `audioSetup.js` | `ensureAudio()`, `restoreMultichannelIfSaved()`, `activateMultichannelOutput()`, `deactivateMultichannelOutput()`, `activateMultichannelInput()`, `deactivateMultichannelInput()`, `ensureSystemAudioInput()` | Arranque del `AudioContext` y espera del worklet; activación del multicanal, por `multicanal.js` (16 salidas y 12 entradas): MULTICHANNEL.md; y de la entrada de micrófono/línea del sistema |
+| `audioSetup.js` | `ensureAudio()`, `restoreMultichannelIfSaved()`, `activateMultichannelOutput()`, `deactivateMultichannelOutput()`, `activateMultichannelInput()`, `deactivateMultichannelInput()`, `ensureSystemAudioInput()` | Arranque del `AudioContext` y espera del worklet; activación del multicanal, por `multicanal.js` (16 salidas y 14 entradas): MULTICHANNEL.md; y de la entrada de micrófono/línea del sistema |
 | `uiInitializer.js` | `setupUI()`, `setupAudioSettingsModal()`, `setupSettingsModal()`, `setupPatchBrowser()`, `setupUndoRedo()`, `setupRecording()`, `setupDormancyManager()`, `setupOptimizationListeners()` | Cablea los modales y managers globales con la instancia de `App` (listeners de eventos `synth:*`, preferencias de `localStorage`) |
 
 Orden de arranque (`App` constructor → `DOMContentLoaded` en `app.js`):
@@ -800,6 +800,21 @@ Montajes enteros, también como datos (`catalogo.js`), con los mandos por su nom
 ### 3.6.5 La llave y las luces
 
 El Synthi se abre apagado. `utils/corriente.js` guarda si está encendido, PANEL LIGHTS y la luz de la sala, y dice cuánta luz le llega a cada sitio (`luces()`); `encendido.js` gira la llave. Apagado, todo se monta igual en un `AudioContext` suspendido, y solo `AudioEngine.despertar()` lo reanuda. La luz la aplican el lienzo (`utils/escenaMueble.js`, `ui/capasVivas.js`) y, en HTML, un velo por panel (`ui/velosPaneles.js`). Lo que se toca está en `ui/panelD.js`, y la llave que brilla al abrir, en `ui/llave.js`. Sucesos: `synth:alternarEncendido` lo pide, y `synth:encendidoChange`, `synth:visoresChange` y `synth:lucesChange` lo cuentan. Por qué así: `design/regleta/DISENO.md`.
+
+### 3.6.6 La regleta: los enchufes (`src/assets/js/regleta/`)
+
+Los paneles A, B y C son las conexiones con el equipo, y no hay otras: lo que se cambia aquí es la tabla de Ajustes › Audio (`AudioSettingsModal`), que las guarda por tarjeta y las aplica.
+
+| Fichero | Qué hace |
+|---|---|
+| `regleta/enchufes.js` | La lista: qué enchufe es cada uno, dónde está y a qué fila o columna de las tablas corresponde |
+| `regleta/conexiones.js` | A qué sitios puede ir, a cuáles va, unir, quitar y dejar como de serie. No sabe cómo se ve |
+| `regleta/sistema.js` | En Linux, los sitios son los programas y tarjetas abiertos (`electron/patchbay.cjs`) |
+| `regleta/niveles.js` | Cuánto suena cada enchufe, para la luz de su clavija. Solo mide encendido, a la vista y con clavija |
+| `ui/regletaClavijas.js`, `ui/letraDeCinta.js` | Las clavijas y las etiquetas, que van en la foto del panel; la luz, en `ui/capasVivas.js` |
+| `ui/cajaDeConexiones.js`, `ui/regleta.js` | La caja, y qué se toca para abrirla |
+
+Al cambiar algo, `synth:conexionesChange`. MIC AMP es `modules/microphoneAmp.js`.
 
 ### 3.7 Internacionalización (`src/assets/js/i18n/`)
 
@@ -2452,8 +2467,8 @@ window.menuAPI = {
 
 ### Audio multicanal
 
-En Linux con PipeWire, 16 salidas y 12 entradas, cada una con su toma. La aplicación arranca su propio `pipewire-pulse`, con las tarjetas virtuales del Synthi, antes de que Chromium se
-conecte al sonido; si no se puede, estéreo. Uso y piezas, en [MULTICHANNEL.md](MULTICHANNEL.md); lo medido, en
+En Linux con PipeWire, 16 salidas y 14 entradas, cada una con su toma. La aplicación arranca su propio `pipewire-pulse`, con las tarjetas virtuales del Synthi, antes de que Chromium se
+conecte al sonido; si no se puede, estéreo. `patchbay.cjs` sigue los programas y tarjetas abiertos (`pw-dump -m`) y une las tomas con ellos (`pw-link`); la página lo ve por `multicanalAPI.cables`. Uso y piezas, en [MULTICHANNEL.md](MULTICHANNEL.md); lo medido, en
 [MULTICANAL-WEB.md](MULTICANAL-WEB.md).
 
 ### Los paquetes

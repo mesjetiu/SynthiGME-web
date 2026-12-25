@@ -6965,14 +6965,86 @@ sesion.rewind:
   pt: "Voltar ao início"
   cs: "Zpět na začátek"
 
-sesion.skip:
-  en: "Shorten long waits (2 s at most)"
-  es: "Acortar las esperas (2 s como mucho)"
-  fr: "Raccourcir les attentes (2 s maximum)"
-  de: "Lange Pausen kürzen (höchstens 2 s)"
-  it: "Accorcia le attese (2 s al massimo)"
-  pt: "Encurtar as esperas (2 s no máximo)"
-  cs: "Zkrátit pauzy (nejvýš 2 s)"
+sesion.window:
+  en: "Session window"
+  es: "Ventana de la sesión"
+  fr: "Fenêtre de la session"
+  de: "Sitzungsfenster"
+  it: "Finestra della sessione"
+  pt: "Janela da sessão"
+  cs: "Okno relace"
+
+sesion.window.open:
+  en: "Open…"
+  es: "Abrir…"
+  fr: "Ouvrir…"
+  de: "Öffnen…"
+  it: "Apri…"
+  pt: "Abrir…"
+  cs: "Otevřít…"
+
+sesion.window.save:
+  en: "Save"
+  es: "Guardar"
+  fr: "Enregistrer"
+  de: "Speichern"
+  it: "Salva"
+  pt: "Salvar"
+  cs: "Uložit"
+
+sesion.window.recording:
+  en: "Recording"
+  es: "Grabando"
+  fr: "Enregistrement"
+  de: "Aufnahme"
+  it: "Registrazione"
+  pt: "Gravando"
+  cs: "Nahrávám"
+
+sesion.window.unsaved:
+  en: "Not saved"
+  es: "Sin guardar"
+  fr: "Non enregistrée"
+  de: "Nicht gespeichert"
+  it: "Non salvata"
+  pt: "Não salva"
+  cs: "Neuloženo"
+
+sesion.window.empty:
+  en: "Nothing recorded"
+  es: "Nada grabado"
+  fr: "Rien d'enregistré"
+  de: "Nichts aufgenommen"
+  it: "Niente di registrato"
+  pt: "Nada gravado"
+  cs: "Nic nahraného"
+
+sesion.wait:
+  en: "Longest wait"
+  es: "Espera máxima"
+  fr: "Attente maximale"
+  de: "Längste Pause"
+  it: "Attesa massima"
+  pt: "Espera máxima"
+  cs: "Nejdelší pauza"
+
+sesion.wait.none:
+  en: "As played"
+  es: "Como se tocó"
+  fr: "Comme joué"
+  de: "Wie gespielt"
+  it: "Come suonato"
+  pt: "Como foi tocado"
+  cs: "Jak se hrálo"
+
+sesion.lost.quit:
+  en: "There is a recorded session that has not been saved, and it will be lost. Continue anyway?"
+  es: "Hay una sesión grabada sin guardar y se va a perder. ¿Seguir de todas formas?"
+  fr: "Une session enregistrée n'a pas été sauvegardée et sera perdue. Continuer quand même ?"
+  de: "Eine aufgenommene Sitzung ist nicht gespeichert und geht verloren. Trotzdem fortfahren?"
+  it: "C'è una sessione registrata non salvata e andrà persa. Continuare comunque?"
+  pt: "Há uma sessão gravada que não foi salva e será perdida. Continuar mesmo assim?"
+  cs: "Nahraná relace není uložená a ztratí se. Přesto pokračovat?"
 
 sesion.save:
   en: "Save the session"
@@ -7019,15 +7091,6 @@ sesion.lose.no:
   pt: "Manter"
   cs: "Ponechat"
 
-sesion.toast.recording:
-  en: "Recording what you play. To stop: ☰ → Session"
-  es: "Grabando lo que tocas. Para parar: ☰ → Sesión"
-  fr: "J'enregistre ce que vous jouez. Pour arrêter : ☰ → Session"
-  de: "Aufnahme läuft. Zum Stoppen: ☰ → Sitzung"
-  it: "Registro quello che suoni. Per fermare: ☰ → Sessione"
-  pt: "Gravando o que você toca. Para parar: ☰ → Sessão"
-  cs: "Nahrávám, co hraješ. Zastavit: ☰ → Relace"
-
 sesion.toast.recorded:
   en: "Session recorded: {time}. In ☰ → Session you can play it and save it"
   es: "Sesión grabada: {time}. En ☰ → Sesión se reproduce y se guarda"
@@ -7054,15 +7117,6 @@ sesion.toast.saved:
   it: "Sessione salvata"
   pt: "Sessão salva"
   cs: "Relace uložena"
-
-sesion.toast.opened:
-  en: "{name}, {time}. To play it: ☰ → Session"
-  es: "{name}, {time}. Para reproducirla: ☰ → Sesión"
-  fr: "{name}, {time}. Pour la lire : ☰ → Session"
-  de: "{name}, {time}. Zum Abspielen: ☰ → Sitzung"
-  it: "{name}, {time}. Per riprodurla: ☰ → Sessione"
-  pt: "{name}, {time}. Para reproduzi-la: ☰ → Sessão"
-  cs: "{name}, {time}. Přehrát: ☰ → Relace"
 
 sesion.toast.failed:
   en: "That could not be done with the session"

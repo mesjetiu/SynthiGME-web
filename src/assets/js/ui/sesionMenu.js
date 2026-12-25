@@ -9,15 +9,15 @@ import { rotular } from '../i18n/index.js';
 
 /** Qué se ofrece y cuándo: [id, lo que se pide, clave del texto según el estado, si está] */
 export const OPCIONES_SESION = [
+  ['btnSesionVentana', 'ventana', () => 'sesion.window', () => true],
   ['btnSesionGrabar', 'grabar', (e) => (e.grabando ? 'sesion.stop' : 'sesion.record'), () => true],
   ['btnSesionTocar', 'tocar', (e) => ({ sonando: 'sesion.pause', pausa: 'sesion.resume' }[e.estado] ?? 'sesion.play'), (e) => e.hay],
   ['btnSesionPrincipio', 'principio', () => 'sesion.rewind', (e) => e.hay && e.estado !== 'parado'],
-  ['btnSesionEsperas', 'esperas', () => 'sesion.skip', (e) => e.hay],
   ['btnSesionGuardar', 'guardar', () => 'sesion.save', (e) => e.hay],
   ['btnSesionAbrir', 'abrir', () => 'sesion.open', () => true]
 ];
 
-export const SESION_EN_REPOSO = { grabando: false, estado: 'parado', hay: false, esperas: false };
+export const SESION_EN_REPOSO = { grabando: false, estado: 'parado', hay: false, guardada: true, nombre: '', espera: null };
 
 /**
  * @param {HTMLElement} pagina - donde van las opciones
@@ -30,8 +30,7 @@ export function ponerSesion(pagina, { cerrar, alCambiar }) {
     boton.id = id;
     boton.className = 'pip-menu__item';
     boton.addEventListener('click', () => {
-      // Las esperas se prueban; lo demás ya no necesita el menú delante
-      if (pedido !== 'esperas') cerrar();
+      cerrar();
       document.dispatchEvent(new CustomEvent(`sesion:${pedido}`));
     });
     pagina.append(boton);
@@ -39,10 +38,6 @@ export function ponerSesion(pagina, { cerrar, alCambiar }) {
       rotular(boton, texto(estado));
       boton.disabled = !esta(estado);
       boton.classList.toggle('is-disabled', boton.disabled);
-      if (pedido === 'esperas') {
-        boton.setAttribute('aria-pressed', String(estado.esperas));
-        boton.classList.toggle('is-active', estado.esperas);
-      }
     };
   });
   const pintar = (estado) => {

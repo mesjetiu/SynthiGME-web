@@ -93,6 +93,9 @@ export class Grabadora extends PuenteSynthi {
     return sesion;
   }
 
+  /** Cuánto se lleva grabado (ms). */
+  get tiempo() { return this.grabando ? this._ms() : 0; }
+
   _ms() { return Math.max(0, Math.round(this._ahora() - this._cero)); }
 
   /** Apunta lo cambiado hasta aquí a quien lo ha hecho, y lo que venga, al siguiente. */

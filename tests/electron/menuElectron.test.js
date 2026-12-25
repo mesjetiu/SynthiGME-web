@@ -72,7 +72,8 @@ describe('Menú de escritorio: Ajustes, en los dos sentidos', () => {
   });
 
   it('cada valor de un grupo se pone en Ajustes y queda marcado solo él', async () => {
-    const ids = grupos().map(i => i.id);
+    // Las esperas de la sesión no son de Ajustes: tests/sesion/ventana.test.js
+    const ids = grupos().map(i => i.id).filter(id => !id.startsWith('sesionEspera:'));
     assert.ok(ids.length > 25, `solo ${ids.length}`);
     for (const id of ids) {
       const [control, valor] = id.split(':');

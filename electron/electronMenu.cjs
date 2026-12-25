@@ -112,7 +112,9 @@ module.exports = {
     defaultId: 1,
     cancelId: 1,
     title: 'Synthi GME',
-    message: t('menu.file.recordingLost', 'A recording is in progress and will be lost. Continue anyway?')
+    message: !estado.recording && (estado.sesion.grabando || !estado.sesion.guardada)
+      ? t('sesion.lost.quit', 'There is a recorded session that has not been saved, and it will be lost. Continue anyway?')
+      : t('menu.file.recordingLost', 'A recording is in progress and will be lost. Continue anyway?')
   }) === 0,
   /** @returns {Promise<boolean>} true si quiere recargar */
   avisarCaida: async () => (await dialog.showMessageBox(mainWindow, {

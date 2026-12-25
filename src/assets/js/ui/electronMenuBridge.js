@@ -74,7 +74,8 @@ function crearAcciones(ajustes, repintar) {
     sesionGrabar: () => emitir('sesion:grabar'),
     sesionTocar: () => emitir('sesion:tocar'),
     sesionPrincipio: () => emitir('sesion:principio'),
-    sesionEsperas: () => emitir('sesion:esperas'),
+    sesionEspera: ({ ms }) => emitir('sesion:espera', { ms }),
+    sesionVentana: () => emitir('sesion:ventana'),
     sesionGuardar: () => emitir('sesion:guardar'),
     sesionAbrir: () => emitir('sesion:abrir'),
 

@@ -33,7 +33,7 @@ const ESTADO_INICIAL = {
   bloqueo: { posible: false, vista: false, pan: false, zoom: false },
   pipPanels: {},
   /** Lo que se graba y se reproduce: src/assets/js/ui/sesionMenu.js */
-  sesion: { grabando: false, estado: 'parado', hay: false, esperas: false },
+  sesion: { grabando: false, estado: 'parado', hay: false, guardada: true, nombre: '', espera: null },
   keyboardVisible: false,
   sala: { dentro: false, nombre: '', n: 1, maestro: false, candado: false, entrando: false },
   midiDeviceCount: 0,
@@ -58,6 +58,8 @@ const PANELES = [
 
 /** Los deslizadores de Ajustes, en pasos: en un menú no caben. El valor de ahora se añade si no es uno de ellos. */
 const INCLINACIONES = [0, 15, 30, 40, 50, 60, 67, 70];
+/** Las de la ventana de las sesiones, ui/sesionVentana.js */
+const ESPERAS = [null, 1000, 2000, 5000, 10000, 30000];
 const LUCES = [40, 50, 60, 70, 80, 90, 100];
 
 const REPOSITORIO = 'https://github.com/mesjetiu/SynthiGME-web';
@@ -142,10 +144,20 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
         id: 'sesion',
         label: t('sesion.title'),
         submenu: [
+          conPuntos(orden('sesionVentana', t('sesion.window'), 'sesionVentana')),
+          raya,
           orden('sesionGrabar', t(sesion.grabando ? 'sesion.stop' : 'sesion.record'), 'sesionGrabar'),
           orden('sesionTocar', t({ sonando: 'sesion.pause', pausa: 'sesion.resume' }[sesion.estado] ?? 'sesion.play'), 'sesionTocar', undefined, { enabled: sesion.hay }),
           orden('sesionPrincipio', t('sesion.rewind'), 'sesionPrincipio', undefined, { enabled: sesion.hay && sesion.estado !== 'parado' }),
-          marca('sesionEsperas', t('sesion.skip'), sesion.esperas, 'sesionEsperas', () => undefined, { enabled: sesion.hay }),
+          {
+            id: 'sesionEspera',
+            label: t('sesion.wait'),
+            submenu: ESPERAS.map(ms => ({
+              id: `sesionEspera:${ms}`, type: 'radio', checked: sesion.espera === ms,
+              label: ms === null ? t('sesion.wait.none') : `${ms / 1000} s`,
+              click: () => enviar('sesionEspera', { ms })
+            }))
+          },
           raya,
           orden('sesionGuardar', t('sesion.save'), 'sesionGuardar', undefined, { enabled: sesion.hay }),
           orden('sesionAbrir', t('sesion.open'), 'sesionAbrir')

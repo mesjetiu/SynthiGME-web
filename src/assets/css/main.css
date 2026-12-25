@@ -4719,6 +4719,107 @@ label.settings-row,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
+   VENTANAS PEQUEÑAS SOBRE EL SYNTHI (ui/ventanaFlotante.js), Y LA DE LAS SESIONES
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+.ventana {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  background: rgba(20, 20, 20, 0.94);
+  color: #ddd;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  z-index: 1900; /* Por debajo de modales (2000) */
+  font: 0.85rem var(--font-ui);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: layout paint;
+}
+.ventana[hidden] { display: none; }
+.ventana.esta-movida { bottom: auto; }
+.ventana__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 12px;
+}
+.ventana__titulo { font-weight: 600; color: #ffd54f; }
+.ventana__cerrar {
+  width: 36px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: #aaa;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ventana__cuerpo { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 10px; }
+.ventana__boton {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #eee;
+  font: inherit;
+  cursor: pointer;
+}
+.ventana__boton svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ventana__boton--grabar { color: #ff6b5e; }
+.ventana__boton--grabar svg { fill: currentColor; }
+.ventana__boton:disabled { opacity: 0.35; cursor: default; }
+@media (hover: hover) {
+  .ventana__cerrar:hover { color: #fff; }
+  .ventana__boton:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+}
+.ventana :is(button, select):focus-visible { outline: 2px solid #ffd54f; outline-offset: 1px; }
+
+.ventana--sesion { width: 340px; }
+.sesion-mandos { display: flex; gap: 6px; }
+.sesion-mandos [data-pide="abrir"] { margin-left: auto; }
+.sesion-avance { display: grid; grid-template-columns: auto 1fr auto; gap: 5px 10px; font-variant-numeric: tabular-nums; }
+.sesion-avance__como { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; color: #aaa; }
+.sesion-avance__como.avisa { color: #ffd54f; }
+.esta-grabando .sesion-avance__como { color: #ff8a7f; }
+.sesion-avance__barra { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
+.sesion-avance__barra i { display: block; height: 100%; background: #ffd54f; transform: scaleX(0); transform-origin: left; }
+.sesion-espera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sesion-espera select {
+  min-height: 32px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: #2a2a2a;
+  color: #eee;
+  font: inherit;
+}
+@media (pointer: coarse) {
+  .ventana__cerrar { width: 44px; height: 40px; }
+  .ventana__boton { min-width: 44px; height: 44px; }
+  .sesion-espera select { min-height: 40px; }
+}
+/* Con el móvil tumbado, una tira: el alto es lo que falta */
+@media (max-height: 450px) and (min-width: 600px) {
+  .ventana--sesion { display: flex; flex-direction: row-reverse; align-items: center; width: auto; }
+  .ventana--sesion[hidden] { display: none; }
+  .ventana--sesion .ventana__cabecera { padding: 0; }
+  .ventana--sesion .ventana__titulo { display: none; }
+  .ventana--sesion .ventana__cuerpo { flex-direction: row; align-items: center; gap: 12px; padding: 5px 0 5px 8px; }
+  .ventana--sesion .sesion-avance { width: 175px; }
+  .ventana--sesion .sesion-espera > span { max-width: 4.2em; font-size: 0.75rem; line-height: 1.1; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
    VENTANA FLOTANTE DE LOG OSC
    ═══════════════════════════════════════════════════════════════════════════════ */
 

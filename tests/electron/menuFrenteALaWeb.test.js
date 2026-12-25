@@ -33,7 +33,7 @@ const BARRA_RAPIDA = {
   btnSesionGrabar: 'sesionGrabar',
   btnSesionTocar: 'sesionTocar',
   btnSesionPrincipio: 'sesionPrincipio',
-  btnSesionEsperas: 'sesionEsperas',
+  btnSesionVentana: 'sesionVentana',
   btnSesionGuardar: 'sesionGuardar',
   btnSesionAbrir: 'sesionAbrir',
   btnReset: 'reiniciar',

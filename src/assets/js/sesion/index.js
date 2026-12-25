@@ -5,9 +5,10 @@
  *   sesion:grabar      empezar o parar de grabar
  *   sesion:tocar       reproducir, pausar o seguir
  *   sesion:principio   volver al principio
- *   sesion:esperas     acortar las esperas largas, o no
+ *   sesion:espera      { ms }: lo más que se espera entre un gesto y el siguiente; null, lo que se tardó
  *   sesion:guardar, sesion:abrir
- * Y se cuenta con `sesion:estado`: { grabando, estado: 'parado'|'sonando'|'pausa', hay, esperas }.
+ *   sesion:ventana     enseñar la ventana (ui/sesionVentana.js); al grabar y al abrir sale sola
+ * Y se cuenta con `sesion:estado`: { grabando, estado: 'parado'|'sonando'|'pausa', hay, guardada, nombre, espera }.
  *
  * @module sesion/index
  */
@@ -19,6 +20,7 @@ import { encender } from '../encendido.js';
 import { t } from '../i18n/index.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { ConfirmDialog } from '../ui/confirmDialog.js';
+import { crearVentanaSesion, minutos } from '../ui/sesionVentana.js';
 import { showToast } from '../ui/toast.js';
 import { Grabadora } from './grabadora.js';
 import { Reproductor } from './reproductor.js';
@@ -27,15 +29,12 @@ import { leerSeq, pareceSeq } from './seq.js';
 
 const log = createLogger('Sesion');
 
-/** Con las esperas acortadas, lo más que se espera (ms). */
-export const ESPERA_CORTA = 2000;
 /** Más no es una sesión, y leerlo podría tumbar la página (bytes). */
 const MAX_FICHERO = 64 * 1024 * 1024;
 /** En el escritorio, un .seq no sale si no se nombra; lo demás, por lo que hace Android (utils/ficheros.js). */
 const ACEPTA = '.json,.seq,application/json,text/plain,application/octet-stream';
 
 const dos = (n) => String(n).padStart(2, '0');
-const reloj = (ms) => `${Math.floor(ms / 60000)}:${dos(Math.floor(ms / 1000) % 60)}`;
 
 export class Sesiones {
   constructor(app) {
@@ -49,13 +48,13 @@ export class Sesiones {
       grabar: () => (this.grabadora.grabando ? this.pararDeGrabar() : this.grabar()),
       tocar: () => (this.reproductor.estado === 'sonando' ? this.reproductor.pausar() : this.tocar()),
       principio: () => this.reproductor.alPrincipio(),
-      esperas: () => { this.reproductor.ponerEspera(this.esperas ? Infinity : ESPERA_CORTA); this._contar(); },
+      espera: ({ ms }) => { this.reproductor.ponerEspera(ms ?? Infinity); this._contar(); },
       guardar: () => this.guardar(),
       abrir: () => this.abrir()
     };
     for (const [pedido, hacer] of Object.entries(pedidos)) {
-      document.addEventListener(`sesion:${pedido}`, () => {
-        Promise.resolve(hacer()).catch((e) => {
+      document.addEventListener(`sesion:${pedido}`, (e) => {
+        Promise.resolve(hacer(e.detail)).catch((e) => {
           log.error(`Al ${pedido} la sesión:`, e);
           showToast(t('sesion.toast.failed'), { level: 'error', duration: 6000 });
         });
@@ -67,12 +66,30 @@ export class Sesiones {
     });
     undoRedoManager.onChange(() => { if (this.reproductor.deshecha) this.reproductor.parar(); });
     document.addEventListener('synth:encendidoChange', () => { if (!isEncendido()) this.reproductor.pausar(); });
+    // Cerrar o recargar la perdería callando: que pregunte el navegador (en el escritorio, electronMenu.cjs)
+    window.addEventListener('beforeunload', (e) => {
+      if (!this.sinGuardar) return;
+      e.preventDefault();
+      e.returnValue = '';
+    });
+    this.ventana = crearVentanaSesion(() => this.momento);
   }
 
-  get esperas() { return Number.isFinite(this.reproductor.espera); }
+  /** Hay algo grabado, o grabándose, que solo está aquí. */
+  get sinGuardar() { return this.grabadora.grabando || (!!this.reproductor.sesion && !this._guardada); }
+
+  /** Por dónde va y cuánto dura (ms). */
+  get momento() {
+    return this.grabadora.grabando ? { va: this.grabadora.tiempo, total: 0 }
+      : { va: this.reproductor.posicion, total: this.reproductor.duracion };
+  }
 
   get estado() {
-    return { grabando: this.grabadora.grabando, estado: this.reproductor.estado, hay: !!this.reproductor.sesion, esperas: this.esperas };
+    const { sesion, estado, espera } = this.reproductor;
+    return {
+      grabando: this.grabadora.grabando, estado, hay: !!sesion, guardada: this._guardada,
+      nombre: sesion?.nombre ?? '', espera: Number.isFinite(espera) ? espera : null
+    };
   }
 
   _contar() { document.dispatchEvent(new CustomEvent('sesion:estado', { detail: this.estado })); }
@@ -92,7 +109,7 @@ export class Sesiones {
     this._guardada = true;
     this.grabadora.empezar();
     this._contar();
-    showToast(t('sesion.toast.recording'), { duration: 5000 });
+    this.ventana.abrir();
   }
 
   pararDeGrabar() {
@@ -103,7 +120,8 @@ export class Sesiones {
     this.reproductor.cargar({ nombre, programa: window.synthBuildVersion ?? '', ...sesion });
     this._guardada = false;
     this._contar();
-    showToast(t('sesion.toast.recorded', { time: reloj(sesion.duracion) }), { level: 'success', duration: 6000 });
+    // Con la ventana delante ya se ve
+    if (!this.ventana.abierta) showToast(t('sesion.toast.recorded', { time: minutos(sesion.duracion) }), { level: 'success', duration: 6000 });
   }
 
   async tocar() {
@@ -125,6 +143,7 @@ export class Sesiones {
     const nombre = (sesion.nombre ?? t('sesion.name')).replace(/[^\p{L}\p{N} ._-]+/gu, '_').slice(0, 80);
     if (!(await guardarFichero(`${nombre}${EXTENSION}`, escribirSesion(sesion)))) return;
     this._guardada = true;
+    this._contar();
     showToast(t('sesion.toast.saved'), { level: 'success' });
   }
 
@@ -148,7 +167,7 @@ export class Sesiones {
     this.reproductor.cargar({ ...sesion, nombre });
     this._guardada = true;
     this._contar();
-    showToast(t('sesion.toast.opened', { name: nombre, time: reloj(sesion.duracion) }), { level: 'success', duration: 6000 });
+    this.ventana.abrir();
   }
 }
 

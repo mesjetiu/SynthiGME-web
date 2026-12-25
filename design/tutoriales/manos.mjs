@@ -125,17 +125,30 @@ export async function conManos(QUE, SALIDA, web) {
   const girarHasta = async (clave, a, cerca = 0.06) => {
     for (let vez = 0; vez < 5 && Math.abs(await valor(clave) - a) > cerca; vez++) {
       await aLaVista();
-      const { cx, cy } = await aro();
+      const { cx, cy: centro, y: arriba, height: alto } = await aro();
+      // Un deslizador, con el ratón, solo se deja coger por el asa: abajo del todo en 0 y arriba en 10
+      const cy = !movil && /^salida\/\d+\/level$/.test(clave) ? arriba + alto * (0.86 - 0.072 * await valor(clave)) : centro;
       // El primer toque lo coge, y el segundo ya lo mueve
       if (movil) await tocar(cx, cy, 60);
       let y = cy;
+      const mueve = (x) => (movil ? dedo('touchMove', [x, y]) : page.mouse.move(x, y));
       if (movil) await dedo('touchStart', [cx, y]); else { await page.mouse.move(cx, y); await page.mouse.down(); }
+      // Los hay de 0 a 1 y de 0 a 10, y más lentos que otros: se sabe por lo que corre en los primeros píxeles. Tomando uno de
+      // 0 a 1 por uno de 10, el guion se iba a la izquierda, a lo fino, y no llegaba. En los que van a saltos no hace falta
+      let porPx = 0;
+      if (cerca) {
+        const antes = await valor(clave);
+        y -= 6 * Math.sign(a - antes); await mueve(cx); await espera(120);
+        porPx = Math.abs(await valor(clave) - antes) / 6;
+      }
+      /** Cuánto a la derecha: 200 px son diez veces más deprisa (ui/knob.js); en cada paso de 2 px, una sexta parte de lo que falta. */
+      const aUnLado = (falta) => (porPx ? Math.max(-100, Math.min(200, 200 * Math.log10(falta / (12 * porPx)))) : 90 * Math.max(-1, Math.min(1, Math.log10(falta * 2))));
       for (let i = 0; i < 400; i++) {
         const falta = a - await valor(clave);
         if (Math.abs(falta) <= cerca || y < 5 || y > ALTO - 5) break;
         y -= 2 * Math.sign(falta);
-        const x = Math.max(5, Math.min(ANCHO - 5, cx + 90 * Math.max(-1, Math.min(1, Math.log10(Math.abs(falta) * 2)))));
-        if (movil) await dedo('touchMove', [x, y]); else await page.mouse.move(x, y);
+        const x = Math.max(5, Math.min(ANCHO - 5, cx + aUnLado(Math.abs(falta))));
+        await mueve(x);
         await espera(16);
       }
       if (movil) await dedo('touchEnd'); else await page.mouse.up();
@@ -143,6 +156,8 @@ export async function conManos(QUE, SALIDA, web) {
     }
     return valor(clave);
   };
+  /** El color del pin que pide una meta, o null si no está puesto. */
+  const colorDe = (pin) => page.evaluate(async (pin) => new (await import('./assets/js/tutoriales/metas.js')).Metas(window._synthApp)._color({ pin }), pin);
   /** Hace lo que pide una meta del catálogo, tocando lo que brilla. */
   const haz = async (meta) => {
     if (meta.mira) return;
@@ -173,6 +188,14 @@ export async function conManos(QUE, SALIDA, web) {
     await aLaVista();
     const a = await aro();
     // Con el dedo, un toque señala el pin y el otro lo pone o lo quita
+    if (meta.color && await colorDe(meta.pin)) {
+      // Ya está puesto: el color se elige en su menú, con el dedo quieto o el botón derecho
+      if (movil) await tocar(a.cx, a.cy, 1500); else await page.mouse.click(a.cx, a.cy, { button: 'right' });
+      await espera(500);
+      const opcion = page.locator(`.pin-color-menu__option[data-color="${meta.color}"]`).first();
+      if (movil) await opcion.tap({ timeout: 5000 }); else await opcion.click({ timeout: 5000 });
+      return;
+    }
     if (meta.pin || meta.sinPin) { for (let i = 0; i < (movil ? 2 : 1); i++) await tocar(a.cx, a.cy, 60); return; }
     // De una tecla, por abajo, que ahí no hay negras
     const abajo = meta.pulsa.startsWith('tecla/') ? a.y + a.height * 0.8 : a.cy;

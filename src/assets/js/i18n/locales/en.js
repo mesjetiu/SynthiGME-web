@@ -674,7 +674,7 @@ export default {
   "pinColor.special": "Special",
   "pinColor.white": "White (standard)",
   "pinColor.grey": "Grey (precision)",
-  "pinColor.green": "Green (attenuated)",
+  "pinColor.green": "Green (slight boost)",
   "pinColor.red": "Red (scope)",
   "pinColor.blue": "Blue (boost)",
   "pinColor.yellow": "Yellow (mid-gain)",

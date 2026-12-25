@@ -674,7 +674,7 @@ export default {
   "pinColor.special": "Especiales",
   "pinColor.white": "Blanco (estándar)",
   "pinColor.grey": "Gris (precisión)",
-  "pinColor.green": "Verde (atenuado)",
+  "pinColor.green": "Verde (algo más)",
   "pinColor.red": "Rojo (osciloscopio)",
   "pinColor.blue": "Azul (ganancia)",
   "pinColor.yellow": "Amarillo (media)",

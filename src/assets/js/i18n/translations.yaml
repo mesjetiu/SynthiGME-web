@@ -6149,22 +6149,22 @@ pinColor.grey:
   cs: Šedý (přesnost)
 
 pinColor.green:
-  en: Green (attenuated)
-  es: Verde (atenuado)
-  fr: Vert (atténué)
-  de: Grün (gedämpft)
-  it: Verde (attenuato)
-  pt: Verde (atenuado)
-  cs: Zelený (zeslabený)
+  en: Green (slight boost)
+  es: Verde (algo más)
+  fr: Vert (un peu plus)
+  de: Grün (etwas mehr)
+  it: Verde (un po' più)
+  pt: Verde (um pouco mais)
+  cs: Zelený (o něco víc)
 
 pinColor.red:
   en: Red (scope)
   es: Rojo (osciloscopio)
   fr: Rouge (oscilloscope)
-  de: Rot (Umfang)
-  it: Rosso (ambito)
-  pt: Vermelho (escopo)
-  cs: Červený (rozsah)
+  de: Rot (Oszilloskop)
+  it: Rosso (oscilloscopio)
+  pt: Vermelho (osciloscópio)
+  cs: Červený (osciloskop)
 
 # Special pins (custom mixing - technical manual)
 pinColor.blue:

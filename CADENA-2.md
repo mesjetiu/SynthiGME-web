@@ -53,6 +53,12 @@ Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. L
   - **El relevo**: cuando pese demasiado (unos 150 k), y mejor sin ninguna trabajando, abre a la siguiente directora con el estado entero, apunta su identificador en la memoria de la cadena y avisa
     a las que sigan trabajando. Así la profundidad solo crece con los relevos (`get_session`, `lineage`); cerca del tope, se le dice a Carlos con el mensaje de arranque para copiar.
   - **Qué va junto**: lo que toque sitios distintos. S1 (mandos y paneles) y G1 (estado y sala) chocan poco; de tutoriales, mejor uno solo cada vez; M1 no toca `src/` y va con cualquiera.
+- **Eslabones que quepan en una conversación corta**: acabar antes de unos 150 k. Medido el 25-dic-2026 en las de estos días: entre el 40 y el 60 % del gasto es releer lo anterior en cada paso, y llegaban a
+  316 k. Lo que se vea grande se parte antes de abrirlo (G1, en dos: la grabadora y el fichero; la ventana y el escritorio).
+- **Agentes, sí, para leer y revisar** (permiso de Carlos del 25-dic-2026, para esta carrera): buscar en el código o en los manuales, mirar capturas, repasar textos. Dos a la vez como mucho **entre todas** las
+  conversaciones, nunca de noche, y diciendo qué hacen. Lo que devuelven se comprueba.
+- **El modelo, según la tarea** (el mismo día, y lo valora quien lo abre): Opus es la base, y todo lo que se implementa. Sonnet, en agente o en conversación, para leer, resumir, revisar y lo que se
+  pueda comprobar con un test o de un vistazo.
 - **A12 y A13 van solas**: necesitan todo lo anterior acabado.
 - **Por turnos, con un cerrojo** (`flock`, uno para todas): los guiones de navegador, el escritorio y `npm test`. La memoria es de todas, y con varios navegadores el sistema mata páginas y parece que el
   Synthi se cuelga. Otro cerrojo para publicar, desde el `git fetch` hasta comprobar la dirección publicada.

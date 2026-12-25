@@ -41,7 +41,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **G1d** | **Arrastrar la ventana de la sesión con el dedo, y por qué se atrasa el reloj del sonido en una sesión larga** | **en curso** (25-dic-2026), antes de D1; medirlo con tarjeta queda para cuando Carlos deje un ordenador |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
-| S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | pendiente, detrás de M1b, M1c y G1b, que cambian ventanas y mandos |
+| S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **en curso** (25-dic-2026) |
 | E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |

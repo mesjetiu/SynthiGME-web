@@ -28,14 +28,14 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | L1c | El *Educational Handbook* de 1972: 67 páginas, igual | pendiente, detrás de L1b, con el mismo sí |
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
-| **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | pendiente, **lo primero que se abra** |
+| **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **en curso** (25-dic-2026) |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | **en curso** (25-dic-2026) |
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
-| G1c | Grabar la sesión, tercera parte: el escritorio con la aplicación abierta de verdad, y la prueba de diez minutos | pendiente |
+| G1c | Grabar la sesión, tercera parte: el escritorio con la aplicación abierta de verdad, y la prueba de diez minutos | pendiente, antes de D1 y E1 |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **en curso** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | pendiente, detrás de M1b, M1c y G1b, que cambian ventanas y mandos |

@@ -18,7 +18,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | **hecho** (24-dic-2026): `TUTORIALES.md`, cursos 9 y 10 |
 | **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **hecho** (25-dic-2026): `design/tarjetas/LEEME.md` y `MULTICANAL-WEB.md` |
 | **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
-| **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | **en curso** (25-dic-2026) |
+| **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
 | A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |
 | A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |

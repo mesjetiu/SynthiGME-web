@@ -2,6 +2,7 @@
 import { it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { readFile } from 'node:fs/promises';
 
 const { window } = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'https://ejemplo.test/' });
 const { document } = window;
@@ -162,4 +163,15 @@ it('«Aprender» es el primero y está para todos, y en otro idioma avisa de que
   await i18n.setLocale('en', false);
   assert.match(boton.textContent, /Learn.*in Spanish/);
   await i18n.setLocale('es', false);
+});
+
+// Aquí no hay navegador que mida: lo que cabe en cada idioma lo dice design/menu-rapido/idiomas.mjs. Esto avisa de que la letra
+// apretada del móvil tumbado no está de adorno: sin ella, ☰ no se ve entero en inglés, francés, alemán, portugués ni checo
+it('con el móvil tumbado, ☰ va más apretado, para que quepa en los siete idiomas', async () => {
+  const css = await readFile(new URL('../../src/assets/css/main.css', import.meta.url), 'utf8');
+  const tumbado = css.split('@media (min-width: 660px) and (max-height: 400px) {').find((t, i) => i && t.includes('.quick-panel__inicio')).split('\n}\n')[0];
+  const px = (regla, que) => parseFloat(tumbado.match(new RegExp(`\\${regla} \\{[^}]*\\b${que}: ([\\d.]+)`))?.[1] ?? Infinity);
+  assert.ok(px('.quick-panel', 'font-size') <= 14, 'la letra');
+  assert.ok(px('.quick-panel__detalle', 'font-size') <= 0.78, 'la de los detalles');
+  assert.ok(px('.quick-panel__opcion', 'gap') <= 7, 'el aire entre el icono y el rótulo');
 });

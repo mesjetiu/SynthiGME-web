@@ -207,6 +207,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **☰ con el móvil tumbado, en todos los idiomas**: en inglés, francés, alemán, portugués y checo no cabía y había que desplazarlo. Ahora va algo más apretado y se ve entero en los siete.
 - **En el escritorio, cancelar el diálogo de guardar ya no cuenta como haber guardado**: una sesión cancelada se daba por guardada, y al cerrar se perdía sin preguntar.
 - **Los botones de la barra ya no tapan «Cerrar»** en la lista de los tutoriales, en el móvil. Y las ventanas y los menús que salen al tocar no se meten debajo de la cámara, donde la pantalla la lleva dentro.
 - **El sector negro de los diales del panel 3** es ahora parte del dial: al señalar un oscilador se aclara con él, y ya no asoma por debajo.

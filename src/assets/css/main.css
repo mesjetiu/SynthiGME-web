@@ -574,8 +574,14 @@ html:-webkit-full-screen #viewportOuter {
       'sonido pantalla llave fijar' auto
       'sonido pantalla oscuras fijar' auto
       'sonido pantalla paneles conectar' 1fr / auto auto auto auto;
-    gap: 4px 8px;
+    gap: 4px;
   }
+  /* Y más apretado que de pie: con los rótulos de otros idiomas, una opción de tres renglones ya no deja verlo entero
+     (se mide con design/menu-rapido/idiomas.mjs) */
+  .quick-panel { padding: 6px; font-size: 14px; }
+  .quick-panel__opcion { gap: 7px; padding: 2px 6px; }
+  .quick-panel__icono { width: 20px; }
+  .quick-panel__detalle { font-size: 0.78em; }
   #btnLlave, #btnSalaAOscuras, #btnPanelLights { align-self: start; }
 }
 

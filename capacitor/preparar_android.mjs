@@ -19,7 +19,7 @@ const cambiar = (fichero, pares) => {
 };
 
 const java = `${principal}/java/com/synthigme/prueba`;
-for (const f of ['MainActivity.java', 'FondoService.java']) fs.copyFileSync(`nativo/${f}`, `${java}/${f}`);
+for (const f of ['MainActivity.java', 'FondoService.java', 'SynthiPlugin.java']) fs.copyFileSync(`nativo/${f}`, `${java}/${f}`);
 fs.copyFileSync('nativo/ic_fondo.xml', `${principal}/res/drawable/ic_fondo.xml`);
 
 const permisos = ['POST_NOTIFICATIONS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK',
@@ -36,6 +36,18 @@ cambiar(`${app}/build.gradle`, [
   [/versionCode \d+/, `versionCode ${process.env.VERSION_CODE}`],
   [/versionName "[^"]*"/, `versionName "${process.env.VERSION}"`]
 ]);
+
+// La pantalla de arranque del sistema: el icono sobre el negro de la página, y no el dibujo de Capacitor
+cambiar(`${principal}/res/values/styles.xml`, [
+  ['<item name="android:background">@drawable/splash</item>', `<item name="windowSplashScreenBackground">#000000</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_arranque</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>`]
+]);
+// El sistema lo estira a 288 dp y recorta el círculo de dentro: con este margen queda de 96, como en la página
+fs.writeFileSync(`${principal}/res/drawable/ic_arranque.xml`, `<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@mipmap/ic_launcher_foreground" android:inset="33.33%" />
+`);
+for (const d of fs.readdirSync(`${principal}/res`)) fs.rmSync(`${principal}/res/${d}/splash.png`, { force: true });
 
 // El icono de la PWA, en vez del de Capacitor
 fs.rmSync(`${principal}/res/mipmap-anydpi-v26`, { recursive: true, force: true });

@@ -31,6 +31,7 @@ La documentación está escrita y es buena. Leerla, no deducirla:
 | `MULTICANAL-WEB.md` | Todos los canales del Synthi: cómo se ha hecho en Electron, lo medido, y qué falta en la web |
 | `MOBILE-RESEARCH.md` | Rendimiento y limitaciones en móviles |
 | `module_research/` | Manuales y material previo del Synthi real, por módulo |
+| `capacitor/LEEME.md` | La aplicación de Android: cómo se compila, qué añade a la web, lo medido y lo que falta |
 | `CHANGELOG.md` | Qué cambió en cada versión |
 
 Cuando se investiga antes de implementar un módulo, el material va a
@@ -78,6 +79,9 @@ intermedio para Electron.
 
 Lo que se añada o cambie en la web (un menú, un ajuste, un atajo, una ventana) se lleva a Electron en el mismo trabajo: `electron/menuTemplate.cjs` y su puente,
 `ui/electronMenuBridge.js`. `tests/electron/menuFrenteALaWeb.test.js` los compara; si algo nuevo se le escapa, se amplía.
+
+En Android la aplicación es la propia web (`docs/`) en un APK. **Guardar o abrir un fichero, siempre por `utils/ficheros.js`**: allí una descarga corriente se pierde. `tests/utils/aplicacionAndroid.test.js` avisa de lo
+que dentro no vale.
 
 ## Tests
 

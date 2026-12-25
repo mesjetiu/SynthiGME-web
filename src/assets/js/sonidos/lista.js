@@ -11,9 +11,9 @@ import { SONIDOS, PARA, textoDe } from './catalogo.js';
 
 const PUBLICADO = 'https://mesjetiu.github.io/SynthiGME-web/';
 
-/** La dirección de un sonido: la de aquí, si es una que se pueda mandar. */
-export function enlaceDe(id, { protocol, origin, pathname } = globalThis.location) {
-  return `${protocol === 'https:' ? origin + pathname : PUBLICADO}?sonido=${id}`;
+/** La dirección de un sonido: la de aquí, si es una que se pueda mandar (la de la aplicación de Android es https://localhost). */
+export function enlaceDe(id, { protocol, hostname, origin, pathname } = globalThis.location) {
+  return `${protocol === 'https:' && hostname !== 'localhost' ? origin + pathname : PUBLICADO}?sonido=${id}`;
 }
 
 async function copiar(id) {

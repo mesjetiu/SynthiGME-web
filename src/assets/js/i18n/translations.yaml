@@ -1300,6 +1300,24 @@ settings.updates.installing:
   pt: Instalando...
   cs: Instalace...
 
+settings.updates.available:
+  en: There is a newer version to download
+  es: Hay una versión más nueva para descargar
+  fr: Une version plus récente est disponible au téléchargement
+  de: Eine neuere Version steht zum Herunterladen bereit
+  it: C'è una versione più recente da scaricare
+  pt: Há uma versão mais recente para transferir
+  cs: Ke stažení je novější verze
+
+settings.updates.download:
+  en: Download
+  es: Descargar
+  fr: Télécharger
+  de: Herunterladen
+  it: Scarica
+  pt: Transferir
+  cs: Stáhnout
+
 settings.updates.upToDate:
   en: You are up to date ✓
   es: Estás al día ✓

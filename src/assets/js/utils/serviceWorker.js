@@ -2,6 +2,7 @@
 // Gestiona actualizaciones y prompts al usuario
 
 import { enAndroid } from './entorno.js';
+import { buscarApk } from './apkNuevo.js';
 import { t } from '../i18n/index.js';
 import { ConfirmDialog } from '../ui/confirmDialog.js';
 import { createLogger } from './logger.js';
@@ -37,6 +38,9 @@ export function onUpdateAvailable(callback) {
   };
 }
 
+/** En Android, la versión publicada más nueva que esta, si la hay. */
+let apkNuevo = null;
+
 /**
  * Notifica a todos los listeners que hay actualización
  */
@@ -71,6 +75,8 @@ export function registerServiceWorker() {
   
   if (enAndroid()) {
     log.info('Envoltorio de Android detectado, saltando registro de Service Worker');
+    // Con el arranque ya acabado, y sin molestar: enciende el punto de Ajustes
+    setTimeout(checkForUpdates, 20000).unref?.();
     return;
   }
 
@@ -152,6 +158,17 @@ function terminaDeBajar(worker) {
  * @returns {Promise<{found: boolean, waiting: boolean, error?: string}>}
  */
 export async function checkForUpdates() {
+  if (enAndroid()) {
+    try {
+      apkNuevo = await buscarApk(window.__synthBuildVersion);
+      if (apkNuevo) notifyUpdateAvailable();
+      return { found: Boolean(apkNuevo), waiting: Boolean(apkNuevo) };
+    } catch (err) {
+      log.warn('No se ha podido mirar si hay otra versión:', err);
+      return { found: false, waiting: false, error: err.message };
+    }
+  }
+
   if (!swRegistration) {
     return { found: false, waiting: false, error: 'no-sw' };
   }
@@ -182,6 +199,11 @@ export async function checkForUpdates() {
  * @returns {boolean} true si había un SW waiting
  */
 export function applyUpdate() {
+  if (apkNuevo) {
+    window.open(apkNuevo.url, '_blank');
+    return true;
+  }
+
   if (waitingWorker) {
     waitingWorker.postMessage({ type: 'SKIP_WAITING' });
     return true;
@@ -200,6 +222,6 @@ export function applyUpdate() {
  * @returns {boolean}
  */
 export function hasWaitingUpdate() {
-  return !!(waitingWorker || swRegistration?.waiting);
+  return !!(apkNuevo || waitingWorker || swRegistration?.waiting);
 }
 

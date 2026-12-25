@@ -3,6 +3,7 @@
  * Permite personalización con persistencia en localStorage
  */
 
+import { enAndroid } from '../utils/entorno.js';
 import { pedirReinicio } from './pedirReinicio.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
@@ -106,6 +107,7 @@ const SHORTCUT_ACTIONS = {
   patches: () => document.dispatchEvent(new CustomEvent('synth:togglePatches')),
   settings: () => document.dispatchEvent(new CustomEvent('synth:toggleSettings')),
   fullscreen: async () => {
+    if (enAndroid()) return; // ya lo está siempre
     try {
       if (document.fullscreenElement) {
         if (typeof window.__synthPrepareForFullscreen === 'function') {

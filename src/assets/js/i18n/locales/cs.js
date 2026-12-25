@@ -149,6 +149,8 @@ export default {
   "settings.updates.pendingInstall": "Nová verze je připravena k instalaci",
   "settings.updates.installAndReload": "Instalovat a znovu načíst",
   "settings.updates.installing": "Instalace...",
+  "settings.updates.available": "Ke stažení je novější verze",
+  "settings.updates.download": "Stáhnout",
   "settings.updates.upToDate": "Jste aktuální ✓",
   "settings.updates.error": "Chyba při kontrole aktualizací",
   "settings.autosave": "Automatické ukládání",

@@ -149,6 +149,8 @@ export default {
   "settings.updates.pendingInstall": "A new version is ready to install",
   "settings.updates.installAndReload": "Install and reload",
   "settings.updates.installing": "Installing...",
+  "settings.updates.available": "There is a newer version to download",
+  "settings.updates.download": "Download",
   "settings.updates.upToDate": "You are up to date ✓",
   "settings.updates.error": "Error checking for updates",
   "settings.autosave": "Auto-save",

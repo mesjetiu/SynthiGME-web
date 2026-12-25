@@ -132,6 +132,16 @@
   }
 }
 
+/* Y en la aplicación de Android, que no se anuncia como instalada (arranque.js) */
+.en-android .splash__content {
+  animation: none;
+}
+
+/* Al guardar allí sale un diálogo que ya lo dice (utils/ficheros.js): el aviso le tapaba los botones */
+.en-android:has(.confirm-dialog-overlay--visible) .toast:not(.toast--error) {
+  visibility: hidden;
+}
+
 .splash__icon {
   width: 96px;
   height: 96px;

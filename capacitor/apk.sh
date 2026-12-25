@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Compila la web y la envuelve en un APK de prueba: apk/synthigme-<versión>.apk
+# Envuelve la web en un APK de prueba: apk/synthigme-<versión>.apk
+# La web es docs/, la misma que se publica, y la versión, la suya. Para probar algo sin publicar:
+#   npm run build:i18n && node scripts/build.mjs --outdir=dist-app && WEB=../dist-app capacitor/apk.sh
 # Hace falta el SDK de Android (ANDROID_HOME o ~/Android/Sdk) y Java 21. Se firma con
 # la clave de depuración de la máquina (~/.android/debug.keystore), que no va al repo:
 # un APK hecho en otra no se instala encima.
@@ -8,13 +10,16 @@ cd "$(dirname "$0")"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 [ -d "$ANDROID_HOME/platforms" ] || { echo "✗ Falta el SDK de Android en $ANDROID_HOME" >&2; exit 1; }
 [ -d node_modules ] || npm ci
-VERSION="$(node -p "require('../package.json').version")-$(TZ=Europe/Madrid date +%Y%m%d.%H%M)"
+WEB="${WEB:-../docs}"
+VERSION="$(sed -n "s/^const CACHE_VERSION = '\(.*\)';/\1/p" "$WEB/sw.js")"
+[ -n "$VERSION" ] || { echo "✗ No encuentro la versión en $WEB/sw.js" >&2; exit 1; }
 VERSION_CODE="$(( $(date +%s) / 60 ))"
 export VERSION VERSION_CODE
 
-npm --prefix .. run --silent build:i18n
-node ../scripts/build.mjs --outdir=capacitor/www
-rm -rf www/pruebas android
+rm -rf www android
+cp -r "$WEB" www
+# Ni las páginas de pruebas ni el service worker: los ficheros ya vienen dentro
+rm -rf www/pruebas www/sw.js
 npx cap add android
 node preparar_android.mjs
 (cd android && ./gradlew assembleDebug --no-daemon -q)

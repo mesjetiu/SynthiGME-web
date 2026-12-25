@@ -14,6 +14,7 @@
  */
 
 import { t, rotular, onLocaleChange } from '../i18n/index.js';
+import { enAndroid } from '../utils/entorno.js';
 import { checkForUpdates, applyUpdate, hasWaitingUpdate, onUpdateAvailable } from '../utils/serviceWorker.js';
 import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS } from '../utils/constants.js';
 import { ConfirmDialog } from './confirmDialog.js';
@@ -410,11 +411,13 @@ export class SettingsModal {
     if (!this._actualizacion) return;
     const { fila, control } = this._actualizacion;
     this._actualizacion.estado = estado;
+    // En Android no se instala sola: se enseña dónde bajarla
+    const apk = estado === 'pendingInstall' && enAndroid();
     const ocupado = estado === 'checking' || estado === 'installing';
     escribir(fila.querySelector('.settings-row__label'), `${t('settings.updates.version')} ${version()}`);
-    escribir(detalleDe(fila), estado && !ocupado ? t(`settings.updates.${estado}`) : '');
+    escribir(detalleDe(fila), estado && !ocupado ? t(`settings.updates.${apk ? 'available' : estado}`) : '');
     detalleDe(fila).classList.toggle('settings-row__detail--warning', estado === 'error' || estado === 'pendingInstall');
-    rotular(control, `settings.updates.${ocupado ? estado : estado === 'pendingInstall' ? 'installAndReload' : 'check'}`);
+    rotular(control, `settings.updates.${ocupado ? estado : apk ? 'download' : estado === 'pendingInstall' ? 'installAndReload' : 'check'}`);
     control.disabled = ocupado;
   }
 
@@ -425,7 +428,7 @@ export class SettingsModal {
       return;
     }
     if (this._actualizacion.estado === 'pendingInstall' || hasWaitingUpdate()) {
-      this._pintarActualizacion('installing');
+      this._pintarActualizacion(enAndroid() ? 'pendingInstall' : 'installing');
       applyUpdate();
       return;
     }

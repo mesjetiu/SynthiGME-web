@@ -1831,6 +1831,14 @@ window.addEventListener('DOMContentLoaded', async () => {
     
     // Configurar UI móvil y zoom de paneles
     setupMobileQuickActionsBar();
+    // «Atrás» en la aplicación de Android (capacitor/nativo/MainActivity.java): si no cierra nada, se minimiza
+    window.synthCerrarElDeEncima = () => {
+      const patches = window._synthApp.patchBrowser;
+      if (cerrarElDeEncima()) return true;
+      if (!patches?.isOpen) return false;
+      patches.close();
+      return true;
+    };
     recogerAtras(() => {
       if (!cerrarElDeEncima()) window._synthApp.patchBrowser?.close();
       showToast(t('toast.backAgain'), { duration: 3000 });

@@ -149,6 +149,8 @@ export default {
   "settings.updates.pendingInstall": "Eine neue Version kann installiert werden",
   "settings.updates.installAndReload": "Installieren und erneut laden",
   "settings.updates.installing": "Wird installiert...",
+  "settings.updates.available": "Eine neuere Version steht zum Herunterladen bereit",
+  "settings.updates.download": "Herunterladen",
   "settings.updates.upToDate": "Du bist auf dem neuesten Stand ✓",
   "settings.updates.error": "Fehler beim Überprüfen auf Aktualisierungen",
   "settings.autosave": "Automatisches Speichern",

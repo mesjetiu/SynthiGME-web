@@ -17,6 +17,7 @@
  * @module utils/telemetry
  */
 
+import { enAndroid } from './entorno.js';
 import { createLogger } from './logger.js';
 import { STORAGE_KEYS } from './constants.js';
 import { onError } from './errorHandler.js';
@@ -73,10 +74,11 @@ let unsubError = null;
 
 /**
  * Detecta el entorno de ejecución.
- * @returns {'electron'|'web'}
+ * @returns {'electron'|'android'|'web'}
  */
 function detectEnv() {
   if (typeof window !== 'undefined' && window.electronAPI) return 'electron';
+  if (enAndroid()) return 'android';
   return 'web';
 }
 

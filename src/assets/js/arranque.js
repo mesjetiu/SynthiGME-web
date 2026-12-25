@@ -14,6 +14,15 @@
     pt: ['A carregar', 'Está a demorar mais do que o normal. A ligação pode estar lenta.', 'Não foi possível carregar o SynthiGME. Verifique a ligação ou tente um navegador atualizado.', 'Tentar de novo'],
     cs: ['Načítání', 'Trvá to déle než obvykle. Připojení je možná pomalé.', 'SynthiGME se nepodařilo načíst. Zkontrolujte připojení nebo zkuste aktuální prohlížeč.', 'Zkusit znovu']
   };
+  // En la aplicación de Android, el sistema tiene puesto el icono sobre negro hasta que se le diga: en cuanto está
+  // el nuestro («interactive» llega antes de que empiece app.js), y main.css no lo hace esperar
+  if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+    document.documentElement.className += ' en-android';
+    document.addEventListener('readystatechange', function () {
+      if (document.readyState === 'interactive') window.Capacitor.nativePromise('Synthi', 'cargaALaVista', {});
+    });
+  }
+
   var ESPERA_MS = 15000;
   var guardado = null;
   try { guardado = localStorage.getItem('synthigme-language'); } catch (e) { /* sin almacenamiento */ }

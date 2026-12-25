@@ -1,25 +1,38 @@
-# SynthiGME para Android, con Capacitor (prueba)
+# SynthiGME para Android, con Capacitor
 
-La web, envuelta en una aplicación de Android. **Es una prueba, sin decidir si se
-queda** (20-dic-2026). Solo Android, sin Play Store.
+La web, envuelta en una aplicación de Android. Probada desde el 20-dic-2026; **se queda** (Carlos, 25-dic-2026).
+iPhone sigue con la web. Aún sin nombre, identificador ni firma definitivos: es la «SynthiGME prueba».
 
     ./capacitor/apk.sh                 → capacitor/apk/synthigme-<versión>.apk
     MOVIL=<ip:puerto> node capacitor/pruebas/movil.mjs <qué>    las medidas de abajo
+    MOVIL=<ip:puerto> node capacitor/pruebas/ficheros.mjs       guardar y compartir, en un aparato
+    WEB=http://127.0.0.1:8123/ node capacitor/pruebas/dentro.mjs    la web, con el puente imitado, sin móvil
+
+**El APK sale de `docs/`, lo mismo que se publica, y lleva su versión**: primero `npm run build:web`. Para ensayar algo sin
+publicar, `WEB=../dist-app` (está en `apk.sh`).
 
 Hace falta el SDK de Android 36 y Java 21. Se usa **Capacitor 8**: el 9, ya
 publicado, pide Node 24 y el SDK 37. `android/` y `www/` se rehacen en cada
 compilación; lo nuestro está en `nativo/` y lo coloca `preparar_android.mjs`.
 
 La firma es la de depuración de cada máquina, que no está en el repo: un APK hecho
-en otra no se instala encima. Para repartirlo haría falta una clave propia.
+en otra no se instala encima. Para repartirlo hace falta una clave propia.
 
 ## Qué añade a la web
 
-- Apaisado siempre.
-- **«Atrás» minimiza**, en vez de cerrar.
+- Apaisado y a pantalla entera siempre; las barras del sistema asoman al arrastrar desde el borde.
+- **«Atrás»** cierra lo que haya encima (menú, Ajustes, Patches, una pregunta) y, si no hay nada, **minimiza**.
 - **Un servicio en primer plano** mientras hay otra aplicación delante, con una
   notificación que vuelve o cierra.
-- **Sin service worker** (`utils/serviceWorker.js`): los ficheros vienen en el APK.
+- **Guardar ficheros** (`nativo/SynthiPlugin.java`): van a Descargas, carpeta SynthiGME, y se ofrece compartirlos. En la web,
+  todos pasan por `src/assets/js/utils/ficheros.js`, así que uno nuevo no pide nada aquí. En Android 7 a 9 pregunta dónde.
+- **La pantalla de arranque del sistema** se funde con la de la página en cuanto esta existe (`arranque.js`), con el mismo icono y
+  del mismo tamaño. No espera a `synth:escenaLista`: taparía la barra, que es lo que dice que no se ha colgado.
+- **Su versión**, en Ajustes. «Buscar actualizaciones» mira si en las versiones publicadas en GitHub hay un
+  `synthigme-<versión>.apk` más nuevo, y lleva a su página; no baja ni instala nada. También lo mira al abrir y enciende el punto de Ajustes.
+- **Sin** service worker, botón de pantalla completa ni enlaces a `https://localhost`.
+
+`tests/utils/aplicacionAndroid.test.js` avisa si algo nuevo de la web usa lo que dentro no vale.
 
 ## Medido (20-dic-2026)
 
@@ -76,18 +89,16 @@ Está en `TODO.md`, porque en Chrome pasa igual.
   «atrás» la página era otra, recién cargada, en el mismo proceso. En las cuatro
   vueltas siguientes no pasó. Vigilarlo: perdería lo tocado.
 
-## Lo que falta si se queda
+## Lo que falta
 
-- **Guardar ficheros no funciona, y no avisa**: exportar un patch, la grabación o los
-  mapas MIDI usan una descarga, y el WebView no las atiende. Comprobado con una
-  descarga cualquiera: no aparece el fichero.
-- El botón de pantalla completa no hace nada (la barra de estado sigue).
-- El diálogo de Ajustes para buscar actualizaciones no sirve dentro: no hay service worker.
-- Decidir el nombre y el identificador (hoy, `com.synthigme.prueba`), la clave de
-  firma y cómo se reparte el APK.
+- Decidir el nombre y el identificador (hoy, `com.synthigme.prueba`), la clave de firma y cómo se reparte el APK. El identificador
+  está en `capacitor.config.json`, `preparar_android.mjs`, `pruebas/` y el paquete de `nativo/*.java`.
+- Que un patch recibido por mensajería se abra tocándolo: hoy se importa desde Patches.
+- Que un enlace `?sonido=` o `?tutorial=` abra la aplicación en vez del navegador.
 
 ## Sin comprobar
 
+- En un móvil de verdad, todo lo del 25-dic-2026: guardar y compartir, «atrás» con algo abierto, la pantalla entera y el arranque.
 - La pantalla apagada, y más de 3 minutos de fondo.
 - Entradas de audio (micrófono) y un teclado MIDI de verdad: la interfaz MIDI
   responde, con 0 entradas conectadas.

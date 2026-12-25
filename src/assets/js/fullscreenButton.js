@@ -24,7 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return matchesQuery || Boolean(navigatorStandalone);
   };
 
-  const shouldHideButton = () => mobileRegex.test(navigator.userAgent || '') && isStandaloneDisplay();
+  // La aplicación de Android ocupa siempre la pantalla entera (capacitor/)
+  const enAndroid = Boolean(window.Capacitor?.isNativePlatform?.());
+  const shouldHideButton = () => enAndroid || mobileRegex.test(navigator.userAgent || '') && isStandaloneDisplay();
 
   const syncVisibility = () => {
     if (shouldHideButton()) {

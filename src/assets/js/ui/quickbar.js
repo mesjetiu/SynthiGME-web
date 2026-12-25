@@ -10,6 +10,7 @@
 
 import { ponerSesion } from './sesionMenu.js';
 import { getPanelLights, isEncendido, isSalaAOscuras, setPanelLights, setSalaAOscuras } from '../utils/corriente.js';
+import { enAndroid } from '../utils/entorno.js';
 import { onUpdateAvailable, hasWaitingUpdate } from '../utils/serviceWorker.js';
 import { t, rotular, onLocaleChange } from '../i18n/index.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
@@ -478,7 +479,8 @@ export function setupMobileQuickActionsBar() {
   };
 
   const canFullscreen = !!(document.documentElement && document.documentElement.requestFullscreen);
-  const shouldHideFullscreen = () => !canFullscreen;
+  // En la aplicación de Android ya lo está siempre
+  const shouldHideFullscreen = () => !canFullscreen || enAndroid();
 
   const applyPressedState = () => {
     const lock = getCandado();

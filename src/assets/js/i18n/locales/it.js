@@ -149,6 +149,8 @@ export default {
   "settings.updates.pendingInstall": "Una nuova versione è pronta per l'installazione",
   "settings.updates.installAndReload": "Installa e ricarica",
   "settings.updates.installing": "Installazione in corso...",
+  "settings.updates.available": "C'è una versione più recente da scaricare",
+  "settings.updates.download": "Scarica",
   "settings.updates.upToDate": "Sei aggiornato ✓",
   "settings.updates.error": "Errore durante il controllo degli aggiornamenti",
   "settings.autosave": "Salvataggio automatico",

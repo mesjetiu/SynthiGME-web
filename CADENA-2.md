@@ -22,7 +22,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A7 | Tutoriales: lo que queda del curso 1 (1.3 a 1.8) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 1 |
 | A7b | Tutoriales: lo que queda del curso 3 (3.1 a 3.3 y 3.5 a 3.8) | **en curso** (25-dic-2026), en la rama `a7b` |
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
-| A8b | Tutoriales: las envolventes (5.1 a 5.6) | pendiente |
+| A8b | Tutoriales: las envolventes (5.1 a 5.6) | **en curso** (25-dic-2026), en la rama `a8b` |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
 | A11 | Tutoriales: lo que queda de 2 y 10, recetas y retos | pendiente |

@@ -17,6 +17,19 @@ import { comoBoton } from './porTeclado.js';
 const TOGGLE_IMG_A = 'assets/knobs/toggle-a.png';
 const TOGGLE_IMG_B = 'assets/knobs/toggle-b.png';
 
+function crearPalanca(src) {
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = '';
+  img.draggable = false;
+  // La que aparece ha de salir en el mismo fotograma en que se va la otra
+  img.decoding = 'sync';
+  img.loading = 'eager';
+  img.className = 'toggle-raster-graphic';
+  img.setAttribute('aria-hidden', 'true');
+  return img;
+}
+
 export class Toggle {
   /**
    * @param {Object} options
@@ -36,8 +49,8 @@ export class Toggle {
     this.state = options.initial || 'a';
     this.onChange = options.onChange || null;
     this.element = null;
-    /** @type {HTMLImageElement|null} */
-    this._toggleImg = null;
+    /** Las dos palancas, a la vez en la página: @type {{ a: HTMLImageElement, b: HTMLImageElement }|null} */
+    this._palancas = null;
     /** @type {{ update: (content: string) => void }|null} */
     this._tooltip = null;
   }
@@ -66,16 +79,10 @@ export class Toggle {
 
     // Crear imagen raster del toggle
     const svgContainer = root.querySelector('.synth-toggle__svg-container');
-    const img = document.createElement('img');
-    img.src = this.state === 'b' ? TOGGLE_IMG_B : TOGGLE_IMG_A;
-    img.alt = '';
-    img.draggable = false;
-    img.decoding = 'async';
-    img.loading = 'eager';
-    img.className = 'toggle-raster-graphic';
-    img.setAttribute('aria-hidden', 'true');
-    svgContainer.replaceChildren(img);
-    this._toggleImg = img;
+    this._palancas = { a: crearPalanca(TOGGLE_IMG_A), b: crearPalanca(TOGGLE_IMG_B) };
+    // La que se ve, la primera
+    const { a, b } = this._palancas;
+    svgContainer.replaceChildren(...(this.state === 'b' ? [b, a] : [a, b]));
 
     this._render();
     
@@ -147,9 +154,12 @@ export class Toggle {
    * Actualiza la imagen del toggle según el estado actual.
    * Estado 'a' = palanca arriba (toggle-a.png).
    * Estado 'b' = palanca abajo (toggle-b.png).
+   * Se enseña una y se esconde la otra. Cambiar el `src` de una sola hacía cargarla otra vez en
+   * cada toque, y la palanca se movía bastante después que las de los demás interruptores.
    */
   _updateImage() {
-    if (!this._toggleImg) return;
-    this._toggleImg.src = this.state === 'b' ? TOGGLE_IMG_B : TOGGLE_IMG_A;
+    if (!this._palancas) return;
+    this._palancas.a.style.display = this.state === 'b' ? 'none' : '';
+    this._palancas.b.style.display = this.state === 'b' ? '' : 'none';
   }
 }

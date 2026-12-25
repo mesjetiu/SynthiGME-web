@@ -184,7 +184,16 @@ describe('Toggle - comportamiento raster y eventos', () => {
     const t = new Toggle({ labelA: 'HI', labelB: 'LO' });
     const el = t.createElement();
     t.toggle();
-    assert.match(el.querySelector('.toggle-raster-graphic').src, /assets\/knobs\/toggle-b\.png$/);
+    const vistas = () => [...el.querySelectorAll('.toggle-raster-graphic')].filter(i => i.style.display !== 'none');
+    assert.equal(vistas().length, 1);
+    assert.match(vistas()[0].src, /assets\/knobs\/toggle-b\.png$/);
+  });
+
+  it('al alternar no vuelve a cargar ninguna imagen: la palanca iba detrás de las demás', () => {
+    const el = new Toggle({ labelA: 'HI', labelB: 'LO' }).createElement();
+    const antes = [...el.querySelectorAll('img')].map(i => [i, i.src]);
+    el.click();
+    assert.deepEqual([...el.querySelectorAll('img')].map(i => [i, i.src]), antes);
   });
 
   it('emite synth:userInteraction al hacer toggle', () => {

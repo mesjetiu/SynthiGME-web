@@ -44,8 +44,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **G1d** | **Arrastrar la ventana de la sesión con el dedo, y por qué se atrasa el reloj del sonido en una sesión larga** | **hecho** (25-dic-2026): con el dedo va, y el atraso es de la carga, a saltos; sin tocar código. Medirlo con tarjeta queda para cuando Carlos deje un ordenador |
 | D1a | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026), primera parte: la partitura y una demo escrita | **hecho** (25-dic-2026); ver «Lo hecho y lo que queda», en «D1» |
 | D1a2 | Las demos, segunda parte: que el programa la abra y la toque (puntos 1 y 2), y el enlace `?demo=` | **hecho y publicado** (25-dic-2026) |
-| **D1a3** | **Las demos, tercera parte: la pestaña de Patches, ☰ y el escritorio** | **en curso** (25-dic-2026) |
-| D1b | Las demos: la que cambia sola, y las demás | pendiente, detrás de D1a3 |
+| D1a3 | Las demos, tercera parte: la pestaña de Patches, ☰ y el escritorio | **hecho y publicado** (25-dic-2026) |
+| D1b | Las demos: la que cambia sola, y las demás | pendiente: espera a lo que diga Carlos de la primera |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **hecho** (25-dic-2026) |
@@ -456,12 +456,10 @@ siete idiomas (`demos.delPulsoALaNota.…`: las claves no admiten guiones). Con 
 parar deja el Synthi como está y sonando, y un solo deshacer devuelve lo que había. Sin conexión, en Chromium: la que ya se ha abierto vuelve a abrirse y suena.
 En Firefox, todo menos el sonido, que en la máquina de las pruebas va mudo hasta en una página vacía. Los textos caben en la tira en los siete idiomas. No probado: en un móvil de verdad, ni en la aplicación de escritorio, ni lo que gasta.
 
-**Queda (D1a3):**
-
-1. `demos/lista.js` y `synth:demos`. En `patchBrowser.js`, `open({ ejemplos })` y `_verEjemplos` son de sí o no en cuatro sitios, y la clase `patch-browser-modal--ejemplos` es la que cambia de pestaña. En `demos/index.js`, `otros: null` pasa a `'synth:demos'`
-   (y el texto del botón, que hoy es «Otros sonidos»); y `?demo` a secas, o con una que no exista, a la lista: hoy se salta.
-2. ☰ junto a `btnSonidos`, `menuTemplate.cjs` (línea 140), `electronMenuBridge.js` (58) y la tabla de `tests/electron/menuFrenteALaWeb.test.js` (25).
-3. El `LEEME.md` de `design/demos`, medir lo que gasta, y probar en el escritorio.
+**D1a3 (25-dic-2026): se encuentran desde el programa.** ☰ → Demos, Archivo → Demos en el escritorio, y la tercera pestaña de Patches (`demos/lista.js`, `synth:demos`, `patchBrowser.open({ ver: 'demos' })`); `?demo` a secas, o con
+una que no exista, abre la lista. Tocar una enciende el Synthi si está apagado. En ☰, para que quepa con el móvil tumbado, la llave baja al hueco de su columna; en ordenador, Ajustes pasa al final de la tercera.
+Lo que gasta, en Chromium en casa, sin tarjeta gráfica (`design/demos/gasto.mjs`, segundos de procesador por segundo): 0,24 en reposo; 0,33 a 0,49 con la demo. Probada en Chromium (ordenador, tumbado y de pie), Firefox (ordenador), WebKit (ordenador y tumbado) y Electron sin empaquetar.
+**Para Carlos:** si le parece bien dónde han quedado la llave y Ajustes en ☰.
 
 ## S2. La pantalla de carga y el diseño
 

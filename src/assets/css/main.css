@@ -574,6 +574,7 @@ html:-webkit-full-screen #viewportOuter {
       'sonido pantalla llave fijar' auto
       'sonido pantalla oscuras fijar' auto
       'sonido pantalla paneles conectar' 1fr / auto auto auto auto;
+    gap: 4px 8px;
   }
   #btnLlave, #btnSalaAOscuras, #btnPanelLights { align-self: start; }
 }

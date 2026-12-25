@@ -229,6 +229,13 @@ la sala, 60 fotogramas). Le faltan los cientos de commits que ha avanzado `main`
 - **El aviso de otra versión** busca un `synthigme-<versión>.apk` en las *releases*: si se le cambia el nombre al fichero, deja de verlo.
 - **Con un emulador se prueba lo nativo desde aquí** (receta en el LEEME). Iría mucho mejor con `usermod -aG kvm` en la máquina, que es de Carlos.
 - Quedan: abrir un patch tocándolo en la mensajería, y que los enlaces `?sonido=` y `?tutorial=` abran la aplicación.
+- **Visto en el móvil** (el APK `0.10.0-20261225.155253`, Android 16, instalado encima del de prueba): abre en 3,5 s contando con el proceso en frío, suena al girar la llave, y sonando diez segundos va a 60 fotogramas
+  (el peor, 17 ms) y el reloj del audio a 0,997. **Dos cosas por arreglar:**
+  - **Una franja gris a la izquierda**, de 36 px, donde está la cámara: la pantalla entera no la cubre. Falta decirle a Android que pinte también ahí (`layoutInDisplayCutoutMode`), y que ni la llave ni los botones queden
+    debajo, con el móvil tumbado hacia los dos lados.
+  - **«Atrás» con el gesto no minimiza**: dos barridos desde el borde, mandados por adb, y sigue delante; con la tecla, sí. El 20-dic-2026, sin la pantalla entera, el gesto valía. Comprobarlo con el dedo.
+  - `pruebas/movil.mjs` es de antes de la llave: `arranque` y `fluidez` han de girarla (`fluidez` falla con `__synthContador`), y lo que toca el guion se queda puesto en el Synthi: que lo quite al acabar.
+  - Sin probar en el móvil: guardar y compartir, una grabación larga, «atrás» con algo abierto.
 
 ¿Y otra cosa mejor que Capacitor? Mirado el 25-dic-2026: no para esto. Tauri usa en el móvil el mismo WebView del sistema, con menos rodaje; Flutter y React Native piden rehacer la interfaz. Lo que daría un salto es
 el motor de sonido nativo de `ESTRATEGIA-PLATAFORMAS.md`, y ese iría dentro del mismo envoltorio.

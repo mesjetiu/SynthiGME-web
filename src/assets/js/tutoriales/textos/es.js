@@ -1601,7 +1601,7 @@ export default {
       pasos: {
         pitido: {
           titulo: 'Un sonido sin final',
-          texto: 'Esto que suena es siempre igual: ni empieza ni acaba. Lo que brilla es la envolvente 1, y lo va a arreglar. El sonido pasa por dentro, y ella le sube y le baja el volumen.',
+          texto: 'Suena siempre igual: ni empieza ni acaba. Lo va a arreglar la envolvente 1, que brilla: el sonido pasa por dentro, y ella le sube y le baja el volumen.',
           pie: 'Debajo, lo que se tiene pulsado. Encima, el volumen: sube, baja un poco, se queda y se apaga.',
           dato: 'Peter Grogono lo contaba así en 1972: la música está hecha casi por completo de sonidos que empiezan y acaban.'
         },
@@ -1652,7 +1652,7 @@ export default {
     'los-cuatro-tiempos': {
       titulo: 'Ataque, caída, sostenido y extinción',
       portada: 'Con el mismo sonido y cuatro mandos vas a hacer un golpe, una cuerda pulsada, un soplo y un arco. Lo que cambia es solo cómo empieza y cómo acaba.',
-      montado: 'Una sierra pasa por la envolvente 1 y sale por el canal 1. Está cerrada: no se oye nada hasta que pulses. Lo que tengas puesto se guarda y vuelve al salir.',
+      montado: 'Una sierra pasa por la envolvente 1, cerrada: no suena hasta que pulses. Lo tuyo se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Cuatro instrumentos, un oscilador',
@@ -1661,7 +1661,7 @@ export default {
       pasos: {
         cuatro: {
           titulo: 'Los cuatro mandos',
-          texto: 'Attack es lo que tarda en subir. Decay, lo que tarda en bajar después. Sustain, dónde se queda mientras pulsas. Release, lo que tarda en apagarse al soltar. Tres son tiempos; Sustain es un volumen.',
+          texto: 'Attack, lo que tarda en subir. Decay, en bajar. Sustain, dónde se queda mientras pulsas. Release, lo que tarda en apagarse.',
           pie: 'Sube, cae, se queda mientras se pulsa y, al soltar, se apaga.'
         },
         golpe: {
@@ -1699,7 +1699,7 @@ export default {
           donde: ['Brilla Attack, lo que tarda en subir.', 'Brilla el pulsador negro.'],
           raton: ['Hasta ahora todo empezaba de golpe. Sube Attack de 0 a 6.', 'Mantén pulsado un segundo.'],
           dedo: ['Hasta ahora todo empezaba de golpe. Toca Attack y súbelo de 0 a 6.', 'Mantén pulsado un segundo.'],
-          hecho: 'Ya no hay golpe: el sonido llega, como cuando el aire tarda en llenar un tubo.',
+          hecho: 'Ya no hay golpe: llega, como el aire que tarda en llenar un tubo.',
           pie: 'En blanco, el ataque: una cuesta donde antes había una pared.',
           antes: 'Con el ataque de antes',
           ahora: 'Volver al soplo'
@@ -1710,7 +1710,7 @@ export default {
           donde: ['Brilla otra vez Attack.', 'Brilla Release, lo que tarda en apagarse al soltar.', 'Brilla el pulsador negro.'],
           raton: ['Un ataque más perezoso: sube Attack a 6 y medio, o un poco más.', 'Y que no se corte al soltar: sube Release de 3 a casi 7.', 'Mantén pulsado un segundo y medio, suelta y espera.'],
           dedo: ['Un ataque más perezoso: toca Attack y súbelo a 6 y medio, o un poco más.', 'Y que no se corte al soltar: sube Release de 3 a casi 7.', 'Mantén pulsado un segundo y medio, suelta y espera.'],
-          hecho: 'Crece despacio y se va despacio, como un arco sobre la cuerda. Compáralo con la cuerda pulsada: es el mismo oscilador. Pulsa el botón en los dos.',
+          hecho: 'Crece y se va despacio, como con un arco. ¿Y la cuerda pulsada?',
           pie: 'En blanco, la extinción: lo que suena después de soltar.',
           antes: 'Volver a la cuerda pulsada',
           ahora: 'Volver al arco'
@@ -1720,7 +1720,7 @@ export default {
     'el-retardo': {
       titulo: 'El retardo',
       portada: 'Una envolvente puede esperar antes de empezar. Con tres que esperan distinto, un solo disparo toca tres notas seguidas.',
-      montado: 'Tres osciladores (do, sol y do agudo) pasan cada uno por su envolvente. El oscilador 10, muy lento, dispara la primera cada dos segundos y pico. Lo que tengas puesto se guarda y vuelve al salir.',
+      montado: 'Tres osciladores (do, sol y do agudo), cada uno por su envolvente. El oscilador 10, muy lento, dispara la primera. Lo tuyo se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Una orden, tres respuestas',
@@ -1855,8 +1855,8 @@ export default {
     },
     'mover-otra-cosa': {
       titulo: 'Mover otra cosa con ella',
-      portada: 'Una envolvente no solo abre y cierra el volumen. Su forma sale también como un voltaje, y con un pin puede mover lo que quieras.',
-      montado: 'Una sierra pasa por el filtro 1, casi cerrado, y sale por el canal 1. La envolvente 1 se repite sola, pero aún no está conectada a nada. Lo que tengas puesto se guarda y vuelve al salir.',
+      portada: 'Una envolvente no solo mueve el volumen. Su forma sale también como un voltaje, y con un pin mueve lo que quieras.',
+      montado: 'Una sierra pasa por el filtro 1, casi cerrado. La envolvente 1 se repite sola, sin conectar a nada. Lo tuyo se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Un voltaje con forma',
@@ -1869,7 +1869,7 @@ export default {
           donde: ['Brilla en la matriz de control, a la derecha del pupitre.', 'Brilla en el panel 1, arriba a la izquierda: es Envelope Level, de la envolvente 1.'],
           raton: ['Llévala al osciloscopio: fila {fila} (envolvente 1), columna {columna} (osciloscopio).', 'Es cuánto voltaje da. Súbelo de 0 a 2 y medio.'],
           dedo: ['Llévala al osciloscopio: toca donde se cruzan la fila {fila} (envolvente 1) y la columna {columna} (osciloscopio).', 'Es cuánto voltaje da. Toca el mando y súbelo de 0 a 2 y medio.'],
-          hecho: 'En el osciloscopio, en el panel 2, un punto cruza la pantalla despacio, y sube y baja. Es la envolvente. El sonido no ha cambiado: todavía no manda en nadie.',
+          hecho: 'En el osciloscopio, en el panel 2, un punto cruza la pantalla y sube y baja: es la envolvente. El sonido sigue igual: aún no manda en nadie.',
           pie: 'Lo que dibuja el punto: una vuelta detrás de otra.'
         },
         'al-filtro': {
@@ -1916,7 +1916,7 @@ export default {
     'mandar-en-la-envolvente': {
       titulo: 'Mandar en la envolvente',
       portada: 'Los tiempos de la envolvente también se pueden mover con un voltaje. Vas a conseguir que las notas graves duren más que las agudas, como en un piano.',
-      montado: 'El teclado de arriba manda ya la altura del oscilador 1 y dispara la envolvente 1, que hace un golpe corto. Lo que tengas puesto se guarda y vuelve al salir.',
+      montado: 'El teclado de arriba toca ya el oscilador 1 y dispara la envolvente 1, un golpe corto. Lo tuyo se guarda y vuelve al salir.',
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Cada nota, su envolvente',

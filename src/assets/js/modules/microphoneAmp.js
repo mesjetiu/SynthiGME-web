@@ -4,17 +4,19 @@
  * pone el Handbook («Inputs 1 and 2 have special additional microphone sockets», PDF 17). Se suma a lo que le llegue por
  * su enchufe de línea.
  *
- * El manual técnico trae el dibujo de la placa (D100-11 A1: dos integrados y un ajuste), sin valores. La ganancia es a
- * ojo: la de un micrófono de ordenador, que ya llega amplificado por la tarjeta, no la de uno profesional a secas.
+ * El plano (D100-11 C1) son dos NE5534: ×165 fijo (301K / 1K82) y de ×1 a ×19 con un ajuste de placa (1 + 100K / 5K6): de 44 a
+ * 70 dB. Eso es para un micrófono a secas, de milivoltios. El de un ordenador llega ya amplificado por la tarjeta, así que
+ * aquí solo se pone lo que falta para el nivel de línea, y cuánto falta es a ojo. Lo que sí es del plano: los
+ * condensadores de la entrada y de la salida no dejan pasar la continua, y topa donde sus operacionales.
  *
- * No se crea nada hasta que hace falta: son cuatro nodos.
+ * No se crea nada hasta que hace falta: son seis nodos.
  */
 
 import { crearTope } from '../utils/topeD100.js';
 import { inputAmplifierConfig, microphoneAmpConfig } from '../configs/index.js';
 
 const { placa } = inputAmplifierConfig;
-const { count, ganancia, tope } = microphoneAmpConfig;
+const { count, ganancia, graves, tope } = microphoneAmpConfig;
 /** El tope del operacional, contado como lo cuenta la entrada: 1 es lo más que da la tarjeta */
 const TECHO = tope / placa.entra;
 
@@ -46,8 +48,13 @@ export class MicrophoneAmps {
       const ctx = this._entradas().getAudioCtx();
       const entra = ctx.createGain();
       entra.gain.value = ganancia / TECHO;
+      const condensadores = ctx.createBiquadFilter();
+      condensadores.type = 'highpass';
+      condensadores.frequency.value = graves;
+      condensadores.Q.value = -3;
       const salida = crearTope(ctx, TECHO);
-      entra.connect(salida);
+      entra.connect(condensadores);
+      condensadores.connect(salida);
       this._amplis[i] = { entra, tope: salida, va: null };
     }
     this._conectar(i);

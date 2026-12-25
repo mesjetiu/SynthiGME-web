@@ -106,8 +106,10 @@ export function createMockBiquadFilter() {
       connect: 0,
       disconnect: 0
     },
+    _connections: [],
     connect(destination, outputIndex, inputIndex) {
       this._calls.connect++;
+      this._connections.push({ destination, outputIndex, inputIndex });
       return destination;
     },
     disconnect(destination) {

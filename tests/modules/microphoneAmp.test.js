@@ -39,6 +39,14 @@ describe('MIC AMP', () => {
     assert.ok(Math.abs(curve[1] * inputAmplifierConfig.placa.entra - 10.5) < 1e-6);
   });
 
+  it('no deja pasar la continua, como los condensadores del plano', async () => {
+    await entradas.start();
+    const [condensadores] = va(micros.getInputNode(0));
+    assert.equal(condensadores.type, 'highpass');
+    assert.equal(condensadores.frequency.value, 4);
+    assert.deepEqual(va(condensadores), [micros._amplis[0].tope]);
+  });
+
   it('se lleva a otro INPUT, también antes de que haya audio', async () => {
     micros.setDestino(1, 5);
     await entradas.start();

@@ -71,6 +71,36 @@ const PARES = [2, 4, 6, 8];
 const OIDO = {
   'primer-sonido/subir-fader': async () => { const o = await oye(); return [Math.abs(o.hz - 250) < 3 && o.rms > 0.05, o]; },
   'de-londres-a-cuenca/sonar': async () => { const o = await oye(); return [o.rms > 0.05, o]; },
+  // Las ondas
+  'que-es-un-sonido/vibrar': async () => { const e = await espectro(50, 40); return [Math.max(...e) < -70, Math.max(...e)]; },
+  'que-es-un-sonido/deprisa': async () => { const o = await oye(); return [Math.abs(o.hz - 250) < 3 && o.rms > 0.05, o]; },
+  'que-es-un-sonido/volumen': async () => { const o = await oye(); return [Math.abs(o.hz - 250) < 3 && o.rms > 0.01 && o.rms < 0.05, o]; },
+  'que-es-un-sonido/altura': async () => { const o = await oye(); return [cents(o.hz, 250, 1200, 40), o.hz]; },
+  // Lo que marca, cuando acaba de contar
+  'que-es-un-sonido/hercios': async () => { await espera(3500); const m = await marca(); return [/0[.,]50/.test(m), m]; },
+  'hasta-donde-oyes/bajar': async () => { const e = await espectro(12.5, 40); return [Math.max(...e.slice(2)) < e[0] - 35, e.slice(0, 5).join(' ')]; },
+  'hasta-donde-oyes/golpes': async () => { const e = await espectro(12.5, 40); return [e[19] > -65, e.slice(0, 20).join(' ')]; },
+  'hasta-donde-oyes/juntarse': async () => { const e = await espectro(47.4, 10); return [e.every(v => v > -50), e.join(' ')]; },
+  'hasta-donde-oyes/subir': async () => { const o = await oye(); return [o.hz > 9500 && o.hz < 21500, o.hz]; },
+  'fuerte-y-flojo/mitad': async () => { const [e] = await espectro(250, 1); return [e > -24.5 && e < -21.5, e]; },
+  'fuerte-y-flojo/decima': async () => { const [e] = await espectro(250, 1); return [e > -39 && e < -35, e]; },
+  'fuerte-y-flojo/grave': async () => { const [e] = await espectro(59.8, 1); return [e > -28 && e < -24, e]; },
+  'fuerte-y-flojo/agudo': async () => { const [e] = await espectro(4000, 1); return [e > -29 && e < -24, e]; },
+  'el-timbre/segundo': async () => { const e = await espectro(250, 4); return [e[1] > e[0] - 9 && e[2] < e[0] - 30, e.join(' ')]; },
+  'el-timbre/cuatro': async () => { const e = await espectro(250, 5); return [e.slice(0, 4).every((v, i) => i === 0 || (v < e[i - 1] && v > e[0] - 16)) && e[4] < e[0] - 30, e.join(' ')]; },
+  'el-timbre/fuera': async () => { const [e, f] = [await espectro(250, 4), await espectro(846.7, 1)]; return [f[0] > e[0] - 15 && e[2] < f[0] - 15, `${e.join(' ')} | ${f}`]; },
+  'el-timbre/sierra': async () => { const e = await espectro(250, 12); return [e.every(v => v > e[0] - 26) && e[1] < e[0], e.join(' ')]; },
+  'torcer-la-onda/simetria': async () => { const e = await espectro(250, 4); return [e[1] > e[0] - 13 && e[2] > e[0] - 23, e.join(' ')]; },
+  'torcer-la-onda/al-reves': async () => { const e = await espectro(250, 4); return [e[1] > e[0] - 13 && e[2] > e[0] - 23, e.join(' ')]; },
+  'torcer-la-onda/pulso': async () => { const e = await espectro(250, 6); return [e[1] > e[0] - 4, e.join(' ')]; },
+  'torcer-la-onda/hilo': async () => { const e = await espectro(250, 8); return [Math.max(...e) - Math.min(...e) < 5 && e[0] > -40, e.join(' ')]; },
+  'dos-osciladores/segundo': async () => { const o = await temblor(); return [o.porSegundo > 7.5 && o.porSegundo < 9.5 && o.hondo > 8, o]; },
+  'dos-osciladores/unisono': async () => { const o = await temblor(4000); return [o.porSegundo < 1.5, o]; },
+  'dos-osciladores/octava': async () => { const o = await temblor(); return [o.porSegundo < 0.5 && o.hondo < 2, o]; },
+  'dos-osciladores/quinta': async () => { const o = await temblor(); return [o.porSegundo < 0.5 && o.hondo < 2, o]; },
+  'el-ruido/pin': async () => { const e = await reparto(); return [Math.abs(e.grave) < 6 && Math.abs(e.agudo) < 6 && e.db > -40, e]; },
+  'el-ruido/oscuro': async () => { const e = await reparto(); return [e.agudo < -14 && e.grave > -4, e]; },
+  'el-ruido/claro': async () => { const e = await reparto(); return [e.grave < -9 && Math.abs(e.agudo) < 6, e]; },
   'cuatro-ondas/seno': async () => { const o = await oye(); return [o.rms > 0.05 && flojo(o.arm, [2, 3, 4, 5], -35), o]; },
   'cuatro-ondas/triangulo': async () => { const o = await oye(); return [flojo(o.arm, PARES, -60) && o.arm[2] > -25 && o.arm[2] < -14, o]; },
   'cuatro-ondas/sierra': async () => { const o = await oye(); return [o.arm.every(a => a > -22) && o.arm[1] > -8, o]; },
@@ -260,6 +290,31 @@ const espectro = (f, n) => page.evaluate(async ([f, n]) => { await S.espera(300)
 const hzOsc1 = () => page.evaluate(async () => {
   const { mandosDe } = await import('./assets/js/sala/mandos.js');
   return 250 * 2 ** ((mandosDe(S.app).get('osc/1/frequency').leer() - 6) * 1.6);
+});
+/** Lo que marca el frecuencímetro. */
+const marca = () => page.evaluate(() => document.querySelector('.freq-meter-display').getAttribute('aria-label'));
+/** Cuántas veces por segundo se hincha lo que suena, y cuánto, en dB. */
+const temblor = (ms = 3000) => page.evaluate(async (ms) => {
+  await S.espera(500);
+  const { x } = await S.graba(() => S.espera(ms));
+  const db = Array.from(S.niveles(x, 0.02));
+  const v = db.map(d => 10 ** (d / 20));
+  const media = v.reduce((a, b) => a + b, 0) / v.length;
+  let n = 0, abajo = v[0] < media;
+  for (const y of v) { if (y < media * 0.9) abajo = true; else if (y > media * 1.1 && abajo) { n++; abajo = false; } }
+  return { porSegundo: +(n / (ms / 1000)).toFixed(1), hondo: Math.max(...db) - Math.min(...db) };
+}, ms);
+/** El ruido, en dB sobre lo que tiene hacia 1000 Hz: lo grave (125) y lo agudo (8000). */
+const reparto = () => page.evaluate(async () => {
+  await S.espera(1200);
+  const { x } = await S.graba(() => S.espera(3000));
+  const N = 1024, centros = [125, 1000, 8000], p = [0, 0, 0];
+  for (let i = 0; i + N < x.length; i += N * 4) {
+    const y = x.subarray(i, i + N);
+    for (const [k, f] of centros.entries()) for (const g of [0.75, 0.9, 1, 1.15, 1.35]) p[k] += (10 ** (S.en(y, [f * g])[0] / 20)) ** 2;
+  }
+  const [grave, , agudo] = p.map(v => Math.round(10 * Math.log10(v / p[1])));
+  return { grave, agudo, db: S.db(S.rms(x)) };
 });
 /** La nota de algo que tiembla: la de en medio de muchos trozos cortos. Con `n`, con esa tecla pulsada. */
 const silbido = (n) => page.evaluate(async (n) => {

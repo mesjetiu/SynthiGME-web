@@ -96,6 +96,17 @@ const PANTALLA = [
   { mando: 'osciloscopio/positionCh1', poner: -3 }
 ];
 
+/** Lo que se da a la vez al canal 1 y al osciloscopio: se oye y se ve. */
+const SE_VE = (...filas) => [
+  ...filas.flatMap(fila => [{ pin: ['audio', fila, 'salida/1'] }, { pin: ['audio', fila, 'osciloscopio/Y'] }]),
+  ...PANTALLA,
+  ...CANAL_1
+];
+/** Lo que flojean los cuatro primeros armónicos de una sierra, con el mando del seno, que es logarítmico. */
+const SENOS = [0.9, 0.75, 0.67, 0.61];
+/** El tercer armónico del oscilador 1, cuando está en 6: 750 hercios. El segundo es 6,625, y el cuarto, 7,25. */
+const TERCERO = 6.991;
+
 /** El oscilador 1, con el do más grave del teclado en 132 hercios: una octava por encima de lo que dicen las teclas. */
 const AGUDO = 5.425;
 const TRIANGULO = [{ mando: 'osc/1/triangleLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: AGUDO }];
@@ -358,6 +369,107 @@ export const TUTORIALES = Object.freeze([
     ]
   },
   {
+    id: 'que-es-un-sonido',
+    curso: 'ondas',
+    version: 1,
+    minutos: 4,
+    antes: 'primer-sonido',
+    fuentes: [{ libro: 'grogono', paginas: [11, 17], datos: true }],
+    monta: [
+      { mando: 'osc/1/range', poner: 'lo' },
+      { mando: 'osc/1/frequency', poner: 6 },
+      { mando: 'osc/1/sineLevel', poner: 0.9 },
+      { mando: 'frecuencimetro/range', poner: 2 },
+      ...SE_VE('osc/1/sineSaw')
+    ],
+    pasos: [
+      { id: 'vibrar', meta: { mira: 'osciloscopio' } },
+      { id: 'deprisa', meta: { mando: 'osc/1/range', es: 'hi' } },
+      {
+        id: 'volumen',
+        meta: { mando: 'osc/1/sineLevel', entre: [0.5, 0.65], poner: 0.6 },
+        compara: [{ mando: 'osc/1/sineLevel', poner: 0.9 }],
+        dibujo: { ondas: [[3, 1], [3, 0.3]] }
+      },
+      {
+        id: 'altura',
+        monta: [{ mando: 'osc/1/sineLevel', poner: 0.9 }],
+        meta: { mando: 'osc/1/frequency', entre: [6.6, 6.65], poner: 6.625 },
+        compara: [{ mando: 'osc/1/frequency', poner: 6 }],
+        dibujo: { ondas: [[2, 1], [4, 1]] }
+      },
+      { id: 'hercios', meta: { pin: ['audio', 'osc/1/sineSaw', 'frecuencimetro'] } },
+      { id: 'jugar', meta: { mover: 'osc/1/frequency', cuanto: 0.3, de: 5.4, a: 7.2 } }
+    ]
+  },
+  {
+    id: 'hasta-donde-oyes',
+    curso: 'ondas',
+    version: 1,
+    minutos: 4,
+    antes: 'que-es-un-sonido',
+    fuentes: [{ libro: 'grogono', paginas: [17, 18], experimento: 3, adaptado: true }],
+    monta: [{ mando: 'osc/1/sineLevel', poner: 0.9 }, ...SE_VE('osc/1/sineSaw')],
+    pasos: [
+      { id: 'bajar', meta: { mando: 'osc/1/frequency', entre: [3.1, 3.5], poner: 3.3 }, dibujo: { oido: 12.5 } },
+      {
+        id: 'golpes',
+        monta: [{ mando: 'osc/1/sineLevel', poner: 0 }],
+        meta: { mando: 'osc/1/sawtoothLevel', entre: [0.7, 1], poner: 0.9 }
+      },
+      {
+        id: 'juntarse',
+        meta: { mando: 'osc/1/frequency', entre: [4.3, 4.7], poner: 4.5 },
+        compara: [{ mando: 'osc/1/frequency', poner: 3.3 }],
+        dibujo: { oido: 47 }
+      },
+      {
+        id: 'subir',
+        monta: [{ mando: 'osc/1/sawtoothLevel', poner: 0 }, { mando: 'osc/1/sineLevel', poner: 0.7 }, { mando: 'osc/1/frequency', poner: 8 }],
+        meta: { mando: 'osc/1/frequency', entre: [9.3, 10], poner: 9.7 },
+        dibujo: { oido: 15000 }
+      },
+      { id: 'jugar', meta: { mover: 'osc/1/frequency', cuanto: 0.6, de: 9.7, a: 4.5 } }
+    ]
+  },
+  {
+    id: 'fuerte-y-flojo',
+    curso: 'ondas',
+    version: 1,
+    minutos: 5,
+    antes: 'que-es-un-sonido',
+    fuentes: [{ libro: 'grogono', paginas: [12, 13, 14, 17], experimento: 1, adaptado: true }],
+    monta: [{ mando: 'osc/1/sineLevel', poner: 0.9 }, ...SE_VE('osc/1/sineSaw')],
+    pasos: [
+      { id: 'mirar', meta: { mira: 'osciloscopio' } },
+      {
+        id: 'mitad',
+        meta: { mando: 'osc/1/sineLevel', entre: [0.73, 0.77], poner: 0.75 },
+        compara: [{ mando: 'osc/1/sineLevel', poner: 0.9 }],
+        dibujo: { ondas: [[3, 1], [3, 0.5]] }
+      },
+      {
+        id: 'decima',
+        meta: { mando: 'osc/1/sineLevel', entre: [0.4, 0.46], poner: 0.43 },
+        compara: [{ mando: 'osc/1/sineLevel', poner: 0.9 }],
+        dibujo: { ondas: [[3, 1], [3, 0.1]] }
+      },
+      { id: 'mando', meta: { mover: 'osc/1/sineLevel', cuanto: 0.25, de: 0.4, a: 0.9 }, dibujo: { nivel: 0.5 } },
+      {
+        id: 'grave',
+        monta: [{ mando: 'osc/1/sineLevel', poner: 0.7 }, { mando: 'osc/1/frequency', poner: 6 }],
+        meta: { mando: 'osc/1/frequency', entre: [4.6, 4.85], poner: 4.71 },
+        compara: [{ mando: 'osc/1/frequency', poner: 6 }]
+      },
+      {
+        id: 'agudo',
+        monta: [{ mando: 'osc/1/frequency', poner: 7.5 }],
+        meta: { mando: 'osc/1/frequency', entre: [8.35, 8.65], poner: 8.5 },
+        compara: [{ mando: 'osc/1/frequency', poner: 4.71 }]
+      }
+    ]
+  },
+  {
     id: 'cuatro-ondas',
     curso: 'ondas',
     version: 2,
@@ -396,6 +508,164 @@ export const TUTORIALES = Object.freeze([
         dibujo: { onda: 'pulso' }
       },
       { id: 'jugar', meta: { mover: 'osc/1/frequency', cuanto: 0.18, de: 5.4, a: 6.7 } }
+    ]
+  },
+  {
+    id: 'el-timbre',
+    curso: 'ondas',
+    version: 1,
+    minutos: 5,
+    antes: 'cuatro-ondas',
+    fuentes: [{ libro: 'grogono', paginas: [18, 20], experimento: 4, adaptado: true }, { libro: 'handbook', paginas: [19], datos: true }],
+    monta: [
+      { mando: 'osc/1/sineLevel', poner: SENOS[0] },
+      { mando: 'osc/2/frequency', poner: 6.625 },
+      { mando: 'osc/3/frequency', poner: TERCERO },
+      { mando: 'osc/4/frequency', poner: 7.25 },
+      ...SE_VE('osc/1/sineSaw', 'osc/2/sineSaw', 'osc/3/sineSaw', 'osc/4/sineSaw')
+    ],
+    pasos: [
+      { id: 'uno', meta: { mira: 'osciloscopio' }, dibujo: { onda: 'seno' } },
+      {
+        id: 'segundo',
+        meta: { mando: 'osc/2/sineLevel', entre: [0.7, 0.8], poner: SENOS[1] },
+        compara: [{ mando: 'osc/2/sineLevel', poner: 0 }],
+        dibujo: { suma: 2 }
+      },
+      {
+        id: 'cuatro',
+        meta: [
+          { mando: 'osc/3/sineLevel', entre: [0.6, 0.72], poner: SENOS[2] },
+          { mando: 'osc/4/sineLevel', entre: [0.55, 0.67], poner: SENOS[3] }
+        ],
+        compara: [2, 3, 4].map(n => ({ mando: `osc/${n}/sineLevel`, poner: 0 })),
+        dibujo: { suma: 4 }
+      },
+      {
+        id: 'fuera',
+        meta: { mando: 'osc/3/frequency', entre: [7.07, 7.15], poner: 7.1 },
+        compara: [{ mando: 'osc/3/frequency', poner: TERCERO }],
+        dibujo: { suma: 4, fuera: 3.39 }
+      },
+      {
+        id: 'sierra',
+        monta: [...SENOS.map((_, i) => ({ mando: `osc/${i + 1}/sineLevel`, poner: 0 })), { mando: 'osc/3/frequency', poner: TERCERO }],
+        meta: { mando: 'osc/1/sawtoothLevel', entre: [0.7, 1], poner: 0.9 },
+        compara: [{ mando: 'osc/1/sawtoothLevel', poner: 0 }, ...SENOS.map((v, i) => ({ mando: `osc/${i + 1}/sineLevel`, poner: v }))],
+        dibujo: { onda: 'sierra' }
+      }
+    ]
+  },
+  {
+    id: 'torcer-la-onda',
+    curso: 'ondas',
+    version: 1,
+    minutos: 5,
+    antes: 'el-timbre',
+    fuentes: [{ libro: 'grogono', paginas: [18, 19], experimento: 4, adaptado: true }, { libro: 'handbook', paginas: [18, 19, 22, 23], datos: true }],
+    monta: [{ mando: 'osc/1/sineLevel', poner: 0.9 }, ...SE_VE('osc/1/sineSaw', 'osc/1/triPulse')],
+    pasos: [
+      {
+        id: 'simetria',
+        meta: { mando: 'osc/1/sineSymmetry', entre: [0.58, 0.63], poner: 0.6 },
+        compara: [{ mando: 'osc/1/sineSymmetry', poner: 0.5 }],
+        dibujo: { onda: 'seno', simetria: 0.6 }
+      },
+      {
+        id: 'al-reves',
+        meta: { mando: 'osc/1/sineSymmetry', entre: [0.37, 0.42], poner: 0.4 },
+        compara: [{ mando: 'osc/1/sineSymmetry', poner: 0.6 }],
+        dibujo: { onda: 'seno', simetria: 0.4 }
+      },
+      {
+        id: 'pulso',
+        monta: [{ mando: 'osc/1/sineLevel', poner: 0 }, { mando: 'osc/1/pulseWidth', poner: 0.55 }, { mando: 'osc/1/pulseLevel', poner: 0.9 }],
+        meta: { mando: 'osc/1/pulseWidth', entre: [0.33, 0.4], poner: 0.35 },
+        compara: [{ mando: 'osc/1/pulseWidth', poner: 0.55 }],
+        dibujo: { onda: 'pulso', ancho: 0.17 }
+      },
+      {
+        id: 'hilo',
+        meta: { mando: 'osc/1/pulseWidth', entre: [0.262, 0.285], poner: 0.27 },
+        compara: [{ mando: 'osc/1/pulseWidth', poner: 0.35 }],
+        dibujo: { onda: 'pulso', ancho: 0.04 }
+      },
+      { id: 'jugar', meta: { mover: 'osc/1/pulseWidth', cuanto: 0.2, de: 0.3, a: 0.8 } }
+    ]
+  },
+  {
+    id: 'dos-osciladores',
+    curso: 'ondas',
+    version: 1,
+    minutos: 5,
+    antes: 'el-timbre',
+    fuentes: [{ libro: 'grogono', paginas: [17], datos: true }, { libro: 'handbook', paginas: [19], datos: true }],
+    monta: [
+      { mando: 'osc/1/triangleLevel', poner: 0.76 },
+      { mando: 'osc/1/frequency', entre: [5.999, 6.001], poner: 6 },
+      { mando: 'osc/2/frequency', poner: 6.03 },
+      ...SE_VE('osc/1/sineSaw', 'osc/1/triPulse', 'osc/2/sineSaw', 'osc/2/triPulse')
+    ],
+    pasos: [
+      {
+        id: 'segundo',
+        meta: { mando: 'osc/2/triangleLevel', entre: [0.72, 0.8], poner: 0.76 },
+        compara: [{ mando: 'osc/2/triangleLevel', poner: 0 }],
+        dibujo: { batidos: 4 }
+      },
+      {
+        id: 'unisono',
+        meta: { mando: 'osc/2/frequency', entre: [5.995, 6.005], poner: 6.002 },
+        compara: [{ mando: 'osc/2/frequency', poner: 6.03 }]
+      },
+      {
+        id: 'octava',
+        monta: [1, 2].flatMap(n => [{ mando: `osc/${n}/triangleLevel`, poner: 0 }, { mando: `osc/${n}/sawtoothLevel`, poner: 0.76 }])
+          .concat({ mando: 'osc/2/frequency', poner: 6.6 }),
+        meta: { mando: 'osc/2/frequency', entre: [6.62, 6.63], poner: 6.625 },
+        compara: [{ mando: 'osc/2/frequency', poner: 6.6 }],
+        dibujo: { ondas: [[2, 1], [4, 1]] }
+      },
+      {
+        id: 'quinta',
+        monta: [{ mando: 'osc/2/frequency', poner: 6.4 }],
+        meta: { mando: 'osc/2/frequency', entre: [6.361, 6.371], poner: 6.366 },
+        compara: [{ mando: 'osc/2/frequency', poner: 6.4 }],
+        dibujo: { ondas: [[2, 1], [3, 1]] }
+      },
+      { id: 'jugar', meta: { mover: 'osc/2/frequency', cuanto: 0.1, de: 6.366, a: 6.18 } }
+    ]
+  },
+  {
+    id: 'el-ruido',
+    curso: 'ondas',
+    version: 1,
+    minutos: 4,
+    antes: 'el-timbre',
+    fuentes: [{ libro: 'grogono', paginas: [23], experimento: 6 }, { libro: 'handbook', paginas: [24], datos: true }, { libro: 'd100', paginas: [6], datos: true }],
+    monta: [
+      { mando: 'ruido/1/level', poner: 9 },
+      { mando: 'ruido/1/colour', poner: 5 },
+      { pin: ['audio', 'ruido/1', 'osciloscopio/Y'] },
+      ...PANTALLA,
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'pin', meta: { pin: ['audio', 'ruido/1', 'salida/1'] } },
+      { id: 'mirar', meta: { mira: 'osciloscopio' }, dibujo: { ruido: 'blanco' } },
+      {
+        id: 'oscuro',
+        meta: { mando: 'ruido/1/colour', entre: [0, 0.2], poner: 0 },
+        compara: [{ mando: 'ruido/1/colour', poner: 5 }],
+        dibujo: { ruido: 'oscuro' }
+      },
+      {
+        id: 'claro',
+        meta: { mando: 'ruido/1/colour', entre: [9.8, 10], poner: 10 },
+        compara: [{ mando: 'ruido/1/colour', poner: 5 }],
+        dibujo: { ruido: 'claro' }
+      },
+      { id: 'olas', monta: [{ mando: 'ruido/1/colour', poner: 0 }], meta: { mover: 'ruido/1/level', cuanto: 3, de: 9, a: 5 } }
     ]
   },
   {
@@ -473,7 +743,7 @@ export const TUTORIALES = Object.freeze([
     version: 1,
     minutos: 5,
     antes: 'quitar-agudos',
-    fuentes: [{ libro: 'handbook', paginas: [25, 26, 29] }],
+    fuentes: [{ libro: 'handbook', paginas: [25, 26, 29], datos: true }],
     monta: [
       { mando: 'osc/1/sawtoothLevel', poner: 0.9 },
       { mando: 'osc/1/frequency', poner: GRAVE },
@@ -548,7 +818,7 @@ export const TUTORIALES = Object.freeze([
     version: 1,
     minutos: 5,
     antes: 'resonancia',
-    fuentes: [{ libro: 'handbook', paginas: [27, 28] }, { libro: 'grogono', paginas: [25], datos: true }],
+    fuentes: [{ libro: 'handbook', paginas: [27, 28], datos: true }, { libro: 'grogono', paginas: [25], datos: true }],
     monta: [
       { mando: 'ruido/1/level', poner: 7 },
       { mando: 'lp/1/frequency', poner: 5 },

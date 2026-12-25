@@ -11,6 +11,12 @@
  * - Las dos matrices de 60 por 60, y los osciladores lentos: «Handbook for Synthi 100», pp. 8 y 53. Es la edición de
  *   Datanomics, la que hizo el de Cuenca; sus números de pin no son los de Cuenca.
  * - Los chips de Curtis y los 24 dB por octava: manual D100, pp. 2, 5 y 6.
+ * - Las ondas, de P. Grogono: que todo lo que suena se mueve, p. 11; la báscula de pulgas y elefantes, la orquesta y los
+ *   decibelios, p. 12; Hertz, la octava, las casi diez que oímos, los 4000 hercios, la edad, y los golpes por debajo de 20,
+ *   p. 17; los armónicos y el timbre, p. 18; las esquinas, p. 20; el ruido blanco, el mar, el viento y lo que tardaba en
+ *   calentarse, p. 23. Del «Handbook for Synthi 100»: que entre dos osciladores siempre hay batidos, y sumar senos, p. 19; el
+ *   pulso que desaparece y el zumbido de justo antes, y que con cualquier asimetría entran los pares, p. 23; el ruido, que ruge o
+ *   sisea, p. 24. El transistor del ruido: manual D100, p. 6. Lo que se dice que se oye: medir_ondas.mjs.
  * - Los filtros, con la página impresa: que si todo cae fuera no se oye nada, «Handbook for Synthi 100», p. 30; que cantan solos y su
  *   seno, más puro que el de los osciladores 1 a 6, pp. 25 y 26; el ruido a punto de cantar, los silbidos, el vapor y el
  *   portamento, pp. 27 y 28; el banco de octavas, lo que sube la señal y el zumbido, pp. 47 y 48. Buscar los armónicos con el
@@ -709,6 +715,197 @@ export default {
         }
       }
     },
+    'que-es-un-sonido': {
+      titulo: 'Qué es un sonido',
+      portada: 'Algo que tiembla, y nada más. Vas a ver una onda despacio, a acelerarla hasta que suene, y a cambiarla.',
+      montado: 'El oscilador 1 viene ya conectado. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Vibrar, y nada más',
+        texto: 'Cuántas veces por segundo es la altura. Con cuánta fuerza, el volumen. Falta la tercera, la forma de la onda: es el timbre, y tiene sus propios tutoriales.'
+      },
+      pasos: {
+        vibrar: {
+          titulo: 'Despacio, no suena',
+          texto: 'Mira el osciloscopio: la raya sube y baja, sube y baja. El oscilador 1 vibra ya, pero tarda más de un segundo en cada vaivén. A ese paso el oído no oye nada.',
+          dato: 'Lo dice un manual de EMS de 1972: todo lo que suena se mueve. Hasta una campanilla, aunque no lo veas.'
+        },
+        deprisa: {
+          titulo: 'Deprisa, sí',
+          nombre: 'el conmutador HI/LO del oscilador 1',
+          donde: 'Brilla en el oscilador 1: es el conmutador de HI a LO, de deprisa a despacio.',
+          raton: 'Está en LO, el margen lento. Haz clic en el conmutador que brilla para pasarlo a HI.',
+          dedo: 'Está en LO, el margen lento. Toca el conmutador que brilla para pasarlo a HI.',
+          hecho: 'Es la misma onda, casi cuatrocientas veces más deprisa. Ahora vibra 250 veces por segundo, y a eso lo llamamos una nota.'
+        },
+        volumen: {
+          titulo: 'El volumen',
+          nombre: 'el seno del oscilador 1',
+          donde: 'Brilla en el oscilador 1: es el nivel del seno.',
+          raton: 'Baja el mando iluminado hasta 6 y mira la onda en el osciloscopio.',
+          dedo: 'Toca el mando iluminado y bájalo hasta 6. Mira la onda en el osciloscopio.',
+          hecho: 'Más flojo, y la onda es más baja. La nota no se ha movido: vibra igual de deprisa, con menos fuerza.',
+          pie: 'En blanco, la de antes. Las dos van a la vez.',
+          antes: 'Oírlo fuerte',
+          ahora: 'Volver a lo flojo'
+        },
+        altura: {
+          titulo: 'La altura',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla el mando negro del oscilador 1, el de la frecuencia. El volumen lo he subido yo.',
+          raton: 'He vuelto a subir el volumen. Ahora sube la frecuencia de 6 a 6,625, o muy cerca.',
+          dedo: 'He vuelto a subir el volumen. Ahora toca la frecuencia y súbela de 6 a 6,625, o muy cerca.',
+          hecho: 'Más agudo: una octava justa. Vibra el doble de deprisa, y las ondas van más apretadas.',
+          pie: 'En blanco, la de antes. En su sitio caben ahora dos.',
+          antes: 'Oír la de antes',
+          ahora: 'Volver a la aguda'
+        },
+        hercios: {
+          titulo: 'Cuenta las vibraciones',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de audio, a la izquierda del pupitre.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (oscilador 1) y la columna {columna} (frecuencímetro).',
+          dedo: 'Toca donde se cruzan la fila {fila} (oscilador 1) y la columna {columna} (frecuencímetro): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'El frecuencímetro, en el panel 2, marca cerca de 0.500. Cuenta en miles: son 500 vibraciones por segundo, 500 hercios.',
+          dato: 'El nombre es por Heinrich Hertz, el pionero de la radio.'
+        },
+        jugar: {
+          titulo: 'Mueve la nota',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla otra vez la frecuencia del oscilador 1.',
+          raton: 'Sube y baja la frecuencia. Mira la onda y el número: el frecuencímetro tarda un poco en contar.',
+          dedo: 'Sube y baja la frecuencia. Mira la onda y el número: el frecuencímetro tarda un poco en contar.',
+          hecho: 'Cada vez que el número se dobla, sube una octava. De 250 a 500 hay una; de 500 a 1000, otra.'
+        }
+      }
+    },
+    'hasta-donde-oyes': {
+      titulo: 'Hasta dónde oyes',
+      portada: 'El oído tiene un suelo y un techo. Vas a bajar una nota hasta que deje de serlo, y a subirla hasta que desaparezca.',
+      montado: 'El oscilador 1 viene ya sonando. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Volumen a media altura, y no lo subas cuando dejes de oír: lo que venga después sonará muy fuerte.',
+      fin: {
+        titulo: 'Casi diez octavas',
+        texto: 'De 20 a 20 000 hercios: eso es lo que oímos. Por debajo ya no hay notas, sino golpes; por arriba, nada. Y el Synthi pasa de los dos lados.'
+      },
+      pasos: {
+        bajar: {
+          titulo: 'Baja al sótano',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla en el panel 3: es la frecuencia del oscilador 1.',
+          raton: 'Baja la frecuencia despacio hasta 3,3. El propio mando te dice los hercios. Fíjate en cuándo deja de oírse.',
+          dedo: 'Baja la frecuencia despacio hasta 3,3. El propio mando te dice los hercios. Fíjate en cuándo deja de oírse.',
+          hecho: 'Silencio, o casi, y el seno sigue ahí: vibra unas 12 veces por segundo. En un altavoz pequeño lo has perdido mucho antes, porque no llega tan abajo.',
+          pie: 'Lo que oímos, en hercios. El punto blanco es tu nota: se ha salido por abajo.'
+        },
+        golpes: {
+          titulo: 'Notas que son golpes',
+          nombre: 'la sierra del oscilador 1',
+          donde: 'Brilla el mando de la sierra, en el mismo oscilador 1. El seno lo he bajado yo.',
+          raton: 'He bajado el seno. Sube la sierra hasta 7 o más, sin tocar la frecuencia.',
+          dedo: 'He bajado el seno. Sube la sierra hasta 7 o más, sin tocar la frecuencia.',
+          hecho: 'Golpes sueltos, unos 12 por segundo. La sierra da un salto en cada vuelta, y ese salto sí se oye.'
+        },
+        juntarse: {
+          titulo: 'De golpes a nota',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla otra vez la frecuencia del oscilador 1.',
+          raton: 'Sube la frecuencia muy despacio hasta 4,5 y busca dónde los golpes se vuelven nota.',
+          dedo: 'Sube la frecuencia muy despacio hasta 4,5 y busca dónde los golpes se vuelven nota.',
+          hecho: 'Ya no puedes contarlos: se han fundido en una nota muy grave. El cambio está hacia los 20 por segundo, cerca de 3,7.',
+          pie: 'Ya está dentro, por muy poco.',
+          antes: 'Oír los golpes',
+          ahora: 'Volver a la nota'
+        },
+        subir: {
+          titulo: 'Sube al tejado',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla la frecuencia del oscilador 1. He vuelto al seno, más flojo, y lo he puesto agudo.',
+          raton: 'He vuelto al seno, más flojo y ya agudo. Sube despacio hasta que dejes de oírlo. Tienes que pasar de 9,3.',
+          dedo: 'He vuelto al seno, más flojo y ya agudo. Sube despacio hasta que dejes de oírlo. Tienes que pasar de 9,3.',
+          hecho: 'Más de diez mil hercios. Primero se queda en un hilo, y luego no está. ¿Aún lo oyes? Sigue: el tope pasa de 20 000.',
+          pie: 'Aquí arriba, en muy poco sitio, caben miles de hercios.',
+          dato: 'Con los años se pierde por arriba. Prueba con alguien de otra edad.'
+        },
+        jugar: {
+          titulo: 'De arriba abajo',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla la frecuencia del oscilador 1.',
+          raton: 'Baja sin prisa y busca dónde vuelve a aparecer. Mira los hercios que pone el mando.',
+          dedo: 'Baja sin prisa y busca dónde vuelve a aparecer. Mira los hercios que pone el mando.',
+          hecho: 'Ese es tu techo, o el de tu altavoz. Con otros auriculares puede salir otro.'
+        }
+      }
+    },
+    'fuerte-y-flojo': {
+      titulo: 'Fuerte y flojo',
+      portada: 'El doble de onda no suena el doble. El oído no mide como un voltímetro, y aquí lo vas a comprobar con el osciloscopio delante.',
+      montado: 'El oscilador 1 viene ya sonando y conectado al osciloscopio. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura, y no lo toques mientras comparas.',
+      fin: {
+        titulo: 'El oído va a su manera',
+        texto: 'Oye por proporciones, no por cantidades, y no oye igual los graves que los agudos. Por eso el volumen se mide en decibelios, y no en voltios.',
+        dato: 'Una orquesta tocando fuerte da mil veces más sonido que tocando flojo. ¿A que no lo parece?'
+      },
+      pasos: {
+        mirar: {
+          titulo: 'Fíjate en lo alta que es',
+          texto: 'Mira el osciloscopio y quédate con dos cosas: lo que mide la onda de arriba abajo, y lo fuerte que suena. Si luego, de cerca, lo pierdes de vista, aléjate un poco.'
+        },
+        mitad: {
+          titulo: 'La mitad',
+          nombre: 'el seno del oscilador 1',
+          donde: 'Brilla en el oscilador 1: es el nivel del seno.',
+          raton: 'Baja el seno de 9 a 7,5: la onda se queda en la mitad.',
+          dedo: 'Toca el mando iluminado y bájalo de 9 a 7,5: la onda se queda en la mitad.',
+          hecho: 'La mitad de alta. ¿Y suena la mitad? No: solo un poco más flojo. Compara las dos.',
+          pie: 'En blanco, la de antes.',
+          antes: 'Oír la entera',
+          ahora: 'Volver a la mitad'
+        },
+        decima: {
+          titulo: 'La décima parte',
+          nombre: 'el seno del oscilador 1',
+          donde: 'Brilla el mismo mando, el nivel del seno.',
+          raton: 'Sigue bajando el seno, hasta 4,3.',
+          dedo: 'Sigue bajando el seno, hasta 4,3.',
+          hecho: 'Casi una raya: la onda es diez veces más baja que al principio. Y se sigue oyendo.',
+          pie: 'La blanca es la del principio.',
+          dato: 'El oído abarca muchísimo. Es como una báscula que pesara igual de bien una pulga que un elefante.',
+          antes: 'Oír la entera',
+          ahora: 'Volver a la décima'
+        },
+        mando: {
+          titulo: 'Un mando con truco',
+          nombre: 'el seno del oscilador 1',
+          donde: 'Brilla el mismo mando, el nivel del seno.',
+          raton: 'Sube el seno poco a poco, hasta 9, y mira la onda. Al principio casi no crece; al final, de golpe.',
+          dedo: 'Sube el seno poco a poco, hasta 9, y mira la onda. Al principio casi no crece; al final, de golpe.',
+          hecho: 'El ojo ve un estirón, pero el oído nota que sube parejo. El mando está hecho a la medida del oído.',
+          pie: 'Lo que mide la onda según giras. A mitad del mando es la décima parte.'
+        },
+        grave: {
+          titulo: 'Igual de alta, más grave',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla el mando negro del oscilador 1, el de la frecuencia. El nivel lo he dejado yo en 7.',
+          raton: 'He dejado el nivel en 7, y ahí se queda. Baja la frecuencia de 6 a 4,7.',
+          dedo: 'He dejado el nivel en 7, y ahí se queda. Baja la frecuencia de 6 a 4,7.',
+          hecho: 'La onda mide lo mismo, y suena mucho más floja. Son unos 60 hercios: en un móvil, ni se oye.',
+          antes: 'Oír la de antes',
+          ahora: 'Volver a la grave'
+        },
+        agudo: {
+          titulo: 'Igual de alta, más aguda',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla otra vez la frecuencia del oscilador 1. La he subido yo hasta 7,5.',
+          raton: 'La he subido yo hasta 7,5. Sigue tú hasta 8,5, con cuidado: va a pinchar.',
+          dedo: 'La he subido yo hasta 7,5. Sigue tú hasta 8,5, con cuidado: va a pinchar.',
+          hecho: 'Mide lo mismo que la grave, y se clava en el oído. Son 4000 hercios, y es ahí donde más fino oímos.',
+          antes: 'Oír la grave',
+          ahora: 'Volver a la aguda'
+        }
+      }
+    },
     'cuatro-ondas': {
       titulo: 'Las cuatro ondas',
       portada: 'Cada oscilador da cuatro ondas: seno, triángulo, sierra y pulso. Tocan la misma nota y no se parecen en nada. Vas a oírlas y a verlas, una detrás de otra.',
@@ -765,6 +962,255 @@ export default {
           raton: 'Mueve la frecuencia: hacia arriba o hacia abajo y, para ir más deprisa, hacia la derecha. Mira a la vez el osciloscopio.',
           dedo: 'Mueve la frecuencia: un toque para encender el mando y luego arriba o abajo, yéndote hacia la derecha para ir más deprisa.',
           hecho: 'La altura cambia y el timbre se queda: la forma de la onda es la misma. Prueba a subir también las otras tres.'
+        }
+      }
+    },
+    'el-timbre': {
+      titulo: 'De qué está hecho el timbre',
+      portada: '¿Por qué una sierra suena más rica que un seno? Vas a fabricar un timbre sumando senos, y a oír cómo se funden.',
+      montado: 'Cuatro osciladores vienen ya afinados y con sus pines. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Una nota, muchas dentro',
+        texto: 'El timbre es eso: qué armónicos hay y con cuánta fuerza. Puedes ponerlos uno a uno, o coger una onda que ya los traiga y quitarle con un filtro.',
+        dato: 'Un truco del manual de 1972 para adivinarlo a ojo: cuantas más esquinas tiene la onda, más duro suena.'
+      },
+      pasos: {
+        uno: {
+          titulo: 'Un seno solo',
+          texto: 'Suena el oscilador 1: un seno, a 250 hercios. Es un sonido pelado, casi sin carácter. Vamos a vestirlo.',
+          pie: 'La onda y, al lado, lo que lleva dentro: una sola frecuencia.'
+        },
+        segundo: {
+          titulo: 'Ponle otro encima',
+          nombre: 'el seno del oscilador 2',
+          donde: 'Brilla en el oscilador 2, debajo del 1: es el nivel del seno.',
+          raton: 'El oscilador 2 está afinado al doble, a 500 hercios. Sube su seno hasta 7,5.',
+          dedo: 'El oscilador 2 está afinado al doble, a 500 hercios. Toca su seno y súbelo hasta 7,5.',
+          hecho: 'La nota es la misma, un poco más clara. Y la onda ya no es redonda: es la suma de las dos.',
+          pie: 'Dos senos sumados. El segundo, más flojo.',
+          antes: 'Oír uno solo',
+          ahora: 'Volver a los dos'
+        },
+        cuatro: {
+          titulo: 'Y otros dos',
+          nombre: ['el seno del oscilador 3', 'el seno del oscilador 4'],
+          donde: ['Brilla en el oscilador 3: es el nivel del seno.', 'Brilla ahora en el oscilador 4: es el nivel del seno.'],
+          raton: ['El 3 vibra tres veces más deprisa que el 1. Sube su seno hasta 6,7.', 'Y el 4, cuatro veces más. Sube su seno hasta 6.'],
+          dedo: ['El 3 vibra tres veces más deprisa que el 1. Sube su seno hasta 6,7.', 'Y el 4, cuatro veces más. Sube su seno hasta 6.'],
+          hecho: '¿Cuántas notas oyes? Hay cuatro, y parece una sola, más rica. Se funden porque van justo al doble, al triple y al cuádruple: son los armónicos.',
+          pie: 'Cuatro armónicos, cada uno más flojo que el anterior.',
+          antes: 'Oír el primero solo',
+          ahora: 'Volver a los cuatro'
+        },
+        fuera: {
+          titulo: 'Saca uno de su sitio',
+          nombre: 'la frecuencia del oscilador 3',
+          donde: 'Brilla el mando negro del oscilador 3, el de la frecuencia.',
+          raton: 'Sube un poco la frecuencia del oscilador 3: de 6,991 a 7,1.',
+          dedo: 'Sube un poco la frecuencia del oscilador 3: de 6,991 a 7,1.',
+          hecho: 'Se ha roto el hechizo: ahora asoma otra nota, que no pega. Ya no va al triple, y el oído la aparta.',
+          pie: 'En blanco, el que se ha salido de la fila.',
+          antes: 'Oírlo en su sitio',
+          ahora: 'Volver a sacarlo'
+        },
+        sierra: {
+          titulo: 'Todos de una vez',
+          nombre: 'la sierra del oscilador 1',
+          donde: 'Brilla el mando de la sierra, en el oscilador 1. Los cuatro senos los he bajado yo.',
+          raton: 'He bajado los cuatro senos. Sube la sierra del oscilador 1 hasta 7 o más.',
+          dedo: 'He bajado los cuatro senos. Sube la sierra del oscilador 1 hasta 7 o más.',
+          hecho: 'Una sola onda, y dentro van todos: los cuatro de antes y muchos más. Por eso suena tan rica.',
+          pie: 'La fila sigue y sigue, mucho más allá del décimo.',
+          antes: 'Oír los senos',
+          ahora: 'Volver a la sierra'
+        }
+      }
+    },
+    'torcer-la-onda': {
+      titulo: 'Torcer la onda',
+      portada: 'Cada oscilador tiene dos mandos que deforman la onda: uno tuerce el seno y otro estrecha el pulso. La nota no cambia; el timbre, sí.',
+      montado: 'El oscilador 1 viene ya sonando y conectado al osciloscopio. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Timbre sin filtros',
+        texto: 'Torcer una onda es cambiarle los armónicos. En cuanto deja de ser simétrica aparecen los pares, y suena más áspera.',
+        dato: 'El pulso también se puede estrechar solo, desde la matriz de control: con un oscilador lento, el timbre no para quieto.'
+      },
+      pasos: {
+        simetria: {
+          titulo: 'Tuerce el seno',
+          nombre: 'la simetría del seno del oscilador 1',
+          donde: 'Brilla en el oscilador 1: es SYMMETRY, la simetría del seno.',
+          raton: 'SYMMETRY está en 5, justo en medio. Gírala hasta 6 y mira el osciloscopio.',
+          dedo: 'SYMMETRY está en 5, justo en medio. Tócala, gírala hasta 6 y mira el osciloscopio.',
+          hecho: 'Picos arriba y panzas abajo. Suena más zumbón y algo más flojo: el seno ya no está solo.',
+          pie: 'Donde había una raya, ahora hay una fila.',
+          antes: 'Oír el seno recto',
+          ahora: 'Volver a torcerlo'
+        },
+        'al-reves': {
+          titulo: 'Tuércelo al revés',
+          nombre: 'la simetría del seno del oscilador 1',
+          donde: 'Brilla el mismo mando, la simetría del seno.',
+          raton: 'Gírala ahora al otro lado, hasta 4.',
+          dedo: 'Gírala ahora al otro lado, hasta 4.',
+          hecho: 'El dibujo está cabeza abajo, y suena igual. Compáralos: para el oído, son el mismo sonido.',
+          pie: 'Boca abajo, pero con la misma fila al lado.',
+          antes: 'Oír el de antes',
+          ahora: 'Volver a este'
+        },
+        pulso: {
+          titulo: 'Estrecha el pulso',
+          nombre: 'la anchura del pulso del oscilador 1',
+          donde: 'Brilla en el oscilador 1: es SHAPE, la anchura del pulso.',
+          raton: 'He cambiado el seno por un pulso, con el mismo rato arriba que abajo. Baja su anchura, SHAPE, hasta 3,5.',
+          dedo: 'He cambiado el seno por un pulso, con el mismo rato arriba que abajo. Baja su anchura, SHAPE, hasta 3,5.',
+          hecho: 'Antes sonaba hueco y ahora suena nasal. Han entrado los armónicos pares, que no estaban.',
+          pie: 'Más estrecho: están los pares, y otros se han quedado en nada.',
+          antes: 'Oír el hueco',
+          ahora: 'Volver al estrecho'
+        },
+        hilo: {
+          titulo: 'Hasta que quede un hilo',
+          nombre: 'la anchura del pulso del oscilador 1',
+          donde: 'Brilla el mismo mando, la anchura del pulso.',
+          raton: 'Sigue bajando, ahora muy despacio, hasta 2,7. Si llegas a 2,5 se calla.',
+          dedo: 'Sigue bajando, ahora muy despacio, hasta 2,7. Si llegas a 2,5 se calla.',
+          hecho: 'Un zumbido fino y flojo: apenas queda pulso. Un pelo más abajo desaparece del todo.',
+          pie: 'Casi no hay onda, y todos los armónicos suenan casi igual.',
+          antes: 'Oír el de antes',
+          ahora: 'Volver al hilo'
+        },
+        jugar: {
+          titulo: 'De un lado a otro',
+          nombre: 'la anchura del pulso del oscilador 1',
+          donde: 'Brilla el mismo mando, la anchura del pulso.',
+          raton: 'Pasea la anchura entre 3 y 8, despacio, escuchando cómo cambia.',
+          dedo: 'Pasea la anchura entre 3 y 8, despacio, escuchando cómo cambia.',
+          hecho: 'En medio, hueco; a los lados, nasal, y en las puntas, un hilo. Todo eso, con un solo mando.'
+        }
+      }
+    },
+    'dos-osciladores': {
+      titulo: 'Dos osciladores',
+      portada: 'Dos notas casi iguales tiemblan. Ese temblor sirve para afinar de oído: cuando se para, están en su sitio. Vas a buscar el unísono, la octava y la quinta.',
+      montado: 'Dos osciladores vienen ya con sus pines, y uno suena. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Afinar es parar el temblor',
+        texto: 'Dos notas encajan cuando sus vibraciones van a pasos sencillos: una por una, dos por una, tres por cada dos. Si algo tiembla, falta poco.',
+        dato: 'Dos osciladores sueltos nunca se quedan clavados del todo. El manual del Synthi lo avisa: siempre habrá batidos.'
+      },
+      pasos: {
+        segundo: {
+          titulo: 'Suma el segundo',
+          nombre: 'el triángulo del oscilador 2',
+          donde: 'Brilla en el oscilador 2: es el mando del triángulo.',
+          raton: 'Suena el oscilador 1. El 2 está casi a la misma altura. Sube su triángulo hasta 7,6.',
+          dedo: 'Suena el oscilador 1. El 2 está casi a la misma altura. Toca su triángulo y súbelo hasta 7,6.',
+          hecho: 'Tiembla, ocho o nueve veces por segundo. Son los batidos: a ratos las dos ondas se ayudan, y a ratos se anulan.',
+          pie: 'La suma de las dos: se hincha y se deshincha.',
+          antes: 'Oír uno solo',
+          ahora: 'Volver a los dos'
+        },
+        unisono: {
+          titulo: 'Para el temblor',
+          nombre: 'la frecuencia del oscilador 2',
+          donde: 'Brilla el mando negro del oscilador 2, el de la frecuencia.',
+          raton: 'Baja la frecuencia muy despacio, de 6,03 a 6. El temblor se irá frenando.',
+          dedo: 'Baja la frecuencia muy despacio, de 6,03 a 6. El temblor se irá frenando.',
+          hecho: 'Ya casi no late: están al unísono. Si se para del todo, puede quedarse fuerte o casi en nada, según dónde pille a las dos ondas.',
+          antes: 'Oírlo temblar',
+          ahora: 'Volver al unísono'
+        },
+        octava: {
+          titulo: 'La octava',
+          nombre: 'la frecuencia del oscilador 2',
+          donde: 'Brilla otra vez la frecuencia del oscilador 2. Ahora suenan dos sierras, y la segunda la he subido yo.',
+          raton: 'He puesto dos sierras, y la segunda, casi una octava más arriba. Súbela de 6,6 a 6,625, hasta que se quede quieta.',
+          dedo: 'He puesto dos sierras, y la segunda, casi una octava más arriba. Súbela de 6,6 a 6,625, hasta que se quede quieta.',
+          hecho: 'Quieta. Dos vibraciones por cada una: una octava. Encajan tanto que casi parece una sola nota.',
+          pie: 'Por cada vuelta de la blanca, dos de la otra. Siempre vuelven a coincidir.',
+          antes: 'Oírla desafinada',
+          ahora: 'Volver a la octava'
+        },
+        quinta: {
+          titulo: 'La quinta',
+          nombre: 'la frecuencia del oscilador 2',
+          donde: 'Brilla el mismo mando, la frecuencia del oscilador 2. La he bajado yo hasta 6,4.',
+          raton: 'La he bajado hasta 6,4. Sigue muy despacio hasta 6,366: el batido es fino, escucha los agudos.',
+          dedo: 'La he bajado hasta 6,4. Sigue muy despacio hasta 6,366: el batido es fino, escucha los agudos.',
+          hecho: 'Tres vibraciones por cada dos: una quinta, como de do a sol. Se oyen dos notas, y se llevan muy bien.',
+          pie: 'Dos vueltas de la blanca, tres de la otra, y vuelta a empezar.',
+          antes: 'Oírla desafinada',
+          ahora: 'Volver a la quinta'
+        },
+        jugar: {
+          titulo: 'Busca más sitios',
+          nombre: 'la frecuencia del oscilador 2',
+          donde: 'Brilla el mismo mando, la frecuencia del oscilador 2.',
+          raton: 'Baja despacio y busca dónde se vuelve a calmar. Hay uno en 6,26 y otro en 6,2.',
+          dedo: 'Baja despacio y busca dónde se vuelve a calmar. Hay uno en 6,26 y otro en 6,2.',
+          hecho: 'En 6,26 está la cuarta; en 6,2, la tercera. Entre medias, todo tiembla.'
+        }
+      }
+    },
+    'el-ruido': {
+      titulo: 'El ruido',
+      portada: 'Un sonido sin nota, porque las tiene todas a la vez. De ahí salen el viento, el mar y media batería.',
+      montado: 'El ruido 1 y el canal 1 vienen ya subidos. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato más bien bajo.',
+      fin: {
+        titulo: 'Todo a la vez',
+        texto: 'Una nota es una vibración que se repite; el ruido, una que no se repite nunca. Lo siguiente es darle nota con un filtro: está en «Ruido afinado».',
+        dato: 'En los Synthi de 1972 había que esperar: el ruido tardaba de 10 a 30 segundos en calentarse.'
+      },
+      pasos: {
+        pin: {
+          titulo: 'Haz que se oiga',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de audio, a la izquierda del pupitre.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (ruido 1) y la columna {columna} (canal de salida 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (ruido 1) y la columna {columna} (canal 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'Ruido. Intenta cantarlo: no hay por dónde cogerlo, no tiene nota.',
+          dato: 'En el Synthi de Cuenca sale de un transistor puesto del revés. Lo que en otros aparatos es un defecto, aquí se amplifica.'
+        },
+        mirar: {
+          titulo: 'Nunca se repite',
+          texto: 'Mira el osciloscopio. Una nota dibuja siempre lo mismo; esto no para de cambiar. Ahora está en medio, con todas las alturas por igual: ruido blanco.',
+          pie: 'La onda y, al lado, lo que lleva: de todo, y parejo.',
+          dato: 'Se llama blanco por la luz: si juntas todos los colores, sale blanca.'
+        },
+        oscuro: {
+          titulo: 'Oscurécelo',
+          nombre: 'el color del ruido 1',
+          donde: 'Brilla debajo de los osciladores, en el panel 3: es Colour, el color del ruido 1.',
+          raton: 'Gira Colour a la izquierda, hasta el tope: casi todo el cambio está al final.',
+          dedo: 'Toca Colour y gíralo a la izquierda, hasta el tope: casi todo el cambio está al final.',
+          hecho: 'Un rugido, como una cascada lejana. Le faltan los agudos.',
+          pie: 'Lo agudo, a la derecha, se queda en poco.',
+          antes: 'Oír el blanco',
+          ahora: 'Volver al oscuro'
+        },
+        claro: {
+          titulo: 'Acláralo',
+          nombre: 'el color del ruido 1',
+          donde: 'Brilla el mismo mando, el color del ruido 1.',
+          raton: 'Gira Colour a la derecha, hasta el otro tope.',
+          dedo: 'Gira Colour a la derecha, hasta el otro tope.',
+          hecho: 'Un siseo, como el vapor o una ese muy larga. Ahora le faltan los graves.',
+          pie: 'Ahora lo que falta está a la izquierda, en lo grave.',
+          antes: 'Oír el blanco',
+          ahora: 'Volver al claro'
+        },
+        olas: {
+          titulo: 'Haz olas',
+          nombre: 'el nivel del ruido 1',
+          donde: 'Brilla Level, el nivel del ruido 1. El color lo he puesto yo otra vez oscuro.',
+          raton: 'Lo he vuelto a oscurecer. Baja Level hasta 5 y súbelo otra vez, muy despacio.',
+          dedo: 'Lo he vuelto a oscurecer. Baja Level hasta 5 y súbelo otra vez, muy despacio.',
+          hecho: 'El mar, con un solo mando. Un oscilador lento puede hacerlo por ti mientras descansas.'
         }
       }
     },
@@ -986,8 +1432,8 @@ export default {
           titulo: 'Cambia de onda',
           nombre: ['el nivel de la sierra del oscilador 1', 'el nivel del pulso del oscilador 1'],
           donde: ['Brilla en el oscilador 1, en el panel 3: es la sierra.', 'Brilla otro mando del oscilador 1: el pulso.'],
-          raton: ['Baja la sierra hasta cero.', 'Y sube el pulso hasta 0,6.'],
-          dedo: ['Baja la sierra hasta cero.', 'Y sube el pulso hasta 0,6.'],
+          raton: ['Baja la sierra hasta cero.', 'Y sube el pulso hasta 6.'],
+          dedo: ['Baja la sierra hasta cero.', 'Y sube el pulso hasta 6.'],
           hecho: 'El quinto sigue sonando: el pulso también lo tiene. ¿Y el cuarto?'
         },
         cuarto: {

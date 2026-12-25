@@ -24,16 +24,16 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 5 |
 | L1 | Los manuales, transcritos: la prueba de quién transcribe y el método | **hecho** (25-dic-2026): sin erratas en la prueba; método, cuentas y lo que falta, en el README de las transcripciones del repo de los manuales |
-| **L1b** | **Las 33 páginas que faltan del *Handbook*, en tres tandas** (la primera no salió: ya había demasiados agentes a la vez) | pendiente, hasta que Carlos vea lo que gasta |
+| **L1b** | **Las 33 páginas que faltan del *Handbook*, en tres tandas** (la primera no salió: ya había demasiados agentes a la vez) | pendiente |
 | L1c | El *Educational Handbook* de 1972: 67 páginas, en seis tandas | pendiente, detrás de L1b |
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
-| C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **en curso** (25-dic-2026) |
+| C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
 | C1b | La aplicación de Android, segunda parte: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1 |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | **en curso** (25-dic-2026) |
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
-| G1b | Grabar la sesión, segunda parte: la ventana, el escritorio con la aplicación de verdad, y la prueba de diez minutos | **en curso** (25-dic-2026) |
+| G1b | Grabar la sesión, segunda parte: la ventana, el escritorio con la aplicación de verdad, y la prueba de diez minutos | pendiente |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | S2 | **La pantalla de carga, y un repaso del diseño entero** (lo pidió Carlos el 25-dic-2026) | pendiente |
 | E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente, detrás de G1b |
@@ -77,7 +77,7 @@ Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. L
   rebasa y se vuelve a compilar. Si al subir se ha adelantado la otra, otra vez lo mismo, sin forzar nunca `main`. Y nada a medias en `main`: lo publicaría la otra al compilar.
 - **Con otras trabajando a la vez** todo va más lento y puede fallar por tiempo: ante un fallo raro, repetirlo solo antes de buscarle causa.
 - **Al empezar**, marcar aquí el eslabón «en curso», con commit y push. Quien lo encuentre en curso o hecho no lo repite: lo dice y se para.
-- **La que acaba, se archiva enseguida**: ya caben más de ocho en la puerta, pero Carlos no quiere verlas acumuladas (25-dic-2026).
+- **La puerta del repo admite ocho conversaciones sin archivar**: antes de abrir una, mirar que haya hueco.
 - **Nadie espera a Carlos.** Lo dudoso: la opción más razonable y fácil de deshacer, y apuntarla en «Para que Carlos lo decida». Lo que haya que oír o probar con las manos, en «Para que Carlos lo
   escuche o lo pruebe». Las dos, **cortas**: solo lo que de verdad cambia algo, y con cómo se deshace.
 - **El móvil de Carlos no se toca** sin que él lo diga para ese momento. Se mide en un Chromium frenado, y se deja el guion listo para el suyo.
@@ -220,6 +220,14 @@ la sala, 60 fotogramas). Le faltan los cientos de commits que ha avanzado `main`
 
 8. **Para repartirlo, Google va a pedir desarrolladores verificados**, también fuera de la Play Store: desde septiembre de 2026 en cuatro países, y en 2027 en los demás
    (<https://developer.android.com/developer-verification>). Mirar qué cuenta conviene (la limitada, gratuita, llega a 20 aparatos) y dejárselo dicho a Carlos: la ha de abrir él.
+
+**Hechos los puntos 1 a 4** (25-dic-2026); lo comprobado y lo que no, en `capacitor/LEEME.md`. Lo que C1b ha de saber:
+
+- El APK sale de `docs/`: primero se publica, y luego `capacitor/apk.sh`. Los ficheros, por `utils/ficheros.js`, y las sesiones ya van.
+- **El identificador** está escrito en cuatro sitios (los dice el LEEME). La prueba y la definitiva pueden convivir instaladas.
+- **El aviso de otra versión** busca un `synthigme-<versión>.apk` en las *releases*: si se le cambia el nombre al fichero, deja de verlo.
+- **Con un emulador se prueba lo nativo desde aquí** (receta en el LEEME). Iría mucho mejor con `usermod -aG kvm` en la máquina, que es de Carlos.
+- Quedan: abrir un patch tocándolo en la mensajería, y que los enlaces `?sonido=` y `?tutorial=` abran la aplicación.
 
 ¿Y otra cosa mejor que Capacitor? Mirado el 25-dic-2026: no para esto. Tauri usa en el móvil el mismo WebView del sistema, con menos rodaje; Flutter y React Native piden rehacer la interfaz. Lo que daría un salto es
 el motor de sonido nativo de `ESTRATEGIA-PLATAFORMAS.md`, y ese iría dentro del mismo envoltorio.
@@ -445,8 +453,8 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 - **Tocar algo mientras suena una sesión** (G1) no la para: manda el dedo mientras se tiene el mando, y al soltarlo se pone donde la sesión lo haya llevado. La otra opción: que se ponga en pausa al tocar.
 
-- **Seguir o no con los manuales** (L1): transcribirlos con Sonnet sale sin erratas en la prueba, y gasta unos 300.000 tokens en lo que falta del *Handbook* (33 páginas) y unos 630.000 en el *Educational* de 1972 (67). Propuesta:
-  el primero, sí; el segundo, cuando sobre cuota. Hasta que lo diga, no se empieza.
+- **Dónde guarda la aplicación de Android** (C1): en Descargas, carpeta SynthiGME, sin preguntar, y después ofrece compartir. La otra opción: que pregunte dónde cada vez.
+- **A pantalla entera siempre, en Android** (C1): la hora y la batería salen al arrastrar desde el borde. Se quita en `MainActivity.java`.
 
 ## Para que Carlos lo escuche o lo pruebe
 
@@ -488,3 +496,5 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
   [mover otra cosa con ella](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mover-otra-cosa) y [mandar en la envolvente](https://mesjetiu.github.io/SynthiGME-web/?tutorial=mandar-en-la-envolvente). ¿Suenan a golpe, a cuerda, a soplo y a arco, o alguno no convence? ¿Y el último, a piano?
 - **Los quesitos negros** (M1): señalar un oscilador del panel 3. El sector negro de cada dial ha de aclararse con él, sin asomar por su cuenta.
 - **Grabar una sesión** (G1): ☰ → Sesión → «Grabar lo que toco»; tocar un rato (mandos, pines, teclado, abrir un patch) y parar. Reproducirla: ¿pasa lo mismo, y a su hora? Guardarla y abrirla otro día. ¿Va suave en el móvil?
+- **La aplicación de Android** (C1), instalando el APK encima de la de prueba. Exportar un patch y mandárselo a alguien por mensajería; grabar un minuto y buscarlo en Descargas; con el menú abierto, «atrás» (lo cierra) y otra vez
+  «atrás» (se minimiza, sonando). Y al abrirla, ¿salta algo entre el icono del sistema y la pantalla de carga?

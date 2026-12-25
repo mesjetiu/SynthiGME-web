@@ -28,8 +28,6 @@ public class MainActivity extends BridgeActivity {
     private boolean conServicio = true;
     /** Ya se ve la pantalla de carga de la página: la del sistema puede irse. */
     private volatile boolean seVe = false;
-    /** Lo que el icono de .splash__icon (main.css) queda por encima del centro; lo mide pruebas/dentro.mjs. */
-    private static final int SUBE_EL_ICONO_DP = 45;
     /** Si la página no llega a pintarse, que se vea lo que haya. */
     private static final long SIN_PINTAR_MS = 8000;
 
@@ -38,14 +36,9 @@ public class MainActivity extends BridgeActivity {
         SplashScreen delSistema = SplashScreen.installSplashScreen(this);
         long desde = System.currentTimeMillis();
         delSistema.setKeepOnScreenCondition(() -> !seVe && System.currentTimeMillis() - desde < SIN_PINTAR_MS);
-        // Se funde con la de la página, que está debajo: el mismo icono, del mismo tamaño, sobre el mismo negro. Allí está
-        // más arriba, por el nombre y la barra: sube hasta su sitio mientras tanto
-        delSistema.setOnExitAnimationListener(v -> {
-            try {
-                v.getIconView().animate().translationY(-SUBE_EL_ICONO_DP * getResources().getDisplayMetrics().density).setDuration(200).start();
-            } catch (RuntimeException e) { /* Abierta desde la notificación, el sistema no pone icono */ }
-            v.getView().animate().alpha(0f).setStartDelay(100).setDuration(250).withEndAction(v::remove).start();
-        });
+        // Se funde con la de la página, que está debajo y sobre el mismo negro: el Synthi a línea
+        delSistema.setOnExitAnimationListener(v ->
+            v.getView().animate().alpha(0f).setStartDelay(100).setDuration(250).withEndAction(v::remove).start());
         registerPlugin(SynthiPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() == null) { seVe = true; return; } // Sin WebView: Capacitor enseña su aviso

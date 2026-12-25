@@ -36,13 +36,9 @@ await pagina.addInitScript(() => {
 const captura = (n) => capturas && pagina.screenshot({ path: `${capturas}/${n}.png` });
 
 await pagina.goto(WEB, { waitUntil: 'commit' });
-await pagina.waitForSelector('.splash__icon');
-const icono = await pagina.evaluate(() => {
-  const r = document.querySelector('.splash__icon').getBoundingClientRect();
-  return { lado: r.width, sube: Math.round(innerHeight / 2 - (r.top + r.height / 2)), animado: getComputedStyle(document.querySelector('.splash__content')).animationName };
-});
-console.log('icono de la carga', icono);
-assert.equal(icono.lado, 96); assert.equal(icono.animado, 'none'); assert.ok(Math.abs(icono.sube - 45) <= 3, 'SUBE_EL_ICONO_DP, en MainActivity');
+await pagina.waitForSelector('.splash__dibujo');
+const animado = await pagina.evaluate(() => getComputedStyle(document.querySelector('.splash__escena')).animationName);
+assert.equal(animado, 'none', 'el dibujo, desde el primer instante: debajo se va la pantalla del sistema');
 await captura('1-carga');
 await pagina.waitForFunction(() => window.synthEscenaLista, null, { timeout: 90000 });
 const cuando = await pagina.evaluate(() => [window.pedido.find(p => p[0] === 'cargaALaVista')?.[1], window.synthEscenaLista, Math.round(performance.now())]);

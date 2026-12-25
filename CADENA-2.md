@@ -211,6 +211,12 @@ la sala, 60 fotogramas). Le faltan los cientos de commits que ha avanzado `main`
 6. **Micrófono, teclado MIDI, pantalla apagada y un rato largo de fondo**, que no se han probado.
 7. **El ruido al abrir en Android** (`TODO.md`): el reloj del audio corre de más tras una ráfaga de cortes. También pasa en Chrome. Acotarlo, aunque no se arregle aquí.
 
+8. **Para repartirlo, Google va a pedir desarrolladores verificados**, también fuera de la Play Store: desde septiembre de 2026 en cuatro países, y en 2027 en los demás
+   (<https://developer.android.com/developer-verification>). Mirar qué cuenta conviene (la limitada, gratuita, llega a 20 aparatos) y dejárselo dicho a Carlos: la ha de abrir él.
+
+¿Y otra cosa mejor que Capacitor? Mirado el 25-dic-2026: no para esto. Tauri usa en el móvil el mismo WebView del sistema, con menos rodaje; Flutter y React Native piden rehacer la interfaz. Lo que daría un salto es
+el motor de sonido nativo de `ESTRATEGIA-PLATAFORMAS.md`, y ese iría dentro del mismo envoltorio.
+
 Se entrega el APK a Carlos para que lo pruebe. Subirlo a una *release*, y ofrecerlo en la web a quien entre con un Android, cuando él lo diga. Antes de medir en su móvil, pedírselo. Compilar gasta mucha memoria: con el cerrojo.
 
 ## S1. Los selectores y los quesitos

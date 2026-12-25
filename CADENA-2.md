@@ -32,7 +32,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |
-| M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
+| M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | **en curso** (25-dic-2026) |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
 | G1c | Grabar la sesión, tercera parte: el escritorio con la aplicación abierta de verdad, y la prueba de diez minutos | pendiente, antes de D1 y E1 |
@@ -295,8 +295,8 @@ osciloscopio. Aparte, el Retrigger de cada teclado (`ui/rotarySwitch.js`), de do
   - RANGE, la tinta: 1 Hz −42 −24 −29 −13 · 10 Hz −32 −34 −17 −23 · 100 Hz 17 −34 38 −23 · 1 kHz 28 −24 45 −13.
   - Retrigger: arriba −25 −36 30 −21, y abajo −32 18 30 34.
   - VOLTS/CM y TIME/CM llevan las cifras alrededor: un círculo de radio 31, y el ángulo. MODE, por medir.
-- **El dedo.** Los rótulos de una envolvente están a 13 px del panel uno de otro: con el panel entero en el móvil tumbado, 5 px. El rótulo tampoco basta. Cuando entre dos posiciones haya menos de 24 px de pantalla, el toque
-  no elegiría a ciegas: el cartelito del mando saldría con sus posiciones en grande, y se toca una. De cerca, directo. Al hacerlo, `design/tutoriales/manos.mjs` ha de aprenderlo.
+- **El dedo.** Los rótulos de una envolvente están a 13 px del panel uno de otro: con el panel entero en el móvil tumbado, 5 px. El rótulo tampoco basta. **Sin sacar las posiciones en grande** (preguntado a
+  Carlos el 25-dic-2026): gira hacia donde se toca, y para acertar con una en concreto hay que acercarse.
 
 ## G1. Grabar la sesión
 

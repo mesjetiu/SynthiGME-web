@@ -44,7 +44,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | D1a3 | Las demos, tercera parte: la pestaña de Patches, ☰, el escritorio y los idiomas (lo que quede de los puntos 3 a 5) | pendiente, detrás de D1a2 |
 | D1b | Las demos: la que cambia sola, y las demás | pendiente, detrás de D1a3 |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
-| S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **en curso** (25-dic-2026) |
+| S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | pendiente, detrás de S2b |
 | E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
@@ -440,6 +440,18 @@ Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descripti
 2. **El repaso** (S2b): capturas de todo lo que se abre (menús, Ajustes, diálogos, ventanas, avisos, tutoriales, sala, regleta, caja de conexiones), en ordenador, móvil de pie y tumbado, y mirarlas **juntas**,
    que es como se ve lo que no pega: ventanas de épocas distintas, tipos de letra, botones, iconos, márgenes. Las capturas las puede mirar un agente; lo que se cambia, lo decide quien lleva el eslabón.
    Lista corta, por lo que más se nota, y se arregla. Los paneles del Synthi no entran: son los del aparato.
+   **Hecho el 25-dic-2026.** Las capturas se repiten con `design/repaso/capturas.mjs` (`MOTOR=firefox` o `webkit`) y se juntan con `design/repaso/hojas.mjs`, que también pone dos carpetas al lado, antes y después.
+   La lista, por lo que más se nota:
+   1. *Arreglado.* **Tres épocas de ventana a la vez**: Ajustes y ☰ de una manera; las preguntas, la sala, la sesión y el registro OSC con títulos crema, fondos traslúcidos y otro velo; y Patches y los tres menús
+      contextuales, cada uno con su gris. Ahora fondo, borde, sombra, letra, acento y velo salen de las variables `--ventana-*` de `main.css`, con los de Ajustes. **Una ventana nueva usa esas**
+      (`tests/ui/ventanasUnaFamilia.test.js`).
+   2. *Arreglado.* Los botones de las preguntas salían en la letra del navegador, no en la de la aplicación; y, de pie en el móvil, la pregunta llegaba de borde a borde.
+   3. *Arreglado.* En el móvil, un aviso largo salía en una columna estrecha que tapaba los botones de lo que hubiera abierto. Y en Safari no se leía el desplegable de la ventana de la sesión.
+   4. *Queda.* **Los cierres**: «×» en unas ventanas, «Cerrar», «Salir» o «Ahora no» subrayados en los tutoriales, y tres tamaños de «×» (24, 32 y 44 px; la del registro OSC es pequeña para el dedo).
+   5. *Queda.* Los amarillos sueltos (`#ffd54f`, `#ffe082`…) que aún hay dentro de Patches, la sala y el registro, en vez de `--ventana-acento`; «Sobrescribir», en azul, el único botón azul.
+   6. *Queda.* El menú de las notas no lleva iconos, y los otros contextuales sí.
+   7. *Queda.* Tumbado, la sala no cabe entera y hay que desplazarla.
+   **Sin mirar**: la caja de conexiones, el menú de colores de los pines y el submenú de la sesión, que el guion aún no abre bien en todos los tamaños.
 
 ## N1. Los nombres de las ventanas de los paneles
 
@@ -549,6 +561,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón. Lo de la primera carrera sigue en su hoja.)*
 
+- **Los colores de los avisos** (S2b): verde, naranja y rojo enteros, los únicos así de vivos. Se propone el fondo oscuro de las demás ventanas con una raya del color. Se ha dejado como estaba.
 - **Poner y quitar un pin chasca** (A1), porque corta la onda donde la pille, como en el aparato. Se ha dejado. La otra opción: que entre y salga en unas milésimas; es poco trabajo.
 
 - **Dónde están los sonidos de ejemplo** (A2): en ☰, al lado de «Aprender», y en una pestaña de Patches. La invitación de la primera visita no los nombra; se le podría añadir un segundo botón.

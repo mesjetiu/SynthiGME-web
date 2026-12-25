@@ -213,6 +213,10 @@ El guion ahora acaba diciéndolo: repetir solo, y un navegador cada vez.
    donde cada punto se abre ya montado con un enlace (los sonidos de A2 sirven para eso), dice qué ha de oírse y qué contestar. Y lo que solo se puede ver en el Synthi de Cuenca, en una lista aparte, para llevarla un
    día en el móvil.
 3. Lo por decidir, junto: cada cosa con lo que hay puesto, la otra opción y qué se recomienda.
+4. **En WebKit, el Synthi se revuelve** (visto en A7; ya pasaba antes): tras un rato haciendo tutoriales, todas las fotos de la vista general salen con la del último panel fotografiado. Los tutoriales
+   siguen y suenan, y por eso las pruebas dicen «todo bien»: solo se ve en las capturas. Se repite con `NAVEGADOR=webkit node design/tutoriales/publicado.mjs <carpeta> pc primer-sonido quitar-graves
+   resonancia`, a partir del segundo o tercero. No basta con moverse ni con girar tres mandos, y ahí WebGL no da ningún error ni se pierde el contexto. Mirar en `ui/pintorMueble.js` (`subir` y `subirTrozo`).
+   Falta saber si es de este WebKit, que pinta sin tarjeta gráfica, o si le pasa a un iPhone.
 
 ## Fuera de esta carrera, y por qué
 

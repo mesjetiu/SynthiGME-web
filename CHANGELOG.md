@@ -14,6 +14,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   y solo mientras se mueve la vista. Con «Sin desplazar» no sale.
 - **Cómo está el Synthi**: en ☰ → En pantalla (y en Ayuda, en el escritorio), una ventana con todos los módulos por paneles. De cada uno dice si duerme, si está en marcha o si no le entra señal, qué le entra y a dónde
   sale; al tocarlo, el Synthi va a él. Arriba, qué canales de salida están abiertos y conectados, o por qué no sale nada.
+  La pestaña **Avisos** dice «Todo bien» o qué falla (el silencio general, el sonido parado, la tarjeta), y copia un informe sin nada personal para contar un fallo.
 - **Los paneles, por su nombre**: sus ventanas, el menú «Paneles flotantes», el del escritorio, los avisos y los atajos de Ajustes dicen «3 · Osciladores» o «A · Salidas» en vez de «Panel 3», en los siete idiomas.
   El número va siempre delante; en una ventana pequeña donde no cabe el nombre, queda él solo.
 - **Las cabeceras de las matrices, siempre a la vista de serie**: al acercarse a una matriz, los rótulos de filas y columnas se quedan en el borde. Se quitan en Ajustes → Pantalla, o en el menú de la matriz; quien las tuviera quitadas a mano las sigue teniendo así. Durante un tutorial se apartan, que taparían el pin que pide.

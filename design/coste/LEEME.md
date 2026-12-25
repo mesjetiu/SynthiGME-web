@@ -84,7 +84,8 @@ En el Synthi entero la diferencia se agranda: −82 dB en el montaje normal y �
 en la versión *de antes* sale lo mismo o más (−86 y −49).
 
 **Al dormir y al despertar** (`despertar.mjs`), antes y ahora, en Chromium y WebKit: el nivel, el mismo; la entrada de la nota, dentro de lo que ya variaba de una vez a otra; el fader movido con el canal
-dormido no se oye llegar; y al quitar el pin no queda ningún escalón rezagado. El piloto de una envolvente en Free Run, o con el pulsador, se enciende las mismas veces sin un pin. En Firefox no
+dormido no se oye llegar; y al quitar el pin no queda ningún escalón rezagado. El piloto de una envolvente en Free Run, o con el pulsador, se enciende las mismas veces sin un pin. Que otro canal salga o vuelva tampoco se nota en el que suena;
+la primera versión sí, un 33 % de escalón: en Chromium no se puede unir ni separar nada de una curva (`WaveShaper`) mientras suena, y ahora los canales entran por una ganancia. En Firefox no
 se ha podido: sin tarjeta de sonido no arranca el audio.
 
 ## Chasquidos

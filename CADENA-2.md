@@ -297,6 +297,7 @@ trabajo pediría alrededor del 100 %. Y no lo gastan los módulos: en la traza, 
 - Pesaban, por este orden: los ocho canales de salida, las tres envolventes, el secuenciador y el osciloscopio. Las ganancias, casi nada: lo que cuesta es entrar en un worklet, aunque no haga nada.
 - **Y no dormían**: hasta el primer pin nadie se lo decía a lo que se crea al encender. Ahora duermen desde el principio, y las envolventes también.
 - El que puede tener algo a medias (un canal que se vacía, una envolvente en Free Run, el secuenciador) no sale hasta que dice que está quieto; si se le manda algo, vuelve.
+- **Al tocar cables con el sonido en marcha**: en Chromium, unir o separar algo de un `WaveShaper` hace saltar lo que pasa por él. Por una ganancia, no.
 - Con mucho enchufado se gana poco: lo que está despierto sigue costando lo suyo.
 - **Sin comprobar**: en Firefox no se ha podido oír ni medir (sin tarjeta de sonido, aquí no arranca el audio). Allí los worklets sueltos pueden seguir corriendo: suena igual, pero quizá no se ahorre.
 

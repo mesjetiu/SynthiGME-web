@@ -38,7 +38,16 @@ const r = await page.evaluate(async (celda) => {
   mandos.get('salida/1/level').poner(4);
   await espera(500);
   g = graba(2); await espera(100); await pin(true); sale['otra vez, bajado el fader mientras dormía'] = entra(await g);
-  await pin(false);
+
+  // Con el seno sonando, los otros canales salen del grafo y vuelven: a este no se le ha de notar
+  await espera(1500);
+  const otros = [1, 2, 3, 4, 7].map(i => engine.outputBuses[i].latido).filter(Boolean);
+  g = graba(3);
+  for (let i = 0; i < 30; i++) { for (const l of otros) { if (i % 2) l._seguir(); else l._parar(); } await espera(61 + i); }
+  b = await g;
+  let peor = 0; for (let i = 1; i < b.length - 1; i++) peor = Math.max(peor, Math.abs(b[i + 1] - 2 * b[i] + b[i - 1]));
+  sale['lo que salta al entrar y salir otros canales'] = peor;
+  pin(false);
 
   // La envolvente en Free Run enciende su piloto sin un pin; y luego se para y no se enciende más
   const env = app._envelopeShaperModules[0]; let veces = 0; const antes = env.onActiveChange;

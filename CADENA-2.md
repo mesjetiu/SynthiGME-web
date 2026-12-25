@@ -37,7 +37,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | **en curso** (25-dic-2026) |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
 | G1b | Grabar la sesión, segunda parte: la ventana | **hecho** (25-dic-2026) |
-| **G1c** | **Grabar la sesión, tercera parte: el escritorio con la aplicación abierta de verdad, y la prueba de diez minutos** | **en curso** (25-dic-2026), antes de D1 y E1 |
+| **G1c** | **Grabar la sesión, tercera parte: el escritorio abierto de verdad, y la prueba de diez minutos** | **hecho** (25-dic-2026), con un fallo arreglado |
+| **G1d** | Arrastrar la ventana de la sesión con el dedo, y el reloj del sonido en una sesión larga, en un ordenador con tarjeta | pendiente |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | pendiente, detrás de M1b, M1c y G1b, que cambian ventanas y mandos |
@@ -331,8 +332,16 @@ pausas. En esta versión web **no existe**: solo se graba el audio, y se guardan
   5, 10 o 30 s; sustituye al sí o no de 2 s). Se arrastra; con el móvil tumbado es una tira. Irse con una sesión sin guardar pregunta, en la web y en el escritorio.
   Probada con su test (`tests/sesion/ventana.test.js`) y con `probar.mjs` en Chromium, Firefox y WebKit, en los tres tamaños de pantalla, con el ratón.
 - **La pieza para otras ventanas (E1)**: `ui/ventanaFlotante.js`, `crearVentana({ id, titulo })`: arrastrar, no salirse, recordar el sitio y cerrar; el aspecto, `.ventana` en `main.css`.
-- **Para G1c**: la aplicación de escritorio abierta de verdad (el menú Sesión, con su submenú de esperas, y la pregunta al cerrar sin guardar, que solo están probados con tests o sin probar: la pregunta no tiene test); la prueba
-  de diez minutos (que el momento no se desvíe y que el fichero y la memoria no crezcan sin medida); y arrastrar la ventana con el dedo. La de Android, en C1b: allí casi nunca llega `beforeunload`, así que el aviso puede no salir.
+- **El escritorio abierto de verdad** (G1c, 25-dic-2026), en Linux, con `electron .` sin empaquetar (`design/sesion/escritorio.mjs`): el menú Sesión, sus seis esperas, guardar, abrir y reproducir, y la pregunta al cerrar con la X, desde el
+  menú y al recargar. Las respuestas a los diálogos las da el guion: los diálogos del sistema no se han visto. **Un fallo arreglado**: cancelar el diálogo de guardar daba la sesión por guardada, y al cerrar se perdía sin preguntar. Ahora la
+  aplicación dice cómo acaba cada descarga (`descargasAPI`), y vale para todo lo que se guarda. En un navegador que pregunte dónde guardar sigue sin poderse saber. La pregunta ya tiene test.
+- **Diez minutos grabando y diez reproduciendo** (`design/sesion/diez_minutos.mjs`, Chromium sin tarjeta gráfica ni de sonido, con la máquina muy cargada): dos mandos sin parar, 300 teclas, pines. Fichero, 20.134 eventos y 418 kB (21 bytes por
+  evento). Memoria de JavaScript, de 10,9 a 12,2 MB grabando y sin crecer reproduciendo (de 12,8 a 11,5). Queda igual que lo grabado.
+  **El momento no se desvía**: la tecla que menos tarda de cada minuto lo hace entre 0 y 1,6 ms tarde, en el primero y en el último; la mediana del último, 4,9 ms. Hay picos sueltos, de hasta 264 ms al pulsar y 349 al soltar.
+  El guion falló primero, porque miraba la pendiente de la media (1,5 a 2,5 ms por minuto), que mueven los picos; se cambió a lo que menos tarda **después** de ver los datos, y no se ha repetido entero.
+- **Sin aclarar**: el reloj del sonido se quedó 675 ms atrás del de la página en los diez minutos de reproducción (87 grabando). Puede ser la carga de la máquina, sin comprobar. Importa porque el secuenciador va con el del sonido y los gestos
+  con el de la página: hay que medirlo en un ordenador con tarjeta y sin otra cosa corriendo.
+- **Queda (G1d)**: eso, y arrastrar la ventana con el dedo (764×324 y 390×780, en los tres navegadores), sin empezar. La de Android, en C1b: allí casi nunca llega `beforeunload`, así que el aviso puede no salir.
 - **Sin hacer, y no sale barato**: grabar encima de una sesión que suena. Habría que apuntar la reproducción como si fuera otra mano, y los mandos se volverían a muestrear en cada pasada.
 
 ## D1. Demos

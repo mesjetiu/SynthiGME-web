@@ -195,6 +195,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **En el escritorio, cancelar el diálogo de guardar ya no cuenta como haber guardado**: una sesión cancelada se daba por guardada, y al cerrar se perdía sin preguntar.
 - **El sector negro de los diales del panel 3** es ahora parte del dial: al señalar un oscilador se aclara con él, y ya no asoma por debajo.
 - **El recorrido de la señal, también de lejos**: al señalar un aparato o un pin se encienden en azul lo que le llega y en rojo adonde va, pero con el Synthi entero a la vista no se veía ninguno.
 - **El pin verde decía «Atenuado»**, y es el que deja pasar algo más que el blanco. Y en alemán, italiano, portugués y checo, el rojo hablaba de un ámbito en vez del osciloscopio.

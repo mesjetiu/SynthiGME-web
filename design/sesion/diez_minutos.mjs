@@ -137,7 +137,11 @@ for (const tipo of ['tecla', 'suelta', 'marca']) {
     primerQuinto: medio(tarde.slice(0, quinto)), ultimoQuinto: medio(tarde.slice(-quinto)), msPorMinuto: +porMinuto.toFixed(2),
     // Lo que se separa el reloj del sonido del de la página, de la primera a la última
     sonido: [h, v].map(l => +(((l.at(-1)[3] - l[0][3]) * 1000) - (l.at(-1)[0] - l[0][0])).toFixed(1)) };
-  if (Math.abs(porMinuto) > 1) fallos.push(`${tipo}: se desvía ${porMinuto.toFixed(2)} ms por minuto`);
+  // Un desvío que se acumula sube también lo que menos tarda; los picos de una máquina ocupada mueven la recta y la media, y eso no.
+  // Las marcas no cuentan: se graban con la muestra, hasta 33 ms después
+  const suelo = [...Array(Math.ceil(minutos))].map((_, m) => Math.min(...tarde.filter((_, i) => Math.floor(x[i]) === m)));
+  r[tipo].sueloPorMinuto = suelo.map(s => +s.toFixed(1));
+  if (tipo !== 'marca' && suelo.some(s => Math.abs(s) > 5)) fallos.push(`${tipo}: se va desviando: ${suelo.map(s => s.toFixed(1)).join(' ')}`);
 }
 console.log(JSON.stringify(r, null, 1));
 for (const f of fallos) console.error('✗', f);

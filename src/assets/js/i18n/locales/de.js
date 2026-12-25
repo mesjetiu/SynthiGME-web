@@ -793,5 +793,14 @@ export default {
   "sesion.err.patch": "Das ist ein Patch, keine Sitzung: unter Patches öffnen",
   "sesion.err.otro": "Diese Datei ist keine Sitzung",
   "sesion.err.version": "Diese Sitzung stammt aus einer neueren Version: bitte aktualisieren",
-  "sesion.err.roto": "Diese Sitzung ist beschädigt und lässt sich nicht öffnen"
+  "sesion.err.roto": "Diese Sitzung ist beschädigt und lässt sich nicht öffnen",
+  "demos.failed": "Die Demo konnte nicht geladen werden. Besteht eine Verbindung?",
+  "demos.delPulsoALaNota.name": "Vom Puls zum Ton",
+  "demos.delPulsoALaNota.hear": "Die erste Hüllkurve wiederholt sich von selbst, und sie ist es, die klingt. Langsam sind es Schläge, schnell ein Ton.",
+  "demos.delPulsoALaNota.1": "Der Puls: Jeder Schlag ist ein Durchlauf von Hüllkurve 1 und bringt das Filter zum Klingen.",
+  "demos.delPulsoALaNota.2": "Decay und Release werden kürzer: Die Schläge werden schneller, bis man sie nicht mehr zählen kann.",
+  "demos.delPulsoALaNota.3": "Jetzt ist es ein Ton. Kein Oszillator erzeugt ihn: Der Regler Decay stimmt ihn.",
+  "demos.delPulsoALaNota.4": "Der Ringmodulator macht ihn metallisch, und dahinter setzt das Echo ein.",
+  "demos.delPulsoALaNota.5": "Decay und Release werden wieder länger: Der Ton zerfällt in Schläge.",
+  "demos.delPulsoALaNota.6": "Der Puls vom Anfang, der verklingt."
 };

@@ -793,5 +793,14 @@ export default {
   "sesion.err.patch": "È un patch, non una sessione: si apre in Patch",
   "sesion.err.otro": "Quel file non è una sessione",
   "sesion.err.version": "Quella sessione è di una versione più recente: aggiorna per aprirla",
-  "sesion.err.roto": "Quella sessione è danneggiata e non si può aprire"
+  "sesion.err.roto": "Quella sessione è danneggiata e non si può aprire",
+  "demos.failed": "Non è stato possibile caricare la demo. C'è connessione?",
+  "demos.delPulsoALaNota.name": "Dal battito alla nota",
+  "demos.delPulsoALaNota.hear": "Il primo inviluppo si ripete da solo, ed è lui che suona. Lento, sono colpi; veloce, una nota.",
+  "demos.delPulsoALaNota.1": "Il battito: ogni colpo è un giro dell'inviluppo 1, e fa suonare il filtro.",
+  "demos.delPulsoALaNota.2": "Decay e Release si accorciano: i colpi accelerano finché non si possono più contare.",
+  "demos.delPulsoALaNota.3": "Ora è una nota. Non la fa nessun oscillatore: la intona la manopola Decay.",
+  "demos.delPulsoALaNota.4": "Il modulatore ad anello la rende metallica, e dietro entra l'eco.",
+  "demos.delPulsoALaNota.5": "Decay e Release si allungano di nuovo: la nota si disfa in colpi.",
+  "demos.delPulsoALaNota.6": "Il battito dell'inizio, che se ne va."
 };

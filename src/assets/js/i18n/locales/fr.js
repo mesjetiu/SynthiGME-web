@@ -793,5 +793,14 @@ export default {
   "sesion.err.patch": "C'est un patch, pas une session : ouvrez-le dans Patches",
   "sesion.err.otro": "Ce fichier n'est pas une session",
   "sesion.err.version": "Cette session vient d'une version plus récente : mettez à jour pour l'ouvrir",
-  "sesion.err.roto": "Cette session est abîmée et ne peut pas être ouverte"
+  "sesion.err.roto": "Cette session est abîmée et ne peut pas être ouverte",
+  "demos.failed": "Impossible de charger la démo. Y a-t-il une connexion ?",
+  "demos.delPulsoALaNota.name": "De la pulsation à la note",
+  "demos.delPulsoALaNota.hear": "La première enveloppe se répète toute seule, et c'est elle qu'on entend. Lente, elle bat ; rapide, c'est une note.",
+  "demos.delPulsoALaNota.1": "Le battement : chaque coup est un tour de l'enveloppe 1, qui fait sonner le filtre.",
+  "demos.delPulsoALaNota.2": "Decay et Release raccourcissent : les coups accélèrent jusqu'à ne plus pouvoir se compter.",
+  "demos.delPulsoALaNota.3": "C'est maintenant une note. Aucun oscillateur ne la produit : c'est le bouton Decay qui l'accorde.",
+  "demos.delPulsoALaNota.4": "Le modulateur en anneau la rend métallique, et l'écho entre derrière.",
+  "demos.delPulsoALaNota.5": "Decay et Release s'allongent de nouveau : la note se défait en coups.",
+  "demos.delPulsoALaNota.6": "Le battement du début, qui s'éloigne."
 };

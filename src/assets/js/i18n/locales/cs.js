@@ -793,5 +793,14 @@ export default {
   "sesion.err.patch": "To je patch, ne relace: otevři ho v Patches",
   "sesion.err.otro": "Tento soubor není relace",
   "sesion.err.version": "Ta relace je z novější verze: k otevření aktualizuj",
-  "sesion.err.roto": "Ta relace je poškozená a nejde otevřít"
+  "sesion.err.roto": "Ta relace je poškozená a nejde otevřít",
+  "demos.failed": "Demo se nepodařilo načíst. Jste připojeni?",
+  "demos.delPulsoALaNota.name": "Od pulzu k tónu",
+  "demos.delPulsoALaNota.hear": "První obálka se sama opakuje a zní právě ona. Pomalu jsou to údery, rychle tón.",
+  "demos.delPulsoALaNota.1": "Tep: každý úder je jeden cyklus obálky 1 a rozezní filtr.",
+  "demos.delPulsoALaNota.2": "Decay a Release se zkracují: údery zrychlují, až se nedají spočítat.",
+  "demos.delPulsoALaNota.3": "Teď je to tón. Nevytváří ho žádný oscilátor: ladí ho ovladač Decay.",
+  "demos.delPulsoALaNota.4": "Kruhový modulátor mu dá kovový zvuk a za ním se přidá ozvěna.",
+  "demos.delPulsoALaNota.5": "Decay a Release se znovu prodlužují: tón se rozpadá na údery.",
+  "demos.delPulsoALaNota.6": "Tep ze začátku, který odeznívá."
 };

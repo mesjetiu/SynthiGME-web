@@ -793,5 +793,14 @@ export default {
   "sesion.err.patch": "Eso es un patch, no una sesión: se abre en Patches",
   "sesion.err.otro": "Ese fichero no es una sesión",
   "sesion.err.version": "Esa sesión es de una versión más nueva: hay que actualizar para abrirla",
-  "sesion.err.roto": "Esa sesión está estropeada y no se puede abrir"
+  "sesion.err.roto": "Esa sesión está estropeada y no se puede abrir",
+  "demos.failed": "No se ha podido cargar la demo. ¿Hay conexión?",
+  "demos.delPulsoALaNota.name": "Del pulso a la nota",
+  "demos.delPulsoALaNota.hear": "La primera envolvente se repite sola, y es ella la que suena. Despacio son golpes; deprisa, una nota.",
+  "demos.delPulsoALaNota.1": "El latido: cada golpe es una vuelta de la envolvente 1, y hace sonar el filtro.",
+  "demos.delPulsoALaNota.2": "Decay y Release se acortan: los golpes se aceleran hasta que no se pueden contar.",
+  "demos.delPulsoALaNota.3": "Ya es una nota. No la hace ningún oscilador: la afina el mando Decay.",
+  "demos.delPulsoALaNota.4": "El modulador de anillo la vuelve metal, y detrás entra el eco.",
+  "demos.delPulsoALaNota.5": "Decay y Release se alargan otra vez: la nota se deshace en golpes.",
+  "demos.delPulsoALaNota.6": "El latido del principio, que se va."
 };

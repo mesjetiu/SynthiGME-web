@@ -7243,3 +7243,88 @@ sesion.err.roto:
   it: "Quella sessione è danneggiata e non si può aprire"
   pt: "Essa sessão está danificada e não pode ser aberta"
   cs: "Ta relace je poškozená a nejde otevřít"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# DEMOS (demos/): .hear, qué es; .1, .2…, lo que se oye en cada parte (una o dos líneas de la ventana)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+demos.failed:
+  en: "The demo could not be loaded. Is there a connection?"
+  es: "No se ha podido cargar la demo. ¿Hay conexión?"
+  fr: "Impossible de charger la démo. Y a-t-il une connexion ?"
+  de: "Die Demo konnte nicht geladen werden. Besteht eine Verbindung?"
+  it: "Non è stato possibile caricare la demo. C'è connessione?"
+  pt: "Não foi possível carregar a demo. Há ligação?"
+  cs: "Demo se nepodařilo načíst. Jste připojeni?"
+
+demos.delPulsoALaNota.name:
+  en: "From pulse to note"
+  es: "Del pulso a la nota"
+  fr: "De la pulsation à la note"
+  de: "Vom Puls zum Ton"
+  it: "Dal battito alla nota"
+  pt: "Do pulso à nota"
+  cs: "Od pulzu k tónu"
+
+demos.delPulsoALaNota.hear:
+  en: "The first envelope repeats by itself, and it is what you hear. Slowly, it beats; fast, it becomes a note."
+  es: "La primera envolvente se repite sola, y es ella la que suena. Despacio son golpes; deprisa, una nota."
+  fr: "La première enveloppe se répète toute seule, et c'est elle qu'on entend. Lente, elle bat ; rapide, c'est une note."
+  de: "Die erste Hüllkurve wiederholt sich von selbst, und sie ist es, die klingt. Langsam sind es Schläge, schnell ein Ton."
+  it: "Il primo inviluppo si ripete da solo, ed è lui che suona. Lento, sono colpi; veloce, una nota."
+  pt: "A primeira envolvente repete-se sozinha, e é ela que soa. Devagar são golpes; depressa, uma nota."
+  cs: "První obálka se sama opakuje a zní právě ona. Pomalu jsou to údery, rychle tón."
+
+demos.delPulsoALaNota.1:
+  en: "The beat: each one is a cycle of envelope 1, and it makes the filter ring."
+  es: "El latido: cada golpe es una vuelta de la envolvente 1, y hace sonar el filtro."
+  fr: "Le battement : chaque coup est un tour de l'enveloppe 1, qui fait sonner le filtre."
+  de: "Der Puls: Jeder Schlag ist ein Durchlauf von Hüllkurve 1 und bringt das Filter zum Klingen."
+  it: "Il battito: ogni colpo è un giro dell'inviluppo 1, e fa suonare il filtro."
+  pt: "O pulso: cada golpe é uma volta da envolvente 1, e faz soar o filtro."
+  cs: "Tep: každý úder je jeden cyklus obálky 1 a rozezní filtr."
+
+demos.delPulsoALaNota.2:
+  en: "Decay and Release get shorter: the beats speed up until they cannot be counted."
+  es: "Decay y Release se acortan: los golpes se aceleran hasta que no se pueden contar."
+  fr: "Decay et Release raccourcissent : les coups accélèrent jusqu'à ne plus pouvoir se compter."
+  de: "Decay und Release werden kürzer: Die Schläge werden schneller, bis man sie nicht mehr zählen kann."
+  it: "Decay e Release si accorciano: i colpi accelerano finché non si possono più contare."
+  pt: "Decay e Release encurtam: os golpes aceleram até não se poderem contar."
+  cs: "Decay a Release se zkracují: údery zrychlují, až se nedají spočítat."
+
+demos.delPulsoALaNota.3:
+  en: "Now it is a note. No oscillator makes it: the Decay knob tunes it."
+  es: "Ya es una nota. No la hace ningún oscilador: la afina el mando Decay."
+  fr: "C'est maintenant une note. Aucun oscillateur ne la produit : c'est le bouton Decay qui l'accorde."
+  de: "Jetzt ist es ein Ton. Kein Oszillator erzeugt ihn: Der Regler Decay stimmt ihn."
+  it: "Ora è una nota. Non la fa nessun oscillatore: la intona la manopola Decay."
+  pt: "Já é uma nota. Nenhum oscilador a faz: é o botão Decay que a afina."
+  cs: "Teď je to tón. Nevytváří ho žádný oscilátor: ladí ho ovladač Decay."
+
+demos.delPulsoALaNota.4:
+  en: "The ring modulator turns it to metal, and the echo comes in behind."
+  es: "El modulador de anillo la vuelve metal, y detrás entra el eco."
+  fr: "Le modulateur en anneau la rend métallique, et l'écho entre derrière."
+  de: "Der Ringmodulator macht ihn metallisch, und dahinter setzt das Echo ein."
+  it: "Il modulatore ad anello la rende metallica, e dietro entra l'eco."
+  pt: "O modulador em anel torna-a metálica, e atrás entra o eco."
+  cs: "Kruhový modulátor mu dá kovový zvuk a za ním se přidá ozvěna."
+
+demos.delPulsoALaNota.5:
+  en: "Decay and Release get longer again: the note breaks up into beats."
+  es: "Decay y Release se alargan otra vez: la nota se deshace en golpes."
+  fr: "Decay et Release s'allongent de nouveau : la note se défait en coups."
+  de: "Decay und Release werden wieder länger: Der Ton zerfällt in Schläge."
+  it: "Decay e Release si allungano di nuovo: la nota si disfa in colpi."
+  pt: "Decay e Release alongam-se outra vez: a nota desfaz-se em golpes."
+  cs: "Decay a Release se znovu prodlužují: tón se rozpadá na údery."
+
+demos.delPulsoALaNota.6:
+  en: "The beat from the beginning, fading away."
+  es: "El latido del principio, que se va."
+  fr: "Le battement du début, qui s'éloigne."
+  de: "Der Puls vom Anfang, der verklingt."
+  it: "Il battito dell'inizio, che se ne va."
+  pt: "O pulso do princípio, que se vai."
+  cs: "Tep ze začátku, který odeznívá."

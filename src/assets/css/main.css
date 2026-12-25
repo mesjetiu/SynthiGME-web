@@ -4892,6 +4892,9 @@ label.settings-row,
 .esta-grabando .sesion-avance__como { color: #ff8a7f; }
 .sesion-avance__barra { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
 .sesion-avance__barra i { display: block; height: 100%; background: #ffd54f; transform: scaleX(0); transform-origin: left; }
+/* Dos líneas siempre, que la ventana no cambie de alto de una parte a otra */
+.sesion-parte { min-height: 2.6em; margin: 0; font-size: 0.85rem; line-height: 1.3; color: #ddd; }
+.sesion-parte[hidden] { display: none; }
 .sesion-espera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sesion-espera select {
   min-height: 32px;
@@ -4920,6 +4923,9 @@ label.settings-row,
   .ventana--sesion .ventana__cuerpo { flex-direction: row; align-items: center; gap: 12px; padding: 5px 0 5px 8px; }
   .ventana--sesion .sesion-avance { width: 175px; }
   .ventana--sesion .sesion-espera > span { max-width: 4.2em; font-size: 0.75rem; line-height: 1.1; }
+  /* En una demo, el sitio de la espera es de la línea que dice qué se oye */
+  .ventana--sesion .sesion-parte { width: 190px; min-height: 0; font-size: 0.75rem; line-height: 1.2; }
+  .ventana--sesion .sesion-parte:not([hidden]) + .sesion-espera { display: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════

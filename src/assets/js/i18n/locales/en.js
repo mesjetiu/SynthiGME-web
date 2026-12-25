@@ -793,5 +793,14 @@ export default {
   "sesion.err.patch": "That is a patch, not a session: open it in Patches",
   "sesion.err.otro": "That file is not a session",
   "sesion.err.version": "That session was made with a newer version: update to open it",
-  "sesion.err.roto": "That session is damaged and cannot be opened"
+  "sesion.err.roto": "That session is damaged and cannot be opened",
+  "demos.failed": "The demo could not be loaded. Is there a connection?",
+  "demos.delPulsoALaNota.name": "From pulse to note",
+  "demos.delPulsoALaNota.hear": "The first envelope repeats by itself, and it is what you hear. Slowly, it beats; fast, it becomes a note.",
+  "demos.delPulsoALaNota.1": "The beat: each one is a cycle of envelope 1, and it makes the filter ring.",
+  "demos.delPulsoALaNota.2": "Decay and Release get shorter: the beats speed up until they cannot be counted.",
+  "demos.delPulsoALaNota.3": "Now it is a note. No oscillator makes it: the Decay knob tunes it.",
+  "demos.delPulsoALaNota.4": "The ring modulator turns it to metal, and the echo comes in behind.",
+  "demos.delPulsoALaNota.5": "Decay and Release get longer again: the note breaks up into beats.",
+  "demos.delPulsoALaNota.6": "The beat from the beginning, fading away."
 };

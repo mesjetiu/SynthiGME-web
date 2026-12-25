@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { DEMOS } from '../../src/assets/js/demos/catalogo.js';
+import { DEMOS, textoDe } from '../../src/assets/js/demos/catalogo.js';
 import { leerSesion } from '../../src/assets/js/sesion/fichero.js';
 import { numerosDe } from '../../src/assets/js/tutoriales/filas.js';
 import { textoDeLaDemo } from '../../design/demos/hacer.mjs';
@@ -21,3 +21,12 @@ for (const { id, partes, segundos } of DEMOS) {
     }
   });
 }
+
+test('cada demo dice qué es y qué se oye en cada parte, en los siete idiomas', async () => {
+  for (const idioma of ['en', 'es', 'fr', 'de', 'it', 'pt', 'cs']) {
+    const { default: textos } = await import(`../../src/assets/js/i18n/locales/${idioma}.js`);
+    for (const { id, partes } of DEMOS) {
+      for (const que of ['name', 'hear', ...Array.from({ length: partes }, (_, i) => i + 1)]) assert.ok(textos[textoDe(id, que)], `${idioma} ${id} ${que}`);
+    }
+  }
+});

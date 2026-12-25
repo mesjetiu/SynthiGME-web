@@ -1,10 +1,11 @@
 /**
  * La ventana de las sesiones: grabar, reproducir, pausar, volver al principio, por dónde va, cuánto queda, lo más
- * que se espera entre un gesto y el siguiente, abrir y guardar. Lo hace sesion/index.js; aquí solo se pide.
+ * que se espera entre un gesto y el siguiente, abrir y guardar; y en una demo, qué se está oyendo. Lo hace sesion/index.js; aquí solo se pide.
  *
  * @module ui/sesionVentana
  */
 
+import { demoDe, textoDe } from '../demos/catalogo.js';
 import { onLocaleChange, rotular, t } from '../i18n/index.js';
 import { SESION_EN_REPOSO } from './sesionMenu.js';
 import { crearVentana } from './ventanaFlotante.js';
@@ -66,6 +67,11 @@ export function crearVentanaSesion(momento) {
   barra.append(document.createElement('i'));
   avance.append(va, como, queda, barra);
 
+  // En una demo: qué se está oyendo
+  const parte = document.createElement('p');
+  parte.className = 'sesion-parte';
+  parte.setAttribute('aria-live', 'polite');
+
   const espera = document.createElement('label');
   espera.className = 'sesion-espera';
   const rotulo = document.createElement('span');
@@ -80,7 +86,7 @@ export function crearVentanaSesion(momento) {
   }
   lista.addEventListener('change', () => pedir('espera', { ms: ESPERAS[lista.selectedIndex] }));
   espera.append(rotulo, lista);
-  ventana.cuerpo.append(mandos, avance, espera);
+  ventana.cuerpo.append(mandos, avance, parte, espera);
 
   const poner = (el, texto) => { if (el.textContent !== texto) el.textContent = texto; };
   function contar() {
@@ -94,6 +100,10 @@ export function crearVentanaSesion(momento) {
   function pintar() {
     const { grabando, hay } = estado;
     const suena = estado.estado === 'sonando';
+    const demo = demoDe(estado.demo);
+    const cual = estado.parte >= 1 && estado.parte <= demo?.partes ? estado.parte : 'hear';
+    parte.hidden = !demo;
+    poner(parte, demo ? t(textoDe(demo.id, cual)) : '');
     ventana.el.classList.toggle('esta-grabando', grabando);
     conIcono(grabar, grabando ? 'ti-player-stop' : 'ti-circle', grabando ? 'sesion.stop' : 'sesion.record');
     conIcono(principio, 'ti-player-skip-back', 'sesion.rewind');
@@ -103,7 +113,7 @@ export function crearVentanaSesion(momento) {
     abrir.disabled = grabando;
     lista.selectedIndex = Math.max(0, ESPERAS.indexOf(estado.espera));
     poner(como, grabando ? t('sesion.window.recording') : !hay ? t('sesion.window.empty')
-      : estado.guardada ? estado.nombre : t('sesion.window.unsaved'));
+      : demo ? t(textoDe(demo.id, 'name')) : estado.guardada ? estado.nombre : t('sesion.window.unsaved'));
     como.classList.toggle('avisa', hay && !estado.guardada);
     contar();
     clearInterval(cuenta);

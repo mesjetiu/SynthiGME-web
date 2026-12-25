@@ -7451,6 +7451,159 @@ estado.sum.on:
   pt: "Canais de saída abertos e conectados: {n}"
   cs: "Otevřené a zapojené výstupní kanály: {n}"
 
+estado.tab.modules:
+  en: "Modules"
+  es: "Módulos"
+  fr: "Modules"
+  de: "Module"
+  it: "Moduli"
+  pt: "Módulos"
+  cs: "Moduly"
+
+estado.tab.alerts:
+  en: "Alerts"
+  es: "Avisos"
+  fr: "Alertes"
+  de: "Hinweise"
+  it: "Avvisi"
+  pt: "Avisos"
+  cs: "Upozornění"
+
+estado.av.ok:
+  en: "All is well."
+  es: "Todo bien."
+  fr: "Tout va bien."
+  de: "Alles in Ordnung."
+  it: "Tutto bene."
+  pt: "Tudo bem."
+  cs: "Vše v pořádku."
+
+estado.av.off:
+  en: "The Synthi is switched off: turn its power switch on."
+  es: "El Synthi está apagado: enciéndelo con su llave."
+  fr: "Le Synthi est éteint : allumez-le avec son interrupteur."
+  de: "Der Synthi ist ausgeschaltet: Schalte ihn mit seinem Schalter ein."
+  it: "Il Synthi è spento: accendilo con il suo interruttore."
+  pt: "O Synthi está desligado: ligue-o no seu interruptor."
+  cs: "Synthi je vypnutý: zapněte ho jeho vypínačem."
+
+estado.av.dsp:
+  en: "The audio engine is turned off in Settings."
+  es: "El motor de audio está desactivado en Ajustes."
+  fr: "Le moteur audio est désactivé dans les Réglages."
+  de: "Die Audio-Engine ist in den Einstellungen deaktiviert."
+  it: "Il motore audio è disattivato nelle Impostazioni."
+  pt: "O motor de áudio está desativado nas Configurações."
+  cs: "Zvukový modul je vypnutý v Nastavení."
+
+estado.av.noOutput:
+  en: "The sound will not start: this device has nowhere to play it. Check that it has speakers or headphones."
+  es: "El sonido no arranca: este aparato no tiene por dónde sacarlo. Mira si tiene altavoces o auriculares."
+  fr: "Le son ne démarre pas : cet appareil n'a pas de sortie. Vérifiez qu'il a des haut-parleurs ou un casque."
+  de: "Der Ton startet nicht: Dieses Gerät hat keinen Ausgang dafür. Prüfe, ob Lautsprecher oder Kopfhörer da sind."
+  it: "L'audio non parte: questo dispositivo non ha un'uscita. Controlla che abbia altoparlanti o cuffie."
+  pt: "O som não arranca: este aparelho não tem por onde o tirar. Veja se tem altifalantes ou auscultadores."
+  cs: "Zvuk se nespustil: toto zařízení ho nemá kudy přehrát. Zkontrolujte reproduktory nebo sluchátka."
+
+estado.av.stopped:
+  en: "The sound is stopped. Touch any control on the Synthi to start it."
+  es: "El sonido está parado. Toca cualquier mando del Synthi para que arranque."
+  fr: "Le son est arrêté. Touchez une commande du Synthi pour le lancer."
+  de: "Der Ton steht still. Berühre einen Regler des Synthi, um ihn zu starten."
+  it: "L'audio è fermo. Tocca un comando del Synthi per farlo partire."
+  pt: "O som está parado. Toque em qualquer controlo do Synthi para o iniciar."
+  cs: "Zvuk stojí. Spustíte ho dotykem kteréhokoli ovladače."
+
+estado.av.muted:
+  en: "Everything is muted, from the ☰ menu: nothing can be heard until you unmute it."
+  es: "Está todo en silencio, desde el menú ☰: no se oirá nada hasta que lo quites."
+  fr: "Tout est en sourdine, depuis le menu ☰ : rien ne s'entend tant que vous ne la retirez pas."
+  de: "Alles ist über das Menü ☰ stummgeschaltet: Bis du das aufhebst, ist nichts zu hören."
+  it: "È tutto in silenzio, dal menu ☰: non si sentirà nulla finché non lo togli."
+  pt: "Está tudo em silêncio, no menu ☰: não se ouvirá nada até o retirar."
+  cs: "Vše je ztlumené v menu ☰: dokud ztlumení nezrušíte, nic neuslyšíte."
+
+estado.av.multichannel:
+  en: "The multichannel output has stopped. Close the application and open it again."
+  es: "Se ha parado la salida multicanal. Cierra la aplicación y vuelve a abrirla."
+  fr: "La sortie multicanal s'est arrêtée. Fermez l'application et rouvrez-la."
+  de: "Der Mehrkanalausgang ist ausgefallen. Schließe das Programm und öffne es erneut."
+  it: "L'uscita multicanale si è fermata. Chiudi l'applicazione e riaprila."
+  pt: "A saída multicanal parou. Feche a aplicação e volte a abri-la."
+  cs: "Vícekanálový výstup se zastavil. Zavřete aplikaci a znovu ji otevřete."
+
+estado.av.otherCard:
+  en: "The sound card you chose is not connected: it plays through the system's default one."
+  es: "La tarjeta de sonido que elegiste no está: suena por la del sistema."
+  fr: "La carte son choisie n'est pas connectée : le son sort par celle du système."
+  de: "Die gewählte Soundkarte ist nicht da: Der Ton läuft über die des Systems."
+  it: "La scheda audio scelta non c'è: si sente da quella di sistema."
+  pt: "A placa de som que escolheu não está: soa pela do sistema."
+  cs: "Zvolená zvuková karta není připojena: hraje se přes systémovou."
+
+estado.av.fewChannels:
+  en: "These outputs go to channels the sound card does not have: {n}. See Settings, Audio."
+  es: "Estas salidas van a canales que la tarjeta de sonido no tiene: {n}. Míralo en Ajustes, Audio."
+  fr: "Ces sorties vont vers des canaux que la carte son n'a pas : {n}. Voir Réglages, Audio."
+  de: "Diese Ausgänge gehen auf Kanäle, die die Soundkarte nicht hat: {n}. Siehe Einstellungen, Audio."
+  it: "Queste uscite vanno a canali che la scheda audio non ha: {n}. Vedi Impostazioni, Audio."
+  pt: "Estas saídas vão para canais que a placa de som não tem: {n}. Veja em Configurações, Áudio."
+  cs: "Tyto výstupy vedou do kanálů, které zvuková karta nemá: {n}. Viz Nastavení, Zvuk."
+
+estado.av.errors:
+  en: "Program errors since it was opened: {n}. If something is not working, copy the report and send it to us."
+  es: "Errores del programa desde que se abrió: {n}. Si algo no va, copia el informe y mándanoslo."
+  fr: "Erreurs du programme depuis l'ouverture : {n}. Si quelque chose ne va pas, copiez le rapport et envoyez-le-nous."
+  de: "Programmfehler seit dem Öffnen: {n}. Wenn etwas nicht geht, kopiere den Bericht und schick ihn uns."
+  it: "Errori del programma da quando è aperto: {n}. Se qualcosa non va, copia il rapporto e mandacelo."
+  pt: "Erros do programa desde que foi aberto: {n}. Se algo não funciona, copie o relatório e envie-no-lo."
+  cs: "Chyby programu od otevření: {n}. Pokud něco nefunguje, zkopírujte zprávu a pošlete nám ji."
+
+estado.report.copy:
+  en: "Copy the report"
+  es: "Copiar el informe"
+  fr: "Copier le rapport"
+  de: "Bericht kopieren"
+  it: "Copia il rapporto"
+  pt: "Copiar o relatório"
+  cs: "Zkopírovat zprávu"
+
+estado.report.copied:
+  en: "Copied"
+  es: "Copiado"
+  fr: "Copié"
+  de: "Kopiert"
+  it: "Copiato"
+  pt: "Copiado"
+  cs: "Zkopírováno"
+
+estado.report.byHand:
+  en: "It could not be copied: it is selected below"
+  es: "No se ha podido copiar: está seleccionado abajo"
+  fr: "Copie impossible : il est sélectionné ci-dessous"
+  de: "Kopieren nicht möglich: unten ist er markiert"
+  it: "Copia non riuscita: è selezionato qui sotto"
+  pt: "Não foi possível copiar: está selecionado abaixo"
+  cs: "Nepodařilo se zkopírovat: je označená níže"
+
+estado.report.note:
+  en: "For reporting a problem. It is in Spanish and contains nothing personal."
+  es: "Para contar un fallo. No lleva nada personal."
+  fr: "Pour signaler un problème. Il est en espagnol et ne contient rien de personnel."
+  de: "Um ein Problem zu melden. Er ist auf Spanisch und enthält nichts Persönliches."
+  it: "Per segnalare un problema. È in spagnolo e non contiene nulla di personale."
+  pt: "Para comunicar um problema. Está em espanhol e não contém nada pessoal."
+  cs: "Pro nahlášení chyby. Je ve španělštině a neobsahuje nic osobního."
+
+estado.report.see:
+  en: "See what is copied"
+  es: "Ver lo que se copia"
+  fr: "Voir ce qui est copié"
+  de: "Ansehen, was kopiert wird"
+  it: "Vedi che cosa si copia"
+  pt: "Ver o que se copia"
+  cs: "Zobrazit, co se kopíruje"
+
 estado.mod.osc:
   en: "Oscillator {n}"
   es: "Oscilador {n}"

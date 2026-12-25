@@ -381,7 +381,10 @@ export function setupAudioSettingsModal(app) {
     if (window.multicanalAPI?.activo) {
       // Nuestro servidor de sonido dice ocho canales de cualquier tarjeta: en estéreo, los dos de siempre
       app.engine.topeDeCanales = 2;
-      window.multicanalAPI.alCaer(() => showToast(t('toast.multichannelLost'), { level: 'error', duration: 10000 }));
+      window.multicanalAPI.alCaer(() => {
+        app._tomasCaidas = true;
+        showToast(t('toast.multichannelLost'), { level: 'error', duration: 10000 });
+      });
     }
     navigator.mediaDevices?.addEventListener?.('devicechange', () => {
       atenderCambioDeDispositivos(app).catch(e => log.warn(' Device change:', e));

@@ -1,4 +1,4 @@
-// La ventana «Cómo está el Synthi» en un navegador de verdad: por el menú, con una cadena puesta, yendo a un módulo, y lo que gasta.
+// La ventana «Cómo está el Synthi» en un navegador de verdad: por el menú, con una cadena puesta, yendo a un módulo, los avisos con su informe, y lo que gasta.
 // Uso: WEB=http://127.0.0.1:8123/ NAVEGADOR=chromium|firefox|webkit [WEBKIT=ruta] node design/estado/probar.mjs <carpeta>
 import * as playwright from 'playwright';
 
@@ -8,7 +8,8 @@ const navegador = await playwright[cual].launch(cual === 'chromium'
   ? { args: ['--autoplay-policy=no-user-gesture-required'] } : { executablePath: process.env.WEBKIT });
 let mal = 0;
 for (const [nombre, width, height] of [['pc', 1280, 800], ['tumbado', 764, 324], ['pie', 390, 780]]) {
-  const contexto = await navegador.newContext({ viewport: { width, height }, locale: 'es-ES', serviceWorkers: 'block', hasTouch: nombre !== 'pc' });
+  const contexto = await navegador.newContext({ viewport: { width, height }, locale: 'es-ES', serviceWorkers: 'block', hasTouch: nombre !== 'pc',
+    permissions: cual === 'chromium' ? ['clipboard-read', 'clipboard-write'] : [] });
   await contexto.addInitScript(() => { try { localStorage.setItem('synthigme-encender-al-abrir', 'true'); } catch { /* sin almacén */ } });
   const p = await contexto.newPage();
   const comprobar = (que, bien) => { if (!bien) { mal++; console.log(`  MAL: ${que}`); } };
@@ -70,10 +71,32 @@ for (const [nombre, width, height] of [['pc', 1280, 800], ['tumbado', 764, 324],
     return { n, ms: n ? +(t / n).toFixed(3) : 0 };
   }, ms);
   const abierta = await vueltas(5200);
+  // Los avisos: el mudo general se dice, el informe se copia, y con ellos delante los módulos no se miran
+  await p.click('[data-pestana="alerts"]');
+  const avisos = () => p.textContent('.estado-avisos__lista');
+  const alPrincipio = await avisos();
+  await p.evaluate(() => window._synthApp.engine.setMute(true));
+  await p.waitForTimeout(1300);
+  comprobar(`mudo: ${await avisos()}`, (await avisos()).includes('en silencio'));
+  comprobar('con los avisos, los módulos no se miran', (await vueltas(2500)).n === 0);
+  await p.evaluate(() => { window.onerror?.('fallo en /home/ana/x/boda.json', `${location.origin}/a/app.js`, 3, 1, null); });
+  await p.click('.estado-avisos__copiar');
+  await p.waitForTimeout(400);
+  const informe = await p.textContent('.estado-avisos__informe');
+  comprobar(`el informe:\n${informe}`, /^SynthiGME \d/.test(informe) && informe.includes('Avisos:') && informe.includes('muted') && informe.includes('osc/1')
+    && informe.includes('[app.js:3]') && !/\bana\b|boda|127\.0/.test(informe));
+  if (cual === 'chromium') comprobar('copiado de verdad', await p.evaluate(() => navigator.clipboard.readText()) === informe);
+  if (nombre === 'pc') console.log(informe);
+  const caja = await p.evaluate(() => { const b = document.querySelector('.ventana--estado').getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; });
+  comprobar(`con los avisos también cabe: ${caja}`, caja[0] >= 0 && caja[1] >= 0 && caja[2] <= width && caja[3] <= height);
+  await p.screenshot({ path: `${carpeta}/${cual}-${nombre}-avisos.png` });
+  await p.focus('[data-pestana="alerts"]');
+  await p.keyboard.press('ArrowLeft');
+  comprobar(`en los módulos también se dice: ${await resumen()}`, (await resumen()).includes('en silencio'));
   await p.click('.ventana--estado .ventana__cerrar');
   const cerrada = await vueltas(2500);
   comprobar('cerrada no mira', cerrada.n === 0);
-  console.log(`${cual} ${nombre}`, JSON.stringify({ ...v, abierta, cerrada }));
+  console.log(`${cual} ${nombre}`, JSON.stringify({ w: v.w, abierta, cerrada, alPrincipio }));
   await contexto.close();
 }
 await navegador.close();

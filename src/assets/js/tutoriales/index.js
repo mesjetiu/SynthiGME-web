@@ -831,7 +831,7 @@ class Sesion {
       this.metas.bajar(toque);
       this._tocando.add(toque);
       if (toque.ligada) for (const t of antes) this._subir(t);
-      await espera(TOQUE_MS);
+      await espera(Math.max(TOQUE_MS, (toque.dura ?? 0) * 1000 + ENTRE_MS));
       if (i === toques.length - 1) await this._levantar([...this._tocando]);
     }
     return sigue();

@@ -82,6 +82,30 @@ describe('Tutoriales: pulsar', () => {
     assert.equal(metas.existe({ pulsa: 'tecla/upper/20' }), false);
   });
 
+  it('tenerlo pulsado los segundos que pida; y «Hazlo por mí», que lo hace de golpe, cuenta', (t) => {
+    let ahora = 1000;
+    t.mock.method(performance, 'now', () => ahora);
+    for (const [clave, bajar, soltar] of [
+      ['gate/1', () => pulsados.pulsar('gate/1', true), () => pulsados.soltar('gate/1')],
+      ['tecla/upper/60', () => baja(60), () => sube(60)]
+    ]) {
+      const meta = { pulsa: clave, dura: 1 };
+      const base = metas.leer(meta);
+      bajar(); ahora += 700; soltar();
+      ahora += 5000;
+      assert.equal(metas.hecho(meta, base), false, 'suelto demasiado pronto');
+      bajar(); ahora += 999;
+      assert.equal(metas.hecho(meta, base), false);
+      ahora += 2;
+      assert.equal(metas.hecho(meta, base), true, 'sin esperar a que lo suelte');
+      soltar();
+      assert.equal(metas.hecho(meta, base), true);
+      const otra = metas.leer(meta);
+      metas.hacer(meta);
+      assert.equal(metas.hecho(meta, otra), true, clave);
+    }
+  });
+
   it('«Hazlo por mí» no deja ninguna tecla bajada', () => {
     metas.hacer({ pulsa: 'tecla/upper', veces: 3, juntas: 2, toca: [60, 62, 64, 65] });
     metas.hacer({ pulsa: 'tecla/upper', con: 'tecla/lower/48' });

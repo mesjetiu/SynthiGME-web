@@ -80,22 +80,34 @@ export class Metas {
     this._app = app;
     this._mandos = mandosDe(app);
     this._vista = vista;
-    /** Lo que se ha pulsado aquí desde el principio: { clave, valor, juntas, bajadas }. */
+    /** Lo que se ha pulsado aquí desde el principio: { clave, valor, juntas, bajadas, desde, hasta }; `hasta`, en blanco si sigue bajado. */
     this._toques = [];
     this._bajadas = new Set();
     this._dejar = pulsados.alGesto((clave, accion, valor) => {
-      if (accion === 'soltar') { this._bajadas.delete(clave); return; }
+      if (accion === 'soltar') {
+        this._bajadas.delete(clave);
+        this._levantar(clave);
+        return;
+      }
+      // Vuelta a pulsar sin soltarla: es otra vez
+      this._levantar(clave);
       if (accion === 'pulsar') this._bajadas.add(clave);
       const mismas = clave.slice(0, clave.lastIndexOf('/'));
       // Un botón se aprieta y ya está: no se queda bajado
       const juntas = Math.max(1, [...this._bajadas].filter(k => k.startsWith(`${mismas}/`)).length);
-      this._toques.push({ clave, valor, juntas, bajadas: [...this._bajadas] });
+      this._toques.push({ clave, valor, juntas, bajadas: [...this._bajadas], desde: performance.now() });
     });
+  }
+
+  /** Se ha soltado: hasta cuándo ha estado bajada. */
+  _levantar(clave) {
+    const suyo = this._toques.findLast(t => t.clave === clave);
+    if (suyo) suyo.hasta ??= performance.now();
   }
 
   /** Se ha dado una orden al programa, o se ha señalado un aparato: cuenta como algo pulsado. */
   apuntar(clave) {
-    this._toques.push({ clave, valor: true, juntas: 1, bajadas: [] });
+    this._toques.push({ clave, valor: true, juntas: 1, bajadas: [], desde: performance.now() });
   }
 
   /** Deja de oír lo que se pulsa. */
@@ -193,9 +205,10 @@ export class Metas {
     return () => mando.poner(valor);
   }
 
-  _pulsado({ pulsa, veces = 1, fuerza: [min, max] = [0, Infinity], juntas = 1, con }, desde) {
+  _pulsado({ pulsa, veces = 1, fuerza: [min, max] = [0, Infinity], juntas = 1, con, dura = 0 }, desde) {
     const otro = con && `tecla/${teclaDe({ pulsa: con }).lado}/`;
-    const suyos = this._toques.slice(desde).filter(({ clave, valor, juntas: n, bajadas }) =>
+    const mantenida = (t) => (t.hasta ?? performance.now()) - t.desde >= dura * 1000 - HOLGURA;
+    const suyos = this._toques.slice(desde).filter(t => mantenida(t)).filter(({ clave, valor, juntas: n, bajadas }) =>
       (clave === pulsa || clave.startsWith(`${pulsa}/`)) && n >= juntas && (!otro || bajadas.some(k => k.startsWith(otro))) && (valor === true || (valor >= min && valor <= max)));
     // «Toca varias teclas» son teclas distintas; «pulsa tres veces», la misma
     const cuantas = teclaDe({ pulsa })?.nota === null ? new Set(suyos.map(t => t.clave)).size : suyos.length;
@@ -265,18 +278,18 @@ export class Metas {
 
   /**
    * Lo que «Hazlo por mí» pulsa, por orden.
-   * @returns {{clave:string, valor:number|true, ligada:boolean, sigue?:boolean}[]} `ligada`: baja antes de que suba la
-   *   anterior; `sigue`: se queda bajada hasta el final
+   * @returns {{clave:string, valor:number|true, ligada:boolean, sigue?:boolean, dura?:number}[]} `ligada`: baja antes de que
+   *   suba la anterior; `sigue`: se queda bajada hasta el final; `dura`: los segundos que hay que tenerla
    */
   toques(meta) {
-    const { pulsa, veces = 1, juntas = 1, fuerza } = meta;
+    const { pulsa, veces = 1, juntas = 1, fuerza, dura } = meta;
     const tecla = teclaDe(meta);
-    if (!tecla) return Array.from({ length: veces }, () => ({ clave: pulsa, valor: true, ligada: false }));
+    if (!tecla) return Array.from({ length: veces }, () => ({ clave: pulsa, valor: true, ligada: false, dura }));
     const valor = fuerza ? Math.round((fuerza[0] + fuerza[1]) / 2) : FUERZA;
     const notas = meta.toca ?? (tecla.nota ? Array(veces).fill(tecla.nota) : ACORDE.slice(0, Math.max(veces, juntas)));
     return [
       ...(meta.con ? [{ clave: meta.con, valor, ligada: false, sigue: true }] : []),
-      ...notas.map((nota, i) => ({ clave: `tecla/${tecla.lado}/${nota}`, valor, ligada: juntas > 1 && i > 0 }))
+      ...notas.map((nota, i) => ({ clave: `tecla/${tecla.lado}/${nota}`, valor, ligada: juntas > 1 && i > 0, dura }))
     ];
   }
 
@@ -302,11 +315,14 @@ export class Metas {
     }
     if (meta.pulsa) {
       const toques = this.toques(meta);
+      const antes = this._toques.length;
       toques.forEach((t, i) => {
         this.bajar(t);
         if (!toques[i + 1]?.ligada) for (const u of toques.slice(0, i + 1)) if (!u.sigue) this.subir(u);
       });
       for (const u of toques) if (u.sigue) this.subir(u);
+      // De golpe no hay quien espere
+      if (meta.dura) for (const t of this._toques.slice(antes)) t.hasta = t.desde + meta.dura * 1000;
       return;
     }
     if (meta.marcha) {

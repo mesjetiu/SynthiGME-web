@@ -204,7 +204,7 @@ export async function deactivateMultichannelOutput(app) {
 }
 
 /**
- * Abre las doce entradas. Van con las salidas: sin ellas no hay tarjetas de donde leer.
+ * Abre las catorce entradas. Van con las salidas: sin ellas no hay tarjetas de donde leer.
  *
  * @param {object} app - Instancia de la aplicación
  * @returns {Promise<{success: boolean, error?: string}>}
@@ -251,9 +251,12 @@ function conectarTomasDeEntrada(app, splitter) {
 
   app._treatmentReturnMcGains = createTreatmentReturnGains(app, ctx, splitter, cuantas);
 
+  app._micMcGains = createMicGains(app, ctx, splitter, cuantas);
+
   app._multichannelInputSplitter = splitter;
   app._multichannelInputActive = true;
   app.audioSettingsModal?.applyTreatmentReturnMultichannelRoutingToEngine?.();
+  app.audioSettingsModal?.applyMicRoutingToEngine?.(true);
 }
 
 /**
@@ -273,6 +276,7 @@ export async function deactivateMultichannelInput(app) {
   }
   disconnectRoutingGains(app, '_inputMcRoutingGains');
   disconnectRoutingGains(app, '_treatmentReturnMcGains');
+  disconnectRoutingGains(app, '_micMcGains');
 
   app._multichannelInputActive = false;
 
@@ -307,6 +311,21 @@ export function createTreatmentReturnGains(app, ctx, splitter, channelCount) {
   );
 }
 
+/** Lo mismo hacia los dos amplificadores de MIC AMP: gains[entrada][micro]. */
+export function createMicGains(app, ctx, splitter, channelCount) {
+  const amplis = app.microphoneAmps;
+  return Array.from({ length: channelCount }, (_, inIdx) =>
+    (amplis?.destinos ?? []).map((_, micro) => {
+      const gainNode = ctx.createGain();
+      gainNode.gain.value = 0;
+      splitter.connect(gainNode, inIdx);
+      const ampli = amplis.getInputNode(micro);
+      if (ampli) gainNode.connect(ampli);
+      return gainNode;
+    })
+  );
+}
+
 /**
  * Aplica una fila de ruteo de entrada (hacia los Input Amplifiers o hacia los
  * retornos) con un suavizado de 30 ms.
@@ -327,8 +346,8 @@ export function setRoutingRowGains(ctx, rowGains, gains) {
 /**
  * Desconecta y olvida una matriz de ruteo de entrada guardada en `app[key]`.
  * @param {object} app
- * @param {string} key - '_inputMcRoutingGains', '_treatmentReturnRoutingGains'
- *   o '_treatmentReturnMcGains'
+ * @param {string} key - '_inputMcRoutingGains', '_treatmentReturnRoutingGains',
+ *   '_treatmentReturnMcGains', '_micRoutingGains' o '_micMcGains'
  */
 export function disconnectRoutingGains(app, key) {
   app[key]?.forEach(row => row.forEach(g => { try { g.disconnect(); } catch (e) {} }));
@@ -488,6 +507,8 @@ async function conectarEntradaDelSistema(app, deviceId) {
 
     // Entradas del sistema → retornos externos (por defecto, ninguno: silencio)
     app._treatmentReturnRoutingGains = createTreatmentReturnGains(app, ctx, splitter, channelCount);
+    // Y hacia MIC AMP
+    app._micRoutingGains = createMicGains(app, ctx, splitter, channelCount);
 
     app._systemAudioStream = stream;
     app._systemAudioSource = sourceNode;
@@ -510,6 +531,7 @@ async function conectarEntradaDelSistema(app, deviceId) {
       // Aplicar el ruteo guardado
       app.audioSettingsModal.applyInputRoutingToEngine();
       app.audioSettingsModal.applyTreatmentReturnRoutingToEngine?.();
+      app.audioSettingsModal.applyMicRoutingToEngine?.();
     }
 
     log.info(` Input routing matrix created: ${channelCount}×8`);

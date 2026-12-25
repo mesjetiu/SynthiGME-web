@@ -68,6 +68,10 @@ export const STORAGE_KEYS = {
   TREATMENT_SEND_ROUTING_MULTICHANNEL: `${STORAGE_PREFIX}treatment-send-routing-multichannel`,
   TREATMENT_RETURN_ROUTING: `${STORAGE_PREFIX}treatment-return-routing`,
   TREATMENT_RETURN_ROUTING_MULTICHANNEL: `${STORAGE_PREFIX}treatment-return-routing-multichannel`,
+  // MIC AMP: entrada física → amplificador de micrófono, y a qué INPUT va cada uno
+  MIC_ROUTING: `${STORAGE_PREFIX}mic-routing`,
+  MIC_ROUTING_MULTICHANNEL: `${STORAGE_PREFIX}mic-routing-multichannel`,
+  MIC_DESTINATIONS: `${STORAGE_PREFIX}mic-destinations`,
   OUTPUT_MODE: `${STORAGE_PREFIX}output-mode`,
   OUTPUT_DEVICE: `${STORAGE_PREFIX}output-device`,
   INPUT_DEVICE: `${STORAGE_PREFIX}input-device`,

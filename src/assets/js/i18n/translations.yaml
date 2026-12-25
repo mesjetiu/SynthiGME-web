@@ -2006,6 +2006,42 @@ audio.matrix.returns:
   pt: "Retornos"
   cs: "Návraty"
 
+audio.matrix.mics:
+  en: "Mic amp"
+  es: "Micrófonos"
+  fr: "Micros"
+  de: "Mikrofone"
+  it: "Microfoni"
+  pt: "Microfones"
+  cs: "Mikrofony"
+
+audio.mic.title:
+  en: "Mic amp: where each microphone goes in"
+  es: "MIC AMP: por dónde entra cada micrófono"
+  fr: "MIC AMP : où entre chaque micro"
+  de: "MIC AMP: wo jedes Mikrofon hineingeht"
+  it: "MIC AMP: dove entra ogni microfono"
+  pt: "MIC AMP: por onde entra cada microfone"
+  cs: "MIC AMP: kudy vstupuje každý mikrofon"
+
+audio.mic.1:
+  en: "Microphone 1"
+  es: "Micrófono 1"
+  fr: "Micro 1"
+  de: "Mikrofon 1"
+  it: "Microfono 1"
+  pt: "Microfone 1"
+  cs: "Mikrofon 1"
+
+audio.mic.2:
+  en: "Microphone 2"
+  es: "Micrófono 2"
+  fr: "Micro 2"
+  de: "Mikrofon 2"
+  it: "Microfono 2"
+  pt: "Microfone 2"
+  cs: "Mikrofon 2"
+
 audio.inputs.enable:
   en: "Microphone and external inputs"
   es: "Micrófono y entradas externas"
@@ -2735,6 +2771,196 @@ llave.teclado:
   it: Tastiera doppia: vai
   pt: Teclado duplo: ir até ele
   cs: Dvojitá klaviatura: přejít k ní
+
+# Los enchufes de la regleta: sus etiquetas de cinta (cortas: caben unas veinte letras) y la caja de conexiones
+regleta.sitio.izq:
+  en: "Left speaker"
+  es: "Altavoz izquierdo"
+  fr: "Haut-parleur gauche"
+  de: "Linker Lautsprecher"
+  it: "Altoparlante sinistro"
+  pt: "Altifalante esquerdo"
+  cs: "Levý reproduktor"
+
+regleta.sitio.der:
+  en: "Right speaker"
+  es: "Altavoz derecho"
+  fr: "Haut-parleur droit"
+  de: "Rechter Lautsprecher"
+  it: "Altoparlante destro"
+  pt: "Altifalante direito"
+  cs: "Pravý reproduktor"
+
+regleta.sitio.canal:
+  en: "Channel {n}"
+  es: "Canal {n}"
+  fr: "Canal {n}"
+  de: "Kanal {n}"
+  it: "Canale {n}"
+  pt: "Canal {n}"
+  cs: "Kanál {n}"
+
+regleta.sitio.entrada:
+  en: "Input {n}"
+  es: "Entrada {n}"
+  fr: "Entrée {n}"
+  de: "Eingang {n}"
+  it: "Ingresso {n}"
+  pt: "Entrada {n}"
+  cs: "Vstup {n}"
+
+regleta.cinta.izq:
+  en: "Speaker left"
+  es: "Altavoz izq."
+  fr: "Enceinte g."
+  de: "Box links"
+  it: "Cassa sin."
+  pt: "Coluna esq."
+  cs: "Repro levý"
+
+regleta.cinta.der:
+  en: "Speaker right"
+  es: "Altavoz dcho."
+  fr: "Enceinte d."
+  de: "Box rechts"
+  it: "Cassa des."
+  pt: "Coluna dir."
+  cs: "Repro pravý"
+
+regleta.cinta.dos:
+  en: "Speakers"
+  es: "Altavoces"
+  fr: "Enceintes"
+  de: "Boxen"
+  it: "Casse"
+  pt: "Colunas"
+  cs: "Repro"
+
+regleta.cinta.canal:
+  en: "Card {n}"
+  es: "Tarjeta {n}"
+  fr: "Carte {n}"
+  de: "Karte {n}"
+  it: "Scheda {n}"
+  pt: "Placa {n}"
+  cs: "Karta {n}"
+
+regleta.cinta.entrada:
+  en: "Input {n}"
+  es: "Entrada {n}"
+  fr: "Entrée {n}"
+  de: "Eingang {n}"
+  it: "Ingresso {n}"
+  pt: "Entrada {n}"
+  cs: "Vstup {n}"
+
+regleta.sinUsar:
+  en: "not connected"
+  es: "sin conectar"
+  fr: "non branché"
+  de: "nicht verbunden"
+  it: "non collegato"
+  pt: "sem ligar"
+  cs: "nezapojeno"
+
+regleta.enchufe:
+  en: "{enchufe}: {sitio}. Open its connections"
+  es: "{enchufe}: {sitio}. Abrir sus conexiones"
+  fr: "{enchufe} : {sitio}. Ouvrir ses connexions"
+  de: "{enchufe}: {sitio}. Verbindungen öffnen"
+  it: "{enchufe}: {sitio}. Aprire i collegamenti"
+  pt: "{enchufe}: {sitio}. Abrir as ligações"
+  cs: "{enchufe}: {sitio}. Otevřít zapojení"
+
+regleta.caja.nombre:
+  en: "Connections of {enchufe}"
+  es: "Conexiones de {enchufe}"
+  fr: "Connexions de {enchufe}"
+  de: "Verbindungen von {enchufe}"
+  it: "Collegamenti di {enchufe}"
+  pt: "Ligações de {enchufe}"
+  cs: "Zapojení {enchufe}"
+
+regleta.caja.sale:
+  en: "Where should it go? Touch a socket, or drag the cable to it. Touch a cable to remove it."
+  es: "¿A dónde va? Toca un enchufe o arrastra el cable hasta él. Para quitar un cable, tócalo."
+  fr: "Où va-t-il ? Touche une prise ou tire le câble jusqu’à elle. Pour enlever un câble, touche-le."
+  de: "Wohin soll es gehen? Tippe auf eine Buchse oder ziehe das Kabel dorthin. Zum Entfernen das Kabel antippen."
+  it: "Dove va? Tocca una presa o trascina il cavo fino a lì. Per togliere un cavo, toccalo."
+  pt: "Para onde vai? Toca numa tomada ou arrasta o cabo até ela. Para tirar um cabo, toca-lhe."
+  cs: "Kam má vést? Klepni na zdířku, nebo k ní přetáhni kabel. Kabel odpojíš klepnutím na něj."
+
+regleta.caja.entra:
+  en: "What should reach it? Touch a socket, or drag the cable from it. Touch a cable to remove it."
+  es: "¿Qué le llega? Toca un enchufe o arrastra el cable. Para quitar un cable, tócalo."
+  fr: "Que reçoit-il ? Touche une prise ou tire le câble. Pour enlever un câble, touche-le."
+  de: "Was soll ankommen? Tippe auf eine Buchse oder ziehe das Kabel. Zum Entfernen das Kabel antippen."
+  it: "Che cosa gli arriva? Tocca una presa o trascina il cavo. Per togliere un cavo, toccalo."
+  pt: "O que lhe chega? Toca numa tomada ou arrasta o cabo. Para tirar um cabo, toca-lhe."
+  cs: "Co do něj má vést? Klepni na zdířku, nebo přetáhni kabel. Kabel odpojíš klepnutím na něj."
+
+regleta.caja.quitar:
+  en: "Remove the cable to {sitio}"
+  es: "Quitar el cable de {sitio}"
+  fr: "Enlever le câble de {sitio}"
+  de: "Kabel von {sitio} entfernen"
+  it: "Togliere il cavo di {sitio}"
+  pt: "Tirar o cabo de {sitio}"
+  cs: "Odpojit kabel: {sitio}"
+
+regleta.caja.desconectar:
+  en: "Disconnect"
+  es: "Desconectar"
+  fr: "Débrancher"
+  de: "Trennen"
+  it: "Scollegare"
+  pt: "Desligar"
+  cs: "Odpojit"
+
+regleta.caja.deSerie:
+  en: "Back to the default"
+  es: "Dejar como de serie"
+  fr: "Comme à l’origine"
+  de: "Wie ab Werk"
+  it: "Come in origine"
+  pt: "Como de origem"
+  cs: "Výchozí zapojení"
+
+regleta.caja.enAjustes:
+  en: "See it in Settings"
+  es: "Ver en Ajustes"
+  fr: "Voir dans les réglages"
+  de: "In den Einstellungen"
+  it: "Vedi in Impostazioni"
+  pt: "Ver nas Definições"
+  cs: "Zobrazit v Nastavení"
+
+regleta.caja.destino:
+  en: "Goes in through"
+  es: "Entra por"
+  fr: "Entre par"
+  de: "Geht hinein über"
+  it: "Entra da"
+  pt: "Entra por"
+  cs: "Vstupuje přes"
+
+regleta.caja.programas:
+  en: "Connect it to other programs"
+  es: "Unirlo a otros programas"
+  fr: "Le relier à d’autres programmes"
+  de: "Mit anderen Programmen verbinden"
+  it: "Collegarlo ad altri programmi"
+  pt: "Ligá-lo a outros programas"
+  cs: "Propojit s jinými programy"
+
+regleta.caja.vacia:
+  en: "No program or sound card to connect it to."
+  es: "No hay ningún programa ni tarjeta a la que unirlo."
+  fr: "Aucun programme ni carte son à relier."
+  de: "Kein Programm und keine Soundkarte zum Verbinden."
+  it: "Nessun programma né scheda audio a cui collegarlo."
+  pt: "Não há nenhum programa nem placa de som a que o ligar."
+  cs: "Není tu žádný program ani zvuková karta k propojení."
 
 quickbar.reset:
   en: "Start from scratch"
@@ -3803,13 +4029,13 @@ contextMenu.resetSockets:
   cs: "Vrátit zdířky panelu {panel} do původního zapojení?"
 
 contextMenu.resetSockets.message:
-  en: "The connections with your sound card will go back to the defaults. This cannot be undone."
-  es: "Sus conexiones con la tarjeta de sonido vuelven a las de fábrica. Esto no se puede deshacer."
-  fr: "Leurs connexions avec la carte son reviennent à celles d’origine. Cette action est irréversible."
-  de: "Ihre Verbindungen mit der Soundkarte werden auf die Werkseinstellung zurückgesetzt. Das lässt sich nicht rückgängig machen."
-  it: "I collegamenti con la scheda audio tornano quelli di fabbrica. L’operazione non si può annullare."
-  pt: "As ligações com a placa de som voltam às de fábrica. Isto não se pode anular."
-  cs: "Zapojení se zvukovou kartou se vrátí do výchozího stavu. Tuto akci nelze vzít zpět."
+  en: "The connections with your sound card will go back to the defaults."
+  es: "Sus conexiones con la tarjeta de sonido vuelven a las de fábrica."
+  fr: "Leurs connexions avec la carte son reviennent à celles d’origine."
+  de: "Ihre Verbindungen mit der Soundkarte werden auf die Werkseinstellung zurückgesetzt."
+  it: "I collegamenti con la scheda audio tornano quelli di fabbrica."
+  pt: "As ligações com a placa de som voltam às de fábrica."
+  cs: "Zapojení se zvukovou kartou se vrátí do výchozího stavu."
 
 contextMenu.resetPanel:
   en: "Reset panel"

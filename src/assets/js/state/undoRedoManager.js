@@ -20,6 +20,9 @@
 // borrar lo grabado después. Los pasos que sí la cambian (abrir un sonido de
 // ejemplo, con `registrar`) la guardan aparte, y solo se repone al cruzarlos.
 //
+// Lo que no es del Synthi sino de la instalación (a qué canal de la tarjeta va un enchufe) no está en
+// ninguna foto: su paso lleva escrito cómo se deshace y cómo se rehace (`apuntarAccion`).
+//
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { createLogger } from '../utils/logger.js';
@@ -151,7 +154,7 @@ export class UndoRedoManager {
   _quitarPasosVacios(pila) {
     for (let i = pila.length - 1; i >= 0; i--) {
       const despues = i === pila.length - 1 ? this._currentSnapshot : pila[i + 1].foto;
-      if (pila[i].aparte === undefined && pila[i].foto === despues) pila.splice(i, 1);
+      if (pila[i].aparte === undefined && !pila[i].accion && pila[i].foto === despues) pila.splice(i, 1);
     }
   }
   
@@ -268,6 +271,17 @@ export class UndoRedoManager {
     return paso;
   }
   
+  /**
+   * Un cambio ya hecho que no sale en las fotos.
+   * @param {{deshacer: () => void, rehacer: () => void}} accion
+   */
+  apuntarAccion(accion) {
+    if (!this._serializeFn) return;
+    this.commitInteraction();
+    this._empujar({ foto: this._currentSnapshot, accion });
+    this._notifyListeners();
+  }
+  
   /** ¿Se puede volver todavía a lo de antes de ese paso? */
   sigue(paso) {
     return this._undoStack.includes(paso);
@@ -305,7 +319,18 @@ export class UndoRedoManager {
   /** Pasa la foto actual a una pila y aplica la última de la otra. */
   _mover(desde, hacia, nombre) {
     if (!this._applyFn) return false;
-    const { foto, aparte } = desde.pop();
+    const { foto, aparte, accion } = desde.pop();
+    if (accion) {
+      hacia.push({ foto: this._currentSnapshot, accion });
+      this._currentSnapshot = foto;
+      try {
+        accion[desde === this._undoStack ? 'deshacer' : 'rehacer']();
+      } catch (e) {
+        log.error(`${nombre}: no se ha podido`, e);
+      }
+      this._notifyListeners();
+      return true;
+    }
     if (aparte === undefined) hacia.push({ foto: this._currentSnapshot });
     else {
       hacia.push({ foto: this._currentSnapshot, aparte: this._leerAparte?.() });

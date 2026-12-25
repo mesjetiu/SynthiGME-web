@@ -1,6 +1,6 @@
 /**
  * «Reiniciar panel» en los de la regleta: los enchufes de A, B y C vuelven a estar conectados con la tarjeta de sonido como
- * de serie. No son parte del patch —son de la instalación, y no se deshacen—, así que se pregunta antes. En el D no hay
+ * de serie. No son parte del patch, sino de la instalación: se pregunta antes. Se puede deshacer. En el D no hay
  * nada que perder: se sube la palanca PANEL LIGHTS, y la llave se queda como esté.
  */
 

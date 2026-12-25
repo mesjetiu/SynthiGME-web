@@ -25,12 +25,13 @@ const SALIDAS = [
   { nombre: 'SynthiGME Pan+Send', tomas: ['Pan_1-4_L', 'Pan_1-4_R', 'Pan_5-8_L', 'Pan_5-8_R', ...numeradas('Send_', 4)] }
 ];
 // Chromium captura de dos en dos, a 16 bits y sin cuadrar unos pares con otros. Estas las deja
-// PipeWire en una tubería. Van en dos, de ocho y de cuatro: si se llena, la tubería se corta por un
+// PipeWire en una tubería. Van en tres, de ocho, de cuatro y de dos: si se llena, la tubería se corta por un
 // múltiplo de 4096 bytes, y así nunca parte una muestra por la mitad ni baila los canales.
 // El micrófono entra solo por los primeros amplificadores.
 const ENTRADAS = [
   { nombre: 'SynthiGME Input', tomas: numeradas('input_amp_', 8), tuberia: 'entradas' },
-  { nombre: 'SynthiGME Return', tomas: numeradas('Return_', 4), tuberia: 'retornos', suelta: true }
+  { nombre: 'SynthiGME Return', tomas: numeradas('Return_', 4), tuberia: 'retornos', suelta: true },
+  { nombre: 'SynthiGME Mic', tomas: numeradas('Mic_', 2), tuberia: 'micros', suelta: true }
 ];
 
 const nodo = (nombre) => nombre.replace(/[ +]/g, '-');

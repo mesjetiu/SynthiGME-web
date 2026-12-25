@@ -157,14 +157,14 @@ describe('conexiones de cada tarjeta', () => {
     localStorage.setItem(STORAGE_KEYS.AUDIO_ROUTING_MULTICHANNEL, JSON.stringify(Array.from({ length: 8 }, () => fila(12, 3))));
     const modal = abrir();
     modal.updatePhysicalChannels(16, TOMAS.salidas, true);
-    assert.deepEqual(modal.inputMultichannelRouting.map(f => f.indexOf(true)), [...Array(8).fill(2), -1, -1, -1, -1]);
-    assert.deepEqual(modal.treatmentReturnMultichannelRouting.map(f => f.indexOf(true)), [...Array(8).fill(1), 0, 1, 2, 3]);
+    assert.deepEqual(modal.inputMultichannelRouting.map(f => f.indexOf(true)), [...Array(8).fill(2), -1, -1, -1, -1, -1, -1]);
+    assert.deepEqual(modal.treatmentReturnMultichannelRouting.map(f => f.indexOf(true)), [...Array(8).fill(1), 0, 1, 2, 3, -1, -1]);
     assert.deepEqual(modal.outputRouting, Array.from({ length: 8 }, () => fila(16, 3)));
   });
 });
 
 describe('la matriz que se ve', () => {
-  it('16 salidas y 12 entradas: cada cruce hace lo que dice', () => {
+  it('16 salidas y 14 entradas: cada cruce hace lo que dice', () => {
     window.multicanalAPI = { posible: true, activo: true };
     try {
       const modal = abrir();
@@ -186,10 +186,11 @@ describe('la matriz que se ve', () => {
         const nombre = { stereoBusRouting: MEZCLAS[f], outputRouting: `Out ${f + 1}`, treatmentSendRouting: `Send ${f + 1}` }[tabla];
         assert.equal(titulo, `${nombre} → ${s[c]}`);
       }
-      const deEntrada = vistas(1, ['inputMultichannelRouting', 'treatmentReturnMultichannelRouting']);
-      assert.equal(deEntrada.length, 12 * 12);
+      const deEntrada = vistas(1, ['inputMultichannelRouting', 'treatmentReturnMultichannelRouting', 'micMultichannelRouting']);
+      assert.equal(deEntrada.length, 14 * 14);
       for (const [titulo, tabla, f, c] of deEntrada) {
-        assert.equal(titulo, `${TOMAS.entradas[f].replace(/_/g, ' ')} → ${tabla === 'inputMultichannelRouting' ? 'In' : 'Ret'} ${c + 1}`);
+        const nombre = { inputMultichannelRouting: 'In', treatmentReturnMultichannelRouting: 'Ret', micMultichannelRouting: 'Mic' }[tabla];
+        assert.equal(titulo, `${TOMAS.entradas[f].replace(/_/g, ' ')} → ${nombre} ${c + 1}`);
       }
     } finally { delete window.multicanalAPI; }
   });

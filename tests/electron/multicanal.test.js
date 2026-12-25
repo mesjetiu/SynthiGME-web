@@ -77,11 +77,11 @@ describe('El servidor de sonido del multicanal', { skip: process.platform !== 'l
 });
 
 describe('Las tomas del multicanal', () => {
-  it('la configuración pone las dieciséis salidas y las doce entradas, y las tarjetas que busca la página', async () => {
+  it('la configuración pone las dieciséis salidas y las catorce entradas, y las tarjetas que busca la página', async () => {
     const texto = configuracion('/x');
     const listas = [...texto.matchAll(/node\.channel-names=?\s*=?\s*\\?"\[ ([^\]]+) \]/g)].map(m => m[1].split(', '));
-    assert.deepEqual(listas.map(l => l.length).sort(), [4, 8, 8, 8].sort());
-    assert.equal(new Set(listas.flat()).size, 28);
+    assert.deepEqual(listas.map(l => l.length).sort(), [2, 4, 8, 8, 8].sort());
+    assert.equal(new Set(listas.flat()).size, 30);
     const pagina = readFileSync(new URL('../../src/assets/js/multicanal.js', import.meta.url), 'utf8');
     for (const [, nombre] of pagina.matchAll(/'(SynthiGME [^']+)'/g)) assert.ok(texto.includes(nombre), nombre);
   });

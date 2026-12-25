@@ -1,5 +1,5 @@
 /**
- * Multicanal: dieciséis salidas y doce entradas, cada una con su toma.
+ * Multicanal: dieciséis salidas y catorce entradas, cada una con su toma.
  *
  * En Linux, la aplicación de escritorio pone las tarjetas virtuales del Synthi
  * (electron/multicanal.cjs) y aquí se usan como cualquier otra: Out 1-8 por la primera, y las
@@ -21,7 +21,7 @@ const numeradas = (nombre, n) => Array.from({ length: n }, (_, i) => `${nombre}$
 /** Los nombres de las tomas. */
 export const TOMAS = {
   salidas: [...PANORAMICAS, ...numeradas('Out ', 8), ...numeradas('Send ', 4)],
-  entradas: [...numeradas('input_amp_', 8), ...numeradas('Return_', 4)]
+  entradas: [...numeradas('input_amp_', 8), ...numeradas('Return_', 4), ...numeradas('Mic_', 2)]
 };
 
 // Los mismos nombres que en electron/multicanal.cjs
@@ -34,7 +34,7 @@ const MEMORIA = 8 + 256 * 8 + 8 * 32768 * 4; // la de cruce.worklet.js
 /** ¿Aquí se puede? Solo en la aplicación de escritorio, y en Linux con PipeWire. */
 export const hayMulticanal = () => !!window.multicanalAPI?.posible;
 
-export const esTarjetaNuestra = (etiqueta) => [CANALES, MEZCLAS, 'SynthiGME Input', 'SynthiGME Return'].includes(etiqueta);
+export const esTarjetaNuestra = (etiqueta) => [CANALES, MEZCLAS, 'SynthiGME Input', 'SynthiGME Return', 'SynthiGME Mic'].includes(etiqueta);
 
 /** Los identificadores de unas tarjetas. Al arrancar tardan un momento en aparecer. */
 async function buscarTarjetas(nombres) {
@@ -108,13 +108,13 @@ export async function pararSalidas(app) {
 }
 
 /**
- * Abre las doce entradas.
+ * Abre las catorce entradas.
  * @returns {Promise<{splitter: ChannelSplitterNode, nodos: AudioWorkletNode[]}>} Una salida por toma
  */
 export async function abrirEntradas(ctx) {
   await ctx.audioWorklet.addModule('./assets/js/worklets/entradasMulticanal.worklet.js');
   const grupos = await window.multicanalAPI.abrirEntradas();
-  const juntas = ctx.createChannelMerger(12);
+  const juntas = ctx.createChannelMerger(TOMAS.entradas.length);
   let toma = 0;
   const nodos = grupos.map(({ canales, puerto }) => {
     const nodo = new AudioWorkletNode(ctx, 'entradas-multicanal', {
@@ -128,7 +128,7 @@ export async function abrirEntradas(ctx) {
     for (let c = 0; c < canales; c++) sueltas.connect(juntas, c, toma++);
     return nodo;
   });
-  const splitter = ctx.createChannelSplitter(12);
+  const splitter = ctx.createChannelSplitter(TOMAS.entradas.length);
   juntas.connect(splitter);
   return { splitter, nodos };
 }

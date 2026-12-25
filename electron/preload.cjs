@@ -7,7 +7,7 @@
  * APIs expuestas:
  * - electronAPI: información de plataforma
  * - oscAPI: comunicación OSC peer-to-peer
- * - multicanalAPI: multicanal con las tarjetas virtuales de multicanal.cjs (16 salidas, 12 entradas)
+ * - multicanalAPI: multicanal con las tarjetas virtuales de multicanal.cjs (16 salidas, 14 entradas)
  * 
  * @see /OSC.md - Documentación del protocolo OSC
  */

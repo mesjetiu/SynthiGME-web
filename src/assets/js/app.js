@@ -193,6 +193,7 @@ import { echoOSCSync } from './osc/oscEchoSync.js';
 import { slewLimiterOSCSync } from './osc/oscSlewLimiterSync.js';
 import { envelopeFollowerOSCSync } from './osc/oscEnvelopeFollowerSync.js';
 import { invertorBufferOSCSync } from './osc/oscInvertorBufferSync.js';
+import { MicrophoneAmps } from './modules/microphoneAmp.js';
 import { treatmentOSCSync } from './osc/oscTreatmentSync.js';
 import { frequencyMeterOSCSync } from './osc/oscFrequencyMeterSync.js';
 import { filterOSCSync, filterBankOSCSync, voltmeterOSCSync } from './osc/oscMandosSync.js';
@@ -350,6 +351,8 @@ class App {
     this._envelopeFollowerModules = [];  // EnvelopeFollowerModule × 2 (panel 4)
     this._envelopeFollowerUIs = {};      // 'envelopeFollower1-module' → { knobs: { level }, … }
     this._treatmentSendModules = [];     // TreatmentSendModule × 4 (panel 2)
+    /** MIC AMP (regleta, panel C) */
+    this.microphoneAmps = new MicrophoneAmps(() => this.inputAmplifiers);
     this._treatmentReturnModules = [];   // TreatmentReturnModule × 4 (panel 2)
     this._treatmentSendUIs = {};         // 'extTreatmentSend1-module' → { knobs: { level }, … }
     this._treatmentReturnUIs = {};       // 'extTreatmentReturn1-module' → { knobs: { level }, … }
@@ -1011,7 +1014,7 @@ class App {
   async _ensureSystemAudioInput(deviceId = null) { return ensureSystemAudioInput(this, deviceId); }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // MULTICANAL (dieciséis salidas y doce entradas) - SOLO ELECTRON + LINUX
+  // MULTICANAL (dieciséis salidas y catorce entradas) - SOLO ELECTRON + LINUX
   // ═══════════════════════════════════════════════════════════════════════════
   // Ver multicanal.js y electron/multicanal.cjs.
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1069,6 +1072,7 @@ class App {
    */
   _disconnectSystemAudioInput() {
     disconnectRoutingGains(this, '_treatmentReturnRoutingGains');
+    disconnectRoutingGains(this, '_micRoutingGains');
     if (this._systemAudioStream) {
       this._systemAudioStream.getTracks().forEach(t => t.stop());
       this._systemAudioStream = null;
@@ -1131,7 +1135,7 @@ class App {
    * Aplica el ruteo de una toma de entrada hacia los Input Amplifiers.
    * Llamado por el callback onInputMultichannelRoutingChange del modal. Con la
    * entrada multicanal apagada no hace nada: al activarla se lee el guardado.
-   * @param {number} toma - 0 a 11
+   * @param {number} toma - 0 a 13
    * @param {number[]} channelGains - Ganancia hacia cada Input Amplifier (8)
    */
   _applyInputMultichannelRouting(toma, channelGains) {
@@ -1159,7 +1163,7 @@ class App {
 
   /**
    * Ruteo de una toma de entrada → retornos externos (callback del modal).
-   * @param {number} toma - 0 a 11
+   * @param {number} toma - 0 a 13
    * @param {number[]} returnGains - Ganancia hacia cada retorno (4)
    */
   _applyTreatmentReturnMultichannelRouting(toma, returnGains) {
@@ -1168,7 +1172,20 @@ class App {
   }
 
   /**
-   * Conecta la entrada del sistema para los retornos: la conexión cuelga de
+   * Entrada física → MIC AMP (callback del modal). Enchufar un micrófono lo pide, como los retornos.
+   * @param {number} entrada - Canal de la tarjeta o, en multicanal, toma
+   * @param {number[]} gains - Ganancia hacia cada micrófono (2)
+   */
+  _applyMicRouting(entrada, gains, multichannel = false) {
+    const row = (multichannel ? this._micMcGains : this._micRoutingGains)?.[entrada];
+    if (row) setRoutingRowGains(this.engine.audioCtx, row, gains);
+    else if (!multichannel && gains.some(g => g > 0) && !this._multichannelInputActive && !this._systemAudioConnected) {
+      this._ensureTreatmentReturnInput();
+    }
+  }
+
+  /**
+   * Conecta la entrada del sistema para los retornos y los micrófonos: la conexión cuelga de
    * los Input Amplifiers, así que los arranca si hace falta.
    */
   async _ensureTreatmentReturnInput() {

@@ -277,7 +277,15 @@ export function setupAudioSettingsModal(app) {
       },
       onTreatmentReturnMultichannelRoutingChange: (pipeWirePort, returnGains) => {
         app._applyTreatmentReturnMultichannelRouting(pipeWirePort, returnGains);
-      }
+      },
+      
+      // MIC AMP (regleta): entrada del sistema o toma → micrófono, y a qué INPUT va cada uno
+      onMicRoutingChange: (entrada, gains) => app._applyMicRouting(entrada, gains),
+      onMicMultichannelRoutingChange: (toma, gains) => app._applyMicRouting(toma, gains, true),
+      onMicDestinationChange: (micro, entrada) => app.microphoneAmps?.setDestino(micro, entrada),
+      
+      // Lo que se cambia, en Ajustes o en los enchufes, se puede deshacer
+      historial: undoRedoManager
     });
     
     // ─────────────────────────────────────────────────────────────────────────
@@ -287,6 +295,7 @@ export function setupAudioSettingsModal(app) {
     // Llamamos updatePhysicalChannels para cargar el routing del modo actual.
     // ─────────────────────────────────────────────────────────────────────────
     app.audioSettingsModal.updatePhysicalChannels(channelInfo.count, channelInfo.labels);
+    app.audioSettingsModal.applyMicDestinationsToEngine();
     
     // ─────────────────────────────────────────────────────────────────────────
     // REGISTRAR CALLBACK PARA CAMBIOS DE CANALES

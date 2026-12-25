@@ -42,6 +42,7 @@ export { default as joystickConfig } from './modules/joystick.config.js';
 
 // Módulos de entrada/salida
 export { default as inputAmplifierConfig } from './modules/inputAmplifier.config.js';
+export { default as microphoneAmpConfig } from './modules/microphoneAmp.config.js';
 export { default as outputChannelConfig } from './modules/outputChannel.config.js';
 
 // Módulos de visualización
@@ -62,6 +63,7 @@ import filterConfig from './modules/filter.config.js';
 import keyboardConfig from './modules/keyboard.config.js';
 import joystickConfig from './modules/joystick.config.js';
 import inputAmplifierConfig from './modules/inputAmplifier.config.js';
+import microphoneAmpConfig from './modules/microphoneAmp.config.js';
 import outputChannelConfig from './modules/outputChannel.config.js';
 import oscilloscopeConfig from './modules/oscilloscope.config.js';
 import audioMatrixConfig from './modules/audioMatrix.config.js';
@@ -85,6 +87,7 @@ export default {
   filter: filterConfig,
   keyboard: keyboardConfig,
   inputAmplifier: inputAmplifierConfig,
+  microphoneAmp: microphoneAmpConfig,
   outputChannel: outputChannelConfig,
   oscilloscope: oscilloscopeConfig,
   audioMatrix: audioMatrixConfig,

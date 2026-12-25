@@ -95,7 +95,7 @@ const SOLO_EN_AJUSTES = {
   '.settings-reset-btn--danger': 'borra todas las preferencias: no conviene a un clic en un menú',
   '.settings-update-btn': 'actualiza la web instalada; en el escritorio, Ayuda → Buscar actualizaciones',
   '[data-abre]': 'llevan a otra página de Ajustes',
-  '.audio-settings-content select:not(#webAudioLatencySelect), .audio-settings-content button, [data-tab="audio"] .settings-subpage button':
+  '.audio-settings-content select:not(#webAudioLatencySelect), .audio-settings-content button, [data-tab="audio"] .settings-subpage button, #mic-destino-1, #mic-destino-2':
     'dispositivos y conexiones: son los que tenga cada ordenador, en una matriz (Audio → Tarjetas, conexiones y grabación)',
   '.recording-settings-content select': 'la grabadora (Audio → Tarjetas, conexiones y grabación)',
   '#osc-sc-port-input, #osc-port-input, #osc-prefix-input, .osc-targets-add__ip, .osc-targets-add__port': 'se escriben',

@@ -1,9 +1,11 @@
 /**
  * Ajustes → Audio: las tarjetas, la latencia y las conexiones entre el Synthi y el sistema.
  *
- * Las conexiones son siete tablas de sí o no (fila → columna), descritas en `_tabla()`:
+ * Las conexiones son nueve tablas de sí o no (fila → columna), descritas en `_tabla()`:
  * qué sale por cada canal de la tarjeta (canales, mezclas estéreo y envíos) y a dónde llega cada
- * canal que entra (amplificadores de entrada y retornos), en estéreo y en multicanal.
+ * canal que entra (amplificadores de entrada, retornos y micrófonos), en estéreo y en multicanal.
+ * Son las mismas que enseñan y cambian los enchufes de la regleta (regleta/conexiones.js): cualquier
+ * cambio se anuncia con el suceso `synth:conexionesChange`, y se puede deshacer.
  *
  * Cómo se guardan:
  * - Lo de estéreo, por tarjeta: la clave de siempre para la de por defecto, y `clave@id` para las
@@ -28,6 +30,8 @@ const log = createLogger('AudioSettingsModal');
 /** Las cuatro mezclas estéreo, en el orden de STEREO_BUS_ROUTING. */
 export const MEZCLAS = ['Pan 1-4 L', 'Pan 1-4 R', 'Pan 5-8 L', 'Pan 5-8 R'];
 const ENVIOS = 4;
+/** Los de MIC AMP. De serie, el 1 va al INPUT 1 y el 2 al 2 (Handbook, PDF 17). */
+const MICROS = 2;
 const numeradas = (nombre, n) => Array.from({ length: n }, (_, i) => `${nombre} ${i + 1}`);
 
 /** latencyHint → milisegundos aproximados */
@@ -50,6 +54,8 @@ export class AudioSettingsModal {
    * @param {Function} [options.onOutputModeChange] - ('stereo' | 'multichannel')
    * @param {Function} [options.onInputDeviceChange] - (deviceId)
    * @param {Function} [options.onMicrophoneGranted]
+   * @param {Function} [options.onMicDestinationChange] - (micro, entrada) del MIC AMP
+   * @param {{apuntarAccion: Function}} [options.historial]
    */
   constructor(options = {}) {
     this.outputCount = options.outputCount ?? OUTPUT_CHANNELS;
@@ -60,8 +66,11 @@ export class AudioSettingsModal {
     this.inputChannelLabels = options.inputChannelLabels ?? ['L', 'R'];
     for (const aviso of ['onRoutingChange', 'onStereoBusRoutingChange', 'onTreatmentSendRoutingChange',
       'onInputRoutingChange', 'onTreatmentReturnRoutingChange', 'onInputMultichannelRoutingChange',
-      'onTreatmentReturnMultichannelRoutingChange', 'onOutputDeviceChange', 'onOutputModeChange',
+      'onTreatmentReturnMultichannelRoutingChange', 'onMicRoutingChange', 'onMicMultichannelRoutingChange',
+      'onMicDestinationChange', 'onOutputDeviceChange', 'onOutputModeChange',
       'onInputDeviceChange', 'onMicrophoneGranted']) this[aviso] = options[aviso];
+    /** Donde se apuntan los cambios para deshacerlos (state/undoRedoManager.js), o nada */
+    this.historial = options.historial ?? null;
 
     // El modo elegido; el que hay de verdad se sabe al detectar los canales
     this.outputMode = this.savedOutputMode = localStorage.getItem(STORAGE_KEYS.OUTPUT_MODE) || 'stereo';
@@ -86,9 +95,8 @@ export class AudioSettingsModal {
     this.outputRouting = null;
     this.stereoBusRouting = this._leer('stereoBusRouting');
     this.treatmentSendRouting = this._leer('treatmentSendRouting');
-    for (const nombre of ['inputRouting', 'treatmentReturnRouting', 'inputMultichannelRouting', 'treatmentReturnMultichannelRouting']) {
-      this[nombre] = this._leer(nombre);
-    }
+    for (const nombre of [...DE_ENTRADA, ...DE_TOMAS]) this[nombre] = this._leer(nombre);
+    this.micDestinos = this._leerDestinos();
 
     this._unsubscribeLocale = onLocaleChange(() => this._refrescar());
   }
@@ -140,6 +148,13 @@ export class AudioSettingsModal {
       case 'treatmentReturnMultichannelRouting': return {
         ...tomasEntrada, columnas: ENVIOS, aviso: 'onTreatmentReturnMultichannelRoutingChange',
         clave: K.TREATMENT_RETURN_ROUTING_MULTICHANNEL, deSerie: (toma, retorno) => toma === this.inputCount + retorno
+      };
+      case 'micRouting': return {
+        ...entrada, columnas: MICROS, aviso: 'onMicRoutingChange', clave: K.MIC_ROUTING, deSerie: nunca
+      };
+      case 'micMultichannelRouting': return {
+        ...tomasEntrada, columnas: MICROS, aviso: 'onMicMultichannelRoutingChange',
+        clave: K.MIC_ROUTING_MULTICHANNEL, deSerie: (toma, micro) => toma === this.inputCount + ENVIOS + micro
       };
       default: throw new Error(`no hay ninguna tabla «${nombre}»`);
     }
@@ -217,20 +232,115 @@ export class AudioSettingsModal {
 
   /** Pone o quita un cruce, lo guarda y lo aplica. @returns {boolean} cómo queda */
   _cambiar(nombre, f, c) {
-    this[nombre][f][c] = !this[nombre][f][c];
-    this._guardar(nombre);
-    this[this._tabla(nombre).aviso]?.(f, this._ganancias(this[nombre][f]));
+    this.conHistorial(() => {
+      this[nombre][f][c] = !this[nombre][f][c];
+      this._guardar(nombre);
+      this[this._tabla(nombre).aviso]?.(f, this._ganancias(this[nombre][f]));
+    });
+    this._avisar();
     return this[nombre][f][c];
   }
 
-  /** Vuelve a lo de serie, también en los canales que ahora no hay. */
-  _restablecer(...nombres) {
-    for (const nombre of nombres) {
-      localStorage.removeItem(this._clave(this._tabla(nombre)));
-      this[nombre] = this._deSerie(nombre);
-      this._guardar(nombre);
+  /** Lo mismo desde fuera de la matriz: que quede así, y que se vea. @returns {boolean} si ha cambiado algo */
+  ponerCruce(nombre, f, c, puesto) {
+    if (!this[nombre]?.[f] || this[nombre][f][c] === undefined || this[nombre][f][c] === puesto) return false;
+    this._cambiar(nombre, f, c);
+    this._pintarMatrices();
+    return true;
+  }
+
+  /** Lo que venga de serie en un cruce. */
+  esDeSerie(nombre, f, c) { return this._tabla(nombre).deSerie(f, c); }
+
+  _avisar() { document.dispatchEvent(new CustomEvent('synth:conexionesChange')); }
+
+  // ─── Deshacer ───
+  // Las conexiones son de cada tarjeta y no van en el patch: el paso guarda lo escrito en cada clave,
+  // y así se puede deshacer aunque entretanto se haya cambiado de tarjeta.
+
+  _claves() {
+    const claves = [...DE_SALIDA, ...DE_ENTRADA, ...DE_TOMAS].map(nombre => this._clave(this._tabla(nombre)));
+    return [...claves, STORAGE_KEYS.MIC_DESTINATIONS];
+  }
+
+  /** Hace un cambio en las conexiones y lo apunta como un solo paso, si cambia algo. */
+  conHistorial(hacer) {
+    if (!this.historial || this._apuntando) return hacer();
+    this._apuntando = true;
+    const claves = this._claves();
+    const leer = () => new Map(claves.map(clave => [clave, localStorage.getItem(clave)]));
+    const antes = leer();
+    try {
+      return hacer();
+    } finally {
+      this._apuntando = false;
+      const despues = leer();
+      const cambiadas = claves.filter(clave => antes.get(clave) !== despues.get(clave));
+      if (cambiadas.length) {
+        const volver = (foto) => () => this._ponerLoGuardado(new Map(cambiadas.map(clave => [clave, foto.get(clave)])));
+        this.historial.apuntarAccion({ deshacer: volver(antes), rehacer: volver(despues) });
+      }
+    }
+  }
+
+  _ponerLoGuardado(foto) {
+    for (const [clave, valor] of foto) {
+      if (valor === null) localStorage.removeItem(clave);
+      else this._escribir(clave, valor);
+    }
+    for (const nombre of [...DE_SALIDA, ...DE_ENTRADA, ...DE_TOMAS]) {
+      if (!this[nombre] || !foto.has(this._clave(this._tabla(nombre)))) continue;
+      this[nombre] = this._leer(nombre);
       this._aplicar(nombre);
     }
+    if (foto.has(STORAGE_KEYS.MIC_DESTINATIONS)) {
+      this.micDestinos = this._leerDestinos();
+      this.applyMicDestinationsToEngine();
+    }
+    this._refrescar();
+  }
+
+  // ─── MIC AMP: a qué INPUT va cada amplificador ───
+
+  _leerDestinos() {
+    const guardados = this._guardadoSuelto(STORAGE_KEYS.MIC_DESTINATIONS);
+    return Array.from({ length: MICROS }, (_, i) => {
+      const d = guardados?.[i];
+      return Number.isInteger(d) && d >= 0 && d < this.inputCount ? d : i;
+    });
+  }
+
+  _guardadoSuelto(clave) {
+    try { return JSON.parse(localStorage.getItem(clave)); } catch { return null; }
+  }
+
+  ponerDestinoDeMicro(micro, entrada) {
+    if (this.micDestinos[micro] === entrada || !(entrada >= 0 && entrada < this.inputCount)) return;
+    this.conHistorial(() => {
+      this.micDestinos[micro] = entrada;
+      this._escribir(STORAGE_KEYS.MIC_DESTINATIONS, JSON.stringify(this.micDestinos));
+      this.onMicDestinationChange?.(micro, entrada);
+    });
+    this._refrescar();
+  }
+
+  applyMicDestinationsToEngine() { this.micDestinos.forEach((entrada, i) => this.onMicDestinationChange?.(i, entrada)); }
+
+  /** Vuelve a lo de serie, también en los canales que ahora no hay. */
+  _restablecer(...nombres) {
+    this.conHistorial(() => {
+      for (const nombre of nombres) {
+        localStorage.removeItem(this._clave(this._tabla(nombre)));
+        this[nombre] = this._deSerie(nombre);
+        this._guardar(nombre);
+        this._aplicar(nombre);
+      }
+      if (nombres.some(nombre => nombre.startsWith('mic'))) {
+        localStorage.removeItem(STORAGE_KEYS.MIC_DESTINATIONS);
+        this.micDestinos = this._leerDestinos();
+        this.applyMicDestinationsToEngine();
+      }
+    });
     this._refrescar();
   }
 
@@ -322,6 +432,7 @@ export class AudioSettingsModal {
   applyTreatmentReturnRoutingToEngine() { this._aplicar('treatmentReturnRouting'); }
   applyInputMultichannelRoutingToEngine() { this._aplicar('inputMultichannelRouting'); }
   applyTreatmentReturnMultichannelRoutingToEngine() { this._aplicar('treatmentReturnMultichannelRouting'); }
+  applyMicRoutingToEngine(multichannel = false) { this._aplicar(multichannel ? 'micMultichannelRouting' : 'micRouting'); }
 
   /** ¿Le llega algo a este retorno? */
   isTreatmentReturnRouted(index, multichannel = false) {
@@ -467,13 +578,23 @@ export class AudioSettingsModal {
     const irEntrada = filaSigue({ nombre: 'audio.inputs.title', subpagina: 'conexiones-entrada' });
     const tarjetaSalida = el('p', 'settings-connections__device');
     const tarjetaEntrada = el('p', 'settings-connections__device');
+    const micros = Array.from({ length: MICROS }, (_, i) => {
+      const d = desplegable({ id: `mic-destino-${i + 1}`, nombre: `audio.mic.${i + 1}` });
+      d.control.replaceChildren(...numeradas('INPUT', this.inputCount).map((nombre, n) => {
+        const o = el('option', '', nombre);
+        o.value = String(n);
+        return o;
+      }));
+      d.control.addEventListener('change', () => this.ponerDestinoDeMicro(i, Number(d.control.value)));
+      return d;
+    });
     this.matrixContainer = el('div', 'settings-connections');
     this.inputMatrixContainer = el('div', 'settings-connections');
 
     this._vista = {
       modo, salida, entrada, permiso, latencia, total,
       totalFila: fila({ nombre: 'audio.latency.total', control: [total] }),
-      irSalida, irEntrada, tarjetaSalida, tarjetaEntrada
+      irSalida, irEntrada, tarjetaSalida, tarjetaEntrada, micros
     };
     const v = this._vista;
     const contenido = el('div', 'audio-settings-content',
@@ -485,6 +606,7 @@ export class AudioSettingsModal {
         el('div', 'settings-actions', boton('audio.outputs.reset', () => this.resetRoutingToDefaults()))),
       subpagina('conexiones-entrada', 'audio.inputs.title',
         tarjetaEntrada, parrafo('audio.inputs.description'), this.inputMatrixContainer,
+        grupo('audio.mic.title', ...micros.map(m => m.fila)),
         el('div', 'settings-actions', boton('audio.inputs.reset', () => {
           if (this.outputMode === 'multichannel') this.resetInputMultichannelRoutingToDefaults();
           else this.resetInputRoutingToDefaults();
@@ -496,6 +618,7 @@ export class AudioSettingsModal {
 
   /** Pone lo que se ve como está lo de dentro. */
   _refrescar() {
+    this._avisar();
     const v = this._vista;
     if (!v) return;
     const multi = this.outputMode === 'multichannel';
@@ -528,6 +651,7 @@ export class AudioSettingsModal {
     escribir(detalleDe(v.irEntrada), entrada);
     escribir(v.tarjetaSalida, salida);
     escribir(v.tarjetaEntrada, entrada);
+    v.micros.forEach(({ control }, i) => { control.value = String(this.micDestinos[i]); });
     this._pintarMatrices();
   }
 
@@ -544,6 +668,12 @@ export class AudioSettingsModal {
     control.value = elegida;
   }
 
+  /** La que suena, o por la que entra el sonido. */
+  nombreDeLaTarjeta(salida) {
+    return salida ? this._nombreDeTarjeta(this.availableOutputDevices, this._tarjetaSalida)
+      : this._nombreDeTarjeta(this.availableInputDevices, this._tarjetaEntrada);
+  }
+
   _nombreDeTarjeta(tarjetas, id) {
     if (this.outputMode === 'multichannel') return t('audio.mode.multichannel');
     if (id === 'default') return t('audio.device.default');
@@ -551,6 +681,7 @@ export class AudioSettingsModal {
   }
 
   _pintarMatrices() {
+    if (!this._vista) return;
     if (this.outputRouting) {
       this._pintarMatriz(this.matrixContainer, {
         filas: [
@@ -566,7 +697,8 @@ export class AudioSettingsModal {
       filas: [{ nombres: multi ? this.inputMultichannelLabels.map(n => n.replace(/_/g, ' ')) : this.inputChannelLabels }],
       columnas: [
         { tabla: multi ? 'inputMultichannelRouting' : 'inputRouting', titulo: 'audio.matrix.amps', nombres: numeradas('In', this.inputCount) },
-        { tabla: multi ? 'treatmentReturnMultichannelRouting' : 'treatmentReturnRouting', titulo: 'audio.matrix.returns', nombres: numeradas('Ret', ENVIOS) }
+        { tabla: multi ? 'treatmentReturnMultichannelRouting' : 'treatmentReturnRouting', titulo: 'audio.matrix.returns', nombres: numeradas('Ret', ENVIOS) },
+        { tabla: multi ? 'micMultichannelRouting' : 'micRouting', titulo: 'audio.matrix.mics', nombres: numeradas('Mic', MICROS) }
       ]
     });
   }
@@ -601,11 +733,11 @@ export class AudioSettingsModal {
 }
 
 const DE_SALIDA = ['outputRouting', 'stereoBusRouting', 'treatmentSendRouting'];
-const DE_ENTRADA = ['inputRouting', 'treatmentReturnRouting'];
-const DE_TOMAS = ['inputMultichannelRouting', 'treatmentReturnMultichannelRouting'];
+const DE_ENTRADA = ['inputRouting', 'treatmentReturnRouting', 'micRouting'];
+const DE_TOMAS = ['inputMultichannelRouting', 'treatmentReturnMultichannelRouting', 'micMultichannelRouting'];
 /** Las de los enchufes de cada panel de la regleta: las salidas, el tratamiento externo y las entradas. */
 const DE_PLACA = {
   'panel-a': ['outputRouting', 'stereoBusRouting'],
   'panel-b': ['treatmentSendRouting', 'treatmentReturnRouting', 'treatmentReturnMultichannelRouting'],
-  'panel-c': ['inputRouting', 'inputMultichannelRouting']
+  'panel-c': ['inputRouting', 'inputMultichannelRouting', 'micRouting', 'micMultichannelRouting']
 };

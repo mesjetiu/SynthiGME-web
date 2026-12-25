@@ -1,5 +1,5 @@
 /**
- * Tests de la entrada multicanal (doce tomas) de audioSetup.js.
+ * Tests de la entrada multicanal (catorce tomas) de audioSetup.js.
  *
  * El puente de Electron (`window.multicanalAPI`) y el AudioWorklet son
  * dobles; el módulo de Input Amplifiers y el modal de Ajustes de Audio son
@@ -46,7 +46,7 @@ beforeEach(() => {
   });
   window.multicanalAPI = {
     posible: true, activo: true,
-    abrirEntradas: async () => [{ canales: 8, puerto: {} }, { canales: 4, puerto: {} }],
+    abrirEntradas: async () => [{ canales: 8, puerto: {} }, { canales: 4, puerto: {} }, { canales: 2, puerto: {} }],
     cerrarEntradas() {}
   };
 });
@@ -97,10 +97,10 @@ describe('Entrada multicanal: tomas → Input Amplifiers', () => {
     assert.ok(!splitter._connections.some(c => app.inputAmplifiers.gainNodes.includes(c.destination)));
   });
 
-  it('son doce tomas, y sin las salidas en marcha no se abren', async () => {
+  it('son catorce tomas, y sin las salidas en marcha no se abren', async () => {
     const app = await makeApp();
     await activateMultichannelInput(app);
-    assert.equal(app._inputMcRoutingGains.length, 12);
+    assert.equal(app._inputMcRoutingGains.length, 14);
     const otra = await makeApp();
     otra._multicanal = null;
     assert.equal((await activateMultichannelInput(otra)).success, false);

@@ -183,7 +183,7 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
       modal.updatePhysicalChannels(16, undefined, true);
       const donde = (filas) => filas.map(fila => fila.flatMap((puesto, i) => puesto ? [i] : []));
       assert.deepEqual(donde(modal.treatmentSendRouting), [[12], [13], [14], [15]]);
-      assert.deepEqual(donde(modal.treatmentReturnMultichannelRouting), [...Array(8).fill([]), [0], [1], [2], [3]]);
+      assert.deepEqual(donde(modal.treatmentReturnMultichannelRouting), [...Array(8).fill([]), [0], [1], [2], [3], [], []]);
     } finally { delete window.multicanalAPI; }
   });
 
@@ -199,7 +199,7 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
     const { modal, calls } = makeModal();
     modal.createEmbeddableContent();
     const headers = [...modal.inputMatrixContainer.querySelectorAll('.connections__column')].map(e => e.textContent);
-    assert.deepEqual(headers.slice(-5), ['In 8', 'Ret 1', 'Ret 2', 'Ret 3', 'Ret 4']);
+    assert.deepEqual(headers.slice(-7), ['In 8', 'Ret 1', 'Ret 2', 'Ret 3', 'Ret 4', 'Mic 1', 'Mic 2']);
     modal.inputMatrixContainer.querySelector('[title="R → Ret 4"]').click();
     assert.deepEqual(calls.ret.at(-1), [1, [0, 0, 0, 1]]);
     assert.equal(modal.isTreatmentReturnRouted(3, false), true);
@@ -236,10 +236,10 @@ describe('Ajustes de Audio: Send 1-4 y Ret1-4', () => {
     modal.resetInputMultichannelRoutingToDefaults();
     assert.ok(modal.treatmentSendRouting.every(r => r.every(v => !v)));
     assert.equal(modal.isTreatmentReturnRouted(2, false), false);
-    assert.deepEqual(modal.treatmentReturnMultichannelRouting.map(f => f.indexOf(true)), [...Array(8).fill(-1), 0, 1, 2, 3]);
+    assert.deepEqual(modal.treatmentReturnMultichannelRouting.map(f => f.indexOf(true)), [...Array(8).fill(-1), 0, 1, 2, 3, -1, -1]);
     assert.deepEqual(calls.send.at(-1), [3, [0, 0]]);
     assert.deepEqual(calls.ret.at(-1)[1], [0, 0, 0, 0]);
-    assert.equal(calls.retMc.length, 12);
+    assert.equal(calls.retMc.length, 14);
   });
 });
 

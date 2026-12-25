@@ -5,9 +5,11 @@
  * @module sonidos/index
  */
 
+import { encender } from '../encendido.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { openKeyboard } from '../ui/keyboardWindow.js';
 import { t } from '../i18n/index.js';
+import { isEncendido } from '../utils/corriente.js';
 import { sonidoDe, textoDe } from './catalogo.js';
 import { patchDe } from './montar.js';
 import { ponerLoGrabado } from './loGrabado.js';
@@ -41,6 +43,16 @@ export async function abrir(app, id) {
 /** La tarjeta de un sonido que aún no se ha abierto, con su botón. @returns {boolean} si existe */
 export function ofrecer(app, id) {
   const sonido = sonidoDe(id);
-  if (sonido) ponerTarjeta(sonido, { escuchar: () => abrir(app, id) });
-  return !!sonido;
+  if (!sonido) return false;
+  // Girar la llave ya es pedir que suene
+  const alEncender = () => { if (isEncendido()) escuchar(); };
+  const soltar = () => document.removeEventListener('synth:encendidoChange', alEncender);
+  const escuchar = () => {
+    soltar();
+    encender().catch(() => {});
+    return abrir(app, id);
+  };
+  ponerTarjeta(sonido, { escuchar, alQuitar: soltar });
+  document.addEventListener('synth:encendidoChange', alEncender);
+  return true;
 }

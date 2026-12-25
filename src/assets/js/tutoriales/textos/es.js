@@ -82,6 +82,14 @@ export default {
     columna: 'columna {n}',
     silencio: 'El sonido está silenciado.',
     quitarSilencio: 'Quitar el silencio',
+    apagado: 'El Synthi está apagado: gira la llave.',
+    encender: 'Encender',
+    antesDeEmpezar: 'Antes de nada',
+    llave: 'Enciende el Synthi',
+    llaveTexto: {
+      dedo: 'Gira la llave que brilla, abajo a la derecha del armario: basta con tocarla, aunque se vea pequeña. Se encienden las luces, las cifras y el osciloscopio, y ya puede sonar.',
+      raton: 'Gira la llave que brilla, abajo a la derecha del armario: basta con hacer clic en ella. Se encienden las luces, las cifras y el osciloscopio, y ya puede sonar.'
+    },
     sinMotor: 'El motor de sonido está apagado (Ajustes, Audio): no se oirá nada.',
     sinSalida: 'Este ordenador no tiene por dónde sonar: conecta unos altavoces o unos auriculares. Sin ellos se puede seguir, pero el secuenciador no anda.',
     recuperar: 'Recuperar lo que tenía',

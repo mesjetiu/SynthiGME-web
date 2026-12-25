@@ -7,6 +7,7 @@
 
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { onLocaleChange, rotular, t } from '../i18n/index.js';
+import { isEncendido } from '../utils/corriente.js';
 import { textoDe } from './catalogo.js';
 
 const LIBROS = { handbook: 'Handbook for Synthi 100', educational: 'Synthi Educational Handbook' };
@@ -17,9 +18,10 @@ let quitar = null;
 
 /**
  * @param {object} sonido - del catálogo
- * @param {{ escuchar?: Function, volver?: Function, vale?: () => boolean }} acciones - `vale`: si aún se puede volver
+ * @param {{ escuchar?: Function, volver?: Function, vale?: () => boolean, alQuitar?: Function }} acciones - `vale`: si aún
+ *   se puede volver
  */
-export function ponerTarjeta(sonido, { escuchar, volver, vale } = {}) {
+export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar } = {}) {
   quitar?.();
   const crear = (etiqueta, clase, clave) => {
     const el = document.createElement(etiqueta);
@@ -48,12 +50,21 @@ export function ponerTarjeta(sonido, { escuchar, volver, vale } = {}) {
   const otros = () => document.dispatchEvent(new CustomEvent('synth:sonidos'));
   const botones = crear('div', 'invitacion__botones');
   if (escuchar) botones.append(boton('invitacion__empezar', 'sounds.listen', escuchar));
+  // Ya puesto, pero con el Synthi apagado: falta la llave
+  const apagado = crear('p', 'invitacion__texto', 'sounds.off');
+  const encender = boton('invitacion__empezar', 'quickbar.turnOn', () => document.dispatchEvent(new CustomEvent('synth:alternarEncendido', { detail: { encendido: true } })));
+  const alGirarLaLlave = () => { apagado.hidden = encender.hidden = isEncendido() || !!escuchar; };
+  document.addEventListener('synth:encendidoChange', alGirarLaLlave);
+  alGirarLaLlave();
+  botones.append(encender);
   if (volver) botones.append(boton('invitacion__otro', 'sounds.back', volver));
   botones.append(boton('invitacion__otro', 'sounds.others', otros));
-  el.append(titulo, cerrar, crear('p', 'invitacion__texto', clave('hear')), tocar, botones, fuente);
+  el.append(titulo, cerrar, apagado, crear('p', 'invitacion__texto', clave('hear')), tocar, botones, fuente);
 
   const soltar = [
     onLocaleChange(alCambiarIdioma),
+    () => document.removeEventListener('synth:encendidoChange', alGirarLaLlave),
+    alQuitar,
     // Deshecho, o empezado otro historial: esta tarjeta ya no habla de lo que hay puesto
     ...(vale ? [undoRedoManager.onChange(() => { if (!vale()) quitar?.(); })] : [])
   ];

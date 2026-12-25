@@ -46,4 +46,14 @@ describe('Sonidos de ejemplo: lista y tarjeta', () => {
     undoRedoManager._notifyListeners();
     assert.equal(document.querySelector('.invitacion--sonido'), null);
   });
+
+  it('con el Synthi apagado, la de un sonido ya puesto dice que falta la llave, hasta que se gira', async () => {
+    const { setEncendido } = await import('../../src/assets/js/utils/corriente.js');
+    const visibles = () => [...document.querySelectorAll('.invitacion--sonido button')].filter(b => !b.hidden).map(b => b.className);
+    setEncendido(false, { alMomento: true });
+    tarjeta.ponerTarjeta(SONIDOS[0], { volver() {} });
+    assert.ok(visibles().includes('invitacion__empezar'));
+    setEncendido(true, { alMomento: true });
+    assert.ok(!visibles().includes('invitacion__empezar'));
+  });
 });

@@ -8,6 +8,7 @@
  * @module tutoriales
  */
 
+import { isEncendido } from '../utils/corriente.js';
 import { createLogger } from '../utils/logger.js';
 import { noHayPorDonde } from '../utils/audio.js';
 import { sessionManager } from '../state/sessionManager.js';
@@ -76,6 +77,7 @@ const deParte = (texto, parte) => (Array.isArray(texto) ? texto[parte] : texto);
 const enLista = (cosas) => new Intl.ListFormat(es.idioma, { type: 'conjunction' }).format(cosas.map(String));
 /** Con la aplicación en otro idioma, que se sepa de antemano que los tutoriales no lo están. */
 const otroIdioma = () => (getLocale() === es.idioma ? '' : t('tutorials.spanishOnly'));
+const encender = () => document.dispatchEvent(new CustomEvent('synth:alternarEncendido', { detail: { encendido: true } }));
 const fotograma = () => new Promise(r => requestAnimationFrame(r));
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -291,6 +293,7 @@ class Sesion {
     const cada = setInterval(() => this._mirar(), MIRAR_MS);
     this._soltar.push(() => clearInterval(cada));
     oir(document, 'synth:userInteraction', () => this._mirar());
+    oir(document, 'synth:encendidoChange', () => { if (!this._soloMira) this._enPaso(); });
     oir(window, 'pointerdown', (e) => {
       const dedo = e.pointerType === 'touch';
       if (dedo === this._dedo) return;
@@ -467,7 +470,9 @@ class Sesion {
   _enPaso() {
     this._alumbrar();
     this.pintar();
-    if (!this.guia.fin) this.orientar();
+    if (this.guia.fin) return;
+    if (this._apagado) this._verLaLlave();
+    else this.orientar();
   }
 
   /**
@@ -475,7 +480,7 @@ class Sesion {
    * la vista ya ampliada, va sola con la luz. En los demás pasos la lleva quien aprende.
    */
   _acompanar() {
-    if (this.guia.cumplido || !metasDe(this.guia.paso).some(esDelSecuenciador)) return;
+    if (this._apagado || this.guia.cumplido || !metasDe(this.guia.paso).some(esDelSecuenciador)) return;
     const { panel } = this.aro;
     const lejos = this._lejos();
     if (porSacar(panel) || (lejos !== 'acercate' && (lejos || this._perdido()))) this.acercar().catch(e => this._fallo(e));
@@ -484,12 +489,16 @@ class Sesion {
   /** Lo que toca ahora mismo: grabando en el secuenciador, cambia sin que cambie el paso. */
   get _ahora() { return this.metas.ahora(this.guia.meta); }
 
-  _queBrilla() { return this.guia.fin ? '' : this.metas.clave(this._ahora); }
+  /** Con la llave quitada no hay nada que oír: es lo primero que se pide. Lo que solo se mira no la necesita. */
+  get _apagado() { return !isEncendido() && !this._soloMira; }
+
+  _queBrilla() { return this.guia.fin ? '' : this._apagado ? 'llave' : this.metas.clave(this._ahora); }
 
   /** El aro, sobre lo que toca ahora. */
   _alumbrar() {
     this._brilla = this._queBrilla();
-    if (this.guia.fin) {
+    // La llave ya brilla sola (ui/llave.js)
+    if (this.guia.fin || this._apagado) {
       this.aro.senalar(null);
       return;
     }
@@ -558,6 +567,12 @@ class Sesion {
     }
     this._libre();
     window.__synthAnimateToPanel(null, VIAJE_MS);
+  }
+
+  /** El Synthi entero, con la llave brillando. */
+  _verLaLlave() {
+    this._libre();
+    if (isModoZoom()) window.__synthAnimateToPanel(null, VIAJE_MS);
   }
 
   /** Dice lo que deja libre la tarjeta a la vista y a los rótulos del aro. */
@@ -779,7 +794,8 @@ class Sesion {
     if (!guia.fin && !guia.cumplido && this.metas.otraNota(guia.meta)) aviso(ui.otraNota, { texto: ui.repetir, hacer: () => this._ir('repetir').catch(e => this._fallo(e)) });
     const otro = guia.pinPerdido();
     if (otro) aviso(poner(ui.otroPin, otro));
-    if (!app.engine.dspEnabled) aviso(ui.sinMotor);
+    if (this._apagado) aviso(ui.apagado, { texto: ui.encender, hacer: encender });
+    else if (!app.engine.dspEnabled) aviso(ui.sinMotor);
     else if (noHayPorDonde(app.engine.audioCtx)) {
       // Lo que solo se lee se lee igual: el aviso, donde haya algo que oír
       if (!guia.fin && !guia.paso.meta.mira) aviso(ui.sinSalida);
@@ -832,6 +848,14 @@ class Sesion {
           { texto: ui.verTodos, hacer: () => this.otro().catch(e => this._fallo(e)), menor: true },
           guardar
         ]
+      });
+      return;
+    }
+    if (this._apagado) {
+      tarjeta.pintar({
+        ...cabeza, ...this._pasos(guia.i, { conActual: false, rotos: guia.rotos }), salir, paso: ui.antesDeEmpezar, titulo: ui.llave,
+        parrafos: [{ texto: ui.llaveTexto[this._dedo ? 'dedo' : 'raton'] }],
+        botones: [{ texto: ui.hazlo, hacer: encender }]
       });
       return;
     }

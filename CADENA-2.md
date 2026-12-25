@@ -24,8 +24,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 5 |
 | L1 | Los manuales, transcritos: la prueba de quién transcribe y el método | **hecho** (25-dic-2026): sin erratas en la prueba; método, cuentas y lo que falta, en el README de las transcripciones del repo de los manuales |
-| **L1b** | **Las 33 páginas que faltan del *Handbook*, en tres tandas** (la primera no salió: ya había demasiados agentes a la vez) | pendiente |
-| L1c | El *Educational Handbook* de 1972: 67 páginas, en seis tandas | pendiente, detrás de L1b |
+| **L1b** | **Las 33 páginas que faltan del *Handbook*, en tres tandas** (la primera no salió: ya había demasiados agentes a la vez) | pendiente, con el sí de Carlos (25-dic-2026) |
+| L1c | El *Educational Handbook* de 1972: 67 páginas, en seis tandas | pendiente, detrás de L1b y cuando Carlos dé el sí a lo que gasta |
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», con un APK nuevo** | pendiente, **lo primero que se abra** |
@@ -457,8 +457,8 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Safari de verdad** (P1): sin un Mac ni un iPhone, solo se prueba su motor. Se podría en los Mac de GitHub Actions, que gastan cuota, o con un iPhone prestado.
 
 - **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, las teclas `E`, `O` y `L`, cada aparato de la sala con su llave, etiquetas de cinta, los 20 dB de MIC AMP), al final de `design/regleta/DISENO.md`.
-- **Los selectores en el móvil, con el panel entero** (M1c): los rótulos de una envolvente quedan a unos 5 px, y el dedo no puede acertar. Propuesta, sin hacer: que ahí el toque saque las posiciones en grande y se
-  elija una; de cerca, directo. La otra opción: solo el ángulo y el rótulo, y acercarse para acertar. Si no dice nada, se hace la segunda, que es lo que pidió.
+- **Los selectores en el móvil, con el panel entero** (M1c): giran hacia donde se toca y se ve el rótulo, sin sacar las posiciones en grande; para acertar con una en concreto hay que acercarse. Así se hará
+  (preguntado el 25-dic-2026: «Todo adelante»). Si no convence, la otra opción: que ahí el toque las saque en grande.
 
 - **Tocar algo mientras suena una sesión** (G1) no la para: manda el dedo mientras se tiene el mando, y al soltarlo se pone donde la sesión lo haya llevado. La otra opción: que se ponga en pausa al tocar.
 

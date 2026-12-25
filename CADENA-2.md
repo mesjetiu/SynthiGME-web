@@ -483,6 +483,10 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Safari de verdad** (P1): sin un Mac ni un iPhone, solo se prueba su motor. Se podría en los Mac de GitHub Actions, que gastan cuota, o con un iPhone prestado.
 
 - **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, las teclas `E`, `O` y `L`, cada aparato de la sala con su llave, etiquetas de cinta, los 20 dB de MIC AMP), al final de `design/regleta/DISENO.md`.
+- **Cómo se llaman las ventanas de los paneles.** Lo pide Carlos (25-dic-2026): «Panel 1, 2, 3» no dice nada a quien llega, pero el número no ha de desaparecer, que es como se habla de ellos y su atajo. Propuesto,
+  número y nombre, como ya van los enchufes en Ajustes: 1 · Filtros y envolventes, 2 · Osciloscopio y entradas, 3 · Osciladores, 4 · Teclados y voltímetros, 5 · Matriz de audio, 6 · Matriz de control,
+  7 · Salidas y joysticks, A · Salidas, B · Tratamiento externo, C · Entradas, D · Teclado, llave y corriente. Entero en ventanas, menús (también los del escritorio) y Ajustes; donde no quepa, el número. **Sin hacer** hasta
+  que diga que sí.
 - **Los selectores en el móvil, con el panel entero** (M1c): giran hacia donde se toca y se ve el rótulo, sin sacar las posiciones en grande; para acertar con una en concreto hay que acercarse. Así se ha hecho
   (preguntado el 25-dic-2026: «Todo adelante»). Si no convence, la otra opción: que ahí el toque las saque en grande.
 

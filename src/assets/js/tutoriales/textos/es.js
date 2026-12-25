@@ -589,7 +589,7 @@ export default {
           nombre: 'el sonido cargado',
           donde: 'Brilla arriba a la derecha, en el menú.',
           raton: 'Abre otra vez Patches, en el menú. Haz doble clic en tu sonido. Luego cierra la ventana.',
-          dedo: 'Abre otra vez Patches, en el menú. Toca tu sonido y luego Cargar. Después cierra la ventana.',
+          dedo: 'Abre otra vez Patches, en el menú. Toca tu sonido, luego Cargar, y di que sí. Después cierra la ventana.',
           hecho: 'Todo en su sitio, como cuando lo guardaste.'
         },
         grabar: {

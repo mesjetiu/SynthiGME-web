@@ -5,7 +5,7 @@
 import { conManos } from './manos.mjs';
 
 const [SALIDA = '/tmp/tocar', QUE = 'pc', web] = process.argv.slice(2);
-const { page, espera, movil, comprobar, foto, dedo, llegar, aro, tocar, doble, hecho, titulo, acercarse, empezar, siguiente, acabar } = await conManos(QUE, SALIDA, web);
+const { page, espera, movil, comprobar, foto, dedo, llegar, aro, tocar, doble, hecho, titulo, acercarse: alAcercarse, empezar, siguiente, acabar } = await conManos(QUE, SALIDA, web);
 
 const SOLO = process.env.SOLO?.split(',');
 const toca = (id) => !SOLO || SOLO.includes(id);
@@ -19,14 +19,16 @@ const libre = () => page.evaluate(() => {
   return lados.sort((a, b) => b.w * b.h - a.w * a.h)[0];
 });
 /** Un sitio libre sin nada que se toque, cerca de (x, y). */
-const vacio = (x, y) => page.evaluate(([x, y]) => {
+const vacio = (x, y, aire = 16) => page.evaluate(([x, y, aire]) => {
   const malo = (e) => !e || e.closest('.knob, .knob-wrapper, button, input, [data-pulsa], .tutorial-tarjeta, [class*="knob"], [class*="switch"], [class*="toggle"]');
   for (let r = 0; r < 400; r += 6) for (let a = 0; a < 24; a++) {
     const [px, py] = [x + r * Math.cos(a * Math.PI / 12), y + r * Math.sin(a * Math.PI / 12)];
-    if (px > 4 && py > 4 && px < innerWidth - 4 && py < innerHeight - 4 && !malo(document.elementFromPoint(px, py))) return [px, py];
+    if (px > 4 && py > 4 && px < innerWidth - 4 && py < innerHeight - 4 && 
+      // Con aire alrededor: el navegador lleva el dedo al mando que tenga más cerca
+      [[0, 0], [-aire, 0], [aire, 0], [0, -aire], [0, aire]].every(([dx, dy]) => !malo(document.elementFromPoint(px + dx, py + dy)))) return [px, py];
   }
   return [x, y];
-}, [x, y]);
+}, [x, y, aire]);
 const arrastra = async (de, a, { pasos = 12, ms = 25 } = {}) => {
   const p = (i) => [de[0] + (a[0] - de[0]) * i / pasos, de[1] + (a[1] - de[1]) * i / pasos];
   if (movil) {
@@ -37,6 +39,20 @@ const arrastra = async (de, a, { pasos = 12, ms = 25 } = {}) => {
     await page.mouse.move(...de); await page.mouse.down();
     for (let i = 1; i <= pasos; i++) { await page.mouse.move(...p(i)); await espera(ms); }
     await page.mouse.up();
+  }
+};
+/** Acercarse y, si al separar los dedos se ha ido del todo a un borde, traerlo arrastrando. */
+const acercarse = async () => {
+  await alAcercarse();
+  for (let n = 0; n < 4; n++) {
+    const [l, a] = [await libre(), await aro()];
+    const [w, h] = [Math.min(90, l.w / 4), Math.min(70, l.h / 4)];
+    const falta = (v, de, a) => Math.max(de - v, 0) + Math.min(a - v, 0);
+    const [dx, dy] = [falta(a.cx, l.x + w, l.x + l.w - w), falta(a.cy, l.y + h, l.y + l.h - h)];
+    if (Math.hypot(dx, dy) < 12) return;
+    const de = await vacio(l.x + l.w / 2 - dx / 2, l.y + l.h / 2 - dy / 2);
+    await arrastra(de, [de[0] + dx, de[1] + dy]);
+    await llegar();
   }
 };
 /** El menú de un mando o de un pin: clic derecho, o el dedo quieto. */
@@ -105,8 +121,12 @@ if (toca('moverte')) {
   await foto('mover-3-hecho');
   comprobar('pasear hasta el oscilador 12, arrastrando', await hecho(), `${n} gestos`);
   await siguiente();
-  { const l = await libre(); await doble(...await vacio(l.x + l.w / 2, l.y + l.h / 2)); await llegar(); }
-  comprobar('y otro doble toque vuelve', await hecho());
+  const l = await libre();
+  const donde = await vacio(l.x + l.w / 2, l.y + l.h / 2);
+  const que = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return `${e.className || e.id || e.tagName} de ${e.parentElement?.className || e.parentElement?.id}`; }, donde);
+  await doble(...donde);
+  await llegar();
+  comprobar('y otro doble toque vuelve', await hecho(), `${donde.map(Math.round)}, ${que}`);
 }
 
 if (toca('los-mandos')) {
@@ -151,7 +171,8 @@ if (toca('los-mandos')) {
 
 if (toca('pines-y-colores')) {
   await empezar('pines-y-colores');
-  const pon = async () => { await acercarse(); const a = await aro(); await tocar(a.cx, a.cy, 60); if (movil) await tocar(a.cx, a.cy, 60); await espera(400); };
+  // Con el dedo, un toque lo señala y otro lo pone
+  const pon = async () => { await acercarse(); const a = await aro(); for (let i = 0; i < (movil ? 2 : 1) && !await hecho(); i++) await tocar(a.cx, a.cy, 60); await espera(400); };
   const colorea = async (nombre) => {
     await acercarse();
     await menu();
@@ -182,7 +203,8 @@ if (toca('seguir-la-senal')) {
   const encendidos = () => page.evaluate(() => [...document.querySelectorAll('[class*="flow-highlight"], [class*="signal-flow"]')].map(e => `${e.id} ${[...e.classList].filter(c => /flow/.test(c))}`));
   const senala = async () => {
     const a = await aro();
-    const [x, y] = await vacio(a.cx, a.cy);
+    // Entre sus mandos no queda tanto aire
+    const [x, y] = await vacio(a.cx, a.cy, 0);
     if (movil) await tocar(x, y, 60); else { await page.mouse.move(5, 5); await page.mouse.move(x, y, { steps: 6 }); }
     await espera(700);
   };
@@ -222,7 +244,7 @@ if (toca('guardar-y-grabar')) {
   await abreMenu();
   await elige(enMenu('#btnPatches'));
   await espera(600);
-  if (movil) { await elige(page.locator('.patch-browser__item').first()); await foto('patches-elegido'); await elige(page.locator('.patch-browser__action-btn', { hasText: /^Cargar$/ })); }
+  if (movil) { await elige(page.locator('.patch-browser__item').first()); await foto('patches-elegido'); await elige(page.locator('.patch-browser__action-btn', { hasText: /^Cargar$/ })); await elige(page.locator('.confirm-dialog__btn--confirm')); }
   else await page.locator('.patch-browser__item').first().dblclick();
   await espera(1500);
   await foto('patches-cargado');

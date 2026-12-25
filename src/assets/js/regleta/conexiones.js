@@ -84,6 +84,12 @@ export class Conexiones {
     return this.modal.ponerCruce(tablaDe(enchufe, this.multi), ...cruceDe(enchufe, Number(id)), puesto);
   }
 
+  /** Pasa el cable de un sitio a otro, en un solo paso. */
+  llevar(enchufe, de, a) {
+    if (this.porElSistema) return this.sistema.ponerVarios(enchufe, [[a, true], [de, false]]);
+    return this.modal.conHistorial(() => { this.quitar(enchufe, de); this.unir(enchufe, a); });
+  }
+
   desconectar(enchufe) {
     const suyos = this.unidos(enchufe);
     if (this.porElSistema) return this.sistema.ponerVarios(enchufe, suyos.map(s => [s.id, false]));

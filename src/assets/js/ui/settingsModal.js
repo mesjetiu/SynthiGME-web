@@ -137,7 +137,12 @@ export class SettingsModal {
    * Abre la ventana.
    * @param {string} [tabId] - Sección a la que ir
    */
-  open(tabId) {
+  open(tabId, subpagina = null) {
+    this._abrir(tabId);
+    if (subpagina) this._abrirSubpagina(subpagina);
+  }
+
+  _abrir(tabId) {
     const pedida = Object.hasOwn(this.tabButtons, tabId ?? '') ? tabId : null;
     if (this.isOpen) {
       // Ya abierta y piden una sección (menú de Electron): se lleva ahí

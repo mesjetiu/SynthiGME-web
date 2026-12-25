@@ -905,6 +905,231 @@ html:-webkit-full-screen #viewportOuter {
   transform: scaleY(-1);
 }
 
+/* Los enchufes de A, B y C, con su clavija y su etiqueta de cinta (ui/regletaClavijas.js) */
+.regleta-enchufe {
+  position: absolute;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.regleta-enchufe:focus-visible {
+  outline: 2px solid rgb(255, 98, 20);
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+.regleta-clavija,
+.regleta-cinta {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+/* Escondida y no quitada: el sitio de su piloto se mide al montar la vista general (ui/capasVivas.js) */
+.regleta-clavija[hidden] {
+  visibility: hidden;
+}
+.regleta-cinta[hidden] {
+  display: none;
+}
+.regleta-clavija img,
+.regleta-cinta svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.regleta-cinta {
+  background: linear-gradient(#efe8cf, #e2d9b8);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+.regleta-piloto {
+  position: absolute;
+  left: 17.4px;
+  top: 4.8px;
+  width: 5.2px;
+  height: 5.2px;
+  border-radius: 50%;
+  background: #7dff8a;
+  box-shadow: 0 0 5px 1px rgba(90, 255, 120, 0.75);
+  opacity: 0;
+}
+.regleta-piloto.nivel-1 { opacity: 0.35; }
+.regleta-piloto.nivel-2 { opacity: 0.6; }
+.regleta-piloto.nivel-3 { opacity: 0.8; }
+.regleta-piloto.nivel-4 { opacity: 1; }
+
+/* La caja de conexiones (ui/cajaDeConexiones.js): por encima de los paneles y sus ventanas, por debajo de los menús */
+.conexiones-capa {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  pointer-events: none;
+}
+.conexiones-agarre {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2.5px solid rgb(255, 98, 20);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 98, 20, 0.6);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.conexiones-capa.esta-arrastrando .conexiones-agarre {
+  background: rgba(255, 98, 20, 0.22);
+}
+.conexiones-caja {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, calc(100vw - 16px));
+  color: #eeece8;
+  font: 14px/1.35 system-ui, sans-serif;
+  background: linear-gradient(#33323a, #232228);
+  border: 1px solid #55535f;
+  border-radius: 12px;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: auto;
+  outline: none;
+}
+.conexiones-cables {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.conexiones-cable,
+.conexiones-cable__sombra,
+.conexiones-cable__toca {
+  fill: none;
+  stroke-linecap: round;
+}
+.conexiones-cable { stroke-width: 6; }
+.conexiones-cable__sombra { stroke: rgba(0, 0, 0, 0.55); stroke-width: 9; }
+.conexiones-cable__toca { stroke: transparent; stroke-width: 26; pointer-events: stroke; cursor: pointer; }
+.conexiones-cable.esta-oculto,
+.conexiones-cable__sombra.esta-oculto { opacity: 0.35; }
+.conexiones-caja__cabecera,
+.conexiones-caja__ayuda,
+.conexiones-caja__lista,
+.conexiones-caja__pie {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.conexiones-caja button,
+.conexiones-caja label,
+.conexiones-caja select { pointer-events: auto; }
+.conexiones-caja__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 6px 0 14px;
+}
+.conexiones-caja__titulo { margin: 0; font-size: 16px; font-weight: 650; }
+.conexiones-caja__cerrar {
+  width: 40px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.conexiones-caja .settings-select { color: inherit; background: #45434d; border: 1px solid #5d5b67; border-radius: 6px; padding: 5px 8px; font: inherit; max-width: 62%; }
+.conexiones-caja .settings-row { min-height: 0; }
+.conexiones-caja .settings-row__detail:empty { display: none; }
+.conexiones-caja__ayuda { margin: 0; padding: 0 14px 6px; color: #bdb9c4; font-size: 12.5px; }
+.conexiones-caja__lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 10px 8px;
+}
+.conexiones-caja__pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 10px 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.conexiones-caja__pie .settings-button { flex: 1 1 auto; margin: 0; padding: 7px 10px; }
+.conexiones-caja__programas { width: 100%; margin: 6px 0 0; }
+.conexiones-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 4px 8px;
+}
+.conexiones-grupo { margin: 0 0 6px; }
+.conexiones-grupo .settings-row,
+.conexiones-caja__lista > .settings-row { padding: 4px; border: 0; background: none; }
+.conexiones-grupo__nombre { margin: 4px 4px 2px; font-size: 13px; font-weight: 600; color: #d9d5df; }
+.conexiones-grupo__sitios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 2px 4px;
+}
+.conexiones-sitio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.conexiones-sitio__nombre {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 3px #232228, 0 0 3px #232228;
+}
+.conexiones-sitio:focus-visible { outline: 2px solid rgb(255, 98, 20); }
+.conexiones-sitio.esta-debajo { background: rgba(255, 98, 20, 0.28); }
+/* Un enchufe de una caja de escenario */
+.conexiones-boca {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  touch-action: none;
+  background:
+    radial-gradient(circle at 34% 40%, #c9c6bd 0 2.6px, transparent 3.2px),
+    radial-gradient(circle at 66% 40%, #c9c6bd 0 2.6px, transparent 3.2px),
+    radial-gradient(circle at 50% 68%, #c9c6bd 0 2.6px, transparent 3.2px),
+    radial-gradient(circle, #0b0b0d 0 15px, #6d6b75 15.5px 17px, #1a191e 17.5px);
+  box-shadow: 0 0 0 1px #000, 0 1px 0 1px rgba(255, 255, 255, 0.12);
+}
+.conexiones-boca__clavija {
+  position: absolute;
+  left: -1px;
+  top: 1px;
+  width: 46px;
+  clip-path: inset(0 0 43% 0);
+  pointer-events: none;
+}
+.conexiones-sitio[aria-pressed='true'] .conexiones-boca { cursor: grab; }
+
 /* La llave de un Synthi apagado, desde la vista general (ui/llave.js): por debajo de los diálogos, como el aro de los tutoriales */
 .llave-luz .tutorial-luz__onda {
   animation-iteration-count: 5;

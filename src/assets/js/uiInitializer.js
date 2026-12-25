@@ -19,6 +19,7 @@ import { AudioSettingsModal } from './ui/audioSettingsModal.js';
 import { RecordingSettingsModal } from './ui/recordingSettingsModal.js';
 import { RecordingOverlay } from './ui/recordingOverlay.js';
 import { SettingsModal } from './ui/settingsModal.js';
+import { iniciarRegleta } from './ui/regleta.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { latenciaElegida } from './utils/audio.js';
 import { atenderCambioDeDispositivos, ponerMulticanal } from './audioSetup.js';
@@ -93,6 +94,8 @@ export function setupUI(app) {
     
     // Modal de configuración de audio (ruteo salidas → sistema L/R)
     setupAudioSettingsModal(app);
+    // Los enchufes de los paneles A, B y C dicen a dónde va cada cosa, y se cambia ahí mismo
+    app.regleta = iniciarRegleta(app);
   }
 
 

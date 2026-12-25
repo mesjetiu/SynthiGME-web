@@ -1,6 +1,6 @@
 /**
  * Lo que el Synthi enseña y se mueve solo —las agujas de los voltímetros, las cifras del
- * frecuencímetro y del secuenciador, las luces de las envolventes, el tubo del osciloscopio—,
+ * frecuencímetro y del secuenciador, las luces de las envolventes y de los enchufes, el tubo del osciloscopio—,
  * vivo también en la vista general, donde los paneles son fotos (ui/vistaHibrida.js y
  * ui/armarioLienzo.js). Norma de Carlos: de lejos no se toca, pero se ve.
  *
@@ -21,11 +21,12 @@
 
 import { createLogger } from '../utils/logger.js';
 import { isEncendido, lucenLosVisores } from '../utils/corriente.js';
+import { panelDe } from '../utils/paneles.js';
 import { VENTANAS } from './velosPaneles.js';
 
 const log = createLogger('CapasVivas');
 
-/** Los lados de los paneles por dentro (px). */
+/** Los lados de los paneles por dentro (px); los de la regleta son más bajos (`panelDe`). */
 export const LADO = 760;
 /** Aire alrededor de cada pieza de la lámina: el halo de las luces, y que no se mezclen al reducirla. */
 const AIRE = 14;
@@ -40,7 +41,10 @@ const EN_SU_SITIO = { position: 'absolute', left: '0', top: '0', margin: '0', tr
 const AGUJA = '.voltmeter__needle';
 const CIFRA_FRECUENCIA = '.freq-meter-display > g';
 const CIFRA_SECUENCIADOR = '.seq-7seg';
-const LUZ = '.envelope-shaper__led';
+/** Cada clase de luz, con la que se enciende. Las de los enchufes lucen más o menos (ui/regletaClavijas.js) */
+const LUCES = { '.envelope-shaper__led': 'envelope-shaper__led--active', '.regleta-piloto': 'esta-viva' };
+const LUZ = Object.keys(LUCES).join();
+const BRILLO = { 'nivel-1': 0.35, 'nivel-2': 0.6, 'nivel-3': 0.8 };
 const TUBO = '.gould-screen';
 const TODO = [AGUJA, '.freq-meter-display', CIFRA_SECUENCIADOR, LUZ, TUBO].join();
 
@@ -52,7 +56,8 @@ export function quitarLoVivo(clon) {
   for (const el of clon.querySelectorAll(`${AGUJA}, ${TUBO}`)) el.style.visibility = 'hidden';
   for (const el of clon.querySelectorAll('.freq-meter-display__seg.is-on')) el.classList.remove('is-on');
   for (const el of clon.querySelectorAll('.seq-7seg__seg.--on')) el.classList.remove('--on');
-  for (const el of clon.querySelectorAll('.envelope-shaper__led--active')) el.classList.remove('envelope-shaper__led--active');
+  for (const [cual, clase] of Object.entries(LUCES)) for (const el of clon.querySelectorAll(`${cual}.${clase}`)) el.classList.remove(clase);
+  for (const el of clon.querySelectorAll('.regleta-piloto')) el.className = 'regleta-piloto';
 }
 
 /** Los grados de un `rotate(a, x, y)`. */
@@ -157,18 +162,25 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
   }
   const leerSegmentos = (segmentos) => segmentos.filter(s => s.seg.classList.contains(s.clase)).map(s => s.nombre);
 
-  const encendida = (el) => el.classList.contains('envelope-shaper__led--active');
+  /** Cuánto luce: 0, apagada; 1, del todo. */
+  const encendida = (el) => {
+    const [cual, clase] = Object.entries(LUCES).find(([c]) => el.matches(c));
+    if (!el.classList.contains(clase)) return 0;
+    return cual === '.regleta-piloto' ? BRILLO[Object.keys(BRILLO).find(n => el.classList.contains(n))] ?? 1 : 1;
+  };
   function buscarLuces(id, p) {
     return [...p.querySelectorAll(LUZ)].flatMap((el) => {
       const caja = cajaEnPanel(p, el);
       if (!caja.ancho) return [];
-      pieza('luz', caja, () => {
+      const [cual, clase] = Object.entries(LUCES).find(([c]) => el.matches(c));
+      const nombre = `luz${cual}`;
+      pieza(nombre, caja, () => {
         const copia = el.cloneNode(true);
-        copia.classList.add('envelope-shaper__led--active');
-        Object.assign(copia.style, EN_SU_SITIO);
+        copia.classList.add(clase);
+        Object.assign(copia.style, EN_SU_SITIO, { opacity: '1', visibility: 'visible' });
         return colgar(copia, caja);
       });
-      return [{ el, luz: true, pieza: 'luz', x: caja.x - AIRE, y: caja.y - AIRE, encendida: encendida(el) }];
+      return [{ el, luz: true, pieza: nombre, x: caja.x - AIRE, y: caja.y - AIRE, encendida: encendida(el) }];
     });
   }
 
@@ -229,10 +241,10 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
       }
       if (c.tubo) { if (conLuz) salida.push({ de: c.id, propia: true, x: c.x, y: c.y, ancho: c.ancho, alto: c.alto }); continue; }
       if (!lamina) continue;
-      const poner = (nombre, giro) => {
+      const poner = (nombre, giro, alfa) => {
         const { ancho, alto } = sitios.get(nombre);
         c.trozos ??= {};
-        salida.push({ de: 'lamina', propia: conLuz, x: c.x, y: c.y, ancho, alto, trozo: c.trozos[nombre] ??= trozoDe(nombre), ...(giro && { giro }) });
+        salida.push({ de: 'lamina', propia: conLuz, x: c.x, y: c.y, ancho, alto, trozo: c.trozos[nombre] ??= trozoDe(nombre), ...(giro && { giro }), ...(alfa < 1 && { alfa }) });
       };
       if (c.aguja) {
         c.pintado = c.giro;
@@ -240,7 +252,7 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
         const t = c.tapa;
         salida.push({ de: 'panel', ...t, trozo: { x: t.x / LADO, y: t.y / LADO, w: t.ancho / LADO, h: t.alto / LADO } });
       } else if (c.luz) {
-        if (c.encendida && visores) poner(c.pieza);
+        if (c.encendida && visores) poner(c.pieza, null, c.encendida);
       } else if (visores) for (const nombre of c.encendidos) poner(nombre);
     }
     return salida;
@@ -311,12 +323,12 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
  * @param {ReturnType<ReturnType<typeof crearCapasVivas>['loDe']>} lista
  */
 export function enLaEscena(p, lista) {
-  const [kx, ky] = [p.w / LADO, p.h / LADO];
+  const [kx, ky] = [p.w / LADO, p.h / (panelDe(p.id)?.alto ?? LADO)];
   // Con toda la luz, los fondos ya están en la foto del panel
-  return lista.filter(c => !c.fondo || p.luz < 1).map(({ de, propia, x, y, ancho, alto, trozo, giro }) => {
+  return lista.filter(c => !c.fondo || p.luz < 1).map(({ de, propia, x, y, ancho, alto, trozo, giro, alfa = 1 }) => {
     const rad = giro ? giro.grados * Math.PI / 180 : 0;
     return {
-      id: de === 'panel' ? p.id : de, plano: p.plano, luz: propia ? 1 : p.luz, alfa: p.alfa,
+      id: de === 'panel' ? p.id : de, plano: p.plano, luz: propia ? 1 : p.luz, alfa: alfa === 1 ? p.alfa : (p.alfa ?? 1) * alfa,
       x: p.x + x * kx, y: p.y + y * ky, w: ancho * kx, h: alto * ky,
       ...(trozo && { trozo }),
       ...(giro && { giro: [Math.cos(rad), Math.sin(rad), p.x + giro.x * kx, p.y + giro.y * ky] })
@@ -329,10 +341,11 @@ export function enLaEscena(p, lista) {
  * @param {(id: string) => CanvasImageSource} fuente la lámina, el tubo o la foto del panel
  */
 export function enUnLienzo(ctx, lista, { x0, y0, k, fuente }) {
-  for (const { de, x, y, ancho, alto, trozo, giro } of lista) {
+  for (const { de, x, y, ancho, alto, trozo, giro, alfa = 1 } of lista) {
     const f = fuente(de);
     if (!f) continue;
     ctx.save();
+    ctx.globalAlpha *= alfa;
     if (giro) {
       ctx.translate(x0 + giro.x * k, y0 + giro.y * k);
       ctx.rotate(giro.grados * Math.PI / 180);

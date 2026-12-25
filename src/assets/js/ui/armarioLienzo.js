@@ -239,7 +239,7 @@ export function crearLienzoArmario({
     /** Enseñar lo que está al día y rehacer lo que cambió (al quedar todo a la vista). */
     reanudar() {
       // Con los paneles ya montados, que al arrancar todavía no lo están
-      setTimeout(() => { if (activo()) capas?.preparar(PANELES_ARMARIO); }, 0);
+      setTimeout(() => { if (activo()) capas?.preparar([...PANELES_ARMARIO, ...PANELES_REGLETA]); }, 0);
       inst.reanudar();
     },
     /** Volver a pintar con lo que hay (al dejar de estar activo: todo vivo). */

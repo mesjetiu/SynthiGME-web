@@ -64,7 +64,7 @@
  */
 
 import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble, setPuntoDeVista } from '../utils/muebleState.js';
-import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO, PANELES_PUPITRE } from '../utils/muebleGeometry.js';
+import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO, PANELES_PUPITRE, PANELES_REGLETA } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, SALA, MOSAICOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
 import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo } from '../utils/relievePanel7.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
@@ -1154,7 +1154,7 @@ export function iniciarVistaHibrida({
         // Con los paneles ya montados, que al arrancar todavía no lo están
         setTimeout(() => {
           if (!activa()) return;
-          Promise.resolve(capas?.preparar(PANELES_ARMARIO)).then(() => { capasAcabadas = true; });
+          Promise.resolve(capas?.preparar([...PANELES_ARMARIO, ...PANELES_REGLETA])).then(() => { capasAcabadas = true; });
         }, 0);
         if (!moviendo) {
           inst.reanudar();

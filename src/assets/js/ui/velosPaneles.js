@@ -13,7 +13,7 @@ import { IDS_DE_PANEL, panelDe } from '../utils/paneles.js';
 /** Lo que tiene luz por dentro, siempre que haya corriente: ventanas enteras. */
 export const VENTANAS = '.voltmeter__window, .freq-meter-display, .seq-event-time-display__bezel, .gould-screen';
 /** Y los pilotos, solo si están encendidos. */
-const PILOTOS = '.envelope-shaper__led--active, .gould-led.is-on';
+const PILOTOS = '.envelope-shaper__led--active, .gould-led.is-on, .regleta-piloto.esta-viva';
 /** Por debajo de esto no se nota. */
 const MINIMO = 0.004;
 
@@ -102,7 +102,7 @@ export function iniciarVelos(factor = luzDelPanel) {
     velo.setAttribute('aria-hidden', 'true');
     velo.hidden = true;
     panel.appendChild(velo);
-    for (const piloto of panel.querySelectorAll('.envelope-shaper__led, .gould-led')) {
+    for (const piloto of panel.querySelectorAll('.envelope-shaper__led, .gould-led, .regleta-piloto')) {
       deLosPilotos.observe(piloto, { attributes: true, attributeFilter: ['class'] });
     }
   }

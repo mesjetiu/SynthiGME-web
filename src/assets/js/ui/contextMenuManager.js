@@ -6,6 +6,7 @@
  * - Reiniciar panel completo
  * - Reiniciar módulo específico
  * - Reiniciar control individual (knob, slider, switch)
+ * - Desconectar, dejar como de serie y ver en Ajustes un enchufe de la regleta
  * 
  * Funciona tanto en paneles normales como en paneles en modo PiP.
  * 
@@ -42,6 +43,13 @@ const ICON_DETACH = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"
   <rect x="3" y="3" width="18" height="18" rx="2"/>
   <path d="M9 3v18"/>
   <path d="M14 9l3 3-3 3"/>
+</svg>`;
+
+const ICON_ENCHUFE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+  <path d="M8 3v5"/>
+  <path d="M16 3v5"/>
+  <path d="M5 8h14v3a7 7 0 0 1-14 0z"/>
+  <path d="M12 18v3"/>
 </svg>`;
 
 const ICON_ATTACH = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
@@ -307,6 +315,21 @@ export function showContextMenu({ x, y, panelId, isPipped, target, onDetach, onA
   menu.style.left = `${x}px`;
   menu.style.top = `${y}px`;
   
+  // ── Un enchufe de la regleta: lo suyo, lo primero (lo hace ui/regleta.js) ──
+  const enchufe = target.closest('.regleta-enchufe');
+  if (enchufe) {
+    const pedir = (accion) => () => {
+      hideContextMenu();
+      document.dispatchEvent(new CustomEvent('synth:enchufe', { detail: { id: enchufe.dataset.enchufe, accion } }));
+    };
+    if (enchufe.classList.contains('esta-puesto')) {
+      menu.appendChild(createMenuItem(ICON_ENCHUFE, t('regleta.caja.desconectar'), pedir('desconectar')));
+    }
+    menu.appendChild(createMenuItem(ICON_ENCHUFE, t('regleta.caja.deSerie'), pedir('deSerie')));
+    menu.appendChild(createMenuItem(ICON_ENCHUFE, t('regleta.caja.enAjustes'), pedir('enAjustes')));
+    menu.appendChild(createSeparator());
+  }
+
   // ── Opción 1: Extraer / Devolver panel ──
   if (isPipped) {
     menu.appendChild(createMenuItem(

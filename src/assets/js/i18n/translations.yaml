@@ -2881,23 +2881,32 @@ regleta.caja.nombre:
   pt: "Ligações de {enchufe}"
   cs: "Zapojení {enchufe}"
 
+regleta.caja.cerrar:
+  en: "Close the connections"
+  es: "Cerrar las conexiones"
+  fr: "Fermer les connexions"
+  de: "Verbindungen schließen"
+  it: "Chiudere i collegamenti"
+  pt: "Fechar as ligações"
+  cs: "Zavřít zapojení"
+
 regleta.caja.sale:
-  en: "Where should it go? Touch a socket, or drag the cable to it. Touch a cable to remove it."
-  es: "¿A dónde va? Toca un enchufe o arrastra el cable hasta él. Para quitar un cable, tócalo."
-  fr: "Où va-t-il ? Touche une prise ou tire le câble jusqu’à elle. Pour enlever un câble, touche-le."
-  de: "Wohin soll es gehen? Tippe auf eine Buchse oder ziehe das Kabel dorthin. Zum Entfernen das Kabel antippen."
-  it: "Dove va? Tocca una presa o trascina il cavo fino a lì. Per togliere un cavo, toccalo."
-  pt: "Para onde vai? Toca numa tomada ou arrasta o cabo até ela. Para tirar um cabo, toca-lhe."
-  cs: "Kam má vést? Klepni na zdířku, nebo k ní přetáhni kabel. Kabel odpojíš klepnutím na něj."
+  en: "Where should it go? Touch a socket to plug in, or a cable to unplug."
+  es: "¿A dónde va? Toca un enchufe para unirlo, o un cable para quitarlo."
+  fr: "Où va-t-il ? Touche une prise pour brancher, un câble pour débrancher."
+  de: "Wohin? Buchse antippen zum Verbinden, Kabel antippen zum Trennen."
+  it: "Dove va? Tocca una presa per collegarlo, un cavo per toglierlo."
+  pt: "Para onde vai? Toca numa tomada para ligar, num cabo para tirar."
+  cs: "Kam vede? Klepnutím na zdířku zapojíš, na kabel odpojíš."
 
 regleta.caja.entra:
-  en: "What should reach it? Touch a socket, or drag the cable from it. Touch a cable to remove it."
-  es: "¿Qué le llega? Toca un enchufe o arrastra el cable. Para quitar un cable, tócalo."
-  fr: "Que reçoit-il ? Touche une prise ou tire le câble. Pour enlever un câble, touche-le."
-  de: "Was soll ankommen? Tippe auf eine Buchse oder ziehe das Kabel. Zum Entfernen das Kabel antippen."
-  it: "Che cosa gli arriva? Tocca una presa o trascina il cavo. Per togliere un cavo, toccalo."
-  pt: "O que lhe chega? Toca numa tomada ou arrasta o cabo. Para tirar um cabo, toca-lhe."
-  cs: "Co do něj má vést? Klepni na zdířku, nebo přetáhni kabel. Kabel odpojíš klepnutím na něj."
+  en: "What reaches it? Touch a socket to plug in, or a cable to unplug."
+  es: "¿Qué le llega? Toca un enchufe para unirlo, o un cable para quitarlo."
+  fr: "Que reçoit-il ? Touche une prise pour brancher, un câble pour débrancher."
+  de: "Was kommt an? Buchse antippen zum Verbinden, Kabel antippen zum Trennen."
+  it: "Che cosa gli arriva? Tocca una presa per collegarla, un cavo per toglierlo."
+  pt: "O que lhe chega? Toca numa tomada para ligar, num cabo para tirar."
+  cs: "Co do něj vede? Klepnutím na zdířku zapojíš, na kabel odpojíš."
 
 regleta.caja.quitar:
   en: "Remove the cable to {sitio}"

@@ -81,6 +81,35 @@ describe('Capas vivas', () => {
     assert.ok(!esDeUnaCapa({ target: p }));
   });
 
+  it('la luz de una clavija luce según el nivel, y la placa es más baja que los otros paneles', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="panel-a"><i class="regleta-piloto"></i></div>');
+    const a = document.getElementById('panel-a');
+    const piloto = a.firstChild;
+    Object.defineProperty(a, 'offsetWidth', { value: 760 });
+    medir(a, 0, 0, 760, 176);
+    medir(piloto, 100, 88, 6, 6);
+    capas = crearCapasVivas({ panel: () => a, fotografo: { fotografiarLamina: async () => ({}) }, alCambiar() {} });
+    await capas.preparar(['panel-a']);
+    const luz = () => capas.loDe('panel-a').filter(q => !q.fondo);
+    assert.equal(luz().length, 0, 'sin sonido, apagada');
+    piloto.className = 'regleta-piloto esta-viva nivel-1';
+    capas.cambio('panel-a', [{ target: piloto }]);
+    const [baja] = luz();
+    piloto.className = 'regleta-piloto esta-viva nivel-4';
+    capas.cambio('panel-a', [{ target: piloto }]);
+    const [alta] = luz();
+    assert.ok(baja.alfa < 0.5 && alta.alfa === undefined);
+    const [pieza] = enLaEscena({ id: 'panel-a', x: 0, y: 1000, w: 380, h: 88, luz: 1 }, [baja]);
+    assert.ok(Math.abs(pieza.y + pieza.h / 2 - (1000 + 91 / 2)) < 0.6, `en su sitio: ${pieza.y + pieza.h / 2}`);
+    assert.equal(pieza.alfa, baja.alfa);
+    assert.ok(esDeUnaCapa({ target: piloto, type: 'attributes', attributeName: 'class' }), 'no rehace la foto');
+    const copia = a.cloneNode(true);
+    quitarLoVivo(copia);
+    assert.equal(copia.firstChild.className, 'regleta-piloto', 'y en la foto, apagada');
+    setEncendido(false, { alMomento: true });
+    assert.equal(luz().length, 0);
+  });
+
   it('en la escena, en el sitio de su panel y con su escala, su plano y su luz', () => {
     const [q] = enLaEscena({ id: 'panel-4', x: 1000, y: 500, w: 1520, h: 1520, plano: 'frente', luz: 0.7, alfa: 1 }, [{ de: 'lamina', x: 10, y: 20, ancho: 30, alto: 40, giro: { grados: 90, x: 15, y: 25 } }]);
     assert.deepEqual([q.x, q.y, q.w, q.h, q.plano, q.luz], [1020, 540, 60, 80, 'frente', 0.7]);

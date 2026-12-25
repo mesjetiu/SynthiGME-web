@@ -11,11 +11,11 @@
  */
 
 import { hibridaActiva, getVistaHibrida } from '../ui/vistaHibrida.js';
-import { geometriaVista, getAplanado, isVistaMueble } from '../utils/muebleState.js';
+import { proyeccionDe } from '../ui/proyeccionPanel.js';
 import { geometriaCabeceras } from '../ui/cabecerasMatriz.js';
 import { PERFILES_MANDOS } from '../utils/perfilesMandos.js';
-import { LADO, cajaDe, cajaEnPanel, conSuRelieve, esquinasDelTeclado, esquinasEnElLienzo } from './sitio.js';
-import { ID_TECLADO, anchoDe, cajaSuelta, suelto } from './aparte.js';
+import { cajaDe, cajaEnPanel } from './sitio.js';
+import { suelto } from './aparte.js';
 
 /** Lo menos que mide el aro, y lo que se separa de lo que señala (px). */
 const MINIMO = 26;
@@ -150,36 +150,9 @@ export class Aro {
     if (this._que && (!hibridaActiva() || suelto(this._que.panel))) this._raf = requestAnimationFrame(mirar);
   }
 
-  /** Cómo pasar de px del panel a esquinas en la ventana, según dónde esté el panel. */
-  _proyeccion() {
-    const { panel, clave } = this._que;
-    if (isVistaMueble() && !suelto(panel)) {
-      const t = window.__synthViewTransform;
-      if (!t) return null;
-      const vista = { s: t.scale, x: t.offsetX, y: t.offsetY };
-      const { g } = geometriaVista();
-      if (panel === ID_TECLADO) {
-        const de = (caja) => esquinasDelTeclado(g, caja, vista);
-        return { escala: g.piezas.teclado.ancho * vista.s / anchoDe(panel), de, objeto: de };
-      }
-      const alto = hibridaActiva() ? sobresale(clave) : 0;
-      return {
-        escala: g.huecos[panel].ancho * vista.s / LADO,
-        de: (caja) => esquinasEnElLienzo(g, panel, caja, vista),
-        objeto: (caja) => conSuRelieve(g, panel, caja, vista, { alto, aplanado: getAplanado() })
-      };
-    }
-    const r = cajaSuelta(panel);
-    if (!(r?.width > 0)) return null;
-    const k = r.width / anchoDe(panel);
-    const de = (c) => [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]]
-      .map(([x, y]) => ({ x: r.left + x * k, y: r.top + y * k }));
-    return { escala: k, de, objeto: de };
-  }
-
   colocar() {
     const zona = this.zona();
-    const p = zona && this._proyeccion();
+    const p = zona && proyeccionDe(this._que.panel, sobresale(this._que.clave));
     this.el.hidden = !p;
     if (!p) { this.caja = null; return; }
     const caja = this.caja = cajaDe(p.objeto(zona));

@@ -655,6 +655,24 @@ export class AudioSettingsModal {
     this._pintarMatrices();
   }
 
+  // ─── Para la caja de conexiones de la regleta (ui/cajaDeConexiones.js) ───
+
+  /** Una lista de tarjetas como la de aquí, para elegirla desde otro sitio. */
+  ponerTarjetasEn(control, salida) {
+    if (salida) this._ponerTarjetas({ control }, this.availableOutputDevices, this.selectedOutputDevice);
+    else this._ponerTarjetas({ control }, this.availableInputDevices, this.selectedInputDevice);
+  }
+
+  elegirTarjeta(salida, deviceId) {
+    if (salida) this._elegirSalida(deviceId);
+    else this._elegirEntrada(deviceId);
+  }
+
+  /** En estéreo, lo que entra pasa por el permiso del micrófono. */
+  get faltaElMicrofono() {
+    return this.outputMode !== 'multichannel' && (!this._hasMediaPermission || this._micDenegado);
+  }
+
   _ponerTarjetas({ control }, tarjetas, elegida) {
     const opcion = (valor, rotulo) => {
       const o = el('option', '', rotulo);

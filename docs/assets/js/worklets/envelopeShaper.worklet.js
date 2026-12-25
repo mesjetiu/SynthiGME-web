@@ -138,7 +138,11 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
 
     this.parado = false;
     this.quieta = false;         // en reposo y sin nada enchufado: el bloque que viene sería igual que este
-    this.port.onmessage = (e) => this.mensaje(e.data);
+    this.turno = 0;              // la pregunta por contestar (utils/latido.js)
+    this.port.onmessage = (e) => {
+      if (e.data.type === 'avisaQuieto') this.turno = e.data.turno;
+      else this.mensaje(e.data);
+    };
   }
 
   mensaje({ type, value }) {
@@ -328,6 +332,10 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     const suelta = !(senal || alterna || puerta || cvDelay || cvAttack || cvDecay || cvSustain || cvRelease);
     if (suelta && this.quieta) {
       this.avisarPiloto();
+      if (this.turno && !this.piloto && !this.encendidoAlgo) {
+        this.port.postMessage({ type: 'quieto', turno: this.turno });
+        this.turno = 0;
+      }
       return true;
     }
 

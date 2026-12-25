@@ -20,6 +20,10 @@ rm -rf www android
 cp -r "$WEB" www
 # Ni las páginas de pruebas ni el service worker: los ficheros ya vienen dentro
 rm -rf www/pruebas www/sw.js
+# Que la página pinte también junto a la cámara: sin esto, Capacitor la aparta y queda una franja vacía. Solo aquí: en
+# la web cambiaría lo que se ve en un iPhone
+sed -i 's/\(<meta name="viewport" content="[^"]*\)"/\1, viewport-fit=cover"/' www/index.html
+grep -q 'viewport-fit=cover' www/index.html || { echo "✗ No encuentro el viewport en $WEB/index.html" >&2; exit 1; }
 npx cap add android
 node preparar_android.mjs
 (cd android && ./gradlew assembleDebug --no-daemon -q)

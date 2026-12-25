@@ -1,7 +1,7 @@
 # SynthiGME para Android, con Capacitor
 
 La web, envuelta en una aplicación de Android. Probada desde el 20-dic-2026; **se queda** (Carlos, 25-dic-2026).
-iPhone sigue con la web. Aún sin nombre, identificador ni firma definitivos: es la «SynthiGME prueba».
+iPhone sigue con la web. Se llama «SynthiGME» a secas, que es lo que cabe debajo del icono; el identificador y la firma, aún sin decidir.
 
     ./capacitor/apk.sh                 → capacitor/apk/synthigme-<versión>.apk
     MOVIL=<ip:puerto> node capacitor/pruebas/movil.mjs <qué>    las medidas de abajo
@@ -20,8 +20,11 @@ en otra no se instala encima. Para repartirlo hace falta una clave propia.
 
 ## Qué añade a la web
 
-- Apaisado y a pantalla entera siempre; las barras del sistema asoman al arrastrar desde el borde.
-- **«Atrás»** cierra lo que haya encima (menú, Ajustes, Patches, una pregunta) y, si no hay nada, **minimiza**.
+- Apaisado y a pantalla entera siempre, también junto a la cámara; las barras del sistema asoman al arrastrar desde el borde y se
+  van a los 3 segundos.
+- **«Atrás»**, con la tecla o con el gesto, cierra lo último que se haya abierto (menú, Ajustes, Patches, una ventana, un tutorial, que se
+  queda por donde iba) y, si no hay nada, **minimiza**. Los teclados y los paneles sueltos no cuentan: son parte de cómo está puesto
+  el Synthi. Quien abra algo nuevo encima, que lo apunte con `apuntarAbierto()` (`ui/dialogos.js`).
 - **Un servicio en primer plano** mientras hay otra aplicación delante, con una
   notificación que vuelve o cierra.
 - **Guardar ficheros** (`nativo/SynthiPlugin.java`): van a Descargas, carpeta SynthiGME, y se ofrece compartirlos. En la web,
@@ -94,6 +97,13 @@ Sin KVM (el usuario ha de estar en el grupo `kvm`) tarda 5 minutos en arrancar, 
 
 ## Encontrado al hacerlo
 
+- **La franja vacía junto a la cámara la ponía Capacitor**, no Android: si la página no lleva `viewport-fit=cover`, su `SystemBars` la
+  aparta con un margen. `apk.sh` se lo añade solo a la copia que va dentro. Necesita un WebView 140 o más nuevo; con uno más viejo, la franja sigue.
+- **El gesto de «atrás» no llega con las barras escondidas** si se piden con `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`: el primer barrido
+  solo las saca. Con `BEHAVIOR_DEFAULT` sí llega, y a cambio las esconde `MainActivity`.
+- **Una sesión grabándose o sin guardar**: minimizar no la pierde, porque la página sigue viva. Cerrarla desde las recientes sí, y sin
+  preguntar: allí no llega `beforeunload`. Leído en el código, sin probar en un aparato.
+
 - **Capacitor apunta en el registro todo lo que pasa por el puente**, también cada trozo de una grabación: por eso `loggingBehavior` va en
   `none`. Lo que dice la página se ve con `chrome://inspect`.
 
@@ -109,11 +119,14 @@ Sin KVM (el usuario ha de estar en el grupo `kvm`) tarda 5 minutos en arrancar, 
 
 - Decidir el nombre y el identificador (hoy, `com.synthigme.prueba`), la clave de firma y cómo se reparte el APK. El identificador
   está en `capacitor.config.json`, `preparar_android.mjs`, `pruebas/` y el paquete de `nativo/*.java`.
+- Quizá, un borrador de la sesión sin guardar, para cuando se cierra la aplicación desde las recientes (C1c).
 - Que un patch recibido por mensajería se abra tocándolo: hoy se importa desde Patches.
 - Que un enlace `?sonido=` o `?tutorial=` abra la aplicación en vez del navegador.
 
 ## Sin comprobar
 
+- La franja de la cámara, el gesto de «atrás» y las barras que se van a los 3 segundos: solo compilado. En los dos lados, y mirando que ni la
+  llave ni los botones ni las ventanas queden debajo de la cámara.
 - En un móvil de verdad, lo del 25-dic-2026: guardar una grabación larga, «atrás» con algo abierto, la pantalla entera y el arranque.
 - La pantalla apagada, y más de 3 minutos de fondo.
 - Entradas de audio (micrófono) y un teclado MIDI de verdad: la interfaz MIDI

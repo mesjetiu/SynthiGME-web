@@ -47,6 +47,15 @@ describe('la web, dentro de la aplicación de Android', () => {
     assert.doesNotMatch(sh.replace(/^#.*$/gm, ''), /build\.mjs/);
   });
 
+  it('pinta también junto a la cámara, y el gesto de «atrás» vale a pantalla entera', () => {
+    // apk.sh lo añade a esta etiqueta: si cambia, se entera al compilar y aquí
+    assert.match(leer('src/index.html'), /<meta name="viewport" content="[^"]*"/);
+    assert.match(leer('capacitor/apk.sh'), /viewport-fit=cover/);
+    const java = leer('capacitor/nativo/MainActivity.java');
+    assert.match(java, /LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS/);
+    assert.match(java, /setSystemBarsBehavior\(WindowInsetsControllerCompat\.BEHAVIOR_DEFAULT\)/);
+  });
+
   it('el enlace de un sonido se puede mandar: no es el de dentro de la aplicación', () => {
     assert.match(enlaceDe('viento', new URL('https://localhost/')), /^https:\/\/mesjetiu\.github\.io\/.*\?sonido=viento$/);
   });

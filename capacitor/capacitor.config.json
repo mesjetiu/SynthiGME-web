@@ -1,8 +1,9 @@
 {
   "appId": "com.synthigme.prueba",
-  "appName": "SynthiGME prueba",
+  "appName": "SynthiGME",
   "webDir": "www",
   "server": { "androidScheme": "https" },
   "android": { "backgroundColor": "#000000", "webContentsDebuggingEnabled": true },
+  "plugins": { "SystemBars": { "initialViewportFitValueHint": "cover" } },
   "loggingBehavior": "none"
 }

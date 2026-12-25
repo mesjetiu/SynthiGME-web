@@ -7,9 +7,12 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
+import android.view.WindowManager;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -30,6 +33,9 @@ public class MainActivity extends BridgeActivity {
     private volatile boolean seVe = false;
     /** Si la página no llega a pintarse, que se vea lo que haya. */
     private static final long SIN_PINTAR_MS = 8000;
+    /** Lo que se quedan las barras del sistema cuando se sacan arrastrando. */
+    private static final long BARRAS_MS = 3000;
+    private final Runnable esconderBarras = this::esconderBarras;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -43,6 +49,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         if (getBridge() == null) { seVe = true; return; } // Sin WebView: Capacitor enseña su aviso
         viva = new WeakReference<>(this);
+        pantallaEntera();
         leerAjustes(getIntent());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -65,14 +72,42 @@ public class MainActivity extends BridgeActivity {
     /** Lo dice la página (arranque.js). */
     void cargaALaVista() { seVe = true; }
 
+    /** También junto a la cámara: lo que no ha de quedar debajo lo aparta la página (safe-area-inset, main.css). */
+    private void pantallaEntera() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            p.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(p);
+        }
+        // En la vista de dentro: la escucha de la de fuera es de Capacitor (SystemBars)
+        View dentro = findViewById(android.R.id.content);
+        ViewCompat.setOnApplyWindowInsetsListener(dentro, (v, insets) -> {
+            v.removeCallbacks(esconderBarras);
+            WindowInsetsCompat hay = ViewCompat.getRootWindowInsets(v);
+            if (hay != null && (hay.isVisible(WindowInsetsCompat.Type.statusBars()) || hay.isVisible(WindowInsetsCompat.Type.navigationBars()))) {
+                v.postDelayed(esconderBarras, BARRAS_MS);
+            }
+            return ViewCompat.onApplyWindowInsets(v, insets);
+        });
+    }
+
+    /**
+     * Con BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE se esconden solas, pero Android no atiende el gesto de «atrás» mientras
+     * no se ven: el primer barrido solo las sacaría.
+     */
+    private void esconderBarras() {
+        WindowInsetsControllerCompat barras = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        barras.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_DEFAULT);
+        barras.hide(WindowInsetsCompat.Type.systemBars());
+    }
+
     /** Pantalla entera, y otra vez al volver de un diálogo del sistema, que las saca. */
     @Override
     public void onWindowFocusChanged(boolean conFoco) {
         super.onWindowFocusChanged(conFoco);
-        if (!conFoco) return;
-        WindowInsetsControllerCompat barras = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        barras.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        barras.hide(WindowInsetsCompat.Type.systemBars());
+        if (conFoco) esconderBarras();
     }
 
     @Override

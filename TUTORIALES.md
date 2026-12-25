@@ -102,6 +102,8 @@ Además, `{ paso: 7 }`, parado en ese paso; `{ marca: 4, en: 8 }`, la llave 4 pu
 Un paso con `corre: true` solo se oye con la secuencia en marcha: si está parada, la tarjeta lo dice y ofrece arrancarla.
 Si se acaba la memoria (el visor dice `ofof`) o se escribe una nota que no era, la tarjeta lo dice, con su botón.
 
+**La llave** no se escribe en ningún tutorial: si el Synthi está apagado, la tarjeta pide girarla antes del paso que toque, y vuelve a pedirla si se apaga a medias. Los que solo se leen no la piden.
+
 Una sola `meta` sirve para cuatro cosas: **qué se ilumina, cuándo está hecho, qué hace
 «Hazlo por mí» y cómo se prueba**. Los textos van aparte, por idioma.
 

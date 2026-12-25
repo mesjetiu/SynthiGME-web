@@ -17,8 +17,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A5 | El escritorio (sandbox, `.deb`) y los documentos, al día | **hecho** (24-dic-2026): `DEVELOPMENT.md`, «Los dos paquetes de Linux» |
 | A6 | Tutoriales del secuenciador, segunda parte: 9.5 a 9.8 y 10.5 | **hecho** (24-dic-2026): `TUTORIALES.md`, cursos 9 y 10 |
 | **P1** | **Pruebas con tarjetas de sonido de verdad, en el ordenador de clase: Linux y Windows** | **hecho** (25-dic-2026): `design/tarjetas/LEEME.md` y `MULTICANAL-WEB.md` |
-| **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **en curso** (25-dic-2026) |
-| **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | tras R1 |
+| **R1** | **La regleta, primera parte: el dibujo como en las fotos, los paneles A, B, C y D, la llave y el teclado enchufado** | **hecho** (25-dic-2026): `design/regleta/DISENO.md` |
+| **R2** | **La regleta, segunda parte: clavijas y etiquetas, caja de conexiones, programas del sistema (Linux) y MIC AMP** | pendiente: **la siguiente** |
 | A7 | Tutoriales: lo que queda de los cursos 1 y 3 | pendiente |
 | A8 | Tutoriales: los filtros y las envolventes (cursos 4 y 5) | pendiente |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
@@ -159,7 +159,8 @@ quedan porque la llave cambia cómo empiezan todos.
 
 - **R1**: los pasos 0 y 1. Una sola lista de paneles; el dibujo corregido contra las fotos; los cuatro paneles nuevos con zoom, ventana y todo lo de los demás; la llave, el alumbrado, el teclado y la
   corriente siempre enchufados. Los tutoriales y sonidos que ya hay han de seguir valiendo: empiezan por la llave si está apagado. Dejarle a Carlos, por enlace, el dibujo al lado de las fotos.
-- **R2**: los pasos 2, 3 y 4.
+  **Hecho el 25-dic-2026**, con lo que Carlos pidió esa noche: la sala a oscuras. Los guiones de `design/` abren ahora el Synthi encendido (`synthigme-encender-al-abrir`), y esperan once paneles.
+- **R2**: los pasos 2, 3 y 4. La cadena se paró al acabar R1, por el tope de conversaciones encadenadas: R2 la abre Carlos.
 
 Todo, también en el escritorio, y medido en el Chromium frenado: que el mueble no pierda fluidez.
 
@@ -219,7 +220,7 @@ siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si l
 - **OSC en un Linux con cortafuegos** (P1): lo que mandan otros aparatos no entra si el puerto 57121/udp está cerrado, y en el ordenador de pruebas lo está. No se ha tocado. Se abre con `sudo ufw allow 57121/udp`.
 - **Safari de verdad** (P1): sin un Mac ni un iPhone, solo se prueba su motor. Se podría en los Mac de GitHub Actions, que gastan cuota, o con un iPhone prestado.
 
-- **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, etiquetas de cinta, el orden), al final de `design/regleta/DISENO.md`.
+- **La regleta** (R1 y R2): lo que se ha dado por bueno sin que lo dijera (abrir siempre apagado, las teclas `E`, `O` y `L`, cada aparato de la sala con su llave, etiquetas de cinta), al final de `design/regleta/DISENO.md`.
 
 ## Para que Carlos lo escuche o lo pruebe
 
@@ -240,3 +241,6 @@ siguientes: llegar a un paso, marcar una llave, grabar otra pista, y avisar si l
 - **Realimentar con pines en Firefox** (P1): antes callaba y ahora suena. ¿Se parece a Chrome? El círculo lleva un retraso mínimo, unas milésimas.
 - **Los cinco tutoriales nuevos del secuenciador** (A6): ☰ → Aprender. Sobre todo «Relojes raros» (¿gusta cómo cojea la escala con dos osciladores?) y «Afinar el secuenciador» (¿se oye bailar el re, y se
   nota cuándo para?).
+- **La llave** (R1): al abrir, ¿se entiende que hay que girarla? Al encender, ¿entra el sonido sin golpe, y tarda lo justo? Y al apagar con algo sonando, ¿se va limpio?
+- **La sala a oscuras** (R1): ☰ → Sala a oscuras, y luego bajar la luz de los paneles. ¿Se parece a tenerlo delante con la luz apagada, o ha de verse más o menos?
+- **En el móvil, con la sala a oscuras** (R1): acercarse y alejarse. ¿Va igual de suave? En el ordenador de pruebas, sí.

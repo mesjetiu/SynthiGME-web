@@ -8,6 +8,12 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **La llave**: el Synthi se abre apagado, como el de verdad, y lo primero es girarla. Brilla abajo a la derecha del armario y vale tocarla sin acercarse. Se encienden la luz de los paneles, las cifras y el
+  osciloscopio, y el sonido entra sin golpe. Apagado se puede montar igual, no suena y no gasta batería; y al apagarlo no se pierde nada. También en ☰, en el menú de escritorio y con la `E`. Los tutoriales
+  y los sonidos de ejemplo empiezan por ella. Para saltársela: Ajustes → General → «Encenderlo al abrir».
+- **La sala, a oscuras** (☰, Ajustes → Pantalla → Luces, el menú de escritorio o la `O`): se quedan los paneles iluminados y algo de reflejo en el pupitre. Bajando además **PANEL LIGHTS**, la palanca del
+  panel D (o la `L`), solo se ven los pilotos, las cifras, los voltímetros y el osciloscopio.
+- **El teclado y la corriente, enchufados** en el panel D, con sus cables. Tocar la caja del teclado lleva a él.
 - **Los enchufes son paneles**: las cuatro placas de conectores de debajo del armario son ahora los paneles A, B, C y D, y se tratan como los demás. Doble toque para acercarlos, su ventana, su
   tecla (de la A a la D), sus notas, los menús y la aplicación de escritorio. «Reiniciar enchufes» deja sus conexiones con la tarjeta como de serie. Y están redibujados contra las fotos del
   Synthi de Cuenca, con las cajas, los conectores y los rótulos en su sitio.

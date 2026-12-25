@@ -797,6 +797,10 @@ Un tutorial son datos en `catalogo.js`: pasos con una `meta` (un mando en un mar
 
 Montajes enteros, también como datos (`catalogo.js`), con los mandos por su nombre. `montar.js` parte de lo de fábrica, les pone encima lo suyo y los abre como cualquier patch; `memoria.js` escribe lo del secuenciador y `loGrabado.js` lo guarda para deshacer. `lista.js` y `tarjeta.js` los enseñan. Se entra por ☰, por Patches o con `?sonido=<id>` (`entrada.js`). Añadir uno y medirlo: `design/sonidos/LEEME.md`.
 
+### 3.6.5 La llave y las luces
+
+El Synthi se abre apagado. `utils/corriente.js` guarda si está encendido, PANEL LIGHTS y la luz de la sala, y dice cuánta luz le llega a cada sitio (`luces()`); `encendido.js` gira la llave. Apagado, todo se monta igual en un `AudioContext` suspendido, y solo `AudioEngine.despertar()` lo reanuda. La luz la aplican el lienzo (`utils/escenaMueble.js`, `ui/capasVivas.js`) y, en HTML, un velo por panel (`ui/velosPaneles.js`). Lo que se toca está en `ui/panelD.js`, y la llave que brilla al abrir, en `ui/llave.js`. Sucesos: `synth:alternarEncendido` lo pide, y `synth:encendidoChange`, `synth:visoresChange` y `synth:lucesChange` lo cuentan. Por qué así: `design/regleta/DISENO.md`.
+
 ### 3.7 Internacionalización (`src/assets/js/i18n/`)
 
 Sistema de i18n basado en YAML con generación automática de locales.
@@ -1741,6 +1745,9 @@ El sistema usa un singleton `KeyboardShortcutsManager` que:
 
 | Acción | Tecla | Descripción |
 |--------|-------|-------------|
+| `encender` | `E` | Encender o apagar el Synthi (la llave) |
+| `salaAOscuras` | `O` | La sala, a oscuras o con luz |
+| `panelLights` | `L` | La luz de los paneles |
 | `mute` | `M` | Mute global / panic button — silencia toda la salida |
 | `record` | `R` | Iniciar/detener grabación de audio |
 | `patches` | `P` | Abrir/cerrar navegador de patches |
@@ -1754,6 +1761,7 @@ El sistema usa un singleton `KeyboardShortcutsManager` que:
 | `panel5` | `5` | Extraer/devolver el Panel 5 reutilizando su geometría PiP recordada |
 | `panel6` | `6` | Extraer/devolver el Panel 6 reutilizando su geometría PiP recordada |
 | `panelOutput` | `7` | Extraer/devolver el Panel de salida reutilizando su geometría PiP recordada |
+| `panelA`…`panelD` | `A`…`D` | Lo mismo con los paneles de los enchufes |
 | `overview` | `0` | Extraer/devolver todos los paneles recordados |
 
 ### Teclas Reservadas

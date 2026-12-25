@@ -13,7 +13,8 @@ diciembre de 2026: `module_research/<módulo>/comprobacion_2026-12.md` o `NOTAS.
 
 ### 1.7 Los enchufes y los cables
 
-**La regleta** (los enchufes entre los paneles de arriba y el pupitre) y la llave de encendido, pedidas por Carlos el 24-dic-2026: `design/regleta/DISENO.md`, en la cadena (R1 y R2).
+**La regleta** (los enchufes entre los paneles de arriba y el pupitre) y la llave de encendido, pedidas por Carlos el 24-dic-2026: `design/regleta/DISENO.md`. Los paneles, la llave y las luces
+están hechos (25-dic-2026); quedan las clavijas, la caja de conexiones y MIC AMP (R2 de la cadena).
 Lo que sigue es la idea de antes, que para el osciloscopio y el frecuencímetro sigue aplazada.
 
 El Synthi no se conecta solo con pines: tiene enchufes a la vista, y en la web son

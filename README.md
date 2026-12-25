@@ -20,8 +20,8 @@ Puedes usar el sintetizador ahora mismo entrando en el siguiente enlace:
 También hay una aplicación de escritorio para Windows y Linux, con menú completo, OSC y audio multicanal (16 salidas y 12 entradas en Linux). **Todavía no hay descargas publicadas**: de momento hay que compilarla ([DEVELOPMENT.md](DEVELOPMENT.md)). En Linux salen un `.deb` (el que conviene en Ubuntu y Debian) y un AppImage, que no se instala.
 
 ### ▶️ Primeros pasos
-1. Abre el enlace. El sonido se activa con el primer clic o toque (lo exige el navegador). En el móvil, gíralo en horizontal.
-2. **Doble clic** (o doble toque) sobre un panel para acercarte; repítelo para volver. También valen la rueda con `Ctrl` y el pellizco. Las teclas `1`-`7` sacan cada panel a una ventana.
+1. Abre el enlace y **gira la llave**, que brilla abajo a la derecha del armario: el Synthi se abre apagado, y basta un clic o un toque en ella. En el móvil, ponlo en horizontal.
+2. **Doble clic** (o doble toque) sobre un panel para acercarte; repítelo para volver. También valen la rueda con `Ctrl` y el pellizco. Las teclas `1`-`7`, y de la `A` a la `D` para los enchufes, sacan cada panel a una ventana.
 3. Como en el Synthi 100 original, **nada suena hasta que se conecta**: sube el nivel de una onda de un oscilador (panel 3), pon en la matriz de audio (panel 5) un pin entre esa onda y un canal de salida, enciende el interruptor de ese canal y sube su fader (panel 7).
 4. ¿Mejor paso a paso? En ☰, arriba a la derecha, **Aprender** abre los tutoriales. Y **Sonidos de ejemplo**, catorce montajes listos para abrir y tocar. Ahí están también los patches, los teclados, grabar, los ajustes…
 
@@ -104,6 +104,9 @@ Casi todos se pueden cambiar en Ajustes › Manejo › Atajos de teclado.
 
 | Tecla | Acción |
 |-------|--------|
+| `E` | Encender o apagar el Synthi, como la llave |
+| `O` | La sala, a oscuras o con luz |
+| `L` | La luz de los paneles (PANEL LIGHTS) |
 | `M` | Silenciar/activar audio (Mute global) |
 | `R` | Iniciar/detener grabación |
 | `P` | Abrir navegador de Patches |
@@ -112,7 +115,7 @@ Casi todos se pueden cambiar en Ajustes › Manejo › Atajos de teclado.
 | `Shift+I` | Reinicializar (Panic) |
 | `Ctrl+Z` | Deshacer |
 | `Ctrl+U` | Rehacer |
-| `1`-`7` | Sacar cada panel a una ventana, donde se dejó la última vez, y devolverlo |
+| `1`-`7`, `A`-`D` | Sacar cada panel a una ventana, donde se dejó la última vez, y devolverlo |
 | `8` | Mostrar u ocultar los teclados |
 | `9` / `0` | Sacar todos los paneles / devolverlos todos |
 | `Alt` / `Ctrl` (mantener) | Ver los números de los paneles / resaltar el flujo de señal |

@@ -1,6 +1,6 @@
 # La regleta: los enchufes y la llave de encendido
 
-**Por hacer**, en la cadena (`CADENA-2.md`, R1 y R2). Encargo de Carlos (24-dic-2026): que los enchufes que hay entre los paneles de arriba y el pupitre sirvan, que se vea a dónde va cada
+**Hechos los pasos 0 y 1** (25-dic-2026, R1): el dibujo, los paneles A, B, C y D, la llave y las luces. **Quedan el 2, el 3 y el 4** (R2 de `CADENA-2.md`). Encargo de Carlos (24-dic-2026): que los enchufes que hay entre los paneles de arriba y el pupitre sirvan, que se vea a dónde va cada
 cosa y se pueda cambiar ahí mismo, sobre todo en el escritorio; que el del teclado esté siempre ocupado por su cable; y que el interruptor encienda y apague el Synthi,
 y sea lo primero que se hace al arrancar. Sustituye a lo aplazado en `QUE-FALTA.md`, 1.7, en lo que toca a la regleta.
 
@@ -99,10 +99,32 @@ La tabla se queda para quien prefiera verlo todo junto.
 - **Los tutoriales y los sonidos de ejemplo empiezan por la llave** si está apagado; abrir un enlace a un sonido y girarla ya lo hace sonar.
 - En Ajustes: «Encenderlo al abrir», apagado de serie, para quien lo use a diario. El navegador pedirá igualmente un toque.
 
-## Antes de nada: el dibujo no es todavía el de las fotos
+### Cómo está hecha
 
-Comparado el 24-dic-2026 `mueble_armario_plano.svg` con las fotos 05, 06, 08, 12, 13, 15, 17 y 18. Están todos los enchufes y en su orden, pero el dibujo es una
-simplificación. Se corrige en `design/mueble/generar_mueble.py` (`xlr`, `peine`, `caja_metal`, `bahias`, `regleta`), normalizado como un plano: ni la perspectiva ni los torcidos de la foto.
+- `utils/corriente.js` dice si está encendido y cuánta luz hay; no sabe nada de la interfaz y todos le preguntan. `encendido.js` gira la llave: reanuda y para el motor de audio (y el segundo del
+  multicanal). El motor se monta igual estando apagado, en un contexto suspendido; `AudioEngine.despertar()` es el único sitio que lo reanuda.
+- `ui/panelD.js` son las piezas que se tocan (llave, palanca y caja del teclado), encima del dibujo, en los sitios de `utils/regletaMedidas.js`. `ui/llave.js`, la que brilla mientras está apagado: se coloca con
+  la cuenta del aro de los tutoriales, así que vale en el lienzo, plano y en su ventana.
+- `dspEnabled` (Ajustes) es otra cosa: con el motor quitado, el Synthi se enciende y hace de mando a distancia, sin sonar.
+
+### Dos luces: la sala y PANEL LIGHTS
+
+Carlos (25-dic-2026), con los dibujos delante y la palanca rodeada: «Habrá que poner un modo de iluminación con sala a oscuras incluso». Son dos luces independientes:
+
+| | PANEL LIGHTS subida | bajada, o el Synthi apagado |
+|---|---|---|
+| **Sala con luz** | todo se ve entero | el armario, más apagado |
+| **Sala a oscuras** | el armario iluminado y algo de reflejo en el pupitre | solo pilotos, cifras, voltímetros y osciloscopio (encendido) |
+
+- El reparto está en una tabla, `REPARTO`, en `utils/corriente.js`: cuánto le llega a cada sitio de cada luz. Se cambia ahí.
+- En la vista general, cada pieza del lienzo se multiplica por su luz (`utils/escenaMueble.js`); lo que luce solo se pinta con toda (`ui/capasVivas.js`). De cerca y en las ventanas, un velo negro por panel con
+  agujeros donde algo luce (`ui/velosPaneles.js`). Con toda la luz no se pinta nada de más.
+- La palanca y la sala se recuerdan; la llave, no.
+
+## El dibujo, contra las fotos (hecho)
+
+Lo que salió al comparar el 24-dic-2026 `mueble_armario_plano.svg` con las fotos 05, 06, 08, 12, 13, 15, 17 y 18, y que ya está corregido en `design/mueble/regleta.py`, normalizado como un plano: ni la
+perspectiva ni los torcidos de la foto. La columna «En el dibujo» es lo que había antes.
 
 | | En las fotos | En el dibujo |
 |---|---|---|
@@ -122,14 +144,25 @@ simplificación. Se corrige en `design/mueble/generar_mueble.py` (`xlr`, `peine`
 | **Alturas, panel 4** | OPTION y MAINS bajos, DOUBLE KEYBOARD mediano, CONTROL PATCHBOARD alto | los tres primeros iguales; MAINS y PANEL LIGHTS, algo más bajos |
 | **Encima de MAINS** | la etiqueta del Gabinete y, debajo, una pegatina dorada de una empresa | solo la del Gabinete |
 
+**Las medidas**, en px de una placa de 760 × 176 (el ancho de un panel; todos los recuadros acaban en y = 162):
+
+| Placa | Recuadros (ancho) |
+|---|---|
+| A | PAN OUTPUTS, 236; INDIVIDUAL CHANNEL OUTPUTS, 472; 20 entre los dos y 16 a cada lado |
+| B | EXTERNAL TREATMENT DEVICES, 456, en el centro |
+| C | INPUT AMPLIFIERS y MIC AMP, 590: diez celdas de 59 |
+| D | OPTION, 153 × 92; CONTROL PATCHBOARD, 170 × 150; DOUBLE KEYBOARD, 101 × 116; PANEL LIGHTS y MAINS, 210 × 96 |
+
+Un XLR macho mide 37 × 60; uno hembra, 47 × 60. Los de MIC AMP tienen cinco agujeros. El hueco entre los paneles y el pupitre es algo más alto de lo que sale en las fotos: así cabe la etiqueta del Gabinete.
+
 La letra y los rótulos que coinciden están bien. La pegatina dorada lleva la dirección y el teléfono de una empresa: **no se dibuja sin que Carlos lo diga**. La caja de OPTION 1 es de
 un segundo teclado que la web no tiene: propuesto dibujarla, como en la foto, sin que haga nada.
 
 ## En qué orden
 
-0. **El dibujo, igual que las fotos**, en los dos armarios (el hundido y el de frente), con las fotos al lado para comparar.
+0. *(Hecho.)* **El dibujo, igual que las fotos**, en los dos armarios (el hundido y el de frente), con las fotos al lado para comparar.
    Y las cuatro placas, **convertidas en los paneles A, B, C y D**, con todo lo de los otros.
-1. **La llave** (y el alumbrado), con la caja del teclado y el cable de la corriente siempre puestos. Es lo que ve todo el mundo.
+1. *(Hecho.)* **La llave** (y el alumbrado), con la caja del teclado y el cable de la corriente siempre puestos. Es lo que ve todo el mundo.
 2. **Clavijas y etiquetas**: que la regleta diga la verdad de lo que hay en Ajustes. Tocar una lleva a su tabla.
 3. **La caja de conexiones**, con los canales de la tarjeta.
 4. **Los programas del sistema**, en Linux. Y MIC AMP.
@@ -153,3 +186,6 @@ Dijo que se haga («hay que hacer esto bien») sin entrar en estas; se hace lo p
 3. **Antes que los tutoriales que quedan**, en cuanto acabe A6.
 4. **La pegatina dorada, sin dibujar**; la caja «KEYBOARD B» de OPTION, dibujada y sin función.
 5. **Los nombres A, B, C y D**: los propuso él, sin darle importancia.
+6. **Las teclas**: `E` para la llave, `O` para la sala a oscuras y `L` para PANEL LIGHTS. Se cambian en Ajustes.
+7. **En una sala compartida, cada aparato tiene su llave.** Si el que lleva el secuenciador está apagado, no corre.
+8. **Cuánto se ve a oscuras** (`REPARTO`): a ojo, sin una foto del Synthi con la sala apagada.

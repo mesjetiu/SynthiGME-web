@@ -32,7 +32,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
-from piezas_svg import (TINTA, TEXTO, f, escape, texto, texto_en_cajas, grabado, rect, linea,  # noqa: E402
+from piezas_svg import (TINTA, TEXTO, f, escape, sin_derivas, texto, texto_en_cajas, grabado, rect, linea,  # noqa: E402
                         triangulo, flecha_recta, flecha_grabada, flecha_doble, capa,
                         documento, barra_titulo, degradado_tornillo)
 from piezas_svg import tornillo as _tornillo  # noqa: E402
@@ -85,14 +85,14 @@ CENTROS.update({'joyL.v': (89.0, 200.5), 'joyL.h': (89.0, 283.5),
 
 def adornos_canal_defs():
     d = []
-    d.append(f'<g id="p7-tri">{triangulo(0.38, -36.55, -30.7, 6.8)}</g>')
+    d.append(f'<g id="p7-tri">{triangulo(0, -36.55, -30.7, 6.8)}</g>')
     d.append('<g id="p7-flecha-izq">' + flecha_grabada(
         (-34.97, 11.01), (-33.62, 16.92), (-27.65, 24.96), 54.9, 7.86, (2.47, 2.08), 0.27, 0.58) + '</g>')
     d.append('<g id="p7-flecha-der">' + flecha_grabada(
-        (34.98, 11.5), (33.66, 16.73), (28.09, 25.09), 123.0, 7.98, (2.37, 2.31), 0.30, 0.50) + '</g>')
+        (34.97, 11.01), (33.62, 16.92), (27.65, 24.96), 125.1, 7.86, (2.08, 2.47), 0.27, 0.58) + '</g>')
     # Rótulos: tinta medida (x0, x1, arriba, base). Bold, como en la foto.
-    d.append('<g id="p7-filter">' + texto('FILTER', -38.85, 4.5, 'bold', x0=-15.0, x1=16.3) + '</g>')
-    d.append('<g id="p7-pan">' + texto('PAN', -39.6, 4.6, 'bold', x0=-9.2, x1=10.0) + '</g>')
+    d.append('<g id="p7-filter">' + texto('FILTER', -38.85, 4.5, 'bold', x0=-15.65, x1=15.65) + '</g>')
+    d.append('<g id="p7-pan">' + texto('PAN', -39.6, 4.6, 'bold', x0=-9.6, x1=9.6) + '</g>')
     # Las minúsculas no son más finas que las mayúsculas: son más pequeñas
     # (x de 2,6). Siguen en Bold.
     for ident, s, x0, x1, base in (('p7-low', 'low', -28.0, -16.5, 30.8),
@@ -132,7 +132,7 @@ def _usar(ident, centro, ajuste, etiqueta):
 
 def adornos_canales():
     a = []
-    for k, tri, izq, der, rot, mi, md in AJUSTE_CANALES:
+    for k, tri, izq, der, rot, mi, md in sin_derivas(AJUSTE_CANALES, [(2, 3)]):
         c = CENTROS[k]
         filtro = k.endswith('filter')
         a.append(_usar('p7-tri', c, tri, k + ' ▼'))
@@ -155,8 +155,8 @@ Y10, Y0 = 583.7 - Y_FADER, 697.2 - Y_FADER     # rayas del 10 y del 0
 
 def fader_defs():
     d = []
-    d.append('<g id="p7-off">' + texto('OFF', -91.0, 3.7, 'bold', x0=-7.9, x1=6.6) + '</g>')
-    d.append('<g id="p7-level">' + texto('LEVEL', -61.45, 3.65, 'medium', x0=-12.0, x1=11.8) + '</g>')
+    d.append('<g id="p7-off">' + texto('OFF', -91.0, 3.7, 'bold', x0=-7.25, x1=7.25) + '</g>')
+    d.append('<g id="p7-level">' + texto('LEVEL', -61.45, 3.65, 'medium', x0=-11.9, x1=11.9) + '</g>')
     paso = (Y0 - Y10) / 10
     for ident, lado in (('p7-escala-izq', -1), ('p7-escala-der', 1)):
         e = []
@@ -195,7 +195,7 @@ AJUSTE_FADER = [
 
 def faders():
     a = []
-    for k, (off, level, ei, ed) in enumerate(AJUSTE_FADER, start=1):
+    for k, off, level, ei, ed in sin_derivas([(k, *fila) for k, fila in enumerate(AJUSTE_FADER, start=1)], [(3, 4)]):
         c = CENTROS[f'ch{k}.fader']
         a.append(_usar('p7-agujeros', c, (0, 0), f'Canal {k}: ranura, piloto y tornillo'))
         a.append(_usar('p7-off', c, off, f'Canal {k}: OFF'))
@@ -211,7 +211,7 @@ def faders():
 
 def range_defs():
     d = []
-    d.append(f'<g id="p7-range-tri">{triangulo(-0.82, -37.18, -30.75, 7.3)}</g>')
+    d.append(f'<g id="p7-range-tri">{triangulo(0, -37.18, -30.75, 7.3)}</g>')
     d.append('<g id="p7-range">' + texto('RANGE', -39.6, 4.75, 'bold', x0=-24.25, x1=9.95) + '</g>')
     d.append('<g id="p7-doble-v">' + flecha_doble(
         (22.15, -52.7), (22.06, -32.8), (8.42, 2.10, 0.28), (7.43, 2.31, 0.25), 0.86) + '</g>')
@@ -231,7 +231,7 @@ AJUSTE_RANGE = [
 
 def joysticks():
     j = []
-    for k, tri, rot, fl in AJUSTE_RANGE:
+    for k, tri, rot, fl in sin_derivas(AJUSTE_RANGE):
         c = CENTROS[k]
         j.append(_usar('p7-range-tri', c, tri, k + ' ▼'))
         j.append(_usar('p7-range', c, rot, k + ' RANGE'))

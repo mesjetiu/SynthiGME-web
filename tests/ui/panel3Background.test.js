@@ -177,8 +177,8 @@ describe('Panel 3 - fondo vectorial', () => {
     tris.forEach(([x0, y0, x1, y1, xp, yp], k) => {
       assert.ok(y0 === y1 && Math.abs(x1 - x0 - 5.83) < 0.02, `▼ ${k + 1}: ancho ${x1 - x0}`);
       assert.ok(Math.abs(yp - y0 - 5.01) < 0.02, `▼ ${k + 1}: alto ${yp - y0}`);
-      // al paso de la serigrafía, 54,117 (los mandos de la web van a 54,296)
-      assert.ok(Math.abs(xp - (-1.01 + 54.117 * k)) < 0.01, `▼ ${k + 1} en x=${xp}`);
+      // en el eje de su mando (al paso de la web, 54,296), descontado el desplazamiento común de 0,55
+      assert.ok(Math.abs(xp - (-0.55 + 54.296 * k)) < 0.01, `▼ ${k + 1} en x=${xp}`);
     });
   });
 

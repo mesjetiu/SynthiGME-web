@@ -40,7 +40,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
-from piezas_svg import (TINTA, TEXTO, f, escape, texto, trazos, rect, linea,  # noqa: E402
+from piezas_svg import (TINTA, TEXTO, f, escape, sin_derivas, texto, trazos, rect, linea,  # noqa: E402
                         polilinea, arco, triangulo, punta, flecha_recta, capa,
                         documento, barra_titulo, degradado_tornillo, fuente, UNIVERS)
 from piezas_svg import tornillo as _tornillo  # noqa: E402
@@ -446,9 +446,9 @@ def adornos_defs():
     """▼ de cada fila, CHANNEL y cada cifra, relativos al centro del mando."""
     d = []
     # ▼ ajustados a la plantilla de los 8 de su fila (origen, la columna 1)
-    for fila, (cx, arriba, punta_y, ancho) in (('octavas', (-0.30, -37.75, -32.11, 6.52)),
-                                               ('entradas', (-0.18, -39.52, -33.73, 6.69)),
-                                               ('envios', (-0.59, -37.95, -32.40, 6.54))):
+    for fila, (cx, arriba, punta_y, ancho) in (('octavas', (0, -37.75, -32.11, 6.52)),
+                                               ('entradas', (0, -39.52, -33.73, 6.69)),
+                                               ('envios', (0, -37.95, -32.40, 6.54))):
         d.append(f'<g id="p2-tri-{fila}">{triangulo(cx, arriba, punta_y, ancho)}</g>')
     # CHANNEL: tinta de la plantilla de los 8 (origen, el canal 1)
     d.append('<g id="p2-channel">' + texto('CHANNEL', -42.3, ALTO, 'medium', x0=-24.4, x1=16.3,
@@ -512,7 +512,7 @@ def octavas():
                       ('FREQUENCY', 388.7, 439.6)):
         o.append(texto(s, 476.4, 3.6, 'medium', x0=x0, x1=x1, grueso=G_SYNTHI))
     o.append(texto('(Hz)', 476.4, 3.6, 'medium', x0=447.2, x1=464.4, grueso=G_SYNTHI))
-    for k, (tri, frec) in enumerate(AJUSTE_OCTAVAS, start=1):
+    for k, tri, frec in sin_derivas([(k, *fila) for k, fila in enumerate(AJUSTE_OCTAVAS, start=1)]):
         c = CENTROS[f'oct{k}']
         o.append(_usar('p2-tri-octavas', c, tri, f'octavas {k} ▼'))
         o.append(_usar(f'p2-frec-{FRECUENCIAS[k - 1]}', c, frec, f'octavas {k} rótulo'))
@@ -521,7 +521,7 @@ def octavas():
 
 def entradas():
     e = []
-    for k, (tri, canal, cifra) in enumerate(AJUSTE_ENTRADAS, start=1):
+    for k, tri, canal, cifra in sin_derivas([(k, *fila) for k, fila in enumerate(AJUSTE_ENTRADAS, start=1)]):
         c = CENTROS[f'ent{k}']
         e.append(_usar('p2-tri-entradas', c, tri, f'entrada {k} ▼'))
         e.append(_usar('p2-channel', c, canal, f'entrada {k} CHANNEL'))
@@ -535,7 +535,7 @@ def envios():
     e.append(texto('LEVEL', 670.3, 3.6, 'medium', x0=196.0, x1=220.8, grueso=G_SYNTHI))
     e.append(texto('RETURN', 670.3, 3.6, 'medium', x0=533.1, x1=566.9, grueso=G_SYNTHI))
     e.append(texto('LEVEL', 670.3, 3.6, 'medium', x0=573.6, x1=598.9, grueso=G_SYNTHI))
-    for k, (tri, cifra) in enumerate(AJUSTE_ENVIOS, start=1):
+    for k, tri, cifra in sin_derivas([(k, *fila) for k, fila in enumerate(AJUSTE_ENVIOS, start=1)]):
         c = CENTROS[f'env{k}']
         nombre = f'envío {k}' if k <= 4 else f'retorno {k - 4}'
         e.append(_usar('p2-tri-envios', c, tri, f'{nombre} ▼'))

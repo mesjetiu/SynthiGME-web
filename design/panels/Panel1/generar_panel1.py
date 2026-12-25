@@ -41,7 +41,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
-from piezas_svg import (TINTA, TEXTO, f, escape, texto, rect, capa, documento,  # noqa: E402
+from piezas_svg import (TINTA, TEXTO, f, escape, sin_derivas, texto, rect, capa, documento,  # noqa: E402
                         triangulo)
 
 SALIDA = os.path.join(AQUI, 'panel1_source.svg')
@@ -376,11 +376,11 @@ def adornos_defs():
     rasterizado y desenfocado como la foto, a la plantilla promediada de
     todos los mandos de su tipo."""
     d = []
-    d.append(f'<g id="p1-tri">{triangulo(0.06, -38.83, -32.58, 7.1)}</g>')
+    d.append(f'<g id="p1-tri">{triangulo(0, -38.83, -32.58, 7.1)}</g>')
     d.append('<g id="p1-flecha-izq">' + flecha_grabada(
         (-35.77, 11.97), (-33.68, 18.64), (-28.06, 25.4), 53.1, 3.72, (0.91, 0.76), 0.53) + '</g>')
     d.append('<g id="p1-flecha-der">' + flecha_grabada(
-        (35.62, 11.86), (33.48, 18.43), (27.58, 25.41), 128.4, 3.6, (0.87, 1.25), 0.27) + '</g>')
+        (35.77, 11.97), (33.68, 18.64), (28.06, 25.4), 126.9, 3.72, (0.76, 0.91), 0.53) + '</g>')
     return d
 
 
@@ -391,14 +391,14 @@ def _usar(ident, cx, cy, ajuste, etiqueta):
 
 def adornos():
     a = []
-    for k, tri, izq, der in AJUSTE_FLECHAS:
+    for k, tri, izq, der in sin_derivas(AJUSTE_FLECHAS, [(2, 3)]):
         cx, cy = CENTROS[k]
         a.append(_usar('p1-tri', cx, cy, tri, k + ' ▼'))
         a.append(_usar('p1-flecha-izq', cx, cy, izq, k + ' ↘'))
         a.append(_usar('p1-flecha-der', cx, cy, der, k + ' ↙'))
-    for k, tri in AJUSTE_TRIANGULO:
+    for k, tri in sin_derivas(AJUSTE_TRIANGULO):
         cx, cy = CENTROS[k]
-        a.append(_usar('p1-tri', cx, cy, (tri[0] + DESFASE_TRIANGULO[0], tri[1] + DESFASE_TRIANGULO[1]), k + ' ▼'))
+        a.append(_usar('p1-tri', cx, cy, (0, tri[1] + DESFASE_TRIANGULO[1]), k + ' ▼'))
     return a
 
 

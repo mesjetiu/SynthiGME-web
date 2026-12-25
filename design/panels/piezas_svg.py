@@ -240,6 +240,22 @@ def arco(cx, cy, r, desde, hasta, grosor, color=TINTA):
             f'style="fill:none;stroke:{color};stroke-width:{f(grosor)}"/>')
 
 
+def sin_derivas(tabla, parejas=()):
+    """La tabla AJUSTE_* de un panel (filas: mando y desplazamientos medidos en
+    la foto) sin lo que cada mando se aparta de los demás, que es de la foto:
+    todos en el eje de su mando y a la altura media de su columna. En una pareja
+    (columna izquierda, derecha) queda además lo que se abren o cierran, igual a
+    los dos lados."""
+    n = len(tabla)
+    media = lambda c, e: sum(fila[c][e] for fila in tabla) / n
+    comun = {c: (0, round(media(c, 1), 2)) for c in range(1, len(tabla[0]))}
+    for i, d in parejas:
+        x = round((media(i, 0) - media(d, 0)) / 2, 2)
+        y = round((media(i, 1) + media(d, 1)) / 2, 2)
+        comun[i], comun[d] = (x, y), (-x, y)
+    return [(fila[0], *(comun[c] for c in range(1, len(fila)))) for fila in tabla]
+
+
 def triangulo(cx, arriba, punta, ancho, relleno=TINTA):
     """▼ que señala el cero de un mando."""
     return (f'<path d="M {f(cx - ancho / 2)},{f(arriba)} L {f(cx + ancho / 2)},{f(arriba)} '

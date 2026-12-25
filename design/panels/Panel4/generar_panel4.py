@@ -39,7 +39,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
-from piezas_svg import (TINTA, TEXTO, f, escape, texto, texto_en_cajas, trazos, rect, linea,  # noqa: E402
+from piezas_svg import (TINTA, TEXTO, f, escape, sin_derivas, texto, texto_en_cajas, trazos, rect, linea,  # noqa: E402
                         arco, triangulo, capa, documento, barra_titulo,
                         degradado_tornillo, fuente, UNIVERS)
 from piezas_svg import tornillo as _tornillo  # noqa: E402
@@ -371,12 +371,28 @@ ROTULOS = [
 ]
 
 
+# Ejes de las columnas (los de los mandos) y lo que no va centrado en ellos.
+EJES = (95.5, 189.75, 283.75, 378.25, 472.5, 566.0, 660.25)
+FUERA_DEL_EJE = ('1V/oct', 'V/oct.', 'ON', 'KBD')
+
+
+def centrados(rotulos):
+    """Cada renglón (una o varias palabras), centrado en el eje de su columna."""
+    renglones = {}
+    for r in rotulos:
+        eje = min(EJES, key=lambda e: abs(e - (r[1] + r[2]) / 2))
+        renglones.setdefault((eje, r[3], r[0] in FUERA_DEL_EJE), []).append(r)
+    for (eje, _, fuera), palabras in renglones.items():
+        dx = 0 if fuera else eje - (min(p[1] for p in palabras) + max(p[2] for p in palabras)) / 2
+        yield from ((s, x0 + dx, x1 + dx, *resto) for s, x0, x1, *resto in palabras)
+
+
 def rotulos():
     # La sexta columna: True = minúsculas (alto de la x), 'bold' = Microgramma
     # Bold sin engordar (SLEW RATE, más gruesa en la foto).
     r = [texto(s, base, alto, 'bold', x0=x0, x1=x1) if minus == 'bold' else
          texto(s, base, alto, 'medium', x0=x0, x1=x1, minus=minus, grueso=G)
-         for s, x0, x1, base, alto, minus in ROTULOS]
+         for s, x0, x1, base, alto, minus in centrados(ROTULOS)]
     # INVERTOR/BUFFER: sin barra, más fino y gris
     r.append(texto('INVERTOR/BUFFER', 375.5, 4.2, 'medium', x0=622.2, x1=697.7, relleno='#5c5753'))
     return r
@@ -419,26 +435,26 @@ def adornos_defs():
     # flechas, el − y el + van aparte, porque cada uno se desplaza por su
     # cuenta de un mando a otro.
     d.append(f'<g id="p4-bipolar-tri">{triangulo(0, -40.8, -34.8, 7.6)}</g>')
-    # Las flechas son curvas (arcos alrededor del mando) y la de la derecha
-    # no es la simétrica exacta de la izquierda: cada una, medida aparte.
+    # Las flechas son curvas (arcos alrededor del mando), y la de la derecha,
+    # la simétrica de la izquierda.
     izq = flecha_grabada((-35.15, 10.3), (-32.3, 17.6), (-26.05, 24.5), 50.2, 8.25, (2.5, 2.45), 0.31)
-    der = flecha_grabada((34.1, 10.65), (31.6, 17.6), (24.4, 25.8), 130.7, 8.35, (2.6, 2.35), 0.25)
+    der = flecha_grabada((35.15, 10.3), (32.3, 17.6), (26.05, 24.5), 129.8, 8.25, (2.45, 2.5), 0.31)
     d.append(f'<g id="p4-bipolar-izq">{izq}</g>')
     d.append(f'<g id="p4-bipolar-der">{der}</g>')
-    d.append(f'<g id="p4-bipolar-menos">{rect(-24.9, 28.0, -20.0, 28.7)}</g>')
-    d.append(f'<g id="p4-bipolar-mas">{rect(17.55, 28.1, 22.35, 28.8)}{rect(19.6, 26.05, 20.3, 30.85)}</g>')
+    d.append(f'<g id="p4-bipolar-menos">{rect(-23.6, 28.05, -18.8, 28.75)}</g>')
+    d.append(f'<g id="p4-bipolar-mas">{rect(18.8, 28.05, 23.6, 28.75)}{rect(20.85, 26.0, 21.55, 30.8)}</g>')
     # Unipolar (referencia: Voltage B): solo el ▼
-    d.append(f'<g id="p4-unipolar-tri">{triangulo(-0.25, -39.2, -32.6, 8.0)}</g>')
+    d.append(f'<g id="p4-unipolar-tri">{triangulo(0, -39.2, -32.6, 8.0)}</g>')
     # Slew limiter (referencia: el 1)
-    sl = [triangulo(-0.3, -39.0, -32.2, 7.4)]
+    sl = [triangulo(0, -39.0, -32.2, 7.4)]
     sl.append(flecha_grabada((-35.05, 10.95), (-32.25, 17.95), (-26.3, 25.0), 51.5, 8.4, (2.5, 2.5), 0.30))
-    sl.append(flecha_grabada((34.0, 11.1), (31.55, 17.85), (25.25, 25.35), 128.5, 7.8, (2.55, 2.45), 0.26))
+    sl.append(flecha_grabada((35.05, 10.95), (32.25, 17.95), (26.3, 25.0), 128.5, 8.4, (2.5, 2.5), 0.30))
     sl.append(texto('1mS', 32.3, 3.9, 'medium', x0=-32.2, x1=-18.0, grueso=0.4))
     sl.append(texto('1S', 32.3, 3.9, 'medium', x0=22.3, x1=30.2, grueso=0.4))
     d.append(f'<g id="p4-slew">{"".join(sl)}</g>')
     # Vernier (referencia: el del PVC): agujero de arriba y los dos de abajo
-    d.append(f'<g id="p4-vernier-arriba">{_agujero(-0.5, -36.6, 3.9)}</g>')
-    d.append(f'<g id="p4-vernier-abajo">{_agujero(-27.0, 25.4, 3.8)}{_agujero(26.3, 25.4, 3.8)}</g>')
+    d.append(f'<g id="p4-vernier-arriba">{_agujero(0, -36.6, 3.9)}</g>')
+    d.append(f'<g id="p4-vernier-abajo">{_agujero(-26.65, 25.4, 3.8)}{_agujero(26.65, 25.4, 3.8)}</g>')
     return d
 
 
@@ -470,6 +486,8 @@ AJUSTE_SIGNOS = {
     (660.25, 521.0): ((6.35, 1.45), (-4.95, 1.35)),    # Offset
     (660.25, 605.5): ((1.7, -0.55), (0.0, 0.0)),       # Key 4 (el + lo tapa el mando)
 }
+# Gain y Offset llevan las flechas y los signos más cerca del mando.
+ESTRECHOS = [(660.25, 434.0), (660.25, 521.0)]
 AJUSTE_UNIPOLARES = [((378.25, 521.0), (0.0, 0.0)),   # Voltage B, referencia
                      ((472.5, 521.0), (1.25, 0.0)),   # Voltage D
                      ((566.0, 521.0), (1.0, -0.5))]   # Voltage F
@@ -493,22 +511,26 @@ def _usar(ident, cx, cy, ajuste, etiqueta):
 
 def adornos():
     a = []
-    for (cx, cy), tri, izq, der in AJUSTE_BIPOLARES:
+    tri = sin_derivas(AJUSTE_BIPOLARES)[0][1]
+    estrechos = [m for m in AJUSTE_BIPOLARES if m[0] in ESTRECHOS]
+    anchos = [m for m in AJUSTE_BIPOLARES if m[0] not in ESTRECHOS]
+    signos = sin_derivas([(c, *AJUSTE_SIGNOS[c]) for c in ESTRECHOS], [(1, 2)])[0][1:]
+    for (cx, cy), _, izq, der in sin_derivas(anchos, [(2, 3)]) + sin_derivas(estrechos, [(2, 3)]):
         a.append(_usar('p4-bipolar-tri', cx, cy, tri, 'bipolar ▼'))
-        menos, mas = AJUSTE_SIGNOS.get((cx, cy), (izq, der))
+        menos, mas = signos if (cx, cy) in ESTRECHOS else (izq, der)
         a.append(_usar('p4-bipolar-izq', cx, cy, izq, 'bipolar ↘'))
         a.append(_usar('p4-bipolar-der', cx, cy, der, 'bipolar ↙'))
         a.append(_usar('p4-bipolar-menos', cx, cy, menos, 'bipolar −'))
         a.append(_usar('p4-bipolar-mas', cx, cy, mas, 'bipolar +'))
-    for (cx, cy), aj in AJUSTE_UNIPOLARES:
+    for (cx, cy), aj in sin_derivas(AJUSTE_UNIPOLARES):
         a.append(_usar('p4-unipolar-tri', cx, cy, aj, 'unipolar ▼'))
-    for (cx, cy), aj in AJUSTE_SLEWS:
+    for (cx, cy), aj in sin_derivas(AJUSTE_SLEWS):
         a.append(_usar('p4-slew', cx, cy, aj, 'slew'))
-    for (cx, cy), arriba, abajo in AJUSTE_VERNIERS:
+    for (cx, cy), arriba, abajo in sin_derivas(AJUSTE_VERNIERS):
         a.append(_usar('p4-vernier-arriba', cx, cy, arriba, 'vernier, agujero de arriba'))
         a.append(_usar('p4-vernier-abajo', cx, cy, abajo, 'vernier, tornillos'))
     # Option 1: su ▼ propio
-    a.append(triangulo(OPTION1[0] - 0.6, OPTION1[1] - 38.1, OPTION1[1] - 30.9, 8.4))
+    a.append(triangulo(OPTION1[0], OPTION1[1] - 38.1, OPTION1[1] - 30.9, 8.4))
     # Pitch: ↗ junto a V/oct.
     for dx in (0.0, 94.0):
         a.append(flecha_grabada((153.55 + dx, 424.1), (155.7 + dx, 416.85), (162.4 + dx, 409.15),

@@ -76,9 +76,9 @@ FILA = {'n1.colour': 52.75, 'n1.level': 132.75, 'n2.colour': 222.25, 'n2.level':
 
 OSC_DESPL = (0.55, -0.05)
 
-# Columnas de los seis mandos según la serigrafía (▼ ajustados y ajuste lineal:
-# paso 54,117; los mandos de la web van a 54,296).
-COL = [-1.01 + 54.117 * k for k in range(6)]
+# Columnas de los seis mandos: las de la web (paso 54,296), descontado el
+# desplazamiento común. En la foto, a un paso de 54,117 desde −1,01.
+COL = [-OSC_DESPL[0] + 54.296 * k for k in range(6)]
 
 # ▼ (media de los seis ajustados)
 TRI_OSC = (-26.84, -21.83, 5.83)          # arriba, punta, ancho
@@ -106,16 +106,16 @@ def oscilador_defs():
     # Rótulos de los mandos (tinta medida en la plantilla)
     base, alto = LETRA_FILA1
     o.append(rotulo('LEVEL', base, alto, cx=COL[0], ancho=29.0))
-    o.append(rotulo('SHAPE', base, alto, x0=37.6, x1=68.0))
+    o.append(rotulo('SHAPE', base, alto, cx=COL[1], ancho=30.4))
     o.append(rotulo('LEVEL', base, alto, cx=COL[2], ancho=29.0))
-    o.append(rotulo('SYMMETRY', base, alto, x0=134.3, x1=181.1))
+    o.append(rotulo('SYMMETRY', base, alto, cx=COL[3], ancho=46.8))
     o.append(rotulo('LEVEL', base, alto, cx=COL[4], ancho=29.0))
     o.append(rotulo('LEVEL', base, alto, cx=COL[5], ancho=29.0))
     base, alto = LETRA_FILA2
-    o.append(rotulo('PULSE', base, alto, x0=15.48, x1=36.28))
-    o.append(rotulo('SINE', base, alto, x0=126.98, x1=141.28))
-    o.append(rotulo('TRIANGLE', base, alto, x0=199.2, x1=231.9))
-    o.append(rotulo('SAWTOOTH', base, alto, x0=249.7, x1=289.4))
+    o.append(rotulo('PULSE', base, alto, cx=(COL[0] + COL[1]) / 2, ancho=20.8))
+    o.append(rotulo('SINE', base, alto, cx=(COL[2] + COL[3]) / 2, ancho=14.3))
+    o.append(rotulo('TRIANGLE', base, alto, cx=COL[4], ancho=32.7))
+    o.append(rotulo('SAWTOOTH', base, alto, cx=COL[5], ancho=39.7))
     # Corchetes de PULSE y SINE: la pata baja sobre el ▼ de cada mando
     y, fin, g = -38.46, -35.88, 0.66
     for col, interior in ((COL[0], 11.91), (COL[1], 40.19), (COL[2], 123.18), (COL[3], 145.19)):
@@ -228,7 +228,7 @@ SIGNOS = dict(y=30.5, menos_x=-20.84, menos_largo=5.85, mas_x=22.3, mas_largo=4.
 def fila_defs():
     d = []
     arriba, punta_y, ancho = TRI_FILA
-    d.append(f'<g id="p3-tri-fila">{triangulo(FILA_DX, arriba, punta_y, ancho, relleno=TEXTO)}</g>')
+    d.append(f'<g id="p3-tri-fila">{triangulo(0, arriba, punta_y, ancho, relleno=TEXTO)}</g>')
     base, alto = LETRA_FILA
     hechos = set()
     for clave, (s, ancho_r, dx) in ROTULOS.items():

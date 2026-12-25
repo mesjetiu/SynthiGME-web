@@ -13,9 +13,9 @@
 <linearGradient id="p2-caja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#4a3d31"/><stop offset="0.5" style="stop-color:#6a5948"/><stop offset="0.97" style="stop-color:#6a5948"/><stop offset="1" style="stop-color:#9c8a69"/></linearGradient>
 <linearGradient id="p2-pantalla" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:#5a8bad"/><stop offset="1" style="stop-color:#32668b"/></linearGradient>
 <linearGradient id="p2-ventana" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#5a0b17"/><stop offset="1" style="stop-color:#6d1220"/></linearGradient>
-<g id="p2-tri-octavas"><path d="M -3.56,-37.75 L 2.96,-37.75 L -0.3,-32.11 Z" style="fill:#000000"/></g>
-<g id="p2-tri-entradas"><path d="M -3.525,-39.52 L 3.165,-39.52 L -0.18,-33.73 Z" style="fill:#000000"/></g>
-<g id="p2-tri-envios"><path d="M -3.86,-37.95 L 2.68,-37.95 L -0.59,-32.4 Z" style="fill:#000000"/></g>
+<g id="p2-tri-octavas"><path d="M -3.26,-37.75 L 3.26,-37.75 L 0,-32.11 Z" style="fill:#000000"/></g>
+<g id="p2-tri-entradas"><path d="M -3.345,-39.52 L 3.345,-39.52 L 0,-33.73 Z" style="fill:#000000"/></g>
+<g id="p2-tri-envios"><path d="M -3.27,-37.95 L 3.27,-37.95 L 0,-32.4 Z" style="fill:#000000"/></g>
 <g id="p2-channel"><text x="-24.6" y="-42.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.535px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CHANNEL</text></g>
 <g id="p2-frec-63"><text x="-5.238" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:1.207px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">63</text></g>
 <g id="p2-frec-125"><text x="-8" y="-41.15" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.547px;letter-spacing:0.742px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">125</text></g>
@@ -283,69 +283,69 @@
 <text x="350.3" y="476.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.491px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">CENTRE</text>
 <text x="388.43" y="476.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.406px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">FREQUENCY</text>
 <text x="446.99" y="476.4" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:2.18px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">(Hz)</text>
-<use href="#p2-tri-octavas" transform="translate(52.75,525.5)" inkscape:label="octavas 1 ▼"/>
-<use href="#p2-frec-63" transform="translate(52.57,526.23)" inkscape:label="octavas 1 rótulo"/>
-<use href="#p2-tri-octavas" transform="translate(146.2,525.35)" inkscape:label="octavas 2 ▼"/>
-<use href="#p2-frec-125" transform="translate(144.76,525.94)" inkscape:label="octavas 2 rótulo"/>
-<use href="#p2-tri-octavas" transform="translate(239.4,524.95)" inkscape:label="octavas 3 ▼"/>
-<use href="#p2-frec-250" transform="translate(239.28,525.54)" inkscape:label="octavas 3 rótulo"/>
-<use href="#p2-tri-octavas" transform="translate(332.85,524.6)" inkscape:label="octavas 4 ▼"/>
-<use href="#p2-frec-500" transform="translate(332.78,525.33)" inkscape:label="octavas 4 rótulo"/>
-<use href="#p2-tri-octavas" transform="translate(426.95,524.7)" inkscape:label="octavas 5 ▼"/>
-<use href="#p2-frec-1000" transform="translate(425.84,525.43)" inkscape:label="octavas 5 rótulo"/>
-<use href="#p2-tri-octavas" transform="translate(520.4,524.65)" inkscape:label="octavas 6 ▼"/>
-<use href="#p2-frec-2000" transform="translate(520.5,525.53)" inkscape:label="octavas 6 rótulo"/>
-<use href="#p2-tri-octavas" transform="translate(614.2,524.4)" inkscape:label="octavas 7 ▼"/>
-<use href="#p2-frec-4000" transform="translate(614.44,525.13)" inkscape:label="octavas 7 rótulo"/>
-<use href="#p2-tri-octavas" transform="translate(707.05,523.85)" inkscape:label="octavas 8 ▼"/>
-<use href="#p2-frec-8000" transform="translate(707.07,524.58)" inkscape:label="octavas 8 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(52.75,524.75)" inkscape:label="octavas 1 ▼"/>
+<use href="#p2-frec-63" transform="translate(52.75,525.46)" inkscape:label="octavas 1 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(146.25,524.75)" inkscape:label="octavas 2 ▼"/>
+<use href="#p2-frec-125" transform="translate(146.25,525.46)" inkscape:label="octavas 2 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(239.75,524.75)" inkscape:label="octavas 3 ▼"/>
+<use href="#p2-frec-250" transform="translate(239.75,525.46)" inkscape:label="octavas 3 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(333.25,524.75)" inkscape:label="octavas 4 ▼"/>
+<use href="#p2-frec-500" transform="translate(333.25,525.46)" inkscape:label="octavas 4 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(426.75,524.75)" inkscape:label="octavas 5 ▼"/>
+<use href="#p2-frec-1000" transform="translate(426.75,525.46)" inkscape:label="octavas 5 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(520.25,524.75)" inkscape:label="octavas 6 ▼"/>
+<use href="#p2-frec-2000" transform="translate(520.25,525.46)" inkscape:label="octavas 6 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(613.75,524.75)" inkscape:label="octavas 7 ▼"/>
+<use href="#p2-frec-4000" transform="translate(613.75,525.46)" inkscape:label="octavas 7 rótulo"/>
+<use href="#p2-tri-octavas" transform="translate(707.25,524.75)" inkscape:label="octavas 8 ▼"/>
+<use href="#p2-frec-8000" transform="translate(707.25,525.46)" inkscape:label="octavas 8 rótulo"/>
 </g>
 <g inkscape:groupmode="layer" id="p2-capa-entradas" inkscape:label="Entradas">
-<use href="#p2-tri-entradas" transform="translate(52.75,618.5)" inkscape:label="entrada 1 ▼"/>
-<use href="#p2-channel" transform="translate(52.75,618.5)" inkscape:label="entrada 1 CHANNEL"/>
-<use href="#p2-canal-1" transform="translate(52.46,618.48)" inkscape:label="entrada 1 cifra"/>
-<use href="#p2-tri-entradas" transform="translate(146,618.65)" inkscape:label="entrada 2 ▼"/>
-<use href="#p2-channel" transform="translate(145.9,618.7)" inkscape:label="entrada 2 CHANNEL"/>
-<use href="#p2-canal-2" transform="translate(145.81,619.06)" inkscape:label="entrada 2 cifra"/>
-<use href="#p2-tri-entradas" transform="translate(238.85,618.7)" inkscape:label="entrada 3 ▼"/>
-<use href="#p2-channel" transform="translate(238.7,618.8)" inkscape:label="entrada 3 CHANNEL"/>
-<use href="#p2-canal-3" transform="translate(239.02,619.06)" inkscape:label="entrada 3 cifra"/>
-<use href="#p2-tri-entradas" transform="translate(332.4,618.5)" inkscape:label="entrada 4 ▼"/>
-<use href="#p2-channel" transform="translate(332.25,618.75)" inkscape:label="entrada 4 CHANNEL"/>
-<use href="#p2-canal-4" transform="translate(332.96,618.77)" inkscape:label="entrada 4 cifra"/>
-<use href="#p2-tri-entradas" transform="translate(427.05,618.55)" inkscape:label="entrada 5 ▼"/>
-<use href="#p2-channel" transform="translate(426.95,618.65)" inkscape:label="entrada 5 CHANNEL"/>
-<use href="#p2-canal-5" transform="translate(427.91,618.77)" inkscape:label="entrada 5 cifra"/>
-<use href="#p2-tri-entradas" transform="translate(520.45,618.25)" inkscape:label="entrada 6 ▼"/>
-<use href="#p2-channel" transform="translate(520.3,618.35)" inkscape:label="entrada 6 CHANNEL"/>
-<use href="#p2-canal-6" transform="translate(521.27,618.48)" inkscape:label="entrada 6 cifra"/>
-<use href="#p2-tri-entradas" transform="translate(613.85,617.65)" inkscape:label="entrada 7 ▼"/>
-<use href="#p2-channel" transform="translate(613.65,617.6)" inkscape:label="entrada 7 CHANNEL"/>
-<use href="#p2-canal-7" transform="translate(614.33,617.75)" inkscape:label="entrada 7 cifra"/>
-<use href="#p2-tri-entradas" transform="translate(706.95,617.25)" inkscape:label="entrada 8 ▼"/>
-<use href="#p2-channel" transform="translate(706.85,617.15)" inkscape:label="entrada 8 CHANNEL"/>
-<use href="#p2-canal-8" transform="translate(708.27,617.02)" inkscape:label="entrada 8 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(52.75,618.26)" inkscape:label="entrada 1 ▼"/>
+<use href="#p2-channel" transform="translate(52.75,618.31)" inkscape:label="entrada 1 CHANNEL"/>
+<use href="#p2-canal-1" transform="translate(52.75,618.42)" inkscape:label="entrada 1 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(146.25,618.26)" inkscape:label="entrada 2 ▼"/>
+<use href="#p2-channel" transform="translate(146.25,618.31)" inkscape:label="entrada 2 CHANNEL"/>
+<use href="#p2-canal-2" transform="translate(146.25,618.42)" inkscape:label="entrada 2 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(239.75,618.26)" inkscape:label="entrada 3 ▼"/>
+<use href="#p2-channel" transform="translate(239.75,618.31)" inkscape:label="entrada 3 CHANNEL"/>
+<use href="#p2-canal-3" transform="translate(239.75,618.42)" inkscape:label="entrada 3 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(333.25,618.26)" inkscape:label="entrada 4 ▼"/>
+<use href="#p2-channel" transform="translate(333.25,618.31)" inkscape:label="entrada 4 CHANNEL"/>
+<use href="#p2-canal-4" transform="translate(333.25,618.42)" inkscape:label="entrada 4 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(426.75,618.26)" inkscape:label="entrada 5 ▼"/>
+<use href="#p2-channel" transform="translate(426.75,618.31)" inkscape:label="entrada 5 CHANNEL"/>
+<use href="#p2-canal-5" transform="translate(426.75,618.42)" inkscape:label="entrada 5 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(520.25,618.26)" inkscape:label="entrada 6 ▼"/>
+<use href="#p2-channel" transform="translate(520.25,618.31)" inkscape:label="entrada 6 CHANNEL"/>
+<use href="#p2-canal-6" transform="translate(520.25,618.42)" inkscape:label="entrada 6 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(613.75,618.26)" inkscape:label="entrada 7 ▼"/>
+<use href="#p2-channel" transform="translate(613.75,618.31)" inkscape:label="entrada 7 CHANNEL"/>
+<use href="#p2-canal-7" transform="translate(613.75,618.42)" inkscape:label="entrada 7 cifra"/>
+<use href="#p2-tri-entradas" transform="translate(707.25,618.26)" inkscape:label="entrada 8 ▼"/>
+<use href="#p2-channel" transform="translate(707.25,618.31)" inkscape:label="entrada 8 CHANNEL"/>
+<use href="#p2-canal-8" transform="translate(707.25,618.42)" inkscape:label="entrada 8 cifra"/>
 </g>
 <g inkscape:groupmode="layer" id="p2-capa-envios" inkscape:label="Envíos y retornos">
 <text x="166.438" y="670.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.626px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">SEND</text>
 <text x="195.73" y="670.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.384px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">LEVEL</text>
 <text x="532.83" y="670.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.483px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">RETURN</text>
 <text x="573.33" y="670.3" style="font-family:'Microgramma D Extended';font-weight:500;font-size:5.397px;letter-spacing:1.509px;font-kerning:none;fill:#28170b;stroke:#28170b;stroke-width:0.22;stroke-linejoin:round">LEVEL</text>
-<use href="#p2-tri-envios" transform="translate(52.75,711.55)" inkscape:label="envío 1 ▼"/>
-<use href="#p2-envio-1" transform="translate(51.99,711.78)" inkscape:label="envío 1 cifra"/>
-<use href="#p2-tri-envios" transform="translate(146.3,711.55)" inkscape:label="envío 2 ▼"/>
-<use href="#p2-envio-2" transform="translate(145.93,711.78)" inkscape:label="envío 2 cifra"/>
-<use href="#p2-tri-envios" transform="translate(239,711.75)" inkscape:label="envío 3 ▼"/>
-<use href="#p2-envio-3" transform="translate(238.27,711.78)" inkscape:label="envío 3 cifra"/>
-<use href="#p2-tri-envios" transform="translate(332.8,711.75)" inkscape:label="envío 4 ▼"/>
-<use href="#p2-envio-4" transform="translate(332.2,711.78)" inkscape:label="envío 4 cifra"/>
-<use href="#p2-tri-envios" transform="translate(427,711.45)" inkscape:label="retorno 1 ▼"/>
-<use href="#p2-envio-1" transform="translate(426.43,711.63)" inkscape:label="retorno 1 cifra"/>
-<use href="#p2-tri-envios" transform="translate(520.45,711.2)" inkscape:label="retorno 2 ▼"/>
-<use href="#p2-envio-2" transform="translate(519.93,711.63)" inkscape:label="retorno 2 cifra"/>
-<use href="#p2-tri-envios" transform="translate(613.95,710.8)" inkscape:label="retorno 3 ▼"/>
-<use href="#p2-envio-3" transform="translate(613.28,711.34)" inkscape:label="retorno 3 cifra"/>
-<use href="#p2-tri-envios" transform="translate(707.2,710.5)" inkscape:label="retorno 4 ▼"/>
-<use href="#p2-envio-4" transform="translate(706.64,710.9)" inkscape:label="retorno 4 cifra"/>
+<use href="#p2-tri-envios" transform="translate(52.75,711.32)" inkscape:label="envío 1 ▼"/>
+<use href="#p2-envio-1" transform="translate(52.75,711.58)" inkscape:label="envío 1 cifra"/>
+<use href="#p2-tri-envios" transform="translate(146.25,711.32)" inkscape:label="envío 2 ▼"/>
+<use href="#p2-envio-2" transform="translate(146.25,711.58)" inkscape:label="envío 2 cifra"/>
+<use href="#p2-tri-envios" transform="translate(239.75,711.32)" inkscape:label="envío 3 ▼"/>
+<use href="#p2-envio-3" transform="translate(239.75,711.58)" inkscape:label="envío 3 cifra"/>
+<use href="#p2-tri-envios" transform="translate(333.25,711.32)" inkscape:label="envío 4 ▼"/>
+<use href="#p2-envio-4" transform="translate(333.25,711.58)" inkscape:label="envío 4 cifra"/>
+<use href="#p2-tri-envios" transform="translate(426.75,711.32)" inkscape:label="retorno 1 ▼"/>
+<use href="#p2-envio-1" transform="translate(426.75,711.58)" inkscape:label="retorno 1 cifra"/>
+<use href="#p2-tri-envios" transform="translate(520.25,711.32)" inkscape:label="retorno 2 ▼"/>
+<use href="#p2-envio-2" transform="translate(520.25,711.58)" inkscape:label="retorno 2 cifra"/>
+<use href="#p2-tri-envios" transform="translate(613.75,711.32)" inkscape:label="retorno 3 ▼"/>
+<use href="#p2-envio-3" transform="translate(613.75,711.58)" inkscape:label="retorno 3 cifra"/>
+<use href="#p2-tri-envios" transform="translate(707.25,711.32)" inkscape:label="retorno 4 ▼"/>
+<use href="#p2-envio-4" transform="translate(707.25,711.58)" inkscape:label="retorno 4 cifra"/>
 </g>
 </svg>

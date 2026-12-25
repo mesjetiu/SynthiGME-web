@@ -7187,6 +7187,42 @@ sesion.err.roto:
 # DEMOS (demos/): .hear, qué es; .1, .2…, lo que se oye en cada parte (una o dos líneas de la ventana)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+demos.title:
+  en: "Demos"
+  es: "Demos"
+  fr: "Démos"
+  de: "Demos"
+  it: "Demo"
+  pt: "Demos"
+  cs: "Dema"
+
+demos.detail:
+  en: "They play by themselves"
+  es: "Se tocan solas"
+  fr: "Elles jouent toutes seules"
+  de: "Spielen von selbst"
+  it: "Suonano da sole"
+  pt: "Tocam-se sozinhas"
+  cs: "Hrají samy"
+
+demos.hint:
+  en: "Each one plays by itself and says what you are hearing. Opening it does not lose what you had: you can undo it."
+  es: "Cada una se toca sola y va diciendo qué se oye. Al abrirla no pierdes lo que tenías: se puede deshacer."
+  fr: "Chacune joue toute seule et dit ce qu'on entend. L'ouvrir ne perd pas ce que vous aviez : on peut annuler."
+  de: "Jede spielt von selbst und sagt, was zu hören ist. Beim Öffnen geht nichts verloren: Es lässt sich rückgängig machen."
+  it: "Ognuna suona da sola e dice che cosa si sente. Aprirla non fa perdere quello che avevi: si può annullare."
+  pt: "Cada uma toca-se sozinha e vai dizendo o que se ouve. Abri-la não perde o que tinhas: pode-se desfazer."
+  cs: "Každé hraje samo a říká, co je slyšet. Otevřením o nic nepřijdete: lze to vrátit zpět."
+
+demos.all:
+  en: "All the demos"
+  es: "Todas las demos"
+  fr: "Toutes les démos"
+  de: "Alle Demos"
+  it: "Tutte le demo"
+  pt: "Todas as demos"
+  cs: "Všechna dema"
+
 demos.failed:
   en: "The demo could not be loaded. Is there a connection?"
   es: "No se ha podido cargar la demo. ¿Hay conexión?"

@@ -20,10 +20,10 @@ let quitar = null;
 /**
  * @param {object} sonido - del catálogo, o una demo
  * @param {{ escuchar?: Function, volver?: Function, vale?: () => boolean, alQuitar?: Function, textoDe?: Function,
- *   otros?: string|null }} acciones - `vale`: si aún se puede volver; `otros`: lo que se pide con el botón de otros, o null si no lo hay
+ *   otros?: { pide: string, clave: string } }} acciones - `vale`: si aún se puede volver; `otros`: el botón que lleva a la lista, lo que pide y su texto
  * @returns {Function} para quitarla
  */
-export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar, textoDe = textoDelSonido, otros = 'synth:sonidos' } = {}) {
+export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar, textoDe = textoDelSonido, otros = { pide: 'synth:sonidos', clave: 'sounds.others' } } = {}) {
   quitar?.();
   const crear = (etiqueta, clase, clave) => {
     const el = document.createElement(etiqueta);
@@ -54,7 +54,7 @@ export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar, textoDe
   alGirarLaLlave();
   botones.append(encender);
   if (volver) botones.append(boton('invitacion__otro', 'sounds.back', volver));
-  if (otros) botones.append(boton('invitacion__otro', 'sounds.others', () => document.dispatchEvent(new CustomEvent(otros))));
+  botones.append(boton('invitacion__otro', otros.clave, () => document.dispatchEvent(new CustomEvent(otros.pide))));
   el.append(titulo, cerrar, apagado, crear('p', 'invitacion__texto', clave('hear')));
   if (sonido.para) {
     const tocar = crear('p', 'invitacion__texto invitacion__tocar');
@@ -81,6 +81,8 @@ export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar, textoDe
   };
   return quitar;
 }
+
+export const quitarTarjeta = () => quitar?.();
 
 /**
  * La tarjeta de algo que aún no suena, con su botón. Girar la llave ya es pedir que suene, y vale por él.

@@ -56,6 +56,7 @@ function crearAcciones(ajustes, repintar) {
     alternarEncendido: () => emitir('synth:alternarEncendido'),
     togglePatches: () => emitir('synth:togglePatches'),
     sonidos: () => emitir('synth:sonidos'),
+    demos: () => emitir('synth:demos'),
     deshacer: () => emitir('synth:undo'),
     rehacer: () => emitir('synth:redo'),
     resetSynth: () => pedirReinicio(),

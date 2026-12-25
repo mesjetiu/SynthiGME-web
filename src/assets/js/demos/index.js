@@ -56,6 +56,6 @@ export async function abrir(app, id, alTenerla) {
 export function ofrecer(app, id) {
   const demo = demoDe(id);
   if (!demo) return false;
-  const quitar = ofrecerTarjeta(demo, () => abrir(app, id, () => quitar()), { textoDe, otros: null });
+  const quitar = ofrecerTarjeta(demo, () => abrir(app, id, () => quitar()), { textoDe, otros: { pide: 'synth:demos', clave: 'demos.all' } });
   return true;
 }

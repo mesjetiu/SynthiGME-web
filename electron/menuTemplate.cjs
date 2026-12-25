@@ -139,6 +139,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       orden('llave', t(estado.encendido ? 'quickbar.turnOff' : 'quickbar.turnOn'), 'alternarEncendido', undefined, atajo('encender')),
       raya,
       conPuntos(orden('sonidos', t('sounds.title'), 'sonidos')),
+      conPuntos(orden('demos', t('demos.title'), 'demos')),
       marca('patches', t('quickbar.patches'), estado.patchBrowserOpen, 'togglePatches', () => undefined, atajo('patches')),
       orden('grabar', t(estado.recording ? 'quickbar.stopRecording' : 'quickbar.record'), 'toggleRecording', undefined, atajo('record')),
       {

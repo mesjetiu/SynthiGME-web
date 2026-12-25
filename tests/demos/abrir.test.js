@@ -12,8 +12,10 @@ global.window = dom.window;
 
 const { initSesiones } = await import('../../src/assets/js/sesion/index.js');
 const { abrir, conSusFaders } = await import('../../src/assets/js/demos/index.js');
-const { elSonidoPedido } = await import('../../src/assets/js/sonidos/entrada.js');
-const { textoDe } = await import('../../src/assets/js/demos/catalogo.js');
+const { elSonidoPedido, iniciarSonidos } = await import('../../src/assets/js/sonidos/entrada.js');
+const { DEMOS, textoDe } = await import('../../src/assets/js/demos/catalogo.js');
+const { crearLista } = await import('../../src/assets/js/demos/lista.js');
+const { enlaceDe } = await import('../../src/assets/js/sonidos/lista.js');
 const { posicionDelFader } = await import('../../src/assets/js/sonidos/montar.js');
 const { leerSesion } = await import('../../src/assets/js/sesion/fichero.js');
 const { setEncendido } = await import('../../src/assets/js/utils/corriente.js');
@@ -107,7 +109,11 @@ describe('abrir una demo', () => {
     assert.equal(tocadas, 0);
     assert.ok(tarjeta().textContent.includes(es[textoDe(ID, 'hear')]));
     const visibles = [...tarjeta().querySelectorAll('button:not([hidden])')].map(b => b.textContent);
-    assert.deepEqual(visibles, ['✕', es['sounds.listen']], 'ni «otros» ni nada más');
+    assert.deepEqual(visibles, ['✕', es['sounds.listen'], es['demos.all']]);
+    let pedida = null;
+    document.addEventListener('synth:demos', (e) => { pedida = e; }, { once: true });
+    tarjeta().querySelector('.invitacion__otro').click();
+    assert.ok(pedida && !pedida.detail?.id, 'lleva a la lista de demos, no a la de sonidos');
     assert.equal(tarjeta().querySelector('.invitacion__tocar, .invitacion__luego'), null);
     tarjeta().querySelector('.invitacion__empezar').click();
     await turno();
@@ -128,9 +134,49 @@ describe('abrir una demo', () => {
     assert.equal(tocadas, 1);
   });
 
-  it('una que no existe no tapa la entrada de siempre', async () => {
-    assert.equal(await elSonidoPedido(app, '?demo=no-existe'), false);
-    assert.equal(await elSonidoPedido(app, '?demo='), false);
+  it('?demo a secas, o con una que no existe, abre la lista de demos; y ?sonido, la suya', async () => {
+    const abierta = [];
+    app.patchBrowser.open = async ({ ver }) => { abierta.push(ver); };
+    for (const b of ['?demo', '?demo=', '?demo=no-existe', '?sonido', '?sonido=no-existe']) assert.equal(await elSonidoPedido(app, b), true, b);
+    assert.deepEqual(abierta, ['demos', 'demos', 'demos', 'sonidos', 'sonidos']);
     assert.equal(tarjeta(), null);
+    assert.equal(await elSonidoPedido(app, '?otra=cosa'), false);
+  });
+
+  it('desde el programa: synth:demos abre la lista y, con un nombre, esa demo', async () => {
+    const abierta = [];
+    app.patchBrowser.open = async ({ ver }) => { abierta.push(ver); };
+    iniciarSonidos(app);
+    document.dispatchEvent(new CustomEvent('synth:demos'));
+    document.dispatchEvent(new CustomEvent('synth:sonidos'));
+    assert.deepEqual(abierta, ['demos', 'sonidos']);
+    document.dispatchEvent(new CustomEvent('synth:demos', { detail: { id: ID } }));
+    await turno();
+    await turno();
+    assert.equal(tocadas, 1);
+  });
+
+  it('la lista: están todas, con lo que duran; tocar una enciende, quita la tarjeta que hubiera y la pide', async () => {
+    const ul = document.createElement('div');
+    ul.append(crearLista());
+    assert.deepEqual([...ul.querySelectorAll('.sonidos__abrir')].map(b => b.dataset.sonido), DEMOS.map(d => d.id));
+    assert.equal(ul.querySelector('.sonidos__dura').textContent, '1:48');
+    assert.ok(ul.textContent.includes(es[textoDe(ID, 'hear')]));
+    setEncendido(false);
+    await elSonidoPedido(app, `?demo=${ID}`);
+    const pedidas = [];
+    const apuntar = (e) => pedidas.push(e.detail.id);
+    document.addEventListener('synth:demos', apuntar);
+    ul.querySelector('.sonidos__abrir').click();
+    document.removeEventListener('synth:demos', apuntar);
+    assert.deepEqual(pedidas, [ID]);
+    assert.equal(tarjeta(), null, 'si no, encender abriría la de la tarjeta');
+    await turno();
+    await turno();
+    assert.equal(tocadas, 1, 'una vez, y no dos');
+  });
+
+  it('el enlace que se copia es el de la demo', () => {
+    assert.equal(enlaceDe(ID, new URL('https://ejemplo.org/synthi/?x'), 'demo'), `https://ejemplo.org/synthi/?demo=${ID}`);
   });
 });

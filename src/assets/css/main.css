@@ -425,14 +425,16 @@ html:-webkit-full-screen #viewportOuter {
 .quick-panel__inicio {
   display: grid;
   grid-template:
-    'aprender sonidos ajustes' auto
+    'aprender sonidos demos' auto
     'llave oscuras paneles' auto
     'sonido pantalla fijar' auto
-    'sonido pantalla conectar' 1fr / auto auto auto;
+    'sonido pantalla conectar' auto
+    'sonido pantalla ajustes' 1fr / auto auto auto;
   gap: 6px 8px;
 }
 #btnAprender { grid-area: aprender; }
 #btnSonidos { grid-area: sonidos; }
+#btnDemos { grid-area: demos; }
 #btnGeneralSettings { grid-area: ajustes; }
 #btnLlave { grid-area: llave; }
 #btnSalaAOscuras { grid-area: oscuras; }
@@ -556,7 +558,7 @@ html:-webkit-full-screen #viewportOuter {
   .quick-panel__inicio {
     grid-template:
       'aprender sonidos' auto
-      'llave llave' auto
+      'demos llave' auto
       'oscuras paneles' auto
       'sonido pantalla' auto
       'fijar conectar' auto
@@ -568,12 +570,12 @@ html:-webkit-full-screen #viewportOuter {
 @media (min-width: 660px) and (max-height: 400px) {
   .quick-panel__inicio {
     grid-template:
-      'aprender sonidos llave ajustes' auto
+      'aprender sonidos demos ajustes' auto
+      'sonido pantalla llave fijar' auto
       'sonido pantalla oscuras fijar' auto
-      'sonido pantalla paneles fijar' auto
-      'sonido pantalla . conectar' 1fr / auto auto auto auto;
+      'sonido pantalla paneles conectar' 1fr / auto auto auto auto;
   }
-  #btnSalaAOscuras, #btnPanelLights { align-self: start; }
+  #btnLlave, #btnSalaAOscuras, #btnPanelLights { align-self: start; }
 }
 
 .mobile-quickbar__btn,
@@ -5613,7 +5615,7 @@ label.settings-row,
   color: #fff;
 }
 
-/* Las dos pestañas: lo guardado y los sonidos de ejemplo (sonidos/lista.js) */
+/* Las pestañas: lo guardado, los sonidos de ejemplo (sonidos/lista.js) y las demos (demos/lista.js) */
 .patch-browser__pestanas {
   display: flex;
   flex-shrink: 0;
@@ -5648,7 +5650,7 @@ label.settings-row,
   -webkit-overflow-scrolling: touch;
   padding: 10px 14px 14px;
 }
-.patch-browser-modal--ejemplos .patch-browser__ejemplos { display: block; }
+.patch-browser__ejemplos:not([hidden]) { display: block; }
 .patch-browser-modal--ejemplos :is(.patch-browser__save-zone, .patch-browser__controls, .patch-browser__list, .patch-browser__footer) { display: none; }
 .patch-browser__ver-ejemplos { margin: -20px auto 20px; }
 
@@ -5696,6 +5698,10 @@ label.settings-row,
   font-weight: 650;
 }
 .sonidos__oye { color: #b9b7b3; }
+.sonidos__lista--demos { margin-top: 10px; }
+.sonidos__lista--demos .sonidos__nombre { display: inline; }
+.sonidos__lista--demos .sonidos__oye { display: block; }
+.sonidos__dura { margin-left: 8px; color: #a5a29d; font-variant-numeric: tabular-nums; }
 .sonidos__uno .sonidos__enlace {
   flex: 0 0 44px;
   color: #a5a29d;

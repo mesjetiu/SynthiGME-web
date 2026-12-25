@@ -806,3 +806,29 @@ describe('PatchBrowser — traducciones de configuración visual', () => {
     assert.ok(code.includes('__synthRestoreViewportState'), 'debe usar __synthRestoreViewportState');
   });
 });
+
+// ─── Las pestañas, con la ventana de verdad ───
+
+describe('PatchBrowser — pestañas', () => {
+  it('open({ ver }) enseña una sola: lo guardado, los sonidos o las demos', async () => {
+    const { PatchBrowser } = await import('../../src/assets/js/ui/patchBrowser.js');
+    const pb = new PatchBrowser({});
+    pb._loadPatches = async () => {};
+    const como = () => ({
+      pestana: pb.pestanas.filter(p => p.getAttribute('aria-selected') === 'true').map(p => p.dataset.ver),
+      listas: Object.entries(pb.listas).filter(([, l]) => !l.hidden).map(([cual]) => cual),
+      deEjemplos: pb.modal.classList.contains('patch-browser-modal--ejemplos')
+    });
+    await pb.open({ ver: 'demos' });
+    assert.deepEqual(como(), { pestana: ['demos'], listas: ['demos'], deEjemplos: true });
+    assert.ok(pb.listas.demos.querySelector('[data-sonido="del-pulso-a-la-nota"]'));
+    // Abierta ya, cambia de pestaña
+    await pb.open({ ver: 'sonidos' });
+    assert.deepEqual(como(), { pestana: ['sonidos'], listas: ['sonidos'], deEjemplos: true });
+    assert.ok(pb.listas.sonidos.querySelector('[data-sonido="viento"]'));
+    pb.close();
+    await pb.open();
+    assert.deepEqual(como(), { pestana: ['guardados'], listas: [], deEjemplos: false });
+    pb.close();
+  });
+});

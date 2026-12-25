@@ -313,6 +313,13 @@ export function setupMobileQuickActionsBar() {
     setExpanded(false);
     document.dispatchEvent(new CustomEvent('synth:sonidos'));
   });
+
+  // Las demos, que se tocan solas (demos/)
+  const btnDemos = opcion('btnDemos', 'ti-player-play', 'demos.title', { detalle: 'demos.detail' });
+  btnDemos.addEventListener('click', () => {
+    setExpanded(false);
+    document.dispatchEvent(new CustomEvent('synth:demos'));
+  });
   
   document.addEventListener('synth:patchBrowserChanged', (e) => {
     updatePatchesButton(e.detail?.open ?? false);
@@ -758,7 +765,7 @@ export function setupMobileQuickActionsBar() {
   const inicio = document.createElement('div');
   inicio.className = 'quick-panel__inicio';
   inicio.append(
-    btnAprender, btnSonidos, btnSettings,
+    btnAprender, btnSonidos, btnDemos, btnSettings,
     btnLlave, btnSalaAOscuras, btnPanelLights,
     grupo('sonido', 'quickbar.group.sound', [btnPatches, btnRecord, btnSesion, btnReset]),
     grupo('pantalla', 'quickbar.group.screen', [btnKeyboard, btnPip, btnFs, btnEstado]),

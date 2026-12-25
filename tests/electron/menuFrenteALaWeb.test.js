@@ -24,6 +24,7 @@ const BARRA_RAPIDA = {
   btnSalaAOscuras: 'salaAOscuras',
   btnPanelLights: 'panelLights',
   btnSonidos: 'sonidos',
+  btnDemos: 'demos',
   btnPatches: 'patches',
   btnPip: 'paneles',
   btnDetachAllPips: 'extraerTodos',

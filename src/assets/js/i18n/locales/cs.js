@@ -828,5 +828,6 @@ export default {
   "estado.mod.pvc": "Převodník výšky na napětí",
   "estado.mod.joyLeft": "Levý joystick",
   "estado.mod.joyRight": "Pravý joystick",
-  "estado.mod.sequencer": "Sekvencer"
+  "estado.mod.sequencer": "Sekvencer",
+  "minimapa.etiqueta": "Celý Synthi: stiskněte část, na kterou chcete přejít"
 };

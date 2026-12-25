@@ -828,5 +828,6 @@ export default {
   "estado.mod.pvc": "Convertisseur hauteur-tension",
   "estado.mod.joyLeft": "Joystick gauche",
   "estado.mod.joyRight": "Joystick droit",
-  "estado.mod.sequencer": "Séquenceur"
+  "estado.mod.sequencer": "Séquenceur",
+  "minimapa.etiqueta": "Le Synthi entier : appuyez sur une partie pour y aller"
 };

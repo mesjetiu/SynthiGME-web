@@ -828,5 +828,6 @@ export default {
   "estado.mod.pvc": "Pitch to voltage converter",
   "estado.mod.joyLeft": "Left joystick",
   "estado.mod.joyRight": "Right joystick",
-  "estado.mod.sequencer": "Sequencer"
+  "estado.mod.sequencer": "Sequencer",
+  "minimapa.etiqueta": "The whole Synthi: press a part to go there"
 };

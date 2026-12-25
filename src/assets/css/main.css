@@ -6779,6 +6779,53 @@ label.settings-row,
    Permite ver múltiples paneles simultáneamente con zoom independiente.
    ═══════════════════════════════════════════════════════════════════════════════ */
 
+/* El minimapa (ui/minimapa.js): el Synthi entero en pequeño, abajo a la derecha, por debajo de cualquier ventana */
+.minimapa {
+  position: fixed;
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--minimapa-abajo, 10px) + env(safe-area-inset-bottom, 0px));
+  z-index: 1100;
+  overflow: hidden;
+  background: var(--ventana-fondo);
+  border: 1px solid var(--ventana-borde);
+  border-radius: 6px;
+  box-shadow: var(--ventana-sombra);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
+  box-sizing: content-box;
+  transition: opacity 0.2s, visibility 0s 0.2s;
+}
+.minimapa.es-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.2s;
+}
+.minimapa__dibujo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.75;
+}
+.minimapa > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  background: var(--ventana-acento);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.minimapa > .minimapa__dentro { background: var(--ventana-borde); }
+@media print { .minimapa { display: none; } }
+
 /* Capa contenedora de todos los PiPs */
 .pip-layer {
   position: fixed;

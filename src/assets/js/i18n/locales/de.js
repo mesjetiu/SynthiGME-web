@@ -828,5 +828,6 @@ export default {
   "estado.mod.pvc": "Tonhöhen-Spannungs-Wandler",
   "estado.mod.joyLeft": "Linker Joystick",
   "estado.mod.joyRight": "Rechter Joystick",
-  "estado.mod.sequencer": "Sequenzer"
+  "estado.mod.sequencer": "Sequenzer",
+  "minimapa.etiqueta": "Der ganze Synthi: auf einen Teil drücken, um dorthin zu gehen"
 };

@@ -14,6 +14,8 @@ import {
 import { APLANADO, aplanadoEnCurso, cajaDeAbrir, cajaEntera, desplazamientoAnclado, miraDeLaVista, planoSegunEscala } from '../utils/muebleGeometry.js';
 import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
+import { crearMinimapa } from '../ui/minimapa.js';
+import { vistaEnPunto } from '../utils/minimapaGeometria.js';
 import { hibridaActiva, vistaPintada } from '../ui/vistaHibrida.js';
 import { ID_TECLADO, esDeTeclaViva } from '../ui/tecladoEnMueble.js';
 import { ponerArbitro, olvidarDedo, repartirDedo, dejaDeSerToque, esDedoDeLaVista, levantarDedo, mandoDe, tocadoPor } from '../utils/mandosAlTacto.js';
@@ -419,10 +421,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
     const currentOuterWidth = vv ? vv.width : outer.clientWidth;
     const currentOuterHeight = vv ? vv.height : outer.clientHeight;
     
-    const startScale = scale;
-    const startOffsetX = offsetX;
-    const startOffsetY = offsetY;
-    
     let targetScale, targetOffsetX, targetOffsetY;
     /** Con algo que tape parte de la ventana, al lado de ello. */
     const alLibre = (caja) => {
@@ -491,6 +489,18 @@ export function initViewportNavigation({ outer, inner } = {}) {
       userHasAdjustedView = false;
     }
     
+    viajar({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY }, duration);
+  }
+
+  /** El viaje que manda: si empieza otro, el de antes se deja. */
+  let viaje = 0;
+
+  /** Lleva la vista a otra, animada. */
+  function viajar({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY }, duration) {
+    const este = ++viaje;
+    const startScale = scale;
+    const startOffsetX = offsetX;
+    const startOffsetY = offsetY;
     const startTime = performance.now();
     
     function easeInOutCubic(t) {
@@ -498,8 +508,10 @@ export function initViewportNavigation({ outer, inner } = {}) {
     }
     
     function animateStep(currentTime) {
+      if (este !== viaje) return;
       const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
+      // El fotograma puede venir con una hora anterior a la de salida, y la duración ser 0: nunca antes del principio
+      const progress = duration > 0 ? Math.min(Math.max(elapsed / duration, 0), 1) : 1;
       const eased = easeInOutCubic(progress);
       
       scale = startScale + (targetScale - startScale) * eased;
@@ -529,6 +541,23 @@ export function initViewportNavigation({ outer, inner } = {}) {
     requestAnimationFrame(animateStep);
   }
   
+  /** Lo que dura el viaje a donde se pulsa en el minimapa. */
+  const VIAJE_AL_PUNTO_MS = 350;
+
+  /** Lleva la vista, sin cambiar el zoom, a un sitio del Synthi (px de la vista), hasta donde deja el tope. */
+  function animarAPunto(punto) {
+    if (navLocks.panLocked) return;
+    if (metricsDirty) refreshMetrics();
+    const [antesX, antesY] = [offsetX, offsetY];
+    ({ offsetX, offsetY } = vistaEnPunto(punto, scale, { w: metrics.outerWidth, h: metrics.outerHeight }, loLibre()));
+    clampOffsets();
+    const destino = { scale, offsetX, offsetY };
+    [offsetX, offsetY] = [antesX, antesY];
+    focusedPanelId = null;
+    markUserAdjusted();
+    viajar(destino, VIAJE_AL_PUNTO_MS);
+  }
+
   window.__synthAnimateToPanel = animateToPanel;
   window.__synthGetFocusedPanel = () => focusedPanelId;
   window.__synthResetFocusedPanel = () => {
@@ -880,6 +909,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       });
       // Las cabeceras fijas de las matrices siguen a la vista (modo zoom); sin nada vivo, al parar
       if (!todoEnElLienzo) actualizarCabeceras();
+      minimapa.seguir({ s: scale, x: offsetX, y: offsetY, w: metrics.outerWidth, h: metrics.outerHeight });
     }
 
     if (isCoarsePointer) {
@@ -901,6 +931,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     }
   }
 
+  const minimapa = crearMinimapa({ irA: animarAPunto, escalaDeEncaje });
   refreshMetrics();
   lastViewportWidth = metrics.outerWidth;
   lastViewportHeight = metrics.outerHeight;

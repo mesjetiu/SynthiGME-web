@@ -828,5 +828,6 @@ export default {
   "estado.mod.pvc": "Conversor de altura em tensão",
   "estado.mod.joyLeft": "Joystick esquerdo",
   "estado.mod.joyRight": "Joystick direito",
-  "estado.mod.sequencer": "Sequenciador"
+  "estado.mod.sequencer": "Sequenciador",
+  "minimapa.etiqueta": "O Synthi inteiro: prima uma parte para ir até ela"
 };

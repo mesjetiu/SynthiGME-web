@@ -10,6 +10,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ### Añadido
 - **Las demos, a mano**: en ☰ → Demos (y en Archivo, en el escritorio), y en una tercera pestaña de la ventana de Patches, con lo que dura cada una y un botón para copiar su enlace. Tocar una enciende el Synthi y la
   hace sonar. `?demo` a secas abre la lista. En ☰, Ajustes pasa al final de la tercera columna.
+- **El minimapa**: al acercarse, el Synthi entero en pequeño abajo a la derecha, con un recuadro sobre lo que se ve en la pantalla; al pulsar en una parte, la vista va allí. En el móvil, más pequeño
+  y solo mientras se mueve la vista. Con «Sin desplazar» no sale.
 - **Cómo está el Synthi**: en ☰ → En pantalla (y en Ayuda, en el escritorio), una ventana con todos los módulos por paneles. De cada uno dice si duerme, si está en marcha o si no le entra señal, qué le entra y a dónde
   sale; al tocarlo, el Synthi va a él. Arriba, qué canales de salida están abiertos y conectados, o por qué no sale nada.
 - **Los paneles, por su nombre**: sus ventanas, el menú «Paneles flotantes», el del escritorio, los avisos y los atajos de Ajustes dicen «3 · Osciladores» o «A · Salidas» en vez de «Panel 3», en los siete idiomas.

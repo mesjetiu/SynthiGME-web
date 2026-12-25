@@ -7567,3 +7567,12 @@ estado.mod.sequencer:
   it: "Sequencer"
   pt: "Sequenciador"
   cs: "Sekvencer"
+
+minimapa.etiqueta:
+  en: "The whole Synthi: press a part to go there"
+  es: "El Synthi entero: pulsa en una parte para ir a ella"
+  fr: "Le Synthi entier : appuyez sur une partie pour y aller"
+  de: "Der ganze Synthi: auf einen Teil drücken, um dorthin zu gehen"
+  it: "Il Synthi intero: premi una parte per andarci"
+  pt: "O Synthi inteiro: prima uma parte para ir até ela"
+  cs: "Celý Synthi: stiskněte část, na kterou chcete přejít"

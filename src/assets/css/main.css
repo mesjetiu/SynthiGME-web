@@ -1494,7 +1494,6 @@ h1 {
   pointer-events: none;
   user-select: none;
   position: relative;
-  container-type: inline-size;  /* permite usar cqi en hijos para escalar con el knob */
 }
 /* Rotor (gira con CSS transform) y anillo (fijo): apilados con position absolute */
 .vernier-rotor,
@@ -1519,12 +1518,15 @@ h1 {
      <text x="150" y="29.65" text-anchor="middle" dominant-baseline="central" font-size="19px">
      top  = (29.65 - 10) / 280 × 100 = 7.018%   (centro Y del texto)
      left = (150   - 10) / 280 × 100 = 50%       (centro X del texto)
-     font = 19 / 280 × 100           = 6.786 cqi (proporcional al contenedor) */
+     font = 19 / 280                 = 0.06786 del lado del mando.
+     El lado llega por variable y no con container-type + cqi: dentro de un panel escondido
+     con content-visibility, Chromium 156 no puede medir el contenedor, y al dar el foco a
+     otro elemento la aplicación de escritorio se caía entera (SkippedContainerRecalc). */
   top: 7.018%;
   left: 50%;
   transform: translate(-50%, -50%);
   font-family: 'DIN Bold', 'Futura Bold', Futura, 'Helvetica Neue', Arial, sans-serif;
-  font-size: 6.786cqi;
+  font-size: calc(var(--vernier-size, var(--osc-knob-size, 44px)) * 0.06786);
   font-weight: bold;
   color: #ffffff;
   text-align: center;

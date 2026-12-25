@@ -1475,6 +1475,7 @@ export function setupOutputFaders(app) {
       const vernierSize = seqPlacement.clockRate.w;
       elements.knobEl.style.width = `${vernierSize}px`;
       elements.knobEl.style.height = `${vernierSize}px`;
+      elements.knobEl.style.setProperty('--vernier-size', `${vernierSize}px`);
       const knobInstance = new VernierKnob(elements.knobEl, {
         min: 0, max: 1, initial: 0.5,
         scaleMin: 0, scaleMax: 10,
@@ -2292,6 +2293,7 @@ export function buildPanel4(app) {
       const vernierSize = toNum(knobUI.vernierKnobSize, 55);
       elements.knobEl.style.width = `${vernierSize}px`;
       elements.knobEl.style.height = `${vernierSize}px`;
+      elements.knobEl.style.setProperty('--vernier-size', `${vernierSize}px`);
       const knobInstance = new VernierKnob(elements.knobEl, {
         min: 0, max: 1, initial: 0,
         scaleMin: 0, scaleMax: 10,

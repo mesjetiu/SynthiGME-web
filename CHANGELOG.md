@@ -174,6 +174,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **La aplicación de escritorio se cerraba sola a veces**, con «la página se ha caído», al abrir un patch o al salir una pregunta: el contador de los mandos de vuelta usaba una medida de CSS que
+  Chromium no puede calcular en un panel escondido. Se ve igual, y ya no la usa.
 - **En un ordenador sin tarjeta de sonido, con Firefox**, no se cargaba ningún sonido, ni la sesión anterior, ni empezaba ningún tutorial: todo esperaba a un audio que no iba a arrancar. Ahora
   el Synthi va, mudo, y dice que no encuentra por dónde sonar; al conectar unos altavoces o unos auriculares, avisa de que ya hay sonido.
 - **En Firefox, el secuenciador se quedaba callado al darle el paso**: el reloj, la memoria y el teclado se unían en círculo, y Firefox calla un círculo si nada lo retrasa. Lo mismo

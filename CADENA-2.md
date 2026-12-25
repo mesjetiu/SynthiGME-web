@@ -24,7 +24,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A8 | Tutoriales: los filtros (4.2 a 4.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 4 |
 | A8b | Tutoriales: las envolventes (5.1 a 5.6) | **hecho** (25-dic-2026): `TUTORIALES.md`, curso 5 |
 | L1 | Los manuales, transcritos: la prueba de quién transcribe y el método | **hecho** (25-dic-2026): sin erratas en la prueba; método, cuentas y lo que falta, en el README de las transcripciones del repo de los manuales |
-| **L1b** | **Las 33 páginas que faltan del *Handbook*, en tres tandas** (la primera no salió: ya había demasiados agentes a la vez) | pendiente |
+| **L1b** | **Las 33 páginas que faltan del *Handbook*, en tres tandas** (la primera no salió: ya había demasiados agentes a la vez) | pendiente, hasta que Carlos vea lo que gasta |
 | L1c | El *Educational Handbook* de 1972: 67 páginas, en seis tandas | pendiente, detrás de L1b |
 | L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **en curso** (25-dic-2026) |
@@ -33,7 +33,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | M1b | El modo concierto: todo al primer toque (empezado en la rama `m1b-concierto`) | **en curso** (25-dic-2026) |
 | M1c | Los selectores de posiciones: el rótulo y el dedo (diseñado y medido, sin escribir) | pendiente |
 | G1 | **Grabar la sesión: todo lo que se toca, con su momento, para volver a oírlo en el propio Synthi** (lo pidió Carlos el 25-dic-2026), primera parte: la grabadora, el reproductor y el fichero | **hecho** (25-dic-2026): sección «G1», al final |
-| G1b | Grabar la sesión, segunda parte: la ventana, el escritorio con la aplicación de verdad, y la prueba de diez minutos | pendiente |
+| G1b | Grabar la sesión, segunda parte: la ventana, el escritorio con la aplicación de verdad, y la prueba de diez minutos | **en curso** (25-dic-2026) |
 | D1 | **Demos: patches complejos que cambian solos, hechos con la grabadora de sesiones** (las pidió Carlos el 25-dic-2026) | pendiente |
 | S2 | **La pantalla de carga, y un repaso del diseño entero** (lo pidió Carlos el 25-dic-2026) | pendiente |
 | E1 | **Cómo está el Synthi: los módulos en árbol, las últimas órdenes y los avisos** (lo propuso Carlos el 25-dic-2026) | pendiente, detrás de G1b |
@@ -77,7 +77,7 @@ Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. L
   rebasa y se vuelve a compilar. Si al subir se ha adelantado la otra, otra vez lo mismo, sin forzar nunca `main`. Y nada a medias en `main`: lo publicaría la otra al compilar.
 - **Con otras trabajando a la vez** todo va más lento y puede fallar por tiempo: ante un fallo raro, repetirlo solo antes de buscarle causa.
 - **Al empezar**, marcar aquí el eslabón «en curso», con commit y push. Quien lo encuentre en curso o hecho no lo repite: lo dice y se para.
-- **La puerta del repo admite ocho conversaciones sin archivar**: antes de abrir una, mirar que haya hueco.
+- **La que acaba, se archiva enseguida**: ya caben más de ocho en la puerta, pero Carlos no quiere verlas acumuladas (25-dic-2026).
 - **Nadie espera a Carlos.** Lo dudoso: la opción más razonable y fácil de deshacer, y apuntarla en «Para que Carlos lo decida». Lo que haya que oír o probar con las manos, en «Para que Carlos lo
   escuche o lo pruebe». Las dos, **cortas**: solo lo que de verdad cambia algo, y con cómo se deshace.
 - **El móvil de Carlos no se toca** sin que él lo diga para ese momento. Se mide en un Chromium frenado, y se deja el guion listo para el suyo.
@@ -444,6 +444,9 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
   elija una; de cerca, directo. La otra opción: solo el ángulo y el rótulo, y acercarse para acertar. Si no dice nada, se hace la segunda, que es lo que pidió.
 
 - **Tocar algo mientras suena una sesión** (G1) no la para: manda el dedo mientras se tiene el mando, y al soltarlo se pone donde la sesión lo haya llevado. La otra opción: que se ponga en pausa al tocar.
+
+- **Seguir o no con los manuales** (L1): transcribirlos con Sonnet sale sin erratas en la prueba, y gasta unos 300.000 tokens en lo que falta del *Handbook* (33 páginas) y unos 630.000 en el *Educational* de 1972 (67). Propuesta:
+  el primero, sí; el segundo, cuando sobre cuota. Hasta que lo diga, no se empieza.
 
 ## Para que Carlos lo escuche o lo pruebe
 

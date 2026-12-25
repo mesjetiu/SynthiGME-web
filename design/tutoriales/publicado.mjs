@@ -3,6 +3,7 @@
 // al acabar cada paso. No usa los módulos sueltos, que en lo compilado no están. Sale con 1 si algo no va.
 // Uso: node design/tutoriales/publicado.mjs <carpeta> [pc|movil|pie] tutorial…   (WEB=otra dirección; NAVEGADOR=webkit o firefox)
 // CDP=http://127.0.0.1:<puerto>: en un navegador ya abierto, aunque sea en otro ordenador por un túnel (design/tarjetas/LEEME.md), y sin que apenas salga sonido.
+// ESCRITORIO=1, además de CDP: la aplicación de escritorio abierta (design/electron/probar_escritorio.mjs dice cómo), en su misma ventana.
 import { mkdirSync } from 'node:fs';
 import * as playwright from 'playwright';
 
@@ -17,16 +18,18 @@ const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
 // WEBKIT=<ruta>: el instalado, si no es el de esta versión de Playwright
 const cual = process.env.NAVEGADOR ?? 'chromium';
-const { CDP } = process.env;
+const { CDP, ESCRITORIO } = process.env;
 const navegador = CDP ? await playwright.chromium.connectOverCDP(CDP) : await playwright[cual].launch(cual === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : { executablePath: process.env.WEBKIT });
-const ctx = await navegador.newContext({ viewport: { width, height }, hasTouch: tactil, ...(cual !== 'firefox' && { isMobile: tactil }), deviceScaleFactor: tactil ? 2 : 1 });
+const ctx = ESCRITORIO ? navegador.contexts()[0] : await navegador.newContext({ viewport: { width, height }, hasTouch: tactil, ...(cual !== 'firefox' && { isMobile: tactil }), deviceScaleFactor: tactil ? 2 : 1 });
 await ctx.addInitScript(() => {
   for (const [k, v] of Object.entries({ 'synthigme-telemetry-enabled': 'false', 'synthigme-encender-al-abrir': 'true', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es' })) localStorage.setItem(k, v);
 });
-const page = await ctx.newPage();
+const page = ESCRITORIO ? ctx.pages()[0] : await ctx.newPage();
 const errores = [];
 page.on('pageerror', e => errores.push(e.message));
-await page.goto(`${WEB}?tutorial`);
+// La aplicación ya tenía una sesión, y pregunta si la recupera
+if (ESCRITORIO) await page.addLocatorHandler(page.locator('.confirm-dialog-overlay--visible'), () => page.locator('.confirm-dialog__btn--cancel').click());
+await page.goto(`${ESCRITORIO ? new URL('/', page.url()) : WEB}?tutorial`);
 await page.waitForSelector('.es-menu [data-tutorial]', { timeout: 120000 });
 if (CDP) await page.evaluate(() => { const e = window._synthApp.engine; e.masterBaseGain = 0.0005; for (const g of e.masterGains ?? []) g.gain.value = 0.0005; });
 const boton = (texto) => page.locator('.tutorial-tarjeta button', { hasText: new RegExp(`^${texto}$`) });

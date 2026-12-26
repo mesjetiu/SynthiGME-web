@@ -40,8 +40,8 @@ import sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
 from piezas_svg import (TINTA, TEXTO, f, escape, sin_derivas, texto, texto_en_cajas, trazos, rect, linea,  # noqa: E402
-                        arco, triangulo, capa, documento, barra_titulo,
-                        degradado_tornillo, fuente, UNIVERS)
+                        arco, triangulo, centradas, capa, documento, barra_titulo,
+                        degradado_tornillo, fuente, UNIVERS, MG_MEDIUM)
 from piezas_svg import tornillo as _tornillo  # noqa: E402
 from fontTools.pens.boundsPen import BoundsPen  # noqa: E402
 from fontTools.pens.svgPathPen import SVGPathPen  # noqa: E402
@@ -230,8 +230,8 @@ def voltimetros():
         dx = VPASO * k
         v.append(barra_titulo(f'p4-mask-ch{k + 1}', 50.7 + dx, 222.0, 124.2 + dx, 230.5,
                               f'OUTPUT CH. {k + 1}', 228.05, 4.1,
-                              palabras=[('OUTPUT', 54.3 + dx, 91.6 + dx), ('CH.', 97.3 + dx, 111.6 + dx),
-                                        (str(k + 1), 115.8 + dx, 120.0 + dx)]))
+                              palabras=centradas(87.45 + dx, 4.1, [('OUTPUT', 54.3 + dx, 91.6 + dx),
+                                                                   ('CH.', 97.3 + dx, 111.6 + dx), (str(k + 1), 115.8 + dx)])))
     return v
 
 
@@ -250,8 +250,9 @@ def barra_varias(ident, x0, y0, x1, y1, etiqueta, piezas):
             f'mask="url(#{ident})" style="fill:{TINTA}" inkscape:label="{escape(etiqueta)}"/>')
 
 
-def _calado(s, base, alto, x0, x1=None):
-    return texto(s, base, alto, 'bold', x0=x0, x1=x1, relleno='#000000')
+def _renglon(eje, base, alto, *palabras):
+    """Un renglón calado, con la tinta centrada en eje."""
+    return [texto(s, base, alto, 'bold', x0=a, x1=b, relleno='#000000') for s, a, b in centradas(eje, alto, palabras)]
 
 
 def marcos():
@@ -268,38 +269,40 @@ def marcos():
     m.append(linea(XS[3], 645.0, XS[-1], 645.0, g))
     m.append(linea(XS[6], 556.0, XS[-1], 556.0, g))
 
-    # PITCH ▸ VOLTAGE / CONVERTER
-    m.append(barra_varias('p4-mask-pvc', 51.5, 371.0, 137.4, 385.9, 'PITCH ▸ VOLTAGE CONVERTER', [
-        _calado('PITCH', 376.85, 4.3, 56.4, 83.2),
-        '<path d="M 84.6,372.8 L 87.4,374.75 L 84.6,376.7 Z" style="fill:#000000"/>',
-        _calado('VOLTAGE', 376.85, 4.3, 91.7, 133.4),
-        _calado('CONVERTER', 382.85, 4.3, 62.5, 121.4)]))
-    m.append(barra_titulo('p4-mask-kor', 163.7, 369.7, 309.4, 377.0, 'KEYBOARD OUTPUT RANGE', 375.4, 4.4,
-                          palabras=[('KEYBOARD', 170.5, 222.7), ('OUTPUT', 226.9, 264.1),
-                                    ('RANGE', 270.1, 302.1)]))
-    m.append(barra_titulo('p4-mask-sor', 445.9, 369.7, 597.0, 377.0, 'SEQUENCER OUTPUT RANGE', 375.5, 4.4,
-                          palabras=[('SEQUENCER', 450.5, 509.9), ('OUTPUT', 516.5, 554.6),
-                                    ('RANGE', 560.5, 593.1)]))
+    # Los títulos, centrados en su barra, y las barras de un solo mando, en el eje de él y todas iguales (en la foto se
+    # apartan hasta 1,2 px y miden de 83,5 a 85,5). Las del SEQUENCER y del KEYBOARD, donde están.
+    # PITCH ▸ VOLTAGE / CONVERTER: los dos renglones, centrados entre sí
+    x = EJES[0]
+    pitch, voltage = centradas(x, 4.3, [('PITCH', 56.4, 83.2), ('VOLTAGE', 91.7, 133.4)])
+    pico = pitch[2] + 1.4
+    m.append(barra_varias('p4-mask-pvc', x - 42.95, 371.0, x + 42.95, 385.9, 'PITCH ▸ VOLTAGE CONVERTER', [
+        texto('PITCH', 377.6, 4.3, 'bold', x0=pitch[1], x1=pitch[2], relleno='#000000'),
+        f'<path d="M {f(pico)},373.5 L {f(pico + 2.8)},375.45 L {f(pico)},377.4 Z" style="fill:#000000"/>',
+        texto('VOLTAGE', 377.6, 4.3, 'bold', x0=voltage[1], x1=voltage[2], relleno='#000000'),
+        *_renglon(x, 383.6, 4.3, ('CONVERTER', 62.5, 121.4))]))
+    m.append(barra_titulo('p4-mask-kor', 163.7, 369.7, 309.4, 377.0, 'KEYBOARD OUTPUT RANGE', 375.55, 4.4,
+                          palabras=centradas(236.55, 4.4, [('KEYBOARD', 170.5, 222.7), ('OUTPUT', 226.9, 264.1),
+                                                           ('RANGE', 270.1, 302.1)])))
+    m.append(barra_titulo('p4-mask-sor', 445.9, 369.7, 597.0, 377.0, 'SEQUENCER OUTPUT RANGE', 375.55, 4.4,
+                          palabras=centradas(521.45, 4.4, [('SEQUENCER', 450.5, 509.9), ('OUTPUT', 516.5, 554.6),
+                                                           ('RANGE', 560.5, 593.1)])))
     # La pestaña de SEQUENCER EVENT TIME, bajo el display (que pinta la web)
     m.append(barra_titulo('p4-mask-evt', 307.9, 352.0, 443.3, 363.3, 'SEQUENCER EVENT TIME', 361.0, 4.4,
-                          palabras=[('SEQUENCER', 314.4, 372.4), ('EVENT', 377.7, 408.6),
-                                    ('TIME', 415.7, 438.1)]))
-    for n, (x0, y0, x1, y1, b1, b2, bn, xn) in enumerate(
-            ((53.0, 496.3, 137.9, 510.1, 502.8, 508.35, 505.3, 124.8),
-             (53.9, 622.5, 139.4, 636.8, 628.45, 634.25, 631.2, 125.5)), start=1):
-        m.append(barra_varias(f'p4-mask-ef{n}', x0, y0, x1, y1, f'ENVELOPE FOLLOWER {n}', [
-            _calado('ENVELOPE', b1, 4.4, 64.1 + (n - 1) * 0.6, 113.4 + (n - 1) * 0.5),
-            _calado('FOLLOWER', b2, 4.4, 64.1 + (n - 1) * 0.6, 115.7 + (n - 1) * 0.8),
-            _calado(str(n), bn, 4.4, xn)]))
-    for n, (x0, x1, pal) in enumerate((
-            (336.2, 421.1, [('SLEW', 340.4, 365.7), ('LIMITER', 374.3, 410.1), ('1', 415.3, None)]),
-            (430.8, 514.3, [('SLEW', 433.2, 458.4), ('LIMITER', 467.0, 502.8), ('2', 507.5, 512.0)]),
-            (523.9, 608.9, [('SLEW', 527.2, 552.8), ('LIMITER', 561.1, 597.2), ('3', 601.3, 606.0)])),
-            start=1):
-        m.append(barra_varias(f'p4-mask-slew{n}', x0, 648.3, x1, 656.7, f'SLEW LIMITER {n}',
-                              [_calado(s, 655.0, 4.2, a, b) for s, a, b in pal]))
-    m.append(barra_varias('p4-mask-option1', 617.0, 648.8, 702.0, 657.0, 'OPTION 1',
-                          [_calado('OPTION', 655.1, 4.3, 638.3, 673.3), _calado('1', 655.1, 4.3, 679.0)]))
+                          palabras=centradas(375.6, 4.4, [('SEQUENCER', 314.4, 372.4), ('EVENT', 377.7, 408.6),
+                                                          ('TIME', 415.7, 438.1)])))
+    # ENVELOPE / FOLLOWER y la cifra a la derecha, entre los dos renglones
+    for n, cy in enumerate((562.0, 688.0), start=1):
+        y0 = cy - 65.6
+        (_, a, b), (_, c, _) = centradas(x, 4.4, [('FOLLOWER', 64.4, 116.1), (str(n), 125.15)])
+        m.append(barra_varias(f'p4-mask-ef{n}', x - 42.6, y0, x + 42.6, y0 + 14.0, f'ENVELOPE FOLLOWER {n}', [
+            texto(s, y0 + base, 4.4, 'bold', x0=x0, x1=x1, relleno='#000000') for s, base, x0, x1 in (
+                ('ENVELOPE', 6.35, a, a + 49.25), ('FOLLOWER', 12.05, a, b), (str(n), 9.2, c, None))]))
+    for n, x in enumerate(EJES[3:6], start=1):
+        m.append(barra_varias(f'p4-mask-slew{n}', x - 42.25, 648.3, x + 42.25, 656.7, f'SLEW LIMITER {n}', _renglon(
+            x, 654.6, 4.2, ('SLEW', 0, 25.35), ('LIMITER', 33.9, 69.85), (str(n), 74.55))))
+    x = EJES[6]
+    m.append(barra_varias('p4-mask-option1', x - 42.25, 648.3, x + 42.25, 656.7, 'OPTION 1',
+                          _renglon(x, 654.65, 4.3, ('OPTION', 638.3, 673.3), ('1', 679.0))))
     return m
 
 
@@ -375,17 +378,47 @@ ROTULOS = [
 # Ejes de las columnas (los de los mandos) y lo que no va centrado en ellos.
 EJES = (95.5, 189.75, 283.75, 378.25, 472.5, 566.0, 660.25)
 FUERA_DEL_EJE = ('1V/oct', 'V/oct.', 'ON', 'KBD')
+# Los mandos con rótulo encima: columnas y altura de su centro
+MANDOS = [(EJES[0], y) for y in (437.5, 562.0, 688.0)] + [(EJES[6], y) for y in (434.0, 521.0, 605.5)]
+MANDOS += [(x, y) for x in EJES[1:6] for y in (437.75, 521.0, 605.5)]
+SLEWS = [(x, 703.0) for x in EJES[3:6]]
+# De la línea de base del rótulo al centro de su mando: la mediana de los 21 de la foto (de 41,2 a 43,3), y la de los
+# SLEW RATE, que tienen también el ▼ más abajo.
+ALTURA, ALTURA_SLEW = 42.2, 39.9
 
 
 def centrados(rotulos):
-    """Cada renglón (una o varias palabras), centrado en el eje de su columna."""
+    """Cada renglón (una o varias palabras), centrado en el eje de su columna, y los de encima de un mando, todos a la
+    misma altura sobre él. Los renglones que dicen lo mismo (VOLTAGE A…F, KEY 1…4, los dos teclados), con las mismas
+    medidas: lo que en la foto se aparta uno de otro es de la toma, ver sin_derivas()."""
     renglones = {}
     for r in rotulos:
         eje = min(EJES, key=lambda e: abs(e - (r[1] + r[2]) / 2))
-        renglones.setdefault((eje, r[3], r[0] in FUERA_DEL_EJE), []).append(r)
-    for (eje, _, fuera), palabras in renglones.items():
-        dx = 0 if fuera else eje - (min(p[1] for p in palabras) + max(p[2] for p in palabras)) / 2
-        yield from ((s, x0 + dx, x1 + dx, *resto) for s, x0, x1, *resto in palabras)
+        renglones.setdefault((eje, r[3], r[0] in FUERA_DEL_EJE and r[0]), []).append(r)
+    iguales = {}
+    for (eje, base, fuera), ps in renglones.items():
+        suyo = [y - h for x, y, h in [(*m, ALTURA) for m in MANDOS] + [(*m, ALTURA_SLEW) for m in SLEWS]
+                if x == eje and abs(y - h - base) < 2.5]
+        dice = ' '.join('n' if len(p[0]) == 1 else p[0] for p in ps)
+        # Fuera de los mandos, iguales son los del mismo renglón de dos columnas (KEY RELEASE sale dos veces en cada una)
+        iguales.setdefault((dice, None if suyo else round(base / 4)), []).append((eje, suyo[0] if suyo else None, fuera, ps))
+    for grupo in iguales.values():
+        n = len(grupo)
+        media = lambda que: sum(que(g) for g in grupo) / n  # noqa: E731
+        base_media = media(lambda g: g[3][0][3])
+        # Cada palabra, donde cae de media: contada desde el principio del renglón, o desde el eje si no va centrado
+        desde = [0 if g[2] else g[3][0][1] - g[0] for g in grupo]
+        medidas = [tuple(sum(g[3][k][c] - g[0] - d for g, d in zip(grupo, desde)) / n for c in (1, 2))
+                   + (media(lambda g: g[3][k][4]),) for k in range(len(grupo[0][3]))]
+        for eje, base, fuera, ps in grupo:
+            piezas = []
+            for (s, _, _, _, _, minus), (x0, x1, alto) in zip(ps, medidas):
+                if len(s) == 1:     # una cifra o una letra suelta no se estira: lo que mida
+                    izq, der = MG_MEDIUM.tinta(s, alto / MG_MEDIUM.cap)
+                    x1 = x0 + der - izq
+                piezas.append((s, x0, x1, base or base_media, alto, minus))
+            dx = eje if fuera else eje - (piezas[0][1] + piezas[-1][2]) / 2
+            yield from ((s, x0 + dx, x1 + dx, *resto) for s, x0, x1, *resto in piezas)
 
 
 def rotulos():

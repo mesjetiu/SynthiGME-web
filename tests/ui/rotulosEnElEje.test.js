@@ -84,3 +84,54 @@ describe('los textos del panel 3, en su sitio', () => {
     'NOISE GENERATOR 1': -50.72, 'NOISE GENERATOR 2': -51.59, 'RANDOM CONTROL VOLTAGE GENERATOR': -100.7
   }));
 });
+
+describe('los textos del panel 4, en su sitio', () => {
+  const p4 = leer(4);
+  const sueltos4 = textos(p4.replace(/<defs>.*?<\/defs>|<mask.*?<\/mask>/gs, ''));
+  /** La primera palabra del rótulo, dónde empieza desde el eje, su altura sobre el centro, y los mandos que lo llevan. */
+  const ROTULOS_4 = [
+    ['RANGE', -13.97, 42.2, [[95.5, 437.5], [95.5, 562.0], [95.5, 688.0]]],
+    ['PITCH', -11.66, 42.2, [[189.75, 437.75], [283.75, 437.75]]],
+    ['KEY', -29.27, 42.2, [[189.75, 521.0], [283.75, 521.0]]],
+    ['ENV.CONTROL', -29.22, 42.2, [[189.75, 605.5], [283.75, 605.5]]],
+    ['VOLTAGE', -22.53, 42.2, [[378.25, 437.75]]],
+    ['VOLTAGE', -22.18, 42.2, [[378.25, 521.0]]],
+    ['KEY', -10.01, 42.2, [[378.25, 605.5]]],
+    ['VOLTAGE', -22.2, 42.2, [[472.5, 437.75]]],
+    ['VOLTAGE', -22.33, 42.2, [[472.5, 521.0]]],
+    ['KEY', -10.94, 42.2, [[472.5, 605.5]]],
+    ['VOLTAGE', -21.86, 42.2, [[566.0, 437.75]]],
+    ['VOLTAGE', -21.78, 42.2, [[566.0, 521.0]]],
+    ['KEY', -10.96, 42.2, [[566.0, 605.5]]],
+    ['GAIN', -8.99, 42.2, [[660.25, 434.0]]],
+    ['OFFSET', -14.06, 42.2, [[660.25, 521.0]]],
+    ['KEY', -11.03, 42.2, [[660.25, 605.5]]],
+    ['SLEW', -22.28, 39.9, [[378.25, 703.0], [472.5, 703.0], [566.0, 703.0]]]
+  ];
+
+  it('los rótulos, en el eje de su mando y todos a la misma altura', () => {
+    for (const [s, dx, alto, mandos] of ROTULOS_4) {
+      for (const [cx, cy] of mandos) {
+        const suyo = sueltos4.find(t => t.s === s && Math.abs(t.x - cx - dx) < 3 && Math.abs(cy - t.y - alto) < 3);
+        assert.ok(suyo, `${s} encima de (${cx}, ${cy})`);
+        cerca(suyo.x - cx, dx, `${s} (${cx}, ${cy}), a lo ancho`);
+        cerca(cy - suyo.y, alto, `${s} (${cx}, ${cy}), de alto`);
+      }
+    }
+  });
+
+  it('los títulos, en el centro de su barra', () => comprobarTitulos(p4, {
+    'OUTPUT CH. 1': -32.69, 'OUTPUT CH. 2': -33.43, 'OUTPUT CH. 3': -33.4, 'OUTPUT CH. 4': -33.58,
+    'OUTPUT CH. 5': -33.41, 'OUTPUT CH. 6': -33.37, 'OUTPUT CH. 7': -33.29, 'OUTPUT CH. 8': -33.36,
+    'PITCH VOLTAGE CONVERTER': -38.8, 'KEYBOARD OUTPUT RANGE': -66.11, 'SEQUENCER OUTPUT RANGE': -71.45, 'SEQUENCER EVENT TIME': -62.0,
+    'ENVELOPE FOLLOWER 1': -32.55, 'ENVELOPE FOLLOWER 2': -33.34, 'SLEW LIMITER 1': -39.2, 'SLEW LIMITER 2': -39.95,
+    'SLEW LIMITER 3': -39.93, 'OPTION 1': -22.38
+  }));
+
+  it('las barras de un solo mando, en el eje de él', () => {
+    const hay = titulos(p4);
+    const EJES_4 = { 'PITCH VOLTAGE CONVERTER': 95.5, 'ENVELOPE FOLLOWER 1': 95.5, 'ENVELOPE FOLLOWER 2': 95.5,
+      'SLEW LIMITER 1': 378.25, 'SLEW LIMITER 2': 472.5, 'SLEW LIMITER 3': 566, 'OPTION 1': 660.25 };
+    for (const [s, eje] of Object.entries(EJES_4)) cerca(hay[s].eje, eje, `la barra ${s}`);
+  });
+});

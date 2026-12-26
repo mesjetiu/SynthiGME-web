@@ -16,7 +16,7 @@ const cerrado = (puntos) => `M${puntos.map(p => `${n(p.x)} ${n(p.y)}`).join('L')
 const fila = (desde, paso, cuantos) => Array.from({ length: cuantos }, (_, i) => desde + paso * i);
 
 /** Lo que se reconoce de cada panel, en partes de su lado: [mandos (x, y), cajas (x, y, ancho, alto), rayas (x, y, x, y)]. */
-function detalles(id) {
+export function detallesDelPanel(id) {
   const mandos = (xs, ys) => ys.flatMap(y => xs.map(x => [x, y]));
   const ocho = fila(0.065, 0.122, 8);
   const matriz = [[], [[0.09, 0.08, 0.84, 0.84]], [
@@ -32,6 +32,15 @@ function detalles(id) {
     matriz,
     [mandos(fila(0.12, 0.11, 8), [0.38]), [], fila(0.12, 0.11, 8).map(x => [x, 0.52, x, 0.92])]
   ][[...PANELES_ARMARIO, ...PANELES_PUPITRE].indexOf(id)] || [[], [], []];
+}
+
+/** Un punto de un panel, en partes de su lado, puesto en el dibujo (los del pupitre, con su perspectiva). */
+export function puntoDelPanel(g, id) {
+  const h = g.huecos[id];
+  return (u, v) => {
+    const p = { x: h.x + h.ancho * u, y: h.y + h.alto * v };
+    return h.pupitre ? proyectarPupitre(g, p.x, p.y) : p;
+  };
 }
 
 /**
@@ -54,11 +63,8 @@ export function dibujoDeCarga(g) {
   ].map(([id, esquinas]) => `<g data-pieza="${id}"><path d="${cerrado(esquinas)}"/>${id === 'pupitre' ? cuero : ''}</g>`);
   const paneles = [...PANELES_ARMARIO, ...PANELES_REGLETA, ...PANELES_PUPITRE].map(id => {
     const h = huecos[id];
-    const en = (u, v) => {
-      const p = { x: h.x + h.ancho * u, y: h.y + h.alto * v };
-      return h.pupitre ? proyectarPupitre(g, p.x, p.y) : p;
-    };
-    const [mandos, cajas, rayas] = detalles(id);
+    const en = puntoDelPanel(g, id);
+    const [mandos, cajas, rayas] = detallesDelPanel(id);
     const lineas = cajas.map(([x, y, w, k]) => cerrado([en(x, y), en(x + w, y), en(x + w, y + k), en(x, y + k)])).join('')
       + rayas.map(([a, b, c, d]) => { const p = en(a, b); const q = en(c, d); return `M${n(p.x)} ${n(p.y)}L${n(q.x)} ${n(q.y)}`; }).join('');
     // Cada mando, una raya de nada con las puntas redondas

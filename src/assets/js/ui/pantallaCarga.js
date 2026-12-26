@@ -1,7 +1,8 @@
 /**
  * La pantalla de carga (#splash en index.html): el Synthi a línea, donde se enciende cada pieza y cada
- * panel cuando ya está hecho; y debajo, el nombre, lo que está haciendo y una barra con lo cargado de verdad. Se quita cuando detrás está todo (la sala, el mueble, los siete paneles y los
- * mandos en relieve del 7), no a un tiempo fijo: lo que lleva cargado lo dice la vista general
+ * panel cuando ya está hecho, con lo que él es (utils/vidaDeCarga.js, que pinta ui/lienzoDeCarga.js); y debajo, el
+ * nombre, lo que está haciendo y la línea, con lo cargado de verdad: empieza plana y cada panel le suma su armónico.
+ * Se quita cuando detrás está todo (la sala, el mueble, los siete paneles y los mandos en relieve del 7), no a un tiempo fijo: lo que lleva cargado lo dice la vista general
  * (`carga()` de ui/vistaHibrida.js). Sin WebGL, o en el modo de ventanas, al acabar el arranque.
  *
  * Si algo se atasca, se quita igual y se enseña lo que haya: cuenta el tiempo SIN AVANZAR y no el
@@ -14,6 +15,7 @@
 
 import { createLogger } from '../utils/logger.js';
 import { dibujoDeCarga, estiloDeCarga } from '../utils/dibujoCarga.js';
+import { crearLienzoDeCarga } from './lienzoDeCarga.js';
 import { getInclinacionPupitre, INCLINACION_POR_DEFECTO } from '../utils/muebleState.js';
 import { calcularMueble } from '../utils/muebleGeometry.js';
 
@@ -29,7 +31,7 @@ export const TARDA_MS = 6000;
 /** Lo que dura el fundido; el mismo que en main.css (.splash). */
 export const FUNDIDO_MS = 250;
 /** Cada cuánto se mira lo cargado. */
-const CADA_MS = 20;
+const CADA_MS = 50;
 /** La parte de la barra que es del arranque; el resto, de la escena. */
 export const PARTE_ARRANQUE = 0.2;
 
@@ -51,15 +53,26 @@ export function crearPantallaCarga({ escena, doc = document, t = (clave) => clav
   let quitada = null;
 
   // El de index.html lleva la inclinación de fábrica: con otra en Ajustes no caería encima de la escena
+  const g = calcularMueble({ inclinacion: getInclinacionPupitre() });
   if (dibujo && getInclinacionPupitre() !== INCLINACION_POR_DEFECTO) {
-    const g = calcularMueble({ inclinacion: getInclinacionPupitre() });
     dibujo.setAttribute('viewBox', `0 0 ${Math.round(g.anchoTotal)} ${Math.round(g.altoConPie)}`);
     dibujo.innerHTML = dibujoDeCarga(g);
     dibujo.parentElement.setAttribute('style', estiloDeCarga(g));
   }
   const piezas = new Map([...dibujo?.querySelectorAll('[data-pieza]') ?? []].map(el => [el.dataset.pieza, el]));
 
-  const encender = (ids, clase = 'lista') => { for (const id of ids) piezas.get(id)?.classList.add(clase); };
+  // Lo vivo, encima del dibujo
+  const vida = dibujo && barra ? crearLienzoDeCarga({ dibujo, barra, g }) : null;
+
+  const encender = (ids, clase = 'lista') => {
+    for (const id of ids) {
+      const pieza = piezas.get(id);
+      if (!pieza || pieza.classList.contains(clase)) continue;
+      pieza.classList.add(clase);
+      if (clase === 'lista') vida?.llegar(id);
+    }
+  };
+
   function decir(texto) { if (linea && linea.textContent !== texto) linea.textContent = texto; }
 
   /** Lo que está haciendo la escena: lo primero que falte. */
@@ -76,7 +89,7 @@ export function crearPantallaCarga({ escena, doc = document, t = (clave) => clav
     if (!(parte > hecho)) return false;
     hecho = Math.min(1, parte);
     barra?.setAttribute('aria-valuenow', String(Math.round(hecho * 100)));
-    if (barra?.firstElementChild) barra.firstElementChild.style.transform = `scaleX(${hecho.toFixed(3)})`;
+    vida?.avanzar(hecho);
     return true;
   }
 
@@ -94,7 +107,7 @@ export function crearPantallaCarga({ escena, doc = document, t = (clave) => clav
       const vista = escena();
       if (!vista?.activa()) {
         // Sin escena que esperar, los paneles ya están montados en la página
-        encender(piezas.keys());
+        for (const pieza of piezas.values()) pieza.classList.add('lista');
         return 'sin-escena';
       }
       const estado = vista.carga();
@@ -125,8 +138,10 @@ export function crearPantallaCarga({ escena, doc = document, t = (clave) => clav
       if (splash) {
         poner(1);
         splash.classList.add('splash--hidden');
+        vida?.cerrar();
         await espera(FUNDIDO_MS);
         splash.remove();
+        vida?.quitar();
       }
       ventana.synthEscenaLista = motivo;
       doc.dispatchEvent(new ventana.CustomEvent('synth:escenaLista', { detail: { motivo } }));

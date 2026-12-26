@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { crearPantallaCarga, FUNDIDO_MS, PARTE_ARRANQUE } from '../../src/assets/js/ui/pantallaCarga.js';
 import { dibujoDeCarga, estiloDeCarga } from '../../src/assets/js/utils/dibujoCarga.js';
+import { crearVida, VOCES } from '../../src/assets/js/utils/vidaDeCarga.js';
 import { calcularMueble, PANELES_PUPITRE } from '../../src/assets/js/utils/muebleGeometry.js';
 import { STORAGE_KEYS } from '../../src/assets/js/utils/constants.js';
 
@@ -142,7 +143,7 @@ describe('pantalla de carga', () => {
     assert.equal(doc.querySelector('.splash__texto').textContent.trim(), 'Synthi GME');
     const css = readFileSync('src/assets/css/main.css', 'utf8');
     assert.match(css, new RegExp(`\\.splash \\{[^}]*transition: opacity ${FUNDIDO_MS / 1000}s`));
-    assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.splash,\s*\.splash__escena,\s*\.splash__barra > span \{\s*animation: none;\s*transition: none/);
+    assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.splash,\s*\.splash__escena,\s*\.splash__barra,\s*\.splash__barra::after \{\s*animation: none;\s*transition: none/);
     assert.match(readFileSync('src/assets/js/app.js', 'utf8'), /motivo === 'atasco'\) showToast\(t\('toast\.sceneIncomplete'\)/);
   });
 
@@ -151,5 +152,112 @@ describe('pantalla de carga', () => {
     assert.match(app, /\(arrancada \? carga\.quitarCuandoEste\(\) : carga\.quitar\('error'\)\)\.then\(alVerseLaEscena\)/);
     assert.match(app, /function alVerseLaEscena\(motivo\) \{[\s\S]{0,400}?retomarTutorial\(app\)\.catch\([^}]*aMedias \? null : app\?\.triggerRestoreLastState\?\.\(\)/,
       'salvo que haya un tutorial a medias, que ya pregunta él');
+  });
+
+  describe('lo vivo', () => {
+    const MEDIDAS = { u: 0.25, x: 0, y: 0, escala: 1, linea: { x: 300, y: 500, w: 400, h: 60 } };
+    /** Un lienzo que apunta lo que se le pide. */
+    const lienzoFalso = () => {
+      const pedido = [];
+      const ctx = new Proxy({ canvas: { width: 1000, height: 600 }, globalAlpha: 1 }, {
+        get: (o, k) => (k in o ? o[k] : (...a) => { pedido.push([k, ...a]); return { addColorStop() {} }; })
+      });
+      return { ctx, pedido };
+    };
+    const pintado = (vida, t) => { const { ctx, pedido } = lienzoFalso(); vida.pintar(ctx, t); return pedido; };
+    /** Un worker que apunta lo que le mandan. */
+    function conWorker() {
+      const obreros = [];
+      ventana.Worker = class { constructor(url, o) { Object.assign(this, { url, o, recibido: [] }); obreros.push(this); } postMessage(m) { this.recibido.push(m); } terminate() { this.acabado = true; } };
+      ventana.HTMLCanvasElement.prototype.transferControlToOffscreen = function () { return { cedido: this }; };
+      ventana.HTMLCanvasElement.prototype.getContext = () => null;
+      return obreros;
+    }
+
+    it('lo pinta un worker, y la página solo le dice qué panel ha llegado de verdad, una vez, y hasta dónde va', async () => {
+      const obreros = conWorker();
+      const carga = crearPantallaCarga({ escena, doc });
+      carga.arrancando(1);
+      const fin = carga.quitarCuandoEste();
+      estado = { ...estado, hechas: 3, listas: ['armario', 'panel-3'] };
+      await espera(120);
+      estado = { ...estado, hechas: 5, listas: ['armario', 'panel-3', 'panel-1'], perdidas: ['panel-2'] };
+      await espera(120);
+      estado = { ...estado, hechas: 10, entera: true };
+      await fin;
+      assert.equal(obreros.length, 1);
+      const [{ url, recibido, acabado }] = obreros;
+      assert.ok(readFileSync(`src/${url}`, 'utf8'));
+      assert.deepEqual(recibido.map(m => m.panel).filter(p => VOCES[p]), ['panel-3', 'panel-1'], 'el que no llega, no se enciende');
+      const partes = recibido.map(m => m.parte).filter(p => p !== undefined);
+      assert.deepEqual(partes, [...partes].sort((a, b) => a - b));
+      assert.equal(partes.at(-1), 1);
+      assert.ok(recibido.at(-1).cierra && acabado, 'se acaba con la pantalla');
+    });
+
+    it('con «reducir movimiento», sin worker; y si el worker falla, otro lienzo, quieto', () => {
+      const obreros = conWorker();
+      ventana.matchMedia = () => ({ matches: true });
+      crearPantallaCarga({ escena, doc });
+      assert.equal(obreros.length, 0);
+      doc.querySelector('.splash__lienzo').remove();
+      ventana.matchMedia = () => ({ matches: false });
+      crearPantallaCarga({ escena, doc });
+      const cedido = doc.querySelector('.splash__lienzo');
+      obreros[0].onerror({ message: 'no llega' });
+      assert.ok(obreros[0].acabado);
+      assert.notEqual(doc.querySelector('.splash__lienzo'), cedido);
+      assert.equal(doc.querySelectorAll('.splash__lienzo').length, 1);
+    });
+
+    it('los once paneles se dibujan bien en cualquier momento, con otra inclinación también', () => {
+      const ids = Object.keys(calcularMueble().huecos);
+      assert.deepEqual(Object.keys(VOCES).sort(), [...ids].sort());
+      for (const g of [calcularMueble(), calcularMueble({ inclinacion: 40 })]) {
+        for (const quieta of [false, true]) {
+          const vida = crearVida(g, { quieta });
+          vida.medir(MEDIDAS);
+          vida.avanzar(0.7);
+          assert.equal(vida.llegar('armario'), false, 'el mueble no suena');
+          ids.forEach((id, i) => assert.ok(vida.llegar(id, i * 0.1)));
+          assert.equal(vida.llegar('panel-1'), false, 'una sola vez');
+          for (const t of [0, 0.05, 0.5, 1, 1.7, 2.3, 9.99, 60]) {
+            const mal = pintado(vida, t).filter(([, ...a]) => a.some(v => typeof v === 'number' && !Number.isFinite(v)));
+            assert.deepEqual(mal, [], `a los ${t} s`);
+          }
+        }
+      }
+    });
+
+    it('quieta no se mueve, viva sí, y cada vez es distinta', () => {
+      const una = (o) => { const v = crearVida(calcularMueble(), o); v.medir(MEDIDAS); v.avanzar(0.5); v.llegar('panel-3'); v.llegar('panel-5'); return v; };
+      const quieta = una({ quieta: true });
+      assert.deepEqual(pintado(quieta, 1), pintado(quieta, 5));
+      const viva = una();
+      assert.notDeepEqual(pintado(viva, 3), pintado(viva, 3.4));
+      assert.notDeepEqual(pintado(una({ quieta: true }), 1), pintado(quieta, 1));
+    });
+
+    it('la línea empieza plana, llega hasta donde va la carga y no se sale', () => {
+      const vida = crearVida(calcularMueble(), { quieta: true });
+      vida.medir(MEDIDAS);
+      const linea = () => { const p = pintado(vida, 0); return p.slice(p.findLastIndex(([k]) => k === 'moveTo')).filter(([k]) => /To$/.test(k)); };
+      vida.avanzar(0.25);
+      assert.ok(linea().every(([, , y]) => Math.abs(y) === 0));
+      Object.keys(VOCES).forEach(id => vida.llegar(id));
+      vida.avanzar(0.75);
+      const puntos = linea();
+      assert.equal(puntos.at(-1)[1], 0.75 * 400 / 0.25);
+      assert.ok(puntos.some(([, , y]) => Math.abs(y) > 20) && puntos.every(([, , y]) => Math.abs(y) <= 60 / 0.25 / 2));
+    });
+
+    it('no alarga la carga: en la página no se anima nada más que el punto del principio, y el worker va con lo que se guarda', () => {
+      const css = readFileSync('src/assets/css/main.css', 'utf8');
+      const splash = css.slice(css.indexOf('.splash {'), css.indexOf('/* Quieta: lo mismo'));
+      assert.deepEqual([...splash.matchAll(/animation: (?!none)(\w+)/g)].map(m => m[1]), ['splashAparece', 'splashBarre']);
+      assert.match(css, /\.splash--viva \.splash__barra::after \{ display: none/);
+      assert.match(readFileSync('src/sw.js', 'utf8'), /'\.\/assets\/js\/workers\/cargaViva\.worker\.js'/);
+      assert.match(readFileSync('scripts/build.mjs', 'utf8'), /assets\/js\/workers\/cargaViva\.worker\.js/);
+    });
   });
 });

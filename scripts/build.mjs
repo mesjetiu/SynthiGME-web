@@ -129,9 +129,11 @@ async function computeCacheVersion() {
 
 async function buildJs(cacheVersion) {
   return esbuild({
-    // El transporte de la sala va aparte: solo se carga al entrar en una (sala/sala.js)
+    // El transporte de la sala va aparte: solo se carga al entrar en una (sala/sala.js). Y el worker de la pantalla
+    // de carga, en un fichero suyo con todo dentro (ui/lienzoDeCarga.js)
     entryPoints: [
       path.join(srcDir, 'assets/js/app.js'),
+      path.join(srcDir, 'assets/js/workers/cargaViva.worker.js'),
       path.join(srcDir, 'assets/js/sala/transporteWebrtc.js')
     ],
     outbase: path.join(srcDir, 'assets/js'),
@@ -186,16 +188,6 @@ async function copyWorklets() {
   }
 }
 
-async function copyWorkers() {
-  const workersDir = path.join(srcDir, 'assets/js/workers');
-  const destDir = path.join(outDir, 'assets/js/workers');
-  try {
-    await copyDirectory(workersDir, destDir);
-  } catch {
-    // no workers to copy
-  }
-}
-
 async function run() {
   const { version, cacheVersion } = await computeCacheVersion();
   const outDirName = path.relative(projectRoot, outDir);
@@ -218,9 +210,6 @@ async function run() {
 
   console.log('Copying AudioWorklet modules …');
   await copyWorklets();
-
-  console.log('Copying Web Workers …');
-  await copyWorkers();
 
   // Copiar scripts standalone (no bundleados por esbuild)
   const standaloneScripts = ['assets/js/arranque.js', 'assets/js/fullscreenButton.js'];

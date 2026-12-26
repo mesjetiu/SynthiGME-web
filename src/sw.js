@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   './index.html',
   './assets/css/main.css',
   './assets/js/app.js',
+  './assets/js/workers/cargaViva.worker.js',
   './assets/knobs/knob-ring.png',
   './assets/knobs/knob-ring-bipolar.png',
   './assets/icons/ui-sprite.svg',

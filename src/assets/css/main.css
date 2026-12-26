@@ -196,10 +196,10 @@
 .splash__dibujo [data-pieza='pie'].lista path,
 .splash__dibujo [data-pieza='reposabrazos'].lista path { fill: #17181a; stroke: #55585c; }
 .splash__dibujo .lista .c { fill: #1d1e20; }
-.splash__dibujo [data-pieza^='panel'].lista path { fill: #a9a8a4; stroke: #d6d4cd; }
-.splash__dibujo [data-pieza^='panel'].lista .l { fill: none; stroke: #6d6c69; }
-.splash__dibujo [data-pieza^='panel'].lista .m { fill: none; stroke: #4b4b4a; }
-.splash__dibujo :is([data-pieza='panel-a'], [data-pieza='panel-b'], [data-pieza='panel-c'], [data-pieza='panel-d']).lista path { fill: #4d4b48; stroke: #8b8983; }
+/* El panel, oscuro: lo que se ve en él es su luz (.splash__lienzo) */
+.splash__dibujo [data-pieza^='panel'].lista path { fill: #25272a; stroke: #a9a8a4; }
+.splash__dibujo [data-pieza^='panel'].lista .l { fill: none; stroke: #55575b; }
+.splash__dibujo [data-pieza^='panel'].lista .m { fill: none; stroke: #55575b; }
 .splash__dibujo .perdida path { stroke: #d9705a; stroke-dasharray: 6 5; }
 
 .splash__texto {
@@ -251,30 +251,52 @@
   color: #c9c4b8;
 }
 
+/* La línea: lo que sale del Synthi. Aquí, plana y apagada; la onda, hasta donde va la carga, en .splash__lienzo */
 .splash__barra {
-  width: 200px;
-  height: 3px;
-  border-radius: 2px;
-  background: #333;
+  position: relative;
+  width: max(200px, calc(var(--u) * 1800));
+  height: max(26px, calc(var(--u) * 230));
   overflow: hidden;
+  background: linear-gradient(#4a453c, #4a453c) center / 100% 1px no-repeat;
+  transition: transform 0.25s ease-in;
 }
 
-.splash__barra > span {
-  display: block;
-  height: 100%;
-  background: #ffe9a3;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.2s ease-out;
+/* El punto de un osciloscopio sin señal: está desde el principio, antes que ningún módulo, y luego lo lleva el lienzo */
+.splash__barra::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 5px 50%, #fff 1.5px, #ffe9a388 2.5px, transparent 5px);
+  animation: splashBarre 1.8s linear infinite;
 }
 
+.splash--viva .splash__barra::after { display: none; }
+
+@keyframes splashBarre {
+  to { transform: translateX(100%); }
+}
+
+/* Al irse, la línea se cierra como un tubo que se apaga, y detrás queda el Synthi */
+.splash--hidden .splash__barra { transform: scale(1.6, 0.02); }
+
+/* Lo vivo de la carga: lo dibuja un worker (ui/lienzoDeCarga.js), que la página está ocupada. Aquí no se anima nada
+   más: lo que esté en marcha, la página lo recalcula en cada fotograma suyo, y la espera se alarga */
+.splash__lienzo {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Quieta: lo mismo, ya en su sitio, sin moverse */
 @media (prefers-reduced-motion: reduce) {
   .splash,
   .splash__escena,
-  .splash__barra > span {
+  .splash__barra,
+  .splash__barra::after {
     animation: none;
     transition: none;
   }
+
+  .splash__barra::after { display: none; }
 }
 
 /* Las barras de desplazamiento, a juego con las ventanas, que son todas oscuras (se hereda) */

@@ -86,6 +86,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **Los zooms automáticos, más suaves** (doble toque, tutoriales, minimapa, regleta, teclado): una sola regla para todos, el tiempo según lo lejos que se vaya, y arrancada y frenada sin tirón. El mueble se aplana a la vez.
+  Un dedo, la rueda o las flechas los paran donde estén. Con «reducir movimiento» en el sistema, sin viaje.
 - **Un solo «×» para cerrar**: el mismo en todas las ventanas, en la misma esquina, con 44 px para el dedo y con nombre para los lectores de pantalla. En los tutoriales, «Salir» y «Ahora no» tienen forma de botón.
 - **Los rótulos del panel 1, en su sitio**: cada uno centrado sobre su mando y todos a la misma altura (se iban hasta 1,3 px a la derecha), y los títulos, centrados en su barra negra. ECHO A.D.L. sigue a la
   derecha, como en el aparato.

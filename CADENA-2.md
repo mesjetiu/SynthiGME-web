@@ -70,7 +70,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **M2e** | **Lo que quedaba.** Panel 7: FILTER, a la altura de PAN. Panel 4: los ▼ de los doce mandos con − y +, 1,5 px más abajo; medidos uno a uno, en la foto van a 40 px del centro y el dibujo los llevaba a 41,5, casi tocando el rótulo. Las flechas de los dos Envelope Follower, con el centro bueno de su mando (iban 1,6 px bajas). Las llaves HI/LO, medidas: la llave está 1 px a la derecha y 1 más arriba que en la foto; es el control y no se ha movido (abajo, a decidir). Lo fija `rotulosEnElEje.test.js`. Los paneles 3 y 4, mirados también en el móvil, tumbado y de pie, y en el escritorio (`design/repaso/escritorio.mjs`) | **hecho** (26-dic-2026) |
 | **I1** | **Los carteles de los interruptores y de los voltímetros, que con el dedo se queden unos segundos; y los interruptores de los voltímetros, que van lentos; y, al pasar de dos dedos a uno, que la vista se siga desplazando** (lo ha visto Carlos en su tablet el 25-dic-2026) | **hecho y publicado** (26-dic-2026), con el dedo en los tres navegadores (`design/sesion/tacto.mjs`); sin ver en su tablet. Lo que queda, en las ventanas flotantes, en I1b |
 | I1b | Lo que I1 dejó en las **ventanas flotantes**: que, al pasar de dos dedos a uno, la vista de la ventana se siga desplazando (`ui/pipManager.js`, otro código que el de la vista general); y que el HI/LO del primer oscilador se pueda tocar con el móvil tumbado, que lo tapa el borde de estirar la ventana (`pip-resize-edge--top`) | **en curso** (26-dic-2026) |
-| **Z1** | **Los zooms automáticos, como el del doble toque, menos bruscos: analizar su movimiento y elegir velocidad, aceleración y frenada** (lo pidió Carlos el 25-dic-2026) | **en curso** (26-dic-2026) |
+| **Z1** | **Los zooms automáticos, como el del doble toque, menos bruscos: analizar su movimiento y elegir velocidad, aceleración y frenada** (lo pidió Carlos el 25-dic-2026) | **hecho** (26-dic-2026); falta que Carlos elija entre A, B y C |
 | **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **hecho** (26-dic-2026): publicada en S3b |
 | **S3b** | La pantalla de carga más viva, segunda parte: lo que se mueve, dibujado en un worker, para que no alargue la espera; probarla en Firefox y WebKit, y publicarla. Desde la rama `s3` | **hecho** (26-dic-2026): publicada; no alarga la espera. Cifras, en su sección |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
@@ -656,6 +656,14 @@ máximo. En 800 ms y 4 veces, el pico baja de 8,7 a 4,7; en un segundo, a 3,7. C
 **Hecho cuando:** hay una medida de antes y después (tamaño y centro en cada fotograma, velocidad y aceleración, en gráfica); todos los viajes automáticos usan la misma regla, también el del minimapa; el aplanado va acompasado; apoyar un dedo, la rueda o
 el teclado la paran donde esté; con «reducir movimiento» en el sistema, casi sin viaje; y sin perder fotogramas en el móvil. Con dos o tres variantes que Carlos pueda probar en su tablet antes de fijar una, y un test.
 
+### Lo hecho (Z1, 26-dic-2026)
+
+- **Una sola regla** para todos los viajes, en `utils/viajeVista.js` y `viajar()`: el porqué, lo medido y cómo quitar la prueba, en `design/viajes/LEEME.md`. Nadie pasa ya su tiempo a `__synthAnimateToPanel`, y un test lo vigila.
+- **El pico, a la mitad**: al acercarse a un panel, de 7,7 a 4,4 duplicaciones por segundo, en 0,8 s en vez de 0,6. Con la CPU frenada, menos fotogramas largos que antes. Falta verlo en un aparato de verdad.
+- **Tres maneras para elegir**, con `?viajes=1`. No es un ajuste ni sale en ningún menú: es de quita y pon.
+- **Para V1b**: `animarAPunto(punto)` sigue siendo con viaje, y no hay todavía un `irA` sin él. El `pointerdown` en el minimapa ya para el viaje que hubiera. Para llevar la vista sin animar, `viajar(destino, { sinViaje: true })` llega en el fotograma siguiente;
+  arrastrando, mejor poner `offsetX` y `offsetY` y llamar a `requestRender()`.
+
 ## V1. El minimapa
 
 Carlos, 25-dic-2026: «cuando se aumenta y entonces se aplanan ya los paneles […] debería haber una pequeña pantallita a un lado en la esquina que muestre el Synthi y la porción que está ocupando la pantalla. Esto es lo que utilizan
@@ -767,6 +775,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón. Lo de la primera carrera sigue en su hoja.)*
 
+- **Los zooms automáticos: A, B o C** (Z1): se prueban abriendo la web con `?viajes=1`. De serie va A, la recomendada; al elegir, se quitan la tira y las otras dos.
 - **La edición moderna del *Educational Handbook*** (L1e): las erratas evidentes del papel van corregidas en el texto y puestas en una lista al final; lo que pedía explicación, en una nota al pie. La otra opción es dejarlas
   como están. Se cambia en un fichero. Se recomienda lo que hay.
 - **ECHO A.D.L.** (M2c, 26-dic-2026): el título va 3,9 px a la derecha del centro de su barra, y en la foto del aparato está así. Se ha dejado; ¿se centra como los demás? Es una línea de `generar_panel1.py`.
@@ -813,6 +822,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **Los zooms, en la tablet** (Z1): con `?viajes=1`, doble toque para acercarse y para volver, y apoyar un dedo a medio camino. ¿Alguno se hace pesado de tanto repetirlo?
 - **Los cierres, con el dedo** (S2c): la «×» es la misma en todas las ventanas. ¿Se acierta a la primera? ¿Y la barra de los paneles sueltos, más alta para que quepa, está bien o quita sitio?
 - **En la tablet, el tacto** (I1): desplazar con un dedo, añadir otro, quitar uno y seguir; y tocar un interruptor y un voltímetro. ¿Da tiempo a leer el cartel?
 - **En el móvil, el primer tutorial tocando mandos, y maximizar un panel** (F1b): ¿se sigue cortando el sonido? Y al poner el primer pin de una salida, ¿entra limpio?

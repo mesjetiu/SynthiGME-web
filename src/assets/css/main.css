@@ -4958,10 +4958,10 @@ label.settings-row,
 .sesion-mandos [data-pide="abrir"] { margin-left: auto; }
 .sesion-avance { display: grid; grid-template-columns: auto 1fr auto; gap: 5px 10px; font-variant-numeric: tabular-nums; }
 .sesion-avance__como { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; color: #aaa; }
-.sesion-avance__como.avisa { color: #ffd54f; }
+.sesion-avance__como.avisa { color: var(--ventana-acento); }
 .esta-grabando .sesion-avance__como { color: #ff8a7f; }
 .sesion-avance__barra { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
-.sesion-avance__barra i { display: block; height: 100%; background: #ffd54f; transform: scaleX(0); transform-origin: left; }
+.sesion-avance__barra i { display: block; height: 100%; background: var(--ventana-acento); transform: scaleX(0); transform-origin: left; }
 /* Dos líneas aunque sobre una, que la ventana no cambie de alto de una parte a otra */
 .sesion-parte { min-height: 2.6em; margin: 0; font-size: 0.85rem; line-height: 1.3; color: #ddd; }
 .sesion-parte[hidden] { display: none; }
@@ -5079,7 +5079,7 @@ label.settings-row,
 }
 
 .osc-log-window__btn.is-active {
-  background: rgba(255, 213, 79, 0.2);
+  background: rgba(255, 182, 59, 0.2);
   color: var(--ventana-acento);
 }
 
@@ -5109,8 +5109,8 @@ label.settings-row,
 }
 
 .osc-log-window__filter.is-active {
-  background: rgba(255, 213, 79, 0.15);
-  border-color: rgba(255, 213, 79, 0.4);
+  background: rgba(255, 182, 59, 0.15);
+  border-color: rgba(255, 182, 59, 0.4);
   color: var(--ventana-acento);
 }
 
@@ -5175,7 +5175,7 @@ label.settings-row,
 }
 
 .osc-log-window__address {
-  color: #ffd54f;
+  color: var(--ventana-acento);
   flex-shrink: 0;
   min-width: 120px;
   max-width: 200px;
@@ -5314,11 +5314,10 @@ label.settings-row,
 .confirm-dialog__btn--confirm:hover {
   background: rgba(255, 180, 60, 0.3);
   border-color: rgba(255, 180, 60, 0.6);
-  color: #ffe082;
 }
 
 .confirm-dialog__btn:focus {
-  outline: 2px solid rgba(255, 213, 79, 0.5);
+  outline: 2px solid rgba(255, 182, 59, 0.5);
   outline-offset: 2px;
 }
 
@@ -5386,7 +5385,7 @@ label.settings-row,
 }
 
 .input-dialog__input:focus {
-  border-color: rgba(255, 213, 79, 0.6);
+  border-color: rgba(255, 182, 59, 0.6);
   background: rgba(0, 0, 0, 0.4);
 }
 
@@ -5434,11 +5433,10 @@ label.settings-row,
 .input-dialog__btn--confirm:hover {
   background: rgba(255, 180, 60, 0.3);
   border-color: rgba(255, 180, 60, 0.6);
-  color: #ffe082;
 }
 
 .input-dialog__btn:focus {
-  outline: 2px solid rgba(255, 213, 79, 0.5);
+  outline: 2px solid rgba(255, 182, 59, 0.5);
   outline-offset: 2px;
 }
 
@@ -5653,7 +5651,7 @@ label.settings-row,
 }
 .patch-browser__pestana:focus-visible,
 .sonidos__uno button:focus-visible {
-  outline: 2px solid #ffd54f;
+  outline: 2px solid var(--ventana-acento);
   outline-offset: -3px;
 }
 .patch-browser__ejemplos {
@@ -5720,7 +5718,7 @@ label.settings-row,
   flex: 0 0 44px;
   color: #a5a29d;
 }
-.sonidos__uno .sonidos__enlace:hover { color: #ffd54f; }
+.sonidos__uno .sonidos__enlace:hover { color: var(--ventana-acento); }
 
 /* Save zone (name input + save buttons) */
 .patch-browser__save-zone {
@@ -5771,7 +5769,7 @@ label.settings-row,
 .patch-browser__visual-check input[type="checkbox"] {
   width: 14px;
   height: 14px;
-  accent-color: #ffd54f;
+  accent-color: var(--ventana-acento);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -5832,17 +5830,6 @@ label.settings-row,
 .patch-browser__btn--primary:hover:not(:disabled) {
   background: rgba(255, 180, 60, 0.25);
   border-color: rgba(255, 180, 60, 0.5);
-}
-
-.patch-browser__btn--overwrite {
-  background: rgba(100, 180, 255, 0.1);
-  border-color: rgba(100, 180, 255, 0.3);
-  color: #90caf9;
-}
-
-.patch-browser__btn--overwrite:hover:not(:disabled) {
-  background: rgba(100, 180, 255, 0.2);
-  border-color: rgba(100, 180, 255, 0.5);
 }
 
 .patch-browser__btn svg {
@@ -5961,7 +5948,7 @@ label.settings-row,
 }
 
 .patch-browser__item--selected .patch-browser__radio {
-  color: #ffd54f;
+  color: var(--ventana-acento);
 }
 
 .patch-browser__item-info {
@@ -5979,7 +5966,7 @@ label.settings-row,
 }
 
 .patch-browser__item--selected .patch-browser__item-name {
-  color: #ffd54f;
+  color: var(--ventana-acento);
 }
 
 .patch-browser__item-date {

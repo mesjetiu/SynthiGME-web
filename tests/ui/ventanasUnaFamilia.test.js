@@ -46,4 +46,22 @@ describe('una sola familia de ventanas', () => {
     assert.match(regla('.sesion-espera select'), /\n {2}appearance: none;[^}]*color: var\(--ventana-letra\);/);
     assert.match(css, /\.resolution-toast \{[^}]*width: max-content;\s*max-width: min\(/);
   });
+
+  it('un solo amarillo, el del acento, y ningún botón azul', () => {
+    // De la ventana de la sesión al final de Patches. Los de los pines, los paneles y el brillo de los mandos son otra cosa
+    const ventanas = css.slice(css.indexOf('.sesion-avance {'), css.indexOf('.patch-browser__footer {'));
+    assert.ok(ventanas.length > 10000);
+    assert.doesNotMatch(ventanas, /#ffd54f|#ffe082|255, ?213, ?79/i);
+    assert.doesNotMatch(css, /\.patch-browser__btn--overwrite/, '«Sobrescribir» es un botón corriente');
+  });
+
+  it('los menús de las notas ponen el icono como los demás contextuales', () => {
+    for (const item of ['.pip-context-menu__item', '.panel-note__ctx-item']) {
+      assert.match(regla(item), /display: flex;\s*align-items: center;\s*gap: 8px;\s*width: 100%;\s*padding: 8px 12px;/, item);
+    }
+  });
+
+  it('la sala, tumbado el móvil, pone los dos campos en una línea para caber', () => {
+    assert.match(css, /@media \(max-height: 450px\) and \(min-width: 600px\) \{\s*\.sala-dialog \{[^@]*\.sala-dialog__campos \{ display: grid; grid-template-columns: 1fr 1fr;/);
+  });
 });

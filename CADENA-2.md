@@ -30,8 +30,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | L1c3 | Del *Educational Handbook*, una de cada cinco páginas, a vista: trece, las de más cifras y clavos | **hecha** (26-dic-2026): siete miradas enteras (39, 56, 57, 60, 65, 76 y 78), sin una errata de fondo; las otras seis, 12–17, en L1c4 |
 | L1c4 | Las seis que quedan de la muestra del *Educational Handbook*, 12–17, las de especificaciones, a vista | **hecha** (26-dic-2026): ni una errata de transcripción; el libro entero se da por bueno |
 | L1d | El PDF original de los dos *Handbook* con el texto corregido dentro, y que el buscador mire primero en lo corregido (punto 3 de la sección L1) | **hecho** (26-dic-2026): los dos libros, con el escaneo intacto y una prueba que lo fija; queda a ojo el sitio de los rótulos de algunos dibujos |
-| L1e | La edición moderna del *Educational Handbook* de 1972, compuesta desde la transcripción (punto 2 de la sección L1) | **en curso** (26-dic-2026) |
-| L1e2 | La edición moderna del *Handbook for Synthi 100*, con lo que haya montado L1e | pendiente, detrás de L1e |
+| L1e | La edición moderna del *Educational Handbook* de 1972, compuesta desde la transcripción (punto 2 de la sección L1) | **hecho** (26-dic-2026): el libro entero, compuesto por un programa desde la transcripción, con su prueba y su receta en el repo de los manuales |
+| L1e2 | La edición moderna del *Handbook for Synthi 100*, con lo que haya montado L1e | pendiente: ya se puede abrir. Falta su fichero de configuración, y su hoja de montaje, que es otra matriz |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **hecho** (25-dic-2026), salvo que el gesto de «atrás» no se ha visto funcionar en un móvil; qué está probado y dónde, al final de la sección «C1» |
 | **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **a medias** (25-dic-2026): se sabe qué lo corta, falta el arreglo (F1b, abajo) |
@@ -765,6 +765,8 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón. Lo de la primera carrera sigue en su hoja.)*
 
+- **La edición moderna del *Educational Handbook*** (L1e): las erratas evidentes del papel van corregidas en el texto y puestas en una lista al final; lo que pedía explicación, en una nota al pie. La otra opción es dejarlas
+  como están. Se cambia en un fichero. Se recomienda lo que hay.
 - **ECHO A.D.L.** (M2c, 26-dic-2026): el título va 3,9 px a la derecha del centro de su barra, y en la foto del aparato está así. Se ha dejado; ¿se centra como los demás? Es una línea de `generar_panel1.py`.
 - **Los doce mandos de FREQUENCY del panel 3** (M2d, 26-dic-2026): están 2 px a la derecha de su rótulo y de su flecha. En la foto el dial va centrado con ellos, así que lo corrido es el mando y no se ha movido nada. ¿Se mueven los doce 2 px a la izquierda? Correr los rótulos, en cambio, los dejaría casi tocando la raya del borde.
 - **Las doce llaves HI/LO del panel 3** (M2e, 26-dic-2026): están 1 px a la derecha y 1 px más arriba que en la foto, donde quedan justo a media altura entre HI y LO (medido con medio píxel de error). Los rótulos están bien. ¿Se mueven las doce 1 px a la izquierda y 1 abajo, a la vez que los FREQUENCY?

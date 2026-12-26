@@ -152,7 +152,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  animation: splashAparece 0.3s ease 0.5s backwards;
+  animation: splashAparece 0.25s ease 0.1s backwards;
 }
 
 @media (orientation: landscape) {

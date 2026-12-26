@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { crearPantallaCarga, FUNDIDO_MS, PARTE_ARRANQUE } from '../../src/assets/js/ui/pantallaCarga.js';
 import { dibujoDeCarga, estiloDeCarga } from '../../src/assets/js/utils/dibujoCarga.js';
-import { crearVida, VOCES } from '../../src/assets/js/utils/vidaDeCarga.js';
+import { prepararCarga } from '../../src/assets/js/ui/lienzoDeCarga.js';
+import { crearVida, ENTRE_DOS, VOCES } from '../../src/assets/js/utils/vidaDeCarga.js';
 import { calcularMueble, PANELES_PUPITRE } from '../../src/assets/js/utils/muebleGeometry.js';
 import { STORAGE_KEYS } from '../../src/assets/js/utils/constants.js';
 
@@ -160,7 +161,7 @@ describe('pantalla de carga', () => {
     const lienzoFalso = () => {
       const pedido = [];
       const ctx = new Proxy({ canvas: { width: 1000, height: 600 }, globalAlpha: 1 }, {
-        get: (o, k) => (k in o ? o[k] : (...a) => { pedido.push([k, ...a]); return { addColorStop() {} }; })
+        get: (o, k) => (k in o ? o[k] : (...a) => { pedido.push([k, ...a]); return { addColorStop: (...b) => pedido.push(['addColorStop', ...b]) }; })
       });
       return { ctx, pedido };
     };
@@ -227,6 +228,51 @@ describe('pantalla de carga', () => {
           }
         }
       }
+    });
+
+    it('crece poco a poco desde el principio aunque los paneles lleguen todos juntos al final', () => {
+      let semilla = 7;
+      const vida = crearVida(calcularMueble(), { azar: () => (semilla = semilla * 16807 % 2147483647) / 2147483647 });
+      vida.medir(MEDIDAS);
+      vida.calentar(0, 8);
+      // Lo que hay pintado, en órdenes al lienzo: a media luz, y sin que haya llegado ninguno
+      const cuanto = (t) => pintado(vida, t).length;
+      const pasos = [0, 0.3, 1, 2, 3, 4, 5, 6, 7].map(cuanto);
+      assert.ok(pasos[1] > pasos[0], 'se mueve desde el primer instante');
+      for (let i = 2; i < 8; i++) assert.ok(pasos[i] > pasos[i - 1], `se va llenando: paso ${i}, ${pasos}`);
+      assert.ok(pasos[3] < pasos[8] * 0.75, 'repartido, y no de golpe');
+      // Nada dice estar listo sin estarlo: la línea sigue plana
+      const linea = (t) => { const p = pintado(vida, t); return p.slice(p.findLastIndex(([k]) => k === 'moveTo')).filter(([k]) => /To$/.test(k)); };
+      vida.avanzar(1);
+      cuanto(7.1);
+      assert.ok(linea(7.9).every(([, , y]) => Math.abs(y) === 0));
+      // Llegan todos a la vez: el golpe de luz del centro de cada uno, de uno en uno
+      Object.keys(VOCES).forEach(id => vida.llegar(id, 8));
+      const destellos = (t) => pintado(vida, t).filter(([k, , color]) => k === 'addColorStop' && color === '#fff').length;
+      const siete = [8.01, 8 + 3.5 * ENTRE_DOS].map(destellos);
+      assert.equal(siete[0], 5, 'el primero y los cuatro de la regleta');
+      assert.equal(siete[1], 8);
+      // Y si se acaba antes, no se queda nadie sin prender
+      vida.cerrar(8.02);
+      assert.equal(destellos(8.03), 11);
+    });
+
+    it('al paso de lo que duró la última carga, y en marcha antes que app.js', async () => {
+      const obreros = conWorker();
+      const guardado = new Map([[STORAGE_KEYS.LOAD_MS, '60000']]);
+      Object.defineProperty(ventana, 'localStorage', { value: { getItem: k => guardado.get(k) ?? null, setItem: (k, v) => guardado.set(k, v) } });
+      const antes = performance.now();
+      ventana.__synthCarga = prepararCarga(doc);
+      assert.ok(obreros[0].recibido[0].dura <= 20 && obreros[0].recibido[0].dura >= Math.max(0.75, 20 - antes / 1000 - 1), 'con tope');
+      estado = { ...estado, entera: true };
+      const carga = crearPantallaCarga({ escena, doc });
+      assert.equal(obreros.length, 1, 'recoge el que ya estaba');
+      await carga.quitarCuandoEste();
+      delete ventana.__synthCarga;
+      assert.notEqual(guardado.get(STORAGE_KEYS.LOAD_MS), '60000');
+      const html = readFileSync('src/index.html', 'utf8');
+      assert.ok(html.indexOf('js/carga.js') > 0 && html.indexOf('js/carga.js') < html.indexOf('js/app.js'));
+      for (const f of ['src/sw.js', 'scripts/build.mjs']) assert.match(readFileSync(f, 'utf8'), /assets\/js\/carga\.js/);
     });
 
     it('quieta no se mueve, viva sí, y cada vez es distinta', () => {

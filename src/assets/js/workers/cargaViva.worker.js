@@ -2,7 +2,7 @@
  * Dibuja lo que se mueve en la pantalla de carga (utils/vidaDeCarga.js) sin la página, que está ocupada cargando:
  * ella solo dice qué panel ha llegado y hasta dónde va la carga (ui/pantallaCarga.js). Se acaba con ella.
  *
- * Recibe {lienzo, inclinacion}, {medidas}, {panel}, {parte} y {cierra}, juntos o sueltos; y dice 'listo' con el
+ * Recibe {lienzo, inclinacion, dura}, {medidas}, {panel}, {parte} y {cierra}, juntos o sueltos; y dice 'listo' con el
  * primer fotograma pintado. Lo compila scripts/build.mjs en un solo fichero.
  */
 
@@ -33,10 +33,11 @@ function fotograma() {
 }
 
 self.onmessage = ({ data }) => {
-  const { lienzo, inclinacion, medidas, panel, parte, cierra } = data;
+  const { lienzo, inclinacion, dura, medidas, panel, parte, cierra } = data;
   if (lienzo) {
     ctx = lienzo.getContext('2d');
     vida = crearVida(calcularMueble({ inclinacion }));
+    vida.calentar(ahora(), dura);
   }
   if (medidas) {
     // Cambiar el tamaño lo borra: solo si es otro

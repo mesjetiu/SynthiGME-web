@@ -2,6 +2,7 @@
  * La pantalla de carga (#splash en index.html): el Synthi a línea, donde se enciende cada pieza y cada
  * panel cuando ya está hecho, con lo que él es (utils/vidaDeCarga.js, que pinta ui/lienzoDeCarga.js); y debajo, el
  * nombre, lo que está haciendo y la línea, con lo cargado de verdad: empieza plana y cada panel le suma su armónico.
+ * Mientras no llegan, los paneles se calientan a media luz, uno tras otro, a lo largo de lo que duró la última carga.
  * Se quita cuando detrás está todo (la sala, el mueble, los siete paneles y los mandos en relieve del 7), no a un tiempo fijo: lo que lleva cargado lo dice la vista general
  * (`carga()` de ui/vistaHibrida.js). Sin WebGL, o en el modo de ventanas, al acabar el arranque.
  *
@@ -14,10 +15,8 @@
  */
 
 import { createLogger } from '../utils/logger.js';
-import { dibujoDeCarga, estiloDeCarga } from '../utils/dibujoCarga.js';
-import { crearLienzoDeCarga } from './lienzoDeCarga.js';
-import { getInclinacionPupitre, INCLINACION_POR_DEFECTO } from '../utils/muebleState.js';
-import { calcularMueble } from '../utils/muebleGeometry.js';
+import { prepararCarga } from './lienzoDeCarga.js';
+import { STORAGE_KEYS } from '../utils/constants.js';
 
 const log = createLogger('PantallaCarga');
 
@@ -52,17 +51,9 @@ export function crearPantallaCarga({ escena, doc = document, t = (clave) => clav
   let hecho = 0;
   let quitada = null;
 
-  // El de index.html lleva la inclinación de fábrica: con otra en Ajustes no caería encima de la escena
-  const g = calcularMueble({ inclinacion: getInclinacionPupitre() });
-  if (dibujo && getInclinacionPupitre() !== INCLINACION_POR_DEFECTO) {
-    dibujo.setAttribute('viewBox', `0 0 ${Math.round(g.anchoTotal)} ${Math.round(g.altoConPie)}`);
-    dibujo.innerHTML = dibujoDeCarga(g);
-    dibujo.parentElement.setAttribute('style', estiloDeCarga(g));
-  }
+  // Lo vivo, encima del dibujo: ya en marcha desde antes de que llegase el programa (carga.js), o ahora
+  const vida = ventana.__synthCarga ?? prepararCarga(doc);
   const piezas = new Map([...dibujo?.querySelectorAll('[data-pieza]') ?? []].map(el => [el.dataset.pieza, el]));
-
-  // Lo vivo, encima del dibujo
-  const vida = dibujo && barra ? crearLienzoDeCarga({ dibujo, barra, g }) : null;
 
   const encender = (ids, clase = 'lista') => {
     for (const id of ids) {
@@ -135,6 +126,7 @@ export function crearPantallaCarga({ escena, doc = document, t = (clave) => clav
   /** @returns {Promise<string>} cuando ya no está */
   function quitar(motivo) {
     quitada ??= (async () => {
+      if (motivo === 'lista') try { ventana.localStorage.setItem(STORAGE_KEYS.LOAD_MS, String(Math.round(performance.now()))); } catch { /* sin permiso para guardar */ }
       if (splash) {
         poner(1);
         splash.classList.add('splash--hidden');

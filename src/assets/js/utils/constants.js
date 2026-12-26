@@ -49,6 +49,9 @@ export const STORAGE_PREFIX = 'synthigme-';
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const STORAGE_KEYS = {
+  // Lo que tardó la última carga entera, en ms: a ese paso se llena la pantalla de carga
+  LOAD_MS: `${STORAGE_PREFIX}load-ms`,
+
   // Idioma
   LANGUAGE: `${STORAGE_PREFIX}language`,
   

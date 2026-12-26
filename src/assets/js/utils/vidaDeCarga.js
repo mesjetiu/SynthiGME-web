@@ -5,6 +5,10 @@
  * señal a la línea de debajo, que empieza plana y va sumando un armónico por panel: la barra es la onda que
  * sale. Los pines, las ondas, la figura y las fases cambian cada vez.
  *
+ * Los paneles llegan cuando llegan, en un móvil casi todos seguidos y al final; así que desde el primer fotograma el
+ * aparato se calienta: a media luz, uno tras otro y a lo largo de lo que se espera que dure la carga, cada panel se va
+ * dibujando. A media luz no está listo; lo está cuando prende, que es cuando ha llegado.
+ *
  * Se dibuja en un lienzo desde un worker (workers/cargaViva.worker.js): la página está cargando, y con animaciones
  * de CSS, aunque se muevan sin ella, recalculaba todo lo que estaba en marcha en cada fotograma suyo (un 2-3 % más
  * de espera). Quieta (sin worker, o con «reducir movimiento») es el mismo dibujo, ya acabado, y lo pinta la página.
@@ -23,6 +27,14 @@ const BAJAR = 0.78;
 /** Lo que tarda la línea en cerrarse al irse; con el fundido de main.css (.splash). */
 const CERRARSE = 0.25;
 const LUZ = '#ffe9a3';
+/** Dos paneles que llegan juntos prenden, por lo menos, con esto entre uno y otro (en segundos). */
+export const ENTRE_DOS = 0.14;
+/** La parte de la espera en que van empezando a calentarse, y la que tarda cada uno. */
+const EMPEZAR = 0.55;
+const CALENTARSE = 0.35;
+/** La luz de un panel que se calienta: al empezar y ya caliente. */
+const TIBIO = [0.45, 0.8];
+const BRASA = '#ff7a3c';
 
 /** Los colores de los pines del Synthi, tal como se ven encendidos. */
 export const PINES = ['#f4f1e6', '#ff6a55', '#7be07b', '#ffd84f', '#6db4ff', '#c78bff', '#69e0dc', '#a8b0b8'];
@@ -229,11 +241,58 @@ export function crearVida(g, { quieta = false, azar = Math.random } = {}) {
   let vista = 0;
   let antes = null;
   let cierre = null;
-  const desde = (cuando, ahora) => (quieta ? Infinity : Math.max(0, ahora - cuando));
+  let ultimo = -Infinity;
+
+  function crear(id) {
+    const esquinas = esquinasProyectadas(g, g.huecos[id]).map(p => [p.x, p.y]);
+    const [xs, ys] = [0, 1].map(k => esquinas.map(p => p[k]));
+    const [x, y] = [Math.min(...xs), Math.min(...ys)];
+    const [k, color] = VOCES[id];
+    // empieza y tramo: cuándo se empieza a calentar y lo que tarda; llego: cuándo prende
+    const panel = { id, color, voz: [k, azar()], esquinas, caja: { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, pintar: firma(id, puntoDelPanel(g, id), azar), empieza: Infinity, tramo: 1, llego: Infinity };
+    paneles.push(panel);
+    return panel;
+  }
+
+  /** Por dónde va lo suyo mientras se calienta: despacio hasta estar entero, y luego a su paso. */
+  function tibio({ empieza, tramo }, ahora) {
+    const t = ahora - empieza;
+    if (!(t > 0)) return 0;
+    return t < tramo ? ENCENDERSE * t / tramo : ENCENDERSE + t - tramo;
+  }
+
+  /** Un panel que aún no está: a media luz, con el calor de las válvulas detrás. */
+  function pintarTibio(ctx, panel, ahora, px) {
+    const t = tibio(panel, ahora);
+    if (t === 0) return;
+    const { id, color, caja: { x, y, w, h }, esquinas } = panel;
+    const calor = Math.min(1, t / ENCENDERSE);
+    ctx.save();
+    if (!PANELES_REGLETA.includes(id)) {
+      ctx.save();
+      trazar(ctx, esquinas);
+      ctx.clip();
+      ctx.globalAlpha = 0.34 * calor;
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.scale(w * 0.75, h * 0.75);
+      const brasa = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      brasa.addColorStop(0, BRASA);
+      brasa.addColorStop(1, `${BRASA}00`);
+      ctx.fillStyle = brasa;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
+    ctx.globalAlpha = TIBIO[0] + (TIBIO[1] - TIBIO[0]) * calor;
+    ctx.strokeStyle = ctx.fillStyle = color;
+    panel.pintar(ctx, t, px);
+    ctx.restore();
+  }
 
   /** Un panel que se enciende: el golpe de luz, lo suyo y la señal que baja a la línea. */
-  function pintarPanel(ctx, { id, color, esquinas, caja, pintar, llego }, ahora, px) {
-    const t = desde(llego, ahora);
+  function pintarPanel(ctx, panel, ahora, px) {
+    const { id, color, esquinas, caja, pintar, llego } = panel;
+    if (!quieta && ahora < llego) return pintarTibio(ctx, panel, ahora, px);
+    const t = quieta ? Infinity : ahora - llego;
     const luz = t / ENCENDERSE;
     ctx.strokeStyle = ctx.fillStyle = color;
     if (luz < 0.6) {
@@ -253,7 +312,8 @@ export function crearVida(g, { quieta = false, azar = Math.random } = {}) {
       ctx.fillRect(-1, -1, 2, 2);
       ctx.restore();
     }
-    pintar(ctx, t, px);
+    // Sigue por donde iba
+    pintar(ctx, quieta ? t : tibio(panel, llego) + t, px);
     if (t < BAJAR && !PANELES_REGLETA.includes(id)) {
       // De lado va frenando y hacia abajo cayendo, y sale una curva
       const k = t / BAJAR;
@@ -265,6 +325,7 @@ export function crearVida(g, { quieta = false, azar = Math.random } = {}) {
       ctx.globalAlpha = 1;
       redondo(ctx, x, y, r);
     }
+    return undefined;
   }
 
   /** Lo que sale de los paneles ya hechos, sumado, hasta donde va la carga. */
@@ -317,19 +378,37 @@ export function crearVida(g, { quieta = false, azar = Math.random } = {}) {
       const { u, x, y, escala, linea } = m;
       medidas = { u, x, y, escala, linea: { x: (linea.x - x) / u, y: (linea.y - y) / u, w: linea.w / u, h: linea.h / u } };
     },
+    /**
+     * Empieza a calentarse, sin que haya llegado nada. En otro orden cada vez.
+     * @param {number} ahora
+     * @param {number} dura lo que se espera que quede de carga, en segundos
+     */
+    calentar(ahora, dura) {
+      if (quieta) return;
+      const cola = Object.keys(VOCES).filter(id => g.huecos[id]).map(id => [azar(), id]).sort(([a], [b]) => a - b);
+      cola.forEach(([, id], i) => {
+        const panel = paneles.find(p => p.id === id) || crear(id);
+        panel.empieza = ahora + dura * EMPEZAR * i / cola.length;
+        panel.tramo = dura * CALENTARSE;
+      });
+    },
     /** @returns {boolean} si es un panel, y nuevo */
     llegar(id, ahora = 0) {
-      if (!VOCES[id] || paneles.some(p => p.id === id)) return false;
-      const esquinas = esquinasProyectadas(g, g.huecos[id]).map(p => [p.x, p.y]);
-      const [xs, ys] = [0, 1].map(k => esquinas.map(p => p[k]));
-      const [x, y] = [Math.min(...xs), Math.min(...ys)];
-      const [k, color] = VOCES[id];
-      paneles.push({ id, color, voz: [k, azar()], esquinas, caja: { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, pintar: firma(id, puntoDelPanel(g, id), azar), llego: ahora });
+      if (!VOCES[id]) return false;
+      const panel = paneles.find(p => p.id === id) || crear(id);
+      if (panel.llego !== Infinity) return false;
+      // Los que llegan juntos, de uno en uno; los de la regleta son cuatro pilotos, y no hacen cola
+      panel.llego = PANELES_REGLETA.includes(id) ? ahora : Math.max(ahora, ultimo + ENTRE_DOS);
+      if (panel.llego > ultimo) ultimo = panel.llego;
       return true;
     },
     /** @param {number} hasta de 0 a 1 */
     avanzar(hasta) { parte = hasta; },
-    cerrar(ahora = 0) { cierre ??= ahora; },
+    cerrar(ahora = 0) {
+      cierre ??= ahora;
+      // Los que aún esperaban turno: ya están, y no hay más tiempo
+      for (const p of paneles) if (p.llego !== Infinity) p.llego = Math.min(p.llego, ahora);
+    },
     /** Un fotograma entero. @param {number} [ahora] en segundos */
     pintar(ctx, ahora = 0) {
       if (!medidas) return;

@@ -132,6 +132,7 @@ async function buildJs(cacheVersion) {
     // El transporte de la sala va aparte: solo se carga al entrar en una (sala/sala.js). Y el worker de la pantalla
     // de carga, en un fichero suyo con todo dentro (ui/lienzoDeCarga.js)
     entryPoints: [
+      path.join(srcDir, 'assets/js/carga.js'),
       path.join(srcDir, 'assets/js/app.js'),
       path.join(srcDir, 'assets/js/workers/cargaViva.worker.js'),
       path.join(srcDir, 'assets/js/sala/transporteWebrtc.js')

@@ -9,6 +9,7 @@ const ESENCIALES = [
   './index.html',
   './assets/css/main.css',
   './assets/js/arranque.js',
+  './assets/js/carga.js',
   './assets/js/app.js',
   ...WORKLETS
 ];

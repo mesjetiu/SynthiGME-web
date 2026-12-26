@@ -5,20 +5,56 @@
  */
 
 import { crearVida } from '../utils/vidaDeCarga.js';
-import { getInclinacionPupitre } from '../utils/muebleState.js';
+import { dibujoDeCarga, estiloDeCarga } from '../utils/dibujoCarga.js';
+import { calcularMueble } from '../utils/muebleGeometry.js';
+import { getInclinacionPupitre, INCLINACION_POR_DEFECTO } from '../utils/muebleState.js';
+import { STORAGE_KEYS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('LienzoDeCarga');
 /** Más puntos por px no se notan en líneas que se mueven, y en un móvil cuestan el doble. */
 const ESCALA_MAX = 2;
+/** Lo que se cuenta que dura la carga la primera vez, y entre qué topes se cree lo que duró la última. */
+export const ESPERADA_MS = 5000;
+const ESPERADA_TOPES = [1500, 20000];
+
+/** Lo que queda de carga, en segundos, si dura como la última: solo da el paso de la animación. */
+function loQueQueda(ventana) {
+  let ultima = 0;
+  try { ultima = Number(ventana.localStorage.getItem(STORAGE_KEYS.LOAD_MS)); } catch { /* sin permiso para guardar */ }
+  const [menos, mas] = ESPERADA_TOPES;
+  const entera = ultima > 0 ? Math.min(mas, Math.max(menos, ultima)) : ESPERADA_MS;
+  return Math.max(menos / 2, entera - performance.now()) / 1000;
+}
+
+/**
+ * Pone en marcha lo que se mueve. Lo llama carga.js, antes de que app.js empiece a trabajar: en un móvil, si no, no se
+ * movía nada hasta que estaba leído el programa entero.
+ * @param {Document} doc
+ */
+export function prepararCarga(doc) {
+  const splash = doc.getElementById('splash');
+  const dibujo = splash?.querySelector('.splash__dibujo');
+  const barra = splash?.querySelector('.splash__barra');
+  if (!dibujo || !barra) return null;
+  // El de index.html lleva la inclinación de fábrica: con otra en Ajustes no caería encima de la escena
+  const g = calcularMueble({ inclinacion: getInclinacionPupitre() });
+  if (getInclinacionPupitre() !== INCLINACION_POR_DEFECTO) {
+    dibujo.setAttribute('viewBox', `0 0 ${Math.round(g.anchoTotal)} ${Math.round(g.altoConPie)}`);
+    dibujo.innerHTML = dibujoDeCarga(g);
+    dibujo.parentElement.setAttribute('style', estiloDeCarga(g));
+  }
+  return crearLienzoDeCarga({ dibujo, barra, g, dura: loQueQueda(doc.defaultView) });
+}
 
 /**
  * @param {Object} o
  * @param {SVGElement} o.dibujo
  * @param {HTMLElement} o.barra la línea
  * @param {Object} o.g la geometría del mueble
+ * @param {number} o.dura lo que se espera que quede de carga, en segundos
  */
-export function crearLienzoDeCarga({ dibujo, barra, g }) {
+export function crearLienzoDeCarga({ dibujo, barra, g, dura }) {
   const doc = dibujo.ownerDocument;
   const ventana = doc.defaultView;
   const marco = dibujo.parentElement;
@@ -47,7 +83,7 @@ export function crearLienzoDeCarga({ dibujo, barra, g }) {
     try {
       obrero = new ventana.Worker('./assets/js/workers/cargaViva.worker.js', { type: 'module' });
       const suelto = lienzo.transferControlToOffscreen();
-      obrero.postMessage({ lienzo: suelto, inclinacion: getInclinacionPupitre() }, [suelto]);
+      obrero.postMessage({ lienzo: suelto, inclinacion: getInclinacionPupitre(), dura }, [suelto]);
     } catch (error) {
       aquietarse(error);
       return true;
@@ -120,6 +156,7 @@ export function crearLienzoDeCarga({ dibujo, barra, g }) {
 
   nuevoLienzo();
   if (!animarse()) quedarseQuieta();
+  medir();
   // Avisa ya colocado, así que medir no cuesta; y otra vez si la ventana cambia, o el texto pasa a dos líneas
   const vigia = ventana.ResizeObserver ? new ventana.ResizeObserver(medir) : null;
   vigia?.observe(marco);

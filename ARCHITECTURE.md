@@ -124,7 +124,7 @@ Orden de arranque (`App` constructor → `DOMContentLoaded` en `app.js`):
 `setupUI` y demás `setup*` → restauración de la última sesión
 (`triggerRestoreLastState`) → `ensureAudio` cuando el usuario toca algo.
 
-`arranque.js` va aparte, antes que `app.js`: si `app.js` o la hoja de estilos no llegan, o el navegador es demasiado antiguo para leerlos, lo dice en la pantalla de carga en vez de dejarla puesta.
+`arranque.js` va aparte, antes que `app.js`: si `app.js` o la hoja de estilos no llegan, o el navegador es demasiado antiguo para leerlos, lo dice en la pantalla de carga en vez de dejarla puesta. `carga.js`, también delante y pequeño, pone en marcha lo que se mueve en ella antes de que se lea `app.js`.
 
 Tests: `tests/panelRouting.test.js`, `tests/stateSerializer.test.js`,
 `tests/moduleManager.test.js`, `tests/uiInitializer.test.js`,

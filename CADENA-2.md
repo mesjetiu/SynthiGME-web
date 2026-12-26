@@ -596,6 +596,8 @@ nueva, bajada dos minutos antes de decirlo). Y en la nueva, los paneles llegan a
 - **El paso.** La primera vez se cuenta con 8 s y no con 5, y ningún panel tarda más de 2,4 s en formarse: en una carga de 16 s iba tan despacio que parecía parada.
 - **Medido** (`design/primera-visita/carga_crece.mjs`, que mira solo los paneles). Mayor rato sin crecer, primera y segunda visita: ×2,5, de 1,4 y 3,0 s a 0,15 y 0,14; ×4, de 2,9 y 2,9 a 0,26 y 0,20. Empieza siempre antes de 0,5 s. De
   once primeras visitas a ×4, una con la máquina tranquila se pasó del medio segundo por poco (0,53), y cuatro con ella ahogada (cargas de 20-31 s), hasta 1,1 s y casi siempre a media carga.
+  En la publicada, ×2,5, 0,13 y 0,16 s; ×4, 0,22 y 0,76: lo último no es un parón, sino que tocó empezar por un panel de la regleta, cuatro pilotos que
+  se encienden y el guion no llega a contar. Si molesta, que `calentar` no empiece nunca por uno de ellos.
 - **La espera, igual** (`coste_carga.mjs`, medianas en ms; la de antes, dos veces). Dos núcleos, 8 pasadas: 5121 y 5144 la de antes y 5085 la nueva. Frenado ×4, 6 pasadas: 15027 y 14763 frente a 14866.
 
 **Lo que falta: medirla en su móvil**, antes y después, con permiso para ese momento. `design/primera-visita/carga_movil.mjs`, con lo aprendido el 26-dic-2026:

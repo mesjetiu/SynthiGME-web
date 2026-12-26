@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 // Recorre los tutoriales con «Acércame», «Hazlo por mí» y «Siguiente», con una captura de cada paso, y mide lo
 // que dicen que se oye (`OIDO`). También que la tarjeta quepa y que comparar vaya y vuelva. Sale con 1 si algo no va.
+// Por el micrófono entra la voz de voz.mjs; MICROFONO=negado o falta, quien dice que no y quien no tiene.
 // Uso: node design/tutoriales/recorrer.mjs <carpeta> [pc|movil|pie] [tutorial…]
 import { mkdirSync } from 'node:fs';
 import { abrir } from './servir.mjs';
 import { ponerOido } from './oido.mjs';
+import { alineada, VUELTA } from './voz.mjs';
 
 const [SALIDA = '/tmp/tutoriales', QUE = 'pc', ...cuales] = process.argv.slice(2);
 // Con SOLO_TARJETA=1 no mide el sonido ni compara: solo mira que quepa
 const corto = !!process.env.SOLO_TARJETA;
 mkdirSync(SALIDA, { recursive: true });
 const TAMANO = { pc: { ancho: 1440, alto: 810 }, movil: { ancho: 764, alto: 324, tactil: true, dpr: 2 }, pie: { ancho: 390, alto: 780, tactil: true, dpr: 2 } };
-const { page, espera, parada, errores, cerrar } = await abrir({ ...TAMANO[QUE], busqueda: '?tutorial' });
+const { page, espera, parada, errores, cerrar } = await abrir({ ...TAMANO[QUE], busqueda: '?tutorial', microfono: process.env.MICROFONO ?? 'voz' });
 let mal = 0;
 const comprobar = (que, ok, detalle = '') => { if (!ok) mal++; console.log(`${ok ? 'BIEN' : 'MAL '} ${que} ${detalle}`); };
 const foto = (nombre) => page.screenshot({ path: `${SALIDA}/${QUE}-${nombre}.png` });
@@ -201,6 +203,16 @@ const OIDO = {
   'el-sonido-que-gira/del-reves': async () => { const o = await giro(6000); return [o.izquierda > 7 && o.derecha > 7 && o.total < 7 && o.porSegundo > 0.55 && o.porSegundo < 0.8, o]; },
   'el-sonido-que-gira/despacio': async () => { const o = await giro(16000); return [o.izquierda > 7 && o.derecha > 7 && o.total < 7 && o.salto < 2 && o.porSegundo > 0.13 && o.porSegundo < 0.29, o]; },
   'el-sonido-que-gira/deprisa': async () => { const o = await giro(4000); return [o.izquierda > 6 && o.derecha > 6 && o.total < 8 && o.porSegundo > 2.1 && o.porSegundo < 5.2, o]; },
+  // La voz de prueba, normal, con Level a 8: -31 dB. Tapada, 15 menos; por el anillo, sin nada de la de verdad
+  ...(process.env.MICROFONO && process.env.MICROFONO !== 'voz' ? {} : {
+    'tu-voz-en-el-synthi/pin': async () => { const n = await callado(); return [n < -80, n]; },
+    'tu-voz-en-el-synthi/abrir': async () => { directa = await voz(); return [Math.abs(directa.normal + 31) < 3 && directa.silencio < -70, directa]; },
+    'tu-voz-en-el-synthi/al-filtro': async () => { const o = await voz(); return [Math.abs(o.normal - directa.normal) < 1.5, o]; },
+    'tu-voz-en-el-synthi/tapar': async () => { const o = await voz(); return [Math.abs(directa.normal - o.normal - 15) < 3, o]; },
+    'tu-voz-en-el-synthi/al-anillo': async () => { const o = await voz(82); return [o.suya < directa.suya - 30 && o.lado > o.suya + 20 && Math.abs(directa.normal - o.normal - 9) < 4 && o.silencio < -60, o]; },
+    'tu-voz-en-el-synthi/subir': async () => { const o = await voz(250); return [o.suya < directa.suya - 30 && o.lado > o.suya + 15 && o.silencio < -60, o]; },
+    'tu-voz-en-el-synthi/cerrar': async () => { const n = await callado(); return [n < -80, n]; }
+  }),
   'el-sonido-que-gira/un-viaje': async () => { const o = await giro(0, true); return [Math.abs(o.antes) < 2 && o.apretado > 10 && Math.abs(o.despues) < 4 && o.total < 8, o]; },
   'la-salida/nivel': async () => { const o = await lados(); return [o.izquierda.nivel > -30 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
   'la-salida/izquierda': async () => { const o = await lados(); return [o.izquierda.nivel - o.derecha.nivel > 30, o]; },
@@ -433,6 +445,22 @@ const lados = () => page.evaluate(async () => {
   const [izquierda, derecha] = await Promise.all([uno(0), uno(1)]);
   return { izquierda, derecha };
 });
+/** Lo que sale por el canal 1 al hablar: la voz normal, el silencio, y su fundamental (147 Hz) y lo que sale a `lado` hercios de ella (dB). */
+const voz = async (lado = 0) => {
+  const { x, sr } = await page.evaluate(async (ms) => { await S.espera(500); const { x } = await S.graba(() => S.espera(ms)); return { x: Array.from(x), sr: S.sr }; }, (2 * VUELTA + 0.5) * 1000);
+  const db = (v) => +(20 * Math.log10(v + 1e-9)).toFixed(1);
+  const rms = (x) => db(Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length));
+  const { normal, silencio } = alineada(x, sr);
+  const en = (f) => {
+    let [re, im] = [0, 0];
+    normal.forEach((v, i) => { const w = v * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / normal.length)); re += w * Math.cos(2 * Math.PI * f * i / sr); im += w * Math.sin(2 * Math.PI * f * i / sr); });
+    return db(4 * Math.hypot(re, im) / normal.length);
+  };
+  return { normal: rms(normal), silencio: rms(silencio), suya: en(146.83), lado: en(146.83 + lado) };
+};
+let directa;
+/** Una vuelta entera de la voz de prueba, con la entrada cerrada: lo más que suena (dB). */
+const callado = () => page.evaluate(async (ms) => { await S.espera(1000); const { x } = await S.graba(() => S.espera(ms)); return +(20 * Math.log10(x.reduce((a, v) => Math.max(a, Math.abs(v)), 1e-9))).toFixed(1); }, VUELTA * 1000);
 /** Los dos lados a la vez, en `ms`: cuánto le saca la izquierda a la derecha, lo más y lo menos, lo que cambia el total (dB) y las idas y vueltas
  *  por segundo. Con `gate`, apretando el pulsador de la envolvente 1 a mitad: la diferencia antes, apretado y después de soltarlo. */
 const giro = (ms, gate) => page.evaluate(async ([ms, gate]) => {

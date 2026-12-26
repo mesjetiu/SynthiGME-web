@@ -10,7 +10,7 @@ export async function conManos(QUE, SALIDA, web) {
   const movil = pie || QUE === 'movil';
   const ventanas = QUE === 'ventanas';
   const { page, ctx, espera, parada, errores, cerrar } = await abrir({
-    ...(web && { web }), ...(movil ? { ancho: pie ? 390 : 764, alto: pie ? 780 : 324, tactil: true, dpr: 2 } : { ancho: 1440, alto: 810 }),
+    microfono: process.env.MICROFONO ?? 'voz', ...(web && { web }), ...(movil ? { ancho: pie ? 390 : 764, alto: pie ? 780 : 324, tactil: true, dpr: 2 } : { ancho: 1440, alto: 810 }),
     ...(ventanas && { almacen: { 'synthigme-modo-trabajo': 'pip' } })
   });
   let mal = 0;

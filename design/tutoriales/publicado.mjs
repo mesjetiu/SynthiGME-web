@@ -4,8 +4,10 @@
 // Uso: node design/tutoriales/publicado.mjs <carpeta> [pc|movil|pie] tutorial…   (WEB=otra dirección; NAVEGADOR=webkit o firefox)
 // CDP=http://127.0.0.1:<puerto>: en un navegador ya abierto, aunque sea en otro ordenador por un túnel (design/tarjetas/LEEME.md), y sin que apenas salga sonido.
 // ESCRITORIO=1, además de CDP: la aplicación de escritorio abierta (design/electron/probar_escritorio.mjs dice cómo), en su misma ventana.
+// Por el micrófono, en Chromium, la voz de voz.mjs, y en Firefox, un pitido suyo; WebKit no tiene. MICROFONO=negado (Chromium) o falta.
 import { mkdirSync } from 'node:fs';
 import * as playwright from 'playwright';
+import { argumentosDelMicrofono, sinMicrofono } from './voz.mjs';
 
 const [SALIDA = '/tmp/publicado', QUE = 'pc', ...cuales] = process.argv.slice(2);
 const WEB = process.env.WEB ?? 'https://mesjetiu.github.io/SynthiGME-web/';
@@ -18,12 +20,14 @@ const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
 // WEBKIT=<ruta>: el instalado, si no es el de esta versión de Playwright
 const cual = process.env.NAVEGADOR ?? 'chromium';
-const { CDP, ESCRITORIO } = process.env;
-const navegador = CDP ? await playwright.chromium.connectOverCDP(CDP) : await playwright[cual].launch(cual === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : { executablePath: process.env.WEBKIT });
+const { CDP, ESCRITORIO, MICROFONO = 'voz' } = process.env;
+const navegador = CDP ? await playwright.chromium.connectOverCDP(CDP) : await playwright[cual].launch(cual === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required', ...await argumentosDelMicrofono(MICROFONO)] }
+  : { executablePath: process.env.WEBKIT, firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } });
 const ctx = ESCRITORIO ? navegador.contexts()[0] : await navegador.newContext({ viewport: { width, height }, hasTouch: tactil, ...(cual !== 'firefox' && { isMobile: tactil }), deviceScaleFactor: tactil ? 2 : 1 });
 await ctx.addInitScript(() => {
   for (const [k, v] of Object.entries({ 'synthigme-telemetry-enabled': 'false', 'synthigme-encender-al-abrir': 'true', 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es' })) localStorage.setItem(k, v);
 });
+if (MICROFONO === 'falta') await ctx.addInitScript(sinMicrofono);
 const page = ESCRITORIO ? ctx.pages()[0] : await ctx.newPage();
 const errores = [];
 page.on('pageerror', e => errores.push(e.message));

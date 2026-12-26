@@ -120,8 +120,10 @@ for (const nombre of (process.env.SOLO || 'pc,movil,pie').split(',')) {
       }
       // Que acabe del todo: en WebKit, a los tres segundos aún va por medio viaje
       await p.waitForTimeout(CUAL === 'webkit' ? 8000 : 1000);
-      const queda = await diferencia(p, fotos.sin, await p.screenshot({ clip }));
-      ver('a la vuelta, igual que antes', queda < 4, queda.toFixed(2));
+      // En su caja de ahora: en WebKit, de pie, la vista entera vuelve 1,5 px más abajo (TODO.md), y no es del teclado
+      const ahora = await recorte(p);
+      const queda = await diferencia(p, fotos.sin, await p.screenshot({ clip: ahora }));
+      ver('a la vuelta, igual que antes', queda < 4, `${queda.toFixed(2)}, la vista a ${(ahora.y - clip.y).toFixed(1)} px`);
     }
     await ctx.close();
   }

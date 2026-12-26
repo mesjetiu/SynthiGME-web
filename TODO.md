@@ -47,6 +47,7 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
 
 El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del modo de ventanas y de los equipos sin WebGL:
 
+- [ ] **En WebKit sin WebGL, de pie (390×780), la vista vuelve 1,5 px más abajo** tras acercar algo y volver a la vista general. Medido el 26-dic-2026 acercando el teclado; no es de él. Falta saber si pasa en un iPhone de verdad.
 - [ ] **Un lienzo negro que se pinta para nada** (`utils/canvasBackground.js`): no hay ningún fondo apuntado en `CANVAS_BG_SVG_BY_PANEL`, pero al tacto y en modo
   rendimiento se crea y se llena en cada fotograma. Bastaría con no hacer nada si la lista está vacía, o con quitar el fichero.
 - [ ] **Trabajo repetido en cada fotograma al mover** (`navigation/viewportNavigation.js`): `refreshMetrics()` y `dismissViewportTransientUi()`, que solo hacen

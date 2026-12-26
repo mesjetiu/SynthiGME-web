@@ -2700,6 +2700,91 @@ export default {
         }
       }
     },
+    'reverberacion-de-muelle': {
+      titulo: 'La reverberación de muelle',
+      portada: 'El Synthi de Cuenca lleva dentro dos muelles de verdad: el sonido los recorre y vuelve con una cola detrás, como en una sala grande.',
+      montado: 'El oscilador 1 pasa por la envolvente 1, que lo deja en un golpe corto. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'La cola es floja: mejor con auriculares o altavoces.',
+      fin: {
+        titulo: 'Lo último de la cadena',
+        texto: 'Si quieres oír la cola entera, los muelles van al final, justo antes del canal de salida. Antes de otra cosa también sirven: no para dar espacio, sino para cambiar el timbre.',
+        dato: 'Los dos muelles no son iguales: por uno, el sonido tarda 35 milésimas de segundo en llegar, y por el otro, 40. La cola más larga dura 2,4 segundos.'
+      },
+      pasos: {
+        seco: {
+          titulo: 'Un golpe seco',
+          nombre: 'el pulsador de la envolvente 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.',
+          raton: 'Pulsa dos veces el botón negro, con una pausa en medio.',
+          dedo: 'Pulsa dos veces el botón negro, con una pausa en medio.',
+          hecho: 'Un golpe, y silencio enseguida. Quédate con ese silencio: es lo que van a llenar los muelles.'
+        },
+        desviar: {
+          titulo: 'Que pase por los muelles',
+          nombre: ['el pin que sobra, fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otro agujero de la misma matriz.', 'Y queda uno, el de salida.'],
+          raton: [
+            'Quita el pin que lleva la envolvente al canal: haz clic en él (fila {fila}, columna {columna}).',
+            'Mete la envolvente en la reverberación: haz clic donde se cruzan la fila {fila} (envolvente 1) y la columna {columna} (reverberación).',
+            'Y sácala por el canal 1: fila {fila} (reverberación), columna {columna} (canal 1).'
+          ],
+          dedo: [
+            'Quita el pin que lleva la envolvente al canal: tócalo (fila {fila}, columna {columna}).',
+            'Mete la envolvente en la reverberación: toca donde se cruzan la fila {fila} (envolvente 1) y la columna {columna} (reverberación).',
+            'Y sácala por el canal 1: fila {fila} (reverberación), columna {columna} (canal 1).'
+          ],
+          hecho: 'El golpe ya entra en los muelles y vuelve por la matriz. Todavía no se oye nada: falta abrirles la salida.'
+        },
+        level: {
+          titulo: 'Level: cuánto sale',
+          nombre: ['Level, de la reverberación', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla abajo del todo del panel 1: es Level, de Reverberation.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: ['Sube Level hasta 7: arrástralo hacia arriba.', 'Y pulsa el botón negro.'],
+          dedo: ['Sube Level hasta 7: toca el mando y arrástralo hacia arriba.', 'Y pulsa el botón negro.'],
+          hecho: 'El golpe vuelve, tan seco como antes: con Mix a 0 pasa solo el sonido directo, sin muelles.'
+        },
+        mix: {
+          titulo: 'Mix: cuánto muelle',
+          nombre: ['Mix, de la reverberación', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla abajo del todo del panel 1: es Mix, de Reverberation.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: ['Sube Mix hasta la mitad, 5.', 'Pulsa dos veces el botón negro, y espera cada vez a que se apague.'],
+          dedo: ['Sube Mix hasta la mitad, 5.', 'Pulsa dos veces el botón negro, y espera cada vez a que se apague.'],
+          hecho: 'El mismo golpe, y ahora con una cola que tarda más de un segundo en apagarse. En medio suenan las dos cosas: el golpe y los muelles.'
+        },
+        'solo-muelles': {
+          titulo: 'Solo los muelles',
+          nombre: ['Mix, de la reverberación', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla abajo del todo del panel 1: es Mix, de Reverberation.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: ['Sube Mix hasta el tope, 10.', 'Y pulsa dos veces el botón negro.'],
+          dedo: ['Sube Mix hasta el tope, 10.', 'Y pulsa dos veces el botón negro.'],
+          hecho: 'Ya no queda sonido directo: solo lo que devuelven los muelles, más lejano. Cambia con el botón de abajo y vuelve a pulsar GATE.',
+          antes: 'Quitar los muelles',
+          ahora: 'Volver a los muelles'
+        },
+        antes: {
+          titulo: '¿Y si van antes?',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: [
+            'He dejado Mix en 5 y he cambiado el orden: el oscilador va primero a los muelles. Llévalos tú a la envolvente: fila {fila} (reverberación), columna {columna} (envolvente 1).',
+            'Y pulsa dos veces el botón negro.'
+          ],
+          dedo: [
+            'He dejado Mix en 5 y he cambiado el orden: el oscilador va primero a los muelles. Llévalos tú a la envolvente: fila {fila} (reverberación), columna {columna} (envolvente 1).',
+            'Y pulsa dos veces el botón negro.'
+          ],
+          hecho: 'Los muelles están puestos, pero la cola ha desaparecido: la envolvente viene detrás, y al cerrarse la corta.'
+        },
+        'al-final': {
+          titulo: 'Otra vez al final',
+          nombre: 'el pulsador de la envolvente 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.',
+          raton: 'He puesto los pines como estaban: primero la envolvente y después los muelles. Pulsa dos veces el botón negro.',
+          dedo: 'He puesto los pines como estaban: primero la envolvente y después los muelles. Pulsa dos veces el botón negro.',
+          hecho: 'Vuelve la cola. Los mandos son los mismos: solo ha cambiado el orden.'
+        }
+      }
+    },
     'grabadora-de-gestos': {
       titulo: 'Una grabadora de gestos',
       portada: 'El secuenciador parece una grabadora, pero no graba sonidos: graba movimientos. Mueve un joystick, y él lo repetirá solo.',

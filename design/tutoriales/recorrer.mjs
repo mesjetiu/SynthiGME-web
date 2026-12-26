@@ -202,6 +202,16 @@ const OIDO = {
   'la-salida/filtro': async () => { const o = await lados(); return [o.izquierda.claro > -12 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
   'la-salida/canal-2': async () => { const o = await lados(); return [o.izquierda.b > o.izquierda.a && Math.abs(o.izquierda.b - o.derecha.b) < 0.5, o]; },
   'la-salida/repartir': async () => { const o = await lados(); return [o.izquierda.a - o.derecha.a > 30 && o.derecha.b > o.izquierda.b + 5, o]; },
+  // Un golpe de 0,15 s y lo que queda: cada décima, lo que suena. Seco, a las 3 no hay nada; con muelles, al segundo aún baja la cola
+  ...Object.fromEntries(Object.entries({
+    seco: n => n[0] > -30 && n[4] < -80,
+    desviar: n => Math.max(...n) < -90,
+    level: n => n[0] > -30 && n[4] < -80,
+    mix: n => n[0] > -30 && n[4] < n[0] - 8 && n[4] > -52 && n[10] > -68 && n[17] < n[4] - 15,
+    'solo-muelles': n => n[0] > -34 && n[4] < n[0] - 4 && n[4] > -46 && n[10] > -60 && n[17] < n[4] - 15,
+    antes: n => n[0] > -30 && n[4] < -75,
+    'al-final': n => n[0] > -30 && n[4] < n[0] - 8 && n[4] > -52 && n[10] > -68
+  }).map(([paso, vale]) => [`reverberacion-de-muelle/${paso}`, async () => { await page.waitForTimeout(3500); const n = await gate(150, 1900); return [vale(n), n.join(' ')]; }])),
   'azar/que-es': async () => { const o = await saltos(2000); return [o.semitonos < 0.1 && o.volumen > -35, o]; },
   'azar/a-la-altura': async () => { const o = await saltos(9000); return [o.semitonos > 5 && o.semitonos < 18 && o.porSegundo > 1.3 && o.porSegundo < 2.4 && o.larga < 1.6, o]; },
   'azar/a-tope': async () => { const o = await saltos(9000); return [o.semitonos > 22 && o.porSegundo > 1.3 && o.porSegundo < 2.4, o]; },

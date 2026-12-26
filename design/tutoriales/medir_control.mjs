@@ -151,6 +151,34 @@ await mide('salida', async () => {
   return r;
 });
 
+// La cola de un golpe corto: cada 0,1 s, lo que suena, y cuánto tarda en bajar 20 y 40 dB desde lo más fuerte
+await mide('muelle', async () => {
+  const { pulsados } = await import('./assets/js/core/pulsados.js');
+  const r = {};
+  const golpe = async (cola = 3000) => {
+    const { x } = await S.graba(async () => { pulsados.pulsar('gate/1', true); await S.espera(150); pulsados.soltar('gate/1'); await S.espera(cola); });
+    const n = S.niveles(x, 0.05);
+    const mas = Math.max(...n);
+    const donde = n.indexOf(mas);
+    const baja = (db) => { const i = n.findLastIndex(v => v > mas - db); return ((i - donde) * 0.05).toFixed(2); };
+    return `pico ${mas} dB; baja 20 en ${baja(20)} s, 40 en ${baja(40)} s | ${n.filter((_, i) => i % 4 === 0).join(' ')}`;
+  };
+  const con = async (que, v) => { S.m(que, v); await S.espera(400); return golpe(); };
+  S.m('osc/1/sawtoothLevel', 0.85); S.m('osc/1/frequency', 6);
+  for (const [k, v] of Object.entries({ mode: 2, delay: 0, attack: 0, decay: 4.5, sustain: 0, release: 4.5, signalLevel: 8 })) S.m(`env/1/${k}`, v);
+  S.pin('audio', 'osc/1/sineSaw', 'env/1'); S.pin('audio', 'env/1', 'salida/1');
+  for (const v of [3.5, 4.5, 5.5]) { S.m('env/1/release', v); r[`seco, decay ${v}`] = await con('env/1/decay', v); }
+  S.m('env/1/release', 4.5); S.m('env/1/decay', 4.5);
+  S.quita('audio', 'env/1', 'salida/1'); S.pin('audio', 'env/1', 'reverb'); S.pin('audio', 'reverb', 'salida/1');
+  for (const v of [0, 5, 6, 7, 8, 10]) r[`Mix 0, Level ${v}`] = await con('reverb/level', v);
+  S.m('reverb/level', 7);
+  for (const v of [2, 3, 4, 5, 6, 7, 8, 10]) r[`Mix ${v}`] = await con('reverb/mix', v);
+  S.quita('audio', 'osc/1/sineSaw', 'env/1'); S.quita('audio', 'env/1', 'reverb'); S.quita('audio', 'reverb', 'salida/1');
+  S.pin('audio', 'osc/1/sineSaw', 'reverb'); S.pin('audio', 'reverb', 'env/1'); S.pin('audio', 'env/1', 'salida/1');
+  for (const v of [5, 10]) r[`antes de la envolvente, Mix ${v}`] = await con('reverb/mix', v);
+  return r;
+});
+
 const suyos = errores.filter(e => !/404|ServiceWorker/i.test(e));
 if (suyos.length) console.log('ERRORES', suyos.slice(0, 5));
 await cerrar();

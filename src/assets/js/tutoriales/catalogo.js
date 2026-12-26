@@ -1487,6 +1487,52 @@ export const TUTORIALES = Object.freeze([
     ]
   },
   {
+    id: 'reverberacion-de-muelle',
+    curso: 'espacio',
+    version: 1,
+    minutos: 6,
+    antes: 'de-un-pitido-a-una-nota',
+    fuentes: [{ libro: 'handbook', paginas: [48, 49], datos: true }],
+    // Un golpe corto, que dure lo mismo se pulse como se pulse: con la cola detrás, se oye dónde acaba uno y empieza la otra
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: 6 },
+      ...env(1, { mode: MODOS.gated, delay: 0, attack: 0, decay: 4.5, sustain: 0, release: 4.5, signalLevel: 8 }),
+      ...POR_LA_ENVOLVENTE('osc/1/sineSaw'),
+      { mando: 'reverb/mix', poner: 0 }, { mando: 'reverb/level', poner: 0 }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'seco', meta: { pulsa: 'gate/1', veces: 2 } },
+      {
+        id: 'desviar',
+        meta: [{ sinPin: ['audio', 'env/1', 'salida/1'] }, { pin: ['audio', 'env/1', 'reverb'] }, { pin: ['audio', 'reverb', 'salida/1'] }]
+      },
+      { id: 'level', meta: [{ mando: 'reverb/level', entre: [5.5, 8.5], poner: 7 }, { pulsa: 'gate/1' }] },
+      { id: 'mix', meta: [{ mando: 'reverb/mix', entre: [4, 6], poner: 5 }, { pulsa: 'gate/1', veces: 2 }] },
+      {
+        id: 'solo-muelles',
+        meta: [{ mando: 'reverb/mix', entre: [8.5, 10], poner: 10 }, { pulsa: 'gate/1', veces: 2 }],
+        compara: [{ mando: 'reverb/mix', poner: 0 }]
+      },
+      {
+        id: 'antes',
+        monta: [
+          { mando: 'reverb/mix', poner: 5 },
+          ...[['osc/1/sineSaw', 'env/1'], ['env/1', 'reverb'], ['reverb', 'salida/1']].map(([de, a]) => ({ sinPin: ['audio', de, a] })),
+          { pin: ['audio', 'osc/1/sineSaw', 'reverb'] }, { pin: ['audio', 'env/1', 'salida/1'] }
+        ],
+        meta: [{ pin: ['audio', 'reverb', 'env/1'] }, { pulsa: 'gate/1', veces: 2 }]
+      },
+      {
+        id: 'al-final',
+        monta: [
+          ...[['osc/1/sineSaw', 'reverb'], ['reverb', 'env/1'], ['env/1', 'salida/1']].map(([de, a]) => ({ sinPin: ['audio', de, a] })),
+          { pin: ['audio', 'osc/1/sineSaw', 'env/1'] }, { pin: ['audio', 'env/1', 'reverb'] }, { pin: ['audio', 'reverb', 'salida/1'] }
+        ],
+        meta: { pulsa: 'gate/1', veces: 2 }
+      }
+    ]
+  },
+  {
     id: 'grabadora-de-gestos',
     curso: 'secuenciador',
     version: 1,

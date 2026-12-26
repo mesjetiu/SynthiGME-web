@@ -179,6 +179,52 @@ await mide('muelle', async () => {
   return r;
 });
 
+// Las repeticiones de un golpe corto: cuándo llega cada una y a cuántos dB; y, al pasarse de Feedback, hasta dónde sube y cómo se vuelve
+await mide('eco', async () => {
+  const { pulsados } = await import('./assets/js/core/pulsados.js');
+  const r = {};
+  const PASO = 0.02;
+  const golpe = async (cola = 3000) => (await S.graba(async () => { pulsados.pulsar('gate/1', true); await S.espera(150); pulsados.soltar('gate/1'); await S.espera(cola); })).x;
+  const picos = (x) => {
+    const n = S.niveles(x, PASO);
+    const p = n.map((v, i) => [i, v]).filter(([i, v]) => v > -75 && v === Math.max(...n.slice(Math.max(0, i - 4), i + 5)) && n[i - 1] !== v);
+    const [t0] = p[0] ?? [0];
+    const crestas = p.map(([i, v]) => `${((i - t0) * PASO).toFixed(2)}s ${v}`);
+    return `${p.length} golpes: ${crestas.slice(0, 14).join(' | ')}${p.length > 14 ? ` … ${crestas.at(-1)}` : ''}`;
+  };
+  const con = async (que, v, cola) => { S.m(que, v); await S.espera(400); return picos(await golpe(cola)); };
+  const calla = async () => { S.m('eco/feedback', 0); await S.espera(3000); };
+  S.m('osc/1/sawtoothLevel', 0.85); S.m('osc/1/frequency', 6);
+  for (const [k, v] of Object.entries({ mode: 2, delay: 0, attack: 0, decay: 4.5, sustain: 0, release: 4.5, signalLevel: 8 })) S.m(`env/1/${k}`, v);
+  S.pin('audio', 'osc/1/sineSaw', 'env/1'); S.pin('audio', 'env/1', 'salida/1');
+  r['sin pasar por el eco'] = picos(await golpe(1000));
+  S.quita('audio', 'env/1', 'salida/1'); S.pin('audio', 'env/1', 'eco'); S.pin('audio', 'eco', 'salida/1');
+  for (const v of [4, 5, 6, 7, 8]) r[`Mix 0, Level ${v}`] = await con('eco/level', v, 800);
+  S.m('eco/level', 5); S.m('eco/delay', 9);
+  for (const v of [2, 4, 5, 7, 8, 8.5, 9, 10]) r[`Delay 9, Mix ${v}`] = await con('eco/mix', v, 1300);
+  for (const v of [6, 6.5, 7, 7.5, 8, 9, 9.5, 10]) r[`Mix 10, Delay ${v}`] = await con('eco/delay', v, 1300);
+  S.m('eco/delay', 9);
+  for (const v of [3, 5, 6, 7, 7.5, 8, 8.5, 9]) { r[`Feedback ${v}`] = await con('eco/feedback', v, 9000); await calla(); }
+  // Pasado de largo: la cresta de verdad (no la media) frente a la del golpe, lo que se repite dentro y en qué frecuencia; y la vuelta
+  const cresta = (x) => (20 * Math.log10(Math.max(1e-9, x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)))).toFixed(1);
+  const desborda = async (fb, delay, vuelta = 0) => {
+    S.m('eco/delay', delay); S.m('eco/feedback', fb); await S.espera(400);
+    const x = await golpe(16000);
+    const hz = x.length / (S.niveles(x, PASO).length * PASO);
+    const fin = x.slice(-Math.round(3 * hz));
+    const cruces = fin.reduce((c, v, i) => c + (i && fin[i - 1] < 0 && v >= 0 ? 1 : 0), 0) / 3;
+    S.m('eco/feedback', vuelta);
+    const { x: y } = await S.graba(() => S.espera(4000));
+    r[`Feedback ${fb}, Delay ${delay}`] = `cresta del golpe ${cresta(x.slice(0, Math.round(0.5 * hz)))}, del final ${cresta(fin)}, ${cruces.toFixed(0)} Hz; cada segundo ${S.niveles(x, 1).join(' ')} | dentro ${S.niveles(fin, 0.04).slice(0, 25).join(' ')} | y a ${vuelta}, cada 0,1 s: ${S.niveles(y, 0.1).slice(0, 12).join(' ')}, a los 4 s ${S.niveles(y, 0.1).at(-1)}`;
+    S.m('eco/feedback', 0); await S.espera(1500);
+  };
+  for (const [fb, delay, vuelta] of [[9.3, 9], [9.6, 9], [10, 9], [10, 9, 5], [10, 9, 7.5], [10, 10], [10, 7]]) await desborda(fb, delay, vuelta);
+  // Sin golpe ninguno: ¿arranca él solo?
+  S.m('eco/delay', 9); S.m('eco/feedback', 10); await S.espera(400);
+  r['Feedback 10, sin tocar nada: cada segundo'] = S.niveles((await S.graba(() => S.espera(20000))).x, 1).join(' ');
+  return r;
+});
+
 const suyos = errores.filter(e => !/404|ServiceWorker/i.test(e));
 if (suyos.length) console.log('ERRORES', suyos.slice(0, 5));
 await cerrar();

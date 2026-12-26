@@ -1533,6 +1533,43 @@ export const TUTORIALES = Object.freeze([
     ]
   },
   {
+    id: 'el-eco',
+    curso: 'espacio',
+    version: 1,
+    minutos: 6,
+    antes: 'reverberacion-de-muelle',
+    fuentes: [{ libro: 'handbook', paginas: [49], datos: true }],
+    // El mismo golpe corto. Con Level a 5, el eco deja pasar el golpe tan fuerte como sin él
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: 6 },
+      ...env(1, { mode: MODOS.gated, delay: 0, attack: 0, decay: 4.5, sustain: 0, release: 4.5, signalLevel: 8 }),
+      ...POR_LA_ENVOLVENTE('osc/1/sineSaw'),
+      { mando: 'eco/delay', poner: 10 }, { mando: 'eco/mix', poner: 0 }, { mando: 'eco/feedback', poner: 0 }, { mando: 'eco/level', poner: 5 }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'seco', meta: { pulsa: 'gate/1', veces: 2 } },
+      {
+        id: 'desviar',
+        meta: [{ sinPin: ['audio', 'env/1', 'salida/1'] }, { pin: ['audio', 'env/1', 'eco'] }, { pin: ['audio', 'eco', 'salida/1'] }, { pulsa: 'gate/1' }]
+      },
+      { id: 'mix', meta: [{ mando: 'eco/mix', entre: [8.5, 10], poner: 10 }, { pulsa: 'gate/1', veces: 2 }] },
+      {
+        id: 'delay',
+        meta: [{ mando: 'eco/delay', entre: [6, 7.4], poner: 7 }, { pulsa: 'gate/1', veces: 2 }],
+        compara: [{ mando: 'eco/delay', poner: 10 }]
+      },
+      {
+        id: 'feedback',
+        monta: [{ mando: 'eco/delay', poner: 9 }],
+        meta: [{ mando: 'eco/feedback', entre: [7, 8], poner: 7.5 }, { pulsa: 'gate/1' }]
+      },
+      // Oscila desde 9,5, con un silbido de unos 3400 Hz que no para: el tope sube 2 dB sobre el golpe. Por los oídos, Level baja
+      // antes a 3, 8 dB menos, y no vuelve a subir mientras suena
+      { id: 'sin-fin', monta: [{ mando: 'eco/level', poner: 3 }], meta: { mando: 'eco/feedback', entre: [9.7, 10], poner: 10 } },
+      { id: 'volver', meta: [{ mando: 'eco/feedback', entre: [0, 2], poner: 0 }, { pulsa: 'gate/1' }] }
+    ]
+  },
+  {
     id: 'grabadora-de-gestos',
     curso: 'secuenciador',
     version: 1,

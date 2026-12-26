@@ -2785,6 +2785,87 @@ export default {
         }
       }
     },
+    'el-eco': {
+      titulo: 'El eco',
+      portada: 'Los muelles dejan una cola. El eco, una sola repetición, limpia; pero si la haces entrar otra vez, se repite y se repite.',
+      montado: 'El oscilador 1 pasa por la envolvente 1, que lo deja en un golpe corto. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Pon el volumen bajo: al final sale un silbido agudo.',
+      fin: {
+        titulo: 'Entre el eco y el silbido',
+        texto: 'Lo más vivo de Feedback está cerca del final: a 7, el golpe se apaga en segundo y medio; a 9, tarda más de nueve. Desde 9,5, más o menos, ya no se apaga. Sube despacio, y con la mano en el mando.',
+        dato: 'El manual de uso da medio segundo como el retardo más largo, y llama «interesante» a esa oscilación. El retardo y el Mix también se pueden mover por voltaje.'
+      },
+      pasos: {
+        seco: {
+          titulo: 'El golpe, solo',
+          nombre: 'el pulsador de la envolvente 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.',
+          raton: 'Pulsa dos veces el botón negro, con una pausa en medio.',
+          dedo: 'Pulsa dos veces el botón negro, con una pausa en medio.',
+          hecho: 'Un golpe corto y nada más. Es el que vamos a repetir.'
+        },
+        desviar: {
+          titulo: 'Que pase por el eco',
+          nombre: ['el pin que sobra, fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otro agujero de la misma matriz.', 'Y queda uno, el de salida.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: [
+            'Quita el pin que lleva la envolvente al canal: haz clic en él (fila {fila}, columna {columna}).',
+            'Mete la envolvente en el eco: haz clic donde se cruzan la fila {fila} (envolvente 1) y la columna {columna} (eco).',
+            'Y sácala por el canal 1: fila {fila} (eco), columna {columna} (canal 1).',
+            'Pulsa el botón negro.'
+          ],
+          dedo: [
+            'Quita el pin que lleva la envolvente al canal: tócalo (fila {fila}, columna {columna}).',
+            'Mete la envolvente en el eco: toca donde se cruzan la fila {fila} (envolvente 1) y la columna {columna} (eco).',
+            'Y sácala por el canal 1: fila {fila} (eco), columna {columna} (canal 1).',
+            'Pulsa el botón negro.'
+          ],
+          hecho: 'Suena igual que antes. El golpe ya pasa por el eco, pero con Mix a 0 no se añade ninguna repetición.'
+        },
+        mix: {
+          titulo: 'Mix: la repetición',
+          nombre: ['Mix, del eco', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla abajo, en el panel 1: es Mix, de Echo A.D.L.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: ['Sube Mix hasta el tope, 10: arrástralo hacia arriba.', 'Pulsa dos veces el botón negro, y espera cada vez a la repetición.'],
+          dedo: ['Sube Mix hasta el tope, 10: toca el mando y arrástralo hacia arriba.', 'Pulsa dos veces el botón negro, y espera cada vez a la repetición.'],
+          hecho: 'Medio segundo después, el golpe vuelve una vez, algo más flojo. El de verdad sigue sonando igual: Mix no lo quita, solo añade la repetición.'
+        },
+        delay: {
+          titulo: 'Delay: cuánto tarda',
+          nombre: ['Delay, del eco', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla abajo, en el panel 1: es Delay, de Echo A.D.L.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: ['Baja Delay de 10 a 7.', 'Y pulsa dos veces el botón negro.'],
+          dedo: ['Baja Delay de 10 a 7.', 'Y pulsa dos veces el botón negro.'],
+          hecho: 'La repetición llega tan pronto que se pega al golpe: ya no se oyen dos. Cambia con el botón de abajo y vuelve a pulsar GATE.',
+          antes: 'Separarla',
+          ahora: 'Volver a pegarla'
+        },
+        feedback: {
+          titulo: 'Feedback: que se repita',
+          nombre: ['Feedback, del eco', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla abajo, en el panel 1: es Feedback, de Echo A.D.L.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: ['He dejado Delay en 9. Sube Feedback hasta 7,5.', 'Pulsa el botón negro y espera a que se apague.'],
+          dedo: ['He dejado Delay en 9. Sube Feedback hasta 7,5.', 'Pulsa el botón negro y espera a que se apague.'],
+          hecho: 'Ahora son varias, unas cuatro por segundo, y cada una más floja: lo que sale del eco vuelve a entrar en él.'
+        },
+        'sin-fin': {
+          titulo: 'Hasta que no para',
+          nombre: 'Feedback, del eco',
+          donde: 'Brilla abajo, en el panel 1: es Feedback, de Echo A.D.L.',
+          raton: 'Va a silbar: por si acaso, he bajado Level a 3. Sube Feedback hasta el tope, 10, y espera sin pulsar nada.',
+          dedo: 'Va a silbar: por si acaso, he bajado Level a 3. Sube Feedback hasta el tope, 10, y espera sin pulsar nada.',
+          hecho: 'En unos segundos crece un silbido agudo, y no se apaga. Cada vuelta sale más fuerte que la anterior, hasta que el circuito no da más. Para pararlo, sigue.'
+        },
+        volver: {
+          titulo: 'Cómo se vuelve',
+          nombre: ['Feedback, del eco', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla abajo, en el panel 1: es Feedback, de Echo A.D.L.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: ['Baja Feedback del todo, a 0.', 'Y pulsa el botón negro.'],
+          dedo: ['Baja Feedback del todo, a 0.', 'Y pulsa el botón negro.'],
+          hecho: 'El silbido se calla en menos de medio segundo, y el golpe vuelve a tener una sola repetición. Si algún día se te dispara, ya sabes qué mando bajar.'
+        }
+      }
+    },
     'grabadora-de-gestos': {
       titulo: 'Una grabadora de gestos',
       portada: 'El secuenciador parece una grabadora, pero no graba sonidos: graba movimientos. Mueve un joystick, y él lo repetirá solo.',

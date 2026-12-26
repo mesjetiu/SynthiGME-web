@@ -212,6 +212,17 @@ const OIDO = {
     antes: n => n[0] > -30 && n[4] < -75,
     'al-final': n => n[0] > -30 && n[4] < n[0] - 8 && n[4] > -52 && n[10] > -68
   }).map(([paso, vale]) => [`reverberacion-de-muelle/${paso}`, async () => { await page.waitForTimeout(3500); const n = await gate(150, 1900); return [vale(n), n.join(' ')]; }])),
+  // El golpe y sus repeticiones, cada décima: a 10, una al medio segundo; a 7, pegada; con Feedback, cada 0,27 s. El silbido tarda 7 s en llegar
+  // arriba, y con Level a 3 no pasa de lo que sonaba el golpe
+  ...Object.fromEntries(Object.entries({
+    seco: n => n[0] > -30 && n[4] < -80,
+    desviar: n => n[0] > -30 && n[4] < -80,
+    mix: n => n[0] > -30 && n[4] < -70 && Math.max(n[5], n[6], n[7]) > -36 && n[10] < -70,
+    delay: n => n[0] > -30 && n[4] < -60,
+    feedback: n => { const c = [[2, 4], [5, 7], [7, 10], [10, 12]].map(([a, b]) => Math.max(...n.slice(a, b))); return c[0] > -36 && c.every((v, i) => !i || v < c[i - 1] - 3) && c[3] > -70 && n[18] < -62; },
+    'sin-fin': n => Math.min(...n) > -40 && Math.max(...n) < -20,
+    volver: n => n[0] > -40 && Math.max(n[2], n[3], n[4]) > -48 && n[7] < -70
+  }).map(([paso, vale]) => [`el-eco/${paso}`, async () => { await page.waitForTimeout(paso === 'sin-fin' ? 9000 : 4000); const n = await gate(150, 1900); return [vale(n), n.join(' ')]; }])),
   'azar/que-es': async () => { const o = await saltos(2000); return [o.semitonos < 0.1 && o.volumen > -35, o]; },
   'azar/a-la-altura': async () => { const o = await saltos(9000); return [o.semitonos > 5 && o.semitonos < 18 && o.porSegundo > 1.3 && o.porSegundo < 2.4 && o.larga < 1.6, o]; },
   'azar/a-tope': async () => { const o = await saltos(9000); return [o.semitonos > 22 && o.porSegundo > 1.3 && o.porSegundo < 2.4, o]; },

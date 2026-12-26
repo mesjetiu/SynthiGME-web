@@ -17,7 +17,7 @@
  *                                                   armónicos de otra onda, o los del 'ruido', que están en todas partes
  *   { filtro: 'banda', corte: [0-1, 0-1] }          un paso alto y un paso bajo, seguidos
  *   { octavas: [0, 0, 10, 10, 0, 0, 0, 0] }         los ocho mandos del banco de octavas, de 0 a 10
- *   { altura: hondo 0-1, vueltas }                  una nota que sube y baja con el tiempo
+ *   { altura: hondo 0-1, vueltas, con? }            una nota que sube y baja con el tiempo, como un seno o con otra onda: con: 'triangulo'
  *   { volumen: hondo 0-1, vueltas, golpes? }        un sonido cuyo volumen sube y baja con el tiempo; con `golpes`, a saltos
  *   { notas: [0, 4, 7], puerta?, cola?, desliza? }  lo que manda un teclado: la altura, en escalones (o resbalando, con
  *                                                   `desliza`, de 0 a 1 de lo que dura cada nota) y, debajo, lo que suena:
@@ -193,11 +193,11 @@ function octavas({ octavas: mandos }) {
   return mandos.map((v, i) => columna(1, i, 'raya raya--antes') + columna(Math.max(0.03, v / 10), i, v ? 'raya' : 'raya raya--nada')).join('');
 }
 
-function altura({ altura: hondo, vueltas }) {
+function altura({ altura: hondo, vueltas, con = 'seno' }) {
   const [w, medio, alto, recto] = [ANCHO - 12, ALTO / 2, ALTO / 2 - 7, 0.18];
   const puntos = Array.from({ length: 301 }, (_, i) => {
     const t = i / 300;
-    const v = t < recto ? 0 : Math.sin(2 * Math.PI * vueltas * (t - recto) / (1 - recto));
+    const v = t < recto ? 0 : ONDAS[con](vueltas * (t - recto) / (1 - recto));
     return [6 + t * w, medio - alto * hondo * v];
   });
   return linea([[6, medio], [6 + w, medio]], 'eje') + linea(puntos);

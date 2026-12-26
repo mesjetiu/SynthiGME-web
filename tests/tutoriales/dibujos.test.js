@@ -28,7 +28,7 @@ describe('Tutoriales: los dibujos', () => {
       { filtro: 'lp', corte: 0.45, realza: 0.8 }, { filtro: 'lp', corte: 0.45, realza: 1, de: 'pulso' }, { filtro: 'lp', corte: 0.45, de: 'ruido' }, { filtro: 'banda', corte: [0.3, 0.5] }, { octavas: [0, 0, 10, 10, 5, 0, 0, 0] },
       { onda: 'seno', simetria: 0.6 }, { onda: 'pulso', ancho: 0.17 }, { ondas: [[3, 1], [3, 0.1]] }, { suma: 2 }, { suma: 4, fuera: 3.39 },
       { batidos: 4 }, { oido: 12.5 }, { oido: 15000 }, { nivel: 0.5 }, { ruido: 'blanco' }, { ruido: 'oscuro' }, { ruido: 'claro' },
-      { altura: 0.5, vueltas: 3 }, { volumen: 0.45, vueltas: 8 }, { volumen: 0.75, vueltas: 4, golpes: true }, { mapa: 'panel-3' },
+      { altura: 0.5, vueltas: 3 }, { altura: 0.5, vueltas: 3, con: 'triangulo' }, { volumen: 0.45, vueltas: 8 }, { volumen: 0.75, vueltas: 4, golpes: true }, { mapa: 'panel-3' },
       { secuencia: [0, 4, 7] }, { secuencia: [0, 0.5, 1, 0.5], va: 'atras', curva: true }, { secuencia: [0, 4, 7], va: 'vuelve', encima: [0, 1, 0], este: 1 },
       { envolvente: {}, pulsos: [[0.1, 0.5]], este: 'extincion' }, { envolvente: [{ modo: 'libre', nivel: -1 }, { modo: 'hold', retardo: 0.2 }] }, ...ANYOS.map(anyos => ({ anyos }))];
     for (const que of todos) {
@@ -48,6 +48,18 @@ describe('Tutoriales: los dibujos', () => {
     const pulso = (ancho) => armonicosMedidos((t) => (t < ancho ? 1 : -1));
     assert.ok(pulso(0.5)[1] < 0.01 && pulso(0.17)[1] > 0.7);
     assert.ok(Math.min(...pulso(0.04)) > 0.7);
+  });
+
+  it('la altura sube y baja como un seno, o con la onda que se le diga', () => {
+    const quiebros = (que) => {
+      const ys = [...dibujar(que).matchAll(/<(?:polyline|path)[^>]*?(?:points|d)="([^"]*)"/g)].at(-1)[1].match(/-?[\d.]+[ ,]-?[\d.]+/g).map(p => +p.split(/[ ,]/)[1]);
+      const pasos = ys.slice(1).map((y, i) => y - ys[i]);
+      return pasos.slice(1).filter((p, i) => Math.abs(p - pasos[i]) > 0.25).length;
+    };
+    // El triángulo va en línea recta y solo se quiebra al arrancar y en las puntas; el seno se va doblando todo el rato
+    assert.ok(quiebros({ altura: 0.95, vueltas: 3, con: 'triangulo' }) <= 14);
+    assert.notEqual(dibujar({ altura: 0.95, vueltas: 3 }), dibujar({ altura: 0.95, vueltas: 3, con: 'triangulo' }));
+    assert.equal(dibujar({ altura: 0.95, vueltas: 3 }), dibujar({ altura: 0.95, vueltas: 3, con: 'seno' }));
   });
 
   it('en lo que se oye, cada octava ocupa lo mismo y lo que no se oye queda fuera', () => {

@@ -1132,13 +1132,13 @@ export const TUTORIALES = Object.freeze([
         monta: [{ mando: 'lp/1/frequency', poner: 5 }],
         meta: { pin: ['control', 'osc/10/triPulse', 'lp/1/frequency'] },
         compara: [{ mando: 'osc/10/triangleLevel', poner: 0 }],
-        dibujo: { altura: 0.45, vueltas: 3 }
+        dibujo: { altura: 0.45, vueltas: 3, con: 'triangulo' }
       },
       {
         id: 'cuanto',
         meta: { mando: 'osc/10/triangleLevel', entre: [0.8, 0.96], poner: 0.88 },
         compara: [{ mando: 'osc/10/triangleLevel', poner: 0.7 }],
-        dibujo: { altura: 0.95, vueltas: 3 }
+        dibujo: { altura: 0.95, vueltas: 3, con: 'triangulo' }
       },
       { id: 'se-suma', meta: { mover: 'lp/1/frequency', cuanto: 1, de: 5, a: 3.5 } },
       {

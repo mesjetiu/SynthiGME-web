@@ -50,6 +50,8 @@ export default {
   "settings.display.inactivePins.show": "Stifte ohne Verbindung hervorheben",
   "settings.display.matrixHeaders": "Matrix-Beschriftungen sichtbar",
   "settings.display.matrixHeaders.description": "Bleiben beim Hineinzoomen in eine Matrix am Rand stehen",
+  "settings.display.minimapa": "Übersichtskarte",
+  "settings.display.minimapa.description": "Beim Hineinzoomen der ganze Synthi in einer Ecke, mit einem Rahmen um den sichtbaren Teil: drücken oder ziehen, um die Ansicht zu bewegen",
   "settings.display.seqDisplayFormat": "Sequencer-Anzeige",
   "settings.display.seqDisplayFormat.decimal": "Dezimal (0–1023)",
   "settings.display.seqDisplayFormat.hex": "Hexadezimal (0000–03FF)",
@@ -863,5 +865,5 @@ export default {
   "estado.mod.joyLeft": "Linker Joystick",
   "estado.mod.joyRight": "Rechter Joystick",
   "estado.mod.sequencer": "Sequenzer",
-  "minimapa.etiqueta": "Der ganze Synthi: auf einen Teil drücken, um dorthin zu gehen"
+  "minimapa.etiqueta": "Der ganze Synthi: auf einen Teil drücken, um dorthin zu gehen, oder den Rahmen ziehen"
 };

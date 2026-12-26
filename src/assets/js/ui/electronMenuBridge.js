@@ -158,7 +158,7 @@ const OIDOS = {
 
 /** Eventos de document tras los que basta con volver a mirar */
 const AVISOS = ['synth:settingChanged', 'synth:dspChanged', 'synth:telemetryEnabledChange', 'synth:quickbarVisibilityChanged',
-  'synth:bloqueoVistaChange', 'synth:cabecerasFijasChange', 'synth:modoTrabajoChange', 'synth:vistaChange',
+  'synth:bloqueoVistaChange', 'synth:cabecerasFijasChange', 'synth:minimapaChange', 'synth:modoTrabajoChange', 'synth:vistaChange',
   'synth:inclinacionChange', 'synth:luzArmarioChange', 'synth:encendidoChange', 'synth:lucesPuestas', 'synth:keyboardToggle', 'midi:mappingChanged', 'midi:enabledChanged'];
 
 /** Los de las ventanas flotantes van por window */

@@ -450,6 +450,7 @@ html:-webkit-full-screen #viewportOuter {
     'aprender sonidos demos' auto
     'llave oscuras paneles' auto
     'sonido pantalla fijar' auto
+    'sonido pantalla minimapa' auto
     'sonido pantalla conectar' auto
     'sonido pantalla ajustes' 1fr / auto auto auto;
   gap: 6px 8px;
@@ -458,6 +459,7 @@ html:-webkit-full-screen #viewportOuter {
 #btnSonidos { grid-area: sonidos; }
 #btnDemos { grid-area: demos; }
 #btnGeneralSettings { grid-area: ajustes; }
+#btnMinimapa { grid-area: minimapa; }
 #btnLlave { grid-area: llave; }
 #btnSalaAOscuras { grid-area: oscuras; }
 #btnPanelLights { grid-area: paneles; }
@@ -584,7 +586,7 @@ html:-webkit-full-screen #viewportOuter {
       'oscuras paneles' auto
       'sonido pantalla' auto
       'fijar conectar' auto
-      'ajustes ajustes' auto / 1fr 1fr;
+      'minimapa ajustes' auto / 1fr 1fr;
     gap: 8px;
   }
 }
@@ -595,16 +597,17 @@ html:-webkit-full-screen #viewportOuter {
       'aprender sonidos demos ajustes' auto
       'sonido pantalla llave fijar' auto
       'sonido pantalla oscuras fijar' auto
-      'sonido pantalla paneles conectar' 1fr / auto auto auto auto;
-    gap: 4px;
+      'sonido pantalla paneles fijar' auto
+      'sonido pantalla minimapa conectar' 1fr / auto auto auto auto;
+    gap: 2px 4px;
   }
   /* Y más apretado que de pie: con los rótulos de otros idiomas, una opción de tres renglones ya no deja verlo entero
      (se mide con design/menu-rapido/idiomas.mjs) */
   .quick-panel { padding: 6px; font-size: 14px; }
-  .quick-panel__opcion { gap: 7px; padding: 2px 6px; }
+  .quick-panel__opcion { gap: 7px; min-height: 40px; padding: 2px 6px; }
   .quick-panel__icono { width: 20px; }
   .quick-panel__detalle { font-size: 0.78em; }
-  #btnLlave, #btnSalaAOscuras, #btnPanelLights { align-self: start; }
+  #btnLlave, #btnSalaAOscuras, #btnPanelLights, #btnMinimapa { align-self: start; }
 }
 
 .mobile-quickbar__btn,
@@ -6836,7 +6839,9 @@ label.settings-row,
   transform-origin: 0 0;
   will-change: transform;
 }
-.minimapa > .minimapa__dentro { background: var(--ventana-borde); }
+.minimapa > .minimapa__dentro { background: var(--ventana-borde); cursor: grab; }
+.minimapa.se-arrastra,
+.minimapa.se-arrastra > .minimapa__dentro { cursor: grabbing; }
 @media print { .minimapa { display: none; } }
 
 /* Capa contenedora de todos los PiPs */

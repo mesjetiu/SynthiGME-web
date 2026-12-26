@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // El minimapa en un navegador, en los tres tamaños: que de lejos no sale, que de cerca sale en una esquina libre, que el
-// recuadro va en el mismo fotograma que la vista, que al pulsar se va allí sin tocar el Synthi de debajo, y que en el
-// móvil se va solo y no se lleva toques.
+// recuadro va en el mismo fotograma que la vista, que al pulsar se va allí sin tocar el Synthi de debajo, que al
+// arrastrar el recuadro la vista va con él, que se quita desde el menú, y que en el móvil se va solo y no se lleva toques.
 // Uso:  NAVEGADOR=chromium|firefox|webkit [WEBKIT=…/pw_run.sh] [WEB=docs] node design/minimapa/probar.mjs [carpeta de capturas]
 import * as pw from 'playwright';
 import { createServer } from 'node:http';
@@ -47,14 +47,15 @@ for (const [nombre, width, height] of TAMANOS) {
     const dentro = document.querySelector('.minimapa__dentro');
     let [fotogramas, retraso, previa] = [0, 0, null];
     const pares = new Map();
-    window.__synthAnimateToPanel('panel-3', 900);
+    window.__synthAnimateToPanel('panel-3');
     const inicio = performance.now();
     const mirar = () => {
       const v = JSON.stringify(window.__synthViewTransform);
       const r = dentro.style.transform;
       if (v !== previa && r && document.querySelector('.minimapa.es-visible')) {
         fotogramas++;
-        if ([...pares.values()].at(-1) === r && pares.size) retraso++;
+        // Al arrancar puede no moverse: la ventana de pie es más alta que el Synthi, y el recuadro sale recortado
+        if ([...pares.values()].at(-1) === r && new Set(pares.values()).size > 1) retraso++;
         pares.set(v, r);
       }
       previa = v;
@@ -77,7 +78,7 @@ for (const [nombre, width, height] of TAMANOS) {
     window.__tocado = 0;
     for (const q of ['pointerdown', 'click']) document.getElementById('viewportOuter').addEventListener(q, () => window.__tocado++, true);
     window.__deSalida = window.__synthViewTransform.offsetX;
-    window.__synthAnimateToPanel('panel-2', 0); // a otro: parada, en el móvil no saldría
+    window.__synthAnimateToPanel('panel-2', { sinViaje: true }); // a otro: parada, en el móvil no saldría
   });
   // Con la máquina cargada, el fotograma puede tardar: se pulsa cuando la vista ya está allí
   await p.waitForFunction(() => window.__synthViewTransform.offsetX !== window.__deSalida && document.querySelector('.minimapa.es-visible'), null, { polling: 30 });
@@ -101,6 +102,60 @@ for (const [nombre, width, height] of TAMANOS) {
     const enSuSitio = await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.minimapa'), [px, py]);
     di('quieta la vista, se va y no se lleva toques', !(await visible()) && !enSuSitio);
   } else di('quieta la vista, sigue', await visible());
+  // Arrastrar: con el ratón, o con toques de verdad en Chromium
+  await p.evaluate(() => window.__synthAnimateToPanel('panel-3', { sinViaje: true }));
+  await p.waitForFunction(() => document.querySelector('.minimapa.es-visible'), null, { polling: 30 });
+  await p.waitForTimeout(300);
+  const cdp = movil && CUAL === 'chromium' ? await contexto.newCDPSession(p) : null;
+  const dedo = async (tipo, x, y) => {
+    if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[tipo], touchPoints: tipo === 'up' ? [] : [{ x, y }] });
+    else if (tipo === 'down') { await p.mouse.move(x, y); await p.mouse.down(); } else if (tipo === 'move') await p.mouse.move(x, y); else await p.mouse.up();
+  };
+  const medio = () => p.evaluate(() => {
+    const r = document.querySelector('.minimapa__dentro').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  const arrastrar = async (desde, dx, dy) => {
+    await dedo('down', desde.x, desde.y);
+    for (let i = 1; i <= 10; i++) { await dedo('move', desde.x + (dx * i) / 10, desde.y + (dy * i) / 10); await p.waitForTimeout(25); }
+    await p.waitForTimeout(movil ? 1700 : 250); // con el dedo quieto no se va
+    if (CAPTURAS) await p.screenshot({ path: path.join(CAPTURAS, `arrastre-${CUAL}-${nombre}.png`) });
+    const r = { sigue: await visible(), medio: await medio(), vista: await vista() };
+    await dedo('up');
+    return r;
+  };
+  const m0 = await medio();
+  const v0 = await vista();
+  // De pie, la ventana es más alta que el Synthi y el recuadro sale recortado: lo de arriba abajo, en la vista
+  const enY = (a, b, cuanto) => Math.abs((b.offsetY - a.offsetY) - (b.offsetX - a.offsetX) * cuanto) < 8;
+  const dentro = await arrastrar(m0, -25, 12);
+  di('el recuadro va con el puntero, y la vista con él, con el mismo zoom', Math.abs(dentro.medio.x - m0.x + 25) < 2 && enY(v0, dentro.vista, 12 / -25)
+    && dentro.vista.scale === v0.scale && dentro.vista.offsetX > v0.offsetX, JSON.stringify([m0, dentro.medio]));
+  di('quieto y sin soltar, no se va', dentro.sigue);
+  await p.waitForTimeout(200);
+  di('al soltar, la vista se queda', JSON.stringify(await vista()) === JSON.stringify(dentro.vista));
+  // Cogido por fuera: acaba debajo del puntero
+  const lejos = { x: caja.x + caja.w * 0.85, y: caja.y + caja.h * 0.3 };
+  const fuera = await arrastrar(lejos, -35, 8);
+  di('empezado fuera del recuadro, lo alcanza', Math.hypot(fuera.medio.x - lejos.x + 35, nombre === 'pie' ? 0 : fuera.medio.y - lejos.y - 8) < 3, JSON.stringify(fuera.medio));
+  di('el Synthi no recibe el arrastre', (await p.evaluate(() => window.__tocado)) === 0);
+  // Quitarlo y ponerlo, desde el menú
+  await p.waitForTimeout(movil ? 1600 : 100);
+  const boton = () => p.evaluate(() => { document.getElementById('btnMinimapa').click(); return document.getElementById('btnMinimapa').getAttribute('aria-pressed'); });
+  const quitado = await boton();
+  await p.evaluate(() => window.__synthAnimateToPanel('panel-1', { sinViaje: true }));
+  await p.waitForTimeout(300);
+  di('quitado, no sale aunque se mueva la vista', quitado === 'false' && !(await visible()) && (await p.evaluate(() => localStorage.getItem('synthigme-minimapa'))) === 'false');
+  if (CAPTURAS) {
+    await p.evaluate(() => document.querySelector('.mobile-quickbar__fixed > :last-child').click());
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: path.join(CAPTURAS, `menu-${CUAL}-${nombre}.png`) });
+    await p.evaluate(() => document.querySelector('.mobile-quickbar__fixed > :last-child').click());
+  }
+  await boton();
+  await p.evaluate(() => window.__synthAnimateToPanel('panel-2', { sinViaje: true }));
+  // WebKit, repintando, tarda
+  di('puesto otra vez, sale', await p.waitForFunction(() => document.querySelector('.minimapa.es-visible'), null, { polling: 30, timeout: 5000 }).then(() => true, () => false));
   const candado = (panLocked) => p.evaluate((v) => {
     window.__synthNavLocks.panLocked = v;
     document.dispatchEvent(new CustomEvent('synth:bloqueoVistaChange'));
@@ -109,8 +164,8 @@ for (const [nombre, width, height] of TAMANOS) {
   di('sin desplazar, no sale', !(await visible()));
   await candado(false);
   if (!movil) di('y al soltarlo, vuelve', await visible());
-  await p.evaluate(() => window.__synthAnimateToPanel(null, 300));
-  await p.waitForTimeout(900);
+  await p.evaluate(() => window.__synthAnimateToPanel(null));
+  await p.waitForTimeout(1500);
   di('al volver a verlo entero, se va', !(await visible()));
   di('sin errores', !errores.length, errores.join(' | '));
   await contexto.close();

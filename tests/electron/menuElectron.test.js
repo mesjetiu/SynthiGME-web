@@ -216,6 +216,26 @@ describe('Menú de escritorio: lo que está en la barra rápida', () => {
     assert.equal(opcion('cabecerasFijas').checked, antes);
   });
 
+  it('el minimapa se quita y vuelve, y en el modo Ventanas no se ofrece', async () => {
+    const { getMinimapa, setMinimapa } = await import('../../src/assets/js/ui/minimapa.js');
+    const { getModoTrabajo, setModoTrabajo } = await import('../../src/assets/js/utils/muebleState.js');
+    const modo = getModoTrabajo();
+    setModoTrabajo('zoom');
+    await esperar();
+    assert.equal(getMinimapa(), true, 'de serie, puesto');
+    await pulsar('minimapa');
+    assert.equal(getMinimapa(), false);
+    assert.equal(opcion('minimapa').checked, false);
+    setMinimapa(true);
+    await esperar();
+    assert.equal(opcion('minimapa').checked, true);
+    setModoTrabajo('pip');
+    await esperar();
+    assert.equal(opcion('minimapa').enabled, false);
+    setModoTrabajo(modo);
+    await esperar();
+  });
+
   it('el atajo que se cambia en Ajustes es el que enseña el menú', async () => {
     const { keyboardShortcuts } = await import('../../src/assets/js/ui/keyboardShortcuts.js');
     assert.equal(opcion('mute').accelerator, 'M');

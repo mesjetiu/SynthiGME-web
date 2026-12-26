@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { calcularMueble } from '../../src/assets/js/utils/muebleGeometry.js';
 import { IDS_DE_PANEL } from '../../src/assets/js/utils/paneles.js';
 import {
-  IMAGEN, TAMANO, cajaDelMueble, cajaQueAbarca, puntoDelMapa, recuadroDeLaVista, tamanoDelMinimapa, vistaEnPunto
+  ALCANCE, IMAGEN, TAMANO, alcanzar, cajaDelMueble, cajaQueAbarca, enElRecuadro, medioDeLaVista, vistaConElMedioEn, puntoDelMapa, recuadroDeLaVista, tamanoDelMinimapa, vistaEnPunto
 } from '../../src/assets/js/utils/minimapaGeometria.js';
 
 const plano = calcularMueble({ inclinacion: 0, margenMinimo: 200, deFrente: 1 });
@@ -68,5 +68,38 @@ describe('minimapa: de la vista al recuadro y vuelta', () => {
 
   it('un punto de fuera del dibujo es su borde', () => {
     assert.deepEqual(puntoDelMapa({ x: -5, y: -5 }, caja, mapa), { x: caja.x, y: caja.y });
+  });
+});
+
+describe('minimapa: arrastrar el recuadro', () => {
+  const mapa = { w: 116, h: (116 * caja.h) / caja.w };
+  const vista = { s: 2, x: -1500, y: -700, w: 764, h: 324 };
+
+  it('el recuadro se mueve lo que el dedo, a cualquier zoom', () => {
+    for (const s of [0.8, 2, 4]) {
+      const v = { ...vista, s };
+      const medio = medioDeLaVista(v, caja, mapa);
+      const quieto = vistaConElMedioEn(medio, v, caja, mapa);
+      cerca(quieto.offsetX, v.x, 'sin mover, x');
+      cerca(quieto.offsetY, v.y, 'sin mover, y');
+      const a = vistaConElMedioEn({ x: medio.x + 7, y: medio.y - 3 }, v, caja, mapa);
+      const b = medioDeLaVista({ ...v, x: a.offsetX, y: a.offsetY }, caja, mapa);
+      cerca(b.x - medio.x, 7, 'x');
+      cerca(b.y - medio.y, -3, 'y');
+    }
+  });
+
+  it('se coge por dentro, y con aire también un poco por fuera', () => {
+    const r = { x: 20, y: 10, w: 30, h: 15 };
+    assert.ok(enElRecuadro({ x: 20, y: 25 }, r) && enElRecuadro({ x: 35, y: 15 }, r));
+    assert.ok(!enElRecuadro({ x: 15, y: 15 }, r) && enElRecuadro({ x: 15, y: 15 }, r, 10));
+    assert.ok(!enElRecuadro({ x: 35, y: 40 }, r, 10));
+  });
+
+  it('cogido por fuera, llega al dedo poco a poco y no se pasa', () => {
+    let d = { x: 40, y: -20 };
+    d = alcanzar(d, ALCANCE / 2);
+    assert.deepEqual(d, { x: 20, y: -10 });
+    assert.deepEqual([Math.abs(alcanzar(d, ALCANCE * 3).x), Math.abs(alcanzar(d, ALCANCE * 3).y)], [0, 0]);
   });
 });

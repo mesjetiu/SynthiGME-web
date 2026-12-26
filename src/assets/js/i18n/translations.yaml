@@ -394,6 +394,24 @@ settings.display.matrixHeaders.description:
   pt: "Ficam na margem ao aproximar uma matriz"
   cs: "Při přiblížení matice zůstávají na okraji"
 
+settings.display.minimapa:
+  en: "Overview map"
+  es: "Minimapa"
+  fr: "Mini-carte"
+  de: "Übersichtskarte"
+  it: "Minimappa"
+  pt: "Minimapa"
+  cs: "Minimapa"
+
+settings.display.minimapa.description:
+  en: "When you zoom in, the whole Synthi in a corner, with a box showing where you are: press or drag to move the view"
+  es: "Al acercarse, el Synthi entero en una esquina, con un recuadro donde estás: pulsa o arrastra para mover la vista"
+  fr: "En vue rapprochée, le Synthi entier dans un coin, avec un cadre là où vous êtes : appuyez ou faites glisser pour déplacer la vue"
+  de: "Beim Hineinzoomen der ganze Synthi in einer Ecke, mit einem Rahmen um den sichtbaren Teil: drücken oder ziehen, um die Ansicht zu bewegen"
+  it: "Da vicino, il Synthi intero in un angolo, con un riquadro dove ti trovi: premi o trascina per spostare la vista"
+  pt: "Ao aproximar, o Synthi inteiro num canto, com um retângulo onde está: prima ou arraste para mover a vista"
+  cs: "Při přiblížení celý Synthi v rohu, s rámečkem tam, kde jste: stisknutím nebo tažením posunete pohled"
+
 # Sección: Formato del display del secuenciador
 settings.display.seqDisplayFormat:
   en: "Sequencer display"
@@ -7875,10 +7893,10 @@ estado.mod.sequencer:
   cs: "Sekvencer"
 
 minimapa.etiqueta:
-  en: "The whole Synthi: press a part to go there"
-  es: "El Synthi entero: pulsa en una parte para ir a ella"
-  fr: "Le Synthi entier : appuyez sur une partie pour y aller"
-  de: "Der ganze Synthi: auf einen Teil drücken, um dorthin zu gehen"
-  it: "Il Synthi intero: premi una parte per andarci"
-  pt: "O Synthi inteiro: prima uma parte para ir até ela"
-  cs: "Celý Synthi: stiskněte část, na kterou chcete přejít"
+  en: "The whole Synthi: press a part to go there, or drag the box"
+  es: "El Synthi entero: pulsa en una parte para ir a ella, o arrastra el recuadro"
+  fr: "Le Synthi entier : appuyez sur une partie pour y aller, ou faites glisser le cadre"
+  de: "Der ganze Synthi: auf einen Teil drücken, um dorthin zu gehen, oder den Rahmen ziehen"
+  it: "Il Synthi intero: premi una parte per andarci, o trascina il riquadro"
+  pt: "O Synthi inteiro: prima uma parte para ir até ela, ou arraste o retângulo"
+  cs: "Celý Synthi: stiskněte část, na kterou chcete přejít, nebo táhněte rámeček"

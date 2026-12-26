@@ -262,6 +262,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       opciones('vistaGeneral', 'settings.display.vistaGeneral',
         ['mueble', 'plana'].map(v => [v, t(`settings.display.vistaGeneral.${v}`)])),
       { ...pasos('inclinacionPupitre', 'settings.display.inclinacionPupitre', INCLINACIONES, '°'), enabled: enMueble },
+      casilla('minimapa', 'settings.display.minimapa', { enabled: ajustes.modoTrabajo !== 'pip' }),
       casilla('pipRememberCheckbox', 'settings.display.pip.remember'),
       raya,
       casilla('salaAOscuras', 'settings.display.salaAOscuras', atajo('salaAOscuras')),

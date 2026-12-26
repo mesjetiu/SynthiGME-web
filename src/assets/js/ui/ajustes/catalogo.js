@@ -21,12 +21,13 @@ import { STORAGE_KEYS, AUTOSAVE_INTERVALS, DEFAULT_AUTOSAVE_INTERVAL } from '../
 import { WakeLockManager } from '../../utils/wakeLock.js';
 import { setEnabled as telemetrySetEnabled, hayDireccion } from '../../utils/telemetry.js';
 import { getGlowPreset, setGlowPreset, getGlowPresetIds } from '../glowManager.js';
+import { getMinimapa, setMinimapa } from '../minimapa.js';
 import { getCabecerasFijas, setCabecerasFijas } from '../cabecerasMatriz.js';
 import { ConfirmDialog } from '../confirmDialog.js';
 import { midiLearnManager } from '../../midi/midiLearnManager.js';
 import {
   getVistaGeneral, setVistaGeneral, getInclinacionPupitre, setInclinacionPupitre,
-  getLuzArmario, setLuzArmario, getModoTrabajo, setModoTrabajo, MODOS_TRABAJO, VISTAS
+  getLuzArmario, setLuzArmario, getModoTrabajo, setModoTrabajo, isModoZoom, MODOS_TRABAJO, VISTAS
 } from '../../utils/muebleState.js';
 import { getEncenderAlAbrir, setEncenderAlAbrir } from '../../encendido.js';
 import { getPanelLights, isSalaAOscuras, setPanelLights, setSalaAOscuras } from '../../utils/corriente.js';
@@ -186,6 +187,16 @@ const PANTALLA = [
         visible: enMueble,
         leer: getInclinacionPupitre,
         poner: (grados) => setInclinacionPupitre(Number(grados))
+      },
+      {
+        id: 'minimapa',
+        tipo: 'interruptor',
+        nombre: 'settings.display.minimapa',
+        detalle: 'settings.display.minimapa.description',
+        // En el modo Ventanas la vista no se acerca, y no sale nunca
+        visible: isModoZoom,
+        leer: getMinimapa,
+        poner: setMinimapa
       },
       siNo('pipRememberCheckbox', K.REMEMBER_VISUAL_LAYOUT, false, (remember) => {
         avisar('synth:settingChanged', { key: 'rememberVisualLayout', value: remember });

@@ -125,8 +125,9 @@ export class SettingsModal {
     };
     this._ponerAlDia = () => { if (this.isOpen) this._refrescar(); };
     document.addEventListener('synth:dspChanged', this._alCambiarDSP);
-    // Los dos se pueden cambiar desde fuera con la ventana abierta
+    // Todos se pueden cambiar desde fuera con la ventana abierta
     document.addEventListener('synth:cabecerasFijasChange', this._ponerAlDia);
+    document.addEventListener('synth:minimapaChange', this._ponerAlDia);
     document.addEventListener('synth:lucesPuestas', this._ponerAlDia);
     document.addEventListener('midi:enabledChanged', this._ponerAlDia);
   }
@@ -497,6 +498,7 @@ export class SettingsModal {
     this._soltar.forEach(f => f?.());
     document.removeEventListener('synth:dspChanged', this._alCambiarDSP);
     document.removeEventListener('synth:cabecerasFijasChange', this._ponerAlDia);
+    document.removeEventListener('synth:minimapaChange', this._ponerAlDia);
     document.removeEventListener('synth:lucesPuestas', this._ponerAlDia);
     document.removeEventListener('midi:enabledChanged', this._ponerAlDia);
     this.overlay.remove();

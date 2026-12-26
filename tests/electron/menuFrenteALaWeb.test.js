@@ -41,6 +41,7 @@ const BARRA_RAPIDA = {
   btnReset: 'reiniciar',
   btnSala: 'sala',
   btnOsc: 'osc',
+  btnMinimapa: 'minimapa',
   btnFullscreen: 'pantallaCompleta',
   btnGeneralSettings: 'ajustes',
   btnGlobalMute: 'mute'

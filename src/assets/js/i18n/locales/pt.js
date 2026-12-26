@@ -50,6 +50,8 @@ export default {
   "settings.display.inactivePins.show": "Acender os pinos sem ligação",
   "settings.display.matrixHeaders": "Rótulos das matrizes à vista",
   "settings.display.matrixHeaders.description": "Ficam na margem ao aproximar uma matriz",
+  "settings.display.minimapa": "Minimapa",
+  "settings.display.minimapa.description": "Ao aproximar, o Synthi inteiro num canto, com um retângulo onde está: prima ou arraste para mover a vista",
   "settings.display.seqDisplayFormat": "Visor do sequenciador",
   "settings.display.seqDisplayFormat.decimal": "Decimal (0–1023)",
   "settings.display.seqDisplayFormat.hex": "Hexadecimal (0000–03FF)",
@@ -863,5 +865,5 @@ export default {
   "estado.mod.joyLeft": "Joystick esquerdo",
   "estado.mod.joyRight": "Joystick direito",
   "estado.mod.sequencer": "Sequenciador",
-  "minimapa.etiqueta": "O Synthi inteiro: prima uma parte para ir até ela"
+  "minimapa.etiqueta": "O Synthi inteiro: prima uma parte para ir até ela, ou arraste o retângulo"
 };

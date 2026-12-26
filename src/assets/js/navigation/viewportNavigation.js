@@ -613,6 +613,21 @@ export function initViewportNavigation({ outer, inner } = {}) {
     viajar(destino);
   }
 
+  /** Pone la vista en un sitio sin viaje, hasta donde deja el tope: el minimapa, arrastrando. */
+  function moverA(vista) {
+    if (navLocks.panLocked) return;
+    pararViaje();
+    cancelRasterize();
+    dismissViewportTransientUi();
+    promoteWillChange();
+    ({ offsetX, offsetY } = vista);
+    focusedPanelId = null;
+    requestRender();
+    markUserAdjusted();
+    scheduleRasterize();
+    demoteWillChange();
+  }
+
   window.__synthAnimateToPanel = animateToPanel;
   window.__synthGetFocusedPanel = () => focusedPanelId;
   window.__synthResetFocusedPanel = () => {
@@ -986,7 +1001,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     }
   }
 
-  const minimapa = crearMinimapa({ irA: animarAPunto, escalaDeEncaje });
+  const minimapa = crearMinimapa({ irA: animarAPunto, moverA, escalaDeEncaje });
   refreshMetrics();
   lastViewportWidth = metrics.outerWidth;
   lastViewportHeight = metrics.outerHeight;

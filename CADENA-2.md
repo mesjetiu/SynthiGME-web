@@ -62,7 +62,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **E1b** | Cómo está el Synthi, segunda parte: la pestaña «Avisos», con el informe para copiar | **hecho** (26-dic-2026) |
 | **E1c** | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | **hecho** (26-dic-2026) |
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **hecho** (25-dic-2026) |
-| V1b | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en Ajustes y en el menú, y el escritorio. Y antes, por qué `design/zoom-general/probar_vivo.mjs` dio mal dos veces la perilla del panel 3 con el minimapa y bien la única vez sin él | **en curso** (26-dic-2026) |
+| **V1b** | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en ☰, en Ajustes y en el menú del escritorio | **hecho** (26-dic-2026) |
 | **M2** | **Las flechas de los diales, en su centro** (lo vio Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2) | **hecho** (25-dic-2026): 126 de 198 ▼ corridos más de 0,3 px (hasta 1,77), ahora ninguno; el dibujo calcaba las derivas de la foto. Con test (`flechasEnElEje.test.js`, tolerancia 0,05 px) y medida en la página (`design/panels/medir/pagina.mjs`) |
 | **M2b** | **Lo demás que va sobre los fondos, en su sitio** («mide no solo mandos, también voltímetros, etc. Todo», Carlos, 25-dic-2026). Los controles que no son mandos: voltímetros, selectores, interruptores, deslizadores, botones, luces, joysticks, frecuencímetro, osciloscopio, matrices y regleta A-D, contra el hueco o el recuadro que les dibuja el fondo | **hecho** (25-dic-2026), salvo lo que es de los controles, que espera a Carlos: medidos todos en la página (tabla en `design/panels/medir/controles-2026-12-25.csv`, herramienta `controles.mjs`). Corregido lo del dibujo: la esfera de los ocho voltímetros (0,35 px a la derecha de su ventana), la regleta de botones del Gould (0,5), un marco de deslizante (0,1) y las franjas del secuenciador del panel 7, a distinto eje (0,45). Con test (`controlesEnSuHueco.test.js`). Sin medir: los conectores y los arcos de los diales del Gould |
 | **M2c** | **Los rótulos y los títulos, en su sitio** (la otra mitad de «todo»). El panel 1 entero: los 54 rótulos, centrados en su mando y a la misma altura sobre él (se iban hasta 1,3 px por la tinta y 1,2 de alto), los subtítulos y las barras FILTER, en el eje, y los títulos, centrados en su barra. Se mide con `design/panels/medir/textos.py`; lo fija `tests/ui/rotulosEnElEje.test.js` | **panel 1, hecho** (26-dic-2026); lo demás, en M2d |
@@ -699,11 +699,21 @@ algunos editores de texto […] muy útil para saber dónde estás y dónde te e
 - **Medido** (`medir_arrastre.mjs`, CPU frenada ×4, dos pasadas alternadas de cinco pausas): el hilo principal en los primeros 150 ms, 103 ms con minimapa y 88 sin él; arrastres con algún fotograma largo, 5 de 10 con él y 3 de 10 sin él.
   Cuesta algo, poco, y las medidas bailan. Falta verlo en un móvil de verdad.
 - `probar_vivo.mjs` da «MAL» en el panel 4, un deslizador del 7 y a veces un pin del 5 también sin el minimapa. La perilla del panel 3 salió «MAL» las dos veces con él y bien la única sin él: es la foto del panel en la vista general,
-  donde el minimapa no está, y **no se ha averiguado por qué**.
-- **V1b** empieza en el `pointerdown` de `ui/minimapa.js`: capturar el puntero y, al moverlo, llevar la vista sin animar (hace falta un `irA` sin viaje). Y para quitarlo, la condición `sale` de `seguir()`.
+  donde el minimapa no está. No es suyo: abajo, en lo de V1b.
+- **V1b empezaba** en el `pointerdown` de `ui/minimapa.js`: está hecho, justo aquí debajo.
 
 De paso, un fallo que vio Carlos en su tablet: el círculo de los tutoriales salía corrido (`tutoriales/aro.js`). Si la tarjeta gráfica le quita el lienzo a la página, nadie avisaba de que la vista se movía. Guiones:
 `design/tutoriales/aro_en_su_sitio.mjs` (diez pantallas) y `aro_sin_lienzo.mjs`.
+
+### Lo hecho (V1b, 26-dic-2026)
+
+- **Arrastrar**: cogido por dentro, el recuadro va con el puntero desde donde se cogió; empezado fuera, sale el viaje de siempre y, si se arrastra, el recuadro alcanza al puntero en 24 px de recorrido, sin saltar (`alcanzar`). Con el dedo vale también
+  un poco por fuera, que de cerca el recuadro es más pequeño que la yema. Un toque dentro, sin moverlo, sigue llevando allí. En el móvil no se va mientras no se suelte. En la navegación es `moverA()`: `offsetX`/`offsetY` y `requestRender()`.
+- **Quitarlo**: `getMinimapa`/`setMinimapa`, clave `synthigme-minimapa`, aviso `synth:minimapaChange`. En ☰, en Ajustes → Pantalla y en el menú del escritorio; en el modo Ventanas no se ofrece, que allí no sale nunca. En ☰ va suelto y no en
+  «En pantalla»: con el móvil tumbado, ese grupo ya no cabía.
+- **Guiones**: `design/minimapa/probar.mjs` (tres navegadores, tres tamaños), `design/menu-rapido/idiomas.mjs` (que ☰ quepa tumbado en los siete idiomas) y `design/minimapa/escritorio.mjs` (la aplicación abierta).
+- **La perilla del panel 3 en `probar_vivo.mjs`: no es del minimapa.** Pasadas alternadas, con él y sin él: sale «MAL» 2 de 3 con él y 1 de 4 sin él, y siempre es todo o nada (0 valores distintos, o unos trescientos). El pin del 5 hace lo mismo, y el
+  panel 4 y el deslizador del 7 salen «MAL» siempre. Son pocas pasadas para decir que el minimapa no cambie nada la frecuencia, pero el fallo está sin él. Por qué ocurre no se sabe: queda por mirar si el guion compara con la foto a destiempo.
 
 ## A6 a A12. Los tutoriales
 
@@ -904,5 +914,5 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **La pantalla de carga, viva** (S3): abrir la web un par de veces, en el ordenador y en el móvil. ¿Sorprende, o cansa? ¿Va fluida en el móvil, y pasa bien a la escena? Cambia cada vez.
 - **Las órdenes** (E1c): la segunda pestaña de «Cómo está el Synthi». Tocar unos mandos y abrirla. ¿Se entiende cada línea? ¿Bastan cien? ¿Sobra lo de «a mano»?
 - **Cómo está el Synthi** (E1a): ☰ → Cómo está el Synthi, con un patch puesto. ¿Se entiende por qué algo no suena? ¿Estorba la ventana en el móvil? Y su pestaña **Avisos** (E1b): silenciar en ☰ y ver que lo dice; copiar el informe y pegarlo en un mensaje.
-- **El minimapa** (V1a): acercarse a un panel y moverse. En el ordenador, ¿estorba abajo a la derecha? En el móvil, ¿sale a tiempo, dura lo justo y sigue igual de fluido el arrastre?
+- **El minimapa** (V1a): acercarse a un panel y moverse. En el ordenador, ¿estorba abajo a la derecha? En el móvil, ¿sale a tiempo, dura lo justo y sigue igual de fluido el arrastre? Y (V1b) arrastrar el recuadro con el dedo: ¿se coge bien, siendo tan pequeño?
 - **El círculo de los tutoriales, en la tablet**: en «Haz sonar un oscilador», moverse con el dedo y salir y volver a la aplicación. ¿Sigue encima del mando?

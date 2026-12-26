@@ -50,6 +50,8 @@ export default {
   "settings.display.inactivePins.show": "Light up pins with no connection",
   "settings.display.matrixHeaders": "Matrix labels in view",
   "settings.display.matrixHeaders.description": "They stay at the edge when you zoom into a matrix",
+  "settings.display.minimapa": "Overview map",
+  "settings.display.minimapa.description": "When you zoom in, the whole Synthi in a corner, with a box showing where you are: press or drag to move the view",
   "settings.display.seqDisplayFormat": "Sequencer display",
   "settings.display.seqDisplayFormat.decimal": "Decimal (0–1023)",
   "settings.display.seqDisplayFormat.hex": "Hexadecimal (0000–03FF)",
@@ -863,5 +865,5 @@ export default {
   "estado.mod.joyLeft": "Left joystick",
   "estado.mod.joyRight": "Right joystick",
   "estado.mod.sequencer": "Sequencer",
-  "minimapa.etiqueta": "The whole Synthi: press a part to go there"
+  "minimapa.etiqueta": "The whole Synthi: press a part to go there, or drag the box"
 };

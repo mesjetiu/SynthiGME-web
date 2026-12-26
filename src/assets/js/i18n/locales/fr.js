@@ -50,6 +50,8 @@ export default {
   "settings.display.inactivePins.show": "Allumer les broches sans connexion",
   "settings.display.matrixHeaders": "Étiquettes des matrices visibles",
   "settings.display.matrixHeaders.description": "Elles restent au bord quand on zoome sur une matrice",
+  "settings.display.minimapa": "Mini-carte",
+  "settings.display.minimapa.description": "En vue rapprochée, le Synthi entier dans un coin, avec un cadre là où vous êtes : appuyez ou faites glisser pour déplacer la vue",
   "settings.display.seqDisplayFormat": "Affichage du séquenceur",
   "settings.display.seqDisplayFormat.decimal": "Décimal (0–1023)",
   "settings.display.seqDisplayFormat.hex": "Hexadécimal (0000–03FF)",
@@ -863,5 +865,5 @@ export default {
   "estado.mod.joyLeft": "Joystick gauche",
   "estado.mod.joyRight": "Joystick droit",
   "estado.mod.sequencer": "Séquenceur",
-  "minimapa.etiqueta": "Le Synthi entier : appuyez sur une partie pour y aller"
+  "minimapa.etiqueta": "Le Synthi entier : appuyez sur une partie pour y aller, ou faites glisser le cadre"
 };

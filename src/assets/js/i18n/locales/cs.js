@@ -50,6 +50,8 @@ export default {
   "settings.display.inactivePins.show": "Zvýraznit kolíky bez spojení",
   "settings.display.matrixHeaders": "Popisky matic stále na očích",
   "settings.display.matrixHeaders.description": "Při přiblížení matice zůstávají na okraji",
+  "settings.display.minimapa": "Minimapa",
+  "settings.display.minimapa.description": "Při přiblížení celý Synthi v rohu, s rámečkem tam, kde jste: stisknutím nebo tažením posunete pohled",
   "settings.display.seqDisplayFormat": "Displej sekvenceru",
   "settings.display.seqDisplayFormat.decimal": "Desítkový (0–1023)",
   "settings.display.seqDisplayFormat.hex": "Šestnáctkový (0000–03FF)",
@@ -863,5 +865,5 @@ export default {
   "estado.mod.joyLeft": "Levý joystick",
   "estado.mod.joyRight": "Pravý joystick",
   "estado.mod.sequencer": "Sekvencer",
-  "minimapa.etiqueta": "Celý Synthi: stiskněte část, na kterou chcete přejít"
+  "minimapa.etiqueta": "Celý Synthi: stiskněte část, na kterou chcete přejít, nebo táhněte rámeček"
 };

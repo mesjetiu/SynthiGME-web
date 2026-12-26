@@ -1,9 +1,9 @@
 /**
  * El minimapa: de cerca, el Synthi entero en pequeño en la esquina de abajo a la derecha, con un recuadro sobre lo que se
- * ve. Al pulsar en una parte, la vista va allí (Carlos, 25-dic-2026).
+ * ve. Al pulsar en una parte, la vista va allí, y arrastrando el recuadro va con él (Carlos, 25-dic-2026).
  *
  * - Sale solo en el modo zoom y con los paneles ya de frente (la misma señal que los aplana, utils/muebleState.js).
- *   Con el desplazamiento bloqueado no sale: la vista no se mueve, y en un concierto taparía mandos.
+ *   Con el desplazamiento bloqueado no sale: la vista no se mueve, y en un concierto taparía mandos. Y se puede quitar.
  * - Con el dedo o en una ventana pequeña, solo mientras la vista se mueve y un momento después. Sin verse, no recibe toques.
  * - El dibujo es una imagen hecha de antemano (design/minimapa/dibujar.mjs): nada se repinta con las luces.
  * - El recuadro va en el mismo fotograma que la vista (navigation/viewportNavigation.js llama a `seguir`), y solo con
@@ -14,7 +14,10 @@
 
 import { getAplanadoObjetivo, geometriaVista, isModoZoom, isVistaMueble } from '../utils/muebleState.js';
 import { planoSegunEscala } from '../utils/muebleGeometry.js';
-import { IMAGEN, cajaDelMueble, cajaQueAbarca, puntoDelMapa, recuadroDeLaVista, tamanoDelMinimapa } from '../utils/minimapaGeometria.js';
+import {
+  IMAGEN, alcanzar, cajaDelMueble, cajaQueAbarca, enElRecuadro, medioDeLaVista, puntoDelMapa, recuadroDeLaVista, tamanoDelMinimapa, vistaConElMedioEn
+} from '../utils/minimapaGeometria.js';
+import { STORAGE_KEYS } from '../utils/constants.js';
 import { IDS_DE_PANEL } from '../utils/paneles.js';
 import { getBloqueoVista } from '../navigation/bloqueoVista.js';
 import { loLibre } from '../navigation/detalle.js';
@@ -28,15 +31,37 @@ const VENTANA_PEQUENA = 500;
 const MARGEN = 10;
 /** Grosor de las rayas del recuadro. */
 const RAYA = 2;
+/** Con el dedo: lo que se mueve sin dejar de ser un toque, y lo que vale por fuera del recuadro para cogerlo. */
+const DEDO = Object.freeze({ quieto: 8, aire: 10 });
+const RATON = Object.freeze({ quieto: 3, aire: 0 });
 
 const CAMBIAN_EL_DIBUJO = ['synth:vistaChange', 'synth:inclinacionChange', 'synth:modoTrabajoChange'];
+
+let puesto = null;
+
+/** ¿Se quiere el minimapa? De serie, sí; si alguien lo quita, queda guardado. */
+export function getMinimapa() {
+  if (puesto === null) {
+    try { puesto = localStorage.getItem(STORAGE_KEYS.MINIMAPA) !== 'false'; } catch { puesto = true; }
+  }
+  return puesto;
+}
+
+export function setMinimapa(valor) {
+  const v = !!valor;
+  if (v === getMinimapa()) return;
+  puesto = v;
+  try { localStorage.setItem(STORAGE_KEYS.MINIMAPA, String(v)); } catch { /* sin almacenamiento */ }
+  document.dispatchEvent(new CustomEvent('synth:minimapaChange', { detail: { puesto: v } }));
+}
 
 /**
  * @param {Object} opciones
  * @param {(punto: {x:number, y:number}) => void} opciones.irA lleva la vista a un sitio (px de la vista)
+ * @param {(vista: {offsetX:number, offsetY:number}) => void} opciones.moverA pone la vista ahí, sin viaje
  * @param {() => number} opciones.escalaDeEncaje la escala a la que se ve el Synthi entero
  */
-export function crearMinimapa({ irA, escalaDeEncaje, doc = document, ventana = window }) {
+export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ventana = window }) {
   const el = doc.createElement('div');
   el.className = 'minimapa';
   el.setAttribute('role', 'img');
@@ -65,6 +90,7 @@ export function crearMinimapa({ irA, escalaDeEncaje, doc = document, ventana = w
   let ultima = null;
   let ultimoSitio = '';
   let reloj = null;
+  let cogido = null;       // el puntero que lo tiene; con `separacion` (del dedo al medio del recuadro), ya se arrastra
 
   /** Los paneles de la vista plana, donde los pone el CSS. */
   const cajasPlanas = () => IDS_DE_PANEL.map(id => ({ id, p: doc.getElementById(id) })).filter(({ p }) => p?.offsetWidth)
@@ -128,7 +154,23 @@ export function crearMinimapa({ irA, escalaDeEncaje, doc = document, ventana = w
       visible = si;
       el.classList.toggle('es-visible', si);
     }
-    if (si && soloAlMoverse) reloj = setTimeout(() => enseñar(false), AGUANTE_MS);
+    if (!si) soltar();
+    if (si && soloAlMoverse && !cogido) reloj = setTimeout(() => enseñar(false), AGUANTE_MS);
+  }
+
+  /** Se acabó el arrastre, lo haya soltado quien lo llevaba o no (se ha ido el minimapa). */
+  function soltar() {
+    if (!cogido) return;
+    const { id } = cogido;
+    cogido = null;
+    el.classList.remove('se-arrastra');
+    if (el.hasPointerCapture?.(id)) el.releasePointerCapture(id);
+  }
+
+  /** Dónde cae el puntero, en px del dibujo. */
+  function enElDibujo(ev) {
+    const r = el.getBoundingClientRect();
+    return { x: ev.clientX - r.left - el.clientLeft, y: ev.clientY - r.top - el.clientTop };
   }
 
   function ponerRecuadro(vista) {
@@ -155,7 +197,7 @@ export function crearMinimapa({ irA, escalaDeEncaje, doc = document, ventana = w
     ultima = vista;
     if (isModoZoom()) deCerca = isVistaMueble() ? getAplanadoObjetivo() === 1 : planoSegunEscala(vista.s / escalaDeEncaje(), deCerca);
     else deCerca = false;
-    const sale = deCerca && !getBloqueoVista().panLocked;
+    const sale = deCerca && getMinimapa() && !getBloqueoVista().panLocked;
     if (sale !== cabeSacarlo) {
       cabeSacarlo = sale;
       el.classList.toggle('esta-cerca', sale);
@@ -174,15 +216,54 @@ export function crearMinimapa({ irA, escalaDeEncaje, doc = document, ventana = w
   const otraVez = () => { if (ultima) seguir(ultima); };
   for (const que of CAMBIAN_EL_DIBUJO) doc.addEventListener(que, () => { caja = null; });
   doc.addEventListener('synth:bloqueoVistaChange', otraVez);
+  doc.addEventListener('synth:minimapaChange', otraVez);
   conDedo?.addEventListener?.('change', () => { caja = null; otraVez(); });
 
   el.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
-    if (ev.button || ev.isPrimary === false || !visible) return;
-    const r = el.getBoundingClientRect();
+    if (ev.button || ev.isPrimary === false || !visible || cogido) return;
+    const manera = ev.pointerType === 'mouse' ? RATON : DEDO;
+    const aqui = enElDibujo(ev);
+    const porFuera = !enElRecuadro(aqui, recuadroDeLaVista(ultima, caja, mapa), manera.aire);
+    cogido = { id: ev.pointerId, manera, desde: aqui, ultimo: aqui, porFuera, separacion: null };
+    // Fuera de él, el arrastre sigue; si el navegador no deja, solo mientras se esté encima
+    try { el.setPointerCapture(ev.pointerId); } catch { /* ya no está */ }
     enseñar(true);
-    irA(puntoDelMapa({ x: ev.clientX - r.left - el.clientLeft, y: ev.clientY - r.top - el.clientTop }, caja, mapa));
+    if (porFuera) irA(puntoDelMapa(aqui, caja, mapa));
   });
+  el.addEventListener('pointermove', (ev) => {
+    if (cogido?.id !== ev.pointerId) return;
+    const aqui = enElDibujo(ev);
+    if (!cogido.separacion) {
+      if (Math.hypot(aqui.x - cogido.desde.x, aqui.y - cogido.desde.y) < cogido.manera.quieto) return;
+      const medio = medioDeLaVista(ultima, caja, mapa);
+      // Cogido por dentro, cuenta desde donde se cogió; por fuera, desde donde haya llegado el viaje
+      const dedo = cogido.porFuera ? aqui : cogido.desde;
+      cogido.alCoger = cogido.separacion = { x: dedo.x - medio.x, y: dedo.y - medio.y };
+      cogido.recorrido = 0;
+      el.classList.add('se-arrastra');
+    } else if (cogido.porFuera) {
+      cogido.recorrido += Math.hypot(aqui.x - cogido.ultimo.x, aqui.y - cogido.ultimo.y);
+      cogido.separacion = alcanzar(cogido.alCoger, cogido.recorrido);
+    }
+    cogido.ultimo = aqui;
+    moverA(vistaConElMedioEn({ x: aqui.x - cogido.separacion.x, y: aqui.y - cogido.separacion.y }, ultima, caja, mapa));
+  });
+  el.addEventListener('pointerup', (ev) => {
+    if (cogido?.id !== ev.pointerId) return;
+    const { porFuera, separacion, desde } = cogido;
+    soltar();
+    enseñar(true);
+    // Un toque dentro del recuadro, sin moverlo, también lleva allí
+    if (!porFuera && !separacion) irA(puntoDelMapa(desde, caja, mapa));
+  });
+  for (const que of ['pointercancel', 'lostpointercapture']) {
+    el.addEventListener(que, (ev) => {
+      if (cogido?.id !== ev.pointerId) return;
+      soltar();
+      enseñar(true);
+    });
+  }
   // Ni la página se amplía con la rueda, ni sale el menú del navegador sobre la imagen
   el.addEventListener('wheel', ev => ev.preventDefault(), { passive: false });
   el.addEventListener('contextmenu', ev => ev.preventDefault());

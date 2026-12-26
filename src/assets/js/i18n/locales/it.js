@@ -50,6 +50,8 @@ export default {
   "settings.display.inactivePins.show": "Accendi i pin senza connessione",
   "settings.display.matrixHeaders": "Etichette delle matrici in vista",
   "settings.display.matrixHeaders.description": "Restano sul bordo quando ci si avvicina a una matrice",
+  "settings.display.minimapa": "Minimappa",
+  "settings.display.minimapa.description": "Da vicino, il Synthi intero in un angolo, con un riquadro dove ti trovi: premi o trascina per spostare la vista",
   "settings.display.seqDisplayFormat": "Display del sequencer",
   "settings.display.seqDisplayFormat.decimal": "Decimale (0–1023)",
   "settings.display.seqDisplayFormat.hex": "Esadecimale (0000–03FF)",
@@ -863,5 +865,5 @@ export default {
   "estado.mod.joyLeft": "Joystick sinistro",
   "estado.mod.joyRight": "Joystick destro",
   "estado.mod.sequencer": "Sequencer",
-  "minimapa.etiqueta": "Il Synthi intero: premi una parte per andarci"
+  "minimapa.etiqueta": "Il Synthi intero: premi una parte per andarci, o trascina il riquadro"
 };

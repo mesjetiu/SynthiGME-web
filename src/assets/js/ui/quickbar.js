@@ -17,6 +17,8 @@ import { rotularPanel } from './nombrePanel.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { pedirReinicio } from './pedirReinicio.js';
 import { getCandado } from './candado.js';
+import { getMinimapa, setMinimapa } from './minimapa.js';
+import { isModoZoom } from '../utils/muebleState.js';
 import { createLogger } from '../utils/logger.js';
 import {
   toggleRememberedPip,
@@ -643,20 +645,29 @@ export function setupMobileQuickActionsBar() {
   document.addEventListener('synth:encendidoChange', actualizarLlave);
   actualizarLlave();
 
-  // Las luces (utils/corriente.js): la sala, a oscuras, y PANEL LIGHTS. Se queda abierto: se prueban
-  const luz = (id, icono, nombre, atajo, leer, poner) => {
+  // Lo que se enciende y se apaga. El panel se queda abierto: se ve lo que hace
+  const interruptor = (id, icono, nombre, { atajo, aviso, leer, poner }) => {
     const boton = opcion(id, icono, nombre, { atajo });
     const actualizar = () => {
       boton.setAttribute('aria-pressed', String(leer()));
       boton.classList.toggle('is-active', leer());
     };
     boton.addEventListener('click', () => poner(!leer()));
-    document.addEventListener('synth:lucesPuestas', actualizar);
+    document.addEventListener(aviso, actualizar);
     actualizar();
     return boton;
   };
-  const btnSalaAOscuras = luz('btnSalaAOscuras', 'ti-moon', 'settings.display.salaAOscuras', 'salaAOscuras', isSalaAOscuras, setSalaAOscuras);
-  const btnPanelLights = luz('btnPanelLights', 'ti-bulb', 'settings.display.panelLights', 'panelLights', getPanelLights, setPanelLights);
+  // Las luces (utils/corriente.js): la sala, a oscuras, y PANEL LIGHTS
+  const btnSalaAOscuras = interruptor('btnSalaAOscuras', 'ti-moon', 'settings.display.salaAOscuras',
+    { atajo: 'salaAOscuras', aviso: 'synth:lucesPuestas', leer: isSalaAOscuras, poner: setSalaAOscuras });
+  const btnPanelLights = interruptor('btnPanelLights', 'ti-bulb', 'settings.display.panelLights',
+    { atajo: 'panelLights', aviso: 'synth:lucesPuestas', leer: getPanelLights, poner: setPanelLights });
+  // En el modo Ventanas no sale nunca, y no hay nada que quitar
+  const btnMinimapa = interruptor('btnMinimapa', 'ti-map', 'settings.display.minimapa',
+    { aviso: 'synth:minimapaChange', leer: getMinimapa, poner: setMinimapa });
+  const esconderMinimapa = () => { btnMinimapa.hidden = !isModoZoom(); };
+  document.addEventListener('synth:modoTrabajoChange', esconderMinimapa);
+  esconderMinimapa();
 
   // Botón de reset (Init)
   const btnReset = opcion('btnReset', 'ti-refresh', 'quickbar.reset', { atajo: 'reset' });
@@ -769,7 +780,7 @@ export function setupMobileQuickActionsBar() {
     btnLlave, btnSalaAOscuras, btnPanelLights,
     grupo('sonido', 'quickbar.group.sound', [btnPatches, btnRecord, btnSesion, btnReset]),
     grupo('pantalla', 'quickbar.group.screen', [btnKeyboard, btnPip, btnFs, btnEstado]),
-    fijar,
+    fijar, btnMinimapa,
     grupo('conectar', 'quickbar.group.connect', [btnSala, btnOsc])
   );
   panel.append(inicio, pipMenu, sesionMenu);

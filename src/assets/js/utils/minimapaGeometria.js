@@ -59,6 +59,33 @@ export function puntoDelMapa(punto, caja, mapa) {
   return { x: caja.x + entre(punto.x, 0, mapa.w) * k, y: caja.y + entre(punto.y, 0, mapa.h) * k };
 }
 
+/** ¿Cae el punto en el recuadro? Con `aire`, también un poco por fuera: de cerca es más pequeño que un dedo. */
+export function enElRecuadro(punto, recuadro, aire = 0) {
+  return punto.x >= recuadro.x - aire && punto.x <= recuadro.x + recuadro.w + aire
+    && punto.y >= recuadro.y - aire && punto.y <= recuadro.y + recuadro.h + aire;
+}
+
+/** El medio de la ventana, en px del dibujo. Aunque caiga fuera de él. */
+export function medioDeLaVista(vista, caja, mapa) {
+  const k = mapa.w / caja.w;
+  return { x: ((vista.w / 2 - vista.x) / vista.s - caja.x) * k, y: ((vista.h / 2 - vista.y) / vista.s - caja.y) * k };
+}
+
+/** Lo contrario: el desplazamiento que deja en medio de la ventana un punto del dibujo, dentro o fuera de él. */
+export function vistaConElMedioEn(medio, vista, caja, mapa) {
+  const k = caja.w / mapa.w;
+  return vistaEnPunto({ x: caja.x + medio.x * k, y: caja.y + medio.y * k }, vista.s, { w: vista.w, h: vista.h });
+}
+
+/** Lo que hay que mover el dedo (px) para que un recuadro cogido por fuera acabe debajo de él. */
+export const ALCANCE = 24;
+
+/** Lo que separa el dedo del medio del recuadro, de lo que había al cogerlo y los px que ha recorrido el dedo desde entonces: se va cerrando, sin saltos. */
+export function alcanzar(separacion, recorrido) {
+  const queda = Math.max(0, 1 - recorrido / ALCANCE);
+  return { x: separacion.x * queda, y: separacion.y * queda };
+}
+
 /** El desplazamiento con el que un sitio del Synthi queda en medio de la ventana, o de lo que haya libre en ella. */
 export function vistaEnPunto(punto, escala, ventana, libre = null) {
   const l = libre || { x: 0, y: 0, ...ventana };

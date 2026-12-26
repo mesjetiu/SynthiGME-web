@@ -113,6 +113,7 @@ export const STORAGE_KEYS = {
   SHOW_INACTIVE_PINS: `${STORAGE_PREFIX}show-inactive-pins`,
   // Cabeceras fijas de las matrices 5 y 6 (ui/cabecerasMatriz.js)
   CABECERAS_FIJAS: `${STORAGE_PREFIX}cabeceras-fijas`,
+  MINIMAPA: `${STORAGE_PREFIX}minimapa`,
   
   // Solo para las pruebas: 'quality' o 'performance', sin mirar la tarjeta gráfica (utils/gpuDetect.js)
   EFECTOS_FORZADOS: `${STORAGE_PREFIX}efectos-forzados`,

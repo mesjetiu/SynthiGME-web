@@ -29,7 +29,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | L1c2 | Del *Educational Handbook*, las 14 figuras, a vista | **hecho** (26-dic-2026): las hojas de montaje, clavo por clavo y mando por mando, y rehechas las descripciones de dibujos y fotos. Corregidas una rejilla corrida una columna y un mando; nada de eso estaba en un tutorial |
 | L1c3 | Del *Educational Handbook*, una de cada cinco páginas, a vista: trece, las de más cifras y clavos | **hecha** (26-dic-2026): siete miradas enteras (39, 56, 57, 60, 65, 76 y 78), sin una errata de fondo; las otras seis, 12–17, en L1c4 |
 | L1c4 | Las seis que quedan de la muestra del *Educational Handbook*, 12–17, las de especificaciones, a vista | **hecha** (26-dic-2026): ni una errata de transcripción; el libro entero se da por bueno |
-| L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente, detrás de L1b |
+| L1d | La edición moderna, y el PDF original con el texto corregido dentro (puntos 2 y 3 de la sección L1) | pendiente; lo que iba delante, hecho |
 | C1 | **La aplicación de Android, con Capacitor** (Carlos, 25-dic-2026: «tiene que ir saliendo ya»), primera parte: puntos 1 a 4, y un APK para probar | **hecho** (25-dic-2026): `capacitor/LEEME.md` |
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **hecho** (25-dic-2026), salvo que el gesto de «atrás» no se ha visto funcionar en un móvil; qué está probado y dónde, al final de la sección «C1» |
 | **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **a medias** (25-dic-2026): se sabe qué lo corta, falta el arreglo (F1b, abajo) |
@@ -50,7 +50,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **hecho** (25-dic-2026) |
-| S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | pendiente |
+| S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | **en curso** (26-dic-2026) |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | **E1b** | Cómo está el Synthi, segunda parte: la pestaña «Avisos», con el informe para copiar | **hecho** (26-dic-2026) |
 | E1c | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | pendiente |

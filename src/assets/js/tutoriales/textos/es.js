@@ -2633,9 +2633,9 @@ export default {
     },
     'la-salida': {
       titulo: 'La salida',
-      portada: 'Todo lo que oyes sale por uno de los ocho canales de salida. Cada uno tiene su volumen, su filtro y su sitio, entre la izquierda y la derecha.',
+      portada: 'Ponte auriculares, o usa dos altavoces. Cada canal de salida tiene su volumen, su filtro y su sitio, entre la izquierda y la derecha.',
       montado: 'El oscilador 1 va al canal 1, con el volumen a cero. Lo que tengas puesto se guarda y vuelve al salir.',
-      aviso: 'Ponte auriculares, o usa dos altavoces: en el de un móvil casi no se nota de qué lado viene el sonido. Lo demás sí se oye.',
+      aviso: 'En el altavoz de un móvil casi no se nota de qué lado viene el sonido. Lo demás sí se oye.',
       fin: {
         titulo: 'Un sitio para cada sonido',
         texto: 'Level dice cuánto; Filter, si oscuro o fino; y Pan, dónde. Con ocho canales puedes poner ocho sonidos, cada uno en su sitio.',

@@ -7460,6 +7460,159 @@ estado.tab.modules:
   pt: "Módulos"
   cs: "Moduly"
 
+estado.tab.orders:
+  en: "Actions"
+  es: "Órdenes"
+  fr: "Actions"
+  de: "Aktionen"
+  it: "Azioni"
+  pt: "Ações"
+  cs: "Akce"
+
+estado.or.none:
+  en: "Nothing has been touched yet."
+  es: "Todavía no se ha tocado nada."
+  fr: "Rien n'a encore été touché."
+  de: "Noch wurde nichts berührt."
+  it: "Non è ancora stato toccato nulla."
+  pt: "Ainda não se tocou em nada."
+  cs: "Zatím se ničeho nikdo nedotkl."
+
+estado.or.patch:
+  en: "Patch opened"
+  es: "Patch abierto"
+  fr: "Patch ouvert"
+  de: "Patch geöffnet"
+  it: "Patch aperto"
+  pt: "Patch aberto"
+  cs: "Otevřen patch"
+
+estado.or.many:
+  en: "Many controls at once: {n}"
+  es: "Muchos mandos de una vez: {n}"
+  fr: "Beaucoup de commandes à la fois : {n}"
+  de: "Viele Regler auf einmal: {n}"
+  it: "Molti comandi in una volta: {n}"
+  pt: "Muitos controlos de uma vez: {n}"
+  cs: "Mnoho ovladačů najednou: {n}"
+
+estado.or.voltmeter:
+  en: "Voltmeter {n}"
+  es: "Voltímetro {n}"
+  fr: "Voltmètre {n}"
+  de: "Voltmeter {n}"
+  it: "Voltmetro {n}"
+  pt: "Voltímetro {n}"
+  cs: "Voltmetr {n}"
+
+estado.or.key:
+  en: "key"
+  es: "tecla"
+  fr: "touche"
+  de: "Taste"
+  it: "tasto"
+  pt: "tecla"
+  cs: "klávesa"
+
+estado.or.memory:
+  en: "memory recorded"
+  es: "memoria grabada"
+  fr: "mémoire enregistrée"
+  de: "Speicher beschrieben"
+  it: "memoria registrata"
+  pt: "memória gravada"
+  cs: "zápis do paměti"
+
+estado.or.pin:
+  en: "pin: {color}"
+  es: "clavija: {color}"
+  fr: "fiche : {color}"
+  de: "Stift: {color}"
+  it: "spinotto: {color}"
+  pt: "pino: {color}"
+  cs: "kolík: {color}"
+
+estado.or.noPin:
+  en: "pin out"
+  es: "clavija quitada"
+  fr: "fiche retirée"
+  de: "Stift entfernt"
+  it: "spinotto tolto"
+  pt: "pino retirado"
+  cs: "kolík vyjmut"
+
+estado.or.on:
+  en: "on"
+  es: "encendido"
+  fr: "activé"
+  de: "ein"
+  it: "acceso"
+  pt: "ligado"
+  cs: "zapnuto"
+
+estado.or.off:
+  en: "off"
+  es: "apagado"
+  fr: "désactivé"
+  de: "aus"
+  it: "spento"
+  pt: "desligado"
+  cs: "vypnuto"
+
+estado.from.mano:
+  en: "by hand"
+  es: "a mano"
+  fr: "à la main"
+  de: "von Hand"
+  it: "a mano"
+  pt: "à mão"
+  cs: "rukou"
+
+estado.from.midi:
+  en: "MIDI"
+  es: "MIDI"
+  fr: "MIDI"
+  de: "MIDI"
+  it: "MIDI"
+  pt: "MIDI"
+  cs: "MIDI"
+
+estado.from.osc:
+  en: "OSC"
+  es: "OSC"
+  fr: "OSC"
+  de: "OSC"
+  it: "OSC"
+  pt: "OSC"
+  cs: "OSC"
+
+estado.from.sala:
+  en: "from the room"
+  es: "desde la sala"
+  fr: "depuis la salle"
+  de: "aus dem Raum"
+  it: "dalla sala"
+  pt: "da sala"
+  cs: "ze sálu"
+
+estado.from.sesion:
+  en: "from a session"
+  es: "de una sesión"
+  fr: "d'une session"
+  de: "aus einer Sitzung"
+  it: "da una sessione"
+  pt: "de uma sessão"
+  cs: "z relace"
+
+estado.from.tutorial:
+  en: "from a tutorial"
+  es: "de un tutorial"
+  fr: "d'un tutoriel"
+  de: "aus einem Tutorial"
+  it: "da un tutorial"
+  pt: "de um tutorial"
+  cs: "z tutoriálu"
+
 estado.tab.alerts:
   en: "Alerts"
   es: "Avisos"

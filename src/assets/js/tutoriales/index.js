@@ -8,6 +8,7 @@
  * @module tutoriales
  */
 
+import { desde as viniendoDe, TUTORIAL } from '../core/origen.js';
 import { isEncendido } from '../utils/corriente.js';
 import { createLogger } from '../utils/logger.js';
 import { noHayPorDonde } from '../utils/audio.js';
@@ -792,7 +793,7 @@ class Sesion {
       await fotograma();
       if (!sigue()) return false;
       p = Math.min(1, (performance.now() - empieza) / dura);
-      mando.poner(desde + (hasta - desde) * p * p * (3 - 2 * p));
+      viniendoDe(TUTORIAL, () => mando.poner(desde + (hasta - desde) * p * p * (3 - 2 * p)));
     }
     return true;
   }
@@ -821,9 +822,9 @@ class Sesion {
       await fotograma();
       if (!sigue()) return false;
       t = performance.now() - empieza;
-      mando.poner(Math.sin(Math.PI * Math.min(t, GRABAR_MS.dura) / GRABAR_MS.dura * Math.round(GRABAR_MS.dura / GRABAR_MS.gesto)) ** 2);
+      viniendoDe(TUTORIAL, () => mando.poner(Math.sin(Math.PI * Math.min(t, GRABAR_MS.dura) / GRABAR_MS.dura * Math.round(GRABAR_MS.dura / GRABAR_MS.gesto)) ** 2));
     }
-    mando.poner(0);
+    viniendoDe(TUTORIAL, () => mando.poner(0));
     return true;
   }
 

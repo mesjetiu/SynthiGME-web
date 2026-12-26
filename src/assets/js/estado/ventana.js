@@ -1,7 +1,7 @@
 /**
  * «Cómo está el Synthi»: una ventana con sus módulos en árbol, por paneles. De cada uno, cómo está, qué le entra y a dónde sale; al
- * tocarlo, la vista va a él (estado/arbol.js); y los avisos: qué falla, y un informe para copiar (estado/avisos.js). Se mira cada
- * segundo, solo con la ventana abierta y solo la pestaña que se ve.
+ * tocarlo, la vista va a él (estado/arbol.js); y los avisos: qué falla, y un informe para copiar (estado/avisos.js); y
+ * las órdenes: lo último que se ha tocado, y desde dónde (estado/ordenes.js). Se mira cada segundo, solo con la ventana abierta y solo la pestaña que se ve.
  *
  * @module estado/ventana
  */
@@ -17,11 +17,14 @@ import { isEncendido } from '../utils/corriente.js';
 import { enAndroid } from '../utils/entorno.js';
 import { getErrorBuffer } from '../utils/errorHandler.js';
 import { zonaLibre } from '../utils/zonaLibre.js';
-import { arbolDe, clavijasDe, libreAlLado } from './arbol.js';
+import { leerPin } from '../sala/puenteSynthi.js';
+import { arbolDe, clavijasDe, libreAlLado, PANELES } from './arbol.js';
 import { avisosDe, informeDe, salidasSinCanal } from './avisos.js';
 
 /** Cada cuánto se mira (ms) */
 const MS_MIRAR = 1000;
+/** Y las órdenes, que se siguen con la vista mientras se toca; si no hay ninguna nueva, no se hace nada */
+const MS_ORDENES = 200;
 const VIAJE_MS = 700;
 
 const crear = (etiqueta, clase, texto) => {
@@ -243,21 +246,94 @@ function crearModulos(app, ir) {
   return { el, mirar, repintar: () => ultimo && pintar() };
 }
 
+const NOMBRES = new Map(PANELES.flatMap(p => p.modulos.map(m => [m.id, m])));
+const dosCifras = (n) => String(n).padStart(2, '0');
+
+/** Los textos de una orden: dónde, qué y cómo ha quedado. @returns {[string, string, string]} */
+function decirOrden(app, { tipo, clave, modulo, mando = '', valor }) {
+  const m = NOMBRES.get(modulo);
+  const donde = m ? t(m.nombre, m.datos) : '';
+  switch (tipo) {
+    case 'patch': return [t('estado.or.patch'), '', ''];
+    case 'muchos': return [t('estado.or.many', { n: valor }), '', ''];
+    case 'voltimetro': return [t('estado.or.voltmeter', { n: mando }), '', valor];
+    case 'tecla': return [donde, t('estado.or.key'), valor];
+    case 'gate': return [donde, 'Gate', ''];
+    case 'memoria': return [donde, t('estado.or.memory'), ''];
+    case 'pin': {
+      const { matriz, r, c } = leerPin(clave);
+      const { sourceMap, destMap } = (matriz === 'audio' ? app._panel3Routing : app._panel6Routing) ?? {};
+      return [t('estado.panel', { n: matriz === 'audio' ? 5 : 6 }), `${getLabelForSource(sourceMap?.get(r)) ?? r + 1} → ${getLabelForDest(destMap?.get(c)) ?? c + 1}`,
+        valor ? t('estado.or.pin', { color: t(`pinColor.${valor.toLowerCase()}`).replace(/ \(.*/, '').toLowerCase() }) : t('estado.or.noPin')];
+    }
+    default: return [donde, mando, typeof valor === 'boolean' ? t(valor ? 'estado.or.on' : 'estado.or.off') : valor];
+  }
+}
+
+/** La pestaña de las últimas órdenes. @returns {{ el: HTMLElement, mirar: () => void, repintar: () => void, ms: number }} */
+function crearOrdenes(app, ordenes, ir) {
+  const el = crear('div', 'estado-ordenes');
+  const nada = crear('p', 'estado-resumen');
+  rotular(nada, 'estado.or.none');
+  const lista = crear('div', 'estado-lista');
+  lista.setAttribute('data-no-arrastra', '');
+  el.append(nada, lista);
+  /** Cada orden, con su línea: al seguir girando un mando solo se toca la suya */
+  let filas = new Map();
+  let visto = -1;
+
+  function linea(orden) {
+    const caja = crear(orden.modulo ? 'button' : 'div', 'estado-orden');
+    if (orden.modulo) {
+      caja.type = 'button';
+      caja.addEventListener('click', () => ir(orden.modulo));
+    }
+    const trozos = ['hora', 'que', 'valor', 'origen'].map(k => crear('span', `estado-orden__${k}`));
+    caja.append(...trozos);
+    return { caja, trozos, dicho: [] };
+  }
+  function pintar() {
+    nada.hidden = ordenes.lista.length > 0;
+    const antes = filas;
+    filas = new Map();
+    ordenes.lista.forEach((orden, i) => {
+      const fila = antes.get(orden) ?? linea(orden);
+      filas.set(orden, fila);
+      antes.delete(orden);
+      const h = new Date(orden.hora);
+      const [donde, que, valor] = decirOrden(app, orden);
+      const dicho = [[h.getHours(), h.getMinutes(), h.getSeconds()].map(dosCifras).join(':'), [donde, que].filter(Boolean).join(' · '), valor ?? '', t(`estado.from.${orden.origen}`)];
+      dicho.forEach((texto, n) => { if (fila.dicho[n] !== texto) fila.trozos[n].textContent = texto; });
+      fila.dicho = dicho;
+      if (lista.children[i] !== fila.caja) lista.insertBefore(fila.caja, lista.children[i] ?? null);
+    });
+    for (const { caja } of antes.values()) caja.remove();
+  }
+  function mirar() {
+    if (ordenes.vez === visto) return;
+    visto = ordenes.vez;
+    pintar();
+  }
+  return { el, mirar, repintar: pintar, ms: MS_ORDENES };
+}
+
 /** @returns {ReturnType<typeof crearVentana>} */
-export function crearVentanaEstado(app) {
+export function crearVentanaEstado(app, ordenes) {
   let reloj = null;
   let puesta = null;
   const ventana = crearVentana({
     id: 'estado',
     titulo: 'estado.title',
-    alCambiar: (abierta) => {
-      clearInterval(reloj);
-      reloj = abierta ? setInterval(() => puesta.mirar(), MS_MIRAR) : null;
-      if (abierta) puesta.mirar();
-    }
+    alCambiar: (abierta) => andar(abierta)
   });
+  const andar = (abierta) => {
+    clearInterval(reloj);
+    reloj = abierta ? setInterval(puesta.mirar, puesta.ms ?? MS_MIRAR) : null;
+    if (abierta) puesta.mirar();
+  };
   const pestanas = [
     { id: 'modules', ...crearModulos(app, id => irA(id, ventana.el)) },
+    { id: 'orders', ...crearOrdenes(app, ordenes, id => irA(id, ventana.el)) },
     { id: 'alerts', ...crearAvisos(app) }
   ];
   const barra = crear('div', 'estado-pestanas');
@@ -269,7 +345,7 @@ export function crearVentanaEstado(app) {
       boton.tabIndex = el === p.el ? 0 : -1;
       el.hidden = el !== p.el;
     }
-    if (ventana.abierta) p.mirar();
+    andar(ventana.abierta);
   };
   for (const [i, p] of pestanas.entries()) {
     p.boton = crear('button', 'estado-pestana');

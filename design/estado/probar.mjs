@@ -1,4 +1,4 @@
-// La ventana «Cómo está el Synthi» en un navegador de verdad: por el menú, con una cadena puesta, yendo a un módulo, los avisos con su informe, y lo que gasta.
+// La ventana «Cómo está el Synthi» en un navegador de verdad: por el menú, con una cadena puesta, yendo a un módulo, las últimas órdenes, los avisos con su informe, y lo que gasta.
 // Uso: WEB=http://127.0.0.1:8123/ NAVEGADOR=chromium|firefox|webkit [WEBKIT=ruta] node design/estado/probar.mjs <carpeta>
 import * as playwright from 'playwright';
 
@@ -71,6 +71,23 @@ for (const [nombre, width, height] of [['pc', 1280, 800], ['tumbado', 764, 324],
     return { n, ms: n ? +(t / n).toFixed(3) : 0 };
   }, ms);
   const abierta = await vueltas(5200);
+  // Las órdenes: lo hecho antes de abrir la pestaña ya está, y lo de ahora sale enseguida, con su nombre y de dónde viene
+  await p.click('[data-pestana="orders"]');
+  const ordenes = () => p.evaluate(() => [...document.querySelectorAll('.estado-orden')].map(f => [...f.children].map(x => x.textContent).slice(1).join(' | ')));
+  const antesDeAbrir = await ordenes();
+  comprobar(`la clavija y el canal, de antes:\n${antesDeAbrir.join('\n')}`, antesDeAbrir.some(o => /^Panel 5 · .+ → .+ \| clavija: \S+ \| a mano$/.test(o)) && antesDeAbrir.some(o => o.includes('Level | 7.0')));
+  await p.evaluate(async () => {
+    const k = window._synthApp._oscillatorUIs['panel3-osc-2'].knobs[6];
+    for (let i = 1; i <= 8; i++) { k.setValue(i); await new Promise(r => setTimeout(r, 60)); }
+  });
+  await p.waitForTimeout(700);
+  const trasGirar = await ordenes();
+  comprobar(`el dial, en una línea:\n${trasGirar.join('\n')}`, /Frequency \| [\d.]+ \| a mano$/.test(trasGirar[0]) && trasGirar.length === antesDeAbrir.length + 1);
+  const [cabe, alto] = await p.evaluate(() => { const b = document.querySelector('.ventana--estado').getBoundingClientRect(), l = document.querySelector('.estado-ordenes .estado-lista');
+    return [b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && l.scrollWidth <= l.clientWidth, l.clientHeight]; });
+  comprobar(`con las órdenes también cabe (${alto})`, cabe && alto > 60);
+  await p.screenshot({ path: `${carpeta}/${cual}-${nombre}-ordenes.png` });
+  if (nombre === 'pc') console.log(trasGirar.join('\n'));
   // Los avisos: el mudo general se dice, el informe se copia, y con ellos delante los módulos no se miran
   await p.click('[data-pestana="alerts"]');
   const avisos = () => p.textContent('.estado-avisos__lista');
@@ -91,6 +108,7 @@ for (const [nombre, width, height] of [['pc', 1280, 800], ['tumbado', 764, 324],
   comprobar(`con los avisos también cabe: ${caja}`, caja[0] >= 0 && caja[1] >= 0 && caja[2] <= width && caja[3] <= height);
   await p.screenshot({ path: `${carpeta}/${cual}-${nombre}-avisos.png` });
   await p.focus('[data-pestana="alerts"]');
+  await p.keyboard.press('ArrowLeft');
   await p.keyboard.press('ArrowLeft');
   comprobar(`en los módulos también se dice: ${await resumen()}`, (await resumen()).includes('en silencio'));
   await p.click('.ventana--estado .ventana__cerrar');

@@ -12,6 +12,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   hace sonar. `?demo` a secas abre la lista. En ☰, Ajustes pasa al final de la tercera columna.
 - **El minimapa**: al acercarse, el Synthi entero en pequeño abajo a la derecha, con un recuadro sobre lo que se ve en la pantalla; al pulsar en una parte, la vista va allí. En el móvil, más pequeño
   y solo mientras se mueve la vista. Con «Sin desplazar» no sale.
+- **Las últimas órdenes**: otra pestaña en «Cómo está el Synthi», con lo último que se ha tocado: la hora, el mando por su nombre, cómo ha quedado y de dónde vino (a mano, MIDI, OSC, la sala, una sesión o un tutorial).
 - **Cómo está el Synthi**: en ☰ → En pantalla (y en Ayuda, en el escritorio), una ventana con todos los módulos por paneles. De cada uno dice si duerme, si está en marcha o si no le entra señal, qué le entra y a dónde
   sale; al tocarlo, el Synthi va a él. Arriba, qué canales de salida están abiertos y conectados, o por qué no sale nada.
   La pestaña **Avisos** dice «Todo bien» o qué falla (el silencio general, el sonido parado, la tarjeta), y copia un informe sin nada personal para contar un fallo.

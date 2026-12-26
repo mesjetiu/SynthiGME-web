@@ -54,7 +54,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | S2d | Lo que quedó del repaso, segunda parte: los amarillos sueltos y «Sobrescribir», los iconos del menú de las notas y la sala con el móvil tumbado (puntos 5 a 7, con su plan). Y comprobar si el menú del texto de una nota se queda abierto encima de Ajustes después de Escape, o es del guion | pendiente, detrás de S2c |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | **E1b** | Cómo está el Synthi, segunda parte: la pestaña «Avisos», con el informe para copiar | **hecho** (26-dic-2026) |
-| E1c | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | **en curso** (26-dic-2026) |
+| **E1c** | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | **hecho** (26-dic-2026) |
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **hecho** (25-dic-2026) |
 | V1b | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en Ajustes y en el menú, y el escritorio. Y antes, por qué `design/zoom-general/probar_vivo.mjs` dio mal dos veces la perilla del panel 3 con el minimapa y bien la única vez sin él | pendiente, detrás de Z1 |
 | **M2** | **Las flechas de los diales, en su centro** (lo vio Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2) | **hecho** (25-dic-2026): 126 de 198 ▼ corridos más de 0,3 px (hasta 1,77), ahora ninguno; el dibujo calcaba las derivas de la foto. Con test (`flechasEnElEje.test.js`, tolerancia 0,05 px) y medida en la página (`design/panels/medir/pagina.mjs`) |
@@ -594,11 +594,16 @@ la primera vez que se pide (`estado:ventana`).
 
 - **El informe** va siempre en español, que es quien lo lee, y se puede ver antes de copiarlo. No lleva nombres de tarjetas, de patches ni de ficheros; a los errores se les quitan rutas, direcciones, correos y lo citado.
 - **Al cerrar o en la otra pestaña, nada se mira**: `design/estado/probar.mjs` lo comprueba en los tres tamaños.
-- **E1c, Órdenes, por dónde empezar**: otra entrada en `pestanas`, en `crearVentanaEstado`. La grabadora (`sesion/grabadora.js`) ya sabe qué cambia y de quién es: sacar de ella una clase que solo escuche (su `empezar`
-  y su `muestrear`, sin la cinta) y que `Grabadora` la extienda; con la pestaña delante basta mirar cinco veces por segundo. Los nombres: el módulo, por el principio de la clave en `PANELES`; el mando, por su final, como
-  está grabado en el panel; un pin, con `getLabelForSource` y `getLabelForDest`. Juntar en una línea lo seguido de un mismo mando.
-- **Los tutoriales no dicen de dónde viene lo suyo**: «Hazlo por mí» (`tutoriales/index.js`, los `mando.poner` y `metas.hacer`) ha de ir en `desde('tutorial', …)`, y la grabadora, apuntarlo como de la mano, que un origen nuevo no lo abren las versiones de antes.
 - **La ventana del registro OSC se queda aparte**: enseña los mensajes de la red, y no lo que se toca; tiene su ajuste y su sitio guardado.
+
+**E1c, hecho (26-dic-2026).** «Órdenes»: lo último que se ha tocado, hasta cien líneas. `sesion/escucha.js` es lo que la grabadora sabía oír, sin la cinta; la extienden `Grabadora` y `estado/oido.js`.
+`estado/ordenes.js` (puro, con sus tests) pone los nombres, junta lo seguido y pone el tope; un aluvión (más de 16 cambios de una vez) es una sola línea.
+
+- **Se oye siempre, también con la ventana cerrada**: si no, al abrirla estaría vacía. No tiene reloj: mira cuando algo avisa (un gesto, un clic, un mensaje), y como mucho cada 200 ms mientras se mueve un mando. Mirar los
+  360 mandos y las clavijas cuesta 0,1 ms (0,28 con el procesador frenado seis veces; lo mide `design/estado/medir.mjs`): menos de 2 ms por segundo en lo peor, y en reposo, nada. En un móvil de verdad no está medido.
+- **Los nombres de los mandos** salen de su `aria-label`, que es lo grabado en el panel, y el valor, de lo que marca el dial. Los que no lo llevan van en `SIN_ETIQUETA`.
+- **«Hazlo por mí»** va en `desde('tutorial', …)`. En una sesión grabada sigue saliendo como de la mano, y el fichero no cambia.
+- **Lo que no dice**: el mudo, la llave, la regleta y los ajustes, que tampoco los graba una sesión. Deshacer sale como cambios a mano. Al tocar una línea, la vista va al módulo; en las clavijas y los voltímetros, no.
 
 ## I1. Al tacto: los carteles, los interruptores de los voltímetros y de dos dedos a uno
 
@@ -836,6 +841,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 - **Los selectores por su rótulo** (M1c): tocar TRIGGERED, CH2, 100 HZ o la cifra de VOLTS/CM. ¿Va cada uno a donde se espera? En el móvil, ¿de cerca se acierta bien?
 - **El modo concierto** (M1b): ☰ → «Sin desplazar», y a tocar con varios dedos: una tecla o un mando sujeto, y con otro dedo pines, conmutadores y deslizadores. ¿Obedece todo a la primera?
 - **La pantalla de carga** (S2): ¿se entiende lo que va haciendo, y pasa bien a la escena? En el móvil es donde más se ve.
+- **Las órdenes** (E1c): la segunda pestaña de «Cómo está el Synthi». Tocar unos mandos y abrirla. ¿Se entiende cada línea? ¿Bastan cien? ¿Sobra lo de «a mano»?
 - **Cómo está el Synthi** (E1a): ☰ → Cómo está el Synthi, con un patch puesto. ¿Se entiende por qué algo no suena? ¿Estorba la ventana en el móvil? Y su pestaña **Avisos** (E1b): silenciar en ☰ y ver que lo dice; copiar el informe y pegarlo en un mensaje.
 - **El minimapa** (V1a): acercarse a un panel y moverse. En el ordenador, ¿estorba abajo a la derecha? En el móvil, ¿sale a tiempo, dura lo justo y sigue igual de fluido el arrastre?
 - **El círculo de los tutoriales, en la tablet**: en «Haz sonar un oscilador», moverse con el dedo y salir y volver a la aplicación. ¿Sigue encima del mando?

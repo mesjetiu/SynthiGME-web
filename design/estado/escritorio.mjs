@@ -20,6 +20,9 @@ try {
   const paneles = await p.locator('.estado-panel').count();
   assert.equal(paneles, 5);
   // Los avisos, y el informe copiado de verdad
+  await p.click('[data-pestana="orders"]');
+  await p.evaluate(() => window._synthApp._oscillatorUIs['panel3-osc-2'].knobs[6].setValue(8));
+  await p.waitForFunction(() => /Oscilador 2 · Frequency|Oscillator 2 · Frequency/.test(document.querySelector('.estado-orden')?.textContent), null, { timeout: 3000 });
   await p.click('[data-pestana="alerts"]');
   await p.click('.estado-avisos__copiar');
   await p.waitForTimeout(400);
@@ -31,6 +34,7 @@ try {
   await p.click('[data-pestana="modules"]');
   console.log('escritorio: bien,', await p.textContent('.estado-resumen'));
 } finally {
-  await app.close();
+  // Con algo tocado, al cerrar pregunta si se guarda
+  await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
   rmSync(datos, { recursive: true, force: true });
 }

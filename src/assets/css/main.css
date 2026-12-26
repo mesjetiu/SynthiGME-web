@@ -4897,7 +4897,7 @@ label.settings-row,
 .estado-pestanas { display: flex; gap: 4px; margin-bottom: 10px; border-bottom: 1px solid var(--ventana-borde); }
 .estado-pestana { min-height: 32px; padding: 4px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ventana-suave); font: inherit; cursor: pointer; }
 .estado-pestana[aria-selected="true"] { color: inherit; border-bottom-color: var(--ventana-acento); font-weight: 650; }
-.estado-modulos[hidden], .estado-avisos[hidden] { display: none; }
+.estado-modulos[hidden], .estado-avisos[hidden], .estado-ordenes[hidden] { display: none; }
 .estado-avisos { display: flex; flex-direction: column; gap: 10px; max-height: min(500px, 64vh); overflow-y: auto; overscroll-behavior: contain; }
 .estado-avisos p { margin: 0; line-height: 1.35; }
 .estado-avisos__lista { display: flex; flex-direction: column; gap: 6px; }
@@ -4948,6 +4948,11 @@ label.settings-row,
 .estado-cables { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
 .estado-cables__que { flex: 0 0 5em; }
 .estado-cables .estado-cable { width: auto; min-height: 26px; padding: 2px 6px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ventana-borde); }
+.estado-lista .estado-orden { display: grid; grid-template-columns: auto 1fr auto; gap: 0 10px; align-items: baseline; padding: 4px 8px; line-height: 1.3; }
+.estado-orden__hora, .estado-orden__origen { color: var(--ventana-suave); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.estado-orden__que { overflow-wrap: anywhere; }
+.estado-orden__valor { text-align: right; font-variant-numeric: tabular-nums; }
+.estado-orden__origen { grid-column: 2; }
 @media (hover: hover) {
   .estado-lista button:hover { background: rgba(255, 255, 255, 0.1); }
   .estado-lista .estado-panel__nombre:hover { background: #34323a; }

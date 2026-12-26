@@ -8,6 +8,7 @@
  */
 
 import { mandosDe } from '../sala/mandos.js';
+import { desde as viniendoDe, TUTORIAL } from '../core/origen.js';
 import { pulsados, SESION } from '../core/pulsados.js';
 import { pulsarTecla, soltarTecla } from '../core/teclasDeAqui.js';
 import { celdaDe, numerosDe } from './filas.js';
@@ -295,20 +296,26 @@ export class Metas {
   }
 
   /** Baja una tecla, un pulsador o un botón, como si lo hiciera una mano de aquí. */
-  bajar({ clave, valor }) {
+  bajar(toque) { viniendoDe(TUTORIAL, () => this._bajar(toque)); }
+
+  _bajar({ clave, valor }) {
     if (clave.startsWith('tecla/')) pulsarTecla(clave, valor, MANO);
     else if (clave.startsWith('boton/')) pulsados.toque(clave);
     else if (vaAparte({ pulsa: clave })) this._vista.hacer(clave);
     else pulsados.pulsar(clave, valor);
   }
 
-  subir({ clave }) {
+  subir(toque) { viniendoDe(TUTORIAL, () => this._subir(toque)); }
+
+  _subir({ clave }) {
     if (clave.startsWith('tecla/')) soltarTecla(clave, MANO);
     else if (clave.startsWith('gate/')) pulsados.soltar(clave);
   }
 
   /** Deja hecho el paso, de golpe. */
-  hacer(meta) {
+  hacer(meta) { viniendoDe(TUTORIAL, () => this._hacer(meta)); }
+
+  _hacer(meta) {
     if (meta.mira) return;
     if (meta.vista) {
       this._vista.ir(meta.vista);

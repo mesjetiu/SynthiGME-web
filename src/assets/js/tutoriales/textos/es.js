@@ -2789,7 +2789,7 @@ export default {
       titulo: 'El eco',
       portada: 'Los muelles dejan una cola. El eco, una sola repetición, limpia; pero si la haces entrar otra vez, se repite y se repite.',
       montado: 'El oscilador 1 pasa por la envolvente 1, que lo deja en un golpe corto. Lo que tengas puesto se guarda y vuelve al salir.',
-      aviso: 'Pon el volumen bajo: al final sale un silbido agudo.',
+      aviso: 'Volumen bajo: al final hay un silbido.',
       fin: {
         titulo: 'Entre el eco y el silbido',
         texto: 'Lo más vivo de Feedback está cerca del final: a 7, el golpe se apaga en segundo y medio; a 9, tarda más de nueve. Desde 9,5, más o menos, ya no se apaga. Sube despacio, y con la mano en el mando.',

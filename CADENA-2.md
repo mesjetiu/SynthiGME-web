@@ -85,7 +85,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9a2 | Tutorial del control por voltaje: el azar (6.6). El diseño, en el mismo sitio que el de A9 | **hecho** (26-dic-2026), versión `0.10.0-20261226.154208`: medido, y recorrido solo y con las manos |
 | A9b | Tutoriales: el curso 8, el sonido en el espacio: la salida (8.1). De uno en uno, que cada tutorial llena una conversación | **hecho** (26-dic-2026) |
 | A9b2 | Tutoriales: la reverberación de muelle (8.2) | **hecho** (26-dic-2026) |
-| A9b3 | Tutoriales: el eco (8.3) | **en curso** (26-dic-2026) |
+| A9b3 | Tutoriales: el eco (8.3) | **hecho y publicado** (26-dic-2026) |
 | A9b4 | Tutoriales: el sonido que gira (8.4) | pendiente, detrás de A9b3 |
 | A9c | Tutoriales: el curso 8, segunda parte: el sonido de fuera (8.5 a 8.7), con un audio de prueba en vez de micrófono | pendiente, detrás de A9b4 |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -849,6 +849,11 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
 - **8.2, La reverberación de muelle, hecho.** Un golpe corto (envolvente 1 en gated, Decay y Release a 4,5, Sustain a 0) acaba en 0,1 s; con Mix a 5 la cola tarda 1,1 s en bajar 40 dB, y a 10, 1,5. Level a 7 suena algo más que
   sin pasar por el módulo (−17 dB frente a −21). Lo mide `medir_control.mjs muelle`: para el eco vale lo mismo, cambiando los pines, y en `recorrer.mjs`, el grupo `reverberacion-de-muelle`, con sus esperas para que se apague la cola de
   antes. Quitar y poner pines al llegar a un paso va en su `monta`, con `sinPin`. Del *Handbook*, las páginas 48 y 49 están afinadas: la 49 trae también el eco.
+- **8.3, El eco, hecho.** Mix no quita el sonido directo: solo añade la repetición (a 10, 5 dB por debajo; a 5, 27). El retardo, al final del dial: a 7 va pegada al golpe, a 9 son 0,27 s y a 10, 0,58. Feedback, con Delay a 9: a 7 se apaga en
+  1,4 s; a 8, en 2; a 9, en más de 9; desde 9,5 oscila solo, con un silbido de unos 3400 Hz (260 con Delay a 7), que tarda unos 7 s en llegar arriba y se queda 2 dB por encima del golpe en la cresta. Por los oídos, el paso baja antes el Level a 3
+  (8 dB menos). Con Feedback a 0 se calla en medio segundo. Lo mide `medir_control.mjs eco`, y en `recorrer.mjs`, el grupo `el-eco`.
+- **Para el 8.4, el sonido que gira**: se mide cada lado con `lados()` (el punto de 8.1). `tocar_envolventes.mjs`, en un paso de mando y pulsador, ya no vuelve a coger un mando que está donde se pide: bajando desde 10, el dedo llegaba al borde
+  de la pantalla, brillaba el pulsador y el guion lo tomaba por el mando.
 - **Para otro tutorial, el ruido muy lento.** **El ruido no tiene fila en la matriz de control**: el *Handbook* (página 52, sin afinar) lo pasa por un
   filtro paso bajo muy grave y por un amplificador de salida, y de ahí a control: `ruido/1` a `lp/1`, `lp/1` a `salida/2` y `['control', 'salida/2', 'osc/1/frequency']`, con el Response del filtro a medio camino de oscilar.
 

@@ -340,7 +340,7 @@ Lo de los teclados que es del curso 9, grabar lo que se toca (9.3), se queda all
 |---|---|---|---|
 | 8.1 | **La salida** *(hecho)* | Dos canales, panorama y filtro del canal | ● |
 | 8.2 | **La reverberación de muelle** *(hecho)* | Un muelle de verdad, y su sitio en la cadena | ● M |
-| 8.3 | El eco | Repeticiones, y hasta dónde se puede realimentar | ●● |
+| 8.3 | **El eco** *(hecho)* | Repeticiones, y hasta dónde se puede realimentar | ●● |
 | 8.4 | El sonido que gira | El panorama en manos de un oscilador o de una envolvente | ●● M |
 | 8.5 | Tu voz en el Synthi | El micrófono, por el filtro y por el anillo | ●● M |
 | 8.6 | La voz manda | El seguidor de envolvente: hablar y que el filtro se abra | ●●● M |

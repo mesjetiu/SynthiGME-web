@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Tutorial «El eco»** (☰ → Aprender): un golpe seco que vuelve una vez, pegado o medio segundo después; varias veces, con Feedback; y el punto en que ya no se apaga y silba solo, y cómo se vuelve de ahí.
 - **Tutorial «La reverberación de muelle»** (☰ → Aprender): un golpe seco que se manda a los muelles y vuelve con cola, el Mix y el Level, y qué pasa si los muelles van antes de la envolvente en vez de al final.
 - **Tutorial «La salida»** (☰ → Aprender), que abre el curso «Espacio y sonido de fuera»: el volumen, el Pan y el Filter de un canal, y dos sonidos repartidos a izquierda y derecha.
 - **Tutorial «El azar»** (☰ → Aprender): el generador de azar manda en la altura de una nota, de una melodía que no decide nadie a un temblor casi imperceptible.

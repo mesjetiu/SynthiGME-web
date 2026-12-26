@@ -77,7 +77,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **hecho** (26-dic-2026): publicada en S3b |
 | **S3b** | La pantalla de carga más viva, segunda parte: lo que se mueve, dibujado en un worker, para que no alargue la espera; probarla en Firefox y WebKit, y publicarla. Desde la rama `s3` | **hecho** (26-dic-2026): publicada; no alarga la espera. Cifras, en su sección |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
-| **A9** | Tutoriales del control por voltaje, primera mitad: un mando que se mueve solo y el trémolo (6.1 y 6.3). El diseño, abajo, en «A9, diseñado» | **en curso** (26-dic-2026) |
+| A9 | Tutoriales del control por voltaje, primera mitad: un mando que se mueve solo y el trémolo (6.1 y 6.3) | **hecho** (26-dic-2026), @@V@@: medidos, y recorridos solos y con las manos; con un dibujo nuevo, el volumen que sube y baja |
 | A9a | Tutoriales del control por voltaje, segunda mitad: el joystick y el azar (6.4 y 6.6). El diseño, en el mismo sitio | pendiente, detrás de A9 |
 | A9b | Tutoriales: el curso 8, primera parte: la salida, la reverberación, el eco y el sonido que gira (8.1 a 8.4) | pendiente, detrás de A9a |
 | A9c | Tutoriales: el curso 8, segunda parte: el sonido de fuera (8.5 a 8.7), con un audio de prueba en vez de micrófono | pendiente, detrás de A9b |
@@ -758,16 +758,16 @@ dibujar una envolvente en cualquiera de sus modos. **Lo que enseñó probarlo co
 *Handbook* lo dice rojo). El pulsador se salta el Delay y el selector, así que esos dos tutoriales se disparan con el oscilador 10 y con el teclado. **Para A9**: `tocar_envolventes.mjs` hace con las
 manos lo que pide cualquier paso de pines, mandos, teclas, pulsadores y joystick; basta con decirle qué tutoriales.
 
-**A9, diseñado, sin empezar a programar (26-dic-2026).** Se fue la conversación en leer. Para no repetirlo, aquí está lo que hace falta; **nada de esto está medido ni probado**. Mejor de dos en dos: 6.1 con 6.3, y 6.4 con
-6.6. **Basta con leer** esto; de `catalogo.js`, el comentario del principio, las constantes y `vibrato-y-sirena`; su texto en `textos/es.js`, `que-es-un-sonido` si se quiere otro modelo, y la cabecera de `medir_envolventes.mjs`, para
-copiarla en un `medir_control.mjs` (`oido.mjs` ya pone pines, mandos, graba y mide hercios y niveles). Las páginas, por su número impreso, que es el que lleva `fuentes`. Los cuatro van en el curso `control`, que ya existe.
+**A9, el control por voltaje: 6.1 y 6.3, hechos (26-dic-2026); 6.4 y 6.6, diseñados y sin medir (A9a).** **Basta con leer** esto; de `catalogo.js`, el comentario del principio y `mando-que-se-mueve-solo`; su texto en
+`textos/es.js`; y la cabecera de `medir_control.mjs`, que ya mide lo claro que suena (`S.brillo`) y cuánto va y viene el volumen (`S.vaiven`). En `recorrer.mjs`, `vaiven()` hace lo mismo y sirve para las comprobaciones. Las páginas,
+por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `control`, que ya existe. Lo aprendido:
 
-- **6.1, Un mando que se mueve solo** (delante del 6.2). Una sierra del oscilador 1 por el filtro paso bajo 1 al canal 1. Pasos: mover a mano `lp/1/frequency`; ver el oscilador 10, en LO, en el osciloscopio
-  (`['control', 'osc/10/triPulse', 'osciloscopio/Y']`); llevarlo al filtro (`['control', 'osc/10/triPulse', 'lp/1/frequency']`), y ver que el mando no gira pero el sonido sí se mueve; cuánto, con `osc/10/triangleLevel`; mover otra
-  vez el mando, para oír que se suma; y cambiar el triángulo por el pulso, para que lo que se ve sea lo que se oye. Fuente: Grogono, experimento 9, página 29.
-- **6.3, Trémolo.** El seno del oscilador 10 a `['control', 'osc/10/sineSaw', 'salida/1/level']`: poco y deprisa, más despacio, y a golpes con el pulso. Al final, cambiar el pin a `osc/1/frequency`: el mismo oscilador, ahora
-  vibrato. Es lo que propone Grogono (página 33: de 5 a 10 veces por segundo; trémolo es el volumen y vibrato la altura). Falta un dibujo del volumen que sube y baja: `altura` es solo para la nota. El nivel del canal son 9 dB por
-  voltio en el circuito: medir cuánto hace falta.
+- **Los márgenes, anchos**: con las manos se queda uno a 0,055 de donde apunta en los mandos de nivel; una meta de menos de 0,07 a cada lado falla en `tocar_envolventes.mjs`. Pasarlo antes que los recorridos, que es lo que más encuentra.
+- **El filtro, con su frecuencia en 5 y Response en 2**: el triángulo del 10 en 0,7 lo mueve 7 dB de claridad, y en 0,88, 14. Desde 7 está siempre abierto y no se nota; por debajo de 4, el sonido desaparece a ratos.
+- **El volumen del canal**: el seno del 10 en 0,6 son 9 dB de vaivén, y el pulso en 0,7, 18. Más arriba asusta: por encima de 0,8 sube más de 12 dB sobre lo que sonaba.
+- **Ver un voltaje lento**: `osciloscopio/mode` 3 (canal 2), `timebase` 0 y `positionCh2` 0. Entre barrido y barrido la pantalla se queda vacía: una captura suelta puede salir sin nada y no es un fallo. El oscilador 10 no está en la matriz de
+  audio.
+- **En el móvil tumbado** caben pocas líneas: unas cuatro en `hecho` si el paso lleva dibujo y comparación, y tres en la portada. Con la máquina cargada, el dedo del guion va tan lento que abre el menú de la pulsación larga: repetir.
 - **6.4, El joystick.** `joystick/left/y` a `osc/1/frequency` y `joystick/left/x` a `lp/1/frequency`, con `rangeY` y `rangeX`. En el centro, cero voltios; si un gesto pequeño cambia demasiado, se baja el mando del
   margen; y las dos cosas a la vez, en diagonal. *Handbook*, páginas 60 (afinada) y 61 (sin afinar a vista: hacerlo antes de citarla).
 - **6.6, El azar.** `azar/voltage1` a `osc/1/frequency`; `azar/mean`, la velocidad; `azar/variance`, lo irregular; y `azar/voltage1` muy bajo, para un temblor «natural». *Handbook*, páginas 63 a 66, afinadas. Mean y Variance van

@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (25-dic-2026): 49 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los siete que faltaban de las ondas, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca los cinco que faltaban de los filtros y los seis de las envolventes. Carlos aprobó el primero, «Haz sonar un
+**Estado (26-dic-2026): 51 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los siete que faltaban de las ondas, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca, los cinco que faltaban de los filtros, los seis de las envolventes y dos más del control por voltaje. Carlos aprobó el primero, «Haz sonar un
 oscilador»; de los demás aún no ha dicho nada. El curso se sigue entero sin esperar (`CADENA-2.md`, A7 a A12), y lo que él diga manda sobre los siguientes. Están en `src/assets/js/tutoriales/`, solo en
 español (abajo, «Lo que hay hecho»).
 
@@ -300,9 +300,9 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
-| 6.1 | Un mando que se mueve solo | Qué es el control por voltaje, con el osciloscopio delante | ● M |
+| 6.1 | **Un mando que se mueve solo** *(hecho)* | Qué es el control por voltaje, con el osciloscopio delante | ● M |
 | 6.2 | **Vibrato y sirena** *(hecho)* | Un oscilador lento a la altura de otro | ● M |
-| 6.3 | Trémolo | El mismo, al volumen del canal | ● M |
+| 6.3 | **Trémolo** *(hecho)* | El mismo, al volumen del canal | ● M |
 | 6.4 | El joystick | Dos cosas con una mano: altura y filtro | ● |
 | 6.5 | Los teclados *(hechos, en su propio curso, abajo)* | Altura, disparo y pulsación: tres voltajes distintos | ●● M |
 | 6.6 | El azar | Voltajes al azar, y ruido muy lento | ●● M |

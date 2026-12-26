@@ -193,7 +193,7 @@ function cortarAnimaciones() {
  */
 function animarAplanado(ev) {
   if (!inner || !isModoZoom() || !isVistaMueble()) return;
-  const { desde, hasta, inicio, duracion } = ev.detail || {};
+  const { desde, hasta, inicio, duracion, curva, pasos } = ev.detail || {};
   cortarAnimaciones();
   // La híbrida aplana en su lienzo; aquí solo se anima lo que siga vivo
   getVistaHibrida()?.empezar();
@@ -207,7 +207,7 @@ function animarAplanado(ev) {
   // mismo fotograma que el lienzo: desde dónde se mira cambia con el gesto, y no se sabe de antemano
   const losInclinaElLienzo = hibridaActiva();
   if (enElLienzo && losInclinaElLienzo) return;
-  const claves = clavesAplanado(desde, hasta);
+  const claves = clavesAplanado(desde, hasta, pasos, curva);
   const luz = getLuzArmario();
   const posturas = claves.map(c => posturaAplanado(geometriaVista({ aplanado: c.aplanado }).g));
   const animar = (el, fotogramas) => {
@@ -228,7 +228,7 @@ function animarAplanado(ev) {
     animar(sueloSala, transformes(p => p.sueloDeLaSala));
     genelecs.forEach((caja, i) => animar(caja, transformes(p => p.genelec[i])));
   }
-  teclado?.animar((t) => aplanadoEnCurso(desde, hasta, (t - inicio) / duracion), inicio + duracion);
+  teclado?.animar((t) => aplanadoEnCurso(desde, hasta, (t - inicio) / duracion, pasos, curva), inicio + duracion);
   // Los dos armarios a la vista mientras dura; el plano se funde encima
   if (armario) armario.style.visibility = '';
   if (armarioPlano) armarioPlano.style.visibility = '';

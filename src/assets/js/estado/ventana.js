@@ -25,7 +25,6 @@ import { avisosDe, informeDe, salidasSinCanal } from './avisos.js';
 const MS_MIRAR = 1000;
 /** Y las órdenes, que se siguen con la vista mientras se toca; si no hay ninguna nueva, no se hace nada */
 const MS_ORDENES = 200;
-const VIAJE_MS = 700;
 
 const crear = (etiqueta, clase, texto) => {
   const el = document.createElement(etiqueta);
@@ -45,7 +44,7 @@ function irA(id, ventana) {
   const z = zonaLibre();
   const { left, top, width, height } = ventana.getBoundingClientRect();
   const libre = libreAlLado({ x: z.x, y: z.y, w: z.ancho, h: z.alto }, { x: left, y: top, w: width, h: height });
-  window.__synthAnimateToPanel?.(panel, VIAJE_MS, { zona, lado: ladoDeCerca(zona, libre), libre });
+  window.__synthAnimateToPanel?.(panel, { zona, lado: ladoDeCerca(zona, libre), libre });
 }
 
 /** Cómo está el Synthi en este momento. */

@@ -60,10 +60,13 @@ describe('Modo zoom: la navegación de la vista general', () => {
     const mover = nav.slice(m, m + 1200);
     assert.match(mover, /desplazamientoAnclado\(\s*previa, \(mira\) => geometriaVista\(\{ aplanado: t, mira \}\)\.g, ancla, vista, sigue/);
     assert.match(mover, /avanzarAplanado\(t\)/);
-    // Al encajarlo todo, la perspectiva; al animar hacia un panel, el aplanado sigue a la escala
+    // Al encajarlo todo, la perspectiva; en un viaje, el aplanado va con la curva del viaje, hacia donde se llega
     assert.match(nav, /if \(isModoZoom\(\) && isVistaMueble\(\)\) setAplanado\(0\);/);
-    const a = nav.indexOf('function animateStep(');
-    assert.match(nav.slice(a, a + 600), /actualizarAplanado\(\);/);
+    const a = nav.indexOf('function viajar(');
+    const viaje = nav.slice(a, nav.indexOf('function pararViaje('));
+    assert.match(viaje, /planoSegunEscala\(destino\.scale \/ escalaDeEncaje\(\)/);
+    assert.match(viaje, /empezarTransicionAplanado\(plano, \{ duracion, inicio, curva, pasos: APLANADO\.pasosDeViaje \}\)/);
+    assert.match(viaje, /aplanadoEnCurso\(desdePlano, plano, t, APLANADO\.pasosDeViaje, curva\)/);
     // Mientras se aplana, no se re-rasteriza la vista (se vuelve a intentar al rato)
     const r = nav.indexOf('function enterSharpMode(');
     assert.match(nav.slice(r, r + 400), /if \(isAplanadoEnTransicion\(\)\) \{\s*scheduleRasterize\(\);\s*return;/);
@@ -73,7 +76,7 @@ describe('Modo zoom: la navegación de la vista general', () => {
     assert.match(vista, /addEventListener\('synth:aplanadoTransicion', animarAplanado\)/);
     const i = vista.indexOf('function animarAplanado(');
     const bloque = vista.slice(i, vista.indexOf('\n}\n', i));
-    assert.match(bloque, /clavesAplanado\(desde, hasta\)/);
+    assert.match(bloque, /clavesAplanado\(desde, hasta, pasos, curva\)/);
     assert.match(bloque, /el\.animate\(fotogramas, \{ duration: duracion, easing: 'linear', fill: 'both' \}\)/);
     assert.match(bloque, /a\.startTime = inicio/);
     assert.doesNotMatch(bloque, /hojaEstilo/);

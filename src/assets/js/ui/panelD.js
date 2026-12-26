@@ -16,7 +16,7 @@ const DIBUJO_PALANCA = './assets/panels/regleta_palanca.svg';
 
 /** Al teclado: acercándose a él si está en el mueble, o a su ventana. */
 function irAlTeclado() {
-  if (isModoZoom() && isVistaMueble() && window.__synthAnimateToPanel) window.__synthAnimateToPanel(ID_TECLADO, 600);
+  if (isModoZoom() && isVistaMueble() && window.__synthAnimateToPanel) window.__synthAnimateToPanel(ID_TECLADO);
   else openKeyboard();
 }
 

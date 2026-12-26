@@ -561,7 +561,7 @@ export function desplazamientoAnclado(de, hacia, ancla, vista, sigueLaMirada) {
  * `aplanar`, y al alejar no vuelve a la perspectiva hasta bajar de `volver`;
  * así, un pellizco que tiembla junto al umbral no lo hace ir y venir.
  */
-export const APLANADO = Object.freeze({ aplanar: 1.3, volver: 1.12, duracionMs: 360, pasos: 12 });
+export const APLANADO = Object.freeze({ aplanar: 1.3, volver: 1.12, duracionMs: 360, pasos: 12, pasosDeViaje: 36 });
 
 /**
  * ¿Plano o en perspectiva, para esta escala? `relativa` = 1 con todo a la
@@ -583,26 +583,27 @@ export function suavizarAplanado(p) {
 
 /**
  * Los fotogramas clave de la animación del aplanado, de `desde` a `hasta`:
+ * (con su curva de siempre, o en un viaje de la vista con la del viaje)
  * `pasos` + 1 puntos repartidos en el tiempo (offset de 0 a 1) con el aplanado
  * de la curva en cada uno. Entre dos claves el navegador interpola en línea
  * recta, igual que aplanadoEnCurso(), así que lo que corre en el compositor y
  * lo que calcula la navegación para el punto bajo el dedo van a la par.
  */
-export function clavesAplanado(desde, hasta, pasos = APLANADO.pasos) {
+export function clavesAplanado(desde, hasta, pasos = APLANADO.pasos, curva = suavizarAplanado) {
   const n = Math.max(1, Math.round(pasos));
   return Array.from({ length: n + 1 }, (_, i) => ({
     offset: i / n,
-    aplanado: desde + (hasta - desde) * suavizarAplanado(i / n)
+    aplanado: desde + (hasta - desde) * curva(i / n)
   }));
 }
 
 /** El aplanado a una fracción `p` del tiempo de la animación (lineal entre las claves). */
-export function aplanadoEnCurso(desde, hasta, p, pasos = APLANADO.pasos) {
+export function aplanadoEnCurso(desde, hasta, p, pasos = APLANADO.pasos, curva = suavizarAplanado) {
   const n = Math.max(1, Math.round(pasos));
   const x = Math.min(1, Math.max(0, Number(p) || 0)) * n;
   const i = Math.min(n - 1, Math.floor(x));
-  const a = suavizarAplanado(i / n);
-  const b = suavizarAplanado((i + 1) / n);
+  const a = curva(i / n);
+  const b = curva((i + 1) / n);
   return desde + (hasta - desde) * (a + (b - a) * (x - i));
 }
 

@@ -115,7 +115,7 @@ function escucharToques() {
     if (!isModoZoom()) { hacer(toggleKeyboard); return; }
     const candado = getBloqueoVista();
     if (isKeyboardOpen() || candado.panLocked || candado.zoomLocked) return;
-    const ir = (adonde) => hacer(() => window.__synthAnimateToPanel?.(adonde, 600));
+    const ir = (adonde) => hacer(() => window.__synthAnimateToPanel?.(adonde));
     if (!tecladoVivo()) { ir(ID_TECLADO); return; }
     const doble = antes && e.timeStamp - antes.t < DOBLE_TOQUE_MS && Math.hypot(e.clientX - antes.x, e.clientY - antes.y) < DOBLE_TOQUE_PX;
     if (doble) ir(null); else antes = { t: e.timeStamp, x: e.clientX, y: e.clientY };

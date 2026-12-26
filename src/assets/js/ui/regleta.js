@@ -15,7 +15,6 @@ import { isPipped } from './pipManager.js';
 import { proyeccionDe } from './proyeccionPanel.js';
 import { RegletaClavijas } from './regletaClavijas.js';
 
-const ACERCAR_MS = 600;
 /** Si el panel ya se ve al menos así de ancho, no se mueve la vista: una parte del ancho de la ventana. */
 const DE_CERCA = 0.85;
 /** Lo que se espera a ver si un toque de lejos es doble, que acerca el panel sin más (ms). */
@@ -36,7 +35,7 @@ function acercar(panel) {
   const candado = getBloqueoVista();
   const p = proyeccionDe(panel);
   if (!p || candado.panLocked || candado.zoomLocked) return;
-  if (p.escala * 760 < window.innerWidth * DE_CERCA) window.__synthAnimateToPanel?.(panel, ACERCAR_MS);
+  if (p.escala * 760 < window.innerWidth * DE_CERCA) window.__synthAnimateToPanel?.(panel);
 }
 
 export function iniciarRegleta(app, { sistema = null } = {}) {

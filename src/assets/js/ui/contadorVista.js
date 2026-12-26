@@ -20,14 +20,14 @@ const CLAVE_HISTORIA = 'synthigme-contador-gestos';
 const CLAVE_PLEGADO = 'synthigme-contador-plegado';
 const HISTORIA = 5;
 const VERSION = typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : 'sin compilar';
-/** El recorrido de la prueba automática: [qué, panel (null, todo), ms]. */
+/** El recorrido de la prueba automática: [qué, panel (null, todo)]. */
 export const RECORRIDO = Object.freeze([
-  ['acercar al panel 3', 'panel-3', 2000],
-  ['recorrer hasta el panel 1', 'panel-1', 2000],
-  ['alejar', null, 2000],
-  ['acercar a la matriz 5', 'panel-5', 1600],
-  ['recorrer hasta el panel 7', 'panel-output', 1600],
-  ['alejar', null, 1600]
+  ['acercar al panel 3', 'panel-3'],
+  ['recorrer hasta el panel 1', 'panel-1'],
+  ['alejar', null],
+  ['acercar a la matriz 5', 'panel-5'],
+  ['recorrer hasta el panel 7', 'panel-output'],
+  ['alejar', null]
 ]);
 
 /**
@@ -196,14 +196,13 @@ export function iniciarContadorVista() {
     if (auto || medidor.enGesto() || !ir) return;
     auto = [];
     try {
-      if (veces() > 1.001) { ir(null, 400); await pausa(400); }
+      if (veces() > 1.001) await pausa(ir(null));
       await enReposo();
       auto.length = 0;
       const dichos = [];
-      for (const [que, panel, ms] of RECORRIDO) {
+      for (const [que, panel] of RECORRIDO) {
         const habia = auto.length;
-        ir(panel, ms);
-        await pausa(ms);
+        await pausa(ir(panel));
         await enReposo();
         const r = auto[habia];
         if (r) dichos.push(`${que}: ${lineaDeResumen(r)}${panel && vivo ? ` · ${vivo}` : ''}`);

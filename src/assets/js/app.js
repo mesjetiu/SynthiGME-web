@@ -162,6 +162,7 @@ import { triggerEasterEgg, initEasterEggTrigger } from './ui/easterEgg.js';
 import { initPipManager, restorePipState, clearRememberedPipConfigs } from './ui/pipManager.js';
 import { initMuebleView } from './ui/muebleView.js';
 import { contadorPedido, iniciarContadorVista } from './ui/contadorVista.js';
+import { iniciarPruebaViajes } from './ui/pruebaViajes.js';
 import { crearPantallaCarga } from './ui/pantallaCarga.js';
 import { getVistaHibrida } from './ui/vistaHibrida.js';
 import { initKeyboardWindow } from './ui/keyboardWindow.js';
@@ -1815,6 +1816,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     initViewportNavigation();
     // Contador de fotogramas para medir en un móvil de verdad (?contador=1)
     if (contadorPedido()) iniciarContadorVista();
+    // Y para elegir cómo viaja la vista sola (?viajes=1)
+    iniciarPruebaViajes();
     
     // Inicializar sistema PiP (paneles flotantes)
     initPipManager();
@@ -1859,7 +1862,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       await perfMonitor.captureSnapshot('post-app-init');
     }
     // La vista general entera, antes de que se vea: después sería un salto
-    window.__synthAnimateToPanel?.(null, 0);
+    window.__synthAnimateToPanel?.(null, { sinViaje: true });
     carga.arrancando(1);
     arrancada = true;
   } catch (err) {

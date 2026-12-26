@@ -12,6 +12,8 @@ import {
   empezarTransicionAplanado, avanzarAplanado, isAplanadoEnTransicion, getAplanadoObjetivo
 } from '../utils/muebleState.js';
 import { APLANADO, aplanadoEnCurso, cajaDeAbrir, cajaEntera, desplazamientoAnclado, miraDeLaVista, planoSegunEscala } from '../utils/muebleGeometry.js';
+import { crearViaje } from '../utils/viajeVista.js';
+import { maneraDeViajar } from '../ui/pruebaViajes.js';
 import { factorDePellizco } from '../utils/pellizco.js';
 import { actualizarCabeceras } from '../ui/cabecerasMatriz.js';
 import { crearMinimapa } from '../ui/minimapa.js';
@@ -344,6 +346,11 @@ export function initViewportNavigation({ outer, inner } = {}) {
     const objetivo = getAplanadoObjetivo();
     const hasta = planoSegunEscala(scale / escalaDeEncaje(), objetivo === 1) ? 1 : 0;
     if (hasta === objetivo) return;
+    animarAplanadoHasta(hasta, ancla);
+  }
+
+  /** Empieza la animación del aplanado, por tiempo, desde el de ahora. */
+  function animarAplanadoHasta(hasta, ancla) {
     const inicio = document.timeline?.currentTime ?? performance.now();
     animacionAplanado = { desde: getAplanado(), hasta, inicio, ancla };
     empezarTransicionAplanado(hasta, { duracion: APLANADO.duracionMs, inicio });
@@ -393,6 +400,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   window.__synthNavState = {
     get scale() { return scale; },
+    /** ¿Va la vista sola a algún sitio? */
+    get viajando() { return viaje !== null; },
     escalaDeAjuste,
     escalaDeEncaje,
     getMinScale,
@@ -405,15 +414,15 @@ export function initViewportNavigation({ outer, inner } = {}) {
   /**
    * Anima el zoom/pan hacia un panel específico o vuelve a vista general.
    * @param {string|null} panelId - ID del panel a enfocar, o null para vista general
-   * @param {number} duration - Duración de la animación en ms (default 1000)
-   * @param {object} [detalle] - algo del panel que ha de verse bien (los tutoriales): su caja en px del
+   * @param {object} [detalle] - con `sinViaje`, llega sin animación; con `zona`, algo del panel que ha de verse bien (los tutoriales): su caja en px del
    *   panel (`ancho`: cuántos mide; si no se dice, 760), el tamaño mínimo que ha de tener su lado corto (px) y la
    *   parte libre de la ventana
    * @param {{x:number, y:number, w:number, h:number}} detalle.zona
    * @param {number} detalle.lado
    * @param {{x:number, y:number, w:number, h:number}} detalle.libre
+   * @returns {number} lo que durará el viaje (ms)
    */
-  function animateToPanel(panelId, duration = 1000, detalle = null) {
+  function animateToPanel(panelId, { sinViaje = false, ...detalle } = {}) {
     metricsDirty = true;
     refreshMetrics();
     
@@ -432,7 +441,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     
     if (panelId) {
       const panelEl = document.getElementById(panelId);
-      if (!panelEl) return;
+      if (!panelEl) return 0;
       
       const panelRect = panelEl.getBoundingClientRect();
       const innerRect = inner.getBoundingClientRect();
@@ -467,7 +476,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       const scaledPanelHeight = panelHeight * targetScale;
       targetOffsetX = (currentOuterWidth - scaledPanelWidth) / 2 - panelLeft * targetScale;
       targetOffsetY = (currentOuterHeight - scaledPanelHeight) / 2 - panelTop * targetScale;
-      if (detalle) {
+      if (detalle.zona) {
         const vista = vistaDeDetalle({
           panel: { x: panelLeft, y: panelTop, w: panelWidth, h: panelHeight }, escala: targetScale, maxima: maxScale,
           ventana: { w: currentOuterWidth, h: currentOuterHeight }, ...detalle
@@ -489,59 +498,106 @@ export function initViewportNavigation({ outer, inner } = {}) {
       userHasAdjustedView = false;
     }
     
-    viajar({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY }, duration);
+    return viajar({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY }, { sinViaje });
   }
 
-  /** El viaje que manda: si empieza otro, el de antes se deja. */
-  let viaje = 0;
+  /** El viaje en marcha, o null: { raf, hasta (el aplanado al que va, o null) }. */
+  let viaje = null;
+  /** Con «reducir movimiento» en el sistema, la vista llega sin viaje. */
+  const sinMovimiento = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  /** Lleva la vista a otra, animada. El primer fotograma puede traer una hora anterior a la de salida: cuenta como el principio. */
-  function viajar({ scale: targetScale, offsetX: targetOffsetX, offsetY: targetOffsetY }, duration) {
-    const este = ++viaje;
-    const startScale = scale;
-    const startOffsetX = offsetX;
-    const startOffsetY = offsetY;
-    const startTime = performance.now();
-    
-    function easeInOutCubic(t) {
-      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    }
-    
-    function animateStep(currentTime) {
-      if (este !== viaje) return;
-      const elapsed = currentTime - startTime;
-      const progress = duration > 0 ? Math.min(Math.max(elapsed / duration, 0), 1) : 1;
-      const eased = easeInOutCubic(progress);
-      
-      scale = startScale + (targetScale - startScale) * eased;
-      offsetX = startOffsetX + (targetOffsetX - startOffsetX) * eased;
-      offsetY = startOffsetY + (targetOffsetY - startOffsetY) * eased;
-      actualizarAplanado();
-      
-      render();
-      
-      if (progress < 1) {
-        requestAnimationFrame(animateStep);
-      } else {
-        scheduleLowZoomUpdate();
-        scheduleRasterize();
-        scheduleViewportSave();
-        // DESACTIVADO: botón de zoom en panel
-        // if (typeof updatePanelZoomButtons === 'function') {
-        //   updatePanelZoomButtons();
-        // }
+  /**
+   * Lleva la vista a otra. Todos los viajes automáticos pasan por aquí, con la misma regla
+   * (utils/viajeVista.js): el tiempo sale de lo lejos que se va, no de quién lo pide. El mueble se
+   * aplana (o vuelve a su perspectiva) con la misma curva y a la vez, según adónde se llega.
+   * @returns {number} lo que dura (ms)
+   */
+  function viajar(destino, { sinViaje = false } = {}) {
+    if (viaje) cancelAnimationFrame(viaje.raf);
+    stopViewportKeyboardZoom();
+    stopViewportWheelZoom();
+    const { duracion, curva, en } = crearViaje({ scale, offsetX, offsetY }, destino,
+      { w: metrics.outerWidth, h: metrics.outerHeight }, maneraDeViajar());
+    const este = viaje = { raf: 0, hasta: null };
+    const conMueble = isModoZoom() && isVistaMueble();
+    const plano = conMueble && planoSegunEscala(destino.scale / escalaDeEncaje(), getAplanadoObjetivo() === 1) ? 1 : 0;
+    const desdePlano = getAplanado();
+    const aplana = conMueble && (desdePlano !== plano || isAplanadoEnTransicion());
+    let inicio = null;
+
+    const poner = (t) => {
+      ({ scale, offsetX, offsetY } = en(t));
+      if (este.hasta !== null) {
+        if (t < 1) moverAplanado(aplanadoEnCurso(desdePlano, plano, t, APLANADO.pasosDeViaje, curva), null);
+        else setAplanado(plano);
       }
-    }
-    
+      render();
+    };
+    const llegar = () => {
+      viaje = null;
+      scheduleLowZoomUpdate();
+      scheduleRasterize();
+      scheduleViewportSave();
+    };
+
     cancelRasterize();
     // Ocultar tooltips de knobs/sliders: el contenido se mueve bajo el puntero
     // y no se dispara pointerleave, dejando el tooltip activo indefinidamente.
     dismissViewportTransientUi();
-    requestAnimationFrame(animateStep);
+    // La animación del aplanado que hubiera en marcha (un pellizco) la sigue el viaje
+    animacionAplanado = null;
+    if (aplana) este.hasta = plano;
+
+    if (sinViaje || duracion === 0 || sinMovimiento()) {
+      // En el fotograma siguiente: quien lo pide puede estar aún colocando cosas
+      este.raf = requestAnimationFrame(() => {
+        poner(1);
+        llegar();
+      });
+      return 0;
+    }
+
+    const paso = (ahora) => {
+      if (este !== viaje) return;
+      if (inicio === null) {
+        inicio = ahora;
+        if (aplana) empezarTransicionAplanado(plano, { duracion, inicio, curva, pasos: APLANADO.pasosDeViaje });
+      }
+      const t = Math.min(1, Math.max(0, (ahora - inicio) / duracion));
+      poner(t);
+      if (t < 1) este.raf = requestAnimationFrame(paso);
+      else llegar();
+    };
+    este.raf = requestAnimationFrame(paso);
+    return duracion;
   }
-  
-  /** Lo que dura el viaje a donde se pulsa en el minimapa. */
-  const VIAJE_AL_PUNTO_MS = 350;
+
+  /**
+   * Para el viaje donde esté: han apoyado un dedo, movido la rueda o pulsado una tecla, y manda
+   * eso. El aplanado a medias se acaba con su animación de siempre, sin mover lo que hay bajo `ancla`.
+   */
+  function pararViaje(ancla = null) {
+    if (!viaje) return;
+    cancelAnimationFrame(viaje.raf);
+    const aMedias = viaje.hasta;
+    viaje = null;
+    focusedPanelId = null;
+    markUserAdjusted();
+    if (aMedias !== null) {
+      const hasta = planoSegunEscala(scale / escalaDeEncaje(), aMedias === 1) ? 1 : 0;
+      animarAplanadoHasta(hasta, ancla ?? { x: metrics.outerWidth / 2, y: metrics.outerHeight / 2 });
+    }
+    scheduleLowZoomUpdate();
+    scheduleRasterize();
+  }
+
+  /** Lo que se apoya durante un viaje lo para, salvo con la vista bloqueada: no se podría acabar a mano. */
+  function pararConElDedo(ev) {
+    if (!viaje || navLocks.panLocked || navLocks.zoomLocked || esDeTeclaViva(ev.target)) return;
+    const r = outer.getBoundingClientRect();
+    pararViaje({ x: ev.clientX - r.left, y: ev.clientY - r.top });
+  }
+  outer.addEventListener('pointerdown', pararConElDedo, true);
 
   /** Lleva la vista, sin cambiar el zoom, a un sitio del Synthi (px de la vista), hasta donde deja el tope. */
   function animarAPunto(punto) {
@@ -554,7 +610,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     [offsetX, offsetY] = [antesX, antesY];
     focusedPanelId = null;
     markUserAdjusted();
-    viajar(destino, VIAJE_AL_PUNTO_MS);
+    viajar(destino);
   }
 
   window.__synthAnimateToPanel = animateToPanel;
@@ -1006,6 +1062,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   function fitContentToViewport() {
     if (!outer || !inner) return;
+    if (viaje) cancelAnimationFrame(viaje.raf);
+    viaje = null;
     // Con todo a la vista, el mueble con su perspectiva
     if (isModoZoom() && isVistaMueble()) setAplanado(0);
     refreshMetrics();
@@ -1373,6 +1431,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       return true;
     }
 
+    pararViaje();
     const now = globalThis.performance?.now?.() ?? Date.now();
     const directionChanged = viewportKeyboardZoomState.direction !== direction;
     viewportKeyboardZoomState.direction = direction;
@@ -1451,6 +1510,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
         return;
       }
       if (isModoZoom() && navLocks.panLocked) return;
+      pararViaje();
       cancelRasterize();
       const stepX = (metrics.outerWidth || outer.clientWidth) * ARROW_PAN_FACTOR;
       const stepY = (metrics.outerHeight || outer.clientHeight) * ARROW_PAN_FACTOR;
@@ -1610,6 +1670,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
       }
       ev.preventDefault();
       if (navLocks.zoomLocked) return;
+      pararConElDedo(ev);
       const lineHeight = 16;
       const deltaUnit = ev.deltaMode === 1 ? lineHeight : (ev.deltaMode === 2 ? (metrics.outerHeight || outer.clientHeight) : 1);
       viewportWheelZoomState.pendingDelta += ev.deltaY * deltaUnit;
@@ -1627,6 +1688,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     }
     ev.preventDefault();
     if (navLocks.panLocked) return;
+    pararConElDedo(ev);
     cancelRasterize();
     const lineHeight = 16;
     const deltaUnit = ev.deltaMode === 1 ? lineHeight : (ev.deltaMode === 2 ? (metrics.outerHeight || outer.clientHeight) : 1);
@@ -2014,7 +2076,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
     
     // En un panel, se sigue en él, encajado a la ventana nueva
     if (focusedPanelId) {
-      animateToPanel(focusedPanelId, 200);
+      animateToPanel(focusedPanelId);
       return;
     }
     fitContentToViewport();
@@ -2048,6 +2110,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   document.addEventListener('synth:zoomIn', () => {
     if (zoomEchado()) return;
+    pararViaje();
     stopViewportWheelZoom();
     metricsDirty = true;
     refreshMetrics();
@@ -2063,6 +2126,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   document.addEventListener('synth:zoomOut', () => {
     if (zoomEchado()) return;
+    pararViaje();
     stopViewportWheelZoom();
     metricsDirty = true;
     refreshMetrics();
@@ -2078,6 +2142,7 @@ export function initViewportNavigation({ outer, inner } = {}) {
 
   document.addEventListener('synth:zoomReset', () => {
     if (zoomEchado()) return;
+    pararViaje();
     stopViewportWheelZoom();
     cancelRasterize();
     metricsDirty = true;
@@ -2328,7 +2393,7 @@ export function setupPanelDoubleTapZoom() {
         const nav = window.__synthNavState;
         const ampliado = nav.scale / nav.escalaDeEncaje() > APLANADO.volver;
         if (!ampliado && !panelId) return;
-        window.__synthAnimateToPanel?.(ampliado ? null : panelId, 600);
+        window.__synthAnimateToPanel?.(ampliado ? null : panelId);
         return;
       }
       window.__synthToggleRememberedPip?.(panelId);

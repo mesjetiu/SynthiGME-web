@@ -156,12 +156,13 @@ export function setAplanado(valor) {
 /**
  * Empieza la animación del aplanado desde el de ahora hasta `hasta` (0 o 1).
  * Avisa con synth:aplanadoTransicion: la vista del mueble anima sus piezas en
- * el compositor desde `inicio` (tiempo de document.timeline) durante `duracion`.
+ * el compositor desde `inicio` (tiempo de document.timeline) durante `duracion`. En un viaje
+ * de la vista, con la `curva` del viaje, en tantos `pasos`.
  */
-export function empezarTransicionAplanado(hasta, { duracion, inicio }) {
+export function empezarTransicionAplanado(hasta, { duracion, inicio, curva, pasos }) {
   const h = hasta >= 1 ? 1 : 0;
   transicion = { hasta: h };
-  avisar('synth:aplanadoTransicion', { desde: aplanado, hasta: h, inicio, duracion });
+  avisar('synth:aplanadoTransicion', { desde: aplanado, hasta: h, inicio, duracion, ...(curva && { curva, pasos }) });
 }
 
 /** Un fotograma de la animación: el valor de ahora, sin avisos (las piezas ya se mueven solas). */

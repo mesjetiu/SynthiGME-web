@@ -48,8 +48,7 @@ const ui = es.ui;
 
 /** Cada cuánto se mira si el paso está hecho (ms). */
 const MIRAR_MS = 200;
-/** Lo que tarda la vista en llegar, y «Hazlo por mí» en mover un mando (ms). */
-const VIAJE_MS = 900;
+/** Lo que tarda «Hazlo por mí» en mover un mando (ms). */
 const GIRO_MS = 700;
 const JUEGO_MS = 1800;
 /** Cuánto dura cada tecla de «Hazlo por mí», y lo que hay entre una y otra (ms). */
@@ -602,11 +601,11 @@ class Sesion {
   _irAVer(que) {
     const { panel, zona } = moduloDe(que) ?? {};
     if (!panel || panel === que) {
-      window.__synthAnimateToPanel(panelDeVista(que), VIAJE_MS);
+      window.__synthAnimateToPanel(panelDeVista(que));
       return;
     }
     const libre = this._libre();
-    window.__synthAnimateToPanel(panel, VIAJE_MS, { zona, lado: ladoDeCerca(zona, libre), libre });
+    window.__synthAnimateToPanel(panel, { zona, lado: ladoDeCerca(zona, libre), libre });
   }
 
   /** ¿Se está viendo de cerca eso (o el Synthi entero)? */
@@ -653,7 +652,7 @@ class Sesion {
 
   _verEntero() {
     this._libre();
-    if (isModoZoom()) window.__synthAnimateToPanel(null, VIAJE_MS);
+    if (isModoZoom()) window.__synthAnimateToPanel(null);
   }
 
   /** Señalado un aparato: lo que se enciende está en paneles distintos y solo se ve de lejos, sin el aro encima. */
@@ -701,12 +700,11 @@ class Sesion {
     const libre = this._libre();
     const lado = LADO[clase(this._ahora)][this._dedo ? 'dedo' : 'raton'];
     if (flujoDe(this._ahora)) this._verEntero();
-    else window.__synthAnimateToPanel(panel, VIAJE_MS, { zona, ancho: anchoDe(panel), lado, libre });
+    else window.__synthAnimateToPanel(panel, { zona, ancho: anchoDe(panel), lado, libre });
     // Y a que llegue: lo que se haga se ha de ver
     const tope = performance.now() + LLEGAR_MS;
-    const llega = performance.now() + VIAJE_MS;
     do await fotograma();
-    while (performance.now() < llega || (performance.now() < tope && (hibridaEnMovimiento() || isAplanadoEnTransicion())));
+    while (performance.now() < tope && (window.__synthNavState?.viajando || hibridaEnMovimiento() || isAplanadoEnTransicion()));
   }
 
   /** ¿Se ha ido de la vista, o lo tapa la tarjeta? */

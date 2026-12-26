@@ -78,7 +78,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **hecho** (26-dic-2026): publicada en S3b |
 | **S3b** | La pantalla de carga más viva, segunda parte: lo que se mueve, dibujado en un worker, para que no alargue la espera; probarla en Firefox y WebKit, y publicarla. Desde la rama `s3` | **hecho** (26-dic-2026): publicada; no alarga la espera. Cifras, en su sección |
 | S3c | La pantalla de carga, en el móvil de Carlos: «en el último momento es cuando aparece todo», y tenía que ir poco a poco (26-dic-2026) | **publicada, sin medir en su móvil** (26-dic-2026): se llena poco a poco desde el principio; falta medirla allí, cuando Carlos lo diga. En su sección, cómo |
-| S3d | La pantalla de carga, en un aparato lento: con el procesador frenado ×2,5 no crece nada hasta los 2,5 s, y ×4 hasta los 4 (medido por la directora en lo publicado; sin frenar, desde los 0,3 s) | **en curso** (26-dic-2026) |
+| S3d | La pantalla de carga, en un aparato lento: con el procesador frenado ×2,5 no crecía nada hasta los 2,5 s, y ×4 hasta los 4 | **publicada, sin medir en su móvil** (26-dic-2026): crece desde antes de 0,5 s con cualquier freno, y la espera es la misma |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
 | A9 | Tutoriales del control por voltaje, primera mitad: un mando que se mueve solo y el trémolo (6.1 y 6.3) | **hecho** (26-dic-2026), versión `0.10.0-20261226.132652`: medidos, y recorridos solos y con las manos; con un dibujo nuevo, el volumen que sube y baja |
 | A9a | Tutorial del control por voltaje: el joystick (6.4) | **hecho** (26-dic-2026), versión `0.10.0-20261226.145537`: medido, y recorrido solo y con las manos |
@@ -587,6 +587,16 @@ nueva, bajada dos minutos antes de decirlo). Y en la nueva, los paneles llegan a
 - **La espera, igual** (`coste_carga.mjs`, medianas en ms; la publicada, dos veces). Con dos núcleos, 8 pasadas: escena, 5399 y 5365 la de antes y 5419 la nueva. Frenado ×4, 4 pasadas: 14193 y 13305 frente a 13502. El navegador
   entero gasta un 4-5 % más de procesador con dos núcleos.
 - **Probada** en Chromium, Firefox y WebKit, de pie y tumbado, quieta con «reducir movimiento», y en el escritorio sin empaquetar.
+
+**En un aparato lento (S3d, 26-dic-2026).** Con el procesador frenado no crecía nada hasta los 2,5-4 s; solo se movía el punto de la línea, que es CSS.
+- **La causa: una carrera.** Un worker necesita a la página libre para nacer y para recibir el lienzo, y el arranque (`DOMContentLoaded` en `app.js`) empezaba unos milisegundos después de crearlo. Si ganaba el arranque, el lienzo,
+  mandado a los 0,06-0,12 s, le llegaba a los 1,5 (×2,5) o 2,5 s (×4). Ni leer `app.js` (decenas de ms) ni el freno, que no toca al worker, tenían que ver.
+- **El arreglo.** El arranque espera a `carga.enMarcha()`: el primer fotograma del worker y dos de la página, con un tope de 0,8 s; si va quieta o el worker falla, no espera. Con un fotograma hubo un parón de 2 s en la primera visita;
+  con dos no se ha repetido en 11 cargas, aunque no se ha visto por qué pasó.
+- **El paso.** La primera vez se cuenta con 8 s y no con 5, y ningún panel tarda más de 2,4 s en formarse: en una carga de 16 s iba tan despacio que parecía parada.
+- **Medido** (`design/primera-visita/carga_crece.mjs`, que mira solo los paneles). Mayor rato sin crecer, primera y segunda visita: ×2,5, de 1,4 y 3,0 s a 0,15 y 0,14; ×4, de 2,9 y 2,9 a 0,26 y 0,20. Empieza siempre antes de 0,5 s. De
+  once primeras visitas a ×4, una con la máquina tranquila se pasó del medio segundo por poco (0,53), y cuatro con ella ahogada (cargas de 20-31 s), hasta 1,1 s y casi siempre a media carga.
+- **La espera, igual** (`coste_carga.mjs`, medianas en ms; la de antes, dos veces). Dos núcleos, 8 pasadas: 5121 y 5144 la de antes y 5085 la nueva. Frenado ×4, 6 pasadas: 15027 y 14763 frente a 14866.
 
 **Lo que falta: medirla en su móvil**, antes y después, con permiso para ese momento. `design/primera-visita/carga_movil.mjs`, con lo aprendido el 26-dic-2026:
 - La pestaña la ha de abrir el sistema (`MOVIL=<serie de adb>`, y un `vacia.html` en la carpeta que se sirve). La que abre CDP dice estar a la vista y no recibe fotogramas, y la carga acaba en «atasco» sin que sea un fallo.

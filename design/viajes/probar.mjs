@@ -38,6 +38,7 @@ for (const [tam, width, height] of [['pc', 1180, 820], ['tumbado', 764, 324], ['
       await p.waitForTimeout(300);
       const antes = await leer();
       await hacer();
+      await p.waitForTimeout(100); // en Firefox la rueda llega después de pedirla
       const a = await leer(); await p.waitForTimeout(700); const b = await leer();
       dice(antes.va && !a.va && Math.abs(a.s / b.s - 1) < 0.02, `${tam}: ${que} lo para (iba: ${antes.va}; ${a.s.toFixed(3)} → ${b.s.toFixed(3)})`);
       if (que === 'dedo') {

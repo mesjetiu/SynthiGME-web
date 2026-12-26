@@ -53,7 +53,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **hecho** (25-dic-2026) |
 | S2c | Lo que quedó del repaso del diseño, primera parte: **los cierres**, uno solo para todas las ventanas (punto 4 de «Lo que queda, mirado y sin hacer», en «S2») | **hecho y publicado** (26-dic-2026) |
-| S2d | Lo que quedó del repaso, segunda parte: los amarillos sueltos y «Sobrescribir», los iconos del menú de las notas y la sala con el móvil tumbado (puntos 5 a 7, con su plan). Y comprobar si el menú del texto de una nota se queda abierto encima de Ajustes después de Escape, o es del guion | **en curso** (26-dic-2026) |
+| S2d | Lo que quedó del repaso, segunda parte: los amarillos sueltos y «Sobrescribir», los iconos del menú de las notas y la sala con el móvil tumbado (puntos 5 a 7, con su plan). Y comprobar si el menú del texto de una nota se queda abierto encima de Ajustes después de Escape, o es del guion | **hecho y publicado** (26-dic-2026) |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | **E1b** | Cómo está el Synthi, segunda parte: la pestaña «Avisos», con el informe para copiar | **hecho** (26-dic-2026) |
 | **E1c** | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | **hecho** (26-dic-2026) |
@@ -523,12 +523,10 @@ Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descripti
      invitación de la primera visita; las cabeceras, a 48 px. La barra de los paneles sueltos pasa de 30 a 44 px (`PIP_MARCO` y `.pip-marco`), y el borde de estirarlos acaba donde empieza la ×. «Salir» y «Ahora no», con forma de botón.
      Una ventana nueva usa `crearCierre` y no le cambia el tamaño: lo vigila `tests/ui/cierre.test.js`. `design/repaso/cierres.mjs` las abre todas, mide la × y las cierra con ratón, dedo y Escape. La de la sesión, «Cómo está el Synthi»,
      el registro OSC y los paneles sueltos no se cierran con Escape, ni antes ni ahora. Junto al borde de la ×, si hay un mando justo detrás, Chromium le da el toque al mando: a 12 px del centro ya no pasa.
-   - *5, los amarillos.* En `main.css`, `#ffd54f`, `#ffe082` y `rgba(255, 213, 79, …)` desde `.sesion-avance` hasta el final de Patches; «Sobrescribir» es el `#90caf9` de su regla. **No son sueltos** los de
-     los pines, los paneles y el brillo de los mandos (`--glow-*`), ni el azul del registro, que distingue lo que entra de lo que sale.
-   - *6, las notas.* Todo pasa por `createNoteMenuItem` (`panelNotes.js`), con tres menús: el de la vista, el del texto y el de la nota. Los iconos de los otros están en `contextMenuManager.js` y no se exportan;
-     para negrita, cursiva y alinear no hay ninguno en la aplicación.
-   - *7, la sala.* Tumbada, «Cerrar» y «Entrar» ya se quedan abajo, a la vista; lo que falta es que se note que hay más: «Este aparato» queda debajo y nada lo dice.
-   - *Por comprobar.* En las capturas de ordenador, el menú del texto de una nota sigue abierto encima de Ajustes y de Patches después de Escape: puede ser del programa o del guion.
+   - *5, los amarillos.* **Hecho** (S2d, 26-dic-2026): todos `--ventana-acento`, y «Sobrescribir», un botón corriente. Los de los pines, los paneles y `--glow-*`, y el azul del registro, no eran sueltos y siguen.
+   - *6, las notas.* **Hecho** (S2d). `ui/iconosNotas.js`: los doce de sus tres menús; el de los paneles usa de ahí los dos suyos.
+   - *7, la sala.* **Hecho** (S2d). Tumbada cabe entera para entrar (los dos campos en una línea). Dentro, con otros aparatos, no cabe: lo dice una flecha encima de los botones (`.hay-mas`), en cualquier tamaño.
+   - *El menú de una nota y Escape.* **Era del programa, arreglado** (S2d): el texto de la nota para las teclas, y el menú no se enteraba. Ahora escucha en captura; un menú nuevo sobre algo que se escribe ha de hacer lo mismo.
    - *Sin mirar.* `caja-conexiones`, arreglado (S2c); `contextual-pin` abre el menú del panel, no el de los colores; `menu-sesion`, bien.
 
 ## S3. La pantalla de carga, que sorprenda

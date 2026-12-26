@@ -89,6 +89,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   derecha, como en el aparato.
 - **Los textos de los paneles 3 y 4, en su sitio**: los rótulos, en el eje de su mando y, en el 4, todos a la misma altura (se llevaban hasta 2 px), y los títulos, en el centro de su barra negra.
 - **Los ▼ del panel 4, sin tocar su rótulo**: los de los mandos con − y +, 1,5 px más abajo, como en el aparato. Las flechas de los dos ENVELOPE FOLLOWER, a la altura de las de los demás. En el panel 7, FILTER, a la misma altura que PAN.
+- **Los menús de las notas llevan iconos**, como los de los paneles y los mandos. En Patches, «Sobrescribir» es un botón corriente (era el único azul), y los amarillos que quedaban sueltos en las ventanas son el de siempre.
+- **La sala, con el móvil tumbado, cabe entera**: el nombre de la sala y el de este aparato, uno al lado del otro. Dentro, si hay más de lo que se ve, lo dice una flecha encima de los botones.
 - **Las ventanas, de una sola familia**: las preguntas, la sala, la sesión, el registro OSC, Patches y los menús contextuales llevan el fondo, el borde y la letra de Ajustes y del menú ☰. En el móvil, las preguntas ya no llegan de borde a borde ni los avisos largos salen en una columna; y en Safari se lee el desplegable de la sesión.
 - **La pantalla de carga enseña lo que carga**: el Synthi a línea, donde se enciende cada pieza y cada panel cuando ya está hecho, y debajo, lo que está haciendo en ese momento. Cae justo encima de la escena,
   así que al quitarse no salta. Si algo tarda o no llega, lo dice. En los siete idiomas.
@@ -216,6 +218,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Escape cierra el menú de una nota mientras se escribe en ella.** Se quedaba abierto, y encima de lo que se abriera después.
 - **De dos dedos a uno**: al ampliar con dos dedos y levantar uno, la vista se sigue desplazando con el que queda.
 - **Los carteles, con el dedo**: el de un interruptor, un selector, un botón o un voltímetro se queda unos segundos tras tocarlo, ya con el valor nuevo. Antes se iba al levantar el dedo.
 - **Los interruptores de los voltímetros** mueven la palanca a la vez que los demás: antes cargaban su imagen en cada toque.

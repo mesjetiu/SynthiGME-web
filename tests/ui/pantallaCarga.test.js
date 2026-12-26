@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { crearPantallaCarga, FUNDIDO_MS, PARTE_ARRANQUE } from '../../src/assets/js/ui/pantallaCarga.js';
 import { dibujoDeCarga, estiloDeCarga } from '../../src/assets/js/utils/dibujoCarga.js';
-import { prepararCarga } from '../../src/assets/js/ui/lienzoDeCarga.js';
+import { prepararCarga, TOPE_LISTO_MS } from '../../src/assets/js/ui/lienzoDeCarga.js';
 import { crearVida, ENTRE_DOS, VOCES } from '../../src/assets/js/utils/vidaDeCarga.js';
 import { calcularMueble, PANELES_PUPITRE } from '../../src/assets/js/utils/muebleGeometry.js';
 import { STORAGE_KEYS } from '../../src/assets/js/utils/constants.js';
@@ -273,6 +273,31 @@ describe('pantalla de carga', () => {
       const html = readFileSync('src/index.html', 'utf8');
       assert.ok(html.indexOf('js/carga.js') > 0 && html.indexOf('js/carga.js') < html.indexOf('js/app.js'));
       for (const f of ['src/sw.js', 'scripts/build.mjs']) assert.match(readFileSync(f, 'utf8'), /assets\/js\/carga\.js/);
+    });
+
+    it('el arranque espera a que el worker pinte, con tope: si no, no se movía nada hasta que acababa', async () => {
+      const obreros = conWorker();
+      const cuando = async (carga) => { const t = performance.now(); await carga.enMarcha(); return performance.now() - t; };
+      let carga = crearPantallaCarga({ escena, doc });
+      let libre = false;
+      const enMarcha = carga.enMarcha().then(() => { libre = true; });
+      await espera(60);
+      assert.equal(libre, false, 'aún no ha pintado');
+      obreros[0].onmessage({ data: 'listo' });
+      await enMarcha;
+      assert.ok(doc.getElementById('splash').classList.contains('splash--viva'));
+      // Uno que no contesta nunca no se queda con la carga
+      carga = crearPantallaCarga({ escena, doc });
+      const tope = await cuando(carga);
+      assert.ok(tope > TOPE_LISTO_MS - 100 && tope < TOPE_LISTO_MS + 300, `${tope} ms`);
+      // Y roto, o quieta, no se espera a nada
+      carga = crearPantallaCarga({ escena, doc });
+      obreros[2].onerror({ message: 'roto' });
+      assert.ok(await cuando(carga) < 100);
+      // En app.js, antes de ponerse con nada de lo que tarda
+      const app = readFileSync('src/assets/js/app.js', 'utf8');
+      const arranque = app.slice(app.indexOf("addEventListener('DOMContentLoaded'"));
+      assert.ok(arranque.indexOf('await carga.enMarcha()') > 0 && arranque.indexOf('await carga.enMarcha()') < arranque.indexOf('initI18n()'));
     });
 
     it('quieta no se mueve, viva sí, y cada vez es distinta', () => {

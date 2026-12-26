@@ -144,6 +144,8 @@ export function crearPantallaCarga({ escena, doc = document, t = (clave) => clav
   }
 
   return {
+    /** Se cumple cuando ya se mueve sola: ocupar la página antes la deja parada hasta que el arranque acabe. */
+    enMarcha: async () => { await vida?.lista; },
     /** El arranque, de 0 a 1, y lo que se pone a hacer. */
     arrancando: (parte, paso) => { poner(parte * PARTE_ARRANQUE); if (paso) decir(t(paso)); },
     /** El arranque ha acabado: se quita en cuanto la escena esté entera. */

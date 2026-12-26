@@ -14,9 +14,11 @@ import { createLogger } from '../utils/logger.js';
 const log = createLogger('LienzoDeCarga');
 /** Más puntos por px no se notan en líneas que se mueven, y en un móvil cuestan el doble. */
 const ESCALA_MAX = 2;
-/** Lo que se cuenta que dura la carga la primera vez, y entre qué topes se cree lo que duró la última. */
-export const ESPERADA_MS = 5000;
+/** Lo que se cuenta que dura la carga la primera vez (de más: de menos, un aparato lento se queda parado con todo dibujado), y entre qué topes se cree lo que duró la última. */
+export const ESPERADA_MS = 8000;
 const ESPERADA_TOPES = [1500, 20000];
+/** Lo más que se espera a que el worker pinte: suele tardar menos de 0,1 s; más, solo con el equipo ahogado. */
+export const TOPE_LISTO_MS = 800;
 
 /** Lo que queda de carga, en segundos, si dura como la última: solo da el paso de la animación. */
 function loQueQueda(ventana) {
@@ -67,6 +69,12 @@ export function crearLienzoDeCarga({ dibujo, barra, g, dura }) {
   let obrero = null;
   let quieta = null;
   let pedido = false;
+  let yaPinta = null;
+  // El worker necesita a la página libre para nacer y para recibir el lienzo: quien venga a ocuparla, que espere a esto
+  const lista = new Promise(r => {
+    yaPinta = r;
+    ventana.setTimeout(r, TOPE_LISTO_MS);
+  });
 
   function nuevoLienzo() {
     lienzo?.remove();
@@ -88,7 +96,11 @@ export function crearLienzoDeCarga({ dibujo, barra, g, dura }) {
       aquietarse(error);
       return true;
     }
-    obrero.onmessage = () => splash?.classList.add('splash--viva');
+    obrero.onmessage = () => {
+      splash?.classList.add('splash--viva');
+      // Con el fotograma de la página que lo enseña ya mandado
+      ventana.requestAnimationFrame(() => ventana.setTimeout(yaPinta, 0));
+    };
     obrero.onerror = (suceso) => { suceso.preventDefault?.(); aquietarse(suceso.message); };
     return true;
   }
@@ -104,6 +116,7 @@ export function crearLienzoDeCarga({ dibujo, barra, g, dura }) {
 
   function quedarseQuieta() {
     splash?.classList.add('splash--viva');
+    yaPinta();
     quieta = crearVida(g, { quieta: true });
     paneles.forEach(id => quieta.llegar(id));
     quieta.avanzar(parte);
@@ -163,6 +176,8 @@ export function crearLienzoDeCarga({ dibujo, barra, g, dura }) {
   vigia?.observe(barra.parentElement);
 
   return {
+    /** Se cumple cuando ya se mueve sin la página, o al pasar el tope: antes no hay que ocuparla. */
+    lista,
     llegar(panel) { paneles.push(panel); contar({ panel }); },
     /** @param {number} hasta de 0 a 1 */
     avanzar(hasta) { parte = hasta; contar({ parte }); },

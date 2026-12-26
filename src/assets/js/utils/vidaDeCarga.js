@@ -29,9 +29,10 @@ const CERRARSE = 0.25;
 const LUZ = '#ffe9a3';
 /** Dos paneles que llegan juntos prenden, por lo menos, con esto entre uno y otro (en segundos). */
 export const ENTRE_DOS = 0.14;
-/** La parte de la espera en que van empezando a calentarse, y la que tarda cada uno. */
-const EMPEZAR = 0.55;
+/** La parte de la espera en que se calientan todos, y la que tarda cada uno; que en una larga, no pase de estos segundos. */
+const TODOS = 0.9;
 const CALENTARSE = 0.35;
+const CALENTARSE_MAX = 3;
 /** La luz de un panel que se calienta: al empezar y ya caliente. */
 const TIBIO = [0.45, 0.8];
 const BRASA = '#ff7a3c';
@@ -386,10 +387,11 @@ export function crearVida(g, { quieta = false, azar = Math.random } = {}) {
     calentar(ahora, dura) {
       if (quieta) return;
       const cola = Object.keys(VOCES).filter(id => g.huecos[id]).map(id => [azar(), id]).sort(([a], [b]) => a - b);
+      const tramo = Math.min(CALENTARSE_MAX, dura * CALENTARSE);
       cola.forEach(([, id], i) => {
         const panel = paneles.find(p => p.id === id) || crear(id);
-        panel.empieza = ahora + dura * EMPEZAR * i / cola.length;
-        panel.tramo = dura * CALENTARSE;
+        panel.empieza = ahora + (dura * TODOS - tramo) * i / cola.length;
+        panel.tramo = tramo;
       });
     },
     /** @returns {boolean} si es un panel, y nuevo */

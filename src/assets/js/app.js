@@ -1751,6 +1751,7 @@ initTelemetry();
 window.addEventListener('DOMContentLoaded', async () => {
   const empieza = Date.now();
   const carga = crearPantallaCarga({ escena: getVistaHibrida, t });
+  await carga.enMarcha();
   let arrancada = false;
   const perfBootstrapId = perfMonitor.isEnabled()
     ? await perfMonitor.beginScenario('bootstrap', { phase: 'DOMContentLoaded' })

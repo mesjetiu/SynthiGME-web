@@ -222,6 +222,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Las ventanas de los paneles, con el dedo**: al pasar de dos dedos a uno, el que queda la sigue moviendo, sin salto; poner el segundo ya no la devuelve a donde estaba, y levantar los dos juntos ya no la cierra. Y los mandos de las orillas
+  se tocan: los tapaban los bordes de estirarla, que ahora van por el marco.
 - **Escape cierra el menú de una nota mientras se escribe en ella.** Se quedaba abierto, y encima de lo que se abriera después.
 - **De dos dedos a uno**: al ampliar con dos dedos y levantar uno, la vista se sigue desplazando con el que queda.
 - **Los carteles, con el dedo**: el de un interruptor, un selector, un botón o un voltímetro se queda unos segundos tras tocarlo, ya con el valor nuevo. Antes se iba al levantar el dedo.

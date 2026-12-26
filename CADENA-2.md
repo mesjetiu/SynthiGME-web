@@ -71,7 +71,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **M2d** | **Los textos de los paneles 3 y 4, en su sitio.** Panel 3: VARIANCE, KEY y los demás rótulos de abajo, en el eje de su mando, y los 15 títulos, en el centro de su barra. Panel 4: los 21 rótulos, a la misma altura (iban de 41,2 a 43,3 px sobre su mando; los tres SLEW RATE, a la suya), los iguales con las mismas medidas, los títulos centrados, y las barras de un solo mando, en su eje y del mismo tamaño. FREQUENCY no se toca: lo corrido es el mando (abajo, a decidir). Los RANGE de los joysticks tampoco: así están en el aparato, para dejar sitio a la flecha | **paneles 3 y 4, hechos** (26-dic-2026); el 7, en M2e |
 | **M2e** | **Lo que quedaba.** Panel 7: FILTER, a la altura de PAN. Panel 4: los ▼ de los doce mandos con − y +, 1,5 px más abajo; medidos uno a uno, en la foto van a 40 px del centro y el dibujo los llevaba a 41,5, casi tocando el rótulo. Las flechas de los dos Envelope Follower, con el centro bueno de su mando (iban 1,6 px bajas). Las llaves HI/LO, medidas: la llave está 1 px a la derecha y 1 más arriba que en la foto; es el control y no se ha movido (abajo, a decidir). Lo fija `rotulosEnElEje.test.js`. Los paneles 3 y 4, mirados también en el móvil, tumbado y de pie, y en el escritorio (`design/repaso/escritorio.mjs`) | **hecho** (26-dic-2026) |
 | **I1** | **Los carteles de los interruptores y de los voltímetros, que con el dedo se queden unos segundos; y los interruptores de los voltímetros, que van lentos; y, al pasar de dos dedos a uno, que la vista se siga desplazando** (lo ha visto Carlos en su tablet el 25-dic-2026) | **hecho y publicado** (26-dic-2026), con el dedo en los tres navegadores (`design/sesion/tacto.mjs`); sin ver en su tablet. Lo que queda, en las ventanas flotantes, en I1b |
-| I1b | Lo que I1 dejó en las **ventanas flotantes**: que, al pasar de dos dedos a uno, la vista de la ventana se siga desplazando (`ui/pipManager.js`, otro código que el de la vista general); y que el HI/LO del primer oscilador se pueda tocar con el móvil tumbado, que lo tapa el borde de estirar la ventana (`pip-resize-edge--top`) | **en curso** (26-dic-2026) |
+| I1b | Lo que I1 dejó en las **ventanas flotantes**: que, al pasar de dos dedos a uno, la vista de la ventana se siga desplazando (`ui/pipManager.js`, otro código que el de la vista general); y que el HI/LO del primer oscilador se pueda tocar con el móvil tumbado, que lo tapa el borde de estirar la ventana (`pip-resize-edge--top`) | **hecho y publicado** (26-dic-2026), con el dedo en los tres navegadores (`design/sesion/ventana.mjs`); sin ver en su tablet |
 | **Z1** | **Los zooms automáticos, como el del doble toque, menos bruscos: analizar su movimiento y elegir velocidad, aceleración y frenada** (lo pidió Carlos el 25-dic-2026) | **hecho** (26-dic-2026); falta que Carlos elija entre A, B y C |
 | **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **hecho** (26-dic-2026): publicada en S3b |
 | **S3b** | La pantalla de carga más viva, segunda parte: lo que se mueve, dibujado en un worker, para que no alargue la espera; probarla en Firefox y WebKit, y publicarla. Desde la rama `s3` | **hecho** (26-dic-2026): publicada; no alarga la espera. Cifras, en su sección |
@@ -643,6 +643,17 @@ siempre; en la vista general, en un panel solo y en una ventana flotante; y el i
 - **Visto y sin tocar**: en una **ventana flotante**, de dos dedos a uno, el desplazamiento es otro código (`ui/pipManager.js`, solo lo empieza al posar el dedo) y no se ha probado. Y el HI/LO del primer oscilador, en la ventana de su panel en un
   móvil tumbado, no se puede tocar: lo tapa el borde de estirarla (`pip-resize-edge--top`). Ya pasaba antes.
 
+### Las ventanas flotantes (I1b, 26-dic-2026)
+
+- **De dos dedos a uno**: `seVaUnDedo`, en `ui/pipManager.js`, es el único sitio donde se va un dedo, y el que queda sigue moviendo la ventana, también si está sobre un mando (que no gira) o en el marco. La cuenta de los 50 ms y 10 px
+  está en `utils/relevoDeDedo.js`; la vista general aún lleva la suya, igual, en `viewportNavigation.js`: puede pasar a usar esta cuando no la esté tocando nadie.
+- **Tres fallos más del mismo gesto**: al poner el segundo dedo, la ventana volvía a donde estaba antes de moverla con el primero; si el sistema se quedaba con los dedos, el pellizco quedaba a medias; y levantar los dos dedos juntos contaba como doble
+  toque y la cerraba.
+- **Los bordes de estirarla** tapaban 18 px por dentro: mandos de casi todos los paneles, no solo el HI/LO (en el 1, 2 y 3, más de la mitad de la columna de cada lado; en el 3, enteros). Ahora, con el dedo, van por fuera, en el marco (18 px, 12 arriba), y por
+  dentro se estira por la chapa que haya junto al borde: donde hay un mando manda él. Con ratón, igual que antes.
+- **Los carteles**, en la ventana, duran lo suyo: comprobado con `tacto.mjs`, sin tocar nada.
+- **Al probar**: Chromium da el toque al mando más cercano si se cae a su lado; y el WebKit de Playwright, al levantar un dedo, dice que no queda ninguno (`conDedo.mjs` lo corrige).
+
 ## Z1. Los zooms automáticos
 
 Carlos, 25-dic-2026: «los zooms automáticos, como los de doble click, son demasiado bruscos. Puedes analizar su movimiento y velocidad y determinar lo ideal? También aceleración, curvas de aceleración y frenada, etc.»
@@ -845,7 +856,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 - **Los zooms, en la tablet** (Z1): con `?viajes=1`, doble toque para acercarse y para volver, y apoyar un dedo a medio camino. ¿Alguno se hace pesado de tanto repetirlo?
 - **Los cierres, con el dedo** (S2c): la «×» es la misma en todas las ventanas. ¿Se acierta a la primera? ¿Y la barra de los paneles sueltos, más alta para que quepa, está bien o quita sitio?
-- **En la tablet, el tacto** (I1): desplazar con un dedo, añadir otro, quitar uno y seguir; y tocar un interruptor y un voltímetro. ¿Da tiempo a leer el cartel?
+- **En la tablet, el tacto** (I1): desplazar con un dedo, añadir otro, quitar uno y seguir; y tocar un interruptor y un voltímetro. ¿Da tiempo a leer el cartel? Y lo mismo en la ventana de un panel, que además se estira por el marco (I1b).
 - **En el móvil, el primer tutorial tocando mandos, y maximizar un panel** (F1b): ¿se sigue cortando el sonido? Y al poner el primer pin de una salida, ¿entra limpio?
 - **En el móvil, un patch cargado** (A1): ¿va sin cortes? Antes, con tres osciladores, un filtro y la reverberación, un aparato lento no llegaba.
 - **Cargar un patch mientras suena otro** (A1): ya no ha de oírse un golpe, solo un hueco cortísimo.

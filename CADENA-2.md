@@ -64,6 +64,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **hecho** (25-dic-2026) |
 | **V1b** | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en ☰, en Ajustes y en el menú del escritorio | **hecho** (26-dic-2026) |
 | **V1c** | El minimapa con el móvil tumbado: el arrastre salía «MAL» en su prueba. Era del guion, no del programa | **hecho** (26-dic-2026) |
+| V1d | El minimapa, siempre a la vista de serie; que se vaya solo, como opción en Ajustes; y sin el tirón que da al aparecer, cuando empieza el arrastre (Carlos, 26-dic-2026, en su móvil) | **en curso** (26-dic-2026) |
 | **M2** | **Las flechas de los diales, en su centro** (lo vio Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2) | **hecho** (25-dic-2026): 126 de 198 ▼ corridos más de 0,3 px (hasta 1,77), ahora ninguno; el dibujo calcaba las derivas de la foto. Con test (`flechasEnElEje.test.js`, tolerancia 0,05 px) y medida en la página (`design/panels/medir/pagina.mjs`) |
 | **M2b** | **Lo demás que va sobre los fondos, en su sitio** («mide no solo mandos, también voltímetros, etc. Todo», Carlos, 25-dic-2026). Los controles que no son mandos: voltímetros, selectores, interruptores, deslizadores, botones, luces, joysticks, frecuencímetro, osciloscopio, matrices y regleta A-D, contra el hueco o el recuadro que les dibuja el fondo | **hecho** (25-dic-2026), salvo lo que es de los controles, que espera a Carlos: medidos todos en la página (tabla en `design/panels/medir/controles-2026-12-25.csv`, herramienta `controles.mjs`). Corregido lo del dibujo: la esfera de los ocho voltímetros (0,35 px a la derecha de su ventana), la regleta de botones del Gould (0,5), un marco de deslizante (0,1) y las franjas del secuenciador del panel 7, a distinto eje (0,45). Con test (`controlesEnSuHueco.test.js`). Sin medir: los conectores y los arcos de los diales del Gould |
 | **M2c** | **Los rótulos y los títulos, en su sitio** (la otra mitad de «todo»). El panel 1 entero: los 54 rótulos, centrados en su mando y a la misma altura sobre él (se iban hasta 1,3 px por la tinta y 1,2 de alto), los subtítulos y las barras FILTER, en el eje, y los títulos, centrados en su barra. Se mide con `design/panels/medir/textos.py`; lo fija `tests/ui/rotulosEnElEje.test.js` | **panel 1, hecho** (26-dic-2026); lo demás, en M2d |
@@ -76,6 +77,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **Z1** | **Los zooms automáticos, como el del doble toque, menos bruscos: analizar su movimiento y elegir velocidad, aceleración y frenada** (lo pidió Carlos el 25-dic-2026) | **hecho** (26-dic-2026); falta que Carlos elija entre A, B y C |
 | **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **hecho** (26-dic-2026): publicada en S3b |
 | **S3b** | La pantalla de carga más viva, segunda parte: lo que se mueve, dibujado en un worker, para que no alargue la espera; probarla en Firefox y WebKit, y publicarla. Desde la rama `s3` | **hecho** (26-dic-2026): publicada; no alarga la espera. Cifras, en su sección |
+| S3c | La pantalla de carga, en el móvil de Carlos: «en el último momento es cuando aparece todo», y tenía que ir poco a poco (26-dic-2026) | **en curso** (26-dic-2026) |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
 | A9 | Tutoriales del control por voltaje, primera mitad: un mando que se mueve solo y el trémolo (6.1 y 6.3) | **hecho** (26-dic-2026), versión `0.10.0-20261226.132652`: medidos, y recorridos solos y con las manos; con un dibujo nuevo, el volumen que sube y baja |
 | A9a | Tutoriales del control por voltaje, segunda mitad: el joystick y el azar (6.4 y 6.6). El diseño, en el mismo sitio | **en curso** (26-dic-2026) |
@@ -566,6 +568,12 @@ manda su señal a la línea de debajo, que empieza plana y suma un armónico por
 - **De paso, comprobado:** en el escritorio, con los módulos dormidos fuera del grafo (0.10.0-20261225.233609), el Synthi arranca sin más errores que el de MIDI de una máquina sin MIDI, y con un pin de un oscilador a una salida llega señal:
   pico 0,27 con el pin y 0 sin él, dos veces (`design/primera-visita/carga_escritorio.mjs`).
 
+### S3c. En un móvil de verdad
+
+Carlos, 26-dic-2026: «el splash no queda muy animado, que digamos, en el último momento es cuando aparece todo. No aparece poco a poco como yo esperaba. No sé si es mi móvil o qué».
+
+**Hecho cuando:** se sabe qué ve su móvil en cada momento de la carga (y si lo que vio era la versión nueva o la guardada), se mueve desde el principio y se va llenando poco a poco, y la espera no se alarga, medido allí.
+
 ## N1. Los nombres de las ventanas de los paneles
 
 «Panel 1, 2, 3» no dice nada a quien llega, pero el número no ha de desaparecer: es como se habla de ellos, y su atajo. Aprobado por Carlos el 25-dic-2026, número y nombre:
@@ -715,6 +723,13 @@ De paso, un fallo que vio Carlos en su tablet: el círculo de los tutoriales sal
 - **Guiones**: `design/minimapa/probar.mjs` (tres navegadores, tres tamaños), `design/menu-rapido/idiomas.mjs` (que ☰ quepa tumbado en los siete idiomas) y `design/minimapa/escritorio.mjs` (la aplicación abierta).
 - **La perilla del panel 3 en `probar_vivo.mjs`: no es del minimapa.** Pasadas alternadas, con él y sin él: sale «MAL» 2 de 3 con él y 1 de 4 sin él, y siempre es todo o nada (0 valores distintos, o unos trescientos). El pin del 5 hace lo mismo, y el
   panel 4 y el deslizador del 7 salen «MAL» siempre. Son pocas pasadas para decir que el minimapa no cambie nada la frecuencia, pero el fallo está sin él. Por qué ocurre no se sabe: queda por mirar si el guion compara con la foto a destiempo.
+
+### V1d. Siempre a la vista, y sin tirón
+
+Carlos, 26-dic-2026, con su móvil: «el minimapa este desaparece. Yo lo dejaría siempre. Pero si desaparece, que es una opción, que la podemos tener puesta en ajustes para que desaparezca, para que no moleste. El problema es que ahora cuando
+aparece hay un salto, tarda en aparecer. Cuando hago scroll […] las primeras décimas de segundo no hace scroll porque imagino que está trabajando para traer el minimapa. Entonces eso tiene que resolverse».
+
+**Hecho cuando:** de serie no se va; Ajustes, ☰ y el escritorio dejan elegir siempre, solo al moverse o quitado; y en su móvil el primer arrastre empieza igual de pronto con minimapa que sin él, de las dos maneras, medido.
 
 ### Lo hecho (V1c, 26-dic-2026)
 

@@ -50,7 +50,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **hecho** (25-dic-2026) |
-| S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | **sin hacer** (26-dic-2026): solo el plan, ya concreto, en «S2»; se quedó sin sitio leyendo |
+| S2c | Lo que quedó del repaso del diseño, primera parte: **los cierres**, uno solo para todas las ventanas (punto 4 de «Lo que queda, mirado y sin hacer», en «S2») | **en curso** (26-dic-2026) |
+| S2d | Lo que quedó del repaso, segunda parte: los amarillos sueltos y «Sobrescribir», los iconos del menú de las notas y la sala con el móvil tumbado (puntos 5 a 7, con su plan). Y comprobar si el menú del texto de una nota se queda abierto encima de Ajustes después de Escape, o es del guion | pendiente, detrás de S2c |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | **E1b** | Cómo está el Synthi, segunda parte: la pestaña «Avisos», con el informe para copiar | **hecho** (26-dic-2026) |
 | E1c | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | pendiente |

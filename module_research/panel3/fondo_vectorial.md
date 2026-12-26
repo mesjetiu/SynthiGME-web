@@ -245,3 +245,9 @@ de Inkscape se queda en `design/`).
 3. **Fotos sueltas**: `src/assets/panels/panel_3.jpg` (1,2 MB) y
    `panel_3.webp` (250 KB) no las usa nada de la web. ¿Se borran? (La foto
    de medir es la de `design/panels/Panel3/`.)
+
+### La llave HI/LO contra sus rótulos (26-dic-2026)
+
+En la foto (mediana de los doce osciladores) la tuerca de la llave queda en (112,7; 35,2), a media altura entre HI y LO
+(35,2). HI y LO están dibujados donde en la foto (35,35). La llave de la web está en (113,84; 34,3): 1 px a la derecha y
+1 px más arriba. Es el control, no su dibujo, y no se ha movido. Medido a ojo sobre la foto ampliada: ±0,5 px.

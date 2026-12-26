@@ -230,3 +230,14 @@ iba cada una, porque la punta del ▼ toca el disco:
   serigrafía no se mueve; en el generador sus medidas van ahora desde el
   centro nuevo (las de arriba, +10: ▼ de −39,0 a −32,2, flechas hasta 25).
 - **Envelope Follower 1 y 2**: 562 y 688 (2 px más arriba).
+
+### El ▼ de los bipolares y los Envelope Follower (26-dic-2026)
+
+Los ▼ de los doce mandos con − y +, ajustados uno a uno en la foto (no en la plantilla): borde de arriba de −39,1 a −40,9
+del centro (mediana −40,05) y punta en −33,2; 7,6 de ancho. El dibujo los llevaba de −41,5 a −35,5, casi tocando el rótulo
+(base en −42,2). El mismo ajuste sobre el dibujo renderizado devuelve lo dibujado, y en los unipolares y los Slew la foto y
+el dibujo coinciden (±0,3), así que la diferencia es del dibujo: es la corrección que ya se había hecho en los unipolares
+(de −41,5 a −39,2) y que en estos faltó. Lo que se aparta cada uno en la tabla del generador concuerda con lo medido.
+
+Las flechas de los dos Envelope Follower estaban medidas contra el centro de antes (564 y 690). Con el bueno (562 y 688)
+suben 1,6 px en ellos y, como la altura es la media de los diez, bajan 0,4 en los demás.

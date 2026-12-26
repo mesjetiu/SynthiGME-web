@@ -28,7 +28,7 @@ describe('Tutoriales: los dibujos', () => {
       { filtro: 'lp', corte: 0.45, realza: 0.8 }, { filtro: 'lp', corte: 0.45, realza: 1, de: 'pulso' }, { filtro: 'lp', corte: 0.45, de: 'ruido' }, { filtro: 'banda', corte: [0.3, 0.5] }, { octavas: [0, 0, 10, 10, 5, 0, 0, 0] },
       { onda: 'seno', simetria: 0.6 }, { onda: 'pulso', ancho: 0.17 }, { ondas: [[3, 1], [3, 0.1]] }, { suma: 2 }, { suma: 4, fuera: 3.39 },
       { batidos: 4 }, { oido: 12.5 }, { oido: 15000 }, { nivel: 0.5 }, { ruido: 'blanco' }, { ruido: 'oscuro' }, { ruido: 'claro' },
-      { altura: 0.5, vueltas: 3 }, { mapa: 'panel-3' },
+      { altura: 0.5, vueltas: 3 }, { volumen: 0.45, vueltas: 8 }, { volumen: 0.75, vueltas: 4, golpes: true }, { mapa: 'panel-3' },
       { secuencia: [0, 4, 7] }, { secuencia: [0, 0.5, 1, 0.5], va: 'atras', curva: true }, { secuencia: [0, 4, 7], va: 'vuelve', encima: [0, 1, 0], este: 1 },
       { envolvente: {}, pulsos: [[0.1, 0.5]], este: 'extincion' }, { envolvente: [{ modo: 'libre', nivel: -1 }, { modo: 'hold', retardo: 0.2 }] }, ...ANYOS.map(anyos => ({ anyos }))];
     for (const que of todos) {

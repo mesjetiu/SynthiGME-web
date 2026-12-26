@@ -180,6 +180,20 @@ const OIDO = {
   'vibrato-y-sirena/frenar': async () => { const o = await oye(5); return [o.semitonos > 1 && o.semitonos < 3 && o.porSegundo < 3, o]; },
   'vibrato-y-sirena/sirena': async () => { const o = await oye(5); return [o.semitonos > 12, o]; },
 
+  // El control por voltaje: lo que se mueven el filtro (lo claro que suena) y el volumen, en decibelios (medir_control.mjs)
+  'mando-que-se-mueve-solo/a-mano': async () => { const o = await vaiven(1000); return [o.claro < 2 && o.volumen > -40, o]; },
+  'mando-que-se-mueve-solo/ver': async () => { const o = await vaiven(2500); return [o.claro < 2 && o.volumen > -40, o]; },
+  'mando-que-se-mueve-solo/mirarlo': async () => { const o = await vaiven(1500); return [o.claro < 2, o]; },
+  'mando-que-se-mueve-solo/al-filtro': async () => { const o = await vaiven(3500); return [o.claro >= 5 && o.claro <= 10, o]; },
+  'mando-que-se-mueve-solo/cuanto': async () => { const o = await vaiven(3500); return [o.claro >= 11, o]; },
+  'mando-que-se-mueve-solo/se-suma': async () => { const o = await vaiven(3500); return [o.va > 35, o]; },
+  'mando-que-se-mueve-solo/a-saltos': async () => { const o = await vaiven(3500); return [o.claro >= 10 && o.enMedio < 0.3, o]; },
+  'tremolo/pin': async () => { const o = await vaiven(1500); return [o.va < 1.5 && o.volumen > -30, o]; },
+  'tremolo/tremolo': async () => { const o = await vaiven(2500); const n = await oye(2); return [o.va > 6 && o.va < 12 && o.porSegundo > 5.5 && o.porSegundo < 7 && n.semitonos < 0.1, { ...o, semitonos: n.semitonos }]; },
+  'tremolo/despacio': async () => { const o = await vaiven(5000); return [o.va > 6 && o.va < 12 && o.porSegundo > 0.7 && o.porSegundo < 1.4, o]; },
+  'tremolo/a-golpes': async () => { const o = await vaiven(3500); return [o.va > 14 && o.enMedio < 0.2 && o.porSegundo > 1.7 && o.porSegundo < 2.4, o]; },
+  'tremolo/vibrato': async () => { const o = await vaiven(2000); const n = await oye(3); return [o.va < 1.5 && n.semitonos > 1 && n.semitonos < 3 && n.porSegundo > 5 && n.porSegundo < 7.5, { ...o, ...n }]; },
+
   // Los de manejar el Synthi
   'los-mandos/girar': async () => { const o = await oye(); return [o.rms > 0.05 && o.hz > 250, o]; },
   'los-mandos/a-su-sitio': async () => { const o = await oye(); return [Math.abs(o.hz - 250) < 2, o.hz]; },
@@ -333,6 +347,26 @@ const onda = () => page.evaluate(async () => {
 /** Lo fuerte que suena cada décima: con el pulsador GATE de la envolvente 1, con una tecla, o sin tocar nada. */
 const gate = (ms, cola) => page.evaluate(async ([ms, cola]) => S.niveles((await S.gate(ms, cola)).x, 0.1), [ms, cola]);
 const tecla = (n, ms, cola) => page.evaluate(async ([n, ms, cola]) => { await S.espera(700); return S.niveles(await S.nota('upper', n, { ms, cola }), 0.1); }, [n, ms, cola]);
+/** Lo que se mueve el sonido: cuánto va y viene el volumen y lo claro que suena, en dB, las veces por segundo, y la parte del tiempo que pasa a medio camino. */
+const vaiven = (ms) => page.evaluate(async (ms) => {
+  await S.espera(500);
+  const { x } = await S.graba(() => S.espera(ms));
+  const fino = (y, paso) => S.niveles(y, paso).slice(2, -2).map(v => Math.max(v, -90));
+  const recorre = (v) => Math.max(...v) - Math.min(...v);
+  const v = fino(x, 0.02);
+  const medio = (Math.max(...v) + Math.min(...v)) / 2;
+  const cruces = v.flatMap((n, i) => (i && v[i - 1] < medio && n >= medio ? [i] : []));
+  const [a, b] = [fino(x, 0.1), fino(x.map((n, i) => (i ? n - x[i - 1] : 0)), 0.1)];
+  const claros = b.flatMap((n, i) => (a[i] > -80 ? [n - a[i]] : []));
+  const va = recorre(v);
+  const que = va > 12 ? v : claros;
+  const [alto, bajo] = [Math.max(...que), Math.min(...que)];
+  return {
+    va, claro: recorre(claros), volumen: Math.round(S.db(S.rms(x))),
+    porSegundo: cruces.length > 1 ? +((cruces.length - 1) / ((cruces.at(-1) - cruces[0]) * 0.02)).toFixed(2) : 0,
+    enMedio: +(que.filter(n => n > bajo + (alto - bajo) * 0.25 && n < alto - (alto - bajo) * 0.25).length / que.length).toFixed(2)
+  };
+}, ms);
 const sola = (ms) => page.evaluate(async (ms) => { await S.espera(700); return S.niveles((await S.graba(() => S.espera(ms))).x, 0.1); }, ms);
 /** Cuántas veces vuelve a empezar en `ms`; con `n`, con esa tecla bajada. */
 const vueltas = (ms, n) => page.evaluate(async ([ms, n]) => {

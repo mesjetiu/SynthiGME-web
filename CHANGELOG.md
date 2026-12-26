@@ -8,6 +8,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Dos tutoriales del control por voltaje** (☰ → Aprender): «Un mando que se mueve solo», donde un oscilador lento abre y cierra un filtro mientras se ve su voltaje en el osciloscopio, y «Trémolo», el mismo oscilador al
+  volumen del canal y, al final, a la altura.
 - **La pantalla de carga monta un patch**: cada panel, cuando está hecho de verdad, se enciende con lo que él es (los osciladores, sus ondas; el osciloscopio, una figura; las agujas, los pines, las correderas…) y manda
   su señal a la línea de debajo, que empieza plana y le suma un armónico por panel: la barra es la onda. Cambia cada vez. Con «reducir movimiento», lo mismo, quieto.
 - **Las demos, a mano**: en ☰ → Demos (y en Archivo, en el escritorio), y en una tercera pestaña de la ventana de Patches, con lo que dura cada una y un botón para copiar su enlace. Tocar una enciende el Synthi y la

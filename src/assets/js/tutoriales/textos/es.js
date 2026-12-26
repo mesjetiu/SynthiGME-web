@@ -1986,6 +1986,80 @@ export default {
         }
       }
     },
+    'mando-que-se-mueve-solo': {
+      titulo: 'Un mando que se mueve solo',
+      portada: 'Casi todos los mandos del Synthi se pueden mover sin tocarlos: con un voltaje. Aquí, un oscilador muy lento va a abrir y cerrar un filtro por ti.',
+      montado: 'El oscilador 1 viene ya sonando, a través del filtro paso bajo 1, por el canal 1. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Control por voltaje',
+        texto: 'Eso es todo el secreto: el voltaje que sale de un aparato mueve el mando de otro. Se suma a lo que diga tu mano, y tú decides cuánto. Con el mismo pin en otra columna, movería otra cosa.',
+        dato: 'Los mandos que se dejan mover así tienen su columna en la matriz de control, la de la derecha.'
+      },
+      pasos: {
+        'a-mano': {
+          titulo: 'Primero, a mano',
+          nombre: 'la frecuencia del filtro 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es la frecuencia del filtro paso bajo 1.',
+          raton: 'Mueve la frecuencia del filtro 1, arriba y abajo, y escucha.',
+          dedo: 'Mueve la frecuencia del filtro 1, arriba y abajo, y escucha. Toca el mando para encenderlo y arrástralo.',
+          hecho: 'Hacia arriba, el sonido se aclara; hacia abajo, se apaga. Pero hace falta una mano para moverlo.',
+          pie: 'Lo que deja pasar el filtro: los armónicos graves, y los agudos cada vez menos.'
+        },
+        ver: {
+          titulo: 'Un voltaje que sube y baja',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el triángulo del oscilador 10'],
+          donde: ['Brilla en la matriz de control, a la derecha del pupitre.', 'Brilla en el oscilador 10: es el mando de su triángulo.'],
+          raton: ['El oscilador 10 está en LO, el margen lento. Llévalo al osciloscopio: fila {fila} (oscilador 10, triángulo), columna {columna} (osciloscopio).', 'Sube su triángulo hasta 7.'],
+          dedo: ['El oscilador 10 está en LO, el margen lento. Llévalo al osciloscopio: toca donde se cruzan la fila {fila} (oscilador 10, triángulo) y la columna {columna} (osciloscopio).', 'Sube su triángulo hasta 7: toca el mando y arrástralo recto hacia arriba.'],
+          hecho: 'Al osciloscopio ya le llega. El sonido sigue igual. Ahora vamos a verlo.'
+        },
+        mirarlo: {
+          titulo: 'Así es el voltaje',
+          texto: 'En la pantalla, un punto cruza de lado a lado y, mientras, sube y baja en línea recta: es el triángulo del oscilador 10. No se oye, porque va demasiado lento y aún no manda en nadie. Vamos a dárselo al filtro.'
+        },
+        'al-filtro': {
+          titulo: 'Que lo mueva él',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, en la misma fila que el de antes.',
+          raton: 'He dejado la frecuencia del filtro en 5. Haz clic donde se cruzan la fila {fila} (oscilador 10) y la columna {columna} (frecuencia del filtro 1).',
+          dedo: 'He dejado la frecuencia del filtro en 5. Toca donde se cruzan la fila {fila} (oscilador 10) y la columna {columna} (frecuencia del filtro 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'El sonido se aclara y se apaga solo, al paso del punto de la pantalla. Y el mando del filtro no gira: se mueve por dentro.',
+          pie: 'La frecuencia del filtro: quieta y, después, subiendo y bajando.',
+          antes: 'Oír el filtro quieto',
+          ahora: 'Volver a moverlo'
+        },
+        cuanto: {
+          titulo: 'Cuánto lo mueve',
+          nombre: 'el triángulo del oscilador 10',
+          donde: 'Vuelve al triángulo del oscilador 10: dice cuánto voltaje da.',
+          raton: 'Sube el triángulo del oscilador 10 de 7 a casi 9.',
+          dedo: 'Sube el triángulo del oscilador 10 de 7 a casi 9.',
+          hecho: 'Va igual de despacio, pero llega más lejos por los dos lados: más claro arriba y más apagado abajo.',
+          pie: 'La frecuencia del filtro: el mismo vaivén, más grande.',
+          antes: 'Oír con 7',
+          ahora: 'Volver a casi 9'
+        },
+        'se-suma': {
+          titulo: 'Tu mano también cuenta',
+          nombre: 'la frecuencia del filtro 1',
+          donde: 'Otra vez en el panel 1: la frecuencia del filtro 1.',
+          raton: 'Mueve otra vez la frecuencia del filtro 1, sin quitar el pin. Prueba abajo, hacia 3 y medio.',
+          dedo: 'Mueve otra vez la frecuencia del filtro 1, sin quitar el pin. Prueba abajo, hacia 3 y medio.',
+          hecho: 'Las dos cosas se suman: el mando dice alrededor de dónde, y el voltaje, cuánto se aparta. Hacia 3 y medio, el sonido desaparece y vuelve solo. Hacia 7 casi no se nota: el filtro está siempre abierto.'
+        },
+        'a-saltos': {
+          titulo: 'Se oye lo que se ve',
+          nombre: ['el triángulo del oscilador 10', 'el pulso del oscilador 10'],
+          donde: ['Brilla en el oscilador 10: es el mando del triángulo.', 'Brilla en el oscilador 10: es el mando del pulso, que sale por la misma fila.'],
+          raton: ['He vuelto a dejar el filtro en 5. Baja el triángulo del oscilador 10 a cero.', 'Y sube su pulso hasta 8 y medio.'],
+          dedo: ['He vuelto a dejar el filtro en 5. Baja el triángulo del oscilador 10 a cero.', 'Y sube su pulso hasta 8 y medio.'],
+          hecho: 'En la pantalla, el punto salta entre dos alturas; en el sonido, el filtro salta entre dos sitios, claro y apagado. La forma del voltaje es la del movimiento.',
+          antes: 'Oír el triángulo',
+          ahora: 'Volver al pulso'
+        }
+      }
+    },
     'vibrato-y-sirena': {
       titulo: 'Vibrato y sirena',
       portada: 'Un oscilador puede mover el mando de otro. Despacio y mucho, es una sirena; más deprisa y muy poco, un vibrato. Es el mismo montaje, y lo vas a hacer tú.',
@@ -2040,6 +2114,68 @@ export default {
           pie: 'La altura de la nota: más despacio y mucho más lejos.',
           antes: 'Oír el vibrato',
           ahora: 'Volver a la sirena'
+        }
+      }
+    },
+    tremolo: {
+      titulo: 'Trémolo',
+      portada: 'El vibrato mueve la altura de una nota; el trémolo, su volumen. En el Synthi, el mismo oscilador lento hace los dos.',
+      montado: 'El oscilador 1 viene ya sonando por el canal 1, y el 10, lento, en LO. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Volumen o altura',
+        texto: 'Si se mueve el volumen, es un trémolo; si se mueve la altura, un vibrato. El oscilador lento es el mismo: solo cambia la columna del pin.',
+        dato: 'Los nombres se confunden a menudo. Peter Grogono ya lo avisaba en su manual de 1972: el «trémolo de dedos» de los violinistas mueve la altura, y el de arco, el volumen.'
+      },
+      pasos: {
+        pin: {
+          titulo: 'Al volumen del canal',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, a la derecha del pupitre.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (oscilador 10, seno) y la columna {columna} (volumen del canal 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (oscilador 10, seno) y la columna {columna} (volumen del canal 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'El oscilador 10 ya manda en el volumen del canal 1. Aún no se nota, porque su seno está a cero.'
+        },
+        tremolo: {
+          titulo: 'Un trémolo',
+          nombre: 'el seno del oscilador 10',
+          donde: 'Brilla en el oscilador 10: es el mando de su seno. Dice cuánto manda.',
+          raton: 'Sube el seno del oscilador 10 hasta 6.',
+          dedo: 'Sube el seno del oscilador 10 hasta 6. Toca el mando para encenderlo y arrástralo recto hacia arriba.',
+          hecho: 'El sonido palpita: más fuerte y más flojo, unas seis veces por segundo. La nota es siempre la misma.',
+          pie: 'El sonido: quieto y, después, más fuerte y más flojo.',
+          dato: 'El manual de 1972 dice que un trémolo, como un vibrato, va de cinco a diez veces por segundo.',
+          antes: 'Oír sin trémolo',
+          ahora: 'Volver al trémolo'
+        },
+        despacio: {
+          titulo: 'Más despacio',
+          nombre: 'la frecuencia del oscilador 10',
+          donde: 'Sigue en el oscilador 10. Ahora brilla el mando negro, el de la frecuencia.',
+          raton: 'Baja la frecuencia del oscilador 10, de 8 hasta 6 y medio. Es un mando de diez vueltas: para ir más deprisa, hacia la derecha.',
+          dedo: 'Baja la frecuencia del oscilador 10, de 8 hasta 6 y medio. Toca el mando, arrástralo hacia abajo y, para ir más deprisa, hacia la derecha.',
+          hecho: 'Ahora da tiempo a oírlo: el sonido crece y se va, más o menos una vez por segundo. Es como mover el volumen con la mano, sin cansarse.',
+          pie: 'El mismo vaivén, más lento.'
+        },
+        'a-golpes': {
+          titulo: 'A golpes',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pulso del oscilador 10'],
+          donde: ['Brilla en la matriz de control, justo al lado del otro.', 'Brilla en el oscilador 10: es el mando de su pulso.'],
+          raton: ['He bajado su seno a cero y le he dado algo de prisa. El pulso sale por otra fila: haz clic en la fila {fila} (oscilador 10, pulso), columna {columna} (volumen del canal 1).', 'Sube el pulso del oscilador 10 hasta 7.'],
+          dedo: ['He bajado su seno a cero y le he dado algo de prisa. El pulso sale por otra fila: toca donde se cruzan la fila {fila} (oscilador 10, pulso) y la columna {columna} (volumen del canal 1).', 'Sube el pulso del oscilador 10 hasta 7.'],
+          hecho: 'Fuerte, flojo, fuerte, flojo: dos veces por segundo y sin nada en medio. El seno iba y venía; el pulso salta.',
+          pie: 'El volumen, a saltos.'
+        },
+        vibrato: {
+          titulo: 'Y ahora, un vibrato',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control: es el primer pin que pusiste.', 'Brilla en la misma fila de la matriz de control.'],
+          raton: ['He quitado el pulso y he dejado el seno en 2 y medio, deprisa otra vez. Quita su pin del volumen: haz clic en él, en la fila {fila}, columna {columna}.', 'Ponlo en la misma fila {fila}, en la columna {columna}: la frecuencia del oscilador 1.'],
+          dedo: ['He quitado el pulso y he dejado el seno en 2 y medio, deprisa otra vez. Quita su pin del volumen, en la fila {fila}, columna {columna}: un toque lo señala y otro lo quita.', 'Ponlo en la misma fila {fila}, en la columna {columna}: la frecuencia del oscilador 1. Un toque lo señala y otro lo pone.'],
+          hecho: 'El mismo oscilador, y otra cosa: ahora el volumen está quieto y lo que tiembla es la altura. Eso es un vibrato.',
+          pie: 'La altura de la nota: quieta y, después, temblando.',
+          antes: 'Oír sin vibrato',
+          ahora: 'Volver al vibrato'
         }
       }
     },

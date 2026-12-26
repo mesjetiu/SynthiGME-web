@@ -164,6 +164,7 @@ const RELOJ_3 = { pin: ['audio', 'osc/3/triPulse', 'secuenciador/clock'] };
 const VOZ = [{ mando: 'osc/1/triangleLevel', poner: 0.85 }];
 const LENTO = (cuanto) => [{ mando: 'osc/10/range', es: 'lo' }, { mando: 'osc/10/frequency', poner: 8 }, { mando: 'osc/10/sineLevel', poner: cuanto }];
 const DE_LA_VOZ = { pin: ['audio', 'osc/1/triPulse', 'salida/1'] };
+const AL_VOLUMEN = ['control', 'osc/10/sineSaw', 'salida/1/level'];
 const DEL_LENTO = { pin: ['control', 'osc/10/sineSaw', 'osc/1/frequency'] };
 const FLOJA = { pulsa: 'tecla/upper', fuerza: [1, 50], toca: [60] };
 const FUERTE = { pulsa: 'tecla/upper', fuerza: [85, 127], toca: [60] };
@@ -1102,6 +1103,51 @@ export const TUTORIALES = Object.freeze([
     ]
   },
   {
+    id: 'mando-que-se-mueve-solo',
+    curso: 'control',
+    version: 1,
+    minutos: 5,
+    antes: 'quitar-agudos',
+    fuentes: [{ libro: 'grogono', experimento: 9, paginas: [29], adaptado: true }],
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: GRAVE },
+      { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] }, { pin: ['audio', 'lp/1', 'salida/1'] },
+      { mando: 'lp/1/frequency', poner: 5 }, { mando: 'lp/1/response', poner: 2 }, { mando: 'lp/1/level', poner: 8.5 },
+      { mando: 'osc/10/range', es: 'lo' }, { mando: 'osc/10/frequency', poner: 6 },
+      { mando: 'osciloscopio/mode', poner: 3 }, { mando: 'osciloscopio/timebase', poner: 0 },
+      ...PANTALLA, { mando: 'osciloscopio/positionCh2', poner: 0 },
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'a-mano', meta: { mover: 'lp/1/frequency', cuanto: 1, de: 5, a: 7 }, dibujo: { filtro: 'lp', corte: 0.4, realza: 0.2 } },
+      {
+        id: 'ver',
+        meta: [{ pin: ['control', 'osc/10/triPulse', 'osciloscopio/Y'] }, { mando: 'osc/10/triangleLevel', entre: [0.6, 0.78], poner: 0.7 }]
+      },
+      { id: 'mirarlo', meta: { mira: 'osciloscopio' } },
+      {
+        id: 'al-filtro',
+        monta: [{ mando: 'lp/1/frequency', poner: 5 }],
+        meta: { pin: ['control', 'osc/10/triPulse', 'lp/1/frequency'] },
+        compara: [{ mando: 'osc/10/triangleLevel', poner: 0 }],
+        dibujo: { altura: 0.45, vueltas: 3 }
+      },
+      {
+        id: 'cuanto',
+        meta: { mando: 'osc/10/triangleLevel', entre: [0.8, 0.96], poner: 0.88 },
+        compara: [{ mando: 'osc/10/triangleLevel', poner: 0.7 }],
+        dibujo: { altura: 0.95, vueltas: 3 }
+      },
+      { id: 'se-suma', meta: { mover: 'lp/1/frequency', cuanto: 1, de: 5, a: 3.5 } },
+      {
+        id: 'a-saltos',
+        monta: [{ mando: 'lp/1/frequency', poner: 5 }],
+        meta: [{ mando: 'osc/10/triangleLevel', entre: [0, 0.1], poner: 0 }, { mando: 'osc/10/pulseLevel', entre: [0.74, 0.94], poner: 0.85 }],
+        compara: [{ mando: 'osc/10/triangleLevel', poner: 0.88 }, { mando: 'osc/10/pulseLevel', poner: 0 }]
+      }
+    ]
+  },
+  {
     id: 'vibrato-y-sirena',
     curso: 'control',
     version: 2,
@@ -1133,6 +1179,48 @@ export const TUTORIALES = Object.freeze([
         meta: { mando: 'osc/10/sineLevel', entre: [0.6, 0.83], poner: 0.68 },
         compara: [{ mando: 'osc/10/sineLevel', poner: 0.25 }, { mando: 'osc/10/frequency', poner: 8 }],
         dibujo: { altura: 0.95, vueltas: 2 }
+      }
+    ]
+  },
+  {
+    id: 'tremolo',
+    curso: 'control',
+    version: 1,
+    minutos: 5,
+    antes: 'vibrato-y-sirena',
+    fuentes: [{ libro: 'grogono', paginas: [33], adaptado: true }],
+    monta: [
+      { mando: 'osc/1/sineLevel', poner: 0.9 },
+      { pin: ['audio', 'osc/1/sineSaw', 'salida/1'] },
+      ...CANAL_1,
+      { mando: 'osc/10/range', es: 'lo' },
+      { mando: 'osc/10/frequency', poner: 8 }
+    ],
+    pasos: [
+      { id: 'pin', meta: { pin: AL_VOLUMEN } },
+      {
+        id: 'tremolo',
+        meta: { mando: 'osc/10/sineLevel', entre: [0.5, 0.68], poner: 0.6 },
+        compara: [{ mando: 'osc/10/sineLevel', poner: 0 }],
+        dibujo: { volumen: 0.45, vueltas: 8 }
+      },
+      {
+        id: 'despacio',
+        meta: { mando: 'osc/10/frequency', entre: [5.8, 6.8], poner: 6.4 },
+        dibujo: { volumen: 0.45, vueltas: 2 }
+      },
+      {
+        id: 'a-golpes',
+        monta: [{ mando: 'osc/10/sineLevel', poner: 0 }, { mando: 'osc/10/frequency', poner: 7 }],
+        meta: [{ pin: ['control', 'osc/10/triPulse', 'salida/1/level'] }, { mando: 'osc/10/pulseLevel', entre: [0.6, 0.8], poner: 0.7 }],
+        dibujo: { volumen: 0.75, vueltas: 4, golpes: true }
+      },
+      {
+        id: 'vibrato',
+        monta: [{ mando: 'osc/10/pulseLevel', poner: 0 }, { mando: 'osc/10/frequency', poner: 8 }, { mando: 'osc/10/sineLevel', poner: 0.25 }],
+        meta: [{ sinPin: AL_VOLUMEN }, DEL_LENTO],
+        compara: [{ mando: 'osc/10/sineLevel', poner: 0 }],
+        dibujo: { altura: 0.16, vueltas: 8 }
       }
     ]
   },

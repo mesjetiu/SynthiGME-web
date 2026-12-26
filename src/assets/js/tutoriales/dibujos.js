@@ -18,6 +18,7 @@
  *   { filtro: 'banda', corte: [0-1, 0-1] }          un paso alto y un paso bajo, seguidos
  *   { octavas: [0, 0, 10, 10, 0, 0, 0, 0] }         los ocho mandos del banco de octavas, de 0 a 10
  *   { altura: hondo 0-1, vueltas }                  una nota que sube y baja con el tiempo
+ *   { volumen: hondo 0-1, vueltas, golpes? }        un sonido cuyo volumen sube y baja con el tiempo; con `golpes`, a saltos
  *   { notas: [0, 4, 7], puerta?, cola?, desliza? }  lo que manda un teclado: la altura, en escalones (o resbalando, con
  *                                                   `desliza`, de 0 a 1 de lo que dura cada nota) y, debajo, lo que suena:
  *                                                   'sueltas', 'ligadas' (solo ataca la primera) o 'redispara'
@@ -202,6 +203,17 @@ function altura({ altura: hondo, vueltas }) {
   return linea([[6, medio], [6 + w, medio]], 'eje') + linea(puntos);
 }
 
+function volumen({ volumen: hondo, vueltas, golpes }) {
+  const [w, recto] = [ANCHO - 8, 0.18];
+  const fuerza = (t) => {
+    if (t < recto) return 0.55;
+    const v = Math.sin(2 * Math.PI * vueltas * (t - recto) / (1 - recto));
+    return 0.55 * (1 + hondo * (golpes ? Math.sign(v) || 1 : v));
+  };
+  const borde = (signo) => trazar((t) => signo * fuerza(t), { w, vueltas: 1, N: 600, clase: 'trazo trazo--curva' });
+  return eje(w) + trazar((t) => fuerza(t) * Math.sin(2 * Math.PI * 60 * t), { w, vueltas: 1, N: 1200 }) + borde(1) + borde(-1);
+}
+
 /** Lo que baja el sonido tras el ataque, y dónde se queda mientras hay tecla. */
 const QUEDA = 0.55;
 
@@ -331,7 +343,7 @@ function anyos({ anyos: este, de = 'synthi' }) {
     }).join('');
 }
 
-const CLASES = { onda, ondas, suma, batidos, oido, nivel, ruido, filtro, octavas, altura, notas, secuencia, envolvente, mapa, anyos };
+const CLASES = { onda, ondas, suma, batidos, oido, nivel, ruido, filtro, octavas, altura, volumen, notas, secuencia, envolvente, mapa, anyos };
 const claseDe = (que) => Object.keys(CLASES).find(k => k in que);
 
 /** @returns {string} el SVG; vacío si no se sabe dibujar */

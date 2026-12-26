@@ -2,7 +2,7 @@
 // Capturas de todo lo que se abre encima del Synthi, para mirarlo junto. No toca nada del programa.
 // Uso: node design/repaso/capturas.mjs <carpeta> [pc,tumbado,pie] [nombres…]
 //   MOTOR=firefox|webkit   otro navegador (y WEBKIT=<ejecutable>, si es de otra versión de Playwright)
-// Se sirve siempre src/: los guiones piden módulos sueltos, que en docs/ van compilados.
+//   WEB=<carpeta>         otro src/, por ejemplo el de antes de un cambio (nunca docs/: los guiones piden módulos sueltos, que allí van compilados)
 // Las hojas de contactos se hacen después con hojas.mjs.
 import { mkdirSync } from 'node:fs';
 import { servir, abrirSynthi } from '../regleta/servir.mjs';
@@ -92,7 +92,7 @@ const COSAS = [
   ['tutorial-paso', async (p) => { await p.locator('.tutorial-tarjeta button', { hasText: /^Empezar$/ }).click(); await p.waitForTimeout(1800); }]
 ];
 
-const { url, cerrar } = await servir('src');
+const { url, cerrar } = await servir(process.env.WEB || 'src');
 let mal = 0;
 for (const cual of cuales.split(',')) {
   const contexto = TAMANOS[cual], tactil = !!contexto.hasTouch;

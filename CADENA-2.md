@@ -50,7 +50,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **hecho** (25-dic-2026) |
-| S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | **en curso** (26-dic-2026) |
+| S2c | Lo que quedó del repaso del diseño: los cierres, los amarillos sueltos y lo que no se miró (la lista, en «S2») | **sin hacer** (26-dic-2026): solo el plan, ya concreto, en «S2»; se quedó sin sitio leyendo |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | **E1b** | Cómo está el Synthi, segunda parte: la pestaña «Avisos», con el informe para copiar | **hecho** (26-dic-2026) |
 | E1c | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | pendiente |
@@ -513,6 +513,19 @@ Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descripti
    6. *Queda.* El menú de las notas no lleva iconos, y los otros contextuales sí.
    7. *Queda.* Tumbado, la sala no cabe entera y hay que desplazarla.
    **Sin mirar**: la caja de conexiones, el menú de colores de los pines y el submenú de la sesión, que el guion aún no abre bien en todos los tamaños.
+   **Lo que queda, mirado y sin hacer** (S2c, 26-dic-2026: solo leyó y sacó las capturas de antes, con `WEB=<otro src/>` en `capturas.mjs`; del programa no cambió nada). El plan, para no volver a leerlo:
+   - *4, los cierres.* Un botón común (`ui/cierre.js`: clase `cierre` más la de siempre, que la usan tests y guiones; «×» en SVG de 14 px, zona de 44, `position: absolute`, a 2 px de arriba y de la derecha, y
+     `rotular(…, 'aria-label')`, que lo retraduce) en: `ventanaFlotante.js`, `oscLogWindow.js` (hoy, 24 px y solo `title`), `patchBrowser.js`, `cajaDeConexiones.js`, `settingsModal.js`, `sonidos/tarjeta.js`
+     (hoy, «✕»), el marco de los paneles sueltos (`.pip-marco__cerrar`, en `pipManager.js`), `midiLearnOverlay.js` («✕» de 22 px, solo `title`) y la lista de tutoriales (`tutoriales/menu.js`, hoy «Cerrar»).
+     Las cabeceras, a 48 px, para que el título quede a su altura; y mirar aparte los tumbados que recolocan la suya: `.ventana--sesion`, `.invitacion--sonido`, `.conexiones-caja__cabecera` y Ajustes.
+     `.pip-header`, con su `.pip-close`, no se ve nunca. «Ahora no» (portada) y «Salir» (a medio tutorial) sí dicen otra cosa: palabras, como botón con borde y sin subrayar.
+   - *5, los amarillos.* En `main.css`, `#ffd54f`, `#ffe082` y `rgba(255, 213, 79, …)` desde `.sesion-avance` hasta el final de Patches; «Sobrescribir» es el `#90caf9` de su regla. **No son sueltos** los de
+     los pines, los paneles y el brillo de los mandos (`--glow-*`), ni el azul del registro, que distingue lo que entra de lo que sale.
+   - *6, las notas.* Todo pasa por `createNoteMenuItem` (`panelNotes.js`), con tres menús: el de la vista, el del texto y el de la nota. Los iconos de los otros están en `contextMenuManager.js` y no se exportan;
+     para negrita, cursiva y alinear no hay ninguno en la aplicación.
+   - *7, la sala.* Tumbada, «Cerrar» y «Entrar» ya se quedan abajo, a la vista; lo que falta es que se note que hay más: «Este aparato» queda debajo y nada lo dice.
+   - *Por comprobar.* En las capturas de ordenador, el menú del texto de una nota sigue abierto encima de Ajustes y de Patches después de Escape: puede ser del programa o del guion.
+   - *Sin mirar.* `caja-conexiones` no se abrió ni en ordenador ni tumbado, en una tanda sin `regleta` delante (con ella, sin probar); `contextual-pin` abre el menú del panel, no el de los colores; `menu-sesion`, bien.
 
 ## S3. La pantalla de carga, que sorprenda
 

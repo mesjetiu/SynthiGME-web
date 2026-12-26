@@ -84,6 +84,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **Un solo «×» para cerrar**: el mismo en todas las ventanas, en la misma esquina, con 44 px para el dedo y con nombre para los lectores de pantalla. En los tutoriales, «Salir» y «Ahora no» tienen forma de botón.
 - **Los rótulos del panel 1, en su sitio**: cada uno centrado sobre su mando y todos a la misma altura (se iban hasta 1,3 px a la derecha), y los títulos, centrados en su barra negra. ECHO A.D.L. sigue a la
   derecha, como en el aparato.
 - **Los textos de los paneles 3 y 4, en su sitio**: los rótulos, en el eje de su mando y, en el 4, todos a la misma altura (se llevaban hasta 2 px), y los títulos, en el centro de su barra negra.

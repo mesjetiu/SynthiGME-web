@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (26-dic-2026): 55 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los siete que faltaban de las ondas, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca, los cinco que faltaban de los filtros, los seis de las envolventes y tres más del control por voltaje. Carlos aprobó el primero, «Haz sonar un
+**Estado (26-dic-2026): 56 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los siete que faltaban de las ondas, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca, los cinco que faltaban de los filtros, los seis de las envolventes y tres más del control por voltaje. Carlos aprobó el primero, «Haz sonar un
 oscilador»; de los demás aún no ha dicho nada. El curso se sigue entero sin esperar (`CADENA-2.md`, A7 a A12), y lo que él diga manda sobre los siguientes. Están en `src/assets/js/tutoriales/`, solo en
 español (abajo, «Lo que hay hecho»).
 

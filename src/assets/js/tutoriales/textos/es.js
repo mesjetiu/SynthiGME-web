@@ -28,6 +28,8 @@
  *   de durar más que el Delay, p. 36; varias envolventes con el mismo disparo, y un joystick a todos los tiempos, p. 38. Los del
  *   selector y los tiempos de los mandos, los de la máquina de Cuenca: module_research/envelope_shapers/comprobacion_2026-12.md. Lo
  *   que se dice que se oye: design/tutoriales/medir_envolventes.mjs.
+ * - El joystick, sus 8 voltios a cada lado y sus dos oficios: «Handbook for Synthi 100», p. 60. El azar: pp. 63 a 66. Lo que se dice
+ *   que se oye en los del control por voltaje: design/tutoriales/medir_control.mjs.
  * - Los pines: el blanco, de 100K, para casi todo; el verde, de 68K; uno de 1M para cuando hace falta poco; el rojo, de
  *   2K7, solo para el osciloscopio; y nunca un puente: «Handbook for Synthi 100», pp. 2, 84 y 85.
  * - Las tres salidas de un teclado, su memoria, el disparo a más 5, la pulsación a un filtro y la afinación hacia el 9:
@@ -2176,6 +2178,67 @@ export default {
           pie: 'La altura de la nota: quieta y, después, temblando.',
           antes: 'Oír sin vibrato',
           ahora: 'Volver al vibrato'
+        }
+      }
+    },
+    joystick: {
+      titulo: 'El joystick',
+      portada: 'Una sola mano puede mover dos cosas a la vez. Con la palanca del Synthi vas a llevar la altura de una nota y lo clara que suena.',
+      montado: 'El oscilador 1 viene ya sonando, a través del filtro paso bajo 1. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Dos voltajes en una mano',
+        texto: 'Cada dirección de la palanca es un voltaje, y cada uno va adonde diga su pin. Si algo se mueve demasiado, o casi nada, se arregla con su Range.',
+        dato: 'El manual de uso le da dos oficios: tocar con él, moviéndolo, o dejarlo quieto en un sitio, sumando siempre lo mismo.'
+      },
+      pasos: {
+        'dos-voltajes': {
+          titulo: 'Una palanca, dos voltajes',
+          texto: 'Lo que brilla es el joystick de la izquierda. De abajo arriba da un voltaje, y de lado a lado, otro. En el centro, cero. A su izquierda, sus dos Range dicen cuánto da cada uno.',
+          dato: 'Hasta 8 voltios para cada lado, dice el manual de uso.'
+        },
+        'pin-altura': {
+          titulo: 'A la altura',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, a la derecha del pupitre.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (joystick izquierdo, vertical) y la columna {columna} (frecuencia del oscilador 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (joystick izquierdo, vertical) y la columna {columna} (frecuencia del oscilador 1): el primer toque lo señala y el segundo pone el pin.',
+          hecho: 'Suena igual que antes. Está bien: la palanca está en el centro, y ahí da cero voltios.'
+        },
+        demasiado: {
+          titulo: 'Muévela solo un poco',
+          nombre: 'el joystick de la izquierda',
+          donde: 'Brilla en el pupitre, a la derecha: es el joystick de la izquierda.',
+          raton: 'Arrastra la palanca un poco hacia arriba y un poco hacia abajo.',
+          dedo: 'Pon el dedo en la palanca y llévala un poco hacia arriba y un poco hacia abajo.',
+          hecho: 'La nota sale disparada: con moverla un quinto, sube octava y media. Así no hay quien toque. El Range está al máximo.'
+        },
+        margen: {
+          titulo: 'Menos margen',
+          nombre: ['el Range vertical del joystick', 'el joystick de la izquierda'],
+          donde: ['Brilla a la izquierda del joystick: es el de arriba, su Range vertical.', 'Brilla en el pupitre, a la derecha: es el joystick de la izquierda.'],
+          raton: ['He devuelto la palanca al centro. Baja su Range vertical, de 10 a 1 y medio.', 'Y ahora mueve la palanca de abajo arriba, entera.'],
+          dedo: ['He devuelto la palanca al centro. Baja su Range vertical, de 10 a 1 y medio: toca el mando y arrástralo hacia abajo.', 'Y ahora lleva la palanca de abajo arriba, entera.'],
+          hecho: 'Ahora sí: del centro a la punta hay poco más de una octava, y se puede buscar una nota.',
+          pie: 'La altura, con la palanca arriba y abajo: ya no se escapa.'
+        },
+        filtro: {
+          titulo: 'Y de lado, el filtro',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el joystick de la izquierda'],
+          donde: ['Brilla en la matriz de control.', 'Brilla en el pupitre, a la derecha: es el joystick de la izquierda.'],
+          raton: ['La palanca, otra vez en el centro. Haz clic donde se cruzan la fila {fila} (joystick izquierdo, horizontal) y la columna {columna} (frecuencia del filtro 1).', 'Mueve la palanca de izquierda a derecha.'],
+          dedo: ['La palanca, otra vez en el centro. Toca donde se cruzan la fila {fila} (joystick izquierdo, horizontal) y la columna {columna} (frecuencia del filtro 1).', 'Lleva la palanca de izquierda a derecha.'],
+          hecho: 'A la derecha, el sonido se aclara; a la izquierda, se apaga. Y si no la subes ni la bajas, la nota es la misma.'
+        },
+        'en-diagonal': {
+          titulo: 'Las dos cosas a la vez',
+          nombre: ['el joystick, de abajo arriba', 'el joystick, de lado a lado'],
+          donde: ['Brilla en el pupitre, a la derecha: es el joystick de la izquierda.', 'Brilla en el pupitre, a la derecha: es el joystick de la izquierda.'],
+          raton: ['La palanca, en el centro. Llévala en diagonal, de abajo a la izquierda a arriba a la derecha. Y luego, en círculos.', 'Llévala también hacia los lados.'],
+          dedo: ['La palanca, en el centro. Llévala en diagonal, de abajo a la izquierda a arriba a la derecha. Y luego, en círculos.', 'Llévala también hacia los lados.'],
+          hecho: 'Hacia arriba a la derecha, aguda y clara; hacia abajo a la izquierda, grave y apagada. Las otras dos esquinas son otros dos sonidos.',
+          antes: 'Oír el centro',
+          ahora: 'Volver a la esquina'
         }
       }
     },

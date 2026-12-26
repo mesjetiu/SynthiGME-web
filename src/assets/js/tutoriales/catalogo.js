@@ -165,6 +165,8 @@ const VOZ = [{ mando: 'osc/1/triangleLevel', poner: 0.85 }];
 const LENTO = (cuanto) => [{ mando: 'osc/10/range', es: 'lo' }, { mando: 'osc/10/frequency', poner: 8 }, { mando: 'osc/10/sineLevel', poner: cuanto }];
 const DE_LA_VOZ = { pin: ['audio', 'osc/1/triPulse', 'salida/1'] };
 const AL_VOLUMEN = ['control', 'osc/10/sineSaw', 'salida/1/level'];
+/** El joystick de la izquierda, en el centro: cero voltios por los dos lados. */
+const PALANCA_EN_MEDIO = [{ mando: 'joystick/left/y', poner: 0 }, { mando: 'joystick/left/x', poner: 0 }];
 const DEL_LENTO = { pin: ['control', 'osc/10/sineSaw', 'osc/1/frequency'] };
 const FLOJA = { pulsa: 'tecla/upper', fuerza: [1, 50], toca: [60] };
 const FUERTE = { pulsa: 'tecla/upper', fuerza: [85, 127], toca: [60] };
@@ -1221,6 +1223,44 @@ export const TUTORIALES = Object.freeze([
         meta: [{ sinPin: AL_VOLUMEN }, DEL_LENTO],
         compara: [{ mando: 'osc/10/sineLevel', poner: 0 }],
         dibujo: { altura: 0.16, vueltas: 8 }
+      }
+    ]
+  },
+  {
+    id: 'joystick',
+    curso: 'control',
+    version: 1,
+    minutos: 5,
+    antes: 'mando-que-se-mueve-solo',
+    fuentes: [{ libro: 'handbook', paginas: [60], datos: true }],
+    // El Range, de 0 a 10, son de 0 a 8 voltios a cada lado: a 10, la altura se va de lo que se oye; a 1,5, poco más de una octava
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: GRAVE },
+      { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] }, { pin: ['audio', 'lp/1', 'salida/1'] },
+      { mando: 'lp/1/frequency', poner: 5 }, { mando: 'lp/1/response', poner: 2 }, { mando: 'lp/1/level', poner: 8.5 },
+      { mando: 'joystick/left/rangeY', poner: 10 }, { mando: 'joystick/left/rangeX', poner: 3 }, ...PALANCA_EN_MEDIO,
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'dos-voltajes', meta: { mira: 'joystick/left' } },
+      { id: 'pin-altura', meta: { pin: ['control', 'joystick/left/y', 'osc/1/frequency'] } },
+      { id: 'demasiado', meta: { mover: 'joystick/left/y', cuanto: 0.2, de: 0, a: 0.4 } },
+      {
+        id: 'margen',
+        monta: PALANCA_EN_MEDIO,
+        meta: [{ mando: 'joystick/left/rangeY', entre: [0.75, 2.25], poner: 1.5 }, { mover: 'joystick/left/y', cuanto: 0.4, de: -0.8, a: 0.8 }],
+        dibujo: { altura: 0.3, vueltas: 2 }
+      },
+      {
+        id: 'filtro',
+        monta: PALANCA_EN_MEDIO,
+        meta: [{ pin: ['control', 'joystick/left/x', 'lp/1/frequency'] }, { mover: 'joystick/left/x', cuanto: 0.4, de: -0.8, a: 0.8 }]
+      },
+      {
+        id: 'en-diagonal',
+        monta: PALANCA_EN_MEDIO,
+        meta: [{ mover: 'joystick/left/y', cuanto: 0.4, de: -0.8, a: 0.8 }, { mover: 'joystick/left/x', cuanto: 0.4, de: -0.8, a: 0.8 }],
+        compara: PALANCA_EN_MEDIO
       }
     ]
   },

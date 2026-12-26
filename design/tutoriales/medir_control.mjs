@@ -90,6 +90,20 @@ await mide('como en el tutorial', async () => {
   return r;
 });
 
+await mide('joystick', async () => {
+  const r = {};
+  S.m('osc/1/sawtoothLevel', 0.85); S.m('osc/1/frequency', 5.375); S.m('lp/1/response', 2); S.m('lp/1/level', 8.5); S.m('lp/1/frequency', 5);
+  S.pin('audio', 'osc/1/sineSaw', 'lp/1'); S.pin('audio', 'lp/1', 'salida/1');
+  const pon = async (eje, v) => { S.m(`joystick/left/${eje}`, v); await S.espera(400); };
+  const suena = async () => { const { x } = await S.graba(() => S.espera(500)); return `${S.hz(x)} Hz, ${S.niveles(x, 0.4)[0]} dB, armónicos ${S.arm(x, S.hz(x), 8).join(' ')}`; };
+  r['sin pin'] = await suena();
+  S.pin('control', 'joystick/left/y', 'osc/1/frequency');
+  for (const g of [10, 5, 2.5, 1.25]) { S.m('joystick/left/rangeY', g); for (const y of [-1, -0.2, 0, 0.2, 1]) { await pon('y', y); r[`altura, margen ${g}, en ${y}`] = await suena(); } }
+  await pon('y', 0); S.pin('control', 'joystick/left/x', 'lp/1/frequency');
+  for (const g of [10, 5, 3, 2]) { S.m('joystick/left/rangeX', g); for (const x of [-1, -0.5, 0, 0.5, 1]) { await pon('x', x); r[`filtro, margen ${g}, en ${x}`] = await suena(); } }
+  return r;
+});
+
 const suyos = errores.filter(e => !/404|ServiceWorker/i.test(e));
 if (suyos.length) console.log('ERRORES', suyos.slice(0, 5));
 await cerrar();

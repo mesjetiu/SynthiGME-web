@@ -166,12 +166,18 @@ export async function conManos(QUE, SALIDA, web) {
   const haz = async (meta) => {
     if (meta.mira) return;
     const mando = meta.mando ?? meta.mover;
-    if (mando?.startsWith('joystick/')) {
+    if (/^joystick\/\w+\/[xy]$/.test(mando)) {
       await aLaVista();
       const a = await aro();
       // Como en los demás mandos, el primer toque lo coge; y moviéndolo menos de 15 px sería una pulsación larga
       if (movil) await tocar(a.cx, a.cy, 60);
-      await arrastra([a.cx, a.cy], [a.cx, a.cy + Math.max(a.height * 0.35, movil ? 30 : 0)]);
+      const lejos = Math.max(a.height * 0.35, movil ? 30 : 0);
+      // El ratón ha de coger la bola, que se queda donde se dejó; el dedo vale en cualquier sitio, y mueve desde ahí
+      const bola = movil ? { x: a.cx, y: a.cy } : await page.evaluate((lado) => {
+        const r = window._synthApp._joystickUIs[`joystick-${lado}`].padEl.querySelector('.joystick-handle, [class*="handle"]').getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }, mando.split('/')[1]);
+      await arrastra([bola.x, bola.y], mando.endsWith('x') ? [bola.x + lejos, bola.y] : [bola.x, bola.y + lejos]);
       return;
     }
     // Un selector de envolvente salta a la posición por donde se toca, de las 10 a las 2, con Gated arriba

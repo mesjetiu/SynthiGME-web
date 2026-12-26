@@ -188,6 +188,12 @@ const OIDO = {
   'mando-que-se-mueve-solo/cuanto': async () => { const o = await vaiven(3500); return [o.claro >= 11, o]; },
   'mando-que-se-mueve-solo/se-suma': async () => { const o = await vaiven(3500); return [o.va > 35, o]; },
   'mando-que-se-mueve-solo/a-saltos': async () => { const o = await vaiven(3500); return [o.claro >= 10 && o.enMedio < 0.3, o]; },
+  // La nota, 125 Hz con la palanca en medio: «Hazlo por mí» la deja a 0,8 (a 0,4 en `demasiado`)
+  'joystick/pin-altura': async () => { const o = await palanca(125); return [o.nota > -35, o]; },
+  'joystick/demasiado': async () => { const o = await palanca(125 * 2 ** 3.2); return [o.nota > -35 && o.centro < o.nota - 20, o]; },
+  'joystick/margen': async () => { const o = await palanca(125 * 2 ** 0.96); return [o.nota > -35 && o.centro < o.nota - 20, o]; },
+  'joystick/filtro': async () => { const o = await palanca(125); return [o.nota > -35 && o.brillo > -21, o]; },
+  'joystick/en-diagonal': async () => { const o = await palanca(125 * 2 ** 0.96); return [o.nota > -35 && o.centro < o.nota - 20 && o.brillo > -19, o]; },
   'tremolo/pin': async () => { const o = await vaiven(1500); return [o.va < 1.5 && o.volumen > -30, o]; },
   'tremolo/tremolo': async () => { const o = await vaiven(2500); const n = await oye(2); return [o.va > 6 && o.va < 12 && o.porSegundo > 5.5 && o.porSegundo < 7 && n.semitonos < 0.1, { ...o, semitonos: n.semitonos }]; },
   'tremolo/despacio': async () => { const o = await vaiven(5000); return [o.va > 6 && o.va < 12 && o.porSegundo > 0.7 && o.porSegundo < 1.4, o]; },
@@ -367,6 +373,13 @@ const vaiven = (ms) => page.evaluate(async (ms) => {
     enMedio: +(que.filter(n => n > bajo + (alto - bajo) * 0.25 && n < alto - (alto - bajo) * 0.25).length / que.length).toFixed(2)
   };
 }, ms);
+/** Lo fuerte que está la nota de `f` hercios, la del centro de la palanca, y lo claro que suena todo (dB). */
+const palanca = (f) => page.evaluate(async (f) => {
+  await S.espera(500);
+  const { x } = await S.graba(() => S.espera(1000));
+  const [nota, centro] = S.en(x, [f, 125], 0.4, 0.5);
+  return { nota, centro, brillo: S.db(S.rms(x.map((n, i) => (i ? n - x[i - 1] : 0)))) - S.db(S.rms(x)) };
+}, f);
 const sola = (ms) => page.evaluate(async (ms) => { await S.espera(700); return S.niveles((await S.graba(() => S.espera(ms))).x, 0.1); }, ms);
 /** Cuántas veces vuelve a empezar en `ms`; con `n`, con esa tecla bajada. */
 const vueltas = (ms, n) => page.evaluate(async ([ms, n]) => {

@@ -18,6 +18,7 @@
  *   { filtro: 'banda', corte: [0-1, 0-1] }          un paso alto y un paso bajo, seguidos
  *   { octavas: [0, 0, 10, 10, 0, 0, 0, 0] }         los ocho mandos del banco de octavas, de 0 a 10
  *   { altura: hondo 0-1, vueltas, con? }            una nota que sube y baja con el tiempo, como un seno o con otra onda: con: 'triangulo'
+ *   { saltos: hondo 0-1, cuantos, desiguales? }     una nota que salta al azar, siempre al mismo paso o a trompicones
  *   { volumen: hondo 0-1, vueltas, golpes? }        un sonido cuyo volumen sube y baja con el tiempo; con `golpes`, a saltos
  *   { notas: [0, 4, 7], puerta?, cola?, desliza? }  lo que manda un teclado: la altura, en escalones (o resbalando, con
  *                                                   `desliza`, de 0 a 1 de lo que dura cada nota) y, debajo, lo que suena:
@@ -203,6 +204,22 @@ function altura({ altura: hondo, vueltas, con = 'seno' }) {
   return linea([[6, medio], [6 + w, medio]], 'eje') + linea(puntos);
 }
 
+/** A dónde va cada salto y cuánto se queda, si va a trompicones: azar de mentira, para que el dibujo no cambie. */
+const ADONDE = [0.35, -0.7, 0.9, 0.1, -0.35, 0.6, -1, -0.15, 1, -0.55, 0.25, 0.75, -0.8, 0.45, -0.25];
+const QUEDARSE = [3, 0.4, 0.3, 0.5, 5, 0.3, 1.2, 0.4, 0.3, 4, 0.6, 0.3, 2];
+
+function saltos({ saltos: hondo, cuantos, desiguales }) {
+  const [w, medio, alto] = [ANCHO - 12, ALTO / 2, ALTO / 2 - 7];
+  const dura = Array.from({ length: cuantos }, (_, i) => (desiguales ? QUEDARSE[i % QUEDARSE.length] : 1));
+  const total = dura.reduce((a, b) => a + b);
+  let t = 0;
+  const puntos = dura.flatMap((d, i) => {
+    const y = medio - alto * hondo * ADONDE[i % ADONDE.length];
+    return [[6 + t / total * w, y], [6 + (t += d) / total * w, y]];
+  });
+  return linea([[6, medio], [6 + w, medio]], 'eje') + linea(puntos);
+}
+
 function volumen({ volumen: hondo, vueltas, golpes }) {
   const [w, recto] = [ANCHO - 8, 0.18];
   const fuerza = (t) => {
@@ -343,7 +360,7 @@ function anyos({ anyos: este, de = 'synthi' }) {
     }).join('');
 }
 
-const CLASES = { onda, ondas, suma, batidos, oido, nivel, ruido, filtro, octavas, altura, volumen, notas, secuencia, envolvente, mapa, anyos };
+const CLASES = { onda, ondas, suma, batidos, oido, nivel, ruido, filtro, octavas, altura, saltos, volumen, notas, secuencia, envolvente, mapa, anyos };
 const claseDe = (que) => Object.keys(CLASES).find(k => k in que);
 
 /** @returns {string} el SVG; vacío si no se sabe dibujar */

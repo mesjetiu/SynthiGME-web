@@ -90,6 +90,31 @@ await mide('como en el tutorial', async () => {
   return r;
 });
 
+// Es azar: cada vez salen otros números. Lo que vale es entre cuáles van
+await mide('azar', async () => {
+  const r = {};
+  S.m('osc/1/triangleLevel', 0.9); S.m('osc/1/frequency', 6.6); S.pin('audio', 'osc/1/triPulse', 'salida/1');
+  S.m('azar/mean', 0); S.m('azar/variance', -5); S.m('azar/voltage1', 0);
+  const oye = async (ms = 10000) => {
+    await S.espera(400);
+    const { x } = await S.graba(() => S.espera(ms));
+    const hz = S.curva(x, 0.025).filter(Boolean);
+    const cambios = hz.flatMap((h, i) => (i && Math.abs(1200 * Math.log2(h / hz[i - 1])) > 8 ? [i] : [])).filter((n, i, a) => !i || n - a[i - 1] > 1);
+    const largos = cambios.slice(1).map((n, i) => (n - cambios[i]) * 0.025).sort((a, b) => a - b);
+    const orden = [...hz].sort((a, b) => a - b);
+    return `de ${orden[0]} a ${orden.at(-1)} Hz (${(12 * Math.log2(orden.at(-1) / orden[0])).toFixed(1)} semitonos), ${(cambios.length / ms * 1000).toFixed(1)} saltos/s, notas de ${largos[0]?.toFixed(2)} a ${largos.at(-1)?.toFixed(2)} s, en medio ${largos[largos.length >> 1]?.toFixed(2)}`;
+  };
+  r['sin pin'] = await oye(1500);
+  S.pin('control', 'azar/voltage1', 'osc/1/frequency');
+  for (const v of [10, 7, 5]) { S.m('azar/voltage1', v); r[`voltage1 ${v}`] = await oye(); }
+  S.m('azar/voltage1', 7);
+  for (const m of [-1, 1, 1.5, 2, 3]) { S.m('azar/mean', m); r[`mean ${m}`] = await oye(); }
+  for (const m of [0, 1]) for (const v of [-3, -1, 1, 3, 5]) { S.m('azar/mean', m); S.m('azar/variance', v); r[`mean ${m}, variance ${v}`] = await oye(); }
+  S.m('azar/variance', -2);
+  for (const m of [2.5]) for (const v of [3, 2, 1.5]) { S.m('azar/mean', m); S.m('azar/voltage1', v); r[`temblor: mean ${m}, voltage1 ${v}`] = await oye(5000); }
+  return r;
+});
+
 await mide('joystick', async () => {
   const r = {};
   S.m('osc/1/sawtoothLevel', 0.85); S.m('osc/1/frequency', 5.375); S.m('lp/1/response', 2); S.m('lp/1/level', 8.5); S.m('lp/1/frequency', 5);

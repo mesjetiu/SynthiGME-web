@@ -194,6 +194,13 @@ const OIDO = {
   'joystick/margen': async () => { const o = await palanca(125 * 2 ** 0.96); return [o.nota > -35 && o.centro < o.nota - 20, o]; },
   'joystick/filtro': async () => { const o = await palanca(125); return [o.nota > -35 && o.brillo > -21, o]; },
   'joystick/en-diagonal': async () => { const o = await palanca(125 * 2 ** 0.96); return [o.nota > -35 && o.centro < o.nota - 20 && o.brillo > -19, o]; },
+  // Azar: cada vez, otros números. Por eso, muchos segundos y márgenes anchos
+  'azar/que-es': async () => { const o = await saltos(2000); return [o.semitonos < 0.1 && o.volumen > -35, o]; },
+  'azar/a-la-altura': async () => { const o = await saltos(9000); return [o.semitonos > 5 && o.semitonos < 18 && o.porSegundo > 1.3 && o.porSegundo < 2.4 && o.larga < 1.6, o]; },
+  'azar/a-tope': async () => { const o = await saltos(9000); return [o.semitonos > 22 && o.porSegundo > 1.3 && o.porSegundo < 2.4, o]; },
+  'azar/mean': async () => { const o = await saltos(5000); return [o.semitonos > 7 && o.semitonos < 18 && o.porSegundo > 6, o]; },
+  'azar/variance': async () => { const o = await saltos(14000); return [o.semitonos > 5 && o.larga > 0.6 && o.larga > 4 * o.corta, o]; },
+  'azar/temblor': async () => { const o = await saltos(5000); return [o.semitonos > 0.2 && o.semitonos < 1.5 && o.porSegundo > 3, o]; },
   'tremolo/pin': async () => { const o = await vaiven(1500); return [o.va < 1.5 && o.volumen > -30, o]; },
   'tremolo/tremolo': async () => { const o = await vaiven(2500); const n = await oye(2); return [o.va > 6 && o.va < 12 && o.porSegundo > 5.5 && o.porSegundo < 7 && n.semitonos < 0.1, { ...o, semitonos: n.semitonos }]; },
   'tremolo/despacio': async () => { const o = await vaiven(5000); return [o.va > 6 && o.va < 12 && o.porSegundo > 0.7 && o.porSegundo < 1.4, o]; },
@@ -380,6 +387,19 @@ const palanca = (f) => page.evaluate(async (f) => {
   const [nota, centro] = S.en(x, [f, 125], 0.4, 0.5);
   return { nota, centro, brillo: S.db(S.rms(x.map((n, i) => (i ? n - x[i - 1] : 0)))) - S.db(S.rms(x)) };
 }, f);
+/** Una nota que salta: cuántos semitonos abarca, los saltos por segundo, y lo que duran la más corta y la más larga. */
+const saltos = (ms) => page.evaluate(async (ms) => {
+  await S.espera(500);
+  const { x } = await S.graba(() => S.espera(ms));
+  const hz = S.curva(x, 0.025).slice(1, -1).filter(Boolean);
+  const cents = (a, b) => Math.abs(1200 * Math.log2(a / b));
+  const donde = hz.flatMap((h, i) => (i && cents(h, hz[i - 1]) > 8 ? [i] : [])).filter((n, i, a) => !i || n - a[i - 1] > 1);
+  const duran = donde.slice(1).map((n, i) => (n - donde[i]) * 0.025);
+  return {
+    semitonos: +(cents(Math.max(...hz), Math.min(...hz)) / 100).toFixed(1), volumen: Math.round(S.db(S.rms(x))),
+    porSegundo: +(donde.length / ms * 1000).toFixed(1), corta: +Math.min(9, ...duran).toFixed(2), larga: +Math.max(0, ...duran).toFixed(2)
+  };
+}, ms);
 const sola = (ms) => page.evaluate(async (ms) => { await S.espera(700); return S.niveles((await S.graba(() => S.espera(ms))).x, 0.1); }, ms);
 /** Cuántas veces vuelve a empezar en `ms`; con `n`, con esa tecla bajada. */
 const vueltas = (ms, n) => page.evaluate(async ([ms, n]) => {

@@ -2242,6 +2242,78 @@ export default {
         }
       }
     },
+    azar: {
+      titulo: 'El azar',
+      portada: 'El Synthi tiene un aparato que decide solo. Vas a dejarle la altura de una nota y a decirle cuánto puede saltar y con qué prisa.',
+      montado: 'El oscilador 1 viene ya sonando, sin moverse. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Tú pones los márgenes',
+        texto: 'Con Voltage 1 dices hasta dónde llega; con Mean, con qué prisa, y con Variance, lo irregular que es. Lo que sale dentro de eso no lo decide nadie, y no se repite.',
+        dato: 'El manual de uso avisa: da melodías sin fin, pero no se le puede pedir que toque solo las notas de una tonalidad.'
+      },
+      pasos: {
+        'que-es': {
+          titulo: 'Un voltaje que salta',
+          texto: 'Lo que brilla es el generador de azar. Cada poco cambia de voltaje, de golpe, y nadie sabe a cuál irá. Mean y Variance dicen cuándo salta; Voltage 1 y Voltage 2, cuánto.',
+          dato: 'Como mucho, dice el manual de uso, dos voltios y medio hacia arriba o hacia abajo.'
+        },
+        'a-la-altura': {
+          titulo: 'Una melodía de nadie',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'Voltage 1, del generador de azar'],
+          donde: ['Brilla en la matriz de control, a la derecha del pupitre.', 'Brilla en el panel 3: es Voltage 1, del generador de azar.'],
+          raton: ['Haz clic donde se cruzan la fila {fila} (azar, voltaje 1) y la columna {columna} (frecuencia del oscilador 1).', 'La nota no se mueve: Voltage 1 está a cero. Súbelo hasta 7.'],
+          dedo: ['Toca donde se cruzan la fila {fila} (azar, voltaje 1) y la columna {columna} (frecuencia del oscilador 1): el primer toque lo señala y el segundo pone el pin.', 'La nota no se mueve: Voltage 1 está a cero. Tócalo y arrástralo hacia arriba, hasta 7.'],
+          hecho: 'Dos notas por segundo, a compás, y cada una donde quiere. De la más grave a la más aguda hay poco más de una octava.',
+          pie: 'La altura de la nota, a saltos.'
+        },
+        'a-tope': {
+          titulo: 'Saltos de gigante',
+          nombre: 'Voltage 1, del generador de azar',
+          donde: 'Brilla en el panel 3: es Voltage 1, del generador de azar.',
+          raton: 'Sube Voltage 1 del todo.',
+          dedo: 'Toca Voltage 1 y arrástralo hacia arriba, hasta el final.',
+          hecho: 'El mismo compás, pero ahora con hasta cinco octavas, de lo muy grave a lo muy agudo.',
+          pie: 'La altura: igual de seguido, más lejos.',
+          antes: 'Oír los de antes',
+          ahora: 'Volver a los grandes'
+        },
+        mean: {
+          titulo: 'Mean, la prisa',
+          nombre: 'Mean, del generador de azar',
+          donde: 'Brilla en el panel 3: es Mean, del generador de azar.',
+          raton: 'He vuelto a dejar Voltage 1 en 7. Sube Mean, de 0 a 2.',
+          dedo: 'He vuelto a dejar Voltage 1 en 7. Toca Mean y arrástralo hacia arriba, de 0 a 2.',
+          hecho: 'De dos notas por segundo a unas diez: ya no es una melodía, es un burbujeo.',
+          pie: 'La altura de la nota: mismos saltos, más seguidos.',
+          antes: 'Oírlo despacio',
+          ahora: 'Volver a la prisa'
+        },
+        variance: {
+          titulo: 'Variance, a trompicones',
+          nombre: 'Variance, del generador de azar',
+          donde: 'Brilla en el panel 3: es Variance, del generador de azar.',
+          raton: 'He dejado Mean en 1: unas cinco notas por segundo, todas iguales de largas. Sube Variance, de −5 a 3.',
+          dedo: 'He dejado Mean en 1: unas cinco notas por segundo, todas iguales de largas. Toca Variance y arrástralo hacia arriba, de −5 a 3.',
+          hecho: 'Se acabó el compás: notas que se quedan un rato, y de pronto un puñado muy deprisa. Ahora también el tiempo es azar.',
+          pie: 'La altura de la nota: cada una dura lo que quiere.',
+          antes: 'Oírlo a compás',
+          ahora: 'Volver a los trompicones'
+        },
+        temblor: {
+          titulo: 'Un poco de vida',
+          nombre: 'Voltage 1, del generador de azar',
+          donde: 'Brilla en el panel 3: es Voltage 1, del generador de azar.',
+          raton: 'He puesto Mean más rápido y Variance bajo. Baja Voltage 1, de 7 a 2.',
+          dedo: 'He puesto Mean más rápido y Variance bajo. Toca Voltage 1 y arrástralo hacia abajo, de 7 a 2.',
+          hecho: 'Ya no salta: tiembla, menos de un semitono en total, y nunca igual. Compáralo con la nota quieta.',
+          pie: 'La altura de la nota: los mismos saltos, diminutos.',
+          dato: 'Para esto lo recomienda el manual de uso: variaciones minúsculas, como las de un vibrato «natural».',
+          antes: 'Oír la nota quieta',
+          ahora: 'Volver al temblor'
+        }
+      }
+    },
     'teclado-altura': {
       titulo: 'El teclado manda la altura',
       portada: 'Los teclados del Synthi no suenan: dan órdenes. La primera es la altura. Con un pin, cada tecla le dirá a un oscilador qué nota dar.',

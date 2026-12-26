@@ -1265,6 +1265,56 @@ export const TUTORIALES = Object.freeze([
     ]
   },
   {
+    id: 'azar',
+    curso: 'control',
+    version: 1,
+    minutos: 5,
+    antes: 'joystick',
+    fuentes: [{ libro: 'handbook', paginas: [63, 64, 65], datos: true }],
+    // Mean y Variance van de −5 a 5: Variance no está quieto a cero, sino a −5. Voltage 1, a 7, es poco más de una octava; a 10, cinco
+    monta: [
+      { mando: 'osc/1/triangleLevel', poner: 0.9 }, { mando: 'osc/1/frequency', poner: 6.6 },
+      { pin: ['audio', 'osc/1/triPulse', 'salida/1'] },
+      { mando: 'azar/mean', poner: 0 }, { mando: 'azar/variance', poner: -5 }, { mando: 'azar/voltage1', poner: 0 },
+      ...CANAL_1
+    ],
+    pasos: [
+      { id: 'que-es', meta: { mira: 'azar' } },
+      {
+        id: 'a-la-altura',
+        meta: [{ pin: ['control', 'azar/voltage1', 'osc/1/frequency'] }, { mando: 'azar/voltage1', entre: [6.3, 7.7], poner: 7 }],
+        dibujo: { saltos: 0.35, cuantos: 7 }
+      },
+      {
+        id: 'a-tope',
+        meta: { mando: 'azar/voltage1', entre: [9, 10], poner: 10 },
+        compara: [{ mando: 'azar/voltage1', poner: 7 }],
+        dibujo: { saltos: 1, cuantos: 7 }
+      },
+      {
+        id: 'mean',
+        monta: [{ mando: 'azar/voltage1', poner: 7 }],
+        meta: { mando: 'azar/mean', entre: [1.3, 2.7], poner: 2 },
+        compara: [{ mando: 'azar/mean', poner: 0 }],
+        dibujo: { saltos: 0.35, cuantos: 28 }
+      },
+      {
+        id: 'variance',
+        monta: [{ mando: 'azar/mean', poner: 1 }],
+        meta: { mando: 'azar/variance', entre: [1.5, 5], poner: 3 },
+        compara: [{ mando: 'azar/variance', poner: -5 }],
+        dibujo: { saltos: 0.35, cuantos: 20, desiguales: true }
+      },
+      {
+        id: 'temblor',
+        monta: [{ mando: 'azar/mean', poner: 2.5 }, { mando: 'azar/variance', poner: -2 }],
+        meta: { mando: 'azar/voltage1', entre: [1.3, 2.7], poner: 2 },
+        compara: [{ mando: 'azar/voltage1', poner: 0 }],
+        dibujo: { saltos: 0.1, cuantos: 40, desiguales: true }
+      }
+    ]
+  },
+  {
     id: 'teclado-altura',
     curso: 'teclados',
     version: 1,

@@ -305,7 +305,7 @@ Se mira más que se toca, pero **cada uno acaba haciendo sonar algo**: no son p�
 | 6.3 | **Trémolo** *(hecho)* | El mismo, al volumen del canal | ● M |
 | 6.4 | **El joystick** *(hecho)* | Dos cosas con una mano: altura y filtro | ● |
 | 6.5 | Los teclados *(hechos, en su propio curso, abajo)* | Altura, disparo y pulsación: tres voltajes distintos | ●● M |
-| 6.6 | El azar | Voltajes al azar, y ruido muy lento | ●● M |
+| 6.6 | **El azar** *(hecho)* | Voltajes al azar: cuánto saltan, con qué prisa y a trompicones. El ruido muy lento, aparte: falta | ●● M |
 | 6.7 | **De una nota a otra, resbalando** *(hecho, en «Los teclados»)* | El *slew limiter*: portamento. Falta que dependa de lo fuerte que se toque: medido, se nota muy poco | ●● M |
 
 **Los teclados** (curso propio en el menú, 24-dic-2026). En vez de un solo 6.5, uno por orden:

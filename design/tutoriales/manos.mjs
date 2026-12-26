@@ -111,7 +111,8 @@ export async function conManos(QUE, SALIDA, web) {
       // Menos de 15 px, para el móvil, es dejar el dedo quieto: saldría un menú
       if (Math.hypot(dx, dy) < 20) return;
       const de = await vacio(l.x + l.w / 2 - dx / 2, l.y + l.h / 2 - dy / 2);
-      await arrastra(de, [de[0] + dx, de[1] + dy]);
+      // El primer paso, de más de 15 px: a 4 fotogramas por segundo, en doce pasitos tardaba más de medio segundo en contar como movido, y salía el menú
+      await arrastra(de, [de[0] + dx, de[1] + dy], { pasos: Math.min(12, Math.floor(Math.hypot(dx, dy) / 18)) });
       await llegar();
     }
   };

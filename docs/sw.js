@@ -1,4 +1,4 @@
-const CACHE_VERSION = '0.10.0-20261226.092532';
+const CACHE_VERSION = '0.10.0-20261226.095258';
 const PREFIJO_CACHE = 'synthigme-cache-';
 const CACHE_NAME = `${PREFIJO_CACHE}v${CACHE_VERSION}`;
 // Los módulos de audio: los pone el build (scripts/build.mjs) leyendo la carpeta
@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   './index.html',
   './assets/css/main.css',
   './assets/js/app.js',
+  './assets/js/workers/cargaViva.worker.js',
   './assets/knobs/knob-ring.png',
   './assets/knobs/knob-ring-bipolar.png',
   './assets/icons/ui-sprite.svg',

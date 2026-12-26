@@ -126,8 +126,11 @@ export async function conManos(QUE, SALIDA, web) {
   /** El valor de un mando, por su clave. */
   const valor = (clave) => page.evaluate(async (c) => (await import('./assets/js/sala/mandos.js')).mandosDe(window._synthApp).get(c).leer(), clave);
   /** Gira el mando que brilla hasta `a`, y se queda a menos de `cerca`: lejos, a la derecha, que corre más; y al llegar, a la izquierda. */
-  const girarHasta = async (clave, a, cerca = 0.06) => {
+  const girarHasta = async (clave, a, cerca = 0.06, entre = null) => {
     for (let vez = 0; vez < 5 && Math.abs(await valor(clave) - a) > cerca; vez++) {
+      // Si el dedo llegó al borde de la pantalla con el mando ya donde se pide, lo que brilla es lo siguiente: no hay que volver a cogerlo
+      const va = await valor(clave);
+      if (vez && entre && va >= entre[0] && va <= entre[1]) break;
       await aLaVista();
       const { cx, cy: centro, y: arriba, height: alto } = await aro();
       // Un deslizador, con el ratón, solo se deja coger por el asa: abajo del todo en 0 y arriba en 10
@@ -194,7 +197,7 @@ export async function conManos(QUE, SALIDA, web) {
       }
       return;
     }
-    if (mando) { await girarHasta(mando, meta.mover ? meta.a : meta.poner ?? meta.es, 'es' in meta ? 0 : 0.06); return; }
+    if (mando) { await girarHasta(mando, meta.mover ? meta.a : meta.poner ?? meta.es, 'es' in meta ? 0 : 0.06, meta.entre); return; }
     await aLaVista();
     const a = await aro();
     // Con el dedo, un toque señala el pin y el otro lo pone o lo quita

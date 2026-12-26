@@ -51,18 +51,18 @@ const recorte = (p) => p.evaluate(() => {
   const x = Math.max(0, r.x - 10), y = Math.max(0, r.y - 10);
   return { x, y, width: Math.min(innerWidth, r.right + 10) - x, height: Math.min(innerHeight, r.bottom + 10) - y };
 });
-/** La diferencia media (0 a 255) entre dos capturas. */
-const diferencia = async (p, a, b) => p.evaluate(async (fotos) => {
-  const [d, e] = await Promise.all(fotos.map(async (f) => {
+/** La diferencia media (0 a 255) entre dos capturas; `baja`, los px que la segunda está más abajo. */
+const diferencia = async (p, a, b, baja = 0) => p.evaluate(async ([fotos, baja]) => {
+  const [d, e] = await Promise.all(fotos.map(async (f, n) => {
     const img = new Image(); img.src = `data:image/png;base64,${f}`; await img.decode();
     const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
-    const cx = c.getContext('2d'); cx.drawImage(img, 0, 0);
-    return cx.getImageData(0, 0, c.width, c.height).data;
+    const cx = c.getContext('2d'); cx.drawImage(img, 0, n ? -baja : 0);
+    return cx.getImageData(0, Math.max(0, -baja), c.width, c.height - Math.abs(baja)).data;
   }));
   let suma = 0;
   for (let i = 0; i < d.length; i++) suma += Math.abs(d[i] - (e[i] ?? 0));
   return suma / d.length * 4 / 3;
-}, [a.toString('base64'), b.toString('base64')]);
+}, [[a.toString('base64'), b.toString('base64')], baja]);
 
 for (const nombre of (process.env.SOLO || 'pc,movil,pie').split(',')) {
   console.log(`${CUAL} ${nombre}`);
@@ -122,7 +122,7 @@ for (const nombre of (process.env.SOLO || 'pc,movil,pie').split(',')) {
       await p.waitForTimeout(CUAL === 'webkit' ? 8000 : 1000);
       // En su caja de ahora: en WebKit, de pie, la vista entera vuelve 1,5 px más abajo (TODO.md), y no es del teclado
       const ahora = await recorte(p);
-      const queda = await diferencia(p, fotos.sin, await p.screenshot({ clip: ahora }));
+      const queda = await diferencia(p, fotos.sin, await p.screenshot({ clip }), Math.round((ahora.y - clip.y) * VENTANAS[nombre].deviceScaleFactor));
       ver('a la vuelta, igual que antes', queda < 4, `${queda.toFixed(2)}, la vista a ${(ahora.y - clip.y).toFixed(1)} px`);
     }
     await ctx.close();

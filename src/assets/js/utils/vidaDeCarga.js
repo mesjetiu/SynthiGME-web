@@ -32,7 +32,7 @@ export const ENTRE_DOS = 0.14;
 /** La parte de la espera en que se calientan todos, y la que tarda cada uno; que en una larga, no pase de estos segundos. */
 const TODOS = 0.9;
 const CALENTARSE = 0.35;
-const CALENTARSE_MAX = 3;
+const CALENTARSE_MAX = 2.4;
 /** La luz de un panel que se calienta: al empezar y ya caliente. */
 const TIBIO = [0.45, 0.8];
 const BRASA = '#ff7a3c';

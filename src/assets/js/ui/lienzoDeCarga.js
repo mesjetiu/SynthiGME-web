@@ -98,8 +98,8 @@ export function crearLienzoDeCarga({ dibujo, barra, g, dura }) {
     }
     obrero.onmessage = () => {
       splash?.classList.add('splash--viva');
-      // Con el fotograma de la página que lo enseña ya mandado
-      ventana.requestAnimationFrame(() => ventana.setTimeout(yaPinta, 0));
+      // El lienzo no se ve hasta que la página manda el fotograma que lo coloca con su tamaño nuevo: con uno solo, a veces no bastaba
+      ventana.requestAnimationFrame(() => ventana.requestAnimationFrame(() => ventana.setTimeout(yaPinta, 0)));
     };
     obrero.onerror = (suceso) => { suceso.preventDefault?.(); aquietarse(suceso.message); };
     return true;

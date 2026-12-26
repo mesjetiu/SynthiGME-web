@@ -21,7 +21,7 @@ import { STORAGE_KEYS, AUTOSAVE_INTERVALS, DEFAULT_AUTOSAVE_INTERVAL } from '../
 import { WakeLockManager } from '../../utils/wakeLock.js';
 import { setEnabled as telemetrySetEnabled, hayDireccion } from '../../utils/telemetry.js';
 import { getGlowPreset, setGlowPreset, getGlowPresetIds } from '../glowManager.js';
-import { getMinimapa, setMinimapa } from '../minimapa.js';
+import { OPCIONES_MINIMAPA, getMinimapa, setMinimapa } from '../minimapa.js';
 import { getCabecerasFijas, setCabecerasFijas } from '../cabecerasMatriz.js';
 import { ConfirmDialog } from '../confirmDialog.js';
 import { midiLearnManager } from '../../midi/midiLearnManager.js';
@@ -190,11 +190,12 @@ const PANTALLA = [
       },
       {
         id: 'minimapa',
-        tipo: 'interruptor',
+        tipo: 'desplegable',
         nombre: 'settings.display.minimapa',
         detalle: 'settings.display.minimapa.description',
         // En el modo Ventanas la vista no se acerca, y no sale nunca
         visible: isModoZoom,
+        opciones: () => lista('settings.display.minimapa', OPCIONES_MINIMAPA),
         leer: getMinimapa,
         poner: setMinimapa
       },

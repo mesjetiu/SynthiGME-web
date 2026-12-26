@@ -19,10 +19,11 @@ try {
   const medio = () => p.evaluate(() => { const r = document.querySelector('.minimapa__dentro').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   const parada = async () => { await p.waitForTimeout(100); await p.waitForFunction(() => !window.__synthNavState.viajando); await p.waitForTimeout(150); };
   // La opción del menú de la aplicación, como si se pulsara
-  const menu = (pulsar) => app.evaluate(({ Menu }, si) => {
-    const m = Menu.getApplicationMenu().getMenuItemById('minimapa');
-    if (si) m.click();
-    return m && { rotulo: m.label, puesta: m.checked, vale: m.enabled };
+  const menu = (pulsar) => app.evaluate(({ Menu }, cual) => {
+    const m = Menu.getApplicationMenu();
+    if (cual) m.getMenuItemById(`minimapa:${cual}`).click();
+    return { rotulos: m.getMenuItemById('minimapa').submenu.items.map(i => i.label), vale: m.getMenuItemById('minimapa').enabled,
+      puesta: ['siempre', 'movimiento', 'no'].filter(o => m.getMenuItemById(`minimapa:${o}`).checked).join() };
   }, pulsar);
   dice(!(await visible()), 'de lejos no sale');
   await p.evaluate(() => { window.__synthAnimateToPanel('panel-3'); });
@@ -46,14 +47,20 @@ try {
   const enY = (v2.offsetY - v1.offsetY) / (v2.offsetX - v1.offsetX);
   await p.mouse.up();
   dice(Math.abs(m1.x - m0.x - 60) < 2 && Math.abs(enY + 1 / 3) < 0.03 && v2.offsetX < v1.offsetX, `arrastrando el recuadro, la vista va con él ${JSON.stringify([m0, m1, v1, v2])}`);
-  const antes = await menu(false);
-  dice(antes?.puesta && antes.vale, `en el menú: ${JSON.stringify(antes)}`);
-  await menu(true);
+  const antes = await menu();
+  dice(antes.puesta === 'siempre' && antes.vale, `en el menú: ${JSON.stringify(antes)}`);
+  const guardada = () => p.evaluate(() => localStorage.getItem('synthigme-minimapa'));
+  await menu('movimiento');
   await p.waitForTimeout(500);
-  dice(!(await visible()) && !(await menu(false)).puesta && (await p.evaluate(() => localStorage.getItem('synthigme-minimapa'))) === 'false', 'desde el menú se quita, y queda guardado');
-  await menu(true);
+  dice((await visible()) && (await menu()).puesta === 'movimiento' && (await guardada()) === 'movimiento', 'desde el menú, solo al moverse: se ve al elegirlo');
+  await p.waitForTimeout(1500);
+  dice(!(await visible()), 'y con la vista quieta se va');
+  await menu('no');
   await p.waitForTimeout(500);
-  dice((await visible()) && (await menu(false)).puesta, 'y vuelve');
+  dice(!(await visible()) && (await menu()).puesta === 'no' && (await guardada()) === 'no', 'se quita, y queda guardado');
+  await menu('siempre');
+  await p.waitForTimeout(500);
+  dice((await visible()) && (await menu()).puesta === 'siempre', 'y vuelve');
 } finally {
   await app.close();
   rmSync(datos, { recursive: true, force: true });

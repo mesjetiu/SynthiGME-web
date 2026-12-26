@@ -1,14 +1,16 @@
 /** El minimapa (ui/minimapa.js): se quita y se recuerda, y qué hace un toque y qué un arrastre. En un navegador, design/minimapa/probar.mjs. */
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
 dom.window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
 Object.assign(global, { window: dom.window, document: dom.window.document, CustomEvent: dom.window.CustomEvent, localStorage: dom.window.localStorage });
+// Un móvil: con el dedo tampoco se va solo
+window.matchMedia = () => ({ matches: true, addEventListener() {} });
 window.__synthNavLocks = { panLocked: false, zoomLocked: false };
 
-const { crearMinimapa, getMinimapa, setMinimapa } = await import('../../src/assets/js/ui/minimapa.js');
+const { AGUANTE_MS, OPCIONES_MINIMAPA, crearMinimapa, getMinimapa, setMinimapa } = await import('../../src/assets/js/ui/minimapa.js');
 const { setAplanado, setModoTrabajo, setVistaGeneral } = await import('../../src/assets/js/utils/muebleState.js');
 setModoTrabajo('zoom');
 setVistaGeneral('mueble');
@@ -31,27 +33,59 @@ const medio = () => {
 };
 
 describe('el minimapa', () => {
+  it('de serie, siempre; se respeta lo guardado, también el sí y el no de antes', async () => {
+    const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
+    assert.equal(STORAGE_KEYS.MINIMAPA, 'synthigme-minimapa');
+    assert.deepEqual([...OPCIONES_MINIMAPA], ['siempre', 'movimiento', 'no']);
+    const casos = [[null, 'siempre'], ['true', 'siempre'], ['false', 'no'], ['movimiento', 'movimiento'], ['no', 'no'], ['otra cosa', 'siempre']];
+    for (const [i, [guardado, sale]] of casos.entries()) {
+      if (guardado === null) localStorage.removeItem('synthigme-minimapa'); else localStorage.setItem('synthigme-minimapa', guardado);
+      const recien = await import(`../../src/assets/js/ui/minimapa.js?caso=${i}`);
+      assert.equal(recien.getMinimapa(), sale, String(guardado));
+    }
+    localStorage.removeItem('synthigme-minimapa');
+  });
+
   beforeEach(() => {
     idas.length = 0;
     mudanzas.length = 0;
-    setMinimapa(true);
+    setMinimapa('siempre');
     mapa.seguir({ ...VISTA });
   });
 
   it('quitado, no sale; se recuerda, avisa, y al ponerlo vuelve sin mover la vista', () => {
-    assert.ok(getMinimapa() && visible());
+    assert.ok(getMinimapa() === 'siempre' && visible());
     const avisos = [];
-    const oir = e => avisos.push(e.detail.puesto);
+    const oir = e => avisos.push(e.detail.opcion);
     document.addEventListener('synth:minimapaChange', oir);
-    setMinimapa(false);
+    setMinimapa('no');
     assert.equal(visible(), false);
-    assert.equal(localStorage.getItem('synthigme-minimapa'), 'false');
+    assert.equal(localStorage.getItem('synthigme-minimapa'), 'no');
     mapa.seguir({ ...VISTA, x: -1300 });
     assert.equal(visible(), false);
-    setMinimapa(true);
+    setMinimapa('siempre');
     assert.equal(visible(), true);
-    assert.deepEqual(avisos, [false, true]);
+    assert.deepEqual(avisos, ['no', 'siempre']);
     document.removeEventListener('synth:minimapaChange', oir);
+  });
+
+  it('siempre: con la vista quieta, sigue; al moverse: se va al rato, y vuelve con la vista', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      mapa.seguir({ ...VISTA, x: -1210 });
+      mock.timers.tick(AGUANTE_MS * 5);
+      assert.equal(visible(), true, 'siempre');
+      setMinimapa('movimiento');
+      assert.equal(visible(), true, 'al elegirlo, se ve');
+      mock.timers.tick(AGUANTE_MS + 1);
+      assert.equal(visible(), false, 'quieta, se va');
+      mapa.seguir({ ...VISTA, x: -1210 });
+      assert.equal(visible(), false, 'pintar sin moverse no lo trae');
+      mapa.seguir({ ...VISTA, x: -1220 });
+      assert.equal(visible(), true, 'al moverse, vuelve');
+    } finally {
+      mock.timers.reset();
+    }
   });
 
   it('arrastrar el recuadro mueve la vista sin viaje, a lo contrario y con el mismo zoom', () => {
@@ -96,7 +130,7 @@ describe('el minimapa', () => {
     puntero('pointerdown', x, y);
     puntero('pointermove', x + 20, y, { pointerId: 2 });
     assert.equal(mudanzas.length, 0);
-    setMinimapa(false);
+    setMinimapa('no');
     puntero('pointermove', x + 20, y);
     puntero('pointerup', x + 20, y);
     assert.deepEqual([idas.length, mudanzas.length], [0, 0]);

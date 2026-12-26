@@ -3,8 +3,9 @@
  * ve. Al pulsar en una parte, la vista va allí, y arrastrando el recuadro va con él (Carlos, 25-dic-2026).
  *
  * - Sale solo en el modo zoom y con los paneles ya de frente (la misma señal que los aplana, utils/muebleState.js).
- *   Con el desplazamiento bloqueado no sale: la vista no se mueve, y en un concierto taparía mandos. Y se puede quitar.
- * - Con el dedo o en una ventana pequeña, solo mientras la vista se mueve y un momento después. Sin verse, no recibe toques.
+ *   Con el desplazamiento bloqueado no sale: la vista no se mueve, y en un concierto taparía mandos.
+ * - De serie, siempre a la vista, también en el móvil (Carlos, 26-dic-2026). Se puede dejar solo mientras la vista se
+ *   mueve y un momento después, o quitar. Sin verse, no recibe toques.
  * - El dibujo es una imagen hecha de antemano (design/minimapa/dibujar.mjs): nada se repinta con las luces.
  * - El recuadro va en el mismo fotograma que la vista (navigation/viewportNavigation.js llama a `seguir`), y solo con
  *   `transform`: un velo claro y cuatro rayas que se estiran, sin medir nada del DOM.
@@ -23,9 +24,9 @@ import { getBloqueoVista } from '../navigation/bloqueoVista.js';
 import { loLibre } from '../navigation/detalle.js';
 import { onLocaleChange, t } from '../i18n/index.js';
 
-/** Lo que aguanta tras pararse la vista, donde solo sale mientras se mueve. */
+/** Lo que aguanta tras pararse la vista, si solo sale mientras se mueve. */
 export const AGUANTE_MS = 1400;
-/** Por debajo de esto, la ventana es pequeña aunque se use con ratón. */
+/** Por debajo de esto, la ventana es pequeña, y el minimapa también. */
 const VENTANA_PEQUENA = 500;
 /** Separación de los bordes. */
 const MARGEN = 10;
@@ -37,22 +38,28 @@ const RATON = Object.freeze({ quieto: 3, aire: 0 });
 
 const CAMBIAN_EL_DIBUJO = ['synth:vistaChange', 'synth:inclinacionChange', 'synth:modoTrabajoChange'];
 
-let puesto = null;
+/** Cuándo se ve; la primera, la de serie. */
+export const OPCIONES_MINIMAPA = Object.freeze(['siempre', 'movimiento', 'no']);
 
-/** ¿Se quiere el minimapa? De serie, sí; si alguien lo quita, queda guardado. */
+let elegida = null;
+
+/** @returns {'siempre'|'movimiento'|'no'} */
 export function getMinimapa() {
-  if (puesto === null) {
-    try { puesto = localStorage.getItem(STORAGE_KEYS.MINIMAPA) !== 'false'; } catch { puesto = true; }
+  if (elegida === null) {
+    let guardada = null;
+    try { guardada = localStorage.getItem(STORAGE_KEYS.MINIMAPA); } catch { /* sin almacenamiento */ }
+    // Hasta el 26-dic-2026 era un sí o un no: a quien lo quitó no le vuelve
+    if (guardada === 'false') guardada = 'no';
+    elegida = OPCIONES_MINIMAPA.includes(guardada) ? guardada : OPCIONES_MINIMAPA[0];
   }
-  return puesto;
+  return elegida;
 }
 
-export function setMinimapa(valor) {
-  const v = !!valor;
-  if (v === getMinimapa()) return;
-  puesto = v;
-  try { localStorage.setItem(STORAGE_KEYS.MINIMAPA, String(v)); } catch { /* sin almacenamiento */ }
-  document.dispatchEvent(new CustomEvent('synth:minimapaChange', { detail: { puesto: v } }));
+export function setMinimapa(opcion) {
+  if (!OPCIONES_MINIMAPA.includes(opcion) || opcion === getMinimapa()) return;
+  elegida = opcion;
+  try { localStorage.setItem(STORAGE_KEYS.MINIMAPA, opcion); } catch { /* sin almacenamiento */ }
+  document.dispatchEvent(new CustomEvent('synth:minimapaChange', { detail: { opcion } }));
 }
 
 /**
@@ -78,7 +85,6 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
   rotular();
   onLocaleChange(rotular);
 
-  const conDedo = ventana.matchMedia?.('(pointer: coarse)');
   let imagen = null;       // se pide la primera vez que hace falta
   let caja = null;         // lo dibujado, en px de la vista; null, hay que volver a medirlo
   let mapa = null;         // lo que mide en pantalla
@@ -86,7 +92,6 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
   let deCerca = false;
   let cabeSacarlo = false; // de cerca y sin el candado: pintado, se vea o no
   let visible = false;
-  let soloAlMoverse = false;
   let ultima = null;
   let ultimoSitio = '';
   let reloj = null;
@@ -129,7 +134,6 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
     caja = isVistaMueble() ? cajaDelMueble(geometriaVista({ aplanado: 1 }).g) : cajaQueAbarca(cajasPlanas());
     if (!caja) return false;
     const pequena = Math.min(vista.w, vista.h) < VENTANA_PEQUENA;
-    soloAlMoverse = pequena || !!conDedo?.matches;
     mapa = tamanoDelMinimapa(caja, vista, pequena);
     el.style.width = `${mapa.w}px`;
     el.style.height = `${mapa.h}px`;
@@ -155,7 +159,7 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
       el.classList.toggle('es-visible', si);
     }
     if (!si) soltar();
-    if (si && soloAlMoverse && !cogido) reloj = setTimeout(() => enseñar(false), AGUANTE_MS);
+    if (si && !cogido && getMinimapa() === 'movimiento') reloj = setTimeout(() => enseñar(false), AGUANTE_MS);
   }
 
   /** Se acabó el arrastre, lo haya soltado quien lo llevaba o no (se ha ido el minimapa). */
@@ -197,7 +201,7 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
     ultima = vista;
     if (isModoZoom()) deCerca = isVistaMueble() ? getAplanadoObjetivo() === 1 : planoSegunEscala(vista.s / escalaDeEncaje(), deCerca);
     else deCerca = false;
-    const sale = deCerca && getMinimapa() && !getBloqueoVista().panLocked;
+    const sale = deCerca && getMinimapa() !== 'no' && !getBloqueoVista().panLocked;
     if (sale !== cabeSacarlo) {
       cabeSacarlo = sale;
       el.classList.toggle('esta-cerca', sale);
@@ -210,14 +214,17 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
     if ((!caja || medidoCon !== `${vista.w}x${vista.h}`) && !medir(vista)) return;
     colocar(vista);
     ponerRecuadro(vista);
-    if (!igual || (!visible && !soloAlMoverse)) enseñar(true);
+    if (!igual || (!visible && getMinimapa() === 'siempre')) enseñar(true);
   }
 
   const otraVez = () => { if (ultima) seguir(ultima); };
   for (const que of CAMBIAN_EL_DIBUJO) doc.addEventListener(que, () => { caja = null; });
   doc.addEventListener('synth:bloqueoVistaChange', otraVez);
-  doc.addEventListener('synth:minimapaChange', otraVez);
-  conDedo?.addEventListener?.('change', () => { caja = null; otraVez(); });
+  doc.addEventListener('synth:minimapaChange', () => {
+    otraVez();
+    // Al elegirlo se ve, aunque la vista esté quieta; y si solo es al moverse, empieza a contar
+    if (cabeSacarlo) enseñar(true);
+  });
 
   el.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();

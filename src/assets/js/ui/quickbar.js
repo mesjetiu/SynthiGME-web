@@ -17,7 +17,7 @@ import { rotularPanel } from './nombrePanel.js';
 import { keyboardShortcuts } from './keyboardShortcuts.js';
 import { pedirReinicio } from './pedirReinicio.js';
 import { getCandado } from './candado.js';
-import { getMinimapa, setMinimapa } from './minimapa.js';
+import { OPCIONES_MINIMAPA, getMinimapa, setMinimapa } from './minimapa.js';
 import { isModoZoom } from '../utils/muebleState.js';
 import { createLogger } from '../utils/logger.js';
 import {
@@ -663,8 +663,19 @@ export function setupMobileQuickActionsBar() {
   const btnPanelLights = interruptor('btnPanelLights', 'ti-bulb', 'settings.display.panelLights',
     { atajo: 'panelLights', aviso: 'synth:lucesPuestas', leer: getPanelLights, poner: setPanelLights });
   // En el modo Ventanas no sale nunca, y no hay nada que quitar
-  const btnMinimapa = interruptor('btnMinimapa', 'ti-map', 'settings.display.minimapa',
-    { aviso: 'synth:minimapaChange', leer: getMinimapa, poner: setMinimapa });
+  const btnMinimapa = opcion('btnMinimapa', 'ti-map', 'settings.display.minimapa', { detalle: 'settings.display.minimapa.siempre' });
+  // Son tres: cada toque pasa a la siguiente, y debajo pone cuál es
+  const ponerMinimapa = () => {
+    const cual = getMinimapa();
+    rotular(btnMinimapa.querySelector('.quick-panel__detalle'), `settings.display.minimapa.${cual}`);
+    btnMinimapa.setAttribute('aria-pressed', String(cual !== 'no'));
+    btnMinimapa.classList.toggle('is-active', cual !== 'no');
+  };
+  btnMinimapa.addEventListener('click', () => {
+    setMinimapa(OPCIONES_MINIMAPA[(OPCIONES_MINIMAPA.indexOf(getMinimapa()) + 1) % OPCIONES_MINIMAPA.length]);
+  });
+  document.addEventListener('synth:minimapaChange', ponerMinimapa);
+  ponerMinimapa();
   const esconderMinimapa = () => { btnMinimapa.hidden = !isModoZoom(); };
   document.addEventListener('synth:modoTrabajoChange', esconderMinimapa);
   esconderMinimapa();

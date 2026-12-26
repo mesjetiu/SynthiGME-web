@@ -216,19 +216,23 @@ describe('Menú de escritorio: lo que está en la barra rápida', () => {
     assert.equal(opcion('cabecerasFijas').checked, antes);
   });
 
-  it('el minimapa se quita y vuelve, y en el modo Ventanas no se ofrece', async () => {
-    const { getMinimapa, setMinimapa } = await import('../../src/assets/js/ui/minimapa.js');
+  it('el minimapa: siempre, solo al moverse o quitado, y en el modo Ventanas no se ofrece', async () => {
+    const { OPCIONES_MINIMAPA, getMinimapa, setMinimapa } = await import('../../src/assets/js/ui/minimapa.js');
     const { getModoTrabajo, setModoTrabajo } = await import('../../src/assets/js/utils/muebleState.js');
     const modo = getModoTrabajo();
     setModoTrabajo('zoom');
+    setMinimapa('siempre');
     await esperar();
-    assert.equal(getMinimapa(), true, 'de serie, puesto');
-    await pulsar('minimapa');
-    assert.equal(getMinimapa(), false);
-    assert.equal(opcion('minimapa').checked, false);
-    setMinimapa(true);
+    const marcada = () => OPCIONES_MINIMAPA.filter(o => opcion(`minimapa:${o}`).checked);
+    assert.deepEqual(marcada(), ['siempre']);
+    for (const cual of ['movimiento', 'no']) {
+      await pulsar(`minimapa:${cual}`);
+      assert.equal(getMinimapa(), cual);
+      assert.deepEqual(marcada(), [cual]);
+    }
+    setMinimapa('siempre');
     await esperar();
-    assert.equal(opcion('minimapa').checked, true);
+    assert.deepEqual(marcada(), ['siempre']);
     setModoTrabajo('pip');
     await esperar();
     assert.equal(opcion('minimapa').enabled, false);

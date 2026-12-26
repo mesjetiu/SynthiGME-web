@@ -412,6 +412,33 @@ settings.display.minimapa.description:
   pt: "Ao aproximar, o Synthi inteiro num canto, com um retângulo onde está: prima ou arraste para mover a vista"
   cs: "Při přiblížení celý Synthi v rohu, s rámečkem tam, kde jste: stisknutím nebo tažením posunete pohled"
 
+settings.display.minimapa.siempre:
+  en: "Always"
+  es: "Siempre"
+  fr: "Toujours"
+  de: "Immer"
+  it: "Sempre"
+  pt: "Sempre"
+  cs: "Vždy"
+
+settings.display.minimapa.movimiento:
+  en: "While moving"
+  es: "Al moverse"
+  fr: "En mouvement"
+  de: "Bei Bewegung"
+  it: "In movimento"
+  pt: "Ao mover"
+  cs: "Při pohybu"
+
+settings.display.minimapa.no:
+  en: "Hidden"
+  es: "Quitado"
+  fr: "Masquée"
+  de: "Ausgeblendet"
+  it: "Nascosta"
+  pt: "Oculto"
+  cs: "Skrytá"
+
 # Sección: Formato del display del secuenciador
 settings.display.seqDisplayFormat:
   en: "Sequencer display"

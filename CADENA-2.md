@@ -69,8 +69,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **I1** | **Los carteles de los interruptores y de los voltímetros, que con el dedo se queden unos segundos; y los interruptores de los voltímetros, que van lentos; y, al pasar de dos dedos a uno, que la vista se siga desplazando** (lo ha visto Carlos en su tablet el 25-dic-2026) | **hecho y publicado** (26-dic-2026), con el dedo en los tres navegadores (`design/sesion/tacto.mjs`); sin ver en su tablet. Lo que queda, en las ventanas flotantes, en I1b |
 | I1b | Lo que I1 dejó en las **ventanas flotantes**: que, al pasar de dos dedos a uno, la vista de la ventana se siga desplazando (`ui/pipManager.js`, otro código que el de la vista general); y que el HI/LO del primer oscilador se pueda tocar con el móvil tumbado, que lo tapa el borde de estirar la ventana (`pip-resize-edge--top`) | **en curso** (26-dic-2026) |
 | **Z1** | **Los zooms automáticos, como el del doble toque, menos bruscos: analizar su movimiento y elegir velocidad, aceleración y frenada** (lo pidió Carlos el 25-dic-2026) | **en curso** (26-dic-2026) |
-| **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **a medias, sin publicar** (26-dic-2026): hecha y en la rama `s3`, pero alarga la espera un 2-3 %; falta pasar lo que se mueve a un worker (plan, en su sección) |
-| **S3b** | La pantalla de carga más viva, segunda parte: lo que se mueve, dibujado en un worker, para que no alargue la espera; probarla en Firefox y WebKit, y publicarla. Desde la rama `s3` | **en curso** (26-dic-2026) |
+| **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **hecho** (26-dic-2026): publicada en S3b |
+| **S3b** | La pantalla de carga más viva, segunda parte: lo que se mueve, dibujado en un worker, para que no alargue la espera; probarla en Firefox y WebKit, y publicarla. Desde la rama `s3` | **hecho** (26-dic-2026): publicada; no alarga la espera. Cifras, en su sección |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -546,15 +546,17 @@ abre en un suspiro, que lo corto también quede bien. Lo hecho en S2, en `ui/pan
 
 **Hecho cuando:** publicada, y Carlos tiene un vídeo corto de la carga en ordenador y en móvil, además de verla en Pages.
 
-**Cómo está (26-dic-2026), en la rama `s3`, sin publicar.** La idea: cargar el Synthi es montar un patch. Cada panel, cuando está hecho de verdad, se enciende con lo suyo (ondas, figura del osciloscopio, agujas, pines que caen, correderas) y
-manda su señal a la línea de debajo, que empieza plana y suma un armónico por panel: la barra es la onda. Cambia cada vez. El aspecto, mirado en Chromium en ordenador, tumbado y de pie, y en el escritorio; Firefox y WebKit, sin probar.
-- **Lo que falta: que no alargue la espera.** `escena_lista.mjs`, PC lento: 15,9-16,1 s antes y 16,45-16,53 s ahora; PC, 4,28-4,31 y 4,37-4,44 (con una versión casi igual). Con «reducir movimiento», nada de más. Empezó en un 8 %.
-- **Por qué:** `transform` y `opacity` no bastan. Van a 60 por segundo sin la página, pero cada fotograma que ella pinta recalcula todo lo que está en marcha. En trabajo de su hilo, frenado ×4, son unos 700 ms de más: lo que se repite, 260; mandos y
-  agujas, 180; el golpe de luz y la gota, 110; las tandas, 70; la línea, 60. Quitar piezas no lo deja en cero.
-- **El plan:** dibujar lo vivo en un `OffscreenCanvas` desde un worker; la página solo le manda el nombre de cada panel que llega. Valen la geometría y las formas de `utils/vidaDeCarga.js`, y la línea y el dibujo de debajo se quedan. Sin
-  `OffscreenCanvas`, se queda quieta, que no cuesta. Medirlo con el trabajo del hilo (`TaskDuration`), mucho más fino que el reloj.
+**Cómo ha quedado (S3 y S3b, 26-dic-2026).** La idea: cargar el Synthi es montar un patch. Cada panel, cuando está hecho de verdad, se enciende con lo suyo (ondas, figura del osciloscopio, agujas, pines que caen, correderas) y
+manda su señal a la línea de debajo, que empieza plana y suma un armónico por panel: la barra es la onda. Cambia cada vez.
+- **Cómo está montada.** Lo que se mueve lo dibuja un worker en un lienzo (`utils/vidaDeCarga.js`, las formas; `ui/lienzoDeCarga.js`, la página; `workers/cargaViva.worker.js`); la página solo le dice qué panel ha llegado. Con «reducir
+  movimiento», sin worker o si falla, el mismo dibujo, quieto. La primera versión, con animaciones de CSS, alargaba la espera un 2-3 %: aunque se muevan solas, la página recalcula lo animado en cada fotograma suyo.
+- **Medido** (`design/primera-visita/coste_carga.mjs`, versiones por turnos; medianas en ms, y la publicada dos veces, para ver el ruido). Frenado ×4, 4 pasadas: escena, 16402 y 17540 la de antes y 15986 la nueva; hilo de la página, 15182 y
+  16282 frente a 14681. Con dos núcleos y sin frenar, 10 pasadas: escena, 5470 y 5589 frente a 5408; hilo, 4835 y 4935 frente a 4705. No es que vaya más deprisa: la diferencia es menor que el ruido.
+- **Lo que sí gasta** es el resto del navegador: un 4-7 % más de procesador, aquí, sin gráfica de verdad. Por eso va a 30 dibujos por segundo y solo en lo que ocupa el Synthi: a 60, con dos núcleos, la espera se alargaba un 3 %.
+- **Probada** en Chromium, Firefox y WebKit; en ordenador, tumbado y de pie; en los siete idiomas; en el escritorio (sin empaquetar); con «reducir movimiento», con el worker roto, sin WebGL, en la segunda visita y sin red. Sin probar en
+  un aparato de verdad.
 - **De paso, comprobado:** en el escritorio, con los módulos dormidos fuera del grafo (0.10.0-20261225.233609), el Synthi arranca sin más errores que el de MIDI de una máquina sin MIDI, y con un pin de un oscilador a una salida llega señal:
-  pico 0,27 con el pin y 0 sin él, dos veces (`design/primera-visita/carga_escritorio.mjs`, en la rama).
+  pico 0,27 con el pin y 0 sin él, dos veces (`design/primera-visita/carga_escritorio.mjs`).
 
 ## N1. Los nombres de las ventanas de los paneles
 
@@ -855,7 +857,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
   «atrás» (se minimiza, sonando). Y al abrirla, ¿salta algo entre el icono del sistema y la pantalla de carga?
 - **Los selectores por su rótulo** (M1c): tocar TRIGGERED, CH2, 100 HZ o la cifra de VOLTS/CM. ¿Va cada uno a donde se espera? En el móvil, ¿de cerca se acierta bien?
 - **El modo concierto** (M1b): ☰ → «Sin desplazar», y a tocar con varios dedos: una tecla o un mando sujeto, y con otro dedo pines, conmutadores y deslizadores. ¿Obedece todo a la primera?
-- **La pantalla de carga** (S2): ¿se entiende lo que va haciendo, y pasa bien a la escena? En el móvil es donde más se ve.
+- **La pantalla de carga, viva** (S3): abrir la web un par de veces, en el ordenador y en el móvil. ¿Sorprende, o cansa? ¿Va fluida en el móvil, y pasa bien a la escena? Cambia cada vez.
 - **Las órdenes** (E1c): la segunda pestaña de «Cómo está el Synthi». Tocar unos mandos y abrirla. ¿Se entiende cada línea? ¿Bastan cien? ¿Sobra lo de «a mano»?
 - **Cómo está el Synthi** (E1a): ☰ → Cómo está el Synthi, con un patch puesto. ¿Se entiende por qué algo no suena? ¿Estorba la ventana en el móvil? Y su pestaña **Avisos** (E1b): silenciar en ☰ y ver que lo dice; copiar el informe y pegarlo en un mensaje.
 - **El minimapa** (V1a): acercarse a un panel y moverse. En el ordenador, ¿estorba abajo a la derecha? En el móvil, ¿sale a tiempo, dura lo justo y sigue igual de fluido el arrastre?

@@ -86,7 +86,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9b | Tutoriales: el curso 8, el sonido en el espacio: la salida (8.1). De uno en uno, que cada tutorial llena una conversación | **hecho** (26-dic-2026) |
 | A9b2 | Tutoriales: la reverberación de muelle (8.2) | **hecho** (26-dic-2026) |
 | A9b3 | Tutoriales: el eco (8.3) | **hecho y publicado** (26-dic-2026) |
-| A9b4 | Tutoriales: el sonido que gira (8.4) | **en curso** (26-dic-2026) |
+| A9b4 | Tutoriales: el sonido que gira (8.4) | **hecho y publicado** (26-dic-2026) |
 | A9c | Tutoriales: el curso 8, segunda parte: el sonido de fuera (8.5 a 8.7), con un audio de prueba en vez de micrófono | pendiente, detrás de A9b4 |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -852,8 +852,12 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
 - **8.3, El eco, hecho.** Mix no quita el sonido directo: solo añade la repetición (a 10, 5 dB por debajo; a 5, 27). El retardo, al final del dial: a 7 va pegada al golpe, a 9 son 0,27 s y a 10, 0,58. Feedback, con Delay a 9: a 7 se apaga en
   1,4 s; a 8, en 2; a 9, en más de 9; desde 9,5 oscila solo, con un silbido de unos 3400 Hz (260 con Delay a 7), que tarda unos 7 s en llegar arriba y se queda 2 dB por encima del golpe en la cresta. Por los oídos, el paso baja antes el Level a 3
   (8 dB menos). Con Feedback a 0 se calla en medio segundo. Lo mide `medir_control.mjs eco`, y en `recorrer.mjs`, el grupo `el-eco`.
-- **Para el 8.4, el sonido que gira**: se mide cada lado con `lados()` (el punto de 8.1). `tocar_envolventes.mjs`, en un paso de mando y pulsador, ya no vuelve a coger un mando que está donde se pide: bajando desde 10, el dedo llegaba al borde
-  de la pantalla, brillaba el pulsador y el guion lo tomaba por el mando.
+- **8.4, El sonido que gira, hecho.** **Pan no tiene columna en la matriz de control; el nivel de cada canal, sí.** El mismo sonido en los canales 1 y 2, con el Pan a cada lado, y sus niveles al revés: el Invertor, con Gain a −5. El seno del 10 en
+  0,65 son 12-13 dB de un lado a otro, y el total sube 4 dB en los extremos; en 0,8, 25 y 10. Con la envolvente, el trapecio en 0,45: a 0,7 sube ya 9 dB, y a 2, 20. De serie, bajar un canal de 6,6 a 5,4 casi no cambia nada: para colocar
+  un sonido, mejor un voltaje que el nivel. Lo mide `medir_control.mjs gira`, y en `recorrer.mjs`, `giro()`, los dos lados a la vez.
+- **`tocar_envolventes.mjs`**, en un paso de mando y pulsador, no vuelve a coger un mando que está donde se pide (A9b3).
+- **Si con las manos falla «cerca» y se ve abierto el menú del panel**, era del guion: a 4 fotogramas por segundo, un arrastre corto en doce pasitos tardaba medio segundo en contar como movido. Corregido en `traer()` (A9b4). Y de pie, a un mando de
+  frecuencia no pedirle más de 1,5 de una vez: que el paso lo deje antes cerca, con su `monta`.
 - **Para otro tutorial, el ruido muy lento.** **El ruido no tiene fila en la matriz de control**: el *Handbook* (página 52, sin afinar) lo pasa por un
   filtro paso bajo muy grave y por un amplificador de salida, y de ahí a control: `ruido/1` a `lp/1`, `lp/1` a `salida/2` y `['control', 'salida/2', 'osc/1/frequency']`, con el Response del filtro a medio camino de oscilar.
 

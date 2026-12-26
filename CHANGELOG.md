@@ -222,6 +222,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **El teclado bajo la mesa, también sin WebGL**: en los equipos sin aceleración gráfica quedaba su hueco vacío. Ahora se ve igual, en su sitio, y las teclas bajan.
 - **Las ventanas de los paneles, con el dedo**: al pasar de dos dedos a uno, el que queda la sigue moviendo, sin salto; poner el segundo ya no la devuelve a donde estaba, y levantar los dos juntos ya no la cierra. Y los mandos de las orillas
   se tocan: los tapaban los bordes de estirarla, que ahora van por el marco.
 - **Escape cierra el menú de una nota mientras se escribe en ella.** Se quedaba abierto, y encima de lo que se abriera después.

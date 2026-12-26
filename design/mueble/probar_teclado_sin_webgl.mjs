@@ -77,7 +77,8 @@ for (const nombre of (process.env.SOLO || 'pc,movil,pie').split(',')) {
     fotos[cual] = await p.screenshot({ clip });
     if (sin) {
       const dif = await diferencia(p, fotos.con, fotos.sin);
-      ver('se parece al de WebGL (diferencia media, de 255)', dif < 8, dif.toFixed(2));
+      // Con el hueco vacío daba de 45 a 72; Chromium da unos 4 y Firefox unos 10: reparte de otra manera las filas (menos de un píxel)
+      ver('se parece al de WebGL (diferencia media, de 255)', dif < 12, dif.toFixed(2));
       const tecla = await p.evaluate(async () => {
         const c = document.querySelector('.mueble-teclado-lienzo');
         const foto = () => c.toDataURL();
@@ -94,7 +95,7 @@ for (const nombre of (process.env.SOLO || 'pc,movil,pie').split(',')) {
         return { baja, sube, ms: Math.round((performance.now() - t) / 2) / 10, lienzo: `${c.width}x${c.height}` };
       });
       ver('la tecla baja y sube', tecla.baja && tecla.sube, JSON.stringify(tecla));
-      const viaje = (adonde) => p.evaluate((a) => new Promise((fin) => {
+      const viaje = (adonde) => p.evaluate(([a, acaba]) => new Promise((fin) => {
         const c = document.querySelector('.mueble-teclado-lienzo');
         const caja = document.querySelector('#tecladoEnMueble');
         const r = { fotogramas: 0, dos: 0, ninguno: 0, peor: 0 };
@@ -107,10 +108,11 @@ for (const nombre of (process.env.SOLO || 'pc,movil,pie').split(',')) {
           const [enLienzo, enSvg] = [!c.classList.contains('escondido'), !caja.classList.contains('en-volumen')];
           if (enLienzo && enSvg) r.dos++;
           if (!enLienzo && !enSvg) r.ninguno++;
-          if (ahora - t0 < 3000) requestAnimationFrame(paso); else fin({ ...r, acaba: enSvg ? 'svg' : 'lienzo' });
+          // WebKit sin tarjeta gráfica va a un fotograma por segundo: se le espera
+          if (ahora - t0 < 3000 || (enSvg !== (acaba === 'svg') && ahora - t0 < 20000)) requestAnimationFrame(paso); else fin({ ...r, acaba: enSvg ? 'svg' : 'lienzo' });
         };
         requestAnimationFrame(paso);
-      }), adonde);
+      }), [adonde, adonde ? 'svg' : 'lienzo']);
       for (const [que, adonde, acaba] of [['acercarlo', 'tecladoEnMueble', 'svg'], ['volver', null, 'lienzo']]) {
         const r = await viaje(adonde);
         ver(`${que}: siempre uno y solo uno`, r.dos === 0 && r.ninguno === 0 && r.acaba === acaba, JSON.stringify(r));

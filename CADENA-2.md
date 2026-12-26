@@ -83,8 +83,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9 | Tutoriales del control por voltaje, primera mitad: un mando que se mueve solo y el trémolo (6.1 y 6.3) | **hecho** (26-dic-2026), versión `0.10.0-20261226.132652`: medidos, y recorridos solos y con las manos; con un dibujo nuevo, el volumen que sube y baja |
 | A9a | Tutorial del control por voltaje: el joystick (6.4) | **hecho** (26-dic-2026), versión `0.10.0-20261226.145537`: medido, y recorrido solo y con las manos |
 | A9a2 | Tutorial del control por voltaje: el azar (6.6). El diseño, en el mismo sitio que el de A9 | **hecho** (26-dic-2026), versión `0.10.0-20261226.154208`: medido, y recorrido solo y con las manos |
-| A9b | Tutoriales: el curso 8, el sonido en el espacio: la salida (8.1). De uno en uno, que cada tutorial llena una conversación | **en curso** (26-dic-2026) |
-| A9b2 | Tutoriales: la reverberación de muelle (8.2) | pendiente, detrás de A9b |
+| A9b | Tutoriales: el curso 8, el sonido en el espacio: la salida (8.1). De uno en uno, que cada tutorial llena una conversación | **hecho** (26-dic-2026) |
+| A9b2 | Tutoriales: la reverberación de muelle (8.2) | pendiente |
 | A9b3 | Tutoriales: el eco (8.3) | pendiente, detrás de A9b2 |
 | A9b4 | Tutoriales: el sonido que gira (8.4) | pendiente, detrás de A9b3 |
 | A9c | Tutoriales: el curso 8, segunda parte: el sonido de fuera (8.5 a 8.7), con un audio de prueba en vez de micrófono | pendiente, detrás de A9b4 |
@@ -817,6 +817,9 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
   `manos.mjs` ya mueve el joystick también de lado a lado. Leer y escribir uno solo de estos tutoriales gasta unos 70 k: **de uno en uno**.
 - **6.6, El azar, hecho.** Variance no está quieto a 0, sino a −5: a 0 ya es irregular. Con Variance a −5, Mean da 2 saltos por segundo a 0, 5 a 1 y 10 a 2. Voltage 1 (logarítmico) abarca 14 semitonos a 7, casi cinco octavas
   a 10 y menos de un semitono a 2. Lo mide `saltos()` en `recorrer.mjs`, con segundos de sobra y márgenes anchos, y `medir_control.mjs azar`. Los dibujos: `{ saltos, cuantos, desiguales }`, y `{ altura, vueltas, con: 'triangulo' }`.
+- **8.1, La salida, hecho: abre el curso `espacio`.** De serie, el panorama de los ocho canales va a los dos primeros altavoces (`engine.masterGains[0]` y `[1]`), y ahí se mide cada lado: `lados()` en `recorrer.mjs` y `medir_control.mjs salida`.
+  El Pan, de −1 a 1 en el patch (de −5 a 5 en el dial): a tope calla el otro lado (50 dB); a 0,8, solo 12 dB; a 0,6, 7. El Filter del canal, a −5 apaga y casi no baja el volumen; a 5 quita 11 dB. `mover` cuenta desde donde
+  está el mando: desde el centro, nunca más de 5. Un paso que lleve un mando a un tope y tenga que oírse en el otro, con `compara`. Del *Handbook*, la página 13 está afinada; la 50, no.
 - **Para otro tutorial, el ruido muy lento.** **El ruido no tiene fila en la matriz de control**: el *Handbook* (página 52, sin afinar) lo pasa por un
   filtro paso bajo muy grave y por un amplificador de salida, y de ahí a control: `ruido/1` a `lp/1`, `lp/1` a `salida/2` y `['control', 'salida/2', 'osc/1/frequency']`, con el Response del filtro a medio camino de oscilar.
 

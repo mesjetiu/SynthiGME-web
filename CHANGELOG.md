@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Tutorial «La salida»** (☰ → Aprender), que abre el curso «Espacio y sonido de fuera»: el volumen, el Pan y el Filter de un canal, y dos sonidos repartidos a izquierda y derecha.
 - **Tutorial «El azar»** (☰ → Aprender): el generador de azar manda en la altura de una nota, de una melodía que no decide nadie a un temblor casi imperceptible.
 - **Tutorial «El joystick»** (☰ → Aprender): la altura de una nota y lo clara que suena, con una sola mano, y para qué sirve el Range.
 - **Dos tutoriales del control por voltaje** (☰ → Aprender): «Un mando que se mueve solo», donde un oscilador lento abre y cierra un filtro mientras se ve su voltaje en el osciloscopio, y «Trémolo», el mismo oscilador al

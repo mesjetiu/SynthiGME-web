@@ -76,8 +76,9 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **hecho** (26-dic-2026): publicada en S3b |
 | **S3b** | La pantalla de carga más viva, segunda parte: lo que se mueve, dibujado en un worker, para que no alargue la espera; probarla en Firefox y WebKit, y publicarla. Desde la rama `s3` | **hecho** (26-dic-2026): publicada; no alarga la espera. Cifras, en su sección |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
-| **A9** | Tutoriales: lo que queda del curso 6, el control por voltaje (6.1, 6.3, 6.4 y 6.6) | pendiente: solo está el diseño, sin medir (abajo, «A9, diseñado»); mejor de dos en dos |
-| A9b | Tutoriales: el curso 8, primera parte: la salida, la reverberación, el eco y el sonido que gira (8.1 a 8.4) | pendiente, detrás de A9 |
+| **A9** | Tutoriales del control por voltaje, primera mitad: un mando que se mueve solo y el trémolo (6.1 y 6.3). El diseño, abajo, en «A9, diseñado» | **en curso** (26-dic-2026) |
+| A9a | Tutoriales del control por voltaje, segunda mitad: el joystick y el azar (6.4 y 6.6). El diseño, en el mismo sitio | pendiente, detrás de A9 |
+| A9b | Tutoriales: el curso 8, primera parte: la salida, la reverberación, el eco y el sonido que gira (8.1 a 8.4) | pendiente, detrás de A9a |
 | A9c | Tutoriales: el curso 8, segunda parte: el sonido de fuera (8.5 a 8.7), con un audio de prueba en vez de micrófono | pendiente, detrás de A9b |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -704,7 +705,7 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **A6**: 9.5 a 9.8, y 10.5 (afinar el secuenciador).
 - **A7**: 1.3 a 1.8. **A7b**: 3.1 a 3.3 y 3.5 a 3.8. Eran un solo eslabón, de 13 tutoriales.
 - **A8**: 4.2 a 4.6. **A8b**: 5.1 a 5.6. Eran un solo eslabón, de 11.
-- **A9**: 6.1, 6.3, 6.4 y 6.6. **A9b**: 8.1 a 8.4. **A9c**: 8.5 a 8.7, los que usan el micrófono, con un audio de prueba en vez de micrófono, y diciéndolo si no lo hay. Eran un solo eslabón, de 11.
+- **A9**: 6.1 y 6.3. **A9a**: 6.4 y 6.6. **A9b**: 8.1 a 8.4. **A9c**: 8.5 a 8.7, los que usan el micrófono, con un audio de prueba en vez de micrófono, y diciéndolo si no lo hay. Eran un solo eslabón, de 11.
 - **A10**: 7.1 a 7.8.
 - **A11**: 2.2 a 2.4 (el 2.5, El Gabinete de Cuenca, hecho el 24-dic-2026), 10.1, 10.4, 10.6 y el punto 8 del motor. Las recetas y los retos pasan a O1 y O2.
 - **O1 y O2**: las obras y los retos; qué ha de llevar cada cosa, en `TUTORIALES.md`, «Obras» y «Retos».

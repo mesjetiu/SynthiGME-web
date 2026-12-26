@@ -32,7 +32,11 @@ for (const [nombre, width, height] of TAMANOS) {
   const p = await contexto.newPage();
   const errores = [];
   p.on('pageerror', e => errores.push(e.message));
-  await p.addInitScript(() => localStorage.setItem('synthigme-encender-al-abrir', 'true'));
+  // La invitación de la primera visita, ya respondida: con el móvil tumbado llega hasta el minimapa, y el dedo se lo llevaba ella
+  await p.addInitScript(() => {
+    localStorage.setItem('synthigme-encender-al-abrir', 'true');
+    localStorage.setItem('synthigme-invitacion-vista', 'true');
+  });
   await p.goto(`http://127.0.0.1:${srv.address().port}/`);
   await p.waitForFunction(() => window.__synthAnimateToPanel && document.querySelector('.minimapa'), null, { timeout: 90000 });
   // La pantalla de carga, encima, se quedaría los toques (WebKit tarda más)
@@ -71,7 +75,8 @@ for (const [nombre, width, height] of TAMANOS) {
     return { x: r.x, y: r.y, w: r.width, h: r.height, barra: b.bottom > r.y && b.right > r.x && b.x < r.right && b.y < r.bottom };
   });
   di('cabe y no tapa la barra', !caja.barra && caja.x >= 0 && caja.x + caja.w <= width && caja.y + caja.h <= height, `${Math.round(caja.w)}×${Math.round(caja.h)}`);
-  if (CAPTURAS) await p.addStyleTag({ content: '.invitacion, .toast { display: none !important; }' });
+  // Transparentes y no quitados: con capturas y sin ellas ha de haber lo mismo debajo del dedo
+  if (CAPTURAS) await p.addStyleTag({ content: '.toast { opacity: 0 !important; }' });
   if (CAPTURAS) await p.screenshot({ path: path.join(CAPTURAS, `minimapa-${CUAL}-${nombre}.png`) });
   // Al panel 5, por su sitio en el dibujo; y que el Synthi no se entere del toque
   await p.evaluate(() => {
@@ -116,6 +121,12 @@ for (const [nombre, width, height] of TAMANOS) {
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   });
   const arrastrar = async (desde, dx, dy) => {
+    // Si lo tapa algo, o ya se ha ido, lo de después falla por eso: que se diga qué hay ahí
+    const [suyo, que] = await p.evaluate(([x, y]) => {
+      const e = document.elementFromPoint(x, y);
+      return [!!e?.closest('.minimapa'), `${e?.tagName}#${e?.id}.${e?.getAttribute('class')}`];
+    }, [desde.x, desde.y]);
+    di('al ir a cogerlo, nada lo tapa', suyo, suyo ? '' : que);
     await dedo('down', desde.x, desde.y);
     for (let i = 1; i <= 10; i++) { await dedo('move', desde.x + (dx * i) / 10, desde.y + (dy * i) / 10); await p.waitForTimeout(25); }
     await p.waitForTimeout(movil ? 1700 : 250); // con el dedo quieto no se va

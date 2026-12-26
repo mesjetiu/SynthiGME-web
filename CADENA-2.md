@@ -63,7 +63,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **E1c** | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | **hecho** (26-dic-2026) |
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **hecho** (25-dic-2026) |
 | **V1b** | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en ☰, en Ajustes y en el menú del escritorio | **hecho** (26-dic-2026) |
-| V1c | El minimapa con el móvil tumbado (764×324): repetida `design/minimapa/probar.mjs` con lo publicado, el arrastre sale «MAL» en Chromium y en WebKit (el recuadro no se mueve y el dedo le llega al Synthi); de pie, bien en Chromium. Saber si es del programa o del guion, y arreglarlo | **en curso** (26-dic-2026) |
+| **V1c** | El minimapa con el móvil tumbado: el arrastre salía «MAL» en su prueba. Era del guion, no del programa | **hecho** (26-dic-2026) |
 | **M2** | **Las flechas de los diales, en su centro** (lo vio Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2) | **hecho** (25-dic-2026): 126 de 198 ▼ corridos más de 0,3 px (hasta 1,77), ahora ninguno; el dibujo calcaba las derivas de la foto. Con test (`flechasEnElEje.test.js`, tolerancia 0,05 px) y medida en la página (`design/panels/medir/pagina.mjs`) |
 | **M2b** | **Lo demás que va sobre los fondos, en su sitio** («mide no solo mandos, también voltímetros, etc. Todo», Carlos, 25-dic-2026). Los controles que no son mandos: voltímetros, selectores, interruptores, deslizadores, botones, luces, joysticks, frecuencímetro, osciloscopio, matrices y regleta A-D, contra el hueco o el recuadro que les dibuja el fondo | **hecho** (25-dic-2026), salvo lo que es de los controles, que espera a Carlos: medidos todos en la página (tabla en `design/panels/medir/controles-2026-12-25.csv`, herramienta `controles.mjs`). Corregido lo del dibujo: la esfera de los ocho voltímetros (0,35 px a la derecha de su ventana), la regleta de botones del Gould (0,5), un marco de deslizante (0,1) y las franjas del secuenciador del panel 7, a distinto eje (0,45). Con test (`controlesEnSuHueco.test.js`). Sin medir: los conectores y los arcos de los diales del Gould |
 | **M2c** | **Los rótulos y los títulos, en su sitio** (la otra mitad de «todo»). El panel 1 entero: los 54 rótulos, centrados en su mando y a la misma altura sobre él (se iban hasta 1,3 px por la tinta y 1,2 de alto), los subtítulos y las barras FILTER, en el eje, y los títulos, centrados en su barra. Se mide con `design/panels/medir/textos.py`; lo fija `tests/ui/rotulosEnElEje.test.js` | **panel 1, hecho** (26-dic-2026); lo demás, en M2d |
@@ -715,6 +715,16 @@ De paso, un fallo que vio Carlos en su tablet: el círculo de los tutoriales sal
 - **Guiones**: `design/minimapa/probar.mjs` (tres navegadores, tres tamaños), `design/menu-rapido/idiomas.mjs` (que ☰ quepa tumbado en los siete idiomas) y `design/minimapa/escritorio.mjs` (la aplicación abierta).
 - **La perilla del panel 3 en `probar_vivo.mjs`: no es del minimapa.** Pasadas alternadas, con él y sin él: sale «MAL» 2 de 3 con él y 1 de 4 sin él, y siempre es todo o nada (0 valores distintos, o unos trescientos). El pin del 5 hace lo mismo, y el
   panel 4 y el deslizador del 7 salen «MAL» siempre. Son pocas pasadas para decir que el minimapa no cambie nada la frecuencia, pero el fallo está sin él. Por qué ocurre no se sabe: queda por mirar si el guion compara con la foto a destiempo.
+
+### Lo hecho (V1c, 26-dic-2026)
+
+- **El arrastre funciona con el móvil tumbado; fallaba el guion.** La nota de la primera visita («¿Primera vez aquí?») cuelga de ☰ y, con 324 px de alto, baja hasta tapar los 18 px de arriba del minimapa, donde está el recuadro del panel 3. El dedo
+  se lo quedaba ella; al no estar cogido, el minimapa se iba a los 1,4 s, y el arrastre siguiente le llegaba al Synthi. V1b no lo vio porque, al pedir capturas, el guion escondía la nota.
+- `design/minimapa/probar.mjs` entra con la nota ya respondida, prueba lo mismo con capturas y sin ellas, y antes de cada arrastre comprueba que nada tape el minimapa; si algo lo tapa, dice qué.
+- **Queda por decidir**: quien abra la web por primera vez con el móvil tumbado y no cierre la nota tiene esa franja del minimapa tapada. Se quita con la ✕ o al empezar el tutorial. No se ha tocado.
+- **Probado** sobre lo compilado (la versión de K1b): tumbado y de pie, dos veces en Chromium y en WebKit y una en Firefox; en ordenador, una en Chromium. Todo bien.
+- **WebKit de pie se cierra solo a veces al cargar** (`waitForFunction`, antes de la primera comprobación): 1 de 4 aquí, y otra a la directora. No es falta de memoria matada por el sistema: el proceso de la página aborta dentro de `libWPEWebKit`. Si
+  lo provoca algo de la web o es de esa versión de WebKit, no se sabe. Una prueba que acabe sin ninguna línea «bien» no ha probado nada: hay que repetirla.
 
 ## A6 a A12. Los tutoriales
 

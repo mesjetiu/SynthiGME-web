@@ -29,6 +29,7 @@ import { ponerLibre } from '../navigation/detalle.js';
 import { InputDialog } from '../ui/inputDialog.js';
 import { TUTORIALES, CURSOS, ENLACES, tutorialDe } from './catalogo.js';
 import { Metas, esDelSecuenciador, flujoDe, seHaceTocando, metasDe, pinDe, teclaDe, vaAparte } from './metas.js';
+import { falloDelMicrofono, usaMicrofono } from './microfono.js';
 import { botonDe, darOrden, oirOrdenes, ordenDe } from './ordenes.js';
 import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
@@ -329,6 +330,7 @@ class Sesion {
       this.metas.apuntar(`flujo/${que}`);
       this._mirar();
     });
+    oir(document, 'synth:entradaDelSistema', () => this.pintar());
     oir(window, 'resize', () => this._libre());
     oir(document, 'visibilitychange', () => { if (document.visibilityState === 'hidden') this._recordar(); });
     oir(window, 'pagehide', () => this._recordar());
@@ -902,7 +904,20 @@ class Sesion {
     else if (app.engine.muted) {
       aviso(ui.silencio, { texto: ui.quitarSilencio, hacer: () => document.dispatchEvent(new CustomEvent('synth:toggleMute')) });
     }
+    const micro = !this._apagado && usaMicrofono(this.tutorial) && falloDelMicrofono(app);
+    if (micro) {
+      const negado = micro === 'negado';
+      const texto = this._microPedido ? (negado ? ui.micro.sigueNegado : ui.micro.sigueFalta) : ui.micro[micro];
+      aviso(texto, { texto: negado ? ui.micro.pedir : ui.micro.buscar, hacer: () => this._pedirMicrofono().catch(e => this._fallo(e)) });
+    }
     return avisos;
+  }
+
+  /** Vuelve a pedir el micrófono; si llega, se conecta solo (`onMicrophoneGranted`). */
+  async _pedirMicrofono() {
+    await this.app.audioSettingsModal.pedirMicrofono();
+    this._microPedido = true;
+    this.pintar();
   }
 
   /**

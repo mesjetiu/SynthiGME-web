@@ -1615,6 +1615,44 @@ export const TUTORIALES = Object.freeze([
     ]
   },
   {
+    id: 'tu-voz-en-el-synthi',
+    curso: 'espacio',
+    version: 1,
+    minutos: 6,
+    antes: 'quitar-agudos',
+    fuentes: [{ libro: 'handbook', paginas: [15], datos: true }],
+    // La entrada, cerrada: el permiso se pide con el primer pin, y el sonido lo abre la mano, poco a poco, por si pita. Lo que se
+    // oye está medido con una voz de prueba (design/tutoriales/voz.mjs). Response, a 0: a 4, el filtro oscila solo y la tapa
+    monta: [
+      { mando: 'entrada/1', poner: 0 },
+      { mando: 'lp/1/frequency', poner: 10 }, { mando: 'lp/1/response', poner: 0 }, { mando: 'lp/1/level', poner: 7 },
+      { mando: 'osc/1/sineLevel', poner: 0.9 }, { mando: 'osc/1/frequency', poner: 5 }, { mando: 'anillo/1/level', poner: 9 }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'pin', meta: { pin: ['audio', 'entrada/1', 'salida/1'] } },
+      { id: 'abrir', meta: { mando: 'entrada/1', entre: [7.5, 10], poner: 8 } },
+      {
+        id: 'al-filtro',
+        meta: [{ sinPin: ['audio', 'entrada/1', 'salida/1'] }, { pin: ['audio', 'entrada/1', 'lp/1'] }, { pin: ['audio', 'lp/1', 'salida/1'] }]
+      },
+      // Desde 6: del 10 al 4,5, de pie, es demasiado para un dedo
+      {
+        id: 'tapar',
+        monta: [{ mando: 'lp/1/frequency', poner: 6 }],
+        meta: { mando: 'lp/1/frequency', entre: [4.4, 4.7], poner: 4.5 },
+        compara: [{ mando: 'lp/1/frequency', poner: 10 }]
+      },
+      // El oscilador, en 5, va a 82 Hz; en 6, a 250. De la voz de verdad no queda nada: solo lo que sale a los lados de cada armónico
+      {
+        id: 'al-anillo',
+        monta: [{ sinPin: ['audio', 'entrada/1', 'lp/1'] }, { sinPin: ['audio', 'lp/1', 'salida/1'] }],
+        meta: [{ pin: ['audio', 'entrada/1', 'anillo/1/a'] }, { pin: ['audio', 'osc/1/sineSaw', 'anillo/1/b'] }, { pin: ['audio', 'anillo/1', 'salida/1'] }]
+      },
+      { id: 'subir', meta: { mando: 'osc/1/frequency', entre: [5.8, 6.3], poner: 6 }, compara: [{ mando: 'osc/1/frequency', poner: 5 }] },
+      { id: 'cerrar', meta: { mando: 'entrada/1', entre: [0, 0.4], poner: 0 } }
+    ]
+  },
+  {
     id: 'grabadora-de-gestos',
     curso: 'secuenciador',
     version: 1,

@@ -18,6 +18,8 @@ global.requestAnimationFrame = (cb) => setTimeout(cb, 0);
 const { ensureSystemAudioInput, atenderCambioDeDispositivos } = await import('../src/assets/js/audioSetup.js');
 const { InputAmplifierModule } = await import('../src/assets/js/modules/inputAmplifier.js');
 const { AudioSettingsModal } = await import('../src/assets/js/ui/audioSettingsModal.js');
+const { falloDelMicrofono, usaMicrofono } = await import('../src/assets/js/tutoriales/microfono.js');
+const { TUTORIALES } = await import('../src/assets/js/tutoriales/catalogo.js');
 const { STORAGE_KEYS } = await import('../src/assets/js/utils/constants.js');
 
 const navegador = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
@@ -172,5 +174,66 @@ describe('salida elegida que desaparece', () => {
     enchufados = [{ kind: 'audiooutput', deviceId: '' }];
     await atenderCambioDeDispositivos(app);
     assert.deepEqual(app.engine.salidas, []);
+  });
+});
+
+describe('los tutoriales del micrófono avisan si no llega', () => {
+  let veces;
+  const cuenta = () => { veces++; };
+  beforeEach(() => { veces = 0; document.addEventListener('synth:entradaDelSistema', cuenta); });
+  afterEach(() => document.removeEventListener('synth:entradaDelSistema', cuenta));
+  /** Como en uiInitializer.js: concedido el permiso, se conecta lo que lo esperaba. */
+  const conBoton = async () => {
+    const app = await nuevaApp();
+    app.audioSettingsModal.onMicrophoneGranted = () => { if (app._entradaPedida && !app._systemAudioConnected) app.luego = ensureSystemAudioInput(app); };
+    return app;
+  };
+
+  it('sin haberlo pedido, o si llega, no hay nada que avisar', async () => {
+    const app = await conBoton();
+    assert.equal(falloDelMicrofono(app), null);
+    await ensureSystemAudioInput(app);
+    assert.equal(falloDelMicrofono(app), null);
+    assert.equal(veces, 1);
+  });
+
+  it('negado: se dice, y al volver a pedirlo y concederlo, se conecta y se calla', async () => {
+    permiso = false;
+    const app = await conBoton();
+    await ensureSystemAudioInput(app);
+    assert.equal(falloDelMicrofono(app), 'negado');
+    assert.equal(veces, 1);
+    await app.audioSettingsModal.pedirMicrofono();
+    assert.equal(falloDelMicrofono(app), 'negado');
+    permiso = true;
+    await app.audioSettingsModal.pedirMicrofono();
+    await app.luego;
+    assert.equal(falloDelMicrofono(app), null);
+    assert.equal(app._systemAudioConnected, true);
+    assert.equal(veces, 2);
+  });
+
+  it('sin micrófono: se dice, y al enchufarlo y buscarlo, se conecta', async () => {
+    enchufados = [];
+    const app = await conBoton();
+    await ensureSystemAudioInput(app);
+    assert.equal(falloDelMicrofono(app), 'falta');
+    enchufados = [{ kind: 'audioinput', deviceId: 'nuevo', canales: 1 }];
+    await app.audioSettingsModal.pedirMicrofono();
+    await app.luego;
+    assert.equal(falloDelMicrofono(app), null);
+  });
+
+  it('en multicanal, las entradas tienen sus tomas', async () => {
+    enchufados = [];
+    const app = await conBoton();
+    await ensureSystemAudioInput(app);
+    app._multichannelInputActive = true;
+    assert.equal(falloDelMicrofono(app), null);
+  });
+
+  it('solo cuentan los que ponen un pin de una entrada', () => {
+    assert.deepEqual(TUTORIALES.filter(usaMicrofono).map(t => t.id), ['tu-voz-en-el-synthi']);
+    assert.ok(usaMicrofono({ monta: [{ pin: ['audio', 'entrada/1', 'env/1'] }], pasos: [] }), 'también si viene montado');
   });
 });

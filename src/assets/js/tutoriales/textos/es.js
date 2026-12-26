@@ -113,6 +113,14 @@ export default {
     },
     sinMotor: 'El motor de sonido está apagado (Ajustes, Audio): no se oirá nada.',
     sinSalida: 'Este ordenador no tiene por dónde sonar: conecta unos altavoces o unos auriculares. Sin ellos se puede seguir, pero el secuenciador no anda y no se puede grabar.',
+    micro: {
+      negado: 'No hay permiso para usar el micrófono, y sin él no se oye tu voz. Puedes seguir, pero en silencio.',
+      falta: 'No encuentro ningún micrófono que funcione, y sin él no se oye tu voz. Conecta uno, o sigue en silencio.',
+      sigueNegado: 'Sigue sin haber permiso. Dáselo al micrófono en los ajustes del navegador para esta página, y vuelve a pedirlo.',
+      sigueFalta: 'Sigo sin encontrar ningún micrófono. Mira que esté conectado y que no lo esté usando otro programa.',
+      pedir: 'Pedirlo otra vez',
+      buscar: 'Buscarlo otra vez'
+    },
     recuperar: 'Recuperar lo que tenía',
     quedarme: 'Quedarme con este sonido',
     dejarDeFabrica: 'Dejarlo como al abrir',
@@ -2927,6 +2935,95 @@ export default {
           raton: ['He quitado el oscilador 10. Que mande la envolvente 1 en el volumen del canal 1: fila {fila}, columna {columna}.', 'Y también en el Invertor: fila {fila}, columna {columna}.', 'Mantén apretado GATE tres segundos y suéltalo.'],
           dedo: ['He quitado el oscilador 10. Que mande la envolvente 1 en el volumen del canal 1: fila {fila}, columna {columna}.', 'Y también en el Invertor: fila {fila}, columna {columna}.', 'Mantén el dedo en GATE tres segundos y suéltalo.'],
           hecho: 'Sale del medio, se va a la izquierda y se queda allí mientras aprietas. Al soltar, vuelve al medio.'
+        }
+      }
+    },
+    'tu-voz-en-el-synthi': {
+      titulo: 'Tu voz en el Synthi',
+      portada: 'Ponte auriculares: con altavoces, el micrófono se oye a sí mismo y puede pitar. Vas a pasar tu voz por un filtro y por un modulador de anillo.',
+      montado: 'La entrada 1 está cerrada, y lo demás, preparado sin conectar. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Se te pedirá permiso para usar el micrófono. Tu voz no se envía a ninguna parte, y solo se graba si pones tú la grabadora.',
+      fin: {
+        titulo: 'Un sonido más',
+        texto: 'Para el Synthi, tu voz es un sonido como el de un oscilador: va por la matriz a donde le pongas el pin. Prueba con el eco o con la reverberación, y siempre con auriculares.',
+        dato: 'El manual de uso cuenta ocho entradas. Son para señales más fuertes que la de un micrófono, que necesitaba un amplificador aparte. Aquí se conecta sin más.'
+      },
+      pasos: {
+        pin: {
+          titulo: 'Conecta el micrófono',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de sonido, en el pupitre, a la izquierda.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (entrada 1) y la columna {columna} (canal 1). Si te preguntan por el micrófono, di que sí.',
+          dedo: 'Toca donde se cruzan la fila {fila} (entrada 1) y la columna {columna} (canal 1). Si te preguntan por el micrófono, di que sí.',
+          hecho: 'El pin está, pero la entrada sigue cerrada: con Level a 0 no se oye nada.'
+        },
+        abrir: {
+          titulo: 'Abre la entrada, hablando',
+          nombre: 'el mando 1 de Input Amplifier Level',
+          donde: 'Brilla en el panel 2: es el mando 1 de Input Amplifier Level.',
+          raton: 'Habla sin parar y sube el mando despacio, hasta 8. Si empieza a pitar, bájalo.',
+          dedo: 'Habla sin parar y sube el mando despacio, hasta 8. Si empieza a pitar, bájalo.',
+          hecho: 'Esa voz es la tuya, y sale del Synthi. Si te oyes poco, sube un poco más: cada punto se nota.'
+        },
+        'al-filtro': {
+          titulo: 'Tu voz, al filtro',
+          nombre: ['el pin que sobra, fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otro agujero de la misma matriz.', 'Y queda uno, el de salida.'],
+          raton: [
+            'Quita el pin que lleva tu voz al canal: haz clic en él (fila {fila}, columna {columna}).',
+            'Métela en el filtro: haz clic donde se cruzan la fila {fila} (entrada 1) y la columna {columna} (filtro 1).',
+            'Y sácala por el canal 1: fila {fila} (filtro 1), columna {columna} (canal 1).'
+          ],
+          dedo: [
+            'Quita el pin que lleva tu voz al canal: tócalo (fila {fila}, columna {columna}).',
+            'Métela en el filtro: toca donde se cruzan la fila {fila} (entrada 1) y la columna {columna} (filtro 1).',
+            'Y sácala por el canal 1: fila {fila} (filtro 1), columna {columna} (canal 1).'
+          ],
+          hecho: 'Di algo: suena igual que antes. El filtro está abierto del todo y lo deja pasar todo.'
+        },
+        tapar: {
+          titulo: 'Una voz tapada',
+          nombre: 'la frecuencia del filtro 1',
+          donde: 'Brilla la frecuencia del filtro 1, en el panel 1, arriba a la izquierda.',
+          raton: 'He dejado la frecuencia en 6. Bájala hasta 4,5 mientras hablas.',
+          dedo: 'He dejado la frecuencia en 6. Bájala hasta 4,5 mientras hablas.',
+          hecho: 'Más floja y apagada, como si hablaras con la mano en la boca: el filtro le quita lo agudo. Compara con el botón de abajo, sin dejar de hablar.',
+          antes: 'Destaparla',
+          ahora: 'Volver a taparla'
+        },
+        'al-anillo': {
+          titulo: 'Tu voz, por el anillo',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otro agujero de la misma matriz.', 'Y queda uno, el de salida.'],
+          raton: [
+            'He quitado los pines del filtro. Mete tu voz en el anillo: haz clic en la fila {fila} (entrada 1), columna {columna} (anillo 1, A).',
+            'Y en su otra entrada, un oscilador: fila {fila} (oscilador 1), columna {columna} (anillo 1, B).',
+            'Sácalo por el canal 1: fila {fila} (anillo 1), columna {columna} (canal 1).'
+          ],
+          dedo: [
+            'He quitado los pines del filtro. Mete tu voz en el anillo: toca la fila {fila} (entrada 1), columna {columna} (anillo 1, A).',
+            'Y en su otra entrada, un oscilador: fila {fila} (oscilador 1), columna {columna} (anillo 1, B).',
+            'Sácalo por el canal 1: fila {fila} (anillo 1), columna {columna} (canal 1).'
+          ],
+          hecho: 'Habla: una voz de robot, algo más floja. Y si te callas, se calla. El anillo multiplica tu voz por el oscilador, y sin una de las dos cosas no sale nada.'
+        },
+        subir: {
+          titulo: 'Más arriba',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla la frecuencia del oscilador 1, en el panel de los osciladores.',
+          raton: 'Sube la frecuencia del oscilador 1 de 5 a 6, hablando o cantando una nota.',
+          dedo: 'Sube la frecuencia del oscilador 1 de 5 a 6, hablando o cantando una nota.',
+          hecho: 'Cada parte de tu voz se rompe en dos, una más aguda y otra más grave. Cuanto más alto va el oscilador, más se separan, y menos se parece a ti.',
+          antes: 'Bajar a 5',
+          ahora: 'Volver a 6'
+        },
+        cerrar: {
+          titulo: 'Cierra la entrada',
+          nombre: 'el mando 1 de Input Amplifier Level',
+          donde: 'Brilla en el panel 2: es el mando 1 de Input Amplifier Level.',
+          raton: 'Baja el mando del todo, a 0.',
+          dedo: 'Baja el mando del todo, a 0.',
+          hecho: 'Silencio, aunque hables. Si algún día algo empieza a pitar, este es el mando que hay que bajar.'
         }
       }
     },

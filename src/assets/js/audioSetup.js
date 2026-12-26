@@ -374,6 +374,8 @@ export async function ensureSystemAudioInput(app, deviceId = null) {
     await app._systemAudioPendiente;
   } finally {
     app._systemAudioPendiente = null;
+    // Los tutoriales del micrófono avisan si no llega
+    document.dispatchEvent(new CustomEvent('synth:entradaDelSistema'));
   }
 }
 
@@ -515,6 +517,7 @@ async function conectarEntradaDelSistema(app, deviceId) {
     app._systemAudioSplitter = splitter;
     app._systemAudioChannelCount = channelCount;
     app._systemAudioConnected = true;
+    app._entradaFallida = false;
 
     // Si se desenchufa, la pista se acaba sin más: se suelta y se sigue por la que quede
     pista?.addEventListener?.('ended', () => {
@@ -538,6 +541,7 @@ async function conectarEntradaDelSistema(app, deviceId) {
 
   } catch (err) {
     log.warn(' Could not access system audio input:', err.message);
+    app._entradaFallida = true;
 
     // Marcar permiso como denegado para evitar bucle en Chrome móvil
     if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {

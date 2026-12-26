@@ -109,7 +109,7 @@ describe('abrir una demo', () => {
     assert.equal(tocadas, 0);
     assert.ok(tarjeta().textContent.includes(es[textoDe(ID, 'hear')]));
     const visibles = [...tarjeta().querySelectorAll('button:not([hidden])')].map(b => b.textContent);
-    assert.deepEqual(visibles, ['✕', es['sounds.listen'], es['demos.all']]);
+    assert.deepEqual(visibles, ['', es['sounds.listen'], es['demos.all']]);
     let pedida = null;
     document.addEventListener('synth:demos', (e) => { pedida = e; }, { once: true });
     tarjeta().querySelector('.invitacion__otro').click();

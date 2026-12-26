@@ -16,6 +16,7 @@ import { isVistaMueble, inclinacionDePanel } from '../utils/muebleState.js';
 import { tamanoDesplegado } from '../utils/muebleGeometry.js';
 import { LADO, TODOS_LOS_PANELES, esDeLaRegleta, panelDe } from '../utils/paneles.js';
 import { rotularPanel } from './nombrePanel.js';
+import { ponerCierre } from './cierre.js';
 import { actualizarCabeceras } from './cabecerasMatriz.js';
 import { dentroDeLoLibre, zonaLibre } from '../utils/zonaLibre.js';
 
@@ -54,7 +55,7 @@ const PIP_Z_INDEX_BASE = 1200;
  * costados de madera y canal negro, con el título arriba. Va por fuera de la
  * caja de la PiP, así que no cambia ninguna de las cuentas de tamaño y zoom.
  */
-const PIP_MARCO = Object.freeze({ izq: 28, der: 28, arriba: 30, abajo: 18 });
+const PIP_MARCO = Object.freeze({ izq: 28, der: 28, arriba: 44, abajo: 18 });
 
 /** Perspectiva con la que un panel del pupitre se levanta al desplegarse (× ancho de la PiP) */
 const PIP_PERSPECTIVA_LEVANTAR = 1.6;
@@ -2538,13 +2539,14 @@ export function openPip(panelId, restoredConfig = null) {
     <div class="pip-marco__canal pip-marco__canal--izq"></div>
     <div class="pip-marco__barra">
       <span class="pip-marco__titulo"></span>
-      <button type="button" class="pip-marco__cerrar" aria-label="${t('pip.close', 'Cerrar')}" data-tooltip="${t('pip.close', 'Cerrar')}">&times;</button>
+      <button class="pip-marco__cerrar"></button>
     </div>
     <div class="pip-marco__canal pip-marco__canal--der"></div>
     <div class="pip-marco__costado pip-marco__costado--der"></div>
   `;
 
   rotularPanel(marco.querySelector('.pip-marco__titulo'), panelId);
+  ponerCierre(marco.querySelector('.pip-marco__cerrar'), 'pip.close');
 
   // Contenedor del contenido con scroll/zoom
   const content = document.createElement('div');

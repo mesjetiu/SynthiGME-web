@@ -36,7 +36,7 @@ describe('Tutoriales: el menú', () => {
   it('los botones avisan, y olvidar solo sale si hay algo que olvidar', () => {
     const { el } = abrir();
     el.querySelector('[data-tutorial="b"]').click();
-    el.querySelector('.tutorial-tarjeta__boton--salir').click();
+    el.querySelector('.tutorial-tarjeta__cerrar').click();
     assert.deepEqual(pulsado, ['b', 'cerrar']);
     assert.equal(el.querySelector('.tutorial-tarjeta__boton--borrar'), null);
     abrir({ borrar: () => pulsado.push('borrar') }).el.querySelector('.tutorial-tarjeta__boton--borrar').click();

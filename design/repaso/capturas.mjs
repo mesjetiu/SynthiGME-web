@@ -85,9 +85,9 @@ const COSAS = [
   ['aviso-bien', aviso('success', 'Patch guardado')],
   ['aviso-ojo', aviso('warning', 'La tarjeta tiene menos canales')],
   ['aviso-error', aviso('error', 'No se ha podido abrir el fichero')],
-  ['tutoriales', pulsa('btnAprender'), pulsa('.es-menu .tutorial-tarjeta__boton--salir')],
+  ['tutoriales', pulsa('btnAprender'), pulsa('.es-menu .tutorial-tarjeta__cerrar')],
   ['regleta', async (p) => { await acercar('panel-a')(p); }],
-  ['caja-conexiones', async (p) => { await p.evaluate(() => { const c = window._synthApp.regleta.caja; const e = document.querySelector('[data-enchufe="pan-1"]'); c ? c.abrir('pan-1') : e.click(); }); }],
+  ['caja-conexiones', async (p) => { await acercar('panel-a')(p); await conModulo('regleta/enchufes.js', "app.regleta.caja.abrir(m.enchufeDe('pan-1'))")(p); }],
   ['tutorial-portada', pulsa('btnAprender', '.es-menu [data-tutorial="primer-sonido"]'), async () => {}],
   ['tutorial-paso', async (p) => { await p.locator('.tutorial-tarjeta button', { hasText: /^Empezar$/ }).click(); await p.waitForTimeout(1800); }]
 ];

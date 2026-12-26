@@ -9,6 +9,7 @@ import { encender } from '../encendido.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { onLocaleChange, rotular, t } from '../i18n/index.js';
 import { isEncendido } from '../utils/corriente.js';
+import { crearCierre } from '../ui/cierre.js';
 import { textoDe as textoDelSonido } from './catalogo.js';
 
 const LIBROS = { handbook: 'Handbook for Synthi 100', educational: 'Synthi Educational Handbook' };
@@ -40,9 +41,7 @@ export function ponerTarjeta(sonido, { escuchar, volver, vale, alQuitar, textoDe
   el.setAttribute('aria-labelledby', 'sonidoTitulo');
   const titulo = crear('h2', 'invitacion__titulo', clave('name'));
   titulo.id = 'sonidoTitulo';
-  const cerrar = boton('invitacion__cerrar', null, () => quitar?.());
-  cerrar.textContent = '✕';
-  rotular(cerrar, 'sounds.close', 'aria-label');
+  const cerrar = crearCierre('invitacion__cerrar', 'sounds.close', () => quitar?.());
 
   const botones = crear('div', 'invitacion__botones');
   if (escuchar) botones.append(boton('invitacion__empezar', 'sounds.listen', escuchar));

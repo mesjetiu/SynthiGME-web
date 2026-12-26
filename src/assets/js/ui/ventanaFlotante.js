@@ -7,6 +7,7 @@
  */
 
 import { rotular, t } from '../i18n/index.js';
+import { crearCierre } from './cierre.js';
 import { apuntarAbierto } from './dialogos.js';
 import { STORAGE_PREFIX } from '../utils/constants.js';
 import { alCambiarLoLibre, dentroDeLoLibre } from '../utils/zonaLibre.js';
@@ -30,11 +31,7 @@ export function crearVentana({ id, titulo, alCambiar = () => {} }) {
   const rotulo = document.createElement('span');
   rotulo.className = 'ventana__titulo';
   rotular(rotulo, titulo);
-  const cerrarla = document.createElement('button');
-  cerrarla.type = 'button';
-  cerrarla.className = 'ventana__cerrar';
-  cerrarla.textContent = '×';
-  cerrarla.setAttribute('aria-label', t('common.close'));
+  const cerrarla = crearCierre('ventana__cerrar', 'common.close');
   cabecera.append(rotulo, cerrarla);
   const cuerpo = document.createElement('div');
   cuerpo.className = 'ventana__cuerpo';

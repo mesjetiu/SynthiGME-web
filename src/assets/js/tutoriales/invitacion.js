@@ -9,6 +9,7 @@
 
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { rotular } from '../i18n/index.js';
+import { crearCierre } from '../ui/cierre.js';
 
 /** El tutorial que ofrece: el que hace sonar el Synthi. */
 export const EL_PRIMERO = 'primer-sonido';
@@ -41,10 +42,7 @@ export function invitar() {
   };
   const titulo = crear('h2', 'titulo', 'invite.title');
   titulo.id = 'invitacionTitulo';
-  const cerrar = crear('button', 'cerrar');
-  cerrar.type = 'button';
-  cerrar.textContent = '✕';
-  rotular(cerrar, 'invite.close', 'aria-label');
+  const cerrar = crearCierre('invitacion__cerrar', 'invite.close');
   const empezar = crear('button', 'empezar', 'invite.start');
   empezar.type = 'button';
   nota.append(titulo, cerrar, crear('p', 'texto', 'invite.text'), empezar, crear('p', 'luego', 'invite.later'));

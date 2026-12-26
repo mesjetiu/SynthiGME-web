@@ -119,7 +119,6 @@ export default {
     acercame: 'Acércame',
     oyesAntes: 'Estás oyendo lo de antes. Vuelve cuando quieras.',
     eligeUno: 'Tutoriales',
-    cerrar: 'Cerrar',
     verTodos: 'Ver todos los tutoriales',
     enEste: 'Estás en este',
     sigueEn: 'Vas por el paso {n} de {de}',

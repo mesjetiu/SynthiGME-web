@@ -9,6 +9,7 @@ import { t } from '../i18n/index.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
 import { dentroDeLoLibre } from '../utils/zonaLibre.js';
+import { crearCierre } from './cierre.js';
 
 const log = createLogger('OSCLogWindow');
 
@@ -93,19 +94,14 @@ export class OSCLogWindow {
     clearBtn.addEventListener('click', () => this.clear());
     
     // Botón cerrar
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'osc-log-window__btn osc-log-window__btn--close';
-    closeBtn.title = t('osc.log.close');
-    closeBtn.innerHTML = '×';
-    closeBtn.addEventListener('click', () => this.hide());
+    const closeBtn = crearCierre('osc-log-window__close', 'osc.log.close', () => this.hide());
     
     controls.appendChild(this.pauseBtn);
     controls.appendChild(clearBtn);
-    controls.appendChild(closeBtn);
     
     header.appendChild(title);
     header.appendChild(controls);
+    header.appendChild(closeBtn);
     
     // Filtros
     const filterBar = document.createElement('div');

@@ -9,6 +9,7 @@
 
 import { t } from '../i18n/index.js';
 import { midiAccess } from './midiAccess.js';
+import { ponerCierre } from '../ui/cierre.js';
 
 /** @type {HTMLElement|null} */
 let overlayEl = null;
@@ -47,15 +48,13 @@ export function showMIDILearnOverlay(controlLabel, deviceCount) {
         <div class="midi-learn-overlay__target">${escapeHtml(controlLabel)}</div>
         ${statusHtml}
       </div>
-      <button class="midi-learn-overlay__cancel" title="${t('midi.learn.cancel')}">✕</button>
+      <button class="midi-learn-overlay__cancel"></button>
     </div>
   `;
 
   // Botón cancelar
   const cancelBtn = overlayEl.querySelector('.midi-learn-overlay__cancel');
-  cancelBtn.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('midi:learnCancel'));
-  });
+  ponerCierre(cancelBtn, 'midi.learn.cancel', () => document.dispatchEvent(new CustomEvent('midi:learnCancel')));
 
   document.body.appendChild(overlayEl);
 }

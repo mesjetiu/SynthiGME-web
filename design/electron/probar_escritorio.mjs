@@ -361,7 +361,7 @@ await paso('los tutoriales y los teclados', async () => {
   const cuantos = await pagina(() => document.querySelectorAll('.tutorial-tarjeta.es-menu [data-tutorial]').length);
   assert.ok(cuantos > 0, 'no sale la lista');
   await foto('tutoriales');
-  await pagina(() => document.querySelector('.tutorial-tarjeta__boton--salir').click());
+  await pagina(() => document.querySelector('.tutorial-tarjeta__cerrar').click());
   const antes = (await opcion('teclados')).checked;
   await pulsar('teclados', 1200);
   await exigir('teclados', { checked: !antes });
@@ -395,7 +395,7 @@ await paso('el tutorial de guardar y grabar, entero: el sonido se guarda, se car
   assert.equal(nuevos.length, 1, 'el sonido guardado');
   await boton('Ver todos los tutoriales').click();
   await dormir(1000);
-  await pagina(() => document.querySelector('.tutorial-tarjeta__boton--salir').click());
+  await pagina(() => document.querySelector('.tutorial-tarjeta__cerrar').click());
   await pagina((id) => { const p = window._synthApp.patchBrowser; p.selectedPatchId = id; p._handleDelete(); }, nuevos[0]);
   await dormir(600);
   await pagina(() => document.querySelector('.confirm-dialog__btn--confirm').click());

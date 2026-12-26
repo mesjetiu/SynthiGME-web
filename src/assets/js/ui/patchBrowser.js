@@ -38,6 +38,7 @@ import { showToast } from './toast.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { serializePipState, closeAllPips, openPip } from './pipManager.js';
+import { crearCierre } from './cierre.js';
 import { serializeKeyboardState, restoreKeyboardState } from './keyboardWindow.js';
 import { serializeNotes, deserializeNotes } from './panelNotes.js';
 
@@ -233,12 +234,7 @@ export class PatchBrowser {
     this.titleElement.className = 'patch-browser__title';
     this.titleElement.textContent = t('patches.title');
     
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'patch-browser__close';
-    closeBtn.setAttribute('aria-label', t('patches.close'));
-    closeBtn.innerHTML = '&times;';
-    closeBtn.addEventListener('click', () => this.close());
+    const closeBtn = crearCierre('patch-browser__close', 'patches.close', () => this.close());
     
     header.appendChild(this.titleElement);
     header.appendChild(closeBtn);
@@ -1065,12 +1061,6 @@ export class PatchBrowser {
     
     if (this.deleteBtn) {
       this.deleteBtn.textContent = t('patches.delete');
-    }
-    
-    // Close button aria-label
-    const closeBtn = this.modal?.querySelector('.patch-browser__close');
-    if (closeBtn) {
-      closeBtn.setAttribute('aria-label', t('patches.close'));
     }
     
     // Re-render si está abierto

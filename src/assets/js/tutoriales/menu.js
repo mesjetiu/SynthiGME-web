@@ -6,12 +6,13 @@
  */
 
 import { crear, boton } from './tarjeta.js';
+import { crearCierre } from '../ui/cierre.js';
 
 const SENAL = { hecho: '✓', medias: '', ahora: '', nuevo: '' };
 
 export class Menu {
   /**
-   * @param {{aprender:string, eligeUno:string, cerrar:string, borrar:string}} ui
+   * @param {{aprender:string, eligeUno:string, borrar:string}} ui
    * @param {object} que
    * @param {{titulo:string, cuantos:string, completo:boolean, tutoriales:{id:string, titulo:string, dato:string,
    *   estado:'nuevo'|'medias'|'ahora'|'hecho', avance:number, hacer:Function}[]}[]} que.cursos
@@ -27,9 +28,8 @@ export class Menu {
     el.dataset.preventPan = 'true';
 
     const cabecera = crear('header', 'cabecera');
-    const salida = crear('span', 'salida');
-    salida.append(boton(ui.cerrar, 'tutorial-tarjeta__boton--salir', cerrar));
-    cabecera.append(crear('span', 'ante', ui.eligeUno), crear('span', 'nombre', ui.aprender), salida);
+    cabecera.append(crear('span', 'ante', ui.eligeUno), crear('span', 'nombre', ui.aprender),
+      crearCierre('tutorial-tarjeta__cerrar', 'common.close', cerrar));
 
     const medio = crear('div', 'medio');
     if (aviso) medio.append(crear('p', 'texto texto--aviso', aviso));

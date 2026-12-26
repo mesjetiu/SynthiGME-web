@@ -19,6 +19,7 @@ import { checkForUpdates, applyUpdate, hasWaitingUpdate, onUpdateAvailable } fro
 import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS } from '../utils/constants.js';
 import { ConfirmDialog } from './confirmDialog.js';
 import { abrirDialogo, cerrarDialogo } from './dialogos.js';
+import { crearCierre } from './cierre.js';
 import { CATALOGO, aplicarEstiloDeMandos, intervaloDeAutoguardado, leerSiNo } from './ajustes/catalogo.js';
 import {
   el, texto, grupo, interruptor, desplegable, deslizador, filaBoton, filaSigue, subpagina, detalleDe, escribir
@@ -223,10 +224,7 @@ export class SettingsModal {
       if (sigue) this._abrirSubpagina(sigue.dataset.abre);
     });
 
-    this.cerrarBtn = el('button', 'settings-modal__close', '×');
-    this.cerrarBtn.type = 'button';
-    rotular(this.cerrarBtn, 'settings.close', 'aria-label');
-    this.cerrarBtn.addEventListener('click', () => this.close());
+    this.cerrarBtn = crearCierre('settings-modal__close', 'settings.close', () => this.close());
 
     this.modal = el('div', 'settings-modal',
       el('nav', 'settings-modal__nav', titulo, secciones),

@@ -81,7 +81,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
 | A9 | Tutoriales del control por voltaje, primera mitad: un mando que se mueve solo y el trémolo (6.1 y 6.3) | **hecho** (26-dic-2026), versión `0.10.0-20261226.132652`: medidos, y recorridos solos y con las manos; con un dibujo nuevo, el volumen que sube y baja |
 | A9a | Tutorial del control por voltaje: el joystick (6.4) | **hecho** (26-dic-2026), versión `0.10.0-20261226.145537`: medido, y recorrido solo y con las manos |
-| A9a2 | Tutorial del control por voltaje: el azar (6.6). El diseño, en el mismo sitio que el de A9 | **en curso** (26-dic-2026) |
+| A9a2 | Tutorial del control por voltaje: el azar (6.6). El diseño, en el mismo sitio que el de A9 | **hecho** (26-dic-2026), versión `0.10.0-20261226.154208`: medido, y recorrido solo y con las manos |
 | A9b | Tutoriales: el curso 8, primera parte: la salida, la reverberación, el eco y el sonido que gira (8.1 a 8.4) | pendiente, detrás de A9a2 |
 | A9c | Tutoriales: el curso 8, segunda parte: el sonido de fuera (8.5 a 8.7), con un audio de prueba en vez de micrófono | pendiente, detrás de A9b |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -784,7 +784,7 @@ dibujar una envolvente en cualquiera de sus modos. **Lo que enseñó probarlo co
 *Handbook* lo dice rojo). El pulsador se salta el Delay y el selector, así que esos dos tutoriales se disparan con el oscilador 10 y con el teclado. **Para A9**: `tocar_envolventes.mjs` hace con las
 manos lo que pide cualquier paso de pines, mandos, teclas, pulsadores y joystick; basta con decirle qué tutoriales.
 
-**A9, el control por voltaje: 6.1, 6.3 y 6.4, hechos (26-dic-2026); 6.6, diseñado y sin medir (A9a2).** **Basta con leer** esto; de `catalogo.js`, el comentario del principio y `mando-que-se-mueve-solo`; su texto en
+**A9, el control por voltaje: 6.1, 6.3, 6.4 y 6.6, hechos (26-dic-2026).** **Basta con leer** esto; de `catalogo.js`, el comentario del principio y `mando-que-se-mueve-solo`; su texto en
 `textos/es.js`; y la cabecera de `medir_control.mjs`, que ya mide lo claro que suena (`S.brillo`) y cuánto va y viene el volumen (`S.vaiven`). En `recorrer.mjs`, `vaiven()` hace lo mismo y sirve para las comprobaciones. Las páginas,
 por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `control`, que ya existe. Lo aprendido:
 
@@ -796,9 +796,9 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
 - **En el móvil tumbado** caben pocas líneas: unas cuatro en `hecho` si el paso lleva dibujo y comparación, y tres en la portada. Con la máquina cargada, el dedo del guion va tan lento que abre el menú de la pulsación larga: repetir.
 - **6.4, El joystick, hecho.** Range a 10 son 8 octavas a cada lado; a 1,5, poco más de una; a 3, el filtro (en 5) se oye abrirse y cerrarse del todo. Lo mide `palanca()` en `recorrer.mjs`, y `medir_control.mjs joystick`.
   `manos.mjs` ya mueve el joystick también de lado a lado. Leer y escribir uno solo de estos tutoriales gasta unos 70 k: **de uno en uno**.
-- **De paso, en A9a2**: en `mando-que-se-mueve-solo`, los pasos `al-filtro` y `cuanto` dibujan un seno y el texto dice triángulo. Que `dibujo: { altura }` pueda llevar la onda (`ONDAS.triangulo`, en `dibujos.js`), con su test.
-- **6.6, El azar.** `azar/voltage1` a `osc/1/frequency`; `azar/mean`, la velocidad; `azar/variance`, lo irregular; y `azar/voltage1` muy bajo, para un temblor «natural». *Handbook*, páginas 63 a 66, afinadas. Mean y Variance van
-  de −5 a 5; por debajo de −2,6 Mean ya no cambia; de −2,5 a +2,5 V todo sale igual de probable (`module_research/random_voltage/`). **El ruido no tiene fila en la matriz de control**: el *Handbook* (página 52, sin afinar) lo pasa por un
+- **6.6, El azar, hecho.** Variance no está quieto a 0, sino a −5: a 0 ya es irregular. Con Variance a −5, Mean da 2 saltos por segundo a 0, 5 a 1 y 10 a 2. Voltage 1 (logarítmico) abarca 14 semitonos a 7, casi cinco octavas
+  a 10 y menos de un semitono a 2. Lo mide `saltos()` en `recorrer.mjs`, con segundos de sobra y márgenes anchos, y `medir_control.mjs azar`. Los dibujos: `{ saltos, cuantos, desiguales }`, y `{ altura, vueltas, con: 'triangulo' }`.
+- **Para otro tutorial, el ruido muy lento.** **El ruido no tiene fila en la matriz de control**: el *Handbook* (página 52, sin afinar) lo pasa por un
   filtro paso bajo muy grave y por un amplificador de salida, y de ahí a control: `ruido/1` a `lp/1`, `lp/1` a `salida/2` y `['control', 'salida/2', 'osc/1/frequency']`, con el Response del filtro a medio camino de oscilar.
 
 ## L1. Los manuales, de una vez para siempre
@@ -892,6 +892,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **«El azar»** (A9a2; ☰ → Aprender): ¿se oye como vida el temblor del último paso, o como desafinado? Se compara con la nota quieta.
 - **«El joystick»** (A9a; ☰ → Aprender), mejor en el móvil: ¿se lleva bien la palanca con el dedo, y se nota en la mano la diferencia al bajarle el Range?
 - **Los zooms, en la tablet** (Z1): con `?viajes=1`, doble toque para acercarse y para volver, y apoyar un dedo a medio camino. ¿Alguno se hace pesado de tanto repetirlo?
 - **Los cierres, con el dedo** (S2c): la «×» es la misma en todas las ventanas. ¿Se acierta a la primera? ¿Y la barra de los paneles sueltos, más alta para que quepa, está bien o quita sitio?

@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Tutorial «El joystick»** (☰ → Aprender): la altura de una nota y lo clara que suena, con una sola mano, y para qué sirve el Range.
 - **Dos tutoriales del control por voltaje** (☰ → Aprender): «Un mando que se mueve solo», donde un oscilador lento abre y cierra un filtro mientras se ve su voltaje en el osciloscopio, y «Trémolo», el mismo oscilador al
   volumen del canal y, al final, a la altura.
 - **La pantalla de carga monta un patch**: cada panel, cuando está hecho de verdad, se enciende con lo que él es (los osciladores, sus ondas; el osciloscopio, una figura; las agujas, los pines, las correderas…) y manda

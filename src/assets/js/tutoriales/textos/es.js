@@ -2866,6 +2866,70 @@ export default {
         }
       }
     },
+    'el-sonido-que-gira': {
+      titulo: 'El sonido que gira',
+      portada: 'Ponte auriculares, o usa dos altavoces. Vas a hacer que un sonido se pasee solo, de un lado a otro, sin tocar Pan.',
+      montado: 'El oscilador 1 sale por el canal 1, todo a la izquierda. El canal 2 espera, todo a la derecha. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'En el altavoz de un móvil casi no se nota de qué lado viene el sonido.',
+      fin: {
+        titulo: 'Dos volúmenes, un paseo',
+        texto: 'Ningún voltaje puede mover Pan, pero sí el volumen de cada canal. Si uno sube mientras el otro baja, el oído pone el sonido en un sitio, y ese sitio se mueve.',
+        dato: 'Peter Grogono lo explicaba en 1972 para los Synthi pequeños: a mano, con los mandos de Pan; solo, con la envolvente.'
+      },
+      pasos: {
+        'dos-lados': {
+          titulo: 'El mismo, por los dos lados',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de sonido, en el pupitre, a la izquierda.',
+          raton: 'Ahora suena solo a la izquierda. Llévalo también al canal 2: haz clic donde se cruzan la fila {fila} (oscilador 1, sierra) y la columna {columna} (canal 2).',
+          dedo: 'Ahora suena solo a la izquierda. Llévalo también al canal 2: toca donde se cruzan la fila {fila} (oscilador 1, sierra) y la columna {columna} (canal 2).',
+          hecho: 'El mismo sonido sale igual de fuerte por los dos lados, y parece que viene del medio.'
+        },
+        'un-lado': {
+          titulo: 'Un lado sube y baja',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el seno del oscilador 10'],
+          donde: ['Brilla en la matriz de control, a la derecha del pupitre.', 'Brilla en el oscilador 10: es el mando de su seno.'],
+          raton: ['Que el oscilador 10, el lento, mande en el volumen del canal 1: fila {fila} (oscilador 10, seno), columna {columna}.', 'Sube el seno del oscilador 10 hasta 6 y medio.'],
+          dedo: ['Que el oscilador 10, el lento, mande en el volumen del canal 1: fila {fila} (oscilador 10, seno), columna {columna}.', 'Sube el seno del oscilador 10 hasta 6 y medio.'],
+          hecho: 'La izquierda crece y se va; la derecha está quieta. El sonido ya se mueve, pero cojea: falta el otro lado.',
+          pie: 'El volumen de la izquierda.'
+        },
+        'del-reves': {
+          titulo: 'Y el otro, al revés',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'Gain del Invertor'],
+          donde: ['Brilla en la misma fila de la matriz de control.', 'Brilla en la fila del Invertor, en la matriz de control.', 'Brilla en el panel 4, arriba a la derecha: es Gain, del Invertor.'],
+          raton: ['Lleva el oscilador 10 también al Invertor: fila {fila}, columna {columna}.', 'Y el Invertor, al volumen del canal 2: fila {fila}, columna {columna}.', 'Baja Gain de 0 a menos 5, hasta el tope: ahí le da la vuelta al voltaje.'],
+          dedo: ['Lleva el oscilador 10 también al Invertor: fila {fila}, columna {columna}.', 'Y el Invertor, al volumen del canal 2: fila {fila}, columna {columna}.', 'Toca Gain y bájalo de 0 a menos 5, hasta el tope: ahí le da la vuelta al voltaje.'],
+          hecho: 'Cuando un lado sube, el otro baja: el sonido va y viene. Sin la vuelta, suben y bajan juntos, y no se mueve del medio.',
+          antes: 'Oír sin la vuelta',
+          ahora: 'Volver al paseo'
+        },
+        despacio: {
+          titulo: 'Despacio',
+          nombre: 'la frecuencia del oscilador 10',
+          donde: 'Brilla en el oscilador 10: es el mando negro, el de la frecuencia.',
+          raton: 'Baja la frecuencia del oscilador 10, de 6 a casi 5.',
+          dedo: 'Baja la frecuencia del oscilador 10, de 6 a casi 5. Toca el mando y arrástralo hacia abajo.',
+          hecho: 'Tarda unos cinco segundos en ir y volver: da tiempo a seguirlo. En el medio suena algo más flojo que a los lados.'
+        },
+        deprisa: {
+          titulo: 'Deprisa',
+          nombre: 'la frecuencia del oscilador 10',
+          donde: 'Es el mismo mando negro del oscilador 10.',
+          raton: 'La he vuelto a dejar en 6. Súbela hasta 7 y medio.',
+          dedo: 'La he vuelto a dejar en 6. Súbela hasta 7 y medio; puedes hacerlo en varias veces.',
+          hecho: 'Tres o cuatro idas y vueltas por segundo: más que pasearse, el sonido tiembla entre los dos lados.'
+        },
+        'un-viaje': {
+          titulo: 'Un solo viaje',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla en la matriz de control, en la fila de la envolvente 1.', 'Brilla en la misma fila.', 'Brilla en la envolvente 1: es su pulsador, GATE.'],
+          raton: ['He quitado el oscilador 10. Que mande la envolvente 1 en el volumen del canal 1: fila {fila}, columna {columna}.', 'Y también en el Invertor: fila {fila}, columna {columna}.', 'Mantén apretado GATE tres segundos y suéltalo.'],
+          dedo: ['He quitado el oscilador 10. Que mande la envolvente 1 en el volumen del canal 1: fila {fila}, columna {columna}.', 'Y también en el Invertor: fila {fila}, columna {columna}.', 'Mantén el dedo en GATE tres segundos y suéltalo.'],
+          hecho: 'Sale del medio, se va a la izquierda y se queda allí mientras aprietas. Al soltar, vuelve al medio.'
+        }
+      }
+    },
     'grabadora-de-gestos': {
       titulo: 'Una grabadora de gestos',
       portada: 'El secuenciador parece una grabadora, pero no graba sonidos: graba movimientos. Mueve un joystick, y él lo repetirá solo.',

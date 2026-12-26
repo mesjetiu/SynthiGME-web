@@ -196,6 +196,12 @@ const OIDO = {
   'joystick/en-diagonal': async () => { const o = await palanca(125 * 2 ** 0.96); return [o.nota > -35 && o.centro < o.nota - 20 && o.brillo > -19, o]; },
   // Azar: cada vez, otros números. Por eso, muchos segundos y márgenes anchos
   // Por la izquierda y por la derecha, por separado: a, el oscilador 1 (125 Hz); b, el 2 (375, donde el 1 también tiene un armónico)
+  'el-sonido-que-gira/dos-lados': async () => { const o = await giro(1000); return [o.izquierda < 1.5 && o.derecha < 1.5 && o.fuerte > -30, o]; },
+  'el-sonido-que-gira/un-lado': async () => { const o = await giro(5000); return [o.vaIzquierda > 8 && o.vaDerecha < 1.5, o]; },
+  'el-sonido-que-gira/del-reves': async () => { const o = await giro(6000); return [o.izquierda > 7 && o.derecha > 7 && o.total < 7 && o.porSegundo > 0.55 && o.porSegundo < 0.8, o]; },
+  'el-sonido-que-gira/despacio': async () => { const o = await giro(16000); return [o.izquierda > 7 && o.derecha > 7 && o.total < 7 && o.salto < 2 && o.porSegundo > 0.13 && o.porSegundo < 0.29, o]; },
+  'el-sonido-que-gira/deprisa': async () => { const o = await giro(4000); return [o.izquierda > 6 && o.derecha > 6 && o.total < 8 && o.porSegundo > 2.1 && o.porSegundo < 5.2, o]; },
+  'el-sonido-que-gira/un-viaje': async () => { const o = await giro(0, true); return [Math.abs(o.antes) < 2 && o.apretado > 10 && Math.abs(o.despues) < 4 && o.total < 8, o]; },
   'la-salida/nivel': async () => { const o = await lados(); return [o.izquierda.nivel > -30 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
   'la-salida/izquierda': async () => { const o = await lados(); return [o.izquierda.nivel - o.derecha.nivel > 30, o]; },
   'la-salida/derecha': async () => { const o = await lados(); return [o.derecha.nivel - o.izquierda.nivel > 30, o]; },
@@ -427,6 +433,28 @@ const lados = () => page.evaluate(async () => {
   const [izquierda, derecha] = await Promise.all([uno(0), uno(1)]);
   return { izquierda, derecha };
 });
+/** Los dos lados a la vez, en `ms`: cuánto le saca la izquierda a la derecha, lo más y lo menos, lo que cambia el total (dB) y las idas y vueltas
+ *  por segundo. Con `gate`, apretando el pulsador de la envolvente 1 a mitad: la diferencia antes, apretado y después de soltarlo. */
+const giro = (ms, gate) => page.evaluate(async ([ms, gate]) => {
+  const { pulsados } = await import('./assets/js/core/pulsados.js');
+  await S.espera(gate ? 5000 : 700);
+  const ya = (async () => {
+    if (!gate) return S.espera(ms);
+    await S.espera(1000); pulsados.pulsar('gate/1', true); await S.espera(3000); pulsados.soltar('gate/1'); await S.espera(6000);
+  })();
+  const [a, b] = (await Promise.all([0, 1].map(n => S.graba(() => ya, S.app.engine.masterGains[n])))).map(({ x }) => S.niveles(x, 0.04).slice(3, -3));
+  const d = a.map((v, i) => v - b[i]);
+  const total = a.map((v, i) => 10 * Math.log10(10 ** (v / 10) + 10 ** (b[i] / 10)));
+  const recorre = (v) => +(Math.max(...v) - Math.min(...v)).toFixed(1);
+  const cruces = d.flatMap((v, i) => (i && d[i - 1] < 0 && v >= 0 ? [i] : []));
+  const en = (s) => +d[Math.round(s / 0.04) - 3].toFixed(1);
+  return {
+    izquierda: Math.max(...d), derecha: -Math.min(...d), vaIzquierda: recorre(a), vaDerecha: recorre(b), total: recorre(total), fuerte: +Math.max(...total).toFixed(1),
+    salto: +Math.max(...total.slice(1).map((v, i) => Math.abs(v - total[i]))).toFixed(1),
+    porSegundo: cruces.length > 1 ? +((cruces.length - 1) / ((cruces.at(-1) - cruces[0]) * 0.04)).toFixed(2) : 0,
+    ...(gate ? { antes: en(0.6), apretado: en(3.8), despues: en(9.5) } : {})
+  };
+}, [ms, gate]);
 /** Una nota que salta: cuántos semitonos abarca, los saltos por segundo, y lo que duran la más corta y la más larga. */
 const saltos = (ms) => page.evaluate(async (ms) => {
   await S.espera(500);

@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Tutorial «El sonido que gira»** (☰ → Aprender): un sonido que se pasea solo entre los dos altavoces, con un oscilador lento que sube el volumen de un canal mientras el Invertor baja el del otro; despacio, deprisa, y un solo viaje con la envolvente.
 - **Tutorial «El eco»** (☰ → Aprender): un golpe seco que vuelve una vez, pegado o medio segundo después; varias veces, con Feedback; y el punto en que ya no se apaga y silba solo, y cómo se vuelve de ahí.
 - **Tutorial «La reverberación de muelle»** (☰ → Aprender): un golpe seco que se manda a los muelles y vuelve con cola, el Mix y el Level, y qué pasa si los muelles van antes de la envolvente en vez de al final.
 - **Tutorial «La salida»** (☰ → Aprender), que abre el curso «Espacio y sonido de fuera»: el volumen, el Pan y el Filter de un canal, y dos sonidos repartidos a izquierda y derecha.

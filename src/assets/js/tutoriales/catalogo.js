@@ -1570,6 +1570,51 @@ export const TUTORIALES = Object.freeze([
     ]
   },
   {
+    id: 'el-sonido-que-gira',
+    curso: 'espacio',
+    version: 1,
+    minutos: 6,
+    antes: 'tremolo',
+    fuentes: [{ libro: 'grogono', paginas: [50], adaptado: true }],
+    // El Pan no tiene columna en la matriz de control; el nivel, sí. El mismo sonido, en dos canales, uno a cada lado, y sus niveles
+    // al revés uno del otro: el Invertor, con Gain a −5, le da la vuelta al voltaje. Con el seno en 0,65, 12 dB de un lado a otro
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: GRAVE },
+      { pin: ['audio', 'osc/1/sineSaw', 'salida/1'] },
+      ...CANAL_1, ...CANAL_1.map(m => ({ ...m, mando: m.mando.replace('salida/1', 'salida/2') })),
+      { mando: 'salida/1/pan', poner: -1 }, { mando: 'salida/2/pan', poner: 1 },
+      { mando: 'osc/10/range', es: 'lo' }, { mando: 'osc/10/frequency', poner: 6 },
+      { mando: 'invertor/gain', poner: 0 }, { mando: 'invertor/offset', poner: 0 },
+      ...env(1, { mode: MODOS.gated, delay: 0, attack: 7, decay: 5, sustain: 10, release: 7, envelopeLevel: 0.45 })
+    ],
+    pasos: [
+      { id: 'dos-lados', meta: { pin: ['audio', 'osc/1/sineSaw', 'salida/2'] } },
+      {
+        id: 'un-lado',
+        meta: [{ pin: AL_VOLUMEN }, { mando: 'osc/10/sineLevel', entre: [0.57, 0.73], poner: 0.65 }],
+        dibujo: { volumen: 0.45, vueltas: 2 }
+      },
+      {
+        id: 'del-reves',
+        meta: [
+          { pin: ['control', 'osc/10/sineSaw', 'invertor'] },
+          { pin: ['control', 'invertor', 'salida/2/level'] },
+          { mando: 'invertor/gain', entre: [-5, -4], poner: -5 }
+        ],
+        compara: [{ mando: 'invertor/gain', poner: 5 }]
+      },
+      { id: 'despacio', meta: { mando: 'osc/10/frequency', entre: [4.6, 5.2], poner: 4.9 } },
+      // Desde 6: del 4,9 al 7,5, de pie, es demasiado para un dedo
+      { id: 'deprisa', monta: [{ mando: 'osc/10/frequency', poner: 6 }], meta: { mando: 'osc/10/frequency', entre: [7.1, 7.8], poner: 7.5 } },
+      // El trapecio en 0,45 lleva el sonido a la izquierda sin que asuste: a 0,7 sube ya 9 dB, y a 2, 20
+      {
+        id: 'un-viaje',
+        monta: [{ sinPin: AL_VOLUMEN }, { sinPin: ['control', 'osc/10/sineSaw', 'invertor'] }],
+        meta: [{ pin: ['control', 'env/1', 'salida/1/level'] }, { pin: ['control', 'env/1', 'invertor'] }, MANTENER(3)]
+      }
+    ]
+  },
+  {
     id: 'grabadora-de-gestos',
     curso: 'secuenciador',
     version: 1,

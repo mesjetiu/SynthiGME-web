@@ -227,4 +227,48 @@ await mide('eco', async () => {
 
 const suyos = errores.filter(e => !/404|ServiceWorker/i.test(e));
 if (suyos.length) console.log('ERRORES', suyos.slice(0, 5));
+// El sonido que gira: el mismo en los canales 1 (a la izquierda) y 2 (a la derecha), y sus niveles al revés uno del otro. De
+// cada lado, lo más y lo menos; lo que se llevan de diferencia, a un lado y al otro; el total, y las vueltas por segundo
+await mide('gira', async () => {
+  const { pulsados } = await import('./assets/js/core/pulsados.js');
+  const r = {};
+  const graba = async (fn, paso = 0.05) => {
+    const ya = fn();
+    const [x, y] = await Promise.all([0, 1].map(async i => (await S.graba(() => ya, S.app.engine.masterGains[i])).x));
+    const [a, b] = [x, y].map(z => S.niveles(z, paso).slice(3, -3));
+    return { a, b, total: a.map((v, i) => 10 * Math.log10(10 ** (v / 10) + 10 ** (b[i] / 10))) };
+  };
+  const topes = (v) => `${Math.min(...v).toFixed(1)} a ${Math.max(...v).toFixed(1)}`;
+  const gira = async (ms = 6000, paso = 0.05) => {
+    const { a, b, total } = await graba(() => S.espera(ms), paso);
+    const d = a.map((v, i) => v - b[i]);
+    const cruces = d.flatMap((v, i) => (i && d[i - 1] < 0 && v >= 0 ? [i] : []));
+    const hz = cruces.length > 1 ? ((cruces.length - 1) / ((cruces.at(-1) - cruces[0]) * paso)).toFixed(2) : 0;
+    return `izquierda ${topes(a)} | derecha ${topes(b)} | diferencia ${topes(d)} | total ${topes(total)} | ${hz} por segundo`;
+  };
+  S.m('osc/1/sawtoothLevel', 0.85); S.m('osc/1/frequency', 5.375);
+  S.pin('audio', 'osc/1/sineSaw', 'salida/1'); S.pin('audio', 'osc/1/sineSaw', 'salida/2');
+  S.m('salida/2/power', true); S.m('salida/2/level', 6); S.m('salida/1/pan', -1); S.m('salida/2/pan', 1);
+  S.m('osc/10/frequency', 6); await S.espera(500);
+  r['quieto'] = await gira(1500);
+  S.pin('control', 'osc/10/sineSaw', 'salida/1/level'); S.pin('control', 'osc/10/sineSaw', 'invertor'); S.pin('control', 'invertor', 'salida/2/level');
+  for (const g of [0, -5, -4, 5]) { S.m('invertor/gain', g); S.m('osc/10/sineLevel', 0.6); await S.espera(400); r[`Gain ${g}, seno 0.6`] = await gira(); }
+  S.m('invertor/gain', -5);
+  for (const s of [0.5, 0.57, 0.65, 0.73, 0.8]) { S.m('osc/10/sineLevel', s); await S.espera(400); r[`seno ${s}`] = await gira(); }
+  S.m('osc/10/sineLevel', 0.65);
+  for (const f of [4.6, 5, 5.4, 7, 7.5, 8]) { S.m('osc/10/frequency', f); await S.espera(400); r[`el lento en ${f}`] = await gira(f < 5.2 ? 14000 : 5000, f > 6.6 ? 0.02 : 0.05); }
+  // Un viaje de una vez, con la envolvente: de la derecha a la izquierda, y vuelta
+  S.quita('control', 'osc/10/sineSaw', 'salida/1/level'); S.quita('control', 'osc/10/sineSaw', 'invertor');
+  S.pin('control', 'env/1', 'salida/1/level'); S.pin('control', 'env/1', 'invertor');
+  for (const [que, v] of Object.entries({ mode: 'gated', delay: 0, attack: 8, decay: 5, sustain: 10, release: 8 })) if (que !== 'mode') S.m(`env/1/${que}`, v);
+  S.m('env/1/mode', 2);
+  S.m('salida/1/level', 5.4); S.m('salida/2/level', 6.6);
+  for (const [t, ataque] of [[0.6, 6], [0.7, 6], [0.7, 7], [0.7, 8]]) {
+    S.m('env/1/envelopeLevel', t); S.m('env/1/attack', ataque); S.m('env/1/release', ataque); await S.espera(3000);
+    const { a, b, total } = await graba(async () => { await S.espera(1000); pulsados.pulsar('gate/1', true); await S.espera(3000); pulsados.soltar('gate/1'); await S.espera(3500); }, 0.25);
+    r[`viaje, trapecio ${t}, Attack y Release ${ataque}`] = `\n      I ${a.map(Math.round).join(' ')}\n      D ${b.map(Math.round).join(' ')}\n      T ${total.map(Math.round).join(' ')}`;
+  }
+  return r;
+});
+
 await cerrar();

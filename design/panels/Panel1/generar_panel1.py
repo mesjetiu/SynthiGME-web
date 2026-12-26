@@ -42,7 +42,7 @@ import sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
 from piezas_svg import (TINTA, TEXTO, f, escape, sin_derivas, texto, rect, capa, documento,  # noqa: E402
-                        triangulo, MG_BOLD)
+                        triangulo, centradas)
 
 SALIDA = os.path.join(AQUI, 'panel1_source.svg')
 
@@ -180,13 +180,8 @@ def barra(ident, x0, y0, x1, y1, etiqueta, piezas):
 
 def _titulo(x0, x1, base, alto, *palabras):
     """Las palabras de un título, cada una (texto, x0[, x1]) como en la foto, y el conjunto, centrado en la barra."""
-    tinta = []
-    for s, a, *b in palabras:
-        izq, der = MG_BOLD.tinta(s, alto / MG_BOLD.cap)
-        tinta += [a, b[0] if b else a + der - izq]
-    dx = (x0 + x1) / 2 - (min(tinta) + max(tinta)) / 2
-    return [texto(s, base, alto, 'bold', x0=a + dx, x1=b[0] + dx if b else None, relleno='#000000')
-            for s, a, *b in palabras]
+    return [texto(s, base, alto, 'bold', x0=a, x1=b, relleno='#000000')
+            for s, a, b in centradas((x0 + x1) / 2, alto, palabras)]
 
 
 # Las barras FILTER n: todas de 54,4 × 6,0, en el eje de su mando de Frequency y a la misma altura sobre él (la media

@@ -43,7 +43,7 @@ import sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..'))
 from piezas_svg import (TINTA, TEXTO, f, escape, texto, rect, linea,  # noqa: E402
-                        polilinea, triangulo, capa, documento, barra_titulo,
+                        polilinea, triangulo, centradas, capa, documento, barra_titulo,
                         flecha_grabada, MG_BOLD, MG_MEDIUM)
 
 FUENTE = {'bold': MG_BOLD, 'medium': MG_MEDIUM}
@@ -160,7 +160,8 @@ def oscilador_defs():
 
 # Barra OSCILLATOR n: tinta de la barra y de OSCILLATOR en la plantilla; el
 # número, en cada oscilador (empieza en 222,68 si es de una cifra y en 221,77
-# si es de dos; las de dos, con su anchura medida).
+# si es de dos; las de dos, con su anchura medida). El título entero, centrado
+# en la barra: en la foto se va de −1,5 (el 1) a +1 (el 10).
 BARRA_OSC = (151.35, -66.07, 236.76, -59.2)
 CIFRAS_DOS = {10: 10.1, 11: 8.4, 12: 9.8}
 
@@ -175,7 +176,8 @@ def barra_oscilador(n):
         palabras.append((str(n), 222.68 + dx, None))
     else:
         palabras.append((str(n), 221.77 + dx, 221.77 + CIFRAS_DOS[n] + dx))
-    t = ''.join(texto(p, base, alto, 'bold', x0=a, x1=b, relleno='#000000') for p, a, b in palabras)
+    t = ''.join(texto(p, base, alto, 'bold', x0=a, x1=b, relleno='#000000')
+                for p, a, b in centradas((x0 + x1) / 2 + dx, alto, palabras))
     ident = f'p3-mascara-osc{n}'
     return (f'<mask id="{ident}" maskUnits="userSpaceOnUse">'
             f'<rect x="{f(x0 + dx)}" y="{f(y0 + dy)}" width="{f(x1 - x0)}" height="{f(y1 - y0)}" style="fill:#ffffff"/>'
@@ -197,18 +199,16 @@ def osciladores():
 # ─── Fila de abajo: Noise Generators y Random Control Voltage ─────────────
 # Relativo al centro de cada mando de la web. ▼: plantilla de los
 # nueve, puesta a la altura media de la fila (en la foto sube 1 px hacia la
-# derecha). Los rótulos, todos a la misma altura y apartados de su ▼ lo
-# medido para cada rótulo (COLOUR va +0,5 en los dos generadores de ruido:
-# es del diseño); VOLTAGE 1 y 2, la media de los dos.
+# derecha). Los rótulos, todos a la misma altura y en el eje de su mando: en
+# la foto se apartan de su ▼ (VARIANCE 1,7 a la derecha, KEY 0,5 a la
+# izquierda, COLOUR 0,55 a la derecha), cada uno lo suyo.
 
-FILA_DX = -0.08                           # serigrafía media de la fila respecto a los mandos
 TRI_FILA = (-40.16, -33.70, 7.21)
 LETRA_FILA = (-42.42, 3.93)
-ROTULOS = {   # rótulo, anchura de tinta, centro respecto al ▼
-    'n1.colour': ('COLOUR', 36.8, 0.55), 'n1.level': ('LEVEL', 27.5, 0.12),
-    'n2.colour': ('COLOUR', 36.8, 0.55), 'n2.level': ('LEVEL', 27.5, 0.12),
-    'r.mean': ('MEAN', 26.6, -0.05), 'r.variance': ('VARIANCE', 44.7, 1.7),
-    'r.v1': ('VOLTAGE 1', None, 0.27), 'r.v2': ('VOLTAGE 2', None, 0.27), 'r.key': ('KEY', 17.4, -0.5)}
+ROTULOS = {   # rótulo, anchura de tinta
+    'n1.colour': ('COLOUR', 36.8), 'n1.level': ('LEVEL', 27.5), 'n2.colour': ('COLOUR', 36.8), 'n2.level': ('LEVEL', 27.5),
+    'r.mean': ('MEAN', 26.6), 'r.variance': ('VARIANCE', 44.7),
+    'r.v1': ('VOLTAGE 1', None), 'r.v2': ('VOLTAGE 2', None), 'r.key': ('KEY', 17.4)}
 VOLTAGE = (38.55, 3.65)                   # anchura de VOLTAGE y hueco hasta la cifra
 
 # Flechas curvas a los lados (ajustadas a la plantilla de las cinco de la
@@ -231,7 +231,7 @@ def fila_defs():
     d.append(f'<g id="p3-tri-fila">{triangulo(0, arriba, punta_y, ancho, relleno=TEXTO)}</g>')
     base, alto = LETRA_FILA
     hechos = set()
-    for clave, (s, ancho_r, dx) in ROTULOS.items():
+    for clave, (s, ancho_r) in ROTULOS.items():
         ident = f'p3-rotulo-{clave.split(".")[1]}'
         if ident in hechos:
             continue
@@ -241,11 +241,11 @@ def fila_defs():
             fu = FUENTE[PESO]
             a, b = fu.tinta(cifra, alto / fu.cap)
             total = VOLTAGE[0] + VOLTAGE[1] + (b - a)
-            x0 = FILA_DX + dx - total / 2
+            x0 = -total / 2
             t = (rotulo('VOLTAGE', base, alto, x0=x0, x1=x0 + VOLTAGE[0])
                  + rotulo(cifra, base, alto, x0=x0 + VOLTAGE[0] + VOLTAGE[1]))
         else:
-            t = rotulo(s, base, alto, cx=FILA_DX + dx, ancho=ancho_r)
+            t = rotulo(s, base, alto, cx=0, ancho=ancho_r)
         d.append(f'<g id="{ident}">{t}</g>')
     # Flechas: un dibujo por módulo y lado
     for nombre, ((xi, yi), (xd, yd)) in (('ruido', FL_RUIDO), ('random', FL_RANDOM)):
@@ -310,15 +310,12 @@ def barras_fila():
     for n, caja_x in ((1, 5.0), (2, 174.5)):
         x0 = caja_x + 8.6
         b.append(barra_titulo(f'p3-mascara-ruido{n}', x0, y0, caja_x + 120.8, y1, f'NOISE GENERATOR {n}',
-                              BASE_BARRA, ALTO_BARRA,
-                              palabras=[('NOISE', x0 + 5.85, x0 + 34.9), ('GENERATOR', x0 + 40.0, x0 + 97.5)]))
-        # la cifra, a su sitio (sin forzar su anchura)
-        b[-1] = b[-1].replace('</mask>', texto(str(n), BASE_BARRA, ALTO_BARRA, 'bold', x0=x0 + 102.5,
-                                               relleno='#000000') + '</mask>', 1)
+                              BASE_BARRA, ALTO_BARRA, palabras=centradas(caja_x + 64.7, ALTO_BARRA, [
+                                  ('NOISE', x0 + 5.85, x0 + 34.9), ('GENERATOR', x0 + 40.0, x0 + 97.5), (str(n), x0 + 102.5)])))
     b.append(barra_titulo('p3-mascara-random', 352.6, y0, 563.0, y1, 'RANDOM CONTROL VOLTAGE GENERATOR',
-                          BASE_BARRA, ALTO_BARRA,
-                          palabras=[('RANDOM', 358.29, 400.59), ('CONTROL', 405.99, 450.39),
-                                    ('VOLTAGE', 454.49, 496.29), ('GENERATOR', 501.49, 559.0)]))
+                          BASE_BARRA, ALTO_BARRA, palabras=centradas(457.8, ALTO_BARRA, [
+                              ('RANDOM', 358.29, 400.59), ('CONTROL', 405.99, 450.39),
+                              ('VOLTAGE', 454.49, 496.29), ('GENERATOR', 501.49, 559.0)])))
     # Rótulos de la regleta de abajo: Microgramma Medium pequeña y muy espaciada
     for s, x0, x1 in (('TIME', 386.8, 397.9), ('BETWEEN', 406.9, 435.11), ('SELECTIONS', 443.21, 480.41),
                       ('OUTPUT', 604.3, 626.5), ('RANGE', 634.61, 654.11)):

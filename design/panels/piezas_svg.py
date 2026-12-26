@@ -365,6 +365,17 @@ def capa(ident, nombre, contenido):
             + '\n'.join(contenido) + '\n</g>')
 
 
+def centradas(eje, alto, palabras):
+    """Las palabras de un título, cada una (texto, x0[, x1]) como en la foto, corridas todas lo mismo para que la tinta
+    del conjunto quede centrada en eje: (texto, x0, x1 o None)."""
+    tinta = []
+    for s, a, *b in palabras:
+        izq, der = MG_BOLD.tinta(s, alto / MG_BOLD.cap)
+        tinta += [a, b[0] if b and b[0] is not None else a + der - izq]
+    dx = eje - (min(tinta) + max(tinta)) / 2
+    return [(s, a + dx, b[0] + dx if b and b[0] is not None else None) for s, a, *b in palabras]
+
+
 def barra_titulo(ident, x0, y0, x1, y1, rotulo, base, alto, ancho=None, cx=None, palabras=None):
     """Barra negra con el rótulo calado (máscara, como en el panel 3).
 

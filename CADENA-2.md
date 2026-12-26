@@ -86,7 +86,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9b | Tutoriales: el curso 8, el sonido en el espacio: la salida (8.1). De uno en uno, que cada tutorial llena una conversación | **hecho** (26-dic-2026) |
 | A9b2 | Tutoriales: la reverberación de muelle (8.2) | **hecho** (26-dic-2026) |
 | A9b3 | Tutoriales: el eco (8.3) | **hecho y publicado** (26-dic-2026) |
-| A9b4 | Tutoriales: el sonido que gira (8.4) | pendiente, detrás de A9b3 |
+| A9b4 | Tutoriales: el sonido que gira (8.4) | **en curso** (26-dic-2026) |
 | A9c | Tutoriales: el curso 8, segunda parte: el sonido de fuera (8.5 a 8.7), con un audio de prueba en vez de micrófono | pendiente, detrás de A9b4 |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |

@@ -77,7 +77,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **Z1** | **Los zooms automáticos, como el del doble toque, menos bruscos: analizar su movimiento y elegir velocidad, aceleración y frenada** (lo pidió Carlos el 25-dic-2026) | **hecho** (26-dic-2026); falta que Carlos elija entre A, B y C |
 | **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **hecho** (26-dic-2026): publicada en S3b |
 | **S3b** | La pantalla de carga más viva, segunda parte: lo que se mueve, dibujado en un worker, para que no alargue la espera; probarla en Firefox y WebKit, y publicarla. Desde la rama `s3` | **hecho** (26-dic-2026): publicada; no alarga la espera. Cifras, en su sección |
-| S3c | La pantalla de carga, en el móvil de Carlos: «en el último momento es cuando aparece todo», y tenía que ir poco a poco (26-dic-2026) | **en curso** (26-dic-2026) |
+| S3c | La pantalla de carga, en el móvil de Carlos: «en el último momento es cuando aparece todo», y tenía que ir poco a poco (26-dic-2026) | **publicada, sin medir en su móvil** (26-dic-2026): se llena poco a poco desde el principio; falta medirla allí, cuando Carlos lo diga. En su sección, cómo |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
 | A9 | Tutoriales del control por voltaje, primera mitad: un mando que se mueve solo y el trémolo (6.1 y 6.3) | **hecho** (26-dic-2026), versión `0.10.0-20261226.132652`: medidos, y recorridos solos y con las manos; con un dibujo nuevo, el volumen que sube y baja |
 | A9a | Tutorial del control por voltaje: el joystick (6.4) | **hecho** (26-dic-2026), versión `0.10.0-20261226.145537`: medido, y recorrido solo y con las manos |
@@ -576,7 +576,22 @@ manda su señal a la línea de debajo, que empieza plana y suma un armónico por
 
 Carlos, 26-dic-2026: «el splash no queda muy animado, que digamos, en el último momento es cuando aparece todo. No aparece poco a poco como yo esperaba. No sé si es mi móvil o qué».
 
-**Hecho cuando:** se sabe qué ve su móvil en cada momento de la carga (y si lo que vio era la versión nueva o la guardada), se mueve desde el principio y se va llenando poco a poco, y la espera no se alarga, medido allí.
+**Por qué.** Dos cosas. La web abre siempre lo que tiene guardado y baja la nueva por detrás, así que lo primero que vio al abrirla fue la de antes, y la nueva entró al aceptar la actualización (la guardada en su móvil era ya la
+nueva, bajada dos minutos antes de decirlo). Y en la nueva, los paneles llegan allí entre los 2,6 y los 5,8 s, y hasta el primero no había nada que ver: la página estaba leyendo el programa, y lo que se mueve no arrancaba hasta acabar.
+
+**Cómo ha quedado.**
+- **El aparato se calienta.** Desde el primer fotograma, a media luz y con el calor de las válvulas detrás, los paneles se van dibujando uno tras otro (en otro orden cada vez), a lo largo de lo que duró la última carga (`LOAD_MS`; la
+  primera vez, 5 s). Cuando uno llega de verdad, prende: el golpe de luz, su color entero y su señal a la línea. Si llegan juntos, prenden con 0,14 s entre uno y otro. La línea y el texto siguen diciendo solo lo que hay.
+- **Arranca antes**: `carga.js`, 23 kB, va en `index.html` por delante de `app.js`. En casa, en la segunda visita, el primer fotograma del worker pasa de 1,2-1,4 s a 0,05 s, y lo que se ve crece desde los 0,6 s.
+- **La espera, igual** (`coste_carga.mjs`, medianas en ms; la publicada, dos veces). Con dos núcleos, 8 pasadas: escena, 5399 y 5365 la de antes y 5419 la nueva. Frenado ×4, 4 pasadas: 14193 y 13305 frente a 13502. El navegador
+  entero gasta un 4-5 % más de procesador con dos núcleos.
+- **Probada** en Chromium, Firefox y WebKit, de pie y tumbado, quieta con «reducir movimiento», y en el escritorio sin empaquetar.
+
+**Lo que falta: medirla en su móvil**, antes y después, con permiso para ese momento. `design/primera-visita/carga_movil.mjs`, con lo aprendido el 26-dic-2026:
+- La pestaña la ha de abrir el sistema (`MOVIL=<serie de adb>`, y un `vacia.html` en la carpeta que se sirve). La que abre CDP dice estar a la vista y no recibe fotogramas, y la carga acaba en «atasco» sin que sea un fallo.
+- Parar el worker para mirarlo (`Target.setAutoAttach`) colgaba la página: se le pone delante otro que cuenta.
+- Carlos no ha de estar usándolo: si cambia de aplicación, la página se queda sin fotogramas y no vale. De más de una docena de cargas de la segunda visita solo una acabó, y con un parón de 3,7 s en medio: no se da por medida.
+- En frío, servida por adb, tarda mucho más y gasta la red del móvil: mejor en la publicada, y una o dos veces.
 
 ## N1. Los nombres de las ventanas de los paneles
 
@@ -944,7 +959,8 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
   «atrás» (se minimiza, sonando). Y al abrirla, ¿salta algo entre el icono del sistema y la pantalla de carga?
 - **Los selectores por su rótulo** (M1c): tocar TRIGGERED, CH2, 100 HZ o la cifra de VOLTS/CM. ¿Va cada uno a donde se espera? En el móvil, ¿de cerca se acierta bien?
 - **El modo concierto** (M1b): ☰ → «Sin desplazar», y a tocar con varios dedos: una tecla o un mando sujeto, y con otro dedo pines, conmutadores y deslizadores. ¿Obedece todo a la primera?
-- **La pantalla de carga, viva** (S3): abrir la web un par de veces, en el ordenador y en el móvil. ¿Sorprende, o cansa? ¿Va fluida en el móvil, y pasa bien a la escena? Cambia cada vez.
+- **La pantalla de carga, viva** (S3): abrir la web un par de veces, en el ordenador y en el móvil. ¿Sorprende, o cansa? ¿Va fluida en el móvil, y pasa bien a la escena? Cambia cada vez. Desde el 26-dic (S3c) se va llenando desde el
+  principio; si sale «hay una versión nueva», «Instalar ahora» y mirarla a la siguiente.
 - **Las órdenes** (E1c): la segunda pestaña de «Cómo está el Synthi». Tocar unos mandos y abrirla. ¿Se entiende cada línea? ¿Bastan cien? ¿Sobra lo de «a mano»?
 - **Cómo está el Synthi** (E1a): ☰ → Cómo está el Synthi, con un patch puesto. ¿Se entiende por qué algo no suena? ¿Estorba la ventana en el móvil? Y su pestaña **Avisos** (E1b): silenciar en ☰ y ver que lo dice; copiar el informe y pegarlo en un mensaje.
 - **El minimapa** (V1a): acercarse a un panel y moverse. En el ordenador, ¿estorba abajo a la derecha? En el móvil, ¿sale a tiempo, dura lo justo y sigue igual de fluido el arrastre? Y (V1b) arrastrar el recuadro con el dedo: ¿se coge bien, siendo tan pequeño?

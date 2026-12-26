@@ -55,7 +55,10 @@ export async function conManos(QUE, SALIDA, web) {
       if (movil) {
         // Con los dedos fuera de lo que brilla: encima, un pulsador se dispara al posarlos
         const lejos = Math.min(a.height / 2 + 12, 60);
-        const [de, desde] = [Math.min(30, a.cx - 5), pie && a.cy > 200 ? -lejos : lejos];
+        // Y sin posarse en la tarjeta, que puede estar pegada: ahí separar los dedos no acerca nada
+        const l = await libre();
+        const de = Math.max(4, Math.min(30, a.cx - l.x - 5));
+        const desde = pie && a.cy > 200 ? -lejos : lejos;
         await dedo('touchStart', [a.cx - de, a.cy + desde], [a.cx + 30, a.cy + desde]);
         for (let i = 1; i <= 12; i++) { await dedo('touchMove', [a.cx - de - i * 2.5, a.cy + desde], [a.cx + 30 + i * 2.5, a.cy + desde]); await espera(30); }
         await dedo('touchEnd');
@@ -64,6 +67,7 @@ export async function conManos(QUE, SALIDA, web) {
       }
       await llegar();
     }
+    if (await pide()) await foto(`mal-cerca-${(await titulo()).replace(/\W+/g, '-')}`);
     comprobar(`   cerca: ${await titulo()}`, !await pide());
   };
   const { width: ANCHO, height: ALTO } = page.viewportSize();

@@ -87,7 +87,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9b2 | Tutoriales: la reverberación de muelle (8.2) | **hecho** (26-dic-2026) |
 | A9b3 | Tutoriales: el eco (8.3) | **hecho y publicado** (26-dic-2026) |
 | A9b4 | Tutoriales: el sonido que gira (8.4) | **hecho y publicado** (26-dic-2026) |
-| A9c | Tutoriales: tu voz en el Synthi (8.5), el micrófono por el filtro y por el anillo. Con un audio de prueba en vez de micrófono, que sirva a las dos siguientes | **en curso** (26-dic-2026) |
+| A9c | Tutoriales: tu voz en el Synthi (8.5), el micrófono por el filtro y por el anillo. Con un audio de prueba en vez de micrófono, que sirva a las dos siguientes | **a medias** (26-dic-2026): hecho y medido el audio de prueba; falta el tutorial, en una conversación nueva (punto «8.5») |
 | A9c2 | Tutoriales: la voz manda (8.6), el seguidor de envolvente | pendiente, detrás de A9c |
 | A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | pendiente, detrás de A9c2 |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -857,6 +857,15 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
 - **8.4, El sonido que gira, hecho.** **Pan no tiene columna en la matriz de control; el nivel de cada canal, sí.** El mismo sonido en los canales 1 y 2, con el Pan a cada lado, y sus niveles al revés: el Invertor, con Gain a −5. El seno del 10 en
   0,65 son 12-13 dB de un lado a otro, y el total sube 4 dB en los extremos; en 0,8, 25 y 10. Con la envolvente, el trapecio en 0,45: a 0,7 sube ya 9 dB, y a 2, 20. De serie, bajar un canal de 6,6 a 5,4 casi no cambia nada: para colocar
   un sonido, mejor un voltaje que el nivel. Lo mide `medir_control.mjs gira`, y en `recorrer.mjs`, `giro()`, los dos lados a la vez.
+- **8.5, Tu voz en el Synthi: hecho el audio de prueba y medido lo que dirá; falta el tutorial** (26-dic-2026). El audio es `design/tutoriales/voz.mjs`: una «a» hecha con cuentas, que Chromium da por micrófono. Se usa con
+  `abrir({ microfono: 'voz' })` (`servir.mjs`); `'negado'` es quien dice que no, y `'falta'`, sin micrófono (imitado). Se repite cada 7,5 s: silencio; `fuerte`, `normal` y `floja`, que solo cambian de volumen (−18, −26 y −38 dB), para el 8.6;
+  `grave`, `media` y `aguda`, que solo cambian de altura (110, 164,81 y 220 Hz), para el 8.7. `alineada(x, sr)` reparte por partes algo más de dos vueltas grabadas. Falta ponerlo en `recorrer.mjs`, en `manos.mjs` y en lo compilado, y mirar Firefox y WebKit.
+  - **Medido** (`medir_voz.mjs`), con el canal 1 en 6. El mando es `entrada/1` (Level, panel 2), y la fila, `['audio', 'entrada/1', …]`; de serie, solo la entrada 1 recibe el micrófono. La voz normal: con Level a 5, −44 dB; a 8, −31; a 10, −23. Cada punto son 4 dB.
+  - **El filtro** (`lp/1`, Level 7, Response 0): en 10 no cambia nada; en 5 quita 7 dB; en 4,5, 15, y ya suena apagada; en 4, 23, casi nada. **Con Response a 4 oscila solo y tapa la voz**: no pedirlo.
+  - **El anillo** (Level 9, el seno del oscilador 1 en 0,9): de la voz de verdad no queda nada (50 dB menos), solo lo que sale a los lados de cada armónico. En silencio, callado. 9 dB más flojo que la voz directa. En 3 el oscilador va a 9 Hz; en 5, a 82; en 6, a 250.
+  - **Si se niega el permiso**, el pin se queda puesto, sale una nota de unos segundos y no se vuelve a preguntar; si no hay micrófono, sale otra nota y el pin también se queda. El tutorial no se entera: el paso saldría «hecho» sin sonar nada. Hace falta un aviso en `_avisos()` (`tutoriales/index.js`), con un botón que
+    llame a `audioSettingsModal.pedirMicrofono()`, que vuelve a conectar (leído en el código, sin probar). **El permiso se pide al poner el pin de la entrada**: que lo diga ese paso, o la portada.
+  - **Por comprobar**: los pitidos con altavoces (aquí no se pueden oír), y que nada se graba ni se envía antes de decirlo.
 - **`tocar_envolventes.mjs`**, en un paso de mando y pulsador, no vuelve a coger un mando que está donde se pide (A9b3).
 - **Si con las manos falla «cerca» y se ve abierto el menú del panel**, era del guion: a 4 fotogramas por segundo, un arrastre corto en doce pasitos tardaba medio segundo en contar como movido. Corregido en `traer()` (A9b4). Y de pie, a un mando de
   frecuencia no pedirle más de 1,5 de una vez: que el paso lo deje antes cerca, con su `monta`.

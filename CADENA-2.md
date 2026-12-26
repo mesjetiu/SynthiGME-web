@@ -64,7 +64,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **hecho** (25-dic-2026) |
 | **V1b** | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en ☰, en Ajustes y en el menú del escritorio | **hecho** (26-dic-2026) |
 | **V1c** | El minimapa con el móvil tumbado: el arrastre salía «MAL» en su prueba. Era del guion, no del programa | **hecho** (26-dic-2026) |
-| V1d | El minimapa, siempre a la vista de serie; que se vaya solo, como opción en Ajustes; y sin el tirón que da al aparecer, cuando empieza el arrastre (Carlos, 26-dic-2026, en su móvil) | **en curso** (26-dic-2026) |
+| V1d | El minimapa, siempre a la vista de serie; que se vaya solo, como opción; y sin el tirón que da al aparecer, cuando empieza el arrastre (Carlos, 26-dic-2026, en su móvil) | **hecho a falta de medir en su móvil** (26-dic-2026): el tirón no se ha reproducido, y su causa no está comprobada |
 | **M2** | **Las flechas de los diales, en su centro** (lo vio Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2) | **hecho** (25-dic-2026): 126 de 198 ▼ corridos más de 0,3 px (hasta 1,77), ahora ninguno; el dibujo calcaba las derivas de la foto. Con test (`flechasEnElEje.test.js`, tolerancia 0,05 px) y medida en la página (`design/panels/medir/pagina.mjs`) |
 | **M2b** | **Lo demás que va sobre los fondos, en su sitio** («mide no solo mandos, también voltímetros, etc. Todo», Carlos, 25-dic-2026). Los controles que no son mandos: voltímetros, selectores, interruptores, deslizadores, botones, luces, joysticks, frecuencímetro, osciloscopio, matrices y regleta A-D, contra el hueco o el recuadro que les dibuja el fondo | **hecho** (25-dic-2026), salvo lo que es de los controles, que espera a Carlos: medidos todos en la página (tabla en `design/panels/medir/controles-2026-12-25.csv`, herramienta `controles.mjs`). Corregido lo del dibujo: la esfera de los ocho voltímetros (0,35 px a la derecha de su ventana), la regleta de botones del Gould (0,5), un marco de deslizante (0,1) y las franjas del secuenciador del panel 7, a distinto eje (0,45). Con test (`controlesEnSuHueco.test.js`). Sin medir: los conectores y los arcos de los diales del Gould |
 | **M2c** | **Los rótulos y los títulos, en su sitio** (la otra mitad de «todo»). El panel 1 entero: los 54 rótulos, centrados en su mando y a la misma altura sobre él (se iban hasta 1,3 px por la tinta y 1,2 de alto), los subtítulos y las barras FILTER, en el eje, y los títulos, centrados en su barra. Se mide con `design/panels/medir/textos.py`; lo fija `tests/ui/rotulosEnElEje.test.js` | **panel 1, hecho** (26-dic-2026); lo demás, en M2d |
@@ -763,6 +763,20 @@ aparece hay un salto, tarda en aparecer. Cuando hago scroll […] las primeras d
 
 **Hecho cuando:** de serie no se va; Ajustes, ☰ y el escritorio dejan elegir siempre, solo al moverse o quitado; y en su móvil el primer arrastre empieza igual de pronto con minimapa que sin él, de las dos maneras, medido.
 
+#### Lo hecho (V1d, 26-dic-2026)
+
+- **Tres opciones** (`OPCIONES_MINIMAPA`): siempre (de serie), solo al moverse y quitado. En ☰ cada toque pasa a la siguiente y debajo pone cuál es; en Ajustes → Pantalla es un desplegable, y en el escritorio, un submenú. A quien lo tenía quitado
+  (`false`) no le vuelve. Lo que tapa se destapa moviendo la vista: el tope deja un cuarto de pantalla libre, y él ocupa menos.
+- **Del tirón, la causa no está comprobada.** En el móvil no se llegó a medir ni un arrastre: Carlos lo estaba usando y pidió que se dejara. En el PC (`medir_arrastre.mjs`, CPU ×4, `TARJETA=1`, tres pasadas de seis arrastres por variante, alternadas,
+  una de ellas perdida) no sale: del dedo a la vista, medianas de 22 a 42 ms, lo mismo antes y después, con minimapa y sin él.
+- **Lo que se ha quitado de en medio, por si era eso**: medirlo, bajar la imagen, descodificarla y dibujarla se hacía en el fotograma en que salía por primera vez; ahora se hace antes, en un rato libre. Sin verse tiene opacidad 0,001 y no 0, que con 0
+  el navegador puede no tenerlo pintado. Y siempre a la vista, no hay nada que sacar al empezar a mover.
+- **Tapaba lo que brilla en un tutorial** (de pie, «El azar», paso 2: el mando Voltage 1 quedaba debajo, y fallaba 3 de 3). Ahora se quita mientras lo que brilla caiga debajo de él, y vuelve después. `tocar_envolventes.mjs` con `azar` y `joystick`
+  pasa de pie y tumbado.
+- **Falta medir en su móvil, con su permiso para ese momento.** El guion está escrito, pero no ha llegado a dar ninguna cifra:
+  `node design/minimapa/medir_movil.mjs <url> <carpeta> 3`, con `ADB='adb -s <serie>'`, `PRIMERA=1`, `VOLVER_A=<paquete>` y `MODOS=siempre,movimiento,no` (en la versión de antes, `true,false`). No toca lo guardado en el aparato. La pantalla se gira con
+  la pestaña ya delante: girada antes, la página se quedaba con las medidas de estar de pie; que así se arregle está sin comprobar.
+
 ### Lo hecho (V1c, 26-dic-2026)
 
 - **El arrastre funciona con el móvil tumbado; fallaba el guion.** La nota de la primera visita («¿Primera vez aquí?») cuelga de ☰ y, con 324 px de alto, baja hasta tapar los 18 px de arriba del minimapa, donde está el recuadro del panel 3. El dedo
@@ -928,6 +942,8 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 ## Para que Carlos lo escuche o lo pruebe
 
 *(Lo va llenando cada eslabón.)*
+
+- **El minimapa, en el móvil** (V1d): ahora se queda siempre. ¿Sigue el tirón al empezar a mover la vista? ¿Y poniéndolo «Al moverse» (☰ → Minimapa)? ¿Y quitado? Si con él quitado también está, el tirón es de otra cosa.
 
 - **«El azar»** (A9a2; ☰ → Aprender): ¿se oye como vida el temblor del último paso, o como desafinado? Se compara con la nota quieta.
 - **«El joystick»** (A9a; ☰ → Aprender), mejor en el móvil: ¿se lleva bien la palanca con el dedo, y se nota en la mano la diferencia al bajarle el Range?

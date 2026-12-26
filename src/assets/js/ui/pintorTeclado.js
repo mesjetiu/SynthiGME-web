@@ -2,6 +2,7 @@
  * El teclado doble y sus patas en un lienzo WebGL: un solo dibujo, con la textura de su SVG en lo que
  * se ve desde arriba. La forma la pone utils/volumenTeclado.js; aquí solo se sube y se pinta. Lo usan
  * el lienzo del mueble entero (ui/pintorMueble.js) y, sin él, el suyo propio (ui/tecladoEnMueble.js).
+ * Sin WebGL, lo mismo en un lienzo 2D: ui/pintorTeclado2D.js.
  */
 
 import { CAMPOS, POR_VERTICE, mallaTeclado } from '../utils/volumenTeclado.js';
@@ -67,6 +68,7 @@ const UNIFORMES = ['uOrigen', 'uSitio', 'uForma', 'uVista', 'uTam', 'uTex', 'uQu
 const PASO_OJO = 12;
 const PASO_PIE = 20;
 const aPasos = (v, paso) => Math.round(v / paso) * paso;
+export const enPasos = (malla) => ({ ...malla, ojo: aPasos(malla.ojo, PASO_OJO), zPie: aPasos(malla.zPie, PASO_PIE) });
 
 /** @param {WebGLRenderingContext} gl cambia el programa y el búfer puestos: quien llama repone los suyos */
 export function crearPintorTeclado(gl) {
@@ -87,7 +89,7 @@ export function crearPintorTeclado(gl) {
     pintar(escena, vista, volumen, luz = 1) {
       gl.useProgram(programa);
       gl.bindBuffer(gl.ARRAY_BUFFER, datos);
-      const malla = { ...volumen.malla, ojo: aPasos(volumen.malla.ojo, PASO_OJO), zPie: aPasos(volumen.malla.zPie, PASO_PIE) };
+      const malla = enPasos(volumen.malla);
       const firma = JSON.stringify(malla);
       if (firma !== puesta) {
         puesta = firma;

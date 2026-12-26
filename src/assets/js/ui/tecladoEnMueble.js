@@ -3,7 +3,7 @@
  * teclado»). Aquí, su caja en #viewportInner: con todo plano, la ocupa el mismo SVG de la ventana
  * flotante (ui/keyboardWindow.js lo trae y lo lleva), con las patas debajo; en perspectiva va en
  * volumen y lo pinta un lienzo WebGL, el del mueble entero (ui/vistaHibrida.js) o, sin él (modo
- * Ventanas), uno propio. Entonces la caja solo recibe los toques.
+ * Ventanas), uno propio, que en los equipos sin WebGL es 2D. Entonces la caja solo recibe los toques.
  *
  * - Modo zoom: de lejos, un toque lo acerca. Plano y con las teclas de un tamaño que se pueda tocar,
  *   suena, y los dedos que empiezan en una tecla no mueven la vista: se pueden hacer acordes. En la
@@ -18,6 +18,7 @@ import { crearDetectorToque } from '../utils/toqueSimple.js';
 import { getBloqueoVista } from '../navigation/bloqueoVista.js';
 import { isKeyboardOpen, ponerSitioDelTeclado, toggleKeyboard } from './keyboardWindow.js';
 import { crearPintorTeclado } from './pintorTeclado.js';
+import { crearPintorTeclado2D } from './pintorTeclado2D.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('TecladoEnMueble');
@@ -29,6 +30,8 @@ export const VIVO_MIN_PX = 300;
 const PAUSA_MS = 700;
 const DOBLE_TOQUE_MS = 300;
 const DOBLE_TOQUE_PX = 50;
+/** Px del lienzo por px del mueble, como mucho: en 2D lo pinta el procesador, y de más cerca ya está el SVG. */
+const TOPE = { webgl: 1, plano: .6 };
 const PULSADA = '.key-pressed, .key-pressed-ajena';
 
 let caja = null;
@@ -89,6 +92,8 @@ export function crearTecladoEnMueble({ url, hibrida, alPulsar = () => {}, doc = 
     animar(aplanadoEn, hasta) {
       if (hibrida()) return;
       propio.ensenar(true);
+      // Al volver de cerca, el SVG se quita ya: si no, se verían los dos hasta que se acaba (lo repone `colocar`)
+      if (propio.listo()) caja.classList.add('en-volumen');
       const paso = () => {
         propio.pintar(geometriaVista({ aplanado: aplanadoEn(performance.now()) }).g);
         if (performance.now() < hasta) requestAnimationFrame(paso);
@@ -133,9 +138,6 @@ function crearLienzoPropio({ url, doc, estado }) {
   let puesto = false;
 
   function preparar(img) {
-    gl = lienzo.getContext('webgl2', { depth: false }) || lienzo.getContext('webgl', { depth: false });
-    if (!gl) throw new Error('este navegador no da WebGL');
-    pintor = crearPintorTeclado(gl);
     const c = doc.createElement('canvas');
     // Potencia de dos: WebGL 1 no hace reducciones de otra cosa
     c.width = 2048;
@@ -143,6 +145,16 @@ function crearLienzoPropio({ url, doc, estado }) {
     const cx = c.getContext('2d');
     cx.imageSmoothingQuality = 'high';
     cx.drawImage(img, 0, 0, c.width, c.height);
+    gl = lienzo.getContext('webgl2', { depth: false }) || lienzo.getContext('webgl', { depth: false });
+    if (!gl) {
+      // El que ha dicho que no a WebGL todavía puede dar uno 2D
+      const plano = lienzo.getContext('2d');
+      if (!plano) throw new Error('este navegador no da ni WebGL ni 2D');
+      pintor = crearPintorTeclado2D(plano, c);
+      log.info('Sin WebGL: el teclado del mueble, en 2D');
+      return;
+    }
+    pintor = crearPintorTeclado(gl);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -170,17 +182,20 @@ function crearLienzoPropio({ url, doc, estado }) {
     const c = { x: centro - 1700, y: g.yPupitre + 450, ancho: 3400, alto: g.sueloPlano * 1.15 - 450 };
     const padre = lienzo.parentElement;
     const enPantalla = padre.getBoundingClientRect().width / (padre.offsetWidth || 1) * (window.devicePixelRatio || 1);
-    const s = Math.min(1, Math.max(.2, enPantalla * 1.3));
+    const s = Math.min(gl ? TOPE.webgl : TOPE.plano, Math.max(.2, enPantalla * 1.3));
     const [w, h] = [Math.round(c.ancho * s), Math.round(c.alto * s)];
     if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
     Object.assign(lienzo.style, { left: `${c.x}px`, top: `${c.y}px`, width: `${c.ancho}px`, height: `${c.alto}px` });
-    gl.viewport(0, 0, w, h);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (gl) {
+      gl.viewport(0, 0, w, h);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
     pintor.pintar(g, { s, x: -c.x * s, y: -c.y * s, w, h }, volumenDelTeclado(g, estado()));
   }
   return {
     lienzo,
     pintar,
+    listo: () => !!pintor,
     ensenar(si) {
       puesto = si;
       lienzo.classList.toggle('escondido', !si);

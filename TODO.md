@@ -47,6 +47,8 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
 
 El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del modo de ventanas y de los equipos sin WebGL:
 
+- [ ] **Sin WebGL no se ve el teclado bajo la mesa** (`ui/tecladoEnMueble.js`): en perspectiva solo lo pinta WebGL, y queda el hueco, aunque un toque lo sigue acercando. Haría falta pintar su malla en un lienzo 2D, como el armario y
+  el pupitre, o poner ahí su SVG con la perspectiva en CSS. Son pocos equipos: los que tienen la tarjeta bloqueada o la aceleración quitada.
 - [ ] **Un lienzo negro que se pinta para nada** (`utils/canvasBackground.js`): no hay ningún fondo apuntado en `CANVAS_BG_SVG_BY_PANEL`, pero al tacto y en modo
   rendimiento se crea y se llena en cada fotograma. Bastaría con no hacer nada si la lista está vacía, o con quitar el fichero.
 - [ ] **Trabajo repetido en cada fotograma al mover** (`navigation/viewportNavigation.js`): `refreshMetrics()` y `dismissViewportTransientUi()`, que solo hacen

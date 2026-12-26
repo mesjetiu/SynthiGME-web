@@ -118,6 +118,8 @@ for (const nombre of (process.env.SOLO || 'pc,movil,pie').split(',')) {
         ver(`${que}: siempre uno y solo uno`, r.dos === 0 && r.ninguno === 0 && r.acaba === acaba, JSON.stringify(r));
         if (acaba === 'svg') await p.screenshot({ path: `${SALIDA}/${CUAL}-${nombre}-cerca.png` });
       }
+      // Que acabe del todo: en WebKit, a los tres segundos aún va por medio viaje
+      await p.waitForTimeout(CUAL === 'webkit' ? 8000 : 1000);
       const queda = await diferencia(p, fotos.sin, await p.screenshot({ clip }));
       ver('a la vuelta, igual que antes', queda < 4, queda.toFixed(2));
     }

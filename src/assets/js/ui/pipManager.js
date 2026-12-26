@@ -18,6 +18,7 @@ import { LADO, TODOS_LOS_PANELES, esDeLaRegleta, panelDe } from '../utils/panele
 import { rotularPanel } from './nombrePanel.js';
 import { ponerCierre } from './cierre.js';
 import { actualizarCabeceras } from './cabecerasMatriz.js';
+import { bordeEn, mueveElQueQueda } from '../utils/relevoDeDedo.js';
 import { dentroDeLoLibre, zonaLibre } from '../utils/zonaLibre.js';
 
 const log = createLogger('PipManager');
@@ -3028,16 +3029,24 @@ function setupPipEvents(pipContainer, panelId) {
   pipContainer.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
   pipContainer.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
   
-  pipContainer.addEventListener('touchcancel', (e) => e.stopPropagation(), { capture: true, passive: true });
+  pipContainer.addEventListener('touchcancel', (e) => {
+    seVaUnDedo(e);
+    e.stopPropagation();
+  }, { capture: true, passive: true });
   
   // touchend: bloquear propagación + detectar doble tap
   // IMPORTANTE: fase de BURBUJA (no captura) para que primero se ejecute
-  // el touchend del content (que resetea gestureInProgress/__synthPipGestureActive)
+  // el touchend de lo de dentro; el gesto lo cierra seVaUnDedo
   let lastTapTime = 0;
   let lastTapX = 0;
   let lastTapY = 0;
   pipContainer.addEventListener('touchend', (e) => {
     e.stopPropagation();
+    // Levantar los dedos de un gesto de dos no es un doble toque, aunque caigan cerca
+    if (seVaUnDedo(e)) {
+      lastTapTime = 0;
+      return;
+    }
     const now = Date.now();
     const touch = e.changedTouches?.[0];
     const tapX = touch?.clientX ?? 0;
@@ -3108,30 +3117,51 @@ function setupPipEvents(pipContainer, panelId) {
   let touchPanStartY = 0;
   let touchPanWindowX = 0;
   let touchPanWindowY = 0;
-  
-  content.addEventListener('touchstart', (e) => {
+  let relevo = null;            // { x, y, t }: el dedo que queda tras un gesto de dos (utils/relevoDeDedo.js)
+  let eranDos = false;          // ha habido dos dedos, y aún queda alguno
+  let finDelGesto = null;
+
+  /** Desde dónde se mide el pellizco. */
+  const medirPellizco = ([a, b]) => {
+    lastPinchDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    lastPinchCenterX = (a.clientX + b.clientX) / 2;
+    lastPinchCenterY = (a.clientY + b.clientY) / 2;
+  };
+
+  /** La ventana sigue desde aquí a este dedo. */
+  const cogerConElDedo = (touch, state) => {
+    touchPanId = touch.identifier;
+    touchPanStartX = touch.clientX;
+    touchPanStartY = touch.clientY;
+    touchPanWindowX = dragStartPosition.x = state.x;
+    touchPanWindowY = dragStartPosition.y = state.y;
+  };
+
+  // En toda la ventana, marco incluido: un dedo del pellizco puede caer en él
+  pipContainer.addEventListener('touchstart', (e) => {
     if (e.touches.length === 2) {
-      // ── Pinch con 2 dedos: cancelar pan de 1 dedo si estaba activo ──
-      touchPanId = null;
+      // ── Pinch con 2 dedos: lo que hiciera uno solo (moverla, estirarla) se queda donde iba ──
       const state = activePips.get(panelId);
+      if (draggingPip === panelId || resizingPip === panelId) handlePointerUp(e);
+      if (touchPanId !== null) finalizePendingPipDrag(state, { deactivatePreview: false });
+      touchPanId = null;
+      relevo = null;
       // En concierto, dos dedos son dos dedos en los mandos, salvo que los dos estén en la chapa. Y que
       // el navegador no los tome por un pellizco suyo: los cancelaría
       if (enConcierto(content) && (isPipZoomLocked(state) || Array.from(e.touches).some(t => esMando(t.target) || !content.contains(t.target)))) {
         e.preventDefault();
         return;
       }
+      eranDos = true;
       if (state && isPipZoomLocked(state)) return;
       e.preventDefault();
+      clearTimeout(finDelGesto);
       gestureInProgress = true;
       window.__synthPipGestureActive = true;
       // Ocultar tooltips de controles interactivos (ej. joystick pad)
       // para que cancelen drag y no muevan el handle durante el pinch
       document.dispatchEvent(new Event('synth:dismissTooltips'));
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      lastPinchDist = Math.hypot(dx, dy);
-      lastPinchCenterX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-      lastPinchCenterY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      medirPellizco(e.touches);
       // Cachear rect del contenedor para transformOrigin (evita layout flush en touchmove)
       if (state) {
         const rect = state.pipContainer.getBoundingClientRect();
@@ -3153,23 +3183,19 @@ function setupPipEvents(pipContainer, panelId) {
         // Máximo: la escala interna del panel no puede superar MAX_SCALE
         state._pinchVisMaxScale = MAX_SCALE / Math.max(state.scale, 0.01);
       }
-    } else if (e.touches.length === 1 && touchPanId === null) {
+    } else if (e.touches.length === 1 && touchPanId === null && content.contains(e.target)) {
       // ── Drag de ventana con 1 dedo ──
       const state = activePips.get(panelId);
-      if (state && isPipPanLocked(state)) return;
+      if (!state || isPipPanLocked(state)) return;
+      // Junto al borde la está estirando (el pointerdown llega antes)
+      if (resizingPip === panelId) return;
       // No iniciar pan si el target es un control interactivo
       if (isInteractivePipTarget(e.touches[0].target)) return;
-      touchPanId = e.touches[0].identifier;
-      touchPanStartX = e.touches[0].clientX;
-      touchPanStartY = e.touches[0].clientY;
-      touchPanWindowX = state.x;
-      touchPanWindowY = state.y;
-      dragStartPosition.x = state.x;
-      dragStartPosition.y = state.y;
+      cogerConElDedo(e.touches[0], state);
     }
   }, { passive: false });
   
-  content.addEventListener('touchmove', (e) => {
+  pipContainer.addEventListener('touchmove', (e) => {
     if (e.touches.length === 2 && lastPinchDist > 0) {
       // ── Pinch-zoom con 2 dedos ──
       const state = activePips.get(panelId);
@@ -3223,6 +3249,9 @@ function setupPipEvents(pipContainer, panelId) {
       // no provoca layout/paint. Ir por RAF añadiría 1 frame de latencia (8-16ms).
       state.pipContainer.style.transform =
         `translate3d(${state.pinchPreviewTx}px, ${state.pinchPreviewTy}px, 0) scale(${state.pinchPreviewScale})`;
+    } else if (e.touches.length === 1 && eranDos && touchPanId === null) {
+      // El otro se ha levantado fuera de la ventana, y aquí no ha llegado
+      seVaUnDedo(e);
     } else if (e.touches.length === 1 && touchPanId !== null) {
       // ── Drag de ventana con 1 dedo ──
       // Buscar el touch activo por su identifier
@@ -3231,6 +3260,12 @@ function setupPipEvents(pipContainer, panelId) {
       const state = activePips.get(panelId);
       if (!state || isPipPanLocked(state)) return;
       e.preventDefault();
+      if (relevo) {
+        if (!mueveElQueQueda(relevo, touch.clientX, touch.clientY, e.timeStamp)) return;
+        relevo = null;
+        cogerConElDedo(touch, state);
+        return;
+      }
       setPipPreviewMode(panelId, true);
       const dx = touch.clientX - touchPanStartX;
       const dy = touch.clientY - touchPanStartY;
@@ -3242,32 +3277,46 @@ function setupPipEvents(pipContainer, panelId) {
     }
   }, { passive: false });
   
-  content.addEventListener('touchend', (e) => {
+  /**
+   * Se levanta un dedo, o se pierde. Si eran dos, el que queda sigue moviendo la ventana, caiga donde caiga.
+   * @returns {boolean} si era de un gesto de dos
+   */
+  function seVaUnDedo(e) {
+    const state = activePips.get(panelId);
+    const eran = eranDos;
+    // Si se ha soltado un tercero, el pellizco sigue con los otros dos: lo medido era entre los de antes
+    if (e.touches.length === 2 && lastPinchDist > 0) medirPellizco(e.touches);
     if (e.touches.length < 2) {
       // Commitear el pinch-zoom acumulado (resize real, una sola vez)
       commitPendingPinchZoom(panelId);
       lastPinchDist = 0;
-      lastPinchCenterX = 0;
-      lastPinchCenterY = 0;
       // Programar rasterización nítida si procede (commit ya limpió transform)
       setPipPreviewMode(panelId, false);
-      // Desactivar flag con delay para que el momentum scroll termine
-      setTimeout(() => {
+    }
+    // Resetear pan de 1 dedo si el touch que se levantó es el que estaba paneando
+    if (touchPanId !== null && !Array.from(e.touches).some(t => t.identifier === touchPanId)) {
+      finalizePendingPipDrag(state, { deactivatePreview: false });
+      touchPanId = null;
+      relevo = null;
+      savePipState();
+    }
+    const queda = e.touches.length === 1 && pipContainer.contains(e.touches[0].target) ? e.touches[0] : null;
+    if (eran && queda && state && !isPipPanLocked(state)) {
+      cogerConElDedo(queda, state);
+      relevo = { x: queda.clientX, y: queda.clientY, t: e.timeStamp };
+    }
+    if (e.touches.length < 2 && !queda) {
+      eranDos = false;
+      // Hasta que no queda ninguno sigue siendo un gesto: si no, el mando que hubiera debajo se movería.
+      // Con delay para que el momentum scroll termine
+      clearTimeout(finDelGesto);
+      finDelGesto = setTimeout(() => {
         gestureInProgress = false;
         window.__synthPipGestureActive = false;
       }, 500);
     }
-    // Resetear pan de 1 dedo si el touch que se levantó es el que estaba paneando
-    if (touchPanId !== null) {
-      const still = Array.from(e.touches).find(t => t.identifier === touchPanId);
-      if (!still) {
-        const state = activePips.get(panelId);
-        finalizePendingPipDrag(state, { deactivatePreview: false });
-        touchPanId = null;
-        savePipState();
-      }
-    }
-  }, { passive: true });
+    return eran;
+  }
   
   // Neutralizar cualquier scroll interno residual y guardar estado
   if (viewport) {
@@ -3294,8 +3343,14 @@ function setupPipEvents(pipContainer, panelId) {
   // El drag táctil se gestiona con touch events (arriba) para evitar conflictos con pines y controles.
   
   content.addEventListener('pointerdown', (e) => {
-    // Solo ratón/pen — el touch ya se gestiona con touchstart/touchmove
-    if (e.pointerType === 'touch') return;
+    // El touch se gestiona con touchstart/touchmove, salvo estirarla por la chapa que hay junto al
+    // borde. Donde hay un mando manda él: en un móvil, los bordes tapaban los de las orillas
+    if (e.pointerType === 'touch') {
+      if (!e.isPrimary || isInteractivePipTarget(e.target) || esMando(e.target) || e.target.closest('.voltmeter')) return;
+      const borde = bordeEn(content.getBoundingClientRect(), e.clientX, e.clientY);
+      if (borde) startResize(e, borde);
+      return;
+    }
     const state = activePips.get(panelId);
     if (!state || isPipPanLocked(state)) return;
 

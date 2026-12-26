@@ -9,9 +9,9 @@ const solo = process.env.SOLO;
 const dormir = (ms) => new Promise(r => setTimeout(r, ms));
 const fallos = [];
 
-/** Lo que se toca: nombre, selector, y cómo se lee su estado. Osc 2 y no 1: en ventana, al 1 lo tapa el borde de estirarla. */
+/** Lo que se toca: nombre, selector, y cómo se lee su estado. El primer oscilador, que en ventana cae junto al borde de estirarla. */
 const TOCADOS = [
-  ['HI/LO de un oscilador', '[aria-label="Osc 2 range"]', 'cambia'],
+  ['HI/LO de un oscilador', '[aria-label="Osc 1 range"]', 'cambia'],
   ['encendido de un canal', '[aria-label="Channel 1 power"]', 'cambia'],
   ['interruptor del voltímetro', '.voltmeter .synth-toggle', 'cambia'],
   ['esfera del voltímetro', '.voltmeter__window, .voltmeter svg', 'lee'],

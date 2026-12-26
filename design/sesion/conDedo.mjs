@@ -14,6 +14,16 @@ async function conPlaywright(cual, ancho, alto, fallos) {
   const navegador = await playwright[cual].launch(webkit ? { executablePath: process.env.WEBKIT } : { args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
   await ctx.addInitScript((g) => { for (const k in g) localStorage.setItem(k, g[k]); }, GUARDADO);
+  // El protocolo de WebKit, al levantar un dedo, dice que no queda ninguno en `touches`: se le ponen los que quedan
+  if (webkit) await ctx.addInitScript(() => {
+    let hay = [];
+    for (const t of ['touchstart', 'touchmove', 'touchend']) window.addEventListener(t, (e) => {
+      if (t !== 'touchend') { hay = [...e.touches]; return; }
+      const van = [...e.changedTouches].map(d => d.identifier);
+      hay = hay.filter(d => !van.includes(d.identifier));
+      Object.defineProperty(e, 'touches', { value: hay });
+    }, true);
+  });
   const p = await ctx.newPage();
   p.on('pageerror', e => fallos.push(`error en la página: ${e.message}`));
   await p.goto(process.env.WEB, { waitUntil: 'load' });

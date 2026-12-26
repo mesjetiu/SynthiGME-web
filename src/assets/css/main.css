@@ -7264,19 +7264,27 @@ label.settings-row,
   cursor: ns-resize;
 }
 
-/* Touch devices: áreas de agarre más amplias para dedos */
+/* Con el dedo se agarran por fuera, en el marco. Por dentro quedan debajo del panel, para no tapar los
+   mandos de las orillas: ahí se estira por la chapa que haya junto al borde (ui/pipManager.js, FRANJA_PX) */
 @media (hover: none) {
+  .pip-content {
+    z-index: 1;
+  }
+  .pip-resize-edge,
+  .pip-container .pip-resize-handle {
+    z-index: 0;
+  }
   .pip-resize-edge--right {
-    right: -12px;
-    width: 30px;
+    right: -18px;
+    width: 36px;
   }
   .pip-resize-edge--bottom {
-    bottom: -12px;
-    height: 30px;
+    bottom: -18px;
+    height: 36px;
   }
   .pip-resize-edge--left {
-    left: -12px;
-    width: 30px;
+    left: -18px;
+    width: 36px;
   }
   .pip-resize-edge--top {
     top: -12px;
@@ -7284,11 +7292,11 @@ label.settings-row,
     /* Hasta la ×, que baja a ras del panel */
     width: calc(100% - 30px);
   }
-  .pip-resize-handle {
-    right: -6px;
-    bottom: -6px;
-    width: 28px;
-    height: 28px;
+  .pip-container .pip-resize-handle {
+    right: -18px;
+    bottom: -18px;
+    width: 40px;
+    height: 40px;
   }
 }
 

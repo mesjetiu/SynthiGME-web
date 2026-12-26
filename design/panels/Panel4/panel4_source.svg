@@ -12,7 +12,7 @@
 <linearGradient id="p4-sombra-izq" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#2a2522"/><stop offset="0.75" style="stop-color:#3a3430"/><stop offset="1" style="stop-color:#3a3430;stop-opacity:0"/></linearGradient>
 <linearGradient id="p4-sombra-der" x1="1" y1="0" x2="0" y2="0"><stop offset="0" style="stop-color:#2a2522"/><stop offset="0.75" style="stop-color:#3a3430"/><stop offset="1" style="stop-color:#3a3430;stop-opacity:0"/></linearGradient>
 <radialGradient id="p4-agujero" cx="0.45" cy="0.4" r="0.6"><stop offset="0" style="stop-color:#2a2421"/><stop offset="0.8" style="stop-color:#1a1512"/><stop offset="1" style="stop-color:#3a332e"/></radialGradient>
-<g id="p4-bipolar-tri"><path d="M -3.8,-40.8 L 3.8,-40.8 L 0,-34.8 Z" style="fill:#000000"/></g>
+<g id="p4-bipolar-tri"><path d="M -3.8,-40.05 L 3.8,-40.05 L 0,-33.2 Z" style="fill:#000000"/></g>
 <g id="p4-bipolar-izq"><path d="M -35.15,10.3 Q -32.3,17.6 -28.601,21.439" style="fill:none;stroke:#000000;stroke-width:0.6"/><path d="M -26.05,24.5 L -33.252,19.762 L -29.694,20.127 L -29.449,16.593 Z" style="fill:#000000"/></g>
 <g id="p4-bipolar-der"><path d="M 35.15,10.3 Q 32.3,17.6 28.601,21.439" style="fill:none;stroke:#000000;stroke-width:0.6"/><path d="M 26.05,24.5 L 29.449,16.593 L 29.694,20.127 L 33.252,19.762 Z" style="fill:#000000"/></g>
 <g id="p4-bipolar-menos"><rect x="-23.6" y="28.05" width="4.8" height="0.7" style="fill:#000000"/></g>
@@ -222,62 +222,62 @@
 <text x="621.885" y="375.5" style="font-family:'Microgramma D Extended';font-weight:500;font-size:6.297px;letter-spacing:0.317px;font-kerning:none;fill:#5c5753">INVERTOR/BUFFER</text>
 </g>
 <g inkscape:groupmode="layer" id="p4-capa-adornos" inkscape:label="Adornos de los mandos">
-<use href="#p4-bipolar-tri" transform="translate(189.75,520.29)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(189.66,520.32)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(189.84,520.32)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(189.66,520.32)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(189.84,520.32)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(283.75,520.29)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(283.66,520.32)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(283.84,520.32)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(283.66,520.32)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(283.84,520.32)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(189.75,604.79)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(189.66,604.82)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(189.84,604.82)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(189.66,604.82)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(189.84,604.82)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(283.75,604.79)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(283.66,604.82)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(283.84,604.82)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(283.66,604.82)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(283.84,604.82)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(378.25,604.79)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(378.16,604.82)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(378.34,604.82)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(378.16,604.82)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(378.34,604.82)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(472.5,604.79)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(472.41,604.82)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(472.59,604.82)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(472.41,604.82)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(472.59,604.82)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(566,604.79)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(565.91,604.82)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(566.09,604.82)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(565.91,604.82)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(566.09,604.82)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(660.25,604.79)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(660.16,604.82)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(660.34,604.82)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(660.16,604.82)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(660.34,604.82)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(95.5,563.29)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(95.41,563.32)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(95.59,563.32)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(95.41,563.32)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(95.59,563.32)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(95.5,689.29)" inkscape:label="bipolar ▼"/>
-<use href="#p4-bipolar-izq" transform="translate(95.41,689.32)" inkscape:label="bipolar ↘"/>
-<use href="#p4-bipolar-der" transform="translate(95.59,689.32)" inkscape:label="bipolar ↙"/>
-<use href="#p4-bipolar-menos" transform="translate(95.41,689.32)" inkscape:label="bipolar −"/>
-<use href="#p4-bipolar-mas" transform="translate(95.59,689.32)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(660.25,433.29)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-tri" transform="translate(189.75,521)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(189.66,520.72)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(189.84,520.72)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(189.66,520.72)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(189.84,520.72)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(283.75,521)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(283.66,520.72)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(283.84,520.72)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(283.66,520.72)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(283.84,520.72)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(189.75,605.5)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(189.66,605.22)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(189.84,605.22)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(189.66,605.22)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(189.84,605.22)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(283.75,605.5)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(283.66,605.22)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(283.84,605.22)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(283.66,605.22)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(283.84,605.22)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(378.25,605.5)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(378.16,605.22)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(378.34,605.22)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(378.16,605.22)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(378.34,605.22)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(472.5,605.5)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(472.41,605.22)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(472.59,605.22)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(472.41,605.22)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(472.59,605.22)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(566,605.5)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(565.91,605.22)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(566.09,605.22)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(565.91,605.22)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(566.09,605.22)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(660.25,605.5)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(660.16,605.22)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(660.34,605.22)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(660.16,605.22)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(660.34,605.22)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(95.5,562)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(95.41,561.72)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(95.59,561.72)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(95.41,561.72)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(95.59,561.72)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(95.5,688)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-izq" transform="translate(95.41,687.72)" inkscape:label="bipolar ↘"/>
+<use href="#p4-bipolar-der" transform="translate(95.59,687.72)" inkscape:label="bipolar ↙"/>
+<use href="#p4-bipolar-menos" transform="translate(95.41,687.72)" inkscape:label="bipolar −"/>
+<use href="#p4-bipolar-mas" transform="translate(95.59,687.72)" inkscape:label="bipolar +"/>
+<use href="#p4-bipolar-tri" transform="translate(660.25,434)" inkscape:label="bipolar ▼"/>
 <use href="#p4-bipolar-izq" transform="translate(661.5,435.31)" inkscape:label="bipolar ↘"/>
 <use href="#p4-bipolar-der" transform="translate(659,435.31)" inkscape:label="bipolar ↙"/>
 <use href="#p4-bipolar-menos" transform="translate(665.9,435.76)" inkscape:label="bipolar −"/>
 <use href="#p4-bipolar-mas" transform="translate(654.6,435.76)" inkscape:label="bipolar +"/>
-<use href="#p4-bipolar-tri" transform="translate(660.25,520.29)" inkscape:label="bipolar ▼"/>
+<use href="#p4-bipolar-tri" transform="translate(660.25,521)" inkscape:label="bipolar ▼"/>
 <use href="#p4-bipolar-izq" transform="translate(661.5,522.31)" inkscape:label="bipolar ↘"/>
 <use href="#p4-bipolar-der" transform="translate(659,522.31)" inkscape:label="bipolar ↙"/>
 <use href="#p4-bipolar-menos" transform="translate(665.9,522.76)" inkscape:label="bipolar −"/>

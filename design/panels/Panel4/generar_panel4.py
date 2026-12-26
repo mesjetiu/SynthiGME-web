@@ -465,10 +465,10 @@ def adornos_defs():
     referencia (van en <defs> y se ponen con <use> en cada mando). Medidos
     en plantillas promediadas y en el mando de referencia de cada tipo."""
     d = []
-    # Bipolar (referencia: Key Velocity del upper keyboard): el ▼, las dos
-    # flechas, el − y el + van aparte, porque cada uno se desplaza por su
-    # cuenta de un mando a otro.
-    d.append(f'<g id="p4-bipolar-tri">{triangulo(0, -40.8, -34.8, 7.6)}</g>')
+    # Bipolar (referencia: Key Velocity del upper keyboard): las dos flechas,
+    # el − y el + van aparte, porque cada uno se desplaza por su cuenta de un
+    # mando a otro. El ▼, la mediana de los doce, ajustados uno a uno en la foto.
+    d.append(f'<g id="p4-bipolar-tri">{triangulo(0, -40.05, -33.2, 7.6)}</g>')
     # Las flechas son curvas (arcos alrededor del mando), y la de la derecha,
     # la simétrica de la izquierda.
     izq = flecha_grabada((-35.15, 10.3), (-32.3, 17.6), (-26.05, 24.5), 50.2, 8.25, (2.5, 2.45), 0.31)
@@ -499,19 +499,19 @@ def _agujero(x, y, r):
 # Cada mando, con el desplazamiento (dx, dy) de su serigrafía respecto a la
 # del mando de referencia, medido por correlación en la foto (±0,25 px).
 AJUSTE_BIPOLARES = [
-    # (centro, ▼, flecha y − de la izquierda, flecha y + de la derecha)
-    ((189.75, 521.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0)),          # Key Velocity (upper), referencia
-    ((283.75, 521.0), (-0.25, 0.5), (-0.5, 0.5), (-0.25, 0.5)),     # Key Velocity (lower)
-    ((189.75, 605.5), (0.75, -1.25), (0.75, -1.0), (0.25, -1.0)),   # Env. Control (upper)
-    ((283.75, 605.5), (0.25, -0.75), (-0.25, -1.0), (0.0, -1.0)),   # Env. Control (lower)
-    ((378.25, 605.5), (0.5, -0.25), (-0.25, -0.25), (-0.25, -0.5)), # Key 1
-    ((472.5, 605.5), (1.25, -0.25), (0.5, -0.25), (1.0, -0.75)),    # Key 2
-    ((566.0, 605.5), (1.0, -0.5), (-0.25, -0.5), (1.0, -1.0)),      # Key 3
-    ((660.25, 434.0), (1.0, -0.75), (1.25, 2.25), (-1.25, 1.0)),    # Gain
-    ((660.25, 521.0), (0.0, -0.5), (1.25, 1.75), (-1.25, 0.25)),    # Offset
-    ((660.25, 605.5), (0.25, -0.5), (-0.5, 0.0), (0.0, 0.0)),       # Key 4
-    ((95.5, 564.0), (0.75, -1.75), (0.75, -1.5), (0.75, -1.75)),    # Envelope Follower 1
-    ((95.5, 690.0), (1.75, -2.5), (2.0, -1.5), (1.5, -2.5)),        # Envelope Follower 2
+    # (centro, flecha y − de la izquierda, flecha y + de la derecha)
+    ((189.75, 521.0), (0.0, 0.0), (0.0, 0.0)),          # Key Velocity (upper), referencia
+    ((283.75, 521.0), (-0.5, 0.5), (-0.25, 0.5)),       # Key Velocity (lower)
+    ((189.75, 605.5), (0.75, -1.0), (0.25, -1.0)),      # Env. Control (upper)
+    ((283.75, 605.5), (-0.25, -1.0), (0.0, -1.0)),      # Env. Control (lower)
+    ((378.25, 605.5), (-0.25, -0.25), (-0.25, -0.5)),   # Key 1
+    ((472.5, 605.5), (0.5, -0.25), (1.0, -0.75)),       # Key 2
+    ((566.0, 605.5), (-0.25, -0.5), (1.0, -1.0)),       # Key 3
+    ((660.25, 434.0), (1.25, 2.25), (-1.25, 1.0)),      # Gain
+    ((660.25, 521.0), (1.25, 1.75), (-1.25, 0.25)),     # Offset
+    ((660.25, 605.5), (-0.5, 0.0), (0.0, 0.0)),         # Key 4
+    ((95.5, 562.0), (0.75, 0.5), (0.75, 0.25)),         # Envelope Follower 1
+    ((95.5, 688.0), (2.0, 0.5), (1.5, -0.5)),           # Envelope Follower 2
 ]
 # El − y el + van con su flecha, salvo en la columna 7, donde están más
 # cerca del mando (medidos uno a uno): {centro: (−, +)}.
@@ -545,12 +545,11 @@ def _usar(ident, cx, cy, ajuste, etiqueta):
 
 def adornos():
     a = []
-    tri = sin_derivas(AJUSTE_BIPOLARES)[0][1]
     estrechos = [m for m in AJUSTE_BIPOLARES if m[0] in ESTRECHOS]
     anchos = [m for m in AJUSTE_BIPOLARES if m[0] not in ESTRECHOS]
     signos = sin_derivas([(c, *AJUSTE_SIGNOS[c]) for c in ESTRECHOS], [(1, 2)])[0][1:]
-    for (cx, cy), _, izq, der in sin_derivas(anchos, [(2, 3)]) + sin_derivas(estrechos, [(2, 3)]):
-        a.append(_usar('p4-bipolar-tri', cx, cy, tri, 'bipolar ▼'))
+    for (cx, cy), izq, der in sin_derivas(anchos, [(1, 2)]) + sin_derivas(estrechos, [(1, 2)]):
+        a.append(_usar('p4-bipolar-tri', cx, cy, (0, 0), 'bipolar ▼'))
         menos, mas = signos if (cx, cy) in ESTRECHOS else (izq, der)
         a.append(_usar('p4-bipolar-izq', cx, cy, izq, 'bipolar ↘'))
         a.append(_usar('p4-bipolar-der', cx, cy, der, 'bipolar ↙'))

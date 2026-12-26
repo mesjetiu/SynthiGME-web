@@ -91,7 +91,7 @@ def adornos_canal_defs():
     d.append('<g id="p7-flecha-der">' + flecha_grabada(
         (34.97, 11.01), (33.62, 16.92), (27.65, 24.96), 125.1, 7.86, (2.08, 2.47), 0.27, 0.58) + '</g>')
     # Rótulos: tinta medida (x0, x1, arriba, base). Bold, como en la foto.
-    d.append('<g id="p7-filter">' + texto('FILTER', -38.85, 4.5, 'bold', x0=-15.65, x1=15.65) + '</g>')
+    d.append('<g id="p7-filter">' + texto('FILTER', -39.6, 4.5, 'bold', x0=-15.65, x1=15.65) + '</g>')
     d.append('<g id="p7-pan">' + texto('PAN', -39.6, 4.6, 'bold', x0=-9.6, x1=9.6) + '</g>')
     # Las minúsculas no son más finas que las mayúsculas: son más pequeñas
     # (x de 2,6). Siguen en Bold.

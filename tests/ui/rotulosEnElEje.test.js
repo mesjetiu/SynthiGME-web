@@ -135,3 +135,47 @@ describe('los textos del panel 4, en su sitio', () => {
     for (const [s, eje] of Object.entries(EJES_4)) cerca(hay[s].eje, eje, `la barra ${s}`);
   });
 });
+
+/** Dónde se pone cada dibujo de <defs>: [[x, y], …]. */
+const puestos = (fondo, id) => [...fondo.matchAll(new RegExp(`<use href="#${id}" transform="translate\\(([\\d.]+),([\\d.]+)\\)"`, 'g'))]
+  .map(([, x, y]) => [Number(x), Number(y)]);
+
+describe('los adornos de los mandos con − y + del panel 4', () => {
+  const p4 = leer(4);
+  // Envelope Follower 1 y 2 (se ponían dos píxeles más abajo que su mando), Key Velocity, Env. Control, Key 1…4, Gain y Offset
+  const ANCHOS = [[95.5, 562], [95.5, 688], [189.75, 521], [189.75, 605.5], [283.75, 521], [283.75, 605.5],
+    [378.25, 605.5], [472.5, 605.5], [566, 605.5], [660.25, 605.5]];
+  const ESTRECHOS = [[660.25, 434], [660.25, 521]];
+
+  it('el ▼, en el eje de su mando y como en la foto: sin tocar el rótulo', () => {
+    const [, x0, arriba, x1, , x, punta] = p4.match(/id="p4-bipolar-tri"><path d="M(-?[\d.]+)(-[\d.]+) L([\d.]+)(-[\d.]+) L([\d.]+)(-[\d.]+) Z"/).map(Number);
+    assert.equal(x0, -x1);
+    assert.equal(x, 0);
+    cerca(-arriba, 40.05, 'el borde de arriba');
+    cerca(-punta, 33.2, 'la punta');
+    const orden = (l) => l.map(String).sort();
+    assert.deepEqual(orden(puestos(p4, 'p4-bipolar-tri')), orden([...ANCHOS, ...ESTRECHOS]));
+  });
+
+  it('las flechas, a los dos lados por igual y a la misma altura en todos', () => {
+    for (const [mandos, dx, dy] of [[ANCHOS, 0, -0.28], [ESTRECHOS, 1.25, 1.31]]) {
+      for (const [lado, s] of [['izq', 1], ['der', -1]]) {
+        const hay = puestos(p4, `p4-bipolar-${lado}`);
+        for (const [cx, cy] of mandos) {
+          assert.ok(hay.some(([x, y]) => Math.abs(x - cx - s * dx) <= 0.1 && Math.abs(y - cy - dy) <= 0.06), `flecha ${lado} de (${cx}, ${cy})`);
+        }
+      }
+    }
+  });
+});
+
+describe('los rótulos de los canales del panel 7', () => {
+  it('FILTER, PAN y RANGE, a la misma altura sobre su mando', () => {
+    const p7 = leer(7);
+    for (const [id, x] of [['p7-filter', -15.97], ['p7-pan', -9.92], ['p7-range', -24.58]]) {
+      const [t] = textos(p7.match(new RegExp(`<g id="${id}">.*?</g>`, 's'))[0]);
+      cerca(-t.y, 39.6, `${id}, de alto`);
+      cerca(t.x, x, `${id}, a lo ancho`);
+    }
+  });
+});

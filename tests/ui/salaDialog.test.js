@@ -74,4 +74,19 @@ describe('Diálogo de la sala: el máster', () => {
     sala.avisar();
     assert.ok(dialogo._privacidad.closest('[hidden]'));
   });
+
+  it('si no cabe entero, se nota que hay más; al llegar abajo, ya no', () => {
+    const modal = dialogo.overlay.querySelector('.sala-dialog');
+    const medidas = { scrollHeight: 420, clientHeight: 290, scrollTop: 0 };
+    for (const k of Object.keys(medidas)) Object.defineProperty(modal, k, { configurable: true, get: () => medidas[k] });
+    sala.avisar();
+    assert.ok(modal.classList.contains('hay-mas'));
+    assert.ok(modal.querySelector('.input-dialog__buttons > .sala-dialog__mas[aria-hidden="true"]'));
+    medidas.scrollTop = 130;
+    modal.dispatchEvent(new dom.window.Event('scroll'));
+    assert.ok(!modal.classList.contains('hay-mas'));
+    medidas.scrollTop = 0; medidas.clientHeight = 420;
+    dom.window.dispatchEvent(new dom.window.Event('resize'));
+    assert.ok(!modal.classList.contains('hay-mas'));
+  });
 });

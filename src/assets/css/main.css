@@ -5453,13 +5453,29 @@ label.settings-row,
   width: min(420px, 100vw - 32px - var(--libre-left) - var(--libre-right));
 }
 
-/* En un móvil apaisado no cabe entero: los botones se quedan a la vista */
+/* Si no cabe entero, los botones se quedan a la vista */
 .sala-dialog .input-dialog__buttons {
   position: sticky;
   bottom: 0;
   padding: 10px 0 24px;
-  background: rgb(32, 32, 32);
+  background: var(--ventana-fondo);
 }
+
+/* Y encima de ellos se ve que hay más debajo: lo que sigue se desvanece, con una flecha */
+.sala-dialog__mas {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 40px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10' fill='none' stroke='%23ffb63b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l7 6 7-6'/%3E%3C/svg%3E") no-repeat center bottom 1px / 18px 10px,
+    linear-gradient(to bottom, transparent, var(--ventana-fondo) 75%);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.sala-dialog.hay-mas .sala-dialog__mas { opacity: 1; }
 
 .sala-dialog [hidden] {
   display: none;
@@ -5534,6 +5550,19 @@ label.settings-row,
   border-radius: 10px;
   background: rgba(255, 160, 40, 0.14);
   color: #ffd9a0;
+}
+
+/* En un móvil tumbado, más ancha y con los dos campos en la misma línea: así cabe lo de entrar */
+@media (max-height: 450px) and (min-width: 600px) {
+  .sala-dialog {
+    width: min(640px, 100vw - 32px - var(--libre-left) - var(--libre-right));
+    padding: 14px 20px 0;
+  }
+  .sala-dialog .input-dialog__title { margin-bottom: 8px; }
+  .sala-dialog__campos { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  .sala-dialog__campos .sala-dialog__texto { grid-column: 1 / -1; margin-bottom: 8px; }
+  .sala-dialog__campo .input-dialog__input { margin-bottom: 8px; padding-block: 9px; }
+  .sala-dialog .input-dialog__buttons { padding: 6px 0 12px; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

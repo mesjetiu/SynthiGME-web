@@ -66,7 +66,7 @@ export class SalaDialog {
 
     this._titulo = crear('h2', 'input-dialog__title', this._modal);
     this._titulo.id = 'salaDialogTitle';
-    this._campos = crear('div', '', this._modal);
+    this._campos = crear('div', 'sala-dialog__campos', this._modal);
     this._explica = crear('p', 'sala-dialog__texto', this._campos);
     const campo = (nombre, max) => {
       const fila = crear('label', 'sala-dialog__campo', this._campos);
@@ -104,6 +104,9 @@ export class SalaDialog {
     this._btnCerrar.addEventListener('click', () => this.cerrar());
     this._btnAccion = crear('button', 'input-dialog__btn input-dialog__btn--confirm', botones);
     this._btnAccion.type = 'submit';
+    crear('i', 'sala-dialog__mas', botones).setAttribute('aria-hidden', 'true');
+    this._modal.addEventListener('scroll', () => this._mirarSiHayMas(), { passive: true });
+    window.addEventListener('resize', () => this._mirarSiHayMas());
     document.body.appendChild(this.overlay);
   }
 
@@ -157,5 +160,12 @@ export class SalaDialog {
     }
     this._aviso.textContent = aviso ? t(`sala.warn.${aviso}`) : '';
     this._aviso.hidden = !aviso;
+    this._mirarSiHayMas();
+  }
+
+  /** Con la pantalla baja no cabe entero: que se note que debajo de los botones hay más */
+  _mirarSiHayMas() {
+    const { scrollHeight, scrollTop, clientHeight } = this._modal;
+    this._modal.classList.toggle('hay-mas', scrollHeight - scrollTop - clientHeight > 8);
   }
 }

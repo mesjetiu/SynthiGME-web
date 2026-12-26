@@ -195,6 +195,13 @@ const OIDO = {
   'joystick/filtro': async () => { const o = await palanca(125); return [o.nota > -35 && o.brillo > -21, o]; },
   'joystick/en-diagonal': async () => { const o = await palanca(125 * 2 ** 0.96); return [o.nota > -35 && o.centro < o.nota - 20 && o.brillo > -19, o]; },
   // Azar: cada vez, otros números. Por eso, muchos segundos y márgenes anchos
+  // Por la izquierda y por la derecha, por separado: a, el oscilador 1 (125 Hz); b, el 2 (375, donde el 1 también tiene un armónico)
+  'la-salida/nivel': async () => { const o = await lados(); return [o.izquierda.nivel > -30 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
+  'la-salida/izquierda': async () => { const o = await lados(); return [o.izquierda.nivel - o.derecha.nivel > 30, o]; },
+  'la-salida/derecha': async () => { const o = await lados(); return [o.derecha.nivel - o.izquierda.nivel > 30, o]; },
+  'la-salida/filtro': async () => { const o = await lados(); return [o.izquierda.claro > -12 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
+  'la-salida/canal-2': async () => { const o = await lados(); return [o.izquierda.b > o.izquierda.a && Math.abs(o.izquierda.b - o.derecha.b) < 0.5, o]; },
+  'la-salida/repartir': async () => { const o = await lados(); return [o.izquierda.a - o.derecha.a > 30 && o.derecha.b > o.izquierda.b + 5, o]; },
   'azar/que-es': async () => { const o = await saltos(2000); return [o.semitonos < 0.1 && o.volumen > -35, o]; },
   'azar/a-la-altura': async () => { const o = await saltos(9000); return [o.semitonos > 5 && o.semitonos < 18 && o.porSegundo > 1.3 && o.porSegundo < 2.4 && o.larga < 1.6, o]; },
   'azar/a-tope': async () => { const o = await saltos(9000); return [o.semitonos > 22 && o.porSegundo > 1.3 && o.porSegundo < 2.4, o]; },
@@ -387,6 +394,18 @@ const palanca = (f) => page.evaluate(async (f) => {
   const [nota, centro] = S.en(x, [f, 125], 0.4, 0.5);
   return { nota, centro, brillo: S.db(S.rms(x.map((n, i) => (i ? n - x[i - 1] : 0)))) - S.db(S.rms(x)) };
 }, f);
+/** Lo que sale por cada uno de los dos altavoces: lo fuerte, lo claro, y cuánto hay de cada oscilador. */
+const lados = () => page.evaluate(async () => {
+  await S.espera(700);
+  const uno = async (n) => {
+    const { x } = await S.graba(() => S.espera(700), S.app.engine.masterGains[n]);
+    const nivel = S.db(S.rms(x, 0.1));
+    const [a, b] = S.en(x, [125, 375], 0.1, 0.6);
+    return { nivel, claro: +(S.db(S.rms(x.map((v, i) => (i ? v - x[i - 1] : 0)), 0.1)) - nivel).toFixed(1), a, b };
+  };
+  const [izquierda, derecha] = await Promise.all([uno(0), uno(1)]);
+  return { izquierda, derecha };
+});
 /** Una nota que salta: cuántos semitonos abarca, los saltos por segundo, y lo que duran la más corta y la más larga. */
 const saltos = (ms) => page.evaluate(async (ms) => {
   await S.espera(500);

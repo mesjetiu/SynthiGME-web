@@ -72,7 +72,7 @@
 import { sitioDelArmonico } from './dibujos.js';
 
 /** Los cursos, en el orden del menú. */
-export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'envolventes', 'control', 'teclados', 'secuenciador', 'afinar']);
+export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'envolventes', 'control', 'teclados', 'espacio', 'secuenciador', 'afinar']);
 
 /** Las páginas de fuera a las que se manda. Sus nombres, en los textos. */
 export const ENLACES = Object.freeze({
@@ -1447,6 +1447,43 @@ export const TUTORIALES = Object.freeze([
       { id: 'cuanto', meta: { mando: 'teclado/lower/gateLevel', entre: [2, 5], poner: 5 } },
       { id: 'abajo', meta: { pulsa: 'tecla/lower', veces: 2, toca: [48, 55] } },
       { id: 'juntos', meta: { pulsa: 'tecla/upper', veces: 3, con: 'tecla/lower/48', toca: [72, 76, 79] } }
+    ]
+  },
+  {
+    id: 'la-salida',
+    curso: 'espacio',
+    version: 1,
+    minutos: 5,
+    antes: 'primer-sonido',
+    fuentes: [{ libro: 'handbook', paginas: [13], datos: true }],
+    // De serie, el panorama de los ocho canales va a los dos altavoces. El oscilador 2, una octava y una quinta por encima del 1
+    monta: [
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: GRAVE },
+      { mando: 'osc/2/triangleLevel', poner: 0.85 }, { mando: 'osc/2/frequency', poner: 6.366 },
+      { pin: ['audio', 'osc/1/sineSaw', 'salida/1'] },
+      ...[1, 2].flatMap(n => [
+        { mando: `salida/${n}/power`, es: true },
+        ...['level', 'pan', 'filter'].map(que => ({ mando: `salida/${n}/${que}`, poner: 0 }))
+      ])
+    ],
+    pasos: [
+      { id: 'nivel', meta: { mando: 'salida/1/level', entre: [4.5, 7.5], poner: 6, log: { entre: [7, 10], poner: 9 } } },
+      { id: 'izquierda', meta: { mando: 'salida/1/pan', entre: [-1, -0.8], poner: -1 }, compara: [{ mando: 'salida/1/pan', poner: 0 }] },
+      { id: 'derecha', meta: { mando: 'salida/1/pan', entre: [0.8, 1], poner: 1 }, compara: [{ mando: 'salida/1/pan', poner: -1 }] },
+      { id: 'filtro', monta: [{ mando: 'salida/1/pan', poner: 0 }], meta: { mando: 'salida/1/filter', entre: [3.8, 5], poner: 5 }, compara: [{ mando: 'salida/1/filter', poner: -5 }] },
+      {
+        id: 'canal-2',
+        monta: [{ mando: 'salida/1/filter', poner: 0 }],
+        meta: [
+          { pin: ['audio', 'osc/2/triPulse', 'salida/2'] },
+          { mando: 'salida/2/level', entre: [4.5, 7.5], poner: 6, log: { entre: [7, 10], poner: 9 } }
+        ]
+      },
+      {
+        id: 'repartir',
+        meta: [{ mando: 'salida/1/pan', entre: [-1, -0.8], poner: -1 }, { mando: 'salida/2/pan', entre: [0.8, 1], poner: 1 }],
+        compara: [{ mando: 'salida/1/pan', poner: 0 }, { mando: 'salida/2/pan', poner: 0 }]
+      }
     ]
   },
   {

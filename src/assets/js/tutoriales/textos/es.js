@@ -168,6 +168,7 @@ export default {
     envolventes: 'Las envolventes',
     control: 'Unos mandan en otros',
     teclados: 'Los teclados',
+    espacio: 'Espacio y sonido de fuera',
     secuenciador: 'El secuenciador',
     afinar: 'Afinar'
   },
@@ -2627,6 +2628,75 @@ export default {
           raton: 'Deja una tecla bajada en el teclado de abajo y toca tres distintas en el de arriba.',
           dedo: 'Deja una tecla bajada en el teclado de abajo y toca tres distintas en el de arriba.',
           hecho: 'Una nota larga abajo y una melodía encima. Cambia la de abajo cuando quieras: cada mano va por su lado.'
+        }
+      }
+    },
+    'la-salida': {
+      titulo: 'La salida',
+      portada: 'Todo lo que oyes sale por uno de los ocho canales de salida. Cada uno tiene su volumen, su filtro y su sitio, entre la izquierda y la derecha.',
+      montado: 'El oscilador 1 va al canal 1, con el volumen a cero. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ponte auriculares, o usa dos altavoces: en el de un móvil casi no se nota de qué lado viene el sonido. Lo demás sí se oye.',
+      fin: {
+        titulo: 'Un sitio para cada sonido',
+        texto: 'Level dice cuánto; Filter, si oscuro o fino; y Pan, dónde. Con ocho canales puedes poner ocho sonidos, cada uno en su sitio.',
+        dato: 'En el Synthi, los canales 1 a 4 se reparten entre dos altavoces y los 5 a 8 entre otros dos. Aquí, si no lo cambias en Ajustes, van todos a los mismos dos.'
+      },
+      pasos: {
+        nivel: {
+          titulo: 'Cuánto suena',
+          nombre: 'el volumen del canal 1',
+          donde: 'Brilla en el pupitre, a la derecha: es el deslizador del canal de salida 1.',
+          raton: 'Sube el volumen del canal 1 hasta 6.',
+          dedo: 'Sube el volumen del canal 1 hasta 6: toca el mando y arrástralo recto hacia arriba.',
+          hecho: 'Es una nota grave y áspera, y suena igual por los dos lados: por eso parece que viene del medio.'
+        },
+        izquierda: {
+          titulo: 'A la izquierda',
+          nombre: 'el Pan del canal 1',
+          donde: 'Brilla en el pupitre, a la derecha, encima del volumen del canal 1: es Pan.',
+          raton: 'Gira Pan del todo a la izquierda: arrástralo hacia abajo, hasta el tope.',
+          dedo: 'Gira Pan del todo a la izquierda: toca el mando y arrástralo hacia abajo, hasta el tope.',
+          hecho: 'El sonido se ha ido a la izquierda. Por la derecha ya no sale casi nada.',
+          antes: 'Oír en el medio',
+          ahora: 'Volver a la izquierda'
+        },
+        derecha: {
+          titulo: 'A la derecha',
+          nombre: 'el Pan del canal 1',
+          donde: 'Brilla en el pupitre, a la derecha, encima del volumen del canal 1: es Pan.',
+          raton: 'Ahora, despacio, hasta el otro lado: arrastra Pan hacia arriba, hasta el tope.',
+          dedo: 'Ahora, despacio, hasta el otro lado: arrastra Pan hacia arriba, hasta el tope. Puedes hacerlo en varias veces.',
+          hecho: 'Ha cruzado de un lado al otro. La nota es la misma: solo cambia de sitio.',
+          antes: 'Oír a la izquierda',
+          ahora: 'Volver a la derecha'
+        },
+        filtro: {
+          titulo: 'Oscuro o fino',
+          nombre: 'el Filter del canal 1',
+          donde: 'Brilla en el pupitre, a la derecha, encima de Pan: es Filter.',
+          raton: 'El sonido, otra vez en el medio. Arrastra Filter hacia abajo, hasta low, y escucha. Luego, hacia arriba, hasta high.',
+          dedo: 'El sonido, otra vez en el medio. Arrastra Filter hacia abajo, hasta low, y escucha. Luego, hacia arriba, hasta high.',
+          hecho: 'En high, fino y más flojo: se han ido los graves. En low, oscuro: se van los agudos. En el centro, tal cual.',
+          antes: 'Oír en low',
+          ahora: 'Volver a high'
+        },
+        'canal-2': {
+          titulo: 'Otro sonido, otro canal',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el volumen del canal 2'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla en el pupitre, a la derecha: es el deslizador del canal de salida 2.'],
+          raton: ['He dejado Filter en el centro. Haz clic donde se cruzan la fila {fila} (oscilador 2, triángulo) y la columna {columna} (canal 2).', 'Sube el volumen del canal 2 hasta 6.'],
+          dedo: ['He dejado Filter en el centro. Toca donde se cruzan la fila {fila} (oscilador 2, triángulo) y la columna {columna} (canal 2).', 'Sube el volumen del canal 2 hasta 6.'],
+          hecho: 'Ahora son dos sonidos, uno grave y otro más agudo y liso. Como salen los dos del medio, casi parecen uno.'
+        },
+        repartir: {
+          titulo: 'Cada uno en su lado',
+          nombre: ['el Pan del canal 1', 'el Pan del canal 2'],
+          donde: ['Brilla en el pupitre, a la derecha: es el Pan del canal 1.', 'Brilla en el pupitre, a la derecha: es el Pan del canal 2.'],
+          raton: ['Pan del canal 1, del todo a la izquierda.', 'Y Pan del canal 2, del todo a la derecha.'],
+          dedo: ['Pan del canal 1, del todo a la izquierda.', 'Y Pan del canal 2, del todo a la derecha.'],
+          hecho: 'El grave, a la izquierda, y el agudo, a la derecha: ahora se distinguen sin esfuerzo, y ninguno ha cambiado.',
+          antes: 'Oír los dos en el medio',
+          ahora: 'Volver a repartirlos'
         }
       }
     },

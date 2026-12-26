@@ -129,6 +129,28 @@ await mide('joystick', async () => {
   return r;
 });
 
+// Por la izquierda y por la derecha, que son las dos primeras salidas de verdad: ahí va de serie el panorama de los ocho canales
+await mide('salida', async () => {
+  const r = {};
+  const lados = async () => {
+    const [x, y] = await Promise.all([0, 1].map(async i => (await S.graba(() => S.espera(700), S.app.engine.masterGains[i])).x));
+    const uno = (z) => { const d = z.map((v, i) => i ? v - z[i - 1] : 0); const n = S.db(S.rms(z, 0.1)); return `${n} dB, claro ${(S.db(S.rms(d, 0.1)) - n).toFixed(1)}`; };
+    return `izquierda ${uno(x)} | derecha ${uno(y)}`;
+  };
+  const pon = async (que, v) => { S.m(que, v); await S.espera(900); return lados(); };
+  S.m('osc/1/sawtoothLevel', 0.85); S.m('osc/1/frequency', 5.375); S.pin('audio', 'osc/1/sineSaw', 'salida/1'); S.m('salida/1/power', true);
+  for (const v of [0, 3, 4, 6, 8, 10]) r[`nivel ${v}`] = await pon('salida/1/level', v);
+  S.m('salida/1/level', 6);
+  for (const v of [-1, -0.8, -0.6, -0.4, 0, 0.6, 1]) r[`pan ${v}`] = await pon('salida/1/pan', v);
+  S.m('salida/1/pan', 0);
+  for (const v of [-5, -4, -3, 0, 3, 4, 5]) r[`filtro ${v}`] = await pon('salida/1/filter', v);
+  S.m('salida/1/filter', 0); S.m('salida/1/power', false);
+  S.m('osc/2/triangleLevel', 0.85); S.m('osc/2/frequency', 6.8); S.pin('audio', 'osc/2/triPulse', 'salida/2'); S.m('salida/2/power', true);
+  for (const v of [4, 6]) r[`el 2, nivel ${v}`] = await pon('salida/2/level', v);
+  S.m('salida/1/power', true); S.m('salida/1/pan', -1); r['repartidos'] = await pon('salida/2/pan', 1);
+  return r;
+});
+
 const suyos = errores.filter(e => !/404|ServiceWorker/i.test(e));
 if (suyos.length) console.log('ERRORES', suyos.slice(0, 5));
 await cerrar();

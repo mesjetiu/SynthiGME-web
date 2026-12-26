@@ -88,6 +88,52 @@ describe('el minimapa', () => {
     }
   });
 
+  it('de lejos se prepara solo, sin verse, para que el primer arrastre no espere por él', async () => {
+    const pintados = [];
+    window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage: () => pintados.push(1) });
+    window.Image = class { decode() { return Promise.resolve(); } };
+    setAplanado(0);
+    const otro = crearMinimapa({ irA() {}, moverA() {}, escalaDeEncaje: () => 0.5 });
+    window.requestIdleCallback = (f) => setTimeout(f, 0);
+    otro.seguir({ s: 0.5, x: 0, y: 0, w: 764, h: 324 });
+    assert.equal(otro.el.style.width, '', 'en el fotograma, nada');
+    await new Promise(r => setTimeout(r, 20));
+    setAplanado(1);
+    assert.ok(parseFloat(otro.el.style.width) > 0 && pintados.length, 'medido y dibujado');
+    assert.ok(otro.el.classList.contains('esta-listo') && !otro.el.classList.contains('es-visible'));
+    const hechos = pintados.length;
+    otro.seguir({ ...VISTA, w: 764, h: 324 });
+    assert.ok(otro.el.classList.contains('es-visible') && pintados.length === hechos, 'al salir no se vuelve a dibujar');
+    otro.el.remove();
+  });
+
+  it('se quita de encima de lo que brilla en un tutorial, y vuelve cuando ya no lo tapa', async () => {
+    const un = () => new Promise(r => setTimeout(r, 0));
+    mapa.el.getBoundingClientRect = () => ({ left: 262, top: 255, right: 380, bottom: 358 });
+    const luz = document.createElement('div');
+    luz.className = 'tutorial-luz';
+    luz.innerHTML = '<div class="tutorial-luz__aro"></div>';
+    const aro = (x, y) => Object.assign(luz.firstChild.style, { width: '41px', height: '41px', transform: `translate(${x}px, ${y}px)` });
+    aro(257, 317); // lo medido de pie en «El azar»: el mando, debajo
+    mapa.seguir({ ...VISTA, w: 390, h: 780 });
+    assert.ok(visible());
+    document.body.append(luz);
+    await un();
+    assert.equal(visible(), false, 'debajo de él');
+    mapa.seguir({ ...VISTA, x: -1230, w: 390, h: 780 });
+    assert.equal(visible(), false, 'aunque se mueva la vista');
+    aro(60, 317);
+    await un();
+    assert.equal(visible(), true, 'el paso siguiente brilla en otro sitio');
+    aro(300, 300);
+    await un();
+    assert.equal(visible(), false);
+    luz.remove();
+    await un();
+    assert.equal(visible(), true, 'se acabó el tutorial');
+    delete mapa.el.getBoundingClientRect;
+  });
+
   it('arrastrar el recuadro mueve la vista sin viaje, a lo contrario y con el mismo zoom', () => {
     const [x, y] = medio();
     puntero('pointerdown', x + 2, y);

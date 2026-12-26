@@ -9,6 +9,10 @@
  * - El dibujo es una imagen hecha de antemano (design/minimapa/dibujar.mjs): nada se repinta con las luces.
  * - El recuadro va en el mismo fotograma que la vista (navigation/viewportNavigation.js llama a `seguir`), y solo con
  *   `transform`: un velo claro y cuatro rayas que se estiran, sin medir nada del DOM.
+ * - Al salir no se hace nada que cueste: lo medido, la imagen y el dibujo se preparan de lejos, en un rato libre, y
+ *   sin verse sigue pintado. Así el primer arrastre no espera por él.
+ *
+ * Lo que brilla en un tutorial es lo que hay que tocar: si cae debajo, el minimapa se quita mientras siga ahí.
  *
  * Va fuera de #viewportOuter: lo que se hace encima no es un gesto de la vista.
  */
@@ -30,6 +34,8 @@ export const AGUANTE_MS = 1400;
 const VENTANA_PEQUENA = 500;
 /** Separación de los bordes. */
 const MARGEN = 10;
+/** Lo que se deja libre alrededor de lo que brilla en un tutorial: el dedo no apunta al medio. */
+const AIRE_DE_LA_LUZ = 12;
 /** Grosor de las rayas del recuadro. */
 const RAYA = 2;
 /** Con el dedo: lo que se mueve sin dejar de ser un toque, y lo que vale por fuera del recuadro para cogerlo. */
@@ -85,15 +91,21 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
   rotular();
   onLocaleChange(rotular);
 
-  let imagen = null;       // se pide la primera vez que hace falta
+  let imagen = null;       // se pide al prepararlo
+  let descodificada = false;
   let caja = null;         // lo dibujado, en px de la vista; null, hay que volver a medirlo
   let mapa = null;         // lo que mide en pantalla
   let medidoCon = '';      // la ventana con la que se midió
   let deCerca = false;
-  let cabeSacarlo = false; // de cerca y sin el candado: pintado, se vea o no
+  let cabeSacarlo = false; // de cerca y sin el candado
+  let listo = false;       // de lejos también: pintado, se vea o no, mientras pueda llegar a salir
+  let preparando = false;
   let visible = false;
   let ultima = null;
   let ultimoSitio = '';
+  let enPantalla = null;   // dónde está, en px de la ventana; null, hay que volver a mirarlo
+  let luz = null;          // el aro del tutorial en marcha (tutoriales/aro.js)
+  let apartado = false;    // le estaría tapando lo que brilla
   let reloj = null;
   let cogido = null;       // el puntero que lo tiene; con `separacion` (del dedo al medio del recuadro), ya se arrastra
 
@@ -107,10 +119,12 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
     lienzo.height = Math.round(mapa.h * densidad);
     if (!imagen) {
       imagen = new ventana.Image();
-      imagen.onload = () => { if (caja) dibujar(); };
       imagen.src = IMAGEN.ruta;
+      // Descodificada fuera del hilo de la página: si no, lo haría el primer fotograma que la pintase
+      const cargada = imagen.decode ? imagen.decode() : new Promise((si, no) => { imagen.onload = si; imagen.onerror = no; });
+      cargada.then(() => { descodificada = true; if (caja) dibujar(); }, () => { imagen = null; });
     }
-    if (!imagen.complete || !imagen.naturalWidth) return;
+    if (!descodificada) return;
     const pincel = lienzo.getContext('2d');
     pincel.imageSmoothingQuality = 'high';
     if (isVistaMueble()) {
@@ -137,8 +151,23 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
     mapa = tamanoDelMinimapa(caja, vista, pequena);
     el.style.width = `${mapa.w}px`;
     el.style.height = `${mapa.h}px`;
+    enPantalla = null;
     dibujar();
     return true;
+  }
+
+  const sinMedir = vista => !caja || medidoCon !== `${vista.w}x${vista.h}`;
+
+  /** Antes de que haga falta, cuando la página no tenga otra cosa que hacer. */
+  function preparar() {
+    if (preparando) return;
+    preparando = true;
+    const hacerlo = () => {
+      preparando = false;
+      if (listo && ultima && sinMedir(ultima)) medir(ultima);
+    };
+    if (ventana.requestIdleCallback) ventana.requestIdleCallback(hacerlo, { timeout: 4000 });
+    else ventana.setTimeout(hacerlo, 600);
   }
 
   /** Abajo a la derecha; con la tarjeta de un tutorial abajo, encima de ella. */
@@ -149,6 +178,40 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
     if (sitio === ultimoSitio) return;
     ultimoSitio = sitio;
     el.style.setProperty('--minimapa-abajo', sitio);
+    enPantalla = null;
+  }
+
+  const pintarVisible = () => el.classList.toggle('es-visible', visible && !apartado);
+
+  /** ¿Cae debajo lo que brilla? De lo que el aro escribe en su estilo, sin medirlo. */
+  function apartar() {
+    let tapa = false;
+    if (visible && luz?.isConnected && !luz.hidden) {
+      const { style } = luz.querySelector('.tutorial-luz__aro');
+      const [x, y] = (style.transform.match(/-?[\d.]+(?=px)/g) || []).map(Number);
+      const [w, h] = [parseFloat(style.width), parseFloat(style.height)];
+      enPantalla ??= el.getBoundingClientRect();
+      const r = enPantalla;
+      tapa = x + w + AIRE_DE_LA_LUZ > r.left && x - AIRE_DE_LA_LUZ < r.right && y + h + AIRE_DE_LA_LUZ > r.top && y - AIRE_DE_LA_LUZ < r.bottom;
+    }
+    // Con el dedo puesto en él, manda el dedo
+    if (tapa === apartado || cogido) return;
+    apartado = tapa;
+    pintarVisible();
+  }
+
+  /** El tutorial pone su luz en la página al empezar y la quita al acabar. */
+  if (ventana.MutationObserver) {
+    const alMoverseLaLuz = new ventana.MutationObserver(apartar);
+    new ventana.MutationObserver(() => {
+      if (luz?.isConnected) return;
+      const nueva = [...doc.body.children].find(e => e.classList.contains('tutorial-luz')) || null;
+      if (nueva === luz) return;
+      luz = nueva;
+      alMoverseLaLuz.disconnect();
+      if (luz) alMoverseLaLuz.observe(luz, { attributes: true, attributeFilter: ['style', 'hidden'], subtree: true });
+      apartar();
+    }).observe(doc.body, { childList: true });
   }
 
   function enseñar(si) {
@@ -156,7 +219,8 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
     reloj = null;
     if (si !== visible) {
       visible = si;
-      el.classList.toggle('es-visible', si);
+      pintarVisible();
+      apartar();
     }
     if (!si) soltar();
     if (si && !cogido && getMinimapa() === 'movimiento') reloj = setTimeout(() => enseñar(false), AGUANTE_MS);
@@ -168,6 +232,7 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
     const { id } = cogido;
     cogido = null;
     el.classList.remove('se-arrastra');
+    apartar();
     if (el.hasPointerCapture?.(id)) el.releasePointerCapture(id);
   }
 
@@ -201,18 +266,21 @@ export function crearMinimapa({ irA, moverA, escalaDeEncaje, doc = document, ven
     ultima = vista;
     if (isModoZoom()) deCerca = isVistaMueble() ? getAplanadoObjetivo() === 1 : planoSegunEscala(vista.s / escalaDeEncaje(), deCerca);
     else deCerca = false;
-    const sale = deCerca && getMinimapa() !== 'no' && !getBloqueoVista().panLocked;
-    if (sale !== cabeSacarlo) {
-      cabeSacarlo = sale;
-      el.classList.toggle('esta-cerca', sale);
+    const puede = isModoZoom() && getMinimapa() !== 'no' && !getBloqueoVista().panLocked;
+    if (puede !== listo) {
+      listo = puede;
+      el.classList.toggle('esta-listo', puede);
     }
+    const sale = cabeSacarlo = deCerca && puede;
     if (!sale) {
       if (visible) enseñar(false);
+      if (puede && sinMedir(vista)) preparar();
       return;
     }
     const igual = antes && antes.s === vista.s && antes.x === vista.x && antes.y === vista.y;
-    if ((!caja || medidoCon !== `${vista.w}x${vista.h}`) && !medir(vista)) return;
+    if (sinMedir(vista) && !medir(vista)) return;
     colocar(vista);
+    apartar();
     ponerRecuadro(vista);
     if (!igual || (!visible && getMinimapa() === 'siempre')) enseñar(true);
   }

@@ -6810,15 +6810,16 @@ label.settings-row,
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  opacity: 0;
+  /* Sin verse sigue pintado, para que al salir no cueste un fotograma. Con un 0 el navegador se lo ahorra, y lo pagaría entonces */
+  opacity: 0.001;
   pointer-events: none;
   contain: strict;
   box-sizing: content-box;
   will-change: opacity;
   transition: opacity 0.2s;
 }
-/* De cerca y sin verse (el móvil, con la vista quieta) sigue pintado: así, al salir, no cuesta un fotograma */
-.minimapa:not(.esta-cerca) { visibility: hidden; }
+/* Quitado, sin desplazar o en el modo Ventanas no va a salir */
+.minimapa:not(.esta-listo) { visibility: hidden; }
 .minimapa.es-visible {
   opacity: 1;
   pointer-events: auto;

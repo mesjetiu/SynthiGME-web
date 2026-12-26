@@ -84,7 +84,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9a | Tutorial del control por voltaje: el joystick (6.4) | **hecho** (26-dic-2026), versión `0.10.0-20261226.145537`: medido, y recorrido solo y con las manos |
 | A9a2 | Tutorial del control por voltaje: el azar (6.6). El diseño, en el mismo sitio que el de A9 | **hecho** (26-dic-2026), versión `0.10.0-20261226.154208`: medido, y recorrido solo y con las manos |
 | A9b | Tutoriales: el curso 8, el sonido en el espacio: la salida (8.1). De uno en uno, que cada tutorial llena una conversación | **hecho** (26-dic-2026) |
-| A9b2 | Tutoriales: la reverberación de muelle (8.2) | pendiente |
+| A9b2 | Tutoriales: la reverberación de muelle (8.2) | **en curso** (26-dic-2026) |
 | A9b3 | Tutoriales: el eco (8.3) | pendiente, detrás de A9b2 |
 | A9b4 | Tutoriales: el sonido que gira (8.4) | pendiente, detrás de A9b3 |
 | A9c | Tutoriales: el curso 8, segunda parte: el sonido de fuera (8.5 a 8.7), con un audio de prueba en vez de micrófono | pendiente, detrás de A9b4 |

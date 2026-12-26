@@ -66,7 +66,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **M2e** | **Lo que queda.** Panel 7: subir FILTER a la altura de PAN; es la base de `p7-filter` en `generar_panel7.py`, de −38,85 a −39,6, y su test en `rotulosEnElEje.test.js`. Panel 4, los ▼ de los mandos con − y +: en la foto su borde de arriba va a unos 39,5 px del centro del mando y en el dibujo a 41,5, casi tocando el rótulo; y los dos del Envelope Follower se ponen con el centro de antes (564 y 690; los mandos están en 562 y 688). Sin medir: las llaves HI/LO contra sus rótulos | pendiente |
 | **I1** | **Los carteles de los interruptores y de los voltímetros, que con el dedo se queden unos segundos; y los interruptores de los voltímetros, que van lentos; y, al pasar de dos dedos a uno, que la vista se siga desplazando** (lo ha visto Carlos en su tablet el 25-dic-2026) | **en curso** (25-dic-2026) |
 | **Z1** | **Los zooms automáticos, como el del doble toque, menos bruscos: analizar su movimiento y elegir velocidad, aceleración y frenada** (lo pidió Carlos el 25-dic-2026) | pendiente, detrás de I1 y con V1a ya publicado |
-| **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **en curso** (25-dic-2026) |
+| **S3** | **La pantalla de carga, más viva: que cada panel se forme con lo que él es** (Carlos, 25-dic-2026: «se imaginativo. Sorpréndeme») | **a medias, sin publicar** (26-dic-2026): hecha y en la rama `s3`, pero alarga la espera un 2-3 %; falta pasar lo que se mueve a un worker (plan, en su sección) |
 | T1 | Tres tutoriales que fallaban con las manos, y ☰ con el móvil tumbado en los otros idiomas. **Los tutoriales están bien; fallaba el guion** (`design/tutoriales/manos.mjs`): tomaba el mando del seno, de 0 a 1, por uno de 0 a 10; no sabía cambiar el color de un pin que ya está; y con el ratón no cogía el deslizador por el asa. `mandar-en-la-envolvente` no se ha repetido. **☰ no cabía en cinco idiomas** y ya cabe en los siete (`design/menu-rapido/idiomas.mjs` lo mide). Lo que se ha visto del primer paso: haciendo lo que dice el texto (subir y, sin soltar, a la derecha) son dos o tres arrastres; quien solo suba, sin ir a la derecha, necesita unos 7 en ordenador, 11 de pie y 13 con el móvil tumbado, porque el recorrido entero del mando son 900 px y brilla cerca del borde de arriba | **hecho** (25-dic-2026) |
 | A9 | Tutoriales: control por voltaje, y espacio y sonido de fuera (6 y 8) | pendiente |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -544,6 +544,16 @@ Tiene mano libre quien lo haga. Para arrancar, ideas; ni son todas ni hay que ha
 abre en un suspiro, que lo corto también quede bien. Lo hecho en S2, en `ui/pantallaCarga.js` y en `REVISION-PRIMERA-VISITA-2026-12.md`, «El splash».
 
 **Hecho cuando:** publicada, y Carlos tiene un vídeo corto de la carga en ordenador y en móvil, además de verla en Pages.
+
+**Cómo está (26-dic-2026), en la rama `s3`, sin publicar.** La idea: cargar el Synthi es montar un patch. Cada panel, cuando está hecho de verdad, se enciende con lo suyo (ondas, figura del osciloscopio, agujas, pines que caen, correderas) y
+manda su señal a la línea de debajo, que empieza plana y suma un armónico por panel: la barra es la onda. Cambia cada vez. El aspecto, mirado en Chromium en ordenador, tumbado y de pie, y en el escritorio; Firefox y WebKit, sin probar.
+- **Lo que falta: que no alargue la espera.** `escena_lista.mjs`, PC lento: 15,9-16,1 s antes y 16,45-16,53 s ahora; PC, 4,28-4,31 y 4,37-4,44 (con una versión casi igual). Con «reducir movimiento», nada de más. Empezó en un 8 %.
+- **Por qué:** `transform` y `opacity` no bastan. Van a 60 por segundo sin la página, pero cada fotograma que ella pinta recalcula todo lo que está en marcha. En trabajo de su hilo, frenado ×4, son unos 700 ms de más: lo que se repite, 260; mandos y
+  agujas, 180; el golpe de luz y la gota, 110; las tandas, 70; la línea, 60. Quitar piezas no lo deja en cero.
+- **El plan:** dibujar lo vivo en un `OffscreenCanvas` desde un worker; la página solo le manda el nombre de cada panel que llega. Valen la geometría y las formas de `utils/vidaDeCarga.js`, y la línea y el dibujo de debajo se quedan. Sin
+  `OffscreenCanvas`, se queda quieta, que no cuesta. Medirlo con el trabajo del hilo (`TaskDuration`), mucho más fino que el reloj.
+- **De paso, comprobado:** en el escritorio, con los módulos dormidos fuera del grafo (0.10.0-20261225.233609), el Synthi arranca sin más errores que el de MIDI de una máquina sin MIDI, y con un pin de un oscilador a una salida llega señal:
+  pico 0,27 con el pin y 0 sin él, dos veces (`design/primera-visita/carga_escritorio.mjs`, en la rama).
 
 ## N1. Los nombres de las ventanas de los paneles
 

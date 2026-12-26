@@ -37,7 +37,6 @@ async function contar(ctx, fotos, caja) {
       x.drawImage(img, 0, 0);
       const k = img.width / ancho;
       const { data } = x.getImageData(caja.x * k, caja.y * k, caja.w * k, caja.h * k);
-      // Cada franja por su lado, que lo que se apaga en un panel no tape lo que crece en otro
       let suma = 0;
       for (let i = 0; i < data.length; i += 4) suma += Math.max(data[i], data[i + 1], data[i + 2]) / 255;
       return suma / (data.length / 4);
@@ -62,7 +61,7 @@ async function cargar(ctx, freno, nombre) {
     const mirar = () => {
       const d = document.querySelector('.splash__dibujo')?.getBoundingClientRect();
       const b = document.querySelector('.splash__texto')?.getBoundingClientRect();
-      if (!(d?.width > 0)) return requestAnimationFrame(mirar);
+      if (!(d?.width > 0 && b?.width > 0)) return requestAnimationFrame(mirar);
       const x = Math.max(0, d.left);
       window.__caja = { x, y: Math.max(0, d.top), w: Math.min(innerWidth, d.right) - x, h: Math.min(b.top, d.bottom) - Math.max(0, d.top) };
     };
@@ -104,6 +103,7 @@ for (const freno of frenos.split(',').map(Number)) {
   const nav = await chromium.launch();
   const ctx = await nav.newContext({ viewport, isMobile: true, hasTouch: true, locale: 'es-ES', reducedMotion: QUIETA ? 'reduce' : 'no-preference' });
   for (const visita of ['primera', 'segunda']) {
+    if (VISITA === 'primera' && visita === 'segunda') continue;
     const bien = await cargar(ctx, freno, `x${freno}-${visita}`);
     if (!VISITA || VISITA === visita) todo &&= bien;
   }

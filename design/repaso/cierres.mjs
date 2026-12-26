@@ -45,6 +45,8 @@ for (const cual of cuales.split(',')) {
   const contexto = TAMANOS[cual];
   const { navegador, p, errores } = await abrirSynthi({ motor, contexto, url });
   const medidas = [];
+  // Alguno pregunta algo al arrancar, y taparía la primera
+  if (await seVe(p, '.confirm-dialog-overlay--visible')) { console.log(`${motor} ${cual}, pregunta al abrir: ${await p.evaluate(() => document.querySelector('.confirm-dialog-overlay--visible').textContent.trim().slice(0, 120))}`); await p.keyboard.press('Escape'); await p.waitForTimeout(500); }
   for (const [nombre, abrir, ventana, cierre, conEscape] of VENTANAS) {
     if (solo.length && !solo.includes(nombre)) continue;
     const quien = `${motor} ${cual} ${nombre}`;

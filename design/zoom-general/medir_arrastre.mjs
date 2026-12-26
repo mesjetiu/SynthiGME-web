@@ -19,6 +19,7 @@
 //                                   de un toque (y girarla); la pausa cuenta desde que se suelta
 //       PANEL=panel-3  …            sobre qué panel se amplía (sin esto, donde caiga)
 //       CSS='…'  …                  reglas de más, para probar una idea sin tocar el código
+//       MINIMAPA=siempre|movimiento|no  …   la opción del minimapa
 //       DETALLE=1  …                tarea por tarea
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -57,6 +58,7 @@ const ctx = await navegador.newContext({
 });
 // Sin tarjeta gráfica la aplicación se pone en modo rendimiento; un móvil va en calidad
 if (process.env.CALIDAD) await ctx.addInitScript(() => localStorage.setItem('synthigme-efectos-forzados', 'quality'));
+if (process.env.MINIMAPA) await ctx.addInitScript((v) => localStorage.setItem('synthigme-minimapa', v), process.env.MINIMAPA);
 await ctx.addInitScript(() => {
   localStorage.setItem('synthigme-telemetry-enabled', 'false'); localStorage.setItem('synthigme-encender-al-abrir', 'true'); localStorage.setItem('synthigme-invitacion-vista', 'true');
   localStorage.setItem('synthigme-language', 'es');

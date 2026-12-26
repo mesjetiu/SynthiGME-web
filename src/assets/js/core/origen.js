@@ -9,10 +9,12 @@
  * @module core/origen
  */
 
-/** @typedef {'mano'|'midi'|'osc'|'sala'|'sesion'} Origen */
+/** @typedef {'mano'|'midi'|'osc'|'sala'|'sesion'|'tutorial'} Origen */
 
 export const MANO = 'mano';
-/** Los que puede haber. En una sesión guardada van con estos nombres: no se cambian. */
+/** Lo que hace un tutorial cuando se le pide («Hazlo por mí»). No va en los ficheros: una sesión lo guarda como de la mano. */
+export const TUTORIAL = 'tutorial';
+/** Los que puede llevar una sesión guardada, con estos nombres: ni se cambian ni se añaden, que las versiones de antes no la abrirían. */
 export const ORIGENES = new Set([MANO, 'midi', 'osc', 'sala', 'sesion']);
 
 let ahora = MANO;

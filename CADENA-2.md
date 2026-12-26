@@ -54,7 +54,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | S2d | Lo que quedó del repaso, segunda parte: los amarillos sueltos y «Sobrescribir», los iconos del menú de las notas y la sala con el móvil tumbado (puntos 5 a 7, con su plan). Y comprobar si el menú del texto de una nota se queda abierto encima de Ajustes después de Escape, o es del guion | pendiente, detrás de S2c |
 | **E1a** | **Cómo está el Synthi** (lo propuso Carlos el 25-dic-2026), primera parte: la ventana y la pestaña «Módulos», en árbol | **hecho** (25-dic-2026) |
 | **E1b** | Cómo está el Synthi, segunda parte: la pestaña «Avisos», con el informe para copiar | **hecho** (26-dic-2026) |
-| E1c | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | pendiente |
+| E1c | Cómo está el Synthi, tercera parte: la pestaña «Órdenes» (lo último que se ha tocado, y desde dónde) | **en curso** (26-dic-2026) |
 | **V1a** | **El minimapa** (lo pidió Carlos el 25-dic-2026), primera parte: el Synthi entero en pequeño, el recuadro de lo que se ve, y pulsar para ir | **hecho** (25-dic-2026) |
 | V1b | El minimapa, segunda parte: arrastrar el recuadro, quitarlo en Ajustes y en el menú, y el escritorio. Y antes, por qué `design/zoom-general/probar_vivo.mjs` dio mal dos veces la perilla del panel 3 con el minimapa y bien la única vez sin él | pendiente, detrás de Z1 |
 | **M2** | **Las flechas de los diales, en su centro** (lo vio Carlos el 25-dic-2026 en RANGE del ENVELOPE FOLLOWER 2) | **hecho** (25-dic-2026): 126 de 198 ▼ corridos más de 0,3 px (hasta 1,77), ahora ninguno; el dibujo calcaba las derivas de la foto. Con test (`flechasEnElEje.test.js`, tolerancia 0,05 px) y medida en la página (`design/panels/medir/pagina.mjs`) |

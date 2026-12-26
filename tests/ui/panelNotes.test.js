@@ -1197,3 +1197,40 @@ describe('panelNotes — nota nueva junto al borde', () => {
     assert.equal(opciones?.preventScroll, true);
   });
 });
+
+describe('panelNotes — los menús', () => {
+  const abrir = (donde) => donde.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  const menu = () => document.querySelector('.panel-note__context-menu');
+  const espera = (ms) => new Promise(listo => setTimeout(listo, ms));
+  let note;
+  beforeEach(() => {
+    localStorage.clear();
+    createPanels();
+    note = createNote('panel-1', { text: 'Hola' });
+  });
+  afterEach(() => { menu()?.remove(); clearAllNotes(); });
+
+  it('cada opción lleva su icono, y el texto sigue siendo solo el texto', () => {
+    const body = note.querySelector('.panel-note__body');
+    abrir(body); // recién creada se está escribiendo: el del texto
+    const texto = [...menu().querySelectorAll('.panel-note__ctx-item')];
+    assert.equal(texto.length, 8);
+    abrir(note.querySelector('.panel-note__header'));
+    const nota = [...menu().querySelectorAll('.panel-note__ctx-item')];
+    assert.equal(nota.length, 4);
+    for (const item of [...texto, ...nota]) {
+      assert.deepEqual([...item.children].map(h => h.tagName.toLowerCase()), ['svg', 'span'], item.textContent);
+      assert.equal(item.textContent.trim(), item.lastElementChild.textContent);
+      assert.ok(item.textContent.trim().length > 2);
+    }
+    for (const lista of [texto, nota]) assert.equal(new Set(lista.map(i => i.querySelector('svg').outerHTML)).size, lista.length, 'dos iconos iguales');
+  });
+
+  it('se cierra con Escape también escribiendo en la nota, que se queda con las teclas', async () => {
+    const body = note.querySelector('.panel-note__body');
+    abrir(body);
+    await espera(70); // empieza a escuchar un poco después de abrirse
+    body.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    assert.equal(menu(), null);
+  });
+});

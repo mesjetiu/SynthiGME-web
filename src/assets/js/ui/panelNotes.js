@@ -33,6 +33,10 @@ import { t } from '../i18n/index.js';
 import { apuntarAbierto } from './dialogos.js';
 import { clamp } from '../utils/math.js';
 import { sitioDeMenu } from '../utils/zonaLibre.js';
+import {
+  ICON_NOTE, ICON_PASTE_NOTE, ICON_CUT, ICON_COPY, ICON_PASTE, ICON_BOLD, ICON_ITALIC,
+  ICON_ALIGN_LEFT, ICON_ALIGN_CENTER, ICON_ALIGN_RIGHT, ICON_EDIT, ICON_DELETE
+} from './iconosNotas.js';
 
 const log = createLogger('PanelNotes');
 
@@ -162,7 +166,7 @@ function showViewportContextMenu(screenX, screenY, xPx, yPx) {
   menu.setAttribute('data-prevent-pan', 'true');
   
   // Añadir nota
-  menu.appendChild(createNoteMenuItem(t('notes.add'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_NOTE, t('notes.add'), () => {
     hideNoteContextMenu();
     createNote(VIEWPORT_PANEL_ID, { xPx, yPx });
   }));
@@ -170,7 +174,7 @@ function showViewportContextMenu(screenX, screenY, xPx, yPx) {
   // Pegar nota (solo si hay nota en clipboard)
   if (hasNoteInClipboard()) {
     menu.appendChild(createNoteMenuSeparator());
-    menu.appendChild(createNoteMenuItem(t('notes.ctx.pasteNote'), () => {
+    menu.appendChild(createNoteMenuItem(ICON_PASTE_NOTE, t('notes.ctx.pasteNote'), () => {
       hideNoteContextMenu();
       // Preservar tamaño original de la nota
       createNote(VIEWPORT_PANEL_ID, {
@@ -612,7 +616,7 @@ function showTextContextMenu(noteEl, bodyEl, x, y) {
   }
   
   // Cortar
-  const cutItem = createNoteMenuItem(t('notes.ctx.cut'), () => {
+  const cutItem = createNoteMenuItem(ICON_CUT, t('notes.ctx.cut'), () => {
     restoreEditingContext();
     document.execCommand('cut');
     hideNoteContextMenu();
@@ -622,7 +626,7 @@ function showTextContextMenu(noteEl, bodyEl, x, y) {
   menu.appendChild(cutItem);
   
   // Copiar
-  const copyItem = createNoteMenuItem(t('notes.ctx.copy'), () => {
+  const copyItem = createNoteMenuItem(ICON_COPY, t('notes.ctx.copy'), () => {
     restoreEditingContext();
     document.execCommand('copy');
     hideNoteContextMenu();
@@ -631,7 +635,7 @@ function showTextContextMenu(noteEl, bodyEl, x, y) {
   menu.appendChild(copyItem);
   
   // Pegar
-  menu.appendChild(createNoteMenuItem(t('notes.ctx.paste'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_PASTE, t('notes.ctx.paste'), () => {
     restoreEditingContext();
     document.execCommand('paste');
     hideNoteContextMenu();
@@ -642,7 +646,7 @@ function showTextContextMenu(noteEl, bodyEl, x, y) {
   menu.appendChild(createNoteMenuSeparator());
   
   // Negrita
-  menu.appendChild(createNoteMenuItem(t('notes.ctx.bold'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_BOLD, t('notes.ctx.bold'), () => {
     restoreEditingContext();
     document.execCommand('bold', false, null);
     hideNoteContextMenu();
@@ -650,7 +654,7 @@ function showTextContextMenu(noteEl, bodyEl, x, y) {
   }));
   
   // Cursiva
-  menu.appendChild(createNoteMenuItem(t('notes.ctx.italic'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_ITALIC, t('notes.ctx.italic'), () => {
     restoreEditingContext();
     document.execCommand('italic', false, null);
     hideNoteContextMenu();
@@ -661,7 +665,7 @@ function showTextContextMenu(noteEl, bodyEl, x, y) {
   menu.appendChild(createNoteMenuSeparator());
   
   // Alinear izquierda
-  menu.appendChild(createNoteMenuItem(t('notes.ctx.alignLeft'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_ALIGN_LEFT, t('notes.ctx.alignLeft'), () => {
     restoreEditingContext();
     document.execCommand('justifyLeft', false, null);
     hideNoteContextMenu();
@@ -669,7 +673,7 @@ function showTextContextMenu(noteEl, bodyEl, x, y) {
   }));
   
   // Centrar
-  menu.appendChild(createNoteMenuItem(t('notes.ctx.alignCenter'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_ALIGN_CENTER, t('notes.ctx.alignCenter'), () => {
     restoreEditingContext();
     document.execCommand('justifyCenter', false, null);
     hideNoteContextMenu();
@@ -677,7 +681,7 @@ function showTextContextMenu(noteEl, bodyEl, x, y) {
   }));
   
   // Alinear derecha
-  menu.appendChild(createNoteMenuItem(t('notes.ctx.alignRight'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_ALIGN_RIGHT, t('notes.ctx.alignRight'), () => {
     restoreEditingContext();
     document.execCommand('justifyRight', false, null);
     hideNoteContextMenu();
@@ -711,7 +715,7 @@ function showNoteContextMenu(noteEl, x, y) {
   menu.setAttribute('data-prevent-pan', 'true');
   
   // Editar nota (entrar en modo edición)
-  menu.appendChild(createNoteMenuItem(t('notes.ctx.edit'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_EDIT, t('notes.ctx.edit'), () => {
     hideNoteContextMenu();
     const bodyEl = noteEl.querySelector('.panel-note__body');
     if (bodyEl) {
@@ -728,13 +732,13 @@ function showNoteContextMenu(noteEl, x, y) {
   menu.appendChild(createNoteMenuSeparator());
   
   // Copiar nota
-  menu.appendChild(createNoteMenuItem(t('notes.ctx.copyNote'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_COPY, t('notes.ctx.copyNote'), () => {
     copyNoteToClipboard(noteEl, false);
     hideNoteContextMenu();
   }));
   
   // Cortar nota
-  menu.appendChild(createNoteMenuItem(t('notes.ctx.cutNote'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_CUT, t('notes.ctx.cutNote'), () => {
     copyNoteToClipboard(noteEl, true);
     hideNoteContextMenu();
   }));
@@ -743,7 +747,7 @@ function showNoteContextMenu(noteEl, x, y) {
   menu.appendChild(createNoteMenuSeparator());
   
   // Eliminar
-  menu.appendChild(createNoteMenuItem(t('notes.delete'), () => {
+  menu.appendChild(createNoteMenuItem(ICON_DELETE, t('notes.delete'), () => {
     removeNote(noteEl.id);
     hideNoteContextMenu();
   }));
@@ -799,21 +803,23 @@ function setupNoteCtxMenuClose(menu) {
   };
   const cleanup = () => {
     document.removeEventListener('pointerdown', close, true);
-    document.removeEventListener('keydown', closeOnEscape);
+    document.removeEventListener('keydown', closeOnEscape, true);
   };
   setTimeout(() => {
     document.addEventListener('pointerdown', close, true);
-    document.addEventListener('keydown', closeOnEscape);
+    // En captura: al escribir en una nota, el foco sigue en su texto, que no deja subir las teclas
+    document.addEventListener('keydown', closeOnEscape, true);
   }, 50);
 }
 
 /**
  * Crea un elemento de menú contextual de nota.
  */
-function createNoteMenuItem(text, onClick) {
+function createNoteMenuItem(iconSvg, text, onClick) {
   const item = document.createElement('button');
   item.className = 'panel-note__ctx-item';
-  item.textContent = text;
+  item.innerHTML = `${iconSvg}<span></span>`;
+  item.lastElementChild.textContent = text;
   item.addEventListener('click', (e) => {
     e.stopPropagation();
     onClick();

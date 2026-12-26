@@ -7739,21 +7739,28 @@ label.settings-row,
 .panel-note__context-menu {
   position: fixed;
   z-index: 10000;
-  min-width: 130px;
+  box-sizing: border-box;
+  min-width: 150px;
   background: var(--ventana-fondo);
   border: 1px solid var(--ventana-borde);
   border-radius: 10px;
   box-shadow: var(--ventana-sombra);
   padding: 4px 0;
+  max-height: calc(100vh - 16px - var(--libre-top) - var(--libre-bottom));
+  max-height: calc(100dvh - 16px - var(--libre-top) - var(--libre-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: pip-context-menu-fade-in 100ms ease-out;
   font-family: var(--font-ui);
   color: var(--ventana-letra);
 }
 
 .panel-note__ctx-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-  padding: 6px 14px;
+  padding: 8px 12px;
   border: none;
   background: transparent;
   color: var(--ventana-letra);
@@ -7763,6 +7770,8 @@ label.settings-row,
   white-space: nowrap;
   font-family: inherit;
 }
+
+.panel-note__ctx-item svg { flex-shrink: 0; }
 
 .panel-note__ctx-item:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.1);

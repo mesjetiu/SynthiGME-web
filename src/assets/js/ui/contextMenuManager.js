@@ -17,6 +17,7 @@ import { createLogger } from '../utils/logger.js';
 import { t } from '../i18n/index.js';
 import { apuntarAbierto } from './dialogos.js';
 import { createNote, sitioDeNotaNueva, pasteNoteFromClipboard, hasNoteInClipboard } from './panelNotes.js';
+import { ICON_NOTE, ICON_PASTE_NOTE } from './iconosNotas.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
 import { getCabecerasFijas, toggleCabecerasFijas } from './cabecerasMatriz.js';
@@ -95,20 +96,6 @@ const PANELES_CON_CABECERAS = new Set(['panel-5', 'panel-6']);
 const ICON_RESET = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
   <path d="M3 12a9 9 0 1 1 3 6.74"/>
   <polyline points="3 22 3 16 9 16"/>
-</svg>`;
-
-const ICON_NOTE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-  <path d="M15.5 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V8.5L15.5 3z"/>
-  <polyline points="14 3 14 8 21 8"/>
-  <line x1="8" y1="13" x2="16" y2="13"/>
-  <line x1="8" y1="17" x2="12" y2="17"/>
-</svg>`;
-
-const ICON_PASTE_NOTE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-  <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/>
-  <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
-  <line x1="9" y1="12" x2="15" y2="12"/>
-  <line x1="9" y1="16" x2="13" y2="16"/>
 </svg>`;
 
 const ICON_MIDI = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5">

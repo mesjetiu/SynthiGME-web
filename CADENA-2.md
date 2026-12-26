@@ -84,7 +84,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9a | Tutorial del control por voltaje: el joystick (6.4) | **hecho** (26-dic-2026), versión `0.10.0-20261226.145537`: medido, y recorrido solo y con las manos |
 | A9a2 | Tutorial del control por voltaje: el azar (6.6). El diseño, en el mismo sitio que el de A9 | **hecho** (26-dic-2026), versión `0.10.0-20261226.154208`: medido, y recorrido solo y con las manos |
 | A9b | Tutoriales: el curso 8, el sonido en el espacio: la salida (8.1). De uno en uno, que cada tutorial llena una conversación | **hecho** (26-dic-2026) |
-| A9b2 | Tutoriales: la reverberación de muelle (8.2) | **en curso** (26-dic-2026) |
+| A9b2 | Tutoriales: la reverberación de muelle (8.2) | **hecho** (26-dic-2026) |
 | A9b3 | Tutoriales: el eco (8.3) | pendiente, detrás de A9b2 |
 | A9b4 | Tutoriales: el sonido que gira (8.4) | pendiente, detrás de A9b3 |
 | A9c | Tutoriales: el curso 8, segunda parte: el sonido de fuera (8.5 a 8.7), con un audio de prueba en vez de micrófono | pendiente, detrás de A9b4 |
@@ -820,6 +820,9 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
 - **8.1, La salida, hecho: abre el curso `espacio`.** De serie, el panorama de los ocho canales va a los dos primeros altavoces (`engine.masterGains[0]` y `[1]`), y ahí se mide cada lado: `lados()` en `recorrer.mjs` y `medir_control.mjs salida`.
   El Pan, de −1 a 1 en el patch (de −5 a 5 en el dial): a tope calla el otro lado (50 dB); a 0,8, solo 12 dB; a 0,6, 7. El Filter del canal, a −5 apaga y casi no baja el volumen; a 5 quita 11 dB. `mover` cuenta desde donde
   está el mando: desde el centro, nunca más de 5. Un paso que lleve un mando a un tope y tenga que oírse en el otro, con `compara`. Del *Handbook*, la página 13 está afinada; la 50, no.
+- **8.2, La reverberación de muelle, hecho.** Un golpe corto (envolvente 1 en gated, Decay y Release a 4,5, Sustain a 0) acaba en 0,1 s; con Mix a 5 la cola tarda 1,1 s en bajar 40 dB, y a 10, 1,5. Level a 7 suena algo más que
+  sin pasar por el módulo (−17 dB frente a −21). Lo mide `medir_control.mjs muelle`: para el eco vale lo mismo, cambiando los pines, y en `recorrer.mjs`, el grupo `reverberacion-de-muelle`, con sus esperas para que se apague la cola de
+  antes. Quitar y poner pines al llegar a un paso va en su `monta`, con `sinPin`. Del *Handbook*, las páginas 48 y 49 están afinadas: la 49 trae también el eco.
 - **Para otro tutorial, el ruido muy lento.** **El ruido no tiene fila en la matriz de control**: el *Handbook* (página 52, sin afinar) lo pasa por un
   filtro paso bajo muy grave y por un amplificador de salida, y de ahí a control: `ruido/1` a `lp/1`, `lp/1` a `salida/2` y `['control', 'salida/2', 'osc/1/frequency']`, con el Response del filtro a medio camino de oscilar.
 

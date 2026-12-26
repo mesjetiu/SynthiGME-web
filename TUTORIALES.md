@@ -1,6 +1,6 @@
 # Tutoriales guiados: diseño
 
-**Estado (26-dic-2026): 54 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los siete que faltaban de las ondas, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca, los cinco que faltaban de los filtros, los seis de las envolventes y tres más del control por voltaje. Carlos aprobó el primero, «Haz sonar un
+**Estado (26-dic-2026): 55 tutoriales publicados** en ☰ → «Aprender»: los seis de la primera tanda, los seis que acaban el curso 1 (moverse, mandos, matrices, pines, averías, guardar), los siete que faltaban de las ondas, los ocho de los teclados, los nueve del secuenciador, el de afinarlo, el del Gabinete de Cuenca, los cinco que faltaban de los filtros, los seis de las envolventes y tres más del control por voltaje. Carlos aprobó el primero, «Haz sonar un
 oscilador»; de los demás aún no ha dicho nada. El curso se sigue entero sin esperar (`CADENA-2.md`, A7 a A12), y lo que él diga manda sobre los siguientes. Están en `src/assets/js/tutoriales/`, solo en
 español (abajo, «Lo que hay hecho»).
 
@@ -339,7 +339,7 @@ Lo de los teclados que es del curso 9, grabar lo que se toca (9.3), se queda all
 | | Tutorial | Qué se aprende | |
 |---|---|---|---|
 | 8.1 | **La salida** *(hecho)* | Dos canales, panorama y filtro del canal | ● |
-| 8.2 | La reverberación de muelle | Un muelle de verdad, y su sitio en la cadena | ● M |
+| 8.2 | **La reverberación de muelle** *(hecho)* | Un muelle de verdad, y su sitio en la cadena | ● M |
 | 8.3 | El eco | Repeticiones, y hasta dónde se puede realimentar | ●● |
 | 8.4 | El sonido que gira | El panorama en manos de un oscilador o de una envolvente | ●● M |
 | 8.5 | Tu voz en el Synthi | El micrófono, por el filtro y por el anillo | ●● M |

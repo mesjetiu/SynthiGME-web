@@ -94,7 +94,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | O1b1 | La segunda obra, **campana y gong**: decidir el patch y medirlo con `medir_obras.mjs`, y apuntarlo aquí con sus pasos (seis como mucho). Sin tocar `src/` | **hecho** (27-dic-2026): una campana que toca sola, sin compás, y un gong de vez en cuando; seis pasos, medidos |
 | O1b2 | «Campana y gong»: escribir el tutorial, probarlo y publicarlo | **hecho** (27-dic-2026): un golpe, el metal, un campanero al azar, la sala, el gong de vez en cuando y de campana a gong |
 | O1c1 | La tercera obra, **un bajo con eco que se contesta**: decidir el patch y medirlo, y apuntarlo aquí con sus pasos (seis como mucho). Sin tocar `src/` | hecho (27-dic-2026) |
-| O1c2 | «Un bajo que se contesta»: escribir el tutorial, probarlo y publicarlo; y el retoque de «Campana y gong» | pendiente, detrás de O1c1 |
+| O1c2 | «Un bajo que se contesta»: escribir el tutorial, probarlo y publicarlo; y el retoque de «Campana y gong» | **en curso** (27-dic-2026) |
 | O1d… | Las demás obras, de menos a más, hasta seis u ocho, **cada una en dos conversaciones: medir y escribir**: un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de O1c2 |
 | O2a | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026): lo que comprueba el Synthi, valga la solución que valga, las pistas, y un reto sencillo | pendiente, detrás de las primeras obras |
 | O2b… | Retos: los demás sencillos, un patch pequeño entero, y «consigue este sonido» | pendiente, detrás de O2a |

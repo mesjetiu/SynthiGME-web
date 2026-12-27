@@ -10,6 +10,7 @@ const MEMORIA = 8 + 256 * 8 + 8 * 32768 * 4;
 // Las entradas pares, por la primera tarjeta; las impares, por la segunda
 const ORDEN = [0, 2, 4, 6, 8, 10, 12, 14, 1, 3, 5, 7, 9, 11, 13, 15];
 const registrados = {};
+globalThis.sampleRate = 48000;
 
 before(async () => {
   globalThis.AudioWorkletProcessor = class {
@@ -116,6 +117,35 @@ describe('El cruce de las dos tarjetas', () => {
       assert.ok(gota > 0 && gota < 2 ** -24, 'por debajo de lo que saca una tarjeta de 24 bits');
     }
   });
+
+  // Colchón de 4096 y sistema de 1024: cada tarjeta pide cada cuatro bloques, y no siempre en el mismo (medido con una tarjeta de verdad)
+  for (const [despues, quien] of [[1, 'la segunda'], [2, 'la segunda'], [3, 'la segunda'], [0, 'ninguna']]) {
+    it(`si ${quien} pide ${despues} bloques del sistema más tarde, lo que suena a la vez es lo mismo`, () => {
+      const opciones = { processorOptions: { memoria: new SharedArrayBuffer(MEMORIA), orden: ORDEN } };
+      const nodos = [new registrados['cruce-sale'](opciones), new registrados['cruce-entra'](opciones)];
+      // Por cada bloque del sistema, qué muestra sale por cada tarjeta: lo pedido en el bloque q empieza a salir en el q
+      const suena = [new Map(), new Map()];
+      let n = 0;
+      const pedir = (cual, q) => {
+        for (let b = 0; b < 32; b++) {
+          const s = Array.from({ length: 8 }, () => new Float32Array(BLOQUE));
+          if (cual === 0) { nodos[0].process([Array.from({ length: 16 }, () => Float32Array.from({ length: BLOQUE }, (_, i) => n + i + 1))], [s]); n += BLOQUE; } else nodos[1].process([], [s]);
+          suena[cual].set(q * 1024 + b * BLOQUE, s[1][5]);
+        }
+      };
+      for (let q = 0; q < 400; q++) {
+        if (q % 4 === 0) pedir(0, q);
+        mock.timers.tick(1);
+        if (q >= despues && (q - despues) % 4 === 0) pedir(1, q);
+        mock.timers.tick(q % 3 ? 20 : 21);
+      }
+      let mirados = 0;
+      for (const [cuando, v] of suena[1]) if (cuando > 200 * 1024 && suena[0].has(cuando)) { mirados++; assert.equal(v, suena[0].get(cuando)); }
+      assert.ok(mirados > 1000);
+      nodos[1].port.onmessage({ data: 'estado' });
+      assert.equal(nodos[1].port.dichos.at(-1).faltas, 0);
+    });
+  }
 
   it('hasta colocarse calla: nada de sonido a destiempo', () => {
     const { pares } = enMarcha({ bloques: 4, tirones: 5 });

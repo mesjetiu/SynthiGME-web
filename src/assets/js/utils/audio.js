@@ -152,5 +152,11 @@ export function latenciaElegida() {
  * @returns {string|number}
  */
 export function comoLatencyHint(valor) {
-  return Number(valor) || (['balanced', 'playback'].includes(valor) ? valor : 'interactive');
+  const segundos = Number(valor);
+  // Con los 16 canales, en bloques enteros del sistema: si no, las dos tarjetas no piden a compás y una suena antes que la otra
+  if (segundos && globalThis.window?.multicanalAPI?.activo) {
+    const muestras = segundos * 48000;
+    return (muestras <= 1024 ? 1024 : 2048 * Math.ceil(muestras / 2048)) / 48000;
+  }
+  return segundos || (['balanced', 'playback'].includes(valor) ? valor : 'interactive');
 }

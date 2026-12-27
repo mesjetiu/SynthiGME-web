@@ -697,7 +697,8 @@ export class AudioSettingsModal {
   /** Lo que dice el contexto en marcha, no lo elegido. Devuelve su colchón en ms, o 0 si no lo dice. */
   _pintarLoQueTarda() {
     const v = this._vista, ctx = this._contexto();
-    const colchon = 1000 * (ctx?.baseLatency || 0), hastaSonar = 1000 * (ctx?.outputLatency || 0);
+    // Con los 16 canales hay tarjetas virtuales y otra detrás, que el contexto no cuenta: decía 39 ms y eran 77
+    const colchon = 1000 * (ctx?.baseLatency || 0), hastaSonar = this.outputMode === 'multichannel' ? 0 : 1000 * (ctx?.outputLatency || 0);
     const suya = v.latencia.control.querySelector('[data-de-la-prueba]');
     if (suya) suya.textContent = t('audio.latency.fromTest', { ms: Math.round(1000 * suya.value) });
     v.ahoraFila.hidden = !colchon && !hastaSonar;

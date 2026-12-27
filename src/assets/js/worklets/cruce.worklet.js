@@ -16,6 +16,10 @@
  * de cada bloque; «cruce-entra», al empezar un tirón, busca el que va a la par y mira cuánto había
  * escrito antes de él. Son muestras contadas, no una estimación.
  *
+ * Con un tirón de varios bloques del sistema, las dos tarjetas pueden pedirlo cada una en un bloque distinto, según
+ * cuándo se abrieron, y así se quedan: la que pide después suena después. Ese rato se mide y se descuenta. Es siempre un número
+ * entero de bloques si el tirón también lo es, y de eso se ocupa `comoLatencyHint()`.
+ *
  * Tras medio minuto de silencio, Chromium suelta la tarjeta y sigue con un reloj suyo; al volver a
  * sonar, el cruce tardaba medio segundo en colocarse otra vez, y la segunda tarjeta callaba. Por eso
  * nunca sale silencio del todo: una gota que ninguna tarjeta llega a sacar.
@@ -34,6 +38,7 @@ const TIRONES = 12;   // los que se miran antes de colocarse
 const TROPIEZOS = 2;  // los que se aguantan antes de retrasarse más; uno suelto le pasa a cualquiera
 const APARTE = 1000;  // ms entre dos tropiezos para que sean dos
 const TOPE = 4;       // tirones de retraso, como mucho
+const PASO = 512;    // el rato entre las dos tarjetas se cuenta de tanto en tanto: menos es que el ordenador ha tardado
 const GOTA = 1e-10;   // -200 dB: el paso más pequeño de una tarjeta de 24 bits es mil veces mayor
 
 /** Copia un bloque de un anillo, que puede dar la vuelta. */
@@ -146,8 +151,8 @@ class CruceEntra extends AudioWorkletProcessor {
   empezarTiron(escritas, ahora) {
     this.tirones.push(this.tiron);
     this.tiron = 0;
-    const parado = this.antesDelTiron(escritas, ahora);
-    this.vistos.push((parado - this.leida) | 0);
+    const { antes, tarde } = this.antesDelTiron(escritas, ahora);
+    this.vistos.push((antes + tarde - this.leida) | 0);
     if (this.vistos.length < TIRONES) return;
     // El que más se repite: si un tirón llega tarde, ese no cuenta
     const veces = new Map();
@@ -160,7 +165,10 @@ class CruceEntra extends AudioWorkletProcessor {
     if (cuantas > TIRONES / 2 && this.escribe(escritas)) this.colocar(detras, mayor);
   }
 
-  /** Lo que había escrito «cruce-sale» antes de empezar el tirón que va a la par de este. */
+  /**
+   * Lo que había escrito «cruce-sale» `antes` de empezar el tirón que va a la par de este, y cuántas muestras más
+   * `tarde` ha empezado este (menos de cero, si antes).
+   */
   antesDelTiron(escritas, ahora) {
     const hora = (n) => this.horas[((n - BLOQUE) & (ANILLO - 1)) / BLOQUE];
     const principio = (n) => {
@@ -173,8 +181,11 @@ class CruceEntra extends AudioWorkletProcessor {
     const ultimo = principio(escritas);
     const anterior = principio((ultimo - BLOQUE) | 0);
     // ¿Es el de ahora, que ya ha empezado, o el de antes, y el de ahora está por empezar?
-    const esEste = ahora - hora(ultimo) < (hora(ultimo) - hora(anterior)) / 2;
-    return esEste ? (ultimo - BLOQUE) | 0 : escritas;
+    const hace = ahora - hora(ultimo);
+    const cada = hora(ultimo) - hora(anterior);
+    const esEste = hace < cada / 2;
+    const ms = esEste ? hace : hace - cada;
+    return { antes: esEste ? (ultimo - BLOQUE) | 0 : escritas, tarde: PASO * Math.round(ms * sampleRate / 1000 / PASO) };
   }
 
   /** ¿Sigue llegando sonido del otro contexto? */
@@ -190,7 +201,7 @@ class CruceEntra extends AudioWorkletProcessor {
    */
   colocar(detras, mayor) {
     let retraso = Math.max(Atomics.load(this.cuenta, 1), mayor + this.bloque);
-    if (this.tropiezos >= TROPIEZOS && retraso < TOPE * mayor) retraso += mayor;
+    if (this.tropiezos >= TROPIEZOS && retraso < TOPE * mayor && retraso + 2 * mayor < ANILLO) retraso += mayor;
     const aparte = detras - retraso;
     // Ya colocado, una medida sola no basta para dar un salto
     if (this.colocado && aparte !== this.sospecha) {

@@ -125,6 +125,8 @@ const PASOS = {
     pw([...cables.map(([d, t]) => `pw-link -d '${d}' '${t}'`), ...micros.map(([d, t]) => `pw-link '${d}' '${t}'`)].join('; '));
   },
   /** Lo de Out 1 y lo de Pan 1-4, que van por tarjetas distintas, ¿a la vez? El mismo chasquido por las dos. */
+  // Con el modo elegido ya, sin pasar por Ajustes: vale para la siguiente apertura
+  async guardar(par) { const [k, v] = par.split('='); await p.evaluate(([k, v]) => localStorage.setItem(`synthigme-${k}`, v), [k, v]); },
   async desfase() {
     await p.evaluate(() => { const e = window._synthApp.engine, c = e.audioCtx, s = window.__chasquido = c.createBufferSource(); s.buffer = c.createBuffer(1, 48000, 48000); s.buffer.getChannelData(0)[0] = 0.5; s.loop = true; s.connect(e.merger, 0, 0); s.connect(e.merger, 0, 4); s.start(); });
     await espera(2000);

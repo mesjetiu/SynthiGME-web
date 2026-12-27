@@ -195,7 +195,7 @@ await mide('mazo', async () => {
 // El gong solo, a la derecha: cuántas veces cae, según Voltage 2, y qué parciales trae
 await mide('gong', async () => {
   const r = {}, T = S.taller; T.pon('gong');
-  for (const v of [9, 9.5, 10]) { S.m('azar/voltage2', v); await S.espera(300); const d = (await S.altavoces(70000))[1], g = S.golpes(d, 4); r[`Voltage 2 a ${v}`] = `${g.dice}; ${S.db(S.rms(d))} dB, pico ${S.pico(d)}\n      ${g.en.length ? S.parciales(d, g.en[0] + 1) : ''}`; }
+  for (const v of [7.5, 8, 8.5, 9]) { S.m('azar/voltage2', v); await S.espera(300); const d = (await S.altavoces(70000))[1], g = S.golpes(d, 4); r[`Voltage 2 a ${v}`] = `${g.dice}; ${S.db(S.rms(d))} dB, pico ${S.pico(d)}\n      ${g.en.length ? S.parciales(d, g.en[0] + 1) : ''}`; }
   return r;
 });
 // La obra paso a paso

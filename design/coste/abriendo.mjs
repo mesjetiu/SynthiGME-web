@@ -4,17 +4,19 @@
 //   Los abre seguidos en la misma página: el primero, con el Synthi recién encendido; los demás, con el anterior puesto. Repetir uno en la lista dice
 //   si lo que cuesta es la primera vez o es siempre.    veces: páginas nuevas · PANTALLA=4 frena también lo que no es sonido
 //   ANTES='<código>'   se ejecuta en la página ya encendida, antes del primero: para probar qué pasa si algo se prepara o se quita
+//   CRONO=<fichero>    además, cronometra por dentro lo que tarda en crearse y en calcularse cada módulo (cronometro.mjs); se lee con primeras.mjs
 //   BLOQUES=1          además, los bloques más caros de cada apertura · CHROMIUM=<ruta> como en huecos.mjs
 // Un sonido que va sobrado calcula cada colchón en la mitad de lo que dura (50 %). Pasado el 100 va tarde; hueco no siempre hay, que el
 // navegador guarda algo más de un colchón: los que cuenta él van al principio de cada línea.
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { hilos } from './aplicacion.mjs';
 import { dentroDeUnGrupo, frenar } from './freno.mjs';
+import { ANTES_DE_LA_PAGINA, CABECERAS, cronometrar } from './cronometro.mjs';
 
-const { FRENO, PANTALLA, ANTES, BLOQUES, NUCLEO = '5' } = process.env;
+const { FRENO, PANTALLA, ANTES, BLOQUES, CRONO, NUCLEO = '5' } = process.env;
 const [web = '../../src', cuales = 'ritmo,secuencia,viento,ritmo,secuencia,viento', ms = '100', veces = '1'] = process.argv.slice(2);
 const espera = (t) => new Promise(r => setTimeout(r, t)), grupo = FRENO && dentroDeUnGrupo();
 const cache = `${homedir()}/.cache/ms-playwright`;
@@ -29,7 +31,7 @@ const APUNTA = `registerProcessor('apunta', class extends AudioWorkletProcessor 
   process() { if (this.n < this.d.length) { this.d[this.n++] = currentFrame / 128; this.d[this.n++] = Date.now(); } return true; } })`;
 
 for (let v = 0; v < +veces; v++) {
-  const { page, cerrar } = await abrir({ web, almacen: { 'synthigme-latency-mode': String(ms / 1000) } });
+  const { page, cerrar } = await abrir({ web, almacen: { 'synthigme-latency-mode': String(ms / 1000) }, ...(CRONO && { antes: ANTES_DE_LA_PAGINA, cabeceras: CABECERAS }) });
   let quitar;
   try {
     const porTanda = await page.evaluate(async (apunta) => {
@@ -40,13 +42,14 @@ for (let v = 0; v < +veces; v++) {
       new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__larga = Math.max(window.__larga ?? 0, e.duration); }).observe({ type: 'longtask' });
       return Math.round(c.baseLatency * c.sampleRate / 128);
     }, APUNTA);
+    const crono = CRONO && await cronometrar(page);
     const hilo = [...hilos()].filter(([, h]) => /Realtime Audio/.test(h.nombre)).sort((a, b) => b[1].ns - a[1].ns)[0];
     if (grupo) quitar = frenar(grupo, [hilo[0].split('/')[1]], { veces: +FRENO, nucleo: +NUCLEO });
     if (PANTALLA) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +PANTALLA });
     await espera(3000);
     if (ANTES) { await page.evaluate(`(async () => { const app = window._synthApp, c = app.engine.audioCtx; ${ANTES} })()`); await espera(3000); }
     const recoge = () => page.evaluate(() => new Promise(r => { window.__apunta.port.onmessage = (e) => r([...e.data]); window.__apunta.port.postMessage(0); }));
-    await recoge();
+    await recoge(); await crono?.();
     for (const id of cuales.split(',')) {
       const huecos = () => page.evaluate(() => window._synthApp.engine.audioCtx.playbackStats?.underrunEvents);
       await espera(1000);
@@ -64,6 +67,7 @@ for (let v = 0; v < +veces; v++) {
       }
       const tras = tandas.filter(x => x.t + 100 > 0), normal = tras.slice(-30).map(x => x.dura).sort((x, y) => x - y)[15];
       console.log(`${id.padEnd(10)} ${String(z - h).padStart(3)} huecos · tandas de ${(porTanda * 128 / 48).toFixed(0)} ms, en %: ${tras.slice(0, 14).map(x => x.dura.toFixed(0).padStart(3)).join(' ')} … normal ${normal?.toFixed(0)}, de más de 100: ${tras.filter(x => x.dura > 100).map(x => `${x.t} ms`).slice(0, 8).join(', ') || 'ninguna'} · puesto a los ${puesto - pedido} ms, pantalla parada ${larga.toFixed(0)}`);
+      if (CRONO) { const l = await crono(); writeFileSync(`${CRONO}-${v}-${id}-${pedido}.json`, JSON.stringify({ pedido, porTanda, cero, ms, l })); }
       if (BLOQUES) { const caros = b.slice(1).map((x, i) => [x[1] - b[i][1], x[1] - pedido, x[0] % porTanda === cero]).filter(x => !x[2] && x[1] > 0).sort((x, y) => y[0] - x[0]).slice(0, 8); console.log('           bloques más caros: ' + caros.map(x => `${x[0]} ms (a los ${x[1]})`).join(', ')); }
     }
   } finally { quitar?.(); await cerrar(); }

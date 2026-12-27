@@ -33,6 +33,9 @@ before(async () => {
   for (const k of ['window', 'document', 'localStorage', 'CustomEvent', 'MutationObserver', 'Element', 'HTMLElement', 'Event']) poner(k, k === 'window' ? w : w[k]);
   poner('ResizeObserver', class { observe() {} disconnect() {} });
   poner('fetch', async () => ({ text: async () => SVG }));
+  poner('requestAnimationFrame', (f) => setTimeout(f, 5));
+  poner('cancelAnimationFrame', clearTimeout);
+  Object.assign(w.Element.prototype, { setPointerCapture() {}, releasePointerCapture() {} });
   w.__synthNavLocks = { panLocked: false, zoomLocked: false };
   w.__synthAnimateToPanel = (a) => idas.push(a);
   w.Element.prototype.getBoundingClientRect = function () { return { x: 0, y: 0, left: 0, top: 0, right: ancho, bottom: 100, width: ancho, height: 100 }; };
@@ -145,6 +148,73 @@ describe('El teclado en el mueble: de quién es el toque', () => {
     assert.equal(ventana.isKeyboardOpen(), false);
     assert.deepEqual(idas, []);
   });
+});
+
+describe('El menú: en la madera, nunca en las teclas (Carlos, 27-dic-2026)', () => {
+  const FUERA = 150;     // las teclas de esta prueba llegan hasta 100
+  const manda = (el, tipo, { y = FUERA, pointerType = 'touch', pointerId = 1, isPrimary = true, x = 50 } = {}) => {
+    const e = new dom.window.MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+    for (const [k, v] of Object.entries({ pointerType, pointerId, isPrimary })) Object.defineProperty(e, k, { value: v });
+    el.dispatchEvent(e);
+    return e;
+  };
+  const menu = () => $('.keyboard-context-menu');
+  const sitios = [['en su ventana', () => ventana.openKeyboard()], ['en el mueble', () => {}]];
+  beforeEach(() => menu()?.remove());
+  after(() => menu()?.remove());
+
+  for (const [donde, poner] of sitios) {
+    it(`${donde}, el dedo quieto en una tecla mantiene la nota y no abre nada; ni el botón derecho`, async () => {
+      poner();
+      const notas = [];
+      const oir = (e) => notas.push(e.detail.type);
+      document.addEventListener('synth:keyboardMIDI', oir);
+      manda($('#upper-C4'), 'pointerdown', { y: 50 });
+      // El que manda Android, y el de un navegador que no dice de quién es
+      for (const pointerType of ['touch', undefined, 'mouse']) {
+        assert.equal(manda($('#upper-C4'), 'contextmenu', { y: 50, pointerType }).defaultPrevented, true, 'ni el del navegador');
+        assert.equal(menu(), null);
+      }
+      // La rendija entre dos teclas también suena: cuenta el sitio, no lo que haya dibujado
+      manda($('#front-panel rect'), 'contextmenu', { y: 50 });
+      await dormir(700);
+      assert.equal(menu(), null);
+      assert.deepEqual(notas, ['noteon']);
+      manda($('#upper-C4'), 'pointerup', { y: 50 });
+      assert.deepEqual(notas, ['noteon', 'noteoff']);
+      document.removeEventListener('synth:keyboardMIDI', oir);
+    });
+
+    it(`${donde}, en la madera sale: con el dedo, lo mande el navegador o no, y con el botón derecho`, async () => {
+      poner();
+      const madera = $('#front-panel rect');
+      manda(madera, 'contextmenu', { pointerType: 'mouse' });
+      assert.ok(menu());
+      menu().remove();
+      manda(madera, 'pointerdown');
+      await dormir(700);
+      const uno = menu();
+      assert.ok(uno, 'sin contextmenu, como en un iPhone');
+      manda(madera, 'contextmenu');
+      assert.equal(menu(), uno, 'el del navegador, detrás, no abre otro');
+      manda(madera, 'pointerup');
+      assert.equal(menu(), uno);
+    });
+
+    it(`${donde}, un dedo que se mueve, o que acompaña a otro, no pide el menú`, async () => {
+      poner();
+      const madera = $('#front-panel rect');
+      manda(madera, 'pointerdown');
+      manda(madera, 'pointermove', { x: 70 });
+      await dormir(700);
+      assert.equal(menu(), null);
+      manda(madera, 'pointerup');
+      manda(madera, 'pointerdown', { pointerId: 2, isPrimary: false });
+      await dormir(700);
+      assert.equal(menu(), null);
+      manda(madera, 'pointerup', { pointerId: 2 });
+    });
+  }
 });
 
 describe('La fuerza de un dedo', () => {

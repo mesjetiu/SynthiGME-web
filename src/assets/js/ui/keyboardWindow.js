@@ -24,6 +24,7 @@ import { alCambiarTecla, teclasBajadas } from '../core/teclasDeAqui.js';
 import { midiLearnManager } from '../midi/midiLearnManager.js';
 import { midiAccess } from '../midi/midiAccess.js';
 import { calladoEnConcierto } from '../utils/modoConcierto.js';
+import { pulsacionLarga } from '../utils/pulsacionLarga.js';
 import { dentroDeLoLibre, sitioDeMenu, zonaLibre } from '../utils/zonaLibre.js';
 
 // ─── Constantes ─────────────────────────────────────────────────────────────
@@ -62,9 +63,12 @@ const DRAG_SELECTORS = [
 /** Selectores de teclas (para feedback visual, NO arrastrables) */
 const KEY_SELECTOR = '.white-key, .black-key';
 
-/** Selectores de grupo de teclado superior/inferior */
-const UPPER_KB_SELECTOR = '#keyboard-upper';
-const LOWER_KB_SELECTOR = '#keyboard-lower';
+/** Los dos teclados: las teclas y lo que asoma entre ellas */
+const KEYBOARDS_SELECTOR = '#keyboard-upper, #keyboard-lower';
+
+/** La pulsación larga que abre el menú en la madera: cuánto, y lo que puede temblar el dedo */
+const LONG_PRESS_MS = 500;
+const QUIETO_PX = 10;
 
 /** IDs lógicos para MIDI Learn */
 const KEYBOARD_UPPER_ID = 'keyboard-upper';
@@ -170,6 +174,9 @@ const RETENIDA = 'retenida';
  */
 let _releaseKeyFn = null;
 
+/** Qué tecla hay en un punto de la pantalla (closure de _setupKeyFeedback). @type {Function|null} */
+let _teclaEnFn = null;
+
 /**
  * Libera todas las teclas retenidas por latch/legato.
  * Se llama al cambiar modo o al cerrar el teclado.
@@ -232,13 +239,7 @@ export function initKeyboardWindow() {
  */
 export function ponerSitioDelTeclado(el, { vivo }) {
   sitio = { el, vivo };
-  el.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-    const which = _detectKeyboard(e.target);
-    // Un dedo que mantiene una nota no está pidiendo el menú: ese, en la madera o en el cuero
-    if ((which && e.pointerType === 'touch') || calladoEnConcierto(e)) return;
-    _showContextMenu(e.clientX, e.clientY, which);
-  });
+  _escucharMenu(el);
 }
 
 /** El dibujo, a la ventana si está abierta, y si no a su sitio en el mueble. */
@@ -396,7 +397,7 @@ function _createContainer() {
       _setupKeyFeedback();
       for (const clave of teclasBajadas()) _pintarPropia(clave, 1);
       for (const clave of pulsados.ajenas()) _pintarAjena(clave);
-      _setupContextMenu();
+      _escucharMenu(container);
       _setupResize();
     })
     .catch(err => console.warn('[KeyboardWindow] Failed to load keyboards.svg:', err));
@@ -581,6 +582,8 @@ function _setupKeyFeedback() {
 
   // Exponer releaseKey para que _releaseAllLatched pueda usarla
   _releaseKeyFn = releaseKey;
+  // Y qué tecla hay en un punto, para el menú: la rendija entre dos también suena
+  _teclaEnFn = (x, y) => { rebuildKeyCache(); return hitTestKey(x, y); };
 
   /**
    * Procesa un punto: compara con la tecla previa y actualiza estado visual.
@@ -746,16 +749,8 @@ const ICON_MIDI_UNLEARN = `<svg viewBox="0 0 24 24" width="16" height="16" fill=
   <circle cx="12" cy="15" r="1.2" fill="currentColor"/>
 </svg>`;
 
-/**
- * Detecta a qué teclado pertenece un elemento SVG.
- * @param {Element} target
- * @returns {'upper'|'lower'|null}
- */
-function _detectKeyboard(target) {
-  if (target.closest(UPPER_KB_SELECTOR)) return 'upper';
-  if (target.closest(LOWER_KB_SELECTOR)) return 'lower';
-  return null;
-}
+/** ¿Es de uno de los dos teclados, y no de la caja? @param {Element} target */
+const _enTeclado = (target) => !!target.closest(KEYBOARDS_SELECTOR);
 
 /**
  * Devuelve el controlInfo para MIDI Learn de un teclado.
@@ -773,13 +768,43 @@ function _keyboardControlInfo(which) {
   };
 }
 
-function _setupContextMenu() {
-  container.addEventListener('contextmenu', (e) => {
+/**
+ * El menú sale en la madera y el cuero, nunca en las teclas: ahí el dedo quieto mantiene una nota
+ * (y el botón derecho tampoco lo abre, que es lo mismo). Sale con el `contextmenu` del navegador o,
+ * donde un dedo no lo da (iPhone), con una pulsación larga contada aquí.
+ * @param {HTMLElement} el la ventana, o el sitio del teclado en el mueble
+ */
+function _escucharMenu(el) {
+  const enTeclas = (e) => _enTeclado(e.target) || !!_teclaEnFn?.(e.clientX, e.clientY);
+  /** El dedo que lleva un rato en la madera: dónde cayó, y cómo olvidarlo */
+  let dedo = null;
+  /** Ya lo ha abierto la pulsación de aquí: el del mismo dedo que mande el navegador sobra */
+  let yaAbierto = false;
+  const olvidar = () => { dedo?.anular(); dedo = null; };
+
+  el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    if (calladoEnConcierto(e)) return;
-    const which = _detectKeyboard(e.target);
-    _showContextMenu(e.clientX, e.clientY, which);
+    olvidar();
+    if (yaAbierto || enTeclas(e) || calladoEnConcierto(e)) return;
+    _showContextMenu(e.clientX, e.clientY);
   });
+  el.addEventListener('pointerdown', (e) => {
+    olvidar();
+    yaAbierto = false;
+    // Con otro dedo puesto se está tocando: el que cae en la madera no pide nada
+    if (e.pointerType !== 'touch' || !e.isPrimary || enTeclas(e) || calladoEnConcierto(e)) return;
+    const { pointerId: id, clientX: x, clientY: y } = e;
+    dedo = { id, x, y, anular: pulsacionLarga(LONG_PRESS_MS, () => {
+      dedo = null;
+      yaAbierto = true;
+      _showContextMenu(x, y);
+    }) };
+  });
+  // En la página entera: el que arrastra la ventana, o se va de ella, también se ha movido
+  document.addEventListener('pointermove', (e) => {
+    if (dedo?.id === e.pointerId && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > QUIETO_PX) olvidar();
+  }, true);
+  for (const fin of ['pointerup', 'pointercancel']) document.addEventListener(fin, olvidar, true);
 }
 
 /** @type {HTMLDivElement|null} */
@@ -788,23 +813,22 @@ let contextMenu = null;
 /**
  * @param {number} x
  * @param {number} y
- * @param {'upper'|'lower'|null} keyboardSide - null si clic en housing
  */
-function _showContextMenu(x, y, keyboardSide) {
+function _showContextMenu(x, y) {
   _hideContextMenu();
 
   contextMenu = document.createElement('div');
   contextMenu.className = 'keyboard-context-menu';
 
-  // ── MIDI Learn items (si estamos sobre un teclado) ──
-  if (keyboardSide && midiAccess.supported) {
+  // ── MIDI Learn, de los dos teclados: en las teclas no hay menú que diga cuál ──
+  for (const keyboardSide of midiAccess.supported ? ['upper', 'lower'] : []) {
     const controlInfo = _keyboardControlInfo(keyboardSide);
     const existingMapping = midiLearnManager.getMappingForControl(controlInfo);
 
     // "MIDI Learn"
     const learnItem = document.createElement('div');
     learnItem.className = 'keyboard-context-menu__item';
-    learnItem.innerHTML = `${ICON_MIDI}<span>${t('contextMenu.midiLearn', 'MIDI Learn')}</span>`;
+    learnItem.innerHTML = `${ICON_MIDI}<span>${t('contextMenu.midiLearn', 'MIDI Learn')}: ${controlInfo.label}</span>`;
     learnItem.addEventListener('click', () => {
       _hideContextMenu();
       midiLearnManager.startLearn(controlInfo);

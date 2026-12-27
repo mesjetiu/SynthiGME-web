@@ -1121,7 +1121,7 @@ la regleta de conectores, que es la misma etiqueta. El código de la maqueta ya 
   el sonido, el MIDI y la sala no se han tocado.
 - **Los toques**: de lejos, acercan. Plano y con 300 px de ancho o más, suena, y los dedos que empiezan en una tecla no mueven ni amplían la
   vista: se hacen acordes. Doble toque en la madera o el cuero, vuelta a la vista general. En el modo Ventanas, un toque lo saca.
-- **En el mueble, mantener una tecla no saca el menú**; se saca desde el cuero, la madera o con el botón derecho. En la ventana, como siempre.
+- **Mantener una tecla no saca el menú**, ni en el mueble ni en la ventana, ni tampoco el botón derecho sobre ella (27-dic-2026); se saca desde el cuero o la madera, y ahí está el MIDI Learn de los dos teclados.
 - **Las teclas pulsadas** se ven también de lejos y en perspectiva, con otro tono las de otro aparato de la sala.
 - El teclado está 850 mm por delante y con 8° de caída. Más cerca de la puerta o más inclinado, el reposabrazos tapa el teclado de arriba.
 - Los pies quedan más abajo que el mueble y cuentan en `altoConPie`: alejado del todo, todo se ve un 13 % más pequeño en el móvil

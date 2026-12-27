@@ -242,6 +242,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Mantener el dedo en una tecla ya no abre el menú del teclado**, tampoco en su ventana: la nota sigue el tiempo que sea. El menú sale en la madera y el cuero, con la pulsación larga (ahora también en el iPhone) o el botón derecho,
+  y desde ahí se elige el MIDI Learn de cualquiera de los dos teclados.
 - **En el móvil, el sonido con el secuenciador iba a saltos**: ahora se prepara con 100 ms de adelanto, en vez de 20. Quedan huecos sueltos, muchos menos; a cambio, el sonido tarda unos 80 ms más en responder al dedo (se elige en Ajustes → Audio).
 - **El sonido gasta un poco menos**, un 4 % con el secuenciador en marcha: lo que no lleva ningún pin ya no se calcula. Suena igual.
 - **El teclado bajo la mesa, también sin WebGL**: en los equipos sin aceleración gráfica quedaba su hueco vacío. Ahora se ve igual, en su sitio, y las teclas bajan.

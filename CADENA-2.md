@@ -41,7 +41,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **a medias** (25-dic-2026): se sabe qué lo corta, falta el arreglo (F1b, abajo) |
 | **F1b** | **El sonido que se corta en el móvil, segunda parte: que lo dormido salga del grafo (punto 2 de su lista), medido en el PC** | **hecho** (25-dic-2026): recién abierto, el hilo del sonido gasta en el PC lo mismo que un audio vacío |
 | **F1c** | **El sonido, a saltos en el móvil de Carlos, sobre todo con el secuenciador en marcha** (lo ha oído él el 27-dic-2026, en la web instalada y en la aplicación de Android): medirlo allí, encontrar qué lo corta y arreglarlo. Y lo que quedaba: tocar mandos y maximizar | **a medias, publicado** (27-dic-2026): la causa, y 100 ms de colchón en los móviles; de 5-203 huecos por minuto a 0-5. Lo que falta, F1d a F1f |
-| **F1d** | **Que el sonido gaste menos, sin que cambie, para volver a una latencia corta** y tocar los teclados: reproducir los cortes en el PC frenándolo, qué gasta de verdad, probado quitando partes, y el recorte que más dé, publicado | **en curso** (27-dic-2026). Nada más va por delante: lo ha dicho Carlos |
+| **F1d** | **Que el sonido gaste menos, sin que cambie, para volver a una latencia corta** y tocar los teclados: reproducir los cortes en el PC frenándolo, qué gasta de verdad, probado quitando partes, y el recorte que más dé, publicado | **a medias, publicado** (27-dic-2026): cuatro quintos del gasto son los módulos, no el navegador; primer recorte, un 4 % menos. Sin medir en el móvil, y el colchón más corto, sin saber |
 | **F1e** | Lo que F1d deje: los demás recortes, los huecos al abrir un sonido, y pasar por el móvil las obras, los mandos, el maximizar y la aplicación | pendiente, detrás de F1d |
 | **F1f** | Como en un concierto: varias personas en la sala tocando a la vez un buen rato, y el sonido saliendo de un ordenador de potencia media: cero huecos | pendiente, detrás de F1e |
 | **F2** | **La latencia, medida por el propio Synthi**: en Ajustes → Audio, una prueba en silencio que busca la mejor para ese aparato y la propone | pendiente, detrás de K2 |
@@ -350,6 +350,13 @@ trabajo pediría alrededor del 100 %. Y no lo gastan los módulos: en la traza, 
 - **Sin comprobar**: en Firefox no se ha podido oír ni medir (sin tarjeta de sonido, aquí no arranca el audio). Allí los worklets sueltos pueden seguir corriendo: suena igual, pero quizá no se ahorre.
 
 **Lo que falta** (F1d, el punto 3; F1e, el 1, el 2 y lo que quede del 3; F1f, el 4):
+0. **F1d dejó esto, por orden de lo que puede dar** (`ritmo`, 13,1 % de un núcleo de PC; números en `design/coste/LEEME.md`, «En qué se va»). El objetivo es bajar los 100 ms de colchón, que se puedan tocar los teclados:
+   - **Un banco que cuente huecos en casa.** Lo primero: sin él no se sabe qué colchón aguanta. `FRENO` 4 y 6 no lo distinguen, y 8 lo hunde todo. Buscar entre 6 y 8, y contar los huecos por otro lado que el reloj.
+   - **Los filtros**, 4,5: `synthiFilter.worklet.js`, `process` (290), `_pasoBajo` (222) y `_pasoAlto` (243). **El secuenciador**, 2,3: `sequencer.worklet.js`, `process` (234) y `_advanceClock` (366). Qué se hace por muestra que valga
+     una vez por bloque, comparando muestra a muestra. Sin mirar aún.
+   - **Por qué un módulo gasta dentro del Synthi el triple que solo** (visto en el ruido). Si es por saltar de uno a otro, juntar los que van seguidos.
+   - Las ganancias que quedan, unas 90: como mucho, punto y medio. Cada parámetro de un worklet, 0,03.
+   - `renderSizeHint` (bloques de más de 128): sin comprobar.
 1. `capacitor/pruebas/cortes.mjs` con el Synthi delante, un minuto quieto y otro tocando mandos, con lo de ahora. Antes, recién abierto, un 34-38 % de un núcleo grande. Con el permiso de Carlos para ese momento.
 2. Si aún hay vacíos, ver qué hace la página al tocar un mando y al maximizar, y aligerarlo si ocupa mucho.
 3. **Lo primero de todo** (Carlos, 27-dic-2026: el sonido es la prioridad, sin perder calidad): **rebajar el gasto**. Con 100 ms de colchón en los móviles, ya puesto, quedan de 0 a 5 huecos por minuto con el secuenciador

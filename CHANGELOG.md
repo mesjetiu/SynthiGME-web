@@ -243,6 +243,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Corregido
 - **En el móvil, el sonido con el secuenciador iba a saltos**: ahora se prepara con 100 ms de adelanto, en vez de 20. Quedan huecos sueltos, muchos menos; a cambio, el sonido tarda unos 80 ms más en responder al dedo (se elige en Ajustes → Audio).
+- **El sonido gasta un poco menos**, un 4 % con el secuenciador en marcha: lo que no lleva ningún pin ya no se calcula. Suena igual.
 - **El teclado bajo la mesa, también sin WebGL**: en los equipos sin aceleración gráfica quedaba su hueco vacío. Ahora se ve igual, en su sitio, y las teclas bajan.
 - **Las ventanas de los paneles, con el dedo**: al pasar de dos dedos a uno, el que queda la sigue moviendo, sin salto; poner el segundo ya no la devuelve a donde estaba, y levantar los dos juntos ya no la cierra. Y los mandos de las orillas
   se tocan: los tapaban los bordes de estirarla, que ahora van por el marco.

@@ -78,6 +78,22 @@ Chrome, un móvil con dos núcleos grandes y seis pequeños (un tercio de su fue
 O sea, **unos cuatro quintos son los módulos**. Y entrar en un worklet que no hace nada es barato (`entrar.mjs`, diez iguales, en tanto por ciento de un núcleo cada uno): vacío, 0,06; por cada entrada, 0,01, lleve señal o ceros;
 por cada parámetro, 0,03, sea `a-rate` o `k-rate`; 14 canales de salida, 0,15 más. Una ganancia, 0,025.
 
+**Un ruido, solo y sin el Synthi, gasta 0,34, y diez, 0,23 cada uno**; dentro de `ritmo`, unos 0,9. Falta saber por qué: puede ser la memoria del procesador, que se enfría entre módulo y módulo, y entonces juntarlos en un worklet daría
+más que afinar cada uno. No está comprobado.
+
+**Primer recorte** (`utils/tomas.js`): las 32 tomas del secuenciador y las envolventes cuelgan del worklet solo mientras tienen un pin, y el canal dormido se lleva fuera su reparto por las salidas. Seis tandas alternadas de `ritmo`:
+
+| | Antes | Ahora |
+|---|---|---|
+| Gasto, de media | 13,71 | **13,12** (un 4 % menos; menos en las seis) |
+| Nodos por bloque | 143 | 114 |
+| Encendido y callado | 59 nodos | 51 nodos, el mismo gasto |
+
+Suena igual: con las tomas sueltas o a ceros, el secuenciador y la envolvente dan lo mismo muestra a muestra (`tomas.test.js`); los chasquidos y lo dormido, como antes. **Sin medir en un móvil.**
+
+**El PC frenado todavía no sirve de banco para el colchón.** Con `FRENO` 4 y 6, `ritmo` va al 100 % del reloj con cualquier colchón, de 10 a 100 ms, antes y ahora; con 8 se hunde con todos (del 60 al 85 %, sin orden). El reloj no ve un hueco
+suelto, y Chromium 143, aquí, no da la cuenta (`playbackStats`). Hace falta otra manera de contarlos; y el freno reparte el tiempo a trozos de un milésimo, que no es lo que hace un móvil al pasar el hilo de un núcleo grande a uno pequeño.
+
 ## Cada módulo
 
 Uno solo, sin contar lo que pone el navegador. «Antes», donde ha cambiado.

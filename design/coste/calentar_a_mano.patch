@@ -1,21 +1,59 @@
+diff --git a/src/assets/js/app.js b/src/assets/js/app.js
+index a95295b7..58d82e04 100644
+--- a/src/assets/js/app.js
++++ b/src/assets/js/app.js
+@@ -210,7 +210,7 @@ import { midiLearnManager } from './midi/midiLearnManager.js';
+ import { initMIDILearnOverlay } from './midi/midiLearnOverlay.js';
+ import { montarPanelD } from './ui/panelD.js';
+ import { iniciarLlave } from './ui/llave.js';
+-import { abrirApagado, iniciarEncendido } from './encendido.js';
++import { abrirApagado, calentarAlSonar, iniciarEncendido } from './encendido.js';
+ import { initGlowManager, flashGlow } from './ui/glowManager.js';
+ import { loadSvgInline } from './ui/svgInlineLoader.js';
+ import { SignalFlowHighlighter } from './ui/signalFlowHighlighter.js';
+@@ -1782,7 +1782,9 @@ window.addEventListener('DOMContentLoaded', async () => {
+       });
+       document.addEventListener('synth:sinSalida', () => showToast(t('toast.audioNoOutput'), { level: 'warning', duration: 10000 }));
+       document.addEventListener('synth:conSalida', () => showToast(t('toast.audioRecovered'), { level: 'success', duration: 4000 }));
+-      window._synthApp.ensureAudio().catch((err) => {
++      const sonando = window._synthApp.ensureAudio();
++      calentarAlSonar(sonando);
++      sonando.catch((err) => {
+         log.error('Error al inicializar audio:', err);
+         avisarSinAudio();
+         telemetryTrackEvent('audio_fail', { message: err?.message || String(err) });
 diff --git a/src/assets/js/encendido.js b/src/assets/js/encendido.js
-index d40f3f68..07183f09 100644
+index d40f3f68..21f775b3 100644
 --- a/src/assets/js/encendido.js
 +++ b/src/assets/js/encendido.js
 @@ -12,6 +12,7 @@
   * se enciende y hace de mando a distancia, sin sonar.
   */
  
-+import { calentar, dejarDeCalentar } from './utils/calentar.js';
++import { calentarCuando, dejarDeCalentar } from './utils/calentar.js';
  import { isEncendido, setEncendido } from './utils/corriente.js';
  import { STORAGE_KEYS } from './utils/constants.js';
  import { createLogger } from './utils/logger.js';
-@@ -51,11 +52,14 @@ export async function encender() {
+@@ -49,13 +50,26 @@ export async function encender() {
+   app._multicanal?.otro.resume().catch(() => {});
+   engine.seguirLaLlave();
    // Puede quedar en marcha el arranque de cuando estaba apagado, que no pasa de montar
-   await app._ensureAudioPromise;
-   await app.ensureAudio();
-+  // Sin esperarlo: el Synthi ya está encendido
-+  if (isEncendido() && engine.workletReady) calentar(engine.audioCtx);
+-  await app._ensureAudioPromise;
+-  await app.ensureAudio();
++  const listo = Promise.resolve(app._ensureAudioPromise).then(() => app.ensureAudio());
++  calentarAlSonar(listo);
++  await listo;
++}
++
++/**
++ * Que el primer sonido no se atasque (utils/calentar.js). También al abrir, si se abre encendido: entonces `listo` llega con
++ * el primer toque. No se espera: el Synthi ya está encendido.
++ * @param {Promise} listo - el arranque del sonido
++ */
++export function calentarAlSonar(listo) {
++  if (!app || !isEncendido()) return;
++  const { engine } = app;
++  calentarCuando(listo, () => (isEncendido() && engine.workletReady ? engine.audioCtx : null));
  }
  
  export async function apagar() {
@@ -108,10 +146,10 @@ index 05c3d04f..7e8b6d00 100644
      await app.ensureAudio?.();
 diff --git a/src/assets/js/utils/calentar.js b/src/assets/js/utils/calentar.js
 new file mode 100644
-index 00000000..be28910f
+index 00000000..0d4c0a42
 --- /dev/null
 +++ b/src/assets/js/utils/calentar.js
-@@ -0,0 +1,268 @@
+@@ -0,0 +1,305 @@
 +/**
 + * Calentar el motor al girar la llave, para que el primer sonido no se atasque.
 + *
@@ -159,8 +197,8 @@ index 00000000..be28910f
 +/** Lo que se está calentando ahora: `{ cortar }`. */
 +let enMarcha = null;
 +
-+/** Las piezas, con las opciones que les pone cada módulo. Todo nodo que nace se apunta en `nodos`, para soltarlo. */
-+function piezas(ctx, nodos) {
++/** Las piezas, con las opciones que les pone cada módulo. Todo nodo que nace se apunta en `nodos`, para soltarlo; si uno se para solo, `alFallar`. */
++function piezas(ctx, nodos, alFallar) {
 +  const apuntar = (n) => { nodos.push(n); return n; }, pines = [];
 +  /**
 +   * Los mandos llegan a su sitio por una rampa, como al abrir un sonido, y a media copia se mueven otra vez: con un parámetro
@@ -175,6 +213,7 @@ index 00000000..be28910f
 +  };
 +  const worklet = (nombre, opciones, mensajes = []) => {
 +    const n = apuntar(new AudioWorkletNode(ctx, nombre, opciones));
++    n.onprocessorerror = () => alFallar(new Error(`se ha parado ${nombre}`));
 +    for (const [k, v] of Object.entries(opciones.parameterData ?? {})) mover(n.parameters.get(k), v);
 +    for (const m of mensajes) n.port.postMessage(m);
 +    return n;
@@ -273,7 +312,7 @@ index 00000000..be28910f
 +}
 +
 +/** Lo que tarda la aplicación entre quitar los pines de un sonido y poner los del otro (ms). */
-+const HUECO_MS = 10;
++export const HUECO_MS = 10;
 +
 +/** De `ritmo` a `secuencia` sin soltar nada: los mismos módulos, que se duermen, pierden los pines, cambian de mandos y despiertan. */
 +function pasar(p, sale, { sec, envs, bombo, caja, plato, ruidos }) {
@@ -316,8 +355,8 @@ index 00000000..be28910f
 +  };
 +}
 +
-+/** Monta la copia de `ritmo`. Devuelve cómo pasarla a `secuencia` y cómo soltarla. */
-+function montar(ctx) {
++/** Monta la copia de `ritmo`. Devuelve cómo pasarla a `secuencia` y cómo soltarla. `alFallar` recibe lo que falle después. */
++function montar(ctx, alFallar) {
 +  const nodos = [];
 +  let reloj = null;
 +  const soltar = () => {
@@ -327,7 +366,7 @@ index 00000000..be28910f
 +    nodos.length = 0;
 +  };
 +  try {
-+    const p = piezas(ctx, nodos), callada = p.ganancia(0);
++    const p = piezas(ctx, nodos, alFallar), callada = p.ganancia(0);
 +    callada.connect(ctx.destination);
 +    const sale = (de, sale, pan) => {
 +      const canal = p.canal(pan);
@@ -336,47 +375,83 @@ index 00000000..be28910f
 +      return canal;
 +    };
 +    const vivos = ritmo(p, sale);
-+    return { soltar, pasar: () => { reloj = setTimeout(pasar(p, sale, vivos), HUECO_MS); } };
++    return {
++      soltar,
++      pasar: () => {
++        const poner = pasar(p, sale, vivos);
++        reloj = setTimeout(() => { try { poner(); } catch (e) { alFallar(e); } }, HUECO_MS);
++      }
++    };
 +  } catch (e) { soltar(); throw e; }
 +}
 +
++/** Calienta ese contexto ahora mismo: `calentarCuando`, sin nada que esperar. */
++export const calentar = (ctx) => calentarCuando(null, () => ctx);
++
 +/**
-+ * Calienta ese contexto, si no se ha hecho ya. No hay que esperarlo.
-+ * @param {AudioContext} ctx - en marcha y con los worklets cargados
++ * Calienta el motor cuando el sonido haya arrancado, si no se ha hecho ya. No hay que esperarlo, y nunca lanza.
++ *
++ * Se apunta desde ya para enterarse de lo que se haga mientras arranca: si se mueve o se abre algo, llega algo de fuera, se
++ * pulsa una tecla o hay un dedo en un mando al ir a empezar, no se empieza. Un botón pulsado y soltado sí vale: es el toque
++ * con el que el navegador deja sonar, cuando se enciende al abrir.
++ * @param {Promise|null} listo - lo que tarda en haber sonido
++ * @param {() => AudioContext|null} contexto - se pregunta entonces: en marcha y con los worklets cargados
 + * @returns {Promise<'hecho'|'cortado'|'no'>} `no`, si no había que calentar o no se ha podido
 + */
-+export function calentar(ctx) {
-+  if (!ctx || ctx.state !== 'running' || hechos.has(ctx) || enMarcha) return Promise.resolve('no');
-+  hechos.add(ctx);
++export function calentarCuando(listo, contexto) {
++  if (enMarcha) return Promise.resolve('no');
 +  return new Promise((acaba) => {
-+    let copia = null, reloj = null;
-+    const tocan = (e) => { if (e.type === 'keydown' ? !e.repeat : e.target?.closest?.(SE_TOCA)) terminar('cortado'); };
-+    const cortar = () => terminar('cortado');
++    let copia = null, reloj = null, dedo = false, empezado = false;
 +    const terminar = (como) => {
-+      if (!enMarcha) return;
++      // La suya, no la que haya: una que ya acabó no puede dar por acabada a la siguiente
++      if (enMarcha !== esta) return;
 +      enMarcha = null;
 +      clearTimeout(reloj);
 +      copia?.soltar();
 +      copia = null;
-+      for (const t of ['pointerdown', 'keydown']) window.removeEventListener(t, tocan, true);
++      for (const [t, f] of ESCUCHAS) window.removeEventListener(t, f, { capture: true });
 +      for (const a of AVISOS) document.removeEventListener(a, cortar);
 +      acaba(como);
 +    };
-+    enMarcha = { cortar };
-+    for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, tocan, true);
++    const cortar = () => terminar('cortado');
++    // De error, que en lo publicado los avisos no salen
++    const fallar = (e) => { log.error('No se puede calentar:', e); terminar('no'); };
++    const tecla = (e) => { if (!e.repeat) cortar(); };
++    const baja = (e) => {
++      if (!e.target?.closest?.(SE_TOCA)) return;
++      if (empezado) cortar(); else dedo = true;
++    };
++    const sube = () => { dedo = false; };
++    // Con `{ capture: true }` y no `true`: Node hace caso de un `true` al ponerlas y no al quitarlas
++    const ESCUCHAS = [['pointerdown', baja], ['pointerup', sube], ['pointercancel', sube], ['keydown', tecla]];
++    const esta = { cortar };
++    enMarcha = esta;
++    for (const [t, f] of ESCUCHAS) window.addEventListener(t, f, { capture: true });
 +    for (const a of AVISOS) document.addEventListener(a, cortar);
-+    const quedan = [() => { copia = montar(ctx); }, () => copia.pasar()];
++
++    let quedan;
 +    const siguiente = () => {
 +      const paso = quedan.shift();
 +      if (!paso) return terminar('hecho');
-+      try { paso(); } catch (e) { log.warn('No se puede calentar:', e); return terminar('no'); }
-+      reloj = setTimeout(siguiente, CADA_UNA_MS);
++      try { paso(); } catch (e) { return fallar(e); }
++      if (enMarcha === esta) reloj = setTimeout(siguiente, CADA_UNA_MS);
 +    };
-+    siguiente();
++    const empezar = () => {
++      if (enMarcha !== esta) return;
++      if (dedo) return cortar();
++      const ctx = contexto();
++      if (!ctx || ctx.state !== 'running' || hechos.has(ctx)) return terminar('no');
++      hechos.add(ctx);
++      empezado = true;
++      quedan = [() => { copia = montar(ctx, fallar); }, () => copia.pasar()];
++      siguiente();
++    };
++    // Si lo que falla es el arranque, ya lo dice quien lo arranca
++    if (listo) listo.then(empezar, () => terminar('no')).catch(fallar); else empezar();
 +  });
 +}
 +
-+/** Corta lo que se esté calentando. Lo llama lo que llega de fuera o va a sonar; si no hay nada, no hace nada. */
++/** Corta lo que se esté calentando, o lo que fuera a calentarse. Lo llama lo que llega de fuera o va a sonar; si no hay nada, no hace nada. */
 +export function dejarDeCalentar() {
 +  enMarcha?.cortar();
 +}
@@ -408,14 +483,15 @@ index 20e681bf..621a8852 100644
      const n = vuelta.length;
 diff --git a/tests/utils/calentar.test.js b/tests/utils/calentar.test.js
 new file mode 100644
-index 00000000..3bef2f88
+index 00000000..56bb0d84
 --- /dev/null
 +++ b/tests/utils/calentar.test.js
-@@ -0,0 +1,191 @@
+@@ -0,0 +1,377 @@
 +/**
 + * Calentar el motor al girar la llave (utils/calentar.js): se hace una vez por contexto, no toca la aplicación, se corta con
 + * cualquier cosa que se haga y no deja nada corriendo. Y las copias han de llevar las opciones de los módulos de verdad.
 + */
++import { getEventListeners } from 'node:events';
 +import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 +import assert from 'node:assert/strict';
 +import { readFileSync } from 'node:fs';
@@ -432,7 +508,10 @@ index 00000000..3bef2f88
 +    this.opciones = resto.at(-1); this.cables = []; this.suelto = false; nodos.push(this);
 +  }
 +  connect(a) { this.cables.push(a); }
-+  disconnect() { this.suelto = true; this.cables.length = 0; }
++  /** Con destino, quita ese cable; sin él, los quita todos, y es lo único que cuenta como soltarlo. */
++  disconnect(a) {
++    if (a) this.cables = this.cables.filter(c => c !== a); else { this.suelto = true; this.cables = []; }
++  }
 +}
 +globalThis.AudioParam = class {};
 +for (const n of ['GainNode', 'DelayNode', 'ChannelSplitterNode']) globalThis[n] = class extends Nodo {};
@@ -444,11 +523,18 @@ index 00000000..3bef2f88
 +    this.parameters = { get: () => this.param ??= Object.assign(new AudioParam(), { setValueAtTime() {}, setTargetAtTime() {} }) };
 +  }
 +};
-+const { CADA_UNA_MS, calentar, dejarDeCalentar } = await import('../../src/assets/js/utils/calentar.js');
++const { CADA_UNA_MS, HUECO_MS, calentar, calentarCuando, dejarDeCalentar } = await import('../../src/assets/js/utils/calentar.js');
++const { abrirApagado, calentarAlSonar, encender, iniciarEncendido, setEncenderAlAbrir } = await import('../../src/assets/js/encendido.js');
++const { isEncendido, setEncendido } = await import('../../src/assets/js/utils/corriente.js');
 +
 +const contexto = (state = 'running') => ({ state, destination: {} });
 +const worklets = () => nodos.filter(n => n.nombre);
 +const todoSuelto = () => nodos.every(n => n.suelto) && worklets().every(n => n.mensajes.at(-1).type === 'stop');
++/** Cuántas escuchas tiene puestas en la pantalla y en la aplicación. */
++const escuchas = () => ['pointerdown', 'pointerup', 'pointercancel', 'keydown'].reduce((n, t) => n + getEventListeners(window, t).length, 0)
++  + ['synth:userInteraction', 'synth:sonidos', 'synth:patchPuesto'].reduce((n, t) => n + getEventListeners(document, t).length, 0);
++/** Los cables puestos entre los nodos. */
++const cables = () => nodos.reduce((n, x) => n + x.cables.length, 0);
 +const tocar = (tipo, datos) => window.dispatchEvent(Object.assign(new Event(tipo), datos));
 +/** Un toque: `que` es el selector de lo que hay debajo, o nada si es la vista pelada. */
 +const pulsar = (que) => {
@@ -461,16 +547,19 @@ index 00000000..3bef2f88
 +afterEach(() => { dejarDeCalentar(); mock.timers.reset(); });
 +
 +describe('Calentar', () => {
-+  it('monta los dos sonidos, uno detrás de otro, y al acabar no queda nada', async () => {
++  it('monta un sonido, pasa al otro con los mismos módulos, y al acabar no queda nada', async () => {
 +    const acaba = calentar(contexto());
-+    const primeros = worklets().map(n => n.nombre);
-+    assert.deepEqual([...new Set(primeros)].sort(), ['envelope-shaper', 'noise-generator', 'output-channel', 'sequencer', 'synth-oscillator', 'synthi-filter']);
++    const primeros = worklets();
++    assert.deepEqual([...new Set(primeros.map(n => n.nombre))].sort(),
++      ['envelope-shaper', 'noise-generator', 'output-channel', 'sequencer', 'synth-oscillator', 'synthi-filter']);
 +    mock.timers.tick(CADA_UNA_MS);
-+    assert.ok(nodos.filter(n => n.nombre).slice(0, primeros.length).every(n => n.suelto), 'el primero ya no está');
-+    assert.ok(worklets().slice(primeros.length).some(n => n.nombre === 'echo-adl'));
++    mock.timers.tick(HUECO_MS);
++    assert.ok(primeros.every(n => !n.suelto && !n.mensajes.some(m => m.type === 'stop')), 'los del primero siguen: son los mismos');
++    assert.deepEqual(worklets().slice(primeros.length).map(n => n.nombre).sort(), ['echo-adl', 'synth-oscillator'], 'y solo nacen los que faltaban');
 +    mock.timers.tick(CADA_UNA_MS);
 +    assert.equal(await acaba, 'hecho');
 +    assert.ok(todoSuelto());
++    assert.equal(escuchas(), 0);
 +  });
 +
 +  it('solo llega a la salida por una ganancia a cero', () => {
@@ -479,6 +568,21 @@ index 00000000..3bef2f88
 +    const llegan = nodos.filter(n => n.cables.includes(ctx.destination));
 +    assert.equal(llegan.length, 1);
 +    assert.equal(llegan[0].opciones.gain, 0);
++  });
++
++  it('lo que diga tarde una que ya acabó no toca a la siguiente', async () => {
++    const dicho = mock.method(console, 'error', () => {});
++    try {
++      calentar(contexto());
++      const vieja = worklets()[0];
++      dejarDeCalentar();
++      const cuantos = nodos.length;
++      calentar(contexto());
++      vieja.onprocessorerror();
++      assert.ok(nodos.slice(cuantos).length > 0 && nodos.slice(cuantos).every(n => !n.suelto), 'la nueva sigue');
++      dejarDeCalentar();
++      assert.ok(todoSuelto(), 'y se deja cortar');
++    } finally { dicho.mock.restore(); }
 +  });
 +
 +  it('una vez por contexto', async () => {
@@ -511,16 +615,22 @@ index 00000000..3bef2f88
 +    'MIDI, OSC, la sala, un patch o la llave': dejarDeCalentar
 +  };
 +  for (const [que, hacer] of Object.entries(cortes)) {
-+    for (const [cuando, ms] of [['el primero', 100], ['el segundo', CADA_UNA_MS + 100]]) {
++    // Antes del paso de un sonido al otro, a mitad (sin pines y todo dormido), y después
++    for (const [cuando, tics, eco] of [['el primero', [100], 0], ['el paso', [CADA_UNA_MS, HUECO_MS / 2], 0], ['el segundo', [CADA_UNA_MS, HUECO_MS, 100], 1]]) {
 +      it(`lo corta en el acto ${que}, en ${cuando}`, async () => {
 +        const acaba = calentar(contexto());
-+        mock.timers.tick(ms);
++        for (const ms of tics) mock.timers.tick(ms);
++        assert.equal(worklets().filter(n => n.nombre === 'echo-adl').length, eco, 'está donde dice');
 +        hacer();
 +        assert.ok(todoSuelto());
++        assert.equal(cables(), 0);
++        assert.equal(escuchas(), 0);
 +        assert.equal(await acaba, 'cortado');
-+        const cuantos = nodos.length;
-+        mock.timers.tick(5 * CADA_UNA_MS);
++        const cuantos = nodos.length, dichos = worklets().map(n => n.mensajes.length);
++        for (const ms of [HUECO_MS, CADA_UNA_MS, 5 * CADA_UNA_MS]) mock.timers.tick(ms);
 +        assert.equal(nodos.length, cuantos, 'y no vuelve');
++        assert.equal(cables(), 0);
++        assert.deepEqual(worklets().map(n => n.mensajes.length), dichos, 'ni les dice nada más');
 +      });
 +    }
 +  }
@@ -537,6 +647,157 @@ index 00000000..3bef2f88
 +    globalThis.ChannelSplitterNode = class { constructor() { throw new Error('no'); } };
 +    try { assert.equal(await calentar(contexto()), 'no'); } finally { globalThis.ChannelSplitterNode = De; }
 +    assert.ok(todoSuelto());
++  });
++
++  it('si falla en el paso, o se para un módulo, lo suelta todo y lo dice en el registro', async () => {
++    const dicho = mock.method(console, 'error', () => {});
++    try {
++      const De = globalThis.AudioWorkletNode;
++      let acaba = calentar(contexto());
++      mock.timers.tick(CADA_UNA_MS);
++      globalThis.AudioWorkletNode = class { constructor() { throw new Error('sin eco'); } };
++      try { mock.timers.tick(HUECO_MS); } finally { globalThis.AudioWorkletNode = De; }
++      assert.equal(await acaba, 'no');
++      assert.ok(todoSuelto());
++      assert.equal(dicho.mock.callCount(), 1);
++      nodos = [];
++      acaba = calentar(contexto());
++      worklets()[0].onprocessorerror();
++      assert.equal(await acaba, 'no');
++      assert.ok(todoSuelto());
++      assert.equal(dicho.mock.callCount(), 2);
++    } finally { dicho.mock.restore(); }
++  });
++});
++
++describe('Mientras arranca el sonido', () => {
++  const arranca = () => {
++    const ctx = contexto('suspended');
++    let listo;
++    const acaba = calentarCuando(new Promise(r => { listo = r; }), () => ctx);
++    return { acaba, suena: async () => { ctx.state = 'running'; listo(); await null; await null; } };
++  };
++
++  it('no monta nada hasta que suena, y entonces sí', async () => {
++    const { suena } = arranca();
++    assert.equal(nodos.length, 0);
++    await suena();
++    assert.ok(worklets().length > 0);
++  });
++
++  it('el toque en un botón que lo despierta no lo quita', async () => {
++    const { suena } = arranca();
++    pulsar('button');
++    window.dispatchEvent(new Event('pointerup'));
++    await suena();
++    assert.ok(worklets().length > 0);
++  });
++
++  for (const [que, hacer] of Object.entries({
++    'un dedo que sigue en un mando': () => pulsar('.knob'),
++    'una tecla': () => tocar('keydown', { key: 'a' }),
++    'un sonido que se abre': () => document.dispatchEvent(new Event('synth:sonidos')),
++    'MIDI, OSC, la sala, un patch o la llave': dejarDeCalentar
++  })) {
++    it(`si hay ${que}, no se empieza`, async () => {
++      const { acaba, suena } = arranca();
++      hacer();
++      await suena();
++      assert.equal(await acaba, 'cortado');
++      assert.equal(nodos.length, 0);
++      assert.equal(escuchas(), 0);
++    });
++  }
++
++  it('si el sonido no arranca, no queda nada esperando', async () => {
++    assert.equal(await calentarCuando(Promise.reject(new Error('sin audio')), () => null), 'no');
++    assert.equal(escuchas(), 0);
++  });
++});
++
++describe('Al encender', () => {
++  /** El Synthi con el motor parado, como lo deja el navegador hasta el primer toque: `toque()` lo despierta. */
++  const synthi = () => {
++    const audioCtx = contexto('suspended');
++    let toque;
++    const despierta = new Promise(r => { toque = r; });
++    const engine = { audioCtx, workletReady: true, seguirLaLlave() {}, despertar: () => { if (isEncendido()) toque(); } };
++    const app = { engine, ensureAudio: async () => { await despierta; audioCtx.state = 'running'; return true; } };
++    iniciarEncendido(app);
++    return { app, engine };
++  };
++  const vueltas = async () => { for (let i = 0; i < 10; i++) await null; };
++  const primerToque = async ({ engine }, que) => {
++    pulsar(que);
++    window.dispatchEvent(new Event('pointerup'));
++    engine.despertar();
++    await vueltas();
++  };
++  beforeEach(() => { localStorage.clear(); });
++
++  it('girando la llave, una vez aunque se quite y se vuelva a poner', async () => {
++    const { app } = synthi();
++    abrirApagado();
++    calentarAlSonar(app.ensureAudio());
++    assert.equal(escuchas(), 0, 'apagado no hay nada que esperar');
++    await encender();
++    await vueltas();
++    const cuantos = nodos.length;
++    assert.ok(cuantos > 0);
++    for (let i = 0; i < 3; i++) mock.timers.tick(CADA_UNA_MS);
++    setEncendido(false);
++    const todos = nodos.length;
++    await encender();
++    await vueltas();
++    assert.equal(nodos.length, todos);
++  });
++
++  for (const que of [null, 'button']) {
++    it(`«Encender al abrir»: calienta con el primer toque, ${que ? 'también en un botón' : 'en cualquier sitio'}, y se corta igual`, async () => {
++      setEncenderAlAbrir(true);
++      const s = synthi();
++      abrirApagado();
++      calentarAlSonar(s.app.ensureAudio());
++      await vueltas();
++      assert.equal(nodos.length, 0, 'sin tocar, el navegador no deja sonar');
++      await primerToque(s, que);
++      assert.ok(worklets().length > 0);
++      assert.ok(!worklets()[0].suelto);
++      pulsar('.knob');
++      assert.ok(todoSuelto());
++      const cuantos = nodos.length;
++      calentarAlSonar(s.app.ensureAudio());
++      await vueltas();
++      assert.equal(nodos.length, cuantos, 'una vez por contexto');
++    });
++  }
++
++  it('«Encender al abrir»: si el primer toque abre un sonido, no se pone en medio', async () => {
++    setEncenderAlAbrir(true);
++    const s = synthi();
++    abrirApagado();
++    calentarAlSonar(s.app.ensureAudio());
++    dejarDeCalentar();   // lo primero que hace applyPatch, antes de esperar al sonido
++    await primerToque(s, 'button');
++    assert.equal(nodos.length, 0);
++  });
++
++  it('si falla al calentar, se enciende como siempre y queda dicho', async () => {
++    const { engine } = synthi(), dicho = mock.method(console, 'error', () => {}), De = globalThis.AudioWorkletNode;
++    abrirApagado();
++    globalThis.AudioWorkletNode = class { constructor() { throw new Error('no hay'); } };
++    try {
++      await encender();
++      await vueltas();
++    } finally { globalThis.AudioWorkletNode = De; dicho.mock.restore(); }
++    assert.equal(isEncendido(), true);
++    assert.equal(engine.audioCtx.state, 'running');
++    assert.equal(dicho.mock.callCount(), 1);
++    assert.ok(nodos.every(n => n.suelto));
++  });
++
++  it('la aplicación lo pide al abrir, con su propio arranque', () => {
++    assert.match(leer('app.js'), /const sonando = window\._synthApp\.ensureAudio\(\);\s+calentarAlSonar\(sonando\);/);
 +  });
 +});
 +
@@ -568,7 +829,7 @@ index 00000000..3bef2f88
 +  };
 +  const PONEN = ['numberOfInputs', 'numberOfOutputs', 'outputChannelCount', 'channelCount', 'channelCountMode', 'processorOptions'];
 +  const copias = () => {
-+    calentar(contexto()); mock.timers.tick(CADA_UNA_MS);
++    calentar(contexto()); mock.timers.tick(CADA_UNA_MS); mock.timers.tick(HUECO_MS);
 +    return new Map(worklets().map(n => [n.nombre, n.opciones]));
 +  };
 +  for (const [nombre, [fichero, marca]] of Object.entries(MODULOS)) {
@@ -589,7 +850,7 @@ index 00000000..3bef2f88
 +  }
 +
 +  it('los mensajes que se les mandan los entienden, y todos saben parar', () => {
-+    calentar(contexto()); mock.timers.tick(CADA_UNA_MS); dejarDeCalentar();
++    calentar(contexto()); mock.timers.tick(CADA_UNA_MS); mock.timers.tick(HUECO_MS); dejarDeCalentar();
 +    for (const n of worklets()) {
 +      const fuente = leer(`worklets/${n.nombre.replace(/-(adl|.)/g, (_, l) => l.toUpperCase())}.worklet.js`);
 +      for (const { type } of n.mensajes) assert.ok(fuente.includes(`'${type}'`), `${n.nombre} no entiende ${type}`);

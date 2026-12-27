@@ -90,8 +90,10 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9c | Tutoriales: tu voz en el Synthi (8.5), el micrófono por el filtro y por el anillo | **hecho y publicado** (26-dic-2026) |
 | A9c2 | Tutoriales: la voz manda (8.6), el seguidor de envolvente | **hecho y publicado** (27-dic-2026) |
 | A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | **hecho y publicado** (27-dic-2026) |
-| O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
-| O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
+| O1a | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026): su sección en el menú Aprender y la primera, sencilla: viento y mar | pendiente |
+| O1b… | Obras, de menos a más, **una por conversación**, hasta seis u ocho: campana y gong; un bajo con eco que se contesta; un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de O1a; la siguiente se concreta al abrirla |
+| O2a | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026): lo que comprueba el Synthi, valga la solución que valga, las pistas, y un reto sencillo | pendiente, detrás de las primeras obras |
+| O2b… | Retos: los demás sencillos, un patch pequeño entero, y «consigue este sonido» | pendiente, detrás de O2a |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
 | A11 | Tutoriales: lo que queda de 2 y 10 | pendiente |
 | A12 | Los tutoriales, en los otros seis idiomas | pendiente |
@@ -803,7 +805,7 @@ siguientes**: mirar antes de cada tanda si ha dicho algo.
 - **A9**: 6.1 y 6.3. **A9a**: 6.4. **A9a2**: 6.6. **A9b**: 8.1 a 8.4. **A9c**: 8.5 a 8.7, los que usan el micrófono, con un audio de prueba en vez de micrófono, y diciéndolo si no lo hay. Eran un solo eslabón, de 11.
 - **A10**: 7.1 a 7.8.
 - **A11**: 2.2 a 2.4 (el 2.5, El Gabinete de Cuenca, hecho el 24-dic-2026), 10.1, 10.4, 10.6 y el punto 8 del motor. Las recetas y los retos pasan a O1 y O2.
-- **O1 y O2**: las obras y los retos; qué ha de llevar cada cosa, en `TUTORIALES.md`, «Obras» y «Retos».
+- **O1 y O2**: las obras y los retos; qué ha de llevar cada cosa, en `TUTORIALES.md`, «Obras» y «Retos». Partidos el 27-dic-2026: un tutorial entero ya llena una conversación (155 k el 8.7), así que lo nuevo del menú o del motor va con uno solo, el más sencillo.
 - **A12**: los seis idiomas. Nombres de mandos y rótulos del panel, sin traducir. Un test que compare las claves de cada idioma con el español.
 
 **A6, hecho.** Los cinco, publicados: corregir un paso, otra capa encima, que se repita sola, relojes raros (un oscilador, dos a la vez, el azar) y afinar el secuenciador. Lo que se oye está medido. Para

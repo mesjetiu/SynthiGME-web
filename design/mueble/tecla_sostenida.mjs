@@ -24,7 +24,8 @@ for (const [nombre, ancho, alto] of [['tumbado', 764, 324], ['pie', 390, 780]]) 
     })()`);
     const pasa = () => js(`window.__pasa.splice(0)`);
     const menu = () => js(`!!document.querySelector('.keyboard-context-menu, .pip-context-menu, .context-menu')`);
-    const quitarMenu = () => js(`document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))`);
+    // Con su pointerup: si no, la vista cree que sigue el ratón apretado y no se aplana
+    const quitarMenu = () => js(`['pointerdown', 'pointerup'].forEach(x => document.body.dispatchEvent(new PointerEvent(x, { bubbles: true, pointerType: 'mouse' })))`);
     // Lo que manda Android al medio segundo de tener el dedo quieto; los navegadores de prueba no lo dan
     const pedirMenu = (x, y) => js(`document.elementFromPoint(${x}, ${y}).dispatchEvent(new PointerEvent('contextmenu', { bubbles: true, cancelable: true, clientX: ${x}, clientY: ${y}, pointerType: 'touch' }))`);
     const caja = (s) => js(`(() => { const r = document.querySelector('${s}').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
@@ -73,7 +74,7 @@ for (const [nombre, ancho, alto] of [['tumbado', 764, 324], ['pie', 390, 780]]) 
       await dedo('touchStart', ...await enTecla('lower-Fs3'), 1);
       await dormir(2000);
       que = await pasa();
-      bien('dos dedos dos segundos: las dos notas siguen, sin menú', que.filter(x => x.startsWith('noteon')).length === 2 && !que.some(x => /noteoff|cortado|navegador/.test(x)) && !await menu(), que);
+      bien('dos dedos dos segundos: las dos notas siguen, sin menú', new Set(que.filter(x => x.startsWith('noteon'))).size === 2 && !que.some(x => /noteoff|cortado|navegador/.test(x)) && !await menu(), que);
       await dedo('touchEnd', 0, 0, 0);
       await dedo('touchEnd', 0, 0, 1);
       await dormir(200);

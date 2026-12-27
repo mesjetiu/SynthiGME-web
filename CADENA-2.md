@@ -48,7 +48,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **F1e4** | En el móvil de Carlos, una sola tanda corta: lo de F1d y F1e, las obras, los mandos, el maximizar y la aplicación | pendiente: con todo listo, y cuando él lo deje |
 | **F1f** | Como en un concierto: varias personas en la sala tocando a la vez un buen rato, y el sonido saliendo de un ordenador de potencia media: cero huecos | pendiente, detrás de F1e |
 | **F2** | **La latencia, medida por el propio Synthi**: en Ajustes → Audio, una prueba en silencio que busca la mejor para ese aparato y la propone | pendiente, detrás de K2 |
-| **K2** | **Los teclados, con el dedo puesto un rato, sin que salga el menú**: solo en las maderas o fuera de las teclas | **en curso** (27-dic-2026) |
+| **K2** | **Los teclados, con el dedo puesto un rato, sin que salga el menú**: solo en las maderas o fuera de las teclas | **hecho y publicado** (27-dic-2026). En la ventana y bajo la mesa; el menú trae el MIDI Learn de los dos teclados y sale también en el iPhone. Fuera de las teclas hay sitio, pero justo: de pie, en la ventana, el cuero mide 20 px de alto y la madera de delante 16. Se prueba con `design/mueble/tecla_sostenida.mjs` |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |

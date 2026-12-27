@@ -1916,7 +1916,7 @@ app.js: entry.setDormant(dormant)
 ```
 DormancyManager → bus.setDormant(true)
        │
-       └──▶ bus.input.disconnect(bus.channelNode) → sin entrada, el worklet no calcula
+       └──▶ bus.latido.dormir() → sin pines, el canal se aparta cuando su worklet se queda quieto
 ```
 
 **Configuración:** Ajustes → Avanzado → Dejar en reposo lo que no está conectado

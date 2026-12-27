@@ -448,7 +448,7 @@ O sea, **un tope del 9 % en `ritmo`**. En `viento` la medida baila tanto como lo
 
 **Para hacerlo**, por este orden:
 1. **Los repartos a cero: hecho** (F1g3), aquí debajo.
-2. **Las tomas.** Que el pin vaya derecho a la entrada del worklet: el navegador suma ahí igual que en la ganancia. Lo mismo en las entradas de los filtros y de los canales, mirando antes quién más las usa para dormir.
+2. **Las tomas y las entradas de filtros y canales: hecho** (F1g4a), más abajo. Que el pin vaya derecho a la entrada del worklet: el navegador suma ahí igual que en la ganancia. Lo mismo en las entradas de los filtros y de los canales, mirando antes quién más las usa para dormir.
 3. **Las salidas que valen 1** (secuenciador, envolventes, oscilador): que el pin salga del número de salida del worklet. Hay que mirar antes, una a una, por qué están (`git log -S`).
 4. **El `detune` sin pin** (`freqCVInput`, `panelRouting.js`): unirlo solo con pin, como las tomas. El oscilador ya trata igual los ceros que la falta de cable. En `ritmo` no hay ninguno; en `viento`, tres.
 
@@ -469,6 +469,19 @@ Los latidos, mejor dejarlos: dan 0,13 y tienen vivos los pilotos.
 - **En Firefox sí hay un salto, y ya estaba**: 0,36 donde la rampa pide 0,0004, antes y ahora (cinco pasadas de cada). La rampa se pide para el `currentTime` del hilo principal y le llega empezada, unos 38 ms tarde. Como todas salen de `setParamSmooth`, es de suponer que les pasa a los demás mandos; sin mirar, y medido con una salida de sonido de mentira.
 - **Las 16 salidas**: un tono por canal y por envío, y la continua de los envíos, llegan donde antes y con el mismo nivel (`tonos.mjs`), con las tarjetas de prueba de PipeWire. Con una tarjeta de verdad, sin probar.
 - **Lo que hay detrás no se para.** Si se separan *todas* las de una fuente, Chromium y WebKit dejan de calcular lo que llega a ella: un eco se quedaría congelado y soltaría lo viejo al volver. Por eso los buses dejan siempre una unida, y los envíos, si tienen algo enchufado. **Vale para F1g4**: antes de quitar un nodo, mirar si es lo único que tira de lo que tiene detrás.
+
+### Los pines, derechos al worklet (F1g4a, 27-dic-2026)
+
+Las ocho tomas del secuenciador y las envolventes (`utils/tomas.js`, que ya solo dice a qué entrada va cada pin) y las entradas de los filtros y de los canales no tienen ninguna ganancia en medio. En `ritmo`, los nodos que recorre el navegador bajan **de 81 a 68**.
+
+- **El gasto: no se distingue del ruido.** Cuatro parejas alternadas, antes y ahora: 11,4 y 10,5 · 11,3 y 11,0 · 10,5 y 11,5 · 11,6 y 10,4. De media baja 0,35 puntos, pero van de −1,0 a 1,2, con otra medida corriendo en la misma máquina. Por la cuenta de F1g1 (0,53 entre 28) tocarían unos 0,25. Se queda porque son trece nodos menos y el código es más corto, no por lo medido.
+- **Suena igual**: el nivel, a 0,02 dB en `ritmo`, `viento` y un eco que vuelve sobre sí; los tercios de octava, dentro de lo que se separan dos tomas de una misma versión.
+- **Chasquidos** (`chasquidos.mjs`): en Chromium, lo mismo que antes. Un pin sin señal puesto donde ya suena otro no se nota (0,4 %, como sin tocar nada). En WebKit, igual, con un salto suelto al cargar un patch en una pasada de cada versión (23 % antes, 4 % ahora) que no se repitió. Allí hay tres pasadas de antes y dos de ahora: otra de ahora no dejó ningún resultado.
+- **Firefox**, con una salida de sonido de mentira y una pasada de cada: los pines, como antes. Al silenciar y al cargar un patch saltaba y sigue saltando, del 20 al 50 %, sin que gane ninguna de las dos (es F1h).
+- **Las tres salidas directas de los canales** (`outputNode`) ya no se calculan en estéreo desde F1g3: sin ningún reparto unido, nadie tira de ellas. No se quitan, que las usan la grabadora y los niveles.
+- **Por qué estaban**: la toma, para soltarse del worklet sin pin; la entrada del canal, porque existía antes que su worklet y para desenchufarse al dormir. Los pines ya esperan a los worklets, y un canal solo duerme cuando no le queda ninguno.
+
+**F1g4b**: quedan once ganancias y el `detune`, unos 0,2 puntos por la misma cuenta, menos de lo que baila la medida. Y ahí sí se complica el código: el pin tendría que saber de qué salida del worklet sale, también al soltarlo.
 
 ## Dentro y solo: un módulo gasta lo mismo (27-dic-2026)
 

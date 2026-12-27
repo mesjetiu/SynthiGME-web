@@ -164,6 +164,36 @@ otra. Dio 55 ms antes y 87 ahora, y **no vale**. Por eso el guion dice ahora la 
 
 **`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Si al Synthi le baja el gasto, sin medir: `BLOQUE=512` lo pide.
 
+## Los filtros y el secuenciador, sin cambiar una muestra (27-dic-2026)
+
+Cada worklet solo, en Node, antes y ahora alternados (mediana de 15 tandas, en tanto por ciento de un núcleo):
+
+| | Antes | Ahora |
+|---|---|---|
+| Paso bajo, sin resonancia | 0,64 | 0,63 |
+| Paso bajo, con resonancia | 1,82 | **1,52** |
+| Paso bajo, con resonancia y el corte moviéndose | 2,29 | **1,87** |
+| Paso alto, sin resonancia | 0,96 | **0,67** |
+| Paso alto, con resonancia | 2,40 | **1,90** |
+| Secuenciador, con un reloj | 0,24 | **0,05** |
+| Secuenciador, con ocho tomas a ceros | 0,33 | **0,09** |
+
+Y la aplicación entera, hilo del sonido, mediana de seis tandas (cinco alternadas; la última de ahora, suelta y más tarde):
+
+| | Antes | Ahora |
+|---|---|---|
+| `ritmo` | 12,8 | **11,7** |
+| `batalla` | 10,9 | 10,8 |
+| `viento` | 9,0 | 9,3 |
+
+**Solo se nota donde hay secuenciador.** Lo que el filtro gana solo no se ve en `viento` ni en `batalla`: queda dentro de lo que baila la medida.
+
+- **El filtro**: todo lo de cada muestra, en variables y en un solo bucle, y lo que depende solo de Response, una vez. Desenrollar las cuatro etapas no da más: el tiempo se va en que cada etapa espera a la anterior.
+- **El secuenciador**: busca el próximo flanco de sus cinco entradas de pulsos, y hasta él solo corre el reloj. Sin pin, ni las mira.
+- **Suena igual**: `tests/worklets/suenaIgual.test.js` pasa la misma entrada por el de ahora y por el de antes (`tests/worklets/referencia/`, congelado) y no admite ni una muestra distinta, ni un aviso. En Chromium, Firefox y WebKit, cuatro segundos de cada uno: cero muestras distintas.
+- **Lo que queda en el filtro cambiaría algo el sonido, y no se ha hecho.** Con Response por encima de cero, el lazo se resuelve en dos vueltas de Newton casi siempre (en el paso alto oscilando, tres). Adivinando mejor el primer valor, bastaría a menudo una:
+  casi la mitad del filtro. Pero el resto que se deja sin resolver sería otro, del orden de una cienmilésima de voltio: unos −105 dB, como la última vez que se tocó el lazo. Es una estimación, sin probar. Lo ha de decidir quien lo oye.
+
 ## Cada módulo
 
 Uno solo, sin contar lo que pone el navegador. «Antes», donde ha cambiado.
@@ -232,5 +262,6 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `aplicacion.mjs` con `GRAFO=origen`: además, qué línea del Synthi crea cada nodo que el navegador recorre.
 - `quitando.mjs`: un sonido, y lo que baja el gasto al quitar cada cosa. `entrar.mjs`: lo que cuesta entrar en un worklet, sin el Synthi.
 - `montajes.mjs`: los montajes.
+- `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.
 - `latencia.mjs`: la prueba de la latencia, varias veces seguidas; con `FRENO=2`, el navegador en un núcleo con dos estorbos, y con `SONANDO=ritmo`, los huecos que le hace al Synthi.
 - `../../capacitor/pruebas/sonidos.mjs`: los sonidos de ejemplo y las demos en un móvil de verdad; acaba mal si hay un hueco. Servir cada versión en un puerto distinto: el service worker guarda la anterior. Con `TRAZA=`, una traza para `traza.mjs`.

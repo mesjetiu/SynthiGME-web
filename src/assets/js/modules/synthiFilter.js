@@ -31,7 +31,6 @@ export class SynthiFilterModule extends Module {
       level: options.initialValues?.level ?? 0
     };
 
-    this.inputGain = null;
     this.workletNode = null;
     this.isStarted = false;
   }
@@ -51,9 +50,6 @@ export class SynthiFilterModule extends Module {
       return;
     }
 
-    this.inputGain = ctx.createGain();
-    this.inputGain.gain.value = 1;
-
     this.workletNode = new AudioWorkletNode(ctx, 'synthi-filter', {
       numberOfInputs: 1,
       numberOfOutputs: 1,
@@ -66,8 +62,6 @@ export class SynthiFilterModule extends Module {
       processorOptions: opcionesDelWorklet(this.banco)
     });
     attachProcessorErrorHandler(this.workletNode, `synthi-filter[${this.id}]`);
-
-    this.inputGain.connect(this.workletNode);
 
     this.outputs.push({
       id: 'audio',
@@ -94,12 +88,11 @@ export class SynthiFilterModule extends Module {
 
     try {
       sendWorkletMessage(this.workletNode, { type: 'stop' });
-      safeDisconnectAll(this.inputGain, this.workletNode);
+      safeDisconnectAll(this.workletNode);
     } catch (error) {
       log.warn(`[${this.id}] stop error`, error);
     }
 
-    this.inputGain = null;
     this.workletNode = null;
     this.outputs.length = 0;
     this.isStarted = false;
@@ -128,11 +121,9 @@ export class SynthiFilterModule extends Module {
     if (param && ctx) setParamSmooth(param, valor, ctx, { ramp });
   }
 
+  /** El propio worklet: los pines se suman en su entrada, sin nada en medio. */
   getInputNode() {
-    if (!this.inputGain) {
-      this._initAudioNodes();
-    }
-    return this.inputGain;
+    return this.getOutputNode();
   }
 
   getOutputNode() {

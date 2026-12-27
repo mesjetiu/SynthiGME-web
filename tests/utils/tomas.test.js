@@ -1,38 +1,23 @@
-// Las tomas de la matriz solo cuelgan del worklet mientras tienen un pin: lo demás son ganancias que el navegador recorre para nada
+// Los pines van derechos a su entrada del worklet: una ganancia a 1 por toma era trabajo para nada en cada bloque
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { crearToma, ocuparToma, soltarToma } from '../../src/assets/js/utils/tomas.js';
-
-const hacer = () => {
-  const cables = [];
-  const ctx = { createGain: () => ({ gain: { value: 0 }, connect: (...a) => cables.push(a), disconnect: (...a) => cables.splice(cables.findIndex(c => c.every((x, i) => x === a[i])), 1) }) };
-  const worklet = {};
-  return { cables, worklet, toma: crearToma(ctx, worklet, 3) };
-};
+import { Toma, enchufar } from '../../src/assets/js/utils/tomas.js';
 
 describe('tomas de la matriz', () => {
-  it('nace suelta y vale 1', () => {
-    const { cables, toma } = hacer();
-    assert.equal(toma.gain.value, 1);
-    assert.equal(cables.length, 0);
+  const pin = () => { const cables = []; return { cables, connect: (...a) => cables.push(a) }; };
+  it('una toma lleva el pin a su entrada del worklet, sin nada en medio', () => {
+    const worklet = {}, p = pin();
+    enchufar(p, new Toma(worklet, 3));
+    assert.deepEqual(p.cables, [[worklet, 0, 3]]);
   });
-  it('se une a su entrada con el primer pin, una sola vez, y se suelta con el último', () => {
-    const { cables, worklet, toma } = hacer();
-    ocuparToma(toma); ocuparToma(toma);
-    assert.deepEqual(cables, [[worklet, 0, 3]]);
-    soltarToma(toma);
-    assert.equal(cables.length, 1);
-    soltarToma(toma);
-    assert.equal(cables.length, 0);
-    soltarToma(toma); ocuparToma(toma);
-    assert.equal(cables.length, 1, 'soltar de más no descuenta');
-  });
-  it('lo que no es una toma, ni caso', () => {
-    ocuparToma({}); soltarToma(undefined); ocuparToma(null);
+  it('lo que no es una toma se une como siempre', () => {
+    const nodo = {}, p = pin();
+    enchufar(p, nodo);
+    assert.deepEqual(p.cables, [[nodo]]);
   });
 });
 
-describe('para el worklet, una toma suelta es lo mismo que una a ceros', () => {
+describe('para el worklet, una toma sin pin es lo mismo que una a ceros', () => {
   for (const [fichero, entradas, salidas] of [['sequencer', 8, [14]], ['envelopeShaper', 8, [1, 1]]]) {
     it(fichero, async () => {
       const { clasesDe, azarFijo } = await import('../mocks/motorDeAudio.js');

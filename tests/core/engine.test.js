@@ -1404,26 +1404,31 @@ describe('Output bus setDormant (con AudioContext mock)', () => {
 
   afterEach(() => { console.log = realLog; });
 
-  const enchufado = b => b.input._connections.filter(c => c.destination === b.channelNode).length;
+  /** Los cables que salen de su worklet; apartado, solo le queda el que vuelve a la matriz. */
+  const salen = b => b.channelNode._connections.length;
 
-  it('cada canal arranca despierto, con la entrada en su worklet', () => {
-    for (const b of engine.outputBuses) {
+  it('los pines van derechos al worklet de cada canal, sin nada en medio', () => {
+    engine.outputBuses.forEach((b, i) => {
       assert.equal(b._isDormant, false);
-      assert.equal(enchufado(b), 1);
-    }
+      assert.ok(b.channelNode);
+      assert.strictEqual(engine.getOutputBusNode(i), b.channelNode);
+    });
   });
 
-  it('dormido se desenchufa él solo, y despierto vuelve, sin acumular conexiones', () => {
+  it('dormido se aparta cuando su worklet se ha quedado quieto, y despierto vuelve, sin acumular conexiones', () => {
+    const despierto = salen(bus), latido = bus.latido;
+    assert.ok(despierto > 1);
     for (let i = 0; i < 5; i++) {
       bus.setDormant(true);
       bus.setDormant(true);
       assert.equal(bus._isDormant, true);
-      assert.equal(enchufado(bus), 0);
-      assert.equal(enchufado(engine.outputBuses[1]), 1);
+      assert.equal(salen(bus), despierto, 'aún puede estar soltando lo que guarda');
+      latido._parar();
+      assert.equal(salen(bus), 1);
+      assert.equal(salen(engine.outputBuses[1]), despierto);
       bus.setDormant(false);
       bus.setDormant(false);
-      assert.equal(bus.input._connections.length, 1);
-      assert.equal(enchufado(bus), 1);
+      assert.equal(salen(bus), despierto);
     }
   });
 
@@ -1434,14 +1439,15 @@ describe('Output bus setDormant (con AudioContext mock)', () => {
     assert.equal(bus.channelNode.parameters.get('fader').value, 0);
   });
 
-  it('si se durmió antes de tener el worklet, nace desenchufado', async () => {
+  it('si se durmió antes de tener el worklet, nace preguntando si puede apartarse', async () => {
     const otro = new AudioEngine({ outputChannels: 8 });
     otro.start({ audioContext: createMockAudioContext({ maxChannelCount: 2 }) });
     otro.outputBuses[0].setDormant(true);
+    assert.equal(otro.getOutputBusNode(0), null, 'sin worklet no hay dónde enchufar');
     await otro._workletLoadPromise;
-    assert.equal(enchufado(otro.outputBuses[0]), 0);
+    assert.equal(otro.outputBuses[0].latido.duerme, true);
     otro.outputBuses[0].setDormant(false);
-    assert.equal(enchufado(otro.outputBuses[0]), 1);
+    assert.equal(otro.outputBuses[0].latido.duerme, false);
   });
 });
 

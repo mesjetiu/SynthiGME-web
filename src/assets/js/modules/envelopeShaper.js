@@ -13,7 +13,7 @@
 import { Module } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
 import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } from '../utils/audio.js';
-import { crearToma } from '../utils/tomas.js';
+import { Toma } from '../utils/tomas.js';
 import { envelopeShaperConfig } from '../configs/index.js';
 
 const log = createLogger('EnvelopeShaperModule');
@@ -41,7 +41,7 @@ export class EnvelopeShaperModule extends Module {
 
     // Nodos de audio
     this.workletNode = null;
-    this.entradas = {};           // un GainNode por toma de la matriz
+    this.entradas = {};           // una Toma por entrada de la matriz
     this.envGain = null;          // Salida de envolvente
     this.audioGain = null;        // Salida de señal
     this._keepaliveGain = null;   // Conexión silenciosa al destination (mantiene process() vivo)
@@ -100,7 +100,7 @@ export class EnvelopeShaperModule extends Module {
 
       // Las tomas de la matriz
       ENTRADAS.forEach(({ id }, i) => {
-        this.entradas[id] = crearToma(ctx, this.workletNode, i);
+        this.entradas[id] = new Toma(this.workletNode, i);
       });
       this.envGain = ctx.createGain();
       this.envGain.gain.value = 1;
@@ -244,7 +244,7 @@ export class EnvelopeShaperModule extends Module {
     if (!this.isStarted || !this.workletNode) return;
     try {
       sendWorkletMessage(this.workletNode, { type: 'stop' });
-      safeDisconnectAll(this.workletNode, this.envGain, this.audioGain, ...Object.values(this.entradas), this._keepaliveGain);
+      safeDisconnectAll(this.workletNode, this.envGain, this.audioGain, this._keepaliveGain);
 
       this.workletNode = null;
       this.envGain = null;

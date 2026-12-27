@@ -18,7 +18,7 @@
  * tests/worklets/envelopeShaper.worklet.test.js.
  */
 
-import { ocuparToma } from '../../src/assets/js/utils/tomas.js';
+import { enchufar } from '../../src/assets/js/utils/tomas.js';
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -137,13 +137,11 @@ describe('EnvelopeShaperModule', () => {
   describe('Cableado de audio', () => {
     beforeEach(() => mod.start());
 
-    it('cada toma de la matriz llega a su entrada del worklet, sin tocar su nivel', () => {
+    it('cada toma de la matriz lleva el pin derecho a su entrada del worklet', () => {
       TOMAS.forEach((id, i) => {
-        const nodo = mod.getInputNode(id);
-        assert.equal(nodo.gain.value, 1, id);
-        assert.equal(nodo._connections.length, 0, 'sin pin, suelta');
-        ocuparToma(nodo);
-        assert.deepEqual(nodo._connections, [
+        const pin = createMockAudioContext().createGain();
+        enchufar(pin, mod.getInputNode(id));
+        assert.deepEqual(pin._connections, [
           { destination: mod.workletNode, outputIndex: 0, inputIndex: i }
         ], id);
       });
@@ -321,7 +319,7 @@ describe('EnvelopeShaperModule', () => {
     it('setGate no toca las ganancias ni manda setDormant', () => {
       mod.start();
       mod.setGate(true);
-      for (const node of [...Object.values(mod.entradas), mod.envGain, mod.audioGain]) {
+      for (const node of [mod.envGain, mod.audioGain]) {
         assert.equal(node.gain.value, 1);
         assert.equal(node.gain._calls.setTargetAtTime, 0);
       }
@@ -392,7 +390,7 @@ describe('EnvelopeShaperModule', () => {
     it('stop() manda stop, desconecta todo y vuelve al estado inicial', () => {
       mod.start();
       const worklet = mod.workletNode;
-      const nodes = [mod.envGain, mod.audioGain, ...Object.values(mod.entradas), mod._keepaliveGain];
+      const nodes = [mod.envGain, mod.audioGain, mod._keepaliveGain];
       clearMessages(mod);
 
       mod.stop();

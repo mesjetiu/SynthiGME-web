@@ -9,7 +9,7 @@
  */
 
 import { applyOscStateImmediate, getOrCreateOscState, nivelDeMando } from './core/oscillatorState.js';
-import { ocuparToma, soltarToma } from './utils/tomas.js';
+import { enchufar } from './utils/tomas.js';
 import { latenciaElegida, safeDisconnect } from './utils/audio.js';
 import { callaLosLazos, cierraLazo } from './core/lazos.js';
 import { createLogger } from './utils/logger.js';
@@ -588,7 +588,6 @@ function soltarConexion(routing, key) {
   try { conn.source?.disconnect(conn.gain); } catch { /* ya estaba suelta */ }
   safeDisconnect(conn.gain);
   if (conn.retardo) safeDisconnect(conn.retardo);
-  soltarToma(conn.destino);
   // Entrada de CV del nivel de salida: también sale del VCA
   conn.disconnect?.();
   if (conn.cvPassthrough) safeDisconnect(conn.cvPassthrough);
@@ -1022,9 +1021,8 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
     if (dest.kind === 'oscSync') {
       (retardo ?? gain).connect(destNode, 0, 0);
     } else {
-      (retardo ?? gain).connect(destNode);
+      enchufar(retardo ?? gain, destNode);
     }
-    ocuparToma(destNode);
 
     app._panel3Routing.connections[key] = {
       source: outNode,
@@ -1425,8 +1423,7 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     soltarConexion(app._panel6Routing, key);  // un pin repetido en un patch
     outNode.connect(gain);
     const retardo = retardoDelLazo(callan, gain, source, dest, app);
-    (retardo ?? gain).connect(destNode);
-    ocuparToma(destNode);
+    enchufar(retardo ?? gain, destNode);
 
     // Guardar referencia completa (gain + pinColor)
     const connectionData = {

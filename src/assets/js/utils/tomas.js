@@ -1,35 +1,26 @@
 /**
- * Las tomas de la matriz en un worklet de muchas entradas: una ganancia por toma, y el cable de ella
- * al worklet solo mientras haya algún pin puesto. El navegador recorre las que cuelgan de un worklet
- * despierto aunque no lleven nada, y copia sus ceros en cada bloque: con el secuenciador y las tres
- * envolventes eran 32 (design/coste/LEEME.md). Para el worklet, no tener cable o recibir ceros es lo mismo.
+ * Las tomas de la matriz en un worklet de muchas entradas: a qué entrada va cada pin.
+ *
+ * No hay ningún nodo en medio: el navegador ya suma en la entrada todo lo que le llega, y una
+ * ganancia a 1 por toma eran ocho que calcular en cada bloque para nada (design/coste/LEEME.md).
+ * Sin pin, el worklet no tiene cable, que para él es lo mismo que recibir ceros.
  */
-
-/** @type {WeakMap<GainNode, {worklet: AudioWorkletNode, entrada: number, pines: number}>} */
-const tomas = new WeakMap();
+export class Toma {
+  /**
+   * @param {AudioWorkletNode} worklet
+   * @param {number} entrada
+   */
+  constructor(worklet, entrada) {
+    Object.assign(this, { worklet, entrada });
+  }
+}
 
 /**
- * @param {AudioContext} ctx
- * @param {AudioWorkletNode} worklet
- * @param {number} entrada
- * @returns {GainNode} donde se enchufa el pin; suelta hasta que lo haya
+ * Lleva la salida de un nodo a un destino de la matriz.
+ * @param {AudioNode} nodo
+ * @param {Toma|AudioNode|AudioParam} destino
  */
-export function crearToma(ctx, worklet, entrada) {
-  const nodo = ctx.createGain();
-  nodo.gain.value = 1;
-  tomas.set(nodo, { worklet, entrada, pines: 0 });
-  return nodo;
-}
-
-/** Entra un pin en ese nodo. Si no es una toma, nada. */
-export function ocuparToma(nodo) {
-  const t = tomas.get(nodo);
-  if (t && t.pines++ === 0) nodo.connect(t.worklet, 0, t.entrada);
-}
-
-/** Sale un pin. */
-export function soltarToma(nodo) {
-  const t = tomas.get(nodo);
-  if (!t || t.pines === 0 || --t.pines > 0) return;
-  try { nodo.disconnect(t.worklet, 0, t.entrada); } catch { /* el módulo ya se ha desmontado */ }
+export function enchufar(nodo, destino) {
+  if (destino instanceof Toma) nodo.connect(destino.worklet, 0, destino.entrada);
+  else nodo.connect(destino);
 }

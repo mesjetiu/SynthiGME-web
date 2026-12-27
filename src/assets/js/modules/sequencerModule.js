@@ -45,7 +45,7 @@
 
 import { Module } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
-import { crearToma } from '../utils/tomas.js';
+import { Toma } from '../utils/tomas.js';
 import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnect, safeDisconnectAll } from '../utils/audio.js';
 import { sequencerConfig } from '../configs/index.js';
 import { MemoriaSecuenciador, leerMemoria, leerBloque, BLOQUES, BYTES_POR_PASO, PASOS_POR_BLOQUE } from '../core/memoriaSecuenciador.js';
@@ -92,7 +92,7 @@ export class SequencerModule extends Module {
     this._keepaliveGain = null;
 
     this._outputGains = [];
-    this._inputGains = [];
+    this._tomas = [];
 
     // Callbacks para mensajes del worklet → UI
     this.onCounterChange = null;
@@ -166,9 +166,9 @@ export class SequencerModule extends Module {
         this._handleWorkletMessage(e.data);
       };
 
-      // 8 input GainNodes → su entrada del worklet
+      // Las 8 tomas de la matriz
       for (let i = 0; i < TOTAL_INPUT_CHANNELS; i++) {
-        this._inputGains.push(crearToma(ctx, this.workletNode, i));
+        this._tomas.push(new Toma(this.workletNode, i));
       }
 
       // Splitter: worklet output → 13 canales separados
@@ -198,7 +198,7 @@ export class SequencerModule extends Module {
         this.inputs.push({
           id: INPUT_IDS[i],
           kind: 'sequencer',
-          node: this._inputGains[i],
+          node: this._tomas[i],
           label: INPUT_IDS[i]
         });
       }
@@ -410,8 +410,8 @@ export class SequencerModule extends Module {
   getInputNode(inputId) {
     const idx = INPUT_IDS.indexOf(inputId);
     if (idx < 0) return null;
-    if (!this._inputGains[idx]) this._initAudioNodes();
-    return this._inputGains[idx] || null;
+    if (!this._tomas[idx]) this._initAudioNodes();
+    return this._tomas[idx] || null;
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -432,13 +432,12 @@ export class SequencerModule extends Module {
       sendWorkletMessage(this.workletNode, { type: 'stop' });
       safeDisconnectAll(this.workletNode, this.splitter, this._keepaliveGain);
       this._outputGains.forEach(g => safeDisconnect(g));
-      this._inputGains.forEach(g => safeDisconnect(g));
 
       this.workletNode = null;
       if (this._papel === 'solo') this._marcha = PARADO;
       this.splitter = null;
       this._outputGains = [];
-      this._inputGains = [];
+      this._tomas = [];
       this._keepaliveGain = null;
       this.outputs.length = 0;
       this.inputs.length = 0;

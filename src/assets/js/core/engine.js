@@ -203,9 +203,9 @@ export class AudioEngine {
 
     // Los ocho canales. El circuito entero de cada uno (VCA, filtro, silencio, topes, acoplo y
     // panorama) va en un solo worklet, `channelNode`, que se pone cuando sus módulos han llegado
-    // (_initChannelNodes). Estos nodos son los enchufes, que existen desde el principio:
+    // (_initChannelNodes). Los pines van derechos a él; lo de detrás existe desde el principio:
     //
-    //   matriz → input → [channelNode] ─┬─ 0 → postVcaNode → de vuelta a la matriz
+    //            matriz → [channelNode] ─┬─ 0 → postVcaNode → de vuelta a la matriz
     //            control (entrada 1) ───┘├─ 1 → outputNode → channelGains → masterGains
     //                                    └─ 2 y 3 → el sumador de su grupo de panorama
     this.outputBuses = [];
@@ -217,7 +217,6 @@ export class AudioEngine {
 
       const busIndex = i;
       const bus = {
-        input: ctx.createGain(),
         postVcaNode: ctx.createGain(),
         outputNode,
         channelNode: null,
@@ -227,22 +226,15 @@ export class AudioEngine {
         channelGains,
         _isDormant: false,
         /**
-         * Sin nada conectado, el canal se desenchufa de su worklet; y cuando este ha soltado lo
-         * que guardaban sus condensadores, se aparta entero.
+         * Sin ningún pin, el canal se aparta entero cuando su worklet ha soltado lo que guardaban
+         * sus condensadores.
          * @param {boolean} dormant
          */
         setDormant: (dormant) => {
           if (bus._isDormant === dormant) return;
           bus._isDormant = dormant;
-          if (bus.channelNode) {
-            if (dormant) {
-              bus.input.disconnect(bus.channelNode);
-              bus.latido?.dormir();
-            } else {
-              bus.latido?.despertar();
-              bus.input.connect(bus.channelNode, 0, 0);
-            }
-          }
+          if (dormant) bus.latido?.dormir();
+          else bus.latido?.despertar();
           console.log(`[Dormancy] Output Bus ${busIndex + 1}: ${dormant ? 'DORMANT (disconnected)' : 'ACTIVE (reconnected)'}`);
         }
       };
@@ -1065,8 +1057,9 @@ export class AudioEngine {
     };
   }
 
+  /** Donde se enchufa lo que va a un canal: su propio worklet, por la entrada 0. Hasta que no está, null. */
   getOutputBusNode(busIndex) {
-    return this.outputBuses[busIndex]?.input || null;
+    return this.outputBuses[busIndex]?.channelNode || null;
   }
 
   connectNodeToOutput(busIndex, node) {
@@ -1295,7 +1288,6 @@ export class AudioEngine {
           processorOptions: outputChannelConfig.circuito
         });
         attachProcessorErrorHandler(canal, `output-channel[bus ${i}]`);
-        if (!bus._isDormant) bus.input.connect(canal, 0, 0);
         const grupo = this.stereoBuses[i < 4 ? 'A' : 'B'];
         // Lo que vuelve a la matriz no se quita nunca: sin pin, es el cable a ninguna parte
         canal.connect(bus.postVcaNode, 0);

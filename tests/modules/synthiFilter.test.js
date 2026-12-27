@@ -61,11 +61,10 @@ describe('SynthiFilterModule', () => {
     assert.ok(module._levelDialToGain(5) < 0.1);
   });
 
-  it('start() crea la entrada y el worklet, que es la salida', () => {
+  it('start() crea el worklet, que es la entrada y la salida: los pines van derechos a él', () => {
     module.start();
-    assert.ok(module.inputGain);
     assert.ok(module.workletNode);
-    assert.equal(module.inputGain.gain.value, 1);
+    assert.strictEqual(module.getInputNode(), module.workletNode);
     assert.equal(module.outputs.length, 1);
     assert.equal(module.outputs[0].node, module.workletNode);
   });

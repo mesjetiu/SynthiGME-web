@@ -108,17 +108,18 @@ index 05c3d04f..7e8b6d00 100644
      await app.ensureAudio?.();
 diff --git a/src/assets/js/utils/calentar.js b/src/assets/js/utils/calentar.js
 new file mode 100644
-index 00000000..4699cf9e
+index 00000000..be28910f
 --- /dev/null
 +++ b/src/assets/js/utils/calentar.js
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,268 @@
 +/**
 + * Calentar el motor al girar la llave, para que el primer sonido no se atasque.
 + *
 + * La primera vez que suena cada módulo, el navegador tarda en calcularlo hasta el doble que después: con un colchón corto,
 + * un hueco. Lo quita haber corrido antes su código con señal de verdad; que el módulo exista, no (design/coste/LEEME.md,
-+ * «Lo que calienta es usar el código»). Aquí se montan, en el mismo contexto, copias de los módulos de dos sonidos de ejemplo,
-+ * `ritmo` y `secuencia`, a una ganancia a cero: un segundo cada una, seguidas, que el paso de una a otra también cuenta.
++ * «Lo que calienta es usar el código»). Aquí se montan, en el mismo contexto, copias de los módulos de un sonido de ejemplo, `ritmo`,
++ * a una ganancia a cero, y al segundo se pasan a otro, `secuencia`, sin soltarlas: los mismos módulos, como al abrirlo. Montando el
++ * segundo aparte, con módulos nuevos, se queda a medias.
 + *
 + * No pasa por la aplicación: ni mandos, ni historial, ni sesión, ni grabación, ni sala se enteran. Y no estorba: si alguien
 + * toca un mando o una tecla, abre algo, llega MIDI, OSC o la sala, o se quita la llave, se corta en el acto.
@@ -160,7 +161,7 @@ index 00000000..4699cf9e
 +
 +/** Las piezas, con las opciones que les pone cada módulo. Todo nodo que nace se apunta en `nodos`, para soltarlo. */
 +function piezas(ctx, nodos) {
-+  const apuntar = (n) => { nodos.push(n); return n; };
++  const apuntar = (n) => { nodos.push(n); return n; }, pines = [];
 +  /**
 +   * Los mandos llegan a su sitio por una rampa, como al abrir un sonido, y a media copia se mueven otra vez: con un parámetro
 +   * que se mueve el worklet corre por otro camino que con uno quieto, y con el código ya caliente ha de haber pasado por los dos.
@@ -184,9 +185,12 @@ index 00000000..4699cf9e
 +    const pin = ganancia(por);
 +    de.connect(pin, sale);
 +    if (typeof AudioParam !== 'undefined' && a instanceof AudioParam) pin.connect(a); else pin.connect(a, 0, entra);
++    pines.push(() => { de.disconnect(pin, sale); pin.disconnect(); });
 +  };
++  /** Quita todos los pines, como al abrir otro sonido. */
++  const quitarPines = () => { for (const q of pines.splice(0)) q(); };
 +  return {
-+    cable, ganancia,
++    ctx, cable, ganancia, quitarPines,
 +    oscilador: ({ frequency, ...niveles }) => worklet('synth-oscillator', {
 +      ...mono, numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
 +      parameterData: { frequency, sineLevel: 0, sawLevel: 0, triLevel: 0, pulseLevel: 0, ...niveles },
@@ -229,10 +233,14 @@ index 00000000..4699cf9e
 +      ]);
 +      const pistas = apuntar(new ChannelSplitterNode(ctx, { numberOfOutputs: RELOJ + 1 }));
 +      s.connect(pistas);
++      pistas.sec = s;
 +      // Los dos pines de vuelta: el reloj a su entrada, y la llave 4 al principio. Con un retardo, que Firefox no admite el lazo sin él
-+      const vuelta = (sale, entra) => { const r = apuntar(new DelayNode(ctx, { delayTime: 0 })); cable(pistas, r, { sale }); r.connect(s, 0, entra); };
-+      vuelta(RELOJ, 0);
-+      vuelta(LLAVE[4], 1);
++      pistas.vueltas = () => {
++        const vuelta = (sale, entra) => { const r = apuntar(new DelayNode(ctx, { delayTime: 0 })); cable(pistas, r, { sale }); r.connect(s, 0, entra); pines.push(() => r.disconnect()); };
++        vuelta(RELOJ, 0);
++        vuelta(LLAVE[4], 1);
++      };
++      pistas.vueltas();
 +      return pistas;
 +    }
 +  };
@@ -242,11 +250,12 @@ index 00000000..4699cf9e
 +function ritmo(p, sale) {
 +  const { cable } = p;
 +  const sec = p.secuenciador('ritmo', 7.2, { voltageA: 9, key1: 5, key2: 5, key3: 5, key4: 5 });
++  const envs = [];
 +  const golpe = (n, fuente, decay, pan, { de = 0, nivel = 0 } = {}) => {
 +    const env = p.envolvente({ setDecay: decay, setRelease: decay, setEnvelopeLevel: nivel });
 +    cable(sec, env, { sale: LLAVE[n], entra: 2 });
 +    cable(fuente, env, { sale: de });
-+    sale(env, 1, pan);
++    envs.push([env, sale(env, 1, pan)]);
 +    return env;
 +  };
 +  const bombo = p.oscilador({ frequency: 52, sineLevel: 1 });
@@ -254,41 +263,65 @@ index 00000000..4699cf9e
 +  cable(sec, afina, { sale: PISTA.A, por: 1200 * VOLTIOS });
 +  cable(golpe(1, bombo, 5.8, 0, { nivel: 0.7 }), afina, { por: 1200 * VOLTIOS });
 +  const caja = p.filtro(filterConfig.lowPass, { cutoffControl: 0.5, response: 3, level: 0.7 });
-+  cable(p.ruido(0), caja);
++  const ruidos = [p.ruido(0), p.ruido(0.6)];
++  cable(ruidos[0], caja);
 +  golpe(2, caja, 5.5, -0.2);
 +  const plato = p.filtro(filterConfig.highPass, { cutoffControl: 1.5, response: 2, level: 0.8 });
-+  cable(p.ruido(0.6), plato);
++  cable(ruidos[1], plato);
 +  golpe(3, plato, 4.6, 0.4);
++  return { sec, envs, bombo, caja, plato, ruidos };
 +}
 +
-+/** `secuencia`: dos voces, una con eco y otra por el filtro grave. */
-+function secuencia(p, sale) {
-+  const { cable } = p;
-+  const sec = p.secuenciador('secuencia', 6.8, { voltageA: 9, voltageB: 9, voltageC: 9, key1: 5, key2: 5, key4: 5 });
-+  const voz = (pista, n, niveles, decay) => {
-+    const osc = p.oscilador({ frequency: 65.4, ...niveles });
-+    cable(sec, osc.parameters.get('detune'), { sale: pista, por: 1200 * VOLTIOS });
-+    const env = p.envolvente({ setDecay: decay, setRelease: 6 });
-+    cable(sec, env, { sale: LLAVE[n], entra: 2 });
-+    return [osc, env];
++/** Lo que tarda la aplicación entre quitar los pines de un sonido y poner los del otro (ms). */
++const HUECO_MS = 10;
++
++/** De `ritmo` a `secuencia` sin soltar nada: los mismos módulos, que se duermen, pierden los pines, cambian de mandos y despiertan. */
++function pasar(p, sale, { sec, envs, bombo, caja, plato, ruidos }) {
++  const { cable } = p, s = sec.sec, dice = (n, m) => n.port.postMessage(m);
++  const a = (n, valores, tau = 0.02) => { for (const [k, v] of Object.entries(valores)) n.parameters.get(k).setTargetAtTime(v, p.ctx.currentTime, tau); };
++  const dormir = (dormant, ...n) => { for (const x of n) dice(x, { type: 'setDormant', dormant }); };
++  const mandos = (n, m) => { for (const [type, value] of Object.entries(m)) dice(n, { type, value }); };
++  const [[envA, canalA], [envC, canalC], [envX]] = envs;
++  const grave = p.oscilador({ frequency: 65.4, sawLevel: 0.5 });
++  a(bombo, { sineLevel: 0, triLevel: 1 }, 0.01); a(bombo, { frequency: 65.4 }, 0.067);
++  for (const r of ruidos) a(r, { colour: 0, level: 0 });
++  mandos(envA, { setDecay: 6.3, setRelease: 6, setEnvelopeLevel: 5 });
++  mandos(envC, { setAttack: 1, setDecay: 7, setSustain: 3, setRelease: 6, setEnvelopeLevel: 0, setSignalLevel: 7 });
++  mandos(envX, { setDecay: 5, setSustain: 7, setRelease: 3, setSignalLevel: 0 });
++  a(caja, { cutoffControl: -0.84, response: 4, level: 0.31 }, 0.03); a(plato, { cutoffControl: 0, response: 0, level: 0 }, 0.03);
++  a(canalA, { pan: 0.3 }); a(canalC, { pan: -0.2 });
++  p.quitarPines();
++  mandos(s, { setRunClock: true, setClockRate: 6.8 });
++  dice(s, { type: 'setMemoria', paso: 0, datos: leerMemoria(memoriaDe(sonidoDe('secuencia').grabado)), tanda: 2 });
++  dormir(true, bombo, grave, ...ruidos, caja, plato);
++  dice(s, { type: 'setDormant', value: true });
++  return () => {
++    for (const [knob, value] of Object.entries({ voltageA: 9, voltageB: 9, voltageC: 9, key1: 5, key2: 5, key3: 0, key4: 5 })) dice(s, { type: 'setKnob', knob, value });
++    const eco = p.eco();
++    cable(bombo, envA, { sale: 1 });
++    cable(envA, eco, { sale: 1 });
++    cable(eco, canalA);
++    cable(grave, caja);
++    cable(sec, bombo.parameters.get('detune'), { sale: PISTA.A, por: 1200 * VOLTIOS });
++    cable(sec, grave.parameters.get('detune'), { sale: PISTA.C, por: 1200 * VOLTIOS });
++    cable(sec, caja.parameters.get('cutoffControl'), { sale: PISTA.B, por: VOLTIOS });
++    dice(s, { type: 'button', value: 'runForward' });
++    sec.vueltas();
++    cable(caja, envC);
++    cable(envC, canalC, { sale: 1 });
++    cable(sec, envA, { sale: LLAVE[1], entra: 2 });
++    cable(sec, envC, { sale: LLAVE[2], entra: 2 });
++    dormir(false, bombo, grave, caja, eco);
++    dice(s, { type: 'setDormant', value: false });
 +  };
-+  const [aguda, envA] = voz(PISTA.A, 1, { triLevel: 1 }, 6.3);
-+  cable(aguda, envA, { sale: 1 });
-+  const eco = p.eco();
-+  cable(envA, eco, { sale: 1 });
-+  sale(eco, 0, 0.3);
-+  const [grave, envC] = voz(PISTA.C, 2, { sawLevel: 0.85 }, 7);
-+  const filtro = p.filtro(filterConfig.lowPass, { cutoffControl: -1.5, response: 4, level: 0.6 });
-+  cable(sec, filtro.parameters.get('cutoffControl'), { sale: PISTA.B, por: VOLTIOS });
-+  cable(grave, filtro);
-+  cable(filtro, envC);
-+  sale(envC, 1, -0.2);
 +}
 +
-+/** Monta una copia. Devuelve cómo soltarla. */
-+function montar(ctx, sonido) {
++/** Monta la copia de `ritmo`. Devuelve cómo pasarla a `secuencia` y cómo soltarla. */
++function montar(ctx) {
 +  const nodos = [];
++  let reloj = null;
 +  const soltar = () => {
++    clearTimeout(reloj);
 +    // Sin ningún cable, el navegador entra una vez más en el worklet: ahí contesta que ha acabado, y se libera
 +    for (const n of nodos) { n.port?.postMessage({ type: 'stop' }); n.disconnect(); }
 +    nodos.length = 0;
@@ -296,13 +329,15 @@ index 00000000..4699cf9e
 +  try {
 +    const p = piezas(ctx, nodos), callada = p.ganancia(0);
 +    callada.connect(ctx.destination);
-+    sonido(p, (de, sale, pan) => {
++    const sale = (de, sale, pan) => {
 +      const canal = p.canal(pan);
 +      p.cable(de, canal, { sale });
 +      for (let i = 0; i < 4; i++) canal.connect(callada, i);
-+    });
++      return canal;
++    };
++    const vivos = ritmo(p, sale);
++    return { soltar, pasar: () => { reloj = setTimeout(pasar(p, sale, vivos), HUECO_MS); } };
 +  } catch (e) { soltar(); throw e; }
-+  return soltar;
 +}
 +
 +/**
@@ -314,15 +349,15 @@ index 00000000..4699cf9e
 +  if (!ctx || ctx.state !== 'running' || hechos.has(ctx) || enMarcha) return Promise.resolve('no');
 +  hechos.add(ctx);
 +  return new Promise((acaba) => {
-+    let soltar = null, reloj = null;
++    let copia = null, reloj = null;
 +    const tocan = (e) => { if (e.type === 'keydown' ? !e.repeat : e.target?.closest?.(SE_TOCA)) terminar('cortado'); };
 +    const cortar = () => terminar('cortado');
 +    const terminar = (como) => {
 +      if (!enMarcha) return;
 +      enMarcha = null;
 +      clearTimeout(reloj);
-+      soltar?.();
-+      soltar = null;
++      copia?.soltar();
++      copia = null;
 +      for (const t of ['pointerdown', 'keydown']) window.removeEventListener(t, tocan, true);
 +      for (const a of AVISOS) document.removeEventListener(a, cortar);
 +      acaba(como);
@@ -330,13 +365,11 @@ index 00000000..4699cf9e
 +    enMarcha = { cortar };
 +    for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, tocan, true);
 +    for (const a of AVISOS) document.addEventListener(a, cortar);
-+    const quedan = [ritmo, secuencia];
++    const quedan = [() => { copia = montar(ctx); }, () => copia.pasar()];
 +    const siguiente = () => {
-+      soltar?.();
-+      soltar = null;
-+      const sonido = quedan.shift();
-+      if (!sonido) return terminar('hecho');
-+      try { soltar = montar(ctx, sonido); } catch (e) { log.warn('No se puede calentar:', e); return terminar('no'); }
++      const paso = quedan.shift();
++      if (!paso) return terminar('hecho');
++      try { paso(); } catch (e) { log.warn('No se puede calentar:', e); return terminar('no'); }
 +      reloj = setTimeout(siguiente, CADA_UNA_MS);
 +    };
 +    siguiente();

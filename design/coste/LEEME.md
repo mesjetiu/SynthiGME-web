@@ -389,6 +389,26 @@ Los huecos, y los colchones que llegan tarde cuando ya ha pasado lo de abrir (de
 - Entre una y otra no se distingue nada. **En `ritmo`, además, las de mano valen lo mismo que las apuntadas** (76 y 78, contra 77).
 - **Lo que les falta está en `secuencia`**: 87 y 89, contra 71. Juntando las 16 a mano, la diferencia sería casualidad una vez de cada cien. Es lo que hay que buscar partiendo lo apuntado: lo de `secuencia`, o el paso de un sonido al otro, que las de mano no hacen (sueltan una y montan la otra).
 
+**Lo que faltaba: pasar de un sonido al otro sin soltar los módulos** (F1e3g2, 27-dic-2026). Colchón de 102 ms, freno a 3,6, ocho páginas nuevas de cada, alternadas, la web de 0bb7a086 con el parche puesto en todas y sin girar la llave; el peor de los primeros catorce colchones, en %:
+
+| Antes de abrirlos | `ritmo` | media | `secuencia`, detrás | media |
+|---|---|---|---|---|
+| Nada (en frío) | 97 · 103 · 119 · 102 · 85 · 105 · 102 · 87 | 100 | 108 · 93 · 106 · 94 · 88 · 105 · 83 · 83 | 95 |
+| Copias apuntadas | 67 · 69 · 74 · 71 · 54 · 54 · 61 · 73 | 65 | 69 · 66 · 64 · 60 · 61 · 60 · 63 · 73 | **65** |
+| A mano, como estaban: se suelta una y se monta la otra | 69 · 70 · 66 · 74 · 63 · 97 · 79 · 63 | 73 | 87 · 81 · 85 · 80 · 70 · 90 · 90 · 70 | **82** |
+| **A mano, pasando de una a otra** | 81 · 82 · 69 · 69 · 91 · 68 · 69 · 67 | 75 | 86 · 59 · 55 · 57 · 57 · 77 · 82 · 64 | **67** |
+
+  Huecos, cero en todas; ya puestos, 45-47; otros procesos, de 0 a 14 % de un núcleo.
+
+- **`secuencia` llega a lo de las apuntadas** (67 y 65), y `ritmo` no pierde nada (75 y 73). Son 14 copias en vez de 21. No ha hecho falta partir lo apuntado.
+- **La receta**, ya en `calentar_a_mano.patch` (`pasar()`): al segundo de `ritmo`, con sus módulos vivos, se llevan los mandos a los de `secuencia` por rampa (el bombo pasa a ser la voz aguda; el filtro de la caja, el de la grave; ruidos, platillo y tercera envolvente, a cero), se quitan todos los pines, se duerme todo con `setDormant`, y a los 10 ms se ponen los pines nuevos, nace el eco, arranca el secuenciador y despierta lo que suena. Es lo que hace la aplicación, en el mismo orden.
+- **Qué parte de eso cuenta, sin separar**: van juntos dormir y despertar, quedarse sin entradas, los mandos que bajan a cero y algún valor distinto (la envolvente de la voz aguda saca también su voltaje).
+- **Con reservas**: es una tanda, y tres de las ocho de `secuencia` siguen en 77-86, cosa que con las apuntadas no pasa. Entre 82 y 67 la casualidad daría algo así una o dos veces de cada cien.
+- **Los tests del parche**: fallan 16 de 37. Catorce son los del corte, como antes y sin aclarar. Los otros dos son de esta vuelta y hay que reescribirlos: uno pide que el primer sonido se suelte al llegar el segundo, y otro busca el eco sin haber llegado al paso.
+- **Sin medir**: girando la llave (con la receta de antes daba igual); el texto final del parche, que es el medido con dos retoques que no cambian nada y solo se ha comprobado que suena; cortarlo justo en los 10 ms del paso; otros colchones, otros sonidos, Firefox, WebKit, el escritorio y ningún móvil.
+
+    ANTES=@design/coste/mano.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100      # con el parche puesto
+
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 
 - **Sin medir**: colchones entre 73 y 102; las copias a mano con menos de 102; los colchones cortos con la web de después de quitar los repartos a cero; otros sonidos, los teclados tocados con las manos, Firefox, WebKit, el escritorio y ningún móvil.

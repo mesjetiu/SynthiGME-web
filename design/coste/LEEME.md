@@ -328,7 +328,7 @@ Tres tandas alternadas en Chromium 143, hilo del sonido, en tanto por ciento de 
 | `batalla` | 11,8 · 11,9 · 11,2 | **9,5 · 9,7 · 9,2** |
 
 Los `process()` bajan poco (en `ritmo`, de 220 a 200 µs por cada 128 muestras); lo demás es entrar cuatro veces menos. **No está puesto.** Qué se rompía y qué queda, en «Los worklets con bloques más largos».
-Lo que cuesta: un bloque pasa de 2,7 a 10,7 ms, que es el mínimo de latencia; y lo que se mueve una vez por bloque (Response, Colour, lo que lee `[0]`) va a pasos cuatro veces más largos. No se ha comprobado que suene igual, ni medido 256, ni en un móvil.
+Lo que cuesta: un bloque pasa de 2,7 a 10,7 ms, que es el mínimo de latencia; y lo que se mueve una vez por bloque (Response, Colour, lo que lee `[0]`) va a pasos cuatro veces más largos. Y no suena igual: «¿Suena igual la aplicación entera?», más abajo.
 
 ### Los worklets con bloques más largos (27-dic-2026)
 
@@ -349,9 +349,54 @@ Los 19 mirados. `tests/worklets/bloquesLargos.test.js` pasa la misma entrada en 
 - `sequencer`: lo que graba es la última muestra del bloque, no la del flanco: hasta 10,7 ms después, en vez de 2,7.
 - Receta, sin hacer: declararlos `a-rate`, partir `process()` en tramos de 128 y leer el parámetro al principio de cada uno; en el secuenciador, leer la muestra `i | 127`. Con 128 las cuentas son las de hoy, y con 512 deberían salir iguales. Falta ver que Chromium dé en `a-rate` el mismo primer valor que en `k-rate`.
 
-**Un lazo de la matriz suena distinto, y no se arregla en los worklets.** Lo que vuelve a su propia entrada llega un bloque después (`core/lazos.js`): 2,7 ms con 128 y 10,7 con 512. Un lazo que resuena hacia los 375 Hz lo haría hacia los 94. Deducido, sin medir. Es lo primero que ha de pesar F1e5b.
+**Un lazo de la matriz suena distinto, y no se arregla en los worklets**: lo que vuelve a su propia entrada llega un bloque después (`core/lazos.js`). Medido, aquí debajo.
 
-**Sin probar**: la aplicación entera sonando con 256 y 512, comparada con 128 (nivel, espectro y flancos).
+### ¿Suena igual la aplicación entera? Sin lazos, sí; con lazos, no (27-dic-2026)
+
+**Propuesta: 128 siempre.** Con 256 o 512 cambian de altura los lazos, y también montajes corrientes que no lo parecen: ya le pasa a un sonido publicado (`ritmo`). El tamaño se fija al abrir el sonido, así que «solo si no hay lazo» obligaría a cortarlo y reabrirlo al poner un pin. Lo que se ahorra (19-25 % del hilo) no paga eso.
+
+Chromium 143, la aplicación entera, grabando lo que saldría por los altavoces (`bloques.mjs`, `bloques.py`). A 44,1 kHz, un bloque son 2,9, 5,8 y 11,6 ms.
+
+**Sin lazos.** Diferencia por tercios de octava, de media, con la media de tres tomas de 128:
+
+| | 128 consigo mismo | 256 | 512 (dos tomas) | |
+|---|---|---|---|---|
+| `viento` | 0,08-0,16 dB | 0,17 | 0,10 · 0,13 | igual; los niveles, a 0,01 dB |
+| `batalla` | 0,34-0,47 dB | 1,13 | 0,91 · 0,58 | es de azar y en 40 s baila mucho: no se ve un cambio claro, ni se descarta |
+| `ritmo` | 0,03-0,07 dB | **1,27** | **2,32 · 2,32** | **distinto**: +7,4 dB hacia 79 Hz. Es el bombo |
+
+**El bombo de `ritmo`.** Su envolvente mueve la altura del oscilador que pasa por ella. La curva no depende de lo que suena, así que en el papel no hay lazo; pero curva y paso de la señal son el mismo nodo, el navegador ve uno, y **la altura llega un bloque tarde**. Con el canal 1 solo, las primeras vueltas de cada golpe:
+
+| | Hz de las vueltas 1, 2, 3 y 4 |
+|---|---|
+| 128 | 124 · 219 · 219 · 219 |
+| 256 | 115 · 174 · 219 · 219 |
+| 512 | 108 · 128 · 210 · 219 |
+
+Es un montaje de lo más corriente (también, del código y sin medir, la envolvente que abre el filtro que pasa por ella), y **hoy, con 128, ya llega 2,9 ms tarde**. Arreglo posible: la envolvente en dos nodos, la curva y el paso. Quitaría el retraso con cualquier bloque, y cambia algo lo que suena hoy. Sin hacer.
+
+**Lazos de verdad.** Con 128, dos tomas; donde solo hay un número, salió el mismo:
+
+| Lazo | 128 | 256 | 512 |
+|---|---|---|---|
+| Filtro abierto, a su entrada, silbando | 168 o 499 Hz | 592 | 129 y 299 |
+| Lo mismo, sin llegar a silbar: vuelve a los | 3,0 ms | 5,9 | 11,7 |
+| Filtro a media altura | 1008 Hz | 1017 | 950 |
+| Eco, a su entrada | 339 Hz | 340 | 257 |
+| Eco, con la mezcla a la mitad | 672 Hz | 340 | 342 |
+| Reverberación, a su entrada | 2174 o 3540 Hz | 3152 | 1584 |
+| Oscilador en 110 Hz que se modula solo | 120 Hz | 118 | 122 |
+| Lo mismo, en 880 Hz | 927 Hz | **847** | 933, y sucio |
+| Dos osciladores cruzados | 229 Hz | 227 | 229 |
+
+El nivel casi no cambia (1,5 dB como mucho); cambian la altura y el timbre, y no en proporción al bloque: el lazo cae en la vuelta que le cuadra, y por eso 512 no es siempre peor que 256. **Un lazo que silba ya no es repetible con 128** (el filtro abierto y la reverberación dan una altura u otra). El corte de un filtro movido por su salida no cambió, pero no se comprobó que ese lazo llegase a actuar.
+
+**Qué los lleva** (`lazos.mjs`): 2 de los 14 sonidos (`secuencia` y `ritmo`), 10 de los 63 tutoriales y ninguna demo. Salvo el bombo, todos son el secuenciador consigo mismo: el pin del reloj (todos los pasos, un bloque más tarde, por igual) y, en tres de ellos, la llave 4 al reinicio. No hay ningún lazo de audio publicado: los hará quien enrede con la matriz.
+**Los de dentro de un módulo** (realimentación del eco, muelles, resonancia del filtro) van muestra a muestra y no dependen del bloque: diferencia cero en `bloquesLargos.test.js`.
+
+**¿El lazo a 128 y el resto a 512?** Con nodos, no: el navegador calcula todo el grafo a un solo tamaño. Haría falta que los módulos del lazo vivieran en un mismo worklet: el motor único de `ESTRATEGIA-PLATAFORMAS.md`.
+
+**Sin probar**: otros navegadores, 48 kHz, móviles, tocar los mandos mientras suena (los que van a pasos: la receta de arriba) y lo que grabe el secuenciador.
 
 ## Los filtros y el secuenciador, sin cambiar una muestra (27-dic-2026)
 
@@ -451,6 +496,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `despertar.mjs`: lo que duerme y vuelve. `NAVEGADOR=webkit` para el otro navegador.
 - `aplicacion.mjs` con `GRAFO=origen`: además, qué línea del Synthi crea cada nodo que el navegador recorre.
 - `dentro.mjs`: lo que tarda cada `process()`, dentro y solo; con `QUITA=` y `BLOQUE=`.
+- `lazos.mjs`: qué sonidos, tutoriales y demos llevan un lazo. `bloques.mjs`: graba un montaje con 128, 256 o 512; `bloques.py`: sus números.
 - `trazo.mjs`: si el trazo del osciloscopio se mueve, con cada clase de señal. Como antes de F1d, en Chromium y WebKit.
 - `quitando.mjs`: un sonido, y lo que baja el gasto al quitar cada cosa. `entrar.mjs`: lo que cuesta entrar en un worklet, sin el Synthi.
 - `montajes.mjs`: los montajes.

@@ -51,8 +51,8 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **F1e3e** | Qué es lo que calienta: el código usado, o que los módulos ya estén creados. Se ve calentando copias de los mismos módulos que nacen al abrir `ritmo` y `secuencia`, y tirándolas, contra `tope.js` y contra en frío. De ahí sale qué arreglo se puede hacer | **en curso** (27-dic-2026) |
 | **F1e3f** | El arreglo, con lo que diga F1e3e: calentar al encender, callado, sin tocar lo que el usuario tenga puesto; lo que añade al encendido, a la memoria y al gasto en reposo; y repetir con 44 y 55 ms, que dirá si el colchón puede bajar | pendiente, detrás de F1e3e |
 | **F1e5a** | Que nada se rompa con bloques de 256 y de 512: los 19 worklets mirados, cinco arreglados, y un test con los tres tamaños; con 128, idéntico | **hecho** (27-dic-2026) |
-| **F1e5a2** | **Lo que decide si los bloques largos valen**: la aplicación entera con 256 y 512 comparada con 128, y sobre todo un lazo en la matriz, que da la vuelta un bloque después (10,7 ms con 512, y 2,7 hoy): cuánto cambia el sonido, y qué patches y ejemplos llevan lazos | **en curso** (27-dic-2026) |
-| **F1e5a3** | Solo si se van a usar: los mandos que se leen una vez por bloque y lo que graba el secuenciador, que vayan igual de finos que con 128 (receta en `design/coste/LEEME.md`) | pendiente, detrás de F1e5a2 |
+| **F1e5a2** | La aplicación entera con 256 y 512 comparada con 128. **Sin lazos suena igual; con lazos, no**: cambia la altura (un oscilador que se modula solo, de 927 a 847 Hz), y también el bombo de `ritmo`, que está publicado. **Propuesta: 128 siempre** (`design/coste/LEEME.md`, «¿Suena igual la aplicación entera?») | **hecho** (27-dic-2026) |
+| **F1e5a3** | Solo si se van a usar: los mandos que se leen una vez por bloque y lo que graba el secuenciador, que vayan igual de finos que con 128 (receta en `design/coste/LEEME.md`) | no hace falta si se queda 128, como propone F1e5a2 |
 | **F1e5b** | Con F1e5a hecho, cuánto gastan 256 y 512 y si dejan bajar el colchón, con el banco de huecos; y decidir dónde se pone cada uno | pendiente, detrás de F1e3b, y de lo que diga F1e5a2 |
 | **F1e4** | En el móvil de Carlos, una sola tanda corta: lo de F1d y F1e, las obras, los mandos, el maximizar y la aplicación | pendiente: con todo listo, y cuando él lo deje |
 | **F1f** | Como en un concierto: varias personas en la sala tocando a la vez un buen rato, y el sonido saliendo de un ordenador de potencia media: cero huecos | pendiente, detrás de F1e |
@@ -1010,6 +1010,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón. Lo de la primera carrera sigue en su hoja.)*
 
+- **La envolvente, en dos partes** (F1e5a2): cuando mueve la altura de lo que pasa por ella (el bombo de «Ritmo»), hoy la altura llega 3 milésimas tarde. Se puede quitar ese retraso; el golpe cambiaría un poco. Se recomienda, y sin prisa.
 - **Una voz de muestra para quien no tenga micrófono**, en «Tu voz en el Synthi» (A9c): ahora se le avisa y puede seguir, pero en silencio.
 - **Los zooms automáticos: A, B o C** (Z1): se prueban abriendo la web con `?viajes=1`. De serie va A, la recomendada; al elegir, se quitan la tira y las otras dos.
 - **La edición moderna del *Educational Handbook*** (L1e): las erratas evidentes del papel van corregidas en el texto y puestas en una lista al final; lo que pedía explicación, en una nota al pie. La otra opción es dejarlas
@@ -1058,6 +1059,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **Los bloques de sonido** (F1e5a2): tres comparaciones cortas, 128, 256 y 512 seguidos: el bombo de «Ritmo», un oscilador que se modula solo y un filtro que vuelve a su entrada. Se propone dejar 128, como está; si a ti te suenan igual de bien, se vuelve a mirar.
 - **La prueba de la latencia** (F2b, ☰ → Ajustes → Audio → «Buscar la mejor para este aparato»), en el móvil y en el ordenador con la tarjeta con la que toques: qué dice, y si aceptándola y volviendo a abrir se toca mejor y sin chasquidos. Se deshace en el desplegable de arriba.
 - **«Un bajo que se contesta»** (O1c2, ☰ → Aprender → Obras): si el bajo se oye en el altavoz del móvil, si molestan las notas que cambian de altura a medias, si parece que contesta, y si se oye un golpecito al empezar la respuesta.
 - **«Viento y mar»** (O1a, ☰ → Aprender → Obras), con auriculares: si parece el mar, si las olas tardan demasiado, si el viento está a buen volumen al lado, y si apetece dejarlo sonando.

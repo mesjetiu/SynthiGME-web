@@ -9,8 +9,8 @@ import { argumentosDelMicrofono, sinMicrofono } from './voz.mjs';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 
-/** `microfono`: 'voz', 'negado' o 'falta' (voz.mjs); los dos primeros, solo en Chromium. */
-export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tactil = false, dpr = 1, almacen = {}, busqueda = '', antes, args = [], microfono, cabeceras = {} } = {}) {
+/** Con BANCO (design/multicanal/aplicacion/banco.sh), Chromium saca el sonido a la tarjeta de prueba. `gesto`: el sonido espera al primer toque, como a quien entra (si no, suena solo). `microfono`: 'voz', 'negado' o 'falta' (voz.mjs); los dos primeros, solo en Chromium. */
+export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tactil = false, dpr = 1, almacen = {}, busqueda = '', antes, args = [], microfono, cabeceras = {}, gesto = false } = {}) {
   const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), web);
   const srv = createServer(async (req, res) => {
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -24,8 +24,8 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   // NAVEGADOR=firefox o webkit; para este, WEBKIT=<su pw_run.sh> si el sistema no trae sus bibliotecas
   const { NAVEGADOR = 'chromium', WEBKIT } = process.env;
-  const navegador = NAVEGADOR !== 'chromium' ? await playwright[NAVEGADOR].launch({ executablePath: WEBKIT, firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } })
-    : await playwright.chromium.launch({ ignoreDefaultArgs: process.env.BARRAS ? ['--hide-scrollbars'] : [], args: ['--autoplay-policy=no-user-gesture-required', ...args, ...await argumentosDelMicrofono(microfono)] });
+  const navegador = NAVEGADOR !== 'chromium' ? await playwright[NAVEGADOR].launch({ executablePath: WEBKIT, firefoxUserPrefs: gesto ? {} : { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } })
+    : await playwright.chromium.launch({ ignoreDefaultArgs: [...process.env.BARRAS ? ['--hide-scrollbars'] : [], ...process.env.BANCO ? ['--mute-audio'] : []], args: [...gesto ? [] : ['--autoplay-policy=no-user-gesture-required'], ...args, ...await argumentosDelMicrofono(microfono)] });
   const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: dpr, hasTouch: tactil, isMobile: tactil, serviceWorkers: 'block' });
   await ctx.addInitScript((mio) => {
     if (sessionStorage.getItem('preparado')) return;

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { probarLatencia } from '../../src/assets/js/utils/pruebaLatencia.js';
+import { buscarLatencia, probarLatencia } from '../../src/assets/js/utils/pruebaLatencia.js';
 
 const tiempos = { asentar: 0.002, corta: 0.004, larga: 0.008 };
 const MS = { interactive: 10, '0.02': 21, '0.03': 32, '0.04': 43, '0.06': 64, '0.08': 85, '0.1': 101, '0.15': 149, '0.2': 200 };
@@ -73,5 +73,43 @@ describe('probarLatencia', () => {
     const a = aparato();
     await probar(a, { sinkId: 'tarjeta', sampleRate: 48000 });
     assert.ok(a.opciones.every(o => o.sinkId === 'tarjeta' && o.sampleRate === 48000));
+  });
+});
+
+describe('buscarLatencia', () => {
+  const buscar = (a, o = {}) => buscarLatencia({ abrir: a.abrir, tiempos, ...o });
+  /** Aguanta desde `desde[vuelta]` ms: cada vez que se mira si se puede medir empieza una vuelta. */
+  const baila = (...desde) => {
+    let vuelta = -1;
+    const a = aparato({ huecos: (ms, n) => (ms < desde[vuelta] ? n : 0) });
+    const abrir = a.abrir;
+    a.abrir = (valor, o) => { if (o.conCarga === false) vuelta++; return abrir(valor, o); };
+    a.vueltas = () => vuelta + 1;
+    return a;
+  };
+  it('si vale el primero, con una vuelta basta', async () => {
+    const a = baila(0);
+    assert.deepEqual([(await buscar(a)).valor, a.vueltas()], ['interactive', 1]);
+  });
+  it('si no, dos, y se queda con el mayor: suba o baje la segunda', async () => {
+    const sube = baila(20, 40), baja = baila(40, 20);
+    assert.deepEqual([(await buscar(sube)).valor, sube.vueltas()], ['0.04', 2]);
+    assert.deepEqual([(await buscar(baja)).valor, baja.vueltas()], ['0.04', 2]);
+  });
+  it('si en la segunda ya no aguanta ninguno, es que ninguno aguanta', async () => {
+    assert.equal((await buscar(baila(40, 1000))).estado, 'ninguno');
+  });
+  it('la barra cuenta las dos vueltas y no vuelve atrás', async () => {
+    const pasos = [];
+    await buscar(baila(40, 60), { alAvanzar: p => pasos.push(p) });
+    assert.deepEqual(pasos.map(p => p.hecho), pasos.map(p => p.hecho).toSorted((x, y) => x - y));
+    assert.deepEqual([...new Set(pasos.map(p => p.vuelta))], [1, 2]);
+    assert.ok(pasos.every(p => p.vuelta === 1 ? p.hecho <= 0.5 : p.hecho >= 0.5));
+    assert.equal(pasos.at(-1).hecho, 1);
+  });
+  it('cancelada en la segunda, cancelada', async () => {
+    const corte = new AbortController();
+    const r = await buscar(baila(40, 40), { señal: corte.signal, alAvanzar: p => { if (p.vuelta === 2) corte.abort(); } });
+    assert.equal(r.estado, 'cancelada');
   });
 });

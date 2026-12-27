@@ -1,7 +1,7 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
-import { attachProcessorErrorHandler, estaParado, reanudar } from '../utils/audio.js';
+import { attachProcessorErrorHandler, comoLatencyHint, estaParado, reanudar } from '../utils/audio.js';
 import { Latido, mantenerVivo } from '../utils/latido.js';
 import { isEncendido } from '../utils/corriente.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
@@ -164,11 +164,7 @@ export class AudioEngine {
     if (options.audioContext) {
       ctx = options.audioContext;
     } else {
-      let latencyHint = options.latencyHint || 'interactive';
-      // Convertir valores numéricos de string a número
-      if (!isNaN(parseFloat(latencyHint))) {
-        latencyHint = parseFloat(latencyHint);
-      }
+      const latencyHint = comoLatencyHint(options.latencyHint);
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       ctx = new AudioContextClass({ latencyHint });
       log.info(`AudioContext created with latencyHint: ${typeof latencyHint === 'number' ? latencyHint + 's' : '"' + latencyHint + '"'}, baseLatency: ${ctx.baseLatency?.toFixed(3) || 'N/A'}s`);

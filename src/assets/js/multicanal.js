@@ -11,7 +11,7 @@
  */
 
 import { createLogger } from './utils/logger.js';
-import { attachProcessorErrorHandler, latenciaElegida } from './utils/audio.js';
+import { attachProcessorErrorHandler, comoLatencyHint, latenciaElegida } from './utils/audio.js';
 
 const log = createLogger('Multicanal');
 
@@ -64,7 +64,7 @@ export async function activarSalidas(app) {
   try {
     const [canales, mezclas] = await buscarTarjetas([CANALES, MEZCLAS]);
     await ctx.setSinkId(canales);
-    otro = new AudioContext({ sinkId: mezclas, latencyHint: latenciaElegida(), sampleRate: ctx.sampleRate });
+    otro = new AudioContext({ sinkId: mezclas, latencyHint: comoLatencyHint(latenciaElegida()), sampleRate: ctx.sampleRate });
     await otro.resume();
     for (const c of [ctx, otro]) {
       abrirDestino(c);

@@ -138,9 +138,19 @@ export async function reanudar(ctx) {
  * Latencia con la que se crea el AudioContext: la guardada en Ajustes o, si no se ha
  * elegido ninguna, la que toca al aparato. En un móvil, 100 ms: «playback» son allí 20, y con
  * el secuenciador en marcha se oía a saltos (design/coste/LEEME.md).
+ * Es el texto que se guarda; al contexto se le da con `comoLatencyHint()`.
  * @returns {string}
  */
 export function latenciaElegida() {
   return localStorage.getItem(STORAGE_KEYS.LATENCY_MODE)
     || (isMobileDevice() ? '0.1' : 'interactive');
+}
+
+/**
+ * Lo guardado, como lo admite `new AudioContext()`: los segundos, en número. Un '0.1' tal cual es un error, no 100 ms.
+ * @param {string|number} valor
+ * @returns {string|number}
+ */
+export function comoLatencyHint(valor) {
+  return Number(valor) || (['balanced', 'playback'].includes(valor) ? valor : 'interactive');
 }

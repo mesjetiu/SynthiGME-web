@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { latenciaElegida } from '../../src/assets/js/utils/audio.js';
+import { comoLatencyHint, latenciaElegida } from '../../src/assets/js/utils/audio.js';
 
 describe('latenciaElegida', () => {
   const antes = Object.fromEntries(['navigator', 'window', 'localStorage'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
@@ -26,6 +26,18 @@ describe('latenciaElegida', () => {
     poner('navigator', { userAgent: 'Android', maxTouchPoints: 5 });
     guardado['synthigme-latency-mode'] = 'playback';
     assert.equal(latenciaElegida(), 'playback');
+  });
+  it('al contexto se le dan los segundos en número: un texto como «0.1» lo rechaza', () => {
+    assert.deepEqual(['0.1', '0.02', 'interactive', 'balanced', 'playback', 'cualquier cosa', undefined].map(comoLatencyHint),
+      [0.1, 0.02, 'interactive', 'balanced', 'playback', 'interactive', 'interactive']);
+  });
+  it('todo el que abre un contexto pasa por ahí', () => {
+    for (const f of ['core/engine.js', 'multicanal.js', 'utils/pruebaLatencia.js']) {
+      const codigo = readFileSync(new URL(`../../src/assets/js/${f}`, import.meta.url), 'utf8');
+      const abren = codigo.split('\n').filter(l => /latencyHint\s*[:=]/.test(l) && !/^\s*(\*|log\.)/.test(l));
+      assert.ok(abren.length, f);
+      for (const l of abren) assert.match(l, /comoLatencyHint\(/, f);
+    }
   });
   it('nadie la decide por su cuenta al arrancar el motor', () => {
     for (const f of ['panelRouting.js', 'audioSetup.js', 'uiInitializer.js']) {

@@ -7,7 +7,11 @@
  * Lo que vale y lo que no en cada navegador, medido: design/coste/LEEME.md, «La latencia, medida por el propio Synthi».
  */
 import { filterConfig, noiseConfig, outputChannelConfig } from '../configs/index.js';
+import { comoLatencyHint } from './audio.js';
 import { opcionesDelWorklet } from './filtroD100.js';
+import { createLogger } from './logger.js';
+
+const log = createLogger('PruebaLatencia');
 
 /** Lo que se prueba, tal como se guarda en Ajustes (`latencyHint`; los números, en segundos). */
 export const COLCHONES = ['interactive', '0.02', '0.03', '0.04', '0.06', '0.08', '0.1', '0.15', '0.2'];
@@ -19,7 +23,6 @@ const WORKLETS = ['synthOscillator', 'synthiFilter', 'noiseGenerator', 'outputCh
 /** Voces de la carga: 1,8 veces lo que gasta `ritmo`, el sonido de ejemplo más pesado, medidos a la vez. Es el margen: con 4 gastaban lo mismo. */
 const VOCES = 7;
 const ARRANCAR_MS = 4000;
-const comoHint = (valor) => Number(valor) || valor;
 const cancelada = () => Object.assign(new Error('cancelada'), { name: 'AbortError' });
 
 /** Espera que se corta al cancelar. */
@@ -61,7 +64,7 @@ function ponerCarga(ctx) {
  */
 export async function abrirBanco(valor, { sinkId, sampleRate, conCarga = true, señal } = {}) {
   const Clase = globalThis.AudioContext || globalThis.webkitAudioContext;
-  const ctx = new Clase({ latencyHint: comoHint(valor), ...(sinkId ? { sinkId } : {}), ...(sampleRate ? { sampleRate } : {}) });
+  const ctx = new Clase({ latencyHint: comoLatencyHint(valor), ...(sinkId ? { sinkId } : {}), ...(sampleRate ? { sampleRate } : {}) });
   const cerrar = () => ctx.close().catch(() => {});
   try {
     if (conCarga) {
@@ -101,7 +104,8 @@ async function porQueNo(abrir, opciones) {
  *
  * @param {Object} [o]
  * @param {AbortSignal} [o.señal] para cancelarla
- * @param {(p: {valor: string, ms: number, tanda: 'corta'|'larga', hecho: number}) => void} [o.alAvanzar] `hecho`, de 0 a 1
+ * @param {(p: {valor: string, ms: number, tanda: 'corta'|'larga', hecho: number}) => void} [o.alAvanzar] `hecho`, de 0 a 1 y sin
+ *   volver atrás: la prueba acaba en el primero que aguanta, así que cada tanda va hacia el final
  * @param {string} [o.sinkId] la salida del Synthi: cada una tiene su aguante
  * @param {number} [o.sampleRate] la frecuencia del contexto del Synthi
  * @param {string[]} [o.colchones]
@@ -116,7 +120,7 @@ export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, co
     if (señal?.aborted) throw cancelada();
     const motivo = await porQueNo(abrir, opciones);
     if (motivo) return fin('noSeSabe', { motivo });
-    let anterior = 0;
+    let anterior = 0, hecho = 0;
     for (const [i, valor] of colchones.entries()) {
       if (señal?.aborted) throw cancelada();
       const banco = await abrir(valor, opciones);
@@ -126,7 +130,10 @@ export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, co
         anterior = banco.base;
         const medida = { valor, ms: banco.base, salida: 0, segundos: 0, huecos: 0, perdido: 0, aguanta: false };
         medidas.push(medida);
-        const avisar = (tanda, parte) => alAvanzar?.({ valor, ms: banco.base, tanda, hecho: Math.min(1, (i + parte) / colchones.length) });
+        const avisar = (tanda, parte) => {
+          hecho = Math.max(hecho, 1 - (1 - i / colchones.length) * (1 - Math.min(1, parte)));
+          alAvanzar?.({ valor, ms: banco.base, tanda, hecho });
+        };
         avisar('corta', 0);
         await esperar(1000 * tiempos.asentar, señal);
         const antes = banco.cuenta();
@@ -151,6 +158,21 @@ export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, co
     return fin('ninguno');
   } catch (e) {
     if (e?.name === 'AbortError') return fin('cancelada');
+    log.error('La prueba de la latencia no ha podido acabar:', e);
     return fin('noSeSabe', { motivo: e?.motivo ?? 'fallo' });
   }
+}
+
+/**
+ * La prueba tal como se le ofrece a la persona. Donde el aparato va justo el resultado baila un escalón (41, 20 y 32 ms en
+ * tres pasadas): si no vale el primer colchón, se pasa otra vez desde el que ha salido, y así manda el mayor de los dos.
+ * Lo mismo que `probarLatencia()`, y `alAvanzar` lleva además `vuelta`, con `hecho` contando las dos.
+ */
+export async function buscarLatencia({ alAvanzar, colchones = COLCHONES, ...resto } = {}) {
+  const vuelta = (n, lista) => probarLatencia({ ...resto, colchones: lista,
+    alAvanzar: p => alAvanzar?.({ ...p, vuelta: n, hecho: (n - 1 + p.hecho) / 2 }) });
+  const primera = await vuelta(1, colchones);
+  if (primera.estado !== 'bien' || primera.medidas.length === 1) return primera;
+  const segunda = await vuelta(2, colchones.slice(colchones.indexOf(primera.valor)));
+  return { ...segunda, medidas: [...primera.medidas, ...segunda.medidas] };
 }

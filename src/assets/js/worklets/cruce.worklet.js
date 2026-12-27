@@ -24,7 +24,7 @@
  * los últimos bloques, y detrás un anillo por canal.
  */
 
-const BLOQUE = 128;
+const BLOQUE = 128;   // cada cuánto se apunta la hora. El navegador puede pedir bloques más largos, múltiplos de este
 const ANILLO = 32768; // muestras por canal; potencia de dos
 const HORAS = ANILLO / BLOQUE;
 const SONIDO = 8 + HORAS * 8;
@@ -40,9 +40,10 @@ const GOTA = 1e-10;   // -200 dB: el paso más pequeño de una tarjeta de 24 bit
 function leer(anillo, canal, desde, salida) {
   const i = desde & (ANILLO - 1);
   const s = canal * ANILLO;
-  const cabe = Math.min(BLOQUE, ANILLO - i);
+  const n = salida.length;
+  const cabe = Math.min(n, ANILLO - i);
   salida.set(anillo.subarray(s + i, s + i + cabe));
-  if (cabe < BLOQUE) salida.set(anillo.subarray(s, s + BLOQUE - cabe), cabe);
+  if (cabe < n) salida.set(anillo.subarray(s, s + n - cabe), cabe);
 }
 
 class CruceSale extends AudioWorkletProcessor {
@@ -61,20 +62,21 @@ class CruceSale extends AudioWorkletProcessor {
 
   process([entrada], [salida]) {
     if (!this.vive) return false;
+    const n = salida[0].length;
     const i = this.n & (ANILLO - 1);
     for (let c = 0; c < 2 * CANALES; c++) {
       const anillo = c < CANALES ? this.propio : this.anillo;
       const s = (c % CANALES) * ANILLO + i;
       const canal = entrada[this.orden[c]];
       if (canal) anillo.set(canal, s);
-      else anillo.fill(0, s, s + BLOQUE);
+      else anillo.fill(0, s, s + n);
     }
     const desde = this.n - Atomics.load(this.cuenta, 1);
     for (let c = 0; c < salida.length; c++) leer(this.propio, c, desde, salida[c]);
     salida[0][0] += GOTA;
-    this.horas[i / BLOQUE] = Date.now();
+    this.horas.fill(Date.now(), i / BLOQUE, (i + n) / BLOQUE);
     // Da la vuelta a las doce horas y pico: todas las cuentas, en 32 bits
-    this.n = (this.n + BLOQUE) | 0;
+    this.n = (this.n + n) | 0;
     Atomics.store(this.cuenta, 0, this.n);
     return true;
   }
@@ -110,15 +112,16 @@ class CruceEntra extends AudioWorkletProcessor {
 
   process(_entradas, [salida]) {
     if (!this.vive) return false;
+    const n = this.bloque = salida[0].length;
     const escritas = Atomics.load(this.cuenta, 0);
     const ahora = Date.now();
     if (ahora - this.antes >= PAUSA) this.empezarTiron(escritas, ahora);
     this.antes = ahora;
-    this.tiron += BLOQUE;
+    this.tiron += n;
 
     if (this.colocado) {
       const quedan = (escritas - this.leida) | 0;
-      if (quedan < BLOQUE || quedan > ANILLO - BLOQUE) {
+      if (quedan < n || quedan > ANILLO - n) {
         this.faltas++;
         this.seguidas++;
       } else {
@@ -127,13 +130,13 @@ class CruceEntra extends AudioWorkletProcessor {
       }
     }
     salida[0][0] += GOTA;
-    this.leida = (this.leida + BLOQUE) | 0;
+    this.leida = (this.leida + n) | 0;
     return true;
   }
 
   /** Se acaba un rato con faltas. Si ha sido largo, es que el Synthi estaba parado: no cuenta. */
   tropezar(ahora) {
-    const corto = this.seguidas * BLOQUE <= 2 * Atomics.load(this.cuenta, 1);
+    const corto = this.seguidas * this.bloque <= 2 * Atomics.load(this.cuenta, 1);
     this.seguidas = 0;
     if (!corto) return;
     if (ahora - this.tropiezo > APARTE) this.tropiezos++;
@@ -186,7 +189,7 @@ class CruceEntra extends AudioWorkletProcessor {
    * @param {number} mayor - Las del mayor tirón
    */
   colocar(detras, mayor) {
-    let retraso = Math.max(Atomics.load(this.cuenta, 1), mayor + BLOQUE);
+    let retraso = Math.max(Atomics.load(this.cuenta, 1), mayor + this.bloque);
     if (this.tropiezos >= TROPIEZOS && retraso < TOPE * mayor) retraso += mayor;
     const aparte = detras - retraso;
     // Ya colocado, una medida sola no basta para dar un salto

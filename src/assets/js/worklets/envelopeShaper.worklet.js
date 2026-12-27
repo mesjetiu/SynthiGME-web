@@ -25,6 +25,8 @@ const [GATED_FR, FREE_RUN, GATED, TRIGGERED] = [0, 1, 2, 3];   // y 4, HOLD
 
 /** Lo que dura como poco una pulsación del botón: pulsar y soltar pueden llegar juntos entre dos bloques. */
 const PULSACION_MINIMA = 256;
+/** Cada cuántas muestras se mira si hay que avisar del piloto. */
+const CADA_AVISO = 1024;
 
 /** Un operacional que topa: recorte duro con las esquinas redondeadas (polyBLAMP), una muestra tarde. */
 class Tope {
@@ -134,7 +136,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     // El piloto
     this.piloto = false;
     this.encendidoAlgo = false;
-    this.bloques = 0;
+    this.sinAvisar = 0;
 
     this.parado = false;
     this.quieta = false;         // en reposo y sin nada enchufado: el bloque que viene sería igual que este
@@ -331,7 +333,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     const cvRelease = de(7);
     const suelta = !(senal || alterna || puerta || cvDelay || cvAttack || cvDecay || cvSustain || cvRelease);
     if (suelta && this.quieta) {
-      this.avisarPiloto();
+      this.avisarPiloto(n);
       if (this.turno && !this.piloto && !this.encendidoAlgo) {
         this.port.postMessage({ type: 'quieto', turno: this.turno });
         this.turno = 0;
@@ -387,7 +389,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     ic5.sanear();
     ic6.sanear();
     this.quieta = suelta && this.enReposo();
-    this.avisarPiloto();
+    this.avisarPiloto(n);
     return true;
   }
 
@@ -398,10 +400,10 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
       && Math.abs(this.nivelEnvYa - this.nivelEnv) < 1e-6 && Math.abs(this.nivelSenalYa - this.nivelSenal) < 1e-6;
   }
 
-  /** El piloto cuelga del nudo de puerta. Se avisa cada ocho bloques; un destello más corto, también se ve. */
-  avisarPiloto() {
-    if (++this.bloques < 8) return;
-    this.bloques = 0;
+  /** El piloto cuelga del nudo de puerta. Se avisa cada 21 ms; un destello más corto, también se ve. */
+  avisarPiloto(n) {
+    if ((this.sinAvisar += n) < CADA_AVISO) return;
+    this.sinAvisar = 0;
     const encendido = this.nudo || this.encendidoAlgo;
     this.encendidoAlgo = false;
     if (encendido !== this.piloto) {

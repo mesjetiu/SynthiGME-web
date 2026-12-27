@@ -12,7 +12,7 @@ before(async () => {
 });
 
 /** Llegan trozos de 512 y el contexto pide de 512 en 512, como en la aplicación. */
-function enMarcha() {
+function enMarcha(bloque = 128) {
   const nodo = new Entradas({ processorOptions: { canales: 2, tiron: 512 } });
   const puerto = {};
   nodo.port.onmessage({ data: { puerto } });
@@ -31,10 +31,10 @@ function enMarcha() {
     /** Nadie usa las entradas: el contexto sigue, pero no pasa por aquí. */
     sinPin(veces) { globalThis.currentFrame += 512 * veces; },
     pide(veces = 1) {
-      for (let b = 0; b < 4 * veces; b++) {
-        const salida = [new Float32Array(128), new Float32Array(128)];
+      for (let b = 0; b < 512 / bloque * veces; b++) {
+        const salida = [new Float32Array(bloque), new Float32Array(bloque)];
         nodo.process([], [salida]);
-        globalThis.currentFrame += 128;
+        globalThis.currentFrame += bloque;
         salida.forEach((s, c) => sale[c].push(...s));
       }
     },
@@ -51,6 +51,20 @@ describe('Entradas del multicanal', () => {
     assert.ok(e.sale[1].every((x, i) => x + e.sale[0][i] === 0));
     assert.equal(e.estado().faltas, 0);
   });
+
+  for (const bloque of [256, 512]) {
+    it(`con bloques de ${bloque}: seguidas, sin faltas, y tras un parón se quita el retraso`, () => {
+      const e = enMarcha(bloque);
+      for (let i = 0; i < 200; i++) { if (i % 3) { e.llega(); e.pide(); } else { e.pide(); e.llega(); } }
+      assert.equal(saltos(e.sale[0]), 0);
+      assert.equal(e.estado().faltas, 0);
+      const antes = e.estado().hay;
+      e.llega(6);
+      for (let i = 0; i < 300; i++) { e.llega(); e.pide(); }
+      assert.ok(e.estado().hay <= antes + 512, `quedan ${e.estado().hay}, y había ${antes}`);
+      assert.equal(e.estado().faltas, 0);
+    });
+  }
 
   it('tras un parón del contexto, el retraso que quedó se quita', () => {
     const e = enMarcha();

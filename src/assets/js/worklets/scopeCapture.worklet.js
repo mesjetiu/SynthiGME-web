@@ -236,12 +236,12 @@ class ScopeCaptureProcessor extends AudioWorkletProcessor {
     this.lastDrawn.fill(-Infinity);
   }
 
-  process(inputs) {
+  process(inputs, outputs) {
     if (!this.active) return false;
     if (this.dormant || !this.settings?.power) return true;
     const in1 = inputs[0]?.[0];
     const in2 = inputs[1]?.[0];
-    const length = in1?.length || in2?.length || 128;
+    const length = in1?.length || in2?.length || outputs?.[0]?.[0]?.length || 128;   // sin nada enchufado, el tiempo corre igual
     for (let i = 0; i < length; i++) {
       this._write(in1 ? in1[i] : 0, in2 ? in2[i] : 0);
       this._advance();

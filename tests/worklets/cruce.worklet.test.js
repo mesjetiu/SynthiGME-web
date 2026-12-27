@@ -25,19 +25,19 @@ after(() => mock.timers.reset());
  * Los dos contextos en marcha: una rampa por los dieciséis canales y tirones de `bloques`.
  * `tarde`: en qué tirones el Synthi no llega, y hace dos en el siguiente.
  */
-function enMarcha({ bloques, tirones, primeroEntra = () => false, tarde = () => false, apagado = () => false }) {
+function enMarcha({ bloques, tirones, largo = BLOQUE, primeroEntra = () => false, tarde = () => false, apagado = () => false }) {
   const opciones = { processorOptions: { memoria: new SharedArrayBuffer(MEMORIA), orden: ORDEN } };
   const sale = new registrados['cruce-sale'](opciones);
   const entra = new registrados['cruce-entra'](opciones);
-  const canales = () => Array.from({ length: 8 }, () => new Float32Array(BLOQUE));
+  const canales = () => Array.from({ length: 8 }, () => new Float32Array(largo));
   let n = 0;
   const pares = [];
   for (let t = 0; t < tirones; t++) {
     const una = [], otra = [];
     const pideSale = () => {
-      for (let b = 0; b < bloques; b++, n += BLOQUE) {
+      for (let b = 0; b < bloques; b++, n += largo) {
         const s = canales();
-        sale.process([Array.from({ length: 16 }, (_, c) => Float32Array.from({ length: BLOQUE }, (_, i) => n + i + 1 + c / 16))], [s]);
+        sale.process([Array.from({ length: 16 }, (_, c) => Float32Array.from({ length: largo }, (_, i) => n + i + 1 + c / 16))], [s]);
         una.push(s);
       }
     };
@@ -75,6 +75,15 @@ describe('El cruce de las dos tarjetas', () => {
         }
       }
       assert.deepEqual(estado, { colocado: true, faltas: 0, recolocadas: 0, retraso: 5 * BLOQUE });
+    });
+  }
+
+  for (const largo of [256, 512, 1024]) {
+    it(`con bloques de ${largo}: la misma muestra a la vez, y colocarse no cuesta más que un bloque`, () => {
+      const { pares, estado } = enMarcha({ bloques: 1024 / largo, tirones: 60, largo, primeroEntra: (t) => t % 3 === 0 });
+      const [una, otra] = pares.at(-1);
+      for (let c = 0; c < 8; c++) for (let i = 0; i < largo; i++) assert.ok(Math.abs(otra[c][i] - una[c][i] - 1 / 16) < 0.01, `canal ${c}, muestra ${i}`);
+      assert.deepEqual(estado, { colocado: true, faltas: 0, recolocadas: 0, retraso: 1024 + largo });
     });
   }
 

@@ -348,8 +348,8 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 - **Las rampas no han servido**: 90 y 91 sin ellas, 86 y 93 con ellas. Eran una suposición (que un worklet corre por otro camino con un parámetro que se mueve), y se queda sin comprobar.
 - **Qué les falta a las copias a mano, sin saber.** Las apuntadas son unos 240 nodos contra unos 60: llevan además los módulos del encendido, el resto de la matriz y todos los mensajes en su orden. Tampoco es del todo la misma comparación: las de mano salen al girar la llave, tras parar y reanudar el motor, y las apuntadas, con el motor andando de antes. Antes de buscar más piezas, medir las de mano sin girar la llave.
 - **Lo siguiente que probaría**: quitarle a lo apuntado mitades hasta que deje de valer. Dice qué hace falta sin adivinar.
-- **El corte**: en Node, un aviso de la aplicación suelta las 31 piezas en el acto, tres veces seguidas. Pero **de los 16 tests del corte fallan 14 (13, pasándolos solos)**: los que llegan por un aviso o un toque; los dos que llaman a la función directamente, pasan. No sé por qué; hasta saberlo no se puede dar por bueno el corte.
-- **Con «Encender al abrir» no calienta**: solo lo hace `encender()`.
+- **El corte**: fallaban 14 de sus 16 tests. Aclarado y arreglado en F1e3g3a, más abajo.
+- **Con «Encender al abrir»** no calentaba; ahora sí (F1e3g3a).
 - **Sin medir**: la memoria, el reposo cinco segundos después, encender con `ritmo` ya puesto, si las copias se liberan, Firefox, WebKit y el escritorio.
 
     ANTES=@design/coste/girar.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100      # con el parche puesto; con A_MEDIAS=<ms>, sin esperar a que acabe
@@ -404,10 +404,23 @@ Los huecos, y los colchones que llegan tarde cuando ya ha pasado lo de abrir (de
 - **La receta**, ya en `calentar_a_mano.patch` (`pasar()`): al segundo de `ritmo`, con sus módulos vivos, se llevan los mandos a los de `secuencia` por rampa (el bombo pasa a ser la voz aguda; el filtro de la caja, el de la grave; ruidos, platillo y tercera envolvente, a cero), se quitan todos los pines, se duerme todo con `setDormant`, y a los 10 ms se ponen los pines nuevos, nace el eco, arranca el secuenciador y despierta lo que suena. Es lo que hace la aplicación, en el mismo orden.
 - **Qué parte de eso cuenta, sin separar**: van juntos dormir y despertar, quedarse sin entradas, los mandos que bajan a cero y algún valor distinto (la envolvente de la voz aguda saca también su voltaje).
 - **Con reservas**: es una tanda, y tres de las ocho de `secuencia` siguen en 77-86, cosa que con las apuntadas no pasa. Entre 82 y 67 la casualidad daría algo así una o dos veces de cada cien.
-- **Los tests del parche**: fallan 16 de 37. Catorce son los del corte, como antes y sin aclarar. Los otros dos son de esta vuelta y hay que reescribirlos: uno pide que el primer sonido se suelte al llegar el segundo, y otro busca el eco sin haber llegado al paso.
+- **Los tests del parche**: fallaban 16 de 37. Pasan todos desde F1e3g3a, aquí debajo.
 - **Sin medir**: girando la llave (con la receta de antes daba igual); el texto final del parche, que es el medido con dos retoques que no cambian nada y solo se ha comprobado que suena; cortarlo justo en los 10 ms del paso; otros colchones, otros sonidos, Firefox, WebKit, el escritorio y ningún móvil.
 
     ANTES=@design/coste/mano.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100      # con el parche puesto
+
+**El corte, de fiar: el arreglo queda listo en el parche, sin publicar** (F1e3g3a, 27-dic-2026).
+
+- **Por qué fallaban los catorce**: Node hace caso de un `true` (escuchar antes que nadie) al poner una escucha, y no al quitarla. Las de las copias ya acabadas seguían puestas, y la primera en enterarse de un toque era una vieja, que daba por acabada a la nueva sin soltarla. Los navegadores sí las quitan: allí no pasaba. Pero el código se dejaba: ahora las quita de un modo que vale en los dos sitios, y cada copia solo puede acabar la suya. Cada cosa por separado basta para que pasen.
+- **Lo que faltaba de verdad en el corte**: lo que se tocara *mientras arrancaba el sonido* no contaba, y las copias empezaban encima. Ahora se escucha desde que se gira la llave (`calentarCuando`): si se abre o se mueve algo, llega MIDI, OSC o la sala, se pulsa una tecla o hay un dedo en un mando, no se empieza. Y un fallo dentro de los 10 ms del paso, o de un módulo ya andando, no lo recogía nadie: ahora se suelta todo y sale como error en el registro, que los avisos no salen en lo publicado.
+- **«Encender al abrir»** calienta también, con el primer toque, y se corta igual. Si ese toque abre un sonido o es una tecla, no calienta: ese primer sonido se abre en frío, como hoy.
+- **Tests**: los del corte, ahora en tres momentos (antes del paso, en sus 10 ms y después), miran que no queden copias, relojes, cables ni escuchas. Rompiendo el código a propósito, fallan. `npm test`, entero, con el parche puesto sobre cb6a90a5: 6409 de 6409.
+- **En Chromium** (`cortando.mjs`, siete casos): última copia parada a menos de 1 ms de la tecla, también en el paso; con un sonido abierto a mitad, paradas 74 ms antes de que esté puesto. Pasada la basura, el navegador ha soltado todas: 14 de 14, o 12 de 12. El «no suena hasta el primer toque» va fingido en el guion, que Playwright cuenta sus consultas como toques.
+- **Lo que no cubre**: si el sonido tarda tanto en arrancar que la aplicación lo da por perdido y luego llega, no se calienta; tampoco si el motor se quita y se pone en Ajustes.
+- **Desde F1g4a los pines de la aplicación van derechos al worklet**, sin ganancia en medio; en las copias siguen llevándola. Lo medido es de antes: al repetir las ocho páginas, si sale peor, empezar por ahí.
+- **Le queda a F1e3g3b**: las ocho páginas girando la llave (la cadena es la misma, pero no se ha vuelto a medir), lo que añade al encendido, la memoria, el gasto en reposo, Firefox, WebKit y el escritorio, y publicar. **Ojo**: los guiones y `test:audio` abren el Synthi encendido, y con el parche ahora también calientan los dos primeros segundos; las medidas «en frío» necesitan esperar o cortarlo.
+
+    node design/coste/cortando.mjs      # con el parche puesto; SOLO=<texto>, un caso
 
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 

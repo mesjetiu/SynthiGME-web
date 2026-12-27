@@ -15,3 +15,6 @@ export function falloDelMicrofono(app) {
   if (app.audioSettingsModal?.isMicrophonePermissionDenied()) return 'negado';
   return app._entradaFallida ? 'falta' : null;
 }
+
+/** Lo que se cuenta de un paso ya hecho: sin micrófono, «esa voz es la tuya» sería mentira, y se dice que falta. */
+export const loHecho = (texto, fallo, ui) => (fallo ? ui.micro.sinVoz : texto);

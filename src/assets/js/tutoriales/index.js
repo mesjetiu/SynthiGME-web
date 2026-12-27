@@ -29,7 +29,7 @@ import { ponerLibre } from '../navigation/detalle.js';
 import { InputDialog } from '../ui/inputDialog.js';
 import { TUTORIALES, CURSOS, ENLACES, tutorialDe } from './catalogo.js';
 import { Metas, esDelSecuenciador, flujoDe, seHaceTocando, metasDe, pinDe, teclaDe, vaAparte } from './metas.js';
-import { falloDelMicrofono, usaMicrofono } from './microfono.js';
+import { falloDelMicrofono, loHecho, usaMicrofono } from './microfono.js';
 import { botonDe, darOrden, oirOrdenes, ordenDe } from './ordenes.js';
 import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
@@ -904,13 +904,18 @@ class Sesion {
     else if (app.engine.muted) {
       aviso(ui.silencio, { texto: ui.quitarSilencio, hacer: () => document.dispatchEvent(new CustomEvent('synth:toggleMute')) });
     }
-    const micro = !this._apagado && usaMicrofono(this.tutorial) && falloDelMicrofono(app);
+    const micro = this._sinMicrofono();
     if (micro) {
       const negado = micro === 'negado';
       const texto = this._microPedido ? (negado ? ui.micro.sigueNegado : ui.micro.sigueFalta) : ui.micro[micro];
       aviso(texto, { texto: negado ? ui.micro.pedir : ui.micro.buscar, hacer: () => this._pedirMicrofono().catch(e => this._fallo(e)) });
     }
     return avisos;
+  }
+
+  /** Por qué no llega el micrófono, si este tutorial lo usa: 'negado', 'falta' o nada. */
+  _sinMicrofono() {
+    return !this._apagado && usaMicrofono(this.tutorial) && falloDelMicrofono(this.app);
   }
 
   /** Vuelve a pedir el micrófono; si llega, se conecta solo (`onMicrophoneGranted`). */
@@ -928,7 +933,7 @@ class Sesion {
     const { pasos } = this.tutorial;
     const de = ({ id }) => this.textos.pasos[id];
     return {
-      antes: pasos.slice(0, i).map(p => ({ id: p.id, titulo: de(p).titulo, texto: de(p).hecho ?? de(p).texto, roto: rotos.some(r => r.id === p.id) })),
+      antes: pasos.slice(0, i).map(p => ({ id: p.id, titulo: de(p).titulo, texto: de(p).texto ?? loHecho(de(p).hecho, this._sinMicrofono(), ui), roto: rotos.some(r => r.id === p.id) })),
       despues: pasos.slice(conActual ? i + 1 : i).map(p => ({ titulo: de(p).titulo })),
       avance: { hechos: i + (hecho ? 1 : 0), de: pasos.length, ahora: conActual && !hecho ? i : null }
     };
@@ -984,7 +989,7 @@ class Sesion {
     const { mira } = paso.meta;
     const parrafos = mira ? [{ texto: t.texto }]
       : guia.comparando ? [{ texto: ui.oyesAntes }]
-        : hecho ? [{ texto: t.hecho, clase: 'hecho' }]
+        : hecho ? [{ texto: loHecho(t.hecho, this._sinMicrofono(), ui), clase: 'hecho' }]
           // De lejos, dónde está y cómo acercarse; lo que hay que hacer, cuando ya se ve
           : lejos ? [{ texto: deParte(t.donde, parte) }, { texto: ui[lejos][como], clase: 'acercate' }]
             : [{ texto: this._conNumeros(deParte(t[como], parte), meta) }];

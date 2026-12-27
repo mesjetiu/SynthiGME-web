@@ -46,6 +46,7 @@ for (const [falla, primero, luego, otra] of [
   await siguiente();
   await espera(1000);
   comprobar('avisa', primero.test(await tarjeta()));
+  comprobar('y no cuenta que se oye la voz', /no lo puedes oír sin micrófono/.test(await tarjeta()));
   comprobar('y tiene su botón', await boton(otra).count() === 1);
   await foto('aviso');
   const antes = await page.evaluate(() => window.__pedidos);

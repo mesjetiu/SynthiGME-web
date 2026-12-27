@@ -901,7 +901,9 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
     Lo que tarda en caer se comprueba esperando a que pase, con un tope de minutos (`gong` en `recorrer.mjs`), no con una ventana fija.
 - **O1c2, «Un bajo que se contesta», escrita y publicada**, con los valores y los pasos de O1c1, sin cambiar ninguno. La comprueba `conversacion()` en `recorrer.mjs`: frase a frase, las notas, los turnos, las tres respuestas y la muestra más alta.
   - **La octava, por el espectro y no contando vueltas**: lo que sale del anillo es todo positivo, y al contar cruces daba la misma nota. En la respuesta hay unos 25 dB más de la octava que de la nota; sin el anillo, 25 menos.
-  - **Para la siguiente obra**: con la respuesta logarítmica de los faders, un nivel que no puede cambiar (aquí, `salida/2/level`) lleva en `log` la posición que da la misma ganancia (`posicionDelFader`, en `sonidos/montar.js`); el sonido con esa respuesta no se ha medido.
+  - **Para la siguiente obra**: con la respuesta logarítmica de los faders, un nivel que no puede cambiar (aquí, `salida/2/level`) lleva en `log` la posición que da la misma ganancia (`posicionDelFader`, en `sonidos/montar.js`); medido después (27-dic-2026): la derecha, igual que en la lineal, y nada topa (0,81), pero **la izquierda queda 6 dB más floja** (−15 dB, no −9), y la respuesta suena más fuerte que la pregunta. Por retocar con la siguiente obra: un `log` también para `salida/1/level`, solo en esta obra.
+  - **Las propuestas del final, medidas**: SHAPE en 3,1, dos notas; el nivel del pulso en 3 y en 6, tres notas y sin topar (0,67 y 0,86).
+  - **En la onda, al abrirse la derecha hay un salto** (de unos −0,4) justo antes de la primera nota de la respuesta: el turno llega con la cola de la tercera nota pasando por el anillo. Sin decidir si es un chasquido: que lo diga Carlos de oído.
 - **O1c1, «Un bajo que se contesta», medida.** Toca sola: tres notas de bajo a la izquierda, y medio segundo después las mismas a la derecha, con otra voz. Se mide con `medir_obras.mjs` (`bajo-cuerpo`, la nota; `bajo-nivel`, la obra; `bajo-pasos`, un repaso corto).
   - **De qué está hecha.** Un pulso lento abre la envolvente 1, que en ráfagas da tres notas y calla. Otro pulso, más rápido y a su aire, sube y baja la altura una quinta. El eco va a la derecha; el Inversor calla la derecha mientras habla la izquierda; y el modulador de anillo, con el eco por sus dos entradas, le cambia la voz.
   - **Repetida la medida, cambió la envolvente**: con Decay y Release en 3 y Sustain en 0, cada nota duraba 20 ms, una vuelta y media de la onda: un chasquido. Con Sustain 9, Decay 5 y Release 1 suena 110 ms y se repite cada 0,2 s. **En un golpe corto, mirar cuánto dura, además del nivel.**
@@ -1017,7 +1019,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
-- **«Un bajo que se contesta»** (O1c2, ☰ → Aprender → Obras): si el bajo se oye en el altavoz del móvil, si molestan las notas que cambian de altura a medias, y si parece que contesta.
+- **«Un bajo que se contesta»** (O1c2, ☰ → Aprender → Obras): si el bajo se oye en el altavoz del móvil, si molestan las notas que cambian de altura a medias, si parece que contesta, y si se oye un golpecito al empezar la respuesta.
 - **«Viento y mar»** (O1a, ☰ → Aprender → Obras), con auriculares: si parece el mar, si las olas tardan demasiado, si el viento está a buen volumen al lado, y si apetece dejarlo sonando.
 - **«Campana y gong»** (O1b, ☰ → Aprender → Obras), con auriculares: si el metal, que salta con la cola del golpe anterior todavía sonando, molesta o tiene gracia; si el gong queda bien de fuerte, y si toca demasiado (unos 37 golpes por minuto; con Mean en 0, unos 22).
 - **«Canta la nota»** (A9c3), con auriculares y una «u»: si el oscilador va a tu nota o se te escapa a la octava, y si al callar se queda quieto.

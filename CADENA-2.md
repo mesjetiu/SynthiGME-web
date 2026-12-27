@@ -89,7 +89,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9b4 | Tutoriales: el sonido que gira (8.4) | **hecho y publicado** (26-dic-2026) |
 | A9c | Tutoriales: tu voz en el Synthi (8.5), el micrófono por el filtro y por el anillo | **hecho y publicado** (26-dic-2026) |
 | A9c2 | Tutoriales: la voz manda (8.6), el seguidor de envolvente | **hecho y publicado** (27-dic-2026) |
-| A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | pendiente, detrás de A9c2 |
+| A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | **en curso** (27-dic-2026) |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |

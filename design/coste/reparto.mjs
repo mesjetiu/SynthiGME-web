@@ -46,7 +46,7 @@ const r = await page.evaluate(async () => {
   // En marcha con todo a cero, y el visor de lo que pasa por cada enchufe
   todoACero(); await espera(1200);
   const vivos = {};
-  for (const [cual, nodo, antes] of [['canal', e.outputBuses[4].input, () => e.outputBuses[4].setDormant?.(false)], ['envío', app._treatmentSendModules?.[0] && (app._treatmentSendModules[0].start(), app._treatmentSendModules[0].getInputNode()), () => { app._treatmentSendModules[0].setDormant?.(false); app._treatmentSendModules[0].setLevel(10); }]]) {
+  for (const [cual, nodo, antes] of [['canal', (e.outputBuses[4].input ?? e.outputBuses[4].channelNode), () => e.outputBuses[4].setDormant?.(false)], ['envío', app._treatmentSendModules?.[0] && (app._treatmentSendModules[0].start(), app._treatmentSendModules[0].getInputNode()), () => { app._treatmentSendModules[0].setDormant?.(false); app._treatmentSendModules[0].setLevel(10); }]]) {
     antes();
     const n = new AudioWorkletNode(ctx, '__cuenta', { numberOfInputs: 0 }); n.connect(nodo);
     await espera(300); await pide(n); const t = ctx.currentTime; await espera(1000);

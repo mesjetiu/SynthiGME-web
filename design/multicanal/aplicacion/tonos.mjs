@@ -8,7 +8,7 @@ export default async ({ p, pw, spawn }) => {
   };
   // 1. Despiertos, que sin pines duermen; y un tono por canal y por envío, por el camino de verdad
   console.log(await p.evaluate(() => { const a = window._synthApp, e = a.engine, c = e.audioCtx; const tono = (n, f) => { const o = c.createOscillator(); o.frequency.value = f; const g = c.createGain(); g.gain.value = .5; o.connect(g).connect(n); o.start(); };
-    e.outputBuses.forEach((b, i) => { b.setDormant(false); tono(b.input, 300 + 100 * i); e.setOutputLevel(i, 1); e.setOutputMute(i, false); });
+    e.outputBuses.forEach((b, i) => { b.setDormant(false); tono(b.input ?? b.channelNode, 300 + 100 * i); e.setOutputLevel(i, 1); e.setOutputMute(i, false); });
     a._treatmentSendModules.forEach((m, i) => { m.start(); m.setDormant(false); m.setLevel(10); tono(m.getInputNode(), 2000 + 100 * i); }); return [e.outputBuses.length, a._treatmentSendModules.length, e.masterBaseGain]; }));
   await p.waitForTimeout(500); await graba('tonos.wav', 2);
   // 2. Continua y picos por los envíos, sin nada más

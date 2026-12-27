@@ -40,6 +40,7 @@ await page.evaluate(async () => {
   window.__c.poner({ 'osc/1/frequency': 6, 'osc/1/sineLevel': 1, 'osc/2/frequency': 6, 'osc/2/sineLevel': 1, 'lp/1/frequency': 9, 'lp/1/level': 5, 'reverb/mix': 0, 'reverb/level': 6, 'salida/1/level': 9, 'salida/2/level': 9, 'salida/3/level': 9, 'salida/1/power': true, 'salida/2/power': true, 'salida/3/power': true });
 });
 const P = { directo: celda('audio', 'osc/1/sineSaw', 'salida/1'), otro: celda('audio', 'osc/2/sineSaw', 'salida/2'), aFiltro: celda('audio', 'osc/1/sineSaw', 'lp/1'), deFiltro: celda('audio', 'lp/1', 'salida/2'),
+  callado: celda('audio', 'osc/3/sineSaw', 'salida/1'), calladoFiltro: celda('audio', 'osc/3/sineSaw', 'lp/1'),
   aReverb: celda('audio', 'osc/1/sineSaw', 'reverb'), deReverb: celda('audio', 'reverb', 'salida/3') };
 const fila = async (que, si, no) => {
   const [peor, pico] = await page.evaluate(`((P) => __c.medir([async () => { ${si} }, async () => { ${no} }]))(${JSON.stringify(P)})`);
@@ -60,6 +61,13 @@ await fila('silenciar todo', '__c.app.engine.setMute(true)', '__c.app.engine.set
 await fila('volver a oír', '__c.app.engine.setMute(false)', '__c.app.engine.setMute(true)');
 await fila('despertar un filtro', '__c.pin(P.aFiltro); __c.pin(P.deFiltro)', '__c.pin(P.aFiltro, false); __c.pin(P.deFiltro, false)');
 await fila('dormirlo', '__c.pin(P.aFiltro, false); __c.pin(P.deFiltro, false)', '__c.pin(P.aFiltro); __c.pin(P.deFiltro)');
+// Un pin que no lleva nada, donde ya suena otro: la entrada no ha de notarlo
+await fila('un pin callado, a un canal que suena', '__c.pin(P.callado)', '__c.pin(P.callado, false)');
+await fila('quitarlo', '__c.pin(P.callado, false)', '__c.pin(P.callado)');
+await page.evaluate((P) => { __c.pin(P.directo, false); __c.pin(P.aFiltro); __c.pin(P.deFiltro); }, P);
+await fila('un pin callado, a un filtro que suena', '__c.pin(P.calladoFiltro)', '__c.pin(P.calladoFiltro, false)');
+await fila('quitarlo', '__c.pin(P.calladoFiltro, false)', '__c.pin(P.calladoFiltro)');
+await page.evaluate((P) => { __c.pin(P.calladoFiltro, false); __c.pin(P.aFiltro, false); __c.pin(P.deFiltro, false); __c.pin(P.directo); }, P);
 await fila('despertar la reverberación', '__c.pin(P.aReverb); __c.pin(P.deReverb)', '__c.pin(P.aReverb, false); __c.pin(P.deReverb, false)');
 await page.evaluate(async (P) => { __c.pin(P.aFiltro, false); __c.pin(P.deFiltro, false); __c.pin(P.aReverb, false); __c.pin(P.deReverb, false); await __c.espera(300);
   const s = () => JSON.parse(JSON.stringify(__c.app._serializeCurrentState())); __c.uno = s(); __c.pin(P.otro); __c.poner({ 'osc/1/frequency': 6.5, 'salida/1/level': 7 }); await __c.espera(300); __c.dos = s(); }, P);

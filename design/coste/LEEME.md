@@ -242,14 +242,39 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 
 - **Los huecos del móvil no se han reproducido**: el navegador contó cero en todas, que guarda algo más de un colchón. Lo que sí sale es el atasco: medio colchón de más, unos 50-75 ms, casi siempre en los primeros 300 ms (una vez, a los 582, y otra, a los 1082).
 - **Visto**: el atasco es de la primera vez que suena cada cosa. **No basta para explicarlo** lo que se repite igual en cada apertura: conectar y desconectar cables, mandar mensajes y parámetros, y que la pantalla pinte (la pantalla estuvo parada lo mismo, 85-190 ms, en las dos).
-- **Sin saber: qué es lo de la primera vez.** Quedan al menos dos candidatos, y los dos desaparecen a la segunda: el código de los worklets sin optimizar, o crear los módulos (osciladores, filtros y ruidos nacen al usarlos, y su constructor corre en el hilo del sonido). A favor de lo segundo, sin probarlo, hay bloques sueltos de 15 a 24 ms.
+- **Qué es lo de la primera vez** se vio después, abajo: el código, no crear los módulos. Entonces quedaban dos candidatos, y los dos desaparecen a la segunda: el código de los worklets sin optimizar, o crear los módulos (osciladores, filtros y ruidos nacen al usarlos, y su constructor corre en el hilo del sonido). A favor de lo segundo, sin probarlo, hay bloques sueltos de 15 a 24 ms.
 - **Una prueba que no valió**: calentar antes una copia muda de cada worklet no quitó el atasco (157, 118 y 153 en `ritmo`). Pero solo calentó los cuatro que existen al encender (osciloscopio, salida, envolvente y secuenciador), y las copias siguieron gastando después de desconectarlas (65 % en vez de 51). No descarta el código sin optimizar.
 - La recogida de basura, y la pantalla frenada como en un móvil (`PANTALLA=4`), sin mirar.
 
-**La prueba que lo separa**: cronometrar, en el hilo del sonido, cada constructor (envolviendo `registerProcessor`, como `dentro.mjs`) y los primeros `process()` de cada módulo, al abrir `ritmo`. **Los arreglos, según salga**, y ninguno hecho:
-- Si es crearlos: crear al encender, de uno en uno y en silencio, los que nacen al usarlos, y dormirlos fuera del grafo. Cuesta memoria y arranque, por medir.
-- Si es el código: hacer sonar cada módulo un momento, callado, al encender, y que los worklets de sobra acaben de verdad (`process()` que devuelva `false`).
-- En los dos casos, lo que se espera ganar es lo que hay entre la primera vez y la segunda: de 110-135 % a 57-67.
+### Por dentro, la primera vez: el código sin calentar (F1e3c, 27-dic-2026)
+
+`CRONO=<fichero>` en `abriendo.mjs` cronometra cada constructor y cada `process()` (`cronometro.mjs`), y `primeras.mjs` lo resume. El atasco sale con el cronómetro y sin él: en `ritmo`, 124, 107 y 88 con él, y 101 y 105 sin él.
+
+- **Crear los módulos no es el atasco.** En la página frenada que se miró, los cinco que nacen con `ritmo` suman 11 ms (el filtro, 5,5 y 3,5), y caen entre colchón y colchón, no dentro. Conectar tampoco: el tiempo entre módulos es el de siempre.
+- **Lo que sobra está dentro de los `process()`**, también en los que ya existían al encender y estaban en silencio (envolventes, canales de salida, secuenciador). Las primeras llamadas cuestan de cinco a cuarenta veces más y bajan solas: el filtro, 1540 · 560 · 675 · 75 µs, y lo normal son 65. Es lo que hace el código aún sin optimizar.
+- **Cuánto**, sin freno y sumando todos los módulos, en ms de más sobre su mediana (dos páginas; sin contar los tirones de más de 1,5 ms):
+
+| Llamadas | 1-5 | 6-40 | 41-150 | 151-400 |
+|---|---|---|---|---|
+| `ritmo`, la primera vez | 10,7 · 10,1 | 4,5 · 6,1 | 13,2 · 20,3 | 6,8 · 17,1 |
+| `ritmo`, la segunda | 0 · -0,6 | 0,8 · -3,0 | 3,6 · 6,6 | 4,9 · 8,6 |
+
+  Son unos 15 ms en las cuarenta primeras llamadas; por 3,6, unos 55, que es el tamaño del atasco. De la 41 en adelante hay más ruido que señal.
+- **Los bloques sueltos de 15 a 30 ms no son crear módulos**: salen también con el sonido ya puesto y en módulos cualesquiera. Sin freno, los tirones no pasan de unos 11 ms. Parecen del freno o del PC; sin probar.
+
+**Calentar ayuda, pero no basta.** `calienta.js` hace sonar 0,8 s, callado y de uno en uno, oscilador, ruido, los dos filtros, una envolvente y un canal, y los acaba con `stop`; el gasto ya puesto queda igual (53). El peor de los primeros catorce colchones, con freno a 3,6, en frío y caliente alternados:
+
+| | `ritmo`, en frío | `ritmo`, caliente | `secuencia`, en frío | `secuencia`, caliente |
+|---|---|---|---|---|
+| 93 ms | 122 · 117 · 101 · 141 · 113 | 131 · 95 · 85 · 83 · 86 | 103 · 120 · 97 · 97 · 106 | 108 · 121 · 151 · 95 · 83 |
+| 51 ms (pedidos 55) | 140 · 150 · 138 | 102 · 104 · 106 | 100 · 115 · 133 | 102 · 102 · 96 |
+| 43 ms (pedidos 44) | 203 · 143 · 133 | 93 · 118 · 113 | 118 · 178 · 95 | 95 · 200 · 138 |
+
+- `ritmo` baja de unos 119 a 96 de media con 93 ms, y no a los 57-67 de la segunda vez. `secuencia` no mejora con 93 ms; con los cortos, no se distingue del ruido. Huecos contados: uno en frío (43 ms) y ninguno en caliente, que no prueba nada.
+- **Por eso no hay nada en `src/`**, y **no permite bajar el colchón**. Por dentro, en una página, las cinco primeras llamadas pasan de 31 a 15 ms de más y el resto queda parecido.
+- **Sin explicar**: qué parte de lo que queda es código que no se calentó y qué parte es ruido del banco. Faltaban el secuenciador, el eco y los caminos de verdad de cada módulo (la envolvente, el oscilador y el filtro hacen cuentas distintas según lo que les entra). La recogida de basura sigue sin mirar.
+
+**Lo siguiente**: calentar con los sonidos mismos. Abrir `ritmo` y `secuencia` enteros, callados, y luego medirlos, dice lo más que se puede ganar; si llega a 57-67, copiar esos caminos en `calienta.js` de uno en uno hasta dar con los que faltan. Antes de llevarlo a `src/`: lo que tarda en encender y la memoria, que no se han medido.
 
 **`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Baja el gasto: más abajo, «Bloques de 512».
 

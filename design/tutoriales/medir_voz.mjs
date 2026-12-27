@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Lo que le pasa a una voz en el Synthi, medido con la de voz.mjs por el micrófono: cuánto nivel hace falta, y qué hacen el
 // filtro y el anillo. Y qué pasa si se niega el permiso o no hay micrófono. No comprueba nada: enseña números.
-// Uso: node design/tutoriales/medir_voz.mjs [nivel|filtro|anillo|negado|falta]
+// Uso: node design/tutoriales/medir_voz.mjs [nivel|filtro|anillo|manda|negado|falta]; con FONDO=-55, el ruido de una habitación
 import { abrir } from './servir.mjs';
 import { ponerOido } from './oido.mjs';
 import { alineada, VUELTA, PARTES } from './voz.mjs';
@@ -28,9 +28,9 @@ for (const microfono of ['voz', 'negado', 'falta']) {
   const pin = (...que) => page.evaluate(q => S.pin(...q), que);
   const quita = (...que) => page.evaluate(q => S.quita(...q), que);
   /** Dos vueltas largas del canal 1, por partes. */
-  const oye = async () => {
+  const oye = async (alReves) => {
     const { x, sr } = await page.evaluate(async (ms) => { const { x } = await S.graba(() => S.espera(ms)); return { x: Array.from(x), sr: S.sr }; }, (2 * VUELTA + 0.5) * 1000);
-    return { partes: alineada(x, sr), sr, pico: db(x.reduce((a, v) => Math.max(a, Math.abs(v)), 0)) };
+    return { partes: alineada(x, sr, { alReves }), sr, pico: db(x.reduce((a, v) => Math.max(a, Math.abs(v)), 0)) };
   };
   const cuenta = (que, { partes, pico }) => console.log(`   ${que}: ${PARTES.map(({ id }) => `${id} ${db(rms(partes[id]))}${id === 'silencio' ? '' : ` (${brillo(partes[id])})`}`).join(' | ')} | pico ${pico}`);
   await m({ 'salida/1/level': 6, 'salida/1/power': true, 'entrada/1': 5 });
@@ -48,6 +48,20 @@ for (const microfono of ['voz', 'negado', 'falta']) {
       await m({ 'lp/1/level': 7 });
       for (const [f, r] of [[10, 0], [6, 0], [5, 0], [4.5, 0], [4, 0], [6, 4], [5, 4]]) { await m({ 'lp/1/frequency': f, 'lp/1/response': r }); cuenta(`filtro ${f}, Response ${r}`, await oye()); }
       await quita('audio', 'entrada/1', 'lp/1'); await quita('audio', 'lp/1', 'salida/1');
+    }
+    if (quiere('manda')) {
+      // Un diente de sierra por el filtro, y la voz, solo al seguidor, que mueve la frecuencia
+      await quita('audio', 'entrada/1', 'salida/1');
+      for (const p of [['audio', 'osc/1/sineSaw', 'lp/1'], ['audio', 'lp/1', 'salida/1'], ['audio', 'entrada/1', 'seguidor/1'], ['control', 'seguidor/1', 'lp/1/frequency']]) await pin(...p);
+      await m({ 'osc/1/sawtoothLevel': 0.85, 'osc/1/sineLevel': 0, 'osc/1/frequency': +(process.env.OSC ?? 5), 'lp/1/response': 0, 'lp/1/level': 7 });
+      for (const [f, r] of (process.env.CUALES ? JSON.parse(process.env.CUALES) : [[2, 5], [2, 6], [2, 7], [2, 10], [6, 4], [6, 3]])) {
+        await m({ 'lp/1/frequency': f, 'seguidor/1/level': r });
+        cuenta(`filtro ${f}, Range ${r}`, await oye(r < 5));
+      }
+      // Lo del manual: la voz, por el filtro que ella misma abre
+      await quita('audio', 'osc/1/sineSaw', 'lp/1'); await pin('audio', 'entrada/1', 'lp/1');
+      for (const [f, r] of (process.env.PROPIA ? JSON.parse(process.env.PROPIA) : [[2, 7], [2, 5], [10, 5]])) { await m({ 'lp/1/frequency': f, 'seguidor/1/level': r }); cuenta(`la voz, filtro ${f}, Range ${r}`, await oye()); }
+      for (const p of [['audio', 'entrada/1', 'lp/1'], ['audio', 'lp/1', 'salida/1'], ['audio', 'entrada/1', 'seguidor/1'], ['control', 'seguidor/1', 'lp/1/frequency']]) await quita(...p);
     }
     if (quiere('anillo')) {
       await quita('audio', 'entrada/1', 'salida/1');

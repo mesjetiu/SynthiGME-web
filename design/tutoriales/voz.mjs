@@ -43,6 +43,8 @@ function parte({ dura, hz, db }) {
 export async function escribirVoz(fichero) {
   fichero ??= path.join(await mkdtemp(path.join(tmpdir(), 'voz-')), 'voz.wav');
   const x = PARTES.flatMap(p => [...parte(p)]);
+  // FONDO=-55: el ruido de una habitación, en dB, debajo de todo. Sin él, el silencio es silencio, y un micrófono de verdad nunca lo da
+  if (process.env.FONDO) x.forEach((v, i) => { x[i] = v + (Math.random() * 2 - 1) * Math.sqrt(3) * 10 ** (process.env.FONDO / 20); });
   const b = Buffer.alloc(44 + x.length * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + x.length * 2, 4); b.write('WAVEfmt ', 8);
   b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(SR, 24);
@@ -69,9 +71,10 @@ export const sinMicrofono = () => {
 
 /**
  * Lo grabado, por partes: busca el silencio en una vuelta y reparte lo demás. Hay que grabar algo más de dos vueltas.
+ * @param {boolean} [opciones.alReves] si al callar es cuando más suena (el seguidor, con su mando por debajo de 5)
  * @returns {Record<string, number[]>} las muestras del centro de cada parte
  */
-export function alineada(x, sr) {
+export function alineada(x, sr, { alReves = false } = {}) {
   const paso = 0.05;
   const e = Array.from({ length: Math.floor(x.length / sr / paso) }, (_, i) => {
     let s = 0;
@@ -81,7 +84,7 @@ export function alineada(x, sr) {
   const n = Math.round(PARTES[0].dura / paso);
   let [mejor, donde] = [Infinity, 0];
   for (let i = 0; i < Math.round(VUELTA / paso); i++) {
-    const s = e.slice(i, i + n).reduce((a, b) => a + b, 0);
+    const s = e.slice(i, i + n).reduce((a, b) => a + b, 0) * (alReves ? -1 : 1);
     if (s < mejor) [mejor, donde] = [s, i];
   }
   let t = donde * paso;

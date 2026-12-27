@@ -26,6 +26,13 @@ export const AUDIO_CONSTANTS = {
 };
 
 /**
+ * Lo que se adelanta una rampa en Firefox (s). Allí `currentTime` va hasta dos vueltas del hilo del sonido
+ * por detrás (17-20 ms cada una), más lo que dure la tarea en curso, y una rampa que llega ya empezada salta
+ * a donde iría. Chromium y WebKit la empiezan al llegar. Medido en design/coste/LEEME.md.
+ */
+const adelanto = () => (globalThis.window?.__synthIsFirefox ? 0.05 : 0);
+
+/**
  * Helper para actualizar un AudioParam con rampa suave.
  * Evita clicks cancelando valores programados y usando setTargetAtTime.
  * 
@@ -39,7 +46,7 @@ export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAU
   if (!param || !ctx) return;
   // setTargetAtTime sin cancelScheduledValues: el nuevo target reemplaza
   // naturalmente al anterior. Evita IPC costoso en Firefox (~60x/s durante drag).
-  param.setTargetAtTime(value, ctx.currentTime, ramp);
+  param.setTargetAtTime(value, ctx.currentTime + adelanto(), ramp);
 }
 
 /** Envíos a equipo externo del panel 2 (D100-10 W1: NODE 1-4) */
@@ -1149,7 +1156,7 @@ export class AudioEngine {
     const espera = (ms) => new Promise((r) => { setTimeout(r, ms); });
     const vez = this._vezBajado = (this._vezBajado ?? 0) + 1;
     llevar(0, 0.003);
-    await espera(25);
+    await espera(25 + 1000 * adelanto());
     try {
       return await cambiar();
     } finally {

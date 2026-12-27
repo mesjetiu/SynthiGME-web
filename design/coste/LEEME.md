@@ -695,6 +695,26 @@ dormido no se oye llegar; y al quitar el pin no queda ningún escalón rezagado.
 la primera versión sí, un 33 % de escalón: en Chromium no se puede unir ni separar nada de una curva (`WaveShaper`) mientras suena, y ahora los canales entran por una ganancia. En Firefox no
 se ha podido: sin tarjeta de sonido no arranca el audio.
 
+### Las rampas, por delante en Firefox (F1h, 28-dic-2026)
+
+En Firefox, `currentTime` va hasta dos vueltas del hilo del sonido por detrás (de 17 a 20 ms cada una, con PulseAudio), más lo que dure la tarea que pide la rampa, y una rampa que llega empezada salta a donde iría. `setParamSmooth` la pide allí **50 ms por delante**. Con 30 aún saltaba; con 40 no, si el hilo principal está libre, y sí con tareas de 30 ms. Escalón en tanto por ciento del máximo (`mandos.mjs`, `chasquidos.mjs`; un seno quieto da de 0,1 a 0,3):
+
+| Firefox | Antes | Ahora |
+|---|---|---|
+| Nivel de un filtro, de golpe / arrastrando | 7,4 / 1,1 | **0,1** / 0,6 |
+| Nivel del eco | 10,1 / 1,8 | **0,2** / 1,0 |
+| Nivel del muelle | 6,5 / 1,3 | **0,2** / 0,3 |
+| Nivel de un canal | 0,3 / 0,3 | igual: su worklet ya lo suaviza |
+| Margen del joystick (salto de su tensión) | 0,51 | **0,0004**, como Chromium |
+| Silenciar, y volver a oír | 20 | **0,4** |
+| Cargar un patch, reiniciar | de 28 a 44 | **de 0,3 a 15** |
+
+- **Lo que cuesta**: en Firefox, el mando llega a mitad de camino unos 50 ms más tarde (el eco, de 44 a 93). Chromium y WebKit, igual que antes en todo, también en lo que tardan.
+- **Arrastrando aún salta algo**, si el hilo principal se atasca más que el adelanto. En otra pasada, con la máquina más libre, con 50 no saltó nada. Medido sin tarjeta y pintando sin gráfica, que es lo peor.
+- **Patches**: el sonido se bajaba en 25 ms y la rampa no había llegado; ahora se espera también el adelanto. De lo que queda no se ha buscado la causa.
+- **No pasa por aquí la palanca del joystick**: su rampa es de 10 ms, llega acabada y salta entera (0,81; en Chromium, 0,0009). Tampoco los que llaman a `setTargetAtTime` por su cuenta (osciladores, color de un pin, entradas, dormir y despertar), sin medir. Es F1h2.
+- **Sin probar**: con una tarjeta de verdad, ni Firefox en Windows, Mac o Android. Si allí las vueltas son más cortas, sobraría adelanto.
+
 ## Chasquidos
 
 Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del máximo. Sin tocar nada hay un 0,3.

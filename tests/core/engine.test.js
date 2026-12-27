@@ -529,6 +529,24 @@ describe('setParamSmooth (con AudioContext mock)', () => {
     assert.equal(param.value, 1.0);
   });
 
+  it('en Firefox pide la rampa por delante, y en los demás para ya', () => {
+    const ctx = { currentTime: 2 };
+    const cuando = (esFirefox) => {
+      const antes = Object.getOwnPropertyDescriptor(globalThis, 'window');
+      globalThis.window = { __synthIsFirefox: esFirefox };
+      try {
+        let pedido;
+        setParamSmooth({ setTargetAtTime: (_valor, t) => { pedido = t; } }, 0.5, ctx);
+        return pedido;
+      } finally {
+        if (antes) Object.defineProperty(globalThis, 'window', antes);
+        else delete globalThis.window;
+      }
+    };
+    assert.equal(cuando(false), 2);
+    assert.ok(cuando(true) >= 2.04, 'dos vueltas de 20 ms del hilo del sonido');
+  });
+
   it('no hace nada si param es null', () => {
     const ctx = createMockAudioContext();
     

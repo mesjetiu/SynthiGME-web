@@ -10,6 +10,7 @@
  * Lo que ocurre dentro del worklet lo cubre tests/worklets/sequencer.worklet.test.js.
  */
 
+import { ocuparToma } from '../../src/assets/js/utils/tomas.js';
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -163,6 +164,8 @@ describe('SequencerModule', () => {
     it('cada entrada es un GainNode a 1 que va a la suya del worklet', () => {
       mod.inputs.forEach((input, i) => {
         assert.equal(input.node.gain.value, 1);
+        assert.equal(input.node._connections.length, 0, 'sin pin, suelta');
+        ocuparToma(input.node);
         const [conn] = input.node._connections;
         assert.strictEqual(conn.destination, mod.workletNode);
         assert.equal(conn.inputIndex, i);

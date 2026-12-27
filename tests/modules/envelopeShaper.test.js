@@ -18,6 +18,7 @@
  * tests/worklets/envelopeShaper.worklet.test.js.
  */
 
+import { ocuparToma } from '../../src/assets/js/utils/tomas.js';
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -140,6 +141,8 @@ describe('EnvelopeShaperModule', () => {
       TOMAS.forEach((id, i) => {
         const nodo = mod.getInputNode(id);
         assert.equal(nodo.gain.value, 1, id);
+        assert.equal(nodo._connections.length, 0, 'sin pin, suelta');
+        ocuparToma(nodo);
         assert.deepEqual(nodo._connections, [
           { destination: mod.workletNode, outputIndex: 0, inputIndex: i }
         ], id);

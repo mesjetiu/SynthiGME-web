@@ -45,6 +45,7 @@
 
 import { Module } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
+import { crearToma } from '../utils/tomas.js';
 import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnect, safeDisconnectAll } from '../utils/audio.js';
 import { sequencerConfig } from '../configs/index.js';
 import { MemoriaSecuenciador, leerMemoria, leerBloque, BLOQUES, BYTES_POR_PASO, PASOS_POR_BLOQUE } from '../core/memoriaSecuenciador.js';
@@ -167,10 +168,7 @@ export class SequencerModule extends Module {
 
       // 8 input GainNodes → su entrada del worklet
       for (let i = 0; i < TOTAL_INPUT_CHANNELS; i++) {
-        const gain = ctx.createGain();
-        gain.gain.value = 1;
-        gain.connect(this.workletNode, 0, i);
-        this._inputGains.push(gain);
+        this._inputGains.push(crearToma(ctx, this.workletNode, i));
       }
 
       // Splitter: worklet output → 13 canales separados

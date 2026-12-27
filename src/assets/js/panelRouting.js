@@ -9,6 +9,7 @@
  */
 
 import { applyOscStateImmediate, getOrCreateOscState, nivelDeMando } from './core/oscillatorState.js';
+import { ocuparToma, soltarToma } from './utils/tomas.js';
 import { latenciaElegida, safeDisconnect } from './utils/audio.js';
 import { callaLosLazos, cierraLazo } from './core/lazos.js';
 import { createLogger } from './utils/logger.js';
@@ -587,6 +588,7 @@ function soltarConexion(routing, key) {
   try { conn.source?.disconnect(conn.gain); } catch { /* ya estaba suelta */ }
   safeDisconnect(conn.gain);
   if (conn.retardo) safeDisconnect(conn.retardo);
+  soltarToma(conn.destino);
   // Entrada de CV del nivel de salida: también sale del VCA
   conn.disconnect?.();
   if (conn.cvPassthrough) safeDisconnect(conn.cvPassthrough);
@@ -1022,11 +1024,13 @@ export async function handlePanel5AudioToggle(rowIndex, colIndex, activate, pinC
     } else {
       (retardo ?? gain).connect(destNode);
     }
+    ocuparToma(destNode);
 
     app._panel3Routing.connections[key] = {
       source: outNode,
       gain: gain,
       retardo,
+      destino: destNode,
       pinColor: pinColor || 'WHITE'
     };
     if (dest.kind === 'oscilloscope') syncScopeLoad(app);
@@ -1422,12 +1426,14 @@ export async function handlePanel6ControlToggle(rowIndex, colIndex, activate, pi
     outNode.connect(gain);
     const retardo = retardoDelLazo(callan, gain, source, dest, app);
     (retardo ?? gain).connect(destNode);
+    ocuparToma(destNode);
 
     // Guardar referencia completa (gain + pinColor)
     const connectionData = {
       source: outNode,
       gain: gain,
       retardo,
+      destino: destNode,
       pinColor: pinColor || 'GREY',
       // Fusionar datos de outputLevelCV si existen
       ...(app._outputLevelCVData || {})

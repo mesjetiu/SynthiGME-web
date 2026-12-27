@@ -1387,8 +1387,15 @@ export class AudioEngine {
         canal.connect(bus.postVcaNode, 0);
         const cables = [[bus.outputNode, 1], [grupo.sumaL, 2], [grupo.sumaR, 3]];
         bus.latido = new Latido(canal, {
-          poner: () => cables.forEach(([a, salida]) => canal.connect(a, salida)),
-          quitar: () => cables.forEach(([a, salida]) => canal.disconnect(a, salida)),
+          // Con el canal se aparta su reparto por las salidas, que en silencio también se recorría
+          poner: () => {
+            bus.channelGains.forEach(g => bus.outputNode.connect(g));
+            cables.forEach(([a, salida]) => canal.connect(a, salida));
+          },
+          quitar: () => {
+            cables.forEach(([a, salida]) => canal.disconnect(a, salida));
+            bus.channelGains.forEach(g => { try { bus.outputNode.disconnect(g); } catch { /* ya estaba suelto */ } });
+          },
           pregunta: true
         });
         if (bus._isDormant) bus.latido.dormir();

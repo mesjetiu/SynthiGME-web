@@ -13,6 +13,7 @@
 import { Module } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
 import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } from '../utils/audio.js';
+import { crearToma } from '../utils/tomas.js';
 import { envelopeShaperConfig } from '../configs/index.js';
 
 const log = createLogger('EnvelopeShaperModule');
@@ -99,10 +100,7 @@ export class EnvelopeShaperModule extends Module {
 
       // Las tomas de la matriz
       ENTRADAS.forEach(({ id }, i) => {
-        const nodo = ctx.createGain();
-        nodo.gain.value = 1;
-        nodo.connect(this.workletNode, 0, i);
-        this.entradas[id] = nodo;
+        this.entradas[id] = crearToma(ctx, this.workletNode, i);
       });
       this.envGain = ctx.createGain();
       this.envGain.gain.value = 1;

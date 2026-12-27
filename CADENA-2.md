@@ -89,7 +89,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9b4 | Tutoriales: el sonido que gira (8.4) | **hecho y publicado** (26-dic-2026) |
 | A9c | Tutoriales: tu voz en el Synthi (8.5), el micrófono por el filtro y por el anillo | **hecho y publicado** (26-dic-2026) |
 | A9c2 | Tutoriales: la voz manda (8.6), el seguidor de envolvente | **hecho y publicado** (27-dic-2026) |
-| A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | **en curso** (27-dic-2026) |
+| A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | **hecho y publicado** (27-dic-2026) |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
@@ -858,7 +858,7 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
   0,65 son 12-13 dB de un lado a otro, y el total sube 4 dB en los extremos; en 0,8, 25 y 10. Con la envolvente, el trapecio en 0,45: a 0,7 sube ya 9 dB, y a 2, 20. De serie, bajar un canal de 6,6 a 5,4 casi no cambia nada: para colocar
   un sonido, mejor un voltaje que el nivel. Lo mide `medir_control.mjs gira`, y en `recorrer.mjs`, `giro()`, los dos lados a la vez.
 - **8.5, Tu voz en el Synthi, hecho.** La voz de las pruebas es `design/tutoriales/voz.mjs`, una «a» hecha con cuentas que Chromium da por micrófono, y entra sola en `recorrer.mjs`, `manos.mjs` y `publicado.mjs` (`MICROFONO=negado` o `falta`,
-  sin ella). Se repite cada 7,5 s: silencio; `fuerte`, `normal` y `floja`, que solo cambian de volumen (−18, −26 y −38 dB), para el 8.6; `grave`, `media` y `aguda`, que solo cambian de altura (110, 164,81 y 220 Hz), para el 8.7.
+  sin ella). Se repite cada 7,5 s: silencio; `fuerte`, `normal` y `floja`, que solo cambian de volumen (−18, −26 y −38 dB), para el 8.6; `grave`, `media` y `aguda`, que solo cambian de altura (164,81, 220 y 329,63 Hz) y van con una «u», para el 8.7.
   `alineada(x, sr)` reparte por partes algo más de dos vueltas grabadas; en `recorrer.mjs`, `voz(lado)` ya lo hace.
   - **Medido** (`medir_voz.mjs`), con el canal 1 en 6: `entrada/1` (Input Amplifier Level, panel 2) a 5, −44 dB; a 8, −31; a 10, −23. El filtro (Response 0; a 4 oscila solo y tapa la voz), en 10 no cambia nada, y en 4,5 quita 15 dB. Por el anillo
     no queda nada de la voz de verdad, sale 9 dB más floja, y en silencio, callado; el oscilador, en 5, a 82 Hz, y en 6, a 250.
@@ -871,6 +871,13 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
   - **`FONDO=-55` añade a la voz de prueba el ruido de una habitación**, en cualquier guion: el micrófono de verdad nunca da silencio, y el 8.7 ha de medirse también así.
   - **Donde al callar suena más**, `alineada(x, sr, { alReves: true })` y `voz(lado, true)`; `voz()` devuelve también `fuerte` y `floja`.
   - Sin micrófono, un paso hecho dice que no se puede oír, en vez de lo que se oye (`loHecho`, en `tutoriales/microfono.js`): vale para los que vengan.
+- **8.7, Canta la nota, hecho.** Suena un seno por el filtro 1, y la voz va solo al conversor (`pvc`); el oscilador, en 6,22 (320 Hz, donde el conversor da 0 V), canta la misma nota.
+  - **Range no es el del *Handbook***: va de nada, en 0, a octava por octava, en 10, y no da la vuelta (el plano de 1982; `module_research/pitch_to_voltage_converter/`). En 5, una octava sale en media.
+  - **Quiere una «u», no una «a».** En la «a» de prueba la fundamental lleva un 2 % de la energía (el manual pide un 10), y las notas salen cambiadas: 110 Hz, más aguda que 165. Con la «u» de `voz.mjs` (formantes publicados de Peterson
+    y Barney), de 165 a 330 Hz se aparta menos de 5 cents; a 110 Hz se va a la octava, así que a una voz muy grave le puede pasar. `VOCAL=a` la canta con «a».
+  - **Al callar** se queda en la última nota; con `FONDO=-55`, casi dos semitonos por debajo. Con la entrada en 8, ese fondo ya lo hace saltar sin parar; en 7, no. Un micrófono con más ruido saltará antes: el paso 2 dice que se baje la entrada.
+  - **Con el seguidor** (Range a 8), el filtro ha de estar en 3 y el oscilador, al unísono: cantando, −20 dB; callado, con fondo, −41. Con el filtro en 2 y el oscilador en 7, de −43 a −60 cantando: no se oye. Con el filtro en 4, al callar no se cierra.
+  - Lo mide `medir_voz.mjs canta` (`CUALES`, con entrada, oscilador y Range; `SEGUIDOR`, con filtro, Range y oscilador), y en `recorrer.mjs`, `canto()`: se corta por la voz (`alineada(voz, sr, { de: x })`), porque lo que suena no calla.
 - **`tocar_envolventes.mjs`**, en un paso de mando y pulsador, no vuelve a coger un mando que está donde se pide (A9b3).
 - **Si con las manos falla «cerca» y se ve abierto el menú del panel**, era del guion: a 4 fotogramas por segundo, un arrastre corto en doce pasitos tardaba medio segundo en contar como movido. Corregido en `traer()` (A9b4). Y de pie, a un mando de
   frecuencia no pedirle más de 1,5 de una vez: que el paso lo deje antes cerca, con su `monta`.
@@ -969,6 +976,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **«Canta la nota»** (A9c3), con auriculares y una «u»: si el oscilador va a tu nota o se te escapa a la octava, y si al callar se queda quieto.
 - **«La voz manda»** (A9c2), con auriculares y tu voz: si con Range a 8 el zumbido se calla del todo al callarte, y si entre flojo y fuerte se nota.
 - **«Tu voz en el Synthi»** (A9c), con auriculares y tu voz de verdad: si con Level a 8 te oyes bien, si con altavoces pita, y si la voz tapada y la de robot suenan como dice.
 - **El minimapa, en el móvil** (V1d): ahora se queda siempre. ¿Sigue el tirón al empezar a mover la vista? ¿Y poniéndolo «Al moverse» (☰ → Minimapa)? ¿Y quitado? Si con él quitado también está, el tirón es de otra cosa.

@@ -40,7 +40,10 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **hecho** (25-dic-2026), salvo que el gesto de «atrás» no se ha visto funcionar en un móvil; qué está probado y dónde, al final de la sección «C1» |
 | **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **a medias** (25-dic-2026): se sabe qué lo corta, falta el arreglo (F1b, abajo) |
 | **F1b** | **El sonido que se corta en el móvil, segunda parte: que lo dormido salga del grafo (punto 2 de su lista), medido en el PC** | **hecho** (25-dic-2026): recién abierto, el hilo del sonido gasta en el PC lo mismo que un audio vacío |
-| **F1c** | **El sonido, a saltos en el móvil de Carlos, sobre todo con el secuenciador en marcha** (lo ha oído él el 27-dic-2026, en la web instalada y en la aplicación de Android): medirlo allí, encontrar qué lo corta y arreglarlo. Y lo que quedaba: tocar mandos y maximizar | **en curso** (27-dic-2026), por delante de todo lo demás |
+| **F1c** | **El sonido, a saltos en el móvil de Carlos, sobre todo con el secuenciador en marcha** (lo ha oído él el 27-dic-2026, en la web instalada y en la aplicación de Android): medirlo allí, encontrar qué lo corta y arreglarlo. Y lo que quedaba: tocar mandos y maximizar | **a medias, publicado** (27-dic-2026): la causa, y 100 ms de colchón en los móviles; de 5-203 huecos por minuto a 0-5. Lo que falta, F1d a F1f |
+| **F1d** | **Que el sonido gaste menos, sin que cambie**: qué gasta de verdad, probado quitando partes, y el recorte que más dé, publicado y medido en el móvil | **en curso** (27-dic-2026). Nada más va por delante: lo ha dicho Carlos |
+| **F1e** | Lo que F1d deje: los demás recortes, los huecos al abrir un sonido, y pasar por el móvil las obras, los mandos, el maximizar y la aplicación | pendiente, detrás de F1d |
+| **F1f** | Como en un concierto: varias personas en la sala tocando a la vez un buen rato, y el sonido saliendo de un ordenador de potencia media: cero huecos | pendiente, detrás de F1e |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |
@@ -95,7 +98,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | O1b2 | «Campana y gong»: escribir el tutorial, probarlo y publicarlo | **hecho** (27-dic-2026): un golpe, el metal, un campanero al azar, la sala, el gong de vez en cuando y de campana a gong |
 | O1c1 | La tercera obra, **un bajo con eco que se contesta**: decidir el patch y medirlo, y apuntarlo aquí con sus pasos (seis como mucho). Sin tocar `src/` | hecho (27-dic-2026) |
 | O1c2 | «Un bajo que se contesta»: escribir el tutorial, probarlo y publicarlo; y el retoque de «Campana y gong» | **hecho** (27-dic-2026): tres notas y un silencio, dos alturas, el eco enfrente, que espere su turno, otra voz, y que insista |
-| O1d… | Las demás obras, de menos a más, hasta seis u ocho, **cada una en dos conversaciones: medir y escribir**: un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de O1c2 |
+| O1d… | Las demás obras, de menos a más, hasta seis u ocho, **cada una en dos conversaciones: medir y escribir**: un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de F1f: el sonido, primero |
 | O2a | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026): lo que comprueba el Synthi, valga la solución que valga, las pistas, y un reto sencillo | pendiente, detrás de las primeras obras |
 | O2b… | Retos: los demás sencillos, un patch pequeño entero, y «consigue este sonido» | pendiente, detrás de O2a |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
@@ -344,7 +347,7 @@ trabajo pediría alrededor del 100 %. Y no lo gastan los módulos: en la traza, 
 - Con mucho enchufado se gana poco: lo que está despierto sigue costando lo suyo.
 - **Sin comprobar**: en Firefox no se ha podido oír ni medir (sin tarjeta de sonido, aquí no arranca el audio). Allí los worklets sueltos pueden seguir corriendo: suena igual, pero quizá no se ahorre.
 
-**F1c, lo que falta:**
+**Lo que falta** (F1d, el punto 3; F1e, el 1, el 2 y lo que quede del 3; F1f, el 4):
 1. `capacitor/pruebas/cortes.mjs` con el Synthi delante, un minuto quieto y otro tocando mandos, con lo de ahora. Antes, recién abierto, un 34-38 % de un núcleo grande. Con el permiso de Carlos para ese momento.
 2. Si aún hay vacíos, ver qué hace la página al tocar un mando y al maximizar, y aligerarlo si ocupa mucho.
 3. **Lo primero de todo** (Carlos, 27-dic-2026: el sonido es la prioridad, sin perder calidad): **rebajar el gasto**. Con 100 ms de colchón en los móviles, ya puesto, quedan de 0 a 5 huecos por minuto con el secuenciador

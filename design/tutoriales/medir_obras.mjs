@@ -31,6 +31,37 @@ await page.evaluate(() => {
       return { niveles, hz: hz.slice(1, -1), pico: +x.reduce((a, b) => Math.max(a, Math.abs(b)), 0).toFixed(3), bajo: orden[Math.floor(orden.length * 0.05)], alto: orden[Math.floor(orden.length * 0.95)] };
     });
   };
+  /** La FFT de un trozo (una potencia de dos), con ventana de Hann. */
+  S.fft = (x) => {
+    const n = x.length, re = new Float64Array(n), im = new Float64Array(n);
+    for (let i = 0; i < n; i++) { let j = 0; for (let b = 1, c = n >> 1; b < n; b <<= 1, c >>= 1) if (i & b) j |= c; re[j] = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / n)); }
+    for (let t = 2; t <= n; t <<= 1) for (let i = 0; i < n; i += t) for (let j = 0; j < t / 2; j++) {
+      const a = -2 * Math.PI * j / t, p = i + j, q = p + t / 2, u = re[q] * Math.cos(a) - im[q] * Math.sin(a), v = re[q] * Math.sin(a) + im[q] * Math.cos(a);
+      re[q] = re[p] - u; im[q] = im[p] - v; re[p] += u; im[p] += v;
+    }
+    return { re, im };
+  };
+  /** Los parciales de un golpe que empieza en `t`: los hercios y los dB por debajo del más fuerte, hasta `hasta`. */
+  S.parciales = (x, t, hasta = 40) => {
+    const sr = S.sr, n = 32768, a = Math.round(t * sr);
+    if (a + n > x.length) return 'no cabe';
+    const { re, im } = S.fft(x.subarray(a, a + n)), db = Array.from({ length: n / 2 }, (_, i) => 10 * Math.log10(re[i] ** 2 + im[i] ** 2 + 1e-12)), techo = Math.max(...db);
+    const r = [];
+    for (let i = 20; i < n / 2 - 5; i++) if (db[i] > techo - hasta && db[i] === Math.max(...db.slice(i - 5, i + 6))) r.push([Math.round(i * sr / n), Math.round(db[i] - techo)]);
+    return r.sort((p, q) => q[1] - p[1]).slice(0, 9).sort((p, q) => p[0] - q[0]).map(([h, d]) => `${h}(${d})`).join(' ');
+  };
+  /** Los golpes: cuándo, a qué nivel, cada cuánto, y lo que tarda el último en caer 20 y 40 dB, si le da tiempo. */
+  S.golpes = (x, sube = 6, junta = 8) => {
+    const p = 0.05, v = S.niveles(x, p), en = [];
+    for (let i = 4; i < v.length - 2; i++) if (v[i] > -60 && v[i] - Math.min(...v.slice(i - 4, i)) >= sube && (!en.length || i - en.at(-1) > junta)) en.push(i);
+    const cimas = en.map(i => Math.max(...v.slice(i, i + 12)));
+    const cae = (k, d) => { const fin = en[k + 1] ?? v.length; for (let i = en[k] + 2; i < fin; i++) if (v[i] <= cimas[k] - d) return +((i - en[k]) * p).toFixed(1); return null; };
+    return { en: en.map(i => i * p), dice: `${en.length} golpes, a ${cimas.join(' ')} dB | cada ${en.slice(1).map((e, i) => ((e - en[i]) * p).toFixed(1)).join(' ')} s | -20 dB en ${en.map((_, k) => cae(k, 20) ?? '·').join(' ')}, -40 en ${en.map((_, k) => cae(k, 40) ?? '·').join(' ')} s` };
+  };
+  S.altavoces = async (ms) => { const ya = S.espera(ms); return (await Promise.all([0, 1].map(i => S.graba(() => ya, S.app.engine.masterGains[i])))).map(g => g.x); };
+  S.pico = (x) => +x.reduce((a, b) => Math.max(a, Math.abs(b)), 0).toFixed(3);
+  /** El dial de un oscilador que da esos hercios, en HI, y en LO: como en sonidos/catalogo.js. */
+  S.dial = (f) => +(6 + Math.log2(f / 250) / 1.6).toFixed(2);
   S.dice = (o, serie) => `de ${o.bajo.toFixed(0)} a ${o.alto.toFixed(0)} dB, pico ${o.pico}, cruces de ${Math.min(...o.hz)} a ${Math.max(...o.hz)}${serie ? `\n      ${serie}` : ''}`;
 });
 
@@ -83,12 +114,7 @@ await mide('silbido', async () => {
   S.espectro = ({ x, sr = S.app.engine.audioCtx.sampleRate }) => {
     const n = 8192, suma = new Float64Array(n / 2);
     for (let k = 0; k + n <= x.length; k += n) {
-      const re = new Float64Array(n), im = new Float64Array(n);
-      for (let i = 0; i < n; i++) { let j = 0; for (let b = 1, c = n >> 1; b < n; b <<= 1, c >>= 1) if (i & b) j |= c; re[j] = x[k + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / n)); }
-      for (let t = 2; t <= n; t <<= 1) for (let i = 0; i < n; i += t) for (let j = 0; j < t / 2; j++) {
-        const a = -2 * Math.PI * j / t, p = i + j, q = p + t / 2, u = re[q] * Math.cos(a) - im[q] * Math.sin(a), v = re[q] * Math.sin(a) + im[q] * Math.cos(a);
-        re[q] = re[p] - u; im[q] = im[p] - v; re[p] += u; im[p] += v;
-      }
+      const { re, im } = S.fft(x.subarray(k, k + n));
       for (let i = 0; i < n / 2; i++) suma[i] += re[i] ** 2 + im[i] ** 2;
     }
     // La densidad en un doceavo de octava alrededor de `hz`, en dB
@@ -129,6 +155,69 @@ await mide('entera', async () => {
     const o = await S.oye(40000, 0.5), c = S.crestas(o[0].niveles, 0.5);
     r[`${nombre}, izquierda`] = S.dice(o[0], `crestas ${c.alturas} | cada ${c.cada} s`); r[`${nombre}, derecha`] = S.dice(o[1]);
   }
+  return r;
+});
+
+// ── Campana y gong ── Un anillo y un golpe; un mazo (la envolvente 3) que mueve el azar; la sala; el temple; y el gong, de vez en cuando
+await page.evaluate(() => {
+  S.taller = {
+    mandos: {
+      'osc/1/frequency': S.dial(330), 'osc/1/sineLevel': 0.8, 'osc/2/frequency': S.dial(465), 'osc/2/sineLevel': 1, 'anillo/1/level': 10,
+      'env/1/mode': 2, 'env/1/delay': 0, 'env/1/attack': 0, 'env/1/decay': 8.5, 'env/1/sustain': 0, 'env/1/release': 8.5, 'env/1/signalLevel': 9,
+      'azar/mean': -1, 'azar/variance': 5, 'azar/key': 5, 'azar/voltage1': 5, 'azar/voltage2': 10,
+      'env/3/mode': 3, 'env/3/delay': 0, 'env/3/attack': 2, 'env/3/decay': 4, 'env/3/sustain': 0, 'env/3/release': 2, 'env/3/envelopeLevel': 8,
+      'reverb/mix': 6, 'reverb/level': 6,
+      'osc/3/frequency': S.dial(180), 'osc/3/sineLevel': 1, 'osc/4/frequency': S.dial(250), 'osc/4/triangleLevel': 1, 'anillo/2/level': 9,
+      'env/2/mode': 2, 'env/2/delay': 0, 'env/2/attack': 4, 'env/2/decay': 9, 'env/2/sustain': 0, 'env/2/release': 9, 'env/2/signalLevel': 7,
+      'salida/1/pan': -0.5, 'salida/2/pan': 0.5
+    },
+    golpe: [['audio', 'osc/1/sineSaw', 'anillo/1/a'], ['audio', 'osc/2/sineSaw', 'anillo/1/b'], ['audio', 'anillo/1', 'env/1'], ['audio', 'env/1', 'salida/1']],
+    nota: [['audio', 'osc/1/sineSaw', 'env/1']],
+    mazo: [['control', 'azar/key', 'env/3/key'], ['control', 'env/3', 'env/1/key']],
+    sala: [['audio', 'env/1', 'reverb'], ['audio', 'reverb', 'salida/2']],
+    temple: [['control', 'azar/voltage1', 'osc/2/frequency']],
+    gong: [['audio', 'osc/3/sineSaw', 'anillo/2/a'], ['audio', 'osc/4/triPulse', 'anillo/2/b'], ['audio', 'anillo/2', 'env/2'], ['audio', 'env/2', 'salida/2'], ['control', 'azar/voltage2', 'env/2/key']],
+    pon(...pasos) { for (const [k, v] of Object.entries(S.taller.mandos)) S.m(k, v); for (const q of pasos) for (const p of S.taller[q]) S.pin(...p); },
+    /** Lo que se oye por los dos lados: golpes, nivel y muestra más alta, y los parciales de los primeros golpes. */
+    async oye(ms, cuantos = 1, des = 0.15) {
+      await S.espera(300); const [i, d] = await S.altavoces(ms), g = S.golpes(i, 3);
+      const ef = (x) => S.db(S.rms(x));
+      return `${g.dice}\n      izq ${ef(i)} dB, pico ${S.pico(i)}; der ${ef(d)} dB, pico ${S.pico(d)}\n      ${g.en.slice(0, cuantos).map(t => S.parciales(i, t + des, 26)).join(' / ')}`;
+    }
+  };
+});
+await mide('mazo', async () => {
+  // Solo el ritmo: con la envolvente 1 corta, para que ningún golpe se esconda en la cola del anterior
+  const r = {}, T = S.taller; T.pon('golpe', 'nota', 'mazo'); S.m('env/1/release', 5); S.m('env/1/decay', 5);
+  for (const [m, v] of [[-1, 0], [-1, 3], [-1, 5], [-0.5, 5], [0, 5]]) { S.m('azar/mean', m); S.m('azar/variance', v); await S.espera(300); r[`Mean ${m}, Variance ${v}`] = S.golpes((await S.altavoces(60000))[0], 4, 3).dice.split('| -20')[0]; }
+  return r;
+});
+// El gong solo, a la derecha: cuántas veces cae, según Voltage 2, y qué parciales trae
+await mide('gong', async () => {
+  const r = {}, T = S.taller; T.pon('gong');
+  for (const v of [9, 9.5, 10]) { S.m('azar/voltage2', v); await S.espera(300); const d = (await S.altavoces(70000))[1], g = S.golpes(d, 4); r[`Voltage 2 a ${v}`] = `${g.dice}; ${S.db(S.rms(d))} dB, pico ${S.pico(d)}\n      ${g.en.length ? S.parciales(d, g.en[0] + 1) : ''}`; }
+  return r;
+});
+// La obra paso a paso
+await mide('campana', async () => {
+  const r = {}, T = S.taller; T.pon('golpe');
+  // El primer paso, con el pulsador GATE: un golpe de 0,3 s
+  const aMano = async () => { const ya = (async () => { await S.espera(500); S.on('upper', 60); await S.espera(300); S.off('upper', 60); await S.espera(9000); })(); const g = await S.graba(() => ya, S.app.engine.masterGains[0]), h = S.golpes(g.x); return `${h.dice}, pico ${S.pico(g.x)}; ${h.en.length ? S.parciales(g.x, h.en[0] + 0.1) : ''}`; };
+  S.m('teclado/upper/gateLevel', 5); S.pin('control', 'teclado/upper/gate', 'env/1/key');
+  r['1, a mano, sin el oscilador 1'] = await aMano(); S.pin(...T.nota[0]); r['1, con él'] = await aMano(); S.quita('control', 'teclado/upper/gate', 'env/1/key');
+  for (const q of ['mazo', 'sala', 'temple', 'gong']) { for (const p of T[q]) S.pin(...p); r[q] = await T.oye(40000, 3); }
+  return r;
+});
+// Entera, y lo que se propone al acabar: bajar el oscilador 2 junta los parciales, y la campana se vuelve gong
+await mide('acabar', async () => {
+  const r = {}, T = S.taller; T.pon('golpe', 'nota', 'mazo', 'sala', 'temple', 'gong');
+  for (const f of [6.56, 5.7, 4.8]) { S.m('osc/2/frequency', f); r[`oscilador 2 en ${f}`] = await T.oye(60000, 4); }
+  return r;
+});
+await mide('templado', async () => {
+  const r = {}, T = S.taller; T.pon('golpe', 'nota', 'mazo', 'temple');
+  S.m('azar/mean', -1); S.m('env/3/attack', 2); S.m('env/3/decay', 4); S.m('env/3/envelopeLevel', 8);
+  for (const v of [3, 5, 7]) { S.m('azar/voltage1', v); r[`Voltage 1 a ${v}`] = await T.oye(16000, 6); }
   return r;
 });
 

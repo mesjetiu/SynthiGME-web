@@ -444,6 +444,42 @@ Los huecos, y los colchones que llegan tarde cuando ya ha pasado lo de abrir (de
 
     node design/coste/cortando.mjs      # con el parche puesto; SOLO=<texto>, un caso
 
+**Medido girando la llave: sí, se publica** (F1e3g3b1, 28-dic-2026). El parche tal como estaba, sobre aa66fdd9, contra el mismo código sin él; colchón de 102 ms; páginas nuevas, alternadas, **abiertas apagadas y girando la llave en las dos** (`APAGADO=1`). El peor de los primeros catorce colchones, en %:
+
+| Banco | | `ritmo` | media | `secuencia`, detrás | media |
+|---|---|---|---|---|---|
+| **Corregido** (`DESPEJA=1 FRENO=5.5`) | Sin arreglo | 126 · 121 · 119 · 122 · 116 · 151 · 120 · 122 | 125 | 131 · 108* · 121 · 121* · 125 · 129 · 127 · 125 | 123 |
+| | Con él | 117 · 105* · 108 · 110 · 116 · 110 · 96 · 108 | **109** | 81 · 85 · 87 · 78 · 84 · 76 · 125 · 78 | **87** |
+| El de antes (`FRENO=3.6`), con el ruido de los hilos que pintan | Sin arreglo | 85 · 91 · 97 · 96 · 98* · 78 · 97 · 77 · 82 · 86 · 80 | 88 | 103 · 85 · 118 · 122 · 115* · 79 · 115 · 84 · 94 · 84 · 103 | 100 |
+| | Con él | 83 · 64 · 79 · 91 · 60 · 83 · 96 · 89 · 87 · 78 · 72 | 80 | 56 · 58 · 52 · 77 · 53 · 55 · 82 · 83 · 61 · 106 · 59 | 67 |
+
+  (*) Con otros procesos ocupando de 41 a 127 % de un núcleo. Del banco de antes se ha quitado una vuelta, con cuatro núcleos ocupados por otros en las dos condiciones (125 y 61 con él, 194 y 57 sin él; huecos, 2 y 11), y no se cuenta la pareja con la que se probaron los guiones (100 y 70 con él, 87 y 80 sin él). En las demás, ningún hueco. Ya puestos, 59-62 en el corregido y 44-50 en el otro: los dos frenos no se comparan entre sí.
+
+- **Baja en los dos sonidos**: 16 puntos en `ritmo` y 36 en `secuencia`. Que saliera así por casualidad, menos de una vez de cada mil. En `secuencia`, siete de las ocho dejan de llegar tarde.
+- **En `ritmo` no basta**: siete de ocho siguen pasando de 100, por menos. Es el primero que se abre; qué le falta, sin mirar.
+- **En el banco de antes baila mucho**: las siete primeras vueltas daban 79 contra 92 y 62 contra 105; las cuatro siguientes, 82 contra 81 y 77 contra 91. En `ritmo`, solo con ese banco, no se podría asegurar nada. Por eso se repitió en el corregido.
+- **Los pines derechos** (F1g4a) no lo han estropeado: 67 en `secuencia`, como antes. El parche no se ha tocado, y entra limpio en 4a5af5e1.
+- **Sigue sin probarse que quite cortes que se oigan**: con 102 ms no hay huecos ni sin él. Lo que da es margen.
+
+Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis páginas de cada, la mitad con la pantalla frenada a la cuarta parte):
+
+| | Sin arreglo | Con él |
+|---|---|---|
+| De la llave a poder sonar | 9 · 60 · 66 ms; con la pantalla frenada, 123 · 123 | 13 · 13 · 71 ms; frenada, 132 · 135 · 145 |
+| Pantalla parada en los 3 s siguientes, de más de 50 ms (frenada) | 409 · 382 ms | 424 · 458 · 436 ms |
+| Trabajo del hilo del sonido en esos 3 s | 11-16 ms | 284-453 ms (un 10-15 % de un núcleo de este PC) |
+| Memoria de la página, sobre unos 415 MB: al acabar de calentar | +16 | +26 |
+| Lo mismo, a los 40 s | +4 | +14 |
+| Hilo del sonido en reposo, de 5 a 15 s después | 3,5-4,0 milésimas de un núcleo | 6,4-6,8 |
+| Lo mismo, de 30 a 40 s | 3,9-4,1 | 3,8-4,1 (5,3 en una) |
+
+- **Al encendido, unos 14 ms, y solo se ven con la pantalla frenada. A la memoria, unos 10 MB, que a los 40 s seguían ahí. Al reposo, nada**, pero no enseguida: hasta 15 s después quedan 3 milésimas de un núcleo; a los 30, ya no. De qué son, sin mirar (lo parecido: las copias, paradas, hasta que pasa la basura).
+- La primera pareja (carga de más de 5) no está en la tabla.
+- **Sin medir**: Firefox, WebKit, el escritorio, otros sonidos, menos colchón, la memoria pasados 40 s y ningún móvil.
+
+    FRENO=5.5 DESPEJA=1 APAGADO=1 CERROJO=<fichero> design/coste/alternadas.sh <salida> 8 "sin|100|@design/coste/girar.js|<web>" "con|100|@design/coste/girar.js|<web con el parche>"
+    node design/coste/encendiendo.mjs <web> 4 40
+
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 
 - **Sin medir**: colchones entre 73 y 102; las copias a mano con menos de 102; los colchones cortos con la web de después de quitar los repartos a cero; otros sonidos, los teclados tocados con las manos, Firefox, WebKit, el escritorio y ningún móvil.

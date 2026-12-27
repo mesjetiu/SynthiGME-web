@@ -1,7 +1,8 @@
 // La llave de verdad: apaga y vuelve a encender, y espera a que acabe de calentar (utils/calentar.js). A_MEDIAS=<ms>, espera solo eso: el sonido se abre antes.
-// Los guiones abren el Synthi ya encendido, y así no se calienta.
+// Con el Synthi abierto apagado (APAGADO=1 en abriendo.mjs), que es como se abre: encendido, ya habría calentado al abrir y aquí no lo haría.
 const gira = (encendido) => document.dispatchEvent(new CustomEvent('synth:alternarEncendido', { detail: { encendido } })), espera = (ms) => new Promise(r => setTimeout(r, ms));
 gira(false); await espera(1500);
+if (c.state === 'running') await c.suspend();     // si ya estaba apagado, lo ha puesto en marcha el guion
 const nacen = {}, De = AudioWorkletNode; let cuantos = 0;
 globalThis.AudioWorkletNode = class extends De { constructor(...a) { super(...a); cuantos++; nacen[a[1]] = (nacen[a[1]] ?? 0) + 1; } };
 const t = performance.now(); gira(true);

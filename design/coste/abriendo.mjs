@@ -5,6 +5,8 @@
 //   si lo que cuesta es la primera vez o es siempre.    veces: páginas nuevas · PANTALLA=4 frena también lo que no es sonido
 //   ANTES='<código>'   se ejecuta en la página ya encendida, antes del primero: para probar qué pasa si algo se prepara o se quita
 //                      ANTES=@<fichero>, lo lee de ahí. Lo que deje en window.__antes, se dice
+//   APAGADO=1          con el Synthi apagado, como se abre de fábrica: la llave la gira ANTES=@design/coste/girar.js. Sin esto se abre encendido, y si las
+//                      copias de utils/calentar.js están puestas calienta solo al abrir: para lo de «en frío», no vale
 //   CRONO=<fichero>    además, cronometra por dentro lo que tarda en crearse y en calcularse cada módulo (cronometro.mjs); se lee con primeras.mjs
 //   JS='--always-sparkplug …'   le da esas banderas al motor de JavaScript del navegador
 //   DESPEJA=1          los demás hilos del navegador, fuera del núcleo del sonido: sin esto, los que pintan le quitan el sitio (LEEME)
@@ -19,7 +21,7 @@ import { hilos } from './aplicacion.mjs';
 import { apartar, dentroDeUnGrupo, frenar } from './freno.mjs';
 import { ANTES_DE_LA_PAGINA, CABECERAS, cronometrar } from './cronometro.mjs';
 
-const { FRENO, PANTALLA, BLOQUES, CRONO, JS, NUCLEO = '5' } = process.env;
+const { FRENO, APAGADO, PANTALLA, BLOQUES, CRONO, JS, NUCLEO = '5' } = process.env;
 const ANTES = process.env.ANTES?.replace(/^@(.+)$/, (_, f) => readFileSync(f, 'utf8'));
 const [web = '../../src', cuales = 'ritmo,secuencia,viento,ritmo,secuencia,viento', ms = '100', veces = '1'] = process.argv.slice(2);
 const espera = (t) => new Promise(r => setTimeout(r, t)), grupo = FRENO && dentroDeUnGrupo();
@@ -38,7 +40,7 @@ const APUNTA = `registerProcessor('apunta', class extends AudioWorkletProcessor 
   process() { if (this.n < this.d.length) { this.d[this.n++] = currentFrame / 128; this.d[this.n++] = Date.now(); } return true; } })`;
 
 for (let v = 0; v < +veces; v++) {
-  const { page, cerrar } = await abrir({ web, almacen: { 'synthigme-latency-mode': String(ms / 1000) }, ...(CRONO && { antes: ANTES_DE_LA_PAGINA, cabeceras: CABECERAS }) });
+  const { page, cerrar } = await abrir({ web, almacen: { 'synthigme-latency-mode': String(ms / 1000), ...(APAGADO && { 'synthigme-encender-al-abrir': 'false' }) }, ...(CRONO && { antes: ANTES_DE_LA_PAGINA, cabeceras: CABECERAS }) });
   let quitar;
   try {
     const [porTanda, kHz] = await page.evaluate(async (apunta) => {

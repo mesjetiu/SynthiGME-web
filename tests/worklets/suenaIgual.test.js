@@ -300,6 +300,8 @@ describe('la envolvente hace lo mismo que antes, muestra a muestra y aviso a avi
     it(`${nombre}: disparada por el sonido del panel 5, con un toque que se apaga`, () => {
       const toque = (n) => 1.2 * Math.exp(-(n % 48000) / 6000) * Math.sin(n / 11);
       haSonado(correr(1500, { [DISPARO]: toque, [SENAL]: toque }, { 0: pone() }), { piloto });
+      // Y el pin, quitado a medio toque: lo que quede en los condensadores se va solo
+      correr(1500, { [DISPARO]: (n) => (n % 30000 < 9000 ? Math.sin(n / 11) * (n % 30000 < 8900 ? 1 : 0.02) : 0) }, { 0: pone() });
     });
 
     it(`${nombre}: los mandos, girando a mitad`, () => {

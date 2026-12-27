@@ -17,6 +17,7 @@ Los guiones corren en el ordenador de trabajo y manejan, por un túnel de ssh, u
 2. **`salidas.mjs`**: por Ajustes › Audio, elige cada tarjeta y conecta las 16 salidas una a una; dónde llegan lo dice `picos.ps1`. Con `ENTRADA=`, las entradas.
 3. **`tutoriales.mjs`**: los tutoriales con «Hazlo por mí» en Firefox. En Edge, `design/tutoriales/publicado.mjs` con `CDP=`.
 4. **`rendimiento.mjs`**: lo que gasta el hilo de audio con los montajes de `design/coste`, y los cortes. El gasto lo da `hilos.ps1`; en Linux, `hilos.sh`. Con `app`, la aplicación ya abierta.
+5. **`latencia.mjs`**: pulsa «Buscar la mejor para este aparato» las veces que se diga y deja sonando un sonido con lo propuesto y con el escalón de debajo, contando huecos. Lo medido, en `design/coste/LEEME.md`.
 
 - **Lo que aún no está publicado**: servir `docs/` en casa y abrirlo allí por un túnel inverso (`-R`), con `WEB=http://127.0.0.1:<puerto>/`.
 - **Firefox se maneja por WebDriver BiDi**, que admite una sola sesión, y no hace sonar nada sin un clic de verdad antes.

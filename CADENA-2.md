@@ -40,7 +40,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **C1b** | **La aplicación de Android: la franja vacía junto a la cámara (la ha visto Carlos, 25-dic-2026) y el gesto de «atrás», y el nombre entero debajo del icono, con un APK nuevo** | **hecho** (25-dic-2026), salvo que el gesto de «atrás» no se ha visto funcionar en un móvil; qué está probado y dónde, al final de la sección «C1» |
 | **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **a medias** (25-dic-2026): se sabe qué lo corta, falta el arreglo (F1b, abajo) |
 | **F1b** | **El sonido que se corta en el móvil, segunda parte: que lo dormido salga del grafo (punto 2 de su lista), medido en el PC** | **hecho** (25-dic-2026): recién abierto, el hilo del sonido gasta en el PC lo mismo que un audio vacío |
-| F1c | El sonido que se corta en el móvil, tercera parte: medir con el Synthi delante (con el permiso de Carlos) y lo que hace la página al tocar y al maximizar (puntos 1 y 3) | pendiente, detrás de F1b |
+| **F1c** | **El sonido, a saltos en el móvil de Carlos, sobre todo con el secuenciador en marcha** (lo ha oído él el 27-dic-2026, en la web instalada y en la aplicación de Android): medirlo allí, encontrar qué lo corta y arreglarlo. Y lo que quedaba: tocar mandos y maximizar | **en curso** (27-dic-2026), por delante de todo lo demás |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |

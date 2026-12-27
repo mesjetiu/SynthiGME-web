@@ -126,6 +126,7 @@ export function setupAudioSettingsModal(app) {
     const channelInfo = app.engine.getPhysicalChannelInfo?.() || { count: 2, labels: ['L', 'R'] };
     
     app.audioSettingsModal = new AudioSettingsModal({
+      contexto: () => app.engine.audioCtx,
       outputCount: app.engine.outputChannels,
       inputCount: 8,  // 8 Input Amplifiers del Synthi
       physicalChannels: channelInfo.count,
@@ -644,7 +645,7 @@ export function setupSettingsModal(app) {
       if (app.settingsModal.isOpen && !tabId) {
         app.settingsModal.close();
       } else {
-        app.settingsModal.open(tabId);
+        app.settingsModal.open(tabId, null, e.detail?.control);
       }
     });
     

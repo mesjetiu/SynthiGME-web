@@ -2284,49 +2284,229 @@ audio.latency.webAudio:
   cs: "Zvukový buffer"
 
 audio.latency.interactive:
-  en: "~10 ms (immediate)"
-  es: "~10 ms (inmediata)"
-  fr: "~10 ms (immédiate)"
-  de: "~10 ms (sofort)"
-  it: "~10 ms (immediata)"
-  pt: "~10 ms (imediata)"
-  cs: "~10 ms (okamžitá)"
+  en: "Immediate"
+  es: "Inmediata"
+  fr: "Immédiate"
+  de: "Sofort"
+  it: "Immediata"
+  pt: "Imediata"
+  cs: "Okamžitá"
 
 audio.latency.balanced:
-  en: "~25 ms (balanced)"
-  es: "~25 ms (equilibrada)"
-  fr: "~25 ms (équilibrée)"
-  de: "~25 ms (ausgewogen)"
-  it: "~25 ms (equilibrata)"
-  pt: "~25 ms (equilibrada)"
-  cs: "~25 ms (vyvážená)"
+  en: "Balanced"
+  es: "Equilibrada"
+  fr: "Équilibrée"
+  de: "Ausgewogen"
+  it: "Equilibrata"
+  pt: "Equilibrada"
+  cs: "Vyvážená"
 
 audio.latency.playback:
-  en: "~50 ms (comfortable)"
-  es: "~50 ms (holgada)"
-  fr: "~50 ms (confortable)"
-  de: "~50 ms (bequem)"
-  it: "~50 ms (comoda)"
-  pt: "~50 ms (folgada)"
-  cs: "~50 ms (pohodlná)"
+  en: "Comfortable"
+  es: "Holgada"
+  fr: "Confortable"
+  de: "Bequem"
+  it: "Comoda"
+  pt: "Folgada"
+  cs: "Pohodlná"
 
 audio.latency.safe:
-  en: "~100 ms (safe)"
-  es: "~100 ms (segura)"
-  fr: "~100 ms (sûre)"
-  de: "~100 ms (sicher)"
-  it: "~100 ms (sicura)"
-  pt: "~100 ms (segura)"
-  cs: "~100 ms (bezpečná)"
+  en: "Safe (100 ms)"
+  es: "Segura (100 ms)"
+  fr: "Sûre (100 ms)"
+  de: "Sicher (100 ms)"
+  it: "Sicura (100 ms)"
+  pt: "Segura (100 ms)"
+  cs: "Bezpečná (100 ms)"
 
 audio.latency.maximum:
-  en: "~200 ms (maximum)"
-  es: "~200 ms (máxima)"
-  fr: "~200 ms (maximale)"
-  de: "~200 ms (maximal)"
-  it: "~200 ms (massima)"
-  pt: "~200 ms (máxima)"
-  cs: "~200 ms (maximální)"
+  en: "Maximum (200 ms)"
+  es: "Máxima (200 ms)"
+  fr: "Maximale (200 ms)"
+  de: "Maximal (200 ms)"
+  it: "Massima (200 ms)"
+  pt: "Máxima (200 ms)"
+  cs: "Maximální (200 ms)"
+
+audio.latency.fromTest:
+  en: "From the test ({ms} ms)"
+  es: "La de la prueba ({ms} ms)"
+  fr: "Celle du test ({ms} ms)"
+  de: "Aus dem Test ({ms} ms)"
+  it: "Quella della prova ({ms} ms)"
+  pt: "A do teste ({ms} ms)"
+  cs: "Z testu ({ms} ms)"
+
+audio.latency.now:
+  en: "Delay right now"
+  es: "Lo que tarda ahora en sonar"
+  fr: "Retard actuel du son"
+  de: "Verzögerung im Moment"
+  it: "Ritardo attuale del suono"
+  pt: "Atraso atual do som"
+  cs: "Současné zpoždění zvuku"
+
+audio.latency.now.buffer:
+  en: "Until you hear it, with a buffer of {ms} ms"
+  es: "Hasta que se oye, con un colchón de {ms} ms"
+  fr: "Jusqu'à ce qu'on l'entende, avec un tampon de {ms} ms"
+  de: "Bis man es hört, mit einem Puffer von {ms} ms"
+  it: "Finché non si sente, con un buffer di {ms} ms"
+  pt: "Até se ouvir, com um buffer de {ms} ms"
+  cs: "Než je zvuk slyšet, s bufferem {ms} ms"
+
+audio.latency.now.onlyBuffer:
+  en: "Only the buffer: this browser does not say what the device adds"
+  es: "Solo el colchón: este navegador no dice lo que añade el aparato"
+  fr: "Seulement le tampon : ce navigateur ne dit pas ce qu'ajoute l'appareil"
+  de: "Nur der Puffer: Dieser Browser verrät nicht, was das Gerät hinzufügt"
+  it: "Solo il buffer: questo browser non dice quanto aggiunge il dispositivo"
+  pt: "Só o buffer: este navegador não diz o que o aparelho acrescenta"
+  cs: "Jen buffer: tento prohlížeč neříká, kolik přidává zařízení"
+
+audio.latency.test:
+  en: "Find the best one for this device"
+  es: "Buscar la mejor para este aparato"
+  fr: "Trouver la meilleure pour cet appareil"
+  de: "Die beste für dieses Gerät suchen"
+  it: "Cerca la migliore per questo dispositivo"
+  pt: "Procurar a melhor para este aparelho"
+  cs: "Najít nejlepší pro toto zařízení"
+
+audio.latency.test.description:
+  en: "Makes no sound. It can take a couple of minutes: before a concert, not during it"
+  es: "No suena nada. Puede tardar un par de minutos: antes de un concierto, no durante"
+  fr: "Sans aucun son. Cela peut prendre deux minutes : avant un concert, pas pendant"
+  de: "Ganz lautlos. Kann ein paar Minuten dauern: vor einem Konzert, nicht währenddessen"
+  it: "Non si sente nulla. Può durare un paio di minuti: prima di un concerto, non durante"
+  pt: "Não se ouve nada. Pode demorar uns dois minutos: antes de um concerto, não durante"
+  cs: "Nic není slyšet. Může trvat pár minut: před koncertem, ne během něj"
+
+audio.latency.test.start:
+  en: "Find"
+  es: "Buscar"
+  fr: "Chercher"
+  de: "Suchen"
+  it: "Cerca"
+  pt: "Procurar"
+  cs: "Hledat"
+
+audio.latency.test.cancel:
+  en: "Cancel"
+  es: "Cancelar"
+  fr: "Annuler"
+  de: "Abbrechen"
+  it: "Annulla"
+  pt: "Cancelar"
+  cs: "Zrušit"
+
+audio.latency.test.use:
+  en: "Use this one"
+  es: "Usar esta"
+  fr: "Utiliser celle-ci"
+  de: "Diese verwenden"
+  it: "Usa questa"
+  pt: "Usar esta"
+  cs: "Použít tuto"
+
+audio.latency.test.preparing:
+  en: "Getting the test ready…"
+  es: "Preparando la prueba…"
+  fr: "Préparation du test…"
+  de: "Test wird vorbereitet…"
+  it: "Preparazione della prova…"
+  pt: "A preparar o teste…"
+  cs: "Příprava testu…"
+
+audio.latency.test.trying:
+  en: "Trying {ms} ms…"
+  es: "Probando con {ms} ms…"
+  fr: "Essai avec {ms} ms…"
+  de: "{ms} ms wird getestet…"
+  it: "Prova con {ms} ms…"
+  pt: "A testar com {ms} ms…"
+  cs: "Zkouší se {ms} ms…"
+
+audio.latency.test.trying2:
+  en: "Second round, to be sure: trying {ms} ms…"
+  es: "Segunda vuelta, para asegurar: probando con {ms} ms…"
+  fr: "Second tour, pour confirmer : essai avec {ms} ms…"
+  de: "Zweite Runde, zur Sicherheit: {ms} ms wird getestet…"
+  it: "Secondo giro, per sicurezza: prova con {ms} ms…"
+  pt: "Segunda volta, para confirmar: a testar com {ms} ms…"
+  cs: "Druhé kolo, pro jistotu: zkouší se {ms} ms…"
+
+audio.latency.test.found:
+  en: "The shortest buffer that holds without dropouts here: {ms} ms"
+  es: "Lo más corto que aguanta aquí sin cortes: un colchón de {ms} ms"
+  fr: "Le tampon le plus court qui tient ici sans coupures : {ms} ms"
+  de: "Der kürzeste Puffer, der hier ohne Aussetzer hält: {ms} ms"
+  it: "Il buffer più corto che regge qui senza interruzioni: {ms} ms"
+  pt: "O buffer mais curto que aguenta aqui sem cortes: {ms} ms"
+  cs: "Nejkratší buffer, který tu vydrží bez výpadků: {ms} ms"
+
+audio.latency.test.already:
+  en: "You already have the best one for this device: a buffer of {ms} ms"
+  es: "Ya tienes la mejor para este aparato: un colchón de {ms} ms"
+  fr: "Vous avez déjà la meilleure pour cet appareil : un tampon de {ms} ms"
+  de: "Du hast schon die beste für dieses Gerät: einen Puffer von {ms} ms"
+  it: "Hai già la migliore per questo dispositivo: un buffer di {ms} ms"
+  pt: "Já tem a melhor para este aparelho: um buffer de {ms} ms"
+  cs: "Už máte nejlepší pro toto zařízení: buffer {ms} ms"
+
+audio.latency.test.ninguno:
+  en: "Even the longest buffer has dropouts. Close other programs and tabs, plug the device in, turn off power saving and try again. Meanwhile, choose the maximum"
+  es: "Ni con el colchón más largo deja de haber cortes. Cierra otros programas y pestañas, enchufa el aparato, quítale el ahorro de energía y vuelve a probar. Mientras tanto, elige la máxima"
+  fr: "Même le tampon le plus long a des coupures. Fermez les autres programmes et onglets, branchez l'appareil, désactivez l'économie d'énergie et réessayez. En attendant, choisissez la maximale"
+  de: "Selbst der längste Puffer hat Aussetzer. Schließe andere Programme und Tabs, stecke das Gerät ans Netz, schalte den Energiesparmodus aus und versuche es noch einmal. Wähle bis dahin die maximale"
+  it: "Anche con il buffer più lungo ci sono interruzioni. Chiudi altri programmi e schede, collega il dispositivo alla corrente, togli il risparmio energetico e riprova. Intanto, scegli la massima"
+  pt: "Nem com o buffer mais longo deixa de haver cortes. Feche outros programas e separadores, ligue o aparelho à corrente, desligue a poupança de energia e volte a tentar. Entretanto, escolha a máxima"
+  cs: "Ani s nejdelším bufferem výpadky nezmizí. Zavřete ostatní programy a karty, připojte zařízení k napájení, vypněte úsporu energie a zkuste to znovu. Zatím zvolte maximální"
+
+audio.latency.test.noSeElige:
+  en: "This browser sets its own latency and does not let you choose it. In Chrome, Edge or the desktop application you can"
+  es: "Este navegador pone la latencia que quiere y no deja elegirla. En Chrome, en Edge o en la aplicación de escritorio sí se puede"
+  fr: "Ce navigateur fixe lui-même la latence et ne permet pas de la choisir. C'est possible dans Chrome, Edge ou l'application de bureau"
+  de: "Dieser Browser bestimmt die Latenz selbst und lässt keine Wahl. In Chrome, Edge oder der Desktop-Anwendung geht es"
+  it: "Questo browser decide da solo la latenza e non la lascia scegliere. In Chrome, in Edge o nell'applicazione desktop si può"
+  pt: "Este navegador define a latência que quer e não deixa escolhê-la. No Chrome, no Edge ou na aplicação de computador é possível"
+  cs: "Tento prohlížeč si latenci určuje sám a nedovolí ji zvolit. V Chromu, Edgi nebo v aplikaci pro počítač to jde"
+
+audio.latency.test.sinCuenta:
+  en: "This browser does not say when the sound drops out, so it cannot be measured. Update it, or use Chrome, Edge or the desktop application. By hand: if it crackles, choose a higher one"
+  es: "Este navegador no dice cuándo se corta el sonido, y así no se puede medir. Actualízalo, o usa Chrome, Edge o la aplicación de escritorio. A mano: si chasca, elige una más alta"
+  fr: "Ce navigateur ne dit pas quand le son se coupe : impossible de mesurer. Mettez-le à jour, ou utilisez Chrome, Edge ou l'application de bureau. À la main : si ça craque, choisissez-en une plus haute"
+  de: "Dieser Browser meldet Tonaussetzer nicht, daher lässt sich nichts messen. Aktualisiere ihn oder nimm Chrome, Edge oder die Desktop-Anwendung. Von Hand: Wenn es knackt, wähle eine höhere"
+  it: "Questo browser non dice quando il suono si interrompe, quindi non si può misurare. Aggiornalo, o usa Chrome, Edge o l'applicazione desktop. A mano: se scricchiola, scegline una più alta"
+  pt: "Este navegador não diz quando o som se corta, e assim não se pode medir. Atualize-o, ou use o Chrome, o Edge ou a aplicação de computador. À mão: se der estalidos, escolha uma mais alta"
+  cs: "Tento prohlížeč neříká, kdy zvuk vypadne, takže to nejde změřit. Aktualizujte ho, nebo použijte Chrome, Edge či aplikaci pro počítač. Ručně: když to praská, zvolte vyšší"
+
+audio.latency.test.noArranca:
+  en: "The sound does not start. Check that there is an audio output connected and that no other program is holding it"
+  es: "El sonido no arranca. Mira que haya una salida de audio conectada y que no la tenga cogida otro programa"
+  fr: "Le son ne démarre pas. Vérifiez qu'une sortie audio est branchée et qu'aucun autre programme ne l'occupe"
+  de: "Der Ton startet nicht. Prüfe, ob ein Audioausgang angeschlossen ist und kein anderes Programm ihn belegt"
+  it: "Il suono non parte. Controlla che ci sia un'uscita audio collegata e che non la tenga occupata un altro programma"
+  pt: "O som não arranca. Veja se há uma saída de áudio ligada e se não está ocupada por outro programa"
+  cs: "Zvuk se nespustí. Zkontrolujte, zda je připojen zvukový výstup a zda ho nedrží jiný program"
+
+audio.latency.test.fallo:
+  en: "The test failed and there is no result. Try again; if it happens again, close the application and open it"
+  es: "La prueba ha fallado y no hay resultado. Vuelve a probar; si se repite, cierra la aplicación y ábrela otra vez"
+  fr: "Le test a échoué, sans résultat. Réessayez ; si cela se répète, fermez l'application et rouvrez-la"
+  de: "Der Test ist fehlgeschlagen, es gibt kein Ergebnis. Versuche es noch einmal; passiert es wieder, schließe die Anwendung und öffne sie neu"
+  it: "La prova è fallita e non c'è un risultato. Riprova; se si ripete, chiudi l'applicazione e riaprila"
+  pt: "O teste falhou e não há resultado. Volte a tentar; se se repetir, feche a aplicação e abra-a de novo"
+  cs: "Test selhal a nemá výsledek. Zkuste to znovu; pokud se to opakuje, aplikaci zavřete a znovu otevřete"
+
+audio.latency.test.cancelada:
+  en: "Test cancelled: everything stays as it was"
+  es: "Prueba cancelada: todo sigue como estaba"
+  fr: "Test annulé : rien n'a changé"
+  de: "Test abgebrochen: Alles bleibt, wie es war"
+  it: "Prova annullata: tutto resta com'era"
+  pt: "Teste cancelado: tudo continua como estava"
+  cs: "Test zrušen: vše zůstává, jak bylo"
 
 audio.latency.total:
   en: "Estimated total"

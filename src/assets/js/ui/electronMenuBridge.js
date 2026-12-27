@@ -51,7 +51,7 @@ function crearAcciones(ajustes, repintar) {
       log.warn(`El menú pide ${control} = ${valor} y no se puede poner`);
       repintar(); // el nativo ya ha movido la marca de los radios
     },
-    openSettings: ({ tab } = {}) => emitir('synth:toggleSettings', { tabId: tab }),
+    openSettings: ({ tab, control } = {}) => emitir('synth:toggleSettings', { tabId: tab, control }),
 
     alternarEncendido: () => emitir('synth:alternarEncendido'),
     togglePatches: () => emitir('synth:togglePatches'),

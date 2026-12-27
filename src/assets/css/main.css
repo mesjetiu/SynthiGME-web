@@ -4568,6 +4568,10 @@ label.settings-row,
 .settings-row__value { flex: none; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
 .settings-row:has(> :disabled) .settings-row__label { opacity: 0.45; }
 .settings-row--stack { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; }
+.settings-row--result { flex-wrap: wrap; }
+.settings-row--result .settings-row__texts { flex-basis: 60%; }
+.settings-progress { flex: 1 1 100%; order: -1; height: 6px; accent-color: #ffc265; }
+.settings-progress[hidden] { display: none; }
 .settings-row--credit .settings-row__texts { display: flex; flex-direction: column-reverse; align-items: flex-start; }
 .settings-note { margin: 0 12px 12px; color: #aeaba5; font-size: 0.9em; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }

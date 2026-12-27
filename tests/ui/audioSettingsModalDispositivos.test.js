@@ -49,6 +49,108 @@ describe('selector de latencia', () => {
   });
 });
 
+describe('la prueba de la latencia', () => {
+  const CTX = { baseLatency: 0.012, outputLatency: 0.032, sinkId: 'tarjeta', sampleRate: 48000 };
+  /** Ajustes con una prueba de mentira, que acaba cuando se le dice. */
+  function montar({ ctx = CTX } = {}) {
+    const p = {};
+    const modal = new AudioSettingsModal({
+      contexto: () => ctx,
+      buscarLatencia: (o) => new Promise(listo => {
+        p.o = o;
+        p.acabar = async (r) => { listo({ motivo: null, valor: null, ms: null, ...r }); await new Promise(s => setTimeout(s)); };
+        o.señal.addEventListener('abort', () => p.acabar({ estado: 'cancelada' }));
+      })
+    });
+    const c = modal.createEmbeddableContent();
+    const de = (s) => c.querySelector(s);
+    return { modal, p, c, boton: de('#latencyTestButton'), usar: de('#latencyTestUse'), barra: de('progress'),
+      lista: de('#webAudioLatencySelect'), dice: () => de('[role="status"]').textContent, fila: de('.settings-row--result') };
+  }
+  const guardada = () => localStorage.getItem(STORAGE_KEYS.LATENCY_MODE);
+
+  it('mide por la salida del Synthi, enseña por dónde va, y al acabar propone sin cambiar nada', async () => {
+    const v = montar();
+    assert.equal(v.fila.hidden, true);
+    v.boton.click();
+    assert.deepEqual([v.p.o.sinkId, v.p.o.sampleRate], ['tarjeta', 48000]);
+    v.p.o.alAvanzar({ valor: '0.03', ms: 32, tanda: 'corta', hecho: 0.3, vuelta: 1 });
+    assert.deepEqual([v.fila.hidden, v.barra.hidden, v.barra.value], [false, false, 0.3]);
+    await v.p.acabar({ estado: 'bien', valor: '0.04', ms: 41 });
+    assert.deepEqual([v.usar.hidden, v.barra.hidden, guardada()], [false, true, null]);
+  });
+  it('aceptada, se guarda como si se hubiera elegido a mano, y avisa a quien escucha', async () => {
+    const v = montar();
+    let avisos = 0;
+    v.c.addEventListener('change', () => avisos++);
+    v.boton.click();
+    await v.p.acabar({ estado: 'bien', valor: '0.04', ms: 41 });
+    v.usar.click();
+    assert.deepEqual([guardada(), v.lista.value, avisos, v.fila.hidden], ['0.04', '0.04', 1, true]);
+    assert.ok(v.lista.closest('.settings-row').querySelector('.settings-row__detail--warning'), 'hay que reiniciar');
+  });
+  it('en la lista, los cinco de siempre y como mucho el suyo, que sobrevive a volver a abrir', () => {
+    assert.equal(montar().lista.options.length, 5);
+    localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, '0.06');
+    const { lista } = montar();
+    assert.deepEqual([lista.options.length, lista.value], [6, '0.06']);
+  });
+  it('si ya la tiene, lo dice y no propone nada', async () => {
+    for (const [antes, valor, ms] of [['0.04', '0.04', 41], ['balanced', 'interactive', 13]]) {
+      localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, antes);
+      const v = montar();
+      v.boton.click();
+      await v.p.acabar({ estado: 'bien', valor, ms });
+      assert.equal(v.usar.hidden, true, antes);
+      assert.ok(v.dice());
+    }
+  });
+  it('el botón la cancela, y cerrar Ajustes también', async () => {
+    for (const cortar of [v => v.boton.click(), v => v.modal.cancelarPrueba()]) {
+      const v = montar();
+      v.boton.click();
+      cortar(v);
+      assert.equal(v.p.o.señal.aborted, true);
+      await new Promise(s => setTimeout(s));
+      assert.deepEqual([v.barra.hidden, v.usar.hidden, guardada()], [true, true, null]);
+    }
+  });
+  it('cada resultado tiene su texto, en todos los idiomas', async () => {
+    const { t, setLocale, getSupportedLocales } = await import('../../src/assets/js/i18n/index.js');
+    const claves = ['ninguno', 'noSeElige', 'sinCuenta', 'noArranca', 'fallo', 'cancelada', 'found', 'already', 'preparing', 'trying', 'trying2'];
+    const v = montar();
+    // El inglés, el último: es el de partida, y elegirlo sin haber salido de él no lo carga
+    for (const idioma of getSupportedLocales().toSorted((a, b) => (a === 'en') - (b === 'en'))) {
+      await setLocale(idioma);
+      const textos = claves.map(k => t(`audio.latency.test.${k}`, { ms: 7 }));
+      assert.equal(new Set(textos).size, claves.length, idioma);
+      assert.ok(textos.every(x => !x.includes('audio.latency') && !x.includes('{')), idioma);
+    }
+    await setLocale('es');
+    for (const [estado, motivo] of [['ninguno'], ['cancelada'], ['noSeSabe', 'noSeElige'], ['noSeSabe', 'sinCuenta'], ['noSeSabe', 'noArranca'], ['noSeSabe', 'fallo']]) {
+      v.boton.click();
+      await v.p.acabar({ estado, motivo });
+      assert.equal(v.dice(), t(`audio.latency.test.${motivo ?? estado}`));
+      assert.equal(v.usar.hidden, true);
+    }
+  });
+  it('si la prueba se rompe, se dice', async () => {
+    const modal = new AudioSettingsModal({ buscarLatencia: async () => { throw new Error('roto'); } });
+    const c = modal.createEmbeddableContent();
+    await modal.probarLatencia();
+    assert.ok(c.querySelector('[role="status"]').textContent);
+    assert.equal(modal._prueba, null);
+  });
+  it('lo que tarda es lo que dice el contexto, y si no dice nada, no se inventa', () => {
+    const tarda = (ctx) => { const { modal } = montar({ ctx }); return modal._vista.ahoraFila.hidden ? null : modal._vista.ahora.textContent; };
+    assert.equal(tarda(CTX), '~32 ms');
+    assert.equal(tarda({ baseLatency: 0, outputLatency: 0.045 }), '~45 ms');
+    assert.equal(tarda({ baseLatency: 0.003 }), '~3 ms');
+    assert.equal(tarda({}), null);
+    assert.equal(tarda(null), null);
+  });
+});
+
 describe('ruteo de una interfaz con más canales', () => {
   it('Out 3 → canal 6 sigue ahí al volver a abrir y detectar la interfaz de 8', () => {
     let modal = abrir();

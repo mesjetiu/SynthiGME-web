@@ -2,12 +2,10 @@
  * Tests para ui/audioSettingsModal.js
  * 
  * Verifica el funcionamiento del modal de configuración de audio:
- * - Sección de latencia (Web Audio + Multicanal)
- * - Cálculo de latencia total
  * - Visibilidad condicional de opciones multicanal
  * - Persistencia en localStorage
  * 
- * NOTA: Estos tests verifican la lógica de latencia de forma aislada,
+ * NOTA: Estos tests verifican la lógica de forma aislada,
  * sin importar el módulo completo debido a las dependencias DOM del navegador.
  */
 import { describe, it, beforeEach, afterEach } from 'node:test';
@@ -28,133 +26,7 @@ const clearLocalStorage = () => localStorage.clear();
 import { STORAGE_KEYS } from '../../src/assets/js/utils/constants.js';
 
 // No podemos importar AudioSettingsModal directamente por dependencias DOM complejas
-// pero podemos testear la lógica de latencia de forma aislada
-
-// ═══════════════════════════════════════════════════════════════════════════
-// TESTS DE LÓGICA DE LATENCIA
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('Lógica de latencia de audio', () => {
-  beforeEach(() => {
-    clearLocalStorage();
-  });
-
-  afterEach(() => {
-    clearLocalStorage();
-  });
-
-  describe('Mapeo de latencia Web Audio', () => {
-    // Replica la lógica de _getWebAudioLatencyMs
-    const getWebAudioLatencyMs = (mode) => {
-      const latencyMap = {
-        'interactive': 10,
-        'balanced': 25,
-        'playback': 50,
-        '0.1': 100,
-        '0.2': 200
-      };
-      return latencyMap[mode] || 25;
-    };
-
-    it('interactive = ~10ms', () => {
-      assert.strictEqual(getWebAudioLatencyMs('interactive'), 10);
-    });
-
-    it('balanced = ~25ms', () => {
-      assert.strictEqual(getWebAudioLatencyMs('balanced'), 25);
-    });
-
-    it('playback = ~50ms', () => {
-      assert.strictEqual(getWebAudioLatencyMs('playback'), 50);
-    });
-
-    it('0.1 (safe) = ~100ms', () => {
-      assert.strictEqual(getWebAudioLatencyMs('0.1'), 100);
-    });
-
-    it('0.2 (maximum) = ~200ms', () => {
-      assert.strictEqual(getWebAudioLatencyMs('0.2'), 200);
-    });
-
-    it('valor desconocido devuelve balanced (25ms)', () => {
-      assert.strictEqual(getWebAudioLatencyMs('unknown'), 25);
-      assert.strictEqual(getWebAudioLatencyMs(''), 25);
-      assert.strictEqual(getWebAudioLatencyMs(null), 25);
-    });
-  });
-
-  describe('Clasificación de latencia por colores', () => {
-    // Replica la lógica de clasificación
-    const getLatencyClass = (totalMs) => {
-      if (totalMs <= 35) return 'latency-low';
-      if (totalMs <= 75) return 'latency-medium';
-      return 'latency-high';
-    };
-
-    it('≤35ms es latency-low (verde)', () => {
-      assert.strictEqual(getLatencyClass(10), 'latency-low');
-      assert.strictEqual(getLatencyClass(25), 'latency-low');
-      assert.strictEqual(getLatencyClass(35), 'latency-low');
-    });
-
-    it('36-75ms es latency-medium (amarillo)', () => {
-      assert.strictEqual(getLatencyClass(36), 'latency-medium');
-      assert.strictEqual(getLatencyClass(50), 'latency-medium');
-      assert.strictEqual(getLatencyClass(75), 'latency-medium');
-    });
-
-    it('>75ms es latency-high (naranja)', () => {
-      assert.strictEqual(getLatencyClass(76), 'latency-high');
-      assert.strictEqual(getLatencyClass(100), 'latency-high');
-      assert.strictEqual(getLatencyClass(200), 'latency-high');
-    });
-  });
-
-  describe('Persistencia de configuración', () => {
-    it('LATENCY_MODE se guarda en localStorage', () => {
-      localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, 'interactive');
-      assert.strictEqual(
-        localStorage.getItem(STORAGE_KEYS.LATENCY_MODE),
-        'interactive'
-      );
-    });
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// TESTS DE OPCIONES DE LATENCIA
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('Opciones de latencia', () => {
-  describe('Opciones de Web Audio', () => {
-    const webAudioOptions = [
-      { value: 'interactive', ms: 10 },
-      { value: 'balanced', ms: 25 },
-      { value: 'playback', ms: 50 },
-      { value: '0.1', ms: 100 },
-      { value: '0.2', ms: 200 }
-    ];
-
-    it('hay 5 opciones de Web Audio', () => {
-      assert.strictEqual(webAudioOptions.length, 5);
-    });
-
-    it('las opciones están ordenadas de menor a mayor latencia', () => {
-      for (let i = 1; i < webAudioOptions.length; i++) {
-        assert.ok(
-          webAudioOptions[i].ms > webAudioOptions[i - 1].ms,
-          `${webAudioOptions[i].value} debería tener más latencia que ${webAudioOptions[i - 1].value}`
-        );
-      }
-    });
-
-    it('interactive es la de menor latencia', () => {
-      const min = Math.min(...webAudioOptions.map(o => o.ms));
-      const interactive = webAudioOptions.find(o => o.value === 'interactive');
-      assert.strictEqual(interactive.ms, min);
-    });
-  });
-});
+// pero podemos testear la lógica de forma aislada
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TESTS DE STORAGE KEYS

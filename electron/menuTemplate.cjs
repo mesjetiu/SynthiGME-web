@@ -328,10 +328,14 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
 
   // ─── Las otras tres secciones de Ajustes son menús por sí mismas: se usan tocando ───
 
-  const latencia = opciones('webAudioLatencySelect', 'audio.latency.webAudio', [
+  const latencias = [
     ['interactive', 'interactive'], ['balanced', 'balanced'], ['playback', 'playback'], ['0.1', 'safe'], ['0.2', 'maximum']
-  ].map(([v, clave]) => [v, t(`audio.latency.${clave}`)]));
-  latencia.submenu.push(raya, { id: 'latenciaAviso', label: t('audio.latency.restartRequired'), enabled: false });
+  ].map(([v, clave]) => [v, t(`audio.latency.${clave}`)]);
+  // La de la prueba no es de las de siempre: sale si es la elegida
+  const elegida = ajustes.webAudioLatencySelect;
+  if (Number(elegida) && !latencias.some(([v]) => v === elegida)) latencias.push([elegida, t('audio.latency.fromTest', { ms: Math.round(1000 * elegida) })]);
+  const latencia = opciones('webAudioLatencySelect', 'audio.latency.webAudio', latencias);
+  latencia.submenu.push(raya, conPuntos(orden('latenciaProbar', t('audio.latency.test'), 'openSettings', { tab: 'audio', control: 'latencyTestButton' })), { id: 'latenciaAviso', label: t('audio.latency.restartRequired'), enabled: false });
 
   const audio = {
     id: 'audio',

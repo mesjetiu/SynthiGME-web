@@ -17,9 +17,10 @@
  * El nombre viene de cuando era una ventana aparte. Lo que se ve lo coloca SettingsModal.
  */
 
-import { t, onLocaleChange } from '../i18n/index.js';
+import { t, onLocaleChange, rotular } from '../i18n/index.js';
 import { createLogger } from '../utils/logger.js';
 import { latenciaElegida } from '../utils/audio.js';
+import { buscarLatencia } from '../utils/pruebaLatencia.js';
 import { TOMAS, esTarjetaNuestra, hayMulticanal } from '../multicanal.js';
 import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNELS } from '../utils/constants.js';
 import { el, grupo, fila, desplegable, filaBoton, filaSigue, subpagina, boton, parrafo, detalleDe, escribir } from './ajustes/piezas.js';
@@ -34,9 +35,10 @@ const ENVIOS = 4;
 const MICROS = 2;
 const numeradas = (nombre, n) => Array.from({ length: n }, (_, i) => `${nombre} ${i + 1}`);
 
-/** latencyHint → milisegundos aproximados */
-const LATENCIAS = { interactive: 10, balanced: 25, playback: 50, '0.1': 100, '0.2': 200 };
-const TEXTO_LATENCIA = { '0.1': 'safe', '0.2': 'maximum' };
+/** Las latencias que se ofrecen siempre. Las tres primeras, sin cifra: los milisegundos los pone cada aparato. */
+const LATENCIAS = { interactive: 'interactive', balanced: 'balanced', playback: 'playback', '0.1': 'safe', '0.2': 'maximum' };
+/** Dos colchones que se llevan menos que esto son el mismo, para quien toca */
+const CASI_IGUAL_MS = 3;
 
 const nunca = () => false;
 
@@ -56,6 +58,8 @@ export class AudioSettingsModal {
    * @param {Function} [options.onMicrophoneGranted]
    * @param {Function} [options.onMicDestinationChange] - (micro, entrada) del MIC AMP
    * @param {{apuntarAccion: Function}} [options.historial]
+   * @param {() => AudioContext|null} [options.contexto] - El del Synthi, para decir lo que tarda de verdad
+   * @param {Function} [options.buscarLatencia] - La prueba (utils/pruebaLatencia.js)
    */
   constructor(options = {}) {
     this.outputCount = options.outputCount ?? OUTPUT_CHANNELS;
@@ -71,6 +75,10 @@ export class AudioSettingsModal {
       'onInputDeviceChange', 'onMicrophoneGranted']) this[aviso] = options[aviso];
     /** Donde se apuntan los cambios para deshacerlos (state/undoRedoManager.js), o nada */
     this.historial = options.historial ?? null;
+    this._contexto = options.contexto ?? (() => null);
+    this._buscarLatencia = options.buscarLatencia ?? buscarLatencia;
+    /** La prueba en marcha (AbortController), por dónde va, y lo último que ha dicho */
+    this._prueba = this._avance = this._resultado = null;
 
     // El modo elegido; el que hay de verdad se sabe al detectar los canales
     this.outputMode = this.savedOutputMode = localStorage.getItem(STORAGE_KEYS.OUTPUT_MODE) || 'stereo';
@@ -565,14 +573,28 @@ export class AudioSettingsModal {
       id: 'webAudioLatencySelect',
       nombre: 'audio.latency.webAudio',
       detalle: 'audio.latency.description',
-      opciones: Object.keys(LATENCIAS).map(v => [v, `audio.latency.${TEXTO_LATENCIA[v] ?? v}`])
+      opciones: Object.entries(LATENCIAS).map(([v, clave]) => [v, `audio.latency.${clave}`])
     });
-    latencia.control.value = latenciaElegida();
+    this._ensenarLatencia(latencia.control, latenciaElegida());
     latencia.control.addEventListener('change', () => {
       localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, latencia.control.value);
       this._refrescar();
     });
     const total = el('span', 'settings-row__value');
+    const ahora = el('span', 'settings-row__value');
+    const prueba = filaBoton({
+      nombre: 'audio.latency.test',
+      detalle: 'audio.latency.test.description',
+      boton: 'audio.latency.test.start',
+      alPulsar: () => this._prueba ? this.cancelarPrueba() : this.probarLatencia()
+    });
+    prueba.control.id = 'latencyTestButton';
+    const barra = el('progress', 'settings-progress');
+    barra.max = 1;
+    const usar = boton('audio.latency.test.use', () => this._usarLaPropuesta());
+    usar.id = 'latencyTestUse';
+    const resultado = fila({ control: [barra, usar], clase: 'settings-row--result' });
+    detalleDe(resultado).setAttribute('role', 'status');
 
     const irSalida = filaSigue({ nombre: 'audio.outputs.title', subpagina: 'conexiones-salida' });
     const irEntrada = filaSigue({ nombre: 'audio.inputs.title', subpagina: 'conexiones-entrada' });
@@ -592,7 +614,8 @@ export class AudioSettingsModal {
     this.inputMatrixContainer = el('div', 'settings-connections');
 
     this._vista = {
-      modo, salida, entrada, permiso, latencia, total,
+      modo, salida, entrada, permiso, latencia, total, ahora, prueba, barra, usar, resultado,
+      ahoraFila: fila({ nombre: 'audio.latency.now', detalle: 'audio.latency.now.onlyBuffer', control: [ahora] }),
       totalFila: fila({ nombre: 'audio.latency.total', control: [total] }),
       irSalida, irEntrada, tarjetaSalida, tarjetaEntrada, micros
     };
@@ -600,7 +623,7 @@ export class AudioSettingsModal {
     const contenido = el('div', 'audio-settings-content',
       grupo('audio.group.output', modo.fila, salida.fila, irSalida),
       grupo('audio.group.input', permiso.fila, entrada.fila, irEntrada),
-      grupo('audio.latency.title', latencia.fila, v.totalFila),
+      grupo('audio.latency.title', latencia.fila, v.ahoraFila, v.totalFila, prueba.fila, resultado),
       subpagina('conexiones-salida', 'audio.outputs.title',
         tarjetaSalida, parrafo('audio.outputs.description'), this.matrixContainer,
         el('div', 'settings-actions', boton('audio.outputs.reset', () => this.resetRoutingToDefaults()))),
@@ -636,14 +659,15 @@ export class AudioSettingsModal {
     escribir(detalleDe(v.permiso.fila), t(this._micDenegado ? 'audio.permission.denied.message' : 'audio.inputs.permission'));
     detalleDe(v.permiso.fila).classList.toggle('settings-row__detail--warning', this._micDenegado);
 
-    const ms = LATENCIAS[v.latencia.control.value] ?? LATENCIAS.balanced;
+    const ms = this._pintarLoQueTarda();
+    this._pintarPrueba();
     // El contexto de audio ya nació con la otra
     const pendiente = v.latencia.control.value !== this._latenciaAlArrancar;
     escribir(detalleDe(v.latencia.fila), t(pendiente ? 'audio.latency.restartRequired' : 'audio.latency.description'));
     detalleDe(v.latencia.fila).classList.toggle('settings-row__detail--warning', pendiente);
-    v.totalFila.hidden = !multi;
+    v.totalFila.hidden = !multi || !ms;
     // Lo que se tarda en pasar de una tarjeta a la otra
-    v.total.textContent = `~${2 * ms + 3} ms`;
+    v.total.textContent = `~${Math.round(2 * ms) + 3} ms`;
 
     const salida = `${this._nombreDeTarjeta(this.availableOutputDevices, this._tarjetaSalida)} · ${t('audio.channels', { n: this.physicalChannels })}`;
     const entrada = `${this._nombreDeTarjeta(this.availableInputDevices, this._tarjetaEntrada)} · ${t('audio.channels', { n: multi ? this.inputMultichannelLabels.length : this.physicalInputChannels })}`;
@@ -653,6 +677,97 @@ export class AudioSettingsModal {
     escribir(v.tarjetaEntrada, entrada);
     v.micros.forEach(({ control }, i) => { control.value = String(this.micDestinos[i]); });
     this._pintarMatrices();
+  }
+
+  // ─── La latencia ───
+
+  /** Pone el desplegable en ese valor. El que no es de los de siempre, el de la prueba, se añade: solo ese. */
+  _ensenarLatencia(control, valor) {
+    let suya = control.querySelector('[data-de-la-prueba]');
+    if (!Object.hasOwn(LATENCIAS, valor) && suya?.value !== valor) {
+      suya?.remove();
+      suya = el('option');
+      suya.dataset.deLaPrueba = '';
+      suya.value = valor;
+      control.append(suya);
+    }
+    control.value = valor;
+  }
+
+  /** Lo que dice el contexto en marcha, no lo elegido. Devuelve su colchón en ms, o 0 si no lo dice. */
+  _pintarLoQueTarda() {
+    const v = this._vista, ctx = this._contexto();
+    const colchon = 1000 * (ctx?.baseLatency || 0), hastaSonar = 1000 * (ctx?.outputLatency || 0);
+    const suya = v.latencia.control.querySelector('[data-de-la-prueba]');
+    if (suya) suya.textContent = t('audio.latency.fromTest', { ms: Math.round(1000 * suya.value) });
+    v.ahoraFila.hidden = !colchon && !hastaSonar;
+    // Hay navegadores que no cuentan lo que pone el aparato, y dicen menos que el colchón
+    const entero = hastaSonar > colchon;
+    v.ahora.textContent = `~${Math.round(entero ? hastaSonar : colchon)} ms`;
+    escribir(detalleDe(v.ahoraFila), !entero ? t('audio.latency.now.onlyBuffer')
+      : colchon ? t('audio.latency.now.buffer', { ms: Math.round(colchon) }) : '');
+    return colchon;
+  }
+
+  /** Busca la latencia más corta que aguanta este aparato, y la propone: no cambia nada sola. */
+  async probarLatencia() {
+    if (this._prueba) return;
+    const prueba = this._prueba = new AbortController();
+    this._avance = this._resultado = null;
+    this._pintarPrueba();
+    const ctx = this._contexto();
+    // Sin salida elegida es '', y puede ser un objeto si no suena por ninguna
+    const sinkId = typeof ctx?.sinkId === 'string' && ctx.sinkId ? ctx.sinkId : undefined;
+    const r = await this._buscarLatencia({
+      señal: prueba.signal, sinkId, sampleRate: ctx?.sampleRate,
+      alAvanzar: (p) => { this._avance = p; this._pintarPrueba(); }
+    }).catch(e => {
+      log.error('La prueba de la latencia ha fallado:', e);
+      return { estado: 'noSeSabe', motivo: 'fallo' };
+    });
+    this._prueba = null;
+    this._resultado = r;
+    this._pintarPrueba();
+  }
+
+  /** También al cerrar Ajustes: nadie la vería, y gasta. */
+  cancelarPrueba() {
+    this._prueba?.abort();
+  }
+
+  /** Si lo que ha salido es lo que ya hay: el mismo valor, o el mismo colchón con otro nombre. */
+  _yaLaTiene({ valor, ms }) {
+    const elegida = latenciaElegida();
+    const colchon = 1000 * (this._contexto()?.baseLatency || 0);
+    return elegida === valor || (elegida === this._latenciaAlArrancar && Math.abs(colchon - ms) < CASI_IGUAL_MS);
+  }
+
+  _usarLaPropuesta() {
+    const { valor } = this._resultado;
+    const { control } = this._vista.latencia;
+    this._resultado = null;
+    this._ensenarLatencia(control, valor);
+    // Como si se hubiera elegido a mano: por aquí se guarda, y se entera el menú del escritorio
+    control.dispatchEvent(new window.Event('change', { bubbles: true }));
+    control.focus({ preventScroll: true });
+  }
+
+  _pintarPrueba() {
+    const v = this._vista;
+    if (!v) return;
+    const r = this._resultado, p = this._avance, enMarcha = !!this._prueba;
+    const propone = r?.estado === 'bien' && !this._yaLaTiene(r);
+    rotular(v.prueba.control, `audio.latency.test.${enMarcha ? 'cancel' : 'start'}`);
+    v.resultado.hidden = !enMarcha && !r;
+    v.barra.hidden = !enMarcha;
+    v.barra.value = p?.hecho ?? 0;
+    v.usar.hidden = !propone;
+    const clave = !enMarcha ? (r?.estado === 'bien' ? (propone ? 'found' : 'already') : r?.motivo ?? r?.estado)
+      : !p ? 'preparing' : p.vuelta === 2 ? 'trying2' : 'trying';
+    const dice = clave ? t(`audio.latency.test.${clave}`, { ms: Math.round((enMarcha ? p?.ms : r.ms) ?? 0) }) : '';
+    // Solo si cambia: se lee en voz alta
+    if (detalleDe(v.resultado).textContent !== dice) escribir(detalleDe(v.resultado), dice);
+    detalleDe(v.resultado).classList.toggle('settings-row__detail--warning', !enMarcha && !!r && !['bien', 'cancelada'].includes(r.estado));
   }
 
   // ─── Para la caja de conexiones de la regleta (ui/cajaDeConexiones.js) ───

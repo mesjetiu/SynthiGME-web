@@ -139,10 +139,18 @@ export class SettingsModal {
   /**
    * Abre la ventana.
    * @param {string} [tabId] - Sección a la que ir
+   * @param {string} [subpagina]
+   * @param {string} [control] - `id` de lo que se quiere tener delante
    */
-  open(tabId, subpagina = null) {
+  open(tabId, subpagina = null, control = null) {
     this._abrir(tabId);
     if (subpagina) this._abrirSubpagina(subpagina);
+    const destino = control && this.modal.querySelector(`[id="${control}"]`);
+    // Detrás del foco que pone `_abrir`
+    if (destino) requestAnimationFrame(() => {
+      destino.focus({ preventScroll: true });
+      destino.scrollIntoView?.({ block: 'center' });
+    });
   }
 
   _abrir(tabId) {
@@ -167,6 +175,7 @@ export class SettingsModal {
     if (!this.isOpen) return;
     this.isOpen = false;
     cancelarCaptura();
+    this.audioSettingsModal?.cancelarPrueba();
     this.overlay.classList.remove('settings-overlay--visible');
     cerrarDialogo(this.overlay);
     this.overlay.setAttribute('aria-hidden', 'true');

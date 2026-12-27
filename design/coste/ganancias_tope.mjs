@@ -22,9 +22,9 @@ const QUITAR = (cual) => {
   const todos = [...window.__grupos().values()].flat().filter(n => n instanceof GainNode), vale = (n) => n.gain.value, es = (n, re) => re.test(n.__origen);
   const con = new Set([...window.__cables].flatMap(([, l]) => l.map(c => c[0])));
   const montones = {
-    ceros: (n) => es(n, /^core\/engine/) && (vale(n) === 0 || !con.has(n)),
+    ceros: (n) => es(n, /^core\/(engine|reparto)/) && (vale(n) === 0 || !con.has(n)),
     latidos: (n) => es(n, /^utils\/latido/),
-    unos: (n) => vale(n) === 1 && !es(n, /^core\/engine\.js:(19\d|4[789]\d)/) && !(es(n, /^core\/engine/) && !con.has(n)),
+    unos: (n) => vale(n) === 1 && !es(n, /^core\/engine\.js:(192|47[24])\b/) && !(es(n, /^core\/(engine|reparto)/) && !con.has(n)),
   };
   const elige = cual === 'todas' ? () => true : (n) => cual.split('+').some(c => montones[c](n));
   return window.__quitarNodos(todos.filter(elige), (n) => vale(n) === 0 || es(n, /^utils\/latido/));

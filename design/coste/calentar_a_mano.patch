@@ -1,0 +1,572 @@
+diff --git a/src/assets/js/encendido.js b/src/assets/js/encendido.js
+index d40f3f68..07183f09 100644
+--- a/src/assets/js/encendido.js
++++ b/src/assets/js/encendido.js
+@@ -12,6 +12,7 @@
+  * se enciende y hace de mando a distancia, sin sonar.
+  */
+ 
++import { calentar, dejarDeCalentar } from './utils/calentar.js';
+ import { isEncendido, setEncendido } from './utils/corriente.js';
+ import { STORAGE_KEYS } from './utils/constants.js';
+ import { createLogger } from './utils/logger.js';
+@@ -51,11 +52,14 @@ export async function encender() {
+   // Puede quedar en marcha el arranque de cuando estaba apagado, que no pasa de montar
+   await app._ensureAudioPromise;
+   await app.ensureAudio();
++  // Sin esperarlo: el Synthi ya está encendido
++  if (isEncendido() && engine.workletReady) calentar(engine.audioCtx);
+ }
+ 
+ export async function apagar() {
+   if (!app || !isEncendido()) return;
+   const { engine } = app;
++  dejarDeCalentar();
+   if (app._recordingEngine?.isRecording) await app._recordingEngine.toggle();
+   setEncendido(false);
+   engine.seguirLaLlave();
+diff --git a/src/assets/js/midi/midiAccess.js b/src/assets/js/midi/midiAccess.js
+index bb8cf8ab..06c8adc0 100644
+--- a/src/assets/js/midi/midiAccess.js
++++ b/src/assets/js/midi/midiAccess.js
+@@ -11,6 +11,7 @@
+  */
+ 
+ import { createLogger } from '../utils/logger.js';
++import { dejarDeCalentar } from '../utils/calentar.js';
+ import { STORAGE_KEYS } from '../utils/constants.js';
+ 
+ const log = createLogger('MIDIAccess');
+@@ -247,6 +248,7 @@ class MIDIAccessManager {
+   _onMIDIMessage(event) {
+     const parsed = this._parseMessage(event);
+     if (!parsed) return;
++    dejarDeCalentar();
+ 
+     for (const cb of this._messageCallbacks) {
+       try {
+diff --git a/src/assets/js/osc/oscBridge.js b/src/assets/js/osc/oscBridge.js
+index 01995d36..87ba5551 100644
+--- a/src/assets/js/osc/oscBridge.js
++++ b/src/assets/js/osc/oscBridge.js
+@@ -18,6 +18,7 @@
+ import { STORAGE_KEYS } from '../utils/constants.js';
+ import { undoRedoManager } from '../state/undoRedoManager.js';
+ import { desde } from '../core/origen.js';
++import { dejarDeCalentar } from '../utils/calentar.js';
+ 
+ /**
+  * Configuración por defecto del bridge OSC
+@@ -344,6 +345,7 @@ class OSCBridge {
+    * @param {*} value - el argumento, o el array de varios
+    */
+   recibir(address, value, from) {
++    dejarDeCalentar();
+     const entera = address.startsWith('/') ? address : this.getFormattedPrefix() + address;
+     desde('osc', () => undoRedoManager.deFuera(() => this._notifyListeners(entera, value, from)));
+   }
+diff --git a/src/assets/js/sala/puenteSynthi.js b/src/assets/js/sala/puenteSynthi.js
+index 52429c25..62effe5a 100644
+--- a/src/assets/js/sala/puenteSynthi.js
++++ b/src/assets/js/sala/puenteSynthi.js
+@@ -20,6 +20,7 @@ import { undoRedoManager } from '../state/undoRedoManager.js';
+ import { sessionManager } from '../state/sessionManager.js';
+ import { ponerPinEnEstado } from '../state/pinEnEstado.js';
+ import { mandosDe, ponerEnRuta } from './mandos.js';
++import { dejarDeCalentar } from '../utils/calentar.js';
+ 
+ const log = createLogger('Puente');
+ 
+@@ -156,6 +157,7 @@ export class PuenteSynthi {
+   }
+ 
+   _avisar() {
++    dejarDeCalentar();
+     sessionManager.markDirty();
+     this._aviso ??= setTimeout(() => {
+       this._aviso = null;
+diff --git a/src/assets/js/stateSerializer.js b/src/assets/js/stateSerializer.js
+index 05c3d04f..7e8b6d00 100644
+--- a/src/assets/js/stateSerializer.js
++++ b/src/assets/js/stateSerializer.js
+@@ -17,6 +17,7 @@ import { sessionManager as defaultSessionManager } from './state/sessionManager.
+ import { migratePatch } from './state/migrations.js';
+ import { FORMAT_VERSION } from './state/schema.js';
+ import { flashGlow as defaultFlashGlow } from './ui/glowManager.js';
++import { dejarDeCalentar } from './utils/calentar.js';
+ import { keyboardConfig, pitchToVoltageConverterConfig, sequencerConfig } from './configs/index.js';
+ 
+ const log = createLogger('StateSerializer');
+@@ -250,6 +251,8 @@ export async function applyPatch(patchData, app, deps = {}) {
+     return;
+   }
+ 
++  dejarDeCalentar();
++
+   // Asegurar que el worklet esté listo antes de aplicar el patch
+   if (app.engine?.dspEnabled) {
+     await app.ensureAudio?.();
+diff --git a/src/assets/js/utils/calentar.js b/src/assets/js/utils/calentar.js
+new file mode 100644
+index 00000000..4699cf9e
+--- /dev/null
++++ b/src/assets/js/utils/calentar.js
+@@ -0,0 +1,235 @@
++/**
++ * Calentar el motor al girar la llave, para que el primer sonido no se atasque.
++ *
++ * La primera vez que suena cada módulo, el navegador tarda en calcularlo hasta el doble que después: con un colchón corto,
++ * un hueco. Lo quita haber corrido antes su código con señal de verdad; que el módulo exista, no (design/coste/LEEME.md,
++ * «Lo que calienta es usar el código»). Aquí se montan, en el mismo contexto, copias de los módulos de dos sonidos de ejemplo,
++ * `ritmo` y `secuencia`, a una ganancia a cero: un segundo cada una, seguidas, que el paso de una a otra también cuenta.
++ *
++ * No pasa por la aplicación: ni mandos, ni historial, ni sesión, ni grabación, ni sala se enteran. Y no estorba: si alguien
++ * toca un mando o una tecla, abre algo, llega MIDI, OSC o la sala, o se quita la llave, se corta en el acto.
++ *
++ * Las opciones de cada worklet son las de su módulo. Si cambian allí, hay que cambiarlas aquí: lo vigila
++ * tests/utils/calentar.test.js.
++ */
++
++import { echoConfig, envelopeShaperConfig, filterConfig, noiseConfig, outputChannelConfig, sequencerConfig } from '../configs/index.js';
++import { leerMemoria } from '../core/memoriaSecuenciador.js';
++import { sonidoDe } from '../sonidos/catalogo.js';
++import { memoriaDe } from '../sonidos/memoria.js';
++import { opcionesDelWorklet } from './filtroD100.js';
++import { createLogger } from './logger.js';
++
++const log = createLogger('Calentar');
++
++/** Lo que suena, callada, cada copia (ms). Con 300, `ritmo` se queda a medias. */
++export const CADA_UNA_MS = 1000;
++
++/** Lo que, al tocarlo, corta. Pasear la vista no corta: es lo primero que se hace en un móvil tras girar la llave. */
++const SE_TOCA = ['button', 'input', 'select', 'textarea', 'a', '.knob', '.knob-wrap', '.slider', '.fader', '.output-fader',
++  '.switch', '.toggle', '.synth-toggle', '.pin-btn', '.matrix-cell', '.joystick-pad', '.joystick-handle', '.panel7-joystick-pad',
++  '.panel7-seq-switch', '.panel7-seq-button', '[role="button"]', '[role="slider"]', '[data-prevent-pan="true"]', '#tecladoEnMueble',
++  '[id*="eyboard"]'].join(',');
++/** Lo que dice la aplicación cuando se ha movido o se va a abrir algo. */
++const AVISOS = ['synth:userInteraction', 'synth:sonidos', 'synth:patchPuesto'];
++
++/** Lo que entra y sale de las tomas va a 1 por cada 4 V. */
++const VOLTIOS = 4;
++/** Por qué canal saca cada cosa el secuenciador (CANALES_VOLTAJE y CANALES_LLAVE, en su worklet). */
++const PISTA = { A: 2, B: 3, C: 5 }, LLAVE = { 1: 4, 2: 7, 3: 10, 4: 11 }, RELOJ = 12;
++const mono = { channelCount: 1, channelCountMode: 'explicit' };
++
++/** Contextos ya calentados: una vez basta. */
++const hechos = new WeakSet();
++/** Lo que se está calentando ahora: `{ cortar }`. */
++let enMarcha = null;
++
++/** Las piezas, con las opciones que les pone cada módulo. Todo nodo que nace se apunta en `nodos`, para soltarlo. */
++function piezas(ctx, nodos) {
++  const apuntar = (n) => { nodos.push(n); return n; };
++  /**
++   * Los mandos llegan a su sitio por una rampa, como al abrir un sonido, y a media copia se mueven otra vez: con un parámetro
++   * que se mueve el worklet corre por otro camino que con uno quieto, y con el código ya caliente ha de haber pasado por los dos.
++   */
++  const mover = (param, v) => {
++    const t = ctx.currentTime;
++    param.setValueAtTime(0.5 * v, t);
++    param.setTargetAtTime(v, t, 0.02);
++    param.setTargetAtTime(0.9 * v, t + 0.5, 0.02);
++    param.setTargetAtTime(v, t + 0.7, 0.02);
++  };
++  const worklet = (nombre, opciones, mensajes = []) => {
++    const n = apuntar(new AudioWorkletNode(ctx, nombre, opciones));
++    for (const [k, v] of Object.entries(opciones.parameterData ?? {})) mover(n.parameters.get(k), v);
++    for (const m of mensajes) n.port.postMessage(m);
++    return n;
++  };
++  const ganancia = (gain = 1) => apuntar(new GainNode(ctx, { gain }));
++  /** Un cable con su pin, que en el Synthi es siempre una ganancia. */
++  const cable = (de, a, { sale = 0, entra = 0, por = 1 } = {}) => {
++    const pin = ganancia(por);
++    de.connect(pin, sale);
++    if (typeof AudioParam !== 'undefined' && a instanceof AudioParam) pin.connect(a); else pin.connect(a, 0, entra);
++  };
++  return {
++    cable, ganancia,
++    oscilador: ({ frequency, ...niveles }) => worklet('synth-oscillator', {
++      ...mono, numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
++      parameterData: { frequency, sineLevel: 0, sawLevel: 0, triLevel: 0, pulseLevel: 0, ...niveles },
++      processorOptions: { mode: 'multi', frequency }
++    }),
++    ruido: (colour) => worklet('noise-generator', {
++      numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1], parameterData: { colour, level: 0.7 },
++      processorOptions: { circuito: noiseConfig.circuito }
++    }),
++    filtro: (banco, parameterData) => worklet('synthi-filter', {
++      numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], parameterData, processorOptions: opcionesDelWorklet(banco)
++    }),
++    envolvente: (mandos) => worklet('envelope-shaper', {
++      ...mono, numberOfInputs: 8, numberOfOutputs: 2, outputChannelCount: [1, 1],
++      processorOptions: { circuito: envelopeShaperConfig.circuito, logBase: envelopeShaperConfig.signalLevelCurve.logBase, ramps: envelopeShaperConfig.ramps }
++    }, Object.entries({ setMode: 2, setDelay: 0, setAttack: 0, setSustain: 0, setEnvelopeLevel: 0, setSignalLevel: 8, ...mandos })
++      .map(([type, value]) => ({ type, value }))),
++    canal: (pan) => worklet('output-channel', {
++      ...mono, numberOfInputs: 2, numberOfOutputs: 4, outputChannelCount: [1, 1, 1, 1],
++      parameterData: { fader: -3, filtro: 0, abierto: 1, pan }, processorOptions: outputChannelConfig.circuito
++    }),
++    eco: () => worklet('echo-adl', {
++      numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], parameterData: { delayCV: 0, mixCV: 0, level: 0.7 },
++      processorOptions: {
++        ...Object.fromEntries(Object.entries(echoConfig.audio ?? {}).filter(([k, v]) => k !== 'levelLogBase' && typeof v === 'number')),
++        initialDelay: 5, initialMix: 4, initialFeedback: 4
++      }
++    }),
++    /** Andando, con lo que lleva grabado ese sonido y los niveles de sus pistas. */
++    secuenciador: (id, clockRate, niveles) => {
++      const a = sequencerConfig.audio ?? {};
++      const s = worklet('sequencer', {
++        ...mono, numberOfInputs: 8, numberOfOutputs: 1, outputChannelCount: [RELOJ + 1],
++        processorOptions: Object.fromEntries(['clockMinFreq', 'clockMaxFreq', 'extClockThreshold', 'extClockLowThreshold', 'extClockBlankingTime',
++          'analogVoltageRange', 'adcNoise', 'keyOnVoltage', 'keyThreshold', 'outputUnityDial', 'clockRateKnobVoltage'].map(k => [k, a[k]]))
++      }, [
++        { type: 'setMemoria', paso: 0, datos: leerMemoria(memoriaDe(sonidoDe(id).grabado)), tanda: 1 },
++        ...Object.entries(niveles).map(([knob, value]) => ({ type: 'setKnob', knob, value })),
++        { type: 'setClockRate', value: clockRate }, { type: 'setRunClock', value: true }, { type: 'button', value: 'runForward' }
++      ]);
++      const pistas = apuntar(new ChannelSplitterNode(ctx, { numberOfOutputs: RELOJ + 1 }));
++      s.connect(pistas);
++      // Los dos pines de vuelta: el reloj a su entrada, y la llave 4 al principio. Con un retardo, que Firefox no admite el lazo sin él
++      const vuelta = (sale, entra) => { const r = apuntar(new DelayNode(ctx, { delayTime: 0 })); cable(pistas, r, { sale }); r.connect(s, 0, entra); };
++      vuelta(RELOJ, 0);
++      vuelta(LLAVE[4], 1);
++      return pistas;
++    }
++  };
++}
++
++/** `ritmo`: tres llaves, tres envolventes; bombo, caja y platillo. */
++function ritmo(p, sale) {
++  const { cable } = p;
++  const sec = p.secuenciador('ritmo', 7.2, { voltageA: 9, key1: 5, key2: 5, key3: 5, key4: 5 });
++  const golpe = (n, fuente, decay, pan, { de = 0, nivel = 0 } = {}) => {
++    const env = p.envolvente({ setDecay: decay, setRelease: decay, setEnvelopeLevel: nivel });
++    cable(sec, env, { sale: LLAVE[n], entra: 2 });
++    cable(fuente, env, { sale: de });
++    sale(env, 1, pan);
++    return env;
++  };
++  const bombo = p.oscilador({ frequency: 52, sineLevel: 1 });
++  const afina = bombo.parameters.get('detune');
++  cable(sec, afina, { sale: PISTA.A, por: 1200 * VOLTIOS });
++  cable(golpe(1, bombo, 5.8, 0, { nivel: 0.7 }), afina, { por: 1200 * VOLTIOS });
++  const caja = p.filtro(filterConfig.lowPass, { cutoffControl: 0.5, response: 3, level: 0.7 });
++  cable(p.ruido(0), caja);
++  golpe(2, caja, 5.5, -0.2);
++  const plato = p.filtro(filterConfig.highPass, { cutoffControl: 1.5, response: 2, level: 0.8 });
++  cable(p.ruido(0.6), plato);
++  golpe(3, plato, 4.6, 0.4);
++}
++
++/** `secuencia`: dos voces, una con eco y otra por el filtro grave. */
++function secuencia(p, sale) {
++  const { cable } = p;
++  const sec = p.secuenciador('secuencia', 6.8, { voltageA: 9, voltageB: 9, voltageC: 9, key1: 5, key2: 5, key4: 5 });
++  const voz = (pista, n, niveles, decay) => {
++    const osc = p.oscilador({ frequency: 65.4, ...niveles });
++    cable(sec, osc.parameters.get('detune'), { sale: pista, por: 1200 * VOLTIOS });
++    const env = p.envolvente({ setDecay: decay, setRelease: 6 });
++    cable(sec, env, { sale: LLAVE[n], entra: 2 });
++    return [osc, env];
++  };
++  const [aguda, envA] = voz(PISTA.A, 1, { triLevel: 1 }, 6.3);
++  cable(aguda, envA, { sale: 1 });
++  const eco = p.eco();
++  cable(envA, eco, { sale: 1 });
++  sale(eco, 0, 0.3);
++  const [grave, envC] = voz(PISTA.C, 2, { sawLevel: 0.85 }, 7);
++  const filtro = p.filtro(filterConfig.lowPass, { cutoffControl: -1.5, response: 4, level: 0.6 });
++  cable(sec, filtro.parameters.get('cutoffControl'), { sale: PISTA.B, por: VOLTIOS });
++  cable(grave, filtro);
++  cable(filtro, envC);
++  sale(envC, 1, -0.2);
++}
++
++/** Monta una copia. Devuelve cómo soltarla. */
++function montar(ctx, sonido) {
++  const nodos = [];
++  const soltar = () => {
++    // Sin ningún cable, el navegador entra una vez más en el worklet: ahí contesta que ha acabado, y se libera
++    for (const n of nodos) { n.port?.postMessage({ type: 'stop' }); n.disconnect(); }
++    nodos.length = 0;
++  };
++  try {
++    const p = piezas(ctx, nodos), callada = p.ganancia(0);
++    callada.connect(ctx.destination);
++    sonido(p, (de, sale, pan) => {
++      const canal = p.canal(pan);
++      p.cable(de, canal, { sale });
++      for (let i = 0; i < 4; i++) canal.connect(callada, i);
++    });
++  } catch (e) { soltar(); throw e; }
++  return soltar;
++}
++
++/**
++ * Calienta ese contexto, si no se ha hecho ya. No hay que esperarlo.
++ * @param {AudioContext} ctx - en marcha y con los worklets cargados
++ * @returns {Promise<'hecho'|'cortado'|'no'>} `no`, si no había que calentar o no se ha podido
++ */
++export function calentar(ctx) {
++  if (!ctx || ctx.state !== 'running' || hechos.has(ctx) || enMarcha) return Promise.resolve('no');
++  hechos.add(ctx);
++  return new Promise((acaba) => {
++    let soltar = null, reloj = null;
++    const tocan = (e) => { if (e.type === 'keydown' ? !e.repeat : e.target?.closest?.(SE_TOCA)) terminar('cortado'); };
++    const cortar = () => terminar('cortado');
++    const terminar = (como) => {
++      if (!enMarcha) return;
++      enMarcha = null;
++      clearTimeout(reloj);
++      soltar?.();
++      soltar = null;
++      for (const t of ['pointerdown', 'keydown']) window.removeEventListener(t, tocan, true);
++      for (const a of AVISOS) document.removeEventListener(a, cortar);
++      acaba(como);
++    };
++    enMarcha = { cortar };
++    for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, tocan, true);
++    for (const a of AVISOS) document.addEventListener(a, cortar);
++    const quedan = [ritmo, secuencia];
++    const siguiente = () => {
++      soltar?.();
++      soltar = null;
++      const sonido = quedan.shift();
++      if (!sonido) return terminar('hecho');
++      try { soltar = montar(ctx, sonido); } catch (e) { log.warn('No se puede calentar:', e); return terminar('no'); }
++      reloj = setTimeout(siguiente, CADA_UNA_MS);
++    };
++    siguiente();
++  });
++}
++
++/** Corta lo que se esté calentando. Lo llama lo que llega de fuera o va a sonar; si no hay nada, no hace nada. */
++export function dejarDeCalentar() {
++  enMarcha?.cortar();
++}
+diff --git a/src/assets/js/worklets/outputChannel.worklet.js b/src/assets/js/worklets/outputChannel.worklet.js
+index 20e681bf..621a8852 100644
+--- a/src/assets/js/worklets/outputChannel.worklet.js
++++ b/src/assets/js/worklets/outputChannel.worklet.js
+@@ -155,11 +155,13 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
+     this.vaciarMedida();
+     this.port.onmessage = (e) => {
+       if (e.data?.type === 'enableMeter') this.mide = true;
++      if (e.data?.type === 'stop') this.parado = true;
+       if (e.data?.type === 'avisaQuieto') {
+         this.turno = e.data.turno;
+         this.enSilencio = 0;
+       }
+     };
++    this.parado = false;
+     this.turno = 0;              // la pregunta por contestar (utils/latido.js)
+     this.enSilencio = 0;         // muestras que lleva vacío desde que se le preguntó
+   }
+@@ -225,6 +227,7 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
+   }
+ 
+   process(inputs, outputs, parameters) {
++    if (this.parado) return false;
+     const vuelta = outputs[0][0];
+     if (!vuelta) return true;
+     const n = vuelta.length;
+diff --git a/tests/utils/calentar.test.js b/tests/utils/calentar.test.js
+new file mode 100644
+index 00000000..3bef2f88
+--- /dev/null
++++ b/tests/utils/calentar.test.js
+@@ -0,0 +1,191 @@
++/**
++ * Calentar el motor al girar la llave (utils/calentar.js): se hace una vez por contexto, no toca la aplicación, se corta con
++ * cualquier cosa que se haga y no deja nada corriendo. Y las copias han de llevar las opciones de los módulos de verdad.
++ */
++import { afterEach, beforeEach, describe, it, mock } from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import '../mocks/localStorage.mock.js';
++
++const RAIZ = new URL('../../src/assets/js/', import.meta.url);
++const leer = (f) => readFileSync(new URL(f, RAIZ), 'utf8');
++
++globalThis.document = Object.assign(new EventTarget(), { body: { classList: { toggle() {} } } });
++globalThis.window = new EventTarget();
++let nodos;
++class Nodo {
++  constructor(ctx, ...resto) {
++    this.opciones = resto.at(-1); this.cables = []; this.suelto = false; nodos.push(this);
++  }
++  connect(a) { this.cables.push(a); }
++  disconnect() { this.suelto = true; this.cables.length = 0; }
++}
++globalThis.AudioParam = class {};
++for (const n of ['GainNode', 'DelayNode', 'ChannelSplitterNode']) globalThis[n] = class extends Nodo {};
++globalThis.AudioWorkletNode = class extends Nodo {
++  constructor(ctx, nombre, opciones) {
++    super(ctx, opciones);
++    this.nombre = nombre; this.mensajes = [];
++    this.port = { postMessage: (m) => this.mensajes.push(m) };
++    this.parameters = { get: () => this.param ??= Object.assign(new AudioParam(), { setValueAtTime() {}, setTargetAtTime() {} }) };
++  }
++};
++const { CADA_UNA_MS, calentar, dejarDeCalentar } = await import('../../src/assets/js/utils/calentar.js');
++
++const contexto = (state = 'running') => ({ state, destination: {} });
++const worklets = () => nodos.filter(n => n.nombre);
++const todoSuelto = () => nodos.every(n => n.suelto) && worklets().every(n => n.mensajes.at(-1).type === 'stop');
++const tocar = (tipo, datos) => window.dispatchEvent(Object.assign(new Event(tipo), datos));
++/** Un toque: `que` es el selector de lo que hay debajo, o nada si es la vista pelada. */
++const pulsar = (que) => {
++  const e = new Event('pointerdown');
++  Object.defineProperty(e, 'target', { value: { closest: (s) => (que && s.split(',').includes(que) ? {} : null) } });
++  window.dispatchEvent(e);
++};
++
++beforeEach(() => { nodos = []; mock.timers.enable({ apis: ['setTimeout'] }); });
++afterEach(() => { dejarDeCalentar(); mock.timers.reset(); });
++
++describe('Calentar', () => {
++  it('monta los dos sonidos, uno detrás de otro, y al acabar no queda nada', async () => {
++    const acaba = calentar(contexto());
++    const primeros = worklets().map(n => n.nombre);
++    assert.deepEqual([...new Set(primeros)].sort(), ['envelope-shaper', 'noise-generator', 'output-channel', 'sequencer', 'synth-oscillator', 'synthi-filter']);
++    mock.timers.tick(CADA_UNA_MS);
++    assert.ok(nodos.filter(n => n.nombre).slice(0, primeros.length).every(n => n.suelto), 'el primero ya no está');
++    assert.ok(worklets().slice(primeros.length).some(n => n.nombre === 'echo-adl'));
++    mock.timers.tick(CADA_UNA_MS);
++    assert.equal(await acaba, 'hecho');
++    assert.ok(todoSuelto());
++  });
++
++  it('solo llega a la salida por una ganancia a cero', () => {
++    const ctx = contexto();
++    calentar(ctx);
++    const llegan = nodos.filter(n => n.cables.includes(ctx.destination));
++    assert.equal(llegan.length, 1);
++    assert.equal(llegan[0].opciones.gain, 0);
++  });
++
++  it('una vez por contexto', async () => {
++    const ctx = contexto(), acaba = calentar(ctx);
++    mock.timers.tick(CADA_UNA_MS); mock.timers.tick(CADA_UNA_MS);
++    await acaba;
++    const cuantos = nodos.length;
++    assert.equal(await calentar(ctx), 'no');
++    assert.equal(nodos.length, cuantos);
++    calentar(contexto());
++    assert.ok(nodos.length > cuantos, 'otro contexto, otra vez');
++  });
++
++  it('con el motor parado no hace nada, y no lo da por hecho', async () => {
++    const ctx = contexto('suspended');
++    assert.equal(await calentar(ctx), 'no');
++    ctx.state = 'running';
++    calentar(ctx);
++    assert.ok(nodos.length > 0);
++  });
++
++  const cortes = {
++    'una tecla del ordenador': () => tocar('keydown', { key: 'a' }),
++    'un mando': () => pulsar('.knob'),
++    'un pin': () => pulsar('.pin-btn'),
++    'el teclado del mueble': () => pulsar('#tecladoEnMueble'),
++    'un botón o un menú': () => pulsar('button'),
++    'algo que se ha movido': () => document.dispatchEvent(new Event('synth:userInteraction')),
++    'un sonido que se abre': () => document.dispatchEvent(new Event('synth:sonidos')),
++    'MIDI, OSC, la sala, un patch o la llave': dejarDeCalentar
++  };
++  for (const [que, hacer] of Object.entries(cortes)) {
++    for (const [cuando, ms] of [['el primero', 100], ['el segundo', CADA_UNA_MS + 100]]) {
++      it(`lo corta en el acto ${que}, en ${cuando}`, async () => {
++        const acaba = calentar(contexto());
++        mock.timers.tick(ms);
++        hacer();
++        assert.ok(todoSuelto());
++        assert.equal(await acaba, 'cortado');
++        const cuantos = nodos.length;
++        mock.timers.tick(5 * CADA_UNA_MS);
++        assert.equal(nodos.length, cuantos, 'y no vuelve');
++      });
++    }
++  }
++
++  it('pasear la vista, o la repetición de una tecla que ya estaba, no lo cortan', () => {
++    calentar(contexto());
++    pulsar(null);
++    tocar('keydown', { repeat: true });
++    assert.ok(nodos.every(n => !n.suelto));
++  });
++
++  it('si algo falla al montar, suelta lo que hubiera', async () => {
++    const De = globalThis.ChannelSplitterNode;
++    globalThis.ChannelSplitterNode = class { constructor() { throw new Error('no'); } };
++    try { assert.equal(await calentar(contexto()), 'no'); } finally { globalThis.ChannelSplitterNode = De; }
++    assert.ok(todoSuelto());
++  });
++});
++
++describe('Lo que lo corta desde fuera de la pantalla', () => {
++  for (const [f, donde] of [['osc/oscBridge.js', '  recibir(address, value, from) {'], ['midi/midiAccess.js', '_onMIDIMessage(event) {'], ['sala/puenteSynthi.js', '_avisar() {'],
++    ['stateSerializer.js', 'export async function applyPatch('], ['encendido.js', 'export async function apagar(']]) {
++    it(f, () => {
++      const texto = leer(f), i = texto.indexOf(donde);
++      assert.ok(i > 0);
++      assert.match(texto.slice(i, i + 700), /dejarDeCalentar\(\);/);
++    });
++  }
++  it('no pasa por la aplicación: ni motor, ni estado, ni sesión', () => {
++    const traidos = [...leer('utils/calentar.js').matchAll(/^import .* from '(.+)';/gm)].map(m => m[1]);
++    assert.deepEqual(traidos, ['../configs/index.js', '../core/memoriaSecuenciador.js', '../sonidos/catalogo.js', '../sonidos/memoria.js', './filtroD100.js', './logger.js']);
++  });
++});
++
++describe('Las copias, como los módulos de verdad', () => {
++  /** Las claves de un objeto escrito en el código, por encima: las de su primer nivel. */
++  const claves = (texto, desde) => {
++    let i = texto.indexOf('{', desde), hondo = 0, llano = '';
++    do { const c = texto[i++]; if ('{[('.includes(c)) hondo++; else if ('}])'.includes(c)) hondo--; else if (hondo === 1) llano += c; } while (hondo);
++    return llano.replace(/\/\/.*$/gm, '').split(',').map(t => t.split(':')[0].trim()).filter(k => /^\w+$/.test(k)).sort();
++  };
++  const MODULOS = {
++    'synth-oscillator': ['core/engine.js', "outputChannelCount: [1, 1]"], 'noise-generator': ['modules/noise.js'], 'synthi-filter': ['modules/synthiFilter.js'],
++    'envelope-shaper': ['modules/envelopeShaper.js'], 'output-channel': ['core/engine.js'], sequencer: ['modules/sequencerModule.js'], 'echo-adl': ['modules/echoADL.js']
++  };
++  const PONEN = ['numberOfInputs', 'numberOfOutputs', 'outputChannelCount', 'channelCount', 'channelCountMode', 'processorOptions'];
++  const copias = () => {
++    calentar(contexto()); mock.timers.tick(CADA_UNA_MS);
++    return new Map(worklets().map(n => [n.nombre, n.opciones]));
++  };
++  for (const [nombre, [fichero, marca]] of Object.entries(MODULOS)) {
++    it(`${nombre}: las mismas opciones que en ${fichero}`, () => {
++      const copia = copias().get(nombre), texto = leer(fichero);
++      const crea = [...texto.matchAll(new RegExp(`new AudioWorkletNode\\([\\w.]+, '${nombre}', `, 'g'))].map(m => m.index)
++        .find(i => !marca || texto.slice(i, i + 500).includes(marca));
++      assert.ok(crea > 0, 'ya no se crea ahí: mirar utils/calentar.js');
++      const suyas = claves(texto, crea).filter(k => k !== 'parameterData');
++      assert.deepEqual(Object.keys(copia).filter(k => PONEN.includes(k)).sort(), suyas);
++      const i = texto.indexOf('processorOptions: {', crea);
++      if (i > 0 && i - crea < 900) assert.deepEqual(Object.keys(copia.processorOptions).sort(), claves(texto, i));
++      for (const v of Object.values(copia.processorOptions)) assert.notEqual(v, undefined);
++      // Los parámetros que se le ponen han de existir en su worklet
++      const fuente = readFileSync(new URL(`worklets/${{ sequencer: 'sequencer' }[nombre] ?? nombre.replace(/-(adl|.)/g, (_, l) => l.toUpperCase())}.worklet.js`, RAIZ), 'utf8');
++      for (const k of Object.keys(copia.parameterData ?? {})) assert.ok(fuente.includes(`'${k}'`), `${k} ya no es de ${nombre}`);
++    });
++  }
++
++  it('los mensajes que se les mandan los entienden, y todos saben parar', () => {
++    calentar(contexto()); mock.timers.tick(CADA_UNA_MS); dejarDeCalentar();
++    for (const n of worklets()) {
++      const fuente = leer(`worklets/${n.nombre.replace(/-(adl|.)/g, (_, l) => l.toUpperCase())}.worklet.js`);
++      for (const { type } of n.mensajes) assert.ok(fuente.includes(`'${type}'`), `${n.nombre} no entiende ${type}`);
++    }
++  });
++
++  it('las tomas del secuenciador son las de su worklet', () => {
++    const fuente = leer('worklets/sequencer.worklet.js'), copia = leer('utils/calentar.js');
++    for (const [k, n] of [['voltageA', 2], ['voltageB', 3], ['voltageC', 5], ['key1', 4], ['key2', 7], ['key3', 10], ['key4', 11]]) assert.ok(fuente.includes(`['${k}', ${n}]`), k);
++    assert.match(copia, /PISTA = \{ A: 2, B: 3, C: 5 \}, LLAVE = \{ 1: 4, 2: 7, 3: 10, 4: 11 \}, RELOJ = 12;/);
++    assert.match(fuente, /const CH_CLOCK = 12;/);
++  });
++});

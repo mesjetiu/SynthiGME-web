@@ -330,6 +330,30 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
     CRONO=<fichero> …; node design/coste/corrido.mjs <fichero>-0-antes.json      # qué código ha corrido al calentar
     node design/coste/peores.mjs <lo que sacan, con «== <condición> · colchón <ms> · carga <n>» delante de cada página>
 
+**Escrito a mano, no llega: no se ha publicado** (F1e3f1, 27-dic-2026). Está entero en `calentar_a_mano.patch` (`git apply design/coste/calentar_a_mano.patch`): `utils/calentar.js`, los sitios que lo cortan, el `stop` del canal de salida y los tests. Veintiuna copias, con lo que llevan grabado `ritmo` y `secuencia`, un segundo cada una, al girar la llave (`girar.js`). El mismo banco: 93 ms, freno a 3,6, páginas nuevas y alternadas; el peor de los primeros catorce colchones:
+
+| Tanda | Antes de abrirlos | `ritmo` | media | `secuencia`, detrás | media |
+|---|---|---|---|---|---|
+| 1 | Nada (en frío) | 85 · 114 · 101 · 113 · 111 · 110 · 104 | 105 | 109 · 75 · 104 · 135 · 141 · 117 · 139 | 117 |
+| 1 | A mano, mandos quietos | 73 · 109 · 79 · 98 · 88 · 101 · 83 | 90 | 75 · 94 · 87 · 84 · 96 · 88 · 110 | 91 |
+| 1 | Lo mismo, abriendo el sonido nada más girar la llave | 78 · 90 · 113 · 108 · 111 · 93 · 69 | 95 | 104 · 94 · 127 · 95 · 107 · 88 · 69 | 98 |
+| 2 | Nada (en frío) | 100 · 88 · 125 · 125 · 117 · 122 · 96 | 110 | 163 · 99 · 115 · 109 · 133 · 94 · 120 | 119 |
+| 2 | A mano, con los mandos en rampa | 79 · 110 · 83 · 73 · 100 · 89 · 101 | 91 | 84 · 93 · 93 · 121 · 84 · 130 · 81 | 98 |
+| 3 | A mano, con los mandos en rampa | 83 · 75 · 92 · 67 · 79 · 84 | 80 | 79 · 101 · 97 · 69 · 106 · 76 | 88 |
+| 3 | **Copias apuntadas** (`usado.js`) | 72 · 78 · 79 · 78 · 75 · 81 | **77** | 67 · 67 · 67 · 84 · 71 · 66 | **70** |
+
+  Huecos, cero en todas. Ya puestos, 45-58 (69 en una). En la tanda 2, otros procesos ocuparon 267 y 58 % de un núcleo en dos de los 28 sonidos; no se han quitado.
+
+- **Quita entre la mitad y dos tercios de lo que quitan las apuntadas**, y no siempre: con las trece páginas de las rampas, 86 y 93 de media, y seis de los 26 sonidos pasan de 100. Las apuntadas, en las mismas condiciones, vuelven a bajarlo (77 y 70), sin ninguna de más de 84: el banco mide lo mismo que antes, y lo que falta está en la cadena.
+- **Las rampas no han servido**: 90 y 91 sin ellas, 86 y 93 con ellas. Eran una suposición (que un worklet corre por otro camino con un parámetro que se mueve), y se queda sin comprobar.
+- **Qué les falta a las copias a mano, sin saber.** Las apuntadas son unos 240 nodos contra unos 60: llevan además los módulos del encendido, el resto de la matriz y todos los mensajes en su orden. Tampoco es del todo la misma comparación: las de mano salen al girar la llave, tras parar y reanudar el motor, y las apuntadas, con el motor andando de antes. Antes de buscar más piezas, medir las de mano sin girar la llave.
+- **Lo siguiente que probaría**: quitarle a lo apuntado mitades hasta que deje de valer. Dice qué hace falta sin adivinar.
+- **El corte**: en Node, un aviso de la aplicación suelta las 31 piezas en el acto, tres veces seguidas. Pero **de los 16 tests del corte fallan 14 (13, pasándolos solos)**: los que llegan por un aviso o un toque; los dos que llaman a la función directamente, pasan. No sé por qué; hasta saberlo no se puede dar por bueno el corte.
+- **Con «Encender al abrir» no calienta**: solo lo hace `encender()`.
+- **Sin medir**: la memoria, el reposo cinco segundos después, encender con `ritmo` ya puesto, si las copias se liberan, Firefox, WebKit y el escritorio.
+
+    ANTES=@design/coste/girar.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100      # con el parche puesto; con A_MEDIAS=<ms>, sin esperar a que acabe
+
 **`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Baja el gasto: más abajo, «Bloques de 512».
 
 ## Entre módulo y módulo: qué ganancias sobran (F1g1, 27-dic-2026)

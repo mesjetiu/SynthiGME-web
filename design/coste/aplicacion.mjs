@@ -2,6 +2,7 @@
 // Lo que gasta el sonido con la aplicación entera: cuánto procesador se lleva el hilo de audio en cada montaje.
 //   node design/coste/aplicacion.mjs [web=../../src] [montaje,montaje…]
 //   FRENO=4 node …    deja al hilo de audio una cuarta parte de su núcleo, como si el procesador fuera cuatro veces más lento
+//   Un montaje puede ser `sonido:ritmo` (los de Sonidos), y LATENCIA=0.02 pone el colchón: dice los huecos que cuenta el navegador
 //   GRAFO=1 node …    cuenta los nodos que el navegador recorre; con GRAFO=origen, dice además qué línea crea cada uno
 // 100 % es el hilo entero: por encima de unos 70, cortes. Con freno, lo que cuenta es si el reloj del audio sigue al 100 %.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -59,7 +60,15 @@ export function hilos() {
   return r;
 }
 
-export async function montar(page, { mandos, pines, vacio }) {
+export async function montar(page, { mandos, pines, vacio, sonido }) {
+  if (sonido) {
+    await page.evaluate(async (id) => {
+      const app = window._synthApp;
+      await app.ensureAudio(); await app.engine.audioCtx.resume(); await app.engine.ensureWorkletReady();
+      document.dispatchEvent(new CustomEvent('synth:sonidos', { detail: { id } }));
+    }, sonido);
+    return espera(3000);
+  }
   if (vacio) {
     await page.goto(new URL('assets/js/app.js', page.url()).href);   // cualquier página del servidor que no sea la aplicación
     await page.evaluate(async () => {
@@ -107,16 +116,16 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     console.log(`el hilo de audio, ${FRENO} veces más despacio`);
   }
   for (const nombre of cuales ? cuales.split(',') : Object.keys(MONTAJES)) {
-    const { page, errores, cerrar } = await abrir({ web, antes: APUNTAR });
-    await montar(page, MONTAJES[nombre]);
+    const { page, errores, cerrar } = await abrir({ web, antes: APUNTAR, almacen: process.env.LATENCIA ? { 'synthigme-latency-mode': process.env.LATENCIA } : {} });
+    await montar(page, nombre.startsWith('sonido:') ? { sonido: nombre.slice(7) } : MONTAJES[nombre]);
     if (FRENO) for (const [k, h] of hilos()) if (/Realtime Audio/.test(h.nombre)) writeFileSync(`${grupo}/audio/cgroup.threads`, k.split('/')[1]);
     await espera(4000);
-    const reloj = () => page.evaluate(() => [window._synthApp.engine.audioCtx.currentTime, performance.now() / 1000]);
-    const antes = hilos(), [a0, r0] = await reloj(), t0 = process.hrtime.bigint();
+    const reloj = () => page.evaluate(() => { const c = window._synthApp.engine.audioCtx, p = c.playbackStats ?? c.playoutStats; return [c.currentTime, performance.now() / 1000, p?.underrunEvents ?? p?.fallbackFramesEvents, c.baseLatency]; });
+    const antes = hilos(), [a0, r0, h0] = await reloj(), t0 = process.hrtime.bigint();
     await espera(SEGUNDOS * 1000);
-    const luego = hilos(), pasa = Number(process.hrtime.bigint() - t0), [a1, r1] = await reloj();
+    const luego = hilos(), pasa = Number(process.hrtime.bigint() - t0), [a1, r1, h1, colchon] = await reloj();
     const gasto = [...luego].map(([k, h]) => ({ ...h, pct: 100 * (h.ns - (antes.get(k)?.ns ?? 0)) / pasa })).sort((a, b) => b.pct - a.pct);
-    console.log(`${nombre.padEnd(9)} ${gasto.filter(h => /Audio/.test(h.nombre) && h.pct > 0.05).map(h => `${h.nombre} ${h.pct.toFixed(1)} %`).join(' · ')} · el reloj del audio va al ${(100 * (a1 - a0) / (r1 - r0)).toFixed(1)} %`);
+    console.log(`${nombre.padEnd(9)} ${gasto.filter(h => /Audio/.test(h.nombre) && h.pct > 0.05).map(h => `${h.nombre} ${h.pct.toFixed(1)} %`).join(' · ')} · el reloj del audio va al ${(100 * (a1 - a0) / (r1 - r0)).toFixed(1)} % · huecos ${h1 === undefined ? '?' : h1 - h0} · colchón ${Math.round(1000 * colchon)} ms`);
     if (process.env.GRAFO) console.log('  nodos que se calculan:', await page.evaluate((o) => window.__grafo.contar(o), process.env.GRAFO === 'origen'));
     if (process.env.ERRORES && errores.length) console.log('  errores:', [...new Set(errores)].slice(0, 4).join(' | ').slice(0, 400));
     await cerrar();

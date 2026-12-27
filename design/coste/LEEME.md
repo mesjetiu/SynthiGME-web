@@ -186,11 +186,44 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 - Pasar un rato a doce veces más despacio, como en un núcleo pequeño (`FRENO=4,12,40,1000`), no separó mejor los dos.
 - Son de una sola tanda, y de antes de que el guion mirara la compañía.
 
-**El colchón más corto, antes y después de F1d: sin saber.** Lo de hoy no aguanta con 23 ms y sí con 102; en medio no hay medida buena. La tanda alternada coincidió con otro trabajo en el PC, y la misma versión de `ritmo`, con 23 ms, dio 68 huecos una vez y 916
-otra. Dio 55 ms antes y 87 ahora, y **no vale**. Por eso el guion dice ahora la «compañía»: con 433 %, la medida se tira. Falta pasar esto con el PC tranquilo (compañía por debajo de 50, que es un límite puesto a ojo), unos veinte minutos:
+**El colchón más corto, medido el 27-dic-2026 con el PC tranquilo** (compañía de 2 a 32 %, freno 3,6). Huecos en un minuto, en dos pasadas, la segunda con el orden al revés:
 
-    for c in 43 53 64 85; do for s in ritmo secuencia; do for w in <src de a1738ab3> <src de hoy>; do
+| Colchón | `ritmo`, antes de F1d | `ritmo`, hoy | `secuencia`, antes | `secuencia`, hoy |
+|---|---|---|---|---|
+| 23 ms | 95 · 100 | **33 · 43** | 66 · 80 | **28 · 32** |
+| 35 ms | 14 · 7 | **0 · 2** | 6 · 2 | **1 · 1** |
+| 44 ms | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 |
+| 55 ms | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 |
+| 67 ms (una pasada) | 0 | 0 | 0 | 0 |
+| Gasto, % de un núcleo | 14,2-15,5 | 12,0-13,3 | 13,2-13,8 | 11,5-12,3 |
+
+- **Las dos versiones se quedan en cero con 44 ms.** Lo recortado (F1d y F1e2) no ha bajado ese escalón, pero por debajo se nota: menos de la mitad de huecos con 23 ms, y con 35, casi ninguno. «Antes» es a1738ab3; «hoy», 01ab6766.
+- Es con el sonido **ya puesto** y sin tocar nada, y con el freno, que se parece al móvil pero no es el móvil: no dice que 44 valgan allí. Al abrir un sonido hace falta más (abajo).
+- La tanda anterior, con el PC ocupado (55 ms antes y 87 después), no valía.
+
+    for c in 23 32 43 53; do for s in ritmo secuencia; do for w in <src de antes> <src de hoy>; do
       FRENO=3.6 node design/coste/huecos.mjs $w $s $c 60; done; done; done
+
+### Al abrir un sonido: cuesta la primera vez (27-dic-2026)
+
+`abriendo.mjs` mira cuánto tarda en calcularse cada colchón mientras se abre un sonido. Con el freno a 3,6 y 93 ms de colchón, el peor de los primeros catorce, en tanto por ciento de lo que dura (pasado el 100, va tarde):
+
+| | La primera vez en la página | La segunda, en la misma página | Ya puesto |
+|---|---|---|---|
+| `ritmo`, con el Synthi recién encendido (la segunda, tras otros) | 133 · 110 · 135 · 109 · 115 | 57 · 67 | 51-54 |
+| `secuencia`, tras `ritmo` | 104 · 108 · 95 · 111 · 121 | 65 · 76 | 50-52 |
+| `viento`, tras `secuencia` | 71 · 82 · 64 · 105 · 67 | 53 · 66 | 34-39 |
+
+- **Los huecos del móvil no se han reproducido**: el navegador contó cero en todas, que guarda algo más de un colchón. Lo que sí sale es el atasco: medio colchón de más, unos 50-75 ms, casi siempre en los primeros 300 ms (una vez, a los 582, y otra, a los 1082).
+- **Visto**: el atasco es de la primera vez que suena cada cosa. **No basta para explicarlo** lo que se repite igual en cada apertura: conectar y desconectar cables, mandar mensajes y parámetros, y que la pantalla pinte (la pantalla estuvo parada lo mismo, 85-190 ms, en las dos).
+- **Sin saber: qué es lo de la primera vez.** Quedan al menos dos candidatos, y los dos desaparecen a la segunda: el código de los worklets sin optimizar, o crear los módulos (osciladores, filtros y ruidos nacen al usarlos, y su constructor corre en el hilo del sonido). A favor de lo segundo, sin probarlo, hay bloques sueltos de 15 a 24 ms.
+- **Una prueba que no valió**: calentar antes una copia muda de cada worklet no quitó el atasco (157, 118 y 153 en `ritmo`). Pero solo calentó los cuatro que existen al encender (osciloscopio, salida, envolvente y secuenciador), y las copias siguieron gastando después de desconectarlas (65 % en vez de 51). No descarta el código sin optimizar.
+- La recogida de basura, y la pantalla frenada como en un móvil (`PANTALLA=4`), sin mirar.
+
+**La prueba que lo separa**: cronometrar, en el hilo del sonido, cada constructor (envolviendo `registerProcessor`, como `dentro.mjs`) y los primeros `process()` de cada módulo, al abrir `ritmo`. **Los arreglos, según salga**, y ninguno hecho:
+- Si es crearlos: crear al encender, de uno en uno y en silencio, los que nacen al usarlos, y dormirlos fuera del grafo. Cuesta memoria y arranque, por medir.
+- Si es el código: hacer sonar cada módulo un momento, callado, al encender, y que los worklets de sobra acaben de verdad (`process()` que devuelva `false`).
+- En los dos casos, lo que se espera ganar es lo que hay entre la primera vez y la segunda: de 110-135 % a 57-67.
 
 **`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Baja el gasto: más abajo, «Bloques de 512».
 
@@ -341,6 +374,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 
 - `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
 - `huecos.mjs`: los huecos con cada colchón, y `--validar`. `freno.mjs`: el freno que usa; solo, se mide a sí mismo.
+- `abriendo.mjs`: lo que tarda cada colchón al abrir un sonido; repitiéndolo en la lista, si cuesta siempre o solo la primera vez.
 - `traza.mjs`: en qué se va, función a función.
 - `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.
 - `chasquidos.mjs`: los escalones.

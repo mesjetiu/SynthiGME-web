@@ -250,8 +250,8 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 
 `CRONO=<fichero>` en `abriendo.mjs` cronometra cada constructor y cada `process()` (`cronometro.mjs`), y `primeras.mjs` lo resume. El atasco sale con el cronómetro y sin él: en `ritmo`, 124, 107 y 88 con él, y 101 y 105 sin él.
 
-- **Crear los módulos no es el atasco.** En la página frenada que se miró, los cinco que nacen con `ritmo` suman 11 ms (el filtro, 5,5 y 3,5), y caen entre colchón y colchón, no dentro. Conectar tampoco: el tiempo entre módulos es el de siempre.
-- **Lo que sobra está dentro de los `process()`**, también en los que ya existían al encender y estaban en silencio (envolventes, canales de salida, secuenciador). Las primeras llamadas cuestan de cinco a cuarenta veces más y bajan solas: el filtro, 1540 · 560 · 675 · 75 µs, y lo normal son 65. Es lo que hace el código aún sin optimizar.
+- **Crear los módulos no es el atasco.** En la página frenada que se miró, los cinco que nacen con `ritmo` suman 11 ms (el filtro, 5,5 y 3,5), y caen entre colchón y colchón, no dentro. Conectar tampoco: en esa página el tiempo entre módulos es casi el de siempre (24-29 % del colchón, y 23 ya puesto).
+- **Lo que sobra está dentro de los `process()`**, también en los que ya existían al encender y estaban en silencio (envolventes, canales de salida, secuenciador). Las primeras llamadas cuestan decenas de veces más y bajan solas: el filtro, 1540 · 560 · 675 · 75 µs, y lo normal son 65. Es como se porta el código aún sin optimizar; se deduce de esa curva, que al motor del navegador no se le ha preguntado.
 - **Cuánto**, sin freno y sumando todos los módulos, en ms de más sobre su mediana (dos páginas; sin contar los tirones de más de 1,5 ms):
 
 | Llamadas | 1-5 | 6-40 | 41-150 | 151-400 |
@@ -266,7 +266,7 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 
 | | `ritmo`, en frío | `ritmo`, caliente | `secuencia`, en frío | `secuencia`, caliente |
 |---|---|---|---|---|
-| 93 ms | 122 · 117 · 101 · 141 · 113 | 131 · 95 · 85 · 83 · 86 | 103 · 120 · 97 · 97 · 106 | 108 · 121 · 151 · 95 · 83 |
+| 93 ms | 122 · 117 · 101 · 141 · 113 | 131 · 95 · 85 · 83 · 86 | 103 · 120 · 90 · 97 · 106 | 108 · 121 · 151 · 95 · 83 |
 | 51 ms (pedidos 55) | 140 · 150 · 138 | 102 · 104 · 106 | 100 · 115 · 133 | 102 · 102 · 96 |
 | 43 ms (pedidos 44) | 203 · 143 · 133 | 93 · 118 · 113 | 118 · 178 · 95 | 95 · 200 · 138 |
 

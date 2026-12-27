@@ -347,6 +347,8 @@ trabajo pediría alrededor del 100 %. Y no lo gastan los módulos: en la traza, 
 **F1c, lo que falta:**
 1. `capacitor/pruebas/cortes.mjs` con el Synthi delante, un minuto quieto y otro tocando mandos, con lo de ahora. Antes, recién abierto, un 34-38 % de un núcleo grande. Con el permiso de Carlos para ese momento.
 2. Si aún hay vacíos, ver qué hace la página al tocar un mando y al maximizar, y aligerarlo si ocupa mucho.
+3. **Lo primero de todo** (Carlos, 27-dic-2026: el sonido es la prioridad, sin perder calidad): **rebajar el gasto**. Con 100 ms de colchón en los móviles, ya puesto, quedan de 0 a 5 huecos por minuto con el secuenciador
+   (antes, de 5 a 203); el hilo sigue en medio núcleo grande. Números y pistas, en `design/coste/LEEME.md`, «En un móvil de verdad»; se mide con `capacitor/pruebas/sonidos.mjs`. Faltan por pasar las obras de Aprender, tocar mandos y maximizar, y la aplicación.
 Hecho cuando: en el móvil, tocando y maximizando, cero vacíos «por falta de tiempo», y Carlos dice que no se corta.
 
 ## M1. Los selectores y los quesitos

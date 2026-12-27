@@ -28,9 +28,9 @@ Con el hilo del sonido frenado, para imitar un aparato más lento. Lo que se da 
 | A tope | 68 | 67 | 372 → 373 |
 
 Quitándolo por partes, recién abierto y con otras cosas en marcha en el PC (8,7 en total): los ocho canales de salida, 4,3; las tres envolventes, 1,4; el secuenciador, 1,8; el osciloscopio, 0,6;
-y las ganancias, los sumadores y lo demás, 0,2 entre todos. Lo caro es entrar en un worklet, aunque no haga nada. **En el móvil está por medir.**
+y las ganancias, los sumadores y lo demás, 0,2 entre todos. Lo caro es entrar en un worklet, aunque no haga nada. En el móvil, abajo.
 
-O sea: un patch corriente cabe ahora en un aparato seis veces más lento que este PC, y antes no. El Synthi con *todo* enchufado sigue pidiendo un ordenador. **En un móvil de verdad no se ha medido.**
+O sea: un patch corriente cabe ahora en un aparato seis veces más lento que este PC, y antes no. El Synthi con *todo* enchufado sigue pidiendo un ordenador. En un móvil de verdad, lo de abajo.
 
 **Con una tarjeta de sonido de verdad** (25-dic-2026): otro ordenador, más rápido, y una tarjeta USB. Treinta segundos con cada montaje, a 48 kHz; el sonido fue al 100 % y **sin un corte** en todos.
 
@@ -41,6 +41,24 @@ O sea: un patch corriente cabe ahora en un aparato seis veces más lento que est
 | A tope | 48 | 55 | 57 |
 
 Las 16 salidas y las 12 entradas cuestan de 3 a 6 puntos más. En Firefox el reloj también fue al 100 %, pero no dice ni lo que gasta ni si hubo cortes.
+
+## En un móvil de verdad (27-dic-2026)
+
+Chrome, un móvil con dos núcleos grandes y seis pequeños (un tercio de su fuerza), con la vista entera. Huecos del sonido, ya arrancado, según el navegador:
+
+| | Audio, % de un núcleo grande | Huecos con 21 ms de colchón | Con 100 ms, un minuto quieto | Con 100 ms y el dedo moviendo la vista, 45 s |
+|---|---|---|---|---|
+| Demo «Del pulso a la nota» | 47-51 | 5 (16 con el dedo) | 5 | 0 |
+| `secuencia` | 46-55 | 7 (24 con el dedo) | 0 | 0 y 2, en dos tandas |
+| `ritmo` | 50-56 | 203 | 3 | 2 |
+| Los otros doce sonidos, sin secuenciador | 33-50 | 0 en todos, 20 s con el dedo | | |
+| Encendido y sin sonido | 3 | 0 | | |
+
+- **La causa**: «playback» son en Android 21 ms, y el hilo gasta medio núcleo grande; en uno pequeño no cabe. Con 21 ms, además, el reloj del audio se dispara a veces a casi el triple durante segundos.
+- **Lo arreglado**: en los móviles, 100 ms de fábrica (`latenciaElegida`). Son unos 80 ms más de retraso al tocar; en Ajustes se puede bajar. Con 200 ms, los huecos al abrir fueron más largos.
+- **Lo que falta**: siguen quedando huecos sueltos, y 2-4 en los primeros segundos al abrir un sonido. Hay que rebajar el gasto. En la traza, los módulos son un 7 %; lo demás es del navegador:
+  123 nodos por bloque y entrar en 9 worklets. La traza abulta lo que mide: comprobarlo quitando partes.
+- Medido casi todo con Bluetooth; las dos últimas columnas pueden mezclar altavoz (la salida cambió a mitad). Las tandas de antes y de después no fueron seguidas.
 
 ## Cada módulo
 
@@ -108,3 +126,4 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `despertar.mjs`: lo que duerme y vuelve. `NAVEGADOR=webkit` para el otro navegador.
 - `aplicacion.mjs` con `GRAFO=origen`: además, qué línea del Synthi crea cada nodo que el navegador recorre.
 - `montajes.mjs`: los montajes.
+- `../../capacitor/pruebas/sonidos.mjs`: los sonidos de ejemplo y las demos en un móvil de verdad; acaba mal si hay un hueco. Servir cada versión en un puerto distinto: el service worker guarda la anterior. Con `TRAZA=`, una traza para `traza.mjs`.

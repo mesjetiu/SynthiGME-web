@@ -1689,6 +1689,41 @@ export const TUTORIALES = Object.freeze([
     ]
   },
   {
+    id: 'canta-la-nota',
+    curso: 'espacio',
+    version: 1,
+    minutos: 6,
+    antes: 'la-voz-manda',
+    fuentes: [{ libro: 'handbook', paginas: [81, 82, 83], datos: true }],
+    // Con el oscilador en 6,22 (320 Hz, donde el conversor da 0 V) canta la misma nota que oye. La entrada, en 7: en 8, el fondo de
+    // una habitación (-55 dB) ya lo hace saltar al callar (FONDO=-55 medir_voz.mjs canta)
+    monta: [
+      { mando: 'entrada/1', poner: 7 }, { mando: 'pvc/range', poner: 10 },
+      { mando: 'osc/1/sineLevel', poner: 0.9 }, { mando: 'osc/1/frequency', poner: 6.22 }, { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] },
+      { mando: 'lp/1/frequency', poner: 10 }, { mando: 'lp/1/response', poner: 0 }, { mando: 'lp/1/level', poner: 7 }, { pin: ['audio', 'lp/1', 'salida/1'] },
+      { mando: 'seguidor/1/level', poner: 8 }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'escuchar', meta: { pin: ['audio', 'entrada/1', 'pvc'] } },
+      { id: 'cantar', meta: { pin: ['control', 'pvc', 'osc/1/frequency'] }, compara: [{ mando: 'pvc/range', poner: 0 }] },
+      { id: 'encoger', meta: { mando: 'pvc/range', entre: [4.5, 5.5], poner: 5 }, compara: [{ mando: 'pvc/range', poner: 10 }] },
+      {
+        id: 'a-duo',
+        monta: [{ mando: 'pvc/range', poner: 10 }],
+        meta: { mando: 'osc/1/frequency', entre: [6.75, 7.25], poner: 7 },
+        compara: [{ mando: 'osc/1/frequency', poner: 6.22 }]
+      },
+      // Lo que propone el manual: el conversor y el seguidor, los dos con la misma voz. Al unísono y con el filtro en 3: con el
+      // oscilador en 7 y el filtro en 2, la voz no lo abría bastante y no se oía
+      {
+        id: 'callar',
+        monta: [{ mando: 'osc/1/frequency', poner: 6.22 }, { pin: ['audio', 'entrada/1', 'seguidor/1'] }, { mando: 'lp/1/frequency', poner: 3 }],
+        meta: { pin: ['control', 'seguidor/1', 'lp/1/frequency'] },
+        compara: [{ mando: 'lp/1/frequency', poner: 10 }]
+      }
+    ]
+  },
+  {
     id: 'grabadora-de-gestos',
     curso: 'secuenciador',
     version: 1,

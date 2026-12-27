@@ -239,7 +239,7 @@ describe('los tutoriales del micrófono avisan si no llega', () => {
   });
 
   it('solo cuentan los que ponen un pin de una entrada', () => {
-    assert.deepEqual(TUTORIALES.filter(usaMicrofono).map(t => t.id), ['tu-voz-en-el-synthi', 'la-voz-manda']);
+    assert.deepEqual(TUTORIALES.filter(usaMicrofono).map(t => t.id), ['tu-voz-en-el-synthi', 'la-voz-manda', 'canta-la-nota']);
     assert.ok(usaMicrofono({ monta: [{ pin: ['audio', 'entrada/1', 'env/1'] }], pasos: [] }), 'también si viene montado');
   });
 });

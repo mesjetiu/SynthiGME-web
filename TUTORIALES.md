@@ -344,7 +344,7 @@ Lo de los teclados que es del curso 9, grabar lo que se toca (9.3), se queda all
 | 8.4 | **El sonido que gira** *(hecho)* | El mismo sonido a cada lado, y el volumen de los dos canales al revés uno del otro, con un oscilador o una envolvente: Pan no se mueve por voltaje | ●● M |
 | 8.5 | **Tu voz en el Synthi** *(hecho)* | El micrófono, por el filtro y por el anillo; y un aviso si no llega | ●● M |
 | 8.6 | **La voz manda** *(hecho)* | El seguidor de envolvente: hablar y que el filtro se abra, o se cierre; lo que suena es un oscilador | ●●● M |
-| 8.7 | Canta la nota | De altura a voltaje: el Synthi canta contigo | ●●● M |
+| 8.7 | **Canta la nota** *(hecho)* | El conversor de altura a voltaje: un oscilador canta tu nota, a pasos más cortos, a dos voces, y se calla contigo | ●●● M |
 
 ### 9. El secuenciador
 

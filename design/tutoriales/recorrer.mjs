@@ -218,7 +218,13 @@ const OIDO = {
     'la-voz-manda/mandar': async () => { directa = await voz(); return [directa.fuerte > -31 && directa.fuerte > directa.floja + 7 && directa.floja > directa.silencio + 20, directa]; },
     'la-voz-manda/tope': async () => { const o = await voz(); return [o.floja > -27 && Math.abs(o.fuerte - o.floja) < 3, o]; },
     'la-voz-manda/al-reves': async () => { const o = await voz(0, true); return [o.silencio > -33 && o.silencio > o.floja + 5 && o.floja > o.normal + 6 && o.normal > o.fuerte + 5, o]; },
-    'la-voz-manda/la-tuya': async () => { const o = await voz(); return [Math.abs(o.fuerte + 24) < 4 && o.fuerte > o.floja + 23 && o.silencio < -65, o]; }
+    'la-voz-manda/la-tuya': async () => { const o = await voz(); return [Math.abs(o.fuerte + 24) < 4 && o.fuerte > o.floja + 23 && o.silencio < -65, o]; },
+    // Sin voz, 320 Hz; con ella, la misma nota (Mi3, La3 y Mi4), y al callar, la última
+    'canta-la-nota/escuchar': async () => { const o = await canto(); return [NOTAS.every(n => cerca(o[n], 320)), o]; },
+    'canta-la-nota/cantar': async () => { const o = await canto(); return [cerca(o.grave, 164.81) && cerca(o.media, 220) && cerca(o.aguda, 329.63) && cerca(o.silencio, 329.63, 0.08), o]; },
+    'canta-la-nota/encoger': async () => { const o = await canto(); return [cerca(o.aguda / o.grave, 2 ** 0.5), o]; },
+    'canta-la-nota/a-duo': async () => { const o = await canto(); return [cerca(o.aguda / o.grave, 2) && cerca(o.media / o.grave, 4 / 3) && o.grave > 270 && o.grave < 560, o]; },
+    'canta-la-nota/callar': async () => { const o = await canto(); return [cerca(o.aguda / o.grave, 2) && cerca(o.grave, 164.81) && Math.min(...o.niveles.slice(0, 3)) > -24 && o.niveles[3] < -38, o]; }
   }),
   'el-sonido-que-gira/un-viaje': async () => { const o = await giro(0, true); return [Math.abs(o.antes) < 2 && o.apretado > 10 && Math.abs(o.despues) < 4 && o.total < 8, o]; },
   'la-salida/nivel': async () => { const o = await lados(); return [o.izquierda.nivel > -30 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
@@ -464,6 +470,22 @@ const voz = async (lado = 0, alReves = false) => {
     return db(4 * Math.hypot(re, im) / normal.length);
   };
   return { fuerte: rms(fuerte), normal: rms(normal), floja: rms(floja), silencio: rms(silencio), suya: en(146.83), lado: en(146.83 + lado) };
+};
+const NOTAS = ['grave', 'media', 'aguda', 'silencio'];
+const cerca = (a, b, margen = 0.04) => Math.abs(a / b - 1) < margen;
+/** Lo que canta el Synthi mientras canta la voz de prueba, que es la que marca las partes: los hercios de cada nota y al callar, y sus niveles (dB). */
+const canto = async () => {
+  const { v, x, sr } = await page.evaluate(async (ms) => {
+    await S.espera(500);
+    const ya = S.espera(ms);
+    const [v, s] = await Promise.all([S.app.inputAmplifiers.gainNodes[0], undefined].map(n => S.graba(() => ya, n)));
+    return { v: Array.from(v.x), x: Array.from(s.x), sr: S.sr };
+  }, (2 * VUELTA + 0.5) * 1000);
+  const partes = alineada(v, sr, { de: x });
+  return page.evaluate(([partes, notas]) => {
+    const ondas = notas.map(n => Float32Array.from(partes[n]));
+    return { ...Object.fromEntries(notas.map((n, i) => [n, S.hz(ondas[i])])), niveles: ondas.map(o => S.db(S.rms(o))) };
+  }, [partes, NOTAS]);
 };
 let directa;
 /** Una vuelta entera de la voz de prueba, con la entrada cerrada: lo más que suena (dB). */

@@ -3097,6 +3097,67 @@ export default {
         }
       }
     },
+    'canta-la-nota': {
+      titulo: 'Canta la nota',
+      portada: 'Ponte auriculares, o el micrófono oirá también al Synthi. Cantas, y un oscilador canta tu nota.',
+      montado: 'Un oscilador da una nota fija. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Se te pedirá permiso para usar el micrófono. Tu voz no se envía a ninguna parte, y solo se graba si pones tú la grabadora.',
+      fin: {
+        titulo: 'Una melodía hecha voltaje',
+        texto: 'El conversor saca la altura; el seguidor, la fuerza. Con los dos, tu voz toca el Synthi entero. Prueba también con un silbido, y a llevar la altura a otros osciladores a la vez.',
+        dato: 'El manual de uso cuenta un mando que, por debajo de 5, daba la vuelta a la melodía. Es el de un Synthi anterior: el de Cuenca va de nada, en 0, a la nota justa, en 10.'
+      },
+      pasos: {
+        escuchar: {
+          titulo: 'Tu voz, al conversor',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de sonido, en el pupitre, a la izquierda.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (entrada 1) y la columna {columna} (conversor de altura). Si te preguntan por el micrófono, di que sí.',
+          dedo: 'Toca donde se cruzan la fila {fila} (entrada 1) y la columna {columna} (conversor de altura). Si te preguntan por el micrófono, di que sí.',
+          hecho: 'Cantas y el oscilador sigue en su nota. El conversor ya te oye: busca la nota que cantas y la convierte en un voltaje, más alto cuanto más aguda. Falta llevarlo a algún sitio.'
+        },
+        cantar: {
+          titulo: 'La nota, al oscilador',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, en el pupitre, a la derecha.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (conversor de altura) y la columna {columna} (frecuencia del oscilador 1). Y canta con una «u», notas largas.',
+          dedo: 'Toca donde se cruzan la fila {fila} (conversor de altura) y la columna {columna} (frecuencia del oscilador 1). Y canta con una «u», notas largas.',
+          hecho: 'El oscilador canta tu nota, y al callar se queda cerca de la última. Mejor una «u» que una «a», que lo confunde. ¿Salta en silencio? Baja un poco la entrada 1, en el panel 2.',
+          antes: 'Sin seguirte',
+          ahora: 'Que te siga'
+        },
+        encoger: {
+          titulo: 'La melodía, encogida',
+          nombre: 'el Range del conversor de altura',
+          donde: 'Brilla en el panel 4: es el mando Range del conversor de altura a voltaje (Pitch to Voltage Converter).',
+          raton: 'Baja Range de 10 a 5, y canta una nota grave y otra aguda.',
+          dedo: 'Baja Range de 10 a 5, y canta una nota grave y otra aguda.',
+          hecho: 'Te sigue, pero a pasos más cortos: si subes una octava, él sube media. En 10 va contigo, octava por octava; en 0 ni se mueve.',
+          antes: 'Volver a 10',
+          ahora: 'Ponerlo en 5'
+        },
+        'a-duo': {
+          titulo: 'A dos voces',
+          nombre: 'la frecuencia del oscilador 1',
+          donde: 'Brilla el mando negro del oscilador 1, el de la frecuencia.',
+          raton: 'He vuelto a poner Range en 10. Sube la frecuencia del oscilador 1 hasta 7, y sigue cantando.',
+          dedo: 'He vuelto a poner Range en 10. Sube la frecuencia del oscilador 1 hasta 7, y sigue cantando.',
+          hecho: 'Ahora canta más agudo que tú, y siempre a la misma distancia: hacéis un dúo. Mueve despacio ese mando y busca una distancia que te guste.',
+          antes: 'Al unísono',
+          ahora: 'A dos voces'
+        },
+        callar: {
+          titulo: 'Y se calla contigo',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, en el pupitre, a la derecha.',
+          raton: 'He vuelto al unísono, he cerrado el filtro y he llevado tu voz también al seguidor de envolvente. Haz clic en la fila {fila} (seguidor 1), columna {columna} (frecuencia del filtro 1), y canta.',
+          dedo: 'He vuelto al unísono, he cerrado el filtro y he llevado tu voz también al seguidor de envolvente. Toca la fila {fila} (seguidor 1), columna {columna} (frecuencia del filtro 1), y canta.',
+          hecho: 'Cantas y canta; callas y se calla. El conversor le dice qué nota, y el seguidor, cuándo y con cuánta fuerza. El manual los junta así, con la misma voz para los dos.',
+          antes: 'Siempre abierto',
+          ahora: 'Que calle contigo'
+        }
+      }
+    },
     'grabadora-de-gestos': {
       titulo: 'Una grabadora de gestos',
       portada: 'El secuenciador parece una grabadora, pero no graba sonidos: graba movimientos. Mueve un joystick, y él lo repetirá solo.',

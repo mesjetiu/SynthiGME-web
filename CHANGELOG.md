@@ -8,6 +8,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Tutorial «Canta la nota»** (☰ → Aprender): el conversor de altura a voltaje. Cantas, y un oscilador canta tu misma nota; con Range a la mitad, a pasos más cortos; más agudo que tú, a dos voces; y con el seguidor de envolvente,
+  se calla cuando te callas.
 - **Tutorial «La voz manda»** (☰ → Aprender): el seguidor de envolvente. Hablas, y un zumbido del Synthi se abre y se cierra con tu voz; del revés, se aparta cuando hablas; y al final, tu voz abre el filtro por el que pasa. Sin micrófono, los
   tutoriales que lo usan ya no cuentan que se oye tu voz al dar un paso por hecho.
 - **Tutorial «Tu voz en el Synthi»** (☰ → Aprender): el micrófono por la entrada 1, la voz tapada por el filtro y hecha de robot por el modulador de anillo. Si no hay micrófono o se niega el permiso, el tutorial

@@ -96,7 +96,7 @@ suelto, y Chromium 143, aquí, no da la cuenta (`playbackStats`). Hace falta otr
 
 ## La latencia, medida por el propio Synthi (27-dic-2026)
 
-`utils/pruebaLatencia.js`, sin botón todavía. Medido en el PC de casa, que no tiene tarjeta, con un PulseAudio de salida nula. Para saber si un detector sirve, un worklet que se para aposta 15, 40, 80, 150 o 300 ms:
+`utils/pruebaLatencia.js`, y su cara en Ajustes → Audio (`design/coste/latencia_cara.mjs` la recorre en los tres navegadores y en el escritorio). Medido en el PC de casa, que no tiene tarjeta, con un PulseAudio de salida nula. Para saber si un detector sirve, un worklet que se para aposta 15, 40, 80, 150 o 300 ms:
 
 | | ¿Hace caso del colchón que se pide? | ¿Se ven los huecos desde la página? |
 |---|---|---|
@@ -105,7 +105,7 @@ suelto, y Chromium 143, aquí, no da la cuenta (`playbackStats`). Hace falta otr
 | **WebKit para Linux** | **No**: siempre 3 ms | No: ni un parón de 300 ms se nota en el reloj. Safari, sin comprobar |
 
 - **El reloj no vale en Chromium**: recupera lo perdido, y con un parón de 150 ms no se atrasa nada. `getOutputTimestamp` no se probó como contador.
-- **Lo que se guarda en Ajustes no es lo que dice**: «interactive» son 12 ms; «balanced», 10 y no 25; «playback», 23 y no 50; «0.1», 102; «0.2», 186. Y lo que tarda en salir es más: en esta salida, `outputLatency` da entre 2,5 y 4 veces el colchón (32 ms con 12; 400 con 102).
+- **Lo que se guarda en Ajustes no era lo que decía** (corregido en F2b): «interactive» son 12 ms; «balanced», 10 y no 25; «playback», 23 y no 50; «0.1», 102; «0.2», 186. Y lo que tarda en salir es más: en esta salida, `outputLatency` da entre 2,5 y 4 veces el colchón (32 ms con 12; 400 con 102).
 - **Faltan valores entre 23 y 102**: frenado, el PC pidió 20, 32 y 41. La prueba mira 0.02, 0.03, 0.04, 0.06, 0.08 y 0.15 además.
 
 **Cómo mide**: un contexto por colchón, de menor a mayor, con la salida a cero y worklets del Synthi (siete voces de oscilador, filtro y canal, y dos ruidos). Dos segundos sin contar, seis de criba y treinta para confirmar: con siete huecos por minuto,

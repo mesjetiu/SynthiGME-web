@@ -8,7 +8,10 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
-- **La prueba de la latencia**, por dentro y todavía sin botón (`utils/pruebaLatencia.js`): busca en silencio el colchón de sonido más corto que aguanta el aparato, con módulos del Synthi trabajando. En los navegadores que no dejan elegirlo o no dicen sus huecos, contesta que no lo sabe.
+- **La mejor latencia para cada aparato** (☰ → Ajustes → Audio → «Buscar la mejor para este aparato»; en el escritorio, también en el menú Audio): una prueba en silencio que busca el colchón de sonido más corto
+  que aguanta sin cortes, con módulos del Synthi trabajando. Enseña por dónde va, se puede cancelar, y al acabar propone: solo cambia si se acepta. En los navegadores que no dejan elegir la latencia o no dicen sus cortes, lo explica
+  (`utils/pruebaLatencia.js`).
+- **Lo que tarda de verdad en sonar**, en Ajustes → Audio: lo dice el sonido en marcha, no lo elegido.
 - **Obras** (☰ → Aprender, al final): patches con interés musical, montados paso a paso desde el Synthi vacío. La primera, **«Viento y mar»**: una orilla hecha solo de ruido, con olas desiguales a un lado y, al otro, un viento que
   silba a rachas; se mueve sola, y al acabar dice qué tocar para hacerla propia. La segunda, **«Campana y gong»**: una campana que toca sola, sin compás y cada vez con otro metal, en una sala que le contesta, y de vez en cuando un gong.
   La tercera, **«Un bajo que se contesta»**: un bajo dice tres notas a un lado y otro le contesta enfrente, una octava más arriba, sin nada grabado.
@@ -243,6 +246,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Los 16 canales del escritorio no se abrían con la latencia en «segura» o «máxima»**: el segundo contexto recibía los segundos como texto, y eso es un error.
+- **Los nombres de las latencias decían milisegundos que no eran**: «equilibrada» ponía 25 y daba 10. Las tres que dependen del aparato van ahora sin cifra.
 - **Mantener el dedo en una tecla ya no abre el menú del teclado**, tampoco en su ventana: la nota sigue el tiempo que sea. El menú sale en la madera y el cuero, con la pulsación larga (ahora también en el iPhone) o el botón derecho,
   y desde ahí se elige el MIDI Learn de cualquiera de los dos teclados.
 - **En el móvil, el sonido con el secuenciador iba a saltos**: ahora se prepara con 100 ms de adelanto, en vez de 20. Quedan huecos sueltos, muchos menos; a cambio, el sonido tarda unos 80 ms más en responder al dedo (se elige en Ajustes → Audio).

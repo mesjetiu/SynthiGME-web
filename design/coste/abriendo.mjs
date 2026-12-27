@@ -4,6 +4,7 @@
 //   Los abre seguidos en la misma página: el primero, con el Synthi recién encendido; los demás, con el anterior puesto. Repetir uno en la lista dice
 //   si lo que cuesta es la primera vez o es siempre.    veces: páginas nuevas · PANTALLA=4 frena también lo que no es sonido
 //   ANTES='<código>'   se ejecuta en la página ya encendida, antes del primero: para probar qué pasa si algo se prepara o se quita
+//                      ANTES=@<fichero>, lo lee de ahí. Lo que deje en window.__antes, se dice
 //   CRONO=<fichero>    además, cronometra por dentro lo que tarda en crearse y en calcularse cada módulo (cronometro.mjs); se lee con primeras.mjs
 //   JS='--always-sparkplug …'   le da esas banderas al motor de JavaScript del navegador
 //   BLOQUES=1          además, los bloques más caros de cada apertura · CHROMIUM=<ruta> como en huecos.mjs
@@ -17,7 +18,8 @@ import { hilos } from './aplicacion.mjs';
 import { dentroDeUnGrupo, frenar } from './freno.mjs';
 import { ANTES_DE_LA_PAGINA, CABECERAS, cronometrar } from './cronometro.mjs';
 
-const { FRENO, PANTALLA, ANTES, BLOQUES, CRONO, JS, NUCLEO = '5' } = process.env;
+const { FRENO, PANTALLA, BLOQUES, CRONO, JS, NUCLEO = '5' } = process.env;
+const ANTES = process.env.ANTES?.replace(/^@(.+)$/, (_, f) => readFileSync(f, 'utf8'));
 const [web = '../../src', cuales = 'ritmo,secuencia,viento,ritmo,secuencia,viento', ms = '100', veces = '1'] = process.argv.slice(2);
 const espera = (t) => new Promise(r => setTimeout(r, t)), grupo = FRENO && dentroDeUnGrupo();
 const cache = `${homedir()}/.cache/ms-playwright`;
@@ -51,9 +53,9 @@ for (let v = 0; v < +veces; v++) {
     if (grupo) quitar = frenar(grupo, [hilo[0].split('/')[1]], { veces: +FRENO, nucleo: +NUCLEO });
     if (PANTALLA) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +PANTALLA });
     await espera(3000);
-    if (ANTES) { await page.evaluate(`(async () => { const app = window._synthApp, c = app.engine.audioCtx; ${ANTES} })()`); await espera(3000); }
+    if (ANTES) { await page.evaluate(`(async () => { const app = window._synthApp, c = app.engine.audioCtx; ${ANTES} })()`); await espera(3000); console.log(await page.evaluate(() => window.__antes) ?? ''); }
     const recoge = () => page.evaluate(() => new Promise(r => { window.__apunta.port.onmessage = (e) => r([...e.data]); window.__apunta.port.postMessage(0); }));
-    await recoge(); await crono?.();
+    await recoge(); if (CRONO) writeFileSync(`${CRONO}-${v}-antes.json`, JSON.stringify({ pedido: 0, l: await crono() }));
     for (const id of cuales.split(',')) {
       const huecos = () => page.evaluate(() => window._synthApp.engine.audioCtx.playbackStats?.underrunEvents);
       await espera(1000);

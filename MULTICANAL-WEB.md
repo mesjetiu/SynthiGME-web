@@ -115,6 +115,11 @@ La noche del 24 al 25-dic-2026: una tarjeta USB de 4 entradas y 4 salidas, en un
 **Lo que falló y se ha arreglado: el silencio largo.** Tras unos treinta segundos de silencio exacto, Chromium suelta la tarjeta y sigue con un reloj propio. La segunda tarjeta (Pan y envíos) solo se
 despertaba al llegarle sonido, y perdía de 0,3 a 0,6 s. Ahora el cruce deja pasar siempre una gota inaudible (1e-10, −200 dB) y ninguna se duerme: tras 40 s callado no falta nada y el desfase sigue en 0.
 
+**Con cada colchón de Ajustes** (27-dic-2026, misma tarjeta, cerrando y volviendo a abrir): con el más corto, 21,3 ms, «segura» y «máxima» se abren las 16 y las 12, cada una suena en su toma y con nada más en ella, sin ningún error, y `ritmo` va de uno a cuatro minutos sin huecos. Lo que tarda cada uno, en `design/coste/LEEME.md`.
+
+- **Abierto: con «segura» y «máxima» las dos tarjetas no salen a la vez.** Out 1-8 va por delante de Pan y envíos 1024 o 2048 muestras (21 o 43 ms), las trece aperturas con esos dos; dentro de una apertura no cambia. Con el más corto y con 21,3, **0 en seis de seis**. Es uno o dos bloques enteros del sistema (forzado a 1024). Pasaba ya antes de los bloques de 256 y 512, y desde la página no se ve: el cruce no da faltas.
+- **Las entradas pierden alguna muestra al enlazarles un cable** (dos faltas con el más corto; de una a seis, las de micrófono, con «segura» y «máxima»). Ya enlazadas, ninguna en cuatro minutos.
+
 En **Windows** (la web publicada):
 - **Edge**: la tarjeta de 4, elegida como «1-4», da sus **4 canales**, y las 16 salidas del Synthi llegan cada una al suyo. Cambiar de tarjeta sonando no corta. Windows la enseña también partida en 1-2 y 3-4.
 - Un cable virtual de 16 canales, en Edge, da solo 2 y no suena; con una página vacía pasa igual, así que no es del Synthi. **Los 16 canales por la web en Windows siguen sin ver.**

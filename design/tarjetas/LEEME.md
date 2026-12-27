@@ -34,3 +34,7 @@ Los guiones corren en el ordenador de trabajo y manejan, por un túnel de ssh, u
 - **`pw-cat` 1.6 no graba coma flotante en `.wav`**: `--raw`. Y las salidas nacen en silencio: hay que abrirlas.
 - **MIDI**: la aplicación ve los aparatos del sistema, y con «MIDI Learn» una nota de prueba hunde y suelta la tecla. La primera nota, la que asigna, no suena.
 - **OSC**: salir, sale siempre. Lo que entra de otro aparato pide el puerto 57121/udp abierto en el cortafuegos, si lo hay; lo que responde por el mismo camino pasa igual.
+- **`latencia_app.mjs`** la cierra y la abre con cada colchón, con los 16 o en estéreo, y mira las tomas, el desfase, lo que tarda (con `reloj.py` allí), la prueba de Ajustes y `ritmo`. **`aplicacion.mjs` ya no vale para los tonos**: los mete en los canales de salida, que sin ningún pin están desenchufados, y no sale nada; lo de activar el multicanal sigue valiendo.
+- **Una grabadora, con un nombre nuevo cada vez**: la regleta de la aplicación recuerda los cables por nombre y se los vuelve a poner a la siguiente que se llame igual («File exists», y notas de más).
+- **`getOutputTimestamp`, con los 16, se va más de medio segundo**: no sirve para medir después de cambiar de tarjeta.
+- **Compilar el AppImage en el propio ordenador** son unos segundos y no espera el turno de casa: llevar el árbol, `node` y las cachés de Electron y electron-builder a `/tmp`, con un `npx` de tres líneas.

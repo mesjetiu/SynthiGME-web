@@ -118,7 +118,7 @@ como dio `secuencia` en el móvil, en seis segundos se escapan la mitad de las v
 - **Donde va holgado se repite; en el límite baila un escalón arriba o abajo**, y falta saber cuánto es del freno, que es irregular. Allí conviene pasarla dos veces y quedarse con el mayor.
 - **Silencio**: grabada la salida, abrir y cerrar incluidos, ni un byte distinto de cero (82 s).
 - **Con el Synthi sonando** gastan los dos, cada uno en su hilo. En una de las cuatro pasadas con `ritmo`, el Synthi tuvo un hueco; en las otras, ninguno. No se sabe si fue la prueba: antes de un concierto, no durante.
-- **Sin probar**: Android, el escritorio con una tarjeta de verdad y Safari. Sin comparar con el banco de huecos de `ritmo` y el freno proporcional.
+- **Sin probar**: Android y Safari. El escritorio con una tarjeta de verdad, más abajo. Sin comparar con el banco de huecos de `ritmo` y el freno proporcional.
 
 **Con una tarjeta de verdad, en Windows** (Edge 159, Ryzen 7 de 16 hilos, interfaz USB de 4 salidas y cable virtual de 16 canales; `design/tarjetas/latencia.mjs`, con la web publicada). Había abierto un programa de órgano que gasta alrededor de un 23 % de un núcleo. `ritmo`, un minuto o medio, con el Synthi casi mudo:
 
@@ -144,6 +144,32 @@ como dio `secuencia` en el móvil, en seis segundos se escapan la mitad de las v
 
 - **`outputLatency` da de 65 a 78 ms con 10,7, y de 81 a 85 con 21,3**: unos 60 más que el colchón, y baila 13 entre lecturas; en Windows eran 32 fijos. PipeWire tenía forzado un bloque de 1024 muestras (21,3 ms) en todo el sistema (`clock.force-quantum`), y no se ha tocado: sin él podría ser menos. Aquí, acortar el colchón no es donde más se gana.
 - **Para el escritorio con esa tarjeta**: hay `systemd-run --user`; no hay ningún Chromium instalado (se llevó el de Playwright, sin instalar); la tarjeta da 4 salidas y 4 entradas, a 48000 y 32 bits, y PipeWire las reparte en dos parejas (`Line1`, la de salida, y `Line2`). Sin ventana y con la gráfica, la página no llegó a cargar (un intento, sin buscar por qué); con `--use-angle=swiftshader`, sí.
+
+**En la aplicación de escritorio, con la misma tarjeta** (AppImage con Electron 45, el mismo Linux, con el programa de órgano abierto; `design/tarjetas/latencia_app.mjs`, 27-dic-2026):
+
+| | La prueba propone | `ritmo` con lo propuesto, 60 s | Con otros colchones |
+|---|---|---|---|
+| Estéreo, dos veces y otra desde el menú | **10,7 ms, las tres**, en 39-41 s | 0 huecos | 21,3: 0 en 30 s |
+| Los 16 canales, dos veces y otra desde el menú; y una con «segura» y otra con «máxima» puestas | **10,7 ms, las cinco**, en 39-41 s | 0 huecos en las dos tarjetas, 0 faltas en el cruce y en las entradas | 21,3: 0 en 60 s; «segura»: 0 en 240; «máxima»: 0 en 60 |
+
+Con los 16 encendidos, la prueba sale por la tarjeta de Out 1-8, que es la que usa el Synthi, y no le quita nada.
+
+**Lo que tarda de verdad** (la mediana de 26 chasquidos, con la hora del sistema a los dos lados: desde que se pide hasta que PipeWire lo da a la tarjeta):
+
+| Colchón | `outputLatency` | De verdad, hasta la tarjeta | Salir por Out 1 y volver por input_amp_1 |
+|---|---|---|---|
+| Estéreo, 10,7 | 77 | **53** | |
+| Estéreo, 21,3 | 87 | **70** | |
+| Los 16, 10,7 | 39 | **77** | 88 |
+| Los 16, 21,3 | 56 | **98** | 115 |
+| Los 16, «segura» (101) | 295 | **452** | 530 |
+| Los 16, «máxima» (171) | 480 | **736** | 840 |
+
+- **Falta la cola de la tarjeta**, unos 54 ms más: el controlador dice tener de 1.570 a 2.600 muestras por delante. Así, de pedir una nota a oírla, en estéreo y con 10,7, serían **unos 107 ms**. Es lo que dice el controlador: no se ha comprobado con un micrófono ni con un cable.
+- **Cuánto es del bloque forzado a 1024**: de esas 2.600 muestras, 1.024 (21 ms) son el bloque. Las otras 1.570 (33 ms) son margen que ya había antes de escribirlo, y no se sabe si bajaría con un bloque menor. En los 53 de antes de la tarjeta tampoco se ha separado: habría que quitar el bloque forzado, y no se ha tocado.
+- **Lo que añaden los 16**: 24 ms, y son justo las 1.152 muestras del cruce.
+- **La cifra de `outputLatency` no vale con los 16**: acaba en la tarjeta de la aplicación y no cuenta el cruce ni la de verdad. Dice 39 donde son más de 77. Es la que Ajustes enseña como lo que tarda en sonar. En estéreo se queda corta en unos 30, si el controlador no miente.
+- **Matando el servidor de sonido de la aplicación** a los cinco segundos, la prueba no propone nada y lo dice.
 
 **Un sonido que se cae no tiene huecos** (`design/coste/latencia_caida.mjs`, Chromium 156). Tirándolo a los cinco segundos, la prueba de antes proponía ese mismo colchón las cuatro veces: parando el contexto, matando el proceso de sonido (el mismo aviso que en Windows, y el estado sigue siendo «running») y parando el servidor de sonido. El reloj se quedaba clavado 34 s y el contador, en cero.
 

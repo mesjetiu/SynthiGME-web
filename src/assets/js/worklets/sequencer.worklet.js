@@ -279,7 +279,15 @@ class SequencerProcessor extends AudioWorkletProcessor {
     this._outputsBefore.set(this._currentOutputs);
     this._outputsChanged = false;
 
+    // Casi nunca pasa nada: hasta el próximo flanco solo corre el reloj, y se hace de un tirón. La muestra en que cambia
+    // algo va como siempre. Da lo mismo que ir de una en una: tests/worklets/suenaIgual.test.js
     for (let i = 0; i < blockSize; i++) {
+      if (this._papel !== 'seguidor') {
+        const hasta = this._hastaElFlanco(inputs, i, blockSize);
+        this._correrReloj(clockChannel, i, hasta);
+        if (hasta === blockSize) break;
+        i = hasta;
+      }
       this._avanzar(i, inputs);
       if (this._outputsChanged) {
         this._writeOutputs(output, this._outputsBefore, from, i);
@@ -296,6 +304,49 @@ class SequencerProcessor extends AudioWorkletProcessor {
     output[CH_CLOCK_RATE].fill(this._clockRateKnobVoltage * this._clockRate / 10 / DIGITAL_TO_VOLTAGE);
 
     return true;
+  }
+
+  /**
+   * La primera muestra, de `desde` a `fin`, en que una entrada de pulsos se dispara o se rearma (o `fin`), con lo que
+   * esperaba cada una ya descontado hasta ahí. Los umbrales, los de _advanceClock y _checkExternalTransport.
+   */
+  _hastaElFlanco(inputs, desde, fin) {
+    let hasta = this._runClock
+      ? this._flanco(inputs[0]?.[0], 0, desde + this._extClockBlanking, fin, this._extClockArmed)
+      : this._flanco(null, STOP_CLOCK_VOLTAGE, desde + this._extClockBlanking, fin, this._extClockArmed);
+    for (let k = INPUT_RESET; k <= INPUT_STOP; k++) {
+      hasta = this._flanco(inputs[k]?.[0], 0, desde + this._extTransportBlanking[k], hasta, this._extTransportArmed[k]);
+    }
+    const pasan = hasta - desde;
+    this._extClockBlanking = Math.max(0, this._extClockBlanking - pasan);
+    for (let k = INPUT_RESET; k <= INPUT_STOP; k++) {
+      if (this._extTransportBlanking[k] > 0) this._extTransportBlanking[k] = Math.max(0, this._extTransportBlanking[k] - pasan);
+    }
+    return hasta;
+  }
+
+  /** Dónde cambia una entrada, mirándola desde `i`; sin pin, vale siempre `quieta` voltios. */
+  _flanco(entrada, quieta, i, fin, armada) {
+    const alto = this._extClockThreshold, bajo = this._extClockLowThreshold;
+    if (!entrada) return i < fin && (armada ? quieta >= alto : quieta < bajo) ? i : fin;
+    if (armada) {
+      for (; i < fin; i++) if (entrada[i] * DIGITAL_TO_VOLTAGE >= alto) return i;
+    } else {
+      for (; i < fin; i++) if (entrada[i] * DIGITAL_TO_VOLTAGE < bajo) return i;
+    }
+    return fin;
+  }
+
+  /** El reloj de dentro, solo, y lo que sale de él. */
+  _correrReloj(canal, desde, hasta) {
+    const paso = this._clockFreq / sampleRate, alto = this._keyOnVoltage / DIGITAL_TO_VOLTAGE;
+    let fase = this._clockPhase;
+    for (let i = desde; i < hasta; i++) {
+      fase += paso;
+      if (fase >= 1) fase -= 1;
+      canal[i] = fase >= 0 && fase < 0.5 ? alto : 0;
+    }
+    this._clockPhase = fase;
   }
 
   /** Mientras estaba apartado el reloj no ha parado: se le suma lo que ha pasado. */

@@ -262,7 +262,7 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
   Son unos 15 ms en las cuarenta primeras llamadas; por 3,6, unos 55, que es el tamaño del atasco. De la 41 en adelante hay más ruido que señal.
 - **Los bloques sueltos de 15 a 30 ms no son crear módulos**: salen también con el sonido ya puesto y en módulos cualesquiera. Sin freno, los tirones no pasan de unos 11 ms. Parecen del freno o del PC; sin probar.
 
-**Calentar ayuda, pero no basta.** `calienta.js` hace sonar 0,8 s, callado y de uno en uno, oscilador, ruido, los dos filtros, una envolvente y un canal, y los acaba con `stop`; el gasto ya puesto queda igual (53). El peor de los primeros catorce colchones, con freno a 3,6, en frío y caliente alternados:
+**Calentar seis módulos sueltos ayuda, pero no basta** (los sonidos enteros, sí: abajo). `calienta.js` hace sonar 0,8 s, callado y de uno en uno, oscilador, ruido, los dos filtros, una envolvente y un canal, y los acaba con `stop`; el gasto ya puesto queda igual (53). El peor de los primeros catorce colchones, con freno a 3,6, en frío y caliente alternados:
 
 | | `ritmo`, en frío | `ritmo`, caliente | `secuencia`, en frío | `secuencia`, caliente |
 |---|---|---|---|---|
@@ -274,7 +274,26 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 - **Por eso no hay nada en `src/`**, y **no permite bajar el colchón**. Por dentro, en una página, las cinco primeras llamadas pasan de 31 a 15 ms de más y el resto queda parecido.
 - **Sin explicar**: qué parte de lo que queda es código que no se calentó y qué parte es ruido del banco. Faltaban el secuenciador, el eco y los caminos de verdad de cada módulo (la envolvente, el oscilador y el filtro hacen cuentas distintas según lo que les entra). La recogida de basura sigue sin mirar.
 
-**Lo siguiente**: calentar con los sonidos mismos. Abrir `ritmo` y `secuencia` enteros, callados, y luego medirlos, dice lo más que se puede ganar; si llega a 57-67, copiar esos caminos en `calienta.js` de uno en uno hasta dar con los que faltan. Antes de llevarlo a `src/`: lo que tarda en encender y la memoria, que no se han medido.
+**El tope: calentar los sonidos enteros sí llega** (F1e3d, 27-dic-2026). `tope.js` abre `ritmo` y `secuencia` de verdad, sin que salga nada por los altavoces, lo deja todo como de fábrica, y luego se abren los dos midiendo. El peor de los primeros catorce colchones, 93 ms, freno a 3,6, páginas nuevas y alternadas:
+
+| | `ritmo` | media | `secuencia`, detrás | media |
+|---|---|---|---|---|
+| En frío | 77 · 148 · 100 · 113 · 111 · 109 · 103 · 110* | 109 | 105 · 105 · 118 · 94 · 90 · 110 · 114 · 124* | 108 |
+| Calentados, 5 s cada uno | 62 · 62 · 64 · 63 · 99 · 83 · 81* · 60 | 72 | 63 · 65 · 64 · 64 · 61 · 77 · 86 · 66 | 68 |
+| En frío, segunda tanda | 110 · 122 · 110 | 114 | 114 · 103 · 127 | 115 |
+| Calentados, 1 s cada uno | 65 · 60 · 74 · 69 · 67 · 71 | 68 | 63 · 63 · 63 · 65 · 78 · 58 | 65 |
+| Calentados, 0,15 s cada uno | 66 · 71 · 90 · 133 · 83 · 83 | 88 | 61 · 66 · 87 · 68 · 81 · 65 | 71 |
+
+  (*) con el PC ocupado, 81-104 % de un núcleo; en las demás, de 0 a 31. Quitándolas, las medias se mueven dos puntos o menos. Ya puestos, el gasto es el mismo: 50-61. Huecos, cero en todas, también en frío.
+
+- **Merece la pena**: con un segundo por sonido se queda casi en lo de la segunda vez (57-67), y ninguna de las doce pasa de 78. Con 0,15 s se gana mucho, pero `ritmo` no siempre. Los tiempos son los pedidos: hay además tres segundos de reposo tras volver a lo de fábrica.
+- **No está medido que permita bajar el colchón**: solo se ha probado con 93 ms.
+- **La causa no ha quedado comprobada.** Forzar al motor a compilar antes no baja el atasco: `ritmo`, la primera vez, 127 · 111 · 90 · 141 · 97 normal (media 113); 115 · 127 · 111 · 164 · 124 con `--always-sparkplug --no-lazy-feedback-allocation` (128); 132 · 142 · 182 · 100 · 121 bajando además los umbrales de los otros dos compiladores (135). No la descarta, que compilar antes también cuesta; pero «código sin optimizar» sigue siendo deducción.
+- **Sin separar**: al calentar así, los módulos quedan además creados y colocados. No se sabe si lo que vale es el código usado o que los nodos ya existan; si fuera lo segundo, calentar copias sueltas no serviría nunca, y explicaría que `calienta.js` se quedara a medias.
+
+**Lo siguiente** (no hay nada en `src/`): 1) apuntar qué worklets nacen al abrir cada sonido, y calentar copias de esos mismos, con sus opciones y lo que les entra, para separar las dos cosas; 2) con lo que salga, el arreglo más sencillo, al encender, callado y sin tocar lo que el usuario tenga puesto; `tope.js` no vale tal cual, que cambia los mandos, el historial y lo guardado; 3) medir lo que añade al encendido, la memoria y el gasto en reposo, y repetir con 44 y 55 ms, que es lo que dirá si el colchón puede bajar.
+
+    ANTES="$(cat design/coste/tope.js)" FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100
 
 **`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Baja el gasto: más abajo, «Bloques de 512».
 

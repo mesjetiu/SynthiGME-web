@@ -354,6 +354,47 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 
     ANTES=@design/coste/girar.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100      # con el parche puesto; con A_MEDIAS=<ms>, sin esperar a que acabe
 
+**El techo: con el atasco quitado, qué colchón aguantaría** (F1e3g1, 27-dic-2026). Chromium, freno a 3,6, páginas nuevas, ocho de cada, alternadas; la web, la de a10f935e en todas. El peor de los primeros catorce colchones, en % de lo que dura; las copias son las apuntadas (`usado.js`):
+
+| Colchón de verdad (pedido) | `ritmo`, en frío | con copias | `secuencia`, en frío | con copias |
+|---|---|---|---|---|
+| 46 ms (44) | 126 · 181 · 184 · 195 · 154 · 158 · 161 · 172, media **166** | 83 · 103 · 71 · 71 · 74 · 85 · 85 · 76, media **81** | 113 · 140 · 124 · 149 · 94 · 131 · 119 · 172, media **130** | 69 · 113 · 71 · 64 · 90 · 74 · 74 · 83, media **80** |
+| 55 ms (55) | 147 · 128 · 174 · 149 · 151 · 109 · 88 · 101, media **131** | 105 · 80 · 75 · 73 · 94 · 75 · 71 · 98, media **84** | 149 · 113 · 113 · 168 · 130 · 155 · 111 · 96, media **129** | 88 · 75 · 69 · 98 · 67 · 67 · 65 · 90, media **77** |
+| 73 ms (70) | 115 · 126 · 134 · 105 · 93 · 102 · 126 · 95, media **112** | 72 · 62 · 72 · 105 · 92 · 63 · 66 · 62, media **74** | 126 · 115 · 95 · 80 · 113 · 95 · 141 · 85, media **106** | 69 · 82 · 70 · 103 · 76 · 67 · 62 · 66, media **74** |
+| 102 ms (100), lo de hoy en los móviles | 88 · 106 · 102 · 106 · 93 · 90 · 124 · 103, media **102** | 75 · 86 · 68 · 86 · 70 · 70 · 91 · 73, media **77** | 91 · 103 · 75 · 82 · 112 · 115 · 84 · 106, media **96** | 65 · 66 · 71 · 97 · 68 · 61 · 76 · 63, media **71** |
+
+Los huecos, y los colchones que llegan tarde cuando ya ha pasado lo de abrir (de 1,5 a 6 s), sumando las 16 aperturas:
+
+| | Huecos, en frío | con copias | Tarde, pasado el arranque, en frío | con copias |
+|---|---|---|---|---|
+| 46 ms | 1 (`ritmo`) | 0 | 12 | 14 |
+| 55 ms | 0 | 1 (`secuencia`, a los 5,4 s de abrirlo) | 13 | 15 |
+| 73 ms | 0 | 0 | 1 | 3 |
+| 102 ms | 0 | 0 | 0 | 0 |
+
+  Ya puestos, 46-50 en todas. Otros procesos, de 0 a 35 % de un núcleo (42 en una).
+
+- **Los huecos no deciden nada**: uno en frío y uno con copias. El banco no da huecos bastantes ni con 46 ms, así que **no está probado que el arreglo quite cortes que se oigan**; lo que se ve es margen.
+- **El margen sí crece, y mucho**: con copias, 46 ms van al abrir más holgados (81 y 80) que hoy 102 en frío (102 y 96).
+- **Pero por debajo de 73 queda otra cosa**: colchones sueltos que se pasan de 100 sin haber abierto nada, igual con copias que sin ellas. Con 102 no hay ninguno. De qué son, sin mirar. El único hueco con copias fue uno de esos.
+- **Lo que se propone**: seguir con el arreglo, y **probar 73 ms (pedir 70) en un móvil**, no 55 ni 44. Es un cuarto menos que hoy, no la mitad. Antes de bajar más hay que saber de dónde salen esos sueltos. No se cambia nada de fábrica por esto: el banco se parece al móvil en el orden, no en las cifras.
+
+**La llave no estropea las copias a mano**: con 102 ms, ocho páginas de cada, en la misma web con el parche puesto, alternadas (`mano.js` las llama con el motor en marcha; `girar.js`, tras pararlo y reanudarlo). En frío y apuntadas, las de la última fila de arriba:
+
+| Copias a mano | `ritmo` | media | `secuencia`, detrás | media |
+|---|---|---|---|---|
+| Sin girar la llave | 80 · 74 · 72 · 63 · 66 · 78 · 65 · 106 | 76 | 92 · 90 · 113 · 81 · 74 · 80 · 79 · 90 | 87 |
+| Girándola | 90 · 71 · 113 · 67 · 63 · 71 · 74 · 73 | 78 | 73 · 107 · 79 · 72 · 118 · 77 · 100 · 85 | 89 |
+
+- Entre una y otra no se distingue nada. **En `ritmo`, además, las de mano valen lo mismo que las apuntadas** (76 y 78, contra 77).
+- **Lo que les falta está en `secuencia`**: 87 y 89, contra 71. Juntando las 16 a mano, la diferencia sería casualidad una vez de cada cien. Es lo que hay que buscar partiendo lo apuntado: lo de `secuencia`, o el paso de un sonido al otro, que las de mano no hacen (sueltan una y montan la otra).
+
+**Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
+
+- **Sin medir**: colchones entre 73 y 102; las copias a mano con menos de 102; los colchones cortos con la web de después de quitar los repartos a cero; otros sonidos, los teclados tocados con las manos, Firefox, WebKit, el escritorio y ningún móvil.
+
+    FRENO=3.6 CERROJO=<fichero> design/coste/alternadas.sh <salida> 8 "frio|44|" "apuntadas|44|@<carpeta>/calentar.js" …      # y peores.mjs <salida>
+
 **`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Baja el gasto: más abajo, «Bloques de 512».
 
 ## Entre módulo y módulo: qué ganancias sobran (F1g1, 27-dic-2026)
@@ -602,6 +643,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
 - `huecos.mjs`: los huecos con cada colchón, y `--validar`. `freno.mjs`: el freno que usa; solo, se mide a sí mismo.
 - `abriendo.mjs`: lo que tarda cada colchón al abrir un sonido; repitiéndolo en la lista, si cuesta siempre o solo la primera vez.
+- `alternadas.sh`: páginas nuevas de `abriendo.mjs`, alternando condiciones, con el cerrojo por vueltas. `mano.js`: las copias a mano, sin girar la llave.
 - `traza.mjs`: en qué se va, función a función.
 - `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.
 - `chasquidos.mjs`: los escalones.

@@ -40,13 +40,13 @@ for (let v = 0; v < +veces; v++) {
   const { page, cerrar } = await abrir({ web, almacen: { 'synthigme-latency-mode': String(ms / 1000) }, ...(CRONO && { antes: ANTES_DE_LA_PAGINA, cabeceras: CABECERAS }) });
   let quitar;
   try {
-    const porTanda = await page.evaluate(async (apunta) => {
+    const [porTanda, kHz] = await page.evaluate(async (apunta) => {
       const app = window._synthApp; await app.ensureAudio(); const c = app.engine.audioCtx; await c.resume(); await app.engine.ensureWorkletReady();
       await c.audioWorklet.addModule(URL.createObjectURL(new Blob([apunta], { type: 'text/javascript' })));
       const n = window.__apunta = new AudioWorkletNode(c, 'apunta', { numberOfInputs: 0 }); n.connect(c.destination);
       document.addEventListener('synth:patchPuesto', () => { window.__puesto = Date.now(); });
       new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__larga = Math.max(window.__larga ?? 0, e.duration); }).observe({ type: 'longtask' });
-      return Math.round(c.baseLatency * c.sampleRate / 128);
+      return [Math.round(c.baseLatency * c.sampleRate / 128), c.sampleRate / 1000];
     }, APUNTA);
     const crono = CRONO && await cronometrar(page);
     const hilo = [...hilos()].filter(([, h]) => /Realtime Audio/.test(h.nombre)).sort((a, b) => b[1].ns - a[1].ns)[0];
@@ -57,7 +57,7 @@ for (let v = 0; v < +veces; v++) {
     const recoge = () => page.evaluate(() => new Promise(r => { window.__apunta.port.onmessage = (e) => r([...e.data]); window.__apunta.port.postMessage(0); }));
     await recoge(); if (CRONO) writeFileSync(`${CRONO}-${v}-antes.json`, JSON.stringify({ pedido: 0, l: await crono() }));
     for (const id of cuales.split(',')) {
-      const huecos = () => page.evaluate(() => window._synthApp.engine.audioCtx.playbackStats?.underrunEvents);
+      const huecos = () => page.evaluate(() => { const s = window._synthApp.engine.audioCtx.playbackStats; return [s?.underrunEvents, s?.underrunDuration * 1000]; });
       await espera(1000);
       const h = await huecos(), ajeno = otros(), desde = process.hrtime.bigint();
       const pedido = await page.evaluate((id) => { window.__larga = 0; const t = Date.now(); document.dispatchEvent(new CustomEvent('synth:sonidos', { detail: { id } })); return t; }, id);
@@ -70,10 +70,10 @@ for (let v = 0; v < +veces; v++) {
       for (let i = 1; i < b.length; i++) esperas[b[i][0] % porTanda] += b[i][1] - b[i - 1][1] > 0.15 * ms ? 1 : 0;
       const cero = esperas.indexOf(Math.max(...esperas)), tandas = [];
       for (let i = b.findIndex(x => x[0] % porTanda === cero); i + porTanda <= b.length; i += porTanda) {
-        const q = b.slice(i, i + porTanda); tandas.push({ t: q[0][1] - pedido, dura: 100 * (q.at(-1)[1] - q[0][1]) * porTanda / (porTanda - 1) / (porTanda * 128 / 48), q });
+        const q = b.slice(i, i + porTanda); tandas.push({ t: q[0][1] - pedido, dura: 100 * (q.at(-1)[1] - q[0][1]) * porTanda / (porTanda - 1) / (porTanda * 128 / kHz), q });
       }
       const tras = tandas.filter(x => x.t + 100 > 0), normal = tras.slice(-30).map(x => x.dura).sort((x, y) => x - y)[15];
-      console.log(`${id.padEnd(10)} ${String(z - h).padStart(3)} huecos · tandas de ${(porTanda * 128 / 48).toFixed(0)} ms, en %: ${tras.slice(0, 14).map(x => x.dura.toFixed(0).padStart(3)).join(' ')} … normal ${normal?.toFixed(0)}, de más de 100: ${tras.filter(x => x.dura > 100).map(x => `${x.t} ms`).slice(0, 8).join(', ') || 'ninguna'} · puesto a los ${puesto - pedido} ms, pantalla parada ${larga.toFixed(0)} · compañía ${compañia.toFixed(0)}`);
+      console.log(`${id.padEnd(10)} ${String(z[0] - h[0]).padStart(3)} huecos (${(z[1] - h[1]).toFixed(0)} ms) · tandas de ${(porTanda * 128 / kHz).toFixed(0)} ms, en %: ${tras.slice(0, 14).map(x => x.dura.toFixed(0).padStart(3)).join(' ')} … normal ${normal?.toFixed(0)}, de más de 100: ${tras.filter(x => x.dura > 100).map(x => `${x.t} ms`).slice(0, 8).join(', ') || 'ninguna'} · puesto a los ${puesto - pedido} ms, pantalla parada ${larga.toFixed(0)} · compañía ${compañia.toFixed(0)}`);
       if (CRONO) { const l = await crono(); writeFileSync(`${CRONO}-${v}-${id}-${pedido}.json`, JSON.stringify({ pedido, porTanda, cero, ms, l })); }
       if (BLOQUES) { const caros = b.slice(1).map((x, i) => [x[1] - b[i][1], x[1] - pedido, x[0] % porTanda === cero]).filter(x => !x[2] && x[1] > 0).sort((x, y) => y[0] - x[0]).slice(0, 8); console.log('           bloques más caros: ' + caros.map(x => `${x[0]} ms (a los ${x[1]})`).join(', ')); }
     }

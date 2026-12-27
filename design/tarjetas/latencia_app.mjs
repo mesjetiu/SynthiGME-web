@@ -4,6 +4,7 @@
 //     modo:stereo                     por el desplegable de Ajustes
 //     abrir[:0.1]                     cerrar, y volver a abrir con ese colchón, elegido en el desplegable de Ajustes
 //     tomas                           con los 16: las salidas y las doce entradas, cada una en lo suyo, y las faltas del cruce
+//     cerrar                          y dejarla cerrada
 //     desfase                         con los 16: las muestras que se llevan las dos tarjetas
 //     tarda                           lo que tarda de verdad, y lo que dice
 //     prueba[:menu]                   «Buscar la mejor para este aparato»: por Ajustes, o por el menú de la aplicación
@@ -127,6 +128,7 @@ const PASOS = {
   /** Lo de Out 1 y lo de Pan 1-4, que van por tarjetas distintas, ¿a la vez? El mismo chasquido por las dos. */
   // Con el modo elegido ya, sin pasar por Ajustes: vale para la siguiente apertura
   async guardar(par) { const [k, v] = par.split('='); await p.evaluate(([k, v]) => localStorage.setItem(`synthigme-${k}`, v), [k, v]); },
+  async cerrar() { await cerrar(); },
   async desfase() {
     await p.evaluate(() => { const e = window._synthApp.engine, c = e.audioCtx, s = window.__chasquido = c.createBufferSource(); s.buffer = c.createBuffer(1, 48000, 48000); s.buffer.getChannelData(0)[0] = 0.5; s.loop = true; s.connect(e.merger, 0, 0); s.connect(e.merger, 0, 4); s.start(); });
     await espera(2000);

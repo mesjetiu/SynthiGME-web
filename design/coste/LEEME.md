@@ -94,6 +94,34 @@ Suena igual: con las tomas sueltas o a ceros, el secuenciador y la envolvente da
 **El PC frenado todavía no sirve de banco para el colchón.** Con `FRENO` 4 y 6, `ritmo` va al 100 % del reloj con cualquier colchón, de 10 a 100 ms, antes y ahora; con 8 se hunde con todos (del 60 al 85 %, sin orden). El reloj no ve un hueco
 suelto, y Chromium 143, aquí, no da la cuenta (`playbackStats`). Hace falta otra manera de contarlos; y el freno reparte el tiempo a trozos de un milésimo, que no es lo que hace un móvil al pasar el hilo de un núcleo grande a uno pequeño.
 
+## La latencia, medida por el propio Synthi (27-dic-2026)
+
+`utils/pruebaLatencia.js`, sin botón todavía. Medido en el PC de casa, que no tiene tarjeta, con un PulseAudio de salida nula. Para saber si un detector sirve, un worklet que se para aposta 15, 40, 80, 150 o 300 ms:
+
+| | ¿Hace caso del colchón que se pide? | ¿Se ven los huecos desde la página? |
+|---|---|---|
+| **Chromium 156 y 148** | Sí: de 3 a 186 ms | **`playbackStats`, sí**: ninguno sin parones o si el parón cabe en el colchón. Llega con hasta un segundo de retraso. El 143 no lo trae |
+| **Firefox** | **No**: 45 ms de salida, se pida lo que se pida, y `baseLatency` a 0 | Por el reloj, sí: un parón de 80 ms lo atrasa 63, y no lo recupera. La prueba no lo usa, porque no hay nada que elegir |
+| **WebKit para Linux** | **No**: siempre 3 ms | No: ni un parón de 300 ms se nota en el reloj. Safari, sin comprobar |
+
+- **El reloj no vale en Chromium**: recupera lo perdido, y con un parón de 150 ms no se atrasa nada. `getOutputTimestamp` no se probó como contador.
+- **Lo que se guarda en Ajustes no es lo que dice**: «interactive» son 12 ms; «balanced», 10 y no 25; «playback», 23 y no 50; «0.1», 102; «0.2», 186. Y lo que tarda en salir es más: en esta salida, `outputLatency` da entre 2,5 y 4 veces el colchón (32 ms con 12; 400 con 102).
+- **Faltan valores entre 23 y 102**: frenado, el PC pidió 20, 32 y 41. La prueba mira 0.02, 0.03, 0.04, 0.06, 0.08 y 0.15 además.
+
+**Cómo mide**: un contexto por colchón, de menor a mayor, con la salida a cero y worklets del Synthi (siete voces de oscilador, filtro y canal, y dos ruidos). Dos segundos sin contar, seis de criba y treinta para confirmar: con siete huecos por minuto,
+como dio `secuencia` en el móvil, en seis segundos se escapan la mitad de las veces y en treinta casi ninguna. El margen está en la carga: 23,7 % de un núcleo contra 13,4 de `ritmo`, a la vez. Tarda unos 40 s si vale el primero, y de medio minuto a uno y pico si no.
+
+| Chromium 156 | Resultado |
+|---|---|
+| Sin freno, dos veces, y otra con `ritmo` sonando | 12 ms las tres |
+| `FRENO=2` (el navegador en un núcleo, con dos estorbos), tres veces | **41, 20 y 32 ms** |
+| `FRENO=3` y `4`, tres veces cada uno | ninguno aguanta, las seis |
+
+- **Donde va holgado se repite; en el límite baila un escalón arriba o abajo**, y falta saber cuánto es del freno, que es irregular. Allí conviene pasarla dos veces y quedarse con el mayor.
+- **Silencio**: grabada la salida, abrir y cerrar incluidos, ni un byte distinto de cero (82 s).
+- **Con el Synthi sonando** gastan los dos, cada uno en su hilo. En una de las cuatro pasadas con `ritmo`, el Synthi tuvo un hueco; en las otras, ninguno. No se sabe si fue la prueba: antes de un concierto, no durante.
+- **Sin probar**: una tarjeta de verdad, Windows, Android, el escritorio y Safari. Sin comparar con el banco de huecos de `ritmo` y el freno proporcional.
+
 ## Cada módulo
 
 Uno solo, sin contar lo que pone el navegador. «Antes», donde ha cambiado.
@@ -161,4 +189,5 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `aplicacion.mjs` con `GRAFO=origen`: además, qué línea del Synthi crea cada nodo que el navegador recorre.
 - `quitando.mjs`: un sonido, y lo que baja el gasto al quitar cada cosa. `entrar.mjs`: lo que cuesta entrar en un worklet, sin el Synthi.
 - `montajes.mjs`: los montajes.
+- `latencia.mjs`: la prueba de la latencia, varias veces seguidas; con `FRENO=2`, el navegador en un núcleo con dos estorbos, y con `SONANDO=ritmo`, los huecos que le hace al Synthi.
 - `../../capacitor/pruebas/sonidos.mjs`: los sonidos de ejemplo y las demos en un móvil de verdad; acaba mal si hay un hueco. Servir cada versión en un puerto distinto: el service worker guarda la anterior. Con `TRAZA=`, una traza para `traza.mjs`.

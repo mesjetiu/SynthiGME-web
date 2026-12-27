@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **La prueba de la latencia**, por dentro y todavía sin botón (`utils/pruebaLatencia.js`): busca en silencio el colchón de sonido más corto que aguanta el aparato, con módulos del Synthi trabajando. En los navegadores que no dejan elegirlo o no dicen sus huecos, contesta que no lo sabe.
 - **Obras** (☰ → Aprender, al final): patches con interés musical, montados paso a paso desde el Synthi vacío. La primera, **«Viento y mar»**: una orilla hecha solo de ruido, con olas desiguales a un lado y, al otro, un viento que
   silba a rachas; se mueve sola, y al acabar dice qué tocar para hacerla propia. La segunda, **«Campana y gong»**: una campana que toca sola, sin compás y cada vez con otro metal, en una sala que le contesta, y de vez en cuando un gong.
   La tercera, **«Un bajo que se contesta»**: un bajo dice tres notas a un lado y otro le contesta enfrente, una octava más arriba, sin nada grabado.

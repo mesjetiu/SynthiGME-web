@@ -33,7 +33,7 @@ class RecordingCaptureProcessor extends AudioWorkletProcessor {
           channelData.push(new Float32Array(input[ch]));
         } else {
           // Fill with silence if channel doesn't exist
-          channelData.push(new Float32Array(128));
+          channelData.push(new Float32Array(input[0].length));
         }
       }
       

@@ -7,11 +7,10 @@
  * una reserva, que crece si alguna vez se queda corta.
  */
 
-const BLOQUE = 128;
 const RESERVA = 256;
 const RESERVA_MAXIMA = 4096;
 const ATASCO = 9600; // lo más que se guarda de más con el contexto parado
-const REPASO = 375;  // bloques entre una mirada y otra a lo que sobra: un segundo
+const REPASO = 48000; // muestras entre una mirada y otra a lo que sobra: un segundo
 const HOLGURA = 384; // lo que puede sobrar sin tocarlo: menos de un trozo, o unas entradas irían por detrás de otras
 
 class EntradasMulticanal extends AudioWorkletProcessor {
@@ -28,7 +27,8 @@ class EntradasMulticanal extends AudioWorkletProcessor {
     this.suena = false;
     this.faltas = 0;
     this.minimo = Infinity; // lo menos que ha quedado en espera desde el último repaso
-    this.bloques = 0;
+    this.miradas = 0; // muestras desde entonces
+    this.bloque = 0;  // lo que pide el navegador cada vez: 128, o más
     this.toca = 0;    // por dónde ha de ir el contexto en el próximo bloque
     this.vive = true;
     this.port.onmessage = ({ data }) => {
@@ -45,7 +45,7 @@ class EntradasMulticanal extends AudioWorkletProcessor {
     };
   }
 
-  get suficiente() { return this.trozo + this.tiron + this.reserva; }
+  get suficiente() { return this.trozo + Math.max(this.tiron, this.bloque) + this.reserva; }
 
   recibir(muestras) {
     const n = muestras.length / this.canales;
@@ -67,31 +67,32 @@ class EntradasMulticanal extends AudioWorkletProcessor {
   /** Tras un parón del contexto queda sonido en cola, y con él un retraso que no se iría solo. */
   repasar() {
     this.minimo = Math.min(this.minimo, this.hay);
-    if (++this.bloques < REPASO) return;
+    if ((this.miradas += this.bloque) < REPASO) return;
     if (this.minimo > this.reserva + HOLGURA) this.tirar(this.minimo - this.reserva);
-    this.bloques = 0;
+    this.miradas = 0;
     this.minimo = Infinity;
   }
 
   process(_entradas, [salida]) {
     if (!this.vive) return false;
+    const largo = this.bloque = salida[0].length;
     // Sin un pin que use las entradas nadie llama aquí, y lo que llega mientras tanto es viejo
     if (currentFrame !== this.toca) this.suena = false;
-    this.toca = currentFrame + BLOQUE;
+    this.toca = currentFrame + largo;
     if (!this.suena) {
       if (this.hay < this.suficiente) return true;
       this.tirar(this.hay - this.suficiente);
       this.suena = true;
     }
-    if (this.hay < BLOQUE) {
+    if (this.hay < largo) {
       this.suena = false;
       this.faltas++;
-      this.reserva = Math.min(this.reserva + BLOQUE, RESERVA_MAXIMA);
+      this.reserva = Math.min(this.reserva + largo, RESERVA_MAXIMA);
       return true;
     }
-    for (let i = 0; i < BLOQUE;) {
+    for (let i = 0; i < largo;) {
       const [trozo] = this.trozos;
-      const n = Math.min(BLOQUE - i, trozo.length / this.canales - this.leida);
+      const n = Math.min(largo - i, trozo.length / this.canales - this.leida);
       for (let c = 0; c < salida.length; c++) {
         for (let k = 0; k < n; k++) salida[c][i + k] = trozo[(this.leida + k) * this.canales + c];
       }

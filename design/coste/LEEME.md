@@ -224,8 +224,31 @@ Tres tandas alternadas en Chromium 143, hilo del sonido, en tanto por ciento de 
 | `viento` | 10,5 · 10,3 · 10,4 | **8,3 · 8,7 · 7,9** |
 | `batalla` | 11,8 · 11,9 · 11,2 | **9,5 · 9,7 · 9,2** |
 
-Los `process()` bajan poco (en `ritmo`, de 220 a 200 µs por cada 128 muestras); lo demás es entrar cuatro veces menos. **No está puesto, y hoy se rompería**: `synthOscillator.worklet.js` guarda sus frecuencias en una lista de 128 (se midió una copia con 512), y `cruce` y `entradasMulticanal` dan por hecho 128.
+Los `process()` bajan poco (en `ritmo`, de 220 a 200 µs por cada 128 muestras); lo demás es entrar cuatro veces menos. **No está puesto.** Qué se rompía y qué queda, en «Los worklets con bloques más largos».
 Lo que cuesta: un bloque pasa de 2,7 a 10,7 ms, que es el mínimo de latencia; y lo que se mueve una vez por bloque (Response, Colour, lo que lee `[0]`) va a pasos cuatro veces más largos. No se ha comprobado que suene igual, ni medido 256, ni en un móvil.
+
+### Los worklets con bloques más largos (27-dic-2026)
+
+Los 19 mirados. `tests/worklets/bloquesLargos.test.js` pasa la misma entrada en bloques de 128, 256 y 512 por 16 procesadores: **la diferencia es cero**, y un worklet nuevo que no se apunte allí lo hace fallar. `cruce`, `entradasMulticanal` y la grabación llevan los tres tamaños aparte. Con `ANTES=<carpeta de worklets>` compara además, con 128, contra otra versión: cero contra la de antes de este arreglo.
+
+**Se rompía, y está arreglado** (con 128, igual que antes):
+- `cruce`: copiaba y contaba de 128 en 128; la segunda tarjeta no se colocaba.
+- `entradasMulticanal`: solo llenaba las 128 primeras muestras, y tomaba cada bloque por un parón.
+- `scopeCapture`: sin nada enchufado, su tiempo corría dos o cuatro veces más lento.
+- `recordingCapture`: la pista sin señal iba a 128 muestras.
+- `envelopeShaper`: el piloto se miraba cada ocho bloques (85 ms con 512); ahora, cada 1024 muestras.
+
+`synthOscillator` **no** se rompe: su lista de 128 se rehace sola con otro tamaño. Los demás 128 son notas, bits o valores por defecto. En el hilo principal, nada cuenta bloques; la grabación lee el largo de lo que llega.
+
+**Cambia de paso, y sigue sin tocar.** Se lee una vez por bloque: cada 2,7 ms con 128, 5,3 con 256 y 10,7 con 512. El test tiene estos mandos quietos, así que **no lo cubre**:
+- `synthiFilter`, `response`; `noiseGenerator`, `colour`; `randomCV`, `mean`, `variance` y los dos `voltage`: a escalones. Si se oyen, sin comprobar.
+- `outputChannel`: `filtro`, a escalones; `fader`, `pan` y `abierto`, en rampa de un bloque: sin escalón, pero más tarde.
+- `sequencer`: lo que graba es la última muestra del bloque, no la del flanco: hasta 10,7 ms después, en vez de 2,7.
+- Receta, sin hacer: declararlos `a-rate`, partir `process()` en tramos de 128 y leer el parámetro al principio de cada uno; en el secuenciador, leer la muestra `i | 127`. Con 128 las cuentas son las de hoy, y con 512 deberían salir iguales. Falta ver que Chromium dé en `a-rate` el mismo primer valor que en `k-rate`.
+
+**Un lazo de la matriz suena distinto, y no se arregla en los worklets.** Lo que vuelve a su propia entrada llega un bloque después (`core/lazos.js`): 2,7 ms con 128 y 10,7 con 512. Un lazo que resuena hacia los 375 Hz lo haría hacia los 94. Deducido, sin medir. Es lo primero que ha de pesar F1e5b.
+
+**Sin probar**: la aplicación entera sonando con 256 y 512, comparada con 128 (nivel, espectro y flancos).
 
 ## Los filtros y el secuenciador, sin cambiar una muestra (27-dic-2026)
 

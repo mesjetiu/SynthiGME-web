@@ -148,6 +148,17 @@ describe('Tutoriales: el catálogo', () => {
     }
   });
 
+  it('una obra se monta desde el Synthi vacío, con cada pin en su paso, y al acabar se ofrece guardarla', () => {
+    const obras = TUTORIALES.filter(t => t.curso === 'obras');
+    assert.ok(obras.length);
+    assert.equal(CURSOS.at(-1), 'obras');
+    for (const t of obras) {
+      assert.ok(!t.monta.some(m => m.pin), `${t.id}: viene con pines puestos`);
+      assert.ok([t.pasos[0].meta].flat().some(m => m.pin?.[2].startsWith('salida/')), `${t.id}: el primer paso no suena`);
+      assert.match(es.tutoriales[t.id].fin.texto, new RegExp(es.ui.guardar));
+    }
+  });
+
   it('las páginas de fuera tienen nombre y dirección segura, y ninguna sobra', () => {
     const usadas = new Set(TUTORIALES.flatMap(t => [t, ...t.pasos]).flatMap(q => q.enlaces ?? []));
     assert.deepEqual([...usadas].sort(), Object.keys(ENLACES).sort());

@@ -69,6 +69,12 @@ const oye = (seg = 0) => page.evaluate(async (seg) => {
 
 const flojo = (arm, ns, db) => ns.every(n => arm[n - 1] < db);
 const PARES = [2, 4, 6, 8];
+/** Entre qué niveles va el altavoz izquierdo durante `ms`, en dB. */
+const vaiven = (ms) => page.evaluate(async (ms) => {
+  const ya = S.espera(ms), { x } = await S.graba(() => ya, S.app.engine.masterGains[0]);
+  const v = S.niveles(x, 0.5).slice(1, -1);
+  return { abajo: +Math.min(...v).toFixed(1), arriba: +Math.max(...v).toFixed(1) };
+}, ms);
 /** Lo que dice cada paso que se oye. */
 const OIDO = {
   'primer-sonido/subir-fader': async () => { const o = await oye(); return [Math.abs(o.hz - 250) < 3 && o.rms > 0.05, o]; },
@@ -227,6 +233,10 @@ const OIDO = {
     'canta-la-nota/callar': async () => { const o = await canto(); return [cerca(o.aguda / o.grave, 2) && cerca(o.grave, 164.81) && Math.min(...o.niveles.slice(0, 3)) > -24 && o.niveles[3] < -38, o]; }
   }),
   'el-sonido-que-gira/un-viaje': async () => { const o = await giro(0, true); return [Math.abs(o.antes) < 2 && o.apretado > 10 && Math.abs(o.despues) < 4 && o.total < 8, o]; },
+  // Las obras. El mar, a la izquierda; la ola tarda unos diez segundos en ir y venir
+  'viento-y-mar/rumor': async () => { const o = await lados(); return [o.izquierda.nivel > -45 && o.izquierda.nivel - o.derecha.nivel > 3, o]; },
+  'viento-y-mar/ola': async () => { const o = await vaivenDelMar(12000); return [o.arriba - o.abajo > 5 && o.arriba > -30, o]; },
+  'viento-y-mar/silbido': async () => { const o = await lados(); return [o.derecha.nivel > -40, o]; },
   'la-salida/nivel': async () => { const o = await lados(); return [o.izquierda.nivel > -30 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
   'la-salida/izquierda': async () => { const o = await lados(); return [o.izquierda.nivel - o.derecha.nivel > 30, o]; },
   'la-salida/derecha': async () => { const o = await lados(); return [o.derecha.nivel - o.izquierda.nivel > 30, o]; },
@@ -420,7 +430,7 @@ const onda = () => page.evaluate(async () => {
 const gate = (ms, cola) => page.evaluate(async ([ms, cola]) => S.niveles((await S.gate(ms, cola)).x, 0.1), [ms, cola]);
 const tecla = (n, ms, cola) => page.evaluate(async ([n, ms, cola]) => { await S.espera(700); return S.niveles(await S.nota('upper', n, { ms, cola }), 0.1); }, [n, ms, cola]);
 /** Lo que se mueve el sonido: cuánto va y viene el volumen y lo claro que suena, en dB, las veces por segundo, y la parte del tiempo que pasa a medio camino. */
-const vaiven = (ms) => page.evaluate(async (ms) => {
+const vaivenDelMar = (ms) => page.evaluate(async (ms) => {
   await S.espera(500);
   const { x } = await S.graba(() => S.espera(ms));
   const fino = (y, paso) => S.niveles(y, paso).slice(2, -2).map(v => Math.max(v, -90));

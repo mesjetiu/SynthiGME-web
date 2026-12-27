@@ -179,7 +179,8 @@ export default {
     teclados: 'Los teclados',
     espacio: 'Espacio y sonido de fuera',
     secuenciador: 'El secuenciador',
-    afinar: 'Afinar'
+    afinar: 'Afinar',
+    obras: 'Obras'
   },
   fuentes: {
     grogono: 'del «Educational Handbook» de Peter Grogono (EMS, abril de 1972)',
@@ -3101,7 +3102,7 @@ export default {
       titulo: 'Canta la nota',
       portada: 'Ponte auriculares, o el micrófono oirá también al Synthi. Tú cantas, y un oscilador canta tu nota.',
       montado: 'Lo que tengas puesto se guarda y vuelve al salir.',
-      aviso: 'Se te pedirá permiso para el micrófono. Tu voz no sale de aquí, y solo se graba si pones tú la grabadora.',
+      aviso: 'Se te pedirá permiso para el micrófono. Tu voz no sale de aquí.',
       fin: {
         titulo: 'Una melodía hecha voltaje',
         texto: 'El conversor saca la altura; el seguidor, la fuerza. Con los dos, tu voz toca el Synthi entero. Prueba también con un silbido, y a llevar la altura a otros osciladores a la vez.',
@@ -3890,6 +3891,68 @@ export default {
           raton: ['Toca el do más grave, la primera tecla.', 'Y ahora el do que brilla, cuatro octavas más arriba.'],
           dedo: ['Toca el do más grave, la primera tecla.', 'Y ahora el do que brilla, cuatro octavas más arriba.'],
           hecho: 'Los dos encajan con el do que sigue sonando. Lo que grabes ahora saldrá afinado.'
+        }
+      }
+    },
+    'viento-y-mar': {
+      titulo: 'Viento y mar',
+      portada: 'No es un ejercicio, sino un sitio: una orilla hecha solo de ruido, que se mueve sola y nunca se repite. Con auriculares, mejor.',
+      montado: 'Los volúmenes vienen puestos, y ningún pin: no suena nada. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Ahora, tu orilla',
+        texto: 'Déjalo sonar. ¿Tormenta? Sube la frecuencia de los osciladores 10 y 11, a 5 y 5,3, y un poco la de los dos filtros. ¿Calma? Bájalas todas un poco, y el Level del filtro 2. Cuando te guste, «Guardar este sonido».'
+      },
+      pasos: {
+        rumor: {
+          titulo: 'El rumor',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otra vez en la matriz de sonido: es la fila del filtro.'],
+          raton: ['El mar es ruido, sin nota: por ahí se empieza. Haz clic en la fila {fila} (ruido 1), columna {columna} (filtro paso bajo 1).', 'Y del filtro, afuera: fila {fila} (filtro paso bajo 1), columna {columna} (canal de salida 1).'],
+          dedo: ['El mar es ruido, sin nota: por ahí se empieza. Toca la fila {fila} (ruido 1), columna {columna} (filtro 1): el primer toque lo señala y el segundo pone el pin.', 'Y del filtro, afuera: fila {fila} (filtro 1), columna {columna} (canal de salida 1).'],
+          hecho: 'El mar, de lejos. El filtro le quita lo agudo, y lo que queda es ese rumor sordo. Pero está quieto, y el mar no se está quieto.'
+        },
+        ola: {
+          titulo: 'La ola',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, en el pupitre, a la derecha.',
+          raton: 'Falta que vaya y venga. Haz clic en la fila {fila} (oscilador 10, muy lento), columna {columna} (frecuencia del filtro paso bajo 1).',
+          dedo: 'Falta que vaya y venga. Toca la fila {fila} (oscilador 10, muy lento), columna {columna} (frecuencia del filtro 1).',
+          hecho: 'Espera unos segundos: viene una ola. El oscilador abre el filtro y lo cierra, y con él sube y baja el mar. Una cada diez segundos, y todas iguales.'
+        },
+        desiguales: {
+          titulo: 'Ninguna como otra',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, en el pupitre, a la derecha.',
+          raton: 'Olas iguales suenan a máquina. Pon encima otro vaivén, a otro paso: haz clic en la fila {fila} (oscilador 11), columna {columna} (frecuencia del filtro paso bajo 1).',
+          dedo: 'Olas iguales suenan a máquina. Pon encima otro vaivén, a otro paso: toca la fila {fila} (oscilador 11), columna {columna} (frecuencia del filtro 1).',
+          hecho: 'Cuando los dos empujan a la vez, viene una grande; cuando se llevan la contraria, el mar se calma. Con dos vaivenes sencillos, ya no hay dos olas iguales.'
+        },
+        silbido: {
+          titulo: 'El viento, enfrente',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'Response del filtro 2'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otra vez en la matriz de sonido: es la fila del filtro 2.', 'Brilla en el panel 1: es Response, del filtro paso bajo 2.'],
+          raton: ['El mar ya se mueve solo. Ahora, el viento: haz clic en la fila {fila} (ruido 2), columna {columna} (filtro paso bajo 2).', 'Y al otro lado: fila {fila} (filtro paso bajo 2), columna {columna} (canal de salida 2).', 'Aún se confunde con el mar. Para que silbe, sube Response del filtro 2 a algo más de 3, sin pasar de 3 y medio.'],
+          dedo: ['El mar ya se mueve solo. Ahora, el viento: toca la fila {fila} (ruido 2), columna {columna} (filtro 2).', 'Y al otro lado: fila {fila} (filtro 2), columna {columna} (canal de salida 2).', 'Aún se confunde con el mar. Para que silbe, toca Response del filtro 2 y súbelo a algo más de 3, sin pasar de 3 y medio.'],
+          hecho: 'Silba, con aire alrededor, y ya no se confunde con el mar. Es otro ruido como el primero, pero Response realza una franja estrecha, y ahí asoma una nota.',
+          antes: 'Sin silbido',
+          ahora: 'Con silbido'
+        },
+        rachas: {
+          titulo: 'Las rachas',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control, en el pupitre, a la derecha.', 'Brilla otra vez en la matriz de control: es la fila del Slew Limiter 1.'],
+          raton: ['El viento no va y viene como las olas: cambia cuando quiere. Eso es cosa del azar. Haz clic en la fila {fila} (azar, voltaje 1), columna {columna} (Slew Limiter 1).', 'El Slew frena los saltos del azar. Llévalo al silbido: fila {fila} (Slew Limiter 1), columna {columna} (frecuencia del filtro paso bajo 2).'],
+          dedo: ['El viento no va y viene como las olas: cambia cuando quiere. Eso es cosa del azar. Toca la fila {fila} (azar, voltaje 1), columna {columna} (Slew Limiter 1).', 'El Slew frena los saltos del azar. Llévalo al silbido: fila {fila} (Slew Limiter 1), columna {columna} (frecuencia del filtro 2).'],
+          hecho: 'El silbido sube y baja sin repetirse, resbalando de una altura a otra. El mar tiene su paso; el viento, ninguno. Y ya nadie toca nada: suena solo.'
+        },
+        acercarse: {
+          titulo: 'Acércate a la orilla',
+          nombre: 'la frecuencia del filtro 1',
+          donde: 'Brilla en el panel 1, arriba a la izquierda: es la frecuencia del filtro paso bajo 1.',
+          raton: 'Ya está todo; ahora se toca. Sube despacio la frecuencia del filtro 1, de 4,5 a 5,5, y quédate donde te guste.',
+          dedo: 'Ya está todo; ahora se toca. Toca la frecuencia del filtro 1 y súbela despacio, de 4,5 a 5,5. Quédate donde te guste.',
+          hecho: 'De lejos solo llega lo grave; de cerca se oye romper la espuma. Con un mando has caminado hasta la orilla.'
         }
       }
     }

@@ -72,7 +72,7 @@
 import { sitioDelArmonico } from './dibujos.js';
 
 /** Los cursos, en el orden del menú. */
-export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'envolventes', 'control', 'teclados', 'espacio', 'secuenciador', 'afinar']);
+export const CURSOS = Object.freeze(['conocer', 'historia', 'ondas', 'filtros', 'envolventes', 'control', 'teclados', 'espacio', 'secuenciador', 'afinar', 'obras']);
 
 /** Las páginas de fuera a las que se manda. Sus nombres, en los textos. */
 export const ENLACES = Object.freeze({
@@ -2018,6 +2018,41 @@ export const TUTORIALES = Object.freeze([
       { id: 'corta', corre: true, monta: [{ mando: 'osc/2/triangleLevel', poner: 0.85 }], meta: { pulsa: 'tecla/upper/60' } },
       { id: 'nivel', corre: true, meta: { mando: 'secuenciador/voltageA', entre: [9.09, 9.125], poner: 9.11 } },
       { id: 'comprobar', corre: true, meta: [{ pulsa: 'tecla/upper/36' }, { pulsa: 'tecla/upper/84' }] }
+    ]
+  },
+  // Las obras: patches para escuchar, montados desde el Synthi vacío en el orden de quien los inventa. Los volúmenes y las
+  // velocidades vienen puestos; el sonido, no. Lo medido, con design/tutoriales/medir_obras.mjs
+  {
+    id: 'viento-y-mar',
+    curso: 'obras',
+    version: 1,
+    minutos: 6,
+    antes: 'ruido-afinado',
+    monta: [
+      // El mar, a la izquierda. Los dos osciladores lentos, a pasos distintos: crestas cada 7 a 13 segundos
+      { mando: 'ruido/1/level', poner: 9 }, { mando: 'ruido/1/colour', poner: 5 },
+      { mando: 'lp/1/frequency', poner: 4.5 }, { mando: 'lp/1/response', poner: 0 }, { mando: 'lp/1/level', poner: 9 },
+      { mando: 'osc/10/range', es: 'lo' }, { mando: 'osc/10/frequency', poner: 4.3 }, { mando: 'osc/10/sineLevel', poner: 0.8 },
+      { mando: 'osc/11/range', es: 'lo' }, { mando: 'osc/11/frequency', poner: 4.6 }, { mando: 'osc/11/sineLevel', poner: 0.8 },
+      ...CANAL_1, { mando: 'salida/1/pan', poner: -0.5 },
+      // El viento, a la derecha. Con el Slew en 9,6 o más, la altura no se mueve
+      { mando: 'ruido/2/level', poner: 9 }, { mando: 'ruido/2/colour', poner: 5 },
+      { mando: 'lp/2/frequency', poner: 4.8 }, { mando: 'lp/2/response', poner: 0 }, { mando: 'lp/2/level', poner: 7 },
+      { mando: 'azar/mean', poner: 0 }, { mando: 'azar/variance', poner: 3 }, { mando: 'azar/voltage1', poner: 7 }, { mando: 'slew/1/rate', poner: 9.2 },
+      ...CANAL_1.map(m => ({ ...m, mando: m.mando.replace('/1/', '/2/') })), { mando: 'salida/2/pan', poner: 0.5 }
+    ],
+    pasos: [
+      { id: 'rumor', meta: [{ pin: ['audio', 'ruido/1', 'lp/1'] }, { pin: ['audio', 'lp/1', 'salida/1'] }] },
+      { id: 'ola', meta: { pin: ['control', 'osc/10/sineSaw', 'lp/1/frequency'] } },
+      { id: 'desiguales', meta: { pin: ['control', 'osc/11/sineSaw', 'lp/1/frequency'] } },
+      // En 3 todavía es ruido, y en 4 el filtro oscila solo. En 3,3, el pico sale 23 dB por encima de lo que hay una octava más abajo
+      {
+        id: 'silbido',
+        meta: [{ pin: ['audio', 'ruido/2', 'lp/2'] }, { pin: ['audio', 'lp/2', 'salida/2'] }, { mando: 'lp/2/response', entre: [3.15, 3.5], poner: 3.3 }],
+        compara: [{ mando: 'lp/2/response', poner: 0 }]
+      },
+      { id: 'rachas', meta: [{ pin: ['control', 'azar/voltage1', 'slew/1'] }, { pin: ['control', 'slew/1', 'lp/2/frequency'] }] },
+      { id: 'acercarse', meta: { mover: 'lp/1/frequency', cuanto: 0.7, de: 4.5, a: 5.5 } }
     ]
   }
 ]);

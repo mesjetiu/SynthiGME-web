@@ -260,10 +260,18 @@ await page.evaluate(() => {
       const p = 0.02, v = S.niveles(x, p), en = [];
       for (let i = 3; i < v.length - 6; i++) if (v[i] > -45 && v[i] - Math.min(...v.slice(i - 3, i)) >= 5 && (!en.length || i - en.at(-1) > 4)) en.push(i);
       return en.map((i, k) => `${k && (i - en[k - 1]) * p > 1 ? '| ' : ''}${(i * p).toFixed(2)}(${Math.max(...v.slice(i, i + 5))} dB, ${Math.round(S.hz(x, i * p + 0.02, i * p + 0.12))} Hz)`).join(' ');
+    },
+    /** La altura al empezar y al acabar cada nota que empieza en `en`, por lo que tarda cada vuelta de la onda (la nota es corta para `S.hz`). */
+    alturas(x, en) {
+      return en.map((a, k) => {
+        const c = []; for (let i = Math.round(a * S.sr); i < Math.round((a + 0.13) * S.sr); i++) if (x[i - 1] < 0 && x[i] >= 0) c.push(i + x[i - 1] / (x[i - 1] - x[i]));
+        const h = c.slice(1).map((v, i) => Math.round(S.sr / (v - c[i])));
+        return `${k && a - en[k - 1] > 1 ? '| ' : ''}${h.join('-')}`;
+      }).join(' ');
     }
   };
 });
-// Busca los valores: el ciclo de las ráfagas (que quepan tres notas antes de que vuelva el eco), el ancho del pulso y el intervalo de quinta
+// Busca los valores, la primera vez (aquí las notas salían de 20 ms, un chasquido: los buenos, en `bajo-cuerpo` y `bajo-nivel`): el ciclo de las ráfagas (que quepan tres notas antes de que vuelva el eco), el ancho del pulso y el intervalo de quinta
 await mide('bajo-busca', async () => {
   const r = {}, B = S.bajo; B.pon('voz'); S.m('osc/10/pulseWidth', 0.5);
   const cuenta = async (ms) => { await S.espera(300); return S.golpes2((await S.altavoces(ms))[0]); };
@@ -278,8 +286,8 @@ await mide('bajo-busca', async () => {
 });
 // La obra paso a paso, con los valores con los que se queda: lo más alto de cada lado mientras habla la izquierda, en la respuesta y en la segunda
 await mide('bajo-pasos', async () => {
-  const r = {}, B = S.bajo; B.pon('voz'); S.m('salida/2/level', 4);
-  for (const [k, v] of Object.entries({ 'env/1/decay': 3, 'env/1/release': 3, 'osc/10/pulseWidth': 0.32, 'osc/11/pulseLevel': 0.46, 'invertor/gain': -2 })) S.m(k, v);
+  const r = {}, B = S.bajo; B.pon('voz'); S.m('salida/2/level', 1.5);
+  for (const [k, v] of Object.entries({ 'env/1/sustain': 9, 'env/1/decay': 5, 'env/1/release': 1, 'osc/10/pulseWidth': 0.34, 'osc/11/pulseLevel': 0.46, 'invertor/gain': -2 })) S.m(k, v);
   const oye = async (k) => {
     await S.espera(2000); const [i, d] = await S.altavoces(11500), t = S.golpes2(i), f = t.filter((x, n) => !n || x - t[n - 1] > 1).filter(x => x > 0.1 && x < 9), nivel = (x, a, b) => Math.max(...S.niveles(x.subarray((a) * S.sr, (b) * S.sr), 0.02));
     r[k] = `pico ${S.pico(i)} y ${S.pico(d)}; ${f.map(a => `notas ${t.filter(x => x >= a && x < a + 1).length}, izq ${nivel(i, a, a + 0.5)}, der ${nivel(d, a, a + 0.5)}, luego ${nivel(d, a + 0.58, a + 1.1)}, ${nivel(d, a + 1.16, a + 1.65)} y ${nivel(d, a + 1.74, a + 2.2)}`).join(' | ')}`;
@@ -291,7 +299,45 @@ await mide('bajo-pasos', async () => {
   S.quita('audio', 'eco', 'salida/2'); for (const p of B.octava) S.pin(...p); const [i, d, a] = await oye('5, por el anillo');
   r['parciales, sin el 11'] = `izq ${S.parciales(i, a, 20)} / der ${S.parciales(d, a + 0.55, 20)}`;
   S.pin(...B.notas[0]); S.m('eco/feedback', 7); await oye('6, Feedback 7'); S.m('eco/feedback', 8.5); await oye('Feedback 8,5');
-  S.m('eco/feedback', 7); S.m('osc/10/pulseWidth', 0.33); await oye('final, ancho 0,33'); S.m('osc/10/pulseWidth', 0.32); S.m('osc/1/frequency', 5.6); await oye('final, oscilador 1 en 5,6');
+  S.m('eco/feedback', 7); S.m('osc/10/pulseWidth', 0.36); await oye('final, ancho 0,36'); S.m('osc/10/pulseWidth', 0.34); S.m('osc/1/frequency', 5.6); await oye('final, oscilador 1 en 5,6');
+  return r;
+});
+
+// Cuánto cuerpo tiene cada nota: la envolvente sola, dando vueltas, y cuánto suena a menos de 10 dB de lo más alto (20 ms es un chasquido, no un bajo)
+await mide('bajo-cuerpo', async () => {
+  const B = S.bajo, r = {}; B.pon('voz'); S.m('env/1/mode', 1); S.quita(...B.voz[2]);
+  for (const a of [0, 4]) for (const s of [8, 9]) for (const d of [4, 4.5, 5, 5.5]) for (const l of [0, 1.5, 2.5]) {
+    S.m('env/1/attack', a); S.m('env/1/sustain', s); S.m('env/1/decay', d); S.m('env/1/release', l); await S.espera(400);
+    const [x] = await S.altavoces(1400), p = 0.012, v = S.niveles(x, p), max = Math.max(...v), en = [];
+    for (let k = 1; k < v.length; k++) if (v[k] > max - 10 && v[k - 1] <= max - 10) en.push(k);
+    const cada = en.length > 1 ? (en.at(-1) - en[0]) / (en.length - 1) * p : 0, suena = v.filter(n => n > max - 10).length / v.length * cada;
+    if (suena > 0.05 && cada < 0.35) r[`Attack ${a}, Sustain ${s}, Decay ${d}, Release ${l}`] = `${max} dB, valle ${Math.min(...v)}; cada ${cada.toFixed(3)} s; suena ${suena.toFixed(3)} s`;
+  }
+  return r;
+});
+// Los niveles de la derecha, que con `salida/2/level` en 4 topaba, paso a paso; la altura de cada nota; y los otros mandos del final
+await mide('bajo-nivel', async () => {
+  const r = {}, B = S.bajo;
+  for (const [k, v] of Object.entries({ 'env/1/sustain': 9, 'env/1/decay': 5, 'env/1/release': 1, 'osc/11/pulseLevel': 0.46, 'invertor/gain': -2 })) B.mandos[k] = v;
+  B.pon('voz', 'notas');
+  const oye = async (k, conNotas) => {
+    await S.espera(2500); const [i, d] = await S.altavoces(11500), t = S.golpes2(i), f = t.filter((x, n) => !n || x - t[n - 1] > 1).filter(x => x > 0.1 && x < 9), nivel = (a, b) => Math.max(...S.niveles(d.subarray(a * S.sr, b * S.sr), 0.02));
+    r[k] = `pico ${S.pico(i)} y ${S.pico(d)}; cada ${f.slice(1).map((x, n) => (x - f[n]).toFixed(1)).join(' y ')} s; ${conNotas ? B.alturas(i, t) : f.map(a => `notas ${t.filter(x => x >= a && x < a + 1).length}, der ${nivel(a, a + 0.5)}, luego ${nivel(a + 0.58, a + 1.1)}, ${nivel(a + 1.16, a + 1.65)}, ${nivel(a + 1.74, a + 2.2)}`).join(' | ')}`;
+  };
+  const tres = [];
+  for (const w of [0.3, 0.32, 0.34, 0.36, 0.38, 0.4]) { S.m('osc/10/pulseWidth', w); await S.espera(2500); const t = S.golpes2((await S.altavoces(11500))[0]), f = []; t.forEach((x, i) => { if (i && x - t[i - 1] < 1) f[f.length - 1]++; else f.push(1); }); r[`ancho ${w}`] = `notas por frase ${f.join(' ')}`; if (f[1] === 3) tres.push(w); }
+  const ancho = tres[tres.length >> 1] ?? 0.34; S.m('osc/10/pulseWidth', ancho); r.ancho = ancho;
+  await oye('2, las notas', true);
+  for (const p of B.eco) S.pin(...p);
+  for (const n of [2, 3]) { S.m('salida/2/level', n); await oye(`3, el eco, salida 2 en ${n}`); }
+  for (const p of B.turno) S.pin(...p);
+  for (const n of [2.5, 2, 1.5]) { S.m('salida/2/level', n); await oye(`4, por turnos, salida 2 en ${n}`); }
+  S.quita('audio', 'eco', 'salida/2'); for (const p of B.octava) S.pin(...p);
+  for (const n of [2.5, 2, 1.5]) for (const f of [0, 7, 8.5]) { S.m('salida/2/level', n); S.m('eco/feedback', f); await oye(`por el anillo, salida 2 en ${n}, Feedback ${f}`); }
+  S.m('salida/2/level', 1.5); S.m('eco/feedback', 7);
+  for (const f of [5, 4.8]) { S.m('osc/10/frequency', f); await oye(`final, oscilador 10 en ${f}`); }
+  S.m('osc/10/frequency', 5.2);
+  for (const n of [0.3, 0.6]) { S.m('osc/11/pulseLevel', n); await oye(`final, pulso del 11 en ${n}`, true); }
   return r;
 });
 

@@ -385,14 +385,29 @@ O sea, **un tope del 9 % en `ritmo`**. En `viento` la medida baila tanto como lo
 - **Valen 1**: las 8 tomas (`utils/tomas.js`), las 6 salidas del secuenciador, las 4 de las envolventes, las entradas de los 3 canales y sus 3 salidas directas, las entradas de los 2 filtros y la salida del oscilador.
 - **No sobran**: los pines (valen casi 1, no 1: su resistencia), los maestros, los repartos que sí llevan sonido, y los sumadores de delante de cada `WaveShaper`, que valen 1 **aposta** (sin ellos, salta el sonido al unir un canal).
 
-**Para hacerlo**, por este orden, sin probar nada todavía:
-1. **Los repartos a cero.** Unir cada ganancia a su `masterGain` solo cuando no valga cero. El corte, en ese lado y nunca entre el `WaveShaper` y la ganancia. Al subir de cero, unir antes de la rampa; al bajar, separar cuando la rampa haya acabado, y no si entretanto ha vuelto a subir. Se crean en dos sitios de `core/engine.js` (al arrancar y al cambiar el número de canales) y se mueven con `setOutputRouting`, `setStereoBusRouting` y `setTreatmentSendRouting`.
-   Falta mirar si la grabadora, la sala o el multicanal cuelgan de alguna.
+**Para hacerlo**, por este orden:
+1. **Los repartos a cero: hecho** (F1g3), aquí debajo.
 2. **Las tomas.** Que el pin vaya derecho a la entrada del worklet: el navegador suma ahí igual que en la ganancia. Lo mismo en las entradas de los filtros y de los canales, mirando antes quién más las usa para dormir.
 3. **Las salidas que valen 1** (secuenciador, envolventes, oscilador): que el pin salga del número de salida del worklet. Hay que mirar antes, una a una, por qué están (`git log -S`).
 4. **El `detune` sin pin** (`freqCVInput`, `panelRouting.js`): unirlo solo con pin, como las tomas. El oscilador ya trata igual los ceros que la falta de cable. En `ritmo` no hay ninguno; en `viento`, tres.
 
 Los latidos, mejor dejarlos: dan 0,13 y tienen vivos los pilotos.
+
+### Los repartos a cero, fuera del camino (F1g3, 27-dic-2026)
+
+`core/reparto.js`: cada ganancia de un canal, un bus de panorama o un envío solo está unida a su `masterGain` mientras no valga cero. Al subir se une antes de la rampa; al bajar se separa medio segundo después, cuando ya va por −145 dB. Hilo del sonido, en tanto por ciento de un núcleo, tandas alternadas:
+
+| | Antes | Ahora | Baja, pareja a pareja |
+|---|---|---|---|
+| **`ritmo`, escritorio con 16 salidas** | 17,2 | **13,4** | 3,7 (4,0 · 2,6 · 4,1 · 4,3): **un 22 %** |
+| `ritmo`, en estéreo | 11,5 | 11,1 | 0,4 (0,6 · 1,0 · 0,2 · −0,2): cuadra con el tope, y baila tanto como él |
+| `viento`, en estéreo | 8,9 | 8,7 | 0,2 (0,3 · 0,1 · 0,2 · 0,1) |
+
+- **Suena igual**: por tercios de octava, antes y ahora se separan de 0,07 a 0,11 dB; dos tomas de una misma versión, de 0,06 a 0,10. El nivel, a 0,03 dB.
+- **Sin chasquidos** (`reparto.mjs`): con una tensión fija y ocho subidas y bajadas, el mayor salto entre muestras es el de la rampa, 0,00038 en Chromium y en WebKit, antes y ahora.
+- **En Firefox sí hay un salto, y ya estaba**: 0,36 donde la rampa pide 0,0004, antes y ahora (cinco pasadas de cada). La rampa se pide para el `currentTime` del hilo principal y le llega empezada, unos 38 ms tarde. Como todas salen de `setParamSmooth`, es de suponer que les pasa a los demás mandos; sin mirar, y medido con una salida de sonido de mentira.
+- **Las 16 salidas**: un tono por canal y por envío, y la continua de los envíos, llegan donde antes y con el mismo nivel (`tonos.mjs`), con las tarjetas de prueba de PipeWire. Con una tarjeta de verdad, sin probar.
+- **Lo que hay detrás no se para.** Si se separan *todas* las de una fuente, Chromium y WebKit dejan de calcular lo que llega a ella: un eco se quedaría congelado y soltaría lo viejo al volver. Por eso los buses dejan siempre una unida, y los envíos, si tienen algo enchufado. **Vale para F1g4**: antes de quitar un nodo, mirar si es lo único que tira de lo que tiene detrás.
 
 ## Dentro y solo: un módulo gasta lo mismo (27-dic-2026)
 
@@ -597,6 +612,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `trazo.mjs`: si el trazo del osciloscopio se mueve, con cada clase de señal. Como antes de F1d, en Chromium y WebKit.
 - `quitando.mjs`: un sonido, y lo que baja el gasto al quitar cada cosa. `entrar.mjs`: lo que cuesta entrar en un worklet, sin el Synthi.
 - `ganancias.mjs`: cada nodo despierto que no es un worklet, de qué línea sale, lo que vale y lo que lleva. `ganancias_tope.mjs`: lo que bajaría sin cada montón; busca los sumadores por su línea de `core/engine.js`, así que si ese fichero cambia hay que repasarla. `cables.js`: los cables apuntados, que usan ellos y `quitando.mjs`.
+- `reparto.mjs`: si chasquea un reparto al subir de cero y al volver, y si lo de detrás sigue en marcha. En los tres navegadores. Lo que gastan las 16 salidas: `design/multicanal/aplicacion/gasto.mjs`.
 - `montajes.mjs`: los montajes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.
 - `latencia_caida.mjs`: la misma prueba, tirando el sonido a media tanda; segundo a segundo, el reloj y los huecos.

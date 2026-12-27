@@ -111,6 +111,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **Con las 16 salidas del escritorio, el sonido gasta casi una cuarta parte menos**, y suena igual: las conexiones de cada canal con las salidas por las que no sale ya no se calculan. En estéreo se nota poco (`core/reparto.js`).
 - **El secuenciador gasta la cuarta parte y los filtros, una quinta parte menos**, sonando igual muestra a muestra: un test los compara con los de antes sin tolerancia.
 - **Los zooms automáticos, más suaves** (doble toque, tutoriales, minimapa, regleta, teclado): una sola regla para todos, el tiempo según lo lejos que se vaya, y arrancada y frenada sin tirón. El mueble se aplana a la vez.
   Un dedo, la rueda o las flechas los paran donde estén. Con «reducir movimiento» en el sistema, sin viaje.

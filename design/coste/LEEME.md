@@ -119,7 +119,22 @@ como dio `secuencia` en el móvil, en seis segundos se escapan la mitad de las v
 - **Donde va holgado se repite; en el límite baila un escalón arriba o abajo**, y falta saber cuánto es del freno, que es irregular. Allí conviene pasarla dos veces y quedarse con el mayor.
 - **Silencio**: grabada la salida, abrir y cerrar incluidos, ni un byte distinto de cero (82 s).
 - **Con el Synthi sonando** gastan los dos, cada uno en su hilo. En una de las cuatro pasadas con `ritmo`, el Synthi tuvo un hueco; en las otras, ninguno. No se sabe si fue la prueba: antes de un concierto, no durante.
-- **Sin probar**: una tarjeta de verdad, Windows, Android, el escritorio y Safari. Sin comparar con el banco de huecos de `ritmo` y el freno proporcional.
+- **Sin probar**: Linux con una tarjeta de verdad, Android, el escritorio y Safari. Sin comparar con el banco de huecos de `ritmo` y el freno proporcional.
+
+**Con una tarjeta de verdad, en Windows** (Edge 159, Ryzen 7 de 16 hilos, interfaz USB de 4 salidas y cable virtual de 16 canales; `design/tarjetas/latencia.mjs`, con la web publicada). Había abierto un programa de órgano que gasta alrededor de un 23 % de un núcleo. `ritmo`, un minuto o medio, con el Synthi casi mudo:
+
+| | Propone | Tarda | `ritmo` con lo propuesto | Con el escalón vecino |
+|---|---|---|---|---|
+| Tarjeta, sin carga (una y otras tres veces) | **10 ms, las cuatro** | 38-39 s | 0 huecos en 60 s | 20 ms: 0 en 60 s. Debajo no hay nada |
+| Cable de 16 canales | 10 ms | 38 s | 0 en 60 s | |
+| Tarjeta, los 16 hilos al 100 % | 10 ms | 43 s | 0 en 32 s | 20 ms: 0 en 34 s |
+| Lo mismo, y el Edge entero en un solo hilo | **20 ms, las dos**, con segunda vuelta | 118 y 100 s | 0 en 31 s | **10 ms: 0 en 31 s** |
+
+- **Acierta, y peca de prudente donde va justo**: lo que propone suena sin huecos y se repite; con el Edge en un hilo, `ritmo` aguantó también el escalón de debajo, donde la carga de la prueba, 1,8 veces mayor, perdió de 230 a 510 ms en 1-3 s. Es el margen, que es lo que se quería; en 31 s no se sabe si `ritmo` tendría alguno suelto.
+- **Lo que dice que tarda en sonar**: `outputLatency` es el colchón más unos 32 ms fijos (42, 52, 62, 72, 132 y 202 ms con 10, 20, 30, 40, 100 y 170), y por el cable, de 98 a 134 con 10. No se ha comparado con lo que tarda de verdad. «0.2» son aquí 170 ms, y no 186.
+- **Un fallo posible, sin arreglar**: en la última vuelta del caso justo, Chromium dio «error from the audio device or the WebAudio renderer», y esa medida salió con `outputLatency` a 0 y cero huecos. Si el contexto se había caído, la prueba dio por bueno un silencio: no mira que el reloj siga andando. Falta reproducirlo.
+- **Con el procesador ya al 100 %, la página no llega a abrirse** en dos minutos (48 bucles): la carga se pone con el Synthi abierto (`ESTORBAR=`).
+- **Firefox 162** dice que no se puede elegir, en 5 s.
 
 ## Un banco para los huecos (27-dic-2026)
 

@@ -248,6 +248,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Con los 16 canales, Pan y envíos podían quedarse callados** hasta cerrar la aplicación (escritorio, latencia «equilibrada»): las dos tarjetas no llegaban a ponerse de acuerdo. Ahora suenan siempre.
+- **Con los 16 canales, las dos tarjetas suenan a la vez con todas las latencias**: con «segura» y «máxima», Out 1-8 iba 21 o 43 ms por delante de Pan y envíos. El colchón va en bloques enteros del sistema: «equilibrada» pasa allí de 10 a 21 ms; la más corta, igual. Y Ajustes, con los 16, enseña solo el colchón, porque lo demás no se puede saber desde dentro.
 - **Los 16 canales del escritorio no se abrían con la latencia en «segura» o «máxima»**: el segundo contexto recibía los segundos como texto, y eso es un error.
 - **Los nombres de las latencias decían milisegundos que no eran**: «equilibrada» ponía 25 y daba 10. Las tres que dependen del aparato van ahora sin cifra.
 - **Mantener el dedo en una tecla ya no abre el menú del teclado**, tampoco en su ventana: la nota sigue el tiempo que sea. El menú sale en la madera y el cuero, con la pulsación larga (ahora también en el iPhone) o el botón derecho,

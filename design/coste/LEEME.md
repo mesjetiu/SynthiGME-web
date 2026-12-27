@@ -196,7 +196,7 @@ otra. Dio 55 ms antes y 87 ahora, y **no vale**. Por eso el guion dice ahora la 
 - **La envolvente y el secuenciador, sin comparar**: solos no reciben los mismos pulsos. La recogida de basura no se ha medido aparte: la mediana no la ve.
 
 **Lo de F1e2, visto dentro** (antes de F1d y ahora, alternados, dos tandas, los filtros medidos en patrones): `viento`, de 20,5 y 22,1 a 19,3 y 19,4; `batalla`, de 10,4 a 9,4; `ritmo`, de 23,2 a 23,0 y 20,8, y el secuenciador, de 8,0 a 0,7.
-O sea, el filtro sí gasta menos dentro, pero del 5 al 10 % y no una quinta parte: dos o tres décimas de un núcleo, menos de lo que baila el hilo entero. Por qué no llega al quinto, sin mirar.
+O sea, el filtro sí gasta menos dentro, pero del 5 al 10 % y no una quinta parte: de dos a cinco décimas de punto, lo que baila el hilo entero. Por qué no llega al quinto, sin mirar.
 
 ### Bloques de 512: una quinta parte menos
 

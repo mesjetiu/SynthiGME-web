@@ -8,6 +8,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Tutorial «La voz manda»** (☰ → Aprender): el seguidor de envolvente. Hablas, y un zumbido del Synthi se abre y se cierra con tu voz; del revés, se aparta cuando hablas; y al final, tu voz abre el filtro por el que pasa. Sin micrófono, los
+  tutoriales que lo usan ya no cuentan que se oye tu voz al dar un paso por hecho.
 - **Tutorial «Tu voz en el Synthi»** (☰ → Aprender): el micrófono por la entrada 1, la voz tapada por el filtro y hecha de robot por el modulador de anillo. Si no hay micrófono o se niega el permiso, el tutorial
   lo dice y tiene un botón para volver a pedirlo.
 - **Tutorial «El sonido que gira»** (☰ → Aprender): un sonido que se pasea solo entre los dos altavoces, con un oscilador lento que sube el volumen de un canal mientras el Invertor baja el del otro; despacio, deprisa, y un solo viaje con la envolvente.

@@ -88,7 +88,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9b3 | Tutoriales: el eco (8.3) | **hecho y publicado** (26-dic-2026) |
 | A9b4 | Tutoriales: el sonido que gira (8.4) | **hecho y publicado** (26-dic-2026) |
 | A9c | Tutoriales: tu voz en el Synthi (8.5), el micrófono por el filtro y por el anillo | **hecho y publicado** (26-dic-2026) |
-| A9c2 | Tutoriales: la voz manda (8.6), el seguidor de envolvente | **en curso** (27-dic-2026) |
+| A9c2 | Tutoriales: la voz manda (8.6), el seguidor de envolvente | **hecho y publicado** (27-dic-2026) |
 | A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | pendiente, detrás de A9c2 |
 | O1 | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026) | pendiente |
 | O2 | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026) | pendiente |
@@ -865,6 +865,12 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
   - **El permiso se pide al poner el pin de la entrada**; si viene en la `monta`, al empezar: que lo diga la portada. El primer pin, con la entrada a 0, y que la abra la mano poco a poco, por si pita.
   - **Si no llega el micrófono**, el pin se queda y el paso saldría hecho en silencio: lo dice un aviso, con su botón (`tutoriales/microfono.js`). Sale solo en cualquier tutorial con un pin de `entrada/`, también en los que vengan. Lo prueba `sin_microfono.mjs`.
   - La voz no se graba ni se envía: el micrófono solo va a las entradas del Synthi, y ni la sala ni la telemetría llevan sonido (leído en el código). La grabadora graba lo que sale, si la pone uno.
+- **8.6, La voz manda, hecho.** Suena un diente de sierra por el filtro, y la voz va solo al seguidor: no sale por el altavoz hasta el último paso. El mando Range es `seguidor/1/level`.
+  - **Medido** (`medir_voz.mjs manda`; `CUALES='[[2,8]]'`, con filtro y Range, y `OSC` cambian lo que se mide), con la entrada en 8. Con el filtro en 2 y Range a 8: fuerte −25 dB, normal −28, floja −38, y callado, −65. A 10 todo da casi lo mismo, y con
+    ruido de fondo ya no se cierra al callar. Al revés, el filtro en 5 y Range a 3: callado −28; floja −37, normal −48 y fuerte −57. La voz por el filtro que ella abre (en 3, Range a 8): −24, −35 y −53, y el fondo baja 16 dB más que sin filtro.
+  - **`FONDO=-55` añade a la voz de prueba el ruido de una habitación**, en cualquier guion: el micrófono de verdad nunca da silencio, y el 8.7 ha de medirse también así.
+  - **Donde al callar suena más**, `alineada(x, sr, { alReves: true })` y `voz(lado, true)`; `voz()` devuelve también `fuerte` y `floja`.
+  - Sin micrófono, un paso hecho dice que no se puede oír, en vez de lo que se oye (`loHecho`, en `tutoriales/microfono.js`): vale para los que vengan.
 - **`tocar_envolventes.mjs`**, en un paso de mando y pulsador, no vuelve a coger un mando que está donde se pide (A9b3).
 - **Si con las manos falla «cerca» y se ve abierto el menú del panel**, era del guion: a 4 fotogramas por segundo, un arrastre corto en doce pasitos tardaba medio segundo en contar como movido. Corregido en `traer()` (A9b4). Y de pie, a un mando de
   frecuencia no pedirle más de 1,5 de una vez: que el paso lo deje antes cerca, con su `monta`.
@@ -963,6 +969,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **«La voz manda»** (A9c2), con auriculares y tu voz: si con Range a 8 el zumbido se calla del todo al callarte, y si entre flojo y fuerte se nota.
 - **«Tu voz en el Synthi»** (A9c), con auriculares y tu voz de verdad: si con Level a 8 te oyes bien, si con altavoces pita, y si la voz tapada y la de robot suenan como dice.
 - **El minimapa, en el móvil** (V1d): ahora se queda siempre. ¿Sigue el tirón al empezar a mover la vista? ¿Y poniéndolo «Al moverse» (☰ → Minimapa)? ¿Y quitado? Si con él quitado también está, el tirón es de otra cosa.
 

@@ -1150,8 +1150,8 @@ describe('Stereo buses sobreviven a forcePhysicalChannels (bug regression)', () 
     
     engine.forcePhysicalChannels(12);
     
-    // Cada channelGain del stereo bus debe tener al menos una conexión
-    // (a su masterGain correspondiente)
+    // Las que valen cero no se unen (core/reparto.js); al subirlas, cada una a su masterGain
+    for (let row = 0; row < 4; row++) engine.setStereoBusRouting(row, Array(12).fill(1));
     engine.stereoBusOutputs.forEach((output, idx) => {
       output.channelGains.forEach((gainNode, ch) => {
         assert.ok(gainNode._connections.length > 0,

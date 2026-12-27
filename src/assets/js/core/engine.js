@@ -3,6 +3,7 @@ import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { attachProcessorErrorHandler, comoLatencyHint, estaParado, reanudar } from '../utils/audio.js';
 import { Latido, mantenerVivo } from '../utils/latido.js';
+import { Reparto } from './reparto.js';
 import { isEncendido } from '../utils/corriente.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
 import { outputChannelConfig } from '../configs/index.js';
@@ -126,7 +127,7 @@ export class AudioEngine {
 
     // Envíos a equipo externo (panel 2, D100-10): 4 salidas más, cada una con
     // sus channelGains hacia los canales físicos. Por defecto, sin rutear.
-    // [i] = { input: GainNode, channelGains: GainNode[] }
+    // [i] = { input: GainNode, reparto: Reparto, channelGains: GainNode[] }
     this.treatmentSendOutputs = [];
     this._treatmentSendRoutingMatrix = null;
     
@@ -210,14 +211,9 @@ export class AudioEngine {
     this.outputBuses = [];
     for (let i = 0; i < this.outputChannels; i += 1) {
       const outputNode = ctx.createGain();
-      const channelGains = [];
-      for (let ch = 0; ch < initialChannels; ch++) {
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = this._outputRoutingMatrix[i]?.[ch] ?? 0;
-        outputNode.connect(gainNode);
-        gainNode.connect(this.masterGains[ch]);
-        channelGains.push(gainNode);
-      }
+      // Con todo a cero no hace falta dejar ninguna unida: el canal sigue en marcha por su bus de panorama
+      const reparto = new Reparto(ctx, outputNode);
+      const channelGains = reparto.montar(this.masterGains, this._outputRoutingMatrix[i]);
 
       const busIndex = i;
       const bus = {
@@ -227,6 +223,7 @@ export class AudioEngine {
         channelNode: null,
         /** Lo que une el worklet con lo que tira de él; al dormir se separa (utils/latido.js) */
         latido: null,
+        reparto,
         channelGains,
         _isDormant: false,
         /**
@@ -477,25 +474,11 @@ export class AudioEngine {
       stereoBus.sumaR = ctx.createGain();
       stereoBus.sumaR.connect(stereoBus.outputR);
       
-      // Crear channelGains para L (conecta outputL a masterGains)
-      const channelGainsL = [];
-      for (let ch = 0; ch < channelCount; ch++) {
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = this._stereoBusRoutingMatrix[rowOffset][ch];
-        stereoBus.outputL.connect(gainNode);
-        gainNode.connect(this.masterGains[ch]);
-        channelGainsL.push(gainNode);
-      }
-      
-      // Crear channelGains para R (conecta outputR a masterGains)
-      const channelGainsR = [];
-      for (let ch = 0; ch < channelCount; ch++) {
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = this._stereoBusRoutingMatrix[rowOffset + 1][ch];
-        stereoBus.outputR.connect(gainNode);
-        gainNode.connect(this.masterGains[ch]);
-        channelGainsR.push(gainNode);
-      }
+      // De cada sumador, su reparto por los canales físicos
+      const repartoL = new Reparto(ctx, stereoBus.outputL, { vivo: true });
+      const channelGainsL = repartoL.montar(this.masterGains, this._stereoBusRoutingMatrix[rowOffset]);
+      const repartoR = new Reparto(ctx, stereoBus.outputR, { vivo: true });
+      const channelGainsR = repartoR.montar(this.masterGains, this._stereoBusRoutingMatrix[rowOffset + 1]);
       
       // Guardar referencias
       stereoBus.channelGainsL = channelGainsL;
@@ -504,12 +487,14 @@ export class AudioEngine {
       // Añadir al array de salidas en orden: [0]=Pan1-4L, [1]=Pan1-4R, [2]=Pan5-8L, [3]=Pan5-8R
       this.stereoBusOutputs.push({
         output: stereoBus.outputL,
+        reparto: repartoL,
         channelGains: channelGainsL,
         busId,
         side: 'L'
       });
       this.stereoBusOutputs.push({
         output: stereoBus.outputR,
+        reparto: repartoR,
         channelGains: channelGainsR,
         busId,
         side: 'R'
@@ -530,8 +515,6 @@ export class AudioEngine {
     const stereoBusOutput = this.stereoBusOutputs[rowIdx];
     if (!stereoBusOutput) return;
     
-    const ctx = this.audioCtx;
-    
     // Aplicar ganancias a cada channelGain
     channelGains.forEach((gain, ch) => {
       // Guardar en matriz de routing
@@ -539,11 +522,8 @@ export class AudioEngine {
         this._stereoBusRoutingMatrix[rowIdx][ch] = gain;
       }
       
-      // Aplicar al nodo de ganancia si existe
-      const gainNode = stereoBusOutput.channelGains?.[ch];
-      if (gainNode && ctx) {
-        setParamSmooth(gainNode.gain, gain, ctx);
-      }
+      // Aplicar al canal, si la tarjeta lo tiene
+      stereoBusOutput.reparto.poner(ch, gain);
     });
     
     log.debug(`Stereo bus routing row ${rowIdx}: ${channelGains.map(g => g ? 1 : 0).join(',')}`);
@@ -571,7 +551,7 @@ export class AudioEngine {
     for (let i = 0; i < TREATMENT_SEND_COUNT; i++) {
       const input = ctx.createGain();
       input.gain.value = 1.0;
-      this.treatmentSendOutputs.push({ input, channelGains: [] });
+      this.treatmentSendOutputs.push({ input, reparto: new Reparto(ctx, input), channelGains: [] });
     }
     this._rebuildTreatmentSendConnections(channelCount);
   }
@@ -588,15 +568,7 @@ export class AudioEngine {
       Array.from({ length: channelCount }, (_, ch) => this._treatmentSendRoutingMatrix?.[i]?.[ch] ?? 0)
     );
     this.treatmentSendOutputs.forEach((send, i) => {
-      send.channelGains.forEach(g => g?.disconnect());
-      send.channelGains = [];
-      for (let ch = 0; ch < channelCount; ch++) {
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = this._treatmentSendRoutingMatrix[i][ch];
-        send.input.connect(gainNode);
-        if (this.masterGains[ch]) gainNode.connect(this.masterGains[ch]);
-        send.channelGains.push(gainNode);
-      }
+      send.channelGains = send.reparto.montar(this.masterGains, this._treatmentSendRoutingMatrix[i]);
     });
   }
 
@@ -619,13 +591,21 @@ export class AudioEngine {
     if (!this._treatmentSendRoutingMatrix) {
       this._treatmentSendRoutingMatrix = Array.from({ length: TREATMENT_SEND_COUNT }, () => []);
     }
-    const ctx = this.audioCtx;
     const send = this.treatmentSendOutputs?.[index];
     channelGains.forEach((gain, ch) => {
       this._treatmentSendRoutingMatrix[index][ch] = gain;
-      const gainNode = send?.channelGains?.[ch];
-      if (gainNode && ctx) setParamSmooth(gainNode.gain, gain, ctx);
+      send?.reparto.poner(ch, gain);
     });
+  }
+
+  /**
+   * Un envío con algo enchufado sigue en marcha aunque no salga por ningún canal: lo que le llega
+   * (un eco, un oscilador) no se ha de quedar parado a medias.
+   * @param {number} index - 0 a 3
+   * @param {boolean} enUso
+   */
+  setTreatmentSendEnUso(index, enUso) {
+    this.treatmentSendOutputs?.[index]?.reparto.mantener(enUso);
   }
 
   /**
@@ -725,11 +705,7 @@ export class AudioEngine {
       this._outputRoutingMatrix[busIndex][ch] = gain;
       
       // Aplicar al audio solo si el canal existe
-      const bus = this.outputBuses[busIndex];
-      const gainNode = bus?.channelGains?.[ch];
-      
-      if (gainNode && this.audioCtx) {
-        setParamSmooth(gainNode.gain, gain, this.audioCtx);
+      if (this.outputBuses[busIndex]?.reparto.poner(ch, gain)) {
         applied.push(ch);
       } else if (ch < channelGains.length) {
         // Canal especificado pero no existe en el hardware actual
@@ -1025,24 +1001,8 @@ export class AudioEngine {
     
     // Para cada bus, crear/actualizar los nodos de ganancia por canal
     this.outputBuses.forEach((bus, busIndex) => {
-      // Desconectar nodos de ganancia antiguos
-      bus.channelGains?.forEach(g => g?.disconnect());
-      
-      // Crear nuevos nodos de ganancia para cada canal físico
-      bus.channelGains = [];
-      for (let ch = 0; ch < channelCount; ch++) {
-        const gainNode = ctx.createGain();
-        // Obtener valor de la matriz de ruteo si existe, sino 0
-        const routingValue = this._outputRoutingMatrix?.[busIndex]?.[ch] ?? 0;
-        gainNode.gain.value = routingValue;
-        
-        bus.outputNode.connect(gainNode);
-        gainNode.connect(this.masterGains[ch]);
-        
-        bus.channelGains.push(gainNode);
-      }
+      bus.channelGains = bus.reparto.montar(this.masterGains, this._outputRoutingMatrix?.[busIndex]);
     });
-    
   }
 
   /**
@@ -1068,52 +1028,10 @@ export class AudioEngine {
       }
     }
     
-    // Reconstruir channelGains para cada stereo bus
-    let outputIdx = 0;
-    for (const busId of ['A', 'B']) {
-      const stereoBus = this.stereoBuses[busId];
-      if (!stereoBus) continue;
-      const rowOffset = busId === 'A' ? 0 : 2;
-      
-      // --- Canal L ---
-      // Desconectar channelGains antiguos
-      stereoBus.channelGainsL?.forEach(g => g?.disconnect());
-      
-      // Crear nuevos channelGains para L
-      const channelGainsL = [];
-      for (let ch = 0; ch < channelCount; ch++) {
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = this._stereoBusRoutingMatrix?.[rowOffset]?.[ch] ?? 0;
-        stereoBus.outputL.connect(gainNode);
-        gainNode.connect(this.masterGains[ch]);
-        channelGainsL.push(gainNode);
-      }
-      stereoBus.channelGainsL = channelGainsL;
-      
-      // Actualizar referencia en stereoBusOutputs
-      if (this.stereoBusOutputs[outputIdx]) {
-        this.stereoBusOutputs[outputIdx].channelGains = channelGainsL;
-      }
-      outputIdx++;
-      
-      // --- Canal R ---
-      stereoBus.channelGainsR?.forEach(g => g?.disconnect());
-      
-      const channelGainsR = [];
-      for (let ch = 0; ch < channelCount; ch++) {
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = this._stereoBusRoutingMatrix?.[rowOffset + 1]?.[ch] ?? 0;
-        stereoBus.outputR.connect(gainNode);
-        gainNode.connect(this.masterGains[ch]);
-        channelGainsR.push(gainNode);
-      }
-      stereoBus.channelGainsR = channelGainsR;
-      
-      if (this.stereoBusOutputs[outputIdx]) {
-        this.stereoBusOutputs[outputIdx].channelGains = channelGainsR;
-      }
-      outputIdx++;
-    }
+    this.stereoBusOutputs.forEach((salida, row) => {
+      salida.channelGains = salida.reparto.montar(this.masterGains, this._stereoBusRoutingMatrix?.[row]);
+      this.stereoBuses[salida.busId][`channelGains${salida.side}`] = salida.channelGains;
+    });
     
     log.info(`Stereo bus connections rebuilt for ${channelCount} channels`);
   }

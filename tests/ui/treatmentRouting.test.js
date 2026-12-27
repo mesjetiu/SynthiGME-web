@@ -56,7 +56,7 @@ describe('Motor: salidas de los envíos', () => {
       send.channelGains.forEach((g, ch) => {
         assert.equal(g.gain.value, 0);
         assert.ok(connectedTo(send.input, g));
-        assert.ok(connectedTo(g, engine.masterGains[ch]));
+        assert.ok(!connectedTo(g, engine.masterGains[ch]), 'a cero no se une: core/reparto.js');
       });
     });
   });
@@ -92,6 +92,8 @@ describe('Motor: salidas de los envíos', () => {
     assert.ok(oldGain._calls.disconnect > 0);
     assert.equal(send.channelGains[0].gain.value, 1);
     assert.equal(send.channelGains[11].gain.value, 0);
+    assert.ok(connectedTo(send.channelGains[0], engine.masterGains[0]));
+    engine.setTreatmentSendRouting(3, [1, ...Array(10).fill(0), 1]);
     assert.ok(connectedTo(send.channelGains[11], engine.masterGains[11]));
   });
 });

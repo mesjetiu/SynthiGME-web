@@ -143,7 +143,13 @@ export class TreatmentSendModule extends TreatmentDeviceModule {
     if (fresh && this.levelGain) {
       const cannon = this.engine?.getTreatmentSendOutputNode?.(this.index);
       if (cannon) this.tope.connect(cannon);
+      this.engine?.setTreatmentSendEnUso?.(this.index, !this._isDormant);
     }
+  }
+
+  _onDormancyChange(dormant) {
+    super._onDormancyChange(dormant);
+    this.engine?.setTreatmentSendEnUso?.(this.index, !dormant);
   }
 
   _registerPorts() {

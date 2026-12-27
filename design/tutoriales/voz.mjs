@@ -9,28 +9,35 @@ const SR = 48000;
 
 /**
  * Lo que canta, una parte detrás de otra: segundos, hercios y nivel (rms, en dB bajo el tope de la tarjeta). Las tres
- * primeras cambian solo de volumen; las tres últimas, solo de altura (La2, Mi3 y La3). El silencio marca dónde empieza.
+ * primeras cambian solo de volumen; las tres últimas, solo de altura (Mi3, La3 y Mi4), y van con una «u», que es lo que oye bien
+ * el conversor de altura: en la «a», la fundamental lleva tan poca fuerza que se va a los armónicos. En La2, hasta con la «u» se va a la octava. El silencio marca dónde empieza.
  */
 export const PARTES = Object.freeze([
   { id: 'silencio', dura: 1.5, hz: 0, db: -Infinity },
   { id: 'fuerte', dura: 1, hz: 146.83, db: -18 },
   { id: 'normal', dura: 1, hz: 146.83, db: -26 },
   { id: 'floja', dura: 1, hz: 146.83, db: -38 },
-  { id: 'grave', dura: 1, hz: 110, db: -26 },
-  { id: 'media', dura: 1, hz: 164.81, db: -26 },
-  { id: 'aguda', dura: 1, hz: 220, db: -26 }
+  { id: 'grave', dura: 1, hz: 164.81, db: -26, vocal: 'u' },
+  { id: 'media', dura: 1, hz: 220, db: -26, vocal: 'u' },
+  { id: 'aguda', dura: 1, hz: 329.63, db: -26, vocal: 'u' }
 ]);
 export const VUELTA = PARTES.reduce((s, p) => s + p.dura, 0);
 
-/** Una «a»: la fuerza de cada frecuencia. */
-const FORMANTES = [[700, 110, 1], [1200, 130, 0.6], [2600, 200, 0.25]];
-const boca = (f) => FORMANTES.reduce((s, [centro, ancho, g]) => s + g / (1 + ((f - centro) / ancho) ** 2), 0.05);
+/** La fuerza de cada frecuencia, por vocal: centro, ancho y fuerza de cada formante, y un suelo. La «u», con los centros y los niveles
+ *  medios de los hombres de Peterson y Barney (1952): 300, 870 y 2240 Hz, a -3, -19 y -43 dB. */
+const VOCALES = {
+  a: { formantes: [[700, 110, 1], [1200, 130, 0.6], [2600, 200, 0.25]], suelo: 0.05 },
+  u: { formantes: [[300, 110, 0.71], [870, 130, 0.11], [2240, 200, 0.007]], suelo: 0.005 }
+};
+const boca = (f, vocal) => VOCALES[vocal].formantes.reduce((s, [centro, ancho, g]) => s + g / (1 + ((f - centro) / ancho) ** 2), VOCALES[vocal].suelo);
 
-function parte({ dura, hz, db }) {
+// VOCAL=a: las tres últimas, también con «a»
+function parte({ dura, hz, db, vocal = 'a' }) {
+  if (process.env.VOCAL) vocal = process.env.VOCAL;
   const x = new Float64Array(Math.round(dura * SR));
   if (!hz) return x;
   for (let h = 1; h * hz < 5000; h++) {
-    const g = boca(h * hz) / Math.sqrt(h);
+    const g = boca(h * hz, vocal) / Math.sqrt(h);
     // Cada armónico con su fase: todos a la vez harían un pico enorme
     for (let i = 0; i < x.length; i++) x[i] += g * Math.sin(2 * Math.PI * h * hz * i / SR + h * h);
   }
@@ -72,9 +79,10 @@ export const sinMicrofono = () => {
 /**
  * Lo grabado, por partes: busca el silencio en una vuelta y reparte lo demás. Hay que grabar algo más de dos vueltas.
  * @param {boolean} [opciones.alReves] si al callar es cuando más suena (el seguidor, con su mando por debajo de 5)
+ * @param {ArrayLike<number>} [opciones.de] otra señal grabada a la vez: se busca en `x` (la voz) y se corta esta, que no calla (la altura a voltaje)
  * @returns {Record<string, number[]>} las muestras del centro de cada parte
  */
-export function alineada(x, sr, { alReves = false } = {}) {
+export function alineada(x, sr, { alReves = false, de = x } = {}) {
   const paso = 0.05;
   const e = Array.from({ length: Math.floor(x.length / sr / paso) }, (_, i) => {
     let s = 0;
@@ -89,7 +97,7 @@ export function alineada(x, sr, { alReves = false } = {}) {
   }
   let t = donde * paso;
   return Object.fromEntries(PARTES.map(({ id, dura }) => {
-    const trozo = Array.from(x.slice(Math.round((t + 0.2) * sr), Math.round((t + dura - 0.2) * sr)));
+    const trozo = Array.from(de.slice(Math.round((t + 0.2) * sr), Math.round((t + dura - 0.2) * sr)));
     t += dura;
     return [id, trozo];
   }));

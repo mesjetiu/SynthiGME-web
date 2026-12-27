@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Lo que le pasa a una voz en el Synthi, medido con la de voz.mjs por el micrófono: cuánto nivel hace falta, y qué hacen el
 // filtro y el anillo. Y qué pasa si se niega el permiso o no hay micrófono. No comprueba nada: enseña números.
-// Uso: node design/tutoriales/medir_voz.mjs [nivel|filtro|anillo|manda|negado|falta]; con FONDO=-55, el ruido de una habitación
+// Uso: node design/tutoriales/medir_voz.mjs [nivel|filtro|anillo|manda|canta|negado|falta]; con FONDO=-55, el ruido de una habitación
 import { abrir } from './servir.mjs';
 import { ponerOido } from './oido.mjs';
 import { alineada, VUELTA, PARTES } from './voz.mjs';
@@ -63,6 +63,30 @@ for (const microfono of ['voz', 'negado', 'falta']) {
       for (const [f, r] of (process.env.PROPIA ? JSON.parse(process.env.PROPIA) : [[2, 7], [2, 5], [10, 5]])) { await m({ 'lp/1/frequency': f, 'seguidor/1/level': r }); cuenta(`la voz, filtro ${f}, Range ${r}`, await oye()); }
       for (const p of [['audio', 'entrada/1', 'lp/1'], ['audio', 'lp/1', 'salida/1'], ['audio', 'entrada/1', 'seguidor/1'], ['control', 'seguidor/1', 'lp/1/frequency']]) await quita(...p);
     }
+    if (quiere('canta')) {
+      // La voz, solo al conversor de altura, que mueve un oscilador. Se corta por la voz, que lo que suena no calla
+      await quita('audio', 'entrada/1', 'salida/1');
+      for (const p of [['audio', 'osc/1/sineSaw', 'lp/1'], ['audio', 'lp/1', 'salida/1'], ['audio', 'entrada/1', 'pvc'], ['control', 'pvc', 'osc/1/frequency']]) await pin(...p);
+      await m({ 'osc/1/sineLevel': 0.9, 'osc/1/sawtoothLevel': 0, 'lp/1/frequency': 10, 'lp/1/response': 0, 'lp/1/level': 7 });
+      const canta = async (que) => {
+        const { voz, x, sr } = await page.evaluate(async (ms) => {
+          const ya = S.espera(ms);
+          const [v, s] = await Promise.all([S.app.inputAmplifiers.gainNodes[0], undefined].map(n => S.graba(() => ya, n)));
+          return { voz: Array.from(v.x), x: Array.from(s.x), sr: S.sr };
+        }, (2 * VUELTA + 0.5) * 1000);
+        const partes = alineada(voz, sr, { de: x });
+        const hz = await page.evaluate((p) => Object.fromEntries(Object.entries(p).map(([id, y]) => { const f = Float32Array.from(y); const c = S.curva(f, 0.05); return [id, [S.hz(f), Math.min(...c), Math.max(...c)]]; })), partes);
+        console.log(`   ${que}: ${Object.entries(hz).map(([id, [f, a, b]]) => `${id} ${f.toFixed(1)} (${a}-${b}) ${db(rms(partes[id]))} dB`).join(' | ')}`);
+      };
+      for (const [entrada, osc, r] of (process.env.CUALES ? JSON.parse(process.env.CUALES) : [[8, 5, 0], [8, 5, 10], [8, 5, 5], [8, 5, 7.5], [8, 5.5, 10], [8, 6, 10], [6, 5, 10], [10, 5, 10]])) {
+        await m({ 'entrada/1': entrada, 'osc/1/frequency': osc, 'pvc/range': r });
+        await canta(`entrada ${entrada}, oscilador ${osc}, Range ${r}`);
+      }
+      // Lo del manual: el conversor y el seguidor, los dos con la misma voz
+      await pin('audio', 'entrada/1', 'seguidor/1'); await pin('control', 'seguidor/1', 'lp/1/frequency');
+      for (const [f, r, osc] of (process.env.SEGUIDOR ? JSON.parse(process.env.SEGUIDOR) : [[2, 8, 6.22], [4, 8, 6.22], [4, 8, 7]])) { await m({ 'entrada/1': 7, 'osc/1/frequency': osc, 'pvc/range': 10, 'lp/1/frequency': f, 'seguidor/1/level': r }); await canta(`con el seguidor en ${r}, el filtro en ${f} y el oscilador en ${osc}`); }
+      for (const p of [['audio', 'osc/1/sineSaw', 'lp/1'], ['audio', 'lp/1', 'salida/1'], ['audio', 'entrada/1', 'pvc'], ['control', 'pvc', 'osc/1/frequency'], ['audio', 'entrada/1', 'seguidor/1'], ['control', 'seguidor/1', 'lp/1/frequency']]) await quita(...p);
+    }
     if (quiere('anillo')) {
       await quita('audio', 'entrada/1', 'salida/1');
       await pin('audio', 'entrada/1', 'anillo/1/a'); await pin('audio', 'osc/1/sineSaw', 'anillo/1/b'); await pin('audio', 'anillo/1', 'salida/1');
@@ -73,7 +97,7 @@ for (const microfono of ['voz', 'negado', 'falta']) {
         // El oscilador, solo, para saber su altura
         const [suyo] = await page.evaluate(async () => { S.quita('audio', 'anillo/1', 'salida/1'); S.pin('audio', 'osc/1/sineSaw', 'salida/1'); await S.espera(200); const { x } = await S.graba(() => S.espera(600)); S.quita('audio', 'osc/1/sineSaw', 'salida/1'); S.pin('audio', 'anillo/1', 'salida/1'); return [S.hz(x)]; });
         cuenta(`anillo ${nivel}, oscilador ${f} (${suyo} Hz)`, o);
-        console.log(`      «media», sus armónicos 4 y 5: ${[4, 5].map(h => en(o.partes.media, h * 164.81, o.sr)).join(' ')} | a los lados del 4: ${[-1, 1].map(s => en(o.partes.media, 4 * 164.81 + s * suyo, o.sr)).join(' ')}`);
+        console.log(`      «normal», sus armónicos 4 y 5: ${[4, 5].map(h => en(o.partes.normal, h * 146.83, o.sr)).join(' ')} | a los lados del 4: ${[-1, 1].map(s => en(o.partes.normal, 4 * 146.83 + s * suyo, o.sr)).join(' ')}`);
       }
     }
   }

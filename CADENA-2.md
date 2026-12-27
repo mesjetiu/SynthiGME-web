@@ -93,7 +93,9 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | O1a | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026): su sección en el menú Aprender y la primera, sencilla: viento y mar | **hecho** (27-dic-2026): curso `obras` y «Viento y mar», en seis pasos; y retocado «Canta la nota» |
 | O1b1 | La segunda obra, **campana y gong**: decidir el patch y medirlo con `medir_obras.mjs`, y apuntarlo aquí con sus pasos (seis como mucho). Sin tocar `src/` | **hecho** (27-dic-2026): una campana que toca sola, sin compás, y un gong de vez en cuando; seis pasos, medidos |
 | O1b2 | «Campana y gong»: escribir el tutorial, probarlo y publicarlo | **hecho** (27-dic-2026): un golpe, el metal, un campanero al azar, la sala, el gong de vez en cuando y de campana a gong |
-| O1c… | Las demás obras, de menos a más, hasta seis u ocho, **cada una en dos conversaciones: medir y escribir**, como O1b: un bajo con eco que se contesta; un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de O1b2 |
+| O1c1 | La tercera obra, **un bajo con eco que se contesta**: decidir el patch y medirlo, y apuntarlo aquí con sus pasos (seis como mucho). Sin tocar `src/` | pendiente |
+| O1c2 | «Un bajo que se contesta»: escribir el tutorial, probarlo y publicarlo; y el retoque de «Campana y gong» | pendiente, detrás de O1c1 |
+| O1d… | Las demás obras, de menos a más, hasta seis u ocho, **cada una en dos conversaciones: medir y escribir**: un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de O1c2 |
 | O2a | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026): lo que comprueba el Synthi, valga la solución que valga, las pistas, y un reto sencillo | pendiente, detrás de las primeras obras |
 | O2b… | Retos: los demás sencillos, un patch pequeño entero, y «consigue este sonido» | pendiente, detrás de O2a |
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
@@ -894,7 +896,8 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
   - **Lo que cambió al escribirla**: cinco pines y un pulsador eran mucho para empezar. El primer paso es un golpe con una nota sola (dos pines y GATE, a −15 dB) y el segundo le pone el metal (tres pines y GATE, a −13 dB); el mazo y el temple, los dos del azar, van juntos en el tercero.
     Con GATE, pulsado 0,2 s, suena igual que con la llave del teclado: cae 20 dB en 3 s y 40 en 5,3.
   - **El azar, sin compás: Mean en 1.** El azar no espera más de 5 s. Con Mean en −1, cuatro de cada diez esperas eran de 5 s clavados, muchas seguidas; en 0, una de cada cuatro; en 1, ninguna, con unos 37 golpes por minuto. Los golpes se cuentan con la envolvente corta: con la cola larga, los seguidos se esconden.
-  - **El gong**, con Voltage 2 en 9: unas ocho veces por minuto, cada 2 a 13 s, a −19 dB; con 9,5 y 10, lo mismo. En 8 no cae nunca. **Entera**, la muestra más alta es 0,73: no topa.
+  - **El gong**, con Voltage 2 en 9: unas ocho veces por minuto, cada 2 a 13 s, a −19 dB; con 9,5 y 10, lo mismo. En 8,5 o menos no cae nunca. **Entera**, la muestra más alta es 0,73: no topa.
+  - **Por retocar, con la siguiente obra**: el final dice «¿Más calma? Baja Mean», y con Mean en −1 o menos los golpes vuelven a caer a compás, cada 5 s: que diga que se baje un poco, hasta 0.
   - **Para la siguiente obra**: la llave del azar, directa a una envolvente en Gated, dura 0,36 ms y cada golpe sale a un nivel: hace falta otra envolvente de mazo. En Triggered, la envolvente no atiende otro golpe hasta acabar su ciclo. Envelope Level va de −5 a 5: pedirle más es pedirle 5.
     Lo que tarda en caer se comprueba esperando a que pase, con un tope de minutos (`gong` en `recorrer.mjs`), no con una ventana fija.
 - **`tocar_envolventes.mjs`**, en un paso de mando y pulsador, no vuelve a coger un mando que está donde se pide (A9b3).
@@ -996,7 +999,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 *(Lo va llenando cada eslabón.)*
 
 - **«Viento y mar»** (O1a, ☰ → Aprender → Obras), con auriculares: si parece el mar, si las olas tardan demasiado, si el viento está a buen volumen al lado, y si apetece dejarlo sonando.
-- **«Campana y gong»** (O1b, ☰ → Aprender → Obras), con auriculares: si el metal, que salta con la cola del golpe anterior todavía sonando, molesta o tiene gracia; y si el gong queda bien de fuerte.
+- **«Campana y gong»** (O1b, ☰ → Aprender → Obras), con auriculares: si el metal, que salta con la cola del golpe anterior todavía sonando, molesta o tiene gracia; si el gong queda bien de fuerte, y si toca demasiado (unos 37 golpes por minuto; con Mean en 0, unos 22).
 - **«Canta la nota»** (A9c3), con auriculares y una «u»: si el oscilador va a tu nota o se te escapa a la octava, y si al callar se queda quieto.
 - **«La voz manda»** (A9c2), con auriculares y tu voz: si con Range a 8 el zumbido se calla del todo al callarte, y si entre flojo y fuerte se nota.
 - **«Tu voz en el Synthi»** (A9c), con auriculares y tu voz de verdad: si con Level a 8 te oyes bien, si con altavoces pita, y si la voz tapada y la de robot suenan como dice.

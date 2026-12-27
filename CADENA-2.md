@@ -91,7 +91,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9c2 | Tutoriales: la voz manda (8.6), el seguidor de envolvente | **hecho y publicado** (27-dic-2026) |
 | A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | **hecho y publicado** (27-dic-2026) |
 | O1a | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026): su sección en el menú Aprender y la primera, sencilla: viento y mar | **hecho** (27-dic-2026): curso `obras` y «Viento y mar», en seis pasos; y retocado «Canta la nota» |
-| O1b1 | La segunda obra, **campana y gong**: decidir el patch y medirlo con `medir_obras.mjs`, y apuntarlo aquí con sus pasos (seis como mucho). Sin tocar `src/` | pendiente |
+| O1b1 | La segunda obra, **campana y gong**: decidir el patch y medirlo con `medir_obras.mjs`, y apuntarlo aquí con sus pasos (seis como mucho). Sin tocar `src/` | **en curso** (27-dic-2026) |
 | O1b2 | «Campana y gong»: escribir el tutorial, probarlo y publicarlo | pendiente, detrás de O1b1 |
 | O1c… | Las demás obras, de menos a más, hasta seis u ocho, **cada una en dos conversaciones: medir y escribir**, como O1b: un bajo con eco que se contesta; un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de O1b2 |
 | O2a | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026): lo que comprueba el Synthi, valga la solución que valga, las pistas, y un reto sencillo | pendiente, detrás de las primeras obras |

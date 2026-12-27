@@ -90,7 +90,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9c | Tutoriales: tu voz en el Synthi (8.5), el micrófono por el filtro y por el anillo | **hecho y publicado** (26-dic-2026) |
 | A9c2 | Tutoriales: la voz manda (8.6), el seguidor de envolvente | **hecho y publicado** (27-dic-2026) |
 | A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | **hecho y publicado** (27-dic-2026) |
-| O1a | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026): su sección en el menú Aprender y la primera, sencilla: viento y mar | pendiente |
+| O1a | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026): su sección en el menú Aprender y la primera, sencilla: viento y mar | **en curso** (27-dic-2026) |
 | O1b… | Obras, de menos a más, **una por conversación**, hasta seis u ocho: campana y gong; un bajo con eco que se contesta; un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de O1a; la siguiente se concreta al abrirla |
 | O2a | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026): lo que comprueba el Synthi, valga la solución que valga, las pistas, y un reto sencillo | pendiente, detrás de las primeras obras |
 | O2b… | Retos: los demás sencillos, un patch pequeño entero, y «consigue este sonido» | pendiente, detrás de O2a |

@@ -260,7 +260,7 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 | `ritmo`, la segunda | 0 · -0,6 | 0,8 · -3,0 | 3,6 · 6,6 | 4,9 · 8,6 |
 
   Son unos 15 ms en las cuarenta primeras llamadas; por 3,6, unos 55, que es el tamaño del atasco. De la 41 en adelante hay más ruido que señal.
-- **Los bloques sueltos de 15 a 30 ms no son crear módulos**: salen también con el sonido ya puesto y en módulos cualesquiera. Sin freno, los tirones no pasan de unos 11 ms. Parecen del freno o del PC; sin probar.
+- **Los bloques sueltos de 15 a 30 ms no son crear módulos**: salen también con el sonido ya puesto y en módulos cualesquiera. Sin freno, los tirones no pasan de unos 11 ms. Parecen del freno o del PC; sin probar aquí, pero así eran los colchones sueltos (F1e3h, abajo).
 
 **Calentar seis módulos sueltos ayuda, pero no basta** (los sonidos enteros, sí: abajo). `calienta.js` hace sonar 0,8 s, callado y de uno en uno, oscilador, ruido, los dos filtros, una envolvente y un canal, y los acaba con `stop`; el gasto ya puesto queda igual (53). El peor de los primeros catorce colchones, con freno a 3,6, en frío y caliente alternados:
 
@@ -376,8 +376,30 @@ Los huecos, y los colchones que llegan tarde cuando ya ha pasado lo de abrir (de
 
 - **Los huecos no deciden nada**: uno en frío y uno con copias. El banco no da huecos bastantes ni con 46 ms, así que **no está probado que el arreglo quite cortes que se oigan**; lo que se ve es margen.
 - **El margen sí crece, y mucho**: con copias, 46 ms van al abrir más holgados (81 y 80) que hoy 102 en frío (102 y 96).
-- **Pero por debajo de 73 queda otra cosa**: colchones sueltos que se pasan de 100 sin haber abierto nada, igual con copias que sin ellas. Con 102 no hay ninguno. De qué son, sin mirar. El único hueco con copias fue uno de esos.
+- **Pero por debajo de 73 queda otra cosa**: colchones sueltos que se pasan de 100 sin haber abierto nada, igual con copias que sin ellas. Con 102 no hay ninguno. Son del banco (F1e3h, abajo). El único hueco con copias fue uno de esos.
 - **Lo que se propone**: seguir con el arreglo, y **probar 73 ms (pedir 70) en un móvil**, no 55 ni 44. Es un cuarto menos que hoy, no la mitad. Antes de bajar más hay que saber de dónde salen esos sueltos. No se cambia nada de fábrica por esto: el banco se parece al móvil en el orden, no en las cifras.
+
+**De qué son los colchones sueltos: del banco, no del sonido** (F1e3h, 27-dic-2026). `sueltos.mjs` deja el sonido puesto 45 s y lee cada 2 ms cuánto trabaja y cuánto espera turno el hilo del sonido, y quién está en su núcleo. Con 46 ms de colchón, cinco páginas de cada, alternadas, unos 970 colchones en cada una:
+
+| | Freno | Tarde (más del 100 %) | Lo normal, en % | El peor |
+|---|---|---|---|---|
+| Página vacía, con un worklet que gasta siempre lo mismo | 3,6 | **0 · 0 · 0 · 0 · 0** | 47-52 | 70 |
+| La misma, pintando en WebGL | 3,6 | **1 · 18 · 65 · 8 · 2** | 70-73 | 286 |
+| `ritmo` | 3,6 | **1 · 2 · 50 · 5 · 74** | 44-60 | 154 |
+| `ritmo`, sin pintar nada (`quieta.js`) | 3,6 | **0 · 0 · 0 · 0 · 0** | 23-25 | 51 |
+| `ritmo`, pintando, con los demás hilos del navegador fuera de ese núcleo (`DESPEJA=1`) | 3,6 | **0 · 0 · 0 · 0 · 0** | 25-32 | 67 |
+| Lo mismo, frenado hasta volver a parecerse al móvil | 5,5 | **0 · 0 · 0 · 0 · 0** | 37-46 | 87 |
+
+  En la tercera página vacía que pinta, otro proceso ocupó 185 % de un núcleo: esos 65 no cuentan. En las demás, de -2 a 7 %. Esa página da además cientos de huecos aunque sus colchones no lleguen tarde; no he mirado por qué.
+
+- **Qué pasa.** Este PC pinta el WebGL con el procesador: seis hilos, al 50-65 % cada uno. Cuando uno cae en el núcleo del sonido, el sonido espera: el banco lo pone el último de la cola (`cpu.weight` 1). Y el freno lo empeora, porque cree que el rato del otro ha sido del sonido y se cobra 2,6 veces lo mismo.
+- **Visto en los tardíos**: el sonido trabaja lo de siempre (5,3-6,2 ms, y lo normal son 5,4) y espera el triple (42-48 ms, por 15); el otro hilo tiene el núcleo de 6 a 10 ms, y el freno, de 33 a 38 en vez de 13-15.
+- **Queda descartado, para estos sueltos**: el recolector de basura y cualquier trabajo de más del hilo del sonido. Que la página, al pintar, retrase el sonido **en un móvil** no queda ni probado ni descartado: allí pinta la gráfica, pero sus hilos también gastan procesador. Los tirones de 15 a 30 ms de más arriba serán lo mismo; no lo he comprobado módulo a módulo.
+- **Las cifras de antes, con el freno a 3,6, llevan esto dentro**: entre un tercio y la mitad de aquel 50 % «como el móvil» lo ponían los hilos que pintan. Las comparaciones alternadas valen, que les tocaba a las dos partes; las cifras sueltas y los colchones más cortos, no tanto.
+- **¿Menos de 73 ms?** Los sueltos ya no lo impiden, pero **todavía no se puede proponer**: falta medir lo de abrir un sonido, con el arreglo puesto, en el banco corregido. La aplicación no necesita ningún arreglo por esto; el banco, sí: `DESPEJA=1` y `FRENO=5.5`, que vale también en `abriendo.mjs`. Con 46 ms y así, el sonido ya puesto no pasa de 87 en 225 s: cabe, sin mucho de sobra.
+- **Al abrir, solo un indicio**: en frío, con `DESPEJA=1` y freno 6 (demasiado: 65 % ya puesto), tres páginas y seis sonidos, ninguno tarde pasado segundo y medio, pero el atasco siguió ahí (221-232 `ritmo`, 145-209 `secuencia`, con huecos). No se compara con la tabla de arriba, que es de otro freno. Con copias no salió: a `usado.js` hay que darle delante lo que apunta `apuntar.mjs`, y no lo hice.
+
+    FRENO=5.5 DESPEJA=1 node design/coste/sueltos.mjs ritmo 44 45
 
 **La llave no estropea las copias a mano**: con 102 ms, ocho páginas de cada, en la misma web con el parche puesto, alternadas (`mano.js` las llama con el motor en marcha; `girar.js`, tras pararlo y reanudarlo). En frío y apuntadas, las de la última fila de arriba:
 
@@ -689,6 +711,8 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
 - `huecos.mjs`: los huecos con cada colchón, y `--validar`. `freno.mjs`: el freno que usa; solo, se mide a sí mismo.
 - `abriendo.mjs`: lo que tarda cada colchón al abrir un sonido; repitiéndolo en la lista, si cuesta siempre o solo la primera vez.
+- `sueltos.mjs`: con el sonido ya puesto, los colchones que llegan tarde y de quién es la culpa; también en una página sin el Synthi. `quieta.js`: la página, sin pintar.
+- **`DESPEJA=1`**, en `sueltos.mjs` y `abriendo.mjs`: echa a los hilos que pintan del núcleo del sonido. Ponerlo siempre que se frene, con `FRENO=5.5`. `huecos.mjs`, `aplicacion.mjs` y `latencia.mjs` no lo tienen.
 - `alternadas.sh`: páginas nuevas de `abriendo.mjs`, alternando condiciones, con el cerrojo por vueltas. `mano.js`: las copias a mano, sin girar la llave.
 - `traza.mjs`: en qué se va, función a función.
 - `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.

@@ -5,6 +5,7 @@
 //   node design/coste/freno.mjs [veces=4] [lento] [tramoLento] [cadaCuanto]   lo mide, con un hilo dando vueltas en vez del de audio
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
+import { cpus } from 'node:os';
 
 /** Vuelve a lanzar este guion dentro de un grupo donde se pueda mandar. Devuelve la carpeta del grupo. */
 export function dentroDeUnGrupo() {
@@ -34,6 +35,12 @@ const COMPAÑERO = `
     a = ahora();
     if (a > cambia) { marcha = marcha === veces ? lento : veces; cambia = a + 1000 * (marcha === lento ? tramo : -Math.log(1 - azar()) * cada); }
   }`;
+
+/** Echa del núcleo del sonido a todos los hilos de estos procesos (antes de frenar, que luego vuelve a meter el que toca). */
+export function apartar(pids, nucleo = 5) {
+  const los = [...Array(cpus().length).keys()].filter(n => n !== nucleo).join();
+  for (const p of new Set(pids)) try { execFileSync('taskset', ['-acp', los, String(p)], { stdio: 'ignore' }); } catch { /* se ha ido */ }
+}
 
 /** Frena estos hilos en el núcleo `nucleo`. Devuelve cómo quitarlo. */
 export function frenar(grupo, tids, { veces = 4, lento = 0, tramo = 0, cada = 0, nucleo = 5, hueco = 60 } = {}) {

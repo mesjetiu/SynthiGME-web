@@ -7,6 +7,7 @@
 //                      ANTES=@<fichero>, lo lee de ahí. Lo que deje en window.__antes, se dice
 //   CRONO=<fichero>    además, cronometra por dentro lo que tarda en crearse y en calcularse cada módulo (cronometro.mjs); se lee con primeras.mjs
 //   JS='--always-sparkplug …'   le da esas banderas al motor de JavaScript del navegador
+//   DESPEJA=1          los demás hilos del navegador, fuera del núcleo del sonido: sin esto, los que pintan le quitan el sitio (LEEME)
 //   BLOQUES=1          además, los bloques más caros de cada apertura · CHROMIUM=<ruta> como en huecos.mjs
 // Un sonido que va sobrado calcula cada colchón en la mitad de lo que dura (50 %). Pasado el 100 va tarde; hueco no siempre hay, que el
 // navegador guarda algo más de un colchón: los que cuenta él van al principio de cada línea.
@@ -15,7 +16,7 @@ import { homedir } from 'node:os';
 import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { hilos } from './aplicacion.mjs';
-import { dentroDeUnGrupo, frenar } from './freno.mjs';
+import { apartar, dentroDeUnGrupo, frenar } from './freno.mjs';
 import { ANTES_DE_LA_PAGINA, CABECERAS, cronometrar } from './cronometro.mjs';
 
 const { FRENO, PANTALLA, BLOQUES, CRONO, JS, NUCLEO = '5' } = process.env;
@@ -50,6 +51,7 @@ for (let v = 0; v < +veces; v++) {
     }, APUNTA);
     const crono = CRONO && await cronometrar(page);
     const hilo = [...hilos()].filter(([, h]) => /Realtime Audio/.test(h.nombre)).sort((a, b) => b[1].ns - a[1].ns)[0];
+    if (process.env.DESPEJA) apartar([...hilos()].filter(([, h]) => h.nombre !== 'node').map(([k]) => k.split('/')[0]), +NUCLEO);
     if (grupo) quitar = frenar(grupo, [hilo[0].split('/')[1]], { veces: +FRENO, nucleo: +NUCLEO });
     if (PANTALLA) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +PANTALLA });
     await espera(3000);

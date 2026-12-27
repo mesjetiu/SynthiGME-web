@@ -382,6 +382,8 @@ y el tutorial empieza con el mando movido, para que haya algo que afinar.
 
 **Hecha la primera, «Viento y mar»** (`viento-y-mar`, 27-dic-2026), con su curso, `obras`, el último del menú: el mar (dos pines), la ola, las olas desiguales, el viento que silba, las rachas y acercarse a la orilla.
 
+**Y la segunda, «Campana y gong»** (`campana-y-gong`, 27-dic-2026): un golpe a mano, el metal que pone el anillo, un campanero al azar, la sala, un gong de vez en cuando, y de campana a gong con un solo mando.
+
 Las pidió Carlos el 25-dic-2026: una sección propia en el menú, con **patches de interés musical creados para esto**, no ejercicios. Él los probará después, por si hay que afinarlos.
 
 - **De menos a más**: el primero, con pocas cosas; el último, uno complejo que llene la máquina. De seis a ocho.

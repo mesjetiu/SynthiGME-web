@@ -349,6 +349,7 @@ trabajo pediría alrededor del 100 %. Y no lo gastan los módulos: en la traza, 
 2. Si aún hay vacíos, ver qué hace la página al tocar un mando y al maximizar, y aligerarlo si ocupa mucho.
 3. **Lo primero de todo** (Carlos, 27-dic-2026: el sonido es la prioridad, sin perder calidad): **rebajar el gasto**. Con 100 ms de colchón en los móviles, ya puesto, quedan de 0 a 5 huecos por minuto con el secuenciador
    (antes, de 5 a 203); el hilo sigue en medio núcleo grande. Números y pistas, en `design/coste/LEEME.md`, «En un móvil de verdad»; se mide con `capacitor/pruebas/sonidos.mjs`. Faltan por pasar las obras de Aprender, tocar mandos y maximizar, y la aplicación.
+4. **Como en un concierto** (Carlos, 27-dic-2026): varias personas conectadas por la sala, tocando a la vez un buen rato, y el sonido saliendo de un ordenador de potencia media: cero huecos. Sin medir; después de rebajar el gasto.
 Hecho cuando: en el móvil, tocando y maximizando, cero vacíos «por falta de tiempo», y Carlos dice que no se corta.
 
 ## M1. Los selectores y los quesitos

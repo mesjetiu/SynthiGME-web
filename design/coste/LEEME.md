@@ -118,7 +118,7 @@ como dio `secuencia` en el móvil, en seis segundos se escapan la mitad de las v
 - **Donde va holgado se repite; en el límite baila un escalón arriba o abajo**, y falta saber cuánto es del freno, que es irregular. Allí conviene pasarla dos veces y quedarse con el mayor.
 - **Silencio**: grabada la salida, abrir y cerrar incluidos, ni un byte distinto de cero (82 s).
 - **Con el Synthi sonando** gastan los dos, cada uno en su hilo. En una de las cuatro pasadas con `ritmo`, el Synthi tuvo un hueco; en las otras, ninguno. No se sabe si fue la prueba: antes de un concierto, no durante.
-- **Sin probar**: Linux con una tarjeta de verdad, Android, el escritorio y Safari. Sin comparar con el banco de huecos de `ritmo` y el freno proporcional.
+- **Sin probar**: Android, el escritorio con una tarjeta de verdad y Safari. Sin comparar con el banco de huecos de `ritmo` y el freno proporcional.
 
 **Con una tarjeta de verdad, en Windows** (Edge 159, Ryzen 7 de 16 hilos, interfaz USB de 4 salidas y cable virtual de 16 canales; `design/tarjetas/latencia.mjs`, con la web publicada). Había abierto un programa de órgano que gasta alrededor de un 23 % de un núcleo. `ritmo`, un minuto o medio, con el Synthi casi mudo:
 
@@ -131,9 +131,25 @@ como dio `secuencia` en el móvil, en seis segundos se escapan la mitad de las v
 
 - **Acierta, y peca de prudente donde va justo**: lo que propone suena sin huecos y se repite; con el Edge en un hilo, `ritmo` aguantó también el escalón de debajo, donde la carga de la prueba, 1,8 veces mayor, perdió de 230 a 510 ms en 1-3 s. Es el margen, que es lo que se quería; en 31 s no se sabe si `ritmo` tendría alguno suelto.
 - **Lo que dice que tarda en sonar**: `outputLatency` es el colchón más unos 32 ms fijos (42, 52, 62, 72, 132 y 202 ms con 10, 20, 30, 40, 100 y 170), y por el cable, de 98 a 134 con 10. No se ha comparado con lo que tarda de verdad. «0.2» son aquí 170 ms, y no 186.
-- **Un fallo posible, sin arreglar**: en la última vuelta del caso justo, Chromium dio «error from the audio device or the WebAudio renderer», y esa medida salió con `outputLatency` a 0 y cero huecos. Si el contexto se había caído, la prueba dio por bueno un silencio: no mira que el reloj siga andando. Falta reproducirlo.
+- **Un sonido caído pasaba por bueno** (corregido en F2c1b): en la última vuelta del caso justo, Chromium dio «error from the audio device or the WebAudio renderer», con `outputLatency` a 0 y cero huecos. Abajo.
 - **Con el procesador ya al 100 %, la página no llega a abrirse** en dos minutos (48 bucles): la carga se pone con el Synthi abierto (`ESTORBAR=`).
 - **Firefox 162** dice que no se puede elegir, en 5 s.
+
+**Y en Linux** (el mismo ordenador y la misma tarjeta; Ubuntu 26.04, PipeWire 1.6.2, Chromium 156 sin ventana, con el programa de órgano abierto):
+
+| | Propone | Tarda | `ritmo` con lo propuesto | Con el escalón vecino |
+|---|---|---|---|---|
+| Sin carga, cuatro veces | **10,7 ms, las cuatro** | 38 s | 0 huecos en 60 s | 21,3 ms: 0 en 60 s. Debajo no hay nada |
+| Los 16 hilos al 100 %, dos veces | 10,7 ms, las dos | 38 s | 0 en 30 s | 21,3 ms: 0 en 30 s |
+
+- **`outputLatency` da de 65 a 78 ms con 10,7, y de 81 a 85 con 21,3**: unos 60 más que el colchón, y baila 13 entre lecturas; en Windows eran 32 fijos. PipeWire tenía forzado un bloque de 1024 muestras (21,3 ms) en todo el sistema (`clock.force-quantum`), y no se ha tocado: sin él podría ser menos. Aquí, acortar el colchón no es donde más se gana.
+- **Para el escritorio con esa tarjeta**: hay `systemd-run --user`; no hay ningún Chromium instalado (se llevó el de Playwright, sin instalar); la tarjeta da 4 salidas y 4 entradas, a 48000 y 32 bits, y PipeWire las reparte en dos parejas (`Line1`, la de salida, y `Line2`). Sin ventana y con la gráfica, la página no llegó a cargar (un intento, sin buscar por qué); con `--use-angle=swiftshader`, sí.
+
+**Un sonido que se cae no tiene huecos** (`design/coste/latencia_caida.mjs`, Chromium 156). Tirándolo a los cinco segundos, la prueba de antes proponía ese mismo colchón las cuatro veces: parando el contexto, matando el proceso de sonido (el mismo aviso que en Windows, y el estado sigue siendo «running») y parando el servidor de sonido. El reloj se quedaba clavado 34 s y el contador, en cero.
+
+- **Ahora una tanda no vale** si el contexto da `error`, si deja de estar en marcha o si su reloj se queda medio segundo atrás. Se sigue con el colchón siguiente; si también se cae el más largo, no propone nada y lo dice (`seCae`).
+- **El medio segundo**: un reloj sano, ya asentado, se aparta menos de 15 ms, y el bloque más largo es de 200.
+- **Al abrir, el reloj se queda parado 1,3 s** con el contexto ya «en marcha», mientras arranca la carga: por eso los dos segundos de asentar se cuentan en su reloj y no en el de la pared. Si no, un aparato lento habría suspendido estando sano.
 
 ## Un banco para los huecos (27-dic-2026)
 
@@ -312,5 +328,6 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `quitando.mjs`: un sonido, y lo que baja el gasto al quitar cada cosa. `entrar.mjs`: lo que cuesta entrar en un worklet, sin el Synthi.
 - `montajes.mjs`: los montajes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.
+- `latencia_caida.mjs`: la misma prueba, tirando el sonido a media tanda; segundo a segundo, el reloj y los huecos.
 - `latencia.mjs`: la prueba de la latencia, varias veces seguidas; con `FRENO=2`, el navegador en un núcleo con dos estorbos, y con `SONANDO=ritmo`, los huecos que le hace al Synthi.
 - `../../capacitor/pruebas/sonidos.mjs`: los sonidos de ejemplo y las demos en un móvil de verdad; acaba mal si hay un hueco. Servir cada versión en un puerto distinto: el service worker guarda la anterior. Con `TRAZA=`, una traza para `traza.mjs`.

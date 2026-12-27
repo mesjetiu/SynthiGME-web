@@ -147,6 +147,34 @@ describe('El cruce de las dos tarjetas', () => {
     });
   }
 
+  // Un tirón que no casa con el del sistema: cada uno se mide distinto y no ganaba ninguno. Pan y envíos, callados hasta cerrar
+  for (const [trozo, sistema, retrasos] of [[480, 512, [32, 96, 160, 224, 288, 352, 416]], [960, 1024, [64, 448, 832]]]) {
+    it(`con tirones de ${trozo} y el sistema en ${sistema}, la segunda tarjeta acaba sonando, y sin faltas`, () => {
+      for (const retraso of retrasos) {
+        const opciones = { processorOptions: { memoria: new SharedArrayBuffer(MEMORIA), orden: ORDEN } };
+        const nodos = [new registrados['cruce-sale'](opciones), new registrados['cruce-entra'](opciones)];
+        const canales = (n) => Array.from({ length: n }, () => new Float32Array(BLOQUE).fill(0.5));
+        const debe = [0, -retraso], hecho = [0, 0];
+        const pide = (cual) => {
+          for (debe[cual] += sistema; debe[cual] >= trozo; debe[cual] -= trozo) {
+            for (hecho[cual] -= trozo; hecho[cual] < 0; hecho[cual] += BLOQUE) nodos[cual].process(cual ? [] : [canales(16)], [salida = canales(8)]);
+          }
+        };
+        let salida;
+        for (let q = 0; q < 300; q++) {
+          pide(0);
+          mock.timers.tick(1);
+          pide(1);
+          mock.timers.tick(Math.round((q + 1) * sistema / 48) - Math.round(q * sistema / 48) - 1);
+        }
+        nodos[1].port.onmessage({ data: 'estado' });
+        const { colocado, faltas } = nodos[1].port.dichos.at(-1);
+        assert.deepEqual({ colocado, faltas }, { colocado: true, faltas: 0 }, `retraso ${retraso}`);
+        assert.ok(salida[0][5] === 0.5);
+      }
+    });
+  }
+
   it('hasta colocarse calla: nada de sonido a destiempo', () => {
     const { pares } = enMarcha({ bloques: 4, tirones: 5 });
     assert.ok(pares.every(([, otra]) => otra.every(c => c.every(x => Math.abs(x) < 1e-9))));

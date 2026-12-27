@@ -15,6 +15,8 @@ describe('El colchón con los 16 canales', () => {
       assert.ok(muestras(valor) >= valor * 48000, valor);
     }
     assert.equal(muestras('0.1'), 6144);
+    assert.equal(muestras('balanced'), 1024);
+    assert.equal(muestras('playback'), 2048);
     assert.equal(comoLatencyHint('interactive'), 'interactive');
   });
 
@@ -22,6 +24,7 @@ describe('El colchón con los 16 canales', () => {
     for (const w of [{}, { multicanalAPI: { activo: false } }]) {
       globalThis.window = w;
       assert.equal(comoLatencyHint('0.1'), 0.1);
+      for (const nombre of ['interactive', 'balanced', 'playback']) assert.equal(comoLatencyHint(nombre), nombre);
     }
   });
 });

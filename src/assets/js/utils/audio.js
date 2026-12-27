@@ -153,10 +153,12 @@ export function latenciaElegida() {
  */
 export function comoLatencyHint(valor) {
   const segundos = Number(valor);
-  // Con los 16 canales, en bloques enteros del sistema: si no, las dos tarjetas no piden a compás y una suena antes que la otra
-  if (segundos && globalThis.window?.multicanalAPI?.activo) {
-    const muestras = segundos * 48000;
-    return (muestras <= 1024 ? 1024 : 2048 * Math.ceil(muestras / 2048)) / 48000;
+  // Con los 16 canales, en bloques enteros del sistema: si no, las dos tarjetas no piden a compás y una suena antes que la otra.
+  // Los nombres también: «balanced» eran 480 muestras. Van a 48000 por segundo, las de las tarjetas que pone la aplicación;
+  // a otra frecuencia no salen enteros, y el cruce se coloca como puede, sin callar
+  if (globalThis.window?.multicanalAPI?.activo) {
+    const muestras = segundos * 48000 || { balanced: 1024, playback: 2048 }[valor];
+    if (muestras) return (muestras <= 1024 ? 1024 : 2048 * Math.ceil(muestras / 2048)) / 48000;
   }
   return segundos || (['balanced', 'playback'].includes(valor) ? valor : 'interactive');
 }

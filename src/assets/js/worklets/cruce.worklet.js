@@ -35,6 +35,7 @@ const SONIDO = 8 + HORAS * 8;
 const CANALES = 8;    // por tarjeta
 const PAUSA = 3;      // ms sin pedir nada: lo que separa dos tirones
 const TIRONES = 12;   // los que se miran antes de colocarse
+const TANDAS = 3;     // las que se miran sin que ninguna medida gane, antes de colocarse como se pueda
 const TROPIEZOS = 2;  // los que se aguantan antes de retrasarse más; uno suelto le pasa a cualquiera
 const APARTE = 1000;  // ms entre dos tropiezos para que sean dos
 const TOPE = 4;       // tirones de retraso, como mucho
@@ -105,6 +106,7 @@ class CruceEntra extends AudioWorkletProcessor {
     this.tiron = 0;        // muestras del tirón que va
     this.tirones = [];
     this.vistos = [];
+    this.tandas = 0;
     this.vive = true;
     this.port.onmessage = ({ data }) => {
       if (data === 'parar') this.vive = false;
@@ -159,10 +161,18 @@ class CruceEntra extends AudioWorkletProcessor {
     for (const v of this.vistos) veces.set(v, (veces.get(v) ?? 0) + 1);
     const [detras, cuantas] = [...veces].sort((a, b) => b[1] - a[1])[0];
     // Uno doble suelto, al arrancar o tras un tropiezo, no obliga a retrasarlo todo para siempre
-    const mayor = Math.max(...this.tirones.filter((t, i, todos) => todos.indexOf(t) !== i));
+    const repetidos = this.tirones.filter((t, i, todos) => todos.indexOf(t) !== i);
+    const mayor = Math.max(...(repetidos.length ? repetidos : this.tirones));
+    const menor = Math.min(...this.vistos);
     this.vistos = [];
     this.tirones = [];
-    if (cuantas > TIRONES / 2 && this.escribe(escritas)) this.colocar(detras, mayor);
+    if (cuantas > TIRONES / 2) {
+      if (this.escribe(escritas)) this.colocar(detras, mayor);
+    } else if (!this.colocado && this.escribe(escritas) && ++this.tandas >= TANDAS) {
+      // Con un tirón que no casa con el del sistema (480 y 512), puede no ganar ninguna nunca: medio Synthi callado
+      // hasta cerrar. Mejor unas muestras de desfase; la menor, para que no falte sonido
+      this.colocar(menor, mayor);
+    }
   }
 
   /**

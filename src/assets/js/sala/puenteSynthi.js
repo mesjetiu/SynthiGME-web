@@ -20,6 +20,7 @@ import { undoRedoManager } from '../state/undoRedoManager.js';
 import { sessionManager } from '../state/sessionManager.js';
 import { ponerPinEnEstado } from '../state/pinEnEstado.js';
 import { mandosDe, ponerEnRuta } from './mandos.js';
+import { dejarDeCalentar } from '../utils/calentar.js';
 
 const log = createLogger('Puente');
 
@@ -156,6 +157,7 @@ export class PuenteSynthi {
   }
 
   _avisar() {
+    dejarDeCalentar();
     sessionManager.markDirty();
     this._aviso ??= setTimeout(() => {
       this._aviso = null;

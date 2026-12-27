@@ -12,6 +12,7 @@
  * se enciende y hace de mando a distancia, sin sonar.
  */
 
+import { calentarCuando, dejarDeCalentar } from './utils/calentar.js';
 import { isEncendido, setEncendido } from './utils/corriente.js';
 import { STORAGE_KEYS } from './utils/constants.js';
 import { createLogger } from './utils/logger.js';
@@ -49,13 +50,26 @@ export async function encender() {
   app._multicanal?.otro.resume().catch(() => {});
   engine.seguirLaLlave();
   // Puede quedar en marcha el arranque de cuando estaba apagado, que no pasa de montar
-  await app._ensureAudioPromise;
-  await app.ensureAudio();
+  const listo = Promise.resolve(app._ensureAudioPromise).then(() => app.ensureAudio());
+  calentarAlSonar(listo);
+  await listo;
+}
+
+/**
+ * Que el primer sonido no se atasque (utils/calentar.js). También al abrir, si se abre encendido: entonces `listo` llega con
+ * el primer toque. No se espera: el Synthi ya está encendido.
+ * @param {Promise} listo - el arranque del sonido
+ */
+export function calentarAlSonar(listo) {
+  if (!app || !isEncendido()) return;
+  const { engine } = app;
+  calentarCuando(listo, () => (isEncendido() && engine.workletReady ? engine.audioCtx : null));
 }
 
 export async function apagar() {
   if (!app || !isEncendido()) return;
   const { engine } = app;
+  dejarDeCalentar();
   if (app._recordingEngine?.isRecording) await app._recordingEngine.toggle();
   setEncendido(false);
   engine.seguirLaLlave();

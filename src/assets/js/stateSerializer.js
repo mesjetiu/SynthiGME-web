@@ -17,6 +17,7 @@ import { sessionManager as defaultSessionManager } from './state/sessionManager.
 import { migratePatch } from './state/migrations.js';
 import { FORMAT_VERSION } from './state/schema.js';
 import { flashGlow as defaultFlashGlow } from './ui/glowManager.js';
+import { dejarDeCalentar } from './utils/calentar.js';
 import { keyboardConfig, pitchToVoltageConverterConfig, sequencerConfig } from './configs/index.js';
 
 const log = createLogger('StateSerializer');
@@ -249,6 +250,8 @@ export async function applyPatch(patchData, app, deps = {}) {
     log.warn('Invalid patch data - missing modules');
     return;
   }
+
+  dejarDeCalentar();
 
   // Asegurar que el worklet esté listo antes de aplicar el patch
   if (app.engine?.dspEnabled) {

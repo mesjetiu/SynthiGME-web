@@ -210,7 +210,7 @@ import { midiLearnManager } from './midi/midiLearnManager.js';
 import { initMIDILearnOverlay } from './midi/midiLearnOverlay.js';
 import { montarPanelD } from './ui/panelD.js';
 import { iniciarLlave } from './ui/llave.js';
-import { abrirApagado, iniciarEncendido } from './encendido.js';
+import { abrirApagado, calentarAlSonar, iniciarEncendido } from './encendido.js';
 import { initGlowManager, flashGlow } from './ui/glowManager.js';
 import { loadSvgInline } from './ui/svgInlineLoader.js';
 import { SignalFlowHighlighter } from './ui/signalFlowHighlighter.js';
@@ -1772,7 +1772,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       });
       document.addEventListener('synth:sinSalida', () => showToast(t('toast.audioNoOutput'), { level: 'warning', duration: 10000 }));
       document.addEventListener('synth:conSalida', () => showToast(t('toast.audioRecovered'), { level: 'success', duration: 4000 }));
-      window._synthApp.ensureAudio().catch((err) => {
+      const sonando = window._synthApp.ensureAudio();
+      calentarAlSonar(sonando);
+      sonando.catch((err) => {
         log.error('Error al inicializar audio:', err);
         avisarSinAudio();
         telemetryTrackEvent('audio_fail', { message: err?.message || String(err) });

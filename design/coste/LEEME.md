@@ -56,9 +56,27 @@ Chrome, un móvil con dos núcleos grandes y seis pequeños (un tercio de su fue
 
 - **La causa**: «playback» son en Android 21 ms, y el hilo gasta medio núcleo grande; en uno pequeño no cabe. Con 21 ms, además, el reloj del audio se dispara a veces a casi el triple durante segundos.
 - **Lo arreglado**: en los móviles, 100 ms de fábrica (`latenciaElegida`). Son unos 80 ms más de retraso al tocar; en Ajustes se puede bajar. Con 200 ms, los huecos al abrir fueron más largos.
-- **Lo que falta**: siguen quedando huecos sueltos, y 2-4 en los primeros segundos al abrir un sonido. Hay que rebajar el gasto. En la traza, los módulos son un 7 %; lo demás es del navegador:
-  123 nodos por bloque y entrar en 9 worklets. La traza abulta lo que mide: comprobarlo quitando partes.
+- **Lo que falta**: siguen quedando huecos sueltos, y 2-4 en los primeros segundos al abrir un sonido. Hay que rebajar el gasto. Aquí se escribió que los módulos eran un 7 % y lo demás del navegador: **no es así**, lo dijo
+  la traza y quitando partes sale lo contrario (abajo, «En qué se va»).
 - Medido casi todo con Bluetooth; las dos últimas columnas pueden mezclar altavoz (la salida cambió a mitad). Las tandas de antes y de después no fueron seguidas.
+
+## En qué se va, quitando partes (27-dic-2026)
+
+`quitando.mjs`, en el PC de casa: `ritmo` sonando, 143 nodos, **13,4 %** de un núcleo. Lo que baja al quitar cada cosa, dejando pasar por derecho lo que le llega (una sola vuelta de tres segundos; suman algo más que el total):
+
+| Lo que se quita | Baja |
+|---|---|
+| Los dos filtros | 4,5 |
+| El secuenciador | 2,3 |
+| Las 120 ganancias | 1,9 |
+| Un oscilador | 1,8 |
+| Los dos ruidos | 1,8 |
+| Las tres envolventes | 1,7 |
+| Los tres canales de salida | 1,1 |
+| Los cuatro medidores de la regleta | 0,2 |
+
+O sea, **unos cuatro quintos son los módulos**. Y entrar en un worklet que no hace nada es barato (`entrar.mjs`, diez iguales, en tanto por ciento de un núcleo cada uno): vacío, 0,06; por cada entrada, 0,01, lleve señal o ceros;
+por cada parámetro, 0,03, sea `a-rate` o `k-rate`; 14 canales de salida, 0,15 más. Una ganancia, 0,025.
 
 ## Cada módulo
 
@@ -119,11 +137,12 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 
 ## Los guiones
 
-- `aplicacion.mjs`: la aplicación entera. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
+- `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
 - `traza.mjs`: en qué se va, función a función.
 - `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.
 - `chasquidos.mjs`: los escalones.
 - `despertar.mjs`: lo que duerme y vuelve. `NAVEGADOR=webkit` para el otro navegador.
 - `aplicacion.mjs` con `GRAFO=origen`: además, qué línea del Synthi crea cada nodo que el navegador recorre.
+- `quitando.mjs`: un sonido, y lo que baja el gasto al quitar cada cosa. `entrar.mjs`: lo que cuesta entrar en un worklet, sin el Synthi.
 - `montajes.mjs`: los montajes.
 - `../../capacitor/pruebas/sonidos.mjs`: los sonidos de ejemplo y las demos en un móvil de verdad; acaba mal si hay un hueco. Servir cada versión en un puerto distinto: el service worker guarda la anterior. Con `TRAZA=`, una traza para `traza.mjs`.

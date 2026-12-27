@@ -1,0 +1,156 @@
+/**
+ * La prueba de la latencia: el colchón de sonido más corto que aguanta este aparato, sin que se oiga nada.
+ *
+ * Abre contextos aparte, uno por colchón y de menor a mayor, con módulos del Synthi trabajando y la salida a cero, y lee
+ * los huecos que cuenta el navegador (`playbackStats`, Chromium 148 en adelante). El que pasa una tanda corta ha de pasar otra
+ * larga: con el secuenciador, un móvil justo daba siete huecos por minuto, y en seis segundos se escapan.
+ * Lo que vale y lo que no en cada navegador, medido: design/coste/LEEME.md, «La latencia, medida por el propio Synthi».
+ */
+import { filterConfig, noiseConfig, outputChannelConfig } from '../configs/index.js';
+import { opcionesDelWorklet } from './filtroD100.js';
+
+/** Lo que se prueba, tal como se guarda en Ajustes (`latencyHint`; los números, en segundos). */
+export const COLCHONES = ['interactive', '0.02', '0.03', '0.04', '0.06', '0.08', '0.1', '0.15', '0.2'];
+
+/** Segundos: lo que se deja asentar (al abrir hay huecos que no cuentan), la tanda corta y la que lo confirma. */
+export const TIEMPOS = { asentar: 2, corta: 6, larga: 30 };
+
+const WORKLETS = ['synthOscillator', 'synthiFilter', 'noiseGenerator', 'outputChannel'];
+/** Voces de la carga: 1,8 veces lo que gasta `ritmo`, el sonido de ejemplo más pesado, medidos a la vez. Es el margen: con 4 gastaban lo mismo. */
+const VOCES = 7;
+const ARRANCAR_MS = 4000;
+const comoHint = (valor) => Number(valor) || valor;
+const cancelada = () => Object.assign(new Error('cancelada'), { name: 'AbortError' });
+
+/** Espera que se corta al cancelar. */
+function esperar(ms, señal) {
+  return new Promise((listo, no) => {
+    if (señal?.aborted) return no(cancelada());
+    const alCancelar = () => { clearTimeout(reloj); no(cancelada()); };
+    const reloj = setTimeout(() => { señal?.removeEventListener('abort', alCancelar); listo(); }, ms);
+    señal?.addEventListener('abort', alCancelar, { once: true });
+  });
+}
+
+/** Lo que trabaja mientras se mide. Todo acaba en una ganancia a cero. */
+function ponerCarga(ctx) {
+  const callada = new GainNode(ctx, { gain: 0 });
+  callada.connect(ctx.destination);
+  const mono = { channelCount: 1, channelCountMode: 'explicit' };
+  const oscilador = (frequency) => new AudioWorkletNode(ctx, 'synth-oscillator',
+    { ...mono, numberOfOutputs: 2, outputChannelCount: [1, 1], processorOptions: { mode: 'multi', frequency } });
+  const mueve = oscilador(3);
+  for (let i = 0; i < VOCES; i++) {
+    const osc = oscilador(110 * (i + 1));
+    const filtro = new AudioWorkletNode(ctx, 'synthi-filter', { outputChannelCount: [1], parameterData: { response: 6, level: 0.5 },
+      processorOptions: opcionesDelWorklet(i % 2 ? filterConfig.highPass : filterConfig.lowPass) });
+    const canal = new AudioWorkletNode(ctx, 'output-channel', { ...mono, numberOfInputs: 2, numberOfOutputs: 4, outputChannelCount: [1, 1, 1, 1],
+      processorOptions: outputChannelConfig.circuito });
+    osc.connect(filtro, 0);
+    osc.connect(filtro, 1);
+    mueve.connect(filtro.parameters.get('cutoffControl'), 0);
+    if (i < 2) new AudioWorkletNode(ctx, 'noise-generator', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { circuito: noiseConfig.circuito } }).connect(filtro);
+    filtro.connect(canal, 0, 0);
+    for (let sale = 0; sale < 4; sale++) canal.connect(callada, sale);
+  }
+}
+
+/**
+ * Un contexto con ese colchón, ya en marcha. Se separa para poder probar la lógica sin navegador.
+ * @returns {Promise<{base: number, salida: () => number, cuenta: () => ({huecos: number, perdido: number}|null), cerrar: () => Promise<void>}>}
+ */
+export async function abrirBanco(valor, { sinkId, sampleRate, conCarga = true, señal } = {}) {
+  const Clase = globalThis.AudioContext || globalThis.webkitAudioContext;
+  const ctx = new Clase({ latencyHint: comoHint(valor), ...(sinkId ? { sinkId } : {}), ...(sampleRate ? { sampleRate } : {}) });
+  const cerrar = () => ctx.close().catch(() => {});
+  try {
+    if (conCarga) {
+      await Promise.all(WORKLETS.map(w => ctx.audioWorklet.addModule(`./assets/js/worklets/${w}.worklet.js`)));
+      ponerCarga(ctx);
+    }
+    // En un aparato sin salida, `resume()` puede no contestar nunca
+    ctx.resume().catch(() => {});
+    for (let queda = ARRANCAR_MS; ctx.state !== 'running'; queda -= 50) {
+      if (queda <= 0) throw Object.assign(new Error('el sonido no arranca'), { motivo: 'noArranca' });
+      await esperar(50, señal);
+    }
+  } catch (e) { await cerrar(); throw e; }
+  return {
+    base: 1000 * (ctx.baseLatency || 0),
+    salida: () => 1000 * (ctx.outputLatency || 0),
+    cuenta: () => {
+      const p = ctx.playbackStats;
+      return p ? { huecos: p.underrunEvents, perdido: 1000 * p.underrunDuration } : null;
+    },
+    cerrar
+  };
+}
+
+/** ¿Se puede medir aquí? Devuelve por qué no, o `null`. Sin contador, mira al menos si el navegador deja elegir. */
+async function porQueNo(abrir, opciones) {
+  const corto = await abrir('interactive', { ...opciones, conCarga: false });
+  let base, hay;
+  try { base = corto.base; hay = corto.cuenta(); } finally { await corto.cerrar(); }
+  if (hay) return null;
+  const largo = await abrir('0.2', { ...opciones, conCarga: false });
+  try { return Math.abs(largo.base - base) < 1 ? 'noSeElige' : 'sinCuenta'; } finally { await largo.cerrar(); }
+}
+
+/**
+ * Pasa la prueba. No toca el contexto del Synthi, que puede seguir sonando, y cierra siempre lo que abre.
+ *
+ * @param {Object} [o]
+ * @param {AbortSignal} [o.señal] para cancelarla
+ * @param {(p: {valor: string, ms: number, tanda: 'corta'|'larga', hecho: number}) => void} [o.alAvanzar] `hecho`, de 0 a 1
+ * @param {string} [o.sinkId] la salida del Synthi: cada una tiene su aguante
+ * @param {number} [o.sampleRate] la frecuencia del contexto del Synthi
+ * @param {string[]} [o.colchones]
+ * @returns {Promise<{estado: 'bien'|'ninguno'|'noSeSabe'|'cancelada', motivo: ?string, valor: ?string, ms: ?number, medidas: Object[]}>}
+ *   `bien`: `valor` es lo que hay que guardar, y `ms` su colchón. `ninguno`: ni el más largo aguanta. `noSeSabe`: `motivo` es
+ *   `noSeElige` (el navegador pone la que quiere), `sinCuenta` (no dice sus huecos), `noArranca` o `fallo`.
+ */
+export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, colchones = COLCHONES, tiempos = TIEMPOS, abrir = abrirBanco } = {}) {
+  const medidas = [], opciones = { sinkId, sampleRate, señal };
+  const fin = (estado, resto = {}) => ({ estado, motivo: null, valor: null, ms: null, medidas, ...resto });
+  try {
+    if (señal?.aborted) throw cancelada();
+    const motivo = await porQueNo(abrir, opciones);
+    if (motivo) return fin('noSeSabe', { motivo });
+    let anterior = 0;
+    for (const [i, valor] of colchones.entries()) {
+      if (señal?.aborted) throw cancelada();
+      const banco = await abrir(valor, opciones);
+      try {
+        // Dos valores que en este aparato son el mismo colchón: con uno basta
+        if (banco.base <= anterior + 1) continue;
+        anterior = banco.base;
+        const medida = { valor, ms: banco.base, salida: 0, segundos: 0, huecos: 0, perdido: 0, aguanta: false };
+        medidas.push(medida);
+        const avisar = (tanda, parte) => alAvanzar?.({ valor, ms: banco.base, tanda, hecho: Math.min(1, (i + parte) / colchones.length) });
+        avisar('corta', 0);
+        await esperar(1000 * tiempos.asentar, señal);
+        const antes = banco.cuenta();
+        for (const tanda of ['corta', 'larga']) {
+          for (let s = 0; s < tiempos[tanda] && !medida.huecos; s++) {
+            await esperar(1000 * Math.min(1, tiempos[tanda] - s), señal);
+            const ahora = banco.cuenta();
+            medida.segundos += Math.min(1, tiempos[tanda] - s);
+            medida.huecos = ahora.huecos - antes.huecos;
+            medida.perdido = ahora.perdido - antes.perdido;
+            avisar(tanda, medida.segundos / (tiempos.corta + tiempos.larga));
+          }
+        }
+        medida.salida = banco.salida();
+        medida.aguanta = medida.huecos === 0;
+        if (medida.aguanta) {
+          alAvanzar?.({ valor, ms: banco.base, tanda: 'larga', hecho: 1 });
+          return fin('bien', { valor, ms: banco.base });
+        }
+      } finally { await banco.cerrar(); }
+    }
+    return fin('ninguno');
+  } catch (e) {
+    if (e?.name === 'AbortError') return fin('cancelada');
+    return fin('noSeSabe', { motivo: e?.motivo ?? 'fallo' });
+  }
+}

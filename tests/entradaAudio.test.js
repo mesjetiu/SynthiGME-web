@@ -18,7 +18,7 @@ global.requestAnimationFrame = (cb) => setTimeout(cb, 0);
 const { ensureSystemAudioInput, atenderCambioDeDispositivos } = await import('../src/assets/js/audioSetup.js');
 const { InputAmplifierModule } = await import('../src/assets/js/modules/inputAmplifier.js');
 const { AudioSettingsModal } = await import('../src/assets/js/ui/audioSettingsModal.js');
-const { falloDelMicrofono, usaMicrofono } = await import('../src/assets/js/tutoriales/microfono.js');
+const { falloDelMicrofono, loHecho, usaMicrofono } = await import('../src/assets/js/tutoriales/microfono.js');
 const { TUTORIALES } = await import('../src/assets/js/tutoriales/catalogo.js');
 const { STORAGE_KEYS } = await import('../src/assets/js/utils/constants.js');
 
@@ -232,8 +232,14 @@ describe('los tutoriales del micrófono avisan si no llega', () => {
     assert.equal(falloDelMicrofono(app), null);
   });
 
+  it('sin micrófono, un paso hecho no dice que se oye la voz', () => {
+    const ui = { micro: { sinVoz: 'no se oye' } };
+    assert.equal(loHecho('Esa voz es la tuya', null, ui), 'Esa voz es la tuya');
+    for (const fallo of ['negado', 'falta']) assert.equal(loHecho('Esa voz es la tuya', fallo, ui), 'no se oye');
+  });
+
   it('solo cuentan los que ponen un pin de una entrada', () => {
-    assert.deepEqual(TUTORIALES.filter(usaMicrofono).map(t => t.id), ['tu-voz-en-el-synthi']);
+    assert.deepEqual(TUTORIALES.filter(usaMicrofono).map(t => t.id), ['tu-voz-en-el-synthi', 'la-voz-manda']);
     assert.ok(usaMicrofono({ monta: [{ pin: ['audio', 'entrada/1', 'env/1'] }], pasos: [] }), 'también si viene montado');
   });
 });

@@ -119,7 +119,8 @@ export default {
       sigueNegado: 'Sigue sin haber permiso. Dáselo al micrófono en los ajustes del navegador para esta página, y vuelve a pedirlo.',
       sigueFalta: 'Sigo sin encontrar ningún micrófono. Mira que esté conectado y que no lo esté usando otro programa.',
       pedir: 'Pedirlo otra vez',
-      buscar: 'Buscarlo otra vez'
+      buscar: 'Buscarlo otra vez',
+      sinVoz: 'Eso ya está, pero lo que hace no lo puedes oír sin micrófono.'
     },
     recuperar: 'Recuperar lo que tenía',
     quedarme: 'Quedarme con este sonido',
@@ -3024,6 +3025,75 @@ export default {
           raton: 'Baja el mando del todo, a 0.',
           dedo: 'Baja el mando del todo, a 0.',
           hecho: 'Silencio, aunque hables. Si algún día algo empieza a pitar, este es el mando que hay que bajar.'
+        }
+      }
+    },
+    'la-voz-manda': {
+      titulo: 'La voz manda',
+      portada: 'Ponte auriculares: con altavoces, el micrófono oye también al Synthi, y se lía. Vas a abrir un filtro sin tocarlo, solo hablando.',
+      montado: 'Un oscilador zumba detrás de un filtro casi cerrado: no se oye. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Se te pedirá permiso para usar el micrófono. Tu voz no se envía a ninguna parte, y solo se graba si pones tú la grabadora.',
+      fin: {
+        titulo: 'Un sonido que manda',
+        texto: 'El seguidor saca un voltaje de lo fuerte que suena algo, y ese voltaje va a donde quieras. Prueba a llevarlo también a la frecuencia del oscilador: el zumbido subirá cuando hables.',
+        dato: 'El manual de uso lo piensa para tocar en directo: una flauta, por el micrófono, puede llevar un filtro con su propio volumen.'
+      },
+      pasos: {
+        escuchar: {
+          titulo: 'Tu voz, al seguidor',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de sonido, en el pupitre, a la izquierda.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (entrada 1) y la columna {columna} (seguidor 1). Si te preguntan por el micrófono, di que sí.',
+          dedo: 'Toca donde se cruzan la fila {fila} (entrada 1) y la columna {columna} (seguidor 1). Si te preguntan por el micrófono, di que sí.',
+          hecho: 'Hablas y no se oye nada: tu voz no sale por ningún sitio. El seguidor de envolvente solo mide lo fuerte que hablas, y lo convierte en un voltaje.'
+        },
+        'al-mando': {
+          titulo: 'El voltaje, al filtro',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, en el pupitre, a la derecha.',
+          raton: 'Haz clic donde se cruzan la fila {fila} (seguidor 1) y la columna {columna} (frecuencia del filtro 1).',
+          dedo: 'Toca donde se cruzan la fila {fila} (seguidor 1) y la columna {columna} (frecuencia del filtro 1).',
+          hecho: 'Todavía nada, aunque hables. El camino está, pero el mando del seguidor, Range, está en 5, y ahí no deja pasar ningún voltaje.'
+        },
+        mandar: {
+          titulo: 'Habla, y se abre',
+          nombre: 'el Range del seguidor 1',
+          donde: 'Brilla en el panel 4: es el mando Range del seguidor de envolvente 1 (Envelope Follower 1).',
+          raton: 'Sube Range de 5 a 8, hablando.',
+          dedo: 'Sube Range de 5 a 8, hablando.',
+          hecho: 'Hablas y zumba; callas y se calla. Lo que oyes es el oscilador: tu voz solo abre el filtro. Prueba ahora muy flojo y luego fuerte: cuanto más fuerte hablas, más se abre.',
+          antes: 'Volver a 5',
+          ahora: 'Ponerlo en 8'
+        },
+        tope: {
+          titulo: 'Demasiado fino de oído',
+          nombre: 'el Range del seguidor 1',
+          donde: 'Brilla en el panel 4: es el mando Range del seguidor de envolvente 1 (Envelope Follower 1).',
+          raton: 'Sube Range del todo, a 10, y habla flojo.',
+          dedo: 'Sube Range del todo, a 10, y habla flojo.',
+          hecho: 'Ahora hasta un susurro lo abre casi entero, y entre flojo y fuerte apenas cambia. Puede que ni al callar se cierre: le basta con el ruido de tu habitación.',
+          antes: 'Volver a 8',
+          ahora: 'Ponerlo en 10'
+        },
+        'al-reves': {
+          titulo: 'Del revés',
+          nombre: 'el Range del seguidor 1',
+          donde: 'Brilla en el panel 4: es el mando Range del seguidor de envolvente 1 (Envelope Follower 1).',
+          raton: 'He abierto a medias el filtro y he dejado Range en 5: el zumbido suena solo. Baja Range a 3, y habla.',
+          dedo: 'He abierto a medias el filtro y he dejado Range en 5: el zumbido suena solo. Baja Range a 3, y habla.',
+          hecho: 'Al hablar, el zumbido se aparta; al callar, vuelve. Por debajo de 5, el voltaje sale del revés y cierra el filtro. En la radio se hace algo parecido: la música baja cuando alguien habla.',
+          antes: 'Volver a 5',
+          ahora: 'Ponerlo en 3'
+        },
+        'la-tuya': {
+          titulo: 'Tu voz se abre la puerta',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de sonido, en el pupitre, a la izquierda.',
+          raton: 'He quitado el oscilador y he vuelto a poner Range en 8. Con los auriculares puestos, mete tu voz en el filtro: haz clic en la fila {fila} (entrada 1), columna {columna} (filtro 1).',
+          dedo: 'He quitado el oscilador y he vuelto a poner Range en 8. Con los auriculares puestos, mete tu voz en el filtro: toca la fila {fila} (entrada 1), columna {columna} (filtro 1).',
+          hecho: 'Esta sí es tu voz, y ella misma abre el filtro. Fuerte, suena clara; floja, más apagada y mucho más lejos. Y al callar se cierra, y se lleva el ruido de fondo. Compara con el filtro abierto.',
+          antes: 'Filtro abierto',
+          ahora: 'Que lo abra la voz'
         }
       }
     },

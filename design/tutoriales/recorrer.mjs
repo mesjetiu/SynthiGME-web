@@ -211,7 +211,14 @@ const OIDO = {
     'tu-voz-en-el-synthi/tapar': async () => { const o = await voz(); return [Math.abs(directa.normal - o.normal - 15) < 3, o]; },
     'tu-voz-en-el-synthi/al-anillo': async () => { const o = await voz(82); return [o.suya < directa.suya - 30 && o.lado > o.suya + 20 && Math.abs(directa.normal - o.normal - 9) < 4 && o.silencio < -60, o]; },
     'tu-voz-en-el-synthi/subir': async () => { const o = await voz(250); return [o.suya < directa.suya - 30 && o.lado > o.suya + 15 && o.silencio < -60, o]; },
-    'tu-voz-en-el-synthi/cerrar': async () => { const n = await callado(); return [n < -80, n]; }
+    'tu-voz-en-el-synthi/cerrar': async () => { const n = await callado(); return [n < -80, n]; },
+    // Lo que suena es un zumbido, y la voz de prueba solo mueve su filtro
+    'la-voz-manda/escuchar': async () => { const n = await callado(); return [n < -80, n]; },
+    'la-voz-manda/al-mando': async () => { const n = await callado(); return [n < -80, n]; },
+    'la-voz-manda/mandar': async () => { directa = await voz(); return [directa.fuerte > -31 && directa.fuerte > directa.floja + 7 && directa.floja > directa.silencio + 20, directa]; },
+    'la-voz-manda/tope': async () => { const o = await voz(); return [o.floja > -27 && Math.abs(o.fuerte - o.floja) < 3, o]; },
+    'la-voz-manda/al-reves': async () => { const o = await voz(0, true); return [o.silencio > -33 && o.silencio > o.floja + 5 && o.floja > o.normal + 6 && o.normal > o.fuerte + 5, o]; },
+    'la-voz-manda/la-tuya': async () => { const o = await voz(); return [Math.abs(o.fuerte + 24) < 4 && o.fuerte > o.floja + 23 && o.silencio < -65, o]; }
   }),
   'el-sonido-que-gira/un-viaje': async () => { const o = await giro(0, true); return [Math.abs(o.antes) < 2 && o.apretado > 10 && Math.abs(o.despues) < 4 && o.total < 8, o]; },
   'la-salida/nivel': async () => { const o = await lados(); return [o.izquierda.nivel > -30 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
@@ -445,18 +452,18 @@ const lados = () => page.evaluate(async () => {
   const [izquierda, derecha] = await Promise.all([uno(0), uno(1)]);
   return { izquierda, derecha };
 });
-/** Lo que sale por el canal 1 al hablar: la voz normal, el silencio, y su fundamental (147 Hz) y lo que sale a `lado` hercios de ella (dB). */
-const voz = async (lado = 0) => {
+/** Lo que sale por el canal 1 al hablar: la voz fuerte, normal y floja, el silencio, y de la normal, su fundamental (147 Hz) y lo que sale a `lado` hercios de ella (dB). */
+const voz = async (lado = 0, alReves = false) => {
   const { x, sr } = await page.evaluate(async (ms) => { await S.espera(500); const { x } = await S.graba(() => S.espera(ms)); return { x: Array.from(x), sr: S.sr }; }, (2 * VUELTA + 0.5) * 1000);
   const db = (v) => +(20 * Math.log10(v + 1e-9)).toFixed(1);
   const rms = (x) => db(Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length));
-  const { normal, silencio } = alineada(x, sr);
+  const { fuerte, normal, floja, silencio } = alineada(x, sr, { alReves });
   const en = (f) => {
     let [re, im] = [0, 0];
     normal.forEach((v, i) => { const w = v * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / normal.length)); re += w * Math.cos(2 * Math.PI * f * i / sr); im += w * Math.sin(2 * Math.PI * f * i / sr); });
     return db(4 * Math.hypot(re, im) / normal.length);
   };
-  return { normal: rms(normal), silencio: rms(silencio), suya: en(146.83), lado: en(146.83 + lado) };
+  return { fuerte: rms(fuerte), normal: rms(normal), floja: rms(floja), silencio: rms(silencio), suya: en(146.83), lado: en(146.83 + lado) };
 };
 let directa;
 /** Una vuelta entera de la voz de prueba, con la entrada cerrada: lo más que suena (dB). */

@@ -1653,6 +1653,42 @@ export const TUTORIALES = Object.freeze([
     ]
   },
   {
+    id: 'la-voz-manda',
+    curso: 'espacio',
+    version: 1,
+    minutos: 6,
+    antes: 'tu-voz-en-el-synthi',
+    fuentes: [{ libro: 'handbook', paginas: [80, 81], datos: true }],
+    // Lo que suena es un oscilador, y la voz solo mueve el filtro. Medido con la voz de prueba y un fondo de -55 dB, el de una
+    // habitación (FONDO=-55 medir_voz.mjs manda): con el filtro en 2 y Range a 8 no lo abre el fondo, y sí una voz floja
+    monta: [
+      { mando: 'entrada/1', poner: 8 },
+      { mando: 'osc/1/sawtoothLevel', poner: 0.85 }, { mando: 'osc/1/frequency', poner: 5.5 }, { pin: ['audio', 'osc/1/sineSaw', 'lp/1'] },
+      { mando: 'lp/1/frequency', poner: 2 }, { mando: 'lp/1/response', poner: 0 }, { mando: 'lp/1/level', poner: 7 }, { pin: ['audio', 'lp/1', 'salida/1'] },
+      { mando: 'seguidor/1/level', poner: 5 }, ...CANAL_1
+    ],
+    pasos: [
+      { id: 'escuchar', meta: { pin: ['audio', 'entrada/1', 'seguidor/1'] } },
+      { id: 'al-mando', meta: { pin: ['control', 'seguidor/1', 'lp/1/frequency'] } },
+      { id: 'mandar', meta: { mando: 'seguidor/1/level', entre: [7.7, 8.3], poner: 8 }, compara: [{ mando: 'seguidor/1/level', poner: 5 }] },
+      { id: 'tope', meta: { mando: 'seguidor/1/level', entre: [9.7, 10], poner: 10 }, compara: [{ mando: 'seguidor/1/level', poner: 8 }] },
+      // El filtro, medio abierto: al callar, el zumbido suena entero
+      {
+        id: 'al-reves',
+        monta: [{ mando: 'lp/1/frequency', poner: 5 }, { mando: 'seguidor/1/level', poner: 5 }],
+        meta: { mando: 'seguidor/1/level', entre: [2.7, 3.3], poner: 3 },
+        compara: [{ mando: 'seguidor/1/level', poner: 5 }]
+      },
+      // Lo que propone el manual: la voz, por el filtro que ella misma abre
+      {
+        id: 'la-tuya',
+        monta: [{ sinPin: ['audio', 'osc/1/sineSaw', 'lp/1'] }, { mando: 'lp/1/frequency', poner: 3 }, { mando: 'seguidor/1/level', poner: 8 }],
+        meta: { pin: ['audio', 'entrada/1', 'lp/1'] },
+        compara: [{ mando: 'lp/1/frequency', poner: 10 }]
+      }
+    ]
+  },
+  {
     id: 'grabadora-de-gestos',
     curso: 'secuenciador',
     version: 1,

@@ -41,9 +41,11 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | **F1** | **En la aplicación de Android, el sonido se corta una décima cada vez que se toca un mando** (lo ha oído Carlos en su móvil, 25-dic-2026) | **a medias** (25-dic-2026): se sabe qué lo corta, falta el arreglo (F1b, abajo) |
 | **F1b** | **El sonido que se corta en el móvil, segunda parte: que lo dormido salga del grafo (punto 2 de su lista), medido en el PC** | **hecho** (25-dic-2026): recién abierto, el hilo del sonido gasta en el PC lo mismo que un audio vacío |
 | **F1c** | **El sonido, a saltos en el móvil de Carlos, sobre todo con el secuenciador en marcha** (lo ha oído él el 27-dic-2026, en la web instalada y en la aplicación de Android): medirlo allí, encontrar qué lo corta y arreglarlo. Y lo que quedaba: tocar mandos y maximizar | **a medias, publicado** (27-dic-2026): la causa, y 100 ms de colchón en los móviles; de 5-203 huecos por minuto a 0-5. Lo que falta, F1d a F1f |
-| **F1d** | **Que el sonido gaste menos, sin que cambie**: qué gasta de verdad, probado quitando partes, y el recorte que más dé, publicado y medido en el móvil | **en curso** (27-dic-2026). Nada más va por delante: lo ha dicho Carlos |
+| **F1d** | **Que el sonido gaste menos, sin que cambie, para volver a una latencia corta** y tocar los teclados: reproducir los cortes en el PC frenándolo, qué gasta de verdad, probado quitando partes, y el recorte que más dé, publicado | **en curso** (27-dic-2026). Nada más va por delante: lo ha dicho Carlos |
 | **F1e** | Lo que F1d deje: los demás recortes, los huecos al abrir un sonido, y pasar por el móvil las obras, los mandos, el maximizar y la aplicación | pendiente, detrás de F1d |
 | **F1f** | Como en un concierto: varias personas en la sala tocando a la vez un buen rato, y el sonido saliendo de un ordenador de potencia media: cero huecos | pendiente, detrás de F1e |
+| **F2** | **La latencia, medida por el propio Synthi**: en Ajustes → Audio, una prueba en silencio que busca la mejor para ese aparato y la propone | pendiente, detrás de K2 |
+| **K2** | **Los teclados, con el dedo puesto un rato, sin que salga el menú**: solo en las maderas o fuera de las teclas | **en curso** (27-dic-2026) |
 | C1c | La aplicación de Android, lo demás: puntos 5 a 8 (nombre, clave, micrófono y MIDI, fondo, el ruido al abrir, repartirla) | pendiente, detrás de C1b |
 | M1 | Los quesitos negros de los diales (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | M1b | El modo concierto: todo al primer toque | **hecho** (25-dic-2026) |
@@ -354,6 +356,11 @@ trabajo pediría alrededor del 100 %. Y no lo gastan los módulos: en la traza, 
    (antes, de 5 a 203); el hilo sigue en medio núcleo grande. Números y pistas, en `design/coste/LEEME.md`, «En un móvil de verdad»; se mide con `capacitor/pruebas/sonidos.mjs`. Faltan por pasar las obras de Aprender, tocar mandos y maximizar, y la aplicación.
 4. **Como en un concierto** (Carlos, 27-dic-2026): varias personas conectadas por la sala, tocando a la vez un buen rato, y el sonido saliendo de un ordenador de potencia media: cero huecos. Sin medir; después de rebajar el gasto.
 Hecho cuando: en el móvil, tocando y maximizando, cero vacíos «por falta de tiempo», y Carlos dice que no se corta.
+
+**Hacia dónde va** (Carlos, 27-dic-2026, 9:08). Los 100 ms son un parche:
+- **«Tenemos que disminuir la latencia […] para poder utilizar teclados y cosas así especialmente»**, «con un gran estudio». Se mide por el colchón más corto que aguanta sin huecos.
+- **En el PC de casa, estresándolo** hasta que dé los números medidos en el móvil. Su móvil, parado hasta que él lo diga.
+- **F2, la prueba**: en cualquier momento, «un test silencioso, es decir, que no produzca ruido», «que calcule cuál es la latencia óptima»; «es importante de cara a un concierto». Elegirla a mano ya se puede (Ajustes → Audio, de 10 a 200 ms).
 
 ## M1. Los selectores y los quesitos
 

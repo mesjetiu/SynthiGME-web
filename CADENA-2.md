@@ -94,7 +94,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | O1b1 | La segunda obra, **campana y gong**: decidir el patch y medirlo con `medir_obras.mjs`, y apuntarlo aquí con sus pasos (seis como mucho). Sin tocar `src/` | **hecho** (27-dic-2026): una campana que toca sola, sin compás, y un gong de vez en cuando; seis pasos, medidos |
 | O1b2 | «Campana y gong»: escribir el tutorial, probarlo y publicarlo | **hecho** (27-dic-2026): un golpe, el metal, un campanero al azar, la sala, el gong de vez en cuando y de campana a gong |
 | O1c1 | La tercera obra, **un bajo con eco que se contesta**: decidir el patch y medirlo, y apuntarlo aquí con sus pasos (seis como mucho). Sin tocar `src/` | hecho (27-dic-2026) |
-| O1c2 | «Un bajo que se contesta»: escribir el tutorial, probarlo y publicarlo; y el retoque de «Campana y gong» | **en curso** (27-dic-2026) |
+| O1c2 | «Un bajo que se contesta»: escribir el tutorial, probarlo y publicarlo; y el retoque de «Campana y gong» | **hecho** (27-dic-2026): tres notas y un silencio, dos alturas, el eco enfrente, que espere su turno, otra voz, y que insista |
 | O1d… | Las demás obras, de menos a más, hasta seis u ocho, **cada una en dos conversaciones: medir y escribir**: un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de O1c2 |
 | O2a | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026): lo que comprueba el Synthi, valga la solución que valga, las pistas, y un reto sencillo | pendiente, detrás de las primeras obras |
 | O2b… | Retos: los demás sencillos, un patch pequeño entero, y «consigue este sonido» | pendiente, detrás de O2a |
@@ -897,10 +897,12 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
     Con GATE, pulsado 0,2 s, suena igual que con la llave del teclado: cae 20 dB en 3 s y 40 en 5,3.
   - **El azar, sin compás: Mean en 1.** El azar no espera más de 5 s. Con Mean en −1, cuatro de cada diez esperas eran de 5 s clavados, muchas seguidas; en 0, una de cada cuatro; en 1, ninguna, con unos 37 golpes por minuto. Los golpes se cuentan con la envolvente corta: con la cola larga, los seguidos se esconden.
   - **El gong**, con Voltage 2 en 9: unas ocho veces por minuto, cada 2 a 13 s, a −19 dB; con 9,5 y 10, lo mismo. En 8,5 o menos no cae nunca. **Entera**, la muestra más alta es 0,73: no topa.
-  - **Por retocar, con la siguiente obra**: el final dice «¿Más calma? Baja Mean», y con Mean en −1 o menos los golpes vuelven a caer a compás, cada 5 s: que diga que se baje un poco, hasta 0.
   - **Para la siguiente obra**: la llave del azar, directa a una envolvente en Gated, dura 0,36 ms y cada golpe sale a un nivel: hace falta otra envolvente de mazo. En Triggered, la envolvente no atiende otro golpe hasta acabar su ciclo. Envelope Level va de −5 a 5: pedirle más es pedirle 5.
     Lo que tarda en caer se comprueba esperando a que pase, con un tope de minutos (`gong` en `recorrer.mjs`), no con una ventana fija.
-- **O1c1, medida; falta escribirla: «Un bajo que se contesta».** Toca sola: tres notas de bajo a la izquierda, y medio segundo después las mismas a la derecha, con otra voz. Se mide con `medir_obras.mjs` (`bajo-cuerpo`, la nota; `bajo-nivel`, la obra; `bajo-pasos`, un repaso corto).
+- **O1c2, «Un bajo que se contesta», escrita y publicada**, con los valores y los pasos de O1c1, sin cambiar ninguno. La comprueba `conversacion()` en `recorrer.mjs`: frase a frase, las notas, los turnos, las tres respuestas y la muestra más alta.
+  - **La octava, por el espectro y no contando vueltas**: lo que sale del anillo es todo positivo, y al contar cruces daba la misma nota. En la respuesta hay unos 25 dB más de la octava que de la nota; sin el anillo, 25 menos.
+  - **Para la siguiente obra**: con la respuesta logarítmica de los faders, un nivel que no puede cambiar (aquí, `salida/2/level`) lleva en `log` la posición que da la misma ganancia (`posicionDelFader`, en `sonidos/montar.js`); el sonido con esa respuesta no se ha medido.
+- **O1c1, «Un bajo que se contesta», medida.** Toca sola: tres notas de bajo a la izquierda, y medio segundo después las mismas a la derecha, con otra voz. Se mide con `medir_obras.mjs` (`bajo-cuerpo`, la nota; `bajo-nivel`, la obra; `bajo-pasos`, un repaso corto).
   - **De qué está hecha.** Un pulso lento abre la envolvente 1, que en ráfagas da tres notas y calla. Otro pulso, más rápido y a su aire, sube y baja la altura una quinta. El eco va a la derecha; el Inversor calla la derecha mientras habla la izquierda; y el modulador de anillo, con el eco por sus dos entradas, le cambia la voz.
   - **Repetida la medida, cambió la envolvente**: con Decay y Release en 3 y Sustain en 0, cada nota duraba 20 ms, una vuelta y media de la onda: un chasquido. Con Sustain 9, Decay 5 y Release 1 suena 110 ms y se repite cada 0,2 s. **En un golpe corto, mirar cuánto dura, además del nivel.**
   - **Mandos** (de partida, sin ningún pin): `osc/1/frequency` 5, `osc/1/triangleLevel` 1; `osc/10/range` lo, `osc/10/frequency` 5,2, `osc/10/pulseLevel` 1, `osc/10/pulseWidth` 0,34; `osc/11/range` lo, `osc/11/frequency` 7,1, `osc/11/pulseLevel` 0,46, `osc/11/pulseWidth` 0,5; `env/1/mode` 0 (ráfagas), `delay` y `attack` 0,
@@ -1015,6 +1017,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **«Un bajo que se contesta»** (O1c2, ☰ → Aprender → Obras): si el bajo se oye en el altavoz del móvil, si molestan las notas que cambian de altura a medias, y si parece que contesta.
 - **«Viento y mar»** (O1a, ☰ → Aprender → Obras), con auriculares: si parece el mar, si las olas tardan demasiado, si el viento está a buen volumen al lado, y si apetece dejarlo sonando.
 - **«Campana y gong»** (O1b, ☰ → Aprender → Obras), con auriculares: si el metal, que salta con la cola del golpe anterior todavía sonando, molesta o tiene gracia; si el gong queda bien de fuerte, y si toca demasiado (unos 37 golpes por minuto; con Mean en 0, unos 22).
 - **«Canta la nota»** (A9c3), con auriculares y una «u»: si el oscilador va a tu nota o se te escapa a la octava, y si al callar se queda quieto.

@@ -159,6 +159,16 @@ describe('Tutoriales: el catálogo', () => {
     }
   });
 
+  it('el bajo que se contesta: tres notas, y la derecha sin topar, que es como se ha medido', () => {
+    const obra = TUTORIALES.find(t => t.id === 'un-bajo-que-se-contesta');
+    const de = (mando) => obra.monta.find(m => m.mando === mando).poner;
+    // En 2 la derecha llega a 1; con el pulso del 10 en 0,36 son cuatro notas, y se pisan con la respuesta
+    assert.equal(de('salida/2/level'), 1.5);
+    assert.equal(de('osc/10/pulseWidth'), 0.34);
+    assert.deepEqual(['decay', 'sustain', 'release'].map(k => de(`env/1/${k}`)), [5, 9, 1]);
+    assert.ok([obra.pasos.at(-1).meta].flat().every(m => m.mando === 'eco/feedback' && m.entre[1] < 9.5), 'el eco oscilaría solo');
+  });
+
   it('las páginas de fuera tienen nombre y dirección segura, y ninguna sobra', () => {
     const usadas = new Set(TUTORIALES.flatMap(t => [t, ...t.pasos]).flatMap(q => q.enlaces ?? []));
     assert.deepEqual([...usadas].sort(), Object.keys(ENLACES).sort());

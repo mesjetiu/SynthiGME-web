@@ -10,6 +10,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ### Añadido
 - **Obras** (☰ → Aprender, al final): patches con interés musical, montados paso a paso desde el Synthi vacío. La primera, **«Viento y mar»**: una orilla hecha solo de ruido, con olas desiguales a un lado y, al otro, un viento que
   silba a rachas; se mueve sola, y al acabar dice qué tocar para hacerla propia. La segunda, **«Campana y gong»**: una campana que toca sola, sin compás y cada vez con otro metal, en una sala que le contesta, y de vez en cuando un gong.
+  La tercera, **«Un bajo que se contesta»**: un bajo dice tres notas a un lado y otro le contesta enfrente, una octava más arriba, sin nada grabado.
 - **Tutorial «Canta la nota»** (☰ → Aprender): el conversor de altura a voltaje. Cantas, y un oscilador canta tu misma nota; con Range a la mitad, a pasos más cortos; más agudo que tú, a dos voces; y con el seguidor de envolvente,
   se calla cuando te callas.
 - **Tutorial «La voz manda»** (☰ → Aprender): el seguidor de envolvente. Hablas, y un zumbido del Synthi se abre y se cierra con tu voz; del revés, se aparta cuando hablas; y al final, tu voz abre el filtro por el que pasa. Sin micrófono, los

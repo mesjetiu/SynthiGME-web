@@ -2108,6 +2108,51 @@ export const TUTORIALES = Object.freeze([
       // Los parciales se juntan: 136, 330 y 795 Hz pasan a unos 265, 330 y 395
       { id: 'fundir', meta: { mover: 'osc/2/frequency', cuanto: 1.2, de: 6.56, a: 4.8 } }
     ]
+  },
+  {
+    id: 'un-bajo-que-se-contesta',
+    curso: 'obras',
+    version: 1,
+    minutos: 6,
+    antes: 'el-eco',
+    fuentes: [{ libro: 'handbook', paginas: [34, 36, 43, 49], datos: true }],
+    monta: [
+      // El bajo: 82 Hz. En ráfagas, una nota de 110 ms cada 0,2 s; con Sustain en 0 duraba 20 ms, y era un chasquido
+      { mando: 'osc/1/frequency', poner: 5 }, { mando: 'osc/1/triangleLevel', poner: 1 },
+      ...env(1, { mode: MODOS.rafagas, delay: 0, attack: 0, decay: 5, sustain: 9, release: 1, signalLevel: 8 }),
+      ...CANAL_1, { mando: 'salida/1/pan', poner: -1 },
+      // La frase: cuántas notas caben mientras el pulso está arriba. En 0,32 son dos y en 0,36, cuatro, que se pisan con la respuesta
+      { mando: 'osc/10/range', poner: 'lo' }, { mando: 'osc/10/frequency', poner: 5.2 },
+      { mando: 'osc/10/pulseLevel', poner: 1 }, { mando: 'osc/10/pulseWidth', poner: 0.34 },
+      // La altura: una quinta, algo ancha
+      { mando: 'osc/11/range', poner: 'lo' }, { mando: 'osc/11/frequency', poner: 7.1 },
+      { mando: 'osc/11/pulseLevel', poner: 0.46 }, { mando: 'osc/11/pulseWidth', poner: 0.5 },
+      // La respuesta, a la derecha. El voltaje del Inversor se suma al del fader: con Level en 2 ya topa. En `log`, la misma ganancia
+      { mando: 'eco/delay', poner: 10 }, { mando: 'eco/mix', poner: 10 }, { mando: 'eco/feedback', poner: 0 }, { mando: 'eco/level', poner: 6 },
+      { mando: 'invertor/gain', poner: -2 }, { mando: 'anillo/1/level', poner: 9 },
+      { mando: 'salida/2/power', es: true }, { mando: 'salida/2/level', poner: 1.5, log: { poner: 8.47 } }, { mando: 'salida/2/pan', poner: 1 }
+    ],
+    pasos: [
+      {
+        id: 'frase',
+        meta: [
+          { pin: ['audio', 'osc/1/triPulse', 'env/1'] }, { pin: ['audio', 'env/1', 'salida/1'] }, { pin: ['control', 'osc/10/triPulse', 'env/1/key'] }
+        ]
+      },
+      { id: 'notas', meta: { pin: ['control', 'osc/11/triPulse', 'osc/1/frequency'] } },
+      { id: 'eco', meta: [{ pin: ['audio', 'env/1', 'eco'] }, { pin: ['audio', 'eco', 'salida/2'] }] },
+      { id: 'turnos', meta: [{ pin: ['control', 'osc/10/triPulse', 'invertor'] }, { pin: ['control', 'invertor', 'salida/2/level'] }] },
+      // El anillo, con lo mismo por las dos entradas, lo multiplica por sí mismo: una octava más arriba
+      {
+        id: 'otra-voz',
+        meta: [
+          { sinPin: ['audio', 'eco', 'salida/2'] }, { pin: ['audio', 'eco', 'anillo/1/a'] }, { pin: ['audio', 'eco', 'anillo/1/b'] },
+          { pin: ['audio', 'anillo/1', 'salida/2'] }
+        ]
+      },
+      // En 7, la tercera respuesta casi no está; desde 9,5, el eco oscila solo
+      { id: 'insistir', meta: { mando: 'eco/feedback', entre: [8.2, 8.8], poner: 8.5 } }
+    ]
   }
 ]);
 

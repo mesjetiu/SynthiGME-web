@@ -92,6 +92,33 @@ const campanario = (ms) => page.evaluate(async (ms) => {
   return { golpes: en.length, cada: en.slice(1).map((k, n) => +((k - en[n]) * 0.05).toFixed(1)).join(' '), graves, izquierda: S.db(S.rms(i)), canal2: S.db(S.rms(d)) };
 }, ms);
 let seca;
+/**
+ * El bajo que se contesta, en 12 s, por sus dos lados. De cada frase entera de la izquierda: cuántas notas; lo más alto (dB, en 20 ms) de la
+ * izquierda y de la derecha mientras habla, y de cada una en las tres respuestas, que vuelven cada 0,57 s; y cuánto más hay en la
+ * respuesta de la octava de sus notas que de las notas mismas. `hz`: la altura de cada nota al empezar. `picos`: la muestra más alta.
+ */
+const conversacion = () => page.evaluate(async () => {
+  await S.espera(5000);
+  const ya = S.espera(12000), [i, d] = (await Promise.all([0, 1].map(n => S.graba(() => ya, S.app.engine.masterGains[n])))).map(g => g.x);
+  const p = 0.012, v = S.niveles(i, p), en = [], ECO = 0.57, trozo = (x, a, b) => x.subarray(Math.round(a * S.sr), Math.round(b * S.sr));
+  for (let k = 4; k < v.length - 4; k++) if (v[k] > -35 && v[k] - Math.min(...v.slice(k - 4, k)) >= 6 && (!en.length || k - en.at(-1) > 6)) en.push(k);
+  const notas = en.map(k => k * p), nivel = (x, a, b) => Math.max(...S.niveles(trozo(x, a, b), 0.02));
+  const cruces = (x) => { const r = []; for (let k = 1; k < x.length; k++) if (x[k - 1] < 0 && x[k] >= 0) r.push(k + x[k - 1] / (x[k - 1] - x[k])); return r; };
+  // Cuánto más hay (dB) de la octava de sus dos notas, 134 y 204 Hz, que de las notas mismas, 67 y 102
+  const octava = (x, a, b) => { const [n, m, on, om] = S.en(x, [67, 102, 134, 204], a, b); return Math.round(Math.max(on, om) - Math.max(n, m)); };
+  const hz = notas.map(a => { const c = cruces(trozo(i, a + 0.01, a + 0.1)), h = c.slice(1).map((q, k) => S.sr / (q - c[k])).sort((a, b) => a - b); return Math.round(h[h.length >> 1]); });
+  const frases = notas.filter((a, k) => (!k || a - notas[k - 1] > 1) && a > 0.2 && a < 9.6).map(a => ({
+    notas: notas.filter(n => n >= a && n < a + 1).length, izq: nivel(i, a, a + 0.5), der: nivel(d, a, a + 0.5), calla: nivel(i, a + 0.8, a + 2.2),
+    luego: [1, 2, 3].map(n => nivel(d, a + n * ECO + 0.01, a + n * ECO + 0.5)), octava: octava(d, a + ECO, a + ECO + 0.52)
+  }));
+  const pico = (x) => +x.reduce((a, b) => Math.max(a, Math.abs(b)), 0).toFixed(2);
+  return { frases, hz, picos: [pico(i), pico(d)] };
+});
+/** Una comprobación del bajo: dos frases o más, de tres notas y silencio, sin que nada tope, y en todas lo que pida el paso. */
+const hablan = (pide = () => true, otra = () => true) => async () => {
+  const o = await conversacion();
+  return [o.frases.length >= 2 && Math.max(...o.picos) < 0.9 && o.frases.every(f => f.notas === 3 && Math.abs(f.izq + 9) < 3 && f.calla < -45 && pide(f)) && otra(o), JSON.stringify(o)];
+};
 /** Hasta que caiga el gong, cinco minutos como mucho: el azar tarda. 429 Hz solo los da él. */
 const gong = () => page.evaluate(async () => {
   const r = [];
@@ -267,6 +294,13 @@ const OIDO = {
   'campana-y-gong/sala': async () => { const o = await campanario(20000); return [Math.abs(o.canal2 - o.izquierda) < 8, o]; },
   'campana-y-gong/gong': async () => { const n = await gong(); return [n.at(-1) > -40, n.join(' ')]; },
   'campana-y-gong/fundir': async () => { const o = await campanario(30000), medio = (v) => v.reduce((a, b) => a + b, 0) / v.length; return [o.golpes >= 2 && medio(o.graves) > medio(seca.graves) + 60, o]; },
+  // El bajo, a la izquierda, y quien le contesta, a la derecha
+  'un-bajo-que-se-contesta/frase': hablan(f => f.der < -70, o => o.hz.every(h => Math.abs(h - 82) < 5)),
+  'un-bajo-que-se-contesta/notas': hablan(undefined, o => Math.min(...o.hz) < 76 && Math.max(...o.hz) > 92),
+  'un-bajo-que-se-contesta/eco': hablan(f => f.der > -24 && f.der - f.luego[0] > 3 && f.luego[0] > -30 && f.luego[1] < f.luego[0] - 12),
+  'un-bajo-que-se-contesta/turnos': hablan(f => f.der < -26 && f.luego[0] > -13 && f.octava < -6),
+  'un-bajo-que-se-contesta/otra-voz': hablan(f => f.der < -26 && f.luego[0] > -16 && f.luego[1] < f.luego[0] - 12 && f.octava > 6),
+  'un-bajo-que-se-contesta/insistir': hablan(f => f.der < -26 && f.luego[0] > -16 && f.luego[1] > -26 && f.luego[2] > -37 && f.luego[0] > f.luego[1] + 4 && f.luego[1] > f.luego[2] + 4),
   'la-salida/nivel': async () => { const o = await lados(); return [o.izquierda.nivel > -30 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
   'la-salida/izquierda': async () => { const o = await lados(); return [o.izquierda.nivel - o.derecha.nivel > 30, o]; },
   'la-salida/derecha': async () => { const o = await lados(); return [o.derecha.nivel - o.izquierda.nivel > 30, o]; },

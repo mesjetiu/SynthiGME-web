@@ -384,6 +384,8 @@ y el tutorial empieza con el mando movido, para que haya algo que afinar.
 
 **Y la segunda, «Campana y gong»** (`campana-y-gong`, 27-dic-2026): un golpe a mano, el metal que pone el anillo, un campanero al azar, la sala, un gong de vez en cuando, y de campana a gong con un solo mando.
 
+**Y la tercera, «Un bajo que se contesta»** (`un-bajo-que-se-contesta`, 27-dic-2026): tres notas y un silencio, dos alturas, el eco enfrente, que espere su turno, otra voz, y que insista.
+
 Las pidió Carlos el 25-dic-2026: una sección propia en el menú, con **patches de interés musical creados para esto**, no ejercicios. Él los probará después, por si hay que afinarlos.
 
 - **De menos a más**: el primero, con pocas cosas; el último, uno complejo que llene la máquina. De seis a ocho.

@@ -3963,7 +3963,7 @@ export default {
       aviso: 'Ten el volumen de tu aparato a media altura.',
       fin: {
         titulo: 'Ahora, tu campana',
-        texto: 'Déjala sonar. ¿Otro metal? Mueve la frecuencia del oscilador 2. ¿Más calma? Baja Mean, en el azar. ¿Sin gong? Baja Voltage 2 a 8. Cuando te guste, «Guardar este sonido».'
+        texto: 'Déjala sonar. ¿Otro metal? Mueve la frecuencia del oscilador 2. ¿Más calma? Baja un poco Mean, en el azar, hasta 0; más abajo, los golpes caen a compás. ¿Sin gong? Baja Voltage 2 a 8. Cuando te guste, «Guardar este sonido».'
       },
       pasos: {
         golpe: {
@@ -4013,6 +4013,66 @@ export default {
           raton: 'Ya está todo; ahora se toca. Baja despacio la frecuencia del oscilador 2, de 6,5 a algo menos de 5, y escucha varios golpes por el camino.',
           dedo: 'Ya está todo; ahora se toca. Toca la frecuencia del oscilador 2 y bájala despacio, de 6,5 a algo menos de 5. Escucha varios golpes por el camino.',
           hecho: 'Las notas de la campana se han ido juntando, y juntas suenan a gong. Con un solo mando has cambiado el metal.'
+        }
+      }
+    },
+    'un-bajo-que-se-contesta': {
+      titulo: 'Un bajo que se contesta',
+      portada: 'Un bajo dice tres notas a un lado, y otro le contesta enfrente. Toca solo, y no hay nada grabado. Es muy grave: con auriculares se oye mucho mejor.',
+      montado: 'Los mandos vienen puestos, y ningún pin: no suena nada. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Ahora, tu conversación',
+        texto: 'Déjalos hablar. ¿Frases de dos notas? Baja SHAPE, del oscilador 10, de 3,4 a 3,1: poquísimo, que es muy fino. ¿Otro salto entre las notas? Mueve el nivel del pulso del oscilador 11: en 3 es más corto, y en 6 pasa de la octava. Cuando te guste, «Guardar este sonido».'
+      },
+      pasos: {
+        frase: {
+          titulo: 'Tres notas y un silencio',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otra vez en la matriz de sonido.', 'Brilla en la matriz de control, en el pupitre, a la derecha.'],
+          raton: ['Primero, quien habla: un oscilador grave. Haz clic en la fila {fila} (oscilador 1), columna {columna} (envolvente 1).', 'Y de la envolvente, afuera: fila {fila} (envolvente 1), columna {columna} (canal de salida 1).', 'Falta quien le dé la palabra: fila {fila} (oscilador 10), columna {columna} (disparo de la envolvente 1).'],
+          dedo: ['Primero, quien habla: un oscilador grave. Toca la fila {fila} (oscilador 1), columna {columna} (envolvente 1): el primer toque lo señala y el segundo pone el pin.', 'Y de la envolvente, afuera: fila {fila} (envolvente 1), columna {columna} (canal de salida 1).', 'Falta quien le dé la palabra: fila {fila} (oscilador 10), columna {columna} (disparo de la envolvente 1).'],
+          hecho: 'Tres notas graves, un silencio, y vuelta a empezar. El oscilador 10 no se oye, de lento que va: mientras su pulso está arriba, la envolvente repite la nota; cuando baja, se calla.'
+        },
+        notas: {
+          titulo: 'Dos alturas',
+          nombre: 'el pin de la fila {fila}, columna {columna}',
+          donde: 'Brilla en la matriz de control, en el pupitre, a la derecha.',
+          raton: 'Siempre la misma nota cansa. Haz clic en la fila {fila} (oscilador 11), columna {columna} (frecuencia del oscilador 1).',
+          dedo: 'Siempre la misma nota cansa. Toca la fila {fila} (oscilador 11), columna {columna} (frecuencia del oscilador 1).',
+          hecho: 'Otro pulso sube y baja la nota, a su aire: no espera al primero. Por eso el dibujo cambia de una frase a otra, y a veces una nota cambia a medio sonar.'
+        },
+        eco: {
+          titulo: 'El eco, enfrente',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otra vez en la matriz de sonido.'],
+          raton: ['Ahora, el segundo músico: será el eco. Haz clic en la fila {fila} (envolvente 1), columna {columna} (eco).', 'Y que salga por el otro lado: fila {fila} (eco), columna {columna} (canal de salida 2).'],
+          dedo: ['Ahora, el segundo músico: será el eco. Toca la fila {fila} (envolvente 1), columna {columna} (eco).', 'Y que salga por el otro lado: fila {fila} (eco), columna {columna} (canal de salida 2).'],
+          hecho: 'A la derecha la frase suena dos veces: a la vez que la izquierda, y medio segundo después, más floja. Todavía no contesta: habla encima.'
+        },
+        turnos: {
+          titulo: 'Que espere su turno',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control, en el pupitre, a la derecha.', 'Brilla otra vez en la matriz de control.'],
+          raton: ['Quien da la palabra a uno puede quitársela al otro. Haz clic en la fila {fila} (oscilador 10), columna {columna} (Inversor).', 'El Inversor le da la vuelta: fila {fila} (Inversor), columna {columna} (nivel del canal de salida 2).'],
+          dedo: ['Quien da la palabra a uno puede quitársela al otro. Toca la fila {fila} (oscilador 10), columna {columna} (Inversor).', 'El Inversor le da la vuelta: fila {fila} (Inversor), columna {columna} (nivel del canal de salida 2).'],
+          hecho: 'Ahora sí: mientras habla la izquierda, la derecha se calla; cuando termina, contesta, y bien fuerte. El mismo pulso, del derecho y del revés, reparte los turnos.'
+        },
+        'otra-voz': {
+          titulo: 'Otra voz',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otra vez en la matriz de sonido.', 'Brilla al lado, en la matriz de sonido.', 'Brilla otra vez en la matriz de sonido: es la fila del anillo.'],
+          raton: ['Contesta con la misma voz, como un loro. Vamos a cambiársela: quita el pin de la fila {fila} (eco), columna {columna} (canal de salida 2), con un clic.', 'El eco, al modulador de anillo: fila {fila} (eco), columna {columna} (anillo 1, una entrada).', 'Y el mismo eco por la otra: fila {fila} (eco), columna {columna} (anillo 1, la otra entrada).', 'Y del anillo, afuera: fila {fila} (anillo 1), columna {columna} (canal de salida 2).'],
+          dedo: ['Contesta con la misma voz, como un loro. Vamos a cambiársela: quita el pin de la fila {fila} (eco), columna {columna} (canal de salida 2): un toque lo señala y otro lo quita.', 'El eco, al modulador de anillo: fila {fila} (eco), columna {columna} (anillo 1, una entrada).', 'Y el mismo eco por la otra: fila {fila} (eco), columna {columna} (anillo 1, la otra entrada).', 'Y del anillo, afuera: fila {fila} (anillo 1), columna {columna} (canal de salida 2).'],
+          hecho: 'Ya son dos. El anillo multiplica el eco por sí mismo, y eso lo sube una octava: contesta lo mismo, pero con otra voz.'
+        },
+        insistir: {
+          titulo: 'Que insista',
+          nombre: 'Feedback, del eco',
+          donde: 'Brilla abajo, en el panel 1: es Feedback, de Echo A.D.L.',
+          raton: 'El silencio aún se hace largo. Sube Feedback hasta 8,5: lo que sale del eco volverá a entrar en él.',
+          dedo: 'El silencio aún se hace largo. Sube Feedback hasta 8,5: lo que sale del eco volverá a entrar en él.',
+          hecho: 'La derecha contesta tres veces, cada una más floja, como quien se aleja. Y cuando acaba, la izquierda vuelve a preguntar.'
         }
       }
     }

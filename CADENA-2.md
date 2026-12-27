@@ -90,7 +90,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A9c | Tutoriales: tu voz en el Synthi (8.5), el micrófono por el filtro y por el anillo | **hecho y publicado** (26-dic-2026) |
 | A9c2 | Tutoriales: la voz manda (8.6), el seguidor de envolvente | **hecho y publicado** (27-dic-2026) |
 | A9c3 | Tutoriales: canta la nota (8.7), de altura a voltaje | **hecho y publicado** (27-dic-2026) |
-| O1a | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026): su sección en el menú Aprender y la primera, sencilla: viento y mar | **en curso** (27-dic-2026), segunda conversación: el patch, medido (punto «O1a, medida»); se escribe |
+| O1a | **Obras: patches con interés musical, montados paso a paso** (los pidió Carlos el 25-dic-2026): su sección en el menú Aprender y la primera, sencilla: viento y mar | **hecho** (27-dic-2026): curso `obras` y «Viento y mar», en seis pasos; y retocado «Canta la nota» |
 | O1b… | Obras, de menos a más, **una por conversación**, hasta seis u ocho: campana y gong; un bajo con eco que se contesta; un coro que se desafina y se junta; un paisaje que cambia solo; una máquina que toca sola | pendiente, detrás de O1a; la siguiente se concreta al abrirla |
 | O2a | **Retos: que el tutorial pida algo y compruebe si está bien** (los pidió Carlos el 25-dic-2026): lo que comprueba el Synthi, valga la solución que valga, las pistas, y un reto sencillo | pendiente, detrás de las primeras obras |
 | O2b… | Retos: los demás sencillos, un patch pequeño entero, y «consigue este sonido» | pendiente, detrás de O2a |
@@ -880,13 +880,14 @@ por su número impreso, que es el que lleva `fuentes`. Los dos van en el curso `
   - **Al callar** se queda en la última nota; con `FONDO=-55`, casi dos semitonos por debajo. Con la entrada en 8, ese fondo ya lo hace saltar sin parar; en 7, no. Un micrófono con más ruido saltará antes: el paso 2 dice que se baje la entrada.
   - **Con el seguidor** (Range a 8), el filtro ha de estar en 3 y el oscilador, al unísono: cantando, −20 dB; callado, con fondo, −41. Con el filtro en 2 y el oscilador en 7, de −43 a −60 cantando: no se oye. Con el filtro en 4, al callar no se cierra.
   - Lo mide `medir_voz.mjs canta` (`CUALES`, con entrada, oscilador y Range; `SEGUIDOR`, con filtro, Range y oscilador), y en `recorrer.mjs`, `canto()`: se corta por la voz (`alineada(voz, sr, { de: x })`), porque lo que suena no calla.
-- **O1a, medida; falta escribirla.** El patch de «viento y mar» está decidido y medido con `medir_obras.mjs` (`mar`, `viento`, `entera`). **No hay nada en `src/`**: faltan el curso `obras`, el tutorial con sus textos, los dos retoques del 8.7 (el paso `cantar` y la portada), las pruebas y publicar.
-  - **El mar**, a la izquierda (`salida/1/pan` −0,5): `ruido/1` (Level 9, Colour 5) a `lp/1` (Level 9, Frequency 4,5, Response 0) y a `salida/1`. A `lp/1/frequency`, los senos de `osc/10` (en 4,3) y `osc/11` (en 4,6), los dos en `lo` y en 0,8.
-  - **El viento**, a la derecha (`salida/2/pan` 0,5): `ruido/2` (Level 9, Colour 5) a `lp/2` (Level 7, Frequency 4,8, Response 3,3) y a `salida/2`. A `lp/2/frequency`, `azar/voltage1` (en 7; Mean 0, Variance 3) pasado por `slew/1` (Rate 9,2).
-  - **Pasos pensados**, con los volúmenes ya puestos y ningún pin: rumor (los dos pines del mar), ola (`osc/10`), olas desiguales (`osc/11`), soplo (los dos pines del viento), silbido (Response de 0 a 3,3), rachas (azar por el Slew) y acercarse al mar (`mover` en `lp/1/frequency`, de 4,5 a 5,5).
+- **O1a, «Viento y mar», hecha.** Se mide con `medir_obras.mjs` (`mar`, `viento`, `silbido`, `entera`); los valores, en el catálogo.
+  - **Para la siguiente obra**: el curso ya está, y `catalogo.test.js` pide que empiece sin ningún pin puesto, que el primer paso suene y que el final ofrezca «Guardar este sonido». **Seis pasos como mucho**: con siete, la portada no cabe en el móvil tumbado.
+    El paso que casi no se oye se junta con el siguiente: el soplo del viento, a −34 dB, se confundía con el mar, y ahora va con su silbido. Un dibujo y un botón de comparar no caben juntos en esa tarjeta.
+  - **El viento silba**: con Response a 3,3 el ruido tiene un pico en 719 Hz, 23 dB por encima de lo que hay una octava abajo (con 0, ninguno), y suena 4 dB más fuerte.
+  - **Lo que propone el final**: con los osciladores en 5 y 5,3 y los filtros en 5,5 y 5,4, el mar va de −27 a −19 dB, con olas cada 3,5 a 9,5 s, y no topa (0,46); en calma, de −39 a −26 dB, cada 10 a 16 s.
   - **Medido, el mar solo** (Levels a 10, Pan a tope): con un seno, crestas iguales, de −16 a −17 dB, cada 10 s, y 8 dB de subida y bajada; con los dos, crestas de −14 a −17 dB, cada 7,5 a 13 s, y de −29 a −15 dB en total. Con el filtro en 3 y los Levels a 7 no pasa de −53 dB: no se oye.
   - **Medido, el viento solo** (Levels a 10): la altura va por cruces por cero, de 610 a 1050 por segundo en 24 s, cambiando cada pocos segundos; el volumen casi no cambia (1 dB). **Response, por debajo de 3,5**: en 3 todavía es ruido, y en 4 el filtro ya oscila solo y sale una nota limpia. **Slew, de 9 a 9,35**; en 9,6 o más, la altura no se movió en 40 s.
-  - **Entera**: la muestra más alta es 0,29 a la izquierda y 0,18 a la derecha; con el mar en 5,5, 0,47 y 0,30: no topa. No se ha probado ningún paso con «Hazlo por mí» ni con las manos, y nadie la ha oído.
+  - **Entera**: la muestra más alta es 0,29 a la izquierda y 0,18 a la derecha; con el mar en 5,5, 0,47 y 0,30: no topa.
 - **`tocar_envolventes.mjs`**, en un paso de mando y pulsador, no vuelve a coger un mando que está donde se pide (A9b3).
 - **Si con las manos falla «cerca» y se ve abierto el menú del panel**, era del guion: a 4 fotogramas por segundo, un arrastre corto en doce pasitos tardaba medio segundo en contar como movido. Corregido en `traer()` (A9b4). Y de pie, a un mando de
   frecuencia no pedirle más de 1,5 de una vez: que el paso lo deje antes cerca, con su `monta`.
@@ -985,6 +986,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **«Viento y mar»** (O1a, ☰ → Aprender → Obras), con auriculares: si parece el mar, si las olas tardan demasiado, si el viento está a buen volumen al lado, y si apetece dejarlo sonando.
 - **«Canta la nota»** (A9c3), con auriculares y una «u»: si el oscilador va a tu nota o se te escapa a la octava, y si al callar se queda quieto.
 - **«La voz manda»** (A9c2), con auriculares y tu voz: si con Range a 8 el zumbido se calla del todo al callarte, y si entre flojo y fuerte se nota.
 - **«Tu voz en el Synthi»** (A9c), con auriculares y tu voz de verdad: si con Level a 8 te oyes bien, si con altavoces pita, y si la voz tapada y la de robot suenan como dice.

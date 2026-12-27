@@ -235,5 +235,65 @@ await mide('templado', async () => {
   return r;
 });
 
+// ── Un bajo que se contesta ── Tres notas seguidas a la izquierda (la envolvente 1, en ráfagas, mientras el pulso lento del oscilador 10
+// está arriba), otro pulso que les da la altura, el eco a la derecha, el Inversor que calla a la derecha mientras habla la izquierda, y el anillo
+await page.evaluate(() => {
+  /** Los comienzos de nota, en segundos, por la envolvente del sonido en ventanas de 12 ms (una vuelta del bajo). */
+  S.golpes2 = (x) => { const p = 0.012, v = S.niveles(x, p), en = []; for (let i = 4; i < v.length - 4; i++) if (v[i] > -35 && v[i] - Math.min(...v.slice(i - 4, i)) >= 6 && (!en.length || i - en.at(-1) > 6)) en.push(i); return en.map(i => i * p); };
+  const lento = (f) => +(6 + Math.log2(f / 0.678) / 1.6).toFixed(2);
+  S.bajo = {
+    lento,
+    mandos: {
+      'osc/1/frequency': 5, 'osc/1/triangleLevel': 1, 'osc/10/frequency': lento(0.28), 'osc/10/pulseLevel': 1, 'osc/10/pulseWidth': 0.3,
+      'osc/11/range': 'lo', 'osc/11/frequency': lento(2.3), 'osc/11/pulseLevel': 0.1, 'osc/11/pulseWidth': 0.5,
+      'env/1/mode': 0, 'env/1/delay': 0, 'env/1/attack': 0, 'env/1/decay': 5.5, 'env/1/sustain': 0, 'env/1/release': 5, 'env/1/signalLevel': 8,
+      'eco/delay': 10, 'eco/mix': 10, 'eco/feedback': 0, 'eco/level': 6, 'invertor/gain': -5, 'anillo/1/level': 9
+    },
+    voz: [['audio', 'osc/1/triPulse', 'env/1'], ['audio', 'env/1', 'salida/1'], ['control', 'osc/10/triPulse', 'env/1/key']],
+    notas: [['control', 'osc/11/triPulse', 'osc/1/frequency']],
+    eco: [['audio', 'env/1', 'eco'], ['audio', 'eco', 'salida/2']],
+    turno: [['control', 'osc/10/triPulse', 'invertor'], ['control', 'invertor', 'salida/2/level']],
+    octava: [['audio', 'eco', 'anillo/1/a'], ['audio', 'eco', 'anillo/1/b'], ['audio', 'anillo/1', 'salida/2']],
+    pon(...pasos) { for (const [k, v] of Object.entries(S.bajo.mandos)) S.m(k, v); for (const q of pasos) for (const p of S.bajo[q]) S.pin(...p); },
+    /** Cuándo empieza cada nota, a qué nivel y a qué altura, en ventanas de 20 ms; juntas las de una frase. */
+    frases(x) {
+      const p = 0.02, v = S.niveles(x, p), en = [];
+      for (let i = 3; i < v.length - 6; i++) if (v[i] > -45 && v[i] - Math.min(...v.slice(i - 3, i)) >= 5 && (!en.length || i - en.at(-1) > 4)) en.push(i);
+      return en.map((i, k) => `${k && (i - en[k - 1]) * p > 1 ? '| ' : ''}${(i * p).toFixed(2)}(${Math.max(...v.slice(i, i + 5))} dB, ${Math.round(S.hz(x, i * p + 0.02, i * p + 0.12))} Hz)`).join(' ');
+    }
+  };
+});
+// Busca los valores: el ciclo de las ráfagas (que quepan tres notas antes de que vuelva el eco), el ancho del pulso y el intervalo de quinta
+await mide('bajo-busca', async () => {
+  const r = {}, B = S.bajo; B.pon('voz'); S.m('osc/10/pulseWidth', 0.5);
+  const cuenta = async (ms) => { await S.espera(300); return S.golpes2((await S.altavoces(ms))[0]); };
+  for (const d of [3, 3.5, 4, 4.5]) { S.m('env/1/decay', d); S.m('env/1/release', d); const t = await cuenta(5000), e = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y); r[`Decay y Release ${d}`] = `una nota cada ${e[e.length >> 1]?.toFixed(3)} s`; if (Math.abs(e[e.length >> 1] - 0.19) < Math.abs((B.ciclo ?? 9) - 0.19)) { B.ciclo = e[e.length >> 1]; B.mandos['env/1/decay'] = B.mandos['env/1/release'] = d; } }
+  S.m('env/1/decay', B.mandos['env/1/decay']); S.m('env/1/release', B.mandos['env/1/release']);
+  for (const w of [0.3, 0.33, 0.36, 0.4]) { S.m('osc/10/pulseWidth', w); const t = await cuenta(11000), f = []; t.forEach((x, i) => { if (i && x - t[i - 1] < 1) f[f.length - 1]++; else f.push(1); }); r[`ancho ${w}`] = `notas por frase ${f.join(' ')}`; if (f[1] === 3 && !B.hay) { B.hay = true; B.mandos['osc/10/pulseWidth'] = w; } }
+  S.quita(...B.voz[0]); S.quita(...B.voz[1]); S.pin('audio', 'osc/1/triPulse', 'salida/1'); S.pin(...B.notas[0]); S.m('osc/11/frequency', B.lento(1));
+  let [x, y] = [0.2, 1];
+  for (let k = 0; k < 6; k++) { const n = (x + y) / 2; S.m('osc/11/pulseLevel', n); await S.espera(300); const h = S.curva((await S.altavoces(3000))[0], 0.1).slice(1, -1).sort((a, b) => a - b), t = 12 * Math.log2(h.at(-5) / h[4]); if (k > 2) r[`pulso del 11 a ${n.toFixed(3)}`] = `${h[4]} y ${h.at(-5)} Hz, ${t.toFixed(1)} semitonos`; if (t < 7) x = n; else y = n; }
+  B.mandos['osc/11/pulseLevel'] = +((x + y) / 2).toFixed(2);
+  return r;
+});
+// La obra paso a paso, con los valores con los que se queda: lo más alto de cada lado mientras habla la izquierda, en la respuesta y en la segunda
+await mide('bajo-pasos', async () => {
+  const r = {}, B = S.bajo; B.pon('voz'); S.m('salida/2/level', 4);
+  for (const [k, v] of Object.entries({ 'env/1/decay': 3, 'env/1/release': 3, 'osc/10/pulseWidth': 0.32, 'osc/11/pulseLevel': 0.46, 'invertor/gain': -2 })) S.m(k, v);
+  const oye = async (k) => {
+    await S.espera(2000); const [i, d] = await S.altavoces(11500), t = S.golpes2(i), f = t.filter((x, n) => !n || x - t[n - 1] > 1).filter(x => x > 0.1 && x < 9), nivel = (x, a, b) => Math.max(...S.niveles(x.subarray((a) * S.sr, (b) * S.sr), 0.02));
+    r[k] = `pico ${S.pico(i)} y ${S.pico(d)}; ${f.map(a => `notas ${t.filter(x => x >= a && x < a + 1).length}, izq ${nivel(i, a, a + 0.5)}, der ${nivel(d, a, a + 0.5)}, luego ${nivel(d, a + 0.58, a + 1.1)}, ${nivel(d, a + 1.16, a + 1.65)} y ${nivel(d, a + 1.74, a + 2.2)}`).join(' | ')}`;
+    return [i, d, f[0]];
+  };
+  await oye('1, la frase');
+  for (const p of B.eco) S.pin(...p); await oye('3, el eco');
+  for (const p of B.turno) S.pin(...p); await oye('4, por turnos');
+  S.quita('audio', 'eco', 'salida/2'); for (const p of B.octava) S.pin(...p); const [i, d, a] = await oye('5, por el anillo');
+  r['parciales, sin el 11'] = `izq ${S.parciales(i, a, 20)} / der ${S.parciales(d, a + 0.55, 20)}`;
+  S.pin(...B.notas[0]); S.m('eco/feedback', 7); await oye('6, Feedback 7'); S.m('eco/feedback', 8.5); await oye('Feedback 8,5');
+  S.m('eco/feedback', 7); S.m('osc/10/pulseWidth', 0.33); await oye('final, ancho 0,33'); S.m('osc/10/pulseWidth', 0.32); S.m('osc/1/frequency', 5.6); await oye('final, oscilador 1 en 5,6');
+  return r;
+});
+
 if (errores?.length) console.log('errores:', errores.slice(0, 5));
 await cerrar();

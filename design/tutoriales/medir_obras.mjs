@@ -77,6 +77,37 @@ await mide('viento', async () => {
   return r;
 });
 
+// ¿Silba? El espectro del viento, quieto, por tercios de octava, con el pico contra lo que hay una octava a cada lado
+await mide('silbido', async () => {
+  const r = {};
+  S.espectro = ({ x, sr = S.app.engine.audioCtx.sampleRate }) => {
+    const n = 8192, suma = new Float64Array(n / 2);
+    for (let k = 0; k + n <= x.length; k += n) {
+      const re = new Float64Array(n), im = new Float64Array(n);
+      for (let i = 0; i < n; i++) { let j = 0; for (let b = 1, c = n >> 1; b < n; b <<= 1, c >>= 1) if (i & b) j |= c; re[j] = x[k + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / n)); }
+      for (let t = 2; t <= n; t <<= 1) for (let i = 0; i < n; i += t) for (let j = 0; j < t / 2; j++) {
+        const a = -2 * Math.PI * j / t, p = i + j, q = p + t / 2, u = re[q] * Math.cos(a) - im[q] * Math.sin(a), v = re[q] * Math.sin(a) + im[q] * Math.cos(a);
+        re[q] = re[p] - u; im[q] = im[p] - v; re[p] += u; im[p] += v;
+      }
+      for (let i = 0; i < n / 2; i++) suma[i] += re[i] ** 2 + im[i] ** 2;
+    }
+    // La densidad en un doceavo de octava alrededor de `hz`, en dB
+    const en = (hz) => { const a = Math.max(1, Math.round(hz * 2 ** (-1 / 24) * n / sr)), b = Math.max(a + 1, Math.round(hz * 2 ** (1 / 24) * n / sr)); let s = 0; for (let i = a; i < b; i++) s += suma[i]; return 10 * Math.log10(s / (b - a)); };
+    const hz = []; for (let f = 60; f < 6000; f *= 2 ** (1 / 12)) hz.push(f);
+    const db = hz.map(en), i = db.indexOf(Math.max(...db));
+    const ancho = (caen) => { let a = i, b = i; while (a > 0 && db[a] > db[i] - caen) a--; while (b < db.length - 1 && db[b] > db[i] - caen) b++; return `${Math.round(hz[a])}-${Math.round(hz[b])}`; };
+    return `pico en ${Math.round(hz[i])} Hz; una octava abajo ${(en(hz[i] / 2) - db[i]).toFixed(0)} dB, arriba ${(en(hz[i] * 2) - db[i]).toFixed(0)} dB; a -6 dB, de ${ancho(6)}; a -12, de ${ancho(12)}`;
+  };
+  S.m('ruido/2/colour', 5); S.m('ruido/2/level', 9); S.m('lp/2/level', 7); S.m('lp/2/frequency', 4.8);
+  S.pin('audio', 'ruido/2', 'lp/2'); S.pin('audio', 'lp/2', 'salida/2');
+  for (const q of [0, 2.5, 3, 3.2, 3.3, 3.4, 3.5]) {
+    S.m('lp/2/response', q); await S.espera(500);
+    const ya = S.espera(5000), g = await S.graba(() => ya, S.app.engine.masterGains[1]);
+    r[`Response ${q}`] = `${S.niveles(g.x, 0.5).slice(1, -1).map(Math.round).join(' ')} dB; ${S.espectro(g)}`;
+  }
+  return r;
+});
+
 // Entera, como queda al acabar el tutorial
 await mide('entera', async () => {
   const r = {};
@@ -88,6 +119,16 @@ await mide('entera', async () => {
     ['control', 'osc/11/sineSaw', 'lp/1/frequency'], ['control', 'azar/voltage1', 'slew/1'], ['control', 'slew/1', 'lp/2/frequency']]) S.pin(...p);
   await S.espera(1500);
   for (const f of [4.5, 5.5]) { S.m('lp/1/frequency', f); const o = await S.oye(40000, 0.5); r[`izquierda, filtro del mar en ${f}`] = S.dice(o[0]); r[`derecha, filtro del mar en ${f}`] = S.dice(o[1]); }
+  // Lo que se propone al acabar: más tormenta y más calma
+  for (const [nombre, v] of Object.entries({
+    tormenta: { 'lp/1/frequency': 5.5, 'osc/10/frequency': 5, 'osc/11/frequency': 5.3, 'lp/2/frequency': 5.4, 'lp/2/level': 8 },
+    calma: { 'lp/1/frequency': 4.2, 'osc/10/frequency': 4, 'osc/11/frequency': 4.3, 'lp/2/frequency': 4.8, 'lp/2/level': 5 }
+  })) {
+    for (const [k, x] of Object.entries(v)) S.m(k, x);
+    await S.espera(1500);
+    const o = await S.oye(40000, 0.5), c = S.crestas(o[0].niveles, 0.5);
+    r[`${nombre}, izquierda`] = S.dice(o[0], `crestas ${c.alturas} | cada ${c.cada} s`); r[`${nombre}, derecha`] = S.dice(o[1]);
+  }
   return r;
 });
 

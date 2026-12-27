@@ -3099,9 +3099,9 @@ export default {
     },
     'canta-la-nota': {
       titulo: 'Canta la nota',
-      portada: 'Ponte auriculares, o el micrófono oirá también al Synthi. Cantas, y un oscilador canta tu nota.',
-      montado: 'Un oscilador da una nota fija. Lo que tengas puesto se guarda y vuelve al salir.',
-      aviso: 'Se te pedirá permiso para usar el micrófono. Tu voz no se envía a ninguna parte, y solo se graba si pones tú la grabadora.',
+      portada: 'Ponte auriculares, o el micrófono oirá también al Synthi. Tú cantas, y un oscilador canta tu nota.',
+      montado: 'Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Se te pedirá permiso para el micrófono. Tu voz no sale de aquí, y solo se graba si pones tú la grabadora.',
       fin: {
         titulo: 'Una melodía hecha voltaje',
         texto: 'El conversor saca la altura; el seguidor, la fuerza. Con los dos, tu voz toca el Synthi entero. Prueba también con un silbido, y a llevar la altura a otros osciladores a la vez.',
@@ -3122,7 +3122,7 @@ export default {
           donde: 'Brilla en la matriz de control, en el pupitre, a la derecha.',
           raton: 'Haz clic donde se cruzan la fila {fila} (conversor de altura) y la columna {columna} (frecuencia del oscilador 1). Y canta con una «u», notas largas.',
           dedo: 'Toca donde se cruzan la fila {fila} (conversor de altura) y la columna {columna} (frecuencia del oscilador 1). Y canta con una «u», notas largas.',
-          hecho: 'El oscilador canta tu nota, y al callar se queda cerca de la última. Mejor una «u» que una «a», que lo confunde. ¿Salta en silencio? Baja un poco la entrada 1, en el panel 2.',
+          hecho: 'El oscilador canta tu nota; al callar, se queda cerca de la última. A una voz muy grave la sigue una octava más arriba. ¿Salta en silencio? Baja un poco la entrada 1, en el panel 2.',
           antes: 'Sin seguirte',
           ahora: 'Que te siga'
         },

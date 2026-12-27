@@ -78,8 +78,7 @@ Chrome, un móvil con dos núcleos grandes y seis pequeños (un tercio de su fue
 O sea, **unos cuatro quintos son los módulos**. Y entrar en un worklet que no hace nada es barato (`entrar.mjs`, diez iguales, en tanto por ciento de un núcleo cada uno): vacío, 0,06; por cada entrada, 0,01, lleve señal o ceros;
 por cada parámetro, 0,03, sea `a-rate` o `k-rate`; 14 canales de salida, 0,15 más. Una ganancia, 0,025.
 
-**Un ruido, solo y sin el Synthi, gasta 0,34, y diez, 0,23 cada uno**; dentro de `ritmo`, unos 0,9. Falta saber por qué: puede ser la memoria del procesador, que se enfría entre módulo y módulo, y entonces juntarlos en un worklet daría
-más que afinar cada uno. No está comprobado.
+**Ojo con esta tabla: lo que baja al quitar algo no es lo que gasta.** Los dos ruidos gastan 0,35, no 1,8: lo demás lo ahorra el filtro de detrás, al quedarse sin señal (abajo, «Dentro y solo»).
 
 **Primer recorte** (`utils/tomas.js`): las 32 tomas del secuenciador y las envolventes cuelgan del worklet solo mientras tienen un pin, y el canal dormido se lleva fuera su reparto por las salidas. Seis tandas alternadas de `ritmo`:
 
@@ -177,7 +176,40 @@ otra. Dio 55 ms antes y 87 ahora, y **no vale**. Por eso el guion dice ahora la 
     for c in 43 53 64 85; do for s in ritmo secuencia; do for w in <src de a1738ab3> <src de hoy>; do
       FRENO=3.6 node design/coste/huecos.mjs $w $s $c 60; done; done; done
 
-**`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Si al Synthi le baja el gasto, sin medir: `BLOQUE=512` lo pide.
+**`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Baja el gasto: más abajo, «Bloques de 512».
+
+## Dentro y solo: un módulo gasta lo mismo (27-dic-2026)
+
+`dentro.mjs` cronometra cada `process()` en el navegador, con el Synthi entero o con el módulo solo, con sus mismas opciones y parámetros. Un cálculo fijo, el patrón, dice a qué marcha va el procesador. **El triple no existe.** Medianas, en µs por bloque de 128 (26,7 µs son un 1 % de un núcleo):
+
+| | Dentro de `ritmo` | Dentro, a la misma marcha | Solo (1, 2 y 10 copias) |
+|---|---|---|---|
+| Patrón | 5,5 | 4,75 | 4,75 |
+| Ruido | 3,1 y 4,8 | 2,7 y 4,1 | 4,2 · 3,7 · 3,8 |
+| Filtro (paso bajo) | 45,6 | 39 | 37,8 · 37,3 · 37,6 |
+| Oscilador | 34,9 | 30 | 28,1 · 28,5 · 27,9 |
+| Canal de salida | 4,0 a 4,8 | 3,5 a 4,1 | 2,7 · 2,8 · 2,7 |
+
+- **De dónde salía**: de medir quitando. Sin los dos ruidos el hilo baja de 12,3 a 10,7 %, pero ellos solo gastan 9 µs; el paso alto, sin señal, baja de 66 a 37. Con una grabación en su sitio, el hilo vuelve a 12,0.
+- **Descartado** como causa de un triple: la memoria que se enfría entre módulos distintos (el primer bloque de cada tanda, el más frío, cuesta de 0 a 5 µs más), y que el motor optimice peor lo de dentro. Queda un 5 % en el filtro, un 7 en el oscilador y un 30 en el canal, que es 1 µs. **Juntar módulos en un worklet por esto no compensa.**
+- **Lo que hay entre worklet y worklet es un tercio**: de los 300-320 µs de `ritmo`, unos 210-220 son `process()` y unos 100, ganancias, copias de entradas y parámetros. De los `process()`, los dos filtros son la mitad; las tres envolventes, 38; el oscilador, 32; el secuenciador, 3,5.
+- **La envolvente y el secuenciador, sin comparar**: solos no reciben los mismos pulsos. La recogida de basura no se ha medido aparte: la mediana no la ve.
+
+**Lo de F1e2, visto dentro** (antes de F1d y ahora, alternados, dos tandas, los filtros medidos en patrones): `viento`, de 20,5 y 22,1 a 19,3 y 19,4; `batalla`, de 10,4 a 9,4; `ritmo`, de 23,2 a 23,0 y 20,8, y el secuenciador, de 8,0 a 0,7.
+O sea, el filtro sí gasta menos dentro, pero del 5 al 10 % y no una quinta parte: dos o tres décimas de un núcleo, menos de lo que baila el hilo entero. Por qué no llega al quinto, sin mirar.
+
+### Bloques de 512: una quinta parte menos
+
+Tres tandas alternadas en Chromium 143, hilo del sonido, en tanto por ciento de un núcleo:
+
+| | 128 | 512 |
+|---|---|---|
+| `ritmo` | 13,3 · 12,9 · 13,0 | **9,7 · 10,2 · 9,6** |
+| `viento` | 10,5 · 10,3 · 10,4 | **8,3 · 8,7 · 7,9** |
+| `batalla` | 11,8 · 11,9 · 11,2 | **9,5 · 9,7 · 9,2** |
+
+Los `process()` bajan poco (en `ritmo`, de 220 a 200 µs por cada 128 muestras); lo demás es entrar cuatro veces menos. **No está puesto, y hoy se rompería**: `synthOscillator.worklet.js` guarda sus frecuencias en una lista de 128 (se midió una copia con 512), y `cruce` y `entradasMulticanal` dan por hecho 128.
+Lo que cuesta: un bloque pasa de 2,7 a 10,7 ms, que es el mínimo de latencia; y lo que se mueve una vez por bloque (Response, Colour, lo que lee `[0]`) va a pasos cuatro veces más largos. No se ha comprobado que suene igual, ni medido 256, ni en un móvil.
 
 ## Los filtros y el secuenciador, sin cambiar una muestra (27-dic-2026)
 
@@ -275,6 +307,8 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `chasquidos.mjs`: los escalones.
 - `despertar.mjs`: lo que duerme y vuelve. `NAVEGADOR=webkit` para el otro navegador.
 - `aplicacion.mjs` con `GRAFO=origen`: además, qué línea del Synthi crea cada nodo que el navegador recorre.
+- `dentro.mjs`: lo que tarda cada `process()`, dentro y solo; con `QUITA=` y `BLOQUE=`.
+- `trazo.mjs`: si el trazo del osciloscopio se mueve, con cada clase de señal. Como antes de F1d, en Chromium y WebKit.
 - `quitando.mjs`: un sonido, y lo que baja el gasto al quitar cada cosa. `entrar.mjs`: lo que cuesta entrar en un worklet, sin el Synthi.
 - `montajes.mjs`: los montajes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.

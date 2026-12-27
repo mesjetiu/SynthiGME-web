@@ -10,14 +10,14 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 
 /** `microfono`: 'voz', 'negado' o 'falta' (voz.mjs); los dos primeros, solo en Chromium. */
-export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tactil = false, dpr = 1, almacen = {}, busqueda = '', antes, args = [], microfono } = {}) {
+export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tactil = false, dpr = 1, almacen = {}, busqueda = '', antes, args = [], microfono, cabeceras = {} } = {}) {
   const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), web);
   const srv = createServer(async (req, res) => {
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const fich = path.join(raiz, url === '/' ? 'index.html' : url);
     try {
       const cuerpo = await readFile(fich);
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fich)] || 'application/octet-stream' });
+      res.writeHead(200, { ...cabeceras, 'Content-Type': MIME[path.extname(fich)] || 'application/octet-stream' });
       res.end(cuerpo);
     } catch { res.writeHead(404).end(); }
   });

@@ -297,6 +297,44 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 
 **`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Baja el gasto: más abajo, «Bloques de 512».
 
+## Entre módulo y módulo: qué ganancias sobran (F1g1, 27-dic-2026)
+
+`ganancias.mjs` saca la lista de lo despierto que no es un worklet; `ganancias_tope.mjs`, lo que bajaría sin cada montón. **Medido; no se ha tocado `src/`.**
+
+| Ganancias despiertas | `ritmo` | `viento` | Encendido y callado |
+|---|---|---|---|
+| En total | 89 | 62 | 42 |
+| Sin nada que llevar en tres segundos | 40 | 39 | 42 |
+| Valen 1 y ningún cable las mueve | 45 | 26 | 14 |
+
+Todas llevan un canal, menos la que tiene vivo al secuenciador, que lleva 13. Ningún worklet de `ritmo` recibe un cable sin señal; en `viento`, los tres osciladores (el `detune`).
+
+Lo que baja, seis tandas alternadas, en tanto por ciento de un núcleo. `ritmo` entero, 11,79; `viento`, 8,83:
+
+| Sin… | `ritmo` | `viento` |
+|---|---|---|
+| Los repartos a cero de `core/engine.js` (34) | **0,42** (de 0,26 a 0,48) | 0,25 (de −0,21 a 0,71) |
+| Las que valen 1 y dejan pasar (28 y 10) | **0,53** (de 0,46 a 0,60) | 0,05 (de −0,37 a 0,47) |
+| Los latidos (4 y 0) | 0,13 | |
+| **Los tres montones a la vez** (66 y 44) | **1,07** (de 1,00 a 1,15) | 0,33 (de −0,10 a 0,78) |
+| Todas (91 y 64); ya no suena igual | 1,51 | 0,73 |
+
+O sea, **un tope del 9 % en `ritmo`**. En `viento` la medida baila tanto como lo que se busca: ahí solo se puede decir que es poco. En «los repartos» van contados los dos sumadores del bus callado, que se quedarían: el tope real es algo menor.
+
+**Quiénes son**, en `ritmo`:
+- **A cero**: los 16 de cada canal a cada altavoz (`outputBuses`), los 8 de los envíos con sus 4 entradas, y los 4 cruzados de los buses estéreo. Con más altavoces crecen: por la cuenta del código, 256 repartos con 16 salidas en vez de 32. Ahí debería ganarse más; es deducción, sin medir.
+- **Valen 1**: las 8 tomas (`utils/tomas.js`), las 6 salidas del secuenciador, las 4 de las envolventes, las entradas de los 3 canales y sus 3 salidas directas, las entradas de los 2 filtros y la salida del oscilador.
+- **No sobran**: los pines (valen casi 1, no 1: su resistencia), los maestros, los repartos que sí llevan sonido, y los sumadores de delante de cada `WaveShaper`, que valen 1 **aposta** (sin ellos, salta el sonido al unir un canal).
+
+**Para hacerlo**, por este orden, sin probar nada todavía:
+1. **Los repartos a cero.** Unir cada ganancia a su `masterGain` solo cuando no valga cero. El corte, en ese lado y nunca entre el `WaveShaper` y la ganancia. Al subir de cero, unir antes de la rampa; al bajar, separar cuando la rampa haya acabado, y no si entretanto ha vuelto a subir. Se crean en dos sitios de `core/engine.js` (al arrancar y al cambiar el número de canales) y se mueven con `setOutputRouting`, `setStereoBusRouting` y `setTreatmentSendRouting`.
+   Falta mirar si la grabadora, la sala o el multicanal cuelgan de alguna.
+2. **Las tomas.** Que el pin vaya derecho a la entrada del worklet: el navegador suma ahí igual que en la ganancia. Lo mismo en las entradas de los filtros y de los canales, mirando antes quién más las usa para dormir.
+3. **Las salidas que valen 1** (secuenciador, envolventes, oscilador): que el pin salga del número de salida del worklet. Hay que mirar antes, una a una, por qué están (`git log -S`).
+4. **El `detune` sin pin** (`freqCVInput`, `panelRouting.js`): unirlo solo con pin, como las tomas. El oscilador ya trata igual los ceros que la falta de cable. En `ritmo` no hay ninguno; en `viento`, tres.
+
+Los latidos, mejor dejarlos: dan 0,13 y tienen vivos los pilotos.
+
 ## Dentro y solo: un módulo gasta lo mismo (27-dic-2026)
 
 `dentro.mjs` cronometra cada `process()` en el navegador, con el Synthi entero o con el módulo solo, con sus mismas opciones y parámetros. Un cálculo fijo, el patrón, dice a qué marcha va el procesador. **El triple no existe.** Medianas, en µs por bloque de 128 (26,7 µs son un 1 % de un núcleo):
@@ -499,6 +537,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `lazos.mjs`: qué sonidos, tutoriales y demos llevan un lazo. `bloques.mjs`: graba un montaje con 128, 256 o 512; `bloques.py`: sus números.
 - `trazo.mjs`: si el trazo del osciloscopio se mueve, con cada clase de señal. Como antes de F1d, en Chromium y WebKit.
 - `quitando.mjs`: un sonido, y lo que baja el gasto al quitar cada cosa. `entrar.mjs`: lo que cuesta entrar en un worklet, sin el Synthi.
+- `ganancias.mjs`: cada nodo despierto que no es un worklet, de qué línea sale, lo que vale y lo que lleva. `ganancias_tope.mjs`: lo que bajaría sin cada montón; busca los sumadores por su línea de `core/engine.js`, así que si ese fichero cambia hay que repasarla. `cables.js`: los cables apuntados, que usan ellos y `quitando.mjs`.
 - `montajes.mjs`: los montajes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.
 - `latencia_caida.mjs`: la misma prueba, tirando el sonido a media tanda; segundo a segundo, el reloj y los huecos.

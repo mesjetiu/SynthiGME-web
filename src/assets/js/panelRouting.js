@@ -9,7 +9,7 @@
  */
 
 import { applyOscStateImmediate, getOrCreateOscState, nivelDeMando } from './core/oscillatorState.js';
-import { safeDisconnect } from './utils/audio.js';
+import { latenciaElegida, safeDisconnect } from './utils/audio.js';
 import { callaLosLazos, cierraLazo } from './core/lazos.js';
 import { createLogger } from './utils/logger.js';
 import { t } from './i18n/index.js';
@@ -26,7 +26,7 @@ import {
 } from './configs/index.js';
 import panel5AudioBlueprint from './panelBlueprints/panel5.audio.blueprint.js';
 import panel6ControlBlueprint from './panelBlueprints/panel6.control.blueprint.js';
-import { STORAGE_KEYS, isMobileDevice } from './utils/constants.js';
+import { STORAGE_KEYS } from './utils/constants.js';
 import { oscillatorOSCSync } from './osc/oscOscillatorSync.js';
 import { matrixOSCSync } from './osc/oscMatrixSync.js';
 
@@ -75,10 +75,7 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
 
   // Iniciar audio de forma síncrona pero no esperar al worklet
   // Si el worklet no está listo, registramos para reintentar después
-  app.engine.start({
-    latencyHint: localStorage.getItem(STORAGE_KEYS.LATENCY_MODE) ||
-                 (isMobileDevice() ? 'playback' : 'interactive')
-  });
+  app.engine.start({ latencyHint: latenciaElegida() });
 
   const ctx = app.engine.audioCtx;
   if (!ctx) return null;

@@ -136,10 +136,11 @@ export async function reanudar(ctx) {
 
 /**
  * Latencia con la que se crea el AudioContext: la guardada en Ajustes o, si no se ha
- * elegido ninguna, la que toca al aparato (los móviles necesitan más colchón).
+ * elegido ninguna, la que toca al aparato. En un móvil, 100 ms: «playback» son allí 20, y con
+ * el secuenciador en marcha se oía a saltos (design/coste/LEEME.md).
  * @returns {string}
  */
 export function latenciaElegida() {
   return localStorage.getItem(STORAGE_KEYS.LATENCY_MODE)
-    || (isMobileDevice() ? 'playback' : 'interactive');
+    || (isMobileDevice() ? '0.1' : 'interactive');
 }

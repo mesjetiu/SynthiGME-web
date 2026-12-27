@@ -1,20 +1,26 @@
 #!/usr/bin/env node
 // En qué se va el tiempo del hilo de audio, función a función, con la aplicación entera (traza de Chromium).
 //   node design/coste/traza.mjs <montaje> [web=../../src] [cuántas filas=30]
+import { readFileSync } from 'node:fs';
 import { abrir } from '../tutoriales/servir.mjs';
 import { montar } from './aplicacion.mjs';
 import { MONTAJES } from './montajes.mjs';
 
 const [nombre = 'normal', web = '../../src', filas = 30] = process.argv.slice(2);
 const DURA = 4000;
-const { page, ctx, cerrar } = await abrir({ web });
-await montar(page, MONTAJES[nombre]);
-await new Promise(r => setTimeout(r, 3000));
-const nav = ctx.browser();
-await nav.startTracing(page, { categories: ['disabled-by-default-v8.cpu_profiler', 'disabled-by-default-webaudio.audionode'] });
-await new Promise(r => setTimeout(r, DURA));
-const { traceEvents } = JSON.parse((await nav.stopTracing()).toString());
-await cerrar();
+/** La de aquí o, con TRAZA=<fichero>, la que se haya cogido en un móvil (capacitor/pruebas/sonidos.mjs). */
+const traceEvents = process.env.TRAZA ? JSON.parse(readFileSync(process.env.TRAZA)).traceEvents : await trazar();
+async function trazar() {
+  const { page, ctx, cerrar } = await abrir({ web });
+  await montar(page, MONTAJES[nombre]);
+  await new Promise(r => setTimeout(r, 3000));
+  const nav = ctx.browser();
+  await nav.startTracing(page, { categories: ['disabled-by-default-v8.cpu_profiler', 'disabled-by-default-webaudio.audionode'] });
+  await new Promise(r => setTimeout(r, DURA));
+  const { traceEvents } = JSON.parse((await nav.stopTracing()).toString());
+  await cerrar();
+  return traceEvents;
+}
 
 const hilo = traceEvents.find(e => e.name === 'thread_name' && /AudioWorklet/.test(e.args.name))?.tid;
 const nodos = new Map(), gasta = new Map(), ficheros = new Map(), perfiles = new Map();

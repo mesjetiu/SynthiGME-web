@@ -289,11 +289,46 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 - **Merece la pena**: con un segundo por sonido se queda casi en lo de la segunda vez (57-67), y ninguna de las doce pasa de 78. Con 0,15 s se gana mucho, pero `ritmo` no siempre. Los tiempos son los pedidos: hay además tres segundos de reposo tras volver a lo de fábrica.
 - **No está medido que permita bajar el colchón**: solo se ha probado con 93 ms.
 - **La causa no ha quedado comprobada.** Forzar al motor a compilar antes no baja el atasco: `ritmo`, la primera vez, 127 · 111 · 90 · 141 · 97 normal (media 113); 115 · 127 · 111 · 164 · 124 con `--always-sparkplug --no-lazy-feedback-allocation` (128); 132 · 142 · 182 · 100 · 121 bajando además los umbrales de los otros dos compiladores (135). No la descarta, que compilar antes también cuesta; pero «código sin optimizar» sigue siendo deducción.
-- **Sin separar**: al calentar así, los módulos quedan además creados y colocados. No se sabe si lo que vale es el código usado o que los nodos ya existan; si fuera lo segundo, calentar copias sueltas no serviría nunca, y explicaría que `calienta.js` se quedara a medias.
+- Al calentar así, los módulos quedan además creados y colocados. Cuál de las dos cosas vale, justo abajo.
 
-**Lo siguiente** (no hay nada en `src/`): 1) apuntar qué worklets nacen al abrir cada sonido, y calentar copias de esos mismos, con sus opciones y lo que les entra, para separar las dos cosas; 2) con lo que salga, el arreglo más sencillo, al encender, callado y sin tocar lo que el usuario tenga puesto; `tope.js` no vale tal cual, que cambia los mandos, el historial y lo guardado; 3) medir lo que añade al encendido, la memoria y el gasto en reposo, y repetir con 44 y 55 ms, que es lo que dirá si el colchón puede bajar.
+**Lo que calienta es usar el código, no que los módulos existan** (F1e3e, 27-dic-2026). Cada cosa por su lado, con el mismo banco (93 ms, freno a 3,6, páginas nuevas, alternadas y con esperas parecidas), el peor de los primeros catorce colchones:
 
-    ANTES="$(cat design/coste/tope.js)" FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100
+| Antes de abrirlos | `ritmo` | media | `secuencia`, detrás | media |
+|---|---|---|---|---|
+| Nada (en frío) | 130 · 144 · 103 · 139 · 108 · 99 · 127 | 121 | 110 · 94 · 128 · 114 · 85 · 118 · 105 | 108 |
+| **Que existan sin usarse** (`existen.js`) | 141 · 141 · 125 · 115 · 146 · 103 · 137 | **130** | 94 · 79 · 84 · 109 · 93 · 108 · 85 | 93 |
+| **Copias, cada sonido aparte** (`usado.js`, `APARTE=1`) | 72 · 89 · 73 · 58 · 66 · 67 · 60 | **69** | 114 · 85 · 83 · 82 · 79 · 97 · 88 | 90 |
+| Los sonidos enteros (`tope.js`, 1 s) | 75 · 60 · 63 · 76 · 66 · 78 · 58 | 68 | 79 · 68 · 66 · 66 · 64 · 75 · 60 | 68 |
+| *Segunda tanda:* los sonidos enteros | 75 · 61 · 79 · 72 · 69 · 57 | 69 | 75 · 68 · 100 · 79 · 62 · 73 | 76 |
+| **Copias, un sonido detrás del otro** (`usado.js`) | 67 · 72 · 69 · 67 · 68 · 71 | **69** | 108 · 71 · 78 · 67 · 95 · 68 | **81** |
+| Lo mismo, 0,3 s cada uno en vez de 1 | 78 · 98 · 79 · 96 · 76 · 77 | 84 | 92 · 76 · 69 · 87 · 67 · 72 | 77 |
+| Copias, cada sonido aparte | 84 · 60 · 61 · 89 · 107 · 63 | 77 | 95 · 83 · 107 · 85 · 93 · 88 | 92 |
+| Las dos cosas: esas copias, y que existan | 69 · 89 · 76 · 104 · 99 · 78 | 86 | 88 · 74 · 100 · 79 · 108 · 74 | 87 |
+
+  Ya puestos, 51-55 en todas. Huecos, cero en todas, también en frío. Otros procesos ocuparon de 0 a 25 % de un núcleo (37 en una); carga del PC, de 0,4 a 3,9.
+
+- **`existen.js`** abre los dos sonidos con el contexto parado, vuelve a lo de fábrica y lo reanuda. Los siete módulos quedan creados (un oscilador y dos ruidos, dos filtros, otro oscilador y el eco), y el reloj del sonido anda 0,000 s: ni un `process()`. Al reanudar, en los seis segundos de reposo, los osciladores no corren nada; los ruidos, los filtros y el eco sí, en silencio, a 1 µs por llamada (2170 cada uno); las envolventes, tres canales y el secuenciador, 70 llamadas. **No quita nada en `ritmo`.**
+- **`usado.js`** no toca la aplicación. `apuntar.mjs` apunta en otra página todo lo que se le pide al motor desde que se enciende (1021 cosas con `ritmo`, 294 más con `secuencia`), y aquí se rehace en el mismo contexto: unos 240 nodos, 13 de ellos worklets del encendido y 7 de los sonidos, con sus cables, parámetros y mensajes, en 13 ms, sin un fallo. Suenan callados y se tiran con `stop`. **En `ritmo` da lo mismo que abrir los sonidos enteros**: 69 y 69.
+- **`secuencia` pide además el paso de un sonido al otro.** Con copias de cada sonido por separado se queda en 90-92; seguidas, en 81, contra 76 de los sonidos enteros en la misma tanda: con seis páginas no se distinguen, y dos de las seis pasan de 90. Qué parte del código se calienta en ese paso, sin mirar.
+- **Que existan no añade nada que se vea** a las copias (86 y 87, contra 77 y 92). En `secuencia`, solos, 93 contra 108: se pisan casi del todo, y no son del todo sin usar, que el eco y los filtros corrieron en silencio. No se descarta que valga algo ahí.
+- **Por dentro**, cronometrado en dos páginas de cada, lo que cuestan de más las cuarenta primeras llamadas de `ritmo` (con el freno puesto): 57 y 53 ms en frío, 7 y 6 con copias, 18 y 12 con los sonidos enteros.
+- **Qué le faltaba a `calienta.js`**: el secuenciador y el eco, y que a cada módulo le entrara lo suyo. Es deducción, por comparación. Y que sea el paso por el optimizador del navegador lo sigue siendo también; lo medido es que hace falta *correrlo*, con señal de verdad.
+- **Sin medir**: colchones de 44 y 55 ms, otros sonidos, la memoria, y qué copias sobran.
+
+**El arreglo que se propone (F1e3f)**, sin nada en `src/` todavía:
+
+1. **Qué**: copias de los ocho worklets que usan los dos sonidos (oscilador, ruido, filtro grave y agudo, envolvente, canal de salida, secuenciador, eco), unidas entre ellas como en los sonidos y con el secuenciador andando, a una ganancia a cero. No pasan por la aplicación: ni mandos, ni historial, ni autoguardado, ni sesión pueden enterarse, y no salen por el mezclador, así que tampoco en una grabación.
+2. **Cómo**: un fichero nuevo, `utils/calentar.js`, escrito a mano con las opciones de `configs/`, como ya hace `utils/pruebaLatencia.js`. Está por ver que una cadena así, más corta, valga como las copias enteras: **se da por buena si llega a 69 y 81 en este banco**. Si no, rehacer lo apuntado (unos 240 kB sin recortar), que está medido pero se queda viejo cada vez que cambia un módulo.
+3. **Cuándo**: al girar la llave, con el contexto ya en marcha y `ensureWorkletReady()` cumplido (`encendido.js` y `core/engine.js`); antes no se puede, que sin un gesto el navegador no deja correr el sonido. Una vez por contexto: si se crea otro, otra vez.
+4. **Cuánto**: dos segundos, uno por sonido. Con 0,6 s en total, `ritmo` se queda en 84. Mientras dura, el hilo del sonido lleva la carga de un sonido más: **si alguien abre algo o toca una tecla antes, se cortan en el acto**, o serían ellas las que hicieran el hueco.
+5. **Tirarlas**: `stop`, y un cable a un nodo que no sigue, como en `utils/latido.js`. El canal de salida no entiende `stop` (`worklets/outputChannel.worklet.js`): así deja de correr, pero puede que no se libere; habría que enseñárselo.
+6. **Medir después**: lo que añade al encendido, la memoria y el gasto en reposo; y 44 y 55 ms, que es lo que dirá si el colchón puede bajar. Con tests: que nada de la aplicación cambie, y que al acabar no quede ninguna copia corriendo.
+
+    node design/coste/apuntar.mjs <carpeta>          # deja <carpeta>/calentar.js; con APARTE=1, cada sonido por separado
+    ANTES=@<carpeta>/calentar.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100
+    ANTES=@design/coste/existen.js …                 # ANTES="CUANTO = 1000; $(cat design/coste/tope.js)", para los sonidos enteros
+    CRONO=<fichero> …; node design/coste/corrido.mjs <fichero>-0-antes.json      # qué código ha corrido al calentar
+    node design/coste/peores.mjs <lo que sacan, con «== <condición> · colchón <ms> · carga <n>» delante de cada página>
 
 **`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Baja el gasto: más abajo, «Bloques de 512».
 

@@ -2054,6 +2054,60 @@ export const TUTORIALES = Object.freeze([
       { id: 'rachas', meta: [{ pin: ['control', 'azar/voltage1', 'slew/1'] }, { pin: ['control', 'slew/1', 'lp/2/frequency'] }] },
       { id: 'acercarse', meta: { mover: 'lp/1/frequency', cuanto: 0.7, de: 4.5, a: 5.5 } }
     ]
+  },
+  {
+    id: 'campana-y-gong',
+    curso: 'obras',
+    version: 1,
+    minutos: 7,
+    antes: 'azar',
+    fuentes: [{ libro: 'handbook', paginas: [43, 44], datos: true }, { libro: 'grogono', paginas: [35, 36], datos: true }],
+    monta: [
+      // La campana, a la izquierda: 330 y 465 Hz, y del anillo, su diferencia y su suma, 136 y 795
+      { mando: 'osc/1/frequency', poner: 6.25 }, { mando: 'osc/1/sineLevel', poner: 0.8 },
+      { mando: 'osc/2/frequency', poner: 6.56 }, { mando: 'osc/2/sineLevel', poner: 1 }, { mando: 'anillo/1/level', poner: 10 },
+      ...env(1, { mode: MODOS.gated, delay: 0, attack: 0, decay: 8.5, sustain: 0, release: 8.5, signalLevel: 9 }),
+      ...CANAL_1, { mando: 'salida/1/pan', poner: -0.5 },
+      // El azar, y la envolvente 3, que es el mazo: la llave del azar, directa, dura 0,36 ms y el golpe sale cada vez a un nivel
+      // Con Mean en -1, cuatro de cada diez esperas son de 5 s clavados, y suena a compás; en 1, ninguna
+      { mando: 'azar/mean', poner: 1 }, { mando: 'azar/variance', poner: 5 }, { mando: 'azar/key', poner: 5 },
+      { mando: 'azar/voltage1', poner: 5 }, { mando: 'azar/voltage2', poner: 9 },
+      ...env(3, { mode: MODOS.triggered, delay: 0, attack: 2, decay: 4, sustain: 0, release: 2, envelopeLevel: 5 }),
+      // La sala, a la derecha. Con Level en 7, el pico llegaba a 0,92
+      { mando: 'reverb/mix', poner: 6 }, { mando: 'reverb/level', poner: 6 },
+      ...CANAL_1.map(m => ({ ...m, mando: m.mando.replace('/1/', '/2/') })), { mando: 'salida/2/pan', poner: 0.5 },
+      // El gong: 180 y 250 Hz, que dan 71 y 429. Con Voltage 2 en 8 no cae nunca
+      { mando: 'osc/3/frequency', poner: 5.7 }, { mando: 'osc/3/sineLevel', poner: 1 },
+      { mando: 'osc/4/frequency', poner: 6 }, { mando: 'osc/4/triangleLevel', poner: 1 }, { mando: 'anillo/2/level', poner: 9 },
+      ...env(2, { mode: MODOS.gated, delay: 0, attack: 4, decay: 9, sustain: 0, release: 9, signalLevel: 7 })
+    ],
+    pasos: [
+      { id: 'golpe', meta: [{ pin: ['audio', 'osc/1/sineSaw', 'env/1'] }, { pin: ['audio', 'env/1', 'salida/1'] }, { pulsa: 'gate/1' }] },
+      {
+        id: 'metal',
+        meta: [
+          { pin: ['audio', 'osc/1/sineSaw', 'anillo/1/a'] }, { pin: ['audio', 'osc/2/sineSaw', 'anillo/1/b'] },
+          { pin: ['audio', 'anillo/1', 'env/1'] }, { pulsa: 'gate/1' }
+        ]
+      },
+      {
+        id: 'campanero',
+        meta: [
+          { pin: ['control', 'azar/key', 'env/3/key'] }, { pin: ['control', 'env/3', 'env/1/key'] },
+          { pin: ['control', 'azar/voltage1', 'osc/2/frequency'] }
+        ]
+      },
+      { id: 'sala', meta: [{ pin: ['audio', 'env/1', 'reverb'] }, { pin: ['audio', 'reverb', 'salida/2'] }] },
+      {
+        id: 'gong',
+        meta: [
+          { pin: ['audio', 'osc/3/sineSaw', 'anillo/2/a'] }, { pin: ['audio', 'osc/4/triPulse', 'anillo/2/b'] }, { pin: ['audio', 'anillo/2', 'env/2'] },
+          { pin: ['audio', 'env/2', 'salida/2'] }, { pin: ['control', 'azar/voltage2', 'env/2/key'] }
+        ]
+      },
+      // Los parciales se juntan: 136, 330 y 795 Hz pasan a unos 265, 330 y 395
+      { id: 'fundir', meta: { mover: 'osc/2/frequency', cuanto: 1.2, de: 6.56, a: 4.8 } }
+    ]
   }
 ]);
 

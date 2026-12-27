@@ -75,6 +75,29 @@ const vaivenDelMar = (ms) => page.evaluate(async (ms) => {
   const v = S.niveles(x, 0.5).slice(1, -1);
   return { abajo: +Math.min(...v).toFixed(1), arriba: +Math.max(...v).toFixed(1) };
 }, ms);
+/** Un golpe con el pulsador GATE, y su cola: lo fuerte que es, lo que ha caído a los 4 s, y lo que hay de la nota (330 Hz) y de lo que pone el anillo. */
+const campanada = () => page.evaluate(async () => {
+  await S.espera(9000);
+  const { x } = await S.gate(200, 4500), en = x.findIndex(v => Math.abs(v) > 0.01) / S.sr, nivel = (a, b) => S.db(S.rms(x, en + a, en + b));
+  const [nota, resta, suma] = S.en(x, [330, 136, 795], en + 0.1, en + 1.1).map(Math.round);
+  return { golpe: nivel(0, 0.3), cola: nivel(4, 4.3), nota, resta, suma };
+});
+/** La campana que toca sola: cuántos golpes en ese tiempo, cada cuánto, la nota más grave de cada uno, y lo fuerte que suenan la izquierda y el canal 2. */
+const campanario = (ms) => page.evaluate(async (ms) => {
+  const ya = S.espera(ms), [i, d] = (await Promise.all([S.app.engine.masterGains[0], S.app.engine.outputBuses[1].outputNode].map(n => S.graba(() => ya, n)))).map(g => g.x);
+  const v = S.niveles(i, 0.05), en = [];
+  for (let k = 4; k < v.length - 14; k++) if (v[k] > -45 && v[k] - Math.min(...v.slice(k - 4, k)) >= 3 && (!en.length || k - en.at(-1) > 8)) en.push(k);
+  const hz = Array.from({ length: 65 }, (_, n) => 60 + n * 4);
+  const graves = en.map(k => { const s = S.en(i, hz, k * 0.05 + 0.1, k * 0.05 + 0.6); return hz[s.indexOf(Math.max(...s))]; });
+  return { golpes: en.length, cada: en.slice(1).map((k, n) => +((k - en[n]) * 0.05).toFixed(1)).join(' '), graves, izquierda: S.db(S.rms(i)), canal2: S.db(S.rms(d)) };
+}, ms);
+let seca;
+/** Hasta que caiga el gong, cinco minutos como mucho: el azar tarda. 429 Hz solo los da él. */
+const gong = () => page.evaluate(async () => {
+  const r = [];
+  while (r.length < 30 && !(Math.max(...r) > -40)) { const { x } = await S.graba(() => S.espera(10000), S.app.engine.masterGains[1]); r.push(Math.round(Math.max(...Array.from({ length: 9 }, (_, i) => S.en(x, [429], i, i + 1)[0])))); }
+  return r;
+});
 /** Lo que dice cada paso que se oye. */
 const OIDO = {
   'primer-sonido/subir-fader': async () => { const o = await oye(); return [Math.abs(o.hz - 250) < 3 && o.rms > 0.05, o]; },
@@ -237,6 +260,13 @@ const OIDO = {
   'viento-y-mar/rumor': async () => { const o = await lados(); return [o.izquierda.nivel > -45 && o.izquierda.nivel - o.derecha.nivel > 3, o]; },
   'viento-y-mar/ola': async () => { const o = await vaivenDelMar(12000); return [o.arriba - o.abajo > 5 && o.arriba > -30, o]; },
   'viento-y-mar/silbido': async () => { const o = await lados(); return [o.derecha.nivel > -40, o]; },
+  // La campana, a la izquierda; la sala y el gong, a la derecha
+  'campana-y-gong/golpe': async () => { const o = await campanada(); return [o.golpe > -25 && o.golpe - o.cola > 15 && o.nota > Math.max(o.resta, o.suma) + 25, o]; },
+  'campana-y-gong/metal': async () => { const o = await campanada(); return [o.golpe > -25 && o.golpe - o.cola > 15 && Math.min(o.resta, o.suma) > o.nota - 12, o]; },
+  'campana-y-gong/campanero': async () => { seca = await campanario(40000); return [seca.golpes >= 4 && seca.canal2 < -80 && Math.max(...seca.graves) - Math.min(...seca.graves) > 15, seca]; },
+  'campana-y-gong/sala': async () => { const o = await campanario(20000); return [Math.abs(o.canal2 - o.izquierda) < 8, o]; },
+  'campana-y-gong/gong': async () => { const n = await gong(); return [n.at(-1) > -40, n.join(' ')]; },
+  'campana-y-gong/fundir': async () => { const o = await campanario(30000), medio = (v) => v.reduce((a, b) => a + b, 0) / v.length; return [o.golpes >= 2 && medio(o.graves) > medio(seca.graves) + 60, o]; },
   'la-salida/nivel': async () => { const o = await lados(); return [o.izquierda.nivel > -30 && Math.abs(o.izquierda.nivel - o.derecha.nivel) < 0.5, o]; },
   'la-salida/izquierda': async () => { const o = await lados(); return [o.izquierda.nivel - o.derecha.nivel > 30, o]; },
   'la-salida/derecha': async () => { const o = await lados(); return [o.derecha.nivel - o.izquierda.nivel > 30, o]; },

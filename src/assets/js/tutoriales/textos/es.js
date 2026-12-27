@@ -3955,6 +3955,66 @@ export default {
           hecho: 'De lejos solo llega lo grave; de cerca se oye romper la espuma. Con un mando has caminado hasta la orilla.'
         }
       }
+    },
+    'campana-y-gong': {
+      titulo: 'Campana y gong',
+      portada: 'Una campana que nadie toca. Suena cuando quiere, en una sala que le contesta, y de vez en cuando cae un gong. Con auriculares, mejor.',
+      montado: 'Los mandos vienen puestos, y ningún pin: no suena nada. Lo que tengas puesto se guarda y vuelve al salir.',
+      aviso: 'Ten el volumen de tu aparato a media altura.',
+      fin: {
+        titulo: 'Ahora, tu campana',
+        texto: 'Déjala sonar. ¿Otro metal? Mueve la frecuencia del oscilador 2. ¿Más calma? Baja Mean, en el azar. ¿Sin gong? Baja Voltage 2 a 8. Cuando te guste, «Guardar este sonido».'
+      },
+      pasos: {
+        golpe: {
+          titulo: 'Un golpe',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otra vez en la matriz de sonido: es la fila de la envolvente.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: ['Una campana empieza por el golpe. Haz clic en la fila {fila} (oscilador 1), columna {columna} (envolvente 1).', 'Y de la envolvente, afuera: fila {fila} (envolvente 1), columna {columna} (canal de salida 1).', 'La envolvente es quien golpea. Pulsa el botón negro y suéltalo.'],
+          dedo: ['Una campana empieza por el golpe. Toca la fila {fila} (oscilador 1), columna {columna} (envolvente 1): el primer toque lo señala y el segundo pone el pin.', 'Y de la envolvente, afuera: fila {fila} (envolvente 1), columna {columna} (canal de salida 1).', 'La envolvente es quien golpea. Pulsa el botón negro y suéltalo.'],
+          hecho: 'Suena de golpe y se va apagando, como algo que se golpea y se deja vibrar. Pero es una nota sola, lisa: le falta el metal.'
+        },
+        metal: {
+          titulo: 'El metal',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pulsador de la envolvente 1'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla al lado, en la matriz de sonido.', 'Brilla otra vez en la matriz de sonido: es la fila del anillo.', 'Brilla en el panel 1, arriba a la izquierda: es el pulsador negro, el que pone GATE, de la envolvente 1.'],
+          raton: ['Una campana da varias notas a la vez, que no casan. Las hace el modulador de anillo, con dos osciladores: haz clic en la fila {fila} (oscilador 1), columna {columna} (anillo 1, una entrada).', 'El otro: fila {fila} (oscilador 2), columna {columna} (anillo 1, la otra entrada).', 'Que se golpee con la nota: fila {fila} (anillo 1), columna {columna} (envolvente 1).', 'Vuelve a pulsar el botón negro.'],
+          dedo: ['Una campana da varias notas a la vez, que no casan. Las hace el modulador de anillo, con dos osciladores: toca la fila {fila} (oscilador 1), columna {columna} (anillo 1, una entrada).', 'El otro: fila {fila} (oscilador 2), columna {columna} (anillo 1, la otra entrada).', 'Que se golpee con la nota: fila {fila} (anillo 1), columna {columna} (envolvente 1).', 'Vuelve a pulsar el botón negro.'],
+          hecho: 'Ahora es una campana. El anillo suma y resta los dos osciladores: da una nota grave y otra aguda, y la primera se queda en medio.'
+        },
+        campanero: {
+          titulo: 'Un campanero al azar',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de control, en el pupitre, a la derecha.', 'Brilla otra vez en la matriz de control: es la fila de la envolvente 3.', 'Brilla otra vez en la matriz de control, en una fila del azar.'],
+          raton: ['Que toque ella sola, y cuando quiera. Haz clic en la fila {fila} (azar, disparo), columna {columna} (disparo de la envolvente 3).', 'Esa envolvente no suena: es el mazo. Fila {fila} (envolvente 3), columna {columna} (disparo de la envolvente 1).', 'Y que cada golpe caiga en otro sitio: fila {fila} (azar, voltaje 1), columna {columna} (frecuencia del oscilador 2).'],
+          dedo: ['Que toque ella sola, y cuando quiera. Toca la fila {fila} (azar, disparo), columna {columna} (disparo de la envolvente 3).', 'Esa envolvente no suena: es el mazo. Fila {fila} (envolvente 3), columna {columna} (disparo de la envolvente 1).', 'Y que cada golpe caiga en otro sitio: fila {fila} (azar, voltaje 1), columna {columna} (frecuencia del oscilador 2).'],
+          hecho: 'Ya puedes soltarla. Unos golpes vienen juntos y otros se hacen esperar unos segundos, y cada uno trae otro metal: el azar mueve un oscilador y el otro no.'
+        },
+        sala: {
+          titulo: 'La sala',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla otra vez en la matriz de sonido: es la fila de la reverberación.'],
+          raton: ['Una campana necesita dónde sonar. Haz clic en la fila {fila} (envolvente 1), columna {columna} (reverberación).', 'Y que conteste por el otro lado: fila {fila} (reverberación), columna {columna} (canal de salida 2).'],
+          dedo: ['Una campana necesita dónde sonar. Toca la fila {fila} (envolvente 1), columna {columna} (reverberación).', 'Y que conteste por el otro lado: fila {fila} (reverberación), columna {columna} (canal de salida 2).'],
+          hecho: 'La campana está a la izquierda, y la sala le contesta por la derecha. Ya no es un aparato: es un sitio.'
+        },
+        gong: {
+          titulo: 'Y un gong',
+          nombre: ['el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}', 'el pin de la fila {fila}, columna {columna}'],
+          donde: ['Brilla en la matriz de sonido, en el pupitre, a la izquierda.', 'Brilla al lado, en la matriz de sonido.', 'Brilla otra vez en la matriz de sonido: es la fila del anillo 2.', 'Brilla otra vez en la matriz de sonido: es la fila de la envolvente 2.', 'Brilla en la matriz de control, en el pupitre, a la derecha.'],
+          raton: ['Falta algo grave y raro de oír. Se hace como la campana, más abajo: haz clic en la fila {fila} (oscilador 3), columna {columna} (anillo 2, una entrada).', 'Fila {fila} (oscilador 4), columna {columna} (anillo 2, la otra entrada).', 'Fila {fila} (anillo 2), columna {columna} (envolvente 2).', 'Fila {fila} (envolvente 2), columna {columna} (canal de salida 2).', 'Y quién lo toca, otra vez el azar: fila {fila} (azar, voltaje 2), columna {columna} (disparo de la envolvente 2).'],
+          dedo: ['Falta algo grave y raro de oír. Se hace como la campana, más abajo: toca la fila {fila} (oscilador 3), columna {columna} (anillo 2, una entrada).', 'Fila {fila} (oscilador 4), columna {columna} (anillo 2, la otra entrada).', 'Fila {fila} (anillo 2), columna {columna} (envolvente 2).', 'Fila {fila} (envolvente 2), columna {columna} (canal de salida 2).', 'Y quién lo toca, otra vez el azar: fila {fila} (azar, voltaje 2), columna {columna} (disparo de la envolvente 2).'],
+          hecho: 'Ten paciencia: solo cae cuando el azar llega casi a su tope. Puede ser enseguida o hacerse esperar. Grave, lento, por la derecha: cuando llega, se nota.'
+        },
+        fundir: {
+          titulo: 'De campana a gong',
+          nombre: 'la frecuencia del oscilador 2',
+          donde: 'Brilla en el panel del oscilador 2: es Frequency.',
+          raton: 'Ya está todo; ahora se toca. Baja despacio la frecuencia del oscilador 2, de 6,5 a algo menos de 5, y escucha varios golpes por el camino.',
+          dedo: 'Ya está todo; ahora se toca. Toca la frecuencia del oscilador 2 y bájala despacio, de 6,5 a algo menos de 5. Escucha varios golpes por el camino.',
+          hecho: 'Las notas de la campana se han ido juntando, y juntas suenan a gong. Con un solo mando has cambiado el metal.'
+        }
+      }
     }
   }
 };

@@ -164,8 +164,8 @@ await page.evaluate(() => {
     mandos: {
       'osc/1/frequency': S.dial(330), 'osc/1/sineLevel': 0.8, 'osc/2/frequency': S.dial(465), 'osc/2/sineLevel': 1, 'anillo/1/level': 10,
       'env/1/mode': 2, 'env/1/delay': 0, 'env/1/attack': 0, 'env/1/decay': 8.5, 'env/1/sustain': 0, 'env/1/release': 8.5, 'env/1/signalLevel': 9,
-      'azar/mean': -1, 'azar/variance': 5, 'azar/key': 5, 'azar/voltage1': 5, 'azar/voltage2': 10,
-      'env/3/mode': 3, 'env/3/delay': 0, 'env/3/attack': 2, 'env/3/decay': 4, 'env/3/sustain': 0, 'env/3/release': 2, 'env/3/envelopeLevel': 8,
+      'azar/mean': 1, 'azar/variance': 5, 'azar/key': 5, 'azar/voltage1': 5, 'azar/voltage2': 9,
+      'env/3/mode': 3, 'env/3/delay': 0, 'env/3/attack': 2, 'env/3/decay': 4, 'env/3/sustain': 0, 'env/3/release': 2, 'env/3/envelopeLevel': 5,
       'reverb/mix': 6, 'reverb/level': 6,
       'osc/3/frequency': S.dial(180), 'osc/3/sineLevel': 1, 'osc/4/frequency': S.dial(250), 'osc/4/triangleLevel': 1, 'anillo/2/level': 9,
       'env/2/mode': 2, 'env/2/delay': 0, 'env/2/attack': 4, 'env/2/decay': 9, 'env/2/sustain': 0, 'env/2/release': 9, 'env/2/signalLevel': 7,
@@ -200,11 +200,13 @@ await mide('gong', async () => {
 });
 // La obra paso a paso
 await mide('campana', async () => {
-  const r = {}, T = S.taller; T.pon('golpe');
-  // El primer paso, con el pulsador GATE: un golpe de 0,3 s
-  const aMano = async () => { const ya = (async () => { await S.espera(500); S.on('upper', 60); await S.espera(300); S.off('upper', 60); await S.espera(9000); })(); const g = await S.graba(() => ya, S.app.engine.masterGains[0]), h = S.golpes(g.x); return `${h.dice}, pico ${S.pico(g.x)}; ${h.en.length ? S.parciales(g.x, h.en[0] + 0.1) : ''}`; };
-  S.m('teclado/upper/gateLevel', 5); S.pin('control', 'teclado/upper/gate', 'env/1/key');
-  r['1, a mano, sin el oscilador 1'] = await aMano(); S.pin(...T.nota[0]); r['1, con él'] = await aMano(); S.quita('control', 'teclado/upper/gate', 'env/1/key');
+  const r = {}, T = S.taller; T.pon();
+  // Los dos primeros pasos, a mano, con el pulsador GATE y como lo pulsa un dedo: la nota sola, y con el anillo
+  const { pulsados } = await import('./assets/js/core/pulsados.js');
+  const aMano = async () => { const ya = (async () => { await S.espera(500); pulsados.pulsar('gate/1', true); await S.espera(200); pulsados.soltar('gate/1'); await S.espera(9000); })(); const g = await S.graba(() => ya, S.app.engine.masterGains[0]), h = S.golpes(g.x); return `${h.dice}, pico ${S.pico(g.x)}; ${h.en.length ? S.parciales(g.x, h.en[0] + 0.1) : ''}`; };
+  const [a, b, anillo, sale] = T.golpe;
+  for (const p of [...T.nota, sale]) S.pin(...p); r['1, la nota sola, a mano'] = await aMano();
+  for (const p of [a, b, anillo]) S.pin(...p); r['2, con el anillo'] = await aMano();
   for (const q of ['mazo', 'sala', 'temple', 'gong']) { for (const p of T[q]) S.pin(...p); r[q] = await T.oye(40000, 3); }
   return r;
 });
@@ -214,9 +216,21 @@ await mide('acabar', async () => {
   for (const f of [6.56, 5.7, 4.8]) { S.m('osc/2/frequency', f); r[`oscilador 2 en ${f}`] = await T.oye(60000, 4); }
   return r;
 });
+// ¿Suena a compás? Los golpes de verdad (con la envolvente 1 corta, para que ninguno se esconda en la cola de otro) y cuántas
+// esperas se quedan en los 5 s que el azar no pasa; a la derecha, solo, el gong
+await mide('compas', async () => {
+  const r = {}, T = S.taller; T.pon('golpe', 'nota', 'mazo', 'gong');
+  S.m('env/1/release', 4.5); S.m('env/1/decay', 4.5); S.m('salida/1/pan', -1); S.m('salida/2/pan', 1);
+  for (const m of [-1, 0, 1]) {
+    S.m('azar/mean', m); await S.espera(300);
+    const [i, d] = await S.altavoces(120000), g = S.golpes(i, 4, 3), cada = g.en.slice(1).map((e, n) => e - g.en[n]);
+    r[`Mean ${m}`] = `${g.en.length / 2} golpes por minuto; ${cada.filter(c => c > 4.85).length} esperas de 5 s, ${cada.filter(c => c < 1).length} de menos de 1, de ${cada.length}: ${cada.map(c => c.toFixed(1)).join(' ')}\n      el gong: ${S.golpes(d, 4).dice}`;
+  }
+  return r;
+});
 await mide('templado', async () => {
   const r = {}, T = S.taller; T.pon('golpe', 'nota', 'mazo', 'temple');
-  S.m('azar/mean', -1); S.m('env/3/attack', 2); S.m('env/3/decay', 4); S.m('env/3/envelopeLevel', 8);
+  S.m('env/3/attack', 2); S.m('env/3/decay', 4); S.m('env/3/envelopeLevel', 5);
   for (const v of [3, 5, 7]) { S.m('azar/voltage1', v); r[`Voltage 1 a ${v}`] = await T.oye(16000, 6); }
   return r;
 });

@@ -284,7 +284,7 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 | Calentados, 1 s cada uno | 65 · 60 · 74 · 69 · 67 · 71 | 68 | 63 · 63 · 63 · 65 · 78 · 58 | 65 |
 | Calentados, 0,15 s cada uno | 66 · 71 · 90 · 133 · 83 · 83 | 88 | 61 · 66 · 87 · 68 · 81 · 65 | 71 |
 
-  (*) con el PC ocupado, 81-104 % de un núcleo; en las demás, de 0 a 31. Quitándolas, las medias se mueven dos puntos o menos. Ya puestos, el gasto es el mismo: 50-61. Huecos, cero en todas, también en frío.
+  (*) con el PC ocupado, 81-104 % de un núcleo; en las demás, de 0 a 31. Quitándolas, las medias bajan entre uno y tres puntos. Ya puestos, el gasto es el mismo: 50-61. Huecos, cero en todas, también en frío.
 
 - **Merece la pena**: con un segundo por sonido se queda casi en lo de la segunda vez (57-67), y ninguna de las doce pasa de 78. Con 0,15 s se gana mucho, pero `ritmo` no siempre. Los tiempos son los pedidos: hay además tres segundos de reposo tras volver a lo de fábrica.
 - **No está medido que permita bajar el colchón**: solo se ha probado con 93 ms.

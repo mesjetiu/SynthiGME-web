@@ -279,6 +279,7 @@ export default {
   "audio.latency.test.noSeElige": "This browser sets its own latency and does not let you choose it. In Chrome, Edge or the desktop application you can",
   "audio.latency.test.sinCuenta": "This browser does not say when the sound drops out, so it cannot be measured. Update it, or use Chrome, Edge or the desktop application. By hand: if it crackles, choose a higher one",
   "audio.latency.test.noArranca": "The sound does not start. Check that there is an audio output connected and that no other program is holding it",
+  "audio.latency.test.seCae": "The sound stopped halfway, even with the longest buffer, and there is no result. Check the audio output and its cable, and try again",
   "audio.latency.test.fallo": "The test failed and there is no result. Try again; if it happens again, close the application and open it",
   "audio.latency.test.cancelada": "Test cancelled: everything stays as it was",
   "audio.latency.total": "Estimated total",

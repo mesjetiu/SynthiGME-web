@@ -1,18 +1,19 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buscarLatencia, probarLatencia } from '../../src/assets/js/utils/pruebaLatencia.js';
+import { TIEMPOS, buscarLatencia, probarLatencia } from '../../src/assets/js/utils/pruebaLatencia.js';
 
-const tiempos = { asentar: 0.002, corta: 0.004, larga: 0.008 };
+const tiempos = { asentar: 0.002, corta: 0.004, larga: 0.008, atraso: 0.002 };
+const ahora = () => performance.now() / 1000;
 const MS = { interactive: 10, '0.02': 21, '0.03': 32, '0.04': 43, '0.06': 64, '0.08': 85, '0.1': 101, '0.15': 149, '0.2': 200 };
 
-/** Un aparato inventado: `huecos(ms, lecturas)` dice cuántos lleva contados. Apunta lo que se abre y se cierra. */
-function aparato({ huecos = () => 0, ms = (v) => MS[v], cuenta = true, falla } = {}) {
+/** Un aparato inventado: `huecos(ms, lecturas)` dice cuántos lleva contados; `reloj` y `caido`, igual, qué hora da y si se ha caído. Apunta lo que se abre y se cierra. */
+function aparato({ huecos = () => 0, ms = (v) => MS[v], cuenta = true, falla, reloj = ahora, caido = () => false } = {}) {
   const a = { abiertos: 0, veces: [], opciones: [] };
   a.abrir = async (valor, o) => {
     if (falla) throw falla;
     a.abiertos++; a.veces.push(valor); a.opciones.push(o);
     let n = 0;
-    return { base: ms(valor), salida: () => 2 * ms(valor), cuenta: () => (cuenta ? { huecos: huecos(ms(valor), n++), perdido: 0 } : null), cerrar: async () => { a.abiertos--; } };
+    return { base: ms(valor), salida: () => 2 * ms(valor), reloj: () => reloj(ms(valor), n), caido: () => caido(ms(valor), n), cuenta: () => (cuenta ? { huecos: huecos(ms(valor), n++), perdido: 0 } : null), cerrar: async () => { a.abiertos--; } };
   };
   return a;
 }
@@ -54,6 +55,50 @@ describe('probarLatencia', () => {
   it('si el sonido no arranca, o algo falla, tampoco inventa', async () => {
     assert.equal((await probar(aparato({ falla: Object.assign(new Error('x'), { motivo: 'noArranca' }) }))).motivo, 'noArranca');
     assert.equal((await probar(aparato({ falla: new Error('x') }))).motivo, 'fallo');
+  });
+  // Un contexto que se cae deja el contador de huecos como estaba: cero huecos no es que aguante
+  it('un sonido que se cae no aguanta, aunque no tenga huecos: pasa al colchón siguiente', async () => {
+    for (const lectura of [1, 2, 3]) {
+      const a = aparato({ caido: (ms, n) => ms < 15 && n >= lectura });
+      const r = await probar(a);
+      assert.deepEqual([r.estado, r.valor], ['bien', '0.02'], `al leer ${lectura}`);
+      assert.deepEqual(r.medidas.map(m => [m.huecos, m.caido, m.aguanta]), [[0, true, false], [0, false, true]]);
+      assert.equal(a.abiertos, 0);
+    }
+  });
+  it('un reloj parado, tampoco, aunque el contexto diga que sigue en marcha', async () => {
+    const r = await probar(aparato({ reloj: (ms) => (ms < 25 ? 3 : ahora()) }));
+    assert.deepEqual([r.valor, r.medidas.map(m => m.caido)], ['0.03', [true, true, false]]);
+  });
+  it('ni un reloj que anda a medias', async () => {
+    const r = await probar(aparato({ reloj: (ms) => ahora() * (ms < 15 ? 0.3 : 1) }));
+    assert.equal(r.valor, '0.02');
+  });
+  it('un reloj sano que avanza a saltos, o que no va clavado, sí vale', async () => {
+    const saltos = (s) => Math.floor(ahora() / s) * s;
+    for (const reloj of [() => saltos(0.0015), () => ahora() * 0.99, () => ahora() * 1.01]) {
+      assert.equal((await probar(aparato({ reloj }))).valor, 'interactive');
+    }
+  });
+  it('el reloj que tarda en echar a andar al abrir no es un sonido caído', async () => {
+    // Medido en Chromium: 1,3 s parado con el contexto ya en marcha
+    const abierto = new Map(), a = aparato(), abrir = a.abrir;
+    a.abrir = async (v, o) => ({ ...await abrir(v, o), reloj: () => { if (!abierto.has(v)) abierto.set(v, ahora()); return Math.max(0, ahora() - abierto.get(v) - 0.005); } });
+    assert.equal((await probar(a)).valor, 'interactive');
+  });
+  it('si se cae en todos, no propone nada y dice por qué', async () => {
+    const r = await probar(aparato({ caido: (_, n) => n > 1 }));
+    assert.deepEqual([r.estado, r.motivo, r.valor, r.medidas.length], ['noSeSabe', 'seCae', null, 9]);
+  });
+  it('del más largo depende el motivo: con huecos, ninguno aguanta; caído, no se sabe', async () => {
+    const largo = 150, corto = (ms) => ms < largo;
+    const huecos = await probar(aparato({ caido: (ms, n) => corto(ms) && n > 1, huecos: (ms, n) => (corto(ms) ? 0 : n) }));
+    const caido = await probar(aparato({ caido: (ms, n) => !corto(ms) && n > 1, huecos: (ms, n) => (corto(ms) ? n : 0) }));
+    assert.deepEqual([huecos.estado, caido.motivo], ['ninguno', 'seCae']);
+  });
+  it('los márgenes de verdad: el reloj puede ir a saltos del colchón más largo, y un sonido caído se nota en la tanda corta', () => {
+    assert.ok(TIEMPOS.atraso >= 2 * 0.2, 'dos bloques del más largo');
+    assert.ok(TIEMPOS.atraso <= TIEMPOS.corta / 6);
   });
   it('se cancela a mitad, y cierra lo abierto', async () => {
     const a = aparato(), c = new AbortController();
@@ -98,6 +143,13 @@ describe('buscarLatencia', () => {
   });
   it('si en la segunda ya no aguanta ninguno, es que ninguno aguanta', async () => {
     assert.equal((await buscar(baila(40, 1000))).estado, 'ninguno');
+  });
+  it('si en la segunda se cae en todos, no propone lo de la primera', async () => {
+    let vuelta = 0;
+    const a = aparato({ huecos: (ms, n) => (ms < 20 ? n : 0), caido: (_, n) => vuelta === 2 && n > 1 }), abrir = a.abrir;
+    a.abrir = (valor, o) => { if (o.conCarga === false) vuelta++; return abrir(valor, o); };
+    const r = await buscar(a);
+    assert.deepEqual([r.estado, r.motivo, r.valor], ['noSeSabe', 'seCae', null]);
   });
   it('la barra cuenta las dos vueltas y no vuelve atrás', async () => {
     const pasos = [];

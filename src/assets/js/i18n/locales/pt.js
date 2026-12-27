@@ -279,6 +279,7 @@ export default {
   "audio.latency.test.noSeElige": "Este navegador define a latência que quer e não deixa escolhê-la. No Chrome, no Edge ou na aplicação de computador é possível",
   "audio.latency.test.sinCuenta": "Este navegador não diz quando o som se corta, e assim não se pode medir. Atualize-o, ou use o Chrome, o Edge ou a aplicação de computador. À mão: se der estalidos, escolha uma mais alta",
   "audio.latency.test.noArranca": "O som não arranca. Veja se há uma saída de áudio ligada e se não está ocupada por outro programa",
+  "audio.latency.test.seCae": "O som parou a meio da prova, mesmo com o buffer mais longo, e não há resultado. Veja a saída de áudio e o seu cabo, e volte a testar",
   "audio.latency.test.fallo": "O teste falhou e não há resultado. Volte a tentar; se se repetir, feche a aplicação e abra-a de novo",
   "audio.latency.test.cancelada": "Teste cancelado: tudo continua como estava",
   "audio.latency.total": "Total estimado",

@@ -279,6 +279,7 @@ export default {
   "audio.latency.test.noSeElige": "Dieser Browser bestimmt die Latenz selbst und lässt keine Wahl. In Chrome, Edge oder der Desktop-Anwendung geht es",
   "audio.latency.test.sinCuenta": "Dieser Browser meldet Tonaussetzer nicht, daher lässt sich nichts messen. Aktualisiere ihn oder nimm Chrome, Edge oder die Desktop-Anwendung. Von Hand: Wenn es knackt, wähle eine höhere",
   "audio.latency.test.noArranca": "Der Ton startet nicht. Prüfe, ob ein Audioausgang angeschlossen ist und kein anderes Programm ihn belegt",
+  "audio.latency.test.seCae": "Der Ton ist während des Tests ausgefallen, auch mit dem längsten Puffer, und es gibt kein Ergebnis. Prüfe den Audioausgang und sein Kabel und versuche es erneut",
   "audio.latency.test.fallo": "Der Test ist fehlgeschlagen, es gibt kein Ergebnis. Versuche es noch einmal; passiert es wieder, schließe die Anwendung und öffne sie neu",
   "audio.latency.test.cancelada": "Test abgebrochen: Alles bleibt, wie es war",
   "audio.latency.total": "Geschätzte Summe",

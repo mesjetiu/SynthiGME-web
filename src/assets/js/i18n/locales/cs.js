@@ -279,6 +279,7 @@ export default {
   "audio.latency.test.noSeElige": "Tento prohlížeč si latenci určuje sám a nedovolí ji zvolit. V Chromu, Edgi nebo v aplikaci pro počítač to jde",
   "audio.latency.test.sinCuenta": "Tento prohlížeč neříká, kdy zvuk vypadne, takže to nejde změřit. Aktualizujte ho, nebo použijte Chrome, Edge či aplikaci pro počítač. Ručně: když to praská, zvolte vyšší",
   "audio.latency.test.noArranca": "Zvuk se nespustí. Zkontrolujte, zda je připojen zvukový výstup a zda ho nedrží jiný program",
+  "audio.latency.test.seCae": "Zvuk se během zkoušky zastavil, i s nejdelším bufferem, a není žádný výsledek. Zkontrolujte zvukový výstup a jeho kabel a zkuste to znovu",
   "audio.latency.test.fallo": "Test selhal a nemá výsledek. Zkuste to znovu; pokud se to opakuje, aplikaci zavřete a znovu otevřete",
   "audio.latency.test.cancelada": "Test zrušen: vše zůstává, jak bylo",
   "audio.latency.total": "Odhadem celkem",

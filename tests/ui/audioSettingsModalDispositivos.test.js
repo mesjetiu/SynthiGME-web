@@ -117,7 +117,7 @@ describe('la prueba de la latencia', () => {
   });
   it('cada resultado tiene su texto, en todos los idiomas', async () => {
     const { t, setLocale, getSupportedLocales } = await import('../../src/assets/js/i18n/index.js');
-    const claves = ['ninguno', 'noSeElige', 'sinCuenta', 'noArranca', 'fallo', 'cancelada', 'found', 'already', 'preparing', 'trying', 'trying2'];
+    const claves = ['ninguno', 'noSeElige', 'sinCuenta', 'noArranca', 'seCae', 'fallo', 'cancelada', 'found', 'already', 'preparing', 'trying', 'trying2'];
     const v = montar();
     // El inglés, el último: es el de partida, y elegirlo sin haber salido de él no lo carga
     for (const idioma of getSupportedLocales().toSorted((a, b) => (a === 'en') - (b === 'en'))) {
@@ -127,7 +127,7 @@ describe('la prueba de la latencia', () => {
       assert.ok(textos.every(x => !x.includes('audio.latency') && !x.includes('{')), idioma);
     }
     await setLocale('es');
-    for (const [estado, motivo] of [['ninguno'], ['cancelada'], ['noSeSabe', 'noSeElige'], ['noSeSabe', 'sinCuenta'], ['noSeSabe', 'noArranca'], ['noSeSabe', 'fallo']]) {
+    for (const [estado, motivo] of [['ninguno'], ['cancelada'], ['noSeSabe', 'noSeElige'], ['noSeSabe', 'sinCuenta'], ['noSeSabe', 'noArranca'], ['noSeSabe', 'seCae'], ['noSeSabe', 'fallo']]) {
       v.boton.click();
       await v.p.acabar({ estado, motivo });
       assert.equal(v.dice(), t(`audio.latency.test.${motivo ?? estado}`));

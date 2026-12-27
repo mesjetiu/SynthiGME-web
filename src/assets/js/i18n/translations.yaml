@@ -2490,6 +2490,15 @@ audio.latency.test.noArranca:
   pt: "O som não arranca. Veja se há uma saída de áudio ligada e se não está ocupada por outro programa"
   cs: "Zvuk se nespustí. Zkontrolujte, zda je připojen zvukový výstup a zda ho nedrží jiný program"
 
+audio.latency.test.seCae:
+  en: "The sound stopped halfway, even with the longest buffer, and there is no result. Check the audio output and its cable, and try again"
+  es: "El sonido se ha parado a media prueba, también con el colchón más largo, y no hay resultado. Mira la salida de audio y su cable, y vuelve a probar"
+  fr: "Le son s'est arrêté en cours de test, même avec le tampon le plus long, et il n'y a pas de résultat. Vérifiez la sortie audio et son câble, puis réessayez"
+  de: "Der Ton ist während des Tests ausgefallen, auch mit dem längsten Puffer, und es gibt kein Ergebnis. Prüfe den Audioausgang und sein Kabel und versuche es erneut"
+  it: "Il suono si è fermato a metà prova, anche con il buffer più lungo, e non c'è risultato. Controlla l'uscita audio e il suo cavo, e riprova"
+  pt: "O som parou a meio da prova, mesmo com o buffer mais longo, e não há resultado. Veja a saída de áudio e o seu cabo, e volte a testar"
+  cs: "Zvuk se během zkoušky zastavil, i s nejdelším bufferem, a není žádný výsledek. Zkontrolujte zvukový výstup a jeho kabel a zkuste to znovu"
+
 audio.latency.test.fallo:
   en: "The test failed and there is no result. Try again; if it happens again, close the application and open it"
   es: "La prueba ha fallado y no hay resultado. Vuelve a probar; si se repite, cierra la aplicación y ábrela otra vez"

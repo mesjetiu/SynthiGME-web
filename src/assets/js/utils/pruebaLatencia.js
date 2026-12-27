@@ -16,8 +16,11 @@ const log = createLogger('PruebaLatencia');
 /** Lo que se prueba, tal como se guarda en Ajustes (`latencyHint`; los números, en segundos). */
 export const COLCHONES = ['interactive', '0.02', '0.03', '0.04', '0.06', '0.08', '0.1', '0.15', '0.2'];
 
-/** Segundos: lo que se deja asentar (al abrir hay huecos que no cuentan), la tanda corta y la que lo confirma. */
-export const TIEMPOS = { asentar: 2, corta: 6, larga: 30 };
+/**
+ * Segundos: lo que se deja asentar (al abrir hay huecos que no cuentan), la tanda corta y la que lo confirma; y lo que el reloj del
+ * contexto puede quedarse atrás sin darlo por caído: avanza a bloques, y el más largo es de 0,2.
+ */
+export const TIEMPOS = { asentar: 2, corta: 6, larga: 30, atraso: 0.5 };
 
 const WORKLETS = ['synthOscillator', 'synthiFilter', 'noiseGenerator', 'outputChannel'];
 /** Voces de la carga: 1,8 veces lo que gasta `ritmo`, el sonido de ejemplo más pesado, medidos a la vez. Es el margen: con 4 gastaban lo mismo. */
@@ -60,12 +63,15 @@ function ponerCarga(ctx) {
 
 /**
  * Un contexto con ese colchón, ya en marcha. Se separa para poder probar la lógica sin navegador.
- * @returns {Promise<{base: number, salida: () => number, cuenta: () => ({huecos: number, perdido: number}|null), cerrar: () => Promise<void>}>}
+ * @returns {Promise<{base: number, salida: () => number, cuenta: () => ({huecos: number, perdido: number}|null), reloj: () => number, caido: () => boolean, cerrar: () => Promise<void>}>}
+ *   `reloj`, en segundos; `caido`, si el navegador ha dado un error de sonido o lo ha parado
  */
 export async function abrirBanco(valor, { sinkId, sampleRate, conCarga = true, señal } = {}) {
   const Clase = globalThis.AudioContext || globalThis.webkitAudioContext;
   const ctx = new Clase({ latencyHint: comoLatencyHint(valor), ...(sinkId ? { sinkId } : {}), ...(sampleRate ? { sampleRate } : {}) });
   const cerrar = () => ctx.close().catch(() => {});
+  let error = false;
+  ctx.addEventListener?.('error', () => { error = true; });
   try {
     if (conCarga) {
       await Promise.all(WORKLETS.map(w => ctx.audioWorklet.addModule(`./assets/js/worklets/${w}.worklet.js`)));
@@ -85,6 +91,8 @@ export async function abrirBanco(valor, { sinkId, sampleRate, conCarga = true, s
       const p = ctx.playbackStats;
       return p ? { huecos: p.underrunEvents, perdido: 1000 * p.underrunDuration } : null;
     },
+    reloj: () => ctx.currentTime,
+    caido: () => error || ctx.state !== 'running',
     cerrar
   };
 }
@@ -111,7 +119,8 @@ async function porQueNo(abrir, opciones) {
  * @param {string[]} [o.colchones]
  * @returns {Promise<{estado: 'bien'|'ninguno'|'noSeSabe'|'cancelada', motivo: ?string, valor: ?string, ms: ?number, medidas: Object[]}>}
  *   `bien`: `valor` es lo que hay que guardar, y `ms` su colchón. `ninguno`: ni el más largo aguanta. `noSeSabe`: `motivo` es
- *   `noSeElige` (el navegador pone la que quiere), `sinCuenta` (no dice sus huecos), `noArranca` o `fallo`.
+ *   `noSeElige` (el navegador pone la que quiere), `sinCuenta` (no dice sus huecos), `noArranca`, `seCae` (el sonido se ha caído
+ *   también con el más largo) o `fallo`.
  */
 export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, colchones = COLCHONES, tiempos = TIEMPOS, abrir = abrirBanco } = {}) {
   const medidas = [], opciones = { sinkId, sampleRate, señal };
@@ -128,34 +137,39 @@ export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, co
         // Dos valores que en este aparato son el mismo colchón: con uno basta
         if (banco.base <= anterior + 1) continue;
         anterior = banco.base;
-        const medida = { valor, ms: banco.base, salida: 0, segundos: 0, huecos: 0, perdido: 0, aguanta: false };
+        const medida = { valor, ms: banco.base, salida: 0, segundos: 0, huecos: 0, perdido: 0, caido: false, aguanta: false };
         medidas.push(medida);
         const avisar = (tanda, parte) => {
           hecho = Math.max(hecho, 1 - (1 - i / colchones.length) * (1 - Math.min(1, parte)));
           alAvanzar?.({ valor, ms: banco.base, tanda, hecho });
         };
         avisar('corta', 0);
-        await esperar(1000 * tiempos.asentar, señal);
-        const antes = banco.cuenta();
+        // Contado en su reloj: con la carga, al abrir se queda parado más de un segundo aunque diga que está en marcha
+        const desde = banco.reloj(), paso = tiempos.asentar / 10;
+        for (let i = 0; i < 30 && !banco.caido() && banco.reloj() - desde < tiempos.asentar; i++) await esperar(1000 * paso, señal);
+        const antes = banco.cuenta(), reloj = banco.reloj(), real = performance.now();
+        // Un sonido caído deja de contar huecos: cero no quiere decir que aguante
+        const seHaCaido = () => banco.caido() || (performance.now() - real) / 1000 - (banco.reloj() - reloj) > tiempos.atraso;
         for (const tanda of ['corta', 'larga']) {
-          for (let s = 0; s < tiempos[tanda] && !medida.huecos; s++) {
+          for (let s = 0; s < tiempos[tanda] && !medida.huecos && !medida.caido; s++) {
             await esperar(1000 * Math.min(1, tiempos[tanda] - s), señal);
             const ahora = banco.cuenta();
             medida.segundos += Math.min(1, tiempos[tanda] - s);
             medida.huecos = ahora.huecos - antes.huecos;
             medida.perdido = ahora.perdido - antes.perdido;
+            medida.caido = seHaCaido();
             avisar(tanda, medida.segundos / (tiempos.corta + tiempos.larga));
           }
         }
         medida.salida = banco.salida();
-        medida.aguanta = medida.huecos === 0;
+        medida.aguanta = medida.huecos === 0 && !medida.caido;
         if (medida.aguanta) {
           alAvanzar?.({ valor, ms: banco.base, tanda: 'larga', hecho: 1 });
           return fin('bien', { valor, ms: banco.base });
         }
       } finally { await banco.cerrar(); }
     }
-    return fin('ninguno');
+    return medidas.at(-1)?.caido ? fin('noSeSabe', { motivo: 'seCae' }) : fin('ninguno');
   } catch (e) {
     if (e?.name === 'AbortError') return fin('cancelada');
     log.error('La prueba de la latencia no ha podido acabar:', e);

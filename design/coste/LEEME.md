@@ -91,8 +91,7 @@ más que afinar cada uno. No está comprobado.
 
 Suena igual: con las tomas sueltas o a ceros, el secuenciador y la envolvente dan lo mismo muestra a muestra (`tomas.test.js`); los chasquidos y lo dormido, como antes. **Sin medir en un móvil.**
 
-**El PC frenado todavía no sirve de banco para el colchón.** Con `FRENO` 4 y 6, `ritmo` va al 100 % del reloj con cualquier colchón, de 10 a 100 ms, antes y ahora; con 8 se hunde con todos (del 60 al 85 %, sin orden). El reloj no ve un hueco
-suelto, y Chromium 143, aquí, no da la cuenta (`playbackStats`). Hace falta otra manera de contarlos; y el freno reparte el tiempo a trozos de un milésimo, que no es lo que hace un móvil al pasar el hilo de un núcleo grande a uno pequeño.
+**Para el colchón, el freno de `aplicacion.mjs` no sirve** (reparte el tiempo a tirones, y el reloj no ve un hueco suelto): abajo, «Un banco para los huecos».
 
 ## La latencia, medida por el propio Synthi (27-dic-2026)
 
@@ -121,6 +120,49 @@ como dio `secuencia` en el móvil, en seis segundos se escapan la mitad de las v
 - **Silencio**: grabada la salida, abrir y cerrar incluidos, ni un byte distinto de cero (82 s).
 - **Con el Synthi sonando** gastan los dos, cada uno en su hilo. En una de las cuatro pasadas con `ritmo`, el Synthi tuvo un hueco; en las otras, ninguno. No se sabe si fue la prueba: antes de un concierto, no durante.
 - **Sin probar**: una tarjeta de verdad, Windows, Android, el escritorio y Safari. Sin comparar con el banco de huecos de `ritmo` y el freno proporcional.
+
+## Un banco para los huecos (27-dic-2026)
+
+`huecos.mjs`: dada una web y un sonido, los huecos con cada colchón y el más corto que aguanta.
+
+**Quién los cuenta.** El navegador: `playbackStats` está sin bandera en los Chromium 148 y 156, y no en el 143, que es el que abre Playwright aquí. Cuenta también con la salida falsa de un PC sin sonido: pide un bloque cada 21,33 ms
+(con 100 ms de colchón, cada 101,33), y si no llega a tiempo es un hueco. **Lo que no tiene** es lo de una tarjeta de verdad: su reloj, su propia reserva ni los cambios de ruta. Validado con parones provocados (`--validar`), cinco de cada:
+
+| Parón | Con 21 ms | Con 101 ms |
+|---|---|---|
+| Ninguno | 0 | 0 |
+| 5 ms | 0 | |
+| 60 ms | 5 | 0 |
+| 200 ms | 40 (ocho bloques cada uno) | 5 |
+
+Un hueco es un bloque perdido, no un parón. En los tres Chromium sale lo mismo; con 21 ms, la traza del navegador dice los mismos 45.
+
+**El freno** (`freno.mjs`): un compañero en el mismo núcleo le quita el sitio al hilo miles de veces por segundo, y va como en un procesador más lento, con parones de 0,36 ms. Con 3,6, el hilo llena el 45-52 % de su núcleo, como el grande del móvil.
+Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
+
+| | `ritmo` | `secuencia` | `viento` | `pizzicato` |
+|---|---|---|---|---|
+| El móvil, 21 ms | 203 | 7 | 0 | 0 |
+| Freno 3, 23 ms | 16 | 20 | 5 | 1 |
+| Freno 3,3, 23 ms | 76 | 38 | 4 | 3 |
+| **Freno 3,6, 23 ms** | 68 | 59 | 11 | 2 |
+| Freno 4, 23 ms (medio minuto, al doble) | 318 | 158 | | |
+| Freno 6, 23 ms (medio minuto, al doble) | 2154 | 970 | | |
+| El móvil, 100 ms | 3 | 0 | | |
+| **Freno 3,6, 102 ms** | 0 | 0 | 0 | 0 |
+
+- **Se parece** en el orden desde 3,3, en la carga y en que con 100 ms se arregla. **No se parece** en que `secuencia` sale demasiado cerca de `ritmo`, y en que los otros no se quedan en cero.
+- Parte de ese fondo lo pone el banco y no el Synthi: `pizzicato` sin freno, 0; atado a su núcleo con freno 1, 16. Con 21 ms, unos pocos huecos no dicen nada.
+- Pasar un rato a doce veces más despacio, como en un núcleo pequeño (`FRENO=4,12,40,1000`), no separó mejor los dos.
+- Son de una sola tanda, y de antes de que el guion mirara la compañía.
+
+**El colchón más corto, antes y después de F1d: sin saber.** Lo de hoy no aguanta con 23 ms y sí con 102; en medio no hay medida buena. La tanda alternada coincidió con otro trabajo en el PC, y la misma versión de `ritmo`, con 23 ms, dio 68 huecos una vez y 916
+otra. Dio 55 ms antes y 87 ahora, y **no vale**. Por eso el guion dice ahora la «compañía»: con 433 %, la medida se tira. Falta pasar esto con el PC tranquilo (compañía por debajo de 50, que es un límite puesto a ojo), unos veinte minutos:
+
+    for c in 43 53 64 85; do for s in ritmo secuencia; do for w in <src de a1738ab3> <src de hoy>; do
+      FRENO=3.6 node design/coste/huecos.mjs $w $s $c 60; done; done; done
+
+**`renderSizeHint` existe**: sin bandera en el 156, y con `WebAudioConfigurableRenderQuantum` en el 143 y el 148; pidiendo 512, da 512. Si al Synthi le baja el gasto, sin medir: `BLOQUE=512` lo pide.
 
 ## Cada módulo
 
@@ -182,6 +224,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 ## Los guiones
 
 - `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
+- `huecos.mjs`: los huecos con cada colchón, y `--validar`. `freno.mjs`: el freno que usa; solo, se mide a sí mismo.
 - `traza.mjs`: en qué se va, función a función.
 - `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.
 - `chasquidos.mjs`: los escalones.

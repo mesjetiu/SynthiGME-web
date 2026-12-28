@@ -685,7 +685,7 @@ Con `CRONO`, cuatro páginas de cada una: los ms de más en los primeros 900, co
 - **Una variante**: con la separación quieta se da por malo lo apuntado, y con medio segundo quieto no bastaba (un motor al límite se queda así de atrasado: 4 huecos en una página de tres). Ahora, un segundo.
 - **Sin freno**: a 55 ms vuelve igual; a 100, unos 90 ms más tarde; a 12, entre 30 y 110. Tras 45 s callado, a 100 ms, igual.
 - **Se come el principio**: el sonido corre mientras está bajado. `ritmo` y `secuencia` pierden sus primeras notas, hasta que la vuelta se repite (en un aparato que se atasca, entre 0,3 y 0,85 s; en uno que no, menos de una décima). Los de teclado esperan a que se toque; los demás no se han mirado uno a uno. Y antes del silencio puede escaparse un golpecito de unos 10 ms, que ya estaba (con colchones largos, el volumen y los pines llegan en el mismo): ahora queda solo delante.
-- **Firefox y WebKit**: abren, suenan y sin errores de sonido; como siempre, que allí no se mide. En WebKit se cayó la página en dos pasadas, y a la siguiente no.
+- **Firefox y WebKit**: abren, suenan y sin errores de sonido; como siempre, que allí no se mide. En WebKit la página se cae a veces, con lo de antes (2 de 15) y con esto (4 de 15; 1 de 8 cada una al cambiar el orden).
 - **Lo que esto no arregla**: un atasco que llegue después de volver. Con el PC recién arrancado y cargado, una página los tuvo a los 2,2 s; esas diez, no.
 - **Sin medir**: ningún móvil, de oído, el escritorio, encender y abrir en el acto, otros sonidos, y que MIDI u OSC lo corten (solo en los tests).
 

@@ -644,6 +644,31 @@ Con `CRONO`, cuatro páginas de cada una: los ms de más en los primeros 900, co
     GUARDA=<fichero> node design/coste/teclas.mjs ../../src guarda:dos-voces     # la sesión; luego, con PAREJA y su proceso:
     PAREJA=<el otro hilo del núcleo 5> FRENO=7.5 DESPEJA=1 node design/coste/teclas.mjs ../../src sesion:<fichero>:1 55     # sesionfria:, pines:6, sonido:dos-voces:0.2
 
+**No calentar con pines puestos arregla la tecla, y enfría lo que se abra después** (F1e3i2b1, 28-dic-2026). El mismo banco y el mismo freno. **Sin publicar**: en la rama `f1e3i2b1`, primero «no calentar» (59d91ca0) y encima «a trozos».
+
+| Primera tecla, con la sesión recuperada: huecos con sonido | Lo publicado | Sin calentar | A trozos |
+|---|---|---|---|
+| `dos-voces`, 55 ms, a 1 s de la llave | 18-20 en las cinco | **0 en las diez** (peor colchón, 56-88 %) | 5 · 0 · 0 · 0 · 2 |
+| A 2 s · a 5 s | sin repetir | **0 en las diez** (45-62) · sin medir | 0 en las cinco · 0 en las cinco |
+| 73 ms, a 1 s · 100 ms, a 1 s | 11-14 en las tres · sin repetir | 0 en las tres · 0 en las tres | sin medir |
+| `organo` (seis osciladores y reverberación), 73 ms, a 1 s | 35 · 35 · 39 (unos 2,5 s) | **23-30 en las cinco** (1,6-2 s) | sin medir |
+
+| Abrir `ritmo` a los 6 s de la llave: huecos con sonido (peor colchón, %) | Lo publicado | Sin calentar | A trozos |
+|---|---|---|---|
+| Freno 7,5 (8 veces más despacio), 73 ms, diez páginas | 0 · 9 · 0 · 0 · 0 · 1 · 9 · 23 · 3 · 1 (133-161) | **14 · 35 · 25 · 6 · 9 · 0 · 26 · 62 · 0 · 10** (140-184) | sin medir |
+| El mismo, 100 ms, diez páginas | 5 · 16 · 50 · 1 · 32 · 7 · 54 · 4 · 11 · 4 (117-147) | 8 · 9 · 22 · 9 · 20 · 44 · 8 · 12 · 23 · 13 (143-167) | sin medir |
+| Freno 6 (6,3 veces), 73 ms, seis páginas | 0 en las seis (93-129) | 0 en las seis (96-137) | 0 en las seis (99-112); a los 15 s, 0 (89-103) |
+| El mismo, 100 ms, seis páginas | 0 en las seis (88-105) | 1 en una de seis (111-134) | 0 en las seis (89-103) |
+
+- **Sin calentar, abrir empeora claro a 73 ms** en un aparato al límite; a 100 los huecos se parecen y solo sube el peor colchón. Con el freno a 7,5 `ritmo` ya puesto gasta el 79-104 % de cada colchón: casi no cabe ni quieto. Con algo más de sitio (freno 6), apenas hay huecos con ninguna.
+- **A trozos** (con pines puestos, cada copia suena 100 ms y descansa 150, unos 10 s en total; descansar es soltarla de la salida): abrir queda como lo publicado y la tecla casi limpia. Lo que falla al segundo parece el montar las copias, que va de una vez; no se ha separado.
+- **Lo siguiente que probaría**: no montarlas hasta que lleve unos 3 s sin tocarse nada. Quien toque antes tendría lo de «sin calentar»; quien toque justo al montarlas, lo de esa fila de a trozos.
+- **`organo` no aguanta ni sin calentar**: le falta aparato, y ya puesto gasta el 78-82 %.
+- **Firefox y WebKit** (una página cada uno, «sin calentar»): arrancan, no se monta ninguna copia, la tecla y `ritmo` suenan y no hay errores de sonido. A trozos, sin probar allí.
+- **Sin medir**: abrir a trozos con el freno a 7,5, abrir el Synthi ya encendido (solo en los tests), otros sonidos, el escritorio, ningún móvil, ni de oído.
+
+    PAREJA=<el otro hilo del núcleo 5> FRENO=6 DESPEJA=1 node design/coste/teclas.mjs ../../src sesionabre:<fichero>:6:ritmo 73
+
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 
 - **Sin medir**: colchones entre 73 y 102; las copias a mano con menos de 102; los colchones cortos con la web de después de quitar los repartos a cero; otros sonidos, los teclados tocados con las manos, Firefox, WebKit, el escritorio y ningún móvil.

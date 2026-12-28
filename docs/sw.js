@@ -1,4 +1,4 @@
-const CACHE_VERSION = '0.10.0-20261228.171453';
+const CACHE_VERSION = '0.10.0-20261228.194740';
 const PREFIJO_CACHE = 'synthigme-cache-';
 const CACHE_NAME = `${PREFIJO_CACHE}v${CACHE_VERSION}`;
 // Los módulos de audio: los pone el build (scripts/build.mjs) leyendo la carpeta

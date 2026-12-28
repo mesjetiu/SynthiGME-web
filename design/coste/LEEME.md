@@ -819,6 +819,39 @@ Con una tensión fija de 1 entrando en cada ganancia (y la palanca, a ±2), el m
 - **Cargar un patch**: de seis veces salta una, un 23 % al volver el volumen, a unos 25 ms de la hora a la que se pidió, y otra al bajar. Se probó a no pedir la rampa hasta que el reloj anduviera: salió igual o peor (29 %), y se quitó. `DETALLE=1`, en `chasquidos.mjs`, dice cuándo cae cada uno.
 - **De vez en cuando sigue saltando algo** si el hilo principal se atasca: en una pasada de tres, el margen del joystick (0,9); en otra, una fila de entradas (0,24).
 
+### ¿Bastan menos de 50 ms con una tarjeta de verdad? (F1h2b, 28-dic-2026)
+
+Firefox 162.0.2 en un Windows rápido, sin ventana, con una Behringer UMC404HD a 48000 (por sus salidas 1-2 y por 1-4: igual) y otro programa sonando a la vez; `design/tarjetas/adelanto.mjs`. **Allí basta con 20 ms si la página va suelta.**
+
+- **La vuelta del hilo del sonido dura 10 ms** (512 muestras, 10,7 ms de sonido; la que más, 11), y en casa, sin tarjeta, de 17 a 20. `currentTime` salta también cada 10 ms, y casi siempre está al día: lo más que se ha visto por detrás son dos vueltas (21 ms).
+- **Lo que tarda en llegar una rampa es la tarea que la pide, y hasta una vuelta más**: con tareas de 10, 30, 50 y 80 ms, de mediana 10,7, 29, 50,7 y 80; la peor de las de 30, 40.
+
+Una página mínima, con una tensión fija por una ganancia: cuántas rampas saltan y el mayor salto, en % del recorrido (una bien hecha, 0,07). 110 rampas por casilla, en tres pasadas:
+
+| Adelanto (ms) | 0 | 10 | 20 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|
+| Página tranquila | 0 | 0 | 0 | 0 | 0 | 0 |
+| Con tareas de 30 ms seguidas | 110 (74 %) | 110 (63 %) | 110 (49 %) | 33 (28 %) | **0** | **0** |
+
+El Synthi publicado (0.10.0-20261228.021252), moviendo los mandos desde el guion; el mayor salto, en % (la palanca, del recorrido; el filtro, el escalón de un seno, que quieto da 0,13):
+
+| Adelanto (ms) | 0 | 10 | 20 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|
+| Palanca, de golpe | 29,9 | 2,2 | **0,07** | 0,07 | 0,07 | 0,07 |
+| Palanca, arrastrando | 0,61 | 0,04 | **0,01** | 0,01 | 0,01 | 0,01 |
+| Nivel de un filtro, de golpe | 15,9 | 1,05 | **0,14** | 0,13 | 0,13 | 0,14 |
+| Nivel de un filtro, arrastrando | 1,15 | 0,15 | **0,14** | 0,13 | 0,13 | 0,14 |
+
+De unas 4600 rampas pedidas por el Synthi, casi todas llegaron a tiempo o una vuelta tarde (10,7 ms), y la peor, 18,7 ms tarde: ninguna habría necesitado 20.
+
+**Recomendación: calcularlo por lo que dure la vuelta, dos vueltas y 10 ms, entre 30 y 50** (y 50 mientras no se haya medido). Da unos 31 ms en ese Windows y de 44 a 50 en casa: el mando contesta allí unos 20 ms antes. Mejor que un número fijo para Windows, que otra tarjeta puede ir a otro paso.
+La vuelta se ve desde la página: es lo que salta `currentTime` de una vez, la mediana de unos cuantos saltos. Menos de 30 no: 20 da lo justo. **Lo que se pierde** es colchón: con el hilo principal atascado 30 ms, con 30 salta una de cada tres y con 40 o 50 ninguna.
+Si pesa más no saltar nunca que esos 20 ms, dejar 50: allí, con 50, no ha saltado nada.
+
+- **Supuesto, no medido**: que la fórmula valga en otras máquinas. Solo hay dos puntos, este Windows y el Linux sin tarjeta.
+- **Sin probar**: un ordenador lento, Firefox con ventana, el ratón de verdad (el del guion no llegó a mover los mandos), cargar un patch o la llave, un Mac y Android.
+- **Con el cable virtual de 16 canales como salida, Firefox no arranca el audio** en la página mínima (dos veces de dos: el contexto se queda en `suspended`). La causa no se ha buscado, ni se ha mirado con el Synthi.
+
 ## Chasquidos
 
 Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del máximo. Sin tocar nada hay un 0,3.

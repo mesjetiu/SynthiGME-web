@@ -1,6 +1,7 @@
 # Abre Edge o Firefox sin ventana, con un perfil suyo y manejable por un puerto local, y espera; al cortar la sesión de ssh, o al aparecer <perfil>.fin,
-# cierra solo lo suyo y borra el perfil. Uso: abrir.ps1 edge|firefox [puerto]
-param([string]$Cual = 'edge', [int]$Puerto = 9333)
+# cierra solo lo suyo y borra el perfil. Uso: abrir.ps1 edge|firefox [puerto] [salida]
+# `salida`, solo en Firefox: por qué tarjeta suena, con su nombre de Windows; sin ella, la de por omisión
+param([string]$Cual = 'edge', [int]$Puerto = 9333, [string]$Salida = '')
 $d = "$env:TEMP\p1\perfil-$Cual"
 Remove-Item -Recurse -Force $d, "$d.fin" -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $d | Out-Null
 if ($Cual -eq 'edge') {
@@ -11,6 +12,7 @@ if ($Cual -eq 'edge') {
   # El micrófono, concedido sin preguntar: sin ventana no hay a quién
   'user_pref("media.navigator.permission.disabled", true);', 'user_pref("datareporting.policy.dataSubmissionEnabled", false);', 'user_pref("app.update.enabled", false);' |
     Set-Content "$d\user.js" -Encoding ascii
+  if ($Salida) { "user_pref(`"media.cubeb.output_device`", `"$Salida`");" | Add-Content "$d\user.js" -Encoding ascii }
   $a = '--headless', '--no-remote', '--profile', $d, '--remote-debugging-port', $Puerto, '--width', 1440, '--height', 900, 'about:blank'
 }
 Start-Process $exe -ArgumentList $a

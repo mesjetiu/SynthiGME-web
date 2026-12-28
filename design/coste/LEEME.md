@@ -1023,6 +1023,26 @@ ms al 99 % desde el gesto, sumando etapas y calculado de sus constantes (`setPar
 
 Lo que parece que sobra: el polo de 5 Hz del oscilador, que va detrás de otra rampa y es casi la mitad de lo que tarda la frecuencia; y los 200 del filtro y el pan de las salidas, que quizá se pusieron pensando que eran la duración y no la constante. Los niveles de las envolventes llevan 5 y 10 ms de constante: podría ser la medida de todos, pero no se ha probado si chasquean. La frecuencia, mejor en octavas que en hercios: hoy, bajando, el final se arrastra.
 
+## Al cargar un patch, los valores de golpe (F1i, 28-dic-2026)
+
+El suavizado de los mandos corría también al cargar, y el volumen vuelve a los 60 ms: se oía un glissando. Ahora `conElSonidoBajado` enciende una marca (`utils/deGolpe.js`) mientras el volumen está bajado: `setParamSmooth` y
+los osciladores ponen el valor con `setValueAtTime`, y a los worklets que suavizan por su cuenta (osciladores, eco, slew, seguidor y envolventes) se les dice en el mensaje. A los osciladores el aviso les dura lo que la carga y
+50 ms más, por si un valor llega detrás. Deshacer, los pasos de los tutoriales y reiniciar un solo panel o módulo no bajan el volumen, y ahí se sigue suavizando.
+
+Desde que vuelve el volumen hasta que cada cosa está en su sitio, en ms (`al_cargar.mjs`, cuatro veces cada una; «nada», unos 30, es lo que tarda en subir el propio volumen):
+
+| | Chromium, antes | ahora | Firefox, antes | ahora | WebKit, antes | ahora |
+|---|---|---|---|---|---|---|
+| altura, 4 puntos del dial hacia abajo | 293-364 | 0 | 521-523 | 0 | 514-578 | 0 |
+| altura, hacia arriba | 60-343 | 0 | 276-299 | 0 | 248-323 | 0 |
+| corte del filtro | 30 | 25-30 | 80-105 | 25-30 | 20-85 | 25-30 |
+| nivel de la salida | 25-105 | 25-30 | 90-115 | 25 | 25-30 | 25-30 |
+| filtro de la salida | 626-661 | 25-30 | 606-626 | 25-30 | 531-586 | 25-30 |
+
+- Los 14 sonidos de ejemplo acaban con los mismos 151 parámetros en el mismo valor (`EJEMPLOS=1`, Chromium): antes se deslizaban 746 valores; ahora, ninguno.
+- Los saltos al cargar no empeoran (`SOLO=patch chasquidos.mjs`, cinco pasadas, 60 cargas de cada versión, con la máquina cargada): de más del 3 %, en Firefox, 17 antes y 12 ahora; en WebKit, 3 y 2. En Chromium, ninguno en una
+  pasada. Los de Firefox son otra cosa (F1h2f).
+
 ## Chasquidos
 
 Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del máximo. Sin tocar nada hay un 0,3.
@@ -1058,6 +1078,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `voltaje.mjs`: en cuánto manda una tensión que llega de golpe por la matriz, entrada a entrada, en Node. `voltaje_navegador.mjs`: la frecuencia, el corte, el nivel y HI/LO en los tres navegadores; con `VIVO=1`, HI/LO 300 veces con el sonido andando.
 - `palanca.mjs`: arrastrar la palanca del joystick, con varias maneras de llevar su tensión.
 - `montajes.mjs`: los montajes.
+- `al_cargar.mjs`: lo que tardan los mandos en llegar a su sitio al cargar un patch; con `EJEMPLOS=1`, cuántos valores se deslizan y si acaban donde antes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.
 - `latencia_caida.mjs`: la misma prueba, tirando el sonido a media tanda; segundo a segundo, el reloj y los huecos.
 - `latencia.mjs`: la prueba de la latencia, varias veces seguidas; con `FRENO=2`, el navegador en un núcleo con dos estorbos, y con `SONANDO=ritmo`, los huecos que le hace al Synthi.

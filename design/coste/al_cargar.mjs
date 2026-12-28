@@ -1,12 +1,36 @@
 #!/usr/bin/env node
 // Lo que tardan los mandos en llegar a su sitio al cargar un patch, contado desde que vuelve el volumen y por lo que sale por los altavoces.
-//   node design/coste/al_cargar.mjs [web=../../src]
+//   [EJEMPLOS=1] node design/coste/al_cargar.mjs [web=../../src]
 // Un tono; se carga encima un patch que solo cambia un mando. Altura: última vuelta de la onda a más de 17 cents (1 %) de la
 // final. Niveles: último trozo de 5 ms a más de 0,5 dB del final. «nada» es lo que tarda en subir el propio volumen.
+// EJEMPLOS: carga todos los sonidos de ejemplo, uno encima de otro, y dice cuántos valores salieron deslizándose y una huella de
+// adónde van todos: si no cambia de una versión a otra, una vez puestos suenan igual.
 import { abrir } from '../tutoriales/servir.mjs';
 import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
 
 const { page, cerrar } = await abrir({ web: process.argv[2] ?? '../../src' });
+if (process.env.EJEMPLOS) {
+  const r = await page.evaluate(async () => {
+    const app = window._synthApp, { SONIDOS } = await import('./assets/js/sonidos/catalogo.js'), { patchDe } = await import('./assets/js/sonidos/montar.js');
+    await app.ensureAudio(); await app.engine.audioCtx.resume(); await app.engine.ensureWorkletReady();
+    const ids = new Map(), van = {}, A = AudioParam.prototype, volumen = new Set(app.engine.masterGains.map(g => g.gain)); let desliza = 0, golpe = 0;
+    const apunta = (p, v) => { if (!ids.has(p)) ids.set(p, ids.size); van[ids.get(p)] = Math.fround(v).toPrecision(5); };
+    for (const que of ['setTargetAtTime', 'setValueAtTime']) {
+      const deSerie = A[que];
+      A[que] = function (v, ...resto) { if (!volumen.has(this)) { apunta(this, v); if (que === 'setTargetAtTime') desliza++; else golpe++; } return deSerie.call(this, v, ...resto); };
+    }
+    const huellas = [];
+    for (const s of SONIDOS) {
+      await app._applyPatch(patchDe(s, app)); await new Promise(r => setTimeout(r, 300));
+      let h = 0; for (const c of JSON.stringify(van)) h = (h * 31 + c.charCodeAt(0)) | 0;
+      huellas.push(h);
+    }
+    return { sonidos: SONIDOS.length, desliza, golpe, parametros: ids.size, huella: huellas.reduce((a, b) => (a * 31 + b) | 0, 0) };
+  });
+  console.log(JSON.stringify(r));
+  await cerrar();
+  process.exit(0);
+}
 const celda = (de, a) => { const c = celdaDe(['audio', de, a]); return [c.r, c.c]; };
 const P = { directo: celda('osc/1/sineSaw', 'salida/1'), aFiltro: celda('osc/1/sineSaw', 'lp/1'), deFiltro: celda('lp/1', 'salida/1') };
 const filas = await page.evaluate(async (P) => {
@@ -19,8 +43,9 @@ const filas = await page.evaluate(async (P) => {
   const graba = new AudioWorkletNode(ctx, 'graba'), fs = ctx.sampleRate;
   app.engine.merger.connect(graba);
   const soltar = () => new Promise(r => { graba.port.onmessage = (e) => r(e.data); graba.port.postMessage(0); });
-  const g0 = app.engine.masterGains[0].gain, deSerie = g0.setTargetAtTime; let vuelve = 0;
-  g0.setTargetAtTime = function (v, t, tau) { if (v > 0) vuelve = t; return deSerie.call(this, v, t, tau); };
+  // El volumen general es lo último que se pide al cargar. En el prototipo: en WebKit, lo que se le cambia a un AudioParam se pierde
+  const A = AudioParam.prototype, deSerie = A.setTargetAtTime; let vuelve = 0;
+  A.setTargetAtTime = function (v, t, tau) { if (v === app.engine._nivelMaestro() && tau === 0.01) vuelve = t; return deSerie.call(this, v, t, tau); };
   const poner = (o) => { for (const [k, v] of Object.entries(o)) mandos.get(k).poner(v); };
   const pin = ([r, c], si) => app.largeMatrixAudio.ponerPin(r, c, si ? 'GREY' : null);
   const base = { 'osc/1/frequency': 7, 'osc/1/sineLevel': 1, 'salida/1/level': 9, 'salida/1/filter': 0, 'salida/1/pan': 0, 'salida/1/power': true, 'lp/1/frequency': 9, 'lp/1/response': 0, 'lp/1/level': 6 };

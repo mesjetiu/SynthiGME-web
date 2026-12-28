@@ -66,7 +66,7 @@ describe('El primer sonido que se abre', () => {
     const s = await montar();
     await s.abrir(() => { s.atraso = 3; });   // se corre el reloj y ahí se queda: no es retraso
     const ms = await s.tardo();
-    assert.ok(ms > 200 && ms < 15 * COLCHON, `${ms}`);
+    assert.ok(ms > 900 && ms < 1300, `${ms}`);   // medio segundo quieto sí puede ser retraso
   });
 
   for (const [que, hacer] of [

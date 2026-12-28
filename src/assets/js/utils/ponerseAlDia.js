@@ -17,10 +17,13 @@ import { SE_TOCA } from './calentar.js';
 const MIRAR_MS = 10;
 /** Desde cuántos colchones de separación se da por atrasado: antes de los dos en que se pierde algo. */
 const ATRASADO = 1.5;
-/** Lo que ha de ir en hora: si no se ha atrasado nunca, colchón y medio, y no más de esto (ms); si se ha atrasado, estos colchones. */
-const LIMPIO = 1.5, LIMPIO_MS = 150, TRAS_ATRASARSE = 4;
-/** Con la separación quieta estos colchones, también está en hora: lo que se había apuntado antes ya no valía. */
-const QUIETO = 10, SE_MUEVE = 1.35;
+/** Lo que ha de ir en hora: si no se ha atrasado nunca, colchón y medio, y no más de esto (ms); si se ha atrasado, cuatro, y no más de un cuarto de segundo. */
+const LIMPIO = 1.5, LIMPIO_MS = 150, TRAS_ATRASARSE = 4, TRAS_ATRASARSE_MS = 250;
+/**
+ * Con la separación quieta este tiempo (ms), sin moverse más que estos colchones, también está en hora: lo que se había apuntado
+ * antes ya no valía. No puede ser mucho menos: un motor que va al límite se queda medio segundo largo igual de atrasado, dando huecos.
+ */
+const QUIETO_MS = 1000, SE_MUEVE = 1.35;
 /** Al llegar aquí el volumen vuelve, vaya como vaya (ms). */
 export const TOPE_MS = 2500;
 /** Mientras no se abre nada, cuatro miradas por segundo; vale lo visto en los últimos diez a veinte segundos, que los dos relojes no son iguales. */
@@ -90,8 +93,8 @@ export function ponerseAlDia(ctx) {
     const baja = (e) => { if (e.target?.closest?.(SE_TOCA)) acabar(); };
     const tecla = (e) => { if (!e.repeat) acabar(); };
     const quieto = (t) => {
-      while (visto.length && visto[0][0] < t - QUIETO * colchon) visto.shift();
-      if (t < QUIETO * colchon || visto.length < QUIETO) return false;
+      while (visto.length && visto[0][0] < t - QUIETO_MS) visto.shift();
+      if (t < QUIETO_MS || visto.length < 10) return false;
       const s = visto.map(x => x[1]);
       return Math.max(...s) - Math.min(...s) < SE_MUEVE * colchon;
     };
@@ -100,7 +103,7 @@ export function ponerseAlDia(ctx) {
       visto.push([t, s]);
       enHora = Math.min(enHora, s);
       if (s - enHora > ATRASADO * colchon) atrasado = t;
-      const limpio = atrasado === null ? t >= Math.min(LIMPIO * colchon, LIMPIO_MS) : t - atrasado >= TRAS_ATRASARSE * colchon;
+      const limpio = atrasado === null ? t >= Math.min(LIMPIO * colchon, LIMPIO_MS) : t - atrasado >= Math.min(TRAS_ATRASARSE * colchon, TRAS_ATRASARSE_MS);
       if (limpio || t >= TOPE_MS || ctx.state !== 'running' || document.hidden || quieto(t)) return acabar();
       reloj = setTimeout(mirar, MIRAR_MS);
     };

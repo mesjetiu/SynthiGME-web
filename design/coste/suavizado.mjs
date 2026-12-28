@@ -5,6 +5,7 @@ import { OCTAVAS_POR_UNIDAD_DE_DIAL } from '../../src/assets/js/utils/osciladorD
 import { FS, BLOQUE, pedido, FORMAS as F, gira } from './suavizado.js';
 const cual = process.argv[2], ms = (n) => +(1000 * n / FS).toFixed(0), log2 = Math.log2;
 const nuevas = {}; for (const T of [30, 50, 80]) for (const f of ['uno', 'dos', 'recta', 'dosPorBloque']) nuevas[`${f} ${T}`] = F[f](T / 1000);
+for (const v of [1, 1.1, 1.25]) nuevas[`recta 50 a 120, x${v}`] = F.rectaQueEspera(0.05, 0.12, v);
 const pide = (n) => !cual || cual === n;
 /** La altura, siempre en octavas. Las de hoy suavizan en hercios (base, 1 = 100 Hz). */
 const enHz = (f) => (x) => f(x.map(o => 100 * 2 ** o)).map(h => log2(h / 100));
@@ -41,7 +42,7 @@ const RATON = [1 / 60], DEDO = [1 / 60, 1 / 60, 2 / 60, 1 / 60, 3 / 60];
 if (pide('altura')) {
   const octRaton = 1500 / 10000 * OCT;   // a 1500 px/s: 10.000 px, todo el dial
   const gestos = { 'ratón, 1.500 px/s': { de: 0, a: octRaton, dura: 1, cada: RATON }, 'dedo, con fotogramas perdidos': { de: 0, a: octRaton, dura: 1, cada: DEDO }, 'ratón, diez veces más rápido': { de: 0, a: octRaton * 5, dura: 0.5, cada: RATON },
-    'MIDI, todo en 1 s': MIDI(1), 'MIDI, en 3 s': MIDI(3), 'MIDI, en 10 s': MIDI(10) };
+    'MIDI, todo en 1 s': MIDI(1), 'MIDI, en 3 s': MIDI(3), 'MIDI, en 10 s': MIDI(10), 'MIDI, 10 s, a destiempo': { ...MIDI(10), cada: [0.07, 0.085, 0.079, 0.09, 0.071] }, 'MIDI, en 13 s': MIDI(13), 'MIDI, en 20 s': MIDI(20) };
   console.log('\nLa altura: cents de escalera que quedan al girar, de pico a pico');
   console.table(Object.fromEntries([['de golpe', F.recta(1 / FS)], ...Object.entries(altura)].map(([k, f]) => [k, Object.fromEntries(Object.entries(gestos).map(([g, o]) => {
     const y = f(pedido(gira(o), o.dura + 0.2)); return [g, +(1200 * resto(y, Math.round((0.1 + o.dura * 0.5) * FS), Math.round((0.1 + o.dura) * FS))).toFixed(1)]; }))])));

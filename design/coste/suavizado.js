@@ -17,6 +17,14 @@ export const FORMAS = {
   dos: (T) => (x) => { const uno = polo(T / 6.638, x[0]), dos = polo(T / 6.638, x[0]); return cadaMuestra(x, (m) => dos(uno(m))); },
   recta: (T) => (x) => { let v = x[0], meta = v, paso = 0, quedan = 0; const n = Math.round(T * FS);
     return cadaMuestra(x, (m) => { if (m !== meta) { meta = m; quedan = n; paso = (m - v) / n; } if (quedan > 0) v = --quedan ? v + paso : meta; return v; }); },
+  /** La recta, que dura lo que ha pasado desde el valor anterior, por `veces`: entre `T` y `tope`, y `T` si pasó más, que ya es otro gesto. */
+  rectaQueEspera: (T, tope, veces = 1.1) => (x) => {
+    let v = x[0], meta = v, paso = 0, quedan = 0, hace = Infinity; const n = Math.round(T * FS), max = Math.round(tope * FS);
+    return cadaMuestra(x, (m) => {
+      if (m !== meta) { const espera = Math.ceil(veces * hace); quedan = espera > n && espera <= max ? espera : n; meta = m; paso = (m - v) / quedan; hace = 0; }
+      hace++;
+      if (quedan > 0) v = --quedan ? v + paso : meta; return v; });
+  },
   /** Dos polos iguales, resueltos una vez por bloque y con una recta entre bloque y bloque: lo que haría el worklet. */
   dosPorBloque: (T) => (x) => {
     const w = 6.638 / T, h = BLOQUE / FS, e = Math.exp(-w * h), y = new Float64Array(x.length * BLOQUE);

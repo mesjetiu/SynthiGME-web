@@ -2,6 +2,7 @@
 // ¿Salta el sonido al mover un mando? Mueve cada uno de golpe y arrastrando a 60 por segundo, y mira lo que le llega al altavoz.
 //   [NAVEGADOR=firefox|webkit] [SOLO=eco|muelle|tensiones] node design/coste/mandos.mjs [web=../../src]
 // Con un seno, el escalón (segunda diferencia), como en chasquidos.mjs; del joystick, su tensión: el mayor salto entre dos muestras.
+// De la altura, `tarda` es hasta quedarse a menos de 17 cents (1 %) de la nota, subiendo y bajando una octava y media.
 // `tarda`: del gesto a que el nivel ya va por la mitad del camino (ms), sin contar lo que añade la salida.
 import { abrir } from '../tutoriales/servir.mjs';
 import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
@@ -26,6 +27,7 @@ const r = await page.evaluate(async ([P, SOLO]) => {
   const panelRouting = await import('./assets/js/panelRouting.js');
   const { setRoutingRowGains } = await import('./assets/js/audioSetup.js'), { RecordingEngine } = await import('./assets/js/core/recordingEngine.js');
   const casos = {
+    'altura': [[P.canal], 'osc/1/frequency', 7, 6, {}],
     'nivel del seno': [[P.canal], 'osc/1/sineLevel', 1, 0.5, {}],
     'simetría del seno': [[P.canal], 'osc/1/sineSymmetry', 0.8, 0.5, {}],
     'nivel de un canal': [[P.canal], 'salida/1/level', 9, 5, {}],
@@ -35,6 +37,12 @@ const r = await page.evaluate(async ([P, SOLO]) => {
   };
   poner({ 'osc/1/frequency': 6, 'osc/1/sineLevel': 1, 'salida/1/level': 9, 'salida/1/power': true });
   const res = [];
+  /** Muestra en la que la nota deja de moverse: la última vuelta de la onda a más de un 1 % de la final. */
+  const quieta = (x) => {
+    const cruces = []; for (let i = 1; i < x.length; i++) if (x[i - 1] < 0 && x[i] >= 0) cruces.push(i - x[i] / (x[i] - x[i - 1]));
+    const vueltas = cruces.slice(1).map((c, i) => c - cruces[i]), fin = (cruces.at(-1) - cruces.at(-21)) / 20;
+    const i = vueltas.findLastIndex(v => Math.abs(v / fin - 1) > 0.01); return i < 0 ? 0 : cruces[i + 1];
+  };
   const mide = async (nombre, mover) => {
     const [a, b] = [1, 0], pico = (x) => Math.max(...x.slice(-4410).map(Math.abs));
     const peor = { quieto: 0, golpe: 0, arrastre: 0 }, tarda = []; let niveles;
@@ -45,14 +53,16 @@ const r = await page.evaluate(async ([P, SOLO]) => {
       await espera(60 + 7 * v); const p0 = pico((await soltar())[0].concat(Array(4410).fill(0)).slice(0, -4410));
       const t = ctx.currentTime; await mover(va); await espera(450); const [x, de] = await soltar();
       peor.golpe = Math.max(peor.golpe, escalon(x));
+      if (nombre === 'altura') { tarda.push([v % 2, ((de + quieta(x)) / ctx.sampleRate - t) * 1000]); niveles = [0, 0]; continue; }
       const p1 = pico(x); niveles = [p0, p1]; const mitad = (p0 + p1) / 2, n = 200;       // el nivel, por tramos de casi 5 ms
       for (let i = 0; i + n < x.length; i += n) { const q = Math.max(...x.slice(i, i + n).map(Math.abs)); if (p1 > p0 ? q > mitad : q < mitad) { tarda.push(((de + i + n / 2) / ctx.sampleRate - t) * 1000); break; } }
     }
     await soltar();
     for (let v = 0; v < 90; v++) { await mover(0.5 + 0.5 * Math.cos(v / 7)); await new Promise(requestAnimationFrame); }
     await espera(300); peor.arrastre = escalon((await soltar())[0]);
-    tarda.sort((x, y) => x - y);
-    res.push([nombre, peor, Math.round(tarda[tarda.length >> 1]), niveles.map(z => +z.toFixed(2))]);
+    const medio = (l) => Math.round(l.sort((x, y) => x - y)[l.length >> 1]);
+    if (nombre === 'altura') { res.push([nombre, peor, [1, 0].map(s => medio(tarda.filter(([q]) => q === s).map(([, ms]) => ms))).join(' / '), ['subiendo', 'bajando']]); return; }
+    res.push([nombre, peor, medio(tarda), niveles.map(z => +z.toFixed(2))]);
   };
   for (const [nombre, [pines, mando, alto, bajo, resto]] of Object.entries(casos).filter(([n]) => n.includes(SOLO))) {
     poner(resto); pines.forEach(p => pin(p)); await espera(700);

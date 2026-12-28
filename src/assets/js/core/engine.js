@@ -1,4 +1,5 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
+import { deGolpe, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { attachProcessorErrorHandler, comoLatencyHint, estaParado, reanudar } from '../utils/audio.js';
@@ -48,11 +49,30 @@ export const adelantoDeLaLlave = () => 2 * adelanto();
  */
 export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME, cancelar = false } = {}) {
   if (!param || !ctx) return;
+  if (deGolpe()) { ponerDeGolpe(param, value, ctx); return; }
   const cuando = ctx.currentTime + adelanto();
   if (cancelar) param.cancelScheduledValues(cuando);
   // setTargetAtTime sin cancelScheduledValues: el nuevo target reemplaza
   // naturalmente al anterior. Evita IPC costoso en Firefox (~60x/s durante drag).
   param.setTargetAtTime(value, cuando, ramp);
+}
+
+/** Los osciladores avisados de que se está cargando: al acabar hay que decírselo. */
+const cargando = new Set();
+
+/**
+ * Un mando de un oscilador: con su rampa, o de golpe si se está cargando un patch. Entonces se avisa al worklet, que
+ * suaviza también por su cuenta.
+ */
+function moverOscilador(node, nombre, valor, ctx, ramp) {
+  const param = node.parameters.get(nombre);
+  if (deGolpe()) {
+    ponerDeGolpe(param, valor, ctx);
+    if (!cargando.has(node)) node.port.postMessage({ type: 'deGolpe', si: true });
+    cargando.add(node);
+  } else {
+    param.setTargetAtTime(valor, ctx.currentTime, ramp);
+  }
 }
 
 /** Envíos a equipo externo del panel 2 (D100-10 W1: NODE 1-4) */
@@ -1153,23 +1173,34 @@ export class AudioEngine {
 
   /**
    * Hace un cambio grande (cargar un patch, reiniciar) con el sonido bajado un momento. Quitar y poner todos los pines de
-   * golpe es un gesto que el Synthi no tiene, y sonaba un chasquido más fuerte que la propia señal.
+   * golpe es un gesto que el Synthi no tiene, y sonaba un chasquido más fuerte que la propia señal. Mientras está bajado,
+   * los valores se ponen sin suavizar (utils/deGolpe.js): cuando vuelve, está todo en su sitio.
    * @param {Function} cambiar
    * @returns {Promise<*>} lo que devuelva `cambiar`; el sonido vuelve poco después
    */
   async conElSonidoBajado(cambiar) {
     const { audioCtx: ctx, masterGains } = this;
-    if (ctx?.state !== 'running' || !this._nivelMaestro() || !masterGains?.length) return cambiar();
+    const vez = this._vezBajado = (this._vezBajado ?? 0) + 1;
+    const alAcabar = () => {
+      if (vez !== this._vezBajado) return;
+      setDeGolpe(false);
+      for (const { port } of cargando) port.postMessage({ type: 'deGolpe', si: false });
+      cargando.clear();
+    };
+    if (ctx?.state !== 'running' || !this._nivelMaestro() || !masterGains?.length) {
+      setDeGolpe(true);
+      try { return await cambiar(); } finally { alAcabar(); }
+    }
     const llevar = (valor, ramp) => { for (const g of this.masterGains) setParamSmooth(g.gain, valor, ctx, { ramp }); };
     const espera = (ms) => new Promise((r) => { setTimeout(r, ms); });
-    const vez = this._vezBajado = (this._vezBajado ?? 0) + 1;
     llevar(0, 0.003);
     await espera(25 + 1000 * adelanto());
+    setDeGolpe(true);
     try {
       return await cambiar();
     } finally {
       // Los pines acaban de conectarse un poco después. Si entretanto empieza otro cambio, sube el último
-      espera(60).then(() => { if (vez === this._vezBajado) llevar(this._nivelMaestro(), 0.01); });
+      espera(60).then(() => { alAcabar(); if (vez === this._vezBajado) llevar(this._nivelMaestro(), 0.01); });
     }
   }
 
@@ -1398,7 +1429,9 @@ export class AudioEngine {
     node.setFrequency = (value, ramp = 0) => {
       const param = node.parameters.get('frequency');
       const now = this.audioCtx.currentTime;
-      if (ramp > 0) {
+      if (deGolpe()) {
+        moverOscilador(node, 'frequency', value, { currentTime: now });
+      } else if (ramp > 0) {
         // Knob: setTargetAtTime para que el AudioParam cambie gradualmente
         param.cancelScheduledValues(now);
         param.setTargetAtTime(value, now, ramp / 3);
@@ -1410,18 +1443,15 @@ export class AudioEngine {
     };
 
     node.setPulseWidth = (value, ramp = 0.01) => {
-      const param = node.parameters.get('pulseWidth');
-      param.setTargetAtTime(value, this.audioCtx.currentTime, ramp);
+      moverOscilador(node, 'pulseWidth', value, this.audioCtx, ramp);
     };
 
     node.setSymmetry = (value, ramp = 0.01) => {
-      const param = node.parameters.get('symmetry');
-      param.setTargetAtTime(value, this.audioCtx.currentTime, ramp);
+      moverOscilador(node, 'symmetry', value, this.audioCtx, ramp);
     };
 
     node.setGain = (value, ramp = 0.01) => {
-      const param = node.parameters.get('gain');
-      param.setTargetAtTime(value, this.audioCtx.currentTime, ramp);
+      moverOscilador(node, 'gain', value, this.audioCtx, ramp);
     };
 
     node.setWaveform = (wf) => {
@@ -1515,7 +1545,9 @@ export class AudioEngine {
     node.setFrequency = (value, ramp = 0) => {
       const param = node.parameters.get('frequency');
       const now = ctx.currentTime;
-      if (ramp > 0) {
+      if (deGolpe()) {
+        moverOscilador(node, 'frequency', value, { currentTime: now });
+      } else if (ramp > 0) {
         // Knob: setTargetAtTime para que el AudioParam cambie gradualmente
         param.cancelScheduledValues(now);
         param.setTargetAtTime(value, now, ramp / 3);
@@ -1533,33 +1565,27 @@ export class AudioEngine {
     };
 
     node.setPulseWidth = (value, ramp = smoothingTime) => {
-      const param = node.parameters.get('pulseWidth');
-      param.setTargetAtTime(value, ctx.currentTime, ramp);
+      moverOscilador(node, 'pulseWidth', value, ctx, ramp);
     };
 
     node.setSymmetry = (value, ramp = smoothingTime) => {
-      const param = node.parameters.get('symmetry');
-      param.setTargetAtTime(value, ctx.currentTime, ramp);
+      moverOscilador(node, 'symmetry', value, ctx, ramp);
     };
 
     node.setSineLevel = (value, ramp = smoothingTime) => {
-      const param = node.parameters.get('sineLevel');
-      param.setTargetAtTime(value, ctx.currentTime, ramp);
+      moverOscilador(node, 'sineLevel', value, ctx, ramp);
     };
 
     node.setSawLevel = (value, ramp = smoothingTime) => {
-      const param = node.parameters.get('sawLevel');
-      param.setTargetAtTime(value, ctx.currentTime, ramp);
+      moverOscilador(node, 'sawLevel', value, ctx, ramp);
     };
 
     node.setTriLevel = (value, ramp = smoothingTime) => {
-      const param = node.parameters.get('triLevel');
-      param.setTargetAtTime(value, ctx.currentTime, ramp);
+      moverOscilador(node, 'triLevel', value, ctx, ramp);
     };
 
     node.setPulseLevel = (value, ramp = smoothingTime) => {
-      const param = node.parameters.get('pulseLevel');
-      param.setTargetAtTime(value, ctx.currentTime, ramp);
+      moverOscilador(node, 'pulseLevel', value, ctx, ramp);
     };
 
     node.resetPhase = () => {

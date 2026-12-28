@@ -3,6 +3,7 @@
  * @module utils/audio
  */
 
+import { deGolpe } from './deGolpe.js';
 import { tocarLatido } from './latido.js';
 import { createLogger } from './logger.js';
 import { reportError } from './errorHandler.js';
@@ -50,7 +51,8 @@ export function safeDisconnectAll(...nodes) {
  */
 export function sendWorkletMessage(node, message) {
   if (!node?.port) return;
-  node.port.postMessage(message);
+  // Al cargar un patch, el que suaviza por su cuenta ha de saber que esta vez no
+  node.port.postMessage(deGolpe() ? { ...message, deGolpe: true } : message);
   tocarLatido(node);
 }
 

@@ -221,6 +221,7 @@ class EnvelopeFollowerProcessor extends AudioWorkletProcessor {
           const v = Number(data.value);
           if (Number.isFinite(v)) {
             this._target = Math.max(0, Math.min(10, v));
+            if (data.deGolpe) this._smooth = this._target;
           }
           break;
         }

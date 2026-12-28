@@ -313,6 +313,7 @@ class EchoADLProcessor extends AudioWorkletProcessor {
           const v = Number(data.value);
           if (Number.isFinite(v)) {
             this._target[key] = Math.max(0, Math.min(10, v));
+            if (data.deGolpe) this._smooth[key] = this._target[key];
           }
           break;
         }

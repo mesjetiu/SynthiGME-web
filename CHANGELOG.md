@@ -253,6 +253,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **El primer sonido después de girar la llave ya no se atasca como antes**: la primera vez que suena cada módulo, el navegador tarda en calcularlo hasta el doble. Ahora, al encender, copias calladas de los módulos se usan unos dos segundos
+  para que ese código esté ya a punto, y se cortan en el acto si alguien toca un mando o una tecla, abre algo o quita la llave. Es margen para el sonido, no un cambio que se oiga (`utils/calentar.js`).
 - **Con los 16 canales, Pan y envíos podían quedarse callados** hasta cerrar la aplicación (escritorio, latencia «equilibrada»): las dos tarjetas no llegaban a ponerse de acuerdo. Ahora suenan siempre.
 - **Con los 16 canales, las dos tarjetas suenan a la vez con todas las latencias**: con «segura» y «máxima», Out 1-8 iba 21 o 43 ms por delante de Pan y envíos. El colchón va en bloques enteros del sistema: «equilibrada» pasa allí de 10 a 21 ms; la más corta, igual. Y Ajustes, con los 16, enseña solo el colchón, porque lo demás no se puede saber desde dentro.
 - **Los 16 canales del escritorio no se abrían con la latencia en «segura» o «máxima»**: el segundo contexto recibía los segundos como texto, y eso es un error.

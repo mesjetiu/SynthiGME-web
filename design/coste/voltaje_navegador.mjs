@@ -2,7 +2,8 @@
 // En cuánto llega a la nota (y al filtro, al nivel y al ancho de pulso) una tensión que entra de golpe por la matriz, y en cuánto
 // cambia HI/LO. En un OfflineAudioContext, con los nodos de la aplicación: ni la carga de la máquina ni la tarjeta cuentan.
 //   [NAVEGADOR=firefox|webkit] node design/coste/voltaje_navegador.mjs [web=../../src]
-// VIVO=1 (Chromium): además, HI/LO de verdad, con el sonido andando, VECES veces (300), y cuántas se desliza la nota.
+// VIVO=1: además, con el sonido andando, HI/LO de verdad VECES veces (300), y cuántas se desliza la nota; y el interruptor de un
+// canal de salida, la décima parte. Firefox, sin tarjeta, necesita una de mentira (pulseaudio) y pantalla (xvfb-run).
 import { abrir } from '../tutoriales/servir.mjs';
 
 const { page, cerrar } = await abrir({ web: process.argv[2] ?? '../../src' });
@@ -67,15 +68,25 @@ const r = await page.evaluate(async ([vivo, veces]) => {
   const nodos = app._ensurePanel3Nodes(0); nodos.multiOsc.port.postMessage({ type: 'setDormant', dormant: false });
   nodos.sineSawOut.connect(graba);
   const soltar = () => new Promise(s => { graba.port.onmessage = (m) => s(m.data); graba.port.postMessage(0); });
-  await espera(500); let desliza = 0; const ms = [];
-  for (let i = 0; i < veces; i++) {
+  /** Cambia algo y dice cuántos ms tarda la sierra en ir de como estaba a como se queda. */
+  const cambio = async (i, f) => {
     await soltar(); await espera(1 + (i * 7) % 11);
-    mandos.get('osc/1/range').poner(i % 2 ? 'hi' : 'lo'); await espera(230);
+    f(); await espera(230);
     const y = altura(await soltar()), a = y[0], b = y.at(-1); let k = y.length - 1; while (k > 0 && Math.abs(y[k] - b) < 0.03 * Math.abs(a - b)) k--;
     let q = k; while (q > 0 && Math.abs(y[q] - a) > 0.03 * Math.abs(a - b)) q--;
-    ms.push(k - q); if (k - q > 5) desliza++;
-  }
+    return k - q;
+  };
+  await espera(500); let desliza = 0; const ms = [];
+  for (let i = 0; i < veces; i++) { ms.push(await cambio(i, () => mandos.get('osc/1/range').poner(i % 2 ? 'hi' : 'lo'))); if (ms.at(-1) > 5) desliza++; }
   o[`HI/LO en vivo, ${veces} veces: se desliza`] = [desliza, `lo que más, ${Math.max(...ms)} ms`];
+  nodos.sineSawOut.disconnect(graba);
+  const pin = (await js('tutoriales/filas.js')).celdaDe(['audio', 'osc/1/sineSaw', 'salida/1']);
+  mandos.get('salida/1/level').poner(9); mandos.get('salida/1/power').poner(true); mandos.get('osc/1/range').poner('hi');
+  app.largeMatrixAudio.ponerPin(pin.r, pin.c, 'GREY'); app.engine.outputBuses[0].channelNode.connect(graba, 1);
+  await espera(1000); const corta = [];
+  for (let i = 0; i < veces / 10; i++) corta.push(await cambio(i, () => mandos.get('salida/1/power').poner(!!(i % 2))));
+  corta.sort((a, b) => a - b);
+  o[`el interruptor de un canal, ${corta.length} veces: ms`] = [corta[corta.length >> 1], `de ${corta[0]} a ${corta.at(-1)}`];
   return o;
 }, [!!process.env.VIVO, Number(process.env.VECES ?? 300)]);
 for (const [k, v] of Object.entries(r)) console.log(k.padEnd(44), String(v[0]).padStart(5), ' ', v[1]);

@@ -739,8 +739,10 @@ export class Knob {
       const baseSens = (this.max - this.min) / this.pixelsForFullRange;
       const sens = baseSens * effectiveSpeedFactor;
       
-      // Aplicar delta incremental al valor actual
-      let newValue = Math.min(this.max, Math.max(this.min, this.value + deltaY * sens));
+      // Se suma a lo que ya espera al fotograma, si lo hay: Firefox puede dar varios movimientos en uno, y
+      // contando desde `value`, que no cambia hasta entonces, solo valdría el último
+      const desde = this._pendingValue ?? this.value;
+      let newValue = Math.min(this.max, Math.max(this.min, desde + deltaY * sens));
       
       // Cuantizar a posiciones discretas si es un selector
       if (this.steps > 1) {
@@ -748,7 +750,7 @@ export class Knob {
       }
       
       // Solo actualizar si el valor realmente cambia
-      if (newValue === this.value) {
+      if (newValue === desde) {
         // Aun sin cambio de valor, la posición horizontal puede haber cambiado:
         // programar RAF solo para el badge si hay uno pendiente
         if (this._pendingModState !== undefined && !this._rafId) {
@@ -767,9 +769,10 @@ export class Knob {
           this._rafId = null;
           // Actualizar badge visual en el RAF (no en pointermove)
           this._pintarIndicadorPendiente();
-          if (this._pendingValue !== null && this._pendingValue !== this.value) {
-            this.value = this._pendingValue;
-            this._pendingValue = null;
+          const pendiente = this._pendingValue;
+          this._pendingValue = null;
+          if (pendiente !== null && pendiente !== this.value) {
+            this.value = pendiente;
             this._updateVisualFast();
             this._updateTooltip();
             if (this.onChange) this.onChange(this.value);
@@ -787,9 +790,10 @@ export class Knob {
       this._setModifierVisual('none');
       
       // Aplicar valor final si hay pendiente
-      if (this._pendingValue !== null) {
-        this.value = this._pendingValue;
-        this._pendingValue = null;
+      const pendiente = this._pendingValue;
+      this._pendingValue = null;
+      if (pendiente !== null && pendiente !== this.value) {
+        this.value = pendiente;
         this._updateVisualFast();
         if (this.onChange) this.onChange(this.value);
       }

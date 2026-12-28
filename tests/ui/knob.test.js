@@ -769,3 +769,117 @@ describe('Knob - Tooltip auto-hide', () => {
     assert.ok(knob.tooltip.innerHTML.includes('8.0'));
   });
 });
+
+/** Firefox no junta los `pointermove`: con un ratón de 125 por segundo llegan dos o más en cada fotograma. */
+describe('Knob - Varios movimientos en un fotograma', () => {
+  let container, knobEl, pendientes, deSerie;
+  const fotograma = () => { const lote = pendientes; pendientes = []; lote.forEach((f) => f()); };
+  const puntero = (tipo, x, y, extra = {}) => {
+    const ev = new window.MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons: 1, ...extra });
+    Object.defineProperty(ev, 'pointerId', { value: 7 });
+    Object.defineProperty(ev, 'pointerType', { value: 'mouse' });
+    return ev;
+  };
+  const mover = (x, y, extra) => knobEl.dispatchEvent(puntero('pointermove', x, y, extra));
+  /** Una perilla de 0 a 100, a uno por píxel, ya agarrada en (100, 200). */
+  const agarrada = (initial = 50) => {
+    const dichos = [];
+    const knob = new Knob(knobEl, { min: 0, max: 100, initial, pixelsForFullRange: 100, onChange: (v) => dichos.push(v) });
+    dichos.length = 0;
+    knobEl.setPointerCapture = knobEl.releasePointerCapture = () => {};
+    knobEl.dispatchEvent(puntero('pointerdown', 100, 200));
+    return { knob, dichos };
+  };
+
+  beforeEach(() => {
+    pendientes = [];
+    deSerie = global.requestAnimationFrame;
+    global.requestAnimationFrame = (f) => pendientes.push(f);
+    container = document.createElement('div');
+    knobEl = document.createElement('div');
+    knobEl.className = 'knob';
+    knobEl.appendChild(document.createElement('div')).className = 'knob-inner';
+    container.appendChild(knobEl);
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    global.requestAnimationFrame = deSerie;
+    document.querySelectorAll('.knob-mod-badge').forEach(el => el.remove());
+    container.remove();
+  });
+
+  it('cuentan todos, y se avisa una vez por fotograma', () => {
+    const { knob, dichos } = agarrada();
+    for (const y of [195, 190, 185, 180]) mover(100, y);
+    assert.deepEqual(dichos, [], 'hasta el fotograma no se mueve');
+    fotograma();
+    for (const y of [175, 170]) mover(100, y);
+    fotograma();
+    assert.deepEqual(dichos, [70, 80]);
+    assert.equal(knob.getValue(), 80);
+  });
+
+  it('también los que llegan justo antes de soltar', () => {
+    const { knob, dichos } = agarrada();
+    for (const y of [195, 190, 185]) mover(100, y);
+    knobEl.dispatchEvent(puntero('pointerup', 100, 185));
+    fotograma();
+    assert.equal(knob.getValue(), 65);
+    assert.deepEqual(dichos, [65]);
+  });
+
+  it('ir y volver en el mismo fotograma lo deja donde estaba, y el siguiente parte de ahí', () => {
+    const { knob, dichos } = agarrada();
+    mover(100, 190); mover(100, 200);
+    fotograma();
+    assert.deepEqual(dichos, []);
+    knob.setValue(20, { avisar: false });   // lo mueve otro aparato entre fotograma y fotograma
+    mover(100, 195); fotograma();
+    assert.equal(knob.getValue(), 25);
+  });
+
+  it('en el tope no se pasa, y al volver se despega en el acto', () => {
+    const { knob, dichos } = agarrada(95);
+    for (const y of [190, 180, 170]) mover(100, y);
+    mover(100, 180);
+    fotograma();
+    assert.deepEqual(dichos, [90]);
+    for (const y of [280, 290]) mover(100, y);
+    fotograma();
+    assert.equal(knob.getValue(), 0);
+  });
+
+  it('cada movimiento con su velocidad', () => {
+    const { knob } = agarrada();
+    mover(100, 190); mover(100, 180, { shiftKey: true }); mover(100, 178, { ctrlKey: true });
+    fotograma();
+    assert.ok(Math.abs(knob.getValue() - 81) < 1e-9, `${knob.getValue()}`);   // 50 + 10 + 1 + 20
+  });
+
+  it('con uno por fotograma, lo de siempre: el valor de antes más lo movido', () => {
+    const { knob, dichos } = agarrada();
+    const camino = [[100, 190], [130, 184], [130, 184], [60, 150], [160, 230], [100, 20], [100, 25], [90, 400], [100, 399]];
+    const esperado = [];
+    let v = 50, y0 = 200;
+    for (const [x, y] of camino) {
+      const nuevo = Math.min(100, Math.max(0, v + (y0 - y) * (100 / 100 * 10 ** Math.max(-1, Math.min(1, (x - 100) / knob.maxPxForSpeedEffect)))));
+      if (nuevo !== v) esperado.push(nuevo);
+      v = nuevo; y0 = y;
+      mover(x, y); fotograma();
+      assert.equal(knob.getValue(), v);
+    }
+    assert.deepEqual(dichos, esperado);
+  });
+
+  it('un selector no se arrastra: se queda en la posición que se tocó', () => {
+    const dichos = [];
+    const knob = new Knob(knobEl, { min: 0, max: 4, initial: 2, steps: 5, onChange: (v) => dichos.push(v) });
+    const antes = (knobEl.dispatchEvent(puntero('pointerdown', 100, 200)), knob.getValue());
+    dichos.length = 0;
+    for (const y of [150, 100, 50]) mover(100, y);
+    fotograma();
+    assert.equal(knob.getValue(), antes);
+    assert.deepEqual(dichos, []);
+  });
+});

@@ -67,8 +67,9 @@ const DEFAULTS = {
   // CA3140 a ±12 V: casi al negativo, ~1,5 V por debajo del positivo
   opampMinV: -11.9,
   opampMaxV: 10.5,
-  // Suavizado del mando (el potenciómetro real es continuo)
-  knobSmoothingMs: 25
+  // Suavizado del mando (el potenciómetro real es continuo). Lo pone la configuración, con el número de
+  // configs/suavizado.js; aquí, 0: de golpe
+  knobSmoothingMs: 0
 };
 
 const DIGITAL_TO_VOLTAGE = 4;

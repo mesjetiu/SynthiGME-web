@@ -13,10 +13,11 @@
 //   DESPEJA=1          los demás hilos del navegador, fuera del núcleo del sonido: sin esto, los que pintan le quitan el sitio (LEEME)
 //   sonido:<s>         en la lista, además lo deja puesto esos segundos, sin tocar nada, y cuenta aparte sus huecos y el peor colchón (240 como mucho, o se llena la cuenta)
 //                      Dice también cuántas veces más despacio va: el mismo FRENO aprieta menos con un colchón corto, y para comparar colchones hay que igualar eso
+//   OYE=1              dice cuándo cae cada hueco, a cuánto está entonces el volumen general y si se pierde sonido (oye.mjs) · OYE=<fichero> lo guarda además
 //   BLOQUES=1          además, los bloques más caros de cada apertura · CHROMIUM=<ruta> como en huecos.mjs
 // Un sonido que va sobrado calcula cada colchón en la mitad de lo que dura (50 %). Pasado el 100 va tarde; hueco no siempre hay, que el
 // navegador guarda algo más de un colchón: los que cuenta él van al principio de cada línea.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
@@ -24,8 +25,9 @@ import { hilos } from './aplicacion.mjs';
 import { VIGIA, calentado } from './calor.mjs';
 import { apartar, dentroDeUnGrupo, frenar } from './freno.mjs';
 import { ANTES_DE_LA_PAGINA, CABECERAS, cronometrar } from './cronometro.mjs';
+import { colchones, contar, escuchar } from './oye.mjs';
 
-const { FRENO, APAGADO, PANTALLA, BLOQUES, CRONO, JS, SIN_CALENTAR, NUCLEO = '5' } = process.env;
+const { FRENO, APAGADO, PANTALLA, BLOQUES, CRONO, OYE, JS, SIN_CALENTAR, NUCLEO = '5' } = process.env;
 const ANTES = process.env.ANTES?.replace(/^@(.+)$/, (_, f) => readFileSync(f, 'utf8'));
 const [web = '../../src', cuales = 'ritmo,secuencia,viento,ritmo,secuencia,viento', ms = '100', veces = '1'] = process.argv.slice(2);
 if (SIN_CALENTAR && !(APAGADO && /girar\.js/.test(process.env.ANTES))) { console.error('SIN_CALENTAR es para APAGADO=1 y ANTES=@design/coste/girar.js: encendido, calienta al abrir'); process.exit(2); }
@@ -57,6 +59,7 @@ for (let v = 0; v < +veces; v++) {
       new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__larga = Math.max(window.__larga ?? 0, e.duration); }).observe({ type: 'longtask' });
       return [Math.round(c.baseLatency * c.sampleRate / 128), c.sampleRate / 1000];
     }, APUNTA);
+    const oye = OYE && await escuchar(page);
     const crono = CRONO && await cronometrar(page);
     const hilo = [...hilos()].filter(([, h]) => /Realtime Audio/.test(h.nombre)).sort((a, b) => b[1].ns - a[1].ns)[0];
     if (process.env.DESPEJA) apartar([...hilos()].filter(([, h]) => h.nombre !== 'node').map(([k]) => k.split('/')[0]), +NUCLEO);
@@ -68,7 +71,7 @@ for (let v = 0; v < +veces; v++) {
     await recoge(); if (CRONO) writeFileSync(`${CRONO}-${v}-antes.json`, JSON.stringify({ pedido: 0, l: await crono() }));
     for (const [id, dejarlo = 0] of cuales.split(',').map(x => x.split(':'))) {
       const huecos = () => page.evaluate(() => { const s = window._synthApp.engine.audioCtx.playbackStats; return [s?.underrunEvents, s?.underrunDuration * 1000]; });
-      await espera(1000);
+      await oye?.(); await espera(1000);
       const h = await huecos(), ajeno = otros(), desde = process.hrtime.bigint();
       const pedido = await page.evaluate((id) => { window.__larga = 0; const t = Date.now(); document.dispatchEvent(new CustomEvent('synth:sonidos', { detail: { id } })); return t; }, id);
       await espera(6000);
@@ -84,6 +87,10 @@ for (let v = 0; v < +veces; v++) {
       }
       const tras = tandas.filter(x => x.t + 100 > 0), normal = tras.slice(-30).map(x => x.dura).sort((x, y) => x - y)[15];
       console.log(`${id.padEnd(10)} ${String(z[0] - h[0]).padStart(3)} huecos (${(z[1] - h[1]).toFixed(0)} ms) · tandas de ${(porTanda * 128 / kHz).toFixed(0)} ms, en %: ${tras.slice(0, 14).map(x => x.dura.toFixed(0).padStart(3)).join(' ')} … normal ${normal?.toFixed(0)}, de más de 100: ${tras.filter(x => x.dura > 100).map(x => `${x.t} ms`).slice(0, 8).join(', ') || 'ninguna'} · puesto a los ${puesto - pedido} ms, pantalla parada ${larga.toFixed(0)} · compañía ${compañia.toFixed(0)}`);
+      if (oye) {
+        const o = await oye(), t = colchones(o, { pedido, porTanda, cero, D: porTanda * 128 / kHz }); console.log(contar(t, z[0] - h[0]));
+        if (OYE !== '1') appendFileSync(OYE, JSON.stringify({ id, pedido, contados: z[0] - h[0], ms, t: t.map(({ q, ...x }) => x) }) + '\n');
+      }
       if (CRONO) { const l = await crono(); writeFileSync(`${CRONO}-${v}-${id}-${pedido}.json`, JSON.stringify({ pedido, porTanda, cero, ms, l })); }
       if (+dejarlo) {
         await recoge();

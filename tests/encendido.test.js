@@ -70,6 +70,20 @@ describe('La llave', () => {
     assert.equal(isEncendido(), false);
   });
 
+  it('en Firefox el sonido empieza a irse más tarde, y el motor le espera', async () => {
+    const cuantoEspera = async (esFirefox) => {
+      window.__synthIsFirefox = esFirefox;
+      setEncendido(true, { alMomento: true });
+      const t = performance.now();
+      await apagar();
+      return performance.now() - t;
+    };
+    try {
+      const deMas = await cuantoEspera(true) - await cuantoEspera(false);
+      assert.ok(deMas > 80, `espera ${deMas} ms más`);
+    } finally { delete window.__synthIsFirefox; }
+  });
+
   it('si se vuelve a girar mientras se iba el sonido, no se para', async () => {
     app.engine.audioCtx.state = 'running';
     const espera = apagar();

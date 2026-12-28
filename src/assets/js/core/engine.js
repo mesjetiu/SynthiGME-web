@@ -31,6 +31,8 @@ export const AUDIO_CONSTANTS = {
  * a donde iría. Chromium y WebKit la empiezan al llegar. Medido en design/coste/LEEME.md.
  */
 export const adelanto = () => (globalThis.window?.__synthIsFirefox ? 0.05 : 0);
+/** Y al apagar con la llave (s): girarla repinta los paneles en la misma tarea, y la rampa no sale hasta que acaba. */
+export const adelantoDeLaLlave = () => 2 * adelanto();
 
 /**
  * Helper para actualizar un AudioParam con rampa suave.
@@ -1126,15 +1128,17 @@ export class AudioEngine {
     return this.dspEnabled && isEncendido();
   }
 
-  /** Al girar la llave (encendido.js): el sonido entra en cosa de un segundo, y se va en un cuarto. */
+  /**
+   * Al girar la llave (encendido.js): el sonido entra en cosa de un segundo, y se va en un cuarto. No se fija el valor de
+   * ahora: cada rampa sigue desde donde vaya la anterior, también si se gira dos veces muy seguidas.
+   */
   seguirLaLlave() {
     const ctx = this.audioCtx;
     if (!ctx) return;
-    const valor = this._nivelMaestro();
-    const [cuando, constante] = isEncendido() ? [ctx.currentTime + 0.3, 0.25] : [ctx.currentTime, 0.05];
+    const valor = this._nivelMaestro(), desde = ctx.currentTime + adelantoDeLaLlave();
+    const [cuando, constante] = isEncendido() ? [ctx.currentTime + 0.3, 0.25] : [desde, 0.05];
     for (const { gain } of this.masterGains ?? []) {
-      gain.cancelScheduledValues(ctx.currentTime);
-      gain.setValueAtTime(gain.value, ctx.currentTime);
+      gain.cancelScheduledValues(desde);
       gain.setTargetAtTime(valor, cuando, constante);
     }
   }

@@ -12,6 +12,7 @@
  * se enciende y hace de mando a distancia, sin sonar.
  */
 
+import { adelantoDeLaLlave } from './core/engine.js';
 import { calentarCuando, dejarDeCalentar } from './utils/calentar.js';
 import { isEncendido, setEncendido } from './utils/corriente.js';
 import { STORAGE_KEYS } from './utils/constants.js';
@@ -75,7 +76,7 @@ export async function apagar() {
   engine.seguirLaLlave();
   for (const v of Object.values(app._panel4Data?.voltmeters ?? {})) v?.disconnect?.();
   window.powerAPI?.allowSleep();
-  await new Promise(r => { setTimeout(r, BAJAR_MS); });
+  await new Promise(r => { setTimeout(r, BAJAR_MS + 1000 * adelantoDeLaLlave()); });
   if (isEncendido()) return;
   for (const ctx of [engine.audioCtx, app._multicanal?.otro]) {
     if (ctx?.state === 'running') await ctx.suspend().catch(err => log.warn('No se para el motor:', err));

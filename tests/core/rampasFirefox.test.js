@@ -9,7 +9,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import '../mocks/audioContext.mock.js';
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { Module } = await import('../../src/assets/js/core/engine.js');
+const { AudioEngine, Module } = await import('../../src/assets/js/core/engine.js');
+const { setEncendido } = await import('../../src/assets/js/utils/corriente.js');
 const { JoystickModule } = await import('../../src/assets/js/modules/joystick.js');
 const { RecordingEngine } = await import('../../src/assets/js/core/recordingEngine.js');
 const { setRoutingRowGains } = await import('../../src/assets/js/audioSetup.js');
@@ -70,6 +71,17 @@ describe('Las rampas en Firefox', () => {
     assert.ok(pedido.every(([que]) => que === 'rampa'), 'ni cancela ni vuelve a partir de un valor leído');
   });
 
+  for (const esFirefox of [true, false]) {
+    it(`la llave, ${esFirefox ? 'en Firefox, aún más por delante: repinta los paneles en la misma tarea' : 'en los demás, para ya'}; y sin fijar un valor leído, que chasquea al girarla dos veces seguidas`, () => {
+      navegador(esFirefox);
+      const motor = Object.assign(Object.create(AudioEngine.prototype), { audioCtx: ctx, masterGains: [nodo()], masterBaseGain: 1, muted: false });
+      const girar = (si) => { pedido = []; setEncendido(si, { alMomento: true }); motor.seguirLaLlave(); return pedido; };
+      const desde = esFirefox ? AHORA + 0.1 : AHORA;
+      assert.deepEqual(girar(false), [['cancelar', desde], ['rampa', desde, 0, 0.05]]);
+      assert.deepEqual(girar(true), [['cancelar', desde], ['rampa', AHORA + 0.3, 1, 0.25]]);
+    });
+  }
+
   it('nadie pide una rampa por su cuenta: todas por setParamSmooth, menos los osciladores y la llave', async () => {
     const raiz = new URL('../../src/assets/js/', import.meta.url), sueltas = [];
     for (const f of await readdir(raiz, { recursive: true })) {
@@ -77,7 +89,7 @@ describe('Las rampas en Firefox', () => {
       const n = (await readFile(new URL(f, raiz), 'utf8')).match(/\.setTargetAtTime\(/g)?.length;
       if (n) sueltas.push([f, n]);
     }
-    // En engine.js, la suya, la de la llave, que aún salta en Firefox (F1h2c), y las 11 de los osciladores: su worklet las
+    // En engine.js, la suya, la de la llave, que se adelanta más, y las 11 de los osciladores: su worklet las
     // suaviza y no saltan, así que adelantarlas solo los haría contestar más tarde
     // En calentar.js, las de las copias calladas: van a una ganancia a cero, y un salto suyo no sale por ningún sitio
     assert.deepEqual(sueltas.sort(), [['core/engine.js', 13], ['utils/calentar.js', 4]]);

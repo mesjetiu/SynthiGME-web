@@ -49,6 +49,20 @@ Y, con el túnel puesto:
 La misma orden, repetida, sigue por donde iba: lo acabado y bueno no se repite. Luego, con otros colchones (`COLCHON=75`). Para saber de qué gesto es un hueco, `GESTOS=` con uno solo. Si la sala no se forma por el túnel, `PUBLICO=<dirección de
 la web publicada>` en vez de `PUERTO`: usa los relés de siempre.
 
+### Lo estrenado (28-dic-2026)
+
+En un PC sin tarjeta de sonido ni gráfica, muy ocupado con otras cosas, para ver que el guion va; **no es una medida del Synthi**. `validar`, entero: tres parones provocados, los tres vistos a su hora y con su culpable, y ningún hueco más;
+una página caída y el sonido parado, dichos y con mal final. Tres minutos de cada modo con dos que tocan, dos minutos de `solo` y de `tocando` con el que suena por CDP (en el mismo ordenador y sin ventana), y diez con tres que tocan, 976
+gestos: acaban enteros, con los aparatos iguales. El navegador pone al día su cuenta una vez por segundo: la hora de cada hueco sale de los bloques, no de ella.
+
+Con `FRENO=4 DESPEJA=1`, un minuto de cada: salen huecos y se cuentan, también con nadie tocando. Ahí se vio que:
+
+- el colchón peor puede quedarse algo corto (92 % en un minuto con huecos): sirve de aviso, y la cuenta es la de huecos;
+- un atasco largo sale en varias líneas seguidas, a veces con la misma hora: son el mismo;
+- con freno, lo que gasta el propio freno va sumado a «tocan».
+
+**Sin probar**: el túnel y otro ordenador, el Chromium con ventana, `PUBLICO`, `TROZOS`, `validar` por CDP y cuatro que tocan.
+
 ### Lo que no cubre
 
 - **La Wi-Fi de una sala de verdad**: aquí los que tocan están en el mismo ordenador, o en la misma red. Ni tabletas ni móviles, ni otros navegadores.

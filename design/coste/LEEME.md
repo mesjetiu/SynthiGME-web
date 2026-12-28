@@ -989,16 +989,16 @@ Lo demás de las matrices son señales (entradas de filtro, anillo, eco, muelle,
 
 En los tres navegadores, iguales (`voltaje_navegador.mjs`, ms al 99 %): frecuencia 0, ancho de pulso 5, nivel de un canal 1, corte de un filtro 4.
 
-**Los conmutadores: dos, mal.**
+**Los conmutadores: dos, mal, y sin arreglar todavía (F1i2b).**
 
-| Conmutador | Antes | Ahora |
+| Conmutador | Hoy | Ha de quedar |
 |---|---|---|
-| HI/LO de un oscilador | salta; pero **3 de cada 100 veces la nota se desliza**, hasta 183 ms (Chromium, 9 de 300) | salta siempre: 0 de 300 |
-| Interruptor de un canal de salida | 141 ms, con la rampa de los mandos (y 50 más en Firefox) | @@LLAVE@@ |
+| HI/LO de un oscilador | salta; pero **3 de cada 100 veces la nota se desliza**, hasta 183 ms (Chromium, 9 de 300) | salta siempre |
+| Interruptor de un canal de salida | 141 ms, con la rampa de los mandos (y 50 más en Firefox) | un bloque, 3 ms |
 | Modo de las envolventes, palancas y botones del secuenciador, disparo de los teclados | al momento | igual |
 
-HI/LO: el worklet sabe que ha de saltar porque cambia el suelo, y salta a la frecuencia que haya *en ese bloque*. Se ponía primero el suelo y luego la frecuencia, y si el sonido cogía un bloque entre las dos órdenes, saltaba a la de antes y se deslizaba a la nueva: 149 ms, en los tres navegadores, con las órdenes puestas así a propósito. Ahora el suelo va el último: lo peor es un bloque (3 ms).
-El interruptor sigue sin chasquear más que en la máquina, que corta en seco: el worklet reparte el cambio en un bloque.
+HI/LO: el worklet sabe que ha de saltar porque cambia el suelo, y salta a la frecuencia que haya *en ese bloque*. Se pone primero el suelo y luego la frecuencia, y si el sonido coge un bloque entre las dos órdenes, salta a la de antes y se desliza a la nueva: 149 ms, en los tres navegadores, con las órdenes puestas así a propósito. Con el suelo el último, en esa misma prueba, lo peor es un bloque (3 ms).
+El interruptor de la máquina corta en seco; aquí, aun poniendo el valor de golpe, el worklet reparte el cambio en un bloque. Falta oír con `chasquidos.mjs` que siga limpio.
 
 `tests/integration/tensionSinSuavizar.test.js` recorre los destinos de las dos matrices, y uno nuevo que no esté apuntado lo hace caer. Probado metiendo a mano un suavizado en la frecuencia, el eco, el slew y el nivel de un canal: cae en cada uno.
 

@@ -37,7 +37,7 @@ async function principal(expresion) {
 const estado = () => p.evaluate(async () => {
   const a = window._synthApp, c = a._multicanal, ctx = a.engine.audioCtx;
   const pide = (n) => new Promise(f => { n.port.onmessage = x => f(x.data); n.port.postMessage('estado'); });
-  const de = (x) => x && { base: +(x.baseLatency * 1000).toFixed(1), sale: +(x.outputLatency * 1000).toFixed(1), huecos: x.playbackStats?.underrunEvents ?? null, perdido: +(1000 * (x.playbackStats?.underrunDuration ?? 0)).toFixed(1), va: x.state, t: x.currentTime };
+  const de = (x) => x && { frecuencia: x.sampleRate, base: +(x.baseLatency * 1000).toFixed(1), sale: +(x.outputLatency * 1000).toFixed(1), huecos: x.playbackStats?.underrunEvents ?? null, perdido: +(1000 * (x.playbackStats?.underrunDuration ?? 0)).toFixed(1), va: x.state, t: x.currentTime };
   return { guardada: localStorage.getItem('synthigme-latency-mode'), modo: a.audioSettingsModal.outputMode, canales: a.engine.physicalChannels, entradas: !!a._multichannelInputActive, synthi: de(ctx), otro: de(c?.otro),
     cruce: c && await pide(c.entra), leen: c && await Promise.all(c.entradas.map(pide)), avisos: [...document.querySelectorAll('.toast')].map(t => t.textContent.slice(0, 120)) };
 });

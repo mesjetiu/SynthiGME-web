@@ -5,6 +5,7 @@
 //          sesionfria:<fichero>:<s>  lo mismo, cortando el calentamiento antes de que empiece
 //          pines:<s>               de fábrica; la llave, y a los <s> - 1 segundos un montaje de tres osciladores, envolvente y salida, pin a pin; la tecla, a los <s>
 //          sonido:<id>:<s>         la llave, que acabe de calentar, ese sonido abierto el primero, y la tecla <s> segundos después de que esté puesto
+//          sesionabre:<fichero>:<s>:<id>   apagado, con esa sesión; la llave, y a los <s> segundos se abre ese sonido y se deja seis. Sin tocar ninguna tecla
 //   Luego, a los 2,5 s, seis teclas seguidas, y a los 2 s un acorde de tres dedos.
 //   GUARDA=<fichero> node … <web> guarda:<id>     abre ese sonido y guarda la sesión que quedaría al cerrar, para sesion:
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
@@ -17,7 +18,7 @@ import { apartar, dentroDeUnGrupo, frenar } from './freno.mjs';
 import { colchones, escuchar } from './oye.mjs';
 
 const { FRENO, GUARDA, DESPEJA, NUCLEO = '5' } = process.env;
-const [web = '../../src', caso = 'pines:1', ms = '55'] = process.argv.slice(2), [que, uno, dos] = caso.split(':');
+const [web = '../../src', caso = 'pines:1', ms = '55'] = process.argv.slice(2), [que, uno, dos, tres] = caso.split(':');
 const espera = (t) => new Promise(r => setTimeout(r, t)), grupo = FRENO && dentroDeUnGrupo();
 const cache = `${homedir()}/.cache/ms-playwright`;
 const ejecutable = process.env.CHROMIUM ?? readdirSync(cache).filter(d => /^chromium-\d+$/.test(d)).sort((a, b) => b.split('-')[1] - a.split('-')[1])
@@ -71,12 +72,16 @@ try {
     await page.evaluate((id) => document.dispatchEvent(new CustomEvent('synth:sonidos', { detail: { id } })), uno);
     await page.waitForFunction((n) => window.__patches.length > n, n, { polling: 5 }); marca('puesto'); await espera(1000 * dos);
   }
-  const pulsa = async (n, dura) => { const [x, y] = tecla(n); await page.mouse.move(x, y); await page.mouse.down(); await espera(dura); await page.mouse.up(); };
-  marca('tecla 1'); await pulsa(9, 1200); await espera(1300);
-  for (const [i, n] of [11, 13, 8, 10, 12, 14].entries()) { marca(`tecla ${i + 2}`); await pulsa(n, 180); await espera(120); }
-  await espera(1700);
-  const cdp = await page.context().newCDPSession(page), dedos = [8, 10, 12].map((n, id) => ({ x: tecla(n)[0], y: tecla(n)[1], id }));
-  marca('acorde'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: dedos }); await espera(1200); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await espera(800);
+  if (que === 'sesionabre') {
+    marca('abrir'); await page.evaluate((id) => document.dispatchEvent(new CustomEvent('synth:sonidos', { detail: { id } })), tres); await espera(6000);
+  } else {
+    const pulsa = async (n, dura) => { const [x, y] = tecla(n); await page.mouse.move(x, y); await page.mouse.down(); await espera(dura); await page.mouse.up(); };
+    marca('tecla 1'); await pulsa(9, 1200); await espera(1300);
+    for (const [i, n] of [11, 13, 8, 10, 12, 14].entries()) { marca(`tecla ${i + 2}`); await pulsa(n, 180); await espera(120); }
+    await espera(1700);
+    const cdp = await page.context().newCDPSession(page), dedos = [8, 10, 12].map((n, id) => ({ x: tecla(n)[0], y: tecla(n)[1], id }));
+    marca('acorde'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: dedos }); await espera(1200); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await espera(800);
+  }
   marca('fin');
   const d = await oye(), { teclas, patches, calor, cuenta } = await page.evaluate(() => { const s = window._synthApp.engine.audioCtx.playbackStats; return { teclas: window.__teclas, patches: window.__patches, calor: window.__calor, cuenta: s?.underrunEvents }; });
   // Cuánto de despacio va de verdad, con lo que ha quedado puesto y sin tocar
@@ -87,7 +92,7 @@ try {
   const cero = huecosEntre.indexOf(Math.max(...huecosEntre)), pct = (t) => 100 * (t.fin - t.ini) * D.porTanda / (D.porTanda - 1) / dura;
   const t = colchones(d, { pedido: llave, porTanda: D.porTanda, cero, D: dura }), quieto = colchones(fin, { pedido: llave, porTanda: D.porTanda, cero, D: dura }).map(pct).sort((x, y) => x - y);
   // La hora de cada tecla, la de la página: el ratón o el dedo, no la orden
-  const bajan = teclas.filter(x => x[0] === 'pointerdown' && x[1] > marcas.find(m => m[0] === 'tecla 1')[1] - 5); let iB = 0;
+  const bajan = teclas.filter(x => x[0] === 'pointerdown' && x[1] > (marcas.find(m => m[0] === 'tecla 1')?.[1] ?? 0) - 5); let iB = 0;
   for (const m of marcas) if (/tecla|acorde/.test(m[0]) && bajan[iB]) m[1] = bajan[iB++][1];
   const db = (p) => (p > 1e-5 ? (20 * Math.log10(p)).toFixed(0) : 'nada');
   console.log(`${caso} · ${dura.toFixed(0)} ms · motor al abrir ${D.estado} (${D.t.toFixed(2)} s) y antes de la llave ${antes.estado} (${antes.t.toFixed(2)} s) · patches: ${patches.map(p => `${p.t - llave} ms, motor ${p.motor}, bajado ${p.vez}`).join(' / ') || 'ninguno'} · calor: ${!calor?.empieza ? 'no' : calor.acaba ? `${(calor.acaba - calor.empieza).toFixed(0)} ms` : 'a medias'} · huecos en total ${cuenta} (por la regla, ${t.filter(x => x.perdido).length}) · puesto y quieto ${quieto[quieto.length >> 1]?.toFixed(0)} % (gasta ${gasta.toFixed(1)}: ${(quieto[quieto.length >> 1] / gasta).toFixed(1)} veces más despacio)`);

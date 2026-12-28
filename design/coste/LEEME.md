@@ -929,8 +929,7 @@ una muestra a otra; y con 50 ms de adelanto llegaba justa, unas veces sí y otra
 - **Encender en Firefox tarda 1,75 s en tener el motor en marcha**, contando desde la llave, antes y ahora (aquí, con la tarjeta de prueba de PulseAudio). Con una tarjeta de verdad, sin medir.
 - **WebKit** se ha medido sin que el motor llegue a pararse: tras pararlo no vuelve a arrancar si no es dentro de un toque de verdad. Y con la máquina cargada por otro trabajo.
 - **Sin probar**: una tarjeta de verdad, Firefox en Windows, Mac o Android, y un ordenador tan lento que repintar le lleve más de unos 60 ms: ahí volvería a saltar.
-- **Cargar un patch, en Firefox, sigue igual**: un salto de hasta el 23 % de vez en cuando. Parece lo mismo: la orden llega más tarde de lo que se adelanta, y eso explicaría que esperar a que ande el reloj no sirviera, si los avisos atrasados llegan en cola. **Sin medir**. Lo primero que probaría: `adelantoDeLaLlave`
-  también en `conElSonidoBajado`, y en lo que espera tras bajar. Entonces `setMute` tendría que quitar lo programado (`cancelar: true`), o silenciar mientras se carga lo desharía la subida, que quedaría para después.
+- **Cargar un patch, en Firefox**, saltaba por algo parecido: «El salto al cargar, en Firefox (F1h2f)».
 
 ### ¿Bastan menos de 50 ms con una tarjeta de verdad? (F1h2b, 28-dic-2026)
 
@@ -1114,7 +1113,23 @@ Desde que vuelve el volumen hasta que cada cosa está en su sitio, en ms (`al_ca
 
 - Los 14 sonidos de ejemplo acaban con los mismos 151 parámetros en el mismo valor (`EJEMPLOS=1`, Chromium): antes se deslizaban 746 valores; ahora, ninguno.
 - Los saltos al cargar no empeoran (`SOLO=patch chasquidos.mjs`, cinco pasadas, 60 cargas de cada versión, con la máquina cargada): de más del 3 %, en Firefox, 17 antes y 12 ahora; en WebKit, 3 y 2. En Chromium, ninguno en una
-  pasada. Los de Firefox son otra cosa (F1h2f).
+  pasada. Los de Firefox eran otra cosa: el apartado siguiente.
+
+### El salto al cargar, en Firefox (F1h2f, 28-dic-2026)
+
+**Era la orden del volumen, que llegaba tarde, pero no por lo que tarda en salir: porque la hora estaba atrasada.** En Firefox `currentTime` solo avanza cuando la página atiende sus avisos, y tras cargar un patch, o tras el toque que lo abre,
+va de 40 a 140 ms por detrás. La rampa, pedida para 50 ms después de esa hora, llegaba ya empezada y el volumen iba de 1 a 0, o de 0 a 1, de una muestra a otra. Se ve con un volumen gemelo que lleva una tensión fija (`DETALLE=1` en `chasquidos.mjs`):
+los 30 saltos anotados así con la versión de antes son del volumen, y ninguno de los valores del patch, que cambian con él bajado.
+
+- **Alargar el adelanto no basta** (la hipótesis de la llave, medida con 100, 150 y 200 ms, 24 cargas de cada): 6, 1 y 3 saltos.
+- **Lo que se ha hecho**: `relojDelSonido` (`core/engine.js`) mira varias veces la hora y se queda con la vez que más cerca estuvo del reloj del ordenador; desde ahí cuenta. Con eso, 100 ms de margen al bajar y al subir, y la marca «de golpe» dura hasta
+  que empieza a subir. Solo en Firefox: en Chromium y WebKit, los mismos tiempos de antes.
+- **De 16 saltos de más del 3 % en 60 cargas a 2**, alternando versiones, con la máquina muy cargada. **No es cero**: en uno la orden de subir tardó más de los 100 ms en llegar (0,41); en el otro el volumen ya estaba arriba y lo que entró tarde fue
+  el sonido de un pin recién puesto (0,22). Para ese segundo habría que preguntar a los worklets si ya están, y subir cuando contesten: **sin probar**. En una tanda anterior, sin el volumen gemelo, 5 de 36, todos al
+  volver (10 de 36 antes). Con 50 ms de margen, 7 de 72, y alguno también al bajar, que con 100 no salta nunca (96 cargas).
+- **Lo que cuesta**: en Firefox, el sonido empieza a bajar 90 ms más tarde, está bajado unos 50 más, y vuelve 140 después que antes.
+- Al volver, todo en su sitio igual que antes (`al_cargar.mjs`), menos el corte del filtro, que en Firefox a veces llega tarde, de 95 a 205 ms: 3 de 16 ahora y 1 de 12 antes. Pocas para decir si es lo mismo; parece la misma cola, sin comprobar.
+- **Sin probar**: una tarjeta de verdad, Firefox en Windows, Mac o Android, y una máquina sin carga.
 
 ## Chasquidos
 

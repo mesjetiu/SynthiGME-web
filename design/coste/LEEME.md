@@ -738,8 +738,15 @@ Con `worklets.mjs`, tres veces cada una: en `normal`, cada envolvente de 0,23 a 
 **Dentro de la aplicación, con `ritmo`** (`dentro.mjs` y `aplicacion.mjs`, cinco tandas alternadas en Chromium): cada una, de 11,4 a 7,8 µs; las tres, de 34 a **23,5**; lo que suman los `process()`, de 200 a 178. **El hilo entero no lo nota**: 11,0 y
 10,6 % de un núcleo, dentro de lo que baila la medida.
 
-**Visto y sin aclarar**: en una de las cinco páginas de ahora no corrían ni los ruidos ni los filtros (los `process()`, 71 µs), y en ninguna de las cinco de antes. En cinco páginas más (tres de antes y dos de ahora), completas: son pocas para decir nada. La envolvente no manda sobre los que van
-delante, y contesta y avisa igual que la de antes, así que no parece suyo; pero no se ha encontrado la causa.
+**La página sin ruidos ni filtros** (F1g2b, 28-dic-2026): en una de las cinco de ahora `dentro.mjs` no contó ni los ruidos ni los filtros (los `process()`, 71 µs). **Era del guion, no de la aplicación: los módulos corren y suenan, y no se cuentan.** El envoltorio que cronometra se carga
+como un módulo más, y solo la primera carga lo esperaba; los que se registran antes de que llegue quedan sin envolver.
+
+- **A voluntad**: con el envoltorio 400 ms tarde, 9 de 9 páginas pierden módulos de la cuenta, con las tres versiones, y sale lo mismo por los altavoces. Con el guion de antes y ese retraso, 33 µs contados y el hilo al 10,3 %; arreglado y con el mismo retraso, 179 y 10,8 %.
+- **Las cifras cuadran**: ruidos y filtros suman 105 µs; 178 menos 105 son 73. En aquella página no se grabó el sonido, así que en ella es una deducción.
+- **Solo, sin forzarlo** (`corren.mjs`, `COMO=dentro`): 2 de 45 páginas con algo sin contar; en una, los dos ruidos, y era de **antes** de F1g2. El sonido, entero.
+- **Abierto como una persona** (llave, y el sonido entre 0 y 1,5 s después): 92 páginas (30 de antes de F1g2, 30 de F1g2 y 32 con las copias calladas de `calentar.js`), **ninguna incompleta**. Con cero de 92, si algún fallo hay es de menos de un 3 % (al 95 %). Solo Chromium, en un ordenador, y solo `ritmo`.
+- **Lo que sale, en las 146**: graves de −10,0 a −9,9 dB, medios de −24,6 a −23,7, agudos de −20,9 a −20,7. Si falta de verdad un ruido se ve: sin el de la caja, los medios bajan 6 dB; sin el del platillo, los agudos bajan 48.
+- **Arreglado** en `dentro.mjs` y `cronometro.mjs` (lo usan `abriendo.mjs` y `primeras.mjs`): todos esperan al envoltorio. Una medida anterior de estos guiones a la que le falte un módulo es sospechosa de lo mismo.
 
 - **Qué sobraba**: en cada muestra se repasaban los dos biestables, los umbrales y las tensiones de control, y casi nunca cambian. Ahora el bloque va en tres pasadas (el detector de puerta, la curva y el VCA), y en la curva solo se mira todo
   en las muestras en que algo cambia; entre medias (`tramo`) es una exponencial.
@@ -890,6 +897,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `chasquidos.mjs`: los escalones.
 - `despertar.mjs`: lo que duerme y vuelve. `NAVEGADOR=webkit` para el otro navegador.
 - `aplicacion.mjs` con `GRAFO=origen`: además, qué línea del Synthi crea cada nodo que el navegador recorre.
+- `corren.mjs`: abre un sonido muchas veces y dice qué módulos corren y si sale entero por los altavoces.
 - `dentro.mjs`: lo que tarda cada `process()`, dentro y solo; con `QUITA=` y `BLOQUE=`.
 - `lazos.mjs`: qué sonidos, tutoriales y demos llevan un lazo. `bloques.mjs`: graba un montaje con 128, 256 o 512; `bloques.py`: sus números.
 - `trazo.mjs`: si el trazo del osciloscopio se mueve, con cada clase de señal. Como antes de F1d, en Chromium y WebKit.

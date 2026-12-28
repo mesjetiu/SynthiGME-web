@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // ¿Salta el sonido al mover un mando? Mueve cada uno de golpe y arrastrando a 60 por segundo, y mira lo que le llega al altavoz.
-//   [NAVEGADOR=firefox|webkit] [SOLO=eco|muelle|tensiones] node design/coste/mandos.mjs [web=../../src]
+//   [NAVEGADOR=firefox|webkit] [SOLO=eco,muelle,tensiones] node design/coste/mandos.mjs [web=../../src]
 // Con un seno, el escalón (segunda diferencia), como en chasquidos.mjs; del joystick, su tensión: el mayor salto entre dos muestras.
 // De la altura, `tarda` es hasta quedarse a menos de 17 cents (1 %) de la nota, subiendo y bajando una octava y media.
-// `tarda`: del gesto a que el nivel ya va por la mitad del camino (ms), sin contar lo que añade la salida.
+// `tarda`: del gesto a que el nivel ya va por la mitad del camino (ms), sin contar lo que añade la salida. `llega`: a que no se aparta ya más de un 2 % del camino.
 import { abrir } from '../tutoriales/servir.mjs';
 import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
 
-const { page, cerrar, errores } = await abrir({ web: process.argv[2] ?? '../../src' }), SOLO = process.env.SOLO ?? '';
+const { page, cerrar, errores } = await abrir({ web: process.argv[2] ?? '../../src' }), SOLO = (process.env.SOLO ?? '').split(',');
 const celda = (m, de, a) => { const c = celdaDe([m, de, a]); return [m, c.r, c.c]; };
 const P = { canal: celda('audio', 'osc/1/sineSaw', 'salida/1'), aFiltro: celda('audio', 'osc/1/sineSaw', 'lp/1'), deFiltro: celda('audio', 'lp/1', 'salida/1'),
   aEco: celda('audio', 'osc/1/sineSaw', 'eco'), deEco: celda('audio', 'eco', 'salida/1'), aMuelle: celda('audio', 'osc/1/sineSaw', 'reverb'), deMuelle: celda('audio', 'reverb', 'salida/1') };
@@ -31,6 +31,10 @@ const r = await page.evaluate(async ([P, SOLO]) => {
     'nivel del seno': [[P.canal], 'osc/1/sineLevel', 1, 0.5, {}],
     'simetría del seno': [[P.canal], 'osc/1/sineSymmetry', 0.8, 0.5, {}],
     'nivel de un canal': [[P.canal], 'salida/1/level', 9, 5, {}],
+    'filtro de una salida': [[P.canal], 'salida/1/filter', 5, -5, {}],
+    'pan de una salida': [[P.canal], 'salida/1/pan', 1, -1, {}],
+    'corte de un filtro': [[P.aFiltro, P.deFiltro], 'lp/1/frequency', 9, 5, { 'lp/1/level': 6 }],
+    'respuesta de un filtro': [[P.aFiltro, P.deFiltro], 'lp/1/response', 5, 0, { 'lp/1/frequency': 6, 'lp/1/level': 6 }],
     'nivel de un filtro': [[P.aFiltro, P.deFiltro], 'lp/1/level', 6, 3, { 'lp/1/frequency': 9 }],
     'nivel del eco': [[P.aEco, P.deEco], 'eco/level', 6, 3, { 'eco/mix': 0 }],
     'nivel del muelle': [[P.aMuelle, P.deMuelle], 'reverb/level', 6, 3, { 'reverb/mix': 0 }]
@@ -45,16 +49,17 @@ const r = await page.evaluate(async ([P, SOLO]) => {
   };
   const mide = async (nombre, mover) => {
     const [a, b] = [1, 0], pico = (x) => Math.max(...x.slice(-4410).map(Math.abs));
-    const peor = { quieto: 0, golpe: 0, arrastre: 0 }, tarda = []; let niveles;
+    const peor = { quieto: 0, golpe: 0, arrastre: 0 }, tarda = [], llega = []; let niveles;
     const escalon = (x) => { let m = 0; for (let i = 1; i < x.length - 1; i++) m = Math.max(m, Math.abs(x[i + 1] - 2 * x[i] + x[i - 1])); return m; };
     await mover(a); await espera(900); await soltar(); await espera(300); peor.quieto = escalon((await soltar())[0]);
     for (let v = 0; v < 10; v++) {
       const antes = v % 2 ? b : a, va = v % 2 ? a : b;
       await espera(60 + 7 * v); const p0 = pico((await soltar())[0].concat(Array(4410).fill(0)).slice(0, -4410));
-      const t = ctx.currentTime; await mover(va); await espera(450); const [x, de] = await soltar();
+      const t = ctx.currentTime; await mover(va); await espera(nombre === 'altura' ? 450 : 1300); const [x, de] = await soltar();
       peor.golpe = Math.max(peor.golpe, escalon(x));
       if (nombre === 'altura') { tarda.push([v % 2, ((de + quieta(x)) / ctx.sampleRate - t) * 1000]); niveles = [0, 0]; continue; }
       const p1 = pico(x); niveles = [p0, p1]; const mitad = (p0 + p1) / 2, n = 200;       // el nivel, por tramos de casi 5 ms
+      for (let i = x.length - n; i >= 0; i -= n) { const q = Math.max(...x.slice(i, i + n).map(Math.abs)); if (Math.abs(q - p1) > 0.02 * Math.abs(p1 - p0)) { llega.push(((de + i + n) / ctx.sampleRate - t) * 1000); break; } }
       for (let i = 0; i + n < x.length; i += n) { const q = Math.max(...x.slice(i, i + n).map(Math.abs)); if (p1 > p0 ? q > mitad : q < mitad) { tarda.push(((de + i + n / 2) / ctx.sampleRate - t) * 1000); break; } }
     }
     await soltar();
@@ -62,12 +67,13 @@ const r = await page.evaluate(async ([P, SOLO]) => {
     await espera(300); peor.arrastre = escalon((await soltar())[0]);
     const medio = (l) => Math.round(l.sort((x, y) => x - y)[l.length >> 1]);
     if (nombre === 'altura') { res.push([nombre, peor, [1, 0].map(s => medio(tarda.filter(([q]) => q === s).map(([, ms]) => ms))).join(' / '), ['subiendo', 'bajando']]); return; }
-    res.push([nombre, peor, medio(tarda), niveles.map(z => +z.toFixed(2))]);
+    res.push([nombre, peor, `${medio(tarda)}, llega ${medio(llega)}`, niveles.map(z => +z.toFixed(2))]);
   };
-  for (const [nombre, [pines, mando, alto, bajo, resto]] of Object.entries(casos).filter(([n]) => n.includes(SOLO))) {
+  for (const [nombre, [pines, mando, alto, bajo, resto]] of Object.entries(casos).filter(([n]) => SOLO.some(s => n.includes(s)))) {
+    const antes = [mando, ...Object.keys(resto)].map(k => [k, mandos.get(k).leer()]);
     poner(resto); pines.forEach(p => pin(p)); await espera(700);
     await mide(nombre, (f) => poner({ [mando]: bajo + (alto - bajo) * f }));
-    poner({ [mando]: alto }); pines.forEach(p => pin(p, false)); await espera(300);
+    poner(Object.fromEntries(antes)); pines.forEach(p => pin(p, false)); await espera(300);
   }
   // Lo que mueve una ganancia: con una tensión fija de 1 entrando en ella, el mayor salto entre dos muestras
   const j = app._joystickModules?.left ?? Object.values(app._joystickModules ?? {})[0];
@@ -79,7 +85,7 @@ const r = await page.evaluate(async ([P, SOLO]) => {
     for (let v = 0; v < veces; v++) { f(v); await espera(400 + 7 * v); const [x] = await soltar(); m = Math.max(m, salto(x)); niveles[v % 2] = x.at(-1); }
     nodo.disconnect(graba); saltos[nombre] = [m, niveles.map(z => +z.toFixed(2)).join(' ↔ ')];
   };
-  if ('tensiones'.includes(SOLO) || SOLO.includes('joystick')) {
+  if (SOLO.some(s => 'tensiones'.includes(s) || s.includes('joystick'))) {
     e.masterGains[0].disconnect(graba);
     if (j) {
       j.start?.(); j.setDormant?.(false); j.setRangeX?.(10); j.setPosition(0.8, 0); await espera(500);

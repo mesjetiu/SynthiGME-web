@@ -9,7 +9,8 @@ for (const v of [1, 1.1, 1.25]) nuevas[`recta 50 a 120, x${v}`] = F.rectaQueEspe
 const pide = (n) => !cual || cual === n;
 /** La altura, siempre en octavas. Las de hoy suavizan en hercios (base, 1 = 100 Hz). */
 const enHz = (f) => (x) => f(x.map(o => 100 * 2 ** o)).map(h => log2(h / 100));
-const altura = { 'hoy (Hz)': enHz(F.hoy(0.2 / 3, true)), 'hoy, sin el polo (Hz)': enHz(F.hoy(0.2 / 3)), 'uno 50 (Hz)': enHz(F.uno(0.05)), ...nuevas };
+const altura = { 'hoy (Hz)': enHz(F.hoy(0.2 / 3, true)), 'hoy, sin el polo (Hz)': enHz(F.hoy(0.2 / 3)), 'uno 50 (Hz)': enHz(F.uno(0.05)), ...nuevas,
+  'filtros, antes (30)': F.hoy(0.03), 'filtros, 15 fijo': F.hoy(0.015), 'filtros, 15 que espera': F.poloQueEspera() };
 const nivel = { 'hoy, osciladores': F.hoy(0.01, true), 'hoy, salidas': F.hoy(0.06), 'hoy, filtro y pan': F.hoy(0.2), 'hoy, filtros': F.hoy(0.03), 'uno 69 (constante de 15)': F.hoy(0.015), 'envolventes, 5': F.hoy(0.005), 'de golpe, un bloque': (x) => F.recta(BLOQUE / FS)(x), ...nuevas };
 
 if (pide('llegar')) {   // un salto: hasta quedarse a menos de `cerca`

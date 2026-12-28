@@ -1,5 +1,6 @@
 // Maneras de suavizar un mando, muestra a muestra: las usan suavizado.mjs (los números) y suavizado_audio.mjs (para oírlas).
 // Un gesto es una lista de [segundo, valor]; al motor le llega al empezar el bloque siguiente, como un AudioParam puesto con setValueAtTime.
+import { suavizadoSegunLlegan } from '../../src/assets/js/configs/suavizado.js';
 export const FS = 48000, BLOQUE = 128;
 /** Lo que pide el gesto en cada bloque. */
 export function pedido(gesto, dura) {
@@ -24,6 +25,15 @@ export const FORMAS = {
       if (m !== meta) { const espera = Math.ceil(veces * hace); quedan = espera > n && espera <= max ? espera : n; meta = m; paso = (m - v) / quedan; hace = 0; }
       hace++;
       if (quedan > 0) v = --quedan ? v + paso : meta; return v; });
+  },
+  /** Un polo que se alarga si los valores llegan despacio: el corte de los filtros, con la cuenta del propio programa (configs/suavizado.js). */
+  poloQueEspera: () => (x) => {
+    let ahora = 0, v = x[0], meta = v, a = 0; const cual = suavizadoSegunLlegan(() => ahora), y = new Float64Array(x.length * BLOQUE);
+    for (let b = 0, n = 0; b < x.length; b++) {
+      ahora = b * BLOQUE / FS * 1000; if (x[b] !== meta) { meta = x[b]; a = 1 - Math.exp(-1 / (cual() * FS)); }
+      for (let i = 0; i < BLOQUE; i++) y[n++] = v += a * (meta - v);
+    }
+    return y;
   },
   /** Dos polos iguales, resueltos una vez por bloque y con una recta entre bloque y bloque: lo que haría el worklet. */
   dosPorBloque: (T) => (x) => {

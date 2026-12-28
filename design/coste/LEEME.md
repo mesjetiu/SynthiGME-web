@@ -1119,7 +1119,7 @@ Desde que vuelve el volumen hasta que cada cosa está en su sitio, en ms (`al_ca
 
 **Era la orden del volumen, que llegaba tarde, pero no por lo que tarda en salir: porque la hora estaba atrasada.** En Firefox `currentTime` solo avanza cuando la página atiende sus avisos, y tras cargar un patch, o tras el toque que lo abre,
 va de 40 a 140 ms por detrás. La rampa, pedida para 50 ms después de esa hora, llegaba ya empezada y el volumen iba de 1 a 0, o de 0 a 1, de una muestra a otra. Se ve con un volumen gemelo que lleva una tensión fija (`DETALLE=1` en `chasquidos.mjs`):
-los 30 saltos anotados así con la versión de antes son del volumen, y ninguno de los valores del patch, que cambian con él bajado.
+30 de los 31 saltos anotados así con la versión de antes son del volumen, y no de los valores del patch, que cambian con él bajado.
 
 - **Alargar el adelanto no basta** (la hipótesis de la llave, medida con 100, 150 y 200 ms, 24 cargas de cada): 6, 1 y 3 saltos.
 - **Lo que se ha hecho**: `relojDelSonido` (`core/engine.js`) mira varias veces la hora y se queda con la vez que más cerca estuvo del reloj del ordenador; desde ahí cuenta. Con eso, 100 ms de margen al bajar y al subir, y la marca «de golpe» dura hasta

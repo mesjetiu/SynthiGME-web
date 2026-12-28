@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Los chasquidos: el mayor escalón que sale por los altavoces en cada gesto, con un seno de 250 Hz sonando.
 //   [SOLO=patch,reiniciar] [DETALLE=1] node design/coste/chasquidos.mjs [web=../../src]
-// SOLO, los gestos que lleven esas palabras. DETALLE, de cada vez, el escalón, a cuántos ms del gesto, lo alta que iba la onda en la vuelta de antes y en la de después (%), y las rampas del volumen general (cuándo se piden, para cuándo, y cuánto se atrasaba el reloj de la página).
+// SOLO, los gestos que lleven esas palabras. DETALLE, de cada vez, el escalón, a cuántos ms del gesto, lo alta que iba la onda en la vuelta de antes y en la de después (%), las rampas del volumen general (cuándo se piden, para cuándo, y cuánto se atrasaba el reloj de la página), y cuándo está puesto, contesta un worklet y deja de estar callado lo que hay debajo del volumen.
 // Un escalón es la segunda diferencia (x[n+1] − 2x[n] + x[n−1]): un seno limpio casi no tiene, y un corte da el corte entero.
 import { abrir } from '../tutoriales/servir.mjs';
 import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
@@ -14,7 +14,7 @@ await page.evaluate(async (detallado) => {
   await app.ensureAudio(); await app.engine.audioCtx.resume(); await app.engine.ensureWorkletReady();
   const mandos = mandosDe(app), ctx = app.engine.audioCtx;
   const codigo = `registerProcessor('graba', class extends AudioWorkletProcessor {
-    constructor() { super(); this.x = []; this.g = []; this.port.onmessage = () => { this.port.postMessage([this.x, this.de, this.g]); this.x = []; this.g = []; this.de = undefined; }; }
+    constructor() { super(); this.x = []; this.g = []; this.port.onmessage = ({ data }) => { if (data === 'ya') { this.port.postMessage(currentTime); return; } this.port.postMessage([this.x, this.de, this.g]); this.x = []; this.g = []; this.de = undefined; }; }
     process([e, f]) { this.g.push(...(f[0] ?? new Float32Array(128))); this.de ??= currentFrame; this.x.push(...(e[0] ?? new Float32Array(128))); return true; } });`;
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' })));
   const graba = new AudioWorkletNode(ctx, 'graba', { numberOfInputs: 2 });
@@ -32,6 +32,11 @@ await page.evaluate(async (detallado) => {
   // En Firefox `currentTime` se atrasa si la página está ocupada: lo más cerca que está del reloj del ordenador es cuando va en hora
   let dif = -Infinity; const mirar = () => { dif = Math.max(dif, ctx.currentTime - performance.now() / 1000); };
   if (detallado) setInterval(mirar, 10);
+  // Al acabar de poner el patch, aún con el volumen bajado, se le pregunta a un worklet si ya está
+  let hecho = NaN, ya = NaN; const bajado = app.engine.conElSonidoBajado;
+  app.engine.conElSonidoBajado = function (cambiar, o) {
+    return bajado.call(this, async () => { const q = await cambiar(); hecho = ctx.currentTime; graba.port.onmessage = (e) => { ya = e.data; }; graba.port.postMessage('ya'); return q; }, o);
+  };
   window.__c = {
     app, espera,
     poner: (o) => { for (const [k, v] of Object.entries(o)) mandos.get(k).poner(v); },
@@ -42,12 +47,14 @@ await page.evaluate(async (detallado) => {
       for (let v = 0; v < 6; v++) {          // cae en distinto punto de la onda cada vez
         const [si, no] = f;
         await no(); await espera(350); await soltar(); rampas.length = 0; dif = -Infinity;
-        const t0 = ctx.currentTime; await si(); await espera(450 + 7 * v);
+        const t0 = ctx.currentTime; hecho = ya = NaN; await si(); await espera(450 + 7 * v);
         const [x, de, g] = await soltar(); let mio = 0, donde = 0;
         for (let i = 1; i < x.length - 1; i++) { const q = Math.abs(x[i + 1] - 2 * x[i] + x[i - 1]); if (q > mio) [mio, donde] = [q, i]; pico = Math.max(pico, Math.abs(x[i])); }
         peor = Math.max(peor, mio); const ms = (t) => Math.round((t - t0) * 1000);
         const alto = (i, j) => { let m = 0; for (; i < j; i++) m = Math.max(m, Math.abs(x[i] ?? 0)); return (100 * m).toFixed(0); }, vuelta = Math.round(ctx.sampleRate / 250);
-        detalle.push(`${(100 * mio).toFixed(1)} % a ${ms((de + donde) / ctx.sampleRate)} ms, de ${alto(donde - vuelta, donde)} a ${alto(donde + 1, donde + 1 + vuelta)} de alto, el volumen de ${(g[donde - 1] ?? 0).toFixed(2)} a ${(g[donde + 1] ?? 0).toFixed(2)} [${rampas.map(([v, a, b, p]) => `${v.toFixed(2)}: ${ms(a)}→${ms(b)}, reloj ${Math.round((p + dif - a) * 1000)} atrás`).join(', ')}]`);
+        // Lo que hay debajo del volumen: hasta cuándo sigue callado lo que se acaba de conectar. El volumen bajado no llega a cero, y se puede dividir
+        let calla = 0, calló = 0, seguidos = 0; for (let i = 0; i < x.length; i++) { seguidos = Math.abs(x[i]) < 0.01 * g[i] ? seguidos + 1 : 0; if (seguidos > ctx.sampleRate / 250) { calla = i; calló ||= i - seguidos; } }
+        detalle.push(`${(100 * mio).toFixed(1)} % a ${ms((de + donde) / ctx.sampleRate)} ms, de ${alto(donde - vuelta, donde)} a ${alto(donde + 1, donde + 1 + vuelta)} de alto, el volumen de ${(g[donde - 1] ?? 0).toFixed(2)} a ${(g[donde + 1] ?? 0).toFixed(2)} [${rampas.map(([v, a, b, p]) => `${v.toFixed(2)}: ${ms(a)}→${ms(b)}, reloj ${Math.round((p + dif - a) * 1000)} atrás`).join(', ')}]; puesto a ${ms(hecho)}, contesta a ${ms(ya)}, callado ${calla ? `de ${ms((de + calló) / ctx.sampleRate)} a ${ms((de + calla) / ctx.sampleRate)}` : 'nunca'}`);
       }
       return [peor, pico, detalle];
     }

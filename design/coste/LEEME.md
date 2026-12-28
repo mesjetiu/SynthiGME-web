@@ -529,7 +529,27 @@ Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis 
 
 - Baja 17 puntos en `ritmo` (a mano, 16) y 53 en `secuencia` (a mano, 36). Con tres páginas vale para decir que sigue bajando, no que baje más. `ritmo` se queda en el borde: dos de tres pasan de 100. Ya puestos, 57-58 en las dos.
 - **Los guiones que abren encendidos** (`abriendo`, `huecos`, `sueltos`, y `latencia` con `SONANDO`) esperan ahora a que acabe, y lo dicen en la línea «calor:» (`calor.mjs`): que ha calentado, que se ha cortado o que no ha empezado. Con `APAGADO=1`, lo dice `girar.js`. Las cifras de esos guiones entre la 0.10.0-20261228.022957 y hoy pueden llevar un calentamiento a medias.
-- **Sin medir: Firefox y WebKit.** No me cupo. Queda escrito, **y sin ejecutar ni una vez**, `primer_sonido.mjs`: lee del sistema lo que trabaja el hilo del sonido, sin poner nada en la página, y vale para los tres; Firefox necesita una salida nula.
+- **En Firefox y WebKit también aporta: se deja** (F1e3g3b5, 28-dic-2026, `primer_sonido.mjs`). Lo que trabaja el hilo del sonido, en % de un núcleo; la mediana de cinco páginas (cuatro en Firefox y en `ritmo` sin calentar de WebKit; siete y cuatro en Chromium), alternadas, y entre paréntesis la menor y la mayor. Los % solo se comparan dentro del mismo navegador:
+
+| | El peor tramo de 100 ms al abrir: calentado | sin calentar | Primer segundo: calentado | sin calentar | Ya puesto |
+|---|---|---|---|---|---|
+| Firefox, `ritmo` | 19 (17-20) | 32 (28-33) | 10,2 | 11,1 | 12 |
+| Firefox, `secuencia` | 13 (12-13) | 30 (28-32) | 7,9 | 10,6 | 10 |
+| WebKit, `ritmo` | 28 (19-30) | 33 (29-37) | 13,4 | 15,7 | 14 |
+| WebKit, `secuencia` | 19 (14-22) | 27 (24-30) | 12,9 | 16,2 | 11 |
+| Chromium, `ritmo` | 25 (20-28) | 28 (25-31) | 12,2 | 13,0 | 10 |
+| Chromium, `secuencia` | 21 (19-23) | 33 (31-36) | 11,5 | 13,3 | 10 |
+
+| Lo que cuesta calentar | Primer segundo | El otro | Su peor tramo | Encendido y callado |
+|---|---|---|---|---|
+| Firefox | 13 | 12 | 29 (26-39) | 1,5 |
+| WebKit | 21 | 18 | 40 (25-57) | 2 |
+| Chromium | 9-15 | 11 | 36 (30-41) | 0,2 |
+
+  - **Firefox**: donde más se nota, y sin que se crucen las páginas. **WebKit**: en `secuencia`, claro; en `ritmo` se rozan, y con cinco páginas solo vale decir que apunta a lo mismo.
+  - **Una tecla tocada mientras calienta**: el hilo ya lleva encima lo de `ritmo` puesto (Firefox) o vez y media (WebKit), y al empezar un pico como el de abrir un sonido en frío, o mayor en WebKit. El riesgo de Chromium (F1e3i2a2) está también allí, y lo que se haga con él vale para los tres. La tecla en sí no se ha probado, ni se han contado huecos: esos dos navegadores no los dicen.
+  - **Cargado el ordenador, el sonido de Chromium arranca tarde**: el contexto dice «running» y su reloj sigue parado hasta más de un segundo (`DETALLE=1`). Como calentar cuenta los segundos por el reloj de la página, en seis de quince páginas el primero se le fue sin que el hilo trabajase. En Firefox y WebKit no se ha visto.
+  - **Con otro trabajo en casa** todo el rato (entre dos y cinco núcleos): valen las comparaciones, no las cifras sueltas. Por eso en Chromium la diferencia de `ritmo` sale menor que la conocida; contando colchones enteros, que es lo suyo allí, el peor sale en 18-24 % calentado y 25-29 sin calentar (cuatro páginas de cada). WebKit se cayó en tres páginas, dos sin calentar y una de las otras.
 
     FRENO=5.5 DESPEJA=1 APAGADO=1 CERROJO=<fichero> design/coste/alternadas.sh <salida> 3 "sin|100|@design/coste/girar.js|../../src|SIN_CALENTAR=1" "con|100|@design/coste/girar.js|../../src"
 

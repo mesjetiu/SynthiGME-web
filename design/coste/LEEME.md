@@ -705,10 +705,13 @@ Con `CRONO`, cuatro páginas de cada una: los ms de más en los primeros 900, co
 - **Una variante**: con la separación quieta se da por malo lo apuntado, y con medio segundo quieto no bastaba (un motor al límite se queda así de atrasado: 4 huecos en una página de tres). Ahora, un segundo.
 - **Sin freno**: a 55 ms vuelve igual; a 100, unos 90 ms más tarde; a 12, entre 30 y 110. Tras 45 s callado, a 100 ms, igual.
 - **Se come el principio**: el sonido corre mientras está bajado. `ritmo` y `secuencia` pierden sus primeras notas, hasta que la vuelta se repite (en un aparato que se atasca, entre 0,3 y 0,85 s; en uno que no, menos de una décima). Los de teclado esperan a que se toque; los demás no se han mirado uno a uno. Y antes del silencio puede escaparse un golpecito de unos 10 ms, que ya estaba (con colchones largos, el volumen y los pines llegan en el mismo): ahora queda solo delante.
+  **Desde F1e3i2b3**, el secuenciador corre callado y, en hora ya, vuelve al paso 0; se dejan 0,3 s para que se apague lo de antes y el volumen sube justo antes del primer pulso. Si algo corta la espera, sigue por donde iba. Va
+  directo al módulo: ni la sesión que se graba, ni la sala, ni OSC, ni deshacer lo ven como un gesto. Lo que queda: una sesión que se grabe desde antes de ese primer sonido lleva sus gestos hasta un segundo descolocados respecto al secuenciador.
 - **Firefox y WebKit**: abren, suenan y sin errores de sonido; como siempre, que allí no se mide. En WebKit la página se cae a veces, con lo de antes (2 de 15) y con esto (4 de 15; 1 de 8 cada una al cambiar el orden).
 - **Lo que esto no arregla**: un atasco que llegue después de volver. Con el PC recién arrancado y cargado, una página los tuvo a los 2,2 s; esas diez, no.
 - **Sin medir**: ningún móvil, de oído, el escritorio, encender y abrir en el acto, otros sonidos, y que MIDI u OSC lo corten (solo en los tests).
 
+    ATASCO=400 node design/coste/principio.mjs ritmo,secuencia 55 5     # por qué paso va el secuenciador cuando se empieza a oír, con el hilo del sonido atascado de verdad ese rato
     node design/coste/abre-y-suena.mjs ../../docs     # que nada quede callado: dos seguidos, y la llave a mitad. NAVEGADOR=firefox o webkit
 
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.

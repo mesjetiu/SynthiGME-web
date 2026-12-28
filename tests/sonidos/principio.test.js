@@ -35,6 +35,18 @@ describe('El secuenciador vuelve al principio', () => {
     });
   }
 
+  it('caiga donde caiga en el pulso: el que venía por el cable no cuenta', async () => {
+    const { s, sec } = await corriendo('ritmo', 0.4), malos = [];
+    // De bloque en bloque, más de un periodo del reloj (62 ms)
+    for (let i = 0; i < 26; i++) {
+      s.ctx.pasar(0.4 + i * 128 / FS); await llegan();
+      sec.volverAlPrincipio(s.ctx.currentTime + 0.1); await llegan();
+      s.ctx.pasar(0.09); await llegan();
+      if (sec.marcha.paso !== 0) malos.push(i);
+    }
+    assert.deepEqual(malos, []);
+  });
+
   it('parado, hacia atrás o en una sala, se queda como está', async () => {
     for (const boton of ['stop', 'runReverse']) {
       const { s, sec } = await corriendo('ritmo', 0.4);

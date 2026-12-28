@@ -69,6 +69,8 @@ export function initViewportNavigation({ outer, inner } = {}) {
   // Detectar Firefox (siempre renderiza nítido, no necesita rasterización)
   const isFirefox = /Firefox\/\d+/.test(navigator.userAgent);
   window.__synthIsFirefox = isFirefox;
+  // Safari, y todos los del iPhone y el iPad, que por dentro son el mismo
+  window.__synthIsWebKit = /AppleWebKit\//.test(navigator.userAgent) && !/Chrome\/|Chromium\//.test(navigator.userAgent);
 
   // ─── Rasterización adaptativa (sharp mode) ─────────────────────────────
   // En Chrome/Safari, transform:scale() escala texturas GPU ya rasterizadas

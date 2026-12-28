@@ -138,3 +138,36 @@ describe('al cargar, los valores se ponen de golpe', () => {
     assert.ok(filtro < 1 && altura > 2500, `${[filtro, altura]}`);
   });
 });
+
+/** En WebKit la orden del volumen llega a veces hasta 38 ms tarde, y sin margen la rampa salía ya empezada. */
+describe('conElSonidoBajado, en WebKit', () => {
+  const conMargen = async (webkit) => {
+    const w = globalThis.window, mia = !w;
+    if (mia) globalThis.window = {};
+    window.__synthIsWebKit = webkit;
+    try {
+      const s = await synthiQueSuena(), { gain } = s.engine.masterGains[0], pedido = [], deSerie = gain.setTargetAtTime;
+      gain.setTargetAtTime = function (v, t, tau) { pedido.push([v, t - s.ctx.currentTime]); return deSerie.call(this, v, t, tau); };
+      const p0 = performance.now();
+      await s.engine.conElSonidoBajado(() => { assert.equal(deGolpe(), true); });
+      const tarda = performance.now() - p0;
+      await espera(90);
+      assert.equal(deGolpe(), webkit, 'la marca dura hasta que empieza a subir');
+      await espera(60);
+      assert.equal(deGolpe(), false);
+      assert.deepEqual(pedido.map(([v]) => v), [0, 1]);
+      return { margenes: pedido.map(([, m]) => m), tarda };
+    } finally { if (mia) delete globalThis.window; else delete window.__synthIsWebKit; }
+  };
+
+  it('baja y sube con más margen de lo que tarda la orden, y sin pasar de una décima entre los dos', async () => {
+    const { margenes, tarda } = await conMargen(true);
+    for (const m of margenes) assert.ok(m > 0.04, `con ${m} s`);
+    assert.ok(margenes[0] + margenes[1] < 0.101, `${margenes}`);
+    assert.ok(tarda >= 70, `el patch se pone con el volumen ya bajado, y no a los ${tarda} ms`);
+  });
+
+  it('en Chromium, que la empieza al llegar, sin esperar', async () => {
+    for (const m of (await conMargen(false)).margenes) assert.ok(Math.abs(m) < 0.001, `con ${m} s`);
+  });
+});

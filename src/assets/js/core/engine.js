@@ -38,8 +38,13 @@ export const AUDIO_CONSTANTS = {
  * a donde iría. Chromium y WebKit la empiezan al llegar. Medido en design/coste/LEEME.md.
  */
 export const adelanto = () => (globalThis.window?.__synthIsFirefox ? 0.05 : 0);
-/** Y al apagar con la llave, o al cargar un patch (s): girarla repinta los paneles en la misma tarea, y la rampa no sale hasta que acaba. */
+/** Y al apagar con la llave (s): girarla repinta los paneles en la misma tarea, y la rampa no sale hasta que acaba. */
 export const adelantoDeLaLlave = () => 2 * adelanto();
+/**
+ * Y al cargar un patch (s). En WebKit, aunque la hora sea buena, la orden llega a veces hasta 38 ms después, y allí la rampa
+ * también sale ya empezada: el volumen iba de 0 a casi todo de una muestra a otra (design/coste/LEEME.md, F1i5).
+ */
+const adelantoAlCargar = () => adelantoDeLaLlave() || (globalThis.window?.__synthIsWebKit ? 0.05 : 0);
 
 /**
  * La hora del hilo del sonido, para una rampa que no puede llegar tarde. En Firefox `currentTime` se atrasa lo que esté
@@ -1216,7 +1221,7 @@ export class AudioEngine {
       try { return await cambiar(); } finally { alAcabar(); }
     }
     // Sin setParamSmooth, que con la marca puesta lo cambiaría de golpe
-    const reloj = relojDelSonido(ctx), margen = adelantoDeLaLlave();
+    const reloj = relojDelSonido(ctx), margen = adelantoAlCargar();
     const llevar = (valor, ramp, noAntes = 0) => {
       const cuando = Math.max(reloj() + margen, noAntes);
       for (const { gain } of this.masterGains) {
@@ -1225,7 +1230,7 @@ export class AudioEngine {
       }
     };
     const espera = (ms) => new Promise((r) => { setTimeout(r, ms); });
-    if (margen) for (let i = 0; i < 4; i++) { await espera(10); reloj(); }   // hasta verlo en hora
+    if (adelanto()) for (let i = 0; i < 4; i++) { await espera(10); reloj(); }   // hasta verlo en hora
     llevar(0, 0.003);
     await espera(25 + 1000 * margen);
     setDeGolpe(true);

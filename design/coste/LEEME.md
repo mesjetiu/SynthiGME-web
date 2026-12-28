@@ -330,7 +330,7 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
     CRONO=<fichero> …; node design/coste/corrido.mjs <fichero>-0-antes.json      # qué código ha corrido al calentar
     node design/coste/peores.mjs <lo que sacan, con «== <condición> · colchón <ms> · carga <n>» delante de cada página>
 
-**Escrito a mano, no llega: no se ha publicado** (F1e3f1, 27-dic-2026). Está entero en `calentar_a_mano.patch` (`git apply design/coste/calentar_a_mano.patch`): `utils/calentar.js`, los sitios que lo cortan, el `stop` del canal de salida y los tests. Veintiuna copias, con lo que llevan grabado `ritmo` y `secuencia`, un segundo cada una, al girar la llave (`girar.js`). El mismo banco: 93 ms, freno a 3,6, páginas nuevas y alternadas; el peor de los primeros catorce colchones:
+**Escrito a mano, no llega: no se ha publicado** (F1e3f1, 27-dic-2026). Ya está en `src/` (F1e3g3b2): `utils/calentar.js`, los sitios que lo cortan, el `stop` del canal de salida y los tests. Veintiuna copias, con lo que llevan grabado `ritmo` y `secuencia`, un segundo cada una, al girar la llave (`girar.js`). El mismo banco: 93 ms, freno a 3,6, páginas nuevas y alternadas; el peor de los primeros catorce colchones:
 
 | Tanda | Antes de abrirlos | `ritmo` | media | `secuencia`, detrás | media |
 |---|---|---|---|---|---|
@@ -352,7 +352,7 @@ Huecos en un minuto (`viento` y `pizzicato` no llevan secuenciador):
 - **Con «Encender al abrir»** no calentaba; ahora sí (F1e3g3a).
 - **Sin medir**: la memoria, el reposo cinco segundos después, encender con `ritmo` ya puesto, si las copias se liberan, Firefox, WebKit y el escritorio.
 
-    ANTES=@design/coste/girar.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100      # con el parche puesto; con A_MEDIAS=<ms>, sin esperar a que acabe
+    ANTES=@design/coste/girar.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100      # con A_MEDIAS=<ms>, sin esperar a que acabe
 
 **El techo: con el atasco quitado, qué colchón aguantaría** (F1e3g1, 27-dic-2026). Chromium, freno a 3,6, páginas nuevas, ocho de cada, alternadas; la web, la de a10f935e en todas. El peor de los primeros catorce colchones, en % de lo que dura; las copias son las apuntadas (`usado.js`):
 
@@ -423,13 +423,13 @@ Los huecos, y los colchones que llegan tarde cuando ya ha pasado lo de abrir (de
   Huecos, cero en todas; ya puestos, 45-47; otros procesos, de 0 a 14 % de un núcleo.
 
 - **`secuencia` llega a lo de las apuntadas** (67 y 65), y `ritmo` no pierde nada (75 y 73). Son 14 copias en vez de 21. No ha hecho falta partir lo apuntado.
-- **La receta**, ya en `calentar_a_mano.patch` (`pasar()`): al segundo de `ritmo`, con sus módulos vivos, se llevan los mandos a los de `secuencia` por rampa (el bombo pasa a ser la voz aguda; el filtro de la caja, el de la grave; ruidos, platillo y tercera envolvente, a cero), se quitan todos los pines, se duerme todo con `setDormant`, y a los 10 ms se ponen los pines nuevos, nace el eco, arranca el secuenciador y despierta lo que suena. Es lo que hace la aplicación, en el mismo orden.
+- **La receta**, ya en `utils/calentar.js` (`pasar()`): al segundo de `ritmo`, con sus módulos vivos, se llevan los mandos a los de `secuencia` por rampa (el bombo pasa a ser la voz aguda; el filtro de la caja, el de la grave; ruidos, platillo y tercera envolvente, a cero), se quitan todos los pines, se duerme todo con `setDormant`, y a los 10 ms se ponen los pines nuevos, nace el eco, arranca el secuenciador y despierta lo que suena. Es lo que hace la aplicación, en el mismo orden.
 - **Qué parte de eso cuenta, sin separar**: van juntos dormir y despertar, quedarse sin entradas, los mandos que bajan a cero y algún valor distinto (la envolvente de la voz aguda saca también su voltaje).
 - **Con reservas**: es una tanda, y tres de las ocho de `secuencia` siguen en 77-86, cosa que con las apuntadas no pasa. Entre 82 y 67 la casualidad daría algo así una o dos veces de cada cien.
 - **Los tests del parche**: fallaban 16 de 37. Pasan todos desde F1e3g3a, aquí debajo.
 - **Sin medir**: girando la llave (con la receta de antes daba igual); el texto final del parche, que es el medido con dos retoques que no cambian nada y solo se ha comprobado que suena; cortarlo justo en los 10 ms del paso; otros colchones, otros sonidos, Firefox, WebKit, el escritorio y ningún móvil.
 
-    ANTES=@design/coste/mano.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100      # con el parche puesto
+    ANTES=@design/coste/mano.js FRENO=3.6 node design/coste/abriendo.mjs ../../src ritmo,secuencia 100
 
 **El corte, de fiar: el arreglo queda listo en el parche, sin publicar** (F1e3g3a, 27-dic-2026).
 
@@ -442,7 +442,7 @@ Los huecos, y los colchones que llegan tarde cuando ya ha pasado lo de abrir (de
 - **Desde F1g4a los pines de la aplicación van derechos al worklet**, sin ganancia en medio; en las copias siguen llevándola. Lo medido es de antes: al repetir las ocho páginas, si sale peor, empezar por ahí.
 - **Le queda a F1e3g3b**: las ocho páginas girando la llave (la cadena es la misma, pero no se ha vuelto a medir), lo que añade al encendido, la memoria, el gasto en reposo, Firefox, WebKit y el escritorio, y publicar. **Ojo**: los guiones y `test:audio` abren el Synthi encendido, y con el parche ahora también calientan los dos primeros segundos; las medidas «en frío» necesitan esperar o cortarlo.
 
-    node design/coste/cortando.mjs      # con el parche puesto; SOLO=<texto>, un caso
+    node design/coste/cortando.mjs      # SOLO=<texto>, un caso
 
 **Medido girando la llave: sí, se publica** (F1e3g3b1, 28-dic-2026). El parche tal como estaba, sobre aa66fdd9, contra el mismo código sin él; colchón de 102 ms; páginas nuevas, alternadas, **abiertas apagadas y girando la llave en las dos** (`APAGADO=1`). El peor de los primeros catorce colchones, en %:
 
@@ -479,6 +479,21 @@ Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis 
 
     FRENO=5.5 DESPEJA=1 APAGADO=1 CERROJO=<fichero> design/coste/alternadas.sh <salida> 8 "sin|100|@design/coste/girar.js|<web>" "con|100|@design/coste/girar.js|<web con el parche>"
     node design/coste/encendiendo.mjs <web> 4 40
+
+**En `src/`, probado en los navegadores y en el escritorio; sin publicar** (F1e3g3b2, 28-dic-2026). `calentando.mjs`, seis casos sobre la aplicación compilada, con una tarjeta de prueba (`design/multicanal/aplicacion/banco.sh`) que graba lo que sale. `npm test`, 6410 de 6410.
+
+| | Copias (la llave, sin tocar) | Sale mientras calienta | «ritmo», después | Lo que ha salido mal |
+|---|---|---|---|---|
+| Chromium | 14, y se paran 14 | 0, también en la tarjeta | suena en los cinco casos que llegan | **«Encender al abrir» con un toque en la pared: en 20 s no empieza a calentar.** Sin mirar por qué; `cortando.mjs`, con el gesto fingido, sí lo daba por bueno |
+| Firefox | 14 y 14 | 0 y 0 | suena en los seis | Un error de `setPointerCapture`, con el dedo inventado del guion |
+| WebKit | 14; paradas contadas, 0 (2 de 14 en un caso) | 0 y 0 | suena en los seis | **No está probado que se paren.** Desconectadas sí quedan. Puede ser la cuenta del guion, que cambia el `postMessage` de cada puerto y WebKit puede perderlo: sin comprobar |
+| Escritorio, estéreo | 14 y 14 | 0 y 0 | suena en los seis | Solo el aviso de MIDI, que en esta máquina no hay |
+| Escritorio, 16 canales | 14 y 14 | **1e-10 a la salida y 8e-11 en la tarjeta** (unos -200 dB): no es cero | suena en los seis | Lo mismo del MIDI. De quién es ese resto, sin mirar: falta grabar el reposo sin copias |
+
+- Al tocar un mando o una tecla, las copias se sueltan en menos de 1 ms donde se ha visto; al quitar la llave, en 12-17. Apagar y volver a girar no las repite, y el sonido sigue.
+- **Le falta**: los tres puntos en negrita; las dos o tres páginas en el banco corregido; mirar qué guiones miden dentro de los dos segundos (`abriendo.mjs`, `huecos.mjs`, `latencia.mjs` y `sueltos.mjs` esperan menos; `test:audio` no abre la aplicación); si en Firefox y WebKit aporta algo, que solo se ha visto que no estorba; publicar y comprobarlo en Pages.
+
+    BANCO=<carpeta con pw/>; . design/multicanal/aplicacion/banco.sh; arranca; node design/coste/calentando.mjs; para      # NAVEGADOR=, ESCRITORIO=<perfil>, CANALES=1, SOLO=<texto>
 
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 

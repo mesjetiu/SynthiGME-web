@@ -1558,10 +1558,10 @@ export class AudioEngine {
       }
     };
 
-    // Suelo y techo del margen en que está (HI o LO)
+    // Suelo y techo del margen en que está (HI o LO). El suelo, el último: con él salta el worklet a la frecuencia nueva
     node.setFrequencyLimits = ({ min, max }) => {
-      node.parameters.get('minFrequency').setValueAtTime(min, ctx.currentTime);
       node.parameters.get('maxFrequency').setValueAtTime(max, ctx.currentTime);
+      node.parameters.get('minFrequency').setValueAtTime(min, ctx.currentTime);
     };
 
     node.setPulseWidth = (value, ramp = smoothingTime) => {

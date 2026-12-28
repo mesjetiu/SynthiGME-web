@@ -1443,8 +1443,10 @@ class App {
     // Actualizar frecuencia en el worklet multiOsc (única fase maestra)
     // ramp > 0: rampa suave para knob manual; ramp = 0: instantáneo para CV
     if (node.multiOsc.setFrequency) {
-      node.multiOsc.setFrequencyLimits?.(limitesDeFrecuencia(isRangeLow));
+      // El margen, detrás: es lo que le dice al worklet que salte, a la frecuencia que ya tenga. Al revés, si el sonido
+      // coge un bloque entre las dos órdenes, salta a la de antes y se desliza a la nueva
       node.multiOsc.setFrequency(freq, ramp);
+      node.multiOsc.setFrequencyLimits?.(limitesDeFrecuencia(isRangeLow));
     }
   }
   

@@ -253,7 +253,11 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
     const izq = outputs[2][0];
     const der = outputs[3][0];
 
-    if (Math.abs(parameters.filtro[0] - this.filtro.posicion) > 1e-5) this.ponerFiltro(parameters.filtro[0]);
+    // El filtro, girando: muestra a muestra. De bloque en bloque, el nudo S salta con cada giro y se oye
+    const vaFiltro = parameters.filtro[0];
+    let gira = Math.abs(vaFiltro - this.filtro.posicion) > 1e-5;
+    if (gira && Number.isNaN(this.fader)) { this.ponerFiltro(vaFiltro); gira = false; }   // recién despierto: de golpe
+    const dFiltro = (vaFiltro - this.filtro.posicion) / n;
     const pan = parameters.pan[0];
     let gI = this.izq;
     let gD = this.der;
@@ -297,6 +301,7 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
 
       c10 += aC10 * (v5 - c10);
       abierto += dAbierto;
+      if (gira) filtro.poner(i === n - 1 ? vaFiltro : filtro.posicion + dFiltro);
       const v6 = ic6.pasar(2 * abierto * filtro.pasar(v5 - c10));
       c14 += aC14 * (v6 - c14);
       const s = (v6 - c14) * aSalida;
@@ -313,6 +318,7 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
     ic5.sanear();
     ic6.sanear();
     filtro.sanear();
+    if (gira) this.ponerFiltro(vaFiltro);
     this.medir(vuelta, n);
     return true;
   }

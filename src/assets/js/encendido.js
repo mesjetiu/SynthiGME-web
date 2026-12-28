@@ -59,13 +59,19 @@ export async function encender() {
 /**
  * Que el primer sonido no se atasque (utils/calentar.js). También al abrir, si se abre encendido: entonces `listo` llega con
  * el primer toque. No se espera: el Synthi ya está encendido.
+ *
+ * Con pines puestos, no: hay un montaje listo para tocar, y calentar deja al sonido con retraso, que en un aparato justo cae
+ * encima de la primera nota (design/coste/LEEME.md, «La primera tecla no se atasca»). Se mira al ir a empezar, que la sesión
+ * se recupera mientras tanto. No se da por hecho: sin pines, la próxima vez que se gire la llave sí se calienta.
  * @param {Promise} listo - el arranque del sonido
  */
 export function calentarAlSonar(listo) {
   if (!app || !isEncendido()) return;
   const { engine } = app;
-  calentarCuando(listo, () => (isEncendido() && engine.workletReady ? engine.audioCtx : null));
+  calentarCuando(listo, () => (isEncendido() && engine.workletReady && !hayPines() ? engine.audioCtx : null));
 }
+
+const hayPines = () => [app.largeMatrixAudio, app.largeMatrixControl].some(m => m?.pinesPuestos().length);
 
 export async function apagar() {
   if (!app || !isEncendido()) return;

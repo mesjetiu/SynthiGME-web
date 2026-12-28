@@ -293,6 +293,39 @@ describe('Al encender', () => {
     assert.equal(nodos.length, 0);
   });
 
+  for (const matriz of ['largeMatrixAudio', 'largeMatrixControl']) {
+    it(`con pines puestos (${matriz}) no calienta: el retraso caería encima de la primera nota`, async () => {
+      const { app } = synthi();
+      let pines = [];
+      app.largeMatrixAudio = app.largeMatrixControl = { pinesPuestos: () => [] };
+      app[matriz] = { pinesPuestos: () => pines };
+      abrirApagado();
+      const girando = encender();
+      pines = [[0, 0, 'WHITE']];   // la sesión llega con la llave ya girada: se mira al ir a empezar
+      await girando;
+      await vueltas();
+      assert.equal(nodos.length, 0);
+      assert.equal(escuchas(), 0, 'y no se queda esperando');
+      // Quitados, la próxima vez sí
+      pines = [];
+      setEncendido(false);
+      await encender();
+      await vueltas();
+      assert.ok(worklets().length > 0);
+    });
+
+    it(`«Encender al abrir», con pines puestos (${matriz}): tampoco`, async () => {
+      setEncenderAlAbrir(true);
+      const s = synthi();
+      s.app.largeMatrixAudio = s.app.largeMatrixControl = { pinesPuestos: () => [] };
+      s.app[matriz] = { pinesPuestos: () => [[0, 0, 'WHITE']] };
+      abrirApagado();
+      calentarAlSonar(s.app.ensureAudio());
+      await primerToque(s, 'button');
+      assert.equal(nodos.length, 0);
+    });
+  }
+
   it('si falla al calentar, se enciende como siempre y queda dicho', async () => {
     const { engine } = synthi(), dicho = mock.method(console, 'error', () => {}), De = globalThis.AudioWorkletNode;
     abrirApagado();

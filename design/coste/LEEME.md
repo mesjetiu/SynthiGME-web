@@ -685,6 +685,35 @@ Y la aplicación entera, hilo del sonido, mediana de seis tandas (cinco alternad
 - **Lo que queda en el filtro cambiaría algo el sonido, y no se ha hecho.** Con Response por encima de cero, el lazo se resuelve en dos vueltas de Newton casi siempre (en el paso alto oscilando, tres). Adivinando mejor el primer valor, bastaría a menudo una:
   casi la mitad del filtro. Pero el resto que se deja sin resolver sería otro, del orden de una cienmilésima de voltio: unos −105 dB, como la última vez que se tocó el lazo. Es una estimación, sin probar. Lo ha de decidir quien lo oye.
 
+## Las envolventes, sin cambiar una muestra (27-dic-2026)
+
+Una envolvente sola, en Node, antes y ahora alternadas (mediana de 15 tandas, en µs por bloque de 128; 26,7 son un 1 % de un núcleo):
+
+| | Antes | Ahora |
+|---|---|---|
+| Como en `ritmo`: golpes con la llave, y ceros en el resto de tomas | 11,3 | **8,0** |
+| Repitiendo sola, con señal | 11,1 | **7,2** |
+| Nota sostenida, con señal | 8,8 | **5,8** |
+| Quieta, y pasa señal | 8,1 | **3,4** |
+| Con la llave, sin señal | 7,6 | **3,9** |
+| Disparada por el sonido | 11,4 | **7,6** |
+| Las cinco tensiones del panel 6 moviéndose | 24,6 | **16,1** |
+| Quieta, todo a ceros | 1,8 | 1,6 |
+
+Con `worklets.mjs`, tres veces cada una: en `normal`, cada envolvente de 0,23 a 0,17 % de un núcleo; en `tope`, de 0,48 a 0,34.
+
+**Dentro de la aplicación, con `ritmo`** (`dentro.mjs` y `aplicacion.mjs`, cinco tandas alternadas en Chromium): cada una, de 11,4 a 7,8 µs; las tres, de 34 a **23,5**; lo que suman los `process()`, de 200 a 178. **El hilo entero no lo nota**: 11,0 y
+10,6 % de un núcleo, dentro de lo que baila la medida.
+
+**Visto y sin aclarar**: en una de las cinco páginas de ahora no corrían ni los ruidos ni los filtros (los `process()`, 71 µs), y en ninguna de las cinco de antes. En seis páginas más (tres y tres), completas. La envolvente no manda sobre los que van
+delante, y contesta y avisa igual que la de antes, así que no parece suyo; pero no se ha encontrado la causa.
+
+- **Qué sobraba**: en cada muestra se repasaban los dos biestables, los umbrales y las tensiones de control, y casi nunca cambian. Ahora el bloque va en tres pasadas (el detector de puerta, la curva y el VCA), y en la curva solo se mira todo
+  en las muestras en que algo cambia; entre medias (`tramo`) es una exponencial.
+- **Suena igual**: `tests/worklets/suenaIgual.test.js`, contra la de antes congelada, sin tolerancia, con los avisos del piloto en el mismo bloque; y `worklets.mjs --comparar`, idéntica en `normal` y a tope.
+- **Lo que queda y cambiaría el sonido, sin hacer**: la exponencial del VCA, una por muestra mientras la envolvente se mueve. Es lo que va de «quieta, y pasa señal» (3,4) a «con la llave y señal» (7,1): hasta unos 3 µs de los 8. De una tabla
+  saldría más barata, con otro redondeo; ni probado ni medido cuánto se apartaría.
+
 ## Cada módulo
 
 Uno solo, sin contar lo que pone el navegador. «Antes», donde ha cambiado.

@@ -155,8 +155,9 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     };
   }
 
-  mensaje({ type, value }) {
+  mensaje({ type, value, deGolpe }) {
     this.quieta = false;
+    if (deGolpe) this.nivelEnvYa = NaN;   // al cargar un patch, los niveles se estrenan
     const { vcc, delay } = this.c;
     const dial = () => entre(value, 0, 10) / 10;
     switch (type) {

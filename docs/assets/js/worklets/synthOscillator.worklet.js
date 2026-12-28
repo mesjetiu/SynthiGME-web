@@ -116,6 +116,7 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     // El primer process() los iguala a lo que valgan los parámetros: si no, el
     // arranque sería un barrido hacia ellos.
     this._smoothInitialized = false;
+    this._sinSuavizar = 0;             // bloques que quedan sin suavizar, al cargar un patch
     this._blocks = {};                 // cada mando ya suavizado, las muestras de este bloque
     this._hz = new Float64Array(128);
 
@@ -139,6 +140,9 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
         this.waveform = data.waveform;
       } else if (data.type === 'setMode') {
         this.mode = data.mode;
+      } else if (data.type === 'deGolpe') {
+        // Dura lo que dure la carga, y 50 ms más por si algún valor llega detrás del aviso
+        this._sinSuavizar = data.si ? Infinity : Math.ceil(0.05 * sampleRate / 128);
       } else if (data.type === 'setDormant') {
         // Dormido no se suavizan los parámetros: al despertar se parte de lo
         // que valen ahora, sin barrer desde la frecuencia que tenía antes.
@@ -433,7 +437,8 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
 
     const numSamples = outputs[0]?.[0]?.length || 128;
 
-    if (!this._smoothInitialized) {
+    if (!this._smoothInitialized || this._sinSuavizar > 0) {
+      if (this._sinSuavizar > 0) this._sinSuavizar--;
       this._initSmoothedFromParams(parameters);
     }
 

@@ -79,6 +79,7 @@ describe('Las rampas en Firefox', () => {
     }
     // En engine.js, la suya, la de la llave, que aún salta en Firefox (F1h2c), y las 11 de los osciladores: su worklet las
     // suaviza y no saltan, así que adelantarlas solo los haría contestar más tarde
-    assert.deepEqual(sueltas, [['core/engine.js', 13]]);
+    // En calentar.js, las de las copias calladas: van a una ganancia a cero, y un salto suyo no sale por ningún sitio
+    assert.deepEqual(sueltas.sort(), [['core/engine.js', 13], ['utils/calentar.js', 4]]);
   });
 });

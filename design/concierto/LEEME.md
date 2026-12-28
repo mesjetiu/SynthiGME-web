@@ -70,3 +70,41 @@ Con `FRENO=4 DESPEJA=1`, un minuto de cada: salen huecos y se cuentan, también 
 - Mover la vista, cargar un patch propio, grabar, entrar y salir gente a mitad.
 - La culpa es por coincidencia en el tiempo: dice qué mirar, no qué lo causa.
 - El freno (`FRENO=4`) solo vale si el que suena está en el mismo ordenador que el guion. Sin él, los que tocan le quitan sitio: es otra carga que la de un concierto, donde cada uno trae su aparato.
+
+## `crece.mjs`: ¿crece algo sin parar al tocar mucho rato? (28-dic-2026)
+
+**Con el Synthi sonando, no. Apagado, sí, pero se limpia al encender.** En diez minutos con tres tocando, los nodos de audio del que suena habían pasado de 186 a 309 y los de la página de 32.084 a 40.822. Repetido cada gesto por separado cientos de veces y contando con la basura recogida, lo del que
+suena sube al principio y se queda quieto. No se ha tocado nada en el Synthi.
+
+| Gesto (veces) | Nodos de audio: antes → a la mitad → al final | Lo que crecen por cada cien, en la segunda mitad |
+|---|---|---|
+| nada (30 s) | 183 → 183 → 183 | 0 |
+| el mismo mando (300) | 183 → 187 → 187 | 0 |
+| mandos al azar (300) | 183 → 227 → 227 | 0 |
+| el mismo pin, poner y quitar (300) | 183 → 187 → 187 | 0 |
+| pines al azar (1.000) | 183 → 312 → 312 | 0 |
+| frase en un teclado (300) | 183 → 193 → 193 | 0 |
+| joystick (300) | 183 → 183 → 183 | 0 |
+| ventana, maximizar y cerrar (120) | 183 → 183 → 183 | 0 |
+| secuenciador, arrancar y parar (120) | 183 → 183 → 183 | 0 |
+| otro sonido y volver (48) | 183 → 202 → 202 | 0 |
+| **En sala, con otro aparato**: mandos (300), pines (480), teclado (300), joystick (180), sonidos (48), el mismo mando (480) | lo mismo que sin sala | 0 |
+| **Synthi apagado**: mandos al azar (300) | 179 → 223 → 223 | 0 |
+| **Synthi apagado**: pines al azar (400) | 179 → 467 → 721 | **106** |
+| **Synthi apagado**: otro sonido y volver (48) | 179 → 795 → 1.397 | **2.508** |
+
+- **Los nodos de audio de más son módulos que se estrenan**: osciladores, filtros y demás se crean la primera vez que un pin o un mando los toca, una vez cada uno, y se quedan. Con pines al azar el tope son 312, y ahí siguen de los 500 a los
+  1.000. **No gastan sonido**: al quitar el pin se duermen, y lo dormido sale del grafo (`design/coste/LEEME.md`); despiertos quedan los mismos 12 del principio.
+- **Con el Synthi apagado, los nodos sueltos no se borran**: uno por pin quitado y unos 25 por cada sonido abierto y vuelto. No los retiene el Synthi, que los suelta igual (de los nacidos en las dos últimas vueltas solo guarda 15, los pines
+  puestos): el navegador deja de borrarlos mientras el sonido está parado. Al encender, con 32 sonidos encima, pasan de 984 a 198; con 320 pines puestos y quitados, de 503 a 183. Le toca a quien va en «solo mandos», que no suena; parado, no gastan sonido.
+- **Los de la página van y vienen**: según el momento salen entre 31.800 y 52.800 aun recogida la basura, también antes de tocar nada, y vuelven a unos 32.000. Lo que de verdad se queda son unas cien piezas, una vez por mando: de 5.664 a 5.769 en 560 mandos al azar, y las últimas 160 veces ya solo tres.
+- **La memoria** baila más o menos 1 MB entre vueltas. En los mil pines sube 0,06 MB por cada cien, y una parte ha de ser la lista que el guion lleva de sus propios gestos (sin separar).
+
+    node design/concierto/crece.mjs <salida>.jsonl pines 6 50            # un gesto, seis vueltas de cincuenta
+    SALA=1 node design/concierto/crece.mjs <salida>.jsonl girar 6 50     # en sala, con otro aparato que mira
+    APAGADO=1 ENCIENDE=1 PRISA=3 node design/concierto/crece.mjs <salida>.jsonl sonido 4 8   # apagado, y qué queda al encender
+    QUIEN=todo PRISA=12 node design/concierto/crece.mjs <salida>.jsonl pines 3 130   # y quién ha creado lo que queda
+
+Con el ordenador ocupado también vale: no mide tiempos. Con menos de unas 300 veces, los pines y los mandos al azar aún están estrenando cosas y parece que crecen.
+
+**Sin probar**: una hora seguida de verdad, si se oye algo al encender con miles de nodos por borrar, Firefox y WebKit, y la memoria que el navegador gasta fuera de JavaScript (la de los worklets y la gráfica).

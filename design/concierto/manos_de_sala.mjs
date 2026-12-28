@@ -18,13 +18,13 @@ export function plan({ semilla = 1, manos, minutos, porMinuto = 20, cadaCaro = 4
 }
 
 /** Lo que se mete en la página. Cada gesto apunta en `gestos` [qué, empieza, acaba, detalle], a la hora de su ordenador. */
-function MANOS({ base, otros }) {
-  const app = window._synthApp, mandos = window.__sala_mandos.mandosDe(app), espera = (ms) => new Promise(r => setTimeout(r, ms));
+function MANOS({ base, otros, prisa = 1 }) {
+  const app = window._synthApp, mandos = window.__sala_mandos.mandosDe(app), espera = (ms) => new Promise(r => setTimeout(r, ms / prisa));   // `prisa`: para repetir mucho sin medir tiempos (crece.mjs)
   const M = window.__manos = { gestos: [], fallos: [], mandos };
   const apunta = async (que, detalle, fn) => { const g = [que, Date.now(), 0, detalle]; M.gestos.push(g); try { await fn(g); } catch (e) { M.fallos.push(`${que} ${detalle}: ${e.message}`); } g[2] = Date.now(); };
   const giran = [...mandos].filter(([k, m]) => /^(osc\/\d+\/(pulse|sine|triangle|sawtooth|frequency)|(lp|hp)\/\d\/|salida\/\d\/(level|filter|pan))/.test(k) && typeof m.leer() === 'number').map(([k]) => k);
   // Por reloj y no por pasos: si la página va cargada, un dedo da menos pasos, no tarda más
-  const recorre = async (ms, fn) => { const t0 = performance.now(); let x = 0; while (x < 1) { x = Math.min(1, (performance.now() - t0) / ms); fn(x); await espera(33); } };
+  const recorre = async (ms, fn) => { const t0 = performance.now(); let x = 0; while (x < 1) { x = Math.min(1, (performance.now() - t0) * prisa / ms); fn(x); await espera(33); } };
   // Un dedo que no existe no se puede capturar: que no lance
   for (const f of ['setPointerCapture', 'releasePointerCapture']) { const real = Element.prototype[f]; Element.prototype[f] = function (id) { if (id < 9000) return real.call(this, id); }; }
   let dedo = 9000;

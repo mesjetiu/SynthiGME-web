@@ -578,7 +578,7 @@ Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis 
 | La segunda vez en la página (3) | 42 · 22 · -19 | 13 · 8 · -11 | 11 · 5 · 0 | 8 · 5 · 0 | 0 · 0 · 0 |
 
 - **La causa**: falta haber usado los módulos de verdad de la aplicación. **Descartado que sea crearlos**: los constructores suman unos 10 ms, y creados de antemano los huecos siguen en las cinco. Las copias de hoy no tocan lo que se va entre módulos (igual que en frío), y eso es lo mayor.
-- **Sin separar, y decide el arreglo**: los de verdad sonaron 5 s cada uno y las copias de hoy, 1. Puede que baste con más tiempo de copias. La tanda que lo separaba coincidió con otro trabajo en el PC y se tiró.
+- **Sin separar aquí, y decide el arreglo** (separado en F1e3i2a, justo debajo): los de verdad sonaron 5 s cada uno y las copias de hoy, 1. Puede que baste con más tiempo de copias. La tanda que lo separaba coincidió con otro trabajo en el PC y se tiró.
 - **Cuidado**: con `CRONO` salen menos huecos (tres páginas de ocho; sin él, siete de siete). En la segunda tabla valen los ms, que entre «hoy» y «abiertos» no se pisan; los ceros de «abiertos» solos no prueban nada. De esa fila se ha quitado una página con el PC ocupado (0 huecos).
 - **Sin probar**: qué tiene lo que se va entre módulos (conexiones, memoria, motor), otros sonidos, otros colchones con `OYE`, Firefox, WebKit, el escritorio y ningún móvil.
 - **Lo que merece la pena**: quedarse en 73 ms, que no lo necesita. Bajar a 55 pide F1e3i2, por este orden: (1) alargar las copias, si el control dice que basta: es cambiar un número, y lo que arriesga es que se abra un sonido antes de que acabe y pillarlo a medias; (2) si no, tener el volumen bajado hasta alcanzar el
@@ -586,6 +586,38 @@ Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis 
 
     OYE=1 FRENO=7 DESPEJA=1 APAGADO=1 CERROJO=<fichero> design/coste/alternadas.sh <salida> 5 "ritmo|55|@design/coste/girar.js|../../src|SONIDOS=ritmo:20,secuencia,viento" "viento|55|@design/coste/girar.js|../../src|SONIDOS=viento,ritmo:20,secuencia"
     # El control: (a) copia de src con CADA_UNA_MS = 5000 y «globalThis.A_MEDIAS = 10600;» delante de girar.js; (b) girar.js + «globalThis.CUANTO = 1000;» + tope.js, juntos en un fichero
+
+**Copias más largas no bastan; los sonidos de verdad, sí** (F1e3i2a, 28-dic-2026). El control que faltaba, en otro PC de sobremesa con Linux, más rápido y casi libre (lo demás, un 15 % de un núcleo, y nunca en el del sonido). A 55 ms, girando la llave, `OYE=1`, `DESPEJA=1`, versiones alternadas y páginas nuevas; cada una, 7,6-8,2 veces más despacio:
+
+| El primero de la página | Hoy (copias de 1 s) | Copias de 5 s | Hoy, y abiertos de verdad 1 s, callados |
+|---|---|---|---|
+| `ritmo`, huecos en diez páginas | 20 · 6 · 5 · 6 · 1 · 11 · 2 · 34 · 0 · 22 | 0 · 13 · 0 · 0 · 9 · 10 · 7 · 5 · 6 · 11 | **0 en las diez** |
+| `ritmo`, el peor colchón (%) | 134-170 | 134-176 | 92-140 |
+| `viento`, huecos en diez páginas | 0 en las diez | 0 en las diez | 0 en las diez |
+| `viento`, el peor colchón (%) | 105-132 | 103-149 | **90-101** |
+| `ritmo` a 44 ms, cinco páginas | 4 · 5 · 11 · 8 · 8 | sin medir | **0 en las cinco** (peor colchón, 103-133) |
+
+Con `CRONO`, cuatro páginas de cada una: los ms de más en los primeros 900, como en la tabla de arriba (salen también huecos: 11 · 5 · 9 · 10, 10 · 4 · 3 · 11 y ninguno):
+
+| `ritmo` | En total | Entre módulos | Filtros | Canales de salida |
+|---|---|---|---|---|
+| Hoy | 244 · 145 · 198 · 220 | 78 · 25 · 82 · 84 | 73 · 38 · 58 · 52 | 35 · 39 · 30 · 51 |
+| Copias de 5 s | 149 · 186 · 141 · 166 | 57 · 83 · 45 · 47 | 30 · 14 · 43 · 49 | 36 · 32 · 20 · 33 |
+| Abiertos de verdad 1 s | entre -31 y 41 | -45 · 45 · 7 · 24 | 6 · -18 · -11 · 10 | -5 · -8 · -6 · 3 |
+
+- **No es cuestión de tiempo**: con cinco veces más, las copias fallan en siete páginas de diez, en vez de nueve. Bajan algo los filtros; lo de entre módulos, casi nada. No se han probado 2 ni 3 s, que solo tenían sentido si 5 llegaban a cero.
+- **Usar los de verdad lo quita todo**, y no solo a lo que ya se ha abierto: se abren `ritmo` y `secuencia`, y `viento`, que no, también baja.
+- **El freno**: 7,5, con el otro hilo del mismo núcleo ocupado siempre (`PAREJA=13` y un proceso dando vueltas ahí). Sin ocuparlo se metía otro programa y la medida bailaba; las páginas de antes de arreglarlo no cuentan. Con 5,5 y 6,5, hoy no falla; con 10 se ahoga también ya puesto.
+- `tope.js` soltaba también la escucha de `OYE`, y no se sabía si se perdía sonido. Arreglado.
+- **Lo que NO se ha podido separar**: qué tienen los de verdad que no tengan las copias (el grafo entero, sus conexiones, sus mensajes). Y `viento` no da huecos allí ni con lo de hoy, así que sus ceros no prueban nada; lo que vale es su peor colchón. **Sin medir**: los teclados tocados sin haber abierto antes ningún sonido, que es para lo que se quiere; otros sonidos los primeros, Firefox, WebKit, el escritorio y ningún móvil.
+- **Lo que haría F1e3i2b: el volumen bajado hasta alcanzar el retraso**, solo en el primer sonido de la página y con menos de 73 ms. No alarga la llave ni depende de esperar a nada. Cuesta que ese sonido salga más tarde: con lo de hoy, el último hueco acaba entre 0,4 y 2,3 s después de pedirlo (la mitad, antes de 0,7). Riesgo: no dar por alcanzado
+  un retraso que sigue, o quedarse callado; hace falta un tope de tiempo. Antes, medir qué pasa con la primera tecla sin sonido abierto: ahí callar se notaría como latencia.
+- **Abrirlos de verdad al girar la llave** es lo único que lo ha dejado en cero, pero sigue sin convencer: son 2 s de copias, 2 de sonidos y volver a dejarlo como estaba (en la prueba, otros 3 s, sin mirar cuántos hacen falta). Si alguien toca o abre algo antes, hay que deshacerlo a medias debajo de su mano, con mandos, historial, sesión y sala por medio. Con las copias, en cambio, cortar es
+  gratis: queda como hoy, y no se vuelve a intentar en ese contexto.
+- **Otra idea, solo pensada: colchón largo al abrir y corto al tocar.** No es viable cambiando el `latencyHint`: solo se da al crear el contexto. Obliga a hacer otro y todos los módulos de nuevo, con su corte, y el contexto nuevo volvería a empezar en frío.
+
+    # tanda, con girar.js, copia de src con CADA_UNA_MS = 5000 y girar5.js (A_MEDIAS = 10600), y deverdad.js = girar.js + «globalThis.CUANTO = 1000;» + tope.js
+    PAREJA=<el otro hilo del núcleo 5> OYE=1 FRENO=7.5 DESPEJA=1 APAGADO=1 TOPE=20 SONIDOS=ritmo:5 design/coste/alternadas.sh <salida> 10 "hoy|55|@girar.js|../../src" "copias5|55|@girar5.js|../../src5" "verdad|55|@deverdad.js|../../src"
 
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 

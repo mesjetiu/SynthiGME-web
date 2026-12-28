@@ -1189,7 +1189,23 @@ En Firefox son los mismos 50 más unos 37 que tarda en llegar el valor, o que at
 
 El retardo del eco cambia la altura de lo que hay dentro: no se ha calculado qué hace al acortarlo. Oírlo antes de darlo por bueno.
 
-**Sin probar**: nada de esto en Chromium, Firefox ni WebKit; al ponerlo, `chasquidos.mjs`, `mandos.mjs` y `al_cargar.mjs`. Para oírlo sin el Synthi, `suavizado_audio.mjs`: hoy, 50 y 80 ms, con MIDI y arrastrando, y un nivel.
+**Hecho lo de las rampas (F1i3c1, 28-dic-2026)**: todo menos eco (salvo su nivel), slew, seguidor y envolventes, que son de F1i3c2. El número, en `configs/suavizado.js`. Ms desde el gesto hasta quedarse a menos de un 2 % del camino (`mandos.mjs`), antes → ahora:
+
+| | Chromium | WebKit | Firefox |
+|---|---|---|---|
+| salidas: filtro | 894 → 71 | 895 → 73 | 932 → 121 |
+| salidas: pan | 938 → 78 | 940 → 79 | 977 → 128 |
+| salidas: nivel | 251 → 62 | 251 → 63 | 301 → 113 |
+| filtros: corte / nivel | 189 / 118 → 94 / 60 | 188 / 118 → 94 / 60 | 237 / 167 → 145 / 109 |
+| eco / muelle: nivel | 236 / 235 → 59 / 59 | 237 / 236 → 60 / 59 | 285 / 286 → 108 / 110 |
+
+- **El filtro de las salidas giraba de bloque en bloque**, y con 15 ms daba escalones: de golpe, 12,7 % (antes, 2,6); arrastrando, 1,2 (0,35). Ahora gira muestra a muestra: 0,31 las dos, casi como quieto (0,27). Quieto, sale igual muestra a muestra; girando, el canal cuesta unos 4 µs más por bloque.
+- **El corte de los filtros se alarga con el MIDI despacio** (`suavizadoSegunLlegan`: la mitad de lo que tardó el último valor, si fueron menos de 120 ms). Cents de escalera, con cuentas (`suavizado.mjs altura`), antes / 15 fijo / ahora: 128 pasos en 10 s, 50 / 80 / 41; en 13 s, 60 / 90 / 40; en 3 s, 23 / 40 / 40; en 1 s, 32 / 48 / 48; en 20 s, 78 / 105 / 105; ratón, 7 / 11 / 11.
+- **Al cargar un patch, todo sigue llegando de golpe** en los tres (`al_cargar.mjs`: de 25 a 35 ms, lo que tarda el propio volumen). `chasquidos.mjs`, lo mismo antes y ahora: en WebKit y Firefox, algunas cargas dan un salto de 5 a 25 %, con las dos versiones.
+- **En Firefox, arrastrar el nivel del eco deja 0,5 % de escalón** (antes, 0,2; quieto, 0,2). Los demás, sin diferencia clara. El margen del joystick dio un salto grande una vez con cada versión, en cinco pasadas.
+- WebKit se cae a veces al abrir la página, aquí: 3 de 20 veces con lo de antes y 2 de 10 con esto.
+
+**Sin probar**: ruido, azar, invertor, conversor, banco, anillo, entradas y retornos no se han medido en un navegador, solo que toman el número. Ni un MIDI de verdad, ni oído. La escalera del corte es con cuentas. Para lo de F1i3c2, `chasquidos.mjs`, `mandos.mjs` y `al_cargar.mjs`. Para oírlo sin el Synthi, `suavizado_audio.mjs`: hoy, 50 y 80 ms, con MIDI y arrastrando, y un nivel.
 
 De paso, en `ui/knob.js`: si llegan varios `pointermove` en un fotograma, solo cuenta el último, porque cada uno resta del anterior pero suma sobre el valor sin actualizar. Con 125 por segundo, la prueba avanza la mitad de lo que debería. Chromium los junta antes de darlos; Firefox, según el propio comentario del fichero, no. Leído y visto con movimientos de mentira, no con un ratón.
 

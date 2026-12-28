@@ -60,6 +60,28 @@ Chrome, un móvil con dos núcleos grandes y seis pequeños (un tercio de su fue
   la traza y quitando partes sale lo contrario (abajo, «En qué se va»).
 - Medido casi todo con Bluetooth; las dos últimas columnas pueden mezclar altavoz (la salida cambió a mitad). Las tandas de antes y de después no fueron seguidas.
 
+## En una tableta o un móvil: `android.mjs` (28-dic-2026)
+
+Los huecos con cada colchón en un Android de verdad, por adb y el depurador de su Chrome, con la web publicada. **Probado solo contra un Android de mentira (`android_de_mentira.mjs`, un Chromium de PC); en un aparato, aún no.** Hace falta Chrome 148, que es el que cuenta los huecos.
+
+    node design/coste/android.mjs <serie de adb> --mirar                    # qué aparato es y si se puede medir; no cambia nada
+    node design/coste/android.mjs <serie de adb> <salida.jsonl>             # 100, 70, 55, 44 y el mínimo; la misma orden otra vez sigue por donde iba
+    PRUEBA=1 node design/coste/android.mjs <serie de adb> <salida.jsonl>    # y además lo que propone la prueba de Ajustes
+    node design/coste/android.mjs <serie de adb> --devolver                 # tras un corte
+
+- **Qué hace con cada colchón**: pestaña nueva, gira la llave, espera a que caliente y abre `ritmo`, `secuencia` y `viento`. De cada uno, tres cuentas de huecos: los seis segundos de abrirlo, ocho ya puesto y seis con un dedo tocando teclas (`input swipe`, una detrás de otra; no son acordes). Dice también si carga, el ahorro, el calor y por dónde sale el sonido.
+- **`outputLatency` es lo que declara el navegador, no lo que se oye**, y lo que tarda del dedo al sonido no se mide.
+- **Pocos huecos no se ven en una tanda**: con siete por minuto, en ocho segundos se escapan cuatro de cada diez veces. Para decir que un colchón aguanta, varias vueltas (el cuarto argumento) o `PUESTO=60` en el que salga.
+- **No toca lo de quien usa el aparato**: la página ve un `localStorage` de mentira y otra base de datos, que se borra, y no llega al service worker; al acabar comprueba que lo guardado sigue igual. No cambia el giro ni el brillo. El volumen de la multimedia, a cero mientras mide, y luego como estaba.
+- **Si se corta la conexión**, un guardián en el propio aparato devuelve el volumen y pone delante la aplicación de Claude a los 90 s, y la página se calla y se vacía antes, a los 60. Al empezar otra vez, primero se devuelve lo que quedara.
+- **El aparato, desbloqueado y quieto**: si alguien tapa la página, esa medida no vale y se repite una vez.
+- **Lo que tarda**: en un PC ocupado, unos dos minutos por colchón (once los cinco) y dos más la prueba de Ajustes, todo con las cuentas dos segundos más largas que ahora. Si la conexión va mal, por trozos: `… <salida.jsonl> 100,70` y luego `55,44,minimo`.
+- `design/coste/android_prueba.sh <carpeta>` lo comprueba en un PC: los datos intactos, el corte, el Ctrl+C y el seguir.
+
+**Lo que hay que hacer en el aparato**, para copiar:
+
+> Desbloquea la tableta, entra en Ajustes → Opciones de desarrollador → Depuración inalámbrica, enciéndela y dime los cinco números que salen detrás de los dos puntos en «Dirección IP y puerto»; luego déjala encendida, sin tocarla, unos quince minutos.
+
 ## En qué se va, quitando partes (27-dic-2026)
 
 `quitando.mjs`, en el PC de casa: `ritmo` sonando, 143 nodos, **13,4 %** de un núcleo. Lo que baja al quitar cada cosa, dejando pasar por derecho lo que le llega (una sola vuelta de tres segundos; suman algo más que el total):

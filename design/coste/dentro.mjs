@@ -28,8 +28,9 @@ const ENVOLVER = () => {
 };
 const { QUITA, BLOQUE } = process.env;
 const PAGINA = `${BLOQUE ? `{ const Real = AudioContext; window.AudioContext = class extends Real { constructor(o = {}) { super({ ...o, renderSizeHint: ${+BLOQUE} }); } }; }` : ''}(${(fuente) => {
-  const mete = AudioWorklet.prototype.addModule, hechos = new WeakSet(), Real = window.AudioWorkletNode;
-  AudioWorklet.prototype.addModule = async function (...a) { (window.__modulos ??= []).push(new URL(a[0], document.baseURI).href); if (!hechos.has(this)) { hechos.add(this); await mete.call(this, URL.createObjectURL(new Blob([fuente], { type: 'text/javascript' }))); } return mete.apply(this, a); };
+  // Todos esperan al envoltorio, no solo el primero: el que se registre antes suena igual, pero no se cuenta
+  const mete = AudioWorklet.prototype.addModule, hechos = new WeakMap(), Real = window.AudioWorkletNode;
+  AudioWorklet.prototype.addModule = async function (...a) { (window.__modulos ??= []).push(new URL(a[0], document.baseURI).href); if (!hechos.has(this)) hechos.set(this, mete.call(this, URL.createObjectURL(new Blob([fuente], { type: 'text/javascript' })))); await hechos.get(this); return mete.apply(this, a); };
   const nodos = window.__nodos = [], conecta = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function (a, ...r) { if (this instanceof AudioWorkletNode) (this.__van ??= []).push([a, ...r]); return conecta.call(this, a, ...r); };
   window.__quita = (nombre, grabacion) => {

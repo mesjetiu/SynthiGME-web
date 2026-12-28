@@ -19,9 +19,11 @@ const ENVOLVER = () => {
 };
 
 export const ANTES_DE_LA_PAGINA = `(${(fuente) => {
-  const mete = AudioWorklet.prototype.addModule, hechos = new WeakSet();
+  const mete = AudioWorklet.prototype.addModule, hechos = new WeakMap();
   AudioWorklet.prototype.addModule = async function (...a) {
-    if (!hechos.has(this)) { hechos.add(this); await mete.call(this, URL.createObjectURL(new Blob([fuente], { type: 'text/javascript' }))); }
+    // Todos esperan al envoltorio, no solo el primero: el que se registre antes suena igual, pero no se cuenta
+    if (!hechos.has(this)) hechos.set(this, mete.call(this, URL.createObjectURL(new Blob([fuente], { type: 'text/javascript' }))));
+    await hechos.get(this);
     return mete.apply(this, a);
   };
 }})(${JSON.stringify(`(${ENVOLVER})()`)})`;

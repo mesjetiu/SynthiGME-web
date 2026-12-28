@@ -41,15 +41,22 @@ const detalle = async (que, a, ms) => { if (!DETALLE) return; const r = await pa
   for (const [k, h] of vistos) if (h && DEL_SONIDO.test(h.nombre) && entre(k, a, a + ms) > 0.05) console.log(`     ${k} ${h.nombre}: ${Array.from({ length: ms / 100 }, (_, i) => entre(k, a + 100 * i, a + 100 * i + 100).toFixed(0)).join(' ')}`); };
 const mios = () => [...hilos().values()].reduce((s, h) => s + h.ns / 1e6, 0), todos = () => { const c = readFileSync('/proc/stat', 'utf8').split('\n')[0].trim().split(/\s+/).slice(1).map(Number); return 10 * (c[0] + c[1] + c[2] + c[5] + c[6] + c[7]); };
 
-const { page, cerrar } = await abrir({ web, antes: { content: VIGIA }, almacen: { 'synthigme-latency-mode': '0.1', 'synthigme-encender-al-abrir': 'false' } });
+// Lo que ha sonado cada copia del calentamiento, por el reloj del sonido y por el de la página: la segunda empieza cuando nace el eco, que solo está en ella
+const COPIAS = `(${() => {
+  const De = window.AudioWorkletNode, De2 = window.GainNode, l = window.__copias = [], mira = (ctx) => l.push([performance.now(), ctx.currentTime * 1000]);
+  window.GainNode = class GainNode extends De2 { constructor(ctx, o) { super(ctx, o); if (o?.gain === 0 && !l.length && window.__copiando) { mira(ctx); this.disconnect = (...r) => { mira(ctx); delete this.disconnect; return this.disconnect(...r); }; } } };
+  window.AudioWorkletNode = class AudioWorkletNode extends De { constructor(ctx, n, o) { super(ctx, n, o); if (n === 'echo-adl' && l.length === 1) mira(ctx); } };
+}})();`;
+const { page, cerrar } = await abrir({ web, antes: { content: VIGIA + COPIAS }, almacen: { 'synthigme-latency-mode': '0.1', 'synthigme-encender-al-abrir': 'false' } });
 let mal = 0;
 try {
   await limite(page.evaluate(async () => { const app = window._synthApp; await app.ensureAudio(); await app.engine.ensureWorkletReady(); }), 20000, 'preparar el sonido');
   pids = [...new Set([...hilos()].filter(([, h]) => !/^node|libuv/.test(h.nombre)).map(([k]) => +k.split('/')[0]))];
   busca(); setInterval(busca, 50); setInterval(apunta, 5);
   const g = await limite(page.evaluate(`(async () => { const app = window._synthApp, c = app.engine.audioCtx; let marcha; if (${!!DETALLE}) { window.__reloj = []; setInterval(() => __reloj.push([Date.now(), c.currentTime]), 50); } c.addEventListener('statechange', () => { if (c.state === 'running') marcha = Date.now(); });
-    globalThis.SIN_CALENTAR = ${!!SIN_CALENTAR}; ${GIRAR} ; const k = window.__calor, ya = Date.now() - performance.now(); return { dice: window.__antes, marcha, empieza: k?.empieza && ya + k.empieza, acaba: k?.acaba && ya + k.acaba }; })()`), 30000, 'girar la llave');
+    globalThis.SIN_CALENTAR = ${!!SIN_CALENTAR}; window.__copiando = true; ${GIRAR} ; const k = window.__calor, ya = Date.now() - performance.now(); return { dice: window.__antes, marcha, empieza: k?.empieza && ya + k.empieza, acaba: k?.acaba && ya + k.acaba, copias: window.__copias }; })()`), 30000, 'girar la llave');
   console.log(`${NAVEGADOR} · ${g.dice}`);
+  if (g.copias?.length === 3) { const [x, y, z] = g.copias, d = (a, b) => `${(b[1] - a[1]).toFixed(0)} ms en ${(b[0] - a[0]).toFixed(0)} de reloj`; console.log(`lo que ha sonado cada copia: la primera, ${d(x, y)}; la segunda, ${d(y, z)}; en total ${(z[0] - x[0]).toFixed(0)}`); }
   await espera(2000);
   // Lo que cuesta calentar: sus dos segundos, o los mismos sin calentar; y luego, encendido y callado
   const a = g.empieza ?? g.marcha, [k0, , n0] = elQueMas(a, a + 2000);

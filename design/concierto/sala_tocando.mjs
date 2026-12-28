@@ -8,7 +8,7 @@
 //   PROPIO=0         que quien está ante el que suena no toque (si no, toca como los demás)
 //   POR_MINUTO=20    gestos de cada mano en un minuto · CADA_CARO=40 segundos entre lo caro (ventana, secuencia, sonido) · SEMILLA=1
 //   GESTOS=girar,pin,tecla,joystick,ventana,secuencia,sonido      cuáles, para dejar uno solo o quitar alguno
-//   SONIDO=ritmo OTROS=secuencia,viento COLCHON=100 (ms) WEB_LOCAL=docs PUERTO=0
+//   SONIDO=ritmo OTROS=secuencia,viento COLCHON=100 (ms, o el nombre: interactive es el de fábrica en un ordenador) WEB_LOCAL=docs PUERTO=0
 //   CDP=http://127.0.0.1:9333   el que suena es otro Chromium (148 o más), en otro ordenador: cómo se abre, en LEEME.md
 //   PUBLICO=https://…           la web publicada y los relés de siempre, en vez de lo de aquí
 //   FRENO=4 NUCLEO=5 DESPEJA=1  frena el hilo del sonido del que suena (design/coste/freno.mjs); solo si está en este ordenador
@@ -26,7 +26,7 @@ import { BARATOS, CAROS, darManos, plan } from './manos_de_sala.mjs';
 
 const E = process.env, [SALIDA, MODOS = 'solo,sala,tocando', MINUTOS = '3'] = process.argv.slice(2);
 if (!SALIDA) { console.error('Falta el fichero de salida.'); process.exit(2); }
-const VALIDAR = MODOS === 'validar', tocan = +(E.TOCAN ?? 2), minutos = +MINUTOS, trozos = +(E.TROZOS ?? 1), colchon = +(E.COLCHON ?? 100), sonido = E.SONIDO ?? 'ritmo', otros = (E.OTROS ?? 'secuencia,viento').split(',');
+const VALIDAR = MODOS === 'validar', tocan = +(E.TOCAN ?? 2), minutos = +MINUTOS, trozos = +(E.TROZOS ?? 1), colchon = +(E.COLCHON ?? 100) || E.COLCHON, sonido = E.SONIDO ?? 'ritmo', otros = (E.OTROS ?? 'secuencia,viento').split(',');
 const cuales = (E.GESTOS ?? [...Object.keys(BARATOS), ...CAROS].join()).split(','), raros = cuales.filter(k => !BARATOS[k] && !CAROS.includes(k));
 if (raros.length || !(tocan >= 1 && tocan <= 4) || !(minutos > 0 && minutos <= 24) || (E.FRENO && E.CDP)) { console.error(`No vale: ${raros.length ? `gestos ${raros}` : E.FRENO && E.CDP ? 'FRENO con CDP (solo se frena un hilo de este ordenador)' : 'TOCAN va de 1 a 4, y los minutos, hasta 24 por trozo'}`); process.exit(2); }
 const grupo = E.FRENO && dentroDeUnGrupo();
@@ -86,7 +86,7 @@ function ocupa(d, { fs, D }) {
 async function abrirUno({ nav, web, rele, suena, vigila }) {
   const ctx = await nav.newContext({ viewport: suena ? { width: 1280, height: 720 } : { width: 720, height: 420 }, locale: 'es-ES', serviceWorkers: 'block' });
   await ctx.addInitScript(([suena, ms, rele]) => {
-    const pon = { 'synthigme-efectos-forzados': suena ? 'quality' : 'performance', 'synthigme-telemetry-enabled': 'false', 'synthigme-encender-al-abrir': String(suena), 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es', 'synthigme-modo-trabajo': 'zoom', 'synthigme-ask-before-restore': 'false', 'synthigme-latency-mode': String(ms / 1000), ...(rele && { 'synthigme-sala-reles': rele }) };
+    const pon = { 'synthigme-efectos-forzados': suena ? 'quality' : 'performance', 'synthigme-telemetry-enabled': 'false', 'synthigme-encender-al-abrir': String(suena), 'synthigme-invitacion-vista': 'true', 'synthigme-language': 'es', 'synthigme-modo-trabajo': 'zoom', 'synthigme-ask-before-restore': 'false', 'synthigme-latency-mode': String(ms / 1000 || ms), ...(rele && { 'synthigme-sala-reles': rele }) };
     for (const [k, v] of Object.entries(pon)) localStorage.setItem(k, v);
     const R = window.RTCPeerConnection; window.__red = [];
     window.RTCPeerConnection = class extends R { constructor(...a) { super(...a); this.addEventListener('connectionstatechange', () => window.__red.push([Date.now(), this.connectionState])); } };
@@ -154,11 +154,12 @@ async function pasada({ modo, minutos, clave, romper, parones = [] }) {
     const mem0 = await memoria(S, true); await espera(1500);
     relojes.push(await desfase(S));
     await drenar(); const primero = await S.evaluate(() => window.__cuenta.saca());
+    const tarjeta = await S.evaluate(() => { const c = window._synthApp.engine.audioCtx; return { salida: Math.round(1e4 * c.outputLatency) / 10, fs: c.sampleRate, canales: c.destination.maxChannelCount, sink: c.sinkId || 'la de por omisión' }; });
     let antes = primero, d = [], cola = [], cpu = [trabajado(), hilos()], tCpu = Date.now();
     const deQuien = (h, h0, suyo) => { let s = 0; for (const [k, v] of h) { const p = k.split('/')[0]; if (suyo(p)) s += v.ns - (h0.get(k)?.ns ?? 0); } return s; };
     const T0 = Date.now(), manos = modo === 'tocando' ? [...(E.PROPIO === '0' ? [] : [0]), ...paginas.keys()].filter((q, i, l) => (E.PROPIO !== '0' || q) && l.indexOf(q) === i) : [];
     const lista = plan({ semilla: +(E.SEMILLA ?? 1), manos, minutos, porMinuto: +(E.POR_MINUTO ?? 20), cadaCaro: +(E.CADA_CARO ?? 40), cuales });
-    decir({ que: 'empieza', clave, modo, minutos, tocan: n, sonido, colchon: antes.D, calor, gestos: lista.length, cdp: !!E.CDP, freno: E.FRENO, cromo: nav.version(), t: T0, libre: Math.round(libre()) }, `\n── ${clave} · ${modo}, ${n} que tocan · ${sonido}, colchón ${antes.D.toFixed(0)} ms · ${nav.version()} · ${lista.length} gestos por delante (${(lista.length / minutos).toFixed(0)} por minuto) · ${calor}`);
+    decir({ que: 'empieza', clave, modo, minutos, tocan: n, sonido, colchon: antes.D, pedido: colchon, tarjeta, calor, gestos: lista.length, cdp: !!E.CDP, freno: E.FRENO, cromo: nav.version(), t: T0, libre: Math.round(libre()) }, `\n── ${clave} · ${modo}, ${n} que tocan · ${sonido}, colchón ${antes.D.toFixed(1)} ms, salida ${tarjeta.salida} ms a ${tarjeta.fs} · ${nav.version()} · ${lista.length} gestos por delante (${(lista.length / minutos).toFixed(0)} por minuto) · ${calor}`);
     const pendientes = new Set(), citas = [...lista.map(g => ({ t: g.t, f: () => paginas[g.quien].page.evaluate(([q, a]) => window.__manos.hacer[q](a), [g.que, g.azar]) })), ...parones.map(([t, ms]) => ({ t, f: () => S.evaluate((ms) => { const t = Date.now(); window.__manos.gestos.push(['PARÓN APOSTA', t, t + ms, `${ms} ms`]); window.__paron.port.postMessage(ms); }, ms) })), ...(romper ? [{ t: 15000, f: () => romper(paginas) }] : [])];
     const timbres = citas.map(c => setTimeout(() => { const p = (async () => c.f())().catch(e => { if (!cerrando && !romper) avisos.push(`un gesto no se ha hecho: ${e.message.split('\n')[0]}`); }).finally(() => pendientes.delete(p)); pendientes.add(p); }, c.t));
     const todos = [], huecos = []; let suma = 0;
@@ -216,7 +217,7 @@ let padres; function esDe(p, raiz) { if (!padres || Date.now() - padres.t > 1000
 
 if (VALIDAR) {
   let mal = 0; const bien = (q, ok) => { if (!ok) mal++; console.log(`${ok ? 'BIEN' : 'MAL '} ${q}`); };
-  const largo = Math.max(200, 3 * colchon + 60), aposta = [[12000, largo], [25000, largo], [38000, largo]];
+  const largo = Math.max(200, 3 * (+colchon || 0) + 60), aposta = [[12000, largo], [25000, largo], [38000, largo]];
   const r = await pasada({ modo: 'tocando', minutos: 1, clave: 'validar huecos', parones: aposta }).catch(e => { console.log(e.message); return null; });
   for (const [t] of aposta) { const h = r?.huecos.find(h => Math.abs(h.s * 1000 - t) < 2500 && h.gestos.some(g => g.que === 'PARÓN APOSTA')); bien(`parón de ${largo} ms a los ${t / 1000} s: ${h ? `visto a los ${h.s}, ${h.n} huecos` : 'NO SE HA VISTO'}`, h); }
   if (r) console.log(`     (y ${r.huecos.filter(h => !h.gestos.some(g => g.que === 'PARÓN APOSTA')).length} huecos que no son de los parones)`);

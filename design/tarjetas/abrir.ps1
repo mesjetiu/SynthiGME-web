@@ -1,12 +1,17 @@
 # Abre Edge o Firefox sin ventana, con un perfil suyo y manejable por un puerto local, y espera; al cortar la sesión de ssh, o al aparecer <perfil>.fin,
 # cierra solo lo suyo y borra el perfil. Uso: abrir.ps1 edge|firefox [puerto] [salida]
+# `-Ventana`, solo en Edge: con ventana, y sin que se duerma ni calle, para que haga de el que suena (../concierto/sala_tocando.mjs)
 # `salida`, solo en Firefox: por qué tarjeta suena, con su nombre de Windows; sin ella, la de por omisión
-param([string]$Cual = 'edge', [int]$Puerto = 9333, [string]$Salida = '')
+param([string]$Cual = 'edge', [int]$Puerto = 9333, [string]$Salida = '', [switch]$Ventana)
 $d = "$env:TEMP\p1\perfil-$Cual"
 Remove-Item -Recurse -Force $d, "$d.fin" -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $d | Out-Null
 if ($Cual -eq 'edge') {
   $exe = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
   $a = '--headless=new', "--remote-debugging-port=$Puerto", "--user-data-dir=$d", '--no-first-run', '--use-fake-ui-for-media-stream', '--window-size=1440,900', 'about:blank'
+  if ($Ventana) {
+    $a = @($a | Where-Object { $_ -notlike '--headless*' -and $_ -ne 'about:blank' }) + '--autoplay-policy=no-user-gesture-required', '--enable-blink-features=AudioContextPlaybackStats',
+      '--disable-features=WebRtcHideLocalIpsWithMdns', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'
+  }
 } else {
   $exe = 'C:\Program Files\Mozilla Firefox\firefox.exe'
   # El micrófono, concedido sin preguntar: sin ventana no hay a quién

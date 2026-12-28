@@ -40,6 +40,16 @@ const CORTE_PULSO_HZ = 159;
 /** Un mando a menos de esto de su sitio ha llegado. */
 const YA_ESTA = 1e-13;
 
+/**
+ * Lo que tarda en llegar un mando que se gira, en segundos: el único sitio donde se decide. Va en línea recta —la altura,
+ * en octavas— y vuelve a empezar con cada valor. Si llegan más separados que eso (un MIDI girado despacio), se pararía
+ * entre uno y otro y se oirían los escalones: entonces dura lo que tardó en llegar el último, `MANDO_ESPERA` veces, hasta
+ * `MANDO_TOPE_S`; y si hace más que no llegaba nada, es otro gesto.
+ */
+const MANDO_S = 0.05;
+const MANDO_TOPE_S = 0.12;
+const MANDO_ESPERA = 1.1;
+
 // Sincronismo: IC 2 recorta la señal y C3 (1 nF) solo deja pasar los flancos.
 /** Ganancia de IC 2 por debajo del recorte: R5/100K · (1 + R6/R7). */
 const SINC_GANANCIA = 0.47 * 4.3 * VOLTIOS;
@@ -99,9 +109,12 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     this.mode = opciones.mode || 'single';
     this.waveform = opciones.waveform || 'pulse';
 
-    // Suavizado de los mandos, muestra a muestra: Firefox da los AudioParam de
-    // un worklet por bloques, y girar un mando haría escalones.
-    this._smoothAlpha = this._computeOnePoleAlpha(5, sampleRate);
+    // Suavizado de los mandos, muestra a muestra: llegan de golpe, y girar uno
+    // haría escalones. Solo aquí: engine.js los pone sin rampa.
+    this._mandoMuestras = Math.round(MANDO_S * sampleRate);
+    this._mandoTope = Math.round(MANDO_TOPE_S * sampleRate);
+    this._rectas = {};                 // de cada mando, adónde va y lo que le queda
+    this._ahora = 0;                   // muestras que han pasado
     this._smoothedFreq = opciones.frequency ?? 440;
     this._smoothedGain = 1;
     this._smoothedPulseWidth = 0.5;
@@ -254,10 +267,54 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
   }
 
   /**
-   * Un mando, suavizado, para las n muestras del bloque. Quieto, que es casi siempre, no se recalcula: son nueve por
-   * oscilador, y doce osciladores.
+   * Un mando que se gira a mano, para las n muestras del bloque: una recta hasta el último valor que ha llegado, que
+   * empieza de nuevo con cada uno. `enOctavas`, para la altura: tarda lo mismo subiendo que bajando.
    */
-  _smooth(campo, param, n, alpha = this._smoothAlpha) {
+  _girar(campo, param, n, enOctavas = false) {
+    let sale = this._blocks[campo];
+    if (sale?.length !== n) sale = this._blocks[campo] = new Float64Array(n).fill(NaN);
+    let v = this[campo];
+    const meta = param[param.length - 1];
+    const recta = this._rectas[campo] ??= { meta: NaN, quedan: 0, paso: 0, geometrica: false, desde: -Infinity };
+    if (meta !== recta.meta) {
+      const espera = Math.ceil(MANDO_ESPERA * (this._ahora - recta.desde));
+      const dura = espera > this._mandoMuestras && espera <= this._mandoTope ? espera : this._mandoMuestras;
+      recta.geometrica = enOctavas && v > 0 && meta > 0;
+      recta.paso = recta.geometrica ? Math.pow(meta / v, 1 / dura) : (meta - v) / dura;
+      recta.quedan = v === meta ? 0 : dura;
+      recta.meta = meta;
+      recta.desde = this._ahora;
+    }
+    // Quieto, que es casi siempre, no se recalcula: son nueve por oscilador, y doce osciladores
+    if (recta.quedan === 0) {
+      if (sale[0] !== v || sale[n - 1] !== v) sale.fill(v);
+      return sale;
+    }
+    const { paso, geometrica } = recta;
+    const hasta = Math.min(n, recta.quedan);
+    if (geometrica) for (let i = 0; i < hasta; i++) sale[i] = v *= paso;
+    else for (let i = 0; i < hasta; i++) sale[i] = v += paso;
+    recta.quedan -= hasta;
+    if (recta.quedan === 0) {
+      v = meta;
+      sale.fill(v, hasta - 1);
+    }
+    this[campo] = v;
+    return sale;
+  }
+
+  /** Deja un mando en su valor ya, sin recorrer el camino. */
+  _saltar(campo, valor) {
+    this[campo] = valor;
+    const recta = this._rectas[campo];
+    if (recta) Object.assign(recta, { meta: valor, quedan: 0, desde: -Infinity });
+  }
+
+  /**
+   * Lo que llega con la tensión de la matriz (la altura por voltaje y el ancho de pulso), por el filtro de un polo de su
+   * circuito, para las n muestras del bloque. Quieto no se recalcula.
+   */
+  _smooth(campo, param, n, alpha) {
     let sale = this._blocks[campo];
     if (sale?.length !== n) sale = this._blocks[campo] = new Float64Array(n).fill(NaN);
     let v = this[campo];
@@ -281,7 +338,7 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
 
   /** Los hercios de cada muestra: lo que piden mando y matriz, sin salirse de lo que da el chip. */
   _frequencies({ frequency, detune }, n) {
-    const mando = this._smooth('_smoothedFreq', frequency, n);
+    const mando = this._girar('_smoothedFreq', frequency, n, true);
     const cents = this._smooth('_smoothedDetune', detune, n, this._detuneAlpha);
     if (this._hz.length !== n) this._hz = new Float64Array(n);
     const { _hz: hz, _minFrequency: min, _maxFrequency: max } = this;
@@ -301,8 +358,8 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     const syncInput = inputs[0]?.[0];
     const hz = this._frequencies(parameters, numSamples);
     const width = this._smooth('_smoothedPulseWidth', parameters.pulseWidth, numSamples, this._pulseAlpha);
-    const symmetry = this._smooth('_smoothedSymmetry', parameters.symmetry, numSamples);
-    const gain = this._smooth('_smoothedGain', parameters.gain, numSamples);
+    const symmetry = this._girar('_smoothedSymmetry', parameters.symmetry, numSamples);
+    const gain = this._girar('_smoothedGain', parameters.gain, numSamples);
     for (let i = 0; i < numSamples; i++) {
       if (syncInput && syncInput.length > i) this._sync(syncInput[i]);
 
@@ -332,11 +389,11 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     const syncInput = inputs[0]?.[0];
     const hz = this._frequencies(parameters, n);
     const width = this._smooth('_smoothedPulseWidth', parameters.pulseWidth, n, this._pulseAlpha);
-    const symmetry = this._smooth('_smoothedSymmetry', parameters.symmetry, n);
-    const sineLevel = this._smooth('_smoothedSineLevel', parameters.sineLevel, n);
-    const sawLevel = this._smooth('_smoothedSawLevel', parameters.sawLevel, n);
-    const triLevel = this._smooth('_smoothedTriLevel', parameters.triLevel, n);
-    const pulseLevel = this._smooth('_smoothedPulseLevel', parameters.pulseLevel, n);
+    const symmetry = this._girar('_smoothedSymmetry', parameters.symmetry, n);
+    const sineLevel = this._girar('_smoothedSineLevel', parameters.sineLevel, n);
+    const sawLevel = this._girar('_smoothedSawLevel', parameters.sawLevel, n);
+    const triLevel = this._girar('_smoothedTriLevel', parameters.triLevel, n);
+    const pulseLevel = this._girar('_smoothedPulseLevel', parameters.pulseLevel, n);
     const suena = (nivel) => nivel[0] !== 0 || nivel[n - 1] !== 0;
     const haySeno = salidaA && suena(sineLevel);
     const haySierra = salidaA && suena(sawLevel);
@@ -382,17 +439,17 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
    * process() y al despertar. A partir de ahí solo se suavizan los cambios.
    */
   _initSmoothedFromParams(parameters) {
-    const first = (param, fallback) =>
-      (param && param.length > 0) ? param[0] : fallback;
-    this._smoothedFreq = first(parameters.frequency, this._smoothedFreq);
-    this._smoothedDetune = first(parameters.detune, this._smoothedDetune);
-    this._smoothedGain = first(parameters.gain, this._smoothedGain);
-    this._smoothedPulseWidth = first(parameters.pulseWidth, this._smoothedPulseWidth);
-    this._smoothedSymmetry = first(parameters.symmetry, this._smoothedSymmetry);
-    this._smoothedSineLevel = first(parameters.sineLevel, this._smoothedSineLevel);
-    this._smoothedSawLevel = first(parameters.sawLevel, this._smoothedSawLevel);
-    this._smoothedTriLevel = first(parameters.triLevel, this._smoothedTriLevel);
-    this._smoothedPulseLevel = first(parameters.pulseLevel, this._smoothedPulseLevel);
+    const saltar = (campo, param) => { if (param?.length > 0) this._saltar(campo, param[param.length - 1]); };
+    // Estos dos pueden traer una tensión: se empieza por la primera muestra
+    if (parameters.detune?.length > 0) this._smoothedDetune = parameters.detune[0];
+    if (parameters.pulseWidth?.length > 0) this._smoothedPulseWidth = parameters.pulseWidth[0];
+    saltar('_smoothedFreq', parameters.frequency);
+    saltar('_smoothedGain', parameters.gain);
+    saltar('_smoothedSymmetry', parameters.symmetry);
+    saltar('_smoothedSineLevel', parameters.sineLevel);
+    saltar('_smoothedSawLevel', parameters.sawLevel);
+    saltar('_smoothedTriLevel', parameters.triLevel);
+    saltar('_smoothedPulseLevel', parameters.pulseLevel);
     this._smoothInitialized = true;
   }
 
@@ -436,6 +493,7 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     if (!this.isRunning) return false;
 
     const numSamples = outputs[0]?.[0]?.length || 128;
+    this._ahora += numSamples;
 
     if (!this._smoothInitialized || this._sinSuavizar > 0) {
       if (this._sinSuavizar > 0) this._sinSuavizar--;
@@ -446,7 +504,7 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     // no se desliza de una a otra.
     const suelo = parameters.minFrequency?.[0] ?? 0;
     if (suelo !== this._minFrequency) {
-      if (this._minFrequency >= 0) this._smoothedFreq = parameters.frequency[0];
+      if (this._minFrequency >= 0) this._saltar('_smoothedFreq', parameters.frequency[parameters.frequency.length - 1]);
       this._minFrequency = suelo;
     }
     this._maxFrequency = parameters.maxFrequency?.[0] ?? 22050;

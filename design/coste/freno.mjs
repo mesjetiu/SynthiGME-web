@@ -36,9 +36,9 @@ const COMPAÑERO = `
     if (a > cambia) { marcha = marcha === veces ? lento : veces; cambia = a + 1000 * (marcha === lento ? tramo : -Math.log(1 - azar()) * cada); }
   }`;
 
-/** Echa del núcleo del sonido a todos los hilos de estos procesos (antes de frenar, que luego vuelve a meter el que toca). */
+/** Echa del núcleo del sonido a todos los hilos de estos procesos (antes de frenar, que luego vuelve a meter el que toca). PAREJA=<cpu>: tampoco en esa, el otro hilo del mismo núcleo. */
 export function apartar(pids, nucleo = 5) {
-  const los = [...Array(cpus().length).keys()].filter(n => n !== nucleo).join();
+  const los = [...Array(cpus().length).keys()].filter(n => n !== nucleo && n !== +(process.env.PAREJA ?? -1)).join();
   for (const p of new Set(pids)) try { execFileSync('taskset', ['-acp', los, String(p)], { stdio: 'ignore' }); } catch { /* se ha ido */ }
 }
 

@@ -965,6 +965,64 @@ Si pesa más no saltar nunca que esos 20 ms, dejar 50: allí, con 50, no ha salt
 - **Sin probar**: un ordenador lento, Firefox con ventana, el ratón de verdad (el del guion no llegó a mover los mandos), cargar un patch o la llave, un Mac y Android.
 - **Con el cable virtual de 16 canales como salida, Firefox no arranca el audio** en la página mínima (dos veces de dos: el contexto se queda en `suspended`). La causa no se ha buscado, ni se ha mirado con el Synthi.
 
+## El suavizado es para la mano (F1i2, 28-dic-2026)
+
+Los mandos llevan un suavizado para que al girarlos no se oigan escalones. En la máquina no está: ni una tensión que llega por la matriz ni un conmutador han de pasar por él. Repasados todos los módulos:
+
+**Las tensiones estaban bien, todas.** Entran sumadas detrás del suavizado del mando, o por un `AudioParam` donde la rampa del mando y lo que llega por el cable se suman sin tocarse. ms desde el escalón hasta estar al 95 % (`voltaje.mjs`, la aplicación entera en Node):
+
+| Entrada | Por dónde | ms | Qué la frena |
+|---|---|---|---|
+| Osciladores, frecuencia | `detune`, aparte del mando | 0 | R17 y C6, 8,7 kHz |
+| Osciladores, ancho de pulso | `pulseWidth` | 3 | R2 y C15, 159 Hz |
+| Filtros, corte | `cutoffControl` | 0 a 1 | nada; lo que guarda el filtro |
+| Salidas, nivel | entrada 2 del canal, sumada al fader | 1 | R36 y C20, 4,8 kHz |
+| Reverberación, mezcla | `mixControl` | 1 | nada |
+| Eco, mezcla y retardo | `mixCV`, `delayCV` | 1 y 30 | nada; el retardo, vaciarse la línea |
+| Slew, velocidad | `slewCV` | 0 | nada |
+| Envolventes: Delay, Attack, Decay, Sustain, Release | sus entradas 4 a 8 | 0 | nada |
+| Envolventes, Key | la 3 | 5 | el ataque de la propia envolvente |
+| Invertor | su ganancia | 0 | nada |
+| Slew, la señal | su entrada | 11 | el propio slew, con el mando a cero |
+
+Lo demás de las matrices son señales (entradas de filtro, anillo, eco, muelle, banco, seguidor, conversor, envíos, sync, disparos y reloj del secuenciador): no tocan ningún mando. Azar, ruido, entradas y retornos no tienen entrada de tensión. **Un teclado y el secuenciador, a la frecuencia: la nota salta** (menos de 1 ms); sus worklets no suavizan nada, y el joystick sí, pero es la mano.
+
+En los tres navegadores, iguales (`voltaje_navegador.mjs`, ms al 99 %): frecuencia 0, ancho de pulso 5, nivel de un canal 1, corte de un filtro 4.
+
+**Los conmutadores: dos, mal.**
+
+| Conmutador | Antes | Ahora |
+|---|---|---|
+| HI/LO de un oscilador | salta; pero **3 de cada 100 veces la nota se desliza**, hasta 183 ms (Chromium, 9 de 300) | salta siempre: 0 de 300 |
+| Interruptor de un canal de salida | 141 ms, con la rampa de los mandos (y 50 más en Firefox) | @@LLAVE@@ |
+| Modo de las envolventes, palancas y botones del secuenciador, disparo de los teclados | al momento | igual |
+
+HI/LO: el worklet sabe que ha de saltar porque cambia el suelo, y salta a la frecuencia que haya *en ese bloque*. Se ponía primero el suelo y luego la frecuencia, y si el sonido cogía un bloque entre las dos órdenes, saltaba a la de antes y se deslizaba a la nueva: 149 ms, en los tres navegadores, con las órdenes puestas así a propósito. Ahora el suelo va el último: lo peor es un bloque (3 ms).
+El interruptor sigue sin chasquear más que en la máquina, que corta en seco: el worklet reparte el cambio en un bloque.
+
+`tests/integration/tensionSinSuavizar.test.js` recorre los destinos de las dos matrices, y uno nuevo que no esté apuntado lo hace caer. Probado metiendo a mano un suavizado en la frecuencia, el eco, el slew y el nivel de un canal: cae en cada uno.
+
+### Lo que tarda hoy cada mando, para F1i3
+
+ms al 99 % desde el gesto, sumando etapas y calculado de sus constantes (`setParamSmooth` recibe la constante de tiempo, no la duración: tarda 4,6 veces lo que pone). En Firefox, 50 más en los que van por `setParamSmooth`.
+
+| Mando | Etapas | ms |
+|---|---|---|
+| **Osciladores, frecuencia** | rampa de 67 (0,2 s / 3) y polo de 5 Hz (32) | **350** |
+| Osciladores, niveles y simetría | rampa de 10 y polo de 5 Hz | 160 |
+| Osciladores, ancho de pulso | rampa de 10 y el polo del circuito | 47 |
+| **Salidas, filtro y pan** | rampa de 200 | **920** |
+| Salidas, nivel; eco, muelle y anillo, nivel | rampa de 60 | 276 |
+| Muelle, mezcla; joystick, recorrido | 50 | 230 |
+| Filtros: frecuencia y nivel; respuesta | 30; 40 | 138; 184 |
+| Banco de octavas, entradas, retornos | 30 | 138 |
+| Eco: retardo, mezcla y realimentación; slew; seguidor | 25, dentro del worklet | 115 |
+| Ruido, azar, invertor, conversor | 15 a 20 | 70 a 92 |
+| Envolventes, niveles | 5 y 10, dentro del worklet | 23 y 46 |
+| Teclados, secuenciador y tiempos de las envolventes | ninguna | 0 |
+
+Lo que parece que sobra: el polo de 5 Hz del oscilador, que va detrás de otra rampa y es casi la mitad de lo que tarda la frecuencia; y los 200 del filtro y el pan de las salidas, que quizá se pusieron pensando que eran la duración y no la constante. Los niveles de las envolventes llevan 5 y 10 ms de constante: podría ser la medida de todos, pero no se ha probado si chasquean. La frecuencia, mejor en octavas que en hercios: hoy, bajando, el final se arrastra.
+
 ## Chasquidos
 
 Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del máximo. Sin tocar nada hay un 0,3.
@@ -997,6 +1055,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `ganancias.mjs`: cada nodo despierto que no es un worklet, de qué línea sale, lo que vale y lo que lleva. `ganancias_tope.mjs`: lo que bajaría sin cada montón; busca los sumadores por su línea de `core/engine.js`, así que si ese fichero cambia hay que repasarla. `cables.js`: los cables apuntados, que usan ellos y `quitando.mjs`.
 - `reparto.mjs`: si chasquea un reparto al subir de cero y al volver, y si lo de detrás sigue en marcha. En los tres navegadores. Lo que gastan las 16 salidas: `design/multicanal/aplicacion/gasto.mjs`.
 - `llave.mjs`: girar la llave, de una en una y dos veces seguidas, con varias maneras de pedir la rampa.
+- `voltaje.mjs`: en cuánto manda una tensión que llega de golpe por la matriz, entrada a entrada, en Node. `voltaje_navegador.mjs`: la frecuencia, el corte, el nivel y HI/LO en los tres navegadores; con `VIVO=1`, HI/LO 300 veces con el sonido andando.
 - `palanca.mjs`: arrastrar la palanca del joystick, con varias maneras de llevar su tensión.
 - `montajes.mjs`: los montajes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.

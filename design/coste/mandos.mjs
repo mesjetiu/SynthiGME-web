@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ¿Salta el sonido al mover un mando? Mueve cada uno de golpe y arrastrando a 60 por segundo, y mira lo que le llega al altavoz.
-//   [NAVEGADOR=firefox|webkit] [SOLO=eco,muelle,tensiones] node design/coste/mandos.mjs [web=../../src]
+//   [NAVEGADOR=firefox|webkit] [SOLO=eco,muelle,tensiones,worklet] node design/coste/mandos.mjs [web=../../src]
 // Con un seno, el escalón (segunda diferencia), como en chasquidos.mjs; del joystick, su tensión: el mayor salto entre dos muestras.
 // De la altura, `tarda` es hasta quedarse a menos de 17 cents (1 %) de la nota, subiendo y bajando una octava y media.
 // `tarda`: del gesto a que el nivel ya va por la mitad del camino (ms), sin contar lo que añade la salida. `llega`: a que no se aparta ya más de un 2 % del camino.
@@ -10,7 +10,8 @@ import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
 const { page, cerrar, errores } = await abrir({ web: process.argv[2] ?? '../../src' }), SOLO = (process.env.SOLO ?? '').split(',');
 const celda = (m, de, a) => { const c = celdaDe([m, de, a]); return [m, c.r, c.c]; };
 const P = { canal: celda('audio', 'osc/1/sineSaw', 'salida/1'), aFiltro: celda('audio', 'osc/1/sineSaw', 'lp/1'), deFiltro: celda('audio', 'lp/1', 'salida/1'),
-  aEco: celda('audio', 'osc/1/sineSaw', 'eco'), deEco: celda('audio', 'eco', 'salida/1'), aMuelle: celda('audio', 'osc/1/sineSaw', 'reverb'), deMuelle: celda('audio', 'reverb', 'salida/1') };
+  aEco: celda('audio', 'osc/1/sineSaw', 'eco'), deEco: celda('audio', 'eco', 'salida/1'), aMuelle: celda('audio', 'osc/1/sineSaw', 'reverb'), deMuelle: celda('audio', 'reverb', 'salida/1'),
+  aEnv: celda('audio', 'osc/1/sineSaw', 'env/1'), deEnv: celda('audio', 'env/1', 'salida/1'), aSeguidor: celda('audio', 'osc/1/sineSaw', 'seguidor/1') };
 const r = await page.evaluate(async ([P, SOLO]) => {
   const app = window._synthApp, e = app.engine, espera = (ms) => new Promise(s => setTimeout(s, ms));
   const mandos = (await import('./assets/js/sala/mandos.js')).mandosDe(app);
@@ -37,9 +38,14 @@ const r = await page.evaluate(async ([P, SOLO]) => {
     'respuesta de un filtro': [[P.aFiltro, P.deFiltro], 'lp/1/response', 5, 0, { 'lp/1/frequency': 6, 'lp/1/level': 6 }],
     'nivel de un filtro': [[P.aFiltro, P.deFiltro], 'lp/1/level', 6, 3, { 'lp/1/frequency': 9 }],
     'nivel del eco': [[P.aEco, P.deEco], 'eco/level', 6, 3, { 'eco/mix': 0 }],
+    'retardo del eco': [[P.aEco, P.deEco], 'eco/delay', 6, 4, { 'eco/mix': 8, 'eco/level': 5 }],
+    'mezcla del eco': [[P.aEco, P.deEco], 'eco/mix', 8, 2, { 'eco/level': 5 }],
+    'realimentación del eco': [[P.aEco, P.deEco], 'eco/feedback', 5, 1, { 'eco/mix': 8, 'eco/level': 5 }],
+    'señal de una envolvente': [[P.aEnv, P.deEnv], 'env/1/signalLevel', 7, 4, {}],
     'nivel del muelle': [[P.aMuelle, P.deMuelle], 'reverb/level', 6, 3, { 'reverb/mix': 0 }]
   };
   poner({ 'osc/1/frequency': 6, 'osc/1/sineLevel': 1, 'salida/1/level': 9, 'salida/1/power': true });
+  const env = app._envelopeShaperModules[0], abrirEnv = () => { env.start?.(); env.setDormant?.(false); env.setMode(2); poner({ 'env/1/sustain': 10, 'env/1/attack': 0 }); env.setGate(true); };
   const res = [];
   /** Muestra en la que la nota deja de moverse: la última vuelta de la onda a más de un 1 % de la final. */
   const quieta = (x) => {
@@ -71,7 +77,7 @@ const r = await page.evaluate(async ([P, SOLO]) => {
   };
   for (const [nombre, [pines, mando, alto, bajo, resto]] of Object.entries(casos).filter(([n]) => SOLO.some(s => n.includes(s)))) {
     const antes = [mando, ...Object.keys(resto)].map(k => [k, mandos.get(k).leer()]);
-    poner(resto); pines.forEach(p => pin(p)); await espera(700);
+    poner(resto); pines.forEach(p => pin(p)); if (mando.startsWith('env/')) abrirEnv(); await espera(700);
     await mide(nombre, (f) => poner({ [mando]: bajo + (alto - bajo) * f }));
     poner(Object.fromEntries(antes)); pines.forEach(p => pin(p, false)); await espera(300);
   }
@@ -85,6 +91,13 @@ const r = await page.evaluate(async ([P, SOLO]) => {
     for (let v = 0; v < veces; v++) { f(v); await espera(400 + 7 * v); const [x] = await soltar(); m = Math.max(m, salto(x)); niveles[v % 2] = x.at(-1); }
     nodo.disconnect(graba); saltos[nombre] = [m, niveles.map(z => +z.toFixed(2)).join(' ↔ ')];
   };
+  if (SOLO.some(s => 'en su worklet'.includes(s))) {   // los que dan una tensión
+    e.masterGains[0].disconnect(graba);
+    abrirEnv(); await mirar('envolvente, su nivel', env.envGain, v => poner({ 'env/1/envelopeLevel': v % 2 ? 4 : 1 }));
+    const seg = app._envelopeFollowerModules[0]; pin(P.aSeguidor); await espera(300);
+    await mirar('seguidor, el nivel', seg.outputGain, v => poner({ 'seguidor/1/level': v % 2 ? 8 : 2 })); pin(P.aSeguidor, false);
+    e.masterGains[0].connect(graba);
+  }
   if (SOLO.some(s => 'tensiones'.includes(s) || s.includes('joystick'))) {
     e.masterGains[0].disconnect(graba);
     if (j) {

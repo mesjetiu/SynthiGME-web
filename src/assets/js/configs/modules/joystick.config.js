@@ -77,7 +77,7 @@ export default {
 
     // Rampas para controles manuales
     ramps: {
-      position: 0.03,   // 30ms — rampa lineal entre eventos de puntero (~60fps)
+      position: 0.03,   // 30ms — fuera de Firefox se usan dos tercios (modules/joystick.js)
       range: 0.05       // 50ms — cambio de rango suave
     }
   },

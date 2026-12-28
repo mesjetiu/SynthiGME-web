@@ -75,7 +75,7 @@ export class JoystickModule extends Module {
    * @param {string} id - Identificador único (ej: 'joystick-left')
    * @param {Object} [config={}] - Configuración desde joystick.config.js
    * @param {Object} [config.ramps] - Tiempos de rampa
-   * @param {number} [config.ramps.position=0.01] - Rampa de posición (s)
+   * @param {number} [config.ramps.position=0.01] - Rampa de posición (s); la constante que se usa, en setPosition
    * @param {number} [config.ramps.range=0.05] - Rampa de rango (s)
    */
   constructor(engine, id, config = {}) {
@@ -235,26 +235,13 @@ export class JoystickModule extends Module {
     const ctx = this.getAudioCtx();
     if (!ctx || !this.xConst || !this.yConst) return;
 
-    // En Firefox la rampa lineal, que es de 10 ms, llega acabada y salta entera. Y pedida por delante, cada posición
-    // pisaría la rampa pendiente de la anterior; setTargetAtTime no: sigue desde donde vaya.
-    if (adelanto()) {
-      const ramp = this.config.ramps.position;
-      setParamSmooth(this.xConst.offset, x, ctx, { ramp });
-      setParamSmooth(this.yConst.offset, y, ctx, { ramp });
-      return;
-    }
-
-    // Rampa lineal para interpolación continua entre eventos de puntero (~60fps).
-    // linearRampToValueAtTime produce transiciones mucho más suaves que
-    // setTargetAtTime para actualizaciones frecuentes de posición.
-    const now = ctx.currentTime;
-    const rampEnd = now + this.config.ramps.position;
-    this.xConst.offset.cancelScheduledValues(now);
-    this.xConst.offset.setValueAtTime(this.xConst.offset.value, now);
-    this.xConst.offset.linearRampToValueAtTime(x, rampEnd);
-    this.yConst.offset.cancelScheduledValues(now);
-    this.yConst.offset.setValueAtTime(this.yConst.offset.value, now);
-    this.yConst.offset.linearRampToValueAtTime(y, rampEnd);
+    // Con setTargetAtTime cada posición sigue desde donde vaya la anterior. Una rampa lineal hay que quitarla y volver a
+    // fijarla en cada gesto, y arrastrando chasqueaba: en Chromium y WebKit, durante una muestra, la tensión volvía a la del
+    // gesto anterior (design/coste/palanca.mjs). Con dos tercios, llega a la mitad en 14 ms, como aquella (15); en Firefox,
+    // que ya la pide por delante, la constante es la entera.
+    const ramp = this.config.ramps.position * (adelanto() ? 1 : 2 / 3);
+    setParamSmooth(this.xConst.offset, x, ctx, { ramp });
+    setParamSmooth(this.yConst.offset, y, ctx, { ramp });
   }
 
   // ═══════════════════════════════════════════════════════════════════════════

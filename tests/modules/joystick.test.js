@@ -6,7 +6,7 @@
  * real arranca con rango 0. Ahora instancia `JoystickModule` con el
  * AudioContext simulado de `tests/mocks/audioContext.mock.js` y comprueba lo
  * que de verdad hace: ConstantSource → Gain por eje, salidas para la matriz,
- * posición con rampa lineal, rango con rampa suave, recortes, dormancy
+ * posición y rango con rampa suave, recortes, dormancy
  * (silenciar y restaurar) y ciclo de vida.
  */
 
@@ -152,7 +152,7 @@ describe('JoystickModule', () => {
   describe('setPosition', () => {
     beforeEach(() => joy.start());
 
-    it('guarda X e Y y los lleva a los offsets con rampa lineal', () => {
+    it('guarda X e Y y los lleva a los offsets con setTargetAtTime', () => {
       ctx.currentTime = 2;
       joy.setPosition(0.5, -0.3);
       assert.equal(joy.getX(), 0.5);
@@ -160,11 +160,34 @@ describe('JoystickModule', () => {
       assert.equal(joy.xConst.offset.value, 0.5);
       assert.equal(joy.yConst.offset.value, -0.3);
       for (const p of [joy.xConst.offset, joy.yConst.offset]) {
-        assert.equal(p._calls.cancelScheduledValues, 1);
-        assert.equal(p._calls.setValueAtTime, 1);
-        assert.equal(p._calls.linearRampToValueAtTime, 1);
-        assert.equal(p._calls.setTargetAtTime, 0);
+        assert.equal(p._calls.setTargetAtTime, 1);
       }
+    });
+
+    it('arrastrando, no quita ni vuelve a fijar la tensión: cada posición sigue desde donde vaya', () => {
+      const antes = [joy.xConst.offset, joy.yConst.offset].map(p => ({ ...p._calls }));
+      for (let v = 0; v < 20; v++) { ctx.currentTime += 1 / 60; joy.setPosition(Math.cos(v / 7), Math.sin(v / 7)); }
+      [joy.xConst.offset, joy.yConst.offset].forEach((p, i) => {
+        assert.equal(p._calls.setTargetAtTime - antes[i].setTargetAtTime, 20);
+        for (const m of ['cancelScheduledValues', 'setValueAtTime', 'linearRampToValueAtTime']) assert.equal(p._calls[m], antes[i][m], m);
+      });
+    });
+
+    it('con la configuración de fábrica llega a la mitad en 15 ms o menos; en Firefox, 50 ms por delante y con 30', () => {
+      const j = new JoystickModule({ audioCtx: ctx }, 'j', { ramps: joystickConfig.defaults.ramps });
+      j.start();
+      const pedido = [];
+      j.xConst.offset.setTargetAtTime = (...a) => pedido.push(a);
+      ctx.currentTime = 1;
+      const habia = globalThis.window;
+      try {
+        globalThis.window = {}; j.setPosition(0.5, 0);
+        globalThis.window = { __synthIsFirefox: true }; j.setPosition(0.6, 0);
+      } finally { if (habia === undefined) delete globalThis.window; else globalThis.window = habia; }
+      const [[, cuando, constante], enFirefox] = pedido;
+      assert.equal(cuando, 1);
+      assert.ok(constante * Math.LN2 <= 0.015 && constante * Math.LN2 > 0.01, `${constante}`);
+      assert.deepEqual(enFirefox, [0.6, 1.05, 0.03]);
     });
 
     it('recorta a ±1', () => {
@@ -273,12 +296,12 @@ describe('JoystickModule', () => {
 
     it('setPosition durante dormancy guarda pero no toca los offsets', () => {
       joy.setDormant(true);
-      const before = joy.xConst.offset._calls.linearRampToValueAtTime;
+      const before = joy.xConst.offset._calls.setTargetAtTime;
       joy.setPosition(-0.9, 0.9);
       assert.equal(joy.getX(), -0.9);
       assert.equal(joy.getY(), 0.9);
       assert.equal(joy.xConst.offset.value, 0.5);
-      assert.equal(joy.xConst.offset._calls.linearRampToValueAtTime, before);
+      assert.equal(joy.xConst.offset._calls.setTargetAtTime, before);
     });
 
     it('al despertar aplica la posición cambiada durante dormancy', () => {

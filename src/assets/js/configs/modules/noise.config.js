@@ -8,6 +8,8 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 const knobs = {
   // COLOUR, 10K LIN con el cursor a masa: 0 oscuro (paso bajo), 5 casi plano, 10 silbante (paso alto)
   colour: {
@@ -32,8 +34,8 @@ export default {
 
   /** Suavizado de los mandos (s) */
   ramps: {
-    colour: 0.015,
-    level: 0.02
+    colour: SUAVIZADO_MANDO_S,
+    level: SUAVIZADO_MANDO_S
   },
 
   /** LEVEL, 10K LOG */

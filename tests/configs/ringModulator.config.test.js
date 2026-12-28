@@ -19,6 +19,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import config from '../../src/assets/js/configs/modules/ringModulator.config.js';
+import { SUAVIZADO_MANDO_S } from '../../src/assets/js/configs/suavizado.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ESTRUCTURA BÁSICA
@@ -160,8 +161,8 @@ describe('Ring Modulator Config - Ramps', () => {
     assert.ok(config.ramps.level > 0);
   });
 
-  it('level ramp es 0.06', () => {
-    assert.strictEqual(config.ramps.level, 0.06);
+  it('level ramp es el de todos los mandos', () => {
+    assert.strictEqual(config.ramps.level, SUAVIZADO_MANDO_S);
   });
 });
 

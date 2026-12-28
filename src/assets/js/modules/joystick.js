@@ -61,6 +61,7 @@ import { Module, setParamSmooth, adelanto } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
 import { safeDisconnectAll } from '../utils/audio.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
+import { SUAVIZADO_MANDO_S } from '../configs/suavizado.js';
 
 const log = createLogger('JoystickModule');
 
@@ -88,7 +89,7 @@ export class JoystickModule extends Module {
     this.config = {
       ramps: {
         position: config.ramps?.position ?? 0.01,
-        range: config.ramps?.range ?? 0.05
+        range: config.ramps?.range ?? SUAVIZADO_MANDO_S
       }
     };
 

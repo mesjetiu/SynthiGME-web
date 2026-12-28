@@ -9,6 +9,8 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 2,  // Incrementado por cambio de escala del fader (0-1 → 0-10)
   
@@ -100,22 +102,14 @@ export default {
     // Tiempos de rampa aplicados cuando el usuario manipula los controles
     // directamente. Evita saltos audibles ("zipper noise").
     //
-    // Usa setTargetAtTime de Web Audio API con τ = rampTime/3 para alcanzar
-    // ~95% del valor objetivo en el tiempo especificado.
-    //
     // IMPORTANTE: Estas rampas NO se aplican a:
     // - Control de voltaje (CV) desde la matriz → instantáneo
     // - Automatización programática → usa sus propios tiempos
     //
     ramps: {
-      // Rampa para el fader de nivel
-      level: 0.06,
-      
-      // Rampa para el knob de filtro
-      filter: 0.2,
-      
-      // Rampa para el knob de pan
-      pan: 0.2
+      level: SUAVIZADO_MANDO_S,
+      filter: SUAVIZADO_MANDO_S,
+      pan: SUAVIZADO_MANDO_S
     }
   },
 

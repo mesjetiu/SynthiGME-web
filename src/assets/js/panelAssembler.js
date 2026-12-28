@@ -1189,7 +1189,7 @@ export function setupOutputFaders(app) {
     const seqPlacement = sequencerPlacement(sequencerUI);
 
     // ── Inicializar módulos de audio de joystick ──────────────────────────
-    const joyRamps = joystickConfig.defaults?.ramps || { position: 0.01, range: 0.05 };
+    const joyRamps = joystickConfig.defaults.ramps;
     app._joystickModules = {
       left: new JoystickModule(app.engine, 'joystick-left', { ramps: joyRamps }),
       right: new JoystickModule(app.engine, 'joystick-right', { ramps: joyRamps })

@@ -52,7 +52,7 @@ const knobsConfig = outputChannelConfig.knobs || {};
 const fadersConfig = outputChannelConfig.faders || {};
 const switchesConfig = outputChannelConfig.switches || {};
 const audioConfig = outputChannelConfig.audio || {};
-const rampsConfig = audioConfig.ramps || {};
+const { ramps } = audioConfig;
 
 
 /**
@@ -274,9 +274,7 @@ export class OutputChannel extends Module {
         valueElement: this.filterValueEl,
         onChange: (value) => {
           this.values.filter = value;
-          // Rampa desde config para suavizar cambios manuales
-          const ramp = rampsConfig.filter ?? 0.2;
-          this.engine.setOutputFilter(this.channelIndex, value, { ramp });
+          this.engine.setOutputFilter(this.channelIndex, value, { ramp: ramps.filter });
           if (!outputChannelOSCSync.shouldIgnoreOSC()) {
             outputChannelOSCSync.sendFilterChange(this.channelIndex, value);
           }
@@ -299,9 +297,7 @@ export class OutputChannel extends Module {
         valueElement: this.panValueEl,
         onChange: (value) => {
           this.values.pan = value;
-          // Rampa desde config para suavizar cambios manuales
-          const ramp = rampsConfig.pan ?? 0.2;
-          this.engine.setOutputPan(this.channelIndex, value, { ramp });
+          this.engine.setOutputPan(this.channelIndex, value, { ramp: ramps.pan });
           if (!outputChannelOSCSync.shouldIgnoreOSC()) {
             outputChannelOSCSync.sendPanChange(this.channelIndex, value);
           }
@@ -377,7 +373,7 @@ export class OutputChannel extends Module {
 
   /** Lleva al motor la ganancia que pide el fader, con la respuesta elegida en Ajustes. */
   _aplicarNivel() {
-    this.engine.setOutputLevel(this.channelIndex, faderToGain(this.values.level), { ramp: rampsConfig.level ?? 0.06 });
+    this.engine.setOutputLevel(this.channelIndex, faderToGain(this.values.level), { ramp: ramps.level });
   }
 
   /** ¿Hay un dedo o un ratón moviendo el asa del fader? */
@@ -817,7 +813,7 @@ export class OutputChannel extends Module {
     // Filtro: actualizar valor y visual del knob
     if (typeof data.filter === 'number') {
       this.values.filter = data.filter;
-      this.engine.setOutputFilter(this.channelIndex, data.filter);
+      this.engine.setOutputFilter(this.channelIndex, data.filter, { ramp: ramps.filter });
       if (this.filterKnobUI) {
         this.filterKnobUI.setValue(data.filter);
       }
@@ -825,7 +821,7 @@ export class OutputChannel extends Module {
     
     if (typeof data.pan === 'number') {
       this.values.pan = data.pan;
-      this.engine.setOutputPan(this.channelIndex, data.pan);
+      this.engine.setOutputPan(this.channelIndex, data.pan, { ramp: ramps.pan });
       if (this.panKnobUI) {
         this.panKnobUI.setValue(data.pan);
       }

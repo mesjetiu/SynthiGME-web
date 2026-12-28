@@ -13,6 +13,7 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMockAudioContext } from '../mocks/audioContext.mock.js';
+import { SUAVIZADO_MANDO_S } from '../../src/assets/js/configs/suavizado.js';
 
 Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
@@ -47,7 +48,7 @@ describe('JoystickModule', () => {
     });
 
     it('sin config usa las rampas por defecto (10 ms posición, 50 ms rango)', () => {
-      assert.deepEqual(joy.config.ramps, { position: 0.01, range: 0.05 });
+      assert.deepEqual(joy.config.ramps, { position: 0.01, range: SUAVIZADO_MANDO_S });
     });
 
     it('acepta las rampas de joystick.config.js tal como se las pasa panelAssembler', () => {

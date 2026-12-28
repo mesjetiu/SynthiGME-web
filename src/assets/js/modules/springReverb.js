@@ -11,6 +11,7 @@ import { clamp } from '../utils/math.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { voltiosDeMix } from '../utils/reverbD100.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
+import { SUAVIZADO_MANDO_S } from '../configs/suavizado.js';
 
 const log = createLogger('SpringReverbModule');
 
@@ -22,8 +23,8 @@ export class SpringReverbModule extends Module {
     this.index = index;
     this.sourceKind = options.sourceKind || 'reverberation';
     this.ramps = {
-      level: options.ramps?.level ?? 0.06,
-      mix: options.ramps?.mix ?? 0.05
+      level: options.ramps?.level ?? SUAVIZADO_MANDO_S,
+      mix: options.ramps?.mix ?? SUAVIZADO_MANDO_S
     };
 
     this.values = {

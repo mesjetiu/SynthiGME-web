@@ -6,6 +6,8 @@
 // Panel 4, encima de Key 4. Planos D100-15 W1/2 y C1/2; las cuentas, en
 // module_research/invertor_buffer/NOTAS.md.
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 1,
   id: 'invertor-buffer',
@@ -24,7 +26,7 @@ export default {
     r10: 4700
   },
 
-  ramps: { knob: 0.02 },
+  ramps: { knob: SUAVIZADO_MANDO_S },
 
   knobs: {
     // El plano no dice hacia dónde gira cada mando. Se ha seguido el rótulo: a

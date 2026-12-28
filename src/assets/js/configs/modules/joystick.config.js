@@ -60,6 +60,8 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 1,
 
@@ -68,17 +70,10 @@ export default {
   // ─────────────────────────────────────────────────────────────────────────
 
   defaults: {
-    // Rampa de suavizado para cambios de posición del joystick (s)
-    // Más baja que knobs porque el joystick es un control directo
-    positionSmoothingTime: 0.01,
-
-    // Rampa para cambios del knob de rango (s)
-    rangeSmoothingTime: 0.03,
-
     // Rampas para controles manuales
     ramps: {
       position: 0.03,   // 30ms — fuera de Firefox se usan dos tercios (modules/joystick.js)
-      range: 0.05       // 50ms — cambio de rango suave
+      range: SUAVIZADO_MANDO_S
     }
   },
 

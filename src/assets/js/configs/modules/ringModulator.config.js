@@ -7,6 +7,8 @@
 // Panel 5 (audio): A en las columnas 3, 5 y 7; B en las 4, 6 y 8; salidas en las filas 121 a 123.
 // En el panel 6 (control) no hay nada: «there is no relevant parameter to control in the modulators».
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 2,
   id: 'ringModulator',
@@ -49,7 +51,7 @@ export default {
   levelLogBase: 100,                  // Level, 10K LOG (W)
 
   ramps: {
-    level: 0.06
+    level: SUAVIZADO_MANDO_S
   },
 
   knobs: {

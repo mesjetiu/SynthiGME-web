@@ -6,6 +6,7 @@ import { dialToLogGain } from '../utils/audioConversions.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import { opcionesDelWorklet, voltiosDeFrecuencia } from '../utils/filtroD100.js';
 import { filterConfig } from '../configs/index.js';
+import { suavizadoSegunLlegan } from '../configs/suavizado.js';
 
 const log = createLogger('SynthiFilterModule');
 
@@ -24,6 +25,7 @@ export class SynthiFilterModule extends Module {
     this.sourceKind = options.sourceKind || (mode === 'lowpass' ? 'filterLP' : 'filterHP');
     this.banco = mode === 'lowpass' ? filterConfig.lowPass : filterConfig.highPass;
     this.ramps = filterConfig.ramps;
+    this._suavizadoDelCorte = suavizadoSegunLlegan();
 
     this.values = {
       frequency: options.initialValues?.frequency ?? 5,
@@ -100,7 +102,7 @@ export class SynthiFilterModule extends Module {
 
   setFrequency(value) {
     this.values.frequency = clamp(value, 0, 10);
-    this._mover('cutoffControl', this._frequencyDialToControl(this.values.frequency), this.ramps.frequency);
+    this._mover('cutoffControl', this._frequencyDialToControl(this.values.frequency), this._suavizadoDelCorte());
   }
 
   setResponse(value) {

@@ -9,6 +9,7 @@ import { createLogger } from '../utils/logger.js';
 import { ringModulatorConfig } from '../configs/index.js';
 import { clamp } from '../utils/math.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
+import { SUAVIZADO_MANDO_S } from '../configs/suavizado.js';
 
 const log = createLogger('RingModulatorModule');
 
@@ -20,7 +21,7 @@ export class RingModulatorModule extends Module {
     this.index = index;
     this.sourceKind = options.sourceKind || 'ringModulator';
     this.ramps = {
-      level: options.ramps?.level ?? 0.06
+      level: options.ramps?.level ?? SUAVIZADO_MANDO_S
     };
 
     this.values = {

@@ -29,6 +29,8 @@
 //     Mix CV:   columna 2 (ECHO A D L · MIX)
 //     Delay CV: columna 3 (ECHO A D L · DELAY)
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 1,
   id: 'panel1-echo',
@@ -72,7 +74,7 @@ export default {
   },
 
   ramps: {
-    level: 0.06
+    level: SUAVIZADO_MANDO_S
   },
 
   knobs: {

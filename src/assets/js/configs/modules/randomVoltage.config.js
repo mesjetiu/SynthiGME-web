@@ -8,6 +8,8 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 const deCincoACinco = { min: -5, max: 5, initial: 0, curve: 'linear', scaleMin: -5, scaleMax: 5 };
 const deCeroADiez = { min: 0, max: 10, initial: 0, curve: 'linear' };
 
@@ -68,11 +70,11 @@ export default {
 
   /** Suavizado de los mandos (s) */
   ramps: {
-    mean: 0.015,
-    variance: 0.015,
-    voltage1: 0.02,
-    voltage2: 0.02,
-    key: 0.02
+    mean: SUAVIZADO_MANDO_S,
+    variance: SUAVIZADO_MANDO_S,
+    voltage1: SUAVIZADO_MANDO_S,
+    voltage2: SUAVIZADO_MANDO_S,
+    key: SUAVIZADO_MANDO_S
   },
 
   knobs: {

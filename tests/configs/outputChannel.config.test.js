@@ -7,6 +7,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { outputChannelConfig } from '../../src/assets/js/configs/index.js';
+import { SUAVIZADO_MANDO_S } from '../../src/assets/js/configs/suavizado.js';
 
 describe('Output Channel Config', () => {
   
@@ -60,7 +61,7 @@ describe('Output Channel Config', () => {
   });
   
   it('los mandos llegan con rampa', () => {
-    assert.deepEqual(outputChannelConfig.audio.ramps, { level: 0.06, filter: 0.2, pan: 0.2 });
+    assert.deepEqual(outputChannelConfig.audio.ramps, { level: SUAVIZADO_MANDO_S, filter: SUAVIZADO_MANDO_S, pan: SUAVIZADO_MANDO_S });
   });
 
   // Los valores de los planos D100-08 y D100-20: si cambian, que sea a propósito

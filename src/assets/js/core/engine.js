@@ -8,6 +8,7 @@ import { Reparto } from './reparto.js';
 import { isEncendido } from '../utils/corriente.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
 import { outputChannelConfig } from '../configs/index.js';
+import { SUAVIZADO_MANDO_S } from '../configs/suavizado.js';
 import { vcaGainToVoltage } from '../utils/voltageConstants.js';
 
 const log = createLogger('AudioEngine');
@@ -362,7 +363,7 @@ export class AudioEngine {
    * @param {number} value - Ganancia respecto al fader a tope (0-1)
    * @param {{ramp?: number}} [options] - Constante de tiempo con que llega (s)
    */
-  setOutputLevel(busIndex, value, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME } = {}) {
+  setOutputLevel(busIndex, value, { ramp = SUAVIZADO_MANDO_S } = {}) {
     if (busIndex < 0 || busIndex >= this.outputChannels) return;
     this.outputLevels[busIndex] = value;
     this._ponerMando(busIndex, 'fader', vcaGainToVoltage(value), ramp);
@@ -457,7 +458,7 @@ export class AudioEngine {
    * @param {number} value - En la escala del dial: de -5 (paso bajo) a +5 (paso alto)
    * @param {{ramp?: number}} [options]
    */
-  setOutputFilter(busIndex, value, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME } = {}) {
+  setOutputFilter(busIndex, value, { ramp = SUAVIZADO_MANDO_S } = {}) {
     if (busIndex < 0 || busIndex >= this.outputChannels) return;
     this.outputFilters[busIndex] = Math.max(-5, Math.min(5, value));
     this._ponerMando(busIndex, 'filtro', this.outputFilters[busIndex] / 5, ramp);
@@ -683,7 +684,7 @@ export class AudioEngine {
     };
   }
 
-  setOutputPan(busIndex, value, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME } = {}) {
+  setOutputPan(busIndex, value, { ramp = SUAVIZADO_MANDO_S } = {}) {
     if (busIndex < 0 || busIndex >= this.outputChannels) return;
     this.outputPans[busIndex] = value;
     this._ponerMando(busIndex, 'pan', value, ramp);

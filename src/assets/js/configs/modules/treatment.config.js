@@ -29,6 +29,7 @@
 //   Retornos: filas 83-86
 
 import inputAmplifier from './inputAmplifier.config.js';
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
 
 export default {
   schemaVersion: 2,
@@ -49,7 +50,7 @@ export default {
 
   audio: {
     levelLogBase: 100,         // LEVEL: 10K LOG, como los demás mandos de nivel
-    levelSmoothingTime: 0.03   // s, para que el mando no haga clics
+    levelSmoothingTime: SUAVIZADO_MANDO_S   // s, para que el mando no haga clics
   },
 
   // Voltios de la tarjeta y de la matriz

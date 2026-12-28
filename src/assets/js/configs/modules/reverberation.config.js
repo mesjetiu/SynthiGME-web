@@ -7,6 +7,8 @@
 // Panel 5 (audio): entrada en la columna 1, salida en la fila 124. Panel 6 (control): Mix en la columna 1.
 // El manual habla de dos unidades; en el panel de Cuenca hay una, y el eco donde iría la otra.
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 2,
   id: 'panel1-reverberation1',
@@ -71,8 +73,8 @@ export default {
   levelLogBase: 100,                  // Level, 10K LOG (W1)
 
   ramps: {
-    level: 0.06,
-    mix: 0.05
+    level: SUAVIZADO_MANDO_S,
+    mix: SUAVIZADO_MANDO_S
   },
 
   knobs: {

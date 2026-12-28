@@ -17,8 +17,11 @@
 import { oscBridge } from './oscBridge.js';
 import { escucharMando } from './oscEntrada.js';
 import { MODULE_PARAMETERS } from './oscAddressMap.js';
+import { outputChannelConfig } from '../configs/index.js';
 import { faderToGain } from '../utils/voltageConstants.js';
 import { flashGlow } from '../ui/glowManager.js';
+
+const { ramps } = outputChannelConfig.audio;
 
 /**
  * Clase que gestiona la sincronización OSC de canales de salida
@@ -194,7 +197,7 @@ class OutputChannelOSCSync {
           if (outputChannel.filterKnobUI) {
             outputChannel.filterKnobUI.setValue(oscValue);
           }
-          outputChannel.engine.setOutputFilter(channel, oscValue, { ramp: 0.2 });
+          outputChannel.engine.setOutputFilter(channel, oscValue, { ramp: ramps.filter });
           break;
           
         case 'pan':
@@ -204,7 +207,7 @@ class OutputChannelOSCSync {
           if (outputChannel.panKnobUI) {
             outputChannel.panKnobUI.setValue(panInternal);
           }
-          outputChannel.engine.setOutputPan(channel, panInternal, { ramp: 0.2 });
+          outputChannel.engine.setOutputPan(channel, panInternal, { ramp: ramps.pan });
           break;
           
         case 'on':
@@ -232,7 +235,7 @@ class OutputChannelOSCSync {
    * @private
    */
   _applyLevel(outputChannel, dialValue) {
-    outputChannel.engine.setOutputLevel(outputChannel.channelIndex, faderToGain(dialValue), { ramp: 0.06 });
+    outputChannel.engine.setOutputLevel(outputChannel.channelIndex, faderToGain(dialValue), { ramp: ramps.level });
   }
 
   /**

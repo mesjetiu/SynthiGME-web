@@ -18,6 +18,8 @@
 //
 //   Panel 6 (control): sin conexiones
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 /** Condensadores (los dos de cada filtro son iguales), de grave a agudo */
 const CONDENSADORES = [11e-9, 5.6e-9, 2.7e-9, 1.5e-9, 680e-12, 330e-12, 150e-12, 82e-12];
 
@@ -62,7 +64,7 @@ export default {
 
   // Tiempos de rampa (suavizado de parámetros)
   ramps: {
-    bandLevel: 0.03
+    bandLevel: SUAVIZADO_MANDO_S
   },
 
   // Knobs (8 bandas, rango del dial 0-10)

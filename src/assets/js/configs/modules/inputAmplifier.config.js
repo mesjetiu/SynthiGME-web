@@ -8,6 +8,8 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 2,
   
@@ -34,7 +36,7 @@ export default {
   
   audio: {
     levelLogBase: 100,         // Curva del 10K LOG: a 5, −21 dB
-    levelSmoothingTime: 0.03   // Tiempo de suavizado para evitar clicks
+    levelSmoothingTime: SUAVIZADO_MANDO_S   // s, para que el mando no haga clics
   },
 
   // De la tarjeta de sonido a la matriz, en voltios

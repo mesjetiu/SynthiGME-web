@@ -12,6 +12,7 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import '../mocks/localStorage.mock.js';
+import { SUAVIZADO_MANDO_S } from '../../src/assets/js/configs/suavizado.js';
 
 globalThis.CustomEvent ??= class CustomEvent {
   constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
@@ -132,7 +133,7 @@ describe('OutputChannel', () => {
       const [call] = levelCalls(engine);
       assert.equal(call.i, 3);
       assert.equal(call.gain, 0.5);
-      assert.deepEqual(call.options, { ramp: 0.06 });
+      assert.deepEqual(call.options, { ramp: SUAVIZADO_MANDO_S });
     });
 
     it('deserialize(filter) y deserialize(pan) van al engine sin transformar', () => {

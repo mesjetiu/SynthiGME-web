@@ -13,6 +13,8 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 const buildIds = (prefix) => Array.from({ length: 4 }, (_, index) => `${prefix}${index + 1}`);
 const buildRange = (start) => Array.from({ length: 4 }, (_, index) => start + index);
 
@@ -86,11 +88,10 @@ export default {
   /** Mando de nivel, 10K LOG: la misma curva que los demás de la casa */
   levelLogBase: 100,
 
-  /** Suavizado de los mandos (los voltios de la matriz no pasan por aquí: IC2 tarda 10 µs) */
+  /** Suavizado de los mandos; el de frecuencia, en el módulo, que se alarga si los valores llegan despacio (los voltios de la matriz no pasan por aquí: IC2 tarda 10 µs) */
   ramps: {
-    frequency: 0.03,
-    response: 0.04,
-    level: 0.03
+    response: SUAVIZADO_MANDO_S,
+    level: SUAVIZADO_MANDO_S
   },
 
   knobs: {

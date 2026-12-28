@@ -8,6 +8,8 @@
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 2,
 
@@ -101,7 +103,7 @@ export default {
   },
 
   /** Suavizado del mando (s) */
-  ramps: { range: 0.02 },
+  ramps: { range: SUAVIZADO_MANDO_S },
 
   knobs: {
     // PITCH SPREAD, 10K LIN de diez vueltas entre la salida y 0 V: de nada a una octava por octava. No invierte

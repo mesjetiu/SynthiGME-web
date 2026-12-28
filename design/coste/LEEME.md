@@ -1033,8 +1033,8 @@ ms al 99 % desde el gesto, sumando etapas y calculado de sus constantes (`setPar
 
 | Mando | Etapas | ms |
 |---|---|---|
-| **Osciladores, frecuencia** | rampa de 67 (0,2 s / 3) y polo de 5 Hz (32) | **350** |
-| Osciladores, niveles y simetría | rampa de 10 y polo de 5 Hz | 160 |
+| Osciladores, frecuencia | una recta en octavas, en su worklet (F1i3b; antes, rampa de 67 y polo de 5 Hz: 350) | **50** |
+| Osciladores, niveles y simetría | una recta, en su worklet (F1i3b; antes, rampa de 10 y polo de 5 Hz: 160) | **50** |
 | Osciladores, ancho de pulso | rampa de 10 y el polo del circuito | 47 |
 | **Salidas, filtro y pan** | rampa de 200 | **920** |
 | Salidas, nivel; eco, muelle y anillo, nivel | rampa de 60 | 276 |
@@ -1096,6 +1096,25 @@ Los 5 ms de las envolventes son, de todas, los que más dejan pasar: 15 dB más 
 5. El ancho de pulso se queda como está (47 ms): por su parámetro entra también la tensión, y dentro del worklet no se pueden separar.
 
 Un bloque con la altura moviéndose cuesta lo que hoy (1,00, alternando), y se mueve 50 ms en vez de 350. Dos polos en octavas, muestra a muestra, ocho veces más.
+
+**Hecho (F1i3b, 28-dic-2026).** Como dice la receta, con una cosa más: la recta dura lo que hubo entre los dos últimos valores, por 1,1, entre 50 y 120 ms; si hace más que no llegaba nada, 50. Cents de escalera:
+
+| | Ratón | Dedo | Ratón ×10 | MIDI 1 s | 3 s | 10 s | 13 s | 20 s |
+|---|---|---|---|---|---|---|---|---|
+| lo de antes | 1,4 | 11 | 12 | 17 | 7 | 10 | 14 | 25 |
+| recta de 50, fija | 2,9 | 4,6 | 17 | 21 | 9 | 60 | 81 | 106 |
+| **recta de 50 a 120** | **2,9** | **7,5** | **17** | **21** | **9** | **9,8** | **7,3** | **106** |
+
+Un gesto suelto y el ratón siguen en 50. Con valores a más de 109 ms, los escalones vuelven. Los tiempos, en un solo sitio: `MANDO_S`, `MANDO_TOPE_S` y `MANDO_ESPERA`, arriba en `synthOscillator.worklet.js`.
+
+Medido por lo que sale por los altavoces (`mandos.mjs`), ms hasta quedarse a menos de 17 cents, subiendo / bajando una octava y media:
+
+| | Chromium | Firefox | WebKit |
+|---|---|---|---|
+| antes | 313 / 356 | 314 / 358 | 313 / 357 |
+| ahora | 49 / 50 | 87 / 88 | 50 / 50 |
+
+En Firefox son los mismos 50 más unos 37 que tarda en llegar el valor, o que atrasa el reloj con que se cuenta: no se han separado. Antes no se veían, porque una rampa pedida para una hora ya pasada empieza a medias. Girando, de golpe y arrastrando, el escalón es el de la nota quieta. Quieto, las mismas muestras que antes (`oscilador_antes_y_ahora.mjs`: 3 millones, ni una distinta, también con tensión y sincronismo). Un bloque, en Node y alternando: quieto, 1,01 de lo de antes; con la altura moviéndose, 0,96; con todo, 0,83. Sin probar con un MIDI de verdad ni en un móvil.
 
 **Y en lo demás (F1i3c).** Una recta con `AudioParam` pide saber dónde va el valor para volver a empezar, y Firefox, al quitar una rampa empezada, lo devuelve a donde estaba. Se queda `setTargetAtTime`, que no lo pide, con una constante para todos: **15 ms, 69 al 99 %** (en Firefox, 50 más).
 

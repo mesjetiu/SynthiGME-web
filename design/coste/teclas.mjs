@@ -2,6 +2,7 @@
 // ¿Se atasca la primera tecla? Una página nueva, la llave de verdad y las teclas del teclado flotante con el ratón, como las toca cualquiera. Freno y escucha, los de abriendo.mjs.
 //   FRENO=7.5 DESPEJA=1 PAREJA=13 node design/coste/teclas.mjs <web> <caso> [colchón en ms=55]
 //   caso:  sesion:<fichero>:<s>    apagado, con esa sesión ya recuperada; la llave, y la primera tecla a los <s> segundos
+//          sesionfria:<fichero>:<s>  lo mismo, cortando el calentamiento antes de que empiece
 //          pines:<s>               de fábrica; la llave, y a los <s> - 1 segundos un montaje de tres osciladores, envolvente y salida, pin a pin; la tecla, a los <s>
 //          sonido:<id>:<s>         la llave, que acabe de calentar, ese sonido abierto el primero, y la tecla <s> segundos después de que esté puesto
 //   Luego, a los 2,5 s, seis teclas seguidas, y a los 2 s un acorde de tres dedos.
@@ -30,7 +31,7 @@ document.addEventListener('synth:patchPuesto', () => { const e = window._synthAp
 for (const t of ['pointerdown', 'pointerup']) window.addEventListener(t, (e) => window.__teclas.push([t, Date.now(), e.pointerType]), true);`;
 
 const almacen = { 'synthigme-latency-mode': String(ms / 1000), 'synthigme-encender-al-abrir': 'false', 'synthigme-restore-on-start': 'true', 'synthigme-ask-before-restore': 'false',
-  ...(que === 'sesion' && { 'synthigme-last-state': readFileSync(uno, 'utf8') }) };
+  ...(/^sesion/.test(que) && { 'synthigme-last-state': readFileSync(uno, 'utf8') }) };
 const { page, cerrar, errores } = await abrir({ web, almacen, antes: { content: VIGIA + CHIVATO } });
 let quitar, sale = 0;
 try {
@@ -53,9 +54,9 @@ try {
   if (grupo) quitar = frenar(grupo, [hilo[0].split('/')[1]], { veces: +FRENO, nucleo: +NUCLEO });
   await espera(1500);
   const antes = await page.evaluate(() => ({ patches: window.__patches, estado: window._synthApp.engine.audioCtx.state, t: window._synthApp.engine.audioCtx.currentTime }));
-  const llave = await page.evaluate(() => { const t = Date.now(); document.dispatchEvent(new CustomEvent('synth:alternarEncendido', { detail: { encendido: true } })); return t; });
+  const llave = await page.evaluate((fria) => { const t = Date.now(); document.dispatchEvent(new CustomEvent('synth:alternarEncendido', { detail: { encendido: true } })); if (fria) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Unidentified' })); return t; }, que === 'sesionfria');
   const hasta = (t) => espera(Math.max(0, t - Date.now())), marcas = [['llave', llave]], marca = (n) => marcas.push([n, Date.now()]);
-  if (que === 'sesion') await hasta(llave + 1000 * dos);
+  if (/^sesion/.test(que)) await hasta(llave + 1000 * dos);
   if (que === 'pines') {
     await hasta(llave + 1000 * uno - 1000); marca('pines');
     const canal = { 'salida/1/power': true, 'salida/1/level': 5.5 }, env = { 'env/1/mode': 2, 'env/1/delay': 0, 'env/1/attack': 0, 'env/1/decay': 5, 'env/1/sustain': 7, 'env/1/release': 4, 'env/1/signalLevel': 8, 'teclado/upper/gateLevel': 5 };
@@ -94,7 +95,7 @@ try {
     const [n, de] = marcas[i], a = marcas[i + 1][1], suyos = t.filter(x => x.fin + llave > de && x.fin + llave <= a), malos = suyos.filter(x => x.perdido);
     const suena = suyos.flatMap(x => x.q).find(x => x.t + llave >= de && x.pico > 1e-3);
     console.log(`  ${n.padEnd(8)} a los ${String(de - llave).padStart(5)} ms · ${malos.length} huecos (${malos.filter(x => x.pico > 1e-3).length} con sonido) · peor colchón ${Math.max(0, ...suyos.map(pct)).toFixed(0).padStart(3)} % · llega como mucho ${(Math.max(0, ...suyos.map(x => x.tarde)) / dura).toFixed(2)} colchones tarde · pico ${db(Math.max(0, ...suyos.map(x => x.pico)))} dB, suena a los ${suena ? suena.t + llave - de : '-'}`
-      + (malos.length ? ` · huecos: ${malos.map(x => `${x.fin + llave - de} (${db(x.pico)} dB)`).slice(0, 12).join(', ')}` : ''));
+      + (malos.length ? ` · huecos: ${malos.map(x => `${x.fin + llave - de} (${db(x.pico)} dB)`).slice(0, 6).join(', ')} … el último, a los ${malos.at(-1).fin + llave - de}` : ''));
   }
   if (errores.length) console.log(`  errores de la página: ${errores.length} · ${errores[0].slice(0, 160)}`);
 } catch (e) { console.error(`FALLO: ${e.stack}`); sale = 1; } finally { quitar?.(); await cerrar(); }

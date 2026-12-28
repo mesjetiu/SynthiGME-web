@@ -619,6 +619,31 @@ Con `CRONO`, cuatro páginas de cada una: los ms de más en los primeros 900, co
     # tanda, con girar.js, copia de src con CADA_UNA_MS = 5000 y girar5.js (A_MEDIAS = 10600), y deverdad.js = girar.js + «globalThis.CUANTO = 1000;» + tope.js
     PAREJA=<el otro hilo del núcleo 5> OYE=1 FRENO=7.5 DESPEJA=1 APAGADO=1 TOPE=20 SONIDOS=ritmo:5 design/coste/alternadas.sh <salida> 10 "hoy|55|@girar.js|../../src" "copias5|55|@girar5.js|../../src5" "verdad|55|@deverdad.js|../../src"
 
+**La primera tecla no se atasca; la atasca calentar** (F1e3i2a2, 28-dic-2026, `teclas.mjs`). El mismo banco y el mismo freno (sale 7,2-8,1), a 55 ms, páginas nuevas y alternadas; la llave de verdad y las teclas del teclado flotante con el ratón. `ritmo` el primero, de control: huecos en 5 de 5 (17 · 17 · 16 · 17 · 27).
+
+| La primera tecla (`dos-voces`) | Páginas | Huecos con sonido, a 55 ms | Peor colchón (%) |
+|---|---|---|---|
+| Sesión recuperada; tecla a 1 s de la llave | 10 | **17-22 en las diez** | 118-234 |
+| La misma, a 2 s | 5 | **23-26 en las cinco** | 103-124 |
+| La misma, a 3 s · a 6 s | 5 · 10 | 0 · 0 | 47-51 · 45-71 |
+| **La misma, sin calentar**; tecla a 1, 2 y 6 s | 5 de cada | **0 en las quince** | 79-83 · 49-60 · 51-75 |
+| De fábrica, con ocho pines puestos a los 5 s; tecla a 6 s | 5 | 0 | 49-54 |
+| Sonido de teclado abierto el primero, ya caliente; tecla a 0,2 s · a 3 s | 5 · 5 | 0 · 0 | 56-69 · 47-51 |
+
+- **Las seis teclas seguidas y el acorde, limpios en todas**: el atasco es de la primera, y dura 0,5-0,7 s desde que se toca.
+- **A 44 ms**, cinco páginas de la sesión a 6 s, los pines y los dos de abrir: 0 huecos en las teclas.
+- **También pasa con lo publicado**: la sesión y tecla a 1 s, tres páginas de cada: 12-14 huecos con sonido a 73 ms y 11-13 a 100.
+- **Por qué**: calentar pide más de lo que da un aparato así (colchones del 163-326 %) y va dejando retraso. Dura unos 2,5 s y mientras nadie toque es silencio. La tecla lo corta, pero el retraso ya acumulado (hasta 14 colchones) sale encima de la nota. Sin calentar solo hay 1-3 huecos, callados, en los primeros 0,2 s.
+- **`conElSonidoBajado` no vale ahí**: la sesión se recupera con el motor parado y no baja nada; los pines a mano no pasan por él.
+
+**La respuesta para F1e3i2b.** El volumen bajado, sí, pero **solo al abrir un sonido**; nunca al tocar una tecla, al poner un pin ni al girar la llave. Y para las teclas, otro arreglo, que va antes: **no calentar si al girar la llave ya hay pines puestos** (una sesión recuperada, o un montaje hecho con el Synthi apagado). Coste: pocas líneas. Riesgo: en esa página, el primer sonido que se abra irá en frío, y ahí es donde sirve el volumen bajado. Queda un caso: de fábrica, sin pines, y tocar en los 2,5 s de calentar; no suena nada, porque no hay montaje.
+
+- **Lo que NO se ha podido separar**: cuánto de los huecos es de las copias y cuánto de que coincidan con la sesión puesta. Que la culpa es de calentar sale de quitarlo.
+- **Sin medir**: otra sesión que no sea `dos-voces` (dos voces; una más cargada puede fallar también sin calentar), sesión sin calentar por debajo de 55 ms, abrir un sonido justo después de una llave sin calentar, abrir el Synthi ya encendido, un sonido de teclado con la llave recién girada, las teclas por MIDI, Firefox, WebKit, el escritorio y ningún móvil. Los pines se ponen por la función de la matriz, no con el ratón. Y en los guiones el navegador deja sonar sin gesto: el motor corre medio segundo al cargar, antes de pararse.
+
+    GUARDA=<fichero> node design/coste/teclas.mjs ../../src guarda:dos-voces     # la sesión; luego, con PAREJA y su proceso:
+    PAREJA=<el otro hilo del núcleo 5> FRENO=7.5 DESPEJA=1 node design/coste/teclas.mjs ../../src sesion:<fichero>:1 55     # sesionfria:, pines:6, sonido:dos-voces:0.2
+
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 
 - **Sin medir**: colchones entre 73 y 102; las copias a mano con menos de 102; los colchones cortos con la web de después de quitar los repartos a cero; otros sonidos, los teclados tocados con las manos, Firefox, WebKit, el escritorio y ningún móvil.

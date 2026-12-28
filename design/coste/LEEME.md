@@ -495,7 +495,21 @@ Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis 
   verdad ya no se esperaba. A una persona solo le pasaría con una salida que tarde más de 4 s en arrancar, y lo que pierde es el calentamiento. *WebKit*: contadas las vueltas de cada copia en su propio worklet, se paran las 14 (12 si se corta antes del eco) y
   las 14 contestan que han acabado; ninguna queda calculando. *Los 16 canales*: en
   reposo y sin ninguna copia sale lo mismo, 1,0e-10 y 7,8e-11, dos veces de dos: es de la aplicación. (`multicanal.json` con `activo` en el perfil, y el `PATH` de `conapp`; si no, se abre en estéreo.)
-- **Le falta** (F1e3g3b4): las dos o tres páginas en el banco corregido; mirar qué guiones miden dentro de los dos segundos (`abriendo.mjs`, `huecos.mjs`, `latencia.mjs` y `sueltos.mjs` esperan menos; `test:audio` no abre la aplicación); si en Firefox y WebKit aporta algo, que solo se ha visto que no estorba.
+- **Le falta**: si en Firefox y WebKit aporta algo, que solo se ha visto que no estorba (abajo).
+
+**Lo publicado baja lo mismo que a mano** (F1e3g3b4, 28-dic-2026). La misma web en las dos, con la llave de verdad; en una, el calentamiento se corta antes de empezar (`SIN_CALENTAR=1`: 0 copias, por 14). Banco corregido, 102 ms, tres páginas de cada, alternadas; compañía, de -3 a 10 %; ningún hueco:
+
+| El peor de los primeros catorce colchones, en % | `ritmo` | media | `secuencia`, detrás | media |
+|---|---|---|---|---|
+| Sin calentar | 119 · 121 · 110 | 117 | 113 · 142 · 135 | 130 |
+| Calentando | 101 · 97 · 103 | **100** | 74 · 82 · 76 | **77** |
+| *A mano, ocho páginas: sin y con* | | *125 y 109* | | *123 y 87* |
+
+- Baja 17 puntos en `ritmo` (a mano, 16) y 53 en `secuencia` (a mano, 36). Con tres páginas vale para decir que sigue bajando, no que baje más. `ritmo` se queda en el borde: dos de tres pasan de 100. Ya puestos, 57-58 en las dos.
+- **Los guiones que abren encendidos** (`abriendo`, `huecos`, `sueltos`, y `latencia` con `SONANDO`) esperan ahora a que acabe, y lo dicen en la línea «calor:» (`calor.mjs`): que ha calentado, que se ha cortado o que no ha empezado. Con `APAGADO=1`, lo dice `girar.js`. Las cifras de esos guiones entre la 0.10.0-20261228.022957 y hoy pueden llevar un calentamiento a medias.
+- **Sin medir: Firefox y WebKit.** No me cupo. Queda escrito, **y sin ejecutar ni una vez**, `primer_sonido.mjs`: lee del sistema lo que trabaja el hilo del sonido, sin poner nada en la página, y vale para los tres; Firefox necesita una salida nula.
+
+    FRENO=5.5 DESPEJA=1 APAGADO=1 CERROJO=<fichero> design/coste/alternadas.sh <salida> 3 "sin|100|@design/coste/girar.js|../../src|SIN_CALENTAR=1" "con|100|@design/coste/girar.js|../../src"
 
     BANCO=<carpeta con pw/>; . design/multicanal/aplicacion/banco.sh; arranca; node design/coste/calentando.mjs; para      # NAVEGADOR=, ESCRITORIO=<perfil>, CANALES=1, SOLO=<texto>
 

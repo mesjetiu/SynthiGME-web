@@ -35,6 +35,8 @@ En el otro, un Chromium, Chrome o Edge **148 o posterior**, con un perfil vacío
       --enable-blink-features=AudioContextPlaybackStats --disable-features=WebRtcHideLocalIpsWithMdns \
       --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows about:blank
 
+Si es un Windows al que se entra por ssh, `design/tarjetas/abrir.ps1 edge 9333 -Ventana`, lanzado en la sesión del escritorio.
+
 Desde el que tiene el repo, un túnel con los dos sentidos: el navegador del otro hacia aquí, y la web y el relé de aquí hacia el otro (el sonido pide `https` o `127.0.0.1`):
 
     ssh -N -L 9333:127.0.0.1:9333 -R 8765:127.0.0.1:8765 <el otro>
@@ -43,10 +45,10 @@ Y, con el túnel puesto:
 
     node design/concierto/sala_tocando.mjs <salida>.val validar
     CDP=http://127.0.0.1:9333 PUERTO=8765 node design/concierto/sala_tocando.mjs <salida>.jsonl validar
-    CDP=http://127.0.0.1:9333 PUERTO=8765 TOCAN=3 COLCHON=100 node design/concierto/sala_tocando.mjs <salida>.jsonl solo,sala,tocando 10
-    CDP=http://127.0.0.1:9333 PUERTO=8765 TOCAN=3 COLCHON=100 TROZOS=3 node design/concierto/sala_tocando.mjs <salida>.jsonl tocando 20
+    CDP=http://127.0.0.1:9333 PUERTO=8765 TOCAN=3 COLCHON=interactive node design/concierto/sala_tocando.mjs <salida>.jsonl solo,sala,tocando 10
+    CDP=http://127.0.0.1:9333 PUERTO=8765 TOCAN=3 COLCHON=interactive TROZOS=3 node design/concierto/sala_tocando.mjs <salida>.jsonl tocando 20
 
-La misma orden, repetida, sigue por donde iba: lo acabado y bueno no se repite. Luego, con otros colchones (`COLCHON=75`). Para saber de qué gesto es un hueco, `GESTOS=` con uno solo. Si la sala no se forma por el túnel, `PUBLICO=<dirección de
+La misma orden, repetida, sigue por donde iba: lo acabado y bueno no se repite. `interactive` es el colchón de fábrica en un ordenador; otros, en milisegundos (`COLCHON=20`). Cada trozo abre la página de nuevo y repite la misma lista de gestos: para variarla, otra `SEMILLA`. Para saber de qué gesto es un hueco, `GESTOS=` con uno solo. Si la sala no se forma por el túnel, `PUBLICO=<dirección de
 la web publicada>` en vez de `PUERTO`: usa los relés de siempre.
 
 ### Lo estrenado (28-dic-2026)
@@ -61,7 +63,30 @@ Con `FRENO=4 DESPEJA=1`, un minuto de cada: salen huecos y se cuentan, también 
 - un atasco largo sale en varias líneas seguidas, a veces con la misma hora: son el mismo;
 - con freno, lo que gasta el propio freno va sumado a «tocan».
 
-**Sin probar**: el túnel y otro ordenador, el Chromium con ventana, `PUBLICO`, `TROZOS`, `validar` por CDP y cuatro que tocan.
+### En un ordenador de verdad, con su tarjeta (28-dic-2026)
+
+**Con el colchón de fábrica (10 ms), 60 minutos con tres tocando, más quien está ante el que suena, y ni un hueco.** Los 60, en seis trozos de 10 con la página recién abierta en cada uno.
+
+Un mini PC corriente con Windows 11 (Ryzen 7 8745H, 8 núcleos: más bien holgado) y una tarjeta USB de 4 salidas a 48 kHz, por el sistema, sin ASIO; Edge 159 con ventana; web 0.10.0-20261228.194740. A la vez corrían allí otros dos programas de
+sonido y vídeo, unas tres cuartas partes de un hilo, y un plan de energía puesto para el sonido. Los que tocan, en otro ordenador de la misma red.
+
+| Colchón | Núcleos | Modo | Minutos | Gestos | Huecos | Peor hueco | El sonido ocupa |
+|---|---|---|---|---|---|---|---|
+| 10 ms (fábrica) | todos | solo | 10 | 0 | 0 | — | 4-7 % |
+| 10 ms (fábrica) | todos | sala | 10 | 0 | 0 | — | 4-7 % |
+| 10 ms (fábrica) | todos | tocando | 60 | 5876 | 0 | — | 5-9 % |
+| 10 ms (fábrica) | 2 (imitación) | tocando | 10 | 975 | 0 | — | 7-9 % |
+| 10 ms (fábrica) | 1 hilo (imitación) | tocando | 10 | 975 | 0 | — | 6-9 % |
+
+- **Más abajo no se puede ir ahí**: pidiendo 1, 3, 5 o 7,5 ms, el navegador da los mismos 10 (480 muestras). `balanced` también da 10.
+- **10 ms es lo que se le pide, no lo que se tarda**: el navegador dice que de la página a la tarjeta hay unos 40 ms (`outputLatency`; 48 con un colchón de 20, 128 con uno de 100). Lo que haya que bajar está ahí, no en el colchón.
+- **`validar` por el túnel**, entero: tres parones de 200 ms, vistos los tres a su hora (120-130 ms perdidos cada uno), y ningún hueco más. El cero vale.
+- **Con el tiempo no sube nada del sonido**: lo que ocupa es igual en el minuto 10 que en el 2. Los nodos de audio pasan de 186 a 345-347 en cada trozo de diez minutos: serán módulos que se estrenan (abajo, `crece.mjs`), aunque aquí no se ha visto el tope.
+- **Se tocó lo previsto y a su hora**, aunque el ordenador de los que tocan estaba cargado: de 91 a 107 gestos por minuto, y el mismo gesto de un trozo a otro se mueve 0,05 s de mediana y 0,41 como mucho. De los 5876, un pin no se puso.
+- **Lo de los núcleos es una imitación**: el Edge entero sujeto a dos núcleos y a un solo hilo (los procesos que nacen después lo heredan), pero de un procesador rápido. Un portátil lento o que se calienta es otra cosa. Con un hilo, la página se
+  atascó hasta 233 ms (64 con todos), y el sonido no lo notó.
+
+**Sin probar**: `PUBLICO`, cuatro que tocan, una hora seguida sin volver a abrir la página, otra tarjeta (la de la placa de un portátil), un ordenador lento de verdad, y otros navegadores.
 
 ### Lo que no cubre
 

@@ -1,6 +1,7 @@
 /**
  * Lo que tardan los mandos en llegar a su sitio al moverlos a mano, en un solo sitio para todos los módulos que se
- * suavizan con `setParamSmooth`: constante de tiempo en segundos, 63 % del camino. Con 15 ms, el 99 % a los 69.
+ * suavizan con `setParamSmooth`, y para los que lo hacen en su worklet (eco, slew, seguidor y niveles de las envolventes),
+ * que lo reciben en sus opciones: constante de tiempo en segundos, 63 % del camino. Con 15 ms, el 99 % a los 69.
  *
  * Es para la mano (y para lo que mueve un mando por ella: MIDI, OSC, la sala). Al cargar un patch se pone de golpe
  * (utils/deGolpe.js) y la tensión de la matriz no pasa por aquí. Los osciladores llevan una recta en su worklet

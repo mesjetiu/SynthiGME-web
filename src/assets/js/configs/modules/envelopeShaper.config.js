@@ -34,6 +34,8 @@ export const ENV_MODE_NAMES = [
   'Hold'
 ];
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 1,
 
@@ -186,10 +188,11 @@ export default {
     logBase: 100
   },
 
-  // Suavizado de los dos mandos de nivel, que llegan a escalones (constante de tiempo, s)
+  // Suavizado de los dos mandos de nivel, que llegan a escalones (constante de tiempo, s). Solo del mando: la
+  // envolvente se multiplica después, y su ataque no pasa por él
   ramps: {
-    level: 0.01,
-    envelope: 0.005
+    level: SUAVIZADO_MANDO_S,
+    envelope: SUAVIZADO_MANDO_S
   },
 
   // ─────────────────────────────────────────────────────────────────────────

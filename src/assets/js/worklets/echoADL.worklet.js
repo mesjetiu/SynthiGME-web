@@ -92,8 +92,9 @@ const DEFAULTS = {
   outputCouplingHz: 4.1,       // C24 0,47µ · R31 82K
   // Curva de los potenciómetros LOG
   potLogBase: 100,
-  // Suavizado de los mandos (el potenciómetro real es continuo)
-  knobSmoothingMs: 25
+  // Suavizado de los mandos (el potenciómetro real es continuo). Lo pone la configuración, con el número de
+  // configs/suavizado.js; aquí, 0: de golpe
+  knobSmoothingMs: 0
 };
 
 const DIGITAL_TO_VOLTAGE = 4;
@@ -265,7 +266,7 @@ class EchoADLProcessor extends AudioWorkletProcessor {
     // Mandos (dial 0-10) y su versión suavizada. El valor de partida llega por
     // processorOptions (initialDelay, initialMix, initialFeedback): los mensajes
     // del puerto llegan cuando el audio ya corre, y sin esto el eco arrancaría
-    // desde estos valores por defecto y resbalaría 25 ms hasta los del patch
+    // desde estos valores por defecto y resbalaría hasta los del patch
     // (en un render offline, ni siquiera llegarían).
     this._target = { delay: 5, mix: 0, feedback: 0 };
     for (const key of Object.keys(this._target)) {

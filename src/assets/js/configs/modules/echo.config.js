@@ -70,6 +70,7 @@ export default {
     outputMixGain: 3.3,      // IC7: R26 330K contra R24 y R23, 100K
     outputGain: 11,          // IC11: R33 33K en el plano; con los 100K de la placa anterior, 4,3
     opampClipV: 10.5,        // IC7 e IC11, a ±12 V
+    knobSmoothingMs: SUAVIZADO_MANDO_S * 1000,   // retardo, mezcla y realimentación, en su worklet
     levelLogBase: 100        // Level: potenciómetro LOG, como los demás
   },
 

@@ -20,6 +20,8 @@
 //   Panel 5 (audio): entradas, columnas 48 y 49 (ENVELOPE FOLLOWER 1 y 2)
 //   Panel 6 (control): salidas, filas 92 y 93 (ENVELOPE FOLLOWERS 1 y 2)
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 1,
   id: 'envelope-follower',
@@ -45,6 +47,7 @@ export default {
     inputOhm: 110000,          // pin estándar 100K + R1 10K
     diodeIs: 2.52e-9,          // 1N4148 (estimado: modelo SPICE habitual)
     diodeN: 1.752,
+    knobSmoothingMs: SUAVIZADO_MANDO_S * 1000,   // el del mando, en su worklet
     offsetV: 0                 // PR1: 0 V en A2 sin señal
   },
 

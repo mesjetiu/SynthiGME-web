@@ -22,6 +22,8 @@
 //   Slew Control 1-3:  columnas 57-59
 //   Salidas 1-3:       filas 94-96
 
+import { SUAVIZADO_MANDO_S } from '../suavizado.js';
+
 export default {
   schemaVersion: 1,
   id: 'slew-limiter',
@@ -49,7 +51,8 @@ export default {
     abcOffsetV: 11.4,
     integratorF: 1e-7,
     inputPoleHz: 4823,
-    controlPoleHz: 4823
+    controlPoleHz: 4823,
+    knobSmoothingMs: SUAVIZADO_MANDO_S * 1000   // el del mando, en su worklet
   },
 
   knobs: {

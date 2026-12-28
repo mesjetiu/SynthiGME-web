@@ -63,8 +63,9 @@ const DEFAULTS = {
   // CA3140 a ±12 V
   opampMinV: -11.9,
   opampMaxV: 10.5,
-  // Suavizado del mando
-  knobSmoothingMs: 25
+  // Suavizado del mando. Lo pone la configuración, con el número de
+  // configs/suavizado.js; aquí, 0: de golpe
+  knobSmoothingMs: 0
 };
 
 const DIGITAL_TO_VOLTAGE = 4;

@@ -1,6 +1,7 @@
 import { createLogger } from '../utils/logger.js';
 import { MAX_RECORDING_TRACKS } from '../utils/constants.js';
 import { attachProcessorErrorHandler, reanudar } from '../utils/audio.js';
+import { setParamSmooth } from './engine.js';
 import { trackEvent as telemetryTrackEvent } from '../utils/telemetry.js';
 import {
   loadRecordingTracks, saveRecordingTracks,
@@ -281,9 +282,7 @@ export class RecordingEngine {
     if (this._outputGains[busIndex]?.[trackIndex]) {
       const ctx = this.engine.audioCtx;
       if (ctx) {
-        this._outputGains[busIndex][trackIndex].gain.setTargetAtTime(
-          gain, ctx.currentTime, 0.01
-        );
+        setParamSmooth(this._outputGains[busIndex][trackIndex].gain, gain, ctx, { ramp: 0.01 });
       }
     }
   }

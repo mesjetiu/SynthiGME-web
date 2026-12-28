@@ -1,0 +1,84 @@
+/**
+ * Las rampas, en Firefox: `currentTime` va por detrás de lo que ya ha sonado, y todo lo que se programe para «ahora» llega tarde y salta. Aquí,
+ * que nadie programe nada para antes del adelanto, ni quite una rampa que quizá ya haya empezado; y que en los demás navegadores
+ * todo siga siendo para ya. Medido con design/coste/mandos.mjs.
+ */
+import { describe, it, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+import '../mocks/audioContext.mock.js';
+
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+const { Module } = await import('../../src/assets/js/core/engine.js');
+const { JoystickModule } = await import('../../src/assets/js/modules/joystick.js');
+const { RecordingEngine } = await import('../../src/assets/js/core/recordingEngine.js');
+const { setRoutingRowGains } = await import('../../src/assets/js/audioSetup.js');
+
+const AHORA = 2, MINIMO = AHORA + 0.04;      // dos vueltas de 20 ms del hilo del sonido
+const ctx = { currentTime: AHORA };
+let pedido;
+const parametro = (value = 0) => ({
+  value,
+  setTargetAtTime: (v, t, tau) => pedido.push(['rampa', t, v, tau]),
+  setValueAtTime: (v, t) => pedido.push(['valor', t, v]),
+  linearRampToValueAtTime: (v, t) => pedido.push(['lineal', t, v]),
+  cancelScheduledValues: (t) => pedido.push(['cancelar', t])
+});
+const nodo = () => ({ gain: parametro(), offset: parametro() });
+
+const palanca = () => {
+  const j = new JoystickModule({ audioCtx: ctx }, 'joystick-left');
+  Object.assign(j, { isStarted: true, xConst: nodo(), yConst: nodo(), xGain: nodo(), yGain: nodo() });
+  return j;
+};
+const grabadora = () => Object.assign(Object.create(RecordingEngine.prototype), {
+  engine: { audioCtx: ctx }, trackCount: 1, _routingMatrix: [[0]], _outputGains: [[nodo()]], _saveRoutingMatrix() {}
+});
+
+const CASOS = {
+  'la palanca del joystick': () => palanca().setPosition(0.5, -0.3),
+  'dormir el joystick': () => palanca()._onDormancyChange(true),
+  'despertarlo': () => palanca()._onDormancyChange(false),
+  'dormir cualquier módulo': () => Module.prototype._rampGain(nodo(), 0, AHORA, 0.01),
+  'una fila de entradas': () => setRoutingRowGains(ctx, [nodo(), nodo()], [1, 0]),
+  'una pista de la grabación': () => grabadora().setRouting(0, 0, 1)
+};
+
+describe('Las rampas en Firefox', () => {
+  const antes = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const navegador = (esFirefox) => { globalThis.window = { __synthIsFirefox: esFirefox }; };
+  beforeEach(() => { pedido = []; });
+  afterEach(() => {
+    if (antes) Object.defineProperty(globalThis, 'window', antes); else delete globalThis.window;
+  });
+
+  for (const [nombre, mover] of Object.entries(CASOS)) {
+    it(`${nombre}: en Firefox, por delante; en los demás, para ya`, () => {
+      navegador(true); mover();
+      assert.ok(pedido.some(([que]) => que === 'rampa'), 'pide una rampa');
+      for (const [que, cuando] of pedido) assert.ok(cuando >= MINIMO, `${que} para ${cuando}`);
+      pedido = []; navegador(false); mover();
+      assert.ok(pedido.length);
+      for (const [que, cuando] of pedido) if (que !== 'lineal') assert.equal(cuando, AHORA, que);
+    });
+  }
+
+  it('arrastrando la palanca, una posición no pisa la rampa pendiente de la anterior', () => {
+    navegador(true);
+    const j = palanca();
+    j.setPosition(0.1, 0); j.setPosition(0.2, 0);
+    assert.ok(pedido.every(([que]) => que === 'rampa'), 'ni cancela ni vuelve a partir de un valor leído');
+  });
+
+  it('nadie pide una rampa por su cuenta: todas por setParamSmooth, menos los osciladores y la llave', async () => {
+    const raiz = new URL('../../src/assets/js/', import.meta.url), sueltas = [];
+    for (const f of await readdir(raiz, { recursive: true })) {
+      if (!f.endsWith('.js') || f.startsWith('worklets/')) continue;
+      const n = (await readFile(new URL(f, raiz), 'utf8')).match(/\.setTargetAtTime\(/g)?.length;
+      if (n) sueltas.push([f, n]);
+    }
+    // En engine.js, la suya, la de la llave, que aún salta en Firefox (F1h2c), y las 11 de los osciladores: su worklet las
+    // suaviza y no saltan, así que adelantarlas solo los haría contestar más tarde
+    assert.deepEqual(sueltas, [['core/engine.js', 13]]);
+  });
+});

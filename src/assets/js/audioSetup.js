@@ -9,6 +9,7 @@
  */
 
 import { createLogger } from './utils/logger.js';
+import { setParamSmooth } from './core/engine.js';
 import { attachProcessorErrorHandler, estaParado, latenciaElegida, reanudar } from './utils/audio.js';
 import { STORAGE_KEYS } from './utils/constants.js';
 import { isEncendido } from './utils/corriente.js';
@@ -334,13 +335,7 @@ export function createMicGains(app, ctx, splitter, channelCount) {
  * @param {number[]} gains
  */
 export function setRoutingRowGains(ctx, rowGains, gains) {
-  const now = ctx?.currentTime ?? 0;
-  gains.forEach((gain, i) => {
-    const param = rowGains[i]?.gain;
-    if (!param) return;
-    param.cancelScheduledValues(now);
-    param.setTargetAtTime(gain, now, 0.03);
-  });
+  gains.forEach((gain, i) => setParamSmooth(rowGains[i]?.gain, gain, ctx, { ramp: 0.03, cancelar: true }));
 }
 
 /**

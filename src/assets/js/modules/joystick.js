@@ -57,7 +57,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-import { Module, setParamSmooth } from '../core/engine.js';
+import { Module, setParamSmooth, adelanto } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
 import { safeDisconnectAll } from '../utils/audio.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
@@ -234,6 +234,15 @@ export class JoystickModule extends Module {
 
     const ctx = this.getAudioCtx();
     if (!ctx || !this.xConst || !this.yConst) return;
+
+    // En Firefox la rampa lineal, que es de 10 ms, llega acabada y salta entera. Y pedida por delante, cada posición
+    // pisaría la rampa pendiente de la anterior; setTargetAtTime no: sigue desde donde vaya.
+    if (adelanto()) {
+      const ramp = this.config.ramps.position;
+      setParamSmooth(this.xConst.offset, x, ctx, { ramp });
+      setParamSmooth(this.yConst.offset, y, ctx, { ramp });
+      return;
+    }
 
     // Rampa lineal para interpolación continua entre eventos de puntero (~60fps).
     // linearRampToValueAtTime produce transiciones mucho más suaves que

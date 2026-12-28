@@ -1121,17 +1121,7 @@ class App {
       return;
     }
     
-    const ctx = this.engine.audioCtx;
-    const now = ctx?.currentTime ?? 0;
-    const smoothTime = 0.03; // 30ms de suavizado
-    
-    const rowGains = this._inputRoutingGains[systemInputIndex];
-    channelGains.forEach((gain, chIdx) => {
-      if (rowGains[chIdx]) {
-        rowGains[chIdx].gain.cancelScheduledValues(now);
-        rowGains[chIdx].gain.setTargetAtTime(gain, now, smoothTime);
-      }
-    });
+    setRoutingRowGains(this.engine.audioCtx, this._inputRoutingGains[systemInputIndex], channelGains);
   }
 
   /**

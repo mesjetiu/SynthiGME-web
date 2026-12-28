@@ -30,7 +30,7 @@ export const AUDIO_CONSTANTS = {
  * por detrás (17-20 ms cada una), más lo que dure la tarea en curso, y una rampa que llega ya empezada salta
  * a donde iría. Chromium y WebKit la empiezan al llegar. Medido en design/coste/LEEME.md.
  */
-const adelanto = () => (globalThis.window?.__synthIsFirefox ? 0.05 : 0);
+export const adelanto = () => (globalThis.window?.__synthIsFirefox ? 0.05 : 0);
 
 /**
  * Helper para actualizar un AudioParam con rampa suave.
@@ -41,12 +41,16 @@ const adelanto = () => (globalThis.window?.__synthIsFirefox ? 0.05 : 0);
  * @param {AudioContext} ctx - El contexto de audio (para obtener currentTime)
  * @param {Object} [options] - Opciones de rampa
  * @param {number} [options.ramp=0.03] - Tiempo de rampa en segundos
+ * @param {boolean} [options.cancelar=false] - Quitar antes lo programado de ahí en adelante. Se cuenta desde el
+ *   adelanto: en Firefox, quitar una rampa ya empezada devolvería el valor a donde estaba
  */
-export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME } = {}) {
+export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME, cancelar = false } = {}) {
   if (!param || !ctx) return;
+  const cuando = ctx.currentTime + adelanto();
+  if (cancelar) param.cancelScheduledValues(cuando);
   // setTargetAtTime sin cancelScheduledValues: el nuevo target reemplaza
   // naturalmente al anterior. Evita IPC costoso en Firefox (~60x/s durante drag).
-  param.setTargetAtTime(value, ctx.currentTime + adelanto(), ramp);
+  param.setTargetAtTime(value, cuando, ramp);
 }
 
 /** Envíos a equipo externo del panel 2 (D100-10 W1: NODE 1-4) */
@@ -1744,8 +1748,7 @@ export class Module {
   _rampGain(gainNode, targetGain, now, rampTime) {
     if (!gainNode) return;
     try {
-      gainNode.gain.cancelScheduledValues(now);
-      gainNode.gain.setTargetAtTime(targetGain, now, rampTime);
+      setParamSmooth(gainNode.gain, targetGain, { currentTime: now }, { ramp: rampTime, cancelar: true });
     } catch { /* Ignorar errores de AudioParam */ }
   }
 }

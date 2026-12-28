@@ -9,6 +9,7 @@
  */
 
 import { applyOscStateImmediate, getOrCreateOscState, nivelDeMando } from './core/oscillatorState.js';
+import { setParamSmooth } from './core/engine.js';
 import { enchufar } from './utils/tomas.js';
 import { latenciaElegida, safeDisconnect } from './utils/audio.js';
 import { callaLosLazos, cierraLazo } from './core/lazos.js';
@@ -653,8 +654,8 @@ export function cambiarColorPin(matriz, row, col, color, app) {
  * la tolerancia en Ajustes, sin tener que quitarlos y ponerlos.
  */
 export function refrescarGananciaDePines(app) {
-  const ahora = app.engine.audioCtx?.currentTime;
-  if (ahora === undefined) return;
+  const ctx = app.engine.audioCtx;
+  if (!ctx) return;
   for (const [routing, pinGain] of [
     [app._panel3Routing, getPanel5PinGain],
     [app._panel6Routing, getPanel6PinGain]
@@ -663,7 +664,7 @@ export function refrescarGananciaDePines(app) {
       if (!conn.gain) continue;
       const [row, col] = key.split(':').map(Number);
       const dest = routing.destMap?.get(col);
-      conn.gain.gain.setTargetAtTime(pinGain(row, col, app, dest, conn.pinColor), ahora, 0.01);
+      setParamSmooth(conn.gain.gain, pinGain(row, col, app, dest, conn.pinColor), ctx, { ramp: 0.01 });
     }
   }
   syncScopeLoad(app);

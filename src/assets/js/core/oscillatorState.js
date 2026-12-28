@@ -106,8 +106,9 @@ export function applyOscStateImmediate(node, state, ctx) {
   if (node.osc && Number.isFinite(state.freq)) {
     try {
       if (node._useWorklet && node.osc.setFrequency) {
-        node.osc.setFrequencyLimits?.(limitesDeFrecuencia(state.rangeLow));
+        // El margen, detrás: con él salta el worklet, a la frecuencia que ya tenga (app.js, _updatePanelOscFreq)
         node.osc.setFrequency(state.freq);
+        node.osc.setFrequencyLimits?.(limitesDeFrecuencia(state.rangeLow));
       } else if (node.osc.frequency) {
         node.osc.frequency.cancelScheduledValues(now);
         node.osc.frequency.setValueAtTime(state.freq, now);

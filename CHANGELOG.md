@@ -111,6 +111,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **El primer sonido que se abre ya no entra a trozos** en los aparatos justos: el volumen, que se baja al cargar, espera a que el motor haya alcanzado su retraso (como mucho, 2,5 s). Donde no hay retraso entra casi igual que antes, y tocar una
+  tecla o un mando lo devuelve en el acto. Solo en los navegadores de la familia de Chrome (`utils/ponerseAlDia.js`).
+- **La primera tecla tras encender con una sesión recuperada ya no sale atascada**: con pines puestos, el Synthi no calienta los módulos al girar la llave.
 - **Los mandos de los osciladores contestan antes**: al girar la frecuencia, la nota llega en unos 50 ms, igual subiendo que bajando (antes, más de 300, y más bajando), sin escalones. Los niveles y la forma del seno, también en 50.
 - **Los demás mandos también contestan antes**: el filtro y el pan de las salidas llegan en unos 75 ms (antes, más de 900), y los niveles, los filtros, el banco, las entradas, los retornos y el margen del joystick, en menos de 100 (en Firefox, unos 50 ms más). Girar de golpe
   el filtro de una salida ya no da escalones. El número está en un solo sitio (`configs/suavizado.js`).

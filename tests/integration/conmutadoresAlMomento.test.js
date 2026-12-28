@@ -52,3 +52,27 @@ describe('HI/LO de un oscilador', () => {
     });
   }
 });
+
+describe('el interruptor de un canal de salida', () => {
+  it('corta y vuelve en un bloque, sin la rampa de los mandos, y sin cortar en seco', async () => {
+    const s = await synthiQueSuena();
+    await s.montar({ mandos: { 'osc/2/frequency': 6, 'osc/2/sineLevel': 1, 'salida/1/level': 9 }, pines: [['audio', 'osc/2/sineSaw', 'salida/1']] });
+    // La segunda salida del worklet, tras el interruptor; la primera, la que vuelve a la matriz, no se corta
+    const canal = [s.engine.outputBuses[0].channelNode, 1];
+    // Lo que cambia de una muestra a otra: el paso de continua de detrás se vacía despacio, y no es la nota
+    const nota = (x, bloque) => { let m = 0; for (let i = bloque * BLOQUE + 1; i < (bloque + 1) * BLOQUE; i++) m = Math.max(m, Math.abs(x[i] - x[i - 1])); return m; };
+    s.ctx.pasar(1);
+    const sonaba = nota(s.ctx.pasar(0.1, { canal }).canal, 0);
+    assert.ok(sonaba > 1e-4, 'el canal no suena');
+
+    s.poner('salida/1/power', false);
+    const cae = s.ctx.pasar(0.1, { canal }).canal;
+    assert.ok(nota(cae, 0) > 0.1 * sonaba, 'ha cortado en seco');
+    assert.ok(nota(cae, 1) < 0.001 * sonaba, 'la nota sigue tras un bloque');
+
+    s.poner('salida/1/power', true);
+    s.ctx.pasar(BLOQUE / FS);
+    assert.equal(canal[0].parameters.get('abierto').value, 1, 'vuelve con rampa');
+    assert.equal(s.engine.getOutputMute(0), false);
+  });
+});

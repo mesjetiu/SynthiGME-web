@@ -354,20 +354,15 @@ export class AudioEngine {
    * @param {number} busIndex
    * @param {'fader'|'filtro'|'abierto'|'pan'} nombre
    * @param {number} valor
-   * @param {number} ramp - s
+   * @param {number} ramp - s; con 0, de golpe
    * @private
    */
   _ponerMando(busIndex, nombre, valor, ramp) {
     const bus = this.outputBuses[busIndex];
     const param = bus?.channelNode?.parameters.get(nombre);
     if (!param) return;
-    if (bus.latido && !bus.latido.late) {
-      // Apartado, el navegador no mueve la rampa: la haría al despertar, y se oiría
-      const ahora = this.audioCtx.currentTime;
-      param.cancelScheduledValues(ahora);
-      param.setValueAtTime(valor, ahora);
-      return;
-    }
+    // Apartado, el navegador no mueve la rampa: la haría al despertar, y se oiría
+    if (!ramp || (bus.latido && !bus.latido.late)) { ponerDeGolpe(param, valor, this.audioCtx); return; }
     setParamSmooth(param, valor, this.audioCtx, { ramp });
   }
 
@@ -417,15 +412,14 @@ export class AudioEngine {
    * 
    * @param {number} busIndex - Índice del bus (0-7)
    * @param {boolean} muted - true para mutear, false para activar
-   * @param {Object} [options] - Opciones
-   * @param {number} [options.ramp] - Tiempo de transición en segundos
    */
-  setOutputMute(busIndex, muted, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME } = {}) {
+  setOutputMute(busIndex, muted) {
     if (busIndex < 0 || busIndex >= this.outputChannels) return;
     this.outputMutes[busIndex] = muted;
     
     // El interruptor pone a masa el nudo de después del filtro: lo que vuelve a la matriz sigue
-    this._ponerMando(busIndex, 'abierto', muted ? 0 : 1, ramp);
+    // De golpe, que es un interruptor: el worklet reparte el cambio en un bloque
+    this._ponerMando(busIndex, 'abierto', muted ? 0 : 1, 0);
   }
 
   /**

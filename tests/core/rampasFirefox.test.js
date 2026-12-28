@@ -82,7 +82,7 @@ describe('Las rampas en Firefox', () => {
     });
   }
 
-  it('nadie pide una rampa por su cuenta: todas por setParamSmooth, menos los osciladores y la llave', async () => {
+  it('nadie pide una rampa por su cuenta: todas por setParamSmooth, menos los osciladores, la llave y el volumen al cargar', async () => {
     const raiz = new URL('../../src/assets/js/', import.meta.url), sueltas = [];
     for (const f of await readdir(raiz, { recursive: true })) {
       if (!f.endsWith('.js') || f.startsWith('worklets/')) continue;
@@ -91,7 +91,8 @@ describe('Las rampas en Firefox', () => {
     }
     // En engine.js, la suya, la de la llave, que se adelanta más, y las 3 de los osciladores (la frecuencia, en sus dos
     // clases, y `moverOscilador` para lo demás): su worklet las suaviza y no saltan, así que adelantarlas solo los haría contestar más tarde
+    // Y la del volumen al cargar un patch, que se adelanta con otro reloj (sonidoBajado.test.js)
     // En calentar.js, las de las copias calladas: van a una ganancia a cero, y un salto suyo no sale por ningún sitio
-    assert.deepEqual(sueltas.sort(), [['core/engine.js', 5], ['utils/calentar.js', 4]]);
+    assert.deepEqual(sueltas.sort(), [['core/engine.js', 6], ['utils/calentar.js', 4]]);
   });
 });

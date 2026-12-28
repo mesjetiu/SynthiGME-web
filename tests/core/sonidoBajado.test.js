@@ -2,6 +2,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { FS, synthiQueSuena } from '../mocks/motorDeAudio.js';
+import { relojDelSonido } from '../../src/assets/js/core/engine.js';
+import { deGolpe } from '../../src/assets/js/utils/deGolpe.js';
 
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -26,6 +28,49 @@ describe('conElSonidoBajado', () => {
     await espera(90);
     assert.ok(maestro(s) < 0.001);
   });
+});
+
+/** En Firefox `currentTime` se atrasa si la página está ocupada, y las rampas del volumen llegaban ya empezadas: saltaba. */
+describe('conElSonidoBajado, en Firefox', () => {
+  const enFirefox = async (hacer) => {
+    const w = globalThis.window, mia = !w;
+    if (mia) globalThis.window = {};
+    window.__synthIsFirefox = true;
+    try { await hacer(); } finally { if (mia) delete globalThis.window; else delete window.__synthIsFirefox; }
+  };
+
+  it('el reloj cuenta desde lo más en hora que lo ha visto, y no se atrasa con él', () => enFirefox(async () => {
+    const ctx = { currentTime: 10 }, reloj = relojDelSonido(ctx);
+    reloj();
+    await espera(50);                        // la página, ocupada: currentTime no se ha movido
+    assert.ok(reloj() >= 10.045, `${reloj()}`);
+    ctx.currentTime = 10.3;                  // se pone al día
+    assert.ok(reloj() >= 10.3 && reloj() < 10.31);
+  }));
+
+  it('baja y sube con margen, también con el reloj parado, y la marca dura hasta que empieza a subir', () => enFirefox(async () => {
+    const s = await synthiQueSuena(), { gain } = s.engine.masterGains[0], pedido = [], deSerie = gain.setTargetAtTime;
+    const t0 = s.ctx.currentTime, p0 = performance.now(), va = () => t0 + (performance.now() - p0) / 1000;
+    gain.setTargetAtTime = function (v, t, tau) { pedido.push([v, t - va()]); return deSerie.call(this, v, t, tau); };
+    await s.engine.conElSonidoBajado(() => { assert.equal(deGolpe(), true); });
+    assert.equal(pedido.length, 1);
+    await espera(100);
+    assert.equal(pedido.length, 2, 'ya se ha pedido que suba');
+    assert.equal(deGolpe(), true, 'pero aún no ha empezado');
+    await espera(120);
+    assert.equal(deGolpe(), false);
+    assert.deepEqual(pedido.map(([v]) => v), [0, 1]);
+    for (const [, margen] of pedido) assert.ok(margen > 0.07, `con ${margen} s`);
+  }));
+
+  it('silenciar mientras vuelve, no lo deshace la subida', () => enFirefox(async () => {
+    const s = await synthiQueSuena();
+    await s.engine.conElSonidoBajado(() => {});
+    await espera(90);
+    s.engine.setMute(true);
+    await espera(120);
+    assert.ok(s.ctx.pasar(1, { g: s.engine.masterGains[0].gain }).g.at(-1) < 0.001);
+  }));
 });
 
 /** El suavizado de los mandos es para la mano: al cargar se oía un glissando cuando el sonido ya había vuelto. */

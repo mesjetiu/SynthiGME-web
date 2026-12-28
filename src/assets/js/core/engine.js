@@ -32,8 +32,24 @@ export const AUDIO_CONSTANTS = {
  * a donde iría. Chromium y WebKit la empiezan al llegar. Medido en design/coste/LEEME.md.
  */
 export const adelanto = () => (globalThis.window?.__synthIsFirefox ? 0.05 : 0);
-/** Y al apagar con la llave (s): girarla repinta los paneles en la misma tarea, y la rampa no sale hasta que acaba. */
+/** Y al apagar con la llave, o al cargar un patch (s): girarla repinta los paneles en la misma tarea, y la rampa no sale hasta que acaba. */
 export const adelantoDeLaLlave = () => 2 * adelanto();
+
+/**
+ * La hora del hilo del sonido, para una rampa que no puede llegar tarde. En Firefox `currentTime` se atrasa lo que esté
+ * ocupada la página (tras cargar un patch, hasta un par de décimas), y no hay adelanto fijo que baste. Se mira varias veces: lo
+ * más cerca que ha estado del reloj del ordenador es cuando iba en hora, y desde ahí se cuenta. Si yerra, es por delante.
+ * @returns {function(): number}
+ */
+export function relojDelSonido(ctx) {
+  if (!adelanto()) return () => ctx.currentTime;
+  let dif = -Infinity;
+  return () => {
+    const ahora = performance.now() / 1000;
+    dif = Math.max(dif, ctx.currentTime - ahora);
+    return ahora + dif;
+  };
+}
 
 /**
  * Helper para actualizar un AudioParam con rampa suave.
@@ -1185,16 +1201,27 @@ export class AudioEngine {
       setDeGolpe(true);
       try { return await cambiar(); } finally { alAcabar(); }
     }
-    const llevar = (valor, ramp) => { for (const g of this.masterGains) setParamSmooth(g.gain, valor, ctx, { ramp }); };
+    // Sin setParamSmooth, que con la marca puesta lo cambiaría de golpe
+    const reloj = relojDelSonido(ctx), margen = adelantoDeLaLlave();
+    const llevar = (valor, ramp) => {
+      const cuando = reloj() + margen;
+      for (const { gain } of this.masterGains) gain.setTargetAtTime(valor, cuando, ramp);
+    };
     const espera = (ms) => new Promise((r) => { setTimeout(r, ms); });
+    if (margen) for (let i = 0; i < 4; i++) { await espera(10); reloj(); }   // hasta verlo en hora
     llevar(0, 0.003);
-    await espera(25 + 1000 * adelanto());
+    await espera(25 + 1000 * margen);
     setDeGolpe(true);
     try {
       return await cambiar();
     } finally {
-      // Los pines acaban de conectarse un poco después. Si entretanto empieza otro cambio, sube el último
-      espera(60).then(() => { alAcabar(); if (vez === this._vezBajado) llevar(this._nivelMaestro(), 0.01); });
+      // Los pines acaban de conectarse un poco después. Si entretanto empieza otro cambio, sube el último. La marca dura
+      // hasta que el volumen empieza a subir de verdad
+      espera(60).then(async () => {
+        if (vez === this._vezBajado) llevar(this._nivelMaestro(), 0.01);
+        if (margen) await espera(1000 * margen);
+        alAcabar();
+      });
     }
   }
 
